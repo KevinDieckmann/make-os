@@ -52,7 +52,7 @@ describe('Aufräumen Etappe 1 — Leiste', () => {
     expect(SPACE_WAHLEN).toEqual(SPACES.map(s => s.id));
     const l = lies('components/os/Leiste.tsx');
     // Gesamtprüfung 12.10.: ein Konto „nur Business“ sieht Punkte `nurVolleMitglieder` (Unternehmen) gar nicht erst.
-    expect(l).toContain('leisteFuer(wahl, !!nurBusiness).map(');
+    expect(l).toContain('leisteFuer(wahl, !!nurBusiness, !!operativ).map(');
     expect(leisteFuer('business').map(e => e.label)).toContain('Unternehmen');
     expect(leisteFuer('business', true).map(e => e.label)).not.toContain('Unternehmen');
     expect(leisteFuer('business', true).map(e => e.label)).toContain('Markttraktion');

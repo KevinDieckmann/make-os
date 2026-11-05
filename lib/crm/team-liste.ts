@@ -1,7 +1,7 @@
 // ─── Markttraktion — die Team-Liste (rein, ohne Importe; 09.10., Paket „neutral-rest“) ─────────────────────────────────
 // Ausgelagert aus lib/crm/team.ts, damit auch Dateien, die team.ts selbst einbindet (lib/make-one/crm.ts: Import-Owner),
 // dieselbe Liste lesen — statt fester Namen im Code. `NEXT_PUBLIC_MAKE_OS_CRM_TEAM` (JSON-Liste
-// `[{ "id": "<speicher>", "name": "…", "farbe": "#rrggbb", "verantwortet": ["sales"] }]`, 1–4 Einträge) ersetzt alles.
+// `[{ "id": "<speicher>", "name": "…", "farbe": "#rrggbb", "verantwortet": ["sales"] }]`, 1–8 Einträge) ersetzt alles.
 //
 // Seit 14.10. (Kevins Entscheidung, Abnahme: „feste Vorgaben aus den Konten ableiten“): OHNE Umgebungsvariable kommt das Team aus den
 // KONTEN des Haushalts der Inhaberin/des Inhabers (`teamAusKonten`) — Kennung = Speichername, Name = Vorname aus dem Konto, Farbe der Reihe
@@ -18,14 +18,16 @@ import { hauptInhaber, type InhaberKern } from '@/lib/zugang/inhaber';
 export interface Mitglied { id: string; name: string; farbe: string; verantwortet: Welt[] }
 const WELTEN: readonly Welt[] = ['sales', 'marketing', 'event'];
 /** Farben der Reihe nach (die ersten zwei wie die frühere Vorgabe). */
-const FARBEN = ['#58D9CD', '#A79BFF', '#E9A23B', '#6FCF97'] as const;
+const FARBEN = ['#58D9CD', '#A79BFF', '#E9A23B', '#6FCF97', '#E07A8B', '#7FB2F0', '#D9C25B', '#B88BE0'] as const;
+/** Höchstens so viele Personen im Team (05.11.: Team ≥ 3 — operative Konten kommen dazu; vorher vier). */
+export const TEAM_MAX = FARBEN.length;
 
 function teamAusUmgebung(): Mitglied[] | null {
   const roh = typeof process !== 'undefined' ? process.env.NEXT_PUBLIC_MAKE_OS_CRM_TEAM : undefined;
   if (!roh) return null;
   try {
     const l = JSON.parse(roh) as unknown;
-    if (!Array.isArray(l) || !l.length || l.length > 4) return null;
+    if (!Array.isArray(l) || !l.length || l.length > TEAM_MAX) return null;
     const aus = l.map(x => x as Record<string, unknown>).map(x => ({
       id: String(x.id ?? ''), name: String(x.name ?? '').trim().slice(0, 40), farbe: /^#[0-9a-fA-F]{6}$/.test(String(x.farbe)) ? String(x.farbe) : '#58D9CD',
       verantwortet: (Array.isArray(x.verantwortet) ? x.verantwortet : []).filter((w): w is Welt => WELTEN.includes(w as Welt)),
@@ -35,11 +37,14 @@ function teamAusUmgebung(): Mitglied[] | null {
 }
 
 /** Was `teamAusKonten` von einem Konto braucht (Server UND Browser — nie Hash, Salz, Adresse). */
-export interface KontoKurz { speicher: string; name?: string; rolle?: string; haushalt?: string; finanzRecht?: string; angelegt?: string }
+export interface KontoKurz { speicher: string; name?: string; rolle?: string; haushalt?: string; finanzRecht?: string; operativ?: boolean; angelegt?: string }
 
 /**
  * Das CRM-Team aus den Konten (rein, 14.10.): die Konten im Haushalt der Inhaberin/des Inhabers mit vollem Zugang (ein Konto „nur Business“
- * ist Partner, kein Team-Mitglied), Inhaber zuerst, dann nach Anlage; höchstens vier. `null`, wenn es kein Konto gibt.
+ * ist Partner, kein Team-Mitglied), Inhaber zuerst, dann nach Anlage; höchstens `TEAM_MAX`. `null`, wenn es kein Konto gibt.
+ * Seit 05.11. (Kevin: feste Leute im Vertrieb, die auch Marketing machen) gehören Konten „operativ“ (`finanzRecht: 'business'` + `operativ`) zum
+ * Team — sie arbeiten in der Markttraktion mit; ihre Verantwortung ist leer (zuständig werden sie je Eintrag). Ein Konto „nur Business“ ohne
+ * `operativ` bleibt Partner.
  * Inhaber = der HAUPT-Inhaber (02.11., M2 — lib/zugang/inhaber.ts `hauptInhaber`, auch die ausdrückliche Einstellung): mit zwei Inhabern sonst das
  * erste Konto mit der Rolle; ohne Einstellung ist das dasselbe wie vorher.
  */
@@ -51,14 +56,15 @@ export function teamAusKonten(konten: readonly KontoKurz[], einstellungen?: { ha
   if (!inhaber) return null;
   const haus = inhaber.haushalt;
   const mitglieder = ok
-    .filter(k => k.speicher === inhaber.speicher || (k.finanzRecht !== 'business' && (haus ? k.haushalt === haus : !k.haushalt)))
+    .filter(k => k.speicher === inhaber.speicher || ((k.finanzRecht !== 'business' || k.operativ === true) && (haus ? k.haushalt === haus : !k.haushalt)))
     .sort((a, b) => Number(b.speicher === inhaber.speicher) - Number(a.speicher === inhaber.speicher) || String(a.angelegt ?? '').localeCompare(String(b.angelegt ?? '')) || a.speicher.localeCompare(b.speicher))
-    .slice(0, 4);
+    .slice(0, TEAM_MAX);
   return mitglieder.map((k, i) => ({
     id: k.speicher,
     name: (String(k.name ?? '').trim().split(/\s+/)[0] || k.speicher).slice(0, 40),
     farbe: FARBEN[i] ?? FARBEN[0],
-    verantwortet: mitglieder.length === 1 ? [...WELTEN] : i === 0 ? ['sales'] : i === 1 ? ['marketing', 'event'] : [],
+    // Verantwortung (Vorgabe je Welt) bleibt bei den vollen Mitgliedern: Inhaber Sales, das zweite volle Mitglied Marketing + Event.
+    verantwortet: mitglieder.length === 1 ? [...WELTEN] : i === 0 ? ['sales'] : i === 1 && !(k.finanzRecht === 'business') ? ['marketing', 'event'] : [],
   }));
 }
 

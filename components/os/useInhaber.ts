@@ -7,7 +7,7 @@
 // Kopf-Schalter und den Fokus-Satz in „Alles“. Die Trennung selbst geschieht auf dem Server; der Browser blendet nur aus, was leer bliebe.
 import { createContext, createElement, useContext, useEffect, useState, type ReactNode } from 'react';
 
-interface Ich { inhaber: boolean; nurBusiness: boolean; betreiber: boolean; haushaltZugang: boolean; privatFinanzen: boolean }
+interface Ich { inhaber: boolean; nurBusiness: boolean; operativ: boolean; betreiber: boolean; haushaltZugang: boolean; privatFinanzen: boolean }
 
 /**
  * Feinschliff 1 (23.10.): was der OS-Rahmen schon beim Bauen der Seite über das Konto weiß (app/os/layout.tsx — dieselbe Regel wie `/api/konto/ich`,
@@ -20,7 +20,7 @@ export function KontoVorab({ wert, children }: { wert: KontoVorwissen; children:
   return createElement(VorabKontext.Provider, { value: wert }, children);
 }
 let anfrage: Promise<Ich> | null = null;
-const FELDER: (keyof Ich)[] = ['inhaber', 'nurBusiness', 'betreiber', 'haushaltZugang', 'privatFinanzen'];
+const FELDER: (keyof Ich)[] = ['inhaber', 'nurBusiness', 'operativ', 'betreiber', 'haushaltZugang', 'privatFinanzen'];
 const ich = (): Promise<Ich> => {
   if (!anfrage) {
     anfrage = fetch('/api/konto/ich', { cache: 'no-store' })
@@ -52,6 +52,11 @@ export function useInhaber(): boolean | null {
  */
 export function useBetreiber(): boolean | null {
   return useIchFeld('betreiber');
+}
+
+/** Arbeitet das angemeldete Konto operativ (05.11.: ohne Firmenfinanzen und Management)? `null` = noch unbekannt. Nur Anzeige — gesperrt wird auf dem Server. */
+export function useOperativ(): boolean | null {
+  return useIchFeld('operativ');
 }
 
 /** Sieht das angemeldete Konto nur den Business-Bereich (`finanzRecht: 'business'`)? `null` = noch unbekannt. */

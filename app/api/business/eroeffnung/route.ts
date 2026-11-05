@@ -21,6 +21,7 @@ import { BUSINESS_GESELLSCHAFTEN, GEHOERT_ZU_PRIVAT, finanzOrtName, istBusinessG
 import { geltendeEroeffnungen } from '@/lib/business/eroeffnung';
 import { archivAnsicht, ladeEroeffnungen, nimmEroeffnungZurueck, speichereEroeffnung, postenVorschau, postenUebernehmen, postenBezahlt } from '@/lib/business/eroeffnung-server';
 import { businessGeaendert } from '@/lib/business/speicher';
+import { firmenFinanzenGesperrt, nurOperativ } from '@/lib/zugang/operativ';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -31,6 +32,7 @@ async function darfSchreiben(person: string): Promise<boolean> {
 }
 
 export async function GET(req: Request) {
+  if (await firmenFinanzenGesperrt(req)) return nurOperativ(); // operative Konten: keine Firmenfinanzen/kein Management (05.11.)
   const wer = await imHaushaltDesInhabers(req);
   if (!wer) return nurHaushalt();
   leseZugriff(req, 'finanzplan'); // Lese-Protokoll (Kontostände, offene Posten)
@@ -47,6 +49,7 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
+  if (await firmenFinanzenGesperrt(req)) return nurOperativ(); // operative Konten: keine Firmenfinanzen/kein Management (05.11.)
   const wer = await imHaushaltDesInhabers(req);
   if (!wer) return nurHaushalt();
   // Human-in-the-Loop: die Eröffnung setzt ein Mensch in der App — nie ZOE oder ein Hintergrundlauf.

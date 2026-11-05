@@ -78,6 +78,9 @@ export async function planZugangFuer(person: string | null | undefined): Promise
   const k = await kontoFuerSpeicher(person);
   const h = k?.haushalt;
   if (!h || !HAUSHALT_OK.test(h)) return null;
+  // Operativ (05.11.): keine Firmenfinanzen — auch nicht die Business-Sicht der Finanzplanung. Damit sind ALLE Routen der Klasse
+  // `finanz-business` (Finanzplan, Rechnungen, Buchungen, Buchhaltung, Konten-Register) für diese Konten zu (403).
+  if (k?.finanzRecht === 'business' && k.operativ === true) return null;
   return { person, haushalt: h, sicht: k?.finanzRecht === 'business' ? 'business' : 'privat' };
 }
 export async function planZugangVon(req: Request): Promise<PlanZugang | null> { return planZugangFuer(personStreng(req)); }

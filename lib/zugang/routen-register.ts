@@ -525,3 +525,16 @@ export const ENTFERNTE_ROUTEN = ['apple-calendar/create', 'apple-calendar/termin
   'whoop/sync',
   // Plattform neutral (09.10.): fester Leerstand einer M365-Quelle einer Beteiligung (seit K5 ohne Daten, ohne Aufrufer).
   'kemaris-calendar'] as const;
+
+/**
+ * Firmenfinanzen und Management (05.11., Rolle „operativ“): Routen, die ein Konto „operativ“ (lib/zugang/operativ.ts) NIE bekommt — jede
+ * Methode beginnt mit `firmenFinanzenGesperrt(req)` → `nurOperativ()` (403). Die Klasse `finanz-business` ist schon über `planZugangFuer`
+ * zu und steht hier nicht. Neue Route mit Firmenfinanzen, Steuern, Index/Cockpit, Gesellschafts-Register oder Management ohne eigene
+ * Finanz-Klasse → hier eintragen (Wächter tests/team-operativ.test.ts). Bewusst NICHT hier: Preise/Angebote, Deals, Mandate,
+ * Fulfillment, Kundenverträge, Angebots-Absender (`crm/gesellschaften`) — das ist Vertrieb (Kevin 05.11.).
+ */
+export const FIRMENFINANZ_ROUTEN = [
+  'state/finance', 'state/grundlage', 'finanzchef', 'steuern', 'business/eroeffnung', 'business', 'controlling/analyse', 'okr', 'board', 'risk',
+  'crm/liquiplan', 'gesellschaften', 'gesellschaften/unterlagen', 'gesellschaften/schild', 'gesellschaften/beschluesse', 'gesellschaften/recht',
+  'zoe/verbrauch',
+] as const;

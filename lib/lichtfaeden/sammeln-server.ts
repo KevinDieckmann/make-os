@@ -146,7 +146,9 @@ export async function straengeSammeln(betrachter: string, von: string, bis: stri
   const teile = await Promise.all([
     sicher(kalender(betrachter, randVon, randBis, heute), []),
     sicher(markttraktion(randBis, heute, plan.bezuege), []),
-    sicher(finanzen(heute, plan.bezuege), []),
+    // Rolle „operativ“ (05.11.): keine Firmenfinanzen — der Finanz-Strang fehlt ganz (Zahlungen, Rechnungen, Posten, Steuern).
+    (await import('@/lib/zugang/operativ')).firmenFinanzenGesperrtFuer(betrachter).catch(() => true)
+      .then(gesperrt => gesperrt ? [] : sicher(finanzen(heute, plan.bezuege), [])),
     sicher(beziehung(betrachter, randVon, randBis, heute), []),
     sicher(gesundheit(personen, heute), []),
   ]);

@@ -23,7 +23,7 @@
 import type { Konto, KontenStand, ZugangEinstellungen } from './konten';
 
 /** Was die Regeln von einem Konto brauchen. */
-export type InhaberKern = Pick<Konto, 'speicher' | 'rolle'> & Partial<Pick<Konto, 'haushalt' | 'zweiterFaktor' | 'finanzRecht' | 'name'>>;
+export type InhaberKern = Pick<Konto, 'speicher' | 'rolle'> & Partial<Pick<Konto, 'haushalt' | 'zweiterFaktor' | 'finanzRecht' | 'operativ' | 'name'>>;
 /** Konten + (optional) die Einstellungen der Instanz — die ausdrückliche Wahl des Haupt-Inhabers steht dort. */
 export interface InhaberStand<K extends InhaberKern = InhaberKern> { konten: readonly K[]; einstellungen?: Pick<ZugangEinstellungen, 'hauptInhaber'> | null }
 

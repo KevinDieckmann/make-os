@@ -5,7 +5,7 @@
 
 import { mitEroeffnung } from '@/lib/business/eroeffnung-server';
 import { NextResponse } from 'next/server';
-import { imHaushaltDesInhabers, nurHaushalt } from '@/lib/zugang/tor';
+import { imHaushaltDesInhabers, nurHaushalt, firmenFinanzenGesperrt } from '@/lib/zugang/tor';
 import { loadJson } from '@/lib/store/local-db';
 import { localDay } from '@/lib/zeit';
 import { lesen, kennzahlen as finanzKennzahlen, type MalinExport } from '@/lib/make-one/grundlage';
@@ -36,7 +36,9 @@ export async function GET(req: Request) {
   const ueberfaellig = offen.filter(t => t.dueDate && t.dueDate < heute).length;
   const kritisch = offen.filter(t => t.priority === 'critical').length;
 
-  const fin = grund?.roh ? finanzKennzahlen(lesen(grund.roh, grund.stand)) : null;
+  // Rolle „operativ“ (05.11.): keine Firmenfinanzen — die Finanz-Kachel bleibt ohne Zahlen (Umsatz, Konten, offene Posten).
+  const operativ = await firmenFinanzenGesperrt(req);
+  const fin = !operativ && grund?.roh ? finanzKennzahlen(lesen(grund.roh, grund.stand)) : null;
   // Business: private Konten und Zahlungen stehen seit 24.09. unter Zahlen → Privat.
   const konten = (plan?.firmen ?? []).filter(f => (f as { id?: string }).id !== 'privat').reduce((s, f) => s + (f.kontostand ?? 0), 0);
   const offenePosten = (plan?.zahlungen ?? []).filter(z => z.status === 'offen' && (z as { firmaId?: string }).firmaId !== 'privat').length;
@@ -70,7 +72,7 @@ export async function GET(req: Request) {
           { wert: `${eur0(konten)} €`, label: 'auf den Konten' },
           { wert: String(offenePosten), label: 'offene Posten', farbe: offenePosten ? 'warn' : undefined },
         ],
-      } : { status: { text: 'keine Grundlage geladen', farbe: 'still' } },
+      } : { status: { text: operativ ? 'nicht freigegeben' : 'keine Grundlage geladen', farbe: 'still' } },
       gesundheit: {
         status: { text: 'wenig gepflegt', farbe: 'warn' },
       },

@@ -5,6 +5,7 @@
 //   Konto                          Business-Heads   Privat-Heads (Ebene Person)   Familie (Ebene Haushalt)
 //   volles Haushaltsmitglied       ja               die eigenen                   ja
 //   `finanzRecht: 'business'`      ja               nein                          nein
+//   … + `operativ` (05.11.)        ohne Heads mit Kategorie „finanzen“ (Finance, CEO-Office, Recht)
 //   fremder Haushalt / Testkunde   nein (403)       nein                          nein
 //   Dienstweg ohne Person          — (die Routen lehnen vorher ab)
 //
@@ -22,7 +23,7 @@ import type { KontoSicht as ZentraleKontoSicht } from '@/lib/zugang/konto-sicht'
  * auf dem Server (`sichtLaden` → `kontoSichtLaden`). Hier nur der Ausschnitt, den der Agenten-Bereich liest: Person, im Haushalt, volles
  * Mitglied (nur dann Privat-Heads), privater Finanzzugang, Gesundheits-Einwilligung (a)/(b) der Person selbst.
  */
-export type KontoSicht = Pick<ZentraleKontoSicht, 'person' | 'imHaushalt' | 'vollesMitglied' | 'privatFinanzen' | 'gesundheit'>;
+export type KontoSicht = Pick<ZentraleKontoSicht, 'person' | 'imHaushalt' | 'vollesMitglied' | 'privatFinanzen' | 'gesundheit'> & Partial<Pick<ZentraleKontoSicht, 'operativ'>>;
 
 /** Ein Thread mit den Feldern, die nur der Kern kennt (geteilt) — siehe faeden.ts. */
 type FadenSicht = Pick<Faden, 'besitzer' | 'agent' | 'bereich'> & { geteilt?: { am: string; von: string } | null };
@@ -47,6 +48,8 @@ export function headSichtbar(k: KontoSicht | null | undefined, headId: string): 
   const h = headDef(headId);
   if (!h) return false;
   if (h.bereich === 'privat' && !k.vollesMitglied) return false;
+  // Rolle „operativ“ (05.11.): keine Firmenfinanzen, kein Management — kein Head, der Finanzen trägt (Finance, CEO-Office, Recht).
+  if (k.operativ && h.kategorien.includes('finanzen')) return false;
   return voraussetzungErfuellt(h, k);
 }
 

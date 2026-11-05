@@ -19,6 +19,7 @@ import { kiAus } from '@/lib/datenschutz/ki-lauf';
 import { spaceBereich } from '@/lib/make-one/space-regeln';
 import { nordsternSatzFuer } from '@/lib/planung/nordstern-server';
 import { runwaySatz } from '@/lib/finanzen/runway';
+import { firmenFinanzenGesperrt, nurOperativ } from '@/lib/zugang/operativ';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -27,6 +28,7 @@ interface ProspectLite { status?: string; score?: number; company?: string; }
 interface TaskLite { title?: string; status?: string; priority?: string; dueDate?: string; }
 
 export async function POST(req: Request) {
+  if (await firmenFinanzenGesperrt(req)) return nurOperativ(); // operative Konten: keine Firmenfinanzen/kein Management (05.11.)
   if (!(await imHaushaltOderSystemlauf(req))) return nurHaushalt();
   const schranke = modellSchranke(req); if (schranke) return schranke;
   let p: { finance?: FinanceState; prospects?: ProspectLite[]; tasks?: TaskLite[]; today?: string };

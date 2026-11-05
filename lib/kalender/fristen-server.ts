@@ -53,6 +53,17 @@ export async function steuerFristenLesen(heute: string): Promise<NonNullable<Que
  * anderen Person; ohne Person keiner an einem eigenen Ziel) — kann die Regel nicht gelesen werden, fehlen die Meilensteine.
  */
 export async function fristenQuellenLesen(betrachter: string | null): Promise<Quellen> {
+  // Rolle „operativ“ (05.11.): keine Firmenfinanzen, kein Management — Zahlungen, Rechnungen, Steuern, Verträge und Pflichten der
+  // Gesellschaften fehlen (EINE Stelle für Kalender, Heute und Glocke). Mandate, Deals, Angebote bleiben (operative Arbeit).
+  const { firmenFinanzenGesperrtFuer } = await import('@/lib/zugang/operativ');
+  if (betrachter && await firmenFinanzenGesperrtFuer(betrachter)) {
+    const q = await fristenQuellenRoh(betrachter);
+    return { ...q, zahlungen: undefined, rechnungen: undefined, steuer: [], vertraege: [], unternehmen: [] };
+  }
+  return fristenQuellenRoh(betrachter);
+}
+
+async function fristenQuellenRoh(betrachter: string | null): Promise<Quellen> {
   const [meilensteine, bauplan, crm, finanzplan, einst, vertraege, unternehmen] = await Promise.all([
     loadJson<{ meilensteine?: (NonNullable<Quellen['meilensteine']>[number] & { zielId?: string; abgeleitetVon?: string })[] }>('meilensteine')
       .then(async f => ({ meilensteine: await meilensteineSichtbarFuer(f?.meilensteine, betrachter) })).catch(() => null),

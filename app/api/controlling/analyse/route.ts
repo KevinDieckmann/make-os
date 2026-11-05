@@ -18,6 +18,7 @@ import { kiAus } from '@/lib/datenschutz/ki-lauf';
 import { personStreng } from '@/lib/finanzen/haushalt/zugriff';
 import { nordsternSatzFuer } from '@/lib/planung/nordstern-server';
 import { runwaySatz, RUNWAY_ERKLAERUNG } from '@/lib/finanzen/runway';
+import { firmenFinanzenGesperrt, nurOperativ } from '@/lib/zugang/operativ';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -26,6 +27,7 @@ export const dynamic = 'force-dynamic';
 const KEIN_HAUSHALT = { ok: false, error: 'Kein Zugang zu den Business-Zahlen — sie gehören zum Haushalt des Inhabers (Einstellungen › Konto).' };
 
 export async function POST(req: Request) {
+  if (await firmenFinanzenGesperrt(req)) return nurOperativ(); // operative Konten: keine Firmenfinanzen/kein Management (05.11.)
   if (!(await imHaushaltDesInhabers(req))) return NextResponse.json(KEIN_HAUSHALT, { status: 403 });
   const schranke = modellSchranke(req); if (schranke) return schranke;
   // Der Körper ist optional (ZOE und der Agent rufen ohne ihn) — er wird nur geprüft, sein `state` zählt nicht mehr (17.10., L2 C2):

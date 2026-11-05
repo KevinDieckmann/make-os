@@ -4,6 +4,29 @@ Kevin 25.09.2026: „Das Ganze hier vorbereiten und später ein Update sauber
 planen — dann müssen wir nicht immer wieder hochladen. Dann haben wir einen
 Stand hier und einen Stand, der online ist.“
 
+## 05.11.2026 — Rolle „Operativ“: Vertrieb & Marketing ohne Firmenfinanzen (nur lokal — Branch `team-operativ`, Basis origin/main e7562855; „Was ist neu“ u-2026-11-05)
+
+Kevin 05.11.: feste Leute im Vertrieb, die auch Marketing machen — „in der operativen … aber niemals was mit Finanzen“, „nichts mit dem Management“.
+Sichtbar bleiben (Kevins Wahl): Produkt-/Angebotspreise, Deal-Werte, Mandats-Honorare, Traktions-Kennzahlen.
+
+- **Modell:** `Konto.operativ: true` (nur zusammen mit `finanzRecht: 'business'`, sonst ohne Wirkung). EINE Regel in `lib/zugang/konto-sicht.ts`
+  (`operativ`, `firmenFinanzen`, `firmenFinanzenAus`); Tor `lib/zugang/operativ.ts` (`firmenFinanzenGesperrt(req)` → `nurOperativ()` 403).
+- **Gesperrt (serverseitig):** alle Routen der Klasse `finanz-business` über `planZugangFuer` → null; dazu 17 Routen in `FIRMENFINANZ_ROUTEN`
+  (routen-register.ts: state/finance, grundlage, finanzchef, steuern, business, business/eroeffnung, controlling/analyse, okr, board, risk,
+  crm/liquiplan, gesellschaften + Unterwege, zoe/verbrauch). Business-Score aus (`scoreRechteFuer`). ZOE: Bereich `finanzen` aus (`kiSchalterFuer`
+  → Werkzeug-Angebot, `fuehreAus`, KI-Tor). Agenten: keine Heads mit Kategorie `finanzen` (Head of Finance, CEO-Office, Recht — `headSichtbar`).
+  Kalender/Heute/Glocke: Fristen ohne Zahlungen, Rechnungen, Steuern, Verträge, Firmenpflichten (`fristenQuellenLesen`). Lichtfäden ohne
+  Finanz-Strang, Fluss ohne `finanzen-business`, Startfläche ohne Finanz-Kachel.
+- **Oberfläche:** Einstellungen › Konto › Haushalt: „Alles · Nur Business · Operativ (ohne Finanzen)“ (PUT `/api/konto/haushalt { operativ }`, fällt mit
+  `finanzRecht` weg, nie Inhaber). Leiste und Werkzeug ohne „Finanzen“ (`firmenFinanzen`-Marke, `leisteFuer(…, operativ)`, `werkzeugFuerKonto(…, operativ)`).
+- **Team:** operative Konten gehören zum CRM-Team (`teamAusKonten`), bis `TEAM_MAX` = 8 mit 8 Farben; Partner „nur Business“ weiter nicht.
+- **Wächter:** `tests/team-operativ.test.ts` (statisch: Tor in jeder Methode jeder Route aus `FIRMENFINANZ_ROUTEN`; rein; Laufzeit 403 + Gegenprobe Partner;
+  Fristen, Fluss, Startfläche, Heads, ZOE). Neue Route mit Firmenfinanzen oder Management → in `FIRMENFINANZ_ROUTEN` + Tor-Zeile.
+- **Offen (nicht gebaut):** Verantwortung je Welt pro Person einstellen (operative Konten haben keine und sind je Eintrag zuständig); Bereiche je Person
+  einschränken; einige Filter nehmen „die andere Person“ als genau eine (`anderer(ich)`) — bei mehr als zwei Personen ungenau.
+- **Rückweg:** nur optionales Konto-Feld — der alte Stand ignoriert `operativ` (das Konto ist dann wieder „nur Business“ mit Finanz-Sicht Business). Vor dem
+  Rückweg operative Konten auf „nur Business“ prüfen oder vorher abschalten.
+
 ## 02.11.2026 — Buchhaltung: Arbeitsliste, Regeln, Entnahmen, Export (nur lokal — Branch `buchhaltung`; „Was ist neu“ u-2026-11-02-24)
 Kevin 02.11.: „die komplette Buchhaltung in der App sauber machen“. Finanzen › Buchungen (Privat und Business, dieselbe `BuchungenView`) ist eine Arbeitsliste:
 Filter (Gesellschaft, Konto, Monat/Zeitraum, Kategorie, „nicht zugeordnet“, Suche), Sortierung, Seiten statt der 300er-Grenze, Mehrfachauswahl für die Kategorie;

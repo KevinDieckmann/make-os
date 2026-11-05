@@ -42,7 +42,8 @@ export async function flussLaden(a: FlussAnfrage): Promise<FlussReihe | null> {
   switch (a.bereich) {
     case 'markttraktion': return markttraktion(a.heute);
     case 'finanzen-privat': return ohnePrivat ? null : finanzenPrivat(a.heute);
-    case 'finanzen-business': return finanzenBusiness(a.heute);
+    // Rolle „operativ“ (05.11.): keine Firmenfinanzen — die Liquiditäts-Reihe des Business fehlt.
+    case 'finanzen-business': return (await import('@/lib/zugang/operativ')).firmenFinanzenGesperrtFuer(a.person).catch(() => true).then(g => g ? null : finanzenBusiness(a.heute));
     case 'planung': return ohnePrivat && a.space === 'privat' ? null : planung(a.person, a.heute, ohnePrivat ? 'business' : (a.space ?? null));
     case 'aufgaben': return aufgaben(a.person, a.heute, a.space ?? null);
     // Kalender (Nachprüfung 18.10., N1): „nur Business“ bekommt nur Business-Kalender (die Regel steckt in `termineFuerZoe`) — die Privat-Sicht gar nicht.

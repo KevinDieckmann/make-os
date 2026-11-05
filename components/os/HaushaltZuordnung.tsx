@@ -13,7 +13,7 @@ import { Karte, Ueberschrift, Liste, Zeile, Knopf, LEUCHT, Feldzeile, feld } fro
 
 /** Ohne Haushalt der Inhaber (Erstkonto noch ohne Zuordnung) ein neutraler Name. */
 const ERSATZ = 'haushalt';
-interface K { speicher: string; name: string; rolle: string; haushalt: string | null; finanzRecht?: 'business' | null; privatFinanzen?: boolean }
+interface K { speicher: string; name: string; rolle: string; haushalt: string | null; finanzRecht?: 'business' | null; operativ?: boolean; privatFinanzen?: boolean }
 
 /**
  * Was die Zeile über ein Konto sagt (17.10., Abnahme 3 · B10) — aus der Regel des Servers (`privatFinanzen` = `privatFinanzZugangFuer`), nie aus
@@ -21,6 +21,7 @@ interface K { speicher: string; name: string; rolle: string; haushalt: string | 
  */
 export function haushaltZeile(k: K): { unter: string; aktion: 'entziehen' | 'freischalten' | null } {
   if (k.privatFinanzen) return { unter: 'sieht und pflegt die privaten Finanzen', aktion: 'entziehen' };
+  if (k.haushalt && k.finanzRecht === 'business' && k.operativ) return { unter: 'operativ — Business ohne Finanzen und Management', aktion: null };
   if (k.haushalt && k.finanzRecht === 'business') return { unter: 'nur Business — sieht die privaten Finanzen nicht', aktion: null };
   return { unter: 'kein Zugang', aktion: 'freischalten' };
 }
@@ -50,6 +51,14 @@ export function HaushaltZuordnung() {
     setMeldung(r.ok ? (haushalt ? 'Freigeschaltet.' : 'Zugang entzogen.') : r.fehler);
     void laden();
   }
+  /** Rolle eines Kontos im Haushalt (05.11.): voll · nur Business · operativ (ohne Firmenfinanzen/Management). Der Server prüft alles. */
+  async function rolle(k: K, art: 'voll' | 'business' | 'operativ') {
+    const body = { speicher: k.speicher, haushalt: k.haushalt ?? standard, finanzRecht: art === 'voll' ? null : 'business', operativ: art === 'operativ' };
+    const r = await fetch('/api/konto/haushalt', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(x => x.json()).catch(() => ({ ok: false, fehler: 'nicht erreichbar' }));
+    setMeldung(r.ok ? 'Gespeichert.' : r.fehler);
+    void laden();
+  }
+  const artVon = (k: K): 'voll' | 'business' | 'operativ' => (k.finanzRecht === 'business' ? (k.operativ ? 'operativ' : 'business') : 'voll');
   return (
     <Karte i={5} akzent={LEUCHT.geld}>
       <Ueberschrift farbe={LEUCHT.geld} erklaerung="konto.haushalt">Haushaltsfinanzen</Ueberschrift>
@@ -68,10 +77,19 @@ export function HaushaltZuordnung() {
       )}
       <Liste>
         {konten.map(k => { const z = haushaltZeile(k); return (
-          <Zeile key={k.speicher} titel={k.name} unter={z.unter}
+          <div key={k.speicher}>
+          <Zeile titel={k.name} unter={z.unter}
             rechts={z.aktion === 'entziehen' ? <Knopf leise onClick={() => void setze(k.speicher, null)}>Entziehen</Knopf>
               : z.aktion === 'freischalten' ? <Knopf farbe={LEUCHT.geld} aus={offen && !nameOk} onClick={() => void setze(k.speicher, offen ? nameSauber : standard)}>{offen ? `Haushalt „${nameOk ? nameSauber : '…'}“` : 'Freischalten'}</Knopf>
               : undefined} />
+          {k.rolle !== 'inhaber' && !offen && (
+            <div role="group" aria-label={`Rolle von ${k.name}`} style={{ display: 'flex', gap: 6, flexWrap: 'wrap', margin: '2px 0 8px' }}>
+              {([['voll', 'Alles'], ['business', 'Nur Business'], ['operativ', 'Operativ (ohne Finanzen)']] as const).map(([art, text]) => (
+                <Knopf key={art} leise={artVon(k) !== art} farbe={artVon(k) === art ? LEUCHT.geld : undefined} onClick={async () => { if (artVon(k) !== art) await rolle(k, art); }}>{text}</Knopf>
+              ))}
+            </div>
+          )}
+          </div>
         ); })}
       </Liste>
       {meldung && <div style={{ fontSize: TYP.bedien, color: C.inkDim, marginTop: 8 }}>{meldung}</div>}

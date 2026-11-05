@@ -29,7 +29,7 @@ import { problemMelden } from './bauplan/IdeeErfassen';
 import { WEG } from '@/lib/wege';
 import { useWartezahl, wartezahlText } from '@/lib/netzwerken/zaehler';
 import { EINSTELLUNGEN_PFADE } from '@/lib/make-one/einstellungen';
-import { useNurBusiness } from './useInhaber';
+import { useNurBusiness, useOperativ } from './useInhaber';
 import { werkzeugFuer, werkzeugFuerKonto, werkzeugKontext, werkzeugVonHref, WERKZEUG_ZURUECK } from '@/lib/make-one/werkzeuge';
 import { WerkzeugMenue, MenueSymbol } from './werkzeug/menue';
 import { useWerkzeugListen } from './werkzeug/listen';
@@ -83,6 +83,7 @@ export function Leiste() {
   const [blattWahl, setBlattWahl] = useState<SpaceWahl>(wahl); // im Blatt umschaltbar, ohne gleich zu springen
   // Konto „nur Business“ (09.10., E4-Rest): im Blatt wie im Kopf kein Knopf „Privat“ (der Server liefert dort nichts aus dem Haushalt).
   const nurBusiness = useNurBusiness();
+  const operativ = useOperativ();
   const blattWahlen = nurBusiness ? SPACE_WAHLEN.filter(id => id !== 'privat') : SPACE_WAHLEN;
   const wartezahl = useWartezahl(); // Netzwerken (03.10.): wie viele Erfassungen noch auf dem Gerät warten
   // Eingeklappt (Kevin 26.09.): nur Symbole, Stand gemerkt.
@@ -100,7 +101,7 @@ export function Leiste() {
   // Kontext trägt die Wahl im Kopf; ein Werkzeug „nur volle Mitglieder“ (Unternehmen, Gesundheit, Familie) steht für ein Konto „nur Business“ nicht da (wie sein
   // Leistenpunkt; der Server antwortet ihm ohnehin mit 403). `listen` = was die Seite für das Menü abgelegt hat (Bereiche der Inbox, Spaces der Aufgaben —
   // components/os/werkzeug/listen.ts).
-  const werkzeug = werkzeugFuerKonto(werkzeugFuer(pfad, suche), nurBusiness);
+  const werkzeug = werkzeugFuerKonto(werkzeugFuer(pfad, suche), nurBusiness, operativ);
   const listen = useWerkzeugListen();
   const wzKontext = useMemo(() => werkzeugKontext(pfad, suche, false, { space: wahl, nurBusiness: !!nurBusiness, listen }), [pfad, suche, wahl, nurBusiness, listen]);
   const wzBlattKontext = useMemo(() => werkzeugKontext(pfad, suche, true, { space: wahl, nurBusiness: !!nurBusiness, listen }), [pfad, suche, wahl, nurBusiness, listen]);
@@ -144,7 +145,7 @@ export function Leiste() {
 
   // Handy unten: fünf Einträge (HANDY_LEISTE). Heute und Inbox folgen der Wahl; „Menü“ leuchtet, wenn das Blatt offen ist oder die
   // Seite ein Punkt der Leiste ist, der unten nicht eigens steht (Aufgaben, Finanzen, Gesundheit …), oder in den Einstellungen.
-  const inboxEintrag = leisteFuer(wahl, !!nurBusiness).find(e => e.label === 'Inbox') ?? { href: WEG.inbox() };
+  const inboxEintrag = leisteFuer(wahl, !!nurBusiness, !!operativ).find(e => e.label === 'Inbox') ?? { href: WEG.inbox() };
   // Netzwerken gehört seit 22.10. abends zur Markttraktion (Business) — unten leuchtet dort nur „Netzwerken“, nicht zusätzlich „Menü“.
   const netzwerkenAn = pfad === WEG.netzwerken() || pfad.startsWith(`${WEG.netzwerken()}/`);
   const unten = [
@@ -177,7 +178,7 @@ export function Leiste() {
         {/* Die Wahl (oben im Kopf) — nur als Beschriftung, in ihrer Farbe. */}
         {!werkzeugMenue && !zu && <div style={{ fontFamily: SCHRIFT.display, fontSize: TYP.mikro, fontWeight: 700, letterSpacing: '.1em', textTransform: 'uppercase', color: sp.farbe, padding: '0 10px 6px' }}>{sp.label}</div>}
         {/* Die Punkte des Space, dann ZOE (gemeinsam). */}
-        {!werkzeugMenue && leisteFuer(wahl, !!nurBusiness).map(e => zeile(e, punktAn?.href === e.href, e === ZOE_EINTRAG ? C.aktiv : sp.farbe))}
+        {!werkzeugMenue && leisteFuer(wahl, !!nurBusiness, !!operativ).map(e => zeile(e, punktAn?.href === e.href, e === ZOE_EINTRAG ? C.aktiv : sp.farbe))}
         {/* Die eigene Spalte des Werkzeugs (Kalender) — unter dem Menü bzw. den Punkten des Space, nie als zweite Spalte daneben. */}
         {werkzeug?.spalte && !zu && <WerkzeugSpalteZiel />}
 
@@ -207,7 +208,7 @@ export function Leiste() {
               ); })}
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
-              {leisteFuer(blattWahl, !!nurBusiness).map(e => { const Icon = e.icon; const an = blattWahl === wahl && punktAn?.href === e.href; const farbe = e === ZOE_EINTRAG ? C.aktiv : spaceVon(blattWahl).farbe; return (
+              {leisteFuer(blattWahl, !!nurBusiness, !!operativ).map(e => { const Icon = e.icon; const an = blattWahl === wahl && punktAn?.href === e.href; const farbe = e === ZOE_EINTRAG ? C.aktiv : spaceVon(blattWahl).farbe; return (
                 <Link key={e.href} href={e.href} onClick={() => { setzen(blattWahl); setOffen(false); }} style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '10px 10px', minHeight: 44, minWidth: 0, boxSizing: 'border-box', borderRadius: 12, textDecoration: 'none', color: an ? farbe : C.ink, background: an ? `${farbe}14` : 'transparent', fontSize: TYP.body, fontWeight: an ? 600 : 500 }}>
                   <MenueSymbol icon={Icon} farbe={farbe} an={an} klein /><span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{e.label}</span>
                 </Link>

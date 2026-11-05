@@ -3,6 +3,8 @@
 // `vorschlaege` (Haushaltsnamen, unter denen schon Bestände liegen; lib/zugang/haushalt-vorschlag.ts).
 // PUT { speicher, haushalt | null, finanzRecht? }.
 // finanzRecht (04.10. spät): 'business' = nur die Business-Sicht der Finanzplanung (kein Privatzugang); null = alles; fehlt = unverändert.
+// operativ (05.11.): true = zusätzlich ohne Firmenfinanzen und Management (nur mit finanzRecht 'business', nie für einen Inhaber); false = weg;
+// fehlt = unverändert. Fällt finanzRecht weg, fällt operativ mit.
 // Private Finanzen sieht nur, wer hier einem Haushalt zugeordnet ist.
 // POST (09.10., R9 — mehrere Inhaber): { aktion: 'inhaber', speicher, passwort, code? } macht ein Konto zum Inhaber,
 // { aktion: 'abgeben', passwort, code? } gibt die EIGENE Inhaber-Rolle ab. Nur ein Inhaber per Sitzung (Dienstweg 403) und erst nach
@@ -40,7 +42,7 @@ export async function GET(req: Request) {
   // Wer die privaten Finanzen WIRKLICH sieht (17.10., Abnahme 3 · B10): dieselbe Regel wie die Routen (`privatFinanzZugangFuer`) — ein Konto
   // „nur Business“ hat einen Haushalt, aber keinen Privatzugang; die Karte zeigte es vorher wie ein volles Mitglied.
   const k = await Promise.all(st.konten.map(async x => ({
-    speicher: x.speicher, name: x.name, rolle: x.rolle, haushalt: x.haushalt ?? null, finanzRecht: x.finanzRecht ?? null,
+    speicher: x.speicher, name: x.name, rolle: x.rolle, haushalt: x.haushalt ?? null, finanzRecht: x.finanzRecht ?? null, operativ: x.finanzRecht === 'business' && x.operativ === true,
     privatFinanzen: !!(await privatFinanzZugangFuer(x.speicher)),
     zweiterFaktorAn: !!x.zweiterFaktor, ...(istHauptInhaber(st, x.speicher) ? { hauptInhaber: true } : {}),
   })));
@@ -53,12 +55,13 @@ export async function GET(req: Request) {
 
 export async function PUT(req: Request) {
   if (!(await istInhaber(req))) return NextResponse.json({ ok: false, fehler: 'Nur ein Inhaber.' }, { status: 403 });
-  let b: { speicher?: unknown; haushalt?: unknown; finanzRecht?: unknown };
+  let b: { speicher?: unknown; haushalt?: unknown; finanzRecht?: unknown; operativ?: unknown };
   try { b = await jsonBegrenzt(req); } catch (e) { return jsonZuGross(e) ?? NextResponse.json({ ok: false, fehler: 'Kein gültiges JSON.' }, { status: 400 }); }
   const speicher = String(b.speicher ?? '');
   const haushalt = b.haushalt === null || b.haushalt === '' ? null : String(b.haushalt ?? '').trim().toLowerCase();
   if (haushalt !== null && !HAUSHALT_OK.test(haushalt)) return NextResponse.json({ ok: false, fehler: 'Ungültiger Haushaltsname.' }, { status: 400 });
   if (b.finanzRecht !== undefined && b.finanzRecht !== null && b.finanzRecht !== 'business') return NextResponse.json({ ok: false, fehler: 'Finanzrecht: „business“ oder null.' }, { status: 400 });
+  if (b.operativ !== undefined && typeof b.operativ !== 'boolean') return NextResponse.json({ ok: false, fehler: 'Operativ: true oder false.' }, { status: 400 });
   let gefunden = false;
   let fest = false;
   await aendereKonten(s => {
@@ -68,10 +71,12 @@ export async function PUT(req: Request) {
     return { ...s, konten: s.konten.map(k => {
       if (k.speicher !== speicher) return k;
       gefunden = true;
-      const { haushalt: _alt, finanzRecht: altRecht, ...rest } = k;
+      const { haushalt: _alt, finanzRecht: altRecht, operativ: altOperativ, ...rest } = k;
       // Ein Inhaber behält immer alles (sonst sperrte er sich aus den eigenen Finanzen aus).
       const recht = b.finanzRecht === undefined ? altRecht : b.finanzRecht === 'business' && k.rolle !== 'inhaber' ? 'business' as const : undefined;
-      return { ...rest, ...(haushalt ? { haushalt } : {}), ...(recht ? { finanzRecht: recht } : {}) };
+      // Operativ (05.11.) nur auf einem Konto „nur Business“ — ohne finanzRecht fällt es weg, ein Inhaber bekommt es nie.
+      const op = recht === 'business' && (b.operativ === undefined ? altOperativ === true : b.operativ === true);
+      return { ...rest, ...(haushalt ? { haushalt } : {}), ...(recht ? { finanzRecht: recht } : {}), ...(op ? { operativ: true as const } : {}) };
     }) };
   });
   if (fest) return NextResponse.json({ ok: false, fehler: 'Solange es mehrere Inhaber gibt, bleibt ihr gemeinsamer Haushalt — erst die Inhaber-Rolle abgeben.' }, { status: 409 });

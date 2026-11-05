@@ -155,6 +155,8 @@ export interface Werkzeug {
    * nicht (403) — die Leiste zeigt ihm das Menü des Werkzeugs gar nicht erst.
    */
   nurVolleMitglieder?: true;
+  /** Firmenfinanzen (05.11.): nicht für ein Konto „operativ“ — wie sein Leistenpunkt (`firmenFinanzen` in ./spaces.ts). */
+  firmenFinanzen?: true;
   /**
    * Das Werkzeug bringt eine eigene linke Spalte mit (Kalender): breit steht sie in der Leiste unter dem Menü (EINE Spalte — nie zwei linke Spalten nebeneinander,
    * components/os/werkzeug/spalte.tsx), die Leiste wird dafür breiter; schmal und mit eingeklappter Leiste legt die Seite sie selbst hin.
@@ -384,6 +386,7 @@ const FINANZ_PUNKTE: readonly WerkzeugPunkt[] = (['business', 'privat'] as const
 
 export const FINANZEN_WERKZEUG: Werkzeug = {
   id: 'finanzen',
+  firmenFinanzen: true,
   name: 'Finanzen',
   icon: Wallet,
   spaces: ['privat', 'business'],
@@ -730,7 +733,8 @@ export function werkzeugKontext(pfad: string, suche = '', handy = false, o: { sp
   };
 }
 /** Steht das Werkzeug für dieses Konto da? (Ein Werkzeug `nurVolleMitglieder` nicht für ein Konto „nur Business“ — wie sein Leistenpunkt.) */
-export const werkzeugFuerKonto = (w: Werkzeug | null, nurBusiness: boolean | null | undefined): Werkzeug | null => (w && !(nurBusiness && w.nurVolleMitglieder) ? w : null);
+export const werkzeugFuerKonto = (w: Werkzeug | null, nurBusiness: boolean | null | undefined, operativ: boolean | null | undefined = false): Werkzeug | null =>
+  (w && !(nurBusiness && w.nurVolleMitglieder) && !(operativ && w.firmenFinanzen) ? w : null);
 
 /** Ein Unterpunkt, aufgelöst für die Anzeige: Ziel bzw. Aktion, leuchtet ja/nein, die sichtbaren Kinder, die Überschrift der Gruppe. */
 export interface PunktAnsicht {

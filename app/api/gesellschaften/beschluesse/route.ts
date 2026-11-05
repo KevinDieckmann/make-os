@@ -26,6 +26,7 @@ import { gesellschaftVon, aktiveEintraege } from '@/lib/gesellschaften/modell';
 import { BESCHLUSS_HINWEIS, folgenFaellig } from '@/lib/gesellschaften/beschluesse';
 import { localDay } from '@/lib/zeit';
 import { BeschlussFehler, buchPdfErstellen, importVorschlag, folgenJetzt, beschlussFolgenLegen, folgeMarke } from '@/lib/gesellschaften/beschluss-server';
+import { firmenFinanzenGesperrt, nurOperativ } from '@/lib/zugang/operativ';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -42,6 +43,7 @@ async function zugang(req: Request): Promise<{ person: string; haushalt: string 
 }
 
 export async function GET(req: Request) {
+  if (await firmenFinanzenGesperrt(req)) return nurOperativ(); // operative Konten: keine Firmenfinanzen/kein Management (05.11.)
   const z = await zugang(req);
   if (!z) return NextResponse.json(KEIN_ZUGANG, { status: 403 });
   const q = new URL(req.url).searchParams;
@@ -86,6 +88,7 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
+  if (await firmenFinanzenGesperrt(req)) return nurOperativ(); // operative Konten: keine Firmenfinanzen/kein Management (05.11.)
   const z = await zugang(req);
   if (!z) return NextResponse.json(KEIN_ZUGANG, { status: 403 });
   // Folgen entstehen nur per Klick einer Person (Sitzung) — nie über den Dienstweg (ZOE, Takt, Skripte).

@@ -48,6 +48,8 @@ export interface SpaceEintrag {
    * (403, z. B. das Gesellschafts-Register), darum steht der Punkt für es gar nicht erst in der Leiste (Gesamtprüfung 12.10.).
    */
   nurVolleMitglieder?: true;
+  /** Firmenfinanzen (05.11.): ein Konto „operativ“ bekommt den Bereich serverseitig nicht — der Punkt steht für es nicht in der Leiste. */
+  firmenFinanzen?: true;
 }
 export interface Space {
   id: SpaceId; label: string; farbe: string; icon: LucideIcon; start: string;
@@ -104,7 +106,7 @@ export const SPACES: Space[] = [
     suche: 'In Business suchen: Rechnungen, Mandate, Kontakte',
     eintraege: [
       ...vorn('business'),
-      { href: '/os/finanzen?s=business', label: 'Finanzen', icon: Wallet, passt: ['/os/finanzen?space=business', '/os/finanzen?s=business', '/os/finanzen?s=controlling', '/os/finanzen?s=rechnungen', '/os/finanzen?s=liquiditaet', '/os/finanzen?s=buchungen', '/os/finanzen?s=steuern', '/os/finanzen?s=chef'], auch: ['/os/finanzen'] },
+      { href: '/os/finanzen?s=business', label: 'Finanzen', icon: Wallet, passt: ['/os/finanzen?space=business', '/os/finanzen?s=business', '/os/finanzen?s=controlling', '/os/finanzen?s=rechnungen', '/os/finanzen?s=liquiditaet', '/os/finanzen?s=buchungen', '/os/finanzen?s=steuern', '/os/finanzen?s=chef'], auch: ['/os/finanzen'], firmenFinanzen: true },
       // Netzwerken (22.10. abends): eine eigene Seite, aber Teil der Markttraktion (Werkzeug) — sie gehört fest zu Business (vorher nahm die Leiste dort die
       // Farbe des gemerkten Space). Die Zeit zählt damit unter `business:markttraktion`.
       { href: '/os/markttraktion', label: 'Markttraktion', icon: TrendingUp, passt: ['/os/markttraktion', '/os/crm', '/os/netzwerken'] },
@@ -118,9 +120,12 @@ export const SPACES: Space[] = [
   },
 ];
 
-/** Die Leiste eines Space: seine Punkte, dann ZOE (gemeinsam für beide). `nurBusiness`: ohne Punkte `nurVolleMitglieder`. */
-export const leisteFuer = (id: SpaceWahl, nurBusiness = false): SpaceEintrag[] =>
-  [...spaceVon(id).eintraege.filter(e => !(nurBusiness && e.nurVolleMitglieder)), ZOE_EINTRAG];
+/**
+ * Die Leiste eines Space: seine Punkte, dann ZOE (gemeinsam für beide). `nurBusiness`: ohne Punkte `nurVolleMitglieder`; `operativ` (05.11.):
+ * zusätzlich ohne Punkte `firmenFinanzen` (Finanzen).
+ */
+export const leisteFuer = (id: SpaceWahl, nurBusiness = false, operativ = false): SpaceEintrag[] =>
+  [...spaceVon(id).eintraege.filter(e => !(nurBusiness && e.nurVolleMitglieder) && !(operativ && e.firmenFinanzen)), ZOE_EINTRAG];
 
 /**
  * Passt eine Adresse zu einem Muster? Pfad: gleich oder Unterpfad („/os/planung“

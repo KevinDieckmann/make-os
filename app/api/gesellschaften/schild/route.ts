@@ -36,6 +36,7 @@ import { schildGesellschaften, lageAus, AMPEL_TEXT } from '@/lib/gesellschaften/
 import { SCHILD_LISTEN, SCHILD_PRAEFIX, REGEL_STAND, SCHILD_HINWEIS, type SchildListe, type SchildGesellschaft } from '@/lib/gesellschaften/schild/typen';
 import { eintragAnwenden, eintragHandeln, profilAnwenden, vermerkAnwenden, bewertungAnwenden, katalogUebernehmen, SCHILD_AKTIONEN, type SchildAktion, type Kontext } from '@/lib/gesellschaften/schild/saeubern';
 import { vorlageVon, entwurfAus } from '@/lib/gesellschaften/schild/vorlagen';
+import { firmenFinanzenGesperrt, nurOperativ } from '@/lib/zugang/operativ';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -54,6 +55,7 @@ async function zugang(req: Request): Promise<{ person: string; haushalt: string 
 const mitStand = (s: SchildGesellschaft) => ({ ...s, stand: schildStand(s) });
 
 export async function GET(req: Request) {
+  if (await firmenFinanzenGesperrt(req)) return nurOperativ(); // operative Konten: keine Firmenfinanzen/kein Management (05.11.)
   const z = await zugang(req);
   if (!z) return NextResponse.json(KEIN_ZUGANG, { status: 403 });
   leseZugriff(req, 'gesellschaften'); // Lese-Protokoll (Gesellschafts-Register)
@@ -83,6 +85,7 @@ async function antwort(r: SchildErgebnis) {
 }
 
 export async function PATCH(req: Request) {
+  if (await firmenFinanzenGesperrt(req)) return nurOperativ(); // operative Konten: keine Firmenfinanzen/kein Management (05.11.)
   const z = await zugang(req);
   if (!z) return NextResponse.json(KEIN_ZUGANG, { status: 403 });
   const alterBau = bauPruefen(req);

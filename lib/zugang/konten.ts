@@ -61,6 +61,14 @@ export interface Konto {
    * herausgefiltert (lib/finanzen/plan/sicht.ts). Setzt nur der Inhaber (`PUT /api/konto/haushalt`).
    */
   finanzRecht?: 'business';
+  /**
+   * Operativ (05.11., Kevin: „Sie sind in der operativen … aber niemals was mit Finanzen oder ähnlichem. Sie haben nichts mit dem Management
+   * zu tun.“): NUR zusammen mit `finanzRecht: 'business'` — die Person sieht Business ohne Privat (alle Sperren von „nur Business“ gelten
+   * weiter) UND keine Firmenfinanzen (Konten, Buchungen, Rechnungen, Liquidität, Steuern, Finanzplanung, Business-Index, Head of Finance) und
+   * kein Management (Gesellschafts-Register, Beschlüsse, Verträge der Gesellschaften). Preise, Deal-Werte, Mandats-Honorare und Traktions-
+   * Kennzahlen bleiben sichtbar. Gehört zum CRM-Team (lib/crm/team-liste.ts). Setzt nur der Inhaber; gelesen NUR über lib/zugang/konto-sicht.ts.
+   */
+  operativ?: true;
   /** Zettel, die vor diesem Zeitpunkt ausgestellt wurden, gelten nicht mehr („alle anderen Geräte abmelden“, 26.09.). */
   sitzungenAb?: string;
   /** Beim Abmelden widerrufene Zettel (Kennung + Ablauf, danach entfällt der Eintrag). */
@@ -288,7 +296,7 @@ function einstellungenAus(s: Partial<KontenStand> | null | undefined): ZugangEin
  * Konto-Änderungen fürs Änderungsprotokoll (05.10.): NUR Kennungen und Feldnamen, nie Werte — neu, gelöscht, Rolle,
  * Haushalt, Finanzrecht, zweiter Faktor an/aus; Instanz-Einstellungen unter der Kennung `instanz`. Rein.
  */
-export const KONTO_FELDER = ['rolle', 'haushalt', 'finanzRecht'] as const;
+export const KONTO_FELDER = ['rolle', 'haushalt', 'finanzRecht', 'operativ'] as const;
 export function kontoAenderungen(alt: KontenStand | null, neu: KontenStand): Aenderung[] {
   const vorher = new Map((alt?.konten ?? []).map(k => [k.id, k]));
   const nachher = new Map(neu.konten.map(k => [k.id, k]));

@@ -33,6 +33,20 @@ export const NEU_ART_NAME: Record<NeuArt, string> = { neu: 'Neu', besser: 'Besse
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
   {
+    id: 'u-2026-11-05',
+    datum: '2026-11-05',
+    titel: 'Neue Rolle „Operativ“ für Vertrieb und Marketing',
+    kurz: 'Konten können jetzt operativ mitarbeiten: Markttraktion, Produkte, Angebote, Mandate, Aufgaben und Planung im Business — aber ohne Firmenfinanzen und ohne Management.',
+    abschnitte: [
+      { art: 'neu', punkte: [
+        { text: 'Einstellungen › Konto › Haushalt: je Konto „Alles“, „Nur Business“ oder „Operativ (ohne Finanzen)“ wählen.', bereich: 'business' },
+        { text: 'Operative Konten sehen Preise, Deal-Werte, Mandats-Honorare und Traktions-Zahlen. Konten, Liquidität, Rechnungen, Steuern, Finanzplanung, Business-Index, Head of Finance und das Unternehmen bleiben für sie gesperrt — auf dem Server, nicht nur ausgeblendet.', bereich: 'business' },
+        { text: 'Operative Konten gehören zum Team der Markttraktion: zuständig für Kontakte und Deals, Power Hour, Übergaben. Das Team fasst jetzt bis zu acht Personen.', bereich: 'business' },
+        { text: 'ZOE und die Agenten arbeiten für operative Konten ohne Finanzdaten.', bereich: 'business' },
+      ] },
+    ],
+  },
+  {
     id: 'u-2026-11-03',
     datum: '2026-11-03',
     titel: 'Rechnungen: versehentlich gestellte Rechnung zurückziehen',
