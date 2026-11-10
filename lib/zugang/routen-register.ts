@@ -514,14 +514,14 @@ export const ROUTEN_REGISTER: Record<string, RoutenEintrag> = {
 /** Entfernte Routen (05.10.): alte 410-Wege, auf die nichts mehr zeigt — dürfen nicht wiederkommen. */
 export const ENTFERNTE_ROUTEN = ['apple-calendar/create', 'apple-calendar/termin', 'state/wochenplan',
   // Inbox 2 (06.10.): Apple-Mail per osascript, Microsoft-365-Bestand, iCloud-Eingangsdatei, alte Inbox-Status/-Triage/-Entwurf und die
-  // Gmail-Einzelwege für Nachricht/Senden/Entwurf (jetzt /api/inbox/*).
+  // Gmail-Einzelwege für Nachricht/Senden/Entwurf (jetzt unter /api/inbox).
   'apple-mail', 'apple-mail/body', 'apple-mail/draft', 'apple-mail/inhalt', 'microsoft', 'eingang', 'inbox/draft', 'inbox/triage', 'state/inbox', 'state/inbox-absender',
   'gmail/nachricht', 'gmail/senden', 'gmail/entwurf',
   // Kontakt-Vorschläge aus dem M365-Bestand (ohne Aufrufer; die Inbox schlägt „Kontakt anlegen“ je Gespräch vor).
   'netzwerk/vorschlaege',
   // Postfach → Space-Zuordnung der alten Inbox (jetzt: Bereich je Postfach im Register `postfaecher--<person>`).
   'state/spaces',
-  // WHOOP (08.10.): der gemeinsame Abgleich des Inhabers (API v1) — ersetzt durch whoop/* je Person.
+  // WHOOP (08.10.): der gemeinsame Abgleich des Inhabers (API v1) — ersetzt durch die whoop-Wege je Person.
   'whoop/sync',
   // Plattform neutral (09.10.): fester Leerstand einer M365-Quelle einer Beteiligung (seit K5 ohne Daten, ohne Aufrufer).
   'kemaris-calendar'] as const;
