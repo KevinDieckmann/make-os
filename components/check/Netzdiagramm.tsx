@@ -1,8 +1,12 @@
+'use client';
+
 // ─── Innovations-Check — Netzdiagramm (24.10.) ──────────────────────────────────────────────────────────────────
 // Eigener Wert (Glühen, gefüllt) gegen den Branchenwert (gestrichelt) auf 5 oder 6 Achsen, 0–100 je Dimension. Die Zahlen kommen
-// fertig vom Server (lib/check/ergebnis.ts) — hier wird nur gezeichnet. Die eigene Fläche wächst einmal aus der Mitte (CSS,
-// nur ohne „Bewegung reduzieren“). Mit Titel und Beschreibung (alle Werte) für Screenreader.
+// fertig vom Server (lib/check/ergebnis.ts) — hier wird nur gezeichnet. Das Netz zeichnet sich einmal, sobald es im Bild ist (11.11.: erst der
+// Branchenwert, dann die eigene Linie, dann Fläche und Punkte; CSS, nur ohne „Bewegung reduzieren“ — vorher wuchs es beim Laden aus der Mitte
+// und war am Handy längst fertig, bevor man hinkam). Mit Titel und Beschreibung (alle Werte) für Screenreader.
 
+import { useEffect, useRef, useState } from 'react';
 import s from './check.module.css';
 import type { ErgebnisAchse } from '@/lib/check/ergebnis';
 
@@ -25,14 +29,24 @@ function zeilen(name: string): string[] {
 }
 
 export function Netzdiagramm({ achsen }: { achsen: readonly ErgebnisAchse[] }) {
+  // Im Bild? Dann zeichnet es sich (einmal). Ohne Beobachter im Browser steht es sofort da.
+  const bild = useRef<HTMLElement>(null);
+  const [an, setAn] = useState(false);
+  useEffect(() => {
+    const e = bild.current;
+    if (!e || typeof IntersectionObserver === 'undefined') { setAn(true); return; }
+    const b = new IntersectionObserver(treffer => { if (treffer.some(t => t.isIntersecting)) { setAn(true); b.disconnect(); } }, { threshold: 0.35 });
+    b.observe(e);
+    return () => b.disconnect();
+  }, []);
   const n = achsen.length;
   if (n < 3) return null;
   const ich = achsen.map((a, i) => punkt(i, n, a.wert));
   const branche = achsen.map((a, i) => punkt(i, n, a.branche));
   const beschreibung = achsen.map(a => `${a.name}: ${a.wert} (Branche ${a.branche})`).join(', ');
   return (
-    <figure style={{ margin: 0 }}>
-      <svg className={s.netz} viewBox="-70 -14 480 372" role="img" aria-labelledby="netz-titel netz-text">
+    <figure ref={bild} className={s.netzBild}>
+      <svg className={`${s.netz} ${an ? s.netzAn : s.netzWartet}`} viewBox="-70 -14 480 372" role="img" aria-labelledby="netz-titel netz-text">
         <title id="netz-titel">Ihre Werte im Vergleich zur Branche</title>
         <desc id="netz-text">{beschreibung}</desc>
         {[25, 50, 75, 100].map(r => (
@@ -42,10 +56,10 @@ export function Netzdiagramm({ achsen }: { achsen: readonly ErgebnisAchse[] }) {
           const [x, y] = punkt(i, n, 100);
           return <line key={a.key} x1={MITTE} y1={MITTE} x2={x} y2={y} stroke="var(--c-linie)" strokeWidth={0.8} />;
         })}
-        <path d={pfad(branche)} fill="none" stroke="var(--c-leise)" strokeWidth={1.5} strokeDasharray="5 5" />
+        <path className={s.netzBranche} d={pfad(branche)} fill="none" stroke="var(--c-leise)" strokeWidth={1.5} strokeDasharray="5 5" />
         <g className={s.netzIch}>
-          <path d={pfad(ich)} fill="var(--c-ich-flaeche)" stroke="var(--c-ende)" strokeWidth={2.5} strokeLinejoin="round" />
-          {ich.map(([x, y], i) => <circle key={achsen[i].key} cx={x} cy={y} r={3.5} fill="var(--c-lavendel)" />)}
+          <path className={s.netzLinie} pathLength={1} d={pfad(ich)} fill="var(--c-ich-flaeche)" stroke="var(--c-ende)" strokeWidth={2.5} strokeLinejoin="round" />
+          {ich.map(([x, y], i) => <circle key={achsen[i].key} className={s.netzPunkt} cx={x} cy={y} r={3.5} fill="var(--c-lavendel)" />)}
         </g>
         {achsen.map((a, i) => {
           const w = (-90 + (360 / n) * i) * (Math.PI / 180);

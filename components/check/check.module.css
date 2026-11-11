@@ -16,6 +16,9 @@
   --c-linie: rgba(255, 255, 255, .09);
   --c-text: #E8ECEA;
   --c-leise: #A2ADB0;
+  --c-ruhig: #C6CDCE;
+  --c-warnung-flaeche: rgba(255, 201, 60, .08);
+  --c-warnung-linie: rgba(255, 201, 60, .42);
   --c-start: #A78BFA;
   --c-ende: #A78BFA;
   --c-lavendel: #A78BFA;
@@ -62,10 +65,19 @@
 .kopfKnopf { min-height: 44px; display: inline-flex; align-items: center; padding: 0 18px; border-radius: 8px; background: var(--c-text); color: #0B0E10; font-weight: 600; font-size: 15px; text-decoration: none; white-space: nowrap; }
 .kopfKnopf:focus-visible { outline: 2px solid var(--c-hellgruen); outline-offset: 2px; }
 .kopfStand { max-width: calc(var(--breite) + 2 * var(--rand)); margin: 0 auto; padding: 0 var(--rand) 10px; }
-.balken { height: 3px; border-radius: 3px; background: var(--c-linie); overflow: hidden; }
-.balkenFuell { height: 100%; background: var(--c-verlauf); border-radius: 3px; transition: width 400ms ease; box-shadow: 0 0 12px var(--c-schein); }
-.stand { margin-top: 6px; font-family: var(--s-zahl); font-size: 12px; color: var(--c-leise); }
-@media (max-width: 640px) { .titel { display: none; } .kopfKnopf { padding: 0 14px; font-size: 14px; } }
+/* Fortschritt (11.11.): der Balken trägt an seinem Kopf die Kugel der Marke (Kugel und Balken). Sie zeigt, wo Sie stehen, und pulst leise,
+   solange der Server antwortet. Darunter: wo bin ich (hell) · wie lange noch · rechts dauerhaft die Kennzeichnung der KI. */
+.balken { position: relative; height: 4px; border-radius: 4px; background: var(--c-linie); }
+.balkenFuell { position: relative; height: 100%; min-width: 0; background: var(--c-verlauf); border-radius: 4px; box-shadow: 0 0 12px var(--c-schein); }
+.balkenFuell::after { content: ""; position: absolute; right: -5px; top: 50%; width: 10px; height: 10px; margin-top: -5px; border-radius: 50%;
+  background: radial-gradient(circle at 36% 34%, #FFFFFF 0 20%, #DDD6FE 46%, var(--c-lavendel) 100%); box-shadow: 0 0 0 3px rgba(167, 139, 250, .2), 0 0 14px var(--c-schein); }
+.balkenLaedt .balkenFuell::after { box-shadow: 0 0 0 5px rgba(167, 139, 250, .34), 0 0 16px var(--c-schein); }
+.stand { margin-top: 8px; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 14px; font-family: var(--s-zahl); font-size: 12.5px; color: var(--c-leise); }
+.standText { min-width: 0; }
+.standWo { color: var(--c-text); font-weight: 600; }
+@media (max-width: 640px) { .seite { --kopf-h: 60px; } .titel { display: none; } .kopfKnopf { padding: 0 14px; font-size: 14px; } }
+/* Am Handy bleibt der Stand in EINER Zeile (Frage · Zeit · Kennzeichnung), nur die Etappen der ausführlichen Fassung brauchen zwei. */
+@media (max-width: 520px) { .stand { font-size: 12px; gap: 2px 8px; } .stand .kiMarke { font-size: 10.5px; letter-spacing: .05em; } }
 
 /* ── Volle Breite für das Gespräch (Kevin 30.10. abends: „die Karte oben drüber, dann die ganze Fläche für die KI“) ── */
 .haupt { min-width: 0; }
@@ -101,14 +113,18 @@
 .etikett { margin: 0 0 12px; font-size: 12.2px; font-weight: 600; text-transform: uppercase; letter-spacing: .14em; color: var(--c-leise); }
 .vorzeile { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 18px; font-size: 12.2px; font-weight: 600; text-transform: uppercase; letter-spacing: .14em; color: var(--c-leise); }
 .vorzeile::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--c-lavendel); flex: none; }
+@media (max-width: 640px) { .vorzeile { align-items: flex-start; font-size: 11.2px; letter-spacing: .09em; line-height: 1.5; margin-bottom: 14px; } .vorzeile::before { margin-top: 5px; } }
 .claim { margin: 16px 0 0; font-size: 14px; color: var(--c-leise); }
 
 
 /* ── Einstieg ── */
-.einstieg { padding: 56px 0 8px; }
-.einstiegTitel { font-size: clamp(34px, 4.5vw, 60px); line-height: 1.03; font-weight: 600; letter-spacing: -0.035em; margin: 0 0 18px; }
-.einstiegText { color: var(--c-leise); margin: 0 0 8px; font-size: clamp(17px, 1.3vw, 18.7px); line-height: 1.55; max-width: 760px; }
+.einstieg { padding: 44px 0 8px; }
+.einstiegTitel { font-size: clamp(34px, 4.5vw, 60px); line-height: 1.03; font-weight: 600; letter-spacing: -0.035em; margin: 0 0 18px; text-wrap: balance; }
+.einstiegText { color: var(--c-leise); margin: 0 0 8px; font-size: clamp(17px, 1.3vw, 18.7px); line-height: 1.55; max-width: 760px; text-wrap: pretty; }
 @media (max-width: 1019px) { .einstieg { padding-top: 32px; } }
+/* Nur am Handy: dort beginnt das Gespräch erst anderthalb Bildschirme tiefer — ein Knopf führt hin. */
+.einstiegStart { display: none; margin: 18px 0 0; }
+@media (max-width: 640px) { .einstieg { padding-top: 24px; } .einstiegStart { display: block; } .einstiegStart .knopfLink { width: 100%; } .checkLeiste { margin-top: 20px; } }
 /* Die drei Bereiche (30.10.) — Haarlinien statt Kästen, wie auf der Website. */
 .dreiBereiche { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 0; border-top: 1px solid var(--c-linie); }
 .dreiBereiche li { display: grid; grid-template-columns: 24px 1fr; align-items: baseline; gap: 2px 8px; padding: 10px 0; border-bottom: 1px solid var(--c-linie); }
@@ -119,7 +135,10 @@
 .versprechen li { font-family: var(--s-zahl); font-size: 12px; color: var(--c-text); border: 1px solid var(--c-linie); border-radius: 999px; padding: 4px 10px; }
 
 /* ── Gespräch ── */
-.verlauf { position: relative; display: flex; flex-direction: column; gap: 14px; margin-top: 28px; }
+.verlauf { position: relative; display: flex; flex-direction: column; gap: 14px; margin-top: 28px; scroll-margin-top: calc(var(--kopf-h) + 60px); }
+/* Der aktuelle Schritt (11.11.): ein eigener Rahmen als Ziel fürs Scrollen — oben bleibt Platz für den Kopf, unten für Zoes Knopf rechts unten. */
+.jetzt { display: flex; flex-direction: column; gap: 14px; scroll-margin: calc(var(--kopf-h) + 60px) 0 92px; }
+.jetzt:empty { display: none; }
 /* Der Flow: ein Leuchtfaden verbindet Zoes Zeichen durch das ganze Gespräch, ein Licht wandert ihn langsam hinab */
 .verlauf::before, .verlauf::after { content: ""; position: absolute; top: 17px; bottom: 17px; left: 16.5px; width: 1px; pointer-events: none; }
 .verlauf::before { background: linear-gradient(180deg, rgba(167, 139, 250, .55), rgba(167, 139, 250, .22) 70%, rgba(167, 139, 250, 0)); }
@@ -140,10 +159,16 @@
 .blase p { margin: 0; }
 .blase p + p { margin-top: 6px; }
 .blaseLeise { color: var(--c-leise); font-size: 14px; }
+/* Die Frage, um die es jetzt geht, steht hervor; was schon beantwortet ist, tritt zurück. */
+.blaseFrage { font-size: 17.5px; font-weight: 600; line-height: 1.4; letter-spacing: -.005em; text-wrap: pretty; }
+.zoeAlt .blase { color: var(--c-ruhig); }
+.zoeAlt .zoe { box-shadow: none; border-color: rgba(232, 236, 234, .55); }
 .ich { align-self: flex-end; max-width: 80%; background: var(--c-gewaehlt); border: 1px solid rgba(167, 139, 250, .3); border-radius: var(--ecke) 4px var(--ecke) var(--ecke); padding: 7px 14px; font-size: 15px; }
 .ichZeile { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
-.aendern { background: none; border: 0; color: var(--c-leise); font-size: 12px; cursor: pointer; padding: 2px 4px; text-decoration: underline; text-underline-offset: 2px; }
-.kiMarke { font-family: var(--s-zahl); font-size: 11px; color: var(--c-leise); text-transform: uppercase; letter-spacing: 0.1em; }
+/* Tippziel 44 px (11.11., vorher 23 px): die Fläche reicht nach oben und unten über die Zeile hinaus, das Bild bleibt gleich. */
+.aendern { display: inline-flex; align-items: center; min-height: 44px; margin: -11px -6px -14px 0; padding: 0 10px; background: none; border: 0; border-radius: 8px; color: var(--c-leise); font: inherit; font-size: 13px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.aendern:hover { color: var(--c-text); }
+.kiMarke { font-family: var(--s-zahl); font-size: 11px; color: var(--c-leise); text-transform: uppercase; letter-spacing: 0.1em; white-space: nowrap; }
 
 /* ── Antwortkarte ── */
 .karte { position: relative; z-index: 1; margin-top: 4px; background: var(--c-gehoben); border: 1px solid rgba(255, 255, 255, .08); border-radius: 16px; padding: 16px; box-shadow: var(--c-gehoben-schatten); }
@@ -153,10 +178,15 @@
   background: var(--c-flaeche-2); border: 1px solid var(--c-linie); color: var(--c-text); font: inherit;
   transition: border-color 150ms ease, background 150ms ease, transform 150ms ease;
 }
-.option:hover { border-color: rgba(167, 139, 250, .55); background: linear-gradient(150deg, rgba(167, 139, 250, .16) 0%, rgba(167, 139, 250, .05) 46%, rgba(255, 255, 255, .02) 100%); }
+/* Nur mit Maus (11.11.): am Handy blieb der Schein nach dem Tippen an der Stelle des Fingers stehen — die Antwort, die dort neu erschien, sah wie gewählt aus. */
+@media (hover: hover) { .option:hover { border-color: rgba(167, 139, 250, .55); background: linear-gradient(150deg, rgba(167, 139, 250, .16) 0%, rgba(167, 139, 250, .05) 46%, rgba(255, 255, 255, .02) 100%); } }
 .option:focus-visible, .knopf:focus-visible, .zweit:focus-visible, .chip:focus-visible, .eingabe:focus-visible { outline: 2px solid var(--c-hellgruen); outline-offset: 2px; }
 .optionGewaehlt { border-color: var(--c-ende); background: linear-gradient(150deg, rgba(167, 139, 250, .26) 0%, rgba(167, 139, 250, .1) 60%); box-shadow: 0 10px 26px -18px #A78BFA; }
 .option:disabled { opacity: 0.6; cursor: default; }
+.optionGewaehlt:disabled { opacity: 1; }
+.karte:focus, .stufeName:focus { outline: none; }
+.leiseKnopf:focus-visible, .aendern:focus-visible, .ergaenzen:focus-visible, .textlink:focus-visible, .link:focus-visible, .markeLink:focus-visible, .textfeld:focus-visible,
+.datenschutz summary:focus-visible, .detail summary:focus-visible, .haken input:focus-visible { outline: 2px solid var(--c-hellgruen); outline-offset: 2px; border-radius: 6px; }
 .zeile { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
 .knopf {
   min-height: 48px; padding: 0 22px; border-radius: 10px; cursor: pointer; font: inherit; font-weight: 600; color: #FFFFFF;
@@ -179,6 +209,11 @@
 @keyframes knopfZeigen { 0% { transform: translateX(-110%) skewX(-18deg); opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { transform: translateX(290%) skewX(-18deg); opacity: 0; } }
 .zweit { min-height: 44px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--c-linie); background: transparent; color: var(--c-text); cursor: pointer; font: inherit; }
 .leiseKnopf { min-height: 44px; padding: 0 8px; border: 0; background: none; color: var(--c-leise); cursor: pointer; font: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.leiseKnopf:hover { color: var(--c-text); }
+/* Ein Hauptknopf als Link (Einstieg am Handy, Termin im Ergebnis) */
+.knopfLink { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+/* Am Handy steht der Hauptknopf in voller Breite, die leisen Wege darunter. */
+@media (max-width: 520px) { .zeile > .knopf, .gespraech .knopf { flex: 1 1 100%; width: 100%; } }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 .chip { min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--c-linie); background: transparent; color: var(--c-text); cursor: pointer; font: inherit; font-size: 14px; }
 /* Gewählte Rolle sichtbar machen — .chip steht nach .optionGewaehlt und würde Rand und Fläche sonst wieder zurücksetzen (29.10.). */
@@ -193,20 +228,32 @@
 .hilfe { color: var(--c-leise); font-size: 14px; margin: 0 0 10px; }
 .zaehler { font-family: var(--s-zahl); font-size: 12px; color: var(--c-leise); }
 .haken { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; color: var(--c-text); margin-top: 10px; }
-.haken input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--c-ende); }
+.haken input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--c-ende); flex: none; }
+/* „Ja“ neben der Zusatzfrage als Tippziel (44 px) */
+.jaWahl { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 8px; cursor: pointer; }
+.jaWahl input { margin-top: 0; }
 .felder { display: grid; gap: 10px; }
 .feldName { font-size: 13px; color: var(--c-leise); display: block; margin-bottom: 4px; }
-.fehler { color: var(--c-warnung); font-size: 14px; margin: 10px 0 0; }
+/* Meldung am Schritt (11.11.): als ruhiges Feld, damit man sie sieht — sie rückt ins Bild. */
+.fehler { color: var(--c-warnung); font-size: 14.5px; margin: 0; padding: 10px 12px; border: 1px solid var(--c-warnung-linie); background: var(--c-warnung-flaeche); border-radius: 10px; scroll-margin: calc(var(--kopf-h) + 60px) 0 92px; }
+.ergebnis ~ .fehler, .jetzt ~ .fehler { margin-top: 12px; }
+/* Kontakt: was noch fehlt, und ein Hinweis am Feld */
+.offen { margin: 12px 0 0; font-size: 14px; color: var(--c-leise); }
+.feldHinweis { display: block; margin-top: 4px; font-size: 13px; color: var(--c-warnung); }
+.eingabeFalsch { border-color: var(--c-warnung-linie); }
 .falle { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 
 /* ── Ergebnis ── */
-.ergebnis { position: relative; z-index: 1; margin-top: 18px; background: var(--c-gehoben); border: 1px solid rgba(255, 255, 255, .08); border-radius: 20px; padding: 24px 22px; box-shadow: var(--c-gehoben-schatten); }
+.ergebnis { scroll-margin-top: calc(var(--kopf-h) + 56px); position: relative; z-index: 1; margin-top: 18px; background: var(--c-gehoben); border: 1px solid rgba(255, 255, 255, .08); border-radius: 20px; padding: 24px 22px; box-shadow: var(--c-gehoben-schatten); }
 .zahlZeile { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
 .grosseZahl { font-family: var(--s-zahl); font-size: clamp(56px, 14vw, 84px); line-height: 1; font-weight: 600; letter-spacing: -.03em; color: var(--c-text); font-variant-numeric: tabular-nums; }
 .vonHundert { font-family: var(--s-zahl); color: var(--c-leise); }
 .stufeName { font-size: 22px; font-weight: 600; margin: 6px 0 2px; }
 .stufeKurz { color: var(--c-leise); margin: 0; }
-.skala { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin: 16px 0 6px; }
+.skala { position: relative; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin: 16px 0 6px; }
+/* Die Kugel der Marke am Ende der erreichten Stufe — dieselbe wie im Fortschritt oben. */
+.skalaKugel { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -7px; border-radius: 50%;
+  background: radial-gradient(circle at 36% 34%, #FFFFFF 0 20%, #DDD6FE 46%, var(--c-lavendel) 100%); box-shadow: 0 0 0 3px rgba(167, 139, 250, .22), 0 0 14px var(--c-schein); }
 .skalaTeil { height: 6px; border-radius: 3px; background: var(--c-linie); }
 .skalaAn { background: var(--c-verlauf); }
 .skalaNamen { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; font-size: 11px; color: var(--c-leise); }
@@ -218,7 +265,18 @@
 .netz { display: block; width: 100%; max-width: 420px; margin: 8px auto 0; height: auto; }
 .netzText { font-size: 11px; font-family: var(--s-text); }
 /* Am Handy wird das Diagramm verkleinert — die Beschriftung wächst mit, damit sie lesbar bleibt (≈ 10 px auf dem Bildschirm). */
-@media (max-width: 520px) { .netzText { font-size: 15px; } }
+@media (max-width: 520px) { .netz { width: calc(100% + 28px); max-width: none; margin-left: -14px; overflow: visible; } .netzText { font-size: 16.5px; } }
+.netzBild { margin: 0; }
+/* Bereiche und Netz als ein Profil (11.11.): am Handy untereinander wie bisher, breit nebeneinander — das Netz groß genug, dass man es lesen kann. */
+.profil { display: contents; }
+/* Im Profil stehen die Bereiche immer untereinander (vorher am Tablet vier nebeneinander und einer allein, Name und Wert stießen zusammen). */
+.profil > .saeulen { grid-template-columns: 1fr; }
+@media (min-width: 521px) { .netz { max-width: 480px; } .netzText { font-size: 12.5px; } }
+@media (min-width: 1020px) {
+  .profil { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 500px); gap: 16px 56px; align-items: center; margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--c-linie); }
+  .profil > .saeulen { grid-template-columns: 1fr; gap: 16px; margin-top: 0; padding-top: 0; border-top: 0; }
+  .profil .netz { max-width: 500px; margin-top: 0; }
+}
 .netzLegende { display: flex; gap: 16px; justify-content: center; font-size: 13px; color: var(--c-leise); margin-top: 4px; }
 .legendeIch::before, .legendeBranche::before { content: ""; display: inline-block; width: 18px; height: 0; margin-right: 6px; vertical-align: middle; }
 .legendeIch::before { border-top: 3px solid var(--c-ende); }
@@ -266,7 +324,9 @@
 .termin:focus-visible { outline: 2px solid var(--c-hellgruen); outline-offset: 2px; }
 .detail { margin-top: 20px; border-top: 1px solid var(--c-linie); padding-top: 4px; }
 .detail summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; }
-.gespraech { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--c-linie); }
+/* Die nächste Handlung (11.11.): ein eigenes, leise getöntes Feld statt eines weiteren Absatzes unter einer Linie. */
+.gespraech { margin-top: 24px; padding: 18px; border: 1px solid rgba(167, 139, 250, .32); border-radius: 16px; background: linear-gradient(150deg, rgba(124, 58, 237, .17), rgba(124, 58, 237, .04) 62%), var(--c-flaeche-2); }
+.gespraech .hilfe { color: var(--c-ruhig); margin-bottom: 14px; }
 .gespraechTitel { font-weight: 600; font-size: 18px; margin: 0 0 4px; }
 .vorlaeufig { margin-top: 14px; background: var(--c-flaeche-2); border: 1px dashed var(--c-linie); border-radius: 10px; padding: 10px 12px; font-size: 14px; }
 
@@ -286,21 +346,38 @@
   @keyframes flussLicht { from { background-position: 0 100%; } to { background-position: 0 0; } }
   @keyframes kanteLicht { 0% { transform: translateX(-105%); opacity: 0; } 10% { opacity: .95; } 60% { opacity: .95; } 68% { transform: translateX(250%); opacity: 0; } 100% { transform: translateX(250%); opacity: 0; } }
   .option:active { transform: scale(0.99); }
-  .netzIch { transform-origin: 50% 50%; animation: wachsen 900ms 200ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .balkenFuell { transition: width 500ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .balkenLaedt .balkenFuell::after { animation: kugelPuls 900ms ease-in-out infinite alternate; }
+  @keyframes kugelPuls { from { box-shadow: 0 0 0 3px rgba(167, 139, 250, .2), 0 0 14px var(--c-schein); } to { box-shadow: 0 0 0 7px rgba(167, 139, 250, .1), 0 0 22px var(--c-schein); } }
+  /* Das Netz zeichnet sich, sobald es im Bild ist (11.11., vorher wuchs es beim Laden aus der Mitte, am Handy außer Sicht): erst der Branchenwert,
+     dann die eigene Linie, dann Fläche und Punkte. Ohne Skript oder mit „Bewegung reduzieren“ steht es sofort fertig da. */
+  .netzWartet .netzBranche, .netzWartet .netzIch { opacity: 0; }
+  .netzAn .netzBranche { animation: einblenden 500ms ease both; }
+  .netzAn .netzLinie { stroke-dasharray: 1; animation: zeichnen 1300ms 300ms cubic-bezier(0.4, 0, 0.2, 1) both, flaeche 600ms 1300ms ease both; }
+  .netzAn .netzPunkt { animation: einblenden 320ms 1500ms ease both; }
+  .skalaKugel { animation: kugelDa 420ms 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  @keyframes zeichnen { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  @keyframes flaeche { from { fill-opacity: 0; } to { fill-opacity: 1; } }
+  @keyframes einblenden { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes kugelDa { from { opacity: 0; transform: scale(.3); } to { opacity: 1; transform: none; } }
   .skalaAn { animation: fuellen 700ms 300ms ease both; transform-origin: left center; }
   .saeuleFuell { animation: fuellen 800ms 400ms cubic-bezier(0.2, 0.8, 0.2, 1) both; transform-origin: left center; }
   @keyframes auftauchen { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
   @keyframes atmen { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
-  @keyframes wachsen { from { transform: scale(0.05); opacity: 0; } to { transform: none; opacity: 1; } }
   @keyframes fuellen { from { transform: scaleX(0); } to { transform: none; } }
 }
 
 @media (min-width: 720px) {
   .optionen.zweiSpalten { grid-template-columns: 1fr 1fr; }
 }
+/* Breiter Bildschirm (11.11.): die Antworten stehen nebeneinander — fünf Stufen lesen sich als Skala, die Frage bleibt mit ihren Antworten in einem Blick. */
+@media (min-width: 1200px) {
+  .karte .optionen { grid-template-columns: repeat(var(--spalten, 1), minmax(0, 1fr)); }
+  .karte .optionen .option { height: 100%; }
+}
 
 /* ── Check-Einstieg kompakt (31.10.) ── */
-.checkLeiste { margin-top: 28px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; padding: 18px 0; border-top: 1px solid var(--c-linie); border-bottom: 1px solid var(--c-linie); }
+.checkLeiste { margin-top: 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; padding: 16px 0; border-top: 1px solid var(--c-linie); border-bottom: 1px solid var(--c-linie); }
 .bereichChips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .bereichChips li { padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(167, 139, 250, .35); background: rgba(124, 58, 237, .1); color: var(--c-text); font-size: .9rem; }
 .checkLeiste .versprechen { margin: 0; }
@@ -322,7 +399,11 @@
 
 /* ── Vorschau des ausführlichen Checks ohne Kontakt (31.10.): was im Bericht steht, Platzhalter statt Werte ── */
 .berichtBlock { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--c-linie); }
-.berichtListe { margin: 0; padding-left: 18px; color: var(--c-leise); font-size: 14px; display: grid; gap: 4px; }
+.berichtListe { margin: 0 0 4px; padding: 0; list-style: none; color: var(--c-ruhig); font-size: 14.5px; display: grid; gap: 6px; }
+.berichtListe li { position: relative; padding-left: 18px; }
+.berichtListe li::before { content: ""; position: absolute; left: 2px; top: .62em; width: 6px; height: 6px; border-radius: 50%; background: var(--c-lavendel); }
+/* Das Formular in der Vorschau steht in der Karte des Ergebnisses — ohne zweiten Rahmen. */
+.ergebnis .karte { margin-top: 0; padding: 18px 0 0; border: 0; border-top: 1px solid var(--c-linie); border-radius: 0; background: none; box-shadow: none; }
 .platzhalterWert { font-size: 22px; font-weight: 600; letter-spacing: .1em; color: var(--c-leise); opacity: .6; }
 .platzhalterFuell { width: 100%; height: 100%; border-radius: 3px; background: repeating-linear-gradient(90deg, var(--c-linie) 0 6px, transparent 6px 12px); opacity: .8; }
 .berichtUnterwegs { margin: 14px 0 0; font-size: 14px; color: var(--c-text); background: var(--c-flaeche-2); border: 1px solid var(--c-linie); border-radius: 10px; padding: 10px 12px; }
@@ -332,3 +413,12 @@
 .ergaenzen:hover { color: var(--c-text, inherit); }
 .anmerkung { margin-top: 12px; }
 .textfeldKlein { min-height: 84px; }
+
+/* ── Check nicht erreichbar (11.11.): dieselbe dunkle Fassung wie der Check, mit Balken und Kugel am Anfang ── */
+.nichtDa { display: grid; place-items: center; padding: 32px var(--rand); }
+.nichtDaInnen { max-width: 460px; text-align: center; }
+.nichtDaZeichen { position: relative; display: block; width: 120px; height: 4px; margin: 0 auto 28px; border-radius: 4px; background: var(--c-linie); }
+.nichtDaZeichen::after { content: ""; position: absolute; left: -6px; top: 50%; width: 12px; height: 12px; margin-top: -6px; border-radius: 50%;
+  background: radial-gradient(circle at 36% 34%, #FFFFFF 0 20%, #DDD6FE 46%, var(--c-lavendel) 100%); box-shadow: 0 0 0 3px rgba(167, 139, 250, .2), 0 0 14px var(--c-schein); }
+.nichtDaTitel { margin: 0 0 10px; font-size: 24px; line-height: 1.2; font-weight: 600; letter-spacing: -.02em; text-wrap: balance; }
+.nichtDaText { margin: 0; color: var(--c-leise); text-wrap: pretty; }

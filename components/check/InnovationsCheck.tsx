@@ -11,8 +11,11 @@
 // Namen der Bereiche) — die Seite zeigt darunter, was im vollständigen Bericht steht, und gleich das Formular; nach dem Absenden die volle Ansicht.
 // Welche Frage als nächste kommt, sagt NUR der Server (`schritt`); Zahlen kommen NUR vom Server. Die Sitzung entsteht mit dem
 // ersten Klick; Kennung + Token liegen im Speicher des Browsers (Weitermachen nach dem Neuladen), nie in der Adresse.
+// Darstellung angehoben (11.11., nur Anzeige, Ablauf und Daten unverändert): Kopf und Einstieg stehen schon im ersten Bild (vorher leere Seite, bis
+// das Skript lief), der Fortschritt trägt die Kugel der Marke, jeder neue Schritt rückt unter den Kopf und über Zoes Knopf (vorher bündig an den
+// Fensterboden, das Ergebnis mit seinem ENDE), Meldungen stehen am Schritt, der Fokus folgt dem Schritt, das Kontaktformular sagt, was noch fehlt.
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type Ref } from 'react';
 import { ZoeBegleiterin } from '@/components/oeffentlich/ZoeBegleiterin';
 import Link from 'next/link';
 import s from './check.module.css';
@@ -81,17 +84,23 @@ async function rufe(body: Record<string, unknown>): Promise<{ status: number; d:
 const bewegungAus = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 /** Zählt einmal von 0 auf den Wert hoch (~1,5 s) — sofort der Wert bei „Bewegung reduzieren“. */
-function useHochzaehlen(ziel: number): number {
+function useHochzaehlen(ziel: number, dauer = 1500, spaeter = 0): number {
   const [n, setN] = useState(0);
   useEffect(() => {
     if (bewegungAus()) { setN(ziel); return; }
-    let rahmen = 0; const start = performance.now();
-    const schritt = (t: number) => { const p = Math.min(1, (t - start) / 1500); setN(Math.round(ziel * (1 - Math.pow(1 - p, 3)))); if (p < 1) rahmen = requestAnimationFrame(schritt); };
+    let rahmen = 0; const start = performance.now() + spaeter;
+    const schritt = (t: number) => { const p = Math.max(0, Math.min(1, (t - start) / dauer)); setN(Math.round(ziel * (1 - Math.pow(1 - p, 3)))); if (p < 1) rahmen = requestAnimationFrame(schritt); };
     rahmen = requestAnimationFrame(schritt);
     return () => cancelAnimationFrame(rahmen);
-  }, [ziel]);
+  }, [ziel, dauer, spaeter]);
   return n;
 }
+/** Ein Wert, der einmal hochzählt (Werte je Bereich im Ergebnis) — die Zahl selbst kommt fertig vom Server. */
+function Zaehlt({ wert, spaeter = 0 }: { wert: number; spaeter?: number }) {
+  return <>{useHochzaehlen(wert, 900, spaeter)}</>;
+}
+/** Schiebt einen Schritt ins Bild: passt er hinein, bleibt möglichst viel stehen; ist er höher als das Fenster, steht sein Anfang unter dem Kopf. */
+const insBild = (e: Element | null, block: ScrollLogicalPosition = 'nearest') => e?.scrollIntoView({ behavior: bewegungAus() ? 'auto' : 'smooth', block });
 
 export function InnovationsCheck({ marke, claim, seite, katalog, zoe, hinweis, newsletter, kopf, quelle, weitere, begleiter }: Props) {
   const fragen = useMemo(() => new Map(katalog.fragen.map(f => [f.id, f])), [katalog]);
@@ -110,7 +119,14 @@ export function InnovationsCheck({ marke, claim, seite, katalog, zoe, hinweis, n
   const [umfangWahl, setUmfangWahl] = useState<'kurz' | 'lang' | null>(null);
   const umfang = strom?.umfang ?? umfangWahl;
   const mitWahl = !!seite.umfang;
-  const ende = useRef<HTMLDivElement>(null);
+  // Der aktuelle Schritt (Frage, Kontakt, Wahl), das Ergebnis und die Meldung: dorthin rückt die Seite, dorthin geht der Fokus.
+  const jetztRef = useRef<HTMLDivElement>(null);
+  const ergebnisRef = useRef<HTMLElement>(null);
+  const terminRef = useRef<HTMLDivElement>(null);
+  const fehlerRef = useRef<HTMLParagraphElement>(null);
+  const verlaufRef = useRef<HTMLDivElement>(null);
+  /** Erst nach der ersten eigenen Handlung folgt der Fokus dem Schritt — beim Laden der Seite nimmt ihn niemand weg. */
+  const [fokus, setFokus] = useState(false);
 
   // Weitermachen nach dem Neuladen: gemerkte Sitzung fragen — weg (abgelaufen, gelöscht) → frisch beginnen.
   useEffect(() => {
@@ -135,12 +151,25 @@ export function InnovationsCheck({ marke, claim, seite, katalog, zoe, hinweis, n
     });
   }, [sitzung, strom, ansicht]);
 
-  // Neuer Schritt → sanft dorthin scrollen.
-  useEffect(() => { ende.current?.scrollIntoView({ behavior: bewegungAus() ? 'auto' : 'smooth', block: 'end' }); }, [strom?.schritt, bearbeite, ansicht, kontaktFuerTermin]);
+  // Neuer Schritt → sanft dorthin: das Ergebnis mit seinem Anfang (Zahl und Stufe), jeder andere Schritt so, dass Frage und Antworten zu sehen sind.
+  const schrittMarke = useRef<string | null>(null);
+  useEffect(() => {
+    if (!bereit) return;
+    const marke = JSON.stringify([strom?.schritt ?? null, bearbeite, !!ansicht, kontaktFuerTermin, umfangWahl]);
+    const vorher = schrittMarke.current;
+    schrittMarke.current = marke;
+    // Derselbe Schritt noch einmal (auch der doppelte Lauf im Entwicklungsmodus): nichts tun. Erstes Bild ohne Sitzung: oben bleiben (Einstieg).
+    if (vorher === marke || (vorher === null && !strom)) return;
+    if (kontaktFuerTermin && terminRef.current) insBild(terminRef.current);
+    else if (ergebnisRef.current) insBild(ergebnisRef.current, 'start');
+    else insBild(jetztRef.current);
+  }, [bereit, strom, bearbeite, ansicht, kontaktFuerTermin, umfangWahl]);
+  // Eine Meldung muss man sehen: sie steht am Schritt und rückt ins Bild.
+  useEffect(() => { if (fehler) insBild(fehlerRef.current); }, [fehler]);
 
   /** Eine Aktion mit Sitzung — die Sitzung entsteht beim ersten Mal. */
   const sende = useCallback(async (body: Record<string, unknown>): Promise<boolean> => {
-    setFehler(''); setLaedt(true);
+    setFehler(''); setLaedt(true); setFokus(true);
     let x = sitzung;
     if (!x) {
       const st = await rufe({ aktion: 'start', vorlage: katalog.vorlage, ...(quelle ? { quelle } : {}), ...(umfang ? { umfang } : {}), webseite: '' });
@@ -180,7 +209,13 @@ export function InnovationsCheck({ marke, claim, seite, katalog, zoe, hinweis, n
     return i > 0 ? erledigt[i - 1] : null;
   };
 
-  if (!bereit) return <main className={s.seite}><div className={s.rahmen} /></main>;
+  // Stand im Kopf in zwei Teilen (dieselben Angaben wie bisher): wo bin ich · wie lange noch.
+  const [standWo, standRest]: [string, string?] = ansicht ? ['Ihr Ergebnis'] : kurzGeschafft ? ['Fragen geschafft'] : mitWahl && !umfang ? ['Kurz oder ausführlich: Sie wählen']
+    : langFrage ? [`${katalog.abschnittName[fragen.get(langFrage.frageId)?.abschnitt ?? ''] ?? ''} · Frage ${langFrage.nummer} von ${langFrage.von}`, `noch etwa ${Math.max(1, Math.round(((langFrage.von - langFrage.nummer + 1) / Math.max(1, langFrage.von)) * (seite.minuten_lang ?? seite.minuten)))} Min.`]
+    : umfang === 'lang' && !strom ? [`${katalog.abschnittName.A ?? ''} · Frage 1`, `noch etwa ${seite.minuten_lang ?? seite.minuten} Min.`]
+    : imKurz ? [`Frage ${Math.min(fort.kurz + 1, fort.kurzVon)} von ${fort.kurzVon}`, `noch etwa ${Math.max(1, Math.round(((fort.kurzVon - fort.kurz) / Math.max(1, fort.kurzVon)) * seite.minuten))} Min.`]
+    : [`${fort.prozent} % geschafft`];
+  const fehlerZeile = fehler ? <p ref={fehlerRef} className={s.fehler} role="alert">{fehler}</p> : null;
 
   // Wortmarke wie auf der Website: erstes Wort groß, der Rest klein darunter („FOKUS / Innovation“) — aus dem Namen der Instanz.
   const [wort1, ...rest] = marke.split(' ');
@@ -196,11 +231,12 @@ export function InnovationsCheck({ marke, claim, seite, katalog, zoe, hinweis, n
           {kopf?.erstgespraech && <a className={s.kopfKnopf} href={kopf.erstgespraech}>Erstgespräch</a>}
         </div>
         <div className={s.kopfStand}>
-          <div className={s.balken} aria-hidden><div className={s.balkenFuell} style={{ width: `${kurzGeschafft || ansicht ? 100 : langFrage ? Math.round(((langFrage.nummer - 1) / Math.max(1, langFrage.von)) * 100) : imKurz ? Math.round((fort.kurz / Math.max(1, fort.kurzVon)) * 100) : fort.prozent}%` }} /></div>
-          <div className={s.stand} aria-live="polite">
+          {/* Der Balken trägt die Kugel der Marke an seinem Kopf: sie zeigt, wo Sie stehen, und pulst leise, solange der Server antwortet. */}
+          <div className={`${s.balken} ${laedt ? s.balkenLaedt : ''}`} aria-hidden><div className={s.balkenFuell} style={{ width: `${kurzGeschafft || ansicht ? 100 : langFrage ? Math.round(((langFrage.nummer - 1) / Math.max(1, langFrage.von)) * 100) : imKurz ? Math.round((fort.kurz / Math.max(1, fort.kurzVon)) * 100) : fort.prozent}%` }} /></div>
+          <div className={s.stand}>
             {/* Ausführlich: Fortschritt in Etappen („Daten und Systeme · Frage 23 von 48 · noch etwa 12 Min.“) statt Prozent (Recherche 30.10.). */}
-            {ansicht ? 'Ihr Ergebnis' : kurzGeschafft ? 'Fragen geschafft' : mitWahl && !umfang ? 'Kurz oder ausführlich: Sie wählen' : langFrage ? `${katalog.abschnittName[fragen.get(langFrage.frageId)?.abschnitt ?? ''] ?? ''} · Frage ${langFrage.nummer} von ${langFrage.von} · noch etwa ${Math.max(1, Math.round(((langFrage.von - langFrage.nummer + 1) / Math.max(1, langFrage.von)) * (seite.minuten_lang ?? seite.minuten)))} Min.` : umfang === 'lang' && !strom ? `${katalog.abschnittName.A ?? ''} · Frage 1 · noch etwa ${seite.minuten_lang ?? seite.minuten} Min.` : imKurz ? `Frage ${Math.min(fort.kurz + 1, fort.kurzVon)} von ${fort.kurzVon} · noch etwa ${Math.max(1, Math.round(((fort.kurzVon - fort.kurz) / Math.max(1, fort.kurzVon)) * seite.minuten))} Min.` : `${fort.prozent} % geschafft`}
-            {' · '}<span className={s.kiMarke}>Zoe · KI-Assistentin</span>
+            <span className={s.standText} aria-live="polite"><span className={s.standWo}>{standWo}</span>{standRest && <>{' · '}{standRest}</>}</span>
+            <span className={s.kiMarke}>Zoe · KI-Assistentin</span>
           </div>
         </div>
       </header>
@@ -212,6 +248,8 @@ export function InnovationsCheck({ marke, claim, seite, katalog, zoe, hinweis, n
             <p className={s.vorzeile}>{katalog.name} · kostenlos · {mitWahl ? `kurz rund ${seite.minuten} oder ausführlich rund ${seite.minuten_lang ?? seite.minuten} Minuten` : `rund ${seite.minuten} Minuten`}</p>
             <h1 className={s.einstiegTitel}>{seite.titel}</h1>
             <p className={s.einstiegText}>{seite.text}</p>
+            {/* Nur am Handy (dort beginnt das Gespräch erst anderthalb Bildschirme tiefer): ein Knopf, der dorthin führt. */}
+            <p className={s.einstiegStart}><a className={`${s.knopf} ${s.knopfLink}`} href="#gespraech" onClick={e => { e.preventDefault(); insBild(verlaufRef.current, 'start'); }}>Check starten</a></p>
             {/* Kompakt über dem Gespräch (31.10., Prüfung: die Wahl stand erst bei y ≈ 1.050): Bereiche als Leiste, die weiteren Checks am Ende. */}
             <div className={s.checkLeiste} aria-label="Der Check">
               {!!seite.bereiche?.length && <ul className={s.bereichChips} aria-label="Die Bereiche des Checks">{seite.bereiche.map(b => <li key={b.name}>{b.name}</li>)}</ul>}
@@ -220,7 +258,9 @@ export function InnovationsCheck({ marke, claim, seite, katalog, zoe, hinweis, n
           </section>
         )}
 
-        <div className={s.verlauf} aria-live="polite">
+        {/* Das Gespräch und alles darunter erst, wenn der Stand einer gemerkten Sitzung da ist (wie bisher) — so springt unter dem Einstieg nichts. */}
+        {bereit && <>
+        <div id="gespraech" ref={verlaufRef} className={s.verlauf} aria-live="polite">
           <Zoe zeilen={zoe.begruessung} />
           {erledigt.map((id, i) => {
             const f = fragen.get(id);
@@ -240,13 +280,14 @@ export function InnovationsCheck({ marke, claim, seite, katalog, zoe, hinweis, n
             );
           })}
 
+          <div ref={jetztRef} className={s.jetzt}>
           {mitWahl && !umfang && !strom && seite.umfang ? (
             <>
-              <Zoe zeilen={[seite.umfang.frage]} />
+              <Zoe zeilen={[seite.umfang.frage]} frage />
               <div className={`${s.karte} ${s.neu}`}>
                 <div className={s.umfangWahl} role="group" aria-label={seite.umfang.frage}>
                   {(['kurz', 'lang'] as const).map(u => (
-                    <button key={u} type="button" className={s.umfangKnopf} onClick={() => setUmfangWahl(u)}>
+                    <button key={u} type="button" className={s.umfangKnopf} onClick={() => { setFokus(true); setUmfangWahl(u); }}>
                       <span className={s.umfangKopf}><b>{seite.umfang![u].name}</b><span>rund {u === 'kurz' ? seite.minuten : seite.minuten_lang ?? seite.minuten} Minuten</span></span>
                       <span className={s.umfangText}>{seite.umfang![u].text}</span>
                     </button>
@@ -255,12 +296,12 @@ export function InnovationsCheck({ marke, claim, seite, katalog, zoe, hinweis, n
               </div>
             </>
           ) : bearbeite && fragen.get(bearbeite) ? (
-            <FrageKarte key={`b-${bearbeite}`} f={fragen.get(bearbeite)!} satz={katalog.abschnittSatz[fragen.get(bearbeite)!.abschnitt]} a={strom?.antworten[bearbeite]} laedt={laedt}
+            <FrageKarte key={`b-${bearbeite}`} f={fragen.get(bearbeite)!} satz={katalog.abschnittSatz[fragen.get(bearbeite)!.abschnitt]} a={strom?.antworten[bearbeite]} laedt={laedt} fokus={fokus}
               ueberspringbar={!fragen.get(bearbeite)!.pflicht && (fragen.get(bearbeite)!.typ === 'beleg' || fragen.get(bearbeite)!.typ === 'offen' || !fragen.get(bearbeite)!.kurz)}
               zurueck={vorige(bearbeite) ? () => setBearbeite(vorige(bearbeite)) : undefined} abbrechen={() => setBearbeite(null)}
               antworten={a => beantworten(fragen.get(bearbeite)!, a)} ueberspringen={() => ueberspringen(fragen.get(bearbeite)!)} />
           ) : aktuell.art === 'frage' && fragen.get(aktuell.frageId) ? (
-            <FrageKarte key={aktuell.frageId} f={fragen.get(aktuell.frageId)!} laedt={laedt}
+            <FrageKarte key={aktuell.frageId} f={fragen.get(aktuell.frageId)!} laedt={laedt} fokus={fokus}
               satz={(() => { const f = fragen.get(aktuell.frageId)!; const letzte = erledigt.length ? fragen.get(erledigt[erledigt.length - 1]) : undefined; return letzte && letzte.abschnitt !== f.abschnitt ? katalog.abschnittSatz[f.abschnitt] : letzte ? QUITTUNG[erledigt.length % QUITTUNG.length] : undefined; })()}
               a={strom?.antworten[aktuell.frageId]} ueberspringbar={!fragen.get(aktuell.frageId)!.pflicht && (aktuell.phase !== 'kurzcheck' || fragen.get(aktuell.frageId)!.typ === 'beleg' || fragen.get(aktuell.frageId)!.typ === 'offen')}
               zurueck={vorige(null) && aenderbar(vorige(null)!) ? () => setBearbeite(vorige(null)) : undefined}
@@ -270,13 +311,13 @@ export function InnovationsCheck({ marke, claim, seite, katalog, zoe, hinweis, n
             <>
               {/* Ausführlich (31.10.): ehrlich — ohne Adresse gibt es nur die Stufe, der ganze Bericht kommt per E-Mail. */}
               <Zoe zeilen={umfang === 'lang' ? zoe.kontaktLang ?? zoe.kontakt : zoe.kontakt} />
-              <KontaktKarte rollen={fragen.get('A5')?.optionen ?? []} laedt={laedt} newsletter={newsletter}
+              <KontaktKarte rollen={fragen.get('A5')?.optionen ?? []} laedt={laedt} newsletter={newsletter} fokus={fokus}
                 {...(umfang === 'lang' ? { knopfText: 'Bericht per E-Mail anfordern', ohneText: 'Nur die Stufe ansehen' } : {})}
                 senden={k => sende({ aktion: 'kontakt', ...k })} ohne={() => void sende({ aktion: 'ohne-kontakt' })} />
             </>
           ) : aktuell.art === 'wahl' ? (
             <>
-              <Zoe zeilen={[zoe.wahl]} />
+              <Zoe zeilen={[zoe.wahl]} frage />
               <div className={`${s.karte} ${s.neu}`}>
                 <div className={s.zeile} style={{ marginTop: 0 }}>
                   <button type="button" className={s.knopf} disabled={laedt} onClick={() => void sende({ aktion: 'wahl', wahl: 'ergebnis' })}>Ergebnis jetzt sehen</button>
@@ -285,30 +326,31 @@ export function InnovationsCheck({ marke, claim, seite, katalog, zoe, hinweis, n
               </div>
             </>
           ) : null}
+          {!ansicht && fehlerZeile}
+          </div>
         </div>
 
         {ansicht && 'gesperrt' in ansicht && !bearbeite && (
-          <VorschauKarte vorschau={ansicht}>
+          <VorschauKarte vorschau={ansicht} bezug={ergebnisRef} fokus={fokus}>
             <KontaktKarte rollen={fragen.get('A5')?.optionen ?? []} laedt={laedt} newsletter={newsletter} knopfText="Bericht per E-Mail anfordern"
               senden={async k => { const ok = await sende({ aktion: 'kontakt', ...k }); if (ok) setAnsicht(null); return ok; }} />
           </VorschauKarte>
         )}
         {ansicht && !('gesperrt' in ansicht) && !bearbeite && (
-          <ErgebnisKarte ansicht={ansicht} gespraech={gespraech} bericht={bericht} kontaktDa={strom?.kontakt === 'erfasst'} laedt={laedt}
+          <ErgebnisKarte ansicht={ansicht} gespraech={gespraech} bericht={bericht} kontaktDa={strom?.kontakt === 'erfasst'} laedt={laedt} bezug={ergebnisRef} fokus={fokus}
             mehr={() => { setAnsicht(null); void sende({ aktion: 'wahl', wahl: 'mehr' }); }}
             termin={() => setKontaktFuerTermin(true)} />
         )}
         {ansicht && kontaktFuerTermin && strom?.kontakt !== 'erfasst' && (
-          <div style={{ marginTop: 12 }}>
+          <div ref={terminRef} className={s.jetzt} style={{ marginTop: 12 }}>
             <Zoe zeilen={['Damit Sie den Termin buchen können und Ihren Bericht bekommen, brauche ich noch kurz Ihre Angaben.']} />
-            <KontaktKarte rollen={fragen.get('A5')?.optionen ?? []} laedt={laedt} newsletter={newsletter} ohneText="Doch nicht"
+            <KontaktKarte rollen={fragen.get('A5')?.optionen ?? []} laedt={laedt} newsletter={newsletter} ohneText="Doch nicht" fokus
               senden={async k => { const ok = await sende({ aktion: 'kontakt', ...k }); if (ok) { setKontaktFuerTermin(false); setAnsicht(null); } return ok; }} ohne={() => setKontaktFuerTermin(false)} />
           </div>
         )}
 
         {laedt && aktuell.art === 'ergebnis' && !ansicht && <Zoe zeilen={['Ich rechne Ihr Ergebnis aus …']} />}
-        {fehler && <p className={s.fehler} role="alert">{fehler}</p>}
-        <div ref={ende} />
+        {ansicht && fehlerZeile}
 
         {!!weitere?.length && (
           <nav className={s.weitereUnten} aria-label="Weitere Checks">
@@ -324,6 +366,7 @@ export function InnovationsCheck({ marke, claim, seite, katalog, zoe, hinweis, n
           {hinweis.zeilen.map((z, i) => <p key={i}>{z}</p>)}
           {hinweis.link && <p><a className={s.link} href={hinweis.link} target="_blank" rel="noopener noreferrer">Datenschutzerklärung</a></p>}
         </details>
+        </>}
         </div>
       </div>
       {begleiter && <ZoeBegleiterin ort="check" marke={marke} gastgeber={begleiter.gastgeber} erstgespraech={kopf?.erstgespraech} kontakt={begleiter.kontakt}
@@ -341,20 +384,32 @@ function antwortText(f: OeffentlicheFrage, a: Antwort | undefined, uebersprungen
   return a.anmerkung ? `${t} · „${a.anmerkung}“` : t;
 }
 
-function Zoe({ zeilen, leise }: { zeilen: readonly string[]; leise?: boolean }) {
+/** `leise` = schon beantwortet (Verlauf, tritt zurück) · `frage` = die letzte Zeile ist die Frage, um die es jetzt geht (steht hervor). */
+function Zoe({ zeilen, leise, frage }: { zeilen: readonly string[]; leise?: boolean; frage?: boolean }) {
   if (!zeilen.length) return null;
   return (
-    <div className={`${s.zoeZeile} ${leise ? '' : s.neu}`}>
+    <div className={`${s.zoeZeile} ${leise ? s.zoeAlt : s.neu}`}>
       <span className={`${s.zoe} ${leise ? '' : s.zoeAtmet}`} aria-hidden />
       <div className={s.blase}>
-        {zeilen.map((z, i) => <p key={i} className={leise && i < zeilen.length - 1 ? s.blaseLeise : undefined}>{z}</p>)}
+        {zeilen.map((z, i) => <p key={i} className={i < zeilen.length - 1 ? (leise || frage ? s.blaseLeise : undefined) : frage ? s.blaseFrage : undefined}>{z}</p>)}
       </div>
     </div>
   );
 }
 
-function FrageKarte({ f, satz, a, laedt, ueberspringbar, zurueck, abbrechen, ergebnisZeigen, antworten, ueberspringen }: {
-  f: OeffentlicheFrage; satz?: string; a?: Antwort; laedt: boolean; ueberspringbar: boolean;
+/** Der Fokus folgt dem neuen Schritt (Tastatur, Vorleser) — ohne zu scrollen, das macht die Seite selbst. */
+function useFokus<T extends HTMLElement>(an: boolean | undefined) {
+  const ref = useRef<T>(null);
+  const start = useRef(an);
+  useEffect(() => { if (start.current) ref.current?.focus({ preventScroll: true }); }, []);
+  return ref;
+}
+
+/** Spalten der Antworten am breiten Bildschirm (ab 1200 px): bis fünf nebeneinander, sechs als 3 × 2, acht als 4 × 2, sonst drei. */
+const spaltenFuer = (n: number): number => (n <= 5 ? Math.max(1, n) : n === 6 ? 3 : n <= 8 ? 4 : 3);
+
+function FrageKarte({ f, satz, a, laedt, fokus, ueberspringbar, zurueck, abbrechen, ergebnisZeigen, antworten, ueberspringen }: {
+  f: OeffentlicheFrage; satz?: string; a?: Antwort; laedt: boolean; fokus?: boolean; ueberspringbar: boolean;
   zurueck?: () => void; abbrechen?: () => void; ergebnisZeigen?: () => void;
   antworten: (a: Antwort) => void; ueberspringen: () => void;
 }) {
@@ -369,6 +424,7 @@ function FrageKarte({ f, satz, a, laedt, ueberspringbar, zurueck, abbrechen, erg
   const mitAnmerkung = () => (anmerkungOffen && anmerkung.trim() ? { anmerkung: anmerkung.trim() } : {});
   const freiOption = f.optionen?.find(o => o.freitext);
   const sonstigeOffen = !!freiOption && gewaehlt[0] === freiOption.id;
+  const karte = useFokus<HTMLDivElement>(fokus);
 
   const klick = (id: string) => {
     if (f.typ === 'mehrfach') {
@@ -377,22 +433,24 @@ function FrageKarte({ f, satz, a, laedt, ueberspringbar, zurueck, abbrechen, erg
       return;
     }
     if ((freiOption && id === freiOption.id) || anmerkungOffen) { setGewaehlt([id]); return; }
+    // Die gewählte Antwort bleibt sichtbar gewählt, bis die nächste Frage da ist (vorher wurden nur alle Antworten blass).
+    setGewaehlt([id]);
     antworten({ optionIds: [id], ...(f.zusatz ? { zusatz } : {}) });
   };
 
   return (
     <>
-      <Zoe zeilen={[...(satz ? [satz] : []), f.text]} />
-      <div className={`${s.karte} ${s.neu2}`}>
+      <Zoe zeilen={[...(satz ? [satz] : []), f.text]} frage />
+      <div ref={karte} tabIndex={-1} role="group" aria-label={f.text} className={`${s.karte} ${s.neu2}`} aria-busy={laedt || undefined}>
         {f.zusatz && (
-          <div className={s.haken} style={{ marginTop: 0, marginBottom: 10, alignItems: 'center' }}>
+          <div className={s.haken} style={{ marginTop: 0, marginBottom: 6, alignItems: 'center' }}>
             <span>{f.zusatz.text}</span>
-            <label style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}><input type="checkbox" checked={zusatz} onChange={e => setZusatz(e.target.checked)} />Ja</label>
+            <label className={s.jaWahl}><input type="checkbox" checked={zusatz} onChange={e => setZusatz(e.target.checked)} />Ja</label>
           </div>
         )}
         {f.hilfe && <p className={s.hilfe}>{f.hilfe}</p>}
         {(f.typ === 'einfach' || f.typ === 'mehrfach') && (
-          <div className={`${s.optionen} ${(f.optionen?.length ?? 0) > 6 ? s.zweiSpalten : ''}`} role={f.typ === 'mehrfach' ? 'group' : 'radiogroup'} aria-label={f.text}>
+          <div className={`${s.optionen} ${(f.optionen?.length ?? 0) > 6 ? s.zweiSpalten : ''}`} style={{ '--spalten': spaltenFuer(f.optionen?.length ?? 0) } as CSSProperties} role={f.typ === 'mehrfach' ? 'group' : 'radiogroup'} aria-label={f.text}>
             {f.optionen?.map(o => (
               <button key={o.id} type="button" className={`${s.option} ${gewaehlt.includes(o.id) ? s.optionGewaehlt : ''}`} disabled={laedt}
                 aria-pressed={gewaehlt.includes(o.id)} onClick={() => klick(o.id)}>{o.text}</button>
@@ -442,8 +500,8 @@ function FrageKarte({ f, satz, a, laedt, ueberspringbar, zurueck, abbrechen, erg
   );
 }
 
-function KontaktKarte({ rollen, laedt, senden, ohne, ohneText, knopfText, newsletter: nl }: {
-  rollen: NonNullable<OeffentlicheFrage['optionen']>; laedt: boolean; ohneText?: string; knopfText?: string; newsletter?: { wortlaut: string; fassung: string };
+function KontaktKarte({ rollen, laedt, fokus, senden, ohne, ohneText, knopfText, newsletter: nl }: {
+  rollen: NonNullable<OeffentlicheFrage['optionen']>; laedt: boolean; fokus?: boolean; ohneText?: string; knopfText?: string; newsletter?: { wortlaut: string; fassung: string };
   /** Ohne `ohne` gibt es keinen zweiten Knopf (Vorschau des ausführlichen Checks: die Stufe steht schon da). */
   senden: (k: Record<string, unknown>) => Promise<boolean>; ohne?: () => void;
 }) {
@@ -454,9 +512,16 @@ function KontaktKarte({ rollen, laedt, senden, ohne, ohneText, knopfText, newsle
   const [telefon, setTelefon] = useState('');
   const [newsletter, setNewsletter] = useState(false);
   const [falle, setFalle] = useState('');
-  const fertig = vorname.trim() && /.+@.+\..+/.test(email.trim()) && firma.trim() && rolle;
+  const emailOk = /.+@.+\..+/.test(email.trim());
+  const fertig = vorname.trim() && emailOk && firma.trim() && rolle;
+  // Der Knopf bleibt wie bisher gesperrt, bis alles da ist — neu: die Karte sagt, was noch fehlt (sobald jemand angefangen hat).
+  const [emailVerlassen, setEmailVerlassen] = useState(false);
+  const emailFalsch = emailVerlassen && !!email.trim() && !emailOk;
+  const angefangen = !!(vorname.trim() || email.trim() || firma.trim() || rolle);
+  const offen = [!vorname.trim() && 'Vorname', !emailOk && 'E-Mail', !firma.trim() && 'Firma', !rolle && 'Ihre Rolle'].filter((x): x is string => !!x);
+  const karte = useFokus<HTMLFormElement>(fokus);
   return (
-    <form className={`${s.karte} ${s.neu2}`} onSubmit={async e => {
+    <form ref={karte} tabIndex={-1} className={`${s.karte} ${s.neu2}`} aria-busy={laedt || undefined} onSubmit={async e => {
       e.preventDefault();
       if (!fertig) return;
       const ok = await senden({ vorname: vorname.trim(), email: email.trim(), firma: firma.trim(), rolle, ...(telefon.trim() ? { telefon: telefon.trim() } : {}), ...(nl && newsletter ? { newsletter: true, newsletterFassung: nl.fassung } : {}), webseite: falle });
@@ -465,7 +530,8 @@ function KontaktKarte({ rollen, laedt, senden, ohne, ohneText, knopfText, newsle
     }}>
       <div className={s.felder}>
         <label><span className={s.feldName}>Vorname</span><input className={s.eingabe} value={vorname} onChange={e => setVorname(e.target.value)} maxLength={60} autoComplete="given-name" required /></label>
-        <label><span className={s.feldName}>E-Mail</span><input className={s.eingabe} type="email" value={email} onChange={e => setEmail(e.target.value)} maxLength={200} autoComplete="email" required /></label>
+        <label><span className={s.feldName}>E-Mail</span><input className={`${s.eingabe} ${emailFalsch ? s.eingabeFalsch : ''}`} type="email" value={email} onChange={e => setEmail(e.target.value)} onBlur={() => setEmailVerlassen(true)} maxLength={200} autoComplete="email" required aria-invalid={emailFalsch || undefined} aria-describedby={emailFalsch ? 'check-email-hinweis' : undefined} />
+          {emailFalsch && <span id="check-email-hinweis" className={s.feldHinweis}>Bitte eine gültige E-Mail-Adresse angeben.</span>}</label>
         <label><span className={s.feldName}>Firma</span><input className={s.eingabe} value={firma} onChange={e => setFirma(e.target.value)} maxLength={120} autoComplete="organization" required /></label>
         <div>
           <span className={s.feldName}>Ihre Rolle</span>
@@ -478,6 +544,7 @@ function KontaktKarte({ rollen, laedt, senden, ohne, ohneText, knopfText, newsle
       <div className={s.falle} aria-hidden><label>Webseite<input tabIndex={-1} autoComplete="off" value={falle} onChange={e => setFalle(e.target.value)} name="webseite" /></label></div>
       {nl && <label className={s.haken}><input type="checkbox" checked={newsletter} onChange={e => setNewsletter(e.target.checked)} /><span>{nl.wortlaut} Der Newsletter kommt erst, wenn Sie die Anmeldung über den Link in unserer E-Mail bestätigen.</span></label>}
       <p className={s.hilfe} style={{ marginTop: 10 }}>Ihre Angaben nutzen wir für Ihren Bericht und Ihr Gespräch. Mehr im Datenschutzhinweis unten.</p>
+      {angefangen && offen.length > 0 && <p className={s.offen} role="status">Noch offen: {offen.join(', ')}</p>}
       <div className={s.zeile}>
         <button type="submit" className={s.knopf} disabled={laedt || !fertig}>{knopfText ?? 'Bericht anfordern'}</button>
         {ohne && <button type="button" className={s.leiseKnopf} disabled={laedt} onClick={ohne}>{ohneText ?? 'Ohne Bericht zum Ergebnis'}</button>}
@@ -506,11 +573,27 @@ function useNaechsteTermine(slug: string | undefined, an: boolean): { start: str
   return plaetze;
 }
 
-function ErgebnisKarte({ ansicht, gespraech, bericht, kontaktDa, laedt, mehr, termin }: {
+/** Die Skala der Stufen: Balken mit der Kugel der Marke am Ende der erreichten Stufe (dieselbe Kugel wie im Fortschritt). */
+function Skala({ stufen, stufe }: { stufen: { stufe: number; name: string }[]; stufe: number }) {
+  const stelle = stufen.findIndex(x => x.stufe === stufe) + 1;
+  return (
+    <>
+      <div className={s.skala} aria-hidden>
+        {stufen.map(x => <span key={x.stufe} className={`${s.skalaTeil} ${x.stufe <= stufe ? s.skalaAn : ''}`} />)}
+        {stelle > 0 && <span className={s.skalaKugel} style={{ left: `calc((100% + 4px) * ${stelle} / ${stufen.length} - 4px)` }} />}
+      </div>
+      <div className={s.skalaNamen} aria-hidden>{stufen.map(x => <span key={x.stufe} className={x.stufe === stufe ? s.skalaNameAn : undefined}><span className={s.skalaNr}>{x.stufe}</span><span className={s.skalaWort}>{x.name.replace(/ \(.*\)$/, '')}</span></span>)}</div>
+    </>
+  );
+}
+
+function ErgebnisKarte({ ansicht, gespraech, bericht, kontaktDa, laedt, bezug, fokus, mehr, termin }: {
   ansicht: Ansicht; gespraech: Gespraech | null; bericht: Bericht | null; kontaktDa: boolean; laedt: boolean;
+  bezug: Ref<HTMLElement>; fokus?: boolean;
   mehr: () => void; termin: () => void;
 }) {
   const zahl = useHochzaehlen(ansicht.gesamt);
+  const titel = useFokus<HTMLHeadingElement>(fokus);
   const termine = useNaechsteTermine(gespraech?.slug, kontaktDa);
   const iv = ansicht.innovation;
   // Innovations-Check ohne Säulen: das Ergebnis IST die Innovation — kein aufklappbares Detail, die Bereiche stehen offen.
@@ -518,15 +601,14 @@ function ErgebnisKarte({ ansicht, gespraech, bericht, kontaktDa, laedt, mehr, te
   // Ein gewählter Termin fährt auf der Buchungsseite vorgewählt mit (nur dieser Browser-Tab, nie in der Adresse).
   const platzMerken = (p: { start: string; ende: string }) => { try { sessionStorage.setItem('make-check-platz', JSON.stringify(p)); } catch { /* ohne Speicher: die Seite zeigt alle Termine */ } };
   return (
-    <section className={`${s.ergebnis} ${s.neu}`} aria-labelledby="ergebnis-titel">
+    <section ref={bezug} className={`${s.ergebnis} ${s.neu}`} aria-labelledby="ergebnis-titel">
       <p className={s.ergebnisEtikett}>Ihr Ergebnis</p>
       <div className={s.zahlZeile}>
         <span className={s.grosseZahl} aria-hidden>{zahl}</span><span className={s.vonHundert}>von 100</span>
       </div>
-      <h2 id="ergebnis-titel" className={s.stufeName}>Stufe {ansicht.stufe}: {ansicht.stufeName}</h2>
+      <h2 id="ergebnis-titel" ref={titel} tabIndex={-1} className={s.stufeName}>Stufe {ansicht.stufe}: {ansicht.stufeName}</h2>
       <p className={s.stufeKurz}>{ansicht.stufeKurz}</p>
-      <div className={s.skala} aria-hidden>{ansicht.stufen.map(x => <span key={x.stufe} className={`${s.skalaTeil} ${x.stufe <= ansicht.stufe ? s.skalaAn : ''}`} />)}</div>
-      <div className={s.skalaNamen} aria-hidden>{ansicht.stufen.map(x => <span key={x.stufe} className={x.stufe === ansicht.stufe ? s.skalaNameAn : undefined}><span className={s.skalaNr}>{x.stufe}</span><span className={s.skalaWort}>{x.name.replace(/ \(.*\)$/, '')}</span></span>)}</div>
+      <Skala stufen={ansicht.stufen} stufe={ansicht.stufe} />
       {/* Nur, wenn wirklich verschickt werden kann (Website-Absender eingerichtet) — sonst verspricht die Seite keine Mail. */}
       {kontaktDa && bericht?.perMail && <p className={s.berichtUnterwegs} role="status">Ihr Bericht ist unterwegs an {bericht.an}.</p>}
 
@@ -553,10 +635,10 @@ function ErgebnisKarte({ ansicht, gespraech, bericht, kontaktDa, laedt, mehr, te
 
       {!ansicht.gruppen?.length && ansicht.saeulen.length > 1 && (
         <div className={s.saeulen} role="list" aria-label="Ihre Bereiche">
-          {ansicht.saeulen.map(x => (
+          {ansicht.saeulen.map((x, i) => (
             <div key={x.key} className={s.saeule} role="listitem">
-              <div className={s.saeuleKopf}><span className={s.saeuleName}>{x.name}</span><span className={s.saeuleWert}>{x.wert ?? '—'}</span></div>
-              <div className={s.saeuleBalken} aria-hidden><div className={s.saeuleFuell} style={{ width: `${x.wert ?? 0}%` }} /></div>
+              <div className={s.saeuleKopf}><span className={s.saeuleName}>{x.name}</span><span className={s.saeuleWert}>{x.wert === null ? '—' : <Zaehlt wert={x.wert} spaeter={400 + i * 120} />}</span></div>
+              <div className={s.saeuleBalken} aria-hidden><div className={s.saeuleFuell} style={{ width: `${x.wert ?? 0}%`, animationDelay: `${400 + i * 120}ms` }} /></div>
             </div>
           ))}
         </div>
@@ -565,16 +647,18 @@ function ErgebnisKarte({ ansicht, gespraech, bericht, kontaktDa, laedt, mehr, te
       {/* Nur Innovation (30.10. abends): die Bereiche als Balken mit dem Wert Ihrer Branche, darunter das Netzdiagramm und der Vergleich. */}
       {nurInnovation && iv && (
         <>
+          <div className={s.profil}>
           <div className={s.saeulen} role="list" aria-label="Ihre Bereiche">
-            {iv.achsen.map(x => (
+            {iv.achsen.map((x, i) => (
               <div key={x.key} className={s.saeule} role="listitem">
-                <div className={s.saeuleKopf}><span className={s.saeuleName}>{x.name}</span><span className={s.saeuleWert}>{x.wert}</span></div>
-                <div className={s.saeuleBalken} aria-hidden><div className={s.saeuleFuell} style={{ width: `${x.wert}%` }} /><span className={s.brancheMarke} style={{ left: `${x.branche}%` }} /></div>
+                <div className={s.saeuleKopf}><span className={s.saeuleName}>{x.name}</span><span className={s.saeuleWert}><Zaehlt wert={x.wert} spaeter={400 + i * 120} /></span></div>
+                <div className={s.saeuleBalken} aria-hidden><div className={s.saeuleFuell} style={{ width: `${x.wert}%`, animationDelay: `${400 + i * 120}ms` }} /><span className={s.brancheMarke} style={{ left: `${x.branche}%` }} /></div>
                 <span className={s.brancheWert}>Branche {x.branche}</span>
               </div>
             ))}
           </div>
           {iv.achsen.length >= 3 && <Netzdiagramm achsen={iv.achsen} />}
+          </div>
           {iv.branchenSatz && <p className={s.branchenSatz}>{iv.branchenSatz}</p>}
         </>
       )}
@@ -585,7 +669,7 @@ function ErgebnisKarte({ ansicht, gespraech, bericht, kontaktDa, laedt, mehr, te
         <div className={s.schritte}>
           <h3 className={s.abschnittTitel}>Ihre nächsten Schritte</h3>
           {ansicht.schritte.map((x, i) => (
-            <article key={x.saeule} className={s.schritt}>
+            <article key={`${x.saeule}-${x.name}`} className={s.schritt}>
               <p className={s.schrittKopf}><span className={s.schrittNr}>{i + 1}</span>{x.name}<span className={s.schrittWert}>{x.wert} von 100</span></p>
               <p className={s.schrittText}>{x.text}</p>
               {x.angebot && (
@@ -615,7 +699,7 @@ function ErgebnisKarte({ ansicht, gespraech, bericht, kontaktDa, laedt, mehr, te
                     {termine.map(p => <Link key={p.start} role="listitem" className={s.termin} href={gespraech.pfad!} onClick={() => platzMerken(p)}>{platzText(p.start)}</Link>)}
                   </div>
                 )}
-                <Link className={s.knopf} style={{ display: 'inline-flex', alignItems: 'center', textDecoration: 'none' }} href={gespraech.pfad}>{termine?.length ? 'Alle freien Termine' : 'Termin wählen'}</Link>
+                <Link className={`${s.knopf} ${s.knopfLink}`} href={gespraech.pfad}>{termine?.length ? 'Alle freien Termine' : 'Termin wählen'}</Link>
               </>
             ) : <p className={s.hilfe}>Wir melden uns bei Ihnen für einen Termin.</p>
           ) : (
@@ -635,8 +719,7 @@ function ErgebnisKarte({ ansicht, gespraech, bericht, kontaktDa, laedt, mehr, te
         <details className={s.detail}>
           <summary>Innovation im Detail: Stufe {iv.stufe}, {iv.stufeName.replace(/ \(.*\)$/, '')}</summary>
           <p className={s.stufeKurz} style={{ marginTop: 8 }}>{iv.stufeKurz}</p>
-          <div className={s.skala} aria-hidden>{iv.stufen.map(x => <span key={x.stufe} className={`${s.skalaTeil} ${x.stufe <= iv.stufe ? s.skalaAn : ''}`} />)}</div>
-          <div className={s.skalaNamen} aria-hidden>{iv.stufen.map(x => <span key={x.stufe} className={x.stufe === iv.stufe ? s.skalaNameAn : undefined}><span className={s.skalaNr}>{x.stufe}</span><span className={s.skalaWort}>{x.name.replace(/ \(.*\)$/, '')}</span></span>)}</div>
+          <Skala stufen={iv.stufen} stufe={iv.stufe} />
           {iv.achsen.length >= 3 && <Netzdiagramm achsen={iv.achsen} />}
           {iv.branchenSatz && <p className={s.branchenSatz}>{iv.branchenSatz}</p>}
           <div style={{ marginTop: 14 }}><Zoe zeilen={iv.zoe} /></div>
@@ -650,16 +733,16 @@ function ErgebnisKarte({ ansicht, gespraech, bericht, kontaktDa, laedt, mehr, te
  * Ausführlicher Check ohne Kontaktdaten (31.10.): Zahl, Stufe und Skala wie im Ergebnis, darunter, was der vollständige Bericht enthält — die Bereiche
  * nur mit Namen und unlesbaren Platzhaltern (die Werte hat der Browser gar nicht) — und direkt das Formular.
  */
-function VorschauKarte({ vorschau, children }: { vorschau: ErgebnisVorschau; children: ReactNode }) {
+function VorschauKarte({ vorschau, bezug, fokus, children }: { vorschau: ErgebnisVorschau; bezug: Ref<HTMLElement>; fokus?: boolean; children: ReactNode }) {
   const zahl = useHochzaehlen(vorschau.gesamt);
+  const titel = useFokus<HTMLHeadingElement>(fokus);
   return (
-    <section className={`${s.ergebnis} ${s.neu}`} aria-labelledby="ergebnis-titel">
+    <section ref={bezug} className={`${s.ergebnis} ${s.neu}`} aria-labelledby="ergebnis-titel">
       <p className={s.ergebnisEtikett}>Ihr Ergebnis</p>
       <div className={s.zahlZeile}><span className={s.grosseZahl} aria-hidden>{zahl}</span><span className={s.vonHundert}>von 100</span></div>
-      <h2 id="ergebnis-titel" className={s.stufeName}>Stufe {vorschau.stufe}: {vorschau.stufeName}</h2>
+      <h2 id="ergebnis-titel" ref={titel} tabIndex={-1} className={s.stufeName}>Stufe {vorschau.stufe}: {vorschau.stufeName}</h2>
       <p className={s.stufeKurz}>{vorschau.stufeKurz}</p>
-      <div className={s.skala} aria-hidden>{vorschau.stufen.map(x => <span key={x.stufe} className={`${s.skalaTeil} ${x.stufe <= vorschau.stufe ? s.skalaAn : ''}`} />)}</div>
-      <div className={s.skalaNamen} aria-hidden>{vorschau.stufen.map(x => <span key={x.stufe} className={x.stufe === vorschau.stufe ? s.skalaNameAn : undefined}><span className={s.skalaNr}>{x.stufe}</span><span className={s.skalaWort}>{x.name.replace(/ \(.*\)$/, '')}</span></span>)}</div>
+      <Skala stufen={vorschau.stufen} stufe={vorschau.stufe} />
       <div style={{ marginTop: 18 }}><Zoe zeilen={vorschau.zoe} /></div>
 
       <div className={s.berichtBlock}>
