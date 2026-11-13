@@ -33,6 +33,22 @@ export const NEU_ART_NAME: Record<NeuArt, string> = { neu: 'Neu', besser: 'Besse
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
   {
+    id: 'u-2026-11-13',
+    datum: '2026-11-13',
+    titel: 'Markttraktion mit Brevo: nur noch Kennzahlen und Verbesserungen',
+    kurz: 'Wer das CRM in Brevo führt, schaltet das unter Einstellungen › Verbindungen um. Die Markttraktion zeigt dann die Kennzahlen aus Brevo, und bei Rot oder Gelb planst du mit einem Klick eine Verbesserung.',
+    abschnitte: [
+      { art: 'neu', punkte: [
+        { text: 'Unter Einstellungen › Verbindungen gibt es die Brevo-Karte: Stand, „Jetzt abgleichen“ und die Zuordnung der Stufen, Listen und Nutzer. Den Schalter „CRM in Brevo“ stellt nur der Inhaber um.', bereich: 'business', weg: WEG.verbindungen() },
+        { text: 'Steht der Schalter auf Brevo, ist die Markttraktion eine Kennzahlen-Seite mit Überblick und Events. Kontakte, Deals, Angebote, Follow-ups und Netzwerken laufen dann in Brevo — nichts davon wird hier gelöscht, und alte Links führen mit einem Hinweis zur Kennzahlen-Seite.', bereich: 'business', weg: WEG.markttraktion() },
+        { text: '„Verbesserung planen“: Steht eine Kennzahl auf Rot oder Gelb, wird daraus mit einem Klick eine Aufgabe, ein Meilenstein oder ein Ziel. Die Kachel zeigt, wie viele Maßnahmen schon offen sind.', bereich: 'business', weg: WEG.markttraktion() },
+      ] },
+      { art: 'besser', punkte: [
+        { text: 'Die Heads für Sales, Marketing und Events arbeiten mit Brevo nur noch mit Kennzahlen: Sie schlagen je roter oder gelber Kennzahl eine Verbesserung vor und sehen dabei keine Personen.', bereich: 'business' },
+      ] },
+    ],
+  },
+  {
     id: 'u-2026-11-05',
     datum: '2026-11-05',
     titel: 'Neue Rolle „Operativ“ für Vertrieb und Marketing',

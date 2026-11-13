@@ -4,6 +4,43 @@ Kevin 25.09.2026: „Das Ganze hier vorbereiten und später ein Update sauber
 planen — dann müssen wir nicht immer wieder hochladen. Dann haben wir einen
 Stand hier und einen Stand, der online ist.“
 
+## 13.11.2026 — Brevo Paket B: Markttraktion als Kennzahlen-Seite, Schalter „CRM in Brevo“ (nur lokal — Branch `brevo`; Plan BREVO_PLAN.md 3, 5–9)
+
+Kevin 13.11.: „Alles passiert in Brevo — MAKE OS holt nur die Kennzahlen, zeigt die Markttraktion als Kennzahlen und plant Verbesserungen.“
+Entscheidungen: Netzwerken ausblenden · Angebote in Brevo (das Werkzeug ausgeblendet, Bestehendes lesbar) · Events: Gäste/Einladungen in Brevo, Planung
+bleibt hier · Heads Sales, Marketing, Event nur mit Kennzahlen. **Alles hängt am Schalter `crmQuelle` im Bestand `brevo-einstellungen`** (Vorgabe `make`;
+setzen nur der Inhaber per Sitzung). Den Schalter liest NUR der Server (`lib/brevo/quelle-server.ts`: `crmQuelleLesen`, `istBrevoAktiv`; beschädigt/fehlend =
+`make`). **Ohne Schalter ist alles bit-gleich wie vorher.** Ausblenden löscht nie etwas.
+
+- **Traktions-Index aus Brevo** (`lib/brevo/traktion.ts`, `traktion-index.ts`, `traktion-quellen-server.ts`): unter `brevo` nimmt der Index die Tageswerte aus
+  `brevo-kennzahlen` (`brevoQuelleLaden`); Kennzahlen, die es in Brevo nicht gibt, bleiben grau mit Grund. Business-Index, ZOE und Heads lesen über dieselbe Stelle (`traktionQuellenLaden`).
+- **Neue Angebote und neue Netzwerken-Erfassungen → 409** (`LAEUFT_IN_BREVO`, `/api/crm/angebot` — außer Weiterarbeit an Bestehendem —,
+  `/api/netzwerken` POST `erfassen`). Gestellte Angebote bleiben über ihren Link lesbar und laufen weiter (annehmen, ablehnen, Ablage).
+- **Navigation** (`lib/brevo/sicht.ts`, `useCrmQuelle`, GET `/api/brevo?nur=quelle`): die Markttraktion zeigt nur Überblick und Events; alte Adressen
+  (Kontakte, Firmen, Deals, Follow-up, Qualifizierung, Marketing, Auswertung, Angebot ohne Kennung) leiten SERVERSEITIG auf `/os/markttraktion?hinweis=brevo`
+  mit Hinweis (`brevoUmleitung` in `app/os/markttraktion/page.tsx`); `/os/netzwerken` ebenso. Handy-Leiste: Aufgaben statt Netzwerken
+  (`HANDY_LEISTE_BREVO`), Schnellsuche ohne Netzwerken (`BREVO_OHNE_SEITEN`). „Meine Visitenkarten“ bleibt.
+- **Kennzahlen-Seite + „Verbesserung planen“** (`components/os/brevo/BrevoKennzahlen.tsx`, `VerbesserungPlanen.tsx`, rein `lib/brevo/massnahme.ts`, Server
+  `massnahmen-server.ts`): je roter/gelber Kennzahl ein Klick → Ziel, Meilenstein oder Aufgabe im Bereich Business, Titel „<Kennzahl> verbessern“, Marke
+  `[kennzahl:<id>]` — geschrieben NUR über die vorhandenen Schreibwege (`/api/tasks/create`, Meilensteine-/Ziele-PATCH). Kachel „n Maßnahmen offen“.
+- **Heads im Kennzahlen-Modus** (`lib/heads/kennzahlen-modus.ts` rein, `kennzahlen-server.ts`, Weiche in `lib/heads/lauf.ts`): unter `brevo` ersetzt er JEDEN
+  Modus der drei Heads — Datenpaket nur Kennzahlen der eigenen Welt + Zahl offener Maßnahmen (nie Details, Personen, Deals, Events), Regelwerk ohne Modell,
+  je roter/gelber Kennzahl OHNE offene Maßnahme ein Vorschlag (Art `kennzahl_verbessern`, Schlüssel `kennzahl:<id>`), Prüfer streicht jeden Personenbezug.
+  Angenommen = Aufgabe `hd-<id>` (Business, Marke wie oben); nie selbst übernommen (`autonomie.ts`). `stand.ts`: diese Art führt nur der Schlüssel zusammen
+  (nicht der Titel), und eine erledigte Maßnahme sperrt keinen neuen Vorschlag — die offene Maßnahme tut es.
+- **Brevo-Karte unter Einstellungen › Verbindungen** (`components/os/brevo/BrevoKarte.tsx`): Stand, „Jetzt abgleichen“, „In Brevo öffnen“; nur der Inhaber:
+  Schalter „CRM in Brevo“ mit Rückfrage (sendet danach `BREVO_GEAENDERT`), Zuordnungen (Pipeline, Stufe → Kategorie + Quote, Herkunft-Feld + Marketing-Werte,
+  Gesprächs-Typen, Newsletter-/Anfragen-Liste, Brevo-Nutzer → Konto). Auswahl über GET `/api/brevo?nur=auswahl` (nur Inhaber per Sitzung; Listen und
+  Deal-Felder aus Brevo, `lib/brevo/auswahl.ts`, Budget 2; Konten nur Speichername + Vorname, nie Adressen). Die Brevo-Nutzer stammen aus den Deal-Besitzern
+  des letzten Abgleichs (`BrevoAufbau.besitzer`, ≤ 50 Kennungen) — die Nutzer-Liste von Brevo trägt keine Kennungen.
+- **Tests:** `tests/brevo-markttraktion.test.ts`, `tests/brevo-heads.test.ts`; angepasst `werkzeuge`, `markttraktion-hub`.
+- **Nicht gebaut:** Demo-Werte „Beispiel“ für die Kennzahlen-Seite (optional).
+- **Einschalten (Kevin, nach Upload-Freigabe und Paket A eingerichtet):** Einstellungen › Verbindungen › Brevo › Zuordnungen speichern → „Jetzt abgleichen“ →
+  Schalter „CRM in Brevo“ an.
+- **Rückweg:** neue Dateien, neue optionale Felder (`crmQuelle`, `BrevoAufbau.besitzer`) und Vorschläge der Art `kennzahl_verbessern` — der alte Stand lässt
+  sie liegen. Zurück in MAKE OS = Schalter aus: alle Seiten, Wege und Head-Modi sind sofort wieder da; Kontakte, Deals, Angebote, Netzwerken-Daten wurden nie
+  gelöscht. Angelegte Maßnahmen bleiben normale Aufgaben/Ziele/Meilensteine.
+
 ## 13.11.2026 — Brevo Paket A: Kennzahlen aus Brevo holen (nur lokal — Branch `brevo`; Plan BREVO_PLAN.md 1, 2, 4, 10)
 
 Kevin 13.11.: Brevo ist das CRM — MAKE OS holt NUR Kennzahlen (Summen je Tag, keine Personen, keine Namen, keine Inhalte). Paket A legt die
