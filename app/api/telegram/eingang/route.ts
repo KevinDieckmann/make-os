@@ -124,6 +124,14 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true, person, was: 'kein text' });
   }
 
+  // Team-Konto (14.11., Prüfung vor dem Upload): eine Kopplung von früher öffnet nie ZOE — kein /api/kimmi (sperrt dort zusätzlich), kein
+  // Eintrag im ZOE-Verlauf, kein Link auf eine Seite, die das Konto nicht öffnen darf. Fail-closed (lib/zugang/operativ.ts).
+  const { zoeGesperrtFuer, NUR_OHNE_ZOE } = await import('@/lib/zugang/operativ');
+  if (await zoeGesperrtFuer(person)) {
+    await sendeAnChat(chatId, NUR_OHNE_ZOE);
+    return NextResponse.json({ ok: true, person, was: 'team-konto' });
+  }
+
   // ── An ZOE ──
   // Derselbe Weg wie im Browser: /api/kimmi mit der Person im Kopf. Kein
   // zweiter Gesprächspfad, kein zweites Werkzeug-Register.

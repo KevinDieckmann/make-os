@@ -240,6 +240,40 @@ describe('(A3) ZOE/KI für Team-Konten gesperrt — auch über den Dienstweg', (
     expect(powerHourPersonen([], KONTEN())).not.toContain('team');
   });
 
+  it('Telegram: ein gekoppeltes Team-Konto bekommt nur den Satz — kein /api/kimmi, kein ZOE-Verlauf, kein Link; Inhaberin geht weiter an ZOE', async () => {
+    vi.stubEnv('TELEGRAM_BOT_TOKEN', 'erfunden-nur-test');
+    const { NUR_OHNE_ZOE } = await import('@/lib/zugang/operativ');
+    const eingang = await import('../app/api/telegram/eingang/route');
+    await db.saveJson('telegram', { kopplungen: [{ chatId: 701, person: 'team', seit: '2026-11-01T08:00:00.000Z' }, { chatId: 702, person: 'inhaberin', seit: '2026-11-01T08:00:00.000Z' }], codes: {} });
+    const vorherDateien = new Set(await fs.readdir(daten));
+    const aufrufe: { url: string; body: string }[] = [];
+    globalThis.fetch = (async (u: unknown, init?: RequestInit) => {
+      aufrufe.push({ url: String(u), body: String(init?.body ?? '') });
+      if (String(u).includes('api.telegram.org')) return new Response(JSON.stringify({ ok: true, result: {} }), { status: 200 });
+      return new Response(JSON.stringify({ reply: 'Antwort' }), { status: 200 });
+    }) as typeof fetch;
+    const senden = (update_id: number, chatId: number, text: string) => eingang.POST(new Request('http://test/api/telegram/eingang', {
+      method: 'POST', headers: dienst(), body: JSON.stringify({ update: { update_id, message: { message_id: update_id, chat: { id: chatId, type: 'private' }, text } } }),
+    }));
+    try {
+      for (const [i, text] of ['Was steht heute an?', 'Aufgabe: Erfundenes erledigen'].entries()) {
+        const r = await senden(10 + i, 701, text);
+        expect((await r.json()).was).toBe('team-konto');
+      }
+      expect(aufrufe.some(a => a.url.includes('/api/kimmi'))).toBe(false);
+      const tg = aufrufe.filter(a => a.url.includes('sendMessage'));
+      expect(tg.length).toBe(2);
+      for (const a of tg) { expect(JSON.parse(a.body).text).toBe(NUR_OHNE_ZOE); expect(a.body).not.toMatch(/\/os/); }
+      // Kein neuer Bestand außer dem Telegram-Stand (letzte update_id): kein ZOE-Thread, kein Stapel.
+      const neu = (await fs.readdir(daten)).filter(f => !vorherDateien.has(f) && !/^\./.test(f));
+      expect(neu.filter(f => /zoe|faden|stapel|tasks/i.test(f))).toEqual([]);
+      // Gegenprobe: die Inhaberin geht weiter an ZOE.
+      aufrufe.length = 0;
+      await senden(20, 702, 'Was steht heute an?');
+      expect(aufrufe.some(a => a.url.includes('/api/kimmi'))).toBe(true);
+    } finally { vi.unstubAllEnvs(); }
+  });
+
   it('fail-closed: ist der Konten-Bestand nicht lesbar, gilt jede Person als gesperrt (nie „frei“ aus Versehen)', async () => {
     const { zoeGesperrtFuer } = await import('@/lib/zugang/operativ');
     expect(await zoeGesperrtFuer('inhaberin')).toBe(false);
