@@ -4,6 +4,50 @@ Kevin 25.09.2026: „Das Ganze hier vorbereiten und später ein Update sauber
 planen — dann müssen wir nicht immer wieder hochladen. Dann haben wir einen
 Stand hier und einen Stand, der online ist.“
 
+## 13.11.2026 — Brevo Paket C: Deal gewonnen → „Neuer Kunde: Projekt starten“ (nur lokal — Branch `brevo`; Plan BREVO_PLAN.md 3)
+
+Kevin 13.11.: „Das CRM läuft in Brevo, Projektmanagement und Fulfillment bleiben in MAKE OS.“ Ein in Brevo gewonnener Deal wird hier zur Karte
+„Neuer Kunde: Projekt starten“ — erst der Klick legt Firma, Kontakt, Mandat, Liquiplan-Posten, Fulfillment-Fall und Projekt an. **Nur, solange der
+Schalter „CRM in Brevo“ an ist** (`crmQuelle === 'brevo'`) und eine Stufe die Bedeutung „gewonnen“ trägt (Zuordnung in der Brevo-Karte). Ohne beides
+passiert nichts (keine Anfrage an Brevo).
+
+- **Anstoß zweifach:** Webhook `POST /api/brevo/webhook` (Register-Klasse `offen`, `OFFEN_ERLAUBT`, Middleware nur dieser Pfad/POST): Kopf
+  `Authorization: Bearer <BREVO_WEBHOOK_TOKEN>` (≥ 24 Zeichen, zeitkonstant), ohne Token/Schlüssel 404, Körper ≤ 64 KB (413), Fehlversuche gedrosselt,
+  sofort 200 leer; aus dem Körper zählt NUR die Deal-Kennung — gelesen wird frisch aus Brevo (`GET /crm/deals/{id}`, **Pull-Back**), idempotent je Deal und
+  Stufe, Arbeit per `after`. Rückfall im Takt alle 15 Min.: `GET /crm/deals?modifiedSince=…` (erster Lauf 24 h zurück), höchstens 60 Anfragen (`BUDGET_JE_LAUF`).
+- **Karten** im Bestand `brevo-gewonnen--<haushalt>` (`lib/brevo/gewonnen.ts` rein, `gewonnen-server.ts`): Deal-Name, Betrag, Firma (Name, Domain, Anschrift),
+  Ansprechperson (Name, Adresse) — nur das, was „Projekt starten“ braucht; feste Kennungen aus der Deal-Kennung (`bg-…`, Mandat `mb-…`, Projekt `pb-…`).
+  Glocke über `melde()` mit neutralem Titel (nie Firma/Betrag; Telegram „Ein neuer Kunde wartet …“). EINE Stelle in der Oberfläche:
+  `components/os/brevo/NeueKunden.tsx` im Überblick der Markttraktion (Anker `#neue-kunden`).
+- **Route `/api/brevo/gewonnen`** (Klasse `modul:markttraktion`): GET serverseitig gefiltert — Inhaber und volle Haushaltsmitglieder alle Karten, ein Konto
+  „nur Business“ nur Karten seiner Deals (Brevo-Besitzer → Konto über die Zuordnung „Brevo-Nutzer → Konto“); POST `starten` (Gesellschaft wählbar,
+  Vorgabe aus der Brevo-Karte; „nur Business“ nie in eine Privat-Einheit → 403) und `verwerfen`, beides mit Stand (409), `bauPruefen`, `jsonBegrenzt`,
+  Dienstweg 403. Fremde Karte → 404.
+- **Projekt starten** = Absicht `brevo-gewonnen` (Schritte firma · kontakt · mandat · kartei · liquiplan · fall · projekt · brevo · karte, jeder idempotent,
+  Abbruch nach jedem Schritt getestet). Firma per `bestehendeFirma` bzw. neu mit `Firma.brevoId`; Kontakt über `personAnlegen` (Weg `brevo`: Kunde, Vertrag,
+  kein Lead/Follow-up); Mandat mit Betrag als einmaliges Honorar; Liquiplan wie die Mandat-Automatik; Fulfillment-Fall nur, wenn ein Produkt mit Ablauf
+  passt (sonst Hinweis „Kein Fall gestartet“); Projekt im Space der Gesellschaft.
+- **Nach Brevo schreiben** nur mit `BREVO_SCHREIBEN=1`: EINE Notiz „Projekt in MAKE OS gestartet.“ am Deal (`POST /crm/notes`, ohne Personendaten);
+  scheitert sie, bleibt es ein Hinweis.
+- **Recht:** Speicher-Register `brevo-gewonnen--*` (Bezug dritte, entfernen; Art. 17 nimmt Karten der Person heraus, Art. 15 zählt), VVT `vv-brevo`
+  ergänzt (alte Fassung in `ALTE_FASSUNGEN`), Empfänger `brevo` bleibt „zu prüfen“. HOI: Befund „Brevo (Deal gewonnen)“ (nur Zähler: offene Karten,
+  übergangene, Fehlversuche, abgelehnte Webhook-Aufrufe, letzter Anstoß).
+- **Tests:** `tests/brevo-gewonnen.test.ts`, `tests/brevo-gewonnen-route.test.ts` (Fake: Firmen, Kontakte, Notizen).
+- **Annahmen (Brevo-Doku sagt es nicht):** Form des Webhook-Körpers bei CRM-Deals (Kennung in `id`/`deal_id`/`dealId`/`data.id`/`deal.id`), dass Brevo den
+  hinterlegten Bearer-Token als `Authorization`-Kopf schickt, Attributnamen der Firmen-Anschrift, `amount` = netto, Körper der Notiz `{ text, dealIds }`.
+  Bitte beim ersten echten Deal prüfen (HOI zeigt abgelehnte Webhook-Aufrufe).
+- **Einschalten (Kevin, nach Upload-Freigabe):**
+  1. Am Server: `ssh -t make@SERVER sudo bash /srv/make-os/app/deploy/brevo-verbinden.sh` — erzeugt (bzw. behält) `BREVO_WEBHOOK_TOKEN` und zeigt am Ende
+     Adresse und Token für Brevo EINMAL an. Optional `BREVO_SCHREIBEN=1` in die `.env`, dann `docker compose up -d`.
+  2. In Brevo: Einstellungen › Webhooks › „Webhook hinzufügen“ → Art CRM/Deals, Ereignis „Deal aktualisiert“ (Stufe geändert), Adresse
+     `https://<eure-Adresse>/api/brevo/webhook`, Anmeldung „Bearer token“ = derselbe Wert.
+  3. MAKE OS › Einstellungen › Verbindungen › Brevo: Stufe „gewonnen“ zuordnen, Gesellschaft für „Projekt starten“ wählen.
+  Ohne Webhook greift der 15-Minuten-Abgleich.
+- **Rückweg:** neuer Bestand `brevo-gewonnen--<haushalt>` (bleibt liegen), optionale Felder `Firma.brevoId` und `BrevoEinstellungen.gesellschaft` (der alte
+  Stand verwirft sie beim nächsten Speichern — nur der Rückverweis geht verloren), Absicht-Art `brevo-gewonnen` (**vorher leer laufen lassen**:
+  `/api/intern/absichten` ohne offene dieser Art — der alte Fortsetzer kennt sie nicht), Anlege-Weg `brevo` (gespeichert nur als Text der Herkunft).
+  Angelegte Mandate, Projekte, Fälle bleiben normale Einträge. Webhook in Brevo vorher abschalten (der alte Stand antwortet 404).
+
 ## 13.11.2026 — Brevo Paket B: Markttraktion als Kennzahlen-Seite, Schalter „CRM in Brevo“ (nur lokal — Branch `brevo`; Plan BREVO_PLAN.md 3, 5–9)
 
 Kevin 13.11.: „Alles passiert in Brevo — MAKE OS holt nur die Kennzahlen, zeigt die Markttraktion als Kennzahlen und plant Verbesserungen.“

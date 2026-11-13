@@ -410,6 +410,9 @@ export const WEITERE_SPEICHER: readonly WeitererSpeicher[] = [
   // WhatsApp Business (07.10.): Spiegel der Business-Nummer — Nachrichten mit einer Nummer der Person bzw. die sie nennen raus; bei Meta
   // liegen Nachrichten höchstens 30 Tage (kein „dort löschen“). Medien dieser Nachrichten löscht der nächste Takt (Dateien ohne Nachricht).
   { name: 'whatsapp-spiegel', muster: /^whatsapp-spiegel$/, behandlung: 'entfernen', wirkung: (cur, m) => waOhnePerson(cur, m, nenntPerson), zaehlen: (cur, m) => waZaehlen(cur, m, nenntPerson) },
+  // Brevo Paket C (13.11.): Karten „Neuer Kunde: Projekt starten“ — eine Karte, die die Person nennt (Name, Mail, Kennung nach dem Start), fällt
+  // ganz weg; `gesehen` (nur Deal-Kennungen) bleibt, damit dieselbe Karte nicht neu entsteht. Das Original liegt in Brevo — dort löschen.
+  { name: 'brevo-gewonnen--*', muster: /^brevo-gewonnen--[a-z0-9-]+$/, behandlung: 'entfernen', wirkung: mapEintraegeRaus('karten') },
   { name: 'kemaris-calendar', muster: /^kemaris-calendar$/, behandlung: 'tilgen', wirkung: tilgen },
   { name: 'kalender-bezug', muster: /^kalender-bezug$/, behandlung: 'entfernen', wirkung: kalenderBezugOhne },
   { name: 'meetings', muster: /^meetings$/, behandlung: 'tilgen', wirkung: tilgen },

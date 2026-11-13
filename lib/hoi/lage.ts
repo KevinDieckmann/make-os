@@ -466,6 +466,8 @@ export interface BrevoLage {
   erfolgVorMin: number | null;
   /** Anfragen des letzten Laufs (Grenze bei Brevo: 100 je Stunde im General-Tarif). */
   anfragen: number | null;
+  /** Paket C „Deal gewonnen“ (13.11.) — nur Zähler: offene Karten, übergangene (Grenze), Fehlversuche des Abgleichs, Webhook abgelehnt (seit Start). */
+  gewonnen?: { an: boolean; offen: number; uebergangen: number; fehlversuche: number; webhookAbgelehnt: number; pingVorMin: number | null } | null;
 }
 
 /** Befund zu Brevo (rein): nicht eingerichtet → keiner; Schlüssel abgelehnt → rot; letzter Erfolg > 3 h (oder noch nie, nach einem Fehlversuch) → gelb; sonst grün. */
@@ -480,6 +482,20 @@ export function brevoBefunde(l: BrevoLage | null | undefined): Befund[] {
     satz: l.zustand === 'abgelehnt' ? 'Brevo lehnt den API-Schlüssel ab — am Server neu hinterlegen (deploy/brevo-verbinden.sh)'
       : steht ? `Abgleich steht${l.zustand === 'pause' ? ' (Brevo bittet um Pause)' : ''} — die Markttraktion zeigt alte Brevo-Zahlen`
       : l.zustand === 'nie' ? 'Eingerichtet — der erste Abgleich läuft mit dem nächsten Takt' : 'Abgleich läuft stündlich (nur Summen je Tag)',
+  }, ...brevoGewonnenBefund(l.gewonnen)];
+}
+
+/** Befund „Deal gewonnen“ (Paket C, rein): aus → keiner; Abgleich scheitert ≥ 3× oder Karten übergangen → gelb; viele Webhook-Ablehnungen → gelb. */
+function brevoGewonnenBefund(g: BrevoLage['gewonnen']): Befund[] {
+  if (!g || !g.an) return [];
+  const gelb = g.fehlversuche >= 3 || g.uebergangen > 0 || g.webhookAbgelehnt >= 20;
+  return [{
+    id: 'brevo-gewonnen', bereich: 'app', label: 'Brevo (Deal gewonnen)', ampel: gelb ? 'gelb' : 'gruen',
+    wert: `${g.offen} offen${g.uebergangen ? ` · ${g.uebergangen} übergangen` : ''}${g.fehlversuche ? ` · ${g.fehlversuche} Fehlversuche` : ''}${g.webhookAbgelehnt ? ` · ${g.webhookAbgelehnt} Webhook abgelehnt` : ''} · ${g.pingVorMin === null ? 'kein Webhook bisher' : `letzter Webhook vor ${g.pingVorMin < 120 ? `${g.pingVorMin} min` : `${Math.round(g.pingVorMin / 60)} h`}`}`,
+    satz: g.fehlversuche >= 3 ? 'Der Abgleich „Deal gewonnen“ scheitert wiederholt — Brevo-Verbindung prüfen'
+      : g.uebergangen > 0 ? 'Karten-Grenze erreicht — gewonnene Deals wurden übergangen; offene Karten starten oder verwerfen'
+      : g.webhookAbgelehnt >= 20 ? 'Viele Webhook-Aufrufe ohne gültigen Token — Token in Brevo und am Server vergleichen'
+      : 'Gewonnene Deals werden erkannt (Webhook + Abgleich alle 15 Min.)',
   }];
 }
 

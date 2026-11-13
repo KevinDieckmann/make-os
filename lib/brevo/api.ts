@@ -1,5 +1,6 @@
 // ─── Brevo — Anfragen an die API v3 (Server, 13.11.2026, Paket A) ───────────────────────────────────────────────────────
-// EINE Stelle für jeden Aufruf von api.brevo.com. Nur lesende GET-Anfragen; der Schlüssel geht nur im Kopf `api-key` mit, nie in
+// EINE Stelle für jeden Aufruf von api.brevo.com. Lesende GET-Anfragen (Paket C: dazu EIN schreibender Weg `brevoSchreiben`, nur mit
+// `BREVO_SCHREIBEN=1`); der Schlüssel geht nur im Kopf `api-key` mit, nie in
 // die Adresse, nie ins Log, nie in einen Fehlertext. Keine Umleitungen (`redirect: 'error'`), nur Host api.brevo.com.
 //
 // Belegt (abgerufen 13.11.2026):
@@ -55,11 +56,14 @@ export const neuerZaehler = (budget = BUDGET_JE_LAUF): Zaehler => ({ anfragen: 0
 
 export type Abfrage = Record<string, string | number | boolean | undefined>;
 
+/** Erlaubte Pfade: Buchstaben, Ziffern, `_`, `-`, `/` (Brevo-Kennungen in Pfaden sind Hex bzw. Zahlen — Paket C liest einzelne Deals/Firmen/Kontakte). */
+const PFAD = /^\/[A-Za-z0-9_/-]{1,120}$/;
+
 /** Eine GET-Anfrage an Brevo. Wirft `BrevoApiFehler`. 404 kommt als `{ status: 404 }` zurück (z. B. Liste gelöscht). */
 export async function brevoAnfrage<T = unknown>(pfad: string, query: Abfrage = {}, o: { zaehler?: Zaehler; env?: Umgebung } = {}): Promise<{ status: number; json: T }> {
   const k = brevoKonfig(o.env);
   if (!k) throw new BrevoApiFehler('Brevo ist nicht eingerichtet.', 503);
-  if (!/^\/[A-Za-z0-9_/]{1,120}$/.test(pfad)) throw new BrevoApiFehler('Ungültiger Pfad.', 400);
+  if (!PFAD.test(pfad)) throw new BrevoApiFehler('Ungültiger Pfad.', 400);
   const u = new URL(`${BREVO_API}${pfad}`);
   for (const [a, b] of Object.entries(query)) if (b !== undefined) u.searchParams.set(a, String(b));
   if (!brevoHost(u.toString())) throw new BrevoApiFehler('Unerwartete Adresse — Abbruch.', 502);
@@ -75,6 +79,36 @@ export async function brevoAnfrage<T = unknown>(pfad: string, query: Abfrage = {
   if (r.status === 401) throw new BrevoApiFehler('Brevo lehnt den API-Schlüssel ab (401).', 401, false, true);
   if (r.status >= 500) throw new BrevoApiFehler(`Brevo meldet einen Fehler (${r.status}).`, r.status, true);
   if (r.status === 404) return { status: 404, json: null as T };
+  if (!r.ok) throw new BrevoApiFehler(`Brevo lehnt die Anfrage ab (${r.status}).`, r.status);
+  let json: unknown = null;
+  if (r.status !== 204) { try { json = await r.json(); } catch { json = null; } }
+  return { status: r.status, json: json as T };
+}
+
+/** Schreiben nach Brevo ist nur mit `BREVO_SCHREIBEN=1` an (Paket C: die Notiz „Projekt in MAKE OS gestartet“) — Vorgabe aus. */
+export const brevoSchreibenAn = (env: Umgebung = process.env): boolean => env.BREVO_SCHREIBEN === '1';
+
+/**
+ * EINE schreibende Anfrage (POST) an Brevo — nur, wenn `BREVO_SCHREIBEN=1` (sonst `null`, nichts gesendet). Dieselben Regeln wie `brevoAnfrage`
+ * (nur api.brevo.com, keine Umleitungen, Schlüssel nur im Kopf, Fehler ohne Schlüssel). Der Körper darf keine Personendaten tragen (Aufrufer).
+ */
+export async function brevoSchreiben<T = unknown>(pfad: string, koerper: Record<string, unknown>, o: { zaehler?: Zaehler; env?: Umgebung } = {}): Promise<{ status: number; json: T } | null> {
+  if (!brevoSchreibenAn(o.env)) return null;
+  const k = brevoKonfig(o.env);
+  if (!k) throw new BrevoApiFehler('Brevo ist nicht eingerichtet.', 503);
+  if (!PFAD.test(pfad)) throw new BrevoApiFehler('Ungültiger Pfad.', 400);
+  const u = `${BREVO_API}${pfad}`;
+  if (!brevoHost(u)) throw new BrevoApiFehler('Unerwartete Adresse — Abbruch.', 502);
+  if (o.zaehler) { if (o.zaehler.anfragen >= o.zaehler.budget) throw new BrevoBudgetErschoepft(); o.zaehler.anfragen++; }
+  let r: Response;
+  try {
+    r = await fetchFn(u, { method: 'POST', redirect: 'error', signal: AbortSignal.timeout(25_000), headers: { 'api-key': k.apiKey, Accept: 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify(koerper) });
+  } catch {
+    throw new BrevoApiFehler('Brevo ist gerade nicht erreichbar.', 504, true);
+  }
+  if (r.status === 429) throw new BrevoUeberlastet('Brevo bittet um Pause (429) — neuer Versuch später.', pauseSekunden(r.headers));
+  if (r.status === 401) throw new BrevoApiFehler('Brevo lehnt den API-Schlüssel ab (401).', 401, false, true);
+  if (r.status >= 500) throw new BrevoApiFehler(`Brevo meldet einen Fehler (${r.status}).`, r.status, true);
   if (!r.ok) throw new BrevoApiFehler(`Brevo lehnt die Anfrage ab (${r.status}).`, r.status);
   let json: unknown = null;
   if (r.status !== 204) { try { json = await r.json(); } catch { json = null; } }

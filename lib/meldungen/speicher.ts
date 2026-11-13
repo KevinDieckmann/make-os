@@ -85,6 +85,8 @@ export function telegramText(m: Pick<Meldung, 'art' | 'titel'> & Partial<Pick<Me
   // Paket 4c: nie Bild- oder Albumnamen auf einen Messenger.
   if (m.art === 'medien') return 'Bei Fotos & Videos wartet etwas auf dich — Details in MAKE OS';
   // Produkte (10.10.): Report fällig / nächste Stufe — nie Kunde oder Paket auf einen Messenger.
+  // Brevo Paket C (13.11.): ein gewonnener Deal wartet auf „Projekt starten“ — nie Firma, Deal oder Betrag auf einen Messenger.
+  if (m.art === 'produkte' && /^Ein Deal in Brevo ist gewonnen/.test(m.titel)) return 'Ein neuer Kunde wartet auf „Projekt starten“ — Details in MAKE OS';
   if (m.art === 'produkte') return 'Bei Produkte & Mandate wartet ein Vorschlag — Details in MAKE OS';
   // Prozesse (21.10., C1): nie Prozess-, Kunden- oder Personennamen auf einen Messenger.
   if (m.art === 'prozess') return 'Ein Prozess braucht dich — Details in MAKE OS';

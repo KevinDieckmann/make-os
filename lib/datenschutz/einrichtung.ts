@@ -197,6 +197,12 @@ export const HETZNER_ZWECK = 'Betrieb des Servers in Deutschland, nächtliche Si
 export const HETZNER_DATEN = 'alle Bestände der Instanz (auf der Platte verschlüsselt), Sicherungen (verschlüsselt), Server-Protokolle (IP-Adressen); Object Storage (Medien): Fotos, Videos, Lizenz-Nachweise und Unterschriften nur als Chiffrat unter zufälligen Namen — ohne Dateinamen, ohne Metadaten, Schlüssel bleiben auf dem Server';
 export const HETZNER_NOTIZ = 'AVV in der Hetzner-Konsole abschließen und als PDF ablegen — prüfen, dass er auch den Object Storage (Medien; Standort Nürnberg bzw. Falkenstein) abdeckt.';
 
+/** Brevo (13.11.): Zweck und Daten seit Paket C („Deal gewonnen“) — die Fassung von Paket A steht in `ALTE_EMPFAENGER_FASSUNGEN`. */
+const BREVO_ZWECK_ALT = 'CRM der Kundengewinnung (Kontakte, Deals, Aufgaben, Kampagnen) — MAKE OS holt stündlich nur Kennzahlen (Summen je Tag) über die API';
+const BREVO_ZWECK = 'CRM der Kundengewinnung (Kontakte, Deals, Aufgaben, Kampagnen) — MAKE OS holt stündlich Kennzahlen (Summen je Tag) und je gewonnenem Deal Firma und Ansprechpartner über die API (Karte „Neuer Kunde: Projekt starten“)';
+const BREVO_DATEN_ALT = 'In Brevo: Kontakte (Name, E-Mail, Telefon, Firma), Deals, Aufgaben, Kampagnen samt Öffnungen/Abmeldungen. An MAKE OS: nur Zahlen, Kennungen und Bezeichnungen der Pipelines/Stufen — keine Personen';
+const BREVO_DATEN = 'In Brevo: Kontakte (Name, E-Mail, Telefon, Firma), Deals, Aufgaben, Kampagnen samt Öffnungen/Abmeldungen. An MAKE OS: Zahlen, Kennungen und Bezeichnungen der Pipelines/Stufen; je gewonnenem Deal Deal-Name, Betrag, Firma und ein Ansprechpartner (Name, E-Mail, Telefon, Position). Nach Brevo (nur wenn eingeschaltet): eine Notiz am Deal ohne Personendaten';
+
 /**
  * Vorgabe-Liste (Startwerte) — so, wie MAKE OS heute Dienste anbindet. Jede Instanz pflegt danach ihre eigene Liste
  * (bearbeiten, archivieren = nicht in Gebrauch, löschen). AVV-Status startet immer „offen“: bestätigt wird von Hand mit Tag
@@ -234,7 +240,7 @@ export const EMPFAENGER_START: readonly Empfaenger[] = [
   // Brevo (13.11., Paket A, lib/brevo/): das CRM der Kundengewinnung; MAKE OS liest daraus nur Summen je Tag (nie Personen). Archiviert
   // („nicht in Gebrauch“), bis der Schlüssel am Server liegt — dann „Zurückholen“ und den AVV ablegen (UPDATES.md 13.11.). Sitz und
   // Unterauftragsverarbeiter sind hier NICHT belegt (Annahme: Anbieter in der EU) — deshalb Garantie „zu prüfen“, nie „EU“ behauptet.
-  start({ id: 'brevo', name: 'Brevo (CRM, E-Mail-Marketing)', rolle: 'auftragsverarbeiter', zweck: 'CRM der Kundengewinnung (Kontakte, Deals, Aufgaben, Kampagnen) — MAKE OS holt stündlich nur Kennzahlen (Summen je Tag) über die API', daten: 'In Brevo: Kontakte (Name, E-Mail, Telefon, Firma), Deals, Aufgaben, Kampagnen samt Öffnungen/Abmeldungen. An MAKE OS: nur Zahlen, Kennungen und Bezeichnungen der Pipelines/Stufen — keine Personen', drittland: 'nicht belegt (Annahme: Anbieter in der EU) — Sitz, Speicherort und Unterauftragsverarbeiter im AVV prüfen', garantie: 'pruefen', dritte: true, archiviert: true, notiz: 'Den Datenverarbeitungsvertrag (DPA) im Brevo-Konto abschließen und als PDF ablegen; Sitz und Unterauftragsverarbeiter (Drittländer?) daraus hier eintragen.' }),
+  start({ id: 'brevo', name: 'Brevo (CRM, E-Mail-Marketing)', rolle: 'auftragsverarbeiter', zweck: BREVO_ZWECK, daten: BREVO_DATEN, drittland: 'nicht belegt (Annahme: Anbieter in der EU) — Sitz, Speicherort und Unterauftragsverarbeiter im AVV prüfen', garantie: 'pruefen', dritte: true, archiviert: true, notiz: 'Den Datenverarbeitungsvertrag (DPA) im Brevo-Konto abschließen und als PDF ablegen; Sitz und Unterauftragsverarbeiter (Drittländer?) daraus hier eintragen.' }),
   start({ id: 'whoop', name: 'WHOOP (Gesundheitswerte)', rolle: 'eigener-verantwortlicher', zweck: 'Die Person verbindet ihr eigenes WHOOP-Konto; MAKE OS holt ihre Werte ab', daten: 'Gesundheitsdaten der Person selbst (Art. 9): Erholung, Schlaf, Belastung', drittland: 'USA', garantie: 'pruefen', dritte: false, avv: { status: 'nicht-noetig' }, notiz: 'Eigener Vertrag der Person mit WHOOP; Abholen nur mit ihrer eigenen Verbindung (Einwilligung, Art. 9 Abs. 2 lit. a). Ob WHOOP unter dem EU-US Data Privacy Framework zertifiziert ist, ist nicht belegt — auf dataprivacyframework.gov prüfen und hier eintragen (08.10.).' }),
 ];
 
@@ -249,6 +255,11 @@ export const ALTE_EMPFAENGER_FASSUNGEN: Record<string, Partial<Record<Empfaenger
     garantie: { alt: ['dpf-scc'], neu: 'scc' },
     drittland: { alt: ['USA'], neu: ANTHROPIC_DRITTLAND },
     notiz: { alt: ['Data Processing Addendum der kommerziellen Bedingungen (API) — Annahme mit Tag und Unterlage hier bestätigen.'], neu: ANTHROPIC_NOTIZ },
+  },
+  // 13.11. (Brevo Paket C): Firma und Ansprechpartner gewonnener Deals.
+  brevo: {
+    zweck: { alt: [BREVO_ZWECK_ALT], neu: BREVO_ZWECK },
+    daten: { alt: [BREVO_DATEN_ALT], neu: BREVO_DATEN },
   },
   // 09.10. (Nachzug Medien): Object Storage für Fotos und Videos beim selben Auftragsverarbeiter.
   hetzner: {

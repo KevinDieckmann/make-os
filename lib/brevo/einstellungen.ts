@@ -5,6 +5,8 @@
 // Ohne Zuordnung rechnet keine Kennzahl, die eine Kategorie braucht (null mit Grund) — nie raten.
 // Regeln: nie kürzen (über der Grenze → 413), ungültig → 400, Stand (Fingerabdruck) → 409 beim Speichern.
 
+import { istGesellschaftId } from '@/lib/einheiten';
+
 export const BREVO_EINSTELLUNGEN = 'brevo-einstellungen';
 
 export const STUFEN_KATEGORIEN = ['offen', 'erstgespraech', 'sql', 'angebot', 'gewonnen', 'verloren'] as const;
@@ -36,6 +38,8 @@ export interface BrevoEinstellungen {
   crmQuelle: 'make' | 'brevo';
   /** Brevo-Nutzer (Kennung) → Speichername des Kontos in MAKE OS (Beschäftigtendaten, nur Kennungen). */
   nutzer: Record<string, string>;
+  /** Gesellschaft, für die „Projekt starten“ das Mandat vorschlägt (13.11., Paket C — optional; fehlt = „offen“, die Wahl im Klick gewinnt). */
+  gesellschaft?: string;
 }
 
 export const GRENZEN = { stufen: 60, marketingWerte: 30, gespraechTypen: 20, nutzer: 50, text: 80 } as const;
@@ -141,6 +145,10 @@ export function einstellungenPruefen(roh: unknown, konten?: readonly string[]): 
     if (typeof sp !== 'string' || !SPEICHER.test(sp)) return fehl('Konto der Nutzer-Zuordnung ungültig.');
     if (konten && !konten.includes(sp)) return fehl('Die Nutzer-Zuordnung nennt ein Konto, das es nicht gibt.');
     e.nutzer[id] = sp;
+  }
+  if (r.gesellschaft !== undefined && r.gesellschaft !== null && r.gesellschaft !== '' && r.gesellschaft !== 'offen') {
+    if (!istGesellschaftId(r.gesellschaft)) return fehl('Gesellschaft für „Projekt starten“ ungültig.');
+    e.gesellschaft = r.gesellschaft;
   }
   return { ok: true, wert: e };
 }

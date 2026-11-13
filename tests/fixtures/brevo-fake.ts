@@ -2,10 +2,12 @@
 // Form der Antworten nach der Doku (https://developers.brevo.com/reference/get-all-deals, …/get-all-tasks, …/get-all-pipelines,
 // …/get-all-task-types, …/get-email-campaigns, …/get-list, …/get-contacts). Die Deals tragen absichtlich Namen und Kontakte —
 // der Test prüft, dass davon nichts im Bestand landet.
+// Paket C (13.11.): dazu einzelne Deals (GET /crm/deals/{id}), Firmen (GET /companies/{id}), Kontakte (GET /contacts/{id}) und POST /crm/notes
+// (…/get-a-deal, …/get-a-company, …/get-contact-info, …/post-a-note). Jeder Aufruf hält Methode und (bei POST) den Körper fest.
 
 export const FAKE_SCHLUESSEL = 'xkeysib-' + 'a1b2c3d4'.repeat(8) + '-PruefSchluesselNurTest';
 
-export interface BrevoFakeAufruf { pfad: string; query: Record<string, string>; schluessel: boolean }
+export interface BrevoFakeAufruf { pfad: string; query: Record<string, string>; schluessel: boolean; methode: string; koerper?: unknown }
 
 export interface BrevoFake {
   fetch: (url: string, init: RequestInit) => Promise<Response>;
@@ -15,28 +17,48 @@ export interface BrevoFake {
   deals: Record<string, unknown>[];
   tasksOffen: Record<string, unknown>[];
   tasksErledigt: Record<string, unknown>[];
+  /** Firmen nach Brevo-Kennung (GET /companies/{id}). */
+  firmen: Record<string, Record<string, unknown>>;
+  /** Kontakte nach Brevo-Kennung (GET /contacts/{id}). */
+  kontakte: Record<string, Record<string, unknown>>;
+  /** Notizen, die per POST /crm/notes ankamen. */
+  notizen: unknown[];
 }
 
 const json = (status: number, j: unknown, kopf: Record<string, string> = {}) =>
   new Response(JSON.stringify(j), { status, headers: { 'content-type': 'application/json', ...kopf } });
 
 /** `deals`/`tasks` in beliebiger Zahl — die Seiten (`limit`, `offset`) schneidet der Fake wie Brevo. */
-export function brevoFake(o: { deals?: Record<string, unknown>[]; tasksOffen?: Record<string, unknown>[]; tasksErledigt?: Record<string, unknown>[]; schluessel?: string } = {}): BrevoFake {
+export function brevoFake(o: { deals?: Record<string, unknown>[]; tasksOffen?: Record<string, unknown>[]; tasksErledigt?: Record<string, unknown>[]; schluessel?: string; firmen?: Record<string, Record<string, unknown>>; kontakte?: Record<string, Record<string, unknown>> } = {}): BrevoFake {
   const f: BrevoFake = {
     aufrufe: [], stoerung: [],
     deals: o.deals ?? [], tasksOffen: o.tasksOffen ?? [], tasksErledigt: o.tasksErledigt ?? [],
+    firmen: o.firmen ?? { 'c-1': firma('c-1') }, kontakte: o.kontakte ?? { '101': kontakt(101) }, notizen: [],
     fetch: async (url, init) => {
       const u = new URL(url);
       const kopf = (init.headers ?? {}) as Record<string, string>;
       const schluessel = kopf['api-key'] === (o.schluessel ?? FAKE_SCHLUESSEL);
       const pfad = u.pathname.replace(/^\/v3/, '');
-      f.aufrufe.push({ pfad, query: Object.fromEntries(u.searchParams), schluessel });
+      const methode = (init.method ?? 'GET').toUpperCase();
+      let koerper: unknown;
+      if (typeof init.body === 'string') { try { koerper = JSON.parse(init.body); } catch { koerper = init.body; } }
+      f.aufrufe.push({ pfad, query: Object.fromEntries(u.searchParams), schluessel, methode, ...(koerper !== undefined ? { koerper } : {}) });
       const s = f.stoerung.shift();
       if (s) return json(s.status, { code: 'fehler', message: 'Pruef-Stoerung' }, s.kopf);
       if (u.hostname !== 'api.brevo.com') return json(404, {});
       if (!schluessel) return json(401, { code: 'unauthorized', message: 'Key not found' });
       const limit = Number(u.searchParams.get('limit') ?? 50), offset = Number(u.searchParams.get('offset') ?? 0);
       const seite = (l: Record<string, unknown>[]) => l.slice(offset, offset + limit);
+      if (methode === 'POST') {
+        if (pfad === '/crm/notes') { f.notizen.push(koerper); return json(201, { id: `n-${f.notizen.length}` }); }
+        return json(404, { code: 'document_not_found' });
+      }
+      const einzeln = /^\/(crm\/deals|companies|contacts)\/([A-Za-z0-9_-]+)$/.exec(pfad);
+      if (einzeln && !(einzeln[1] === 'contacts' && einzeln[2] === 'lists')) {
+        const [, art, id] = einzeln;
+        const x = art === 'crm/deals' ? f.deals.find(d => String(d.id) === id) : art === 'companies' ? f.firmen[id] : f.kontakte[id];
+        return x ? json(200, x) : json(404, { code: 'document_not_found' });
+      }
       switch (pfad) {
         case '/crm/pipeline/details/all':
           return json(200, [{ pipeline: 'p1', pipeline_name: 'Vertrieb', stages: [
@@ -73,4 +95,14 @@ export const deal = (id: string, stufe: string, betrag: number, angelegt: string
 export const task = (id: string, o: { typ?: string; faellig: string; erledigt?: boolean; geaendert?: string; deals?: string[] }) => ({
   id, name: `Anruf bei Erika Beispiel ${id}`, taskTypeId: o.typ ?? 'tt-call', date: `${o.faellig}T09:00:00Z`, done: !!o.erledigt,
   updatedAt: o.geaendert ? `${o.geaendert}T12:00:00Z` : undefined, dealsIds: o.deals ?? [], contactsIds: [101],
+});
+
+/** Eine erfundene Firma in Brevo-Form (Anschrift in frei benannten Attributen — Annahme, siehe lib/brevo/gewonnen.ts). */
+export const firma = (id: string, name = 'Beispiel GmbH') => ({
+  id, attributes: { name, domain: 'beispiel.example', address: 'Beispielweg 1', zip: '12345', city: 'Musterstadt' }, linkedContactsIds: [101], linkedDealsIds: [],
+});
+
+/** Ein erfundener Kontakt in Brevo-Form. */
+export const kontakt = (id: number, o: { vorname?: string; nachname?: string; email?: string } = {}) => ({
+  id, email: o.email ?? 'erika@example.invalid', attributes: { FIRSTNAME: o.vorname ?? 'Erika', LASTNAME: o.nachname ?? 'Beispiel' }, listIds: [12],
 });

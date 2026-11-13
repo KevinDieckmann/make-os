@@ -292,6 +292,8 @@ function firma(o: Record<string, unknown>, jetzt: string): Firma | null {
     ...(/^f-[a-z0-9-]{2,63}$/.test(String(o.mutterId ?? '')) && o.mutterId !== o.id ? { mutterId: String(o.mutterId) } : {}),
     // Kundennummer (25.10.): nur in ihrer Form durchgereicht — vergeben und festgehalten wird sie in crmSchreiben (`kundennummernNachziehen`).
     ...(kundennummerOk(o.kundennummer) ? { kundennummer: o.kundennummer } : {}),
+    // Brevo-Kennung (13.11., Brevo Paket C): nur in ihrer Form (Brevo-Kennungen sind Hex bzw. Zahlen).
+    ...(typeof o.brevoId === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(o.brevoId) ? { brevoId: o.brevoId } : {}),
     ...betriebFelder(o),
     geaendert: jetzt,
   } as Firma;

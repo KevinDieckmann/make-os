@@ -1,15 +1,31 @@
-// ─── Brevo — Job im Takt (Server, 13.11.2026, Paket A) ───────────────────────────────────────────────────────────────────
+// ─── Brevo — Job im Takt (Server, 13.11.2026, Paket A + C) ───────────────────────────────────────────────────────────────
 // Der Takt (app/api/zoe/takt, jede Minute) hält die Kennzahlen frisch: höchstens stündlich ein Abgleich, nur wenn Brevo eingerichtet ist,
 // nie in einer Pause nach Fehler/429, nie bei abgelehntem Schlüssel (bis er sich ändert). Nie blockierend: im Hintergrund gestartet;
 // Fehler als EINE Zeile `[brevo] …` ohne Werte. Nichts im Seitenpfad. Vorbild: lib/whoop/takt.ts.
+// Paket C: dazu alle 15 Min. „Deal gewonnen?“ (Rückfall ohne Webhook, `gewonnenAbgleich`) — nur mit Schalter „CRM in Brevo“ und einer
+// Stufe mit Bedeutung „gewonnen“; höchstens `BUDGET_JE_LAUF` Anfragen je Lauf.
 
 import { brevoKonfiguriert } from './konfig';
 import { brevoAbgleichen, brevoAbgleichLaeuft, brevoFaellig, ladeBrevoStand } from './abgleich';
+import { ladeBrevoEinstellungen } from './einstellungen-server';
+import { erkennenAn, gewonnenAbgleich, gewonnenAbgleichLaeuft, gewonnenFaellig, ladeGewonnen } from './gewonnen-server';
 
-export async function brevoJobsImTakt(jetzt = Date.now()): Promise<{ gestartet: boolean }> {
-  if (!brevoKonfiguriert() || brevoAbgleichLaeuft()) return { gestartet: false };
+export async function brevoJobsImTakt(jetzt = Date.now()): Promise<{ gestartet: boolean; gewonnen?: boolean }> {
+  if (!brevoKonfiguriert()) return { gestartet: false };
+  const gewonnen = await gewonnenImTakt(jetzt).catch(() => false);
+  if (brevoAbgleichLaeuft()) return { gestartet: false, gewonnen };
   const s = await ladeBrevoStand().catch(() => null);
-  if (!brevoFaellig(s, jetzt)) return { gestartet: false };
+  if (!brevoFaellig(s, jetzt)) return { gestartet: false, gewonnen };
   void brevoAbgleichen({ jetzt }).then(r => { if (!r.ok && (r.grund === 'fehler' || r.grund === 'abgelehnt')) console.warn(`[brevo] Abgleich: ${r.fehler ?? 'Fehler'}`); }).catch(e => console.warn(`[brevo] Abgleich: ${e instanceof Error ? e.name : 'Fehler'}`));
-  return { gestartet: true };
+  return { gestartet: true, gewonnen };
+}
+
+/** Paket C: „Deal gewonnen?“ im Hintergrund anstoßen, wenn fällig. Liefert, ob ein Lauf gestartet wurde. */
+async function gewonnenImTakt(jetzt: number): Promise<boolean> {
+  if (gewonnenAbgleichLaeuft()) return false;
+  const { einstellungen } = await ladeBrevoEinstellungen();
+  if (!erkennenAn(einstellungen)) return false;
+  if (!gewonnenFaellig(await ladeGewonnen(), jetzt)) return false;
+  void gewonnenAbgleich({ jetzt }).then(r => { if (!r.ok && r.grund === 'fehler') console.warn(`[brevo] Gewonnen: ${r.fehler ?? 'Fehler'}`); }).catch(e => console.warn(`[brevo] Gewonnen: ${e instanceof Error ? e.name : 'Fehler'}`));
+  return true;
 }

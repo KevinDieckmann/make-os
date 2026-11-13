@@ -118,6 +118,14 @@ Am Mac: `cd ~/Claude/Projects/MakeOS && git push origin entwicklung:main && git 
    age auf `: warnung — age fehlt — Sicherung nur mit Übergangs-Verschlüsselung …`. Die Kalender-Tagesdateien
    (`archiv/kalender-export-*`) sind bewusst NICHT im Archiv.
 
+## Rückweg nach Brevo Paket C (13.11.2026, „Neuer Kunde: Projekt starten“ — UPDATES.md › 13.11. Brevo Paket C)
+**Vor dem Rückweg:** offene Absichten der neuen Art **`brevo-gewonnen`** leer laufen lassen (`/api/intern/absichten` → keine offene dieser Art; der alte
+Fortsetzer kennt sie nicht) und den Webhook in Brevo abschalten (der alte Stand antwortet auf `/api/brevo/webhook` mit 404).
+**Was der alte Stand verwirft bzw. nicht kennt (nichts geht dauerhaft verloren, Rückkehr = wieder da):**
+- Bestand `brevo-gewonnen--<haushalt>` (Karten gewonnener Deals): bleibt liegen, der alte Stand liest ihn nicht.
+- `Firma.brevoId` und `brevo-einstellungen.gesellschaft`: beim nächsten Speichern verworfen — nur der Rückverweis zur Brevo-Firma bzw. die Vorgabe der Gesellschaft.
+- Angelegte Mandate, Projekte, Liquiplan-Posten und Fälle bleiben normale Einträge.
+
 ## Rückweg nach dem Kundengewinnungs-Paket (02.11.2026, Prüfungen A–D + Gegenprüfung R2-4)
 **Vor dem Rückweg:** offene Absichten der neuen Arten **`anfrage`** und **`vertrag-unterschrieben`** leer laufen lassen (`/api/intern/absichten` →
 keine offene dieser Arten). Der alte Stand kennt die Arten nicht: sein Fortsetzer bricht bei einer unbekannten Art ab — am alten Stand wird nichts

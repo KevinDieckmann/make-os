@@ -73,10 +73,16 @@ unset ALT_TOKEN
 
 schreibe_env "BREVO_API_KEY=${SCHLUESSEL}
 BREVO_WEBHOOK_TOKEN=${TOKEN}"
-unset SCHLUESSEL TOKEN
+unset SCHLUESSEL
 echo "Gespeichert (nur für den Nutzer make lesbar)."
 neu_starten
 echo
 echo "Danach in MAKE OS (als Inhaber): Brevo-Einstellungen — Pipeline wählen und jede Brevo-Stufe einer Kategorie zuordnen"
 echo "(Erstgespräch, SQL, Angebot, Gewonnen, Verloren). Ohne Zuordnung bleiben die Deal-Kennzahlen leer („keine Daten“)."
-echo "Den Webhook „Deal gewonnen“ richtet erst Paket C ein — der Token liegt schon bereit."
+echo
+echo "Webhook „Deal gewonnen“ (Paket C) — in Brevo unter Einstellungen › Webhooks anlegen (UPDATES.md › 13.11. Brevo Paket C):"
+echo "  Adresse:            https://<eure-Adresse>/api/brevo/webhook"
+echo "  Anmeldung:          Bearer token"
+echo "  Token:              ${TOKEN}"
+unset TOKEN
+echo "Optional: BREVO_SCHREIBEN=1 in der .env erlaubt die Notiz „Projekt in MAKE OS gestartet.“ am Deal (Vorgabe aus)."
