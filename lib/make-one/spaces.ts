@@ -128,7 +128,7 @@ export const leisteFuer = (id: SpaceWahl, nurBusiness = false, operativ = false)
   [...spaceVon(id).eintraege.filter(e => !(nurBusiness && e.nurVolleMitglieder) && !(operativ && e.firmenFinanzen)), ZOE_EINTRAG];
 
 /**
- * Team-Freigaben (13.11.): die Leiste eines OPERATIVEN Kontos — nur Heute und die freigegebenen Module (Aufgaben, Planung, Fulfillment, Website),
+ * Team-Freigaben (13.11.): die Leiste eines OPERATIVEN Kontos — nur Heute und die freigegebenen Module (Aufgaben, Planung, Fulfillment, Website, Kontakte & Deals),
  * immer im Business-Bereich, ohne Inbox, Kalender, ZOE, Kontakte, Finanzen. Gesperrt wird auf dem Server (Middleware-Whitelist
  * lib/zugang/freigabe.ts); diese Liste zeigt nur, was dort erlaubt ist.
  */
@@ -140,6 +140,8 @@ export function teamLeiste(module: readonly string[]): SpaceEintrag[] {
     { href: `/os/planung/jahr?space=${s}`, label: 'Planung', icon: Target, zeitId: 'ziele-planung', passt: [`/os/planung?space=${s}`], auch: ['/os/planung'], modul: 'planung' },
     { href: '/os/mandate/fulfillment', label: 'Fulfillment', icon: PackageCheck, passt: ['/os/mandate/fulfillment'], modul: 'fulfillment' },
     { href: '/os/markttraktion?s=website', label: 'Website', icon: Globe, passt: ['/os/markttraktion?s=website'], modul: 'websites' },
+    // 13.11. spät: Kontakte & Deals der freigegebenen Gesellschaften — eigene, gefilterte Seite (nie die Markttraktion selbst).
+    { href: '/os/team/kontakte', label: 'Kontakte & Deals', icon: Users, passt: ['/os/team/kontakte'], modul: 'crm' },
   ];
   return punkte.filter(p => !p.modul || module.includes(p.modul)).map(({ modul: _m, ...e }) => { void _m; return e; });
 }

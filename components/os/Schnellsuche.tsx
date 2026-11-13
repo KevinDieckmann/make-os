@@ -104,7 +104,7 @@ export function Schnellsuche() {
     const t = q.trim();
     // Im aktiven Space (Malin 26.09.): Seiten des anderen Space nur, wenn „auch dort“ an ist — seit 10.10. auch nicht mehr über einen
     // Suchbegriff (Entscheidung 10.10.: „Business-Themen sind Business-Themen und Privat Privat“; „Familie“ in Business fand die Familien-Seite).
-    const seiten = seitenFuer(SEITEN, { nurBusiness, crmBrevo }).filter(s => (!t || suchPasst([s.titel], t)) && (!s.space || s.space === space || beide))
+    const seiten = seitenFuer(SEITEN, { nurBusiness, crmBrevo, team: !!team }).filter(s => (!t || suchPasst([s.titel], t)) && (!s.space || s.space === space || beide))
       .filter(s => { if (!team) return true; const u = new URL(s.href, 'http://x'); return operativSeiteErlaubt(u.pathname, u.searchParams, team); });
     if (team) {
       const aufgaben = team.includes('aufgaben') && t.length >= 2 ? aufgabenTreffer(aufgabenRef.current, t, 'business') : [];
