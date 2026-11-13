@@ -375,13 +375,21 @@ export function verarbeitungWhoopNachtragen(vorhanden: readonly Verarbeitung[], 
 export const VV_BREVO_ID = 'vv-brevo';
 /** Fassung bis 13.11. (Paket A, nur Kennzahlen) — unveränderte Bestände hebt `ALTE_FASSUNGEN` auf die Fassung mit Paket C („Deal gewonnen“). */
 const VV_BREVO_ZWECK_ALT = 'Kontakte, Deals, Aufgaben und Kampagnen der Kundengewinnung in Brevo führen; MAKE OS holt daraus stündlich nur Kennzahlen (Summen je Tag) für die Markttraktion';
-const VV_BREVO_ZWECK = 'Kontakte, Deals, Aufgaben und Kampagnen der Kundengewinnung in Brevo führen; MAKE OS holt daraus stündlich nur Kennzahlen (Summen je Tag) für die Markttraktion; bei einem gewonnenen Deal holt MAKE OS Firma und Ansprechpartner dieses Deals für die Karte „Neuer Kunde: Projekt starten“ (Mandat, Projekt, Fulfillment erst auf Klick)';
+const VV_BREVO_ZWECK_C = 'Kontakte, Deals, Aufgaben und Kampagnen der Kundengewinnung in Brevo führen; MAKE OS holt daraus stündlich nur Kennzahlen (Summen je Tag) für die Markttraktion; bei einem gewonnenen Deal holt MAKE OS Firma und Ansprechpartner dieses Deals für die Karte „Neuer Kunde: Projekt starten“ (Mandat, Projekt, Fulfillment erst auf Klick)';
 const VV_BREVO_DATEN_ALT = 'In Brevo: Name, E-Mail, Telefon, Firma, Deals, Aufgaben, Kampagnen-Ereignisse (Öffnungen, Abmeldungen). In MAKE OS: nur Zahlen je Tag (z. B. neue SQL, gewichtete Pipeline, überfällige Aufgaben, Abmeldequote), Kennungen und Bezeichnungen der Pipelines/Stufen/Task-Typen, die Zuordnung Brevo-Nutzer → Konto — keine Kontakte, keine Namen, keine Inhalte; der API-Schlüssel nur in der Umgebung des Servers';
-const VV_BREVO_DATEN = 'In Brevo: Name, E-Mail, Telefon, Firma, Deals, Aufgaben, Kampagnen-Ereignisse (Öffnungen, Abmeldungen). In MAKE OS: Zahlen je Tag (z. B. neue SQL, gewichtete Pipeline, überfällige Aufgaben, Abmeldequote), Kennungen und Bezeichnungen der Pipelines/Stufen/Task-Typen, die Zuordnung Brevo-Nutzer → Konto; je gewonnenem Deal: Deal-Name, Betrag, Firma (Name, Webseite, Adresse) und ein Ansprechpartner (Name, E-Mail, Telefon, Position) — nach „Projekt starten“ in Kartei und Mandat; der API-Schlüssel und das Webhook-Token nur in der Umgebung des Servers';
+const VV_BREVO_DATEN_C = 'In Brevo: Name, E-Mail, Telefon, Firma, Deals, Aufgaben, Kampagnen-Ereignisse (Öffnungen, Abmeldungen). In MAKE OS: Zahlen je Tag (z. B. neue SQL, gewichtete Pipeline, überfällige Aufgaben, Abmeldequote), Kennungen und Bezeichnungen der Pipelines/Stufen/Task-Typen, die Zuordnung Brevo-Nutzer → Konto; je gewonnenem Deal: Deal-Name, Betrag, Firma (Name, Webseite, Adresse) und ein Ansprechpartner (Name, E-Mail, Telefon, Position) — nach „Projekt starten“ in Kartei und Mandat; der API-Schlüssel und das Webhook-Token nur in der Umgebung des Servers';
 const VV_BREVO_LOESCHFRIST_ALT = 'Kennzahlen je Tag 400 Tage (fallen beim Abgleich heraus); Kontakte in Brevo nach den Löschfristen der Kundengewinnung — dort löschen';
-const VV_BREVO_LOESCHFRIST = 'Kennzahlen je Tag 400 Tage (fallen beim Abgleich heraus); Karten „Neuer Kunde“ bis zum Start bzw. Verwerfen, danach 90 Tage; übernommene Kontakte nach den Fristen der Kartei; Kontakte in Brevo nach den Löschfristen der Kundengewinnung — dort löschen';
+const VV_BREVO_LOESCHFRIST_C = 'Kennzahlen je Tag 400 Tage (fallen beim Abgleich heraus); Karten „Neuer Kunde“ bis zum Start bzw. Verwerfen, danach 90 Tage; übernommene Kontakte nach den Fristen der Kartei; Kontakte in Brevo nach den Löschfristen der Kundengewinnung — dort löschen';
 const VV_BREVO_TOMS_ALT = 'Zugang nur mit Anmeldung (zweiter Faktor), HTTPS, Bestände verschlüsselt auf der Platte, Schlüssel nur in der Umgebung des Servers und nur an api.brevo.com (keine Umleitungen), nur lesende Abfragen, höchstens 60 Anfragen je Lauf, Einstellungen nur der Inhaber';
-const VV_BREVO_TOMS = 'Zugang nur mit Anmeldung (zweiter Faktor), HTTPS, Bestände verschlüsselt auf der Platte, Schlüssel nur in der Umgebung des Servers und nur an api.brevo.com (keine Umleitungen), höchstens 60 Anfragen je Lauf, Einstellungen nur der Inhaber; Webhook nur mit Token (zeitkonstant geprüft, gedrosselt), Inhalt des Webhooks zählt nicht (der Deal wird frisch gelesen); Karten serverseitig gefiltert (Konten „nur Business“ sehen nur die eigenen); nach Brevo geschrieben wird höchstens eine Notiz ohne Personendaten und nur, wenn eingeschaltet'
+const VV_BREVO_TOMS_C = 'Zugang nur mit Anmeldung (zweiter Faktor), HTTPS, Bestände verschlüsselt auf der Platte, Schlüssel nur in der Umgebung des Servers und nur an api.brevo.com (keine Umleitungen), höchstens 60 Anfragen je Lauf, Einstellungen nur der Inhaber; Webhook nur mit Token (zeitkonstant geprüft, gedrosselt), Inhalt des Webhooks zählt nicht (der Deal wird frisch gelesen); Karten serverseitig gefiltert (Konten „nur Business“ sehen nur die eigenen); nach Brevo geschrieben wird höchstens eine Notiz ohne Personendaten und nur, wenn eingeschaltet'
+
+const VV_BREVO_RECHTSGRUNDLAGE_C = 'Art. 6 Abs. 1 lit. b DSGVO (Anbahnung und Durchführung von Verträgen) bzw. lit. f (Kundengewinnung, Interessenabwägung); Werbung nur mit Einwilligung bzw. nach § 7 UWG — geführt in Brevo';
+const VV_BREVO_RECHTSGRUNDLAGE = `${VV_BREVO_RECHTSGRUNDLAGE_C}; Newsletter- und Marketing-Listen in Brevo nur mit Einwilligung (lit. a) mit vollem Nachweis`;
+/** Fassung ab 13.11. Paket E (Automatik MAKE OS → Brevo) — die Fassungen davor (`…_ALT` Paket A, `…_C` Paket C) hebt `ALTE_FASSUNGEN`. */
+const VV_BREVO_ZWECK = `${VV_BREVO_ZWECK_C}; MAKE OS legt Anfragen aus Formularen, Checks, Buchungen und Newsletter-Anmeldungen als Kontakt in Brevo an bzw. aktualisiert sie (Herkunft, Liste je Formular-Art), meldet „Ergebnis verschickt“ und „Termin gebucht“ als Ereignis und vermerkt am Deal, wenn ein Projekt abgeschlossen bzw. ein Mandat beendet ist — jede Automatik einzeln eingeschaltet vom Inhaber (Vorgabe aus)`;
+const VV_BREVO_DATEN = `${VV_BREVO_DATEN_C}. Nach Brevo (nur mit eingeschalteter Automatik): E-Mail, Vorname, Nachname, Herkunft (Formular-Art), Liste; Ereignis-Name mit Check-Art, Datum und Link-Typ — nie Antworten, Ergebnistexte oder Beträge; am Deal eine Notiz ohne Personendaten und ggf. die Stufe`;
+const VV_BREVO_LOESCHFRIST = `${VV_BREVO_LOESCHFRIST_C}; Aufträge im Ausgang MAKE OS → Brevo 30 Tage nach Erledigung bzw. Anlage`;
+const VV_BREVO_TOMS = `${VV_BREVO_TOMS_C.replace('nach Brevo geschrieben wird höchstens eine Notiz ohne Personendaten und nur, wenn eingeschaltet', 'nach Brevo geschrieben wird nur mit BREVO_SCHREIBEN=1 und nur, was eine eingeschaltete Automatik erlaubt')}; Ausgang MAKE OS → Brevo nur über eine Warteschlange (keine Anfrage im Formularweg, höchstens 20 Anfragen je Stunde, Backoff), Recht im Augenblick des Sendens geprüft (Art. 18, Werbesperre, Sperrliste → nichts gesendet; Anfragen nie auf die Newsletter-Liste, Marketing-Listen nur mit Einwilligung mit vollem Nachweis)`;
 
 export function verarbeitungBrevo(jetzt: string): Verarbeitung {
   return {
@@ -389,7 +397,7 @@ export function verarbeitungBrevo(jetzt: string): Verarbeitung {
     zweck: VV_BREVO_ZWECK,
     personen: 'Interessenten, Kunden und Ansprechpartner (in Brevo); Nutzer des Haushalts (Zuordnung Brevo-Nutzer → Konto, nur Kennungen)',
     daten: VV_BREVO_DATEN,
-    rechtsgrundlage: 'Art. 6 Abs. 1 lit. b DSGVO (Anbahnung und Durchführung von Verträgen) bzw. lit. f (Kundengewinnung, Interessenabwägung); Werbung nur mit Einwilligung bzw. nach § 7 UWG — geführt in Brevo',
+    rechtsgrundlage: VV_BREVO_RECHTSGRUNDLAGE,
     empfaenger: 'Brevo (Auftragsverarbeiter, AVV ablegen); Hosting der Instanz; die Kennzahlen sehen nur Konten im Haushalt des Inhabers',
     drittland: 'Brevo: Sitz und Unterauftragsverarbeiter nicht belegt — im AVV prüfen und im Empfänger-Register eintragen',
     loeschfrist: VV_BREVO_LOESCHFRIST,
@@ -790,7 +798,11 @@ const ALTE_FASSUNGEN: Record<string, Partial<Record<keyof Verarbeitung, { alt: s
   [VV_FULFILLMENT_ANALYSE_ID]: { rechtsgrundlage: { alt: VV_FULFILLMENT_ANALYSE_RECHT_ALT, neu: VV_FULFILLMENT_ANALYSE_RECHT } },
   // 31.10.: Bericht per E-Mail über den Website-Absender.
   // 13.11. (Brevo Paket C): „Deal gewonnen“ holt Firma und Ansprechpartner eines gewonnenen Deals.
-  [VV_BREVO_ID]: { zweck: { alt: VV_BREVO_ZWECK_ALT, neu: VV_BREVO_ZWECK }, daten: { alt: VV_BREVO_DATEN_ALT, neu: VV_BREVO_DATEN }, loeschfrist: { alt: VV_BREVO_LOESCHFRIST_ALT, neu: VV_BREVO_LOESCHFRIST }, toms: { alt: VV_BREVO_TOMS_ALT, neu: VV_BREVO_TOMS } },
+  [VV_BREVO_ID]: {
+    zweck: { alt: [VV_BREVO_ZWECK_ALT, VV_BREVO_ZWECK_C], neu: VV_BREVO_ZWECK }, daten: { alt: [VV_BREVO_DATEN_ALT, VV_BREVO_DATEN_C], neu: VV_BREVO_DATEN },
+    loeschfrist: { alt: [VV_BREVO_LOESCHFRIST_ALT, VV_BREVO_LOESCHFRIST_C], neu: VV_BREVO_LOESCHFRIST }, toms: { alt: [VV_BREVO_TOMS_ALT, VV_BREVO_TOMS_C], neu: VV_BREVO_TOMS },
+    rechtsgrundlage: { alt: VV_BREVO_RECHTSGRUNDLAGE_C, neu: VV_BREVO_RECHTSGRUNDLAGE },
+  },
   [VV_CHECK_ID]: { zweck: { alt: VV_CHECK_ZWECK_ALT, neu: VV_CHECK_ZWECK }, empfaenger: { alt: VV_CHECK_EMPFAENGER_ALT, neu: VV_CHECK_EMPFAENGER }, drittland: { alt: 'keine', neu: 'je nach Absender-Postfach der Website (Google Workspace: USA, Konzern); sonst keine' } },
 };
 

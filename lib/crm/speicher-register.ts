@@ -983,6 +983,13 @@ const REGISTER_EINTRAEGE: readonly SpeicherEintrag[] = [
     art15: 'Kontakt-Auskunft (Art. 15) zählt die Karten, die die Person nennen (weitere Speicher); Konten des Haushalts sehen die Karten unter Markttraktion (GET /api/brevo/gewonnen, „nur Business“ nur die eigenen)',
     loeschfrist: 'offene Karten bis „Projekt starten“ oder „Verwerfen“; entschiedene Karten 90 Tage nach der letzten Änderung (fallen beim nächsten Abgleich heraus, `entschiedeneAufraeumen`); Art. 17 sofort; `gesehen` (nur Kennungen) bleibt',
   }),
+  // Brevo Paket E (13.11., lib/brevo/ausgang.ts): Ausgang MAKE OS → Brevo — Aufträge tragen nur Kennungen (Kontakt, Deal, Mandat), die Formular-Art und
+  // erlaubte Ereignis-Merkmale (Check-Art, Datum, Link-Typ); Name/Adresse liest der Takt erst beim Senden frisch aus der Kartei.
+  mit(E('brevo-ausgang', 'Ausgang MAKE OS → Brevo (Warteschlange je Instanz): je Auftrag Art (Kontakt anlegen/aktualisieren, Ereignis, Abschluss am Deal), Kontakt-Kennung, Formular-Art, Ereignis-Name mit Merkmalen Check-Art/Datum/Link-Typ, Brevo-Deal-Kennung und Mandats-Kennung, Status, Versuche, Zeitpunkte, kurzer Grund; nach dem Senden nur noch Kennungen und Status. Nie Antworten, Ergebnistexte, Beträge oder Adressen. Art. 17: Aufträge der Person raus (lib/crm/person-weitere.ts).'), {
+    rechtsgrundlage: 'Art. 6 Abs. 1 lit. b DSGVO (Anfrage, Buchung, Auftrag) bzw. lit. a (Newsletter- oder Marketing-Liste nur mit Einwilligung mit vollem Nachweis) — Übermittlung an das eigene CRM (Brevo, Auftragsverarbeiter); Art. 18, Werbesperre und Sperrliste verhindern das Senden',
+    art15: 'Kontakt-Auskunft (Art. 15) zählt die Aufträge der Person (weitere Speicher); was in Brevo liegt, zeigt Brevo',
+    loeschfrist: '30 Tage nach Erledigung bzw. Anlage (Morgenlauf, Schritt „brevo-ausgang“, `ausgangFristLauf`); Art. 17 sofort',
+  }),
   K('finanzchef-einstellung', 'Einstellungen des Finanzchefs.'),
   K('performance--*', 'Wachstums-Score je Person (Zahlen) — Altbestand, wird seit 21.10. nicht mehr geschrieben.'),
   K('flaeche', 'Anordnung der Flächen (Erstkonto).'),
@@ -1042,7 +1049,7 @@ const IN_BUSINESS: readonly string[] = [
   'buchungs-regeln--*',
   // Kartei-Pflicht und Markttraktion (die Kartei selbst steht unter GEMISCHT — Entscheidungsfrage 2 im Plan)
   'crm-import-konflikte', 'crm-import-laeufe--*', 'crm-sperrliste--*', 'crm-loeschprotokoll', 'kennung-alias--*', 'datenschutz-migration',
-  'netzwerk', 'kunden', 'stammdaten', 'prospects', 'crm-signale', 'crm-scoring', 'kampagnen-vorlagen--*', 'event-vorlagen--*', 'markttraktion-planung--*', 'social--*', 'social-verbindungen--*', 'social-lauf--*', 'social-linkedin-zustand', 'social-instagram-zustand', 'social-medien-links', 'social-community--*', 'social-werkstatt--*', 'produkt-treppe--*', 'traktion-verlauf', 'brevo-kennzahlen', 'brevo-einstellungen', 'brevo-gewonnen--*', 'uebergabe-journal--*', 'events-geloescht',
+  'netzwerk', 'kunden', 'stammdaten', 'prospects', 'crm-signale', 'crm-scoring', 'kampagnen-vorlagen--*', 'event-vorlagen--*', 'markttraktion-planung--*', 'social--*', 'social-verbindungen--*', 'social-lauf--*', 'social-linkedin-zustand', 'social-instagram-zustand', 'social-medien-links', 'social-community--*', 'social-werkstatt--*', 'produkt-treppe--*', 'traktion-verlauf', 'brevo-kennzahlen', 'brevo-einstellungen', 'brevo-gewonnen--*', 'brevo-ausgang', 'uebergabe-journal--*', 'events-geloescht',
   'netzwerken-erfassungen--*', 'visitenkarten--*', 'buchung--*', 'angebot-formular--*', 'vertrag-vorlagen--*', 'vertraege--*', 'check-sitzungen', 'check-einstellungen', 'newsletter-anmeldungen', 'website-eingang', 'newsletter-einstellungen', 'kontaktformular-einstellungen', 'bausteine-einstellungen', 'website-inhalt', 'baustein-bestellungen', 'head-*', 'heads-replay-*', 'content-entwuerfe', 'delegation-runde',
   // Wissen der Business-Heads, Fokus · Business je Haushalt und je Person (10.10.)
   'agenten-wissen--*', 'fokus-business--*', 'fokus-eigen-business--*',

@@ -413,6 +413,8 @@ export const WEITERE_SPEICHER: readonly WeitererSpeicher[] = [
   // Brevo Paket C (13.11.): Karten „Neuer Kunde: Projekt starten“ — eine Karte, die die Person nennt (Name, Mail, Kennung nach dem Start), fällt
   // ganz weg; `gesehen` (nur Deal-Kennungen) bleibt, damit dieselbe Karte nicht neu entsteht. Das Original liegt in Brevo — dort löschen.
   { name: 'brevo-gewonnen--*', muster: /^brevo-gewonnen--[a-z0-9-]+$/, behandlung: 'entfernen', wirkung: mapEintraegeRaus('karten') },
+  // Brevo Paket E (13.11.): Ausgang MAKE OS → Brevo — Aufträge der Person (Kontakt-Kennung) fallen weg; was schon gesendet ist, liegt in Brevo — dort löschen.
+  { name: 'brevo-ausgang', muster: /^brevo-ausgang$/, behandlung: 'entfernen', wirkung: mapEintraegeRaus('auftraege') },
   { name: 'kemaris-calendar', muster: /^kemaris-calendar$/, behandlung: 'tilgen', wirkung: tilgen },
   { name: 'kalender-bezug', muster: /^kalender-bezug$/, behandlung: 'entfernen', wirkung: kalenderBezugOhne },
   { name: 'meetings', muster: /^meetings$/, behandlung: 'tilgen', wirkung: tilgen },
