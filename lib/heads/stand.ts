@@ -7,6 +7,7 @@
 import type { Antwort, Pruefung, Vorschlag } from './pruefer';
 import type { Merksatz } from './lernen';
 import type { HeadId } from './prompt';
+import { KENNZAHL_ART } from './kennzahlen-modus';
 
 export type Status = 'offen' | 'angenommen' | 'abgelehnt' | 'erledigt';
 export interface HeadVorschlag extends Vorschlag {
@@ -31,6 +32,8 @@ const TAG = 864e5;
 const woerter = (t: string) => new Set(t.toLowerCase().replace(/[^a-zäöüß0-9 ]/g, ' ').split(/\s+/).filter(w => w.length > 3));
 export function aehnlich(a: Pick<Vorschlag, 'art' | 'titel' | 'kontakt_id'>, b: Pick<Vorschlag, 'art' | 'titel' | 'kontakt_id'>): boolean {
   if (a.art !== b.art || (a.kontakt_id ?? '') !== (b.kontakt_id ?? '')) return false;
+  // Kennzahl-Vorschläge (Brevo, 13.11.) heißen alle „<Kennzahl> verbessern“ — nur der Schlüssel `kennzahl:<id>` zählt, nie der Titel.
+  if (a.art === KENNZAHL_ART) return false;
   const x = woerter(a.titel), y = woerter(b.titel);
   const schnitt = Array.from(x).filter(w => y.has(w)).length;
   const verein = new Set([...Array.from(x), ...Array.from(y)]).size;
@@ -54,7 +57,9 @@ export function mischen(alt: HeadVorschlag[], neu: Vorschlag[], berichtId: strin
     const gleich = liste.filter(x => x.dedup_schluessel === v.dedup_schluessel || aehnlich(x, v));
     const offen = gleich.find(x => x.status === 'offen');
     if (offen) { Object.assign(offen, { ...v, id: offen.id, status: 'offen', erstellt: offen.erstellt, aktualisiert: jetzt, berichtId, ...(modus ? { modus } : {}) }); a++; continue; }
-    if (gleich.some(x => x.status === 'angenommen')) continue;
+    // Angenommen sperrt für immer — außer bei Kennzahl-Vorschlägen: dort sperrt die offene Maßnahme (Grundlauf), ist sie erledigt und die
+    // Kennzahl noch rot/gelb, darf der Head wieder vorschlagen.
+    if (v.art !== KENNZAHL_ART && gleich.some(x => x.status === 'angenommen')) continue;
     if (gleich.some(x => x.status === 'abgelehnt' && Date.parse(jetzt) - Date.parse(x.entschieden ?? x.aktualisiert) < 30 * TAG)) continue;
     if (offene >= OFFEN_MAX) { abgelehnt++; continue; }
     liste.push({ ...v, id: `hs-${Date.parse(jetzt).toString(36)}-${n}`, status: 'offen', erstellt: jetzt, aktualisiert: jetzt, berichtId, ...(modus ? { modus } : {}) });

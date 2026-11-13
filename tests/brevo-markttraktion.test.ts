@@ -202,7 +202,7 @@ describe('Navigation unter Brevo (rein)', () => {
     expect(ohne).toContain('kontakte');
     expect(mit).toEqual(['ueberblick', 'events']);
     expect(werkzeugPunkte(MARKTTRAKTION_WERKZEUG, werkzeugKontext('/os/markttraktion', '', false, { crmBrevo: true }), 'fuss')).toEqual([]);
-    expect(MARKTTRAKTION_WERKZEUG.automation?.sichtbar?.(werkzeugKontext('/os/markttraktion', '', false, { crmBrevo: true }))).toBe(false);
+    expect((MARKTTRAKTION_WERKZEUG.automation as { sichtbar?: (k: unknown) => boolean }).sichtbar?.(werkzeugKontext('/os/markttraktion', '', false, { crmBrevo: true }))).toBe(false);
   });
 
   it('Schnellsuche ohne Netzwerken, Handy-Leiste höchstens fünf Einträge ohne Netzwerken', async () => {

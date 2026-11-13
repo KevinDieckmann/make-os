@@ -32,6 +32,7 @@ import { headLauf, NUR_MIT_PERSON } from '@/lib/heads/lauf';
 import { vollesPaket } from '@/lib/heads/paket';
 import { lernstand, merksatzNeu, ABLEHNGRUENDE } from '@/lib/heads/lernen';
 import { ruecknehmbar, NUR_AUFGABE, INHALT_ARTEN } from '@/lib/heads/autonomie';
+import { KENNZAHL_ART, kennzahlAufgabe } from '@/lib/heads/kennzahlen-modus';
 import { kontaktFuerHead } from '@/lib/heads/paket';
 import { istInhaltKanal } from '@/lib/heads/pruefer';
 import { einstellungAus } from '@/lib/crm/marketing';
@@ -221,6 +222,11 @@ export async function POST(req: Request, props: { params: Promise<{ head: string
   }
 
   if (b.aktion === 'daten') {
+    // Brevo führt das CRM (Paket B): der Head sieht nur die Kennzahlen seiner Welt — dasselbe Paket wie im Lauf.
+    if (await (await import('@/lib/brevo/quelle-server')).istBrevoAktiv().catch(() => false)) {
+      const d = await (await import('@/lib/heads/kennzahlen-server')).kennzahlenPaketLaden(h, person, localDay());
+      return NextResponse.json({ ok: true, daten: d, zeichen: JSON.stringify(d).length });
+    }
     const kontakte = (await loadJson<{ kontakte: Kontakt[] }>('kontakte'))?.kontakte ?? [];
     const st = { ...leererStand(), ...((await loadJson<HeadStand>(standName(h))) ?? {}) };
     const { kontakteMitTerminZeitenLesen } = await import('@/lib/crm/termin-zeiten-server'); // K6a: Meeting-Zeit aus dem Termin
@@ -359,12 +365,14 @@ export async function POST(req: Request, props: { params: Promise<{ head: string
       const bearbeiter = fuer === BEIDE ? person : fuer;
       // Business-Einheit aus dem Deal/Mandat dahinter (27.09.) — ohne Bezug keine.
       const einheit = status === 'angenommen' && (t.chance_id || t.mandat_id) ? einheitAusBezug(await ladeCrm().catch(() => null), { chanceId: t.chance_id, mandatId: t.mandat_id }) : undefined;
+      // Kennzahl-Vorschlag (Brevo, Paket B): Titel, Text mit Marke `[kennzahl:<id>]` und Bereich Business wie „Verbesserung planen“.
+      const kz = t.art === KENNZAHL_ART ? kennzahlAufgabe(t as Parameters<typeof kennzahlAufgabe>[0]) : null;
       // Über den Schreibweg (29.09., Paket T1): Zeitstempel, Anlegerin, Verlauf „durch System“ im Auftrag der Person, Serien.
       await systemAufgabenAendern(stand => {
         const da = stand.tasks.find(x => x.id === `hd-${t.id}`);
         if (status === 'erledigt') return da && da.status !== 'done' ? { teile: [{ id: da.id, felder: { status: 'done' } }] } : {};
         if (da) return {};
-        return { neu: [{ id: `hd-${t.id}`, title: t.titel.slice(0, 200), description: `Vorschlag des ${HEAD_NAME[h]}: ${t.begruendung}${t.entwurf ? `\n\nEntwurf (${t.entwurf.kanal}):\n${t.entwurf.text}` : ''}${ort(t) ? `\n\n${ort(t)}` : ''}`, status: 'todo', priority: t.prioritaet === 'hoch' ? 'high' : t.prioritaet === 'niedrig' ? 'low' : 'medium', assignee: bearbeiter, tags: [AGENT_ID[h], 'markttraktion'], subTasks: [], dependencies: [], sortOrder: 0, createdAt: jetzt, updatedAt: jetzt, ...(t.frist ? { dueDate: t.frist } : {}), ...(einheit ? { space: 'business', einheit } : {}) }] };
+        return { neu: [{ id: `hd-${t.id}`, title: t.titel.slice(0, 200), description: `Vorschlag des ${HEAD_NAME[h]}: ${t.begruendung}${t.entwurf ? `\n\nEntwurf (${t.entwurf.kanal}):\n${t.entwurf.text}` : ''}${ort(t) ? `\n\n${ort(t)}` : ''}`, status: 'todo', priority: t.prioritaet === 'hoch' ? 'high' : t.prioritaet === 'niedrig' ? 'low' : 'medium', assignee: bearbeiter, tags: [AGENT_ID[h], 'markttraktion'], subTasks: [], dependencies: [], sortOrder: 0, createdAt: jetzt, updatedAt: jetzt, ...(t.frist ? { dueDate: t.frist } : {}), ...(einheit ? { space: 'business', einheit } : {}), ...(kz ? { title: kz.title, description: kz.description, space: kz.space, priority: kz.priority } : {}) }] };
       }, { person, wer: { art: 'system', person }, jetzt });
       wohin = bearbeiter === person ? 'Aufgabe' : `Aufgabe für ${nameVon(bearbeiter)}`;
     }
