@@ -8,7 +8,7 @@ import { brevoUmleitung } from '@/lib/brevo/sicht';
 // Kennungs-Umzug (29.09., Paket D-C #35): alte Links auf eine Kontakt-Kennung (`?k=c-<alt>`, `?kontakt=`, aus Notizen,
 // Lesezeichen, WEG.akte/kontakt) leiten auf die neue Kennung weiter (lib/crm/kennung-alias.ts). Nachgeschlagen wird nur,
 // wenn `k`/`kontakt` wie eine Kontakt-Kennung aussieht.
-// Brevo (13.11., Paket B): führt Brevo das CRM, landen Kontakte, Firmen, Deals, Follow-up, Qualifizierung, Marketing, Auswertung und
+// Brevo (13.11., Paket B): führt Brevo das CRM, landen Kontakte, Firmen, Deals, Follow-up, Qualifizierung, CRM-nahes Marketing, Auswertung und
 // neue Angebote mit Hinweis auf der Kennzahlen-Seite — serverseitig, nie nur ausgeblendet (lib/brevo/sicht.ts `brevoUmleitung`).
 export default async function MarkttraktionPage(props: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await props.searchParams;

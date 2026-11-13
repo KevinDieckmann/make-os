@@ -109,7 +109,7 @@ export function Leiste() {
   // components/os/werkzeug/listen.ts).
   const werkzeug = team ? null : werkzeugFuerKonto(werkzeugFuer(pfad, suche), nurBusiness, operativ);
   const listen = useWerkzeugListen();
-  // Brevo (13.11., Paket B): führt Brevo das CRM, zeigt das Menü der Markttraktion nur Überblick und Events (lib/brevo/sicht.ts).
+  // Brevo (13.11., Paket B): führt Brevo das CRM, zeigt das Menü der Markttraktion nur Überblick, „Inhalte & Social“ und Events (lib/brevo/sicht.ts).
   const crmBrevo = useCrmQuelle() === 'brevo';
   const wzKontext = useMemo(() => werkzeugKontext(pfad, suche, false, { space: wahl, nurBusiness: !!nurBusiness, listen, crmBrevo }), [pfad, suche, wahl, nurBusiness, listen, crmBrevo]);
   const wzBlattKontext = useMemo(() => werkzeugKontext(pfad, suche, true, { space: wahl, nurBusiness: !!nurBusiness, listen, crmBrevo }), [pfad, suche, wahl, nurBusiness, listen, crmBrevo]);

@@ -185,7 +185,7 @@ describe('Sicht: wer sieht die Kennzahlen aus Brevo', () => {
 describe('Navigation unter Brevo (rein)', () => {
   it('alte Adressen der Kartei führen auf die Kennzahlen-Seite mit Hinweis — Überblick, Events und ein bestehendes Angebot bleiben', async () => {
     const { brevoUmleitung, BREVO_KENNZAHLEN_HINWEIS } = await import('../lib/brevo/sicht');
-    for (const s of ['kontakte', 'firmen', 'deals', 'followup', 'qualifizierung', 'marketing', 'angebot']) expect(brevoUmleitung({ s }), s).toBe(BREVO_KENNZAHLEN_HINWEIS);
+    for (const s of ['kontakte', 'firmen', 'deals', 'followup', 'qualifizierung', 'angebot']) expect(brevoUmleitung({ s }), s).toBe(BREVO_KENNZAHLEN_HINWEIS);
     expect(brevoUmleitung({ s: 'sales' }), 'alter Reiter Sales').toBe(BREVO_KENNZAHLEN_HINWEIS);
     expect(brevoUmleitung({ s: 'angebot', k: 'ang-1' }), 'bestehendes Angebot lesen').toBeNull();
     expect(brevoUmleitung({})).toBeNull();
@@ -200,9 +200,27 @@ describe('Navigation unter Brevo (rein)', () => {
     const mit = werkzeugPunkte(MARKTTRAKTION_WERKZEUG, werkzeugKontext('/os/markttraktion', '', false, { space: 'business', crmBrevo: true })).map(p => p.id);
     expect(ohne.length).toBeGreaterThan(4);
     expect(ohne).toContain('kontakte');
-    expect(mit).toEqual(['ueberblick', 'events']);
+    expect(mit).toEqual(['ueberblick', 'marketing', 'events']);
     expect(werkzeugPunkte(MARKTTRAKTION_WERKZEUG, werkzeugKontext('/os/markttraktion', '', false, { crmBrevo: true }), 'fuss')).toEqual([]);
     expect((MARKTTRAKTION_WERKZEUG.automation as { sichtbar?: (k: unknown) => boolean }).sichtbar?.(werkzeugKontext('/os/markttraktion', '', false, { crmBrevo: true }))).toBe(false);
+  });
+
+  it('Marketing unter Brevo: Inhalte bleiben (Social, Redaktion, Newsletter, Positionierung), CRM-nahe Ansichten → Kennzahlen, Start Social', async () => {
+    const { brevoUmleitung, BREVO_KENNZAHLEN_HINWEIS, BREVO_MARKETING_ZIEL, BREVO_MARKETING_NAME } = await import('../lib/brevo/sicht');
+    for (const a of ['social', 'redaktion', 'newsletter', 'positionierung']) expect(brevoUmleitung({ s: 'marketing', a }), a).toBeNull();
+    expect(brevoUmleitung({ s: 'marketing', a: 'redaktion', k: 'b-1' }), 'Link auf einen Beitrag').toBeNull();
+    for (const a of ['uebersicht', 'anfragen', 'funde', 'segmente', 'kampagnen']) expect(brevoUmleitung({ s: 'marketing', a }), a).toBe(BREVO_KENNZAHLEN_HINWEIS);
+    expect(brevoUmleitung({ s: 'sales', a: 'kampagnen' }), 'alter Sales-Reiter Kampagnen').toBe(BREVO_KENNZAHLEN_HINWEIS);
+    expect(brevoUmleitung({ s: 'marketing' }), 'ohne Ansicht → Start Social').toBe(BREVO_MARKETING_ZIEL);
+    expect(brevoUmleitung({ s: 'marketing', a: 'check' }), 'Innovations-Check liegt unter Website').toBeNull();
+    expect(BREVO_MARKETING_ZIEL).toContain('a=social');
+    const { MARKTTRAKTION_WERKZEUG, werkzeugKontext, werkzeugPunkte } = await import('../lib/make-one/werkzeuge');
+    const ohne = werkzeugPunkte(MARKTTRAKTION_WERKZEUG, werkzeugKontext('/os/markttraktion', '', false, { space: 'business' })).find(p => p.id === 'marketing');
+    const mit = werkzeugPunkte(MARKTTRAKTION_WERKZEUG, werkzeugKontext('/os/markttraktion', '', false, { space: 'business', crmBrevo: true })).find(p => p.id === 'marketing');
+    expect(ohne).toMatchObject({ label: 'Marketing', href: '/os/markttraktion?s=marketing' });
+    expect(mit).toMatchObject({ label: BREVO_MARKETING_NAME, href: BREVO_MARKETING_ZIEL });
+    const an = werkzeugPunkte(MARKTTRAKTION_WERKZEUG, werkzeugKontext('/os/markttraktion', '?s=marketing&a=social', false, { crmBrevo: true })).find(p => p.id === 'marketing');
+    expect(an?.an).toBe(true);
   });
 
   it('Schnellsuche ohne Netzwerken, Handy-Leiste höchstens fünf Einträge ohne Netzwerken', async () => {

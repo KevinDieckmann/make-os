@@ -45,7 +45,7 @@ import { WEG } from '@/lib/wege';
 import { prozesseAusAdresse } from '@/lib/prozesse/adresse';
 import { ansichtVorgabe, type ProzessAnsicht } from '@/lib/prozesse/typen';
 import { HUB_MENUE, hubOrtFuer, mandateLink, mandateOrt, MANDATE_PFAD, type HubPunkt, type HubOrtId } from '@/lib/crm/adresse';
-import { hubPunktUnterBrevo } from '@/lib/brevo/sicht';
+import { hubPunktUnterBrevo, BREVO_MARKETING_NAME, BREVO_MARKETING_TITEL, BREVO_MARKETING_ZIEL } from '@/lib/brevo/sicht';
 import { FULFILLMENT_PFAD, FULFILLMENT_BEREICHE, fulfillmentAusAdresse, type FulfillmentBereich } from '@/lib/fulfillment/adresse';
 import { LAGE_REITER, AKTE_REITER, UNTERNEHMEN_FILTER, MIT_WAHL, unternehmenOrt } from '@/lib/gesellschaften/schild/adresse';
 import type { SchildReiter } from '@/lib/gesellschaften/schild/ampel';
@@ -84,6 +84,10 @@ export interface WerkzeugListe {
 export interface WerkzeugPunkt {
   id: string;
   label: string;
+  /** Name je Lage (z. B. Markttraktion › „Inhalte & Social“ unter Brevo) — ohne Regel `label`. */
+  labelIn?: (k: WerkzeugKontext) => string;
+  /** Tooltip je Lage — ohne Regel `titel`. */
+  titelIn?: (k: WerkzeugKontext) => string;
   icon: LucideIcon;
   /** Ziel über `WEG` — darf die Lage der Adresse lesen (z. B. den offenen Prozess). */
   href?: (k: WerkzeugKontext) => string;
@@ -251,10 +255,16 @@ export const PROZESSE_WERKZEUG: Werkzeug = {
 // Auswertung, „Automationen & Head“), Fuß Stammdaten. Welcher Punkt leuchtet, sagt NUR `hubOrtFuer` (auch auf der eigenen Seite Netzwerken). Die dritte
 // Ebene (Board · Liste, Fällig · Woche …) bleibt als Reiter in der Seite — darum keine `unter`. Keine Aktionen: jeder Punkt ist eine Adresse.
 const hubAn = (k: WerkzeugKontext): HubOrtId | null => hubOrtFuer(k.pfad, k.q.toString());
-// Unter Brevo (Paket B, 13.11.) stehen nur Überblick und Events da (`hubPunktUnterBrevo`); ohne Schalter jeder Punkt wie bisher.
+// Unter Brevo (Paket B, 13.11.) stehen nur Überblick, Marketing (als „Inhalte & Social“, Start Social) und Events da (`hubPunktUnterBrevo`);
+// ohne Schalter jeder Punkt wie bisher.
 const hubPunkt = (p: HubPunkt, gruppe: string | null): WerkzeugPunkt => ({
   id: p.id, label: p.name, icon: HUB_SYMBOLE[p.symbol], titel: p.titel, href: () => p.ziel, aktiv: k => hubAn(k) === p.id, ...(gruppe ? { gruppe } : {}),
   ...(hubPunktUnterBrevo(p.id) ? {} : { sichtbar: (k: WerkzeugKontext) => !k.crmBrevo }),
+  ...(p.id === 'marketing' ? {
+    labelIn: (k: WerkzeugKontext) => (k.crmBrevo ? BREVO_MARKETING_NAME : p.name),
+    titelIn: (k: WerkzeugKontext) => (k.crmBrevo ? BREVO_MARKETING_TITEL : p.titel),
+    href: (k: WerkzeugKontext) => (k.crmBrevo ? BREVO_MARKETING_ZIEL : p.ziel),
+  } : {}),
 });
 const hubAutomation = HUB_MENUE.automation;
 
@@ -757,7 +767,7 @@ export interface PunktAnsicht {
   zahl?: number;
 }
 const aufloesen = (p: WerkzeugPunkt, k: WerkzeugKontext, tiefe: number): PunktAnsicht => ({
-  id: p.id, label: p.label, icon: p.icon, titel: p.titel ?? p.label, ...(p.gruppe ? { gruppe: p.gruppe } : {}), ...(p.wechselt ? { wechselt: p.wechselt } : {}),
+  id: p.id, label: p.labelIn?.(k) ?? p.label, icon: p.icon, titel: p.titelIn?.(k) ?? p.titel ?? p.labelIn?.(k) ?? p.label, ...(p.gruppe ? { gruppe: p.gruppe } : {}), ...(p.wechselt ? { wechselt: p.wechselt } : {}),
   href: p.href ? p.href(k) : null, aktion: p.aktion ?? null, an: !!p.aktiv?.(k),
   // Höchstens zwei Ebenen: Kinder der Kinder fallen weg (die Konfiguration darf sie gar nicht erst tragen).
   unter: tiefe === 0 ? (p.unter ?? []).filter(u => u.sichtbar?.(k) ?? true).flatMap(u => aufloesenAlle(u, k, 1)) : [],

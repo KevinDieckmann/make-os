@@ -271,7 +271,8 @@ export function MarkttraktionSeite() {
       {bereich === 'qualifizierung' && <QualifizierungScoring api={api} ansicht={(ansicht ?? 'runde') as QualiAnsicht} start={kParam} onAnsicht={a => gehe('qualifizierung', a === 'runde' ? undefined : a, kParam ?? undefined, 'replace')} zuLeads={id => gehe('qualifizierung', 'leads', id)}
         leads={<><SalesTrichter api={api} zuBereich={zuBereich} /><Leads api={api} zuKontakt={zuKontakt} zuDeal={id => gehe('deals', 'akte', id)} /></>} />}
       {bereich === 'website' && <Website api={api} zuKontakt={zuKontakt} ansicht={(ansicht ?? 'ueberblick') as WebsiteAnsicht} onAnsicht={a => gehe('website', a === 'ueberblick' ? undefined : a)} />}
-      {bereich === 'marketing' && <Marketing api={api} zuKontakt={zuKontakt} start={ansicht} onAnsicht={a => gehe('marketing', a === 'uebersicht' ? undefined : a)} />}
+      {/* Brevo (13.11.): nur die Inhalts-Ansichten (Social, Redaktion, Newsletter, Positionierung) — die Seite leitet die übrigen serverseitig um. */}
+      {bereich === 'marketing' && crmQuelle !== null && <Marketing api={api} zuKontakt={zuKontakt} start={ansicht} nurInhalte={crmBrevo} onAnsicht={a => gehe('marketing', a === 'uebersicht' ? undefined : a)} />}
       {bereich === 'besuche' && <Besuche api={api} zuKontakt={zuKontakt} zuFirma={zuFirma} ansicht={besuche} k={kParam} reiter={eventsPillen} onAkte={(id, wie) => gehe('besuche', undefined, id ?? undefined, wie ?? (id ? 'push' : 'replace'))} />}
       {bereich === 'event' && !besuchsId && !kParam && <div>{eventsPillen}</div>}
       {bereich === 'event' && !besuchsId && <Events api={api} zuKontakt={zuKontakt} start={params.get('k') ?? undefined} onAuswahl={(id, wie) => gehe('event', undefined, id ?? undefined, wie)} />}

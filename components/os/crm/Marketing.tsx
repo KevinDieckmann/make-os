@@ -47,6 +47,7 @@ import { Redaktionsplan } from './marketing/Redaktionsplan';
 import { Newsletter } from './marketing/Newsletter';
 import { Positionierung } from './marketing/Positionierung';
 import { Social } from './social/Social';
+import { BREVO_MARKETING_START, marketingAnsichtUnterBrevo } from '@/lib/brevo/sicht';
 
 type Unter = 'uebersicht' | 'anfragen' | 'funde' | 'segmente' | 'kampagnen' | 'redaktion' | 'social' | 'newsletter' | 'positionierung';
 const UNTER: { id: Unter; label: string }[] = [
@@ -58,12 +59,18 @@ const START_SCHLUESSEL = 'crm-marketing-start-uebersprungen';
 /** Kampagnen-Ansicht liest diesen Schlüssel und öffnet den Planer mit dem Segment. */
 const KAMPAGNE_SEGMENT_SCHLUESSEL = 'crm-kampagne-segment';
 
-export function Marketing({ api, zuKontakt, start, onAnsicht }: { api: CrmApi; zuKontakt: (id: string) => void; start?: string; onAnsicht?: (a: string) => void }) {
+/**
+ * `nurInhalte` (13.11., Brevo führt das CRM): nur Social, Redaktionsplan, Newsletter und Positionierung — Start Social (lib/brevo/sicht.ts). Die übrigen
+ * Ansichten leitet die Seite serverseitig auf die Kennzahlen um; hier stehen sie gar nicht erst als Reiter.
+ */
+export function Marketing({ api, zuKontakt, start, onAnsicht, nurInhalte = false }: { api: CrmApi; zuKontakt: (id: string) => void; start?: string; onAnsicht?: (a: string) => void; nurInhalte?: boolean }) {
   const params = useSearchParams();
   const wunsch = start ?? params.get('a') ?? undefined;
-  const [lokal, setLokal] = useState<Unter>(UNTER.find(u => u.id === wunsch)?.id ?? 'uebersicht');
+  const reiter = nurInhalte ? UNTER.filter(u => marketingAnsichtUnterBrevo(u.id)) : UNTER;
+  const vorgabe: Unter = nurInhalte ? BREVO_MARKETING_START : 'uebersicht';
+  const [lokal, setLokal] = useState<Unter>(reiter.find(u => u.id === wunsch)?.id ?? vorgabe);
   // Die Ansicht steht in der Adresse — Zurück im Browser und Links führen wieder genau hierher (auch zurück zur Übersicht).
-  const unter: Unter = onAnsicht ? UNTER.find(u => u.id === wunsch)?.id ?? 'uebersicht' : lokal;
+  const unter: Unter = onAnsicht ? reiter.find(u => u.id === wunsch)?.id ?? vorgabe : (reiter.some(u => u.id === lokal) ? lokal : vorgabe);
   const waehle = (u: Unter) => { setLokal(u); onAnsicht?.(u); };
   const zuKampagne = (segmentId: string) => {
     try { sessionStorage.setItem(KAMPAGNE_SEGMENT_SCHLUESSEL, segmentId); } catch { /* ohne Speicher öffnet der Planer leer */ }
@@ -104,7 +111,7 @@ export function Marketing({ api, zuKontakt, start, onAnsicht }: { api: CrmApi; z
     setStartAktiv(!uebersprungen && !einstellungAus(api.crm.stand).positionierung.trim() && !(api.crm.stand.beitraege ?? []).length);
   }, [api.crm, startAktiv]);
   const startBeenden = (merken: boolean) => { setStartAktiv(false); if (merken) { try { sessionStorage.setItem(START_SCHLUESSEL, '1'); } catch { /* egal */ } } };
-  const liste = UNTER.map(u => ({ id: u.id, label: `${n[u.id] ? `${u.label} ${n[u.id]}` : u.label}${fuerMich[u.id] ? ` · ${fuerMich[u.id]} für dich` : ''}${u.id === 'anfragen' && offeneAnfragen ? ` · ${offeneAnfragen} offen` : ''}${u.id === 'social' && socialFreigabe ? ` · ${socialFreigabe} zur Freigabe` : ''}` }));
+  const liste = reiter.map(u => ({ id: u.id, label: `${n[u.id] ? `${u.label} ${n[u.id]}` : u.label}${fuerMich[u.id] ? ` · ${fuerMich[u.id]} für dich` : ''}${u.id === 'anfragen' && offeneAnfragen ? ` · ${offeneAnfragen} offen` : ''}${u.id === 'social' && socialFreigabe ? ` · ${socialFreigabe} zur Freigabe` : ''}` }));
   const fuehrt = verantwortlich('marketing');
 
   return (
