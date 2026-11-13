@@ -36,6 +36,7 @@ import { ladeStand as ladeTelegram, chatsFuerPerson, telegramKonfiguriert } from
 import { botenKanalFuer, botenEingerichtet } from '@/lib/zoe/an-person';
 import { planWochenziele } from '@/lib/crm/planung-server';
 import { brevoVerlaufMischen, BREVO_LINK } from '@/lib/brevo/traktion';
+import { massnahmenFuer } from '@/lib/brevo/massnahmen-server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -110,7 +111,8 @@ export async function GET(req: Request) {
     // Brevo (13.11., Paket B): der Verlauf je Kennzahl aus den Brevo-Tagen; ohne Schalter unverändert.
     indexVerlauf: quellen.brevo ? { ...indexVerlauf, verlauf: brevoVerlaufMischen(indexVerlauf.verlauf, quellen.brevo) } : indexVerlauf,
     crmQuelle: quellen.brevo ? 'brevo' : 'make',
-    ...(quellen.brevo ? { brevo: { letzterErfolg: quellen.brevo.letzterErfolg ?? null, zustand: quellen.brevo.zustand ?? 'nie', tage: quellen.brevo.tage.length, link: BREVO_LINK } } : {}),
+    // „n Maßnahmen offen“ je Kennzahl (nur Zahlen, Sicht der Person — lib/brevo/massnahmen-server.ts).
+    ...(quellen.brevo ? { brevo: { letzterErfolg: quellen.brevo.letzterErfolg ?? null, zustand: quellen.brevo.zustand ?? 'nie', tage: quellen.brevo.tage.length, link: BREVO_LINK, massnahmen: await massnahmenFuer(ich).catch(() => ({})) } } : {}),
     verlauf,
     scoreboard: wochenScoreboard(kontakte, crm, heute, 8, plan),
     planWoche: plan,

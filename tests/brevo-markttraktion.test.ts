@@ -86,7 +86,7 @@ describe('Traktions-Index mit und ohne Brevo (rein)', () => {
     expect(v.map(p => p.tag)).toEqual([tagVor(1), HEUTE]);
     expect(v[0]).toMatchObject({ index: 50, werte: { sql_30: 5 } });
     expect(v[1]).toMatchObject({ index: null, werte: { sql_30: 7 } });
-    expect(v[1].werte.marketing_anteil).toBeCloseTo(40);
+    expect((v[1].werte as Record<string, number | null>).marketing_anteil).toBeCloseTo(40);
   });
 });
 
@@ -179,5 +179,71 @@ describe('Sicht: wer sieht die Kennzahlen aus Brevo', () => {
     const fremd = await rufe(GET as H, '/api/crm/traktion', 'fremd');
     expect(fremd.status).toBe(403);
     expect(fremd.text).not.toContain('Brevo');
+  });
+});
+
+describe('Navigation unter Brevo (rein)', () => {
+  it('alte Adressen der Kartei führen auf die Kennzahlen-Seite mit Hinweis — Überblick, Events und ein bestehendes Angebot bleiben', async () => {
+    const { brevoUmleitung, BREVO_KENNZAHLEN_HINWEIS } = await import('../lib/brevo/sicht');
+    for (const s of ['kontakte', 'firmen', 'deals', 'followup', 'qualifizierung', 'marketing', 'angebot']) expect(brevoUmleitung({ s }), s).toBe(BREVO_KENNZAHLEN_HINWEIS);
+    expect(brevoUmleitung({ s: 'sales' }), 'alter Reiter Sales').toBe(BREVO_KENNZAHLEN_HINWEIS);
+    expect(brevoUmleitung({ s: 'angebot', k: 'ang-1' }), 'bestehendes Angebot lesen').toBeNull();
+    expect(brevoUmleitung({})).toBeNull();
+    expect(brevoUmleitung({ s: 'ueberblick' })).toBeNull();
+    expect(brevoUmleitung({ s: 'event' })).toBeNull();
+    expect(brevoUmleitung({ s: 'besuche' })).toBeNull();
+  });
+
+  it('das Menü der Markttraktion zeigt unter Brevo nur Überblick und Events — ohne Schalter alles wie bisher', async () => {
+    const { MARKTTRAKTION_WERKZEUG, werkzeugKontext, werkzeugPunkte } = await import('../lib/make-one/werkzeuge');
+    const ohne = werkzeugPunkte(MARKTTRAKTION_WERKZEUG, werkzeugKontext('/os/markttraktion', '', false, { space: 'business' })).map(p => p.id);
+    const mit = werkzeugPunkte(MARKTTRAKTION_WERKZEUG, werkzeugKontext('/os/markttraktion', '', false, { space: 'business', crmBrevo: true })).map(p => p.id);
+    expect(ohne.length).toBeGreaterThan(4);
+    expect(ohne).toContain('kontakte');
+    expect(mit).toEqual(['ueberblick', 'events']);
+    expect(werkzeugPunkte(MARKTTRAKTION_WERKZEUG, werkzeugKontext('/os/markttraktion', '', false, { crmBrevo: true }), 'fuss')).toEqual([]);
+    expect(MARKTTRAKTION_WERKZEUG.automation?.sichtbar?.(werkzeugKontext('/os/markttraktion', '', false, { crmBrevo: true }))).toBe(false);
+  });
+
+  it('Schnellsuche ohne Netzwerken, Handy-Leiste höchstens fünf Einträge ohne Netzwerken', async () => {
+    const { SEITEN_SUCHE, seitenFuer } = await import('../lib/make-one/seiten');
+    const { HANDY_LEISTE_BREVO } = await import('../lib/brevo/sicht');
+    expect(seitenFuer(SEITEN_SUCHE, { nurBusiness: false }).some(s => s.id === 'netzwerken')).toBe(true);
+    expect(seitenFuer(SEITEN_SUCHE, { nurBusiness: false, crmBrevo: true }).some(s => s.id === 'netzwerken')).toBe(false);
+    expect(seitenFuer(SEITEN_SUCHE, { nurBusiness: false, crmBrevo: true }).length).toBe(seitenFuer(SEITEN_SUCHE, { nurBusiness: false }).length - 1);
+    expect(HANDY_LEISTE_BREVO.length).toBeLessThanOrEqual(5);
+    expect(HANDY_LEISTE_BREVO).not.toContain('Netzwerken');
+  });
+});
+
+describe('Verbesserung planen (rein)', () => {
+  it('eine rote Kennzahl wird eine Aufgabe, ein Meilenstein oder ein Ziel — Business, Marke im Text, keine Personen', async () => {
+    const { massnahmeAnfrage, massnahmeMarke, verbesserbar } = await import('../lib/brevo/massnahme');
+    const kz = { id: 'sql_30', label: 'Neue SQL · 30 Tage', ampel: 'rot' as const, anzeige: '2' };
+    const a = massnahmeAnfrage('aufgabe', kz, 'egal');
+    expect(a).toMatchObject({ url: '/api/tasks/create', method: 'POST', body: { title: 'Neue SQL · 30 Tage verbessern', space: 'business', priority: 'high' } });
+    expect(String(a.body.description)).toContain(massnahmeMarke('sql_30'));
+    const m = massnahmeAnfrage('meilenstein', kz, 'ms-1');
+    expect(m).toMatchObject({ url: '/api/state/meilensteine', method: 'PATCH' });
+    expect((m.body.ops as { eintrag: Record<string, unknown> }[])[0].eintrag).toMatchObject({ id: 'ms-1', space: 'business' });
+    const z = massnahmeAnfrage('ziel', kz, 'z-1');
+    expect(z).toMatchObject({ url: '/api/state/ziele', method: 'PATCH', body: { horizont: 'quartal' } });
+    expect(String((z.body.ops as { eintrag: { notiz: string } }[])[0].eintrag.notiz)).toContain('[kennzahl:sql_30]');
+    expect(() => massnahmeAnfrage('aufgabe', { ...kz, id: 'x y' }, 'a')).toThrow();
+    expect(verbesserbar('rot') && verbesserbar('gelb')).toBe(true);
+    expect(verbesserbar('gruen') || verbesserbar('grau')).toBe(false);
+  });
+
+  it('„n Maßnahmen offen“ zählt nur Offenes je Kennzahl', async () => {
+    const { massnahmenZaehlen, massnahmenText } = await import('../lib/brevo/massnahme');
+    const n = massnahmenZaehlen({
+      aufgaben: [{ description: 'x [kennzahl:sql_30]', offen: true }, { description: '[kennzahl:sql_30]', offen: false }, { description: 'ohne', offen: true }],
+      meilensteine: [{ messlatte: '[kennzahl:sql_30] und [kennzahl:win_rate]', erledigt: false }, { messlatte: '[kennzahl:win_rate]', erledigt: true }],
+      ziele: [{ notiz: '[kennzahl:gespraeche]' }],
+    });
+    expect(n).toEqual({ sql_30: 2, win_rate: 1, gespraeche: 1 });
+    expect(massnahmenText(1)).toBe('1 Maßnahme offen');
+    expect(massnahmenText(3)).toBe('3 Maßnahmen offen');
+    expect(massnahmenText(0)).toBeNull();
   });
 });

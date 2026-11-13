@@ -49,7 +49,9 @@ const PRIO = { 1: LEUCHT.kritisch, 2: LEUCHT.achtung, 3: LEUCHT.puls, 4: C.inkDi
 
 interface HeadKurz { id: Welt; name: string; verantwortlich: string; offen: number; status: 'ruhig' | 'beobachten' | 'handeln' | null; zeit: string | null; zusammenfassung: string | null }
 /** Die Antwort von /api/crm/traktion — Überblick und Auswertung lesen dieselbe Form. */
-export interface TraktionDaten { heute: string; ich: string; fuerDich: FuerDich[]; fluss?: FlussReihe; teamFeed: TeamEreignis[]; traktion: Traktion; index: IndexErgebnis; indexVerlauf: IndexVerlauf; uebergaben: Uebergabe[]; befunde: Befund[]; heads: HeadKurz[]; bestand: Record<string, number> }
+export interface TraktionDaten { heute: string; ich: string; fuerDich: FuerDich[]; fluss?: FlussReihe; teamFeed: TeamEreignis[]; traktion: Traktion; index: IndexErgebnis; indexVerlauf: IndexVerlauf; uebergaben: Uebergabe[]; befunde: Befund[]; heads: HeadKurz[]; bestand: Record<string, number>;
+  /** Brevo (13.11., Paket B): nur gesetzt, wenn Brevo das CRM führt — Stand des Abgleichs und offene Maßnahmen je Kennzahl (nur Zahlen). */
+  crmQuelle?: 'make' | 'brevo'; brevo?: { letzterErfolg: string | null; zustand: string; tage: number; link: string; massnahmen?: Record<string, number> } }
 type Daten = TraktionDaten;
 
 const leise = { background: 'none', border: 'none', color: C.inkLeise, cursor: 'pointer', fontSize: TYP.bedien, padding: 0 } as const;

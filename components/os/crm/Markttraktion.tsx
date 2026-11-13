@@ -57,6 +57,9 @@ import { Formulare } from './formulare/Formulare';
 import { Website } from './website/Website';
 import { BereichAutomationen } from '../werkzeug/BereichAutomationen';
 import { MARKTTRAKTION_WERKZEUG } from '@/lib/make-one/werkzeuge';
+import { useCrmQuelle } from '../brevo/useCrmQuelle';
+import { BrevoKennzahlen } from '../brevo/BrevoKennzahlen';
+import { BREVO_HINWEIS_PARAM, BREVO_HINWEIS_WERT } from '@/lib/brevo/sicht';
 
 // Die dritte Ebene (Reiter in der Seite): Deals und Follow-up hier, Events als EINE Zeile (Adressen in `EVENTS_REITER`); Qualifizierung, Marketing,
 // Planung und Stammdaten tragen ihre Reiter selbst.
@@ -159,7 +162,10 @@ export function MarkttraktionSeite() {
   const zuAkte = (id: string) => gehe('kontakte', 'akte', id);
   // „+ Angebot“ (22.10., statt des Schnellknopfs): steht im Kopf, solange eine Person, eine Firma oder ein Deal offen ist, und nimmt sie mit
   // (08.10., Woche 2 · 3.15). In den Runden trägt `k` eine Kampagne — dort kein „+ Angebot“.
-  const angebotBezug = !!kParam && !runde && (bereich === 'kontakte' || bereich === 'firmen' || (bereich === 'deals' && ansicht === 'akte'));
+  // Brevo (13.11., Paket B): führt Brevo das CRM, entstehen Angebote dort — kein „+ Angebot“ (die Seite leitet serverseitig ohnehin um).
+  const crmQuelle = useCrmQuelle(); // null = noch unbekannt (ein kurzer Abruf)
+  const crmBrevo = crmQuelle === 'brevo';
+  const angebotBezug = !crmBrevo && !!kParam && !runde && (bereich === 'kontakte' || bereich === 'firmen' || (bereich === 'deals' && ansicht === 'akte'));
   const neuesAngebot = () => { router.push(angebotVonHier(bereich, ansicht, kParam), { scroll: false }); nachOben(); };
   // Reiter (28.09.: Über · Aktivitäten · Umsatz · Daten): `t` und `u` in der Adresse, Wechsel ersetzt den Eintrag;
   // „Über“ steht nicht in der Adresse. Ein Anker (#akt-…) springt im Reiter Aktivitäten zur Quelle.
@@ -238,7 +244,9 @@ export function MarkttraktionSeite() {
       {mitlaeufer}
 
       {/* Antwort zuerst (11.10.): „Für dich“ und was zu tun ist oben — die Index-Kennzahlen (oft noch „fehlt“) als Hintergrund darunter. */}
-      {bereich === 'ueberblick' && <Ueberblick api={api} zuBereich={zuBereich} />}
+      {/* Brevo (13.11., Paket B): der Überblick IST dann die Kennzahlen-Seite — Index aus Brevo, Abgleich, „Verbesserung planen“. */}
+      {bereich === 'ueberblick' && crmBrevo && <BrevoKennzahlen hinweis={params.get(BREVO_HINWEIS_PARAM) === BREVO_HINWEIS_WERT} />}
+      {bereich === 'ueberblick' && crmQuelle === 'make' && <Ueberblick api={api} zuBereich={zuBereich} />}
       {bereich === 'ueberblick' && <IndexStreifen ids={STREIFEN.markttraktion} titel="Business-Score · Markttraktion" />}
 
       {/* Auswertung (22.10., eigener Punkt): der Flow vom Kontakt zum Kunden und alle Kennzahlen — die alte Adresse deals&a=auswertung zeigt dasselbe. */}

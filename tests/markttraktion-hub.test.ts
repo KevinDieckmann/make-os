@@ -196,7 +196,7 @@ describe('Die Seite — Hub statt Reiterzeile', () => {
   });
   it('„+ Angebot“ im Kopf, solange Kontakt, Firma oder Deal offen sind — nimmt sie mit; nie in den Runden', () => {
     expect(v).toContain('angebotVonHier(bereich, ansicht, kParam)');
-    expect(v).toMatch(/angebotBezug = !!kParam && !runde && \(bereich === 'kontakte' \|\| bereich === 'firmen' \|\| \(bereich === 'deals' && ansicht === 'akte'\)\)/);
+    expect(v).toMatch(/angebotBezug = !crmBrevo && !!kParam && !runde && \(bereich === 'kontakte' \|\| bereich === 'firmen' \|\| \(bereich === 'deals' && ansicht === 'akte'\)\)/);
     expect(v).toContain('{angebotBezug && <Knopf onClick={neuesAngebot}');
   });
   it('Events in EINER Reiterzeile (keine vierte Ebene), Deals ohne Auswertungs-Reiter, kein Puls mehr', () => {
