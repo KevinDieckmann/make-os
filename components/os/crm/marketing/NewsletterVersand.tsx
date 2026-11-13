@@ -26,7 +26,7 @@ const post = async (url: string, body: unknown): Promise<{ status: number; d: Re
   return { status: r.status, d: await r.json().catch(() => null) as Record<string, unknown> | null };
 };
 const fehlerVon = (d: Record<string, unknown> | null, sonst: string) => (typeof d?.fehler === 'string' ? d.fehler : typeof d?.error === 'string' ? d.error : sonst);
-const neueAnfrageId = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `nl-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`);
+const neueAnfrageId = (): string => crypto.randomUUID(); // wie VorlageSenden — nie Zeit/Math.random als Kennung (tests/kennungen.test.ts)
 
 /** Abgleich, Test-Mail und „Jetzt versenden“ — nur für eine Ausgabe mit Entwurf in Brevo, die noch nicht versendet ist. */
 export function NewsletterVersand({ a, melde, laden }: { a: NewsletterAusgabe; melde: (t: string) => void; laden: () => Promise<unknown> }) {
