@@ -20,6 +20,7 @@ import type { BrevoAufbau, BrevoZustand } from '@/lib/brevo/abgleich';
 import type { BrevoListe, BrevoDealFeld } from '@/lib/brevo/auswahl';
 import { BREVO_LINK } from '@/lib/brevo/traktion';
 import { BREVO_GEAENDERT } from './useCrmQuelle';
+import { RM_ART_TEXT, type RmArt } from '@/lib/brevo/rueckmeldung-text';
 
 interface Lage {
   konfiguriert: boolean; fehlt: string[]; laeuft: boolean; zustand: BrevoZustand; letzterErfolg: string | null; fehler: string | null;
@@ -28,6 +29,8 @@ interface Lage {
   schreiben?: boolean; ausgang?: { offen: number; gescheitert: number; gesendet: number; entfallen: number };
   /** Prüfung 13.11. (B5): gemeinsames Stundenfenster aller schreibenden Aufrufe an Brevo (nur Zahlen). */
   schreibBudget?: { grenze: number; genutzt: number; frei: number; abgewiesen: number; neuAb: string | null };
+  /** Rückmeldungen zu versendeten Mails (13.11.) — nur Zähler, nie Adressen. */
+  rueckmeldung?: { zaehler: Partial<Record<RmArt, number>>; kontakte: number; ohneKontakt: number; letzteAm: string | null; letzteArt: RmArt | null; wartend: number; tokenGesetzt: boolean; abgelehnt: number };
 }
 interface Auswahl { listen: BrevoListe[]; dealFelder: BrevoDealFeld[]; konten: { id: string; name: string }[]; aufbau: BrevoAufbau | null; fehler?: string }
 
@@ -154,6 +157,7 @@ export function BrevoKarte({ i = 0 }: { i?: number }) {
           {l.zustand === 'abgelehnt' && <Hinweis art="kritisch" titel="Schlüssel erneuern">Brevo lehnt den API-Schlüssel ab. {betreiber ? <>Neuen Schlüssel in Brevo erzeugen und <code style={{ fontFamily: SCHRIFT.mono }}>deploy/brevo-verbinden.sh</code> erneut ausführen.</> : 'Den neuen Schlüssel trägt der Betreiber eurer Instanz ein.'}</Hinweis>}
           {l.zustand !== 'abgelehnt' && l.fehler && <Hinweis art="achtung">{l.fehler}</Hinweis>}
           <div style={{ fontSize: TYP.bedien, color: C.inkDim }}>Letzter Abgleich: {zeit(l.letzterErfolg)} · CRM führt: <strong style={{ color: C.ink }}>{l.einstellungen.crmQuelle === 'brevo' ? 'Brevo' : 'MAKE OS (eigene Kartei)'}</strong></div>
+          {l.rueckmeldung?.tokenGesetzt && <Rueckmeldungen r={l.rueckmeldung} />}
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
             <Knopf onClick={abgleichen} aus={laeuft || l.laeuft}>{laeuft || l.laeuft ? 'Gleicht ab …' : 'Jetzt abgleichen'}</Knopf>
             <Knopf leise href={BREVO_LINK} ariaLabel="Brevo in neuem Tab öffnen">In Brevo öffnen</Knopf>
@@ -176,6 +180,18 @@ export function BrevoKarte({ i = 0 }: { i?: number }) {
       )}
       {dialog}
     </Karte>
+  );
+}
+
+/** Rückmeldungen zu versendeten Mails (13.11.): letzte Rückmeldung + Zähler je Art — nur Zahlen. */
+function Rueckmeldungen({ r }: { r: NonNullable<Lage['rueckmeldung']> }) {
+  const teile = (['zugestellt', 'geoeffnet', 'geklickt', 'hard', 'soft', 'spam', 'abmeldung'] as const).filter(a => (r.zaehler[a] ?? 0) > 0).map(a => `${r.zaehler[a]} ${RM_ART_TEXT[a]}`);
+  return (
+    <div style={{ fontSize: TYP.bedien, color: C.inkDim, lineHeight: 1.6 }}>
+      Mail-Rückmeldungen: {r.letzteAm ? <>letzte {zeit(r.letzteAm)}{r.letzteArt ? ` (${RM_ART_TEXT[r.letzteArt]})` : ''}</> : 'noch keine — Webhook in Brevo einrichten'}
+      {teile.length > 0 && <div style={{ color: C.inkLeise }}>{teile.join(' · ')}{r.ohneKontakt ? ` · ${r.ohneKontakt} ohne Kontakt` : ''}{r.wartend ? ` · ${r.wartend} wartend` : ''}</div>}
+      {r.abgelehnt > 0 && <div style={{ color: LEUCHT.achtung }}>{r.abgelehnt} Aufrufe mit falschem Token seit dem Start</div>}
+    </div>
   );
 }
 

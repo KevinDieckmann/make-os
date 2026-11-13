@@ -992,6 +992,17 @@ const REGISTER_EINTRAEGE: readonly SpeicherEintrag[] = [
     art15: 'Kontakt-Auskunft (Art. 15) zählt die Aufträge der Person (weitere Speicher); was in Brevo liegt, zeigt Brevo',
     loeschfrist: '30 Tage nach Erledigung bzw. Anlage (Morgenlauf, Schritt „brevo-ausgang“, `ausgangFristLauf`); Art. 17 sofort',
   }),
+  // Brevo-Rückmeldungen (13.11., lib/brevo/rueckmeldung*.ts): Webhook Brevo → MAKE OS (zugestellt, geöffnet, geklickt, Bounce, Spam, Abmeldung).
+  mit(E('brevo-rueckmeldungen', 'Rückmeldungen aus Brevo je Kontakt-Kennung: die jüngsten Mails (höchstens 30) mit Brevo-Message-/Kampagnen-/Vorlagen-Kennung, Kampagnen-Name und dem ersten Tag je Stufe (zugestellt, geöffnet, geklickt, verzögert, unzustellbar, blockiert, Spam, abgemeldet); dazu Zähler je Art (nur Zahlen) und `gesehen` (nur Fingerabdrücke der Ereignisse, 30 Tage, Idempotenz). Nie Adressen, Betreff, Links oder IP. Art. 17: Eintrag der Person raus (lib/crm/person-weitere.ts).'), {
+    rechtsgrundlage: 'Art. 6 Abs. 1 lit. f DSGVO (Zustellbarkeit und Wirkung der eigenen Mails prüfen, Rückläufer erkennen) bzw. lit. c i. V. m. Art. 21 Abs. 3 DSGVO und § 7 UWG (Abmeldung/Spam-Beschwerde sofort als Werbesperre beachten)',
+    art15: 'Kontakt-Auskunft (Art. 15) zählt den Eintrag der Person (weitere Speicher); die Akte zeigt die Stufen der jüngsten Mails (GET /api/brevo/rueckmeldung/kontakt)',
+    loeschfrist: 'Mails 365 Tage nach dem ersten Ereignis, `gesehen` 30 Tage (bei jedem Abarbeiten, `standAufraeumen`); Art. 17 sofort',
+  }),
+  mit(E('brevo-rueckmeldung-eingang', 'Eingangs-Schlange der Brevo-Rückmeldungen: je Ereignis Fingerabdruck, Art, E-Mail-Adresse (zum Zuordnen), Brevo-Message-/Kampagnen-/Vorlagen-Kennung, Kampagnen-Name, Zeitpunkt — nur bis zum Abarbeiten (Sekunden bis wenige Minuten, Rückfall Takt). Art. 17: wartende Ereignisse der Person raus.'), {
+    rechtsgrundlage: 'Art. 6 Abs. 1 lit. f DSGVO bzw. lit. c i. V. m. Art. 21 Abs. 3 DSGVO (wie brevo-rueckmeldungen) — Zwischenablage, damit keine Meldung von Brevo verloren geht',
+    art15: 'Kontakt-Auskunft (Art. 15) zählt wartende Ereignisse der Person (weitere Speicher)',
+    loeschfrist: 'bis zum Abarbeiten (nach `after` bzw. im nächsten Takt); Art. 17 sofort',
+  }),
   K('finanzchef-einstellung', 'Einstellungen des Finanzchefs.'),
   K('performance--*', 'Wachstums-Score je Person (Zahlen) — Altbestand, wird seit 21.10. nicht mehr geschrieben.'),
   K('flaeche', 'Anordnung der Flächen (Erstkonto).'),
@@ -1051,7 +1062,7 @@ const IN_BUSINESS: readonly string[] = [
   'buchungs-regeln--*',
   // Kartei-Pflicht und Markttraktion (die Kartei selbst steht unter GEMISCHT — Entscheidungsfrage 2 im Plan)
   'crm-import-konflikte', 'crm-import-laeufe--*', 'crm-sperrliste--*', 'crm-loeschprotokoll', 'kennung-alias--*', 'datenschutz-migration',
-  'netzwerk', 'kunden', 'stammdaten', 'prospects', 'crm-signale', 'crm-scoring', 'kampagnen-vorlagen--*', 'event-vorlagen--*', 'markttraktion-planung--*', 'social--*', 'social-verbindungen--*', 'social-lauf--*', 'social-linkedin-zustand', 'social-instagram-zustand', 'social-medien-links', 'social-community--*', 'social-werkstatt--*', 'produkt-treppe--*', 'traktion-verlauf', 'brevo-kennzahlen', 'brevo-einstellungen', 'brevo-gewonnen--*', 'brevo-ausgang', 'brevo-schreibbudget', 'brevo-vorlagen', 'uebergabe-journal--*', 'events-geloescht',
+  'netzwerk', 'kunden', 'stammdaten', 'prospects', 'crm-signale', 'crm-scoring', 'kampagnen-vorlagen--*', 'event-vorlagen--*', 'markttraktion-planung--*', 'social--*', 'social-verbindungen--*', 'social-lauf--*', 'social-linkedin-zustand', 'social-instagram-zustand', 'social-medien-links', 'social-community--*', 'social-werkstatt--*', 'produkt-treppe--*', 'traktion-verlauf', 'brevo-kennzahlen', 'brevo-einstellungen', 'brevo-gewonnen--*', 'brevo-ausgang', 'brevo-schreibbudget', 'brevo-vorlagen', 'brevo-rueckmeldungen', 'brevo-rueckmeldung-eingang', 'uebergabe-journal--*', 'events-geloescht',
   'netzwerken-erfassungen--*', 'visitenkarten--*', 'buchung--*', 'angebot-formular--*', 'vertrag-vorlagen--*', 'vertraege--*', 'check-sitzungen', 'check-einstellungen', 'newsletter-anmeldungen', 'website-eingang', 'newsletter-einstellungen', 'kontaktformular-einstellungen', 'bausteine-einstellungen', 'website-inhalt', 'baustein-bestellungen', 'head-*', 'heads-replay-*', 'content-entwuerfe', 'delegation-runde',
   // Wissen der Business-Heads, Fokus · Business je Haushalt und je Person (10.10.)
   'agenten-wissen--*', 'fokus-business--*', 'fokus-eigen-business--*',

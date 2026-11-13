@@ -426,6 +426,32 @@ export function verarbeitungBrevoNachtragen(vorhanden: readonly Verarbeitung[], 
   return vorhanden.some(v => v.id === VV_BREVO_ID) ? [...vorhanden] : [...vorhanden, verarbeitungBrevo(jetzt)];
 }
 
+// ── Verarbeitung „Rückmeldungen aus Brevo“ (13.11., Webhook) — idempotent nachgetragen, sobald Brevo eingerichtet ist ──
+// Kevin 13.11.: „CRM bleibt in MAKE OS, Brevo ist nur noch Versand.“ Brevo meldet je versendeter Mail zurück (zugestellt, geöffnet, geklickt,
+// Bounce, Spam, Abmeldung); MAKE OS ordnet über die Adresse der Kartei zu (lib/brevo/rueckmeldung.ts). Hinweis, keine Rechtsberatung.
+
+export const VV_BREVO_RUECKMELDUNG_ID = 'vv-brevo-rueckmeldungen';
+
+export function verarbeitungBrevoRueckmeldung(jetzt: string): Verarbeitung {
+  return {
+    id: VV_BREVO_RUECKMELDUNG_ID, name: 'Rückmeldungen aus Brevo (Zustellung, Öffnung, Abmeldung)',
+    zweck: 'Zustellbarkeit und Wirkung der eigenen Mails (Transaktion und Newsletter) sehen, Rückläufer erkennen („Adresse prüfen“) und Abmeldungen sowie Spam-Beschwerden sofort als Werbesperre beachten',
+    personen: 'Empfänger von Mails, die MAKE OS über Brevo versendet (Kontakte der Kartei, Newsletter-Abonnenten)',
+    daten: 'Je Ereignis von Brevo: Art, E-Mail-Adresse (nur zum Zuordnen, bis zum Abarbeiten), Message-/Kampagnen-/Vorlagen-Kennung, Kampagnen-Name, Zeitpunkt. Gespeichert je Kontakt-Kennung: erster Tag je Stufe der jüngsten 30 Mails; am Kontakt Rückläufer (Adresse, Tag) bzw. Werbesperre mit Widerruf; Zähler je Art. Nie Betreff, Links, IP oder Gerät',
+    rechtsgrundlage: 'Art. 6 Abs. 1 lit. f DSGVO (Zustellbarkeit, eigene Wirkungsmessung) bzw. lit. c i. V. m. Art. 21 Abs. 3 DSGVO und § 7 UWG (Widerspruch sofort beachten)',
+    empfaenger: 'Brevo (Auftragsverarbeiter, liefert die Ereignisse); Hosting der Instanz; sehen nur Konten im Haushalt des Inhabers',
+    drittland: 'Brevo: Sitz und Unterauftragsverarbeiter nicht belegt — im AVV prüfen',
+    loeschfrist: 'Mail-Stufen 365 Tage nach dem ersten Ereignis, Fingerabdrücke der Ereignisse 30 Tage, Eingangs-Schlange bis zum Abarbeiten; Werbesperre und Rückläufer wie die Kartei; Art. 17 sofort',
+    toms: 'Webhook nur mit Token aus der Umgebung des Servers (zeitkonstant geprüft, falsche Aufrufe gedrosselt), ohne Token aus (404); Antwort ohne Daten; Zuordnung nur über eine eindeutige Adresse der Kartei, nie über Sammeladressen; Art.-18-Kontakte bekommen nur die Werbesperre; Änderungen am Kontakt im Änderungsprotokoll nur mit Kennung und Feldnamen; Bestände verschlüsselt',
+    verantwortlich: VERANTWORTLICH_EINRICHTUNG, stand: tagVon(jetzt), empfaengerIds: ['brevo', 'hetzner'],
+  };
+}
+
+/** „Rückmeldungen aus Brevo“ ergänzen, falls sie fehlt (vorhandene — auch von Hand geänderte — bleiben unverändert). */
+export function verarbeitungBrevoRueckmeldungNachtragen(vorhanden: readonly Verarbeitung[], jetzt: string): Verarbeitung[] {
+  return vorhanden.some(v => v.id === VV_BREVO_RUECKMELDUNG_ID) ? [...vorhanden] : [...vorhanden, verarbeitungBrevoRueckmeldung(jetzt)];
+}
+
 // ── Verarbeitung „E-Mail (Google Workspace)“ (03.10., gmail) — idempotent nachgetragen ──
 // Kevin 03.10.: Mails ziehen von IONOS zu Gmail; gelesen, zugeordnet und beantwortet wird in MAKE OS. Hinweis, keine Rechtsberatung —
 // anwaltlich gegenlesen.
@@ -984,7 +1010,7 @@ export function verzeichnisVervollstaendigen(vorhanden: readonly Verarbeitung[],
   // WHOOP (08.10.): sobald die App auf der Instanz eingerichtet ist (`whoopKonfiguriert`).
   if (opt.whoop) l = verarbeitungWhoopNachtragen(l, jetzt);
   // Brevo (13.11.): sobald der Schlüssel am Server liegt (`brevoKonfiguriert`).
-  if (opt.brevo) l = verarbeitungBrevoNachtragen(l, jetzt);
+  if (opt.brevo) l = verarbeitungBrevoRueckmeldungNachtragen(verarbeitungBrevoNachtragen(l, jetzt), jetzt);
   // ZOE auf WhatsApp (08.10.): sobald die ZOE-Nummer eingerichtet ist (`zoeWhatsappEingerichtet`).
   if (opt.zoeWhatsapp) l = verarbeitungZoeWhatsappNachtragen(l, jetzt);
   // Innovations-Check der Website (24.10.): sobald er eingeschaltet ist (`ladeCheckEinstellungen().aktiv`).
