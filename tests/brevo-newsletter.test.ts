@@ -162,7 +162,9 @@ describe('Verzeichnis und Empfänger nennen den Newsletter-Entwurf — und passe
     expect(v.rechtsgrundlage.length).toBeLessThanOrEqual(800);
     const { EMPFAENGER_START, empfaengerPruefen } = await import('@/lib/datenschutz/einrichtung');
     const b = EMPFAENGER_START.find(e => e.id === 'brevo')!;
-    expect(b.zweck).toMatch(/Kampagnen-Entwurf/);
+    expect(b.zweck).toMatch(/Newsletter-Entwürfe|Kampagnen-Entwurf/);
+    expect(b.zweck).toMatch(/Brevo-Vorlagen/);
+    expect(b.daten).toMatch(/messageId/);
     expect(empfaengerPruefen(b).ok).toBe(true);
   });
 });

@@ -273,12 +273,14 @@ describe('B8 · Register- und Verzeichnistext „Neuer Kunde“ nennen nur, was 
     expect(text).not.toMatch(/Ansprechpartner \(Name, E-Mail, Telefon, Position\)/);
     const { kontaktAus } = await import('@/lib/brevo/gewonnen');
     expect(Object.keys(kontaktAus({ email: 'a@example.invalid', attributes: { FIRSTNAME: 'Anna', LASTNAME: 'Beispiel', SMS: '+4930123', JOB_TITLE: 'GF' } }, '7') ?? {}).sort()).toEqual(['brevoId', 'email', 'nachname', 'vorname']);
-    const { verarbeitungBrevo, alteFassungenHeben } = await import('@/lib/crm/datenschutz');
+    const { verarbeitungBrevo, alteFassungenHeben, VV_BREVO_DATEN_F } = await import('@/lib/crm/datenschutz');
     const v = verarbeitungBrevo('2026-11-13T08:00:00.000Z');
     expect(v.daten).toContain('ein Ansprechpartner (Vorname, Nachname, E-Mail)');
     expect(v.daten).not.toContain('Telefon, Position');
     expect(v.daten.length).toBeLessThanOrEqual(800);
-    const alt = { ...v, daten: v.daten.replace('ein Ansprechpartner (Vorname, Nachname, E-Mail)', 'ein Ansprechpartner (Name, E-Mail, Telefon, Position)') };
+    // Die Fassung vor B8 (seit 13.11. spät steht der Daten-Text eigenständig — „Mail-Vorlagen“ kam dazu, die Ersetzung allein ergäbe keine alte Fassung).
+    expect(VV_BREVO_DATEN_F).toContain('ein Ansprechpartner (Name, E-Mail, Telefon, Position)');
+    const alt = { ...v, daten: VV_BREVO_DATEN_F };
     expect(alteFassungenHeben([alt])[0].daten).toBe(v.daten);
   });
 });
