@@ -5,6 +5,7 @@
 // Paket C: dazu alle 15 Min. „Deal gewonnen?“ (Rückfall ohne Webhook, `gewonnenAbgleich`) — nur mit Schalter „CRM in Brevo“ und einer
 // Stufe mit Bedeutung „gewonnen“; höchstens `BUDGET_JE_LAUF` Anfragen je Lauf.
 // Paket E: der Ausgang MAKE OS → Brevo (`ausgangImTakt`) — nur mit allen Schaltern, höchstens alle 2 Min., Budget je Stunde (lib/brevo/ausgang.ts).
+// Rückmeldungen (13.11.): Rückfall für die Eingangs-Schlange der Mail-Rückmeldungen (lib/brevo/rueckmeldung-server.ts) — jede Minute, nur wenn etwas liegt.
 
 import { brevoKonfiguriert } from './konfig';
 import { brevoAbgleichen, brevoAbgleichLaeuft, brevoFaellig, ladeBrevoStand } from './abgleich';
@@ -16,6 +17,8 @@ export async function brevoJobsImTakt(jetzt = Date.now()): Promise<{ gestartet: 
   if (!brevoKonfiguriert()) return { gestartet: false };
   const gewonnen = await gewonnenImTakt(jetzt).catch(() => false);
   const ausgang = await ausgangImTakt(jetzt);
+  // Rückmeldungen (13.11.): liegt etwas in der Eingangs-Schlange (z. B. `after` lief nicht), jetzt abarbeiten — im Hintergrund, wirft nie.
+  void import('./rueckmeldung-server').then(m => m.rueckmeldungenImTakt(new Date(jetzt))).catch(() => false);
   if (brevoAbgleichLaeuft()) return { gestartet: false, gewonnen, ausgang };
   const s = await ladeBrevoStand().catch(() => null);
   if (!brevoFaellig(s, jetzt)) return { gestartet: false, gewonnen, ausgang };
