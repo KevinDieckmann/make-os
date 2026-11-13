@@ -368,6 +368,32 @@ export function verarbeitungWhoopNachtragen(vorhanden: readonly Verarbeitung[], 
   return vorhanden.some(v => v.id === VV_WHOOP_ID) ? [...vorhanden] : [...vorhanden, verarbeitungWhoop(jetzt)];
 }
 
+// ── Verarbeitung „CRM in Brevo (Kennzahlen)“ (13.11., Paket A) — idempotent nachgetragen, sobald Brevo eingerichtet ist (`brevoKonfiguriert`) ──
+// Das CRM der Kundengewinnung läuft in Brevo; MAKE OS liest daraus nur Summen je Tag (lib/brevo/). Hinweis, keine Rechtsberatung — Sitz und
+// Unterauftragsverarbeiter von Brevo sind hier nicht belegt (Empfänger-Register „zu prüfen“).
+
+export const VV_BREVO_ID = 'vv-brevo';
+
+export function verarbeitungBrevo(jetzt: string): Verarbeitung {
+  return {
+    id: VV_BREVO_ID, name: 'CRM in Brevo (Kundengewinnung, Kennzahlen)',
+    zweck: 'Kontakte, Deals, Aufgaben und Kampagnen der Kundengewinnung in Brevo führen; MAKE OS holt daraus stündlich nur Kennzahlen (Summen je Tag) für die Markttraktion',
+    personen: 'Interessenten, Kunden und Ansprechpartner (in Brevo); Nutzer des Haushalts (Zuordnung Brevo-Nutzer → Konto, nur Kennungen)',
+    daten: 'In Brevo: Name, E-Mail, Telefon, Firma, Deals, Aufgaben, Kampagnen-Ereignisse (Öffnungen, Abmeldungen). In MAKE OS: nur Zahlen je Tag (z. B. neue SQL, gewichtete Pipeline, überfällige Aufgaben, Abmeldequote), Kennungen und Bezeichnungen der Pipelines/Stufen/Task-Typen, die Zuordnung Brevo-Nutzer → Konto — keine Kontakte, keine Namen, keine Inhalte; der API-Schlüssel nur in der Umgebung des Servers',
+    rechtsgrundlage: 'Art. 6 Abs. 1 lit. b DSGVO (Anbahnung und Durchführung von Verträgen) bzw. lit. f (Kundengewinnung, Interessenabwägung); Werbung nur mit Einwilligung bzw. nach § 7 UWG — geführt in Brevo',
+    empfaenger: 'Brevo (Auftragsverarbeiter, AVV ablegen); Hosting der Instanz; die Kennzahlen sehen nur Konten im Haushalt des Inhabers',
+    drittland: 'Brevo: Sitz und Unterauftragsverarbeiter nicht belegt — im AVV prüfen und im Empfänger-Register eintragen',
+    loeschfrist: 'Kennzahlen je Tag 400 Tage (fallen beim Abgleich heraus); Kontakte in Brevo nach den Löschfristen der Kundengewinnung — dort löschen',
+    toms: 'Zugang nur mit Anmeldung (zweiter Faktor), HTTPS, Bestände verschlüsselt auf der Platte, Schlüssel nur in der Umgebung des Servers und nur an api.brevo.com (keine Umleitungen), nur lesende Abfragen, höchstens 60 Anfragen je Lauf, Einstellungen nur der Inhaber',
+    verantwortlich: VERANTWORTLICH_EINRICHTUNG, stand: tagVon(jetzt), empfaengerIds: ['brevo', 'hetzner'],
+  };
+}
+
+/** Die Verarbeitung „CRM in Brevo“ ergänzen, falls sie fehlt (vorhandene — auch von Hand geänderte — bleiben unverändert). */
+export function verarbeitungBrevoNachtragen(vorhanden: readonly Verarbeitung[], jetzt: string): Verarbeitung[] {
+  return vorhanden.some(v => v.id === VV_BREVO_ID) ? [...vorhanden] : [...vorhanden, verarbeitungBrevo(jetzt)];
+}
+
 // ── Verarbeitung „E-Mail (Google Workspace)“ (03.10., gmail) — idempotent nachgetragen ──
 // Kevin 03.10.: Mails ziehen von IONOS zu Gmail; gelesen, zugeordnet und beantwortet wird in MAKE OS. Hinweis, keine Rechtsberatung —
 // anwaltlich gegenlesen.
@@ -909,7 +935,7 @@ export function verarbeitungBausteineNachtragen(vorhanden: readonly Verarbeitung
   return vorhanden.some(v => v.id === VV_BAUSTEINE_ID) ? [...vorhanden] : [...vorhanden, verarbeitungBausteine(jetzt)];
 }
 
-export function verzeichnisVervollstaendigen(vorhanden: readonly Verarbeitung[], jetzt: string, opt: { google?: boolean; icloud?: boolean; whatsapp?: boolean; whoop?: boolean; zoeWhatsapp?: boolean; zuliefererAus?: boolean; betreiber?: boolean; check?: boolean; social?: boolean; newsletter?: boolean; kontaktformular?: boolean; unterlagen?: boolean; bausteine?: boolean } = {}): { liste: Verarbeitung[]; geaendert: boolean } {
+export function verzeichnisVervollstaendigen(vorhanden: readonly Verarbeitung[], jetzt: string, opt: { google?: boolean; icloud?: boolean; whatsapp?: boolean; whoop?: boolean; brevo?: boolean; zoeWhatsapp?: boolean; zuliefererAus?: boolean; betreiber?: boolean; check?: boolean; social?: boolean; newsletter?: boolean; kontaktformular?: boolean; unterlagen?: boolean; bausteine?: boolean } = {}): { liste: Verarbeitung[]; geaendert: boolean } {
   let l: Verarbeitung[] = vorhanden.length ? [...vorhanden] : verarbeitungenStart(jetzt);
   l = verarbeitungenNachtragen(l, jetzt);
   l = verarbeitungenOrganisationNachtragen(l, jetzt);
@@ -919,6 +945,8 @@ export function verzeichnisVervollstaendigen(vorhanden: readonly Verarbeitung[],
   if (opt.whatsapp) l = verarbeitungWhatsappNachtragen(l, jetzt);
   // WHOOP (08.10.): sobald die App auf der Instanz eingerichtet ist (`whoopKonfiguriert`).
   if (opt.whoop) l = verarbeitungWhoopNachtragen(l, jetzt);
+  // Brevo (13.11.): sobald der Schlüssel am Server liegt (`brevoKonfiguriert`).
+  if (opt.brevo) l = verarbeitungBrevoNachtragen(l, jetzt);
   // ZOE auf WhatsApp (08.10.): sobald die ZOE-Nummer eingerichtet ist (`zoeWhatsappEingerichtet`).
   if (opt.zoeWhatsapp) l = verarbeitungZoeWhatsappNachtragen(l, jetzt);
   // Innovations-Check der Website (24.10.): sobald er eingeschaltet ist (`ladeCheckEinstellungen().aktiv`).

@@ -29,6 +29,7 @@ import { familieName } from '@/lib/familie/speicher';
 import { ladePostfaecher } from '@/lib/postfach/register';
 import { uebergabenName } from '@/lib/inbox/uebergaben-speicher';
 import { geteiltName, teamHaushalt, teamOhnePerson } from '@/lib/inbox/teilen-server';
+import { einstellungenLesen, einstellungenOhneKonto } from '@/lib/brevo/einstellungen';
 
 export const GELOESCHT = '[gelöscht]';
 
@@ -505,6 +506,12 @@ export async function kontoLoeschen(speicher: string, opt: { grabstein?: boolean
     if (!cur?.personen?.[speicher]) return cur as Obj;
     const { [speicher]: _weg, ...rest } = cur.personen; n = 1;
     return { ...cur, personen: rest };
+  }); return n; });
+  // Brevo (13.11.): die Zuordnung „Brevo-Nutzer → Konto“ verliert dieses Konto (nur Kennungen).
+  await nurWenn('brevo-einstellungen', async () => { let n = 0; await updateJson<Obj>('brevo-einstellungen', cur => {
+    if (!cur) return cur as unknown as Obj;
+    const r = einstellungenOhneKonto(einstellungenLesen(cur), speicher); n = r.n;
+    return n ? (r.neu as unknown as Obj) : cur;
   }); return n; });
   // Einwilligungs-Nachweis (Art. 9): die Ereignisse bleiben als Nachweis (nur anhängend), die Kennung der Person wird „[gelöscht]“.
   await nurWenn('gesundheit-einwilligungen', async () => { let n = 0; await updateJson<Obj>('gesundheit-einwilligungen', cur => {

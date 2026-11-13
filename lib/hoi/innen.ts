@@ -185,6 +185,7 @@ export async function innenLage(jetzt = new Date().toISOString()): Promise<Innen
     kampagnenMotor: await import('@/lib/crm/kampagnen-motor').then(m => m.kampagnenMotorLage(Date.parse(jetzt))).catch(() => null),
     zoeWhatsapp: await import('@/lib/zoe-whatsapp/lage').then(m => m.zoeWhatsappLage(Date.parse(jetzt))).catch(() => null),
     whoop: await import('@/lib/whoop/lage').then(m => m.whoopLage(Date.parse(jetzt))).catch(() => null),
+    brevo: await import('@/lib/brevo/lage').then(m => m.brevoLage(Date.parse(jetzt))).catch(() => null),
     medien: await import('@/lib/medien/hoi').then(m => m.medienLage()).catch(() => null),
     einrichtung: await (async () => {
       const [g, w, h, z] = await Promise.all([import('@/lib/google/verbindung'), import('@/lib/whatsapp/konfig'), import('@/lib/whoop/konfig'), import('@/lib/zoe-whatsapp/konfig')]);

@@ -160,3 +160,10 @@ export function quoteVon(e: BrevoEinstellungen, stufe: string): number | null {
 
 /** Gibt es mindestens eine Stufe dieser Kategorie? */
 export const hatKategorie = (e: BrevoEinstellungen, k: StufenKategorie): boolean => Object.values(e.stufen).some(z => z.kategorie === k);
+
+/** Konto gelöscht: Zuordnungen „Brevo-Nutzer → dieses Konto“ fallen weg (Konto löschen, lib/datenschutz/konto-daten.ts). Rein. */
+export function einstellungenOhneKonto(e: BrevoEinstellungen, speicher: string): { neu: BrevoEinstellungen; n: number } {
+  const bleibt = Object.entries(e.nutzer).filter(([, sp]) => sp !== speicher);
+  const n = Object.keys(e.nutzer).length - bleibt.length;
+  return { neu: n ? { ...e, nutzer: Object.fromEntries(bleibt) } : e, n };
+}

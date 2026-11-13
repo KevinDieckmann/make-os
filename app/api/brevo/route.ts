@@ -1,0 +1,83 @@
+// ─── Brevo — Kennzahlen aus dem CRM Brevo (13.11.2026, Paket A; BREVO_PLAN.md 1, 2, 4, 10) ───────────────────────────────────
+// MAKE OS holt aus Brevo NUR Summen je Tag (keine Personen, keine Namen, keine Inhalte). Diese Route zeigt den Zustand und die
+// Tageswerte, stößt einen Abgleich an und speichert die Einstellungen (Stufen-Zuordnung, Listen, Nutzer-Zuordnung).
+//   GET                                  Haushalt des Inhabers (wie /api/crm/traktion) — Zustand, Tageswerte, Kennzahlen, Einstellungen.
+//                                        Liest nur, nie der Schlüssel (nur die NAMEN fehlender Variablen).
+//   POST { aktion: 'abgleichen' }        Person im Haushalt (Dienstweg nur mit Person) — Lauf jetzt (nie in einer 429-/Fehler-Pause).
+//   POST { aktion: 'einstellungen', einstellungen, stand }   nur ein Inhaber per SITZUNG (Dienstweg 403) — Stand → 409.
+
+import { NextResponse } from 'next/server';
+import { jsonBegrenzt, jsonZuGross } from '@/lib/zugang/json-grenze';
+import { imHaushaltDesInhabers, nurInhaber, personDerSitzung, nurHaushalt, ohnePerson, nurDerInhaber } from '@/lib/zugang/tor';
+import { bauPruefen } from '@/lib/bau/pruefen';
+import { ladeKonten } from '@/lib/zugang/konten';
+import { imHaushaltDerInhaber } from '@/lib/zugang/inhaber';
+import { ladeCrm } from '@/lib/crm/speicher';
+import { brevoFehlt, brevoKonfiguriert } from '@/lib/brevo/konfig';
+import { ladeBrevoStand, brevoAbgleichen, brevoAbgleichLaeuft, type BrevoTag } from '@/lib/brevo/abgleich';
+import { ladeBrevoEinstellungen, speichereBrevoEinstellungen } from '@/lib/brevo/einstellungen-server';
+import { alsKpis } from '@/lib/brevo/kennzahlen';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+/** So viele Tage gehen höchstens an den Browser (der Bestand behält 400). */
+const TAGE_ANTWORT = 90;
+
+async function lage() {
+  const [stand, { einstellungen, stand: einstellungenStand }] = await Promise.all([ladeBrevoStand(), ladeBrevoEinstellungen()]);
+  const tage: BrevoTag[] = Object.keys(stand.tage).sort().slice(-TAGE_ANTWORT).map(t => stand.tage[t]);
+  const letzter = tage[tage.length - 1] ?? null;
+  const wertelisten = letzter ? await ladeCrm().then(c => c.wertelisten).catch(() => null) : null;
+  return {
+    ok: true,
+    konfiguriert: brevoKonfiguriert(),
+    fehlt: brevoFehlt(),
+    laeuft: brevoAbgleichLaeuft(),
+    zustand: stand.zustand,
+    letzterVersuch: stand.letzterVersuch ?? null,
+    letzterErfolg: stand.letzterErfolg ?? null,
+    fehler: stand.fehler ?? null,
+    pauseBis: stand.pauseBis ?? null,
+    anfragen: stand.anfragen ?? null,
+    aufbau: stand.aufbau ?? null,
+    tage,
+    kennzahlen: letzter ? alsKpis(letzter, wertelisten) : [],
+    einstellungen,
+    stand: einstellungenStand,
+  };
+}
+
+export async function GET(req: Request) {
+  if (!(await imHaushaltDesInhabers(req))) return nurHaushalt();
+  return NextResponse.json(await lage());
+}
+
+export async function POST(req: Request) {
+  let body: Record<string, unknown>;
+  try { body = (await jsonBegrenzt(req, 64 * 1024)) as Record<string, unknown>; }
+  catch (e) { return jsonZuGross(e) ?? NextResponse.json({ ok: false, fehler: 'Ungültige Anfrage.' }, { status: 400 }); }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return NextResponse.json({ ok: false, fehler: 'Ungültige Anfrage.' }, { status: 400 });
+
+  if (body.aktion === 'abgleichen') {
+    if (!(await imHaushaltDesInhabers(req))) return nurHaushalt();
+    const bau = bauPruefen(req); if (bau) return bau;
+    if (!brevoKonfiguriert()) return NextResponse.json({ ok: false, fehler: 'Brevo ist nicht eingerichtet.', fehlt: brevoFehlt() }, { status: 409 });
+    const r = await brevoAbgleichen({ erzwingen: true });
+    return NextResponse.json({ ...(await lage()), lauf: r });
+  }
+
+  if (body.aktion === 'einstellungen') {
+    const person = personDerSitzung(req);
+    if (!person || !(await imHaushaltDesInhabers(req))) return person ? nurHaushalt() : ohnePerson();
+    if (!(await nurInhaber(req))) return nurDerInhaber();
+    const bau = bauPruefen(req); if (bau) return bau;
+    const st = await ladeKonten();
+    const konten = st.konten.filter(k => imHaushaltDerInhaber(st, k.speicher)).map(k => k.speicher);
+    const r = await speichereBrevoEinstellungen(body.einstellungen, body.stand, konten);
+    if (!r.ok) return NextResponse.json({ ok: false, fehler: r.fehler, error: r.fehler, einstellungen: r.einstellungen, stand: r.stand }, { status: r.status });
+    return NextResponse.json({ ok: true, einstellungen: r.einstellungen, stand: r.stand });
+  }
+
+  return NextResponse.json({ ok: false, fehler: 'Unbekannte Aktion.' }, { status: 400 });
+}

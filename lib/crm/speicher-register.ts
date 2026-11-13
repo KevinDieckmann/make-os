@@ -969,6 +969,14 @@ const REGISTER_EINTRAEGE: readonly SpeicherEintrag[] = [
   K('kampagnen-vorlagen--*', 'Playbooks der Kampagnen je Haushalt: Abweichungen von den Vorgaben (Name, Texte, Kanal, Segment-Vorschlag als Kennung, Nachfass-Schritte) und eigene Kopien — Geschäftswissen, keine Personendaten (wer geändert hat, steht nur im Änderungsprotokoll); Rechtshinweise bleiben im Code.'),
   K('event-vorlagen--*', 'Vorlagen eigener Abende je Haushalt: Abweichungen von den Vorgaben (Name, Beschreibung, Uhrzeit, Plätze, Soll-Mischung, Ablauf, Checkliste, Budget-Posten ohne Beträge) und eigene Kopien — keine Personendaten.'),
   K('traktion-verlauf', 'Markttraktion-Kennzahlen je Tag (nur Zahlen).'),
+  // Brevo (13.11., Paket A, lib/brevo/): MAKE OS holt aus Brevo NUR Summen je Tag — keine Kontakte, keine Namen, keine Inhalte.
+  K('brevo-kennzahlen', 'Kennzahlen aus Brevo je Tag (nur Zahlen und Gründe „keine Daten“, 400 Tage), Abgleich-Zustand (Zeitpunkte, kurzer Fehlertext, Pause, Zahl der Anfragen, 8 Zeichen Fingerabdruck eines abgelehnten Schlüssels — nie der Schlüssel) und der Aufbau in Brevo (Kennungen und Bezeichnungen der Pipelines, Stufen und Task-Typen) für die Zuordnung — keine Personendaten.'),
+  mit(H('brevo-einstellungen', 'Einstellungen der Brevo-Anbindung (je Instanz, schreibt nur ein Inhaber): Pipeline, Zuordnung der Brevo-Stufen zu unseren Kategorien mit Quote, Herkunfts-Feld und Marketing-Werte, Gesprächs-Task-Typen, Listen-Kennungen, CRM-Quelle und die Zuordnung Brevo-Nutzer (Kennung) → Konto (Speichername) — nur Kennungen, keine Namen oder Adressen.'), {
+    rechtsgrundlage: 'Art. 6 Abs. 1 lit. b/f DSGVO (Beschäftigtendaten: § 26 BDSG) — Zuordnung der eigenen Brevo-Nutzer zu den Konten für Kennzahlen je Person; Dritte kommen nicht vor',
+    art15: 'Konten des Haushalts sehen die Zuordnung unter Markttraktion (GET /api/brevo); Konto löschen nimmt das Konto aus der Zuordnung (kontoLoeschen › einstellungenOhneKonto)',
+    loeschfrist: 'bis der Inhaber die Zuordnung ändert bzw. die Brevo-Anbindung entfernt (deploy/brevo-verbinden.sh --entfernen lässt den Bestand stehen; Löschen von Hand)',
+    kategorie: ['beschaeftigte'],
+  }),
   K('finanzchef-einstellung', 'Einstellungen des Finanzchefs.'),
   K('performance--*', 'Wachstums-Score je Person (Zahlen) — Altbestand, wird seit 21.10. nicht mehr geschrieben.'),
   K('flaeche', 'Anordnung der Flächen (Erstkonto).'),
@@ -1028,7 +1036,7 @@ const IN_BUSINESS: readonly string[] = [
   'buchungs-regeln--*',
   // Kartei-Pflicht und Markttraktion (die Kartei selbst steht unter GEMISCHT — Entscheidungsfrage 2 im Plan)
   'crm-import-konflikte', 'crm-import-laeufe--*', 'crm-sperrliste--*', 'crm-loeschprotokoll', 'kennung-alias--*', 'datenschutz-migration',
-  'netzwerk', 'kunden', 'stammdaten', 'prospects', 'crm-signale', 'crm-scoring', 'kampagnen-vorlagen--*', 'event-vorlagen--*', 'markttraktion-planung--*', 'social--*', 'social-verbindungen--*', 'social-lauf--*', 'social-linkedin-zustand', 'social-instagram-zustand', 'social-medien-links', 'social-community--*', 'social-werkstatt--*', 'produkt-treppe--*', 'traktion-verlauf', 'uebergabe-journal--*', 'events-geloescht',
+  'netzwerk', 'kunden', 'stammdaten', 'prospects', 'crm-signale', 'crm-scoring', 'kampagnen-vorlagen--*', 'event-vorlagen--*', 'markttraktion-planung--*', 'social--*', 'social-verbindungen--*', 'social-lauf--*', 'social-linkedin-zustand', 'social-instagram-zustand', 'social-medien-links', 'social-community--*', 'social-werkstatt--*', 'produkt-treppe--*', 'traktion-verlauf', 'brevo-kennzahlen', 'brevo-einstellungen', 'uebergabe-journal--*', 'events-geloescht',
   'netzwerken-erfassungen--*', 'visitenkarten--*', 'buchung--*', 'angebot-formular--*', 'vertrag-vorlagen--*', 'vertraege--*', 'check-sitzungen', 'check-einstellungen', 'newsletter-anmeldungen', 'website-eingang', 'newsletter-einstellungen', 'kontaktformular-einstellungen', 'bausteine-einstellungen', 'website-inhalt', 'baustein-bestellungen', 'head-*', 'heads-replay-*', 'content-entwuerfe', 'delegation-runde',
   // Wissen der Business-Heads, Fokus · Business je Haushalt und je Person (10.10.)
   'agenten-wissen--*', 'fokus-business--*', 'fokus-eigen-business--*',

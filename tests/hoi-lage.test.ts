@@ -1,6 +1,6 @@
 // Head of IT (27.09.): Befunde aus innen, Host und außen — Schwellen, Gesamtampel, Kurzbericht.
 import { describe, it, expect } from 'vitest';
-import { befundeAus, gesamt, kurzbericht, einrichtungBefunde, prozesseBefunde, type InnenLage, type HostLage, type AussenLage, type ProzesseLageHoi } from '../lib/hoi/lage';
+import { befundeAus, gesamt, kurzbericht, einrichtungBefunde, prozesseBefunde, brevoBefunde, type InnenLage, type HostLage, type AussenLage, type ProzesseLageHoi } from '../lib/hoi/lage';
 
 const JETZT = '2026-09-27T06:30:00.000Z';
 const innen: InnenLage = {
@@ -105,5 +105,28 @@ describe('Prozesse (21.10., C1, Punkt 88): Läufe des Motors — nur Zähler', (
     expect(prozesseBefunde(p({ laeufe7d: 3, fehler7d: 1 }))[0].ampel).toBe('gruen');
     expect(JSON.stringify(prozesseBefunde(p({ fehler: 2, haengend: 1 })))).not.toMatch(/pl-|pz-|@|kevin|malin/i);
     expect(befundeAus({ ...innen, prozesse: p({ pausiertNotbremse: 1 }) }, null, null, JETZT).some(b => b.id === 'prozesse' && b.ampel === 'rot')).toBe(true);
+  });
+});
+
+describe('Brevo (13.11., Paket A)', () => {
+  it('nicht eingerichtet → kein Befund', () => {
+    expect(brevoBefunde(null)).toEqual([]);
+    expect(brevoBefunde({ eingerichtet: false, zustand: 'nie', erfolgVorMin: null, anfragen: null })).toEqual([]);
+  });
+  it('Schlüssel abgelehnt → rot', () => {
+    const [b] = brevoBefunde({ eingerichtet: true, zustand: 'abgelehnt', erfolgVorMin: 30, anfragen: 1 });
+    expect(b.ampel).toBe('rot');
+    expect(b.satz).toMatch(/Schlüssel/);
+  });
+  it('letzter Erfolg älter als 3 h → gelb, frisch → grün, eingerichtet ohne Lauf → grün', () => {
+    expect(brevoBefunde({ eingerichtet: true, zustand: 'fehler', erfolgVorMin: 181, anfragen: 3 })[0].ampel).toBe('gelb');
+    expect(brevoBefunde({ eingerichtet: true, zustand: 'pause', erfolgVorMin: null, anfragen: null })[0].ampel).toBe('gelb');
+    expect(brevoBefunde({ eingerichtet: true, zustand: 'ok', erfolgVorMin: 50, anfragen: 12 })[0].ampel).toBe('gruen');
+    expect(brevoBefunde({ eingerichtet: true, zustand: 'nie', erfolgVorMin: null, anfragen: null })[0].ampel).toBe('gruen');
+  });
+  it('geht über befundeAus ins Lagebild — ohne Werte oder Schlüssel', () => {
+    const b = befundeAus({ ...innen, brevo: { eingerichtet: true, zustand: 'ok', erfolgVorMin: 5, anfragen: 9 } }, null, null, JETZT).find(x => x.id === 'brevo');
+    expect(b?.ampel).toBe('gruen');
+    expect(JSON.stringify(b)).not.toMatch(/api-key|xkeysib/i);
   });
 });

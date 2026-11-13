@@ -95,6 +95,8 @@ export interface InnenLage {
   zoeWhatsapp?: ZoeWhatsappLage | null;
   /** WHOOP je Person (08.10.): Verbindungen, Alter des Abgleichs, Webhooks — nur Zähler, nie Adressen/Kennungen/Werte. null = nicht eingerichtet. */
   whoop?: WhoopLage | null;
+  /** Brevo (13.11.): Zustand des Kennzahlen-Abgleichs — null/fehlt: nicht eingerichtet. */
+  brevo?: BrevoLage | null;
   /** Medien unterwegs (09.10., Paket 5): Speicher (Ordner/Object Storage), Belegung, alte Schlüssel, unfertige Uploads — nur Zahlen. */
   medien?: import('@/lib/medien/hoi').MedienLage | null;
   /** Einrichtung der Verbindungen (08.10. spät, Onboarding L23): ist der Anschluss am Server überhaupt eingerichtet? Nur ja/nein. */
@@ -452,6 +454,32 @@ export function whoopBefunde(w: WhoopLage | null | undefined): Befund[] {
       : w.veraltet || w.fehler ? 'Abgleich steht bei mindestens einer Person — ihre Körperwerte sind alt'
       : w.ohneEinwilligung ? `${w.ohneEinwilligung} verbunden, aber ohne Einwilligung — es wird nichts abgeglichen`
       : w.webhookMoeglich && w.webhook ? 'Abgleich läuft (Webhooks von WHOOP, Rückfall alle 6 Stunden)' : 'Abgleich läuft stündlich (keine Webhooks angekommen)',
+  }];
+}
+
+/** Zustand des Brevo-Abgleichs (13.11.) — nur Zustände und Zeiten, nie der Schlüssel, nie Werte. */
+export interface BrevoLage {
+  /** Schlüssel am Server hinterlegt (sonst kein Befund). */
+  eingerichtet: boolean;
+  zustand: 'nie' | 'ok' | 'fehler' | 'abgelehnt' | 'pause';
+  /** Minuten seit dem letzten gelungenen Abgleich — null: noch nie. */
+  erfolgVorMin: number | null;
+  /** Anfragen des letzten Laufs (Grenze bei Brevo: 100 je Stunde im General-Tarif). */
+  anfragen: number | null;
+}
+
+/** Befund zu Brevo (rein): nicht eingerichtet → keiner; Schlüssel abgelehnt → rot; letzter Erfolg > 3 h (oder noch nie, nach einem Fehlversuch) → gelb; sonst grün. */
+export function brevoBefunde(l: BrevoLage | null | undefined): Befund[] {
+  if (!l || !l.eingerichtet) return [];
+  const alt = l.erfolgVorMin;
+  const steht = l.zustand !== 'nie' && (alt === null || alt > 180);
+  const ampel: Ampel = l.zustand === 'abgelehnt' ? 'rot' : steht ? 'gelb' : 'gruen';
+  return [{
+    id: 'brevo', bereich: 'app', label: 'Brevo (Kennzahlen)', ampel,
+    wert: `${alt === null ? 'noch nie abgeglichen' : `letzter Abgleich vor ${alt < 120 ? `${alt} min` : `${Math.round(alt / 60)} h`}`}${l.anfragen !== null ? ` · ${l.anfragen} Anfragen im letzten Lauf` : ''}`,
+    satz: l.zustand === 'abgelehnt' ? 'Brevo lehnt den API-Schlüssel ab — am Server neu hinterlegen (deploy/brevo-verbinden.sh)'
+      : steht ? `Abgleich steht${l.zustand === 'pause' ? ' (Brevo bittet um Pause)' : ''} — die Markttraktion zeigt alte Brevo-Zahlen`
+      : l.zustand === 'nie' ? 'Eingerichtet — der erste Abgleich läuft mit dem nächsten Takt' : 'Abgleich läuft stündlich (nur Summen je Tag)',
   }];
 }
 
@@ -841,6 +869,7 @@ export function befundeAus(innen: InnenLage, host: HostLage | null, aussen: Auss
   b.push(...kampagnenMotorBefunde(innen.kampagnenMotor));
   b.push(...zoeWhatsappBefunde(innen.zoeWhatsapp));
   b.push(...whoopBefunde(innen.whoop));
+  b.push(...brevoBefunde(innen.brevo));
   b.push(...medienBefunde(innen.medien));
   b.push(...einrichtungBefunde(innen.einrichtung, innen));
   b.push(...zugangBefunde(innen.zugang, jetzt));
