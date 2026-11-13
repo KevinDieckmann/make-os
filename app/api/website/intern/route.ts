@@ -53,13 +53,15 @@ export async function GET(req: Request) {
   const team = await websiteTeam(req);
   if (team instanceof Response) return team;
   const teil = new URL(req.url).searchParams.get('teil') ?? 'inhalt';
+  // Team-Konten (14.11., Prüfung): nichts aus der Kartei — keine Website-Zahlen (rechnen über Kontakte), Eingänge ohne Personendaten/Akte-Links.
   if (teil === 'ueberblick') {
     const { wegeLage, websiteZahlen } = await import('@/lib/website/lage-server');
-    const [wege, zahlen] = await Promise.all([wegeLage(), websiteZahlen()]);
+    const [wege, zahlen] = await Promise.all([wegeLage(), team ? Promise.resolve([]) : websiteZahlen()]);
     return NextResponse.json({ ok: true, wege, zahlen }, OHNE);
   }
   if (teil === 'eingaenge') {
     const { websiteEingaenge } = await import('@/lib/website/lage-server');
+    if (team) return NextResponse.json({ ok: true, eingaenge: await websiteEingaenge(undefined, undefined, { team: true }) }, OHNE);
     const { leseZugriff } = await import('@/lib/store/leseprotokoll');
     const eingaenge = await websiteEingaenge();
     leseZugriff(req, 'kontakte', { anzahl: eingaenge.length });

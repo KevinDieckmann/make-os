@@ -100,10 +100,15 @@ export interface Eingang { art: 'anfrage' | 'termin' | 'bestellung' | 'newslette
 
 const maskiert = (email: string): string => { const [n, d] = email.split('@'); return d ? `${n.slice(0, 1)}…@${d}` : '…'; };
 
-/** Alle Website-Eingänge der letzten `tage` Tage, neueste zuerst (höchstens 300). */
-export async function websiteEingaenge(heute = localDay(), tage = 90): Promise<Eingang[]> {
+/**
+ * Alle Website-Eingänge der letzten `tage` Tage, neueste zuerst (höchstens 300).
+ * `team` (14.11., Prüfung Team-Freigaben): für ein operatives Konto nur, was OHNE Kartei geht — Anfragen/Termine (aus Kontakten der Kartei)
+ * fallen ganz weg, Bestellungen und Newsletter-Anmeldungen nur mit Art, Tag und Baustein/Status: kein Name, keine Firma, keine (maskierte)
+ * Adresse, kein Link in eine Akte (`eingangFuerTeam`).
+ */
+export async function websiteEingaenge(heute = localDay(), tage = 90, opt: { team?: boolean } = {}): Promise<Eingang[]> {
   const raus: Eingang[] = [];
-  await sicher(async () => {
+  if (!opt.team) await sicher(async () => {
     const { webseiteTreffer } = await import('@/lib/crm/webseite-zahlen');
     const { kontakteFuerVerarbeitung } = await import('@/lib/crm/verarbeitung');
     const k = await kontakteFuerVerarbeitung();
@@ -128,5 +133,13 @@ export async function websiteEingaenge(heute = localDay(), tage = 90): Promise<E
   });
   const ab = new Date(`${heute}T12:00:00Z`); ab.setUTCDate(ab.getUTCDate() - tage + 1);
   const grenze = ab.toISOString().slice(0, 10);
-  return raus.filter(e => e.tag >= grenze).sort((a, b) => b.tag.localeCompare(a.tag)).slice(0, 300);
+  const liste = raus.filter(e => e.tag >= grenze).sort((a, b) => b.tag.localeCompare(a.tag)).slice(0, 300);
+  return opt.team ? liste.flatMap(eingangFuerTeam) : liste;
+}
+
+/** Ein Eingang für ein Team-Konto (rein): ohne Personendaten und ohne Akte-Link; was aus der Kartei kommt, gibt es nicht. */
+export function eingangFuerTeam(e: Eingang): Eingang[] {
+  if (e.art === 'bestellung') return [{ art: e.art, tag: e.tag, wer: 'Bestellung', herkunft: e.herkunft, href: WEG.website('bausteine') }];
+  if (e.art === 'newsletter') return [{ art: e.art, tag: e.tag, wer: 'Newsletter-Anmeldung', herkunft: e.herkunft, href: WEG.website('formulare') }];
+  return [];
 }

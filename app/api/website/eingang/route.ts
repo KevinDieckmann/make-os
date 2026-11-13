@@ -47,7 +47,8 @@ export async function POST(req: Request) {
   if (alterBau) return alterBau;
   let b: { aktion?: unknown; id?: unknown };
   try { b = await jsonBegrenzt(req, 4 * 1024); } catch (e) { return jsonZuGross(e) ?? fehler('Kein JSON.', 400); }
-  // Team-Konten (13.11.): nicht „als Anfrage übernehmen“ (das schreibt die Kartei/CRM) — erneut versuchen und verwerfen ja.
+  // Team-Konten (13.11.): nicht „als Anfrage übernehmen“ (das schreibt die Kartei/CRM); seit 14.11. (Prüfung) auch nicht „verwerfen“ (leert Daten
+  // unwiderruflich) — nur „erneut versuchen“.
   if (team && TEAM_WEBSITE_GESPERRT.includes(String(b.aktion))) return fehler('Für Team-Konten nicht freigegeben.', 403);
   const id = typeof b.id === 'string' && ID.test(b.id) ? b.id : '';
   if (!id) return fehler('id fehlt.', 400);
