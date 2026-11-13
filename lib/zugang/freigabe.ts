@@ -22,7 +22,15 @@ export const MODUL_NAME: Record<FreigabeModul, string> = { aufgaben: 'Aufgaben',
 export type FreigabeGesellschaft = 'kdc' | 'kdv' | 'ug';
 const GESELLSCHAFT_KENNUNG = /^(kdc|kdv|ug)$/;
 
-export interface Freigabe { gesellschaften: FreigabeGesellschaft[]; module: FreigabeModul[] }
+export interface Freigabe {
+  gesellschaften: FreigabeGesellschaft[];
+  module: FreigabeModul[];
+  /**
+   * Mandanten-Spaces `m-<firma>`, deren Mandat zu einer freigegebenen Gesellschaft gehört (14.11., Prüfung) — rechnet NUR der Server
+   * (`freigabeFuer`, aus dem CRM), nie gespeichert und nie aus dem Konto gelesen. Fehlt es, zählt kein Mandanten-Space (fail-closed).
+   */
+  mandanten?: readonly string[];
+}
 export const KEINE_FREIGABE: Freigabe = Object.freeze({ gesellschaften: [], module: [] }) as Freigabe;
 
 /** Säubert eine Freigabe (Schreibweg + Lesen): nur bekannte Kennungen, ohne Doppelte, sortiert. Unsinn → null. */
@@ -50,14 +58,15 @@ export const freigabeText = (v: unknown): string => { const f = freigabeSaeubern
  * Ein Projekt ist für ein operatives Konto freigegeben, wenn
  *   (1) das Modul `aufgaben` frei ist,
  *   (2) das Projekt das Konto in `freigabe` nennt (ausdrücklich, je Projekt — Kevins Wahl 13.11.) und
- *   (3) sein Space eine freigegebene Gesellschaft ist — oder ein Mandanten-Space `m-<firma>` (der zählt NUR über die ausdrückliche Projekt-Freigabe).
+ *   (3) sein Space eine freigegebene Gesellschaft ist — oder ein Mandanten-Space `m-<firma>`, dessen Mandat zu einer freigegebenen Gesellschaft
+ *       gehört (`mandanten`, vom Server aus dem CRM gerechnet — dieselbe Regel wie im Fulfillment: Gesellschaft des Mandats ∈ Freigabe).
  * Privat, Papierkorb/Archiv entscheidet die vorhandene Aufgaben-Sicht davor.
  */
 export function projektFrei(p: { spaceId?: string; freigabe?: unknown } | null | undefined, person: string, f: Freigabe): boolean {
   if (!p || !modulFrei(f, 'aufgaben')) return false;
   if (!Array.isArray(p.freigabe) || !p.freigabe.includes(person)) return false;
   const s = p.spaceId ?? '';
-  return gesellschaftFrei(f, s) || /^m-[A-Za-z0-9_-]{1,80}$/.test(s);
+  return gesellschaftFrei(f, s) || (/^m-[A-Za-z0-9_-]{1,80}$/.test(s) && !!f.mandanten?.includes(s));
 }
 
 /**
@@ -66,8 +75,8 @@ export function projektFrei(p: { spaceId?: string; freigabe?: unknown } | null |
  * ohne Startwerte und ohne Preise aus dem Produktkatalog (die Routen filtern selbst).
  */
 export const websitesFrei = (f: Freigabe): boolean => modulFrei(f, 'websites') && f.gesellschaften.length > 0;
-/** Aktionen der Website-/Check-Routen, die ein Team-Konto nie auslöst (CRM, Einstellungen, endgültig löschen). */
-export const TEAM_WEBSITE_GESPERRT: readonly string[] = ['uebernehmen', 'crm', 'einstellungen', 'loeschen', 'startwerte'];
+/** Aktionen der Website-/Check-Routen, die ein Team-Konto nie auslöst (CRM, Einstellungen, endgültig löschen — auch `verwerfen` eines Eingangs). */
+export const TEAM_WEBSITE_GESPERRT: readonly string[] = ['uebernehmen', 'crm', 'einstellungen', 'loeschen', 'verwerfen', 'startwerte'];
 
 /** Vorbelegte Freigabe einer Team-Einladung (änderbar unter Haushalt): MAKE Innovation (`ug`) mit allen Team-Modulen. */
 export const TEAM_EINLADUNG_VORGABE: Freigabe = { gesellschaften: ['ug'], module: [...FREIGABE_MODULE] };

@@ -138,7 +138,7 @@ export async function mitFirmenAkteZugang<P extends { speicher: string }>(person
   return personen.map((p, i) => {
     const f = frei[i];
     const mit = ohne[i] ? { ...p, ohneFirmenAkte: true as const } : p;
-    return f ? { ...mit, freigabe: { gesellschaften: f.gesellschaften, module: f.module } } : mit;
+    return f ? { ...mit, freigabe: { gesellschaften: f.gesellschaften, module: f.module, ...(f.mandanten ? { mandanten: f.mandanten } : {}) } } : mit;
   });
 }
 

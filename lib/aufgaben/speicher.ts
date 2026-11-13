@@ -277,6 +277,14 @@ export function freigabeGeaendert(vorher: TasksState, ops: AufgabenOps): boolean
   });
 }
 
+/** Ändert dieser Projekt-Upsert den Space? Voller Eintrag: Vergleich; Teil-Merge ohne Stand (`felder`): nur, wenn `spaceId` mitkam. (rein) */
+function spaceGeaendert(o: Op<Project>, p: Project): boolean {
+  if (o.op !== 'upsert' || !o.eintrag) return false;
+  const neu = o.eintrag.spaceId ?? '', alt = p.spaceId ?? '';
+  if (o.felder) return o.felder.leer.includes('spaceId') || (o.felder.gesetzt.includes('spaceId') && neu !== alt);
+  return neu !== alt;
+}
+
 /** Team-Freigaben (13.11.): berührt die Änderung VORHANDENES außerhalb der Freigabe bzw. Verbotenes? → 404/403 mit Satz, sonst null (rein). */
 export function freigabeVorher(vorher: TasksState, ops: AufgabenOps, person: string, f: Freigabe): { status: 403 | 404; fehler: string } | null {
   const id = (o: { op: string; id?: string; eintrag?: { id: string } }) => (o.op === 'delete' ? o.id! : o.eintrag!.id);
@@ -289,6 +297,8 @@ export function freigabeVorher(vorher: TasksState, ops: AufgabenOps, person: str
     if (!frei.has(p.id)) return { status: 404, fehler: 'Projekt nicht gefunden.' };
     // Ein Projekt in den Papierkorb oder ins Archiv legen bleibt Inhaber/vollen Mitgliedern.
     if ((o.eintrag?.geloeschtAm && !p.geloeschtAm) || (o.eintrag?.archiviertAm && !p.archiviertAm)) return { status: 403, fehler: NICHT_FREIGEGEBEN };
+    // Projekt in einen anderen Space verschieben (14.11., Prüfung): bleibt Inhaber/vollen Mitgliedern — auch zwischen freigegebenen Spaces.
+    if (spaceGeaendert(o, p)) return { status: 403, fehler: NICHT_FREIGEGEBEN };
   }
   for (const o of ops.listen) {
     const l = (vorher.listen ?? []).find(x => x.id === id(o));
