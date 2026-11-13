@@ -1,0 +1,40 @@
+// ─── Brevo — Einstellungen lesen/schreiben (Server, 13.11.2026, Paket A) ────────────────────────────────────────────────
+// EINE Schreibstelle für `brevo-einstellungen` (je Instanz). Schreiben prüft den Stand in der Sperre (veraltet → 409) und säubert
+// über `einstellungenPruefen` (400/413, nie kürzen). Wer schreiben darf, prüft die Route (nur Inhaber per Sitzung).
+
+import { loadJson, updateJson } from '@/lib/store/local-db';
+import { BREVO_EINSTELLUNGEN, einstellungenLesen, einstellungenPruefen, einstellungenStand, type BrevoEinstellungen } from './einstellungen';
+
+export async function ladeBrevoEinstellungen(): Promise<{ einstellungen: BrevoEinstellungen; stand: string }> {
+  const e = einstellungenLesen(await loadJson<unknown>(BREVO_EINSTELLUNGEN));
+  return { einstellungen: e, stand: einstellungenStand(e) };
+}
+
+export type SpeichernErgebnis =
+  | { ok: true; einstellungen: BrevoEinstellungen; stand: string }
+  | { ok: false; status: 400 | 409 | 413; fehler: string; einstellungen?: BrevoEinstellungen; stand?: string };
+
+class Veraltet extends Error {}
+
+/** Speichern mit Stand (Pflicht). `konten` = erlaubte Speichernamen für die Nutzer-Zuordnung. */
+export async function speichereBrevoEinstellungen(roh: unknown, stand: unknown, konten: readonly string[]): Promise<SpeichernErgebnis> {
+  if (typeof stand !== 'string' || !stand) return { ok: false, status: 409, fehler: 'Stand fehlt — bitte neu laden.' };
+  const p = einstellungenPruefen(roh, konten);
+  if (!p.ok) return { ok: false, status: p.status, fehler: p.fehler };
+  try {
+    let gespeichert: BrevoEinstellungen = p.wert;
+    await updateJson<unknown>(BREVO_EINSTELLUNGEN, cur => {
+      const alt = einstellungenLesen(cur);
+      if (einstellungenStand(alt) !== stand) throw new Veraltet();
+      gespeichert = p.wert;
+      return p.wert;
+    });
+    return { ok: true, einstellungen: gespeichert, stand: einstellungenStand(gespeichert) };
+  } catch (e) {
+    if (e instanceof Veraltet) {
+      const akt = await ladeBrevoEinstellungen();
+      return { ok: false, status: 409, fehler: 'Die Einstellungen wurden inzwischen geändert — bitte neu laden.', einstellungen: akt.einstellungen, stand: akt.stand };
+    }
+    throw e;
+  }
+}

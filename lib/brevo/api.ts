@@ -1,0 +1,105 @@
+// ─── Brevo — Anfragen an die API v3 (Server, 13.11.2026, Paket A) ───────────────────────────────────────────────────────
+// EINE Stelle für jeden Aufruf von api.brevo.com. Nur lesende GET-Anfragen; der Schlüssel geht nur im Kopf `api-key` mit, nie in
+// die Adresse, nie ins Log, nie in einen Fehlertext. Keine Umleitungen (`redirect: 'error'`), nur Host api.brevo.com.
+//
+// Belegt (abgerufen 13.11.2026):
+//   · Rate-Limit-Köpfe `x-sib-ratelimit-limit`, `x-sib-ratelimit-remaining`, `x-sib-ratelimit-reset` (Sekunden bis zum Zurücksetzen)
+//     und 429 bei Überschreitung — https://developers.brevo.com/docs/limit-headers
+//   · Grenzen: „alle übrigen Endpunkte“ (CRM, Kampagnen) 100 Anfragen je Stunde (General) bzw. 200 (Professional); `/v3/contacts/*`
+//     deutlich mehr — https://developers.brevo.com/docs/api-limits  → deshalb ein Anfrage-Budget je Lauf (`BUDGET_JE_LAUF`).
+//   · Seiten über `offset` + `limit` (Vorgabe 50) — https://developers.brevo.com/reference/get-all-deals,
+//     https://developers.brevo.com/reference/get-all-tasks
+// Annahme: Fehlt der Reset-Kopf bei 429, warten wir 60 s (die Doku nennt keinen Rückfall).
+// Fehler:
+//   BrevoUeberlastet   429 — Pause nach `x-sib-ratelimit-reset` bzw. `retry-after`
+//   BrevoApiFehler     401 (`abgelehnt`), 5xx/Netz (`vorlaeufig`), sonst endgültig
+// Tests ersetzen `fetch` über `_fetchSetzen` (nie Netz zu Brevo in Tests).
+
+import { BREVO_API, brevoHost, brevoKonfig, type Umgebung } from './konfig';
+
+export class BrevoApiFehler extends Error {
+  constructor(message: string, public status: number, public vorlaeufig = false, public abgelehnt = false) { super(message); }
+}
+export class BrevoUeberlastet extends BrevoApiFehler {
+  constructor(message: string, public sekunden: number) { super(message, 429, true); }
+}
+/** Das Anfrage-Budget des Laufs ist aufgebraucht — die Zahlen dieses Laufs wären unvollständig. */
+export class BrevoBudgetErschoepft extends BrevoApiFehler {
+  constructor() { super('Zu viele Seiten für einen Lauf — Abgleich unvollständig, neuer Versuch später.', 429, true); }
+}
+
+type FetchFn = (url: string, init: RequestInit) => Promise<Response>;
+let fetchFn: FetchFn = (url, init) => fetch(url, init);
+/** Nur für Tests: einen Fake für `fetch` setzen (null = zurück zum echten). */
+export const _fetchSetzen = (f: FetchFn | null): void => { fetchFn = f ?? ((url, init) => fetch(url, init)); };
+
+/** Höchstens so viele Anfragen je Lauf — klar unter 100 je Stunde (General-Tarif, siehe Kopf). */
+export const BUDGET_JE_LAUF = 60;
+/** Seitengröße (Vorgabe der Doku; ein Maximum nennt sie für Deals/Tasks nicht — deshalb nicht größer). */
+export const SEITE = 50;
+/** Höchstens so viele Seiten je Sammlung (1.000 Einträge). */
+export const SEITEN_MAX = 20;
+
+/** Pause nach 429 in Sekunden: Reset-Kopf (belegt), sonst Retry-After, sonst 60 s (Annahme) — gedeckelt auf eine Stunde. */
+export function pauseSekunden(kopf: Headers): number {
+  for (const n of ['x-sib-ratelimit-reset', 'retry-after']) {
+    const v = Number((kopf.get(n) ?? '').trim());
+    if (Number.isFinite(v) && v > 0) return Math.min(3600, Math.ceil(v));
+  }
+  return 60;
+}
+
+/** Ein Lauf zählt seine Anfragen hier mit (Budget). */
+export interface Zaehler { anfragen: number; budget: number }
+export const neuerZaehler = (budget = BUDGET_JE_LAUF): Zaehler => ({ anfragen: 0, budget });
+
+export type Abfrage = Record<string, string | number | boolean | undefined>;
+
+/** Eine GET-Anfrage an Brevo. Wirft `BrevoApiFehler`. 404 kommt als `{ status: 404 }` zurück (z. B. Liste gelöscht). */
+export async function brevoAnfrage<T = unknown>(pfad: string, query: Abfrage = {}, o: { zaehler?: Zaehler; env?: Umgebung } = {}): Promise<{ status: number; json: T }> {
+  const k = brevoKonfig(o.env);
+  if (!k) throw new BrevoApiFehler('Brevo ist nicht eingerichtet.', 503);
+  if (!/^\/[A-Za-z0-9_/]{1,120}$/.test(pfad)) throw new BrevoApiFehler('Ungültiger Pfad.', 400);
+  const u = new URL(`${BREVO_API}${pfad}`);
+  for (const [a, b] of Object.entries(query)) if (b !== undefined) u.searchParams.set(a, String(b));
+  if (!brevoHost(u.toString())) throw new BrevoApiFehler('Unerwartete Adresse — Abbruch.', 502);
+  if (o.zaehler) { if (o.zaehler.anfragen >= o.zaehler.budget) throw new BrevoBudgetErschoepft(); o.zaehler.anfragen++; }
+  let r: Response;
+  try {
+    r = await fetchFn(u.toString(), { method: 'GET', redirect: 'error', signal: AbortSignal.timeout(25_000), headers: { 'api-key': k.apiKey, Accept: 'application/json' } });
+  } catch (e) {
+    const name = (e as { name?: string } | null)?.name;
+    throw new BrevoApiFehler(name === 'TimeoutError' || name === 'AbortError' ? 'Brevo antwortet nicht (Zeitüberschreitung).' : 'Brevo ist gerade nicht erreichbar.', 504, true);
+  }
+  if (r.status === 429) throw new BrevoUeberlastet('Brevo bittet um Pause (429) — neuer Versuch später.', pauseSekunden(r.headers));
+  if (r.status === 401) throw new BrevoApiFehler('Brevo lehnt den API-Schlüssel ab (401).', 401, false, true);
+  if (r.status >= 500) throw new BrevoApiFehler(`Brevo meldet einen Fehler (${r.status}).`, r.status, true);
+  if (r.status === 404) return { status: 404, json: null as T };
+  if (!r.ok) throw new BrevoApiFehler(`Brevo lehnt die Anfrage ab (${r.status}).`, r.status);
+  let json: unknown = null;
+  if (r.status !== 204) { try { json = await r.json(); } catch { json = null; } }
+  return { status: r.status, json: json as T };
+}
+
+/**
+ * Eine Sammlung seitenweise lesen (`offset` + `limit`, belegt). `liste` holt die Einträge aus der Antwort (Deals/Tasks: `items`,
+ * Kampagnen: `campaigns`). Eine Seite mit weniger als `limit` Einträgen ist die letzte. Mehr als `SEITEN_MAX` Seiten → `vollstaendig: false`.
+ */
+export async function brevoSeiten<E>(pfad: string, query: Abfrage, liste: (json: unknown) => E[], o: { zaehler?: Zaehler; env?: Umgebung; limit?: number } = {}): Promise<{ eintraege: E[]; vollstaendig: boolean }> {
+  const limit = o.limit ?? SEITE;
+  const eintraege: E[] = [];
+  for (let seite = 0; seite < SEITEN_MAX; seite++) {
+    const r = await brevoAnfrage(pfad, { ...query, limit, offset: seite * limit }, o);
+    if (r.status === 404) return { eintraege, vollstaendig: true };
+    const teil = liste(r.json);
+    eintraege.push(...teil);
+    if (teil.length < limit) return { eintraege, vollstaendig: true };
+  }
+  return { eintraege, vollstaendig: false };
+}
+
+/** Kurzer Fehlertext ohne Schlüssel (für Zustand und Log). */
+export function kurzerFehler(e: unknown): string {
+  if (e instanceof BrevoApiFehler) return e.message;
+  return 'Abgleich mit Brevo gescheitert.';
+}
