@@ -870,6 +870,18 @@ export interface Beitrag {
 }
 /** Freigabe zwischen Kevin und Malin: Wer schreibt, bittet die Stimme um ihr Okay. */
 export interface Freigabe { status: 'offen' | 'ok' | 'aenderung'; an: string; von?: string; am?: string; notiz?: string }
+/** Kennzahlen einer in Brevo versendeten Ausgabe (14.11.) — nur Zahlen, gelesen im Takt (lib/brevo/newsletter-versand-server.ts). */
+export interface NewsletterKennzahlen { zugestellt: number; geoeffnet: number; geklickt: number; abmeldungen: number; ruecklaeufer: number }
+/** Brevo-Bezug einer Ausgabe — setzt NUR der Server (lib/brevo/newsletter-server.ts, newsletter-versand-server.ts). */
+export interface NewsletterBrevo {
+  kampagneId: number; am: string;
+  /** Fingerabdruck von Betreff + Text beim letzten Übertragen (14.11.) — „Jetzt versenden“ nur, wenn er zur Ausgabe passt. */
+  stand?: string;
+  /** Per Klick über Brevo versendet (14.11.): wann und an wie viele (Zahl der Liste in Brevo beim Bestätigen). */
+  versendetAm?: string; empfaenger?: number;
+  /** Kennzahlen aus Brevo und wann zuletzt gelesen. */
+  kennzahlen?: NewsletterKennzahlen; kennzahlenAm?: string;
+}
 export interface NewsletterAusgabe {
   id: string; titel: string; datum?: string; status: 'entwurf' | 'bereit' | 'versendet';
   inhalt: string; beitragIds: string[];
@@ -884,7 +896,7 @@ export interface NewsletterAusgabe {
    * Als Entwurf an Brevo (13.11., optional — lib/brevo/newsletter-server.ts): Kennung der E-Mail-Kampagne, die MAKE OS dort als ENTWURF angelegt hat,
    * und wann zuletzt übertragen. Setzt NUR der Server (der Bestand-Weg übernimmt immer den gespeicherten Wert); versendet wird nur in Brevo.
    */
-  brevoEntwurf?: { kampagneId: number; am: string };
+  brevoEntwurf?: NewsletterBrevo;
   /** Archiv (04.10., optional — lib/crm/ablage.ts): archiviert am (ISO, Server-Zeit) — aus der Liste ausgeblendet, zurückholbar. */
   archiviertAm?: string;
   /** Papierkorb (04.10., optional — lib/crm/ablage.ts): gelöscht am (ISO, Server-Zeit) — für alle Leser unsichtbar, 30 Tage wiederherstellbar. */

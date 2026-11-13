@@ -1,7 +1,8 @@
 // ─── Brevo — Kennzahlen aus dem CRM Brevo (13.11.2026, Paket A; BREVO_PLAN.md 1, 2, 4, 10) ───────────────────────────────────
 // MAKE OS holt aus Brevo NUR Summen je Tag (keine Personen, keine Namen, keine Inhalte). Diese Route zeigt den Zustand und die
 // Tageswerte, stößt einen Abgleich an und speichert die Einstellungen (Stufen-Zuordnung, Listen, Nutzer-Zuordnung).
-//   GET ?nur=quelle                      Haushalt des Inhabers — nur der Schalter `crmQuelle` (Paket B).
+//   GET ?nur=quelle                      Haushalt des Inhabers — nur der Schalter `crmQuelle` (Paket B) und (14.11.) ob der Newsletter-Weg
+//                                        über Brevo geht (`newsletter: { entwurf, versand }`, nur ja/nein).
 //   GET ?nur=auswahl                     nur ein Inhaber per SITZUNG (Paket B) — Auswahl für die Brevo-Karte: Pipelines/Stufen/Task-Typen/
 //                                        Nutzer-Kennungen aus dem letzten Abgleich, Listen + Deal-Felder frisch aus Brevo (2 Anfragen), Konten
 //                                        des Haushalts nur als Speichername + Vorname. Nie Kontakte, nie Adressen.
@@ -27,6 +28,7 @@ import { ladeAusgang } from '@/lib/brevo/ausgang-server';
 import { schreibBudgetLesen } from '@/lib/brevo/schreibbudget';
 import { alsKpis } from '@/lib/brevo/kennzahlen';
 import { crmQuelleLesen } from '@/lib/brevo/quelle-server';
+import { newsletterVersandAn } from '@/lib/brevo/einstellungen';
 import { brevoAuswahlLaden } from '@/lib/brevo/auswahl';
 
 export const runtime = 'nodejs';
@@ -80,7 +82,13 @@ export async function GET(req: Request) {
   if (!(await imHaushaltDesInhabers(req))) return nurHaushalt();
   // Paket B (13.11.): nur der Schalter — für Leiste und Seiten (keine Werte, keine Einstellungen).
   const nur = new URL(req.url).searchParams.get('nur');
-  if (nur === 'quelle') return NextResponse.json({ ok: true, crmQuelle: await crmQuelleLesen() }, { headers: { 'Cache-Control': 'no-store' } });
+  if (nur === 'quelle') {
+    // 14.11. (Brevo als Versand): nur ja/nein — Entwurf geht mit Einrichtung, Schreib-Schalter und Newsletter-Liste; Versand dazu mit dem Schalter.
+    const e = await ladeBrevoEinstellungen().then(x => x.einstellungen).catch(() => null);
+    const entwurf = brevoKonfiguriert() && brevoSchreibenAn() && !!e?.newsletterListe;
+    const newsletter = { entwurf, versand: entwurf && !!e && newsletterVersandAn(e) };
+    return NextResponse.json({ ok: true, crmQuelle: await crmQuelleLesen(), newsletter }, { headers: { 'Cache-Control': 'no-store' } });
+  }
   if (nur === 'auswahl') {
     if (!personDerSitzung(req)) return ohnePerson();
     if (!(await nurInhaber(req))) return nurDerInhaber();

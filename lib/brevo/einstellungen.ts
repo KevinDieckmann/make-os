@@ -57,6 +57,11 @@ export interface BrevoEinstellungen {
   formulare?: Partial<Record<FormularArt, FormularZuordnung>>;
   /** Brevo-Stufe für „Projekt abgeschlossen“ (in der Pipeline `pipelineId`) — leer = nur die Notiz am Deal. */
   abgeschlossenStufe?: string;
+  /**
+   * Newsletter über Brevo versenden (14.11.) — Vorgabe aus; nur `true` wird gespeichert. Aus: der Newsletter bleibt Entwurf in Brevo (wie bisher).
+   * An: „Test-Mail senden“ und „Jetzt versenden“ per Klick (lib/brevo/newsletter-versand-server.ts), nie aus Takt, ZOE oder Werkstatt.
+   */
+  newsletterVersand?: true;
 }
 
 /** Die drei Automatiken nach Brevo (Paket E) — je ein Schalter, Vorgabe aus. */
@@ -240,8 +245,15 @@ function automatikPruefen(r: Record<string, unknown>, e: BrevoEinstellungen): Pr
     if (typeof r.abgeschlossenStufe !== 'string' || !KENNUNG.test(r.abgeschlossenStufe.trim())) return fehl('Stufe für „abgeschlossen“ ungültig.');
     e.abgeschlossenStufe = r.abgeschlossenStufe.trim();
   }
+  if (r.newsletterVersand !== undefined && r.newsletterVersand !== null) {
+    if (r.newsletterVersand !== true && r.newsletterVersand !== false) return fehl('Schalter „Newsletter über Brevo versenden“ ist an oder aus.');
+    if (r.newsletterVersand) e.newsletterVersand = true;
+  }
   return null;
 }
+
+/** Newsletter über Brevo versenden (14.11.)? Vorgabe aus. */
+export const newsletterVersandAn = (e: BrevoEinstellungen): boolean => e.newsletterVersand === true;
 
 /** Ist eine Automatik eingeschaltet? */
 export const automatikAn = (e: BrevoEinstellungen, a: Automatik): boolean => e.automatik?.[a] === true;

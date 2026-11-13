@@ -443,10 +443,23 @@ function ausgabe(o: Record<string, unknown>, jetzt: string): NewsletterAusgabe |
 }
 /** Kennung des Brevo-Kampagnen-Entwurfs (13.11.) — nur die Form; wer sie setzen darf, regelt `brevoEntwurfVomAltstand`. */
 function brevoEntwurfForm(v: unknown): NewsletterAusgabe['brevoEntwurf'] | null {
-  const e = v as { kampagneId?: unknown; am?: unknown } | null | undefined;
+  const e = v as { kampagneId?: unknown; am?: unknown; stand?: unknown; versendetAm?: unknown; empfaenger?: unknown; kennzahlen?: unknown; kennzahlenAm?: unknown } | null | undefined;
   if (!e || typeof e !== 'object') return null;
   const id = Number(e.kampagneId);
-  return Number.isSafeInteger(id) && id > 0 && typeof e.am === 'string' && e.am.length <= 40 ? { kampagneId: id, am: e.am } : null;
+  if (!(Number.isSafeInteger(id) && id > 0 && typeof e.am === 'string' && e.am.length <= 40)) return null;
+  // Versand über Brevo (14.11.) — alles optional, nur die Form; fehlt es, bleibt die Ausgabe wie vorher.
+  const zeit = (x: unknown) => (typeof x === 'string' && x.length <= 40 && Number.isFinite(Date.parse(x)) ? x : undefined);
+  const zahl = (x: unknown) => (typeof x === 'number' && Number.isSafeInteger(x) && x >= 0 ? x : undefined);
+  const stand = typeof e.stand === 'string' && /^[0-9a-f]{16}$/.test(e.stand) ? e.stand : undefined;
+  const versendetAm = zeit(e.versendetAm), empfaenger = zahl(e.empfaenger), kennzahlenAm = zeit(e.kennzahlenAm);
+  const kz = e.kennzahlen as Record<string, unknown> | null | undefined;
+  const kennzahlen = kz && typeof kz === 'object' && (['zugestellt', 'geoeffnet', 'geklickt', 'abmeldungen', 'ruecklaeufer'] as const).every(k => zahl(kz[k]) !== undefined)
+    ? { zugestellt: kz.zugestellt as number, geoeffnet: kz.geoeffnet as number, geklickt: kz.geklickt as number, abmeldungen: kz.abmeldungen as number, ruecklaeufer: kz.ruecklaeufer as number } : undefined;
+  return {
+    kampagneId: id, am: e.am,
+    ...(stand ? { stand } : {}), ...(versendetAm ? { versendetAm } : {}), ...(empfaenger !== undefined ? { empfaenger } : {}),
+    ...(kennzahlen ? { kennzahlen } : {}), ...(kennzahlenAm ? { kennzahlenAm } : {}),
+  };
 }
 
 function kriterien(v: unknown): SegmentKriterien {

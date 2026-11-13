@@ -409,7 +409,8 @@ export const ROUTEN_REGISTER: Record<string, RoutenEintrag> = {
   'brevo/gewonnen': r('GET,POST', MT, '„Neuer Kunde: Projekt starten“ (Brevo Paket C, 13.11.): Karten gewonnener Brevo-Deals — serverseitig gefiltert (Inhaber/volle Mitglieder alle, „nur Business“ nur die eigenen); starten/verwerfen nur per Sitzung (Dienstweg 403), bauPruefen, Stand/409.'),
   'brevo/vorlagen': r('GET,POST', MT, 'Mail-Vorlagen (13.11. spät): Angaben zu den transaktionalen Brevo-Vorlagen (nie Text) lesen, „Aus Brevo holen“ (Bestand brevo-vorlagen), Vorschau auf Klick als reiner Text (nie gespeichert) — nur ein volles Mitglied per Sitzung (Dienstweg 403), bauPruefen.'),
   'brevo/senden': r('POST', MT, 'EINE Mail aus einer Brevo-Vorlage an EINEN Kontakt (13.11. spät): nur per Klick eines vollen Mitglieds per Sitzung (Dienstweg 403), bauPruefen, einmalig (anfrageId); vorher Art. 18, Werbesperre, Mail-Ampel, Vorlage aktiv, „Anwalt“-Bestätigung, Stundenbudget; danach Aktivität mit Betreff + messageId (nie Text).'),
-  'brevo/newsletter': r('POST', MT, 'Newsletter „Als Entwurf an Brevo“ (13.11.): legt eine Ausgabe als ENTWURF einer E-Mail-Kampagne in Brevo an bzw. aktualisiert den Entwurf (nie scheduledAt/sendNow) — nur ein volles Mitglied im Haushalt des Inhabers per Sitzung (Dienstweg und Konten „nur Business“/operativ 403), bauPruefen, nur mit Brevo + BREVO_SCHREIBEN + Newsletter-Liste (sonst 409).'),
+  'brevo/newsletter/empfaenger': r('GET,POST', MT, 'Brevo als Versand (14.11.): Newsletter-Empfänger abgleichen — GET Vorschau nur in Zahlen (nie Adressen), POST legt Aufträge hinzu/herunter im Ausgang ab (gesendet im Takt); nur ein volles Mitglied im Haushalt des Inhabers per Sitzung (Dienstweg und operative Konten 403), bauPruefen.'),
+  'brevo/newsletter': r('POST', MT, 'Newsletter „Als Entwurf an Brevo“ (13.11.): legt eine Ausgabe als ENTWURF einer E-Mail-Kampagne in Brevo an bzw. aktualisiert den Entwurf; seit 14.11. mit dem Schalter „Newsletter über Brevo versenden“ auch Test-Mail (nur an die eigene Konto-Adresse), Versand-Lage (nur Zahlen) und „Jetzt versenden“ per Klick (sendNow nur Entwurf, Abgleich ≤ 24 h, bestätigte Empfängerzahl, einmalig/anfrageId) — nur ein volles Mitglied im Haushalt des Inhabers per Sitzung (Dienstweg und Konten „nur Business“/operativ 403), bauPruefen, nur mit Brevo + BREVO_SCHREIBEN + Newsletter-Liste (sonst 409).'),
   'brevo/rueckmeldung/kontakt': r('GET', MT, 'Mail-Stand eines Kontakts aus den Brevo-Rückmeldungen (13.11.) für die Akte — nur Tage und Stufen je Mail (zugestellt/geöffnet/geklickt/Rückläufer), nie Adressen, Betreff oder Links; Haushalt des Inhabers, Lese-Protokoll „kontakte“.'),
   'crm/traktion': r('GET,POST', MT, 'Kennzahlen der Traktion.', undefined, 'Idempotenter Tages-Schnappschuss der Kennzahlen (nur bei geändertem Stand).'),
   'crm/uebergabe': r('POST', MT, 'Übergabe.'),
@@ -556,7 +557,7 @@ export const FIRMENFINANZ_ROUTEN = [
  */
 export const INHALTE_ROUTEN = [
   'social', 'social/community', 'social/werkstatt', 'social/instagram/rueckruf', 'social/linkedin/rueckruf',
-  'crm/marketing', 'crm/bestand', 'newsletter/intern', 'brevo/newsletter',
+  'crm/marketing', 'crm/bestand', 'newsletter/intern', 'brevo/newsletter', 'brevo/newsletter/empfaenger',
 ] as const;
 
 /**
