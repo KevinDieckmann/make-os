@@ -544,6 +544,17 @@ export const FIRMENFINANZ_ROUTEN = [
 ] as const;
 
 /**
+ * Inhalte (13.11., Kevin: „Das Team hat mit Inhalten nichts zu tun“): Social, Redaktion (Beiträge im CRM-Bestand), Positionierung, Newsletter-
+ * Texte. Jede Methode beginnt mit `inhalteGesperrt(req)` → `nurOhneInhalte()` (403 für operative Konten, lib/zugang/operativ.ts) — zweite
+ * Schicht hinter der Middleware-Whitelist; dafür gibt es bewusst keine Team-Freigabe. Neue Inhalts-Route → hier eintragen (Wächter
+ * tests/team-inhalte.test.ts). Nicht hier: `social/medien/[token]` (offen, handelt für niemanden), `newsletter` (öffentliche Anmeldung).
+ */
+export const INHALTE_ROUTEN = [
+  'social', 'social/community', 'social/werkstatt', 'social/instagram/rueckruf', 'social/linkedin/rueckruf',
+  'crm/marketing', 'crm/bestand', 'newsletter/intern', 'brevo/newsletter',
+] as const;
+
+/**
  * Team-Freigaben (13.11., Kevin): die Whitelist der Routen für OPERATIVE Konten — „Standard = verboten“. Steht hier nur zur Übersicht neben dem
  * Register; die eine Wahrheit ist `OPERATIV_ROUTEN` in lib/zugang/freigabe.ts (die Middleware liest sie dort). Jeder Schlüssel muss im Register
  * stehen, jede Methode dort vorkommen (Wächter tests/team-freigabe.test.ts). Eine neue Route ist für operative Konten automatisch gesperrt.

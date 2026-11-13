@@ -6,6 +6,7 @@
 //   untertitel { id, stand } (Spracherkennung auf dem Server einreihen) · vorschlagen { id } (KI, `modellSchranke`) · vorschlag-uebernehmen
 //   { id, stand } · rendern { id, stand } · weg { id, stand }.
 // Ergebnis = neues Medium in der Ablage; rausgehen darf es erst nach der Freigabe eines Menschen (Medien-Ablage, Kanal „Social Media“).
+import { inhalteGesperrt, nurOhneInhalte } from '@/lib/zugang/operativ';
 import { NextResponse } from 'next/server';
 import { jsonBegrenzt, jsonZuGross } from '@/lib/zugang/json-grenze';
 import { imHaushaltDesInhabers, nurHaushalt } from '@/lib/zugang/tor';
@@ -36,12 +37,14 @@ async function lage(person: string) {
 }
 
 export async function GET(req: Request) {
+  if (await inhalteGesperrt(req)) return nurOhneInhalte();
   const z = await imHaushaltDesInhabers(req);
   if (!z) return nurHaushalt();
   return NextResponse.json({ ok: true, ...(await lage(z.person)) }, { headers: { 'Cache-Control': 'private, no-store' } });
 }
 
 export async function POST(req: Request) {
+  if (await inhalteGesperrt(req)) return nurOhneInhalte();
   const z = await imHaushaltDesInhabers(req);
   if (!z) return nurHaushalt();
   if (z.dienst) return fehler(403, 'Die Werkstatt bedient nur eine angemeldete Person — nicht ZOE, nicht der Takt.');

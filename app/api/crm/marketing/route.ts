@@ -13,6 +13,7 @@
 // wird nichts — der Export ist für Kevins eigenes Versandwerkzeug.
 // Die Rechnung steckt in lib/crm/marketing.ts (rein, getestet).
 
+import { inhalteGesperrt, nurOhneInhalte } from '@/lib/zugang/operativ';
 import { jsonBegrenzt, jsonZuGross, JSON_GROSS } from '@/lib/zugang/json-grenze';
 import { imHaushaltDesInhabers } from '@/lib/zugang/haushalt-inhaber';
 import { istDienst } from '@/lib/zugang/dienst';
@@ -45,6 +46,7 @@ const csvAntwort = (inhalt: string, datei: string) => new Response(inhalt, {
 });
 
 export async function GET(req: Request) {
+  if (await inhalteGesperrt(req)) return nurOhneInhalte();
   if (!(await imHaushaltDesInhabers(req))) return NextResponse.json({ ok: false, fehler: 'Nur im Haushalt des Inhabers.' }, { status: 403 });
   const url = new URL(req.url);
   const heute = localDay();
@@ -88,6 +90,7 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
+  if (await inhalteGesperrt(req)) return nurOhneInhalte();
   if (!(await imHaushaltDesInhabers(req))) return NextResponse.json({ ok: false, fehler: 'Nur im Haushalt des Inhabers.' }, { status: 403 });
   let body: { aktion?: unknown; einstellung?: unknown };
   try { body = await jsonBegrenzt(req, JSON_GROSS); } catch (e) { return jsonZuGross(e) ?? NextResponse.json({ ok: false, fehler: 'Kein JSON.' }, { status: 400 }); }

@@ -21,7 +21,7 @@ export { personStreng, haushaltVon, privatFinanzZugang, planZugangVon } from '@/
 // Nur die Person selbst (Sitzung, Haushalt des Inhabers, Dienstweg 403) — liefert `{ person }` oder die fertige 403-Antwort.
 export { eigenePerson } from '@/lib/google/zugang';
 // Operative Konten (05.11.): keine Firmenfinanzen, kein Management — `if (await firmenFinanzenGesperrt(req)) return nurOperativ();`
-export { firmenFinanzenGesperrt, firmenFinanzenGesperrtFuer, nurOperativ } from './operativ';
+export { firmenFinanzenGesperrt, firmenFinanzenGesperrtFuer, nurOperativ, inhalteGesperrt, inhalteGesperrtFuer, nurOhneInhalte } from './operativ';
 
 const PERSON = /^[a-z0-9-]{1,40}$/;
 
