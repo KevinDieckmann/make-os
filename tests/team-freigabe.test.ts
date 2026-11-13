@@ -270,7 +270,7 @@ describe('(c) Schreiben auf Fremdes → 403/404, nichts gespeichert', () => {
     expect((await p([{ op: 'delete', id: 't-privat' }])).status).toBe(404);
     const neu = { id: 't-neu-fremd', projectId: 'p-ug-zu', title: 'Neu', status: 'todo', priority: 'low', assignee: 'team', tags: [], subTasks: [], dependencies: [], sortOrder: 0, spaceId: 'ug' };
     expect((await p([{ op: 'upsert', eintrag: neu }])).status).toBe(403);
-    expect((await p([{ op: 'upsert', eintrag: { id: 't-frei', projectId: 'p-ug-zu' } }])).status).toBe(403);
+    expect((await p([{ op: 'upsert', eintrag: { id: 't-frei', title: FREI.aufgabe, projectId: 'p-ug-zu' } }])).status).toBe(403);
     expect((await p([], [{ op: 'delete', id: 'p-frei' }])).status).toBe(403);
     expect((await p([], [{ op: 'upsert', eintrag: { id: 'p-neu', title: 'Neu', spaceId: 'ug', freigabe: ['team'] } }])).status).toBe(403);
     expect(JSON.stringify(await tasks())).toBe(vorher);
@@ -346,7 +346,7 @@ describe('(e) Freigaben ändert nur der Inhaber (Konto) bzw. Inhaber/volles Mitg
 
   it('Projekt-Freigabe: Team-Konto und Partner 403, volles Mitglied 200', async () => {
     const tasks = async () => (await db.loadJson<{ projects: { id: string; freigabe?: string[] }[] }>('tasks'))!.projects.find(p => p.id === 'p-frei')?.freigabe;
-    const p = (person: string, freigabe: string[]) => rufe('state/tasks', 'PATCH', person, { ops: [], struktur: { projekte: [{ op: 'upsert', eintrag: { id: 'p-frei', freigabe } }], listen: [], status: [], vorlagen: [] } });
+    const p = (person: string, freigabe: string[]) => rufe('state/tasks', 'PATCH', person, { ops: [], struktur: { projekte: [{ op: 'upsert', eintrag: { id: 'p-frei', title: FREI.projekt, spaceId: 'ug', freigabe } }], listen: [], status: [], vorlagen: [] } });
     expect((await p('team', ['team', 'wenig'])).status).toBe(403);
     expect((await p('partner', ['team', 'wenig'])).status).toBe(403);
     expect(await tasks()).toEqual(['team']);
