@@ -28,6 +28,7 @@ import { FallReise } from './reise/FallReise';
 import { LageStreifen } from './reise/LageStreifen';
 import { ProzessEditor } from './editor/ProzessEditor';
 import { fallKopf } from '@/lib/fulfillment/kunde/kopf';
+import { NeueKunden } from '../brevo/NeueKunden';
 import { firmaVonMandat } from '@/lib/crm/firmen-bezug';
 
 /** Ein Satz je Bereich unter dem Titel (der Bereich selbst steht im Menü der Leiste). */
@@ -78,6 +79,8 @@ export function FulfillmentSeite() {
       {/* Auf der Übersicht sagen die Karten dasselbe („Kunden in Lieferung“, „Heute im Fulfillment · n zu tun“) — die Lage-Zeile nur auf den anderen
           Reitern (17.10., Gesamtprüfung L4 B2: „nur einfach dupliziert sich“). */}
       {!adresse.k && !adresse.b && adresse.u !== 'prozesse' && <LageStreifen />}
+      {/* Neue Kunden aus Brevo (Paket C, 13.11.): „Projekt starten“ auch hier — wer liefert, sieht den gewonnenen Deal (Server filtert; leer = nichts). */}
+      {!adresse.k && !adresse.b && adresse.u === 'prozesse' && <NeueKunden />}
       <BereichInhalt u={adresse.u} k={adresse.k} b={adresse.b} />
     </Seite>
   );

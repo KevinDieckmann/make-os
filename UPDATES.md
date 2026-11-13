@@ -4,6 +4,36 @@ Kevin 25.09.2026: „Das Ganze hier vorbereiten und später ein Update sauber
 planen — dann müssen wir nicht immer wieder hochladen. Dann haben wir einen
 Stand hier und einen Stand, der online ist.“
 
+## 13.11.2026 — Team-Freigaben: Teammitglieder sehen nur Freigegebenes (nur lokal — Branch `team-freigabe`, Basis `brevo`; „Was ist neu“ u-2026-11-13)
+
+Kevin: Teammitglieder sehen NUR, was für sie freigegeben ist (z. B. nur MAKE Innovation = `ug`). Nie: Finanzen, Markttraktion/CRM, Kontakte-Kartei
+(Brevo), Kalender, Inbox, ZOE. Sichtbar: Aufgaben freigegebener Projekte, Fulfillment (ohne Beträge), Planung/Ziele ihres Bereichs, Websites.
+
+- **Modell:** `Konto.freigabe = { gesellschaften: ('kdc'|'kdv'|'ug')[], module: ('aufgaben'|'planung'|'fulfillment'|'websites')[] }` — nur für operative
+  Konten (`finanzRecht: 'business'` + `operativ`). Setzen NUR der Inhaber (`PUT /api/konto/haushalt { freigabe }`, Dienstweg 403, Protokoll nur Feldname
+  „freigabe“). `Project.freigabe = string[]` (Speichernamen) — ändern nur Inhaber/volles Mitglied (Partner/operativ → 403 `FREIGABE_NUR_VOLL`).
+- **EINE Whitelist, Standard verboten** (`lib/zugang/freigabe.ts`: `OPERATIV_ROUTEN`, `OPERATIV_SEITEN`, `operativApiErlaubt`, `operativSeiteErlaubt`;
+  im Routen-Register wieder ausgegeben). Die Middleware liest `operativ`/`module` aus dem Stand-Dienstweg: API außerhalb → 403 `nichtFreigegeben`,
+  Seite außerhalb → Umleitung auf die erste freigegebene Arbeitsfläche (`operativZiel`). **Neue Route = gesperrt**, bis sie in `OPERATIV_ROUTEN` steht.
+  `/api/brevo/gewonnen` nur mit Modul Fulfillment (Karten ohne Betrag/Anschrift, „Projekt starten“ nur in freigegebener Gesellschaft); alle anderen
+  `/api/brevo*` gesperrt, `/api/brevo/webhook` unverändert offen (eigene Prüfung).
+- **Zweite Schicht in den Routen** (`freigabeFuer`/`freigabeAus`, null für alle anderen Konten = bit-gleich): Aufgaben (`nurFreigegeben`: nur
+  Projekte mit Person in `freigabe` und Space einer freigegebenen Gesellschaft bzw. `m-…`; Schreiben auf Fremdes 404/403, keine Projekte/Status/Vorlagen
+  anlegen), Ziele (nur lesen, nur Business + freigegebene Einheit, ohne Mandat/Zielwert/Aufwand; Fokus leer), Meilensteine (nur Fortschritt/erledigt
+  an sichtbaren), Fulfillment (nur Mandate freigegebener Gesellschaften, `ohneBetraege`, keine Deals), Website/Check (Modul Websites, keine
+  Kartei-Aktionen), Glocke (nur Zuweisung/Kommentar/Erwähnung/Fälligkeit sichtbarer Aufgaben, Sicherheit), Fläche (`team-business`, nur
+  Widgets der Module), Kopf/Leiste/Schnellsuche gefiltert, Schalter nur Business.
+- **Zweiter Faktor Pflicht** für operative Konten (`zweiFaktorPflichtOperativ`, Stand-Route `zfAb: 0`) — unabhängig von der Instanz-Einstellung.
+- **Oberfläche:** Haushalt-Zuordnung mit Knöpfen je Gesellschaft/Modul; Einladung „Als Teammitglied einladen“ (business + operativ, Vorgabe
+  `ug` + alle Module); Projektseite „Freigegeben für …“ (`ProjektFreigabe`, nur Inhaber/volles Mitglied); Fulfillment-Übersicht zeigt „Neuer Kunde“.
+- **Achtung — Verhaltensänderung:** JEDES bestehende operative Konto (Rolle seit 05.11.) läuft jetzt über die Whitelist. Ohne gesetzte Freigabe
+  sieht es nur Heute, Konto und „Was ist neu“, und es braucht den zweiten Faktor. Vor dem Upload für jedes operative Konto die Freigabe setzen
+  und den zweiten Faktor einrichten lassen.
+- **Rückweg:** nur optionale Felder (`Konto.freigabe`, `Einladung.team`, `Project.freigabe`) — der alte Stand ignoriert sie; ein Projekt-PATCH des alten
+  Stands kann `freigabe` verlieren (dann neu setzen).
+- Tests: `tests/team-freigabe.test.ts` (Messlatte über alle erlaubten GET, Module 403, Schreiben auf Fremdes, 2FA, nur Inhaber ändert, neue Route
+  gesperrt, Inhaber/Partner/volles Mitglied bit-gleich), weiter grün: team-operativ, nur-business-sicht, messlatte-malin, routen-register, konto-sicht.
+
 ## 13.11.2026 — Brevo Paket C: Deal gewonnen → „Neuer Kunde: Projekt starten“ (nur lokal — Branch `brevo`; Plan BREVO_PLAN.md 3)
 
 Kevin 13.11.: „Das CRM läuft in Brevo, Projektmanagement und Fulfillment bleiben in MAKE OS.“ Ein in Brevo gewonnener Deal wird hier zur Karte

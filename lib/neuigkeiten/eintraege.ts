@@ -44,6 +44,12 @@ export const NEUIGKEITEN: readonly Neuigkeit[] = [
         { text: '„Verbesserung planen“: Steht eine Kennzahl auf Rot oder Gelb, wird daraus mit einem Klick eine Aufgabe, ein Meilenstein oder ein Ziel. Die Kachel zeigt, wie viele Maßnahmen schon offen sind.', bereich: 'business', weg: WEG.markttraktion() },
         { text: 'Neue Kunden: Wird ein Deal in Brevo gewonnen, erscheint im Überblick der Markttraktion die Karte „Neuer Kunde“, und die Glocke sagt Bescheid. Mit „Projekt starten“ entstehen Firma, Ansprechperson, Mandat, Projekt und — wenn ein passendes Produkt hinterlegt ist — der Fulfillment-Fall. Nichts davon passiert ohne den Klick.', bereich: 'business', weg: WEG.markttraktion() },
       ] },
+      { art: 'neu', punkte: [
+        { text: 'Team-Freigaben: Für operative Konten legt der Inhaber unter Einstellungen › Konto › Haushalt fest, welche Gesellschaften und welche Bereiche (Aufgaben, Planung, Fulfillment, Websites) freigegeben sind. Alles andere bleibt gesperrt — Finanzen, Markttraktion, Kontakte, Kalender, Inbox und ZOE gibt es für solche Konten nicht.', bereich: 'business' },
+        { text: 'Aufgaben sehen Teammitglieder nur in Projekten, die für sie freigegeben sind: Auf der Projektseite steht dafür „Freigegeben für …“.', bereich: 'business' },
+        { text: 'Im Fulfillment sehen Teammitglieder ihre Kunden ohne Beträge; die Karte „Neuer Kunde“ steht jetzt auch dort.', bereich: 'business' },
+        { text: 'Operative Konten brauchen den zweiten Faktor — ohne ihn geht nach der Anmeldung nur die Einrichtung.', bereich: 'business' },
+      ] },
       { art: 'besser', punkte: [
         { text: 'Die Heads für Sales, Marketing und Events arbeiten mit Brevo nur noch mit Kennzahlen: Sie schlagen je roter oder gelber Kennzahl eine Verbesserung vor und sehen dabei keine Personen.', bereich: 'business' },
       ] },

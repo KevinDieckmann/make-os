@@ -11,6 +11,9 @@ import { bauPruefen } from '@/lib/bau/pruefen';
 import { kontoSichtLaden } from '@/lib/zugang/konto-sicht-server';
 import { leseZugriff } from '@/lib/store/leseprotokoll';
 import { gewonnenFuer, gewonnenStarten, gewonnenVerwerfen } from '@/lib/brevo/gewonnen-server';
+import type { GewonnenKarte } from '@/lib/brevo/gewonnen';
+import { freigabeAus, nichtFreigegeben, type OperativeFreigabe } from '@/lib/zugang/freigabe-server';
+import { modulFrei, gesellschaftFrei } from '@/lib/zugang/freigabe';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -23,15 +26,25 @@ async function sicht(req: Request) {
   if (tor.dienst) return { antwort: nein(403, 'Nur mit eigener Anmeldung — „Projekt starten“ geht nie über den Dienstweg.') };
   const k = await kontoSichtLaden(tor.person);
   if (!k.imHaushalt) return { antwort: nurHaushalt() };
-  return { k };
+  // Team-Freigaben (13.11.): ein operatives Konto nur mit Modul Fulfillment (die Middleware sperrt schon davor — zweite Schicht).
+  const team = await freigabeAus(req);
+  if (team && !modulFrei(team, 'fulfillment')) return { antwort: nichtFreigegeben() };
+  return { k, team };
 }
+
+/** Karte für ein operatives Konto: ohne Betrag (null — die Oberfläche zeigt dann keinen), Firma nur Name/Domain (keine Anschrift aus dem CRM). */
+const teamKarte = (x: GewonnenKarte): GewonnenKarte => ({
+  ...x, betrag: null, ...(x.firma ? { firma: { name: x.firma.name, ...(x.firma.domain ? { domain: x.firma.domain } : {}) } } : {}),
+});
+const fuerTeam = <T extends { karte?: GewonnenKarte }>(r: T, team: OperativeFreigabe | null | undefined): T => (team && r.karte ? { ...r, karte: teamKarte(r.karte) } : r);
 
 export async function GET(req: Request) {
   const s = await sicht(req);
   if (!s.k) return s.antwort!;
   const r = await gewonnenFuer(s.k);
   if (r.karten.length) await leseZugriff(req, 'kontakte', { anzahl: r.karten.length });
-  return NextResponse.json({ ok: true, ...r }, { headers: { 'Cache-Control': 'no-store' } });
+  const aus = s.team ? { ...r, karten: r.karten.map(teamKarte) } : r;
+  return NextResponse.json({ ok: true, ...aus }, { headers: { 'Cache-Control': 'no-store' } });
 }
 
 export async function POST(req: Request) {
@@ -44,12 +57,17 @@ export async function POST(req: Request) {
   catch (e) { return jsonZuGross(e) ?? nein(400, 'Ungültige Anfrage.'); }
   if (!body || typeof body !== 'object' || Array.isArray(body)) return nein(400, 'Ungültige Anfrage.');
   const wer = { art: 'person' as const, person: s.k.person };
+  // Team-Konto startet nur in einer freigegebenen Gesellschaft (ohne Angabe gilt die Vorgabe der Brevo-Einstellungen — auch sie muss frei sein).
+  if (s.team && body.aktion === 'starten') {
+    const g = typeof body.gesellschaft === 'string' && body.gesellschaft ? body.gesellschaft : (await gewonnenFuer(s.k)).gesellschaft;
+    if (!gesellschaftFrei(s.team, g)) return nichtFreigegeben();
+  }
   const r = body.aktion === 'starten'
     ? await gewonnenStarten({ id: body.id, stand: body.stand, gesellschaft: body.gesellschaft, firma: body.firma, sicht: s.k, wer })
     : body.aktion === 'verwerfen'
       ? await gewonnenVerwerfen({ id: body.id, stand: body.stand, sicht: s.k })
       : null;
   if (!r) return nein(400, 'Unbekannte Aktion.');
-  if (!r.ok) return NextResponse.json(r, { status: r.status, headers: { 'Cache-Control': 'no-store' } });
-  return NextResponse.json(r, { headers: { 'Cache-Control': 'no-store' } });
+  if (!r.ok) return NextResponse.json(fuerTeam(r, s.team), { status: r.status, headers: { 'Cache-Control': 'no-store' } });
+  return NextResponse.json(fuerTeam(r, s.team), { headers: { 'Cache-Control': 'no-store' } });
 }
