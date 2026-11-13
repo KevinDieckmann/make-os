@@ -142,7 +142,6 @@ describe('Ohne Schalter: nichts — kein Bestand, kein Aufruf (bit-gleich)', () 
   it.each([
     ['ohne BREVO_SCHREIBEN', async () => { vi.stubEnv('BREVO_SCHREIBEN', ''); }],
     ['ohne Schlüssel', async () => { vi.stubEnv('BREVO_API_KEY', ''); }],
-    ['CRM führt MAKE OS', async () => { await db.saveJson('brevo-einstellungen', { ...EINSTELLUNGEN, crmQuelle: 'make' }); }],
     ['Automatik aus (Vorgabe)', async () => { const { automatik: _a, ...ohne } = EINSTELLUNGEN; await db.saveJson('brevo-einstellungen', ohne); }],
   ])('%s', async (_name, aus) => {
     await aus();
@@ -151,6 +150,29 @@ describe('Ohne Schalter: nichts — kein Bestand, kein Aufruf (bit-gleich)', () 
     expect(await bestand()).toBeNull();
     expect((await A.ausgangSenden()).gesendet).toBe(0);
     expect(fake.aufrufe).toEqual([]);
+  });
+});
+
+describe('CRM führt MAKE OS (14.11.): Eingang und Ergebnis laufen trotzdem, Fulfillment nicht', () => {
+  it('Eingang + Ereignis werden vorgemerkt und gesendet; Abschluss am Brevo-Deal nie', async () => {
+    await db.saveJson('brevo-einstellungen', { ...EINSTELLUNGEN, crmQuelle: 'make' });
+    await db.saveJson('brevo-gewonnen--test-haus', { karten: {}, gesehen: { d1: 's-gew' } });
+    expect(await eingang('c-1')).toBe(true);
+    expect(await A.brevoEreignisVormerken({ kontaktId: 'c-1', ereignis: 'termin_gebucht', formular: 'buchung', quelle: 'buchung', kennung: 'b-1', merkmale: { datum: '2026-11-20' } })).toBe(true);
+    const m = (await import('@/lib/brevo/gewonnen-server')).mandatIdFuer('test-haus', 'd1');
+    expect(await A.brevoAbschlussVormerken({ mandatId: m, anlass: 'fall' })).toBe(false);
+    await A.ausgangSenden(); await A.ausgangSenden(); // das Ereignis wartet auf den Eingang seines Kontakts
+    expect(fake.kontakteAngelegt).toHaveLength(1);
+    expect(posts('/events')).toHaveLength(1);
+    expect(fake.notizen).toEqual([]);
+  });
+  it('ein noch offener Abschluss-Auftrag entfällt, sobald MAKE OS das CRM führt', async () => {
+    await db.saveJson('brevo-gewonnen--test-haus', { karten: {}, gesehen: { d1: 's-gew' } });
+    const m = (await import('@/lib/brevo/gewonnen-server')).mandatIdFuer('test-haus', 'd1');
+    expect(await A.brevoAbschlussVormerken({ mandatId: m, anlass: 'fall' })).toBe(true);
+    await db.saveJson('brevo-einstellungen', { ...EINSTELLUNGEN, crmQuelle: 'make' });
+    expect(await A.ausgangSenden()).toMatchObject({ entfallen: 1 });
+    expect(fake.notizen).toEqual([]);
   });
 });
 

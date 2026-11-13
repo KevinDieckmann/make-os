@@ -349,7 +349,7 @@ function Automatik({ e, setE, pipeline, liste, schreiben, ausgang, budget }: {
   return (
     <div style={{ display: 'grid', gap: 10 }}>
       <div style={{ fontWeight: 600 }}>Automatik MAKE OS → Brevo</div>
-      <div style={{ color: C.inkLeise }}>Läuft nur mit „CRM in Brevo“ und gesetztem Schreib-Schalter auf dem Server. Gesendet wird im Hintergrund, nie aus dem Formular selbst; Anfragen kommen nie in die Newsletter-Liste — dorthin nur mit Einwilligung und vollem Nachweis. Eingeschränkte, gesperrte und abgemeldete Personen werden nie gesendet.</div>
+      <div style={{ color: C.inkLeise }}>Läuft mit gesetztem Schreib-Schalter auf dem Server — auch wenn MAKE OS das CRM führt (Brevo ist dann nur Versand); „Projekt abgeschlossen am Deal“ braucht „CRM in Brevo“. Gesendet wird im Hintergrund, nie aus dem Formular selbst; Anfragen kommen nie in die Newsletter-Liste — dorthin nur mit Einwilligung und vollem Nachweis. Eingeschränkte, gesperrte und abgemeldete Personen werden nie gesendet.</div>
       {!schreiben && <Hinweis art="info">Auf dem Server ist das Schreiben nach Brevo aus (<code style={{ fontFamily: SCHRIFT.mono }}>BREVO_SCHREIBEN=1</code> fehlt) — die Schalter wirken erst danach.</Hinweis>}
       {ausgang && (ausgang.offen + ausgang.gescheitert + ausgang.gesendet + ausgang.entfallen) > 0 && (
         <div style={{ color: C.inkDim }}>Ausgang: {ausgang.offen} offen · {ausgang.gesendet} gesendet · {ausgang.entfallen} entfallen{ausgang.gescheitert ? <> · <strong style={{ color: LEUCHT.achtung }}>{ausgang.gescheitert} gescheitert</strong></> : null}</div>

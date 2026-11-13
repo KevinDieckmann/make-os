@@ -1,7 +1,9 @@
 // ─── Brevo Paket E — Ausgang: vormerken und gebündelt senden (Server, 13.11.2026) ─────────────────────────────────────────
 // Regeln (lib/brevo/ausgang.ts): Aufrufer (Formular-, Check-, Buchungs-, Newsletter- und Fulfillment-Wege) rufen NUR `…Vormerken` — billig, ohne
-// Netz, wirft nie. Ein Auftrag entsteht nur, wenn ALLES an ist: Brevo eingerichtet, `BREVO_SCHREIBEN=1`, Schalter „CRM in Brevo“ (`crmQuelle`)
-// und der Schalter dieser Automatik (Vorgabe aus). Sonst geschieht nichts — kein Bestand, kein Schreiben (bit-gleich, Test).
+// Netz, wirft nie. Ein Auftrag entsteht nur, wenn ALLES an ist: Brevo eingerichtet, `BREVO_SCHREIBEN=1` und der Schalter dieser Automatik
+// (Vorgabe aus). Sonst geschieht nichts — kein Bestand, kein Schreiben (bit-gleich, Test).
+// Seit 14.11.2026 (Kevin 13.11. spät: „CRM bleibt in MAKE OS, Brevo nur noch als Versand“): `eingang` und `ergebnis` laufen UNABHÄNGIG vom Schalter
+// „CRM in Brevo“ (`crmQuelle`) — nur `fulfillment` (Notiz/Stufe am Brevo-Deal) braucht weiter `crmQuelle === 'brevo'`.
 // Gesendet wird im Takt (`ausgangImTakt`, lib/brevo/takt.ts): höchstens `AUSGANG_JE_LAUF` Aufträge je Lauf und `AUSGANG_JE_STUNDE` Anfragen je
 // Stunde; 429 → Pause nach Brevo; 401 → Pause 1 h; 5xx/Netz → Backoff je Auftrag (5 · 3^(n−1) min); 400 u. a. → „gescheitert“ mit kurzem Grund.
 // Recht im Augenblick des Sendens: der Kontakt wird frisch aus der Kartei gelesen (`kontakteFuerVerarbeitung` — eingeschränkte fehlen);
@@ -24,12 +26,15 @@ import {
 
 export const ladeAusgang = async (): Promise<AusgangBestand> => ausgangLesen(await loadJson<unknown>(BREVO_AUSGANG));
 
-/** Ist der Ausgang überhaupt an (ohne Automatik-Schalter)? Nur lokale Werte — kein Netz. */
+/** Ist der Ausgang überhaupt an (ohne Automatik-Schalter)? Nur lokale Werte — kein Netz. Unabhängig von `crmQuelle` (14.11.). */
 async function grundAn(env?: Umgebung): Promise<BrevoEinstellungen | null> {
   if (!brevoKonfiguriert(env) || !brevoSchreibenAn(env)) return null;
   const { einstellungen } = await ladeBrevoEinstellungen();
-  return einstellungen.crmQuelle === 'brevo' ? einstellungen : null;
+  return einstellungen;
 }
+
+/** Deals in Brevo gibt es nur, wenn Brevo das CRM führt — `fulfillment` bleibt daran gebunden (14.11.). */
+const fulfillmentAn = (e: BrevoEinstellungen): boolean => e.crmQuelle === 'brevo' && automatikAn(e, 'fulfillment');
 
 /** Ablegen, wenn die Automatik an ist. Wirft nie; liefert, ob ein NEUER Auftrag entstand. */
 async function vormerken(automatiken: readonly Automatik[], eingaben: (e: BrevoEinstellungen, b: AusgangBestand) => AuftragEingabe[], o: { env?: Umgebung; jetzt?: Date } = {}): Promise<boolean> {
@@ -93,7 +98,7 @@ export async function brevoAbschlussVormerken(p: { mandatId: string; anlass: Abs
   try {
     if (!/^mb-[a-f0-9]{16}$/.test(p.mandatId)) return false; // kein Fall aus Brevo — nichts lesen
     const e = await grundAn(o.env);
-    if (!e || !automatikAn(e, 'fulfillment')) return false;
+    if (!e || !fulfillmentAn(e)) return false;
     const dealId = await dealZuMandat(p.mandatId);
     if (!dealId) return false;
     return await vormerken(['fulfillment'], () => [{ art: 'abschluss', dealId, mandatId: p.mandatId, anlass: p.anlass }], o);
@@ -183,6 +188,7 @@ interface SendeKontext {
 async function einenSenden(a: Auftrag, e: BrevoEinstellungen, c: SendeKontext): Promise<Ergebnis> {
   const art: Automatik = a.art === 'abschluss' ? 'fulfillment' : a.art === 'eingang' ? 'eingang' : 'ergebnis';
   if (!automatikAn(e, art) || (a.art === 'ereignis' && !automatikAn(e, 'eingang'))) return { status: 'entfallen', grund: 'Automatik ausgeschaltet' };
+  if (a.art === 'abschluss' && !fulfillmentAn(e)) return { status: 'entfallen', grund: 'CRM führt MAKE OS — keine Deals in Brevo' };
   let notizGesetzt = a.notizGesetzt === true;
   try {
     if (a.art === 'abschluss') {
