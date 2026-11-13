@@ -8,14 +8,14 @@
 // Die Auswahl (Listen, Deal-Felder, Konten als Speichername + Vorname) holt der Klick „Auswahl aus Brevo laden“ (GET ?nur=auswahl, nur Inhaber).
 // Gespeichert wird über POST { aktion: 'einstellungen', einstellungen, stand } — der Server prüft (400/413), Stand → 409. Nie ein Schlüssel.
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { FARBE as C, SCHRIFT, TYP, KUGEL } from '@/lib/make-one/design';
 import { Karte, Ueberschrift, Chip, Knopf, Hinweis, Feldzeile, Schalter, Klappbar, eingabe, auswahl as auswahlStil, LEUCHT, useRueckfrage } from '../ui';
 import { useInhaber, useBetreiber } from '../useInhaber';
 import { BETREIBER_RICHTET_EIN } from '@/lib/betrieb/betreiber';
 import { GesellschaftWahl } from '../crm/GesellschaftWahl';
 import type { Gesellschaft } from '@/lib/crm/typen';
-import { STUFEN_KATEGORIEN, KATEGORIE_NAME, QUOTE_VORGABE, type BrevoEinstellungen, type StufenKategorie } from '@/lib/brevo/einstellungen';
+import { STUFEN_KATEGORIEN, KATEGORIE_NAME, QUOTE_VORGABE, AUTOMATIKEN, AUTOMATIK_NAME, FORMULAR_ARTEN, FORMULAR_NAME, type BrevoEinstellungen, type StufenKategorie, type FormularArt } from '@/lib/brevo/einstellungen';
 import type { BrevoAufbau, BrevoZustand } from '@/lib/brevo/abgleich';
 import type { BrevoListe, BrevoDealFeld } from '@/lib/brevo/auswahl';
 import { BREVO_LINK } from '@/lib/brevo/traktion';
@@ -24,6 +24,8 @@ import { BREVO_GEAENDERT } from './useCrmQuelle';
 interface Lage {
   konfiguriert: boolean; fehlt: string[]; laeuft: boolean; zustand: BrevoZustand; letzterErfolg: string | null; fehler: string | null;
   pauseBis: number | null; aufbau: BrevoAufbau | null; einstellungen: BrevoEinstellungen; stand: string;
+  /** Paket E: `BREVO_SCHREIBEN=1` gesetzt? Und Zähler des Ausgangs (nur Zahlen). */
+  schreiben?: boolean; ausgang?: { offen: number; gescheitert: number; gesendet: number; entfallen: number };
 }
 interface Auswahl { listen: BrevoListe[]; dealFelder: BrevoDealFeld[]; konten: { id: string; name: string }[]; aufbau: BrevoAufbau | null; fehler?: string }
 
@@ -44,6 +46,25 @@ const SCHALTER_ERKLAERUNG = [
   { kopf: 'Beispiel', text: 'Ein Deal wandert in Brevo in die Stufe „Angebot“ — beim nächsten stündlichen Abgleich steigt in MAKE OS die gewichtete Pipeline.' },
   { kopf: 'Wenn aus', text: 'Alles wie bisher: die eigene Kartei in MAKE OS rechnet. Nichts wird gelöscht — beim Umschalten bleibt alles gespeichert.' },
 ] as const;
+
+/** Paket E: Erklärung je Automatik (was, Beispiel, wenn aus) — nur Text, keine Werte. */
+const AUTOMATIK_ERKLAERUNG = {
+  eingang: [
+    { kopf: 'Was es bedeutet', text: 'Neue Anfragen aus Formularen, Checks und Buchungsseiten landen als Kontakt in Brevo — in der Liste, die unten je Formular eingetragen ist. In die Newsletter-Liste nur mit Einwilligung und vollem Nachweis.' },
+    { kopf: 'Beispiel', text: 'Jemand füllt das Kontaktformular aus — wenige Minuten später steht die Person in Brevo in der Liste der Anfragen, mit Herkunft „Kontaktformular“.' },
+    { kopf: 'Wenn aus', text: 'Nichts geht nach Brevo. Die Anfrage entsteht wie bisher nur in MAKE OS.' },
+  ],
+  ergebnis: [
+    { kopf: 'Was es bedeutet', text: 'Wird ein Check-Ergebnis verschickt oder ein Termin gebucht, bekommt der Kontakt in Brevo ein Ereignis — nur Art des Checks, Datum und Link-Art, nie Antworten oder Ergebnisse.' },
+    { kopf: 'Beispiel', text: 'Der Innovations-Check-Bericht geht raus — in Brevo kann eine Automation auf „check_ergebnis_versendet“ eine Folge-Mail starten.' },
+    { kopf: 'Wenn aus', text: 'Keine Ereignisse in Brevo; Ergebnis und Termin bleiben in MAKE OS.' },
+  ],
+  fulfillment: [
+    { kopf: 'Was es bedeutet', text: 'Ist ein Projekt aus „Projekt starten“ abgeschlossen oder das Mandat beendet, bekommt der Deal in Brevo eine Notiz und — wenn unten gewählt — die Stufe „abgeschlossen“.' },
+    { kopf: 'Beispiel', text: 'Der Fulfillment-Fall wird geschlossen — der Deal in Brevo zeigt „Projekt in MAKE OS abgeschlossen.“' },
+    { kopf: 'Wenn aus', text: 'Der Deal in Brevo bleibt, wie er ist.' },
+  ],
+} as const;
 
 export function BrevoKarte({ i = 0 }: { i?: number }) {
   const inhaber = useInhaber() === true;
@@ -135,7 +156,7 @@ export function BrevoKarte({ i = 0 }: { i?: number }) {
           <Schalter karte an={l.einstellungen.crmQuelle === 'brevo'} onChange={v => void umschalten(v)} erklaerung={SCHALTER_ERKLAERUNG}
             beschreibung="Markttraktion als Kennzahlen aus Brevo, Heads nur mit Zahlen. Nichts wird gelöscht.">CRM in Brevo</Schalter>
           <Klappbar id="brevo-zuordnung" titel="Zuordnungen" offen={offen} umschalten={() => setOffen(o => !o)}>
-            <Zuordnungen e={e} setE={setE} aufbau={aufbau} aw={aw} onAuswahl={auswahlLaden} konfiguriert={l.konfiguriert}
+            <Zuordnungen e={e} setE={setE} aufbau={aufbau} aw={aw} onAuswahl={auswahlLaden} konfiguriert={l.konfiguriert} schreiben={l.schreiben === true} ausgang={l.ausgang}
               onSpeichern={() => void speichern(e)} geaendert={JSON.stringify(e) !== JSON.stringify(l.einstellungen)} onVerwerfen={() => setE(l.einstellungen)} />
           </Klappbar>
         </div>
@@ -145,9 +166,9 @@ export function BrevoKarte({ i = 0 }: { i?: number }) {
   );
 }
 
-function Zuordnungen({ e, setE, aufbau, aw, onAuswahl, konfiguriert, onSpeichern, geaendert, onVerwerfen }: {
+function Zuordnungen({ e, setE, aufbau, aw, onAuswahl, konfiguriert, schreiben, ausgang, onSpeichern, geaendert, onVerwerfen }: {
   e: BrevoEinstellungen; setE: (e: BrevoEinstellungen) => void; aufbau: BrevoAufbau | null; aw: Auswahl | null; onAuswahl: () => Promise<void>;
-  konfiguriert: boolean; onSpeichern: () => void; geaendert: boolean; onVerwerfen: () => void;
+  konfiguriert: boolean; schreiben: boolean; ausgang?: Lage['ausgang']; onSpeichern: () => void; geaendert: boolean; onVerwerfen: () => void;
 }) {
   const pipelines = aufbau?.pipelines ?? [];
   const pipeline = pipelines.find(p => p.id === e.pipelineId);
@@ -267,10 +288,69 @@ function Zuordnungen({ e, setE, aufbau, aw, onAuswahl, konfiguriert, onSpeichern
         <GesellschaftWahl wert={(e.gesellschaft ?? 'offen') as Gesellschaft} onWahl={g => setE({ ...e, gesellschaft: g === 'offen' ? undefined : g })} />
       </div>
 
+      <Automatik e={e} setE={setE} pipeline={pipeline} liste={liste} schreiben={schreiben} ausgang={ausgang} />
+
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         <Knopf haupt onClick={onSpeichern} aus={!geaendert}>Zuordnungen speichern</Knopf>
         {geaendert && <Knopf leise onClick={onVerwerfen}>Verwerfen</Knopf>}
       </div>
+    </div>
+  );
+}
+
+/** Paket E: Automatik MAKE OS → Brevo — Schalter je Automatik (Vorgabe aus), Attribute, Liste/Herkunft je Formular-Art, Stufe „abgeschlossen“. */
+function Automatik({ e, setE, pipeline, liste, schreiben, ausgang }: {
+  e: BrevoEinstellungen; setE: (e: BrevoEinstellungen) => void; pipeline?: { id: string; name: string; stufen: { id: string; name: string }[] };
+  liste: (label: string, wert: number | undefined, setzen: (n: number | undefined) => void) => ReactNode; schreiben: boolean; ausgang?: Lage['ausgang'];
+}) {
+  const formular = (art: FormularArt, teil: { liste?: number; herkunft?: string }) => {
+    const alt = e.formulare?.[art] ?? {};
+    const neu = { ...alt, ...teil };
+    if (neu.liste === undefined) delete neu.liste;
+    if (!neu.herkunft) delete neu.herkunft;
+    const formulare = { ...(e.formulare ?? {}) };
+    if (Object.keys(neu).length) formulare[art] = neu; else delete formulare[art];
+    setE({ ...e, formulare: Object.keys(formulare).length ? formulare : undefined });
+  };
+  const attribut = (k: 'herkunftAttribut' | 'vornameAttribut' | 'nachnameAttribut', label: string, platz: string) => (
+    <Feldzeile label={label}>
+      <input value={e[k] ?? ''} onChange={x => setE({ ...e, [k]: x.target.value.trim() || undefined })} placeholder={platz} style={{ ...eingabe, maxWidth: 240 }} aria-label={label} />
+    </Feldzeile>
+  );
+  return (
+    <div style={{ display: 'grid', gap: 10 }}>
+      <div style={{ fontWeight: 600 }}>Automatik MAKE OS → Brevo</div>
+      <div style={{ color: C.inkLeise }}>Läuft nur mit „CRM in Brevo“ und gesetztem Schreib-Schalter auf dem Server. Gesendet wird im Hintergrund, nie aus dem Formular selbst; Anfragen kommen nie in die Newsletter-Liste — dorthin nur mit Einwilligung und vollem Nachweis. Eingeschränkte, gesperrte und abgemeldete Personen werden nie gesendet.</div>
+      {!schreiben && <Hinweis art="info">Auf dem Server ist das Schreiben nach Brevo aus (<code style={{ fontFamily: SCHRIFT.mono }}>BREVO_SCHREIBEN=1</code> fehlt) — die Schalter wirken erst danach.</Hinweis>}
+      {ausgang && (ausgang.offen + ausgang.gescheitert + ausgang.gesendet + ausgang.entfallen) > 0 && (
+        <div style={{ color: C.inkDim }}>Ausgang: {ausgang.offen} offen · {ausgang.gesendet} gesendet · {ausgang.entfallen} entfallen{ausgang.gescheitert ? <> · <strong style={{ color: LEUCHT.achtung }}>{ausgang.gescheitert} gescheitert</strong></> : null}</div>
+      )}
+      {AUTOMATIKEN.map(a => (
+        <Schalter key={a} erklaerung={AUTOMATIK_ERKLAERUNG[a]} an={e.automatik?.[a] === true} onChange={v => {
+          const an = { ...(e.automatik ?? {}) };
+          if (v) an[a] = true; else delete an[a];
+          setE({ ...e, automatik: Object.keys(an).length ? an : undefined });
+        }}>{AUTOMATIK_NAME[a]}</Schalter>
+      ))}
+      {attribut('herkunftAttribut', 'Kontakt-Attribut für die Herkunft', 'z. B. HERKUNFT — leer = nicht senden')}
+      {attribut('vornameAttribut', 'Kontakt-Attribut für den Vornamen', 'z. B. FIRSTNAME — leer = nicht senden')}
+      {attribut('nachnameAttribut', 'Kontakt-Attribut für den Nachnamen', 'z. B. LASTNAME — leer = nicht senden')}
+      {FORMULAR_ARTEN.map(art => (
+        <div key={art} style={{ display: 'grid', gap: 6 }}>
+          {liste(`${FORMULAR_NAME[art]} → Liste${art === 'newsletter' ? '' : ' (leer = Liste der Anfragen)'}`, e.formulare?.[art]?.liste, n => formular(art, { liste: n }))}
+          <Feldzeile label={`${FORMULAR_NAME[art]} → Herkunfts-Wert`}>
+            <input value={e.formulare?.[art]?.herkunft ?? ''} onChange={x => formular(art, { herkunft: x.target.value })} placeholder={FORMULAR_NAME[art]} style={{ ...eingabe, maxWidth: 280 }} aria-label={`Herkunfts-Wert für ${FORMULAR_NAME[art]}`} />
+          </Feldzeile>
+        </div>
+      ))}
+      <Feldzeile label="Stufe „Projekt abgeschlossen“ (nur Deals aus „Projekt starten“)">
+        {pipeline?.stufen.length
+          ? <select value={e.abgeschlossenStufe ?? ''} onChange={x => setE({ ...e, abgeschlossenStufe: x.target.value || undefined })} style={auswahlStil} aria-label="Stufe für abgeschlossen">
+              <option value="">— keine (nur Notiz am Deal) —</option>
+              {pipeline.stufen.map(s => <option key={s.id} value={s.id}>{s.name || s.id}</option>)}
+            </select>
+          : <span style={{ color: C.inkLeise }}>Erst eine Pipeline wählen — ohne Stufe kommt nur die Notiz an den Deal.</span>}
+      </Feldzeile>
     </div>
   );
 }
