@@ -402,7 +402,7 @@ export const ROUTEN_REGISTER: Record<string, RoutenEintrag> = {
   'crm/signale': r('GET,POST', MT, 'Signale.'),
   'crm/stammdaten': r('GET,POST', MT, 'CRM-Stammdaten.', undefined, 'Idempotenter Nachtrag fehlender Verarbeitungen ins Verzeichnis (Art. 30) — schreibt nur, wenn ein Eintrag fehlt, nie Personendaten.'),
   'crm/suche': r('GET', MT, 'Suche.'),
-  'brevo': r('GET,POST', MT, 'Brevo-Kennzahlen (nur Summen je Tag, nie der Schlüssel) im Haushalt des Inhabers; Abgleich nur mit Person, Einstellungen zusätzlich nur ein Inhaber per Sitzung (nurInhaber + personDerSitzung).'),
+  'brevo': r('GET,POST', MT, 'Brevo-Kennzahlen (nur Summen je Tag, nie der Schlüssel) im Haushalt des Inhabers; Abgleich nur mit Person, Einstellungen und `?nur=auswahl` (Listen/Felder aus Brevo, Konten nur Speichername + Vorname) zusätzlich nur ein Inhaber per Sitzung (nurInhaber + personDerSitzung).'),
   'crm/traktion': r('GET,POST', MT, 'Kennzahlen der Traktion.', undefined, 'Idempotenter Tages-Schnappschuss der Kennzahlen (nur bei geändertem Stand).'),
   'crm/uebergabe': r('POST', MT, 'Übergabe.'),
   'crm/umzug': r('POST', MT, 'Umzug.'),

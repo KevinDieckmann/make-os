@@ -247,3 +247,39 @@ describe('Verbesserung planen (rein)', () => {
     expect(massnahmenText(0)).toBeNull();
   });
 });
+
+describe('Brevo-Karte: Auswahl und Zuordnung (Paket B)', () => {
+  it('auswahlAus: nur Kennung + Name von Listen und Feldern, Unbekanntes fällt weg', async () => {
+    const { auswahlAus } = await import('../lib/brevo/auswahl');
+    const a = auswahlAus(
+      { lists: [{ id: 7, name: 'Newsletter', totalSubscribers: 120, folderId: 1 }, { id: 'x', name: 'kaputt' }, { id: 9 }] },
+      [{ internalName: 'herkunft', label: 'Herkunft', attributeTypeName: 'single-select', attributeOptions: [{ key: 'm', value: 'Kampagne' }, { key: 'e', value: 'Empfehlung' }] }, { internalName: 'böse name', label: 'X' }],
+    );
+    expect(a).toEqual({ listen: [{ id: 7, name: 'Newsletter' }], dealFelder: [{ name: 'herkunft', label: 'Herkunft', werte: ['Kampagne', 'Empfehlung'] }] });
+    expect(auswahlAus(null, { nicht: 'liste' })).toEqual({ listen: [], dealFelder: [] });
+  });
+
+  it('GET ?nur=auswahl: nur ein Inhaber per Sitzung; Konten nur Speichername + Vorname, nie Adressen', async () => {
+    const { GET } = await import('../app/api/brevo/route');
+    for (const p of ['partner', 'vertrieb']) expect((await rufe(GET as H, '/api/brevo?nur=auswahl', p)).status, p).toBe(403);
+    expect((await rufe(GET as H, '/api/brevo?nur=auswahl', 'fremd')).status).toBe(403);
+    const r = await rufe(GET as H, '/api/brevo?nur=auswahl', 'inhaberin');
+    expect(r.status).toBe(200);
+    const j = JSON.parse(r.text);
+    expect(j.konten).toEqual([{ id: 'inhaberin', name: 'Inhaberin' }, { id: 'partner', name: 'Partner' }, { id: 'vertrieb', name: 'Vertrieb' }]);
+    expect(r.text).not.toContain('@example.invalid');
+    expect(j.fehler).toBe('Brevo ist nicht eingerichtet.');
+  });
+
+  it('Karte: keine Farb-Literale, Schalter mit Rückfrage und Ereignis, Speichern mit Stand', async () => {
+    const { readFileSync } = await import('node:fs');
+    const q = readFileSync(path.join(process.cwd(), 'components/os/brevo/BrevoKarte.tsx'), 'utf8');
+    expect(q).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(/);
+    expect(q).toContain('bestaetigen(');
+    expect(q).toContain('new Event(BREVO_GEAENDERT)');
+    expect(q).toContain("stand: l.stand");
+    expect(q).toMatch(/inhaber && l && e &&/);
+    const v = readFileSync(path.join(process.cwd(), 'components/os/VerbindungenView.tsx'), 'utf8');
+    expect(v).toContain('<BrevoKarte');
+  });
+});

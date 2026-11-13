@@ -2,6 +2,9 @@
 // MAKE OS holt aus Brevo NUR Summen je Tag (keine Personen, keine Namen, keine Inhalte). Diese Route zeigt den Zustand und die
 // Tageswerte, stößt einen Abgleich an und speichert die Einstellungen (Stufen-Zuordnung, Listen, Nutzer-Zuordnung).
 //   GET ?nur=quelle                      Haushalt des Inhabers — nur der Schalter `crmQuelle` (Paket B).
+//   GET ?nur=auswahl                     nur ein Inhaber per SITZUNG (Paket B) — Auswahl für die Brevo-Karte: Pipelines/Stufen/Task-Typen/
+//                                        Nutzer-Kennungen aus dem letzten Abgleich, Listen + Deal-Felder frisch aus Brevo (2 Anfragen), Konten
+//                                        des Haushalts nur als Speichername + Vorname. Nie Kontakte, nie Adressen.
 //   GET                                  Haushalt des Inhabers (wie /api/crm/traktion) — Zustand, Tageswerte, Kennzahlen, Einstellungen.
 //                                        Liest nur, nie der Schlüssel (nur die NAMEN fehlender Variablen).
 //   POST { aktion: 'abgleichen' }        Person im Haushalt (Dienstweg nur mit Person) — Lauf jetzt (nie in einer 429-/Fehler-Pause).
@@ -19,6 +22,7 @@ import { ladeBrevoStand, brevoAbgleichen, brevoAbgleichLaeuft, type BrevoTag } f
 import { ladeBrevoEinstellungen, speichereBrevoEinstellungen } from '@/lib/brevo/einstellungen-server';
 import { alsKpis } from '@/lib/brevo/kennzahlen';
 import { crmQuelleLesen } from '@/lib/brevo/quelle-server';
+import { brevoAuswahlLaden } from '@/lib/brevo/auswahl';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -53,7 +57,19 @@ async function lage() {
 export async function GET(req: Request) {
   if (!(await imHaushaltDesInhabers(req))) return nurHaushalt();
   // Paket B (13.11.): nur der Schalter — für Leiste und Seiten (keine Werte, keine Einstellungen).
-  if (new URL(req.url).searchParams.get('nur') === 'quelle') return NextResponse.json({ ok: true, crmQuelle: await crmQuelleLesen() }, { headers: { 'Cache-Control': 'no-store' } });
+  const nur = new URL(req.url).searchParams.get('nur');
+  if (nur === 'quelle') return NextResponse.json({ ok: true, crmQuelle: await crmQuelleLesen() }, { headers: { 'Cache-Control': 'no-store' } });
+  if (nur === 'auswahl') {
+    if (!personDerSitzung(req)) return ohnePerson();
+    if (!(await nurInhaber(req))) return nurDerInhaber();
+    const [stand, auswahl, st] = await Promise.all([
+      ladeBrevoStand(),
+      brevoKonfiguriert() ? brevoAuswahlLaden() : Promise.resolve({ listen: [], dealFelder: [], fehler: 'Brevo ist nicht eingerichtet.' }),
+      ladeKonten(),
+    ]);
+    const konten = st.konten.filter(k => imHaushaltDerInhaber(st, k.speicher)).map(k => ({ id: k.speicher, name: (k.name ?? '').trim().split(/\s+/)[0] || k.speicher }));
+    return NextResponse.json({ ok: true, aufbau: stand.aufbau ?? null, ...auswahl, konten }, { headers: { 'Cache-Control': 'no-store' } });
+  }
   return NextResponse.json(await lage());
 }
 

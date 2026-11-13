@@ -14,6 +14,7 @@ import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
 import { WhoopImport } from './WhoopImport';
 import { WhoopKarte } from './gesundheit/WhoopKarte';
 import { WhatsappKarte } from './whatsapp/WhatsappKarte';
+import { BrevoKarte } from './brevo/BrevoKarte';
 import { ZoeWhatsappKarte } from './zoe-whatsapp/ZoeWhatsappKarte';
 import { ZuliefererKarte } from './ZuliefererKarte';
 import { Seite, Karte, Ueberschrift, Leer, Chip, Knopf, Zeile, Liste, Hinweis, LEUCHT, Raster } from './ui';
@@ -79,6 +80,8 @@ export function VerbindungenView() {
       </div>
       {/* WhatsApp Business (07.10.): Business-Nummer der Instanz — eigene Karte (components/os/whatsapp/WhatsappKarte.tsx). */}
       <WhatsappKarte i={liste.length + 2} />
+      {/* Brevo (13.11., Paket B): CRM in Brevo — Kennzahlen, Zuordnungen und der Schalter „CRM in Brevo“ (components/os/brevo/BrevoKarte.tsx). */}
+      <BrevoKarte i={liste.length + 2} />
       {/* ZOE auf WhatsApp (08.10.): die eigene ZOE-Nummer — jede Person verbindet ihre Handynummer selbst (components/os/zoe-whatsapp). */}
       <ZoeWhatsappKarte i={liste.length + 2} />
       {/* Mac-Zulieferer abschalten (08.10., Lücke 10): nur der Inhaber sieht die Karte (sonst bleibt sie leer). */}

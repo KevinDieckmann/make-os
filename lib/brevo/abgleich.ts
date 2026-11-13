@@ -29,7 +29,13 @@ const BACKOFF_MAX = 3 * 60 * 60_000;
 export interface BrevoTag extends BrevoWerte { am: string }
 export type BrevoZustand = 'nie' | 'ok' | 'fehler' | 'abgelehnt' | 'pause';
 /** Aufbau in Brevo (nur Kennungen und Bezeichnungen der Pipelines/Stufen/Task-Typen — keine Personen), für die Zuordnung. */
-export interface BrevoAufbau { pipelines: { id: string; name: string; stufen: { id: string; name: string }[] }[]; taskTypen: { id: string; titel: string }[] }
+export interface BrevoAufbau {
+  pipelines: { id: string; name: string; stufen: { id: string; name: string }[] }[]; taskTypen: { id: string; titel: string }[];
+  /** Paket B (13.11.): Kennungen der Brevo-Nutzer, die Deals der Pipeline betreuen (`deal_owner`) — nur Kennungen, nie Namen/Adressen,
+   *  für die Zuordnung Brevo-Nutzer → Konto in der Brevo-Karte. Höchstens `BESITZER_MAX`. Fehlt bei älteren Ständen. */
+  besitzer?: string[];
+}
+export const BESITZER_MAX = 50;
 
 export interface BrevoKennzahlenBestand {
   tage: Record<string, BrevoTag>;
@@ -149,9 +155,14 @@ async function rohHolen(e: BrevoEinstellungen, heute: string, jetzt: number, vor
 
   // Deals der Pipeline (https://developers.brevo.com/reference/get-all-deals).
   let deals: BrevoRoh['deals'] = null;
+  const besitzer = new Set<string>();
   if (e.pipelineId) {
     const r = await brevoSeiten('/crm/deals', { 'filters[attributes.pipeline]': e.pipelineId }, items, { zaehler: z });
     deals = { liste: r.eintraege.map(x => dealKurz(x, e)).filter((d): d is DealKurz => !!d), vollstaendig: r.vollstaendig };
+    for (const x of r.eintraege) {
+      const b = text(((x.attributes && typeof x.attributes === 'object' ? x.attributes : {}) as Record<string, unknown>).deal_owner);
+      if (b && besitzer.size < BESITZER_MAX && /^[A-Za-z0-9_.:-]{1,80}$/.test(b)) besitzer.add(b);
+    }
   }
   // Tasks (https://developers.brevo.com/reference/get-all-tasks): offene; erledigte mit Fälligkeit in 90 Tagen.
   const o = await brevoSeiten('/crm/tasks', { 'filter[status]': 'undone' }, items, { zaehler: z });
@@ -160,7 +171,7 @@ async function rohHolen(e: BrevoEinstellungen, heute: string, jetzt: number, vor
   const er = await brevoSeiten('/crm/tasks', { 'filter[status]': 'done', 'filter[date]': 'range', dateFrom: von, dateTo: jetzt }, items, { zaehler: z });
   const tasksErledigt = { liste: er.eintraege.map(taskKurz).filter((t): t is TaskKurz => !!t), vollstaendig: er.vollstaendig };
 
-  return { roh: { deals, tasksOffen, tasksErledigt, taskTypen, kampagnen, abonnenten, abonnentenVor30, anfragen90 }, aufbau: { pipelines, taskTypen } };
+  return { roh: { deals, tasksOffen, tasksErledigt, taskTypen, kampagnen, abonnenten, abonnentenVor30, anfragen90 }, aufbau: { pipelines, taskTypen, ...(besitzer.size ? { besitzer: Array.from(besitzer).sort() } : {}) } };
 }
 
 /** Die Ziele aus Stammdaten › Wertelisten (für Neuumsatz) — Fehler → keine Ziele. */
