@@ -16,6 +16,13 @@
 //   · POST /v3/events (`event_name`, `identifiers`, `event_date`, `event_properties`) — 204 — https://developers.brevo.com/reference/createevent
 //   · PATCH /v3/crm/deals/{id} (`attributes.pipeline` + `attributes.deal_stage` zum Verschieben) — 204 —
 //     https://developers.brevo.com/reference/patch_crm-deals-id
+// Mail-Vorlagen (13.11. spät, lib/brevo/vorlagen-server.ts, senden-server.ts):
+//   · GET /v3/smtp/templates (`templateStatus`, `limit` bis 1000, `offset`) → `{ count, templates[] }` mit `id`, `name`, `subject`, `isActive`,
+//     `htmlContent`, `modifiedAt` — https://developers.brevo.com/reference/getsmtptemplates
+//   · POST /v3/smtp/template/preview (`templateId`, `params` bzw. `email`) → gerendertes `html` + `subject` — LIEST nur (kein Versand) —
+//     https://developers.brevo.com/reference/post_smtp-template-preview  (Annahme: Antwortfelder `html`/`subject` wie in der Referenz-Vorschau;
+//     fehlen sie, zeigt MAKE OS „keine Vorschau“).
+//   · POST /v3/smtp/email (`templateId`, `to[]` { email, name }, `params`) → 201 `{ messageId }` — https://developers.brevo.com/reference/sendtransacemail
 // Annahme: Fehlt der Reset-Kopf bei 429, warten wir 60 s (die Doku nennt keinen Rückfall).
 // Fehler:
 //   BrevoUeberlastet   429 — Pause nach `x-sib-ratelimit-reset` bzw. `retry-after`
@@ -93,6 +100,36 @@ export async function brevoAnfrage<T = unknown>(pfad: string, query: Abfrage = {
   if (!r.ok) throw new BrevoApiFehler(`Brevo lehnt die Anfrage ab (${r.status}).`, r.status);
   let json: unknown = null;
   if (r.status !== 204) { try { json = await r.json(); } catch { json = null; } }
+  return { status: r.status, json: json as T };
+}
+
+/** POST-Wege, die bei Brevo NUR lesen (kein Versand, nichts geändert) — nur diese gehen über `brevoLesenPost`. */
+const LESE_POSTS: ReadonlySet<string> = new Set(['/smtp/template/preview']);
+
+/**
+ * Eine LESENDE POST-Anfrage (Vorschau einer Vorlage). Gleiche Regeln wie `brevoAnfrage` (Host, Schlüssel nur im Kopf, keine Umleitungen,
+ * Fehlerklassen), kein `BREVO_SCHREIBEN`, kein Schreib-Budget — dafür nur die Pfade in `LESE_POSTS`.
+ */
+export async function brevoLesenPost<T = unknown>(pfad: string, koerper: Record<string, unknown>, o: { zaehler?: Zaehler; env?: Umgebung } = {}): Promise<{ status: number; json: T }> {
+  const k = brevoKonfig(o.env);
+  if (!k) throw new BrevoApiFehler('Brevo ist nicht eingerichtet.', 503);
+  if (!LESE_POSTS.has(pfad)) throw new BrevoApiFehler('Ungültiger Pfad.', 400);
+  const u = `${BREVO_API}${pfad}`;
+  if (!brevoHost(u)) throw new BrevoApiFehler('Unerwartete Adresse — Abbruch.', 502);
+  if (o.zaehler) { if (o.zaehler.anfragen >= o.zaehler.budget) throw new BrevoBudgetErschoepft(); o.zaehler.anfragen++; }
+  let r: Response;
+  try {
+    r = await fetchFn(u, { method: 'POST', redirect: 'error', signal: AbortSignal.timeout(25_000), headers: { 'api-key': k.apiKey, Accept: 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify(koerper) });
+  } catch {
+    throw new BrevoApiFehler('Brevo ist gerade nicht erreichbar.', 504, true);
+  }
+  if (r.status === 429) throw new BrevoUeberlastet('Brevo bittet um Pause (429) — neuer Versuch später.', pauseSekunden(r.headers));
+  if (r.status === 401) throw new BrevoApiFehler('Brevo lehnt den API-Schlüssel ab (401).', 401, false, true);
+  if (r.status >= 500) throw new BrevoApiFehler(`Brevo meldet einen Fehler (${r.status}).`, r.status, true);
+  if (r.status === 404) return { status: 404, json: null as T };
+  if (!r.ok) throw new BrevoApiFehler(`Brevo lehnt die Anfrage ab (${r.status}).`, r.status);
+  let json: unknown = null;
+  try { json = await r.json(); } catch { json = null; }
   return { status: r.status, json: json as T };
 }
 

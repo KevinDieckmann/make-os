@@ -70,6 +70,7 @@ export async function wirkungVorlegen(w: VorschlagWirkung, l: Pick<ProzessLauf, 
     if (w.art === 'crm') return await crmVorlegen(w, l, person, o);
     if (w.art === 'fulfillment') return await fallVorlegen(w, person, o);
     if (w.art === 'geld') return await geldVorlegen(w);
+    if (w.art === 'brevo') return await brevoVorlegen(w);
     return await terminVorlegen(w, person, o);
   } catch (e) {
     console.error(`[prozesse/bausteine] vorlegen — ${e instanceof Error ? e.message.slice(0, 160) : 'Fehler'}`);
@@ -197,7 +198,50 @@ export async function wirkungUebernehmen(person: string, w: VorschlagWirkung, o:
     }
   }
   if (w.art === 'geld') return geldUebernehmen(person, w);
+  if (w.art === 'brevo') return brevoUebernehmen(person, w);
   return terminUebernehmen(person, w);
+}
+
+// ══ Mail über Brevo-Vorlage (13.11. spät — lib/brevo/senden-server.ts) ════════════════════════════════════════════════════════════════════════════════
+
+/**
+ * Beim Vorlegen: Vorlage über das Kürzel, dann dieselbe Prüfung wie der Klick in der Akte (`sendenPruefen`). Art. 18, Werbesperre, rote Ampel, keine Adresse →
+ * der Lauf geht weiter (Grund am Schritt); Vorlage fehlt/inaktiv, Brevo aus, „Anwalt“ im Namen → Freigabe + „von Hand“ (aus der Akte senden, dort mit Haken).
+ * Gesendet wird hier NIE.
+ */
+async function brevoVorlegen(w: Extract<VorschlagWirkung, { art: 'brevo' }>): Promise<Vorlage> {
+  const [{ ladeVorlagen }, { vorlageNachKuerzel, brauchtAnwaltBestaetigung }, { sendenPruefen }] = await Promise.all([
+    import('@/lib/brevo/vorlagen-server'), import('@/lib/brevo/vorlagen'), import('@/lib/brevo/senden-server')]);
+  const v = vorlageNachKuerzel((await ladeVorlagen()).vorlagen, w.kuerzel);
+  if (!v) return { art: 'von-hand', nachher: `Die Brevo-Vorlage „${w.kuerzel}“ steht nicht (eindeutig) unter Marketing › Mail-Vorlagen — nach der Freigabe bitte von Hand senden.` };
+  if (brauchtAnwaltBestaetigung(v)) return { art: 'von-hand', nachher: `Die Vorlage „${v.kuerzel ?? w.kuerzel}“ trägt „Anwalt“ im Namen — bitte aus der Kontakt-Akte senden (dort mit eigener Bestätigung).` };
+  const g = await sendenPruefen({ kontaktId: w.kontaktId, vorlageId: v.id, anwaltBestaetigt: false });
+  if (!g.ok) {
+    if (g.eingeschraenkt) return { art: 'weiter', grund: 'art18' };
+    if (g.fehler.startsWith('Werbesperre')) return { art: 'weiter', grund: 'werbesperre' };
+    if (g.fehler.startsWith('Mail-Ampel rot')) return { art: 'weiter', grund: 'kanal-rot' };
+    if (g.status === 404 && !g.fehler.startsWith('Vorlage')) return { art: 'weiter', grund: 'daten-fehlen' };
+    if (g.fehler.includes('keine gültige E-Mail')) return { art: 'weiter', grund: 'kein-empfaenger' };
+    return { art: 'von-hand', nachher: `${g.fehler} Nach der Freigabe bitte von Hand senden.` };
+  }
+  const name = `${g.kontakt.vorname ?? ''} ${g.kontakt.nachname ?? ''}`.trim() || 'Kontakt';
+  return {
+    art: 'vorlegen', titel: `Mail über Brevo an ${name}: ${v.kuerzel ?? w.kuerzel}`.slice(0, 200),
+    nachher: [`An: ${name} <${g.kontakt.email}>`, `Vorlage: ${v.kuerzel ? `${v.kuerzel} · ` : ''}${v.name}`, `Betreff: ${v.betreff || '—'}`,
+      ...(g.ampel.farbe === 'gelb' ? [`Hinweis Kanal-Ampel: ${g.ampel.grund}`] : []),
+      'Gesendet wird über Brevo erst mit der Freigabe — vorher noch einmal geprüft (Art. 18, Werbesperre, Ampel, Vorlage aktiv).'].join('\n').slice(0, 8000),
+    wirkung: { ...w, vorlageId: v.id },
+  };
+}
+
+/** Bei der Freigabe (Sitzung der Person; lauf-stapel.ts hält `einmalig` über die Kennung): derselbe Weg wie der Klick in der Akte — alle Prüfungen noch einmal. */
+async function brevoUebernehmen(person: string, w: Extract<VorschlagWirkung, { art: 'brevo' }>): Promise<Uebernahme> {
+  const [{ kontoSichtLaden }, { vorlageSenden }] = await Promise.all([import('@/lib/zugang/konto-sicht-server'), import('@/lib/brevo/senden-server')]);
+  // Wie die Route: senden vorerst nur volle Mitglieder (TODO nach Merge mit der Team-CRM-Sicht: operative Konten mit `darfKontaktSchreiben`).
+  if (!(await kontoSichtLaden(person)).vollesMitglied) return { ok: false, status: 403, fehler: 'Mails aus Vorlagen senden vorerst nur volle Mitglieder des Haushalts — nichts gesendet.' };
+  if (!w.vorlageId) return { ok: false, status: 409, fehler: 'Keine Vorlage gewählt — nichts gesendet.' };
+  const r = await vorlageSenden({ person, kontaktId: w.kontaktId, vorlageId: w.vorlageId, anwaltBestaetigt: false });
+  return r.ok ? { ok: true, text: `Mail „${r.betreff}“ über Brevo gesendet und in der Akte festgehalten.` } : { ok: false, status: status(r.status), fehler: r.fehler };
 }
 
 // ══ Geld-Bausteine (29.10., Kreislauf W-B2 — Regeln: lib/prozesse/geld-bausteine.ts) ═════════════════════════════════════════════════════════════════

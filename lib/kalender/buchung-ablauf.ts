@@ -362,6 +362,32 @@ async function freigabeSchritte(h: string, a: Absicht): Promise<void> {
       }
     });
   });
+  // Brevo Paket 2 (13.11. spät): die Termin-Bestätigung löst der Gast selbst aus (Buchung + Freigabe durch uns) — sie geht mit `BREVO_AUTOMATIK=1`
+  // automatisch über die Brevo-Vorlage (Vorgabe TERMIN-01) raus, mit allen Prüfungen (Art. 18, Werbesperre, Mail-Ampel, Vorlage aktiv, nicht
+  // „Anwalt“). Hinter dem Vorgang, damit auch die Wiederaufnahme sie sendet; je Buchung einmal (`einmalig`), wirft nie, ohne Schalter nichts.
+  await terminBestaetigungAutomatisch(String(a.daten.buchungId ?? '')).catch(() => undefined);
+}
+
+/** Termin-Bestätigung über Brevo nach der Freigabe (Paket 2) — nur für bestätigte Buchungen, je Buchung höchstens einmal. */
+export async function terminBestaetigungAutomatisch(buchungId: string): Promise<void> {
+  if (!buchungId || process.env.BREVO_AUTOMATIK !== '1') return;
+  const { automatikAn, automatikSenden } = await import('@/lib/brevo/automatik');
+  if (!automatikAn()) return;
+  const { b, s } = await buchungUndSeite(buchungId);
+  if (b.status !== 'bestaetigt' || !b.email) return;
+  const { einmalig } = await import('@/lib/store/anfragen');
+  await einmalig('brevo-automatik', `auto-termin-${buchungId}`, async () => {
+    const r = await automatikSenden({
+      zweck: 'termin', email: b.email, ...(b.name ? { name: b.name } : {}), ampel: true, person: s.person,
+      werte: {
+        vorname: nameTeilen(b.name ?? '').vorname || undefined, name: b.name || undefined,
+        meeting_name: s.titel, datum: `${b.start.slice(8, 10)}.${b.start.slice(5, 7)}.${b.start.slice(0, 4)}`, uhrzeit: b.start.slice(11, 16),
+        ...(s.ort ? { ort: s.ort } : {}),
+      },
+    });
+    // Gemerkt wird nur ein gesendeter Versuch — eine abgelehnte (z. B. Vorlage inaktiv) darf nach dem Beheben bei einer Wiederaufnahme noch gehen.
+    return { status: r.ok ? 200 : 409, body: r };
+  }, () => Date.now(), { merken: x => x.status === 200 });
 }
 
 /** Fehler der Freigabe mit HTTP-Status und Zusatz für die Oberfläche (`konflikt`, `unbestaetigt`). */

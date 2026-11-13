@@ -243,6 +243,12 @@ export const BAUSTEIN_KATALOG: readonly KatalogEintrag[] = [
     maske: [{ id: 'postfach', label: 'Postfach', typ: 'auswahl', quelle: 'postfach', pflicht: true }, AN_FALL, TV('betreff', 'Betreff'), TV('text', 'Text')] },
   { id: 'whatsapp.entwurf', name: 'WhatsApp-Entwurf', satz: 'Bereitet eine WhatsApp-Nachricht vor — gesendet wird erst nach der Freigabe.', anbindung: 'WhatsApp', form: 'nachricht', kategorie: 'aktion', bahn: 'system', rechte: 'aussen', ki: ['crm'], ansprache: { kanal: 'whatsapp' },
     maske: [AN_FALL, { id: 'vorlage', label: 'Vorlage (außerhalb des 24-h-Fensters)', typ: 'auswahl', quelle: 'whatsapp-vorlage' }, TV('text', 'Text', false)] },
+  // 13.11. spät („Brevo ist nur noch Versand über die Schnittstelle“): eine Mail aus einer Brevo-Vorlage an den Kontakt des Falls. Im Lauf entsteht NUR ein
+  // Freigabe-Vorschlag; gesendet wird erst mit dem Klick (lib/brevo/senden-server.ts — Art. 18, Werbesperre, Ampel, Vorlage aktiv, Stundenbudget). Die Vorlage
+  // nennt der Schritt über ihr Kürzel (z. B. „TERMIN-01“) — Text und Kennung bleiben in Brevo, nie im Prozess.
+  { id: 'brevo.vorlage', name: 'Mail über Brevo-Vorlage', satz: 'Schlägt eine Mail aus einer Brevo-Vorlage an den Kontakt des Falls vor — gesendet wird erst nach der Freigabe.', anbindung: 'Brevo', form: 'nachricht', kategorie: 'aktion', bahn: 'system', rechte: 'aussen', ki: ['crm'], ansprache: { kanal: 'mail' },
+    schreibweg: 'lib/brevo/senden-server.ts `vorlageSenden` (dieselben Prüfungen wie der Klick in der Akte)',
+    maske: [AN_FALL, { id: 'vorlage', label: 'Vorlage (Kürzel)', typ: 'text', pflicht: true, max: 20, hilfe: 'Das Kürzel aus dem Namen der Vorlage in Brevo, z. B. TERMIN-01 — die Liste steht unter Markttraktion › Marketing › Mail-Vorlagen.' }] },
   // ── Kalender ──
   { id: 'kalender.block', name: 'Kalender-Block', satz: 'Plant einen Block im Kalender der Person ein (über den Freigabe-Stapel).', anbindung: 'Kalender', form: 'termin', kategorie: 'aktion', bahn: 'mensch', werkzeug: 'plan_block',
     maske: [TV('titel', 'Titel'), WER('Für wen', true), { id: 'dauerMin', label: 'Dauer (Minuten)', typ: 'zahl', min: 15, max: 480, pflicht: true, vorgabe: 60 }] },

@@ -28,6 +28,7 @@ import { neueKontaktKennung } from '@/lib/kennung';
 import { einschraenkungSaeubern } from '@/lib/crm/einschraenkung';
 import { geburtstagSaeubern } from '@/lib/kalender/geburtstag';
 import { TEAM as CRM_TEAM, BEIDE as CRM_BEIDE } from '@/lib/crm/team-liste';
+import { mailSpurSaeubern, type BrevoMailSpur } from '@/lib/brevo/vorlagen';
 
 export const STUFEN = [
   'neu', 'ansprechen', 'angesprochen', 'gespraech', 'termin', 'angebot',
@@ -121,6 +122,11 @@ export interface Aktivitaet {
    */
   quelle?: 'zoe';
   freigegebenVon?: string;
+  /**
+   * Versand über eine Brevo-Vorlage (13.11. spät, lib/brevo/senden-server.ts): Brevo-messageId, Vorlage, Kürzel — später hängt der Webhook
+   * Ereignisse (zugestellt, geöffnet, geklickt, Bounce, Abmeldung) über die messageId an (`mailEreignisAnhaengen`). Nie der Mailtext. Nur der Server setzt sie.
+   */
+  brevo?: BrevoMailSpur;
 }
 
 /** Beziehungskreis A–D: bestimmt den Takt, in dem man sich meldet (Dunbar-Schichten). */
@@ -1127,11 +1133,12 @@ export function saeubereKontakt(e: unknown): Kontakt | null {
     const aktFirma = typeof x.firmaId === 'string' && /^f-[a-z0-9-]{2,63}$/.test(x.firmaId) ? x.firmaId : undefined;
     const mailLink = typeof x.mailLink === 'string' && /^\/os\/inbox\?offen=(gmail-[A-Za-z0-9]{6,40}|im~pf-[0-9a-f-]{36}~[0-9a-f]{20})$/.test(x.mailLink) ? x.mailLink : undefined;
     const aufgabeId = typeof x.aufgabeId === 'string' && AUFGABE_KENNUNG.test(x.aufgabeId) ? x.aufgabeId : undefined;
+    const brevo = mailSpurSaeubern(x.brevo);
     return {
       am: String(x.am ?? '').slice(0, 25), art, ...(txt(x.text, 3000) ? { text: txt(x.text, 3000) } : {}), von,
       ...(ergebnis ? { ergebnis } : {}), ...(notiz && Object.keys(notiz).length ? { notiz } : {}), ...(txt(x.bezug, 60) ? { bezug: txt(x.bezug, 60) } : {}),
       ...(wann && !terminUid ? { wann } : {}), ...(terminUid ? { terminUid } : {}), ...(ort ? { ort } : {}), ...(bearbeitet ? { bearbeitet } : {}), ...(aktFirma ? { firmaId: aktFirma } : {}),
-      ...(anlass ? { anlass } : {}), ...(mailLink ? { mailLink } : {}), ...(aufgabeId ? { aufgabeId } : {}),
+      ...(anlass ? { anlass } : {}), ...(mailLink ? { mailLink } : {}), ...(aufgabeId ? { aufgabeId } : {}), ...(brevo ? { brevo } : {}),
     } as Aktivitaet;
   }).filter((a): a is Aktivitaet => !!a) : [];
   // Löschmarken (28.09., H4): markierte Fassungen fallen hier heraus — egal, welcher Weg sie zurückbringen wollte.
@@ -1228,6 +1235,8 @@ export interface AktivitaetEingabe {
   /** Aus einem ZOE-Vorschlag, freigegeben von … (29.09., #94). */
   quelle?: 'zoe';
   freigegebenVon?: string;
+  /** Spur eines Versands über eine Brevo-Vorlage (nur lib/brevo/senden-server.ts). */
+  brevo?: BrevoMailSpur;
   /** Ausdrückliche Stufe gewinnt über die Regel. */
   stufe?: Stufe;
   wiedervorlage?: string;
@@ -1254,6 +1263,7 @@ export function wendeAktivitaetAn(
     ...(e.vorschlagId && VORSCHLAG_KENNUNG.test(e.vorschlagId) ? { vorschlagId: e.vorschlagId } : {}),
     ...(e.aufgabeId && AUFGABE_KENNUNG.test(e.aufgabeId) ? { aufgabeId: e.aufgabeId } : {}),
     ...(e.quelle === 'zoe' ? { quelle: 'zoe' as const, ...(e.freigegebenVon && /^[a-z0-9-]{1,40}$/.test(e.freigegebenVon) ? { freigegebenVon: e.freigegebenVon } : {}) } : {}),
+    ...(mailSpurSaeubern(e.brevo) ? { brevo: mailSpurSaeubern(e.brevo) } : {}),
     // Firma zum Zeitpunkt (28.09., Stationen): die Zeitlinie der Firma behält die Aktivität nach einem Jobwechsel.
     ...(k.firmaId ? { firmaId: k.firmaId } : {}) };
   const out: Kontakt = { ...k, aktivitaeten: [...(k.aktivitaeten ?? []), eintrag] };
@@ -1291,7 +1301,11 @@ export function kontaktVereinen(neu: Kontakt, alt: Kontakt, person?: string): Ko
   // System-Signale (Mail-Betreff, Termintitel — lib/crm/signale.ts) gehören dem Server: gibt es sie gespeichert, gilt
   // die gespeicherte Fassung (U2 #52 — ein älterer Stand holt keinen nach der Frist entfernten Betreff zurück).
   const signalAlt = new Map((alt.aktivitaeten ?? []).filter(a => a.von === 'system' && /^(mail|termin)-/.test(a.bezug ?? '')).map(a => [`${a.art}|${a.bezug}`, a]));
-  const eigene = ohneMarkierte(neu.aktivitaeten ?? [], marken).map(a => (a.von === 'system' && a.bezug ? signalAlt.get(`${a.art}|${a.bezug}`) ?? a : a));
+  // Brevo-Spur (13.11. spät): die gespeicherte gewinnt — Ereignisse aus dem Webhook hängt nur der Server an, ein älterer Stand wischt sie nie weg.
+  const spurAlt = new Map((alt.aktivitaeten ?? []).filter(a => a.brevo?.messageId).map(a => [a.brevo!.messageId, a.brevo!]));
+  const eigene = ohneMarkierte(neu.aktivitaeten ?? [], marken)
+    .map(a => (a.von === 'system' && a.bezug ? signalAlt.get(`${a.art}|${a.bezug}`) ?? a : a))
+    .map(a => (a.brevo && spurAlt.has(a.brevo.messageId) ? { ...a, brevo: spurAlt.get(a.brevo.messageId)! } : a));
   const bekannt = new Set(eigene.map(schluessel));
   const fehlend = ohneMarkierte(alt.aktivitaeten ?? [], marken).filter(a => !bekannt.has(schluessel(a)));
   const letzter = [neu.letzterKontakt, alt.letzterKontakt].filter(Boolean).sort().pop();

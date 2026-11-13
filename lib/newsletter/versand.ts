@@ -22,6 +22,23 @@ export async function bestaetigungsmailSenden(id: string, token: string, b: Bere
   const a = (await ladeAnmeldungen()).anmeldungen.find(x => x.id === id);
   if (!a || a.bestaetigt || a.gesperrt || !a.tokenHash || a.tokenHash !== tokenHash(token)) return { ok: false, grund: 'Diese Anmeldung wartet nicht (mehr) auf eine Mail.' };
   const link = `${b.website}/newsletter#t=${token}`;
+  // Paket 2 (13.11. spät): mit `BREVO_AUTOMATIK=1` geht die Bestätigung über die Brevo-Vorlage (Vorgabe EINW-01, lib/brevo/automatik.ts) — nur,
+  // wenn die Vorlage taugt (aktiv, nicht „Anwalt“, Platzhalter `params.link`) und der Empfänger nicht eingeschränkt/gesperrt ist. Sonst, und wenn
+  // Brevo die Mail ablehnt, der bisherige Weg über das Postfach (ohne Schalter bit-gleich wie vorher).
+  // Ohne Schalter wird das Modul gar nicht erst geladen (bit-gleich, auch im Ablauf).
+  const auto = process.env.BREVO_AUTOMATIK === '1' ? await import('@/lib/brevo/automatik') : null;
+  if (auto?.automatikAn()) {
+    const r = await auto.automatikSenden({
+      zweck: 'doi', email: a.email, ...(a.vorname ? { name: a.vorname } : {}), ampel: false, person: 'system',
+      werte: { link, vorname: a.vorname, marke: b.marke, verantwortlich: b.verantwortlich, datenschutz_link: b.datenschutzLink ?? undefined },
+    }).catch(() => null);
+    if (r?.ok) {
+      const am = new Date().toISOString();
+      await aendereAnmeldung(id, x => { const { versandFehler: _v, ...rest } = x; return { ...rest, mailGesendet: am, ...(r.messageId ? { mailBrevo: { messageId: r.messageId, vorlageId: r.vorlage.id } } : {}) }; });
+      await protokolliere(ANMELDUNGEN, [{ liste: 'anmeldungen', op: 'geaendert', id, felder: ['mailGesendet', ...(r.messageId ? ['mailBrevo'] : [])] }], { art: 'system' }).catch(() => { /* nur Protokoll */ });
+      return { ok: true, ueber: 'Brevo' };
+    }
+  }
   const mail = bestaetigungsMail({ marke: b.marke, ...(a.vorname ? { vorname: a.vorname } : {}), link, verantwortlich: b.verantwortlich, datenschutzLink: b.datenschutzLink });
   const { inboxSenden } = await import('@/lib/inbox/senden-server');
   let r: { status: number; body: Record<string, unknown> };

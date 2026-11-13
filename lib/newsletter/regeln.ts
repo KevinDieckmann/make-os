@@ -47,6 +47,8 @@ export interface NewsletterAnmeldung {
   gueltigBis?: string;
   /** Wann die (letzte) Bestätigungsmail verschickt wurde (ISO). */
   mailGesendet?: string;
+  /** Die letzte Bestätigung ging über eine Brevo-Vorlage (Paket 2, 13.11. spät): Brevo-messageId für den Webhook — nie der Text. */
+  mailBrevo?: { messageId: string; vorlageId: number };
   /** Bestätigungsmails je Berliner Tag — höchstens `MAILS_JE_TAG`. */
   mails?: { tag: string; anzahl: number };
   /** Klartext eines Versand-Fehlers (ohne Adresse) — sieht nur der Haushalt. */

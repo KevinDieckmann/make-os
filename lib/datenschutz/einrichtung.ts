@@ -206,8 +206,12 @@ const BREVO_DATEN_C = 'In Brevo: Kontakte (Name, E-Mail, Telefon, Firma), Deals,
 const BREVO_ZWECK_E = 'CRM der Kundengewinnung (Kontakte, Deals, Aufgaben, Kampagnen). MAKE OS holt stündlich Kennzahlen und je gewonnenem Deal Firma und Ansprechpartner (Karte „Projekt starten“); wenn eingeschaltet, legt MAKE OS Personen aus eigenen Formularen, Checks und Buchungen als Kontakt an und meldet Ereignisse (Ergebnis verschickt, Termin gebucht) und Projekt-Abschlüsse am Deal';
 const BREVO_DATEN_E = 'In Brevo: Kontakte (Name, E-Mail, Telefon, Firma), Deals, Aufgaben, Kampagnen samt Öffnungen/Abmeldungen. An MAKE OS: Zahlen, Stufen, je gewonnenem Deal Name, Betrag, Firma, ein Ansprechpartner. Nach Brevo (nur wenn eingeschaltet): E-Mail, Name, Herkunft und Liste (Newsletter nur mit Einwilligung), Ereignisse mit Check-Art, Datum, Link-Art (nie Antworten oder Ergebnisse), Notiz/Stufe am Deal';
 // 13.11. „Inhalte bleiben in MAKE OS“: Newsletter-Ausgaben gehen auf Klick als Kampagnen-ENTWURF nach Brevo.
-const BREVO_ZWECK = 'CRM der Kundengewinnung (Kontakte, Deals, Aufgaben) und Versand der Newsletter. MAKE OS holt Kennzahlen und je gewonnenem Deal Firma und Ansprechpartner; wenn eingeschaltet, legt es Personen aus eigenen Formularen, Checks und Buchungen als Kontakt an, meldet Ereignisse und Projekt-Abschlüsse am Deal und legt Newsletter-Ausgaben auf Klick als Kampagnen-Entwurf an (versendet wird nur in Brevo)';
-const BREVO_DATEN = 'In Brevo: Kontakte (Name, E-Mail, Telefon, Firma), Deals, Aufgaben, Kampagnen samt Öffnungen/Abmeldungen. An MAKE OS: Zahlen, Stufen, je gewonnenem Deal Name, Betrag, Firma, ein Ansprechpartner. Nach Brevo (nur wenn eingeschaltet): E-Mail, Name, Herkunft, Liste, Ereignisse (nie Antworten/Ergebnisse), Notiz/Stufe am Deal; Newsletter-Text (Titel, Text, Links) als Kampagnen-Entwurf';
+const BREVO_ZWECK_G = 'CRM der Kundengewinnung (Kontakte, Deals, Aufgaben) und Versand der Newsletter. MAKE OS holt Kennzahlen und je gewonnenem Deal Firma und Ansprechpartner; wenn eingeschaltet, legt es Personen aus eigenen Formularen, Checks und Buchungen als Kontakt an, meldet Ereignisse und Projekt-Abschlüsse am Deal und legt Newsletter-Ausgaben auf Klick als Kampagnen-Entwurf an (versendet wird nur in Brevo)';
+const BREVO_DATEN_G = 'In Brevo: Kontakte (Name, E-Mail, Telefon, Firma), Deals, Aufgaben, Kampagnen samt Öffnungen/Abmeldungen. An MAKE OS: Zahlen, Stufen, je gewonnenem Deal Name, Betrag, Firma, ein Ansprechpartner. Nach Brevo (nur wenn eingeschaltet): E-Mail, Name, Herkunft, Liste, Ereignisse (nie Antworten/Ergebnisse), Notiz/Stufe am Deal; Newsletter-Text (Titel, Text, Links) als Kampagnen-Entwurf';
+// 13.11. spät (Kevin: „Brevo ist nur noch Versand über die Schnittstelle“): Mails aus Brevo-Vorlagen an EINEN Kontakt — per Klick, Bestätigungen,
+// die die Person selbst auslöst (Double-Opt-in, Termin), automatisch. Eigenständig (Zweck/Daten ≤ 400 Zeichen, `empfaengerPruefen`).
+const BREVO_ZWECK = 'Kundengewinnung (Kontakte, Deals) und E-Mail-Versand. MAKE OS holt Kennzahlen und gewonnene Deals; wenn eingeschaltet, legt es Personen aus eigenen Formularen, Checks und Buchungen als Kontakt an, meldet Ereignisse und Abschlüsse am Deal, legt Newsletter-Entwürfe an und sendet E-Mails aus Brevo-Vorlagen an einen Kontakt (per Klick; Bestätigungen, die die Person selbst auslöst, automatisch)';
+const BREVO_DATEN = 'In Brevo: Kontakte (Name, E-Mail, Telefon, Firma), Deals, Kampagnen-Ereignisse, Mail-Vorlagen. An MAKE OS: Zahlen, Stufen, gewonnene Deals (Name, Betrag, Firma, ein Ansprechpartner), Vorlagen-Angaben (nie Text), messageId je Mail. Nach Brevo (wenn eingeschaltet): E-Mail, Name, Herkunft, Liste, Ereignisse, Notiz/Stufe am Deal, Newsletter-Entwurf; je Vorlagen-Mail Empfänger, Platzhalter-Werte';
 
 /**
  * Vorgabe-Liste (Startwerte) — so, wie MAKE OS heute Dienste anbindet. Jede Instanz pflegt danach ihre eigene Liste
@@ -264,8 +268,8 @@ export const ALTE_EMPFAENGER_FASSUNGEN: Record<string, Partial<Record<Empfaenger
   },
   // 13.11. (Brevo Paket C): Firma und Ansprechpartner gewonnener Deals; Paket E: Automatik MAKE OS → Brevo.
   brevo: {
-    zweck: { alt: [BREVO_ZWECK_ALT, BREVO_ZWECK_C, BREVO_ZWECK_E], neu: BREVO_ZWECK },
-    daten: { alt: [BREVO_DATEN_ALT, BREVO_DATEN_C, BREVO_DATEN_E], neu: BREVO_DATEN },
+    zweck: { alt: [BREVO_ZWECK_ALT, BREVO_ZWECK_C, BREVO_ZWECK_E, BREVO_ZWECK_G], neu: BREVO_ZWECK },
+    daten: { alt: [BREVO_DATEN_ALT, BREVO_DATEN_C, BREVO_DATEN_E, BREVO_DATEN_G], neu: BREVO_DATEN },
   },
   // 09.10. (Nachzug Medien): Object Storage für Fotos und Videos beim selben Auftragsverarbeiter.
   hetzner: {
