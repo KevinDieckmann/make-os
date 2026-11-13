@@ -76,6 +76,15 @@ export async function fuehreAus(
 ): Promise<Lauf> {
   const werk = WERKZEUGE[name];
   if (!werk) return nein(name, fehlschlag('nicht_gefunden', `Unbekanntes Werkzeug: ${name}.`));
+  // Team-Konto (14.11., Prüfung vor dem Upload): kein Werkzeug im Namen eines operativen Kontos — auch nicht die Freigabe aus dem Stapel
+  // (`erzwingen`). Fail-closed (lib/zugang/operativ.ts `zoeGesperrtFuer`).
+  if (opt.person) {
+    const { zoeGesperrtFuer, NUR_OHNE_ZOE } = await import('@/lib/zugang/operativ');
+    if (await zoeGesperrtFuer(opt.person)) {
+      await notiere({ werkzeug: name, gruppe: gruppeVon(name), risiko: 'nie', eingabe: {}, ergebnis: 'gesperrt (Team-Konto)', ok: false, quelle: opt.erzwingen ? 'stapel' : 'zoe', person: opt.person });
+      return nein(name, fehlschlag('sperre', NUR_OHNE_ZOE));
+    }
+  }
   // Sicht des Laufs (Prüf-Funde 11.10.): Leser mit Bereich „beide“, die den Bereich als Eingabe nehmen (Aufgaben, Unterlagen, Dateien), lesen in
   // einer Sicht NUR deren Bereich — der Server setzt `space` fest wie im Agenten-Bereich (`eingabeInSicht`), was das Modell angibt, gilt nicht.
   // Die übrigen Leser mit Bereich „beide“ (Postfach, Arbeitssuche, Wissen, Routinen, Heads) bekommen die Sicht als Kontext (`kontext.sicht`).

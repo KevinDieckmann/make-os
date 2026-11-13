@@ -253,6 +253,7 @@ export function kiSperrText(r: { error?: string } | null | undefined): string {
   if (g === 'grenze-auftrag') return 'Der Auftrag kostet mehr als die Grenze je Auftrag (Einstellungen › Datenschutz › KI)';
   if (g === 'kosten-rueckfrage') return 'Erst die Kostenschätzung bestätigen';
   // Paket 4c: Pixel eines Fotos ohne den Schalter der Person.
+  if (g === 'team-konto') return 'ZOE und KI sind für dieses Konto nicht freigegeben';
   if (g === 'medien-aus') return 'Fotos gehen nur an die KI, wenn du „Bilder an die KI“ einschaltest (Einstellungen › Datenschutz › KI)';
   return 'Durch die Datenschutz-Einstellungen gesperrt (Einstellungen › Datenschutz)';
 }

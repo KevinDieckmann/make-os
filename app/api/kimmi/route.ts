@@ -5,6 +5,7 @@
 
 import { jsonBegrenzt, jsonZuGross } from '@/lib/zugang/json-grenze';
 import { personImHaushaltDesInhabers, nurHaushalt } from '@/lib/zugang/tor';
+import { zoeGesperrtFuer, nurOhneZoe } from '@/lib/zugang/operativ';
 import { NextResponse } from 'next/server';
 import { LIVE_AGENTS } from '@/lib/make-one/agents-data';
 import { gatherBrain, promptBrain, kalenderImPrompt, brainKategorien } from '@/lib/brain';
@@ -173,6 +174,9 @@ function systemPrompt(extra: string | undefined, live: string | undefined, forts
 }
 
 export async function POST(req: Request) {
+  // Team-Konto (14.11., Prüfung vor dem Upload): nie ZOE — auch nicht über den Dienstweg mit Person (Telegram, WhatsApp); die Middleware sperrt
+  // nur die Sitzung. Ganz vorn: vor Schlüssel, Körper und Modell (lib/zugang/operativ.ts `zoeGesperrtFuer`, fail-closed).
+  if (await zoeGesperrtFuer(personStreng(req))) return nurOhneZoe();
   // Kostenschutz (26.09.): je Person höchstens 40 Züge in 10 Minuten.
   const schranke = modellSchranke(req); if (schranke) return schranke;
   if (zuGross(req, 2_000_000)) return ZU_GROSS(2_000_000);

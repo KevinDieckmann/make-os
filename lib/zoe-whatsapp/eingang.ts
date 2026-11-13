@@ -103,6 +103,14 @@ async function einen(person: string, e: EingangEintrag, jetzt: number): Promise<
   const antworte = (text: string) => zoeAntworten(person, k.nummer!, text, e.wamid, jetzt);
   if (k.status === 'wartet') return wartend(person, k, e, antworte, jetzt);
   if (k.status !== 'verbunden') return;
+  // Team-Konto (14.11., Prüfung vor dem Upload): eine Kopplung von früher öffnet nie ZOE — weder Frage noch Vorschlag noch Freigabe.
+  // Nur „stop“ (trennen) geht weiter. Fail-closed (lib/zugang/operativ.ts `zoeGesperrtFuer`).
+  const { zoeGesperrtFuer, NUR_OHNE_ZOE } = await import('@/lib/zugang/operativ');
+  if (await zoeGesperrtFuer(person)) {
+    if (e.art === 'text' && deuten(e.text).art === 'stop') { await antworte(KANAL_TEXTE.stop); await trennen(person, 'whatsapp', jetzt); return; }
+    await antworte(NUR_OHNE_ZOE);
+    return;
+  }
 
   // Was die Vorlage angekündigt hat, kommt jetzt (das Fenster ist offen).
   const aus = Object.values(k.ausstehend ?? {}).sort((a, b) => a.am.localeCompare(b.am));

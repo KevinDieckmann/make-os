@@ -220,7 +220,9 @@ async function faelligOhnePause(jetzt: Date): Promise<Faellig[]> {
       const { faelligeRhythmen, rhythmusStand, RHYTHMUS_SPEICHER } = await import('@/lib/crm/scoreboard');
       const { TEAM } = await import('@/lib/crm/team');
       const [mitKonto, riegel] = await Promise.all([alleSpeicher(), loadJson<unknown>(RHYTHMUS_SPEICHER)]);
-      const mitKontoImTeam = TEAM.map(t => t.id).filter(p => mitKonto.includes(p));
+      // Team-Konten (operativ, 14.11.) bekommen die Nachricht nie — sie fasst die Markttraktion über alle Gesellschaften zusammen.
+      const { ohneTeamKonten } = await import('@/lib/zugang/operativ');
+      const mitKontoImTeam = await ohneTeamKonten(TEAM.map(t => t.id).filter(p => mitKonto.includes(p)));
       // Business-frei (08.10., Lücke 7): wer gerade Business-frei ist, bekommt keine Markttraktion-Nachricht — sie kommt danach,
       // solange ihr Zeitfenster am Tag noch offen ist.
       const { nichtBusinessFrei } = await import('@/lib/arbeitsrahmen/server');

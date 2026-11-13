@@ -9,6 +9,7 @@
 //       Inhabers — dieselbe Regel wie `privatFinanzZugang`; Systemlauf ohne Person: nie) → gesperrt `finanzen-privat` (Paket 4b)
 //   4. Web-Suche gewünscht, aber aus                    → das Werkzeug fällt weg (der Aufruf läuft ohne)
 //   4b. Kategorie „medien“ (Pixel eines Fotos, Paket 4c) ohne den Schalter der Person „Bilder an die KI“ → gesperrt `medien-aus`
+//   0. Person ist ein Team-Konto (operativ, 14.11.)    → gesperrt `team-konto` (kein ZOE, keine KI für Team-Konten)
 //   5. Hintergrund-Lauf                                 → Namen der CRM-Kontakte pseudonymisiert (lib/datenschutz/pseudonym.ts)
 //
 // Ein Hintergrund-Lauf im selben Prozess (AsyncLocalStorage, lib/datenschutz/ki-lauf.ts) gilt immer als Hintergrund —
@@ -63,6 +64,12 @@ export async function kiTor(k: KiKontext | undefined, websucheGewuenscht: boolea
   const lauf: KiLauf = laufImKontext() === 'hintergrund' ? 'hintergrund' : (k?.lauf ?? 'aufruf');
   const person = typeof k?.person === 'string' && PERSON.test(k.person) ? k.person : null;
   const kategorien = k?.kategorien?.length ? k.kategorien : (['allgemein'] as KiKategorie[]);
+  // Team-Konto (14.11., Prüfung vor dem Upload): kein Modellaufruf im Namen eines operativen Kontos — egal über welchen Weg (Telegram,
+  // WhatsApp, Agenten-Thread, ZOE-Auftrag). Fail-closed: kann das Konto nicht gelesen werden, gilt es als gesperrt (lib/zugang/operativ.ts).
+  if (person) {
+    const { zoeGesperrtFuer } = await import('@/lib/zugang/operativ');
+    if (await zoeGesperrtFuer(person)) return { lauf, person, ok: false, grund: 'team-konto' };
+  }
   const { kiSchalterFuer } = await import('./ki-einstellungen');
   const s = await kiSchalterFuer(person);
   let gesundheitKi = true;
