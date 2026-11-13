@@ -262,3 +262,23 @@ describe('B7 · Netzwerken offline: Erfassungen von VOR dem Umschalten gehen noc
     expect(bewerten(409, { fehler: 'anderes' })).not.toHaveProperty('brevo');
   });
 });
+
+describe('B8 · Register- und Verzeichnistext „Neuer Kunde“ nennen nur, was MAKE OS holt', () => {
+  it('Ansprechpartner nur Vorname, Nachname, E-Mail — kein Telefon, keine Position; alte Verzeichnis-Fassung wird gehoben', async () => {
+    const { registerEintrag } = await import('@/lib/crm/speicher-register');
+    const e = registerEintrag('brevo-gewonnen--haus-b8');
+    expect(e).not.toBeNull();
+    const text = JSON.stringify(e);
+    expect(text).toContain('nur Vorname, Nachname, E-Mail');
+    expect(text).not.toMatch(/Ansprechpartner \(Name, E-Mail, Telefon, Position\)/);
+    const { kontaktAus } = await import('@/lib/brevo/gewonnen');
+    expect(Object.keys(kontaktAus({ email: 'a@example.invalid', attributes: { FIRSTNAME: 'Anna', LASTNAME: 'Beispiel', SMS: '+4930123', JOB_TITLE: 'GF' } }, '7') ?? {}).sort()).toEqual(['brevoId', 'email', 'nachname', 'vorname']);
+    const { verarbeitungBrevo, alteFassungenHeben } = await import('@/lib/crm/datenschutz');
+    const v = verarbeitungBrevo('2026-11-13T08:00:00.000Z');
+    expect(v.daten).toContain('ein Ansprechpartner (Vorname, Nachname, E-Mail)');
+    expect(v.daten).not.toContain('Telefon, Position');
+    expect(v.daten.length).toBeLessThanOrEqual(800);
+    const alt = { ...v, daten: v.daten.replace('ein Ansprechpartner (Vorname, Nachname, E-Mail)', 'ein Ansprechpartner (Name, E-Mail, Telefon, Position)') };
+    expect(alteFassungenHeben([alt])[0].daten).toBe(v.daten);
+  });
+});
