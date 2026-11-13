@@ -136,6 +136,13 @@ const eintraegeRaus = (feld: string): Wirkung => (cur, m) => {
   const t = tilgeTief(basis, m);
   return { neu: t.wert, n: r.n + t.n };
 };
+/** Brevo-Rückmeldungen (13.11.): der Eintrag unter der Kontakt-Kennung fällt weg (die Werte nennen die Person nicht, der Schlüssel schon). */
+const brevoRueckmeldungOhne: Wirkung = (cur, m) => {
+  const k = (cur && typeof cur.kontakte === 'object' && cur.kontakte && !Array.isArray(cur.kontakte) ? cur.kontakte : {}) as Obj;
+  if (!m.id || !(m.id in k)) return { neu: cur, n: 0 };
+  const rest = { ...k }; delete rest[m.id];
+  return { neu: { ...cur, kontakte: rest }, n: 1 };
+};
 /** Eintrag bleibt, Person wird getilgt. */
 const tilgen: Wirkung = (cur, m) => { const t = tilgeTief(cur, m); return { neu: t.wert, n: t.n }; };
 
@@ -415,6 +422,10 @@ export const WEITERE_SPEICHER: readonly WeitererSpeicher[] = [
   { name: 'brevo-gewonnen--*', muster: /^brevo-gewonnen--[a-z0-9-]+$/, behandlung: 'entfernen', wirkung: mapEintraegeRaus('karten') },
   // Brevo Paket E (13.11.): Ausgang MAKE OS → Brevo — Aufträge der Person (Kontakt-Kennung) fallen weg; was schon gesendet ist, liegt in Brevo — dort löschen.
   { name: 'brevo-ausgang', muster: /^brevo-ausgang$/, behandlung: 'entfernen', wirkung: mapEintraegeRaus('auftraege') },
+  // Brevo-Rückmeldungen (13.11.): Mail-Stufen je Kontakt-Kennung fallen weg; wartende Ereignisse in der Eingangs-Schlange (tragen die Adresse) ebenso.
+  // `gesehen` (nur Fingerabdrücke der Ereignisse) und die Zähler (nur Zahlen) bleiben. Was in Brevo liegt, zeigt/löscht Brevo.
+  { name: 'brevo-rueckmeldungen', muster: /^brevo-rueckmeldungen$/, behandlung: 'entfernen', wirkung: brevoRueckmeldungOhne },
+  { name: 'brevo-rueckmeldung-eingang', muster: /^brevo-rueckmeldung-eingang$/, behandlung: 'entfernen', wirkung: eintraegeRaus('eingang') },
   { name: 'kemaris-calendar', muster: /^kemaris-calendar$/, behandlung: 'tilgen', wirkung: tilgen },
   { name: 'kalender-bezug', muster: /^kalender-bezug$/, behandlung: 'entfernen', wirkung: kalenderBezugOhne },
   { name: 'meetings', muster: /^meetings$/, behandlung: 'tilgen', wirkung: tilgen },
