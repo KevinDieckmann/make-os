@@ -83,12 +83,14 @@ export async function brevoAnfrage<T = unknown>(pfad: string, query: Abfrage = {
 
 /**
  * Eine Sammlung seitenweise lesen (`offset` + `limit`, belegt). `liste` holt die Einträge aus der Antwort (Deals/Tasks: `items`,
- * Kampagnen: `campaigns`). Eine Seite mit weniger als `limit` Einträgen ist die letzte. Mehr als `SEITEN_MAX` Seiten → `vollstaendig: false`.
+ * Kampagnen: `campaigns`). Eine Seite mit weniger als `limit` Einträgen ist die letzte. Mehr als `SEITEN_MAX` Seiten oder Budget aufgebraucht → `vollstaendig: false`.
  */
 export async function brevoSeiten<E>(pfad: string, query: Abfrage, liste: (json: unknown) => E[], o: { zaehler?: Zaehler; env?: Umgebung; limit?: number } = {}): Promise<{ eintraege: E[]; vollstaendig: boolean }> {
   const limit = o.limit ?? SEITE;
   const eintraege: E[] = [];
   for (let seite = 0; seite < SEITEN_MAX; seite++) {
+    // Budget des Laufs aufgebraucht → was da ist, als unvollständig zurück (die Kennzahlen sagen es dazu).
+    if (o.zaehler && o.zaehler.anfragen >= o.zaehler.budget) return { eintraege, vollstaendig: false };
     const r = await brevoAnfrage(pfad, { ...query, limit, offset: seite * limit }, o);
     if (r.status === 404) return { eintraege, vollstaendig: true };
     const teil = liste(r.json);
