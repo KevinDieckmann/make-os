@@ -259,6 +259,12 @@ export interface RmWirkung {
   sperrAdressen: string[];
   /** Verarbeitete Schlüssel (auch die ohne Wirkung) — werden aus der Eingangs-Schlange genommen. */
   erledigt: string[];
+  /**
+   * Andock-Stelle für die Aktivität mit Brevo-Spur (Branch `brevo-vorlagen`: `Aktivitaet.brevo: BrevoMailSpur = { messageId, vorlageId, kuerzel?,
+   * ereignisse? }`, dort `mailEreignisAnhaengen(aktivitaeten, messageId, art, am)` in lib/brevo/vorlagen.ts): je Ereignis MIT message-id an genau
+   * einem (nicht eingeschränkten) Kontakt — Kontakt-Kennung, message-id, Art, Berliner Tag. Angewendet in ./rueckmeldung-server.ts `mailSpurAnhaengen`.
+   */
+  spuren: { id: string; messageId: string; art: RmArt; am: string }[];
 }
 
 /**
@@ -276,6 +282,7 @@ export function rueckmeldungAnwenden(stand: RueckmeldungStand, ereignisse: reado
   const s: RueckmeldungStand = { ...stand, kontakte: { ...stand.kontakte }, zaehler: { ...stand.zaehler }, gesehen: { ...stand.gesehen } };
   const sperren = new Map<string, 'spam' | 'abmeldung'>(), unzustellbar = new Map<string, string>(), wieder = new Map<string, string>();
   const sperrAdressen = new Set<string>(), erledigt: string[] = [];
+  const spuren: RmWirkung['spuren'] = [];
   for (const e of [...ereignisse].sort((a, b) => a.ts - b.ts)) {
     erledigt.push(e.s);
     if (s.gesehen[e.s]) continue;
@@ -292,6 +299,7 @@ export function rueckmeldungAnwenden(stand: RueckmeldungStand, ereignisse: reado
     const id = treffer[0], k = nachId.get(id);
     if (!k || k.eingeschraenkt) continue;
     s.kontakte[id] = mailFortschreiben(s.kontakte[id], e, tag);
+    if (e.messageId) spuren.push({ id, messageId: e.messageId, art: e.art, am: tag });
     if (e.art === 'hard') { unzustellbar.set(id, e.adresse); wieder.delete(id); }
     if (e.art === 'zugestellt' && (k.mailUnzustellbar ?? []).some(u => u.adresse === e.adresse)) { wieder.set(id, e.adresse); unzustellbar.delete(id); }
   }
@@ -302,6 +310,7 @@ export function rueckmeldungAnwenden(stand: RueckmeldungStand, ereignisse: reado
     wiederZugestellt: [...wieder].map(([id, adresse]) => ({ id, adresse })),
     sperrAdressen: [...sperrAdressen],
     erledigt,
+    spuren,
   };
 }
 

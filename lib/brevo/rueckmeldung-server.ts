@@ -82,7 +82,9 @@ async function abarbeiten(jetzt: Date): Promise<{ verarbeitet: number }> {
       const sperr = new Map(w.sperren.map(x => [x.id, x.art] as const));
       const unz = new Map(w.unzustellbar.map(x => [x.id, x.adresse] as const));
       const wieder = new Map(w.wiederZugestellt.map(x => [x.id, x.adresse] as const));
-      if (!sperr.size && !unz.size && !wieder.size) return k ?? { kontakte: [] };
+      const spur = new Map<string, RmWirkung['spuren']>();
+      for (const x of w.spuren) spur.set(x.id, [...(spur.get(x.id) ?? []), x]);
+      if (!sperr.size && !unz.size && !wieder.size && !spur.size) return k ?? { kontakte: [] };
       let anders = false;
       const neu = kontakte.map(kt => {
         let n = kt;
@@ -90,6 +92,7 @@ async function abarbeiten(jetzt: Date): Promise<{ verarbeitet: number }> {
         if (art) n = sperreAusBrevo(n, art, heute, iso, abmeldungAnwenden);
         const u = unz.get(kt.id); if (u) n = unzustellbarSetzen(n, u, heute, iso);
         const z = wieder.get(kt.id); if (z) n = unzustellbarAufheben(n, z);
+        const sp = spur.get(kt.id); if (sp) n = mailSpurAnhaengen(n, sp);
         if (n !== kt) { anders = true; if (art && !kt.werbesperre) gesperrt.push(n); }
         return n;
       });
@@ -111,6 +114,19 @@ async function abarbeiten(jetzt: Date): Promise<{ verarbeitet: number }> {
     return rest.length === l.length ? (cur ?? { eingang: [] }) : { eingang: rest };
   });
   return { verarbeitet: w.erledigt.length };
+}
+
+/**
+ * Andock-Stelle (Branch `brevo-vorlagen`, noch nicht zusammengeführt): Stufen an der Aktivität mit genau dieser Brevo-message-id vermerken —
+ * dort `Aktivitaet.brevo` (`BrevoMailSpur`) und `mailEreignisAnhaengen(aktivitaeten, messageId, art, am)` (lib/brevo/vorlagen.ts, idempotent,
+ * unbekannte message-id → null). Beim Zusammenführen hier einsetzen:
+ *   let a = k.aktivitaeten; for (const s of spuren) a = mailEreignisAnhaengen(a, s.messageId, s.art, s.am) ?? a;
+ *   return a === k.aktivitaeten ? k : { ...k, aktivitaeten: a };
+ * (ggf. die Art auf die Wörter der Spur abbilden). Bis dahin: unverändert — die Stufen stehen im Bestand `brevo-rueckmeldungen` und in der Akte.
+ */
+function mailSpurAnhaengen(k: Kontakt, spuren: RmWirkung['spuren']): Kontakt {
+  void spuren;
+  return k;
 }
 
 async function firmenSperren(adressen: readonly string[], heute: string, iso: string): Promise<void> {
