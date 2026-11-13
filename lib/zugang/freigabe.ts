@@ -13,10 +13,14 @@
 //   · Project.freigabe = Konto-Speichernamen — welches operative Konto dieses Projekt sieht (Aufgaben-Schreibweg; ändern nur Inhaber/volles Mitglied).
 // Diese Datei importiert nichts Laufzeitliches (Edge: die Middleware liest sie).
 
-/** Die Module, die ein Inhaber einem operativen Konto freigeben kann. Formulare, Checks und Eingänge gehören zu `websites`. */
-export type FreigabeModul = 'aufgaben' | 'planung' | 'fulfillment' | 'websites';
-export const FREIGABE_MODULE: readonly FreigabeModul[] = ['aufgaben', 'planung', 'fulfillment', 'websites'];
-export const MODUL_NAME: Record<FreigabeModul, string> = { aufgaben: 'Aufgaben', planung: 'Planung & Ziele', fulfillment: 'Fulfillment', websites: 'Websites & Formulare' };
+/**
+ * Die Module, die ein Inhaber einem operativen Konto freigeben kann. Formulare, Checks und Eingänge gehören zu `websites`.
+ * `crm` (13.11. spät, Kevin: „Das CRM bleibt in MAKE OS … dürfen nur auf die Sachen zugreifen, die ihnen freigegeben sind“) = Kontakte & Deals
+ * der freigegebenen Gesellschaften — EINE Sicht lib/crm/team-sicht.ts, EINE Route /api/team/crm. Die übrigen CRM-/Kartei-Routen bleiben gesperrt.
+ */
+export type FreigabeModul = 'aufgaben' | 'planung' | 'fulfillment' | 'websites' | 'crm';
+export const FREIGABE_MODULE: readonly FreigabeModul[] = ['aufgaben', 'planung', 'fulfillment', 'websites', 'crm'];
+export const MODUL_NAME: Record<FreigabeModul, string> = { aufgaben: 'Aufgaben', planung: 'Planung & Ziele', fulfillment: 'Fulfillment', websites: 'Websites & Formulare', crm: 'Kontakte & Deals' };
 
 /** Freigegebene Gesellschaften (feste Kennungen, die rechnen und Spaces tragen — kdc · kdv · ug). */
 export type FreigabeGesellschaft = 'kdc' | 'kdv' | 'ug';
@@ -78,8 +82,11 @@ export const websitesFrei = (f: Freigabe): boolean => modulFrei(f, 'websites') &
 /** Aktionen der Website-/Check-Routen, die ein Team-Konto nie auslöst (CRM, Einstellungen, endgültig löschen — auch `verwerfen` eines Eingangs). */
 export const TEAM_WEBSITE_GESPERRT: readonly string[] = ['uebernehmen', 'crm', 'einstellungen', 'loeschen', 'verwerfen', 'startwerte'];
 
-/** Vorbelegte Freigabe einer Team-Einladung (änderbar unter Haushalt): MAKE Innovation (`ug`) mit allen Team-Modulen. */
-export const TEAM_EINLADUNG_VORGABE: Freigabe = { gesellschaften: ['ug'], module: [...FREIGABE_MODULE] };
+/**
+ * Vorbelegte Freigabe einer Team-Einladung (änderbar unter Haushalt): MAKE Innovation (`ug`) mit den Arbeits-Modulen — Kontakte & Deals (`crm`)
+ * bewusst NICHT vorbelegt (13.11. spät): Personendaten gibt der Inhaber ausdrücklich je Konto frei.
+ */
+export const TEAM_EINLADUNG_VORGABE: Freigabe = { gesellschaften: ['ug'], module: FREIGABE_MODULE.filter(m => m !== 'crm') };
 
 /** Karten der Startseite eines Team-Kontos: Widget-Art → Modul (nur diese; alles andere zeigt der Server gar nicht erst). */
 export const TEAM_WIDGETS: Readonly<Record<string, FreigabeModul>> = { aufgaben: 'aufgaben', ziele: 'planung', fulfillment: 'fulfillment' };
@@ -124,6 +131,9 @@ export const OPERATIV_ROUTEN: Readonly<Record<string, OperativRoute>> = {
   'website/intern': o('GET,PATCH', 'websites', 'Website-Inhalte der Instanz pflegen (ohne Startwerte).'),
   'website/eingang': o('GET,POST', 'websites', 'Website-Eingänge, die nicht ankamen.'),
   'check/intern': o('GET,POST', 'websites', 'Eingegangene Checks (ohne Einstellungen und ohne CRM-Übernahme).'),
+  // crm — Kontakte & Deals der freigegebenen Gesellschaften (EINE Route; Filter lib/crm/team-sicht.ts). Kartei, Bestand, Import, Export,
+  // Stammdaten, Datenschutz, Dubletten, Kennungs-Umzug und ZOE-CRM bleiben gesperrt (stehen hier nicht).
+  'team/crm': o('GET,POST', 'crm', 'Kontakte, Firmen, Deals, Follow-ups der freigegebenen Gesellschaften — gefiltert, ohne Löschen.'),
 };
 
 /** Pfad `/api/a/b` gegen ein Register-Muster (`[id]` = ein Abschnitt). */
@@ -163,6 +173,7 @@ export const OPERATIV_SEITEN: readonly { muster: string; zweck: OperativZweck; n
   { muster: '/os/planung/meilenstein/[id]', zweck: 'planung' },
   { muster: '/os/mandate/fulfillment', zweck: 'fulfillment' },
   { muster: '/os/markttraktion', zweck: 'websites', nurMit: { s: 'website' } },
+  { muster: '/os/team/kontakte', zweck: 'crm' },
 ];
 /** Unterseiten der Planung, die nie freigegeben sind (Kapazität, Routinen gehören zur Person bzw. zur Steuerung). */
 const PLANUNG_NIE = new Set(['kapazitaet', 'routinen']);
@@ -186,6 +197,7 @@ export function operativZiel(module: readonly string[]): string {
   if (module.includes('fulfillment')) return '/os/mandate/fulfillment';
   if (module.includes('planung')) return '/os/planung?space=business';
   if (module.includes('websites')) return '/os/markttraktion?s=website';
+  if (module.includes('crm')) return '/os/team/kontakte';
   return OPERATIV_START;
 }
 

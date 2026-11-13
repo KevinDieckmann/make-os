@@ -338,6 +338,7 @@ export const ROUTEN_REGISTER: Record<string, RoutenEintrag> = {
   'state/stammdaten': r('GET,PATCH', 'haushalt', 'Stammdaten der Kartei (K1); seit 08.10. spät Steuer-ID/SV-Nummer/IBAN nur für die Person selbst (Server), Schreiben nur als Einzeländerung mit Stand (PATCH, Person nötig).'),
   'state/aenderungen': rm({ GET: 'haushalt', POST: 'offen' }, 'Änderungsprotokoll der Kartei; POST antwortet nur noch 405 (schreibt nichts).'),
   'team': r('GET,PATCH', 'haushalt', 'Team aus den Daten des Haushalts.'),
+  'team/crm': r('GET,POST', 'haushalt', 'Kontakte & Deals für Team-Konten (13.11. spät): nur operative Konten mit Modul „crm“ per Sitzung (sonst 403), gefiltert auf die freigegebenen Gesellschaften (lib/crm/team-sicht.ts); POST schreibt über die vorhandenen Wege, Unsichtbares → 403, kein Löschen.'),
   'netzwerken': r('GET,POST', 'haushalt', 'Netzwerken (Events, Karten) des Haushalts.'),
   'netzwerken/karten': r('GET,PATCH', 'haushalt', 'Visitenkarten je Haushalt (streng über haushaltVon; für andere nur der Inhaber).', 'haushaltVon'),
   'state/kunden': r('GET,PUT,PATCH', MT, 'Kunden der Markttraktion (Kartei-Tor).'),
