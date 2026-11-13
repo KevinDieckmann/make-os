@@ -453,3 +453,155 @@ describe('(g) Inhaber, Partner, volles Mitglied: bit-gleich', () => {
     }
   }, 300_000);
 });
+
+// ─── (h) Prüfung 14.11. — Nachbesserungen nach der Sicherheitsprüfung der Team-Freigaben ─────────────────────────────────────────────
+// Je Befund ein Wächter: Sicht „Team“ bekommt nichts aus der Kartei/fremden Gesellschaften, Gegenprobe mit der Inhaberin (unverändert).
+describe('(h) Prüfung 14.11.: Website, Fall, Projekt-Space, Meldungen, Brevo-Start, Prozess-Läufe', () => {
+  const MARKE = {
+    webKontakt: 'TF-WEB-KONTAKT', webAnfrage: 'TF-WEB-ANFRAGE', mUgAufgabe: 'TF-M-UG-AUFGABE', mKdvAufgabe: 'TF-M-KDV-AUFGABE', kdvFirma: 'TF-KDV-FIRMA',
+    meldungWeg: 'TF-MELDUNG-WEG', meldungMandat: 'TF-MELDUNG-MANDAT',
+  };
+  const T0 = '2026-10-01T08:00:00.000Z';
+
+  beforeAll(async () => {
+    const { localDay } = await import('@/lib/zeit');
+    const H = localDay();
+    // Kartei: eine Person mit einer Anfrage über die Website (Quelle der Website-Eingänge/-Zahlen).
+    await db.updateJson<{ kontakte: Record<string, unknown>[] }>('kontakte', cur => ({ kontakte: [...(cur?.kontakte ?? []),
+      { id: 'c-web', vorname: MARKE.webKontakt, nachname: 'Probe', email: 'web@example.invalid', stufe: 'kontakt', importiertAm: '2026-09-01', geaendertAm: '2026-09-01',
+        aktivitaeten: [{ am: `${H}T09:00:00.000Z`, art: 'antwort', text: `Anfrage über Website: Kontaktformular ${MARKE.webAnfrage}`, von: 'system' }] },
+    ] }));
+    // Mandate mit Firma (Mandanten-Spaces `m-<firma>`), je eine Firma für ug und kdv.
+    await db.updateJson<Record<string, unknown> & { mandate: Record<string, unknown>[]; firmen: Record<string, unknown>[] }>('crm', cur => ({
+      ...cur!,
+      firmen: [...(cur!.firmen ?? []), { id: 'f-tf-ug', name: 'TF Kunde Beispiel GmbH', geaendert: T0 }, { id: 'f-tf-kdv', name: MARKE.kdvFirma, geaendert: T0 }],
+      mandate: cur!.mandate.map(m => ({ ...m, firmaId: m.id === 'm-ug' ? 'f-tf-ug' : 'f-tf-kdv' })),
+    }));
+    const projekt = (id: string, title: string, spaceId: string) => ({ id, title, category: 'joint', owner: 'both', color: '#58D9CD', tags: [], archived: false, createdAt: T0, updatedAt: T0, spaceId, freigabe: ['team'] });
+    const a = (id: string, title: string, spaceId: string, projectId: string) =>
+      ({ id, projectId, title, description: title, status: 'todo', priority: 'high', assignee: 'inhaberin', tags: [], subTasks: [], dependencies: [], sortOrder: 0, createdAt: T0, updatedAt: T0, spaceId });
+    await db.updateJson<{ projects: unknown[]; tasks: unknown[] }>('tasks', cur => ({
+      ...cur!,
+      projects: [...cur!.projects, projekt('p-m-ug', 'TF Projekt Mandant ug', 'm-f-tf-ug'), projekt('p-m-kdv', 'TF Projekt Mandant kdv', 'm-f-tf-kdv')],
+      tasks: [...cur!.tasks, a('t-m-ug', MARKE.mUgAufgabe, 'm-f-tf-ug', 'p-m-ug'), a('t-m-kdv', MARKE.mKdvAufgabe, 'm-f-tf-kdv', 'p-m-kdv')],
+    }));
+  });
+
+  it('(1) website/intern: Eingänge und Überblick ohne Kartei-Daten für das Team-Konto; die Inhaberin unverändert', async () => {
+    const e = await rufe('website/intern', 'GET', 'team', undefined, '?teil=eingaenge');
+    expect(e.status).toBe(200);
+    for (const m of [MARKE.webKontakt, MARKE.webAnfrage, 'c-web', 'web@example']) expect(e.text, m).not.toContain(m);
+    expect((e.json() as { eingaenge: { art: string }[] }).eingaenge.every(x => x.art === 'bestellung' || x.art === 'newsletter')).toBe(true);
+    const u = await rufe('website/intern', 'GET', 'team', undefined, '?teil=ueberblick');
+    expect(u.status).toBe(200);
+    expect((u.json() as { zahlen: unknown[] }).zahlen).toEqual([]);
+    expect(u.text).not.toContain(MARKE.webKontakt);
+    // Gegenprobe: die Inhaberin sieht die Anfrage mit Namen.
+    const ei = await rufe('website/intern', 'GET', 'inhaberin', undefined, '?teil=eingaenge');
+    expect(ei.text).toContain(MARKE.webKontakt);
+    // Rein: Kartei-Eingänge fallen weg, Bestellung/Newsletter ohne Personendaten.
+    const { eingangFuerTeam } = await import('@/lib/website/lage-server');
+    expect(eingangFuerTeam({ art: 'anfrage', tag: '2026-11-01', wer: 'X', herkunft: 'Y', href: '/os/x' })).toEqual([]);
+    expect(eingangFuerTeam({ art: 'bestellung', tag: '2026-11-01', wer: 'Testa Probe · Firma', herkunft: 'Baustein: B · offen', href: '/os/markttraktion?k=c-x' })[0]).toMatchObject({ wer: 'Bestellung' });
+    expect(JSON.stringify(eingangFuerTeam({ art: 'newsletter', tag: '2026-11-01', wer: 'w***@example.invalid', herkunft: 'Newsletter', href: '/os/markttraktion?k=c-x' }))).not.toContain('c-x');
+  });
+
+  it('(2) Fall: Stakeholder nur Personen des Mandats — eine fremde Kennung bekommt dieselbe Antwort wie eine unbekannte; Inhaberin wie bisher', async () => {
+    expect((await rufe('fulfillment', 'PATCH', 'inhaberin', { ops: [{ op: 'aus-muster' }] })).status).toBe(200);
+    const paket = ((await rufe('fulfillment', 'GET', 'inhaberin')).json() as { prozesse: { id: string; art: string }[] }).prozesse.find(p => p.art === 'paket')!;
+    expect((await rufe('fulfillment/fall', 'POST', 'inhaberin', { aktion: 'starten', mandatId: 'm-ug', vorlageId: paket.id, anfrageId: 'tf-fall-ug-0001' })).status).toBe(200);
+    const st = (person: string, kontaktId: string) => rufe('fulfillment/fall', 'PATCH', person, { mandatId: 'm-ug', ops: [{ op: 'stakeholder', eintrag: { kontaktId, rolle: 'nutzer', einfluss: 1 } }] });
+    const fremd = await st('team', 'c-geheim');
+    const unbekannt = await st('team', 'c-gibt-es-nicht');
+    expect(fremd.status).toBe(400);
+    expect(fremd.status).toBe(unbekannt.status);
+    expect((fremd.json() as { fehler: string }).fehler).toBe((unbekannt.json() as { fehler: string }).fehler);
+    expect(fremd.text).not.toContain(GEHEIM.geheimKontakt);
+    expect((await st('team', 'c-web')).status).toBe(400);
+    // Die Ansprechperson des Mandats darf das Team-Konto eintragen.
+    expect((await st('team', 'c-kunde')).status).toBe(200);
+    // Gegenprobe: die Inhaberin wählt aus der ganzen Kartei (ohne Art. 18) wie bisher.
+    expect((await st('inhaberin', 'c-geheim')).status).toBe(200);
+  });
+
+  it('(3) Projekt-Space: das Team-Konto verschiebt kein Projekt (403, nichts gespeichert); m-Spaces nur über eine freigegebene Gesellschaft', async () => {
+    const tasks = () => db.loadJson<{ projects: { id: string; spaceId?: string }[] }>('tasks');
+    const vorher = JSON.stringify(await tasks());
+    const p = (person: string, eintrag: Record<string, unknown>) => rufe('state/tasks', 'PATCH', person, { ops: [], struktur: { projekte: [{ op: 'upsert', eintrag }], listen: [], status: [], vorlagen: [] } });
+    for (const ziel of ['kdv', 'privat', 'm-f-tf-ug', 'm-f-tf-kdv']) expect((await p('team', { id: 'p-frei', title: FREI.projekt, spaceId: ziel })).status, ziel).toBe(403);
+    expect((await p('team', { id: 'p-m-ug', title: 'TF Projekt Mandant ug', spaceId: 'ug' })).status).toBe(403);
+    expect(JSON.stringify(await tasks())).toBe(vorher);
+    // Sicht: Mandanten-Space einer ug-Firma ja, einer kdv-Firma nie (auch nicht mit Projekt-Freigabe) — samt Firmenname im Space.
+    const t = await rufe('state/tasks', 'GET', 'team');
+    expect(t.text).toContain(MARKE.mUgAufgabe);
+    expect(t.text).not.toContain(MARKE.mKdvAufgabe);
+    expect(t.text).not.toContain(MARKE.kdvFirma);
+    const neu = { id: 't-neu-mkdv', projectId: 'p-m-kdv', title: 'Neu', status: 'todo', priority: 'low', assignee: 'team', tags: [], subTasks: [], dependencies: [], sortOrder: 0, spaceId: 'm-f-tf-kdv' };
+    expect((await rufe('state/tasks', 'PATCH', 'team', { ops: [{ op: 'upsert', eintrag: neu }], struktur: { projekte: [], listen: [], status: [], vorlagen: [] } })).status).toBe(403);
+    const { projektFrei } = await import('@/lib/zugang/freigabe');
+    const f = { gesellschaften: ['ug'], module: ['aufgaben'], mandanten: ['m-f-tf-ug'] } as never;
+    expect(projektFrei({ spaceId: 'm-f-tf-ug', freigabe: ['team'] }, 'team', f)).toBe(true);
+    expect(projektFrei({ spaceId: 'm-f-tf-kdv', freigabe: ['team'] }, 'team', f)).toBe(false);
+    // Gegenprobe: Inhaberin sieht beide und verschiebt wie bisher (hin und zurück).
+    const ti = await rufe('state/tasks', 'GET', 'inhaberin');
+    expect(ti.text).toContain(MARKE.mKdvAufgabe);
+    expect((await p('inhaberin', { id: 'p-ug-zu', title: GEHEIM.ugZuProjekt, spaceId: 'kdv' })).status).toBe(200);
+    expect((await p('inhaberin', { id: 'p-ug-zu', title: GEHEIM.ugZuProjekt, spaceId: 'ug' })).status).toBe(200);
+  });
+
+  it('(4) website/eingang: „verwerfen“ ist für das Team-Konto gesperrt; die Inhaberin nicht', async () => {
+    const r = await rufe('website/eingang', 'POST', 'team', { aktion: 'verwerfen', id: 'we-abcd-0001' });
+    expect(r.status).toBe(403);
+    expect((await rufe('website/eingang', 'POST', 'inhaberin', { aktion: 'verwerfen', id: 'we-abcd-0001' })).status).not.toBe(403);
+  });
+
+  it('(5) Meldungen: nur zu Aufgaben, die es gibt und die frei sind — alles andere nie; die anderen Konten unverändert', async () => {
+    const { melde } = await import('@/lib/meldungen/melden');
+    await melde({ an: 'team', art: 'zuweisung', titel: MARKE.meldungWeg, link: '/os/aufgaben', von: 'inhaberin', bezug: { art: 'aufgabe', id: 't-gibt-es-nicht' } });
+    // Eine Zuweisung OHNE Aufgaben-Bezug (vorher ließ der Negativ-Filter sie durch).
+    await melde({ an: 'team', art: 'zuweisung', titel: MARKE.meldungMandat, link: '/os/mandate', von: 'inhaberin' });
+    await melde({ an: 'zweite', art: 'zuweisung', titel: MARKE.meldungMandat, link: '/os/mandate', von: 'inhaberin' });
+    const t = await rufe('meldungen', 'GET', 'team');
+    expect(t.status).toBe(200);
+    expect(t.text).not.toContain(MARKE.meldungWeg);
+    expect(t.text).not.toContain(MARKE.meldungMandat);
+    expect(t.text).toContain(FREI.meldung);
+    const { nurTeamMeldungen } = await import('@/lib/meldungen/regeln');
+    const s = { meldungen: [{ id: '1', art: 'zuweisung', bezug: { art: 'aufgabe', id: 'a' } }, { id: '2', art: 'zuweisung', bezug: { art: 'aufgabe', id: 'b' } }, { id: '3', art: 'zuweisung' }, { id: '4', art: 'zuweisung', bezug: { art: 'deal', id: 'a' } }], ungelesen: 0 } as never;
+    expect((nurTeamMeldungen(s, new Set(['a'])) as { meldungen: { id: string }[] }).meldungen.map(m => m.id)).toEqual(['1']);
+    // Gegenprobe: ein volles Mitglied bekommt seine Meldung wie bisher.
+    expect((await rufe('meldungen', 'GET', 'zweite')).text).toContain(MARKE.meldungMandat);
+  });
+
+  it('(6) Brevo-Start durch das Team-Konto: das Projekt trägt seine Freigabe, die Antwort keine Beträge/Kartei-Kennungen; Inhaberin ohne Freigabe', async () => {
+    const S = await import('@/lib/brevo/gewonnen-server');
+    const { gewonnenBestand } = await import('@/lib/brevo/gewonnen');
+    await db.saveJson('brevo-einstellungen', { pipelineId: 'p1', newsletterListe: 12, anfragenListe: 34, marketingWerte: [], gespraechTypen: [], crmQuelle: 'brevo', nutzer: {}, gesellschaft: 'ug', stufen: {} });
+    const karte = (dealId: string, zustaendig: string | null) => ({
+      id: S.kartenId(HAUS, dealId), dealId, stufe: 's-gew', dealName: `TF Auftrag ${dealId}`, betrag: Number(GEHEIM.honorar), firma: { name: `TF Firma ${dealId} GmbH` },
+      kontakt: { vorname: 'Testa', nachname: `Probe ${dealId}`, email: `${dealId}@example.invalid` }, zustaendig, status: 'offen', erkanntAm: T0, geaendert: T0,
+    });
+    await db.saveJson(gewonnenBestand(HAUS), { karten: { [S.kartenId(HAUS, 'd-tf-team')]: karte('d-tf-team', 'team'), [S.kartenId(HAUS, 'd-tf-inh')]: karte('d-tf-inh', null) }, gesehen: {} });
+    const r = await rufe('brevo/gewonnen', 'POST', 'team', { aktion: 'starten', id: S.kartenId(HAUS, 'd-tf-team'), stand: T0, gesellschaft: 'ug' });
+    expect(r.status).toBe(200);
+    expect(r.text).not.toContain(GEHEIM.honorar);
+    const g = (r.json() as { karte: { betrag: unknown; gestartet: { firmaId: string; kontaktId?: string; projektId: string } } }).karte;
+    expect(g.betrag).toBeNull();
+    expect(g.gestartet.firmaId).toBe('');
+    expect(g.gestartet.kontaktId).toBeUndefined();
+    const projekte = (await db.loadJson<{ projects: { id: string; freigabe?: string[] }[] }>('tasks'))!.projects;
+    expect(projekte.find(p => p.id === S.projektIdFuer(HAUS, 'd-tf-team'))?.freigabe).toEqual(['team']);
+    // Das Team-Konto findet sein Projekt danach (Mandat der freigegebenen Gesellschaft → Mandanten-Space frei).
+    expect((await rufe('state/tasks', 'GET', 'team')).text).toContain('TF Auftrag d-tf-team');
+    // Gegenprobe: die Inhaberin startet ohne Freigabe am Projekt (wie bisher).
+    expect((await rufe('brevo/gewonnen', 'POST', 'inhaberin', { aktion: 'starten', id: S.kartenId(HAUS, 'd-tf-inh'), stand: T0, gesellschaft: 'ug' })).status).toBe(200);
+    expect((await db.loadJson<{ projects: { id: string; freigabe?: string[] }[] }>('tasks'))!.projects.find(p => p.id === S.projektIdFuer(HAUS, 'd-tf-inh'))?.freigabe).toBeUndefined();
+  });
+
+  it('(7) Prozess-Läufe eines neuen Falls: vom Team-Konto ausgelöst laufen sie als Systemlauf, sonst wie bisher', async () => {
+    const { anstossPerson } = await import('@/lib/fulfillment/prozesse/fall-server');
+    expect(await anstossPerson('team')).toBeNull();
+    expect(await anstossPerson('leer')).toBeNull();
+    for (const p of ['inhaberin', 'zweite', 'partner']) expect(await anstossPerson(p), p).toBe(p);
+  });
+});
