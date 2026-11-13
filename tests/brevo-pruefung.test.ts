@@ -96,3 +96,23 @@ describe('B2 · Listen nur mit benannter Newsletter-Liste; Newsletter-Formular n
     expect(v.toms.length).toBeLessThanOrEqual(1500);
   });
 });
+
+describe('B3 · erledigte Abschlüsse bleiben als Grabstein', () => {
+  it('nach dem Aufräumen legt derselbe Abschluss keinen zweiten Auftrag an; Grabstein überlebt Speichern/Lesen', async () => {
+    const A = await import('@/lib/brevo/ausgang');
+    const jetzt = '2026-11-13T08:00:00.000Z';
+    const a = A.auftragNeu({ art: 'abschluss', dealId: 'd1', mandatId: 'mb-0000000000000001', anlass: 'fall' } as never, '2026-09-01T08:00:00.000Z');
+    expect(a).not.toBeNull();
+    let b = A.auftragAblegen(A.ausgangLeer(), a!).bestand;
+    b = { ...b, auftraege: { [a!.id]: A.aufKennungen(b.auftraege[a!.id], 'gesendet', '2026-09-01T09:00:00.000Z') } };
+    const r = A.ausgangAufraeumen(b, Date.parse(jetzt));
+    expect(r.n).toBe(1);
+    expect(r.bestand.auftraege).toEqual({});
+    expect(r.bestand.abschlussErledigt).toEqual({ [a!.id]: '2026-09-01' });
+    const gelesen = A.ausgangLesen(JSON.parse(JSON.stringify(r.bestand)));
+    expect(A.auftragAblegen(gelesen, A.auftragNeu({ art: 'abschluss', dealId: 'd1', mandatId: 'mb-0000000000000001', anlass: 'mandatsende' } as never, jetzt)!).neu).toBe(false);
+    // Gescheiterte/entfallene Abschlüsse hinterlassen keinen Grabstein (ein neuer Anlauf bleibt möglich).
+    const c = { ...A.ausgangLeer(), auftraege: { [a!.id]: A.aufKennungen(a!, 'entfallen', '2026-09-01T09:00:00.000Z') } };
+    expect(A.ausgangAufraeumen(c, Date.parse(jetzt)).bestand.abschlussErledigt).toBeUndefined();
+  });
+});

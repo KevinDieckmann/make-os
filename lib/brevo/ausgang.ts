@@ -66,7 +66,15 @@ export interface AusgangBestand {
   letzterLauf?: string;
   /** Zähler seit Beginn (nur Zahlen — Head of IT). */
   zaehler: { gesendet: number; gescheitert: number; entfallen: number };
+  /**
+   * Grabsteine erledigter Abschlüsse (Prüfung 13.11.): Kennung `ba-…` → Tag der Erledigung. Der Auftrag selbst fällt nach 30 Tagen weg; ohne
+   * Grabstein legte ein späteres Mandatsende zum selben Deal eine ZWEITE Notiz in Brevo an. Nur Kennungen (aus der Brevo-Deal-Kennung), nie Inhalte.
+   */
+  abschlussErledigt?: Record<string, string>;
 }
+
+/** Höchstens so viele Grabsteine — darüber fallen die ältesten weg (Deal-Kennungen, kein Personenbezug; ein Deal so alt bekommt höchstens eine zweite Notiz). */
+export const GRABSTEINE_MAX = 20_000;
 
 export const ausgangLeer = (): AusgangBestand => ({ auftraege: {}, zaehler: { gesendet: 0, gescheitert: 0, entfallen: 0 } });
 
@@ -138,7 +146,7 @@ export function auftragNeu(e: AuftragEingabe, jetzt: string): Auftrag | null {
 
 /** Ablegen (rein): schon da → unverändert (`neu: false`); über der Grenze → `voll`. */
 export function auftragAblegen(b: AusgangBestand, a: Auftrag): { bestand: AusgangBestand; neu: boolean; voll?: true } {
-  if (b.auftraege[a.id]) return { bestand: b, neu: false };
+  if (b.auftraege[a.id] || b.abschlussErledigt?.[a.id]) return { bestand: b, neu: false };
   if (Object.keys(b.auftraege).length >= AUSGANG_MAX) return { bestand: b, neu: false, voll: true };
   return { bestand: { ...b, auftraege: { ...b.auftraege, [a.id]: a } }, neu: true };
 }
@@ -183,7 +191,14 @@ export function ausgangAufraeumen(b: AusgangBestand, jetztMs: number, tage = AUS
   const grenze = jetztMs - tage * 86_400_000;
   const bleibt = Object.entries(b.auftraege).filter(([, a]) => Date.parse(a.erledigtAm ?? a.angelegt) >= grenze);
   const n = Object.keys(b.auftraege).length - bleibt.length;
-  return { bestand: n ? { ...b, auftraege: Object.fromEntries(bleibt) } : b, n };
+  if (!n) return { bestand: b, n };
+  // Erledigte Abschlüsse hinterlassen einen Grabstein (nur Kennung + Tag) — kein zweiter Abschluss zum selben Deal.
+  const steine: Record<string, string> = { ...(b.abschlussErledigt ?? {}) };
+  for (const a of Object.values(b.auftraege)) {
+    if (a.art === 'abschluss' && a.status === 'gesendet' && Date.parse(a.erledigtAm ?? a.angelegt) < grenze) steine[a.id] = (a.erledigtAm ?? a.angelegt).slice(0, 10);
+  }
+  const sortiert = Object.entries(steine).sort((x, y) => y[1].localeCompare(x[1]) || x[0].localeCompare(y[0])).slice(0, GRABSTEINE_MAX);
+  return { bestand: { ...b, auftraege: Object.fromEntries(bleibt), ...(sortiert.length ? { abschlussErledigt: Object.fromEntries(sortiert) } : {}) }, n };
 }
 
 /** Art. 17: Aufträge eines Kontakts fallen weg (rein). */
@@ -208,7 +223,15 @@ export function ausgangLesen(roh: unknown): AusgangBestand {
     ...(r.stunde && typeof r.stunde.beginn === 'string' && typeof r.stunde.anfragen === 'number' ? { stunde: { beginn: r.stunde.beginn, anfragen: r.stunde.anfragen } } : {}),
     ...(typeof r.pauseBis === 'string' ? { pauseBis: r.pauseBis } : {}),
     ...(typeof r.letzterLauf === 'string' ? { letzterLauf: r.letzterLauf } : {}),
+    ...(grabsteineLesen(r.abschlussErledigt)),
   };
+}
+
+function grabsteineLesen(roh: unknown): Pick<AusgangBestand, 'abschlussErledigt'> {
+  if (!roh || typeof roh !== 'object' || Array.isArray(roh)) return {};
+  const s: Record<string, string> = {};
+  for (const [id, tag] of Object.entries(roh as Record<string, unknown>)) if (/^ba-[0-9a-f]{16}$/.test(id) && typeof tag === 'string' && TAG.test(tag)) s[id] = tag;
+  return Object.keys(s).length ? { abschlussErledigt: s } : {};
 }
 
 /** Zähler für den Head of IT (nur Zahlen). */
