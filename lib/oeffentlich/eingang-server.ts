@@ -118,7 +118,7 @@ export async function eingangUebernehmen(id: string, person: string, wer: import
     ? 'Vorlage über die Website angefordert — der automatische Versand kam nicht zustande, von Hand übernommen (bitte die Unterlage selbst schicken).'
     : 'Newsletter-Anmeldung über die Website — die Bestätigungsmail ging nicht raus, von Hand übernommen (ohne Double-Opt-in keine Newsletter-Einwilligung).';
   const { anfrageAnlegen } = await import('@/lib/crm/anfrage-anlegen');
-  const r = await anfrageAnlegen({ neu: { vorname: d.vorname, email: d.email, ...(d.firma ? { firma: d.firma } : {}) }, kanal: 'website', text }, { person, wer, oeffentlich: true, ...(d.ids ? { ids: d.ids } : {}) });
+  const r = await anfrageAnlegen({ neu: { vorname: d.vorname, email: d.email, ...(d.firma ? { firma: d.firma } : {}) }, kanal: 'website', text }, { person, wer, oeffentlich: true, brevo: 'website', ...(d.ids ? { ids: d.ids } : {}) });
   if (!r.ok) {
     if (r.eingeschraenkt) await eingeschraenktMelden({ ...r.eingeschraenkt, email: d.email, weg: z.art === 'unterlage' ? 'Unterlage' : 'Newsletter', text, ...(d.ids ? { schluessel: d.ids.followUp } : {}) });
     else return { fehler: r.fehler };

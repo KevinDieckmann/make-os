@@ -206,6 +206,10 @@ export async function insCrm(a: NewsletterAnmeldung, jetzt = new Date()): Promis
     if (aus === 'eingeschraenkt') return abgelehnt('Verarbeitung eingeschränkt (Art. 18) — nichts übernommen.');
     if (aus === 'werbesperre') return abgelehnt('Werbesperre — keine Einwilligung angelegt; bitte am Kontakt klären.');
     if (aus === 'weg' || !id) return { status: 'fehler', am, grund: 'Der Kontakt ließ sich nicht finden oder anlegen.' };
+    // Brevo Paket E (13.11.): Auftrag im Ausgang (kein Netz, wirft nie) — die Newsletter-Liste nur mit dieser Einwilligung (Double-Opt-in mit Nachweis),
+    // geprüft beim Senden (`hatVolleNewsletterEinwilligung`).
+    const { brevoEingangVormerken } = await import('@/lib/brevo/ausgang-server');
+    await brevoEingangVormerken({ kontaktId: id, formular: 'newsletter', quelle: 'newsletter', kennung: a.id });
     return { status: 'ok', am, kontaktId: id };
   } catch (x) {
     return { status: 'fehler', am, grund: String((x as Error)?.message ?? x).slice(0, 200) };

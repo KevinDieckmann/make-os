@@ -335,7 +335,7 @@ async function anfrageUndEntwurf(id: string, wer: Wer, jetzt: Date): Promise<Bes
     const s = b.besteller;
     const r = await anfrageAnlegen(
       { neu: { vorname: s.vorname, nachname: s.nachname, email: s.email, firma: s.firma, ...(s.telefon ? { telefon: s.telefon } : {}) }, kanal: 'website', text: anfrageText(b.titel, b.preisCent) },
-      { person: await erfassendePerson(), wer: { art: 'system' }, oeffentlich: true, ...(b.anfrageIds ? { ids: b.anfrageIds } : {}) },
+      { person: await erfassendePerson(), wer: { art: 'system' }, oeffentlich: true, brevo: 'website', ...(b.anfrageIds ? { ids: b.anfrageIds } : {}) },
     ).catch(e => ({ ok: false as const, fehler: e instanceof Error ? e.message : 'Fehler' }));
     if (!r.ok) {
       const grund = `Kartei: ${r.fehler.slice(0, 160)}`;

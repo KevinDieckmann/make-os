@@ -100,7 +100,7 @@ export async function eingangVerarbeiten(e: KontaktEingabe): Promise<EingangErge
   const text = anfrageText(e, await anlassAufloesen(e.anlass));
   const r = await anfrageAnlegen(
     { neu: { vorname: e.vorname, ...(e.nachname ? { nachname: e.nachname } : {}), email: e.email, ...(e.firma ? { firma: e.firma } : {}), ...(e.telefon ? { telefon: e.telefon } : {}) }, kanal: 'website', text },
-    { person, wer: { art: 'system' }, oeffentlich: true, webseite: 'formular' },
+    { person, wer: { art: 'system' }, oeffentlich: true, webseite: 'formular', brevo: 'kontaktformular' },
   );
   if (r.ok) return { ok: true, kontaktId: r.bau.kontakt.id, followUpId: r.bau.followUp.id, unbestaetigt: !!r.bau.unbestaetigt };
   // Art. 18 (02.11., Prüfung A Fund 5): die Nachricht verschwand bisher im Log — jetzt als Betroffenenantrag (Stammdaten › Datenschutz) mit neutraler

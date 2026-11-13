@@ -18,6 +18,7 @@ import { sperrlisteLaden, neuanlageSperre, sperren, karteiHaushalt } from '@/lib
 import { neueKennung } from '@/lib/kennung';
 import { firmaSichern } from '@/lib/crm/person-anlegen-server';
 import { alleAdressen } from '@/lib/crm/emails';
+import type { FormularArt } from '@/lib/brevo/einstellungen';
 import { absichtAbschliessen, absichtBeginnen, absichtDatenSetzen, mitVorgang, type Absicht } from '@/lib/store/absichten';
 
 type Bau = AnfrageBau;
@@ -34,6 +35,8 @@ export interface AnfrageOptionen {
   webseite?: 'check' | 'formular';
   /** Feste Kennungen (02.11., Prüfung A): ein zweiter Aufruf mit denselben Kennungen legt nichts doppelt an (Website-Eingänge, Wiederholung). */
   ids?: { kontakt: string; followUp: string };
+  /** Brevo Paket E (13.11.): welche Formular-Art — nach dem Anlegen ein Auftrag im Ausgang MAKE OS → Brevo (nur mit eingeschalteter Automatik; kein Netz hier). */
+  brevo?: FormularArt;
 }
 
 const kontakteLaden = async () => (await loadJson<{ kontakte: Kontakt[] }>('kontakte'))?.kontakte ?? [];
@@ -41,7 +44,7 @@ const kontakteLaden = async () => (await loadJson<{ kontakte: Kontakt[] }>('kont
 /** Die Schritte der Absicht „anfrage“ (Prüfung A, Fund 2) — jeder idempotent über die festen Kennungen und die Spur der Aktivität. */
 export const ANFRAGE_SCHRITTE = ['firma', 'kartei', 'crm', 'ereignis'] as const;
 interface AnfrageDaten {
-  eingabe: AnfrageEingabe; person: string; wer: Wer; oeffentlich?: boolean; webseite?: 'check' | 'formular';
+  eingabe: AnfrageEingabe; person: string; wer: Wer; oeffentlich?: boolean; webseite?: 'check' | 'formular'; brevo?: FormularArt;
   ids: { kontakt: string; followUp: string }; jetzt: string; heute: string;
 }
 /** Was der CRM-Schritt aus dem Kartei-Schritt braucht (in der Absicht gemerkt — nicht noch einmal gerechnet). */
@@ -88,7 +91,7 @@ export async function anfrageAnlegen(eingabe: AnfrageEingabe, o: AnfrageOptionen
     const k = getroffen(eingabe, kontakte0);
     return { ok: false, fehler: probe.fehler, ...(k?.eingeschraenkt ? { eingeschraenkt: { kontaktId: k.id, name: anzeigename(k) } } : {}) };
   }
-  const daten: AnfrageDaten = { eingabe, person, wer: o.wer, ...(o.oeffentlich ? { oeffentlich: true } : {}), ...(o.webseite ? { webseite: o.webseite } : {}), ids, jetzt, heute };
+  const daten: AnfrageDaten = { eingabe, person, wer: o.wer, ...(o.oeffentlich ? { oeffentlich: true } : {}), ...(o.webseite ? { webseite: o.webseite } : {}), ...(o.brevo ? { brevo: o.brevo } : {}), ids, jetzt, heute };
   const h = await karteiHaushalt();
   const { absicht } = await absichtBeginnen(h, { art: 'anfrage', schluessel: ids.followUp, schritte: ANFRAGE_SCHRITTE, ...(person ? { person } : {}), daten: daten as unknown as Record<string, unknown> });
   return anfrageLauf(h, absicht);
@@ -156,6 +159,12 @@ async function anfrageLauf(h: string, a: Absicht): Promise<AnfrageAngelegt> {
     return { ok: false, fehler: fehler || 'Anfrage nicht angelegt.' };
   }
   await absichtAbschliessen(h, a.id, 'fertig');
+  // Brevo Paket E: nur ein Auftrag im Ausgang (kein Netz, wirft nie) — nie für eine unbestätigte Adresse (vorhandene Person, öffentlicher Weg)
+  // oder eine eingeschränkte Person; Werbesperre/Sperrliste prüft der Takt beim Senden.
+  if (d.brevo && !ende.unbestaetigt && !ende.eingeschraenkt) {
+    const { brevoEingangVormerken } = await import('@/lib/brevo/ausgang-server');
+    await brevoEingangVormerken({ kontaktId: ende.kontaktId, formular: d.brevo, quelle: 'anfrage', kennung: ende.followUp.id });
+  }
   const { kontaktId, firmaId: _f, eingeschraenkt: _e, werbesperre: _w, ...rest } = ende;
   const kontakt = (await kontakteLaden()).find(x => x.id === kontaktId);
   if (!kontakt) return { ok: false, fehler: 'Anfrage nicht angelegt.' };

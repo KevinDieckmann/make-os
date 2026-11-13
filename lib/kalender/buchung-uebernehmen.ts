@@ -36,7 +36,7 @@ export async function anfrageUebernehmen(buchungId: string, person: string, wer:
   // Wer die Anfrage aufnimmt: die Person der Seite (sie hält die Beziehung, sie bekommt das Follow-up) — fehlt die Seite, wer klickt.
   const fuer = s?.person || person;
   const r = await anfrageAnlegen({ neu: { vorname, nachname, email: b.email, ...(b.firma ? { firma: b.firma } : {}) }, kanal: 'website', text, datum: tag },
-    { person: fuer, wer, oeffentlich: true, ids: { kontakt: neueKontaktKennung(), followUp: uebernahmeFollowupId(b.id) } });
+    { person: fuer, wer, oeffentlich: true, brevo: 'buchung', ids: { kontakt: neueKontaktKennung(), followUp: uebernahmeFollowupId(b.id) } });
   if (!r.ok) return { ok: false, status: r.eingeschraenkt ? 409 : 400, fehler: r.fehler };
   const kontaktId = r.bau.kontakt.id;
   await aendereBuchungBestand(bs => ({ ...bs, buchungen: bs.buchungen.map(x => (x.id === b.id && !x.kontaktId ? { ...x, kontaktId, followUpId: r.bau.followUp.id } : x)) }));
