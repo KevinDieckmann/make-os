@@ -15,7 +15,8 @@ import { etagAus, unveraendert, jsonAntwort } from '@/lib/http/json-antwort';
 import { heuteBerlin, meldungenEinstellen, meldungenGelesen, meldungenSicht, meldungenStand } from '@/lib/meldungen/speicher';
 import { GELESEN_IDS_MAX, MELDUNG_ID_OK, nurTeamMeldungen, type MeldungenSicht } from '@/lib/meldungen/regeln';
 import { freigabeFuer } from '@/lib/zugang/freigabe-server';
-import { verborgeneAufgabenFuer } from '@/lib/aufgaben/sicht';
+import { ladeAufgabenSicht } from '@/lib/aufgaben/sicht';
+import { speicherStand } from '@/lib/store/local-db';
 import { sichtAus, sichtDerAnfrage } from '@/lib/zugang/sicht-bereich';
 
 export const runtime = 'nodejs';
@@ -31,9 +32,13 @@ async function eigenePerson(req: Request): Promise<string | null> {
   return personStreng(req) === w.person || (w.dienst && req.headers.get('x-make-person') === w.person) ? w.person : null;
 }
 
-/** Team-Freigaben (13.11.): für ein operatives Konto nur Meldungen zu freigegebenen Aufgaben (`nurTeamMeldungen`), sonst unverändert. */
+/**
+ * Team-Freigaben (13.11.): für ein operatives Konto nur Meldungen zu freigegebenen Aufgaben (`nurTeamMeldungen`), sonst unverändert.
+ * Positiv (14.11.): nur Aufgaben, die die Aufgaben-Sicht der Person enthält (es gibt sie, nicht im Papierkorb, im freigegebenen Projekt).
+ */
 async function fuerKonto(person: string, s: MeldungenSicht): Promise<MeldungenSicht> {
-  return (await freigabeFuer(person)) ? nurTeamMeldungen(s, await verborgeneAufgabenFuer(person)) : s;
+  if (!(await freigabeFuer(person))) return s;
+  return nurTeamMeldungen(s, new Set((await ladeAufgabenSicht(person)).tasks.map(t => t.id)));
 }
 
 export async function GET(req: Request) {
@@ -42,7 +47,10 @@ export async function GET(req: Request) {
   const jetzt = new Date();
   // Sicht Privat · Business (10.10.): mit `?space=` nur die Meldungen dieses Bereichs (lib/meldungen/speicher.ts `meldungenSicht`).
   const bereich = sichtDerAnfrage(req);
-  const etag = etagAus('meldungen2', person, heuteBerlin(jetzt), bereich ?? 'alle', await meldungenStand(person, jetzt));
+  // Team-Konto (14.11.): welche Mandanten-Spaces frei sind, rechnet die Freigabe aus dem CRM — dessen Stand gehört dann ins ETag (Konten und
+  // Aufgaben stehen schon in `meldungenStand`).
+  const teamStand = (await freigabeFuer(person)) ? await speicherStand(['crm']) : '-';
+  const etag = etagAus('meldungen2', person, heuteBerlin(jetzt), bereich ?? 'alle', await meldungenStand(person, jetzt), teamStand);
   const nichts = unveraendert(req, etag);
   if (nichts) return nichts;
   const sicht = await fuerKonto(person, await meldungenSicht(person, jetzt, bereich));

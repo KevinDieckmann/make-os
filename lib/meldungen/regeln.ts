@@ -546,13 +546,14 @@ export function vorZeit(am: string, jetzt: number): string {
 }
 
 /**
- * Team-Freigaben (13.11.): die Glocke eines operativen Kontos zeigt NUR Meldungen zu Aufgaben, die es sehen darf (`verborgen` = alle anderen),
- * und Sicherheits-Meldungen zum eigenen Konto. Alles andere (Termine, Fristen, Follow-ups, Geburtstage, Buchungen, Kampagnen, Sammelmeldungen …)
- * fällt weg — rein, wird in der Route nach jeder Sicht angewandt.
+ * Team-Freigaben (13.11.): die Glocke eines operativen Kontos zeigt NUR Meldungen zu Aufgaben, die es sehen darf, und Sicherheits-Meldungen zum
+ * eigenen Konto. Alles andere (Termine, Fristen, Follow-ups, Geburtstage, Buchungen, Kampagnen, Sammelmeldungen …) fällt weg — rein, wird in der
+ * Route nach jeder Sicht angewandt. Seit 14.11. (Prüfung) POSITIV gefiltert: `frei` = die Aufgaben, die es gibt UND die für die Person frei sind
+ * (Aufgaben-Sicht der Person) — eine Meldung zu einer gelöschten oder unbekannten Aufgabe zeigt nichts mehr (Titel in der Meldung!).
  */
 export const TEAM_MELDUNG_ARTEN: readonly string[] = ['zuweisung', 'kommentar', 'erwaehnung', 'faellig', 'ueberfaellig', 'sicherheit'];
-export function nurTeamMeldungen(s: MeldungenSicht, verborgen: ReadonlySet<string>): MeldungenSicht {
+export function nurTeamMeldungen(s: MeldungenSicht, frei: ReadonlySet<string>): MeldungenSicht {
   const meldungen = s.meldungen.filter(m => TEAM_MELDUNG_ARTEN.includes(m.art)
-    && (m.art === 'sicherheit' ? !m.bezug : m.bezug?.art === 'aufgabe' && !verborgen.has(m.bezug.id)));
+    && (m.art === 'sicherheit' ? !m.bezug : m.bezug?.art === 'aufgabe' && frei.has(m.bezug.id)));
   return { ...s, meldungen, ungelesen: ungelesenZahl(meldungen) };
 }
