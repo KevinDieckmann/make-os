@@ -4,6 +4,47 @@ Kevin 25.09.2026: „Das Ganze hier vorbereiten und später ein Update sauber
 planen — dann müssen wir nicht immer wieder hochladen. Dann haben wir einen
 Stand hier und einen Stand, der online ist.“
 
+## 13.11.2026 — Brevo Paket E: Automatik MAKE OS → Brevo (nur lokal — Branch `brevo-sync`)
+
+Kevin 13.11.: „Da müssen wir auch die ganzen Sachen zwischen Brevo und MAKE OS automatisieren, wenn z. B. Ergebnisse verschickt werden oder Formulare
+oder whatever.“ Drei Automatiken nach Brevo, alle über **EINEN Ausgang** `brevo-ausgang` (`lib/brevo/ausgang.ts` rein, `ausgang-server.ts`). Brevo → MAKE OS
+bleibt Paket C (unverändert).
+
+- **Schalter — alle müssen an sein, sonst geschieht nichts** (kein Bestand, kein Aufruf; bit-gleich, Test): Brevo eingerichtet, `BREVO_SCHREIBEN=1` am Server,
+  „CRM in Brevo“ (`crmQuelle === 'brevo'`) und der Schalter der Automatik (Vorgabe aus; nur der Inhaber in der Brevo-Karte › Zuordnungen › „Automatik
+  MAKE OS → Brevo“).
+  1. **Formular/Check → Kontakt** (`eingang`): `POST /contacts` mit `updateEnabled: true` (Upsert über die Adresse). Liste je Formular-Art (Kontaktformular,
+     Angebot anfordern, Website-Vorlagen/Bausteine, Check, Buchungsseite, Newsletter) — ohne Zuordnung die „Liste der Anfragen“, **nie die Newsletter-Liste**
+     (der Server lehnt das als Formular-Liste ab). In die Newsletter-Liste kommt ein Kontakt NUR mit Newsletter-Einwilligung mit vollem Nachweis
+     (`hatVolleNewsletterEinwilligung`). Attribute (Herkunft, Vor-, Nachname) nur, wenn ihr Name in Brevo eingetragen ist.
+  2. **Ergebnis verschickt / Termin gebucht → Ereignis** (`ergebnis`, braucht auch `eingang`): `POST /events` mit `check_ergebnis_versendet` bzw.
+     `termin_gebucht` — Merkmale NUR Art des Checks, Datum, Link-Art (`merkmaleSaeubern`); nie Antworten, Ergebnistexte, Beträge.
+  3. **Projekt abgeschlossen → Deal** (`fulfillment`): nur für Deals aus „Projekt starten“ (Mandat `mb-…`, Paket C). Fulfillment-Fall abgeschlossen oder Mandat
+     beendet → EINE Notiz „Projekt in MAKE OS abgeschlossen.“ bzw. „Mandat in MAKE OS beendet.“ (ohne Personendaten) und — wenn in der Karte gewählt — die Stufe
+     „abgeschlossen“ (`PATCH /crm/deals/{id}`). EIN Auftrag je Deal; die Start-Notiz aus Paket C wird nicht wiederholt.
+- **Angedockt (nur vormerken — billig, ohne Netz, wirft nie):** Anfrage anlegen (`lib/crm/anfrage-anlegen.ts`, Option `brevo` — Kontaktformular, Website-
+  Bausteine/Vorlagen/Eingang, Check, Buchung), Angebot anfordern (`lib/crm/formulare-server.ts`), Newsletter-Anmeldung (`lib/newsletter/server.ts`, nach der
+  Übernahme ins CRM), Check-Bericht verschickt (`lib/check/bericht-server.ts`), Buchung freigegeben (`lib/kalender/buchung-ablauf.ts`, nur neue bzw. bestätigte
+  Adresse), Fall/Mandatsende (`lib/ereignisse/quellen.ts`). Unbestätigte Adressen und eingeschränkte Personen werden gar nicht erst vorgemerkt.
+  Die Kartei-Eingabe von Hand (`/api/crm/anfrage`) ist bewusst NICHT angedockt.
+- **Senden im Takt** (`ausgangImTakt`, lib/brevo/takt.ts): höchstens alle 2 Min., 10 Aufträge je Lauf, 20 Anfragen je Stunde (Brevo-CRM: 100/h). Recht im
+  Augenblick des Sendens: Kontakt frisch aus `kontakteFuerVerarbeitung`, Art. 18 / Werbesperre / Sperrliste → „entfallen“. 429 → Pause nach Brevo; 401 → 1 h;
+  5xx/Netz → Backoff 5 · 3^(n−1) min (8 Versuche); 400 u. a. → „gescheitert“ mit kurzem Grund (HOI-Befund „Brevo (Automatik)“, gelb). Nach dem Senden bleiben
+  nur Kennungen; Morgenlauf löscht nach 30 Tagen (Schritt `brevo-ausgang`).
+- **Recht:** Speicher-Register `brevo-ausgang` (lit. b bzw. lit. a für den Newsletter, Art. 15 zählt über die Kontakt-Kennung, Art. 17 nimmt die Aufträge der
+  Person heraus), VVT `vv-brevo` erweitert (alte Fassungen in `ALTE_FASSUNGEN`), Empfänger `brevo` Zweck/Daten erweitert (bleibt „zu prüfen“).
+  **Offen:** Die Datenschutzhinweise der Formulare nennen „unser Kundensystem“ als Kategorie (Art. 13 Abs. 1 lit. e erlaubt Kategorien) — Brevo namentlich
+  und ein mögliches Drittland (lit. f) gehören in die Datenschutzerklärung der Website, sobald der AVV mit Sitz/Unterauftragsverarbeitern vorliegt; dann ggf.
+  Fassung der Hinweise hochzählen. Anwaltlich gegenlesen.
+- **Annahmen (Brevo-Doku):** `POST /contacts` antwortet bei vorhandener Adresse mit `updateEnabled` 204; Attributnamen sind je Konto verschieden (deshalb nur
+  eingetragene); Ereignis-Name frei wählbar; Event zu einer unbekannten Adresse — deshalb geht der Eingang immer mit.
+- **Tests:** `tests/brevo-ausgang.test.ts` (Fake: POST /contacts, POST /events, PATCH /crm/deals/{id}).
+- **Einschalten (Kevin, nach Upload-Freigabe):** `BREVO_SCHREIBEN=1` in die Server-`.env` (`docker compose up -d`) → Brevo-Karte › Zuordnungen: je Formular
+  Liste und Herkunfts-Wert, Attributnamen wie in Brevo angelegt, Stufe „abgeschlossen“ → die Schalter einzeln einschalten. Der HOI zeigt offene/gescheiterte.
+- **Rückweg:** neuer Bestand `brevo-ausgang` (bleibt liegen, der alte Stand liest ihn nicht), optionale Felder in `brevo-einstellungen` (`automatik`,
+  `…Attribut`, `formulare`, `abgeschlossenStufe` — der alte Stand verwirft sie beim nächsten Speichern), optionales Feld `brevo` in den Absichtsdaten einer
+  Anfrage (wird ignoriert). Vorher die Schalter ausschalten, damit nichts mehr vorgemerkt wird.
+
 ## 13.11.2026 — Brevo Paket C: Deal gewonnen → „Neuer Kunde: Projekt starten“ (nur lokal — Branch `brevo`; Plan BREVO_PLAN.md 3)
 
 Kevin 13.11.: „Das CRM läuft in Brevo, Projektmanagement und Fulfillment bleiben in MAKE OS.“ Ein in Brevo gewonnener Deal wird hier zur Karte
