@@ -203,6 +203,8 @@ async function einenSenden(a: Auftrag, e: BrevoEinstellungen, c: SendeKontext): 
     const email = typeof k.email === 'string' ? k.email.trim().toLowerCase() : '';
     if (!email) return { status: 'entfallen', grund: 'ohne Adresse' };
     if (a.art === 'eingang') {
+      // Newsletter-Formular nur mit Einwilligung mit vollem Nachweis (Prüfung 13.11.) — sonst gar nicht an Brevo.
+      if (a.formular === 'newsletter' && !c.newsletter(k)) return { status: 'entfallen', grund: 'Newsletter ohne Einwilligung mit vollem Nachweis' };
       const r = await brevoSchreiben('/contacts', eingangKoerper(a.formular ?? 'website', k, email, e, c.newsletter(k)), { zaehler: c.zaehler, env: c.env });
       return r ? { status: 'gesendet' } : { status: 'entfallen', grund: 'Schreiben aus' };
     }
@@ -230,9 +232,13 @@ async function einenSenden(a: Auftrag, e: BrevoEinstellungen, c: SendeKontext): 
  */
 export function eingangKoerper(f: FormularArt, k: KontaktSicht, email: string, e: BrevoEinstellungen, newsletterEinwilligung: boolean): Record<string, unknown> {
   const listIds: number[] = [];
-  const fl = e.formulare?.[f]?.liste ?? (f !== 'newsletter' ? e.anfragenListe : undefined);
-  if (fl && fl !== e.newsletterListe) listIds.push(fl);
-  if (e.newsletterListe && newsletterEinwilligung && !listIds.includes(e.newsletterListe)) listIds.push(e.newsletterListe);
+  // Listen NUR mit benannter Newsletter-Liste (Prüfung 13.11.): ohne sie ließe sich nicht prüfen, dass eine Formular-/Anfragen-Liste nicht doch die
+  // Newsletter-Liste in Brevo ist — dann legt MAKE OS den Kontakt ohne Liste an (Attribute bleiben).
+  if (e.newsletterListe) {
+    const fl = e.formulare?.[f]?.liste ?? (f !== 'newsletter' ? e.anfragenListe : undefined);
+    if (fl && fl !== e.newsletterListe) listIds.push(fl);
+    if (newsletterEinwilligung && !listIds.includes(e.newsletterListe)) listIds.push(e.newsletterListe);
+  }
   const attributes: Record<string, string> = {};
   if (e.herkunftAttribut) attributes[e.herkunftAttribut] = e.formulare?.[f]?.herkunft ?? FORMULAR_NAME[f];
   if (e.vornameAttribut && k.vorname?.trim()) attributes[e.vornameAttribut] = k.vorname.trim().slice(0, 80);

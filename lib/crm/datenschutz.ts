@@ -384,7 +384,10 @@ const VV_BREVO_TOMS_ALT = 'Zugang nur mit Anmeldung (zweiter Faktor), HTTPS, Bes
 const VV_BREVO_TOMS_C = 'Zugang nur mit Anmeldung (zweiter Faktor), HTTPS, Bestände verschlüsselt auf der Platte, Schlüssel nur in der Umgebung des Servers und nur an api.brevo.com (keine Umleitungen), höchstens 60 Anfragen je Lauf, Einstellungen nur der Inhaber; Webhook nur mit Token (zeitkonstant geprüft, gedrosselt), Inhalt des Webhooks zählt nicht (der Deal wird frisch gelesen); Karten serverseitig gefiltert (Konten „nur Business“ sehen nur die eigenen); nach Brevo geschrieben wird höchstens eine Notiz ohne Personendaten und nur, wenn eingeschaltet'
 
 const VV_BREVO_RECHTSGRUNDLAGE_C = 'Art. 6 Abs. 1 lit. b DSGVO (Anbahnung und Durchführung von Verträgen) bzw. lit. f (Kundengewinnung, Interessenabwägung); Werbung nur mit Einwilligung bzw. nach § 7 UWG — geführt in Brevo';
-const VV_BREVO_RECHTSGRUNDLAGE = `${VV_BREVO_RECHTSGRUNDLAGE_C}; Newsletter- und Marketing-Listen in Brevo nur mit Einwilligung (lit. a) mit vollem Nachweis`;
+const VV_BREVO_RECHTSGRUNDLAGE_E = `${VV_BREVO_RECHTSGRUNDLAGE_C}; Newsletter- und Marketing-Listen in Brevo nur mit Einwilligung (lit. a) mit vollem Nachweis`;
+// Prüfung 13.11. (B2): Anfragen ohne Einwilligung kommen nur auf eine Formular-/Anfragen-Liste und nur, wenn die Newsletter-Liste benannt ist; das
+// Newsletter-Formular geht nur mit Einwilligung an Brevo.
+const VV_BREVO_RECHTSGRUNDLAGE = `${VV_BREVO_RECHTSGRUNDLAGE_E}; Anfragen aus Formularen (lit. b/f) nur auf eine eigene Formular-/Anfragen-Liste, nie auf die Newsletter-Liste — ohne benannte Newsletter-Liste ohne Liste; das Newsletter-Formular geht nur mit Einwilligung an Brevo`;
 /** Fassung ab 13.11. Paket E (Automatik MAKE OS → Brevo) — die Fassungen davor (`…_ALT` Paket A, `…_C` Paket C) hebt `ALTE_FASSUNGEN`. */
 const VV_BREVO_ZWECK_E = `${VV_BREVO_ZWECK_C}; MAKE OS legt Anfragen aus Formularen, Checks, Buchungen und Newsletter-Anmeldungen als Kontakt in Brevo an bzw. aktualisiert sie (Herkunft, Liste je Formular-Art), meldet „Ergebnis verschickt“ und „Termin gebucht“ als Ereignis und vermerkt am Deal, wenn ein Projekt abgeschlossen bzw. ein Mandat beendet ist — jede Automatik einzeln eingeschaltet vom Inhaber (Vorgabe aus)`;
 const VV_BREVO_DATEN_E = `${VV_BREVO_DATEN_C}. Nach Brevo (nur mit eingeschalteter Automatik): E-Mail, Vorname, Nachname, Herkunft (Formular-Art), Liste; Ereignis-Name mit Check-Art, Datum und Link-Typ — nie Antworten, Ergebnistexte oder Beträge; am Deal eine Notiz ohne Personendaten und ggf. die Stufe`;
@@ -393,7 +396,8 @@ const VV_BREVO_ZWECK = `${VV_BREVO_ZWECK_E}; Newsletter-Ausgaben schreibt MAKE O
 // Eigenständig (nicht als Anhang an `_E`), damit der Text unter der Grenze des Säuberers bleibt (Daten ≤ 800 Zeichen — sonst würde er beim Speichern gekürzt).
 const VV_BREVO_DATEN = 'In Brevo: Name, E-Mail, Telefon, Firma, Deals, Aufgaben, Kampagnen-Ereignisse (Öffnungen, Abmeldungen). In MAKE OS: Zahlen je Tag, Kennungen und Bezeichnungen der Pipelines/Stufen/Task-Typen, Zuordnung Brevo-Nutzer → Konto; je gewonnenem Deal Deal-Name, Betrag, Firma (Name, Webseite, Adresse) und ein Ansprechpartner (Name, E-Mail, Telefon, Position) — nach „Projekt starten“ in Kartei und Mandat. Nach Brevo (nur mit eingeschalteter Automatik): E-Mail, Vorname, Nachname, Herkunft (Formular-Art), Liste; Ereignis-Name mit Check-Art, Datum, Link-Typ — nie Antworten, Ergebnisse oder Beträge; am Deal Notiz ohne Personendaten, ggf. Stufe; auf Klick der Newsletter-Text (Titel, Text, Beitrags-Links) als Kampagnen-Entwurf an die Newsletter-Liste. Schlüssel und Token nur in der Umgebung des Servers';
 const VV_BREVO_LOESCHFRIST = `${VV_BREVO_LOESCHFRIST_C}; Aufträge im Ausgang MAKE OS → Brevo 30 Tage nach Erledigung bzw. Anlage`;
-const VV_BREVO_TOMS = `${VV_BREVO_TOMS_C.replace('nach Brevo geschrieben wird höchstens eine Notiz ohne Personendaten und nur, wenn eingeschaltet', 'nach Brevo geschrieben wird nur mit BREVO_SCHREIBEN=1 und nur, was eine eingeschaltete Automatik erlaubt')}; Ausgang MAKE OS → Brevo nur über eine Warteschlange (keine Anfrage im Formularweg, höchstens 20 Anfragen je Stunde, Backoff), Recht im Augenblick des Sendens geprüft (Art. 18, Werbesperre, Sperrliste → nichts gesendet; Anfragen nie auf die Newsletter-Liste, Marketing-Listen nur mit Einwilligung mit vollem Nachweis)`;
+const VV_BREVO_TOMS_E = `${VV_BREVO_TOMS_C.replace('nach Brevo geschrieben wird höchstens eine Notiz ohne Personendaten und nur, wenn eingeschaltet', 'nach Brevo geschrieben wird nur mit BREVO_SCHREIBEN=1 und nur, was eine eingeschaltete Automatik erlaubt')}; Ausgang MAKE OS → Brevo nur über eine Warteschlange (keine Anfrage im Formularweg, höchstens 20 Anfragen je Stunde, Backoff), Recht im Augenblick des Sendens geprüft (Art. 18, Werbesperre, Sperrliste → nichts gesendet; Anfragen nie auf die Newsletter-Liste, Marketing-Listen nur mit Einwilligung mit vollem Nachweis)`;
+const VV_BREVO_TOMS = VV_BREVO_TOMS_E.replace('Anfragen nie auf die Newsletter-Liste', 'Anfragen nie auf die Newsletter-Liste und ohne benannte Newsletter-Liste ohne Liste, Newsletter-Formular nur mit Einwilligung');
 
 export function verarbeitungBrevo(jetzt: string): Verarbeitung {
   return {
@@ -804,8 +808,8 @@ const ALTE_FASSUNGEN: Record<string, Partial<Record<keyof Verarbeitung, { alt: s
   // 13.11. (Brevo Paket C): „Deal gewonnen“ holt Firma und Ansprechpartner eines gewonnenen Deals.
   [VV_BREVO_ID]: {
     zweck: { alt: [VV_BREVO_ZWECK_ALT, VV_BREVO_ZWECK_C, VV_BREVO_ZWECK_E], neu: VV_BREVO_ZWECK }, daten: { alt: [VV_BREVO_DATEN_ALT, VV_BREVO_DATEN_C, VV_BREVO_DATEN_E], neu: VV_BREVO_DATEN },
-    loeschfrist: { alt: [VV_BREVO_LOESCHFRIST_ALT, VV_BREVO_LOESCHFRIST_C], neu: VV_BREVO_LOESCHFRIST }, toms: { alt: [VV_BREVO_TOMS_ALT, VV_BREVO_TOMS_C], neu: VV_BREVO_TOMS },
-    rechtsgrundlage: { alt: VV_BREVO_RECHTSGRUNDLAGE_C, neu: VV_BREVO_RECHTSGRUNDLAGE },
+    loeschfrist: { alt: [VV_BREVO_LOESCHFRIST_ALT, VV_BREVO_LOESCHFRIST_C], neu: VV_BREVO_LOESCHFRIST }, toms: { alt: [VV_BREVO_TOMS_ALT, VV_BREVO_TOMS_C, VV_BREVO_TOMS_E], neu: VV_BREVO_TOMS },
+    rechtsgrundlage: { alt: [VV_BREVO_RECHTSGRUNDLAGE_C, VV_BREVO_RECHTSGRUNDLAGE_E], neu: VV_BREVO_RECHTSGRUNDLAGE },
   },
   [VV_CHECK_ID]: { zweck: { alt: VV_CHECK_ZWECK_ALT, neu: VV_CHECK_ZWECK }, empfaenger: { alt: VV_CHECK_EMPFAENGER_ALT, neu: VV_CHECK_EMPFAENGER }, drittland: { alt: 'keine', neu: 'je nach Absender-Postfach der Website (Google Workspace: USA, Konzern); sonst keine' } },
 };

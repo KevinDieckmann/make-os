@@ -69,3 +69,30 @@ describe('B1 · Brevo als Quelle nur mit Einrichtung UND Schalter', () => {
     expect(b[0].satz).toContain('Brevo als Quelle gewählt, aber nicht eingerichtet');
   });
 });
+
+describe('B2 · Listen nur mit benannter Newsletter-Liste; Newsletter-Formular nur mit Einwilligung', () => {
+  const k = { id: 'c-1', vorname: 'Erika', nachname: 'Beispiel' } as never;
+  it('ohne Newsletter-Liste: keine Listen (auch nicht die Formular-/Anfragen-Liste), Attribute bleiben', async () => {
+    const { eingangKoerper } = await import('@/lib/brevo/ausgang-server');
+    const e = { ...EINST, crmQuelle: 'make' as const, anfragenListe: 7, formulare: { website: { liste: 8 } }, herkunftAttribut: 'HERKUNFT' };
+    const ohne = eingangKoerper('website', k, 'erika@example.invalid', e, true);
+    expect(ohne.listIds).toBeUndefined();
+    expect(ohne.attributes).toEqual({ HERKUNFT: 'Website (Vorlagen, Bausteine)' });
+    const mit = eingangKoerper('website', k, 'erika@example.invalid', { ...e, newsletterListe: 12 }, false);
+    expect(mit.listIds).toEqual([8]);
+    expect(eingangKoerper('angebot', k, 'erika@example.invalid', { ...e, newsletterListe: 12 }, true).listIds).toEqual([7, 12]);
+  });
+  it('Anfragen-Liste = Newsletter-Liste → 400', async () => {
+    const { einstellungenPruefen } = await import('@/lib/brevo/einstellungen');
+    expect(einstellungenPruefen({ ...EINST, crmQuelle: 'make', newsletterListe: 12, anfragenListe: 12 })).toMatchObject({ ok: false, status: 400 });
+    expect(einstellungenPruefen({ ...EINST, crmQuelle: 'make', newsletterListe: 12, anfragenListe: 7 }).ok).toBe(true);
+  });
+  it('Verzeichnis-Texte innerhalb der Grenzen und nennen die Regeln', async () => {
+    const { verarbeitungBrevo } = await import('@/lib/crm/datenschutz');
+    const v = verarbeitungBrevo('2026-11-13T08:00:00.000Z');
+    expect(v.rechtsgrundlage).toContain('ohne benannte Newsletter-Liste ohne Liste');
+    expect(v.toms).toContain('ohne benannte Newsletter-Liste ohne Liste, Newsletter-Formular nur mit Einwilligung');
+    expect(v.rechtsgrundlage.length).toBeLessThanOrEqual(800);
+    expect(v.toms.length).toBeLessThanOrEqual(1500);
+  });
+});

@@ -158,6 +158,8 @@ export function einstellungenPruefen(roh: unknown, konten?: readonly string[]): 
     if (n === null) return fehl('Listen-Kennung muss eine positive ganze Zahl sein.');
     if (n !== undefined) e[schluessel] = n;
   }
+  // Anfragen nie auf die Newsletter-Liste (Prüfung 13.11.) — dorthin kommt ein Kontakt nur mit Einwilligung.
+  if (e.anfragenListe && e.anfragenListe === e.newsletterListe) return fehl('Die Anfragen-Liste darf nicht die Newsletter-Liste sein — dorthin kommt ein Kontakt nur mit Einwilligung.');
 
   if (r.crmQuelle !== undefined) {
     if (r.crmQuelle !== 'make' && r.crmQuelle !== 'brevo') return fehl('CRM-Quelle ist „make“ oder „brevo“.');
