@@ -8,6 +8,10 @@
 // — …/createcontact, …/createevent, …/patch_crm-deals-id.
 // Newsletter-Entwurf (13.11.): GET /senders, POST /emailCampaigns (201 `{ id }`), GET/PUT /emailCampaigns/{id} — …/getsenders,
 // …/createemailcampaign, …/getemailcampaign, …/updateemailcampaign.
+// Newsletter-Versand (14.11.): POST /contacts/lists/{id}/contacts/add|remove (201 `{ contacts: { success, failure } }`, 404 ohne Liste),
+// POST /emailCampaigns/{id}/sendTest (204, 400 bei gesperrten Adressen), POST /emailCampaigns/{id}/sendNow (204, 404 wenn nicht mehr Entwurf),
+// GET /emailCampaigns/{id} mit `recipients` + `statistics.globalStats` — …/add-contact-to-list, …/remove-contact-from-list, …/send-test-email,
+// …/send-email-campaign-now, …/getemailcampaign.
 
 export const FAKE_SCHLUESSEL = 'xkeysib-' + 'a1b2c3d4'.repeat(8) + '-PruefSchluesselNurTest';
 
@@ -35,6 +39,15 @@ export interface BrevoFake {
   absender: Record<string, unknown>[];
   /** E-Mail-Kampagnen, die per POST angelegt wurden (Kennung → Status + letzter Körper). */
   kampagnen: Record<string, { status: string; koerper: unknown }>;
+  /** Listen in Brevo (Kennung → Adressen darauf). Fehlt eine Kennung, antwortet add/remove mit 404. */
+  listen: Record<string, Set<string>>;
+  /** Adressen, die es in Brevo als Kontakt gibt (POST /contacts trägt ein) — nur sie lassen sich per add auf eine Liste setzen. */
+  bekannte: Set<string>;
+  /** Test-Mails (Kampagne + Empfänger). Adressen in `testGesperrt` → 400. */
+  testMails: { id: string; an: string[] }[];
+  testGesperrt: Set<string>;
+  /** Kennzahlen je Kampagne (GET /emailCampaigns/{id}?statistics=globalStats). */
+  statistik: Record<string, Record<string, number>>;
 }
 
 const json = (status: number, j: unknown, kopf: Record<string, string> = {}) =>
@@ -47,6 +60,7 @@ export function brevoFake(o: { deals?: Record<string, unknown>[]; tasksOffen?: R
     deals: o.deals ?? [], tasksOffen: o.tasksOffen ?? [], tasksErledigt: o.tasksErledigt ?? [],
     firmen: o.firmen ?? { 'c-1': firma('c-1') }, kontakte: o.kontakte ?? { '101': kontakt(101) }, notizen: [], kontakteAngelegt: [], ereignisse: [], dealAenderungen: [],
     absender: [{ id: 1, name: 'Alt', email: 'alt@example.invalid', active: false }, { id: 2, name: 'Beispiel Absender', email: 'news@example.invalid', active: true }], kampagnen: {},
+    listen: { '12': new Set<string>() }, bekannte: new Set<string>(), testMails: [], testGesperrt: new Set<string>(), statistik: {},
     fetch: async (url, init) => {
       const u = new URL(url);
       const kopf = (init.headers ?? {}) as Record<string, string>;
@@ -70,9 +84,39 @@ export function brevoFake(o: { deals?: Record<string, unknown>[]; tasksOffen?: R
           const schonDa = f.kontakteAngelegt.some(x => (x as { email?: string }).email === k.email);
           if (schonDa && k.updateEnabled !== true) return json(400, { code: 'duplicate_parameter', message: 'Contact already exist' });
           f.kontakteAngelegt.push(koerper);
+          f.bekannte.add(k.email);
+          for (const l of ((koerper as { listIds?: number[] }).listIds ?? [])) f.listen[String(l)]?.add(k.email);
           return schonDa ? new Response(null, { status: 204 }) : json(201, { id: 900 + f.kontakteAngelegt.length });
         }
         if (pfad === '/events') { f.ereignisse.push(koerper); return new Response(null, { status: 204 }); }
+        const lm = /^\/contacts\/lists\/(\d+)\/contacts\/(add|remove)$/.exec(pfad);
+        if (lm) {
+          const liste = f.listen[lm[1]];
+          if (!liste) return json(404, { code: 'document_not_found', message: 'List ID does not exist' });
+          const emails = ((koerper as { emails?: unknown })?.emails ?? []) as string[];
+          const success: string[] = [], failure: string[] = [];
+          for (const e of emails) {
+            if (lm[2] === 'add') { if (f.bekannte.has(e)) { liste.add(e); success.push(e); } else failure.push(e); }
+            else if (liste.delete(e)) success.push(e); else failure.push(e);
+          }
+          return json(201, { contacts: { success, failure } });
+        }
+        const test = /^\/emailCampaigns\/(\d+)\/sendTest$/.exec(pfad);
+        if (test) {
+          if (!f.kampagnen[test[1]]) return json(404, { code: 'document_not_found' });
+          const an = ((koerper as { emailTo?: unknown })?.emailTo ?? []) as string[];
+          if (an.some(e => f.testGesperrt.has(e))) return json(400, { code: 'invalid_parameter', message: 'blacklisted' });
+          f.testMails.push({ id: test[1], an });
+          return new Response(null, { status: 204 });
+        }
+        const jetzt = /^\/emailCampaigns\/(\d+)\/sendNow$/.exec(pfad);
+        if (jetzt) {
+          const k = f.kampagnen[jetzt[1]];
+          if (!k) return json(404, { code: 'document_not_found' });
+          if (k.status !== 'draft') return json(404, { code: 'campaign_sent', message: 'Campaign already sent' });
+          k.status = 'sent';
+          return new Response(null, { status: 204 });
+        }
         if (pfad === '/emailCampaigns') { const id = 500 + Object.keys(f.kampagnen).length; f.kampagnen[String(id)] = { status: 'draft', koerper }; return json(201, { id }); }
         return json(404, { code: 'document_not_found' });
       }
@@ -90,7 +134,13 @@ export function brevoFake(o: { deals?: Record<string, unknown>[]; tasksOffen?: R
         return json(200, seite(treffer));
       }
       const kampagne = /^\/emailCampaigns\/(\d+)$/.exec(pfad);
-      if (kampagne) { const k = f.kampagnen[kampagne[1]]; return k ? json(200, { id: Number(kampagne[1]), status: k.status }) : json(404, { code: 'document_not_found' }); }
+      if (kampagne) {
+        const k = f.kampagnen[kampagne[1]];
+        if (!k) return json(404, { code: 'document_not_found' });
+        const st = f.statistik[kampagne[1]];
+        return json(200, { id: Number(kampagne[1]), status: k.status, recipients: { lists: (k.koerper as { recipients?: { listIds?: number[] } } | undefined)?.recipients?.listIds ?? [], exclusionLists: [] },
+          ...(u.searchParams.get('statistics') === 'globalStats' && st ? { statistics: { globalStats: st } } : {}) });
+      }
       if (methode === 'PATCH') {
         const d = /^\/crm\/deals\/([A-Za-z0-9_-]+)$/.exec(pfad);
         if (d && f.deals.some(x => String(x.id) === d[1])) { f.dealAenderungen.push({ id: d[1], koerper }); return new Response(null, { status: 204 }); }

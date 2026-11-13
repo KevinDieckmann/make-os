@@ -8,12 +8,14 @@
 // gebündelt im Takt (lib/brevo/ausgang-server.ts) mit eigenem Stundenbudget. Ein Auftrag hält nur Kennungen (Kontakt, Deal, Mandat) und die
 // erlaubten Ereignis-Merkmale — nie Name oder Adresse (die liest der Sender frisch aus der Kartei, damit Art. 18/Werbesperre/Sperrliste im
 // Augenblick des Sendens gelten). Nach Erfolg fällt alles außer den Kennungen weg; nach 30 Tagen der ganze Auftrag (Morgenlauf).
+// Seit 14.11.2026 dazu `liste` (Brevo nur Versand): Kontakt auf die Newsletter-Liste bzw. herunter — abgelegt nur per Klick („Empfänger
+// abgleichen“) bzw. herunter auch vom Takt; gebündelt gesendet (lib/brevo/newsletter-liste.ts). Auch hier nur die Kennung, nie die Adresse.
 
 import { FORMULAR_ARTEN, type FormularArt } from './einstellungen';
 
 export const BREVO_AUSGANG = 'brevo-ausgang';
 
-export const AUFTRAG_ARTEN = ['eingang', 'ereignis', 'abschluss'] as const;
+export const AUFTRAG_ARTEN = ['eingang', 'ereignis', 'abschluss', 'liste'] as const;
 export type AuftragArt = typeof AUFTRAG_ARTEN[number];
 export type AuftragStatus = 'offen' | 'gesendet' | 'gescheitert' | 'entfallen';
 
@@ -55,6 +57,11 @@ export interface Auftrag {
   anlass?: AbschlussAnlass;
   /** Abschluss: die Notiz ist schon gesetzt (ein zweiter Versuch setzt nur noch die Stufe). */
   notizGesetzt?: true;
+  // ── Liste (14.11.): Brevo-Liste und Richtung; `kontaktId` ist die Kontakt-Kennung bzw. `g-…` (ausstehend nach Art. 17) ──
+  liste?: number;
+  listeAktion?: 'hinzu' | 'runter';
+  /** Liste: Brevo kannte den Kontakt nicht — der nächste Versuch legt ihn einzeln an (POST /contacts mit `listIds`). */
+  einzeln?: true;
 }
 
 export interface AusgangBestand {
@@ -96,7 +103,7 @@ const BREVO_ID = /^[A-Za-z0-9_-]{1,80}$/;
 const MANDAT = /^[A-Za-z0-9_-]{1,80}$/;
 
 /** FNV-1a 64 Bit (zwei 32-Bit-Hälften) über einen Text → 16 Hex. Rein, ohne Node-Krypto (Kennungen tragen nichts Geheimes). */
-function fnv16(s: string): string {
+export function fnv16(s: string): string {
   let a = 0x811c9dc5, b = 0x01000193 ^ 0x5bd1e995;
   for (let i = 0; i < s.length; i++) {
     const c = s.charCodeAt(i);

@@ -25,6 +25,7 @@ import { waOhnePerson, waZaehlen } from '@/lib/whatsapp/art17';
 import type { EmailAdresse } from './emails';
 import { vertraegePersonOhne } from '@/lib/vertraege/modell';
 import { localDay } from '@/lib/zeit';
+import { listeLesen, listeOhnePerson } from '@/lib/brevo/newsletter-liste';
 
 export const GELOESCHT = '[gelöscht]';
 
@@ -142,6 +143,14 @@ const brevoRueckmeldungOhne: Wirkung = (cur, m) => {
   if (!m.id || !(m.id in k)) return { neu: cur, n: 0 };
   const rest = { ...k }; delete rest[m.id];
   return { neu: { ...cur, kontakte: rest }, n: 1 };
+};
+/**
+ * Brevo-Newsletter-Liste (14.11.): der Eintrag der Person wandert nach `ausstehend` (nur Adresse unter `g-<Fingerabdruck>`, keine Kennung, kein
+ * Name) — der nächste Takt nimmt sie in Brevo von der Liste (Art. 17/19) und löscht den Rest. Ein zweiter Lauf findet nichts mehr.
+ */
+const brevoNewsletterListeOhne: Wirkung = (cur, m) => {
+  const r = listeOhnePerson(listeLesen(cur), { id: m.id, emails: m.emails });
+  return r.n ? { neu: r.bestand as unknown as Obj, n: r.n } : { neu: cur, n: 0 };
 };
 /** Eintrag bleibt, Person wird getilgt. */
 const tilgen: Wirkung = (cur, m) => { const t = tilgeTief(cur, m); return { neu: t.wert, n: t.n }; };
@@ -426,6 +435,8 @@ export const WEITERE_SPEICHER: readonly WeitererSpeicher[] = [
   // `gesehen` (nur Fingerabdrücke der Ereignisse) und die Zähler (nur Zahlen) bleiben. Was in Brevo liegt, zeigt/löscht Brevo.
   { name: 'brevo-rueckmeldungen', muster: /^brevo-rueckmeldungen$/, behandlung: 'entfernen', wirkung: brevoRueckmeldungOhne },
   { name: 'brevo-rueckmeldung-eingang', muster: /^brevo-rueckmeldung-eingang$/, behandlung: 'entfernen', wirkung: eintraegeRaus('eingang') },
+  // Brevo-Newsletter-Liste (14.11.): wen MAKE OS auf die Liste gesetzt hat — die Person wird zum Herunternehmen vorgemerkt (Takt, Art. 17/19).
+  { name: 'brevo-newsletter-liste', muster: /^brevo-newsletter-liste$/, behandlung: 'entfernen', wirkung: brevoNewsletterListeOhne, zaehlen: (cur, m) => listeOhnePerson(listeLesen(cur), { id: m.id, emails: m.emails }).n },
   { name: 'kemaris-calendar', muster: /^kemaris-calendar$/, behandlung: 'tilgen', wirkung: tilgen },
   { name: 'kalender-bezug', muster: /^kalender-bezug$/, behandlung: 'entfernen', wirkung: kalenderBezugOhne },
   { name: 'meetings', muster: /^meetings$/, behandlung: 'tilgen', wirkung: tilgen },
