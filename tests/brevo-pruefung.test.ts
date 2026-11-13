@@ -116,3 +116,31 @@ describe('B3 · erledigte Abschlüsse bleiben als Grabstein', () => {
     expect(A.ausgangAufraeumen(c, Date.parse(jetzt)).bestand.abschlussErledigt).toBeUndefined();
   });
 });
+
+describe('B4 · Notizen an Brevo idempotent', () => {
+  beforeEach(() => { vi.stubEnv('BREVO_API_KEY', FAKE_SCHLUESSEL); vi.stubEnv('BREVO_SCHREIBEN', '1'); });
+  it('zweiter Aufruf mit derselben Kennung → keine zweite Notiz; Marke ohne Personendaten', async () => {
+    const { notizEinmal, notizMarke } = await import('@/lib/brevo/notiz');
+    expect(await notizEinmal({ dealId: 'd1', text: 'Fall abgeschlossen.', kennung: 'ba-0123456789abcdef' })).toBe('gesetzt');
+    expect(await notizEinmal({ dealId: 'd1', text: 'Fall abgeschlossen.', kennung: 'ba-0123456789abcdef' })).toBe('schonDa');
+    expect(fake.notizen).toEqual([{ text: 'Fall abgeschlossen. [MAKE OS ba-0123456789abcdef]', dealIds: ['d1'] }]);
+    // Anderer Deal bzw. andere Kennung → eigene Notiz.
+    expect(await notizEinmal({ dealId: 'd2', text: 'Fall abgeschlossen.', kennung: 'ba-0123456789abcdef' })).toBe('gesetzt');
+    expect(fake.notizen).toHaveLength(2);
+    expect(notizMarke('Erika <erika@example.invalid>')).toBe('[MAKE OS erikaerikaexampleinvalid]');
+    const lesen = fake.aufrufe.find(x => x.pfad === '/crm/notes' && x.methode === 'GET');
+    expect(lesen?.query).toMatchObject({ entity: 'deals', entityIds: 'd1' });
+  });
+  it('Liste nicht lesbar (Fehler) → nichts geschrieben, Fehler geht an den Aufrufer', async () => {
+    const { notizEinmal } = await import('@/lib/brevo/notiz');
+    fake.stoerung.push({ status: 500 });
+    await expect(notizEinmal({ dealId: 'd1', text: 'x', kennung: 'k' })).rejects.toThrow();
+    expect(fake.notizen).toHaveLength(0);
+  });
+  it('Schreiben aus → „aus“, kein einziger Aufruf an Brevo', async () => {
+    vi.stubEnv('BREVO_SCHREIBEN', '');
+    const { notizEinmal } = await import('@/lib/brevo/notiz');
+    expect(await notizEinmal({ dealId: 'd1', text: 'x', kennung: 'k' })).toBe('aus');
+    expect(fake.aufrufe).toHaveLength(0);
+  });
+});

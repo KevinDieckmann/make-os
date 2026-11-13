@@ -14,6 +14,7 @@ import type { Kontakt } from '@/lib/make-one/crm';
 import { brevoKonfiguriert, type Umgebung } from './konfig';
 import { brevoSchreiben, brevoSchreibenAn, BrevoApiFehler, BrevoBudgetErschoepft, BrevoUeberlastet, neuerZaehler, type Zaehler } from './api';
 import { ladeBrevoEinstellungen } from './einstellungen-server';
+import { notizEinmal } from './notiz';
 import { automatikAn, FORMULAR_NAME, type Automatik, type BrevoEinstellungen, type FormularArt } from './einstellungen';
 import {
   ABSCHLUSS_TEXT, AUSGANG_JE_LAUF, BREVO_AUSGANG, LAUF_ABSTAND_MS, VERSUCHE_MAX, aufKennungen, auftragAblegen, auftragNeu, ausgangAufraeumen,
@@ -187,7 +188,8 @@ async function einenSenden(a: Auftrag, e: BrevoEinstellungen, c: SendeKontext): 
     if (a.art === 'abschluss') {
       if (!a.dealId || !a.anlass) return { status: 'entfallen', grund: 'ohne Deal' };
       if (!notizGesetzt) {
-        if (!(await brevoSchreiben('/crm/notes', { text: ABSCHLUSS_TEXT[a.anlass], dealIds: [a.dealId] }, { zaehler: c.zaehler, env: c.env }))) return { status: 'entfallen', grund: 'Schreiben aus' };
+        // Idempotent (Prüfung 13.11., B4): Marke mit der Auftrags-Kennung — bricht der Lauf nach dem POST ab, legt der nächste Versuch keine zweite an.
+        if ((await notizEinmal({ dealId: a.dealId, text: ABSCHLUSS_TEXT[a.anlass], kennung: a.id, zaehler: c.zaehler, env: c.env })) === 'aus') return { status: 'entfallen', grund: 'Schreiben aus' };
         notizGesetzt = true;
       }
       if (e.abgeschlossenStufe && e.pipelineId) {

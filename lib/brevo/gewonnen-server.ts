@@ -25,8 +25,9 @@ import type { Wer } from '@/lib/store/aenderungsprotokoll';
 import { absichtAbschliessen, absichtBeginnen, laeuftGerade, mitVorgang, absichtenLaden, istOffen, type Absicht } from '@/lib/store/absichten';
 import { gehoertZuPrivat, istBusinessGesellschaft, istGesellschaftId, privatArbeitsEinheit } from '@/lib/einheiten';
 import { brevoKonfiguriert } from './konfig';
-import { brevoAnfrage, brevoSchreiben, brevoSeiten, BrevoBudgetErschoepft, BrevoUeberlastet, BrevoApiFehler, neuerZaehler, kurzerFehler, type Zaehler } from './api';
+import { brevoAnfrage, brevoSeiten, BrevoBudgetErschoepft, BrevoUeberlastet, BrevoApiFehler, neuerZaehler, kurzerFehler, type Zaehler } from './api';
 import { ladeBrevoEinstellungen } from './einstellungen-server';
+import { notizEinmal } from './notiz';
 import type { BrevoEinstellungen } from './einstellungen';
 import {
   GEWONNEN_GRENZEN, GLOCKE_TITEL, darfSehen, dealAus, entschiedeneAufraeumen, firmaAus, gewonnenBestand, gewonnenLeer, gewonnenLesen, istBrevoId, istGewonnen, kontaktAus,
@@ -376,7 +377,8 @@ async function startAusfuehren(h: string, absicht: Absicht): Promise<StartDaten>
     await v.schritt('brevo', async () => {
       const d = D();
       try {
-        await brevoSchreiben('/crm/notes', { text: 'Projekt in MAKE OS gestartet.', dealIds: [d.dealId] });
+        // Idempotent (Prüfung 13.11., B4): Marke `[MAKE OS start-<deal>]` — ein wiederholter Schritt legt keine zweite Notiz an.
+        await notizEinmal({ dealId: d.dealId, text: 'Projekt in MAKE OS gestartet.', kennung: `start-${d.dealId}` });
         return {};
       } catch (e) {
         return { hinweisBrevo: e instanceof BrevoApiFehler ? `Notiz in Brevo nicht gesetzt: ${e.message}` : 'Notiz in Brevo nicht gesetzt.' };

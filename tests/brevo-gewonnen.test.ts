@@ -242,7 +242,7 @@ describe('Projekt starten', () => {
     await S.gewonnenPruefen('d1', { jetzt: JETZT });
     const k = await karteVon('d1');
     expect((await S.gewonnenStarten({ id: k.id, stand: k.geaendert, sicht: inhaber })).ok).toBe(true);
-    expect(fake.notizen).toEqual([{ text: 'Projekt in MAKE OS gestartet.', dealIds: ['d1'] }]);
+    expect(fake.notizen).toEqual([{ text: 'Projekt in MAKE OS gestartet. [MAKE OS start-d1]', dealIds: ['d1'] }]);
   }, 60_000);
 
   it('Stand veraltet → 409; Konto „nur Business“: fremde Karte 404, Privat-Gesellschaft 403; ohne Firma → 409 mit Bitte um den Namen', async () => {

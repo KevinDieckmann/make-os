@@ -82,6 +82,13 @@ export function brevoFake(o: { deals?: Record<string, unknown>[]; tasksOffen?: R
         return json(404, { code: 'document_not_found' });
       }
       if (pfad === '/senders') return json(200, { senders: f.absender });
+      // GET /crm/notes (Prüfung 13.11., B4) — Filter `entity=deals` + `entityIds` (Annahme nach der Doku, siehe lib/brevo/notiz.ts), neueste zuerst.
+      if (pfad === '/crm/notes') {
+        const ids = (u.searchParams.get('entityIds') ?? '').split(',').filter(Boolean);
+        const treffer = f.notizen.map((n, i) => ({ id: `n-${i + 1}`, ...(n as Record<string, unknown>) }))
+          .filter(n => u.searchParams.get('entity') !== 'deals' || ((n.dealIds as string[] | undefined) ?? []).some(d => ids.includes(d))).reverse();
+        return json(200, seite(treffer));
+      }
       const kampagne = /^\/emailCampaigns\/(\d+)$/.exec(pfad);
       if (kampagne) { const k = f.kampagnen[kampagne[1]]; return k ? json(200, { id: Number(kampagne[1]), status: k.status }) : json(404, { code: 'document_not_found' }); }
       if (methode === 'PATCH') {
