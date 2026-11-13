@@ -199,9 +199,12 @@ export const HETZNER_NOTIZ = 'AVV in der Hetzner-Konsole abschließen und als PD
 
 /** Brevo (13.11.): Zweck und Daten seit Paket C („Deal gewonnen“) — die Fassung von Paket A steht in `ALTE_EMPFAENGER_FASSUNGEN`. */
 const BREVO_ZWECK_ALT = 'CRM der Kundengewinnung (Kontakte, Deals, Aufgaben, Kampagnen) — MAKE OS holt stündlich nur Kennzahlen (Summen je Tag) über die API';
-const BREVO_ZWECK = 'CRM der Kundengewinnung (Kontakte, Deals, Aufgaben, Kampagnen) — MAKE OS holt stündlich Kennzahlen (Summen je Tag) und je gewonnenem Deal Firma und Ansprechpartner über die API (Karte „Neuer Kunde: Projekt starten“)';
+const BREVO_ZWECK_C = 'CRM der Kundengewinnung (Kontakte, Deals, Aufgaben, Kampagnen) — MAKE OS holt stündlich Kennzahlen (Summen je Tag) und je gewonnenem Deal Firma und Ansprechpartner über die API (Karte „Neuer Kunde: Projekt starten“)';
 const BREVO_DATEN_ALT = 'In Brevo: Kontakte (Name, E-Mail, Telefon, Firma), Deals, Aufgaben, Kampagnen samt Öffnungen/Abmeldungen. An MAKE OS: nur Zahlen, Kennungen und Bezeichnungen der Pipelines/Stufen — keine Personen';
-const BREVO_DATEN = 'In Brevo: Kontakte (Name, E-Mail, Telefon, Firma), Deals, Aufgaben, Kampagnen samt Öffnungen/Abmeldungen. An MAKE OS: Zahlen, Kennungen und Bezeichnungen der Pipelines/Stufen; je gewonnenem Deal Deal-Name, Betrag, Firma und ein Ansprechpartner (Name, E-Mail, Telefon, Position). Nach Brevo (nur wenn eingeschaltet): eine Notiz am Deal ohne Personendaten';
+const BREVO_DATEN_C = 'In Brevo: Kontakte (Name, E-Mail, Telefon, Firma), Deals, Aufgaben, Kampagnen samt Öffnungen/Abmeldungen. An MAKE OS: Zahlen, Kennungen und Bezeichnungen der Pipelines/Stufen; je gewonnenem Deal Deal-Name, Betrag, Firma und ein Ansprechpartner (Name, E-Mail, Telefon, Position). Nach Brevo (nur wenn eingeschaltet): eine Notiz am Deal ohne Personendaten';
+// Paket E (13.11.): Automatik MAKE OS → Brevo (nur mit Schaltern der Instanz) — Kontakte aus Formularen, Ereignisse, Notiz/Stufe bei Abschluss.
+const BREVO_ZWECK = 'CRM der Kundengewinnung (Kontakte, Deals, Aufgaben, Kampagnen). MAKE OS holt stündlich Kennzahlen und je gewonnenem Deal Firma und Ansprechpartner (Karte „Projekt starten“); wenn eingeschaltet, legt MAKE OS Personen aus eigenen Formularen, Checks und Buchungen als Kontakt an und meldet Ereignisse (Ergebnis verschickt, Termin gebucht) und Projekt-Abschlüsse am Deal';
+const BREVO_DATEN = 'In Brevo: Kontakte (Name, E-Mail, Telefon, Firma), Deals, Aufgaben, Kampagnen samt Öffnungen/Abmeldungen. An MAKE OS: Zahlen, Stufen, je gewonnenem Deal Name, Betrag, Firma, ein Ansprechpartner. Nach Brevo (nur wenn eingeschaltet): E-Mail, Name, Herkunft und Liste (Newsletter nur mit Einwilligung), Ereignisse mit Check-Art, Datum, Link-Art (nie Antworten oder Ergebnisse), Notiz/Stufe am Deal';
 
 /**
  * Vorgabe-Liste (Startwerte) — so, wie MAKE OS heute Dienste anbindet. Jede Instanz pflegt danach ihre eigene Liste
@@ -256,10 +259,10 @@ export const ALTE_EMPFAENGER_FASSUNGEN: Record<string, Partial<Record<Empfaenger
     drittland: { alt: ['USA'], neu: ANTHROPIC_DRITTLAND },
     notiz: { alt: ['Data Processing Addendum der kommerziellen Bedingungen (API) — Annahme mit Tag und Unterlage hier bestätigen.'], neu: ANTHROPIC_NOTIZ },
   },
-  // 13.11. (Brevo Paket C): Firma und Ansprechpartner gewonnener Deals.
+  // 13.11. (Brevo Paket C): Firma und Ansprechpartner gewonnener Deals; Paket E: Automatik MAKE OS → Brevo.
   brevo: {
-    zweck: { alt: [BREVO_ZWECK_ALT], neu: BREVO_ZWECK },
-    daten: { alt: [BREVO_DATEN_ALT], neu: BREVO_DATEN },
+    zweck: { alt: [BREVO_ZWECK_ALT, BREVO_ZWECK_C], neu: BREVO_ZWECK },
+    daten: { alt: [BREVO_DATEN_ALT, BREVO_DATEN_C], neu: BREVO_DATEN },
   },
   // 09.10. (Nachzug Medien): Object Storage für Fotos und Videos beim selben Auftragsverarbeiter.
   hetzner: {

@@ -309,6 +309,12 @@ export async function loeschfristenLauf(jetzt = new Date(), erzwingen = false): 
     zaehle('check-sitzungen', await checkFristLauf(new Date()));
   });
 
+  // 11b2a · Brevo Paket E (13.11.): Ausgang MAKE OS → Brevo — Aufträge 30 Tage nach Erledigung bzw. Anlage weg (`AUSGANG_FRIST_TAGE`). Ohne Bestand nichts.
+  await schritt('brevo-ausgang', async () => {
+    const { ausgangFristLauf } = await import('@/lib/brevo/ausgang-server');
+    zaehle('brevo-ausgang', await ausgangFristLauf(new Date()));
+  });
+
   // 11b3 · Social: Kommentare und DMs von Instagram (180 Tage, lib/social/community.ts `COMMUNITY_TAGE`) und Formular-Eingänge „Angebot anfordern“
   //        (24 Monate, `EINGANG_FRIST_MONATE`) — bis 30.10. wirkten beide Fristen nur beim Abholen bzw. Schreiben; jetzt auch ohne Verbindung
   //        bzw. ohne neue Anfrage. Je Haushalt-Bestand, idempotent, ohne Bestand nichts.

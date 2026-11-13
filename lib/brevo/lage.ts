@@ -1,5 +1,5 @@
 // ─── Brevo — Lage für den Head of IT (13.11.2026, Paket A + C) ──────────────────────────────────────────────────────────
-// Nur der eigene Zustand aus `brevo-kennzahlen` und `brevo-gewonnen--<haushalt>` — kein Aufruf bei Brevo, nie der Schlüssel, nie Werte,
+// Nur der eigene Zustand aus `brevo-kennzahlen`, `brevo-gewonnen--<haushalt>` und `brevo-ausgang` (Paket E) — kein Aufruf bei Brevo, nie der Schlüssel, nie Werte,
 // nie Firmen/Deals (nur Zähler). Befund rein in lib/hoi/lage.ts.
 
 import type { BrevoLage } from '@/lib/hoi/lage';
@@ -8,6 +8,7 @@ import { ladeBrevoStand } from './abgleich';
 import { ladeBrevoEinstellungen } from './einstellungen-server';
 import { erkennenAn, gewonnenZaehler } from './gewonnen-server';
 import { webhookZaehler } from './webhook';
+import { ausgangLage } from './ausgang-server';
 
 export async function brevoLage(jetzt = Date.now()): Promise<BrevoLage | null> {
   if (!brevoKonfiguriert()) return null;
@@ -19,6 +20,7 @@ export async function brevoLage(jetzt = Date.now()): Promise<BrevoLage | null> {
     erfolgVorMin: Number.isFinite(erfolg) ? Math.max(0, Math.round((jetzt - erfolg) / 60_000)) : null,
     anfragen: typeof s.anfragen === 'number' ? s.anfragen : null,
     gewonnen: await gewonnenLage(jetzt).catch(() => null),
+    ausgang: await ausgangLage(jetzt).catch(() => null),
   };
 }
 

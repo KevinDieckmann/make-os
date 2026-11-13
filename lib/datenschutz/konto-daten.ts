@@ -115,6 +115,7 @@ export const PERSON_BESTAENDE: readonly { basis: string; export?: false; grund?:
 /** Register-Muster `…--*`, die NICHT je Person sind — mit Grund (Wächter: jedes Muster ist eingeordnet). */
 export const NICHT_PERSOENLICH: Readonly<Record<string, string>> = {
   'absichten--*': 'Absichtsprotokoll je Haushalt (technisch, kurzlebig)',
+  'brevo-gewonnen--*': 'Karten gewonnener Brevo-Deals je Haushalt (Firma, Ansprechpartner Dritter) — Art. 15/17 der Kontakte über person-weitere, kein Bestand eines Kontos',
   'aenderungsprotokoll--*': 'Protokoll je Haushalt und Monat — im Export die eigenen Einträge, beim Löschen Kennung „[gelöscht]“',
   'leseprotokoll--*': 'Protokoll je Haushalt und Monat — im Export die eigenen Einträge, beim Löschen Kennung „[gelöscht]“',
   'ki-protokoll--*': 'KI-Protokoll je Tag (Altbestand je Monat) — im Export die eigenen Einträge, beim Löschen Kennung „[gelöscht]“',

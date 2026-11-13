@@ -20,6 +20,9 @@ import { ladeCrm } from '@/lib/crm/speicher';
 import { brevoFehlt, brevoKonfiguriert } from '@/lib/brevo/konfig';
 import { ladeBrevoStand, brevoAbgleichen, brevoAbgleichLaeuft, type BrevoTag } from '@/lib/brevo/abgleich';
 import { ladeBrevoEinstellungen, speichereBrevoEinstellungen } from '@/lib/brevo/einstellungen-server';
+import { brevoSchreibenAn } from '@/lib/brevo/api';
+import { ausgangLeer, ausgangZaehler } from '@/lib/brevo/ausgang';
+import { ladeAusgang } from '@/lib/brevo/ausgang-server';
 import { alsKpis } from '@/lib/brevo/kennzahlen';
 import { crmQuelleLesen } from '@/lib/brevo/quelle-server';
 import { brevoAuswahlLaden } from '@/lib/brevo/auswahl';
@@ -51,6 +54,9 @@ async function lage() {
     kennzahlen: letzter ? alsKpis(letzter, wertelisten) : [],
     einstellungen,
     stand: einstellungenStand,
+    // Paket E (13.11.): ob Schreiben am Server an ist (`BREVO_SCHREIBEN=1`) und die Zähler des Ausgangs — nur Zahlen, nie Inhalte.
+    schreiben: brevoSchreibenAn(),
+    ausgang: ausgangZaehler(await ladeAusgang().catch(() => ausgangLeer())),
   };
 }
 

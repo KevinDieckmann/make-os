@@ -4,20 +4,23 @@
 // Fehler als EINE Zeile `[brevo] …` ohne Werte. Nichts im Seitenpfad. Vorbild: lib/whoop/takt.ts.
 // Paket C: dazu alle 15 Min. „Deal gewonnen?“ (Rückfall ohne Webhook, `gewonnenAbgleich`) — nur mit Schalter „CRM in Brevo“ und einer
 // Stufe mit Bedeutung „gewonnen“; höchstens `BUDGET_JE_LAUF` Anfragen je Lauf.
+// Paket E: der Ausgang MAKE OS → Brevo (`ausgangImTakt`) — nur mit allen Schaltern, höchstens alle 2 Min., Budget je Stunde (lib/brevo/ausgang.ts).
 
 import { brevoKonfiguriert } from './konfig';
 import { brevoAbgleichen, brevoAbgleichLaeuft, brevoFaellig, ladeBrevoStand } from './abgleich';
 import { ladeBrevoEinstellungen } from './einstellungen-server';
+import { ausgangImTakt } from './ausgang-server';
 import { erkennenAn, gewonnenAbgleich, gewonnenAbgleichLaeuft, gewonnenFaellig, ladeGewonnen } from './gewonnen-server';
 
-export async function brevoJobsImTakt(jetzt = Date.now()): Promise<{ gestartet: boolean; gewonnen?: boolean }> {
+export async function brevoJobsImTakt(jetzt = Date.now()): Promise<{ gestartet: boolean; gewonnen?: boolean; ausgang?: boolean }> {
   if (!brevoKonfiguriert()) return { gestartet: false };
   const gewonnen = await gewonnenImTakt(jetzt).catch(() => false);
-  if (brevoAbgleichLaeuft()) return { gestartet: false, gewonnen };
+  const ausgang = await ausgangImTakt(jetzt);
+  if (brevoAbgleichLaeuft()) return { gestartet: false, gewonnen, ausgang };
   const s = await ladeBrevoStand().catch(() => null);
-  if (!brevoFaellig(s, jetzt)) return { gestartet: false, gewonnen };
+  if (!brevoFaellig(s, jetzt)) return { gestartet: false, gewonnen, ausgang };
   void brevoAbgleichen({ jetzt }).then(r => { if (!r.ok && (r.grund === 'fehler' || r.grund === 'abgelehnt')) console.warn(`[brevo] Abgleich: ${r.fehler ?? 'Fehler'}`); }).catch(e => console.warn(`[brevo] Abgleich: ${e instanceof Error ? e.name : 'Fehler'}`));
-  return { gestartet: true, gewonnen };
+  return { gestartet: true, gewonnen, ausgang };
 }
 
 /** Paket C: „Deal gewonnen?“ im Hintergrund anstoßen, wenn fällig. Liefert, ob ein Lauf gestartet wurde. */

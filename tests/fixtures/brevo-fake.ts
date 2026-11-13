@@ -4,6 +4,8 @@
 // der Test prüft, dass davon nichts im Bestand landet.
 // Paket C (13.11.): dazu einzelne Deals (GET /crm/deals/{id}), Firmen (GET /companies/{id}), Kontakte (GET /contacts/{id}) und POST /crm/notes
 // (…/get-a-deal, …/get-a-company, …/get-contact-info, …/post-a-note). Jeder Aufruf hält Methode und (bei POST) den Körper fest.
+// Paket E (13.11.): POST /contacts (201 neu, 204 bei vorhandener Adresse mit `updateEnabled`), POST /events (204), PATCH /crm/deals/{id} (204)
+// — …/createcontact, …/createevent, …/patch_crm-deals-id.
 
 export const FAKE_SCHLUESSEL = 'xkeysib-' + 'a1b2c3d4'.repeat(8) + '-PruefSchluesselNurTest';
 
@@ -23,6 +25,10 @@ export interface BrevoFake {
   kontakte: Record<string, Record<string, unknown>>;
   /** Notizen, die per POST /crm/notes ankamen. */
   notizen: unknown[];
+  /** Paket E: Körper von POST /contacts, POST /events, PATCH /crm/deals/{id} (mit `id`). */
+  kontakteAngelegt: unknown[];
+  ereignisse: unknown[];
+  dealAenderungen: { id: string; koerper: unknown }[];
 }
 
 const json = (status: number, j: unknown, kopf: Record<string, string> = {}) =>
@@ -33,7 +39,7 @@ export function brevoFake(o: { deals?: Record<string, unknown>[]; tasksOffen?: R
   const f: BrevoFake = {
     aufrufe: [], stoerung: [],
     deals: o.deals ?? [], tasksOffen: o.tasksOffen ?? [], tasksErledigt: o.tasksErledigt ?? [],
-    firmen: o.firmen ?? { 'c-1': firma('c-1') }, kontakte: o.kontakte ?? { '101': kontakt(101) }, notizen: [],
+    firmen: o.firmen ?? { 'c-1': firma('c-1') }, kontakte: o.kontakte ?? { '101': kontakt(101) }, notizen: [], kontakteAngelegt: [], ereignisse: [], dealAenderungen: [],
     fetch: async (url, init) => {
       const u = new URL(url);
       const kopf = (init.headers ?? {}) as Record<string, string>;
@@ -51,6 +57,20 @@ export function brevoFake(o: { deals?: Record<string, unknown>[]; tasksOffen?: R
       const seite = (l: Record<string, unknown>[]) => l.slice(offset, offset + limit);
       if (methode === 'POST') {
         if (pfad === '/crm/notes') { f.notizen.push(koerper); return json(201, { id: `n-${f.notizen.length}` }); }
+        if (pfad === '/contacts') {
+          const k = koerper as { email?: unknown; updateEnabled?: unknown } | undefined;
+          if (!k || typeof k.email !== 'string' || !k.email.includes('@')) return json(400, { code: 'invalid_parameter', message: 'email' });
+          const schonDa = f.kontakteAngelegt.some(x => (x as { email?: string }).email === k.email);
+          if (schonDa && k.updateEnabled !== true) return json(400, { code: 'duplicate_parameter', message: 'Contact already exist' });
+          f.kontakteAngelegt.push(koerper);
+          return schonDa ? new Response(null, { status: 204 }) : json(201, { id: 900 + f.kontakteAngelegt.length });
+        }
+        if (pfad === '/events') { f.ereignisse.push(koerper); return new Response(null, { status: 204 }); }
+        return json(404, { code: 'document_not_found' });
+      }
+      if (methode === 'PATCH') {
+        const d = /^\/crm\/deals\/([A-Za-z0-9_-]+)$/.exec(pfad);
+        if (d && f.deals.some(x => String(x.id) === d[1])) { f.dealAenderungen.push({ id: d[1], koerper }); return new Response(null, { status: 204 }); }
         return json(404, { code: 'document_not_found' });
       }
       const einzeln = /^\/(crm\/deals|companies|contacts)\/([A-Za-z0-9_-]+)$/.exec(pfad);

@@ -468,6 +468,8 @@ export interface BrevoLage {
   anfragen: number | null;
   /** Paket C „Deal gewonnen“ (13.11.) — nur Zähler: offene Karten, übergangene (Grenze), Fehlversuche des Abgleichs, Webhook abgelehnt (seit Start). */
   gewonnen?: { an: boolean; offen: number; uebergangen: number; fehlversuche: number; webhookAbgelehnt: number; pingVorMin: number | null } | null;
+  /** Paket E „Ausgang MAKE OS → Brevo“ (13.11.) — nur Zähler: offene und gescheiterte Aufträge, ältester offener (Minuten). Nie Inhalte. */
+  ausgang?: { an: boolean; offen: number; gescheitert: number; aeltesterOffenMin: number | null } | null;
 }
 
 /** Befund zu Brevo (rein): nicht eingerichtet → keiner; Schlüssel abgelehnt → rot; letzter Erfolg > 3 h (oder noch nie, nach einem Fehlversuch) → gelb; sonst grün. */
@@ -482,7 +484,21 @@ export function brevoBefunde(l: BrevoLage | null | undefined): Befund[] {
     satz: l.zustand === 'abgelehnt' ? 'Brevo lehnt den API-Schlüssel ab — am Server neu hinterlegen (deploy/brevo-verbinden.sh)'
       : steht ? `Abgleich steht${l.zustand === 'pause' ? ' (Brevo bittet um Pause)' : ''} — die Markttraktion zeigt alte Brevo-Zahlen`
       : l.zustand === 'nie' ? 'Eingerichtet — der erste Abgleich läuft mit dem nächsten Takt' : 'Abgleich läuft stündlich (nur Summen je Tag)',
-  }, ...brevoGewonnenBefund(l.gewonnen)];
+  }, ...brevoGewonnenBefund(l.gewonnen), ...brevoAusgangBefund(l.ausgang)];
+}
+
+/** Befund „Ausgang“ (Paket E, rein): aus und leer → keiner; gescheiterte Aufträge oder ein offener älter als 6 h → gelb; sonst grün. Nur Zähler. */
+function brevoAusgangBefund(a: BrevoLage['ausgang']): Befund[] {
+  if (!a || (!a.an && !a.offen && !a.gescheitert)) return [];
+  const steht = a.aeltesterOffenMin !== null && a.aeltesterOffenMin > 360;
+  const gelb = a.gescheitert > 0 || steht;
+  return [{
+    id: 'brevo-ausgang', bereich: 'app', label: 'Brevo (Automatik)', ampel: gelb ? 'gelb' : 'gruen',
+    wert: `${a.offen} offen${a.gescheitert ? ` · ${a.gescheitert} gescheitert` : ''}${a.aeltesterOffenMin !== null ? ` · ältester offen seit ${a.aeltesterOffenMin < 120 ? `${a.aeltesterOffenMin} min` : `${Math.round(a.aeltesterOffenMin / 60)} h`}` : ''}`,
+    satz: a.gescheitert > 0 ? 'Brevo hat Aufträge abgelehnt (z. B. Liste oder Attribut fehlt) — Zuordnung in der Brevo-Karte prüfen'
+      : steht ? 'Aufträge an Brevo warten lange — Verbindung oder Pause prüfen'
+      : a.an ? 'Formulare, Ergebnisse und Abschlüsse gehen gebündelt an Brevo' : 'Automatik aus — es liegen noch Aufträge',
+  }];
 }
 
 /** Befund „Deal gewonnen“ (Paket C, rein): aus → keiner; Abgleich scheitert ≥ 3× oder Karten übergangen → gelb; viele Webhook-Ablehnungen → gelb. */

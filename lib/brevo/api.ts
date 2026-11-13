@@ -10,6 +10,12 @@
 //     deutlich mehr — https://developers.brevo.com/docs/api-limits  → deshalb ein Anfrage-Budget je Lauf (`BUDGET_JE_LAUF`).
 //   · Seiten über `offset` + `limit` (Vorgabe 50) — https://developers.brevo.com/reference/get-all-deals,
 //     https://developers.brevo.com/reference/get-all-tasks
+// Paket E (13.11., Ausgang lib/brevo/ausgang-server.ts) — schreibende Wege, belegt am 13.11.2026:
+//   · POST /v3/contacts (Kontakt anlegen; `updateEnabled: true` aktualisiert einen vorhandenen) — 201 bzw. 204 —
+//     https://developers.brevo.com/reference/createcontact
+//   · POST /v3/events (`event_name`, `identifiers`, `event_date`, `event_properties`) — 204 — https://developers.brevo.com/reference/createevent
+//   · PATCH /v3/crm/deals/{id} (`attributes.pipeline` + `attributes.deal_stage` zum Verschieben) — 204 —
+//     https://developers.brevo.com/reference/patch_crm-deals-id
 // Annahme: Fehlt der Reset-Kopf bei 429, warten wir 60 s (die Doku nennt keinen Rückfall).
 // Fehler:
 //   BrevoUeberlastet   429 — Pause nach `x-sib-ratelimit-reset` bzw. `retry-after`
@@ -89,10 +95,11 @@ export async function brevoAnfrage<T = unknown>(pfad: string, query: Abfrage = {
 export const brevoSchreibenAn = (env: Umgebung = process.env): boolean => env.BREVO_SCHREIBEN === '1';
 
 /**
- * EINE schreibende Anfrage (POST) an Brevo — nur, wenn `BREVO_SCHREIBEN=1` (sonst `null`, nichts gesendet). Dieselben Regeln wie `brevoAnfrage`
- * (nur api.brevo.com, keine Umleitungen, Schlüssel nur im Kopf, Fehler ohne Schlüssel). Der Körper darf keine Personendaten tragen (Aufrufer).
+ * EINE schreibende Anfrage (POST, Paket E auch PATCH) an Brevo — nur, wenn `BREVO_SCHREIBEN=1` (sonst `null`, nichts gesendet). Dieselben Regeln wie
+ * `brevoAnfrage` (nur api.brevo.com, keine Umleitungen, Schlüssel nur im Kopf, Fehler ohne Schlüssel). Was im Körper stehen darf, entscheidet der
+ * Aufrufer (Paket C: Notiz ohne Personendaten; Paket E: nur der Ausgang, lib/brevo/ausgang-server.ts).
  */
-export async function brevoSchreiben<T = unknown>(pfad: string, koerper: Record<string, unknown>, o: { zaehler?: Zaehler; env?: Umgebung } = {}): Promise<{ status: number; json: T } | null> {
+export async function brevoSchreiben<T = unknown>(pfad: string, koerper: Record<string, unknown>, o: { zaehler?: Zaehler; env?: Umgebung; methode?: 'POST' | 'PATCH' } = {}): Promise<{ status: number; json: T } | null> {
   if (!brevoSchreibenAn(o.env)) return null;
   const k = brevoKonfig(o.env);
   if (!k) throw new BrevoApiFehler('Brevo ist nicht eingerichtet.', 503);
@@ -102,7 +109,7 @@ export async function brevoSchreiben<T = unknown>(pfad: string, koerper: Record<
   if (o.zaehler) { if (o.zaehler.anfragen >= o.zaehler.budget) throw new BrevoBudgetErschoepft(); o.zaehler.anfragen++; }
   let r: Response;
   try {
-    r = await fetchFn(u, { method: 'POST', redirect: 'error', signal: AbortSignal.timeout(25_000), headers: { 'api-key': k.apiKey, Accept: 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify(koerper) });
+    r = await fetchFn(u, { method: o.methode ?? 'POST', redirect: 'error', signal: AbortSignal.timeout(25_000), headers: { 'api-key': k.apiKey, Accept: 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify(koerper) });
   } catch {
     throw new BrevoApiFehler('Brevo ist gerade nicht erreichbar.', 504, true);
   }

@@ -277,6 +277,12 @@ export async function crmEreignisse(vorher: CrmFuerDiff & Partial<Pick<CrmBestan
     // 29.10. (Kreislauf, Kevin): Mandat beendet → sein Fall wird sofort abgeschlossen (+ Ereignis `fall-abgeschlossen`). Idempotent; das Netz im Fulfillment-Morgenlauf
     // holt nach, was hier nicht schreiben konnte (`mandatsendeNetz`).
     const beendet = l.filter(e => e.art === 'mandat-beendet' && e.bezug.mandatId).map(e => e.bezug.mandatId!);
+    // Brevo Paket E (13.11.): Mandat aus „Projekt starten“ (`mb-…`) beendet → Auftrag „Notiz am Brevo-Deal“ im Ausgang (kein Netz hier, wirft nie, je Deal einmal).
+    const ausBrevo = beendet.filter(id => /^mb-[a-f0-9]{16}$/.test(id));
+    if (ausBrevo.length) {
+      const { brevoAbschlussVormerken } = await import('@/lib/brevo/ausgang-server');
+      for (const id of ausBrevo) await brevoAbschlussVormerken({ mandatId: id, anlass: 'mandatsende' });
+    }
     if (beendet.length) {
       const { fallNachMandatsende } = await import('@/lib/fulfillment/prozesse/fall-server');
       for (const id of beendet) await fallNachMandatsende(id).catch(() => false);
@@ -604,6 +610,11 @@ export async function fallEreignisse(vorher: Parameters<typeof fallDiff>[0], nac
   try {
     const { zielErreichung } = await import('@/lib/fulfillment/prozesse/wert');
     const l = fallDiff(vorher, nachher, m, e => zielErreichung(e as never), abschluss);
+    // Brevo Paket E (13.11.): Fall eines Mandats aus „Projekt starten“ (`mb-…`) neu abgeschlossen → Auftrag „Notiz am Brevo-Deal“ (kein Netz, je Deal einmal).
+    if (/^mb-[a-f0-9]{16}$/.test(m.id) && nachher.status === 'abgeschlossen' && vorher.status !== 'abgeschlossen') {
+      const { brevoAbschlussVormerken } = await import('@/lib/brevo/ausgang-server');
+      await brevoAbschlussVormerken({ mandatId: m.id, anlass: abschluss === 'mandatsende' ? 'mandatsende' : 'fall' });
+    }
     if (wirksam) {
       const [{ phasenStaende }, { aktiveKnoten }] = await Promise.all([import('@/lib/fulfillment/regeln'), import('@/lib/fulfillment/prozesse/ausfuehrung')]);
       const r = { phasenStaende, aktiveKnoten };

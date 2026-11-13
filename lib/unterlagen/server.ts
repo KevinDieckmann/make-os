@@ -152,7 +152,7 @@ export async function anforderungVerarbeiten(a: Anforderung, u: Unterlage, lage:
       const person = (await gastgeberVon(await ladeCheckEinstellungen())) ?? 'system';
       const { anfrageAnlegen } = await import('@/lib/crm/anfrage-anlegen');
       const lead = await anfrageAnlegen({ neu: { vorname: a.vorname, email: a.email, ...(a.firma ? { firma: a.firma } : {}) }, kanal: 'website', text: `Vorlage „${u.titel}“ über die Website angefordert — ${vermerk}.` },
-        { person, wer: { art: 'system' }, oeffentlich: true, ...(f.ids ? { ids: f.ids } : {}) });
+        { person, wer: { art: 'system' }, oeffentlich: true, brevo: 'website', ...(f.ids ? { ids: f.ids } : {}) });
       if (!lead.ok && lead.eingeschraenkt) await eingeschraenktMeldenSicher({ ...lead.eingeschraenkt, email: a.email, weg: 'Unterlage', text: `Vorlage „${u.titel}“ über die Website angefordert.`, ...(f.ids ? { schluessel: f.ids.followUp } : {}) });
       else if (!lead.ok) console.warn('[unterlagen] Anfrage nicht angelegt:', lead.fehler.slice(0, 120));
       await f.merke('crm', lead.ok ? 'ok' : lead.eingeschraenkt ? 'eingeschraenkt' : 'abgelehnt');

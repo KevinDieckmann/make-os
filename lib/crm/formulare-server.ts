@@ -302,6 +302,11 @@ async function anfrageAusfuehren(h: string, absicht: import('@/lib/store/absicht
       if (!x) throw new FormularFehler('Der Eingang fehlt.', 500);
       // Schon abgeschlossen (Abbruch nach dem Abschluss, Wiederaufnahme): nichts doppelt — keine zweite Glocke, kein zweiter Vorschlag.
       if (x.status !== 'laeuft') return {};
+      // Brevo Paket E (13.11.): nur ein Auftrag im Ausgang (kein Netz, idempotent über die Eingangs-Kennung) — nie für eine unbestätigte Adresse.
+      if (!d('unbestaetigt') && d('kontaktId')) {
+        const { brevoEingangVormerken } = await import('@/lib/brevo/ausgang-server');
+        await brevoEingangVormerken({ kontaktId: d('kontaktId') as string, formular: 'angebot', quelle: 'angebot-anfrage', kennung: D.eingangId });
+      }
       const firma = (d('firmaName') as string | undefined) ?? e.firma.name;
       if (d('versenden') && x.versendet) {
         await nachVersand({ angebotId: d('angebotId') as string, kontaktId: d('kontaktId') as string, person: D.person, heute: D.heute, wer });

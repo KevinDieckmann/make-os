@@ -106,7 +106,7 @@ export async function leadAnlegen(s: CheckSitzung, e: CheckEinstellungen, text: 
     const r = await anfrageAnlegen(
       { neu: { vorname: s.kontakt.vorname, email: s.kontakt.email, firma: s.kontakt.firma, ...(s.kontakt.telefon ? { telefon: s.kontakt.telefon } : {}) }, kanal: 'website', text: `${text}${q.zusatz}`, ...(q.bezug ? { bezug: q.bezug } : {}) },
       // Öffentliche Strecke (Kevin 31.10.): trifft die Mail eine vorhandene Person, nur „Adresse unbestätigt“ anhängen — nichts auslösen.
-      { person, wer: { art: 'system' }, oeffentlich: true, webseite: 'check', ...(s.anfrageIds ? { ids: s.anfrageIds } : {}) },
+      { person, wer: { art: 'system' }, oeffentlich: true, webseite: 'check', brevo: 'check', ...(s.anfrageIds ? { ids: s.anfrageIds } : {}) },
     );
     if (r.ok) return { status: 'ok', am, kontaktId: r.bau.kontakt.id, followUpId: r.bau.followUp.id, ...(r.bau.unbestaetigt ? { unbestaetigt: true as const } : {}) };
     if (r.eingeschraenkt) {

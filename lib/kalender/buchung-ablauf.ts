@@ -354,7 +354,12 @@ async function freigabeSchritte(h: string, a: Absicht): Promise<void> {
       // Ereignis (22.10., Kundengewinnung E5 + E12): Buchung bestätigt; eine bei der Freigabe NEU angelegte Person ist auch ein neuer Lead (`kontaktNeu`
       // = die Kennung, die der Schritt „kontakt“ für eine neue Person vergab). Nur Kennungen, wirft nie, je Buchung einmal.
       const neuePerson = b.kontaktId === v.daten<string>('kontaktNeu') && !k.werbesperre;
-      await import('@/lib/ereignisse/quellen-kundengewinnung').then(q => q.buchungEreignis('bestaetigt', { buchungId: id, person: s.person, kontaktId: b.kontaktId, firmaId: k.firmaId, neuePerson, ...(b.terminUid ? { terminUid: b.terminUid } : {}) })).catch(() => 0);
+      await import('@/lib/ereignisse/quellen-kundengewinnung').then(q => q.buchungEreignis('bestaetigt', { buchungId: id, person: s.person, kontaktId: b.kontaktId, firmaId: k.firmaId, neuePerson, ...(b.terminUid ? { terminUid: b.terminUid } : {}) })).catch(() => 0);      // Brevo Paket E (13.11.): Kontakt (Formular-Art „Buchung“) + Ereignis „Termin gebucht“ (nur Tag und Link-Typ) als Aufträge im Ausgang — kein Netz
+      // hier, wirft nie, idempotent über die Buchung. Nur für eine bei der Freigabe NEU angelegte Person oder eine bestätigte Adresse.
+      if (b.kontaktId === v.daten<string>('kontaktNeu') || b.emailBestaetigtAm) {
+        const { brevoEreignisVormerken } = await import('@/lib/brevo/ausgang-server');
+        await brevoEreignisVormerken({ kontaktId: b.kontaktId, ereignis: 'termin_gebucht', formular: 'buchung', quelle: 'buchung', kennung: id, merkmale: { datum: b.start.slice(0, 10), link_typ: 'buchungsseite' } });
+      }
     });
   });
 }

@@ -40,7 +40,33 @@ export interface BrevoEinstellungen {
   nutzer: Record<string, string>;
   /** Gesellschaft, für die „Projekt starten“ das Mandat vorschlägt (13.11., Paket C — optional; fehlt = „offen“, die Wahl im Klick gewinnt). */
   gesellschaft?: string;
+  // ── Paket E (13.11.): Automatik MAKE OS → Brevo (lib/brevo/ausgang.ts). Alles optional; fehlt es, bleibt der Bestand (und sein Stand) wie vorher. ──
+  /** Schalter je Automatik — Vorgabe aus. Nur `true` wird gespeichert (aus = Feld fehlt). */
+  automatik?: Partial<Record<Automatik, true>>;
+  /** Kontakt-Attribut in Brevo, das die Herkunft trägt (z. B. ein eigenes Feld „HERKUNFT“) — leer = keine Herkunft senden. */
+  herkunftAttribut?: string;
+  /** Kontakt-Attribute in Brevo für Vor- und Nachname (z. B. FIRSTNAME/LASTNAME bzw. VORNAME/NACHNAME — je Konto) — leer = nicht senden. */
+  vornameAttribut?: string;
+  nachnameAttribut?: string;
+  /** Je Formular-Art: Liste in Brevo (nie die Newsletter-Liste) und Herkunfts-Wert. Fehlt die Liste, gilt `anfragenListe`. */
+  formulare?: Partial<Record<FormularArt, FormularZuordnung>>;
+  /** Brevo-Stufe für „Projekt abgeschlossen“ (in der Pipeline `pipelineId`) — leer = nur die Notiz am Deal. */
+  abgeschlossenStufe?: string;
 }
+
+/** Die drei Automatiken nach Brevo (Paket E) — je ein Schalter, Vorgabe aus. */
+export const AUTOMATIKEN = ['eingang', 'ergebnis', 'fulfillment'] as const;
+export type Automatik = typeof AUTOMATIKEN[number];
+export const AUTOMATIK_NAME: Record<Automatik, string> = {
+  eingang: 'Formular/Check → Kontakt in Brevo', ergebnis: 'Ergebnis verschickt / Termin gebucht → Ereignis in Brevo', fulfillment: 'Projekt abgeschlossen → Notiz am Deal',
+};
+/** Woher ein Eingang kommt — je Art eine Liste und ein Herkunfts-Wert (Einstellung der Instanz). */
+export const FORMULAR_ARTEN = ['kontaktformular', 'angebot', 'website', 'check', 'buchung', 'newsletter'] as const;
+export type FormularArt = typeof FORMULAR_ARTEN[number];
+export const FORMULAR_NAME: Record<FormularArt, string> = {
+  kontaktformular: 'Kontaktformular', angebot: 'Angebot anfordern', website: 'Website (Vorlagen, Bausteine)', check: 'Check', buchung: 'Buchungsseite', newsletter: 'Newsletter',
+};
+export interface FormularZuordnung { liste?: number; herkunft?: string }
 
 export const GRENZEN = { stufen: 60, marketingWerte: 30, gespraechTypen: 20, nutzer: 50, text: 80 } as const;
 
@@ -64,6 +90,8 @@ export type Pruefung = { ok: true; wert: BrevoEinstellungen } | { ok: false; sta
 const KENNUNG = /^[A-Za-z0-9_.:@-]{1,80}$/;
 const SPEICHER = /^[a-z0-9][a-z0-9-]{0,40}$/;
 const FELD = /^[A-Za-z0-9_.-]{1,80}$/;
+/** Brevo-Attribute: Großbuchstaben, Ziffern, `_` (Brevo legt sie so an); klein geschriebene nehmen wir an und senden sie wie eingegeben. */
+const ATTRIBUT = /^[A-Za-z][A-Za-z0-9_]{0,59}$/;
 const fehl = (fehler: string, status: 400 | 413 = 400): Pruefung => ({ ok: false, status, fehler });
 const listenNr = (v: unknown): number | undefined | null => {
   if (v === undefined || v === null || v === '') return undefined;
@@ -150,8 +178,64 @@ export function einstellungenPruefen(roh: unknown, konten?: readonly string[]): 
     if (!istGesellschaftId(r.gesellschaft)) return fehl('Gesellschaft für „Projekt starten“ ungültig.');
     e.gesellschaft = r.gesellschaft;
   }
+  const auto = automatikPruefen(r, e);
+  if (auto) return auto;
   return { ok: true, wert: e };
 }
+
+/** Paket E: Schalter, Attribute, Formular-Zuordnung, Abschluss-Stufe — schreibt in `e`, liefert nur einen Fehler. Leeres fällt weg (Stand bleibt). */
+function automatikPruefen(r: Record<string, unknown>, e: BrevoEinstellungen): Pruefung | null {
+  if (r.automatik !== undefined && r.automatik !== null) {
+    if (typeof r.automatik !== 'object' || Array.isArray(r.automatik)) return fehl('Schalter der Automatik ungültig.');
+    const an: Partial<Record<Automatik, true>> = {};
+    for (const [k, v] of Object.entries(r.automatik as Record<string, unknown>)) {
+      if (!AUTOMATIKEN.includes(k as Automatik)) return fehl('Unbekannte Automatik.');
+      if (v !== true && v !== false) return fehl('Schalter der Automatik ist an oder aus.');
+      if (v) an[k as Automatik] = true;
+    }
+    if (Object.keys(an).length) e.automatik = an;
+  }
+  for (const k of ['herkunftAttribut', 'vornameAttribut', 'nachnameAttribut'] as const) {
+    const v = r[k];
+    if (v === undefined || v === null || v === '') continue;
+    if (typeof v !== 'string' || !ATTRIBUT.test(v.trim())) return fehl('Name eines Brevo-Attributs ungültig (Buchstaben, Ziffern, _ — wie in Brevo angelegt).');
+    e[k] = v.trim();
+  }
+  if (r.formulare !== undefined && r.formulare !== null) {
+    if (typeof r.formulare !== 'object' || Array.isArray(r.formulare)) return fehl('Zuordnung der Formulare ungültig.');
+    const f: Partial<Record<FormularArt, FormularZuordnung>> = {};
+    for (const [art, z] of Object.entries(r.formulare as Record<string, unknown>)) {
+      if (!FORMULAR_ARTEN.includes(art as FormularArt)) return fehl('Unbekannte Formular-Art.');
+      if (!z || typeof z !== 'object' || Array.isArray(z)) return fehl('Zuordnung eines Formulars ungültig.');
+      const zz = z as Record<string, unknown>;
+      const eintrag: FormularZuordnung = {};
+      const n = listenNr(zz.liste);
+      if (n === null) return fehl('Listen-Kennung muss eine positive ganze Zahl sein.');
+      if (n !== undefined) {
+        // Werbung nur mit Einwilligung: in die Newsletter-Liste kommt ein Kontakt NUR über die Einwilligung mit vollem Nachweis (lib/brevo/ausgang.ts).
+        if (n === e.newsletterListe) return fehl('Die Liste eines Formulars darf nicht die Newsletter-Liste sein — dorthin kommt ein Kontakt nur mit Einwilligung.');
+        eintrag.liste = n;
+      }
+      if (zz.herkunft !== undefined && zz.herkunft !== null && zz.herkunft !== '') {
+        if (typeof zz.herkunft !== 'string') return fehl('Herkunfts-Wert ungültig.');
+        const t = zz.herkunft.normalize('NFC').trim();
+        if (t.length > GRENZEN.text) return fehl(`Herkunfts-Wert zu lang (höchstens ${GRENZEN.text} Zeichen) — nichts gespeichert.`, 413);
+        if (/[\u0000-\u001f]/.test(t)) return fehl('Herkunfts-Wert ungültig.');
+        if (t) eintrag.herkunft = t;
+      }
+      if (Object.keys(eintrag).length) f[art as FormularArt] = eintrag;
+    }
+    if (Object.keys(f).length) e.formulare = f;
+  }
+  if (r.abgeschlossenStufe !== undefined && r.abgeschlossenStufe !== null && r.abgeschlossenStufe !== '') {
+    if (typeof r.abgeschlossenStufe !== 'string' || !KENNUNG.test(r.abgeschlossenStufe.trim())) return fehl('Stufe für „abgeschlossen“ ungültig.');
+    e.abgeschlossenStufe = r.abgeschlossenStufe.trim();
+  }
+  return null;
+}
+
+/** Ist eine Automatik eingeschaltet? */
+export const automatikAn = (e: BrevoEinstellungen, a: Automatik): boolean => e.automatik?.[a] === true;
 
 /** Einen gespeicherten (evtl. älteren oder beschädigten) Bestand lesen — Unbekanntes fällt auf die Vorgabe zurück. */
 export function einstellungenLesen(roh: unknown): BrevoEinstellungen {
