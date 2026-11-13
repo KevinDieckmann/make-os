@@ -22,6 +22,8 @@ export async function brevoJobsImTakt(jetzt = Date.now()): Promise<{ gestartet: 
   // Erst herunter vormerken, dann senden — so geht eine Abmeldung im selben Takt raus.
   await newsletterListeImTakt(jetzt).catch(() => 0);
   const ausgang = await ausgangImTakt(jetzt);
+  // Kennzahlen versendeter Newsletter (nur lesen, höchstens 3 Anfragen alle 10 Min.) — im Hintergrund, wirft nie.
+  void import('./newsletter-versand-server').then(m => m.newsletterKennzahlenImTakt(jetzt)).catch(() => 0);
   // Rückmeldungen (13.11.): liegt etwas in der Eingangs-Schlange (z. B. `after` lief nicht), jetzt abarbeiten — im Hintergrund, wirft nie.
   void import('./rueckmeldung-server').then(m => m.rueckmeldungenImTakt(new Date(jetzt))).catch(() => false);
   if (brevoAbgleichLaeuft()) return { gestartet: false, gewonnen, ausgang };

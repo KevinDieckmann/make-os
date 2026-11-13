@@ -9,7 +9,7 @@
 import { brevoAnfrage, brevoSchreiben, brevoSchreibenAn, kurzerFehler, neuerZaehler } from './api';
 import { brevoKonfiguriert, type Umgebung } from './konfig';
 import { ladeBrevoEinstellungen } from './einstellungen-server';
-import { ersterAbsender, kampagneIstEntwurf, kampagnenKoerper } from './newsletter';
+import { entwurfStand, ersterAbsender, kampagneIstEntwurf, kampagnenKoerper } from './newsletter';
 import { aendereCrm, ladeCrm } from '@/lib/crm/speicher';
 
 export type NewsletterAnBrevo =
@@ -64,7 +64,9 @@ export async function newsletterAnBrevo(o: { id: unknown; person: string; env?: 
     }
     const am = o.jetzt ?? new Date().toISOString();
     const fertig = kampagneId;
-    await aendereCrm(b => ({ ...b, newsletter: b.newsletter.map(x => (x.id === a.id ? { ...x, brevoEntwurf: { kampagneId: fertig, am } } : x)) }), { art: 'person', person: o.person });
+    // `stand` (14.11.): was jetzt in der Kampagne steht — „Jetzt versenden“ prüft ihn gegen die Ausgabe (lib/brevo/newsletter-versand-server.ts).
+    const stand = entwurfStand(a, beitraege, listId);
+    await aendereCrm(b => ({ ...b, newsletter: b.newsletter.map(x => (x.id === a.id ? { ...x, brevoEntwurf: { kampagneId: fertig, am, stand } } : x)) }), { art: 'person', person: o.person });
     return { ok: true, kampagneId, neu, am };
   } catch (e) {
     const status = (e as { status?: unknown })?.status;
