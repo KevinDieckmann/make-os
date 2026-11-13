@@ -1,6 +1,7 @@
 // ─── Brevo — Kennzahlen aus dem CRM Brevo (13.11.2026, Paket A; BREVO_PLAN.md 1, 2, 4, 10) ───────────────────────────────────
 // MAKE OS holt aus Brevo NUR Summen je Tag (keine Personen, keine Namen, keine Inhalte). Diese Route zeigt den Zustand und die
 // Tageswerte, stößt einen Abgleich an und speichert die Einstellungen (Stufen-Zuordnung, Listen, Nutzer-Zuordnung).
+//   GET ?nur=quelle                      Haushalt des Inhabers — nur der Schalter `crmQuelle` (Paket B).
 //   GET                                  Haushalt des Inhabers (wie /api/crm/traktion) — Zustand, Tageswerte, Kennzahlen, Einstellungen.
 //                                        Liest nur, nie der Schlüssel (nur die NAMEN fehlender Variablen).
 //   POST { aktion: 'abgleichen' }        Person im Haushalt (Dienstweg nur mit Person) — Lauf jetzt (nie in einer 429-/Fehler-Pause).
@@ -17,6 +18,7 @@ import { brevoFehlt, brevoKonfiguriert } from '@/lib/brevo/konfig';
 import { ladeBrevoStand, brevoAbgleichen, brevoAbgleichLaeuft, type BrevoTag } from '@/lib/brevo/abgleich';
 import { ladeBrevoEinstellungen, speichereBrevoEinstellungen } from '@/lib/brevo/einstellungen-server';
 import { alsKpis } from '@/lib/brevo/kennzahlen';
+import { crmQuelleLesen } from '@/lib/brevo/quelle-server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -50,6 +52,8 @@ async function lage() {
 
 export async function GET(req: Request) {
   if (!(await imHaushaltDesInhabers(req))) return nurHaushalt();
+  // Paket B (13.11.): nur der Schalter — für Leiste und Seiten (keine Werte, keine Einstellungen).
+  if (new URL(req.url).searchParams.get('nur') === 'quelle') return NextResponse.json({ ok: true, crmQuelle: await crmQuelleLesen() }, { headers: { 'Cache-Control': 'no-store' } });
   return NextResponse.json(await lage());
 }
 

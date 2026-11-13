@@ -4,6 +4,7 @@
 // Namen wie in Leiste und Einstellungen: „Finanzen“ (nicht mehr „Zahlen“), „Brain“ (Adresse /os/wissen), „Heute“ (/os).
 // Rein (kein React), damit Schnellsuche und Wächter dieselbe Liste lesen. `space` = zuerst im passenden Space vorgeschlagen.
 
+import { seiteUnterBrevo } from '@/lib/brevo/sicht';
 import { WEG } from '@/lib/wege';
 import { MARKE_EVENTS } from '@/lib/crm/marke';
 import { automationenLink, mandateLink } from '@/lib/crm/adresse';
@@ -159,6 +160,7 @@ export const SEITEN_SUCHE: SeitenTreffer[] = [
  * Die Seiten für ein Konto (rein): für ein Konto „nur Business“ keine Seiten nur für volle Mitglieder (Head of IT, Unternehmen). `null` = noch
  * unbekannt → wie „nur Business“.
  */
-export function seitenFuer<T extends Pick<SeitenTreffer, 'nur'>>(liste: readonly T[], k: { nurBusiness: boolean | null }): T[] {
-  return liste.filter(x => x.nur !== 'volle' || k.nurBusiness === false);
+export function seitenFuer<T extends Pick<SeitenTreffer, 'nur' | 'id'>>(liste: readonly T[], k: { nurBusiness: boolean | null; crmBrevo?: boolean }): T[] {
+  // Brevo führt (Paket B, 13.11.): Netzwerken fehlt in der Suche (`seiteUnterBrevo`) — ohne Schalter wie bisher.
+  return liste.filter(x => (x.nur !== 'volle' || k.nurBusiness === false) && (!k.crmBrevo || seiteUnterBrevo(x.id)));
 }

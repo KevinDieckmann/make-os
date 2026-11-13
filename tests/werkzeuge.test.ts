@@ -1038,7 +1038,7 @@ describe('Gruppe B: Kalender, Inbox, Aufgaben, Gesundheit, Familie, ZOE als Werk
     expect((await render('/os/inbox', '?space=business')).desktop).not.toContain('data-werkzeug-spalte');
     const l = lies('components/os/Leiste.tsx');
     expect(l).toContain('const werkzeug = werkzeugFuerKonto(werkzeugFuer(pfad, suche), nurBusiness, operativ);');
-    expect(l).toContain('werkzeugKontext(pfad, suche, false, { space: wahl, nurBusiness: !!nurBusiness, listen })');
+    expect(l).toContain('werkzeugKontext(pfad, suche, false, { space: wahl, nurBusiness: !!nurBusiness, listen, crmBrevo })');
     expect(l).toContain('{werkzeug?.spalte && !zu && <WerkzeugSpalteZiel />}');
   });
 

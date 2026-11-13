@@ -21,6 +21,7 @@ import { useNurBusiness } from './useInhaber';
 import { einheitName } from '@/lib/einheiten';
 import { WEG } from '@/lib/wege';
 import { SEITEN_SUCHE, seitenFuer, type SeitenTreffer } from '@/lib/make-one/seiten';
+import { useCrmQuelle } from './brevo/useCrmQuelle';
 import type { Task } from '@/types/tasks';
 import { MARKE_EVENTS } from '@/lib/crm/marke';
 
@@ -69,6 +70,7 @@ export function Schnellsuche() {
   const anderer: SpaceId = space === 'privat' ? 'business' : 'privat';
   // Konto „nur Business“: unter Privat liefert der Server ihm nichts — kein Knopf.
   const nurBusiness = useNurBusiness();
+  const crmBrevo = useCrmQuelle() === 'brevo'; // Brevo (13.11.): Netzwerken fehlt dann in der Suche
   // Head of IT und Unternehmen nur für volle Mitglieder (15.10., Abnahme 2 B8 — die Routen lehnen ein Konto „nur Business“ ab).
   const [auchAnders, setAuchAnders] = useState(false);
   const beide = auchAnders && !nurBusiness;
@@ -96,7 +98,7 @@ export function Schnellsuche() {
     const t = q.trim();
     // Im aktiven Space (Malin 26.09.): Seiten des anderen Space nur, wenn „auch dort“ an ist — seit 10.10. auch nicht mehr über einen
     // Suchbegriff (Entscheidung 10.10.: „Business-Themen sind Business-Themen und Privat Privat“; „Familie“ in Business fand die Familien-Seite).
-    const seiten = seitenFuer(SEITEN, { nurBusiness }).filter(s => (!t || suchPasst([s.titel], t)) && (!s.space || s.space === space || beide));
+    const seiten = seitenFuer(SEITEN, { nurBusiness, crmBrevo }).filter(s => (!t || suchPasst([s.titel], t)) && (!s.space || s.space === space || beide));
     if (t.length < 2) { setTreffer(seiten.slice(0, 8)); setI(0); return; }
     const ab = new AbortController();
     const timer = setTimeout(() => {
@@ -107,7 +109,7 @@ export function Schnellsuche() {
         }).catch(() => {});
     }, 140);
     return () => { clearTimeout(timer); ab.abort(); };
-  }, [q, offen, space, anderer, beide, nurBusiness]);
+  }, [q, offen, space, anderer, beide, nurBusiness, crmBrevo]);
 
   const oeffne = (t: Treffer) => { schliessen(); router.push(t.href); };
   if (!offen) return null;

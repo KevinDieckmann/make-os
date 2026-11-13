@@ -34,6 +34,7 @@ import { werkzeugFuer, werkzeugFuerKonto, werkzeugKontext, werkzeugVonHref, WERK
 import { WerkzeugMenue, MenueSymbol } from './werkzeug/menue';
 import { useWerkzeugListen } from './werkzeug/listen';
 import { WerkzeugSpalteZiel, useSpalteBelegt, SPALTE_BREITE } from './werkzeug/spalte';
+import { useCrmQuelle } from './brevo/useCrmQuelle';
 
 /** Einstellungen (08.10., vorher „System“): Adresse bleibt /os/system; leuchtet auf allen Seiten, die dort gelistet sind. */
 export const EINSTELLUNGEN: SpaceEintrag = { href: '/os/system', label: 'Einstellungen', icon: Settings, passt: EINSTELLUNGEN_PFADE };
@@ -103,8 +104,10 @@ export function Leiste() {
   // components/os/werkzeug/listen.ts).
   const werkzeug = werkzeugFuerKonto(werkzeugFuer(pfad, suche), nurBusiness, operativ);
   const listen = useWerkzeugListen();
-  const wzKontext = useMemo(() => werkzeugKontext(pfad, suche, false, { space: wahl, nurBusiness: !!nurBusiness, listen }), [pfad, suche, wahl, nurBusiness, listen]);
-  const wzBlattKontext = useMemo(() => werkzeugKontext(pfad, suche, true, { space: wahl, nurBusiness: !!nurBusiness, listen }), [pfad, suche, wahl, nurBusiness, listen]);
+  // Brevo (13.11., Paket B): führt Brevo das CRM, zeigt das Menü der Markttraktion nur Überblick und Events (lib/brevo/sicht.ts).
+  const crmBrevo = useCrmQuelle() === 'brevo';
+  const wzKontext = useMemo(() => werkzeugKontext(pfad, suche, false, { space: wahl, nurBusiness: !!nurBusiness, listen, crmBrevo }), [pfad, suche, wahl, nurBusiness, listen, crmBrevo]);
+  const wzBlattKontext = useMemo(() => werkzeugKontext(pfad, suche, true, { space: wahl, nurBusiness: !!nurBusiness, listen, crmBrevo }), [pfad, suche, wahl, nurBusiness, listen, crmBrevo]);
   // Eigene Spalte eines Werkzeugs (Kalender): breit steht sie in der Leiste unter dem Menü — die Leiste wird dann breiter (components/os/werkzeug/spalte.tsx).
   const spalteBelegt = useSpalteBelegt();
   const [spaceZeigen, setSpaceZeigen] = useState(false);
@@ -148,12 +151,17 @@ export function Leiste() {
   const inboxEintrag = leisteFuer(wahl, !!nurBusiness, !!operativ).find(e => e.label === 'Inbox') ?? { href: WEG.inbox() };
   // Netzwerken gehört seit 22.10. abends zur Markttraktion (Business) — unten leuchtet dort nur „Netzwerken“, nicht zusätzlich „Menü“.
   const netzwerkenAn = pfad === WEG.netzwerken() || pfad.startsWith(`${WEG.netzwerken()}/`);
+  const aufgabenEintrag = leisteFuer(wahl, !!nurBusiness, !!operativ).find(e => e.label === 'Aufgaben') ?? { href: WEG.aufgaben(), icon: LayoutGrid };
+  const aufgabenAn = crmBrevo && (pfad === '/os/aufgaben' || pfad.startsWith('/os/aufgaben/'));
   const unten = [
     { art: 'link' as const, href: sp.start, label: 'Heute', icon: Sun, an: pfad === '/os' },
     { art: 'link' as const, href: inboxEintrag.href, label: 'Inbox', icon: Inbox, an: pfad === '/os/inbox' || pfad.startsWith('/os/inbox/') },
-    { art: 'menue' as const, href: '', label: 'Menü', icon: LayoutGrid, an: offen || einstellungenAn || (!!punktAn && !netzwerkenAn && !['Heute', 'Inbox', 'ZOE'].includes(punktAn.label)) },
+    { art: 'menue' as const, href: '', label: 'Menü', icon: LayoutGrid, an: offen || einstellungenAn || (!!punktAn && !netzwerkenAn && !aufgabenAn && !['Heute', 'Inbox', 'ZOE'].includes(punktAn.label)) },
     { art: 'link' as const, href: ZOE_EINTRAG.href, label: 'ZOE', icon: ZOE_EINTRAG.icon, an: aktiv.eintrag === ZOE_EINTRAG },
-    { art: 'link' as const, href: WEG.netzwerken(), label: 'Netzwerken', icon: Handshake, an: netzwerkenAn },
+    // Brevo (13.11., Paket B, HANDY_LEISTE_BREVO): Netzwerken läuft in Brevo — der Platz gehört dann den Aufgaben.
+    crmBrevo
+      ? { art: 'link' as const, href: aufgabenEintrag.href, label: 'Aufgaben', icon: aufgabenEintrag.icon, an: aufgabenAn }
+      : { art: 'link' as const, href: WEG.netzwerken(), label: 'Netzwerken', icon: Handshake, an: netzwerkenAn },
   ];
 
   return (
