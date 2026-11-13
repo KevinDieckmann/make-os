@@ -437,8 +437,16 @@ function ausgabe(o: Record<string, unknown>, jetzt: string): NewsletterAusgabe |
     inhalt: txt(o.inhalt, 20000), beitragIds: ids(o.beitragIds, grenzeVon('newsletter', 'beitragIds')),
     ...(n(o.empfaenger) !== undefined ? { empfaenger: n(o.empfaenger) } : {}), ...(n(o.antworten) !== undefined ? { antworten: n(o.antworten) } : {}), ...(n(o.abmeldungen) !== undefined ? { abmeldungen: n(o.abmeldungen) } : {}),
     ...zst(o), ...(freigabe(o.freigabe) ? { freigabe: freigabe(o.freigabe) } : {}),
+    ...(brevoEntwurfForm(o.brevoEntwurf) ? { brevoEntwurf: brevoEntwurfForm(o.brevoEntwurf)! } : {}),
     geaendert: jetzt,
   };
+}
+/** Kennung des Brevo-Kampagnen-Entwurfs (13.11.) — nur die Form; wer sie setzen darf, regelt `brevoEntwurfVomAltstand`. */
+function brevoEntwurfForm(v: unknown): NewsletterAusgabe['brevoEntwurf'] | null {
+  const e = v as { kampagneId?: unknown; am?: unknown } | null | undefined;
+  if (!e || typeof e !== 'object') return null;
+  const id = Number(e.kampagneId);
+  return Number.isSafeInteger(id) && id > 0 && typeof e.am === 'string' && e.am.length <= 40 ? { kampagneId: id, am: e.am } : null;
 }
 
 function kriterien(v: unknown): SegmentKriterien {
@@ -838,6 +846,8 @@ export function wendeCrmAn(gespeichert: CrmBestand, roh: ListenOp[], jetzt: stri
       : l === 'mandate' ? pausenVomAltstand(b.mandate, r.liste as unknown as Mandat[], tagVon(jetzt), pausenGrenze)
       // Papierkorb-Marke der Produkte (04.10.): neu = Server-Zeit, bestehend bleibt — der Browser verschiebt die Frist nie.
       : l === 'leistungen' ? (r.liste as unknown as Leistung[]).map(x => markeVomServer(b.leistungen.find(a => a.id === x.id), x, jetzt))
+      // Brevo-Kampagnen-Entwurf einer Newsletter-Ausgabe (13.11.): setzt NUR der Server (lib/brevo/newsletter-server.ts über `aendereCrm`).
+      : l === 'newsletter' ? brevoEntwurfVomAltstand(b.newsletter, r.liste as unknown as NewsletterAusgabe[])
       : r.liste;
     // Archiv- und Papierkorb-Marken der übrigen Listen (04.10., lib/crm/ablage.ts): ebenso Server-Zeit.
     (neu as Record<string, unknown>)[l] = istPapierkorbListe(l)
@@ -896,6 +906,16 @@ function zielStaendeVomAltstand(alt: CrmBestand['kampagnen'], neu: CrmBestand['k
     const { zielStaende: _vomBrowser, ...ohne } = k;
     const gespeichert = vorher.get(k.id);
     return gespeichert?.length ? { ...ohne, zielStaende: gespeichert } : ohne;
+  });
+}
+
+/** Die Kennung des Brevo-Entwurfs kommt immer aus dem gespeicherten Stand (Altstand), nie aus dem, was der Browser schickt. */
+function brevoEntwurfVomAltstand(alt: NewsletterAusgabe[], neu: NewsletterAusgabe[]): NewsletterAusgabe[] {
+  const vorher = new Map((alt ?? []).map(a => [a.id, a.brevoEntwurf]));
+  return neu.map(a => {
+    const { brevoEntwurf: _vomBrowser, ...ohne } = a;
+    const gespeichert = vorher.get(a.id);
+    return gespeichert ? { ...ohne, brevoEntwurf: gespeichert } : ohne;
   });
 }
 

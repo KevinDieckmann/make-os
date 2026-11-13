@@ -6,6 +6,8 @@
 // (…/get-a-deal, …/get-a-company, …/get-contact-info, …/post-a-note). Jeder Aufruf hält Methode und (bei POST) den Körper fest.
 // Paket E (13.11.): POST /contacts (201 neu, 204 bei vorhandener Adresse mit `updateEnabled`), POST /events (204), PATCH /crm/deals/{id} (204)
 // — …/createcontact, …/createevent, …/patch_crm-deals-id.
+// Newsletter-Entwurf (13.11.): GET /senders, POST /emailCampaigns (201 `{ id }`), GET/PUT /emailCampaigns/{id} — …/getsenders,
+// …/createemailcampaign, …/getemailcampaign, …/updateemailcampaign.
 
 export const FAKE_SCHLUESSEL = 'xkeysib-' + 'a1b2c3d4'.repeat(8) + '-PruefSchluesselNurTest';
 
@@ -29,6 +31,10 @@ export interface BrevoFake {
   kontakteAngelegt: unknown[];
   ereignisse: unknown[];
   dealAenderungen: { id: string; koerper: unknown }[];
+  /** Absender (GET /senders). */
+  absender: Record<string, unknown>[];
+  /** E-Mail-Kampagnen, die per POST angelegt wurden (Kennung → Status + letzter Körper). */
+  kampagnen: Record<string, { status: string; koerper: unknown }>;
 }
 
 const json = (status: number, j: unknown, kopf: Record<string, string> = {}) =>
@@ -40,6 +46,7 @@ export function brevoFake(o: { deals?: Record<string, unknown>[]; tasksOffen?: R
     aufrufe: [], stoerung: [],
     deals: o.deals ?? [], tasksOffen: o.tasksOffen ?? [], tasksErledigt: o.tasksErledigt ?? [],
     firmen: o.firmen ?? { 'c-1': firma('c-1') }, kontakte: o.kontakte ?? { '101': kontakt(101) }, notizen: [], kontakteAngelegt: [], ereignisse: [], dealAenderungen: [],
+    absender: [{ id: 1, name: 'Alt', email: 'alt@example.invalid', active: false }, { id: 2, name: 'Beispiel Absender', email: 'news@example.invalid', active: true }], kampagnen: {},
     fetch: async (url, init) => {
       const u = new URL(url);
       const kopf = (init.headers ?? {}) as Record<string, string>;
@@ -66,8 +73,17 @@ export function brevoFake(o: { deals?: Record<string, unknown>[]; tasksOffen?: R
           return schonDa ? new Response(null, { status: 204 }) : json(201, { id: 900 + f.kontakteAngelegt.length });
         }
         if (pfad === '/events') { f.ereignisse.push(koerper); return new Response(null, { status: 204 }); }
+        if (pfad === '/emailCampaigns') { const id = 500 + Object.keys(f.kampagnen).length; f.kampagnen[String(id)] = { status: 'draft', koerper }; return json(201, { id }); }
         return json(404, { code: 'document_not_found' });
       }
+      if (methode === 'PUT') {
+        const k = /^\/emailCampaigns\/(\d+)$/.exec(pfad);
+        if (k && f.kampagnen[k[1]]) { f.kampagnen[k[1]].koerper = koerper; return new Response(null, { status: 204 }); }
+        return json(404, { code: 'document_not_found' });
+      }
+      if (pfad === '/senders') return json(200, { senders: f.absender });
+      const kampagne = /^\/emailCampaigns\/(\d+)$/.exec(pfad);
+      if (kampagne) { const k = f.kampagnen[kampagne[1]]; return k ? json(200, { id: Number(kampagne[1]), status: k.status }) : json(404, { code: 'document_not_found' }); }
       if (methode === 'PATCH') {
         const d = /^\/crm\/deals\/([A-Za-z0-9_-]+)$/.exec(pfad);
         if (d && f.deals.some(x => String(x.id) === d[1])) { f.dealAenderungen.push({ id: d[1], koerper }); return new Response(null, { status: 204 }); }

@@ -880,6 +880,11 @@ export interface NewsletterAusgabe {
   /** Wer es bearbeitet: Team-Kürzel (kevin, malin) oder „beide“ — fehlt es, gilt die/der Verantwortliche der Welt (lib/crm/team.ts). */
   zustaendig?: string;
   freigabe?: Freigabe;
+  /**
+   * Als Entwurf an Brevo (13.11., optional — lib/brevo/newsletter-server.ts): Kennung der E-Mail-Kampagne, die MAKE OS dort als ENTWURF angelegt hat,
+   * und wann zuletzt übertragen. Setzt NUR der Server (der Bestand-Weg übernimmt immer den gespeicherten Wert); versendet wird nur in Brevo.
+   */
+  brevoEntwurf?: { kampagneId: number; am: string };
   /** Archiv (04.10., optional — lib/crm/ablage.ts): archiviert am (ISO, Server-Zeit) — aus der Liste ausgeblendet, zurückholbar. */
   archiviertAm?: string;
   /** Papierkorb (04.10., optional — lib/crm/ablage.ts): gelöscht am (ISO, Server-Zeit) — für alle Leser unsichtbar, 30 Tage wiederherstellbar. */

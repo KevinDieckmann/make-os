@@ -405,6 +405,7 @@ export const ROUTEN_REGISTER: Record<string, RoutenEintrag> = {
   'crm/suche': r('GET', MT, 'Suche.'),
   'brevo': r('GET,POST', MT, 'Brevo-Kennzahlen (nur Summen je Tag, nie der Schlüssel) im Haushalt des Inhabers; Abgleich nur mit Person, Einstellungen und `?nur=auswahl` (Listen/Felder aus Brevo, Konten nur Speichername + Vorname) zusätzlich nur ein Inhaber per Sitzung (nurInhaber + personDerSitzung).'),
   'brevo/gewonnen': r('GET,POST', MT, '„Neuer Kunde: Projekt starten“ (Brevo Paket C, 13.11.): Karten gewonnener Brevo-Deals — serverseitig gefiltert (Inhaber/volle Mitglieder alle, „nur Business“ nur die eigenen); starten/verwerfen nur per Sitzung (Dienstweg 403), bauPruefen, Stand/409.'),
+  'brevo/newsletter': r('POST', MT, 'Newsletter „Als Entwurf an Brevo“ (13.11.): legt eine Ausgabe als ENTWURF einer E-Mail-Kampagne in Brevo an bzw. aktualisiert den Entwurf (nie scheduledAt/sendNow) — nur ein volles Mitglied im Haushalt des Inhabers per Sitzung (Dienstweg und Konten „nur Business“/operativ 403), bauPruefen, nur mit Brevo + BREVO_SCHREIBEN + Newsletter-Liste (sonst 409).'),
   'crm/traktion': r('GET,POST', MT, 'Kennzahlen der Traktion.', undefined, 'Idempotenter Tages-Schnappschuss der Kennzahlen (nur bei geändertem Stand).'),
   'crm/uebergabe': r('POST', MT, 'Übergabe.'),
   'crm/umzug': r('POST', MT, 'Umzug.'),

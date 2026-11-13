@@ -95,11 +95,11 @@ export async function brevoAnfrage<T = unknown>(pfad: string, query: Abfrage = {
 export const brevoSchreibenAn = (env: Umgebung = process.env): boolean => env.BREVO_SCHREIBEN === '1';
 
 /**
- * EINE schreibende Anfrage (POST, Paket E auch PATCH) an Brevo — nur, wenn `BREVO_SCHREIBEN=1` (sonst `null`, nichts gesendet). Dieselben Regeln wie
+ * EINE schreibende Anfrage (POST, Paket E auch PATCH, Newsletter-Entwurf auch PUT) an Brevo — nur, wenn `BREVO_SCHREIBEN=1` (sonst `null`, nichts gesendet). Dieselben Regeln wie
  * `brevoAnfrage` (nur api.brevo.com, keine Umleitungen, Schlüssel nur im Kopf, Fehler ohne Schlüssel). Was im Körper stehen darf, entscheidet der
  * Aufrufer (Paket C: Notiz ohne Personendaten; Paket E: nur der Ausgang, lib/brevo/ausgang-server.ts).
  */
-export async function brevoSchreiben<T = unknown>(pfad: string, koerper: Record<string, unknown>, o: { zaehler?: Zaehler; env?: Umgebung; methode?: 'POST' | 'PATCH' } = {}): Promise<{ status: number; json: T } | null> {
+export async function brevoSchreiben<T = unknown>(pfad: string, koerper: Record<string, unknown>, o: { zaehler?: Zaehler; env?: Umgebung; methode?: 'POST' | 'PATCH' | 'PUT' } = {}): Promise<{ status: number; json: T } | null> {
   if (!brevoSchreibenAn(o.env)) return null;
   const k = brevoKonfig(o.env);
   if (!k) throw new BrevoApiFehler('Brevo ist nicht eingerichtet.', 503);
