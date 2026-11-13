@@ -43,6 +43,7 @@ export const NEUIGKEITEN: readonly Neuigkeit[] = [
         { text: 'Mail über eine Brevo-Vorlage: In der Akte wählst du die Vorlage, prüfst die Vorschau und schickst mit einem Klick. Vorher gelten dieselben Regeln wie immer — Werbesperre, Einschränkung und rote Kanal-Ampel halten die Mail an.', bereich: 'business', weg: WEG.markttraktion() },
         { text: 'Rückmeldungen aus Brevo: An jeder gesendeten Mail steht „zugestellt“, „geöffnet“ oder „geklickt“. Wer sich abmeldet oder die Mail als Spam meldet, bekommt sofort eine Werbesperre; kommt eine Mail nicht an, zeigt die Akte „Adresse prüfen“.', bereich: 'business', weg: WEG.markttraktion() },
         { text: 'Von selbst gehen nur zwei Mails raus, die eine Person selbst ausgelöst hat: die Bestätigung der Newsletter-Anmeldung und die Bestätigung eines gebuchten Termins.', bereich: 'business' },
+        { text: 'Newsletter über Brevo: Unter Marketing › Newsletter gleichst du die Empfänger ab (nur wer die Anmeldung bestätigt hat, nie gesperrte Personen), schickst eine Test-Mail an dich selbst und versendest nach einer Rückfrage mit der Empfängerzahl. Danach stehen Zustellungen, Öffnungen, Klicks und Abmeldungen an der Ausgabe. Der Versand ist ausgeschaltet, bis der Inhaber ihn in der Brevo-Karte einschaltet.', bereich: 'business', weg: WEG.verbindungen() },
         { text: 'In Abläufen der Werkstatt gibt es den Schritt „Mail über Brevo-Vorlage“ — der Lauf legt sie nur als Vorschlag vor, gesendet wird erst mit dem Klick.', bereich: 'business' },
       ] },
       { art: 'neu', punkte: [

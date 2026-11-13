@@ -80,7 +80,7 @@ export function VerbindungenView() {
       </div>
       {/* WhatsApp Business (07.10.): Business-Nummer der Instanz — eigene Karte (components/os/whatsapp/WhatsappKarte.tsx). */}
       <WhatsappKarte i={liste.length + 2} />
-      {/* Brevo (13.11., Paket B): CRM in Brevo — Kennzahlen, Zuordnungen und der Schalter „CRM in Brevo“ (components/os/brevo/BrevoKarte.tsx). */}
+      {/* Brevo (13.11. spät): Versand und Rückmeldungen — Vorlagen, Zuordnungen, Newsletter-Versand (components/os/brevo/BrevoKarte.tsx). Das CRM bleibt in MAKE OS. */}
       <BrevoKarte i={liste.length + 2} />
       {/* ZOE auf WhatsApp (08.10.): die eigene ZOE-Nummer — jede Person verbindet ihre Handynummer selbst (components/os/zoe-whatsapp). */}
       <ZoeWhatsappKarte i={liste.length + 2} />
