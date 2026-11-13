@@ -3,6 +3,7 @@
 // über `einstellungenPruefen` (400/413, nie kürzen). Wer schreiben darf, prüft die Route (nur Inhaber per Sitzung).
 
 import { loadJson, updateJson } from '@/lib/store/local-db';
+import { brevoKonfiguriert, type Umgebung } from './konfig';
 import { BREVO_EINSTELLUNGEN, einstellungenLesen, einstellungenPruefen, einstellungenStand, type BrevoEinstellungen } from './einstellungen';
 
 export async function ladeBrevoEinstellungen(): Promise<{ einstellungen: BrevoEinstellungen; stand: string }> {
@@ -16,11 +17,17 @@ export type SpeichernErgebnis =
 
 class Veraltet extends Error {}
 
+/** Der Satz, wenn „CRM in Brevo“ ohne Einrichtung gespeichert werden soll (409). */
+export const BREVO_NICHT_EINGERICHTET = 'Brevo ist nicht eingerichtet — „CRM in Brevo“ geht erst, wenn der Schlüssel am Server hinterlegt ist (deploy/brevo-verbinden.sh). Nichts gespeichert.';
+
 /** Speichern mit Stand (Pflicht). `konten` = erlaubte Speichernamen für die Nutzer-Zuordnung. */
-export async function speichereBrevoEinstellungen(roh: unknown, stand: unknown, konten: readonly string[]): Promise<SpeichernErgebnis> {
+export async function speichereBrevoEinstellungen(roh: unknown, stand: unknown, konten: readonly string[], env: Umgebung = process.env): Promise<SpeichernErgebnis> {
   if (typeof stand !== 'string' || !stand) return { ok: false, status: 409, fehler: 'Stand fehlt — bitte neu laden.' };
   const p = einstellungenPruefen(roh, konten);
   if (!p.ok) return { ok: false, status: p.status, fehler: p.fehler };
+  // „CRM in Brevo“ nur mit eingerichtetem Brevo (Prüfung 13.11.) — sonst stünde ein Schalter, der nichts tut (crmQuelleLesen liest ihn ohne
+  // Schlüssel als `make`). Ausschalten geht immer.
+  if (p.wert.crmQuelle === 'brevo' && !brevoKonfiguriert(env)) return { ok: false, status: 409, fehler: BREVO_NICHT_EINGERICHTET };
   try {
     let gespeichert: BrevoEinstellungen = p.wert;
     await updateJson<unknown>(BREVO_EINSTELLUNGEN, cur => {

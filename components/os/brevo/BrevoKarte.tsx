@@ -153,8 +153,10 @@ export function BrevoKarte({ i = 0 }: { i?: number }) {
 
       {inhaber && l && e && (
         <div style={{ marginTop: 14, display: 'grid', gap: 12 }}>
-          <Schalter karte an={l.einstellungen.crmQuelle === 'brevo'} onChange={v => void umschalten(v)} erklaerung={SCHALTER_ERKLAERUNG}
-            beschreibung="Markttraktion als Kennzahlen aus Brevo, Heads nur mit Zahlen. Nichts wird gelöscht.">CRM in Brevo</Schalter>
+          {/* Schalter nur mit eingerichtetem Brevo (Prüfung 13.11.) — steht er ohne Einrichtung noch an, bleibt er zum Ausschalten sichtbar. */}
+          {!l.konfiguriert && l.einstellungen.crmQuelle === 'brevo' && <Hinweis art="achtung" titel="Brevo als Quelle gewählt, aber nicht eingerichtet">Bis der Schlüssel am Server hinterlegt ist, läuft die Markttraktion wie ohne Brevo. Hier ausschalten oder Brevo einrichten.</Hinweis>}
+          {(l.konfiguriert || l.einstellungen.crmQuelle === 'brevo') && <Schalter karte an={l.einstellungen.crmQuelle === 'brevo'} onChange={v => void umschalten(v)} erklaerung={SCHALTER_ERKLAERUNG}
+            beschreibung="Markttraktion als Kennzahlen aus Brevo, Heads nur mit Zahlen. Nichts wird gelöscht.">CRM in Brevo</Schalter>}
           <Klappbar id="brevo-zuordnung" titel="Zuordnungen" offen={offen} umschalten={() => setOffen(o => !o)}>
             <Zuordnungen e={e} setE={setE} aufbau={aufbau} aw={aw} onAuswahl={auswahlLaden} konfiguriert={l.konfiguriert} schreiben={l.schreiben === true} ausgang={l.ausgang}
               onSpeichern={() => void speichern(e)} geaendert={JSON.stringify(e) !== JSON.stringify(l.einstellungen)} onVerwerfen={() => setE(l.einstellungen)} />

@@ -11,7 +11,11 @@ import { webhookZaehler } from './webhook';
 import { ausgangLage } from './ausgang-server';
 
 export async function brevoLage(jetzt = Date.now()): Promise<BrevoLage | null> {
-  if (!brevoKonfiguriert()) return null;
+  if (!brevoKonfiguriert()) {
+    // Schalter an, Schlüssel fehlt (Prüfung 13.11.) → gelber Befund statt Schweigen.
+    const { schalterLesen } = await import('./quelle-server');
+    return (await schalterLesen()) ? { eingerichtet: false, zustand: 'nie', erfolgVorMin: null, anfragen: null, quelleOhneEinrichtung: true } : null;
+  }
   const s = await ladeBrevoStand();
   const erfolg = s.letzterErfolg ? Date.parse(s.letzterErfolg) : NaN;
   return {

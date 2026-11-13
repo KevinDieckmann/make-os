@@ -4,16 +4,28 @@
 // jeder Aufrufer genau wie vorher. Nie Rohdaten, nie Personen: nur Tag, Werte, Gründe, Quellentexte.
 
 import { ladeBrevoEinstellungen } from './einstellungen-server';
+import { brevoKonfiguriert } from './konfig';
 import { ladeBrevoStand } from './abgleich';
 import type { BrevoQuelle } from './traktion';
 
 export type CrmQuelle = 'make' | 'brevo';
 
-/** Der Schalter — beschädigter/fehlender Bestand = `make` (wie bisher). */
+/**
+ * Der Schalter — beschädigter/fehlender Bestand = `make` (wie bisher). „Brevo führt“ gilt NUR mit Einrichtung UND Schalter (Prüfung 13.11.):
+ * steht der Schalter auf `brevo`, fehlt aber der Schlüssel am Server, läuft die Markttraktion wie mit `make` (nichts umgeleitet, nichts gesperrt) —
+ * der HOI meldet das gelb („Brevo als Quelle gewählt, aber nicht eingerichtet“, `brevoLage`).
+ */
 export async function crmQuelleLesen(): Promise<CrmQuelle> {
-  try { return (await ladeBrevoEinstellungen()).einstellungen.crmQuelle === 'brevo' ? 'brevo' : 'make'; } catch { return 'make'; }
+  if (!brevoKonfiguriert()) return 'make';
+  return (await schalterLesen()) ? 'brevo' : 'make';
 }
 
+/** Nur der gespeicherte Schalter (ohne Einrichtung) — für den HOI-Befund. */
+export async function schalterLesen(): Promise<boolean> {
+  try { return (await ladeBrevoEinstellungen()).einstellungen.crmQuelle === 'brevo'; } catch { return false; }
+}
+
+/** Brevo führt das CRM: eingerichtet UND Schalter an. */
 export const istBrevoAktiv = async (): Promise<boolean> => (await crmQuelleLesen()) === 'brevo';
 
 /** Die Tage aus `brevo-kennzahlen` (aufsteigend) — nur unter `brevo`, sonst undefined. */

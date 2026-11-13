@@ -1,0 +1,71 @@
+// Brevo — Funde der Prüfung 13.11. (Teil B), je Befund ein Abschnitt. Nachgebautes Brevo (tests/fixtures/brevo-fake.ts), eigener Datenordner,
+// erfundene Daten, kein Netz.
+import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from 'vitest';
+import { rmSync, readdirSync } from 'node:fs';
+import path from 'node:path';
+import { brevoFake, FAKE_SCHLUESSEL, type BrevoFake } from './fixtures/brevo-fake';
+
+const ordner = await vi.hoisted(async () => {
+  const fs = await import('node:fs'); const os = await import('node:os'); const p = await import('node:path');
+  const o = fs.mkdtempSync(p.join(os.tmpdir(), 'make-os-brevo-pruefung-'));
+  Object.assign(process.env, { MAKE_OS_DATEN_DIR: o, MAKE_OS_DATEN_SCHLUESSEL: 'pruef-datenschluessel-brevo-pruefung', MAKE_OS_KEY: 'dienst-test-brevo-pruefung', MAKE_OS_EMBEDDINGS: 'aus', MAKE_OS_DOKU_WURZEL: 'aus', MAKE_VAULT_DIR: p.join(o, 'vault') });
+  delete process.env.ANTHROPIC_API_KEY;
+  delete process.env.BREVO_API_KEY;
+  return o;
+});
+
+let db: typeof import('@/lib/store/local-db');
+let api: typeof import('@/lib/brevo/api');
+let fake: BrevoFake;
+
+beforeAll(async () => {
+  db = await import('@/lib/store/local-db');
+  api = await import('@/lib/brevo/api');
+});
+afterAll(() => { api._fetchSetzen(null); vi.unstubAllEnvs(); vi.unstubAllGlobals(); rmSync(ordner, { recursive: true, force: true }); });
+beforeEach(() => {
+  for (const f of readdirSync(ordner)) rmSync(path.join(ordner, f), { recursive: true, force: true });
+  db.leseCacheLeeren();
+  vi.unstubAllEnvs();
+  vi.stubEnv('BREVO_API_KEY', '');
+  vi.stubGlobal('fetch', async (u: string) => { throw new Error(`Kein Netz im Test: ${u}`); });
+  fake = brevoFake();
+  api._fetchSetzen(fake.fetch);
+});
+
+const EINST = { stufen: {}, marketingWerte: [], gespraechTypen: [], nutzer: {} };
+
+describe('B1 · Brevo als Quelle nur mit Einrichtung UND Schalter', () => {
+  it('Schalter an, aber ohne Schlüssel → Quelle „make“, Markttraktion nicht gesperrt', async () => {
+    await db.saveJson('brevo-einstellungen', { ...EINST, crmQuelle: 'brevo' });
+    const q = await import('@/lib/brevo/quelle-server');
+    expect(await q.schalterLesen()).toBe(true);
+    expect(await q.crmQuelleLesen()).toBe('make');
+    expect(await q.istBrevoAktiv()).toBe(false);
+    vi.stubEnv('BREVO_API_KEY', FAKE_SCHLUESSEL);
+    expect(await q.crmQuelleLesen()).toBe('brevo');
+  });
+  it('„CRM in Brevo“ speichern ohne Einrichtung → 409, nichts gespeichert; „make“ geht', async () => {
+    const s = await import('@/lib/brevo/einstellungen-server');
+    const stand = (await s.ladeBrevoEinstellungen()).stand;
+    const r = await s.speichereBrevoEinstellungen({ ...EINST, crmQuelle: 'brevo' }, stand, [], {});
+    expect(r).toMatchObject({ ok: false, status: 409 });
+    expect((r as { fehler: string }).fehler).toBe(s.BREVO_NICHT_EINGERICHTET);
+    expect(await db.loadJson('brevo-einstellungen')).toBeNull();
+    expect((await s.speichereBrevoEinstellungen({ ...EINST, crmQuelle: 'make' }, stand, [], {})).ok).toBe(true);
+    const mit = await s.speichereBrevoEinstellungen({ ...EINST, crmQuelle: 'brevo' }, (await s.ladeBrevoEinstellungen()).stand, [], { BREVO_API_KEY: FAKE_SCHLUESSEL });
+    expect(mit.ok).toBe(true);
+  });
+  it('HOI: gelb „Brevo als Quelle gewählt, aber nicht eingerichtet“ — ohne Schalter kein Befund', async () => {
+    const { brevoLage } = await import('@/lib/brevo/lage');
+    const { brevoBefunde } = await import('@/lib/hoi/lage');
+    expect(await brevoLage()).toBeNull();
+    await db.saveJson('brevo-einstellungen', { ...EINST, crmQuelle: 'brevo' });
+    const l = await brevoLage();
+    expect(l).toMatchObject({ eingerichtet: false, quelleOhneEinrichtung: true });
+    const b = brevoBefunde(l);
+    expect(b).toHaveLength(1);
+    expect(b[0]).toMatchObject({ id: 'brevo', ampel: 'gelb' });
+    expect(b[0].satz).toContain('Brevo als Quelle gewählt, aber nicht eingerichtet');
+  });
+});

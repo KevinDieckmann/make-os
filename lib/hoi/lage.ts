@@ -470,10 +470,16 @@ export interface BrevoLage {
   gewonnen?: { an: boolean; offen: number; uebergangen: number; fehlversuche: number; webhookAbgelehnt: number; pingVorMin: number | null } | null;
   /** Paket E „Ausgang MAKE OS → Brevo“ (13.11.) — nur Zähler: offene und gescheiterte Aufträge, ältester offener (Minuten). Nie Inhalte. */
   ausgang?: { an: boolean; offen: number; gescheitert: number; aeltesterOffenMin: number | null } | null;
+  /** Schalter „CRM in Brevo“ steht an, aber Brevo ist nicht eingerichtet (Prüfung 13.11.) — die Markttraktion läuft dann wie ohne Brevo. */
+  quelleOhneEinrichtung?: boolean;
 }
 
-/** Befund zu Brevo (rein): nicht eingerichtet → keiner; Schlüssel abgelehnt → rot; letzter Erfolg > 3 h (oder noch nie, nach einem Fehlversuch) → gelb; sonst grün. */
+/** Befund zu Brevo (rein): nicht eingerichtet → keiner (Schalter trotzdem an → gelb); Schlüssel abgelehnt → rot; letzter Erfolg > 3 h (oder noch nie, nach einem Fehlversuch) → gelb; sonst grün. */
 export function brevoBefunde(l: BrevoLage | null | undefined): Befund[] {
+  if (l && !l.eingerichtet && l.quelleOhneEinrichtung) {
+    return [{ id: 'brevo', bereich: 'app', label: 'Brevo (Kennzahlen)', ampel: 'gelb', wert: 'Schalter „CRM in Brevo“ an · nicht eingerichtet',
+      satz: 'Brevo als Quelle gewählt, aber nicht eingerichtet — Schlüssel am Server hinterlegen (deploy/brevo-verbinden.sh) oder den Schalter in der Brevo-Karte ausschalten; bis dahin läuft die Markttraktion wie ohne Brevo' }];
+  }
   if (!l || !l.eingerichtet) return [];
   const alt = l.erfolgVorMin;
   const steht = l.zustand !== 'nie' && (alt === null || alt > 180);

@@ -108,7 +108,9 @@ const rufe = async (h: H, pfad: string, person: string, method = 'GET', body?: u
 
 let db: typeof import('@/lib/store/local-db');
 let memo: typeof import('@/lib/store/memo');
+// Seit der Prüfung 13.11. (B1) gilt „CRM in Brevo“ nur mit Einrichtung UND Schalter — der Test setzt beides (erfundener Schlüssel, kein Netz).
 const brevoAn = async () => {
+  vi.stubEnv('BREVO_API_KEY', 'xkeysib-' + 'a1b2c3d4'.repeat(8) + '-PruefSchluesselNurTest');
   await db.saveJson('brevo-einstellungen', { stufen: {}, marketingWerte: [], gespraechTypen: [], crmQuelle: 'brevo', nutzer: {} });
   await db.saveJson('brevo-kennzahlen', { tage: { [HEUTE]: { ...brevoTag(HEUTE), roh: {} } }, zustand: 'ok', fehlversuche: 0, letzterErfolg: `${HEUTE}T08:30:00.000Z` });
 };
@@ -118,6 +120,7 @@ beforeAll(async () => {
   memo = await import('@/lib/store/memo');
 });
 beforeEach(async () => {
+  vi.unstubAllEnvs();
   for (const f of readdirSync(ordner)) rmSync(path.join(ordner, f), { recursive: true, force: true });
   db.leseCacheLeeren();
   memo.memoLeeren?.();
