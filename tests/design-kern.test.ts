@@ -131,7 +131,7 @@ describe('Globale Shell', () => {
   it('Leiste unten: Menü leuchtet nur auf Seiten der Leiste ohne eigenen Knopf und trägt den offenen Blattkasten mit', () => {
     const l = lies('components/os/Leiste.tsx');
     // Seit 22.10. abends gehört Netzwerken zu Business (Punkt Markttraktion) — dort leuchtet unten nur „Netzwerken“, nicht zusätzlich „Menü“.
-    expect(l).toContain("an: offen || einstellungenAn || (!!punktAn && !netzwerkenAn && !['Heute', 'Inbox', 'ZOE'].includes(punktAn.label))");
+    expect(l).toContain("an: offen || einstellungenAn || (!!punktAn && !netzwerkenAn && !aufgabenAn && !['Heute', 'Inbox', 'ZOE'].includes(punktAn.label))");
     expect(l).not.toContain("an: space === s.id && pfad !== '/os'");
   });
 
