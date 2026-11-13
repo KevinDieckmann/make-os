@@ -3,7 +3,7 @@
 // nie Firmen/Deals (nur Zähler). Befund rein in lib/hoi/lage.ts.
 
 import type { BrevoLage } from '@/lib/hoi/lage';
-import { brevoKonfiguriert } from './konfig';
+import { brevoKonfig, brevoKonfiguriert } from './konfig';
 import { ladeBrevoStand } from './abgleich';
 import { ladeBrevoEinstellungen } from './einstellungen-server';
 import { erkennenAn, gewonnenZaehler } from './gewonnen-server';
@@ -27,7 +27,19 @@ export async function brevoLage(jetzt = Date.now()): Promise<BrevoLage | null> {
     gewonnen: await gewonnenLage(jetzt).catch(() => null),
     ausgang: await ausgangLage(jetzt).catch(() => null),
     schreibBudget: await schreibBudgetLesen(jetzt),
+    rueckmeldung: await rueckmeldungLageHoi(jetzt).catch(() => null),
   };
+}
+
+/** Rückmeldungen (13.11.): nur Zahlen. „Zuletzt“ = jüngster angenommener Aufruf im Prozess, sonst die letzte verarbeitete Rückmeldung im Bestand. */
+async function rueckmeldungLageHoi(jetzt: number): Promise<BrevoLage['rueckmeldung']> {
+  const k = brevoKonfig();
+  if (!k?.webhookToken) return { eingerichtet: false, letzteVorMin: null, wartend: 0, abgelehnt: 0 };
+  const { rueckmeldungLage, rmAufrufe } = await import('./rueckmeldung-server');
+  const [l, a] = [await rueckmeldungLage(), rmAufrufe()];
+  const bestand = l.letzteAm ? Date.parse(l.letzteAm) : NaN;
+  const letzte = Math.max(a.letzterAngenommen ?? 0, Number.isFinite(bestand) ? bestand : 0);
+  return { eingerichtet: true, letzteVorMin: letzte ? Math.max(0, Math.round((jetzt - letzte) / 60_000)) : null, wartend: l.wartend, abgelehnt: a.abgelehnt };
 }
 
 async function gewonnenLage(jetzt: number): Promise<BrevoLage['gewonnen']> {

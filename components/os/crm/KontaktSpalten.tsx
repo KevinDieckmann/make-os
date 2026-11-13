@@ -48,6 +48,7 @@ import { EntwurfTeil, KREISE, lifecycleFarbe, firmaVerknuepfen, type Setze } fro
 import { Klappe, leiseKnopf, type Klappen } from './kontakt-klappe';
 import { useStimme } from '@/hooks/useStimme';
 import { BeanWahl } from './bean-teile';
+import { MailRueckmeldung } from '../brevo/MailRueckmeldung';
 import { AufgabenAkte, useAkteAufgaben } from '../aufgaben/AufgabenAkte';
 import { useTasks } from '@/context/TasksContext';
 import { aufgabeAnlegen } from '../aufgaben/hilfe';
@@ -142,6 +143,7 @@ export function KontaktLinks({ k, api, heute, ampel, setze, klappen, lifecycle, 
       <Klappe id="l-kontakt" i={1} klein titel="Kontakt" zu={klappen.istZu('l-kontakt')} umschalten={klappen.umschalten}>
         <div style={{ display: 'grid', gap: 2 }}>
           <EmailListe k={k} setze={setze} mail={mail} ampelPunkt={ampelPunkt(mail)} />
+          <MailRueckmeldung k={k} />
           {telefon
             ? <DatenZeile zeichen="☏" titel="Telefon" rechts={<><Kopieren text={telefon} was="Telefon" />{telHref && <a href={telHref} title={`Anrufen · ${tel?.grund ?? ''}`} style={{ ...leiseKnopf, textDecoration: 'none' }}>Anrufen ↗</a>}</>}>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>{ampelPunkt(tel)}{telefon}</span>

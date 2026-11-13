@@ -474,6 +474,9 @@ export interface BrevoLage {
   quelleOhneEinrichtung?: boolean;
   /** Prüfung 13.11. (B5): gemeinsames Stundenfenster aller schreibenden Aufrufe — nur Zahlen. */
   schreibBudget?: { grenze: number; genutzt: number; abgewiesen: number } | null;
+  /** Rückmeldungen zu versendeten Mails (13.11.) — nur Zahlen: Token gesetzt, Minuten seit dem letzten angenommenen Aufruf bzw. der letzten
+   *  verarbeiteten Rückmeldung (null: noch nie), wartende in der Schlange, abgelehnte Aufrufe (401) seit dem Start. */
+  rueckmeldung?: { eingerichtet: boolean; letzteVorMin: number | null; wartend: number; abgelehnt: number } | null;
 }
 
 /** Befund zu Brevo (rein): nicht eingerichtet → keiner (Schalter trotzdem an → gelb); Schlüssel abgelehnt → rot; letzter Erfolg > 3 h (oder noch nie, nach einem Fehlversuch) → gelb; sonst grün. */
@@ -492,7 +495,30 @@ export function brevoBefunde(l: BrevoLage | null | undefined): Befund[] {
     satz: l.zustand === 'abgelehnt' ? 'Brevo lehnt den API-Schlüssel ab — am Server neu hinterlegen (deploy/brevo-verbinden.sh)'
       : steht ? `Abgleich steht${l.zustand === 'pause' ? ' (Brevo bittet um Pause)' : ''} — die Markttraktion zeigt alte Brevo-Zahlen`
       : l.zustand === 'nie' ? 'Eingerichtet — der erste Abgleich läuft mit dem nächsten Takt' : 'Abgleich läuft stündlich (nur Summen je Tag)',
-  }, ...brevoGewonnenBefund(l.gewonnen), ...brevoAusgangBefund(l.ausgang), ...brevoBudgetBefund(l.schreibBudget)];
+  }, ...brevoGewonnenBefund(l.gewonnen), ...brevoAusgangBefund(l.ausgang), ...brevoBudgetBefund(l.schreibBudget), ...brevoRueckmeldungBefund(l.rueckmeldung)];
+}
+
+/** Ab so vielen abgelehnten Aufrufen (401) seit dem Start ist es rot — jemand probiert Tokens oder das Token in Brevo ist veraltet. */
+export const RM_ABGELEHNT_ROT = 20;
+
+/**
+ * Befund „Rückmeldungen“ (13.11., rein): kein Token → keiner; ≥ 20 abgelehnte Aufrufe → rot; eingerichtet, aber noch nie bzw. seit 7 Tagen nichts
+ * gekommen → gelb („Webhook in Brevo prüfen“); Schlange staut sich (> 500) → gelb; sonst grün. Nur Zahlen.
+ */
+export function brevoRueckmeldungBefund(r: BrevoLage['rueckmeldung']): Befund[] {
+  if (!r || !r.eingerichtet) return [];
+  const still = r.letzteVorMin === null || r.letzteVorMin > 7 * 24 * 60;
+  const stau = r.wartend > 500;
+  const ampel: Ampel = r.abgelehnt >= RM_ABGELEHNT_ROT ? 'rot' : still || stau ? 'gelb' : 'gruen';
+  const vor = r.letzteVorMin === null ? 'noch nie etwas angekommen' : `letzte vor ${r.letzteVorMin < 120 ? `${r.letzteVorMin} min` : r.letzteVorMin < 2880 ? `${Math.round(r.letzteVorMin / 60)} h` : `${Math.round(r.letzteVorMin / 1440)} Tagen`}`;
+  return [{
+    id: 'brevo-rueckmeldung', bereich: 'app', label: 'Brevo (Mail-Rückmeldungen)', ampel,
+    wert: `${vor}${r.wartend ? ` · ${r.wartend} wartend` : ''}${r.abgelehnt ? ` · ${r.abgelehnt} abgelehnt seit Start` : ''}`,
+    satz: ampel === 'rot' ? 'Viele Aufrufe mit falschem Token — Token in Brevo und am Server abgleichen (deploy/brevo-verbinden.sh); bleibt es, versucht jemand von außen'
+      : still ? 'Token gesetzt, aber seit 7 Tagen keine Rückmeldung von Brevo — Webhook in Brevo prüfen (Adresse, Ereignisse, Token)'
+      : stau ? 'Rückmeldungen stauen sich — der Takt arbeitet sie ab; bleibt es, Kartei/Bestand prüfen'
+      : 'Rückmeldungen kommen an (zugestellt, geöffnet, Rückläufer, Abmeldungen)',
+  }];
 }
 
 /** Befund „Schreib-Budget“ (Prüfung 13.11., B5, rein): nur wenn in diesem Fenster ein Schreibaufruf zurückgehalten wurde → gelb. */

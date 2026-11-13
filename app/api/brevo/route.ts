@@ -17,7 +17,8 @@ import { bauPruefen } from '@/lib/bau/pruefen';
 import { ladeKonten } from '@/lib/zugang/konten';
 import { imHaushaltDerInhaber } from '@/lib/zugang/inhaber';
 import { ladeCrm } from '@/lib/crm/speicher';
-import { brevoFehlt, brevoKonfiguriert } from '@/lib/brevo/konfig';
+import { brevoFehlt, brevoKonfig, brevoKonfiguriert } from '@/lib/brevo/konfig';
+import { rueckmeldungLage, rmAufrufe } from '@/lib/brevo/rueckmeldung-server';
 import { ladeBrevoStand, brevoAbgleichen, brevoAbgleichLaeuft, type BrevoTag } from '@/lib/brevo/abgleich';
 import { ladeBrevoEinstellungen, speichereBrevoEinstellungen } from '@/lib/brevo/einstellungen-server';
 import { brevoSchreibenAn } from '@/lib/brevo/api';
@@ -70,6 +71,8 @@ async function lageRoh() {
     ausgang: ausgangZaehler(await ladeAusgang().catch(() => ausgangLeer())),
     // Prüfung 13.11. (B5): das gemeinsame Stundenfenster aller schreibenden Aufrufe — nur Zahlen.
     schreibBudget: await schreibBudgetLesen(),
+    // Rückmeldungen zu versendeten Mails (13.11.) — nur Zähler je Art, Kontakte mit Rückmeldung, ohne Kontakt, wartend, letzte (Zeit + Art). Nie Adressen.
+    rueckmeldung: { ...(await rueckmeldungLage()), tokenGesetzt: !!brevoKonfig()?.webhookToken, abgelehnt: rmAufrufe().abgelehnt },
   };
 }
 
