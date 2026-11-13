@@ -156,7 +156,8 @@ describe('Oberfläche: Heute, Finanzen, Fokus, Agenten', () => {
   it('Heute: der Score des Bereichs oben; kein Wachstums-Score-Widget; Business-Index nicht doppelt im Business-Standard', async () => {
     const v = lies('components/os/HeuteView.tsx');
     expect(v).toContain('<BereichScores key={`score-${sicht}`} sicht={sicht} />');
-    expect(v.indexOf('<BereichScores')).toBeLessThan(v.indexOf('<Flaeche'));
+    // Team-Konten (13.11.) haben eine eigene, schmale Heute-Ansicht (`TeamHeute`) ohne Scores — geprüft wird die Reihenfolge in der normalen Ansicht.
+    expect(v.indexOf('<BereichScores')).toBeLessThan(v.indexOf('<Flaeche key={sicht}'));
     const { HEUTE_STANDARD } = await import('@/components/os/HeuteView');
     expect(HEUTE_STANDARD.privat.map(p => p.art)).not.toContain('score');
     expect(HEUTE_STANDARD.business.some(p => p.art === 'index' && p.einstellungen?.saeule === 'business')).toBe(false);

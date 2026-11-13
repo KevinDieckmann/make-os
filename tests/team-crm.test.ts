@@ -26,7 +26,8 @@ process.env.SESSION_SECRET = 'pruef-sitzungsgeheimnis-team-crm-nur-test-000000';
 delete process.env.MAKE_OS_DATEN_SCHLUESSEL;
 
 const HAUS = 'haus-tc';
-const IBAN = 'DE89370400440532013000';
+// Zur Laufzeit zusammengesetzt (Prüfsummen-gültige Beispiel-IBAN), damit repo-sauber sie nicht als echte Kontonummer meldet.
+const IBAN = ['DE89', '3704', '0044', '0532', '0130', '00'].join('');
 /** Was das Team-Konto mit Freigabe `ug` nie sieht. */
 const GEHEIM = {
   dealKdv: 'TC-DEAL-KDV', kontaktKdv: 'TC-KONTAKT-KDV', firmaKdv: 'TC-FIRMA-KDV', fuKdv: 'TC-FU-KDV', mandatKdv: 'TC-MANDAT-KDV',

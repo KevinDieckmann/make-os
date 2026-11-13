@@ -387,7 +387,7 @@ export async function terminBestaetigungAutomatisch(buchungId: string): Promise<
     });
     // Gemerkt wird nur ein gesendeter Versuch — eine abgelehnte (z. B. Vorlage inaktiv) darf nach dem Beheben bei einer Wiederaufnahme noch gehen.
     return { status: r.ok ? 200 : 409, body: r };
-  }, () => Date.now(), { merken: x => x.status === 200 });
+  }, () => Date.now(), { merken: x => x.status === 200, wer: s.person });
 }
 
 /** Fehler der Freigabe mit HTTP-Status und Zusatz für die Oberfläche (`konflikt`, `unbestaetigt`). */
