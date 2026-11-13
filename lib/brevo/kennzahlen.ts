@@ -13,7 +13,8 @@
 //          Erledigt-Zeitpunkt
 //   Typen  https://developers.brevo.com/reference/get-all-task-types — { id, title } (Email, Call, Meeting, Todo, Lunch, Deadline, LinkedIn)
 //   Kampagnen https://developers.brevo.com/reference/get-email-campaigns — sentDate, statistics.globalStats.{sent, unsubscriptions}
-//   Liste  https://developers.brevo.com/reference/get-list — uniqueSubscribers (Stand jetzt, keine Zeitreihe)
+//   Liste  https://developers.brevo.com/reference/get-list — Abonnenten-Zähler (Stand jetzt, keine Zeitreihe); Annahme: `totalSubscribers`
+//          = aktive Abonnenten (abgleich.ts)
 // Annahmen (im Code an der Stelle genannt): Abschlusstag eines Deals = `stage_updated_at`; Erledigt-Tag eines Tasks = `updatedAt`;
 // `amount` = Gesamtwert des Deals; Gesprächstag = `date` des erledigten Tasks.
 

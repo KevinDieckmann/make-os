@@ -4,6 +4,34 @@ Kevin 25.09.2026: „Das Ganze hier vorbereiten und später ein Update sauber
 planen — dann müssen wir nicht immer wieder hochladen. Dann haben wir einen
 Stand hier und einen Stand, der online ist.“
 
+## 13.11.2026 — Brevo Paket A: Kennzahlen aus Brevo holen (nur lokal — Branch `brevo`; Plan BREVO_PLAN.md 1, 2, 4, 10)
+
+Kevin 13.11.: Brevo ist das CRM — MAKE OS holt NUR Kennzahlen (Summen je Tag, keine Personen, keine Namen, keine Inhalte). Paket A legt die
+Leitung und den Speicher; die Markttraktion-Seite, Schalter und Heads folgen in Paket B, der Webhook „Deal gewonnen“ in C.
+
+- **Leitung** `lib/brevo/`: `konfig.ts` (Umgebung `BREVO_API_KEY`, `BREVO_WEBHOOK_TOKEN` — ohne Schlüssel ist alles aus, eine leere Instanz startet
+  sauber), `api.ts` (EINE Stelle für api.brevo.com: nur GET, Schlüssel nur im Kopf, keine Umleitungen, Budget 60 Anfragen je Lauf, Seiten 50 × höchstens 20,
+  429 → Pause nach `x-sib-ratelimit-reset`), `abgleich.ts` (rechnet sofort in Summen, Bestand `brevo-kennzahlen`, 400 Tage), `takt.ts` (stündlich im
+  `/api/zoe/takt`, nie in einer Pause, nie mit abgelehntem Schlüssel), `kennzahlen.ts` (rein: dieselben Kennungen wie lib/crm/kennzahlen.ts, Fehlendes
+  `null` MIT Grund), `einstellungen(.ts|-server.ts)` (Bestand `brevo-einstellungen`: Pipeline, Stufe → Kategorie offen/Erstgespräch/SQL/Angebot/gewonnen/
+  verloren + Quote, Herkunfts-Feld, Gesprächs-Typen, Newsletter-/Anfragen-Liste, Brevo-Nutzer → Konto), `lage.ts` (HOI).
+- **Route** `/api/brevo` (Register `modul:markttraktion`): GET Haushalt des Inhabers; POST `abgleichen` (Person im Haushalt, Bau-Kennung, nicht eingerichtet
+  → 409 mit dem NAMEN der fehlenden Variable); POST `einstellungen` nur ein Inhaber per Sitzung (Dienstweg 401), Stand → 409. Nie der Schlüssel in einer Antwort.
+- **Recht:** Speicher-Register (`brevo-kennzahlen` ohne Personenbezug, `brevo-einstellungen` mit Angaben, Kategorie Beschäftigte), Empfänger `brevo`
+  (Auftragsverarbeiter, Garantie „zu prüfen“ — Sitz/Speicherort im AVV nicht belegt, archiviert bis eingerichtet), VVT `vv-brevo` (nachgetragen, sobald
+  eingerichtet), Konto löschen nimmt das Konto aus der Nutzer-Zuordnung. HOI-Befund „Brevo (Kennzahlen)“: rot bei abgelehntem Schlüssel, gelb ohne Erfolg
+  seit 3 h, sonst grün; nicht eingerichtet → kein Befund.
+- **Einrichten (Kevin, erst nach Upload-Freigabe):** in Brevo › Einstellungen › SMTP & API einen API-Schlüssel anlegen (Name z. B. „MAKE OS Kennzahlen“) →
+  `ssh -t make@<server> sudo bash /srv/make-os/app/deploy/brevo-verbinden.sh` (fragt den Schlüssel verdeckt, erzeugt das Webhook-Token, startet app und
+  arbeiter neu; `--entfernen` nimmt beides wieder heraus) → Einstellungen speichern (Pipeline wählen, Stufen zuordnen; bis Paket B über
+  `POST /api/brevo { aktion: 'einstellungen' }`) → „Abgleichen“. Vorher den AVV mit Brevo ablegen (System › Datenschutz › Empfänger).
+- **Kennzahlen:** aus Brevo kommen sql_30, erstgespraeche, pipeline, umsatz_ziel, zyklus, haengt_wert, ohne_schritt, win_rate, followup_puenktlich,
+  ueberfaellig, gespraeche, anfragen_90, newsletter_netto (erst nach 30 Tagen eigener Messung), abmeldequote, marketing_anteil. Immer `null`: power_hours,
+  motor_gesendet, motor_antworten (gibt es in Brevo nicht). Deal-Kennzahlen bleiben `null`, bis Pipeline und Stufen zugeordnet sind.
+- **Tests:** `tests/brevo-{kern,abgleich,route}.test.ts`, Fake `tests/fixtures/brevo-fake.ts`; HOI-Befund in `tests/hoi-lage.test.ts`.
+- **Rückweg:** nur neue Bestände, neue Route, neue optionale Felder (`InnenLage.brevo`) und ein weiterer Empfänger/VVT-Eintrag — der alte Stand lässt sie liegen.
+  Der nachgetragene Empfänger und `vv-brevo` bleiben im Bestand stehen (archiviert bzw. ohne Wirkung).
+
 ## 10.11.2026 — Ausrollen räumt vor dem Laden auf (Branch `website-upload`, nur `deploy/ausrollen.sh`)
 Das Ausrollen von 1e770ecd scheiterte beim Entpacken des neuen Bilds („no space left on device“, 2 GB frei); gezogen war der Stand schon, die
 App lief mit dem alten Bild weiter. Kevin hat von Hand aufgeräumt (`aktuell` zurück auf das laufende Bild, verwaiste Bilder weg → 17 GB frei).
