@@ -111,6 +111,7 @@ const HINTER_BETREIBER: HinterBetreiber[] = [
   { datei: 'components/os/kalender/google-verbinden.ts', text: 'GOOGLE_CLIENT_ID', tor: 'betreiber === true ? GOOGLE_NICHT_EINGERICHTET', grund: 'Umgebungswerte nur in der Betreiber-Instanz (`googleNichtEingerichtet`; die Karte zeigt sie nur mit `betreiber`)' },
   { datei: 'components/os/whatsapp/WhatsappKarte.tsx', text: '*', tor: 'useBetreiber', grund: 'Skript und Umgebungswerte nur in der Betreiber-Instanz (Anleitung, Freigabe, Schlüssel erneuern)' },
   { datei: 'components/os/zoe-whatsapp/ZoeWhatsappKarte.tsx', text: 'deploy/zoe-whatsapp-verbinden.sh', tor: 'useBetreiber() === true', grund: 'Skript nur in der Betreiber-Instanz' },
+  { datei: 'components/os/brevo/BrevoKarte.tsx', text: 'deploy/brevo-verbinden.sh', tor: 'useBetreiber() === true', grund: 'Skript nur in der Betreiber-Instanz (einrichten, Schlüssel erneuern) — sonst `BETREIBER_RICHTET_EIN`' },
 ];
 /** Treffer, die kein Betreiber-Wissen sind (Adresse ohne Anzeige, Dateiformat, die Regel selbst) — nur mit Grund. */
 const KEIN_BETREIBER_TEXT: { datei: string; text: string; grund: string }[] = [

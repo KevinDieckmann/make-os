@@ -974,8 +974,14 @@ const REGISTER_EINTRAEGE: readonly SpeicherEintrag[] = [
   mit(H('brevo-einstellungen', 'Einstellungen der Brevo-Anbindung (je Instanz, schreibt nur ein Inhaber): Pipeline, Zuordnung der Brevo-Stufen zu unseren Kategorien mit Quote, Herkunfts-Feld und Marketing-Werte, Gesprächs-Task-Typen, Listen-Kennungen, CRM-Quelle und die Zuordnung Brevo-Nutzer (Kennung) → Konto (Speichername) — nur Kennungen, keine Namen oder Adressen.'), {
     rechtsgrundlage: 'Art. 6 Abs. 1 lit. b/f DSGVO (Beschäftigtendaten: § 26 BDSG) — Zuordnung der eigenen Brevo-Nutzer zu den Konten für Kennzahlen je Person; Dritte kommen nicht vor',
     art15: 'Konten des Haushalts sehen die Zuordnung unter Markttraktion (GET /api/brevo); Konto löschen nimmt das Konto aus der Zuordnung (kontoLoeschen › einstellungenOhneKonto)',
-    loeschfrist: 'bis der Inhaber die Zuordnung ändert bzw. die Brevo-Anbindung entfernt (deploy/brevo-verbinden.sh --entfernen lässt den Bestand stehen; Löschen von Hand)',
+    loeschfrist: 'bis der Inhaber die Zuordnung ändert bzw. die Brevo-Anbindung entfernt (das Entfernen der Anbindung am Server lässt den Bestand stehen; Löschen von Hand)',
     kategorie: ['beschaeftigte'],
+  }),
+  // Brevo Paket C (13.11., lib/brevo/gewonnen-server.ts): Karten „Neuer Kunde: Projekt starten“ — bis zum Klick die EINZIGE Stelle mit Firma/Kontakt des Deals.
+  mit(E('brevo-gewonnen--*', 'Karten „Neuer Kunde: Projekt starten“ je Haushalt: je gewonnenem Brevo-Deal Deal-Kennung, Stufe, Deal-Name, Betrag, Firma (Name, Webseite, Adresse, Brevo-Kennung), Ansprechpartner (Name, E-Mail, Telefon, Position), zuständiges Konto, Status und nach dem Start die Kennungen von Mandat/Firma/Kontakt/Projekt; dazu `gesehen` (nur Deal-Kennungen → Stufe), Abgleich-Zustand und Zähler. Art. 17: Karten, die die Person nennen, raus (lib/crm/person-weitere.ts).'), {
+    rechtsgrundlage: 'Art. 6 Abs. 1 lit. b DSGVO — Durchführung des gewonnenen Auftrags (Projekt, Mandat, Fulfillment); die Daten kommen aus dem eigenen CRM (Brevo), Art. 14 ist dort erfüllt',
+    art15: 'Kontakt-Auskunft (Art. 15) zählt die Karten, die die Person nennen (weitere Speicher); Konten des Haushalts sehen die Karten unter Markttraktion (GET /api/brevo/gewonnen, „nur Business“ nur die eigenen)',
+    loeschfrist: 'offene Karten bis „Projekt starten“ oder „Verwerfen“; entschiedene Karten 90 Tage nach der letzten Änderung (fallen beim nächsten Abgleich heraus, `entschiedeneAufraeumen`); Art. 17 sofort; `gesehen` (nur Kennungen) bleibt',
   }),
   K('finanzchef-einstellung', 'Einstellungen des Finanzchefs.'),
   K('performance--*', 'Wachstums-Score je Person (Zahlen) — Altbestand, wird seit 21.10. nicht mehr geschrieben.'),
@@ -1036,7 +1042,7 @@ const IN_BUSINESS: readonly string[] = [
   'buchungs-regeln--*',
   // Kartei-Pflicht und Markttraktion (die Kartei selbst steht unter GEMISCHT — Entscheidungsfrage 2 im Plan)
   'crm-import-konflikte', 'crm-import-laeufe--*', 'crm-sperrliste--*', 'crm-loeschprotokoll', 'kennung-alias--*', 'datenschutz-migration',
-  'netzwerk', 'kunden', 'stammdaten', 'prospects', 'crm-signale', 'crm-scoring', 'kampagnen-vorlagen--*', 'event-vorlagen--*', 'markttraktion-planung--*', 'social--*', 'social-verbindungen--*', 'social-lauf--*', 'social-linkedin-zustand', 'social-instagram-zustand', 'social-medien-links', 'social-community--*', 'social-werkstatt--*', 'produkt-treppe--*', 'traktion-verlauf', 'brevo-kennzahlen', 'brevo-einstellungen', 'uebergabe-journal--*', 'events-geloescht',
+  'netzwerk', 'kunden', 'stammdaten', 'prospects', 'crm-signale', 'crm-scoring', 'kampagnen-vorlagen--*', 'event-vorlagen--*', 'markttraktion-planung--*', 'social--*', 'social-verbindungen--*', 'social-lauf--*', 'social-linkedin-zustand', 'social-instagram-zustand', 'social-medien-links', 'social-community--*', 'social-werkstatt--*', 'produkt-treppe--*', 'traktion-verlauf', 'brevo-kennzahlen', 'brevo-einstellungen', 'brevo-gewonnen--*', 'uebergabe-journal--*', 'events-geloescht',
   'netzwerken-erfassungen--*', 'visitenkarten--*', 'buchung--*', 'angebot-formular--*', 'vertrag-vorlagen--*', 'vertraege--*', 'check-sitzungen', 'check-einstellungen', 'newsletter-anmeldungen', 'website-eingang', 'newsletter-einstellungen', 'kontaktformular-einstellungen', 'bausteine-einstellungen', 'website-inhalt', 'baustein-bestellungen', 'head-*', 'heads-replay-*', 'content-entwuerfe', 'delegation-runde',
   // Wissen der Business-Heads, Fokus · Business je Haushalt und je Person (10.10.)
   'agenten-wissen--*', 'fokus-business--*', 'fokus-eigen-business--*',
