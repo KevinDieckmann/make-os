@@ -42,6 +42,7 @@ export const NEUIGKEITEN: readonly Neuigkeit[] = [
         { text: 'Unter Einstellungen › Verbindungen gibt es die Brevo-Karte: Stand, „Jetzt abgleichen“ und die Zuordnung der Stufen, Listen und Nutzer. Den Schalter „CRM in Brevo“ stellt nur der Inhaber um.', bereich: 'business', weg: WEG.verbindungen() },
         { text: 'Steht der Schalter auf Brevo, ist die Markttraktion eine Kennzahlen-Seite mit Überblick und Events. Kontakte, Deals, Angebote, Follow-ups und Netzwerken laufen dann in Brevo — nichts davon wird hier gelöscht, und alte Links führen mit einem Hinweis zur Kennzahlen-Seite.', bereich: 'business', weg: WEG.markttraktion() },
         { text: '„Verbesserung planen“: Steht eine Kennzahl auf Rot oder Gelb, wird daraus mit einem Klick eine Aufgabe, ein Meilenstein oder ein Ziel. Die Kachel zeigt, wie viele Maßnahmen schon offen sind.', bereich: 'business', weg: WEG.markttraktion() },
+        { text: 'Neue Kunden: Wird ein Deal in Brevo gewonnen, erscheint im Überblick der Markttraktion die Karte „Neuer Kunde“, und die Glocke sagt Bescheid. Mit „Projekt starten“ entstehen Firma, Ansprechperson, Mandat, Projekt und — wenn ein passendes Produkt hinterlegt ist — der Fulfillment-Fall. Nichts davon passiert ohne den Klick.', bereich: 'business', weg: WEG.markttraktion() },
       ] },
       { art: 'besser', punkte: [
         { text: 'Die Heads für Sales, Marketing und Events arbeiten mit Brevo nur noch mit Kennzahlen: Sie schlagen je roter oder gelber Kennzahl eine Verbesserung vor und sehen dabei keine Personen.', bereich: 'business' },
