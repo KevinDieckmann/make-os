@@ -30,6 +30,7 @@ import { kontenDesHaushalts } from '@/lib/make-one/team-speicher';
 import { ladeEinstellungen } from '@/lib/kalender/einstellungen';
 import { personImHaushaltDesInhabers } from '@/lib/zugang/haushalt-inhaber';
 import { businessHaushaltFuer } from '@/lib/zugang/konto-sicht-server';
+import { istBrevoAktiv, LAEUFT_IN_BREVO } from '@/lib/brevo/quelle-server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -88,6 +89,8 @@ export async function POST(req: Request) {
     return r.ok ? NextResponse.json(r) : fehler(r.fehler, r.status);
   }
   if (body.aktion !== undefined && body.aktion !== 'erfassen') return fehler('aktion: erfassen, danke-raus oder danke-verzicht.', 400);
+  // Brevo (13.11., Paket B): Netzwerken läuft in Brevo — neue Erfassungen → 409; Bestehendes (Danke-Mails oben) bleibt bedienbar.
+  if (await istBrevoAktiv()) return fehler(LAEUFT_IN_BREVO, 409, { brevo: true });
 
   // Stellschraube „Nachfassen nach einem Event“ (22.10.): fehlt die Frist im Körper, gilt sie (lib/crm/stellschrauben.ts); nicht lesbar → Vorgabe.
   const nachfass = await import('@/lib/crm/speicher').then(async m => (await import('@/lib/crm/stellschrauben')).nachfassWerktage((await m.ladeCrm()).wertelisten)).catch(() => undefined);

@@ -1,0 +1,183 @@
+// Brevo Paket B (13.11.) — Markttraktion aus Brevo. Wächter:
+//  · Ohne Schalter (Vorgabe `make`) ist der Traktions-Index genau der bisherige — keine Brevo-Werte, alle Kennzahlen, die Grundlage bleibt.
+//  · Mit Schalter: die Brevo-Kennungen tragen die Tageswerte aus Brevo, Kartei-Kennzahlen (`BREVO_FAELLT_WEG`) und die Grundlage fehlen.
+//  · Neue Angebote und neue Netzwerken-Erfassungen → 409 „läuft jetzt in Brevo“; Bestehendes bleibt lesbar/bedienbar.
+//  · Sicht: Konten „nur Business“ und „operativ“ sehen die Kennzahlen, ein fremder Haushalt nichts.
+//  · Navigation unter `brevo`: nur Überblick und Events, alte Adressen landen auf der Kennzahlen-Seite mit Hinweis.
+// Erfundene Daten, kein Netz.
+import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from 'vitest';
+import { rmSync, readdirSync } from 'node:fs';
+import path from 'node:path';
+import { leererBestand } from '../lib/crm/speicher';
+import { traktionsIndex, TRAKTION_KENNZAHLEN, GRUNDLAGE } from '../lib/crm/traktion-index';
+import { BREVO_FAELLT_WEG, BREVO_IM_INDEX, brevoVerlaufMischen, brevoStandText, type BrevoQuelle } from '../lib/brevo/traktion';
+import type { Kontakt } from '../lib/make-one/crm';
+
+// Datenordner VOR allen Imports (local-db liest ihn beim Laden).
+const ordner = await vi.hoisted(async () => {
+  const fs = await import('node:fs'); const os = await import('node:os'); const p = await import('node:path');
+  const o = fs.mkdtempSync(p.join(os.tmpdir(), 'make-os-brevo-mt-'));
+  Object.assign(process.env, {
+    MAKE_OS_DATEN_DIR: o, MAKE_OS_KEY: 'pruef-schluessel-brevo-mt', MAKE_OS_EMBEDDINGS: 'aus', MAKE_OS_DOKU_WURZEL: 'aus',
+    MAKE_OS_BRAIN_INDEX: p.join(o, 'brain-index.sqlite'), MAKE_VAULT_DIR: p.join(o, 'vault'), NEXT_PUBLIC_MAKE_BAU: '',
+  });
+  delete process.env.MAKE_OS_DATEN_SCHLUESSEL;
+  delete process.env.ANTHROPIC_API_KEY;
+  return o;
+});
+
+
+const HEUTE = '2026-11-13';
+const tagVor = (i: number) => { const d = new Date(`${HEUTE}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - i); return d.toISOString().slice(0, 10); };
+const k = (id: string, x: Partial<Kontakt> = {}): Kontakt => ({ id: `c-${id}`, vorname: id, nachname: 'Beispiel', eignung: '', prio: '', stufe: 'neu', aktivitaeten: [], importiertAm: '2026-08-01', geaendertAm: '2026-08-01', ...x });
+const gespraech = (i: number) => ({ am: `${tagVor(i)}T09:00:00.000Z`, art: 'gespraech' as const, von: 'kevin' as const, text: 'Gespräch' });
+const KONTAKTE = [k('a', { aktivitaeten: [gespraech(1), gespraech(3)] }), k('b', { aktivitaeten: [gespraech(2)] })];
+
+/** Ein Tag aus Brevo — alle Kennungen gesetzt, Quoten als Anteil (0–1) wie Brevo sie liefert. */
+const brevoTag = (am: string, sql = 7) => ({
+  am,
+  werte: { sql_30: sql, erstgespraeche: 9, umsatz_ziel: 80, zyklus: 40, haengt_wert: 5, ohne_schritt: 1, win_rate: 30, followup_puenktlich: 90, ueberfaellig: 0,
+    gespraeche: 20, anfragen_90: 12, newsletter_netto: 4, abmeldequote: 0.002, marketing_anteil: 0.4 } as Record<string, number | null>,
+  gruende: {}, quellen: { sql_30: 'Brevo · Deals' },
+});
+const quelle = (tage = [brevoTag(tagVor(1), 5), brevoTag(HEUTE, 7)]): BrevoQuelle => ({ tage, zustand: 'ok', letzterErfolg: `${HEUTE}T08:30:00.000Z` });
+const alleIds = (pi: ReturnType<typeof traktionsIndex>) => pi.saeulen.flatMap(s => s.kennzahlen.map(x => x.id));
+const kz = (pi: ReturnType<typeof traktionsIndex>, id: string) => pi.saeulen.flatMap(s => s.kennzahlen).find(x => x.id === id);
+
+describe('Traktions-Index mit und ohne Brevo (rein)', () => {
+  it('ohne Schalter: genau der bisherige Index — alle Kennzahlen, Grundlage da, keine Brevo-Quelle', () => {
+    const ohne = traktionsIndex({ kontakte: KONTAKTE, crm: leererBestand(), heute: HEUTE });
+    const auchOhne = traktionsIndex({ kontakte: KONTAKTE, crm: leererBestand(), heute: HEUTE, brevo: undefined });
+    expect(JSON.stringify(auchOhne)).toBe(JSON.stringify(ohne));
+    expect(alleIds(ohne).sort()).toEqual(TRAKTION_KENNZAHLEN.map(x => x.id).sort());
+    expect(ohne.saeulen.map(s => s.id)).toContain('grundlage');
+    expect(JSON.stringify(ohne)).not.toContain('aus Brevo');
+    expect(kz(ohne, 'gespraeche')?.wert).toBe(3);
+  });
+
+  it('mit Schalter: Brevo-Werte (Quoten in Prozent), Kartei-Kennzahlen und Grundlage fallen weg', () => {
+    const pi = traktionsIndex({ kontakte: KONTAKTE, crm: leererBestand(), heute: HEUTE, brevo: quelle() });
+    const ids = alleIds(pi);
+    for (const id of BREVO_FAELLT_WEG) expect(ids, id).not.toContain(id);
+    for (const id of GRUNDLAGE) expect(ids, id).not.toContain(id);
+    expect(pi.saeulen.map(s => s.id)).not.toContain('grundlage');
+    for (const id of BREVO_IM_INDEX) expect(ids, id).toContain(id);
+    expect(kz(pi, 'sql_30')).toMatchObject({ wert: 7 });
+    expect(kz(pi, 'gespraeche')).toMatchObject({ wert: 20 });               // Brevo, nicht die 3 Gespräche der Kartei
+    expect(kz(pi, 'marketing_anteil')?.wert).toBeCloseTo(40);
+    expect(kz(pi, 'abmeldequote')?.wert).toBeCloseTo(0.2);
+    expect(kz(pi, 'sql_30')?.quelle).toMatch(/^aus Brevo · Stand 13\.11\. 09:30/);
+    expect(kz(pi, 'sql_30')?.details).toEqual([]);                       // keine Personen, keine Deals aus der Kartei
+    expect(pi.index).not.toBeNull();
+  });
+
+  it('mit Schalter, noch kein Abgleich: grau mit Grund, nie eine erfundene Null', () => {
+    const pi = traktionsIndex({ kontakte: KONTAKTE, crm: leererBestand(), heute: HEUTE, brevo: { tage: [], zustand: 'nie' } });
+    for (const id of BREVO_IM_INDEX) {
+      const x = kz(pi, id);
+      expect(x?.ampel, id).toBe('grau');
+      expect(x?.quelle, id).toBe('Noch kein Abgleich mit Brevo');
+    }
+    expect(brevoStandText(undefined)).toBe('noch kein Abgleich');
+  });
+
+  it('Verlauf je Kennzahl aus den Brevo-Tagen (im Fenster, Index nicht erfunden)', () => {
+    const v = brevoVerlaufMischen([{ tag: tagVor(1), index: 50, saeulen: {}, werte: { sql_30: 2 } }], quelle([brevoTag(tagVor(5), 1), brevoTag(tagVor(1), 5), brevoTag(HEUTE, 7)]));
+    expect(v.map(p => p.tag)).toEqual([tagVor(1), HEUTE]);
+    expect(v[0]).toMatchObject({ index: 50, werte: { sql_30: 5 } });
+    expect(v[1]).toMatchObject({ index: null, werte: { sql_30: 7 } });
+    expect(v[1].werte.marketing_anteil).toBeCloseTo(40);
+  });
+});
+
+// ── Routen ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+const HAUS = 'haus-brevo';
+const konto = (id: string, speicher: string, rolle: 'inhaber' | 'mitglied', extra: Record<string, unknown> = {}) =>
+  ({ id, speicher, email: `${speicher}@example.invalid`, name: `${speicher[0].toUpperCase()}${speicher.slice(1)} Beispiel`, rolle, hash: 'x', salz: 'y', angelegt: '2026-01-01', teilt: { gesundheit: [] }, ...extra });
+const KONTEN = [
+  konto('k1', 'inhaberin', 'inhaber', { haushalt: HAUS }),
+  konto('k2', 'partner', 'mitglied', { haushalt: HAUS, finanzRecht: 'business' }),
+  konto('k3', 'vertrieb', 'mitglied', { haushalt: HAUS, finanzRecht: 'business', operativ: true }),
+  konto('k4', 'fremd', 'mitglied', { haushalt: 'anderes-haus' }),
+];
+type H = (r: Request, ctx?: unknown) => Promise<Response>;
+const rufe = async (h: H, pfad: string, person: string, method = 'GET', body?: unknown) => {
+  const r = await h(new Request(`http://test${pfad}`, { method, headers: { 'content-type': 'application/json', 'x-make-user': person }, ...(body !== undefined ? { body: JSON.stringify(body) } : {}) }), { params: Promise.resolve({}) });
+  return { status: r.status, text: await r.text() };
+};
+
+let db: typeof import('@/lib/store/local-db');
+let memo: typeof import('@/lib/store/memo');
+const brevoAn = async () => {
+  await db.saveJson('brevo-einstellungen', { stufen: {}, marketingWerte: [], gespraechTypen: [], crmQuelle: 'brevo', nutzer: {} });
+  await db.saveJson('brevo-kennzahlen', { tage: { [HEUTE]: { ...brevoTag(HEUTE), roh: {} } }, zustand: 'ok', fehlversuche: 0, letzterErfolg: `${HEUTE}T08:30:00.000Z` });
+};
+
+beforeAll(async () => {
+  db = await import('@/lib/store/local-db');
+  memo = await import('@/lib/store/memo');
+});
+beforeEach(async () => {
+  for (const f of readdirSync(ordner)) rmSync(path.join(ordner, f), { recursive: true, force: true });
+  db.leseCacheLeeren();
+  memo.memoLeeren?.();
+  await db.saveJson('konten', { konten: KONTEN, einladungen: [] });
+  await db.saveJson('kontakte', { kontakte: KONTAKTE });
+});
+afterAll(async () => {
+  await (await import('@/lib/store/leseprotokoll')).leseprotokollWarten().catch(() => {});
+  rmSync(ordner, { recursive: true, force: true, maxRetries: 3 });
+});
+
+describe('Neues entsteht in Brevo — 409', () => {
+  it('Angebot: ohne Schalter wie bisher, mit Schalter neues Angebot und neue Version → 409, nichts gespeichert', async () => {
+    const { POST } = await import('../app/api/crm/angebot/route');
+    const vorher = await rufe(POST as H, '/api/crm/angebot', 'inhaberin', 'POST', { aktion: 'speichern', felder: { titel: 'Beispiel' } });
+    expect(vorher.status).not.toBe(409);
+    await brevoAn();
+    const neu = await rufe(POST as H, '/api/crm/angebot', 'inhaberin', 'POST', { aktion: 'speichern', felder: { titel: 'Beispiel zwei' } });
+    expect(neu.status).toBe(409);
+    expect(JSON.parse(neu.text)).toMatchObject({ brevo: true, fehler: expect.stringContaining('läuft jetzt in Brevo') });
+    const version = await rufe(POST as H, '/api/crm/angebot', 'inhaberin', 'POST', { aktion: 'version', id: 'ang-gibt-es-nicht' });
+    expect(version.status).toBe(409);
+    const crm = await db.loadJson<{ angebote?: { titel?: string }[] }>('crm');
+    expect((crm?.angebote ?? []).some(a => a.titel === 'Beispiel zwei')).toBe(false);
+  });
+
+  it('Netzwerken: neue Erfassung → 409, Danke-Mails bestehender Erfassungen bleiben bedienbar', async () => {
+    const { POST } = await import('../app/api/netzwerken/route');
+    await brevoAn();
+    const r = await rufe(POST as H, '/api/netzwerken', 'inhaberin', 'POST', { aktion: 'erfassen', id: 'egal' });
+    expect(r.status).toBe(409);
+    expect(JSON.parse(r.text)).toMatchObject({ brevo: true });
+    const danke = await rufe(POST as H, '/api/netzwerken', 'inhaberin', 'POST', { aktion: 'danke-raus', eventId: 'ev-x', kontaktId: 'kaputt' });
+    expect(danke.status).toBe(400);                                     // geprüft wie bisher, nicht „läuft in Brevo“
+  });
+});
+
+describe('Sicht: wer sieht die Kennzahlen aus Brevo', () => {
+  it('ohne Schalter: Antwort wie bisher (crmQuelle make, kein brevo-Feld)', async () => {
+    const { GET } = await import('../app/api/crm/traktion/route');
+    const r = await rufe(GET as H, '/api/crm/traktion', 'inhaberin');
+    expect(r.status).toBe(200);
+    const j = JSON.parse(r.text);
+    expect(j.crmQuelle).toBe('make');
+    expect(j.brevo).toBeUndefined();
+  });
+
+  it('mit Schalter: Inhaberin, „nur Business“ und „operativ“ sehen die Brevo-Kennzahlen; fremder Haushalt nichts', async () => {
+    await brevoAn();
+    const { GET } = await import('../app/api/crm/traktion/route');
+    for (const p of ['inhaberin', 'partner', 'vertrieb']) {
+      const r = await rufe(GET as H, '/api/crm/traktion', p);
+      expect(r.status, p).toBe(200);
+      const j = JSON.parse(r.text);
+      expect(j.crmQuelle, p).toBe('brevo');
+      expect(j.brevo, p).toMatchObject({ link: 'https://app.brevo.com', zustand: 'ok' });
+      expect(r.text, p).toContain('aus Brevo');
+    }
+    const fremd = await rufe(GET as H, '/api/crm/traktion', 'fremd');
+    expect(fremd.status).toBe(403);
+    expect(fremd.text).not.toContain('Brevo');
+  });
+});

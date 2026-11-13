@@ -35,6 +35,7 @@ import { wochenScoreboard, verlaufEintrag, verlaufFortschreiben, verlaufSeit, gl
 import { ladeStand as ladeTelegram, chatsFuerPerson, telegramKonfiguriert } from '@/lib/telegram';
 import { botenKanalFuer, botenEingerichtet } from '@/lib/zoe/an-person';
 import { planWochenziele } from '@/lib/crm/planung-server';
+import { brevoVerlaufMischen, BREVO_LINK } from '@/lib/brevo/traktion';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -90,7 +91,7 @@ export async function GET(req: Request) {
   const [verlauf, tg, indexVerlauf, bote, boteDa, plan] = await Promise.all([
     schnappschuss(verlaufEintrag(t, heute, jePersonSieben(kontakte, crm, heute)), heute),
     ladeTelegram().catch(() => null),
-    fortschreiben('traktion-index', datei, index, heute, kontakte.length > 0),
+    fortschreiben('traktion-index', datei, index, heute, kontakte.length > 0 || !!quellen.brevo?.tage.length),
     // 7.3 (08.10.): der EINE Sendeweg (`anPersonMelden`: ZOE auf WhatsApp, sonst Telegram) — die Karte nennt den Kanal der Person.
     botenKanalFuer(ich).catch(() => null),
     botenEingerichtet().catch(() => false),
@@ -105,7 +106,11 @@ export async function GET(req: Request) {
     fluss: flussAusCrm(crm, heute),
     teamFeed: teamFeed(kontakte, crm, new Date(Date.now() - 14 * 864e5).toISOString(), 14),
     traktion: t,
-    index, indexVerlauf,
+    index,
+    // Brevo (13.11., Paket B): der Verlauf je Kennzahl aus den Brevo-Tagen; ohne Schalter unverändert.
+    indexVerlauf: quellen.brevo ? { ...indexVerlauf, verlauf: brevoVerlaufMischen(indexVerlauf.verlauf, quellen.brevo) } : indexVerlauf,
+    crmQuelle: quellen.brevo ? 'brevo' : 'make',
+    ...(quellen.brevo ? { brevo: { letzterErfolg: quellen.brevo.letzterErfolg ?? null, zustand: quellen.brevo.zustand ?? 'nie', tage: quellen.brevo.tage.length, link: BREVO_LINK } } : {}),
     verlauf,
     scoreboard: wochenScoreboard(kontakte, crm, heute, 8, plan),
     planWoche: plan,
