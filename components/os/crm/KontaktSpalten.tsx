@@ -27,6 +27,7 @@ import { OFFENE_STUFEN, STUFEN, dealWertText } from '@/lib/crm/pipeline';
 import { faellige, FOLLOWUP_ARTEN } from '@/lib/crm/followup';
 import { ANRUF_ERGEBNISSE, ERGEBNIS_KURZ, followupAnker } from '@/lib/crm/aktivitaeten';
 import { MeetingNeu } from './kontakt/aktivitaeten-teile';
+import { VorlageSenden } from './kontakt/VorlageSenden';
 import { TermineAkte } from '../kalender/TermineAkte';
 import { LIFECYCLE_WAHL, LIFECYCLE_LABEL, LIFECYCLE_KURZ, type LifecyclePhase } from '@/lib/crm/lifecycle';
 import type { BeanErgebnis } from '@/lib/crm/bean';
@@ -301,7 +302,9 @@ export function EmailAktion({ k, api, mailOk, mailHref, onFertig }: { k: Kontakt
         {/* Knopf sperrt sich bis zur Antwort — ein Doppelklick ergibt nicht zwei Aktivitäten. */}
         {k.email && <Knopf leise onClick={async () => { try { const r = await api.aktivitaet({ id: k.id, art: 'mail' }); if (r.kontakt) onFertig('Mail festgehalten.'); } catch { /* Hinweis kommt aus api */ } }}>Mail ist raus — festhalten</Knopf>}
       </Fuss>
-      <Hinweis>{mailHref ? 'MAKE OS verschickt nichts — die Mail geht aus deinem eigenen Programm.' : 'Mail ist für diese Person nicht freigegeben (Ampel) oder es fehlt die Adresse — den Entwurf nur im persönlichen Gespräch nutzen.'}</Hinweis>
+      {/* Aus einer Brevo-Vorlage (13.11. spät): der Server prüft Ampel, Werbesperre, Art. 18 und Vorlage — hier nur der Weg dorthin. */}
+      {k.email && <VorlageSenden k={k} api={api} onFertig={onFertig} />}
+      <Hinweis>{mailHref ? 'Der Entwurf geht aus deinem eigenen Programm; aus einer Brevo-Vorlage sendet MAKE OS nur nach deiner Rückfrage.' : 'Mail ist für diese Person nicht freigegeben (Ampel) oder es fehlt die Adresse — den Entwurf nur im persönlichen Gespräch nutzen.'}</Hinweis>
     </>
   );
 }

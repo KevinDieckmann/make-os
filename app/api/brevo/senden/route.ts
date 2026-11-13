@@ -12,7 +12,7 @@ import { bauPruefen } from '@/lib/bau/pruefen';
 import { kontoSichtLaden } from '@/lib/zugang/konto-sicht-server';
 import { einmalig } from '@/lib/store/anfragen';
 import { sendenPruefen, vorlageSenden } from '@/lib/brevo/senden-server';
-import { brauchtAnwaltBestaetigung } from '@/lib/brevo/vorlagen';
+import { brauchtAnwaltBestaetigung, paramNamen } from '@/lib/brevo/vorlagen';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -41,6 +41,8 @@ export async function POST(req: Request) {
       ok: true, an: `${g.kontakt.vorname ?? ''} ${g.kontakt.nachname ?? ''}`.trim(), email: g.kontakt.email,
       vorlage: { id: g.vorlage.id, name: g.vorlage.name, kuerzel: g.vorlage.kuerzel, betreff: g.vorlage.betreff },
       anwalt: brauchtAnwaltBestaetigung(g.vorlage), ampel: { farbe: g.ampel.farbe, grund: g.ampel.grund },
+      // Platzhalter der Vorlage (`params.*`) und die Vorbelegung aus der Akte — die Rückfrage zeigt sie zum Prüfen/Ändern.
+      platzhalter: paramNamen(g.vorlage), params: g.params,
     }, { headers: KEIN_CACHE });
   }
   if (typeof b.anfrageId !== 'string') return nein(400, 'anfrageId fehlt — bitte neu laden.');

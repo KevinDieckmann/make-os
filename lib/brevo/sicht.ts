@@ -14,7 +14,7 @@ export const BREVO_HINWEIS_WERT = 'brevo';
 /** Die Kennzahlen-Seite mit Hinweis „läuft jetzt in Brevo“. */
 export const BREVO_KENNZAHLEN_HINWEIS = `/os/markttraktion?${BREVO_HINWEIS_PARAM}=${BREVO_HINWEIS_WERT}`;
 /** Der Satz über der Kennzahlen-Seite nach einer Umleitung. */
-export const BREVO_HINWEIS_TEXT = 'Kontakte, Firmen, Deals, Angebote, Follow-ups, Segmente, Kampagnen und Netzwerken laufen jetzt in Brevo. Hier stehen die Kennzahlen daraus — Bestehendes bleibt gespeichert. Social, Redaktion, Newsletter-Texte und Positionierung bleiben unter „Inhalte & Social“.';
+export const BREVO_HINWEIS_TEXT = 'Kontakte, Firmen, Deals, Angebote, Follow-ups, Segmente, Kampagnen und Netzwerken laufen jetzt in Brevo. Hier stehen die Kennzahlen daraus — Bestehendes bleibt gespeichert. Social, Redaktion, Newsletter-Texte, Mail-Vorlagen und Positionierung bleiben unter „Inhalte & Social“.';
 
 /**
  * Diese Punkte des Hubs stehen unter `brevo` noch in der Navigation. Marketing bleibt (Kevin 13.11.: „Alles mit Inhalten bleibt in MAKE OS“) —
@@ -24,10 +24,10 @@ export const BREVO_HUB_SICHTBAR: readonly HubOrtId[] = ['ueberblick', 'marketing
 export const hubPunktUnterBrevo = (id: HubOrtId): boolean => BREVO_HUB_SICHTBAR.includes(id);
 
 /**
- * Marketing unter `brevo` (13.11.): Social, Redaktion, Newsletter-Texte und Positionierung bleiben in MAKE OS — Brevo versendet nur. Die CRM-nahen
+ * Marketing unter `brevo` (13.11.): Social, Redaktion, Newsletter-Texte, Mail-Vorlagen (13.11. spät) und Positionierung bleiben in MAKE OS — Brevo versendet nur. Die CRM-nahen
  * Ansichten (Übersicht, Anfragen, Homepage-Funde, Segmente, Kampagnen) laufen in Brevo und leiten auf die Kennzahlen-Seite. Start = Social.
  */
-export const BREVO_MARKETING_ANSICHTEN = ['social', 'redaktion', 'newsletter', 'positionierung'] as const;
+export const BREVO_MARKETING_ANSICHTEN = ['social', 'redaktion', 'newsletter', 'vorlagen', 'positionierung'] as const;
 export type BrevoMarketingAnsicht = typeof BREVO_MARKETING_ANSICHTEN[number];
 export const BREVO_MARKETING_START: BrevoMarketingAnsicht = 'social';
 export const BREVO_MARKETING_NAME = 'Inhalte & Social';

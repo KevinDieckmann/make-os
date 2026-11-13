@@ -46,13 +46,14 @@ import { Segmente } from './marketing/Segmente';
 import { Redaktionsplan } from './marketing/Redaktionsplan';
 import { Newsletter } from './marketing/Newsletter';
 import { Positionierung } from './marketing/Positionierung';
+import { MailVorlagen } from './marketing/MailVorlagen';
 import { Social } from './social/Social';
 import { BREVO_MARKETING_START, marketingAnsichtUnterBrevo } from '@/lib/brevo/sicht';
 
-type Unter = 'uebersicht' | 'anfragen' | 'funde' | 'segmente' | 'kampagnen' | 'redaktion' | 'social' | 'newsletter' | 'positionierung';
+type Unter = 'uebersicht' | 'anfragen' | 'funde' | 'segmente' | 'kampagnen' | 'redaktion' | 'social' | 'newsletter' | 'vorlagen' | 'positionierung';
 const UNTER: { id: Unter; label: string }[] = [
   { id: 'uebersicht', label: 'Übersicht' }, { id: 'anfragen', label: 'Anfragen' }, { id: 'funde', label: 'Homepage-Funde' }, { id: 'segmente', label: 'Segmente' }, { id: 'kampagnen', label: 'Kampagnen' },
-  { id: 'redaktion', label: 'Redaktionsplan' }, { id: 'social', label: 'Social' }, { id: 'newsletter', label: 'Newsletter' }, { id: 'positionierung', label: 'Positionierung' },
+  { id: 'redaktion', label: 'Redaktionsplan' }, { id: 'social', label: 'Social' }, { id: 'newsletter', label: 'Newsletter' }, { id: 'vorlagen', label: 'Mail-Vorlagen' }, { id: 'positionierung', label: 'Positionierung' },
 ];
 /** Der Start wurde in dieser Sitzung übersprungen — nicht wieder aufdrängen. */
 const START_SCHLUESSEL = 'crm-marketing-start-uebersprungen';
@@ -132,6 +133,7 @@ export function Marketing({ api, zuKontakt, start, onAnsicht, nurInhalte = false
       {unter === 'kampagnen' && <Kampagnen api={api} zuKontakt={zuKontakt} />}
       {unter === 'redaktion' && <Redaktionsplan api={api} zuKontakt={zuKontakt} fokus={fokus?.ansicht === 'redaktion' ? fokus.id : undefined} />}
       {unter === 'newsletter' && <Newsletter api={api} fokus={fokus?.ansicht === 'newsletter' ? fokus.id : undefined} />}
+      {unter === 'vorlagen' && <MailVorlagen />}
       {unter === 'positionierung' && <Positionierung api={api} />}
       {unter === 'social' && <Social />}
     </>
