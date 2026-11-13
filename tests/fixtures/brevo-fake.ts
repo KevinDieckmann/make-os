@@ -85,7 +85,7 @@ export function brevoFake(o: { deals?: Record<string, unknown>[]; tasksOffen?: R
       // GET /crm/notes (Prüfung 13.11., B4) — Filter `entity=deals` + `entityIds` (Annahme nach der Doku, siehe lib/brevo/notiz.ts), neueste zuerst.
       if (pfad === '/crm/notes') {
         const ids = (u.searchParams.get('entityIds') ?? '').split(',').filter(Boolean);
-        const treffer = f.notizen.map((n, i) => ({ id: `n-${i + 1}`, ...(n as Record<string, unknown>) }))
+        const treffer = f.notizen.map((n, i): Record<string, unknown> => ({ id: `n-${i + 1}`, ...(n as Record<string, unknown>) }))
           .filter(n => u.searchParams.get('entity') !== 'deals' || ((n.dealIds as string[] | undefined) ?? []).some(d => ids.includes(d))).reverse();
         return json(200, seite(treffer));
       }
