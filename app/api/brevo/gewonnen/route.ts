@@ -51,13 +51,27 @@ const teamKarte = (x: GewonnenKarte): GewonnenKarte => ({
 });
 const fuerTeam = <T extends { karte?: GewonnenKarte }>(r: T, team: OperativeFreigabe | null | undefined): T => (team && r.karte ? { ...r, karte: teamKarte(r.karte) } : r);
 
+/**
+ * Prüfung 14.11. (vor dem Upload): eine GESTARTETE Karte gehört zu einer Gesellschaft (der des Mandats) — das Team-Konto sieht sie nur, wenn das
+ * Mandat in einer freigegebenen Gesellschaft liegt (startet die Inhaberin die Karte des Teammitglieds in einer anderen Gesellschaft, verschwindet sie
+ * für das Team). Mandat fehlt/gelöscht oder CRM nicht lesbar → nicht sichtbar (fail-closed). Offene/verworfene Karten tragen noch keine Gesellschaft
+ * (Brevo-Deal der zuständigen Person — gestartet wird nur in einer freigegebenen, siehe POST).
+ */
+async function gestartetNurFrei(karten: GewonnenKarte[], team: OperativeFreigabe): Promise<GewonnenKarte[]> {
+  if (!karten.some(x => x.status === 'gestartet')) return karten;
+  let mandate: { id: string; gesellschaft?: unknown; geloeschtAm?: unknown }[] = [];
+  try { const { ladeCrm } = await import('@/lib/crm/speicher'); mandate = (await ladeCrm()).mandate ?? []; } catch { mandate = []; }
+  const frei = new Set(mandate.filter(m => !m.geloeschtAm && typeof m.gesellschaft === 'string' && gesellschaftFrei(team, m.gesellschaft)).map(m => m.id));
+  return karten.filter(x => x.status !== 'gestartet' || (!!x.gestartet?.mandatId && frei.has(x.gestartet.mandatId)));
+}
+
 export async function GET(req: Request) {
   const s = await sicht(req);
   if (!s.k) return s.antwort!;
   const r = await gewonnenSicher(s.k);
   if (!r) return nein(503, NICHT_LESBAR);
   if (r.karten.length) await leseZugriff(req, 'kontakte', { anzahl: r.karten.length });
-  const aus = s.team ? { ...r, karten: r.karten.map(teamKarte) } : r;
+  const aus = s.team ? { ...r, karten: (await gestartetNurFrei(r.karten, s.team)).map(teamKarte) } : r;
   return NextResponse.json({ ok: true, ...aus }, { headers: { 'Cache-Control': 'no-store' } });
 }
 
@@ -84,6 +98,8 @@ export async function POST(req: Request) {
       ? await gewonnenVerwerfen({ id: body.id, stand: body.stand, sicht: s.k })
       : null;
   if (!r) return nein(400, 'Unbekannte Aktion.');
+  // Dieselbe Regel wie im GET: eine in einer nicht freigegebenen Gesellschaft gestartete Karte gibt es für das Team-Konto nicht.
+  if (s.team && r.karte?.status === 'gestartet' && !(await gestartetNurFrei([r.karte], s.team)).length) return nein(404, 'Diese Karte gibt es nicht (mehr).');
   if (!r.ok) return NextResponse.json(fuerTeam(r, s.team), { status: r.status, headers: { 'Cache-Control': 'no-store' } });
   return NextResponse.json(fuerTeam(r, s.team), { headers: { 'Cache-Control': 'no-store' } });
 }
