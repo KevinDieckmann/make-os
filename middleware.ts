@@ -333,7 +333,7 @@ export async function middleware(req: NextRequest) {
         }
       } else if (pfad.startsWith('/zoe') || pfad.startsWith('/jarvis')) {
         const ziel = req.nextUrl.clone();
-        const [p, q] = operativZiel(module).split('?');
+        const [p, q] = operativZiel(freigabeModule).split('?');
         ziel.pathname = p;
         ziel.search = q ? `?${q}` : '';
         return NextResponse.redirect(ziel);
