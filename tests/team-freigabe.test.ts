@@ -377,7 +377,9 @@ describe('(f) Whitelist: jede andere Route ist gesperrt — auch eine neue', () 
     for (const [p, e] of Object.entries(ROUTEN_REGISTER)) {
       for (const m of Object.keys(e.methoden)) {
         const erlaubt = operativApiErlaubt(`/api/${p.replace(/\[[^\]]+\]/g, 'x')}`, m, TEAM_FREIGABE.module);
-        const soll = !!OPERATIV_ROUTEN[p]?.methoden.includes(m);
+        // Eine Route eines Moduls, das diese Freigabe nicht trägt (13.11. spät: `team/crm` = Modul „crm“), ist gesperrt.
+        const o = OPERATIV_ROUTEN[p];
+        const soll = !!o?.methoden.includes(m) && (o.zweck === 'immer' || TEAM_FREIGABE.module.includes(o.zweck));
         if (erlaubt !== soll) offen.push(`${m} ${p}`);
       }
     }
