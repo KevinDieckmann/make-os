@@ -269,7 +269,7 @@ export const BAUSTEIN_STICHWOERTER: Readonly<Record<string, readonly string[]>> 
   'ausloeser.datum': ['Trigger', 'Start', 'Frist', 'Stichtag', 'Geburtstag'], 'ausloeser.hand': ['Trigger', 'Start', 'manuell', 'Knopf'],
   'ausloeser.loop': ['Trigger', 'Start'], 'ausloeser.person': ['Trigger', 'Start', 'Uhrzeit', 'täglich'], 'ausloeser.webhook': ['Trigger', 'Start', 'API', 'HTTP', 'extern'],
   'aufgabe.anlegen': ['Task', 'To-do', 'Todo'], 'aufgabe.an-zoe': ['KI', 'Assistent', 'Aufgabe'],
-  'inbox.mail-entwurf': ['E-Mail', 'Email', 'Nachricht', 'schreiben', 'senden'], 'whatsapp.entwurf': ['Nachricht', 'Chat', 'Messenger', 'senden'],
+  'inbox.mail-entwurf': ['E-Mail', 'Email', 'Nachricht', 'schreiben', 'senden'], 'whatsapp.entwurf': ['Nachricht', 'Chat', 'Messenger', 'senden'], 'brevo.vorlage': ['Mail-Vorlage', 'Vorlage', 'Brevo', 'Newsletter-Tool'],
   'kalender.block': ['Termin', 'Zeit blocken', 'Fokus'], 'kalender.einladung': ['Meeting', 'Kalender', 'einladen'],
   'crm.abfragen': ['Liste', 'Filter', 'suchen', 'Leads', 'Deals', 'Daten holen'], 'crm.outreach-aufgabe': ['Ansprache', 'Akquise', 'anrufen'],
   'crm.kontakt-notiz': ['Kommentar', 'Vermerk'], 'crm.kontakt-pflegen': ['Stammdaten', 'aktualisieren', 'ändern'], 'crm.firma-akte': ['Firma', 'Daten holen'],
@@ -327,7 +327,7 @@ export function formauswahl(katalog: readonly KatalogEintrag[], o: { suche?: str
  */
 export const DATEN_BAUSTEINE: readonly string[] = ['crm.abfragen', 'crm.firma-akte', 'schleife.je-eintrag', 'entscheidung.regel', 'entscheidung.score'];
 /** Reihenfolge der Anbindungs-Gruppen (was fehlt, kommt danach in Katalog-Reihenfolge). */
-export const ANBINDUNG_REIHE: readonly string[] = ['Ablauf', 'Aufgabe', 'CRM', 'Inbox', 'WhatsApp', 'Kalender', 'Angebot', 'Rechnung', 'Fulfillment', 'Events', 'Glocke', 'Telegram', 'ZOE', 'Heads', 'Skills', 'Fach-Agenten', 'Webhook'];
+export const ANBINDUNG_REIHE: readonly string[] = ['Ablauf', 'Aufgabe', 'CRM', 'Inbox', 'Brevo', 'WhatsApp', 'Kalender', 'Angebot', 'Rechnung', 'Fulfillment', 'Events', 'Glocke', 'Telegram', 'ZOE', 'Heads', 'Skills', 'Fach-Agenten', 'Webhook'];
 /** So viele Bausteine merkt „Zuletzt benutzt“ (im Browser, je Person — nie im Bestand). */
 export const ZULETZT_MAX = 6;
 export const ZULETZT_MERKER = 'make-werkstatt-zuletzt';

@@ -240,7 +240,12 @@ export type VorschlagWirkung =
   | { art: 'fulfillment'; mandatId?: string; dealId?: string; vorlageId?: string }
   | { art: 'termin'; titel: string; dauerMin: number; an: Empfaenger; bezug: AufgabeBezug; start?: string; ende?: string; kalender?: string; uid?: string }
   /** 29.10. (Kreislauf W-B2): Geld-Bausteine — Rechnungsentwurf des Mandats, Rechnung stellen, Angebot stellen (lib/prozesse/geld-bausteine.ts). */
-  | { art: 'geld'; aktion: GeldAktion; mandatId?: string; dealId?: string; monat?: string; rechnungId?: string; angebotId?: string };
+  | { art: 'geld'; aktion: GeldAktion; mandatId?: string; dealId?: string; monat?: string; rechnungId?: string; angebotId?: string }
+  /**
+   * 13.11. spät: Mail aus einer Brevo-Vorlage an EINEN Kontakt (lib/brevo/senden-server.ts). Der Lauf nennt nur das Kürzel; welche Vorlage, prüft der Server beim
+   * Vorlegen (aktiv, Art. 18, Werbesperre, Ampel) — gesendet wird erst mit der Freigabe (Regel 3), nie im Lauf selbst.
+   */
+  | { art: 'brevo'; kuerzel: string; kontaktId: string; vorlageId?: number };
 
 /** Was nach der Freigabe gesendet wird (N12) — Empfänger aus dem Fall, Text aus der Vorlage; geändert werden darf nur Betreff/Text. */
 export type SendeAuftrag =
@@ -480,6 +485,8 @@ function schlossPlan(l: ProzessLauf, schloss: K, x: K, kennung: string, u: LaufU
   // hat seinen eigenen Weg (22.10. spät): Mandat aus dem Deal (Klasse geld, ein Klick) und Termin mit Einladung (Rückfrage „Einladung an n Personen …“).
   const vonHand = !!e && !e.agent;
   const wirkung = e ? schlossWirkung(l, x, e, werte, u) : null;
+  // Brevo-Vorlage ohne Kontakt im Fall bzw. ohne Kürzel: nichts vorzuschlagen — wie beim Mail-Entwurf ohne Empfänger (nie „von Hand“ an eine unbekannte Person).
+  if (e?.id === 'brevo.vorlage' && !wirkung) return { art: 'weiter', ausgang: 'nein', status: 'uebersprungen', grund: 'kein-empfaenger' };
   return {
     art: 'aktion', schatten: 'freigabe', ausgangSchatten: 'ja',
     aktion: {
@@ -628,6 +635,11 @@ function schlossWirkung(l: ProzessLauf, x: K, e: KatalogEintrag, werte: Readonly
     if (geld === 'angebot-stellen' ? !b.dealId && !b.mandatId : !b.mandatId) return null;
     const monat = geld === 'rechnung-entwurf' ? geldMonat(werte.monat, tagVonIso(u.jetzt)) : undefined;
     return { art: 'geld', aktion: geld, ...(b.mandatId ? { mandatId: b.mandatId } : {}), ...(b.dealId ? { dealId: b.dealId } : {}), ...(monat ? { monat } : {}) };
+  }
+  if (e.id === 'brevo.vorlage') {
+    const kuerzel = fuellen(werte.vorlage, u).trim().toUpperCase().slice(0, 20);
+    const an = u.empfaenger?.(typeof werte.an === 'string' && werte.an ? werte.an : 'fall.kontakt') ?? null;
+    return kuerzel && an?.kontaktId ? { art: 'brevo', kuerzel, kontaktId: an.kontaktId } : null;
   }
   if (e.id === 'kalender.einladung') {
     const an = u.empfaenger?.(typeof werte.gaeste === 'string' && werte.gaeste ? werte.gaeste : 'fall.kontakt') ?? null;
@@ -1407,7 +1419,7 @@ export function umziehen(l: ProzessLauf, version: number, z: UmzugZeile, jetzt: 
 
 /** Ereignisse, die ein Baustein selbst auslösen kann (nach der Freigabe bzw. als Wirkung). */
 const AUSLOEST: Readonly<Record<string, readonly SkillEreignis[]>> = {
-  'inbox.mail-entwurf': ['antwort-gesendet'], 'whatsapp.entwurf': ['antwort-gesendet'], 'crm.deal-stufe': ['deal-stufe'], 'crm.deal-anlegen': ['deal-stufe'],
+  'inbox.mail-entwurf': ['antwort-gesendet'], 'whatsapp.entwurf': ['antwort-gesendet'], 'brevo.vorlage': ['antwort-gesendet'], 'crm.deal-stufe': ['deal-stufe'], 'crm.deal-anlegen': ['deal-stufe'],
   'crm.lead-qualifizieren': ['lead-sql'], 'crm.followup': ['followup-erledigt'], 'rechnung.erfassen': ['rechnung-gestellt'],
 };
 /** Ein Prozess, der auf ein Ereignis hört, das er selbst auslösen kann: Hinweis (die eigene Wirkung startet ihn nie wieder — der Motor prüft die Herkunft). */
@@ -1531,7 +1543,7 @@ export function probeAusgabe(b: ProbeBeobachtung, def: Pick<ProzessDefinition, '
         } else {
           z.push({ feld: 'Wirkung', wert: a.sorte === 'entscheidung' ? 'würde eine Person entscheiden lassen (Stapel: freigeben = ja, ablehnen = nein)' : 'würde zur Freigabe in den Stapel legen' }, { feld: 'Titel', wert: a.titel });
           if (a.nachher) z.push({ feld: 'Text', wert: kurz(a.nachher) });
-          if (a.wirkung) z.push({ feld: 'Nach der Freigabe', wert: a.wirkung.art === 'crm' ? 'über den CRM-Vorschlag (vorhandener Schreibweg)' : a.wirkung.art === 'fulfillment' ? 'startet den Fulfillment-Fall' : a.wirkung.art === 'geld' ? GELD_TEXT[a.wirkung.aktion] : `Termin mit Einladung an ${a.wirkung.an.name} (erst nach der Rückfrage)` });
+          if (a.wirkung) z.push({ feld: 'Nach der Freigabe', wert: a.wirkung.art === 'crm' ? 'über den CRM-Vorschlag (vorhandener Schreibweg)' : a.wirkung.art === 'fulfillment' ? 'startet den Fulfillment-Fall' : a.wirkung.art === 'geld' ? GELD_TEXT[a.wirkung.aktion] : a.wirkung.art === 'brevo' ? `Mail aus der Brevo-Vorlage ${a.wirkung.kuerzel} (gesendet erst mit der Freigabe)` : `Termin mit Einladung an ${a.wirkung.an.name} (erst nach der Rückfrage)` });
           else if (a.danach) z.push({ feld: 'Nach der Freigabe', wert: `Aufgabe „${a.danach.titel}“ (von Hand)` });
         }
         z.push({ feld: 'Freigabe durch', wert: a.fuer ?? 'die zuständige Person des Falls' }, { feld: 'Frist', wert: zeit(a.bis) });
