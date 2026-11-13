@@ -30,7 +30,8 @@ import { kontenDesHaushalts } from '@/lib/make-one/team-speicher';
 import { ladeEinstellungen } from '@/lib/kalender/einstellungen';
 import { personImHaushaltDesInhabers } from '@/lib/zugang/haushalt-inhaber';
 import { businessHaushaltFuer } from '@/lib/zugang/konto-sicht-server';
-import { istBrevoAktiv, LAEUFT_IN_BREVO } from '@/lib/brevo/quelle-server';
+import { brevoAktivSeit, NETZWERKEN_IN_BREVO } from '@/lib/brevo/quelle-server';
+import { erfassungInBrevo } from '@/lib/brevo/einstellungen';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -90,12 +91,14 @@ export async function POST(req: Request) {
   }
   if (body.aktion !== undefined && body.aktion !== 'erfassen') return fehler('aktion: erfassen, danke-raus oder danke-verzicht.', 400);
   // Brevo (13.11., Paket B): Netzwerken läuft in Brevo — neue Erfassungen → 409; Bestehendes (Danke-Mails oben) bleibt bedienbar.
-  if (await istBrevoAktiv()) return fehler(LAEUFT_IN_BREVO, 409, { brevo: true });
+  // Prüfung 13.11. (B7): eine Erfassung, die VOR dem Umschalten auf dem Gerät entstand (Offline-Warteschlange), geht noch durch.
+  const brevoSeit = await brevoAktivSeit();
 
   // Stellschraube „Nachfassen nach einem Event“ (22.10.): fehlt die Frist im Körper, gilt sie (lib/crm/stellschrauben.ts); nicht lesbar → Vorgabe.
   const nachfass = await import('@/lib/crm/speicher').then(async m => (await import('@/lib/crm/stellschrauben')).nachfassWerktage((await m.ladeCrm()).wertelisten)).catch(() => undefined);
   const p = erfassungPruefen(body, { heute: localDay(), ...(nachfass ? { nachfassWerktage: nachfass } : {}) });
   if (!p.ok) return fehler(p.fehler, p.status);
+  if (erfassungInBrevo(p.wert.erfasstAm, brevoSeit)) return fehler(NETZWERKEN_IN_BREVO, 409, { brevo: true });
   try {
     const r = await erfassungAusfuehren(p.wert, { person: z.person, haushalt: z.haushalt, wer: werAus(req) });
     return NextResponse.json(r);

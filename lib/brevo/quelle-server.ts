@@ -28,6 +28,18 @@ export async function schalterLesen(): Promise<boolean> {
 /** Brevo führt das CRM: eingerichtet UND Schalter an. */
 export const istBrevoAktiv = async (): Promise<boolean> => (await crmQuelleLesen()) === 'brevo';
 
+/**
+ * Prüfung 13.11. (B7): Brevo führt — und seit wann (ISO; `null` = nicht aktiv, `''` = aktiv, Zeitpunkt unbekannt). Netzwerken nimmt eine Erfassung
+ * an, die VOR diesem Zeitpunkt auf dem Gerät entstand (Offline-Warteschlange beim Umschalten) — danach gilt „läuft in Brevo“.
+ */
+export async function brevoAktivSeit(): Promise<string | null> {
+  if (!(await istBrevoAktiv())) return null;
+  try { return (await ladeBrevoEinstellungen()).einstellungen.crmQuelleSeit ?? ''; } catch { return ''; }
+}
+
+/** Der Satz an eine Netzwerken-Erfassung NACH dem Umschalten (409) — mit Weg: in Brevo anlegen, dann auf dem Gerät verwerfen. */
+export const NETZWERKEN_IN_BREVO = 'Netzwerken läuft seit dem Umschalten in Brevo — bitte diese Person in Brevo anlegen (Kontakte › Kontakt hinzufügen) und die Erfassung danach hier verwerfen. Bis dahin bleibt sie auf dem Gerät.';
+
 /** Die Tage aus `brevo-kennzahlen` (aufsteigend) — nur unter `brevo`, sonst undefined. */
 export async function brevoQuelleLaden(): Promise<BrevoQuelle | undefined> {
   if (!(await istBrevoAktiv())) return undefined;

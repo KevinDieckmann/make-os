@@ -36,6 +36,11 @@ export interface BrevoEinstellungen {
   anfragenListe?: number;
   /** Welches CRM führt — Vorgabe `make` (bis Kevin umstellt, Paket B). */
   crmQuelle: 'make' | 'brevo';
+  /**
+   * Seit wann „CRM in Brevo“ an ist (ISO, Prüfung 13.11., B7) — setzt NUR der Server beim Umschalten (`speichereBrevoEinstellungen`), der Browser-
+   * Wert zählt nie. Netzwerken nimmt Erfassungen von VOR diesem Zeitpunkt noch an (Offline-Warteschlange); fehlt er, gilt keine Ausnahme.
+   */
+  crmQuelleSeit?: string;
   /** Brevo-Nutzer (Kennung) → Speichername des Kontos in MAKE OS (Beschäftigtendaten, nur Kennungen). */
   nutzer: Record<string, string>;
   /** Gesellschaft, für die „Projekt starten“ das Mandat vorschlägt (13.11., Paket C — optional; fehlt = „offen“, die Wahl im Klick gewinnt). */
@@ -165,6 +170,8 @@ export function einstellungenPruefen(roh: unknown, konten?: readonly string[]): 
     if (r.crmQuelle !== 'make' && r.crmQuelle !== 'brevo') return fehl('CRM-Quelle ist „make“ oder „brevo“.');
     e.crmQuelle = r.crmQuelle;
   }
+  // Nur lesen (gespeicherter Stand); beim Speichern setzt der Server den Wert neu (einstellungen-server.ts).
+  if (e.crmQuelle === 'brevo' && typeof r.crmQuelleSeit === 'string' && r.crmQuelleSeit.length <= 30 && Number.isFinite(Date.parse(r.crmQuelleSeit))) e.crmQuelleSeit = r.crmQuelleSeit;
 
   const nu = r.nutzer ?? {};
   if (typeof nu !== 'object' || Array.isArray(nu)) return fehl('Nutzer-Zuordnung ungültig.');
@@ -260,4 +267,14 @@ export function einstellungenOhneKonto(e: BrevoEinstellungen, speicher: string):
   const bleibt = Object.entries(e.nutzer).filter(([, sp]) => sp !== speicher);
   const n = Object.keys(e.nutzer).length - bleibt.length;
   return { neu: n ? { ...e, nutzer: Object.fromEntries(bleibt) } : e, n };
+}
+
+/**
+ * Rein (Prüfung 13.11., B7): gilt für eine Netzwerken-Erfassung „läuft jetzt in Brevo“? `seit` aus `brevoAktivSeit` — `null` = Brevo führt nicht
+ * (nie gesperrt), `''` = Zeitpunkt unbekannt (Altbestand: immer gesperrt). Sonst gesperrt, außer die Erfassung entstand VOR dem Umschalten.
+ */
+export function erfassungInBrevo(erfasstAm: string, seit: string | null): boolean {
+  if (seit === null) return false;
+  const s = Date.parse(seit), e = Date.parse(erfasstAm);
+  return !(Number.isFinite(s) && Number.isFinite(e) && e < s);
 }

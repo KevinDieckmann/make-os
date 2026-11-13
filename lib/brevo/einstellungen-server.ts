@@ -21,7 +21,7 @@ class Veraltet extends Error {}
 export const BREVO_NICHT_EINGERICHTET = 'Brevo ist nicht eingerichtet — „CRM in Brevo“ geht erst, wenn der Schlüssel am Server hinterlegt ist (deploy/brevo-verbinden.sh). Nichts gespeichert.';
 
 /** Speichern mit Stand (Pflicht). `konten` = erlaubte Speichernamen für die Nutzer-Zuordnung. */
-export async function speichereBrevoEinstellungen(roh: unknown, stand: unknown, konten: readonly string[], env: Umgebung = process.env): Promise<SpeichernErgebnis> {
+export async function speichereBrevoEinstellungen(roh: unknown, stand: unknown, konten: readonly string[], env: Umgebung = process.env, jetzt: () => string = () => new Date().toISOString()): Promise<SpeichernErgebnis> {
   if (typeof stand !== 'string' || !stand) return { ok: false, status: 409, fehler: 'Stand fehlt — bitte neu laden.' };
   const p = einstellungenPruefen(roh, konten);
   if (!p.ok) return { ok: false, status: p.status, fehler: p.fehler };
@@ -33,8 +33,10 @@ export async function speichereBrevoEinstellungen(roh: unknown, stand: unknown, 
     await updateJson<unknown>(BREVO_EINSTELLUNGEN, cur => {
       const alt = einstellungenLesen(cur);
       if (einstellungenStand(alt) !== stand) throw new Veraltet();
-      gespeichert = p.wert;
-      return p.wert;
+      // „Seit wann Brevo führt“ (B7) nur vom Server: beim Umschalten auf `brevo` jetzt, solange es an bleibt der alte Zeitpunkt, sonst weg.
+      const { crmQuelleSeit: _browser, ...wert } = p.wert;
+      gespeichert = wert.crmQuelle === 'brevo' ? { ...wert, crmQuelleSeit: alt.crmQuelle === 'brevo' && alt.crmQuelleSeit ? alt.crmQuelleSeit : jetzt() } : wert;
+      return gespeichert;
     });
     return { ok: true, einstellungen: gespeichert, stand: einstellungenStand(gespeichert) };
   } catch (e) {

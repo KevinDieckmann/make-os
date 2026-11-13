@@ -212,3 +212,53 @@ describe('B6 · Zustand nicht lesbar → Fehlerzustand statt 500', () => {
     expect(String(b.json.fehler)).toContain('nicht lesbar');
   });
 });
+
+describe('B7 · Netzwerken offline: Erfassungen von VOR dem Umschalten gehen noch durch', () => {
+  const KONTEN = [{ id: 'k1', speicher: 'inhaberin', email: 'inhaberin@example.invalid', name: 'Inhaberin Beispiel', rolle: 'inhaber', hash: 'x', salz: 'y', angelegt: '2026-01-01', haushalt: 'haus-b7', teilt: { gesundheit: [] } }];
+  const erfassung = (erfasstAm: string) => ({ aktion: 'erfassen', erfassungId: '6f1c2d3e-4a5b-4c6d-8e9f-0a1b2c3d4e5f', erfasstAm, eventId: 'ev-b7', kontakt: { vorname: 'Anna', nachname: 'Beispiel' }, schritt: 'nur-kontakt', zustaendig: 'inhaberin' });
+  const senden = async (body: unknown) => {
+    const { POST } = await import('@/app/api/netzwerken/route');
+    const r = await POST(new Request('http://test/api/netzwerken', { method: 'POST', headers: { 'content-type': 'application/json', 'x-make-user': 'inhaberin' }, body: JSON.stringify(body) }));
+    return { status: r.status, json: await r.json() as Record<string, unknown> };
+  };
+
+  it('rein: ohne Brevo nie gesperrt; ohne Zeitpunkt (Altbestand) immer; sonst nur Erfassungen ab dem Umschalten', async () => {
+    const { erfassungInBrevo } = await import('@/lib/brevo/einstellungen');
+    expect(erfassungInBrevo('2026-11-13T10:00:00.000Z', null)).toBe(false);
+    expect(erfassungInBrevo('2026-11-13T10:00:00.000Z', '')).toBe(true);
+    expect(erfassungInBrevo('2026-11-13T09:59:59.000Z', '2026-11-13T10:00:00.000Z')).toBe(false);
+    expect(erfassungInBrevo('2026-11-13T10:00:00.000Z', '2026-11-13T10:00:00.000Z')).toBe(true);
+    expect(erfassungInBrevo('kaputt', '2026-11-13T10:00:00.000Z')).toBe(true);
+  });
+
+  it('Zeitpunkt setzt nur der Server: beim Umschalten, bleibt beim erneuten Speichern, fällt beim Ausschalten weg', async () => {
+    const s = await import('@/lib/brevo/einstellungen-server');
+    const env = { BREVO_API_KEY: FAKE_SCHLUESSEL };
+    const an = await s.speichereBrevoEinstellungen({ ...EINST, crmQuelle: 'brevo', crmQuelleSeit: '2000-01-01T00:00:00.000Z' }, (await s.ladeBrevoEinstellungen()).stand, [], env, () => '2026-11-13T10:00:00.000Z');
+    expect(an.ok && an.einstellungen.crmQuelleSeit).toBe('2026-11-13T10:00:00.000Z');
+    const nochmal = await s.speichereBrevoEinstellungen({ ...EINST, crmQuelle: 'brevo', crmQuelleSeit: '2030-01-01T00:00:00.000Z' }, (await s.ladeBrevoEinstellungen()).stand, [], env, () => '2026-11-14T10:00:00.000Z');
+    expect(nochmal.ok && nochmal.einstellungen.crmQuelleSeit).toBe('2026-11-13T10:00:00.000Z');
+    expect((await s.ladeBrevoEinstellungen()).einstellungen.crmQuelleSeit).toBe('2026-11-13T10:00:00.000Z');
+    const aus = await s.speichereBrevoEinstellungen({ ...EINST, crmQuelle: 'make', crmQuelleSeit: '2026-11-13T10:00:00.000Z' }, (await s.ladeBrevoEinstellungen()).stand, [], env);
+    expect(aus.ok && 'crmQuelleSeit' in aus.einstellungen).toBe(false);
+  });
+
+  it('Route: Erfassung von davor → kein „läuft in Brevo“; danach → 409 mit Weg; Warteschlange markiert sie als Brevo-Fall', async () => {
+    await db.saveJson('konten', { konten: KONTEN, einladungen: [] });
+    vi.stubEnv('BREVO_API_KEY', FAKE_SCHLUESSEL);
+    const seit = new Date(Date.now() + 60_000).toISOString();
+    await db.saveJson('brevo-einstellungen', { ...EINST, crmQuelle: 'brevo', crmQuelleSeit: seit });
+    const q = await import('@/lib/brevo/quelle-server');
+    expect(await q.brevoAktivSeit()).toBe(seit);
+    const vorher = await senden(erfassung(new Date().toISOString()));
+    expect(vorher.json.brevo).toBeUndefined();
+    await db.saveJson('brevo-einstellungen', { ...EINST, crmQuelle: 'brevo', crmQuelleSeit: new Date(Date.now() - 60_000).toISOString() });
+    const nachher = await senden(erfassung(new Date().toISOString()));
+    expect(nachher.status).toBe(409);
+    expect(nachher.json).toMatchObject({ brevo: true, fehler: q.NETZWERKEN_IN_BREVO });
+    expect(q.NETZWERKEN_IN_BREVO).toContain('in Brevo anlegen');
+    const { bewerten } = await import('@/lib/netzwerken/warteschlange');
+    expect(bewerten(409, nachher.json)).toMatchObject({ art: 'fehler', brevo: true });
+    expect(bewerten(409, { fehler: 'anderes' })).not.toHaveProperty('brevo');
+  });
+});

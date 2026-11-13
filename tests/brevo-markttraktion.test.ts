@@ -150,7 +150,9 @@ describe('Neues entsteht in Brevo — 409', () => {
   it('Netzwerken: neue Erfassung → 409, Danke-Mails bestehender Erfassungen bleiben bedienbar', async () => {
     const { POST } = await import('../app/api/netzwerken/route');
     await brevoAn();
-    const r = await rufe(POST as H, '/api/netzwerken', 'inhaberin', 'POST', { aktion: 'erfassen', id: 'egal' });
+    // Seit B7 (Prüfung 13.11.) prüft die Route erst die Erfassung (Zeitpunkt), dann „läuft in Brevo“ — ein ungültiger Körper ist 400.
+    expect((await rufe(POST as H, '/api/netzwerken', 'inhaberin', 'POST', { aktion: 'erfassen', id: 'egal' })).status).toBe(400);
+    const r = await rufe(POST as H, '/api/netzwerken', 'inhaberin', 'POST', { aktion: 'erfassen', erfassungId: '6f1c2d3e-4a5b-4c6d-8e9f-0a1b2c3d4e5f', erfasstAm: new Date().toISOString(), eventId: 'ev-x', kontakt: { vorname: 'Anna', nachname: 'Beispiel' }, schritt: 'nur-kontakt', zustaendig: 'inhaberin' });
     expect(r.status).toBe(409);
     expect(JSON.parse(r.text)).toMatchObject({ brevo: true });
     const danke = await rufe(POST as H, '/api/netzwerken', 'inhaberin', 'POST', { aktion: 'danke-raus', eventId: 'ev-x', kontaktId: 'kaputt' });
