@@ -23,12 +23,17 @@
 // Tests ersetzen `fetch` über `_fetchSetzen` (nie Netz zu Brevo in Tests).
 
 import { BREVO_API, brevoHost, brevoKonfig, type Umgebung } from './konfig';
+import { schreibPlatzNehmen } from './schreibbudget';
 
 export class BrevoApiFehler extends Error {
   constructor(message: string, public status: number, public vorlaeufig = false, public abgelehnt = false) { super(message); }
 }
 export class BrevoUeberlastet extends BrevoApiFehler {
   constructor(message: string, public sekunden: number) { super(message, 429, true); }
+}
+/** Das gemeinsame Stundenbudget aller schreibenden Aufrufe ist voll (Prüfung 13.11., B5, lib/brevo/schreibbudget.ts) — nichts gesendet. */
+export class BrevoSchreibGrenze extends BrevoUeberlastet {
+  constructor(sekunden: number) { super(`Schreib-Budget für Brevo dieser Stunde aufgebraucht — nichts gesendet, neuer Versuch in ${Math.ceil(sekunden / 60)} min.`, sekunden); }
 }
 /** Das Anfrage-Budget des Laufs ist aufgebraucht — die Zahlen dieses Laufs wären unvollständig. */
 export class BrevoBudgetErschoepft extends BrevoApiFehler {
@@ -106,7 +111,11 @@ export async function brevoSchreiben<T = unknown>(pfad: string, koerper: Record<
   if (!PFAD.test(pfad)) throw new BrevoApiFehler('Ungültiger Pfad.', 400);
   const u = `${BREVO_API}${pfad}`;
   if (!brevoHost(u)) throw new BrevoApiFehler('Unerwartete Adresse — Abbruch.', 502);
-  if (o.zaehler) { if (o.zaehler.anfragen >= o.zaehler.budget) throw new BrevoBudgetErschoepft(); o.zaehler.anfragen++; }
+  if (o.zaehler && o.zaehler.anfragen >= o.zaehler.budget) throw new BrevoBudgetErschoepft();
+  // EIN Stundenfenster für alle Schreiber (Ausgang, Notiz, Newsletter-Entwurf) — voll → nichts senden, Pause bis zum Fensterende.
+  const platz = await schreibPlatzNehmen();
+  if (!platz.ok) throw new BrevoSchreibGrenze(platz.pauseSek);
+  if (o.zaehler) o.zaehler.anfragen++;
   let r: Response;
   try {
     r = await fetchFn(u, { method: o.methode ?? 'POST', redirect: 'error', signal: AbortSignal.timeout(25_000), headers: { 'api-key': k.apiKey, Accept: 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify(koerper) });

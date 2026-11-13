@@ -144,3 +144,45 @@ describe('B4 · Notizen an Brevo idempotent', () => {
     expect(fake.aufrufe).toHaveLength(0);
   });
 });
+
+describe('B5 · gemeinsames Stundenbudget für alle Schreibaufrufe', () => {
+  beforeEach(() => { vi.stubEnv('BREVO_API_KEY', FAKE_SCHLUESSEL); vi.stubEnv('BREVO_SCHREIBEN', '1'); });
+  it('rein: Platz nehmen bis zur Grenze, dann Pause bis zum Fensterende; neues Fenster nach einer Stunde', async () => {
+    const S = await import('@/lib/brevo/schreibbudget');
+    const t0 = Date.parse('2026-11-13T08:00:00.000Z');
+    let b = S.platzNehmen(null, t0, 2).neu;
+    b = S.platzNehmen(b, t0 + 1000, 2).neu;
+    const voll = S.platzNehmen(b, t0 + 600_000, 2);
+    expect(voll.ok).toBe(false);
+    expect(voll.pauseSek).toBe(3000);
+    expect(voll.neu).toMatchObject({ anfragen: 2, abgewiesen: 1 });
+    expect(S.budgetSicht(voll.neu, t0 + 600_000, 2)).toMatchObject({ grenze: 2, genutzt: 2, frei: 0, abgewiesen: 1, neuAb: '2026-11-13T09:00:00.000Z' });
+    const neu = S.platzNehmen(voll.neu, t0 + 3600_000, 2);
+    expect(neu.ok).toBe(true);
+    expect(neu.neu).toMatchObject({ beginn: '2026-11-13T09:00:00.000Z', anfragen: 1, abgewiesen: 0 });
+  });
+  it('voll → BrevoSchreibGrenze (429), nichts gesendet; lesende Aufrufe zählen nicht; sichtbar in Lage und HOI', async () => {
+    const S = await import('@/lib/brevo/schreibbudget');
+    await db.saveJson(S.BREVO_SCHREIBBUDGET, { beginn: new Date(Date.now() - 60_000).toISOString(), anfragen: S.SCHREIBEN_JE_STUNDE, abgewiesen: 0 });
+    const err = await api.brevoSchreiben('/crm/notes', { text: 'x', dealIds: ['d1'] }).catch(e => e);
+    expect(err).toBeInstanceOf(api.BrevoSchreibGrenze);
+    expect(err.status).toBe(429);
+    expect(err.sekunden).toBeGreaterThan(3000);
+    expect(fake.aufrufe.filter(x => x.methode !== 'GET')).toHaveLength(0);
+    expect(fake.notizen).toHaveLength(0);
+    const sicht = await S.schreibBudgetLesen();
+    expect(sicht).toMatchObject({ genutzt: S.SCHREIBEN_JE_STUNDE, frei: 0, abgewiesen: 1 });
+    const { brevoLage } = await import('@/lib/brevo/lage');
+    const { brevoBefunde } = await import('@/lib/hoi/lage');
+    const l = await brevoLage();
+    expect(l?.schreibBudget).toMatchObject({ abgewiesen: 1 });
+    expect(brevoBefunde(l).find(b => b.id === 'brevo-budget')).toMatchObject({ ampel: 'gelb' });
+  });
+  it('mit Platz: jeder Schreibaufruf zählt im gemeinsamen Fenster', async () => {
+    const S = await import('@/lib/brevo/schreibbudget');
+    const { notizEinmal } = await import('@/lib/brevo/notiz');
+    expect(await notizEinmal({ dealId: 'd1', text: 'x', kennung: 'k1' })).toBe('gesetzt');
+    expect(await notizEinmal({ dealId: 'd1', text: 'x', kennung: 'k1' })).toBe('schonDa');
+    expect((await S.schreibBudgetLesen()).genutzt).toBe(1);
+  });
+});

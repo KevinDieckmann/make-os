@@ -472,6 +472,8 @@ export interface BrevoLage {
   ausgang?: { an: boolean; offen: number; gescheitert: number; aeltesterOffenMin: number | null } | null;
   /** Schalter „CRM in Brevo“ steht an, aber Brevo ist nicht eingerichtet (Prüfung 13.11.) — die Markttraktion läuft dann wie ohne Brevo. */
   quelleOhneEinrichtung?: boolean;
+  /** Prüfung 13.11. (B5): gemeinsames Stundenfenster aller schreibenden Aufrufe — nur Zahlen. */
+  schreibBudget?: { grenze: number; genutzt: number; abgewiesen: number } | null;
 }
 
 /** Befund zu Brevo (rein): nicht eingerichtet → keiner (Schalter trotzdem an → gelb); Schlüssel abgelehnt → rot; letzter Erfolg > 3 h (oder noch nie, nach einem Fehlversuch) → gelb; sonst grün. */
@@ -490,7 +492,14 @@ export function brevoBefunde(l: BrevoLage | null | undefined): Befund[] {
     satz: l.zustand === 'abgelehnt' ? 'Brevo lehnt den API-Schlüssel ab — am Server neu hinterlegen (deploy/brevo-verbinden.sh)'
       : steht ? `Abgleich steht${l.zustand === 'pause' ? ' (Brevo bittet um Pause)' : ''} — die Markttraktion zeigt alte Brevo-Zahlen`
       : l.zustand === 'nie' ? 'Eingerichtet — der erste Abgleich läuft mit dem nächsten Takt' : 'Abgleich läuft stündlich (nur Summen je Tag)',
-  }, ...brevoGewonnenBefund(l.gewonnen), ...brevoAusgangBefund(l.ausgang)];
+  }, ...brevoGewonnenBefund(l.gewonnen), ...brevoAusgangBefund(l.ausgang), ...brevoBudgetBefund(l.schreibBudget)];
+}
+
+/** Befund „Schreib-Budget“ (Prüfung 13.11., B5, rein): nur wenn in diesem Fenster ein Schreibaufruf zurückgehalten wurde → gelb. */
+export function brevoBudgetBefund(b: BrevoLage['schreibBudget']): Befund[] {
+  if (!b || b.abgewiesen <= 0) return [];
+  return [{ id: 'brevo-budget', bereich: 'app', label: 'Brevo (Schreib-Budget)', ampel: 'gelb', wert: `${b.genutzt} von ${b.grenze} diese Stunde · ${b.abgewiesen} zurückgehalten`,
+    satz: 'Das Stundenbudget für Schreibaufrufe an Brevo ist aufgebraucht — zurückgehaltene Aufträge gehen im nächsten Fenster raus' }];
 }
 
 /** Befund „Ausgang“ (Paket E, rein): aus und leer → keiner; gescheiterte Aufträge oder ein offener älter als 6 h → gelb; sonst grün. Nur Zähler. */

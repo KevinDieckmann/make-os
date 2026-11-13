@@ -9,6 +9,7 @@ import { ladeBrevoEinstellungen } from './einstellungen-server';
 import { erkennenAn, gewonnenZaehler } from './gewonnen-server';
 import { webhookZaehler } from './webhook';
 import { ausgangLage } from './ausgang-server';
+import { schreibBudgetLesen } from './schreibbudget';
 
 export async function brevoLage(jetzt = Date.now()): Promise<BrevoLage | null> {
   if (!brevoKonfiguriert()) {
@@ -25,6 +26,7 @@ export async function brevoLage(jetzt = Date.now()): Promise<BrevoLage | null> {
     anfragen: typeof s.anfragen === 'number' ? s.anfragen : null,
     gewonnen: await gewonnenLage(jetzt).catch(() => null),
     ausgang: await ausgangLage(jetzt).catch(() => null),
+    schreibBudget: await schreibBudgetLesen(jetzt),
   };
 }
 

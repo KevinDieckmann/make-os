@@ -26,6 +26,8 @@ interface Lage {
   pauseBis: number | null; aufbau: BrevoAufbau | null; einstellungen: BrevoEinstellungen; stand: string;
   /** Paket E: `BREVO_SCHREIBEN=1` gesetzt? Und Zähler des Ausgangs (nur Zahlen). */
   schreiben?: boolean; ausgang?: { offen: number; gescheitert: number; gesendet: number; entfallen: number };
+  /** Prüfung 13.11. (B5): gemeinsames Stundenfenster aller schreibenden Aufrufe an Brevo (nur Zahlen). */
+  schreibBudget?: { grenze: number; genutzt: number; frei: number; abgewiesen: number; neuAb: string | null };
 }
 interface Auswahl { listen: BrevoListe[]; dealFelder: BrevoDealFeld[]; konten: { id: string; name: string }[]; aufbau: BrevoAufbau | null; fehler?: string }
 
@@ -158,7 +160,7 @@ export function BrevoKarte({ i = 0 }: { i?: number }) {
           {(l.konfiguriert || l.einstellungen.crmQuelle === 'brevo') && <Schalter karte an={l.einstellungen.crmQuelle === 'brevo'} onChange={v => void umschalten(v)} erklaerung={SCHALTER_ERKLAERUNG}
             beschreibung="Markttraktion als Kennzahlen aus Brevo, Heads nur mit Zahlen. Nichts wird gelöscht.">CRM in Brevo</Schalter>}
           <Klappbar id="brevo-zuordnung" titel="Zuordnungen" offen={offen} umschalten={() => setOffen(o => !o)}>
-            <Zuordnungen e={e} setE={setE} aufbau={aufbau} aw={aw} onAuswahl={auswahlLaden} konfiguriert={l.konfiguriert} schreiben={l.schreiben === true} ausgang={l.ausgang}
+            <Zuordnungen e={e} setE={setE} aufbau={aufbau} aw={aw} onAuswahl={auswahlLaden} konfiguriert={l.konfiguriert} schreiben={l.schreiben === true} ausgang={l.ausgang} budget={l.schreibBudget}
               onSpeichern={() => void speichern(e)} geaendert={JSON.stringify(e) !== JSON.stringify(l.einstellungen)} onVerwerfen={() => setE(l.einstellungen)} />
           </Klappbar>
         </div>
@@ -168,9 +170,9 @@ export function BrevoKarte({ i = 0 }: { i?: number }) {
   );
 }
 
-function Zuordnungen({ e, setE, aufbau, aw, onAuswahl, konfiguriert, schreiben, ausgang, onSpeichern, geaendert, onVerwerfen }: {
+function Zuordnungen({ e, setE, aufbau, aw, onAuswahl, konfiguriert, schreiben, ausgang, budget, onSpeichern, geaendert, onVerwerfen }: {
   e: BrevoEinstellungen; setE: (e: BrevoEinstellungen) => void; aufbau: BrevoAufbau | null; aw: Auswahl | null; onAuswahl: () => Promise<void>;
-  konfiguriert: boolean; schreiben: boolean; ausgang?: Lage['ausgang']; onSpeichern: () => void; geaendert: boolean; onVerwerfen: () => void;
+  konfiguriert: boolean; schreiben: boolean; ausgang?: Lage['ausgang']; budget?: Lage['schreibBudget']; onSpeichern: () => void; geaendert: boolean; onVerwerfen: () => void;
 }) {
   const pipelines = aufbau?.pipelines ?? [];
   const pipeline = pipelines.find(p => p.id === e.pipelineId);
@@ -290,7 +292,7 @@ function Zuordnungen({ e, setE, aufbau, aw, onAuswahl, konfiguriert, schreiben, 
         <GesellschaftWahl wert={(e.gesellschaft ?? 'offen') as Gesellschaft} onWahl={g => setE({ ...e, gesellschaft: g === 'offen' ? undefined : g })} />
       </div>
 
-      <Automatik e={e} setE={setE} pipeline={pipeline} liste={liste} schreiben={schreiben} ausgang={ausgang} />
+      <Automatik e={e} setE={setE} pipeline={pipeline} liste={liste} schreiben={schreiben} ausgang={ausgang} budget={budget} />
 
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         <Knopf haupt onClick={onSpeichern} aus={!geaendert}>Zuordnungen speichern</Knopf>
@@ -301,9 +303,9 @@ function Zuordnungen({ e, setE, aufbau, aw, onAuswahl, konfiguriert, schreiben, 
 }
 
 /** Paket E: Automatik MAKE OS → Brevo — Schalter je Automatik (Vorgabe aus), Attribute, Liste/Herkunft je Formular-Art, Stufe „abgeschlossen“. */
-function Automatik({ e, setE, pipeline, liste, schreiben, ausgang }: {
+function Automatik({ e, setE, pipeline, liste, schreiben, ausgang, budget }: {
   e: BrevoEinstellungen; setE: (e: BrevoEinstellungen) => void; pipeline?: { id: string; name: string; stufen: { id: string; name: string }[] };
-  liste: (label: string, wert: number | undefined, setzen: (n: number | undefined) => void) => ReactNode; schreiben: boolean; ausgang?: Lage['ausgang'];
+  liste: (label: string, wert: number | undefined, setzen: (n: number | undefined) => void) => ReactNode; schreiben: boolean; ausgang?: Lage['ausgang']; budget?: Lage['schreibBudget'];
 }) {
   const formular = (art: FormularArt, teil: { liste?: number; herkunft?: string }) => {
     const alt = e.formulare?.[art] ?? {};
@@ -326,6 +328,9 @@ function Automatik({ e, setE, pipeline, liste, schreiben, ausgang }: {
       {!schreiben && <Hinweis art="info">Auf dem Server ist das Schreiben nach Brevo aus (<code style={{ fontFamily: SCHRIFT.mono }}>BREVO_SCHREIBEN=1</code> fehlt) — die Schalter wirken erst danach.</Hinweis>}
       {ausgang && (ausgang.offen + ausgang.gescheitert + ausgang.gesendet + ausgang.entfallen) > 0 && (
         <div style={{ color: C.inkDim }}>Ausgang: {ausgang.offen} offen · {ausgang.gesendet} gesendet · {ausgang.entfallen} entfallen{ausgang.gescheitert ? <> · <strong style={{ color: LEUCHT.achtung }}>{ausgang.gescheitert} gescheitert</strong></> : null}</div>
+      )}
+      {schreiben && budget && (
+        <div style={{ color: C.inkDim }}>Schreiben an Brevo diese Stunde: {budget.genutzt} von {budget.grenze}{budget.abgewiesen ? <> · <strong style={{ color: LEUCHT.achtung }}>{budget.abgewiesen} zurückgehalten</strong> — geht im nächsten Fenster raus</> : null}</div>
       )}
       {AUTOMATIKEN.map(a => (
         <Schalter key={a} erklaerung={AUTOMATIK_ERKLAERUNG[a]} an={e.automatik?.[a] === true} onChange={v => {

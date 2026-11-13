@@ -23,6 +23,7 @@ import { ladeBrevoEinstellungen, speichereBrevoEinstellungen } from '@/lib/brevo
 import { brevoSchreibenAn } from '@/lib/brevo/api';
 import { ausgangLeer, ausgangZaehler } from '@/lib/brevo/ausgang';
 import { ladeAusgang } from '@/lib/brevo/ausgang-server';
+import { schreibBudgetLesen } from '@/lib/brevo/schreibbudget';
 import { alsKpis } from '@/lib/brevo/kennzahlen';
 import { crmQuelleLesen } from '@/lib/brevo/quelle-server';
 import { brevoAuswahlLaden } from '@/lib/brevo/auswahl';
@@ -57,6 +58,8 @@ async function lage() {
     // Paket E (13.11.): ob Schreiben am Server an ist (`BREVO_SCHREIBEN=1`) und die Zähler des Ausgangs — nur Zahlen, nie Inhalte.
     schreiben: brevoSchreibenAn(),
     ausgang: ausgangZaehler(await ladeAusgang().catch(() => ausgangLeer())),
+    // Prüfung 13.11. (B5): das gemeinsame Stundenfenster aller schreibenden Aufrufe — nur Zahlen.
+    schreibBudget: await schreibBudgetLesen(),
   };
 }
 
