@@ -406,6 +406,19 @@ describe('Eingang: Frage → ZOE, Sprachnachricht abgelegt', () => {
     await schreibt('kevin', KEVIN_NR, 'Und morgen?');
     expect(gesendet(KEVIN_NR).at(-1)).toBe('Heute: zwei Termine und eine Frist.');
   });
+  it('Prüfung 14.11.: wird ein gekoppeltes Konto zum Team-Konto (operativ), öffnet die Kopplung ZOE nie mehr — kein /api/kimmi, kein Vorschlag; „STOP“ trennt weiter', async () => {
+    await verbinde('malin', '+49 170 2222222', MALIN_NR);
+    const konten = (await db.loadJson<{ konten: Record<string, unknown>[]; einladungen: unknown[] }>('konten'))!;
+    await db.saveJson('konten', { ...konten, konten: konten.konten.map(k => (k.speicher === 'malin' ? { ...k, finanzRecht: 'business', operativ: true, freigabe: { gesellschaften: ['ug'], module: ['aufgaben', 'crm'] } } : k)) });
+    hops.length = 0;
+    await schreibt('malin', MALIN_NR, 'Was steht heute an?');
+    await schreibt('malin', MALIN_NR, 'Aufgabe: Angebot nachfassen');
+    expect(hops.filter(h => h.url.endsWith('/api/kimmi') || h.url.endsWith('/api/tasks/create'))).toEqual([]);
+    expect(gesendet(MALIN_NR).slice(-2)).toEqual([(await import('@/lib/zugang/operativ')).NUR_OHNE_ZOE, (await import('@/lib/zugang/operativ')).NUR_OHNE_ZOE]);
+    expect(((await db.loadJson<{ vorschlaege?: unknown[] }>('zoe-stapel'))?.vorschlaege ?? []).length).toBe(0);
+    await schreibt('malin', MALIN_NR, 'STOP');
+    expect((await S.ladeKanal('malin')).status).not.toBe('verbunden');
+  });
   it('Sprachnachricht: verschlüsselt abgelegt, keine Transkription, nur die Person selbst hört sie', async () => {
     await verbinde('kevin', '+49 170 1111111', KEVIN_NR);
     const r = await post(koerper({ messages: [{ from: KEVIN_NR, id: wid(), timestamp: T(), type: 'audio', audio: { id: '7654321', mime_type: 'audio/ogg', voice: true, sha256: createHash('sha256').update(AUDIO).digest('hex') } }] }));

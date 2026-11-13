@@ -562,7 +562,9 @@ async function markttraktionLauf(auftrag: string, jetzt = new Date(), person?: s
   const heute = localDay(jetzt);
   const [mitKonto, riegel] = await Promise.all([alleSpeicher(), loadJson<unknown>(S.RHYTHMUS_SPEICHER)]);
   // Jede Person im Team mit Konto — ohne Boten-Kanal bekommt sie die Glocke (vorher fiel sie ganz heraus).
-  const personen = TEAM.map(t => t.id).filter(p => mitKonto.includes(p));
+  // Team-Konten (operativ, 14.11.): nie — der Text fasst die Markttraktion über ALLE Gesellschaften zusammen, ohne Team-Freigabe.
+  const { ohneTeamKonten } = await import('@/lib/zugang/operativ');
+  const personen = await ohneTeamKonten(TEAM.map(t => t.id).filter(p => mitKonto.includes(p)));
   const zwang = S.RHYTHMUS_SLOTS.find(s => new RegExp(`(^|\\s)${s}(\\s|$)`).test(auftrag.trim()));
   // Sofort-Versand nur an die Person des Laufs; „person:x“ im Text gilt nur für den Takt (26.09.).
   const nur = person ?? /person:([a-z0-9-]{1,40})/.exec(auftrag)?.[1];

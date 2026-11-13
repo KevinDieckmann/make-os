@@ -157,7 +157,10 @@ async function headsRahmen(jetzt: Date, personen: readonly string[]): Promise<He
  * Wer eine Power Hour bekommt (rein): Team-Mitglieder (`TEAM`) mit Konto; gibt es keines, die Konten im Haushalt des Inhabers (Inhaber
  * zuerst) — so läuft der Takt auch in einer neuen Instanz mit anderen Speichernamen. Nie ein festes Kürzel.
  */
-export function powerHourPersonen(team: readonly { id: string }[], konten: readonly { speicher: string; rolle?: string; haushalt?: string }[], einstellungen?: InhaberStand['einstellungen']): string[] {
+export function powerHourPersonen(team: readonly { id: string }[], konten: readonly { speicher: string; rolle?: string; haushalt?: string; finanzRecht?: string; operativ?: boolean }[], einstellungen?: InhaberStand['einstellungen']): string[] {
+  // Team-Konten (operativ, 14.11., Prüfung vor dem Upload): keine Power Hour — sie fasst Karten aus der GANZEN Markttraktion zusammen (an der
+  // Team-Freigabe vorbei), und ZOE/KI arbeiten nie im Namen eines Team-Kontos (lib/zugang/operativ.ts). Dieselbe Regel wie `kontoSichtAus`.
+  konten = konten.filter(k => !(k.finanzRecht === 'business' && k.operativ === true));
   const mitKonto = new Set(konten.map(k => k.speicher));
   const ausTeam = team.map(t => t.id).filter(id => mitKonto.has(id));
   if (ausTeam.length) return ausTeam;
