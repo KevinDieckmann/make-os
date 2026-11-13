@@ -34,7 +34,17 @@ export const dynamic = 'force-dynamic';
 /** So viele Tage gehen höchstens an den Browser (der Bestand behält 400). */
 const TAGE_ANTWORT = 90;
 
-async function lage() {
+/** Zustand nicht lesbar (z. B. beschädigter Bestand) — die Karte zeigt einen Fehlerzustand statt still leer zu bleiben (Prüfung 13.11., B6). */
+const LAGE_NICHT_LESBAR = 'Der Brevo-Zustand ist gerade nicht lesbar — nichts geändert. Bitte gleich noch einmal laden; bleibt es so, zeigt der Head of IT die Ursache.';
+
+async function lage(): Promise<Record<string, unknown> & { ok: boolean }> {
+  try { return await lageRoh(); } catch (e) {
+    console.error('[brevo] Lage nicht lesbar:', e instanceof Error ? e.name : 'Fehler');
+    return { ok: false, lageFehler: true, konfiguriert: brevoKonfiguriert(), fehlt: brevoFehlt(), fehler: LAGE_NICHT_LESBAR };
+  }
+}
+
+async function lageRoh() {
   const [stand, { einstellungen, stand: einstellungenStand }] = await Promise.all([ladeBrevoStand(), ladeBrevoEinstellungen()]);
   const tage: BrevoTag[] = Object.keys(stand.tage).sort().slice(-TAGE_ANTWORT).map(t => stand.tage[t]);
   const letzter = tage[tage.length - 1] ?? null;
@@ -79,7 +89,8 @@ export async function GET(req: Request) {
     const konten = st.konten.filter(k => imHaushaltDerInhaber(st, k.speicher)).map(k => ({ id: k.speicher, name: (k.name ?? '').trim().split(/\s+/)[0] || k.speicher }));
     return NextResponse.json({ ok: true, aufbau: stand.aufbau ?? null, ...auswahl, konten }, { headers: { 'Cache-Control': 'no-store' } });
   }
-  return NextResponse.json(await lage());
+  const l = await lage();
+  return NextResponse.json(l, { status: l.ok ? 200 : 503, headers: { 'Cache-Control': 'no-store' } });
 }
 
 export async function POST(req: Request) {
@@ -93,7 +104,8 @@ export async function POST(req: Request) {
     const bau = bauPruefen(req); if (bau) return bau;
     if (!brevoKonfiguriert()) return NextResponse.json({ ok: false, fehler: 'Brevo ist nicht eingerichtet.', fehlt: brevoFehlt() }, { status: 409 });
     const r = await brevoAbgleichen({ erzwingen: true });
-    return NextResponse.json({ ...(await lage()), lauf: r });
+    const l = await lage();
+    return NextResponse.json({ ...l, lauf: r }, { status: l.ok ? 200 : 503 });
   }
 
   if (body.aktion === 'einstellungen') {

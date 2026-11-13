@@ -77,12 +77,15 @@ export function BrevoKarte({ i = 0 }: { i?: number }) {
   const [offen, setOffen] = useState(false);
   const [meldung, setMeldung] = useState<{ text: string; gut: boolean } | null>(null);
   const [laeuft, setLaeuft] = useState(false);
+  /** Prüfung 13.11. (B6): Zustand nicht lesbar bzw. nicht erreichbar → sichtbarer Fehlerzustand statt einer stumm leeren Karte. */
+  const [ladeFehler, setLadeFehler] = useState<string | null>(null);
   const { bestaetigen, dialog } = useRueckfrage();
 
   const laden = async () => {
     const r = await fetch('/api/brevo', { cache: 'no-store' }).catch(() => null);
-    const d = r?.ok ? await r.json().catch(() => null) as Lage | null : null;
-    if (d) { setL(d); setE(d.einstellungen); }
+    const d = r ? await r.json().catch(() => null) as (Lage & { ok?: boolean; fehler?: string | null }) | null : null;
+    if (r?.ok && d) { setL(d); setE(d.einstellungen); setLadeFehler(null); return; }
+    setLadeFehler(d?.fehler ?? (r ? 'Der Brevo-Zustand ist gerade nicht lesbar.' : 'MAKE OS ist gerade nicht erreichbar.'));
   };
   useEffect(() => { void laden(); }, []);
 
@@ -91,7 +94,7 @@ export function BrevoKarte({ i = 0 }: { i?: number }) {
     const r = await fetch('/api/brevo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ aktion: 'abgleichen' }) }).catch(() => null);
     const x = r ? await r.json().catch(() => null) : null;
     setLaeuft(false);
-    if (x?.ok) { setL(x as Lage); setMeldung({ text: x.lauf?.ok === false ? GRUND[x.lauf.grund] ?? 'Abgleich übersprungen.' : 'Abgleich gelaufen.', gut: x.lauf?.ok !== false || x.lauf?.grund === 'frisch' }); }
+    if (x?.ok) { setL(x as Lage); setLadeFehler(null); setMeldung({ text: x.lauf?.ok === false ? GRUND[x.lauf.grund] ?? 'Abgleich übersprungen.' : 'Abgleich gelaufen.', gut: x.lauf?.ok !== false || x.lauf?.grund === 'frisch' }); }
     else setMeldung({ text: x?.fehler ?? 'Der Abgleich ging gerade nicht.', gut: false });
   };
 
@@ -132,6 +135,12 @@ export function BrevoKarte({ i = 0 }: { i?: number }) {
       <div style={{ fontSize: TYP.bedien, color: C.inkDim, lineHeight: 1.6, marginBottom: 12 }}>
         CRM und Marketing in Brevo — MAKE OS holt einmal je Stunde nur Summen je Tag (keine Personen, keine Namen) und zeigt sie als Kennzahlen der Markttraktion.
       </div>
+      {ladeFehler && (
+        <div style={{ display: 'grid', gap: 8, marginBottom: 12 }}>
+          <Hinweis art="kritisch" titel="Brevo-Zustand nicht lesbar" rolle="status">{ladeFehler}</Hinweis>
+          <div><Knopf onClick={laden}>Neu laden</Knopf></div>
+        </div>
+      )}
       {l && !l.konfiguriert && (
         betreiber
           ? <div style={{ fontSize: TYP.bedien, color: C.inkDim, lineHeight: 1.6 }}>

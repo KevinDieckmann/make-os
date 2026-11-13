@@ -186,3 +186,29 @@ describe('B5 · gemeinsames Stundenbudget für alle Schreibaufrufe', () => {
     expect((await S.schreibBudgetLesen()).genutzt).toBe(1);
   });
 });
+
+describe('B6 · Zustand nicht lesbar → Fehlerzustand statt 500', () => {
+  const KONTEN = [{ id: 'k1', speicher: 'inhaberin', email: 'inhaberin@example.invalid', name: 'Inhaberin Beispiel', rolle: 'inhaber', hash: 'x', salz: 'y', angelegt: '2026-01-01', haushalt: 'haus-b6', teilt: { gesundheit: [] } }];
+  const rufe = async (mod: Record<string, (r: Request) => Promise<Response>>, pfad: string) => {
+    const r = await mod.GET(new Request(`http://test${pfad}`, { headers: { 'x-make-user': 'inhaberin' } }));
+    return { status: r.status, json: await r.json() as Record<string, unknown> };
+  };
+  it('beschädigter Bestand: /api/brevo → 503 mit Satz, /api/brevo/gewonnen → 503 mit Satz; heil → 200', async () => {
+    await db.saveJson('konten', { konten: KONTEN, einladungen: [] });
+    const brevo = await import('@/app/api/brevo/route') as never;
+    const gewonnen = await import('@/app/api/brevo/gewonnen/route') as never;
+    expect((await rufe(brevo, '/api/brevo')).status).toBe(200);
+    expect((await rufe(gewonnen, '/api/brevo/gewonnen')).status).toBe(200);
+    const { writeFileSync } = await import('node:fs');
+    // Klartext bei gesetztem Datenschlüssel → der Bestand wirft beim Lesen (Integritätsschutz) — wie ein nicht lesbarer Bestand im Betrieb.
+    writeFileSync(path.join(ordner, 'brevo-einstellungen.json'), JSON.stringify({ stufen: {} }));
+    db.leseCacheLeeren();
+    const a = await rufe(brevo, '/api/brevo');
+    expect(a.status).toBe(503);
+    expect(a.json).toMatchObject({ ok: false, lageFehler: true });
+    expect(String(a.json.fehler)).toContain('nicht lesbar');
+    const b = await rufe(gewonnen, '/api/brevo/gewonnen');
+    expect(b.status).toBe(503);
+    expect(String(b.json.fehler)).toContain('nicht lesbar');
+  });
+});

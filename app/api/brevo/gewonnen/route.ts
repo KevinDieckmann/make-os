@@ -18,6 +18,12 @@ import { modulFrei, gesellschaftFrei } from '@/lib/zugang/freigabe';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
+/** Prüfung 13.11. (B6): Karten nicht lesbar (beschädigter Bestand) → 503 mit Satz statt 500 ohne Antwort. */
+const NICHT_LESBAR = 'Neue Kunden aus Brevo sind gerade nicht lesbar — nichts geändert. Bitte gleich noch einmal laden.';
+async function gewonnenSicher(k: Parameters<typeof gewonnenFuer>[0]) {
+  try { return await gewonnenFuer(k); } catch (e) { console.error('[brevo] gewonnen nicht lesbar:', e instanceof Error ? e.name : 'Fehler'); return null; }
+}
+
 const nein = (status: number, fehler: string) => NextResponse.json({ ok: false, fehler }, { status, headers: { 'Cache-Control': 'no-store' } });
 
 async function sicht(req: Request) {
@@ -48,7 +54,8 @@ const fuerTeam = <T extends { karte?: GewonnenKarte }>(r: T, team: OperativeFrei
 export async function GET(req: Request) {
   const s = await sicht(req);
   if (!s.k) return s.antwort!;
-  const r = await gewonnenFuer(s.k);
+  const r = await gewonnenSicher(s.k);
+  if (!r) return nein(503, NICHT_LESBAR);
   if (r.karten.length) await leseZugriff(req, 'kontakte', { anzahl: r.karten.length });
   const aus = s.team ? { ...r, karten: r.karten.map(teamKarte) } : r;
   return NextResponse.json({ ok: true, ...aus }, { headers: { 'Cache-Control': 'no-store' } });
@@ -66,7 +73,9 @@ export async function POST(req: Request) {
   const wer = { art: 'person' as const, person: s.k.person };
   // Team-Konto startet nur in einer freigegebenen Gesellschaft (ohne Angabe gilt die Vorgabe der Brevo-Einstellungen — auch sie muss frei sein).
   if (s.team && body.aktion === 'starten') {
-    const g = typeof body.gesellschaft === 'string' && body.gesellschaft ? body.gesellschaft : (await gewonnenFuer(s.k)).gesellschaft;
+    let g: string | null;
+    if (typeof body.gesellschaft === 'string' && body.gesellschaft) g = body.gesellschaft;
+    else { const r = await gewonnenSicher(s.k); if (!r) return nein(503, NICHT_LESBAR); g = r.gesellschaft; }
     if (!gesellschaftFrei(s.team, g)) return nichtFreigegeben();
   }
   const r = body.aktion === 'starten'

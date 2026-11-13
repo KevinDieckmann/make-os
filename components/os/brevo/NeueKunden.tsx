@@ -24,12 +24,24 @@ export function NeueKunden() {
 
   const laden = useCallback(async () => {
     const r = await fetch('/api/brevo/gewonnen', { cache: 'no-store' }).catch(() => null);
-    setD(r && r.ok ? await r.json().catch(() => null) : null);
+    const x = r ? await r.json().catch(() => null) as Antwort | null : null;
+    // Prüfung 13.11. (B6): 503 „nicht lesbar“ bzw. kein Netz → sichtbar statt verschwunden; 403/404 (keine Sicht) → nichts.
+    setD(r?.ok ? x : r === null ? { ok: false, fehler: 'MAKE OS ist gerade nicht erreichbar.' } : r.status === 503 ? { ok: false, fehler: x?.fehler ?? 'Neue Kunden aus Brevo sind gerade nicht lesbar.' } : null);
   }, []);
   useEffect(() => { void laden(); }, [laden]);
 
   const offen = (d?.karten ?? []).filter(k => k.status === 'offen');
   const neulich = (d?.karten ?? []).filter(k => k.status === 'gestartet').slice(0, 3);
+  if (d && !d.ok && d.fehler) {
+    return (
+      <Karte id="neue-kunden">
+        <div style={{ display: 'grid', gap: 8 }}>
+          <Hinweis art="kritisch" titel="Neuer Kunde: Projekt starten" rolle="status">{d.fehler}</Hinweis>
+          <div><Knopf onClick={laden}>Neu laden</Knopf></div>
+        </div>
+      </Karte>
+    );
+  }
   if (!d?.ok || (!offen.length && !neulich.length && !d.uebergangen)) return null;
 
   const senden = async (body: Record<string, unknown>): Promise<boolean> => {
