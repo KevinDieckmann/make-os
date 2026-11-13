@@ -539,3 +539,10 @@ export const FIRMENFINANZ_ROUTEN = [
   'crm/liquiplan', 'gesellschaften', 'gesellschaften/unterlagen', 'gesellschaften/schild', 'gesellschaften/beschluesse', 'gesellschaften/recht',
   'zoe/verbrauch',
 ] as const;
+
+/**
+ * Team-Freigaben (13.11., Kevin): die Whitelist der Routen für OPERATIVE Konten — „Standard = verboten“. Steht hier nur zur Übersicht neben dem
+ * Register; die eine Wahrheit ist `OPERATIV_ROUTEN` in lib/zugang/freigabe.ts (die Middleware liest sie dort). Jeder Schlüssel muss im Register
+ * stehen, jede Methode dort vorkommen (Wächter tests/team-freigabe.test.ts). Eine neue Route ist für operative Konten automatisch gesperrt.
+ */
+export { OPERATIV_ROUTEN, OPERATIV_SEITEN } from './freigabe';

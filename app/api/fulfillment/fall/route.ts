@@ -27,7 +27,7 @@
 
 import { darfSteuern } from '@/lib/zugang/steuern';
 import { NextResponse } from 'next/server';
-import { fulfillmentZugang, mandatAusserSicht } from '@/lib/fulfillment/zugang';
+import { fulfillmentZugang, mandatAusserSicht, mandatFuerTor, teamOhneBetraege } from '@/lib/fulfillment/zugang';
 import { fulfillmentAendern, fulfillmentLesen, eintragStand } from '@/lib/fulfillment/speicher';
 import { fallUmfeld, ableitungFuer, fallSchreiben, mandatFallStarten, fallVorlageUebernehmen, fallNachziehen, FallFehler } from '@/lib/fulfillment/prozesse/fall-server';
 import { fallWirksam, onboardingStand, vorschlagText, istKickoff } from '@/lib/fulfillment/prozesse/onboarding';
@@ -67,9 +67,11 @@ export async function GET(req: Request) {
   const { mandatInSicht, bereichsKennzeichen } = await import('@/lib/fulfillment/regeln');
   // Prüf-Fund 11.10.: Mandate ohne Fulfillment (Privat-Einheit ohne Arbeit) gibt es hier nicht — 404 VOR jedem Aufbau, derselbe Satz wie „fehlt“. Seit 25.10.
   // gehört die Privat-Arbeits-Einheit (Selbstständigkeit) dazu — aber nur für eine Sicht mit Privat-Recht (`z.privat`); sonst ebenfalls 404.
-  const mandat = crm.mandate.find(x => x.id === m && !x.geloeschtAm && mandatInSicht(x.gesellschaft, z.privat));
+  // Team-Konten (13.11.): zusätzlich nur Mandate der freigegebenen Gesellschaften — sonst ebenfalls 404; jede Antwort ohne Beträge (`teamOhneBetraege`).
+  const inSicht = z.team ? await mandatFuerTor(z) : (g: unknown) => mandatInSicht(g, z.privat);
+  const mandat = crm.mandate.find(x => x.id === m && !x.geloeschtAm && inSicht(x.gesellschaft));
   if (!mandat) return NextResponse.json({ ok: false, fehler: 'Dieses Mandat gibt es nicht (mehr).' }, { status: 404 });
-  const mandatKurz = { id: mandat.id, titel: mandat.titel, kunde: mandat.kunde, firmaId: mandat.firmaId ?? null, kontaktIds: mandat.kontaktIds, leistungId: mandat.leistungId ?? null, ziele: mandatZieleLesen(mandat.ziele), gesellschaft: mandat.gesellschaft, status: mandat.status, start: mandat.start ?? null, zustaendig: mandat.zustaendig ?? null,
+  const mandatKurz = { id: mandat.id, titel: mandat.titel, kunde: mandat.kunde, firmaId: z.team ? null : mandat.firmaId ?? null, kontaktIds: mandat.kontaktIds, leistungId: mandat.leistungId ?? null, ziele: mandatZieleLesen(mandat.ziele), gesellschaft: mandat.gesellschaft, status: mandat.status, start: mandat.start ?? null, zustaendig: mandat.zustaendig ?? null,
     // `business` = „bekommt Fulfillment“ (die Route liefert nur solche Mandate; FallUeberblick fragt es) — der Bereich steht im Kennzeichen (25.10.).
     business: true, ...(bereichsKennzeichen(mandat.gesellschaft) ?? {}),
     // Zusatzmodule am Mandat (19.10., P3): nur Produkt und Beginn — „Zusatzmodul anhängen“ schlägt ihren Ablauf vor.
@@ -82,7 +84,7 @@ export async function GET(req: Request) {
   if (!f) {
     const produktAblauf = await produktAblaufLesen(mandat, crm, null);
     leseZugriff(req, 'fulfillment', { ids: [mandat.id], anzahl: mandat.kontaktIds.length });
-    return NextResponse.json({ ok: true, fall: null, mandat: mandatKurz, unterschrift: u, inhaber: await darfSteuern(z.person), ...(produktAblauf ? { produktAblauf } : {}) });
+    return NextResponse.json(await teamOhneBetraege(z, { ok: true, fall: null, mandat: mandatKurz, unterschrift: u, inhaber: await darfSteuern(z.person), ...(produktAblauf ? { produktAblauf } : {}) }));
   }
 
   const nachricht = url.searchParams.get('nachricht');
@@ -92,7 +94,7 @@ export async function GET(req: Request) {
     const { nachrichtGrundlage } = await import('@/lib/fulfillment/prozesse/ausfuehrung-server');
     const g = await nachrichtGrundlage({ h: z.haushalt, crm, vorlagen, faelle, kunde, termine: kalender }, w0, mandat, nachricht, z.person, heute);
     leseZugriff(req, 'fulfillment', { anzahl: g.ok && g.entwurf?.an ? 1 : 0 });
-    return g.ok ? NextResponse.json(g) : NextResponse.json({ ok: false, fehler: g.fehler }, { status: g.status });
+    return g.ok ? NextResponse.json(await teamOhneBetraege(z, g)) : NextResponse.json({ ok: false, fehler: g.fehler }, { status: g.status });
   }
 
   if (url.searchParams.get('willkommen') === '1') {
@@ -122,13 +124,13 @@ export async function GET(req: Request) {
     // Absender unter dem Gruß (18.10., C7): der Vorname der Person, die gerade vorbereitet (Konto, `vornameVon`) — nie ein fester Name.
     const { vornameVon } = await import('@/lib/zoe/grundauftrag');
     const absender = await vornameVon(z.person);
-    return NextResponse.json({
+    return NextResponse.json(await teamOhneBetraege(z, {
       ok: true, anrede, vorlage: vorlage ? { id: vorlage.id, titel: vorlage.titel, text: vorlage.text ?? '' } : null, absender,
       an: k?.email ? { email: k.email, kontaktId: k.id, ...(k.vorname || k.nachname ? { name: `${k.vorname ?? ''} ${k.nachname ?? ''}`.trim() } : {}) } : null,
       ...(k?.vorname ? { vorname: k.vorname } : {}), ...(k?.nachname ? { nachname: k.nachname } : {}),
       ...(k ? {} : { ohneEmpfaenger: mandat.kontaktIds.length ? 'Keine Ansprechperson mit Mail-Adresse, die wir anschreiben dürfen (Adresse fehlt oder Verarbeitung eingeschränkt).' : 'Am Mandat ist keine Ansprechperson eingetragen.' }),
       vorschlaege, gesellschaft: mandat.gesellschaft, gesendetAm: f.onboarding.willkommenGesendetAm ?? null,
-    });
+    }));
   }
 
   const abl = ableitungFuer(f, mandat, crm, vorlagen, kunde[m], iso, kalender[m]);
@@ -145,7 +147,8 @@ export async function GET(req: Request) {
   const { personenDerFirma } = await import('@/lib/crm/stationen');
   // Wählbar sind Ansprechpersonen des Mandats und Personen der Firma (laufende Station) — eingeschränkte fehlen schon in `kontakteFuerVerarbeitung`.
   const personenIds = new Set([...w.stakeholder.map(s => s.kontaktId), ...mandat.kontaktIds, ...(mandat.firmaId ? personenDerFirma(kontakte, mandat.firmaId, { nurAktiv: true }).map(k => k.id) : [])]);
-  const personen = kontakte.filter(k => personenIds.has(k.id)).map(k => ({ id: k.id, name: `${k.vorname ?? ''} ${k.nachname ?? ''}`.trim() || k.email || 'Kontakt', position: k.position ?? null, email: k.email ?? null, firmaId: k.firmaId ?? null }));
+  // Team-Konten (13.11.): Ansprechpartner nur Name, Rolle (Position) und Mail — keine Kartei-Verweise.
+  const personen = kontakte.filter(k => personenIds.has(k.id)).map(k => ({ id: k.id, name: `${k.vorname ?? ''} ${k.nachname ?? ''}`.trim() || k.email || 'Kontakt', position: k.position ?? null, email: k.email ?? null, ...(z.team ? {} : { firmaId: k.firmaId ?? null }) }));
   leseZugriff(req, 'fulfillment', { ids: [mandat.id], anzahl: personen.length });
   // Die Termine des Kunden — EINE Lesestelle (`fallTermine`, 15.10., Abnahme B3): mit Bezug zum Mandat bzw. zur Firma, auch ohne Ritual.
   const terminTage = kalender[m] ?? [];
@@ -163,7 +166,7 @@ export async function GET(req: Request) {
   const ende = mandatsEnde(mandat);
   const followups = (crm.followups ?? []).filter(x => x.bezug?.art === 'mandat' && x.bezug.id === m).sort((a, b) => (a.faellig < b.faellig ? 1 : -1)).slice(0, 12)
     .map(x => ({ id: x.id, text: x.text, faellig: x.faellig, status: x.status }));
-  return NextResponse.json({
+  return NextResponse.json(await teamOhneBetraege(z, ohneTeamTeile(!!z.team, {
     ok: true, inhaber: await darfSteuern(z.person), mandat: mandatKurz, unterschrift: u,
     fall: { ...w, knoten: w.knoten.map(x => ({ ...x, stand: eintragStand(f.knoten.find(y => y.id === x.id) ?? x) })), stakeholder: w.stakeholder.map(s => ({ ...s, stand: eintragStand(s) })), entscheidungen: w.entscheidungen.map(e => ({ ...e, stand: eintragStand(e) })) },
     staende: { vereinbarung: eintragStand(f.vereinbarung ?? {}), wertKonto: Object.fromEntries(mandatZieleLesen(mandat.ziele).map(zl => [zl.id, eintragStand(f.wertKonto[zl.id] ?? { messungen: [] })])) },
@@ -198,7 +201,16 @@ export async function GET(req: Request) {
     nachsorge: { ende, plan: nachsorgePlan({ mandatId: m, ende, tage: vorlagen.einstellungen.nachsorgeTage, marken: f.marken, heute }) },
     // Ausführung der Abläufe (17.10. abends): je Knoten mit Form — dran, Runde, Frist, Aufgabe und ihr Stand (über die Sicht der Person).
     ablauf: await import('@/lib/fulfillment/prozesse/ausfuehrung-server').then(a => a.ablaufAnsicht(w, heute, z.person)).catch(() => ({ aktiv: false, knoten: {} })),
-  });
+  })));
+}
+
+/** Team-Konten (13.11.): ohne CRM-Akte des Kunden, Reports, Follow-ups und Analyse — nur der Fall selbst. */
+const TEAM_OHNE = ['kunde', 'report', 'reports', 'followups', 'analyse'] as const;
+function ohneTeamTeile<T extends Record<string, unknown>>(team: boolean, v: T): T {
+  if (!team) return v;
+  const aus: Record<string, unknown> = { ...v };
+  for (const k of TEAM_OHNE) delete aus[k];
+  return aus as T;
 }
 
 export async function POST(req: Request) {

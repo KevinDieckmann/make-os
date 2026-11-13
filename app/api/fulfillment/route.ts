@@ -11,7 +11,7 @@
 
 import { darfSteuern } from '@/lib/zugang/steuern';
 import { NextResponse } from 'next/server';
-import { fulfillmentZugang, darfVorlagenBearbeiten, mandatAusserSicht, VORLAGEN_NUR_LESEN } from '@/lib/fulfillment/zugang';
+import { fulfillmentZugang, darfVorlagenBearbeiten, mandatAusserSicht, mandatFuerTor, teamOhneBetraege, VORLAGEN_NUR_LESEN } from '@/lib/fulfillment/zugang';
 import { fulfillmentAendern, fulfillmentLesen, eintragStand } from '@/lib/fulfillment/speicher';
 import { kundenJeKnoten } from '@/lib/fulfillment/regeln';
 import { vorlagenAnwenden, mitStaenden, vorlagenMitBaustein, MUSTER_WAHL, musterFehlt } from '@/lib/fulfillment/prozesse/vorlagen-anwenden';
@@ -60,7 +60,8 @@ export async function GET(req: Request) {
   // mit Privat-Recht (`z.privat`: nie ein Konto „nur Business“, nie `?space=business`) — serverseitig, die Oberfläche blendet nie bloß aus. Fälle, deren Mandat
   // inzwischen zu einer Privat-Einheit ohne Arbeit gehört, fallen heraus. Ein Fall ohne Mandat im CRM bleibt als „Mandat (gelöscht)“ (ohne Namen).
   const mandatVon = new Map(crm.mandate.map(m => [m.id, m] as const));
-  const sichtbar = (g: unknown): boolean => mandatInSicht(g, z.privat);
+  // Team-Konten (13.11.): zusätzlich nur Mandate der freigegebenen Gesellschaften (`mandatFuerTor`).
+  const sichtbar = z.team ? await mandatFuerTor(z) : (g: unknown): boolean => mandatInSicht(g, z.privat);
   const imFulfillment = (mandatId: string): boolean => { const m = mandatVon.get(mandatId); return !m || sichtbar(m.gesellschaft); };
   const faelle = { ...faelleRoh, faelle: Object.fromEntries(Object.entries(faelleRoh.faelle).filter(([id]) => imFulfillment(id))) };
   const kurz = await faelleKurz(Object.keys(faelle.faelle));
@@ -78,16 +79,17 @@ export async function GET(req: Request) {
   // „Heute im Fulfillment“ (17.10. spät): gewonnene Deals ohne Mandat — „Mandat anlegen & Fall starten“ direkt in der Liste. Seit 25.10. auch Deals der
   // Privat-Arbeits-Einheit (Selbstständigkeit), nur in einer Sicht mit Privat-Recht.
   const dealVon = new Map(crm.chancen.map(c => [c.id, c] as const));
-  const deals = gewonneneOhneMandat(crm, heute, sichtbar, tageZwischen).map(d => ({ ...d, ...(bereichsKennzeichen(dealVon.get(d.chanceId)?.gesellschaft) ?? {}) }));
+  // Gewonnene Deals ohne Mandat sind CRM — ein Team-Konto bekommt sie nicht.
+  const deals = z.team ? [] : gewonneneOhneMandat(crm, heute, sichtbar, tageZwischen).map(d => ({ ...d, ...(bereichsKennzeichen(dealVon.get(d.chanceId)?.gesellschaft) ?? {}) }));
   // Firmen-/Kundennamen gehen raus → Lese-Protokoll (Prüf-Fund 11.10.), nur die Anzahl.
   leseZugriff(req, 'fulfillment', { anzahl: Object.keys(mandate).length + kandidaten.length + deals.length });
   if (nurKurz) {
-    return NextResponse.json({
+    return NextResponse.json(await teamOhneBetraege(z, {
       ok: true, kandidaten, deals, zuordnung: vorlagen.zuordnung, produktProzesse, faelle: faelleAnsicht,
       prozesse: vorlagen.prozesse.filter(p => p.art === 'paket').map(p => ({ id: p.id, titel: p.titel, art: p.art, ...(p.zusatz ? { zusatz: true } : {}) })),
       // E4 (22.10.): Pakete, die in der Werkstatt bearbeitet werden (Links führen dorthin).
       werkstatt: paketeInWerkstatt(vorlagen),
-    });
+    }));
   }
   // Welcher Kunde steht wo (je Vorlage, wirksame Fälle).
   const wirksam = Object.values(faelle.faelle).map(f => fallWirksam(f, ableitungFuer(f, crm.mandate.find(m => m.id === f.mandatId), crm, vorlagen, kunde[f.mandatId], iso, termine[f.mandatId])));
@@ -110,7 +112,7 @@ export async function GET(req: Request) {
     };
   }), { heute, jetzt: iso, willkommenStunden: vorlagen.einstellungen.willkommenStunden, reportTage: await reportTageWirksam() });
   const st = mitStaenden(vorlagen, eintragStand);
-  return NextResponse.json({
+  return NextResponse.json(await teamOhneBetraege(z, {
     ok: true, inhaber: await darfSteuern(z.person), darfBearbeiten: await darfVorlagenBearbeiten(z.person),
     prozesse: st.prozesse, werkstatt: paketeInWerkstatt(vorlagen),
     // Bibliothek in Kurzform: ohne Langtext und Fragen (die holt `?baustein=`), mit Marken und „steckt in …“.
@@ -123,7 +125,8 @@ export async function GET(req: Request) {
     musterOffen: MUSTER_WAHL.filter(w => musterFehlt(vorlagen, MUSTER_IDS[w.id])).map(w => w.id),
     kandidaten, faelle: faelleAnsicht, zaehler, mandate, kennzahlen,
     leistungen: crm.leistungen.filter(l => !l.geloeschtAm && leistungSichtbar(l)).map(l => ({ id: l.id, name: l.name, status: l.status })),
-  });
+    ...(z.team ? { importLaeufe: [] } : {}),
+  }));
 }
 
 export async function PATCH(req: Request) {

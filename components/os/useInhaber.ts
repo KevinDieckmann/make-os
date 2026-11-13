@@ -20,16 +20,44 @@ export function KontoVorab({ wert, children }: { wert: KontoVorwissen; children:
   return createElement(VorabKontext.Provider, { value: wert }, children);
 }
 let anfrage: Promise<Ich> | null = null;
+/** Team-Freigaben (13.11.): freigegebene Module eines operativen Kontos — null = kein operatives Konto (keine Einschränkung durch Freigaben). */
+let module: Promise<string[] | null> | null = null;
 const FELDER: (keyof Ich)[] = ['inhaber', 'nurBusiness', 'operativ', 'betreiber', 'haushaltZugang', 'privatFinanzen'];
+const roh = (): Promise<Record<string, unknown> | null> => fetch('/api/konto/ich', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).catch(() => null);
+let rohAnfrage: Promise<Record<string, unknown> | null> | null = null;
+const ichRoh = () => (rohAnfrage ??= roh());
 const ich = (): Promise<Ich> => {
   if (!anfrage) {
-    anfrage = fetch('/api/konto/ich', { cache: 'no-store' })
-      .then(r => (r.ok ? r.json() : null))
+    anfrage = ichRoh()
       .then(d => Object.fromEntries(FELDER.map(f => [f, !!(d as Partial<Record<keyof Ich, unknown>> | null)?.[f]])) as unknown as Ich)
       .catch(() => Object.fromEntries(FELDER.map(f => [f, false])) as unknown as Ich);
   }
   return anfrage;
 };
+const freigabeModule = (): Promise<string[] | null> => {
+  if (!module) {
+    module = ichRoh().then(d => {
+      if (!d?.operativ) return null;
+      const m = (d.freigabe as { module?: unknown } | undefined)?.module;
+      return Array.isArray(m) ? m.filter((x): x is string => typeof x === 'string') : [];
+    }).catch(() => null);
+  }
+  return module;
+};
+
+/**
+ * Team-Freigaben (13.11.): die freigegebenen Module eines operativen Kontos (`[]` = nichts freigegeben) — `null` = kein operatives Konto bzw. noch
+ * unbekannt. Nur Anzeige (Leiste, Suche, Heute) — gesperrt wird auf dem Server (Middleware-Whitelist + Filter je Route).
+ */
+export function useFreigabeModule(): string[] | null {
+  const [wert, setWert] = useState<string[] | null>(null);
+  useEffect(() => {
+    let lebt = true;
+    void freigabeModule().then(v => { if (lebt) setWert(v); });
+    return () => { lebt = false; };
+  }, []);
+  return wert;
+}
 
 function useIchFeld(feld: keyof Ich): boolean | null {
   const vorab = (useContext(VorabKontext) as Partial<Ich>)[feld];

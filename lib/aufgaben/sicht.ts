@@ -23,6 +23,8 @@ import { istNurIch, darfSehen } from './sicht-regel';
 import { aufgabeImPrivat, ohnePrivatBereich } from './bereich-sicht';
 import { aufgabeInFirmenAkte, bestandHatFirmenAkte, hatFirmenAkte, ohneFirmenAkte } from './firmenakte-sicht';
 import { privatAusgeblendetFuer } from '@/lib/zugang/konto-sicht-server';
+import type { Freigabe } from '@/lib/zugang/freigabe';
+import { aufgabeFrei, freieProjekte, nurFreigegeben } from './freigabe-sicht';
 import { kontoSichtAus } from '@/lib/zugang/konto-sicht';
 
 export const AUFGABEN_BESTAND_NAME = 'tasks';
@@ -109,7 +111,11 @@ export async function sichtFuerKonto<S extends TasksState>(state: S, person: str
  */
 export async function kontoBereicheFiltern<S extends TasksState>(state: S, person: string | null | undefined): Promise<S> {
   const bereich = (await privatAusgeblendetFuer(person)) ? ohnePrivatBereich(state) : state;
-  return bestandHatFirmenAkte(bereich) && (await firmenAkteAusgeblendetFuer(person)) ? ohneFirmenAkte(bereich) : bereich;
+  const akte = bestandHatFirmenAkte(bereich) && (await firmenAkteAusgeblendetFuer(person)) ? ohneFirmenAkte(bereich) : bereich;
+  // Team-Freigaben (13.11.): ein OPERATIVES Konto sieht nur Projekte, die für es freigegeben sind (./freigabe-sicht.ts) — fail-closed.
+  const { freigabeFuer } = await import('@/lib/zugang/freigabe-server');
+  const f = person ? await freigabeFuer(person) : null;
+  return f ? nurFreigegeben(akte, person!, f) : akte;
 }
 
 /**
@@ -124,9 +130,16 @@ export async function firmenAkteAusgeblendetFuer(person: string | null | undefin
 }
 
 /** Personen mit der Marke `ohneFirmenAkte` (kein Zugang zur Firmen-Akte) — für Meldungen und Zuständigkeit im Schreibweg (./speicher.ts). */
-export async function mitFirmenAkteZugang<P extends { speicher: string }>(personen: readonly P[]): Promise<(P & { ohneFirmenAkte?: true })[]> {
+export async function mitFirmenAkteZugang<P extends { speicher: string }>(personen: readonly P[]): Promise<(P & { ohneFirmenAkte?: true; freigabe?: Freigabe })[]> {
+  const { freigabeFuer } = await import('@/lib/zugang/freigabe-server');
   const ohne = await Promise.all(personen.map(p => firmenAkteAusgeblendetFuer(p.speicher)));
-  return personen.map((p, i) => (ohne[i] ? { ...p, ohneFirmenAkte: true as const } : p));
+  // Team-Freigaben (13.11.): operative Konten tragen ihre Freigabe — sie werden nur für Aufgaben freigegebener Projekte zuständig/gemeldet.
+  const frei = await Promise.all(personen.map(p => freigabeFuer(p.speicher)));
+  return personen.map((p, i) => {
+    const f = frei[i];
+    const mit = ohne[i] ? { ...p, ohneFirmenAkte: true as const } : p;
+    return f ? { ...mit, freigabe: { gesellschaften: f.gesellschaften, module: f.module } } : mit;
+  });
 }
 
 /**
@@ -162,13 +175,26 @@ export async function ladeAufgabenUngefiltert(orgs?: Record<string, string>): Pr
  * Sicht-Prüfung Malin). Für Bestände, die per `aufgabeId` an Aufgaben hängen (Aufgaben-Dateien): ein Eintrag an einer
  * verborgenen Aufgabe gibt es für diese Person nicht (Liste ohne ihn, Einzelzugriff 404).
  */
+/** Team-Freigaben (13.11.): die freigegebenen Projekte eines operativen Kontos — null = kein operatives Konto (keine Einschränkung). */
+export async function freieProjekteFuer(person: string): Promise<Set<string> | null> {
+  const { freigabeFuer } = await import('@/lib/zugang/freigabe-server');
+  const f = await freigabeFuer(person);
+  return f ? freieProjekte(await ladeAufgaben(), person, f) : null;
+}
+
 export async function verborgeneAufgabenFuer(person: string): Promise<Set<string>> {
-  const { tasks } = await ladeAufgaben();
+  const bestand = await ladeAufgaben();
+  const { tasks } = bestand;
   // Konto „nur Business“ (09.10., E4): Aufgaben im Privat-Bereich sind für diese Person ebenso verborgen (Dateien daran: 404).
   const ohnePrivat = await privatAusgeblendetFuer(person);
   // Ohne Zugang zur Firmen-Akte (12.10.): ihre Aufgaben samt Unteraufgaben ebenso (Dateien, Zeit, Suche, Ablage daran).
   const ohneAkte = hatFirmenAkte(tasks) && await firmenAkteAusgeblendetFuer(person);
-  if (!ohnePrivat && !ohneAkte && !tasks.some(istNurIch)) return new Set();
+  // Team-Freigaben (13.11.): für ein operatives Konto ist alles außerhalb seiner freigegebenen Projekte verborgen (Dateien daran: 404).
+  const { freigabeFuer } = await import('@/lib/zugang/freigabe-server');
+  const f = await freigabeFuer(person);
+  if (!ohnePrivat && !ohneAkte && !f && !tasks.some(istNurIch)) return new Set();
   const nachId = new Map(tasks.map(t => [t.id, t]));
-  return new Set(tasks.filter(t => !darfSehen(t, person, nachId) || (ohnePrivat && aufgabeImPrivat(t, nachId)) || (ohneAkte && aufgabeInFirmenAkte(t, nachId))).map(t => t.id));
+  const frei = f ? freieProjekte(bestand, person, f) : null;
+  return new Set(tasks.filter(t => !darfSehen(t, person, nachId) || (ohnePrivat && aufgabeImPrivat(t, nachId)) || (ohneAkte && aufgabeInFirmenAkte(t, nachId))
+    || (frei && !aufgabeFrei(t, frei, nachId))).map(t => t.id));
 }

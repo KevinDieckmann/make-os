@@ -13,7 +13,9 @@ import { personStreng } from '@/lib/finanzen/haushalt/zugriff';
 import { zuGross } from '@/lib/zugang/umfang';
 import { etagAus, unveraendert, jsonAntwort } from '@/lib/http/json-antwort';
 import { heuteBerlin, meldungenEinstellen, meldungenGelesen, meldungenSicht, meldungenStand } from '@/lib/meldungen/speicher';
-import { GELESEN_IDS_MAX, MELDUNG_ID_OK } from '@/lib/meldungen/regeln';
+import { GELESEN_IDS_MAX, MELDUNG_ID_OK, nurTeamMeldungen, type MeldungenSicht } from '@/lib/meldungen/regeln';
+import { freigabeFuer } from '@/lib/zugang/freigabe-server';
+import { verborgeneAufgabenFuer } from '@/lib/aufgaben/sicht';
 import { sichtAus, sichtDerAnfrage } from '@/lib/zugang/sicht-bereich';
 
 export const runtime = 'nodejs';
@@ -29,6 +31,11 @@ async function eigenePerson(req: Request): Promise<string | null> {
   return personStreng(req) === w.person || (w.dienst && req.headers.get('x-make-person') === w.person) ? w.person : null;
 }
 
+/** Team-Freigaben (13.11.): für ein operatives Konto nur Meldungen zu freigegebenen Aufgaben (`nurTeamMeldungen`), sonst unverändert. */
+async function fuerKonto(person: string, s: MeldungenSicht): Promise<MeldungenSicht> {
+  return (await freigabeFuer(person)) ? nurTeamMeldungen(s, await verborgeneAufgabenFuer(person)) : s;
+}
+
 export async function GET(req: Request) {
   const person = await eigenePerson(req);
   if (!person) return NextResponse.json(GESPERRT, { status: 403 });
@@ -38,7 +45,7 @@ export async function GET(req: Request) {
   const etag = etagAus('meldungen2', person, heuteBerlin(jetzt), bereich ?? 'alle', await meldungenStand(person, jetzt));
   const nichts = unveraendert(req, etag);
   if (nichts) return nichts;
-  const sicht = await meldungenSicht(person, jetzt, bereich);
+  const sicht = await fuerKonto(person, await meldungenSicht(person, jetzt, bereich));
   return jsonAntwort(req, { ok: true, ...sicht }, etag);
 }
 
@@ -59,12 +66,15 @@ export async function POST(req: Request) {
     if (!alle && !ids.length) return NextResponse.json({ ok: false, fehler: 'ids oder alle angeben.' }, { status: 400 });
     // Sicht (10.10.): `space` im Körper oder in der Adresse — „alle gelesen“ setzt dann nur, was diese Sicht zeigt.
     const bereich = sichtAus(typeof body.space === 'string' ? body.space : null) ?? sichtDerAnfrage(req);
-    const sicht = await meldungenGelesen(person, { ids, alle }, new Date(), bereich);
+    // Team-Konto: „alle gelesen“ setzt nur, was es sieht.
+    const team = await freigabeFuer(person);
+    const auswahl = team && alle ? { ids: (await fuerKonto(person, await meldungenSicht(person, new Date(), bereich))).meldungen.map(m => m.id) } : { ids, alle };
+    const sicht = await fuerKonto(person, await meldungenGelesen(person, auswahl, new Date(), bereich));
     return NextResponse.json({ ok: true, ...sicht });
   }
   if (body.aktion === 'einstellungen') {
     if (typeof body.telegram !== 'boolean') return NextResponse.json({ ok: false, fehler: 'telegram muss an oder aus sein.' }, { status: 400 });
-    const sicht = await meldungenEinstellen(person, { telegram: body.telegram });
+    const sicht = await fuerKonto(person, await meldungenEinstellen(person, { telegram: body.telegram }));
     return NextResponse.json({ ok: true, ...sicht });
   }
   return NextResponse.json({ ok: false, fehler: 'Unbekannte Aktion.' }, { status: 400 });

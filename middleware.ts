@@ -13,7 +13,8 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { SITZUNG_COOKIE, WER_COOKIE, sitzungPruefen, sitzungsGeheimnis, gleich } from '@/lib/zugang/sitzung';
-import { standPruefen, zweiterFaktorOffen, nurBusinessSitzung } from '@/lib/zugang/stand-pruefung';
+import { standPruefen, zweiterFaktorOffen, nurBusinessSitzung, operativeModule } from '@/lib/zugang/stand-pruefung';
+import { operativApiErlaubt, operativSeiteErlaubt, operativZiel, NICHT_FREIGEGEBEN } from '@/lib/zugang/freigabe';
 import { privatSeite, NUR_BUSINESS_START } from '@/lib/zugang/privat-seite';
 import { crossSiteVerboten } from '@/lib/zugang/cross-site';
 import { sitzungsGeheimnisFehlt } from '@/lib/zugang/start-riegel';
@@ -306,6 +307,29 @@ export async function middleware(req: NextRequest) {
       ziel.pathname = '/anmelden';
       ziel.search = `?einrichten=2fa${pfad && pfad !== '/' ? `&zu=${encodeURIComponent(pfad)}` : ''}`;
       return NextResponse.redirect(ziel);
+    }
+    // Team-Freigaben (13.11., Kevin): ein OPERATIVES Konto erreicht nur die Whitelist (lib/zugang/freigabe.ts `OPERATIV_ROUTEN`/`OPERATIV_SEITEN`)
+    // mit seinen freigegebenen Modulen — alles andere 403 (API) bzw. Weiterleitung auf seine Startseite. Eine neue Route steht nicht in der
+    // Liste und ist damit für operative Konten automatisch gesperrt. Die erlaubten Routen filtern ihre Daten zusätzlich selbst.
+    const module = operativeModule(sitzung);
+    if (module) {
+      if (pfad.startsWith('/api/')) {
+        if (!operativApiErlaubt(pfad, req.method, module)) return NextResponse.json({ ok: false, error: NICHT_FREIGEGEBEN, fehler: NICHT_FREIGEGEBEN, nichtFreigegeben: true }, { status: 403 });
+      } else if (pfad === '/os' || pfad.startsWith('/os/')) {
+        if (!operativSeiteErlaubt(pfad, req.nextUrl.searchParams, module)) {
+          const ziel = req.nextUrl.clone();
+          const [p, q] = operativZiel(module).split('?');
+          ziel.pathname = p;
+          ziel.search = q ? `?${q}` : '';
+          return NextResponse.redirect(ziel);
+        }
+      } else if (pfad.startsWith('/zoe') || pfad.startsWith('/jarvis')) {
+        const ziel = req.nextUrl.clone();
+        const [p, q] = operativZiel(module).split('?');
+        ziel.pathname = p;
+        ziel.search = q ? `?${q}` : '';
+        return NextResponse.redirect(ziel);
+      }
     }
     // Konto „nur Business“ (15.10., Abnahme 2 B8): eine Seite des Privat-Bereichs (`?space=privat`, Gesundheit, Familie …) führt nach
     // Business-Heute — serverseitig, auch bei Navigation im Browser. Die Schnittstellen bleiben, wie sie sind (filtern bzw. 403).

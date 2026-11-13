@@ -10,6 +10,7 @@ import { istDienst } from '@/lib/zugang/dienst';
 import { ladeKonten, aendereKonten, zweiFaktorOffen, leerlaufStunden } from '@/lib/zugang/konten';
 import { kontoStand } from '@/lib/zugang/sitzung';
 import { kontoSichtAus } from '@/lib/zugang/konto-sicht';
+import { freigabeVon } from '@/lib/zugang/freigabe';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -21,17 +22,21 @@ export async function GET(req: Request) {
   const k = st.konten.find(x => x.speicher === speicher);
   if (!k) return NextResponse.json({ error: 'Konto nicht gefunden.' }, { status: 404 });
   const jetzt = Date.now();
+  const sicht = kontoSichtAus(st, k.speicher);
   return NextResponse.json({
     ok: true, stand: await kontoStand(k.salz),
     ab: k.sitzungenAb ? Date.parse(k.sitzungenAb) || 0 : 0,
     widerrufen: (k.widerrufen ?? []).filter(w => w.bis > jetzt).map(w => w.sid),
     // 2FA-Pflicht (05.10.): Sitzungen ab `zfAb` dürfen nur noch den zweiten Faktor einrichten (middleware.ts).
     zfOffen: zweiFaktorOffen(st.einstellungen, k),
-    zfAb: st.einstellungen?.zweiFaktorPflichtSeit ? Date.parse(st.einstellungen.zweiFaktorPflichtSeit) || 0 : 0,
+    // Ein operatives Konto (13.11., Team-Freigaben) muss den zweiten Faktor immer haben — für jede Sitzung (zfAb 0).
+    zfAb: sicht.operativ ? 0 : st.einstellungen?.zweiFaktorPflichtSeit ? Date.parse(st.einstellungen.zweiFaktorPflichtSeit) || 0 : 0,
     // Leerlauf-Ende der Sitzungen (05.10., Konto › Zugang der Instanz) in Minuten.
     leerlaufMin: leerlaufStunden(st.einstellungen) * 60,
     // Konto „nur Business“ (15.10., Abnahme 2 B8): die Middleware leitet Seiten des Privat-Bereichs nach Business-Heute um (EINE Konto-Sicht).
-    nurBusiness: kontoSichtAus(st, k.speicher).nurBusiness,
+    nurBusiness: sicht.nurBusiness,
+    // Team-Freigaben (13.11.): operatives Konto → die Middleware lässt nur die Whitelist durch (lib/zugang/freigabe.ts), mit diesen Modulen.
+    operativ: sicht.operativ, ...(sicht.operativ ? { module: freigabeVon(k).module } : {}),
   }, { headers: { 'Cache-Control': 'no-store' } });
 }
 

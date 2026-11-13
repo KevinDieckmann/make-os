@@ -544,3 +544,15 @@ export function vorZeit(am: string, jetzt: number): string {
   const d = new Date(t);
   return `am ${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.`;
 }
+
+/**
+ * Team-Freigaben (13.11.): die Glocke eines operativen Kontos zeigt NUR Meldungen zu Aufgaben, die es sehen darf (`verborgen` = alle anderen),
+ * und Sicherheits-Meldungen zum eigenen Konto. Alles andere (Termine, Fristen, Follow-ups, Geburtstage, Buchungen, Kampagnen, Sammelmeldungen …)
+ * fällt weg — rein, wird in der Route nach jeder Sicht angewandt.
+ */
+export const TEAM_MELDUNG_ARTEN: readonly string[] = ['zuweisung', 'kommentar', 'erwaehnung', 'faellig', 'ueberfaellig', 'sicherheit'];
+export function nurTeamMeldungen(s: MeldungenSicht, verborgen: ReadonlySet<string>): MeldungenSicht {
+  const meldungen = s.meldungen.filter(m => TEAM_MELDUNG_ARTEN.includes(m.art)
+    && (m.art === 'sicherheit' ? !m.bezug : m.bezug?.art === 'aufgabe' && !verborgen.has(m.bezug.id)));
+  return { ...s, meldungen, ungelesen: ungelesenZahl(meldungen) };
+}

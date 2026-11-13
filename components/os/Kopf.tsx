@@ -26,7 +26,7 @@ import { useMandate } from './zeit/useMandate';
 import { fokusTitel } from '@/lib/zeitmessung/fokus-regeln';
 import { Glocke } from './Glocke';
 import { UpdateHinweis } from './UpdateHinweis';
-import { useNurBusiness } from './useInhaber';
+import { useNurBusiness, useOperativ } from './useInhaber';
 import { WEG } from '@/lib/wege';
 import { privatSeite, NUR_BUSINESS_START } from '@/lib/zugang/privat-seite';
 import { fokusBeenden, uhr, ZEIT_EREIGNIS } from './zeit/fokus-beenden';
@@ -202,6 +202,7 @@ export function Kopf() {
   const { space, wahl, setzen } = useSpace();
   const sp = spaceVon(wahl);
   const suchen = () => window.dispatchEvent(new CustomEvent('make-suche', { detail: { space } }));
+  const operativ = useOperativ();
   return (
     <div className="wachstum-kopf os-auf">
       {/* Update-Hinweis (08.10., Phase 0): eine ruhige Zeile über dem Kopf, nur solange ein Update läuft bzw. eine neue Version da ist. */}
@@ -220,7 +221,8 @@ export function Kopf() {
           </button>
           {/* Glocke (28.09. abends): Zuweisungen, Kommentare/Erwähnungen, fällig/überfällig — rot bei Ungelesenem */}
           <Glocke />
-          <FokusZaehler pfad={pfad} space={space} />
+          {/* Team-Freigaben (13.11.): Fokus/Zeit ist für operative Konten nicht freigegeben — der Knopf fehlt (der Server sperrt ohnehin). */}
+          {!operativ && <FokusZaehler pfad={pfad} space={space} />}
         </div>
       </div>
     </div>

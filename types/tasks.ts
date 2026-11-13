@@ -352,6 +352,9 @@ export interface Project extends Timestamps {
   archivId?: ID;
   /** „Zahlt ein auf …“ (07.10., Seil): Ziel des geteilten Bestands, auf das das ganze Projekt einzahlt — seine Aufgaben erben es. */
   zielId?: ID;
+  /** Team-Freigaben (13.11.): Speichernamen operativer Konten, die dieses Projekt sehen und bearbeiten dürfen (lib/zugang/freigabe.ts
+   *  `projektFrei`). Ändern nur Inhaber oder volles Mitglied (Schreibweg ./lib/aufgaben/speicher.ts). Fehlt = für kein Team-Konto frei. */
+  freigabe?: string[];
 }
 
 export type ProjektStatus = 'aktiv' | 'pausiert' | 'abgeschlossen';

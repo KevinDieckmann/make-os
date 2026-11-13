@@ -46,7 +46,9 @@ export async function POST(req: Request) {
     // aber nie ein reservierter Name: „Malin“ als Vorname übernimmt nicht Malins Bestände (26.09.).
     const vergeben = s.konten.map(k => k.speicher);
     const gebunden = einladung.speicher && !vergeben.includes(einladung.speicher) ? einladung.speicher : undefined;
-    konto = { id: neueKennung('k'), speicher: gebunden ?? speicherName(name, [...vergeben, ...RESERVIERTE_SPEICHER]), email, name, rolle: 'mitglied', hash, salz, kdf, angelegt: new Date().toISOString(), teilt: { gesundheit: [] }, eingeladenVon: einladung.von };
+    konto = { id: neueKennung('k'), speicher: gebunden ?? speicherName(name, [...vergeben, ...RESERVIERTE_SPEICHER]), email, name, rolle: 'mitglied', hash, salz, kdf, angelegt: new Date().toISOString(), teilt: { gesundheit: [] }, eingeladenVon: einladung.von,
+      // Team-Freigaben (13.11.): als operatives Teammitglied eingeladen → startet „nur Business“, operativ, mit der vorbelegten Freigabe.
+      ...(einladung.team ? { haushalt: einladung.team.haushalt, finanzRecht: 'business' as const, operativ: true as const, freigabe: einladung.team.freigabe } : {}) };
     return { konten: [...s.konten, konto], einladungen: s.einladungen.filter(e => e.code !== code) };
   });
   if (doppelt) return NextResponse.json({ error: 'Diese E-Mail hat schon ein Konto — bitte anmelden.' }, { status: 409 });

@@ -20,11 +20,11 @@ import { createHash } from 'crypto';
 import { imHaushaltDesInhabers } from '@/lib/zugang/haushalt-inhaber';
 import { personStreng } from '@/lib/finanzen/haushalt/zugriff';
 import { AblageFehler } from '@/lib/dateien/ablage';
-import { aufgabenDateienListe, aufgabenDateiAblegen, aufgabenDateiAendern, aufgabenDateiEntfernen, aufgabenDateiLesen, aufgabenDateienZugang, aufgabenDateiSichtbar } from '@/lib/dateien/aufgaben-ablage';
+import { aufgabenDateienListe, aufgabenDateiAblegen, aufgabenDateiAendern, aufgabenDateiEntfernen, aufgabenDateiLesen, aufgabenDateienZugang, aufgabenDateiSichtbar, type AufgabenDatei } from '@/lib/dateien/aufgaben-ablage';
 import { DATEI_ID, dateinameAscii, dateinameSaeubern, endung } from '@/lib/dateien/regeln';
 import { AUFGABEN_KENNUNG, MAX_AUFGABEN_DATEI_BYTES, aufgabenDateienFuer, aufgabenTypErkennen } from '@/lib/dateien/aufgaben-regeln';
 import { begrenztLesen } from '@/lib/dateien/begrenzt-lesen';
-import { verborgeneAufgabenFuer } from '@/lib/aufgaben/sicht';
+import { freieProjekteFuer, verborgeneAufgabenFuer } from '@/lib/aufgaben/sicht';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -52,7 +52,15 @@ async function anVerborgener(person: string, aufgabeId: string | undefined): Pro
 }
 async function dateiVerborgen(z: Zugang, id: string): Promise<boolean> {
   const e = (await aufgabenDateienListe(z.haushalt)).find(x => x.id === id);
-  return !!e && !aufgabenDateiSichtbar(e, z, await verborgeneAufgabenFuer(z.person));
+  return !!e && !(await sichtbarFuer(z))(e);
+}
+/**
+ * Team-Freigaben (13.11.): ein operatives Konto sieht nur Dateien an seinen freigegebenen Projekten — auch die am Projekt selbst (ohne Aufgabe).
+ * Für alle anderen Konten genau die bisherige Regel (`aufgabenDateiSichtbar`).
+ */
+async function sichtbarFuer(z: Zugang): Promise<(e: Pick<AufgabenDatei, 'projektId' | 'aufgabeId' | 'bereich'>) => boolean> {
+  const [verborgen, frei] = await Promise.all([verborgeneAufgabenFuer(z.person), freieProjekteFuer(z.person)]);
+  return e => aufgabenDateiSichtbar(e, z, verborgen) && (!frei || frei.has(e.projektId));
 }
 
 function ausFehler(e: unknown) {
@@ -70,7 +78,7 @@ export async function GET(req: Request) {
     if (id !== null) {
       if (!DATEI_ID.test(id)) return fehler('Unzulässige Kennung.', 400);
       const d = await aufgabenDateiLesen(z.haushalt, id);
-      if (!d || !aufgabenDateiSichtbar(d.eintrag, z, await verborgeneAufgabenFuer(z.person))) return fehler('Nicht gefunden.', 404);
+      if (!d || !(await sichtbarFuer(z))(d.eintrag)) return fehler('Nicht gefunden.', 404);
       const name = d.eintrag.datei.name;
       return new Response(new Uint8Array(d.bytes), {
         headers: {
@@ -86,8 +94,8 @@ export async function GET(req: Request) {
     const projektId = q.get('projektId') ?? undefined, aufgabeId = q.get('aufgabeId') ?? undefined, listeId = q.get('listeId') ?? undefined;
     if ((projektId && !AUFGABEN_KENNUNG.test(projektId)) || (aufgabeId && !AUFGABEN_KENNUNG.test(aufgabeId)) || (listeId && !AUFGABEN_KENNUNG.test(listeId))) return fehler('Unzulässige Kennung.', 400);
     if (!projektId && !aufgabeId) return fehler('projektId oder aufgabeId fehlt.', 400);
-    const verborgen = await verborgeneAufgabenFuer(z.person);
-    const eintraege = aufgabenDateienFuer(await aufgabenDateienListe(z.haushalt), { projektId, aufgabeId, listeId }).filter(e => aufgabenDateiSichtbar(e, z, verborgen));
+    const sichtbar = await sichtbarFuer(z);
+    const eintraege = aufgabenDateienFuer(await aufgabenDateienListe(z.haushalt), { projektId, aufgabeId, listeId }).filter(sichtbar);
     const etag = `"${createHash('sha256').update(JSON.stringify(eintraege)).digest('base64url').slice(0, 27)}"`;
     const kopf = { 'Cache-Control': 'no-store, private', ETag: etag };
     if (req.headers.get('if-none-match') === etag) return new Response(null, { status: 304, headers: kopf });
@@ -119,6 +127,9 @@ export async function POST(req: Request) {
     try { meta = JSON.parse(String(form.get('meta') ?? '{}')); } catch { return fehler('meta ist kein gültiges JSON.', 400); }
     const zielAufgabe = (meta as { aufgabeId?: unknown } | null)?.aufgabeId;
     if (typeof zielAufgabe === 'string' && await anVerborgener(z.person, zielAufgabe)) return fehler('Aufgabe nicht gefunden.', 404);
+    const zielProjekt = (meta as { projektId?: unknown } | null)?.projektId;
+    const frei = await freieProjekteFuer(z.person);
+    if (frei && (typeof zielProjekt !== 'string' || !frei.has(zielProjekt))) return fehler('Projekt nicht gefunden.', 404);
     const e = await aufgabenDateiAblegen(z.haushalt, z.person, meta, { bytes, name, typ });
     return NextResponse.json({ ok: true, eintrag: e });
   } catch (e) { return ausFehler(e); }

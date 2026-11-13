@@ -22,6 +22,7 @@ import { FelderVerwalten } from './EigeneFelder';
 import { VerlaufListe } from './VerlaufListe';
 import { ownerLabel, tagKurz, type Person } from './hilfe';
 import { useEntwurf } from './useEntwurf';
+import { ProjektFreigabe } from './ProjektFreigabe';
 import { dateienZaehlen } from './Papierkorb';
 import { projektUmfang, umfangText } from '@/lib/aufgaben/papierkorb';
 
@@ -122,6 +123,8 @@ export function ProjektSeite({ projektId, baumProjekt, state, dispatch, space, a
               <input type="date" value={p.ende ?? ''} min={p.start} onChange={e => aendern({ ende: e.target.value || undefined })} style={datumFeld} aria-label="Projektende" /></label>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: TYP.bedien, color: C.inkLeise }}>Mitglieder
               <WahlMehrfach klein label="Mitglieder" liste={personen.map(x => ({ id: x.speicher, label: x.name }))} wert={p.mitglieder ?? []} onWahl={m => aendern({ mitglieder: m.length ? m : undefined })} leer="+ Person" /></span>
+            {/* Team-Freigaben (13.11.): welche Team-Konten dieses Projekt sehen — nur für Inhaber sichtbar, der Server prüft selbst. */}
+            <ProjektFreigabe wert={p.freigabe ?? []} onWahl={m => aendern({ freigabe: m.length ? m : undefined })} />
           </div>
         )}
         {titelFehler && <div role="alert" style={{ fontSize: TYP.bedien, color: '#FF5C5C', marginTop: 4 }}>{titelFehler}</div>}

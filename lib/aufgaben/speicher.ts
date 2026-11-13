@@ -19,6 +19,9 @@ import { alsStand, orgZuordnung, darfSehen, istNurIch, haushaltsPersonen, nurIch
 import { aufgabeInFirmenAkte } from './firmenakte-sicht';
 import { aufgabeImPrivat, listeImPrivat, projektImPrivat, spacesOhnePrivat, statusImPrivat, vorlageImPrivat } from './bereich-sicht';
 import { privatAusgeblendetFuer } from '@/lib/zugang/konto-sicht-server';
+import { freigabeFuer } from '@/lib/zugang/freigabe-server';
+import { NICHT_FREIGEGEBEN, type Freigabe } from '@/lib/zugang/freigabe';
+import { aufgabeFrei, freieProjekte, spacesFreigegeben, nurFreigegeben } from './freigabe-sicht';
 import { NUR_BUSINESS_PRIVAT } from '@/lib/zugang/konto-sicht';
 import { beideAufloesen, anlegerinVon, alleZustaendigen, SYSTEM } from './zustaendig';
 import { aufgabePruefen } from './pruefen';
@@ -82,7 +85,10 @@ export { orgZuordnung, ladeAufgaben, ladeAufgabenSicht, ladeAufgabenUngefiltert 
  */
 export async function spacesFuer(state: TasksState, person?: string | null): Promise<AufgabenSpace[]> {
   const alle = alleSpaces(await ladeCrm(), state.tasks);
-  return person && (await privatAusgeblendetFuer(person)) ? spacesOhnePrivat(alle) : alle;
+  const ohnePrivat = person && (await privatAusgeblendetFuer(person)) ? spacesOhnePrivat(alle) : alle;
+  // Team-Freigaben (13.11.): ein operatives Konto sieht nur die Spaces seiner freigegebenen Projekte (nie alle Mandanten).
+  const f = person ? await freigabeFuer(person) : null;
+  return f ? spacesFreigegeben(ohnePrivat, nurFreigegeben(state, person!, f)) : ohnePrivat;
 }
 
 /** So geht der Bestand an den Browser: jede Zeile mit `stand`. */
@@ -254,6 +260,58 @@ function nachPrivat(nachher: TasksState, ops: AufgabenOps, nachId: ReadonlyMap<s
     || (nachher.vorlagen ?? []).some(x => v.has(x.id) && vorlageImPrivat(x));
 }
 
+/** Satz, wenn ein Konto „nur Business“ die Freigabe eines Projekts ändern will (13.11.). */
+export const FREIGABE_NUR_VOLL = 'Freigaben für Team-Konten ändern nur Inhaber oder volle Mitglieder des Haushalts. Nichts gespeichert.';
+
+const frText = (v: unknown) => (Array.isArray(v) ? [...v].map(String).sort().join(',') : '');
+
+/** Ändert die Änderung `Project.freigabe` eines Projekts (auch beim Anlegen mit Freigabe)? (rein) */
+export function freigabeGeaendert(vorher: TasksState, ops: AufgabenOps): boolean {
+  const alt = new Map(vorher.projects.map(p => [p.id, p]));
+  return ops.projects.some(o => {
+    if (o.op !== 'upsert' || !o.eintrag) return false;
+    const a = alt.get(o.eintrag.id);
+    // Upsert ohne Stand = Teil-Merge: nur ein mitgekommenes Feld zählt.
+    if (a && o.felder && !o.felder.gesetzt.includes('freigabe') && !o.felder.leer.includes('freigabe')) return false;
+    return frText(o.eintrag.freigabe) !== frText(a?.freigabe);
+  });
+}
+
+/** Team-Freigaben (13.11.): berührt die Änderung VORHANDENES außerhalb der Freigabe bzw. Verbotenes? → 404/403 mit Satz, sonst null (rein). */
+export function freigabeVorher(vorher: TasksState, ops: AufgabenOps, person: string, f: Freigabe): { status: 403 | 404; fehler: string } | null {
+  const id = (o: { op: string; id?: string; eintrag?: { id: string } }) => (o.op === 'delete' ? o.id! : o.eintrag!.id);
+  const frei = freieProjekte(vorher, person, f);
+  const nachId = new Map(vorher.tasks.map(t => [t.id, t]));
+  if (ops.statusEigen.length || ops.vorlagen.length || ops.gruppen.length) return { status: 403, fehler: NICHT_FREIGEGEBEN };
+  for (const o of ops.projects) {
+    const p = vorher.projects.find(x => x.id === id(o));
+    if (!p || o.op === 'delete') return { status: 403, fehler: NICHT_FREIGEGEBEN };
+    if (!frei.has(p.id)) return { status: 404, fehler: 'Projekt nicht gefunden.' };
+    // Ein Projekt in den Papierkorb oder ins Archiv legen bleibt Inhaber/vollen Mitgliedern.
+    if ((o.eintrag?.geloeschtAm && !p.geloeschtAm) || (o.eintrag?.archiviertAm && !p.archiviertAm)) return { status: 403, fehler: NICHT_FREIGEGEBEN };
+  }
+  for (const o of ops.listen) {
+    const l = (vorher.listen ?? []).find(x => x.id === id(o));
+    if (l && !frei.has(l.projektId)) return { status: 404, fehler: 'Liste nicht gefunden.' };
+  }
+  for (const o of ops.tasks) {
+    const t = nachId.get(id(o));
+    if (t && !aufgabeFrei(t, frei, nachId)) return { status: 404, fehler: 'Aufgabe nicht gefunden.' };
+  }
+  return null;
+}
+
+/** Liegt alles Geschriebene nach der Änderung in einem freigegebenen Projekt (Projekt bleibt freigegeben, Space unverändert)? (rein) */
+export function freigabeNachher(nachher: TasksState, ops: AufgabenOps, person: string, f: Freigabe): boolean {
+  const frei = freieProjekte(nachher, person, f);
+  const nachId = new Map(nachher.tasks.map(t => [t.id, t]));
+  const ups = <E extends { id: string }>(l: readonly Op<E>[]) => new Set(l.filter(o => o.op === 'upsert' && o.eintrag).map(o => o.eintrag!.id));
+  const t = ups(ops.tasks), p = ups(ops.projects), l = ups(ops.listen);
+  return [...p].every(x => frei.has(x))
+    && (nachher.listen ?? []).filter(x => l.has(x.id)).every(x => frei.has(x.projektId))
+    && nachher.tasks.filter(x => t.has(x.id)).every(x => aufgabeFrei(x, frei, nachId));
+}
+
 /** Änderungen in EINER Sperre anwenden (Stand-Prüfung, Übernahme, Grenzen, Massen-Wache), danach Protokoll + Meldungen. */
 export async function aufgabenAendern(opsOderRechnen: AufgabenOps | OpsRechnen, opt: Optionen): Promise<SchreibErgebnis> {
   const orgs = opt.orgs ?? await orgZuordnung();
@@ -281,6 +339,9 @@ export async function aufgabenAendern(opsOderRechnen: AufgabenOps | OpsRechnen, 
   // Firmen-Akte (12.10.): wer keinen Zugang zur Firmen-Akte hat (`rechtZugangFuer` — z. B. ein Konto „nur Business“), für den gibt es ihre
   // Aufgaben samt Unteraufgaben nicht: ändern/löschen/darunter anlegen → 404 (wie „nur ich“). Server-Schreiber und Systemläufe ausgenommen.
   const ohneAkte = !opt.system && echtePerson && await firmenAkteAusgeblendetFuer(opt.person);
+  // Team-Freigaben (13.11.): ein OPERATIVES Konto schreibt nur in Projekte, die für es freigegeben sind (lib/zugang/freigabe.ts `projektFrei`).
+  // Vorhandenes außerhalb gibt es für es nicht (404), Neues dorthin → 403; Projekte anlegen/löschen, eigene Status, Vorlagen → 403.
+  const opFrei = !opt.system && echtePerson ? await freigabeFuer(opt.person) : null;
   let erg: SchreibErgebnis = { ok: false, status: 409, angewandt: 0, zeilen: [] };
   let vorher: TasksState = leer();
   let nachher: TasksState = leer();
@@ -318,6 +379,12 @@ export async function aufgabenAendern(opsOderRechnen: AufgabenOps | OpsRechnen, 
           if (alt && aufgabeInFirmenAkte(alt, alleVorher)) { erg = { ok: false, status: 404, fehler: 'Aufgabe nicht gefunden.', angewandt: 0, zeilen: [] }; throw ABBRUCH; }
         }
       }
+      if (opFrei) {
+        const grund = freigabeVorher(vorher, ops, opt.person!, opFrei);
+        if (grund) { erg = { ok: false, status: grund.status, fehler: grund.fehler, angewandt: 0, zeilen: [] }; throw ABBRUCH; }
+      }
+      // Projekt-Freigabe ändern (13.11.): nur Inhaber oder volles Mitglied — nie ein Konto „nur Business“ (Partner, operativ) → 403.
+      if ((ohnePrivat || opFrei) && freigabeGeaendert(vorher, ops)) { erg = { ok: false, status: 403, fehler: FREIGABE_NUR_VOLL, angewandt: 0, zeilen: [] }; throw ABBRUCH; }
     }
     // Gruppen (Umbau v3, 06.10.): auch Server-Schreiber legen keine mehr an.
     if (ops.gruppen.length || ops.listen.some(o => o.op === 'upsert' && !!o.eintrag?.gruppeId)) { erg = { ok: false, status: 400, fehler: GRUPPEN_ABGELEHNT, angewandt: 0, zeilen: [] }; throw ABBRUCH; }
@@ -510,6 +577,8 @@ export async function aufgabenAendern(opsOderRechnen: AufgabenOps | OpsRechnen, 
       if (ohneAkte) for (const id of upserts) { const t = nachId.get(id); if (t && aufgabeInFirmenAkte(t, nachId)) { erg = { ok: false, status: 404, fehler: 'Aufgabe nicht gefunden.', angewandt: 0, zeilen: [] }; throw ABBRUCH; } }
       // Konto „nur Business“ (09.10., E4): nichts landet durch diese Änderung im Privat-Bereich (neu, verschoben, umgehängt) → 403.
       if (ohnePrivat && nachPrivat(nachher, ops, nachId)) { erg = { ok: false, status: 403, fehler: NUR_BUSINESS_PRIVAT, angewandt: 0, zeilen: [] }; throw ABBRUCH; }
+      // Team-Freigaben (13.11.): alles Geschriebene liegt danach in einem freigegebenen Projekt (neu, verschoben, umgehängt) → sonst 403.
+      if (opFrei && !freigabeNachher(nachher, ops, opt.person!, opFrei)) { erg = { ok: false, status: 403, fehler: NICHT_FREIGEGEBEN, angewandt: 0, zeilen: [] }; throw ABBRUCH; }
     }
     // Zuständig für eine Privat-Aufgabe wird kein Konto „nur Business“ (es sähe sie nie) — nur neu gesetzte Personen zählen (09.10., E4).
     // Server-Schreiber setzen ihre Zuständigen selbst (ausgenommen, wie beim Ort); Meldungen erreichen das Konto ohnehin nie.
@@ -524,6 +593,20 @@ export async function aufgabenAendern(opsOderRechnen: AufgabenOps | OpsRechnen, 
           const a = vorId.get(id);
           const neu = [t.assignee, ...(t.beteiligte ?? [])].filter(p => nurBusiness.has(p) && p !== a?.assignee && !(a?.beteiligte ?? []).includes(p));
           if (neu.length) { erg = { ok: false, status: 400, fehler: 'Diese Person sieht den Privat-Bereich nicht (Konto „nur Business“) — sie kann für eine Privat-Aufgabe nicht zuständig oder beteiligt sein. Nichts gespeichert.', angewandt: 0, zeilen: [] }; throw ABBRUCH; }
+        }
+      }
+      // Team-Freigaben (13.11.): zuständig/beteiligt wird ein operatives Konto nur an Aufgaben seiner freigegebenen Projekte (nur neu gesetzte).
+      const teamKonten = personenListe.filter(p => p.freigabe);
+      if (teamKonten.length) {
+        const nachId = new Map(nachher.tasks.map(t => [t.id, t]));
+        const vorId = new Map(vorher.tasks.map(t => [t.id, t]));
+        const freiJe = new Map(teamKonten.map(p => [p.speicher, freieProjekte(nachher, p.speicher, p.freigabe!)]));
+        for (const id of upserts) {
+          const t = nachId.get(id);
+          if (!t) continue;
+          const a = vorId.get(id);
+          const neu = [t.assignee, ...(t.beteiligte ?? [])].filter(p => freiJe.has(p) && p !== a?.assignee && !(a?.beteiligte ?? []).includes(p) && !aufgabeFrei(t, freiJe.get(p)!, nachId));
+          if (neu.length) { erg = { ok: false, status: 400, fehler: 'Diese Person sieht dieses Projekt nicht (Team-Konto ohne Freigabe) — erst das Projekt für sie freigeben. Nichts gespeichert.', angewandt: 0, zeilen: [] }; throw ABBRUCH; }
         }
       }
       // Ebenso die Firmen-Akte (12.10.): zuständig/beteiligt an einer ihrer Aufgaben wird nur, wer die Firmen-Akte sieht (nur neu gesetzte zählen).
@@ -656,7 +739,7 @@ const vorname = (n: string | undefined, rueck: string) => (n ?? '').trim().split
  */
 export function meldungenBerechnen(
   vorher: TasksState, nachher: TasksState, neueKommentare: readonly { task: Task; k: AufgabeKommentar }[], person: string,
-  personen: readonly { speicher: string; name: string; nurBusiness?: boolean; ohneFirmenAkte?: boolean }[],
+  personen: readonly { speicher: string; name: string; nurBusiness?: boolean; ohneFirmenAkte?: boolean; freigabe?: Freigabe }[],
 ): MeldungEingabe[] {
   const alle = personen.map(p => p.speicher);
   const ichName = person === SYSTEM ? 'MAKE OS' : vorname(personen.find(p => p.speicher === person)?.name, person);
@@ -668,7 +751,10 @@ export function meldungenBerechnen(
   const nurBusiness = new Set(personen.filter(p => p.nurBusiness).map(p => p.speicher));
   // … und wer die Firmen-Akte nicht sieht (12.10.), erfährt nichts über ihre Aufgaben (Zuweisung, Erwähnung, Kommentar).
   const ohneAkte = new Set(personen.filter(p => p.ohneFirmenAkte).map(p => p.speicher));
-  const sieht = (t: Task, an: string) => darfSehen(t, an, nachId) && !(nurBusiness.has(an) && aufgabeImPrivat(t, nachId)) && !(ohneAkte.has(an) && aufgabeInFirmenAkte(t, nachId));
+  // … und ein operatives Team-Konto (13.11.) nur über Aufgaben seiner freigegebenen Projekte.
+  const freiJe = new Map(personen.filter(p => p.freigabe).map(p => [p.speicher, freieProjekte(nachher, p.speicher, p.freigabe!)]));
+  const sieht = (t: Task, an: string) => darfSehen(t, an, nachId) && !(nurBusiness.has(an) && aufgabeImPrivat(t, nachId)) && !(ohneAkte.has(an) && aufgabeInFirmenAkte(t, nachId))
+    && !(freiJe.has(an) && !aufgabeFrei(t, freiJe.get(an)!, nachId));
   const zuweisungen = new Map<string, MeldungEingabe[]>();
   const merke = (m: MeldungEingabe) => zuweisungen.set(m.an, [...(zuweisungen.get(m.an) ?? []), m]);
   for (const t of nachher.tasks) {
@@ -704,7 +790,7 @@ export function meldungenBerechnen(
   return raus;
 }
 
-async function meldungenNachSchreiben(vorher: TasksState, nachher: TasksState, neueKommentare: { task: Task; k: AufgabeKommentar }[], person: string, personen?: readonly { speicher: string; name: string; nurBusiness?: boolean; ohneFirmenAkte?: boolean }[]) {
+async function meldungenNachSchreiben(vorher: TasksState, nachher: TasksState, neueKommentare: { task: Task; k: AufgabeKommentar }[], person: string, personen?: readonly { speicher: string; name: string; nurBusiness?: boolean; ohneFirmenAkte?: boolean; freigabe?: Freigabe }[]) {
   try {
     const liste = meldungenBerechnen(vorher, nachher, neueKommentare, person, personen ?? await mitFirmenAkteZugang(await haushaltPersonen()));
     for (const m of liste) await melde(m);

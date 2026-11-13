@@ -21,6 +21,7 @@ import { erneutPruefen } from '@/lib/zugang/erneut';
 import { haushaltVorschlaegeLesen } from '@/lib/zugang/haushalt-vorschlag';
 import { notiere, adresseGekuerzt } from '@/lib/zugang/anmeldungen';
 import { adresse } from '@/lib/zugang/drossel';
+import { freigabeSaeubern, type Freigabe } from '@/lib/zugang/freigabe';
 import {
   istWirksamerInhaber, istHauptInhaber, haushaltDerInhaber, inhaberKonten, wirksameInhaber, zumInhaberPruefen, abgebenPruefen,
   zumInhaberMachen, rolleAbgeben, type RollenPruefung,
@@ -43,6 +44,8 @@ export async function GET(req: Request) {
   // „nur Business“ hat einen Haushalt, aber keinen Privatzugang; die Karte zeigte es vorher wie ein volles Mitglied.
   const k = await Promise.all(st.konten.map(async x => ({
     speicher: x.speicher, name: x.name, rolle: x.rolle, haushalt: x.haushalt ?? null, finanzRecht: x.finanzRecht ?? null, operativ: x.finanzRecht === 'business' && x.operativ === true,
+    // Team-Freigaben (13.11.): nur an operativen Konten (sonst wirkungslos und nicht gezeigt).
+    ...(x.finanzRecht === 'business' && x.operativ === true ? { freigabe: freigabeSaeubern(x.freigabe) ?? { gesellschaften: [], module: [] } } : {}),
     privatFinanzen: !!(await privatFinanzZugangFuer(x.speicher)),
     zweiterFaktorAn: !!x.zweiterFaktor, ...(istHauptInhaber(st, x.speicher) ? { hauptInhaber: true } : {}),
   })));
@@ -55,13 +58,20 @@ export async function GET(req: Request) {
 
 export async function PUT(req: Request) {
   if (!(await istInhaber(req))) return NextResponse.json({ ok: false, fehler: 'Nur ein Inhaber.' }, { status: 403 });
-  let b: { speicher?: unknown; haushalt?: unknown; finanzRecht?: unknown; operativ?: unknown };
+  let b: { speicher?: unknown; haushalt?: unknown; finanzRecht?: unknown; operativ?: unknown; freigabe?: unknown };
   try { b = await jsonBegrenzt(req); } catch (e) { return jsonZuGross(e) ?? NextResponse.json({ ok: false, fehler: 'Kein gültiges JSON.' }, { status: 400 }); }
   const speicher = String(b.speicher ?? '');
   const haushalt = b.haushalt === null || b.haushalt === '' ? null : String(b.haushalt ?? '').trim().toLowerCase();
   if (haushalt !== null && !HAUSHALT_OK.test(haushalt)) return NextResponse.json({ ok: false, fehler: 'Ungültiger Haushaltsname.' }, { status: 400 });
   if (b.finanzRecht !== undefined && b.finanzRecht !== null && b.finanzRecht !== 'business') return NextResponse.json({ ok: false, fehler: 'Finanzrecht: „business“ oder null.' }, { status: 400 });
   if (b.operativ !== undefined && typeof b.operativ !== 'boolean') return NextResponse.json({ ok: false, fehler: 'Operativ: true oder false.' }, { status: 400 });
+  // Team-Freigaben (13.11.): nur ein Inhaber per Sitzung (nie der Dienstweg); `null` nimmt alles weg; Unsinn → 400.
+  let freigabe: Freigabe | null | undefined;
+  if (b.freigabe !== undefined) {
+    if (istDienst(req)) return NextResponse.json({ ok: false, fehler: 'Freigaben setzt nur ein Inhaber am eigenen Gerät — nie der Dienstweg.' }, { status: 403 });
+    freigabe = b.freigabe === null ? null : freigabeSaeubern(b.freigabe);
+    if (b.freigabe !== null && !freigabe) return NextResponse.json({ ok: false, fehler: 'Freigabe: { gesellschaften: [kdc|kdv|ug], module: [aufgaben|planung|fulfillment|websites] }.' }, { status: 400 });
+  }
   let gefunden = false;
   let fest = false;
   await aendereKonten(s => {
@@ -71,12 +81,14 @@ export async function PUT(req: Request) {
     return { ...s, konten: s.konten.map(k => {
       if (k.speicher !== speicher) return k;
       gefunden = true;
-      const { haushalt: _alt, finanzRecht: altRecht, operativ: altOperativ, ...rest } = k;
+      const { haushalt: _alt, finanzRecht: altRecht, operativ: altOperativ, freigabe: altFreigabe, ...rest } = k;
       // Ein Inhaber behält immer alles (sonst sperrte er sich aus den eigenen Finanzen aus).
       const recht = b.finanzRecht === undefined ? altRecht : b.finanzRecht === 'business' && k.rolle !== 'inhaber' ? 'business' as const : undefined;
       // Operativ (05.11.) nur auf einem Konto „nur Business“ — ohne finanzRecht fällt es weg, ein Inhaber bekommt es nie.
       const op = recht === 'business' && (b.operativ === undefined ? altOperativ === true : b.operativ === true);
-      return { ...rest, ...(haushalt ? { haushalt } : {}), ...(recht ? { finanzRecht: recht } : {}), ...(op ? { operativ: true as const } : {}) };
+      // Freigabe (13.11.) nur an einem operativen Konto — fällt mit `operativ` weg (ein späteres Wieder-Einschalten beginnt bei „nichts frei“).
+      const fg = !op ? null : freigabe === undefined ? (freigabeSaeubern(altFreigabe) ?? null) : freigabe;
+      return { ...rest, ...(haushalt ? { haushalt } : {}), ...(recht ? { finanzRecht: recht } : {}), ...(op ? { operativ: true as const } : {}), ...(fg ? { freigabe: fg } : {}) };
     }) };
   });
   if (fest) return NextResponse.json({ ok: false, fehler: 'Solange es mehrere Inhaber gibt, bleibt ihr gemeinsamer Haushalt — erst die Inhaber-Rolle abgeben.' }, { status: 409 });

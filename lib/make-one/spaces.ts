@@ -25,7 +25,7 @@
 // Alte Adressen mit `?space=alles` und ein gemerktes „alles“ gelten als „kein Parameter“ bzw. „der zuletzt konkrete Space“.
 
 import type { LucideIcon } from 'lucide-react';
-import { Home, Briefcase, Wallet, Target, ListChecks, HeartPulse, Users, TrendingUp, Sparkles, Sun, Inbox, CalendarDays, Building2, Workflow } from 'lucide-react';
+import { Home, Briefcase, Wallet, Target, ListChecks, HeartPulse, Users, TrendingUp, Sparkles, Sun, Inbox, CalendarDays, Building2, Workflow, Globe, PackageCheck } from 'lucide-react';
 import { SPACE_FARBE, type SpaceId } from './space-regeln';
 
 export type { SpaceId };
@@ -126,6 +126,23 @@ export const SPACES: Space[] = [
  */
 export const leisteFuer = (id: SpaceWahl, nurBusiness = false, operativ = false): SpaceEintrag[] =>
   [...spaceVon(id).eintraege.filter(e => !(nurBusiness && e.nurVolleMitglieder) && !(operativ && e.firmenFinanzen)), ZOE_EINTRAG];
+
+/**
+ * Team-Freigaben (13.11.): die Leiste eines OPERATIVEN Kontos — nur Heute und die freigegebenen Module (Aufgaben, Planung, Fulfillment, Website),
+ * immer im Business-Bereich, ohne Inbox, Kalender, ZOE, Kontakte, Finanzen. Gesperrt wird auf dem Server (Middleware-Whitelist
+ * lib/zugang/freigabe.ts); diese Liste zeigt nur, was dort erlaubt ist.
+ */
+export function teamLeiste(module: readonly string[]): SpaceEintrag[] {
+  const s = 'business';
+  const punkte: (SpaceEintrag & { modul?: string })[] = [
+    { href: `/os?space=${s}`, label: 'Heute', icon: Sun, passt: [], auch: ['=/os'] },
+    { href: `/os/aufgaben?space=${s}`, label: 'Aufgaben', icon: ListChecks, passt: [`/os/aufgaben?space=${s}`], auch: ['/os/aufgaben'], modul: 'aufgaben' },
+    { href: `/os/planung/jahr?space=${s}`, label: 'Planung', icon: Target, zeitId: 'ziele-planung', passt: [`/os/planung?space=${s}`], auch: ['/os/planung'], modul: 'planung' },
+    { href: '/os/mandate/fulfillment', label: 'Fulfillment', icon: PackageCheck, passt: ['/os/mandate/fulfillment'], modul: 'fulfillment' },
+    { href: '/os/markttraktion?s=website', label: 'Website', icon: Globe, passt: ['/os/markttraktion?s=website'], modul: 'websites' },
+  ];
+  return punkte.filter(p => !p.modul || module.includes(p.modul)).map(({ modul: _m, ...e }) => { void _m; return e; });
+}
 
 /**
  * Passt eine Adresse zu einem Muster? Pfad: gleich oder Unterpfad („/os/planung“

@@ -23,13 +23,13 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Settings, PanelLeftClose, PanelLeftOpen, MessageSquareWarning, Handshake, Sun, Inbox, LayoutGrid } from 'lucide-react';
 import { FARBE as C, SCHRIFT, TYP, LEUCHT } from '@/lib/make-one/design';
-import { ZOE_EINTRAG, SPACE_WAHLEN, aktiverSpaceEintrag, aktiverLeistenPunkt, leisteFuer, spaceVon, type SpaceWahl, type SpaceEintrag } from '@/lib/make-one/spaces';
+import { ZOE_EINTRAG, SPACE_WAHLEN, aktiverSpaceEintrag, aktiverLeistenPunkt, leisteFuer, teamLeiste, spaceVon, type SpaceWahl, type SpaceEintrag } from '@/lib/make-one/spaces';
 import { useSpace } from '@/hooks/useSpace';
 import { problemMelden } from './bauplan/IdeeErfassen';
 import { WEG } from '@/lib/wege';
 import { useWartezahl, wartezahlText } from '@/lib/netzwerken/zaehler';
 import { EINSTELLUNGEN_PFADE } from '@/lib/make-one/einstellungen';
-import { useNurBusiness, useOperativ } from './useInhaber';
+import { useNurBusiness, useOperativ, useFreigabeModule } from './useInhaber';
 import { werkzeugFuer, werkzeugFuerKonto, werkzeugKontext, werkzeugVonHref, WERKZEUG_ZURUECK } from '@/lib/make-one/werkzeuge';
 import { WerkzeugMenue, MenueSymbol } from './werkzeug/menue';
 import { useWerkzeugListen } from './werkzeug/listen';
@@ -85,7 +85,12 @@ export function Leiste() {
   // Konto „nur Business“ (09.10., E4-Rest): im Blatt wie im Kopf kein Knopf „Privat“ (der Server liefert dort nichts aus dem Haushalt).
   const nurBusiness = useNurBusiness();
   const operativ = useOperativ();
-  const blattWahlen = nurBusiness ? SPACE_WAHLEN.filter(id => id !== 'privat') : SPACE_WAHLEN;
+  // Team-Freigaben (13.11.): ein operatives Konto sieht nur Heute + seine freigegebenen Module (lib/make-one/spaces.ts `teamLeiste`) — ohne
+  // Inbox, Kalender, ZOE, Einstellungen, Melden, Werkzeug-Menüs. Gesperrt wird auf dem Server (Middleware-Whitelist); das hier zeigt nur das Erlaubte.
+  const freieModule = useFreigabeModule();
+  const team = operativ ? freieModule ?? [] : null;
+  const leiste = (w: SpaceWahl): SpaceEintrag[] => (team ? teamLeiste(team) : leisteFuer(w, !!nurBusiness, !!operativ));
+  const blattWahlen = team ? SPACE_WAHLEN.filter(id => id === 'business') : nurBusiness ? SPACE_WAHLEN.filter(id => id !== 'privat') : SPACE_WAHLEN;
   const wartezahl = useWartezahl(); // Netzwerken (03.10.): wie viele Erfassungen noch auf dem Gerät warten
   // Eingeklappt (Kevin 26.09.): nur Symbole, Stand gemerkt.
   const [zu, setZu] = useState(false);
@@ -102,7 +107,7 @@ export function Leiste() {
   // Kontext trägt die Wahl im Kopf; ein Werkzeug „nur volle Mitglieder“ (Unternehmen, Gesundheit, Familie) steht für ein Konto „nur Business“ nicht da (wie sein
   // Leistenpunkt; der Server antwortet ihm ohnehin mit 403). `listen` = was die Seite für das Menü abgelegt hat (Bereiche der Inbox, Spaces der Aufgaben —
   // components/os/werkzeug/listen.ts).
-  const werkzeug = werkzeugFuerKonto(werkzeugFuer(pfad, suche), nurBusiness, operativ);
+  const werkzeug = team ? null : werkzeugFuerKonto(werkzeugFuer(pfad, suche), nurBusiness, operativ);
   const listen = useWerkzeugListen();
   // Brevo (13.11., Paket B): führt Brevo das CRM, zeigt das Menü der Markttraktion nur Überblick und Events (lib/brevo/sicht.ts).
   const crmBrevo = useCrmQuelle() === 'brevo';
@@ -148,12 +153,12 @@ export function Leiste() {
 
   // Handy unten: fünf Einträge (HANDY_LEISTE). Heute und Inbox folgen der Wahl; „Menü“ leuchtet, wenn das Blatt offen ist oder die
   // Seite ein Punkt der Leiste ist, der unten nicht eigens steht (Aufgaben, Finanzen, Gesundheit …), oder in den Einstellungen.
-  const inboxEintrag = leisteFuer(wahl, !!nurBusiness, !!operativ).find(e => e.label === 'Inbox') ?? { href: WEG.inbox() };
+  const inboxEintrag = leiste(wahl).find(e => e.label === 'Inbox') ?? { href: WEG.inbox() };
   // Netzwerken gehört seit 22.10. abends zur Markttraktion (Business) — unten leuchtet dort nur „Netzwerken“, nicht zusätzlich „Menü“.
   const netzwerkenAn = pfad === WEG.netzwerken() || pfad.startsWith(`${WEG.netzwerken()}/`);
-  const aufgabenEintrag = leisteFuer(wahl, !!nurBusiness, !!operativ).find(e => e.label === 'Aufgaben') ?? { href: WEG.aufgaben(), icon: LayoutGrid };
+  const aufgabenEintrag = leiste(wahl).find(e => e.label === 'Aufgaben') ?? { href: WEG.aufgaben(), icon: LayoutGrid };
   const aufgabenAn = crmBrevo && (pfad === '/os/aufgaben' || pfad.startsWith('/os/aufgaben/'));
-  const unten = [
+  const untenVoll = [
     { art: 'link' as const, href: sp.start, label: 'Heute', icon: Sun, an: pfad === '/os' },
     { art: 'link' as const, href: inboxEintrag.href, label: 'Inbox', icon: Inbox, an: pfad === '/os/inbox' || pfad.startsWith('/os/inbox/') },
     { art: 'menue' as const, href: '', label: 'Menü', icon: LayoutGrid, an: offen || einstellungenAn || (!!punktAn && !netzwerkenAn && !aufgabenAn && !['Heute', 'Inbox', 'ZOE'].includes(punktAn.label)) },
@@ -163,6 +168,10 @@ export function Leiste() {
       ? { art: 'link' as const, href: aufgabenEintrag.href, label: 'Aufgaben', icon: aufgabenEintrag.icon, an: aufgabenAn }
       : { art: 'link' as const, href: WEG.netzwerken(), label: 'Netzwerken', icon: Handshake, an: netzwerkenAn },
   ];
+  // Team-Konto: Heute, Menü und bis zu drei freigegebene Module — kein Inbox, ZOE, Netzwerken.
+  const unten = team
+    ? [untenVoll[0], untenVoll[2], ...leiste('business').filter(e => e.label !== 'Heute').slice(0, 3).map(e => ({ art: 'link' as const, href: e.href, label: e.label, icon: e.icon, an: punktAn?.href === e.href }))]
+    : untenVoll;
 
   return (
     <>
@@ -186,15 +195,15 @@ export function Leiste() {
         {/* Die Wahl (oben im Kopf) — nur als Beschriftung, in ihrer Farbe. */}
         {!werkzeugMenue && !zu && <div style={{ fontFamily: SCHRIFT.display, fontSize: TYP.mikro, fontWeight: 700, letterSpacing: '.1em', textTransform: 'uppercase', color: sp.farbe, padding: '0 10px 6px' }}>{sp.label}</div>}
         {/* Die Punkte des Space, dann ZOE (gemeinsam). */}
-        {!werkzeugMenue && leisteFuer(wahl, !!nurBusiness, !!operativ).map(e => zeile(e, punktAn?.href === e.href, e === ZOE_EINTRAG ? C.aktiv : sp.farbe))}
+        {!werkzeugMenue && leiste(wahl).map(e => zeile(e, punktAn?.href === e.href, e === ZOE_EINTRAG ? C.aktiv : sp.farbe))}
         {/* Die eigene Spalte des Werkzeugs (Kalender) — unter dem Menü bzw. den Punkten des Space, nie als zweite Spalte daneben. */}
         {werkzeug?.spalte && !zu && <WerkzeugSpalteZiel />}
 
         <div style={{ marginTop: 'auto', display: 'grid', gap: 1 }}>
           <div style={{ borderTop: `1px solid ${C.linie}`, margin: '10px 0 8px' }} />
-          {zeile(EINSTELLUNGEN, einstellungenAn)}
-          {/* Öffnet das Fenster, bleibt auf der Seite (Kevin/Malin 28.09.). */}
-          <MeldenKnopf zu={zu} stil={{ ...zeileStil(false), width: '100%', border: 'none', cursor: 'pointer', textAlign: 'left' }} />
+          {!team && zeile(EINSTELLUNGEN, einstellungenAn)}
+          {/* Öffnet das Fenster, bleibt auf der Seite (Kevin/Malin 28.09.). Team-Konten: der Bauplan ist nicht freigegeben. */}
+          {!team && <MeldenKnopf zu={zu} stil={{ ...zeileStil(false), width: '100%', border: 'none', cursor: 'pointer', textAlign: 'left' }} />}
           <Link href="/os/konto" title={vorname ? `Konto · ${vorname}` : 'Mein Konto'} style={{ display: 'flex', alignItems: 'center', justifyContent: zu ? 'center' : 'flex-start', gap: 9, padding: zu ? '8px 0 4px' : '8px 10px 4px', minHeight: 44, boxSizing: 'border-box', color: C.inkDim, textDecoration: 'none', fontSize: TYP.bedien }}>
             <span style={{ width: 24, height: 24, borderRadius: 7, background: C.flaeche, color: C.aktiv, display: 'grid', placeItems: 'center', fontFamily: SCHRIFT.display, fontSize: TYP.mikro, fontWeight: 700 }}>{(vorname || '?').charAt(0).toUpperCase()}</span>
             {!zu && <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{vorname || '…'}</span>}
@@ -216,17 +225,17 @@ export function Leiste() {
               ); })}
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
-              {leisteFuer(blattWahl, !!nurBusiness, !!operativ).map(e => { const Icon = e.icon; const an = blattWahl === wahl && punktAn?.href === e.href; const farbe = e === ZOE_EINTRAG ? C.aktiv : spaceVon(blattWahl).farbe; return (
+              {leiste(blattWahl).map(e => { const Icon = e.icon; const an = blattWahl === wahl && punktAn?.href === e.href; const farbe = e === ZOE_EINTRAG ? C.aktiv : spaceVon(blattWahl).farbe; return (
                 <Link key={e.href} href={e.href} onClick={() => { setzen(blattWahl); setOffen(false); }} style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '10px 10px', minHeight: 44, minWidth: 0, boxSizing: 'border-box', borderRadius: 12, textDecoration: 'none', color: an ? farbe : C.ink, background: an ? `${farbe}14` : 'transparent', fontSize: TYP.body, fontWeight: an ? 600 : 500 }}>
                   <MenueSymbol icon={Icon} farbe={farbe} an={an} klein /><span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{e.label}</span>
                 </Link>
               ); })}
             </div>
-            <Link href={EINSTELLUNGEN.href} onClick={() => setOffen(false)} style={{ marginTop: 6, display: 'flex', alignItems: 'center', gap: 9, padding: '12px 10px', minHeight: 44, boxSizing: 'border-box', borderRadius: 10, borderTop: `1px solid ${C.linie}`, textDecoration: 'none', color: einstellungenAn ? C.aktiv : C.inkDim, fontSize: TYP.body, fontWeight: 500 }}>
+            {!team && <Link href={EINSTELLUNGEN.href} onClick={() => setOffen(false)} style={{ marginTop: 6, display: 'flex', alignItems: 'center', gap: 9, padding: '12px 10px', minHeight: 44, boxSizing: 'border-box', borderRadius: 10, borderTop: `1px solid ${C.linie}`, textDecoration: 'none', color: einstellungenAn ? C.aktiv : C.inkDim, fontSize: TYP.body, fontWeight: 500 }}>
               <Settings size={16} strokeWidth={1.75} />{EINSTELLUNGEN.label}
-            </Link>
+            </Link>}
             {/* „Problem oder Idee melden“ ist am Handy nicht in der Leiste (dort steht Netzwerken) — hier bleibt es einen Tipp entfernt. */}
-            <MeldenZeile onWeg={() => setOffen(false)} />
+            {!team && <MeldenZeile onWeg={() => setOffen(false)} />}
           </div>
         </div>
       )}

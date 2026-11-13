@@ -14,6 +14,7 @@ import { istBetreiberInstanz } from '@/lib/betrieb/betreiber-server';
 import { hauptInhaber } from '@/lib/zugang/inhaber';
 import { haushaltFuer, privatFinanzZugangFuer } from '@/lib/finanzen/haushalt/zugriff';
 import { ohneGeraete } from '@/lib/zugang/geraete';
+import { freigabeVon } from '@/lib/zugang/freigabe';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -34,6 +35,9 @@ export async function GET(req: Request) {
     nurBusiness: kontoSichtAus(s, wer).nurBusiness,
     // Operativ (05.11.): ohne Firmenfinanzen und Management — die Leiste lässt „Finanzen“ weg; gesperrt wird auf dem Server (lib/zugang/operativ.ts).
     operativ: kontoSichtAus(s, wer).operativ,
+    // Team-Freigaben (13.11.): was einem operativen Konto freigegeben ist (Module + Gesellschaften) — die Leiste zeigt nur das; gesperrt wird auf dem
+    // Server (Middleware-Whitelist + Filter je Route). Für alle anderen Konten fehlt das Feld.
+    ...(kontoSichtAus(s, wer).operativ ? { freigabe: freigabeVon(ich) } : {}),
     // Zugang zu den privaten Haushaltsfinanzen (15.10., Abnahme 2 B8 — dieselbe Regel wie `/api/haushalt?nur=zugang`, `haushaltFuer`): die
     // Finanzen-Seite fragt hier, statt eine Anfrage zu stellen, die für ein Konto „nur Business“ mit 403 endet.
     haushaltZugang: !!(await haushaltFuer(wer)),

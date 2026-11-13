@@ -10,10 +10,15 @@
 import { useEffect, useState } from 'react';
 import { FARBE as C, TYP } from '@/lib/make-one/design';
 import { Karte, Ueberschrift, Liste, Zeile, Knopf, LEUCHT, Feldzeile, feld } from './ui';
+import { FREIGABE_MODULE, MODUL_NAME, type Freigabe, type FreigabeGesellschaft, type FreigabeModul } from '@/lib/zugang/freigabe';
+import { finanzOrtName } from '@/lib/einheiten';
+
+/** Gesellschaften, die ein Team-Konto sehen darf (feste Kennungen; die Namen kommen aus lib/einheiten.ts). */
+const FREI_GESELLSCHAFTEN: readonly FreigabeGesellschaft[] = ['ug', 'kdv', 'kdc'];
 
 /** Ohne Haushalt der Inhaber (Erstkonto noch ohne Zuordnung) ein neutraler Name. */
 const ERSATZ = 'haushalt';
-interface K { speicher: string; name: string; rolle: string; haushalt: string | null; finanzRecht?: 'business' | null; operativ?: boolean; privatFinanzen?: boolean }
+interface K { speicher: string; name: string; rolle: string; haushalt: string | null; finanzRecht?: 'business' | null; operativ?: boolean; privatFinanzen?: boolean; freigabe?: Freigabe }
 
 /**
  * Was die Zeile über ein Konto sagt (17.10., Abnahme 3 · B10) — aus der Regel des Servers (`privatFinanzen` = `privatFinanzZugangFuer`), nie aus
@@ -58,6 +63,14 @@ export function HaushaltZuordnung() {
     setMeldung(r.ok ? 'Gespeichert.' : r.fehler);
     void laden();
   }
+  /** Team-Freigabe (13.11.): welche Gesellschaften und Module ein operatives Konto sieht — Standard: nichts. Nur der Inhaber; der Server prüft. */
+  async function freigeben(k: K, f: Freigabe) {
+    const body = { speicher: k.speicher, haushalt: k.haushalt ?? standard, finanzRecht: 'business', operativ: true, freigabe: f };
+    const r = await fetch('/api/konto/haushalt', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(x => x.json()).catch(() => ({ ok: false, fehler: 'nicht erreichbar' }));
+    setMeldung(r.ok ? 'Freigabe gespeichert.' : r.fehler);
+    void laden();
+  }
+  const umschalten = <T extends string>(liste: readonly T[], x: T): T[] => (liste.includes(x) ? liste.filter(y => y !== x) : [...liste, x]);
   const artVon = (k: K): 'voll' | 'business' | 'operativ' => (k.finanzRecht === 'business' ? (k.operativ ? 'operativ' : 'business') : 'voll');
   return (
     <Karte i={5} akzent={LEUCHT.geld}>
@@ -89,6 +102,25 @@ export function HaushaltZuordnung() {
               ))}
             </div>
           )}
+          {k.operativ && k.finanzRecht === 'business' && !offen && (() => {
+            const f: Freigabe = k.freigabe ?? { gesellschaften: [], module: [] };
+            return (
+              <div style={{ display: 'grid', gap: 6, margin: '0 0 10px' }}>
+                <div style={{ fontSize: TYP.bedien, color: C.inkDim }}>Freigegeben für {k.name} — alles andere sieht das Konto nicht (auch keine Finanzen, kein CRM, keine Kontakte, kein Kalender, keine Inbox, kein ZOE):</div>
+                <div role="group" aria-label={`Gesellschaften für ${k.name}`} style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  {FREI_GESELLSCHAFTEN.map(g => { const an = f.gesellschaften.includes(g); return (
+                    <Knopf key={g} leise={!an} farbe={an ? LEUCHT.business : undefined} onClick={async () => { await freigeben(k, { ...f, gesellschaften: umschalten(f.gesellschaften, g) }); }}>{an ? '✓ ' : ''}{finanzOrtName(g)}</Knopf>
+                  ); })}
+                </div>
+                <div role="group" aria-label={`Bereiche für ${k.name}`} style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  {FREIGABE_MODULE.map((m: FreigabeModul) => { const an = f.module.includes(m); return (
+                    <Knopf key={m} leise={!an} farbe={an ? LEUCHT.business : undefined} onClick={async () => { await freigeben(k, { ...f, module: umschalten(f.module, m) }); }}>{an ? '✓ ' : ''}{MODUL_NAME[m]}</Knopf>
+                  ); })}
+                </div>
+                <div style={{ fontSize: TYP.bedien, color: C.inkLeise }}>Aufgaben sieht das Konto nur in Projekten, die ihr auf der Projektseite für es freigebt. Anmelden nur mit zweitem Faktor.</div>
+              </div>
+            );
+          })()}
           </div>
         ); })}
       </Liste>
