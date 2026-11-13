@@ -12,6 +12,7 @@
 
 import type { Fall, ProzessVorlage, VorlagenDatei, AnwendenErgebnis, KundeKurz } from '../typen';
 import type { CrmBestand, Mandat } from '@/lib/crm/typen';
+import type { Kontakt } from '@/lib/make-one/crm';
 import { fulfillmentAendern, fulfillmentLesen, fulfillmentHaushalt, eintragStand } from '../speicher';
 import { aktuellerKnoten, istFulfillmentMandat, unterschriftAm, istBestand, mandatsEnde, MARKE_FULFILLMENT_SEIT } from '../regeln';
 import { istGesellschaft, GEHOERT_ZU_PRIVAT } from '@/lib/einheiten';
@@ -145,7 +146,7 @@ export async function fallStartenOderAnhaengen(e: { mandatId: unknown; vorlageId
   // 25.10. (Kern-Reste 2): „Mandat anlegen & Fall starten“ mit einem PAKET stößt die Starts über die Produkt-Bindung genauso einmal an wie der Prozess des Produkts
   // (`prozessFallStarten`) — z. B. der Prozess eines Zusatzmoduls; derselbe Weg wie der Takt, ein Lauf je Fall und Prozess (der Takt legt danach nichts doppelt an).
   // Nur auf Klick (`laeufeAnstossen`, Route) — ein Prozess-Schritt „Fall starten“ (`fallStartenServer`) läuft schon im Motor, dort bleibt es beim Takt.
-  const laeufe = art === 'neu' && e.laeufeAnstossen ? await import('@/lib/prozesse/lauf-server').then(l => l.produktLaeufeAnstossen(m.id, e.person, jetzt)).catch(() => 0) : 0;
+  const laeufe = art === 'neu' && e.laeufeAnstossen ? await import('@/lib/prozesse/lauf-server').then(async l => l.produktLaeufeAnstossen(m.id, await anstossPerson(e.person), jetzt)).catch(() => 0) : 0;
   return { fall: neu!, art, laeufe };
 }
 
@@ -183,6 +184,16 @@ export async function prozessAkteAnlegen(e: { mandatId: string; prozessId: strin
 }
 
 /**
+ * In wessen Namen die Prozess-Läufe eines neuen Falls anlaufen (14.11., Prüfung Team-Freigaben): ein OPERATIVES Konto löst sie aus, aber sie laufen
+ * als Systemlauf (`null` → die Person aus der Prozess-Definition, wie im Takt). Sonst liefen KI-/Agenten-Schritte im Namen eines Kontos, das Kartei
+ * und CRM nicht sehen darf, läsen sie trotzdem (Fall-Daten) und legten ihre Ergebnisse als SEINE Vorschläge ab. Alle anderen Rollen wie bisher.
+ */
+export async function anstossPerson(person: string): Promise<string | null> {
+  const { freigabeFuer } = await import('@/lib/zugang/freigabe-server');
+  return (await freigabeFuer(person)) ? null : person;
+}
+
+/**
  * „Fall starten“ mit dem Prozess des Produkts (24.10., Bau-Test Kern — Regel: lib/prozesse/produkt-ablauf.ts): hat das Produkt des Mandats einen Prozess der
  * Werkstatt, IST er der Ablauf des Falls. Nur dieser Prozess (sonst 400 — nie der Prozess eines anderen Produkts), nicht archiviert. Legt die Akte an
  * (`prozessAkteAnlegen`: Onboarding, `ablauf` = Prozess, gewählter Starttag; ein Fall schon da → 409) und stößt die Starts über die Produkt-Bindung einmal an
@@ -203,7 +214,7 @@ export async function prozessFallStarten(e: { mandatId: unknown; prozessId: stri
     ...(typeof e.start === 'string' ? { start: e.start } : {}),
   });
   if (r.art === 'da') throw new FallFehler('Für dieses Mandat läuft schon ein Fall.', 409);
-  const laeufe = await import('@/lib/prozesse/lauf-server').then(l => l.produktLaeufeAnstossen(m.id, e.person, jetzt)).catch(() => 0);
+  const laeufe = await import('@/lib/prozesse/lauf-server').then(async l => l.produktLaeufeAnstossen(m.id, await anstossPerson(e.person), jetzt)).catch(() => 0);
   return { fall: r.fall, laeufe };
 }
 
@@ -360,6 +371,17 @@ async function zieleAendern(mandatId: string, f: (z: Mandat['ziele']) => Mandat[
 
 export interface FallSchreibErgebnis { fall: Fall; geaendert: string[]; nachzug: Nachzug }
 
+/** Personen eines Mandats (Ansprechpersonen + laufende Stationen der Mandatsfirma), nur aus der Kartei-Sicht ohne Art. 18. */
+async function mandatsPersonen(m: Mandat, kartei: readonly Kontakt[]): Promise<Set<string>> {
+  const da = new Set(kartei.map(k => k.id));
+  const ids = new Set<string>((m.kontaktIds ?? []).filter(id => da.has(id)));
+  if (m.firmaId) {
+    const { personenDerFirma } = await import('@/lib/crm/stationen');
+    for (const k of personenDerFirma(kartei, m.firmaId, { nurAktiv: true })) ids.add(k.id);
+  }
+  return ids;
+}
+
 /**
  * Ops an einem Fall anwenden und nachziehen. Zusätzlich zu den Ops von `fallAnwenden`:
  *   ziel-neu { text, ziel?, felder? } — legt zuerst das Ziel am Mandat an (CRM), dann den Wert-Konto-Eintrag (→ `wert-ziel`).
@@ -378,7 +400,12 @@ export async function fallSchreiben(mandatId: unknown, opsRoh: unknown, person: 
   // Neue Ziele erst sammeln und die übrigen Änderungen probeweise prüfen, DANN ans Mandat schreiben (17.10., Gesamtprüfung L2b B1): vorher stand das Ziel
   // schon im CRM, wenn eine spätere Änderung abgelehnt wurde (409/400/413) — und ein wiederholtes Senden legte es doppelt an. Dasselbe Ziel (gleicher Text)
   // wird nie zweimal angelegt.
-  const kontakte = new Set((await (await import('@/lib/crm/verarbeitung')).kontakteFuerVerarbeitung()).map(k => k.id));
+  const kartei = await (await import('@/lib/crm/verarbeitung')).kontakteFuerVerarbeitung();
+  // Team-Freigaben (14.11., Prüfung): ein OPERATIVES Konto wählt Stakeholder nur unter den Personen DIESES Mandats (Ansprechpersonen +
+  // laufende Stationen der Mandatsfirma — derselbe Satz, den GET /api/fulfillment/fall als `personen` zeigt). Jede andere Kennung bekommt
+  // dieselbe Antwort wie eine unbekannte (kein Orakel „gibt es diese Person in der Kartei?“). Alle anderen Rollen wie bisher.
+  const team = await (await import('@/lib/zugang/freigabe-server')).freigabeFuer(person);
+  const kontakte = team ? await mandatsPersonen(m, kartei) : new Set(kartei.map(k => k.id));
   const neueZiele: Mandat['ziele'] = [];
   const gleich = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
   for (const o of opsRoh) {
