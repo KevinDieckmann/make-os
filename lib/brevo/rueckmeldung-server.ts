@@ -1,0 +1,155 @@
+// ─── Brevo — Rückmeldungen annehmen und anwenden (Server, 13.11.2026) — Regeln rein in ./rueckmeldung.ts ─────────────────────────────
+// Ablauf: die Route säubert den Körper und legt die Ereignisse in die Eingangs-Schlange `brevo-rueckmeldung-eingang` (verschlüsselt) — erst
+// DANN antwortet sie 200. Abgearbeitet wird danach (`after`) und im Takt (Rückfall): in EINER Sperre des Zähler-Bestands `brevo-rueckmeldungen`
+// (Idempotenz über `gesehen`) wird die Kartei über `aendereKontakte` geändert (Werbesperre, Rückläufer), danach Sperrliste und die Werbesperre
+// einer Firma mit genau dieser Adresse (wie der Abmeldelink), zuletzt werden die erledigten Ereignisse aus der Schlange genommen.
+// Sperr-Reihenfolge: `brevo-rueckmeldungen` → `kontakte`; Sperrliste und `crm` erst NACH dieser Sperre (nie verschachtelt umgekehrt).
+// Nie eine Adresse ins Log, ins Protokoll (das Änderungsprotokoll nennt nur Kennung + Feldnamen) oder in eine Antwort.
+
+import { loadJson, updateJson, updateJsonAsync } from '@/lib/store/local-db';
+import { aendereKontakte } from '@/lib/crm/kartei-schreiben';
+import { sperren } from '@/lib/crm/sperrliste';
+import { abmeldungAnwenden } from '@/lib/datenschutz/abmelden-server';
+import { adresseNorm } from '@/lib/crm/emails';
+import { localDay } from '@/lib/zeit';
+import type { Kontakt } from '@/lib/make-one/crm';
+import {
+  leererStand, standSaeubern, standAufraeumen, rueckmeldungAnwenden, sperreAusBrevo, unzustellbarSetzen, unzustellbarAufheben,
+  rueckmeldungZaehler, mailStandFuer, type RmEreignis, type RueckmeldungStand, type RmWirkung, type MailStand,
+} from './rueckmeldung';
+
+export const RM_EINGANG = 'brevo-rueckmeldung-eingang';
+export const RM_STAND = 'brevo-rueckmeldungen';
+/** Mehr wartende Ereignisse nimmt die Schlange nicht an → 429 (Brevo wiederholt dann; nie still verwerfen). */
+export const EINGANG_MAX = 20_000;
+/** So viele Ereignisse arbeitet ein Lauf höchstens ab (der Rest im nächsten Lauf). */
+const JE_LAUF = 2_000;
+
+interface Eingang { eingang: RmEreignis[] }
+
+export class EingangVoll extends Error { constructor() { super('Eingang voll'); this.name = 'EingangVoll'; } }
+
+const eingangSaeubern = (roh: unknown): RmEreignis[] =>
+  roh && typeof roh === 'object' && Array.isArray((roh as Eingang).eingang) ? (roh as Eingang).eingang.filter(e => e && typeof e.s === 'string' && typeof e.adresse === 'string') : [];
+
+/** Ereignisse in die Schlange legen (ohne Doppelte). Voll → `EingangVoll` (die Route antwortet 429). */
+export async function einreihen(ereignisse: readonly RmEreignis[]): Promise<number> {
+  if (!ereignisse.length) return 0;
+  let neu = 0;
+  await updateJson<Eingang>(RM_EINGANG, cur => {
+    const l = eingangSaeubern(cur);
+    const da = new Set(l.map(e => e.s));
+    const dazu = ereignisse.filter(e => !da.has(e.s));
+    if (!dazu.length) return cur ?? { eingang: [] };
+    if (l.length + dazu.length > EINGANG_MAX) throw new EingangVoll();
+    neu = dazu.length;
+    return { eingang: [...l, ...dazu] };
+  });
+  return neu;
+}
+
+export async function ladeRueckmeldungen(): Promise<RueckmeldungStand> {
+  return standSaeubern(await loadJson<RueckmeldungStand>(RM_STAND));
+}
+
+export async function eingangAnzahl(): Promise<number> {
+  return eingangSaeubern(await loadJson<Eingang>(RM_EINGANG)).length;
+}
+
+const G = globalThis as unknown as { __brevoRmLauf?: Promise<{ verarbeitet: number }> | null };
+
+/** Die Schlange abarbeiten — höchstens ein Lauf je Prozess (ein zweiter Aufruf wartet auf den laufenden). */
+export function rueckmeldungenAbarbeiten(jetzt = new Date()): Promise<{ verarbeitet: number }> {
+  if (G.__brevoRmLauf) return G.__brevoRmLauf;
+  const lauf = abarbeiten(jetzt).finally(() => { G.__brevoRmLauf = null; });
+  G.__brevoRmLauf = lauf;
+  return lauf;
+}
+
+async function abarbeiten(jetzt: Date): Promise<{ verarbeitet: number }> {
+  const offen = eingangSaeubern(await loadJson<Eingang>(RM_EINGANG)).slice(0, JE_LAUF); // nur dieser Lauf — der Rest bleibt in der Schlange
+  if (!offen.length) return { verarbeitet: 0 };
+  const heute = localDay(jetzt), iso = jetzt.toISOString();
+  let wirkung: RmWirkung | null = null;
+  const gesperrt: Kontakt[] = [];
+  await updateJsonAsync<RueckmeldungStand>(RM_STAND, async cur => {
+    const stand = standSaeubern(cur);
+    let w: RmWirkung | null = null;
+    gesperrt.length = 0;
+    await aendereKontakte(k => {
+      const kontakte = Array.isArray(k?.kontakte) ? k!.kontakte : [];
+      w = rueckmeldungAnwenden(stand, offen, kontakte, ms => localDay(new Date(ms)), iso);
+      const sperr = new Map(w.sperren.map(x => [x.id, x.art] as const));
+      const unz = new Map(w.unzustellbar.map(x => [x.id, x.adresse] as const));
+      const wieder = new Map(w.wiederZugestellt.map(x => [x.id, x.adresse] as const));
+      if (!sperr.size && !unz.size && !wieder.size) return k ?? { kontakte: [] };
+      let anders = false;
+      const neu = kontakte.map(kt => {
+        let n = kt;
+        const art = sperr.get(kt.id);
+        if (art) n = sperreAusBrevo(n, art, heute, iso, abmeldungAnwenden);
+        const u = unz.get(kt.id); if (u) n = unzustellbarSetzen(n, u, heute, iso);
+        const z = wieder.get(kt.id); if (z) n = unzustellbarAufheben(n, z);
+        if (n !== kt) { anders = true; if (art && !kt.werbesperre) gesperrt.push(n); }
+        return n;
+      });
+      return anders ? { ...k!, kontakte: neu } : k!;
+    }, { art: 'system' });
+    wirkung = w;
+    return standAufraeumen(w ? (w as RmWirkung).stand : stand, heute);
+  });
+  const w = wirkung as RmWirkung | null;
+  if (!w) return { verarbeitet: 0 };
+  // Sperrliste (Fingerabdrücke) — damit kein Import die Person wieder werblich anlegt.
+  if (gesperrt.length) await sperren(gesperrt, 'werbesperre', heute).catch(e => console.error('[brevo] Rückmeldung Sperrliste:', e instanceof Error ? e.name : 'Fehler'));
+  // Betriebe ohne Ansprechpartner (wie der Abmeldelink): Firma mit genau dieser Adresse bekommt die Werbesperre.
+  if (w.sperrAdressen.length) await firmenSperren(w.sperrAdressen, heute, iso).catch(e => console.error('[brevo] Rückmeldung Firmen:', e instanceof Error ? e.name : 'Fehler'));
+  const erledigt = new Set(w.erledigt);
+  await updateJson<Eingang>(RM_EINGANG, cur => {
+    const l = eingangSaeubern(cur);
+    const rest = l.filter(e => !erledigt.has(e.s));
+    return rest.length === l.length ? (cur ?? { eingang: [] }) : { eingang: rest };
+  });
+  return { verarbeitet: w.erledigt.length };
+}
+
+async function firmenSperren(adressen: readonly string[], heute: string, iso: string): Promise<void> {
+  const set = new Set(adressen);
+  const { aendereCrm } = await import('@/lib/crm/speicher');
+  await aendereCrm(b => {
+    let n = 0;
+    const firmen = b.firmen.map(f => (!f.werbesperre && f.email && set.has(adresseNorm(f.email)) ? (n++, { ...f, werbesperre: { seit: heute, grund: 'Abmeldung/Spam-Beschwerde über Brevo (Widerspruch, Art. 21)' }, geaendert: iso }) : f));
+    return n ? { ...b, firmen } : b;
+  }, { art: 'system' });
+}
+
+/** Rückmeldungen des Takts: Schlange abarbeiten, wenn etwas liegt (Rückfall, falls `after` nicht lief). Wirft nie. */
+export async function rueckmeldungenImTakt(jetzt = new Date()): Promise<boolean> {
+  try {
+    if (!(await eingangAnzahl())) return false;
+    await rueckmeldungenAbarbeiten(jetzt);
+    return true;
+  } catch (e) { console.warn(`[brevo] Rückmeldung: ${e instanceof Error ? e.name : 'Fehler'}`); return false; }
+}
+
+/** Für die Akte (nur eigene Kennungen, nie Adressen). */
+export async function mailStandLesen(kontaktId: string, messageId?: string): Promise<MailStand[]> {
+  return mailStandFuer(await ladeRueckmeldungen(), kontaktId, messageId);
+}
+
+/** Für Karte und HOI — nur Zahlen. */
+export async function rueckmeldungLage(): Promise<ReturnType<typeof rueckmeldungZaehler> & { wartend: number }> {
+  const [s, wartend] = await Promise.all([ladeRueckmeldungen().catch(() => leererStand()), eingangAnzahl().catch(() => 0)]);
+  return { ...rueckmeldungZaehler(s), wartend };
+}
+
+// ── Zähler im Prozess (nur Zahlen, für Karte und Head of IT) ──────────────────────────────────────────────────────────────────
+
+interface RmAufrufe { abgelehnt: number; angenommen: number; letzterAngenommen?: number; letzterAbgelehnt?: number; seit: number }
+const Z = globalThis as unknown as { __brevoRmAufrufe?: RmAufrufe };
+const aufrufe = (): RmAufrufe => (Z.__brevoRmAufrufe ??= { abgelehnt: 0, angenommen: 0, seit: Date.now() });
+export const rmAufrufe = (): RmAufrufe => ({ ...aufrufe() });
+export function rmAbgelehnt(jetzt = Date.now()): void { const a = aufrufe(); a.abgelehnt++; a.letzterAbgelehnt = jetzt; }
+export function rmAngenommen(jetzt = Date.now()): void { const a = aufrufe(); a.angenommen++; a.letzterAngenommen = jetzt; }
+/** Nur für Tests. */
+export function _rmZuruecksetzen(): void { delete Z.__brevoRmAufrufe; G.__brevoRmLauf = null; }

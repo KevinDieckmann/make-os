@@ -15,16 +15,20 @@ import { ABMELDE_TOKEN, tokenPasst } from './abmelden';
 
 const werblich = (e: Einwilligung) => !e.widerrufenAm && (e.kanal === 'newsletter' || e.kanal === 'einladung' || (e.kanal === 'mail' && (e.grundlage === 'einwilligung' || e.grundlage === 'bestandskunde_7_3')));
 
-/** Rein: die Abmeldung an EINEM Kontakt (derselbe Wert, wenn nichts zu tun ist). */
-export function abmeldungAnwenden(k: Kontakt, heute: string, jetzt: string): Kontakt {
+/** Woher die Abmeldung kommt — Grund der Werbesperre, Vermerk am Widerruf und Text im Verlauf (Vorgabe: der eigene Abmeldelink). */
+export interface AbmeldeQuelle { grund: string; quelle: string; text: string }
+const ABMELDELINK: AbmeldeQuelle = { grund: 'Abmeldelink (Widerspruch, Art. 21)', quelle: 'abmeldelink', text: 'Über den Abmeldelink abgemeldet — Werbewiderspruch (Art. 21), Werbe-Einwilligungen widerrufen' };
+
+/** Rein: die Abmeldung an EINEM Kontakt (derselbe Wert, wenn nichts zu tun ist). Seit 13.11. auch für Brevo-Abmeldungen/Spam (`q`). */
+export function abmeldungAnwenden(k: Kontakt, heute: string, jetzt: string, q: AbmeldeQuelle = ABMELDELINK): Kontakt {
   const offen = (k.einwilligungen ?? []).some(werblich);
   if (k.werbesperre && !offen) return k;
   return {
     ...k,
-    werbesperre: k.werbesperre ?? { seit: heute, grund: 'Abmeldelink (Widerspruch, Art. 21)' },
-    ...(k.einwilligungen ? { einwilligungen: k.einwilligungen.map(e => (werblich(e) ? { ...e, widerrufenAm: heute, widerrufenVon: 'abmeldelink' } : e)) } : {}),
+    werbesperre: k.werbesperre ?? { seit: heute, grund: q.grund },
+    ...(k.einwilligungen ? { einwilligungen: k.einwilligungen.map(e => (werblich(e) ? { ...e, widerrufenAm: heute, widerrufenVon: q.quelle } : e)) } : {}),
     wiedervorlage: undefined, naechsterSchritt: undefined,
-    aktivitaeten: [...(k.aktivitaeten ?? []), { am: jetzt, art: 'system' as const, von: 'system', text: 'Über den Abmeldelink abgemeldet — Werbewiderspruch (Art. 21), Werbe-Einwilligungen widerrufen' }],
+    aktivitaeten: [...(k.aktivitaeten ?? []), { am: jetzt, art: 'system' as const, von: 'system', text: q.text }],
   };
 }
 

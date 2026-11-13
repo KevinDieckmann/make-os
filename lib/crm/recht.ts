@@ -21,6 +21,7 @@
 import type { Kontakt, EinwilligungKanal, Einwilligung } from '@/lib/make-one/crm';
 import { hatTyp } from './mehrfach';
 import { nachweisLuecken } from './einwilligung';
+import { hauptUnzustellbar } from './ruecklaeufer';
 import type { Firma } from './typen';
 
 // `brief`/`besuch` (31.10., Kampagnen-Motor — KAMPAGNE_HOMEPAGE_PLAN.md › 2.1): R10 adressierter Brief B2B grundsätzlich zulässig (§ 7 Abs. 1 S. 2 UWG),
@@ -54,7 +55,18 @@ export function bekannt(k: Kontakt): boolean {
     || ['gespraech', 'termin', 'angebot', 'gewonnen'].includes(k.stufe) || (k.aktivitaeten ?? []).some(a => a.art === 'antwort' || a.art === 'gespraech' || a.art === 'termin');
 }
 
+/**
+ * Kanal-Ampel. Brevo-Rückläufer (13.11.): ist die Hauptadresse als unzustellbar vermerkt (`mailUnzustellbar`), wird Mail/Newsletter/Einladung
+ * höchstens gelb — „Adresse prüfen“. Rot bleibt rot (der Rückläufer erlaubt nie mehr, er warnt nur).
+ */
 export function kanalStatus(k: Kontakt, kanal: Kanal, ctx: Kontext = {}): KanalStatus {
+  const st = kanalStatusOhneRuecklaeufer(k, kanal, ctx);
+  if (st.farbe === 'rot' || (kanal !== 'mail' && kanal !== 'newsletter' && kanal !== 'einladung')) return st;
+  const u = hauptUnzustellbar(k);
+  return u ? { ...st, farbe: 'gelb', grund: `Adresse unzustellbar (Rückläufer seit ${u.seit}) — Adresse prüfen · ${st.grund}` } : st;
+}
+
+function kanalStatusOhneRuecklaeufer(k: Kontakt, kanal: Kanal, ctx: Kontext = {}): KanalStatus {
   if (k.eingeschraenkt) return { kanal, farbe: 'rot', grund: `Verarbeitung eingeschränkt (Art. 18) seit ${k.eingeschraenkt.seit}` };
   if (k.werbesperre) return { kanal, farbe: 'rot', grund: `Werbesperre seit ${k.werbesperre.seit}` };
   if (ctx.firma?.werbesperre) return { kanal, farbe: 'rot', grund: `Werbesperre der Firma seit ${ctx.firma.werbesperre.seit}` };

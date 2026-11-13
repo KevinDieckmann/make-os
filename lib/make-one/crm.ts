@@ -281,6 +281,11 @@ export interface Kontakt {
   /** Werbewiderspruch (Art. 21 DSGVO): sofort, dauerhaft, kein Import überschreibt ihn. */
   werbesperre?: { seit: string; grund: string };
   /**
+   * Rückläufer aus Brevo (13.11., lib/brevo/rueckmeldung.ts): Adressen, an die eine Mail als unzustellbar zurückkam (Hard-Bounce) — Tag.
+   * Nur der Server setzt/entfernt es (Rückmeldung bzw. erneute Zustellung); die Mail-Ampel zeigt dann „Adresse prüfen“.
+   */
+  mailUnzustellbar?: { adresse: string; seit: string }[];
+  /**
    * Einschränkung der Verarbeitung (Art. 18 DSGVO, 28.09., U2 #51, lib/crm/einschraenkung.ts): gespeichert ja,
    * verarbeitet nein — raus aus Ampel, Listen, Paketen; Bearbeiten gesperrt. Setzen/Aufheben nur über
    * POST /api/crm/datenschutz (nie über die Kartei).
@@ -347,7 +352,7 @@ export const PIPELINE_FELDER: (keyof Kontakt)[] = ['stufe', 'wiedervorlage', 'le
   'firmaId', 'herkunft', 'rechtsgrundlage', 'kreis', 'taktTage', 'besitzer', 'lebensphase', 'anrede', 'vorgestelltDurch', 'einwilligungen', 'werbesperre', 'fremddaten', 'art14InformiertAm', 'naechsterSchritt', 'privatNotiz', 'netzwerk', 'linkedinNichtGefunden',
   'lead', 'rollen', 'privatNotizVon', 'stand', 'vonHand', 'phase', 'zahlung', 'bean', 'geloeschteAktivitaeten', 'stationen',
   'eingeschraenkt', 'geprueftAm', 'geprueftVon', 'hinweisBeiErhebung', 'loeschfristVerlaengert', 'geburtstag',
-  'rechtsgrundlageNotiz', 'kennengelerntFuer', 'datenschutzInformiertAm', 'archiviertAm'];
+  'rechtsgrundlageNotiz', 'kennengelerntFuer', 'datenschutzInformiertAm', 'archiviertAm', 'mailUnzustellbar'];
 
 /** Höchstens so viele Feldnamen in `vonHand` — mehr Stammdaten-Felder gibt es nicht. */
 export const VON_HAND_MAX = 60;
@@ -1145,6 +1150,12 @@ export function saeubereKontakt(e: unknown): Kontakt | null {
   const lfv = o.loeschfristVerlaengert && typeof o.loeschfristVerlaengert === 'object' ? o.loeschfristVerlaengert as Record<string, unknown> : null;
   const loeschfristVerlaengert = lfv && tag(lfv.bis) && tag(lfv.am) && txt(lfv.grund, 300) ? { bis: tag(lfv.bis)!, grund: txt(lfv.grund, 300)!, von: /^[a-z0-9-]{1,40}$/.test(String(lfv.von ?? '')) ? String(lfv.von) : 'system', am: tag(lfv.am)! } : undefined;
   const ws = o.werbesperre && typeof o.werbesperre === 'object' ? o.werbesperre as Record<string, unknown> : null;
+  // Rückläufer aus Brevo (13.11.): nur gültige Adressen mit Tag, höchstens so viele wie Adressen erlaubt.
+  const mailUnzustellbar = Array.isArray(o.mailUnzustellbar) ? (o.mailUnzustellbar as unknown[]).flatMap(u => {
+    const x = u && typeof u === 'object' ? u as Record<string, unknown> : null;
+    const a = x && typeof x.adresse === 'string' ? x.adresse.normalize('NFC').trim().toLowerCase() : '';
+    return a && a.includes('@') && a.length <= 254 && tag(x?.seit) ? [{ adresse: a, seit: tag(x?.seit)! }] : [];
+  }) : [];
   const ns = o.naechsterSchritt && typeof o.naechsterSchritt === 'object' ? o.naechsterSchritt as Record<string, unknown> : null;
   const kreis = ['A', 'B', 'C', 'D'].includes(String(o.kreis)) ? String(o.kreis) as Kreis : undefined;
   const lebensphase = LEBENSPHASEN.includes(o.lebensphase as Lebensphase) ? o.lebensphase as Lebensphase : undefined;
@@ -1179,6 +1190,7 @@ export function saeubereKontakt(e: unknown): Kontakt | null {
     ...(einwilligungen?.length ? { einwilligungen } : {}),
     ...(ws && tag(ws.seit) ? { werbesperre: { seit: tag(ws.seit)!, grund: txt(ws.grund, 300) ?? 'Widerspruch' } } : {}),
     ...(eingeschraenkt ? { eingeschraenkt } : {}),
+    ...(mailUnzustellbar.length ? { mailUnzustellbar } : {}),
     ...(tag(o.geprueftAm) ? { geprueftAm: tag(o.geprueftAm), ...(pv ? { geprueftVon: pv } : {}) } : {}),
     ...(hbe && tag(hbe.am) ? { hinweisBeiErhebung: { am: tag(hbe.am)!, ...(/^[a-z0-9-]{1,40}$/.test(String(hbe.von ?? '')) ? { von: String(hbe.von) } : {}) } } : {}),
     ...(loeschfristVerlaengert ? { loeschfristVerlaengert } : {}),
@@ -1315,7 +1327,9 @@ const NIE_LEEREN = new Set(['id', 'stufe', 'aktivitaeten', 'importiertAm', 'geae
   // U2 (28.09.): Einwilligungen sind ein Nachweis (wächst nur), Einschränkung und Fristverlängerung setzt nur /api/crm/datenschutz, geprüft stempelt der Server.
   'einwilligungen', 'eingeschraenkt', 'loeschfristVerlaengert', 'geprueftAm', 'geprueftVon',
   // Netzwerken (03.10.): Server-Felder (Interessenabwägung, „für Kunden kennengelernt“, Datenschutzhinweis erteilt).
-  'rechtsgrundlageNotiz', 'kennengelerntFuer', 'datenschutzInformiertAm']);
+  'rechtsgrundlageNotiz', 'kennengelerntFuer', 'datenschutzInformiertAm',
+  // Brevo-Rückläufer (13.11.): setzt/entfernt nur der Server.
+  'mailUnzustellbar']);
 
 /**
  * Einzelne Felder auf den gespeicherten Kontakt legen (PATCH /api/state/kontakte, op `teil`).
