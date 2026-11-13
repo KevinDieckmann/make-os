@@ -30,7 +30,7 @@ import { firmaZurueckholen } from './ablage';
 import { MARKE_EVENTS } from './marke';
 import { istKunde } from './bean';
 
-export type AnlegeWeg = 'kartei' | 'firmenkarte' | 'schnell' | 'prospecting' | 'makeone' | 'anfrage' | 'netzwerken' | 'import' | 'vertrieb' | 'newsletter';
+export type AnlegeWeg = 'kartei' | 'firmenkarte' | 'schnell' | 'prospecting' | 'makeone' | 'anfrage' | 'netzwerken' | 'import' | 'vertrieb' | 'newsletter' | 'brevo';
 /** Die Wege, die über POST /api/crm/person anlegen (von Hand, eine Person). */
 export const PERSON_WEGE = ['kartei', 'firmenkarte', 'schnell', 'prospecting', 'makeone'] as const;
 export type PersonWeg = typeof PERSON_WEGE[number];
@@ -82,6 +82,10 @@ export const ANLEGE_REGELN: Record<AnlegeWeg, AnlegeRegel> = {
   // 30.10. (Newsletter-Anmeldung über die Website, lib/newsletter/server.ts): die Person meldet sich selbst an und bestätigt per Klick (Double-Opt-in).
   newsletter: { label: 'Newsletter (Website)', welt: 'marketing', zustaendig: 'welt', herkunft: 'selbst', rechtsgrundlage: 'einwilligung', lebensphase: 'kontakt', lead: 'bleibt', firmaAnlegen: false, followUp: 'nie', quelle: 'Newsletter (Website)', vermerk: 'Newsletter über die Website angemeldet (Double-Opt-in bestätigt)',
     anders: 'Die Person hat sich selbst angemeldet und per Bestätigungslink bestätigt (Art. 6 Abs. 1 lit. a) — nur Adresse und Vorname, keine Firma, kein Follow-up; die Einwilligung „Newsletter“ mit vollem Nachweis setzt der Newsletter-Weg selbst (lib/newsletter/server.ts).' },
+  // 13.11. (Brevo Paket C, lib/brevo/gewonnen-server.ts): ein Deal ist in Brevo gewonnen, jemand klickt „Projekt starten“ — die Kontaktperson des Deals
+  // kommt als Kunde in die Kartei (Vertrag, Art. 6 Abs. 1 lit. b). Das CRM läuft in Brevo: kein Lead, kein Follow-up, die Firma legt der Starten-Weg selbst an.
+  brevo: { label: 'Brevo (Deal gewonnen)', welt: 'sales', zustaendig: 'wer-anlegt', herkunft: 'vertrag', rechtsgrundlage: 'vertrag', lebensphase: 'kunde', lead: 'bleibt', firmaAnlegen: false, followUp: 'nie', quelle: 'Brevo (Deal gewonnen)', vermerk: 'Aus einem gewonnenen Deal in Brevo übernommen (Projekt gestartet)',
+    anders: 'Der Vertrag ist geschlossen (Deal in Brevo gewonnen) — die Person kommt als Kundin bzw. Kunde in die Kartei; Firma, Mandat und Projekt legt der Starten-Weg an (lib/brevo/gewonnen-server.ts), Nachfassen läuft in Brevo.' },
   import: { label: 'Import (Liste)', welt: 'sales', zustaendig: 'welt', herkunft: null, lebensphase: 'kontakt', lead: 'bleibt', firmaAnlegen: true, followUp: 'nie', quelle: 'Liste', vermerk: '',
     anders: 'Massenweg: Herkunft und Besitzer kommen aus der Datei, Dubletten über den Schlüssel, Konflikte statt Überschreiben; kalte Leads gehen ins Segment „Vernetzen“, kein Follow-up.' },
 };

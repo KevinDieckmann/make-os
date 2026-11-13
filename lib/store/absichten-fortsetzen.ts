@@ -45,6 +45,8 @@ const FORTSETZER: Record<AbsichtArt, () => Promise<Fortsetzer>> = {
   'anfrage': async () => (await import('@/lib/crm/anfrage-anlegen')).anfrageFortsetzen,
   // 02.11. (Prüfung C): Vertrag unterschrieben — Beleg, Status, Mandat, Register, Follow-up (lib/vertraege/server.ts).
   'vertrag-unterschrieben': async () => (await import('@/lib/vertraege/server')).vertragUnterschriebenFortsetzen,
+  // 13.11. (Brevo Paket C): „Projekt starten“ aus einem in Brevo gewonnenen Deal (lib/brevo/gewonnen-server.ts).
+  'brevo-gewonnen': async () => (await import('@/lib/brevo/gewonnen-server')).brevoGewonnenFortsetzen,
 };
 
 export interface FortsetzenErgebnis { gefunden: number; fertig: number; weiterOffen: number; gescheitert: number; fehler: string[] }

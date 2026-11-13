@@ -42,9 +42,10 @@ export const HALTEN_TAGE = 30;
  *  `kontoauszug` (09.10., B9 d): Kontoauszug übernehmen bzw. zurücknehmen — Lauf-Protokoll, Buchungen, Saldo (lib/finanzen/kontoauszug/server.ts).
  *  `mandat-automatik` (30.10.): Angebot angenommen → Mandat, Kartei, Liquiplan, Merker bzw. dessen Rückgängig (lib/crm/mandat-automatik-server.ts).
  *  `anfrage` (02.11., Prüfung A): eine Anfrage — Firma, Kartei, CRM (Follow-up, Kampagne, Lead), Ereignis (lib/crm/anfrage-anlegen.ts).
- *  `vertrag-unterschrieben` (02.11.): Beleg, Status, Mandat, Register, Follow-up (lib/vertraege/server.ts). */
-export type AbsichtArt = 'art17' | 'zusammenfuehren' | 'import' | 'kennungen-umzug' | 'kennungen-rueckweg' | 'crm-folgen' | 'angebot-stellen' | 'buchung' | 'wochenplan-uebernahme' | 'firma-umhaengen' | 'erinnerungen-uebernahme' | 'kontoauszug' | 'angebot-anfrage' | 'mandat-automatik' | 'anfrage' | 'vertrag-unterschrieben';
-export const ABSICHT_ARTEN: readonly AbsichtArt[] = ['art17', 'zusammenfuehren', 'import', 'kennungen-umzug', 'kennungen-rueckweg', 'crm-folgen', 'angebot-stellen', 'buchung', 'wochenplan-uebernahme', 'firma-umhaengen', 'erinnerungen-uebernahme', 'kontoauszug', 'angebot-anfrage', 'mandat-automatik', 'anfrage', 'vertrag-unterschrieben'];
+ *  `vertrag-unterschrieben` (02.11.): Beleg, Status, Mandat, Register, Follow-up (lib/vertraege/server.ts).
+ *  `brevo-gewonnen` (13.11., Brevo Paket C): Deal in Brevo gewonnen → „Projekt starten“: Firma, Kontakt, Mandat, Kartei, Liquiplan, Fall, Projekt, Karte (lib/brevo/gewonnen-server.ts). */
+export type AbsichtArt = 'art17' | 'zusammenfuehren' | 'import' | 'kennungen-umzug' | 'kennungen-rueckweg' | 'crm-folgen' | 'angebot-stellen' | 'buchung' | 'wochenplan-uebernahme' | 'firma-umhaengen' | 'erinnerungen-uebernahme' | 'kontoauszug' | 'angebot-anfrage' | 'mandat-automatik' | 'anfrage' | 'vertrag-unterschrieben' | 'brevo-gewonnen';
+export const ABSICHT_ARTEN: readonly AbsichtArt[] = ['art17', 'zusammenfuehren', 'import', 'kennungen-umzug', 'kennungen-rueckweg', 'crm-folgen', 'angebot-stellen', 'buchung', 'wochenplan-uebernahme', 'firma-umhaengen', 'erinnerungen-uebernahme', 'kontoauszug', 'angebot-anfrage', 'mandat-automatik', 'anfrage', 'vertrag-unterschrieben', 'brevo-gewonnen'];
 /**
  * offen          läuft oder wartet auf Wiederaufnahme
  * fertig         alle Schritte abgehakt

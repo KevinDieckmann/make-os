@@ -5,7 +5,8 @@
 //
 // Umgebung (Server-.env, nie im Repo, nie im Browser; gesetzt über deploy/brevo-verbinden.sh):
 //   BREVO_API_KEY          API-Schlüssel des Brevo-Kontos (nur lesend genutzt)
-//   BREVO_WEBHOOK_TOKEN    Zufallswert für den Webhook „Deal gewonnen“ (erst Paket C; hier nur vorbereitet)
+//   BREVO_WEBHOOK_TOKEN    Zufallswert für den Webhook „Deal gewonnen“ (Paket C, `/api/brevo/webhook`; ≥ 24 Zeichen, sonst aus)
+//   BREVO_SCHREIBEN=1      erlaubt EINEN schreibenden Weg: die Notiz „Projekt in MAKE OS gestartet“ am Deal (Paket C; Vorgabe aus)
 // Fehlt der Schlüssel, ist Brevo aus: nichts wird abgefragt, kein Takt, kein Befund — eine leere Instanz startet sauber.
 
 /** Basis der API (belegt, siehe Kopf). */

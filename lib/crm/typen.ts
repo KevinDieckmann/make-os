@@ -617,6 +617,9 @@ export interface Firma {
    * Der alte Stand verwirft das Feld beim nächsten Speichern der Firma — die PDFs behalten die gedruckte Nummer.
    */
   kundennummer?: string;
+  /** Kennung der Firma in Brevo (13.11., Brevo Paket C — optional, additiv): gesetzt beim „Projekt starten“ aus einem gewonnenen Deal (lib/brevo/gewonnen-server.ts),
+   *  nur die Kennung, nie weitere Brevo-Felder. Der alte Stand verwirft sie beim nächsten Speichern der Firma (nur der Rückverweis geht verloren). */
+  brevoId?: string;
   // ── Betrieb als Ziel (01.11., Welle A „Firmen als Ziel“, lib/crm/betrieb.ts) — alles optional, additiv ──
   /** Anschrift des Betriebs — Teil des Dubletten-Schlüssels: gleicher Name an anderer Adresse = anderer Betrieb. */
   adresse?: import('./betrieb').FirmaAdresse;
