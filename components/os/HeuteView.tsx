@@ -112,7 +112,7 @@ const TEAM_STANDARD: StandardPlatz[] = [
   { id: 'aufgaben', art: 'aufgaben', breite: 4, einstellungen: { space: 'business', nur: 'dran' } },
   { id: 'ziele', art: 'ziele', breite: 2, einstellungen: { space: 'business' } },
 ];
-export const teamStandard = (module: readonly string[]): StandardPlatz[] => TEAM_STANDARD.filter(p => module.includes(TEAM_WIDGETS[p.art] ?? ''));
+export const teamStandard = (module: readonly string[]): StandardPlatz[] => TEAM_STANDARD.filter(p => module.includes((p.art && TEAM_WIDGETS[p.art]) || ''));
 
 function TeamHeute({ module }: { module: readonly string[] }) {
   const [vorname, setVorname] = useState('');
