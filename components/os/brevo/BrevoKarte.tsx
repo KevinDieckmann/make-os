@@ -52,6 +52,13 @@ const SCHALTER_ERKLAERUNG = [
   { kopf: 'Wenn aus', text: 'Alles wie bisher: die eigene Kartei in MAKE OS rechnet. Nichts wird gelöscht — beim Umschalten bleibt alles gespeichert.' },
 ] as const;
 
+/** Newsletter-Versand (14.11.): was der Schalter bewirkt — nur Text. */
+const VERSAND_ERKLAERUNG = [
+  { kopf: 'Was es bedeutet', text: 'An: unter Marketing › Newsletter gibt es zusätzlich „Test-Mail senden“ (nur an die eigene Adresse) und „Jetzt versenden“ per Klick mit Rückfrage „An n Empfänger …“ — nur nach einem Empfänger-Abgleich der letzten 24 Stunden, nie automatisch, nie durch ZOE.' },
+  { kopf: 'Beispiel', text: 'Ausgabe als Entwurf an Brevo, Empfänger abgleichen, Test-Mail ansehen, „Jetzt versenden“ — danach stehen Zustellung, Öffnungen, Klicks und Abmeldungen an der Ausgabe.' },
+  { kopf: 'Wenn aus', text: 'Wie bisher: MAKE OS legt nur den Entwurf in Brevo an, versendet wird in Brevo selbst.' },
+] as const;
+
 /** Paket E: Erklärung je Automatik (was, Beispiel, wenn aus) — nur Text, keine Werte. */
 const AUTOMATIK_ERKLAERUNG = {
   eingang: [
@@ -111,7 +118,12 @@ export function BrevoKarte({ i = 0 }: { i?: number }) {
     if (!l) return false;
     const r = await fetch('/api/brevo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ aktion: 'einstellungen', einstellungen: neu, stand: l.stand }) }).catch(() => null);
     const x = r ? await r.json().catch(() => null) : null;
-    if (r?.ok && x?.ok) { setL({ ...l, einstellungen: x.einstellungen, stand: x.stand }); setE(x.einstellungen); setMeldung({ text: erfolg, gut: true }); return true; }
+    if (r?.ok && x?.ok) {
+      setL({ ...l, einstellungen: x.einstellungen, stand: x.stand }); setE(x.einstellungen); setMeldung({ text: erfolg, gut: true });
+      // Leiste und Seiten fragen neu (CRM-Quelle, Newsletter über Brevo — 14.11.).
+      window.dispatchEvent(new Event(BREVO_GEAENDERT));
+      return true;
+    }
     if (r?.status === 409) { await laden(); setMeldung({ text: 'Inzwischen hat jemand anderes gespeichert — der neue Stand ist geladen, bitte noch einmal.', gut: false }); return false; }
     setMeldung({ text: x?.fehler ?? 'Nicht gespeichert.', gut: false });
     return false;
@@ -124,9 +136,7 @@ export function BrevoKarte({ i = 0 }: { i?: number }) {
       : { titel: 'Zurück zur eigenen Kartei?', text: 'Die Markttraktion rechnet wieder mit der Kartei in MAKE OS. Was in Brevo dazukam, kommt nicht automatisch zurück.', ja: 'Zurückschalten' });
     if (!ok) return;
     // Nur der Schalter — ungespeicherte Änderungen an den Zuordnungen bleiben im Entwurf.
-    if (await speichern({ ...l.einstellungen, crmQuelle: an ? 'brevo' : 'make' }, an ? 'Brevo führt jetzt das CRM.' : 'Die eigene Kartei führt wieder.')) {
-      window.dispatchEvent(new Event(BREVO_GEAENDERT));
-    }
+    await speichern({ ...l.einstellungen, crmQuelle: an ? 'brevo' : 'make' }, an ? 'Brevo führt jetzt das CRM.' : 'Die eigene Kartei führt wieder.');
   };
 
   const z = !l ? { text: 'lädt …', farbe: C.inkLeise } : !l.konfiguriert ? { text: 'nicht eingerichtet', farbe: C.inkLeise } : ZUSTAND[l.zustand];
@@ -289,6 +299,10 @@ function Zuordnungen({ e, setE, aufbau, aw, onAuswahl, konfiguriert, schreiben, 
       )}
 
       {liste('Newsletter-Liste', e.newsletterListe, n => setE({ ...e, newsletterListe: n }))}
+      <Schalter an={e.newsletterVersand === true} onChange={v => setE({ ...e, newsletterVersand: v ? true : undefined })}
+        erklaerung={VERSAND_ERKLAERUNG}>
+        Newsletter über Brevo versenden
+      </Schalter>
       {liste('Liste der Anfragen', e.anfragenListe, n => setE({ ...e, anfragenListe: n }))}
 
       <div style={{ display: 'grid', gap: 8 }}>

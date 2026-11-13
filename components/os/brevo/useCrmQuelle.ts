@@ -9,23 +9,46 @@ import { useEffect, useState } from 'react';
 export type CrmQuelle = 'make' | 'brevo';
 export const BREVO_GEAENDERT = 'make-brevo-geaendert';
 
-let anfrage: Promise<CrmQuelle> | null = null;
-const lesen = (): Promise<CrmQuelle> => {
-  if (!anfrage) {
-    anfrage = fetch('/api/brevo?nur=quelle', { cache: 'no-store' })
+/** Newsletter über Brevo (14.11.): Entwurf möglich (Einrichtung + Schreiben + Liste) und Versand per Klick (dazu der Schalter). */
+export interface NewsletterBrevoLage { entwurf: boolean; versand: boolean }
+interface Antwort { quelle: CrmQuelle; newsletter: NewsletterBrevoLage }
+const NICHTS: NewsletterBrevoLage = { entwurf: false, versand: false };
+
+let roh: Promise<Antwort> | null = null;
+const holenRoh = (): Promise<Antwort> => {
+  if (!roh) {
+    roh = fetch('/api/brevo?nur=quelle', { cache: 'no-store' })
       .then(r => (r.ok ? r.json() : null))
-      .then((d: { crmQuelle?: unknown } | null) => (d?.crmQuelle === 'brevo' ? 'brevo' : 'make') as CrmQuelle)
-      .catch(() => 'make' as CrmQuelle);
+      .then((d: { crmQuelle?: unknown; newsletter?: { entwurf?: unknown; versand?: unknown } } | null) => ({
+        quelle: (d?.crmQuelle === 'brevo' ? 'brevo' : 'make') as CrmQuelle,
+        newsletter: { entwurf: d?.newsletter?.entwurf === true, versand: d?.newsletter?.versand === true },
+      }))
+      .catch(() => ({ quelle: 'make' as CrmQuelle, newsletter: NICHTS }));
   }
-  return anfrage;
+  return roh;
 };
+const lesen = (): Promise<CrmQuelle> => holenRoh().then(a => a.quelle);
+
+/** Geht der Newsletter über Brevo (Entwurf / Versand)? `null` = noch unbekannt. Nach `BREVO_GEAENDERT` neu gefragt. */
+export function useNewsletterBrevo(): NewsletterBrevoLage | null {
+  const [wert, setWert] = useState<NewsletterBrevoLage | null>(null);
+  useEffect(() => {
+    let lebt = true;
+    const holen = () => { void holenRoh().then(a => { if (lebt) setWert(a.newsletter); }); };
+    const neu = () => { roh = null; holen(); };
+    holen();
+    window.addEventListener(BREVO_GEAENDERT, neu);
+    return () => { lebt = false; window.removeEventListener(BREVO_GEAENDERT, neu); };
+  }, []);
+  return wert;
+}
 
 export function useCrmQuelle(): CrmQuelle | null {
   const [wert, setWert] = useState<CrmQuelle | null>(null);
   useEffect(() => {
     let lebt = true;
     const holen = () => { void lesen().then(v => { if (lebt) setWert(v); }); };
-    const neu = () => { anfrage = null; holen(); };
+    const neu = () => { roh = null; holen(); };
     holen();
     window.addEventListener(BREVO_GEAENDERT, neu);
     return () => { lebt = false; window.removeEventListener(BREVO_GEAENDERT, neu); };
