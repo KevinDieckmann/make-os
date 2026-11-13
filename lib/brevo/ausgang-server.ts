@@ -1,0 +1,276 @@
+// ─── Brevo Paket E — Ausgang: vormerken und gebündelt senden (Server, 13.11.2026) ─────────────────────────────────────────
+// Regeln (lib/brevo/ausgang.ts): Aufrufer (Formular-, Check-, Buchungs-, Newsletter- und Fulfillment-Wege) rufen NUR `…Vormerken` — billig, ohne
+// Netz, wirft nie. Ein Auftrag entsteht nur, wenn ALLES an ist: Brevo eingerichtet, `BREVO_SCHREIBEN=1`, Schalter „CRM in Brevo“ (`crmQuelle`)
+// und der Schalter dieser Automatik (Vorgabe aus). Sonst geschieht nichts — kein Bestand, kein Schreiben (bit-gleich, Test).
+// Gesendet wird im Takt (`ausgangImTakt`, lib/brevo/takt.ts): höchstens `AUSGANG_JE_LAUF` Aufträge je Lauf und `AUSGANG_JE_STUNDE` Anfragen je
+// Stunde; 429 → Pause nach Brevo; 401 → Pause 1 h; 5xx/Netz → Backoff je Auftrag (5 · 3^(n−1) min); 400 u. a. → „gescheitert“ mit kurzem Grund.
+// Recht im Augenblick des Sendens: der Kontakt wird frisch aus der Kartei gelesen (`kontakteFuerVerarbeitung` — eingeschränkte fehlen);
+// Art. 18, Werbesperre (`ausgenommen`) oder Sperrliste → nichts gesendet („entfallen“). Eine Anfrage (Art. 6 Abs. 1 lit. b) kommt nie auf die
+// Newsletter-Liste — dorthin nur mit Newsletter-Einwilligung mit vollem Nachweis (`hatVolleNewsletterEinwilligung`).
+// API (belegt 13.11.2026, siehe lib/brevo/api.ts): POST /contacts (`updateEnabled`), POST /events, POST /crm/notes, PATCH /crm/deals/{id}.
+
+import { loadJson, updateJson } from '@/lib/store/local-db';
+import type { Kontakt } from '@/lib/make-one/crm';
+import { brevoKonfiguriert, type Umgebung } from './konfig';
+import { brevoSchreiben, brevoSchreibenAn, BrevoApiFehler, BrevoBudgetErschoepft, BrevoUeberlastet, neuerZaehler, type Zaehler } from './api';
+import { ladeBrevoEinstellungen } from './einstellungen-server';
+import { automatikAn, FORMULAR_NAME, type Automatik, type BrevoEinstellungen, type FormularArt } from './einstellungen';
+import {
+  ABSCHLUSS_TEXT, AUSGANG_JE_LAUF, BREVO_AUSGANG, LAUF_ABSTAND_MS, VERSUCHE_MAX, aufKennungen, auftragAblegen, auftragNeu, ausgangAufraeumen,
+  ausgangLesen, ausgangZaehler, backoffMs, budgetFrei, budgetZaehlen, faellige, type AbschlussAnlass, type Auftrag, type AuftragEingabe, type AusgangBestand,
+  type EreignisName,
+} from './ausgang';
+
+export const ladeAusgang = async (): Promise<AusgangBestand> => ausgangLesen(await loadJson<unknown>(BREVO_AUSGANG));
+
+/** Ist der Ausgang überhaupt an (ohne Automatik-Schalter)? Nur lokale Werte — kein Netz. */
+async function grundAn(env?: Umgebung): Promise<BrevoEinstellungen | null> {
+  if (!brevoKonfiguriert(env) || !brevoSchreibenAn(env)) return null;
+  const { einstellungen } = await ladeBrevoEinstellungen();
+  return einstellungen.crmQuelle === 'brevo' ? einstellungen : null;
+}
+
+/** Ablegen, wenn die Automatik an ist. Wirft nie; liefert, ob ein NEUER Auftrag entstand. */
+async function vormerken(automatiken: readonly Automatik[], eingaben: (e: BrevoEinstellungen, b: AusgangBestand) => AuftragEingabe[], o: { env?: Umgebung; jetzt?: Date } = {}): Promise<boolean> {
+  try {
+    const e = await grundAn(o.env);
+    if (!e || !automatiken.every(a => automatikAn(e, a))) return false;
+    const jetzt = (o.jetzt ?? new Date()).toISOString();
+    let neu = false, voll = false;
+    await updateJson<unknown>(BREVO_AUSGANG, cur => {
+      let b = ausgangLesen(cur);
+      for (const ein of eingaben(e, b)) {
+        const a = auftragNeu(ein, jetzt);
+        if (!a) continue;
+        const r = auftragAblegen(b, a);
+        b = r.bestand; neu ||= r.neu; voll ||= !!r.voll;
+      }
+      return neu ? b : cur;
+    });
+    if (voll) console.warn('[brevo] Ausgang voll — Auftrag nicht abgelegt.');
+    return neu;
+  } catch (x) {
+    console.warn(`[brevo] Ausgang: vormerken gescheitert (${x instanceof Error ? x.name : 'Fehler'})`);
+    return false;
+  }
+}
+
+/** Eingang (Formular, Check, Buchung, Newsletter, Angebot anfordern) → Kontakt in Brevo. `quelle` + `kennung` = der Vorgang (idempotent). */
+export function brevoEingangVormerken(p: { kontaktId: string; formular: FormularArt; quelle: string; kennung: string }, o: { env?: Umgebung; jetzt?: Date } = {}): Promise<boolean> {
+  return vormerken(['eingang'], () => [{ art: 'eingang', ...p }], o);
+}
+
+/**
+ * Ergebnis verschickt / Termin gebucht → Ereignis am Kontakt. Braucht auch den Eingang-Schalter (der Kontakt muss in Brevo stehen — mit dessen
+ * Rechtsgrundlage); fehlt für den Kontakt noch ein Eingang-Auftrag, entsteht er mit (`formular`). Merkmale nur aus `EREIGNIS_MERKMALE`.
+ */
+export function brevoEreignisVormerken(p: { kontaktId: string; ereignis: EreignisName; formular: FormularArt; quelle: string; kennung: string; merkmale: Record<string, string> }, o: { env?: Umgebung; jetzt?: Date } = {}): Promise<boolean> {
+  return vormerken(['eingang', 'ergebnis'], (_e, b) => {
+    const hatEingang = Object.values(b.auftraege).some(a => a.art === 'eingang' && a.kontaktId === p.kontaktId && a.status !== 'entfallen');
+    return [
+      ...(hatEingang ? [] : [{ art: 'eingang' as const, kontaktId: p.kontaktId, formular: p.formular, quelle: p.quelle, kennung: p.kennung }]),
+      { art: 'ereignis' as const, kontaktId: p.kontaktId, ereignis: p.ereignis, quelle: p.quelle, kennung: p.kennung, merkmale: p.merkmale },
+    ];
+  }, o);
+}
+
+/** Der Brevo-Deal zu einem Mandat aus „Projekt starten“ (Paket C, `mb-<16 hex>`) — sonst null (dann kein Auftrag). */
+export async function dealZuMandat(mandatId: string): Promise<string | null> {
+  if (!/^mb-[a-f0-9]{16}$/.test(mandatId)) return null;
+  const { ladeGewonnen, mandatIdFuer } = await import('./gewonnen-server');
+  const { karteiHaushalt } = await import('@/lib/crm/sperrliste');
+  const h = await karteiHaushalt();
+  const b = await ladeGewonnen(h);
+  for (const k of Object.values(b.karten)) if (k.gestartet?.mandatId === mandatId) return k.dealId;
+  // Karten fallen 90 Tage nach dem Start heraus — `gesehen` (nur Deal-Kennungen) bleibt, und die Mandats-Kennung ist aus ihr abgeleitet.
+  for (const d of Object.keys(b.gesehen)) if (mandatIdFuer(h, d) === mandatId) return d;
+  return null;
+}
+
+/** Projekt abgeschlossen bzw. Mandat beendet → Notiz (+ Stufe) am Brevo-Deal. EIN Auftrag je Deal (beide Anlässe teilen die Kennung). */
+export async function brevoAbschlussVormerken(p: { mandatId: string; anlass: AbschlussAnlass }, o: { env?: Umgebung; jetzt?: Date } = {}): Promise<boolean> {
+  try {
+    if (!/^mb-[a-f0-9]{16}$/.test(p.mandatId)) return false; // kein Fall aus Brevo — nichts lesen
+    const e = await grundAn(o.env);
+    if (!e || !automatikAn(e, 'fulfillment')) return false;
+    const dealId = await dealZuMandat(p.mandatId);
+    if (!dealId) return false;
+    return await vormerken(['fulfillment'], () => [{ art: 'abschluss', dealId, mandatId: p.mandatId, anlass: p.anlass }], o);
+  } catch { return false; }
+}
+
+// ── Senden ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+let laeuft = false;
+export const ausgangLaeuft = (): boolean => laeuft;
+
+type Ergebnis = { status: 'gesendet' | 'gescheitert' | 'entfallen'; grund?: string } | { status: 'offen'; patch: Partial<Auftrag> } | { status: 'halt'; patch?: Partial<Auftrag>; pauseSek?: number };
+
+export interface SendeErgebnis { ok: boolean; grund?: 'aus' | 'pause' | 'laeuft' | 'leer'; gesendet: number; gescheitert: number; entfallen: number; anfragen: number }
+
+type KontaktSicht = Kontakt;
+
+/** Ein Lauf: fällige Aufträge senden. Wirft nie (Fehler je Auftrag). */
+export async function ausgangSenden(o: { jetzt?: Date; env?: Umgebung } = {}): Promise<SendeErgebnis> {
+  const leer = { gesendet: 0, gescheitert: 0, entfallen: 0, anfragen: 0 };
+  if (laeuft) return { ok: false, grund: 'laeuft', ...leer };
+  laeuft = true;
+  try {
+    const e = await grundAn(o.env);
+    if (!e) return { ok: false, grund: 'aus', ...leer };
+    const jetztD = o.jetzt ?? new Date();
+    const jetzt = jetztD.toISOString(), ms = jetztD.getTime();
+    const b = await ladeAusgang();
+    if (b.pauseBis && Date.parse(b.pauseBis) > ms) return { ok: false, grund: 'pause', ...leer };
+    const frei = budgetFrei(b, ms);
+    const l = faellige(b, ms).slice(0, AUSGANG_JE_LAUF);
+    if (!l.length || frei <= 0) {
+      await updateJson<unknown>(BREVO_AUSGANG, cur => (cur ? { ...ausgangLesen(cur), letzterLauf: jetzt } : cur));
+      return { ok: true, grund: 'leer', ...leer };
+    }
+    const [{ kontakteFuerVerarbeitung }, { ausgenommen }, { sperrlisteLaden, sperrTreffer }, { hatVolleNewsletterEinwilligung }, { nachweisLuecken }] = await Promise.all([
+      import('@/lib/crm/verarbeitung'), import('@/lib/crm/einschraenkung'), import('@/lib/crm/sperrliste'), import('@/lib/newsletter/regeln'), import('@/lib/crm/einwilligung'),
+    ]);
+    const kartei = new Map((await kontakteFuerVerarbeitung()).map(k => [k.id, k]));
+    const sperre = await sperrlisteLaden();
+    const zaehler = neuerZaehler(frei);
+    const ergebnisse = new Map<string, Ergebnis>();
+    let pauseSek: number | undefined;
+
+    for (const a of l) {
+      const r = await einenSenden(a, e, { kartei, sperrTreffer: k => !!sperrTreffer(sperre, k), ausgenommen, newsletter: k => hatVolleNewsletterEinwilligung(k.einwilligungen, nachweisLuecken), zaehler, env: o.env, jetzt });
+      ergebnisse.set(a.id, r);
+      if (r.status === 'halt') { pauseSek = r.pauseSek; break; }
+    }
+
+    const z = { ...leer, anfragen: zaehler.anfragen };
+    await updateJson<unknown>(BREVO_AUSGANG, cur => {
+      const s = ausgangLesen(cur);
+      const auftraege = { ...s.auftraege };
+      for (const [id, r] of ergebnisse) {
+        const a = auftraege[id];
+        if (!a || a.status !== 'offen') continue;
+        if (r.status === 'offen' || r.status === 'halt') { if ('patch' in r && r.patch) auftraege[id] = { ...a, ...r.patch }; continue; }
+        auftraege[id] = aufKennungen(a, r.status, jetzt, r.grund);
+        z[r.status]++;
+      }
+      return {
+        ...s, auftraege, letzterLauf: jetzt,
+        zaehler: { gesendet: s.zaehler.gesendet + z.gesendet, gescheitert: s.zaehler.gescheitert + z.gescheitert, entfallen: s.zaehler.entfallen + z.entfallen },
+        ...(budgetZaehlen(s, zaehler.anfragen, jetzt) ? { stunde: budgetZaehlen(s, zaehler.anfragen, jetzt) } : {}),
+        ...(pauseSek ? { pauseBis: new Date(ms + pauseSek * 1000).toISOString() } : {}),
+      };
+    });
+    if (z.gescheitert) console.warn(`[brevo] Ausgang: ${z.gescheitert} Auftrag/Aufträge gescheitert`);
+    return { ok: true, ...z };
+  } catch (x) {
+    console.warn(`[brevo] Ausgang: Lauf gescheitert (${x instanceof Error ? x.name : 'Fehler'})`);
+    return { ok: false, ...leer };
+  } finally {
+    laeuft = false;
+  }
+}
+
+interface SendeKontext {
+  kartei: Map<string, KontaktSicht>;
+  sperrTreffer: (k: KontaktSicht) => boolean;
+  ausgenommen: (k: KontaktSicht) => boolean;
+  newsletter: (k: KontaktSicht) => boolean;
+  zaehler: Zaehler; env?: Umgebung; jetzt: string;
+}
+
+async function einenSenden(a: Auftrag, e: BrevoEinstellungen, c: SendeKontext): Promise<Ergebnis> {
+  const art: Automatik = a.art === 'abschluss' ? 'fulfillment' : a.art === 'eingang' ? 'eingang' : 'ergebnis';
+  if (!automatikAn(e, art) || (a.art === 'ereignis' && !automatikAn(e, 'eingang'))) return { status: 'entfallen', grund: 'Automatik ausgeschaltet' };
+  let notizGesetzt = a.notizGesetzt === true;
+  try {
+    if (a.art === 'abschluss') {
+      if (!a.dealId || !a.anlass) return { status: 'entfallen', grund: 'ohne Deal' };
+      if (!notizGesetzt) {
+        if (!(await brevoSchreiben('/crm/notes', { text: ABSCHLUSS_TEXT[a.anlass], dealIds: [a.dealId] }, { zaehler: c.zaehler, env: c.env }))) return { status: 'entfallen', grund: 'Schreiben aus' };
+        notizGesetzt = true;
+      }
+      if (e.abgeschlossenStufe && e.pipelineId) {
+        await brevoSchreiben(`/crm/deals/${a.dealId}`, { attributes: { pipeline: e.pipelineId, deal_stage: e.abgeschlossenStufe } }, { zaehler: c.zaehler, env: c.env, methode: 'PATCH' });
+      }
+      return { status: 'gesendet' };
+    }
+    // Eingang/Ereignis: der Kontakt frisch aus der Kartei — Recht im Augenblick des Sendens.
+    const k = a.kontaktId ? c.kartei.get(a.kontaktId) : undefined;
+    if (!k) return { status: 'entfallen', grund: 'Kontakt fehlt oder eingeschränkt (Art. 18)' };
+    if (c.ausgenommen(k)) return { status: 'entfallen', grund: 'Werbesperre oder Art. 18' };
+    if (c.sperrTreffer(k)) return { status: 'entfallen', grund: 'Sperrliste' };
+    const email = typeof k.email === 'string' ? k.email.trim().toLowerCase() : '';
+    if (!email) return { status: 'entfallen', grund: 'ohne Adresse' };
+    if (a.art === 'eingang') {
+      const r = await brevoSchreiben('/contacts', eingangKoerper(a.formular ?? 'website', k, email, e, c.newsletter(k)), { zaehler: c.zaehler, env: c.env });
+      return r ? { status: 'gesendet' } : { status: 'entfallen', grund: 'Schreiben aus' };
+    }
+    if (!a.ereignis) return { status: 'entfallen', grund: 'ohne Ereignis' };
+    const r = await brevoSchreiben('/events', {
+      event_name: a.ereignis, identifiers: { email_id: email }, event_date: a.angelegt,
+      ...(a.merkmale && Object.keys(a.merkmale).length ? { event_properties: a.merkmale } : {}),
+    }, { zaehler: c.zaehler, env: c.env });
+    return r ? { status: 'gesendet' } : { status: 'entfallen', grund: 'Schreiben aus' };
+  } catch (x) {
+    const patch: Partial<Auftrag> = notizGesetzt && !a.notizGesetzt ? { notizGesetzt: true } : {};
+    if (x instanceof BrevoBudgetErschoepft) return { status: 'halt', patch };
+    if (x instanceof BrevoUeberlastet) return { status: 'halt', patch, pauseSek: x.sekunden };
+    if (x instanceof BrevoApiFehler && x.abgelehnt) return { status: 'halt', patch, pauseSek: 3600 };
+    if (x instanceof BrevoApiFehler && !x.vorlaeufig) return { status: 'gescheitert', grund: `Brevo lehnt ab (${x.status})` };
+    const versuche = a.versuche + 1;
+    if (versuche >= VERSUCHE_MAX) return { status: 'gescheitert', grund: `Brevo nicht erreichbar (${versuche} Versuche)` };
+    return { status: 'offen', patch: { ...patch, versuche, naechsterVersuch: new Date(Date.parse(c.jetzt) + backoffMs(versuche)).toISOString(), grund: x instanceof BrevoApiFehler ? `vorläufig (${x.status})` : 'vorläufig' } };
+  }
+}
+
+/**
+ * Der Körper für POST /contacts (rein, exportiert für Tests). Liste der Formular-Art (sonst die Anfragen-Liste; nie die Newsletter-Liste) und — nur mit
+ * Newsletter-Einwilligung mit vollem Nachweis — die Newsletter-Liste. Attribute nur, wenn ihr Name in den Einstellungen steht.
+ */
+export function eingangKoerper(f: FormularArt, k: KontaktSicht, email: string, e: BrevoEinstellungen, newsletterEinwilligung: boolean): Record<string, unknown> {
+  const listIds: number[] = [];
+  const fl = e.formulare?.[f]?.liste ?? (f !== 'newsletter' ? e.anfragenListe : undefined);
+  if (fl && fl !== e.newsletterListe) listIds.push(fl);
+  if (e.newsletterListe && newsletterEinwilligung && !listIds.includes(e.newsletterListe)) listIds.push(e.newsletterListe);
+  const attributes: Record<string, string> = {};
+  if (e.herkunftAttribut) attributes[e.herkunftAttribut] = e.formulare?.[f]?.herkunft ?? FORMULAR_NAME[f];
+  if (e.vornameAttribut && k.vorname?.trim()) attributes[e.vornameAttribut] = k.vorname.trim().slice(0, 80);
+  if (e.nachnameAttribut && k.nachname?.trim()) attributes[e.nachnameAttribut] = k.nachname.trim().slice(0, 80);
+  return { email, updateEnabled: true, ...(Object.keys(attributes).length ? { attributes } : {}), ...(listIds.length ? { listIds } : {}) };
+}
+
+// ── Takt, Morgenlauf, Lage ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** Im Takt: einen Lauf anstoßen, wenn etwas fällig ist (nie öfter als alle 2 Min.). Liefert, ob gestartet wurde. Wirft nie. */
+export async function ausgangImTakt(jetzt = Date.now()): Promise<boolean> {
+  try {
+    if (laeuft) return false;
+    const e = await grundAn();
+    if (!e || !e.automatik) return false;
+    const b = await ladeAusgang();
+    if (b.pauseBis && Date.parse(b.pauseBis) > jetzt) return false;
+    if (b.letzterLauf && jetzt - Date.parse(b.letzterLauf) < LAUF_ABSTAND_MS) return false;
+    if (!faellige(b, jetzt).length) return false;
+    void ausgangSenden({ jetzt: new Date(jetzt) }).catch(() => undefined);
+    return true;
+  } catch { return false; }
+}
+
+/** Morgenlauf: Aufträge älter als 30 Tage weg. Ohne Bestand nichts. */
+export async function ausgangFristLauf(jetzt = new Date()): Promise<number> {
+  const roh = await loadJson<unknown>(BREVO_AUSGANG);
+  if (!roh) return 0;
+  let n = 0;
+  await updateJson<unknown>(BREVO_AUSGANG, cur => { const r = ausgangAufraeumen(ausgangLesen(cur), jetzt.getTime()); n = r.n; return r.n ? r.bestand : cur; });
+  return n;
+}
+
+/** Für den Head of IT: nur Zähler. */
+export async function ausgangLage(jetzt = Date.now()): Promise<{ an: boolean; offen: number; gescheitert: number; aeltesterOffenMin: number | null }> {
+  const e = await grundAn().catch(() => null);
+  const b = await ladeAusgang();
+  const z = ausgangZaehler(b);
+  const offen = Object.values(b.auftraege).filter(a => a.status === 'offen').map(a => Date.parse(a.angelegt)).filter(Number.isFinite);
+  return { an: !!e?.automatik, offen: z.offen, gescheitert: z.gescheitert, aeltesterOffenMin: offen.length ? Math.max(0, Math.round((jetzt - Math.min(...offen)) / 60_000)) : null };
+}
