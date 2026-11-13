@@ -13,6 +13,8 @@ import { FARBE as C, SCHRIFT, TYP, KUGEL } from '@/lib/make-one/design';
 import { Karte, Ueberschrift, Chip, Knopf, Hinweis, Feldzeile, Schalter, Klappbar, eingabe, auswahl as auswahlStil, LEUCHT, useRueckfrage } from '../ui';
 import { useInhaber, useBetreiber } from '../useInhaber';
 import { BETREIBER_RICHTET_EIN } from '@/lib/betrieb/betreiber';
+import { GesellschaftWahl } from '../crm/GesellschaftWahl';
+import type { Gesellschaft } from '@/lib/crm/typen';
 import { STUFEN_KATEGORIEN, KATEGORIE_NAME, QUOTE_VORGABE, type BrevoEinstellungen, type StufenKategorie } from '@/lib/brevo/einstellungen';
 import type { BrevoAufbau, BrevoZustand } from '@/lib/brevo/abgleich';
 import type { BrevoListe, BrevoDealFeld } from '@/lib/brevo/auswahl';
@@ -257,6 +259,12 @@ function Zuordnungen({ e, setE, aufbau, aw, onAuswahl, konfiguriert, onSpeichern
               : <span style={{ color: C.inkLeise }}>{e.nutzer[id] ?? 'nicht zugeordnet'} — zum Ändern „Auswahl aus Brevo laden“</span>}
           </div>
         ))}
+      </div>
+
+      <div style={{ display: 'grid', gap: 6 }}>
+        <div style={{ fontWeight: 600 }}>„Projekt starten“ — Gesellschaft für das Mandat</div>
+        <div style={{ color: C.inkLeise }}>Ein Deal in einer Stufe „Gewonnen“ wird zur Karte „Neuer Kunde“ in der Markttraktion. Vorgabe für das Mandat — beim Start änderbar.</div>
+        <GesellschaftWahl wert={(e.gesellschaft ?? 'offen') as Gesellschaft} onWahl={g => setE({ ...e, gesellschaft: g === 'offen' ? undefined : g })} />
       </div>
 
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>

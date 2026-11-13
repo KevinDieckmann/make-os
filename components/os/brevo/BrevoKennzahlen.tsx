@@ -17,6 +17,7 @@ import { BREVO_LINK } from '@/lib/brevo/traktion';
 import { verbesserbar, massnahmenText } from '@/lib/brevo/massnahme';
 import type { KennzahlStand } from '@/lib/kennzahlen/kern';
 import { VerbesserungPlanen } from './VerbesserungPlanen';
+import { NeueKunden } from './NeueKunden';
 
 const FARBEN: Record<string, string> = { ...WELT_FARBE, grundlage: C.inkLeise };
 
@@ -49,6 +50,7 @@ export function BrevoKennzahlen({ hinweis }: { hinweis: boolean }) {
     <>
       {hinweis && <Hinweis art="info" titel="Läuft jetzt in Brevo">{BREVO_HINWEIS_TEXT}</Hinweis>}
       {meldung && <Hinweis art={meldung.gut ? 'gut' : 'achtung'} rolle="status">{meldung.text}</Hinweis>}
+      <NeueKunden />
       <IndexAnsicht d={{ pi: d.index, ...d.indexVerlauf }} name="Traktion" chip="Traktions-Index" farben={FARBEN} scope="markttraktion" fadenLinie
         chips={<>
           <Chip farbe={b?.zustand === 'fehler' ? LEUCHT.kritisch : LEUCHT.puls}>aus Brevo</Chip>
