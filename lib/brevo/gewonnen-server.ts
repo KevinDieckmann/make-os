@@ -203,6 +203,8 @@ interface StartDaten {
   kontaktIdNeu: string; mandatId: string; projektId: string; person: string; jetzt: string; heute: string; wer?: Wer;
   // von den Schritten gesetzt
   firmaId?: string; kontaktId?: string; hinweisKontakt?: string; hinweisLiqui?: string; fall?: boolean; hinweisFall?: string; hinweisBrevo?: string;
+  /** Startet ein OPERATIVES Konto (Team-Freigaben, 14.11.): sein Speichername — das neue Projekt wird für es freigegeben (`Project.freigabe`). */
+  teamFreigabe?: string;
 }
 
 export type StartErgebnis =
@@ -232,12 +234,17 @@ export async function gewonnenStarten(p: { id: unknown; stand: unknown; gesellsc
   if (!firmaName || !TEXT.test(firmaName)) return { ok: false, status: 409, fehler: 'Am Deal hängt keine Firma — bitte den Firmennamen angeben (höchstens 160 Zeichen).' };
 
   const jetzt = p.jetzt ?? new Date();
+  // Team-Freigaben (14.11., Prüfung): ein operatives Konto, das ein Projekt startet, sieht es danach auch — sonst legte es etwas an, das es
+  // selbst nicht mehr findet. Nur beim Anlegen (Schritt „projekt“), idempotent über die feste Projekt-Kennung; Liquiplan und Mandat wie bisher.
+  const { freigabeFuer } = await import('@/lib/zugang/freigabe-server');
+  const team = await freigabeFuer(p.sicht.person);
   const daten: StartDaten = {
     kartenId: k.id, dealId: k.dealId, dealName: k.dealName, betrag: k.betrag, gesellschaft: g, zustaendig: k.zustaendig,
     firmaName, ...(k.firma?.brevoId ? { firmaBrevoId: k.firma.brevoId } : {}), ...(k.firma?.adresse ? { adresse: k.firma.adresse } : {}), ...(k.firma?.domain ? { domain: k.firma.domain } : {}),
     ...(k.kontakt ? { kontakt: { ...(k.kontakt.vorname ? { vorname: k.kontakt.vorname } : {}), ...(k.kontakt.nachname ? { nachname: k.kontakt.nachname } : {}), ...(k.kontakt.email ? { email: k.kontakt.email } : {}) } } : {}),
     kontaktIdNeu: neueKontaktKennung(), mandatId: mandatIdFuer(h, k.dealId), projektId: projektIdFuer(h, k.dealId),
     person: p.sicht.person, jetzt: jetzt.toISOString(), heute: localDay(jetzt), ...(p.wer ? { wer: p.wer } : {}),
+    ...(team ? { teamFreigabe: p.sicht.person } : {}),
   };
   const { absicht } = await absichtBeginnen(h, { art: ABSICHT_BREVO_GEWONNEN, schluessel: `start:${k.id}`, schritte: START_SCHRITTE, daten: daten as unknown as Record<string, unknown>, person: p.sicht.person });
   if (laeuftGerade(absicht.id)) return { ok: false, status: 409, fehler: '„Projekt starten“ läuft gerade — bitte gleich neu laden.' };
@@ -357,7 +364,7 @@ async function startAusfuehren(h: string, absicht: Absicht): Promise<StartDaten>
           op: 'upsert', eintrag: {
             id: d.projektId, title: d.dealName.slice(0, 120), description: '', category: 'business', owner: 'both', color: '#21B5AA', tags: [], archived: false,
             spaceId: mandantSpaceId(d.firmaId!), status: 'aktiv', start: d.heute, beschreibung: 'Aus einem gewonnenen Deal in Brevo gestartet.',
-            ...(d.zustaendig ? { mitglieder: [d.zustaendig] } : {}), createdAt: d.jetzt, updatedAt: d.jetzt,
+            ...(d.zustaendig ? { mitglieder: [d.zustaendig] } : {}), ...(d.teamFreigabe ? { freigabe: [d.teamFreigabe] } : {}), createdAt: d.jetzt, updatedAt: d.jetzt,
           },
         });
         return ops;

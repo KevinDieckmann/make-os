@@ -32,9 +32,16 @@ async function sicht(req: Request) {
   return { k, team };
 }
 
-/** Karte für ein operatives Konto: ohne Betrag (null — die Oberfläche zeigt dann keinen), Firma nur Name/Domain (keine Anschrift aus dem CRM). */
+/**
+ * Karte für ein operatives Konto: ohne Betrag (null — die Oberfläche zeigt dann keinen), Firma nur Name/Domain (keine Anschrift aus dem CRM);
+ * nach dem Start ohne Kartei-Kennungen (Firma, Kontakt) und ohne Liquiplan-Hinweise (14.11., Prüfung — die können Beträge tragen).
+ */
 const teamKarte = (x: GewonnenKarte): GewonnenKarte => ({
   ...x, betrag: null, ...(x.firma ? { firma: { name: x.firma.name, ...(x.firma.domain ? { domain: x.firma.domain } : {}) } } : {}),
+  ...(x.gestartet ? { gestartet: {
+    am: x.gestartet.am, von: x.gestartet.von, mandatId: x.gestartet.mandatId, firmaId: '', projektId: x.gestartet.projektId, fall: x.gestartet.fall,
+    hinweise: x.gestartet.hinweise.filter(t => !/liquiplan|mandat nicht gefunden/i.test(t)),
+  } } : {}),
 });
 const fuerTeam = <T extends { karte?: GewonnenKarte }>(r: T, team: OperativeFreigabe | null | undefined): T => (team && r.karte ? { ...r, karte: teamKarte(r.karte) } : r);
 
