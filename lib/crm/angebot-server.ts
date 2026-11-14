@@ -100,6 +100,54 @@ export async function angebotSpeichern(p: { id?: unknown; felder: Record<string,
   return ergebnis!;
 }
 
+// ── Freigabe einer Abweichung (14.11., Team-Konten — Regeln lib/crm/team-angebot.ts) ─────────────────────────────────────────────────────────
+
+/**
+ * Ein Team-Konto fragt die Freigabe an: hält Anfrage, Abweichungen (Sätze ohne Beträge) und den Fingerabdruck des Inhalts am ENTWURF fest — in der Sperre,
+ * mit Stand (der Aufrufer rechnete Abweichungen und Fingerabdruck über GENAU diesen Stand). Eine frühere Entscheidung fällt damit weg (neue Anfrage).
+ */
+export async function angebotFreigabeAnfragen(p: { id: string; stand?: unknown; person: string; abweichungen: string[]; fingerabdruck: string; wer?: Wer; jetzt?: Date }): Promise<Angebot> {
+  const am = (p.jetzt ?? new Date()).toISOString();
+  return freigabeSetzen(p.id, p.stand, p.wer, a => {
+    if (!p.abweichungen.length) throw new AngebotFehler('Keine Abweichung vom Katalog — das Angebot kann direkt gestellt werden.', 400);
+    return { ...a, freigabe: { angefragtVon: p.person, am, abweichungen: p.abweichungen.slice(0, 60).map(x => x.slice(0, 200)), fingerabdruck: p.fingerabdruck }, geaendert: am, geaendertVon: p.person };
+  });
+}
+
+/**
+ * Inhaber bzw. volles Mitglied entscheidet (ja/nein) — nur über eine OFFENE Anfrage, deren Fingerabdruck noch zum Inhalt passt (sonst 409: inzwischen
+ * geändert, das Team fragt neu an). `fingerabdruck` rechnet der Aufrufer (lib/crm/team-angebot.ts) — so bleibt diese Datei frei von der Team-Regel.
+ */
+export async function angebotFreigabeEntscheiden(p: { id: string; stand?: unknown; person: string; ergebnis: 'ja' | 'nein'; grund?: string; fingerabdruck: (a: Angebot) => string; wer?: Wer; jetzt?: Date }): Promise<Angebot> {
+  const am = (p.jetzt ?? new Date()).toISOString();
+  return freigabeSetzen(p.id, p.stand, p.wer, a => {
+    const f = a.freigabe;
+    if (!f) throw new AngebotFehler('Für dieses Angebot wurde keine Freigabe angefragt.', 409, { aktuell: mitStand(a), grund: 'keine Anfrage' });
+    if (f.ergebnis) throw new AngebotFehler('Über diese Anfrage wurde schon entschieden.', 409, { aktuell: mitStand(a), grund: 'entschieden' });
+    if (f.fingerabdruck !== p.fingerabdruck(a)) throw new AngebotFehler('Das Angebot wurde nach der Anfrage geändert — die Anfrage gilt nicht mehr; das Team fragt neu an.', 409, { aktuell: mitStand(a), grund: 'inzwischen geändert' });
+    const grund = (p.grund ?? '').replace(/\s+/g, ' ').trim().slice(0, ANGEBOT_GRENZEN.grund);
+    return { ...a, freigabe: { ...f, entschiedenVon: p.person, entschiedenAm: am, ergebnis: p.ergebnis, ...(grund ? { grund } : {}) }, geaendert: am, geaendertVon: p.person };
+  });
+}
+
+async function freigabeSetzen(id: string, stand: unknown, w: Wer | undefined, aendern: (a: Angebot) => Angebot): Promise<Angebot> {
+  let fehler: AngebotFehler | null = null;
+  let ergebnis: Angebot | null = null;
+  await aendereCrm(b => {
+    const a = (b.angebote ?? []).find(x => x.id === id);
+    try {
+      if (!a) throw new AngebotFehler('Angebot nicht gefunden.', 404);
+      if (!istEntwurf(a)) throw new AngebotFehler('Nur ein Entwurf braucht eine Freigabe.', 409, { aktuell: mitStand(a), grund: 'gestellt' });
+      standPruefen(a, stand);
+      const neu = aendern(a);
+      ergebnis = neu;
+      return { ...b, angebote: b.angebote.map(x => (x.id === id ? neu : x)) };
+    } catch (e) { fehler = e as AngebotFehler; return b; }
+  }, w);
+  if (fehler) throw fehler;
+  return ergebnis!;
+}
+
 export async function angebotLoeschen(p: { id: string; stand?: unknown; wer?: Wer }): Promise<void> {
   let fehler: AngebotFehler | null = null;
   let gab = false;

@@ -546,8 +546,27 @@ export interface Angebot {
    * nicht eindeutig — ein zweiter Klick sendet erst mit „trotzdem“). Eine neue Version beginnt ohne. Der alte Stand verwirft das Feld beim Schreiben.
    */
   versand?: { brevo?: import('@/lib/brevo/beleg').BelegBrevoStand };
+  /**
+   * Freigabe einer Abweichung (14.11., Team-Konten — optional, additiv, NUR der Server, lib/crm/team-angebot.ts): ein Team-Konto stellt nur Katalog-
+   * Positionen zum Listenpreis; Rabatt, eigener Preis, freie Position oder geänderte Basis brauchen vorher „ja“ der Inhaber bzw. eines vollen Mitglieds.
+   * `fingerabdruck` = SHA-256 der Positionen + Zahlungsbedingungen zum Zeitpunkt der Anfrage — eine spätere Änderung macht die Freigabe ungültig.
+   * Bleibt nach dem Stellen als Nachweis stehen. Der alte Stand verwirft das Feld beim nächsten Speichern des Entwurfs (dann: neu anfragen).
+   */
+  freigabe?: AngebotFreigabe;
   geaendert: string;
   geaendertVon?: string;
+}
+
+/** Freigabe einer Abweichung eines Team-Angebots (14.11.). `abweichungen` = Sätze ohne Beträge. */
+export interface AngebotFreigabe {
+  angefragtVon: string;
+  am: string;
+  abweichungen: string[];
+  fingerabdruck: string;
+  entschiedenVon?: string;
+  entschiedenAm?: string;
+  ergebnis?: 'ja' | 'nein';
+  grund?: string;
 }
 
 /** Zahlungsweg eines Kunden (28.09., Reiter „Umsatz“). */

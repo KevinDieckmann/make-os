@@ -304,6 +304,9 @@ export function entwurfSaeubern(roh: Record<string, unknown>, alt: Angebot | nul
     // Zahlungsweise (26.10.) — `null` nimmt sie weg (= ganze Summe wie bisher).
     ...(zahlweiseSaeubern(r('zahlweise')) ? { zahlweise: zahlweiseSaeubern(r('zahlweise')) } : {}),
     status: 'entwurf', version: alt?.version ?? 1, ...(alt?.vorgaengerId ? { vorgaengerId: alt.vorgaengerId } : {}),
+    // Freigabe einer Abweichung (14.11., Team-Konten): setzt nur der Server — nie aus `roh`, nur vom bisherigen Entwurf mitgenommen. Ob sie noch gilt,
+    // entscheidet der Fingerabdruck der Positionen (lib/crm/team-angebot.ts `freigabeGilt`), nicht dieses Feld.
+    ...(alt?.freigabe ? { freigabe: alt.freigabe } : {}),
     angelegt: alt?.angelegt ?? basis.jetzt, ...(alt?.angelegtVon ? { angelegtVon: alt.angelegtVon } : { angelegtVon: basis.person }),
     geaendert: basis.jetzt, geaendertVon: basis.person,
   };
