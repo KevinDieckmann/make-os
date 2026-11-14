@@ -10,6 +10,12 @@
 //                              läuft über `einmalig` (anfrageId), hier zusätzlich ein Lauf je Ausgabe.
 //   · `newsletterKennzahlenImTakt`  liest nach dem Versand sparsam die Zahlen (stündlich, 7 Tage): zugestellt, geöffnet, geklickt, Abmeldungen,
 //                              Rückläufer — nur Zahlen an der Ausgabe (`brevoEntwurf.kennzahlen`).
+//   · Unklarer Versand (14.11., M5): antwortet Brevo auf sendNow nicht (Zeitüberschreitung) oder mit 5xx, ist offen, ob die Kampagne raus ist.
+//                              Dann steht `brevoEntwurf.unklar` an der Ausgabe und MAKE OS sendet NIE erneut. Geklärt wird über GET der Kampagne
+//                              (`versandKlaeren`, im Takt und vor jedem neuen Klick): nicht mehr Entwurf → versendet (`versendetAm` = Zeit des Klicks,
+//                              Kennzahlen gelesen); noch Entwurf UND ≥ `UNKLAR_WARTEN_MS` seit dem Klick → `unklar` fällt weg, der Knopf geht wieder.
+//   · Nachprüfung (14.11.): direkt vor sendNow zählt `listeNachpruefen`, wer seit dem Abgleich nicht mehr auf die Liste gehört (Abmeldung, Sperre,
+//                              Art. 18 …) — ist es jemand, geht nichts raus (409 „erst abgleichen“).
 // Nie Adressen in Antworten, Protokollen oder Logs — die Test-Mail-Antwort nennt die eigene Adresse nur maskiert.
 //
 // Brevo-API (belegt 14.11.2026):
@@ -28,7 +34,7 @@ import { brevoKonfiguriert, type Umgebung } from './konfig';
 import { ladeBrevoEinstellungen } from './einstellungen-server';
 import { newsletterVersandAn } from './einstellungen';
 import { entwurfStand, kampagneIstEntwurf } from './newsletter';
-import { listeBereit } from './newsletter-liste-server';
+import { listeBereit, listeNachpruefen } from './newsletter-liste-server';
 import { aendereCrm, ladeCrm } from '@/lib/crm/speicher';
 import type { NewsletterAusgabe, NewsletterKennzahlen } from '@/lib/crm/typen';
 import { adresseMaskiert, kontoFuerSpeicher } from '@/lib/zugang/konten';
@@ -53,6 +59,7 @@ async function vorbereiten(id: unknown, env: Umgebung): Promise<{ ok: true; a: N
   if (!a) return nein(404, 'Ausgabe nicht gefunden.');
   if (a.status === 'versendet' || a.brevoEntwurf?.versendetAm) return nein(409, 'Diese Ausgabe ist schon versendet.');
   if (!a.brevoEntwurf) return nein(409, 'Erst „Als Entwurf an Brevo“ — dann testen und versenden.');
+  if (a.brevoEntwurf.unklar) return nein(409, UNKLAR_TEXT);
   const beitraege = a.beitragIds.map(b => crm.beitraege.find(x => x.id === b && !x.geloeschtAm)).filter((b): b is NonNullable<typeof b> => !!b);
   if (a.brevoEntwurf.stand !== entwurfStand(a, beitraege, liste)) return nein(409, 'Die Ausgabe wurde nach dem Übertragen geändert (oder die Liste) — erst „Entwurf in Brevo aktualisieren“.');
   return { ok: true, a, kampagneId: a.brevoEntwurf.kampagneId, liste };
@@ -64,6 +71,37 @@ async function kampagneLesen(kampagneId: number, o: { env: Umgebung; zaehler: Re
   if (r.status === 404) return null;
   const l = r.json?.recipients?.lists;
   return { entwurf: kampagneIstEntwurf(r.json), listen: Array.isArray(l) ? l.filter((n): n is number => typeof n === 'number') : [] };
+}
+
+/** So lange nach einem unklaren Klick bleibt die Sperre auch dann, wenn Brevo „Entwurf“ meldet (Brevo stellt die Kampagne erst nach und nach um). */
+export const UNKLAR_WARTEN_MS = 15 * 60_000;
+export const UNKLAR_TEXT = 'Ob Brevo die Ausgabe versendet hat, ist noch unklar — MAKE OS fragt in den nächsten Minuten bei Brevo nach. Bitte nicht in Brevo erneut senden.';
+
+type Klaerung = 'versendet' | 'entwurf' | 'warten' | 'weg';
+/**
+ * Unklaren Versand klären (rein bis auf den einen GET): Status der Kampagne lesen und das Ergebnis an der Ausgabe festhalten. Wirft bei
+ * Netzfehlern (der Aufrufer lässt `unklar` dann stehen).
+ */
+async function versandKlaeren(a: NewsletterAusgabe, o: { env: Umgebung; zaehler: ReturnType<typeof neuerZaehler>; jetzt: number }): Promise<Klaerung> {
+  const u = a.brevoEntwurf?.unklar;
+  if (!u || !a.brevoEntwurf) return 'weg';
+  const r = await brevoAnfrage(`/emailCampaigns/${a.brevoEntwurf.kampagneId}`, { statistics: 'globalStats' }, { zaehler: o.zaehler, env: o.env });
+  const entwurf = r.status !== 404 && kampagneIstEntwurf(r.json);
+  const ergebnis: Klaerung = r.status === 404 ? 'weg' : !entwurf ? 'versendet' : o.jetzt - Date.parse(u.am) >= UNKLAR_WARTEN_MS ? 'entwurf' : 'warten';
+  if (ergebnis === 'warten') return ergebnis;
+  const k = ergebnis === 'versendet' ? kennzahlenAus(r.json) : null;
+  const am = new Date(o.jetzt).toISOString();
+  await aendereCrm(b => ({
+    ...b,
+    newsletter: b.newsletter.map(x => {
+      if (x.id !== a.id || !x.brevoEntwurf?.unklar) return x;
+      const { unklar, ...rest } = x.brevoEntwurf;
+      return ergebnis === 'versendet'
+        ? { ...x, status: 'versendet' as const, empfaenger: unklar.empfaenger, brevoEntwurf: { ...rest, versendetAm: unklar.am, empfaenger: unklar.empfaenger, ...(k ? { kennzahlen: k, kennzahlenAm: am } : {}) } }
+        : { ...x, brevoEntwurf: rest };
+    }),
+  }), { art: 'system' });
+  return ergebnis;
 }
 
 const fehlerAus = (e: unknown, sonst: string): Nein => {
@@ -138,11 +176,23 @@ export async function newsletterSenden(o: { id: unknown; person: string; bestaet
   if (o.bestaetigt !== true) return nein(400, 'Versand nur nach Bestätigung.');
   const bestaetigt = typeof o.empfaenger === 'number' && Number.isSafeInteger(o.empfaenger) && o.empfaenger >= 0 ? o.empfaenger : null;
   if (bestaetigt === null) return nein(400, 'Bestätigte Empfängerzahl fehlt — bitte neu laden.');
+  const jetzt = o.jetzt ?? new Date();
+  // Ein früherer Klick blieb unklar? Erst bei Brevo nachfragen — nie zweimal senden.
+  if (typeof o.id === 'string') {
+    const alt = (await ladeCrm()).newsletter.find(x => x.id === o.id && !x.geloeschtAm);
+    if (alt?.brevoEntwurf?.unklar) {
+      const kl = await versandKlaeren(alt, { env, zaehler: neuerZaehler(1), jetzt: jetzt.getTime() }).catch(() => 'warten' as const);
+      if (kl === 'versendet') return nein(409, 'Brevo hat die Ausgabe beim letzten Klick doch versendet — nichts erneut gesendet.');
+      if (kl === 'warten') return nein(409, UNKLAR_TEXT);
+    }
+  }
   const v = await vorbereiten(o.id, env);
   if (!v.ok) return v;
-  const jetzt = o.jetzt ?? new Date();
   const bereit = await listeBereit(v.liste, jetzt.getTime());
   if (!bereit.ok) return nein(409, bereit.fehler);
+  const raus = await listeNachpruefen(v.liste);
+  if (raus === null) return nein(503, 'Die Kartei ist gerade nicht lesbar — nichts gesendet. Bitte gleich noch einmal.');
+  if (raus > 0) return nein(409, `Seit dem Abgleich ${raus === 1 ? 'gehört 1 Empfänger' : `gehören ${raus} Empfänger`} nicht mehr auf die Liste (Abmeldung, Sperre oder Einschränkung) — erst „Empfänger abgleichen“, dann versenden.`);
   if (laufend.has(v.a.id)) return nein(409, 'Läuft gerade — einen Augenblick.');
   laufend.add(v.a.id);
   try {
@@ -160,6 +210,16 @@ export async function newsletterSenden(o: { id: unknown; person: string; bestaet
     } catch (e) {
       if (e instanceof BrevoApiFehler && e.status === 402) return nein(409, 'Brevo: das Guthaben reicht für diesen Versand nicht — nichts gesendet.');
       if (e instanceof BrevoApiFehler && e.status === 404) return nein(409, 'Brevo: die Kampagne wird schon versendet oder ist versendet.');
+      // Zeitüberschreitung (504) bzw. 5xx: ob Brevo versendet hat, ist offen → festhalten, nie erneut senden; der Takt klärt es (M5).
+      // 429/Schreib-Grenze/Budget sind KEIN unklarer Fall — da ging nachweislich nichts raus (Status 429, vor oder statt der Anfrage).
+      if (e instanceof BrevoApiFehler && e.status >= 500) {
+        const am = jetzt.toISOString();
+        await aendereCrm(b => ({
+          ...b,
+          newsletter: b.newsletter.map(x => (x.id === v.a.id && x.brevoEntwurf && !x.brevoEntwurf.versendetAm ? { ...x, brevoEntwurf: { ...x.brevoEntwurf, unklar: { am, empfaenger: n } } } : x)),
+        }), { art: 'person', person: o.person });
+        return nein(504, UNKLAR_TEXT);
+      }
       throw e;
     }
     const versendetAm = jetzt.toISOString();
@@ -212,8 +272,15 @@ export async function newsletterKennzahlenImTakt(jetzt = Date.now(), env: Umgebu
     if (jetzt - letztePruefung < PRUEF_MS) return 0;
     letztePruefung = jetzt;
     if (!brevoKonfiguriert(env)) return 0;
-    const dran = kennzahlenFaellig((await ladeCrm()).newsletter, jetzt);
-    if (!dran.length) return 0;
+    const alle = (await ladeCrm()).newsletter;
+    // Unklare Versände zuerst klären (M5) — eigener kleiner Zähler, ein Fehler lässt `unklar` stehen.
+    let geklaert = 0;
+    for (const a of alle.filter(x => x.brevoEntwurf?.unklar && !x.geloeschtAm).slice(0, KENNZAHLEN_JE_LAUF)) {
+      const kl = await versandKlaeren(a, { env, zaehler: neuerZaehler(1), jetzt }).catch(() => 'warten' as const);
+      if (kl !== 'warten') geklaert++;
+    }
+    const dran = kennzahlenFaellig(geklaert ? (await ladeCrm()).newsletter : alle, jetzt);
+    if (!dran.length) return geklaert;
     const zaehler = neuerZaehler(KENNZAHLEN_JE_LAUF);
     const neu = new Map<string, NewsletterKennzahlen>();
     for (const a of dran) {
@@ -221,7 +288,7 @@ export async function newsletterKennzahlenImTakt(jetzt = Date.now(), env: Umgebu
       const k = r.status === 404 ? null : kennzahlenAus(r.json);
       if (k) neu.set(a.id, k);
     }
-    if (!neu.size) return 0;
+    if (!neu.size) return geklaert;
     const am = new Date(jetzt).toISOString();
     await aendereCrm(b => ({
       ...b,
@@ -230,7 +297,7 @@ export async function newsletterKennzahlenImTakt(jetzt = Date.now(), env: Umgebu
         return k && x.brevoEntwurf ? { ...x, brevoEntwurf: { ...x.brevoEntwurf, kennzahlen: k, kennzahlenAm: am } } : x;
       }),
     }), { art: 'system' });
-    return neu.size;
+    return neu.size + geklaert;
   } catch (x) {
     console.warn(`[brevo] Newsletter-Kennzahlen: Takt gescheitert (${x instanceof Error ? x.name : 'Fehler'})`);
     return 0;

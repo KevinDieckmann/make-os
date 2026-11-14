@@ -881,6 +881,9 @@ export interface NewsletterBrevo {
   versendetAm?: string; empfaenger?: number;
   /** Kennzahlen aus Brevo und wann zuletzt gelesen. */
   kennzahlen?: NewsletterKennzahlen; kennzahlenAm?: string;
+  /** 14.11. (M5): „Jetzt versenden“ ohne klare Antwort (Zeitüberschreitung/5xx) — wann und mit welcher bestätigten Zahl. Solange gesetzt, sendet
+   *  MAKE OS nie erneut; der Takt (bzw. der nächste Klick) fragt Brevo, ob die Kampagne raus ist (dann `versendetAm`) oder Entwurf blieb (dann weg). */
+  unklar?: { am: string; empfaenger: number };
 }
 export interface NewsletterAusgabe {
   id: string; titel: string; datum?: string; status: 'entwurf' | 'bereit' | 'versendet';

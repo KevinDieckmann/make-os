@@ -443,7 +443,7 @@ function ausgabe(o: Record<string, unknown>, jetzt: string): NewsletterAusgabe |
 }
 /** Kennung des Brevo-Kampagnen-Entwurfs (13.11.) — nur die Form; wer sie setzen darf, regelt `brevoEntwurfVomAltstand`. */
 function brevoEntwurfForm(v: unknown): NewsletterAusgabe['brevoEntwurf'] | null {
-  const e = v as { kampagneId?: unknown; am?: unknown; stand?: unknown; versendetAm?: unknown; empfaenger?: unknown; kennzahlen?: unknown; kennzahlenAm?: unknown } | null | undefined;
+  const e = v as { kampagneId?: unknown; am?: unknown; stand?: unknown; versendetAm?: unknown; empfaenger?: unknown; kennzahlen?: unknown; kennzahlenAm?: unknown; unklar?: { am?: unknown; empfaenger?: unknown } } | null | undefined;
   if (!e || typeof e !== 'object') return null;
   const id = Number(e.kampagneId);
   if (!(Number.isSafeInteger(id) && id > 0 && typeof e.am === 'string' && e.am.length <= 40)) return null;
@@ -459,6 +459,8 @@ function brevoEntwurfForm(v: unknown): NewsletterAusgabe['brevoEntwurf'] | null 
     kampagneId: id, am: e.am,
     ...(stand ? { stand } : {}), ...(versendetAm ? { versendetAm } : {}), ...(empfaenger !== undefined ? { empfaenger } : {}),
     ...(kennzahlen ? { kennzahlen } : {}), ...(kennzahlenAm ? { kennzahlenAm } : {}),
+    // 14.11. (M5): unklarer Versand — nur die Form; setzt nur der Server.
+    ...(e.unklar && typeof e.unklar === 'object' && zeit(e.unklar.am) && zahl(e.unklar.empfaenger) !== undefined ? { unklar: { am: zeit(e.unklar.am)!, empfaenger: zahl(e.unklar.empfaenger)! } } : {}),
   };
 }
 

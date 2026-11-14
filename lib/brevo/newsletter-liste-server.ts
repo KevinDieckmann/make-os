@@ -12,7 +12,7 @@ import { ladeBrevoEinstellungen } from './einstellungen-server';
 import { AUSGANG_MAX, BREVO_AUSGANG, ausgangLesen } from './ausgang';
 import {
   BREVO_NEWSLETTER_LISTE, LISTE_MAX, abgleichFrisch, abgleichPlanen, listeAuftraege, listeLesen, listeOffen, newsletterEmpfaenger, planZahlen,
-  runterImTakt, type ListenAbgleich, type ListenBestand,
+  runterImTakt, eintragFuer, type ListenAbgleich, type ListenBestand,
 } from './newsletter-liste';
 
 export const ladeListe = async (): Promise<ListenBestand> => listeLesen(await loadJson<unknown>(BREVO_NEWSLETTER_LISTE));
@@ -94,6 +94,25 @@ export async function listeBereit(liste: number, jetztMs = Date.now()): Promise<
   if (!abgleichFrisch(lb, liste, jetztMs)) return { ok: false, fehler: 'Erst Empfänger abgleichen — der letzte Abgleich ist älter als 24 Stunden (oder fehlt).' };
   if (listeOffen(ausgangLesen(await loadJson<unknown>(BREVO_AUSGANG)))) return { ok: false, fehler: 'Erst Empfänger abgleichen — der Abgleich läuft noch (Aufträge an Brevo offen). Bitte in ein paar Minuten erneut.' };
   return { ok: true, empfaenger: Object.values(lb.eintraege).filter(x => x.liste === liste).length };
+}
+
+/**
+ * Unmittelbar vor „Jetzt versenden“ (14.11., Newsletter-Nachprüfung): wie viele Einträge DIESER Liste gehören seit dem Abgleich nicht mehr darauf
+ * (Abmeldung/Widerruf, Werbesperre, Art. 18, Sperrliste, Adresse geändert, gelöscht)? Dieselbe Regel wie der Takt (`runterImTakt`). `null` =
+ * die Kartei ist leer bei vorhandenen Einträgen (Lesefehler — dann wird nicht versendet).
+ */
+export async function listeNachpruefen(liste: number): Promise<number | null> {
+  const lb = await ladeListe();
+  const auf = Object.values(lb.eintraege).filter(x => x.liste === liste).length;
+  const { r, kartei } = await empfaengerJetzt();
+  // Leere Kartei bei gefüllter Liste = nicht lesbar, nie „alle weg“ (wie im Takt). Gezählt wird die GANZE Kartei — sind alle eingeschränkt
+  // (Art. 18), ist sie lesbar und die Eingeschränkten gehören nicht mehr auf die Liste.
+  if (!kartei && auf) {
+    const { kontakteFuerVerarbeitung } = await import('@/lib/crm/verarbeitung');
+    if (!(await kontakteFuerVerarbeitung({ mitEingeschraenkten: true })).length) return null;
+  }
+  const passt = new Map(r.empfaenger.map(x => [x.kontaktId, x.email]));
+  return runterImTakt(lb, passt, liste).filter(k => eintragFuer(lb, k)?.liste === liste).length;
 }
 
 // ── Takt: Abgemeldete, Gesperrte, Eingeschränkte herunter ──────────────────────────────────────────────────────────────────────

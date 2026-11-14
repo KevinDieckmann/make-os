@@ -71,13 +71,14 @@ export function NewsletterVersand({ a, melde, laden }: { a: NewsletterAusgabe; m
       });
       if (!ok) return;
       const s = await post('/api/brevo/newsletter', { aktion: 'senden', id: a.id, anfrageId: neueAnfrageId(), bestaetigt: true, empfaenger: n });
-      if (s.status !== 200) { melde(fehlerVon(s.d, 'Versand gescheitert.')); return; }
+      if (s.status !== 200) { melde(fehlerVon(s.d, 'Versand gescheitert.')); if (s.status === 504) await laden(); return; }
       melde(`Versendet an ${n} Empfänger — die Zahlen kommen in der nächsten Stunde.`);
       await laden();
     } catch { melde('Brevo ist gerade nicht erreichbar.'); } finally { setLaeuft(false); }
   };
 
   const frisch = !!lage?.frisch && !lage.offen;
+  const unklar = a.brevoEntwurf?.unklar;
   return (
     <div style={{ display: 'grid', gap: 6, marginTop: 8, padding: 10, borderRadius: 10, background: 'rgba(255,255,255,.03)' }}>
       <div style={{ fontSize: TYP.bedien, color: C.inkDim, fontWeight: 600 }}>Versand über Brevo</div>
@@ -90,11 +91,12 @@ export function NewsletterVersand({ a, melde, laden }: { a: NewsletterAusgabe; m
           {lage.offen ? ` · ${lage.offen} Aufträge an Brevo laufen noch` : ''}
         </div>
       )}
+      {unklar && <div style={{ fontSize: TYP.bedien, color: LEUCHT.achtung }}>Versand vom {zeit(unklar.am)} unklar — Brevo hat nicht geantwortet. MAKE OS fragt nach; bis dahin wird nichts erneut gesendet.</div>}
       {lage?.ok && !frisch && <div style={{ fontSize: TYP.bedien, color: LEUCHT.achtung }}>Vor dem Versand die Empfänger abgleichen — der Abgleich gilt 24 Stunden.</div>}
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
         <Knopf leise aus={laeuft || !lage?.ok} onClick={abgleichen}>Empfänger abgleichen</Knopf>
         <Knopf leise aus={laeuft} onClick={testMail}>Test-Mail senden</Knopf>
-        <Knopf aus={laeuft || !frisch} onClick={versenden}>Jetzt versenden</Knopf>
+        <Knopf aus={laeuft || !frisch || !!unklar} onClick={versenden}>Jetzt versenden</Knopf>
       </div>
       {dialog}
     </div>

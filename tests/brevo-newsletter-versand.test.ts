@@ -33,8 +33,13 @@ const sendNow = () => fake.aufrufe.filter(a => /\/sendNow$/.test(a.pfad));
 const EINSTELLUNGEN = { newsletterListe: 12, newsletterVersand: true, marketingWerte: [], gespraechTypen: [], crmQuelle: 'make', nutzer: {}, stufen: {} };
 const senden = (kopf: Record<string, string>, x: Record<string, unknown> = {}) =>
   post(kopf, { aktion: 'senden', id: 'nl-1', anfrageId: 'anfrage-0001', bestaetigt: true, empfaenger: 140, ...x });
-/** Abgleich vor `vor` ms festhalten (wie es `empfaengerAbgleichen` tut). */
-const abgeglichen = (vor = 60_000) => db.saveJson('brevo-newsletter-liste', {
+const DOI = { kanal: 'newsletter', grundlage: 'einwilligung', erteiltAm: '2026-11-01', zeitpunkt: '2026-11-01T10:00:00Z', erfasstVon: 'formular', wortlaut: 'Ja, Newsletter.', belegRef: 'newsletter:a1' };
+/** Abgleich vor `vor` ms festhalten (wie es `empfaengerAbgleichen` tut) — die Kartei trägt die Empfängerin mit Double-Opt-in (Nachprüfung vor sendNow). */
+const abgeglichen = async (vor = 60_000) => {
+  await db.saveJson('kontakte', { kontakte: [{ id: 'c-1', vorname: 'Erika', nachname: 'Beispiel', email: 'c-1@example.invalid', stufe: 'neu', aktivitaeten: [], einwilligungen: [DOI] }] });
+  await abgleichFesthalten(vor);
+};
+const abgleichFesthalten = (vor: number) => db.saveJson('brevo-newsletter-liste', {
   eintraege: { 'c-1': { email: 'c-1@example.invalid', liste: 12, seit: '2026-11-01' } },
   letzterAbgleich: { am: new Date(Date.now() - vor).toISOString(), von: 'kevin', liste: 12, empfaenger: 1, hinzu: 1, runter: 0 },
 });
