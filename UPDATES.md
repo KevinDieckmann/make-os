@@ -10261,3 +10261,27 @@ Kevin 03.10.: „Wenn man das aufmacht, soll das etwas hermachen — potenzielle
 - **Highlight c — Visitenkarten-Vollbild:** ruhiger Verlauf aus den Profilfarben (`color-mix`), beim Öffnen ein einmaliger Lichtschimmer hinter dem QR-Feld (Code unberührt, dunkel auf weiß), Wake Lock mit Hinweis „Bildschirm bleibt an“. Kein MAKE-Branding (Test `netzwerken-ansicht` grün).
 - **Kontaktakte am Handy:** Schnellleiste mit einheitlichen Symbolen (lucide), weicher Rand als Wisch-Hinweis, Kopf mit Schließen im geöffneten Feld.
 - Alles reines CSS/Transition, **„Bewegung reduzieren“ schaltet aus** (Endzustand steht sofort da). Test: `tests/netzwerken-schliff.test.ts`.
+
+## 14.11. — Angebot & Vertrag über Brevo (Branch brevo-angebot)
+Kevin 14.11.: „Angebotsstellung muss für jeden sauber zu erreichen sein. Abschlüsse bzw. Angebot und Vertragserstellung müssen über MAKE OS
+laufen und dann zu Brevo und die Mail wird geschickt.“ Nur lokal, nichts hochgeladen.
+- **Sperre weg (P0):** Angebote und Verträge laufen auch mit Brevo wieder in MAKE OS (kein „läuft in Brevo“, keine Umleitung).
+- **Versand über Brevo** (`lib/brevo/beleg.ts` rein, `lib/brevo/beleg-senden.ts` Server): Aktionen `brevo-vorschau` (sendet nichts) und `brevo-senden`
+  in `/api/crm/angebot` und `/api/vertraege` — nur per Klick einer Person (Dienstweg 403, „nur Business“ 403). Absender immer **MAKE Innovation**
+  (`UG_NAME`; Adresse `BREVO_ABSENDER_EMAIL`, sonst der erste aktive Absender aus Brevo), Antwort-an = die sendende Person, Anhang = GENAU das
+  festgeschriebene PDF (Prüfsumme geprüft), eigener Text als HTML (keine Brevo-Vorlage). Einmal je `anfrageId` + Brevo-`IdempotencyKey`.
+  Art. 18 sperrt immer; Werbesperre und werbliche Wörter bei roter Ampel = Rückfrage. Stand am Beleg `versand.brevo` (`gesendet` | `unklar`):
+  5xx/Zeitüberschreitung → „unklar“ (502), erneut nur mit „Trotzdem“; 400 → nichts geändert. Spur am Verlauf `{ messageId, vorlageId: 0 }` —
+  die Brevo-Rückmeldungen finden die Mail. Vertrag danach wie beim Postfach: „versendet“, Akte, Nachfassen.
+- **Formular „Angebot anfordern“:** ist Brevo eingerichtet und Schreiben an, geht das Angebot über Brevo (`versandWegPruefen`, Schlüssel
+  `formular-<eingang>`), sonst wie bisher über das Postfach bzw. in die Freigabe.
+- **Angenommen → Vertragsentwurf** (`lib/vertraege/aus-angebot.ts`): feste Kennung `vtr-<angebot>`, EIN Entwurf je Angebot (in der Sperre geprüft),
+  Vorlage = jüngste nicht archivierte (Dienstleistung zuerst); Follow-up `fu-vp-<angebot>` „Vertrag prüfen und senden“ + Glocke. Ohne Vorlage: nur das
+  Follow-up „Vertragsvorlage anlegen“. Die Unterschrift bleibt der PDF-Upload.
+- **Oberfläche:** `components/os/brevo/BelegBrevoSenden.tsx` — „Über Brevo senden“ als Hauptknopf am gestellten Angebot und in „Vertrag senden“,
+  Rückfrage mit Empfänger (maskiert), Absender, Betreff, Anhang und Warnungen; Gmail-Entwurf, „Mail ist raus“ und eigenes Postfach bleiben als
+  weitere Wege. Nach „Angenommen“ der Link „Vertragsentwurf prüfen und senden“.
+- **Für Kevin vor dem Upload:** auf dem Server `BREVO_ABSENDER_EMAIL` (verifizierter Absender in Brevo) setzen oder in Brevo einen aktiven Absender
+  haben; `BREVO_SCHREIBEN` an. Ohne beides zeigt der Knopf „nicht eingerichtet“ und die alten Wege gelten.
+- **Rückweg:** nur optionale Felder (`versand.brevo`, Spur mit `vorlageId: 0`) und neue Kennungen — der alte Stand verwirft `versand` beim Speichern.
+- Tests: `tests/angebot-brevo-versand.test.ts`, `tests/vertrag-brevo-versand.test.ts`, `tests/angebot-formular.test.ts` (Brevo-Weg).
