@@ -28,7 +28,9 @@ import { neueKontaktKennung } from '@/lib/kennung';
 import { einschraenkungSaeubern } from '@/lib/crm/einschraenkung';
 import { geburtstagSaeubern } from '@/lib/kalender/geburtstag';
 import { TEAM as CRM_TEAM, BEIDE as CRM_BEIDE } from '@/lib/crm/team-liste';
-import { mailSpurSaeubern, type BrevoMailSpur } from '@/lib/brevo/vorlagen';
+import { type BrevoMailSpur } from '@/lib/brevo/vorlagen';
+// Spur am Verlauf: Vorlagen-Mail (vorlageId ≥ 1) ODER Beleg-Mail mit eigenem Text (Angebot/Vertrag über Brevo, vorlageId 0 — 14.11.).
+import { brevoSpurSaeubern } from '@/lib/brevo/beleg';
 
 export const STUFEN = [
   'neu', 'ansprechen', 'angesprochen', 'gespraech', 'termin', 'angebot',
@@ -1138,7 +1140,7 @@ export function saeubereKontakt(e: unknown): Kontakt | null {
     const aktFirma = typeof x.firmaId === 'string' && /^f-[a-z0-9-]{2,63}$/.test(x.firmaId) ? x.firmaId : undefined;
     const mailLink = typeof x.mailLink === 'string' && /^\/os\/inbox\?offen=(gmail-[A-Za-z0-9]{6,40}|im~pf-[0-9a-f-]{36}~[0-9a-f]{20})$/.test(x.mailLink) ? x.mailLink : undefined;
     const aufgabeId = typeof x.aufgabeId === 'string' && AUFGABE_KENNUNG.test(x.aufgabeId) ? x.aufgabeId : undefined;
-    const brevo = mailSpurSaeubern(x.brevo);
+    const brevo = brevoSpurSaeubern(x.brevo);
     return {
       am: String(x.am ?? '').slice(0, 25), art, ...(txt(x.text, 3000) ? { text: txt(x.text, 3000) } : {}), von,
       ...(ergebnis ? { ergebnis } : {}), ...(notiz && Object.keys(notiz).length ? { notiz } : {}), ...(txt(x.bezug, 60) ? { bezug: txt(x.bezug, 60) } : {}),
@@ -1275,7 +1277,7 @@ export function wendeAktivitaetAn(
     ...(e.vorschlagId && VORSCHLAG_KENNUNG.test(e.vorschlagId) ? { vorschlagId: e.vorschlagId } : {}),
     ...(e.aufgabeId && AUFGABE_KENNUNG.test(e.aufgabeId) ? { aufgabeId: e.aufgabeId } : {}),
     ...(e.quelle === 'zoe' ? { quelle: 'zoe' as const, ...(e.freigegebenVon && /^[a-z0-9-]{1,40}$/.test(e.freigegebenVon) ? { freigegebenVon: e.freigegebenVon } : {}) } : {}),
-    ...(mailSpurSaeubern(e.brevo) ? { brevo: mailSpurSaeubern(e.brevo) } : {}),
+    ...(brevoSpurSaeubern(e.brevo) ? { brevo: brevoSpurSaeubern(e.brevo) } : {}),
     // Firma zum Zeitpunkt (28.09., Stationen): die Zeitlinie der Firma behält die Aktivität nach einem Jobwechsel.
     ...(k.firmaId ? { firmaId: k.firmaId } : {}) };
   const out: Kontakt = { ...k, aktivitaeten: [...(k.aktivitaeten ?? []), eintrag] };

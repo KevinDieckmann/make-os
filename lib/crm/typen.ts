@@ -541,6 +541,11 @@ export interface Angebot {
    * in der Inbox (lib/inbox/senden-server.ts `bezug`). Der alte Stand verwirft das Feld beim nächsten Schreiben — die Mail-Aktivität am Kontakt bleibt.
    */
   versendet?: { am: string; ueber: string; von: string }[];
+  /**
+   * Versand über Brevo (14.11., optional, additiv — nur der Server, lib/brevo/beleg-senden.ts): zuletzt gesendet bzw. „unklar“ (Brevo antwortete
+   * nicht eindeutig — ein zweiter Klick sendet erst mit „trotzdem“). Eine neue Version beginnt ohne. Der alte Stand verwirft das Feld beim Schreiben.
+   */
+  versand?: { brevo?: import('@/lib/brevo/beleg').BelegBrevoStand };
   geaendert: string;
   geaendertVon?: string;
 }

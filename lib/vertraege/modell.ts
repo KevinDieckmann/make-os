@@ -309,6 +309,8 @@ export interface Vertrag {
   versendetAm?: string;
   /** Über welches Postfach (maskiert) — nur, wenn MAKE OS ihn gesendet hat (lib/vertraege/versand.ts). */
   versendetUeber?: string;
+  /** Versand über Brevo (14.11., optional — nur der Server, lib/brevo/beleg-senden.ts): zuletzt gesendet bzw. „unklar“. Eine neue Version beginnt ohne. */
+  versand?: { brevo?: import('@/lib/brevo/beleg').BelegBrevoStand };
   /** Darlehen in die Finanzplanung übernommen (Kennung des Darlehens, am, von) — nur der Server (lib/vertraege/finanzen.ts). */
   finanzen?: { darlehenId: string; am: string; von: string; geber?: 'privat' | 'kdc' | 'ug' | 'kdv' | 'extern'; nehmer?: 'privat' | 'kdc' | 'ug' | 'kdv' | 'extern' };
   unterschriebenAm?: string;
@@ -494,7 +496,7 @@ export function naechsteVertragsnummer(liste: readonly Pick<Vertrag, 'gesellscha
 /** Neue Version (rein): Entwurf mit Bezug auf den Vorgänger, ohne festgeschriebene Felder. */
 export function neueVersion(alt: Vertrag, basis: { id: string; jetzt: string; person: string }): Vertrag {
   const { nummer: _n, lauf: _l, fertigAm: _f, fertigVon: _fv, absender: _a, partner: _p, fassung: _fa, pruefsumme: _s, pdfDateiId: _d, ampelBeimFertig: _am, abweichendBeimFertig: _ab,
-    versendetAm: _ve, versendetUeber: _vu, finanzen: _fi, unterschriebenAm: _u, unterschriftDateiId: _ud, registerVertragId: _r, beendetAm: _b, nachfolgerId: _nf, ...rest } = alt;
+    versendetAm: _ve, versendetUeber: _vu, versand: _vb, finanzen: _fi, unterschriebenAm: _u, unterschriftDateiId: _ud, registerVertragId: _r, beendetAm: _b, nachfolgerId: _nf, ...rest } = alt;
   return { ...rest, id: basis.id, status: 'entwurf', version: alt.version + 1, vorgaengerId: alt.id, angelegt: basis.jetzt, angelegtVon: basis.person, geaendert: basis.jetzt, geaendertVon: basis.person };
 }
 
