@@ -56,6 +56,9 @@ export interface NewsletterAnmeldung {
   mails?: { tag: string; anzahl: number };
   /** Klartext eines Versand-Fehlers (ohne Adresse) — sieht nur der Haushalt. */
   versandFehler?: string;
+  /** Prüfung 14.11.: Brevo antwortete beim Senden der Bestätigung nicht eindeutig (5xx, Zeitüberschreitung) — die Mail kann angekommen sein.
+   *  Kein zweiter Versand (kein Postfach-Rückfall, kein Nachholen im Morgenlauf); nur zum Prüfen im Haushalt. Eine neue Mail nimmt es weg. */
+  mailUnklar?: { am: string; grund: string };
   /** Bestätigt per Klick (ISO). */
   bestaetigt?: string;
   /** Der Wortlaut, dem die Person zugestimmt hat, und seine Fassung (Nachweis Art. 7 Abs. 1). */

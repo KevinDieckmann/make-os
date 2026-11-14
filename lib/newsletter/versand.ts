@@ -16,7 +16,7 @@ import { bestaetigungsMail } from './regeln';
 import { ANMELDUNGEN, aendereAnmeldung, ladeAnmeldungen, tokenHash } from './speicher';
 import type { Bereit } from './server';
 
-export type VersandErgebnis = { ok: true; ueber: string } | { ok: false; grund: string };
+export type VersandErgebnis = { ok: true; ueber: string } | { ok: false; grund: string; /** Brevo-Antwort unklar — nichts nachholen. */ unklar?: true };
 
 export async function bestaetigungsmailSenden(id: string, token: string, b: Bereit): Promise<VersandErgebnis> {
   const a = (await ladeAnmeldungen()).anmeldungen.find(x => x.id === id);
@@ -34,9 +34,18 @@ export async function bestaetigungsmailSenden(id: string, token: string, b: Bere
     }).catch(() => null);
     if (r?.ok) {
       const am = new Date().toISOString();
-      await aendereAnmeldung(id, x => { const { versandFehler: _v, mailBrevo: _mb, mailZurueck: _mz, ...rest } = x; return { ...rest, mailGesendet: am, ...(r.messageId ? { mailBrevo: { messageId: r.messageId, vorlageId: r.vorlage.id } } : {}) }; });
+      await aendereAnmeldung(id, x => { const { versandFehler: _v, mailBrevo: _mb, mailZurueck: _mz, mailUnklar: _mu, ...rest } = x; return { ...rest, mailGesendet: am, ...(r.messageId ? { mailBrevo: { messageId: r.messageId, vorlageId: r.vorlage.id } } : {}) }; });
       await protokolliere(ANMELDUNGEN, [{ liste: 'anmeldungen', op: 'geaendert', id, felder: ['mailGesendet', ...(r.messageId ? ['mailBrevo'] : [])] }], { art: 'system' }).catch(() => { /* nur Protokoll */ });
       return { ok: true, ueber: 'Brevo' };
+    }
+    // Prüfung 14.11.: Brevo hat die Anfrage bekommen, aber nicht eindeutig geantwortet (5xx, Zeitüberschreitung) — die Mail kann raus sein.
+    // Dann KEIN Postfach-Rückfall und kein Nachholen (beides schickte eine zweite Mail mit neuem Link); die Anmeldung zeigt „unklar“.
+    // `mailBrevo` bleibt, wie es war. Nur der Rückfall bei SICHER nicht Gesendetem (`ungesendet: true`) bzw. ohne Ergebnis (Fehler vor dem Senden).
+    if (r && !r.ok && !r.ungesendet) {
+      const grund = `Unklar, ob die Bestätigungsmail ankam — Brevo antwortete nicht eindeutig${r.fehler ? ` (${r.fehler.slice(0, 120)})` : ''}. Nicht noch einmal gesendet; in Brevo prüfen.`;
+      await aendereAnmeldung(id, x => { const { versandFehler: _v, ...rest } = x; return { ...rest, mailUnklar: { am: new Date().toISOString(), grund } }; });
+      await protokolliere(ANMELDUNGEN, [{ liste: 'anmeldungen', op: 'geaendert', id, felder: ['mailUnklar'] }], { art: 'system' }).catch(() => { /* nur Protokoll */ });
+      return { ok: false, grund, unklar: true };
     }
   }
   const mail = bestaetigungsMail({ marke: b.marke, ...(a.vorname ? { vorname: a.vorname } : {}), link, verantwortlich: b.verantwortlich, datenschutzLink: b.datenschutzLink });
@@ -57,7 +66,7 @@ export async function bestaetigungsmailSenden(id: string, token: string, b: Bere
   const ueber = adresseMaskiert(String(r.body.von ?? ''));
   const am = new Date().toISOString();
   // Über das Postfach: die Spur einer früheren Brevo-Mail (und ihr Rückläufer) gehört nicht zu dieser Mail.
-  await aendereAnmeldung(id, x => { const { versandFehler: _v, mailBrevo: _mb, mailZurueck: _mz, ...rest } = x; return { ...rest, mailGesendet: am }; });
+  await aendereAnmeldung(id, x => { const { versandFehler: _v, mailBrevo: _mb, mailZurueck: _mz, mailUnklar: _mu, ...rest } = x; return { ...rest, mailGesendet: am }; });
   await protokolliere(ANMELDUNGEN, [{ liste: 'anmeldungen', op: 'geaendert', id, felder: ['mailGesendet'] }], { art: 'system' }).catch(() => { /* nur Protokoll */ });
   return { ok: true, ueber };
 }

@@ -255,3 +255,100 @@ describe('Termin-Bestätigung (TERMIN-01) nach der Freigabe', () => {
     await expect(B.terminBestaetigungAutomatisch(BUCHUNG)).resolves.toBeUndefined();
   });
 });
+
+// Prüfung 14.11. (Fund 2): eine Adresse kann an mehreren Akten hängen — gesperrt ist sie, sobald EINE Akte sie sperrt (nicht nur die erste).
+describe('Sperren über ALLE Akten mit derselben Adresse', () => {
+  const geteilt = 'geteilt@example.invalid';
+  const zweiAkten = async (zweite: Record<string, unknown>) => db.saveJson('kontakte', { kontakte: [
+    person('c-frei-01', { email: geteilt }),
+    // Die zweite Akte trägt die Adresse nur als weitere Adresse — der Adress-Index hält die erste.
+    person('c-zweit-01', { email: 'andere@example.invalid', emails: [{ adresse: 'andere@example.invalid', haupt: true }, { adresse: geteilt }], ...zweite }),
+  ] });
+  it.each([
+    ['Art. 18', { eingeschraenkt: { seit: '2026-10-01', grund: 'Antrag', von: 'pia' } }, 'eingeschraenkt'],
+    ['Werbesperre', { werbesperre: { seit: '2026-10-01', grund: 'Widerspruch' } }, 'werbesperre'],
+  ])('Double-Opt-in: zweite Akte %s → nichts über Brevo', async (_t, zweite, grund) => {
+    await zweiAkten(zweite);
+    const r = await A.automatikSenden({ zweck: 'doi', email: geteilt, werte: { link: 'https://probe.example/newsletter#t=x' }, ampel: false, person: 'system' });
+    expect(r).toMatchObject({ ok: false, grund, ungesendet: true });
+    expect(gesendet).toHaveLength(0);
+  });
+  it.each([
+    ['Art. 18', { eingeschraenkt: { seit: '2026-10-01', grund: 'Antrag', von: 'pia' } }],
+    ['Werbesperre', { werbesperre: { seit: '2026-10-01', grund: 'Widerspruch' } }],
+    ['Mail-Ampel rot', { kreis: undefined }],
+  ])('Termin: zweite Akte %s → keine Termin-Mail', async (_t, zweite) => {
+    await zweiAkten(zweite);
+    buchung.email = geteilt;
+    await B.terminBestaetigungAutomatisch(BUCHUNG);
+    expect(gesendet).toHaveLength(0);
+  });
+  it('Gegenprobe: zwei freie Akten → Termin-Mail geht', async () => {
+    await zweiAkten({});
+    buchung.email = geteilt;
+    await B.terminBestaetigungAutomatisch(BUCHUNG);
+    expect(gesendet).toHaveLength(1);
+  });
+});
+
+// Prüfung 14.11. (Fund 3): nimmt Brevo die DOI-Anfrage an und antwortet nicht eindeutig (5xx, Zeitüberschreitung), kann die Mail raus sein —
+// dann KEIN Postfach-Rückfall (zweite Mail mit neuem Link), die Anmeldung zeigt „unklar“ und wird nicht nachgeholt; `mailBrevo` bleibt.
+describe('Double-Opt-in: Brevo-Antwort unklar → kein Zweitversand', () => {
+  it('rein: nur Abgelehntes/nie Gesendetes gilt als sicher ungesendet', async () => {
+    const { BrevoApiFehler, BrevoUeberlastet, BrevoSchreibGrenze, BrevoBudgetErschoepft } = await import('@/lib/brevo/api');
+    expect(A.sicherUngesendet(new BrevoApiFehler('x', 400))).toBe(true);
+    expect(A.sicherUngesendet(new BrevoApiFehler('x', 401, false, true))).toBe(true);
+    expect(A.sicherUngesendet(new BrevoUeberlastet('x', 60))).toBe(true);
+    expect(A.sicherUngesendet(new BrevoSchreibGrenze(60))).toBe(true);
+    expect(A.sicherUngesendet(new BrevoBudgetErschoepft())).toBe(true);
+    expect(A.sicherUngesendet(new BrevoApiFehler('x', 502, true))).toBe(false);
+    expect(A.sicherUngesendet(new BrevoApiFehler('x', 504, true))).toBe(false);
+    expect(A.sicherUngesendet(new Error('unbekannt'))).toBe(false);
+  });
+  it.each([
+    ['5xx', () => new Response('{}', { status: 502 })],
+    ['Zeitüberschreitung/Netz', () => { throw new DOMException('Zeit', 'TimeoutError'); }],
+  ])('%s → kein Postfach, „unklar“ an der Anmeldung, mailBrevo unverändert', async (_t, antwort) => {
+    sendeAntwort = antwort as () => Response;
+    const id = await anmeldung();
+    const b = await db.loadJson<{ anmeldungen: Record<string, unknown>[] }>('newsletter-anmeldungen');
+    await db.saveJson('newsletter-anmeldungen', { anmeldungen: b!.anmeldungen.map(a => ({ ...a, mailBrevo: { messageId: '<alt@smtp-relay.example>', vorlageId: 21 } })) });
+    const r = await V.bestaetigungsmailSenden(id, TOKEN, bereit);
+    expect(r).toMatchObject({ ok: false, unklar: true });
+    expect(gesendet).toHaveLength(1);
+    expect(postfach.gesendet).toHaveLength(0);
+    const a = await anmeldungLesen();
+    expect(a.mailUnklar?.grund).toContain('Unklar');
+    expect(a.versandFehler).toBeUndefined(); // sonst holte der Morgenlauf sie mit neuem Link nach
+    expect(a.mailBrevo).toEqual({ messageId: '<alt@smtp-relay.example>', vorlageId: 21 });
+  });
+  it('die Anmeldung meldet keinen Versandfehler (Website-Eingang wiederholt nicht)', async () => {
+    sendeAntwort = () => new Response('{}', { status: 503 });
+    const SV = await import('@/lib/newsletter/server');
+    expect(await SV.anmeldungVerarbeiten({ email: 'leserin-02@example.invalid', vorname: 'Lia' }, { ...bereit, wortlaut: 'Probe-Wortlaut', fassung: 'newsletter-einwilligung-1' } as typeof bereit)).toBe('gesendet');
+    expect(gesendet).toHaveLength(1);
+    expect(postfach.gesendet).toHaveLength(0);
+  });
+});
+
+// Prüfung 14.11. (Fund 4): Termin-Bestätigung — nahm Brevo an und antwortete unklar, sendet die Wiederaufnahme nicht noch einmal.
+describe('Termin: Wiederaufnahme nach unklarer Brevo-Antwort sendet nicht doppelt', () => {
+  it.each([
+    ['5xx', () => new Response('{}', { status: 500 })],
+    ['Zeitüberschreitung/Netz', () => { throw new DOMException('Zeit', 'TimeoutError'); }],
+  ])('%s → gemerkt, zweiter Lauf fragt Brevo nicht mehr', async (_t, antwort) => {
+    sendeAntwort = antwort as () => Response;
+    await B.terminBestaetigungAutomatisch(BUCHUNG);
+    expect(gesendet).toHaveLength(1);
+    sendeAntwort = () => new Response(JSON.stringify({ messageId: '<202611130003.ghi@smtp-relay.example>' }), { status: 201 });
+    await B.terminBestaetigungAutomatisch(BUCHUNG);
+    expect(gesendet).toHaveLength(1);
+  });
+  it('Gegenprobe: Brevo lehnt ab (400, sicher nicht gesendet) → Wiederaufnahme darf senden', async () => {
+    sendeAntwort = () => new Response(JSON.stringify({ code: 'invalid_parameter' }), { status: 400 });
+    await B.terminBestaetigungAutomatisch(BUCHUNG);
+    sendeAntwort = () => new Response(JSON.stringify({ messageId: '<202611130003.ghi@smtp-relay.example>' }), { status: 201 });
+    await B.terminBestaetigungAutomatisch(BUCHUNG);
+    expect(gesendet).toHaveLength(2);
+  });
+});
