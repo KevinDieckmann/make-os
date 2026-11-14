@@ -18,7 +18,8 @@
  */
 /** `kunden-link` (11.10.): Uploads über DENSELBEN Kunden-Link (Fulfillment) fallen in eine ungelesene Meldung zusammen. */
 /** `prozess` (21.10., Prozesse C1): je Prozess und Art eine Meldung (Freigabe wartet, Fehler, Flutschutz, Budget, Notbremse) — id `<prozess>:<art>`. */
-export interface MeldungBezug { art: 'aufgabe' | 'buchung' | 'buchung-termin' | 'netzwerken' | 'kunden-link' | 'prozess'; id: string }
+/** `buchung-bestaetigung` (14.11.): die automatische Termin-Bestätigung ging nicht (sicher) raus — eine Meldung je Buchung, bleibt bis gelesen. */
+export interface MeldungBezug { art: 'aufgabe' | 'buchung' | 'buchung-termin' | 'buchung-bestaetigung' | 'netzwerken' | 'kunden-link' | 'prozess'; id: string }
 /**
  * `netzwerken` (02.10.): jemand hat dir beim Netzwerken einen Termin gebucht oder eine Person zugeteilt (Bezug `netzwerken` =
  * Kennung der Erfassung, eine Meldung je Erfassung) — gespeichert in der Glocke der anderen Person, das Pop-up zeigt sie einmal.
