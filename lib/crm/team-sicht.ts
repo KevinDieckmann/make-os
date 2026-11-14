@@ -35,6 +35,8 @@ export interface TeamKontakt {
   id: string; vorname: string; nachname: string; anrede?: string; email?: string; telefon?: string; sms?: string; position?: string; linkedin?: string;
   firma?: string; firmaId?: string; besitzer?: string; phase?: string; stufe: string; naechsterSchritt?: { text: string; datum: string };
   wiedervorlage?: string; letzterKontakt?: string; notiz?: string; privatNotiz?: string; werbesperre?: boolean; eigen: boolean;
+  /** Auch einer anderen, nicht freigegebenen Gesellschaft zugeordnet → Stammdaten nur lesen, Notizen/Aktivitäten ja (14.11.). */
+  geteilt?: boolean;
   aktivitaeten: TeamAktivitaet[]; stand?: string;
 }
 export interface TeamFollowUp {
@@ -62,6 +64,11 @@ export const TEAM_AKTIVITAET_ARTEN = ['notiz', 'anruf', 'mail', 'linkedin', 'ter
 /** Welche Kennungen sichtbar sind — die EINE Rechnung, aus der Ansicht und Schreibregeln folgen. */
 export interface TeamUmfang {
   gesellschaften: Set<string>; deals: Set<string>; mandate: Set<string>; kontakte: Set<string>; eigene: Set<string>; firmen: Set<string>;
+  /**
+   * Sichtbare Kontakte, die AUCH an einem Deal/Mandat einer nicht freigegebenen Gesellschaft hängen (14.11., Kevin: „Notiz ja, Stammdaten
+   * nein“). Fail-closed: ein Deal/Mandat ohne Gesellschaft zählt als „andere“.
+   */
+  geteilt: Set<string>;
 }
 
 export function teamUmfang(bestand: Pick<CrmBestand, 'chancen' | 'mandate'>, kartei: readonly Kontakt[], freigabe: Pick<Freigabe, 'gesellschaften'> | null | undefined, person: string): TeamUmfang {
@@ -79,7 +86,11 @@ export function teamUmfang(bestand: Pick<CrmBestand, 'chancen' | 'mandate'>, kar
   for (const c of deals) if (c.firmaId) firmen.add(c.firmaId);
   for (const m of mandate) if (m.firmaId) firmen.add(m.firmaId);
   for (const id of Array.from(kontakte)) { const f = zulaessig.get(id)?.firmaId; if (f) firmen.add(f); }
-  return { gesellschaften: g, deals: new Set(deals.map(c => c.id)), mandate: new Set(mandate.map(m => m.id)), kontakte, eigene, firmen };
+  const geteilt = new Set<string>();
+  const teilt = (id: unknown) => { if (typeof id === 'string' && kontakte.has(id)) geteilt.add(id); };
+  for (const c of bestand.chancen ?? []) if (!g.has(String(c.gesellschaft))) { (c.kontaktIds ?? []).forEach(teilt); Object.keys(c.personenRollen ?? {}).forEach(teilt); }
+  for (const m of bestand.mandate ?? []) if (!m.geloeschtAm && !g.has(String(m.gesellschaft))) (m.kontaktIds ?? []).forEach(teilt);
+  return { gesellschaften: g, deals: new Set(deals.map(c => c.id)), mandate: new Set(mandate.map(m => m.id)), kontakte, eigene, firmen, geteilt };
 }
 
 const mit = <T extends object>(o: T): T => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== '')) as T;
@@ -134,7 +145,7 @@ export function crmFuerTeam(bestand: Pick<CrmBestand, 'chancen' | 'mandate' | 'f
     notiz: k.notiz,
     // Private Notiz NUR, wenn ausdrücklich diese Person sie schrieb (Altbestand ohne Verfasser gehört nie dem Team).
     privatNotiz: k.privatNotiz && k.privatNotizVon === person ? k.privatNotiz : undefined,
-    werbesperre: k.werbesperre ? true : undefined, eigen: u.eigene.has(k.id),
+    werbesperre: k.werbesperre ? true : undefined, eigen: u.eigene.has(k.id), geteilt: u.geteilt.has(k.id) ? true : undefined,
     aktivitaeten: (k.aktivitaeten ?? []).filter(a => aktivitaetSichtbar(a, k.id, u, person)).map(a => mit({
       am: a.am, art: a.art, text: a.text, von: a.von, ergebnis: a.ergebnis, bezug: a.bezug, wann: a.wann, ort: a.ort, anlass: a.anlass,
     })),
@@ -158,11 +169,19 @@ export type Pruefung = { ok: true } | { ok: false; status: 403 | 400; fehler: st
 const NEIN = (fehler: string): Pruefung => ({ ok: false, status: 403, fehler });
 export const NICHT_SICHTBAR = 'Nicht freigegeben — dieser Eintrag gehört nicht zu deiner Freigabe. Nichts gespeichert.';
 
-/** Darf das Team diesen Kontakt mit diesen Feldern ändern? Unsichtbar → 403 (nie still ignoriert); fremdes Feld → 403. */
+export const GETEILT_NUR_NOTIZ = 'Dieser Kontakt gehört auch zu einer anderen Gesellschaft — hier kannst du nur Notizen und Aktivitäten festhalten, die Stammdaten ändert die Inhaberin bzw. der Inhaber. Nichts gespeichert.';
+/** Bei geteilten Kontakten bleibt NUR das Setzen einer Werbesperre (Widerspruch sofort festhalten, Pflicht) — alles andere → 403. */
+const GETEILT_ERLAUBT = new Set(['werbesperre']);
+
+/**
+ * Darf das Team diesen Kontakt mit diesen Feldern ändern? Unsichtbar → 403 (nie still ignoriert); fremdes Feld → 403; geteilter Kontakt
+ * (auch an einer nicht freigegebenen Gesellschaft) → nur Werbesperre setzen, sonst 403 `GETEILT_NUR_NOTIZ` (Notizen laufen als Aktivität).
+ */
 export function darfKontaktSchreiben(u: TeamUmfang, kontaktId: string, felder: Record<string, unknown>): Pruefung {
   if (!u.kontakte.has(kontaktId)) return NEIN(NICHT_SICHTBAR);
   const fremd = Object.keys(felder).filter(f => !(TEAM_KONTAKT_FELDER as readonly string[]).includes(f));
   if (fremd.length) return NEIN(`Diese Angaben ändert nur die Inhaberin bzw. der Inhaber: ${fremd.join(', ')}. Nichts gespeichert.`);
+  if (u.geteilt.has(kontaktId) && Object.keys(felder).some(f => !GETEILT_ERLAUBT.has(f))) return NEIN(GETEILT_NUR_NOTIZ);
   // Werbesperre: das Team darf sie SETZEN (Widerspruch sofort festhalten), nie aufheben.
   if ('werbesperre' in felder) {
     const w = felder.werbesperre as { seit?: unknown; grund?: unknown } | null;
