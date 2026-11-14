@@ -290,3 +290,43 @@ describe('Sperren über ALLE Akten mit derselben Adresse', () => {
     expect(gesendet).toHaveLength(1);
   });
 });
+
+// Prüfung 14.11. (Fund 3): nimmt Brevo die DOI-Anfrage an und antwortet nicht eindeutig (5xx, Zeitüberschreitung), kann die Mail raus sein —
+// dann KEIN Postfach-Rückfall (zweite Mail mit neuem Link), die Anmeldung zeigt „unklar“ und wird nicht nachgeholt; `mailBrevo` bleibt.
+describe('Double-Opt-in: Brevo-Antwort unklar → kein Zweitversand', () => {
+  it('rein: nur Abgelehntes/nie Gesendetes gilt als sicher ungesendet', async () => {
+    const { BrevoApiFehler, BrevoUeberlastet, BrevoSchreibGrenze, BrevoBudgetErschoepft } = await import('@/lib/brevo/api');
+    expect(A.sicherUngesendet(new BrevoApiFehler('x', 400))).toBe(true);
+    expect(A.sicherUngesendet(new BrevoApiFehler('x', 401, false, true))).toBe(true);
+    expect(A.sicherUngesendet(new BrevoUeberlastet('x', 60))).toBe(true);
+    expect(A.sicherUngesendet(new BrevoSchreibGrenze(60))).toBe(true);
+    expect(A.sicherUngesendet(new BrevoBudgetErschoepft())).toBe(true);
+    expect(A.sicherUngesendet(new BrevoApiFehler('x', 502, true))).toBe(false);
+    expect(A.sicherUngesendet(new BrevoApiFehler('x', 504, true))).toBe(false);
+    expect(A.sicherUngesendet(new Error('unbekannt'))).toBe(false);
+  });
+  it.each([
+    ['5xx', () => new Response('{}', { status: 502 })],
+    ['Zeitüberschreitung/Netz', () => { throw new DOMException('Zeit', 'TimeoutError'); }],
+  ])('%s → kein Postfach, „unklar“ an der Anmeldung, mailBrevo unverändert', async (_t, antwort) => {
+    sendeAntwort = antwort as () => Response;
+    const id = await anmeldung();
+    const b = await db.loadJson<{ anmeldungen: Record<string, unknown>[] }>('newsletter-anmeldungen');
+    await db.saveJson('newsletter-anmeldungen', { anmeldungen: b!.anmeldungen.map(a => ({ ...a, mailBrevo: { messageId: '<alt@smtp-relay.example>', vorlageId: 21 } })) });
+    const r = await V.bestaetigungsmailSenden(id, TOKEN, bereit);
+    expect(r).toMatchObject({ ok: false, unklar: true });
+    expect(gesendet).toHaveLength(1);
+    expect(postfach.gesendet).toHaveLength(0);
+    const a = await anmeldungLesen();
+    expect(a.mailUnklar?.grund).toContain('Unklar');
+    expect(a.versandFehler).toBeUndefined(); // sonst holte der Morgenlauf sie mit neuem Link nach
+    expect(a.mailBrevo).toEqual({ messageId: '<alt@smtp-relay.example>', vorlageId: 21 });
+  });
+  it('die Anmeldung meldet keinen Versandfehler (Website-Eingang wiederholt nicht)', async () => {
+    sendeAntwort = () => new Response('{}', { status: 503 });
+    const SV = await import('@/lib/newsletter/server');
+    expect(await SV.anmeldungVerarbeiten({ email: 'leserin-02@example.invalid', vorname: 'Lia' }, { ...bereit, wortlaut: 'Probe-Wortlaut', fassung: 'newsletter-einwilligung-1' } as typeof bereit)).toBe('gesendet');
+    expect(gesendet).toHaveLength(1);
+    expect(postfach.gesendet).toHaveLength(0);
+  });
+});

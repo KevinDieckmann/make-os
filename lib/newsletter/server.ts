@@ -112,7 +112,7 @@ export async function anmeldungVerarbeiten(eingabe: { email: string; vorname: st
     const alt = i >= 0 ? bestand.anmeldungen[i] : undefined;
     if (!alt && bestand.anmeldungen.length >= ANMELDUNGEN_MAX) { lauf.ergebnis = 'voll'; return bestand; }
     // Eine neue Anmeldung schickt eine NEUE Bestätigungsmail — Spur und Rückläufer der alten (`mailBrevo`, `mailZurueck`) gelten dann nicht mehr.
-    const { tokenHash: _t, gueltigBis: _g, gesperrt: _s, versandFehler: _v, crm: _c, mailBrevo: _mb, mailZurueck: _mz, ...basis } = alt ?? ({} as Partial<NewsletterAnmeldung>);
+    const { tokenHash: _t, gueltigBis: _g, gesperrt: _s, versandFehler: _v, crm: _c, mailBrevo: _mb, mailZurueck: _mz, mailUnklar: _mu, ...basis } = alt ?? ({} as Partial<NewsletterAnmeldung>);
     const kopf = { ...basis, id: alt?.id ?? neueKennung('nl'), email, ...(vorname ? { vorname } : alt?.vorname ? { vorname: alt.vorname } : {}), angemeldet: jetztIso, wortlaut: b.wortlaut, fassung: b.fassung };
     let neu: NewsletterAnmeldung;
     if (gesperrt) {
@@ -131,7 +131,10 @@ export async function anmeldungVerarbeiten(eingabe: { email: string; vorname: st
   });
   if (!lauf.token || !lauf.ziel) return lauf.ergebnis;
   const { bestaetigungsmailSenden } = await import('./versand');
-  return (await bestaetigungsmailSenden(lauf.ziel, lauf.token, b)).ok ? 'gesendet' : 'versandFehler';
+  // Prüfung 14.11.: „unklar“ (Brevo antwortete nicht eindeutig) ist KEIN Versandfehler — sonst holten der Website-Eingang und der Morgenlauf
+  // die Mail mit neuem Link nach (doppelt). Die Anmeldung trägt `mailUnklar` zum Prüfen.
+  const r = await bestaetigungsmailSenden(lauf.ziel, lauf.token, b);
+  return r.ok || r.unklar ? 'gesendet' : 'versandFehler';
 }
 
 // ── Bestätigen ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────

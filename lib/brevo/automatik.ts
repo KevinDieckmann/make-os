@@ -15,7 +15,7 @@
 // Ergebnis `nicht` mit Grund → der Aufrufer nimmt seinen bisherigen Weg (bzw. sendet nichts). Nie der Mailtext in MAKE OS; die messageId
 // steht an der Aktivität (`Aktivitaet.brevo`, gleiche Spur wie per Klick) bzw. an der Newsletter-Anmeldung (`mailBrevo`).
 
-import { brevoSchreiben, brevoSchreibenAn, kurzerFehler } from './api';
+import { BrevoApiFehler, BrevoBudgetErschoepft, BrevoUeberlastet, brevoSchreiben, brevoSchreibenAn, kurzerFehler } from './api';
 import { brevoKonfiguriert, type Umgebung } from './konfig';
 import { ladeVorlagen } from './vorlagen-server';
 import { brauchtAnwaltBestaetigung, KUERZEL_FORM, MESSAGE_ID_FORM, paramNamen, vorlageNachKuerzel, VORLAGEN_GRENZEN, type BrevoMailSpur, type BrevoVorlage } from './vorlagen';
@@ -50,7 +50,17 @@ export type AutomatikGrund =
 
 export type AutomatikErgebnis =
   | { ok: true; messageId: string; vorlage: Pick<BrevoVorlage, 'id' | 'kuerzel' | 'betreff'>; kontaktId?: string }
-  | { ok: false; grund: AutomatikGrund; /** true = Brevo wurde gar nicht angefragt (sicher: nichts ging raus). */ ungesendet: boolean; fehler?: string };
+  | { ok: false; grund: AutomatikGrund; /** true = sicher nichts rausgegangen (nicht angefragt bzw. von Brevo abgelehnt); false = unklar (`sicherUngesendet`). */ ungesendet: boolean; fehler?: string };
+
+/**
+ * Prüfung 14.11.: kam bei Brevo SICHER nichts an? Ja nur, wenn die Anfrage Brevo nie erreichte (Schreib-/Lauf-Budget, nicht eingerichtet,
+ * Pfad/Host) oder Brevo sie ausdrücklich ablehnte (4xx, 401, 429). 5xx, Zeitüberschreitung, Netzfehler und Unbekanntes sind UNKLAR — die Mail
+ * kann trotzdem raus sein; dann springt kein zweiter Weg ein (sonst bekäme der Empfänger sie doppelt).
+ */
+export function sicherUngesendet(e: unknown): boolean {
+  if (e instanceof BrevoUeberlastet || e instanceof BrevoBudgetErschoepft) return true;
+  return e instanceof BrevoApiFehler && !e.vorlaeufig;
+}
 
 const ADRESSE = /^[^\s@<>"',;]{1,64}@[^\s@<>"',;]{1,190}\.[A-Za-z]{2,24}$/;
 const nameSauber = (s: string | undefined): string => String(s ?? '').replace(/[\u0000-\u001f\u007f"<>]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
@@ -120,7 +130,7 @@ export async function automatikSenden(o: {
     const mid = r.json?.messageId;
     messageId = typeof mid === 'string' && MESSAGE_ID_FORM.test(mid) ? mid : '';
   } catch (e) {
-    return { ok: false, grund: 'brevo-fehler', ungesendet: false, fehler: kurzerFehler(e) };
+    return { ok: false, grund: 'brevo-fehler', ungesendet: sicherUngesendet(e), fehler: kurzerFehler(e) };
   }
   if (k) {
     const spur: BrevoMailSpur | undefined = messageId ? { messageId, vorlageId: v.id, ...(v.kuerzel ? { kuerzel: v.kuerzel } : {}) } : undefined;
