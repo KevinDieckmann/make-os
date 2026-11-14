@@ -62,7 +62,30 @@ export interface BrevoEinstellungen {
    * An: „Test-Mail senden“ und „Jetzt versenden“ per Klick (lib/brevo/newsletter-versand-server.ts), nie aus Takt, ZOE oder Werkstatt.
    */
   newsletterVersand?: true;
+  // ── P5 (14.11., Kevin: „Jede Änderung in Brevo bedarf der Freigabe.“): Änderungen in Brevo, die keine Mail sind (lib/brevo/aenderung-freigabe.ts). ──
+  /** Schalter je Änderung — Vorgabe aus (dann nur Probelauf „würde an Brevo gehen“). Nur `true` wird gespeichert. */
+  aenderungen?: Partial<Record<BrevoAenderung, true>>;
+  /** Kontakt-Attribut für „Lead gewonnen“ (Annahme: ein eigenes Text-Attribut, Vorgabe `GEWONNEN_ATTRIBUT_VORGABE`). */
+  gewonnenAttribut?: string;
+  /** Kontakt-Attribut für das Datum „gewonnen am“ (Annahme: Datums-Attribut, YYYY-MM-DD, Vorgabe `GEWONNEN_DATUM_VORGABE`). */
+  gewonnenDatumAttribut?: string;
 }
+
+/** Änderungen in Brevo, die keine Mail sind (P5) — je ein Schalter, Vorgabe aus. */
+export const BREVO_AENDERUNGEN = ['gewonnen', 'sperre'] as const;
+export type BrevoAenderung = typeof BREVO_AENDERUNGEN[number];
+export const AENDERUNG_NAME: Record<BrevoAenderung, string> = {
+  gewonnen: 'Angebot angenommen / Deal gewonnen → Kontakt in Brevo auf „gewonnen“',
+  sperre: 'Werbesperre / Einschränkung (Art. 18) → Kontakt in Brevo sperren',
+};
+/**
+ * ANNAHME (nicht belegt, je Brevo-Konto anzulegen): ein eigenes Kontakt-Attribut für den Status und eines für das Datum. Brevo legt eigene
+ * Attribute in Großbuchstaben an (Kontakte › Einstellungen › Attribute); die Namen sind in den Brevo-Einstellungen änderbar.
+ */
+export const GEWONNEN_ATTRIBUT_VORGABE = 'MAKE_STATUS';
+export const GEWONNEN_DATUM_VORGABE = 'MAKE_GEWONNEN_AM';
+/** Wert des Status-Attributs bei „gewonnen“. */
+export const GEWONNEN_WERT = 'gewonnen';
 
 /** Die drei Automatiken nach Brevo (Paket E) — je ein Schalter, Vorgabe aus. */
 export const AUTOMATIKEN = ['eingang', 'ergebnis', 'fulfillment'] as const;
@@ -249,8 +272,31 @@ function automatikPruefen(r: Record<string, unknown>, e: BrevoEinstellungen): Pr
     if (r.newsletterVersand !== true && r.newsletterVersand !== false) return fehl('Schalter „Newsletter über Brevo versenden“ ist an oder aus.');
     if (r.newsletterVersand) e.newsletterVersand = true;
   }
+  if (r.aenderungen !== undefined && r.aenderungen !== null) {
+    if (typeof r.aenderungen !== 'object' || Array.isArray(r.aenderungen)) return fehl('Schalter der Brevo-Änderungen ungültig.');
+    const an: Partial<Record<BrevoAenderung, true>> = {};
+    for (const [k, v] of Object.entries(r.aenderungen as Record<string, unknown>)) {
+      if (!BREVO_AENDERUNGEN.includes(k as BrevoAenderung)) return fehl('Unbekannte Brevo-Änderung.');
+      if (v !== true && v !== false) return fehl('Schalter einer Brevo-Änderung ist an oder aus.');
+      if (v) an[k as BrevoAenderung] = true;
+    }
+    if (Object.keys(an).length) e.aenderungen = an;
+  }
+  for (const k of ['gewonnenAttribut', 'gewonnenDatumAttribut'] as const) {
+    const v = r[k];
+    if (v === undefined || v === null || v === '') continue;
+    if (typeof v !== 'string' || !ATTRIBUT.test(v.trim())) return fehl('Name eines Brevo-Attributs ungültig (Buchstaben, Ziffern, _ — wie in Brevo angelegt).');
+    e[k] = v.trim();
+  }
   return null;
 }
+
+/** Ist eine Brevo-Änderung (P5) eingeschaltet? Vorgabe aus. */
+export const aenderungAn = (e: BrevoEinstellungen, a: BrevoAenderung): boolean => e.aenderungen?.[a] === true;
+/** Die wirksamen Attributnamen für „gewonnen“ (Einstellung, sonst Annahme-Vorgabe). */
+export const gewonnenAttribute = (e: BrevoEinstellungen): { status: string; datum: string } => ({
+  status: e.gewonnenAttribut ?? GEWONNEN_ATTRIBUT_VORGABE, datum: e.gewonnenDatumAttribut ?? GEWONNEN_DATUM_VORGABE,
+});
 
 /** Newsletter über Brevo versenden (14.11.)? Vorgabe aus. */
 export const newsletterVersandAn = (e: BrevoEinstellungen): boolean => e.newsletterVersand === true;

@@ -1125,6 +1125,9 @@ async function crmSchreiben(mut: (b: CrmBestand) => CrmBestand | Promise<CrmBest
   // Ereignisse (09.10., E1): Deal neu/andere Stufe, Firmen-Lead wird SQL → Agenten (nur Kennungen) — nach dem Speichern, wirft nie.
   const fe = fuerEreignisse as { vorher: CrmBestand; nachher: CrmBestand } | null;
   if (fe) await import('@/lib/ereignisse/quellen').then(q => q.crmEreignisse(fe.vorher, fe.nachher)).catch(() => 0);
+  // P5 (14.11.): Deal gewonnen (auch über ein angenommenes Angebot, auch durch ein Team-Konto) → „gewonnen“ an Brevo — EINMAL je Deal und Kontakt,
+  // nur mit Schalter (sonst Probelauf; lib/brevo/aenderung-freigabe.ts). Nach dem Speichern, wirft nie.
+  if (fe) await import('@/lib/brevo/aenderung-freigabe').then(m => m.gewonnenAusCrm(fe.vorher.chancen, fe.nachher.chancen)).catch(() => null);
   return fertig;
 }
 

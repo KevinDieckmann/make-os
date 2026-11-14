@@ -20,7 +20,7 @@ import { FORMULAR_ARTEN, type FormularArt } from './einstellungen';
 
 export const BREVO_AUSGANG = 'brevo-ausgang';
 
-export const AUFTRAG_ARTEN = ['eingang', 'ereignis', 'abschluss', 'liste', 'loeschen'] as const;
+export const AUFTRAG_ARTEN = ['eingang', 'ereignis', 'abschluss', 'liste', 'loeschen', 'gewonnen', 'sperre'] as const;
 export type AuftragArt = typeof AUFTRAG_ARTEN[number];
 export type AuftragStatus = 'offen' | 'gesendet' | 'gescheitert' | 'entfallen';
 
@@ -69,7 +69,14 @@ export interface Auftrag {
   einzeln?: true;
   /** Löschen (Art. 17, 14.11.): die Adresse in Brevo — die einzige Adresse im Ausgang; fällt mit dem Auftrag nach Erfolg weg. */
   adresse?: string;
+  // ── P5 (14.11.): Änderungen in Brevo, die keine Mail sind (lib/brevo/aenderung-freigabe.ts) — nur Kennungen ──
+  /** Gewonnen: der Tag des Gewinns (YYYY-MM-DD); `dealId` = Kennung des Deals in MAKE OS (nie eine Brevo-Kennung). */
+  tag?: string;
+  /** Sperre: warum (nur der Grund, nie Inhalte). */
+  sperrGrund?: SperrGrund;
 }
+
+export type SperrGrund = 'werbesperre' | 'eingeschraenkt';
 
 export interface AusgangBestand {
   auftraege: Record<string, Auftrag>;
@@ -141,7 +148,14 @@ export type AuftragEingabe =
   | { art: 'eingang'; quelle: string; kennung: string; kontaktId: string; formular: FormularArt }
   | { art: 'ereignis'; quelle: string; kennung: string; kontaktId: string; ereignis: EreignisName; merkmale?: Record<string, unknown> }
   | { art: 'abschluss'; dealId: string; mandatId: string; anlass: AbschlussAnlass }
-  | { art: 'loeschen'; adresse: string };
+  | { art: 'loeschen'; adresse: string }
+  | { art: 'gewonnen'; kontaktId: string; dealId: string; tag: string }
+  | { art: 'sperre'; kontaktId: string; grund: SperrGrund };
+
+/** „Gewonnen“: EIN Auftrag je Deal und Kontakt — ein zweites Gewinnen (Rückfrage, Webhook, Team-Lauf) ist ein Nichts (Grabstein, s. `ausgangAufraeumen`). */
+export const gewonnenKennung = (dealId: string, kontaktId: string): string => auftragKennung('gewonnen', `${dealId}|${kontaktId}`, 'gewonnen');
+/** Sperre: EIN Auftrag je Kontakt (in Brevo wird nie entsperrt — eine zweite Sperre zum selben Kontakt ändert nichts). */
+export const sperreKennung = (kontaktId: string): string => auftragKennung('sperre', kontaktId, 'sperre');
 
 const ADRESSE = /^[^\s@/?#]{1,120}@[^\s@/?#]{1,120}$/;
 /** Kennung des Lösch-Auftrags je Adresse — ein zweites Art. 17 zur selben Adresse ist ein Nichts. */
@@ -154,6 +168,14 @@ export function auftragNeu(e: AuftragEingabe, jetzt: string): Auftrag | null {
     const adresse = typeof e.adresse === 'string' ? e.adresse.trim().toLowerCase() : '';
     if (!ADRESSE.test(adresse)) return null;
     return { id: loeschKennung(adresse), art: 'loeschen', ...basis, adresse };
+  }
+  if (e.art === 'gewonnen') {
+    if (!KONTAKT.test(e.kontaktId) || !BREVO_ID.test(e.dealId) || !TAG.test(e.tag)) return null;
+    return { id: gewonnenKennung(e.dealId, e.kontaktId), art: 'gewonnen', ...basis, kontaktId: e.kontaktId, dealId: e.dealId, tag: e.tag };
+  }
+  if (e.art === 'sperre') {
+    if (!KONTAKT.test(e.kontaktId) || (e.grund !== 'werbesperre' && e.grund !== 'eingeschraenkt')) return null;
+    return { id: sperreKennung(e.kontaktId), art: 'sperre', ...basis, kontaktId: e.kontaktId, sperrGrund: e.grund };
   }
   if (e.art === 'abschluss') {
     if (!BREVO_ID.test(e.dealId) || !MANDAT.test(e.mandatId) || !(e.anlass in ABSCHLUSS_TEXT)) return null;
@@ -232,10 +254,10 @@ export function ausgangAufraeumen(b: AusgangBestand, jetztMs: number, tage = AUS
   const bleibt = Object.entries(b.auftraege).filter(([, a]) => !erledigt(a) || Date.parse(a.erledigtAm ?? a.angelegt) >= grenze);
   const n = Object.keys(b.auftraege).length - bleibt.length;
   if (!n) return { bestand: b, n };
-  // Erledigte Abschlüsse hinterlassen einen Grabstein (nur Kennung + Tag) — kein zweiter Abschluss zum selben Deal.
+  // Erledigte Abschlüsse und „gewonnen“ (P5) hinterlassen einen Grabstein (nur Kennung + Tag) — kein zweiter Abschluss bzw. Ping zum selben Deal.
   const steine: Record<string, string> = { ...(b.abschlussErledigt ?? {}) };
   for (const a of Object.values(b.auftraege)) {
-    if (a.art === 'abschluss' && a.status === 'gesendet' && Date.parse(a.erledigtAm ?? a.angelegt) < grenze) steine[a.id] = (a.erledigtAm ?? a.angelegt).slice(0, 10);
+    if ((a.art === 'abschluss' || a.art === 'gewonnen') && a.status === 'gesendet' && Date.parse(a.erledigtAm ?? a.angelegt) < grenze) steine[a.id] = (a.erledigtAm ?? a.angelegt).slice(0, 10);
   }
   const sortiert = Object.entries(steine).sort((x, y) => y[1].localeCompare(x[1]) || x[0].localeCompare(y[0])).slice(0, GRABSTEINE_MAX);
   return { bestand: { ...b, auftraege: Object.fromEntries(bleibt), ...(sortiert.length ? { abschlussErledigt: Object.fromEntries(sortiert) } : {}) }, n };

@@ -1,5 +1,5 @@
 // Brevo Paket A (13.11.) — Route /api/brevo: Sicht X bekommt nichts aus Y (fremder Haushalt, Testkunde ohne Haushalt, Dienstweg ohne Person),
-// Einstellungen nur ein Inhaber per Sitzung (Mitglied 403, Dienstweg 401), Stand → 409, Abgleich nur eingerichtet, nie der Schlüssel in
+// Einstellungen nur ein Inhaber per Sitzung (Mitglied 403, Dienstweg 403 (P5)), Stand → 409, Abgleich nur eingerichtet, nie der Schlüssel in
 // einer Antwort. Nachgebautes Brevo, kein Netz.
 import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from 'vitest';
 import { mkdtempSync, rmSync, readdirSync } from 'node:fs';
@@ -70,12 +70,12 @@ describe('Einstellungen (POST)', () => {
   const ein = { pipelineId: 'p1', stufen: { 's-sql': { kategorie: 'sql' } }, nutzer: { 'u-1': 'malin' } };
   const stand = async () => (await (await get(ich('kevin'))).json()).stand as string;
 
-  it('nur ein Inhaber per Sitzung — Mitglied 403, fremder Haushalt 403, Dienstweg 401 (auch mit Person)', async () => {
+  it('nur ein Inhaber per Sitzung — Mitglied 403, fremder Haushalt 403, Dienstweg 403 (auch mit Person, P5)', async () => {
     const s = await stand();
     expect((await post(ich('malin'), { aktion: 'einstellungen', einstellungen: ein, stand: s })).status).toBe(403);
     expect((await post(ich('fremd'), { aktion: 'einstellungen', einstellungen: ein, stand: s })).status).toBe(403);
-    expect((await post(dienst('kevin'), { aktion: 'einstellungen', einstellungen: ein, stand: s })).status).toBe(401);
-    expect((await post(dienst(), { aktion: 'einstellungen', einstellungen: ein, stand: s })).status).toBe(401);
+    expect((await post(dienst('kevin'), { aktion: 'einstellungen', einstellungen: ein, stand: s })).status).toBe(403);
+    expect((await post(dienst(), { aktion: 'einstellungen', einstellungen: ein, stand: s })).status).toBe(403);
     expect(await db.loadJson('brevo-einstellungen')).toBeNull();
   });
   it('mit Stand gespeichert; ohne oder veraltet → 409 mit dem aktuellen Stand', async () => {

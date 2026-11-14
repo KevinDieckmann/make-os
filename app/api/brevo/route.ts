@@ -9,7 +9,11 @@
 //   GET                                  Haushalt des Inhabers (wie /api/crm/traktion) — Zustand, Tageswerte, Kennzahlen, Einstellungen.
 //                                        Liest nur, nie der Schlüssel (nur die NAMEN fehlender Variablen).
 //   POST { aktion: 'abgleichen' }        Person im Haushalt (Dienstweg nur mit Person) — Lauf jetzt (nie in einer 429-/Fehler-Pause).
-//   POST { aktion: 'einstellungen', einstellungen, stand }   nur ein Inhaber per SITZUNG (Dienstweg 403) — Stand → 409.
+//   POST { aktion: 'einstellungen', einstellungen, stand }   nur ein Inhaber per SITZUNG (Dienstweg 403) — Stand → 409. Darin (P5, 14.11.) die
+//                                        Schalter der Brevo-Änderungen (`aenderungen`, lib/brevo/aenderung-freigabe.ts) — Team-Konten nie.
+//   GET ?nur=probelauf                   (P5) volles Mitglied per SITZUNG — der Probelauf „würde an Brevo gehen“ (nur Kennungen + Feldnamen);
+//                                        Team-Konten sehen ihn nur über /api/team/angebot, gefiltert auf ihre Gesellschaften.
+//   POST { aktion: 'probelauf-leeren' }  (P5) nur ein Inhaber per SITZUNG (Dienstweg 403).
 //   POST { aktion: 'ausgang-erneut', id }  (14.11., M4) ein gescheiterter Ausgang-Auftrag wieder offen — volles Mitglied per Sitzung (Dienstweg 403).
 
 import { NextResponse } from 'next/server';
@@ -32,6 +36,9 @@ import { alsKpis } from '@/lib/brevo/kennzahlen';
 import { crmQuelleLesen } from '@/lib/brevo/quelle-server';
 import { newsletterVersandAn } from '@/lib/brevo/einstellungen';
 import { brevoAuswahlLaden } from '@/lib/brevo/auswahl';
+import { istDienst } from '@/lib/zugang/tor';
+import { ladeProbelauf, probelaufLeeren } from '@/lib/brevo/aenderung-freigabe';
+import { probeFuer, PROBELAUF_MAX } from '@/lib/brevo/probelauf';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -106,7 +113,19 @@ export async function GET(req: Request) {
     const konten = st.konten.filter(k => imHaushaltDerInhaber(st, k.speicher)).map(k => ({ id: k.speicher, name: (k.name ?? '').trim().split(/\s+/)[0] || k.speicher }));
     return NextResponse.json({ ok: true, aufbau: stand.aufbau ?? null, ...auswahl, konten }, { headers: { 'Cache-Control': 'no-store' } });
   }
+  if (nur === 'probelauf') {
+    const person = personDerSitzung(req);
+    if (!person || istDienst(req)) return NextResponse.json({ ok: false, fehler: 'Nur mit eigener Anmeldung.' }, { status: 403 });
+    if (!(await kontoSichtLaden(person)).vollesMitglied) return NextResponse.json({ ok: false, fehler: 'Nur volle Mitglieder des Haushalts.' }, { status: 403 });
+    const eintraege = probeFuer(await ladeProbelauf(), { alles: true });
+    return NextResponse.json({ ok: true, eintraege, max: PROBELAUF_MAX }, { headers: { 'Cache-Control': 'no-store' } });
+  }
   const l = await lage();
+  // P5: die Zahl des Probelaufs nur für volle Mitglieder (Team-Konten sehen keinen Probelauf fremder Gesellschaften).
+  const p = personDerSitzung(req);
+  if (l.ok && p && !istDienst(req) && (await kontoSichtLaden(p).catch(() => null))?.vollesMitglied) {
+    l.probelauf = { anzahl: Object.keys((await ladeProbelauf().catch(() => ({ eintraege: {} }))).eintraege).length, max: PROBELAUF_MAX };
+  }
   return NextResponse.json(l, { status: l.ok ? 200 : 503, headers: { 'Cache-Control': 'no-store' } });
 }
 
@@ -123,6 +142,20 @@ export async function POST(req: Request) {
     const r = await brevoAbgleichen({ erzwingen: true });
     const l = await lage();
     return NextResponse.json({ ...l, lauf: r }, { status: l.ok ? 200 : 503 });
+  }
+
+  if (body.aktion === 'einstellungen' || body.aktion === 'probelauf-leeren') {
+    // P5: die Schalter (und das Leeren des Probelaufs) nie über den Dienstweg — ZOE, Takt, Skripte bekommen 403.
+    if (istDienst(req)) return NextResponse.json({ ok: false, fehler: 'Brevo-Schalter nur aus einer eigenen Sitzung.' }, { status: 403 });
+  }
+
+  if (body.aktion === 'probelauf-leeren') {
+    const person = personDerSitzung(req);
+    if (!person || !(await imHaushaltDesInhabers(req))) return person ? nurHaushalt() : ohnePerson();
+    if (!(await nurInhaber(req))) return nurDerInhaber();
+    const bau = bauPruefen(req); if (bau) return bau;
+    const n = await probelaufLeeren();
+    return NextResponse.json({ ok: true, geleert: n });
   }
 
   if (body.aktion === 'einstellungen') {

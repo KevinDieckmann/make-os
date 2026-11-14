@@ -15,7 +15,7 @@ import { useInhaber, useBetreiber } from '../useInhaber';
 import { BETREIBER_RICHTET_EIN } from '@/lib/betrieb/betreiber';
 import { GesellschaftWahl } from '../crm/GesellschaftWahl';
 import type { Gesellschaft } from '@/lib/crm/typen';
-import { STUFEN_KATEGORIEN, KATEGORIE_NAME, QUOTE_VORGABE, AUTOMATIKEN, AUTOMATIK_NAME, FORMULAR_ARTEN, FORMULAR_NAME, type BrevoEinstellungen, type StufenKategorie, type FormularArt } from '@/lib/brevo/einstellungen';
+import { STUFEN_KATEGORIEN, KATEGORIE_NAME, QUOTE_VORGABE, AUTOMATIKEN, AUTOMATIK_NAME, FORMULAR_ARTEN, FORMULAR_NAME, BREVO_AENDERUNGEN, AENDERUNG_NAME, GEWONNEN_ATTRIBUT_VORGABE, GEWONNEN_DATUM_VORGABE, type BrevoAenderung, type BrevoEinstellungen, type StufenKategorie, type FormularArt } from '@/lib/brevo/einstellungen';
 import type { BrevoAufbau, BrevoZustand } from '@/lib/brevo/abgleich';
 import type { BrevoListe, BrevoDealFeld } from '@/lib/brevo/auswahl';
 import { BREVO_LINK } from '@/lib/brevo/traktion';
@@ -23,6 +23,7 @@ import { BREVO_GEAENDERT } from './useCrmQuelle';
 import { RM_ART_TEXT, type RmArt } from '@/lib/brevo/rueckmeldung-text';
 import type { AusgangZeile, AuftragArt } from '@/lib/brevo/ausgang';
 import type { UnzugeordnetZeile } from '@/lib/brevo/unzugeordnet';
+import { PROBE_GRUND_TEXT, type ProbeEintrag } from '@/lib/brevo/probelauf';
 import { useCrmVerweise } from '../aufgaben/hilfe';
 import { crmSuchen } from '@/lib/aufgaben/crm-verweise';
 
@@ -345,6 +346,7 @@ function Zuordnungen({ e, setE, aufbau, aw, onAuswahl, konfiguriert, schreiben, 
       </div>
 
       <Automatik e={e} setE={setE} pipeline={pipeline} liste={liste} schreiben={schreiben} ausgang={ausgang} budget={budget} />
+      <Aenderungen e={e} setE={setE} schreiben={schreiben} />
       {nichtGesendet && nichtGesendet.length > 0 && <NichtGesendet zeilen={nichtGesendet} onLage={onLage} />}
 
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -415,7 +417,92 @@ function Automatik({ e, setE, pipeline, liste, schreiben, ausgang, budget }: {
   );
 }
 
-const AUFTRAG_NAME: Record<AuftragArt, string> = { eingang: 'Neue Anfrage', ereignis: 'Ereignis', abschluss: 'Projekt abgeschlossen', liste: 'Newsletter-Liste', loeschen: 'Löschen (Art. 17)' };
+/** P5 (14.11.): Erklärung je Brevo-Änderung — nur Text, keine Werte. Kevin: „Jede Änderung in Brevo bedarf der Freigabe.“ */
+const AENDERUNG_ERKLAERUNG: Record<BrevoAenderung, readonly { kopf: string; text: string }[]> = {
+  gewonnen: [
+    { kopf: 'Was es bedeutet', text: 'Wird ein Angebot angenommen oder ein Deal gewonnen — auch durch ein Team-Konto —, setzt MAKE OS am Kontakt in Brevo genau einmal die zwei Attribute unten (Status „gewonnen“ und das Datum). Den Kontakt legt das nicht an.' },
+    { kopf: 'Beispiel', text: 'Das Angebot wird angenommen — wenige Minuten später trägt der Kontakt in Brevo „gewonnen“, und eine Automation in Brevo kann darauf reagieren.' },
+    { kopf: 'Wenn aus', text: 'Nichts geht an Brevo — es steht nur im Probelauf, was gegangen wäre. Einschalten = ab dann direkt.' },
+  ],
+  sperre: [
+    { kopf: 'Was es bedeutet', text: 'Wird in MAKE OS eine Werbesperre gesetzt oder die Verarbeitung eingeschränkt (Art. 18), sperrt MAKE OS die Adressen der Person in Brevo für Mails (Blockliste).' },
+    { kopf: 'Beispiel', text: 'Jemand widerspricht der Werbung — die Person bekommt aus Brevo keine Kampagne mehr, auch nicht aus einer Liste, die in Brevo gepflegt wird.' },
+    { kopf: 'Wenn aus', text: 'Nichts geht an Brevo — es steht nur im Probelauf. Die Löschung nach Art. 17 läuft immer (sie ist Pflicht und hat keinen Schalter).' },
+  ],
+};
+
+/** P5: Änderungen in Brevo — je Funktion ein Schalter (Vorgabe aus), die Attributnamen und der Probelauf „würde an Brevo gehen“. */
+function Aenderungen({ e, setE, schreiben }: { e: BrevoEinstellungen; setE: (e: BrevoEinstellungen) => void; schreiben: boolean }) {
+  const attribut = (k: 'gewonnenAttribut' | 'gewonnenDatumAttribut', label: string, vorgabe: string) => (
+    <Feldzeile label={label}>
+      <input value={e[k] ?? ''} onChange={x => setE({ ...e, [k]: x.target.value.trim() || undefined })} placeholder={vorgabe} style={{ ...eingabe, maxWidth: 240 }} aria-label={label} />
+    </Feldzeile>
+  );
+  return (
+    <div style={{ display: 'grid', gap: 10 }}>
+      <div style={{ fontWeight: 600 }}>Änderungen in Brevo</div>
+      <div style={{ color: C.inkLeise }}>Jede Änderung an Kontakten in Brevo braucht eure Freigabe: solange ein Schalter aus ist, steht nur im Probelauf, was gegangen wäre. Die Attributnamen sind eine Annahme — legt die Attribute in Brevo genau so an (Text bzw. Datum) oder tragt eure Namen ein.</div>
+      {!schreiben && <Hinweis art="info">Auf dem Server ist das Schreiben nach Brevo aus — auch eingeschaltete Änderungen landen im Probelauf.</Hinweis>}
+      {BREVO_AENDERUNGEN.map(a => (
+        <Schalter key={a} erklaerung={AENDERUNG_ERKLAERUNG[a]} an={e.aenderungen?.[a] === true} onChange={v => {
+          const an = { ...(e.aenderungen ?? {}) };
+          if (v) an[a] = true; else delete an[a];
+          setE({ ...e, aenderungen: Object.keys(an).length ? an : undefined });
+        }}>{AENDERUNG_NAME[a]}</Schalter>
+      ))}
+      {attribut('gewonnenAttribut', 'Kontakt-Attribut für „gewonnen“', GEWONNEN_ATTRIBUT_VORGABE)}
+      {attribut('gewonnenDatumAttribut', 'Kontakt-Attribut für „gewonnen am“', GEWONNEN_DATUM_VORGABE)}
+      <Probelauf />
+    </div>
+  );
+}
+
+/** P5: „Probelauf ansehen“ — nur Kennungen und Feldnamen (GET ?nur=probelauf, volle Mitglieder); Leeren nur der Inhaber, mit Rückfrage. */
+function Probelauf() {
+  const [zeilen, setZeilen] = useState<ProbeEintrag[] | null>(null);
+  const [fehler, setFehler] = useState<string | null>(null);
+  const { bestaetigen, dialog } = useRueckfrage();
+  const laden = async () => {
+    setFehler(null);
+    const r = await fetch('/api/brevo?nur=probelauf', { cache: 'no-store' }).catch(() => null);
+    const j = r ? await r.json().catch(() => null) : null;
+    if (!r?.ok || !j?.ok) { setFehler(j?.fehler ?? 'Probelauf gerade nicht lesbar.'); return; }
+    setZeilen(j.eintraege as ProbeEintrag[]);
+  };
+  const leeren = async () => {
+    if (!zeilen?.length || !(await bestaetigen({ titel: `Probelauf leeren (${zeilen.length})?`, text: 'Nur die Liste „würde an Brevo gehen“ wird geleert — an Brevo geht dabei nichts.', ja: 'Leeren' }))) return;
+    const r = await fetch('/api/brevo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ aktion: 'probelauf-leeren' }) }).catch(() => null);
+    const j = r ? await r.json().catch(() => null) : null;
+    if (!r?.ok || !j?.ok) { setFehler(j?.fehler ?? 'Nicht geleert.'); return; }
+    setZeilen([]);
+  };
+  return (
+    <div style={{ display: 'grid', gap: 8 }}>
+      {dialog}
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <Knopf leise onClick={laden}>{zeilen ? 'Probelauf neu laden' : 'Probelauf ansehen'}</Knopf>
+        {!!zeilen?.length && <Knopf leise onClick={leeren}>Probelauf leeren</Knopf>}
+      </div>
+      {fehler && <Hinweis art="achtung">{fehler}</Hinweis>}
+      {zeilen && !zeilen.length && <div style={{ color: C.inkLeise }}>Nichts im Probelauf — es wäre nichts an Brevo gegangen.</div>}
+      {zeilen && zeilen.length > 0 && (
+        <div style={{ display: 'grid', gap: 6 }}>
+          {zeilen.slice(0, 50).map(z => (
+            <div key={z.id} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'baseline', color: C.ink }}>
+              <Chip farbe={LEUCHT.achtung}>{AENDERUNG_NAME[z.funktion]}</Chip>
+              <span style={{ color: C.inkDim }}>{zeit(z.am)}</span>
+              <span style={{ color: C.inkLeise }}>{PROBE_GRUND_TEXT[z.grund]}</span>
+              <code style={{ fontFamily: SCHRIFT.mono, color: C.inkDim }}>{z.felder.join(', ')}</code>
+            </div>
+          ))}
+          {zeilen.length > 50 && <div style={{ color: C.inkLeise }}>… und {zeilen.length - 50} weitere (ältere).</div>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const AUFTRAG_NAME: Record<AuftragArt, string> = { eingang: 'Neue Anfrage', ereignis: 'Ereignis', abschluss: 'Projekt abgeschlossen', liste: 'Newsletter-Liste', loeschen: 'Löschen (Art. 17)', gewonnen: 'Lead gewonnen', sperre: 'Sperre (Werbesperre/Art. 18)' };
 
 /** 14.11. (M4): Was nicht nach Brevo ging — Art, Grund (feste Texte, nie eine Adresse), Datum; Gescheitertes per Klick erneut. */
 function NichtGesendet({ zeilen, onLage }: { zeilen: AusgangZeile[]; onLage: (l: Lage) => void }) {

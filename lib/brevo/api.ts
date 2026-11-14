@@ -176,6 +176,19 @@ export async function brevoSchreiben<T = unknown>(pfad: string, koerper: Record<
  * ebenfalls als E-Mail. 404 (kennt Brevo nicht) = erledigt (`{ status: 404 }`). Dieselben Regeln wie `brevoSchreiben` (Host, Budget, Fehler).
  */
 export async function brevoKontaktLoeschen(email: string, o: { zaehler?: Zaehler; env?: Umgebung } = {}): Promise<{ status: number } | null> {
+  return kontaktAnfrage('DELETE', email, undefined, o);
+}
+
+/**
+ * Einen Kontakt in Brevo ändern (P5, 14.11.): `PUT /v3/contacts/{identifier}?identifierType=email_id` mit `attributes` und/oder
+ * `emailBlacklisted` (belegt: https://developers.brevo.com/reference/update-contact — Antwort 204, unbekannter Kontakt 404). Legt NIE einen
+ * Kontakt an (dafür gäbe es `POST /contacts`). Die Adresse steht nur kodiert in der URL; ohne Schreib-Schalter → null.
+ */
+export async function brevoKontaktAendern(email: string, koerper: { attributes?: Record<string, string>; emailBlacklisted?: boolean }, o: { zaehler?: Zaehler; env?: Umgebung } = {}): Promise<{ status: number } | null> {
+  return kontaktAnfrage('PUT', email, koerper, o);
+}
+
+async function kontaktAnfrage(methode: 'DELETE' | 'PUT', email: string, koerper: unknown, o: { zaehler?: Zaehler; env?: Umgebung }): Promise<{ status: number } | null> {
   if (!brevoSchreibenAn(o.env)) return null;
   const k = brevoKonfig(o.env);
   if (!k) throw new BrevoApiFehler('Brevo ist nicht eingerichtet.', 503);
@@ -189,7 +202,9 @@ export async function brevoKontaktLoeschen(email: string, o: { zaehler?: Zaehler
   if (o.zaehler) o.zaehler.anfragen++;
   let r: Response;
   try {
-    r = await fetchFn(u, { method: 'DELETE', redirect: 'error', signal: AbortSignal.timeout(25_000), headers: { 'api-key': k.apiKey, Accept: 'application/json' } });
+    const headers: Record<string, string> = { 'api-key': k.apiKey, Accept: 'application/json' };
+    if (koerper !== undefined) headers['Content-Type'] = 'application/json';
+    r = await fetchFn(u, { method: methode, redirect: 'error', signal: AbortSignal.timeout(25_000), headers, ...(koerper !== undefined ? { body: JSON.stringify(koerper) } : {}) });
   } catch {
     throw new BrevoApiFehler('Brevo ist gerade nicht erreichbar.', 504, true);
   }

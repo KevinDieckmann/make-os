@@ -14,10 +14,10 @@
 import { loadJson, updateJson } from '@/lib/store/local-db';
 import type { Kontakt } from '@/lib/make-one/crm';
 import { brevoKonfiguriert, type Umgebung } from './konfig';
-import { brevoKontaktLoeschen, brevoSchreiben, brevoSchreibenAn, BrevoApiFehler, BrevoBudgetErschoepft, BrevoUeberlastet, neuerZaehler, type Zaehler } from './api';
+import { brevoKontaktAendern, brevoKontaktLoeschen, brevoSchreiben, brevoSchreibenAn, BrevoApiFehler, BrevoBudgetErschoepft, BrevoUeberlastet, neuerZaehler, type Zaehler } from './api';
 import { ladeBrevoEinstellungen } from './einstellungen-server';
 import { notizEinmal } from './notiz';
-import { automatikAn, FORMULAR_NAME, type Automatik, type BrevoEinstellungen, type FormularArt } from './einstellungen';
+import { aenderungAn, automatikAn, gewonnenAttribute, GEWONNEN_WERT, FORMULAR_NAME, type Automatik, type BrevoEinstellungen, type FormularArt } from './einstellungen';
 import { istSammelAdresse } from '@/lib/make-one/crm';
 import { BREVO_NEWSLETTER_LISTE, LISTE_JE_ANFRAGE, eintragFuer, listeBuendel, listeLesen, listeNachSenden, newsletterEmpfaenger, type ListenBestand } from './newsletter-liste';
 import {
@@ -206,7 +206,10 @@ export async function ausgangSenden(o: { jetzt?: Date; env?: Umgebung } = {}): P
     const ergebnisse = new Map<string, Ergebnis>();
     let pauseSek: number | undefined;
 
-    const ctx: SendeKontext = { kartei, sperrTreffer: k => !!sperrTreffer(sperre, k), ausgenommen, newsletter: k => hatVolleNewsletterEinwilligung(k.einwilligungen, nachweisLuecken), zaehler, env: o.env, jetzt };
+    // Sperre (P5): auch eingeschränkte Personen (Art. 18) — sie in Brevo zu sperren IST die Einschränkung; nur bei Bedarf gelesen.
+    let karteiVoll: Map<string, KontaktSicht> | null = null;
+    const karteiAlle = async () => (karteiVoll ??= new Map((await kontakteFuerVerarbeitung({ mitEingeschraenkten: true })).map(k => [k.id, k])));
+    const ctx: SendeKontext = { kartei, karteiAlle, sperrTreffer: k => !!sperrTreffer(sperre, k), ausgenommen, newsletter: k => hatVolleNewsletterEinwilligung(k.einwilligungen, nachweisLuecken), zaehler, env: o.env, jetzt };
     let halt = false;
     for (const a of l) {
       const r = await einenSenden(a, e, ctx);
@@ -259,6 +262,7 @@ export async function ausgangSenden(o: { jetzt?: Date; env?: Umgebung } = {}): P
 
 interface SendeKontext {
   kartei: Map<string, KontaktSicht>;
+  karteiAlle: () => Promise<Map<string, KontaktSicht>>;
   sperrTreffer: (k: KontaktSicht) => boolean;
   ausgenommen: (k: KontaktSicht) => boolean;
   newsletter: (k: KontaktSicht) => boolean;
@@ -274,6 +278,7 @@ async function einenSenden(a: Auftrag, e: BrevoEinstellungen, c: SendeKontext): 
       return r ? { status: 'gesendet' } : { status: 'offen', patch: {} };
     } catch (x) { return fehlerErgebnis(x, a, c.jetzt); }
   }
+  if (a.art === 'gewonnen' || a.art === 'sperre') return aenderungSenden(a, e, c);
   const art: Automatik = a.art === 'abschluss' ? 'fulfillment' : a.art === 'eingang' ? 'eingang' : 'ergebnis';
   if (!automatikAn(e, art) || (a.art === 'ereignis' && !automatikAn(e, 'eingang'))) return { status: 'entfallen', grund: 'Automatik ausgeschaltet' };
   if (a.art === 'abschluss' && !fulfillmentAn(e)) return { status: 'entfallen', grund: 'CRM führt MAKE OS — keine Deals in Brevo' };
@@ -316,6 +321,39 @@ async function einenSenden(a: Auftrag, e: BrevoEinstellungen, c: SendeKontext): 
   } catch (x) {
     return fehlerErgebnis(x, a, c.jetzt, notizGesetzt && !a.notizGesetzt ? { notizGesetzt: true } : {});
   }
+}
+
+/**
+ * P5 (14.11.): Änderungen in Brevo, die keine Mail sind — „gewonnen“ (Kontakt-Attribute) und „Sperre“ (`emailBlacklisted`). Beide nur mit ihrem
+ * Schalter (lib/brevo/aenderung-freigabe.ts) — der Schalter wird beim Senden NOCH EINMAL geprüft (aus = entfallen, nichts geht raus). `PUT /contacts`
+ * legt nie einen Kontakt an: 404 = Brevo kennt ihn nicht = nichts zu ändern (entfallen mit Grund).
+ */
+async function aenderungSenden(a: Auftrag, e: BrevoEinstellungen, c: SendeKontext): Promise<Ergebnis> {
+  if (!aenderungAn(e, a.art === 'gewonnen' ? 'gewonnen' : 'sperre')) return { status: 'entfallen', grund: 'Änderung in Brevo nicht freigegeben' };
+  try {
+    if (a.art === 'gewonnen') {
+      const k = a.kontaktId ? c.kartei.get(a.kontaktId) : undefined;
+      if (!k) return { status: 'entfallen', grund: 'Kontakt fehlt oder eingeschränkt (Art. 18)' };
+      const email = typeof k.email === 'string' ? k.email.trim().toLowerCase() : '';
+      if (!email || istSammelAdresse(email)) return { status: 'entfallen', grund: 'ohne Adresse' };
+      const attr = gewonnenAttribute(e);
+      const r = await brevoKontaktAendern(email, { attributes: { [attr.status]: GEWONNEN_WERT, [attr.datum]: a.tag ?? a.angelegt.slice(0, 10) } }, { zaehler: c.zaehler, env: c.env });
+      if (!r) return { status: 'entfallen', grund: 'Schreiben aus' };
+      return r.status === 404 ? { status: 'entfallen', grund: 'Brevo kennt den Kontakt nicht' } : { status: 'gesendet' };
+    }
+    const k = a.kontaktId ? (await c.karteiAlle()).get(a.kontaktId) : undefined;
+    if (!k) return { status: 'entfallen', grund: 'Kontakt fehlt' };
+    const { alleAdressen } = await import('@/lib/crm/emails');
+    const adressen = [...new Set(alleAdressen(k).map(x => x.trim().toLowerCase()).filter(x => x && !istSammelAdresse(x)))];
+    if (!adressen.length) return { status: 'entfallen', grund: 'ohne Adresse' };
+    let bekannt = 0;
+    for (const adresse of adressen) {
+      const r = await brevoKontaktAendern(adresse, { emailBlacklisted: true }, { zaehler: c.zaehler, env: c.env });
+      if (!r) return { status: 'entfallen', grund: 'Schreiben aus' };
+      if (r.status !== 404) bekannt++;
+    }
+    return bekannt ? { status: 'gesendet' } : { status: 'entfallen', grund: 'Brevo kennt den Kontakt nicht' };
+  } catch (x) { return fehlerErgebnis(x, a, c.jetzt); }
 }
 
 /** Ein Fehler beim Senden → Ergebnis des Auftrags (Pause, Backoff, gescheitert). */

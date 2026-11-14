@@ -15,6 +15,7 @@
 // nur wenn eindeutig genug: Vorname + Nachname ≥ 3 Zeichen) und den Fingerabdrücken (v2 und v1).
 // Rein bis auf `weitereEntfernen`/`weitereAufzaehlen`; idempotent (ein zweiter Lauf findet nichts mehr).
 
+import { probeLesen, probeOhneKontakt } from '@/lib/brevo/probelauf';
 import { promises as fs } from 'fs';
 import path from 'path';
 import { datenOrdner, loadJson, mitBestandSperre, updateJson } from '@/lib/store/local-db';
@@ -423,6 +424,13 @@ const brevoAusgangOhne: Wirkung = (cur, m) => {
   return { neu: n ? { ...cur, auftraege: neu } : cur, n };
 };
 
+/** Brevo P5: Probelauf — Einträge mit der Kontakt-Kennung der Person raus (rein, lib/brevo/probelauf.ts). */
+const brevoProbelaufOhne: Wirkung = (cur, m) => {
+  if (!cur) return { neu: cur, n: 0 };
+  const r = probeOhneKontakt(probeLesen(cur), [m.id]);
+  return { neu: r.n ? (r.bestand as unknown as Obj) : cur, n: r.n };
+};
+
 /**
  * Die weiteren Speicher — Name, Dateimuster, Behandlung. Das Register (lib/crm/speicher-register.ts) verweist hierher;
  * der Wächtertest prüft, dass jede Behandlung „entfernen“/„tilgen“ eine Wirkung hat.
@@ -470,6 +478,8 @@ export const WEITERE_SPEICHER: readonly WeitererSpeicher[] = [
   { name: 'brevo-gewonnen--*', muster: /^brevo-gewonnen--[a-z0-9-]+$/, behandlung: 'entfernen', wirkung: mapEintraegeRaus('karten') },
   // Brevo Paket E (13.11.): Ausgang MAKE OS → Brevo — Aufträge der Person (Kontakt-Kennung) fallen weg; was schon gesendet ist, liegt in Brevo — dort löschen.
   { name: 'brevo-ausgang', muster: /^brevo-ausgang$/, behandlung: 'entfernen', wirkung: brevoAusgangOhne },
+  // Brevo P5 (14.11.): Probelauf „würde an Brevo gehen“ — Einträge der Person (Kontakt-Kennung) fallen weg.
+  { name: 'brevo-probelauf', muster: /^brevo-probelauf$/, behandlung: 'entfernen', wirkung: brevoProbelaufOhne },
   // Brevo-Rückmeldungen (13.11.): Mail-Stufen je Kontakt-Kennung fallen weg; wartende Ereignisse in der Eingangs-Schlange (tragen die Adresse) ebenso.
   // `gesehen` (nur Fingerabdrücke der Ereignisse) und die Zähler (nur Zahlen) bleiben. Was in Brevo liegt, zeigt/löscht Brevo.
   { name: 'brevo-rueckmeldungen', muster: /^brevo-rueckmeldungen$/, behandlung: 'entfernen', wirkung: brevoRueckmeldungOhne },

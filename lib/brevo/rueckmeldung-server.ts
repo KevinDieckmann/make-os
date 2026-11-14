@@ -16,6 +16,7 @@
 
 import { loadJson, updateJson, updateJsonAsync } from '@/lib/store/local-db';
 import { aendereKontakte } from '@/lib/crm/kartei-schreiben';
+import { ohneBrevoSpiegel } from './aenderung-freigabe';
 import { sperren } from '@/lib/crm/sperrliste';
 import { abmeldungAnwenden } from '@/lib/datenschutz/abmelden-server';
 import { adresseNorm } from '@/lib/crm/emails';
@@ -81,7 +82,8 @@ const G = globalThis as unknown as { __brevoRmLauf?: Promise<{ verarbeitet: numb
 /** Die Schlange abarbeiten — höchstens ein Lauf je Prozess (ein zweiter Aufruf wartet auf den laufenden). */
 export function rueckmeldungenAbarbeiten(jetzt = new Date()): Promise<{ verarbeitet: number }> {
   if (G.__brevoRmLauf) return G.__brevoRmLauf;
-  const lauf = abarbeiten(jetzt).finally(() => { G.__brevoRmLauf = null; });
+  // P5 (14.11.): Sperren, die aus einer Rückmeldung AUS Brevo entstehen (Abmeldung, Rückläufer), gehen nicht nach Brevo zurück (kein Ping-Pong).
+  const lauf = ohneBrevoSpiegel(() => abarbeiten(jetzt)).finally(() => { G.__brevoRmLauf = null; });
   G.__brevoRmLauf = lauf;
   return lauf;
 }

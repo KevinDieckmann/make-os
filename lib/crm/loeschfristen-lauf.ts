@@ -314,6 +314,11 @@ export async function loeschfristenLauf(jetzt = new Date(), erzwingen = false): 
     const { ausgangFristLauf } = await import('@/lib/brevo/ausgang-server');
     zaehle('brevo-ausgang', await ausgangFristLauf(new Date()));
   });
+  // 11b2a2 · Brevo P5 (14.11.): Probelauf „würde an Brevo gehen“ — Einträge 90 Tage nach Anlage weg (`PROBELAUF_FRIST_TAGE`). Ohne Bestand nichts.
+  await schritt('brevo-probelauf', async () => {
+    const { probelaufFristLauf } = await import('@/lib/brevo/aenderung-freigabe');
+    zaehle('brevo-probelauf', await probelaufFristLauf(new Date()));
+  });
   // 11b2b · Brevo-Rückmeldungen ohne Kontakt (14.11., N1): 90 Tage nach dem letzten Ereignis (`UNZUGEORDNET_TAGE`). Ohne Bestand nichts.
   await schritt('brevo-unzugeordnet', async () => {
     const { unzugeordnetFristLauf } = await import('@/lib/brevo/unzugeordnet-server');
