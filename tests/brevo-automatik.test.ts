@@ -330,3 +330,25 @@ describe('Double-Opt-in: Brevo-Antwort unklar → kein Zweitversand', () => {
     expect(postfach.gesendet).toHaveLength(0);
   });
 });
+
+// Prüfung 14.11. (Fund 4): Termin-Bestätigung — nahm Brevo an und antwortete unklar, sendet die Wiederaufnahme nicht noch einmal.
+describe('Termin: Wiederaufnahme nach unklarer Brevo-Antwort sendet nicht doppelt', () => {
+  it.each([
+    ['5xx', () => new Response('{}', { status: 500 })],
+    ['Zeitüberschreitung/Netz', () => { throw new DOMException('Zeit', 'TimeoutError'); }],
+  ])('%s → gemerkt, zweiter Lauf fragt Brevo nicht mehr', async (_t, antwort) => {
+    sendeAntwort = antwort as () => Response;
+    await B.terminBestaetigungAutomatisch(BUCHUNG);
+    expect(gesendet).toHaveLength(1);
+    sendeAntwort = () => new Response(JSON.stringify({ messageId: '<202611130003.ghi@smtp-relay.example>' }), { status: 201 });
+    await B.terminBestaetigungAutomatisch(BUCHUNG);
+    expect(gesendet).toHaveLength(1);
+  });
+  it('Gegenprobe: Brevo lehnt ab (400, sicher nicht gesendet) → Wiederaufnahme darf senden', async () => {
+    sendeAntwort = () => new Response(JSON.stringify({ code: 'invalid_parameter' }), { status: 400 });
+    await B.terminBestaetigungAutomatisch(BUCHUNG);
+    sendeAntwort = () => new Response(JSON.stringify({ messageId: '<202611130003.ghi@smtp-relay.example>' }), { status: 201 });
+    await B.terminBestaetigungAutomatisch(BUCHUNG);
+    expect(gesendet).toHaveLength(2);
+  });
+});

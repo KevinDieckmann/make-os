@@ -385,9 +385,11 @@ export async function terminBestaetigungAutomatisch(buchungId: string): Promise<
         ...(s.ort ? { ort: s.ort } : {}),
       },
     });
-    // Gemerkt wird nur ein gesendeter Versuch — eine abgelehnte (z. B. Vorlage inaktiv) darf nach dem Beheben bei einer Wiederaufnahme noch gehen.
+    // Gemerkt wird ein gesendeter Versuch — und (Prüfung 14.11.) einer, bei dem unklar ist, ob die Mail raus ist (5xx, Zeitüberschreitung:
+    // `ungesendet: false`), damit eine Wiederaufnahme sie nicht ein zweites Mal schickt. Nur ein SICHER nicht gesendeter (z. B. Vorlage inaktiv,
+    // Brevo lehnt ab) darf nach dem Beheben bei einer Wiederaufnahme noch gehen.
     return { status: r.ok ? 200 : 409, body: r };
-  }, () => Date.now(), { merken: x => x.status === 200, wer: s.person });
+  }, () => Date.now(), { merken: x => x.status === 200 || (!x.body.ok && x.body.ungesendet !== true), wer: s.person });
 }
 
 /** Fehler der Freigabe mit HTTP-Status und Zusatz für die Oberfläche (`konflikt`, `unbestaetigt`). */
