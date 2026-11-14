@@ -17,6 +17,7 @@ import { DARLEHEN_ORTE, darlehenOrtName } from '@/lib/finanzen/darlehen';
 import type { DarlehenOrt } from '@/lib/finanzen/rechenkern';
 import { WEG } from '@/lib/wege';
 import { senden, type VertragMitStand } from './daten';
+import { BelegBrevoSenden } from '../brevo/BelegBrevoSenden';
 
 const klein = { fontSize: TYP.bedien, color: C.inkDim } as const;
 const neueAnfrage = (art: string) => `${art}-${typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : String(Math.random()).slice(2)}`;
@@ -132,9 +133,19 @@ export function SendenKarte({ v, onVertrag }: { v: VertragMitStand; onVertrag: (
     <Karte>
       {r.dialog}
       <Ueberschrift>Vertrag senden</Ueberschrift>
-      <div style={klein}>Geht als Mail aus deinem Postfach — mit genau dem PDF dieses Vertrags ({v.nummer}). Nichts geht ohne deinen Klick hinaus.</div>
+      <div style={klein}>Mit genau dem PDF dieses Vertrags ({v.nummer}). Nichts geht ohne deinen Klick hinaus.</div>
       {meldung && <Hinweis art={meldung.art} rolle="alert">{meldung.text}</Hinweis>}
       {ziele?.eingeschraenkt && <Hinweis art="kritisch">Die Verarbeitung dieser Person ist eingeschränkt (Art. 18) — der Vertrag geht nicht per Mail hinaus.</Hinweis>}
+      {/* 14.11. (Kevin): Verträge gehen über MAKE OS zu Brevo — Absender MAKE Innovation, Antworten an dich; danach „versendet“ + Nachfassen wie beim Postfach. */}
+      {!ziele?.eingeschraenkt && (
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', margin: '10px 0' }}>
+          <BelegBrevoSenden art="vertrag" nummer={v.nummer} zuletzt={v.versand?.brevo} haupt
+            post={async body => { const a = await senden<Record<string, unknown>>('/api/vertraege', { ...body, id: v.id, stand: v.stand }); return { status: a.status, d: a.d as Record<string, unknown> }; }}
+            onGesendet={d => { if (d.vertrag) onVertrag(d.vertrag as VertragMitStand); }}
+            onAntwort={d => { if (d.aktuell) onVertrag(d.aktuell as VertragMitStand); }} />
+        </div>
+      )}
+      <div style={{ ...klein, marginTop: 6 }}>Weiterer Weg: aus deinem eigenen Postfach.</div>
       {postfaecher !== null && !postfaecher.length && <Hinweis art="achtung">Kein eigenes Postfach im Business-Bereich — unter Inbox › Postfächer verbinden und einem Bereich zuordnen.</Hinweis>}
       {ziele && !ziele.eingeschraenkt && !ziele.adressen.length && <Hinweis art="achtung">Der Vertragspartner hat keine E-Mail-Adresse in der Akte — dort ergänzen, dann senden.</Hinweis>}
       {!!postfaecher?.length && (
@@ -152,7 +163,7 @@ export function SendenKarte({ v, onVertrag }: { v: VertragMitStand; onVertrag: (
       <Feldzeile label="Betreff"><input aria-label="Betreff" style={eingabe} value={betreff} onChange={e => setBetreff(e.target.value)} /></Feldzeile>
       <Feldzeile label="Text"><textarea aria-label="Text der Mail" style={{ ...eingabe, minHeight: 140 }} value={text} onChange={e => setText(e.target.value)} /></Feldzeile>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
-        <Knopf haupt aus={laeuft || !postfach || !an || !betreff.trim() || !text.trim() || !!ziele?.eingeschraenkt} onClick={() => abschicken()}>{v.status === 'versendet' ? 'Erneut senden' : 'Vertrag senden'}</Knopf>
+        <Knopf leise aus={laeuft || !postfach || !an || !betreff.trim() || !text.trim() || !!ziele?.eingeschraenkt} onClick={() => abschicken()}>{v.status === 'versendet' ? 'Erneut senden' : 'Vertrag senden'}</Knopf>
       </div>
     </Karte>
   );

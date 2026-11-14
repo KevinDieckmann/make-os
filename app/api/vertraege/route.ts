@@ -134,6 +134,11 @@ export async function POST(req: Request) {
         const r = aktion === 'brevo-vorschau'
           ? await brevoBelegVorschau({ art: 'vertrag', id, person: z.person, haushalt: z.haushalt, an: b.an })
           : await brevoBelegSenden({ art: 'vertrag', id, person: z.person, haushalt: z.haushalt, anfrageId: b.anfrageId, an: b.an, ...(b.stand !== undefined ? { stand: b.stand } : {}), trotzdemWerbesperre: b.trotzdemWerbesperre === true, uwgBestaetigt: b.uwgBestaetigt === true, trotzdem: b.trotzdem === true, wer });
+        // Nach dem Senden (und bei jedem Nein) der aktuelle Vertrag mit Stand — die Oberfläche zeigt sofort „versendet“ bzw. den neuen Stand.
+        if (aktion === 'brevo-senden') {
+          const v = (await vertraegeLaden(z.haushalt)).find(x => x.id === id);
+          if (v) return NextResponse.json({ ...r.body, [r.status === 200 ? 'vertrag' : 'aktuell']: mitStand(v) }, { status: r.status });
+        }
         return NextResponse.json(r.body, { status: r.status });
       }
       case 'finanzen': {
