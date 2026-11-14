@@ -10408,3 +10408,57 @@ bleiben zu.
 **Offen:** „angenommen“ durch ein Team-Konto löst die vorhandene Automatik aus (Mandat + Liquiplan) — gewollt? Team-Konten bekommen keine Glocke zur
 Entscheidung (Meldungen an Team-Konten filtert `nurTeamMeldungen`); sie sehen sie am Angebot. **Rückweg:** nur das optionale Feld `Angebot.freigabe`
 (der alte Stand verwirft es beim nächsten Speichern des Entwurfs) und eine neue Route.
+
+## 14.11. — Abschluss-Strecke: Team-Konto bis zum Vertrag, Brevo-Änderungen nur mit Freigabe (Branch brevo-abschluss, P5)
+
+Kevin 14.11.: „und sofort ein Ping an Brevo, dass der Lead auf gewonnen geht … Die Jungs müssen sich perfekt durchklicken können, alles eingeben können,
+und der Vertrag muss direkt sauber rausgehen.“ — „Nur MAKE Innovation für sie.“ — „Immer nur testen und ich gebe dann frei … Jede Änderung in Brevo bedarf
+der Freigabe.“
+
+1. **EINE Stelle für Brevo-Änderungen außer Mails:** `lib/brevo/aenderung-freigabe.ts`. Es gibt je Funktion einen Schalter, beide stehen in der Vorgabe auf **AUS**:
+   `gewonnen` und `sperre` (`BrevoEinstellungen.aenderungen`). Umschalten darf nur der Inhaber per Sitzung in der Brevo-Karte. Team-Konten bekommen 403, der Dienstweg auch 403 — vorher bekam
+   der Dienstweg 401, und `tests/brevo-route.test.ts` ist darauf angepasst.
+   - **Solange ein Schalter AUS ist:** Statt an Brevo geht die Änderung in den **Probelauf** (Bestand `brevo-probelauf`, `lib/brevo/probelauf.ts`).
+     - Er hält nur Kennungen und Feldnamen, nie Adressen.
+     - Je Sache entsteht EIN Eintrag mit derselben Kennung `ba-…` wie der spätere Ausgang-Auftrag.
+     - Höchstens `PROBELAUF_MAX` = 2000 Einträge, es wird nie gekürzt. Ist er voll, wird nichts abgelegt, und die Inhaber bekommen EINE Glocke. Die Haken in den Schreibwegen
+       (`crmSchreiben`, `aendereKontakte`) können nicht mit 413 antworten.
+     - Einträge fallen nach 90 Tagen im Morgenlauf weg. Art. 17 nimmt die Einträge der Person heraus. Das Speicher-Register hat dafür einen Eintrag.
+     - Ansehen: Brevo-Karte (`GET /api/brevo?nur=probelauf`, nur volle Mitglieder). Team-Konten sehen nur Einträge ihrer Gesellschaften und Kontakte, über
+       `/api/team/angebot`. Sperren tragen keine Gesellschaft und sind für Team-Konten nie sichtbar.
+     - Leeren darf nur der Inhaber.
+     - Fehlt am Server `BREVO_SCHREIBEN`, landet ebenfalls alles im Probelauf (Grund `schreiben-aus`).
+   - **Solange ein Schalter AN ist:** Die Änderung geht über den vorhandenen Ausgang `brevo-ausgang` mit Wiederholungen. Vor dem Senden wird der Schalter noch einmal geprüft.
+   - **Art. 17** (Kontakt in Brevo löschen) hat bewusst keinen Schalter. Die Löschpflicht hängt nicht an einer Freigabe; der Grund steht im Code.
+2. **„Lead gewonnen“:** Ausgelöst wird er, wenn ein Deal auf `gewonnen` wechselt (`gewonnenAusCrm` im `crmSchreiben`). Das passiert auch, wenn ein Angebot angenommen wird, und auch durch ein Team-Konto.
+   - Er geht genau EINMAL je Deal und Kontakt (Kennung aus Deal + Kontakt, idempotent).
+   - Gesetzt werden die Kontakt-Attribute `MAKE_STATUS = gewonnen` und `MAKE_GEWONNEN_AM = YYYY-MM-DD`.
+   - **Annahme:** Beide sind eigene Attribute in Brevo, die dort angelegt sein müssen. Die Namen lassen sich in den Einstellungen ändern.
+   - Kein Ping-Pong: Rückmeldungen aus Brevo laufen unter `ohneBrevoSpiegel` und legen keinen Auftrag an.
+3. **Werbesperre und Art. 18 → Blocklist in Brevo:** Das hat einen eigenen Schalter `sperre`. Ausgelöst wird es aus der Kartei (`aendereKontakte`), wenn Werbesperre oder Einschränkung neu gesetzt werden.
+   Gesetzt wird dann `emailBlacklisted: true`.
+4. **Unterschrift der Angebots- und Vertragsmails = `UG_NAME`:** Das gilt für Absendername und Grußzeile, nie für Personennamen oder die Firmierung. Antworten gehen über `replyTo` an die Person.
+5. **Team-Konto stellt den Vertrag fertig** (`/api/team/angebot`, `vertrag-fertigstellen`).
+   - Erlaubt ist das nur, wenn der Vertrag aus einem angenommenen Angebot ohne Abweichung stammt oder eine gültige Freigabe vorliegt. Außerdem darf die Vorlage keine Warnung haben: sie ist
+     anwaltlich geprüft, und die Paragraphen sind unverändert.
+   - Sonst stellen die Inhaber fertig (409 `inhaber`), und sie bekommen EINE Glocke (Bezug `vf-<vertrag>`).
+   - Werbesperre → Rückfrage (409 `werbesperre`, dann `trotzdemWerbesperre`). Art. 18 → 409 `eingeschraenkt`. Ein veralteter Stand → 409.
+   - Die Unterschrift lädt man als PDF hoch (`vertrag-unterschrift`, multipart, ≤ 15 MB, PDF wird am Inhalt erkannt) → Status `unterschrieben`.
+6. **Durchklicken:** `lib/crm/team-strecke.ts` (rein) leitet aus Angebot und Vertrag die Schritte und das „Als Nächstes“ ab. `TeamAngebote.tsx` zeigt diese Schritte,
+   „Als Nächstes“ als Hinweis, eine Hauptaktion je Schritt und Fehler als `Hinweis`. Die Zeile in der Liste zeigt den nächsten Schritt.
+7. **Tests:** `tests/team-abschluss-strecke.test.ts` mit 6 Fällen:
+   - die ganze Strecke als Team-Konto mit nachgebautem Brevo
+   - Probelauf bei AUS
+   - genau ein Ping bei AN, auch beim zweiten Anstoß
+   - Sperre und kein Ping-Pong
+   - Schalter-Rechte
+   - Werbesperre, Art. 18 und Vorlage mit Warnung
+
+**Offen:**
+- **Probelauf beim Einschalten:** Alte Probelauf-Einträge wandern NICHT in den Ausgang, wenn der Schalter eingeschaltet wird. Erst neue Wechsel gehen raus. Soll ein „Probelauf übernehmen“ kommen?
+- **Deal-Status in Brevo:** Er wird nicht gesetzt, weil Deals in MAKE OS keine Brevo-Kennung tragen. Gesetzt wird nur das Kontakt-Attribut.
+- **Attribut-Typen:** Die Typen in Brevo sind eine Annahme und vor dem Einschalten in Brevo anzulegen.
+- **Texte der Ampel:** „Werbesperre seit undefined“ erscheint in der Ampel, wenn eine Werbesperre ohne `seit` gespeichert ist. Das ist alter Bestand, hier nicht geändert.
+
+**Rückweg:** Es kamen nur optionale Felder dazu: `BrevoEinstellungen.aenderungen` und die Attributnamen. Außerdem ein neuer Bestand `brevo-probelauf` und neue Auftragsarten im Ausgang. Der alte Stand
+ignoriert diese Felder und kennt die neuen Auftragsarten nicht. Vor dem Rückweg also den Ausgang leeren oder die Schalter AUS lassen.
