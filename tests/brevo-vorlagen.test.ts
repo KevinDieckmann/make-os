@@ -274,3 +274,33 @@ describe('Werkstatt-Baustein „Mail über Brevo-Vorlage“', () => {
     expect(r.lauf.schritte.some(s => s.grund === 'kein-empfaenger')).toBe(true);
   });
 });
+
+describe('Sackgassen 14.11. — die Sperre gilt der ZIELADRESSE, nicht nur der Akte', () => {
+  beforeEach(async () => { await vs.vorlagenAbholen({ person: 'pia' }); aufrufe = []; });
+  const zweite = async (o: Record<string, unknown>) => {
+    const k = await kontakte();
+    await db.saveJson('kontakte', { kontakte: [...k, person('c-doppelt-01', { vorname: 'Max', nachname: 'Anders', email: 'c-erika-01@example.invalid', ...o })] });
+  };
+  it('andere Akte mit derselben Adresse und Werbesperre → 409, nichts gesendet, keine Adresse in der Antwort', async () => {
+    await zweite({ werbesperre: { seit: '2026-11-01', grund: 'Abmeldung' } });
+    const r = await ss.vorlageSenden({ person: 'pia', kontaktId: 'c-erika-01', vorlageId: 11 });
+    expect(r).toMatchObject({ ok: false, status: 409 });
+    if (!r.ok) { expect(r.fehler).toMatch(/Werbesperre/); expect(r.fehler).not.toContain('@'); }
+    expect(aufrufe.filter(a => a.pfad === '/smtp/email')).toHaveLength(0);
+  });
+  it('andere Akte mit derselben Adresse und Art. 18 → 409 (eingeschränkt)', async () => {
+    await zweite({ eingeschraenkt: { seit: '2026-11-01', grund: 'Antrag', von: 'pia' } });
+    expect(await ss.vorlageSenden({ person: 'pia', kontaktId: 'c-erika-01', vorlageId: 11 })).toMatchObject({ ok: false, status: 409, eingeschraenkt: true });
+    expect(aufrufe.filter(a => a.pfad === '/smtp/email')).toHaveLength(0);
+  });
+  it('Adresse auf der Sperrliste (Abmeldung ohne Akte) → 409; eine gleichnamige gesperrte Person sperrt NICHT', async () => {
+    const { sperren } = await import('@/lib/crm/sperrliste');
+    await sperren([{ vorname: 'Erika', nachname: 'Probe', email: 'jemand-anders@example.invalid' }], 'werbesperre', '2026-11-01');
+    expect(await ss.vorlageSenden({ person: 'pia', kontaktId: 'c-erika-01', vorlageId: 11 })).toMatchObject({ ok: true });
+    await sperren([{ email: 'c-erika-01@example.invalid' }], 'werbesperre', '2026-11-14');
+    const r = await ss.vorlageSenden({ person: 'pia', kontaktId: 'c-erika-01', vorlageId: 11 });
+    expect(r).toMatchObject({ ok: false, status: 409 });
+    if (!r.ok) expect(r.fehler).toMatch(/Sperrliste/);
+    expect(aufrufe.filter(a => a.pfad === '/smtp/email')).toHaveLength(1);
+  });
+});

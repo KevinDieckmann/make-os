@@ -6,6 +6,8 @@
 //   · Brevo eingerichtet und `BREVO_SCHREIBEN=1` (sonst 409 mit Satz)
 //   · Vorlage gemerkt und in Brevo aktiv (sonst 409 „in Brevo inaktiv — dort aktivieren“); Name mit „Anwalt“ → `anwaltBestaetigt` Pflicht (409)
 //   · Kontakt: Art. 18 (409, `EINGESCHRAENKT_FEHLER`), Werbesperre (409), Mail-Ampel rot (409 mit Grund), eine Adresse
+//   · Die ZIELADRESSE (14.11., Sackgassen): trägt eine ANDERE Akte dieselbe Adresse mit Werbesperre oder Art. 18, oder steht die Adresse auf der
+//     Sperrliste (Abmeldung/Spam ohne Akte, Löschung) → 409. Die Sperre gilt der Adresse, nicht nur der einen Akte (`zielAdresseGesperrt`).
 //   · Platzhalter-Werte nur für Platzhalter der Vorlage (400/413-artig, nie kürzen)
 //   · Stundenbudget aller Schreibaufrufe (lib/brevo/schreibbudget.ts über `brevoSchreiben`) — voll → 429, nichts gesendet
 //   · Doppelklick: die Route läuft über `einmalig` (anfrageId); dazu hier ein Riegel je Kontakt+Vorlage während des Laufs
@@ -22,6 +24,8 @@ import { kanalStatus, type KanalStatus } from '@/lib/crm/recht';
 import { ladeCrm } from '@/lib/crm/speicher';
 import { OFFENE_STUFEN } from '@/lib/crm/pipeline';
 import { aendereKontakte } from '@/lib/crm/kartei-schreiben';
+import { alleAdressen } from '@/lib/crm/emails';
+import { sperrlisteLaden, sperrTreffer } from '@/lib/crm/sperrliste';
 import { wendeAktivitaetAn, type Kontakt } from '@/lib/make-one/crm';
 import { localDay, tagePlus } from '@/lib/zeit';
 
@@ -68,10 +72,28 @@ export async function sendenPruefen(o: { kontaktId: unknown; vorlageId: unknown;
   });
   if (ampel.farbe === 'rot') return nein(409, `Mail-Ampel rot: ${ampel.grund} — nichts gesendet.`);
   if (!kontakt.email || !ADRESSE.test(kontakt.email.trim())) return nein(409, 'Der Kontakt hat keine gültige E-Mail-Adresse.');
+  const gesperrt = await zielAdresseGesperrt(kontakt);
+  if (gesperrt) return nein(409, gesperrt, gesperrt === EINGESCHRAENKT_FEHLER ? { eingeschraenkt: true } : {});
   // Vorbelegt aus der Akte (Vorname, Nachname, Firma …), was die Person eingibt, gewinnt.
   const firma = kontakt.firmaId ? crm.firmen.find(f => f.id === kontakt.firmaId)?.name : kontakt.firma;
   const params = { ...paramsVorbelegen(vorlage, { vorname: kontakt.vorname, nachname: kontakt.nachname, firma: firma ?? undefined }), ...p.params };
   return { ok: true, kontakt, vorlage, params, ampel };
+}
+
+/**
+ * Gilt für die Zieladresse eine Sperre, die NICHT an dieser Akte steht? Andere Akten mit derselben Adresse (ganze Kartei, auch Art. 18) und die
+ * Sperrliste (Fingerabdrücke, auch ohne Akte). Antwort nur als Satz — nie die Adresse oder die andere Akte.
+ */
+async function zielAdresseGesperrt(kontakt: Kontakt): Promise<string | null> {
+  const adressen = new Set(alleAdressen(kontakt));
+  const andere = (await kontakteFuerVerarbeitung({ mitEingeschraenkten: true }))
+    .filter(k => k.id !== kontakt.id && alleAdressen(k).some(a => adressen.has(a)));
+  if (andere.some(k => k.eingeschraenkt)) return EINGESCHRAENKT_FEHLER;
+  if (andere.some(k => k.werbesperre)) return 'Für diese Adresse gilt eine Werbesperre (an einer anderen Akte mit derselben Adresse) — nichts gesendet.';
+  // Nur über die Adressen (nicht Name/Firma — sonst sperrt eine gleichnamige Person die andere).
+  const sperre = await sperrlisteLaden();
+  if ([...adressen].some(email => sperrTreffer(sperre, { email }))) return 'Diese Adresse steht auf der Sperrliste (Abmeldung, Spam-Meldung oder Löschung) — nichts gesendet.';
+  return null;
 }
 
 /** Senden (nach der Rückfrage im Browser). `person` = Speichername der Sitzung — er steht als `von` an der Aktivität. */
