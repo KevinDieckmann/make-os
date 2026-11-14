@@ -234,34 +234,35 @@ async function vorbereiten(o: Pick<BelegSendenEingabe, 'art' | 'id' | 'person' |
   if (mitAdresse.some(x => x.eingeschraenkt)) throw new BelegFehler(`${EINGESCHRAENKT_FEHLER} (eine Person mit dieser Adresse) — nichts gesendet.`, 409, { grund: 'eingeschraenkt', eingeschraenkt: true });
   const werbesperre = mitAdresse.some(x => !!x.werbesperre) || !!k.werbesperre;
 
-  const { kontoFuerSpeicher } = await import('@/lib/zugang/konten');
-  const konto = await kontoFuerSpeicher(o.person).catch(() => undefined);
-  const mail = await mailFuer(b, k, o.haushalt, konto?.name);
+  const mail = await mailFuer(b, k, o.haushalt);
   const { pruefeEmpfaenger } = await import('@/lib/gmail/senden');
   const pr = await pruefeEmpfaenger([an.toLowerCase()], mail.text);
   return { b, kontakt: k, an, adressen, mail, werbesperre, woerter: pr.woerter, rot: pr.hinweise.length > 0 };
 }
 
-/** Betreff + Text — fest aus MAKE OS, nichts vom Aufrufer. Angebot: Begleit-Mail + Datenschutzhinweis (ohne vollständigen Hinweis 409). */
-async function mailFuer(b: Beleg, k: Kontakt, haushalt: string, personName?: string): Promise<{ betreff: string; text: string }> {
+/**
+ * Betreff + Text — fest aus MAKE OS, nichts vom Aufrufer. Angebot: Begleit-Mail + Datenschutzhinweis (ohne vollständigen Hinweis 409).
+ * Unterschrift (P5, 14.11., Kevin: „Nur MAKE Innovation für sie“): IMMER `BELEG_ABSENDER_NAME` (= `UG_NAME` aus lib/einheiten.ts) — für alle
+ * Gesellschaften und jede sendende Person; nie ein Personenname, nie die Firmierung der Gesellschaft des Belegs (die steht im PDF).
+ */
+async function mailFuer(b: Beleg, k: Kontakt, haushalt: string): Promise<{ betreff: string; text: string }> {
   if (b.art === 'vertrag') {
     const { vertraegeLaden } = await import('@/lib/vertraege/server');
     const { vertragMailVorgabe } = await import('@/lib/vertraege/versand');
     const v = (await vertraegeLaden(haushalt)).find(x => x.id === b.id)!;
-    return vertragMailVorgabe(v);
+    return vertragMailVorgabe(v, BELEG_ABSENDER_NAME);
   }
-  const [{ ladeCrm }, { gesellschaftenLaden }, { mitVorgaben }, { mailVorlage, produktTexteFuer }, { datenschutzAngabenAus }, { datenschutzZeilen }, { verantwortlicherLaden }, { localDay }] = await Promise.all([
-    import('@/lib/crm/speicher'), import('@/lib/crm/angebot-server'), import('@/lib/crm/gesellschaften'), import('@/lib/crm/angebote'),
+  const [{ ladeCrm }, { mailVorlage, produktTexteFuer }, { datenschutzAngabenAus }, { datenschutzZeilen }, { verantwortlicherLaden }, { localDay }] = await Promise.all([
+    import('@/lib/crm/speicher'), import('@/lib/crm/angebote'),
     import('@/lib/crm/netzwerken-recht'), import('@/lib/crm/formulare'), import('@/lib/datenschutz/einrichtung-server'), import('@/lib/zeit'),
   ]);
   const crm = await ladeCrm();
   const a = (crm.angebote ?? []).find(x => x.id === b.id)!;
   const ds = datenschutzAngabenAus((await verantwortlicherLaden()).v);
   if (ds.fehlt) throw new BelegFehler('Datenschutzhinweis unvollständig (Einstellungen › Datenschutz) — nichts gesendet.', 409, { grund: 'datenschutz' });
-  const g = (await gesellschaftenLaden(haushalt)).find(x => x.id === a.gesellschaft) ?? { id: a.gesellschaft };
   const firma = (a.firmaId ? crm.firmen.find(f => f.id === a.firmaId)?.name : undefined) ?? a.empfaenger?.firma;
   const du = k.anrede === 'Du';
-  const m = mailVorlage({ anrede: du ? 'Du' : 'Sie', vorname: k.vorname, nachname: k.nachname, ...(firma ? { firma } : {}), titel: a.titel, nummer: a.nummer, gueltigBis: a.gueltigBis, absender: mitVorgaben(g).name, heute: localDay(), ...(personName ? { person: personName } : {}) }, produktTexteFuer(a, crm.leistungen));
+  const m = mailVorlage({ anrede: du ? 'Du' : 'Sie', vorname: k.vorname, nachname: k.nachname, ...(firma ? { firma } : {}), titel: a.titel, nummer: a.nummer, gueltigBis: a.gueltigBis, absender: BELEG_ABSENDER_NAME, heute: localDay() }, produktTexteFuer(a, crm.leistungen));
   return { betreff: m.betreff, text: `${m.text}\n\n--\n${datenschutzZeilen(ds, du)}` };
 }
 

@@ -24,11 +24,12 @@ const ZUM_SENDEN: readonly Vertrag['status'][] = ['fertig', 'versendet'];
 export const vertragVermerkKopf = (nummer: string) => `Vertrag ${nummer} versendet`;
 
 /** Text der Begleit-Mail (Vorgabe im Dialog; die Person kann ihn ändern). */
-export function vertragMailVorgabe(v: Pick<Vertrag, 'titel' | 'nummer' | 'anrede' | 'absender'>): { betreff: string; text: string } {
+/** `unterschrift` (P5, 14.11.): Brevo-Belege unterschreiben einheitlich mit `UG_NAME` (lib/brevo/beleg-senden.ts); ohne = Firmierung des Vertrags. */
+export function vertragMailVorgabe(v: Pick<Vertrag, 'titel' | 'nummer' | 'anrede' | 'absender'>, unterschrift?: string): { betreff: string; text: string } {
   const du = v.anrede === 'Du';
   return {
     betreff: `${v.titel} ${v.nummer ?? ''}`.trim(),
-    text: `${du ? 'Hallo' : 'Guten Tag'},\n\nanbei ${du ? 'dein' : 'Ihr'} Vertrag ${v.nummer ?? ''} zur Unterschrift.\n\nViele Grüße\n${v.absender?.firmierung ?? ''}`,
+    text: `${du ? 'Hallo' : 'Guten Tag'},\n\nanbei ${du ? 'dein' : 'Ihr'} Vertrag ${v.nummer ?? ''} zur Unterschrift.\n\nViele Grüße\n${unterschrift ?? v.absender?.firmierung ?? ''}`,
   };
 }
 

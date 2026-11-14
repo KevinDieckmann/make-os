@@ -6,7 +6,7 @@
 // Werbesperre, Grenzen) wie ein Klick in der Markttraktion. Antworten tragen nur Whitelist-Felder (nie Absender-Schnappschuss, nie Deal/Mandat
 // außerhalb der Sicht, nie Beträge außer denen der eigenen Angebote); jeder weitergereichte Text läuft durch `ohneFremdeNamen`.
 //
-// GET  → { angebote, vertraege, katalog je Gesellschaft, namen } · ?pdf=<angebotId> → das gestellte PDF (nur in der Sicht)
+// GET  → { angebote, vertraege, fertigstellen (je Entwurf team|inhaber), probelauf (nur eigene Gesellschaften), katalog je Gesellschaft, namen } · ?pdf=<angebotId> → das gestellte PDF (nur in der Sicht)
 // POST → { aktion }:
 //   speichern            { id?, stand?, felder, produkt?: { leistungId, optionIds? } } → Entwurf (Kontakt/Firma/Gesellschaft der Sicht; Produkt nur aus dem Katalog)
 //   freigabe-anfragen    { id, stand }   → hält die Abweichungen + Fingerabdruck fest, EINE Glocke an die Inhaber (ohne Beträge)
@@ -15,6 +15,11 @@
 //   angenommen           { id, stand }   → angenommen (Deal gewonnen, Vertragsentwurf entsteht wie bisher)
 //   abgelehnt            { id, stand, grund } → abgelehnt (Grund Pflicht)
 //   vertrag-brevo-vorschau|vertrag-brevo-senden { id, an?, anfrageId, … } → fertigen Vertrag (Entwurf aus einem angenommenen Angebot) über Brevo
+//   vertrag-fertigstellen { id, stand, trotzdemWerbesperre? } → Vertrag fertigstellen (P5, 14.11., Kevin: „der Vertrag muss direkt sauber rausgehen“) —
+//                        NUR, wenn er aus einem ANGENOMMENEN Angebot der Sicht kommt, das dem Katalog entspricht (Listenpreis) oder eine gültige Freigabe
+//                        trägt, und die Vorlage keine Warnung hat (geprüfte Vorlage, kein abweichender Paragraph). Sonst bleibt das Fertigstellen bei
+//                        den Inhabern (409 `inhaber`, EINE Glocke). Art. 18 → 409 gesperrt; Werbesperre → Rückfrage (409 `werbesperre`).
+//   multipart { aktion: vertrag-unterschrift, id, stand, am?, datei (PDF ≤ 15 MB) } → unterschriebenen Vertrag hochladen (nur in der Sicht)
 // Freigaben ENTSCHEIDEN gibt es hier nicht — nur /api/crm/angebot `freigabe-entscheiden` (Inhaber bzw. volles Mitglied per Sitzung).
 // Nur per Sitzung — der Dienstweg (ZOE, Takt, Skripte) bekommt 403. Unsichtbares → 403/404 ohne Namen.
 
@@ -129,13 +134,20 @@ export async function GET(req: Request) {
   }
   const angebote = angeboteFuerTeam(l.crm.angebote ?? [], l.u).map(a => teamSicht(l, a));
   const { vertraegeLaden, mitStand: vertragMitStand } = await import('@/lib/vertraege/server');
-  const vertraege = vertraegeFuerTeam((await vertraegeLaden(t.haushalt)).map(vertragMitStand), l.u);
+  const alleVertraege = await vertraegeLaden(t.haushalt);
+  const vertraege = vertraegeFuerTeam(alleVertraege.map(vertragMitStand), l.u);
+  // P5: je Entwurf, wer ihn fertigstellt (`team` | `inhaber`) — damit die Oberfläche „Als Nächstes“ ehrlich zeigt; nie der Grund mit Beträgen.
+  const fertigstellen = Object.fromEntries(alleVertraege.filter(v => v.status === 'entwurf' && vertragImTeam(v, l.u)).map(v => [v.id, teamDarfFertigstellen(l, v) ? 'inhaber' : 'team']));
+  // P5: Probelauf „würde an Brevo gehen“ — nur Einträge der eigenen Gesellschaften (Sperren nie).
+  const { ladeProbelauf } = await import('@/lib/brevo/aenderung-freigabe');
+  const { probeFuer } = await import('@/lib/brevo/probelauf');
+  const probelauf = probeFuer(await ladeProbelauf().catch(() => ({ eintraege: {} })), { gesellschaften: [...l.u.gesellschaften], kontakte: l.u.kontakte });
   const gesellschaften = teamGesellschaften(t.f);
   const katalog = Object.fromEntries(gesellschaften.map(g => [g, teamKatalog(l.crm.leistungen, g)]));
   const namen = await gesellschaftNamen(gesellschaften);
   leseZugriff(req, 'firmen', { anzahl: angebote.length });
   if (vertraege.length) leseZugriff(req, 'vertraege', { anzahl: vertraege.length });
-  return NextResponse.json({ ok: true, angebote, vertraege, katalog, namen }, { headers: { 'Cache-Control': 'no-store, private' } });
+  return NextResponse.json({ ok: true, angebote, vertraege, fertigstellen, probelauf, katalog, namen }, { headers: { 'Cache-Control': 'no-store, private' } });
 }
 
 /** Kennung → Anzeigename für genau diese Gesellschaften (Rückfall: die Kennung). */
@@ -161,6 +173,7 @@ export async function POST(req: Request) {
   if (t instanceof Response) return t;
   const alterBau = bauPruefen(req);
   if (alterBau) return alterBau;
+  if ((req.headers.get('content-type') ?? '').startsWith('multipart/form-data')) return unterschriftHochladen(req, t);
   let b: Record<string, unknown>;
   try { b = (await jsonBegrenzt(req, 256 * 1024)) as Record<string, unknown>; } catch (e) { return jsonZuGross(e) ?? nein(400, 'Kein gültiges JSON.'); }
   if (!b || typeof b !== 'object') return nein(400, 'Kein gültiges JSON.');
@@ -221,7 +234,7 @@ export async function POST(req: Request) {
         if (!a) return nein(404, NICHT_GEFUNDEN);
         const r = await angebotAnnehmen({ id: a.id, stand: b.stand, person: t.person, haushalt: t.haushalt, wer });
         const frisch = await laden(t);
-        return NextResponse.json({ ok: true, angebot: teamSicht(frisch, r.angebot), ...(r.vertrag.vertragId ? { vertragId: r.vertrag.vertragId } : {}), text: 'Angenommen — der Vertragsentwurf liegt bereit; die Inhaberin bzw. der Inhaber prüft ihn, dann kannst du ihn senden.' });
+        return NextResponse.json({ ok: true, angebot: teamSicht(frisch, r.angebot), ...(r.vertrag.vertragId ? { vertragId: r.vertrag.vertragId } : {}), text: 'Angenommen — der Vertragsentwurf liegt bereit. Als Nächstes: Vertrag fertigstellen und senden.' });
       }
       case 'abgelehnt': {
         const a = angebotDerSicht(l, b.id);
@@ -229,9 +242,11 @@ export async function POST(req: Request) {
         const r = await angebotAblehnen({ id: a.id, stand: b.stand, person: t.person, grund: b.grund, wiedervorlage: b.wiedervorlage, wer });
         return NextResponse.json({ ok: true, angebot: teamSicht(l, r.angebot) });
       }
+      case 'vertrag-fertigstellen': return await vertragFertig(t, l, b, wer);
+      case 'vertrag-unterschrift': return nein(415, 'Die Unterschrift als multipart/form-data hochladen (aktion, id, stand, datei).');
       case 'freigabe-entscheiden': return nein(403, 'Team-Konten entscheiden keine Freigaben — das macht die Inhaberin bzw. der Inhaber.');
       case 'loeschen': return nein(403, 'Löschen gibt es für Team-Konten nicht.');
-      default: return nein(400, 'aktion: speichern, freigabe-anfragen, stellen, brevo-vorschau, brevo-senden, angenommen, abgelehnt, vertrag-brevo-vorschau oder vertrag-brevo-senden.');
+      default: return nein(400, 'aktion: speichern, freigabe-anfragen, stellen, brevo-vorschau, brevo-senden, angenommen, abgelehnt, vertrag-fertigstellen, vertrag-brevo-vorschau, vertrag-brevo-senden oder vertrag-unterschrift.');
     }
   } catch (e) { return ausFehler(e, l.namen); }
 }
@@ -293,4 +308,89 @@ async function speichern(t: { person: string; haushalt: string }, l: Lage, b: Re
   }
   const a = await angebotSpeichern({ ...(alt ? { id: alt.id } : {}), felder, stand: b.stand, person: t.person, haushalt: t.haushalt, wer });
   return NextResponse.json({ ok: true, angebot: teamSicht(l, a) });
+}
+
+// ── Vertrag fertigstellen und Unterschrift (P5) ──────────────────────────────────────────────────────────────────────────────────────────
+
+const INHABER_TEXT = 'Diesen Vertrag stellen die Inhaberin bzw. der Inhaber fertig — sie haben eine Nachricht bekommen. Nichts fertiggestellt.';
+
+/**
+ * Darf ein Team-Konto diesen Vertrags-Entwurf fertigstellen? (rein über die Lage) — `null` = ja, sonst der Grund für die Inhaber.
+ * Regel: Entwurf aus einem angenommenen Angebot der Sicht; das Angebot entspricht dem Katalog oder trägt eine gültige Freigabe.
+ */
+function teamDarfFertigstellen(l: Lage, v: { angebotId?: string; status: string }): string | null {
+  if (v.status !== 'entwurf') return null;
+  if (!v.angebotId) return 'Der Vertrag kommt nicht aus einem Angebot.';
+  const a = angebotDerSicht(l, v.angebotId);
+  if (!a || a.status !== 'angenommen') return 'Das Angebot zum Vertrag ist (noch) nicht angenommen.';
+  const abw = teamAngebotPruefen(a, l.crm.leistungen, ctxFuer(l, String(a.gesellschaft)));
+  if (abw.length && !freigabeGilt(a)) return 'Das Angebot weicht vom Katalog ab und hat keine gültige Freigabe.';
+  return null;
+}
+
+async function inhaberUebernehmen(t: { person: string }, v: { id: string }, grund: string): Promise<Response> {
+  const { anInhaber } = await import('@/lib/crm/team-inhaber');
+  await anInhaber({ titel: 'Ein Team-Vertrag wartet auf Fertigstellung', link: WEG.vertrag({ vertragId: v.id }), bezug: `vf-${v.id}`.slice(0, 80), von: t.person }).catch(() => 0);
+  return nein(409, INHABER_TEXT, { grund: 'inhaber', warum: grund });
+}
+
+/** Art. 18: die Person ist eingeschränkt — Sicht fehlt in `l.kartei` (kontakteFuerVerarbeitung), deshalb die volle Kartei nur für diese Prüfung. */
+async function eingeschraenkt(kontaktId: string | undefined): Promise<boolean> {
+  if (!kontaktId) return false;
+  const alle = await kontakteFuerVerarbeitung({ mitEingeschraenkten: true }).catch(() => [] as Kontakt[]);
+  return !!alle.find(k => k.id === kontaktId)?.eingeschraenkt;
+}
+const GESPERRT = 'Die Verarbeitung dieser Person ist eingeschränkt (Art. 18 DSGVO) — kein Vertrag, kein Versand. Nichts fertiggestellt.';
+
+async function vertragFertig(t: { person: string; f: OperativeFreigabe; haushalt: string }, l: Lage, b: Record<string, unknown>, wer: ReturnType<typeof werAus>): Promise<Response> {
+  const { vertraegeLaden, vertragFertigstellen, mitStand: vertragMitStand } = await import('@/lib/vertraege/server');
+  const v = (await vertraegeLaden(t.haushalt)).find(x => x.id === b.id);
+  if (!v || !l.u.gesellschaften.has(String(v.gesellschaft))) return nein(404, NICHT_GEFUNDEN);
+  if (await eingeschraenkt(v.kontaktId)) return nein(409, GESPERRT, { grund: 'eingeschraenkt' });
+  if (!vertragImTeam(v, l.u)) return nein(404, NICHT_GEFUNDEN);
+  if (v.status !== 'entwurf') return nein(409, `Schon fertiggestellt (${v.nummer ?? v.status}).`, { neuLaden: true });
+  if (vertragMitStand(v).stand !== b.stand) return nein(409, 'Wurde inzwischen geändert — neu geladen, bitte noch einmal.', { neuLaden: true });
+  const nicht = teamDarfFertigstellen(l, v);
+  if (nicht) return inhaberUebernehmen(t, v, nicht);
+  const k = l.kartei.find(x => x.id === v.kontaktId);
+  if (k?.werbesperre && b.trotzdemWerbesperre !== true) {
+    return nein(409, 'Für diese Person ist eine Werbesperre vermerkt. Ein Vertrag zu einem angenommenen Angebot ist keine Werbung — trotzdem fertigstellen?', { grund: 'werbesperre' });
+  }
+  try {
+    // Nie `trotzdem` vom Team-Konto: eine Warnung der Vorlage (ungeprüft, abweichende Paragraphen) entscheiden die Inhaber.
+    const r = await vertragFertigstellen({ haushalt: t.haushalt, person: t.person, id: v.id, stand: b.stand, wer });
+    const [neu] = vertraegeFuerTeam([vertragMitStand(r.vertrag)], l.u);
+    return NextResponse.json({ ok: true, vertrag: neu, text: 'Fertiggestellt — als Nächstes: Mail-Vorschau ansehen und den Vertrag senden.' });
+  } catch (e) {
+    if ((e as { extra?: { grund?: string } })?.extra?.grund === 'warnung') return inhaberUebernehmen(t, v, 'Die Vorlage braucht eine Bestätigung.');
+    throw e;
+  }
+}
+
+const UNTERSCHRIFT_MAX = 15 * 1024 * 1024;
+
+/** Unterschriebenen Vertrag hochladen (multipart) — derselbe Server-Weg wie unter Vertrieb › Verträge, aber nur in der Sicht des Team-Kontos. */
+async function unterschriftHochladen(req: Request, t: { person: string; f: OperativeFreigabe; haushalt: string }): Promise<Response> {
+  const art = req.headers.get('content-type') ?? '';
+  const { begrenztLesen } = await import('@/lib/dateien/begrenzt-lesen');
+  const roh = await begrenztLesen(req, UNTERSCHRIFT_MAX + 64 * 1024);
+  if (!roh) return nein(413, 'Datei zu groß (höchstens 15 MB).');
+  let form: FormData;
+  try { form = await new Response(new Uint8Array(roh), { headers: { 'content-type': art } }).formData(); } catch { return nein(400, 'Upload nicht lesbar.'); }
+  if (form.get('aktion') !== 'vertrag-unterschrift') return nein(400, 'aktion: vertrag-unterschrift (als multipart).');
+  const datei = form.get('datei');
+  if (!datei || typeof datei === 'string' || !datei.size) return nein(400, 'Datei fehlt.');
+  const l = await laden(t);
+  const { vertraegeLaden, vertragUnterschrieben, mitStand: vertragMitStand } = await import('@/lib/vertraege/server');
+  const id = String(form.get('id') ?? '');
+  const v = (await vertraegeLaden(t.haushalt)).find(x => x.id === id);
+  if (!v || !vertragImTeam(v, l.u)) return nein(404, NICHT_GEFUNDEN);
+  try {
+    const r = await vertragUnterschrieben({
+      haushalt: t.haushalt, person: t.person, id: v.id, stand: String(form.get('stand') ?? ''), am: form.get('am') ?? undefined,
+      datei: { bytes: Buffer.from(await datei.arrayBuffer()), name: datei.name || 'Vertrag unterschrieben.pdf' }, wer: werAus(req),
+    });
+    const [neu] = vertraegeFuerTeam([vertragMitStand(r.vertrag)], l.u);
+    return NextResponse.json({ ok: true, vertrag: neu, hinweise: r.hinweise.map(h => ohneFremdeNamen(h, l.namen)), text: 'Unterschrieben abgelegt — der Abschluss ist komplett.' });
+  } catch (e) { return ausFehler(e, l.namen); }
 }
