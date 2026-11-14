@@ -613,7 +613,7 @@ async function antwortSetzen(p: { id: string; stand?: unknown; person: string; w
  * `mandatAusAngebotAutomatisch` das Mandat über denselben Bau wie „Mandat anlegen“ an und trägt die Posten in den Liquiplan ein (nur Business). `automatik`
  * sagt, was geschah (bzw. warum nicht) — die Oberfläche zeigt „Mandat angelegt · im Liquiplan eingetragen · Rückgängig“.
  */
-export async function angebotAnnehmen(p: { id: string; stand?: unknown; person: string; wer?: Wer; jetzt?: Date }) {
+export async function angebotAnnehmen(p: { id: string; stand?: unknown; person: string; haushalt?: string; wer?: Wer; jetzt?: Date }) {
   let r = await antwortSetzen(p, 'angenommen');
   // Ohne (lebenden) Deal (02.11., Prüfung C): das Stellen konnte keinen anlegen, oder er wurde gelöscht — dann entsteht er JETZT über den EINEN Weg
   // (`dealAnlegen`, feste Kennung `ch-<angebot>`, idempotent) und wird gewonnen; sonst bliebe die Annahme ohne Gewinn und ohne Mandat.
@@ -622,7 +622,12 @@ export async function angebotAnnehmen(p: { id: string; stand?: unknown; person: 
   else if (ohne.fehler) r = { ...r, dealFehler: ohne.fehler };
   const { mandatAusAngebotAutomatisch } = await import('./mandat-automatik-server');
   const automatik = await mandatAusAngebotAutomatisch({ angebotId: r.angebot.id, person: p.person, wer: p.wer, jetzt: p.jetzt });
-  return { ...r, ...(automatik ? { automatik } : {}) };
+  // 14.11. (Kevin): angenommen → EIN Vertragsentwurf (feste Kennung, idempotent) + Follow-up „Vertrag prüfen und senden“ — wirft nie.
+  const { vertragEntwurfAusAngebot } = await import('@/lib/vertraege/aus-angebot');
+  const { karteiHaushalt } = await import('./sperrliste');
+  const haushalt: string = p.haushalt ?? await karteiHaushalt();
+  const vertrag = await vertragEntwurfAusAngebot({ angebotId: r.angebot.id, haushalt, person: p.person, ...(p.wer ? { wer: p.wer } : {}), ...(p.jetzt ? { jetzt: p.jetzt } : {}) });
+  return { ...r, ...(automatik ? { automatik } : {}), vertrag };
 }
 
 /** Feste Kennung des Deals, den „angenommen“ für ein Angebot ohne Deal anlegt. */

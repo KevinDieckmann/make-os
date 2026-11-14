@@ -246,7 +246,20 @@ async function vorbelegung(q: { angebotId?: unknown; dealId?: unknown; mandatId?
   return raus;
 }
 
-export async function vertragAnlegen(p: { haushalt: string; person: string; vorlageId: unknown; gesellschaft?: unknown; vorbelegung?: Record<string, unknown>; wer?: Wer; jetzt?: Date }): Promise<Vertrag> {
+/**
+ * Einen Vertrag aus einer Vorlage anlegen. `id` (14.11., Entwurf nach „angenommen“): feste Kennung — gibt es sie schon ODER schon einen Vertrag zu
+ * demselben Angebot, wird nichts geschrieben und der vorhandene geliefert (`schonDa` am Ergebnis über `vertragAnlegenIdempotent`).
+ */
+export async function vertragAnlegen(p: { haushalt: string; person: string; vorlageId: unknown; gesellschaft?: unknown; vorbelegung?: Record<string, unknown>; id?: string; wer?: Wer; jetzt?: Date }): Promise<Vertrag> {
+  return (await vertragAnlegenIdempotent(p)).vertrag;
+}
+
+export async function vertragAnlegenIdempotent(p: { haushalt: string; person: string; vorlageId: unknown; gesellschaft?: unknown; vorbelegung?: Record<string, unknown>; id?: string; wer?: Wer; jetzt?: Date }): Promise<{ vertrag: Vertrag; schonDa: boolean }> {
+  if (p.id !== undefined && !/^vtr-[a-z0-9-]{4,60}$/.test(p.id)) throw new VertragFehler('Kennung vtr-….', 400);
+  if (p.id) {
+    const da = (await vertraegeLaden(p.haushalt)).find(x => x.id === p.id || (typeof p.vorbelegung?.angebotId === 'string' && x.angebotId === p.vorbelegung.angebotId));
+    if (da) return { vertrag: da, schonDa: true };
+  }
   const jetzt = p.jetzt ?? new Date();
   const d = await vorlagenLaden(p.haushalt);
   const vorlage = d.vorlagen.find(v => v.id === p.vorlageId);
@@ -255,16 +268,20 @@ export async function vertragAnlegen(p: { haushalt: string; person: string; vorl
   const vb = await vorbelegung(p.vorbelegung ?? {});
   const gesellschaft = gesellschaftAus(p.gesellschaft ?? vb.gesellschaft ?? (await (await import('@/lib/gesellschaften/server')).absenderVorgabe(p.haushalt)));
   const { gesellschaft: _g, ...rest } = vb;
-  const v = vertragAusVorlage(vorlage, { id: neueKennung('vtr'), gesellschaft, jetzt: jetzt.toISOString(), person: p.person, heute: localDay(jetzt), vorbelegung: rest });
+  const v = vertragAusVorlage(vorlage, { id: p.id ?? neueKennung('vtr'), gesellschaft, jetzt: jetzt.toISOString(), person: p.person, heute: localDay(jetzt), vorbelegung: rest });
   let vorher: VertraegeDatei | null = null;
+  const fund: { da?: Vertrag } = {};
   const nachher = await updateJson<VertraegeDatei>(vertraegeName(p.haushalt), cur => {
     vorher = cur;
     const l = cur?.vertraege ?? [];
+    // Feste Kennung: in der Sperre noch einmal — zwei gleichzeitige „angenommen“ legen nie zwei Entwürfe an.
+    if (p.id) { fund.da = l.find(x => x.id === p.id || (!!v.angebotId && x.angebotId === v.angebotId)); if (fund.da) return cur ?? { vertraege: [] }; }
     if (l.length >= VERTRAG_GRENZEN.vertraege) throw new VertragFehler(`Höchstens ${VERTRAG_GRENZEN.vertraege} Verträge.`, 413);
     return { vertraege: [...l, v] };
   });
+  if (fund.da) return { vertrag: fund.da, schonDa: true };
   await protokolliereBestand(vertraegeName(p.haushalt), vorher, nachher, p.wer ?? { art: 'person', person: p.person });
-  return v;
+  return { vertrag: v, schonDa: false };
 }
 
 export function vertragSpeichern(p: { haushalt: string; person: string; id: string; felder: Record<string, unknown>; stand: unknown; wer?: Wer; jetzt?: Date }): Promise<Vertrag> {

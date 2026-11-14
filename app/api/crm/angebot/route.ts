@@ -4,7 +4,8 @@
 // POST { aktion, … }:
 //   speichern  { id?, felder, stand? }      → Entwurf anlegen/ändern (Stand/409, Grenzen 413)
 //   stellen    { id, stand, nachfassenAm? } → Nummer, PDF in die Ablage, Deal/Follow-up/Aktivität (409 bei Sperre)
-//   annehmen   { id, stand }                → Deal gewonnen; seit 29.10. Mandat + Liquiplan automatisch (`automatik`, mit Rückgängig)
+//   annehmen   { id, stand }                → Deal gewonnen; seit 29.10. Mandat + Liquiplan automatisch (`automatik`, mit Rückgängig);
+//                                           seit 14.11. EIN Vertragsentwurf + Follow-up „Vertrag prüfen und senden“ (`vertrag`)
 //   mandat-zurueck { id }                   → Rückgängig der Automatik (nur ohne Rechnung/Fall; nie Dienstweg)
 //   ablehnen   { id, stand, grund, wiedervorlage? } → Deal verloren mit Grund (Grund Pflicht); zeitbezogener Grund → Wiedervorlage am Lead (+90 T., leer = keine)
 //   version    { id }                       → neue Fassung als Entwurf mit Bezug
@@ -106,8 +107,8 @@ export async function POST(req: Request) {
         return NextResponse.json({ ok: true, ...r });
       }
       case 'annehmen': {
-        const r = await angebotAnnehmen({ id, stand: b.stand, person, wer });
-        return NextResponse.json({ ok: true, angebot: mitStand(r.angebot), dealId: r.dealId, ...(r.dealFehler ? { hinweis: r.dealFehler } : {}), ...(r.automatik ? { automatik: r.automatik } : {}) });
+        const r = await angebotAnnehmen({ id, stand: b.stand, person, ...(h?.haushalt ? { haushalt: h.haushalt } : {}), wer });
+        return NextResponse.json({ ok: true, angebot: mitStand(r.angebot), dealId: r.dealId, ...(r.dealFehler ? { hinweis: r.dealFehler } : {}), ...(r.automatik ? { automatik: r.automatik } : {}), vertrag: r.vertrag });
       }
       case 'mandat-zurueck': {
         // 29.10. (Kreislauf Geld P2a): „Rückgängig“ der Automatik nach „angenommen“ — nur von Hand, nur ein automatisch angelegtes Mandat ohne Rechnung/Fall.
