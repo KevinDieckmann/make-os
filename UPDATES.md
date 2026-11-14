@@ -10378,3 +10378,33 @@ Die Prüfung „message-id zeigt auf gelöschten Beleg“ gibt es bewusst nicht,
 
 **Rückweg:** Der alte Stand verwirft die neuen Felder am Beleg beim nächsten Schreiben; dann fehlt nur die Anzeige. `fu-bb-…` bleibt ein normales Follow-up. Der alte Stand hält es für
 werbefähig, aber es ist ein Mail-Follow-up an eine bekannte Person, kein Versand.
+
+## 14.11. — Team-Konten: Angebot & Vertrag (Branch brevo-teamangebot)
+
+Kevin 14.11.: „Stellen + senden, Rabatt braucht Freigabe.“ Ein operatives Konto mit Modul `crm` macht für Kontakte/Firmen seiner freigegebenen
+Gesellschaften Angebote, stellt sie (Nummer + PDF) und sendet sie über Brevo (Absender MAKE Innovation). Finanzen, andere Gesellschaften, ZOE und KI
+bleiben zu.
+
+1. **Route `/api/team/angebot`** (Register `haushalt`, `OPERATIV_ROUTEN` Modul `crm`): GET = Angebote der Sicht (Whitelist `angebotFuerTeam`, nie
+   Absender-Schnappschuss/IBAN), Verträge der Sicht, Katalog je Gesellschaft (ohne Preise), `?pdf=<id>` = PDF eines eigenen gestellten Angebots.
+   POST: `speichern` (Person/Firma/Produkt nur aus der Sicht, sonst 403 ohne Namen; Deal nur ein offener Deal der Sicht, sonst „neuer Deal“; nie ein
+   Mandat) · `freigabe-anfragen` · `stellen` · `brevo-vorschau`/`brevo-senden` · `angenommen` · `abgelehnt` (Grund Pflicht) · `vertrag-brevo-vorschau`/
+   `vertrag-brevo-senden`. `freigabe-entscheiden` und `loeschen` → 403. Dienstweg → 403. Fehlertexte laufen durch `ohneFremdeNamen`.
+2. **Regeln rein** in `lib/crm/team-angebot.ts`: Katalog = aktive Produkte der Gesellschaft mit Leistungstext; frei sind Menge, wählbare Laufzeit, Titel,
+   Texte, „gültig bis“. Alles andere (Rabatt, eigener Preis, freie Position, andere Basis/USt, Zahlungsziel, Zahlweise) ist eine Abweichung (Sätze ohne
+   Beträge) → `stellen` 409 `freigabe-noetig` bzw. `freigabe-abgelehnt`.
+3. **Freigabe** `Angebot.freigabe` (nur Server; `entwurfSaeubern` übernimmt sie): Anfrage hält Abweichungen + Fingerabdruck (`freigabeFingerabdruck`:
+   Positionen ohne Kennung, Gesellschaft, Empfänger, Zahlungsziel, Zahlweise). EINE Glocke an die Inhaber („Ein Team-Angebot wartet auf Freigabe“, ohne
+   Beträge/Namen). Entscheiden NUR `POST /api/crm/angebot { aktion: 'freigabe-entscheiden', ergebnis: 'ja'|'nein', grund? }` — Inhaber oder volles
+   Mitglied per Sitzung (Dienstweg, `nurBusiness`, Team-Konto → 403). Gilt nur, solange der Fingerabdruck passt — jede spätere Änderung braucht eine neue.
+4. **Oberfläche:** Team › Kontakte & Deals › Reiter „Angebote“ (`components/os/team/TeamAngebote.tsx`: Liste, neues Angebot aus dem Katalog, Menge/
+   Rabatt, Freigabe anfragen, Stellen, `BelegBrevoSenden`, Angenommen/Abgelehnt, Verträge mit Senden ab „fertig“). Markttraktion › Angebot (Editor):
+   `FreigabeKarte` mit „Freigeben“ / „Ablehnen …“.
+5. **Verträge:** aus einem angenommenen Team-Angebot entsteht der Entwurf wie bisher (`vtr-<angebot>`, nur mit Vertragsvorlage); das Team sieht ihn,
+   fertigstellen bleibt bei den Inhabern, senden über Brevo kann das Team ab „fertig“.
+6. Tests: `tests/team-angebot.test.ts` (Sicht, 403 ohne Namen, Listenpreis stellen + Brevo, 409 bis Freigabe, Änderung danach, „nein“, Team/Dienstweg
+   entscheiden nicht, Vertragsentwurf sichtbar).
+
+**Offen:** „angenommen“ durch ein Team-Konto löst die vorhandene Automatik aus (Mandat + Liquiplan) — gewollt? Team-Konten bekommen keine Glocke zur
+Entscheidung (Meldungen an Team-Konten filtert `nurTeamMeldungen`); sie sehen sie am Angebot. **Rückweg:** nur das optionale Feld `Angebot.freigabe`
+(der alte Stand verwirft es beim nächsten Speichern des Entwurfs) und eine neue Route.

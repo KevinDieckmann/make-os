@@ -11,13 +11,16 @@ import type { TeamCrmSicht, TeamDeal, TeamKontakt, TeamFollowUp } from '@/lib/cr
 import type { TeamPowerHourKarte } from '@/lib/crm/team-powerhour';
 import { VorlageSenden } from '../crm/kontakt/VorlageSenden';
 import { MAIL_EREIGNIS_NAME } from '@/lib/brevo/vorlagen';
+import { TeamAngebote } from './TeamAngebote';
 
 type Antwort = TeamCrmSicht & { ok: boolean; namen?: Record<string, string>; fehler?: string; powerHour?: TeamPowerHourKarte[]; brevoSenden?: boolean };
-type ReiterId = 'powerhour' | 'deals' | 'kontakte' | 'firmen' | 'followups';
+type ReiterId = 'powerhour' | 'deals' | 'kontakte' | 'firmen' | 'followups' | 'angebote';
 type Offen = { art: 'deal' | 'kontakt'; id: string } | null;
 
 const REITER: { id: ReiterId; label: string }[] = [
   { id: 'powerhour', label: 'Power Hour' }, { id: 'deals', label: 'Deals' }, { id: 'kontakte', label: 'Kontakte' }, { id: 'firmen', label: 'Firmen' }, { id: 'followups', label: 'Follow-ups' },
+  // 14.11.: Angebote & Verträge (Katalog zum Listenpreis selbst stellen, Abweichungen nur nach Freigabe — /api/team/angebot).
+  { id: 'angebote', label: 'Angebote' },
 ];
 const stufeName = (s: string) => STUFEN.find(x => x.id === s)?.label ?? s;
 const name = (k: Pick<TeamKontakt, 'vorname' | 'nachname'>) => `${k.vorname} ${k.nachname}`.trim() || 'Ohne Namen';
@@ -93,6 +96,7 @@ export default function TeamCrm() {
           {reiter === 'kontakte' && <KontaktListe daten={daten} oeffne={id => setOffen({ art: 'kontakt', id })} />}
           {reiter === 'firmen' && <FirmenListe daten={daten} />}
           {reiter === 'followups' && <FollowUps liste={daten.followups.filter(f => f.status === 'offen')} daten={daten} tue={tue} />}
+          {reiter === 'angebote' && <TeamAngebote kontakte={daten.kontakte} gName={gName} />}
         </>
       )}
     </Seite>

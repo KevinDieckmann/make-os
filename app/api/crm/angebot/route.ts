@@ -14,6 +14,9 @@
 //   brevo-vorschau { id, an? }              → Rückfrage für „Über Brevo senden“ (Empfänger maskiert, Absender MAKE Innovation, Anhang, Werbesperre) — sendet nichts
 //   brevo-senden   { id, anfrageId, an?, trotzdemWerbesperre?, uwgBestaetigt?, trotzdem? } → über Brevo mit GENAU dem PDF (lib/brevo/beleg-senden.ts, 14.11.);
 //                                            nur per Klick einer Person (Dienstweg 403), einmal je anfrageId; Werbesperre/UWG → 409 Rückfrage, Art. 18 → 409
+//   freigabe-entscheiden { id, stand, ergebnis: 'ja'|'nein', grund? } → Freigabe einer Abweichung eines Team-Angebots (14.11., lib/crm/team-angebot.ts):
+//                                            nur Inhaber bzw. volles Mitglied per Sitzung — Dienstweg, „nur Business“ und Team-Konten 403; nur über eine offene
+//                                            Anfrage, deren Inhalt seitdem unverändert ist (sonst 409)
 //   gesendet   { id }                       → „Mail ist raus“: Aktivität „Angebot <Nummer> gesendet“ am Kontakt (zählt als Kontakt) — nur per
 //                                            Klick einer Person, nie der Dienstweg (08.10., Woche 2 · 3.15; beim Stellen steht nur „gestellt“)
 // GET liefert seit 31.10. `automatikZurueck` (Angebot → Mandat, „Rückgängig“ noch möglich).
@@ -35,7 +38,7 @@ import { werAus } from '@/lib/store/aenderungsprotokoll';
 import { ladeCrmMitPapierkorb } from '@/lib/crm/speicher';
 import { absenderFuerAnzeige } from '@/lib/crm/gesellschaften';
 import { absenderVorgabe } from '@/lib/gesellschaften/server';
-import { AngebotFehler, ablaufNachziehen, angebotAblage, angebotEntwurfPdf, angebotGmailEntwurf, angebotAblehnen, angebotAnnehmen, angebotGesendet, angebotLoeschen, angebotSpeichern, angebotStellen, angebotVersion, gesellschaftenLaden, mitStand } from '@/lib/crm/angebot-server';
+import { AngebotFehler, ablaufNachziehen, angebotAblage, angebotFreigabeEntscheiden, angebotEntwurfPdf, angebotGmailEntwurf, angebotAblehnen, angebotAnnehmen, angebotGesendet, angebotLoeschen, angebotSpeichern, angebotStellen, angebotVersion, gesellschaftenLaden, mitStand } from '@/lib/crm/angebot-server';
 import { istDienst } from '@/lib/zugang/dienst';
 
 export const runtime = 'nodejs';
@@ -147,6 +150,17 @@ export async function POST(req: Request) {
           : await brevoBelegSenden({ art: 'angebot', id, person: h.person, haushalt: h.haushalt, anfrageId: m.anfrageId, an: m.an, trotzdemWerbesperre: m.trotzdemWerbesperre === true, uwgBestaetigt: m.uwgBestaetigt === true, trotzdem: m.trotzdem === true, wer });
         return NextResponse.json(r.body, { status: r.status });
       }
+      case 'freigabe-entscheiden': {
+        if (istDienst(req)) return fehler('Eine Freigabe erteilt nur ein Mensch per Klick — nicht der Dienstweg.', 403);
+        if (!h || h.nurBusiness) return fehler('Freigaben erteilt nur die Inhaberin bzw. der Inhaber oder ein volles Mitglied.', 403);
+        const { freigabeAus } = await import('@/lib/zugang/freigabe-server');
+        if (await freigabeAus(req)) return fehler('Team-Konten entscheiden keine Freigaben.', 403);
+        const m = b as { ergebnis?: unknown };
+        if (m.ergebnis !== 'ja' && m.ergebnis !== 'nein') return fehler('ergebnis: ja oder nein.', 400);
+        const { freigabeFingerabdruck } = await import('@/lib/crm/team-angebot');
+        const a = await angebotFreigabeEntscheiden({ id, stand: b.stand, person, ergebnis: m.ergebnis, ...(typeof b.grund === 'string' ? { grund: b.grund } : {}), fingerabdruck: freigabeFingerabdruck, wer });
+        return NextResponse.json({ ok: true, angebot: mitStand(a), text: m.ergebnis === 'ja' ? 'Freigegeben — das Team kann genau diesen Stand stellen.' : 'Abgelehnt — das Team sieht es am Angebot.' });
+      }
       case 'gesendet': {
         if (istDienst(req)) return fehler('„Gesendet“ vermerkt nur ein Mensch per Klick — nicht der Dienstweg.', 403);
         const r = await angebotGesendet({ id, person, wer });
@@ -169,7 +183,7 @@ export async function POST(req: Request) {
         const r = await angebotGmailEntwurf({ id, person: h.person, haushalt: h.haushalt, an: m.an, betreff: m.betreff, text: m.text });
         return NextResponse.json({ ok: true, ...r, text: `Die Mail mit dem PDF liegt als Entwurf in deinem Gmail (${r.von}) — dort öffnen und senden.` });
       }
-      default: return fehler('aktion: speichern, stellen, annehmen, mandat-zurueck, ablehnen, version, ablage, gesendet, brevo-vorschau, brevo-senden, entwurf-pdf, gmail-entwurf oder loeschen.', 400);
+      default: return fehler('aktion: speichern, stellen, annehmen, mandat-zurueck, ablehnen, version, ablage, freigabe-entscheiden, gesendet, brevo-vorschau, brevo-senden, entwurf-pdf, gmail-entwurf oder loeschen.', 400);
     }
   } catch (e) { return ausFehler(e); }
 }
