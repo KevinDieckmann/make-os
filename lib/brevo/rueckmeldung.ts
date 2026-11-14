@@ -13,13 +13,16 @@
 //     (die Form steht nicht in der Doku) — wir nehmen Objekt ODER Array.
 //   · Anmeldung: https://developers.brevo.com/docs/secured-webhooks — „bearer“ (Annahme: als Kopf `Authorization: Bearer …`, der genaue Kopf
 //     ist nicht beschrieben) oder eigene Köpfe über `headers` (belegt). Wir nehmen beides: `Authorization: Bearer <t>` ODER `X-Make-Brevo-Token: <t>`.
-// Was NIE gespeichert wird: Betreff, Link-Adressen (`link`/`URL`), Gerät/User-Agent, IP, Tags. Adressen nur in der Eingangs-Schlange (bis zur
-// Verarbeitung) — im Zähler-Bestand steht je Kontakt nur seine Kennung.
+// Was NIE gespeichert wird: Betreff, Link-Adressen (`link`/`URL`), Gerät/User-Agent, IP, fremde Tags. Adressen nur in der Eingangs-Schlange (bis zur
+// Verarbeitung) — im Zähler-Bestand steht je Kontakt nur seine Kennung. Einzige Ausnahme bei den Tags (14.11., P4): unser EIGENER Tag einer
+// Beleg-Mail (`angebot:<id>` / `vertrag:<id>`, gesetzt von lib/brevo/beleg-senden.ts) — nur als Verweis `beleg` auf unser Angebot bzw. unseren
+// Vertrag, damit die Rückmeldung ihren Beleg findet (primär über die message-id, der Tag ist der Rückfall).
 
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { adresseNorm, alleAdressen } from '@/lib/crm/emails';
 import { istSammelAdresse } from '@/lib/make-one/crm';
 import type { Kontakt } from '@/lib/make-one/crm';
+import type { BelegArt, BelegRueckArt } from './beleg';
 
 // ── Ereignis-Arten ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -67,6 +70,8 @@ export interface RmEreignis {
    * Der Text `reason` selbst wird nie gespeichert (`blockiertWeilAbgemeldet`).
    */
   sperrt?: true;
+  /** Unser eigener Tag einer Beleg-Mail (`angebot:<id>` / `vertrag:<id>`, P4) — nur der Verweis, nie ein fremder Tag. */
+  beleg?: { art: BelegArt; id: string };
 }
 
 /**
@@ -108,6 +113,31 @@ export function ereignisSchluessel(e: { art: RmArt; adresse: string; messageId?:
   return createHash('sha256').update(`brevo-rm-v1|${mail}|${e.art}|${Math.floor(e.ts / 1000)}`).digest('hex').slice(0, 32);
 }
 
+const BELEG_TAG = /^(angebot|vertrag):([a-z0-9][a-z0-9-]{2,79})$/;
+
+/**
+ * Unser Beleg-Tag aus Brevos Feldern `tag` / `tags` (P4). Belegt ist nur der Name „tag(s)“ in der Doku der Transaktions-Webhooks. ANNAHME zur Form:
+ * `tags` ist eine Liste von Texten, `tag` ein Text — manchmal selbst eine JSON-Liste (`'["angebot:ang-1"]'`); wir nehmen alle drei. Genau EIN
+ * Beleg-Tag zählt; zwei verschiedene → keiner (wir raten nicht).
+ */
+export function belegAusTags(o: Record<string, unknown>): { art: BelegArt; id: string } | undefined {
+  const roh: unknown[] = [];
+  const nimm = (v: unknown) => {
+    if (Array.isArray(v)) { for (const x of v.slice(0, 20)) roh.push(x); return; }
+    if (typeof v !== 'string') return;
+    const t = v.trim();
+    if (t.startsWith('[')) { try { const l = JSON.parse(t); if (Array.isArray(l)) { for (const x of l.slice(0, 20)) roh.push(x); return; } } catch { /* kein JSON — als Text */ } }
+    roh.push(t);
+  };
+  nimm(o.tags); nimm(o.tag);
+  const treffer = new Map<string, { art: BelegArt; id: string }>();
+  for (const x of roh) {
+    const m = typeof x === 'string' ? BELEG_TAG.exec(x.trim().toLowerCase()) : null;
+    if (m) treffer.set(`${m[1]}:${m[2]}`, { art: m[1] as BelegArt, id: m[2] });
+  }
+  return treffer.size === 1 ? [...treffer.values()][0] : undefined;
+}
+
 /** Ein Ereignis aus Brevos Körper säubern — null, wenn es nichts bewirkt (unbekannte Art, keine Adresse). Nimmt nur, was wir brauchen. */
 export function ereignisAus(roh: unknown, jetzt: number): RmEreignis | null {
   if (!roh || typeof roh !== 'object' || Array.isArray(roh)) return null;
@@ -122,12 +152,14 @@ export function ereignisAus(roh: unknown, jetzt: number): RmEreignis | null {
   const messageId = mid && MESSAGE_ID.test(mid) ? mid : undefined;
   const kampagneId = camp && ZIFFERN.test(camp) ? camp : undefined;
   const ts = zeitAus(o) ?? jetzt;
+  const beleg = belegAusTags(o);
   const e: Omit<RmEreignis, 's'> = {
     art, adresse, quelle: kampagneId && !messageId ? 'k' : 't', ts,
     ...(messageId ? { messageId } : {}), ...(kampagneId ? { kampagneId } : {}),
     ...(vorlage && ZIFFERN.test(vorlage) ? { vorlageId: vorlage } : {}),
     ...(kampagneId && text(o.campaign_name, 120) ? { kampagneName: text(o.campaign_name, 120) } : {}),
     ...(art === 'blockiert' && blockiertWeilAbgemeldet(o.reason) ? { sperrt: true as const } : {}),
+    ...(beleg ? { beleg } : {}),
   };
   return { s: ereignisSchluessel(e), ...e };
 }
@@ -265,6 +297,41 @@ function mailFortschreiben(k: RmKontakt | undefined, e: RmEreignis, tag: string)
 }
 
 /** Was der Server an der Kartei tun muss — rein aus Stand, Ereignissen und Kartei berechnet. */
+// ── Belege (Angebot, Vertrag) — P4, 14.11. ────────────────────────────────────────────────────────────────────────────────────
+// Kevin 14.11.: „keine Daten dürfen ins Leere laufen“. Eine Rückmeldung zu einer Beleg-Mail findet ihren Beleg über die message-id (primär; der
+// Server legt beim Senden `versand.brevo.messageId` ab) und sonst über unseren Tag. Der Server baut den Index aus Angeboten und Verträgen.
+
+export interface RmBeleg { art: BelegArt; id: string; kontaktId?: string; messageId?: string }
+export interface RmBelegIndex { nachMessageId: ReadonlyMap<string, RmBeleg>; nachKennung: ReadonlyMap<string, RmBeleg> }
+
+/** message-id ohne spitze Klammern — Brevo liefert sie beim Senden mit, im Webhook mal mit, mal ohne (ANNAHME aus den Beispielen der Doku). */
+export const messageIdNorm = (m: string): string => m.trim().replace(/^<|>$/g, '');
+
+export function belegIndex(belege: readonly RmBeleg[]): RmBelegIndex {
+  const nachMessageId = new Map<string, RmBeleg>(), nachKennung = new Map<string, RmBeleg>();
+  for (const b of belege) {
+    nachKennung.set(`${b.art}:${b.id}`, b);
+    if (b.messageId) nachMessageId.set(messageIdNorm(b.messageId), b);
+  }
+  return { nachMessageId, nachKennung };
+}
+
+/**
+ * Der Beleg eines Ereignisses: message-id zuerst, dann unser Tag. Ohne Index (der Server konnte ihn nicht laden) gilt der Tag allein; mit Index nur,
+ * was es dort gibt — ein gelöschter Beleg ist keiner (das Ereignis läuft dann wie jedes andere, notfalls in die Liste „ohne Kontakt“).
+ */
+export function belegFuer(e: Pick<RmEreignis, 'messageId' | 'beleg'>, idx: RmBelegIndex | null | undefined): RmBeleg | null {
+  if (idx && e.messageId) { const b = idx.nachMessageId.get(messageIdNorm(e.messageId)); if (b) return b; }
+  if (!e.beleg) return null;
+  if (!idx) return { art: e.beleg.art, id: e.beleg.id };
+  return idx.nachKennung.get(`${e.beleg.art}:${e.beleg.id}`) ?? null;
+}
+
+const BELEG_RUECK: Partial<Record<RmArt, BelegRueckArt>> = { zugestellt: 'zugestellt', geoeffnet: 'geoeffnet', geklickt: 'geklickt', soft: 'soft', hard: 'hard', blockiert: 'blockiert', spam: 'spam', abmeldung: 'abmeldung' };
+
+/** Eine Rückmeldung für einen Beleg (Nacharbeit `belege`). `messageId` = die der Rückmeldung (der Server prüft, ob sie zur zuletzt gesendeten passt). */
+export interface RmBelegRueck { art: BelegArt; id: string; messageId?: string; ereignis: BelegRueckArt; am: string }
+
 export interface RmWirkung {
   stand: RueckmeldungStand;
   /** Kontakte, die eine Werbesperre bekommen (Abmeldung/Spam) — auch Art.-18-Personen (die Sperre ist das EINZIGE, was sie bekommen). */
@@ -305,6 +372,8 @@ export interface RmWirkung {
    * trägt, und setzt sie in die „ungültig“-Liste des Kampagnen-Motors bzw. nimmt sie heraus (14.11.). Je Adresse der letzte Stand; nur im Speicher.
    */
   ohneKontaktZustellung: { adresse: string; art: 'hard' | 'zugestellt' }[];
+  /** Rückmeldungen zu Beleg-Mails (Angebot, Vertrag; P4) — der Server trägt sie am Beleg ein und legt bei „kam nicht an“ EIN Follow-up an. */
+  belege: RmBelegRueck[];
 }
 
 const ZUSTELLUNG: readonly RmArt[] = ['hard', 'blockiert', 'soft', 'zugestellt'];
@@ -321,7 +390,7 @@ const ZUSTELLUNG: readonly RmArt[] = ['hard', 'blockiert', 'soft', 'zugestellt']
  *    es für diese Adresse auf (ebenso an jedem);
  *  · kein oder mehrere Treffer → zusätzlich in `unzugeordnet` (N1).
  */
-export function rueckmeldungAnwenden(stand: RueckmeldungStand, ereignisse: readonly RmEreignis[], kontakte: readonly Kontakt[], tagVon: (ms: number) => string, jetztIso: string): RmWirkung {
+export function rueckmeldungAnwenden(stand: RueckmeldungStand, ereignisse: readonly RmEreignis[], kontakte: readonly Kontakt[], tagVon: (ms: number) => string, jetztIso: string, belegIdx?: RmBelegIndex | null): RmWirkung {
   const idx = adressIndex(kontakte);
   const nachId = new Map(kontakte.map(k => [k.id, k] as const));
   const s: RueckmeldungStand = { ...stand, kontakte: { ...stand.kontakte }, zaehler: { ...stand.zaehler }, gesehen: { ...stand.gesehen } };
@@ -334,6 +403,7 @@ export function rueckmeldungAnwenden(stand: RueckmeldungStand, ereignisse: reado
   const unzugeordnet: RmWirkung['unzugeordnet'] = [];
   const unklarGeklaert: RmWirkung['unklarGeklaert'] = [];
   const ohneKontaktZustellung = new Map<string, 'hard' | 'zugestellt'>();
+  const belege: RmBelegRueck[] = [];
   for (const e of [...ereignisse].sort((a, b) => a.ts - b.ts)) {
     erledigt.push(e.s);
     if (s.gesehen[e.s]) continue;
@@ -364,12 +434,19 @@ export function rueckmeldungAnwenden(stand: RueckmeldungStand, ereignisse: reado
       if (unzustellbarArt) { unzustellbar.set(key, { id, adresse: e.adresse }); wieder.delete(key); }
       if (e.art === 'zugestellt' && ((k.mailUnzustellbar ?? []).some(u => u.adresse === e.adresse) || unzustellbar.has(key))) { wieder.set(key, { id, adresse: e.adresse }); unzustellbar.delete(key); }
     }
-    if (treffer.length !== 1) {
+    // Beleg-Mail (P4): die Rückmeldung gehört zu unserem Angebot bzw. Vertrag — sie läuft nie ins Leere. Trägt die Adresse mehrere Kontakte und ist
+    // der Empfänger des Belegs darunter, gilt er (nur für Zähler und Spur; Rückläufer und Sperre gelten oben schon an jedem Kontakt der Adresse).
+    const beleg = belegFuer(e, belegIdx);
+    const belegArt = beleg ? (e.art === 'blockiert' && e.sperrt ? 'abmeldung' : BELEG_RUECK[e.art]) : undefined;
+    if (beleg && belegArt) belege.push({ art: beleg.art, id: beleg.id, ...(e.messageId ? { messageId: e.messageId } : {}), ereignis: belegArt, am: tag });
+    const einer = treffer.length === 1 ? treffer[0] : beleg?.kontaktId && treffer.includes(beleg.kontaktId) ? beleg.kontaktId : null;
+    if (!einer) {
       s.ohneKontakt++;
-      unzugeordnet.push({ adresse: e.adresse, art: e.art, am: tag, mehrdeutig: treffer.length > 1 });
+      // Mit Beleg steht die Rückmeldung am Beleg (nicht in der Liste „ohne Kontakt“) — ohne Beleg und ohne eindeutigen Kontakt in die Liste (N1).
+      if (!beleg) unzugeordnet.push({ adresse: e.adresse, art: e.art, am: tag, mehrdeutig: treffer.length > 1 });
       continue;
     }
-    const id = treffer[0], k = nachId.get(id);
+    const id = einer, k = nachId.get(id);
     if (!k || k.eingeschraenkt) continue;
     s.kontakte[id] = mailFortschreiben(s.kontakte[id], e, tag);
     if (e.messageId) spuren.push({ id, messageId: e.messageId, art: e.art, am: tag });
@@ -388,6 +465,7 @@ export function rueckmeldungAnwenden(stand: RueckmeldungStand, ereignisse: reado
     spuren,
     zustellung,
     ohneKontaktZustellung: [...ohneKontaktZustellung].map(([adresse, art]) => ({ adresse, art })),
+    belege,
   };
 }
 
@@ -463,7 +541,7 @@ export function rueckmeldungZaehler(s: RueckmeldungStand): { zaehler: Partial<Re
 // Leere laufen: es steht als Nacharbeit in der Eingangs-Schlange (verschlüsselt, wie die Ereignisse selbst), BEVOR die Ereignisse dort fallen.
 // Gelingt ein Schritt, fällt er heraus; scheitert er, bleibt er für den nächsten Lauf (Takt) und der Head of IT meldet ihn.
 
-export const NACHARBEIT_SCHRITTE = ['sperrKontakte', 'sperrAdressen', 'firmenSperren', 'firmenZustellung', 'unzugeordnet', 'unklarKlaeren'] as const;
+export const NACHARBEIT_SCHRITTE = ['sperrKontakte', 'sperrAdressen', 'firmenSperren', 'firmenZustellung', 'unzugeordnet', 'unklarKlaeren', 'belege'] as const;
 export type NacharbeitSchritt = typeof NACHARBEIT_SCHRITTE[number];
 
 export interface RmNacharbeit {
@@ -479,6 +557,8 @@ export interface RmNacharbeit {
   unzugeordnet?: RmWirkung['unzugeordnet'];
   /** Ereignisse, die eine Aktivität „Vorlage gesendet? unklar“ klären (M7). */
   unklarKlaeren?: RmWirkung['unklarGeklaert'];
+  /** Rückmeldungen zu Beleg-Mails → Stand am Angebot/Vertrag, bei „kam nicht an“ EIN Follow-up `fu-bb-<beleg>` (P4). */
+  belege?: RmBelegRueck[];
   /** Fehlversuche bisher (0 = noch nicht versucht). */
   versuche: number;
   /** Seit wann etwas offen ist (ISO). */
@@ -486,10 +566,11 @@ export interface RmNacharbeit {
   letzterVersuch?: string;
 }
 
+const BELEG_RUECK_ARTEN: readonly BelegRueckArt[] = ['zugestellt', 'geoeffnet', 'geklickt', 'soft', 'hard', 'blockiert', 'spam', 'abmeldung'];
 const eindeutig = <T,>(l: readonly T[], key: (x: T) => string): T[] => { const m = new Map<string, T>(); for (const x of l) m.set(key(x), x); return [...m.values()]; };
 
 /** Neue Nacharbeit aus einer Wirkung (nur, was es zu tun gibt) — `null`, wenn nichts. */
-export function nacharbeitAus(w: Pick<RmWirkung, 'sperrOhneKontakt' | 'sperrAdressen' | 'ohneKontaktZustellung' | 'unzugeordnet' | 'unklarGeklaert'>, sperrKontakte: readonly string[], jetztIso: string): RmNacharbeit | null {
+export function nacharbeitAus(w: Pick<RmWirkung, 'sperrOhneKontakt' | 'sperrAdressen' | 'ohneKontaktZustellung' | 'unzugeordnet' | 'unklarGeklaert'> & { belege?: RmWirkung['belege'] }, sperrKontakte: readonly string[], jetztIso: string): RmNacharbeit | null {
   const n: RmNacharbeit = {
     ...(sperrKontakte.length ? { sperrKontakte: [...new Set(sperrKontakte)] } : {}),
     ...(w.sperrOhneKontakt.length ? { sperrAdressen: [...new Set(w.sperrOhneKontakt)] } : {}),
@@ -497,6 +578,7 @@ export function nacharbeitAus(w: Pick<RmWirkung, 'sperrOhneKontakt' | 'sperrAdre
     ...(w.ohneKontaktZustellung.length ? { firmenZustellung: [...w.ohneKontaktZustellung] } : {}),
     ...(w.unzugeordnet.length ? { unzugeordnet: [...w.unzugeordnet] } : {}),
     ...(w.unklarGeklaert.length ? { unklarKlaeren: [...w.unklarGeklaert] } : {}),
+    ...(w.belege?.length ? { belege: [...w.belege] } : {}),
     versuche: 0, seit: jetztIso,
   };
   return nacharbeitAnzahl(n) ? n : null;
@@ -514,6 +596,7 @@ export function nacharbeitVereinen(alt: RmNacharbeit | null | undefined, neu: Rm
     firmenZustellung: eindeutig(l('firmenZustellung') as NonNullable<RmNacharbeit['firmenZustellung']>, x => x.adresse),
     unzugeordnet: eindeutig(l('unzugeordnet') as RmWirkung['unzugeordnet'], x => `${x.adresse}|${x.art}|${x.am}|${x.mehrdeutig}`),
     unklarKlaeren: eindeutig(l('unklarKlaeren') as RmWirkung['unklarGeklaert'], x => `${x.id}|${x.vorlageId}|${x.art}|${x.am}`),
+    belege: eindeutig(l('belege') as RmBelegRueck[], x => `${x.art}|${x.id}|${x.messageId ?? ''}|${x.ereignis}|${x.am}`),
     versuche: alt.versuche, seit: alt.seit < neu.seit ? alt.seit : neu.seit,
     ...(alt.letzterVersuch ? { letzterVersuch: alt.letzterVersuch } : {}),
   };
@@ -544,6 +627,8 @@ export function nacharbeitSaeubern(roh: unknown): RmNacharbeit | null {
     firmenZustellung: objekte(o.firmenZustellung, x => typeof x.adresse === 'string' && (x.art === 'hard' || x.art === 'zugestellt')),
     unzugeordnet: objekte(o.unzugeordnet, x => typeof x.adresse === 'string' && RM_ARTEN.includes(x.art as RmArt) && typeof x.am === 'string'),
     unklarKlaeren: objekte(o.unklarKlaeren, x => typeof x.id === 'string' && typeof x.vorlageId === 'string' && RM_ARTEN.includes(x.art as RmArt) && typeof x.am === 'string'),
+    belege: objekte<RmBelegRueck>(o.belege, x => (x.art === 'angebot' || x.art === 'vertrag') && typeof x.id === 'string' && /^[a-z0-9][a-z0-9-]{2,79}$/.test(x.id)
+      && (x.messageId === undefined || (typeof x.messageId === 'string' && MESSAGE_ID.test(x.messageId))) && BELEG_RUECK_ARTEN.includes(x.ereignis as BelegRueckArt) && typeof x.am === 'string'),
     versuche: Number.isFinite(Number(o.versuche)) ? Math.max(0, Math.floor(Number(o.versuche))) : 0,
     seit: typeof o.seit === 'string' ? o.seit : new Date(0).toISOString(),
     ...(typeof o.letzterVersuch === 'string' ? { letzterVersuch: o.letzterVersuch } : {}),
