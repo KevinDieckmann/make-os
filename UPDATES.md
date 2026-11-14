@@ -10285,5 +10285,5 @@ Alles serverseitig getrennt, je Fund ein Wächtertest in `tests/team-sicher.test
    `Chance.besitzer`, `FollowUp.zustaendig` mit einem Namen, der weder Team, „beide“ noch ein Konto ist (z. B. gelöschtes Team-Konto). Reparieren setzt
    die/den Verantwortliche(n) Sales. Die Route gibt die Speichernamen der Konten mit; ohne lesbare Konten wird nicht geprüft.
 
-**Rückweg:** neue optionale Felder (`Vorlage.gesellschaften`), neue Meldungsart `team` (der alte Stand zeigt sie ohne Symbol bzw. verwirft sie) und der neue
+**Rückweg:** neue optionale Felder (`Vorlage.gesellschaften`), neue Meldungsart `team` (der alte Stand kennt sie nicht — vor dem Rückweg prüfen, wie seine Glocke sie behandelt) und der neue
 Bestand `team-vorschlaege--*` (bleibt beim alten Stand ungenutzt liegen). Nichts Bestehendes wird umgeschrieben.
