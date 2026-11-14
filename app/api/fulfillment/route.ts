@@ -62,7 +62,8 @@ export async function GET(req: Request) {
   const mandatVon = new Map(crm.mandate.map(m => [m.id, m] as const));
   // Team-Konten (13.11.): zusätzlich nur Mandate der freigegebenen Gesellschaften (`mandatFuerTor`).
   const sichtbar = z.team ? await mandatFuerTor(z) : (g: unknown): boolean => mandatInSicht(g, z.privat);
-  const imFulfillment = (mandatId: string): boolean => { const m = mandatVon.get(mandatId); return !m || sichtbar(m.gesellschaft); };
+  // Prüfung 14.11.: ein Team-Konto bekommt den Fall eines gelöschten Mandats nicht — ohne Mandat ist die Gesellschaft unbekannt, also nicht freigegeben.
+  const imFulfillment = (mandatId: string): boolean => { const m = mandatVon.get(mandatId); return m ? sichtbar(m.gesellschaft) : !z.team; };
   const faelle = { ...faelleRoh, faelle: Object.fromEntries(Object.entries(faelleRoh.faelle).filter(([id]) => imFulfillment(id))) };
   const kurz = await faelleKurz(Object.keys(faelle.faelle));
   const mandate = Object.fromEntries(crm.mandate.filter(m => sichtbar(m.gesellschaft) && (faelle.faelle[m.id] || !m.geloeschtAm)).map(m => [m.id, { kunde: m.kunde, titel: m.titel, leistungId: m.leistungId ?? null, status: m.status, ...(bereichsKennzeichen(m.gesellschaft) ?? {}) }]));
@@ -72,7 +73,7 @@ export async function GET(req: Request) {
   // 24.10. (Bau-Test Kern): je Produkt sein Werkstatt-Prozess (Kennung, Titel, Lage) — er ist der Ablauf des Falls (Vorbelegung von „Fall starten“).
   // Produkte einer Privat-Arbeits-Einheit (und ihr Prozess) nur für eine Sicht mit Privat-Recht (25.10.).
   const leistungSichtbar = (l: { gesellschaft?: string | null }) => sichtbar(l.gesellschaft ?? null);
-  const produktProzesse = Object.fromEntries(Object.entries(await produktProzesseLesen(crm)).filter(([id]) => { const l = crm.leistungen.find(x => x.id === id); return !l || leistungSichtbar(l); }));
+  const produktProzesse = Object.fromEntries(Object.entries(await produktProzesseLesen(crm)).filter(([id]) => { const l = crm.leistungen.find(x => x.id === id); return l ? leistungSichtbar(l) : !z.team; }));
   const kandidaten = kandidatenAnsicht(crm, vorlagen, faelle.faelle, heute, iso, await mandateMitProduktLaufLesen(crm), produktProzesse)
     .filter(k => { const m = mandatVon.get(k.mandatId); return !!m && sichtbar(m.gesellschaft); })
     .map(k => ({ ...k, ...(bereichsKennzeichen(mandatVon.get(k.mandatId)?.gesellschaft) ?? {}) }));
