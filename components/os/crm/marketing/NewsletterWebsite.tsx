@@ -15,10 +15,12 @@ import { WEG } from '@/lib/wege';
 import { kontaktAkte } from '@/lib/crm/adresse';
 import { tagVon } from '@/lib/zeit';
 import { datum } from '../daten';
+import { MAIL_ZURUECK_TEXT, type MailZurueckArt } from '@/lib/newsletter/regeln';
 
-type Stand = 'wartet' | 'abgelaufen' | 'gesperrt' | 'bestaetigt' | 'nicht-uebernommen';
+type Stand = 'wartet' | 'abgelaufen' | 'gesperrt' | 'bestaetigt' | 'nicht-uebernommen' | 'mail-zurueck';
 interface ZeileDaten {
   id: string; stand: Stand; email: string; angemeldet: string; mailGesendet?: string; bestaetigt?: string; versandFehler?: string;
+  mailZurueck?: { art: MailZurueckArt; am: string };
   gesperrt?: 'werbesperre' | 'sperrliste'; fassung: string; crm?: { status: 'ok' | 'abgelehnt' | 'fehler'; kontaktId?: string; grund?: string };
 }
 interface Daten {
@@ -37,6 +39,7 @@ const STAND: Record<Stand, { text: string; farbe: string }> = {
   gesperrt: { text: 'gesperrt — keine Mail', farbe: LEUCHT.kritisch },
   bestaetigt: { text: 'bestätigt', farbe: LEUCHT.gut },
   'nicht-uebernommen': { text: 'bestätigt, nicht im CRM', farbe: LEUCHT.kritisch },
+  'mail-zurueck': { text: 'Mail kam nicht an', farbe: LEUCHT.kritisch },
 };
 const FELD = { minHeight: 44, borderRadius: 8, background: C.flaeche, color: C.ink, border: `1px solid ${C.linie}`, padding: '0 10px', fontSize: 16 } as const;
 const BESCHRIFTUNG = { display: 'grid', gap: 4, fontSize: TYP.bedien, color: C.inkDim } as const;
@@ -135,13 +138,14 @@ export function NewsletterWebsite() {
                   aktiv={offen === z.id}
                   onClick={() => setOffen(o => (o === z.id ? null : z.id))}
                   titel={z.email}
-                  unter={[`angemeldet ${datum(tagVon(z.angemeldet))}`, z.bestaetigt ? `bestätigt ${datum(tagVon(z.bestaetigt))}` : null, z.versandFehler ? 'Mail nicht verschickt' : null].filter(Boolean).join(' · ')}
+                  unter={[`angemeldet ${datum(tagVon(z.angemeldet))}`, z.bestaetigt ? `bestätigt ${datum(tagVon(z.bestaetigt))}` : null, z.versandFehler ? 'Mail nicht verschickt' : null, z.mailZurueck ? (z.mailZurueck.art === 'verzoegert' ? 'Mail verzögert' : 'Mail kam zurück') : null].filter(Boolean).join(' · ')}
                   rechts={<Chip farbe={STAND[z.stand].farbe}>{STAND[z.stand].text}</Chip>}
                 />
                 {offen === z.id && (
                   <div style={{ padding: '8px 4px 16px', display: 'grid', gap: 10 }}>
                     <div style={{ fontSize: TYP.bedien, color: C.inkDim }}>Einwilligungstext Fassung {z.fassung.replace(/^\D+/, '')}{z.mailGesendet ? ` · Mail ${datum(tagVon(z.mailGesendet))}` : ''}</div>
                     {z.versandFehler && <Hinweis art="achtung">{z.versandFehler}</Hinweis>}
+                    {z.mailZurueck && <Hinweis art={z.mailZurueck.art === 'verzoegert' ? 'achtung' : 'kritisch'}>{MAIL_ZURUECK_TEXT[z.mailZurueck.art]} ({datum(z.mailZurueck.am)}).{z.mailZurueck.art === 'verzoegert' ? '' : ' Die Person hat den Link nie bekommen — die Adresse war vermutlich falsch geschrieben. Meldet sie sich neu an, geht eine neue Mail raus.'}</Hinweis>}
                     {z.gesperrt && <Hinweis art="kritisch" titel="Adresse gesperrt">{z.gesperrt === 'werbesperre' ? 'Die Person hat eine Werbesperre' : 'Die Adresse steht auf der Sperrliste'} — es ging keine Bestätigungsmail raus. Erst am Kontakt klären; danach kann sie sich neu anmelden.</Hinweis>}
                     {z.crm && z.crm.status !== 'ok' && z.crm.grund && <Hinweis art="kritisch" titel="Nicht im CRM">{z.crm.grund}</Hinweis>}
                     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>

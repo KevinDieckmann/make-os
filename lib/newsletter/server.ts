@@ -111,7 +111,8 @@ export async function anmeldungVerarbeiten(eingabe: { email: string; vorname: st
     const i = bestand.anmeldungen.findIndex(a => a.email === email && !a.bestaetigt);
     const alt = i >= 0 ? bestand.anmeldungen[i] : undefined;
     if (!alt && bestand.anmeldungen.length >= ANMELDUNGEN_MAX) { lauf.ergebnis = 'voll'; return bestand; }
-    const { tokenHash: _t, gueltigBis: _g, gesperrt: _s, versandFehler: _v, crm: _c, ...basis } = alt ?? ({} as Partial<NewsletterAnmeldung>);
+    // Eine neue Anmeldung schickt eine NEUE Bestätigungsmail — Spur und Rückläufer der alten (`mailBrevo`, `mailZurueck`) gelten dann nicht mehr.
+    const { tokenHash: _t, gueltigBis: _g, gesperrt: _s, versandFehler: _v, crm: _c, mailBrevo: _mb, mailZurueck: _mz, ...basis } = alt ?? ({} as Partial<NewsletterAnmeldung>);
     const kopf = { ...basis, id: alt?.id ?? neueKennung('nl'), email, ...(vorname ? { vorname } : alt?.vorname ? { vorname: alt.vorname } : {}), angemeldet: jetztIso, wortlaut: b.wortlaut, fassung: b.fassung };
     let neu: NewsletterAnmeldung;
     if (gesperrt) {

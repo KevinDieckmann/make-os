@@ -34,7 +34,7 @@ export async function bestaetigungsmailSenden(id: string, token: string, b: Bere
     }).catch(() => null);
     if (r?.ok) {
       const am = new Date().toISOString();
-      await aendereAnmeldung(id, x => { const { versandFehler: _v, ...rest } = x; return { ...rest, mailGesendet: am, ...(r.messageId ? { mailBrevo: { messageId: r.messageId, vorlageId: r.vorlage.id } } : {}) }; });
+      await aendereAnmeldung(id, x => { const { versandFehler: _v, mailBrevo: _mb, mailZurueck: _mz, ...rest } = x; return { ...rest, mailGesendet: am, ...(r.messageId ? { mailBrevo: { messageId: r.messageId, vorlageId: r.vorlage.id } } : {}) }; });
       await protokolliere(ANMELDUNGEN, [{ liste: 'anmeldungen', op: 'geaendert', id, felder: ['mailGesendet', ...(r.messageId ? ['mailBrevo'] : [])] }], { art: 'system' }).catch(() => { /* nur Protokoll */ });
       return { ok: true, ueber: 'Brevo' };
     }
@@ -56,7 +56,8 @@ export async function bestaetigungsmailSenden(id: string, token: string, b: Bere
   }
   const ueber = adresseMaskiert(String(r.body.von ?? ''));
   const am = new Date().toISOString();
-  await aendereAnmeldung(id, x => { const { versandFehler: _v, ...rest } = x; return { ...rest, mailGesendet: am }; });
+  // Über das Postfach: die Spur einer früheren Brevo-Mail (und ihr Rückläufer) gehört nicht zu dieser Mail.
+  await aendereAnmeldung(id, x => { const { versandFehler: _v, mailBrevo: _mb, mailZurueck: _mz, ...rest } = x; return { ...rest, mailGesendet: am }; });
   await protokolliere(ANMELDUNGEN, [{ liste: 'anmeldungen', op: 'geaendert', id, felder: ['mailGesendet'] }], { art: 'system' }).catch(() => { /* nur Protokoll */ });
   return { ok: true, ueber };
 }

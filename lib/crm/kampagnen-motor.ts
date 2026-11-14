@@ -173,7 +173,19 @@ async function kontextLaden(ungueltig: readonly string[], jetzt: Date): Promise<
     const { anrufLeitfaden } = await import('@/lib/funde/entwurf');
     funde = (await ladeFunde()).funde.filter(f => f.firmaId || f.kontaktId).map(f => ({ id: f.id, name: f.name, gebiet: f.gebiet, bewertung: f.bewertung, vorschau: f.vorschau, firmaId: f.firmaId, kontaktId: f.kontaktId, leitfaden: anrufLeitfaden(f), kampagneId: f.kampagneId, angeschrieben: !!(f.gesendet || f.post) }));
   } catch { /* ohne Funde: {{befund}}/{{bezirk}} bleiben leer → Entwurf mit Fehler */ }
-  return { crm, kontakte, sperrliste, funde, ungueltig: new Set(ungueltig), heute: localDay(jetzt) };
+  return { crm, kontakte, sperrliste, funde, ungueltig: ungueltigMitRuecklaeufern(ungueltig, kontakte), heute: localDay(jetzt) };
+}
+
+/**
+ * Die EINE Menge „Adresse ungültig“ des Motors: eigene Rückläufer (Fingerabdrücke im Bestand, aus dem Postfach-Rückfluss) UND Brevo-Rückläufer
+ * (14.11.: `Kontakt.mailUnzustellbar`, nur vom Server aus dem Brevo-Webhook gesetzt — lib/brevo/rueckmeldung-server.ts). Die Brevo-Seite wird bei
+ * jedem Lauf frisch aus der Kartei abgeleitet und nie in den Bestand geschrieben: wird wieder zugestellt, fällt der Vermerk am Kontakt weg und
+ * die Adresse gilt hier sofort wieder. Danach wirkt dieselbe Regel wie bisher (Mail-Schritt übersprungen, Versand gesperrt).
+ */
+export function ungueltigMitRuecklaeufern(ungueltig: readonly string[], kontakte: readonly Pick<Kontakt, 'mailUnzustellbar'>[]): Set<string> {
+  const s = new Set(ungueltig);
+  for (const k of kontakte) for (const u of k?.mailUnzustellbar ?? []) if (u && typeof u.adresse === 'string' && u.adresse) s.add(ungueltigHash(u.adresse));
+  return s;
 }
 
 /** Wie ein Ziel heute dasteht (rein auf dem Kontext). */

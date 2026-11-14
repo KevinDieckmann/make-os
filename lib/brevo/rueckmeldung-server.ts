@@ -3,7 +3,8 @@
 // DANN antwortet sie 200. Abgearbeitet wird danach (`after`) und im Takt (Rückfall): in EINER Sperre des Zähler-Bestands `brevo-rueckmeldungen`
 // (Idempotenz über `gesehen`) wird die Kartei über `aendereKontakte` geändert (Werbesperre, Rückläufer), danach Sperrliste und die Werbesperre
 // einer Firma mit genau dieser Adresse (wie der Abmeldelink), zuletzt werden die erledigten Ereignisse aus der Schlange genommen.
-// Sperr-Reihenfolge: `brevo-rueckmeldungen` → `kontakte`; Sperrliste und `crm` erst NACH dieser Sperre (nie verschachtelt umgekehrt).
+// Sperr-Reihenfolge: `brevo-rueckmeldungen` → `kontakte`, danach (nicht darin) `brevo-rueckmeldungen` → `newsletter-anmeldungen` (Rückläufer der
+// Bestätigungsmail); Sperrliste und `crm` erst NACH dieser Sperre (nie verschachtelt umgekehrt).
 // Nie eine Adresse ins Log, ins Protokoll (das Änderungsprotokoll nennt nur Kennung + Feldnamen) oder in eine Antwort.
 
 import { loadJson, updateJson, updateJsonAsync } from '@/lib/store/local-db';
@@ -73,6 +74,7 @@ async function abarbeiten(jetzt: Date): Promise<{ verarbeitet: number }> {
   const heute = localDay(jetzt), iso = jetzt.toISOString();
   let wirkung: RmWirkung | null = null;
   const gesperrt: Kontakt[] = [];
+  const anmeldungenGeaendert: string[] = [];
   await updateJsonAsync<RueckmeldungStand>(RM_STAND, async cur => {
     const stand = standSaeubern(cur);
     let w: RmWirkung | null = null;
@@ -99,11 +101,20 @@ async function abarbeiten(jetzt: Date): Promise<{ verarbeitet: number }> {
       });
       return anders ? { ...k!, kontakte: neu } : k!;
     }, { art: 'system' });
+    // Rückläufer der Newsletter-Bestätigungsmail (14.11.) — in DIESER Sperre (nach der Kartei, nie darin), damit `gesehen` und die Anmeldung
+    // zusammen gelten; die Regel ist idempotent, eine Wiederholung ändert nichts.
+    const zu = w ? (w as RmWirkung).zustellung : [];
+    if (zu.length) anmeldungenGeaendert.push(...await anmeldungRuecklaeufer(zu));
     wirkung = w;
     return standAufraeumen(w ? (w as RmWirkung).stand : stand, heute);
   });
   const w = wirkung as RmWirkung | null;
   if (!w) return { verarbeitet: 0 };
+  if (anmeldungenGeaendert.length) {
+    const { protokolliere } = await import('@/lib/store/aenderungsprotokoll');
+    const { ANMELDUNGEN } = await import('@/lib/newsletter/regeln');
+    await protokolliere(ANMELDUNGEN, anmeldungenGeaendert.map(id => ({ liste: 'anmeldungen', op: 'geaendert' as const, id, felder: ['mailZurueck'] })), { art: 'system' }).catch(() => { /* nur Protokoll */ });
+  }
   // Sperrliste (Fingerabdrücke) — damit kein Import die Person wieder werblich anlegt.
   if (gesperrt.length) await sperren(gesperrt, 'werbesperre', heute).catch(e => console.error('[brevo] Rückmeldung Sperrliste:', e instanceof Error ? e.name : 'Fehler'));
   // Betriebe ohne Ansprechpartner (wie der Abmeldelink): Firma mit genau dieser Adresse bekommt die Werbesperre.
@@ -138,6 +149,23 @@ function mailSpurAnhaengen(k: Kontakt, spuren: RmWirkung['spuren']): Kontakt {
     if (n && (n.length !== akt.length || n.some((a, i) => a !== akt[i]))) { akt = n; anders = true; }
   }
   return anders ? { ...k, aktivitaeten: akt } : k;
+}
+
+/**
+ * Rückläufer der Bestätigungsmail an die Newsletter-Anmeldung (`mailBrevo.messageId` → `mailZurueck`). Erst ohne Sperre nachsehen, ob überhaupt eine
+ * unbestätigte Anmeldung eine dieser message-ids trägt (die meisten Zustellungen gehören zu anderen Mails) — nur dann die Anmeldungen sperren.
+ * Gibt die geänderten Kennungen zurück (für das Protokoll; nie Adressen).
+ */
+async function anmeldungRuecklaeufer(zu: RmWirkung['zustellung']): Promise<string[]> {
+  const { ladeAnmeldungen, aendereAnmeldungen } = await import('@/lib/newsletter/speicher');
+  const { ruecklaeuferAnwenden } = await import('@/lib/newsletter/regeln');
+  const norm = (m: string) => m.trim().replace(/^<|>$/g, '');
+  const offen = new Set((await ladeAnmeldungen()).anmeldungen.flatMap(a => (a.mailBrevo?.messageId && !a.bestaetigt ? [norm(a.mailBrevo.messageId)] : [])));
+  const passend = zu.filter(x => offen.has(norm(x.messageId)));
+  if (!passend.length) return [];
+  let geaendert: string[] = [];
+  await aendereAnmeldungen(b => { const r = ruecklaeuferAnwenden(b, passend); geaendert = r.geaendert; return r.bestand; });
+  return geaendert;
 }
 
 async function firmenSperren(adressen: readonly string[], heute: string, iso: string): Promise<void> {

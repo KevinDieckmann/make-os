@@ -33,7 +33,7 @@ function zeile(a: NewsletterAnmeldung, jetzt: Date) {
   return {
     id: a.id, stand: standVon(a, jetzt), email: adresseMaskiert(a.email), ...(a.vorname ? { vorname: true } : {}),
     angemeldet: a.angemeldet, ...(a.mailGesendet ? { mailGesendet: a.mailGesendet } : {}), ...(a.bestaetigt ? { bestaetigt: a.bestaetigt } : {}),
-    ...(a.versandFehler ? { versandFehler: a.versandFehler } : {}), ...(a.gesperrt ? { gesperrt: a.gesperrt } : {}), fassung: a.fassung,
+    ...(a.versandFehler ? { versandFehler: a.versandFehler } : {}), ...(a.mailZurueck && !a.bestaetigt ? { mailZurueck: a.mailZurueck } : {}), ...(a.gesperrt ? { gesperrt: a.gesperrt } : {}), fassung: a.fassung,
     ...(a.crm ? { crm: { status: a.crm.status, ...(a.crm.kontaktId ? { kontaktId: a.crm.kontaktId } : {}), ...(a.crm.status !== 'ok' && a.crm.grund ? { grund: a.crm.grund } : {}) } } : {}),
   };
 }

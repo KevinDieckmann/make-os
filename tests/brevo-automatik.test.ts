@@ -163,6 +163,25 @@ describe('Double-Opt-in (EINW-01)', () => {
     expect(postfach.gesendet).toHaveLength(1);
     expect((await anmeldungLesen()).mailBrevo).toBeUndefined();
   });
+  it('neue Bestätigungsmail nimmt den Rückläufer der alten weg (14.11.) — über Brevo und über das Postfach', async () => {
+    const alt = async () => {
+      const id = await anmeldung();
+      const b = await db.loadJson<{ anmeldungen: Record<string, unknown>[] }>('newsletter-anmeldungen');
+      await db.saveJson('newsletter-anmeldungen', { anmeldungen: b!.anmeldungen.map(a => ({ ...a, mailBrevo: { messageId: '<alt@smtp-relay.example>', vorlageId: 21 }, mailZurueck: { art: 'hart', am: '2026-11-13' } })) });
+      return id;
+    };
+    expect(await V.bestaetigungsmailSenden(await alt(), TOKEN, bereit)).toEqual({ ok: true, ueber: 'Brevo' });
+    let a = await anmeldungLesen();
+    expect(a.mailZurueck).toBeUndefined();
+    expect(a.mailBrevo?.messageId).toBe('<202611130002.def@smtp-relay.example>');
+    vorlagen.splice(0, 1);
+    await db.saveJson('brevo-vorlagen', { vorlagen, abgeholtAm: '2026-11-13T19:00:00Z', vollstaendig: true });
+    expect(await V.bestaetigungsmailSenden(await alt(), TOKEN, bereit)).toMatchObject({ ok: true });
+    expect(postfach.gesendet).toHaveLength(1);
+    a = await anmeldungLesen();
+    expect(a.mailZurueck).toBeUndefined();
+    expect(a.mailBrevo).toBeUndefined();
+  });
   it('Brevo lehnt ab (400) → Postfach springt ein', async () => {
     sendeAntwort = () => new Response(JSON.stringify({ code: 'invalid_parameter', message: 'x' }), { status: 400 });
     const id = await anmeldung();

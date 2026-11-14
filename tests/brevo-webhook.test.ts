@@ -194,6 +194,60 @@ describe('Wirkung', () => {
     await post(ev('delivered', MAIL.bert, { 'message-id': '<m2@smtp-relay.example.invalid>', ts_event: 1_794_002_000 })); await abarbeiten();
     expect((await kontakt('c-bert')).mailUnzustellbar ?? []).toHaveLength(0);
   });
+
+  it('Rückläufer der Bestätigungsmail (14.11.): Hard-Bounce mit derselben message-id → Anmeldung „Mail kam nicht an“ + Tag, auch ohne Kontakt; idempotent; Protokoll ohne Adresse', async () => {
+    const { ANMELDUNGEN } = await import('@/lib/newsletter/regeln');
+    const a = (id: string, email: string, mid: string, x: Record<string, unknown> = {}) => ({ id, email, angemeldet: '2026-11-05T09:00:00.000Z',
+      gueltigBis: '2026-11-30T09:00:00.000Z', wortlaut: 'Ja, bitte.', fassung: 'newsletter-einwilligung-1', mailBrevo: { messageId: mid, vorlageId: 3 }, ...x });
+    await db.saveJson(ANMELDUNGEN, { anmeldungen: [
+      a('na-1', MAIL.fremd, '<m1@smtp-relay.example.invalid>'),
+      a('na-2', MAIL.anna, '<m9@smtp-relay.example.invalid>'),                                              // andere Mail
+      a('na-3', MAIL.bert, '<m1@smtp-relay.example.invalid>', { bestaetigt: '2026-11-05T10:00:00.000Z' }), // bestätigt → bleibt
+    ] });
+    const vorher = (await db.loadJson<{ anmeldungen: Record<string, unknown>[] }>(ANMELDUNGEN))!.anmeldungen;
+    await post([ev('hard_bounce', MAIL.fremd), ev('hard_bounce', MAIL.anna, { ts_event: 1_794_000_050 }), ev('hard_bounce', MAIL.bert, { ts_event: 1_794_000_060 })]);
+    await abarbeiten();
+    const nach = (await db.loadJson<{ anmeldungen: { id: string; mailZurueck?: { art: string; am: string } }[] }>(ANMELDUNGEN))!.anmeldungen;
+    const tag = Object.values((await db.loadJson<{ gesehen: Record<string, string> }>('brevo-rueckmeldungen'))!.gesehen)[0];
+    expect(nach[0].mailZurueck).toEqual({ art: 'hart', am: tag });
+    expect(nach[1]).toEqual(vorher[1]);
+    expect(nach[2]).toEqual(vorher[2]);
+    // dasselbe Ereignis noch einmal: nichts mehr geändert
+    const einmal = JSON.stringify(await db.loadJson(ANMELDUNGEN));
+    await post(ev('hard_bounce', MAIL.fremd)); await abarbeiten();
+    expect(JSON.stringify(await db.loadJson(ANMELDUNGEN))).toBe(einmal);
+    const protokolle = readdirSync(ordner).filter(f => f.startsWith('aenderungsprotokoll--')).map(f => f.replace(/\.json$/, ''));
+    const texte = await Promise.all(protokolle.map(async p => JSON.stringify(await db.loadJson(p))));
+    expect(texte.join('').match(/mailZurueck/g)?.length).toBe(1);
+    for (const t of texte) for (const ad of ALLE_ADRESSEN) expect(t).not.toContain(ad);
+    // Liste im Haushalt zeigt den Rückläufer
+    const intern = await import('../app/api/newsletter/intern/route') as unknown as { GET: H };
+    const r = await intern.GET(new Request('http://localhost/api/newsletter/intern', { headers: { 'x-make-user': 'kevin' } }));
+    expect(r.status).toBe(200);
+    const text = await r.text();
+    const j = JSON.parse(text) as { liste: { id: string; stand?: string; mailZurueck?: { art: string } }[] };
+    const z = j.liste.find(x => x.id === 'na-1')!;
+    expect(z.mailZurueck?.art).toBe('hart');
+    expect(z.stand).toBe('mail-zurueck');
+    expect(j.liste.find(x => x.id === 'na-3')!.mailZurueck).toBeUndefined();
+    for (const ad of ALLE_ADRESSEN) expect(text).not.toContain(ad);
+  });
+
+  it('Kampagnen-Motor (14.11.): Brevo-Hard-Bounce am Kontakt zählt wie „ungültig“ — Senden gesperrt; wieder zugestellt → frei', async () => {
+    const M = await import('@/lib/crm/kampagnen-motor');
+    const { FUND_SCHRITT } = await import('@/lib/crm/kampagnen-post');
+    await post(ev('hard_bounce', MAIL.bert, { ts_event: 1_794_006_000 })); await abarbeiten();
+    const ziel = { art: 'person', id: 'c-bert' } as const;
+    const x = { schrittId: FUND_SCHRITT, ziel, an: { email: MAIL.bert } } as unknown as Parameters<typeof M.sendeSperre>[0];
+    const k = { id: 'kp-1', status: 'aktiv' } as unknown as Parameters<typeof M.sendeSperre>[1];
+    const lage = { ziel, name: 'B', email: MAIL.bert, fremddaten: false, ampel: () => ({ farbe: 'gruen', grund: '' }) } as unknown as Parameters<typeof M.sendeSperre>[2];
+    const mit = M.ungueltigMitRuecklaeufern([], await kontakte());
+    expect(M.sendeSperre(x, k, lage, null, mit)?.text).toBe('Die Adresse ist als unzustellbar vermerkt.');
+    // gespeicherte eigene Fingerabdrücke bleiben drin
+    expect(M.ungueltigMitRuecklaeufern(['eigener-fingerabdruck'], []).has('eigener-fingerabdruck')).toBe(true);
+    await post(ev('delivered', MAIL.bert, { 'message-id': '<m3@smtp-relay.example.invalid>', ts_event: 1_794_007_000 })); await abarbeiten();
+    expect(M.sendeSperre(x, k, lage, null, M.ungueltigMitRuecklaeufern([], await kontakte()))).toBeNull();
+  });
 });
 
 describe('Datenschutz', () => {

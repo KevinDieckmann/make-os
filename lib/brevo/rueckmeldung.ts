@@ -265,7 +265,15 @@ export interface RmWirkung {
    * einem (nicht eingeschränkten) Kontakt — Kontakt-Kennung, message-id, Art, Berliner Tag. Angewendet in ./rueckmeldung-server.ts `mailSpurAnhaengen`.
    */
   spuren: { id: string; messageId: string; art: RmArt; am: string }[];
+  /**
+   * Rückmeldungen zur Zustellung je message-id — UNABHÄNGIG vom Kontakt (eine Newsletter-Anmeldung hat meist noch keinen): für den Rückläufer der
+   * Bestätigungsmail an der Newsletter-Anmeldung (`NewsletterAnmeldung.mailBrevo` → `mailZurueck`, lib/newsletter/regeln.ts `ruecklaeuferAnwenden`).
+   * `adresse` nur im Speicher, nie gespeichert/geloggt — die Anmeldung muss genau diese Adresse tragen.
+   */
+  zustellung: { messageId: string; adresse: string; art: 'hard' | 'blockiert' | 'soft' | 'zugestellt'; am: string }[];
 }
+
+const ZUSTELLUNG: readonly RmArt[] = ['hard', 'blockiert', 'soft', 'zugestellt'];
 
 /**
  * Ereignisse anwenden. Regeln:
@@ -283,10 +291,12 @@ export function rueckmeldungAnwenden(stand: RueckmeldungStand, ereignisse: reado
   const sperren = new Map<string, 'spam' | 'abmeldung'>(), unzustellbar = new Map<string, string>(), wieder = new Map<string, string>();
   const sperrAdressen = new Set<string>(), erledigt: string[] = [];
   const spuren: RmWirkung['spuren'] = [];
+  const zustellung: RmWirkung['zustellung'] = [];
   for (const e of [...ereignisse].sort((a, b) => a.ts - b.ts)) {
     erledigt.push(e.s);
     if (s.gesehen[e.s]) continue;
     const tag = tagVon(e.ts);
+    if (e.messageId && ZUSTELLUNG.includes(e.art)) zustellung.push({ messageId: e.messageId, adresse: e.adresse, art: e.art as RmWirkung['zustellung'][number]['art'], am: tag });
     s.gesehen[e.s] = tag;
     s.zaehler[e.art] = (s.zaehler[e.art] ?? 0) + 1;
     s.letzteAm = jetztIso; s.letzteArt = e.art;
@@ -311,6 +321,7 @@ export function rueckmeldungAnwenden(stand: RueckmeldungStand, ereignisse: reado
     sperrAdressen: [...sperrAdressen],
     erledigt,
     spuren,
+    zustellung,
   };
 }
 

@@ -49,6 +49,9 @@ export interface NewsletterAnmeldung {
   mailGesendet?: string;
   /** Die letzte Bestätigung ging über eine Brevo-Vorlage (Paket 2, 13.11. spät): Brevo-messageId für den Webhook — nie der Text. */
   mailBrevo?: { messageId: string; vorlageId: number };
+  /** Rückläufer GENAU dieser Bestätigungsmail (Brevo-Webhook über `mailBrevo.messageId`, 14.11.): Art + Berliner Tag. Setzt nur der Server
+   *  (lib/brevo/rueckmeldung-server.ts → `ruecklaeuferAnwenden`); eine neue Bestätigungsmail nimmt ihn wieder weg. */
+  mailZurueck?: { art: MailZurueckArt; am: string };
   /** Bestätigungsmails je Berliner Tag — höchstens `MAILS_JE_TAG`. */
   mails?: { tag: string; anzahl: number };
   /** Klartext eines Versand-Fehlers (ohne Adresse) — sieht nur der Haushalt. */
@@ -65,6 +68,15 @@ export interface NewsletterAnmeldung {
 }
 
 export interface AnmeldungenBestand { anmeldungen: NewsletterAnmeldung[] }
+
+/** Rückläufer der Bestätigungsmail: `hart` (unzustellbar/ungültige Adresse) · `blockiert` (Brevo hat sie nicht zugestellt) · `verzoegert`
+ *  (Soft-Bounce — Brevo versucht es weiter; eine spätere Zustellung nimmt ihn weg). */
+export type MailZurueckArt = 'hart' | 'blockiert' | 'verzoegert';
+export const MAIL_ZURUECK_TEXT: Record<MailZurueckArt, string> = {
+  hart: 'Bestätigungsmail kam nicht an — Adresse unzustellbar',
+  blockiert: 'Bestätigungsmail kam nicht an — vom Versand blockiert',
+  verzoegert: 'Bestätigungsmail verzögert — der Versand versucht es weiter',
+};
 
 export interface NewsletterEinstellungen {
   /** An/aus — kommt AUS; eingeschaltet wirkt es nur mit Absender, Verantwortlichem und Adresse der Website (`bereitGruende`). */
@@ -265,10 +277,47 @@ export function anmeldungenAufraeumen(b: AnmeldungenBestand, jetzt: Date, belege
   return { bestand: { ...b, anmeldungen: bleibt }, entfernt: b.anmeldungen.length - bleibt.length };
 }
 
-/** Wo eine Anmeldung steht — für die Liste im Haushalt. */
-export type AnmeldungStand = 'wartet' | 'abgelaufen' | 'gesperrt' | 'bestaetigt' | 'nicht-uebernommen';
+/** Wo eine Anmeldung steht — für die Liste im Haushalt. `mail-zurueck`: unbestätigt und die Bestätigungsmail kam hart/blockiert zurück. */
+export type AnmeldungStand = 'wartet' | 'abgelaufen' | 'gesperrt' | 'bestaetigt' | 'nicht-uebernommen' | 'mail-zurueck';
 export function standVon(a: NewsletterAnmeldung, jetzt: Date): AnmeldungStand {
   if (a.gesperrt) return 'gesperrt';
   if (a.bestaetigt) return a.crm?.status === 'ok' ? 'bestaetigt' : 'nicht-uebernommen';
+  if (a.mailZurueck && a.mailZurueck.art !== 'verzoegert') return 'mail-zurueck';
   return a.gueltigBis && Date.parse(a.gueltigBis) < jetzt.getTime() ? 'abgelaufen' : 'wartet';
+}
+
+// ── Rückläufer der Bestätigungsmail (Brevo, 14.11.) ─────────────────────────────────────────────────────────────────────────────
+
+/** Eine Rückmeldung aus Brevo zu einer Mail mit message-id — `adresse` nur im Speicher (nie gespeichert). */
+export interface AnmeldungRueckmeldung { messageId: string; adresse: string; art: 'hard' | 'blockiert' | 'soft' | 'zugestellt'; am: string }
+
+const RANG: Record<MailZurueckArt, number> = { verzoegert: 1, blockiert: 2, hart: 3 };
+const ohneKlammern = (m: string): string => m.trim().replace(/^<|>$/g, '');
+
+/**
+ * Rückmeldungen an die Anmeldungen (rein, idempotent): Treffer nur, wenn die message-id GENAU die der letzten Bestätigungsmail (`mailBrevo`) ist
+ * UND die Adresse die der Anmeldung — und nur, solange sie unbestätigt ist (bestätigt = die Mail kam an). Hart > blockiert > verzögert; dieselbe
+ * oder eine schwächere Art ändert nichts (der Tag bleibt der erste). Zugestellt nimmt nur „verzögert“ weg. Unverändert → derselbe Bestand.
+ */
+export function ruecklaeuferAnwenden(b: AnmeldungenBestand, r: readonly AnmeldungRueckmeldung[]): { bestand: AnmeldungenBestand; geaendert: string[] } {
+  if (!r.length) return { bestand: b, geaendert: [] };
+  const geaendert = new Set<string>();
+  const anmeldungen = b.anmeldungen.map(a => {
+    if (!a.mailBrevo?.messageId || a.bestaetigt) return a;
+    const mid = ohneKlammern(a.mailBrevo.messageId);
+    let n = a;
+    for (const x of r) {
+      if (ohneKlammern(x.messageId) !== mid || x.adresse.trim().toLowerCase() !== a.email) continue;
+      if (x.art === 'zugestellt') {
+        if (n.mailZurueck?.art === 'verzoegert') { const { mailZurueck: _z, ...rest } = n; n = rest; }
+        continue;
+      }
+      const art: MailZurueckArt = x.art === 'hard' ? 'hart' : x.art === 'blockiert' ? 'blockiert' : 'verzoegert';
+      if (n.mailZurueck && RANG[n.mailZurueck.art] >= RANG[art]) continue;
+      n = { ...n, mailZurueck: { art, am: x.am } };
+    }
+    if (n !== a && JSON.stringify(n.mailZurueck) !== JSON.stringify(a.mailZurueck)) { geaendert.add(a.id); return n; }
+    return a;
+  });
+  return geaendert.size ? { bestand: { ...b, anmeldungen }, geaendert: [...geaendert] } : { bestand: b, geaendert: [] };
 }
