@@ -66,7 +66,7 @@ async function zugang(req: Request): Promise<string | null> {
  * Bestände + Speichernamen der Konten (14.11., N4 „zuständig unbekannt“, lib/crm/verbindungen-team.ts). Nur Speichernamen — nie Adresse,
  * Hash, Rolle. Konten nicht lesbar oder leer → null (dann prüft die Regel nicht, statt alle Zuständigen als unbekannt zu melden).
  */
-async function ladeVerbindungsBestaende(heute: string, person: string): Promise<VerbindungsBestaende> {
+async function ladeVerbindungsBestaende(heute: string, person: string): Promise<Awaited<ReturnType<typeof ladeBestaendeOhneKonten>> & { konten: string[] | null }> {
   const [b, konten] = await Promise.all([ladeBestaendeOhneKonten(heute, person), ladeKonten().then(s => (s.konten.length ? s.konten.map(k => k.speicher) : null), () => null)]);
   return { ...b, konten };
 }
