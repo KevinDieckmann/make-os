@@ -7,14 +7,19 @@
 
 import { useEffect, useState } from 'react';
 import { FARBE as C, TYP } from '@/lib/make-one/design';
-import { LEUCHT } from '../ui';
+import { LEUCHT, Knopf } from '../ui';
 import type { Kontakt } from '@/lib/make-one/crm';
 import { hauptUnzustellbar } from '@/lib/crm/ruecklaeufer';
 import type { MailStand } from '@/lib/brevo/rueckmeldung-text';
+import type { CrmApi } from '../crm/daten';
 
 const tagText = (tag: string) => { const [j, m, t] = tag.split('-'); return j && m && t ? `${t}.${m}.` : tag; };
 
-export function MailRueckmeldung({ k }: { k: Kontakt }) {
+/**
+ * `api` (14.11.): mit ihr steht neben dem Rückläufer der Knopf „Adresse geprüft, wieder freigeben“ — POST /api/crm/datenschutz `adresse-freigeben`
+ * (der Server nimmt den Vermerk heraus, gibt die Adresse für Kampagnen frei und notiert wer/wann in der Akte). Ohne `api` nur der Hinweis.
+ */
+export function MailRueckmeldung({ k, api }: { k: Kontakt; api?: Pick<CrmApi, 'laden' | 'setFehler'> }) {
   const [mails, setMails] = useState<MailStand[] | null>(null);
   useEffect(() => {
     let weg = false;
@@ -33,6 +38,14 @@ export function MailRueckmeldung({ k }: { k: Kontakt }) {
       {unz && (
         <span role="status" style={{ fontSize: TYP.bedien, color: LEUCHT.achtung }}>
           Adresse unzustellbar (Rückläufer seit {tagText(unz.seit)}) — Adresse prüfen
+          {api && !k.eingeschraenkt && (
+            <>{' '}<Knopf leise onClick={async () => {
+              const r = await fetch('/api/crm/datenschutz', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ aktion: 'adresse-freigeben', id: k.id }) })
+                .then(x => x.json()).catch(() => ({ ok: false, fehler: 'Keine Verbindung — nichts geändert.' }));
+              await api.laden(true);
+              if (!r.ok) api.setFehler(r.fehler ?? 'Nicht gespeichert.');
+            }}>Adresse geprüft, wieder freigeben</Knopf></>
+          )}
         </span>
       )}
       {zeigen.map((m, i) => (

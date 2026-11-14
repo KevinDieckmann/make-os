@@ -22,6 +22,8 @@
 // POST { aktion: 'frist-verlaengern', id, bis, grund }           → Löschfrist der Person verlängern (U2 #52)
 // POST { aktion: 'datenschutz-informiert', id }                 → Datenschutzhinweis (Art. 13) persönlich gegeben, Tag heute (netz-recht, 03.10.;
 //              für Personen ohne Mail oder ohne Gespräch — bei der Danke-Mail setzt der Server den Tag selbst)
+// POST { aktion: 'adresse-freigeben', id, adresse? }      → Rückläufer-Vermerk einer Adresse (Standard: Hauptadresse) nach Prüfung aufheben (14.11.):
+//              `mailUnzustellbar` + eigene „ungültig“-Liste der Kampagnen; Vermerk in der Akte (wer/wann, ohne Adresse); nie Dienstweg (403).
 // POST { aktion: 'fristen', fristen: { <art>: Zahl | null } }    → Löschfristen anpassen (Standard nie gespeichert)
 // POST { aktion: 'art14-entwurf', id }  → Information nach Art. 14 als Entwurf { betreff, text, an, mailto, frist } — versendet NICHTS (05.10.)
 // POST { aktion: 'art14-raus', id }     → die Information ist (im Mail-Programm, Einzelklick) raus: `art14InformiertAm` = heute + Verlauf
@@ -57,6 +59,12 @@ import { herkunftSatz, anredeSatz, art14Fuellen, art14Frist, ART14_STANDARD } fr
 import { ladeEinrichtung } from '@/lib/datenschutz/einrichtung-server';
 import { verantwortlicherWirksam, verantwortlicherText, empfaengerWirksam } from '@/lib/datenschutz/einrichtung';
 import { mailtoLink } from '@/lib/crm/angebote';
+import { adresseNorm } from '@/lib/crm/emails';
+import { unzustellbarFreigeben } from '@/lib/crm/ruecklaeufer';
+import { ungueltigAendern } from '@/lib/crm/kampagnen-motor';
+import { freigabeAus, nichtFreigegeben } from '@/lib/zugang/freigabe-server';
+import { modulFrei } from '@/lib/zugang/freigabe';
+import { teamUmfang } from '@/lib/crm/team-sicht';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -122,7 +130,7 @@ function kontaktHerkunft(k: Kontakt): string[] {
   return z;
 }
 
-type Body = { aktion?: string; id?: string; grund?: string; antragId?: string; bis?: string; fristen?: unknown };
+type Body = { aktion?: string; id?: string; grund?: string; antragId?: string; bis?: string; fristen?: unknown; adresse?: unknown };
 
 /** Eine Person in der Kartei ändern — in der Sperre, mit Protokoll (nur Feldnamen). */
 async function kontaktAendern(req: Request, id: string, felder: string[], f: (k: Kontakt) => Kontakt | { fehler: string; status: number }): Promise<NextResponse> {
@@ -234,6 +242,27 @@ export async function POST(req: Request) {
       ...k, datenschutzInformiertAm: heute,
       aktivitaeten: [...(k.aktivitaeten ?? []), { am: jetzt, art: 'system' as const, von, text: 'Datenschutzhinweis (Art. 13) persönlich gegeben' }],
     }));
+  }
+  if (b.aktion === 'adresse-freigeben') {
+    // „Adresse geprüft, wieder freigeben“ (14.11., Kevin): nur eine Person per Sitzung — nie Dienstweg/ZOE/Takt. Ein Team-Konto (operativ) nur für
+    // Kontakte seiner Freigabe (dieselbe Filterstelle wie /api/team/crm); die Middleware lässt es hier ohnehin nicht herein — das ist die zweite Schicht.
+    if (istDienst(req)) return NextResponse.json({ ok: false, fehler: 'Nur von Hand — nicht über den Dienstweg.' }, { status: 403 });
+    const f = await freigabeAus(req);
+    if (f) {
+      if (!modulFrei(f, 'crm')) return nichtFreigegeben();
+      const kartei = (await loadJson<Bestand>('kontakte'))?.kontakte ?? [];
+      if (!teamUmfang(await ladeCrm(), kartei, f, von).kontakte.has(id)) return nichtFreigegeben();
+    }
+    const vorherK = ((await loadJson<Bestand>('kontakte'))?.kontakte ?? []).find(x => x.id === id);
+    if (!vorherK) return NextResponse.json({ ok: false, fehler: 'Nicht gefunden.' }, { status: 404 });
+    const adresse = adresseNorm(typeof b.adresse === 'string' && b.adresse ? b.adresse : vorherK.email);
+    if (!adresse) return NextResponse.json({ ok: false, fehler: 'Keine Adresse.' }, { status: 400 });
+    if (![vorherK.email, ...(vorherK.emails ?? []).map(e => e.adresse)].some(x => adresseNorm(x) === adresse)) return NextResponse.json({ ok: false, fehler: 'Die Adresse gehört nicht zu dieser Person.' }, { status: 400 });
+    const antwort = await kontaktAendern(req, id, ['mailUnzustellbar', 'aktivitaeten'], k => (k.eingeschraenkt ? { fehler: 'Verarbeitung eingeschränkt (Art. 18) — nichts geändert.', status: 409 } : unzustellbarFreigeben(k, adresse, von, jetzt)));
+    if (antwort.status !== 200) return antwort;
+    // Auch die eigene „ungültig“-Liste des Kampagnen-Motors (Rückläufer aus dem Postfach) — sonst bliebe die Adresse dort gesperrt.
+    await ungueltigAendern({ weg: [adresse], wer: werAus(req) });
+    return antwort;
   }
   if (b.aktion === 'frist-verlaengern') {
     const v = verlaengerungPruefen({ bis: b.bis, grund: b.grund }, heute);

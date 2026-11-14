@@ -144,7 +144,7 @@ export function KontaktLinks({ k, api, heute, ampel, setze, klappen, lifecycle, 
       <Klappe id="l-kontakt" i={1} klein titel="Kontakt" zu={klappen.istZu('l-kontakt')} umschalten={klappen.umschalten}>
         <div style={{ display: 'grid', gap: 2 }}>
           <EmailListe k={k} setze={setze} mail={mail} ampelPunkt={ampelPunkt(mail)} />
-          <MailRueckmeldung k={k} />
+          <MailRueckmeldung k={k} api={api} />
           {telefon
             ? <DatenZeile zeichen="☏" titel="Telefon" rechts={<><Kopieren text={telefon} was="Telefon" />{telHref && <a href={telHref} title={`Anrufen · ${tel?.grund ?? ''}`} style={{ ...leiseKnopf, textDecoration: 'none' }}>Anrufen ↗</a>}</>}>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>{ampelPunkt(tel)}{telefon}</span>

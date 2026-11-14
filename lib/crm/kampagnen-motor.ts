@@ -136,6 +136,28 @@ export async function eigenesRisiko(): Promise<{ seit: string; von: string } | n
 // ── Ziel lesen ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const ungueltigHash = (email: string) => createHash('sha256').update(`make-os-kampagne-ungueltig|${email.trim().toLowerCase()}`).digest('base64url');
+/**
+ * Adressen in die eigene „ungültig“-Liste aufnehmen bzw. daraus freigeben (14.11.): Fingerabdrücke, nie die Adresse. Aufnehmen: Brevo-Rückläufer an einer
+ * Adresse ohne Kontakt (z. B. die Adresse einer Firma — Firmen-Kampagnen nehmen sie dann nicht mehr). Freigeben: „Adresse geprüft, wieder freigeben“ in der
+ * Akte bzw. eine erneute Zustellung. Protokoll nur Feldname `ungueltig` (nie Werte). Ohne Änderung wird nichts geschrieben. → Anzahl der Änderungen.
+ */
+export async function ungueltigAendern(o: { hinzu?: readonly string[]; weg?: readonly string[]; h?: string; wer?: Wer }): Promise<number> {
+  const hinzu = new Set((o.hinzu ?? []).filter(Boolean).map(ungueltigHash));
+  const weg = new Set((o.weg ?? []).filter(Boolean).map(ungueltigHash));
+  for (const x of hinzu) weg.delete(x);
+  if (!hinzu.size && !weg.size) return 0;
+  const vorher = await ladePost(o.h);
+  const da = new Set(vorher.ungueltig);
+  const n = [...hinzu].filter(x => !da.has(x)).length + [...weg].filter(x => da.has(x)).length;
+  if (!n) return 0;
+  await aenderePost(b => ({ ...b, ungueltig: Array.from(new Set([...b.ungueltig.filter(x => !weg.has(x)), ...hinzu])) }), {
+    h: o.h, wer: o.wer,
+    felder: (a, b) => (JSON.stringify(a.ungueltig) === JSON.stringify(b.ungueltig) ? [] : [{ id: 'ungueltig', felder: ['ungueltig'], op: 'geaendert' as const }]),
+  });
+  return n;
+}
+/** Steht die Adresse in der eigenen „ungültig“-Liste? (nur der Bestand, ohne die Brevo-Vermerke an Kontakten) */
+export const ungueltigEnthaelt = (post: Pick<PostBestand, 'ungueltig'>, adresse: string): boolean => post.ungueltig.includes(ungueltigHash(adresse));
 type FundKurz = { id: string; name: string; gebiet?: string; bewertung?: { gruende: string[] }; vorschau?: unknown; firmaId?: string; kontaktId?: string; leitfaden?: string; kampagneId?: string; angeschrieben?: boolean };
 
 export interface ZielLage {
