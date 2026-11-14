@@ -47,7 +47,7 @@ import {
   type AnfrageEingabe, type AnfrageQuelle, type Eingang, type ExternerLink, type FormularEinstellungen, type KatalogProdukt,
 } from './formulare';
 import { FormularFehler, aendereEingang, aendereFormular, empfaengerVon, formularHaushalt, ladeFormular, linkTokenHash, linkZuSlug } from './formulare-speicher';
-import { absenderPruefen, angebotVerschickenImAuftrag } from './angebot-versand';
+import { absenderPruefen, angebotVerschickenImAuftrag, versandWegPruefen } from './angebot-versand';
 import { istBusinessGesellschaft, type Gesellschaftskennung } from '@/lib/einheiten';
 import type { AngebotPosition, Leistung } from './typen';
 import { WEG } from '@/lib/wege';
@@ -248,7 +248,8 @@ async function anfrageAusfuehren(h: string, absicht: import('@/lib/store/absicht
       const a = (crm.angebote ?? []).find(x => x.id === d('angebotId'));
       const k = (await kontakteFuerVerarbeitung({ mitEingeschraenkten: true })).find(x => x.id === d('kontaktId'));
       const formular = await ladeFormular(h);
-      const absender = await absenderPruefen(formular.einstellungen.absender);
+      // 14.11.: Brevo (eingerichtet + Schreiben an + Absender) trägt den Versand, sonst das gewählte Postfach.
+      const absender = await versandWegPruefen(formular.einstellungen.absender);
       const { verantwortlicherLaden } = await import('@/lib/datenschutz/einrichtung-server');
       const ds = datenschutzAngabenAus((await verantwortlicherLaden()).v);
       const { adresseGueltig } = await import('@/lib/gmail/mime');
@@ -463,6 +464,13 @@ async function dealSichern(D: AnfrageDaten & { kontaktId: string; firmaId?: stri
 /** Nach dem Versand: Mail-Aktivität „Angebot … gesendet“ am Kontakt (idempotent) und der Datenschutzhinweis als erteilt (stand in der Mail). */
 async function nachVersand(p: { angebotId: string; kontaktId: string; person: string; heute: string; wer: Wer }): Promise<void> {
   await angebotGesendet({ id: p.angebotId, person: p.person, wer: p.wer }).catch(() => null);
+  // Über Brevo gegangen (14.11.): die Spur (messageId) an genau diese Aktivität — die Rückmeldungen (zugestellt, geöffnet …) finden sie darüber.
+  const a = ((await ladeCrm()).angebote ?? []).find(x => x.id === p.angebotId);
+  const st = a?.versand?.brevo;
+  if (a?.nummer && st?.zustand === 'gesendet' && st.messageId) {
+    const { belegSpurAnheften } = await import('@/lib/brevo/beleg-senden');
+    await belegSpurAnheften({ art: 'angebot', id: a.id, kontaktId: p.kontaktId, nummer: a.nummer, messageId: st.messageId, person: p.person, seit: st.am, jetzt: new Date(), wer: p.wer, anhaengen: false });
+  }
   await aendereKontakte<{ kontakte: Kontakt[] }>(cur => {
     const f = cur ?? { kontakte: [] };
     return { ...f, kontakte: f.kontakte.map(k => (k.id === p.kontaktId && !k.eingeschraenkt && !k.datenschutzInformiertAm ? { ...k, datenschutzInformiertAm: p.heute } : k)) };
@@ -513,11 +521,12 @@ async function freigabeSenden(h: string, eingangId: string, person: string): Pro
   const wer: Wer = { art: 'person', person };
   const x = (await ladeFormular(h)).eingaenge.find(y => y.id === eingangId);
   if (!x || x.status !== 'freigabe' || !x.angebotId || !x.kontaktId) return { ok: false, status: 409, fehler: 'Diese Anfrage wartet nicht (mehr) auf Freigabe.' };
-  if (x.versandBegonnen && !x.versendet) {
-    // Nach einem abgebrochenen Versand: der Mensch hat in „Gesendet“ geprüft und gibt bewusst noch einmal frei.
+  const nochmal = !!(x.versandBegonnen && !x.versendet);
+  if (nochmal) {
+    // Nach einem abgebrochenen Versand: der Mensch hat in „Gesendet“ (bzw. im Brevo-Protokoll) geprüft und gibt bewusst noch einmal frei.
     await aendereEingang(eingangId, y => { const { versandBegonnen: _v, ...rest } = y; return rest; }, h);
   }
-  const abs = await absenderPruefen((await ladeFormular(h)).einstellungen.absender);
+  const abs = await versandWegPruefen((await ladeFormular(h)).einstellungen.absender);
   if (!abs.ok) return { ok: false, status: 409, fehler: abs.grund };
   // 25.10. (Bau-Test vor dem Upload): Datenschutzhinweis VOR dem Stellen prüfen — sonst bekäme das Angebot eine Nummer und der Versand scheiterte erst danach.
   {
@@ -535,7 +544,7 @@ async function freigabeSenden(h: string, eingangId: string, person: string): Pro
   }
   if (a.status !== 'gestellt') return { ok: false, status: 409, fehler: `Das Angebot ist ${a.status} — nichts verschickt.` };
   await aendereEingang(eingangId, y => ({ ...y, ...(a!.nummer ? { nummer: a!.nummer } : {}) }), h);
-  const r = await angebotVerschickenImAuftrag(eingangId, { ausgeloest: person });
+  const r = await angebotVerschickenImAuftrag(eingangId, { ausgeloest: person, ...(nochmal ? { nochmal: true } : {}) });
   if (!r.ok) return r;
   await nachVersand({ angebotId: a.id, kontaktId: x.kontaktId, person, heute: localDay(), wer });
   const jetzt = new Date().toISOString();

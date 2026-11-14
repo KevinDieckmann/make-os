@@ -304,7 +304,8 @@ describe('Angebot anfordern — von Ende zu Ende', () => {
 describe('„Angebot verschicken im Auftrag“ — nichts anderes geht darüber', () => {
   it('nimmt NUR die Kennung des Eingangs (kein Empfänger, kein Text, kein Anhang, kein Postfach von außen)', () => {
     const q = readFileSync(path.join(wurzel, 'lib/crm/angebot-versand.ts'), 'utf8');
-    expect(q).toMatch(/export async function angebotVerschickenImAuftrag\(eingangId: string, o: \{ ausgeloest: string \}\)/);
+    // 14.11.: dazu nur der Schalter `nochmal` (erneute Freigabe nach einem abgebrochenen Brevo-Versand) — weiter kein Empfänger, Text, Anhang.
+    expect(q).toMatch(/export async function angebotVerschickenImAuftrag\(eingangId: string, o: \{ ausgeloest: string; nochmal\?: boolean \}\)/);
     // Nur der Formular-Kern ruft sie (automatisch und bei „Senden“).
     const dateien = (dir: string): string[] => readdirSync(path.join(wurzel, dir), { withFileTypes: true }).flatMap(e => e.isDirectory() ? (e.name === 'node_modules' ? [] : dateien(`${dir}/${e.name}`)) : /\.tsx?$/.test(e.name) ? [`${dir}/${e.name}`] : []);
     const nutzer = ['lib', 'app', 'components'].flatMap(dateien).filter(f => f !== 'lib/crm/angebot-versand.ts' && readFileSync(path.join(wurzel, f), 'utf8').includes('angebotVerschickenImAuftrag'));
@@ -360,5 +361,81 @@ describe('Sicht X bekommt nichts aus Y', () => {
     const r = await anfordern(anfrage(`partner@neu.${D}`), 'partner');
     expect(r.status, r.text).toBe(200);
     expect(r.d.status).toBe('freigabe');
+  });
+});
+
+// ── 14.11.: über Brevo, sobald eingerichtet (Kevin: „… dann zu Brevo und die Mail wird geschickt“) ─────────────────────────────────
+describe('Formular-Weg über Brevo (wenn eingerichtet), sonst Inbox wie bisher', () => {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  let smtp: { koerper: Record<string, any> }[] = [];
+  let smtpStatus = 201;
+  beforeEach(async () => {
+    const api = await import('@/lib/brevo/api');
+    const { brevoFake, FAKE_SCHLUESSEL } = await import('./fixtures/brevo-fake');
+    vi.stubEnv('BREVO_API_KEY', FAKE_SCHLUESSEL); vi.stubEnv('BREVO_SCHREIBEN', '1'); vi.stubEnv('BREVO_ABSENDER_EMAIL', '');
+    const fake = brevoFake();
+    smtp = []; smtpStatus = 201;
+    api._fetchSetzen(async (url, init) => {
+      if (new URL(url).pathname.endsWith('/smtp/email') && (init.method ?? 'GET').toUpperCase() === 'POST') {
+        smtp.push({ koerper: JSON.parse(String(init.body)) });
+        return new Response(JSON.stringify(smtpStatus < 300 ? { messageId: `<formular-${smtp.length}@${D}>` } : { message: 'gestört' }), { status: smtpStatus, headers: { 'content-type': 'application/json' } });
+      }
+      return fake.fetch(url, init);
+    });
+  });
+  afterEach(async () => { (await import('@/lib/brevo/api'))._fetchSetzen(null); vi.unstubAllEnvs(); });
+
+  it('ohne Absender-Postfach: verschickt über Brevo — Absender MAKE Innovation, GENAU das PDF, Schlüssel je Eingang, Spur an der Aktivität, nichts über die Inbox', async () => {
+    const { UG_NAME } = await import('@/lib/einheiten');
+    const r = await anfordern(anfrage(`brevo@neu.${D}`));
+    expect(r.status, r.text).toBe(200);
+    expect(r.d).toMatchObject({ ok: true, status: 'verschickt' });
+    expect(server.gesendet).toHaveLength(0);
+    expect(smtp).toHaveLength(1);
+    const m = smtp[0].koerper;
+    const a = (await crm()).angebote.find(x => x.id === `ang-af-${r.anfrageId}`)!;
+    expect(m.sender).toEqual({ name: UG_NAME, email: `news@${D}` });
+    expect(m.to).toEqual([expect.objectContaining({ email: `brevo@neu.${D}` })]);
+    expect(m.headers.IdempotencyKey).toBe(`formular-af-${r.anfrageId}`);
+    const { lesen } = await import('@/lib/dateien/ablage');
+    expect(m.attachment[0].content).toBe(Buffer.from((await lesen('h', a.pdfDateiId!))!.bytes).toString('base64'));
+    expect(m.htmlContent).toMatch(/Datenschutz/);
+    const e = (await formular()).eingaenge[0];
+    expect(e.status).toBe('verschickt');
+    expect(e.versendet?.ueber).toMatch(/^Brevo \(/);
+    expect(a.versand?.brevo).toMatchObject({ zustand: 'gesendet', messageId: `<formular-1@${D}>` });
+    const kk = (await kontakte()).find(x => x.id === `c-${r.anfrageId}`)!;
+    const mails = kk.aktivitaeten.filter(x => x.art === 'mail' && /^Angebot .* gesendet/.test(x.text ?? ''));
+    expect(mails).toHaveLength(1);
+    expect(mails[0].brevo).toEqual({ messageId: `<formular-1@${D}>`, vorlageId: 0 });
+  });
+
+  it('BREVO_SCHREIBEN aus → zurück zur Inbox (mit Postfach) bzw. Freigabe „Absender fehlt“ (ohne)', async () => {
+    vi.stubEnv('BREVO_SCHREIBEN', '');
+    const ohne = await anfordern(anfrage(`aus1@neu.${D}`));
+    expect(ohne.d.status).toBe('freigabe');
+    await mitAbsender();
+    // Andere Person/Firma — sonst hängt die zweite Anfrage an der ersten Person (Name + Firma) und die neue Adresse fehlt dort.
+    const mit = await anfordern({ ...anfrage(`aus2@neu.${D}`), firma: { name: 'Zweitwerk GmbH' }, person: { anrede: 'Sie', vorname: 'Zora', nachname: 'Zweit', email: `aus2@neu.${D}` } });
+    expect(mit.d.status, JSON.stringify(mit.d)).toBe('verschickt');
+    expect(server.gesendet).toHaveLength(1);
+    expect(smtp).toHaveLength(0);
+  });
+
+  it('Brevo gestört (5xx) → nicht verschickt, Freigabe; „Senden“ danach schickt mit demselben Schlüssel genau einmal', async () => {
+    smtpStatus = 503;
+    const r = await anfordern(anfrage(`stoer@neu.${D}`));
+    expect(r.d.status).not.toBe('verschickt');
+    expect(smtp).toHaveLength(1);
+    const e = (await formular()).eingaenge[0];
+    expect(e.versendet).toBeUndefined();
+    expect(e.status).toBe('freigabe');
+    expect(e.vorschlagId).toBeTruthy();
+    smtpStatus = 201;
+    const f = await POST(stapel, '/api/zoe/stapel', { id: e.vorschlagId }, sitzung('kevin'));
+    expect(f.status, f.text).toBe(200);
+    expect(smtp).toHaveLength(2);
+    expect(smtp[1].koerper.headers.IdempotencyKey).toBe(smtp[0].koerper.headers.IdempotencyKey);
+    expect((await formular()).eingaenge[0].status).toBe('verschickt');
   });
 });

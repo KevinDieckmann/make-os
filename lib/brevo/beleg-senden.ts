@@ -342,6 +342,16 @@ export async function nachBrevo(p: { art: BelegArt; id: string; haushalt: string
     }
   } catch (e) { console.warn('[brevo-beleg] Vermerk:', e instanceof Error ? e.message.slice(0, 120) : 'Fehler'); }
   if (!p.messageId) return;
+  await belegSpurAnheften({ art: p.art, id: p.id, kontaktId: p.kontaktId, nummer: p.nummer, messageId: p.messageId, person: p.person, seit, jetzt: p.jetzt, wer: p.wer, anhaengen: true });
+}
+
+/**
+ * Die Brevo-Spur (messageId, `vorlageId: 0`) an die Mail-Aktivität des Belegs: an die jüngste Aktivität „<Kopf>…“ seit `seit` ohne Spur. Findet sich
+ * keine, legt `anhaengen` eine Zeile „<Kopf> — erneut über Brevo“ an (zweiter Versand desselben Belegs); ohne `anhaengen` geschieht nichts (der
+ * Formular-Weg schreibt die Aktivität selbst und heftet nur an). Wirft nie.
+ */
+export async function belegSpurAnheften(p: { art: BelegArt; id: string; kontaktId: string; nummer: string; messageId: string; person: string; seit: string; jetzt: Date; wer: Wer; anhaengen: boolean }): Promise<void> {
+  if (!p.messageId) return;
   try {
     const [{ aendereKontakte }, { wendeAktivitaetAn }, { localDay, tagePlus }, { angebotVermerkKopf }, { vertragVermerkKopf }] = await Promise.all([
       import('@/lib/crm/kartei-schreiben'), import('@/lib/make-one/crm'), import('@/lib/zeit'), import('@/lib/crm/angebote'), import('@/lib/vertraege/versand'),
@@ -354,12 +364,14 @@ export async function nachBrevo(p: { art: BelegArt; id: string; haushalt: string
       if (i < 0 || f.kontakte[i].eingeschraenkt) return f;
       const k = f.kontakte[i];
       const akt = k.aktivitaeten ?? [];
+      if (akt.some(a => a.brevo?.messageId === p.messageId)) return f;
       let j = -1;
-      for (let n = akt.length - 1; n >= 0; n--) if ((akt[n].text ?? '').startsWith(kopf) && akt[n].am >= seit && !akt[n].brevo) { j = n; break; }
+      for (let n = akt.length - 1; n >= 0; n--) if ((akt[n].text ?? '').startsWith(kopf) && akt[n].am >= p.seit && !akt[n].brevo) { j = n; break; }
+      if (j < 0 && !p.anhaengen) return f;
       const kontakte = [...f.kontakte];
       kontakte[i] = j >= 0
         ? { ...k, aktivitaeten: akt.map((a, n) => (n === j ? { ...a, brevo: spur } : a)) }
-        : wendeAktivitaetAn(k, { art: 'mail', text: `${kopf} — erneut über Brevo`, von: p.person, ...(p.art === 'vertrag' ? { bezug: p.id } : {}), brevo: spur }, localDay(p.jetzt), seit, tagePlus);
+        : wendeAktivitaetAn(k, { art: 'mail', text: `${kopf} — erneut über Brevo`, von: p.person, ...(p.art === 'vertrag' ? { bezug: p.id } : {}), brevo: spur }, localDay(p.jetzt), p.jetzt.toISOString(), tagePlus);
       return { ...f, kontakte };
     }, p.wer);
   } catch (e) { console.warn('[brevo-beleg] Spur:', e instanceof Error ? e.message.slice(0, 120) : 'Fehler'); }
