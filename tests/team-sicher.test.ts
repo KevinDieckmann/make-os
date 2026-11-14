@@ -6,6 +6,7 @@
 //   (7) Rückläufer und letzte Brevo-Stufe stehen in der Team-Sicht
 //   (4) zweiter Deal: ein offener Deal außerhalb der Sicht wird nie genannt — der Deal entsteht, die Inhaber bekommen eine neutrale Glocke
 //   (5) weitergereichte Rückmeldungen nennen nie Namen außerhalb der Freigabe
+//   (3) Brevo-Vorlagen: ein Team-Konto sieht und sendet nur Vorlagen mit einer Gesellschaft seiner Freigabe, nie `von`
 // Eigener Datenordner, erfundene Werte, kein Netz.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { promises as fs } from 'fs';
@@ -283,5 +284,50 @@ describe('(4)(5) zweiter Deal und weitergereichte Texte', () => {
     expect(ohneFremdeNamen(`Diese Person heißt ${GEHEIM.kontaktKdvVor} ${GEHEIM.kontaktKdvNach}.`, namen)).toBe(RUECKMELDUNG_NEUTRAL);
     expect(ohneFremdeNamen('Firma TS-Fremdfirma-nur-KDV schon vorhanden.', namen)).toBe(RUECKMELDUNG_NEUTRAL);
     expect(ohneFremdeNamen('Gespeichert bei Frieda Frei (TS Firma Frei GmbH).', namen)).toBe('Gespeichert bei Frieda Frei (TS Firma Frei GmbH).');
+  });
+});
+
+describe('(3) Brevo-Vorlagen je Gesellschaft', () => {
+  beforeAll(async () => {
+    const v = (id: number, name: string, gesellschaften?: string[]) => ({ id, name, betreff: `Betreff ${id}`, aktiv: true, platzhalter: [], ...(gesellschaften ? { gesellschaften } : {}) });
+    await db.saveJson('brevo-vorlagen', { vorlagen: [v(1, 'ALLE-01 ohne Angabe'), v(2, 'UG-01 nur ug', ['ug']), v(3, 'KDV-01 nur kdv', ['kdv']), v(4, 'BEIDE-01', ['kdv', 'ug'])], abgeholtAm: T0, vollstaendig: true, stand: 's1', von: 'inhaberin' });
+  });
+  const liste = async (p: string) => { const r = await rufe('brevo/vorlagen', 'GET', p); expect(r.status).toBe(200); return r.json() as { von?: string; vorlagen: { id: number; gesellschaften?: string[] }[] }; };
+
+  it('GET: Team-Konto nur Vorlagen seiner Gesellschaft (ohne Angabe nie), ohne `von`; volles Mitglied alle', async () => {
+    const t = await liste('team');
+    expect(t.vorlagen.map(v => v.id).sort()).toEqual([2, 4]);
+    expect(t.von).toBeUndefined();
+    expect(t.vorlagen.find(v => v.id === 4)?.gesellschaften).toEqual(['ug']);
+    expect((await liste('teamb')).vorlagen.map(v => v.id).sort()).toEqual([3, 4]);
+    const i = await liste('inhaberin');
+    expect(i.vorlagen).toHaveLength(4);
+    expect(i.von).toBe('inhaberin');
+  });
+
+  it('Senden: Vorlage ohne Freigabe → 403 (auch im Prüfmodus); freigegebene nicht an dieser Stelle abgelehnt', async () => {
+    const NICHT = 'Diese Vorlage ist für deine Freigabe nicht vorgesehen.';
+    for (const vorlageId of [1, 3]) {
+      const r = await rufe('brevo/senden', 'POST', 'team', { pruefen: true, kontaktId: 'c-ug', vorlageId });
+      expect(r.status).toBe(403);
+      expect(r.json().fehler).toBe(NICHT);
+    }
+    const ok = await rufe('brevo/senden', 'POST', 'team', { pruefen: true, kontaktId: 'c-ug', vorlageId: 2 });
+    expect(ok.text).not.toContain(NICHT);
+  });
+
+  it('Gesellschaften setzen nur volle Mitglieder; leer = für Team-Konten keine; „Aus Brevo holen“ behält sie (rein geprüft)', async () => {
+    expect((await rufe('brevo/vorlagen', 'POST', 'team', { aktion: 'gesellschaften', id: 1, gesellschaften: ['ug'] })).status).toBe(403);
+    expect((await rufe('brevo/vorlagen', 'POST', 'zweite', { aktion: 'gesellschaften', id: 1, gesellschaften: ['nix'] })).status).toBe(400);
+    expect((await rufe('brevo/vorlagen', 'POST', 'zweite', { aktion: 'gesellschaften', id: 1, gesellschaften: ['ug'], stand: 'alt' })).status).toBe(409);
+    expect((await rufe('brevo/vorlagen', 'POST', 'zweite', { aktion: 'gesellschaften', id: 1, gesellschaften: ['ug'] })).status).toBe(200);
+    expect((await liste('team')).vorlagen.map(v => v.id).sort()).toEqual([1, 2, 4]);
+    expect((await rufe('brevo/vorlagen', 'POST', 'zweite', { aktion: 'gesellschaften', id: 2, gesellschaften: [] })).status).toBe(200);
+    expect((await liste('team')).vorlagen.map(v => v.id).sort()).toEqual([1, 4]);
+    const { bestandSaeubern, vorlagenFuerTeam } = await import('@/lib/brevo/vorlagen');
+    const b = bestandSaeubern({ vorlagen: [{ id: 9, name: 'X', aktiv: true, platzhalter: [], gesellschaften: ['ug', 'ug', 'fremd'] }], abgeholtAm: null, stand: '', von: 'jemand' });
+    expect(b.vorlagen[0].gesellschaften).toEqual(['ug']);
+    expect(vorlagenFuerTeam(b, ['kdv']).vorlagen).toHaveLength(0);
+    expect('von' in vorlagenFuerTeam(b, ['ug'])).toBe(false);
   });
 });

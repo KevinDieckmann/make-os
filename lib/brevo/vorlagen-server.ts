@@ -10,7 +10,7 @@ import { fingerabdruck } from '@/lib/store/fingerabdruck';
 import { htmlZuText } from '@/lib/gmail/html';
 import { brevoLesenPost, brevoSeiten, kurzerFehler, neuerZaehler } from './api';
 import { brevoKonfiguriert, type Umgebung } from './konfig';
-import { bestandSaeubern, LEER_BESTAND, paramNamen, paramsPruefen, VORLAGEN_GRENZEN, vorlageAusBrevo, type BrevoVorlage, type VorlagenBestand } from './vorlagen';
+import { bestandSaeubern, LEER_BESTAND, paramNamen, paramsPruefen, VORLAGEN_GRENZEN, vorlageAusBrevo, vorlageGesellschaftenSaeubern, type BrevoVorlage, type VorlagenBestand } from './vorlagen';
 
 export const BREVO_VORLAGEN = 'brevo-vorlagen';
 /** Seitengröße beim Holen (die Referenz erlaubt bis 1000; 50 wie überall in lib/brevo). */
@@ -39,14 +39,17 @@ export async function vorlagenAbholen(o: { person: string; env?: Umgebung; jetzt
     return { ok: false, status: status === 429 ? 429 : 502, fehler: kurzerFehler(e) };
   }
   if (gelesen.eintraege.length > VORLAGEN_GRENZEN.vorlagen) return { ok: false, status: 413, fehler: `Mehr als ${VORLAGEN_GRENZEN.vorlagen} Vorlagen in Brevo — nichts übernommen.` };
-  const vorlagen = gelesen.eintraege.map(vorlageAusBrevo).filter((v): v is BrevoVorlage => !!v).sort((a, b) => a.id - b.id);
-  const stand = standVon(vorlagen);
+  const ausBrevo = gelesen.eintraege.map(vorlageAusBrevo).filter((v): v is BrevoVorlage => !!v).sort((a, b) => a.id - b.id);
   const jetzt = o.jetzt ?? new Date().toISOString();
   let neu = 0, geaendert = false;
   const bestand = await updateJson<unknown>(BREVO_VORLAGEN, cur => {
     const alt = bestandSaeubern(cur);
     const bekannt = new Set(alt.vorlagen.map(v => v.id));
-    neu = vorlagen.filter(v => !bekannt.has(v.id)).length;
+    neu = ausBrevo.filter(v => !bekannt.has(v.id)).length;
+    // Die Gesellschaften setzt MAKE OS, nicht Brevo (14.11.) — je Kennung behalten.
+    const gAlt = new Map(alt.vorlagen.filter(v => v.gesellschaften?.length).map(v => [v.id, v.gesellschaften!]));
+    const vorlagen = ausBrevo.map(v => (gAlt.has(v.id) ? { ...v, gesellschaften: gAlt.get(v.id)! } : v));
+    const stand = standVon(vorlagen);
     geaendert = alt.stand !== stand;
     // Nur bei echter Änderung neu schreiben (sonst bliebe der Bestand gleich — `abgeholtAm` gehört dann nicht zum Inhalt einer Änderung).
     return geaendert || !alt.abgeholtAm || alt.vollstaendig !== gelesen.vollstaendig
@@ -81,4 +84,31 @@ export async function vorlageVorschau(o: { id: unknown; params?: unknown; env?: 
     const status = (e as { status?: number }).status;
     return { ok: false, status: status === 429 ? 429 : 502, fehler: kurzerFehler(e) };
   }
+}
+
+export type GesellschaftenErgebnis = { ok: true; bestand: VorlagenBestand } | { ok: false; status: number; fehler: string };
+
+/**
+ * Für welche Gesellschaften gilt eine Vorlage? (14.11.) Nur volle Mitglieder (prüft die Route). Leer = für alle vollen Mitglieder, für Team-
+ * Konten keine. Mit `stand` (Stand der Liste, die die Person sah) → 409, wenn sich die Liste inzwischen geändert hat.
+ */
+export async function vorlageGesellschaftenSetzen(o: { id: unknown; gesellschaften: unknown; stand?: unknown }): Promise<GesellschaftenErgebnis> {
+  const id = Number(o.id);
+  if (!Number.isInteger(id) || id < 1) return { ok: false, status: 400, fehler: 'Ungültige Vorlage.' };
+  if (!Array.isArray(o.gesellschaften) || o.gesellschaften.length > 10) return { ok: false, status: 400, fehler: 'gesellschaften ist eine Liste (kdc, kdv, ug).' };
+  const g = vorlageGesellschaftenSaeubern(o.gesellschaften);
+  if ((g?.length ?? 0) !== new Set(o.gesellschaften).size) return { ok: false, status: 400, fehler: 'Unbekannte Gesellschaft — erlaubt sind kdc, kdv, ug.' };
+  let fehler: { status: number; fehler: string } | null = null;
+  const neu = await updateJson<unknown>(BREVO_VORLAGEN, cur => {
+    const alt = bestandSaeubern(cur);
+    if (typeof o.stand === 'string' && o.stand !== alt.stand) { fehler = { status: 409, fehler: 'Die Vorlagen wurden inzwischen geändert — neu geladen, bitte noch einmal.' }; return cur; }
+    const i = alt.vorlagen.findIndex(v => v.id === id);
+    if (i < 0) { fehler = { status: 404, fehler: 'Vorlage nicht gefunden — zuerst „Aus Brevo holen“.' }; return cur; }
+    const { gesellschaften: _g, ...ohne } = alt.vorlagen[i];
+    const vorlagen = alt.vorlagen.map((v, j) => (j === i ? { ...ohne, ...(g ? { gesellschaften: g } : {}) } : v));
+    return { ...alt, vorlagen, stand: standVon(vorlagen) } satisfies VorlagenBestand;
+  });
+  const f = fehler as { status: number; fehler: string } | null;
+  if (f) return { ok: false, ...f };
+  return { ok: true, bestand: bestandSaeubern(neu) };
 }

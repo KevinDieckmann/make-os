@@ -24,6 +24,36 @@ export interface BrevoVorlage {
   platzhalter: string[];
   /** Zuletzt in Brevo geändert (ISO), wenn Brevo es liefert. */
   geaendertAm?: string;
+  /**
+   * Für welche Gesellschaften die Vorlage gilt (14.11., „Team-Konten: Sicherheit nachgeschärft“) — setzen nur volle Mitglieder in MAKE OS
+   * (nie aus Brevo; „Aus Brevo holen“ behält den Wert je Kennung). Leer/fehlt = für alle vollen Mitglieder, aber NIE für Team-Konten:
+   * ein Team-Konto bekommt nur Vorlagen, die eine Gesellschaft seiner Freigabe nennen (`teamDarfVorlage`, Server-Filter in GET und beim Senden).
+   */
+  gesellschaften?: VorlageGesellschaft[];
+}
+
+/** Kennungen, die eine Vorlage tragen darf (die festen Gesellschaften — dieselben wie in der Freigabe eines Team-Kontos). */
+export type VorlageGesellschaft = 'kdc' | 'kdv' | 'ug';
+const VORLAGE_GESELLSCHAFT = /^(kdc|kdv|ug)$/;
+
+/** Gesellschaften einer Vorlage säubern: nur bekannte Kennungen, ohne Doppelte, sortiert — leer → undefined. */
+export function vorlageGesellschaftenSaeubern(roh: unknown): VorlageGesellschaft[] | undefined {
+  if (!Array.isArray(roh)) return undefined;
+  const g = [...new Set(roh.filter((x): x is VorlageGesellschaft => typeof x === 'string' && VORLAGE_GESELLSCHAFT.test(x)))].sort();
+  return g.length ? g : undefined;
+}
+
+/** Darf ein Team-Konto mit diesen Gesellschaften die Vorlage sehen und senden? Ohne Angabe an der Vorlage: nein. */
+export const teamDarfVorlage = (v: Pick<BrevoVorlage, 'gesellschaften'>, gesellschaften: readonly string[]): boolean =>
+  (v.gesellschaften ?? []).some(g => gesellschaften.includes(g));
+
+/** Die Liste so, wie ein Team-Konto sie bekommt: nur freigegebene Vorlagen, Gesellschaften nur die eigenen, ohne `von` (wer geholt hat). */
+export function vorlagenFuerTeam(b: VorlagenBestand, gesellschaften: readonly string[]): VorlagenBestand {
+  const { von: _von, ...rest } = b;
+  return {
+    ...rest,
+    vorlagen: b.vorlagen.filter(v => teamDarfVorlage(v, gesellschaften)).map(v => ({ ...v, gesellschaften: (v.gesellschaften ?? []).filter(g => gesellschaften.includes(g)) })),
+  };
 }
 
 export interface VorlagenBestand {
@@ -104,6 +134,7 @@ export function vorlageSaeubern(roh: unknown): BrevoVorlage | null {
     id, name, ...kuerzelAus(name), betreff: text(o.betreff, VORLAGEN_GRENZEN.betreff), aktiv: o.aktiv === true,
     platzhalter: [...new Set(platz)].sort().slice(0, VORLAGEN_GRENZEN.platzhalter),
     ...(typeof o.geaendertAm === 'string' && !Number.isNaN(Date.parse(o.geaendertAm)) ? { geaendertAm: o.geaendertAm } : {}),
+    ...(vorlageGesellschaftenSaeubern(o.gesellschaften) ? { gesellschaften: vorlageGesellschaftenSaeubern(o.gesellschaften) } : {}),
   };
 }
 

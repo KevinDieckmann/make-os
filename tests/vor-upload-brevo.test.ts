@@ -152,6 +152,11 @@ describe('(3) Team-Konto (operativ, auch mit Modul CRM)', () => {
     expect(await aktivitaeten('c-vu-erika')).toHaveLength(0);
   });
   it('eigener Kontakt der Team-Sicht → geht raus (genau ein Aufruf an Brevo, eine Aktivität)', async () => {
+    // Seit 14.11. (Team-Konten: Sicherheit nachgeschärft) nur Vorlagen mit einer Gesellschaft der Freigabe — ohne Angabe 403.
+    expect((await post(ich('team'), { kontaktId: 'c-vu-eigen', vorlageId: 21, anfrageId: anfrage(70) })).status).toBe(403);
+    expect(smtp).toBe(0);
+    const { vorlageGesellschaftenSetzen } = await import('@/lib/brevo/vorlagen-server');
+    expect((await vorlageGesellschaftenSetzen({ id: 21, gesellschaften: ['ug'] })).ok).toBe(true);
     const r = await post(ich('team'), { kontaktId: 'c-vu-eigen', vorlageId: 21, anfrageId: anfrage(7) });
     expect(r.status, await r.clone().text()).toBe(200);
     expect(smtp).toBe(1);
