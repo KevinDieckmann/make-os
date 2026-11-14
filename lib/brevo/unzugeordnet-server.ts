@@ -6,7 +6,6 @@ import { loadJson, updateJson } from '@/lib/store/local-db';
 import { hmacHex, shaHex } from '@/lib/datenschutz/pepper';
 import { adresseMaskiert } from '@/lib/zugang/konten';
 import { adresseNorm, adresseAnhaengen, alleAdressen } from '@/lib/crm/emails';
-import type { Kontakt } from '@/lib/make-one/crm';
 import type { RmArt } from './rueckmeldung-text';
 import {
   UNZUGEORDNET, unzugeordnetSaeubern, unzugeordnetAufnehmenRein, unzugeordnetFrist, unzugeordnetZeilen, leerUnzugeordnet,

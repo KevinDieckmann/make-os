@@ -39,6 +39,7 @@ import type { DateiEintrag } from '@/lib/dateien/regeln';
 import { verbindungenPruefen, verbindungenReparieren, verbindungsAmpel, istReparierbar, PRUEFUNG_IDS, REPARIERBAR, type VerbindungsBestaende } from '@/lib/crm/verbindungen';
 import { ladeVerbindungsBestaende, verbindungsStand, aufgabenBezugZurueckschreiben } from '@/lib/crm/verbindungen-laden';
 import { familieTageBereinigen } from '@/lib/crm/verbindungen-familie';
+import type { GewonnenBestand } from '@/lib/brevo/gewonnen';
 import { gewonnenBereinigen } from '@/lib/crm/verbindungen-brevo';
 import { zieleDateiBereinigen, meilensteinDateiBereinigen, zeitDateiBereinigen } from '@/lib/crm/verbindungen-planung';
 import { zeitAendern } from '@/lib/zeitmessung/speicher';
@@ -194,8 +195,7 @@ export async function POST(req: Request) {
   // reparierten Stand von Kartei und CRM. Status, Zeitstempel und alle anderen Karten bleiben, wie sie sind.
   if (speicher.has('brevo-gewonnen') && alt.brevo?.gewonnen) {
     const lebend = { kontakte: new Set(stand.kontakte.map(k => k.id)), firmen: new Set(stand.crm.firmen.map(f => f.id)), mandate: new Set(stand.crm.mandate.map(x => x.id)) };
-    type Roh = Parameters<typeof gewonnenBereinigen>[0];
-    await updateJson<Roh>(alt.brevo.gewonnen.speicher, cur => (cur && typeof cur === 'object' && cur.karten && typeof cur.karten === 'object' ? gewonnenBereinigen(cur, lebend).bestand : cur));
+    await updateJson<GewonnenBestand>(alt.brevo.gewonnen.speicher, cur => (cur && typeof cur === 'object' && cur.karten && typeof cur.karten === 'object' ? gewonnenBereinigen(cur, lebend).bestand : cur as unknown as GewonnenBestand));
   }
   // Aufgaben (28.09. spät): nur `bezug` der betroffenen Aufgaben, auf dem aktuellen Stand in der Sperre.
   if (speicher.has('tasks')) await aufgabenBezugZurueckschreiben(stand, werAus(req));

@@ -485,7 +485,8 @@ describe('Werte außerhalb der Wertelisten (Kevin 28.09.)', () => {
 
 describe('Brevo — Karte „Neuer Kunde“ bereinigen (14.11., N5)', () => {
   const lebend = { kontakte: new Set(['c-1']), firmen: new Set(['f-1']), mandate: new Set(['m-1']) };
-  const bestand = () => ({ karten: {
+  type Karte = { status: string; geaendert: string; gestartet?: { mandatId: string; firmaId: string; kontaktId?: string; hinweise: string[] } };
+  const bestand = (): { karten: Record<string, Karte> } => ({ karten: {
     'bg-ok': { status: 'gestartet', geaendert: J, gestartet: { mandatId: 'm-1', firmaId: 'f-1', kontaktId: 'c-1', hinweise: [] as string[] } },
     'bg-tot': { status: 'gestartet', geaendert: J, gestartet: { mandatId: 'm-weg', firmaId: 'f-1', kontaktId: 'c-weg', hinweise: ['alt'] } },
     'bg-neu': { status: 'neu', geaendert: J },

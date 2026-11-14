@@ -51,7 +51,7 @@ export function unzugeordnetAufnehmenRein(
   b: UnzugeordnetBestand, neu: readonly { adresse: string; art: RmArt; am: string; mehrdeutig: boolean }[], fingerabdruck: (adresse: string) => string,
 ): UnzugeordnetBestand {
   if (!neu.length) return b;
-  const map = new Map(b.eintraege.map(e => [e.h, { ...e, arten: { ...e.arten } }] as const));
+  const map = new Map<string, UnzugeordnetEintrag>(b.eintraege.map(e => [e.h, { ...e, arten: { ...e.arten } }]));
   let verworfen = b.verworfen;
   for (const x of neu) {
     const h = fingerabdruck(x.adresse);

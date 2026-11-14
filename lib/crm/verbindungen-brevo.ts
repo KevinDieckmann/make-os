@@ -53,15 +53,18 @@ export function brevoPruefen(
   for (const id of gewonnenTot(s, l)) melde('brevo-gewonnen-verweis-tot', id);
 }
 
+/** Nur der Teil einer gestarteten Karte, den die Bereinigung liest und schreibt. */
+type GestartetMin = { mandatId: string; firmaId: string; kontaktId?: string; hinweise: string[] };
+
 export const GEWONNEN_VERWEIS_HINWEIS = 'Verbindungsprüfung: Verweis auf gelöschtes Mandat/Firma/Kontakt gelöst.';
 
 /**
  * Den gespeicherten Gewonnen-Bestand bereinigen (rein, für die Route in der Schreibsperre): an gestarteten Karten nur die toten Verweise lösen
  * (`mandatId`/`firmaId` → '', `kontaktId` weg) und den Vermerk in `hinweise` setzen (einmal). Alles andere — Status, `geaendert`, Karten — bleibt.
  */
-export function gewonnenBereinigen<B extends { karten: Record<string, { gestartet?: { mandatId: string; firmaId: string; kontaktId?: string; hinweise: string[] } }> }>(bestand: B, l: BrevoLebend): { bestand: B; n: number } {
+export function gewonnenBereinigen<K extends { gestartet?: GestartetMin }, B extends { karten: Record<string, K> }>(bestand: B, l: BrevoLebend): { bestand: B; n: number } {
   let n = 0;
-  const karten: B['karten'] = { ...bestand.karten };
+  const karten: Record<string, K> = { ...bestand.karten };
   for (const [id, k] of Object.entries(bestand.karten)) {
     const g = k.gestartet;
     if (!g || !(tot(g.mandatId, l.mandate) || tot(g.firmaId, l.firmen) || tot(g.kontaktId, l.kontakte))) continue;
@@ -77,7 +80,7 @@ export function gewonnenBereinigen<B extends { karten: Record<string, { gestarte
         ...(kontaktId && !tot(kontaktId, l.kontakte) ? { kontaktId } : {}),
         hinweise: hinweise.includes(GEWONNEN_VERWEIS_HINWEIS) ? hinweise : [...hinweise, GEWONNEN_VERWEIS_HINWEIS],
       },
-    };
+    } as K;
   }
   return n ? { bestand: { ...bestand, karten }, n } : { bestand, n: 0 };
 }

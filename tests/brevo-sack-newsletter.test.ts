@@ -3,9 +3,8 @@
 // Knopf geht wieder). Nachprüfung: wer seit dem Abgleich nicht mehr auf die Liste gehört (Werbesperre, Widerruf, Art. 18), stoppt den Versand (409).
 // Nachgebautes Brevo, kein Netz, erfundene Daten.
 import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from 'vitest';
-import { rmSync, readdirSync, readFileSync } from 'node:fs';
+import { rmSync, readdirSync } from 'node:fs';
 import path from 'node:path';
-import { execSync } from 'node:child_process';
 import { brevoFake, FAKE_SCHLUESSEL, type BrevoFake } from './fixtures/brevo-fake';
 
 const ordner = await vi.hoisted(async () => {
@@ -26,7 +25,6 @@ let fake: BrevoFake;
 const konto = (id: string, speicher: string, rolle: 'inhaber' | 'mitglied', x: Record<string, unknown> = {}) =>
   ({ id, speicher, email: `${speicher}@example.invalid`, name: `${speicher} Test`, rolle, hash: 'x', salz: 'y', angelegt: '2026-01-01', teilt: { gesundheit: [] as string[] }, ...x });
 const ich = (person: string) => ({ 'content-type': 'application/json', 'x-make-user': person });
-const dienst = (person: string) => ({ 'content-type': 'application/json', 'x-make-key': process.env.MAKE_OS_KEY!, 'x-forwarded-for': '127.0.0.1', 'x-make-person': person });
 const post = (kopf: Record<string, string>, body: Record<string, unknown>) =>
   route.POST(new Request('http://localhost/api/brevo/newsletter', { method: 'POST', headers: kopf, body: JSON.stringify(body) }));
 const ausgabe = async () => (await (await import('@/lib/crm/speicher')).ladeCrm()).newsletter.find(a => a.id === 'nl-1')!;

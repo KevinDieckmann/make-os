@@ -19,11 +19,9 @@ let db: typeof import('@/lib/store/local-db');
 let S: typeof import('@/lib/brevo/rueckmeldung-server');
 let R: typeof import('@/lib/brevo/rueckmeldung');
 let route: { POST: H };
-let akte: { GET: H };
 
 const TOKEN = 'rueckmeldung-pruef-token-'.padEnd(40, 'z');
 const MAIL = { anna: 'anna.kundin@example.invalid', eva: 'eva.gesperrt@example.invalid', bert: 'bert.zweit@example.invalid', fremd: 'niemand@example.invalid', info: 'info@firma-beispiel.invalid' };
-const ALLE_ADRESSEN = Object.values(MAIL);
 let netzNr = 0;
 const netz = () => `10.77.${Math.floor(++netzNr / 200)}.${netzNr % 200}`;
 const post = (body: unknown, kopf: Record<string, string> = { authorization: `Bearer ${TOKEN}` }) =>
@@ -42,7 +40,6 @@ beforeAll(async () => {
   S = await import('@/lib/brevo/rueckmeldung-server');
   R = await import('@/lib/brevo/rueckmeldung');
   route = await import('../app/api/brevo/rueckmeldung/route') as typeof route;
-  akte = await import('../app/api/brevo/rueckmeldung/kontakt/route') as typeof akte;
 });
 afterAll(async () => {
   vi.unstubAllEnvs(); vi.unstubAllGlobals();
