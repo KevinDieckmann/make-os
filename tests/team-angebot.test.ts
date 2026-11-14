@@ -42,7 +42,7 @@ let crmRoute: { POST: H };
 let db: typeof import('@/lib/store/local-db');
 let api: typeof import('@/lib/brevo/api');
 let fake: BrevoFake;
-let smtp: Record<string, unknown>[] = [];
+const smtp: Record<string, unknown>[] = [];
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Antwort = { status: number; text: string; d: Record<string, any> };
 async function antwort(r: Response): Promise<Antwort> { const text = await r.text(); let d = {}; try { d = JSON.parse(text); } catch { /* PDF */ } return { status: r.status, text, d }; }
