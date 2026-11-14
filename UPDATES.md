@@ -99,9 +99,15 @@ gilt, steht dort als Nachtrag.
   `BrevoEinstellungen.newsletterVersand`, `Konto.freigabe.module` mit `crm`, Auftrags-Art `liste` im Ausgang — der alte Stand verwirft bzw. ignoriert sie
   (Werbesperren aus Rückmeldungen bleiben normale Werbesperren). Vorher in Brevo die Rückmeldungs-Webhooks abschalten (der alte Stand antwortet 404) und
   `BREVO_AUTOMATIK` aus der `.env` nehmen.
+- **Nachtrag 14.11. (Kevins Klickrunde, Branch `brevo-team2`) — Team-Konten:** (1) **Power Hour wieder an, ohne KI:** `GET /api/team/crm` liefert
+  `powerHour` aus dem festen Regelwerk `werIstDran` über NUR die Team-Sicht (`lib/crm/team-powerhour.ts`, Zuständigkeit Follow-up → Deal → Mandat →
+  Beziehung, ohne Kampagnen/Events/„Neu“-Karten, ohne Punkte); Reiter „Power Hour“ in `/os/team/kontakte`. Die Power Hour der Heads (Modell) und die
+  Markttraktion-Nachricht bleiben für Team-Konten aus. (2) **Brevo-Vorlagen aus der Akte:** `POST /api/brevo/senden` und `GET /api/brevo/vorlagen` für
+  operative Konten mit Modul `crm`, nur an Kontakte der Team-CRM-Sicht (`lib/brevo/team-senden.ts`, fremd → 403, nichts an Brevo); alle Versand-Prüfungen
+  wie bisher; Abholen/Vorschau und Newsletter nur volle Mitglieder. (3) **Geteilte Kontakte** (auch an einer nicht freigegebenen Gesellschaft, `geteilt`):
+  Notiz/Aktivität ja, Stammdaten 403 (`GETEILT_NUR_NOTIZ` in `darfKontaktSchreiben`, nur Werbesperre setzen bleibt). Wächter `tests/team-powerhour-geteilt.test.ts`.
 - **Offen — entscheidet Kevin:**
-  - Team-Konten: Power Hour ist für sie aus; sie können keine Brevo-Mails senden (`/api/brevo/senden` + `/vorlagen` nur volle Mitglieder — im Code steht
-    „nach Merge mit der Team-CRM-Sicht freischalten“).
+  - ~~Team-Konten: Power Hour aus, keine Brevo-Mails~~ — entschieden 14.11. (Kevins Klickrunde, Branch `brevo-team2`), siehe Nachtrag direkt darunter.
   - Team-CRM bewusst eng: keine Beträge, Werbesperre nur setzen, Neues gehört der anlegenden Person — so lassen?
   - Der Newsletter geht an die ganze Brevo-Liste (auch an Adressen, die nicht MAKE OS gesetzt hat) — die Rückfrage nennt die Zahl aus Brevo.
   - Verzögerte Zustellung (Soft-Bounce) als sichtbarer Hinweis an der Anmeldung — gewünscht? (In der Akte steht sie seit 14.11. nicht mehr.)

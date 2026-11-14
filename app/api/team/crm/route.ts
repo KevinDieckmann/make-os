@@ -4,7 +4,9 @@
 // in der Markttraktion wie bisher; die CRM-/Kartei-Routen bleiben für Team-Konten gesperrt, die Middleware lässt nur DIESE Route durch).
 // Was sichtbar ist, rechnet EINE reine Stelle: lib/crm/team-sicht.ts (`crmFuerTeam`, `teamUmfang`, `darf…`).
 //
-// GET  → die gefilterte Sicht (Whitelist je Feld), ETag mit Person + Freigabe.
+// GET  → die gefilterte Sicht (Whitelist je Feld), ETag mit Person + Freigabe. Dazu (14.11.) `powerHour` = die Power Hour des Kontos aus dem
+//        festen Regelwerk über genau diese Sicht (lib/crm/team-powerhour.ts, ohne KI) und `brevoSenden` = darf der Knopf „Aus Brevo-Vorlage
+//        senden“ erscheinen (Brevo eingerichtet + Schreiben an; die Prüfung je Kontakt macht /api/brevo/senden).
 // POST → { aktion } — kontakt-neu · kontakt-teil · deal-neu · deal-teil · aktivitaet · followup. Jede Aktion prüft ZUERST gegen die Sicht
 //        (unsichtbar → 403, nie still ignoriert) und schreibt dann über den VORHANDENEN Weg (personAnlegen, Kartei-PATCH, dealAnlegen,
 //        wendeCrmAn, Aktivitäts- und Follow-up-Route) — dieselben Regeln (Stand/409, Art. 18, Werbesperre, Grenzen) wie ein Klick in der
@@ -29,6 +31,9 @@ import { kontakteFuerVerarbeitung } from '@/lib/crm/verarbeitung';
 import { aendereKontakte } from '@/lib/crm/kartei-schreiben';
 import { crmFuerTeam, teamUmfang, darfKontaktSchreiben, darfDealSchreiben, darfDealAnlegen, darfAktivitaet, darfFollowupAnlegen, followupSichtbar, teamGesellschaften, NICHT_SICHTBAR, type TeamUmfang } from '@/lib/crm/team-sicht';
 import { localDay } from '@/lib/zeit';
+import { teamPowerHour } from '@/lib/crm/team-powerhour';
+import { brevoKonfiguriert } from '@/lib/brevo/konfig';
+import { brevoSchreibenAn } from '@/lib/brevo/api';
 import type { Kontakt } from '@/lib/make-one/crm';
 import type { ListenOp } from '@/lib/sync';
 
@@ -58,14 +63,16 @@ export async function GET(req: Request) {
   if (t instanceof Response) return t;
   // Anzeigenamen NUR der freigegebenen Gesellschaften (feste + Register) — nie die Liste aller Gesellschaften der Instanz.
   const namen = await gesellschaftNamen(teamGesellschaften(t.f));
-  const etag = etagAus('tc1', await speicherStand(['crm', 'kontakte']), t.person, t.f.gesellschaften.join(','), t.f.module.join(','), localDay(), JSON.stringify(namen));
+  const brevoSenden = brevoKonfiguriert() && brevoSchreibenAn();
+  const etag = etagAus('tc2', await speicherStand(['crm', 'kontakte']), t.person, t.f.gesellschaften.join(','), t.f.module.join(','), localDay(), JSON.stringify(namen), brevoSenden ? 'b1' : 'b0');
   const gleich = unveraendert(req, etag);
   if (gleich) return gleich;
   const { crm, kartei } = await laden(t.person, t.f);
   // Stand je Eintrag VOR dem Filtern rechnen — er beschreibt den gespeicherten Datensatz (Änderungen laufen mit Stand, 409).
   const sicht = crmFuerTeam(crmMitStand(crm), mitStand(kartei), t.f, t.person);
   leseZugriff(req, 'kontakte', { anzahl: sicht.kontakte.length });
-  return jsonAntwort(req, { ok: true, ...sicht, namen }, etag);
+  const powerHour = teamPowerHour(crm, kartei, t.f, t.person, localDay());
+  return jsonAntwort(req, { ok: true, ...sicht, namen, powerHour, brevoSenden }, etag);
 }
 
 /** Kennung → Anzeigename für genau diese Gesellschaften (Rückfall: die Kennung). */

@@ -103,7 +103,14 @@ export interface Auswahl { karten: Karte[]; firmen: FirmenKarte[]; ausgefiltert:
  * EIGENEN Postfächern, geteilte WhatsApp-Nummer — nie fremde Postfächer; lib/ereignisse/server.ts `geradeGeschrieben`). Für sie schlägt die
  * Power Hour kein Nachfassen vor (die Antwort steht in der Inbox) — nur „Signale“ bleiben.
  */
-export interface WerIstDranOptionen { geradeGeschrieben?: ReadonlySet<string>; /** Sperrliste des Betriebs (Server, lib/crm/betrieb-sperre.ts `betriebSperrPrueferLaden`) — R2-4 Fund 10. */ firmaGesperrt?: (firmaId: string) => boolean }
+export interface WerIstDranOptionen {
+  geradeGeschrieben?: ReadonlySet<string>; /** Sperrliste des Betriebs (Server, lib/crm/betrieb-sperre.ts `betriebSperrPrueferLaden`) — R2-4 Fund 10. */ firmaGesperrt?: (firmaId: string) => boolean;
+  /**
+   * Wem eine Karte gehört — eigene Regel statt `karteGehoert` (14.11., Power Hour der Team-Konten, lib/crm/team-powerhour.ts: Team-Konten stehen
+   * nicht in der Team-Liste der Instanz). Ohne Angabe wie bisher.
+   */
+  gehoert?: (c: Karte) => string;
+}
 
 /**
  * Wem eine Karte gehört: Follow-up → Chance → Mandat → Kampagne → Einladung zum Event → wer die Beziehung hält.
@@ -262,7 +269,7 @@ export function werIstDran(kontakte: Kontakt[], crm: CrmBestand, heute: string, 
   for (const c of Array.from(kandidaten.values())) {
     const k = c.kontakt;
     if (ausgenommen(k)) { aus.sperre++; continue; }
-    const wem = karteGehoert(c, crm);
+    const wem = opt.gehoert ? opt.gehoert(c) : karteGehoert(c, crm);
     if (person !== null && wem !== person && wem !== BEIDE) { aus.beiAnderen++; continue; }
     if (opt.geradeGeschrieben?.has(k.id) && c.kategorie !== 'signale') { aus.geschrieben = (aus.geschrieben ?? 0) + 1; continue; }
     // Sequenz-Anruf einer Kampagne (31.10.): der Motor legt ihn nur an, wenn er zulässig ist bzw. auf „eigenes Risiko“ freigeschaltet — dann zählt er

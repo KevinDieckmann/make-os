@@ -2,8 +2,9 @@
 //   GET                                 die gemerkten Angaben (Name, Kürzel/Gruppe, Betreff, aktiv, Platzhalter, Stand) — nie Text
 //   POST { aktion: 'abholen' }          „Aus Brevo holen“ (GET /v3/smtp/templates) → Bestand `brevo-vorlagen` (lib/brevo/vorlagen-server.ts)
 //   POST { aktion: 'vorschau', id, params? }  Vorschau als reiner Text (POST /v3/smtp/template/preview), nie gespeichert, keine Adresse an Brevo
-// Nur ein VOLLES Mitglied im Haushalt des Inhabers per Sitzung — Dienstweg 403 (ZOE, Takt, Skripte holen nie).
-// TODO nach Merge mit der Team-CRM-Sicht (Branch `brevo`): operative Konten freischalten (dort `darfKontaktSchreiben`) — bis dahin 403.
+// Ein VOLLES Mitglied im Haushalt des Inhabers per Sitzung — Dienstweg 403 (ZOE, Takt, Skripte holen nie).
+// Team-Konten (14.11., Kevin): operativ mit Modul `crm` dürfen NUR lesen (GET — die Liste für den Knopf „Aus Brevo-Vorlage senden“);
+// Abholen und Vorschau (POST) bleiben bei vollen Mitgliedern.
 import { NextResponse } from 'next/server';
 import { jsonBegrenzt, jsonZuGross } from '@/lib/zugang/json-grenze';
 import { imHaushaltDesInhabers, nurHaushalt } from '@/lib/zugang/tor';
@@ -12,6 +13,7 @@ import { kontoSichtLaden } from '@/lib/zugang/konto-sicht-server';
 import { brevoKonfiguriert } from '@/lib/brevo/konfig';
 import { brevoSchreibenAn } from '@/lib/brevo/api';
 import { ladeVorlagen, vorlagenAbholen, vorlageVorschau } from '@/lib/brevo/vorlagen-server';
+import { teamSendenFreigabe } from '@/lib/brevo/team-senden';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -19,18 +21,19 @@ export const dynamic = 'force-dynamic';
 const KEIN_CACHE = { 'Cache-Control': 'no-store' };
 const nein = (status: number, fehler: string) => NextResponse.json({ ok: false, fehler, error: fehler }, { status, headers: KEIN_CACHE });
 
-async function zugang(req: Request): Promise<{ person: string } | NextResponse> {
+async function zugang(req: Request, nurLesen = false): Promise<{ person: string } | NextResponse> {
   const tor = await imHaushaltDesInhabers(req);
   if (!tor) return nurHaushalt();
   if (tor.dienst) return nein(403, 'Nur mit eigener Anmeldung — Mail-Vorlagen gehen nie über den Dienstweg.');
   const k = await kontoSichtLaden(tor.person);
-  // TODO nach Merge mit der Team-CRM-Sicht freischalten (operative Konten mit `darfKontaktSchreiben`).
-  if (!k.vollesMitglied) return nein(403, 'Mail-Vorlagen nutzen vorerst nur volle Mitglieder des Haushalts.');
-  return { person: tor.person };
+  if (k.vollesMitglied) return { person: tor.person };
+  // Team-Konto mit Modul CRM: nur die Liste lesen (für den Senden-Knopf an Kontakten seiner Sicht).
+  if (nurLesen && k.operativ && await teamSendenFreigabe(tor.person)) return { person: tor.person };
+  return nein(403, nurLesen ? 'Mail-Vorlagen nutzen nur volle Mitglieder des Haushalts und Team-Konten mit „Kontakte & Deals“.' : 'Vorlagen holen und ansehen nur volle Mitglieder des Haushalts.');
 }
 
 export async function GET(req: Request) {
-  const z = await zugang(req);
+  const z = await zugang(req, true);
   if (z instanceof NextResponse) return z;
   const bestand = await ladeVorlagen();
   return NextResponse.json({ ok: true, ...bestand, eingerichtet: brevoKonfiguriert(), sendenAn: brevoSchreibenAn() }, { headers: KEIN_CACHE });

@@ -8,13 +8,15 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import { Seite, Karte, Ueberschrift, Liste, Zeile, Knopf, Pillen, Chip, Hinweis, Leerzustand, Feldzeile, eingabe, auswahl, LEUCHT } from '../ui';
 import { STUFEN } from '@/lib/crm/pipeline';
 import type { TeamCrmSicht, TeamDeal, TeamKontakt, TeamFollowUp } from '@/lib/crm/team-sicht';
+import type { TeamPowerHourKarte } from '@/lib/crm/team-powerhour';
+import { VorlageSenden } from '../crm/kontakt/VorlageSenden';
 
-type Antwort = TeamCrmSicht & { ok: boolean; namen?: Record<string, string>; fehler?: string };
-type ReiterId = 'deals' | 'kontakte' | 'firmen' | 'followups';
+type Antwort = TeamCrmSicht & { ok: boolean; namen?: Record<string, string>; fehler?: string; powerHour?: TeamPowerHourKarte[]; brevoSenden?: boolean };
+type ReiterId = 'powerhour' | 'deals' | 'kontakte' | 'firmen' | 'followups';
 type Offen = { art: 'deal' | 'kontakt'; id: string } | null;
 
 const REITER: { id: ReiterId; label: string }[] = [
-  { id: 'deals', label: 'Deals' }, { id: 'kontakte', label: 'Kontakte' }, { id: 'firmen', label: 'Firmen' }, { id: 'followups', label: 'Follow-ups' },
+  { id: 'powerhour', label: 'Power Hour' }, { id: 'deals', label: 'Deals' }, { id: 'kontakte', label: 'Kontakte' }, { id: 'firmen', label: 'Firmen' }, { id: 'followups', label: 'Follow-ups' },
 ];
 const stufeName = (s: string) => STUFEN.find(x => x.id === s)?.label ?? s;
 const name = (k: Pick<TeamKontakt, 'vorname' | 'nachname'>) => `${k.vorname} ${k.nachname}`.trim() || 'Ohne Namen';
@@ -77,11 +79,12 @@ export default function TeamCrm() {
       {neu === 'deal' && <NeuerDeal daten={daten} gName={gName} abbrechen={() => setNeu(null)} tue={tue} />}
 
       {deal && <DealDetail d={deal} daten={daten} gName={gName} zu={() => setOffen(null)} tue={tue} oeffne={id => setOffen({ art: 'kontakt', id })} />}
-      {kontakt && <KontaktDetail k={kontakt} daten={daten} zu={() => setOffen(null)} tue={tue} oeffne={id => setOffen({ art: 'deal', id })} />}
+      {kontakt && <KontaktDetail k={kontakt} daten={daten} zu={() => setOffen(null)} tue={tue} oeffne={id => setOffen({ art: 'deal', id })} laden={laden} melde={text => setMeldung({ art: 'gut', text })} />}
 
       {!offen && !neu && (
         <>
           <Pillen liste={REITER} aktiv={reiter} onWahl={setReiter} />
+          {reiter === 'powerhour' && <PowerHour liste={daten.powerHour ?? []} oeffne={id => setOffen({ art: 'kontakt', id })} />}
           {reiter === 'deals' && <DealListe daten={daten} gName={gName} oeffne={id => setOffen({ art: 'deal', id })} />}
           {reiter === 'kontakte' && <KontaktListe daten={daten} oeffne={id => setOffen({ art: 'kontakt', id })} />}
           {reiter === 'firmen' && <FirmenListe daten={daten} />}
@@ -95,6 +98,22 @@ export default function TeamCrm() {
 type Ergebnis = { ok: boolean; fehler?: string; hinweise?: string[] };
 /** Senden + Rückmeldung + neu laden. `stillFehler`: der Fehler steht im Formular selbst, nicht oben. */
 type Tue = (body: Record<string, unknown>, gut: string, stillFehler?: boolean) => Promise<Ergebnis>;
+
+// ── Power Hour (14.11.): die Reihenfolge rechnet der Server aus dem festen Regelwerk über genau diese Sicht — ohne KI ───────────────────────
+
+const KATEGORIE_NAME: Record<string, string> = { versprechen: 'Versprochen', signale: 'Wartet auf dich', chancen: 'Deal', kunden: 'Kunde', pflege: 'Pflege', neu: 'Neu' };
+
+function PowerHour({ liste, oeffne }: { liste: TeamPowerHourKarte[]; oeffne: (kontaktId: string) => void }) {
+  if (!liste.length) return <Leerzustand symbol="☎" titel="Heute niemand dran">Fällige Follow-ups, Zusagen und Deals deiner Kontakte erscheinen hier in der richtigen Reihenfolge.</Leerzustand>;
+  return (
+    <Karte><Liste>
+      {liste.map(c => (
+        <Zeile key={c.kontaktId} umbrechen titel={c.name} unter={c.gruende.join(' · ')} onClick={() => oeffne(c.kontaktId)}
+          rechts={<Chip farbe={c.kanal?.farbe === 'rot' ? LEUCHT.kritisch : c.kanal?.farbe === 'gelb' ? LEUCHT.business : LEUCHT.gut}>{KATEGORIE_NAME[c.kategorie] ?? c.kategorie}{c.kanal ? ` · ${c.kanal.kanal}` : ''}</Chip>} />
+      ))}
+    </Liste></Karte>
+  );
+}
 
 // ── Listen ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -261,7 +280,7 @@ function DealDetail({ d, daten, gName, zu, tue, oeffne }: { d: TeamDeal; daten: 
   );
 }
 
-function KontaktDetail({ k, daten, zu, tue, oeffne }: { k: TeamKontakt; daten: Antwort; zu: () => void; tue: Tue; oeffne: (dealId: string) => void }) {
+function KontaktDetail({ k, daten, zu, tue, oeffne, laden, melde }: { k: TeamKontakt; daten: Antwort; zu: () => void; tue: Tue; oeffne: (dealId: string) => void; laden: () => Promise<void>; melde: (text: string) => void }) {
   const [f, setF] = useState({ vorname: k.vorname, nachname: k.nachname, email: k.email ?? '', telefon: k.telefon ?? '', position: k.position ?? '' });
   const [notiz, setNotiz] = useState('');
   useEffect(() => { setF({ vorname: k.vorname, nachname: k.nachname, email: k.email ?? '', telefon: k.telefon ?? '', position: k.position ?? '' }); }, [k]);
@@ -284,14 +303,17 @@ function KontaktDetail({ k, daten, zu, tue, oeffne }: { k: TeamKontakt; daten: A
     <Karte>
       <Ueberschrift rechts={<Knopf leise onClick={zu}>Zurück</Knopf>}>{name(k)}</Ueberschrift>
       {k.werbesperre && <Hinweis art="achtung">Werbesperre — keine werbliche Ansprache.</Hinweis>}
+      {/* Geteilter Kontakt (auch an einer anderen Gesellschaft): der Server lehnt Stammdaten ab (403) — hier nur zur Anzeige. */}
+      {k.geteilt && <Hinweis art="info">Dieser Kontakt gehört auch zu einer anderen Gesellschaft — die Stammdaten ändert die Inhaberin bzw. der Inhaber. Notizen und Aktivitäten kannst du festhalten.</Hinweis>}
       <form onSubmit={speichern}>
-        <Feldzeile label="Vorname"><input style={eingabe} value={f.vorname} onChange={setze('vorname')} /></Feldzeile>
-        <Feldzeile label="Nachname"><input style={eingabe} value={f.nachname} onChange={setze('nachname')} /></Feldzeile>
-        <Feldzeile label="E-Mail"><input style={eingabe} type="email" value={f.email} onChange={setze('email')} /></Feldzeile>
-        <Feldzeile label="Telefon"><input style={eingabe} type="tel" value={f.telefon} onChange={setze('telefon')} /></Feldzeile>
-        <Feldzeile label="Position"><input style={eingabe} value={f.position} onChange={setze('position')} /></Feldzeile>
-        <Knopf haupt typ="submit">Speichern</Knopf>
+        <Feldzeile label="Vorname"><input style={eingabe} value={f.vorname} onChange={setze('vorname')} readOnly={k.geteilt} /></Feldzeile>
+        <Feldzeile label="Nachname"><input style={eingabe} value={f.nachname} onChange={setze('nachname')} readOnly={k.geteilt} /></Feldzeile>
+        <Feldzeile label="E-Mail"><input style={eingabe} type="email" value={f.email} onChange={setze('email')} readOnly={k.geteilt} /></Feldzeile>
+        <Feldzeile label="Telefon"><input style={eingabe} type="tel" value={f.telefon} onChange={setze('telefon')} readOnly={k.geteilt} /></Feldzeile>
+        <Feldzeile label="Position"><input style={eingabe} value={f.position} onChange={setze('position')} readOnly={k.geteilt} /></Feldzeile>
+        {!k.geteilt && <Knopf haupt typ="submit">Speichern</Knopf>}
       </form>
+      {daten.brevoSenden && k.email && !k.werbesperre && <VorlageSenden k={k} nachSenden={laden} onFertig={melde} />}
       {deals.length > 0 && <><Ueberschrift>Deals</Ueberschrift><Liste>{deals.map(d => <Zeile key={d.id} titel={d.titel} rechts={<Chip farbe={LEUCHT.business}>{stufeName(d.stufe)}</Chip>} onClick={() => oeffne(d.id)} />)}</Liste></>}
       <Ueberschrift>Notiz festhalten</Ueberschrift>
       <form onSubmit={notizSpeichern}>

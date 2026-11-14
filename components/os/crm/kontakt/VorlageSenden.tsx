@@ -29,7 +29,11 @@ async function post(url: string, body: object): Promise<Antwort> {
 
 const neueAnfrage = (): string => crypto.randomUUID();
 
-export function VorlageSenden({ k, api, onFertig }: { k: Kontakt; api: CrmApi; onFertig: (t: string) => void }) {
+/**
+ * `api` (Markttraktion) lädt nach dem Senden den CRM-Stand neu; die Team-Sicht (components/os/team/TeamCrm.tsx, 14.11.) gibt stattdessen
+ * `nachSenden` — dort zeigt der Server den Knopf nur, wenn er senden darf (`brevoSenden`), und prüft je Kontakt die Team-Sicht.
+ */
+export function VorlageSenden({ k, api, nachSenden, onFertig }: { k: Pick<Kontakt, 'id'>; api?: Pick<CrmApi, 'laden'>; nachSenden?: () => Promise<unknown>; onFertig: (t: string) => void }) {
   const [auf, setAuf] = useState(false);
   const [liste, setListe] = useState<Liste | null>(null);
   const [wahl, setWahl] = useState<string | null>(null);
@@ -69,7 +73,7 @@ export function VorlageSenden({ k, api, onFertig }: { k: Kontakt; api: CrmApi; o
     const r = await post('/api/brevo/senden', { kontaktId: k.id, vorlageId: g.vorlage.id, params, anwaltBestaetigt: g.anwalt ? anwalt : undefined, anfrageId: anfrage });
     if (!r.ok) { setFehler(r.fehler ?? 'Nicht gesendet.'); return; }
     setAuf(false); setG(null); setWahl(null); setAnfrage(neueAnfrage());
-    await api.laden(true);
+    if (api) await api.laden(true); else await nachSenden?.();
     onFertig(`Mail „${g.vorlage.betreff}“ über Brevo gesendet und in der Akte festgehalten.`);
   };
 

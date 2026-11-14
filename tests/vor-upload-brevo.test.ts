@@ -3,7 +3,8 @@
 // nacheinander, Dienstweg/fremder Haushalt/„nur Business“ 403), steht hier NICHT noch einmal. Neu:
 //   (1) Doppelklick GLEICHZEITIG (zwei Anfragen mit derselben anfrageId parallel) → genau EIN Aufruf an Brevo, eine Aktivität
 //   (2) Schreibbudget der Stunde voll → kein Aufruf an Brevo, 429 mit klarem Satz, keine Aktivität
-//   (3) Team-Konto (operativ, mit Freigabe CRM) → 403, nichts gesendet — auch nicht im Prüfmodus
+//   (3) Team-Konto (operativ, mit Freigabe CRM): seit 14.11. (Kevins Klickrunde) nur an Kontakte SEINER Team-CRM-Sicht — ein fremder Kontakt
+//       → 403, nichts gesendet (auch nicht im Prüfmodus); ohne Modul CRM bleibt es bei 403
 //   (4) Abmeldung über den Webhook (`unsubscribed`) → der nächste Versand an diese Person ist gesperrt (vorher ging er raus)
 // Nachgebautes Brevo (`_fetchSetzen`), `fetch` wirft — nie Netz. Nur erfundene Namen, Adressen @example.invalid.
 import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from 'vitest';
@@ -89,9 +90,10 @@ beforeEach(async () => {
   await db.saveJson('konten', { konten: [
     konto('k1', 'pia', 'inhaber'),
     konto('k2', 'team', 'mitglied', { finanzRecht: 'business', operativ: true, freigabe: { gesellschaften: ['ug'], module: ['crm', 'aufgaben', 'fulfillment'] } }),
+    konto('k3', 'teamohne', 'mitglied', { finanzRecht: 'business', operativ: true, freigabe: { gesellschaften: ['ug'], module: ['aufgaben'] } }),
   ], einladungen: [] });
   await db.saveJson('crm', (await import('@/lib/crm/speicher')).leererBestand());
-  await db.saveJson('kontakte', { kontakte: [person('c-vu-erika'), person('c-vu-zweite', { vorname: 'Zora' })] });
+  await db.saveJson('kontakte', { kontakte: [person('c-vu-erika'), person('c-vu-zweite', { vorname: 'Zora' }), person('c-vu-eigen', { vorname: 'Ida', besitzer: 'team' })] });
   await vs.vorlagenAbholen({ person: 'pia' });
 });
 
@@ -140,7 +142,7 @@ describe('(2) Schreibbudget der Stunde voll', () => {
 });
 
 describe('(3) Team-Konto (operativ, auch mit Modul CRM)', () => {
-  it('403 beim Senden und beim Prüfen — nichts gesendet, keine Adresse in der Antwort', async () => {
+  it('fremder Kontakt (nicht in der Team-CRM-Sicht) → 403 beim Senden und beim Prüfen — nichts gesendet, keine Adresse in der Antwort', async () => {
     for (const body of [{ kontaktId: 'c-vu-erika', vorlageId: 21, anfrageId: anfrage(5) }, { pruefen: true, kontaktId: 'c-vu-erika', vorlageId: 21 }]) {
       const r = await post(ich('team'), body);
       expect(r.status, JSON.stringify(body)).toBe(403);
@@ -149,10 +151,27 @@ describe('(3) Team-Konto (operativ, auch mit Modul CRM)', () => {
     expect(smtp).toBe(0);
     expect(await aktivitaeten('c-vu-erika')).toHaveLength(0);
   });
-  it('die Whitelist der Middleware lässt brevo/senden und brevo/vorlagen für ein Team-Konto nie durch (erste Schicht)', async () => {
+  it('eigener Kontakt der Team-Sicht → geht raus (genau ein Aufruf an Brevo, eine Aktivität)', async () => {
+    const r = await post(ich('team'), { kontaktId: 'c-vu-eigen', vorlageId: 21, anfrageId: anfrage(7) });
+    expect(r.status, await r.clone().text()).toBe(200);
+    expect(smtp).toBe(1);
+    expect(await aktivitaeten('c-vu-eigen')).toHaveLength(1);
+  });
+  it('Team-Konto OHNE Modul CRM → 403, auch an einen eigenen Kontakt', async () => {
+    const r = await post(ich('teamohne'), { kontaktId: 'c-vu-eigen', vorlageId: 21, anfrageId: anfrage(8) });
+    expect(r.status).toBe(403);
+    expect(smtp).toBe(0);
+  });
+  it('die Whitelist der Middleware: POST brevo/senden und GET brevo/vorlagen nur mit Modul CRM, Abholen/Vorschau (POST brevo/vorlagen) nie', async () => {
     const { operativApiErlaubt, FREIGABE_MODULE } = await import('@/lib/zugang/freigabe');
     const alle = [...FREIGABE_MODULE];
-    for (const p of ['/api/brevo/senden', '/api/brevo/vorlagen']) for (const m of ['GET', 'POST']) expect(operativApiErlaubt(p, m, alle), `${m} ${p}`).toBe(false);
+    const ohneCrm = alle.filter(m => m !== 'crm');
+    expect(operativApiErlaubt('/api/brevo/senden', 'POST', alle)).toBe(true);
+    expect(operativApiErlaubt('/api/brevo/vorlagen', 'GET', alle)).toBe(true);
+    expect(operativApiErlaubt('/api/brevo/senden', 'POST', ohneCrm)).toBe(false);
+    expect(operativApiErlaubt('/api/brevo/vorlagen', 'GET', ohneCrm)).toBe(false);
+    expect(operativApiErlaubt('/api/brevo/vorlagen', 'POST', alle)).toBe(false);
+    expect(operativApiErlaubt('/api/brevo/senden', 'GET', alle)).toBe(false);
   });
 });
 
