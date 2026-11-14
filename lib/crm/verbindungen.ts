@@ -55,6 +55,7 @@ import { PRUEFUNGEN_BUCHUNG, buchungenPruefen, type BuchungenStand } from '@/lib
 import { PRUEFUNGEN_SPIEGEL, spiegelPruefen, type SpiegelStand } from '@/lib/kalender/spiegel-verbindungen';
 import { PRUEFUNGEN_TERMINE, terminePruefen, termineReparieren, type TermineStand } from './verbindungen-termine';
 import { PRUEFUNGEN_FAMILIE, familiePruefen, familieReparieren, type FamilieTageStand } from './verbindungen-familie';
+import { PRUEFUNGEN_TEAM, teamZustaendigPruefen, teamZustaendigReparieren } from './verbindungen-team';
 import { elternOrdnen, AUFGABEN_EBENEN_MAX } from '@/lib/aufgaben/ebenen';
 // ── Eingang ─────────────────────────────────────────────────────────────────
 
@@ -117,6 +118,8 @@ export interface VerbindungsBestaende {
    * Gesellschafts-Register (`gesellschaften--<haushalt>`) — nur Kennungen. null = nicht geprüft.
    */
   vertraege?: { liste: { id: string; status: string; registerVertragId?: string }[]; register: string[] } | null;
+  /** Team-Konten (14.11., N4): Speichernamen aller Konten — für „zuständig unbekannt“ (lib/crm/verbindungen-team.ts). null = nicht geprüft. */
+  konten?: string[] | null;
 }
 
 // ── Befunde ─────────────────────────────────────────────────────────────────
@@ -254,6 +257,8 @@ export const PRUEFUNGEN = {
   ...PRUEFUNGEN_TERMINE,
   // F2 N4 (29.09.): Wichtige Tage mit totem Menschen-Verweis — lib/crm/verbindungen-familie.ts.
   ...PRUEFUNGEN_FAMILIE,
+  // Team-Konten (14.11., N4): zuständig ist niemand, den es gibt — lib/crm/verbindungen-team.ts.
+  ...PRUEFUNGEN_TEAM,
   // Prozesse × Fulfillment (22.10.): das Produkt zeigt auf einen Prozess der Werkstatt, den es nicht (mehr) gibt — ein neues Mandat startet dann keinen Lauf.
   'produkt-prozess-tot': { schwere: 'warnung', bereich: 'mandate', reparierbar: true, art: 'produkt', text: n => `${n} ${e(n, 'Produkt zeigt', 'Produkte zeigen')} auf einen Prozess der Werkstatt, den es nicht mehr gibt — ein neues Mandat startet dann keinen Lauf. Reparieren löst den Verweis (danach in der Produktkarte einen Ablauf wählen).` },
 } as const satisfies Record<string, Pruefung>;
@@ -632,6 +637,8 @@ export function verbindungenPruefen(b: VerbindungsBestaende): VerbindungsBefund[
   terminePruefen({ kalender: b.kalender, termine: b.termine, kontakte, aufgaben: b.aufgaben, followups: liste(crm.followups), heute: b.heute }, m.events, melde);
   // F2 N4: Wichtige Tage der Familie, deren Mensch gelöscht ist.
   familiePruefen(b.familieTage, melde);
+  // Team-Konten (14.11., N4): Zuständig an Person/Deal/Follow-up, den es im Team nicht (mehr) gibt.
+  teamZustaendigPruefen({ kontakte, chancen: liste(crm.chancen), followups: liste(crm.followups), konten: b.konten }, melde);
 
   // Import-Konflikte
   if (b.konflikte) {
@@ -949,6 +956,10 @@ export function verbindungenReparieren(b: VerbindungsBestaende, ids: readonly st
   // F2 N4: Wichtige Tage ohne Menschen (geschrieben von der Route in `familie--<haushalt>`).
   const fam = familieReparieren(b.familieTage, will);
   aenderungen.push(...fam.aenderungen);
+  // Team-Konten (14.11., N4): unbekannte Zuständige → Verantwortliche(r) Sales (Kartei + CRM, von der Route je Speicher geschrieben).
+  const team = teamZustaendigReparieren({ kontakte: liste(kal.kontakte), chancen: liste(crm.chancen), followups: liste(crm.followups), konten: b.konten }, will);
+  if (team.aenderungen.some(a => a.speicher === 'crm')) crm = { ...crm, chancen: team.chancen, followups: team.followups };
+  aenderungen.push(...team.aenderungen);
 
-  return { aenderungen, bestaende: { ...b, crm, kontakte: kal.kontakte, konflikte, dateien, aufgaben, planung: planung.planung, fokus: kal.fokus, kalender: kal.kalender, familieTage: fam.familie } };
+  return { aenderungen, bestaende: { ...b, crm, kontakte: team.aenderungen.some(a => a.speicher === 'kontakte') ? team.kontakte : kal.kontakte, konflikte, dateien, aufgaben, planung: planung.planung, fokus: kal.fokus, kalender: kal.kalender, familieTage: fam.familie } };
 }

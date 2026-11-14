@@ -74,7 +74,7 @@ describe('Verbindungsprüfung — sauberer Bestand', () => {
   });
   it('jede Prüfung hat Satz, Schwere und Bereich; reparierbar ist eine feste Teilmenge', () => {
     for (const id of PRUEFUNG_IDS) expect(PRUEFUNGEN[id].text(2)).toMatch(/^\S/);
-    expect(REPARIERBAR).toEqual(['firma-mutter-tot', 'werte-ausserhalb-wertelisten', 'firma-lead-deal-tot', 'kontakt-lead-deal-tot', 'deal-kontakt-tot', 'deal-rolle-tot', 'mandat-kontakt-tot', 'followup-kontakt-tot', 'followup-bezug-tot', 'kampagne-kontakt-tot', 'beitrag-kontakt-tot', 'antrag-kontakt-tot', 'werbesperre-kampagne', 'einschraenkung-kampagne', 'aufgabe-bezug-tot', 'datei-fehlt', 'konflikt-veraltet', 'kontakt-firma-text-abweichend', 'kontakt-typ-abweichend', 'teilnahme-doppelt', 'ziel-mandat-tot', 'meilenstein-mandat-tot', 'meilenstein-ziel-tot', 'meilenstein-wartet-tot', 'zeit-mandat-tot', 'termin-uid-tot', 'kalender-bezug-kennung-tot', 'zeit-termin-tot', 'aktivitaet-termin-tot', 'event-termin-verwaist', 'termin-waise-neu', 'followup-termin-verschoben', 'followup-termin-tot', 'buchung-followup-ohne-termin', 'familie-tag-mensch-tot', 'produkt-prozess-tot']);
+    expect(REPARIERBAR).toEqual(['firma-mutter-tot', 'werte-ausserhalb-wertelisten', 'firma-lead-deal-tot', 'kontakt-lead-deal-tot', 'deal-kontakt-tot', 'deal-rolle-tot', 'mandat-kontakt-tot', 'followup-kontakt-tot', 'followup-bezug-tot', 'kampagne-kontakt-tot', 'beitrag-kontakt-tot', 'antrag-kontakt-tot', 'werbesperre-kampagne', 'einschraenkung-kampagne', 'aufgabe-bezug-tot', 'datei-fehlt', 'konflikt-veraltet', 'kontakt-firma-text-abweichend', 'kontakt-typ-abweichend', 'teilnahme-doppelt', 'ziel-mandat-tot', 'meilenstein-mandat-tot', 'meilenstein-ziel-tot', 'meilenstein-wartet-tot', 'zeit-mandat-tot', 'termin-uid-tot', 'kalender-bezug-kennung-tot', 'zeit-termin-tot', 'aktivitaet-termin-tot', 'event-termin-verwaist', 'termin-waise-neu', 'followup-termin-verschoben', 'followup-termin-tot', 'buchung-followup-ohne-termin', 'familie-tag-mensch-tot', 'zustaendig-unbekannt', 'produkt-prozess-tot']);
   });
 });
 
@@ -211,6 +211,8 @@ const FAELLE: [PruefungId, (b: VerbindungsBestaende) => void, number, string][] 
   // F2 (29.09.): Follow-up am gelöschten Termin; Wichtiger Tag der Familie mit gelöschtem Menschen.
   ['followup-termin-tot', b => { b.crm.followups.push(fu('fu-tot', { terminUid: 'U-gibtsnicht', faellig: '2026-10-01' }), fu('fu-lebt', { terminUid: 'U-1', faellig: '2026-10-01' })); }, 1, 'fu-tot'],
   ['familie-tag-mensch-tot', b => { b.familieTage = { menschen: ['m-1'], tage: [{ id: 'tag-ok', menschId: 'm-1' }, { id: 'tag-tot', menschId: 'm-weg' }] }; }, 1, 'tag-tot'],
+  // Team-Konten (14.11., N4): zuständig ist niemand, den es gibt — ein Team-Konto zählt, leer zählt nicht, ohne Konten keine Prüfung.
+  ['zustaendig-unbekannt', b => { b.konten = ['kevin', 'teamkonto']; b.kontakte[0].besitzer = 'ehemalig'; b.kontakte[1].besitzer = 'teamkonto'; b.crm.chancen[0].besitzer = 'teamkonto'; b.crm.followups.push(fu('fu-weg', { zustaendig: 'ehemalig' })); }, 2, 'c-anna1'],
   // Prozesse × Fulfillment (22.10.): ein Produkt zeigt auf einen Prozess der Werkstatt, den es nicht mehr gibt (ohne geladene Prozesse keine Prüfung).
   ['produkt-prozess-tot', b => { b.prozesse = { ids: ['pz-00000000-0000-4000-8000-000000000001'] }; b.crm.leistungen = [produkt('l-ok', { prozessId: 'pz-00000000-0000-4000-8000-000000000001' }), produkt('l-tot', { prozessId: 'pz-00000000-0000-4000-8000-0000000000ff' })]; }, 1, 'l-tot'],
   // Prüfung C (02.11.): angenommenes Angebot ohne Mandat (am Angebot oder über den Deal; archiviertes zählt nicht); unterschriebener Vertrag ohne Register-Eintrag.
@@ -331,6 +333,9 @@ describe('Verbindungen reparieren', () => {
     // F2 (29.09.): Follow-up am gelöschten Termin, Wichtiger Tag ohne Menschen.
     b.crm.followups.push(fu('fu-tot', { terminUid: 'U-gibtsnicht', faellig: '2026-10-01' }));
     b.familieTage = { menschen: ['m-1'], tage: [{ id: 'tag-tot', menschId: 'm-weg' }] };
+    // Team-Konten (14.11., N4): Zuständig an einer Person, deren Konto es nicht mehr gibt.
+    b.konten = ['kevin'];
+    b.kontakte[1].besitzer = 'ehemalig';
     // Prozesse × Fulfillment (22.10.): ein Produkt zeigt auf einen gelöschten Prozess der Werkstatt.
     b.prozesse = { ids: [] };
     b.crm.leistungen.push({ id: 'l-pz', name: 'l-pz', typ: 'retainer', stufe: 'kern', preis: { betrag: 100, einheit: 'Monat netto' }, lieferumfang: [], gesellschaft: 'kdv', status: 'entwurf', geaendert: J, prozessId: 'pz-00000000-0000-4000-8000-0000000000ff' });
