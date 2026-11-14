@@ -61,6 +61,23 @@ export interface RmEreignis {
   kampagneName?: string;
   /** Zeit des Ereignisses (ms); fehlt sie bei Brevo, die Zeit der Annahme. */
   ts: number;
+  /**
+   * Nur bei `blockiert` (14.11., M3): Brevo blockiert, WEIL der Empfänger sich abgemeldet hat bzw. auf der Sperrliste von Brevo steht → wirkt wie
+   * eine Abmeldung (Werbesperre + Sperrliste). Fehlt = anders blockiert (z. B. früherer Hard-Bounce, ungültige Adresse) → unzustellbar.
+   * Der Text `reason` selbst wird nie gespeichert (`blockiertWeilAbgemeldet`).
+   */
+  sperrt?: true;
+}
+
+/**
+ * „blocked“ (14.11., M3): Brevos Doku nennt für `blocked` nur das Feld `reason` (Freitext), keine feste Werteliste. ANNAHME aus den Beispielen und
+ * Brevos Oberfläche („blocked : due to blacklist user“, „unsubscribed“, „blocklisted“, „contact has unsubscribed“): Stehen darin Wörter für
+ * Abmeldung oder Sperrliste, hat der Empfänger widersprochen → wie eine Abmeldung. Alles andere (früherer Hard-Bounce, ungültige Adresse, Fehler)
+ * → unzustellbar. Ohne `reason` → unzustellbar (wir behaupten keinen Widerspruch, den Brevo nicht nennt).
+ */
+export function blockiertWeilAbgemeldet(reason: unknown): boolean {
+  const r = typeof reason === 'string' ? reason.toLowerCase() : '';
+  return /unsub|blacklist|blocklist|black-list|block-list|opt[ -]?out|abgemeldet|abmeldung|désinscri/.test(r);
 }
 
 /** So viele Ereignisse nimmt ein Aufruf höchstens an (Brevo bündelt bis 500). Darüber → 413. */
@@ -110,6 +127,7 @@ export function ereignisAus(roh: unknown, jetzt: number): RmEreignis | null {
     ...(messageId ? { messageId } : {}), ...(kampagneId ? { kampagneId } : {}),
     ...(vorlage && ZIFFERN.test(vorlage) ? { vorlageId: vorlage } : {}),
     ...(kampagneId && text(o.campaign_name, 120) ? { kampagneName: text(o.campaign_name, 120) } : {}),
+    ...(art === 'blockiert' && blockiertWeilAbgemeldet(o.reason) ? { sperrt: true as const } : {}),
   };
   return { s: ereignisSchluessel(e), ...e };
 }
@@ -251,18 +269,29 @@ export interface RmWirkung {
   stand: RueckmeldungStand;
   /** Kontakte, die eine Werbesperre bekommen (Abmeldung/Spam) — auch Art.-18-Personen (die Sperre ist das EINZIGE, was sie bekommen). */
   sperren: { id: string; art: 'spam' | 'abmeldung' }[];
-  /** Kontakte, deren Adresse unzustellbar ist (Hard-Bounce) — nie Art.-18-Personen. */
+  /** Kontakte, deren Adresse unzustellbar ist (Hard-Bounce, „blockiert“ ohne Abmeldung) — JEDER Kontakt mit dieser Adresse (14.11., M2), nie Art.-18-Personen. */
   unzustellbar: { id: string; adresse: string }[];
   /** Kontakte, an die wieder zugestellt wurde (Vermerk „unzustellbar“ für diese Adresse fällt weg). */
   wiederZugestellt: { id: string; adresse: string }[];
   /** Adressen mit Abmeldung/Spam (für die Werbesperre einer Firma mit genau dieser Adresse). Nur im Speicher, nie gespeichert/geloggt. */
   sperrAdressen: string[];
+  /**
+   * Abmeldung/Spam (bzw. „blockiert, weil abgemeldet“) an eine Adresse OHNE Kontakt (14.11., H1): sie kommt über die Adresse auf die Sperrliste —
+   * ein späterer Import, ein Formular oder Netzwerken legt sie dann nicht werblich neu an. Sammeladressen nie (sie gehören keiner Person). Nur im Speicher.
+   */
+  sperrOhneKontakt: string[];
+  /**
+   * Ereignisse, die keinem Kontakt zugeordnet werden konnten (keiner oder mehrere tragen die Adresse; 14.11., N1) — der Server legt sie maskiert
+   * in `brevo-unzugeordnet` ab (Liste in der Brevo-Karte). `adresse` nur im Speicher.
+   */
+  unzugeordnet: { adresse: string; art: RmArt; am: string; mehrdeutig: boolean }[];
+  /** Ereignis zu einer Vorlage an genau einem Kontakt (14.11., M7): klärt eine Aktivität „Vorlage gesendet? unklar“ derselben Vorlage. */
+  unklarGeklaert: { id: string; vorlageId: string; art: RmArt; am: string }[];
   /** Verarbeitete Schlüssel (auch die ohne Wirkung) — werden aus der Eingangs-Schlange genommen. */
   erledigt: string[];
   /**
-   * Andock-Stelle für die Aktivität mit Brevo-Spur (Branch `brevo-vorlagen`: `Aktivitaet.brevo: BrevoMailSpur = { messageId, vorlageId, kuerzel?,
-   * ereignisse? }`, dort `mailEreignisAnhaengen(aktivitaeten, messageId, art, am)` in lib/brevo/vorlagen.ts): je Ereignis MIT message-id an genau
-   * einem (nicht eingeschränkten) Kontakt — Kontakt-Kennung, message-id, Art, Berliner Tag. Angewendet in ./rueckmeldung-server.ts `mailSpurAnhaengen`.
+   * Spur an der Aktivität der gesendeten Mail (`Aktivitaet.brevo: BrevoMailSpur`, `mailEreignisAnhaengen` in lib/brevo/vorlagen.ts): je Ereignis MIT
+   * message-id an genau einem (nicht eingeschränkten) Kontakt — Kontakt-Kennung, message-id, Art, Berliner Tag. Angewendet in ./rueckmeldung-server.ts.
    */
   spuren: { id: string; messageId: string; art: RmArt; am: string }[];
   /**
@@ -285,18 +314,25 @@ const ZUSTELLUNG: readonly RmArt[] = ['hard', 'blockiert', 'soft', 'zugestellt']
  *  · schon gesehen (Schlüssel) → nichts (Brevo wiederholt);
  *  · Adresse trifft keinen Kontakt bzw. ist eine Sammeladresse → nur `ohneKontakt` zählen (bei Abmeldung/Spam merkt der Server die Adresse für
  *    die Firmen-Werbesperre — wie der Abmeldelink);
- *  · Abmeldung/Spam → Werbesperre für JEDEN Kontakt mit dieser Adresse (auch bei mehreren Treffern, auch bei Art. 18);
+ *  · Abmeldung/Spam (auch „blockiert, weil abgemeldet“, M3) → Werbesperre für JEDEN Kontakt mit dieser Adresse (auch bei mehreren Treffern, auch bei
+ *    Art. 18); ohne Kontakt → Sperrliste über die Adresse (H1);
  *  · Zähler je Kontakt nur bei GENAU einem Treffer und nie für eine eingeschränkte Person (Art. 18: nichts außer der Sperre);
- *  · Hard-Bounce → „unzustellbar“ (eindeutig, nicht Art. 18); Zustellung danach hebt es für diese Adresse auf.
+ *  · Hard-Bounce bzw. „blockiert“ ohne Abmeldung → „unzustellbar“ an JEDEM Kontakt mit dieser Adresse (M2; nicht Art. 18); Zustellung danach hebt
+ *    es für diese Adresse auf (ebenso an jedem);
+ *  · kein oder mehrere Treffer → zusätzlich in `unzugeordnet` (N1).
  */
 export function rueckmeldungAnwenden(stand: RueckmeldungStand, ereignisse: readonly RmEreignis[], kontakte: readonly Kontakt[], tagVon: (ms: number) => string, jetztIso: string): RmWirkung {
   const idx = adressIndex(kontakte);
   const nachId = new Map(kontakte.map(k => [k.id, k] as const));
   const s: RueckmeldungStand = { ...stand, kontakte: { ...stand.kontakte }, zaehler: { ...stand.zaehler }, gesehen: { ...stand.gesehen } };
-  const sperren = new Map<string, 'spam' | 'abmeldung'>(), unzustellbar = new Map<string, string>(), wieder = new Map<string, string>();
-  const sperrAdressen = new Set<string>(), erledigt: string[] = [];
+  const sperren = new Map<string, 'spam' | 'abmeldung'>();
+  // Schlüssel `id|adresse` — ein Kontakt kann mit zwei Adressen zurückkommen; der jüngste Stand je Paar gilt.
+  const unzustellbar = new Map<string, { id: string; adresse: string }>(), wieder = new Map<string, { id: string; adresse: string }>();
+  const sperrAdressen = new Set<string>(), sperrOhneKontakt = new Set<string>(), erledigt: string[] = [];
   const spuren: RmWirkung['spuren'] = [];
   const zustellung: RmWirkung['zustellung'] = [];
+  const unzugeordnet: RmWirkung['unzugeordnet'] = [];
+  const unklarGeklaert: RmWirkung['unklarGeklaert'] = [];
   const ohneKontaktZustellung = new Map<string, 'hard' | 'zugestellt'>();
   for (const e of [...ereignisse].sort((a, b) => a.ts - b.ts)) {
     erledigt.push(e.s);
@@ -306,26 +342,48 @@ export function rueckmeldungAnwenden(stand: RueckmeldungStand, ereignisse: reado
     s.gesehen[e.s] = tag;
     s.zaehler[e.art] = (s.zaehler[e.art] ?? 0) + 1;
     s.letzteAm = jetztIso; s.letzteArt = e.art;
-    const treffer = istSammelAdresse(e.adresse) ? [] : (idx.get(e.adresse) ?? []);
-    if (e.art === 'spam' || e.art === 'abmeldung') {
+    const sammel = istSammelAdresse(e.adresse);
+    const treffer = sammel ? [] : (idx.get(e.adresse) ?? []);
+    const sperrt = e.art === 'spam' || e.art === 'abmeldung' || (e.art === 'blockiert' && e.sperrt === true);
+    const unzustellbarArt = e.art === 'hard' || (e.art === 'blockiert' && !e.sperrt);
+    if (sperrt) {
       sperrAdressen.add(e.adresse);
-      for (const id of treffer) if (!sperren.has(id)) sperren.set(id, e.art);
+      const art: 'spam' | 'abmeldung' = e.art === 'spam' ? 'spam' : 'abmeldung';
+      for (const id of treffer) if (!sperren.has(id)) sperren.set(id, art);
+      if (!treffer.length && !sammel) sperrOhneKontakt.add(e.adresse);
     }
-    if (!treffer.length && (e.art === 'hard' || e.art === 'zugestellt')) { ohneKontaktZustellung.delete(e.adresse); ohneKontaktZustellung.set(e.adresse, e.art); }
-    if (treffer.length !== 1) { s.ohneKontakt++; continue; }
+    if (!treffer.length && (unzustellbarArt || e.art === 'zugestellt')) {
+      const a = e.art === 'zugestellt' ? 'zugestellt' as const : 'hard' as const;
+      ohneKontaktZustellung.delete(e.adresse); ohneKontaktZustellung.set(e.adresse, a);
+    }
+    // Rückläufer und Zustellung an JEDEM Kontakt mit dieser Adresse (M2) — die Adresse ist unzustellbar, egal wem sie gehört.
+    for (const id of treffer) {
+      const k = nachId.get(id);
+      if (!k || k.eingeschraenkt) continue;
+      const key = `${id}|${e.adresse}`;
+      if (unzustellbarArt) { unzustellbar.set(key, { id, adresse: e.adresse }); wieder.delete(key); }
+      if (e.art === 'zugestellt' && ((k.mailUnzustellbar ?? []).some(u => u.adresse === e.adresse) || unzustellbar.has(key))) { wieder.set(key, { id, adresse: e.adresse }); unzustellbar.delete(key); }
+    }
+    if (treffer.length !== 1) {
+      s.ohneKontakt++;
+      unzugeordnet.push({ adresse: e.adresse, art: e.art, am: tag, mehrdeutig: treffer.length > 1 });
+      continue;
+    }
     const id = treffer[0], k = nachId.get(id);
     if (!k || k.eingeschraenkt) continue;
     s.kontakte[id] = mailFortschreiben(s.kontakte[id], e, tag);
     if (e.messageId) spuren.push({ id, messageId: e.messageId, art: e.art, am: tag });
-    if (e.art === 'hard') { unzustellbar.set(id, e.adresse); wieder.delete(id); }
-    if (e.art === 'zugestellt' && (k.mailUnzustellbar ?? []).some(u => u.adresse === e.adresse)) { wieder.set(id, e.adresse); unzustellbar.delete(id); }
+    if (e.vorlageId && e.quelle === 't') unklarGeklaert.push({ id, vorlageId: e.vorlageId, art: e.art, am: tag });
   }
   return {
     stand: s,
     sperren: [...sperren].map(([id, art]) => ({ id, art })),
-    unzustellbar: [...unzustellbar].map(([id, adresse]) => ({ id, adresse })),
-    wiederZugestellt: [...wieder].map(([id, adresse]) => ({ id, adresse })),
+    unzustellbar: [...unzustellbar.values()],
+    wiederZugestellt: [...wieder.values()],
     sperrAdressen: [...sperrAdressen],
+    sperrOhneKontakt: [...sperrOhneKontakt],
+    unzugeordnet,
+    unklarGeklaert,
     erledigt,
     spuren,
     zustellung,
@@ -398,4 +456,98 @@ export function mailStandFuer(s: RueckmeldungStand, kontaktId: string, messageId
 /** Zähler für Karte und HOI (nur Zahlen). */
 export function rueckmeldungZaehler(s: RueckmeldungStand): { zaehler: Partial<Record<RmArt, number>>; kontakte: number; ohneKontakt: number; letzteAm: string | null; letzteArt: RmArt | null } {
   return { zaehler: { ...s.zaehler }, kontakte: Object.keys(s.kontakte).length, ohneKontakt: s.ohneKontakt, letzteAm: s.letzteAm ?? null, letzteArt: s.letzteArt ?? null };
+}
+
+// ── Nacharbeit nach dem Abarbeiten (14.11., M1) ───────────────────────────────────────────────────────────────────────────────
+// Was NACH der Sperre des Zähler-Bestands geschieht (Sperrliste, Firmen-Werbesperre, Firmen-Rückläufer, Liste „ohne Kontakt“), darf nicht ins
+// Leere laufen: es steht als Nacharbeit in der Eingangs-Schlange (verschlüsselt, wie die Ereignisse selbst), BEVOR die Ereignisse dort fallen.
+// Gelingt ein Schritt, fällt er heraus; scheitert er, bleibt er für den nächsten Lauf (Takt) und der Head of IT meldet ihn.
+
+export const NACHARBEIT_SCHRITTE = ['sperrKontakte', 'sperrAdressen', 'firmenSperren', 'firmenZustellung', 'unzugeordnet', 'unklarKlaeren'] as const;
+export type NacharbeitSchritt = typeof NACHARBEIT_SCHRITTE[number];
+
+export interface RmNacharbeit {
+  /** Kontakt-Kennungen mit neuer Werbesperre → Sperrliste (Merkmale liest der Lauf frisch aus der Kartei). */
+  sperrKontakte?: string[];
+  /** Adressen ohne Kontakt mit Abmeldung/Spam → Sperrliste über die Adresse (H1). */
+  sperrAdressen?: string[];
+  /** Adressen mit Abmeldung/Spam → Werbesperre einer Firma mit genau dieser Adresse. */
+  firmenSperren?: string[];
+  /** Rückläufer/Zustellung an eine Adresse ohne Kontakt → „ungültig“-Liste des Kampagnen-Motors. */
+  firmenZustellung?: { adresse: string; art: 'hard' | 'zugestellt' }[];
+  /** Ereignisse ohne (eindeutigen) Kontakt → `brevo-unzugeordnet` (maskiert). */
+  unzugeordnet?: RmWirkung['unzugeordnet'];
+  /** Ereignisse, die eine Aktivität „Vorlage gesendet? unklar“ klären (M7). */
+  unklarKlaeren?: RmWirkung['unklarGeklaert'];
+  /** Fehlversuche bisher (0 = noch nicht versucht). */
+  versuche: number;
+  /** Seit wann etwas offen ist (ISO). */
+  seit: string;
+  letzterVersuch?: string;
+}
+
+const eindeutig = <T,>(l: readonly T[], key: (x: T) => string): T[] => { const m = new Map<string, T>(); for (const x of l) m.set(key(x), x); return [...m.values()]; };
+
+/** Neue Nacharbeit aus einer Wirkung (nur, was es zu tun gibt) — `null`, wenn nichts. */
+export function nacharbeitAus(w: Pick<RmWirkung, 'sperrOhneKontakt' | 'sperrAdressen' | 'ohneKontaktZustellung' | 'unzugeordnet' | 'unklarGeklaert'>, sperrKontakte: readonly string[], jetztIso: string): RmNacharbeit | null {
+  const n: RmNacharbeit = {
+    ...(sperrKontakte.length ? { sperrKontakte: [...new Set(sperrKontakte)] } : {}),
+    ...(w.sperrOhneKontakt.length ? { sperrAdressen: [...new Set(w.sperrOhneKontakt)] } : {}),
+    ...(w.sperrAdressen.length ? { firmenSperren: [...new Set(w.sperrAdressen)] } : {}),
+    ...(w.ohneKontaktZustellung.length ? { firmenZustellung: [...w.ohneKontaktZustellung] } : {}),
+    ...(w.unzugeordnet.length ? { unzugeordnet: [...w.unzugeordnet] } : {}),
+    ...(w.unklarGeklaert.length ? { unklarKlaeren: [...w.unklarGeklaert] } : {}),
+    versuche: 0, seit: jetztIso,
+  };
+  return nacharbeitAnzahl(n) ? n : null;
+}
+
+/** Zwei Nacharbeiten vereinen (ohne Doppelte; bei der Firmen-Zustellung gilt je Adresse der jüngere Stand). */
+export function nacharbeitVereinen(alt: RmNacharbeit | null | undefined, neu: RmNacharbeit | null | undefined): RmNacharbeit | null {
+  if (!alt) return neu ?? null;
+  if (!neu) return alt;
+  const l = <K extends NacharbeitSchritt>(k: K) => [...((alt[k] ?? []) as unknown[]), ...((neu[k] ?? []) as unknown[])];
+  const out: RmNacharbeit = {
+    sperrKontakte: [...new Set(l('sperrKontakte') as string[])],
+    sperrAdressen: [...new Set(l('sperrAdressen') as string[])],
+    firmenSperren: [...new Set(l('firmenSperren') as string[])],
+    firmenZustellung: eindeutig(l('firmenZustellung') as NonNullable<RmNacharbeit['firmenZustellung']>, x => x.adresse),
+    unzugeordnet: eindeutig(l('unzugeordnet') as RmWirkung['unzugeordnet'], x => `${x.adresse}|${x.art}|${x.am}|${x.mehrdeutig}`),
+    unklarKlaeren: eindeutig(l('unklarKlaeren') as RmWirkung['unklarGeklaert'], x => `${x.id}|${x.vorlageId}|${x.art}|${x.am}`),
+    versuche: alt.versuche, seit: alt.seit < neu.seit ? alt.seit : neu.seit,
+    ...(alt.letzterVersuch ? { letzterVersuch: alt.letzterVersuch } : {}),
+  };
+  for (const k of NACHARBEIT_SCHRITTE) if (!(out[k] as unknown[] | undefined)?.length) delete out[k];
+  return out;
+}
+
+/** Erledigte Schritte herausnehmen. Bleibt etwas, zählt der Fehlversuch; ohne Rest → null. */
+export function nacharbeitOhne(n: RmNacharbeit | null | undefined, erledigt: ReadonlySet<NacharbeitSchritt>, jetztIso: string): RmNacharbeit | null {
+  if (!n) return null;
+  const out: RmNacharbeit = { ...n };
+  for (const k of NACHARBEIT_SCHRITTE) if (erledigt.has(k)) delete out[k];
+  if (!nacharbeitAnzahl(out)) return null;
+  return { ...out, versuche: n.versuche + 1, letzterVersuch: jetztIso };
+}
+
+export const nacharbeitAnzahl = (n: RmNacharbeit | null | undefined): number =>
+  n ? NACHARBEIT_SCHRITTE.reduce((s, k) => s + ((n[k] as unknown[] | undefined)?.length ?? 0), 0) : 0;
+
+/** Säubern beim Lesen (Form; unbekannte Felder fallen weg). */
+export function nacharbeitSaeubern(roh: unknown): RmNacharbeit | null {
+  if (!roh || typeof roh !== 'object' || Array.isArray(roh)) return null;
+  const o = roh as Record<string, unknown>;
+  const texte = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && x.length > 0 && x.length <= 254) : []);
+  const objekte = <T,>(v: unknown, ok: (x: Record<string, unknown>) => boolean) => (Array.isArray(v) ? v.filter(x => x && typeof x === 'object' && ok(x as Record<string, unknown>)) as T[] : []);
+  const n: RmNacharbeit = {
+    sperrKontakte: texte(o.sperrKontakte), sperrAdressen: texte(o.sperrAdressen), firmenSperren: texte(o.firmenSperren),
+    firmenZustellung: objekte(o.firmenZustellung, x => typeof x.adresse === 'string' && (x.art === 'hard' || x.art === 'zugestellt')),
+    unzugeordnet: objekte(o.unzugeordnet, x => typeof x.adresse === 'string' && RM_ARTEN.includes(x.art as RmArt) && typeof x.am === 'string'),
+    unklarKlaeren: objekte(o.unklarKlaeren, x => typeof x.id === 'string' && typeof x.vorlageId === 'string' && RM_ARTEN.includes(x.art as RmArt) && typeof x.am === 'string'),
+    versuche: Number.isFinite(Number(o.versuche)) ? Math.max(0, Math.floor(Number(o.versuche))) : 0,
+    seit: typeof o.seit === 'string' ? o.seit : new Date(0).toISOString(),
+    ...(typeof o.letzterVersuch === 'string' ? { letzterVersuch: o.letzterVersuch } : {}),
+  };
+  for (const k of NACHARBEIT_SCHRITTE) if (!(n[k] as unknown[] | undefined)?.length) delete n[k];
+  return nacharbeitAnzahl(n) ? n : null;
 }

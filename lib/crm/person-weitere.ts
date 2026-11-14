@@ -152,6 +152,30 @@ const brevoNewsletterListeOhne: Wirkung = (cur, m) => {
   const r = listeOhnePerson(listeLesen(cur), { id: m.id, emails: m.emails });
   return r.n ? { neu: r.bestand as unknown as Obj, n: r.n } : { neu: cur, n: 0 };
 };
+/**
+ * Eingangs-Schlange der Brevo-Rückmeldungen (14.11.): wartende Ereignisse der Person raus — und aus der NACHARBEIT (M1) ihre Adressen
+ * (Sperrliste ohne Kontakt, Firmen-Sperre/-Rückläufer, Liste „ohne Kontakt“) und ihre Kennung (Sperrliste, Klärung „unklar“). Die Sperrliste trägt
+ * die Person nach Art. 17 ohnehin (Löschung). Danach wird der Rest getilgt.
+ */
+const brevoEingangOhne: Wirkung = (cur, m) => {
+  const r = eintraegeRaus('eingang')(cur, m);
+  const na = r.neu?.nacharbeit as Obj | null | undefined;
+  if (!na || typeof na !== 'object') return r;
+  let n = 0;
+  const adr = (x: unknown) => typeof x === 'string' && m.emails.includes(x.toLowerCase());
+  const neu: Obj = { ...na };
+  for (const k of ['sperrAdressen', 'firmenSperren']) { const l = liste(na, k); const rest = l.filter(x => !adr(x)); if (rest.length !== l.length) { n += l.length - rest.length; neu[k] = rest; } }
+  for (const k of ['firmenZustellung', 'unzugeordnet']) { const l = liste(na, k); const rest = l.filter(x => !adr((x as Obj)?.adresse)); if (rest.length !== l.length) { n += l.length - rest.length; neu[k] = rest; } }
+  { const l = liste(na, 'sperrKontakte'); const rest = l.filter(x => x !== m.id); if (rest.length !== l.length) { n += l.length - rest.length; neu.sperrKontakte = rest; } }
+  { const l = liste(na, 'unklarKlaeren'); const rest = l.filter(x => (x as Obj)?.id !== m.id); if (rest.length !== l.length) { n += l.length - rest.length; neu.unklarKlaeren = rest; } }
+  return n ? { neu: { ...r.neu, nacharbeit: neu }, n: r.n + n } : r;
+};
+/** Brevo — Rückmeldungen ohne Kontakt (14.11., N1): Einträge mit einer Adresse der Person fallen weg. */
+const brevoUnzugeordnetOhne: Wirkung = (cur, m) => {
+  const l = liste(cur, 'eintraege');
+  const rest = l.filter(x => !(typeof (x as Obj)?.adresse === 'string' && m.emails.includes(String((x as Obj).adresse).toLowerCase())));
+  return rest.length === l.length ? { neu: cur, n: 0 } : { neu: { ...cur, eintraege: rest }, n: l.length - rest.length };
+};
 /** Eintrag bleibt, Person wird getilgt. */
 const tilgen: Wirkung = (cur, m) => { const t = tilgeTief(cur, m); return { neu: t.wert, n: t.n }; };
 
@@ -434,7 +458,9 @@ export const WEITERE_SPEICHER: readonly WeitererSpeicher[] = [
   // Brevo-Rückmeldungen (13.11.): Mail-Stufen je Kontakt-Kennung fallen weg; wartende Ereignisse in der Eingangs-Schlange (tragen die Adresse) ebenso.
   // `gesehen` (nur Fingerabdrücke der Ereignisse) und die Zähler (nur Zahlen) bleiben. Was in Brevo liegt, zeigt/löscht Brevo.
   { name: 'brevo-rueckmeldungen', muster: /^brevo-rueckmeldungen$/, behandlung: 'entfernen', wirkung: brevoRueckmeldungOhne },
-  { name: 'brevo-rueckmeldung-eingang', muster: /^brevo-rueckmeldung-eingang$/, behandlung: 'entfernen', wirkung: eintraegeRaus('eingang') },
+  { name: 'brevo-rueckmeldung-eingang', muster: /^brevo-rueckmeldung-eingang$/, behandlung: 'entfernen', wirkung: brevoEingangOhne },
+  // Rückmeldungen ohne Kontakt (14.11., N1): Einträge mit einer Adresse der Person raus.
+  { name: 'brevo-unzugeordnet', muster: /^brevo-unzugeordnet$/, behandlung: 'entfernen', wirkung: brevoUnzugeordnetOhne },
   // Brevo-Newsletter-Liste (14.11.): wen MAKE OS auf die Liste gesetzt hat — die Person wird zum Herunternehmen vorgemerkt (Takt, Art. 17/19).
   { name: 'brevo-newsletter-liste', muster: /^brevo-newsletter-liste$/, behandlung: 'entfernen', wirkung: brevoNewsletterListeOhne, zaehlen: (cur, m) => listeOhnePerson(listeLesen(cur), { id: m.id, emails: m.emails }).n },
   { name: 'kemaris-calendar', muster: /^kemaris-calendar$/, behandlung: 'tilgen', wirkung: tilgen },

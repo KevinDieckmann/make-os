@@ -29,6 +29,7 @@ import { einschraenkungSaeubern } from '@/lib/crm/einschraenkung';
 import { geburtstagSaeubern } from '@/lib/kalender/geburtstag';
 import { TEAM as CRM_TEAM, BEIDE as CRM_BEIDE } from '@/lib/crm/team-liste';
 import { mailSpurSaeubern, type BrevoMailSpur } from '@/lib/brevo/vorlagen';
+import { unklarSaeubern, type BrevoUnklar } from '@/lib/brevo/unklar';
 
 export const STUFEN = [
   'neu', 'ansprechen', 'angesprochen', 'gespraech', 'termin', 'angebot',
@@ -127,6 +128,11 @@ export interface Aktivitaet {
    * Ereignisse (zugestellt, geöffnet, geklickt, Bounce, Abmeldung) über die messageId an (`mailEreignisAnhaengen`). Nie der Mailtext. Nur der Server setzt sie.
    */
   brevo?: BrevoMailSpur;
+  /**
+   * „Vorlage gesendet? unklar“ (14.11., lib/brevo/unklar.ts): Brevo antwortete beim Senden nicht eindeutig — nur die Vorlagen-Kennung und, sobald
+   * eine Rückmeldung von Brevo es zeigt, `geklaert`. Nur der Server setzt sie (die gespeicherte Fassung gewinnt in `kontaktVereinen`).
+   */
+  brevoUnklar?: BrevoUnklar;
 }
 
 /** Beziehungskreis A–D: bestimmt den Takt, in dem man sich meldet (Dunbar-Schichten). */
@@ -1139,11 +1145,13 @@ export function saeubereKontakt(e: unknown): Kontakt | null {
     const mailLink = typeof x.mailLink === 'string' && /^\/os\/inbox\?offen=(gmail-[A-Za-z0-9]{6,40}|im~pf-[0-9a-f-]{36}~[0-9a-f]{20})$/.test(x.mailLink) ? x.mailLink : undefined;
     const aufgabeId = typeof x.aufgabeId === 'string' && AUFGABE_KENNUNG.test(x.aufgabeId) ? x.aufgabeId : undefined;
     const brevo = mailSpurSaeubern(x.brevo);
+    const brevoUnklar = unklarSaeubern(x.brevoUnklar);
     return {
       am: String(x.am ?? '').slice(0, 25), art, ...(txt(x.text, 3000) ? { text: txt(x.text, 3000) } : {}), von,
       ...(ergebnis ? { ergebnis } : {}), ...(notiz && Object.keys(notiz).length ? { notiz } : {}), ...(txt(x.bezug, 60) ? { bezug: txt(x.bezug, 60) } : {}),
       ...(wann && !terminUid ? { wann } : {}), ...(terminUid ? { terminUid } : {}), ...(ort ? { ort } : {}), ...(bearbeitet ? { bearbeitet } : {}), ...(aktFirma ? { firmaId: aktFirma } : {}),
       ...(anlass ? { anlass } : {}), ...(mailLink ? { mailLink } : {}), ...(aufgabeId ? { aufgabeId } : {}), ...(brevo ? { brevo } : {}),
+      ...(brevoUnklar ? { brevoUnklar } : {}),
     } as Aktivitaet;
   }).filter((a): a is Aktivitaet => !!a) : [];
   // Löschmarken (28.09., H4): markierte Fassungen fallen hier heraus — egal, welcher Weg sie zurückbringen wollte.
@@ -1315,9 +1323,12 @@ export function kontaktVereinen(neu: Kontakt, alt: Kontakt, person?: string): Ko
   const signalAlt = new Map((alt.aktivitaeten ?? []).filter(a => a.von === 'system' && /^(mail|termin)-/.test(a.bezug ?? '')).map(a => [`${a.art}|${a.bezug}`, a]));
   // Brevo-Spur (13.11. spät): die gespeicherte gewinnt — Ereignisse aus dem Webhook hängt nur der Server an, ein älterer Stand wischt sie nie weg.
   const spurAlt = new Map((alt.aktivitaeten ?? []).filter(a => a.brevo?.messageId).map(a => [a.brevo!.messageId, a.brevo!]));
+  // „Vorlage gesendet? unklar“ (14.11.): die gespeicherte Fassung gewinnt — die Klärung schreibt nur der Webhook.
+  const unklarAlt = new Map((alt.aktivitaeten ?? []).filter(a => a.brevoUnklar).map(a => [`${a.am}|${a.brevoUnklar!.vorlageId}`, a.brevoUnklar!]));
   const eigene = ohneMarkierte(neu.aktivitaeten ?? [], marken)
     .map(a => (a.von === 'system' && a.bezug ? signalAlt.get(`${a.art}|${a.bezug}`) ?? a : a))
-    .map(a => (a.brevo && spurAlt.has(a.brevo.messageId) ? { ...a, brevo: spurAlt.get(a.brevo.messageId)! } : a));
+    .map(a => (a.brevo && spurAlt.has(a.brevo.messageId) ? { ...a, brevo: spurAlt.get(a.brevo.messageId)! } : a))
+    .map(a => (a.brevoUnklar && unklarAlt.has(`${a.am}|${a.brevoUnklar.vorlageId}`) ? { ...a, brevoUnklar: unklarAlt.get(`${a.am}|${a.brevoUnklar.vorlageId}`)! } : a));
   const bekannt = new Set(eigene.map(schluessel));
   const fehlend = ohneMarkierte(alt.aktivitaeten ?? [], marken).filter(a => !bekannt.has(schluessel(a)));
   const letzter = [neu.letzterKontakt, alt.letzterKontakt].filter(Boolean).sort().pop();
