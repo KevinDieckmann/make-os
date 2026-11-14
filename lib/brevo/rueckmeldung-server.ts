@@ -119,6 +119,8 @@ async function abarbeiten(jetzt: Date): Promise<{ verarbeitet: number }> {
   if (gesperrt.length) await sperren(gesperrt, 'werbesperre', heute).catch(e => console.error('[brevo] Rückmeldung Sperrliste:', e instanceof Error ? e.name : 'Fehler'));
   // Betriebe ohne Ansprechpartner (wie der Abmeldelink): Firma mit genau dieser Adresse bekommt die Werbesperre.
   if (w.sperrAdressen.length) await firmenSperren(w.sperrAdressen, heute, iso).catch(e => console.error('[brevo] Rückmeldung Firmen:', e instanceof Error ? e.name : 'Fehler'));
+  // Hard-Bounce an die Adresse einer Firma ohne Kontakt (14.11.): Firmen-Kampagnen nehmen sie nicht mehr; eine spätere Zustellung gibt sie frei.
+  if (w.ohneKontaktZustellung.length) await firmenRuecklaeufer(w.ohneKontaktZustellung).catch(e => console.error('[brevo] Rückmeldung Firmen-Rückläufer:', e instanceof Error ? e.name : 'Fehler'));
   const erledigt = new Set(w.erledigt);
   await updateJson<Eingang>(RM_EINGANG, cur => {
     const l = eingangSaeubern(cur);
@@ -176,6 +178,19 @@ async function firmenSperren(adressen: readonly string[], heute: string, iso: st
     const firmen = b.firmen.map(f => (!f.werbesperre && f.email && set.has(adresseNorm(f.email)) ? (n++, { ...f, werbesperre: { seit: heute, grund: 'Abmeldung/Spam-Beschwerde über Brevo (Widerspruch, Art. 21)' }, geaendert: iso }) : f));
     return n ? { ...b, firmen } : b;
   }, { art: 'system' });
+}
+
+/**
+ * Rückläufer an eine Firmen-Adresse (kein Kontakt trägt sie): kleinste Lösung ohne neues Firmen-Feld — die Adresse kommt in die „ungültig“-Liste
+ * des Kampagnen-Motors (`ungueltigAendern`, nur Fingerabdrücke, Protokoll nur Feldname). Nur Adressen, die eine Firma wirklich trägt.
+ */
+async function firmenRuecklaeufer(liste: RmWirkung['ohneKontaktZustellung']): Promise<void> {
+  const { ladeCrm } = await import('@/lib/crm/speicher');
+  const firmenAdressen = new Set((await ladeCrm()).firmen.map(f => adresseNorm(f.email)).filter(Boolean));
+  const treffer = liste.filter(x => firmenAdressen.has(x.adresse));
+  if (!treffer.length) return;
+  const { ungueltigAendern } = await import('@/lib/crm/kampagnen-motor');
+  await ungueltigAendern({ hinzu: treffer.filter(x => x.art === 'hard').map(x => x.adresse), weg: treffer.filter(x => x.art === 'zugestellt').map(x => x.adresse), wer: { art: 'system' } });
 }
 
 /** Rückmeldungen des Takts: Schlange abarbeiten, wenn etwas liegt (Rückfall, falls `after` nicht lief). Wirft nie. */

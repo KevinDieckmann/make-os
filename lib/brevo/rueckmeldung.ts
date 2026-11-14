@@ -271,6 +271,11 @@ export interface RmWirkung {
    * `adresse` nur im Speicher, nie gespeichert/geloggt — die Anmeldung muss genau diese Adresse tragen.
    */
   zustellung: { messageId: string; adresse: string; art: 'hard' | 'blockiert' | 'soft' | 'zugestellt'; am: string }[];
+  /**
+   * Hard-Bounce bzw. Zustellung an eine Adresse OHNE Kontakt (auch Sammeladresse wie info@) — der Server prüft, ob eine Firma genau diese Adresse
+   * trägt, und setzt sie in die „ungültig“-Liste des Kampagnen-Motors bzw. nimmt sie heraus (14.11.). Je Adresse der letzte Stand; nur im Speicher.
+   */
+  ohneKontaktZustellung: { adresse: string; art: 'hard' | 'zugestellt' }[];
 }
 
 const ZUSTELLUNG: readonly RmArt[] = ['hard', 'blockiert', 'soft', 'zugestellt'];
@@ -292,6 +297,7 @@ export function rueckmeldungAnwenden(stand: RueckmeldungStand, ereignisse: reado
   const sperrAdressen = new Set<string>(), erledigt: string[] = [];
   const spuren: RmWirkung['spuren'] = [];
   const zustellung: RmWirkung['zustellung'] = [];
+  const ohneKontaktZustellung = new Map<string, 'hard' | 'zugestellt'>();
   for (const e of [...ereignisse].sort((a, b) => a.ts - b.ts)) {
     erledigt.push(e.s);
     if (s.gesehen[e.s]) continue;
@@ -305,6 +311,7 @@ export function rueckmeldungAnwenden(stand: RueckmeldungStand, ereignisse: reado
       sperrAdressen.add(e.adresse);
       for (const id of treffer) if (!sperren.has(id)) sperren.set(id, e.art);
     }
+    if (!treffer.length && (e.art === 'hard' || e.art === 'zugestellt')) { ohneKontaktZustellung.delete(e.adresse); ohneKontaktZustellung.set(e.adresse, e.art); }
     if (treffer.length !== 1) { s.ohneKontakt++; continue; }
     const id = treffer[0], k = nachId.get(id);
     if (!k || k.eingeschraenkt) continue;
@@ -322,6 +329,7 @@ export function rueckmeldungAnwenden(stand: RueckmeldungStand, ereignisse: reado
     erledigt,
     spuren,
     zustellung,
+    ohneKontaktZustellung: [...ohneKontaktZustellung].map(([adresse, art]) => ({ adresse, art })),
   };
 }
 
@@ -380,7 +388,8 @@ export function mailStandFuer(s: RueckmeldungStand, kontaktId: string, messageId
     ...(m.kampagneName ? { kampagneName: m.kampagneName } : {}), ...(m.messageId ? { messageId: m.messageId } : {}), ...(m.vorlageId ? { vorlageId: m.vorlageId } : {}),
     stufen: [
       ...(m.zugestellt ? ['zugestellt'] : []), ...(m.geoeffnet ? ['geöffnet'] : []), ...(m.geklickt ? ['geklickt'] : []),
-      ...(m.soft ? [`${m.soft}× verzögert`] : []), ...(m.hard ? ['unzustellbar'] : []), ...(m.blockiert ? ['blockiert'] : []),
+      // „verzögert“ (Soft-Bounce) zeigt die Akte nicht mehr (Kevin 14.11.) — Brevo stellt meist doch zu; `m.soft` bleibt im Bestand (Zähler).
+      ...(m.hard ? ['unzustellbar'] : []), ...(m.blockiert ? ['blockiert'] : []),
       ...(m.spam ? ['Spam gemeldet'] : []), ...(m.abmeldung ? ['abgemeldet'] : []),
     ],
   }));
