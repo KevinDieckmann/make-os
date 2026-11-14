@@ -2,7 +2,8 @@
 // Kevin 13.11. spät: „CRM bleibt in MAKE OS, Brevo nur noch als Versand.“ Die Newsletter-Liste in Brevo (`newsletterListe` der Einstellungen)
 // folgt der Kartei von MAKE OS — EINE Regel, wer darauf gehört (`newsletterEmpfaenger`):
 //   • Newsletter-Einwilligung mit VOLLEM Nachweis (`hatVolleNewsletterEinwilligung`, nicht widerrufen — Double-Opt-in)
-//   • nie `ausgenommen` (Werbesperre oder Art. 18), nie auf der Sperrliste, nie eine Sammeladresse (info@ …), nur mit gültiger Adresse.
+//   • nie `ausgenommen` (Werbesperre oder Art. 18), nie auf der Sperrliste, nie eine Sammeladresse (info@ …), nur mit gültiger Adresse,
+//   • nie eine Adresse mit dauerhaftem Rückläufer (`hauptUnzustellbar`, 14.11.) — dieselbe Regel wie die Kanal-Ampel (Newsletter dann nur gelb).
 // Hinzu kommt nur per Klick („Empfänger abgleichen“ → Aufträge im Ausgang); herunter nimmt auch der Takt (Abmeldung, Werbesperre, Art. 18,
 // Art. 17) — aber NUR, wen MAKE OS selbst auf die Liste gesetzt hat (Bestand `brevo-newsletter-liste`): von Hand in Brevo Eingetragenes fasst
 // MAKE OS nie an. Der Bestand hält je Kontakt-Kennung die Adresse, mit der er auf der Liste steht (zum Herunternehmen nötig, auch nachdem die
@@ -21,6 +22,7 @@ import { istSammelAdresse } from '@/lib/make-one/crm';
 import { ausgenommen } from '@/lib/crm/einschraenkung';
 import { hatVolleNewsletterEinwilligung } from '@/lib/newsletter/regeln';
 import { nachweisLuecken } from '@/lib/crm/einwilligung';
+import { hauptUnzustellbar } from '@/lib/crm/ruecklaeufer';
 import { fnv16, type Auftrag, type AusgangBestand } from './ausgang';
 
 export const BREVO_NEWSLETTER_LISTE = 'brevo-newsletter-liste';
@@ -74,7 +76,7 @@ export function listeLesen(roh: unknown): ListenBestand {
 
 // ── Die Regel ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-export type Ausschluss = 'einwilligung' | 'sperre' | 'sperrliste' | 'sammeladresse' | 'adresse' | 'doppelt';
+export type Ausschluss = 'einwilligung' | 'sperre' | 'sperrliste' | 'sammeladresse' | 'adresse' | 'ruecklaeufer' | 'doppelt';
 export interface Empfaenger { kontaktId: string; email: string }
 
 /**
@@ -82,7 +84,7 @@ export interface Empfaenger { kontaktId: string; email: string }
  * `gesperrt` = Treffer auf der Sperrliste (Fingerabdrücke, lib/crm/sperrliste.ts). Dieselbe Adresse zweimal → nur die erste Akte.
  */
 export function newsletterEmpfaenger(kontakte: readonly Kontakt[], o: { gesperrt?: (k: Kontakt) => boolean } = {}): { empfaenger: Empfaenger[]; ohne: Record<Ausschluss, number> } {
-  const ohne: Record<Ausschluss, number> = { einwilligung: 0, sperre: 0, sperrliste: 0, sammeladresse: 0, adresse: 0, doppelt: 0 };
+  const ohne: Record<Ausschluss, number> = { einwilligung: 0, sperre: 0, sperrliste: 0, sammeladresse: 0, adresse: 0, ruecklaeufer: 0, doppelt: 0 };
   const empfaenger: Empfaenger[] = [];
   const gesehen = new Set<string>();
   for (const k of kontakte) {
@@ -92,6 +94,7 @@ export function newsletterEmpfaenger(kontakte: readonly Kontakt[], o: { gesperrt
     const email = adresseVon(k);
     if (!MAIL.test(email)) { ohne.adresse++; continue; }
     if (istSammelAdresse(email)) { ohne.sammeladresse++; continue; }
+    if (hauptUnzustellbar(k)) { ohne.ruecklaeufer++; continue; }
     if (o.gesperrt?.(k)) { ohne.sperrliste++; continue; }
     if (gesehen.has(email)) { ohne.doppelt++; continue; }
     gesehen.add(email);

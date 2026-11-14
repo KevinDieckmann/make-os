@@ -39,7 +39,17 @@ describe('Wer auf die Liste gehört (rein)', () => {
     ] as unknown as Kontakt[];
     const r = newsletterEmpfaenger(k, { gesperrt: x => x.id === 'c-gesperrt' });
     expect(r.empfaenger).toEqual([{ kontaktId: 'c-ok', email: 'c-ok@example.invalid' }]);
-    expect(r.ohne).toEqual({ einwilligung: 3, sperre: 2, sperrliste: 1, sammeladresse: 1, adresse: 1, doppelt: 1 });
+    expect(r.ohne).toEqual({ einwilligung: 3, sperre: 2, sperrliste: 1, sammeladresse: 1, adresse: 1, ruecklaeufer: 0, doppelt: 1 });
+  });
+  it('Rückläufer (14.11.): Hauptadresse dauerhaft unzustellbar → nicht auf die Liste (wie die Kanal-Ampel); Rückläufer einer anderen Adresse zählt nicht', () => {
+    const k = [
+      kontakt('c-ok'),
+      kontakt('c-bounce', { mailUnzustellbar: [{ adresse: 'c-bounce@example.invalid', seit: '2026-11-10' }] }),
+      kontakt('c-alt', { mailUnzustellbar: [{ adresse: 'frueher@example.invalid', seit: '2026-11-10' }] }),
+    ] as unknown as Kontakt[];
+    const r = newsletterEmpfaenger(k);
+    expect(r.empfaenger.map(e => e.kontaktId)).toEqual(['c-ok', 'c-alt']);
+    expect(r.ohne.ruecklaeufer).toBe(1);
   });
   it('Plan: herunter nur, wen MAKE OS gesetzt hat; Listenwechsel und Art. 17 (ausstehend) gehen herunter; Zahlen ohne Adressen', () => {
     const b = { eintraege: {
