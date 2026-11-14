@@ -10,6 +10,9 @@
 //   version    { id }                       → neue Fassung als Entwurf mit Bezug
 //   loeschen   { id, stand }                → nur Entwürfe, nur aus dem Papierkorb (endgültig, 04.10.)
 //   ablage     { id, art: archiv|papierkorb, zurueck? } → Archiv (jeder Status) bzw. Papierkorb (nur Entwürfe), hinein/zurück (04.10.)
+//   brevo-vorschau { id, an? }              → Rückfrage für „Über Brevo senden“ (Empfänger maskiert, Absender MAKE Innovation, Anhang, Werbesperre) — sendet nichts
+//   brevo-senden   { id, anfrageId, an?, trotzdemWerbesperre?, uwgBestaetigt?, trotzdem? } → über Brevo mit GENAU dem PDF (lib/brevo/beleg-senden.ts, 14.11.);
+//                                            nur per Klick einer Person (Dienstweg 403), einmal je anfrageId; Werbesperre/UWG → 409 Rückfrage, Art. 18 → 409
 //   gesendet   { id }                       → „Mail ist raus“: Aktivität „Angebot <Nummer> gesendet“ am Kontakt (zählt als Kontakt) — nur per
 //                                            Klick einer Person, nie der Dienstweg (08.10., Woche 2 · 3.15; beim Stellen steht nur „gestellt“)
 // GET liefert seit 31.10. `automatikZurueck` (Angebot → Mandat, „Rückgängig“ noch möglich).
@@ -132,6 +135,17 @@ export async function POST(req: Request) {
         const a = await angebotAblage({ id, art, zurueck: (b as { zurueck?: unknown }).zurueck === true, wer });
         return NextResponse.json({ ok: true, angebot: mitStand(a) });
       }
+      case 'brevo-vorschau':
+      case 'brevo-senden': {
+        if (istDienst(req)) return fehler('Über Brevo sendet nur ein Mensch per Klick — nicht der Dienstweg.', 403);
+        if (!h || h.nurBusiness) return fehler('Senden nur mit angemeldeter Person und Haushalt — PDF und Absender liegen je Haushalt.', 403);
+        const m = b as { an?: unknown; anfrageId?: unknown; trotzdemWerbesperre?: unknown; uwgBestaetigt?: unknown; trotzdem?: unknown };
+        const { brevoBelegSenden, brevoBelegVorschau } = await import('@/lib/brevo/beleg-senden');
+        const r = b.aktion === 'brevo-vorschau'
+          ? await brevoBelegVorschau({ art: 'angebot', id, person: h.person, haushalt: h.haushalt, an: m.an })
+          : await brevoBelegSenden({ art: 'angebot', id, person: h.person, haushalt: h.haushalt, anfrageId: m.anfrageId, an: m.an, trotzdemWerbesperre: m.trotzdemWerbesperre === true, uwgBestaetigt: m.uwgBestaetigt === true, trotzdem: m.trotzdem === true, wer });
+        return NextResponse.json(r.body, { status: r.status });
+      }
       case 'gesendet': {
         if (istDienst(req)) return fehler('„Gesendet“ vermerkt nur ein Mensch per Klick — nicht der Dienstweg.', 403);
         const r = await angebotGesendet({ id, person, wer });
@@ -154,7 +168,7 @@ export async function POST(req: Request) {
         const r = await angebotGmailEntwurf({ id, person: h.person, haushalt: h.haushalt, an: m.an, betreff: m.betreff, text: m.text });
         return NextResponse.json({ ok: true, ...r, text: `Die Mail mit dem PDF liegt als Entwurf in deinem Gmail (${r.von}) — dort öffnen und senden.` });
       }
-      default: return fehler('aktion: speichern, stellen, annehmen, mandat-zurueck, ablehnen, version, ablage, gesendet, entwurf-pdf, gmail-entwurf oder loeschen.', 400);
+      default: return fehler('aktion: speichern, stellen, annehmen, mandat-zurueck, ablehnen, version, ablage, gesendet, brevo-vorschau, brevo-senden, entwurf-pdf, gmail-entwurf oder loeschen.', 400);
     }
   } catch (e) { return ausFehler(e); }
 }

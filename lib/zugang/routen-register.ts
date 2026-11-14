@@ -349,9 +349,9 @@ export const ROUTEN_REGISTER: Record<string, RoutenEintrag> = {
   'content': r('GET,POST,DELETE', MT, 'Content-Entwürfe (Marketing); POST auch als Systemlauf.'),
   'crm/aktivitaet': r('POST', MT, 'Aktivität an einem Kontakt.'),
   'crm/anfrage': r('GET,POST', MT, 'Anfragen.'),
-  'crm/angebot': r('GET,POST', MT, 'Angebote.'),
+  'crm/angebot': r('GET,POST', MT, 'Angebote: entstehen hier (stellen = Nummer, PDF, SHA-256), versendet über Brevo per Klick (brevo-senden, Absender MAKE Innovation, genau das PDF; Dienstweg 403, Werbesperre Rückfrage, Art. 18 409).'),
   // Vertrieb › Verträge (01.11.): Bestände je Haushalt (`businessHaushaltVon`); Dienstweg stellt nie fertig, vermerkt nie „versendet“/„unterschrieben“.
-  'vertraege': r('GET,POST', 'haushalt', 'Vertrieb › Verträge: Entwürfe aus Vorlagen, fertigstellen (Nummer, PDF als Beleg), Version, Status, per Mail aus einem eigenen Business-Postfach senden, Darlehen in die Finanzen übernehmen (Rechte der Finanzplanung, private Seite nur mit Privatzugang), Karte „Darlehen“ (?darlehen=) — Haushalt des Inhabers; „nur Business“ nur Entwürfe; Dienstweg nie fertigstellen/senden/Status/Finanzen (403).'),
+  'vertraege': r('GET,POST', 'haushalt', 'Vertrieb › Verträge: Entwürfe aus Vorlagen, fertigstellen (Nummer, PDF als Beleg), Version, Status, per Mail aus einem eigenen Business-Postfach oder über Brevo (brevo-senden, Absender MAKE Innovation, genau das PDF) senden, Darlehen in die Finanzen übernehmen (Rechte der Finanzplanung, private Seite nur mit Privatzugang), Karte „Darlehen“ (?darlehen=) — Haushalt des Inhabers; „nur Business“ nur Entwürfe; Dienstweg nie fertigstellen/senden/Brevo/Status/Finanzen (403).'),
   'vertraege/vorlagen': r('GET,POST', 'haushalt', 'Unternehmen › Verträge › Vorlagen: lesen im Haushalt, schreiben nur volle Mitglieder per Sitzung (Dienstweg 403).'),
   'vertraege/vorlagen/sammel': r('POST', 'person', 'Sammel-Import von Vorlagen aus einer JSON-Datei: Vorschau schreibt nichts, Übernahme legt nur neue an (nie überschreiben, ungeprüft) — nur Inhaber oder volle Mitglieder per Sitzung (02.11., personDerSitzung + darfSteuern; Dienstweg 403).'),
   'vertraege/import': r('POST', 'haushalt', 'Import-Vorschau einer Vorlage aus DOCX/PDF/Text — liest nur, schreibt nichts; volle Mitglieder per Sitzung.'),

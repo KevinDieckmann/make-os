@@ -12,6 +12,9 @@
 //   loeschen      { id, stand }                   → nur Entwürfe
 //   senden        { id, stand, postfach, an, betreff, text, uwgBestaetigt?, anfrageId } → per Mail aus einem EIGENEN Business-Postfach mit genau dem PDF
 //                                                    dieses Vertrags (lib/vertraege/versand.ts); danach „versendet“, Akte, Follow-up +5 Werktage (vertragFollowup). Einmal je anfrageId.
+//   brevo-vorschau { id, an? }                    → Rückfrage für „Über Brevo senden“ (sendet nichts)
+//   brevo-senden   { id, anfrageId, an?, stand?, trotzdemWerbesperre?, uwgBestaetigt?, trotzdem? } → über Brevo, Absender MAKE Innovation, GENAU das PDF
+//                                                    (lib/brevo/beleg-senden.ts, 14.11.); danach wie `senden`: „versendet“, Akte, Follow-up
 //   finanzen      { id, geber, nehmer, anfrageId? } → unterschriebenes Darlehen in die Finanzplanung übernehmen (lib/vertraege/finanzen.ts) — erst der Klick
 // Zugang: Haushalt des Inhabers (Bestand je Haushalt über `businessHaushaltVon`). Rolle „nur Business“: lesen + Entwürfe — fertigstellen, version,
 // status, senden, finanzen → 403. Der Dienstweg (ZOE, Takt, Skripte) stellt nie fertig, sendet nie und vermerkt nie „versendet“ (403). Gesendet wird nur per Klick.
@@ -81,14 +84,14 @@ export async function GET(req: Request) {
   } catch (e) { return ausFehler(e); }
 }
 
-const NUR_PERSON = new Set(['fertigstellen', 'status', 'version', 'senden', 'finanzen']);
+const NUR_PERSON = new Set(['fertigstellen', 'status', 'version', 'senden', 'brevo-vorschau', 'brevo-senden', 'finanzen']);
 
 export async function POST(req: Request) {
   const z = await zugang(req);
   if (!z) return NextResponse.json(KEIN_ZUGANG, { status: 403 });
   const alterBau = bauPruefen(req);
   if (alterBau) return alterBau;
-  let b: { aktion?: string; id?: unknown; stand?: unknown; felder?: unknown; vorlageId?: unknown; gesellschaft?: unknown; vorbelegung?: unknown; trotzdem?: unknown; status?: unknown; postfach?: unknown; an?: unknown; betreff?: unknown; text?: unknown; uwgBestaetigt?: unknown; anfrageId?: unknown; geber?: unknown; nehmer?: unknown };
+  let b: { aktion?: string; id?: unknown; stand?: unknown; felder?: unknown; vorlageId?: unknown; gesellschaft?: unknown; vorbelegung?: unknown; trotzdem?: unknown; status?: unknown; postfach?: unknown; an?: unknown; betreff?: unknown; text?: unknown; uwgBestaetigt?: unknown; anfrageId?: unknown; geber?: unknown; nehmer?: unknown; trotzdemWerbesperre?: unknown };
   try { b = await jsonBegrenzt(req, 256 * 1024); } catch (e) { return jsonZuGross(e) ?? fehler('Kein JSON.', 400); }
   const aktion = String(b.aktion ?? '');
   if (NUR_PERSON.has(aktion) && istDienst(req)) return fehler('Fertigstellen, Senden, Status, Version und die Übernahme in die Finanzen nur per Klick einer Person — nie der Dienstweg.', 403);
@@ -125,6 +128,14 @@ export async function POST(req: Request) {
         }, undefined, { wer: z.person });
         return NextResponse.json(r.body, { status: r.status });
       }
+      case 'brevo-vorschau':
+      case 'brevo-senden': {
+        const { brevoBelegSenden, brevoBelegVorschau } = await import('@/lib/brevo/beleg-senden');
+        const r = aktion === 'brevo-vorschau'
+          ? await brevoBelegVorschau({ art: 'vertrag', id, person: z.person, haushalt: z.haushalt, an: b.an })
+          : await brevoBelegSenden({ art: 'vertrag', id, person: z.person, haushalt: z.haushalt, anfrageId: b.anfrageId, an: b.an, ...(b.stand !== undefined ? { stand: b.stand } : {}), trotzdemWerbesperre: b.trotzdemWerbesperre === true, uwgBestaetigt: b.uwgBestaetigt === true, trotzdem: b.trotzdem === true, wer });
+        return NextResponse.json(r.body, { status: r.status });
+      }
       case 'finanzen': {
         const { vertragInFinanzen } = await import('@/lib/vertraege/finanzen');
         const r = await einmalig<Record<string, unknown>>('vertrag-finanzen', b.anfrageId, async () => {
@@ -133,7 +144,7 @@ export async function POST(req: Request) {
         }, undefined, { wer: z.person });
         return NextResponse.json(r.body, { status: r.status });
       }
-      default: return fehler('aktion: anlegen, speichern, fertigstellen, version, status, loeschen, senden oder finanzen.', 400);
+      default: return fehler('aktion: anlegen, speichern, fertigstellen, version, status, loeschen, senden, brevo-vorschau, brevo-senden oder finanzen.', 400);
     }
   } catch (e) { return ausFehler(e); }
 }
