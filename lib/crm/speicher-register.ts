@@ -1000,7 +1000,7 @@ const REGISTER_EINTRAEGE: readonly SpeicherEintrag[] = [
   }),
   // Brevo P5 (14.11., lib/brevo/probelauf.ts): Probelauf „würde an Brevo gehen“ — Änderungen in Brevo, deren Schalter aus ist (Lead gewonnen, Sperre).
   mit(E('brevo-probelauf', 'Probelauf der Brevo-Änderungen (je Instanz): je Eintrag Funktion (Lead gewonnen · Sperre), Zeitpunkt, Grund (Schalter aus · Schreiben aus), Kontakt-Kennung, Deal-Kennung, Gesellschaft und die Namen der Felder, die in Brevo gesetzt würden. Nie Adressen, Namen, Beträge oder Inhalte. Art. 17: Einträge der Person raus (lib/crm/person-weitere.ts).'), {
-    rechtsgrundlage: 'Art. 6 Abs. 1 lit. f DSGVO — Nachweis, was ohne Freigabe der Inhaber an Brevo gegangen wäre (Kevin 14.11.: „Jede Änderung in Brevo bedarf der Freigabe“); es geht nichts an Brevo',
+    rechtsgrundlage: 'Art. 6 Abs. 1 lit. f DSGVO — Nachweis, was ohne Freigabe der Inhaber an Brevo gegangen wäre; es geht nichts an Brevo',
     art15: 'Kontakt-Auskunft (Art. 15) zählt die Einträge der Person (weitere Speicher)',
     loeschfrist: '90 Tage nach Anlage (Morgenlauf, Schritt „brevo-probelauf“, `probelaufFristLauf`), Leeren durch den Inhaber jederzeit; Art. 17 sofort',
   }),
