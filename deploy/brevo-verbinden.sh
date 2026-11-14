@@ -85,4 +85,10 @@ echo "  Adresse:            https://<eure-Adresse>/api/brevo/webhook"
 echo "  Anmeldung:          Bearer token"
 echo "  Token:              ${TOKEN}"
 unset TOKEN
-echo "Optional: BREVO_SCHREIBEN=1 in der .env erlaubt die Notiz „Projekt in MAKE OS gestartet.“ am Deal (Vorgabe aus)."
+echo
+echo "Rückmeldungen (zugestellt/geöffnet/Abmeldung/Rückläufer) — in Brevo zwei Webhooks (transaktional + Marketing) mit demselben Token:"
+echo "  Adresse:            https://<eure-Adresse>/api/brevo/rueckmeldung"
+echo
+echo "Optional in der .env (Vorgabe aus, UPDATES.md › 13./14.11. „Brevo nur Versand“):"
+echo "  BREVO_SCHREIBEN=1   erlaubt das Schreiben nach Brevo (Vorlagen-Mails per Klick, Newsletter, Notiz am Deal)"
+echo "  BREVO_AUTOMATIK=1   Newsletter-Bestätigung und Termin-Bestätigung über Brevo (nur zusammen mit BREVO_SCHREIBEN=1)"
