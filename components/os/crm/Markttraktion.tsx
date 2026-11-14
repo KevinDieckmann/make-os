@@ -59,6 +59,7 @@ import { BereichAutomationen } from '../werkzeug/BereichAutomationen';
 import { MARKTTRAKTION_WERKZEUG } from '@/lib/make-one/werkzeuge';
 import { useCrmQuelle } from '../brevo/useCrmQuelle';
 import { BrevoKennzahlen } from '../brevo/BrevoKennzahlen';
+import { TeamVorschlaege } from '../team/TeamVorschlaege';
 import { BREVO_HINWEIS_PARAM, BREVO_HINWEIS_WERT } from '@/lib/brevo/sicht';
 
 // Die dritte Ebene (Reiter in der Seite): Deals und Follow-up hier, Events als EINE Zeile (Adressen in `EVENTS_REITER`); Qualifizierung, Marketing,
@@ -245,6 +246,8 @@ export function MarkttraktionSeite() {
 
       {/* Antwort zuerst (11.10.): „Für dich“ und was zu tun ist oben — die Index-Kennzahlen (oft noch „fehlt“) als Hintergrund darunter. */}
       {/* Brevo (13.11., Paket B): der Überblick IST dann die Kennzahlen-Seite — Index aus Brevo, Abgleich, „Verbesserung planen“. */}
+      {/* Team-Vorschläge (14.11., M8): nur für Inhaber, sonst rendert die Karte nichts. */}
+      {bereich === 'ueberblick' && <TeamVorschlaege />}
       {bereich === 'ueberblick' && crmBrevo && <BrevoKennzahlen hinweis={params.get(BREVO_HINWEIS_PARAM) === BREVO_HINWEIS_WERT} />}
       {bereich === 'ueberblick' && crmQuelle === 'make' && <Ueberblick api={api} zuBereich={zuBereich} />}
       {bereich === 'ueberblick' && <IndexStreifen ids={STREIFEN.markttraktion} titel="Business-Score · Markttraktion" />}

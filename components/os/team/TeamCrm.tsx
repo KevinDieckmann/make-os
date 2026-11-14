@@ -28,7 +28,7 @@ async function senden(body: Record<string, unknown>): Promise<Ergebnis> {
   try {
     const r = await fetch('/api/team/crm', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
     const j = await r.json().catch(() => ({}));
-    if (!r.ok || j.ok === false) return { ok: false, fehler: j.fehler ?? `Nicht gespeichert (${r.status}).` };
+    if (!r.ok || j.ok === false) return { ok: false, fehler: j.fehler ?? `Nicht gespeichert (${r.status}).`, ...(j.weitergegeben === true ? { weitergegeben: true } : {}) };
     return { ok: true, hinweise: j.hinweise };
   } catch {
     return { ok: false, fehler: 'Keine Verbindung — nichts gespeichert.' };
@@ -58,6 +58,8 @@ export default function TeamCrm() {
   const tue = useCallback<Tue>(async (body, gut, stillFehler) => {
     const r = await senden(body);
     if (r.ok) setMeldung({ art: r.hinweise?.length ? 'achtung' : 'gut', text: [gut, ...(r.hinweise ?? [])].join(' ') });
+    // „An Inhaber weitergegeben“ (14.11., M8) ist kein Fehler: die Eingabe liegt als Vorschlag bei den Inhabern.
+    else if (r.weitergegeben) setMeldung({ art: 'achtung', text: r.fehler ?? 'An die Inhaberin bzw. den Inhaber weitergegeben.' });
     else if (!stillFehler) setMeldung({ art: 'kritisch', text: r.fehler ?? 'Nicht gespeichert.' });
     await laden();
     return r;
@@ -97,7 +99,7 @@ export default function TeamCrm() {
   );
 }
 
-type Ergebnis = { ok: boolean; fehler?: string; hinweise?: string[] };
+type Ergebnis = { ok: boolean; fehler?: string; hinweise?: string[]; weitergegeben?: boolean };
 /** Senden + Rückmeldung + neu laden. `stillFehler`: der Fehler steht im Formular selbst, nicht oben. */
 type Tue = (body: Record<string, unknown>, gut: string, stillFehler?: boolean) => Promise<Ergebnis>;
 
@@ -175,8 +177,8 @@ function NeuerKontakt({ daten, abbrechen, tue }: { daten: Antwort; abbrechen: ()
   const setze = (k: keyof typeof f) => (e: { target: { value: string } }) => setF(v => ({ ...v, [k]: e.target.value }));
   const absenden = async (e: FormEvent) => {
     e.preventDefault();
-    const { ok } = await tue({ aktion: 'kontakt-neu', vorname: f.vorname, nachname: f.nachname, email: f.email || undefined, telefon: f.telefon || undefined, position: f.position || undefined, ...(f.firmaId ? { firmaId: f.firmaId } : f.firma.trim() ? { firma: f.firma } : {}) }, 'Kontakt angelegt.');
-    if (ok) abbrechen();
+    const { ok, weitergegeben } = await tue({ aktion: 'kontakt-neu', vorname: f.vorname, nachname: f.nachname, email: f.email || undefined, telefon: f.telefon || undefined, position: f.position || undefined, ...(f.firmaId ? { firmaId: f.firmaId } : f.firma.trim() ? { firma: f.firma } : {}) }, 'Kontakt angelegt.');
+    if (ok || weitergegeben) abbrechen();
   };
   return (
     <Karte>

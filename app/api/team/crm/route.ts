@@ -274,9 +274,17 @@ async function kontaktNeu(req: Request, b: Record<string, unknown>, person: stri
   }
   const r = await personAnlegen(e, { weg: 'kartei', person, wer: werAus(req) });
   if (!r.ok) {
-    // Eine Dublette AUSSERHALB der Sicht wird nie genannt.
+    // Eine Dublette AUSSERHALB der Sicht wird nie genannt (14.11., M8): die Eingabe geht als Vorschlag an die Inhaber (EINE Glocke ohne Namen),
+    // das Team-Konto liest „an Inhaber weitergegeben“ — Name und Kennung der vorhandenen Person bleiben verborgen.
     const sichtbar = r.dublette && u.kontakte.has(r.dublette.id);
-    return NextResponse.json({ ok: false, fehler: r.dublette && !sichtbar ? 'Diese Person steht schon in der Kartei — bitte die Inhaberin bzw. den Inhaber fragen. Nichts angelegt.' : r.fehler, ...(sichtbar ? { dublette: r.dublette } : {}) }, { status: r.status });
+    if (r.dublette && !sichtbar) {
+      const [{ vorschlagAblegen, eingabeFuerVorschlag, TEAM_VORSCHLAG_TEXT, TEAM_VORSCHLAG_GLOCKE }, { anInhaber }, { markttraktion }] = await Promise.all([import('@/lib/crm/team-vorschlaege'), import('@/lib/crm/team-inhaber'), import('@/lib/crm/adresse')]);
+      const v = await vorschlagAblegen({ von: person, trefferId: r.dublette.id, eingabe: eingabeFuerVorschlag(s.e as unknown as Record<string, unknown>) });
+      if (!v.ok) return nein(v.status, v.fehler);
+      await anInhaber({ titel: TEAM_VORSCHLAG_GLOCKE, link: `${markttraktion()}#team-vorschlaege`, bezug: v.id, von: person });
+      return NextResponse.json({ ok: false, weitergegeben: true, fehler: TEAM_VORSCHLAG_TEXT }, { status: 409 });
+    }
+    return NextResponse.json({ ok: false, fehler: r.fehler, ...(sichtbar ? { dublette: r.dublette } : {}) }, { status: r.status });
   }
   // Zuständig = das Team-Konto (neu angelegte Personen gehören ihm). Schon gesetzt, wenn es im Team steht; sonst hier nachziehen.
   if (r.neu && r.kontakt.besitzer !== person) {

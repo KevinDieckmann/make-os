@@ -7,6 +7,7 @@
 //   (4) zweiter Deal: ein offener Deal außerhalb der Sicht wird nie genannt — der Deal entsteht, die Inhaber bekommen eine neutrale Glocke
 //   (5) weitergereichte Rückmeldungen nennen nie Namen außerhalb der Freigabe
 //   (3) Brevo-Vorlagen: ein Team-Konto sieht und sendet nur Vorlagen mit einer Gesellschaft seiner Freigabe, nie `von`
+//   (6) „+ Person“ trifft eine Person außerhalb der Freigabe: Vorschlag an die Inhaber (EINE Glocke ohne Namen), das Team-Konto liest nur „weitergegeben“
 // Eigener Datenordner, erfundene Werte, kein Netz.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { promises as fs } from 'fs';
@@ -329,5 +330,92 @@ describe('(3) Brevo-Vorlagen je Gesellschaft', () => {
     expect(b.vorlagen[0].gesellschaften).toEqual(['ug']);
     expect(vorlagenFuerTeam(b, ['kdv']).vorlagen).toHaveLength(0);
     expect('von' in vorlagenFuerTeam(b, ['ug'])).toBe(false);
+  });
+});
+
+describe('(6) Team-Dublette außerhalb der Freigabe → Vorschlag an die Inhaber', () => {
+  const VOR = 'TS-TV-VORNAME', NACH = 'TS-TV-NACHNAME';
+  const name = `team-vorschlaege--${HAUS}`;
+  const bestand = async () => (await db.loadJson<{ eintraege: { id: string; status: string; trefferId: string; von: string; eingabe: Record<string, string> }[] }>(name))?.eintraege ?? [];
+  const kartei = async () => (await db.loadJson<{ kontakte: { id: string; email?: string; telefon?: string; besitzer?: string; position?: string }[] }>('kontakte'))!.kontakte;
+  const anlegen = (extra: Record<string, unknown> = {}) => rufe('team/crm', 'POST', 'team', { aktion: 'kontakt-neu', vorname: 'Ganz', nachname: 'Anders', email: 'c-tv@example.invalid', ...extra });
+
+  beforeAll(async () => {
+    await db.updateJson<{ kontakte: Record<string, unknown>[] }>('kontakte', cur => ({ kontakte: [...(cur?.kontakte ?? []), { id: 'c-tv', vorname: VOR, nachname: NACH, email: 'c-tv@example.invalid', stufe: 'gespraech', aktivitaeten: [], besitzer: 'inhaberin', importiertAm: '2026-09-01', geaendertAm: '2026-09-01' }] }));
+  });
+
+  it('Team-Konto: 409 „weitergegeben“ ohne Namen/Kennung, nichts angelegt, Vorschlag abgelegt, EINE Glocke ohne Namen', async () => {
+    const vorher = (await kartei()).length;
+    const r = await anlegen({ telefon: '+49 30 1234567', position: 'TS Leitung' });
+    expect(r.status).toBe(409);
+    expect(r.json().weitergegeben).toBe(true);
+    expect(r.text).toContain('weitergegeben');
+    for (const m of [VOR, NACH, 'c-tv"', 'tv-']) expect(r.text).not.toContain(m);
+    expect((await kartei()).length).toBe(vorher);
+    const b = await bestand();
+    expect(b).toHaveLength(1);
+    expect(b[0]).toMatchObject({ status: 'offen', trefferId: 'c-tv', von: 'team' });
+    const g = (await meldungen('inhaberin')).filter(m => m.art === 'team' && m.bezug?.id === b[0].id);
+    expect(g).toHaveLength(1);
+    expect(g[0].titel).not.toContain(VOR);
+    expect(g[0].titel).not.toContain('Ganz');
+    // Noch einmal: derselbe offene Vorschlag wird ersetzt, kein zweiter.
+    await anlegen({ telefon: '+49 30 1234567', position: 'TS Leitung' });
+    expect(await bestand()).toHaveLength(1);
+  });
+
+  it('Lesen und Entscheiden nur Inhaber per Sitzung (Team-Konto, Mitglied 403)', async () => {
+    for (const p of ['team', 'teamb', 'zweite']) {
+      expect((await rufe('team/vorschlaege', 'GET', p)).status, p).toBe(403);
+      expect((await rufe('team/vorschlaege', 'POST', p, { id: (await bestand())[0].id, aktion: 'verwerfen' })).status, p).toBe(403);
+    }
+    const r = await rufe('team/vorschlaege', 'GET', 'inhaberin');
+    expect(r.status).toBe(200);
+    const v = r.json().vorschlaege as { id: string; treffer: string | null }[];
+    expect(v).toHaveLength(1);
+    expect(v[0].treffer).toContain(VOR);
+    expect((await rufe('team/vorschlaege', 'POST', 'inhaberin', { id: 'tv-gibt-es-nicht', aktion: 'verwerfen' })).status).toBe(404);
+    expect((await rufe('team/vorschlaege', 'POST', 'inhaberin', { id: v[0].id, aktion: 'quatsch' })).status).toBe(400);
+  });
+
+  it('anhängen füllt nur leere Felder (nie überschreiben); danach entschieden → 409', async () => {
+    const id = (await bestand())[0].id;
+    const r = await rufe('team/vorschlaege', 'POST', 'inhaberin', { id, aktion: 'anhaengen' });
+    expect(r.status).toBe(200);
+    const k = (await kartei()).find(x => x.id === 'c-tv')!;
+    expect(k.position).toBe('TS Leitung');
+    expect(k.telefon).toBeTruthy();
+    expect(k.besitzer).toBe('inhaberin');
+    expect((await bestand())[0].status).toBe('angehaengt');
+    expect((await rufe('team/vorschlaege', 'POST', 'inhaberin', { id, aktion: 'verwerfen' })).status).toBe(409);
+    // Die Person bleibt unsichtbar für das Team-Konto.
+    expect((await rufe('team/crm', 'GET', 'team')).text).not.toContain(VOR);
+  });
+
+  it('Team-Konto zuordnen: die vorhandene Person steht danach in seiner Sicht', async () => {
+    await anlegen();
+    const offen = (await bestand()).find(x => x.status === 'offen')!;
+    expect(offen).toBeTruthy();
+    expect((await rufe('team/vorschlaege', 'POST', 'inhaberin', { id: offen.id, aktion: 'freigeben' })).status).toBe(200);
+    expect((await kartei()).find(x => x.id === 'c-tv')!.besitzer).toBe('team');
+    const s = (await rufe('team/crm', 'GET', 'team')).json() as { kontakte: { id: string }[] };
+    expect(s.kontakte.some(x => x.id === 'c-tv')).toBe(true);
+    // Ein anderes Team-Konto sieht sie weiterhin nicht.
+    expect((await rufe('team/crm', 'GET', 'teamb')).text).not.toContain(VOR);
+  });
+
+  it('Art. 15/17 und Frist (rein)', async () => {
+    const T = await import('@/lib/crm/team-vorschlaege');
+    expect((await T.teamVorschlaegeVon('c-tv', [])).length).toBeGreaterThan(0);
+    expect((await T.teamVorschlaegeVon('c-niemand', ['c-tv@example.invalid'])).length).toBeGreaterThan(0);
+    const weg = await T.teamVorschlaegeOhne('c-tv', []);
+    expect(weg.n).toBeGreaterThan(0);
+    expect(await bestand()).toHaveLength(0);
+    const jetzt = '2026-12-01T00:00:00.000Z';
+    expect(T.vorschlagGilt({ am: '2026-11-01T00:00:00.000Z', status: 'offen' }, jetzt)).toBe(true);
+    expect(T.vorschlagGilt({ am: '2026-08-01T00:00:00.000Z', status: 'offen' }, jetzt)).toBe(false);
+    expect(T.vorschlagGilt({ am: '2026-08-01T00:00:00.000Z', status: 'verworfen', entschiedenAm: '2026-11-20T00:00:00.000Z' }, jetzt)).toBe(true);
+    expect(T.vorschlagGilt({ am: '2026-08-01T00:00:00.000Z', status: 'verworfen', entschiedenAm: '2026-10-01T00:00:00.000Z' }, jetzt)).toBe(false);
+    expect(T.luekenAusEingabe({ id: 'x', position: 'Alt' } as never, { position: 'Neu', telefon: '+49 1' })).toEqual({ telefon: '+49 1' });
   });
 });
