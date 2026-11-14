@@ -225,6 +225,18 @@ const FAELLE: [PruefungId, (b: VerbindungsBestaende) => void, number, string][] 
   ['einwilligung-beleg-tot', b => { b.kontakte[0].einwilligungen = [{ kanal: 'mail', grundlage: 'einwilligung', erteiltAm: HEUTE, nachweis: 'Formular', wortlaut: 'Ja, gern', belegRef: 'd-weg99' }]; b.kontakte[1].einwilligungen = [{ kanal: 'mail', grundlage: 'einwilligung', erteiltAm: HEUTE, nachweis: 'Formular', wortlaut: 'Ja, gern', belegRef: 'Formular d-abcd1' }]; }, 1, 'c-anna1'],
 ];
 
+describe('Verbindungsprüfung — Brevo-Vorlage (P4, 14.11.)', () => {
+  it('„Vorlage gesendet? unklar“ mit gelöschter Vorlage zählt; Beleg-Mails (vorlageId 0) zählen nie', () => {
+    const b = finde(mit(x => {
+      x.brevo = { vorlagen: [21], gewonnen: null };
+      x.kontakte[0].aktivitaeten = [{ art: 'system', am: J, text: 'Vorlage gesendet? unklar', von: 'kevin', brevoUnklar: { vorlageId: 77 } }];
+      x.kontakte[1].aktivitaeten = [{ art: 'mail', am: J, text: 'Angebot gesendet', von: 'kevin', brevo: { messageId: '<b1@x>', vorlageId: 0 } }, { art: 'system', am: J, text: 'unklar', von: 'kevin', brevoUnklar: { vorlageId: 21 } }];
+    }), 'aktivitaet-brevo-vorlage-tot');
+    expect(b?.anzahl).toBe(1);
+    expect(b?.beispiele).toEqual(['c-anna1']);
+  });
+});
+
 describe('Verbindungsprüfung — je Prüfung ein Fall', () => {
   it('jede Prüfung ist mit einem Fall abgedeckt', () => {
     expect(new Set(FAELLE.map(f => f[0]))).toEqual(new Set(PRUEFUNG_IDS));

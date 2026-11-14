@@ -3,6 +3,10 @@
 //   aktivitaet-brevo-vorlage-tot   Eine Mail-Aktivität (Spur `brevo.vorlageId`) zeigt auf eine Brevo-Vorlage, die es in Brevo nicht mehr gibt —
 //                                  nur Hinweis (der Verlauf bleibt richtig, nur die Vorschau der Vorlage fehlt). Geprüft nur, wenn die Vorlagen
 //                                  vollständig aus Brevo geholt sind (`abgeholtAm` gesetzt, `vollstaendig`) — sonst schweigt die Prüfung.
+//                                  Seit 14.11. (P4) auch die System-Aktivität „Vorlage gesendet? unklar“ (`brevoUnklar.vorlageId`). Beleg-Mails
+//                                  (Spur `vorlageId: 0`, eigener Text) haben keine Vorlage und zählen nie. Bewusst KEINE Prüfung „message-id zeigt auf
+//                                  einen gelöschten Beleg“: ein erneutes Senden ersetzt die message-id am Beleg (die alte Zeile im Verlauf bliebe ohne
+//                                  Gegenstück) — ohne eine Liste aller message-ids je Beleg wären das Fehlalarme.
 //   brevo-gewonnen-verweis-tot     Eine gestartete Karte „Neuer Kunde“ zeigt auf ein Mandat, eine Firma oder einen Kontakt, die es nicht mehr gibt
 //                                  („Mandat öffnen“ ginge ins Leere). Reparieren löst NUR den toten Verweis (Mandat/Firma → leer, Kontakt → weg)
 //                                  und vermerkt es in `hinweise` — die Karte bleibt, Status und Zeitstempel bleiben.
@@ -20,12 +24,16 @@ export interface BrevoPruefStand {
 export interface BrevoLebend { kontakte: ReadonlySet<string>; firmen: ReadonlySet<string>; mandate: ReadonlySet<string> }
 
 /** Nur der Teil einer Aktivität, den die Prüfung liest. */
-interface AktivitaetKurz { brevo?: { vorlageId?: unknown } }
+interface AktivitaetKurz { brevo?: { vorlageId?: unknown }; brevoUnklar?: { vorlageId?: unknown } }
+
+/** Vorlage einer Aktivität, die es in Brevo geben müsste (Mail mit Vorlage oder „Vorlage gesendet? unklar“) — Beleg-Mails (0) nie. */
+const vorlagenVon = (a: AktivitaetKurz): number[] =>
+  [a.brevo?.vorlageId, a.brevoUnklar?.vorlageId].filter((x): x is number => typeof x === 'number' && Number.isInteger(x) && x >= 1);
 
 const e = (n: number, ein: string, mehr: string) => (n === 1 ? ein : mehr);
 
 export const PRUEFUNGEN_BREVO = {
-  'aktivitaet-brevo-vorlage-tot': { schwere: 'hinweis', bereich: 'marketing', reparierbar: false, art: 'kontakt', text: (n: number) => `${n} ${e(n, 'Kontakt hat', 'Kontakte haben')} eine Mail im Verlauf, deren Brevo-Vorlage es in Brevo nicht mehr gibt — der Verlauf bleibt, nur die Vorschau der Vorlage fehlt.` },
+  'aktivitaet-brevo-vorlage-tot': { schwere: 'hinweis', bereich: 'marketing', reparierbar: false, art: 'kontakt', text: (n: number) => `${n} ${e(n, 'Kontakt hat', 'Kontakte haben')} eine Mail (oder einen ungeklärten Versand) im Verlauf, deren Brevo-Vorlage es in Brevo nicht mehr gibt — der Verlauf bleibt, nur die Vorschau der Vorlage fehlt.` },
   'brevo-gewonnen-verweis-tot': { schwere: 'warnung', bereich: 'mandate', reparierbar: true, art: 'kennung', text: (n: number) => `${n} ${e(n, 'gestartete Karte „Neuer Kunde“ zeigt', 'gestartete Karten „Neuer Kunde“ zeigen')} auf ein Mandat, eine Firma oder einen Kontakt, die es nicht mehr gibt — Reparieren löst den Verweis (die Karte bleibt).` },
 } as const;
 export type BrevoPruefungId = keyof typeof PRUEFUNGEN_BREVO;
@@ -47,7 +55,7 @@ export function brevoPruefen(
   if (s.vorlagen) {
     const da = new Set(s.vorlagen);
     for (const k of kontakte) {
-      if ((k.aktivitaeten ?? []).some(a => typeof a.brevo?.vorlageId === 'number' && !da.has(a.brevo.vorlageId))) melde('aktivitaet-brevo-vorlage-tot', k.id);
+      if ((k.aktivitaeten ?? []).some(a => vorlagenVon(a).some(v => !da.has(v)))) melde('aktivitaet-brevo-vorlage-tot', k.id);
     }
   }
   for (const id of gewonnenTot(s, l)) melde('brevo-gewonnen-verweis-tot', id);
