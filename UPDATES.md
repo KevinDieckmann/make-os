@@ -10340,3 +10340,41 @@ einen festen Ort und einen Wächtertest. Nur lokal, nichts hochgeladen.
 **Rückweg (nur neue Bestände und optionale Felder):** der alte Stand verwirft Ausgang-Aufträge `loeschen` (Löschung in Brevo dann von Hand), `brevoEntwurf.unklar`
 (⚠ ein unklarer Newsletter könnte dann erneut gesendet werden — vor dem Rückweg in Brevo prüfen), `Kontakt.brevoUnklar` und `Buchung.bestaetigung`; den
 Meldungs-Bezug `buchung-bestaetigung` kennt er nicht (Glocke ohne Bezug). `brevo-unzugeordnet` bleibt liegen und wird nicht gelesen.
+
+## 14.11. — Brevo: Rückmeldungen zu Angebot und Vertrag (Paket P4, Branch brevo-rueckmeldung)
+
+Kevin: „Keine Daten dürfen ins Leere laufen … Angebot und Vertragserstellung müssen über MAKE OS laufen und dann zu Brevo und die Mail wird geschickt.“
+Brevo meldet jetzt auch zu den Beleg-Mails zurück, und die Rückmeldung landet am Beleg. Das ist nur lokal, nichts ist hochgeladen.
+
+**Zuordnung** (`lib/brevo/rueckmeldung.ts` `belegFuer`): Zuerst gilt die message-id der gesendeten Mail (`versand.brevo.messageId`). Gibt es keine, gilt unser eigener Tag
+`angebot:<id>` bzw. `vertrag:<id>`. Der Index (`belegIndexLaden`) wird vor der Sperre gelesen und enthält nur Kennungen.
+
+Drei Annahmen zur Payload sind im Code als „Annahme“ vermerkt:
+- Die message-id kommt mit oder ohne `<>`.
+- Tags kommen als Liste, als Text oder als JSON-Text.
+- `blocked` wegen Abmeldung gilt als Abmeldung.
+
+**Stand am Beleg** (`BelegBrevoStand`, alle Felder optional): `zugestelltAm`, `geoeffnetAm`, `geklicktAm`, `verzoegertAm`, `kamNichtAn { am, art }`, `widerspruch { am, art }`.
+- Der Stand geht nur vorwärts: Der erste Tag gewinnt, und dieselbe Rückmeldung ändert nichts mehr.
+- Die Nacharbeit `belege` wird wiederholt, falls sie scheitert.
+- Eine Rückmeldung zu einer früheren Mail (erneut gesendet, neue message-id) zählt nicht.
+- Ein „unklar“ ohne message-id klärt sich durch die erste passende Rückmeldung.
+
+**Kam nicht an** (Hard-Bounce, ungültige Adresse, blockiert): Es entsteht genau EIN Follow-up `fu-bb-<beleg>` „<Beleg> kam nicht an — Adresse prüfen“ und eine Meldung.
+- Bezug ist der Deal, sonst der Kontakt, sonst die Firma.
+- Zuständig ist der Besitzer des Deals, sonst wer gesendet hat, sonst der Inhaber.
+- Das Follow-up ist nie Werbung (`keineWerbung`), und es entsteht nie bei Art. 18.
+- Ein erledigtes Follow-up bleibt erledigt, solange dieselbe Mail gilt.
+
+**Spam und Abmeldung:** Die Werbesperre setzt die Kartei wie bei jeder Brevo-Mail, und zwar einmal. Am Beleg steht nur der Vermerk.
+
+**Ohne Kontakt:** Eine Rückmeldung mit Beleg, aber ohne eindeutigen Kontakt, bleibt am Beleg. Ohne Beleg und ohne Kontakt geht sie wie bisher nach `brevo-unzugeordnet`.
+
+**Anzeige:** Die Info-Zeile von Angebot und Vertrag (`belegBrevoText`) zeigt den Stand. `BelegBrevoSenden` zeigt bei „kam nicht an“ einen kritischen Hinweis.
+Die Team-Sicht trägt keine Belege, und das Follow-up sieht nur die Gesellschaft des Deals (Wächter in `tests/brevo-beleg-rueckmeldung.test.ts`).
+
+**Verbindungsprüfung:** `aktivitaet-brevo-vorlage-tot` prüft jetzt auch `Kontakt.brevoUnklar.vorlageId`. Dabei ist ein Fehlalarm behoben: Beleg-Mails tragen die vorlageId 0 und zählen nicht mehr.
+Die Prüfung „message-id zeigt auf gelöschten Beleg“ gibt es bewusst nicht, weil erneutes Senden die message-id ersetzt.
+
+**Rückweg:** Der alte Stand verwirft die neuen Felder am Beleg beim nächsten Schreiben; dann fehlt nur die Anzeige. `fu-bb-…` bleibt ein normales Follow-up. Der alte Stand hält es für
+werbefähig, aber es ist ein Mail-Follow-up an eine bekannte Person, kein Versand.

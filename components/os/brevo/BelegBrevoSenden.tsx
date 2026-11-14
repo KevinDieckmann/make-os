@@ -5,11 +5,13 @@
 // Anhang, Betreff und den Warnungen (Werbesperre, werbliche Wörter, schon gesendet / unklar) → erst „Senden“ schickt `brevo-senden` mit einer
 // festen anfrageId je Versuch (doppelte Klicks senden nie zweimal). Ein Nein des Servers (409 rueckfrage · uwg · schon · unklar) fragt noch
 // einmal und schickt mit genau dieser einen Bestätigung. Die Entscheidung trifft immer die Person — der Server prüft alles noch einmal.
+// P4 (14.11.): daneben der Stand der Zustellung aus Brevos Rückmeldungen (zugestellt · geöffnet · verzögert); „kam nicht an — Adresse prüfen“
+// steht als kritischer Hinweis (die zuständige Person hat dazu EIN Follow-up). Gerechnet nur in lib/brevo/beleg.ts (`belegRueckText`).
 
 import { useState } from 'react';
 import { FARBE as C, TYP } from '@/lib/make-one/design';
 import { Knopf, Hinweis, useRueckfrage } from '../ui';
-import { BELEG_ABSENDER_NAME, BELEG_NAME, belegBrevoText, type BelegArt, type BelegBrevoStand } from '@/lib/brevo/beleg';
+import { BELEG_ABSENDER_NAME, BELEG_NAME, belegBrevoText, belegRueckText, type BelegArt, type BelegBrevoStand } from '@/lib/brevo/beleg';
 
 export interface BelegPostAntwort { status: number; d: Record<string, unknown> & { ok?: boolean; fehler?: string; code?: string; text?: string } }
 
@@ -37,6 +39,8 @@ export function BelegBrevoSenden({ art, nummer, zuletzt, post, onGesendet, onAnt
   const [meldung, setMeldung] = useState<{ art: 'gut' | 'achtung' | 'kritisch'; text: string } | null>(null);
   const name = `${BELEG_NAME[art]}${nummer ? ` ${nummer}` : ''}`;
   const stand = belegBrevoText(zuletzt);
+  const rueck = belegRueckText(zuletzt);
+  const kamNichtAn = rueck?.art === 'kritisch';
 
   async function senden(): Promise<void> {
     setMeldung(null);
@@ -90,7 +94,12 @@ export function BelegBrevoSenden({ art, nummer, zuletzt, post, onGesendet, onAnt
     <>
       {r.dialog}
       <Knopf haupt={haupt} aus={laeuft} onClick={senden}>{zuletzt?.zustand === 'gesendet' ? 'Erneut über Brevo senden' : 'Über Brevo senden'}</Knopf>
-      {stand && !meldung && <span style={{ fontSize: TYP.bedien, color: zuletzt?.zustand === 'unklar' ? C.inkDim : C.inkLeise, alignSelf: 'center' }}>{stand}</span>}
+      {stand && !meldung && !kamNichtAn && <span style={{ fontSize: TYP.bedien, color: zuletzt?.zustand === 'unklar' ? C.inkDim : C.inkLeise, alignSelf: 'center' }}>{stand}</span>}
+      {kamNichtAn && !meldung && (
+        <div style={{ flexBasis: '100%' }}>
+          <Hinweis art="kritisch" rolle="status">{`${name} ${rueck!.text}. Die Adresse in der Akte korrigieren, dann erneut senden — ein Follow-up dazu liegt bei der zuständigen Person.`}</Hinweis>
+        </div>
+      )}
       {meldung && <div style={{ flexBasis: '100%' }}><Hinweis art={meldung.art} rolle={meldung.art === 'kritisch' ? 'alert' : 'status'}>{meldung.text}</Hinweis></div>}
     </>
   );
