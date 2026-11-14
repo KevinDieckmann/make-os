@@ -48,6 +48,20 @@ export function automatikKuerzel(zweck: AutomatikZweck, env: Umgebung = process.
 export type AutomatikGrund =
   | 'aus' | 'vorlage-fehlt' | 'vorlage-inaktiv' | 'vorlage-anwalt' | 'platzhalter-fehlt' | 'adresse' | 'eingeschraenkt' | 'werbesperre' | 'ampel-rot' | 'brevo-fehler';
 
+/** Warum eine automatische Mail nicht raus ist — als Satz für Glocke und Ansicht (nie Adresse, nie Brevo-Fehlertext). */
+export const AUTOMATIK_GRUND_TEXT: Record<AutomatikGrund, string> = {
+  'aus': 'Brevo ist nicht eingerichtet bzw. die Automatik ist aus.',
+  'vorlage-fehlt': 'Die Brevo-Vorlage für diesen Zweck fehlt.',
+  'vorlage-inaktiv': 'Die Brevo-Vorlage ist nicht aktiv.',
+  'vorlage-anwalt': 'Die Brevo-Vorlage wartet noch auf die anwaltliche Prüfung.',
+  'platzhalter-fehlt': 'Für die Vorlage fehlen Angaben (Platzhalter).',
+  'adresse': 'Die E-Mail-Adresse ist ungültig.',
+  'eingeschraenkt': 'Die Verarbeitung der Person ist eingeschränkt (Art. 18).',
+  'werbesperre': 'Für die Adresse gilt eine Werbesperre.',
+  'ampel-rot': 'Die Mail-Ampel der Person steht auf Rot.',
+  'brevo-fehler': 'Brevo hat die Mail abgelehnt.',
+};
+
 export type AutomatikErgebnis =
   | { ok: true; messageId: string; vorlage: Pick<BrevoVorlage, 'id' | 'kuerzel' | 'betreff'>; kontaktId?: string }
   | { ok: false; grund: AutomatikGrund; /** true = sicher nichts rausgegangen (nicht angefragt bzw. von Brevo abgelehnt); false = unklar (`sicherUngesendet`). */ ungesendet: boolean; fehler?: string };
@@ -148,7 +162,10 @@ export async function automatikSenden(o: {
       const { stufe: _s, wiedervorlage: _w, letzterKontakt: _l, ...rest } = neu;
       f.kontakte[i] = { ...rest, stufe: alt.stufe, ...(alt.wiedervorlage ? { wiedervorlage: alt.wiedervorlage } : {}), ...(alt.letzterKontakt ? { letzterKontakt: alt.letzterKontakt } : {}) };
       return f;
-    }, { art: 'system' }).catch(() => { /* nur der Vermerk */ });
+    }, { art: 'system' }).catch(e => {
+      // Die Mail ist raus — nur der Vermerk fehlt. Nie verschlucken (Prüfung 14.11.): sichtbar im Log, ohne Adresse.
+      console.error('[brevo-automatik] Vermerk an der Akte nicht geschrieben', { kontaktId: k.id, vorlageId: v.id, fehler: e instanceof Error ? e.name : 'unbekannt' });
+    });
   }
   return { ok: true, messageId, vorlage: { id: v.id, kuerzel: v.kuerzel, betreff: v.betreff }, ...(k ? { kontaktId: k.id } : {}) };
 }

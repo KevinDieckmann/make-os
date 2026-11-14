@@ -78,11 +78,13 @@ describe('Aufträge (rein)', () => {
     expect(budgetFrei(b, Date.parse(jetzt) + 60_000)).toBe(5);
     expect(budgetFrei(b, Date.parse(jetzt) + 3600_000)).toBe(20);
   });
-  it('Frist 30 Tage; Art. 17 nimmt die Aufträge einer Person heraus, Art. 15 findet sie über die Kennung', () => {
+  it('Frist 30 Tage nur für Erledigtes; Art. 17 nimmt die Aufträge einer Person heraus, Art. 15 findet sie über die Kennung', () => {
     const alt = auftragNeu({ art: 'eingang', quelle: 'q', kennung: 'alt', kontaktId: 'c-1', formular: 'website' }, '2026-10-01T00:00:00Z')!;
     const neu = auftragNeu({ art: 'eingang', quelle: 'q', kennung: 'neu', kontaktId: 'c-2', formular: 'website' }, jetzt)!;
     const b: AusgangBestand = { ...ausgangLeer(), auftraege: { [alt.id]: alt, [neu.id]: neu } };
-    expect(ausgangAufraeumen(b, Date.parse(jetzt)).n).toBe(1);
+    // 14.11. (M4): ein offener Auftrag fällt nie nach der Frist weg — nur ein erledigter.
+    expect(ausgangAufraeumen(b, Date.parse(jetzt)).n).toBe(0);
+    expect(ausgangAufraeumen({ ...b, auftraege: { ...b.auftraege, [alt.id]: { ...alt, status: 'gesendet', erledigtAm: alt.angelegt } } }, Date.parse(jetzt)).n).toBe(1);
     expect(ausgangOhneKontakt(b, ['c-2']).n).toBe(1);
     const r = mapEintraegeRaus('auftraege')(b as unknown as Record<string, unknown>, merkmaleVon('c-1', { vorname: 'Erika', nachname: 'Beispiel', email: 'erika@example.invalid' }));
     expect(r.n).toBe(1);
@@ -346,6 +348,9 @@ describe('Morgenlauf', () => {
   it('Aufträge älter als 30 Tage fallen weg', async () => {
     await A.brevoEingangVormerken({ kontaktId: 'c-1', formular: 'website', quelle: 'q', kennung: 'alt' }, { jetzt: new Date('2026-09-01T00:00:00Z') });
     await eingang('c-2');
+    // 14.11. (M4): nur Erledigtes fällt nach der Frist weg — ein offener Auftrag nie.
+    expect(await A.ausgangFristLauf()).toBe(0);
+    await db.updateJson<AusgangBestand>(BREVO_AUSGANG, b => ({ ...b!, auftraege: Object.fromEntries(Object.entries(b!.auftraege).map(([id, a]) => [id, a.kontaktId === 'c-1' ? { ...a, status: 'gesendet' as const, erledigtAm: '2026-09-01T00:00:00Z' } : a])) }));
     expect(await A.ausgangFristLauf()).toBe(1);
     expect((await auftraege()).map(a => a.kontaktId)).toEqual(['c-2']);
   });

@@ -10,12 +10,17 @@
 // Augenblick des Sendens gelten). Nach Erfolg fällt alles außer den Kennungen weg; nach 30 Tagen der ganze Auftrag (Morgenlauf).
 // Seit 14.11.2026 dazu `liste` (Brevo nur Versand): Kontakt auf die Newsletter-Liste bzw. herunter — abgelegt nur per Klick („Empfänger
 // abgleichen“) bzw. herunter auch vom Takt; gebündelt gesendet (lib/brevo/newsletter-liste.ts). Auch hier nur die Kennung, nie die Adresse.
+// Seit 14.11.2026 (Sackgassen, H2) dazu `loeschen` (Art. 17): der Kontakt wird in Brevo gelöscht. EINZIGE Art mit Adresse im Auftrag (die Akte
+// ist dann schon weg) — nur die Adresse, nichts sonst; nach Erfolg fällt der GANZE Auftrag weg. Unabhängig von den Automatik-Schaltern (Pflicht),
+// nur mit Brevo eingerichtet + `BREVO_SCHREIBEN=1`; ohne Schreiben bleibt er offen und zählt als „in Brevo noch zu löschen“.
+// M4 (14.11.): Offenes und Gescheitertes fällt NIE nach der Frist weg (nur gesendet/entfallen); Gescheitertes behält seinen Inhalt, damit
+// „erneut“ (`auftragErneut`) und ein erneutes Ablegen es wieder anstoßen können.
 
 import { FORMULAR_ARTEN, type FormularArt } from './einstellungen';
 
 export const BREVO_AUSGANG = 'brevo-ausgang';
 
-export const AUFTRAG_ARTEN = ['eingang', 'ereignis', 'abschluss', 'liste'] as const;
+export const AUFTRAG_ARTEN = ['eingang', 'ereignis', 'abschluss', 'liste', 'loeschen'] as const;
 export type AuftragArt = typeof AUFTRAG_ARTEN[number];
 export type AuftragStatus = 'offen' | 'gesendet' | 'gescheitert' | 'entfallen';
 
@@ -62,6 +67,8 @@ export interface Auftrag {
   listeAktion?: 'hinzu' | 'runter';
   /** Liste: Brevo kannte den Kontakt nicht — der nächste Versuch legt ihn einzeln an (POST /contacts mit `listIds`). */
   einzeln?: true;
+  /** Löschen (Art. 17, 14.11.): die Adresse in Brevo — die einzige Adresse im Ausgang; fällt mit dem Auftrag nach Erfolg weg. */
+  adresse?: string;
 }
 
 export interface AusgangBestand {
@@ -133,11 +140,21 @@ export function merkmaleSaeubern(roh: Record<string, unknown> | undefined): Part
 export type AuftragEingabe =
   | { art: 'eingang'; quelle: string; kennung: string; kontaktId: string; formular: FormularArt }
   | { art: 'ereignis'; quelle: string; kennung: string; kontaktId: string; ereignis: EreignisName; merkmale?: Record<string, unknown> }
-  | { art: 'abschluss'; dealId: string; mandatId: string; anlass: AbschlussAnlass };
+  | { art: 'abschluss'; dealId: string; mandatId: string; anlass: AbschlussAnlass }
+  | { art: 'loeschen'; adresse: string };
+
+const ADRESSE = /^[^\s@/?#]{1,120}@[^\s@/?#]{1,120}$/;
+/** Kennung des Lösch-Auftrags je Adresse — ein zweites Art. 17 zur selben Adresse ist ein Nichts. */
+export const loeschKennung = (adresse: string): string => auftragKennung('art17', adresse.trim().toLowerCase(), 'loeschen');
 
 /** Einen Auftrag bauen (rein) — null, wenn die Eingabe nicht passt (nie werfen: Aufrufer liegen auf Formular-Wegen). */
 export function auftragNeu(e: AuftragEingabe, jetzt: string): Auftrag | null {
   const basis = { status: 'offen' as const, angelegt: jetzt, versuche: 0 };
+  if (e.art === 'loeschen') {
+    const adresse = typeof e.adresse === 'string' ? e.adresse.trim().toLowerCase() : '';
+    if (!ADRESSE.test(adresse)) return null;
+    return { id: loeschKennung(adresse), art: 'loeschen', ...basis, adresse };
+  }
   if (e.art === 'abschluss') {
     if (!BREVO_ID.test(e.dealId) || !MANDAT.test(e.mandatId) || !(e.anlass in ABSCHLUSS_TEXT)) return null;
     return { id: abschlussKennung(e.dealId), art: 'abschluss', ...basis, dealId: e.dealId, mandatId: e.mandatId, anlass: e.anlass };
@@ -151,9 +168,14 @@ export function auftragNeu(e: AuftragEingabe, jetzt: string): Auftrag | null {
   return { id: auftragKennung(e.quelle, e.kennung, 'ereignis'), art: 'ereignis', ...basis, kontaktId: e.kontaktId, ereignis: e.ereignis, merkmale: merkmaleSaeubern(e.merkmale) };
 }
 
-/** Ablegen (rein): schon da → unverändert (`neu: false`); über der Grenze → `voll`. */
+/**
+ * Ablegen (rein): schon da → unverändert (`neu: false`); über der Grenze → `voll`. Ein GESCHEITERTER Auftrag derselben Kennung blockiert nicht
+ * für immer (M4, 14.11.): er wird durch den neuen ersetzt (Versuche von vorn).
+ */
 export function auftragAblegen(b: AusgangBestand, a: Auftrag): { bestand: AusgangBestand; neu: boolean; voll?: true } {
-  if (b.auftraege[a.id] || b.abschlussErledigt?.[a.id]) return { bestand: b, neu: false };
+  const da = b.auftraege[a.id];
+  if (da?.status === 'gescheitert') return { bestand: { ...b, auftraege: { ...b.auftraege, [a.id]: a } }, neu: true };
+  if (da || b.abschlussErledigt?.[a.id]) return { bestand: b, neu: false };
   if (Object.keys(b.auftraege).length >= AUSGANG_MAX) return { bestand: b, neu: false, voll: true };
   return { bestand: { ...b, auftraege: { ...b.auftraege, [a.id]: a } }, neu: true };
 }
@@ -171,8 +193,15 @@ export function faellige(b: AusgangBestand, jetztMs: number): Auftrag[] {
     .sort((x, y) => x.angelegt.localeCompare(y.angelegt) || x.id.localeCompare(y.id));
 }
 
-/** Nach dem Senden: nur Kennungen bleiben (Art, Status, Zeitpunkte, Kontakt/Deal/Mandat). */
+/**
+ * Nach dem Senden: nur Kennungen bleiben (Art, Status, Zeitpunkte, Kontakt/Deal/Mandat). Gescheitert (M4, 14.11.): der Inhalt bleibt — sonst
+ * könnte „erneut“ nichts mehr senden (ein Lösch-Auftrag behält seine Adresse, bis er gelingt).
+ */
 export function aufKennungen(a: Auftrag, status: AuftragStatus, jetzt: string, grund?: string): Auftrag {
+  if (status === 'gescheitert') {
+    const { naechsterVersuch: _n, ...rest } = a;
+    return { ...rest, status, erledigtAm: jetzt, ...(grund ? { grund: grund.slice(0, 120) } : {}) };
+  }
   return {
     id: a.id, art: a.art, status, angelegt: a.angelegt, versuche: a.versuche, erledigtAm: jetzt,
     ...(a.kontaktId ? { kontaktId: a.kontaktId } : {}), ...(a.dealId ? { dealId: a.dealId } : {}), ...(a.mandatId ? { mandatId: a.mandatId } : {}),
@@ -193,10 +222,14 @@ export function budgetZaehlen(b: AusgangBestand, n: number, jetzt: string): Ausg
   return { beginn: s.beginn, anfragen: s.anfragen + n };
 }
 
-/** Morgenlauf: Aufträge älter als die Frist (nach `erledigtAm`, sonst `angelegt`) fallen weg. */
+/**
+ * Morgenlauf: ERLEDIGTE Aufträge (gesendet, entfallen) älter als die Frist (nach `erledigtAm`) fallen weg. Offenes und Gescheitertes bleibt
+ * IMMER (M4, 14.11.: vorher fiel nach 30 Tagen auch Ungesendetes still weg — ein Art.-17-Löschen in Brevo wäre so verloren gegangen).
+ */
 export function ausgangAufraeumen(b: AusgangBestand, jetztMs: number, tage = AUSGANG_FRIST_TAGE): { bestand: AusgangBestand; n: number } {
   const grenze = jetztMs - tage * 86_400_000;
-  const bleibt = Object.entries(b.auftraege).filter(([, a]) => Date.parse(a.erledigtAm ?? a.angelegt) >= grenze);
+  const erledigt = (a: Auftrag) => a.status === 'gesendet' || a.status === 'entfallen';
+  const bleibt = Object.entries(b.auftraege).filter(([, a]) => !erledigt(a) || Date.parse(a.erledigtAm ?? a.angelegt) >= grenze);
   const n = Object.keys(b.auftraege).length - bleibt.length;
   if (!n) return { bestand: b, n };
   // Erledigte Abschlüsse hinterlassen einen Grabstein (nur Kennung + Tag) — kein zweiter Abschluss zum selben Deal.
@@ -208,9 +241,9 @@ export function ausgangAufraeumen(b: AusgangBestand, jetztMs: number, tage = AUS
   return { bestand: { ...b, auftraege: Object.fromEntries(bleibt), ...(sortiert.length ? { abschlussErledigt: Object.fromEntries(sortiert) } : {}) }, n };
 }
 
-/** Art. 17: Aufträge eines Kontakts fallen weg (rein). */
+/** Art. 17: Aufträge eines Kontakts fallen weg (rein) — Lösch-Aufträge nie (sie SIND die Löschung in Brevo). */
 export function ausgangOhneKontakt(b: AusgangBestand, kontaktIds: readonly string[]): { bestand: AusgangBestand; n: number } {
-  const bleibt = Object.entries(b.auftraege).filter(([, a]) => !a.kontaktId || !kontaktIds.includes(a.kontaktId));
+  const bleibt = Object.entries(b.auftraege).filter(([, a]) => a.art === 'loeschen' || !a.kontaktId || !kontaktIds.includes(a.kontaktId));
   const n = Object.keys(b.auftraege).length - bleibt.length;
   return { bestand: n ? { ...b, auftraege: Object.fromEntries(bleibt) } : b, n };
 }
@@ -239,6 +272,32 @@ function grabsteineLesen(roh: unknown): Pick<AusgangBestand, 'abschlussErledigt'
   const s: Record<string, string> = {};
   for (const [id, tag] of Object.entries(roh as Record<string, unknown>)) if (/^ba-[0-9a-f]{16}$/.test(id) && typeof tag === 'string' && TAG.test(tag)) s[id] = tag;
   return Object.keys(s).length ? { abschlussErledigt: s } : {};
+}
+
+/**
+ * „Erneut“ (M4, 14.11., rein): ein gescheiterter Auftrag wird wieder offen (Versuche von vorn). Nur gescheiterte — sonst `null`.
+ */
+export function auftragErneut(b: AusgangBestand, id: string): AusgangBestand | null {
+  const a = b.auftraege[id];
+  if (!a || a.status !== 'gescheitert') return null;
+  const { erledigtAm: _e, grund: _g, naechsterVersuch: _n, ...rest } = a;
+  return { ...b, auftraege: { ...b.auftraege, [id]: { ...rest, status: 'offen', versuche: 0 } } };
+}
+
+/** Lösch-Aufträge (Art. 17) für die Adressen, die noch offen sind bzw. scheiterten (rein, nur Zahl). */
+export function loeschenOffen(b: AusgangBestand, adressen?: readonly string[]): number {
+  const ids = adressen ? new Set(adressen.map(loeschKennung)) : null;
+  return Object.values(b.auftraege).filter(a => a.art === 'loeschen' && (a.status === 'offen' || a.status === 'gescheitert') && (!ids || ids.has(a.id))).length;
+}
+
+/** Was in der Brevo-Karte als „nicht gesendet“ steht (rein): gescheitert + entfallen mit Grund — nur Art, Grund, Zeit (nie Adressen, nie Kontakte). */
+export interface AusgangZeile { id: string; art: AuftragArt; status: 'gescheitert' | 'entfallen'; grund?: string; am: string }
+export function ausgangNichtGesendet(b: AusgangBestand, max = 30): AusgangZeile[] {
+  return Object.values(b.auftraege)
+    .filter((a): a is Auftrag & { status: 'gescheitert' | 'entfallen' } => a.status === 'gescheitert' || a.status === 'entfallen')
+    .map(a => ({ id: a.id, art: a.art, status: a.status, ...(a.grund ? { grund: a.grund } : {}), am: a.erledigtAm ?? a.angelegt }))
+    .sort((x, y) => (x.status === y.status ? 0 : x.status === 'gescheitert' ? -1 : 1) || y.am.localeCompare(x.am))
+    .slice(0, max);
 }
 
 /** Zähler für den Head of IT (nur Zahlen). */

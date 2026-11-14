@@ -192,6 +192,28 @@ export interface Buchung {
    */
   verfallen?: true;
   verfallGemeldet?: string;
+  /**
+   * Automatische Termin-Bestätigung über Brevo (Paket 2, Prüfung 14.11. „nichts läuft ins Leere“): was daraus wurde — `gesendet`,
+   * `nicht-gesendet` (sicher nicht raus, `grund` als Satz ohne Adresse) oder `unklar` (Brevo hat nicht geantwortet). Schreibt nur der Server
+   * (`terminBestaetigungAutomatisch`); `gemeldet` = wann die EINE Glocke ging.
+   */
+  bestaetigung?: BuchungBestaetigung;
+}
+
+export type BestaetigungStand = 'gesendet' | 'nicht-gesendet' | 'unklar';
+export const BESTAETIGUNG_STAENDE: readonly BestaetigungStand[] = ['gesendet', 'nicht-gesendet', 'unklar'];
+export interface BuchungBestaetigung { stand: BestaetigungStand; grund?: string; am: string; gemeldet?: string }
+
+/** Form der Bestätigungs-Angabe sichern (unbekannte Form → weg; Texte begrenzt, nie Adressen — die schreibt nur der Server). */
+export function bestaetigungSauber(roh: unknown): BuchungBestaetigung | undefined {
+  if (!roh || typeof roh !== 'object') return undefined;
+  const r = roh as Record<string, unknown>;
+  if (!BESTAETIGUNG_STAENDE.includes(r.stand as BestaetigungStand) || typeof r.am !== 'string' || !r.am) return undefined;
+  return {
+    stand: r.stand as BestaetigungStand, am: r.am.slice(0, 40),
+    ...(typeof r.grund === 'string' && r.grund.trim() ? { grund: r.grund.trim().slice(0, 300) } : {}),
+    ...(typeof r.gemeldet === 'string' && r.gemeldet ? { gemeldet: r.gemeldet.slice(0, 40) } : {}),
+  };
 }
 
 export interface BuchungBestand {
@@ -274,7 +296,12 @@ export function seiteSauber(roh: Record<string, unknown>, fest: Pick<BuchungsSei
 export function bestandSauber(roh: Partial<BuchungBestand> | null | undefined): BuchungBestand {
   return {
     seiten: Array.isArray(roh?.seiten) ? roh!.seiten : [],
-    buchungen: Array.isArray(roh?.buchungen) ? roh!.buchungen : [],
+    buchungen: Array.isArray(roh?.buchungen) ? roh!.buchungen.map(b => {
+      if (!b || typeof b !== 'object' || !('bestaetigung' in b)) return b;
+      const { bestaetigung, ...rest } = b;
+      const sauber = bestaetigungSauber(bestaetigung);
+      return sauber ? { ...rest, bestaetigung: sauber } : rest;
+    }) : [],
   };
 }
 

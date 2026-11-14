@@ -58,7 +58,7 @@ export async function POST(req: Request) {
   }
   if (typeof b.anfrageId !== 'string') return nein(400, 'anfrageId fehlt — bitte neu laden.');
   const r = await einmalig('brevo-senden', b.anfrageId, async () => {
-    const s = await vorlageSenden({ person: tor.person, ...eingabe });
+    const s = await vorlageSenden({ person: tor.person, ...eingabe, trotzdem: b.trotzdem === true });
     return { status: s.ok ? 200 : s.status, body: s };
   }, undefined, { wer: tor.person });
   if (r.wiederholt && r.status === 200) return NextResponse.json({ ...(r.body as object), wiederholt: true }, { headers: KEIN_CACHE });

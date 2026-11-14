@@ -476,7 +476,9 @@ export interface BrevoLage {
   schreibBudget?: { grenze: number; genutzt: number; abgewiesen: number } | null;
   /** Rückmeldungen zu versendeten Mails (13.11.) — nur Zahlen: Token gesetzt, Minuten seit dem letzten angenommenen Aufruf bzw. der letzten
    *  verarbeiteten Rückmeldung (null: noch nie), wartende in der Schlange, abgelehnte Aufrufe (401) seit dem Start. */
-  rueckmeldung?: { eingerichtet: boolean; letzteVorMin: number | null; wartend: number; abgelehnt: number } | null;
+  rueckmeldung?: { eingerichtet: boolean; letzteVorMin: number | null; wartend: number; abgelehnt: number;
+    /** 14.11. (M1): Nacharbeit nach dem Lauf (Sperrliste, Firmen, Liste „ohne Kontakt“), die noch nicht gelungen ist — nur Zahlen. */
+    nacharbeit?: { offen: number; versuche: number; seitMin: number } | null } | null;
 }
 
 /** Befund zu Brevo (rein): nicht eingerichtet → keiner (Schalter trotzdem an → gelb); Schlüssel abgelehnt → rot; letzter Erfolg > 3 h (oder noch nie, nach einem Fehlversuch) → gelb; sonst grün. */
@@ -518,6 +520,21 @@ export function brevoRueckmeldungBefund(r: BrevoLage['rueckmeldung']): Befund[] 
       : still ? 'Token gesetzt, aber seit 7 Tagen keine Rückmeldung von Brevo — Webhook in Brevo prüfen (Adresse, Ereignisse, Token)'
       : stau ? 'Rückmeldungen stauen sich — der Takt arbeitet sie ab; bleibt es, Kartei/Bestand prüfen'
       : 'Rückmeldungen kommen an (zugestellt, geöffnet, Rückläufer, Abmeldungen)',
+  }, ...brevoNacharbeitBefund(r.nacharbeit)];
+}
+
+/**
+ * Befund „Nacharbeit der Rückmeldungen“ (14.11., M1, rein): nichts offen → keiner; offen seit > 60 min oder ≥ 3 Fehlversuche → gelb; ≥ 10 Fehlversuche
+ * → rot (Sperrliste/Firmen-Sperre bleiben aus — eine Abmeldung wirkt dann nur am Kontakt). Nur Zahlen.
+ */
+export function brevoNacharbeitBefund(n: { offen: number; versuche: number; seitMin: number } | null | undefined): Befund[] {
+  if (!n || n.offen <= 0) return [];
+  const ampel: Ampel = n.versuche >= 10 ? 'rot' : n.versuche >= 3 || n.seitMin > 60 ? 'gelb' : 'gruen';
+  if (ampel === 'gruen') return [];
+  return [{
+    id: 'brevo-rueckmeldung-nacharbeit', bereich: 'app', label: 'Brevo (Nacharbeit der Rückmeldungen)', ampel,
+    wert: `${n.offen} offen · ${n.versuche} Fehlversuche · seit ${n.seitMin < 120 ? `${n.seitMin} min` : `${Math.round(n.seitMin / 60)} h`}`,
+    satz: 'Sperrliste, Firmen-Sperre oder die Liste „ohne Kontakt“ ließen sich nach einer Rückmeldung nicht schreiben — der Takt versucht es weiter; bleibt es, Bestände (Sperrliste, CRM) prüfen',
   }];
 }
 

@@ -36,10 +36,10 @@ async function rueckmeldungLageHoi(jetzt: number): Promise<BrevoLage['rueckmeldu
   const k = brevoKonfig();
   if (!k?.webhookToken) return { eingerichtet: false, letzteVorMin: null, wartend: 0, abgelehnt: 0 };
   const { rueckmeldungLage, rmAufrufe } = await import('./rueckmeldung-server');
-  const [l, a] = [await rueckmeldungLage(), rmAufrufe()];
+  const [l, a] = [await rueckmeldungLage(jetzt), rmAufrufe()];
   const bestand = l.letzteAm ? Date.parse(l.letzteAm) : NaN;
   const letzte = Math.max(a.letzterAngenommen ?? 0, Number.isFinite(bestand) ? bestand : 0);
-  return { eingerichtet: true, letzteVorMin: letzte ? Math.max(0, Math.round((jetzt - letzte) / 60_000)) : null, wartend: l.wartend, abgelehnt: a.abgelehnt };
+  return { eingerichtet: true, letzteVorMin: letzte ? Math.max(0, Math.round((jetzt - letzte) / 60_000)) : null, wartend: l.wartend, abgelehnt: a.abgelehnt, nacharbeit: l.nacharbeit };
 }
 
 async function gewonnenLage(jetzt: number): Promise<BrevoLage['gewonnen']> {

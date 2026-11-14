@@ -10311,3 +10311,32 @@ Alles serverseitig getrennt, je Fund ein Wächtertest in `tests/team-sicher.test
 
 **Rückweg:** neue optionale Felder (`Vorlage.gesellschaften`), neue Meldungsart `team` (der alte Stand kennt sie nicht — vor dem Rückweg prüfen, wie seine Glocke sie behandelt) und der neue
 Bestand `team-vorschlaege--*` (bleibt beim alten Stand ungenutzt liegen). Nichts Bestehendes wird umgeschrieben.
+
+## 14.11. — Brevo: Sackgassen geschlossen (Branch brevo-sack)
+
+Kevin: „Keine Daten dürfen ins Leere laufen.“ Jede Stelle, an der eine Rückmeldung, ein Auftrag oder ein Versand von Brevo bisher still verloren ging, hat jetzt
+einen festen Ort und einen Wächtertest. Nur lokal, nichts hochgeladen.
+
+- **Rückmeldungen (H1, M1–M3):** Abmeldung/Spam an eine Adresse OHNE Kontakt → Sperrliste über die Adresse (ein späterer Import/Formular legt sie nicht werblich
+  an). Hard Bounce markiert ALLE Kontakte mit dieser Adresse. `blocked` wegen Abmeldung/Blockliste → Werbesperre + Sperrliste (**Annahme** zur Payload, im Code
+  dokumentiert). Nacharbeit (Sperrliste, Firmen, „ohne Kontakt“, Klärung „unklar“) bleibt im Eingang und wird je Schritt wiederholt; HOI-Befund bei Rückstau.
+- **Ohne Kontakt (N1):** neuer Bestand `brevo-unzugeordnet` (Adresse nur als Fingerabdruck + maskiert, 90 Tage, Art. 15/17), Route `/api/brevo/unzugeordnet`,
+  Brevo-Karte: Kontakt suchen · anlegen · ignorieren.
+- **Art. 17 (H2):** Löschen einer Person legt einen Ausgang-Auftrag `loeschen` an (nur die Adresse, nach Erfolg weg, 404 = erledigt); der Bericht sagt „in Brevo
+  gelöscht“ bzw. „noch zu löschen (n)“.
+- **Ausgang (M4):** die Frist räumt nur Erledigtes; Gescheitertes bleibt, blockiert kein neues Ablegen, „erneut“ (`POST … ausgang-erneut`, volles Mitglied,
+  Dienstweg 403) und EINE Glocke an den Inhaber; „entfallen“ zeigt den Grund.
+- **Newsletter:** unklare Antwort auf `sendNow` (504/5xx/Netz) → `brevoEntwurf.unklar`, geklärt über GET der Kampagne — nie ein zweites `sendNow`; direkt vor dem
+  Versand wird die Liste nachgeprüft.
+- **Vorlage senden:** Sperre gilt der ZIELADRESSE (andere Akte mit Werbesperre/Art. 18, Sperrliste über die Adresse); unklare Antwort (M7) → `Kontakt.brevoUnklar`,
+  neuer Klick binnen 24 h nur mit „trotzdem“, die nächste Rückmeldung von Brevo klärt.
+- **Termin-Bestätigung (M6):** Ergebnis an der Buchung (`Buchung.bestaetigung`: gesendet · nicht gesendet · unklar + Grund), EINE Glocke je Buchung (Bezug
+  `buchung-bestaetigung`, damit sie nicht mit der Buchung still als gelesen gilt), keine verschluckten Fehler; Buchungsseiten zeigen den Stand.
+- **Verbindungsprüfung (N5):** `aktivitaet-brevo-vorlage-tot` (Hinweis; nur, wenn die Vorlagen vollständig geholt sind) und `brevo-gewonnen-verweis-tot`
+  (reparierbar: löst nur den toten Mandats-/Firmen-/Kontakt-Verweis, Karte bleibt). „Mandat öffnen“ nur mit Mandat.
+- **N6:** überholter Andock-Kommentar in `lib/brevo/rueckmeldung-server.ts` entfernt.
+- Tests: `tests/brevo-sack*.test.ts` (Rückmeldungen, Ausgang, Newsletter, Termin), Fälle in `brevo-vorlagen`, `crm-verbindungen`.
+
+**Rückweg (nur neue Bestände und optionale Felder):** der alte Stand verwirft Ausgang-Aufträge `loeschen` (Löschung in Brevo dann von Hand), `brevoEntwurf.unklar`
+(⚠ ein unklarer Newsletter könnte dann erneut gesendet werden — vor dem Rückweg in Brevo prüfen), `Kontakt.brevoUnklar` und `Buchung.bestaetigung`; den
+Meldungs-Bezug `buchung-bestaetigung` kennt er nicht (Glocke ohne Bezug). `brevo-unzugeordnet` bleibt liegen und wird nicht gelesen.

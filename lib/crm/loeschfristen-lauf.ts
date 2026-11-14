@@ -314,6 +314,11 @@ export async function loeschfristenLauf(jetzt = new Date(), erzwingen = false): 
     const { ausgangFristLauf } = await import('@/lib/brevo/ausgang-server');
     zaehle('brevo-ausgang', await ausgangFristLauf(new Date()));
   });
+  // 11b2b · Brevo-Rückmeldungen ohne Kontakt (14.11., N1): 90 Tage nach dem letzten Ereignis (`UNZUGEORDNET_TAGE`). Ohne Bestand nichts.
+  await schritt('brevo-unzugeordnet', async () => {
+    const { unzugeordnetFristLauf } = await import('@/lib/brevo/unzugeordnet-server');
+    zaehle('brevo-unzugeordnet', await unzugeordnetFristLauf(new Date()));
+  });
 
   // 11b3 · Social: Kommentare und DMs von Instagram (180 Tage, lib/social/community.ts `COMMUNITY_TAGE`) und Formular-Eingänge „Angebot anfordern“
   //        (24 Monate, `EINGANG_FRIST_MONATE`) — bis 30.10. wirkten beide Fristen nur beim Abholen bzw. Schreiben; jetzt auch ohne Verbindung

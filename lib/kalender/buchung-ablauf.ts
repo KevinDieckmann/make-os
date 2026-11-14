@@ -63,7 +63,8 @@ import { bezugSetzen } from './bezug-server';
 import { objektSchluessel, uidVonSchluessel } from './bezug';
 import { tagVon, tagPlus } from './zeit';
 import { aendereBuchungBestand, ladeBuchungBestand, buchungHaushalt, buchungProtokoll } from './buchung-speicher';
-import { nameTeilen, terminMarke, buchungTerminUid, vorbereitenTag, EINWILLIGUNG_VERSION, KENNTNISNAHME_NAME, type Buchung, type BuchungsSeite, type BuchungStatus } from './buchung';
+import { nameTeilen, terminMarke, buchungTerminUid, vorbereitenTag, EINWILLIGUNG_VERSION, KENNTNISNAHME_NAME, type Buchung, type BuchungsSeite, type BuchungStatus, type BestaetigungStand } from './buchung';
+import type { AutomatikErgebnis } from '@/lib/brevo/automatik';
 
 export const ANFRAGE_SCHRITTE = ['melden'] as const;
 export const FREIGABE_SCHRITTE = ['kontakt', 'termin', 'buchung', 'kartei', 'crm'] as const;
@@ -365,18 +366,23 @@ async function freigabeSchritte(h: string, a: Absicht): Promise<void> {
   // Brevo Paket 2 (13.11. spät): die Termin-Bestätigung löst der Gast selbst aus (Buchung + Freigabe durch uns) — sie geht mit `BREVO_AUTOMATIK=1`
   // automatisch über die Brevo-Vorlage (Vorgabe TERMIN-01) raus, mit allen Prüfungen (Art. 18, Werbesperre, Mail-Ampel, Vorlage aktiv, nicht
   // „Anwalt“). Hinter dem Vorgang, damit auch die Wiederaufnahme sie sendet; je Buchung einmal (`einmalig`), wirft nie, ohne Schalter nichts.
-  await terminBestaetigungAutomatisch(String(a.daten.buchungId ?? '')).catch(() => undefined);
+  // Prüfung 14.11.: ein Fehler im Ablauf selbst wird nie verschluckt — er landet als „unklar“ an der Buchung (mit EINER Glocke).
+  const bid = String(a.daten.buchungId ?? '');
+  await terminBestaetigungAutomatisch(bid).catch(async e => {
+    console.error('[buchung] Termin-Bestätigung: Ablauf-Fehler', { buchungId: bid, fehler: e instanceof Error ? e.name : 'unbekannt' });
+    await bestaetigungFesthalten(bid, { stand: 'unklar', grund: 'Der automatische Versand ist mittendrin abgebrochen — bitte prüfen, ob die Mail raus ist.' }).catch(() => undefined);
+  });
 }
 
 /** Termin-Bestätigung über Brevo nach der Freigabe (Paket 2) — nur für bestätigte Buchungen, je Buchung höchstens einmal. */
 export async function terminBestaetigungAutomatisch(buchungId: string): Promise<void> {
   if (!buchungId || process.env.BREVO_AUTOMATIK !== '1') return;
-  const { automatikAn, automatikSenden } = await import('@/lib/brevo/automatik');
+  const { automatikAn, automatikSenden, AUTOMATIK_GRUND_TEXT } = await import('@/lib/brevo/automatik');
   if (!automatikAn()) return;
   const { b, s } = await buchungUndSeite(buchungId);
   if (b.status !== 'bestaetigt' || !b.email) return;
   const { einmalig } = await import('@/lib/store/anfragen');
-  await einmalig('brevo-automatik', `auto-termin-${buchungId}`, async () => {
+  const e = await einmalig('brevo-automatik', `auto-termin-${buchungId}`, async () => {
     const r = await automatikSenden({
       zweck: 'termin', email: b.email, ...(b.name ? { name: b.name } : {}), ampel: true, person: s.person,
       werte: {
@@ -390,6 +396,41 @@ export async function terminBestaetigungAutomatisch(buchungId: string): Promise<
     // Brevo lehnt ab) darf nach dem Beheben bei einer Wiederaufnahme noch gehen.
     return { status: r.ok ? 200 : 409, body: r };
   }, () => Date.now(), { merken: x => x.status === 200 || (!x.body.ok && x.body.ungesendet !== true), wer: s.person });
+  // Prüfung 14.11. „nichts läuft ins Leere“: das Ergebnis steht an der Buchung (Vorbild Newsletter-Versand) — eine Wiederholung (`wiederholt`)
+  // und eine gerade laufende Anfrage schreiben nichts Neues.
+  if (e.wiederholt) return;
+  const r = e.body as Partial<AutomatikErgebnis> & { error?: string };
+  if (r.ok === true) { await bestaetigungFesthalten(buchungId, { stand: 'gesendet' }); return; }
+  if (r.ok !== false || !r.grund) return;
+  if (r.ungesendet === true) await bestaetigungFesthalten(buchungId, { stand: 'nicht-gesendet', grund: AUTOMATIK_GRUND_TEXT[r.grund] ?? 'Nicht gesendet.' });
+  else await bestaetigungFesthalten(buchungId, { stand: 'unklar', grund: 'Brevo hat nicht geantwortet — die Mail ist womöglich raus. Bitte in Brevo nachsehen, bevor sie noch einmal geht.' });
+}
+
+/**
+ * Ergebnis der Termin-Bestätigung an der Buchung festhalten — und bei „nicht gesendet“/„unklar“ EINE Glocke je Buchung an die Person der Seite
+ * (sonst an den Haushalt). Titel ohne Namen/Adresse. `gemeldet` setzt nur diese Stelle (in der Sperre), damit es bei einer Wiederaufnahme nicht doppelt klingelt.
+ */
+export async function bestaetigungFesthalten(buchungId: string, a: { stand: BestaetigungStand; grund?: string }, jetzt = new Date()): Promise<void> {
+  if (!buchungId) return;
+  const am = jetzt.toISOString();
+  let melden: { person: string } | null = null;
+  await aendereBuchungBestand(bestand => ({
+    ...bestand,
+    buchungen: bestand.buchungen.map(b => {
+      if (b.id !== buchungId) return b;
+      const gemeldet = b.bestaetigung?.gemeldet;
+      const sollMelden = a.stand !== 'gesendet' && !gemeldet;
+      if (sollMelden) melden = { person: bestand.seiten.find(s => s.id === b.seiteId)?.person ?? '' };
+      return { ...b, bestaetigung: { stand: a.stand, am, ...(a.grund ? { grund: a.grund } : {}), ...(gemeldet ? { gemeldet } : sollMelden ? { gemeldet: am } : {}) } };
+    }),
+  }), jetzt);
+  const m = melden as { person: string } | null;
+  if (!m) return;
+  const { haushaltsSpeicher } = await import('@/lib/aufgaben/sicht');
+  const haushalt = await haushaltsSpeicher().catch(() => [] as string[]);
+  const an = m.person && haushalt.includes(m.person) ? [m.person] : haushalt;
+  const titel = a.stand === 'unklar' ? 'Termin-Bestätigung: unklar, ob sie raus ist' : 'Termin-Bestätigung nicht gesendet';
+  for (const p of an) await melde({ an: p, art: 'buchung', titel, link: '/os/kalender?buchungen=1', bezug: { art: 'buchung-bestaetigung', id: buchungId } }).catch(() => undefined);
 }
 
 /** Fehler der Freigabe mit HTTP-Status und Zusatz für die Oberfläche (`konflikt`, `unbestaetigt`). */

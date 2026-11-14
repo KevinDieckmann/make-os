@@ -21,12 +21,20 @@ import type { BrevoListe, BrevoDealFeld } from '@/lib/brevo/auswahl';
 import { BREVO_LINK } from '@/lib/brevo/traktion';
 import { BREVO_GEAENDERT } from './useCrmQuelle';
 import { RM_ART_TEXT, type RmArt } from '@/lib/brevo/rueckmeldung-text';
+import type { AusgangZeile, AuftragArt } from '@/lib/brevo/ausgang';
+import type { UnzugeordnetZeile } from '@/lib/brevo/unzugeordnet';
+import { useCrmVerweise } from '../aufgaben/hilfe';
+import { crmSuchen } from '@/lib/aufgaben/crm-verweise';
 
 interface Lage {
   konfiguriert: boolean; fehlt: string[]; laeuft: boolean; zustand: BrevoZustand; letzterErfolg: string | null; fehler: string | null;
   pauseBis: number | null; aufbau: BrevoAufbau | null; einstellungen: BrevoEinstellungen; stand: string;
   /** Paket E: `BREVO_SCHREIBEN=1` gesetzt? Und Zähler des Ausgangs (nur Zahlen). */
   schreiben?: boolean; ausgang?: { offen: number; gescheitert: number; gesendet: number; entfallen: number };
+  /** 14.11. (M4): Aufträge, die nicht rausgingen — mit festem Grund (nie eine Adresse); gescheiterte lassen sich erneut anstoßen. */
+  ausgangNichtGesendet?: AusgangZeile[];
+  /** 14.11. (H2): Art.-17-Löschungen, die in Brevo noch ausstehen (nur die Zahl). */
+  loeschenOffen?: number;
   /** Prüfung 13.11. (B5): gemeinsames Stundenfenster aller schreibenden Aufrufe an Brevo (nur Zahlen). */
   schreibBudget?: { grenze: number; genutzt: number; frei: number; abgewiesen: number; neuAb: string | null };
   /** Rückmeldungen zu versendeten Mails (13.11.) — nur Zähler, nie Adressen. */
@@ -168,6 +176,8 @@ export function BrevoKarte({ i = 0 }: { i?: number }) {
           {l.zustand !== 'abgelehnt' && l.fehler && <Hinweis art="achtung">{l.fehler}</Hinweis>}
           <div style={{ fontSize: TYP.bedien, color: C.inkDim }}>Letzter Abgleich: {zeit(l.letzterErfolg)} · CRM führt: <strong style={{ color: C.ink }}>{l.einstellungen.crmQuelle === 'brevo' ? 'Brevo' : 'MAKE OS (eigene Kartei)'}</strong></div>
           {l.rueckmeldung?.tokenGesetzt && <Rueckmeldungen r={l.rueckmeldung} />}
+          {(l.rueckmeldung?.ohneKontakt ?? 0) > 0 && <OhneKontakt />}
+          {(l.loeschenOffen ?? 0) > 0 && <Hinweis art="achtung" titel="In Brevo noch zu löschen">{l.loeschenOffen} {l.loeschenOffen === 1 ? 'Person' : 'Personen'} aus einer Löschung (Art. 17) — MAKE OS versucht es im Hintergrund weiter.</Hinweis>}
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
             <Knopf onClick={abgleichen} aus={laeuft || l.laeuft}>{laeuft || l.laeuft ? 'Gleicht ab …' : 'Jetzt abgleichen'}</Knopf>
             <Knopf leise href={BREVO_LINK} ariaLabel="Brevo in neuem Tab öffnen">In Brevo öffnen</Knopf>
@@ -185,6 +195,7 @@ export function BrevoKarte({ i = 0 }: { i?: number }) {
             beschreibung="Markttraktion als Kennzahlen aus Brevo, Heads nur mit Zahlen. Nichts wird gelöscht.">CRM in Brevo</Schalter>}
           <Klappbar id="brevo-zuordnung" titel="Zuordnungen" offen={offen} umschalten={() => setOffen(o => !o)}>
             <Zuordnungen e={e} setE={setE} aufbau={aufbau} aw={aw} onAuswahl={auswahlLaden} konfiguriert={l.konfiguriert} schreiben={l.schreiben === true} ausgang={l.ausgang} budget={l.schreibBudget}
+              nichtGesendet={l.ausgangNichtGesendet} onLage={x => setL(x)}
               onSpeichern={() => void speichern(e)} geaendert={JSON.stringify(e) !== JSON.stringify(l.einstellungen)} onVerwerfen={() => setE(l.einstellungen)} />
           </Klappbar>
         </div>
@@ -206,9 +217,10 @@ function Rueckmeldungen({ r }: { r: NonNullable<Lage['rueckmeldung']> }) {
   );
 }
 
-function Zuordnungen({ e, setE, aufbau, aw, onAuswahl, konfiguriert, schreiben, ausgang, budget, onSpeichern, geaendert, onVerwerfen }: {
+function Zuordnungen({ e, setE, aufbau, aw, onAuswahl, konfiguriert, schreiben, ausgang, budget, nichtGesendet, onLage, onSpeichern, geaendert, onVerwerfen }: {
   e: BrevoEinstellungen; setE: (e: BrevoEinstellungen) => void; aufbau: BrevoAufbau | null; aw: Auswahl | null; onAuswahl: () => Promise<void>;
-  konfiguriert: boolean; schreiben: boolean; ausgang?: Lage['ausgang']; budget?: Lage['schreibBudget']; onSpeichern: () => void; geaendert: boolean; onVerwerfen: () => void;
+  konfiguriert: boolean; schreiben: boolean; ausgang?: Lage['ausgang']; budget?: Lage['schreibBudget']; nichtGesendet?: AusgangZeile[]; onLage: (l: Lage) => void;
+  onSpeichern: () => void; geaendert: boolean; onVerwerfen: () => void;
 }) {
   const pipelines = aufbau?.pipelines ?? [];
   const pipeline = pipelines.find(p => p.id === e.pipelineId);
@@ -333,6 +345,7 @@ function Zuordnungen({ e, setE, aufbau, aw, onAuswahl, konfiguriert, schreiben, 
       </div>
 
       <Automatik e={e} setE={setE} pipeline={pipeline} liste={liste} schreiben={schreiben} ausgang={ausgang} budget={budget} />
+      {nichtGesendet && nichtGesendet.length > 0 && <NichtGesendet zeilen={nichtGesendet} onLage={onLage} />}
 
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         <Knopf haupt onClick={onSpeichern} aus={!geaendert}>Zuordnungen speichern</Knopf>
@@ -398,6 +411,106 @@ function Automatik({ e, setE, pipeline, liste, schreiben, ausgang, budget }: {
             </select>
           : <span style={{ color: C.inkLeise }}>Erst eine Pipeline wählen — ohne Stufe kommt nur die Notiz an den Deal.</span>}
       </Feldzeile>
+    </div>
+  );
+}
+
+const AUFTRAG_NAME: Record<AuftragArt, string> = { eingang: 'Neue Anfrage', ereignis: 'Ereignis', abschluss: 'Projekt abgeschlossen', liste: 'Newsletter-Liste', loeschen: 'Löschen (Art. 17)' };
+
+/** 14.11. (M4): Was nicht nach Brevo ging — Art, Grund (feste Texte, nie eine Adresse), Datum; Gescheitertes per Klick erneut. */
+function NichtGesendet({ zeilen, onLage }: { zeilen: AusgangZeile[]; onLage: (l: Lage) => void }) {
+  const [fehler, setFehler] = useState<string | null>(null);
+  const erneut = async (id: string) => {
+    setFehler(null);
+    const r = await fetch('/api/brevo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ aktion: 'ausgang-erneut', id }) }).catch(() => null);
+    const x = r ? await r.json().catch(() => null) : null;
+    if (r?.ok && x?.ok) onLage(x as Lage); else setFehler(x?.fehler ?? 'Das ging gerade nicht — bitte noch einmal.');
+  };
+  return (
+    <div style={{ display: 'grid', gap: 6 }}>
+      <div style={{ fontWeight: 600 }}>Nicht nach Brevo gegangen</div>
+      {zeilen.map(z => (
+        <div key={z.id} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+          <span style={{ color: C.ink }}>{AUFTRAG_NAME[z.art]}</span>
+          <Chip farbe={z.status === 'gescheitert' ? LEUCHT.achtung : C.inkLeise}>{z.status === 'gescheitert' ? 'gescheitert' : 'entfallen'}</Chip>
+          <span style={{ color: C.inkLeise }}>{z.grund ?? 'ohne Grund'} · {zeit(z.am)}</span>
+          {z.status === 'gescheitert' && <Knopf leise onClick={async () => { await erneut(z.id); }}>Erneut versuchen</Knopf>}
+        </div>
+      ))}
+      {fehler && <Hinweis art="achtung" rolle="status">{fehler}</Hinweis>}
+    </div>
+  );
+}
+
+/** 14.11. (N1): Rückmeldungen an Adressen ohne Kontakt — Adresse nur maskiert; Kontakt suchen, anlegen oder ignorieren. */
+function OhneKontakt() {
+  const [offen, setOffen] = useState(false);
+  const [zeilen, setZeilen] = useState<UnzugeordnetZeile[] | null>(null);
+  const [fehler, setFehler] = useState<string | null>(null);
+  const laden = async () => {
+    const r = await fetch('/api/brevo/unzugeordnet', { cache: 'no-store' }).catch(() => null);
+    const x = r ? await r.json().catch(() => null) : null;
+    if (r?.ok && x?.ok) { setZeilen(x.zeilen as UnzugeordnetZeile[]); setFehler(null); } else setFehler(x?.fehler ?? 'Die Liste ist gerade nicht lesbar.');
+  };
+  useEffect(() => { if (offen && !zeilen) void laden(); }, [offen, zeilen]);
+  const senden = async (body: Record<string, unknown>): Promise<boolean> => {
+    setFehler(null);
+    const r = await fetch('/api/brevo/unzugeordnet', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null);
+    const x = r ? await r.json().catch(() => null) : null;
+    if (r?.ok && x?.ok) { await laden(); return true; }
+    setFehler(x?.fehler ?? 'Das hat nicht geklappt — nichts geändert.');
+    return false;
+  };
+  return (
+    <Klappbar id="brevo-ohne-kontakt" titel="Rückmeldungen ohne Kontakt" offen={offen} umschalten={() => setOffen(o => !o)}>
+      <div style={{ display: 'grid', gap: 10, fontSize: TYP.bedien, color: C.inkDim }}>
+        <div style={{ color: C.inkLeise }}>Brevo meldet etwas zu einer Adresse, die kein Kontakt trägt. Abmeldungen und Spam-Meldungen stehen schon auf der Sperrliste — hier nur noch die Zuordnung.</div>
+        {zeilen === null && !fehler && <span>lädt …</span>}
+        {zeilen && zeilen.length === 0 && <span>Nichts offen.</span>}
+        {zeilen?.map(z => <OhneKontaktZeile key={z.h} z={z} senden={senden} />)}
+        {fehler && <Hinweis art="achtung" rolle="status">{fehler}</Hinweis>}
+      </div>
+    </Klappbar>
+  );
+}
+
+function OhneKontaktZeile({ z, senden }: { z: UnzugeordnetZeile; senden: (b: Record<string, unknown>) => Promise<boolean> }) {
+  const [modus, setModus] = useState<'nichts' | 'suchen' | 'anlegen'>('nichts');
+  const [suche, setSuche] = useState('');
+  const [name, setName] = useState({ vorname: '', nachname: '', firma: '' });
+  const verweise = useCrmVerweise(modus === 'suchen');
+  const treffer = crmSuchen(verweise, suche).filter(t => t.art === 'kontaktId');
+  const arten = (Object.entries(z.arten) as [RmArt, number][]).map(([a, n]) => `${n} ${RM_ART_TEXT[a]}`).join(' · ');
+  return (
+    <div style={{ display: 'grid', gap: 6, paddingBottom: 8, borderBottom: `1px solid ${C.linie}` }}>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+        <span style={{ color: C.ink, fontFamily: SCHRIFT.mono }}>{z.maske}</span>
+        <span style={{ color: C.inkLeise }}>{arten} · zuletzt {zeit(z.letztes)}{z.mehrdeutig ? ' · mehrere Kontakte tragen sie' : ''}</span>
+      </div>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <Knopf leise onClick={() => setModus(m => m === 'suchen' ? 'nichts' : 'suchen')}>Kontakt suchen</Knopf>
+        <Knopf leise onClick={() => setModus(m => m === 'anlegen' ? 'nichts' : 'anlegen')}>Kontakt anlegen</Knopf>
+        <Knopf leise onClick={async () => { await senden({ aktion: 'ignorieren', h: z.h }); }}>Ignorieren</Knopf>
+      </div>
+      {modus === 'suchen' && (
+        <div style={{ display: 'grid', gap: 6 }}>
+          <input value={suche} onChange={x => setSuche(x.target.value)} placeholder="Name oder Firma" style={{ ...eingabe, maxWidth: 280 }} aria-label="Kontakt suchen" />
+          {treffer.map(t => (
+            <div key={t.id} style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+              <span style={{ color: C.ink }}>{t.name}</span>{t.unter && <span style={{ color: C.inkLeise }}>{t.unter}</span>}
+              <Knopf leise onClick={async () => { await senden({ aktion: 'zuordnen', h: z.h, kontaktId: t.id }); }}>Adresse hier anhängen</Knopf>
+            </div>
+          ))}
+        </div>
+      )}
+      {modus === 'anlegen' && (
+        <form style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }} onSubmit={ev => { ev.preventDefault(); void senden({ aktion: 'anlegen', h: z.h, ...name }); }}>
+          <input value={name.vorname} onChange={x => setName({ ...name, vorname: x.target.value })} placeholder="Vorname" maxLength={80} style={{ ...eingabe, maxWidth: 160 }} aria-label="Vorname" />
+          <input value={name.nachname} onChange={x => setName({ ...name, nachname: x.target.value })} placeholder="Nachname" maxLength={80} style={{ ...eingabe, maxWidth: 160 }} aria-label="Nachname" />
+          <input value={name.firma} onChange={x => setName({ ...name, firma: x.target.value })} placeholder="Firma" maxLength={80} style={{ ...eingabe, maxWidth: 200 }} aria-label="Firma" />
+          <Knopf typ="submit" aus={!name.vorname.trim() && !name.nachname.trim() && !name.firma.trim()}>Anlegen</Knopf>
+        </form>
+      )}
     </div>
   );
 }

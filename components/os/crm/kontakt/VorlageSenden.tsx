@@ -70,8 +70,22 @@ export function VorlageSenden({ k, api, nachSenden, onFertig }: { k: Pick<Kontak
     });
     if (!ja) return;
     const params = Object.fromEntries(Object.entries(werte).filter(([, v]) => v.trim()));
-    const r = await post('/api/brevo/senden', { kontaktId: k.id, vorlageId: g.vorlage.id, params, anwaltBestaetigt: g.anwalt ? anwalt : undefined, anfrageId: anfrage });
-    if (!r.ok) { setFehler(r.fehler ?? 'Nicht gesendet.'); return; }
+    const koerper = { kontaktId: k.id, vorlageId: g.vorlage.id, params, anwaltBestaetigt: g.anwalt ? anwalt : undefined };
+    let r = await post('/api/brevo/senden', { ...koerper, anfrageId: anfrage });
+    // Ein früherer Versand derselben Vorlage blieb unklar (Server: lib/brevo/unklar.ts) — nur auf ausdrückliche Entscheidung noch einmal.
+    if (!r.ok && r.unklar === true && !String(r.fehler ?? '').startsWith('Vorlage gesendet? unklar')) {
+      const nochmal = await bestaetigen({ titel: 'Womöglich schon gesendet', text: r.fehler ?? '', ja: 'Trotzdem senden', gefahr: true });
+      if (!nochmal) { setFehler(r.fehler ?? 'Nicht gesendet.'); return; }
+      const neu = neueAnfrage();
+      setAnfrage(neu);
+      r = await post('/api/brevo/senden', { ...koerper, anfrageId: neu, trotzdem: true });
+    }
+    if (!r.ok) {
+      setFehler(r.fehler ?? 'Nicht gesendet.');
+      // Unklar: der Vermerk steht in der Akte — neu laden, damit er sichtbar ist; ein neuer Versuch bekommt eine neue anfrageId.
+      if (r.unklar === true) { setAnfrage(neueAnfrage()); if (api) await api.laden(true); else await nachSenden?.(); }
+      return;
+    }
     setAuf(false); setG(null); setWahl(null); setAnfrage(neueAnfrage());
     if (api) await api.laden(true); else await nachSenden?.();
     onFertig(`Mail „${g.vorlage.betreff}“ über Brevo gesendet und in der Akte festgehalten.`);

@@ -40,7 +40,7 @@ export const GELESEN_IDS_MAX = 2000;
 
 export const PERSON_OK = /^[a-z0-9-]{1,40}$/;
 const BEZUG_ID_OK = /^[A-Za-z0-9_-]{1,80}$/;
-const BEZUG_ARTEN: readonly unknown[] = ['aufgabe', 'buchung', 'buchung-termin', 'netzwerken', 'kunden-link', 'prozess', 'team'];
+const BEZUG_ARTEN: readonly unknown[] = ['aufgabe', 'buchung', 'buchung-termin', 'buchung-bestaetigung', 'netzwerken', 'kunden-link', 'prozess', 'team'];
 export const MELDUNG_ID_OK = /^[A-Za-z0-9:_.-]{1,160}$/;
 export const ARTEN: readonly MeldungArt[] = ['zuweisung', 'kommentar', 'erwaehnung', 'faellig', 'ueberfaellig', 'zoe', 'buchung', 'kalender', 'netzwerken', 'sicherheit', 'vertrag', 'postfach', 'verbindung', 'agenten', 'medien', 'gesundheit', 'produkte', 'prozess', 'angebot', 'team'];
 
@@ -391,7 +391,7 @@ export function istBusinessMeldung(m: Pick<Meldung, 'art' | 'bezug' | 'business'
   if (m.art === 'sammel' || m.art === 'businessfrei') return false;
   if (BUSINESS_ARTEN.has(m.art)) return true;
   if (m.business) return true;
-  if (m.bezug?.art === 'buchung' || m.bezug?.art === 'buchung-termin' || m.bezug?.art === 'netzwerken') return true;
+  if (m.bezug?.art === 'buchung' || m.bezug?.art === 'buchung-termin' || m.bezug?.art === 'buchung-bestaetigung' || m.bezug?.art === 'netzwerken') return true;
   if (m.bezug?.art === 'aufgabe') return bereichVonAufgabe(m.bezug.id) === 'business';
   return false;
 }

@@ -7,6 +7,7 @@ import { leererBestand } from '../lib/crm/speicher';
 import { verbindungenPruefen, verbindungenReparieren, verbindungsAmpel, PRUEFUNGEN, PRUEFUNG_IDS, REPARIERBAR, type VerbindungsBestaende, type PruefungId } from '../lib/crm/verbindungen';
 import { befunde } from '../lib/crm/befunde';
 import type { DateiEintrag } from '../lib/dateien/regeln';
+import { gewonnenBereinigen, GEWONNEN_VERWEIS_HINWEIS } from '../lib/crm/verbindungen-brevo';
 
 const HEUTE = '2026-09-28';
 const J = '2026-09-01T10:00:00.000Z';
@@ -74,7 +75,7 @@ describe('Verbindungsprüfung — sauberer Bestand', () => {
   });
   it('jede Prüfung hat Satz, Schwere und Bereich; reparierbar ist eine feste Teilmenge', () => {
     for (const id of PRUEFUNG_IDS) expect(PRUEFUNGEN[id].text(2)).toMatch(/^\S/);
-    expect(REPARIERBAR).toEqual(['firma-mutter-tot', 'werte-ausserhalb-wertelisten', 'firma-lead-deal-tot', 'kontakt-lead-deal-tot', 'deal-kontakt-tot', 'deal-rolle-tot', 'mandat-kontakt-tot', 'followup-kontakt-tot', 'followup-bezug-tot', 'kampagne-kontakt-tot', 'beitrag-kontakt-tot', 'antrag-kontakt-tot', 'werbesperre-kampagne', 'einschraenkung-kampagne', 'aufgabe-bezug-tot', 'datei-fehlt', 'konflikt-veraltet', 'kontakt-firma-text-abweichend', 'kontakt-typ-abweichend', 'teilnahme-doppelt', 'ziel-mandat-tot', 'meilenstein-mandat-tot', 'meilenstein-ziel-tot', 'meilenstein-wartet-tot', 'zeit-mandat-tot', 'termin-uid-tot', 'kalender-bezug-kennung-tot', 'zeit-termin-tot', 'aktivitaet-termin-tot', 'event-termin-verwaist', 'termin-waise-neu', 'followup-termin-verschoben', 'followup-termin-tot', 'buchung-followup-ohne-termin', 'familie-tag-mensch-tot', 'zustaendig-unbekannt', 'produkt-prozess-tot']);
+    expect(REPARIERBAR).toEqual(['firma-mutter-tot', 'werte-ausserhalb-wertelisten', 'firma-lead-deal-tot', 'kontakt-lead-deal-tot', 'deal-kontakt-tot', 'deal-rolle-tot', 'mandat-kontakt-tot', 'followup-kontakt-tot', 'followup-bezug-tot', 'kampagne-kontakt-tot', 'beitrag-kontakt-tot', 'antrag-kontakt-tot', 'werbesperre-kampagne', 'einschraenkung-kampagne', 'aufgabe-bezug-tot', 'datei-fehlt', 'konflikt-veraltet', 'kontakt-firma-text-abweichend', 'kontakt-typ-abweichend', 'teilnahme-doppelt', 'ziel-mandat-tot', 'meilenstein-mandat-tot', 'meilenstein-ziel-tot', 'meilenstein-wartet-tot', 'zeit-mandat-tot', 'termin-uid-tot', 'kalender-bezug-kennung-tot', 'zeit-termin-tot', 'aktivitaet-termin-tot', 'event-termin-verwaist', 'termin-waise-neu', 'followup-termin-verschoben', 'followup-termin-tot', 'buchung-followup-ohne-termin', 'familie-tag-mensch-tot', 'zustaendig-unbekannt', 'brevo-gewonnen-verweis-tot', 'produkt-prozess-tot']);
   });
 });
 
@@ -213,6 +214,9 @@ const FAELLE: [PruefungId, (b: VerbindungsBestaende) => void, number, string][] 
   ['familie-tag-mensch-tot', b => { b.familieTage = { menschen: ['m-1'], tage: [{ id: 'tag-ok', menschId: 'm-1' }, { id: 'tag-tot', menschId: 'm-weg' }] }; }, 1, 'tag-tot'],
   // Team-Konten (14.11., N4): zuständig ist niemand, den es gibt — ein Team-Konto zählt, leer zählt nicht, ohne Konten keine Prüfung.
   ['zustaendig-unbekannt', b => { b.konten = ['kevin', 'teamkonto']; b.kontakte[0].besitzer = 'ehemalig'; b.kontakte[1].besitzer = 'teamkonto'; b.crm.chancen[0].besitzer = 'teamkonto'; b.crm.followups.push(fu('fu-weg', { zustaendig: 'ehemalig' })); }, 2, 'c-anna1'],
+  // Brevo (14.11., brevo-sack N5): Mail im Verlauf mit gelöschter Brevo-Vorlage (nur bei vollständig geholten Vorlagen); Karte „Neuer Kunde“ mit totem Mandat.
+  ['aktivitaet-brevo-vorlage-tot', b => { b.brevo = { vorlagen: [21], gewonnen: null }; b.kontakte[0].aktivitaeten = [{ art: 'mail', am: J, text: 'Vorlage', von: 'kevin', brevo: { messageId: '<m1@x>', vorlageId: 99 } }]; b.kontakte[1].aktivitaeten = [{ art: 'mail', am: J, text: 'Vorlage', von: 'kevin', brevo: { messageId: '<m2@x>', vorlageId: 21 } }]; }, 1, 'c-anna1'],
+  ['brevo-gewonnen-verweis-tot', b => { b.brevo = { vorlagen: null, gewonnen: { speicher: 'brevo-gewonnen--test', karten: [{ id: 'bg-ok', mandatId: 'm-1', firmaId: 'f-alpha', kontaktId: 'c-anna1' }, { id: 'bg-tot', mandatId: 'm-weg', firmaId: 'f-alpha' }] } }; }, 1, 'bg-tot'],
   // Prozesse × Fulfillment (22.10.): ein Produkt zeigt auf einen Prozess der Werkstatt, den es nicht mehr gibt (ohne geladene Prozesse keine Prüfung).
   ['produkt-prozess-tot', b => { b.prozesse = { ids: ['pz-00000000-0000-4000-8000-000000000001'] }; b.crm.leistungen = [produkt('l-ok', { prozessId: 'pz-00000000-0000-4000-8000-000000000001' }), produkt('l-tot', { prozessId: 'pz-00000000-0000-4000-8000-0000000000ff' })]; }, 1, 'l-tot'],
   // Prüfung C (02.11.): angenommenes Angebot ohne Mandat (am Angebot oder über den Deal; archiviertes zählt nicht); unterschriebener Vertrag ohne Register-Eintrag.
@@ -339,6 +343,8 @@ describe('Verbindungen reparieren', () => {
     // Prozesse × Fulfillment (22.10.): ein Produkt zeigt auf einen gelöschten Prozess der Werkstatt.
     b.prozesse = { ids: [] };
     b.crm.leistungen.push({ id: 'l-pz', name: 'l-pz', typ: 'retainer', stufe: 'kern', preis: { betrag: 100, einheit: 'Monat netto' }, lieferumfang: [], gesellschaft: 'kdv', status: 'entwurf', geaendert: J, prozessId: 'pz-00000000-0000-4000-8000-0000000000ff' });
+    // Brevo (14.11., N5): Karte „Neuer Kunde“ mit totem Mandat.
+    b.brevo = { vorlagen: null, gewonnen: { speicher: 'brevo-gewonnen--test', karten: [{ id: 'bg-tot', mandatId: 'm-weg', firmaId: 'f-alpha' }] } };
     // Nicht reparierbar — muss stehen bleiben:
     b.crm.chancen[0].firmaId = 'f-weg';
     b.crm.teilnahmen.push({ id: 'tn-9', eventId: 'ev-1', kontaktId: 'c-weg1', status: 'da', geaendert: J });
@@ -479,5 +485,24 @@ describe('Werte außerhalb der Wertelisten (Kevin 28.09.)', () => {
     expect(verbindungenPruefen(r.bestaende).find(x => x.id === 'werte-ausserhalb-wertelisten')).toBeUndefined();
     // Zweimal: nichts mehr zu tun.
     expect(verbindungenReparieren(r.bestaende, ['werte-ausserhalb-wertelisten'], JETZT, 'kevin').aenderungen).toEqual([]);
+  });
+});
+
+describe('Brevo — Karte „Neuer Kunde“ bereinigen (14.11., N5)', () => {
+  const lebend = { kontakte: new Set(['c-1']), firmen: new Set(['f-1']), mandate: new Set(['m-1']) };
+  type Karte = { status: string; geaendert: string; gestartet?: { mandatId: string; firmaId: string; kontaktId?: string; hinweise: string[] } };
+  const bestand = (): { karten: Record<string, Karte> } => ({ karten: {
+    'bg-ok': { status: 'gestartet', geaendert: J, gestartet: { mandatId: 'm-1', firmaId: 'f-1', kontaktId: 'c-1', hinweise: [] as string[] } },
+    'bg-tot': { status: 'gestartet', geaendert: J, gestartet: { mandatId: 'm-weg', firmaId: 'f-1', kontaktId: 'c-weg', hinweise: ['alt'] } },
+    'bg-neu': { status: 'neu', geaendert: J },
+  } });
+  it('löst nur tote Verweise, vermerkt es einmal, Status und Zeitstempel bleiben', () => {
+    const r = gewonnenBereinigen(bestand(), lebend);
+    expect(r.n).toBe(1);
+    expect(r.bestand.karten['bg-ok']).toEqual(bestand().karten['bg-ok']);
+    expect(r.bestand.karten['bg-neu']).toEqual(bestand().karten['bg-neu']);
+    expect(r.bestand.karten['bg-tot']).toEqual({ status: 'gestartet', geaendert: J, gestartet: { mandatId: '', firmaId: 'f-1', hinweise: ['alt', GEWONNEN_VERWEIS_HINWEIS] } });
+    // Zweimal: nichts mehr zu tun (leere Kennung zählt nicht als tot).
+    expect(gewonnenBereinigen(r.bestand, lebend).n).toBe(0);
   });
 });

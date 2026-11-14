@@ -14,15 +14,15 @@
 import { loadJson, updateJson } from '@/lib/store/local-db';
 import type { Kontakt } from '@/lib/make-one/crm';
 import { brevoKonfiguriert, type Umgebung } from './konfig';
-import { brevoSchreiben, brevoSchreibenAn, BrevoApiFehler, BrevoBudgetErschoepft, BrevoUeberlastet, neuerZaehler, type Zaehler } from './api';
+import { brevoKontaktLoeschen, brevoSchreiben, brevoSchreibenAn, BrevoApiFehler, BrevoBudgetErschoepft, BrevoUeberlastet, neuerZaehler, type Zaehler } from './api';
 import { ladeBrevoEinstellungen } from './einstellungen-server';
 import { notizEinmal } from './notiz';
 import { automatikAn, FORMULAR_NAME, type Automatik, type BrevoEinstellungen, type FormularArt } from './einstellungen';
 import { istSammelAdresse } from '@/lib/make-one/crm';
 import { BREVO_NEWSLETTER_LISTE, LISTE_JE_ANFRAGE, eintragFuer, listeBuendel, listeLesen, listeNachSenden, newsletterEmpfaenger, type ListenBestand } from './newsletter-liste';
 import {
-  ABSCHLUSS_TEXT, AUSGANG_JE_LAUF, BREVO_AUSGANG, LAUF_ABSTAND_MS, VERSUCHE_MAX, aufKennungen, auftragAblegen, auftragNeu, ausgangAufraeumen,
-  ausgangLesen, ausgangZaehler, backoffMs, budgetFrei, budgetZaehlen, faellige, type AbschlussAnlass, type Auftrag, type AuftragEingabe, type AusgangBestand,
+  ABSCHLUSS_TEXT, AUSGANG_JE_LAUF, BREVO_AUSGANG, LAUF_ABSTAND_MS, VERSUCHE_MAX, aufKennungen, auftragAblegen, auftragErneut, auftragNeu, ausgangAufraeumen,
+  ausgangLesen, ausgangZaehler, backoffMs, budgetFrei, budgetZaehlen, faellige, loeschenOffen, type AbschlussAnlass, type Auftrag, type AuftragEingabe, type AusgangBestand,
   type EreignisName,
 } from './ausgang';
 
@@ -107,6 +107,63 @@ export async function brevoAbschlussVormerken(p: { mandatId: string; anlass: Abs
   } catch { return false; }
 }
 
+// ── Art. 17 in Brevo (14.11., Sackgasse H2) ─────────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Art. 17: für jede Adresse der Person einen Lösch-Auftrag ablegen — nur, wenn Brevo eingerichtet ist (sonst stand dort nie etwas aus MAKE OS:
+ * nichts abgelegt, kein Bestand). Unabhängig von den Automatik-Schaltern. Liefert die Zahl der (neuen oder schon offenen) Lösch-Aufträge.
+ * Wirft nie (der Art.-17-Vorgang ruft es in einem eigenen Schritt, ein Fehler dort macht die Löschung „unvollständig“ und wird wiederholt).
+ */
+export async function brevoLoeschenVormerken(adressen: readonly string[], o: { env?: Umgebung; jetzt?: Date } = {}): Promise<number> {
+  if (!brevoKonfiguriert(o.env)) return 0;
+  const sauber = [...new Set(adressen.map(a => a.trim().toLowerCase()).filter(a => a && !istSammelAdresse(a)))];
+  if (!sauber.length) return 0;
+  const jetzt = (o.jetzt ?? new Date()).toISOString();
+  let voll = false, offen = 0;
+  await updateJson<unknown>(BREVO_AUSGANG, cur => {
+    let b = ausgangLesen(cur), neu = false;
+    for (const adresse of sauber) {
+      const a = auftragNeu({ art: 'loeschen', adresse }, jetzt);
+      if (!a) continue;
+      const r = auftragAblegen(b, a);
+      b = r.bestand; neu ||= r.neu; voll ||= !!r.voll;
+    }
+    offen = loeschenOffen(b, sauber);
+    return neu ? b : cur;
+  });
+  if (voll) throw new Error('Brevo-Ausgang voll — Lösch-Auftrag nicht abgelegt');
+  return offen;
+}
+
+/**
+ * Art. 17 sofort: ablegen und — wenn Schreiben an ist und kein Lauf läuft — gleich einen Lauf versuchen. Liefert, was danach noch offen ist
+ * (`offen` = „in Brevo noch zu löschen“) bzw. erledigt (`geloescht`). Nie ein Fehler nach außen außer beim Ablegen.
+ */
+export async function brevoLoeschenJetzt(adressen: readonly string[], o: { env?: Umgebung; jetzt?: Date } = {}): Promise<{ geloescht: number; offen: number }> {
+  const vorher = await brevoLoeschenVormerken(adressen, o);
+  if (!vorher) return { geloescht: 0, offen: 0 };
+  if (brevoSchreibenAn(o.env) && !laeuft) await ausgangSenden(o).catch(() => undefined);
+  const nachher = loeschenOffen(await ladeAusgang(), adressen.map(a => a.trim().toLowerCase()));
+  return { geloescht: Math.max(0, vorher - nachher), offen: nachher };
+}
+
+/** „Erneut“ (M4): einen gescheiterten Auftrag wieder anstoßen. false = gibt es nicht bzw. nicht gescheitert. */
+export async function ausgangErneut(id: string): Promise<boolean> {
+  let ok = false;
+  await updateJson<unknown>(BREVO_AUSGANG, cur => { const r = auftragErneut(ausgangLesen(cur), id); ok = !!r; return r ?? cur; });
+  return ok;
+}
+
+/** Glocke an die Inhaber, wenn ein Lauf Aufträge endgültig scheitern ließ (M4) — EINE ungelesene je Art (die Glocke entdoppelt), ohne Inhalte. */
+async function gescheitertMelden(n: number): Promise<void> {
+  try {
+    const [{ melde }, { alleInhaberSpeicher }, { WEG }] = await Promise.all([import('@/lib/meldungen/melden'), import('@/lib/zugang/haushalt-inhaber'), import('@/lib/wege')]);
+    for (const an of await alleInhaberSpeicher().catch(() => [] as string[])) {
+      await melde({ an, art: 'verbindung', titel: n === 1 ? 'Brevo: ein Auftrag ist gescheitert — bitte in der Brevo-Karte ansehen.' : `Brevo: ${n} Aufträge sind gescheitert — bitte in der Brevo-Karte ansehen.`, link: WEG.verbindungen() });
+    }
+  } catch { /* die Glocke ist Hinweis — der Auftrag steht sichtbar in der Karte */ }
+}
+
 // ── Senden ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 let laeuft = false;
@@ -174,7 +231,9 @@ export async function ausgangSenden(o: { jetzt?: Date; env?: Umgebung } = {}): P
         const a = auftraege[id];
         if (!a || a.status !== 'offen') continue;
         if (r.status === 'offen' || r.status === 'halt') { if ('patch' in r && r.patch) auftraege[id] = { ...a, ...r.patch }; continue; }
-        auftraege[id] = aufKennungen(a, r.status, jetzt, r.grund);
+        // Lösch-Auftrag gelungen: der GANZE Auftrag fällt weg (die Adresse bleibt nicht liegen).
+        if (a.art === 'loeschen' && r.status !== 'gescheitert') delete auftraege[id];
+        else auftraege[id] = aufKennungen(a, r.status, jetzt, r.grund);
         z[r.status]++;
       }
       return {
@@ -188,7 +247,7 @@ export async function ausgangSenden(o: { jetzt?: Date; env?: Umgebung } = {}): P
     const hinzu = [...ergebnisse.values()].flatMap(r => ('liste' in r && r.liste?.hinzu ? [r.liste.hinzu] : []));
     const runter = [...ergebnisse.values()].flatMap(r => ('liste' in r && r.liste?.runter ? [r.liste.runter] : []));
     if (hinzu.length || runter.length) await updateJson<unknown>(BREVO_NEWSLETTER_LISTE, cur => listeNachSenden(listeLesen(cur), { hinzu, runter }, jetzt));
-    if (z.gescheitert) console.warn(`[brevo] Ausgang: ${z.gescheitert} Auftrag/Aufträge gescheitert`);
+    if (z.gescheitert) { console.warn(`[brevo] Ausgang: ${z.gescheitert} Auftrag/Aufträge gescheitert`); await gescheitertMelden(z.gescheitert); }
     return { ok: true, ...z };
   } catch (x) {
     console.warn(`[brevo] Ausgang: Lauf gescheitert (${x instanceof Error ? x.name : 'Fehler'})`);
@@ -207,6 +266,14 @@ interface SendeKontext {
 }
 
 async function einenSenden(a: Auftrag, e: BrevoEinstellungen, c: SendeKontext): Promise<Ergebnis> {
+  if (a.art === 'loeschen') {
+    // Art. 17 — Pflicht, kein Schalter. 404 = Brevo kannte den Kontakt nicht = erledigt.
+    if (!a.adresse) return { status: 'entfallen', grund: 'ohne Adresse' };
+    try {
+      const r = await brevoKontaktLoeschen(a.adresse, { zaehler: c.zaehler, env: c.env });
+      return r ? { status: 'gesendet' } : { status: 'offen', patch: {} };
+    } catch (x) { return fehlerErgebnis(x, a, c.jetzt); }
+  }
   const art: Automatik = a.art === 'abschluss' ? 'fulfillment' : a.art === 'eingang' ? 'eingang' : 'ergebnis';
   if (!automatikAn(e, art) || (a.art === 'ereignis' && !automatikAn(e, 'eingang'))) return { status: 'entfallen', grund: 'Automatik ausgeschaltet' };
   if (a.art === 'abschluss' && !fulfillmentAn(e)) return { status: 'entfallen', grund: 'CRM führt MAKE OS — keine Deals in Brevo' };
@@ -386,5 +453,5 @@ export async function ausgangLage(jetzt = Date.now()): Promise<{ an: boolean; of
   const b = await ladeAusgang();
   const z = ausgangZaehler(b);
   const offen = Object.values(b.auftraege).filter(a => a.status === 'offen').map(a => Date.parse(a.angelegt)).filter(Number.isFinite);
-  return { an: !!e?.automatik || Object.values(b.auftraege).some(a => a.art === 'liste'), offen: z.offen, gescheitert: z.gescheitert, aeltesterOffenMin: offen.length ? Math.max(0, Math.round((jetzt - Math.min(...offen)) / 60_000)) : null };
+  return { an: !!e?.automatik || Object.values(b.auftraege).some(a => a.art === 'liste' || a.art === 'loeschen'), offen: z.offen, gescheitert: z.gescheitert, aeltesterOffenMin: offen.length ? Math.max(0, Math.round((jetzt - Math.min(...offen)) / 60_000)) : null };
 }

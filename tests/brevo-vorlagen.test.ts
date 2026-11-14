@@ -282,3 +282,69 @@ describe('Werkstatt-Baustein „Mail über Brevo-Vorlage“', () => {
     expect(r.lauf.schritte.some(s => s.grund === 'kein-empfaenger')).toBe(true);
   });
 });
+
+describe('Sackgassen 14.11. — die Sperre gilt der ZIELADRESSE, nicht nur der Akte', () => {
+  beforeEach(async () => { await vs.vorlagenAbholen({ person: 'pia' }); aufrufe = []; });
+  const zweite = async (o: Record<string, unknown>) => {
+    const k = await kontakte();
+    await db.saveJson('kontakte', { kontakte: [...k, person('c-doppelt-01', { vorname: 'Max', nachname: 'Anders', email: 'c-erika-01@example.invalid', ...o })] });
+  };
+  it('andere Akte mit derselben Adresse und Werbesperre → 409, nichts gesendet, keine Adresse in der Antwort', async () => {
+    await zweite({ werbesperre: { seit: '2026-11-01', grund: 'Abmeldung' } });
+    const r = await ss.vorlageSenden({ person: 'pia', kontaktId: 'c-erika-01', vorlageId: 11 });
+    expect(r).toMatchObject({ ok: false, status: 409 });
+    if (!r.ok) { expect(r.fehler).toMatch(/Werbesperre/); expect(r.fehler).not.toContain('@'); }
+    expect(aufrufe.filter(a => a.pfad === '/smtp/email')).toHaveLength(0);
+  });
+  it('andere Akte mit derselben Adresse und Art. 18 → 409 (eingeschränkt)', async () => {
+    await zweite({ eingeschraenkt: { seit: '2026-11-01', grund: 'Antrag', von: 'pia' } });
+    expect(await ss.vorlageSenden({ person: 'pia', kontaktId: 'c-erika-01', vorlageId: 11 })).toMatchObject({ ok: false, status: 409, eingeschraenkt: true });
+    expect(aufrufe.filter(a => a.pfad === '/smtp/email')).toHaveLength(0);
+  });
+  it('Adresse auf der Sperrliste (Abmeldung ohne Akte) → 409; eine gleichnamige gesperrte Person sperrt NICHT', async () => {
+    const { sperren } = await import('@/lib/crm/sperrliste');
+    await sperren([{ vorname: 'Erika', nachname: 'Probe', email: 'jemand-anders@example.invalid' }], 'werbesperre', '2026-11-01');
+    expect(await ss.vorlageSenden({ person: 'pia', kontaktId: 'c-erika-01', vorlageId: 11 })).toMatchObject({ ok: true });
+    await sperren([{ email: 'c-erika-01@example.invalid' }], 'werbesperre', '2026-11-14');
+    const r = await ss.vorlageSenden({ person: 'pia', kontaktId: 'c-erika-01', vorlageId: 11 });
+    expect(r).toMatchObject({ ok: false, status: 409 });
+    if (!r.ok) expect(r.fehler).toMatch(/Sperrliste/);
+    expect(aufrufe.filter(a => a.pfad === '/smtp/email')).toHaveLength(1);
+  });
+});
+
+describe('Sackgassen 14.11. (M7) — Versand ohne eindeutige Antwort', () => {
+  beforeEach(async () => { await vs.vorlagenAbholen({ person: 'pia' }); aufrufe = []; });
+  it('504 → „unklar“-Vermerk (nur vorlageId), ein neuer Klick binnen 24 h → 409 unklar, mit „trotzdem“ geht er raus', async () => {
+    sendeAntwort = () => new Response('{}', { status: 504 });
+    const r = await ss.vorlageSenden({ person: 'pia', kontaktId: 'c-erika-01', vorlageId: 11 });
+    expect(r).toMatchObject({ ok: false, status: 504, unklar: true });
+    const akt = (await kontakte()).find(k => k.id === 'c-erika-01')!.aktivitaeten;
+    expect(akt).toHaveLength(1);
+    expect(akt[0]).toMatchObject({ art: 'system', text: 'Vorlage gesendet? unklar', brevoUnklar: { vorlageId: 11 } });
+    expect(JSON.stringify(akt)).not.toContain('Betreff');
+    expect(JSON.stringify(akt)).not.toContain('@');
+    sendeAntwort = () => new Response(JSON.stringify({ messageId: '<202611140001.x@smtp-relay.example>' }), { status: 201 });
+    const zweiter = await ss.vorlageSenden({ person: 'pia', kontaktId: 'c-erika-01', vorlageId: 11 });
+    expect(zweiter).toMatchObject({ ok: false, status: 409, unklar: true });
+    expect(aufrufe.filter(a => a.pfad === '/smtp/email')).toHaveLength(1);
+    // Andere Vorlage ist nicht gesperrt; nach 24 h auch dieselbe nicht mehr.
+    expect(await ss.vorlageSenden({ person: 'pia', kontaktId: 'c-erika-01', vorlageId: 13, anwaltBestaetigt: true })).toMatchObject({ ok: true });
+    expect(await ss.vorlageSenden({ person: 'pia', kontaktId: 'c-erika-01', vorlageId: 11, jetzt: new Date(Date.now() + 25 * 3_600_000).toISOString() })).toMatchObject({ ok: true });
+  });
+  it('Netzfehler = unklar; über die Route 409 unklar, mit ausdrücklichem „trotzdem“ geht der Versand', async () => {
+    sendeAntwort = () => { throw new Error('Netz weg'); };
+    expect(await ss.vorlageSenden({ person: 'pia', kontaktId: 'c-erika-01', vorlageId: 11 })).toMatchObject({ ok: false, status: 504, unklar: true });
+    sendeAntwort = () => new Response(JSON.stringify({ messageId: '<202611140002.x@smtp-relay.example>' }), { status: 201 });
+    const nein = await post(ich('pia'), { kontaktId: 'c-erika-01', vorlageId: 11, anfrageId: '7f3c1e2a-4b5d-4c6e-8f90-a1b2c3d4e501' });
+    expect(nein.status).toBe(409);
+    expect((await nein.json()).unklar).toBe(true);
+    const ja = await post(ich('pia'), { kontaktId: 'c-erika-01', vorlageId: 11, anfrageId: '7f3c1e2a-4b5d-4c6e-8f90-a1b2c3d4e502', trotzdem: true });
+    expect(ja.status).toBe(200);
+  });
+  it('Brevo lehnt ausdrücklich ab (400/429) → KEIN unklar-Vermerk', async () => {
+    sendeAntwort = () => new Response('{}', { status: 400 });
+    expect(await ss.vorlageSenden({ person: 'pia', kontaktId: 'c-erika-01', vorlageId: 11 })).toMatchObject({ ok: false, status: 409 });
+    expect((await kontakte()).find(k => k.id === 'c-erika-01')!.aktivitaeten).toHaveLength(0);
+  });
+});

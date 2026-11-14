@@ -455,6 +455,11 @@ export interface PersonBericht {
    * uns; der Empfänger muss informiert werden (Mitteilungspflicht Art. 19). Nur Text (Datum, Empfänger, Event) — nie die Person.
    */
   uebergaben?: string[];
+  /**
+   * Brevo (14.11., H2): Kontakt in Brevo gelöscht (`geloescht`) bzw. noch zu löschen (`offen` — der Ausgang versucht es weiter, z. B. ohne
+   * `BREVO_SCHREIBEN=1` oder bei Brevo-Fehlern). Nur Zahlen; fehlt, wenn Brevo nicht eingerichtet ist.
+   */
+  brevo?: { geloescht: number; offen: number };
 }
 const zaehle = (b: PersonBericht, name: string, n: number) => { if (n) b.speicher[name] = (b.speicher[name] ?? 0) + n; };
 
@@ -475,7 +480,7 @@ const merkmalFelder = (k: Bekannt | Kontakt | undefined | null): Bekannt | null 
   ...(k.hubspotId ? { hubspotId: k.hubspotId } : {}), ...(k.firma ? { firma: k.firma } : {}),
 } : null);
 
-export const ART17_SCHRITTE = ['protokoll', 'kartei', 'sperrliste', 'grabstein', 'laeufe', 'crm', 'ablage', 'konflikte', 'heads', 'signale', 'tasks', 'weitere', 'index'] as const;
+export const ART17_SCHRITTE = ['protokoll', 'kartei', 'sperrliste', 'grabstein', 'laeufe', 'crm', 'ablage', 'konflikte', 'heads', 'signale', 'tasks', 'weitere', 'brevo', 'index'] as const;
 type Art17Schritt = (typeof ART17_SCHRITTE)[number];
 /** Welche Schritte auf einen anderen warten (braucht dessen Ergebnis). */
 const WARTET_AUF: Partial<Record<Art17Schritt, Art17Schritt>> = { tasks: 'heads' };
@@ -718,6 +723,16 @@ async function art17Lauf(haushalt: string, absicht: import('@/lib/store/absichte
       const { karteiHaushalt } = await import('./sperrliste');
       zaehle(b, aliasName(await karteiHaushalt()), await aliasOhnePerson([id, ...(v.daten<string[]>('alteKennungen') ?? [])]));
       if (w.fehler.length) { b.fehler = w.fehler; throw new Error(`weitere Speicher gescheitert: ${w.fehler.join(', ')}`); }
+    });
+
+    // 9b. Brevo (14.11., H2): die Person auch beim Versanddienst löschen — je Adresse ein Lösch-Auftrag im Ausgang (idempotent, wiederholt bis
+    //     zum Erfolg, nach Erfolg weg). Ohne Brevo nichts. Die Adressen kommen aus den Merkmalen der Absicht (die Akte ist schon weg).
+    await lauf('brevo', async () => {
+      const adressen = merkmaleVon(id, person).emails;
+      if (!adressen.length) return;
+      const { brevoLoeschenJetzt } = await import('@/lib/brevo/ausgang-server');
+      const r = await brevoLoeschenJetzt(adressen);
+      if (r.geloescht || r.offen) b.brevo = r;
     });
 
     // 10. Abgeleitete Stände sofort nachziehen (#99): Such-Index (inkrementell; secure_delete überschreibt die freien
