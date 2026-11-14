@@ -10283,5 +10283,5 @@ laufen und dann zu Brevo und die Mail wird geschickt.“ Nur lokal, nichts hochg
   weitere Wege. Nach „Angenommen“ der Link „Vertragsentwurf prüfen und senden“.
 - **Für Kevin vor dem Upload:** auf dem Server `BREVO_ABSENDER_EMAIL` (verifizierter Absender in Brevo) setzen oder in Brevo einen aktiven Absender
   haben; `BREVO_SCHREIBEN` an. Ohne beides zeigt der Knopf „nicht eingerichtet“ und die alten Wege gelten.
-- **Rückweg:** nur optionale Felder (`versand.brevo`, Spur mit `vorlageId: 0`) und neue Kennungen — der alte Stand verwirft `versand` beim Speichern.
+- **Rückweg:** nur optionale Felder (`versand.brevo`, Spur mit `vorlageId: 0`) und neue Kennungen (vor dem Upload mit Altbestand prüfen, ob der alte Stand sie beim Speichern verwirft).
 - Tests: `tests/angebot-brevo-versand.test.ts`, `tests/vertrag-brevo-versand.test.ts`, `tests/angebot-formular.test.ts` (Brevo-Weg).
