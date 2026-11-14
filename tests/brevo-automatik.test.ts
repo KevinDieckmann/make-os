@@ -255,3 +255,38 @@ describe('Termin-Bestätigung (TERMIN-01) nach der Freigabe', () => {
     await expect(B.terminBestaetigungAutomatisch(BUCHUNG)).resolves.toBeUndefined();
   });
 });
+
+// Prüfung 14.11. (Fund 2): eine Adresse kann an mehreren Akten hängen — gesperrt ist sie, sobald EINE Akte sie sperrt (nicht nur die erste).
+describe('Sperren über ALLE Akten mit derselben Adresse', () => {
+  const geteilt = 'geteilt@example.invalid';
+  const zweiAkten = async (zweite: Record<string, unknown>) => db.saveJson('kontakte', { kontakte: [
+    person('c-frei-01', { email: geteilt }),
+    // Die zweite Akte trägt die Adresse nur als weitere Adresse — der Adress-Index hält die erste.
+    person('c-zweit-01', { email: 'andere@example.invalid', emails: [{ adresse: 'andere@example.invalid', haupt: true }, { adresse: geteilt }], ...zweite }),
+  ] });
+  it.each([
+    ['Art. 18', { eingeschraenkt: { seit: '2026-10-01', grund: 'Antrag', von: 'pia' } }, 'eingeschraenkt'],
+    ['Werbesperre', { werbesperre: { seit: '2026-10-01', grund: 'Widerspruch' } }, 'werbesperre'],
+  ])('Double-Opt-in: zweite Akte %s → nichts über Brevo', async (_t, zweite, grund) => {
+    await zweiAkten(zweite);
+    const r = await A.automatikSenden({ zweck: 'doi', email: geteilt, werte: { link: 'https://probe.example/newsletter#t=x' }, ampel: false, person: 'system' });
+    expect(r).toMatchObject({ ok: false, grund, ungesendet: true });
+    expect(gesendet).toHaveLength(0);
+  });
+  it.each([
+    ['Art. 18', { eingeschraenkt: { seit: '2026-10-01', grund: 'Antrag', von: 'pia' } }],
+    ['Werbesperre', { werbesperre: { seit: '2026-10-01', grund: 'Widerspruch' } }],
+    ['Mail-Ampel rot', { kreis: undefined }],
+  ])('Termin: zweite Akte %s → keine Termin-Mail', async (_t, zweite) => {
+    await zweiAkten(zweite);
+    buchung.email = geteilt;
+    await B.terminBestaetigungAutomatisch(BUCHUNG);
+    expect(gesendet).toHaveLength(0);
+  });
+  it('Gegenprobe: zwei freie Akten → Termin-Mail geht', async () => {
+    await zweiAkten({});
+    buchung.email = geteilt;
+    await B.terminBestaetigungAutomatisch(BUCHUNG);
+    expect(gesendet).toHaveLength(1);
+  });
+});
