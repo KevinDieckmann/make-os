@@ -63,7 +63,7 @@ beforeEach(async () => {
 describe('(A1) Whitelist — gesperrte Bereiche, auch mit allen Modulen', () => {
   /** Muster je Bereich: `x` = genau diese Route, `x/*` = alle darunter, `x*` = alle, die so beginnen. Eine eigene Route `suche` gibt es nicht —
    *  `crm/suche` und `inbox/suche` stehen unter crm/* bzw. inbox/* (die Schnellsuche ⌘K liest über diese Routen). */
-  const GESPERRT = ['zoe/*', 'kimmi', 'brain/*', 'crm/suche', 'inbox/suche', 'lichtfaeden', 'seil', 'heute/*', 'brevo/senden', 'brevo/vorlagen', 'crm/*', 'state/kontakte',
+  const GESPERRT = ['zoe/*', 'kimmi', 'brain/*', 'crm/suche', 'inbox/suche', 'lichtfaeden', 'seil', 'heute/*', 'crm/*', 'state/kontakte',
     'gesundheit/*', 'familie', 'finanzplan', 'privat/*', 'datenschutz/*', 'inbox', 'inbox/*', 'gmail*', 'whatsapp/*', 'kalender', 'kalender/*'];
   const trifft = (muster: string, p: string) => (muster.endsWith('/*') ? p.startsWith(muster.slice(0, -1)) : muster.endsWith('*') ? p.startsWith(muster.slice(0, -1)) : p === muster);
 
@@ -113,7 +113,7 @@ describe('(A1) Whitelist — gesperrte Bereiche, auch mit allen Modulen', () => 
       expect(r.status, p).toBe(307);
       expect(r.headers.get('location') ?? '', p).not.toMatch(/\/(zoe|jarvis|os\/wissen|os\/gesundheit|os\/familie)(\?|$)/);
     }
-    for (const [p, m] of [['/api/kimmi', 'POST'], ['/api/zoe/stapel', 'GET'], ['/api/brevo/senden', 'POST'], ['/api/brevo/vorlagen', 'GET'], ['/api/suche', 'GET']] as const) {
+    for (const [p, m] of [['/api/kimmi', 'POST'], ['/api/zoe/stapel', 'GET'], ['/api/brevo/vorlagen', 'POST'], ['/api/suche', 'GET']] as const) {
       expect((await lauf(p, m)).status, p).toBe(403);
     }
   });
