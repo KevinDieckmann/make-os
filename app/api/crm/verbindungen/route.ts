@@ -13,6 +13,7 @@
 //                                Meilensteine und Fokus-Blöcke: tote Mandats-/Firmen-Bezüge entfernen.
 //                                Seit 29.09. (Kalender K1): `kalender-bezug` (Einträge zu gelöschten Terminen, tote
 //                                Kennungen) und Fokus-Blöcke aus gelöschten Fokuszeiten (`terminUid`).
+//                                Seit 14.11. (Brevo): tote Verweise gestarteter Karten „Neuer Kunde“ (`brevo-gewonnen--<haushalt>`).
 //
 // Zugang: Haushalt des Inhabers UND eine benannte Person (Sitzung oder Dienstweg mit
 // x-make-person) — Default-Deny, kein Rückfall auf ein Erstkonto. Befunde tragen nur Kennungen; seit F3 (29.09.)
@@ -38,6 +39,7 @@ import type { DateiEintrag } from '@/lib/dateien/regeln';
 import { verbindungenPruefen, verbindungenReparieren, verbindungsAmpel, istReparierbar, PRUEFUNG_IDS, REPARIERBAR, type VerbindungsBestaende } from '@/lib/crm/verbindungen';
 import { ladeVerbindungsBestaende, verbindungsStand, aufgabenBezugZurueckschreiben } from '@/lib/crm/verbindungen-laden';
 import { familieTageBereinigen } from '@/lib/crm/verbindungen-familie';
+import { gewonnenBereinigen } from '@/lib/crm/verbindungen-brevo';
 import { zieleDateiBereinigen, meilensteinDateiBereinigen, zeitDateiBereinigen } from '@/lib/crm/verbindungen-planung';
 import { zeitAendern } from '@/lib/zeitmessung/speicher';
 import { toteTermine, toteKennungen, zeitDateiTermineBereinigen } from '@/lib/crm/verbindungen-kalender';
@@ -187,6 +189,13 @@ export async function POST(req: Request) {
   // F2 N4: Wichtige Tage ohne Menschen — in der Sperre auf dem frischen Familien-Stand des Inhabers.
   if (speicher.has('familie') && alt.haushalt) {
     await updateJson<{ menschen?: { id: string }[]; tage?: { id: string; menschId?: string; datum?: string }[] }>(`familie--${alt.haushalt}`, cur => (cur ? familieTageBereinigen(cur).datei : cur as unknown as { tage?: [] }));
+  }
+  // Brevo (14.11.): an gestarteten Karten „Neuer Kunde“ nur die toten Verweise lösen — in der Sperre auf dem frischen Bestand, gegen den
+  // reparierten Stand von Kartei und CRM. Status, Zeitstempel und alle anderen Karten bleiben, wie sie sind.
+  if (speicher.has('brevo-gewonnen') && alt.brevo?.gewonnen) {
+    const lebend = { kontakte: new Set(stand.kontakte.map(k => k.id)), firmen: new Set(stand.crm.firmen.map(f => f.id)), mandate: new Set(stand.crm.mandate.map(x => x.id)) };
+    type Roh = Parameters<typeof gewonnenBereinigen>[0];
+    await updateJson<Roh>(alt.brevo.gewonnen.speicher, cur => (cur && typeof cur === 'object' && cur.karten && typeof cur.karten === 'object' ? gewonnenBereinigen(cur, lebend).bestand : cur));
   }
   // Aufgaben (28.09. spät): nur `bezug` der betroffenen Aufgaben, auf dem aktuellen Stand in der Sperre.
   if (speicher.has('tasks')) await aufgabenBezugZurueckschreiben(stand, werAus(req));

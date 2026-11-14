@@ -64,7 +64,7 @@ export function NeueKunden() {
         {offen.map(k => <KarteZeile key={k.id} k={k} vorgabe={d.gesellschaft ?? null} senden={senden} />)}
         {neulich.map(k => (
           <Zeile key={k.id} titel={k.firma?.name ?? k.dealName} unter="Projekt gestartet"
-            rechts={k.gestartet ? <Knopf leise href={WEG.mandat(k.gestartet.mandatId)} ariaLabel="Mandat öffnen">Mandat öffnen</Knopf> : undefined} />
+            rechts={k.gestartet?.mandatId ? <Knopf leise href={WEG.mandat(k.gestartet.mandatId)} ariaLabel="Mandat öffnen">Mandat öffnen</Knopf> : undefined} />
         ))}
       </Karte>
     </div>
