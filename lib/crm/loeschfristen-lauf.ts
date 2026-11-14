@@ -444,6 +444,12 @@ export async function loeschfristenLauf(jetzt = new Date(), erzwingen = false): 
     zaehle('uebergabe-journal', await journalAufraeumen(heute, f['uebergabe-protokolle']));
   });
 
+  // 15-team · Team-Vorschläge (14.11., M8, lib/crm/team-vorschlaege.ts): offene nach 90 Tagen, entschiedene 30 Tage nach der Entscheidung.
+  await schritt('team-vorschlaege', async () => {
+    const { teamVorschlaegeAufraeumen } = await import('./team-vorschlaege');
+    zaehle('team-vorschlaege', await teamVorschlaegeAufraeumen());
+  });
+
   // 15a · Homepage-Funde (30.10., lib/funde/aufraeumen.ts): nicht übernommene nach der Frist weg, übernommene nach Ablauf der Vorschau.
   await schritt('kampagne-funde', async () => {
     const { fundeAufraeumen } = await import('@/lib/funde/aufraeumen');

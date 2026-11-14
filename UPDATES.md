@@ -10285,3 +10285,29 @@ laufen und dann zu Brevo und die Mail wird geschickt.“ Nur lokal, nichts hochg
   haben; `BREVO_SCHREIBEN` an. Ohne beides zeigt der Knopf „nicht eingerichtet“ und die alten Wege gelten.
 - **Rückweg:** nur optionale Felder (`versand.brevo`, Spur mit `vorlageId: 0`) und neue Kennungen (vor dem Upload mit Altbestand prüfen, ob der alte Stand sie beim Speichern verwirft).
 - Tests: `tests/angebot-brevo-versand.test.ts`, `tests/vertrag-brevo-versand.test.ts`, `tests/angebot-formular.test.ts` (Brevo-Weg).
+
+## 14.11. — Team-Konten: Sicherheit nachgeschärft (Branch brevo-teamsicher)
+
+Neun Funde aus der Prüfung der Team-Konten (operative Konten mit Modul `crm`, nur die freigegebene Gesellschaft, kein ZOE/KI/Finanzen).
+Alles serverseitig getrennt, je Fund ein Wächtertest in `tests/team-sicher.test.ts` bzw. `tests/team-zustaendig.test.ts`.
+
+1. **„Projekt starten“ unter einem Team-Konto** (`lib/brevo/gewonnen-team.ts`, `gewonnen-server.ts`): verknüpft nur innerhalb der Freigabe. Trifft der
+   Abgleich etwas außerhalb → 409 ohne Namen, nichts geschrieben, Glocke (Art `team`) + Hinweis auf der Karte „Neue Kunden“ an die Inhaber.
+2. **Liquiplan-Schritt unter einem Team-Konto** wird übersprungen, die Inhaber bekommen eine Glocke ohne Betrag (`lib/crm/team-inhaber.ts` `anInhaber`).
+3. **Brevo-Vorlagen je Gesellschaft:** `Vorlage.gesellschaften?` (leer = nur volle Mitglieder des Haushalts). GET `/api/brevo/vorlagen` filtert für
+   Team-Konten, Senden mit einer nicht freigegebenen Vorlage → 403; Team-Konten bekommen kein `von` (Absender bleibt die Instanz).
+4. **Zweiter Deal (`deal-neu`):** ein fremder offener Deal derselben Firma wird nie verraten — der Deal entsteht, die Inhaber bekommen eine neutrale Glocke.
+5. **`nurRueckmeldung`:** Freitexte der Rückmeldung an Team-Konten ohne fremde Namen (`ohneFremdeNamen` in `lib/crm/team-sicht.ts`).
+6. **Dublette außerhalb der Freigabe:** Vorschlag im neuen Bestand `team-vorschlaege--<haushalt>` (Register mit Rechtsgrundlage/Art. 15/Frist; offen
+   90 Tage, entschieden 30 Tage; Art. 15/17 über `person-bestaende`), EINE Glocke ohne Namen, Team-Konto sieht „an die Inhaber weitergegeben“.
+   Inhaber entscheiden unter Markttraktion › Überblick (Karte „Vorschläge aus dem Team“, `/api/team/vorschlaege`, nur Inhaber): Lücken anhängen ·
+   dem Team-Konto zuordnen · verwerfen. Kein ZOE-Stapel.
+7. **Rückläufer sichtbar:** `TeamKontakt` trägt `mailUnzustellbar` und die letzte Brevo-Mail-Stufe, die Team-Kartei zeigt beides.
+8. **Geteilte Kontakte:** kein `naechsterSchritt`/`notiz` an Team-Konten; eine Aktivität eines Team-Kontos überschreibt `naechsterSchritt`/`wiedervorlage`
+   eines geteilten Kontakts nicht (`kontaktSchrittLassen` in `/api/crm/aktivitaet`).
+9. **Verbindungsprüfung „zuständig unbekannt“** (`lib/crm/verbindungen-team.ts`, eingehängt in `lib/crm/verbindungen.ts`): `Kontakt.besitzer`,
+   `Chance.besitzer`, `FollowUp.zustaendig` mit einem Namen, der weder Team, „beide“ noch ein Konto ist (z. B. gelöschtes Team-Konto). Reparieren setzt
+   die/den Verantwortliche(n) Sales. Die Route gibt die Speichernamen der Konten mit; ohne lesbare Konten wird nicht geprüft.
+
+**Rückweg:** neue optionale Felder (`Vorlage.gesellschaften`), neue Meldungsart `team` (der alte Stand kennt sie nicht — vor dem Rückweg prüfen, wie seine Glocke sie behandelt) und der neue
+Bestand `team-vorschlaege--*` (bleibt beim alten Stand ungenutzt liegen). Nichts Bestehendes wird umgeschrieben.

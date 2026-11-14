@@ -36,7 +36,8 @@ import { KONFLIKT_SPEICHER, type KonfliktStand } from '@/lib/crm/import-konflikt
 import { ablageName } from '@/lib/dateien/ablage';
 import type { DateiEintrag } from '@/lib/dateien/regeln';
 import { verbindungenPruefen, verbindungenReparieren, verbindungsAmpel, istReparierbar, PRUEFUNG_IDS, REPARIERBAR, type VerbindungsBestaende } from '@/lib/crm/verbindungen';
-import { ladeVerbindungsBestaende, verbindungsStand, aufgabenBezugZurueckschreiben } from '@/lib/crm/verbindungen-laden';
+import { ladeVerbindungsBestaende as ladeBestaendeOhneKonten, verbindungsStand, aufgabenBezugZurueckschreiben } from '@/lib/crm/verbindungen-laden';
+import { ladeKonten } from '@/lib/zugang/konten';
 import { familieTageBereinigen } from '@/lib/crm/verbindungen-familie';
 import { zieleDateiBereinigen, meilensteinDateiBereinigen, zeitDateiBereinigen } from '@/lib/crm/verbindungen-planung';
 import { zeitAendern } from '@/lib/zeitmessung/speicher';
@@ -61,6 +62,15 @@ async function zugang(req: Request): Promise<string | null> {
   return w && person ? person : null;
 }
 
+/**
+ * Bestände + Speichernamen der Konten (14.11., N4 „zuständig unbekannt“, lib/crm/verbindungen-team.ts). Nur Speichernamen — nie Adresse,
+ * Hash, Rolle. Konten nicht lesbar oder leer → null (dann prüft die Regel nicht, statt alle Zuständigen als unbekannt zu melden).
+ */
+async function ladeVerbindungsBestaende(heute: string, person: string): Promise<Awaited<ReturnType<typeof ladeBestaendeOhneKonten>> & { konten: string[] | null }> {
+  const [b, konten] = await Promise.all([ladeBestaendeOhneKonten(heute, person), ladeKonten().then(s => (s.konten.length ? s.konten.map(k => k.speicher) : null), () => null)]);
+  return { ...b, konten };
+}
+
 /** Termine für die Namen — gelesen ohne Abgleich, maskiert für die fragende Person (wie GET /api/kalender/bezug). */
 async function termineFuerNamen(person: string, heute: string): Promise<NamenTermin[]> {
   const g = await termineLesen(await ladeEinstellungen(), tagPlus(heute, -400), tagPlus(heute, 401)).catch(() => null);
@@ -72,7 +82,7 @@ export async function GET(req: Request) {
   if (!person) return NextResponse.json(KEIN_ZUGANG, { status: 403 });
   const heute = localDay();
   // Die Namen hängen an der Person (maskierte Termine) — sie gehört ins ETag.
-  const etag = etagAus('verbindungen-2', await verbindungsStand(), await speicherStand(['calendar-cache', 'kalender-einstellungen']), heute, person);
+  const etag = etagAus('verbindungen-2', await verbindungsStand(), await speicherStand(['calendar-cache', 'kalender-einstellungen', 'konten']), heute, person);
   const nichtsNeu = unveraendert(req, etag);
   if (nichtsNeu) return nichtsNeu;
   const bestaende = await ladeVerbindungsBestaende(heute, person);

@@ -4,11 +4,13 @@
 // Kevin 13.11. spät: „CRM bleibt in MAKE OS, Brevo ist nur noch Versand über die Schnittstelle.“ Hier stehen die Vorlagen aus Brevo, gruppiert
 // nach Kürzel (TERMIN-01 → „TERMIN“). Gemerkt sind nur Angaben (Name, Betreff, aktiv, Platzhalter) — der Text bleibt in Brevo; die Vorschau holt
 // ihn auf Klick als reinen Text (nie gespeichert). Gesendet wird aus der Kontakt-Akte (E-Mail › „Aus Brevo-Vorlage senden“), immer an EINEN Kontakt.
+// „Für“ (14.11.): je Vorlage die Gesellschaften — Team-Konten sehen und senden NUR Vorlagen ihrer Gesellschaft (ohne Angabe: keine); der Server filtert.
 
 import { useCallback, useEffect, useState } from 'react';
 import { FARBE as C, TYP } from '@/lib/make-one/design';
 import { Karte, Ueberschrift, Knopf, Chip, Hinweis, Leer, Leerzustand, LEUCHT } from '../../ui';
-import { gruppieren, INAKTIV_HINWEIS, type BrevoVorlage, type VorlagenBestand } from '@/lib/brevo/vorlagen';
+import { gruppieren, INAKTIV_HINWEIS, type BrevoVorlage, type VorlagenBestand, type VorlageGesellschaft } from '@/lib/brevo/vorlagen';
+import { GESELLSCHAFTEN, finanzOrtName } from '@/lib/einheiten';
 import { datum } from '../daten';
 
 type Stand = VorlagenBestand & { eingerichtet: boolean; sendenAn: boolean };
@@ -42,6 +44,16 @@ export function MailVorlagen() {
     setVorschau({});
     const n = (r.vorlagen as BrevoVorlage[]).length;
     setMeldung(`${n} Vorlage${n === 1 ? '' : 'n'} aus Brevo${r.neu ? ` · ${String(r.neu)} neu` : ''}${r.geaendert ? '' : ' · unverändert'}.`);
+  };
+
+  const fuerSetzen = async (v: BrevoVorlage, g: VorlageGesellschaft) => {
+    if (!stand) return;
+    const alt = v.gesellschaften ?? [];
+    const neu = alt.includes(g) ? alt.filter(x => x !== g) : [...alt, g];
+    setFehler('');
+    const r = await hole({ aktion: 'gesellschaften', id: v.id, gesellschaften: neu, stand: stand.stand });
+    if (!r.ok) { setFehler(r.fehler ?? 'Nicht gespeichert.'); if (r.fehler?.includes('inzwischen')) void laden(); return; }
+    setStand(s => (s ? { ...s, ...(r as unknown as VorlagenBestand) } : s));
   };
 
   const zeigen = async (v: BrevoVorlage) => {
@@ -91,6 +103,14 @@ export function MailVorlagen() {
                     </div>
                     <div style={{ marginTop: 4, fontSize: TYP.bedien, color: C.inkLeise, overflowWrap: 'anywhere' }}>
                       Betreff: {v.betreff || '—'}{v.platzhalter.length ? ` · Platzhalter: ${v.platzhalter.join(', ')}` : ''}
+                    </div>
+                    <div style={{ marginTop: 6, display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }} role="group" aria-label={`Für welche Gesellschaften gilt ${v.name}`}>
+                      <span style={{ fontSize: TYP.bedien, color: C.inkLeise }}>Für Team-Konten:</span>
+                      {GESELLSCHAFTEN.map(g => {
+                        const an = (v.gesellschaften ?? []).includes(g as VorlageGesellschaft);
+                        return <Knopf key={g} leise={!an} farbe={an ? C.aktiv : undefined} onClick={() => fuerSetzen(v, g as VorlageGesellschaft)} ariaLabel={`${finanzOrtName(g)} ${an ? 'entfernen' : 'hinzufügen'}`}>{an ? '✓ ' : ''}{finanzOrtName(g)}</Knopf>;
+                      })}
+                      {!(v.gesellschaften ?? []).length && <span style={{ fontSize: TYP.bedien, color: C.inkLeise }}>keine — nur volle Mitglieder</span>}
                     </div>
                     {offen === v.id && (
                       <div style={{ marginTop: 10 }}>

@@ -185,6 +185,7 @@ export const NICHT_PERSOENLICH: Readonly<Record<string, string>> = {
   'nordstern--*': 'Nordstern je Haushalt (gemeinsames Ziel, Freitext ohne Personen-Feld — kann Vornamen nennen, wird beim Konto-Löschen nicht automatisch getilgt, ändern unter Planung › Jahr) — wer ihn geändert hat, steht nur im Änderungsprotokoll',
   'team--*': 'Team je Haushalt — der Eintrag des Kontos fällt beim Löschen weg',
   'uebergabe-journal--*': 'Übergaben an Kunden (Kartei)',
+  'team-vorschlaege--*': 'Vorschläge von Team-Konten je Haushalt (Eingabe „+ Person“ zu einer vorhandenen Person der Kartei) — Art. 15/17 der Kontakte über person-bestaende, kein Bestand eines Kontos',
   'zoe-chargen--*': 'ZOE-Chargen je Haushalt (nur Kennungen)',
   'ereignisse--*': 'Ereignisse für die Agenten je Haushalt (09.10., E1) — nur Kennungen, rollend 30 Tage; nicht im Export (keine Inhalte der Person), beim Konto-Löschen fallen die Ereignisse NUR dieser Person weg (Mail, „An ZOE gegeben“), aus Personen-Listen wird sie gestrichen',
   // Agenten-Bereich (08.10. spät, Paket 0 „Vertrag“): Bestände je HAUSHALT — Export/Löschen der eigenen Einträge baut das jeweilige Paket.

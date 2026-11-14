@@ -10,6 +10,7 @@ import { STUFEN } from '@/lib/crm/pipeline';
 import type { TeamCrmSicht, TeamDeal, TeamKontakt, TeamFollowUp } from '@/lib/crm/team-sicht';
 import type { TeamPowerHourKarte } from '@/lib/crm/team-powerhour';
 import { VorlageSenden } from '../crm/kontakt/VorlageSenden';
+import { MAIL_EREIGNIS_NAME } from '@/lib/brevo/vorlagen';
 
 type Antwort = TeamCrmSicht & { ok: boolean; namen?: Record<string, string>; fehler?: string; powerHour?: TeamPowerHourKarte[]; brevoSenden?: boolean };
 type ReiterId = 'powerhour' | 'deals' | 'kontakte' | 'firmen' | 'followups';
@@ -20,13 +21,14 @@ const REITER: { id: ReiterId; label: string }[] = [
 ];
 const stufeName = (s: string) => STUFEN.find(x => x.id === s)?.label ?? s;
 const name = (k: Pick<TeamKontakt, 'vorname' | 'nachname'>) => `${k.vorname} ${k.nachname}`.trim() || 'Ohne Namen';
+const datumKurz = (iso: string) => { const t = iso.slice(0, 10).split('-'); return t.length === 3 ? `${t[2]}.${t[1]}.${t[0]}` : iso.slice(0, 10); };
 const heute = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' }).format(new Date());
 
 async function senden(body: Record<string, unknown>): Promise<Ergebnis> {
   try {
     const r = await fetch('/api/team/crm', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
     const j = await r.json().catch(() => ({}));
-    if (!r.ok || j.ok === false) return { ok: false, fehler: j.fehler ?? `Nicht gespeichert (${r.status}).` };
+    if (!r.ok || j.ok === false) return { ok: false, fehler: j.fehler ?? `Nicht gespeichert (${r.status}).`, ...(j.weitergegeben === true ? { weitergegeben: true } : {}) };
     return { ok: true, hinweise: j.hinweise };
   } catch {
     return { ok: false, fehler: 'Keine Verbindung — nichts gespeichert.' };
@@ -56,6 +58,8 @@ export default function TeamCrm() {
   const tue = useCallback<Tue>(async (body, gut, stillFehler) => {
     const r = await senden(body);
     if (r.ok) setMeldung({ art: r.hinweise?.length ? 'achtung' : 'gut', text: [gut, ...(r.hinweise ?? [])].join(' ') });
+    // „An Inhaber weitergegeben“ (14.11., M8) ist kein Fehler: die Eingabe liegt als Vorschlag bei den Inhabern.
+    else if (r.weitergegeben) setMeldung({ art: 'achtung', text: r.fehler ?? 'An die Inhaberin bzw. den Inhaber weitergegeben.' });
     else if (!stillFehler) setMeldung({ art: 'kritisch', text: r.fehler ?? 'Nicht gespeichert.' });
     await laden();
     return r;
@@ -95,7 +99,7 @@ export default function TeamCrm() {
   );
 }
 
-type Ergebnis = { ok: boolean; fehler?: string; hinweise?: string[] };
+type Ergebnis = { ok: boolean; fehler?: string; hinweise?: string[]; weitergegeben?: boolean };
 /** Senden + Rückmeldung + neu laden. `stillFehler`: der Fehler steht im Formular selbst, nicht oben. */
 type Tue = (body: Record<string, unknown>, gut: string, stillFehler?: boolean) => Promise<Ergebnis>;
 
@@ -173,8 +177,8 @@ function NeuerKontakt({ daten, abbrechen, tue }: { daten: Antwort; abbrechen: ()
   const setze = (k: keyof typeof f) => (e: { target: { value: string } }) => setF(v => ({ ...v, [k]: e.target.value }));
   const absenden = async (e: FormEvent) => {
     e.preventDefault();
-    const { ok } = await tue({ aktion: 'kontakt-neu', vorname: f.vorname, nachname: f.nachname, email: f.email || undefined, telefon: f.telefon || undefined, position: f.position || undefined, ...(f.firmaId ? { firmaId: f.firmaId } : f.firma.trim() ? { firma: f.firma } : {}) }, 'Kontakt angelegt.');
-    if (ok) abbrechen();
+    const { ok, weitergegeben } = await tue({ aktion: 'kontakt-neu', vorname: f.vorname, nachname: f.nachname, email: f.email || undefined, telefon: f.telefon || undefined, position: f.position || undefined, ...(f.firmaId ? { firmaId: f.firmaId } : f.firma.trim() ? { firma: f.firma } : {}) }, 'Kontakt angelegt.');
+    if (ok || weitergegeben) abbrechen();
   };
   return (
     <Karte>
@@ -303,6 +307,9 @@ function KontaktDetail({ k, daten, zu, tue, oeffne, laden, melde }: { k: TeamKon
     <Karte>
       <Ueberschrift rechts={<Knopf leise onClick={zu}>Zurück</Knopf>}>{name(k)}</Ueberschrift>
       {k.werbesperre && <Hinweis art="achtung">Werbesperre — keine werbliche Ansprache.</Hinweis>}
+      {/* Brevo-Rückläufer und letzte Mail-Stufe (14.11.) — der Server liefert nur den Tag bzw. die Stufe aus sichtbaren Aktivitäten. */}
+      {k.mailUnzustellbar && <Hinweis art="achtung">E-Mail-Adresse kam am {datumKurz(k.mailUnzustellbar)} als unzustellbar zurück — bitte die Adresse prüfen lassen.</Hinweis>}
+      {k.letzteMail && <Zeile titel="Letzte Mail aus Brevo" rechts={<Chip farbe={k.letzteMail.stufe === 'bounce' || k.letzteMail.stufe === 'abgemeldet' ? LEUCHT.kritisch : LEUCHT.gut}>{MAIL_EREIGNIS_NAME[k.letzteMail.stufe]}</Chip>} unter={datumKurz(k.letzteMail.am)} />}
       {/* Geteilter Kontakt (auch an einer anderen Gesellschaft): der Server lehnt Stammdaten ab (403) — hier nur zur Anzeige. */}
       {k.geteilt && <Hinweis art="info">Dieser Kontakt gehört auch zu einer anderen Gesellschaft — die Stammdaten ändert die Inhaberin bzw. der Inhaber. Notizen und Aktivitäten kannst du festhalten.</Hinweis>}
       <form onSubmit={speichern}>

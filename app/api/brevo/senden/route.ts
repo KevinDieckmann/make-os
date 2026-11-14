@@ -14,7 +14,7 @@ import { kontoSichtLaden } from '@/lib/zugang/konto-sicht-server';
 import { einmalig } from '@/lib/store/anfragen';
 import { sendenPruefen, vorlageSenden } from '@/lib/brevo/senden-server';
 import { brauchtAnwaltBestaetigung, paramNamen } from '@/lib/brevo/vorlagen';
-import { teamSendenFreigabe, teamDarfSendenAn } from '@/lib/brevo/team-senden';
+import { teamSendenFreigabe, teamDarfSendenAn, teamDarfVorlageSenden } from '@/lib/brevo/team-senden';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -40,6 +40,9 @@ export async function POST(req: Request) {
     // Fremder Kontakt (nicht in der Team-CRM-Sicht) → 403, auch im Prüfmodus — keine Adresse, kein Name, nichts an Brevo.
     const p = await teamDarfSendenAn(team, b.kontaktId);
     if (!p.ok) return nein(p.status, p.fehler);
+    // Nur eine Vorlage, die eine Gesellschaft der Freigabe nennt (14.11.) — sonst 403, auch im Prüfmodus.
+    const v = await teamDarfVorlageSenden(team, b.vorlageId);
+    if (!v.ok) return nein(v.status, v.fehler);
   }
   const eingabe = { kontaktId: b.kontaktId, vorlageId: b.vorlageId, params: b.params, anwaltBestaetigt: b.anwaltBestaetigt };
   if (b.pruefen === true) {

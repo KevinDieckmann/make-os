@@ -15,7 +15,7 @@
 import type { CrmBestand } from './typen';
 import type { Kontakt } from '@/lib/make-one/crm';
 import { werIstDran, type Kategorie, type Karte } from './heute';
-import { teamUmfang, aktivitaetSichtbar, followupSichtbar } from './team-sicht';
+import { teamUmfang, aktivitaetSichtbar, followupSichtbar, GETEILT_OHNE } from './team-sicht';
 import type { Freigabe } from '@/lib/zugang/freigabe';
 
 export interface TeamPowerHourKarte {
@@ -49,6 +49,8 @@ export function teamPowerHour(bestand: CrmBestand, kartei: readonly Kontakt[], f
   const kontakte: Kontakt[] = kartei.filter(k => u.kontakte.has(k.id)).map(k => {
     const x = { ...k, aktivitaeten: (k.aktivitaeten ?? []).filter(a => aktivitaetSichtbar(a, k.id, u, person)) } as Kontakt & Record<string, unknown>;
     for (const f of OHNE) delete x[f];
+    // Geteilter Kontakt: nächster Schritt, Wiedervorlage und Notiz am Kontakt gehören der ganzen Beziehung (lib/crm/team-sicht.ts `GETEILT_OHNE`).
+    if (u.geteilt.has(k.id)) for (const f of GETEILT_OHNE) delete x[f];
     return x;
   });
   const { karten } = werIstDran(kontakte, crm, heute, person, n, [], { gehoert: c => gehoertRoh(c, crm) ?? '' });

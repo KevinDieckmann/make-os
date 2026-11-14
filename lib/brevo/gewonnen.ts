@@ -47,6 +47,11 @@ export interface GewonnenKarte {
   geaendert: string;
   gestartet?: { am: string; von: string; mandatId: string; firmaId: string; kontaktId?: string; projektId: string; fall: boolean; hinweise: string[] };
   verworfen?: { am: string; von: string };
+  /**
+   * Ein Team-Konto wollte starten, aber Firma bzw. Ansprechperson stehen schon außerhalb seiner Freigabe (14.11., Prüfung): an die Inhaber
+   * weitergegeben — nur Zeitpunkt, Speichername und Art des Treffers, nie Namen. Die Karte bleibt offen; die Inhaber starten sie selbst.
+   */
+  uebergabe?: { am: string; von: string; grund: 'firma' | 'kontakt' };
 }
 
 export interface GewonnenBestand {

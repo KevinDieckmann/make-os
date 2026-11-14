@@ -154,6 +154,14 @@ describe('Holen und Vorschau', () => {
     expect(text).not.toContain(FAKE_SCHLUESSEL);
     expect(await vs.vorlagenAbholen({ person: 'pia' })).toMatchObject({ ok: true, neu: 0, geaendert: false });
   });
+  it('Gesellschaften an einer Vorlage (14.11.) setzt MAKE OS — erneutes Holen behält sie und zählt nicht als Änderung', async () => {
+    await vs.vorlagenAbholen({ person: 'pia' });
+    expect(await vs.vorlageGesellschaftenSetzen({ id: 12, gesellschaften: ['ug'] })).toMatchObject({ ok: true });
+    expect(await vs.vorlagenAbholen({ person: 'pia' })).toMatchObject({ ok: true, neu: 0, geaendert: false });
+    expect((await vs.ladeVorlagen()).vorlagen.find(v => v.id === 12)?.gesellschaften).toEqual(['ug']);
+    expect((await vs.vorlageGesellschaftenSetzen({ id: 12, gesellschaften: [] })).ok).toBe(true);
+    expect((await vs.ladeVorlagen()).vorlagen.find(v => v.id === 12)?.gesellschaften).toBeUndefined();
+  });
   it('ohne Schlüssel: nichts geholt', async () => {
     vi.stubEnv('BREVO_API_KEY', '');
     expect(await vs.vorlagenAbholen({ person: 'pia' })).toMatchObject({ ok: false, status: 409 });

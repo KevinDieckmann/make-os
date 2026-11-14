@@ -3,6 +3,7 @@
 //   · nur mit dem Modul `crm` in seiner Freigabe (sonst bleibt es bei 403 wie bisher)
 //   · nur an Kontakte seiner Team-CRM-Sicht — dieselbe Filterstelle wie GET /api/team/crm (`teamUmfang` + `darfAktivitaet` Art „mail“).
 //     Ein fremder Kontakt → 403 `NICHT_SICHTBAR`, bevor irgendetwas an Brevo geht.
+//   · nur Vorlagen, die eine Gesellschaft seiner Freigabe nennen (`teamDarfVorlage`, 14.11.) — ohne Angabe an der Vorlage nie (403).
 // Alle übrigen Prüfungen (Werbesperre, Art. 18, Kanal-Ampel, Vorlage aktiv, Anwalt-Haken, einmalig/Riegel, Schreibbudget) laufen danach
 // unverändert in lib/brevo/senden-server.ts. Newsletter (Kampagnen) senden Team-Konten nie — die Kampagnen-Routen bleiben gesperrt.
 // Kein Modell, kein ZOE — der Versand geht nur per Klick der Person.
@@ -24,4 +25,14 @@ export async function teamDarfSendenAn(frei: { person: string; gesellschaften: F
   const [{ ladeCrm }, { kontakteFuerVerarbeitung }] = await Promise.all([import('@/lib/crm/speicher'), import('@/lib/crm/verarbeitung')]);
   const [crm, kartei] = await Promise.all([ladeCrm(), kontakteFuerVerarbeitung()]);
   return darfAktivitaet(teamUmfang(crm, kartei, frei, frei.person), kontaktId, 'mail', undefined);
+}
+
+/** Darf dieses Team-Konto genau diese Vorlage senden? (14.11.) Nur mit einer Gesellschaft seiner Freigabe an der Vorlage — sonst 403. */
+export async function teamDarfVorlageSenden(frei: { gesellschaften: readonly string[] }, vorlageId: unknown): Promise<Pruefung> {
+  const id = Number(vorlageId);
+  if (!Number.isInteger(id) || id < 1) return { ok: false, status: 400, fehler: 'Ungültige Vorlage.' };
+  const [{ ladeVorlagen }, { teamDarfVorlage }] = await Promise.all([import('./vorlagen-server'), import('./vorlagen')]);
+  const v = (await ladeVorlagen()).vorlagen.find(x => x.id === id);
+  if (!v || !teamDarfVorlage(v, frei.gesellschaften)) return { ok: false, status: 403, fehler: 'Diese Vorlage ist für deine Freigabe nicht vorgesehen.' };
+  return { ok: true };
 }

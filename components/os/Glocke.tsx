@@ -147,6 +147,8 @@ const ART: Record<GespeicherteArt | AbgeleiteteArt, { Icon: LucideIcon; label: s
   gesundheit: { Icon: Moon, label: 'Gesundheit', farbe: C.aktiv },
   // 10.10. (Routinen 2): eine Routine mit Erinnerung ist jetzt dran — abgeleitet, nie gespeichert.
   routine: { Icon: Repeat, label: 'Routine', farbe: C.aktiv },
+  // 14.11. (Team-Konten): ein Team-Konto hat etwas an die Inhaber weitergegeben (Start, Liquiplan, Dublette) — Titel ohne Namen.
+  team: { Icon: UserPlus, label: 'Team', farbe: C.achtung },
 };
 /**
  * Unternehmen › Schild (10.10.): Erinnerungen des Schilds tragen die vorhandene Art „vertrag“ (Rückweg: eine neue Art kennt die alte Glocke nicht) und
