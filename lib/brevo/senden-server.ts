@@ -11,10 +11,15 @@
 //   · Platzhalter-Werte nur für Platzhalter der Vorlage (400/413-artig, nie kürzen)
 //   · Stundenbudget aller Schreibaufrufe (lib/brevo/schreibbudget.ts über `brevoSchreiben`) — voll → 429, nichts gesendet
 //   · Doppelklick: die Route läuft über `einmalig` (anfrageId); dazu hier ein Riegel je Kontakt+Vorlage während des Laufs
+//   · Unklar (14.11., M7, lib/brevo/unklar.ts): antwortet Brevo nicht eindeutig (Zeitüberschreitung, 5xx — `sicherUngesendet` false), steht am
+//     Kontakt EINE System-Aktivität „Vorlage gesendet? unklar“ (nur `brevoUnklar.vorlageId`); ein neuer Klick derselben Vorlage binnen 24 h → 409
+//     `unklar`, außer die Person sagt ausdrücklich `trotzdem`. Eine Rückmeldung von Brevo (Webhook) klärt es (rueckmeldung-server.ts).
 // Danach: Aktivität `mail` am Kontakt mit Betreff als Text und der Spur `brevo` (messageId, Vorlage, Kürzel) — NIE der Mailtext.
 // Ins Änderungsprotokoll gehen nur Kennung und Feldnamen (aendereKontakte).
 
 import { brevoSchreiben, brevoSchreibenAn, kurzerFehler } from './api';
+import { sicherUngesendet } from './automatik';
+import { UNKLAR_TEXT, unklarOffen } from './unklar';
 import { brevoKonfiguriert, type Umgebung } from './konfig';
 import { ladeVorlagen } from './vorlagen-server';
 import { brauchtAnwaltBestaetigung, INAKTIV_HINWEIS, MESSAGE_ID_FORM, paramsPruefen, paramsVorbelegen, type BrevoMailSpur, type BrevoVorlage } from './vorlagen';
@@ -31,7 +36,7 @@ import { localDay, tagePlus } from '@/lib/zeit';
 
 export type SendenErgebnis =
   | { ok: true; messageId: string; betreff: string; an: string; ampel: KanalStatus }
-  | { ok: false; status: number; fehler: string; eingeschraenkt?: true; anwalt?: true; inaktiv?: true };
+  | { ok: false; status: number; fehler: string; eingeschraenkt?: true; anwalt?: true; inaktiv?: true; unklar?: true };
 
 type Nein = Extract<SendenErgebnis, { ok: false }>;
 const nein = (status: number, fehler: string, extra: Partial<Nein> = {}): Nein => ({ ok: false, status, fehler, ...extra });
@@ -97,13 +102,18 @@ async function zielAdresseGesperrt(kontakt: Kontakt): Promise<string | null> {
 }
 
 /** Senden (nach der Rückfrage im Browser). `person` = Speichername der Sitzung — er steht als `von` an der Aktivität. */
-export async function vorlageSenden(o: { person: string; kontaktId: unknown; vorlageId: unknown; params?: unknown; anwaltBestaetigt?: unknown; env?: Umgebung; jetzt?: string }): Promise<SendenErgebnis> {
+export async function vorlageSenden(o: { person: string; kontaktId: unknown; vorlageId: unknown; params?: unknown; anwaltBestaetigt?: unknown; trotzdem?: unknown; env?: Umgebung; jetzt?: string }): Promise<SendenErgebnis> {
   const env = o.env ?? process.env;
   const g = await sendenPruefen(o);
   if (!g.ok) return g;
   const { kontakt, vorlage, params, ampel } = g;
   const riegel = `${kontakt.id}|${vorlage.id}`;
   if (laufend.has(riegel)) return nein(409, 'Wird gerade gesendet — einen Augenblick.');
+  const jetztIso = o.jetzt ?? new Date().toISOString();
+  // Ein früherer Versand derselben Vorlage blieb unklar (≤ 24 h, ungeklärt): nicht still doppelt senden — nur mit ausdrücklichem „trotzdem“.
+  if (o.trotzdem !== true && unklarOffen(kontakt.aktivitaeten, vorlage.id, Date.parse(jetztIso))) {
+    return nein(409, 'Diese Vorlage ging an diesen Kontakt vor Kurzem womöglich schon raus (Brevo antwortete nicht eindeutig) — nur mit „trotzdem senden“ noch einmal.', { unklar: true });
+  }
   laufend.add(riegel);
   try {
     const an = kontakt.email!.trim();
@@ -120,10 +130,21 @@ export async function vorlageSenden(o: { person: string; kontaktId: unknown; vor
       // Annahme: 201 mit `messageId` (Referenz). Fehlt sie, war der Versand angenommen — wir vermerken ihn trotzdem, ohne Spur für den Webhook.
       messageId = typeof mid === 'string' && MESSAGE_ID_FORM.test(mid) ? mid : '';
     } catch (e) {
+      if (!sicherUngesendet(e)) {
+        // Unklar: vermerken (nie Betreff, nie Text, nie Adresse) — ein Fehler beim Vermerk geht ins Log, der Versand bleibt „unklar“ gemeldet.
+        await aendereKontakte<{ kontakte: Kontakt[] }>(cur => {
+          const f = cur ?? { kontakte: [] };
+          const i = f.kontakte.findIndex(x => x.id === kontakt.id);
+          if (i < 0) return f;
+          f.kontakte[i] = { ...f.kontakte[i], aktivitaeten: [...(f.kontakte[i].aktivitaeten ?? []), { am: jetztIso, art: 'system', text: 'Vorlage gesendet? unklar', von: o.person, brevoUnklar: { vorlageId: vorlage.id } }] };
+          return f;
+        }, { art: 'person', person: o.person }).catch(err => console.error('[brevo] Vermerk „unklar“ nicht geschrieben:', kurzerFehler(err)));
+        return nein(504, UNKLAR_TEXT, { unklar: true });
+      }
       const status = (e as { status?: number }).status;
       return nein(status === 429 ? 429 : status === 400 ? 409 : 502, kurzerFehler(e));
     }
-    const jetzt = o.jetzt ?? new Date().toISOString();
+    const jetzt = jetztIso;
     const heute = localDay();
     const spur: BrevoMailSpur | undefined = messageId ? { messageId, vorlageId: vorlage.id, ...(vorlage.kuerzel ? { kuerzel: vorlage.kuerzel } : {}) } : undefined;
     const text = `${vorlage.kuerzel ? `${vorlage.kuerzel} · ` : ''}${vorlage.betreff || vorlage.name}`.slice(0, 300);
