@@ -206,6 +206,8 @@ interface StartDaten {
   firmaId?: string; kontaktId?: string; hinweisKontakt?: string; hinweisLiqui?: string; fall?: boolean; hinweisFall?: string; hinweisBrevo?: string;
   /** Startet ein OPERATIVES Konto (Team-Freigaben, 14.11.): sein Speichername — das neue Projekt wird für es freigegeben (`Project.freigabe`). */
   teamFreigabe?: string;
+  /** Die freigegebenen Gesellschaften dieses Kontos beim Start (14.11., Prüfung): der Lauf verknüpft nur innerhalb dieser Sicht (lib/brevo/gewonnen-team.ts). */
+  teamGesellschaften?: string[];
 }
 
 export type StartErgebnis =
@@ -239,20 +241,52 @@ export async function gewonnenStarten(p: { id: unknown; stand: unknown; gesellsc
   // selbst nicht mehr findet. Nur beim Anlegen (Schritt „projekt“), idempotent über die feste Projekt-Kennung; Liquiplan und Mandat wie bisher.
   const { freigabeFuer } = await import('@/lib/zugang/freigabe-server');
   const team = await freigabeFuer(p.sicht.person);
+  const teamG = team ? (await import('@/lib/crm/team-sicht')).teamGesellschaften(team) : null;
+  // Prüfung 14.11. (HOCH): ein Team-Lauf verknüpft nur innerhalb seiner Sicht — ein Treffer außerhalb geht an die Inhaber, nichts wird angelegt.
+  if (teamG && !offen) {
+    const { teamStartPruefen } = await import('./gewonnen-team');
+    const konflikt = await teamStartPruefen({ firmaName, ...(k.firma?.brevoId ? { firmaBrevoId: k.firma.brevoId } : {}), ...(k.firma?.domain ? { domain: k.firma.domain } : {}), ...(k.kontakt ? { kontakt: k.kontakt } : {}) }, teamG, p.sicht.person, localDay(jetzt), jetzt.toISOString());
+    if (konflikt) return teamUebergeben(h, k.id, p.sicht.person, konflikt, jetzt);
+  }
   const daten: StartDaten = {
     kartenId: k.id, dealId: k.dealId, dealName: k.dealName, betrag: k.betrag, gesellschaft: g, zustaendig: k.zustaendig,
     firmaName, ...(k.firma?.brevoId ? { firmaBrevoId: k.firma.brevoId } : {}), ...(k.firma?.adresse ? { adresse: k.firma.adresse } : {}), ...(k.firma?.domain ? { domain: k.firma.domain } : {}),
     ...(k.kontakt ? { kontakt: { ...(k.kontakt.vorname ? { vorname: k.kontakt.vorname } : {}), ...(k.kontakt.nachname ? { nachname: k.kontakt.nachname } : {}), ...(k.kontakt.email ? { email: k.kontakt.email } : {}) } } : {}),
     kontaktIdNeu: neueKontaktKennung(), mandatId: mandatIdFuer(h, k.dealId), projektId: projektIdFuer(h, k.dealId),
     person: p.sicht.person, jetzt: jetzt.toISOString(), heute: localDay(jetzt), ...(p.wer ? { wer: p.wer } : {}),
-    ...(team ? { teamFreigabe: p.sicht.person } : {}),
+    ...(team ? { teamFreigabe: p.sicht.person } : {}), ...(teamG ? { teamGesellschaften: teamG } : {}),
   };
   const { absicht } = await absichtBeginnen(h, { art: ABSICHT_BREVO_GEWONNEN, schluessel: `start:${k.id}`, schritte: START_SCHRITTE, daten: daten as unknown as Record<string, unknown>, person: p.sicht.person });
   if (laeuftGerade(absicht.id)) return { ok: false, status: 409, fehler: '„Projekt starten“ läuft gerade — bitte gleich neu laden.' };
-  await startAusfuehren(h, absicht);
+  try { await startAusfuehren(h, absicht); }
+  catch (e) {
+    const { TeamStartUebergabe } = await import('./gewonnen-team');
+    if (!(e instanceof TeamStartUebergabe)) throw e;
+    // Im Schritt „firma“ erkannt (vor jedem Schreiben): die Absicht endet sauber, die Karte bleibt offen für die Inhaber.
+    await absichtAbschliessen(h, absicht.id, 'verworfen');
+    return teamUebergeben(h, k.id, p.sicht.person, e.grund, jetzt);
+  }
   await absichtAbschliessen(h, absicht.id, 'fertig', ['kartenId', 'mandatId']);
   const nach = (await ladeGewonnen(h)).karten[k.id];
   return nach ? { ok: true, karte: nach } : { ok: false, status: 404, fehler: 'Diese Karte gibt es nicht (mehr).' };
+}
+
+/**
+ * Ein Team-Konto durfte nicht starten (Treffer außerhalb seiner Freigabe): Vermerk an der Karte (bleibt offen, ohne Namen) und EINE Glocke an die
+ * Inhaber — nie still verworfen. 409 an das Team-Konto mit dem neutralen Text.
+ */
+async function teamUebergeben(h: string, kartenId: string, person: string, grund: 'firma' | 'kontakt', jetzt: Date): Promise<StartErgebnis> {
+  const [{ TEAM_START_UEBERGEBEN, TEAM_START_GLOCKE }, { anInhaber }, { markttraktion }] = await Promise.all([import('./gewonnen-team'), import('@/lib/crm/team-inhaber'), import('@/lib/crm/adresse')]);
+  const am = jetzt.toISOString();
+  let karte: GewonnenKarte | undefined;
+  await aendereGewonnen(h, b => {
+    const y = b.karten[kartenId];
+    if (!y || y.status !== 'offen') { karte = y; return b; }
+    karte = { ...y, geaendert: am, uebergabe: { am, von: person, grund } };
+    return { ...b, karten: { ...b.karten, [kartenId]: karte } };
+  });
+  await anInhaber({ titel: TEAM_START_GLOCKE, link: `${markttraktion()}#neue-kunden`, bezug: kartenId, von: person });
+  return { ok: false, status: 409, fehler: TEAM_START_UEBERGEBEN, ...(karte ? { karte } : {}) };
 }
 
 /** Die Schritte — jeder idempotent (feste Kennungen, „schon da?“ vor jedem Schreiben). */
@@ -264,6 +298,12 @@ async function startAusfuehren(h: string, absicht: Absicht): Promise<StartDaten>
     // 1 · Firma: zuerst über die Brevo-Kennung, sonst Name/Domain (`firmaSichern`: vorhanden → verknüpfen, neu → anlegen). Danach nur Lücken füllen.
     await v.schritt('firma', async () => {
       const d = D();
+      // Team-Lauf (14.11.): noch einmal auf dem frischen Stand, VOR jedem Schreiben — ein Treffer außerhalb der Freigabe bricht sauber ab.
+      if (d.teamGesellschaften && d.teamFreigabe) {
+        const { teamStartPruefen, TeamStartUebergabe } = await import('./gewonnen-team');
+        const konflikt = await teamStartPruefen(d, d.teamGesellschaften, d.teamFreigabe, d.heute, d.jetzt);
+        if (konflikt) throw new TeamStartUebergabe(konflikt);
+      }
       const crm = await ladeCrm();
       let firmaId = d.firmaBrevoId ? crm.firmen.find(f => f.brevoId === d.firmaBrevoId && !f.geloeschtAm)?.id : undefined;
       if (!firmaId) {
@@ -293,6 +333,16 @@ async function startAusfuehren(h: string, absicht: Absicht): Promise<StartDaten>
       const r = await personAnlegen({ ...d.kontakt, firmaId: d.firmaId }, { weg: 'brevo', person: d.person, ...(d.wer ? { wer: d.wer } : {}), id: d.kontaktIdNeu });
       if (r.ok) return { kontaktId: r.kontaktId };
       if (r.eingeschraenkt) return { hinweisKontakt: 'Die Kontaktperson ist eingeschränkt (Art. 18) — nicht verknüpft.' };
+      if (r.dublette && d.teamGesellschaften && d.teamFreigabe) {
+        // Team-Lauf: nur eine Person aus der eigenen Sicht verknüpfen (zwischen Prüfung und Schritt entstanden) — sonst an die Inhaber.
+        const [{ teamUmfang }, { kontakteFuerVerarbeitung }] = await Promise.all([import('@/lib/crm/team-sicht'), import('@/lib/crm/verarbeitung')]);
+        const u = teamUmfang(await ladeCrm(), await kontakteFuerVerarbeitung(), { gesellschaften: d.teamGesellschaften as never }, d.teamFreigabe);
+        if (!u.kontakte.has(r.dublette.id)) {
+          const [{ anInhaber }, { markttraktion }] = await Promise.all([import('@/lib/crm/team-inhaber'), import('@/lib/crm/adresse')]);
+          await anInhaber({ titel: 'Team-Konto: Ansprechperson eines gestarteten Projekts steht schon in der Kartei — bitte verknüpfen', link: `${markttraktion()}#neue-kunden`, bezug: `k-${d.kartenId}`, von: d.teamFreigabe });
+          return { hinweisKontakt: 'Die Ansprechperson steht schon in der Kartei — an die Inhaberin bzw. den Inhaber zum Verknüpfen weitergegeben.' };
+        }
+      }
       if (r.dublette) return { kontaktId: r.dublette.id, hinweisKontakt: 'Die Kontaktperson gab es schon — verknüpft.' };
       return { hinweisKontakt: `Kontakt nicht angelegt: ${r.fehler}`.slice(0, 200) };
     }, r => r);
@@ -330,6 +380,12 @@ async function startAusfuehren(h: string, absicht: Absicht): Promise<StartDaten>
     await v.schritt('liquiplan', async () => {
       const d = D();
       if (!istBusinessGesellschaft(d.gesellschaft) && !privatArbeitsEinheit(d.gesellschaft)) return { hinweisLiqui: 'Nicht im Liquiplan — in der Mandatsakte auf Klick eintragen.' };
+      // Prüfung 14.11.: ein Team-Konto schreibt nie in den Liquiplan (Finanzen) — die Inhaber prüfen und tragen über den vorhandenen Knopf der Mandatsakte ein.
+      if (d.teamFreigabe) {
+        const [{ anInhaber }, { WEG }] = await Promise.all([import('@/lib/crm/team-inhaber'), import('@/lib/wege')]);
+        await anInhaber({ titel: `Liquiplan-Eintrag für Mandat „${d.dealName.slice(0, 80)}“ prüfen`, link: WEG.mandat(d.mandatId), bezug: `liq-${d.mandatId}`, von: d.teamFreigabe });
+        return { hinweisLiqui: 'Liquiplan: an die Inhaberin bzw. den Inhaber zum Prüfen gegeben.' };
+      }
       const { mandatLiquiplanEintragen } = await import('@/lib/crm/mandat-automatik-server');
       const crm = await ladeCrm();
       const m = crm.mandate.find(x => x.id === d.mandatId);
@@ -435,7 +491,14 @@ export async function brevoGewonnenFortsetzen(h: string, a: Absicht): Promise<vo
     const k = (await ladeGewonnen(h)).karten[D.kartenId];
     if (!k || k.status !== 'offen') { await absichtAbschliessen(h, a.id, 'verworfen'); return; }
   }
-  await startAusfuehren(h, a);
+  try { await startAusfuehren(h, a); }
+  catch (e) {
+    const { TeamStartUebergabe } = await import('./gewonnen-team');
+    if (!(e instanceof TeamStartUebergabe) || !D.teamFreigabe) throw e;
+    await absichtAbschliessen(h, a.id, 'verworfen');
+    await teamUebergeben(h, D.kartenId, D.teamFreigabe, e.grund, new Date());
+    return;
+  }
   await absichtAbschliessen(h, a.id, 'fertig', ['kartenId', 'mandatId']);
 }
 

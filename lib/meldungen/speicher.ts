@@ -94,6 +94,8 @@ export function telegramText(m: Pick<Meldung, 'art' | 'titel'> & Partial<Pick<Me
   // Bausteine (31.10.): eine Bestellung der Website wartet — nie Firma, Baustein oder Betrag auf einen Messenger (Glocke mit der vorhandenen Art „angebot“).
   if (m.art === 'angebot' && /^Neue Baustein-Bestellung/.test(m.titel)) return 'Eine Bestellung wartet auf Freigabe — Details in MAKE OS';
   if (m.art === 'angebot') return 'Ein angefordertes Angebot ist raus bzw. wartet auf Freigabe — Details in MAKE OS';
+  // Team-Konten (14.11.): eine Eingabe eines Team-Kontos braucht die Inhaberin bzw. den Inhaber — nie Namen, Firma oder Betrag auf einen Messenger.
+  if (m.art === 'team') return 'Eine Team-Eingabe braucht dich — Details in MAKE OS';
   if (m.art === 'danke') return 'Danke-Mails bereit — Details in MAKE OS';
   // Kundengewinnung (02.11.): Mail-Stapel, Druckliste, Funde — nie Kampagne, Betrieb oder Zahl auf einen Messenger.
   if (m.art === 'kampagne') return 'In der Kundengewinnung wartet etwas auf dich — Details in MAKE OS';

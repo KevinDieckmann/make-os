@@ -84,6 +84,11 @@ function KarteZeile({ k, vorgabe, senden }: { k: GewonnenKarte; vorgabe: string 
         {betrag && <span style={{ fontSize: TYP.bedien, color: C.inkDim }}>{betrag}</span>}
       </div>
       <div style={{ fontSize: TYP.bedien, color: C.inkLeise }}>{k.dealName}{ansprech ? ` · ${ansprech}` : ''}</div>
+      {k.uebergabe && (
+        <Hinweis art="info">
+          An die Inhaberin bzw. den Inhaber weitergegeben: {k.uebergabe.grund === 'firma' ? 'die Firma' : 'die Ansprechperson'} steht schon in der Kartei, aber nicht in der Freigabe des Team-Kontos — „Projekt starten“ bitte von einem vollen Konto aus.
+        </Hinweis>
+      )}
       {!k.firma && (
         <input style={eingabe} value={firma} onChange={e => setFirma(e.target.value)} placeholder="Firmenname (am Deal hängt keine Firma)" aria-label="Firmenname" maxLength={160} />
       )}
