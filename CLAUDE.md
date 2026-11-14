@@ -2774,9 +2774,12 @@ Kevin 13.11. spät: „CRM bleibt in MAKE OS, Brevo nur noch als Versand.“ Kon
   `TEAM_DEAL_FELDER`, keine Beträge, Werbesperre nur setzen, kein Löschen); nicht in `TEAM_EINLADUNG_VORGABE`. ZOE/KI nie für Team-Konten: `zoeGesperrtFuer`
   (lib/zugang/operativ.ts, fail-closed) in kimmi, `fuehreAus`, KI-Tor (`ki-gesperrt:team-konto`), WhatsApp-/Telegram-Eingang, Markttraktion-Takt, Power Hour —
   neue ZOE-/KI-Eingänge mit Person rufen es ebenso. Inhalte (`INHALTE_ROUTEN`, `nurOhneInhalte`) für Team-Konten 403; neue Inhalte-Route dort eintragen.
+  Seit 14.11. (Kevins Klickrunde): Power Hour für Team-Konten nur als Regelwerk über die Team-Sicht (`teamPowerHour`, lib/crm/team-powerhour.ts — nie Modell/ZOE;
+  `werIstDran` mit `gehoert`); Brevo-Vorlagen-Mail an Kontakte der Team-Sicht (`teamSendenFreigabe`/`teamDarfSendenAn`, lib/brevo/team-senden.ts, Modul `crm`,
+  fremd 403 vor jedem Brevo-Aufruf; Abholen/Vorschau/Newsletter nie); geteilte Kontakte (`TeamUmfang.geteilt`) nur Notiz/Aktivität, Stammdaten 403 `GETEILT_NUR_NOTIZ`.
 - **Recht:** neue Brevo-Bestände ins Speicher-Register, Art. 17 in `person-weitere.ts` (Rückmeldungen, Eingang, Newsletter-Liste), Art. 15 Bereich `brevo`, VVT `vv-brevo` +
   `vv-brevo-rueckmeldungen` (neue Fassung → alte in `ALTE_FASSUNGEN`). Annahmen zu Brevo im Code-Kopf als „Annahme“ markieren, Quellen = offizielle Doku.
-- Tests: `tests/brevo-*.test.ts`, `vor-upload-brevo`, `team-crm`, `team-inhalte`, `vor-upload-team-zoe`.
+- Tests: `tests/brevo-*.test.ts`, `vor-upload-brevo`, `team-crm`, `team-inhalte`, `vor-upload-team-zoe`, `team-powerhour-geteilt`.
 
 ## Inbox 2 — EINE Inbox für alle Postfächer (06./07.10., nur lokal, Branch `inbox-2`; Konzept `INBOX_KONZEPT.md` mit Abschnitt 12, UPDATES.md)
 Kevin 06.10.: „Die Inbox braucht ein Upgrade … dann müssen wir nur daraus alles ableiten können, schnell was passiert“ — „ZOE macht alles nur als Vorschlag“.
