@@ -4,7 +4,8 @@
 //     sonst → POST /v3/smtp/email und Aktivität `mail` am Kontakt (Betreff + messageId, nie Text) — lib/brevo/senden-server.ts
 // Nur per Klick einer Person: volles Mitglied im Haushalt des Inhabers per Sitzung, Dienstweg 403 (ZOE/Takt senden nie), bauPruefen,
 // `einmalig` über die anfrageId (Doppelklick/Wiederholung sendet nie zweimal).
-// TODO nach Merge mit der Team-CRM-Sicht (Branch `brevo`) freischalten: operative Konten mit `darfKontaktSchreiben` — bis dahin 403.
+// Team-Konten (14.11., Kevin): operativ mit Modul `crm` — nur an Kontakte ihrer Team-CRM-Sicht (lib/brevo/team-senden.ts); ein fremder
+// Kontakt → 403, bevor etwas an Brevo geht. Alle übrigen Prüfungen gelten für sie genauso.
 import { NextResponse } from 'next/server';
 import { jsonBegrenzt, jsonZuGross } from '@/lib/zugang/json-grenze';
 import { imHaushaltDesInhabers, nurHaushalt } from '@/lib/zugang/tor';
@@ -13,6 +14,7 @@ import { kontoSichtLaden } from '@/lib/zugang/konto-sicht-server';
 import { einmalig } from '@/lib/store/anfragen';
 import { sendenPruefen, vorlageSenden } from '@/lib/brevo/senden-server';
 import { brauchtAnwaltBestaetigung, paramNamen } from '@/lib/brevo/vorlagen';
+import { teamSendenFreigabe, teamDarfSendenAn } from '@/lib/brevo/team-senden';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -25,14 +27,20 @@ export async function POST(req: Request) {
   if (!tor) return nurHaushalt();
   if (tor.dienst) return nein(403, 'Nur per Klick einer Person — über den Dienstweg geht keine Mail raus.');
   const k = await kontoSichtLaden(tor.person);
-  // TODO nach Merge mit der Team-CRM-Sicht freischalten (operative Konten mit `darfKontaktSchreiben`).
-  if (!k.vollesMitglied) return nein(403, 'Mails aus Vorlagen senden vorerst nur volle Mitglieder des Haushalts.');
+  // Volles Mitglied: wie bisher. Sonst nur ein operatives Team-Konto mit Modul CRM — und dann nur an Kontakte seiner Sicht (unten).
+  const team = k.vollesMitglied ? null : k.operativ ? await teamSendenFreigabe(tor.person) : null;
+  if (!k.vollesMitglied && !team) return nein(403, 'Mails aus Vorlagen senden nur volle Mitglieder des Haushalts und Team-Konten mit „Kontakte & Deals“.');
   const bau = bauPruefen(req);
   if (bau) return bau;
   let b: Record<string, unknown>;
   try { b = (await jsonBegrenzt(req, 32 * 1024)) as Record<string, unknown>; }
   catch (e) { return jsonZuGross(e) ?? nein(400, 'Ungültige Anfrage.'); }
   if (!b || typeof b !== 'object' || Array.isArray(b)) return nein(400, 'Ungültige Anfrage.');
+  if (team) {
+    // Fremder Kontakt (nicht in der Team-CRM-Sicht) → 403, auch im Prüfmodus — keine Adresse, kein Name, nichts an Brevo.
+    const p = await teamDarfSendenAn(team, b.kontaktId);
+    if (!p.ok) return nein(p.status, p.fehler);
+  }
   const eingabe = { kontaktId: b.kontaktId, vorlageId: b.vorlageId, params: b.params, anwaltBestaetigt: b.anwaltBestaetigt };
   if (b.pruefen === true) {
     const g = await sendenPruefen({ ...eingabe, anwaltBestaetigt: true });
