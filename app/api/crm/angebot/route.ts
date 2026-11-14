@@ -33,7 +33,6 @@ import { absenderFuerAnzeige } from '@/lib/crm/gesellschaften';
 import { absenderVorgabe } from '@/lib/gesellschaften/server';
 import { AngebotFehler, ablaufNachziehen, angebotAblage, angebotEntwurfPdf, angebotGmailEntwurf, angebotAblehnen, angebotAnnehmen, angebotGesendet, angebotLoeschen, angebotSpeichern, angebotStellen, angebotVersion, gesellschaftenLaden, mitStand } from '@/lib/crm/angebot-server';
 import { istDienst } from '@/lib/zugang/dienst';
-import { istBrevoAktiv, LAEUFT_IN_BREVO } from '@/lib/brevo/quelle-server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -88,12 +87,8 @@ export async function POST(req: Request) {
     const nein = angebotAktionNurBusiness(b.aktion, { alt, felder: b.felder && typeof b.felder === 'object' && !Array.isArray(b.felder) ? b.felder as Record<string, unknown> : null });
     if (nein) return fehler(nein, 403, { nurEntwuerfe: true });
   }
-  // Brevo (13.11., Paket B): steht der Schalter auf Brevo, entstehen neue Angebote dort — ein NEUES Angebot (speichern ohne vorhandene
-  // Kennung, neue Version) → 409. Bestehende bleiben lesbar und laufen weiter (annehmen, ablehnen, Ablage …).
-  if ((b.aktion === 'speichern' || b.aktion === 'version') && await istBrevoAktiv()) {
-    const da = b.aktion === 'speichern' && !!id && !!(await ladeCrmMitPapierkorb()).angebote?.some(a => a.id === id);
-    if (!da) return fehler(LAEUFT_IN_BREVO, 409, { brevo: true });
-  }
+  // Brevo (14.11., Kevin): Angebote entstehen IMMER hier — auch mit dem Schalter auf Brevo (die frühere Sperre „läuft in Brevo“ ist weg);
+  // versendet wird über Brevo (Aktion `brevo-senden`, lib/brevo/beleg-senden.ts).
   try {
     switch (b.aktion) {
       case 'speichern': {

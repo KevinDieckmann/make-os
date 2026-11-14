@@ -132,19 +132,17 @@ afterAll(async () => {
   rmSync(ordner, { recursive: true, force: true, maxRetries: 3 });
 });
 
-describe('Neues entsteht in Brevo — 409', () => {
-  it('Angebot: ohne Schalter wie bisher, mit Schalter neues Angebot und neue Version → 409, nichts gespeichert', async () => {
+describe('Neues entsteht in Brevo — 409 (außer Angebot & Vertrag)', () => {
+  it('Angebot (14.11., Kevin): auch mit Schalter auf Brevo entsteht ein neues Angebot in MAKE OS — 200, gespeichert', async () => {
     const { POST } = await import('../app/api/crm/angebot/route');
     const vorher = await rufe(POST as H, '/api/crm/angebot', 'inhaberin', 'POST', { aktion: 'speichern', felder: { titel: 'Beispiel' } });
-    expect(vorher.status).not.toBe(409);
+    expect(vorher.status).toBe(200);
     await brevoAn();
     const neu = await rufe(POST as H, '/api/crm/angebot', 'inhaberin', 'POST', { aktion: 'speichern', felder: { titel: 'Beispiel zwei' } });
-    expect(neu.status).toBe(409);
-    expect(JSON.parse(neu.text)).toMatchObject({ brevo: true, fehler: expect.stringContaining('läuft jetzt in Brevo') });
-    const version = await rufe(POST as H, '/api/crm/angebot', 'inhaberin', 'POST', { aktion: 'version', id: 'ang-gibt-es-nicht' });
-    expect(version.status).toBe(409);
+    expect(neu.status).toBe(200);
+    expect(JSON.parse(neu.text).brevo).toBeUndefined();
     const crm = await db.loadJson<{ angebote?: { titel?: string }[] }>('crm');
-    expect((crm?.angebote ?? []).some(a => a.titel === 'Beispiel zwei')).toBe(false);
+    expect((crm?.angebote ?? []).some(a => a.titel === 'Beispiel zwei')).toBe(true);
   });
 
   it('Netzwerken: neue Erfassung → 409, Danke-Mails bestehender Erfassungen bleiben bedienbar', async () => {
@@ -188,24 +186,26 @@ describe('Sicht: wer sieht die Kennzahlen aus Brevo', () => {
 });
 
 describe('Navigation unter Brevo (rein)', () => {
-  it('alte Adressen der Kartei führen auf die Kennzahlen-Seite mit Hinweis — Überblick, Events und ein bestehendes Angebot bleiben', async () => {
+  it('alte Adressen der Kartei führen auf die Kennzahlen-Seite mit Hinweis — Überblick, Events, Angebot und Verträge bleiben', async () => {
     const { brevoUmleitung, BREVO_KENNZAHLEN_HINWEIS } = await import('../lib/brevo/sicht');
-    for (const s of ['kontakte', 'firmen', 'deals', 'followup', 'qualifizierung', 'angebot']) expect(brevoUmleitung({ s }), s).toBe(BREVO_KENNZAHLEN_HINWEIS);
+    for (const s of ['kontakte', 'firmen', 'deals', 'followup', 'qualifizierung']) expect(brevoUmleitung({ s }), s).toBe(BREVO_KENNZAHLEN_HINWEIS);
     expect(brevoUmleitung({ s: 'sales' }), 'alter Reiter Sales').toBe(BREVO_KENNZAHLEN_HINWEIS);
     expect(brevoUmleitung({ s: 'angebot', k: 'ang-1' }), 'bestehendes Angebot lesen').toBeNull();
+    expect(brevoUmleitung({ s: 'angebot' }), 'neues Angebot (14.11.)').toBeNull();
+    expect(brevoUmleitung({ s: 'angebot', a: 'vertraege' }), 'Verträge (14.11.)').toBeNull();
     expect(brevoUmleitung({})).toBeNull();
     expect(brevoUmleitung({ s: 'ueberblick' })).toBeNull();
     expect(brevoUmleitung({ s: 'event' })).toBeNull();
     expect(brevoUmleitung({ s: 'besuche' })).toBeNull();
   });
 
-  it('das Menü der Markttraktion zeigt unter Brevo nur Überblick und Events — ohne Schalter alles wie bisher', async () => {
+  it('das Menü der Markttraktion zeigt unter Brevo nur Überblick, Angebot, Inhalte und Events — ohne Schalter alles wie bisher', async () => {
     const { MARKTTRAKTION_WERKZEUG, werkzeugKontext, werkzeugPunkte } = await import('../lib/make-one/werkzeuge');
     const ohne = werkzeugPunkte(MARKTTRAKTION_WERKZEUG, werkzeugKontext('/os/markttraktion', '', false, { space: 'business' })).map(p => p.id);
     const mit = werkzeugPunkte(MARKTTRAKTION_WERKZEUG, werkzeugKontext('/os/markttraktion', '', false, { space: 'business', crmBrevo: true })).map(p => p.id);
     expect(ohne.length).toBeGreaterThan(4);
     expect(ohne).toContain('kontakte');
-    expect(mit).toEqual(['ueberblick', 'marketing', 'events']);
+    expect(mit).toEqual(['ueberblick', 'angebot', 'marketing', 'events']);
     expect(werkzeugPunkte(MARKTTRAKTION_WERKZEUG, werkzeugKontext('/os/markttraktion', '', false, { crmBrevo: true }), 'fuss')).toEqual([]);
     expect((MARKTTRAKTION_WERKZEUG.automation as { sichtbar?: (k: unknown) => boolean }).sichtbar?.(werkzeugKontext('/os/markttraktion', '', false, { crmBrevo: true }))).toBe(false);
   });
