@@ -4,6 +4,115 @@ Kevin 25.09.2026: „Das Ganze hier vorbereiten und später ein Update sauber
 planen — dann müssen wir nicht immer wieder hochladen. Dann haben wir einen
 Stand hier und einen Stand, der online ist.“
 
+## 13./14.11.2026 — Brevo nur Versand: Vorlagen, Rückmeldungen, Newsletter, Team-CRM, ZOE-Sperre für Team-Konten (nur lokal — Branch `brevo`; „Was ist neu“ u-2026-11-13)
+
+Kevin 13.11. spät: „CRM bleibt in MAKE OS, Brevo nur noch als Versand.“ Kontakte, Deals, Follow-ups bleiben in der Markttraktion; Brevo verschickt
+(Vorlagen-Mails, Bestätigungen, Newsletter) und meldet zurück. Der Schalter „CRM in Brevo“ (`crmQuelle`) bleibt nur als ungenutzte Option auf dem Server
+(Brevo-Karte zeigt ihn nur noch, solange er an steht — zum Ausschalten). Die Pakete A–E darunter beschreiben die frühere Richtung; was davon heute anders
+gilt, steht dort als Nachtrag.
+
+- **Mail-Vorlagen** (`lib/brevo/vorlagen.ts` rein, `vorlagen-server.ts`, Bestand `brevo-vorlagen` je Instanz, nur Angaben — nie Text): „Aus Brevo holen“
+  (`GET /v3/smtp/templates` seitenweise, schreibt nur bei echter Änderung, > 1.000 Vorlagen → 413), Kürzel/Gruppe aus dem Namensanfang „GRUPPE-NR“
+  (`kuerzelAus`, `gruppieren`), Platzhalter aus dem HTML (`platzhalterAus`, das HTML fällt danach weg). Vorschau auf Klick über
+  `POST /v3/smtp/template/preview` (nur lesend: `brevoLesenPost`/`LESE_POSTS`, ohne `BREVO_SCHREIBEN`, ohne Budget), gemacht zu reinem Text
+  (`htmlZuText`), nie gespeichert, keine Adresse an Brevo. Vorlagen mit „Anwalt“ im Namen brauchen beim Senden eine zweite Bestätigung
+  (`brauchtAnwaltBestaetigung`). Route `/api/brevo/vorlagen` (GET; POST `abholen` | `vorschau`), Oberfläche Marketing › Mail-Vorlagen (`MailVorlagen.tsx`).
+- **Senden per Klick an EINEN Kontakt** (`lib/brevo/senden-server.ts` `sendenPruefen`/`vorlageSenden`, Route `POST /api/brevo/senden` mit `kontaktId`,
+  `vorlageId`, `params`, `anwaltBestaetigt`, `anfrageId`, optional `pruefen`): nur ein volles Haushaltsmitglied per Sitzung (Dienstweg 403, Team-Konten 403),
+  `bauPruefen`, ≤ 32 KB, `einmalig('brevo-senden', …)` + Riegel je Kontakt+Vorlage. Geprüft im Augenblick des Sendens: Brevo eingerichtet +
+  `BREVO_SCHREIBEN=1`, Vorlage bekannt und aktiv, Anwalt-Bestätigung, Platzhalter (`paramsPruefen`, Vorbelegung aus der Akte `paramsVorbelegen`), Art. 18,
+  Werbesperre, Mail-Ampel nicht rot, gültige Adresse. Gesendet über `POST /v3/smtp/email` im Stundenbudget (`lib/brevo/schreibbudget.ts`, 30 Schreibaufrufe/h,
+  voll → 429, nichts gesendet). Danach EINE Aktivität `mail` „KÜRZEL · Betreff“ mit Spur `Aktivitaet.brevo { messageId, vorlageId, kuerzel }` über
+  `aendereKontakte`. Oberfläche: Kontakt öffnen › „Aus Brevo-Vorlage senden“ (`VorlageSenden.tsx`) mit Rückfrage.
+- **Automatik nur für selbst ausgelöste Mails** (`lib/brevo/automatik.ts`): Double-Opt-in nach dem Newsletter-Formular (`doi`, Vorlage `EINW-01`, Pflicht-
+  Platzhalter `link`) und Termin-Bestätigung nach der Freigabe einer Buchung (`termin`, Vorlage `TERMIN-01`, `lib/kalender/buchung-ablauf.ts`). Nur mit
+  `BREVO_AUTOMATIK=1` UND `BREVO_SCHREIBEN=1` UND Schlüssel (`automatikAn`); andere Vorlage über `BREVO_VORLAGE_DOI` / `BREVO_VORLAGE_TERMIN` (Form wie
+  `TERMIN-01`). Vorlage muss eindeutig, aktiv und keine Anwalt-Vorlage sein; Empfänger nie Art. 18/Werbesperre, Ampel nur beim Termin. Mit Kontakt:
+  Aktivität mit Spur, Stufe/Wiedervorlage/letzter Kontakt bleiben. Ohne Schalter geht der Double-Opt-in wie bisher über das Postfach (bit-gleich). Die Anmeldung trägt `mailBrevo { messageId, vorlageId }`.
+- **Werkstatt-Baustein „Mail über Brevo-Vorlage“** (`brevo.vorlage`, lib/prozesse/baustein-katalog.ts, `lauf-regeln.ts`): der Lauf nennt nur das Kürzel
+  und legt einen Freigabe-Vorschlag vor; gesendet wird erst mit dem Klick über `vorlageSenden` (dieselben Prüfungen). Ohne Empfänger → übersprungen.
+- **Rückmeldungen aus Brevo** (`lib/brevo/rueckmeldung.ts` rein, `rueckmeldung-server.ts`; Route `POST /api/brevo/rueckmeldung`, Register-Klasse `offen`,
+  Middleware nur dieser Pfad/POST): Kopf `Authorization: Bearer <BREVO_WEBHOOK_TOKEN>` ODER `X-Make-Brevo-Token: <…>` (zeitkonstant, ≥ 24 Zeichen) — ohne
+  Schlüssel/Token 404, falsch 401 (gedrosselt), ≤ 1 MB (413), erst in die Eingangs-Schlange `brevo-rueckmeldung-eingang` (≤ 20.000, sonst 429), dann 200 leer,
+  Arbeit per `after` und im Takt (`rueckmeldungenImTakt`). Ereignisse transaktional UND Marketing (Einzel oder Bündel, ≤ 1.000 je Aufruf): zugestellt,
+  geöffnet (`proxy_open` zählt bewusst NICHT), geklickt, Soft-/Hard-Bounce (`invalid_email` = hart), blockiert, Spam, Abmeldung. Idempotent über `gesehen`
+  (Fingerabdrücke, 30 Tage). Zuordnung über ALLE Adressen der Kartei (`adressIndex`, nie Sammeladressen); mehrdeutig/unbekannt → nur Zähler „ohne Kontakt“.
+  **Spam/Abmeldung → Werbesperre** an JEDEM Kontakt mit dieser Adresse (Art. 18: nur das Sperrfeld; sonst wie der Abmeldelink über `abmeldungAnwenden` mit
+  Quelle `brevo`), Sperrliste, Firma mit genau dieser Adresse (`aendereCrm`). **Hard-Bounce → `Kontakt.mailUnzustellbar`** (Systemzeile „… Adresse prüfen“,
+  „zugestellt“ hebt es auf): Kanal-Ampel Mail/Newsletter/Einladung höchstens gelb „Adresse unzustellbar … — Adresse prüfen“ (`hauptUnzustellbar`,
+  lib/crm/ruecklaeufer.ts), Kampagnen-Motor zählt die Adresse wie „ungültig“ (`ungueltigMitRuecklaeufern`, jeden Lauf neu abgeleitet, nie geschrieben).
+  Stufen je Mail (erster Tag je Stufe, höchstens 30 Mails je Kontakt, 365 Tage) im Bestand `brevo-rueckmeldungen` und an der Spur der Aktivität
+  (`mailEreignisAnhaengen`). Die Bestätigungsmail der Newsletter-Anmeldung zeigt „Mail kam nicht an“ (`mailZurueck`: hart/blockiert; verzögert = Soft-Bounce
+  nur als Hinweis; Zuordnung NUR über die message-id + Adresse, `ruecklaeuferAnwenden`). Nie gespeichert: Betreff, Links, Gerät, IP, Tags.
+  Akte: `GET /api/brevo/rueckmeldung/kontakt?id=&messageId=` (nur Tage und Stufen, Lese-Protokoll), „Mail vom …: zugestellt · geöffnet“ (`MailRueckmeldung.tsx`).
+- **Newsletter über Brevo** — EINE Empfänger-Regel `newsletterEmpfaenger` in `lib/brevo/newsletter-liste.ts`: Newsletter-Einwilligung mit vollem Nachweis
+  (`hatVolleNewsletterEinwilligung`), nie `ausgenommen` (Werbesperre/Art. 18), nie Sperrliste, nie Sammeladresse, gültige Adresse, ohne Doppelte.
+  „Empfänger abgleichen“ (`/api/brevo/newsletter/empfaenger`: GET Vorschau nur Zahlen, POST `abgleichen`) legt Aufträge `liste` (hinzu/runter) im Ausgang ab
+  (gebündelt, Budget, Backoff; Bestand `brevo-newsletter-liste`, ≤ 4.000); der Takt nimmt nur herunter (Abgemeldete, Gesperrte, Eingeschränkte) und nur
+  Adressen, die MAKE OS gesetzt hat. Versand (`lib/brevo/newsletter-versand-server.ts`, Route `/api/brevo/newsletter` Aktionen `test` · `versand-lage` ·
+  `senden`): nur mit Schalter „Newsletter über Brevo versenden“ (`newsletterVersand`, Vorgabe aus, Brevo-Karte, nur Inhaber), Test-Mail NUR an die eigene
+  Konto-Adresse, „Jetzt versenden“ nur bei Kampagnen-Entwurf, Abgleich ≤ 24 h (`listeBereit`), Entwurf passt zur Ausgabe (`entwurfStand`), bestätigte
+  Empfängerzahl und `anfrageId` (`einmalig`); nie `scheduledAt`, nie aus Takt/ZOE/Werkstatt. Danach Kennzahlen stündlich 7 Tage (`newsletterKennzahlenImTakt`,
+  nur Zahlen an der Ausgabe `brevoEntwurf.kennzahlen`). Oberfläche Marketing › Newsletter (`NewsletterVersand.tsx`), Entwurf-Knopf auch ohne „CRM in Brevo“.
+- **Ausgang ohne „CRM in Brevo“** (369bc051): `eingang` und `ergebnis` (Paket E) laufen mit ihrem eigenen Schalter auch, wenn MAKE OS das CRM führt; nur
+  `fulfillment` (Notiz/Stufe am Brevo-Deal) braucht weiter `crmQuelle === 'brevo'`.
+- **Kontakte & Deals fürs Team** (Modul `crm` in `lib/zugang/freigabe.ts`, EINE Filterstelle `lib/crm/team-sicht.ts`, EINE Route `/api/team/crm`, Seite
+  `/os/team/kontakte`): nur operative Konten mit dem Modul; sichtbar Deals/Mandate der freigegebenen Business-Gesellschaften (ohne Wert, Historie,
+  Qualifizierung, Honorar), deren Kontakte und Firmen sowie eigene Kontakte (`besitzer`), nie Art. 18, ohne Einwilligungen/Zahlung/Lead-Felder/fremde
+  private Notiz; Aktivitäten und Follow-ups nur mit sichtbarem Bezug bzw. eigene. Schreiben nur Whitelist-Felder (`TEAM_KONTAKT_FELDER`,
+  `TEAM_DEAL_FELDER`) über die vorhandenen Wege; Werbesperre nur SETZEN (mit Grund), nie aufheben; neue Kontakte gehören der anlegenden Person; kein Löschen;
+  unsichtbar → 403. Nicht in der Vorgabe einer Team-Einladung (`TEAM_EINLADUNG_VORGABE` ohne `crm` — der Inhaber gibt es je Konto frei).
+- **ZOE und KI nie für Team-Konten** (`lib/zugang/operativ.ts`: `zoeGesperrtFuer`, `ohneTeamKonten`, `nurOhneZoe`; fail-closed — Konto nicht lesbar =
+  gesperrt): `/api/kimmi` (auch über den Dienstweg von Telegram/WhatsApp), `fuehreAus` (auch Freigabe aus dem Stapel), KI-Tor (`ki-gesperrt:team-konto`),
+  ZOE-WhatsApp-Eingang, Telegram-Eingang (nur der Sperr-Satz), Markttraktion-Takt/-Nachricht und Power Hour (`powerHourPersonen`). Systemlauf ohne Person:
+  nicht betroffen. Inhalte (Social, Marketing-Bestand, Newsletter — Liste `INHALTE_ROUTEN`) für Team-Konten 403 (`inhalteGesperrt`/`nurOhneInhalte`).
+- **Auch in diesem Stand, bisher nicht hier beschrieben** (Prüfung B1–B8 und Inhalte, 13.11.): Quelle „brevo“ nur mit Einrichtung UND Schalter (B1);
+  Listen nur mit benannter Newsletter-Liste, Anfragen-Liste ≠ Newsletter-Liste (B2); Grabsteine erledigter Abschluss-Aufträge (B3); Deal-Notizen idempotent
+  über die Marke `[MAKE OS <kennung>]` (B4); EIN Stundenbudget (30) für alle Schreibaufrufe an Brevo, Bestand `brevo-schreibbudget` (B5); unlesbare Bestände
+  → 503 mit Satz (B6); Netzwerken offline nach dem Umschalten 409 (B7); Ansprechpartner „Neuer Kunde“ nur Vorname, Nachname, E-Mail (B8); Newsletter
+  „Als Entwurf an Brevo“ (Kampagnen-Entwurf, nur volle Mitglieder) und Marketing unter Brevo als „Inhalte & Social“.
+- **Recht:** Speicher-Register `brevo-vorlagen` und `brevo-schreibbudget` (kein Personenbezug), `brevo-rueckmeldungen`, `brevo-rueckmeldung-eingang`,
+  `brevo-newsletter-liste` (mit Angaben); Art. 17 (`person-weitere.ts`: Eintrag der Kontakt-Kennung, wartende Ereignisse der Adresse, Newsletter-Liste →
+  `ausstehend` unter Fingerabdruck, der Takt nimmt sie in Brevo herunter), Art. 15 Bereich `brevo` (`vv-brevo`, `vv-brevo-rueckmeldungen`), VVT `vv-brevo`
+  erweitert (alte Fassungen gehoben) + neu `vv-brevo-rueckmeldungen` (nachgetragen, sobald Brevo eingerichtet ist), Empfänger `brevo` Zweck/Daten neu
+  (bleibt „zu prüfen“). HOI: Befund Rückmeldungen (gelb nach 7 Tagen ohne Ereignis bzw. Stau > 500, rot ab 20 abgelehnten Aufrufen).
+  Memo-Rauschen: Eingangs-Schlange und Zähler. Hinweis, keine Rechtsberatung.
+- **Tests:** `brevo-vorlagen`, `brevo-automatik`, `brevo-webhook` (Rückmeldungen), `brevo-ruecklaeufer`, `brevo-newsletter`, `brevo-newsletter-liste`,
+  `brevo-newsletter-versand`, `brevo-ausgang`, `brevo-pruefung`, `vor-upload-brevo` (Doppelklick, Budget, Team 403, Abmeldung sperrt den nächsten Versand),
+  `team-crm`, `team-inhalte`, `vor-upload-team-zoe`, `zoe-whatsapp-route`, `newsletter-anmeldung`.
+- **Einschalten (Kevin, nach Upload-Freigabe):**
+  1. Am Server `BREVO_SCHREIBEN=1` in die `.env` (dann `docker compose up -d`); `BREVO_WEBHOOK_TOKEN` setzt `deploy/brevo-verbinden.sh` (Paket C).
+  2. In Brevo zwei Webhooks — transaktional und Marketing — auf `https://<eure-Adresse>/api/brevo/rueckmeldung`, Anmeldung „Bearer token“ = derselbe
+     `BREVO_WEBHOOK_TOKEN`; Ereignisse zugestellt, geöffnet, geklickt, Soft-/Hard-Bounce, ungültige Adresse, blockiert, Spam, Abmeldung. Der HOI wird gelb,
+     wenn 7 Tage nichts kommt.
+  3. Vorlagen in Brevo mit Kürzel am Namensanfang anlegen und aktivieren → Marketing › Mail-Vorlagen › „Aus Brevo holen“.
+  4. Optional Automatik: `BREVO_AUTOMATIK=1`, Vorlagen `EINW-01` (Platzhalter `link`) und `TERMIN-01` (oder `BREVO_VORLAGE_DOI`/`BREVO_VORLAGE_TERMIN`).
+  5. Newsletter: Brevo-Karte › Zuordnungen › Newsletter-Liste wählen, Schalter „Newsletter über Brevo versenden“ an → Marketing › Newsletter › Empfänger
+     abgleichen → Entwurf an Brevo → Test-Mail → „Jetzt versenden“.
+  6. Team: je operativem Konto das Modul „Kontakte & Deals“ und die Gesellschaften setzen (Einstellungen › Konto › Haushalt).
+- **Annahmen** (im Code als „Annahme“ markiert): Bündel-Webhooks kommen als Array; der Bearer-Token kommt als `Authorization`-Kopf; `POST /smtp/email`
+  antwortet 201 mit `messageId` (fehlt sie, wird der Versand ohne Spur vermerkt); Vorschau liefert `html`/`subject`; `{{contact.X}}`/Abmeldelink füllt Brevo
+  selbst, ein fehlender Platzhalter ist kein Fehler; höchstens 150 Adressen je Listen-Anfrage, `failure` beim Hinzufügen = Kontakt fehlt (dann einzeln
+  `POST /contacts` mit `listIds`); `sendNow` mit leerem Körper; „Öffnungen“ = `uniqueViews` (nur Richtwert).
+- **Rückweg:** neue Bestände (`brevo-vorlagen`, `brevo-rueckmeldungen`, `brevo-rueckmeldung-eingang`, `brevo-newsletter-liste`, `brevo-schreibbudget`)
+  bleiben liegen; optionale Felder `Aktivitaet.brevo`, `Kontakt.mailUnzustellbar`, `NewsletterAnmeldung.mailBrevo`/`mailZurueck`,
+  `BrevoEinstellungen.newsletterVersand`, `Konto.freigabe.module` mit `crm`, Auftrags-Art `liste` im Ausgang — der alte Stand verwirft bzw. ignoriert sie
+  (Werbesperren aus Rückmeldungen bleiben normale Werbesperren). Vorher in Brevo die Rückmeldungs-Webhooks abschalten (der alte Stand antwortet 404) und
+  `BREVO_AUTOMATIK` aus der `.env` nehmen.
+- **Offen — entscheidet Kevin:**
+  - Team-Konten: Power Hour ist für sie aus; sie können keine Brevo-Mails senden (`/api/brevo/senden` + `/vorlagen` nur volle Mitglieder — im Code steht
+    „nach Merge mit der Team-CRM-Sicht freischalten“).
+  - Team-CRM bewusst eng: keine Beträge, Werbesperre nur setzen, Neues gehört der anlegenden Person — so lassen?
+  - Der Newsletter geht an die ganze Brevo-Liste (auch an Adressen, die nicht MAKE OS gesetzt hat) — die Rückfrage nennt die Zahl aus Brevo.
+  - `TERMIN-01` kann doppelt kommen, wenn ein Werkstatt-Schritt dieselbe Vorlage nach der Buchung vorschlägt und freigegeben wird.
+  - Verzögerte Zustellung (Soft-Bounce) als sichtbarer Hinweis an der Anmeldung — gewünscht?
+  - Rückläufer an Firmen-Adressen ohne Kontakt zählen nur als „ohne Kontakt“.
+  - Inbox-Sendeweg: Eintrag im Änderungsprotokoll prüfen.
+  - Paket C („Neuer Kunde: Projekt starten“) und Paket B hängen weiter an `crmQuelle === 'brevo'`, das sich in der Oberfläche nicht mehr einschalten lässt —
+    damit ruhen sie; abbauen oder behalten?
+  - `deploy/brevo-verbinden.sh` und `deploy/env.server.beispiel` nennen `BREVO_AUTOMATIK`, `BREVO_VORLAGE_DOI`/`_TERMIN` und die Rückmeldungs-Adresse
+    noch nicht.
+
 ## 13.11.2026 — Team-Freigaben: Teammitglieder sehen nur Freigegebenes (nur lokal — Branch `team-freigabe`, Basis `brevo`; „Was ist neu“ u-2026-11-13)
 
 Kevin: Teammitglieder sehen NUR, was für sie freigegeben ist (z. B. nur MAKE Innovation = `ug`). Nie: Finanzen, Markttraktion/CRM, Kontakte-Kartei
@@ -16,7 +125,8 @@ Kevin: Teammitglieder sehen NUR, was für sie freigegeben ist (z. B. nur MAKE In
   im Routen-Register wieder ausgegeben). Die Middleware liest `operativ`/`module` aus dem Stand-Dienstweg: API außerhalb → 403 `nichtFreigegeben`,
   Seite außerhalb → Umleitung auf die erste freigegebene Arbeitsfläche (`operativZiel`). **Neue Route = gesperrt**, bis sie in `OPERATIV_ROUTEN` steht.
   `/api/brevo/gewonnen` nur mit Modul Fulfillment (Karten ohne Betrag/Anschrift, „Projekt starten“ nur in freigegebener Gesellschaft); alle anderen
-  `/api/brevo*` gesperrt, `/api/brevo/webhook` unverändert offen (eigene Prüfung).
+  `/api/brevo*` gesperrt, `/api/brevo/webhook` unverändert offen (eigene Prüfung). (Seit 13.11. spät auch `/api/brevo/rueckmeldung` offen, eigene
+  Prüfung; ZOE/KI sind für Team-Konten auch über den Dienstweg gesperrt; Modul `crm` „Kontakte & Deals“ mit `/api/team/crm` — Abschnitt 13./14.11.)
 - **Zweite Schicht in den Routen** (`freigabeFuer`/`freigabeAus`, null für alle anderen Konten = bit-gleich): Aufgaben (`nurFreigegeben`: nur
   Projekte mit Person in `freigabe` und Space einer freigegebenen Gesellschaft bzw. `m-…`; Schreiben auf Fremdes 404/403, keine Projekte/Status/Vorlagen
   anlegen), Ziele (nur lesen, nur Business + freigegebene Einheit, ohne Mandat/Zielwert/Aufwand; Fokus leer), Meilensteine (nur Fortschritt/erledigt
@@ -25,7 +135,7 @@ Kevin: Teammitglieder sehen NUR, was für sie freigegeben ist (z. B. nur MAKE In
   Widgets der Module), Kopf/Leiste/Schnellsuche gefiltert, Schalter nur Business.
 - **Zweiter Faktor Pflicht** für operative Konten (`zweiFaktorPflichtOperativ`, Stand-Route `zfAb: 0`) — unabhängig von der Instanz-Einstellung.
 - **Oberfläche:** Haushalt-Zuordnung mit Knöpfen je Gesellschaft/Modul; Einladung „Als Teammitglied einladen“ (business + operativ, Vorgabe
-  `ug` + alle Module); Projektseite „Freigegeben für …“ (`ProjektFreigabe`, nur Inhaber/volles Mitglied); Fulfillment-Übersicht zeigt „Neuer Kunde“.
+  `ug` + alle Module — seit 13.11. spät ohne `crm`, `TEAM_EINLADUNG_VORGABE`); Projektseite „Freigegeben für …“ (`ProjektFreigabe`, nur Inhaber/volles Mitglied); Fulfillment-Übersicht zeigt „Neuer Kunde“.
 - **Achtung — Verhaltensänderung:** JEDES bestehende operative Konto (Rolle seit 05.11.) läuft jetzt über die Whitelist. Ohne gesetzte Freigabe
   sieht es nur Heute, Konto und „Was ist neu“, und es braucht den zweiten Faktor. Vor dem Upload für jedes operative Konto die Freigabe setzen
   und den zweiten Faktor einrichten lassen.
@@ -43,6 +153,7 @@ bleibt Paket C (unverändert).
 - **Schalter — alle müssen an sein, sonst geschieht nichts** (kein Bestand, kein Aufruf; bit-gleich, Test): Brevo eingerichtet, `BREVO_SCHREIBEN=1` am Server,
   „CRM in Brevo“ (`crmQuelle === 'brevo'`) und der Schalter der Automatik (Vorgabe aus; nur der Inhaber in der Brevo-Karte › Zuordnungen › „Automatik
   MAKE OS → Brevo“).
+  (Seit 13.11. spät, 369bc051: „CRM in Brevo“ gilt nur noch für `fulfillment`; `eingang` und `ergebnis` laufen ohne — Abschnitt 13./14.11.)
   1. **Formular/Check → Kontakt** (`eingang`): `POST /contacts` mit `updateEnabled: true` (Upsert über die Adresse). Liste je Formular-Art (Kontaktformular,
      Angebot anfordern, Website-Vorlagen/Bausteine, Check, Buchungsseite, Newsletter) — ohne Zuordnung die „Liste der Anfragen“, **nie die Newsletter-Liste**
      (der Server lehnt das als Formular-Liste ab). In die Newsletter-Liste kommt ein Kontakt NUR mit Newsletter-Einwilligung mit vollem Nachweis
@@ -80,7 +191,8 @@ bleibt Paket C (unverändert).
 Kevin 13.11.: „Das CRM läuft in Brevo, Projektmanagement und Fulfillment bleiben in MAKE OS.“ Ein in Brevo gewonnener Deal wird hier zur Karte
 „Neuer Kunde: Projekt starten“ — erst der Klick legt Firma, Kontakt, Mandat, Liquiplan-Posten, Fulfillment-Fall und Projekt an. **Nur, solange der
 Schalter „CRM in Brevo“ an ist** (`crmQuelle === 'brevo'`) und eine Stufe die Bedeutung „gewonnen“ trägt (Zuordnung in der Brevo-Karte). Ohne beides
-passiert nichts (keine Anfrage an Brevo).
+passiert nichts (keine Anfrage an Brevo). (Seit 13.11. spät: „CRM in Brevo“ lässt sich in der Oberfläche nicht mehr einschalten — damit ruht dieses
+Paket; Abschnitt 13./14.11. › Offen.)
 
 - **Anstoß zweifach:** Webhook `POST /api/brevo/webhook` (Register-Klasse `offen`, `OFFEN_ERLAUBT`, Middleware nur dieser Pfad/POST): Kopf
   `Authorization: Bearer <BREVO_WEBHOOK_TOKEN>` (≥ 24 Zeichen, zeitkonstant), ohne Token/Schlüssel 404, Körper ≤ 64 KB (413), Fehlversuche gedrosselt,
@@ -151,7 +263,7 @@ setzen nur der Inhaber per Sitzung). Den Schalter liest NUR der Server (`lib/bre
 - **Tests:** `tests/brevo-markttraktion.test.ts`, `tests/brevo-heads.test.ts`; angepasst `werkzeuge`, `markttraktion-hub`.
 - **Nicht gebaut:** Demo-Werte „Beispiel“ für die Kennzahlen-Seite (optional).
 - **Einschalten (Kevin, nach Upload-Freigabe und Paket A eingerichtet):** Einstellungen › Verbindungen › Brevo › Zuordnungen speichern → „Jetzt abgleichen“ →
-  Schalter „CRM in Brevo“ an.
+  Schalter „CRM in Brevo“ an. (Seit 13.11. spät: entfällt — CRM bleibt in MAKE OS, der Schalter steht nur noch zum Ausschalten da; Abschnitt 13./14.11.)
 - **Rückweg:** neue Dateien, neue optionale Felder (`crmQuelle`, `BrevoAufbau.besitzer`) und Vorschläge der Art `kennzahl_verbessern` — der alte Stand lässt
   sie liegen. Zurück in MAKE OS = Schalter aus: alle Seiten, Wege und Head-Modi sind sofort wieder da; Kontakte, Deals, Angebote, Netzwerken-Daten wurden nie
   gelöscht. Angelegte Maßnahmen bleiben normale Aufgaben/Ziele/Meilensteine.

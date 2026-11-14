@@ -2749,6 +2749,35 @@ Kevin 31.10.: Firmen fürs Sales-Profil finden (Deutschland, nur öffentliche ko
   Vertriebsstellen, Ansprechpartner nur wie selbst veröffentlicht mit Quelle, Mail zustellbar, Presse) — Rollen statt Personen; LinkedIn/Instagram
   nie auslesen (nur Links; Daten nur über Exporte aus dem eigenen Konto).
 
+## Brevo — nur Versand, CRM bleibt in MAKE OS (13./14.11., Branch `brevo`, nur lokal; UPDATES.md)
+Kevin 13.11. spät: „CRM bleibt in MAKE OS, Brevo nur noch als Versand.“ Kontakte, Deals, Follow-ups führt die Markttraktion; Brevo verschickt und meldet zurück.
+- **„CRM in Brevo“ (`crmQuelle`) nicht wieder einbauen:** die Brevo-Karte zeigt den Schalter nur, solange er an steht (zum Ausschalten). Der Ausgang
+  (lib/brevo/ausgang-server.ts) bindet nur `fulfillment` an `crmQuelle === 'brevo'`; `eingang`/`ergebnis` laufen mit ihrem eigenen Schalter, Aufträge `liste` kommen nur aus dem Newsletter-Abgleich.
+- **Jeder Schreibaufruf an Brevo** nur über `brevoSchreiben` (Stundenbudget `brevo-schreibbudget`, `BREVO_SCHREIBEN=1`); nur lesende POSTs (Vorschau)
+  über `brevoLesenPost` + `LESE_POSTS`. Nie Mailtexte, Betreffe, Links, IP oder Gerät in Bestände oder Protokolle.
+- **Mail an EINE Person** nur über `vorlageSenden` (lib/brevo/senden-server.ts; Route `/api/brevo/senden`, `einmalig` + Riegel je Kontakt+Vorlage): Vorlage aus
+  `brevo-vorlagen` (Kürzel „GRUPPE-NR“, `kuerzelAus`), Anwalt-Vorlagen mit zweiter Bestätigung (`brauchtAnwaltBestaetigung`), Platzhalter `paramsPruefen`, Art. 18,
+  Werbesperre, Ampel rot → nie; danach EINE Aktivität `mail` mit Spur `Aktivitaet.brevo` (`BrevoMailSpur`). Neue Auslöser (Werkstatt `brevo.vorlage`, ZOE …)
+  legen nur einen Vorschlag ab — gesendet wird erst mit dem Klick über diesen Weg.
+- **Automatisch nur Selbst-Ausgelöstes** (lib/brevo/automatik.ts: `doi` = `EINW-01`, `termin` = `TERMIN-01`), nur mit `BREVO_AUTOMATIK=1` + `BREVO_SCHREIBEN=1`
+  (`automatikAn`), Vorlagen umstellbar über `BREVO_VORLAGE_DOI`/`BREVO_VORLAGE_TERMIN`. Ohne Schalter bit-gleich der alte Weg (Postfach). Keine weitere Art ohne
+  Kevins Wort.
+- **Rückmeldungen** nur über `POST /api/brevo/rueckmeldung` (Register `offen`, Middleware nur dieser Pfad; Token `BREVO_WEBHOOK_TOKEN` zeitkonstant, ohne 404,
+  falsch 401) → Schlange `brevo-rueckmeldung-eingang` → `rueckmeldungAnwenden` (rein, lib/brevo/rueckmeldung.ts). Spam/Abmeldung = Werbesperre an JEDEM Kontakt
+  der Adresse (Art. 18: nur das Sperrfeld); Hard-Bounce = `Kontakt.mailUnzustellbar` — Leser NUR über `hauptUnzustellbar` (lib/crm/ruecklaeufer.ts: Kanal-Ampel
+  höchstens gelb) bzw. `ungueltigMitRuecklaeufern` (Kampagnen-Motor); `proxy_open` zählt nie. Neue Ereignis-Art → `ereignisArt` + Test in `tests/brevo-webhook.test.ts`.
+- **Newsletter-Empfänger an EINER Stelle:** `newsletterEmpfaenger` in lib/brevo/newsletter-liste.ts (volle Einwilligung, nie `ausgenommen`, nie Sperrliste/Sammeladresse)
+  — nicht verwechseln mit dem gleichnamigen `newsletterEmpfaenger` in lib/crm/marketing.ts (Ampel grün, CSV/ZOE/Heads). Liste in Brevo nur über den Abgleich
+  (Ausgangs-Art `liste`; der Takt nimmt nur herunter und nur Adressen, die MAKE OS gesetzt hat). Versand nur `newsletterSenden` (Schalter `newsletterVersand`,
+  Abgleich ≤ 24 h, Entwurf passt, bestätigte Empfängerzahl, `anfrageId`; Test-Mail nur an die eigene Konto-Adresse) — nie aus Takt, ZOE oder Werkstatt, nie `scheduledAt`.
+- **Team-Konten (operativ):** Kontakte & Deals NUR über Modul `crm` → `/api/team/crm` → Filter `lib/crm/team-sicht.ts` (`crmFuerTeam`, Whitelist `TEAM_KONTAKT_FELDER`/
+  `TEAM_DEAL_FELDER`, keine Beträge, Werbesperre nur setzen, kein Löschen); nicht in `TEAM_EINLADUNG_VORGABE`. ZOE/KI nie für Team-Konten: `zoeGesperrtFuer`
+  (lib/zugang/operativ.ts, fail-closed) in kimmi, `fuehreAus`, KI-Tor (`ki-gesperrt:team-konto`), WhatsApp-/Telegram-Eingang, Markttraktion-Takt, Power Hour —
+  neue ZOE-/KI-Eingänge mit Person rufen es ebenso. Inhalte (`INHALTE_ROUTEN`, `nurOhneInhalte`) für Team-Konten 403; neue Inhalte-Route dort eintragen.
+- **Recht:** neue Brevo-Bestände ins Speicher-Register, Art. 17 in `person-weitere.ts` (Rückmeldungen, Eingang, Newsletter-Liste), Art. 15 Bereich `brevo`, VVT `vv-brevo` +
+  `vv-brevo-rueckmeldungen` (neue Fassung → alte in `ALTE_FASSUNGEN`). Annahmen zu Brevo im Code-Kopf als „Annahme“ markieren, Quellen = offizielle Doku.
+- Tests: `tests/brevo-*.test.ts`, `vor-upload-brevo`, `team-crm`, `team-inhalte`, `vor-upload-team-zoe`.
+
 ## Inbox 2 — EINE Inbox für alle Postfächer (06./07.10., nur lokal, Branch `inbox-2`; Konzept `INBOX_KONZEPT.md` mit Abschnitt 12, UPDATES.md)
 Kevin 06.10.: „Die Inbox braucht ein Upgrade … dann müssen wir nur daraus alles ableiten können, schnell was passiert“ — „ZOE macht alles nur als Vorschlag“.
 - **Postfach-Register je Person** (`lib/postfach/register.ts`, Bestand `postfaecher--<person>`; Typen `lib/postfach/typen.ts`): Quelle `gmail` (Eintrag `gmail`,
