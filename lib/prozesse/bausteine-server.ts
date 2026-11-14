@@ -209,6 +209,32 @@ export async function wirkungUebernehmen(person: string, w: VorschlagWirkung, o:
  * der Lauf geht weiter (Grund am Schritt); Vorlage fehlt/inaktiv, Brevo aus, „Anwalt“ im Namen → Freigabe + „von Hand“ (aus der Akte senden, dort mit Haken).
  * Gesendet wird hier NIE.
  */
+/** Wie weit zurück eine Mail mit derselben Termin-Vorlage an derselben Person als „schon gesendet“ zählt, wenn keine Buchung dazu passt. */
+export const TERMIN_DOPPELT_TAGE = 14;
+
+/**
+ * Ging die Termin-Bestätigung an diese Person schon (automatisch) raus? (14.11., Kevin: „nicht doppelt“) — nur für die Vorlage der Automatik
+ * (`automatikKuerzel('termin')`, Vorgabe TERMIN-01). Ja, wenn
+ *  · zur jüngsten bestätigten Buchung der Person der Automatik-Lauf gemerkt ist (gesendet ODER unklar, ob raus — `einmalig` 'brevo-automatik'
+ *    `auto-termin-<buchung>`, auch „läuft gerade“), oder
+ *  · die Akte eine Mail mit genau dieser Vorlage trägt — seit der Freigabe dieser Buchung bzw. ohne Buchung in den letzten TERMIN_DOPPELT_TAGE Tagen.
+ * Wirft nie: ein Lesefehler zählt als „unklar“ = schon raus (lieber einmal von Hand nachsehen als doppelt senden).
+ */
+export async function terminSchonRaus(v: { id: number; kuerzel?: string | null }, k: Pick<Kontakt, 'id' | 'aktivitaeten'>, jetzt = new Date()): Promise<boolean> {
+  const { automatikKuerzel } = await import('@/lib/brevo/automatik');
+  if (!v.kuerzel || v.kuerzel.toUpperCase() !== automatikKuerzel('termin').toUpperCase()) return false;
+  try {
+    const [{ ladeBuchungBestand }, { anfrageGemerkt }] = await Promise.all([import('@/lib/kalender/buchung-speicher'), import('@/lib/store/anfragen')]);
+    const b = (await ladeBuchungBestand(jetzt)).buchungen.filter(x => x.kontaktId === k.id && x.status === 'bestaetigt')
+      .sort((a, c) => ((a.entschiedenAm ?? a.statusAm) < (c.entschiedenAm ?? c.statusAm) ? 1 : -1))[0];
+    if (b && await anfrageGemerkt('brevo-automatik', `auto-termin-${b.id}`, jetzt.getTime())) return true;
+    const ab = b ? (b.entschiedenAm ?? b.statusAm) : new Date(jetzt.getTime() - TERMIN_DOPPELT_TAGE * 86_400_000).toISOString();
+    return (k.aktivitaeten ?? []).some(a => a.art === 'mail' && a.brevo?.vorlageId === v.id && a.am >= ab);
+  } catch {
+    return true;
+  }
+}
+
 async function brevoVorlegen(w: Extract<VorschlagWirkung, { art: 'brevo' }>): Promise<Vorlage> {
   const [{ ladeVorlagen }, { vorlageNachKuerzel, brauchtAnwaltBestaetigung }, { sendenPruefen }] = await Promise.all([
     import('@/lib/brevo/vorlagen-server'), import('@/lib/brevo/vorlagen'), import('@/lib/brevo/senden-server')]);
@@ -224,6 +250,8 @@ async function brevoVorlegen(w: Extract<VorschlagWirkung, { art: 'brevo' }>): Pr
     if (g.fehler.includes('keine gültige E-Mail')) return { art: 'weiter', grund: 'kein-empfaenger' };
     return { art: 'von-hand', nachher: `${g.fehler} Nach der Freigabe bitte von Hand senden.` };
   }
+  // Termin-Bestätigung (14.11.): ging sie für diese Buchung/Person schon automatisch raus (oder ist das unklar), wird sie nicht noch einmal vorgeschlagen.
+  if (await terminSchonRaus(v, g.kontakt)) return { art: 'weiter', grund: 'schon-erledigt' };
   const name = `${g.kontakt.vorname ?? ''} ${g.kontakt.nachname ?? ''}`.trim() || 'Kontakt';
   return {
     art: 'vorlegen', titel: `Mail über Brevo an ${name}: ${v.kuerzel ?? w.kuerzel}`.slice(0, 200),
@@ -240,6 +268,13 @@ async function brevoUebernehmen(person: string, w: Extract<VorschlagWirkung, { a
   // Wie die Route: senden vorerst nur volle Mitglieder (TODO nach Merge mit der Team-CRM-Sicht: operative Konten mit `darfKontaktSchreiben`).
   if (!(await kontoSichtLaden(person)).vollesMitglied) return { ok: false, status: 403, fehler: 'Mails aus Vorlagen senden vorerst nur volle Mitglieder des Haushalts — nichts gesendet.' };
   if (!w.vorlageId) return { ok: false, status: 409, fehler: 'Keine Vorlage gewählt — nichts gesendet.' };
+  // Zwischen Vorschlag und Freigabe kann die automatische Termin-Bestätigung raus sein (14.11.): dann nichts doppelt — der Vorschlag ist erledigt.
+  {
+    const [{ ladeVorlagen }, { kontakteFuerVerarbeitung }] = await Promise.all([import('@/lib/brevo/vorlagen-server'), import('@/lib/crm/verarbeitung')]);
+    const v = (await ladeVorlagen()).vorlagen.find(x => x.id === w.vorlageId);
+    const k = (await kontakteFuerVerarbeitung({ mitEingeschraenkten: true })).find(x => x.id === w.kontaktId);
+    if (v && k && await terminSchonRaus(v, k)) return { ok: true, text: 'Die Termin-Bestätigung ging schon automatisch über Brevo raus — nichts doppelt gesendet.' };
+  }
   const r = await vorlageSenden({ person, kontaktId: w.kontaktId, vorlageId: w.vorlageId, anwaltBestaetigt: false });
   return r.ok ? { ok: true, text: `Mail „${r.betreff}“ über Brevo gesendet und in der Akte festgehalten.` } : { ok: false, status: status(r.status), fehler: r.fehler };
 }

@@ -5,7 +5,7 @@
 // merkt sich das Ergebnis 24 h und liefert es bei einer Wiederholung zurück, statt noch einmal zu schreiben.
 // Läuft dieselbe Anfrage gerade noch (Doppelklick), gibt es 409 — nie zwei Wirkungen.
 
-import { updateJson } from './local-db';
+import { loadJson, updateJson } from './local-db';
 
 export const ANFRAGEN_SPEICHER = 'anfragen-ergebnis';
 const HALTEN_MS = 24 * 3_600_000;
@@ -64,6 +64,16 @@ export async function einmalig<T>(art: string, anfrageId: unknown, fn: () => Pro
     return { anfragen: a };
   });
   return r;
+}
+
+/**
+ * Nur lesen (14.11.): ist für (art, anfrageId) eine Wirkung gemerkt ('fertig') oder läuft sie gerade ('laeuft')? Sonst null (auch nach 24 h).
+ * Für Stellen, die wissen müssen, ob ein `einmalig`-Lauf schon gewirkt hat (z. B. die automatische Termin-Bestätigung), ohne ihn auszulösen.
+ */
+export async function anfrageGemerkt(art: string, anfrageId: string, jetzt = Date.now()): Promise<'fertig' | 'laeuft' | null> {
+  const e = (await loadJson<Speicher>(ANFRAGEN_SPEICHER))?.anfragen?.[`${art}:${anfrageId}`];
+  if (!e || !(jetzt - Date.parse(e.zeit) < HALTEN_MS)) return null;
+  return e.status === 'fertig' || jetzt - Date.parse(e.zeit) < LAEUFT_HOECHSTENS_MS ? e.status : null;
 }
 
 /** Konto löschen (Art. 17, Sicherheitsprüfung 09.10.): gemerkte Antworten der Person sofort entfernen — nicht erst nach 24 h. Liefert die Zahl. */
