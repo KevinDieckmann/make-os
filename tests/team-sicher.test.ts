@@ -2,6 +2,10 @@
 // Sicht X (Team-Konto mit Freigabe `ug`) bekommt nichts aus Y (andere Gesellschaft, Kartei außerhalb der Freigabe) — auch nicht über Umwege:
 //   (1) „Projekt starten“ verknüpft nur innerhalb der Freigabe; ein Treffer außerhalb → 409 ohne Namen, nichts angelegt, Glocke an die Inhaber
 //   (2) ein Team-Start schreibt nie in den Liquiplan — die Inhaber bekommen „Liquiplan-Eintrag … prüfen“ (ohne Betrag)
+//   (8) geteilte Kontakte: kein nächster Schritt, keine Notiz in der Sicht; eine Team-Aktivität überschreibt sie am Kontakt nicht (eigenes Follow-up)
+//   (7) Rückläufer und letzte Brevo-Stufe stehen in der Team-Sicht
+//   (4) zweiter Deal: ein offener Deal außerhalb der Sicht wird nie genannt — der Deal entsteht, die Inhaber bekommen eine neutrale Glocke
+//   (5) weitergereichte Rückmeldungen nennen nie Namen außerhalb der Freigabe
 // Eigener Datenordner, erfundene Werte, kein Netz.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { promises as fs } from 'fs';
@@ -168,5 +172,116 @@ describe('(1)(2) „Projekt starten“ durch ein Team-Konto', () => {
     const korb = [{ id: 'f-k', name: 'TS Korb GmbH', rolle: 'interessent', angelegt: T0, geaendert: T0, geloeschtAm: T0 }] as never[];
     expect(teamStartKonflikt({ firmaName: 'TS Korb GmbH' }, korb, [], leer, '2026-11-14', T0)).toBe('firma');
     expect(teamStartKonflikt({ firmaName: 'TS Ganz Neu GmbH' }, korb, [], leer, '2026-11-14', T0)).toBeNull();
+  });
+});
+
+describe('(8)(7) geteilte Kontakte und Brevo-Stand in der Team-Sicht', () => {
+  const NOTIZ = 'TS-NOTIZ-DER-BEZIEHUNG';
+  const SCHRITT = 'TS-SCHRITT-DER-BEZIEHUNG';
+  beforeAll(async () => {
+    // c-gt hängt an einem ug-Deal (sichtbar) UND an einem kdv-Deal (nicht sichtbar) → geteilt.
+    await db.updateJson<{ chancen: { id: string; kontaktIds: string[] }[] }>('crm', cur => {
+      for (const c of cur!.chancen) if (c.id === 'ch-ug' || c.id === 'ch-kdv') c.kontaktIds = [...c.kontaktIds, 'c-gt'];
+      return cur!;
+    });
+    await db.updateJson<{ kontakte: Record<string, unknown>[] }>('kontakte', cur => {
+      cur!.kontakte.push({
+        id: 'c-gt', vorname: 'Gerda', nachname: 'Geteilt', email: 'c-gt@example.invalid', firmaId: 'f-ug', besitzer: 'inhaberin', stufe: 'gespraech',
+        notiz: NOTIZ, naechsterSchritt: { text: SCHRITT, datum: '2026-12-20' }, wiedervorlage: '2026-12-21',
+        mailUnzustellbar: [{ adresse: 'c-gt@example.invalid', seit: '2026-11-10' }],
+        aktivitaeten: [{ am: '2026-11-09T10:00:00.000Z', art: 'mail', text: 'Mail über Vorlage', von: 'inhaberin', bezug: 'ch-ug',
+          brevo: { messageId: '<ts-1@brevo>', vorlageId: 7, ereignisse: [{ art: 'zugestellt', am: '2026-11-09T10:01:00.000Z' }, { art: 'bounce', am: '2026-11-10T08:00:00.000Z' }] } }],
+        importiertAm: '2026-09-01', geaendertAm: '2026-09-01',
+      });
+      return cur!;
+    });
+  });
+  const sicht = async () => {
+    const r = await rufe('team/crm', 'GET', 'team');
+    expect(r.status).toBe(200);
+    return r.json() as { kontakte: { id: string; geteilt?: boolean; naechsterSchritt?: unknown; notiz?: unknown; wiedervorlage?: unknown; mailUnzustellbar?: string; letzteMail?: { stufe: string } }[]; powerHour?: unknown };
+  };
+
+  it('Sicht: geteilter Kontakt ohne nächsten Schritt, Wiedervorlage und Notiz — mit Rückläufer und letzter Mail-Stufe', async () => {
+    const s = await sicht();
+    const k = s.kontakte.find(x => x.id === 'c-gt')!;
+    expect(k.geteilt).toBe(true);
+    expect(k.naechsterSchritt).toBeUndefined();
+    expect(k.wiedervorlage).toBeUndefined();
+    expect(k.notiz).toBeUndefined();
+    expect(k.mailUnzustellbar).toBe('2026-11-10');
+    expect(k.letzteMail?.stufe).toBe('bounce');
+    const roh = JSON.stringify(s);
+    expect(roh).not.toContain(NOTIZ);
+    expect(roh).not.toContain(SCHRITT);
+  });
+
+  it('Aktivität mit nächstem Schritt am geteilten Kontakt: Kontakt unverändert, stattdessen ein Follow-up des Team-Kontos', async () => {
+    const r = await rufe('team/crm', 'POST', 'team', { aktion: 'aktivitaet', id: 'c-gt', art: 'notiz', text: 'Kurz gesprochen', naechster: { text: 'Unterlagen schicken', datum: '2026-12-05' }, wiedervorlage: '2026-12-06' });
+    expect(r.status).toBe(200);
+    expect(r.json().hinweis).toMatch(/Follow-up/);
+    const k = ((await db.loadJson<{ kontakte: { id: string; naechsterSchritt?: { text: string }; wiedervorlage?: string; aktivitaeten?: { text?: string }[] }[] }>('kontakte'))!.kontakte).find(x => x.id === 'c-gt')!;
+    expect(k.naechsterSchritt?.text).toBe(SCHRITT);
+    expect(k.wiedervorlage).toBe('2026-12-21');
+    expect((k.aktivitaeten ?? []).some(a => a.text === 'Kurz gesprochen')).toBe(true);
+    const fu = ((await db.loadJson<{ followups?: { kontaktId?: string; text: string; faellig: string; zustaendig?: string }[] }>('crm'))!.followups ?? []).find(f => f.kontaktId === 'c-gt' && f.text === 'Unterlagen schicken');
+    expect(fu?.faellig).toBe('2026-12-05');
+    expect(fu?.zustaendig).toBe('team');
+  });
+
+  it('Gegenprobe: an einem nicht geteilten Kontakt setzt die Aktivität den nächsten Schritt wie bisher', async () => {
+    const r = await rufe('team/crm', 'POST', 'team', { aktion: 'aktivitaet', id: 'c-ug', art: 'notiz', text: 'Kurz notiert', naechster: { text: 'TS Rückruf', datum: '2026-12-07' } });
+    expect(r.status).toBe(200);
+    const k = ((await db.loadJson<{ kontakte: { id: string; naechsterSchritt?: { text: string } }[] }>('kontakte'))!.kontakte).find(x => x.id === 'c-ug')!;
+    expect(k.naechsterSchritt?.text).toBe('TS Rückruf');
+  });
+});
+
+describe('(4)(5) zweiter Deal und weitergereichte Texte', () => {
+  beforeAll(async () => {
+    // c-nur gehört dem Team-Konto (sichtbar) und hängt NUR an einem offenen kdv-Deal (außerhalb der Sicht).
+    await db.updateJson<{ chancen: Record<string, unknown>[] }>('crm', cur => {
+      const vorlage = cur!.chancen.find(c => c.id === 'ch-kdv')!;
+      cur!.chancen.push({ ...vorlage, id: 'ch-kdv2', titel: `${GEHEIM.dealKdv} ZWEI`, kontaktIds: ['c-nur'], firmaId: undefined });
+      (cur as unknown as { firmen: Record<string, unknown>[] }).firmen.push({ id: 'f-fremd2', name: 'TS-FREMDFIRMA-NUR-KDV GmbH', rolle: 'interessent', angelegt: T0, geaendert: T0 });
+      return cur!;
+    });
+    await db.updateJson<{ kontakte: Record<string, unknown>[] }>('kontakte', cur => {
+      cur!.kontakte.push({ id: 'c-nur', vorname: 'Nina', nachname: 'Nurteam', email: 'c-nur@example.invalid', besitzer: 'team', stufe: 'gespraech', aktivitaeten: [], importiertAm: '2026-09-01', geaendertAm: '2026-09-01' });
+      return cur!;
+    });
+  });
+
+  it('(4) offener Deal nur außerhalb der Sicht: Deal entsteht, Antwort ohne fremden Titel, Glocke an die Inhaber ohne Namen', async () => {
+    const r = await rufe('team/crm', 'POST', 'team', { aktion: 'deal-neu', gesellschaft: 'ug', kontaktIds: ['c-nur'], titel: 'TS Neuer Deal', schritt: { text: 'Termin', datum: '2026-12-10' } });
+    expect(r.status).toBe(200);
+    expect(r.text).not.toContain(GEHEIM.dealKdv);
+    expect(r.text).not.toMatch(/offener Deal/);
+    const id = r.json().id as string;
+    const crm = (await db.loadJson<{ chancen: { id: string; gesellschaft: string }[] }>('crm'))!;
+    expect(crm.chancen.find(c => c.id === id)?.gesellschaft).toBe('ug');
+    const g = (await meldungen('inhaberin')).find(x => x.art === 'team' && x.bezug?.id === `dz-${id}`);
+    expect(g?.titel).toMatch(/weiterer offener Deal/);
+    expect(JSON.stringify(g)).not.toContain(GEHEIM.dealKdv);
+  });
+
+  it('(4) offener Deal IN der Sicht: 409 mit seinem Titel wie bisher (Gegenprobe)', async () => {
+    const r = await rufe('team/crm', 'POST', 'team', { aktion: 'deal-neu', gesellschaft: 'ug', kontaktIds: ['c-ug'], schritt: { text: 'Termin', datum: '2026-12-10' } });
+    expect(r.status).toBe(409);
+    expect(r.json().offen?.id).toBe('ch-ug');
+    expect(r.text).not.toContain(GEHEIM.dealKdv);
+  });
+
+  it('(5) fremdeNamen kennt die Kartei außerhalb der Sicht (nicht die sichtbare) — ein Text damit wird neutral', async () => {
+    const { teamUmfang, fremdeNamen, ohneFremdeNamen, RUECKMELDUNG_NEUTRAL } = await import('@/lib/crm/team-sicht');
+    const crm = (await db.loadJson('crm')) as never;
+    const kartei = ((await db.loadJson<{ kontakte: never[] }>('kontakte'))!.kontakte);
+    const u = teamUmfang(crm, kartei, { gesellschaften: ['ug'] } as never, 'team');
+    const namen = fremdeNamen(crm, kartei, u);
+    const satz = `Es gibt schon einen offenen Deal: „${GEHEIM.dealKdv}“.`;
+    expect(ohneFremdeNamen(satz, namen)).toBe(RUECKMELDUNG_NEUTRAL);
+    expect(ohneFremdeNamen(`Diese Person heißt ${GEHEIM.kontaktKdvVor} ${GEHEIM.kontaktKdvNach}.`, namen)).toBe(RUECKMELDUNG_NEUTRAL);
+    expect(ohneFremdeNamen('Firma TS-Fremdfirma-nur-KDV schon vorhanden.', namen)).toBe(RUECKMELDUNG_NEUTRAL);
+    expect(ohneFremdeNamen('Gespeichert bei Frieda Frei (TS Firma Frei GmbH).', namen)).toBe('Gespeichert bei Frieda Frei (TS Firma Frei GmbH).');
   });
 });

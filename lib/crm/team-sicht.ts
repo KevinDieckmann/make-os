@@ -17,6 +17,10 @@ import type { CrmBestand, Chance, Mandat, Firma, FollowUp } from './typen';
 import type { Kontakt, Aktivitaet } from '@/lib/make-one/crm';
 import type { Freigabe } from '@/lib/zugang/freigabe';
 import { istBusinessGesellschaft, istRegisterKennung } from '@/lib/einheiten';
+import { hauptUnzustellbar } from './ruecklaeufer';
+import type { MailEreignis } from '@/lib/brevo/vorlagen';
+import { OFFENE_STUFEN } from './pipeline';
+import { dealZuFirma } from './firmen-bezug';
 
 type MitStand<T> = T & { stand?: string };
 
@@ -37,6 +41,10 @@ export interface TeamKontakt {
   wiedervorlage?: string; letzterKontakt?: string; notiz?: string; privatNotiz?: string; werbesperre?: boolean; eigen: boolean;
   /** Auch einer anderen, nicht freigegebenen Gesellschaft zugeordnet → Stammdaten nur lesen, Notizen/Aktivitäten ja (14.11.). */
   geteilt?: boolean;
+  /** Die Hauptadresse kam als unzustellbar zurück (Brevo-Rückläufer, `Kontakt.mailUnzustellbar`) — nur der Tag, nie weitere Adressen (14.11.). */
+  mailUnzustellbar?: string;
+  /** Letzte Stufe der jüngsten Brevo-Mail unter den SICHTBAREN Aktivitäten (zugestellt · geöffnet · geklickt · nicht zustellbar · abgemeldet). */
+  letzteMail?: { stufe: MailEreignis; am: string };
   aktivitaeten: TeamAktivitaet[]; stand?: string;
 }
 export interface TeamFollowUp {
@@ -95,6 +103,22 @@ export function teamUmfang(bestand: Pick<CrmBestand, 'chancen' | 'mandate'>, kar
 
 const mit = <T extends object>(o: T): T => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== '')) as T;
 
+/** Kontakt-Felder, die bei einem GETEILTEN Kontakt nie an das Team-Konto gehen (nächster Schritt, Wiedervorlage, Notiz — 14.11., Prüfung). */
+export const GETEILT_OHNE = ['naechsterSchritt', 'wiedervorlage', 'notiz'] as const;
+/** Die Felder aus `GETEILT_OHNE` — bei einem geteilten Kontakt leer, sonst wie gespeichert. */
+export function ohneGeteiltes(k: Pick<Kontakt, 'id' | 'naechsterSchritt' | 'wiedervorlage' | 'notiz'>, u: Pick<TeamUmfang, 'geteilt'>): Pick<Kontakt, 'naechsterSchritt' | 'wiedervorlage' | 'notiz'> {
+  return u.geteilt.has(k.id) ? {} : { naechsterSchritt: k.naechsterSchritt, wiedervorlage: k.wiedervorlage, notiz: k.notiz };
+}
+
+/** Jüngste Brevo-Mail (nach Versandzeit) und darin das letzte Ereignis — nur aus den übergebenen (sichtbaren) Aktivitäten. Rein. */
+export function letzteMailStufe(akt: readonly Pick<Aktivitaet, 'am' | 'brevo'>[]): { stufe: MailEreignis; am: string } | undefined {
+  const mails = akt.filter(a => a.brevo?.ereignisse?.length).sort((x, y) => (x.am < y.am ? 1 : x.am > y.am ? -1 : 0));
+  const e = mails[0]?.brevo?.ereignisse;
+  if (!e?.length) return undefined;
+  const letzt = [...e].sort((x, y) => (x.am < y.am ? 1 : x.am > y.am ? -1 : 0))[0];
+  return { stufe: letzt.art, am: letzt.am };
+}
+
 /** Darf das Team diese Aktivität sehen? Bezug Deal/Mandat sichtbar; sonst nur an eigenen Kontakten oder selbst geschrieben. */
 export function aktivitaetSichtbar(a: Aktivitaet, kontaktId: string, u: TeamUmfang, person: string): boolean {
   if (AKT_NIE.has(a.art)) return false;
@@ -138,19 +162,22 @@ export function crmFuerTeam(bestand: Pick<CrmBestand, 'chancen' | 'mandate' | 'f
     id: f.id, name: f.name, domain: f.domain, webseite: f.webseite, branche: f.branche, mitarbeiter: f.mitarbeiter, stadt: f.stadt, linkedin: f.linkedin,
     telefon: f.telefon, email: f.email, rechtsform: f.rechtsform, rolle: f.rolle, werbesperre: f.werbesperre ? true : undefined, notiz: f.notiz, stand: f.stand,
   }));
-  const kontakte: TeamKontakt[] = kartei.filter(k => u.kontakte.has(k.id)).map(k => mit({
+  const kontakte: TeamKontakt[] = kartei.filter(k => u.kontakte.has(k.id)).map(k => { const sichtbareAkt = (k.aktivitaeten ?? []).filter(a => aktivitaetSichtbar(a, k.id, u, person)); return mit({
     id: k.id, vorname: k.vorname, nachname: k.nachname, anrede: k.anrede, email: k.email, telefon: k.telefon, sms: k.sms, position: k.position, linkedin: k.linkedin,
     firma: k.firmaId && !u.firmen.has(k.firmaId) ? undefined : k.firma, firmaId: k.firmaId && u.firmen.has(k.firmaId) ? k.firmaId : undefined,
-    besitzer: k.besitzer, phase: k.phase, stufe: k.stufe, naechsterSchritt: k.naechsterSchritt, wiedervorlage: k.wiedervorlage, letzterKontakt: k.letzterKontakt,
-    notiz: k.notiz,
+    besitzer: k.besitzer, phase: k.phase, stufe: k.stufe, letzterKontakt: k.letzterKontakt,
+    // Geteilter Kontakt (auch an einer nicht freigegebenen Gesellschaft, 14.11. Prüfung): nächster Schritt, Wiedervorlage und Notiz am Kontakt
+    // gehören der ganzen Beziehung — sie können die andere Gesellschaft betreffen und gehen nie an das Team-Konto (`ohneGeteiltes`).
+    ...ohneGeteiltes(k, u),
     // Private Notiz NUR, wenn ausdrücklich diese Person sie schrieb (Altbestand ohne Verfasser gehört nie dem Team).
     privatNotiz: k.privatNotiz && k.privatNotizVon === person ? k.privatNotiz : undefined,
     werbesperre: k.werbesperre ? true : undefined, eigen: u.eigene.has(k.id), geteilt: u.geteilt.has(k.id) ? true : undefined,
-    aktivitaeten: (k.aktivitaeten ?? []).filter(a => aktivitaetSichtbar(a, k.id, u, person)).map(a => mit({
+    mailUnzustellbar: hauptUnzustellbar(k)?.seit, letzteMail: letzteMailStufe(sichtbareAkt),
+    aktivitaeten: sichtbareAkt.map(a => mit({
       am: a.am, art: a.art, text: a.text, von: a.von, ergebnis: a.ergebnis, bezug: a.bezug, wann: a.wann, ort: a.ort, anlass: a.anlass,
     })),
     stand: k.stand,
-  }) as TeamKontakt);
+  }) as TeamKontakt; });
   const followups: TeamFollowUp[] = ((bestand.followups ?? []) as MitStand<FollowUp>[]).filter(f => followupSichtbar(f, u, person)).map(f => mit({
     id: f.id, bezug: f.bezug, kontaktId: f.kontaktId, art: f.art, text: f.text, faellig: f.faellig, uhrzeit: f.uhrzeit, zustaendig: f.zustaendig, status: f.status,
     ergebnis: f.ergebnis, notiz: f.notiz, erledigtAm: f.erledigtAm, angelegt: f.angelegt, stand: f.stand,
@@ -224,4 +251,43 @@ export function darfFollowupAnlegen(u: TeamUmfang, bezug: unknown, kontaktId: un
   if (!sicht || !sicht.has(b.id)) return NEIN(NICHT_SICHTBAR);
   if (kontaktId !== undefined && kontaktId !== null && kontaktId !== '' && (typeof kontaktId !== 'string' || !u.kontakte.has(kontaktId))) return NEIN(NICHT_SICHTBAR);
   return { ok: true };
+}
+
+// ─── Zweiter offener Deal (14.11., Befund deal-neu) ──────────────────────────────────────────────────────────────────────────────────────────
+// `dealAnlegen` lehnt einen zweiten offenen Deal an derselben Firma bzw. Person ab — für ein Team-Konto verriete schon diese Ablehnung einen Deal
+// außerhalb seiner Freigabe. Regel: nur offene Deals IN der Sicht zählen als „schon offen“ (409 mit Titel, wie bisher); liegt der offene Deal nur
+// außerhalb, entsteht der neue Deal trotzdem (nichts verraten, Arbeit nicht blockiert) und die Inhaber bekommen eine neutrale Glocke.
+
+/** Offene Deals an der Firma (bzw. den Personen) des geplanten Deals — getrennt nach sichtbar und außerhalb der Sicht. Rein. */
+export function offeneDealsDaneben(e: { kontaktIds: readonly string[]; firmaId?: string }, bestand: Pick<CrmBestand, 'chancen' | 'firmen'>, kartei: readonly Pick<Kontakt, 'id' | 'firmaId'>[], u: Pick<TeamUmfang, 'deals'>): { sichtbar?: { id: string; titel: string }; fremd: number } {
+  const firmen = bestand.firmen ?? [];
+  const personen = e.kontaktIds.map(id => kartei.find(k => k.id === id)).filter((k): k is Pick<Kontakt, 'id' | 'firmaId'> => !!k);
+  const firmaId = e.firmaId && firmen.some(f => f.id === e.firmaId) ? e.firmaId : personen.map(k => k.firmaId).find(id => id && firmen.some(f => f.id === id));
+  const firma = firmaId ? firmen.find(f => f.id === firmaId) : undefined;
+  const offen = (bestand.chancen ?? []).filter(c => OFFENE_STUFEN.includes(c.stufe) && ((firma && dealZuFirma(c, firma)) || (c.kontaktIds ?? []).some(id => e.kontaktIds.includes(id))));
+  const sichtbar = offen.find(c => u.deals.has(c.id));
+  return { ...(sichtbar ? { sichtbar: { id: sichtbar.id, titel: sichtbar.titel } } : {}), fremd: offen.filter(c => !u.deals.has(c.id)).length };
+}
+
+// ─── Weitergereichte Rückmeldungen (14.11., Befund nurRueckmeldung) ──────────────────────────────────────────────────────────────────────────
+// Die Team-Route reicht Fehler-, Hinweis- und Texte der allgemeinen Routen weiter. Diese kennen die GANZE Kartei — ein Satz wie „Es gibt schon
+// einen offenen Deal: „…““ oder ein Dubletten-Hinweis könnte Namen außerhalb der Freigabe tragen. Regel: jeder weitergereichte Text wird gegen
+// die Namen außerhalb der Sicht geprüft (Personen: voller Name, Nachname ab 4 Zeichen; Firmen; Deal-Titel); trifft einer → neutraler Satz.
+
+export const RUECKMELDUNG_NEUTRAL = 'Das ging so nicht — bitte neu laden oder die Inhaberin bzw. den Inhaber fragen.';
+
+/** Namen, die das Team-Konto nicht sehen darf (klein geschrieben, ohne Doppelte, mindestens 4 Zeichen). Rein. */
+export function fremdeNamen(bestand: Pick<CrmBestand, 'chancen' | 'firmen'>, kartei: readonly Pick<Kontakt, 'id' | 'vorname' | 'nachname'>[], u: Pick<TeamUmfang, 'kontakte' | 'firmen' | 'deals'>): string[] {
+  const aus = new Set<string>();
+  const nimm = (t: unknown) => { const x = typeof t === 'string' ? t.normalize('NFC').trim().toLowerCase() : ''; if (x.length >= 4) aus.add(x); };
+  for (const k of kartei) if (!u.kontakte.has(k.id)) { nimm(`${k.vorname ?? ''} ${k.nachname ?? ''}`); nimm(k.nachname); }
+  for (const f of bestand.firmen ?? []) if (!u.firmen.has(f.id)) { nimm(f.name); nimm(String(f.name ?? '').replace(/\s+(gmbh|ug|ag|kg|ohg|gbr|e\.?\s?k\.?|mbh)(\s.*)?$/i, '')); }
+  for (const c of bestand.chancen ?? []) if (!u.deals.has(c.id)) nimm(c.titel);
+  return Array.from(aus);
+}
+
+/** Text unverändert, wenn er keinen fremden Namen nennt — sonst der neutrale Satz. Rein. */
+export function ohneFremdeNamen(text: string, namen: readonly string[]): string {
+  const t = text.normalize('NFC').toLowerCase();
+  return namen.some(n => t.includes(n)) ? RUECKMELDUNG_NEUTRAL : text;
 }

@@ -10,6 +10,7 @@ import { STUFEN } from '@/lib/crm/pipeline';
 import type { TeamCrmSicht, TeamDeal, TeamKontakt, TeamFollowUp } from '@/lib/crm/team-sicht';
 import type { TeamPowerHourKarte } from '@/lib/crm/team-powerhour';
 import { VorlageSenden } from '../crm/kontakt/VorlageSenden';
+import { MAIL_EREIGNIS_NAME } from '@/lib/brevo/vorlagen';
 
 type Antwort = TeamCrmSicht & { ok: boolean; namen?: Record<string, string>; fehler?: string; powerHour?: TeamPowerHourKarte[]; brevoSenden?: boolean };
 type ReiterId = 'powerhour' | 'deals' | 'kontakte' | 'firmen' | 'followups';
@@ -20,6 +21,7 @@ const REITER: { id: ReiterId; label: string }[] = [
 ];
 const stufeName = (s: string) => STUFEN.find(x => x.id === s)?.label ?? s;
 const name = (k: Pick<TeamKontakt, 'vorname' | 'nachname'>) => `${k.vorname} ${k.nachname}`.trim() || 'Ohne Namen';
+const datumKurz = (iso: string) => { const t = iso.slice(0, 10).split('-'); return t.length === 3 ? `${t[2]}.${t[1]}.${t[0]}` : iso.slice(0, 10); };
 const heute = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' }).format(new Date());
 
 async function senden(body: Record<string, unknown>): Promise<Ergebnis> {
@@ -303,6 +305,9 @@ function KontaktDetail({ k, daten, zu, tue, oeffne, laden, melde }: { k: TeamKon
     <Karte>
       <Ueberschrift rechts={<Knopf leise onClick={zu}>Zurück</Knopf>}>{name(k)}</Ueberschrift>
       {k.werbesperre && <Hinweis art="achtung">Werbesperre — keine werbliche Ansprache.</Hinweis>}
+      {/* Brevo-Rückläufer und letzte Mail-Stufe (14.11.) — der Server liefert nur den Tag bzw. die Stufe aus sichtbaren Aktivitäten. */}
+      {k.mailUnzustellbar && <Hinweis art="achtung">E-Mail-Adresse kam am {datumKurz(k.mailUnzustellbar)} als unzustellbar zurück — bitte die Adresse prüfen lassen.</Hinweis>}
+      {k.letzteMail && <Zeile titel="Letzte Mail aus Brevo" rechts={<Chip farbe={k.letzteMail.stufe === 'bounce' || k.letzteMail.stufe === 'abgemeldet' ? LEUCHT.kritisch : LEUCHT.gut}>{MAIL_EREIGNIS_NAME[k.letzteMail.stufe]}</Chip>} unter={datumKurz(k.letzteMail.am)} />}
       {/* Geteilter Kontakt (auch an einer anderen Gesellschaft): der Server lehnt Stammdaten ab (403) — hier nur zur Anzeige. */}
       {k.geteilt && <Hinweis art="info">Dieser Kontakt gehört auch zu einer anderen Gesellschaft — die Stammdaten ändert die Inhaberin bzw. der Inhaber. Notizen und Aktivitäten kannst du festhalten.</Hinweis>}
       <form onSubmit={speichern}>

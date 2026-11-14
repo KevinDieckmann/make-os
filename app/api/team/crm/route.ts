@@ -29,7 +29,7 @@ import { ladeCrm, aendereCrm, wendeCrmAn, type CrmAnwendung } from '@/lib/crm/sp
 import { crmMitStand } from '@/lib/crm/crm-stand';
 import { kontakteFuerVerarbeitung } from '@/lib/crm/verarbeitung';
 import { aendereKontakte } from '@/lib/crm/kartei-schreiben';
-import { crmFuerTeam, teamUmfang, darfKontaktSchreiben, darfDealSchreiben, darfDealAnlegen, darfAktivitaet, darfFollowupAnlegen, followupSichtbar, teamGesellschaften, NICHT_SICHTBAR, type TeamUmfang } from '@/lib/crm/team-sicht';
+import { crmFuerTeam, teamUmfang, darfKontaktSchreiben, darfDealSchreiben, darfDealAnlegen, darfAktivitaet, darfFollowupAnlegen, followupSichtbar, teamGesellschaften, offeneDealsDaneben, fremdeNamen, ohneFremdeNamen, NICHT_SICHTBAR, type TeamUmfang } from '@/lib/crm/team-sicht';
 import { localDay } from '@/lib/zeit';
 import { teamPowerHour } from '@/lib/crm/team-powerhour';
 import { brevoKonfiguriert } from '@/lib/brevo/konfig';
@@ -106,13 +106,28 @@ async function weiter(req: Request, pfad: string, methode: 'POST' | 'PATCH', bod
   return { status: r.status, daten };
 }
 
+const GETEILT_FOLLOWUP = 'Festgehalten. Der nächste Schritt steht als dein Follow-up — am Kontakt selbst bleibt er, wie er war (geteilter Kontakt).';
+const GETEILT_FOLLOWUP_FEHLT = 'Festgehalten. Den nächsten Schritt bitte als Follow-up anlegen (am geteilten Kontakt wird er nicht gesetzt).';
+
+/** Nächster Schritt / Wiedervorlage an einem geteilten Kontakt → Text und Tag des eigenen Follow-ups (nie in der Vergangenheit). */
+function geteiltFollowup(naechster: { text?: unknown; datum?: unknown } | undefined, wiedervorlage: unknown, heute = localDay()): { text: string; faellig: string } | null {
+  const ntag = naechster ? tag(naechster.datum) : undefined;
+  const faellig = ntag ?? tag(wiedervorlage);
+  if (!faellig) return null;
+  const t = (naechster && ntag ? text(naechster.text, 300) : undefined) || 'Wiedervorlage';
+  return { text: t, faellig: faellig < heute ? heute : faellig };
+}
+
 /** Nur die Rückmeldung — nie Datensätze (Kontakt, Konflikt-Einträge, Kartei) aus der weitergereichten Antwort. */
-function nurRueckmeldung(w: { status: number; daten: Record<string, unknown> }): Response {
+// Jeder weitergereichte Text läuft durch `ohneFremdeNamen` (lib/crm/team-sicht.ts): nennt er einen Namen außerhalb der Freigabe → neutraler Satz.
+function nurRueckmeldung(w: { status: number; daten: Record<string, unknown> }, namen: readonly string[]): Response {
   const d = w.daten;
-  const fehler = typeof d.fehler === 'string' ? d.fehler : typeof d.error === 'string' ? d.error : undefined;
+  const sauber = (v: unknown) => (typeof v === 'string' ? ohneFremdeNamen(v, namen) : undefined);
+  const fehler = sauber(typeof d.fehler === 'string' ? d.fehler : d.error);
   const ok = w.status < 400 && d.ok !== false;
+  const hinweis = sauber(d.hinweis), textOk = sauber(d.text);
   return NextResponse.json({
-    ok, ...(fehler ? { fehler } : {}), ...(typeof d.hinweis === 'string' ? { hinweis: d.hinweis } : {}), ...(typeof d.text === 'string' ? { text: d.text } : {}),
+    ok, ...(fehler ? { fehler } : {}), ...(hinweis ? { hinweis } : {}), ...(textOk ? { text: textOk } : {}),
     ...(d.schonDa === true ? { schonDa: true } : {}), ...(d.neuLaden === true ? { neuLaden: true } : {}), ...(Array.isArray(d.konflikte) ? { konflikt: true } : {}),
   }, { status: w.status });
 }
@@ -125,7 +140,8 @@ export async function POST(req: Request) {
   let b: Record<string, unknown>;
   try { b = await jsonBegrenzt(req, 64 * 1024); } catch (e) { return jsonZuGross(e) ?? nein(400, 'Kein JSON.'); }
   const { person, f } = t;
-  const { crm, umfang: u } = await laden(person, f);
+  const { crm, kartei, umfang: u } = await laden(person, f);
+  const namen = fremdeNamen(crm, kartei, u);
 
   switch (b.aktion) {
     case 'kontakt-neu': return kontaktNeu(req, b, person, u, crm.firmen);
@@ -137,26 +153,38 @@ export async function POST(req: Request) {
       const fertig = { ...felder };
       if ('werbesperre' in fertig) fertig.werbesperre = { seit: localDay(), grund: String((felder.werbesperre as { grund: string }).grund).trim().slice(0, 300) };
       const { PATCH } = await import('@/app/api/state/kontakte/route');
-      return nurRueckmeldung(await weiter(req, '/api/state/kontakte', 'PATCH', { ops: [{ op: 'teil', id, felder: fertig, ...(typeof b.stand === 'string' ? { stand: b.stand } : {}) }] }, async () => ({ PATCH })));
+      return nurRueckmeldung(await weiter(req, '/api/state/kontakte', 'PATCH', { ops: [{ op: 'teil', id, felder: fertig, ...(typeof b.stand === 'string' ? { stand: b.stand } : {}) }] }, async () => ({ PATCH })), namen);
     }
     case 'deal-neu': {
       const e = { gesellschaft: b.gesellschaft, kontaktIds: b.kontaktIds, firmaId: b.firmaId || undefined };
       const p = darfDealAnlegen(u, e);
       if (!p.ok) return nein(p.status, p.fehler);
       const schritt = (b.schritt ?? {}) as Record<string, unknown>;
+      // Nur offene Deals IN der Sicht zählen als „schon offen“ (409 mit Titel). Ein offener Deal nur außerhalb wird nie genannt — der neue Deal
+      // entsteht trotzdem (eine Ablehnung verriete ihn) und die Inhaber bekommen eine neutrale Glocke (lib/crm/team-sicht.ts › offeneDealsDaneben).
+      const daneben = offeneDealsDaneben({ kontaktIds: Array.isArray(b.kontaktIds) ? (b.kontaktIds as string[]).filter(x => typeof x === 'string') : [], ...(typeof e.firmaId === 'string' ? { firmaId: e.firmaId } : {}) }, crm, kartei, u);
+      if (daneben.sichtbar && b.trotzdem !== true) {
+        return NextResponse.json({ ok: false, fehler: `Es gibt schon einen offenen Deal: „${daneben.sichtbar.titel}“. Lieber dort weiterarbeiten — oder bewusst einen zweiten anlegen.`, zweiter: true, offen: daneben.sichtbar }, { status: 409 });
+      }
       const { dealAnlegen } = await import('@/lib/crm/deal-anlegen');
       const r = await dealAnlegen({
         titel: text(b.titel, 160) || undefined, kontaktIds: (b.kontaktIds as string[]).slice(0, 20), ...(typeof e.firmaId === 'string' ? { firmaId: e.firmaId } : {}),
         art: typeof b.art === 'string' ? (b.art as never) : undefined, schritt: { text: text(schritt.text, 300), datum: tag(schritt.datum) },
         gesellschaft: e.gesellschaft as never, erwartetAm: tag(b.erwartetAm), notiz: text(b.notiz, 2000) || undefined, startWunsch: tag(b.startWunsch),
-        besitzer: person, trotzdem: b.trotzdem === true,
+        besitzer: person, trotzdem: b.trotzdem === true || daneben.fremd > 0,
       }, person, undefined, werAus(req));
       if (!r.ok) {
-        // Ein offener Deal AUSSERHALB der Sicht wird nie genannt (Titel, Kennung).
+        // Ein offener Deal AUSSERHALB der Sicht wird nie genannt (Titel, Kennung) — auch nicht, dass es ihn gibt (seit eben entstanden).
         const offenSichtbar = r.offen && u.deals.has(r.offen.id);
-        return NextResponse.json({ ok: false, fehler: r.offen && !offenSichtbar ? 'An dieser Firma läuft schon ein offener Deal. Bewusst einen zweiten anlegen?' : r.fehler, ...(r.offen ? { zweiter: true } : {}), ...(offenSichtbar ? { offen: r.offen } : {}) }, { status: r.status });
+        if (r.offen && !offenSichtbar) return nein(409, 'Wurde inzwischen geändert — bitte neu laden und noch einmal.');
+        return NextResponse.json({ ok: false, fehler: ohneFremdeNamen(r.fehler, namen), ...(offenSichtbar ? { zweiter: true, offen: r.offen } : {}) }, { status: r.status });
       }
-      return NextResponse.json({ ok: true, id: r.chance.id, text: r.text });
+      if (daneben.fremd > 0) {
+        const { anInhaber } = await import('@/lib/crm/team-inhaber');
+        const { WEG } = await import('@/lib/wege');
+        await anInhaber({ titel: 'Team-Konto hat einen Deal angelegt — an derselben Firma läuft schon ein weiterer offener Deal. Bitte abstimmen.', link: WEG.deal(r.chance.id), bezug: `dz-${r.chance.id}`, von: person });
+      }
+      return NextResponse.json({ ok: true, id: r.chance.id, text: ohneFremdeNamen(r.text, namen) });
     }
     case 'deal-teil': {
       const id = String(b.id ?? '');
@@ -180,14 +208,27 @@ export async function POST(req: Request) {
       const id = String(b.id ?? '');
       const p = darfAktivitaet(u, id, b.art, b.bezug);
       if (!p.ok) return nein(p.status, p.fehler);
-      const naechster = b.naechster && typeof b.naechster === 'object' ? b.naechster : undefined;
+      const naechster = b.naechster && typeof b.naechster === 'object' ? b.naechster as { text?: unknown; datum?: unknown } : undefined;
+      // Geteilter Kontakt (14.11.): nächster Schritt und Wiedervorlage AM KONTAKT gehören der ganzen Beziehung (auch Gesellschaften, die das
+      // Team-Konto nicht sieht) — die Aktivitäts-Route lässt sie stehen (`kontaktSchrittLassen`). Ein nächster Schritt geht nur an einen
+      // sichtbaren Deal (dessen Schritt); sonst wird er — wie eine Wiedervorlage — ein eigenes Follow-up des Team-Kontos.
+      const geteilt = u.geteilt.has(id);
+      const dealBezug = typeof b.bezug === 'string' && u.deals.has(b.bezug);
       const body = {
         id, art: b.art, text: text(b.text, 4000), ...(typeof b.ergebnis === 'string' ? { ergebnis: b.ergebnis } : {}), ...(typeof b.bezug === 'string' && b.bezug ? { bezug: b.bezug } : {}),
-        ...(naechster ? { naechster } : {}), ...(tag(b.wiedervorlage) ? { wiedervorlage: b.wiedervorlage } : {}), ...(typeof b.wann === 'string' ? { wann: b.wann } : {}),
+        ...(naechster && (!geteilt || dealBezug) ? { naechster } : {}), ...(!geteilt && tag(b.wiedervorlage) ? { wiedervorlage: b.wiedervorlage } : {}), ...(typeof b.wann === 'string' ? { wann: b.wann } : {}),
         ...(typeof b.ort === 'string' ? { ort: text(b.ort, 300) } : {}), ...(typeof b.anlass === 'string' ? { anlass: text(b.anlass, 300) } : {}),
+        ...(geteilt ? { kontaktSchrittLassen: true } : {}),
       };
       const { POST: AKT } = await import('@/app/api/crm/aktivitaet/route');
-      return nurRueckmeldung(await weiter(req, '/api/crm/aktivitaet', 'POST', body, async () => ({ POST: AKT })));
+      const w = await weiter(req, '/api/crm/aktivitaet', 'POST', body, async () => ({ POST: AKT }));
+      if (!geteilt || w.status >= 400 || w.daten.ok === false || w.daten.schonDa === true) return nurRueckmeldung(w, namen);
+      const fu = geteiltFollowup(naechster && !dealBezug ? naechster : undefined, b.wiedervorlage);
+      if (!fu) return nurRueckmeldung(w, namen);
+      const { POST: FU } = await import('@/app/api/crm/followup/route');
+      const f2 = await weiter(req, '/api/crm/followup', 'POST', { aktion: 'anlegen', bezug: { art: 'kontakt', id }, kontaktId: id, art: 'sonstig', text: fu.text, faellig: fu.faellig, zustaendig: person }, async () => ({ POST: FU }));
+      const ok = f2.status < 400 && f2.daten.ok !== false;
+      return NextResponse.json({ ok: true, hinweis: ok ? GETEILT_FOLLOWUP : GETEILT_FOLLOWUP_FEHLT }, { status: 200 });
     }
     case 'followup': {
       const was = b.was;
@@ -205,7 +246,7 @@ export async function POST(req: Request) {
             : { aktion: 'absagen', id };
       } else return nein(400, 'Unbekannte Follow-up-Aktion.');
       const { POST: FU } = await import('@/app/api/crm/followup/route');
-      return nurRueckmeldung(await weiter(req, '/api/crm/followup', 'POST', body, async () => ({ POST: FU })));
+      return nurRueckmeldung(await weiter(req, '/api/crm/followup', 'POST', body, async () => ({ POST: FU })), namen);
     }
     default:
       // Löschen, Zusammenführen, Export, Import, Datenschutz … gibt es für Team-Konten nicht (Whitelist).
