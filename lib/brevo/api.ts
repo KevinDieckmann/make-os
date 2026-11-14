@@ -169,6 +169,39 @@ export async function brevoSchreiben<T = unknown>(pfad: string, koerper: Record<
 }
 
 /**
+ * Einen Kontakt in Brevo LÖSCHEN (Art. 17, 14.11.2026, Sackgasse H2) — nur über den Ausgang (`loeschen`), nur mit `BREVO_SCHREIBEN=1` (sonst
+ * `null`, nichts gesendet). Bezeichner ist die Adresse: `DELETE /v3/contacts/{identifier}` ist belegt
+ * (https://developers.brevo.com/reference/deletecontact); dass die Adresse URL-kodiert mit `identifierType=email_id` gilt, ist eine ANNAHME
+ * nach der Doku des Kontakt-Endpunkts (Bezeichner „email_id | phone_id | contact_id | ext_id“) — ohne den Parameter nimmt Brevo eine Adresse
+ * ebenfalls als E-Mail. 404 (kennt Brevo nicht) = erledigt (`{ status: 404 }`). Dieselben Regeln wie `brevoSchreiben` (Host, Budget, Fehler).
+ */
+export async function brevoKontaktLoeschen(email: string, o: { zaehler?: Zaehler; env?: Umgebung } = {}): Promise<{ status: number } | null> {
+  if (!brevoSchreibenAn(o.env)) return null;
+  const k = brevoKonfig(o.env);
+  if (!k) throw new BrevoApiFehler('Brevo ist nicht eingerichtet.', 503);
+  const adresse = email.trim().toLowerCase();
+  if (!/^[^\s@/?#]{1,120}@[^\s@/?#]{1,120}$/.test(adresse)) throw new BrevoApiFehler('Ungültige Adresse.', 400);
+  const u = `${BREVO_API}/contacts/${encodeURIComponent(adresse)}?identifierType=email_id`;
+  if (!brevoHost(u)) throw new BrevoApiFehler('Unerwartete Adresse — Abbruch.', 502);
+  if (o.zaehler && o.zaehler.anfragen >= o.zaehler.budget) throw new BrevoBudgetErschoepft();
+  const platz = await schreibPlatzNehmen();
+  if (!platz.ok) throw new BrevoSchreibGrenze(platz.pauseSek);
+  if (o.zaehler) o.zaehler.anfragen++;
+  let r: Response;
+  try {
+    r = await fetchFn(u, { method: 'DELETE', redirect: 'error', signal: AbortSignal.timeout(25_000), headers: { 'api-key': k.apiKey, Accept: 'application/json' } });
+  } catch {
+    throw new BrevoApiFehler('Brevo ist gerade nicht erreichbar.', 504, true);
+  }
+  if (r.status === 404) return { status: 404 };
+  if (r.status === 429) throw new BrevoUeberlastet('Brevo bittet um Pause (429) — neuer Versuch später.', pauseSekunden(r.headers));
+  if (r.status === 401) throw new BrevoApiFehler('Brevo lehnt den API-Schlüssel ab (401).', 401, false, true);
+  if (r.status >= 500) throw new BrevoApiFehler(`Brevo meldet einen Fehler (${r.status}).`, r.status, true);
+  if (!r.ok) throw new BrevoApiFehler(`Brevo lehnt die Anfrage ab (${r.status}).`, r.status);
+  return { status: r.status };
+}
+
+/**
  * Eine Sammlung seitenweise lesen (`offset` + `limit`, belegt). `liste` holt die Einträge aus der Antwort (Deals/Tasks: `items`,
  * Kampagnen: `campaigns`). Eine Seite mit weniger als `limit` Einträgen ist die letzte. Mehr als `SEITEN_MAX` Seiten oder Budget aufgebraucht → `vollstaendig: false`.
  */

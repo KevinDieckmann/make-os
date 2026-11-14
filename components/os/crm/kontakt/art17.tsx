@@ -12,7 +12,7 @@ import { useRueckfrage } from '../../ui';
 import { useNachfrage } from '../Nachfrage';
 import type { CrmApi } from '../daten';
 
-export interface LoeschAntwort { dealsOhnePerson?: { id: string; titel: string }[]; aufgabenPruefen?: string[]; vollstaendig?: boolean; hinweis?: string; warnung?: string; inApple?: number; uebergaben?: string[] }
+export interface LoeschAntwort { dealsOhnePerson?: { id: string; titel: string }[]; aufgabenPruefen?: string[]; vollstaendig?: boolean; hinweis?: string; warnung?: string; inApple?: number; uebergaben?: string[]; brevo?: { geloescht: number; offen: number } }
 
 /**
  * Ergebnis des Löschens (Art. 17) als Hinweis zum Abarbeiten (W3, 28.09.): Deals, an denen nur diese Person hing,
@@ -31,6 +31,9 @@ export function loeschErgebnis(r: LoeschAntwort): string | null {
     aufgaben.length ? `${aufgaben.length === 1 ? '1 Aufgabe nennt' : `${aufgaben.length} Aufgaben nennen`} den Namen noch (nicht geändert) — bitte unter Aufgaben prüfen.` : '',
     // K2 (29.09.): Kalender/Erinnerungen/Kontakte sind Spiegel aus Apple — dort löschen, sonst kommt es mit dem Abgleich zurück.
     r.inApple ? `${r.inApple === 1 ? '1 Eintrag in Apple oder Google (Kalender, Erinnerungen, Kontakte oder Gmail) nennt' : `${r.inApple} Einträge in Apple oder Google (Kalender, Erinnerungen, Kontakte oder Gmail) nennen`} die Person — bitte dort löschen (MAKE OS spiegelt nur).` : '',
+    // 14.11. (H2): auch beim Versanddienst Brevo — gelöscht bzw. noch zu löschen (MAKE OS versucht es weiter, sichtbar in der Brevo-Karte).
+    r.brevo?.geloescht && !r.brevo.offen ? 'In Brevo gelöscht.' : '',
+    r.brevo?.offen ? `In Brevo noch zu löschen (${r.brevo.offen}) — MAKE OS versucht es weiter; den Stand zeigt die Brevo-Karte unter Verbindungen.` : '',
   ].filter(Boolean);
   return teile.length ? `Gelöscht.\n${teile.join('\n')}` : null;
 }

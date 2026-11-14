@@ -295,6 +295,8 @@ export async function POST(req: Request) {
     ...(bericht.uebergaben?.length ? { uebergaben: bericht.uebergaben } : {}),
     // K2 (29.09.): Apple-Spiegel werden nicht getilgt (der Abgleich baut sie neu) — die Löschung geschieht in Apple.
     ...(bericht.nurInApple && Object.keys(bericht.nurInApple).length ? { inApple: Object.values(bericht.nurInApple).reduce((a, n) => a + n, 0) } : {}),
+    // 14.11. (H2): Brevo — in Brevo gelöscht bzw. noch zu löschen (der Ausgang versucht es weiter). Nur Zahlen.
+    ...(bericht.brevo ? { brevo: bericht.brevo } : {}),
     ...(bericht.grabstein === false ? { warnung: 'Grabstein nicht geschrieben — ein Restore könnte die Person zurückholen. Wird automatisch nachgeholt; bitte den Head of IT prüfen.' } : {}),
     ...(bericht.vollstaendig === false ? { nachzuholen: bericht.fehler ?? [], hinweis: `Nicht alle Bestände bestätigt (${(bericht.fehler ?? []).join(', ')}) — das Löschprotokoll steht auf „unvollständig“, MAKE OS holt es automatisch nach (Head of IT zeigt den Stand).` } : {}),
   });

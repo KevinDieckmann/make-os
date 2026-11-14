@@ -409,6 +409,21 @@ const communityOhneAnfrage: Wirkung = (cur, m) => {
 };
 
 /**
+ * Brevo-Ausgang (14.11., H2): Aufträge der Person raus — außer den Lösch-Aufträgen (Art. 17 in Brevo): die SIND die Löschung und tragen deshalb
+ * die Adresse; sie fallen nach Erfolg selbst weg (lib/brevo/ausgang-server.ts).
+ */
+const brevoAusgangOhne: Wirkung = (cur, m) => {
+  const alt = (cur && typeof cur.auftraege === 'object' && cur.auftraege && !Array.isArray(cur.auftraege) ? cur.auftraege : {}) as Obj;
+  let n = 0;
+  const neu: Obj = {};
+  for (const [k, v] of Object.entries(alt)) {
+    if ((v as { art?: string })?.art !== 'loeschen' && nenntPerson(v, m)) { n++; continue; }
+    neu[k] = v;
+  }
+  return { neu: n ? { ...cur, auftraege: neu } : cur, n };
+};
+
+/**
  * Die weiteren Speicher — Name, Dateimuster, Behandlung. Das Register (lib/crm/speicher-register.ts) verweist hierher;
  * der Wächtertest prüft, dass jede Behandlung „entfernen“/„tilgen“ eine Wirkung hat.
  */
@@ -454,7 +469,7 @@ export const WEITERE_SPEICHER: readonly WeitererSpeicher[] = [
   // ganz weg; `gesehen` (nur Deal-Kennungen) bleibt, damit dieselbe Karte nicht neu entsteht. Das Original liegt in Brevo — dort löschen.
   { name: 'brevo-gewonnen--*', muster: /^brevo-gewonnen--[a-z0-9-]+$/, behandlung: 'entfernen', wirkung: mapEintraegeRaus('karten') },
   // Brevo Paket E (13.11.): Ausgang MAKE OS → Brevo — Aufträge der Person (Kontakt-Kennung) fallen weg; was schon gesendet ist, liegt in Brevo — dort löschen.
-  { name: 'brevo-ausgang', muster: /^brevo-ausgang$/, behandlung: 'entfernen', wirkung: mapEintraegeRaus('auftraege') },
+  { name: 'brevo-ausgang', muster: /^brevo-ausgang$/, behandlung: 'entfernen', wirkung: brevoAusgangOhne },
   // Brevo-Rückmeldungen (13.11.): Mail-Stufen je Kontakt-Kennung fallen weg; wartende Ereignisse in der Eingangs-Schlange (tragen die Adresse) ebenso.
   // `gesehen` (nur Fingerabdrücke der Ereignisse) und die Zähler (nur Zahlen) bleiben. Was in Brevo liegt, zeigt/löscht Brevo.
   { name: 'brevo-rueckmeldungen', muster: /^brevo-rueckmeldungen$/, behandlung: 'entfernen', wirkung: brevoRueckmeldungOhne },

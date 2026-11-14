@@ -10,6 +10,7 @@
 //                                        Liest nur, nie der Schlüssel (nur die NAMEN fehlender Variablen).
 //   POST { aktion: 'abgleichen' }        Person im Haushalt (Dienstweg nur mit Person) — Lauf jetzt (nie in einer 429-/Fehler-Pause).
 //   POST { aktion: 'einstellungen', einstellungen, stand }   nur ein Inhaber per SITZUNG (Dienstweg 403) — Stand → 409.
+//   POST { aktion: 'ausgang-erneut', id }  (14.11., M4) ein gescheiterter Ausgang-Auftrag wieder offen — volles Mitglied per Sitzung (Dienstweg 403).
 
 import { NextResponse } from 'next/server';
 import { jsonBegrenzt, jsonZuGross } from '@/lib/zugang/json-grenze';
@@ -23,8 +24,9 @@ import { rueckmeldungLage, rmAufrufe } from '@/lib/brevo/rueckmeldung-server';
 import { ladeBrevoStand, brevoAbgleichen, brevoAbgleichLaeuft, type BrevoTag } from '@/lib/brevo/abgleich';
 import { ladeBrevoEinstellungen, speichereBrevoEinstellungen } from '@/lib/brevo/einstellungen-server';
 import { brevoSchreibenAn } from '@/lib/brevo/api';
-import { ausgangLeer, ausgangZaehler } from '@/lib/brevo/ausgang';
-import { ladeAusgang } from '@/lib/brevo/ausgang-server';
+import { ausgangLeer, ausgangNichtGesendet, ausgangZaehler, loeschenOffen } from '@/lib/brevo/ausgang';
+import { ausgangErneut, ladeAusgang } from '@/lib/brevo/ausgang-server';
+import { kontoSichtLaden } from '@/lib/zugang/konto-sicht-server';
 import { schreibBudgetLesen } from '@/lib/brevo/schreibbudget';
 import { alsKpis } from '@/lib/brevo/kennzahlen';
 import { crmQuelleLesen } from '@/lib/brevo/quelle-server';
@@ -70,7 +72,11 @@ async function lageRoh() {
     stand: einstellungenStand,
     // Paket E (13.11.): ob Schreiben am Server an ist (`BREVO_SCHREIBEN=1`) und die Zähler des Ausgangs — nur Zahlen, nie Inhalte.
     schreiben: brevoSchreibenAn(),
-    ausgang: ausgangZaehler(await ladeAusgang().catch(() => ausgangLeer())),
+    ...(await (async () => {
+      const b = await ladeAusgang().catch(() => ausgangLeer());
+      // 14.11. (M4/H2): was nicht gesendet wurde — Art, Grund, Zeit (nie Adressen, nie Kontakte) — und offene Art.-17-Löschungen in Brevo (nur Zahl).
+      return { ausgang: ausgangZaehler(b), ausgangNichtGesendet: ausgangNichtGesendet(b), loeschenOffen: loeschenOffen(b) };
+    })()),
     // Prüfung 13.11. (B5): das gemeinsame Stundenfenster aller schreibenden Aufrufe — nur Zahlen.
     schreibBudget: await schreibBudgetLesen(),
     // Rückmeldungen zu versendeten Mails (13.11.) — nur Zähler je Art, Kontakte mit Rückmeldung, ohne Kontakt, wartend, letzte (Zeit + Art). Nie Adressen.
@@ -129,6 +135,21 @@ export async function POST(req: Request) {
     const r = await speichereBrevoEinstellungen(body.einstellungen, body.stand, konten);
     if (!r.ok) return NextResponse.json({ ok: false, fehler: r.fehler, error: r.fehler, einstellungen: r.einstellungen, stand: r.stand }, { status: r.status });
     return NextResponse.json({ ok: true, einstellungen: r.einstellungen, stand: r.stand });
+  }
+
+  if (body.aktion === 'ausgang-erneut') {
+    const person = personDerSitzung(req);
+    if (!person) return ohnePerson();
+    const tor = await imHaushaltDesInhabers(req);
+    if (!tor) return nurHaushalt();
+    if (tor.dienst) return NextResponse.json({ ok: false, fehler: 'Nur mit eigener Anmeldung.' }, { status: 403 });
+    if (!(await kontoSichtLaden(person)).vollesMitglied) return NextResponse.json({ ok: false, fehler: 'Nur volle Mitglieder des Haushalts.' }, { status: 403 });
+    const bau = bauPruefen(req); if (bau) return bau;
+    const id = typeof body.id === 'string' && /^ba-[0-9a-f]{16}$/.test(body.id) ? body.id : null;
+    if (!id) return NextResponse.json({ ok: false, fehler: 'Unbekannter Auftrag.' }, { status: 400 });
+    if (!(await ausgangErneut(id))) return NextResponse.json({ ok: false, fehler: 'Diesen gescheiterten Auftrag gibt es nicht (mehr).' }, { status: 404 });
+    const l = await lage();
+    return NextResponse.json(l, { status: l.ok ? 200 : 503 });
   }
 
   return NextResponse.json({ ok: false, fehler: 'Unbekannte Aktion.' }, { status: 400 });

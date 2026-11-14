@@ -21,9 +21,10 @@ export async function unzugeordnetAufnehmen(neu: readonly { adresse: string; art
   await updateJson<UnzugeordnetBestand>(UNZUGEORDNET, cur => unzugeordnetAufnehmenRein(unzugeordnetSaeubern(cur), l.map(x => ({ ...x, adresse: adresseNorm(x.adresse) })), fingerabdruck));
 }
 
+/** Auch eingeschränkte Kontakte (Art. 18): ihre Adresse ist bekannt, der Eintrag gehört nicht in die Liste „ohne Kontakt“. Nur Adressen, nie Verarbeitung. */
 async function bekannteAdressen(): Promise<Set<string>> {
-  const k = await loadJson<{ kontakte?: Kontakt[] }>('kontakte');
-  return new Set((k?.kontakte ?? []).flatMap(x => alleAdressen(x)));
+  const { kontakteFuerVerarbeitung } = await import('@/lib/crm/verarbeitung');
+  return new Set((await kontakteFuerVerarbeitung({ mitEingeschraenkten: true })).flatMap(x => alleAdressen(x)));
 }
 
 export async function unzugeordnetLesen(): Promise<{ zeilen: UnzugeordnetZeile[]; verworfen: number }> {

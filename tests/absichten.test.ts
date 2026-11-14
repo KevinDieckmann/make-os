@@ -131,7 +131,7 @@ describe('Art. 17 mit Absichtsprotokoll (#17/#21)', () => {
   });
   // Dieselbe Liste wie lib/crm/person-bestaende.ts ART17_SCHRITTE (geprüft im ersten Test) — hier als Literal, weil die
   // Tests beim Einsammeln entstehen, bevor die Module mit dem Test-Datenordner geladen sind.
-  const SCHRITTE = ['protokoll', 'kartei', 'sperrliste', 'grabstein', 'laeufe', 'crm', 'ablage', 'konflikte', 'heads', 'signale', 'tasks', 'weitere', 'index'];
+  const SCHRITTE = ['protokoll', 'kartei', 'sperrliste', 'grabstein', 'laeufe', 'crm', 'ablage', 'konflikte', 'heads', 'signale', 'tasks', 'weitere', 'brevo', 'index'];
   it('die Schrittliste im Test ist die des Vorgangs', () => { expect([...pb.ART17_SCHRITTE]).toEqual(SCHRITTE); });
   for (const wann of ['vorAbhaken', 'nachAbhaken'] as const) {
     for (const schritt of SCHRITTE) {
