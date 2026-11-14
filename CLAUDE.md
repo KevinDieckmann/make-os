@@ -2766,6 +2766,10 @@ Kevin 13.11. spät: „CRM bleibt in MAKE OS, Brevo nur noch als Versand.“ Kon
   falsch 401) → Schlange `brevo-rueckmeldung-eingang` → `rueckmeldungAnwenden` (rein, lib/brevo/rueckmeldung.ts). Spam/Abmeldung = Werbesperre an JEDEM Kontakt
   der Adresse (Art. 18: nur das Sperrfeld); Hard-Bounce = `Kontakt.mailUnzustellbar` — Leser NUR über `hauptUnzustellbar` (lib/crm/ruecklaeufer.ts: Kanal-Ampel
   höchstens gelb) bzw. `ungueltigMitRuecklaeufern` (Kampagnen-Motor); `proxy_open` zählt nie. Neue Ereignis-Art → `ereignisArt` + Test in `tests/brevo-webhook.test.ts`.
+  Nachtrag 14.11. (Kevin): Freigeben nur per Klick „Adresse geprüft, wieder freigeben“ (`POST /api/crm/datenschutz` `adresse-freigeben` → `unzustellbarFreigeben`
+  + `ungueltigAendern({ weg })`, Dienstweg 403, Team nur eigene Kontakte, Art. 18 409); Hard-Bounce an eine FIRMEN-Adresse ohne Kontakt → `ungueltigAendern({ hinzu })`
+  (kein Firmen-Feld); „verzögert“ (Soft) nie in der Akte; Werkstatt-Schritt TERMIN-01 nicht doppelt (`terminSchonRaus`); wegfallende Zustell-Vermerke einer
+  Newsletter-Anmeldung stehen als Feldnamen im Protokoll (`zustellVermerkeWeg`).
 - **Newsletter-Empfänger an EINER Stelle:** `newsletterEmpfaenger` in lib/brevo/newsletter-liste.ts (volle Einwilligung, nie `ausgenommen`, nie Sperrliste/Sammeladresse)
   — nicht verwechseln mit dem gleichnamigen `newsletterEmpfaenger` in lib/crm/marketing.ts (Ampel grün, CSV/ZOE/Heads). Liste in Brevo nur über den Abgleich
   (Ausgangs-Art `liste`; der Takt nimmt nur herunter und nur Adressen, die MAKE OS gesetzt hat). Versand nur `newsletterSenden` (Schalter `newsletterVersand`,

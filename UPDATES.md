@@ -104,10 +104,13 @@ gilt, steht dort als Nachtrag.
     „nach Merge mit der Team-CRM-Sicht freischalten“).
   - Team-CRM bewusst eng: keine Beträge, Werbesperre nur setzen, Neues gehört der anlegenden Person — so lassen?
   - Der Newsletter geht an die ganze Brevo-Liste (auch an Adressen, die nicht MAKE OS gesetzt hat) — die Rückfrage nennt die Zahl aus Brevo.
-  - `TERMIN-01` kann doppelt kommen, wenn ein Werkstatt-Schritt dieselbe Vorlage nach der Buchung vorschlägt und freigegeben wird.
-  - Verzögerte Zustellung (Soft-Bounce) als sichtbarer Hinweis an der Anmeldung — gewünscht?
-  - Rückläufer an Firmen-Adressen ohne Kontakt zählen nur als „ohne Kontakt“.
-  - Inbox-Sendeweg: Eintrag im Änderungsprotokoll prüfen.
+  - Verzögerte Zustellung (Soft-Bounce) als sichtbarer Hinweis an der Anmeldung — gewünscht? (In der Akte steht sie seit 14.11. nicht mehr.)
+- **Nachtrag 14.11. (Kevins Entscheidungen, Branch `brevo-rueck2`):** Akte › Rückläufer hat den Knopf „Adresse geprüft, wieder freigeben“ (nimmt den Vermerk und die
+  eigene „ungültig“-Liste der Kampagnen heraus, Systemzeile mit wer/wann ohne Adresse; Dienstweg 403, Team-Konto nur Kontakte seiner Freigabe, Art. 18 409). Der
+  Werkstatt-Schritt „Mail über Brevo-Vorlage“ schlägt TERMIN-01 nicht mehr vor, wenn die automatische Bestätigung zur Buchung raus (oder unklar) ist bzw. die Akte sie
+  in 14 Tagen trägt; „verzögert“ (Soft-Bounce) steht nicht mehr in der Akte; ein Hard-Bounce an die Adresse einer Firma ohne Kontakt sperrt Firmen-Kampagnen
+  (eine spätere Zustellung gibt frei); beim neuen Versand der Newsletter-Bestätigung nennt das Änderungsprotokoll die wegfallenden Zustell-Vermerke (nur Feldnamen).
+  Tests: `brevo-adresse-freigeben`, `brevo-termin-doppelt`, `brevo-rueck-klein`, `newsletter-zustellvermerke`.
   - Paket C („Neuer Kunde: Projekt starten“) und Paket B hängen weiter an `crmQuelle === 'brevo'`, das sich in der Oberfläche nicht mehr einschalten lässt —
     damit ruhen sie; abbauen oder behalten?
   - `deploy/brevo-verbinden.sh` und `deploy/env.server.beispiel` nennen `BREVO_AUTOMATIK`, `BREVO_VORLAGE_DOI`/`_TERMIN` und die Rückmeldungs-Adresse
