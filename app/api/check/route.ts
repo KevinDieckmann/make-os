@@ -163,6 +163,8 @@ export async function POST(req: Request) {
     }
     // Kam der Kontakt NACH dem Ergebnis (ausführlicher Check, „Termin buchen“), geht der Bericht jetzt (genau einmal je Sitzung).
     if (r.ergebnis) await berichtAnstossen(r.id);
+    // Brevo (15.11., Homepage-Leads): Ergebnis UND Lead da → „Check abgeschlossen“ vormerken (kein Netz, wirft nie; Schalter aus = Probelauf).
+    if (r.ergebnis) await import('@/lib/brevo/lead-quellen').then(m => m.leadAusCheck(r.id)).catch(() => undefined);
     return antwort({ ok: true, ...stromFuerBrowser(v, r) });
   }
 
@@ -200,6 +202,8 @@ export async function POST(req: Request) {
     // Ergebnis UND Kontakt da: der Bericht geht per Mail (genau einmal je Sitzung, nach der Antwort).
     const kontaktDa = r.kontaktStand === 'erfasst' && !!r.kontakt;
     if (kontaktDa) await berichtAnstossen(r.id);
+    // Brevo (15.11., Homepage-Leads): „Check abgeschlossen“ — vorläufig und genau je einmal (kein Netz, wirft nie; Schalter aus = Probelauf).
+    if (kontaktDa) await import('@/lib/brevo/lead-quellen').then(m => m.leadAusCheck(r.id)).catch(() => undefined);
     return antwort({
       ok: true, ...stromFuerBrowser(v, r), ansicht: { ...ansicht, schritte: schritteMitAngeboten(ansicht.schritte, e) },
       gespraech: { satz: gespraechSatz(k), ...(e.buchungSlug ? { pfad: `/buchen/${e.buchungSlug}`, slug: e.buchungSlug } : {}) },

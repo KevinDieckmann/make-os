@@ -19,6 +19,7 @@ import { ladeBrevoEinstellungen } from './einstellungen-server';
 import { notizEinmal } from './notiz';
 import { aenderungAn, automatikAn, gewonnenAttribute, GEWONNEN_WERT, FORMULAR_NAME, type Automatik, type BrevoEinstellungen, type FormularArt } from './einstellungen';
 import { istSammelAdresse } from '@/lib/make-one/crm';
+import { formularListen } from './lead-daten';
 import { BREVO_NEWSLETTER_LISTE, LISTE_JE_ANFRAGE, eintragFuer, listeBuendel, listeLesen, listeNachSenden, newsletterEmpfaenger, type ListenBestand } from './newsletter-liste';
 import {
   ABSCHLUSS_TEXT, AUSGANG_JE_LAUF, BREVO_AUSGANG, LAUF_ABSTAND_MS, VERSUCHE_MAX, aufKennungen, auftragAblegen, auftragErneut, auftragNeu, ausgangAufraeumen,
@@ -170,8 +171,8 @@ let laeuft = false;
 export const ausgangLaeuft = (): boolean => laeuft;
 
 /** Was ein gesendeter Auftrag an der Newsletter-Liste geändert hat (für `brevo-newsletter-liste`). */
-type ListenWirkung = { hinzu?: { kontaktId: string; email: string; liste: number }; runter?: string };
-type Ergebnis = { status: 'gesendet' | 'gescheitert' | 'entfallen'; grund?: string; liste?: ListenWirkung } | { status: 'offen'; patch: Partial<Auftrag> } | { status: 'halt'; patch?: Partial<Auftrag>; pauseSek?: number };
+export type ListenWirkung = { hinzu?: { kontaktId: string; email: string; liste: number }; runter?: string };
+export type Ergebnis = { status: 'gesendet' | 'gescheitert' | 'entfallen'; grund?: string; liste?: ListenWirkung } | { status: 'offen'; patch: Partial<Auftrag> } | { status: 'halt'; patch?: Partial<Auftrag>; pauseSek?: number };
 
 export interface SendeErgebnis { ok: boolean; grund?: 'aus' | 'pause' | 'laeuft' | 'leer'; gesendet: number; gescheitert: number; entfallen: number; anfragen: number }
 
@@ -279,6 +280,11 @@ async function einenSenden(a: Auftrag, e: BrevoEinstellungen, c: SendeKontext): 
     } catch (x) { return fehlerErgebnis(x, a, c.jetzt); }
   }
   if (a.art === 'gewonnen' || a.art === 'sperre') return aenderungSenden(a, e, c);
+  // Homepage-Leads (15.11.): Kontaktfelder + Liste + Ereignis — eigener Schalter je Kanal, beim Senden NOCH EINMAL geprüft (lib/brevo/lead-daten-server.ts).
+  if (a.art === 'lead') {
+    const { leadSenden } = await import('./lead-daten-server');
+    return leadSenden(a, e, { kartei: c.kartei, sperrTreffer: c.sperrTreffer, ausgenommen: c.ausgenommen, newsletter: c.newsletter, zaehler: c.zaehler, env: c.env, fehler: (x, patch) => fehlerErgebnis(x, a, c.jetzt, patch) });
+  }
   const art: Automatik = a.art === 'abschluss' ? 'fulfillment' : a.art === 'eingang' ? 'eingang' : 'ergebnis';
   if (!automatikAn(e, art) || (a.art === 'ereignis' && !automatikAn(e, 'eingang'))) return { status: 'entfallen', grund: 'Automatik ausgeschaltet' };
   if (a.art === 'abschluss' && !fulfillmentAn(e)) return { status: 'entfallen', grund: 'CRM führt MAKE OS — keine Deals in Brevo' };
@@ -444,14 +450,8 @@ async function buendelSenden(bd: { liste: number; aktion: 'hinzu' | 'runter'; au
  * Newsletter-Einwilligung mit vollem Nachweis — die Newsletter-Liste. Attribute nur, wenn ihr Name in den Einstellungen steht.
  */
 export function eingangKoerper(f: FormularArt, k: KontaktSicht, email: string, e: BrevoEinstellungen, newsletterEinwilligung: boolean): Record<string, unknown> {
-  const listIds: number[] = [];
-  // Listen NUR mit benannter Newsletter-Liste (Prüfung 13.11.): ohne sie ließe sich nicht prüfen, dass eine Formular-/Anfragen-Liste nicht doch die
-  // Newsletter-Liste in Brevo ist — dann legt MAKE OS den Kontakt ohne Liste an (Attribute bleiben).
-  if (e.newsletterListe) {
-    const fl = e.formulare?.[f]?.liste ?? (f !== 'newsletter' ? e.anfragenListe : undefined);
-    if (fl && fl !== e.newsletterListe) listIds.push(fl);
-    if (newsletterEinwilligung && !listIds.includes(e.newsletterListe)) listIds.push(e.newsletterListe);
-  }
+  // Listen NUR mit benannter Newsletter-Liste (Prüfung 13.11.) — die EINE Regel steht in lib/brevo/lead-daten.ts (`formularListen`, auch für die Homepage-Leads).
+  const listIds = formularListen(f, e, newsletterEinwilligung);
   const attributes: Record<string, string> = {};
   if (e.herkunftAttribut) attributes[e.herkunftAttribut] = e.formulare?.[f]?.herkunft ?? FORMULAR_NAME[f];
   if (e.vornameAttribut && k.vorname?.trim()) attributes[e.vornameAttribut] = k.vorname.trim().slice(0, 80);
@@ -491,5 +491,5 @@ export async function ausgangLage(jetzt = Date.now()): Promise<{ an: boolean; of
   const b = await ladeAusgang();
   const z = ausgangZaehler(b);
   const offen = Object.values(b.auftraege).filter(a => a.status === 'offen').map(a => Date.parse(a.angelegt)).filter(Number.isFinite);
-  return { an: !!e?.automatik || Object.values(b.auftraege).some(a => a.art === 'liste' || a.art === 'loeschen'), offen: z.offen, gescheitert: z.gescheitert, aeltesterOffenMin: offen.length ? Math.max(0, Math.round((jetzt - Math.min(...offen)) / 60_000)) : null };
+  return { an: !!e?.automatik || Object.values(b.auftraege).some(a => a.art === 'liste' || a.art === 'loeschen' || a.art === 'lead'), offen: z.offen, gescheitert: z.gescheitert, aeltesterOffenMin: offen.length ? Math.max(0, Math.round((jetzt - Math.min(...offen)) / 60_000)) : null };
 }

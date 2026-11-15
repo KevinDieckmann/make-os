@@ -13,6 +13,8 @@
 //                                        Schalter der Brevo-Änderungen (`aenderungen`, lib/brevo/aenderung-freigabe.ts) — Team-Konten nie.
 //   GET ?nur=probelauf                   (P5) volles Mitglied per SITZUNG — der Probelauf „würde an Brevo gehen“ (nur Kennungen + Feldnamen);
 //                                        Team-Konten sehen ihn nur über /api/team/angebot, gefiltert auf ihre Gesellschaften.
+//   GET ?nur=lead-daten[&frisch=1]       (15.11.) volles Mitglied per SITZUNG — Vorschau der Homepage-Leads je Kanal (lib/brevo/lead-daten-server.ts);
+//                                        sendet nichts, `frisch` liest die Attribut-Liste neu aus Brevo (nur lesend).
 //   POST { aktion: 'probelauf-leeren' }  (P5) nur ein Inhaber per SITZUNG (Dienstweg 403).
 //   POST { aktion: 'ausgang-erneut', id }  (14.11., M4) ein gescheiterter Ausgang-Auftrag wieder offen — volles Mitglied per Sitzung (Dienstweg 403).
 
@@ -38,6 +40,7 @@ import { newsletterVersandAn } from '@/lib/brevo/einstellungen';
 import { brevoAuswahlLaden } from '@/lib/brevo/auswahl';
 import { istDienst } from '@/lib/zugang/tor';
 import { ladeProbelauf, probelaufLeeren } from '@/lib/brevo/aenderung-freigabe';
+import { leseZugriff } from '@/lib/store/leseprotokoll';
 import { probeFuer, PROBELAUF_MAX } from '@/lib/brevo/probelauf';
 
 export const runtime = 'nodejs';
@@ -112,6 +115,17 @@ export async function GET(req: Request) {
     ]);
     const konten = st.konten.filter(k => imHaushaltDerInhaber(st, k.speicher)).map(k => ({ id: k.speicher, name: (k.name ?? '').trim().split(/\s+/)[0] || k.speicher }));
     return NextResponse.json({ ok: true, aufbau: stand.aufbau ?? null, ...auswahl, konten }, { headers: { 'Cache-Control': 'no-store' } });
+  }
+  if (nur === 'lead-daten') {
+    // Homepage-Leads (15.11.): die Vorschau „was ginge je Kanal an Brevo“ — sendet nichts, liest in Brevo höchstens die Attribut-Liste. Nur volle
+    // Mitglieder per Sitzung (die Vorschau rechnet echte Probelauf-Einträge aus der Akte; Team-Konten und der Dienstweg bekommen 403).
+    const person = personDerSitzung(req);
+    if (!person || istDienst(req)) return NextResponse.json({ ok: false, fehler: 'Nur mit eigener Anmeldung.' }, { status: 403 });
+    if (!(await kontoSichtLaden(person)).vollesMitglied) return NextResponse.json({ ok: false, fehler: 'Nur volle Mitglieder des Haushalts.' }, { status: 403 });
+    const { leadVorschauLaden } = await import('@/lib/brevo/lead-daten-server');
+    const v = await leadVorschauLaden({ frisch: new URL(req.url).searchParams.get('frisch') === '1' });
+    if (v.probelauf.length) leseZugriff(req, 'kontakte', { anzahl: v.probelauf.length });
+    return NextResponse.json(v, { headers: { 'Cache-Control': 'no-store' } });
   }
   if (nur === 'probelauf') {
     const person = personDerSitzung(req);

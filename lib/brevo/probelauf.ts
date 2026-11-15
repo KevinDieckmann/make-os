@@ -5,7 +5,8 @@
 // Regeln: EIN Eintrag je Sache (Kennung = die des Ausgang-Auftrags, idempotent); nie kürzen — über `PROBELAUF_MAX` → abgelehnt (413);
 // Frist `PROBELAUF_FRIST_TAGE` (Morgenlauf); Art. 17 nimmt Einträge der Person heraus; leeren nur der Inhaber.
 
-import type { BrevoAenderung } from './einstellungen';
+import { BREVO_AENDERUNGEN, type BrevoAenderung } from './einstellungen';
+import { leadFaktenSaeubern, type LeadFakten } from './lead-daten';
 
 export const BREVO_PROBELAUF = 'brevo-probelauf';
 export const PROBELAUF_MAX = 2000;
@@ -31,6 +32,12 @@ export interface ProbeEintrag {
   gesellschaft?: string;
   /** Was in Brevo gesetzt würde — nur Feldnamen (Attribute bzw. `emailBlacklisted`). */
   felder: string[];
+  /**
+   * Homepage-Leads (15.11., lib/brevo/lead-daten.ts): die gesäuberten Fakten des Ereignisses — dieselben, die der Ausgang-Auftrag trüge
+   * (Kennungen, Zahlen, Tage, Katalog-Bezeichnungen; nie Adressen, Namen der Person oder freie Texte). Daraus rechnet die Vorschau
+   * „genau das ginge an Brevo“ frisch aus der Akte (GET /api/brevo?nur=lead-daten) — die Werte der Person stehen nie hier.
+   */
+  lead?: LeadFakten;
 }
 
 export interface ProbeBestand { eintraege: Record<string, ProbeEintrag> }
@@ -38,7 +45,8 @@ export const probeLeer = (): ProbeBestand => ({ eintraege: {} });
 
 const KENNUNG = /^ba-[0-9a-f]{16}$/;
 const ID = /^[A-Za-z0-9_-]{1,80}$/;
-const FELD = /^[A-Za-z][A-Za-z0-9_]{0,59}$/;
+/** Feldnamen wie in Brevo — dort gibt es auch `DOUBLE_OPT-IN`. */
+const FELD = /^[A-Za-z][A-Za-z0-9_-]{0,59}$/;
 
 /** Ablegen (rein): schon da → unverändert (`neu: false`); voll → `voll` (der Aufrufer meldet 413, nie still kürzen). */
 export function probeAblegen(b: ProbeBestand, e: ProbeEintrag): { bestand: ProbeBestand; neu: boolean; voll?: true } {
@@ -80,13 +88,14 @@ export function probeLesen(roh: unknown): ProbeBestand {
   for (const [id, v] of Object.entries(r as Record<string, unknown>)) {
     const e = v as Partial<ProbeEintrag> | null;
     if (!e || typeof e !== 'object' || e.id !== id || !KENNUNG.test(id)) continue;
-    if ((e.funktion !== 'gewonnen' && e.funktion !== 'sperre') || typeof e.am !== 'string' || typeof e.kontaktId !== 'string' || !ID.test(e.kontaktId)) continue;
+    if (!(BREVO_AENDERUNGEN as readonly unknown[]).includes(e.funktion) || !e.funktion || typeof e.am !== 'string' || typeof e.kontaktId !== 'string' || !ID.test(e.kontaktId)) continue;
     if (e.grund !== 'schalter-aus' && e.grund !== 'schreiben-aus') continue;
     eintraege[id] = {
       id, funktion: e.funktion, am: e.am, grund: e.grund, kontaktId: e.kontaktId,
       ...(typeof e.dealId === 'string' && ID.test(e.dealId) ? { dealId: e.dealId } : {}),
       ...(typeof e.gesellschaft === 'string' && ID.test(e.gesellschaft) ? { gesellschaft: e.gesellschaft } : {}),
       felder: Array.isArray(e.felder) ? e.felder.filter((f): f is string => typeof f === 'string' && FELD.test(f)) : [],
+      ...(() => { const lead = e.lead ? leadFaktenSaeubern(e.lead) : null; return lead ? { lead } : {}; })(),
     };
   }
   return { eintraege };

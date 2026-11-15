@@ -214,6 +214,8 @@ export async function insCrm(a: NewsletterAnmeldung, jetzt = new Date()): Promis
     // geprüft beim Senden (`hatVolleNewsletterEinwilligung`).
     const { brevoEingangVormerken } = await import('@/lib/brevo/ausgang-server');
     await brevoEingangVormerken({ kontaktId: id, formular: 'newsletter', quelle: 'newsletter', kennung: a.id });
+    // Homepage-Leads (15.11.): „Newsletter bestätigt“ mit den Opt-in-Feldern — eigener Schalter, sonst Probelauf; die Liste nur mit dieser Einwilligung.
+    await import('@/lib/brevo/lead-quellen').then(m => m.leadAusNewsletter({ kontaktId: id!, anmeldungId: a.id, ...(a.bestaetigt ? { bestaetigt: a.bestaetigt } : {}) })).catch(() => undefined);
     return { status: 'ok', am, kontaktId: id };
   } catch (x) {
     return { status: 'fehler', am, grund: String((x as Error)?.message ?? x).slice(0, 200) };

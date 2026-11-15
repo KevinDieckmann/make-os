@@ -116,7 +116,7 @@ export async function brevoAenderungVormerken(eingaben: readonly AenderungEingab
   }
 }
 
-async function vollMelden(): Promise<void> {
+export async function vollMelden(): Promise<void> {
   try {
     const [{ melde }, { alleInhaberSpeicher }, { WEG }] = await Promise.all([import('@/lib/meldungen/melden'), import('@/lib/zugang/haushalt-inhaber'), import('@/lib/wege')]);
     for (const an of await alleInhaberSpeicher().catch(() => [] as string[])) {
@@ -174,6 +174,8 @@ export async function sperreAusKartei(vorher: readonly KontaktKurz[], nachher: r
   if (brevoSpiegelAus() || !brevoKonfiguriert(o.env)) return null;
   const neu = neuGesperrt(vorher, nachher);
   if (!neu.length) return null;
+  // Homepage-Leads (15.11.): das Feld „Werbesperre“ und das Ereignis — eigener Schalter `leadSperre`; nur die Werbesperre (Art. 18 geht gar nicht).
+  for (const x of neu) if (x.grund === 'werbesperre') await import('./lead-quellen').then(m => m.leadAusSperre(x.kontaktId, o.jetzt)).catch(() => undefined);
   return brevoAenderungVormerken(neu.map(x => ({ funktion: 'sperre' as const, ...x })), o);
 }
 

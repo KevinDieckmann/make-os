@@ -4,6 +4,64 @@ Kevin 25.09.2026: „Das Ganze hier vorbereiten und später ein Update sauber
 planen — dann müssen wir nicht immer wieder hochladen. Dann haben wir einen
 Stand hier und einen Stand, der online ist.“
 
+## 15.11.2026 — Homepage-Leads an Brevo: Felder, Liste und Ereignis je Kanal (nur lokal — Branch `brevo-homepage-leads`, Basis `brevo` c4d532a2; „Was ist neu“ u-2026-11-13)
+
+Kevin 15.11.: „Die Mail-Strecken laufen in Brevo, MAKE OS liefert dafür alles, was an Daten möglich ist.“ Gebaut ist nur die MAKE-OS-Seite — in Brevo
+ist nichts angelegt oder geändert (keine Felder, keine Vorlagen, keine Automationen). Alle neuen Schalter sind AUS: bis zur Freigabe steht jeder Lead nur
+im Probelauf.
+
+- **EINE Abbildung** `lib/brevo/lead-daten.ts` (rein) + Feldplan `lib/brevo/lead-plan.ts` (Daten): aus einem Lead-Ereignis (`LeadFakten`) die drei Körper
+  für Brevo — Kontakt (`POST /v3/contacts`: `email`, `ext_id` = Kontakt-Kennung, `attributes`, `listIds`, `updateEnabled`), bei der Werbesperre
+  `PUT /v3/contacts/{adresse}` (legt nie an), und EIN Ereignis (`POST /v3/events`: `event_name`, `identifiers.email_id`, `event_date`,
+  `event_properties`). Belegt in der offiziellen Doku (15.11.); sechs ANNAHMEN stehen im Kopf der Datei (A1 Auswahl-Attribut nimmt die Zahl `value`,
+  A2 Datum `YYYY-MM-DD`, A3 Mehrfachauswahl wird ersetzt, A4 Form der Auswahl beim Lesen, A5 Ereignis legt keinen Kontakt an, A6 `ext_id`/`SMS` eindeutig).
+- **Kanäle, Schalter, Ereignisse** (je Kanal ein Schalter in `aenderungen`, lib/brevo/einstellungen.ts — Vorgabe aus): `leadCheck` → `check_abgeschlossen` ·
+  `leadTermin` → `termin_angefragt` / `termin_bestaetigt` / `termin_abgesagt` · `leadVorlage` → `vorlage_angefordert` · `leadBaustein` →
+  `baustein_bestellt` / `baustein_geliefert` · `leadNewsletter` → `newsletter_bestaetigt` · `leadNachricht` → `nachricht_eingegangen` · `leadSperre` →
+  `werbesperre_gesetzt`. Merkmale je Ereignis nur aus der Positivliste `EREIGNIS_MERKMALE`.
+- **Felder:** nur was Brevo kennt, geht mit — der Lauf liest dafür `GET /v3/contacts/attributes` (Zwischenspeicher `brevo-attribute`, 6 Stunden; nur
+  lesend). Vorhanden (15.11.): VORNAME, NACHNAME, FIRMA, JOB_TITLE, SMS, EXT_ID, OWNER, LEADKANAL (K10 Check/Termin/Nachricht · K14 Vorlage/Baustein ·
+  K9 Newsletter), QUELLE, INTERESSE, LIFECYCLE, KONTAKTBASIS, BRANCHE, MITARBEITER, CHECK_STUFE, CHECK_PUNKTE, CHECK_DATUM, STUFE, SCORE, STUFE_GRUND,
+  OPTIN_DATUM, OPTIN_QUELLE, DOUBLE_OPT-IN, WERBESPERRE. **Fehlt in Brevo** (wird weggelassen und in der Vorschau genannt, bis es dort angelegt ist):
+  CHECK_ART, CHECK_SICHTBARKEIT, CHECK_VERTRIEB, CHECK_HEBEL, CHECK_STRATEGIE, CHECK_KI, CHECK_AUTOMATISIERUNG, CHECK_DATEN, CHECK_TEAM (Zahl bzw. Text),
+  TERMIN_DATUM (Datum), TERMIN_ART, TERMIN_STATUS, VORLAGE_LETZTE, VORLAGEN_ANZAHL (Zahl), BAUSTEIN_LETZTER, ANFRAGE_ANLASS, ANREDE, MARKE, UMSATZ_KLASSE,
+  ZIEL, STARTUP (Ja/Nein). Namen und Auswahl-Werte sind Vorgabe der ersten Instanz; je Instanz änderbar über `leadFelder`/`leadWerte`/`leadListen` in
+  den Brevo-Einstellungen (geprüft, noch ohne Oberfläche).
+- **Der Stand in Brevo wird nicht überschrieben:** vor dem Setzen liest der Lauf den Kontakt (`GET /v3/contacts/{adresse}`): Leadkanal, Quelle,
+  Zuständig, Marke nur wenn leer · Lifecycle und Kontaktbasis nur aufwärts (von Hand Gesetztes wie „Später“ bleibt) · Interesse kommt dazu ·
+  Vorlagen-Anzahl zählt hoch.
+- **Listen** wie beim Eingang (`formularListen`, EINE Regel): Liste der Formular-Art bzw. Anfragen-Liste, die Newsletter-Liste nur mit Einwilligung mit
+  vollem Nachweis, ohne benannte Newsletter-Liste keine Liste; dazu optional „Events“ (Nachricht mit Anlass `events`) und „Kunden“ (Baustein geliefert).
+- **Weg** (`lib/brevo/lead-daten-server.ts`): Einhänger (`lib/brevo/lead-quellen.ts`) → `brevoLeadVormerken` (kein Netz, wirft nie) → Schalter AN und
+  `BREVO_SCHREIBEN=1`: Auftrag `lead` im Ausgang (Takt, Stundenbudget, Backoff, Schalter beim Senden noch einmal geprüft, Recht im Augenblick des
+  Sendens); sonst Probelauf `brevo-probelauf`. Bricht ein Lauf nach dem Kontakt ab, sendet der nächste nur noch das Ereignis (`kontaktGesetzt`).
+- **Nie nach Brevo** (Wächter in `tests/brevo-lead-daten.test.ts`): freie Texte (eigene Worte, Beleg-Antworten, Anmerkungen, Anliegen, Nachrichten),
+  einzelne Antworten, Rechnungsanschrift, Beträge, Bankdaten, Notizen, Verlauf. Art. 18 gar nicht (auch kein Probelauf), Werbesperre nur als Sperre,
+  unbestätigte Adressen nie, Sammeladressen nie.
+- **Vorschau** in der Brevo-Karte („Vorschau je Kanal ansehen“, `GET /api/brevo?nur=lead-daten[&frisch=1]`, nur volle Mitglieder per Sitzung): je
+  Kanal ein erfundenes Beispiel mit genau den Körpern, die fehlenden Felder und die echten Lead-Einträge des Probelaufs frisch aus der Akte gerechnet
+  (Adresse maskiert). Sendet nichts.
+- **Einhänger:** Check (`app/api/check/route.ts` Ergebnis + Kontakt, Nachholen, „noch einmal“), Buchung (`lib/kalender/buchung-ablauf.ts` Freigabe,
+  `app/api/buchung/[slug]/status` Absage), Vorlage (`lib/unterlagen/server.ts`; Katalog liest optional `thema`), Baustein (`lib/bausteine/server.ts`
+  bestellt + geliefert), Newsletter (`lib/newsletter/server.ts` nach der Bestätigung), Nachricht (`lib/kontaktformular/server.ts`), Werbesperre
+  (`sperreAusKartei`).
+- **Register:** Bestand `brevo-attribute` (Speicher-Register, Business), Verzeichnis `vv-brevo-leads` (nachgetragen, sobald Brevo eingerichtet ist),
+  Erklärungen an jedem Schalter. Keine neue Route (Parameter an `/api/brevo`).
+
+**Offen / ungeprüft** (alles nur gegen das nachgebaute Brevo getestet — vor dem Einschalten einmal mit EINEM echten Testkontakt prüfen):
+1. Die sechs Annahmen A1–A6 (v. a. A1: Auswahl-Attribute als Zahl; A3: Mehrfachauswahl wird ersetzt).
+2. „Termin angefragt“ erreicht Brevo heute praktisch nicht: die Buchung legt den Kontakt erst bei der Freigabe an und sendet nie für eine unbestätigte
+   Adresse (Kevin 31.10.). „Bestätigt“ geht bei der Freigabe (neu angelegte Person bzw. bestätigte Adresse), „abgesagt“ nur, wenn für dieselbe Buchung
+   „bestätigt“ gemeldet wurde. Soll der Ausstieg „Termin schon gebucht“ schon bei der Anfrage greifen, braucht es Kevins Entscheidung.
+7. Budget: ein Lead braucht bis zu vier Anfragen (Attribute nur alle 6 Stunden, Kontakt lesen, Kontakt setzen, Ereignis) — der Ausgang erlaubt 20 je
+   Stunde, das gemeinsame Schreib-Budget 30. Mehr als etwa sechs Leads je Stunde warten bis zur nächsten Stunde (nichts geht verloren).
+3. Thema der Vorlagen: der Katalog der Website liefert noch kein `thema` — bis dahin setzt eine Vorlage kein Interesse.
+4. Herkunft des Opt-ins (Seite · Häkchen im Check · Häkchen bei der Vorlage) hält MAKE OS nicht fest — gesendet wird „Website (Double-Opt-in)“.
+5. Die alten Automatiken `eingang`/`ergebnis` (Paket E) bleiben unverändert daneben; sind beide an, wird ein Kontakt zweimal gesetzt (gleicher Inhalt,
+   doppeltes Budget). Empfehlung: für die Websites nur die neuen Schalter nutzen.
+6. Rückweg innerhalb der Brevo-Branches: ein Stand OHNE dieses Paket liest `brevo-einstellungen` mit einem eingeschalteten Lead-Schalter als ungültig
+   (Vorgabe statt Einstellungen) — vor einem Zurück die Lead-Schalter ausschalten. Online (`main`) kennt Brevo noch nicht.
+
 ## 13./14.11.2026 — Brevo nur Versand: Vorlagen, Rückmeldungen, Newsletter, Team-CRM, ZOE-Sperre für Team-Konten (nur lokal — Branch `brevo`; „Was ist neu“ u-2026-11-13)
 
 Kevin 13.11. spät: „CRM bleibt in MAKE OS, Brevo nur noch als Versand.“ Kontakte, Deals, Follow-ups bleiben in der Markttraktion; Brevo verschickt

@@ -452,6 +452,32 @@ export function verarbeitungBrevoRueckmeldungNachtragen(vorhanden: readonly Vera
   return vorhanden.some(v => v.id === VV_BREVO_RUECKMELDUNG_ID) ? [...vorhanden] : [...vorhanden, verarbeitungBrevoRueckmeldung(jetzt)];
 }
 
+// ── Verarbeitung „Homepage-Leads an Brevo“ (15.11., lib/brevo/lead-daten.ts) — idempotent nachgetragen, sobald Brevo eingerichtet ist ──
+// Kevin 15.11.: „Die Mail-Strecken laufen in Brevo, MAKE OS liefert dafür alles, was an Daten möglich ist.“ Je Kanal ein Schalter (Vorgabe aus);
+// solange er aus ist, geht nichts an Brevo (nur Probelauf). Hinweis, keine Rechtsberatung — vor dem Einschalten anwaltlich gegenlesen.
+
+export const VV_BREVO_LEADS_ID = 'vv-brevo-leads';
+
+export function verarbeitungBrevoLeads(jetzt: string): Verarbeitung {
+  return {
+    id: VV_BREVO_LEADS_ID, name: 'Homepage-Leads an Brevo (Felder und Ereignisse für die Mail-Strecken)',
+    zweck: 'Die Mail-Strecken zu den Formularen der Websites laufen in Brevo; MAKE OS übergibt dafür je Kanal (Check, Terminbuchung, Vorlage, Baustein, Newsletter, Nachricht, Werbesperre) Kontaktfelder, eine Liste und ein Ereignis — je Kanal einzeln vom Inhaber eingeschaltet (Vorgabe aus), vorher als Probelauf sichtbar',
+    personen: 'Personen, die ein Formular der Websites ausgefüllt haben und in der Kartei stehen (Interessenten, Kunden)',
+    daten: 'Nach Brevo: E-Mail, Vorname, Nachname, Firma, Position, Mobilnummer (wenn angegeben), Kontakt-Kennung, zuständige Person, Leadkanal, Herkunft des Knopfs, Interesse, Lifecycle; Check: Art, Stufe, Punkte, Datum, Bereichswerte, schwächster Bereich, Lead-Bewertung, Bezeichnungen der gewählten Profil-Antworten (Branche, Größe, Umsatzklasse, Ziel, Start-up); Termin: Tag, Titel der Buchungsseite, Status; Vorlage und Baustein: Kennung und Titel; Newsletter: Tag und Herkunft der Bestätigung; Nachricht: Kennung des Anlasses; Werbesperre: nur das Sperrfeld. Nie: freie Texte, einzelne Antworten, Anschrift, Beträge, Bankdaten, Notizen',
+    rechtsgrundlage: 'Art. 6 Abs. 1 lit. b DSGVO (Antwort auf die eigene Anfrage, Bestellung, Terminbuchung) bzw. lit. f (Betreuung von Interessenten, Interessenabwägung); Werbung und Newsletter-Liste nur mit Einwilligung (lit. a) mit vollem Nachweis bzw. nach § 7 UWG — welche Strecke in Brevo auf welches Ereignis startet, ist dort zu prüfen',
+    empfaenger: 'Brevo (Auftragsverarbeiter, AVV ablegen); Hosting der Instanz',
+    drittland: 'Brevo: Sitz und Unterauftragsverarbeiter nicht belegt — im AVV prüfen',
+    loeschfrist: 'In MAKE OS: Aufträge im Ausgang 30 Tage nach Erledigung (danach nur Kennungen), Probelauf 90 Tage; in Brevo: mit der Löschung nach Art. 17 (MAKE OS löscht den Kontakt dort) bzw. nach den Fristen der Kartei',
+    toms: 'Je Kanal ein Schalter (nur der Inhaber per Anmeldung), zusätzlich BREVO_SCHREIBEN=1 am Server; ohne beides nur Probelauf. Gesendet wird über eine Warteschlange im Stundenbudget; im Augenblick des Sendens geprüft: Art. 18 und Sperrliste → nichts, Werbesperre → nur das Sperrfeld, unbestätigte Adressen nie. Nur Felder, die Brevo kennt; Positivliste der Felder und Ereignis-Merkmale mit Wächtertest; Stand in Brevo wird nicht überschrieben (Leadkanal, Lifecycle)',
+    verantwortlich: VERANTWORTLICH_EINRICHTUNG, stand: tagVon(jetzt), empfaengerIds: ['brevo', 'hetzner'],
+  };
+}
+
+/** „Homepage-Leads an Brevo“ ergänzen, falls sie fehlt (vorhandene — auch von Hand geänderte — bleiben unverändert). */
+export function verarbeitungBrevoLeadsNachtragen(vorhanden: readonly Verarbeitung[], jetzt: string): Verarbeitung[] {
+  return vorhanden.some(v => v.id === VV_BREVO_LEADS_ID) ? [...vorhanden] : [...vorhanden, verarbeitungBrevoLeads(jetzt)];
+}
+
 // ── Verarbeitung „E-Mail (Google Workspace)“ (03.10., gmail) — idempotent nachgetragen ──
 // Kevin 03.10.: Mails ziehen von IONOS zu Gmail; gelesen, zugeordnet und beantwortet wird in MAKE OS. Hinweis, keine Rechtsberatung —
 // anwaltlich gegenlesen.
@@ -1010,7 +1036,7 @@ export function verzeichnisVervollstaendigen(vorhanden: readonly Verarbeitung[],
   // WHOOP (08.10.): sobald die App auf der Instanz eingerichtet ist (`whoopKonfiguriert`).
   if (opt.whoop) l = verarbeitungWhoopNachtragen(l, jetzt);
   // Brevo (13.11.): sobald der Schlüssel am Server liegt (`brevoKonfiguriert`).
-  if (opt.brevo) l = verarbeitungBrevoRueckmeldungNachtragen(verarbeitungBrevoNachtragen(l, jetzt), jetzt);
+  if (opt.brevo) l = verarbeitungBrevoLeadsNachtragen(verarbeitungBrevoRueckmeldungNachtragen(verarbeitungBrevoNachtragen(l, jetzt), jetzt), jetzt);
   // ZOE auf WhatsApp (08.10.): sobald die ZOE-Nummer eingerichtet ist (`zoeWhatsappEingerichtet`).
   if (opt.zoeWhatsapp) l = verarbeitungZoeWhatsappNachtragen(l, jetzt);
   // Innovations-Check der Website (24.10.): sobald er eingeschaltet ist (`ladeCheckEinstellungen().aktiv`).

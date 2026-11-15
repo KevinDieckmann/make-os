@@ -155,6 +155,8 @@ export async function anforderungVerarbeiten(a: Anforderung, u: Unterlage, lage:
         { person, wer: { art: 'system' }, oeffentlich: true, brevo: 'website', ...(f.ids ? { ids: f.ids } : {}) });
       if (!lead.ok && lead.eingeschraenkt) await eingeschraenktMeldenSicher({ ...lead.eingeschraenkt, email: a.email, weg: 'Unterlage', text: `Vorlage „${u.titel}“ über die Website angefordert.`, ...(f.ids ? { schluessel: f.ids.followUp } : {}) });
       else if (!lead.ok) console.warn('[unterlagen] Anfrage nicht angelegt:', lead.fehler.slice(0, 120));
+      // Brevo (15.11., Homepage-Leads): „Vorlage angefordert“ mit Titel und Thema aus dem Katalog — nie für eine unbestätigte Adresse; wirft nie.
+      if (lead.ok && !lead.bau.unbestaetigt) await import('@/lib/brevo/lead-quellen').then(m => m.leadAusVorlage({ kontaktId: lead.bau.kontakt.id, kennung: lead.bau.followUp.id, id: u.id, titel: u.titel, ...(u.thema ? { thema: u.thema } : {}) })).catch(() => undefined);
       await f.merke('crm', lead.ok ? 'ok' : lead.eingeschraenkt ? 'eingeschraenkt' : 'abgelehnt');
     }
   }

@@ -6,6 +6,7 @@
 // Regeln: nie kürzen (über der Grenze → 413), ungültig → 400, Stand (Fingerabdruck) → 409 beim Speichern.
 
 import { istGesellschaftId } from '@/lib/einheiten';
+import { LEAD_FELD_SCHLUESSEL, LEAD_WERT_SCHLUESSEL } from './lead-plan';
 
 export const BREVO_EINSTELLUNGEN = 'brevo-einstellungen';
 
@@ -69,15 +70,34 @@ export interface BrevoEinstellungen {
   gewonnenAttribut?: string;
   /** Kontakt-Attribut für das Datum „gewonnen am“ (Annahme: Datums-Attribut, YYYY-MM-DD, Vorgabe `GEWONNEN_DATUM_VORGABE`). */
   gewonnenDatumAttribut?: string;
+  // ── Homepage-Leads → Brevo (15.11., lib/brevo/lead-daten.ts). Alles optional; fehlt es, gelten die Vorgaben aus lib/brevo/lead-plan.ts. ──
+  /** Abweichende Namen der Kontakt-Attribute in Brevo: Feld-Schlüssel (`LEAD_FELD_SCHLUESSEL`) → Name in Brevo. */
+  leadFelder?: Record<string, string>;
+  /** Abweichende Auswahl-Werte in Brevo: Wert-Schlüssel (`LEAD_WERT_SCHLUESSEL`, z. B. `leadkanal.check`) → Bezeichnung bzw. Anfang der Bezeichnung in Brevo. */
+  leadWerte?: Record<string, string>;
+  /** Weitere Listen in Brevo für Homepage-Leads (nie die Newsletter-Liste): `events` = Nachricht mit Anlass „Events“, `kunden` = Baustein geliefert. */
+  leadListen?: { events?: number; kunden?: number };
 }
 
 /** Änderungen in Brevo, die keine Mail sind (P5) — je ein Schalter, Vorgabe aus. */
-export const BREVO_AENDERUNGEN = ['gewonnen', 'sperre'] as const;
+export const BREVO_AENDERUNGEN = ['gewonnen', 'sperre', 'leadCheck', 'leadTermin', 'leadVorlage', 'leadBaustein', 'leadNewsletter', 'leadNachricht', 'leadSperre'] as const;
 export type BrevoAenderung = typeof BREVO_AENDERUNGEN[number];
 export const AENDERUNG_NAME: Record<BrevoAenderung, string> = {
   gewonnen: 'Angebot angenommen / Deal gewonnen → Kontakt in Brevo auf „gewonnen“',
   sperre: 'Werbesperre / Einschränkung (Art. 18) → Kontakt in Brevo sperren',
+  // Homepage-Leads (15.11., Kevin: „alles, was an Daten möglich ist“ — lib/brevo/lead-daten.ts): je Kanal Kontaktfelder, Liste und ein Ereignis.
+  leadCheck: 'Homepage-Lead · Check abgeschlossen → Felder, Liste und Ereignis in Brevo',
+  leadTermin: 'Homepage-Lead · Termin angefragt, bestätigt, abgesagt → Felder und Ereignis in Brevo',
+  leadVorlage: 'Homepage-Lead · Vorlage angefordert → Felder, Liste und Ereignis in Brevo',
+  leadBaustein: 'Homepage-Lead · Baustein bestellt, geliefert → Felder und Ereignis in Brevo',
+  leadNewsletter: 'Homepage-Lead · Newsletter bestätigt → Opt-in-Felder, Liste und Ereignis in Brevo',
+  leadNachricht: 'Homepage-Lead · Nachricht eingegangen → Felder, Liste und Ereignis in Brevo',
+  leadSperre: 'Werbesperre gesetzt → Feld „Werbesperre“ und Ereignis in Brevo',
 };
+/** Die Funktionen der Homepage-Leads (15.11.) — Teilmenge von `BREVO_AENDERUNGEN`. */
+export const LEAD_AENDERUNGEN = ['leadCheck', 'leadTermin', 'leadVorlage', 'leadBaustein', 'leadNewsletter', 'leadNachricht', 'leadSperre'] as const satisfies readonly BrevoAenderung[];
+export type LeadAenderung = typeof LEAD_AENDERUNGEN[number];
+export const istLeadAenderung = (a: unknown): a is LeadAenderung => (LEAD_AENDERUNGEN as readonly unknown[]).includes(a);
 /**
  * ANNAHME (nicht belegt, je Brevo-Konto anzulegen): ein eigenes Kontakt-Attribut für den Status und eines für das Datum. Brevo legt eigene
  * Attribute in Großbuchstaben an (Kontakte › Einstellungen › Attribute); die Namen sind in den Brevo-Einstellungen änderbar.
@@ -287,6 +307,41 @@ function automatikPruefen(r: Record<string, unknown>, e: BrevoEinstellungen): Pr
     if (v === undefined || v === null || v === '') continue;
     if (typeof v !== 'string' || !ATTRIBUT.test(v.trim())) return fehl('Name eines Brevo-Attributs ungültig (Buchstaben, Ziffern, _ — wie in Brevo angelegt).');
     e[k] = v.trim();
+  }
+  return leadPlanPruefen(r, e);
+}
+
+/** Homepage-Leads (15.11.): abweichende Attributnamen, Auswahl-Werte und Listen — schreibt in `e`, liefert nur einen Fehler. Leeres fällt weg. */
+function leadPlanPruefen(r: Record<string, unknown>, e: BrevoEinstellungen): Pruefung | null {
+  for (const [feld, erlaubt, was] of [['leadFelder', LEAD_FELD_SCHLUESSEL, 'Feld'], ['leadWerte', LEAD_WERT_SCHLUESSEL, 'Wert']] as const) {
+    const v = r[feld];
+    if (v === undefined || v === null) continue;
+    if (typeof v !== 'object' || Array.isArray(v)) return fehl('Zuordnung der Lead-Felder ungültig.');
+    const sauber: Record<string, string> = {};
+    for (const [k, x] of Object.entries(v as Record<string, unknown>)) {
+      if (!erlaubt.includes(k)) return fehl(`Unbekanntes Lead-${was} in der Zuordnung.`);
+      if (x === undefined || x === null || x === '') continue;
+      if (typeof x !== 'string') return fehl('Zuordnung der Lead-Felder ungültig.');
+      const t = x.normalize('NFC').trim();
+      if (t.length > GRENZEN.text) return fehl(`Eintrag der Lead-Zuordnung zu lang (höchstens ${GRENZEN.text} Zeichen) — nichts gespeichert.`, 413);
+      // Attributnamen wie in Brevo (dort gibt es auch `DOUBLE_OPT-IN`); Werte: eine Zeile ohne Steuerzeichen.
+      if (feld === 'leadFelder' ? !/^[A-Za-z][A-Za-z0-9_-]{0,59}$/.test(t) : /[\u0000-\u001f]/.test(t)) return fehl('Eintrag der Lead-Zuordnung ungültig.');
+      if (t) sauber[k] = t;
+    }
+    if (Object.keys(sauber).length) e[feld] = sauber;
+  }
+  if (r.leadListen !== undefined && r.leadListen !== null) {
+    if (typeof r.leadListen !== 'object' || Array.isArray(r.leadListen)) return fehl('Listen der Homepage-Leads ungültig.');
+    const l: { events?: number; kunden?: number } = {};
+    for (const [k, x] of Object.entries(r.leadListen as Record<string, unknown>)) {
+      if (k !== 'events' && k !== 'kunden') return fehl('Unbekannte Liste der Homepage-Leads.');
+      const n = listenNr(x);
+      if (n === null) return fehl('Listen-Kennung muss eine positive ganze Zahl sein.');
+      if (n === undefined) continue;
+      if (n === e.newsletterListe) return fehl('Eine Liste der Homepage-Leads darf nicht die Newsletter-Liste sein — dorthin kommt ein Kontakt nur mit Einwilligung.');
+      l[k] = n;
+    }
+    if (Object.keys(l).length) e.leadListen = l;
   }
   return null;
 }

@@ -360,6 +360,8 @@ async function freigabeSchritte(h: string, a: Absicht): Promise<void> {
       if (b.kontaktId === v.daten<string>('kontaktNeu') || b.emailBestaetigtAm) {
         const { brevoEreignisVormerken } = await import('@/lib/brevo/ausgang-server');
         await brevoEreignisVormerken({ kontaktId: b.kontaktId, ereignis: 'termin_gebucht', formular: 'buchung', quelle: 'buchung', kennung: id, merkmale: { datum: b.start.slice(0, 10), link_typ: 'buchungsseite' } });
+        // Homepage-Leads (15.11.): „Termin bestätigt“ mit Tag und Titel der Buchungsseite — eigener Schalter, sonst Probelauf (lib/brevo/lead-quellen.ts).
+        await import('@/lib/brevo/lead-quellen').then(m => m.leadAusTermin({ kontaktId: b.kontaktId!, buchungId: id, status: 'bestaetigt', start: b.start, titel: s.titel })).catch(() => undefined);
       }
     });
   });

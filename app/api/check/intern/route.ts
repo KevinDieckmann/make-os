@@ -213,6 +213,8 @@ export async function POST(req: Request) {
     const satz = s.ergebnis ? `Stufe ${s.ergebnis.stufe} (${s.ergebnis.stufeName}, ${s.ergebnis.gesamt} von 100)` : 'Kurzcheck ausgefüllt';
     const crm = await leadAnlegen(s, await ladeCheckEinstellungen(), `${v?.name ?? 'Check'} auf der Website: ${satz}.`);
     const neu = await sitzungIntern(id, x => ({ ...x, crm }));
+    // Brevo (15.11.): der von Hand nachgeholte Lead meldet auch „Check abgeschlossen“ (nur mit Ergebnis; wirft nie).
+    if (crm?.status === 'ok' && s.ergebnis) await import('@/lib/brevo/lead-quellen').then(m => m.leadAusCheck(id)).catch(() => undefined);
     return NextResponse.json({ ok: crm?.status === 'ok', zeile: neu ? zeile(neu) : null, ...(crm?.status !== 'ok' ? { fehler: crm?.grund ?? 'Nicht angelegt.' } : {}) }, { status: crm?.status === 'ok' ? 200 : 409 });
   }
 

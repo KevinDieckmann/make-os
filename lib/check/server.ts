@@ -139,6 +139,8 @@ export async function checkLeadsNachholen(jetzt = new Date()): Promise<{ nachgeh
     const text = v ? kurzcheckText(v, x.antworten) : 'Check auf der Website: Kurzcheck ausgefüllt.';
     const crm = await leadAnlegen(x, e, text).catch(() => null);
     if (crm) await sitzungIntern(x.id, y => ({ ...y, crm })).catch(() => null);
+    // Brevo (15.11.): der nachgeholte Lead meldet auch „Check abgeschlossen“ (nur mit Ergebnis; wirft nie).
+    if (crm?.status === 'ok' && x.ergebnis) await import('@/lib/brevo/lead-quellen').then(m => m.leadAusCheck(x.id)).catch(() => undefined);
     if (crm?.status === 'ok') nachgeholt++; else if (crm?.status !== 'abgelehnt') offen++;
   }
   return { nachgeholt, offen };

@@ -17,10 +17,11 @@
 // „erneut“ (`auftragErneut`) und ein erneutes Ablegen es wieder anstoßen können.
 
 import { FORMULAR_ARTEN, type FormularArt } from './einstellungen';
+import { leadFaktenSaeubern, leadVorgang, type LeadFakten } from './lead-daten';
 
 export const BREVO_AUSGANG = 'brevo-ausgang';
 
-export const AUFTRAG_ARTEN = ['eingang', 'ereignis', 'abschluss', 'liste', 'loeschen', 'gewonnen', 'sperre'] as const;
+export const AUFTRAG_ARTEN = ['eingang', 'ereignis', 'abschluss', 'liste', 'loeschen', 'gewonnen', 'sperre', 'lead'] as const;
 export type AuftragArt = typeof AUFTRAG_ARTEN[number];
 export type AuftragStatus = 'offen' | 'gesendet' | 'gescheitert' | 'entfallen';
 
@@ -74,6 +75,11 @@ export interface Auftrag {
   tag?: string;
   /** Sperre: warum (nur der Grund, nie Inhalte). */
   sperrGrund?: SperrGrund;
+  // ── Homepage-Leads (15.11., lib/brevo/lead-daten.ts) ──
+  /** Lead: die gesäuberten Fakten des Ereignisses (Kennungen, Zahlen, Tage, Katalog-Bezeichnungen — nie freie Texte); fällt nach dem Senden weg. */
+  lead?: LeadFakten;
+  /** Lead: der Kontakt ist in Brevo schon gesetzt (ein zweiter Versuch sendet nur noch das Ereignis — kein doppeltes Zählen). */
+  kontaktGesetzt?: true;
 }
 
 export type SperrGrund = 'werbesperre' | 'eingeschraenkt';
@@ -150,7 +156,11 @@ export type AuftragEingabe =
   | { art: 'abschluss'; dealId: string; mandatId: string; anlass: AbschlussAnlass }
   | { art: 'loeschen'; adresse: string }
   | { art: 'gewonnen'; kontaktId: string; dealId: string; tag: string }
-  | { art: 'sperre'; kontaktId: string; grund: SperrGrund };
+  | { art: 'sperre'; kontaktId: string; grund: SperrGrund }
+  | { art: 'lead'; kontaktId: string; kennung: string; fakten: LeadFakten };
+
+/** Lead: EIN Auftrag je Kanal, Vorgang (z. B. Buchung, Check-Sitzung) und Schritt (z. B. `bestaetigt`) — ein zweites Ablegen ist ein Nichts. */
+export const leadKennung = (f: LeadFakten, kennung: string): string => auftragKennung(`lead-${f.kanal}`, `${kennung}|${leadVorgang(f)}`, 'lead');
 
 /** „Gewonnen“: EIN Auftrag je Deal und Kontakt — ein zweites Gewinnen (Rückfrage, Webhook, Team-Lauf) ist ein Nichts (Grabstein, s. `ausgangAufraeumen`). */
 export const gewonnenKennung = (dealId: string, kontaktId: string): string => auftragKennung('gewonnen', `${dealId}|${kontaktId}`, 'gewonnen');
@@ -176,6 +186,11 @@ export function auftragNeu(e: AuftragEingabe, jetzt: string): Auftrag | null {
   if (e.art === 'sperre') {
     if (!KONTAKT.test(e.kontaktId) || (e.grund !== 'werbesperre' && e.grund !== 'eingeschraenkt')) return null;
     return { id: sperreKennung(e.kontaktId), art: 'sperre', ...basis, kontaktId: e.kontaktId, sperrGrund: e.grund };
+  }
+  if (e.art === 'lead') {
+    const fakten = leadFaktenSaeubern(e.fakten);
+    if (!fakten || !KONTAKT.test(e.kontaktId) || !e.kennung || e.kennung.length > 120) return null;
+    return { id: leadKennung(fakten, e.kennung), art: 'lead', ...basis, kontaktId: e.kontaktId, lead: fakten };
   }
   if (e.art === 'abschluss') {
     if (!BREVO_ID.test(e.dealId) || !MANDAT.test(e.mandatId) || !(e.anlass in ABSCHLUSS_TEXT)) return null;

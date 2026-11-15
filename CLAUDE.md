@@ -2783,6 +2783,17 @@ Kevin 13.11. spät: „CRM bleibt in MAKE OS, Brevo nur noch als Versand.“ Kon
   fremd 403 vor jedem Brevo-Aufruf; Abholen/Vorschau/Newsletter nie); geteilte Kontakte (`TeamUmfang.geteilt`) nur Notiz/Aktivität, Stammdaten 403 `GETEILT_NUR_NOTIZ`.
 - **Recht:** neue Brevo-Bestände ins Speicher-Register, Art. 17 in `person-weitere.ts` (Rückmeldungen, Eingang, Newsletter-Liste), Art. 15 Bereich `brevo`, VVT `vv-brevo` +
   `vv-brevo-rueckmeldungen` (neue Fassung → alte in `ALTE_FASSUNGEN`). Annahmen zu Brevo im Code-Kopf als „Annahme“ markieren, Quellen = offizielle Doku.
+- **Homepage-Leads an Brevo (15.11., Branch `brevo-homepage-leads`, nur lokal; UPDATES.md 15.11.)** — Kevin: „Die Mail-Strecken laufen in Brevo, MAKE OS liefert
+  dafür alles, was an Daten möglich ist.“ EINE Abbildung `lib/brevo/lead-daten.ts` (rein: `LeadFakten` → Kontaktfelder, Liste, EIN Ereignis), Feldplan als Daten
+  `lib/brevo/lead-plan.ts` (`LEAD_FELDER` mit Modus immer · leer · rang · vereinen · plus; `neu` = fehlte am 15.11. in Brevo; Auswahl-Werte `LEAD_WERTE_VORGABE`).
+  Neuer Kanal/neues Feld/neues Ereignis = Eintrag dort + Positivliste `EREIGNIS_MERKMALE` + Wächter in `tests/brevo-lead-daten.test.ts` — nie in einer Quelle
+  selbst einen Brevo-Körper bauen. Quellen rufen NUR die Einhänger in `lib/brevo/lead-quellen.ts` (nach dem Speichern, ohne Netz, wirft nie, nie für eine
+  unbestätigte Adresse); Weg `brevoLeadVormerken` (lib/brevo/lead-daten-server.ts): Schalter je Kanal (`aenderungen.lead…`, Vorgabe AUS) + `BREVO_SCHREIBEN=1` →
+  Ausgang-Auftrag `lead`, sonst Probelauf. **Nie nach Brevo:** freie Texte, einzelne Antworten, Anschrift, Beträge, Bankdaten, Notizen, Verlauf — `LeadFakten`
+  kennt dafür keine Felder (nur Kennungen, Zahlen, Tage, Ja/Nein, Bezeichnungen aus den eigenen Katalogen), vom Kontakt liest die Abbildung nur `LeadKontakt`.
+  Art. 18 gar nicht (auch kein Probelauf), Werbesperre nur Kanal `sperre`. Gesendet wird nur, was Brevo kennt (`brevoAttributeLaden`, Bestand `brevo-attribute`);
+  in Brevo legt MAKE OS nichts an. Der Stand in Brevo wird vor dem Setzen gelesen (`brevoKontaktLesen`) — Erstkontakt-Felder und Lifecycle nie überschreiben.
+  Namen/Werte/Listen der Instanz: `leadFelder`/`leadWerte`/`leadListen` in den Brevo-Einstellungen, nie fest im Code. Vorschau `GET /api/brevo?nur=lead-daten`.
 - Tests: `tests/brevo-*.test.ts`, `vor-upload-brevo`, `team-crm`, `team-inhalte`, `vor-upload-team-zoe`, `team-powerhour-geteilt`.
 
 ## Inbox 2 — EINE Inbox für alle Postfächer (06./07.10., nur lokal, Branch `inbox-2`; Konzept `INBOX_KONZEPT.md` mit Abschnitt 12, UPDATES.md)

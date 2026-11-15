@@ -15,7 +15,7 @@ import { useInhaber, useBetreiber } from '../useInhaber';
 import { BETREIBER_RICHTET_EIN } from '@/lib/betrieb/betreiber';
 import { GesellschaftWahl } from '../crm/GesellschaftWahl';
 import type { Gesellschaft } from '@/lib/crm/typen';
-import { STUFEN_KATEGORIEN, KATEGORIE_NAME, QUOTE_VORGABE, AUTOMATIKEN, AUTOMATIK_NAME, FORMULAR_ARTEN, FORMULAR_NAME, BREVO_AENDERUNGEN, AENDERUNG_NAME, GEWONNEN_ATTRIBUT_VORGABE, GEWONNEN_DATUM_VORGABE, type BrevoAenderung, type BrevoEinstellungen, type StufenKategorie, type FormularArt } from '@/lib/brevo/einstellungen';
+import { STUFEN_KATEGORIEN, KATEGORIE_NAME, QUOTE_VORGABE, AUTOMATIKEN, AUTOMATIK_NAME, FORMULAR_ARTEN, FORMULAR_NAME, BREVO_AENDERUNGEN, LEAD_AENDERUNGEN, istLeadAenderung, AENDERUNG_NAME, GEWONNEN_ATTRIBUT_VORGABE, GEWONNEN_DATUM_VORGABE, type BrevoAenderung, type BrevoEinstellungen, type StufenKategorie, type FormularArt } from '@/lib/brevo/einstellungen';
 import type { BrevoAufbau, BrevoZustand } from '@/lib/brevo/abgleich';
 import type { BrevoListe, BrevoDealFeld } from '@/lib/brevo/auswahl';
 import { BREVO_LINK } from '@/lib/brevo/traktion';
@@ -24,6 +24,7 @@ import { RM_ART_TEXT, type RmArt } from '@/lib/brevo/rueckmeldung-text';
 import type { AusgangZeile, AuftragArt } from '@/lib/brevo/ausgang';
 import type { UnzugeordnetZeile } from '@/lib/brevo/unzugeordnet';
 import { PROBE_GRUND_TEXT, type ProbeEintrag } from '@/lib/brevo/probelauf';
+import { LeadDatenVorschau } from './LeadDatenVorschau';
 import { useCrmVerweise } from '../aufgaben/hilfe';
 import { crmSuchen } from '@/lib/aufgaben/crm-verweise';
 
@@ -429,6 +430,41 @@ const AENDERUNG_ERKLAERUNG: Record<BrevoAenderung, readonly { kopf: string; text
     { kopf: 'Beispiel', text: 'Jemand widerspricht der Werbung — die Person bekommt aus Brevo keine Kampagne mehr, auch nicht aus einer Liste, die in Brevo gepflegt wird.' },
     { kopf: 'Wenn aus', text: 'Nichts geht an Brevo — es steht nur im Probelauf. Die Löschung nach Art. 17 läuft immer (sie ist Pflicht und hat keinen Schalter).' },
   ],
+  leadCheck: [
+    { kopf: 'Was es bedeutet', text: 'Schließt jemand einen Check der Website mit Kontaktdaten ab, setzt MAKE OS am Kontakt in Brevo die Felder des Ergebnisses (Stufe, Punkte, Datum, Lead-Bewertung, Interesse, Leadkanal), die Liste der Check-Teilnehmer und das Ereignis „Check abgeschlossen“. Antworten und eigene Texte gehen nie mit.' },
+    { kopf: 'Beispiel', text: 'Eine Person füllt den Kurzcheck aus und hinterlässt ihre Adresse — in Brevo kann eine Strecke auf das Ereignis starten und nach Stufe oder Interesse verzweigen.' },
+    { kopf: 'Wenn aus', text: 'Nichts geht an Brevo — es steht nur im Probelauf, was gegangen wäre (siehe „Vorschau je Kanal“). Einschalten = ab dann direkt.' },
+  ],
+  leadTermin: [
+    { kopf: 'Was es bedeutet', text: 'Wird ein Termin der Buchungsseite bestätigt oder vom Gast abgesagt, setzt MAKE OS Tag, Art und Status des Termins am Kontakt in Brevo und sendet das passende Ereignis. Das Anliegen aus dem Formular geht nie mit.' },
+    { kopf: 'Beispiel', text: 'Ein Erstgespräch wird freigegeben — eine laufende Strecke in Brevo kann mit „Termin schon gebucht“ enden.' },
+    { kopf: 'Wenn aus', text: 'Nichts geht an Brevo — es steht nur im Probelauf, was gegangen wäre (siehe „Vorschau je Kanal“). Einschalten = ab dann direkt.' },
+  ],
+  leadVorlage: [
+    { kopf: 'Was es bedeutet', text: 'Fordert jemand eine Vorlage gegen E-Mail an, setzt MAKE OS den Titel der Vorlage, das Thema als Interesse und zählt die Vorlagen am Kontakt in Brevo hoch; dazu das Ereignis „Vorlage angefordert“.' },
+    { kopf: 'Beispiel', text: 'Jemand holt sich eine Vorlage — die Strecke in Brevo kennt Titel und Thema, ohne dass die Person ein Thema wählen muss.' },
+    { kopf: 'Wenn aus', text: 'Nichts geht an Brevo — es steht nur im Probelauf, was gegangen wäre (siehe „Vorschau je Kanal“). Einschalten = ab dann direkt.' },
+  ],
+  leadBaustein: [
+    { kopf: 'Was es bedeutet', text: 'Wird ein Baustein bestellt oder geliefert, setzt MAKE OS den Titel am Kontakt in Brevo und sendet das Ereignis; nach der Lieferung gilt der Kontakt dort als Kunde. Preis, Rechnung und Anschrift gehen nie mit.' },
+    { kopf: 'Beispiel', text: 'Ein Baustein wird freigegeben und geliefert — in Brevo kann eine Strecke für Käufer starten.' },
+    { kopf: 'Wenn aus', text: 'Nichts geht an Brevo — es steht nur im Probelauf, was gegangen wäre (siehe „Vorschau je Kanal“). Einschalten = ab dann direkt.' },
+  ],
+  leadNewsletter: [
+    { kopf: 'Was es bedeutet', text: 'Bestätigt jemand die Newsletter-Anmeldung über den Link, setzt MAKE OS die Opt-in-Felder (Datum, Herkunft, bestätigt) am Kontakt in Brevo, die Newsletter-Liste und das Ereignis „Newsletter bestätigt“ — nur mit Einwilligung mit vollem Nachweis.' },
+    { kopf: 'Beispiel', text: 'Eine Anmeldung wird bestätigt — die Begrüßungs-Strecke in Brevo kann starten.' },
+    { kopf: 'Wenn aus', text: 'Nichts geht an Brevo — es steht nur im Probelauf, was gegangen wäre (siehe „Vorschau je Kanal“). Einschalten = ab dann direkt.' },
+  ],
+  leadNachricht: [
+    { kopf: 'Was es bedeutet', text: 'Kommt eine Nachricht über das Formular der Website, setzt MAKE OS Leadkanal und Anlass am Kontakt in Brevo und sendet das Ereignis „Nachricht eingegangen“. Der Text der Nachricht geht nie mit.' },
+    { kopf: 'Beispiel', text: 'Jemand schreibt wegen der Events — in Brevo steht der Anlass, die Nachricht selbst bleibt in MAKE OS.' },
+    { kopf: 'Wenn aus', text: 'Nichts geht an Brevo — es steht nur im Probelauf, was gegangen wäre (siehe „Vorschau je Kanal“). Einschalten = ab dann direkt.' },
+  ],
+  leadSperre: [
+    { kopf: 'Was es bedeutet', text: 'Wird in MAKE OS eine Werbesperre gesetzt, setzt MAKE OS am Kontakt in Brevo das Feld „Werbesperre“ und sendet das Ereignis „Werbesperre gesetzt“ — sonst nichts. Die Blockliste selbst steuert der Schalter „Kontakt in Brevo sperren“.' },
+    { kopf: 'Beispiel', text: 'Jemand widerspricht der Werbung — laufende Strecken in Brevo können auf das Ereignis hin enden.' },
+    { kopf: 'Wenn aus', text: 'Nichts geht an Brevo — es steht nur im Probelauf, was gegangen wäre (siehe „Vorschau je Kanal“). Einschalten = ab dann direkt.' },
+  ],
 };
 
 /** P5: Änderungen in Brevo — je Funktion ein Schalter (Vorgabe aus), die Attributnamen und der Probelauf „würde an Brevo gehen“. */
@@ -438,20 +474,25 @@ function Aenderungen({ e, setE, schreiben }: { e: BrevoEinstellungen; setE: (e: 
       <input value={e[k] ?? ''} onChange={x => setE({ ...e, [k]: x.target.value.trim() || undefined })} placeholder={vorgabe} style={{ ...eingabe, maxWidth: 240 }} aria-label={label} />
     </Feldzeile>
   );
+  const schalter = (a: BrevoAenderung) => (
+    <Schalter key={a} erklaerung={AENDERUNG_ERKLAERUNG[a]} an={e.aenderungen?.[a] === true} onChange={v => {
+      const an = { ...(e.aenderungen ?? {}) };
+      if (v) an[a] = true; else delete an[a];
+      setE({ ...e, aenderungen: Object.keys(an).length ? an : undefined });
+    }}>{AENDERUNG_NAME[a]}</Schalter>
+  );
   return (
     <div style={{ display: 'grid', gap: 10 }}>
       <div style={{ fontWeight: 600 }}>Änderungen in Brevo</div>
       <div style={{ color: C.inkLeise }}>Jede Änderung an Kontakten in Brevo braucht eure Freigabe: solange ein Schalter aus ist, steht nur im Probelauf, was gegangen wäre. Die Attributnamen sind eine Annahme — legt die Attribute in Brevo genau so an (Text bzw. Datum) oder tragt eure Namen ein.</div>
       {!schreiben && <Hinweis art="info">Auf dem Server ist das Schreiben nach Brevo aus — auch eingeschaltete Änderungen landen im Probelauf.</Hinweis>}
-      {BREVO_AENDERUNGEN.map(a => (
-        <Schalter key={a} erklaerung={AENDERUNG_ERKLAERUNG[a]} an={e.aenderungen?.[a] === true} onChange={v => {
-          const an = { ...(e.aenderungen ?? {}) };
-          if (v) an[a] = true; else delete an[a];
-          setE({ ...e, aenderungen: Object.keys(an).length ? an : undefined });
-        }}>{AENDERUNG_NAME[a]}</Schalter>
-      ))}
+      {BREVO_AENDERUNGEN.filter(a => !istLeadAenderung(a)).map(schalter)}
       {attribut('gewonnenAttribut', 'Kontakt-Attribut für „gewonnen“', GEWONNEN_ATTRIBUT_VORGABE)}
       {attribut('gewonnenDatumAttribut', 'Kontakt-Attribut für „gewonnen am“', GEWONNEN_DATUM_VORGABE)}
+      <div style={{ fontWeight: 600, marginTop: 6 }}>Homepage-Leads an Brevo</div>
+      <div style={{ color: C.inkLeise }}>Je Kanal der Websites gehen Kontaktfelder, die Liste und ein Ereignis an Brevo — damit die Mail-Strecken dort laufen können. Freie Texte, einzelne Antworten, Anschrift, Beträge und Notizen gehen nie mit. Jeder Kanal hat seinen Schalter; die Vorschau zeigt vorher genau, was ginge.</div>
+      {LEAD_AENDERUNGEN.map(schalter)}
+      <LeadDatenVorschau />
       <Probelauf />
     </div>
   );
@@ -502,7 +543,7 @@ function Probelauf() {
   );
 }
 
-const AUFTRAG_NAME: Record<AuftragArt, string> = { eingang: 'Neue Anfrage', ereignis: 'Ereignis', abschluss: 'Projekt abgeschlossen', liste: 'Newsletter-Liste', loeschen: 'Löschen (Art. 17)', gewonnen: 'Lead gewonnen', sperre: 'Sperre (Werbesperre/Art. 18)' };
+const AUFTRAG_NAME: Record<AuftragArt, string> = { eingang: 'Neue Anfrage', ereignis: 'Ereignis', abschluss: 'Projekt abgeschlossen', liste: 'Newsletter-Liste', loeschen: 'Löschen (Art. 17)', gewonnen: 'Lead gewonnen', sperre: 'Sperre (Werbesperre/Art. 18)', lead: 'Homepage-Lead' };
 
 /** 14.11. (M4): Was nicht nach Brevo ging — Art, Grund (feste Texte, nie eine Adresse), Datum; Gescheitertes per Klick erneut. */
 function NichtGesendet({ zeilen, onLage }: { zeilen: AusgangZeile[]; onLage: (l: Lage) => void }) {

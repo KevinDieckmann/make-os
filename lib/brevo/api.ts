@@ -184,8 +184,42 @@ export async function brevoKontaktLoeschen(email: string, o: { zaehler?: Zaehler
  * `emailBlacklisted` (belegt: https://developers.brevo.com/reference/update-contact — Antwort 204, unbekannter Kontakt 404). Legt NIE einen
  * Kontakt an (dafür gäbe es `POST /contacts`). Die Adresse steht nur kodiert in der URL; ohne Schreib-Schalter → null.
  */
-export async function brevoKontaktAendern(email: string, koerper: { attributes?: Record<string, string>; emailBlacklisted?: boolean }, o: { zaehler?: Zaehler; env?: Umgebung } = {}): Promise<{ status: number } | null> {
+export async function brevoKontaktAendern(email: string, koerper: { attributes?: Record<string, string | number | boolean | string[]>; emailBlacklisted?: boolean }, o: { zaehler?: Zaehler; env?: Umgebung } = {}): Promise<{ status: number } | null> {
   return kontaktAnfrage('PUT', email, koerper, o);
+}
+
+/**
+ * Einen Kontakt in Brevo LESEN (Homepage-Leads, 15.11.): `GET /v3/contacts/{identifier}` — belegt
+ * (https://developers.brevo.com/reference/getcontactinfo-1: Antwort mit `email`, `attributes`, `listIds`, `emailBlacklisted`); dass die Adresse
+ * URL-kodiert mit `identifierType=email_id` gilt, ist dieselbe ANNAHME wie beim Ändern und Löschen. Ändert nichts (kein Schreib-Schalter, kein
+ * Schreib-Budget). 404 = Brevo kennt die Adresse nicht → `null`. Nur für den EINEN Zweck: Felder mit Regel „nur wenn leer / nur aufwärts“ nicht
+ * zu überschreiben — die Antwort wird nie gespeichert.
+ */
+export async function brevoKontaktLesen(email: string, o: { zaehler?: Zaehler; env?: Umgebung } = {}): Promise<{ attributes: Record<string, unknown>; listIds: number[]; emailBlacklisted: boolean } | null> {
+  const k = brevoKonfig(o.env);
+  if (!k) throw new BrevoApiFehler('Brevo ist nicht eingerichtet.', 503);
+  const adresse = email.trim().toLowerCase();
+  if (!/^[^\s@/?#]{1,120}@[^\s@/?#]{1,120}$/.test(adresse)) throw new BrevoApiFehler('Ungültige Adresse.', 400);
+  const u = `${BREVO_API}/contacts/${encodeURIComponent(adresse)}?identifierType=email_id`;
+  if (!brevoHost(u)) throw new BrevoApiFehler('Unerwartete Adresse — Abbruch.', 502);
+  if (o.zaehler) { if (o.zaehler.anfragen >= o.zaehler.budget) throw new BrevoBudgetErschoepft(); o.zaehler.anfragen++; }
+  let r: Response;
+  try {
+    r = await fetchFn(u, { method: 'GET', redirect: 'error', signal: AbortSignal.timeout(25_000), headers: { 'api-key': k.apiKey, Accept: 'application/json' } });
+  } catch {
+    throw new BrevoApiFehler('Brevo ist gerade nicht erreichbar.', 504, true);
+  }
+  if (r.status === 404) return null;
+  if (r.status === 429) throw new BrevoUeberlastet('Brevo bittet um Pause (429) — neuer Versuch später.', pauseSekunden(r.headers));
+  if (r.status === 401) throw new BrevoApiFehler('Brevo lehnt den API-Schlüssel ab (401).', 401, false, true);
+  if (r.status >= 500) throw new BrevoApiFehler(`Brevo meldet einen Fehler (${r.status}).`, r.status, true);
+  if (!r.ok) throw new BrevoApiFehler(`Brevo lehnt die Anfrage ab (${r.status}).`, r.status);
+  const j = (await r.json().catch(() => null)) as { attributes?: unknown; listIds?: unknown; emailBlacklisted?: unknown } | null;
+  return {
+    attributes: j?.attributes && typeof j.attributes === 'object' && !Array.isArray(j.attributes) ? (j.attributes as Record<string, unknown>) : {},
+    listIds: Array.isArray(j?.listIds) ? j.listIds.filter((x): x is number => typeof x === 'number') : [],
+    emailBlacklisted: j?.emailBlacklisted === true,
+  };
 }
 
 async function kontaktAnfrage(methode: 'DELETE' | 'PUT', email: string, koerper: unknown, o: { zaehler?: Zaehler; env?: Umgebung }): Promise<{ status: number } | null> {

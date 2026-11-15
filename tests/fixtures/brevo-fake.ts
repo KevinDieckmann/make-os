@@ -13,6 +13,10 @@
 // GET /emailCampaigns/{id} mit `recipients` + `statistics.globalStats` — …/add-contact-to-list, …/remove-contact-from-list, …/send-test-email,
 // …/send-email-campaign-now, …/getemailcampaign.
 
+// Homepage-Leads (15.11.): GET /contacts/attributes (`{ attributes }`, 404 solange `attribute` nicht gesetzt ist — wie vorher), GET und PUT
+// /contacts/{adresse} für Adressen in `kontaktStand` (sonst 404 — wie vorher) und der Konflikt bei `ext_id` (`extIdVergeben` → 400) —
+// …/getattributes-1, …/getcontactinfo-1, …/update-contact, …/createcontact.
+
 export const FAKE_SCHLUESSEL = 'xkeysib-' + 'a1b2c3d4'.repeat(8) + '-PruefSchluesselNurTest';
 
 export interface BrevoFakeAufruf { pfad: string; query: Record<string, string>; schluessel: boolean; methode: string; koerper?: unknown }
@@ -48,6 +52,14 @@ export interface BrevoFake {
   testGesperrt: Set<string>;
   /** Kennzahlen je Kampagne (GET /emailCampaigns/{id}?statistics=globalStats). */
   statistik: Record<string, Record<string, number>>;
+  /** Kontakt-Attribute des Kontos (GET /contacts/attributes) — null = der Fake kennt den Weg nicht (404, wie vor dem 15.11.). */
+  attribute: unknown[] | null;
+  /** Kontakte nach Adresse (GET/PUT /contacts/{adresse}): Attribute und Listen. POST /contacts trägt hier NICHT ein (Tests setzen den Stand bewusst). */
+  kontaktStand: Record<string, { attributes: Record<string, unknown>; listIds?: number[]; emailBlacklisted?: boolean }>;
+  /** Körper von PUT /contacts/{adresse} (nur für Adressen in `kontaktStand`). */
+  kontaktAenderungen: { email: string; koerper: unknown }[];
+  /** `ext_id`, die in Brevo schon ein anderer Kontakt trägt — POST /contacts damit → 400 `duplicate_parameter`. */
+  extIdVergeben: Set<string>;
 }
 
 const json = (status: number, j: unknown, kopf: Record<string, string> = {}) =>
@@ -61,6 +73,7 @@ export function brevoFake(o: { deals?: Record<string, unknown>[]; tasksOffen?: R
     firmen: o.firmen ?? { 'c-1': firma('c-1') }, kontakte: o.kontakte ?? { '101': kontakt(101) }, notizen: [], kontakteAngelegt: [], ereignisse: [], dealAenderungen: [],
     absender: [{ id: 1, name: 'Alt', email: 'alt@example.invalid', active: false }, { id: 2, name: 'Beispiel Absender', email: 'news@example.invalid', active: true }], kampagnen: {},
     listen: { '12': new Set<string>() }, bekannte: new Set<string>(), testMails: [], testGesperrt: new Set<string>(), statistik: {},
+    attribute: null, kontaktStand: {}, kontaktAenderungen: [], extIdVergeben: new Set<string>(),
     fetch: async (url, init) => {
       const u = new URL(url);
       const kopf = (init.headers ?? {}) as Record<string, string>;
@@ -81,6 +94,8 @@ export function brevoFake(o: { deals?: Record<string, unknown>[]; tasksOffen?: R
         if (pfad === '/contacts') {
           const k = koerper as { email?: unknown; updateEnabled?: unknown } | undefined;
           if (!k || typeof k.email !== 'string' || !k.email.includes('@')) return json(400, { code: 'invalid_parameter', message: 'email' });
+          const ext = (koerper as { ext_id?: unknown }).ext_id;
+          if (typeof ext === 'string' && f.extIdVergeben.has(ext)) return json(400, { code: 'duplicate_parameter', message: 'Unable to create contact, ext_id is already associated with another Contact' });
           const schonDa = f.kontakteAngelegt.some(x => (x as { email?: string }).email === k.email);
           if (schonDa && k.updateEnabled !== true) return json(400, { code: 'duplicate_parameter', message: 'Contact already exist' });
           f.kontakteAngelegt.push(koerper);
@@ -120,6 +135,17 @@ export function brevoFake(o: { deals?: Record<string, unknown>[]; tasksOffen?: R
         if (pfad === '/emailCampaigns') { const id = 500 + Object.keys(f.kampagnen).length; f.kampagnen[String(id)] = { status: 'draft', koerper }; return json(201, { id }); }
         return json(404, { code: 'document_not_found' });
       }
+      // Homepage-Leads (15.11.): Kontakt nach Adresse lesen bzw. ändern — nur für Adressen in `kontaktStand`.
+      const nachAdresse = /^\/contacts\/([^/]+@[^/]+)$/.exec(decodeURIComponent(pfad));
+      if (nachAdresse && (methode === 'GET' || methode === 'PUT') && f.kontaktStand[nachAdresse[1]]) {
+        const stand = f.kontaktStand[nachAdresse[1]];
+        if (methode === 'GET') return json(200, { email: nachAdresse[1], id: 1, emailBlacklisted: !!stand.emailBlacklisted, attributes: stand.attributes, listIds: stand.listIds ?? [] });
+        f.kontaktAenderungen.push({ email: nachAdresse[1], koerper });
+        const k = (koerper ?? {}) as { attributes?: Record<string, unknown>; emailBlacklisted?: boolean };
+        f.kontaktStand[nachAdresse[1]] = { ...stand, attributes: { ...stand.attributes, ...(k.attributes ?? {}) }, ...(k.emailBlacklisted ? { emailBlacklisted: true } : {}) };
+        return new Response(null, { status: 204 });
+      }
+      if (methode === 'GET' && pfad === '/contacts/attributes' && f.attribute) return json(200, { attributes: f.attribute });
       if (methode === 'PUT') {
         const k = /^\/emailCampaigns\/(\d+)$/.exec(pfad);
         if (k && f.kampagnen[k[1]]) { f.kampagnen[k[1]].koerper = koerper; return new Response(null, { status: 204 }); }

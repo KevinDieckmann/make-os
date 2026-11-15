@@ -24,7 +24,7 @@ export const DATEIEN_MAX = 4;
 export const DATEI_BYTES_MAX = 30 * 1024 * 1024;
 
 export interface UnterlageDatei { art: UnterlageArt; datei: string; name: string }
-export interface Unterlage { id: string; titel: string; seite: string; dateien: UnterlageDatei[] }
+export interface Unterlage { id: string; titel: string; seite: string; dateien: UnterlageDatei[]; /** Thema der Vorlage (optional, `[a-z0-9-]`, z. B. für „Interesse“ in Brevo — lib/brevo/lead-daten.ts); ein ungültiger Wert fällt weg. */ thema?: string }
 
 /** Ist ein Dateiname im Ordner sicher (keine Pfadteile, keine Punkte-Folge, Endung = Art)? Rein. */
 export function dateiOk(datei: unknown, art: UnterlageArt): datei is string {
@@ -76,7 +76,8 @@ export function katalogPruefen(roh: unknown): { unterlagen: Unterlage[]; fehler:
       if (!dateiOk(d.datei, art)) { fehler.push(`${wo}: Dateiname ungültig (nur A–Z, 0–9, . _ -, keine Pfade, Endung .${art}).`); return; }
       ds.push({ art, datei: d.datei, name: downloadName(d.name, art, d.datei) });
     }
-    aus.push({ id: e.id, titel, seite: e.seite, dateien: ds });
+    const thema = typeof e.thema === 'string' && UNTERLAGE_ID_OK.test(e.thema) ? e.thema : undefined;
+    aus.push({ id: e.id, titel, seite: e.seite, dateien: ds, ...(thema ? { thema } : {}) });
   });
   return { unterlagen: aus, fehler };
 }

@@ -101,6 +101,12 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
   const fertig = danach as Buchung;
   if (fertig.status !== vorher) {
     await buchungProtokoll([{ liste: 'buchungen', op: 'geaendert', id: fertig.id, felder: ['oeffentlich', 'status'] }], { art: 'system' });
+    // Brevo (15.11., Homepage-Leads): „Termin angefragt“ bzw. „abgesagt“ — nur für eine Person, die es in der Kartei schon gibt, und nie für eine
+    // unbestätigte Adresse (Kevin 31.10.). Den Kontakt legt die Buchung erst bei der Freigabe an: „angefragt“ erreicht Brevo deshalb heute nur, wenn
+    // die Adresse schon bestätigt ist; „abgesagt“ nur, wenn für diese Buchung „bestätigt“ gemeldet wurde. Kein Netz, wirft nie; Schalter aus = Probelauf.
+    if (fertig.kontaktId && ((fertig.status === 'angefragt' && fertig.emailBestaetigtAm) || (fertig.status === 'abgesagt' && vorher === 'bestaetigt'))) {
+      await import('@/lib/brevo/lead-quellen').then(m => m.leadAusTermin({ kontaktId: fertig.kontaktId!, buchungId: fertig.id, status: fertig.status === 'angefragt' ? 'angefragt' : 'abgesagt', start: fertig.start, titel: seite.titel, ...(fertig.status === 'abgesagt' ? { nurNachBestaetigt: true } : {}) })).catch(() => undefined);
+    }
     if (fertig.status === 'angefragt') {
       // Glocke — ein Fehler bricht die Antwort nicht ab (die Absicht wird fortgesetzt).
       await buchungAnfragen(fertig.id, (seite as BuchungsSeite).person, jetzt).catch(e => console.error('[buchung] Anfrage offen:', e instanceof Error ? e.message : e));
