@@ -52,7 +52,8 @@ describe('Aufräumen Etappe 1 — Leiste', () => {
     expect(SPACE_WAHLEN).toEqual(SPACES.map(s => s.id));
     const l = lies('components/os/Leiste.tsx');
     // Gesamtprüfung 12.10.: ein Konto „nur Business“ sieht Punkte `nurVolleMitglieder` (Unternehmen) gar nicht erst.
-    expect(l).toContain('leisteFuer(wahl, !!nurBusiness).map(');
+    expect(l).toContain('leisteFuer(w, !!nurBusiness, !!operativ)');
+    expect(l).toContain('leiste(wahl).map(');
     expect(leisteFuer('business').map(e => e.label)).toContain('Unternehmen');
     expect(leisteFuer('business', true).map(e => e.label)).not.toContain('Unternehmen');
     expect(leisteFuer('business', true).map(e => e.label)).toContain('Markttraktion');
@@ -154,7 +155,9 @@ describe('Aufräumen Etappe 1 — eine Startseite „Heute“', () => {
     // Zwei Scores (21.10.): kein Wachstums-Score mehr — oben steht der Score des Bereichs (Privat- bzw. Business-Score), vor der Fläche.
     for (const t of teile) expect(t).not.toContain("art: 'score'");
     expect(v).toContain('<BereichScores');
-    expect(v.indexOf('<BereichScores')).toBeLessThan(v.indexOf('<Flaeche'));
+    // Team-Konten (13.11.) haben eine eigene Fläche OHNE Score (der Business-Score enthält Finanzen) — der Score steht vor der Fläche der Sicht.
+    expect(v.indexOf('<BereichScores')).toBeLessThan(v.indexOf('<Flaeche key={sicht}'));
+    expect(v.slice(v.indexOf('<Flaeche key={TEAM_FLAECHE}'), v.indexOf('<Flaeche key={TEAM_FLAECHE}') + 200)).not.toContain('BereichScores');
     // „Das Ganze“ (Kevin 09.10.): in beiden Sichten die Zeit Privat gegen Business.
     for (const t of teile) expect(t).toContain("{ id: 'zeit', art: 'zeit', breite: 2, einstellungen: { space: 'beide' } }");
     expect(lies('app/os/page.tsx')).toContain('<HeuteView />');

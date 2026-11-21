@@ -10,7 +10,8 @@ import { vorAbmelden } from '@/lib/netzwerken/abmelden';
 import { medienVorAbmelden } from '@/lib/medien/warteschlange';
 import { useEffect, useState } from 'react';
 import { FARBE as C, TYP, SCHRIFT } from '@/lib/make-one/design';
-import { Seite, Karte, Ueberschrift, Liste, Zeile, Leer, Knopf, Haken, Hinweis, Feldzeile, feld, LEUCHT, useRueckfrage } from './ui';
+import { Seite, Karte, Ueberschrift, Liste, Zeile, Leer, Knopf, Haken, HakenZiel, Hinweis, Feldzeile, feld, LEUCHT, useRueckfrage } from './ui';
+import { TEAM_EINLADUNG_VORGABE } from '@/lib/zugang/freigabe';
 import { Flaeche, Kachel } from './flaeche/Flaeche';
 import { HaushaltZuordnung } from './HaushaltZuordnung';
 import { InhaberVerwaltung } from './InhaberVerwaltung';
@@ -74,8 +75,10 @@ export function KontoView() {
   async function tgWeg() { await fetch('/api/telegram/koppeln', { method: 'DELETE' }).catch(() => {}); setTg(null); void ladeTg(); }
   const [fuer, setFuer] = useState('');
   const [fuerMail, setFuerMail] = useState('');
+  // Team-Freigaben (13.11.): als Teammitglied einladen = „nur Business“, operativ, mit vorbelegter Freigabe (änderbar unter Haushalt).
+  const [alsTeam, setAlsTeam] = useState(false);
   async function einladen() {
-    const r = await fetch('/api/konto/einladen', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fuer, ...(fuerMail.trim() ? { email: fuerMail.trim() } : {}) }) }).then(x => x.json()).catch(() => ({ error: 'nicht erreichbar' }));
+    const r = await fetch('/api/konto/einladen', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fuer, ...(fuerMail.trim() ? { email: fuerMail.trim() } : {}), ...(alsTeam ? { team: TEAM_EINLADUNG_VORGABE } : {}) }) }).then(x => x.json()).catch(() => ({ error: 'nicht erreichbar' }));
     if (r.code) setEinladung({ code: r.code, stunden: r.stunden, link: `${r.adresse || window.location.origin}/anmelden?code=${r.code}` }); else setMeldung(r.error ?? 'Fehler');
   }
   // Zweiter Faktor (26.09.): einrichten → Code bestätigen → Wiederherstellungscodes einmal zeigen.
@@ -187,6 +190,8 @@ export function KontoView() {
               </div>
             ) : <>
               <Zeile titel="Jemanden einladen" unter={'Die Person öffnet den Link, trägt Vorname, E-Mail und Passwort ein — fertig. Soll das Konto an schon vorhandene Bestände anschließen, hier den Namen eintragen, unter dem sie liegen: dann hängen sie am neuen Konto (ohne diese Bindung bekommt niemand diesen Namen).'} />
+              <Zeile links={<HakenZiel an={alsTeam} onChange={() => setAlsTeam(x => !x)} ariaLabel="Als Teammitglied einladen" />} titel="Als Teammitglied einladen"
+                unter="Sieht nur Freigegebenes — vorbelegt: die eigene Gesellschaft, Aufgaben freigegebener Projekte, Planung, Fulfillment, Websites. Keine Finanzen, kein CRM, keine Kontakte, kein Kalender, keine Inbox, kein ZOE. Anmelden nur mit zweitem Faktor; ändern unter „Haushalt“." />
               <form className="konto-feldreihe" onSubmit={e => { e.preventDefault(); void einladen(); }}>
                 <Feldzeile label="Vorname (optional)"><input value={fuer} onChange={e => setFuer(e.target.value)} style={feld} autoComplete="off" /></Feldzeile>
                 <Feldzeile label="E-Mail der Person (optional) — reserviert die Adresse für die Einladung"><input type="email" inputMode="email" autoCapitalize="none" value={fuerMail} onChange={e => setFuerMail(e.target.value)} style={feld} autoComplete="off" /></Feldzeile>

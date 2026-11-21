@@ -15,6 +15,8 @@ import { bauPruefen } from '@/lib/bau/pruefen';
 import { jsonBegrenzt, jsonZuGross } from '@/lib/zugang/json-grenze';
 import { werAus } from '@/lib/store/aenderungsprotokoll';
 import { leseZugriff } from '@/lib/store/leseprotokoll';
+import { websiteTeam } from '@/lib/zugang/freigabe-server';
+import { TEAM_WEBSITE_GESPERRT } from '@/lib/zugang/freigabe';
 import { EingangUnbekannt, eingangErneut, eingangUebernehmen, eingangVerwerfen, websiteEingaengeOffen } from '@/lib/oeffentlich/eingang-server';
 
 export const runtime = 'nodejs';
@@ -27,6 +29,8 @@ const ID = /^we-[a-z0-9-]{4,60}$/;
 export async function GET(req: Request) {
   const z = await imHaushaltDesInhabers(req);
   if (!z) return nurHaushalt();
+  const team = await websiteTeam(req);
+  if (team instanceof Response) return team;
   const eingaenge = await websiteEingaengeOffen().catch(() => null);
   if (!eingaenge) return fehler('Die Website-Eingänge ließen sich nicht lesen.', 500);
   if (eingaenge.length) leseZugriff(req, 'kontakte', { anzahl: eingaenge.length });
@@ -37,10 +41,15 @@ export async function POST(req: Request) {
   const z = await imHaushaltDesInhabers(req);
   if (!z) return nurHaushalt();
   if (istDienst(req)) return fehler('Nur per Klick einer Person — nicht über den Dienstweg.', 403);
+  const team = await websiteTeam(req);
+  if (team instanceof Response) return team;
   const alterBau = bauPruefen(req);
   if (alterBau) return alterBau;
   let b: { aktion?: unknown; id?: unknown };
   try { b = await jsonBegrenzt(req, 4 * 1024); } catch (e) { return jsonZuGross(e) ?? fehler('Kein JSON.', 400); }
+  // Team-Konten (13.11.): nicht „als Anfrage übernehmen“ (das schreibt die Kartei/CRM); seit 14.11. (Prüfung) auch nicht „verwerfen“ (leert Daten
+  // unwiderruflich) — nur „erneut versuchen“.
+  if (team && TEAM_WEBSITE_GESPERRT.includes(String(b.aktion))) return fehler('Für Team-Konten nicht freigegeben.', 403);
   const id = typeof b.id === 'string' && ID.test(b.id) ? b.id : '';
   if (!id) return fehler('id fehlt.', 400);
   try {

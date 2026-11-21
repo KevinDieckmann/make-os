@@ -197,6 +197,22 @@ export const HETZNER_ZWECK = 'Betrieb des Servers in Deutschland, nächtliche Si
 export const HETZNER_DATEN = 'alle Bestände der Instanz (auf der Platte verschlüsselt), Sicherungen (verschlüsselt), Server-Protokolle (IP-Adressen); Object Storage (Medien): Fotos, Videos, Lizenz-Nachweise und Unterschriften nur als Chiffrat unter zufälligen Namen — ohne Dateinamen, ohne Metadaten, Schlüssel bleiben auf dem Server';
 export const HETZNER_NOTIZ = 'AVV in der Hetzner-Konsole abschließen und als PDF ablegen — prüfen, dass er auch den Object Storage (Medien; Standort Nürnberg bzw. Falkenstein) abdeckt.';
 
+/** Brevo (13.11.): Zweck und Daten seit Paket C („Deal gewonnen“) — die Fassung von Paket A steht in `ALTE_EMPFAENGER_FASSUNGEN`. */
+const BREVO_ZWECK_ALT = 'CRM der Kundengewinnung (Kontakte, Deals, Aufgaben, Kampagnen) — MAKE OS holt stündlich nur Kennzahlen (Summen je Tag) über die API';
+const BREVO_ZWECK_C = 'CRM der Kundengewinnung (Kontakte, Deals, Aufgaben, Kampagnen) — MAKE OS holt stündlich Kennzahlen (Summen je Tag) und je gewonnenem Deal Firma und Ansprechpartner über die API (Karte „Neuer Kunde: Projekt starten“)';
+const BREVO_DATEN_ALT = 'In Brevo: Kontakte (Name, E-Mail, Telefon, Firma), Deals, Aufgaben, Kampagnen samt Öffnungen/Abmeldungen. An MAKE OS: nur Zahlen, Kennungen und Bezeichnungen der Pipelines/Stufen — keine Personen';
+const BREVO_DATEN_C = 'In Brevo: Kontakte (Name, E-Mail, Telefon, Firma), Deals, Aufgaben, Kampagnen samt Öffnungen/Abmeldungen. An MAKE OS: Zahlen, Kennungen und Bezeichnungen der Pipelines/Stufen; je gewonnenem Deal Deal-Name, Betrag, Firma und ein Ansprechpartner (Name, E-Mail, Telefon, Position). Nach Brevo (nur wenn eingeschaltet): eine Notiz am Deal ohne Personendaten';
+// Paket E (13.11.): Automatik MAKE OS → Brevo (nur mit Schaltern der Instanz) — Kontakte aus Formularen, Ereignisse, Notiz/Stufe bei Abschluss.
+const BREVO_ZWECK_E = 'CRM der Kundengewinnung (Kontakte, Deals, Aufgaben, Kampagnen). MAKE OS holt stündlich Kennzahlen und je gewonnenem Deal Firma und Ansprechpartner (Karte „Projekt starten“); wenn eingeschaltet, legt MAKE OS Personen aus eigenen Formularen, Checks und Buchungen als Kontakt an und meldet Ereignisse (Ergebnis verschickt, Termin gebucht) und Projekt-Abschlüsse am Deal';
+const BREVO_DATEN_E = 'In Brevo: Kontakte (Name, E-Mail, Telefon, Firma), Deals, Aufgaben, Kampagnen samt Öffnungen/Abmeldungen. An MAKE OS: Zahlen, Stufen, je gewonnenem Deal Name, Betrag, Firma, ein Ansprechpartner. Nach Brevo (nur wenn eingeschaltet): E-Mail, Name, Herkunft und Liste (Newsletter nur mit Einwilligung), Ereignisse mit Check-Art, Datum, Link-Art (nie Antworten oder Ergebnisse), Notiz/Stufe am Deal';
+// 13.11. „Inhalte bleiben in MAKE OS“: Newsletter-Ausgaben gehen auf Klick als Kampagnen-ENTWURF nach Brevo.
+const BREVO_ZWECK_G = 'CRM der Kundengewinnung (Kontakte, Deals, Aufgaben) und Versand der Newsletter. MAKE OS holt Kennzahlen und je gewonnenem Deal Firma und Ansprechpartner; wenn eingeschaltet, legt es Personen aus eigenen Formularen, Checks und Buchungen als Kontakt an, meldet Ereignisse und Projekt-Abschlüsse am Deal und legt Newsletter-Ausgaben auf Klick als Kampagnen-Entwurf an (versendet wird nur in Brevo)';
+const BREVO_DATEN_G = 'In Brevo: Kontakte (Name, E-Mail, Telefon, Firma), Deals, Aufgaben, Kampagnen samt Öffnungen/Abmeldungen. An MAKE OS: Zahlen, Stufen, je gewonnenem Deal Name, Betrag, Firma, ein Ansprechpartner. Nach Brevo (nur wenn eingeschaltet): E-Mail, Name, Herkunft, Liste, Ereignisse (nie Antworten/Ergebnisse), Notiz/Stufe am Deal; Newsletter-Text (Titel, Text, Links) als Kampagnen-Entwurf';
+// 13.11. spät (Kevin: „Brevo ist nur noch Versand über die Schnittstelle“): Mails aus Brevo-Vorlagen an EINEN Kontakt — per Klick, Bestätigungen,
+// die die Person selbst auslöst (Double-Opt-in, Termin), automatisch. Eigenständig (Zweck/Daten ≤ 400 Zeichen, `empfaengerPruefen`).
+const BREVO_ZWECK = 'Kundengewinnung (Kontakte, Deals) und E-Mail-Versand. MAKE OS holt Kennzahlen und gewonnene Deals; wenn eingeschaltet, legt es Personen aus eigenen Formularen, Checks und Buchungen als Kontakt an, meldet Ereignisse und Abschlüsse am Deal, legt Newsletter-Entwürfe an und sendet E-Mails aus Brevo-Vorlagen an einen Kontakt (per Klick; Bestätigungen, die die Person selbst auslöst, automatisch)';
+const BREVO_DATEN = 'In Brevo: Kontakte (Name, E-Mail, Telefon, Firma), Deals, Kampagnen-Ereignisse, Mail-Vorlagen. An MAKE OS: Zahlen, Stufen, gewonnene Deals (Name, Betrag, Firma, ein Ansprechpartner), Vorlagen-Angaben (nie Text), messageId je Mail. Nach Brevo (wenn eingeschaltet): E-Mail, Name, Herkunft, Liste, Ereignisse, Notiz/Stufe am Deal, Newsletter-Entwurf; je Vorlagen-Mail Empfänger, Platzhalter-Werte';
+
 /**
  * Vorgabe-Liste (Startwerte) — so, wie MAKE OS heute Dienste anbindet. Jede Instanz pflegt danach ihre eigene Liste
  * (bearbeiten, archivieren = nicht in Gebrauch, löschen). AVV-Status startet immer „offen“: bestätigt wird von Hand mit Tag
@@ -231,6 +247,10 @@ export const EMPFAENGER_START: readonly Empfaenger[] = [
   // (Insights) gilt gemeinsame Verantwortung (Art. 26) — anwaltlich gegenlesen (DATEN_NACHT_3010.md).
   start({ id: 'meta-instagram', name: 'Instagram (Meta, Graph-API)', rolle: 'gemeinsam', zweck: 'Beiträge und Reels des verbundenen Instagram-Professional-Kontos veröffentlichen, Zahlen abholen, Kommentare und Direktnachrichten lesen und beantworten (nur per Klick bzw. nach Freigabe des Kanals)', daten: 'Beiträge (Bild, Video, Text — auch Personen im Bild mit Freigabe), Kennung und Benutzername von Personen, die kommentieren oder schreiben, deren Texte, Zugriffstoken', drittland: 'Meta-Konzern (USA)', garantie: 'pruefen', dritte: true, archiviert: true, notiz: 'Vertragspartner EU: Meta Platforms Ireland. Für Statistiken die Vereinbarung zur gemeinsamen Verantwortung (Page Insights Controller Addendum) ablegen; DPF-Teilnahme auf dataprivacyframework.gov prüfen und hier eintragen.' }),
   start({ id: 'linkedin', name: 'LinkedIn (Beiträge)', rolle: 'gemeinsam', zweck: 'Beiträge (Text, Bild, Dokument) auf dem verbundenen LinkedIn-Profil bzw. der Unternehmensseite veröffentlichen und Zahlen abholen', daten: 'Beiträge (auch Personen im Bild mit Freigabe), Anzeige-Name des verbundenen Kontos, Zugriffstoken', drittland: 'LinkedIn-Konzern (USA)', garantie: 'pruefen', dritte: true, archiviert: true, notiz: 'Vertragspartner EU: LinkedIn Ireland. Für Seiten-Statistiken die Vereinbarung zur gemeinsamen Verantwortung (Page Insights Joint Controller Addendum) ablegen; DPF-Teilnahme auf dataprivacyframework.gov prüfen und hier eintragen.' }),
+  // Brevo (13.11., Paket A, lib/brevo/): das CRM der Kundengewinnung; MAKE OS liest daraus nur Summen je Tag (nie Personen). Archiviert
+  // („nicht in Gebrauch“), bis der Schlüssel am Server liegt — dann „Zurückholen“ und den AVV ablegen (UPDATES.md 13.11.). Sitz und
+  // Unterauftragsverarbeiter sind hier NICHT belegt (Annahme: Anbieter in der EU) — deshalb Garantie „zu prüfen“, nie „EU“ behauptet.
+  start({ id: 'brevo', name: 'Brevo (CRM, E-Mail-Marketing)', rolle: 'auftragsverarbeiter', zweck: BREVO_ZWECK, daten: BREVO_DATEN, drittland: 'nicht belegt (Annahme: Anbieter in der EU) — Sitz, Speicherort und Unterauftragsverarbeiter im AVV prüfen', garantie: 'pruefen', dritte: true, archiviert: true, notiz: 'Den Datenverarbeitungsvertrag (DPA) im Brevo-Konto abschließen und als PDF ablegen; Sitz und Unterauftragsverarbeiter (Drittländer?) daraus hier eintragen.' }),
   start({ id: 'whoop', name: 'WHOOP (Gesundheitswerte)', rolle: 'eigener-verantwortlicher', zweck: 'Die Person verbindet ihr eigenes WHOOP-Konto; MAKE OS holt ihre Werte ab', daten: 'Gesundheitsdaten der Person selbst (Art. 9): Erholung, Schlaf, Belastung', drittland: 'USA', garantie: 'pruefen', dritte: false, avv: { status: 'nicht-noetig' }, notiz: 'Eigener Vertrag der Person mit WHOOP; Abholen nur mit ihrer eigenen Verbindung (Einwilligung, Art. 9 Abs. 2 lit. a). Ob WHOOP unter dem EU-US Data Privacy Framework zertifiziert ist, ist nicht belegt — auf dataprivacyframework.gov prüfen und hier eintragen (08.10.).' }),
 ];
 
@@ -246,6 +266,11 @@ export const ALTE_EMPFAENGER_FASSUNGEN: Record<string, Partial<Record<Empfaenger
     drittland: { alt: ['USA'], neu: ANTHROPIC_DRITTLAND },
     notiz: { alt: ['Data Processing Addendum der kommerziellen Bedingungen (API) — Annahme mit Tag und Unterlage hier bestätigen.'], neu: ANTHROPIC_NOTIZ },
   },
+  // 13.11. (Brevo Paket C): Firma und Ansprechpartner gewonnener Deals; Paket E: Automatik MAKE OS → Brevo.
+  brevo: {
+    zweck: { alt: [BREVO_ZWECK_ALT, BREVO_ZWECK_C, BREVO_ZWECK_E, BREVO_ZWECK_G], neu: BREVO_ZWECK },
+    daten: { alt: [BREVO_DATEN_ALT, BREVO_DATEN_C, BREVO_DATEN_E, BREVO_DATEN_G], neu: BREVO_DATEN },
+  },
   // 09.10. (Nachzug Medien): Object Storage für Fotos und Videos beim selben Auftragsverarbeiter.
   hetzner: {
     zweck: { alt: ['Betrieb des Servers in Deutschland, nächtliche Sicherungen, Server-Abbilder'], neu: HETZNER_ZWECK },
@@ -254,7 +279,7 @@ export const ALTE_EMPFAENGER_FASSUNGEN: Record<string, Partial<Record<Empfaenger
   },
 };
 /** Neue Startwerte, die eine gespeicherte Liste beim Lesen bekommt (nach `id`, archiviert wie in der Vorgabe). */
-export const EMPFAENGER_NACHTRAG_IDS: readonly string[] = ['google-vertex', 'mistral', 'meta-instagram', 'linkedin'];
+export const EMPFAENGER_NACHTRAG_IDS: readonly string[] = ['google-vertex', 'mistral', 'meta-instagram', 'linkedin', 'brevo'];
 
 // ── Startwerte je Instanz (15.10., Abnahme 2 C22 — Kevin: „Betreiber-Inhalte nur in der eigenen Instanz“) ──────────────────────────
 // Die Vorgabe oben ist die Infrastruktur des Betreibers (Hosting beim Rechenzentrum, Code und Brain-Vault auf GitHub, Wächter der

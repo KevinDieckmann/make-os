@@ -3,6 +3,7 @@
 // bzw. LINKEDIN_RUECKRUF_URL). Gilt NUR für die Person der Sitzung, die die Anmeldung gestartet hat (der `state` gehört ihr und nennt den
 // Kanal). Bei einer Personenmarke nur die Person der Marke. Danach weiter zu Social — kein Token, kein Code in der Weiterleitung.
 // Die Middleware lässt genau diesen Pfad als Navigation von LinkedIn (cross-site) zu (lib/zugang/cross-site.ts); die Sitzung gilt trotzdem.
+import { inhalteGesperrt, nurOhneInhalte } from '@/lib/zugang/operativ';
 import { NextResponse } from 'next/server';
 import { eigenePerson } from '@/lib/google/zugang';
 import { aussenAdresse } from '@/lib/innen';
@@ -20,6 +21,7 @@ const NUR_SELBST = { ok: false as const, fehler: 'Die LinkedIn-Verbindung legt n
 const zurueck = (req: Request, status: string) => NextResponse.redirect(new URL(`${WEG.marketing('social')}&linkedin=${status}`, aussenAdresse() ?? new URL(req.url).origin));
 
 export async function GET(req: Request) {
+  if (await inhalteGesperrt(req)) return nurOhneInhalte();
   const z = await eigenePerson(req, false, NUR_SELBST);
   if (z instanceof NextResponse) return z;
   const q = new URL(req.url).searchParams;

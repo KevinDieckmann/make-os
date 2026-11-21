@@ -18,7 +18,8 @@
  */
 /** `kunden-link` (11.10.): Uploads über DENSELBEN Kunden-Link (Fulfillment) fallen in eine ungelesene Meldung zusammen. */
 /** `prozess` (21.10., Prozesse C1): je Prozess und Art eine Meldung (Freigabe wartet, Fehler, Flutschutz, Budget, Notbremse) — id `<prozess>:<art>`. */
-export interface MeldungBezug { art: 'aufgabe' | 'buchung' | 'buchung-termin' | 'netzwerken' | 'kunden-link' | 'prozess'; id: string }
+/** `buchung-bestaetigung` (14.11.): die automatische Termin-Bestätigung ging nicht (sicher) raus — eine Meldung je Buchung, bleibt bis gelesen. */
+export interface MeldungBezug { art: 'aufgabe' | 'buchung' | 'buchung-termin' | 'buchung-bestaetigung' | 'netzwerken' | 'kunden-link' | 'prozess' | 'team'; id: string }
 /**
  * `netzwerken` (02.10.): jemand hat dir beim Netzwerken einen Termin gebucht oder eine Person zugeteilt (Bezug `netzwerken` =
  * Kennung der Erfassung, eine Meldung je Erfassung) — gespeichert in der Glocke der anderen Person, das Pop-up zeigt sie einmal.
@@ -34,7 +35,7 @@ export interface MeldungBezug { art: 'aufgabe' | 'buchung' | 'buchung-termin' | 
 /** `gesundheit` (09.10., Schlaf-Hilfe): die eigene Abend-Erinnerung zur Schlafenszeit — Titel IMMER neutral (keine Uhrzeit, keine Werte). */
 /** `angebot` (25.10., Formulare): ein vom Vertrieb angefordertes Angebot ist verschickt bzw. wartet auf Freigabe — an die Inhaber; Telegram nur neutral. */
 /** `prozess` (21.10., Prozesse C1 „Laufen intern“): ein Prozess wartet auf eine Freigabe, braucht Hilfe (Fehler), hat Läufe zurückgehalten oder pausiert (Budget, Notbremse) — Titel ohne Inhalte, nur Business. */
-export type MeldungArt = 'zuweisung' | 'kommentar' | 'erwaehnung' | 'faellig' | 'ueberfaellig' | 'zoe' | 'buchung' | 'kalender' | 'netzwerken' | 'sicherheit' | 'vertrag' | 'postfach' | 'verbindung' | 'agenten' | 'medien' | 'gesundheit' | 'produkte' | 'prozess' | 'angebot';
+export type MeldungArt = 'zuweisung' | 'kommentar' | 'erwaehnung' | 'faellig' | 'ueberfaellig' | 'zoe' | 'buchung' | 'kalender' | 'netzwerken' | 'sicherheit' | 'vertrag' | 'postfach' | 'verbindung' | 'agenten' | 'medien' | 'gesundheit' | 'produkte' | 'prozess' | 'angebot' | 'team';
 
 export interface MeldungEingabe {
   /** Empfänger: Speichername der Person (z. B. „malin“). Nie an sich selbst melden. */

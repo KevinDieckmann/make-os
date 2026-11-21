@@ -36,6 +36,8 @@ import { Wahl } from '../Wahl';
 import { ZustaendigWahl, Uebergeben, WerFilter, useWerFilter, passtWer, type WerWahl } from '../team';
 import { KPI_FARBE, Textfeld, kopieren, FreigabeChip, FreigabeBlock, AlsNaechstes, AutorStimme } from './gemeinsam';
 import { NewsletterWebsite } from './NewsletterWebsite';
+import { useCrmQuelle, useNewsletterBrevo } from '../../brevo/useCrmQuelle';
+import { NewsletterVersand, NewsletterKennzahlen } from './NewsletterVersand';
 
 const STATUS_FARBE: Record<NewsletterAusgabe['status'], string> = { entwurf: C.inkDim, bereit: LEUCHT.achtung, versendet: LEUCHT.gut };
 const alsEintrag = (a: NewsletterAusgabe) => a as unknown as { id: string } & Record<string, unknown>;
@@ -142,6 +144,21 @@ function AusgabeFormular({ a, api, heute, empfaenger, autoAbm, beitraege, schlie
 }) {
   const [statusHinweis, setStatusHinweis] = useState('');
   const ich = api.ich;
+  // Brevo (13.11.): führt Brevo das CRM, geht die Ausgabe auf Klick als ENTWURF einer Kampagne dorthin. Seit 14.11. („Brevo nur noch als Versand“)
+  // auch, wenn MAKE OS das CRM führt — sobald Brevo eingerichtet ist und eine Newsletter-Liste hat; mit dem Schalter „Newsletter über Brevo
+  // versenden“ zusätzlich Abgleich, Test-Mail und „Jetzt versenden“ per Klick (NewsletterVersand.tsx).
+  const brevo = useCrmQuelle() === 'brevo';
+  const nl = useNewsletterBrevo();
+  const anBrevo = async () => {
+    try {
+      const r = await fetch('/api/brevo/newsletter', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: a.id }) });
+      const d = await r.json().catch(() => null) as { ok?: boolean; neu?: boolean; fehler?: string } | null;
+      if (!r.ok || !d?.ok) { melde(d?.fehler ?? 'Übertragen an Brevo gescheitert.'); return; }
+      melde(nl?.versand ? (d.neu ? 'In Brevo als Entwurf angelegt — jetzt Empfänger abgleichen, testen, versenden.' : 'Entwurf in Brevo aktualisiert.')
+        : (d.neu ? 'In Brevo als Entwurf angelegt — Versand dort, nicht hier.' : 'Entwurf in Brevo aktualisiert — Versand dort, nicht hier.'));
+      await api.laden(true);
+    } catch { melde('Brevo ist gerade nicht erreichbar.'); }
+  };
   const jetzt = () => new Date().toISOString();
   /** Nur diese Felder — der Server vereint mit dem Stand, den die/der andere gerade hat. */
   const teil = (x: Teil<NewsletterAusgabe>) => api.teil('newsletter', a.id, x);
@@ -200,6 +217,7 @@ function AusgabeFormular({ a, api, heute, empfaenger, autoAbm, beitraege, schlie
         ) : <div style={{ fontSize: TYP.bedien, color: C.inkLeise }}>Noch keine Beiträge über das Ideen-Stadium hinaus.</div>}
       </div>
       {a.status !== 'entwurf' && !empfaenger && <div style={{ fontSize: TYP.bedien, color: LEUCHT.achtung, marginTop: 6 }}>Ohne Empfänger mit Double-Opt-in nicht versenden.</div>}
+      {a.brevoEntwurf?.versendetAm && <NewsletterKennzahlen a={a} />}
       {a.status === 'versendet' && (
         <div style={{ marginTop: 6 }}>
           <div style={{ fontSize: TYP.bedien, color: C.inkLeise, marginBottom: 4 }}>Zahlen aus dem Versandwerkzeug — von Hand{autoAbm !== undefined ? ` · über den Abmeldelink automatisch gezählt: ${autoAbm} ${autoAbm === 1 ? 'Abmeldung' : 'Abmeldungen'} (es gilt die größere Zahl)` : ''}</div>
@@ -215,9 +233,15 @@ function AusgabeFormular({ a, api, heute, empfaenger, autoAbm, beitraege, schlie
       {a.geaendertVon && <div style={{ fontSize: 12, color: C.inkLeise, marginTop: 4 }}>Zuletzt geändert von {nameVon(a.geaendertVon)} · {datum(a.geaendert.slice(0, 10), heute)}</div>}
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
         <Knopf leise aus={!a.inhalt.trim()} onClick={async () => melde((await kopieren(text)) ? 'Ausgabe kopiert — Versand im Versandwerkzeug, nicht hier.' : 'Kopieren nicht möglich.')}>Ausgabe kopieren</Knopf>
+        {(brevo || nl?.entwurf || a.brevoEntwurf) && a.status !== 'versendet' && !a.brevoEntwurf?.versendetAm && (
+          <Knopf leise aus={!a.inhalt.trim()} onClick={anBrevo}>{a.brevoEntwurf ? 'Entwurf in Brevo aktualisieren' : 'Als Entwurf an Brevo'}</Knopf>
+        )}
         <Knopf leise onClick={schliessen}>Schließen</Knopf>
         <Knopf leise onClick={loeschen}>In den Papierkorb</Knopf>
       </div>
+      {nl?.versand && a.brevoEntwurf && a.status !== 'versendet' && !a.brevoEntwurf.versendetAm && (
+        <NewsletterVersand a={a} melde={melde} laden={() => api.laden(true)} />
+      )}
     </div>
   );
 }

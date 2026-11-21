@@ -4,6 +4,7 @@
 // Namen wie in Leiste und Einstellungen: „Finanzen“ (nicht mehr „Zahlen“), „Brain“ (Adresse /os/wissen), „Heute“ (/os).
 // Rein (kein React), damit Schnellsuche und Wächter dieselbe Liste lesen. `space` = zuerst im passenden Space vorgeschlagen.
 
+import { seiteUnterBrevo } from '@/lib/brevo/sicht';
 import { WEG } from '@/lib/wege';
 import { MARKE_EVENTS } from '@/lib/crm/marke';
 import { automationenLink, mandateLink } from '@/lib/crm/adresse';
@@ -12,9 +13,10 @@ export interface SeitenTreffer {
   art: 'seite'; id: string; titel: string; href: string; space?: 'privat' | 'business';
   /**
    * Wer die Seite überhaupt öffnen darf (15.10., Abnahme 2 B8 — die Routen lehnen die anderen ohnehin ab): `volle` = volle Mitglieder (Head of IT;
-   * Unternehmen — die Firmen-Akte sagt einem Konto „nur Business“ „nicht freigegeben“).
+   * Unternehmen — die Firmen-Akte sagt einem Konto „nur Business“ „nicht freigegeben“). `team` = nur Team-Konten mit Freigabe (13.11. spät:
+   * „Kontakte & Deals“ — Inhaber und volle Mitglieder arbeiten in der Markttraktion, die Team-Route lehnt sie ab).
    */
-  nur?: 'volle';
+  nur?: 'volle' | 'team';
 }
 
 const s = (id: string, titel: string, href: string, space?: 'privat' | 'business', nur?: SeitenTreffer['nur']): SeitenTreffer => ({ art: 'seite', id, titel, href, ...(space ? { space } : {}), ...(nur ? { nur } : {}) });
@@ -153,12 +155,16 @@ export const SEITEN_SUCHE: SeitenTreffer[] = [
   s('onboarding-gemeinsam', 'Einstellungen · Onboarding, Gemeinsam', '/os/onboarding/gemeinsam'),
   s('onboarding-instanz', 'Einstellungen · Onboarding, Instanz (Inhaber)', '/os/onboarding/instanz'),
   s('zusammenarbeit', 'Einstellungen · Zusammenarbeit', '/os/onboarding/zusammenarbeit'),
+  // Team-Freigaben (13.11. spät): Kontakte & Deals der freigegebenen Gesellschaften — nur für Team-Konten mit dem Modul „crm“.
+  s('team-kontakte', 'Kontakte & Deals (Team)', '/os/team/kontakte', 'business', 'team'),
 ];
 
 /**
  * Die Seiten für ein Konto (rein): für ein Konto „nur Business“ keine Seiten nur für volle Mitglieder (Head of IT, Unternehmen). `null` = noch
  * unbekannt → wie „nur Business“.
  */
-export function seitenFuer<T extends Pick<SeitenTreffer, 'nur'>>(liste: readonly T[], k: { nurBusiness: boolean | null }): T[] {
-  return liste.filter(x => x.nur !== 'volle' || k.nurBusiness === false);
+export function seitenFuer<T extends Pick<SeitenTreffer, 'nur' | 'id'>>(liste: readonly T[], k: { nurBusiness: boolean | null; crmBrevo?: boolean; team?: boolean }): T[] {
+  // Brevo führt (Paket B, 13.11.): Netzwerken fehlt in der Suche (`seiteUnterBrevo`) — ohne Schalter wie bisher.
+  // Team-Seiten (`nur: 'team'`) nur für Team-Konten; deren übrige Seiten filtert die Schnellsuche über `operativSeiteErlaubt`.
+  return liste.filter(x => (x.nur !== 'volle' || k.nurBusiness === false) && (x.nur !== 'team' || k.team === true) && (!k.crmBrevo || seiteUnterBrevo(x.id)));
 }

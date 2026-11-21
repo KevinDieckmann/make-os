@@ -14,6 +14,7 @@ import { imHaushaltDesInhabers } from '@/lib/zugang/haushalt-inhaber';
 import { steuernStand, speichereSteuern, steuerAufgabenAbgleichen } from '@/lib/steuern/speicher';
 import { businessSchreibenErlaubt } from '@/lib/steuern/rechnen';
 import { planZugangFuer } from '@/lib/finanzen/haushalt/zugriff';
+import { firmenFinanzenGesperrt, nurOperativ } from '@/lib/zugang/operativ';
 
 /**
  * Welche Sicht gilt (05.10.)? Business, wenn die Anfrage aus dem Business-Bereich kommt (`?space=business`) ODER das Konto kein
@@ -30,6 +31,7 @@ export const dynamic = 'force-dynamic';
 const KEIN_ZUGANG = { ok: false, fehler: 'Kein Zugang zu den Steuern — sie gehören zum Haushalt des Inhabers (Einstellungen › Konto).' };
 
 export async function GET(req: Request) {
+  if (await firmenFinanzenGesperrt(req)) return nurOperativ(); // operative Konten: keine Firmenfinanzen/kein Management (05.11.)
   const wer = await imHaushaltDesInhabers(req);
   if (!wer) return NextResponse.json(KEIN_ZUGANG, { status: 403 });
   const bereich = await sichtFuer(req, wer.person);
@@ -39,6 +41,7 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
+  if (await firmenFinanzenGesperrt(req)) return nurOperativ(); // operative Konten: keine Firmenfinanzen/kein Management (05.11.)
   const wer = await imHaushaltDesInhabers(req);
   if (!wer) return NextResponse.json(KEIN_ZUGANG, { status: 403 });
   let b: Record<string, unknown>;

@@ -219,6 +219,8 @@ export function projektSauber(o: unknown): Project | null {
     start: typeof p.start === 'string' && TAG.test(p.start) ? p.start : undefined,
     ende: typeof p.ende === 'string' && TAG.test(p.ende) ? p.ende : undefined,
     mitglieder: personenSauber(p.mitglieder),
+    // Team-Freigaben (13.11.): Speichernamen operativer Konten — wer ändern darf, prüft der Schreibweg (./speicher.ts).
+    freigabe: personenSauber(p.freigabe),
     felder: felderDefSauber(p.felder),
     vorlageId: kennung(p.vorlageId),
     vorlageVersion: Number.isInteger(p.vorlageVersion) && (p.vorlageVersion as number) >= 1 && (p.vorlageVersion as number) <= 99_999 ? (p.vorlageVersion as number) : undefined,

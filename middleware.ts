@@ -13,7 +13,8 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { SITZUNG_COOKIE, WER_COOKIE, sitzungPruefen, sitzungsGeheimnis, gleich } from '@/lib/zugang/sitzung';
-import { standPruefen, zweiterFaktorOffen, nurBusinessSitzung } from '@/lib/zugang/stand-pruefung';
+import { standPruefen, zweiterFaktorOffen, nurBusinessSitzung, operativeModule } from '@/lib/zugang/stand-pruefung';
+import { operativApiErlaubt, operativSeiteErlaubt, operativZiel, NICHT_FREIGEGEBEN } from '@/lib/zugang/freigabe';
 import { privatSeite, NUR_BUSINESS_START } from '@/lib/zugang/privat-seite';
 import { crossSiteVerboten } from '@/lib/zugang/cross-site';
 import { sitzungsGeheimnisFehlt } from '@/lib/zugang/start-riegel';
@@ -39,6 +40,10 @@ const ZOE_WHATSAPP_WEBHOOK = /^\/api\/zoe\/whatsapp\/webhook$/;
 // WHOOP (08.10.): der Webhook (lib/whoop/webhook.ts) — WHOOP ruft ohne Sitzung und ohne Origin, NUR POST; die Route prüft die Signatur
 // `X-WHOOP-Signature` (HMAC-SHA256 über Zeitstempel + Rohkörper, Client Secret) selbst, ordnet nur bekannte WHOOP-Kennungen zu, liefert nie Daten.
 const WHOOP_WEBHOOK = /^\/api\/whoop\/webhook$/;
+// Brevo „Deal gewonnen“ (13.11., Paket C): ohne Sitzung, nur POST — die Route prüft den Bearer-Token selbst und handelt für niemanden.
+const BREVO_WEBHOOK = /^\/api\/brevo\/webhook$/;
+// Brevo-Rückmeldungen (13.11.: zugestellt, geöffnet, Rückläufer, Abmeldung …): ohne Sitzung, nur POST — die Route prüft das Token selbst und handelt für niemanden.
+const BREVO_RUECKMELDUNG = /^\/api\/brevo\/rueckmeldung$/;
 // Prozesse (21.10., B1 — Entscheidung: Webhook „Ja, abgesichert“): je Prozess eine Adresse `pw-<24 hex>` (96 Bit), NUR POST, ohne Sitzung und ohne Origin (Fremdsysteme
 // rufen sie). Die Route prüft den eigenen Schlüssel der Adresse selbst (nur Fingerabdruck gespeichert, zeitkonstant), nimmt erst nach Klick „scharf“ an, drosselt,
 // schreibt nur Eingang + Ereignis und liefert nie Daten (lib/prozesse/webhook*.ts). Dieselbe Form: lib/prozesse/webhook.ts `WEBHOOK_PFAD` (Wächter).
@@ -179,7 +184,7 @@ export async function middleware(req: NextRequest) {
   if (riegel) { if (!riegelGemeldet) { riegelGemeldet = true; console.error(`[MAKE OS] Middleware: ${riegel} — alle Anfragen 503.`); } return new NextResponse(`MAKE OS ist nicht eingerichtet (${riegel}).`, { status: 503 }); }
 
   // CSRF-Schutz: Schreibzugriffe aus fremden Browser-Kontexten abweisen.
-  if (req.method !== 'GET' && req.method !== 'HEAD' && !CSP_MELDEWEG.test(req.nextUrl.pathname) && !(GOOGLE_MELDEWEG.test(req.nextUrl.pathname) && req.method === 'POST') && !(WHATSAPP_WEBHOOK.test(req.nextUrl.pathname) && req.method === 'POST') && !(ZOE_WHATSAPP_WEBHOOK.test(req.nextUrl.pathname) && req.method === 'POST') && !(WHOOP_WEBHOOK.test(req.nextUrl.pathname) && req.method === 'POST') && !(PROZESS_WEBHOOK.test(req.nextUrl.pathname) && req.method === 'POST')) {
+  if (req.method !== 'GET' && req.method !== 'HEAD' && !CSP_MELDEWEG.test(req.nextUrl.pathname) && !(GOOGLE_MELDEWEG.test(req.nextUrl.pathname) && req.method === 'POST') && !(WHATSAPP_WEBHOOK.test(req.nextUrl.pathname) && req.method === 'POST') && !(ZOE_WHATSAPP_WEBHOOK.test(req.nextUrl.pathname) && req.method === 'POST') && !(WHOOP_WEBHOOK.test(req.nextUrl.pathname) && req.method === 'POST') && !(BREVO_WEBHOOK.test(req.nextUrl.pathname) && req.method === 'POST') && !(BREVO_RUECKMELDUNG.test(req.nextUrl.pathname) && req.method === 'POST') && !(PROZESS_WEBHOOK.test(req.nextUrl.pathname) && req.method === 'POST')) {
     const origin = req.headers.get('origin');
     if (origin) {
       // Die eigene Adresse ist, was der Browser als Host schickt — hinter einem
@@ -254,6 +259,10 @@ export async function middleware(req: NextRequest) {
   if (ZOE_WHATSAPP_WEBHOOK.test(pfad) && (req.method === 'GET' || req.method === 'POST')) return NextResponse.next({ request: { headers: kopf } });
   // WHOOP-Webhook: nie als jemand (Köpfe oben gelöscht), nur POST — die Route handelt für niemanden aus dem Körper.
   if (WHOOP_WEBHOOK.test(pfad) && req.method === 'POST') return NextResponse.next({ request: { headers: kopf } });
+  // Brevo-Webhook: nie als jemand (Köpfe oben gelöscht), nur POST — die Route liest nur die Deal-Kennung und holt den Rest selbst aus Brevo.
+  if (BREVO_WEBHOOK.test(pfad) && req.method === 'POST') return NextResponse.next({ request: { headers: kopf } });
+  // Brevo-Rückmeldungen: ebenso nie als jemand, nur POST — die Route ordnet Adressen selbst der Kartei zu und liefert nie Daten.
+  if (BREVO_RUECKMELDUNG.test(pfad) && req.method === 'POST') return NextResponse.next({ request: { headers: kopf } });
   // Prozess-Webhook: nie als jemand (Köpfe oben gelöscht), nur POST — die Route handelt für niemanden aus dem Körper.
   if (PROZESS_WEBHOOK.test(pfad) && req.method === 'POST') return NextResponse.next({ request: { headers: kopf } });
   // Abmeldelink: nie als jemand (Köpfe oben gelöscht), auch nicht mit Sitzung — die Route handelt für niemanden.
@@ -306,6 +315,29 @@ export async function middleware(req: NextRequest) {
       ziel.pathname = '/anmelden';
       ziel.search = `?einrichten=2fa${pfad && pfad !== '/' ? `&zu=${encodeURIComponent(pfad)}` : ''}`;
       return NextResponse.redirect(ziel);
+    }
+    // Team-Freigaben (13.11., Kevin): ein OPERATIVES Konto erreicht nur die Whitelist (lib/zugang/freigabe.ts `OPERATIV_ROUTEN`/`OPERATIV_SEITEN`)
+    // mit seinen freigegebenen Modulen — alles andere 403 (API) bzw. Weiterleitung auf seine Startseite. Eine neue Route steht nicht in der
+    // Liste und ist damit für operative Konten automatisch gesperrt. Die erlaubten Routen filtern ihre Daten zusätzlich selbst.
+    const freigabeModule = operativeModule(sitzung);
+    if (freigabeModule) {
+      if (pfad.startsWith('/api/')) {
+        if (!operativApiErlaubt(pfad, req.method, freigabeModule)) return NextResponse.json({ ok: false, error: NICHT_FREIGEGEBEN, fehler: NICHT_FREIGEGEBEN, nichtFreigegeben: true }, { status: 403 });
+      } else if (pfad === '/os' || pfad.startsWith('/os/')) {
+        if (!operativSeiteErlaubt(pfad, req.nextUrl.searchParams, freigabeModule)) {
+          const ziel = req.nextUrl.clone();
+          const [p, q] = operativZiel(freigabeModule).split('?');
+          ziel.pathname = p;
+          ziel.search = q ? `?${q}` : '';
+          return NextResponse.redirect(ziel);
+        }
+      } else if (pfad.startsWith('/zoe') || pfad.startsWith('/jarvis')) {
+        const ziel = req.nextUrl.clone();
+        const [p, q] = operativZiel(freigabeModule).split('?');
+        ziel.pathname = p;
+        ziel.search = q ? `?${q}` : '';
+        return NextResponse.redirect(ziel);
+      }
     }
     // Konto „nur Business“ (15.10., Abnahme 2 B8): eine Seite des Privat-Bereichs (`?space=privat`, Gesundheit, Familie …) führt nach
     // Business-Heute — serverseitig, auch bei Navigation im Browser. Die Schnittstellen bleiben, wie sie sind (filtern bzw. 403).

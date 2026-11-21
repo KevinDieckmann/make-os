@@ -261,7 +261,8 @@ describe('Leiste: das Werkzeug-Menü nur auf Werkzeug-Adressen', () => {
     expect(l).toContain('onClick={() => setSpaceZeigen(false)}');
     expect(l).toContain('window.addEventListener(WERKZEUG_ZURUECK, zurueck)');
     expect(l).toContain('variante="blatt"');
-    expect(l).toContain('leisteFuer(wahl, !!nurBusiness).map(');
+    expect(l).toContain('leisteFuer(w, !!nurBusiness, !!operativ)');
+    expect(l).toContain('leiste(wahl).map(');
   });
 });
 
@@ -653,7 +654,7 @@ describe('Gruppe A · Unternehmen', () => {
     expect(werkzeugFuerKonto(UN, true)).toBeNull();
     expect(werkzeugFuerKonto(UN, false)).toBe(UN);
     expect(werkzeugFuerKonto(PM, true)).toBe(PM);
-    expect(lies('components/os/Leiste.tsx')).toContain('werkzeugFuerKonto(werkzeugFuer(pfad, suche), nurBusiness)');
+    expect(lies('components/os/Leiste.tsx')).toContain('werkzeugFuerKonto(werkzeugFuer(pfad, suche), nurBusiness, operativ)');
     const v = lies('components/os/unternehmen/UnternehmenView.tsx');
     expect(v).not.toMatch(/<Reiter[\s<]/);
     expect(v).toContain('Was ist passiert?');
@@ -1037,8 +1038,9 @@ describe('Gruppe B: Kalender, Inbox, Aufgaben, Gesundheit, Familie, ZOE als Werk
     expect((await render('/os/kalender', '?space=business')).desktop).toContain('data-werkzeug-spalte=""');
     expect((await render('/os/inbox', '?space=business')).desktop).not.toContain('data-werkzeug-spalte');
     const l = lies('components/os/Leiste.tsx');
-    expect(l).toContain('const werkzeug = werkzeugFuerKonto(werkzeugFuer(pfad, suche), nurBusiness);');
-    expect(l).toContain('werkzeugKontext(pfad, suche, false, { space: wahl, nurBusiness: !!nurBusiness, listen })');
+    // Team-Konten (13.11.) bekommen kein Werkzeug-Menü (es führte zu gesperrten Bereichen) — nur ihre freigegebene Leiste.
+    expect(l).toContain('const werkzeug = team ? null : werkzeugFuerKonto(werkzeugFuer(pfad, suche), nurBusiness, operativ);');
+    expect(l).toContain('werkzeugKontext(pfad, suche, false, { space: wahl, nurBusiness: !!nurBusiness, listen, crmBrevo })');
     expect(l).toContain('{werkzeug?.spalte && !zu && <WerkzeugSpalteZiel />}');
   });
 

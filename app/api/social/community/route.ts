@@ -6,6 +6,7 @@
 //   · fremd-entwurf { kanalId, link, text? } (Kommentar-Entwurf für den Beitrag eines ANDEREN Accounts — gepostet wird von Hand) · fremd-erledigt/-weg { kanalId, id }.
 // Automatische Antworten schickt nur der Takt (lib/social/community-agent.ts, Modus „auto“ am Kanal).
 // Nichts geht automatisch raus.
+import { inhalteGesperrt, nurOhneInhalte } from '@/lib/zugang/operativ';
 import { NextResponse } from 'next/server';
 import { jsonBegrenzt, jsonZuGross } from '@/lib/zugang/json-grenze';
 import { imHaushaltDesInhabers, nurHaushalt } from '@/lib/zugang/tor';
@@ -37,6 +38,7 @@ async function lage(person: string) {
 }
 
 export async function GET(req: Request) {
+  if (await inhalteGesperrt(req)) return nurOhneInhalte();
   const z = await imHaushaltDesInhabers(req);
   if (!z) return nurHaushalt();
   const l = await lage(z.person);
@@ -47,6 +49,7 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
+  if (await inhalteGesperrt(req)) return nurOhneInhalte();
   const z = await imHaushaltDesInhabers(req);
   if (!z) return nurHaushalt();
   if (z.dienst) return fehler(403, 'Antworten gibt nur eine angemeldete Person — nicht ZOE, nicht der Takt.');

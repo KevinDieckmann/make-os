@@ -46,6 +46,7 @@ import {
 } from '@/lib/gesellschaften/server';
 import type { Kontakt } from '@/lib/make-one/crm';
 import { leseZugriff } from '@/lib/store/leseprotokoll';
+import { firmenFinanzenGesperrt, nurOperativ } from '@/lib/zugang/operativ';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -98,6 +99,7 @@ async function personenImHaushalt(haushalt: string) {
 }
 
 export async function GET(req: Request) {
+  if (await firmenFinanzenGesperrt(req)) return nurOperativ(); // operative Konten: keine Firmenfinanzen/kein Management (05.11.)
   const q = new URL(req.url).searchParams;
   const wahl = q.get('wahl') === '1';
   const z = wahl ? await auswahlZugang(req) : await zugang(req);
@@ -162,6 +164,7 @@ async function antwort(r: Ergebnis, haushalt: string) {
 }
 
 export async function POST(req: Request) {
+  if (await firmenFinanzenGesperrt(req)) return nurOperativ(); // operative Konten: keine Firmenfinanzen/kein Management (05.11.)
   const z = await zugang(req);
   if (!z) return NextResponse.json(KEIN_ZUGANG, { status: 403 });
   const alterBau = bauPruefen(req);
@@ -181,6 +184,7 @@ export async function POST(req: Request) {
 }
 
 export async function PATCH(req: Request) {
+  if (await firmenFinanzenGesperrt(req)) return nurOperativ(); // operative Konten: keine Firmenfinanzen/kein Management (05.11.)
   const z = await zugang(req);
   if (!z) return NextResponse.json(KEIN_ZUGANG, { status: 403 });
   const alterBau = bauPruefen(req);

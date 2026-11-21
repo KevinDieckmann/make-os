@@ -4,6 +4,7 @@
 // Kanal). Bei einer Personenmarke nur die Person der Marke. Nur Professional-Konten (Business/Creator). Danach weiter zu Social — kein
 // Token, kein Code in der Weiterleitung. Die Middleware lässt genau diesen Pfad als Navigation von Instagram (cross-site) zu
 // (lib/zugang/cross-site.ts); die Sitzung gilt trotzdem.
+import { inhalteGesperrt, nurOhneInhalte } from '@/lib/zugang/operativ';
 import { NextResponse } from 'next/server';
 import { eigenePerson } from '@/lib/google/zugang';
 import { aussenAdresse } from '@/lib/innen';
@@ -21,6 +22,7 @@ const NUR_SELBST = { ok: false as const, fehler: 'Die Instagram-Verbindung legt 
 const zurueck = (req: Request, status: string) => NextResponse.redirect(new URL(`${WEG.marketing('social')}&instagram=${status}`, aussenAdresse() ?? new URL(req.url).origin));
 
 export async function GET(req: Request) {
+  if (await inhalteGesperrt(req)) return nurOhneInhalte();
   const z = await eigenePerson(req, false, NUR_SELBST);
   if (z instanceof NextResponse) return z;
   const q = new URL(req.url).searchParams;

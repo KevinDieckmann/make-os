@@ -41,6 +41,7 @@ import type { BuchungenStand } from '@/lib/kalender/buchung-verbindungen';
 import type { SpiegelStand } from '@/lib/kalender/spiegel-verbindungen';
 import type { TermineStand } from './verbindungen-termine';
 import type { FamilieTageStand } from './verbindungen-familie';
+import type { BrevoPruefStand } from './verbindungen-brevo';
 
 interface Quellen { haushalt: string | null; personen: string[] }
 
@@ -60,7 +61,9 @@ function speicherNamen(q: Quellen): string[] {
     ...(q.haushalt ? [`planung-einheiten--${q.haushalt}`, `crm-dateien--${q.haushalt}`, `${AUFGABEN_DATEI_PRAEFIX}${q.haushalt}`, `familie--${q.haushalt}`, `vertraege--${q.haushalt}`, `gesellschaften--${q.haushalt}`] : []),
     ...q.personen.map(p => speicherFuer('zeit', p)), ...zieleSpeicher(q), `buchung--${q.haushalt ?? HAUSHALT_ERSATZ}`,
     // Prozesse × Fulfillment (22.10.): `Leistung.prozessId` zeigt auf einen Prozess der Werkstatt.
-    `prozesse--${q.haushalt ?? 'inhaber'}`];
+    `prozesse--${q.haushalt ?? 'inhaber'}`,
+    // Brevo (14.11.): Vorlagen und Karten „Neuer Kunde“ (Haushalt wie `karteiHaushalt`).
+    'brevo-vorlagen', `brevo-gewonnen--${q.haushalt ?? HAUSHALT_ERSATZ}`];
 }
 
 /**
@@ -173,6 +176,26 @@ async function ladeFamilieSpiegel(): Promise<SpiegelStand['familie']> {
   };
 }
 
+/**
+ * Brevo (14.11.): Kennungen der Vorlagen — nur, wenn sie schon einmal VOLLSTÄNDIG aus Brevo geholt wurden (sonst null: nie ein Verweis als tot,
+ * nur weil die Liste fehlt) — und die gestarteten Karten „Neuer Kunde“ mit ihren Verweisen (nur Kennungen). Ohne Bestand null.
+ */
+async function ladeBrevo(): Promise<BrevoPruefStand | null> {
+  const [{ ladeVorlagen }, { gewonnenBestand, gewonnenLesen }, { karteiHaushalt }] = await Promise.all([
+    import('@/lib/brevo/vorlagen-server'), import('@/lib/brevo/gewonnen'), import('./sperrliste'),
+  ]);
+  const v = await ladeVorlagen().catch(() => null);
+  const speicher = gewonnenBestand(await karteiHaushalt());
+  const roh = await loadJson<unknown>(speicher).catch(() => null);
+  const karten = roh ? Object.values(gewonnenLesen(roh).karten).filter(k => k.status === 'gestartet' && k.gestartet).map(k => ({
+    id: k.id,
+    ...(k.gestartet!.mandatId ? { mandatId: k.gestartet!.mandatId } : {}),
+    ...(k.gestartet!.firmaId ? { firmaId: k.gestartet!.firmaId } : {}),
+    ...(k.gestartet!.kontaktId ? { kontaktId: k.gestartet!.kontaktId } : {}),
+  })) : null;
+  return { vorlagen: v && v.abgeholtAm && v.vollstaendig ? v.vorlagen.map(x => x.id) : null, gewonnen: karten ? { speicher, karten } : null };
+}
+
 /** Familie des Inhabers (F2 N4): nur Kennungen der Menschen und der Wichtigen Tage mit Verweis — keine Namen, keine Daten. */
 async function ladeFamilieTage(): Promise<FamilieTageStand | null> {
   const h = (await quellen()).haushalt;
@@ -211,7 +234,7 @@ async function aufPlatte(h: string): Promise<string[]> {
 export async function ladeVerbindungsBestaende(heute: string, betrachter?: string | null): Promise<VerbindungsBestaende & { haushalt: string | null }> {
   const q = await quellen();
   // Seit 28.09. abends: Planposten-Kennungen (Mandat → Liquiditätsplan) und Head-Vorschläge (nur Kennung, Person, Status).
-  const [liquiplan, heads, planung, kalender, buchungen, familieSpiegel, termine, familieTage, prozesse] = await Promise.all([
+  const [liquiplan, heads, planung, kalender, buchungen, familieSpiegel, termine, familieTage, prozesse, brevo] = await Promise.all([
     loadJson<{ posten?: { id: string }[] }>('liquiplan'),
     Promise.all(HEADS.map(async h => ({ head: h, stand: await loadJson<{ vorschlaege?: { id: string; kontakt_id?: string | null; status?: string }[] }>(standName(h)) }))),
     ladePlanung(q, betrachter),
@@ -221,6 +244,7 @@ export async function ladeVerbindungsBestaende(heute: string, betrachter?: strin
     ladeTermineStand().catch(() => null),
     ladeFamilieTage().catch(() => null),
     ladeProzessIds().catch(() => null),
+    ladeBrevo().catch(() => null),
   ]);
   const [kontakte, crm, finanz, tasks, ordnung, einheiten, konflikte, ablage, dateien, zeiten, aufgabenAblage] = await Promise.all([
     loadJson<{ kontakte?: Kontakt[] }>('kontakte'),
@@ -261,6 +285,7 @@ export async function ladeVerbindungsBestaende(heute: string, betrachter?: strin
     termine,
     familieTage,
     prozesse,
+    brevo,
     vertraege: vertraegeDatei ? {
       liste: (Array.isArray(vertraegeDatei.vertraege) ? vertraegeDatei.vertraege : []).map(v => ({ id: v.id, status: v.status, ...(v.registerVertragId ? { registerVertragId: v.registerVertragId } : {}) })),
       register: (registerDatei?.gesellschaften ?? []).flatMap(g => (g.vertraege ?? []).filter(x => !x.geloeschtAm).map(x => x.id)),

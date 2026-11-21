@@ -8,6 +8,7 @@
 //         `konflikte` (aktueller Eintrag); ohne Stand nur `teil`/`delete`. Löschen einer Firma/eines Mandats mit
 //         Verweisen → 409 mit `sperren` (nur Anzahlen). Über der Grenze der Deal-Historie → 413. Nichts geschrieben.
 
+import { inhalteGesperrt, nurOhneInhalte } from '@/lib/zugang/operativ';
 import { reihenDerInstanz } from '@/lib/crm/reihen-server';
 import { jsonBegrenzt, jsonZuGross, JSON_GROSS } from '@/lib/zugang/json-grenze';
 import { imHaushaltDesInhabers, haushaltDesInhabers } from '@/lib/zugang/haushalt-inhaber';
@@ -79,6 +80,7 @@ async function antwort(voll0: CrmBestand, ich: string) {
 }
 
 export async function GET(req: Request) {
+  if (await inhalteGesperrt(req)) return nurOhneInhalte();
   // Person aus dem Zugang (28.09. abends, Regel 5): Sitzung oder Dienstweg MIT Person im Haushalt — kein Rückfall auf „kevin“.
   const zugang = await imHaushaltDesInhabers(req);
   if (!zugang) return NextResponse.json({ ok: false, fehler: 'Nur im Haushalt des Inhabers.' }, { status: 403 });
@@ -94,6 +96,7 @@ export async function GET(req: Request) {
 }
 
 export async function PATCH(req: Request) {
+  if (await inhalteGesperrt(req)) return nurOhneInhalte();
   const zugang = await imHaushaltDesInhabers(req);
   if (!zugang) return NextResponse.json({ ok: false, fehler: 'Nur im Haushalt des Inhabers.' }, { status: 403 });
   // Alter Tab nach dem Hochladen (29.09., A2): fremde Build-Kennung → 409 „bitte neu laden“ statt alter Regeln.

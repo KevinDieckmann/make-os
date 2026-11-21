@@ -15,6 +15,7 @@
 // nur wenn eindeutig genug: Vorname + Nachname ≥ 3 Zeichen) und den Fingerabdrücken (v2 und v1).
 // Rein bis auf `weitereEntfernen`/`weitereAufzaehlen`; idempotent (ein zweiter Lauf findet nichts mehr).
 
+import { probeLesen, probeOhneKontakt } from '@/lib/brevo/probelauf';
 import { promises as fs } from 'fs';
 import path from 'path';
 import { datenOrdner, loadJson, mitBestandSperre, updateJson } from '@/lib/store/local-db';
@@ -25,6 +26,7 @@ import { waOhnePerson, waZaehlen } from '@/lib/whatsapp/art17';
 import type { EmailAdresse } from './emails';
 import { vertraegePersonOhne } from '@/lib/vertraege/modell';
 import { localDay } from '@/lib/zeit';
+import { listeLesen, listeOhnePerson } from '@/lib/brevo/newsletter-liste';
 
 export const GELOESCHT = '[gelöscht]';
 
@@ -135,6 +137,45 @@ const eintraegeRaus = (feld: string): Wirkung => (cur, m) => {
   const basis = r.n ? { ...cur, [feld]: r.liste } : cur;
   const t = tilgeTief(basis, m);
   return { neu: t.wert, n: r.n + t.n };
+};
+/** Brevo-Rückmeldungen (13.11.): der Eintrag unter der Kontakt-Kennung fällt weg (die Werte nennen die Person nicht, der Schlüssel schon). */
+const brevoRueckmeldungOhne: Wirkung = (cur, m) => {
+  const k = (cur && typeof cur.kontakte === 'object' && cur.kontakte && !Array.isArray(cur.kontakte) ? cur.kontakte : {}) as Obj;
+  if (!m.id || !(m.id in k)) return { neu: cur, n: 0 };
+  const rest = { ...k }; delete rest[m.id];
+  return { neu: { ...cur, kontakte: rest }, n: 1 };
+};
+/**
+ * Brevo-Newsletter-Liste (14.11.): der Eintrag der Person wandert nach `ausstehend` (nur Adresse unter `g-<Fingerabdruck>`, keine Kennung, kein
+ * Name) — der nächste Takt nimmt sie in Brevo von der Liste (Art. 17/19) und löscht den Rest. Ein zweiter Lauf findet nichts mehr.
+ */
+const brevoNewsletterListeOhne: Wirkung = (cur, m) => {
+  const r = listeOhnePerson(listeLesen(cur), { id: m.id, emails: m.emails });
+  return r.n ? { neu: r.bestand as unknown as Obj, n: r.n } : { neu: cur, n: 0 };
+};
+/**
+ * Eingangs-Schlange der Brevo-Rückmeldungen (14.11.): wartende Ereignisse der Person raus — und aus der NACHARBEIT (M1) ihre Adressen
+ * (Sperrliste ohne Kontakt, Firmen-Sperre/-Rückläufer, Liste „ohne Kontakt“) und ihre Kennung (Sperrliste, Klärung „unklar“). Die Sperrliste trägt
+ * die Person nach Art. 17 ohnehin (Löschung). Danach wird der Rest getilgt.
+ */
+const brevoEingangOhne: Wirkung = (cur, m) => {
+  const r = eintraegeRaus('eingang')(cur, m);
+  const na = r.neu?.nacharbeit as Obj | null | undefined;
+  if (!na || typeof na !== 'object') return r;
+  let n = 0;
+  const adr = (x: unknown) => typeof x === 'string' && m.emails.includes(x.toLowerCase());
+  const neu: Obj = { ...na };
+  for (const k of ['sperrAdressen', 'firmenSperren']) { const l = liste(na, k); const rest = l.filter(x => !adr(x)); if (rest.length !== l.length) { n += l.length - rest.length; neu[k] = rest; } }
+  for (const k of ['firmenZustellung', 'unzugeordnet']) { const l = liste(na, k); const rest = l.filter(x => !adr((x as Obj)?.adresse)); if (rest.length !== l.length) { n += l.length - rest.length; neu[k] = rest; } }
+  { const l = liste(na, 'sperrKontakte'); const rest = l.filter(x => x !== m.id); if (rest.length !== l.length) { n += l.length - rest.length; neu.sperrKontakte = rest; } }
+  { const l = liste(na, 'unklarKlaeren'); const rest = l.filter(x => (x as Obj)?.id !== m.id); if (rest.length !== l.length) { n += l.length - rest.length; neu.unklarKlaeren = rest; } }
+  return n ? { neu: { ...r.neu, nacharbeit: neu }, n: r.n + n } : r;
+};
+/** Brevo — Rückmeldungen ohne Kontakt (14.11., N1): Einträge mit einer Adresse der Person fallen weg. */
+const brevoUnzugeordnetOhne: Wirkung = (cur, m) => {
+  const l = liste(cur, 'eintraege');
+  const rest = l.filter(x => !(typeof (x as Obj)?.adresse === 'string' && m.emails.includes(String((x as Obj).adresse).toLowerCase())));
+  return rest.length === l.length ? { neu: cur, n: 0 } : { neu: { ...cur, eintraege: rest }, n: l.length - rest.length };
 };
 /** Eintrag bleibt, Person wird getilgt. */
 const tilgen: Wirkung = (cur, m) => { const t = tilgeTief(cur, m); return { neu: t.wert, n: t.n }; };
@@ -369,6 +410,28 @@ const communityOhneAnfrage: Wirkung = (cur, m) => {
 };
 
 /**
+ * Brevo-Ausgang (14.11., H2): Aufträge der Person raus — außer den Lösch-Aufträgen (Art. 17 in Brevo): die SIND die Löschung und tragen deshalb
+ * die Adresse; sie fallen nach Erfolg selbst weg (lib/brevo/ausgang-server.ts).
+ */
+const brevoAusgangOhne: Wirkung = (cur, m) => {
+  const alt = (cur && typeof cur.auftraege === 'object' && cur.auftraege && !Array.isArray(cur.auftraege) ? cur.auftraege : {}) as Obj;
+  let n = 0;
+  const neu: Obj = {};
+  for (const [k, v] of Object.entries(alt)) {
+    if ((v as { art?: string })?.art !== 'loeschen' && nenntPerson(v, m)) { n++; continue; }
+    neu[k] = v;
+  }
+  return { neu: n ? { ...cur, auftraege: neu } : cur, n };
+};
+
+/** Brevo P5: Probelauf — Einträge mit der Kontakt-Kennung der Person raus (rein, lib/brevo/probelauf.ts). */
+const brevoProbelaufOhne: Wirkung = (cur, m) => {
+  if (!cur) return { neu: cur, n: 0 };
+  const r = probeOhneKontakt(probeLesen(cur), [m.id]);
+  return { neu: r.n ? (r.bestand as unknown as Obj) : cur, n: r.n };
+};
+
+/**
  * Die weiteren Speicher — Name, Dateimuster, Behandlung. Das Register (lib/crm/speicher-register.ts) verweist hierher;
  * der Wächtertest prüft, dass jede Behandlung „entfernen“/„tilgen“ eine Wirkung hat.
  */
@@ -410,6 +473,21 @@ export const WEITERE_SPEICHER: readonly WeitererSpeicher[] = [
   // WhatsApp Business (07.10.): Spiegel der Business-Nummer — Nachrichten mit einer Nummer der Person bzw. die sie nennen raus; bei Meta
   // liegen Nachrichten höchstens 30 Tage (kein „dort löschen“). Medien dieser Nachrichten löscht der nächste Takt (Dateien ohne Nachricht).
   { name: 'whatsapp-spiegel', muster: /^whatsapp-spiegel$/, behandlung: 'entfernen', wirkung: (cur, m) => waOhnePerson(cur, m, nenntPerson), zaehlen: (cur, m) => waZaehlen(cur, m, nenntPerson) },
+  // Brevo Paket C (13.11.): Karten „Neuer Kunde: Projekt starten“ — eine Karte, die die Person nennt (Name, Mail, Kennung nach dem Start), fällt
+  // ganz weg; `gesehen` (nur Deal-Kennungen) bleibt, damit dieselbe Karte nicht neu entsteht. Das Original liegt in Brevo — dort löschen.
+  { name: 'brevo-gewonnen--*', muster: /^brevo-gewonnen--[a-z0-9-]+$/, behandlung: 'entfernen', wirkung: mapEintraegeRaus('karten') },
+  // Brevo Paket E (13.11.): Ausgang MAKE OS → Brevo — Aufträge der Person (Kontakt-Kennung) fallen weg; was schon gesendet ist, liegt in Brevo — dort löschen.
+  { name: 'brevo-ausgang', muster: /^brevo-ausgang$/, behandlung: 'entfernen', wirkung: brevoAusgangOhne },
+  // Brevo P5 (14.11.): Probelauf „würde an Brevo gehen“ — Einträge der Person (Kontakt-Kennung) fallen weg.
+  { name: 'brevo-probelauf', muster: /^brevo-probelauf$/, behandlung: 'entfernen', wirkung: brevoProbelaufOhne },
+  // Brevo-Rückmeldungen (13.11.): Mail-Stufen je Kontakt-Kennung fallen weg; wartende Ereignisse in der Eingangs-Schlange (tragen die Adresse) ebenso.
+  // `gesehen` (nur Fingerabdrücke der Ereignisse) und die Zähler (nur Zahlen) bleiben. Was in Brevo liegt, zeigt/löscht Brevo.
+  { name: 'brevo-rueckmeldungen', muster: /^brevo-rueckmeldungen$/, behandlung: 'entfernen', wirkung: brevoRueckmeldungOhne },
+  { name: 'brevo-rueckmeldung-eingang', muster: /^brevo-rueckmeldung-eingang$/, behandlung: 'entfernen', wirkung: brevoEingangOhne },
+  // Rückmeldungen ohne Kontakt (14.11., N1): Einträge mit einer Adresse der Person raus.
+  { name: 'brevo-unzugeordnet', muster: /^brevo-unzugeordnet$/, behandlung: 'entfernen', wirkung: brevoUnzugeordnetOhne },
+  // Brevo-Newsletter-Liste (14.11.): wen MAKE OS auf die Liste gesetzt hat — die Person wird zum Herunternehmen vorgemerkt (Takt, Art. 17/19).
+  { name: 'brevo-newsletter-liste', muster: /^brevo-newsletter-liste$/, behandlung: 'entfernen', wirkung: brevoNewsletterListeOhne, zaehlen: (cur, m) => listeOhnePerson(listeLesen(cur), { id: m.id, emails: m.emails }).n },
   { name: 'kemaris-calendar', muster: /^kemaris-calendar$/, behandlung: 'tilgen', wirkung: tilgen },
   { name: 'kalender-bezug', muster: /^kalender-bezug$/, behandlung: 'entfernen', wirkung: kalenderBezugOhne },
   { name: 'meetings', muster: /^meetings$/, behandlung: 'tilgen', wirkung: tilgen },

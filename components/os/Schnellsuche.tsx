@@ -17,10 +17,12 @@ import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
 import { LEUCHT } from './ui';
 import { useTasks } from '@/context/TasksContext';
 import { spaceVonAufgabe, SPACE_LABEL, SPACE_FARBE, type SpaceId } from '@/lib/make-one/space-regeln';
-import { useNurBusiness } from './useInhaber';
+import { useNurBusiness, useOperativ, useFreigabeModule } from './useInhaber';
+import { operativSeiteErlaubt } from '@/lib/zugang/freigabe';
 import { einheitName } from '@/lib/einheiten';
 import { WEG } from '@/lib/wege';
 import { SEITEN_SUCHE, seitenFuer, type SeitenTreffer } from '@/lib/make-one/seiten';
+import { useCrmQuelle } from './brevo/useCrmQuelle';
 import type { Task } from '@/types/tasks';
 import { MARKE_EVENTS } from '@/lib/crm/marke';
 
@@ -69,6 +71,12 @@ export function Schnellsuche() {
   const anderer: SpaceId = space === 'privat' ? 'business' : 'privat';
   // Konto „nur Business“: unter Privat liefert der Server ihm nichts — kein Knopf.
   const nurBusiness = useNurBusiness();
+  const crmBrevo = useCrmQuelle() === 'brevo'; // Brevo (13.11.): Netzwerken fehlt dann in der Suche
+  // Team-Konto (13.11.): nur Seiten der Whitelist, keine Datensuche außer den eigenen (schon gefilterten) Aufgaben.
+  const operativ = useOperativ();
+  const freieModule = useFreigabeModule();
+  const team = operativ ? (freieModule ?? []) : null;
+  const teamSchluessel = team ? team.join(',') : '';
   // Head of IT und Unternehmen nur für volle Mitglieder (15.10., Abnahme 2 B8 — die Routen lehnen ein Konto „nur Business“ ab).
   const [auchAnders, setAuchAnders] = useState(false);
   const beide = auchAnders && !nurBusiness;
@@ -96,7 +104,12 @@ export function Schnellsuche() {
     const t = q.trim();
     // Im aktiven Space (Malin 26.09.): Seiten des anderen Space nur, wenn „auch dort“ an ist — seit 10.10. auch nicht mehr über einen
     // Suchbegriff (Entscheidung 10.10.: „Business-Themen sind Business-Themen und Privat Privat“; „Familie“ in Business fand die Familien-Seite).
-    const seiten = seitenFuer(SEITEN, { nurBusiness }).filter(s => (!t || suchPasst([s.titel], t)) && (!s.space || s.space === space || beide));
+    const seiten = seitenFuer(SEITEN, { nurBusiness, crmBrevo, team: !!team }).filter(s => (!t || suchPasst([s.titel], t)) && (!s.space || s.space === space || beide))
+      .filter(s => { if (!team) return true; const u = new URL(s.href, 'http://x'); return operativSeiteErlaubt(u.pathname, u.searchParams, team); });
+    if (team) {
+      const aufgaben = team.includes('aufgaben') && t.length >= 2 ? aufgabenTreffer(aufgabenRef.current, t, 'business') : [];
+      setTreffer([...aufgaben, ...seiten.slice(0, 8)]); setI(0); return;
+    }
     if (t.length < 2) { setTreffer(seiten.slice(0, 8)); setI(0); return; }
     const ab = new AbortController();
     const timer = setTimeout(() => {
@@ -107,7 +120,8 @@ export function Schnellsuche() {
         }).catch(() => {});
     }, 140);
     return () => { clearTimeout(timer); ab.abort(); };
-  }, [q, offen, space, anderer, beide, nurBusiness]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `team` steckt in teamSchluessel
+  }, [q, offen, space, anderer, beide, nurBusiness, crmBrevo, teamSchluessel]);
 
   const oeffne = (t: Treffer) => { schliessen(); router.push(t.href); };
   if (!offen) return null;

@@ -45,6 +45,44 @@ export const NEUIGKEITEN: readonly Neuigkeit[] = [
     ],
   },
   {
+    id: 'u-2026-11-13',
+    datum: '2026-11-13',
+    titel: 'Mails über Brevo, Rückmeldungen in der Akte, Kontakte & Deals fürs Team',
+    kurz: 'Das CRM bleibt in MAKE OS — Brevo verschickt nur. Mails gehen per Klick über Brevo-Vorlagen raus, und was Brevo zurückmeldet (zugestellt, geöffnet, abgemeldet), steht direkt in der Akte.',
+    abschnitte: [
+      { art: 'neu', punkte: [
+        { text: 'Unter Einstellungen › Verbindungen gibt es die Brevo-Karte: Stand der Verbindung, Vorlagen und die zuletzt eingegangenen Rückmeldungen.', bereich: 'business', weg: WEG.verbindungen() },
+        { text: 'Mail über eine Brevo-Vorlage: In der Akte wählst du die Vorlage, prüfst die Vorschau und schickst mit einem Klick. Vorher gelten dieselben Regeln wie immer — Werbesperre, Einschränkung und rote Kanal-Ampel halten die Mail an.', bereich: 'business', weg: WEG.markttraktion() },
+        { text: 'Rückmeldungen aus Brevo: An jeder gesendeten Mail steht „zugestellt“, „geöffnet“ oder „geklickt“. Wer sich abmeldet oder die Mail als Spam meldet, bekommt sofort eine Werbesperre; kommt eine Mail nicht an, zeigt die Akte „Adresse prüfen“.', bereich: 'business', weg: WEG.markttraktion() },
+        { text: 'Von selbst gehen nur zwei Mails raus, die eine Person selbst ausgelöst hat: die Bestätigung der Newsletter-Anmeldung und die Bestätigung eines gebuchten Termins.', bereich: 'business' },
+        { text: 'Newsletter über Brevo: Unter Marketing › Newsletter gleichst du die Empfänger ab (nur wer die Anmeldung bestätigt hat, nie gesperrte Personen), schickst eine Test-Mail an dich und versendest nach einer Rückfrage. Danach stehen Zustellungen, Öffnungen, Klicks und Abmeldungen an der Ausgabe. Eingeschaltet wird das in der Brevo-Karte.', bereich: 'business', weg: WEG.verbindungen() },
+        { text: 'In Abläufen der Werkstatt gibt es den Schritt „Mail über Brevo-Vorlage“ — der Lauf legt sie nur als Vorschlag vor, gesendet wird erst mit dem Klick.', bereich: 'business' },
+        { text: 'Anfragen der Websites an Brevo: Für Check, Terminbuchung, Vorlage, Baustein, Newsletter und Nachricht gibt es in der Brevo-Karte je einen Schalter. Eingeschaltet übergibt MAKE OS Felder und ein Ereignis, damit die Mail-Strecken in Brevo laufen. Alle Schalter sind aus; die Vorschau zeigt vorher genau, was ginge. Eigene Texte, einzelne Antworten und Anschrift gehen nie mit.', bereich: 'business', weg: WEG.verbindungen() },
+      ] },
+      { art: 'neu', punkte: [
+        { text: 'Team-Freigaben: Für operative Konten legt der Inhaber unter Einstellungen › Konto › Haushalt fest, welche Gesellschaften und welche Bereiche (Aufgaben, Planung, Fulfillment, Websites, Kontakte & Deals) freigegeben sind. Alles andere bleibt gesperrt — Finanzen, Kalender, Inbox und ZOE gibt es für solche Konten nicht.', bereich: 'business' },
+        { text: '„Kontakte & Deals“ für das Team: Kontakte, Firmen, Deals und Follow-ups nur der freigegebenen Gesellschaften — auf dem Server gefiltert, ohne Löschen.', bereich: 'business' },
+        { text: 'Aufgaben sehen Teammitglieder nur in Projekten, die für sie freigegeben sind: Auf der Projektseite steht dafür „Freigegeben für …“.', bereich: 'business' },
+        { text: 'Im Fulfillment sehen Teammitglieder ihre Kunden ohne Beträge.', bereich: 'business' },
+        { text: 'Operative Konten brauchen den zweiten Faktor — ohne ihn geht nach der Anmeldung nur die Einrichtung.', bereich: 'business' },
+      ] },
+    ],
+  },
+  {
+    id: 'u-2026-11-05',
+    datum: '2026-11-05',
+    titel: 'Neue Rolle „Operativ“ für Vertrieb und Marketing',
+    kurz: 'Konten können jetzt operativ mitarbeiten: Markttraktion, Produkte, Angebote, Mandate, Aufgaben und Planung im Business — aber ohne Firmenfinanzen und ohne Management.',
+    abschnitte: [
+      { art: 'neu', punkte: [
+        { text: 'Einstellungen › Konto › Haushalt: je Konto „Alles“, „Nur Business“ oder „Operativ (ohne Finanzen)“ wählen.', bereich: 'business' },
+        { text: 'Operative Konten sehen Preise, Deal-Werte, Mandats-Honorare und Traktions-Zahlen. Konten, Liquidität, Rechnungen, Steuern, Finanzplanung, Business-Index, Head of Finance und das Unternehmen bleiben für sie gesperrt — auf dem Server, nicht nur ausgeblendet.', bereich: 'business' },
+        { text: 'Operative Konten gehören zum Team der Markttraktion: zuständig für Kontakte und Deals, Power Hour, Übergaben. Das Team fasst jetzt bis zu acht Personen.', bereich: 'business' },
+        { text: 'ZOE und die Agenten arbeiten für operative Konten ohne Finanzdaten.', bereich: 'business' },
+      ] },
+    ],
+  },
+  {
     id: 'u-2026-11-03',
     datum: '2026-11-03',
     titel: 'Rechnungen: versehentlich gestellte Rechnung zurückziehen',

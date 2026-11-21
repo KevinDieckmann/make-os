@@ -27,12 +27,17 @@ import { leadPunkte } from '@/lib/check/auswertung';
 import { ladeCheckBestand, ladeCheckEinstellungen, speichereCheckEinstellungen, sitzungIntern, angebotLinkOk, SITZUNGEN, ID_OK, type CheckAngebot, type CheckBestand, type CheckSitzung } from '@/lib/check/speicher';
 import type { AngebotBereich } from '@/lib/check/typen';
 import { ablaufStand, hinweisLaden, leadAnlegen } from '@/lib/check/server';
+import { websiteTeam } from '@/lib/zugang/freigabe-server';
+import { TEAM_WEBSITE_GESPERRT } from '@/lib/zugang/freigabe';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const BELEG_FRAGEN = ['C5', 'D6'];
 const SPEICHER_OK = /^[a-z0-9][a-z0-9-]{0,40}$/;
+
+/** Team-Konten (13.11.): ohne CRM-Stand (keine Kartei-Kennung) — der Rest der Zeile bleibt. */
+function teamZeile(z: ReturnType<typeof zeile>) { const { crm: _crm, ...rest } = z; void _crm; return rest; }
 
 function zeile(s: CheckSitzung) {
   const offen = BELEG_FRAGEN.filter(id => s.antworten[id]?.freitext && !Number.isInteger(s.antworten[id]?.belegScore)).length;
@@ -62,6 +67,8 @@ function neuGerechnet(s: CheckSitzung): CheckSitzung {
 export async function GET(req: Request) {
   const zugang = await imHaushaltDesInhabers(req);
   if (!zugang) return nurHaushalt();
+  const team = await websiteTeam(req);
+  if (team instanceof Response) return team;
   const id = new URL(req.url).searchParams.get('id');
   const b = await ladeCheckBestand();
   if (id) {
@@ -80,12 +87,14 @@ export async function GET(req: Request) {
         ...(f?.typ === 'beleg' ? { rubrik: f.rubrik ?? [], ...(Number.isInteger(a.belegScore) ? { belegScore: a.belegScore, belegVon: a.belegVon ?? null } : {}) } : {}),
       };
     });
-    return NextResponse.json({ ok: true, sitzung: { ...zeile(s), antworten, uebersprungen: s.uebersprungen, kurzFertig: kurzFertig(v, ablaufStand(s)) } }, { headers: { 'Cache-Control': 'no-store' } });
+    return NextResponse.json({ ok: true, sitzung: { ...(team ? teamZeile(zeile(s)) : zeile(s)), antworten, uebersprungen: s.uebersprungen, kurzFertig: kurzFertig(v, ablaufStand(s)) } }, { headers: { 'Cache-Control': 'no-store' } });
   }
   const e = await ladeCheckEinstellungen();
   const [buchung, hinweis] = await Promise.all([ladeBuchungBestand(), hinweisLaden(e)]);
   const liste = [...b.sitzungen].sort((x, y) => y.geaendert.localeCompare(x.geaendert)).map(zeile);
   leseZugriff(req, 'kontakte', { anzahl: liste.filter(z => z.kontakt).length });
+  // Team-Konten (13.11.): nur die Liste — ohne Einstellungen, Buchungsseiten und CRM-Stand.
+  if (team) return NextResponse.json({ ok: true, liste: liste.map(teamZeile) }, { headers: { 'Cache-Control': 'no-store' } });
   return NextResponse.json({
     ok: true, einstellungen: e, verantwortlichDa: !!hinweis,
     buchungsseiten: buchung.seiten.filter(s => s.aktiv).map(s => ({ slug: s.slug, titel: s.titel })),
@@ -96,10 +105,14 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   const zugang = await imHaushaltDesInhabers(req);
   if (!zugang || zugang.dienst) return nurHaushalt();
+  const team = await websiteTeam(req);
+  if (team instanceof Response) return team;
   const bau = bauPruefen(req); if (bau) return bau;
   let b: Record<string, unknown>;
   try { b = await jsonBegrenzt(req, 8 * 1024); } catch (x) { return jsonZuGross(x) ?? NextResponse.json({ ok: false, fehler: 'Kein JSON.' }, { status: 400 }); }
   const jetzt = new Date().toISOString();
+  // Team-Konten: Belege bewerten ja — Einstellungen, CRM-Übernahme und Löschen nie.
+  if (team && TEAM_WEBSITE_GESPERRT.includes(String(b.aktion))) return NextResponse.json({ ok: false, fehler: 'Für Team-Konten nicht freigegeben.' }, { status: 403 });
 
   if (b.aktion === 'einstellungen') {
     // Marketing steuern (02.11., Prüfung D): Inhaber ODER volles Mitglied des Haushalts (lib/zugang/steuern.ts).
@@ -188,7 +201,7 @@ export async function POST(req: Request) {
     });
     if (!s) return NextResponse.json({ ok: false, fehler: 'Unbekannt.' }, { status: 404 });
     if (fehlt) return NextResponse.json({ ok: false, fehler: 'Zu dieser Frage gibt es keinen Text.' }, { status: 400 });
-    return NextResponse.json({ ok: true, zeile: zeile(s) });
+    return NextResponse.json({ ok: true, zeile: team ? teamZeile(zeile(s)) : zeile(s) });
   }
 
   if (b.aktion === 'crm') {
@@ -200,6 +213,8 @@ export async function POST(req: Request) {
     const satz = s.ergebnis ? `Stufe ${s.ergebnis.stufe} (${s.ergebnis.stufeName}, ${s.ergebnis.gesamt} von 100)` : 'Kurzcheck ausgefüllt';
     const crm = await leadAnlegen(s, await ladeCheckEinstellungen(), `${v?.name ?? 'Check'} auf der Website: ${satz}.`);
     const neu = await sitzungIntern(id, x => ({ ...x, crm }));
+    // Brevo (15.11.): der von Hand nachgeholte Lead meldet auch „Check abgeschlossen“ (nur mit Ergebnis; wirft nie).
+    if (crm?.status === 'ok' && s.ergebnis) await import('@/lib/brevo/lead-quellen').then(m => m.leadAusCheck(id)).catch(() => undefined);
     return NextResponse.json({ ok: crm?.status === 'ok', zeile: neu ? zeile(neu) : null, ...(crm?.status !== 'ok' ? { fehler: crm?.grund ?? 'Nicht angelegt.' } : {}) }, { status: crm?.status === 'ok' ? 200 : 409 });
   }
 

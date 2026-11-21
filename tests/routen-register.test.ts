@@ -61,6 +61,8 @@ const OFFEN_ERLAUBT: Record<string, Methode[]> = {
   'kalender/google/meldung': ['POST'], 'google/gmail/meldung': ['POST'], 'hoi/csp': ['POST'],
   'prozesse/webhook/[kennung]': ['POST'], // Prozesse (21.10., B1): eigener Schlüssel je Adresse (Fingerabdruck, zeitkonstant), erst scharf nach Klick — prüft die Route selbst (tests/prozesse-webhook.test.ts)
   'social/medien/[token]': ['GET'], // Social (28.10.): Instagram holt ein freigegebenes Medium über einen 60-Min.-Link (tests/social-instagram.test.ts)
+  'brevo/rueckmeldung': ['POST'], // Brevo-Rückmeldungen (13.11.): Token im Kopf (zeitkonstant), nie Daten in der Antwort
+  'brevo/webhook': ['POST'], // Brevo Paket C (13.11.): Bearer-Token (zeitkonstant), nur Deal-Kennung, Pull-Back — prüft die Route selbst (tests/brevo-gewonnen-route.test.ts)
   'whoop/webhook': ['POST'], // WHOOP: X-WHOOP-Signature über Zeitstempel + Rohkörper — prüft die Route selbst (tests/whoop-webhook.test.ts)
   'whatsapp/webhook': ['GET', 'POST'], // Meta: Verify-Token bzw. X-Hub-Signature-256 — prüft die Route selbst (tests/whatsapp-webhook.test.ts)
   'zoe/whatsapp/webhook': ['GET', 'POST'], // ZOE-Nummer (08.10.): Verify-Token bzw. X-Hub-Signature-256 der ZOE-Nummer — prüft die Route selbst (tests/zoe-whatsapp-route.test.ts)
@@ -115,7 +117,7 @@ describe('Routen-Register (statisch)', () => {
 
   it('öffentliche Wege der Middleware sind im Register „offen“ (und nur die)', () => {
     const mw = readFileSync(path.join(WURZEL, 'middleware.ts'), 'utf8');
-    for (const p of ['konto\\/(status|anmelden|einrichten|beitreten)', 'hoi\\/csp', '(kalender\\/google|google\\/gmail)\\/meldung', 'whatsapp\\/webhook', 'zoe\\/whatsapp\\/webhook']) expect(mw).toContain(p);
+    for (const p of ['konto\\/(status|anmelden|einrichten|beitreten)', 'hoi\\/csp', '(kalender\\/google|google\\/gmail)\\/meldung', 'whatsapp\\/webhook', 'zoe\\/whatsapp\\/webhook', 'brevo\\/webhook', 'brevo\\/rueckmeldung']) expect(mw).toContain(p);
     // Ansehen nur volle Mitglieder im Haushalt (15.10., Abnahme 2 B8 — `hoiSehen`: nie ein Konto „nur Business“).
     expect(ROUTEN_REGISTER['hoi/csp'].methoden.GET).toBe('haushalt');
     expect(ROUTEN_REGISTER['hoi/csp'].tor).toBe('hoiSehen');

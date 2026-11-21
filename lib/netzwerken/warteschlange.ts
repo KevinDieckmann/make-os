@@ -42,6 +42,8 @@ export interface WarteEintrag {
   teilweise?: boolean;
   /** „Fehler“, weil das Event nicht (mehr) passt (gelöscht, abgesagt, Datum falsch): die Erfassung lässt sich einem anderen Event zuordnen (`eventWechseln`). */
   eventFehler?: boolean;
+  /** „Fehler“, weil Netzwerken seit dem Umschalten in Brevo läuft (Prüfung 13.11., B7): Weg = in Brevo anlegen, dann verwerfen. */
+  brevo?: boolean;
   /** Der Körper an POST /api/netzwerken (Bilder als Base64). Im Speicher IndexedDB leer — dort steht er in `verschluesselt`. */
   koerper: Record<string, unknown>;
   /** Nur im Speicher IndexedDB: der Körper, verschlüsselt (AES-GCM, nicht exportierbarer Schlüssel). `alle()` gibt ihn entschlüsselt als `koerper` zurück. */
@@ -71,7 +73,7 @@ export type Bewertung =
   | { art: 'neuladen'; grund: string }
   /** Die Erfassung gehört einer anderen Person dieses Geräts — sie wartet, bis diese angemeldet ist. */
   | { art: 'andere'; grund: string }
-  | { art: 'fehler'; text: string; teilweise?: boolean; eventFehler?: boolean };
+  | { art: 'fehler'; text: string; teilweise?: boolean; eventFehler?: boolean; brevo?: boolean };
 
 /** So viele Versuche mit Serverfehler (5xx), dann „Fehler“. */
 export const MAX_SERVER_VERSUCHE = 3;
@@ -106,7 +108,7 @@ export const NEU_LADEN_WARTE = 'MAKE OS wurde aktualisiert — bitte die Seite n
  * wird wiederholt; was die Eingabe selbst betrifft (400, 404, 413, 415) oder die Rechte (403), nicht.
  */
 export function bewerten(status: number, d: unknown): Bewertung {
-  const o = (d && typeof d === 'object' ? d : {}) as { ok?: unknown; fehler?: unknown; neuLaden?: unknown; teilweise?: unknown; andere?: unknown; eventFehler?: unknown };
+  const o = (d && typeof d === 'object' ? d : {}) as { ok?: unknown; fehler?: unknown; neuLaden?: unknown; teilweise?: unknown; andere?: unknown; eventFehler?: unknown; brevo?: unknown };
   if (status >= 200 && status < 300 && o.ok === true) return { art: 'erledigt' };
   const text = typeof o.fehler === 'string' && o.fehler ? o.fehler : '';
   const teilweise = o.teilweise === true;
@@ -116,7 +118,7 @@ export function bewerten(status: number, d: unknown): Bewertung {
   if (status === 401) return { art: 'wiederholen', grund: 'Bitte neu anmelden — die Erfassung bleibt auf dem Gerät.', stopp: true };
   if (status === 408 || status >= 500) return { art: 'wiederholen', grund: status >= 500 && text ? text : WARTET_TEXT, stopp: false, ...(teilweise ? { teilweise: true } : {}) };
   // 409 mit „teilweise“ (z. B. Kalender nicht verbunden): die Person ist erfasst, ein Rest fehlt — sichtbar, „Ohne Termin abschließen“ möglich.
-  return { art: 'fehler', text: text || `Nicht gespeichert (Fehler ${status}).`, ...(teilweise ? { teilweise: true } : {}), ...(o.eventFehler === true ? { eventFehler: true } : {}) };
+  return { art: 'fehler', text: text || `Nicht gespeichert (Fehler ${status}).`, ...(teilweise ? { teilweise: true } : {}), ...(o.eventFehler === true ? { eventFehler: true } : {}), ...(status === 409 && o.brevo === true ? { brevo: true } : {}) };
 }
 
 export function ramSpeicher(): WarteSpeicher {
@@ -334,7 +336,7 @@ export class Warteschlange {
   /** Einen Eintrag wieder zum Senden freigeben (nach „Fehler“) — mit frischen drei Versuchen. */
   async erneut(id: string): Promise<void> {
     const e = (await this.speicher.alle()).find(x => x.id === id);
-    if (e) { const { teilweise: _t, eventFehler: _f, ...rest } = e; await this.speicher.setze({ ...rest, versuche: 0, status: 'wartet', hinweis: WARTET_TEXT }); this.geaendert(); }
+    if (e) { const { teilweise: _t, eventFehler: _f, brevo: _b, ...rest } = e; await this.speicher.setze({ ...rest, versuche: 0, status: 'wartet', hinweis: WARTET_TEXT }); this.geaendert(); }
   }
   /**
    * „Ohne Termin abschließen“: der Termin ging nicht (kein Kalender, iCloud weg). Dieselbe Erfassung wird mit `ohneTermin` erneut
@@ -426,7 +428,7 @@ export class Warteschlange {
         b = bewerten(a.status, a.daten);
       } catch { b = { art: 'wiederholen', grund: WARTET_TEXT, stopp: true }; }
       if (b.art === 'erledigt') { const nach = (daten as { eventId?: unknown } | null)?.eventId, von = e.koerper.eventId; if (typeof nach === 'string' && typeof von === 'string' && nach !== von) this.umgehaengt[von] = nach; await this.speicher.entferne(e.id); raus.gesendet.push(e); raus.antworten[e.id] = daten; this.antworten[e.id] = daten; this.gesendetZahl++; continue; }
-      if (b.art === 'fehler') { await this.speicher.setze({ ...e, versuche: e.versuche + 1, status: 'fehler', hinweis: b.text, ...(b.teilweise ? { teilweise: true } : {}), ...(b.eventFehler ? { eventFehler: true } : {}) }); continue; }
+      if (b.art === 'fehler') { await this.speicher.setze({ ...e, versuche: e.versuche + 1, status: 'fehler', hinweis: b.text, ...(b.teilweise ? { teilweise: true } : {}), ...(b.eventFehler ? { eventFehler: true } : {}), ...(b.brevo ? { brevo: true } : {}) }); continue; }
       if (b.art === 'andere') { await this.speicher.setze({ ...e, hinweis: b.grund }); continue; } // wartet auf die richtige Person — die übrigen laufen weiter
       if (b.art === 'neuladen') { await this.speicher.setze({ ...e, versuche: e.versuche + 1, hinweis: b.grund }); raus.neuLaden = true; this.neuLadenNoetig = true; return 'stopp'; }
       // wiederholen

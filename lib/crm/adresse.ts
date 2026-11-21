@@ -11,7 +11,7 @@
 //              Deals              deals: board (Start) · liste · akte (Deal-Akte zu k)
 //              Angebote           angebot (k = Angebot, kontakt/firma/deal)
 //              Follow-up & Power Hour  followup: faellig (Start) · woche · powerhour · kadenz
-//   Marketing  Marketing          marketing: uebersicht (Start) · anfragen · segmente · kampagnen · redaktion · social · newsletter · positionierung
+//   Marketing  Marketing          marketing: uebersicht (Start) · anfragen · segmente · kampagnen · redaktion · social · newsletter · vorlagen · positionierung
 //              Website            website (31.10.): ueberblick (Start) · eingaenge · checks · angebote · bausteine · bilder · formulare · inhalte · recht —
 //                                 alles, was die Website braucht; der Innovations-Check zog von Marketing hierher (marketing&a=check leitet um)
 //              Events             besuche (besuchte Veranstaltungen: kalender (Start) · wirkung · kunden; k = Event-Akte) · event (Make.One, k = Abend)
@@ -35,8 +35,9 @@ export const BESUCHE_ANSICHTEN: BesucheAnsicht[] = ['kalender', 'wirkung', 'kund
 export type DealsAnsicht = 'board' | 'liste' | 'akte' | 'auswertung';
 export type FollowupAnsicht = 'faellig' | 'woche' | 'powerhour' | 'kadenz';
 /** `social` (26.10.): Social-Kanäle, Folgen, Analyse — Unterreiter von Marketing (das Hub-Menü hat Kevins Höchstzahl von zwölf Punkten). */
-export type MarketingAnsicht = 'uebersicht' | 'anfragen' | 'funde' | 'segmente' | 'kampagnen' | 'redaktion' | 'newsletter' | 'positionierung' | 'social';
-export const MARKETING_ANSICHTEN: MarketingAnsicht[] = ['uebersicht', 'anfragen', 'funde', 'segmente', 'kampagnen', 'redaktion', 'social', 'newsletter', 'positionierung'];
+/** `vorlagen` (13.11. spät): Mail-Vorlagen aus Brevo — ansehen, Vorschau; gesendet wird aus der Kontakt-Akte (lib/brevo/vorlagen.ts). */
+export type MarketingAnsicht = 'uebersicht' | 'anfragen' | 'funde' | 'segmente' | 'kampagnen' | 'redaktion' | 'newsletter' | 'positionierung' | 'social' | 'vorlagen';
+export const MARKETING_ANSICHTEN: MarketingAnsicht[] = ['uebersicht', 'anfragen', 'funde', 'segmente', 'kampagnen', 'redaktion', 'social', 'newsletter', 'vorlagen', 'positionierung'];
 /**
  * Website (31.10., Kevin: „bei Marketing noch einen Button mit Homepage … alles sauber sammeln wie Produkte, Bilder, die Checks“): `a` fehlt = Überblick ·
  * eingaenge · checks (bis 31.10. Marketing › Innovations-Check) · angebote (Angebote & Preise) · bausteine (Bausteine & Vorlagen) · bilder · formulare

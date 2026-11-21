@@ -21,6 +21,7 @@ import { teamAusKonten, teamSetzen } from '@/lib/crm/team-liste';
 import type { Wiederherstellung } from './totp';
 import { geraeteOeffentlich, type GemerktesGeraet, type GeraetOeffentlich } from './geraete';
 import type { Aenderung } from '@/lib/store/aenderungsprotokoll';
+import { freigabeText } from './freigabe';
 
 export type Rolle = 'inhaber' | 'mitglied';
 
@@ -61,6 +62,20 @@ export interface Konto {
    * herausgefiltert (lib/finanzen/plan/sicht.ts). Setzt nur der Inhaber (`PUT /api/konto/haushalt`).
    */
   finanzRecht?: 'business';
+  /**
+   * Operativ (05.11., Kevin: „Sie sind in der operativen … aber niemals was mit Finanzen oder ähnlichem. Sie haben nichts mit dem Management
+   * zu tun.“): NUR zusammen mit `finanzRecht: 'business'` — die Person sieht Business ohne Privat (alle Sperren von „nur Business“ gelten
+   * weiter) UND keine Firmenfinanzen (Konten, Buchungen, Rechnungen, Liquidität, Steuern, Finanzplanung, Business-Index, Head of Finance) und
+   * kein Management (Gesellschafts-Register, Beschlüsse, Verträge der Gesellschaften). Preise, Deal-Werte, Mandats-Honorare und Traktions-
+   * Kennzahlen bleiben sichtbar. Gehört zum CRM-Team (lib/crm/team-liste.ts). Setzt nur der Inhaber; gelesen NUR über lib/zugang/konto-sicht.ts.
+   */
+  operativ?: true;
+  /**
+   * Team-Freigaben (13.11., Kevin: „nur auf Freigegebenes, z. B. nur MAKE Innovation“): welche Gesellschaften und Module ein OPERATIVES Konto
+   * erreicht (Whitelist, lib/zugang/freigabe.ts). Nur mit `operativ` wirksam; fehlt sie dort, ist nichts freigegeben. Setzt nur der Inhaber
+   * (`PUT /api/konto/haushalt`), protokolliert als Feld `freigabe` (nur dass es sich änderte).
+   */
+  freigabe?: import('./freigabe').Freigabe;
   /** Zettel, die vor diesem Zeitpunkt ausgestellt wurden, gelten nicht mehr („alle anderen Geräte abmelden“, 26.09.). */
   sitzungenAb?: string;
   /** Beim Abmelden widerrufene Zettel (Kennung + Ablauf, danach entfällt der Eintrag). */
@@ -76,7 +91,9 @@ export interface Konto {
 }
 
 /** `speicher`: vom Inhaber festgelegter Speichername (z. B. „malin“, damit bestehende Bestände am Konto hängen). */
-export interface Einladung { code: string; von: string; bis: string; speicher?: string; /** Optional (03.10.): für diese Adresse ausgesprochen — sie ist damit bis zum Ablauf reserviert. */ email?: string }
+export interface Einladung { code: string; von: string; bis: string; speicher?: string; /** Optional (03.10.): für diese Adresse ausgesprochen — sie ist damit bis zum Ablauf reserviert. */ email?: string;
+  /** Optional (13.11., Team-Freigaben): als operatives Teammitglied eingeladen — das Konto startet mit Haushalt, „nur Business“, operativ und dieser Freigabe. */
+  team?: { haushalt: string; freigabe: import('./freigabe').Freigabe } }
 /** Namen, die nur über eine gebundene Einladung vergeben werden — nie durch den frei gewählten Vornamen. */
 export const RESERVIERTE_SPEICHER = ['kevin', 'malin'];
 
@@ -113,10 +130,15 @@ export function leerlaufStunden(e: ZugangEinstellungen | undefined): number {
   const h = Number(e?.leerlaufStunden);
   return Number.isFinite(h) && h >= 1 && h <= 336 ? Math.round(h) : LEERLAUF_STUNDEN;
 }
-/** Muss dieses Konto erst den zweiten Faktor einrichten (Pflicht an, Faktor fehlt)? */
-export function zweiFaktorOffen(e: ZugangEinstellungen | undefined, k: Pick<Konto, 'zweiterFaktor'>): boolean {
-  return !!e?.zweiFaktorPflicht && !k.zweiterFaktor;
+/**
+ * Muss dieses Konto erst den zweiten Faktor einrichten (Pflicht an, Faktor fehlt)? Ein operatives Konto (Team-Freigaben, 13.11.) IMMER —
+ * auch ohne Instanz-Einstellung (`zweiFaktorPflichtOperativ`).
+ */
+export function zweiFaktorOffen(e: ZugangEinstellungen | undefined, k: Pick<Konto, 'zweiterFaktor'> & Partial<Pick<Konto, 'operativ' | 'finanzRecht'>>): boolean {
+  return (!!e?.zweiFaktorPflicht || zweiFaktorPflichtOperativ(k)) && !k.zweiterFaktor;
 }
+/** Operatives Konto (finanzRecht `business` + `operativ`): zweiter Faktor Pflicht, unabhängig von der Instanz (Team-Freigaben 13.11.). */
+export const zweiFaktorPflichtOperativ = (k: Partial<Pick<Konto, 'operativ' | 'finanzRecht'>>): boolean => k.finanzRecht === 'business' && k.operativ === true;
 
 const STORE = 'konten';
 export const EINLADUNG_STUNDEN = 48;
@@ -288,7 +310,7 @@ function einstellungenAus(s: Partial<KontenStand> | null | undefined): ZugangEin
  * Konto-Änderungen fürs Änderungsprotokoll (05.10.): NUR Kennungen und Feldnamen, nie Werte — neu, gelöscht, Rolle,
  * Haushalt, Finanzrecht, zweiter Faktor an/aus; Instanz-Einstellungen unter der Kennung `instanz`. Rein.
  */
-export const KONTO_FELDER = ['rolle', 'haushalt', 'finanzRecht'] as const;
+export const KONTO_FELDER = ['rolle', 'haushalt', 'finanzRecht', 'operativ'] as const;
 export function kontoAenderungen(alt: KontenStand | null, neu: KontenStand): Aenderung[] {
   const vorher = new Map((alt?.konten ?? []).map(k => [k.id, k]));
   const nachher = new Map(neu.konten.map(k => [k.id, k]));
@@ -297,6 +319,7 @@ export function kontoAenderungen(alt: KontenStand | null, neu: KontenStand): Aen
     const a = vorher.get(id);
     if (!a) { raus.push({ op: 'neu', id }); continue; }
     const felder: string[] = KONTO_FELDER.filter(f => (a[f] ?? null) !== (n[f] ?? null));
+    if (freigabeText(a.freigabe) !== freigabeText(n.freigabe)) felder.push('freigabe');
     if (!!a.zweiterFaktor !== !!n.zweiterFaktor) felder.push('zweiterFaktor');
     // Gemerkte Geräte (16.10.): nur dass sich die Liste geändert hat (gemerkt/vergessen) — „zuletzt benutzt“ zählt nicht.
     else if (geraeteKennungen(a) !== geraeteKennungen(n)) felder.push('geraete');

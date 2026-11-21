@@ -9,6 +9,10 @@
 //   · gesendet über den vorhandenen Weg der Inbox (`inboxSenden`: § 7 UWG, Art. 18, Absender = Postfach, Spiegel/Verlauf) — keine zweite Sendelogik
 // Die Funktion nimmt NUR die Kennung des Eingangs — Empfänger, Text, Anhang und Postfach kann kein Aufrufer setzen. Aufrufer: lib/crm/formulare-server.ts
 // (automatischer Versand und die Freigabe „Senden“). Wächter: tests/angebot-formular-versand.test.ts.
+// 14.11. (Kevin: „Angebot … muss über MAKE OS laufen und dann zu Brevo und die Mail wird geschickt“): ist Brevo eingerichtet UND Schreiben an
+// (`belegVersandBereit`) und hat Brevo einen Absender, geht dieselbe Mail über Brevo (`brevoBelegZustellen`, lib/brevo/beleg-senden.ts: Absender-Name
+// MAKE Innovation, Antwort an das gewählte Postfach, PDF als Anhang mit Prüfsummen-Vergleich, Idempotenz = Kennung des Eingangs) — sonst wie bisher
+// über die Inbox. Dieselben Leitplanken: Art. 18 und Werbesperre nie, § 7 UWG (rote Ampel + werbliche Wörter) → Freigabe statt automatisch.
 // Protokoll: der Eingang trägt `versendet` (wann, über welches Postfach maskiert, wer auslöste) und den Empfänger als Fingerabdruck; dazu ein Eintrag
 // im Änderungsprotokoll (nur Kennung + Feldname) und „versendet“ am Angebot.
 
@@ -26,7 +30,7 @@ import { aendereEingang, empfaengerHash, formularHaushalt, ladeFormular } from '
 import { adresseMaskiert } from '@/lib/zugang/konten';
 import { formularPostfachBereichOk } from './formulare';
 
-export type VersandErgebnis = { ok: true; an: string; ueber: string } | { ok: false; status: number; fehler: string };
+export type VersandErgebnis = { ok: true; an: string; ueber: string; weg: 'brevo' | 'inbox' } | { ok: false; status: number; fehler: string };
 const nein = (status: number, fehler: string): VersandErgebnis => ({ ok: false, status, fehler });
 
 /**
@@ -55,10 +59,24 @@ export async function absenderPruefen(a: FormularEinstellungen['absender']): Pro
 }
 
 /**
+ * Welcher Weg trägt den Versand (14.11.)? Brevo, wenn eingerichtet + Schreiben an + ein Absender da ist — sonst das gewählte Postfach (`absenderPruefen`).
+ * Für die Leitplanke „Absender ok“ und die Freigabe; die Einstellungen prüfen weiter das Postfach selbst (`absenderPruefen`).
+ */
+export async function versandWegPruefen(a: FormularEinstellungen['absender']): Promise<{ ok: true; adresse: string; weg: 'brevo' | 'inbox' } | { ok: false; grund: string }> {
+  const { belegVersandBereit, brevoAbsender } = await import('@/lib/brevo/beleg-senden');
+  if (belegVersandBereit()) {
+    const b = await brevoAbsender().catch(() => null);
+    if (b) return { ok: true, adresse: b.email, weg: 'brevo' };
+  }
+  const p = await absenderPruefen(a);
+  return p.ok ? { ...p, weg: 'inbox' } : p;
+}
+
+/**
  * Das Angebot eines Eingangs verschicken — NUR mit der Kennung des Eingangs (siehe Kopf). `ausgeloest` = Speichername der Person (Vertriebler intern
  * bzw. der Inhaber, der freigibt) oder `link` (externer Vertriebler). Sendet höchstens einmal je Eingang (`versendet` am Eingang).
  */
-export async function angebotVerschickenImAuftrag(eingangId: string, o: { ausgeloest: string }): Promise<VersandErgebnis> {
+export async function angebotVerschickenImAuftrag(eingangId: string, o: { ausgeloest: string; nochmal?: boolean }): Promise<VersandErgebnis> {
   const wer: Wer = o.ausgeloest === 'link' ? { art: 'system' } : { art: 'person', person: o.ausgeloest };
   const h = await formularHaushalt();
   const b = await ladeFormular(h);
@@ -66,9 +84,8 @@ export async function angebotVerschickenImAuftrag(eingangId: string, o: { ausgel
   if (!e || !e.angebotId || !e.kontaktId || !e.an) return nein(404, 'Diesen Eingang gibt es nicht (mehr).');
   if (e.versendet) return nein(409, 'Dieses Angebot ist schon verschickt.');
   if (e.status !== 'laeuft' && e.status !== 'freigabe') return nein(409, 'Dieser Eingang ist schon entschieden.');
-  const abs = await absenderPruefen(b.einstellungen.absender);
+  const abs = await versandWegPruefen(b.einstellungen.absender);
   if (!abs.ok) return nein(409, abs.grund);
-  const absender = b.einstellungen.absender!;
 
   // Das Angebot: gestellt, mit PDF, an genau diesen Kontakt — und die Ablage-Datei ist SEIN PDF.
   const crm = await ladeCrm();
@@ -102,6 +119,9 @@ export async function angebotVerschickenImAuftrag(eingangId: string, o: { ausgel
   const vorlageE = pmMail ? { betreff: b.einstellungen.betreff?.trim() || (pm?.betreff?.trim() ? pmMail.betreff : undefined), text: b.einstellungen.text?.trim() || (pm?.text?.trim() ? pmMail.text : undefined) } : b.einstellungen;
   const mail = angebotMail(vorlageE, { anrede: k.anrede === 'Du' ? 'Du' : 'Sie', vorname: k.vorname, nachname: k.nachname, ...(firma ? { firma } : {}), nummer: a.nummer, titel: a.titel, gueltigBis: a.gueltigBis, absender: mitVorgaben(g).name }, ds);
 
+  if (abs.weg === 'brevo') return brevoWeg({ h, e: { id: e.id, an: e.an }, a: { id: a.id }, k, an, mail, absender: b.einstellungen.absender, o, wer });
+  const absender = b.einstellungen.absender!;
+
   // Erst „begonnen“ festhalten — ein Abbruch danach sendet nie ein zweites Mal von selbst (die Wiederaufnahme legt es zur Freigabe).
   await aendereEingang(e.id, x => ({ ...x, versandBegonnen: new Date().toISOString() }), h);
   const { inboxSenden } = await import('@/lib/inbox/senden-server');
@@ -122,5 +142,41 @@ export async function angebotVerschickenImAuftrag(eingangId: string, o: { ausgel
   await aendereEingang(e.id, x => ({ ...x, versendet: { am, ueber, von: o.ausgeloest } }), h);
   await angebotVersendetVermerken({ id: a.id, ueber, von: o.ausgeloest, wer });
   await protokolliere(formularBestandName(h), [{ liste: 'eingaenge', op: 'geaendert', id: e.id, felder: ['versendet'] }], wer).catch(() => { /* nur Protokoll */ });
-  return { ok: true, an: e.an.maskiert, ueber };
+  return { ok: true, an: e.an.maskiert, ueber, weg: 'inbox' };
+}
+
+/**
+ * Der Weg über Brevo (14.11.): § 7 UWG wie die Inbox (rote Ampel + werbliche Wörter → nicht automatisch), „begonnen“ festhalten, `brevoBelegZustellen`
+ * (Idempotenz = Kennung des Eingangs), Antwort an das gewählte Postfach (wenn nutzbar). Unklare Antwort von Brevo → „begonnen“ bleibt (die Freigabe
+ * fragt den Menschen), sonst wird „begonnen“ gelöst. Die Mail-Aktivität schreibt der Aufrufer (`angebotGesendet`); die Spur heftet `nachVersand` an.
+ */
+async function brevoWeg(p: {
+  h: string; e: { id: string; an: { hash: string; maskiert: string } }; a: { id: string }; k: { vorname?: string; nachname?: string }; an: string;
+  mail: { betreff: string; text: string }; absender: FormularEinstellungen['absender']; o: { ausgeloest: string; nochmal?: boolean }; wer: Wer;
+}): Promise<VersandErgebnis> {
+  const { pruefeEmpfaenger } = await import('@/lib/gmail/senden');
+  const pr = await pruefeEmpfaenger([p.an.toLowerCase()], p.mail.text);
+  if (pr.eingeschraenkt.length) return nein(409, 'Verarbeitung eingeschränkt (Art. 18) — nichts verschickt.');
+  if (pr.hinweise.length && pr.woerter.length) return nein(409, 'Die Mail enthält werbliche Wörter, die Mail-Ampel der Person ist rot (§ 7 UWG) — zur Freigabe, nichts verschickt.');
+  let replyTo: { email: string; name?: string } | undefined;
+  if (p.absender) { const pf = await absenderPruefen(p.absender); if (pf.ok) replyTo = { email: pf.adresse }; }
+  await aendereEingang(p.e.id, x => ({ ...x, versandBegonnen: new Date().toISOString() }), p.h);
+  const { brevoBelegZustellen } = await import('@/lib/brevo/beleg-senden');
+  let r: Awaited<ReturnType<typeof brevoBelegZustellen>>;
+  try {
+    r = await brevoBelegZustellen({
+      art: 'angebot', id: p.a.id, haushalt: p.h, an: { email: p.an, name: `${p.k.vorname ?? ''} ${p.k.nachname ?? ''}`.trim() }, mail: p.mail,
+      ...(replyTo ? { replyTo } : {}), idempotenz: `formular-${p.e.id}`, von: p.o.ausgeloest, ...(p.o.nochmal ? { trotzdem: true } : {}), wer: p.wer,
+    });
+  } catch (err) { r = { ok: false, status: 502, fehler: err instanceof Error ? err.message.slice(0, 200) : 'Versand gescheitert.', extra: { code: 'unklar' } }; }
+  if (!r.ok) {
+    if (r.extra?.code !== 'unklar') await aendereEingang(p.e.id, x => { const { versandBegonnen: _v, ...rest } = x; return rest; }, p.h);
+    return nein(r.status, `Nicht verschickt (Brevo): ${r.fehler}`);
+  }
+  const ueber = `Brevo (${adresseMaskiert(r.absender.replace(/^.*<|>$/g, ''))})`;
+  const am = new Date().toISOString();
+  await aendereEingang(p.e.id, x => ({ ...x, versendet: { am, ueber, von: p.o.ausgeloest } }), p.h);
+  await angebotVersendetVermerken({ id: p.a.id, ueber, von: p.o.ausgeloest, wer: p.wer });
+  await protokolliere(formularBestandName(p.h), [{ liste: 'eingaenge', op: 'geaendert', id: p.e.id, felder: ['versendet'] }], p.wer).catch(() => { /* nur Protokoll */ });
+  return { ok: true, an: p.e.an.maskiert, ueber, weg: 'brevo' };
 }

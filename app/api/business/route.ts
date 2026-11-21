@@ -27,6 +27,7 @@ import { personAus } from '@/lib/zoe/raum';
 import { zeitBildFuer } from '@/lib/zeitmessung/speicher';
 import { abschlussLaeufe, abschlussTabelleAktion } from '@/lib/business/abschluss-tabelle-server';
 import { bauPruefen } from '@/lib/bau/pruefen';
+import { firmenFinanzenGesperrt, nurOperativ } from '@/lib/zugang/operativ';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -34,6 +35,7 @@ export const dynamic = 'force-dynamic';
 const KEIN_ZUGANG = { ok: false, fehler: 'Kein Zugang zum Business-Index — er gehört zum Haushalt des Inhabers (Einstellungen › Konto).' };
 
 export async function GET(req: Request) {
+  if (await firmenFinanzenGesperrt(req)) return nurOperativ(); // operative Konten: keine Firmenfinanzen/kein Management (05.11.)
   if (!(await imHaushaltDesInhabers(req))) return NextResponse.json(KEIN_ZUGANG, { status: 403 });
   const q = new URL(req.url).searchParams;
   const s = q.get('scope');
@@ -70,6 +72,7 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
+  if (await firmenFinanzenGesperrt(req)) return nurOperativ(); // operative Konten: keine Firmenfinanzen/kein Management (05.11.)
   const wer = await imHaushaltDesInhabers(req);
   if (!wer) return NextResponse.json(KEIN_ZUGANG, { status: 403 });
   let b: Record<string, unknown>;

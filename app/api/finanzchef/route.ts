@@ -95,6 +95,7 @@ async function umfangVon(req: Request, businessSicht: boolean): Promise<{ hausha
 }
 
 export async function GET(req: Request) {
+  if (await firmenFinanzenGesperrt(req)) return nurOperativ(); // operative Konten: keine Firmenfinanzen/kein Management (05.11.)
   if (!(await imHaushaltDesInhabers(req))) return nurHaushalt();
   const q = new URL(req.url).searchParams;
   const u = await umfangVon(req, nurBusinessGewuenscht(q.get('umfang'), q.get('space')));
@@ -128,9 +129,11 @@ export async function GET(req: Request) {
 
 import { istDienst as dienst } from '@/lib/zugang/dienst';
 import { kontoName, bereichVonFirma, bereichVon, istBusinessGesellschaft } from '@/lib/einheiten';
+import { firmenFinanzenGesperrt, nurOperativ } from '@/lib/zugang/operativ';
 const ohneBetraege = (t: string) => t.replace(/[+−-]?\d{1,3}(?:\.\d{3})*(?:,\d+)?\s?(?:€|EUR)/g, '…').replace(/\s{2,}/g, ' ').trim();
 
 export async function POST(req: Request) {
+  if (await firmenFinanzenGesperrt(req)) return nurOperativ(); // operative Konten: keine Firmenfinanzen/kein Management (05.11.)
   if (!(await imHaushaltOderSystemlauf(req))) return nurHaushalt();
   const agentCfg = await resolveAgent('finanzchef'); if (!agentCfg.enabled) return NextResponse.json(disabledResponse(agentCfg), { status: 409 });
   let b: Record<string, unknown>;

@@ -309,6 +309,22 @@ export async function loeschfristenLauf(jetzt = new Date(), erzwingen = false): 
     zaehle('check-sitzungen', await checkFristLauf(new Date()));
   });
 
+  // 11b2a · Brevo Paket E (13.11.): Ausgang MAKE OS → Brevo — Aufträge 30 Tage nach Erledigung bzw. Anlage weg (`AUSGANG_FRIST_TAGE`). Ohne Bestand nichts.
+  await schritt('brevo-ausgang', async () => {
+    const { ausgangFristLauf } = await import('@/lib/brevo/ausgang-server');
+    zaehle('brevo-ausgang', await ausgangFristLauf(new Date()));
+  });
+  // 11b2a2 · Brevo P5 (14.11.): Probelauf „würde an Brevo gehen“ — Einträge 90 Tage nach Anlage weg (`PROBELAUF_FRIST_TAGE`). Ohne Bestand nichts.
+  await schritt('brevo-probelauf', async () => {
+    const { probelaufFristLauf } = await import('@/lib/brevo/aenderung-freigabe');
+    zaehle('brevo-probelauf', await probelaufFristLauf(new Date()));
+  });
+  // 11b2b · Brevo-Rückmeldungen ohne Kontakt (14.11., N1): 90 Tage nach dem letzten Ereignis (`UNZUGEORDNET_TAGE`). Ohne Bestand nichts.
+  await schritt('brevo-unzugeordnet', async () => {
+    const { unzugeordnetFristLauf } = await import('@/lib/brevo/unzugeordnet-server');
+    zaehle('brevo-unzugeordnet', await unzugeordnetFristLauf(new Date()));
+  });
+
   // 11b3 · Social: Kommentare und DMs von Instagram (180 Tage, lib/social/community.ts `COMMUNITY_TAGE`) und Formular-Eingänge „Angebot anfordern“
   //        (24 Monate, `EINGANG_FRIST_MONATE`) — bis 30.10. wirkten beide Fristen nur beim Abholen bzw. Schreiben; jetzt auch ohne Verbindung
   //        bzw. ohne neue Anfrage. Je Haushalt-Bestand, idempotent, ohne Bestand nichts.
@@ -436,6 +452,12 @@ export async function loeschfristenLauf(jetzt = new Date(), erzwingen = false): 
       zaehle('uebergabe-protokolle', n);
     }
     zaehle('uebergabe-journal', await journalAufraeumen(heute, f['uebergabe-protokolle']));
+  });
+
+  // 15-team · Team-Vorschläge (14.11., M8, lib/crm/team-vorschlaege.ts): offene nach 90 Tagen, entschiedene 30 Tage nach der Entscheidung.
+  await schritt('team-vorschlaege', async () => {
+    const { teamVorschlaegeAufraeumen } = await import('./team-vorschlaege');
+    zaehle('team-vorschlaege', await teamVorschlaegeAufraeumen());
   });
 
   // 15a · Homepage-Funde (30.10., lib/funde/aufraeumen.ts): nicht übernommene nach der Frist weg, übernommene nach Ablauf der Vorschau.

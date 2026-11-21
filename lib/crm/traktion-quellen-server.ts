@@ -4,12 +4,14 @@
 //   social    veröffentlichte Social-Folgen — in der Systemsicht (`socialFuerPerson(…, null)`: ohne „nur ich“-Kanäle einer Personenmarke), so
 //             sieht jede Person dieselbe Zahl und nie Titel eines fremden „nur ich“-Kanals
 //   motor     gesendete Mails des Mail-Stapels (Tag, Kampagne, ob geantwortet) — nie Adressen, Betreffe oder Texte
+//   brevo     (13.11., Paket B) die Tageswerte aus Brevo — NUR, wenn der Schalter `crmQuelle` auf `brevo` steht (lib/brevo/quelle-server.ts)
 // Jede Quelle für sich in `sicher()`: scheitert eine oder ist sie leer, fehlt nur sie (undefined) — der Index ist dann der bisherige.
 
 import { tagVon } from '@/lib/zeit';
 import type { WebseiteStand } from './webseite-zahlen';
 import type { SocialStand, MotorStand } from './traktion-quellen';
 import type { SocialVeroeffentlichung } from './marketing';
+import type { BrevoQuelle } from '@/lib/brevo/traktion';
 
 async function sicher<T>(f: () => Promise<T>): Promise<T | undefined> {
   try { return await f(); } catch (e) { console.error('[traktion] Quelle nicht lesbar:', e instanceof Error ? e.message.slice(0, 160) : e); return undefined; }
@@ -42,10 +44,11 @@ export async function motorStandLaden(): Promise<MotorStand | undefined> {
 }
 
 /** Alles, was der Index außerhalb von Kartei und CRM braucht — als Teil des `TraktionBestand` (ausbreiten: `...await traktionQuellenLaden()`). */
-export async function traktionQuellenLaden(): Promise<{ webseite?: WebseiteStand; social?: SocialStand; motor?: MotorStand }> {
-  const [webseite, social, motor] = await Promise.all([
+export async function traktionQuellenLaden(): Promise<{ webseite?: WebseiteStand; social?: SocialStand; motor?: MotorStand; brevo?: BrevoQuelle }> {
+  const [webseite, social, motor, brevo] = await Promise.all([
     (async () => (await import('./webseite-zahlen-server')).webseiteStandLaden())(),
     socialStandLaden(), motorStandLaden(),
+    sicher(async () => (await import('@/lib/brevo/quelle-server')).brevoQuelleLaden()),
   ]);
-  return { ...(webseite ? { webseite } : {}), ...(social ? { social } : {}), ...(motor ? { motor } : {}) };
+  return { ...(webseite ? { webseite } : {}), ...(social ? { social } : {}), ...(motor ? { motor } : {}), ...(brevo ? { brevo } : {}) };
 }

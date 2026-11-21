@@ -28,6 +28,10 @@ import { neueKontaktKennung } from '@/lib/kennung';
 import { einschraenkungSaeubern } from '@/lib/crm/einschraenkung';
 import { geburtstagSaeubern } from '@/lib/kalender/geburtstag';
 import { TEAM as CRM_TEAM, BEIDE as CRM_BEIDE } from '@/lib/crm/team-liste';
+import { type BrevoMailSpur } from '@/lib/brevo/vorlagen';
+// Spur am Verlauf: Vorlagen-Mail (vorlageId ≥ 1) ODER Beleg-Mail mit eigenem Text (Angebot/Vertrag über Brevo, vorlageId 0 — 14.11.).
+import { brevoSpurSaeubern } from '@/lib/brevo/beleg';
+import { unklarSaeubern, type BrevoUnklar } from '@/lib/brevo/unklar';
 
 export const STUFEN = [
   'neu', 'ansprechen', 'angesprochen', 'gespraech', 'termin', 'angebot',
@@ -121,6 +125,16 @@ export interface Aktivitaet {
    */
   quelle?: 'zoe';
   freigegebenVon?: string;
+  /**
+   * Versand über eine Brevo-Vorlage (13.11. spät, lib/brevo/senden-server.ts): Brevo-messageId, Vorlage, Kürzel — später hängt der Webhook
+   * Ereignisse (zugestellt, geöffnet, geklickt, Bounce, Abmeldung) über die messageId an (`mailEreignisAnhaengen`). Nie der Mailtext. Nur der Server setzt sie.
+   */
+  brevo?: BrevoMailSpur;
+  /**
+   * „Vorlage gesendet? unklar“ (14.11., lib/brevo/unklar.ts): Brevo antwortete beim Senden nicht eindeutig — nur die Vorlagen-Kennung und, sobald
+   * eine Rückmeldung von Brevo es zeigt, `geklaert`. Nur der Server setzt sie (die gespeicherte Fassung gewinnt in `kontaktVereinen`).
+   */
+  brevoUnklar?: BrevoUnklar;
 }
 
 /** Beziehungskreis A–D: bestimmt den Takt, in dem man sich meldet (Dunbar-Schichten). */
@@ -281,6 +295,11 @@ export interface Kontakt {
   /** Werbewiderspruch (Art. 21 DSGVO): sofort, dauerhaft, kein Import überschreibt ihn. */
   werbesperre?: { seit: string; grund: string };
   /**
+   * Rückläufer aus Brevo (13.11., lib/brevo/rueckmeldung.ts): Adressen, an die eine Mail als unzustellbar zurückkam (Hard-Bounce) — Tag.
+   * Nur der Server setzt/entfernt es (Rückmeldung bzw. erneute Zustellung); die Mail-Ampel zeigt dann „Adresse prüfen“.
+   */
+  mailUnzustellbar?: { adresse: string; seit: string }[];
+  /**
    * Einschränkung der Verarbeitung (Art. 18 DSGVO, 28.09., U2 #51, lib/crm/einschraenkung.ts): gespeichert ja,
    * verarbeitet nein — raus aus Ampel, Listen, Paketen; Bearbeiten gesperrt. Setzen/Aufheben nur über
    * POST /api/crm/datenschutz (nie über die Kartei).
@@ -347,7 +366,7 @@ export const PIPELINE_FELDER: (keyof Kontakt)[] = ['stufe', 'wiedervorlage', 'le
   'firmaId', 'herkunft', 'rechtsgrundlage', 'kreis', 'taktTage', 'besitzer', 'lebensphase', 'anrede', 'vorgestelltDurch', 'einwilligungen', 'werbesperre', 'fremddaten', 'art14InformiertAm', 'naechsterSchritt', 'privatNotiz', 'netzwerk', 'linkedinNichtGefunden',
   'lead', 'rollen', 'privatNotizVon', 'stand', 'vonHand', 'phase', 'zahlung', 'bean', 'geloeschteAktivitaeten', 'stationen',
   'eingeschraenkt', 'geprueftAm', 'geprueftVon', 'hinweisBeiErhebung', 'loeschfristVerlaengert', 'geburtstag',
-  'rechtsgrundlageNotiz', 'kennengelerntFuer', 'datenschutzInformiertAm', 'archiviertAm'];
+  'rechtsgrundlageNotiz', 'kennengelerntFuer', 'datenschutzInformiertAm', 'archiviertAm', 'mailUnzustellbar'];
 
 /** Höchstens so viele Feldnamen in `vonHand` — mehr Stammdaten-Felder gibt es nicht. */
 export const VON_HAND_MAX = 60;
@@ -1127,11 +1146,14 @@ export function saeubereKontakt(e: unknown): Kontakt | null {
     const aktFirma = typeof x.firmaId === 'string' && /^f-[a-z0-9-]{2,63}$/.test(x.firmaId) ? x.firmaId : undefined;
     const mailLink = typeof x.mailLink === 'string' && /^\/os\/inbox\?offen=(gmail-[A-Za-z0-9]{6,40}|im~pf-[0-9a-f-]{36}~[0-9a-f]{20})$/.test(x.mailLink) ? x.mailLink : undefined;
     const aufgabeId = typeof x.aufgabeId === 'string' && AUFGABE_KENNUNG.test(x.aufgabeId) ? x.aufgabeId : undefined;
+    const brevo = brevoSpurSaeubern(x.brevo);
+    const brevoUnklar = unklarSaeubern(x.brevoUnklar);
     return {
       am: String(x.am ?? '').slice(0, 25), art, ...(txt(x.text, 3000) ? { text: txt(x.text, 3000) } : {}), von,
       ...(ergebnis ? { ergebnis } : {}), ...(notiz && Object.keys(notiz).length ? { notiz } : {}), ...(txt(x.bezug, 60) ? { bezug: txt(x.bezug, 60) } : {}),
       ...(wann && !terminUid ? { wann } : {}), ...(terminUid ? { terminUid } : {}), ...(ort ? { ort } : {}), ...(bearbeitet ? { bearbeitet } : {}), ...(aktFirma ? { firmaId: aktFirma } : {}),
-      ...(anlass ? { anlass } : {}), ...(mailLink ? { mailLink } : {}), ...(aufgabeId ? { aufgabeId } : {}),
+      ...(anlass ? { anlass } : {}), ...(mailLink ? { mailLink } : {}), ...(aufgabeId ? { aufgabeId } : {}), ...(brevo ? { brevo } : {}),
+      ...(brevoUnklar ? { brevoUnklar } : {}),
     } as Aktivitaet;
   }).filter((a): a is Aktivitaet => !!a) : [];
   // Löschmarken (28.09., H4): markierte Fassungen fallen hier heraus — egal, welcher Weg sie zurückbringen wollte.
@@ -1145,6 +1167,12 @@ export function saeubereKontakt(e: unknown): Kontakt | null {
   const lfv = o.loeschfristVerlaengert && typeof o.loeschfristVerlaengert === 'object' ? o.loeschfristVerlaengert as Record<string, unknown> : null;
   const loeschfristVerlaengert = lfv && tag(lfv.bis) && tag(lfv.am) && txt(lfv.grund, 300) ? { bis: tag(lfv.bis)!, grund: txt(lfv.grund, 300)!, von: /^[a-z0-9-]{1,40}$/.test(String(lfv.von ?? '')) ? String(lfv.von) : 'system', am: tag(lfv.am)! } : undefined;
   const ws = o.werbesperre && typeof o.werbesperre === 'object' ? o.werbesperre as Record<string, unknown> : null;
+  // Rückläufer aus Brevo (13.11.): nur gültige Adressen mit Tag, höchstens so viele wie Adressen erlaubt.
+  const mailUnzustellbar = Array.isArray(o.mailUnzustellbar) ? (o.mailUnzustellbar as unknown[]).flatMap(u => {
+    const x = u && typeof u === 'object' ? u as Record<string, unknown> : null;
+    const a = x && typeof x.adresse === 'string' ? x.adresse.normalize('NFC').trim().toLowerCase() : '';
+    return a && a.includes('@') && a.length <= 254 && tag(x?.seit) ? [{ adresse: a, seit: tag(x?.seit)! }] : [];
+  }) : [];
   const ns = o.naechsterSchritt && typeof o.naechsterSchritt === 'object' ? o.naechsterSchritt as Record<string, unknown> : null;
   const kreis = ['A', 'B', 'C', 'D'].includes(String(o.kreis)) ? String(o.kreis) as Kreis : undefined;
   const lebensphase = LEBENSPHASEN.includes(o.lebensphase as Lebensphase) ? o.lebensphase as Lebensphase : undefined;
@@ -1179,6 +1207,7 @@ export function saeubereKontakt(e: unknown): Kontakt | null {
     ...(einwilligungen?.length ? { einwilligungen } : {}),
     ...(ws && tag(ws.seit) ? { werbesperre: { seit: tag(ws.seit)!, grund: txt(ws.grund, 300) ?? 'Widerspruch' } } : {}),
     ...(eingeschraenkt ? { eingeschraenkt } : {}),
+    ...(mailUnzustellbar.length ? { mailUnzustellbar } : {}),
     ...(tag(o.geprueftAm) ? { geprueftAm: tag(o.geprueftAm), ...(pv ? { geprueftVon: pv } : {}) } : {}),
     ...(hbe && tag(hbe.am) ? { hinweisBeiErhebung: { am: tag(hbe.am)!, ...(/^[a-z0-9-]{1,40}$/.test(String(hbe.von ?? '')) ? { von: String(hbe.von) } : {}) } } : {}),
     ...(loeschfristVerlaengert ? { loeschfristVerlaengert } : {}),
@@ -1228,6 +1257,8 @@ export interface AktivitaetEingabe {
   /** Aus einem ZOE-Vorschlag, freigegeben von … (29.09., #94). */
   quelle?: 'zoe';
   freigegebenVon?: string;
+  /** Spur eines Versands über eine Brevo-Vorlage (nur lib/brevo/senden-server.ts). */
+  brevo?: BrevoMailSpur;
   /** Ausdrückliche Stufe gewinnt über die Regel. */
   stufe?: Stufe;
   wiedervorlage?: string;
@@ -1254,6 +1285,7 @@ export function wendeAktivitaetAn(
     ...(e.vorschlagId && VORSCHLAG_KENNUNG.test(e.vorschlagId) ? { vorschlagId: e.vorschlagId } : {}),
     ...(e.aufgabeId && AUFGABE_KENNUNG.test(e.aufgabeId) ? { aufgabeId: e.aufgabeId } : {}),
     ...(e.quelle === 'zoe' ? { quelle: 'zoe' as const, ...(e.freigegebenVon && /^[a-z0-9-]{1,40}$/.test(e.freigegebenVon) ? { freigegebenVon: e.freigegebenVon } : {}) } : {}),
+    ...(brevoSpurSaeubern(e.brevo) ? { brevo: brevoSpurSaeubern(e.brevo) } : {}),
     // Firma zum Zeitpunkt (28.09., Stationen): die Zeitlinie der Firma behält die Aktivität nach einem Jobwechsel.
     ...(k.firmaId ? { firmaId: k.firmaId } : {}) };
   const out: Kontakt = { ...k, aktivitaeten: [...(k.aktivitaeten ?? []), eintrag] };
@@ -1291,7 +1323,14 @@ export function kontaktVereinen(neu: Kontakt, alt: Kontakt, person?: string): Ko
   // System-Signale (Mail-Betreff, Termintitel — lib/crm/signale.ts) gehören dem Server: gibt es sie gespeichert, gilt
   // die gespeicherte Fassung (U2 #52 — ein älterer Stand holt keinen nach der Frist entfernten Betreff zurück).
   const signalAlt = new Map((alt.aktivitaeten ?? []).filter(a => a.von === 'system' && /^(mail|termin)-/.test(a.bezug ?? '')).map(a => [`${a.art}|${a.bezug}`, a]));
-  const eigene = ohneMarkierte(neu.aktivitaeten ?? [], marken).map(a => (a.von === 'system' && a.bezug ? signalAlt.get(`${a.art}|${a.bezug}`) ?? a : a));
+  // Brevo-Spur (13.11. spät): die gespeicherte gewinnt — Ereignisse aus dem Webhook hängt nur der Server an, ein älterer Stand wischt sie nie weg.
+  const spurAlt = new Map((alt.aktivitaeten ?? []).filter(a => a.brevo?.messageId).map(a => [a.brevo!.messageId, a.brevo!]));
+  // „Vorlage gesendet? unklar“ (14.11.): die gespeicherte Fassung gewinnt — die Klärung schreibt nur der Webhook.
+  const unklarAlt = new Map((alt.aktivitaeten ?? []).filter(a => a.brevoUnklar).map(a => [`${a.am}|${a.brevoUnklar!.vorlageId}`, a.brevoUnklar!]));
+  const eigene = ohneMarkierte(neu.aktivitaeten ?? [], marken)
+    .map(a => (a.von === 'system' && a.bezug ? signalAlt.get(`${a.art}|${a.bezug}`) ?? a : a))
+    .map(a => (a.brevo && spurAlt.has(a.brevo.messageId) ? { ...a, brevo: spurAlt.get(a.brevo.messageId)! } : a))
+    .map(a => (a.brevoUnklar && unklarAlt.has(`${a.am}|${a.brevoUnklar.vorlageId}`) ? { ...a, brevoUnklar: unklarAlt.get(`${a.am}|${a.brevoUnklar.vorlageId}`)! } : a));
   const bekannt = new Set(eigene.map(schluessel));
   const fehlend = ohneMarkierte(alt.aktivitaeten ?? [], marken).filter(a => !bekannt.has(schluessel(a)));
   const letzter = [neu.letzterKontakt, alt.letzterKontakt].filter(Boolean).sort().pop();
@@ -1315,7 +1354,9 @@ const NIE_LEEREN = new Set(['id', 'stufe', 'aktivitaeten', 'importiertAm', 'geae
   // U2 (28.09.): Einwilligungen sind ein Nachweis (wächst nur), Einschränkung und Fristverlängerung setzt nur /api/crm/datenschutz, geprüft stempelt der Server.
   'einwilligungen', 'eingeschraenkt', 'loeschfristVerlaengert', 'geprueftAm', 'geprueftVon',
   // Netzwerken (03.10.): Server-Felder (Interessenabwägung, „für Kunden kennengelernt“, Datenschutzhinweis erteilt).
-  'rechtsgrundlageNotiz', 'kennengelerntFuer', 'datenschutzInformiertAm']);
+  'rechtsgrundlageNotiz', 'kennengelerntFuer', 'datenschutzInformiertAm',
+  // Brevo-Rückläufer (13.11.): setzt/entfernt nur der Server.
+  'mailUnzustellbar']);
 
 /**
  * Einzelne Felder auf den gespeicherten Kontakt legen (PATCH /api/state/kontakte, op `teil`).

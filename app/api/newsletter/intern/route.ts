@@ -7,6 +7,7 @@
 //      → nur ein Inhaber per Sitzung (Dienstweg 403), mit Bau-Kennung. Einschalten nur, wenn alles da ist (`bereitPruefen`, sonst 409 mit Grund).
 //      Die Wahl des Absender-Postfachs ist die Freigabe für die automatischen Bestätigungsmails (lib/newsletter/versand.ts).
 
+import { inhalteGesperrt, nurOhneInhalte } from '@/lib/zugang/operativ';
 import { NextResponse } from 'next/server';
 import { imHaushaltDesInhabers, istDienst, nurHaushalt } from '@/lib/zugang/tor';
 import { darfSteuern, NUR_STEUERN } from '@/lib/zugang/steuern';
@@ -32,12 +33,13 @@ function zeile(a: NewsletterAnmeldung, jetzt: Date) {
   return {
     id: a.id, stand: standVon(a, jetzt), email: adresseMaskiert(a.email), ...(a.vorname ? { vorname: true } : {}),
     angemeldet: a.angemeldet, ...(a.mailGesendet ? { mailGesendet: a.mailGesendet } : {}), ...(a.bestaetigt ? { bestaetigt: a.bestaetigt } : {}),
-    ...(a.versandFehler ? { versandFehler: a.versandFehler } : {}), ...(a.gesperrt ? { gesperrt: a.gesperrt } : {}), fassung: a.fassung,
+    ...(a.versandFehler ? { versandFehler: a.versandFehler } : {}), ...(a.mailUnklar && !a.bestaetigt ? { mailUnklar: a.mailUnklar } : {}), ...(a.mailZurueck && !a.bestaetigt ? { mailZurueck: a.mailZurueck } : {}), ...(a.gesperrt ? { gesperrt: a.gesperrt } : {}), fassung: a.fassung,
     ...(a.crm ? { crm: { status: a.crm.status, ...(a.crm.kontaktId ? { kontaktId: a.crm.kontaktId } : {}), ...(a.crm.status !== 'ok' && a.crm.grund ? { grund: a.crm.grund } : {}) } } : {}),
   };
 }
 
 export async function GET(req: Request) {
+  if (await inhalteGesperrt(req)) return nurOhneInhalte();
   const z = await imHaushaltDesInhabers(req);
   if (!z) return nurHaushalt();
   const jetzt = new Date();
@@ -65,6 +67,7 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
+  if (await inhalteGesperrt(req)) return nurOhneInhalte();
   const z = await imHaushaltDesInhabers(req);
   if (!z) return nurHaushalt();
   if (istDienst(req)) return fehler('Nur per Klick einer Person — nicht über den Dienstweg.', 403);

@@ -4,7 +4,7 @@
 //       älteste zuerst). Dazu die Kapazität aus der Leistungstreppe (Aufwand je Woche gegen freie Stunden). Nur lesen, schreibt nie.
 
 import { NextResponse } from 'next/server';
-import { fulfillmentZugang } from '@/lib/fulfillment/zugang';
+import { fulfillmentZugang, mandatFuerTor, teamOhneBetraege } from '@/lib/fulfillment/zugang';
 import { cockpitDaten } from '@/lib/fulfillment/prozesse/server';
 import { allesWasHaengt } from '@/lib/fulfillment/prozesse/cockpit';
 import { localDay } from '@/lib/zeit';
@@ -18,10 +18,11 @@ export async function GET(req: Request) {
   if (z instanceof Response) return z;
   const heute = localDay();
   // Fälle der Privat-Arbeits-Einheit (Selbstständigkeit, 25.10.) nur für eine Sicht mit Privat-Recht — serverseitig (`mandatInSicht`).
-  const { mandatInSicht } = await import('@/lib/fulfillment/regeln');
-  const zeilen = (await cockpitDaten(heute)).zeilen.filter(x => mandatInSicht(x.gesellschaft, z.privat));
+  // Team-Konten (13.11.): nur die freigegebenen Gesellschaften (`mandatFuerTor`), ohne Kapazität und Beträge (`teamOhneBetraege`).
+  const inSicht = await mandatFuerTor(z);
+  const zeilen = (await cockpitDaten(heute)).zeilen.filter(x => inSicht(x.gesellschaft));
   // Die Zeilen nennen Kunden (Firmen) — Lese-Protokoll (Prüf-Fund 11.10.), nur die Anzahl.
   leseZugriff(req, 'fulfillment', { anzahl: zeilen.length });
-  const kapa = await import('@/lib/crm/treppe-server').then(t => t.treppeLage(z.person, heute, { nurBusiness: !z.privat })).then(l => ({ stundenWoche: l.kapa.stundenWoche, frei: l.kapa.frei ?? null, ueber: l.kapa.ueber })).catch(() => null);
-  return NextResponse.json({ ok: true, heute, zeilen: zeilen.map(({ gesellschaft: _g, ...r }) => r), haengt: allesWasHaengt(zeilen), kapa });
+  const kapa = z.team ? null : await import('@/lib/crm/treppe-server').then(t => t.treppeLage(z.person, heute, { nurBusiness: !z.privat })).then(l => ({ stundenWoche: l.kapa.stundenWoche, frei: l.kapa.frei ?? null, ueber: l.kapa.ueber })).catch(() => null);
+  return NextResponse.json(await teamOhneBetraege(z, { ok: true, heute, zeilen: zeilen.map(({ gesellschaft: _g, ...r }) => r), haengt: allesWasHaengt(zeilen), kapa }));
 }

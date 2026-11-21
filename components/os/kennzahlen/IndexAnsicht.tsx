@@ -15,7 +15,7 @@ import { useLinkAuswahl } from '../Verlauf';
 import { KennzahlFenster, AMPEL_FARBE, scoreFarbe, type SchwelleSenden } from '../business/teile';
 import { SaeuleKacheln } from './SaeuleKacheln';
 import { VerlaufKarte, type Serie } from '../business/Verlauf';
-import { MIN_ABDECKUNG, indexStatus, type IndexErgebnis, type SaeulenStand } from '@/lib/kennzahlen/kern';
+import { MIN_ABDECKUNG, indexStatus, type IndexErgebnis, type SaeulenStand, type KennzahlStand } from '@/lib/kennzahlen/kern';
 import type { Wechsel, VerlaufPunkt } from '@/lib/kennzahlen/speicher';
 import { anzahl } from '@/lib/text/zahlwort';
 
@@ -39,7 +39,7 @@ export function IndexFadenLinie({ verlauf, name, farbe }: { verlauf: readonly Ve
     farbe={farbe} hoehe={40} achse={[kurz(r[0].tag), `Verlauf · ${anzahl(r.length, 'Tag', 'Tage')}`, kurz(r[r.length - 1].tag)]} />;
 }
 
-export function IndexAnsicht({ d, name, chip, farben, scope, schwelleSenden, onGespeichert, chips, kopfRechts, kopfId, saeuleKopf, zwischen, hinweis, i0 = 0, verlaufAb = 2, ohneVerlauf, fadenLinie }: {
+export function IndexAnsicht({ d, name, chip, farben, scope, schwelleSenden, onGespeichert, chips, kopfRechts, kopfId, saeuleKopf, zwischen, hinweis, i0 = 0, verlaufAb = 2, ohneVerlauf, fadenLinie, kachelFuss }: {
   d: IndexDaten | null;
   /** Name im Ring-Label („Privat · Solide“) und im Verlauf. */
   name: string;
@@ -63,6 +63,8 @@ export function IndexAnsicht({ d, name, chip, farben, scope, schwelleSenden, onG
   ohneVerlauf?: boolean;
   /** Fokus-Signatur (04.10.): der Verlauf des Index der letzten 30 Tage als Mini-Strahl im Kopf (ab drei Tagen mit Wert). */
   fadenLinie?: boolean;
+  /** Eigener Inhalt unter jeder gemessenen Kachel (Brevo, 13.11.: „Verbesserung planen“, „n Maßnahmen offen“). */
+  kachelFuss?: (k: KennzahlStand) => ReactNode;
 }) {
   const [offen, setOffen] = useLinkAuswahl('k');
   const pi = d?.pi ?? null;
@@ -121,7 +123,7 @@ export function IndexAnsicht({ d, name, chip, farben, scope, schwelleSenden, onG
             <div style={{ fontSize: TYP.bedien, color: C.inkLeise, margin: '-4px 0 12px' }}>{s.satz}</div>
             {saeuleKopf?.(s)}
             {/* 11.10.: Gemessenes als Kacheln, die Messlücken als eine aufklappbare Zeile (SaeuleKacheln) — statt einer Wand aus „—“. */}
-            <SaeuleKacheln kennzahlen={s.kennzahlen} onOeffnen={setOffen} />
+            <SaeuleKacheln kennzahlen={s.kennzahlen} onOeffnen={setOffen} fuss={kachelFuss} />
           </Karte>
         );
       })}

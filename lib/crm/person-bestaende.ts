@@ -455,6 +455,11 @@ export interface PersonBericht {
    * uns; der Empfänger muss informiert werden (Mitteilungspflicht Art. 19). Nur Text (Datum, Empfänger, Event) — nie die Person.
    */
   uebergaben?: string[];
+  /**
+   * Brevo (14.11., H2): Kontakt in Brevo gelöscht (`geloescht`) bzw. noch zu löschen (`offen` — der Ausgang versucht es weiter, z. B. ohne
+   * `BREVO_SCHREIBEN=1` oder bei Brevo-Fehlern). Nur Zahlen; fehlt, wenn Brevo nicht eingerichtet ist.
+   */
+  brevo?: { geloescht: number; offen: number };
 }
 const zaehle = (b: PersonBericht, name: string, n: number) => { if (n) b.speicher[name] = (b.speicher[name] ?? 0) + n; };
 
@@ -475,7 +480,7 @@ const merkmalFelder = (k: Bekannt | Kontakt | undefined | null): Bekannt | null 
   ...(k.hubspotId ? { hubspotId: k.hubspotId } : {}), ...(k.firma ? { firma: k.firma } : {}),
 } : null);
 
-export const ART17_SCHRITTE = ['protokoll', 'kartei', 'sperrliste', 'grabstein', 'laeufe', 'crm', 'ablage', 'konflikte', 'heads', 'signale', 'tasks', 'weitere', 'index'] as const;
+export const ART17_SCHRITTE = ['protokoll', 'kartei', 'sperrliste', 'grabstein', 'laeufe', 'crm', 'ablage', 'konflikte', 'heads', 'signale', 'tasks', 'weitere', 'brevo', 'index'] as const;
 type Art17Schritt = (typeof ART17_SCHRITTE)[number];
 /** Welche Schritte auf einen anderen warten (braucht dessen Ergebnis). */
 const WARTET_AUF: Partial<Record<Art17Schritt, Art17Schritt>> = { tasks: 'heads' };
@@ -706,13 +711,28 @@ async function art17Lauf(haushalt: string, absicht: import('@/lib/store/absichte
     // 9. Alle weiteren Speicher (#69) — Register lib/crm/speicher-register.ts, Umsetzung lib/crm/person-weitere.ts —
     //    und die Weiterleitungstabelle des Kennungs-Umzugs (alte Kennung trägt die E-Mail).
     await lauf('weitere', async () => {
-      const w = await weitereEntfernen(merkmaleVon(id, person));
+      const mk = merkmaleVon(id, person);
+      const w = await weitereEntfernen(mk);
       for (const [s, n] of Object.entries(w.speicher)) zaehle(b, s, n);
+      // Team-Vorschläge (14.11., M8): Eingaben von Team-Konten, die die Person betreffen.
+      const { teamVorschlaegeOhne } = await import('./team-vorschlaege');
+      const tv = await teamVorschlaegeOhne(id, mk.emails);
+      zaehle(b, tv.name, tv.n);
       if (Object.keys(w.nurInApple).length) b.nurInApple = w.nurInApple;
       const { aliasOhnePerson, aliasName } = await import('./kennung-alias');
       const { karteiHaushalt } = await import('./sperrliste');
       zaehle(b, aliasName(await karteiHaushalt()), await aliasOhnePerson([id, ...(v.daten<string[]>('alteKennungen') ?? [])]));
       if (w.fehler.length) { b.fehler = w.fehler; throw new Error(`weitere Speicher gescheitert: ${w.fehler.join(', ')}`); }
+    });
+
+    // 9b. Brevo (14.11., H2): die Person auch beim Versanddienst löschen — je Adresse ein Lösch-Auftrag im Ausgang (idempotent, wiederholt bis
+    //     zum Erfolg, nach Erfolg weg). Ohne Brevo nichts. Die Adressen kommen aus den Merkmalen der Absicht (die Akte ist schon weg).
+    await lauf('brevo', async () => {
+      const adressen = merkmaleVon(id, person).emails;
+      if (!adressen.length) return;
+      const { brevoLoeschenJetzt } = await import('@/lib/brevo/ausgang-server');
+      const r = await brevoLoeschenJetzt(adressen);
+      if (r.geloescht || r.offen) b.brevo = r;
     });
 
     // 10. Abgeleitete Stände sofort nachziehen (#99): Such-Index (inkrementell; secure_delete überschreibt die freien
@@ -1055,6 +1075,7 @@ export async function personAufzaehlen(id: string) {
     .filter(v => nenntPerson(v, m)).map(v => ({ zeit: v.zeit, werkzeug: v.werkzeug, status: v.status, titel: v.titel }));
   const aenderungsprotokoll = await protokollDerPerson(m.fingerabdruecke);
   const weitereSpeicher = await weitereAufzaehlen(m);
+  const teamVorschlaege = await (await import('./team-vorschlaege')).teamVorschlaegeVon(id, m.emails).catch(() => []);
   // S1 #5 (29.09.): Buchungen, Termin-Bezüge, Meetings und Termin-Follow-ups als KOPIE (Art. 15 Abs. 3) — ohne Geheimnisse
   // (Token-/Link-Hashes) und ohne Wortlaut Dritter (lib/crm/person-auskunft-kalender.ts).
   const kal = await import('./person-auskunft-kalender');
@@ -1099,7 +1120,7 @@ export async function personAufzaehlen(id: string) {
   // Bausteine bestellen (31.10.): die Bestellungen der Person über die Website (Kennung oder Adresse) — Kopie mit Rechnungsnummer und Fassung der Bedingungen.
   const { bestellungenAuskunft } = await import('@/lib/bausteine/server');
   const bausteinBestellungen = await bestellungenAuskunft(m).catch(() => []);
-  return { ...verweise, betriebe, ansprechpartner, fulfillment, rechnungen, bausteinBestellungen, uebergaben, terminFollowups, gesellschaften, kapazitaet, kiEmpfaenger, buchungen, terminBezuege, meetings, dateien, importKonflikte, headVorschlaege, headReplayFaelle, kommenderTermin, aufgaben, importLaeufe, zoeProtokoll, zoeStapel, aenderungsprotokoll, weitereSpeicher, medien };
+  return { ...verweise, betriebe, ansprechpartner, fulfillment, rechnungen, bausteinBestellungen, uebergaben, terminFollowups, gesellschaften, kapazitaet, kiEmpfaenger, buchungen, terminBezuege, meetings, dateien, importKonflikte, headVorschlaege, headReplayFaelle, kommenderTermin, aufgaben, importLaeufe, zoeProtokoll, zoeStapel, aenderungsprotokoll, weitereSpeicher, teamVorschlaege, medien };
 }
 
 /** Änderungsprotokoll-Einträge zu diesen Fingerabdrücken (alle Monatsdateien) — ohne Werte, wie gespeichert. */

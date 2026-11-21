@@ -95,6 +95,8 @@ export interface InnenLage {
   zoeWhatsapp?: ZoeWhatsappLage | null;
   /** WHOOP je Person (08.10.): Verbindungen, Alter des Abgleichs, Webhooks — nur Zähler, nie Adressen/Kennungen/Werte. null = nicht eingerichtet. */
   whoop?: WhoopLage | null;
+  /** Brevo (13.11.): Zustand des Kennzahlen-Abgleichs — null/fehlt: nicht eingerichtet. */
+  brevo?: BrevoLage | null;
   /** Medien unterwegs (09.10., Paket 5): Speicher (Ordner/Object Storage), Belegung, alte Schlüssel, unfertige Uploads — nur Zahlen. */
   medien?: import('@/lib/medien/hoi').MedienLage | null;
   /** Einrichtung der Verbindungen (08.10. spät, Onboarding L23): ist der Anschluss am Server überhaupt eingerichtet? Nur ja/nein. */
@@ -452,6 +454,122 @@ export function whoopBefunde(w: WhoopLage | null | undefined): Befund[] {
       : w.veraltet || w.fehler ? 'Abgleich steht bei mindestens einer Person — ihre Körperwerte sind alt'
       : w.ohneEinwilligung ? `${w.ohneEinwilligung} verbunden, aber ohne Einwilligung — es wird nichts abgeglichen`
       : w.webhookMoeglich && w.webhook ? 'Abgleich läuft (Webhooks von WHOOP, Rückfall alle 6 Stunden)' : 'Abgleich läuft stündlich (keine Webhooks angekommen)',
+  }];
+}
+
+/** Zustand des Brevo-Abgleichs (13.11.) — nur Zustände und Zeiten, nie der Schlüssel, nie Werte. */
+export interface BrevoLage {
+  /** Schlüssel am Server hinterlegt (sonst kein Befund). */
+  eingerichtet: boolean;
+  zustand: 'nie' | 'ok' | 'fehler' | 'abgelehnt' | 'pause';
+  /** Minuten seit dem letzten gelungenen Abgleich — null: noch nie. */
+  erfolgVorMin: number | null;
+  /** Anfragen des letzten Laufs (Grenze bei Brevo: 100 je Stunde im General-Tarif). */
+  anfragen: number | null;
+  /** Paket C „Deal gewonnen“ (13.11.) — nur Zähler: offene Karten, übergangene (Grenze), Fehlversuche des Abgleichs, Webhook abgelehnt (seit Start). */
+  gewonnen?: { an: boolean; offen: number; uebergangen: number; fehlversuche: number; webhookAbgelehnt: number; pingVorMin: number | null } | null;
+  /** Paket E „Ausgang MAKE OS → Brevo“ (13.11.) — nur Zähler: offene und gescheiterte Aufträge, ältester offener (Minuten). Nie Inhalte. */
+  ausgang?: { an: boolean; offen: number; gescheitert: number; aeltesterOffenMin: number | null } | null;
+  /** Schalter „CRM in Brevo“ steht an, aber Brevo ist nicht eingerichtet (Prüfung 13.11.) — die Markttraktion läuft dann wie ohne Brevo. */
+  quelleOhneEinrichtung?: boolean;
+  /** Prüfung 13.11. (B5): gemeinsames Stundenfenster aller schreibenden Aufrufe — nur Zahlen. */
+  schreibBudget?: { grenze: number; genutzt: number; abgewiesen: number } | null;
+  /** Rückmeldungen zu versendeten Mails (13.11.) — nur Zahlen: Token gesetzt, Minuten seit dem letzten angenommenen Aufruf bzw. der letzten
+   *  verarbeiteten Rückmeldung (null: noch nie), wartende in der Schlange, abgelehnte Aufrufe (401) seit dem Start. */
+  rueckmeldung?: { eingerichtet: boolean; letzteVorMin: number | null; wartend: number; abgelehnt: number;
+    /** 14.11. (M1): Nacharbeit nach dem Lauf (Sperrliste, Firmen, Liste „ohne Kontakt“), die noch nicht gelungen ist — nur Zahlen. */
+    nacharbeit?: { offen: number; versuche: number; seitMin: number } | null } | null;
+}
+
+/** Befund zu Brevo (rein): nicht eingerichtet → keiner (Schalter trotzdem an → gelb); Schlüssel abgelehnt → rot; letzter Erfolg > 3 h (oder noch nie, nach einem Fehlversuch) → gelb; sonst grün. */
+export function brevoBefunde(l: BrevoLage | null | undefined): Befund[] {
+  if (l && !l.eingerichtet && l.quelleOhneEinrichtung) {
+    return [{ id: 'brevo', bereich: 'app', label: 'Brevo (Kennzahlen)', ampel: 'gelb', wert: 'Schalter „CRM in Brevo“ an · nicht eingerichtet',
+      satz: 'Brevo als Quelle gewählt, aber nicht eingerichtet — Schlüssel am Server hinterlegen (deploy/brevo-verbinden.sh) oder den Schalter in der Brevo-Karte ausschalten; bis dahin läuft die Markttraktion wie ohne Brevo' }];
+  }
+  if (!l || !l.eingerichtet) return [];
+  const alt = l.erfolgVorMin;
+  const steht = l.zustand !== 'nie' && (alt === null || alt > 180);
+  const ampel: Ampel = l.zustand === 'abgelehnt' ? 'rot' : steht ? 'gelb' : 'gruen';
+  return [{
+    id: 'brevo', bereich: 'app', label: 'Brevo (Kennzahlen)', ampel,
+    wert: `${alt === null ? 'noch nie abgeglichen' : `letzter Abgleich vor ${alt < 120 ? `${alt} min` : `${Math.round(alt / 60)} h`}`}${l.anfragen !== null ? ` · ${l.anfragen} Anfragen im letzten Lauf` : ''}`,
+    satz: l.zustand === 'abgelehnt' ? 'Brevo lehnt den API-Schlüssel ab — am Server neu hinterlegen (deploy/brevo-verbinden.sh)'
+      : steht ? `Abgleich steht${l.zustand === 'pause' ? ' (Brevo bittet um Pause)' : ''} — die Markttraktion zeigt alte Brevo-Zahlen`
+      : l.zustand === 'nie' ? 'Eingerichtet — der erste Abgleich läuft mit dem nächsten Takt' : 'Abgleich läuft stündlich (nur Summen je Tag)',
+  }, ...brevoGewonnenBefund(l.gewonnen), ...brevoAusgangBefund(l.ausgang), ...brevoBudgetBefund(l.schreibBudget), ...brevoRueckmeldungBefund(l.rueckmeldung)];
+}
+
+/** Ab so vielen abgelehnten Aufrufen (401) seit dem Start ist es rot — jemand probiert Tokens oder das Token in Brevo ist veraltet. */
+export const RM_ABGELEHNT_ROT = 20;
+
+/**
+ * Befund „Rückmeldungen“ (13.11., rein): kein Token → keiner; ≥ 20 abgelehnte Aufrufe → rot; eingerichtet, aber noch nie bzw. seit 7 Tagen nichts
+ * gekommen → gelb („Webhook in Brevo prüfen“); Schlange staut sich (> 500) → gelb; sonst grün. Nur Zahlen.
+ */
+export function brevoRueckmeldungBefund(r: BrevoLage['rueckmeldung']): Befund[] {
+  if (!r || !r.eingerichtet) return [];
+  const still = r.letzteVorMin === null || r.letzteVorMin > 7 * 24 * 60;
+  const stau = r.wartend > 500;
+  const ampel: Ampel = r.abgelehnt >= RM_ABGELEHNT_ROT ? 'rot' : still || stau ? 'gelb' : 'gruen';
+  const vor = r.letzteVorMin === null ? 'noch nie etwas angekommen' : `letzte vor ${r.letzteVorMin < 120 ? `${r.letzteVorMin} min` : r.letzteVorMin < 2880 ? `${Math.round(r.letzteVorMin / 60)} h` : `${Math.round(r.letzteVorMin / 1440)} Tagen`}`;
+  return [{
+    id: 'brevo-rueckmeldung', bereich: 'app', label: 'Brevo (Mail-Rückmeldungen)', ampel,
+    wert: `${vor}${r.wartend ? ` · ${r.wartend} wartend` : ''}${r.abgelehnt ? ` · ${r.abgelehnt} abgelehnt seit Start` : ''}`,
+    satz: ampel === 'rot' ? 'Viele Aufrufe mit falschem Token — Token in Brevo und am Server abgleichen (deploy/brevo-verbinden.sh); bleibt es, versucht jemand von außen'
+      : still ? 'Token gesetzt, aber seit 7 Tagen keine Rückmeldung von Brevo — Webhook in Brevo prüfen (Adresse, Ereignisse, Token)'
+      : stau ? 'Rückmeldungen stauen sich — der Takt arbeitet sie ab; bleibt es, Kartei/Bestand prüfen'
+      : 'Rückmeldungen kommen an (zugestellt, geöffnet, Rückläufer, Abmeldungen)',
+  }, ...brevoNacharbeitBefund(r.nacharbeit)];
+}
+
+/**
+ * Befund „Nacharbeit der Rückmeldungen“ (14.11., M1, rein): nichts offen → keiner; offen seit > 60 min oder ≥ 3 Fehlversuche → gelb; ≥ 10 Fehlversuche
+ * → rot (Sperrliste/Firmen-Sperre bleiben aus — eine Abmeldung wirkt dann nur am Kontakt). Nur Zahlen.
+ */
+export function brevoNacharbeitBefund(n: { offen: number; versuche: number; seitMin: number } | null | undefined): Befund[] {
+  if (!n || n.offen <= 0) return [];
+  const ampel: Ampel = n.versuche >= 10 ? 'rot' : n.versuche >= 3 || n.seitMin > 60 ? 'gelb' : 'gruen';
+  if (ampel === 'gruen') return [];
+  return [{
+    id: 'brevo-rueckmeldung-nacharbeit', bereich: 'app', label: 'Brevo (Nacharbeit der Rückmeldungen)', ampel,
+    wert: `${n.offen} offen · ${n.versuche} Fehlversuche · seit ${n.seitMin < 120 ? `${n.seitMin} min` : `${Math.round(n.seitMin / 60)} h`}`,
+    satz: 'Sperrliste, Firmen-Sperre oder die Liste „ohne Kontakt“ ließen sich nach einer Rückmeldung nicht schreiben — der Takt versucht es weiter; bleibt es, Bestände (Sperrliste, CRM) prüfen',
+  }];
+}
+
+/** Befund „Schreib-Budget“ (Prüfung 13.11., B5, rein): nur wenn in diesem Fenster ein Schreibaufruf zurückgehalten wurde → gelb. */
+export function brevoBudgetBefund(b: BrevoLage['schreibBudget']): Befund[] {
+  if (!b || b.abgewiesen <= 0) return [];
+  return [{ id: 'brevo-budget', bereich: 'app', label: 'Brevo (Schreib-Budget)', ampel: 'gelb', wert: `${b.genutzt} von ${b.grenze} diese Stunde · ${b.abgewiesen} zurückgehalten`,
+    satz: 'Das Stundenbudget für Schreibaufrufe an Brevo ist aufgebraucht — zurückgehaltene Aufträge gehen im nächsten Fenster raus' }];
+}
+
+/** Befund „Ausgang“ (Paket E, rein): aus und leer → keiner; gescheiterte Aufträge oder ein offener älter als 6 h → gelb; sonst grün. Nur Zähler. */
+function brevoAusgangBefund(a: BrevoLage['ausgang']): Befund[] {
+  if (!a || (!a.an && !a.offen && !a.gescheitert)) return [];
+  const steht = a.aeltesterOffenMin !== null && a.aeltesterOffenMin > 360;
+  const gelb = a.gescheitert > 0 || steht;
+  return [{
+    id: 'brevo-ausgang', bereich: 'app', label: 'Brevo (Automatik)', ampel: gelb ? 'gelb' : 'gruen',
+    wert: `${a.offen} offen${a.gescheitert ? ` · ${a.gescheitert} gescheitert` : ''}${a.aeltesterOffenMin !== null ? ` · ältester offen seit ${a.aeltesterOffenMin < 120 ? `${a.aeltesterOffenMin} min` : `${Math.round(a.aeltesterOffenMin / 60)} h`}` : ''}`,
+    satz: a.gescheitert > 0 ? 'Brevo hat Aufträge abgelehnt (z. B. Liste oder Attribut fehlt) — Zuordnung in der Brevo-Karte prüfen'
+      : steht ? 'Aufträge an Brevo warten lange — Verbindung oder Pause prüfen'
+      : a.an ? 'Formulare, Ergebnisse und Abschlüsse gehen gebündelt an Brevo' : 'Automatik aus — es liegen noch Aufträge',
+  }];
+}
+
+/** Befund „Deal gewonnen“ (Paket C, rein): aus → keiner; Abgleich scheitert ≥ 3× oder Karten übergangen → gelb; viele Webhook-Ablehnungen → gelb. */
+function brevoGewonnenBefund(g: BrevoLage['gewonnen']): Befund[] {
+  if (!g || !g.an) return [];
+  const gelb = g.fehlversuche >= 3 || g.uebergangen > 0 || g.webhookAbgelehnt >= 20;
+  return [{
+    id: 'brevo-gewonnen', bereich: 'app', label: 'Brevo (Deal gewonnen)', ampel: gelb ? 'gelb' : 'gruen',
+    wert: `${g.offen} offen${g.uebergangen ? ` · ${g.uebergangen} übergangen` : ''}${g.fehlversuche ? ` · ${g.fehlversuche} Fehlversuche` : ''}${g.webhookAbgelehnt ? ` · ${g.webhookAbgelehnt} Webhook abgelehnt` : ''} · ${g.pingVorMin === null ? 'kein Webhook bisher' : `letzter Webhook vor ${g.pingVorMin < 120 ? `${g.pingVorMin} min` : `${Math.round(g.pingVorMin / 60)} h`}`}`,
+    satz: g.fehlversuche >= 3 ? 'Der Abgleich „Deal gewonnen“ scheitert wiederholt — Brevo-Verbindung prüfen'
+      : g.uebergangen > 0 ? 'Karten-Grenze erreicht — gewonnene Deals wurden übergangen; offene Karten starten oder verwerfen'
+      : g.webhookAbgelehnt >= 20 ? 'Viele Webhook-Aufrufe ohne gültigen Token — Token in Brevo und am Server vergleichen'
+      : 'Gewonnene Deals werden erkannt (Webhook + Abgleich alle 15 Min.)',
   }];
 }
 
@@ -841,6 +959,7 @@ export function befundeAus(innen: InnenLage, host: HostLage | null, aussen: Auss
   b.push(...kampagnenMotorBefunde(innen.kampagnenMotor));
   b.push(...zoeWhatsappBefunde(innen.zoeWhatsapp));
   b.push(...whoopBefunde(innen.whoop));
+  b.push(...brevoBefunde(innen.brevo));
   b.push(...medienBefunde(innen.medien));
   b.push(...einrichtungBefunde(innen.einrichtung, innen));
   b.push(...zugangBefunde(innen.zugang, jetzt));

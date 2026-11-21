@@ -29,6 +29,7 @@ import { ausgenommen } from '@/lib/crm/einschraenkung';
 import { nameVon } from './team';
 import { webseiteKennzahlen, webseiteDetails, type WebseiteStand } from './webseite-zahlen';
 import { motorKennzahlen, motorDetails, motorAktiv, motorImBestand, type SocialStand, type MotorStand } from './traktion-quellen';
+import { brevoAnwenden, istBrevoKennzahl, faelltUnterBrevoWeg, type BrevoQuelle } from '@/lib/brevo/traktion';
 
 export type TraktionsIndex = IndexErgebnis;
 
@@ -104,7 +105,10 @@ export interface TraktionBestand { kontakte: Kontakt[]; crm: CrmBestand; heute: 
   /** Social (02.11., M3): veröffentlichte Folgen — fehlt es, zählen in „Veröffentlichungen“ nur Redaktionsplan und Newsletter. */
   social?: SocialStand;
   /** Kampagnen-Motor (02.11., M3): gesendete Mails + Antworten — fehlt es, sind die Motor-Kennzahlen nicht im Modell. */
-  motor?: MotorStand }
+  motor?: MotorStand;
+  /** Brevo (13.11., Paket B): NUR gesetzt, wenn der Schalter `crmQuelle` auf `brevo` steht (lib/brevo/quelle-server.ts) — dann kommen die
+   *  Kennzahlen aus Brevo, Kartei-Kennzahlen fallen aus dem Modell. Fehlt es, ist der Index genau der bisherige. */
+  brevo?: BrevoQuelle }
 
 /** So lange ist der Traktions-Index nach seinem ersten Lauf „vorläufig“ (08.10., Woche 1 · 7.1: er startete rot, die Kartei lief erst an). */
 export const ANLAUF_TAGE = 28;
@@ -147,7 +151,7 @@ function quellenAnwenden(b: TraktionBestand, kpis: Record<string, Kpi>): { mitMo
  * Website-Anfragen doppelt und ohne den Kampagnen-Motor. Website-Kennzahlen nur, wenn die Website läuft; Motor-Kennzahlen nur, wenn er gesendet hat.
  * Quellen über lib/crm/traktion-quellen-server.ts `traktionQuellenLaden`; ohne Quellen = `marketingKennzahlen`. Nur Business (wie der Index).
  */
-export type TraktionQuellen = Pick<TraktionBestand, 'webseite' | 'social' | 'motor'>;
+export type TraktionQuellen = Pick<TraktionBestand, 'webseite' | 'social' | 'motor' | 'brevo'>;
 export function marketingKennzahlenMitQuellen(b0: Pick<TraktionBestand, 'kontakte' | 'crm' | 'heute'> & TraktionQuellen): Kpi[] {
   const crm = nurBusinessGezaehlt(b0.crm);
   const b: TraktionBestand = { ...b0, crm };
@@ -155,7 +159,11 @@ export function marketingKennzahlenMitQuellen(b0: Pick<TraktionBestand, 'kontakt
   const kpis: Record<string, Kpi> = Object.fromEntries(basis.map(k => [k.id, k]));
   const { mitMotor } = quellenAnwenden(b, kpis);
   const extra = [...(b.webseite?.aktiv ? webseiteKennzahlen(b.kontakte, b.webseite, b.heute) : []), ...(mitMotor ? motorKennzahlen(motorImBestand(b.motor, b.crm.kampagnen ?? []), b.heute) : [])];
-  return [...basis.map(k => kpis[k.id]), ...extra.map(k => kpis[k.id] ?? k).filter(k => !basis.some(x => x.id === k.id))];
+  const liste = [...basis.map(k => kpis[k.id]), ...extra.map(k => kpis[k.id] ?? k).filter(k => !basis.some(x => x.id === k.id))];
+  if (!b.brevo) return liste;
+  // Brevo (13.11., Paket B): dieselben Zeilen wie im Index — Brevo-Werte, Kartei-Kennzahlen fallen weg.
+  brevoAnwenden(kpis, b.brevo, b.crm.wertelisten);
+  return liste.filter(k => !faelltUnterBrevoWeg(k.id)).map(k => kpis[k.id] ?? k);
 }
 
 // ── Hilfen ──────────────────────────────────────────────────────────────────
@@ -338,7 +346,8 @@ const DETAILS: Record<string, (b: TraktionBestand) => Detail[]> = {
 
 /** Aus einer Kennzahl der Welten (Kpi) die Messung für den Kern — mit den Punkten dahinter. */
 function messung(b: TraktionBestand, def: KennzahlDefBasis, k: Kpi | undefined): Messung {
-  const details = DETAILS[def.id]?.(b) ?? [];
+  // Brevo (13.11.): keine Punkte aus der Kartei hinter Brevo-Kennzahlen — die Personen und Deals liegen in Brevo.
+  const details = b.brevo && istBrevoKennzahl(def.id) ? [] : DETAILS[def.id]?.(b) ?? [];
   if (!k || k.wert === null || k.ampel === 'grau') return { luecke: k?.quelle ?? def.luecke, details };
   const skala = (TRAKTION_KENNZAHLEN_SKALA[def.id] ?? 1);
   // Direkte Kennzahlen (Ampel des Events): grün 100 · gelb 60 · rot 20.
@@ -370,11 +379,17 @@ export function traktionsIndex(b0: TraktionBestand): TraktionsIndex {
     const aktiv = b.kontakte.filter(k => !ausgenommen(k)).length;
     kpis.ansprechbar = aktiv ? { ...kpis.ansprechbar, wert: (kpis.ansprechbar.wert ?? 0) / aktiv } : { ...kpis.ansprechbar, wert: null, ampel: 'grau' };
   }
+  // Brevo (13.11., Paket B): Brevo-Kennungen aus den Tageswerten — NACH den Quellen, damit nichts aus der Kartei sie überschreibt.
+  if (b.brevo) brevoAnwenden(kpis, b.brevo, b.crm.wertelisten);
   const messen: Record<string, (x: TraktionBestand) => Messung> = {};
   for (const def of [...TRAKTION_KENNZAHLEN, ...WEBSEITE_KENNZAHLEN, ...MOTOR_KENNZAHLEN]) messen[def.id] = x => messung(x, def, kpis[def.id]);
   const schwellen = { ...(b.schwellen ?? {}), ...zielSchwellen(b.crm) };
   const anlaufBis = b.ersterLauf && /^\d{4}-\d{2}-\d{2}$/.test(b.ersterLauf) ? (() => { const d = new Date(`${b.ersterLauf}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + ANLAUF_TAGE); return d.toISOString().slice(0, 10); })() : undefined;
-  return berechneModell({ saeulen: TRAKTION_SAEULEN, kennzahlen: [...TRAKTION_KENNZAHLEN, ...(b.webseite?.aktiv ? WEBSEITE_KENNZAHLEN : []), ...(mitMotor ? MOTOR_KENNZAHLEN : [])], messen, bestand: b, schwellen, stand: b.heute, scope: 'markttraktion', geometrisch: true, ...(anlaufBis ? { anlaufBis } : {}) });
+  const alle = [...TRAKTION_KENNZAHLEN, ...(b.webseite?.aktiv ? WEBSEITE_KENNZAHLEN : []), ...(mitMotor ? MOTOR_KENNZAHLEN : [])];
+  // Unter Brevo: Kartei-Kennzahlen raus aus dem Modell (sonst drückten Lücken die Abdeckung), die leere Säule „Grundlage“ ebenso.
+  const kennzahlenDefs = b.brevo ? alle.filter(k => !faelltUnterBrevoWeg(k.id)) : alle;
+  const saeulen = b.brevo ? TRAKTION_SAEULEN.filter(s => kennzahlenDefs.some(k => k.saeule === s.id)) : TRAKTION_SAEULEN;
+  return berechneModell({ saeulen, kennzahlen: kennzahlenDefs, messen, bestand: b, schwellen, stand: b.heute, scope: 'markttraktion', geometrisch: true, ...(anlaufBis ? { anlaufBis } : {}) });
 }
 
 /** Die alte Form (Score, Welten) — für Scoreboard-Verlauf und Business-Index. */

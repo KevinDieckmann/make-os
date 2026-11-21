@@ -29,6 +29,7 @@ import { familieName } from '@/lib/familie/speicher';
 import { ladePostfaecher } from '@/lib/postfach/register';
 import { uebergabenName } from '@/lib/inbox/uebergaben-speicher';
 import { geteiltName, teamHaushalt, teamOhnePerson } from '@/lib/inbox/teilen-server';
+import { einstellungenLesen, einstellungenOhneKonto } from '@/lib/brevo/einstellungen';
 
 export const GELOESCHT = '[gelöscht]';
 
@@ -114,6 +115,7 @@ export const PERSON_BESTAENDE: readonly { basis: string; export?: false; grund?:
 /** Register-Muster `…--*`, die NICHT je Person sind — mit Grund (Wächter: jedes Muster ist eingeordnet). */
 export const NICHT_PERSOENLICH: Readonly<Record<string, string>> = {
   'absichten--*': 'Absichtsprotokoll je Haushalt (technisch, kurzlebig)',
+  'brevo-gewonnen--*': 'Karten gewonnener Brevo-Deals je Haushalt (Firma, Ansprechpartner Dritter) — Art. 15/17 der Kontakte über person-weitere, kein Bestand eines Kontos',
   'aenderungsprotokoll--*': 'Protokoll je Haushalt und Monat — im Export die eigenen Einträge, beim Löschen Kennung „[gelöscht]“',
   'leseprotokoll--*': 'Protokoll je Haushalt und Monat — im Export die eigenen Einträge, beim Löschen Kennung „[gelöscht]“',
   'ki-protokoll--*': 'KI-Protokoll je Tag (Altbestand je Monat) — im Export die eigenen Einträge, beim Löschen Kennung „[gelöscht]“',
@@ -183,6 +185,7 @@ export const NICHT_PERSOENLICH: Readonly<Record<string, string>> = {
   'nordstern--*': 'Nordstern je Haushalt (gemeinsames Ziel, Freitext ohne Personen-Feld — kann Vornamen nennen, wird beim Konto-Löschen nicht automatisch getilgt, ändern unter Planung › Jahr) — wer ihn geändert hat, steht nur im Änderungsprotokoll',
   'team--*': 'Team je Haushalt — der Eintrag des Kontos fällt beim Löschen weg',
   'uebergabe-journal--*': 'Übergaben an Kunden (Kartei)',
+  'team-vorschlaege--*': 'Vorschläge von Team-Konten je Haushalt (Eingabe „+ Person“ zu einer vorhandenen Person der Kartei) — Art. 15/17 der Kontakte über person-bestaende, kein Bestand eines Kontos',
   'zoe-chargen--*': 'ZOE-Chargen je Haushalt (nur Kennungen)',
   'ereignisse--*': 'Ereignisse für die Agenten je Haushalt (09.10., E1) — nur Kennungen, rollend 30 Tage; nicht im Export (keine Inhalte der Person), beim Konto-Löschen fallen die Ereignisse NUR dieser Person weg (Mail, „An ZOE gegeben“), aus Personen-Listen wird sie gestrichen',
   // Agenten-Bereich (08.10. spät, Paket 0 „Vertrag“): Bestände je HAUSHALT — Export/Löschen der eigenen Einträge baut das jeweilige Paket.
@@ -505,6 +508,12 @@ export async function kontoLoeschen(speicher: string, opt: { grabstein?: boolean
     if (!cur?.personen?.[speicher]) return cur as Obj;
     const { [speicher]: _weg, ...rest } = cur.personen; n = 1;
     return { ...cur, personen: rest };
+  }); return n; });
+  // Brevo (13.11.): die Zuordnung „Brevo-Nutzer → Konto“ verliert dieses Konto (nur Kennungen).
+  await nurWenn('brevo-einstellungen', async () => { let n = 0; await updateJson<Obj>('brevo-einstellungen', cur => {
+    if (!cur) return cur as unknown as Obj;
+    const r = einstellungenOhneKonto(einstellungenLesen(cur), speicher); n = r.n;
+    return n ? (r.neu as unknown as Obj) : cur;
   }); return n; });
   // Einwilligungs-Nachweis (Art. 9): die Ereignisse bleiben als Nachweis (nur anhängend), die Kennung der Person wird „[gelöscht]“.
   await nurWenn('gesundheit-einwilligungen', async () => { let n = 0; await updateJson<Obj>('gesundheit-einwilligungen', cur => {

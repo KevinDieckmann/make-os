@@ -15,6 +15,7 @@ import { zuGross, ZU_GROSS } from '@/lib/zugang/umfang';
 import { imHaushaltDesInhabers } from '@/lib/zugang/haushalt-inhaber';
 
 import { localDay } from '@/lib/zeit';
+import { firmenFinanzenGesperrt, nurOperativ } from '@/lib/zugang/operativ';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
@@ -27,6 +28,7 @@ const positionen = (d: Datei | null) =>
   (d?.roh?.s?.invOut?.length ?? 0) + (d?.roh?.p?.bank?.length ?? 0) + (d?.roh?.p?.sch?.length ?? 0);
 
 export async function GET(req: Request) {
+  if (await firmenFinanzenGesperrt(req)) return nurOperativ(); // operative Konten: keine Firmenfinanzen/kein Management (05.11.)
   if (!(await imHaushaltDesInhabers(req))) return NextResponse.json(KEIN_HAUSHALT, { status: 403 });
   const d = await loadJson<Datei>('grundlage');
   if (!d?.roh) {
@@ -50,6 +52,7 @@ export async function GET(req: Request) {
 }
 
 export async function PUT(req: Request) {
+  if (await firmenFinanzenGesperrt(req)) return nurOperativ(); // operative Konten: keine Firmenfinanzen/kein Management (05.11.)
   if (!(await imHaushaltDesInhabers(req))) return NextResponse.json(KEIN_HAUSHALT, { status: 403 });
   if (zuGross(req, 4000000)) return ZU_GROSS(4000000);
   let body: { roh?: MalinExport; stand?: string };

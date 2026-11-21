@@ -37,7 +37,9 @@ export const privatScoreName = (person: string) => indexName(`${PRIVAT_SCORE_BAS
 export async function scoreRechteFuer(person: string | null | undefined): Promise<ScoreRechte> {
   if (!person) return { privat: false, business: false };
   const [konto, imHaushalt] = await Promise.all([kontoFuerSpeicher(person).catch(() => undefined), personImHaushaltDesInhabers(person).catch(() => false)]);
-  return scoreRechte(konto ? { imHaushaltDesInhabers: imHaushalt, haushalt: konto.haushalt ?? null, finanzRecht: konto.finanzRecht ?? null } : null);
+  const r = scoreRechte(konto ? { imHaushaltDesInhabers: imHaushalt, haushalt: konto.haushalt ?? null, finanzRecht: konto.finanzRecht ?? null } : null);
+  // Operativ (05.11.): der Business-Score ist der Business-Index (Finanzielle Gesundheit 50 %) — Firmenfinanzen, darum nie für diese Konten.
+  return konto?.finanzRecht === 'business' && konto.operativ === true ? { ...r, business: false } : r;
 }
 
 /** Alles, was der Privat-Score der Person braucht — nur ihre eigenen bzw. die ihres Haushalts. Wirft nie (Unlesbares = Lücke). */

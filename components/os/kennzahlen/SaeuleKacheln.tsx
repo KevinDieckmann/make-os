@@ -6,7 +6,7 @@
 // aufklappt (jede mit ihrem Weg „… pflegen ›“). Nichts fällt weg, nichts wird anders gerechnet — eine Stelle für Business-, Privat-,
 // Gesundheits-Index und den Traktions-Index (IndexAnsicht, BusinessCockpit).
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
 import { KennzahlKachel } from '../business/teile';
@@ -21,9 +21,11 @@ export function lueckenText(offen: readonly Pick<KennzahlStand, 'label'>[]): str
   return offen.length > 3 ? `${namen} + ${offen.length - 3}` : namen;
 }
 
-export function SaeuleKacheln({ kennzahlen, onOeffnen, offenStart = false }: {
+export function SaeuleKacheln({ kennzahlen, onOeffnen, offenStart = false, fuss }: {
   kennzahlen: readonly KennzahlStand[];
   onOeffnen: (id: string) => void;
+  /** Eigener Inhalt unter einer gemessenen Kachel (Brevo, 13.11.: „Verbesserung planen“) — ohne ihn rendert alles wie bisher. */
+  fuss?: (k: KennzahlStand) => ReactNode;
   /** Messlücken gleich aufgeklappt zeigen (z. B. wenn ein Link auf eine von ihnen zeigt). */
   offenStart?: boolean;
 }) {
@@ -37,7 +39,7 @@ export function SaeuleKacheln({ kennzahlen, onOeffnen, offenStart = false }: {
         <div key={g} style={{ display: 'grid', gap: 8 }}>
           {gruppen.length > 1 && <span style={{ fontSize: TYP.mikro, fontWeight: 700, color: C.inkLeise, letterSpacing: '.08em', textTransform: 'uppercase' }}>{g}</span>}
           <div style={RASTER}>
-            {gemessen.filter(k => k.gruppe === g).map(k => <KennzahlKachel key={k.id} k={k} onOeffnen={() => onOeffnen(k.id)} />)}
+            {gemessen.filter(k => k.gruppe === g).map(k => { const f = fuss?.(k); const kachel = <KennzahlKachel key={k.id} k={k} onOeffnen={() => onOeffnen(k.id)} />; return f ? <div key={k.id} style={{ display: 'grid', gap: 6, alignContent: 'start' }}>{kachel}{f}</div> : kachel; })}
           </div>
         </div>
       ))}

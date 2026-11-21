@@ -292,6 +292,8 @@ function firma(o: Record<string, unknown>, jetzt: string): Firma | null {
     ...(/^f-[a-z0-9-]{2,63}$/.test(String(o.mutterId ?? '')) && o.mutterId !== o.id ? { mutterId: String(o.mutterId) } : {}),
     // Kundennummer (25.10.): nur in ihrer Form durchgereicht — vergeben und festgehalten wird sie in crmSchreiben (`kundennummernNachziehen`).
     ...(kundennummerOk(o.kundennummer) ? { kundennummer: o.kundennummer } : {}),
+    // Brevo-Kennung (13.11., Brevo Paket C): nur in ihrer Form (Brevo-Kennungen sind Hex bzw. Zahlen).
+    ...(typeof o.brevoId === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(o.brevoId) ? { brevoId: o.brevoId } : {}),
     ...betriebFelder(o),
     geaendert: jetzt,
   } as Firma;
@@ -435,7 +437,30 @@ function ausgabe(o: Record<string, unknown>, jetzt: string): NewsletterAusgabe |
     inhalt: txt(o.inhalt, 20000), beitragIds: ids(o.beitragIds, grenzeVon('newsletter', 'beitragIds')),
     ...(n(o.empfaenger) !== undefined ? { empfaenger: n(o.empfaenger) } : {}), ...(n(o.antworten) !== undefined ? { antworten: n(o.antworten) } : {}), ...(n(o.abmeldungen) !== undefined ? { abmeldungen: n(o.abmeldungen) } : {}),
     ...zst(o), ...(freigabe(o.freigabe) ? { freigabe: freigabe(o.freigabe) } : {}),
+    ...(brevoEntwurfForm(o.brevoEntwurf) ? { brevoEntwurf: brevoEntwurfForm(o.brevoEntwurf)! } : {}),
     geaendert: jetzt,
+  };
+}
+/** Kennung des Brevo-Kampagnen-Entwurfs (13.11.) — nur die Form; wer sie setzen darf, regelt `brevoEntwurfVomAltstand`. */
+function brevoEntwurfForm(v: unknown): NewsletterAusgabe['brevoEntwurf'] | null {
+  const e = v as { kampagneId?: unknown; am?: unknown; stand?: unknown; versendetAm?: unknown; empfaenger?: unknown; kennzahlen?: unknown; kennzahlenAm?: unknown; unklar?: { am?: unknown; empfaenger?: unknown } } | null | undefined;
+  if (!e || typeof e !== 'object') return null;
+  const id = Number(e.kampagneId);
+  if (!(Number.isSafeInteger(id) && id > 0 && typeof e.am === 'string' && e.am.length <= 40)) return null;
+  // Versand über Brevo (14.11.) — alles optional, nur die Form; fehlt es, bleibt die Ausgabe wie vorher.
+  const zeit = (x: unknown) => (typeof x === 'string' && x.length <= 40 && Number.isFinite(Date.parse(x)) ? x : undefined);
+  const zahl = (x: unknown) => (typeof x === 'number' && Number.isSafeInteger(x) && x >= 0 ? x : undefined);
+  const stand = typeof e.stand === 'string' && /^[0-9a-f]{16}$/.test(e.stand) ? e.stand : undefined;
+  const versendetAm = zeit(e.versendetAm), empfaenger = zahl(e.empfaenger), kennzahlenAm = zeit(e.kennzahlenAm);
+  const kz = e.kennzahlen as Record<string, unknown> | null | undefined;
+  const kennzahlen = kz && typeof kz === 'object' && (['zugestellt', 'geoeffnet', 'geklickt', 'abmeldungen', 'ruecklaeufer'] as const).every(k => zahl(kz[k]) !== undefined)
+    ? { zugestellt: kz.zugestellt as number, geoeffnet: kz.geoeffnet as number, geklickt: kz.geklickt as number, abmeldungen: kz.abmeldungen as number, ruecklaeufer: kz.ruecklaeufer as number } : undefined;
+  return {
+    kampagneId: id, am: e.am,
+    ...(stand ? { stand } : {}), ...(versendetAm ? { versendetAm } : {}), ...(empfaenger !== undefined ? { empfaenger } : {}),
+    ...(kennzahlen ? { kennzahlen } : {}), ...(kennzahlenAm ? { kennzahlenAm } : {}),
+    // 14.11. (M5): unklarer Versand — nur die Form; setzt nur der Server.
+    ...(e.unklar && typeof e.unklar === 'object' && zeit(e.unklar.am) && zahl(e.unklar.empfaenger) !== undefined ? { unklar: { am: zeit(e.unklar.am)!, empfaenger: zahl(e.unklar.empfaenger)! } } : {}),
   };
 }
 
@@ -836,6 +861,8 @@ export function wendeCrmAn(gespeichert: CrmBestand, roh: ListenOp[], jetzt: stri
       : l === 'mandate' ? pausenVomAltstand(b.mandate, r.liste as unknown as Mandat[], tagVon(jetzt), pausenGrenze)
       // Papierkorb-Marke der Produkte (04.10.): neu = Server-Zeit, bestehend bleibt — der Browser verschiebt die Frist nie.
       : l === 'leistungen' ? (r.liste as unknown as Leistung[]).map(x => markeVomServer(b.leistungen.find(a => a.id === x.id), x, jetzt))
+      // Brevo-Kampagnen-Entwurf einer Newsletter-Ausgabe (13.11.): setzt NUR der Server (lib/brevo/newsletter-server.ts über `aendereCrm`).
+      : l === 'newsletter' ? brevoEntwurfVomAltstand(b.newsletter, r.liste as unknown as NewsletterAusgabe[])
       : r.liste;
     // Archiv- und Papierkorb-Marken der übrigen Listen (04.10., lib/crm/ablage.ts): ebenso Server-Zeit.
     (neu as Record<string, unknown>)[l] = istPapierkorbListe(l)
@@ -894,6 +921,16 @@ function zielStaendeVomAltstand(alt: CrmBestand['kampagnen'], neu: CrmBestand['k
     const { zielStaende: _vomBrowser, ...ohne } = k;
     const gespeichert = vorher.get(k.id);
     return gespeichert?.length ? { ...ohne, zielStaende: gespeichert } : ohne;
+  });
+}
+
+/** Die Kennung des Brevo-Entwurfs kommt immer aus dem gespeicherten Stand (Altstand), nie aus dem, was der Browser schickt. */
+function brevoEntwurfVomAltstand(alt: NewsletterAusgabe[], neu: NewsletterAusgabe[]): NewsletterAusgabe[] {
+  const vorher = new Map((alt ?? []).map(a => [a.id, a.brevoEntwurf]));
+  return neu.map(a => {
+    const { brevoEntwurf: _vomBrowser, ...ohne } = a;
+    const gespeichert = vorher.get(a.id);
+    return gespeichert ? { ...ohne, brevoEntwurf: gespeichert } : ohne;
   });
 }
 
@@ -1088,6 +1125,9 @@ async function crmSchreiben(mut: (b: CrmBestand) => CrmBestand | Promise<CrmBest
   // Ereignisse (09.10., E1): Deal neu/andere Stufe, Firmen-Lead wird SQL → Agenten (nur Kennungen) — nach dem Speichern, wirft nie.
   const fe = fuerEreignisse as { vorher: CrmBestand; nachher: CrmBestand } | null;
   if (fe) await import('@/lib/ereignisse/quellen').then(q => q.crmEreignisse(fe.vorher, fe.nachher)).catch(() => 0);
+  // P5 (14.11.): Deal gewonnen (auch über ein angenommenes Angebot, auch durch ein Team-Konto) → „gewonnen“ an Brevo — EINMAL je Deal und Kontakt,
+  // nur mit Schalter (sonst Probelauf; lib/brevo/aenderung-freigabe.ts). Nach dem Speichern, wirft nie.
+  if (fe) await import('@/lib/brevo/aenderung-freigabe').then(m => m.gewonnenAusCrm(fe.vorher.chancen, fe.nachher.chancen)).catch(() => null);
   return fertig;
 }
 

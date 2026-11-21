@@ -33,6 +33,8 @@ import { Anlaesse } from './kalender/Anlaesse';
 import { BusinessFreiStatus } from './arbeitsrahmen/BusinessFrei';
 import { BereichScores } from './scores/BereichScores';
 import { useSpace } from '@/hooks/useSpace';
+import { useOperativ, useFreigabeModule } from './useInhaber';
+import { TEAM_FLAECHE, TEAM_WIDGETS } from '@/lib/zugang/freigabe';
 import type { StandardPlatz } from '@/lib/flaeche/modell';
 import type { SpaceId } from '@/lib/make-one/space-regeln';
 
@@ -101,7 +103,36 @@ export const HEUTE_STANDARD: Record<HeuteSicht, StandardPlatz[]> = {
   ],
 };
 
+/**
+ * Heute eines Team-Kontos (13.11., Team-Freigaben): nur Karten der freigegebenen Module (Fulfillment, Aufgaben, Jahresziele) auf einer eigenen
+ * Fläche — kein Score, kein Briefing, keine Termine, kein ZOE, keine Anlässe. Der Server liefert/speichert dort ohnehin nur diese Karten.
+ */
+const TEAM_STANDARD: StandardPlatz[] = [
+  { id: 'fulfillment', art: 'fulfillment', breite: 6 },
+  { id: 'aufgaben', art: 'aufgaben', breite: 4, einstellungen: { space: 'business', nur: 'dran' } },
+  { id: 'ziele', art: 'ziele', breite: 2, einstellungen: { space: 'business' } },
+];
+export const teamStandard = (module: readonly string[]): StandardPlatz[] => TEAM_STANDARD.filter(p => module.includes((p.art && TEAM_WIDGETS[p.art]) || ''));
+
+function TeamHeute({ module }: { module: readonly string[] }) {
+  const [vorname, setVorname] = useState('');
+  useEffect(() => { fetch('/api/konto/ich').then(r => r.json()).then(d => setVorname((d.ich?.name ?? '').split(' ')[0])).catch(() => {}); }, []);
+  return (
+    <Seite titel="Heute" unter={vorname ? `Hallo, ${vorname}` : undefined}>
+      <Flaeche key={TEAM_FLAECHE} seite={TEAM_FLAECHE} widgets={teamStandard(module)} />
+    </Seite>
+  );
+}
+
 export function HeuteView() {
+  const operativ = useOperativ();
+  const module = useFreigabeModule();
+  if (operativ === null) return null;
+  if (operativ) return <TeamHeute module={module ?? []} />;
+  return <HeuteVoll />;
+}
+
+function HeuteVoll() {
   // Die Sicht folgt dem Schalter im Kopf (die Adresse `?space=` gewinnt dort schon) — kein zweiter Schalter hier.
   const sicht: HeuteSicht = useSpace().wahl;
   const [datum, setDatum] = useState('');

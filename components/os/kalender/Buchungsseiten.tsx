@@ -181,6 +181,11 @@ export function Buchungsseiten({ b }: { b: Buchungen }) {
               <div style={{ fontSize: TYP.bedien, color: C.inkDim }}>{seiteVon(x.seiteId)?.titel ?? 'Seite'} · {zeit(x)}</div>
               {x.anliegen && <div style={{ fontSize: TYP.bedien, color: C.inkLeise }}>{x.anliegen}</div>}
               <MailStand x={x} onLink={() => void mailLink(x)} />
+              {/* Prüfung 14.11.: was aus der automatischen Termin-Bestätigung (Brevo) wurde — nichts läuft still ins Leere. */}
+              {x.bestaetigung && x.bestaetigung.stand !== 'gesendet' && (
+                <span style={{ color: LEUCHT.achtung }}>{x.bestaetigung.stand === 'unklar' ? 'Termin-Bestätigung unklar' : 'Termin-Bestätigung nicht gesendet'}{x.bestaetigung.grund ? ` — ${x.bestaetigung.grund}` : ''}</span>
+              )}
+              {x.bestaetigung?.stand === 'gesendet' && <span style={{ color: C.inkLeise }}>Termin-Bestätigung über Brevo gesendet.</span>}
               {entwurf?.id === x.id && <MailEntwurf e={entwurf} kopiert={textKopiert} onKopieren={() => void textKopieren(entwurf)} onZu={() => setEntwurf(null)} />}
               {einladen === x.id && <EinladungFrage was="einladung" adressen={[x.email]} laeuft={freigabeLaeuft === x.id} onNein={() => setEinladen(null)}
                 warnung={x.emailBestaetigtAm ? undefined : 'Die Adresse hat der Buchende selbst eingetragen — sie ist nicht per Mail bestätigt. Nur einladen, wenn du sicher bist, dass sie ihm gehört (sonst schreibt iCloud eine fremde Person an). Sicherer: erst „Bestätigungslink senden“.'}

@@ -30,6 +30,10 @@ import { PLANUNG_NICHT_GEFUNDEN, konflikteOhnePrivat, meilensteinImPrivat, meile
 import { fahrplanAusgeblendetFuer } from '@/lib/planung/bereich-sicht-server';
 import { istFahrplanMeilenstein, meilensteineOhneFahrplan } from '@/lib/aufgaben/firmenakte-sicht';
 import { sichtDerAnfrage } from '@/lib/zugang/sicht-bereich';
+import { freigabeAus } from '@/lib/zugang/freigabe-server';
+import type { Freigabe } from '@/lib/zugang/freigabe';
+import { meilensteineFuerTeam, meilensteinTeilErlaubt } from '@/lib/planung/freigabe-sicht';
+import { teamSichtbareIds } from '@/lib/planung/freigabe-server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -66,6 +70,10 @@ const sichtbar = (liste: readonly Meilenstein[] | undefined, verborgen: Readonly
   const l = meilensteineFuerBetrachter(Array.isArray(liste) ? liste : [], verborgen);
   return mitStand(ohneAkteListe(ohnePrivat ? meilensteineOhnePrivat(l) : l, ohneAkte));
 };
+// Team-Freigaben (13.11., lib/planung/freigabe-sicht.ts): ein OPERATIVES Konto bekommt nur Meilensteine einer freigegebenen Gesellschaft, ohne
+// Finanz-/Kapazitätsbezug, in JEDER Antwort (auch 409); ändern darf es nur Fortschritt/„erledigt“ an diesen (sonst 404/403, nichts gespeichert).
+const fuerTeam = async (l: Meilenstein[], team: Freigabe | null): Promise<Meilenstein[]> => (team ? meilensteineFuerTeam(l, team, await teamSichtbareIds(team)) : l);
+const TEAM_FEHLER = new Map<string, 403 | 404>();
 /** Konto „nur Business“? Systemlauf → nein; Konten unlesbar → ja (fail-closed). */
 const ohnePrivatFuer = (req: Request) => privatAusgeblendetFuer(personStreng(req)).catch(() => true);
 /** Ohne Zugang zur Firmen-Akte (Gründungsfahrplan, 14.10.)? Systemlauf → nein; unlesbar → ja. */
@@ -73,14 +81,15 @@ const ohneAkteFuer = (req: Request) => fahrplanAusgeblendetFuer(personStreng(req
 
 export async function GET(req: Request) {
   if (!(await imHaushaltDesInhabers(req))) return nurHaushalt();
-  const [f, verborgen, ohnePrivat, ohneAkte] = await Promise.all([loadJson<MeilensteinFile>('meilensteine'), verborgeneZieleFuer(personStreng(req)), ohnePrivatFuer(req), ohneAkteFuer(req)]);
+  const [f, verborgen, ohnePrivat, ohneAkte, team] = await Promise.all([loadJson<MeilensteinFile>('meilensteine'), verborgeneZieleFuer(personStreng(req)), ohnePrivatFuer(req), ohneAkteFuer(req), freigabeAus(req)]);
   // Jede Zeile trägt ihren Stand — Änderungen kommen als PATCH mit diesem Stand zurück (28.09.).
   // Sicht Privat · Business (10.10.): mit `?space=` nur der Bereich der Sicht (`meilensteinSpace`, lib/planung/bereich-sicht.ts).
-  return NextResponse.json({ meilensteine: nurBereich(sichtbar(f?.meilensteine, verborgen, ohnePrivat, ohneAkte), sichtDerAnfrage(req), meilensteinImPrivat) });
+  return NextResponse.json({ meilensteine: await fuerTeam(nurBereich(sichtbar(f?.meilensteine, verborgen, ohnePrivat, ohneAkte), sichtDerAnfrage(req), meilensteinImPrivat), team) });
 }
 
 export async function PUT(req: Request) {
   if (!(await imHaushaltDesInhabers(req))) return nurHaushalt();
+  if (await freigabeAus(req)) return NextResponse.json({ ok: false, error: 'Team-Konten ändern an Meilensteinen nur Fortschritt und „erledigt“.' }, { status: 403 });
   let body: { meilensteine?: unknown };
   try { body = await jsonBegrenzt(req, JSON_GROSS); } catch (e) { return jsonZuGross(e) ?? NextResponse.json({ ok: false, error: 'Kein gültiges JSON.' }, { status: 400 }); }
   if (Array.isArray(body.meilensteine) && body.meilensteine.length > GRENZE) return NextResponse.json({ ok: false, error: `Abgelehnt: höchstens ${GRENZE} Meilensteine.` }, { status: 413 });
@@ -140,6 +149,7 @@ export async function PATCH(req: Request) {
   const verborgen = await verborgeneZieleFuer(personStreng(req));
   const ohnePrivat = await ohnePrivatFuer(req);
   const ohneAkte = await ohneAkteFuer(req);
+  const team = await freigabeAus(req);
   if (verborgen.size) {
     const fremd = new Set(((await loadJson<MeilensteinFile>('meilensteine'))?.meilensteine ?? []).filter(m => meilensteinVerborgen(m, verborgen)).map(m => m.id));
     if (ops.some(o => fremd.has(o.op === 'upsert' ? o.eintrag?.id ?? '' : o.id ?? ''))) return NextResponse.json({ ok: false, error: VERBORGEN }, { status: 403 });
@@ -153,6 +163,14 @@ export async function PATCH(req: Request) {
     // Ein gelöschter Meilenstein verschwindet auch aus „wartet auf“ der anderen (01.10.) — Rückgängig legt den Verweis wieder an.
     danach: f => ({ ...f, meilensteine: ohneToteVerweise(fortschrittAnwenden(Array.isArray(f.meilensteine) ? f.meilensteine : [], aufgaben).liste).liste }),
     pruefen: (liste, o) => {
+      // Team-Konto (13.11.) vor allem anderen: nur Fortschritt/„erledigt“ an sichtbaren Meilensteinen.
+      if (team) {
+        const nachId = new Map(liste.map(m => [m.id, m]));
+        for (const x of o) {
+          const g = meilensteinTeilErlaubt(x, nachId.get(x.op === 'upsert' ? x.eintrag?.id ?? '' : x.id ?? ''), team);
+          if (g) { TEAM_FEHLER.set(g.fehler, g.status); return g.fehler; }
+        }
+      }
       // Konto „nur Business“ (09.10.) zuerst: Meilensteine des Privat-Bereichs gibt es nicht (404), neue/verschobene dorthin → 403 (`teil`
       // über dieselbe Säuberung wie der Schreibweg).
       const privat = ohnePrivat ? privatSchreibPruefen(liste, o, meilensteinImPrivat, (alt, felder) => sauberListe([{ ...alt, ...felder }])[0] ?? null) : null;
@@ -172,10 +190,11 @@ export async function PATCH(req: Request) {
   });
   if (!r.ok) {
     const aktuell = await loadJson<MeilensteinFile>('meilensteine');
-    const status = privatStatus(r.fehler) ?? (r.fehler?.startsWith('Abgelehnt: höchstens') ? 413 : r.fehler === BEREICH_GETRENNT || r.fehler === ZIEL_FEHLT ? 400 : r.konflikte?.length || r.fehler?.startsWith('Abgelehnt') ? 409 : 400);
+    const status = (team && r.fehler ? TEAM_FEHLER.get(r.fehler) : undefined) ?? privatStatus(r.fehler) ?? (r.fehler?.startsWith('Abgelehnt: höchstens') ? 413 : r.fehler === BEREICH_GETRENNT || r.fehler === ZIEL_FEHLT ? 400 : r.konflikte?.length || r.fehler?.startsWith('Abgelehnt') ? 409 : 400);
     const k0 = ohnePrivat ? konflikteOhnePrivat(r.konflikte ?? [], meilensteinImPrivat) : (r.konflikte ?? []);
     const konflikte = ohneAkte ? konflikteOhnePrivat(k0, istFahrplanMeilenstein) : k0;
-    return NextResponse.json({ ok: false, error: r.fehler, konflikte, meilensteine: sichtbar(aktuell?.meilensteine, verborgen, ohnePrivat, ohneAkte) }, { status });
+    const kTeam = team ? konflikte.filter(k => !!k.aktuell && (meilensteineFuerTeam([k.aktuell as Meilenstein], team).length > 0)).map(k => ({ ...k, aktuell: meilensteineFuerTeam([k.aktuell as Meilenstein], team)[0] })) : konflikte;
+    return NextResponse.json({ ok: false, error: r.fehler, konflikte: kTeam, meilensteine: await fuerTeam(sichtbar(aktuell?.meilensteine, verborgen, ohnePrivat, ohneAkte), team) }, { status });
   }
   // Meilenstein ↔ Aufgaben (30.09.): neue/geänderte bekommen ihre Liste (Space, Titel, Reihenfolge nachgezogen), gelöschte
   // archivieren ihre Liste (Aufgaben bleiben; kommt der Meilenstein zurück, wird sie wieder aktiv). Ziele ziehen nach.
@@ -186,5 +205,5 @@ export async function PATCH(req: Request) {
   if (upserts.length) await meilensteinStrukturSichern(upserts, { person });
   if (weg.length) await meilensteinListenArchivieren(weg, { person });
   await zieleNachziehen(r.next?.meilensteine ?? []);
-  return NextResponse.json({ ok: true, angewandt: r.angewandt, meilensteine: sichtbar(r.next?.meilensteine, verborgen, ohnePrivat, ohneAkte) });
+  return NextResponse.json({ ok: true, angewandt: r.angewandt, meilensteine: await fuerTeam(sichtbar(r.next?.meilensteine, verborgen, ohnePrivat, ohneAkte), team) });
 }

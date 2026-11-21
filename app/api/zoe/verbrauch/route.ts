@@ -10,11 +10,13 @@ import { imHaushaltDesInhabers, nurHaushalt } from '@/lib/zugang/tor';
 import { uebersicht, zweckPrivat } from '@/lib/zoe/verbrauch';
 import { budgetLage, budgetStand } from '@/lib/ki/tor';
 import { haushaltFuer } from '@/lib/finanzen/haushalt/zugriff';
+import { firmenFinanzenGesperrt, nurOperativ } from '@/lib/zugang/operativ';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: Request) {
+  if (await firmenFinanzenGesperrt(req)) return nurOperativ(); // operative Konten: keine Firmenfinanzen/kein Management (05.11.)
   const zugang = await imHaushaltDesInhabers(req);
   if (!zugang) return nurHaushalt();
   const tage = Math.max(1, Math.min(45, Number(new URL(req.url).searchParams.get('tage')) || 30));

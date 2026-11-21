@@ -4,12 +4,19 @@
 // POST { aktion, … }:
 //   speichern  { id?, felder, stand? }      → Entwurf anlegen/ändern (Stand/409, Grenzen 413)
 //   stellen    { id, stand, nachfassenAm? } → Nummer, PDF in die Ablage, Deal/Follow-up/Aktivität (409 bei Sperre)
-//   annehmen   { id, stand }                → Deal gewonnen; seit 29.10. Mandat + Liquiplan automatisch (`automatik`, mit Rückgängig)
+//   annehmen   { id, stand }                → Deal gewonnen; seit 29.10. Mandat + Liquiplan automatisch (`automatik`, mit Rückgängig);
+//                                           seit 14.11. EIN Vertragsentwurf + Follow-up „Vertrag prüfen und senden“ (`vertrag`)
 //   mandat-zurueck { id }                   → Rückgängig der Automatik (nur ohne Rechnung/Fall; nie Dienstweg)
 //   ablehnen   { id, stand, grund, wiedervorlage? } → Deal verloren mit Grund (Grund Pflicht); zeitbezogener Grund → Wiedervorlage am Lead (+90 T., leer = keine)
 //   version    { id }                       → neue Fassung als Entwurf mit Bezug
 //   loeschen   { id, stand }                → nur Entwürfe, nur aus dem Papierkorb (endgültig, 04.10.)
 //   ablage     { id, art: archiv|papierkorb, zurueck? } → Archiv (jeder Status) bzw. Papierkorb (nur Entwürfe), hinein/zurück (04.10.)
+//   brevo-vorschau { id, an? }              → Rückfrage für „Über Brevo senden“ (Empfänger maskiert, Absender MAKE Innovation, Anhang, Werbesperre) — sendet nichts
+//   brevo-senden   { id, anfrageId, an?, trotzdemWerbesperre?, uwgBestaetigt?, trotzdem? } → über Brevo mit GENAU dem PDF (lib/brevo/beleg-senden.ts, 14.11.);
+//                                            nur per Klick einer Person (Dienstweg 403), einmal je anfrageId; Werbesperre/UWG → 409 Rückfrage, Art. 18 → 409
+//   freigabe-entscheiden { id, stand, ergebnis: 'ja'|'nein', grund? } → Freigabe einer Abweichung eines Team-Angebots (14.11., lib/crm/team-angebot.ts):
+//                                            nur Inhaber bzw. volles Mitglied per Sitzung — Dienstweg, „nur Business“ und Team-Konten 403; nur über eine offene
+//                                            Anfrage, deren Inhalt seitdem unverändert ist (sonst 409)
 //   gesendet   { id }                       → „Mail ist raus“: Aktivität „Angebot <Nummer> gesendet“ am Kontakt (zählt als Kontakt) — nur per
 //                                            Klick einer Person, nie der Dienstweg (08.10., Woche 2 · 3.15; beim Stellen steht nur „gestellt“)
 // GET liefert seit 31.10. `automatikZurueck` (Angebot → Mandat, „Rückgängig“ noch möglich).
@@ -31,7 +38,7 @@ import { werAus } from '@/lib/store/aenderungsprotokoll';
 import { ladeCrmMitPapierkorb } from '@/lib/crm/speicher';
 import { absenderFuerAnzeige } from '@/lib/crm/gesellschaften';
 import { absenderVorgabe } from '@/lib/gesellschaften/server';
-import { AngebotFehler, ablaufNachziehen, angebotAblage, angebotEntwurfPdf, angebotGmailEntwurf, angebotAblehnen, angebotAnnehmen, angebotGesendet, angebotLoeschen, angebotSpeichern, angebotStellen, angebotVersion, gesellschaftenLaden, mitStand } from '@/lib/crm/angebot-server';
+import { AngebotFehler, ablaufNachziehen, angebotAblage, angebotFreigabeEntscheiden, angebotEntwurfPdf, angebotGmailEntwurf, angebotAblehnen, angebotAnnehmen, angebotGesendet, angebotLoeschen, angebotSpeichern, angebotStellen, angebotVersion, gesellschaftenLaden, mitStand } from '@/lib/crm/angebot-server';
 import { istDienst } from '@/lib/zugang/dienst';
 
 export const runtime = 'nodejs';
@@ -87,6 +94,8 @@ export async function POST(req: Request) {
     const nein = angebotAktionNurBusiness(b.aktion, { alt, felder: b.felder && typeof b.felder === 'object' && !Array.isArray(b.felder) ? b.felder as Record<string, unknown> : null });
     if (nein) return fehler(nein, 403, { nurEntwuerfe: true });
   }
+  // Brevo (14.11., Kevin): Angebote entstehen IMMER hier — auch mit dem Schalter auf Brevo (die frühere Sperre „läuft in Brevo“ ist weg);
+  // versendet wird über Brevo (Aktion `brevo-senden`, lib/brevo/beleg-senden.ts).
   try {
     switch (b.aktion) {
       case 'speichern': {
@@ -101,8 +110,8 @@ export async function POST(req: Request) {
         return NextResponse.json({ ok: true, ...r });
       }
       case 'annehmen': {
-        const r = await angebotAnnehmen({ id, stand: b.stand, person, wer });
-        return NextResponse.json({ ok: true, angebot: mitStand(r.angebot), dealId: r.dealId, ...(r.dealFehler ? { hinweis: r.dealFehler } : {}), ...(r.automatik ? { automatik: r.automatik } : {}) });
+        const r = await angebotAnnehmen({ id, stand: b.stand, person, ...(h?.haushalt ? { haushalt: h.haushalt } : {}), wer });
+        return NextResponse.json({ ok: true, angebot: mitStand(r.angebot), dealId: r.dealId, ...(r.dealFehler ? { hinweis: r.dealFehler } : {}), ...(r.automatik ? { automatik: r.automatik } : {}), vertrag: r.vertrag });
       }
       case 'mandat-zurueck': {
         // 29.10. (Kreislauf Geld P2a): „Rückgängig“ der Automatik nach „angenommen“ — nur von Hand, nur ein automatisch angelegtes Mandat ohne Rechnung/Fall.
@@ -130,6 +139,28 @@ export async function POST(req: Request) {
         const a = await angebotAblage({ id, art, zurueck: (b as { zurueck?: unknown }).zurueck === true, wer });
         return NextResponse.json({ ok: true, angebot: mitStand(a) });
       }
+      case 'brevo-vorschau':
+      case 'brevo-senden': {
+        if (istDienst(req)) return fehler('Über Brevo sendet nur ein Mensch per Klick — nicht der Dienstweg.', 403);
+        if (!h || h.nurBusiness) return fehler('Senden nur mit angemeldeter Person und Haushalt — PDF und Absender liegen je Haushalt.', 403);
+        const m = b as { an?: unknown; anfrageId?: unknown; trotzdemWerbesperre?: unknown; uwgBestaetigt?: unknown; trotzdem?: unknown };
+        const { brevoBelegSenden, brevoBelegVorschau } = await import('@/lib/brevo/beleg-senden');
+        const r = b.aktion === 'brevo-vorschau'
+          ? await brevoBelegVorschau({ art: 'angebot', id, person: h.person, haushalt: h.haushalt, an: m.an })
+          : await brevoBelegSenden({ art: 'angebot', id, person: h.person, haushalt: h.haushalt, anfrageId: m.anfrageId, an: m.an, trotzdemWerbesperre: m.trotzdemWerbesperre === true, uwgBestaetigt: m.uwgBestaetigt === true, trotzdem: m.trotzdem === true, wer });
+        return NextResponse.json(r.body, { status: r.status });
+      }
+      case 'freigabe-entscheiden': {
+        if (istDienst(req)) return fehler('Eine Freigabe erteilt nur ein Mensch per Klick — nicht der Dienstweg.', 403);
+        if (!h || h.nurBusiness) return fehler('Freigaben erteilt nur die Inhaberin bzw. der Inhaber oder ein volles Mitglied.', 403);
+        const { freigabeAus } = await import('@/lib/zugang/freigabe-server');
+        if (await freigabeAus(req)) return fehler('Team-Konten entscheiden keine Freigaben.', 403);
+        const m = b as { ergebnis?: unknown };
+        if (m.ergebnis !== 'ja' && m.ergebnis !== 'nein') return fehler('ergebnis: ja oder nein.', 400);
+        const { freigabeFingerabdruck } = await import('@/lib/crm/team-angebot');
+        const a = await angebotFreigabeEntscheiden({ id, stand: b.stand, person, ergebnis: m.ergebnis, ...(typeof b.grund === 'string' ? { grund: b.grund } : {}), fingerabdruck: freigabeFingerabdruck, wer });
+        return NextResponse.json({ ok: true, angebot: mitStand(a), text: m.ergebnis === 'ja' ? 'Freigegeben — das Team kann genau diesen Stand stellen.' : 'Abgelehnt — das Team sieht es am Angebot.' });
+      }
       case 'gesendet': {
         if (istDienst(req)) return fehler('„Gesendet“ vermerkt nur ein Mensch per Klick — nicht der Dienstweg.', 403);
         const r = await angebotGesendet({ id, person, wer });
@@ -152,7 +183,7 @@ export async function POST(req: Request) {
         const r = await angebotGmailEntwurf({ id, person: h.person, haushalt: h.haushalt, an: m.an, betreff: m.betreff, text: m.text });
         return NextResponse.json({ ok: true, ...r, text: `Die Mail mit dem PDF liegt als Entwurf in deinem Gmail (${r.von}) — dort öffnen und senden.` });
       }
-      default: return fehler('aktion: speichern, stellen, annehmen, mandat-zurueck, ablehnen, version, ablage, gesendet, entwurf-pdf, gmail-entwurf oder loeschen.', 400);
+      default: return fehler('aktion: speichern, stellen, annehmen, mandat-zurueck, ablehnen, version, ablage, freigabe-entscheiden, gesendet, brevo-vorschau, brevo-senden, entwurf-pdf, gmail-entwurf oder loeschen.', 400);
     }
   } catch (e) { return ausFehler(e); }
 }

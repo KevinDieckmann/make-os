@@ -48,6 +48,7 @@ import { TerminVorschlag } from './TerminVorschlag';
 import { Vorschau, NUMMER_PLATZHALTER, type MailEntwurf } from './Vorschau';
 import { ZahlweiseWahl } from './Zahlweise';
 import { mailtoLink } from '@/lib/crm/angebote';
+import { FreigabeKarte } from './FreigabeKarte';
 
 // Der Absender kann im Editor offen sein (08.10., Sofort-Paket 3.2): ohne Deal, Merker oder eindeutige operative Business-Gesellschaft
 // wird er gewählt — nie mehr still die Selbstständigkeit. Solange er fehlt, speichert der Entwurf nicht (Hinweis oben, Warnung beim Verlassen).
@@ -136,6 +137,8 @@ export function Editor({ api, daten, id, start, vorbelegung, onGespeichert, onGe
   // ── Automatisch speichern: nacheinander, mit dem Stand der letzten Antwort ──
   const formRef = useRef(form); formRef.current = form;
   const standRef = useRef<string | undefined>(start?.stand);
+  /** Der aktuelle Stand aus der Liste (Freigabe-Karte, 14.11.). */
+  const aktuell = daten.angebote?.find(x => x.id === id) ?? start;
   const gespeichert = useRef(!!start);
   const kette = useRef<Promise<void>>(Promise.resolve());
   const uhr = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -358,6 +361,8 @@ export function Editor({ api, daten, id, start, vorbelegung, onGespeichert, onGe
         </Karte>
       )}
 
+      {/* Freigabe eines Team-Angebots (14.11.): nur Inhaber/volle Mitglieder entscheiden — der Server prüft das. */}
+      {!daten.nurEntwuerfe && aktuell?.freigabe && <FreigabeKarte a={aktuell} onNeu={x => { standRef.current = x.stand; daten.uebernehmen(x); }} />}
       <Karte i={0}>
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, alignItems: 'center', flexWrap: 'wrap', marginBottom: 12 }}>
           <span style={kopf}>1 · Für wen</span>

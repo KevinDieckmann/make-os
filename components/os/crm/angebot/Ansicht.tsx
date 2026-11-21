@@ -29,6 +29,8 @@ import { FallAmDeal } from '../../fulfillment/prozesse/FallAmDeal';
 import { angebotPost, pdfDateiHolen, pdfLaden, pdfTeilen, NUR_ENTWURF, type AngebotDaten, type AngebotMitStand } from './angebot-daten';
 import { useMandatAnlegen } from '../MandatAnlegenFenster';
 import { tagVon } from '@/lib/zeit';
+import { BelegBrevoSenden } from '../../brevo/BelegBrevoSenden';
+import { belegBrevoText } from '@/lib/brevo/beleg';
 
 export const STATUS_FARBE: Record<Angebot['status'], string> = { entwurf: C.inkDim, gestellt: LEUCHT.business, angenommen: LEUCHT.gut, abgelehnt: LEUCHT.kritisch, abgelaufen: C.inkLeise, ersetzt: C.inkLeise };
 const datumDe = (d?: string) => (d ? `${d.slice(8, 10)}.${d.slice(5, 7)}.${d.slice(0, 4)}` : '');
@@ -52,6 +54,8 @@ export function Ansicht({ a, api, daten, meldungStart, onOeffnen, onListe, zuKon
   const [einmal, setEinmal] = useState<{ id?: string; fehler?: string } | null>(null);
   /** Automatik nach „angenommen“ (29.10., Kreislauf Geld): Mandat + Liquiplan sind angelegt — mit „Rückgängig“. */
   const [auto, setAuto] = useState<{ mandatId: string; text: string; hinweis?: string } | null>(null);
+  /** Vertragsentwurf nach „angenommen“ (14.11.): entsteht von selbst (lib/vertraege/aus-angebot.ts) — Link dorthin bzw. der Hinweis. */
+  const [vertragNeu, setVertragNeu] = useState<{ vertragId?: string; hinweis?: string } | null>(null);
   const { bestaetigen, dialog } = useRueckfrage();
   // 24.10.: „Mandat anlegen“ öffnet erst die Vorbelegung zum Prüfen (Start wählbar) — angelegt wird erst dort.
   const mandatFenster = useMandatAnlegen(api);
@@ -108,6 +112,8 @@ export function Ansicht({ a, api, daten, meldungStart, onOeffnen, onListe, zuKon
     daten.uebernehmen(r.angebot); void api.laden(true);
     // 29.10.: Mandat + Liquiplan automatisch — angelegt → Hinweis mit „Rückgängig“; nicht angelegt → der Grund (dann „Mandat anlegen“ von Hand).
     const au = r.automatik as { angelegt?: boolean; mandatId?: string; text?: string; hinweis?: string; grund?: string } | undefined;
+    const vt = r.vertrag as { vertragId?: string; hinweis?: string } | undefined;
+    if (vt && (vt.vertragId || vt.hinweis)) setVertragNeu({ ...(vt.vertragId ? { vertragId: vt.vertragId } : {}), ...(vt.hinweis ? { hinweis: vt.hinweis } : {}) });
     if (au?.angelegt && au.mandatId) { setAuto({ mandatId: au.mandatId, text: au.text ?? 'Mandat angelegt.', ...(au.hinweis ? { hinweis: au.hinweis } : {}) }); setMandatId(au.mandatId); }
     setMeldung([deal ? 'Angenommen — Deal gewonnen.' : 'Angenommen.', typeof r.hinweis === 'string' ? r.hinweis : '', au && !au.angelegt && au.grund ? au.grund : ''].filter(Boolean).join(' '));
   }
@@ -165,7 +171,7 @@ export function Ansicht({ a, api, daten, meldungStart, onOeffnen, onListe, zuKon
           <button onClick={onListe} style={link}>alle Angebote ›</button>
         </div>
         <div style={{ fontSize: TYP.bedien, color: C.inkLeise, marginTop: 6, lineHeight: 1.6, overflowWrap: 'anywhere' }}>
-          {[gesellschaftLabel(a.gesellschaft), a.gestelltAm ? `gestellt ${datumDe(a.gestelltAm.slice(0, 10))}` : '', `gültig bis ${datumDe(a.gueltigBis)}`, a.angenommenAm ? `angenommen ${datumDe(a.angenommenAm)}` : '', a.abgelehntAm ? `abgelehnt ${datumDe(a.abgelehntAm)}${a.grund ? ` — ${a.grund}` : ''}` : '', a.abgelaufenAm ? `abgelaufen ${datumDe(a.abgelaufenAm)}` : '', a.personGeloest ? 'Personenbezug gelöst (Art. 17)' : '', ...(a.versendet ?? []).map(x => `versendet ${datumDe(tagVon(x.am))} über ${x.ueber}`)].filter(Boolean).join(' · ')}
+          {[gesellschaftLabel(a.gesellschaft), a.gestelltAm ? `gestellt ${datumDe(a.gestelltAm.slice(0, 10))}` : '', `gültig bis ${datumDe(a.gueltigBis)}`, a.angenommenAm ? `angenommen ${datumDe(a.angenommenAm)}` : '', a.abgelehntAm ? `abgelehnt ${datumDe(a.abgelehntAm)}${a.grund ? ` — ${a.grund}` : ''}` : '', a.abgelaufenAm ? `abgelaufen ${datumDe(a.abgelaufenAm)}` : '', a.personGeloest ? 'Personenbezug gelöst (Art. 17)' : '', ...(a.versendet ?? []).map(x => `versendet ${datumDe(tagVon(x.am))} über ${x.ueber}`), belegBrevoText(a.versand?.brevo) ?? ''].filter(Boolean).join(' · ')}
         </div>
         <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 8, fontSize: TYP.bedien }}>
           {k && zuKontakt && <button onClick={() => zuKontakt(k.id)} style={link}>Kontakt: {`${k.vorname ?? ''} ${k.nachname ?? ''}`.trim()} ›</button>}
@@ -175,6 +181,14 @@ export function Ansicht({ a, api, daten, meldungStart, onOeffnen, onListe, zuKon
           {a.pruefsumme && <span title={`SHA-256 ${a.pruefsumme}`} style={{ color: C.inkLeise }}>Prüfsumme {a.pruefsumme.slice(0, 12)}…</span>}
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
+          {/* 14.11. (Kevin): Angebote gehen über MAKE OS zu Brevo — Absender MAKE Innovation, genau dieses PDF, Antworten an dich. Die anderen Wege
+              (Gmail-Entwurf, „Mail ist raus“, Teilen) bleiben daneben als weitere Wege. */}
+          {(a.status === 'gestellt' || a.status === 'abgelaufen') && a.pdfDateiId && !nur && (
+            <BelegBrevoSenden art="angebot" nummer={a.nummer} zuletzt={a.versand?.brevo} haupt
+              post={async body => { const x = await angebotPost({ ...body, id: a.id }); const { status, ...d } = x; return { status, d: d as Record<string, unknown> }; }}
+              onGesendet={() => { void daten.laden(); void api.laden(true); }}
+              onAntwort={d => { if (d.aktuell) daten.uebernehmen(d.aktuell as AngebotMitStand); }} />
+          )}
           {a.pdfDateiId && <Knopf leise onClick={() => pdfLaden(a.pdfDateiId!, `Angebot ${a.nummer}.pdf`)}>PDF laden</Knopf>}
           {a.pdfDateiId && !meldungStart && <PdfTeilenKnopf dateiId={a.pdfDateiId} name={`Angebot ${a.nummer}.pdf`} titel={a.titel} onText={setMeldung} knopf />}
           {(a.status === 'gestellt' || a.status === 'abgelaufen' || a.status === 'angenommen') && k && !gesendet && !meldungStart && !nur && <Knopf leise onClick={alsGesendet}>Mail ist raus — als gesendet vermerken</Knopf>}
@@ -196,7 +210,10 @@ export function Ansicht({ a, api, daten, meldungStart, onOeffnen, onListe, zuKon
           {!auto && !nur && a.status === 'angenommen' && daten.automatikZurueck[a.id] && <Knopf leise onClick={autoZurueck}>Mandat + Liquiplan zurücknehmen</Knopf>}
           {a.status === 'angenommen' && hatMandat && !mandat && <Chip farbe={LEUCHT.gut}>Mandat angelegt</Chip>}
           {/* Verträge (01.11.): aus einem angenommenen Angebot einen Vertrag erstellen — vorbelegt mit Partner, Gesellschaft, Leistung, Vergütung. */}
-          {!nur && a.status === 'angenommen' && <Knopf leise href={WEG.vertrag({ angebotId: a.id })}>Vertrag erstellen</Knopf>}
+          {/* 14.11.: angenommen → der Entwurf entsteht von selbst; „Vertrag erstellen“ nur, solange keiner da ist. */}
+          {vertragNeu?.vertragId && <Knopf farbe={LEUCHT.gut} href={WEG.vertrag({ vertragId: vertragNeu.vertragId })}>Vertragsentwurf prüfen und senden ›</Knopf>}
+          {vertragNeu?.hinweis && <span style={{ fontSize: TYP.bedien, color: LEUCHT.achtung, alignSelf: 'center' }}>{vertragNeu.hinweis}</span>}
+          {!nur && a.status === 'angenommen' && !vertragNeu?.vertragId && <Knopf leise href={WEG.vertrag({ angebotId: a.id })}>Vertrag erstellen</Knopf>}
           {a.status === 'angenommen' && mandatZiel && <Link href={WEG.mandat(mandatZiel)} style={{ ...link, alignSelf: 'center' }}>Zum Mandat ›</Link>}
           {!nur && a.status === 'angenommen' && mandatZiel && <Knopf leise onClick={ersteRechnung}>Erste Rechnung</Knopf>}
           {!nur && a.status === 'angenommen' && mandatZiel && gemischt && !einmal?.id && <Knopf leise onClick={einmalPlanen}>Einmalbetrag als Rechnung planen</Knopf>}

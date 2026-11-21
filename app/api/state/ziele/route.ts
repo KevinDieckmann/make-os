@@ -19,6 +19,10 @@ import { NextResponse } from 'next/server';
 import { loadJson, updateJson } from '@/lib/store/local-db';
 import { listePatchen, opsLesen, opsFehler } from '@/lib/store/patch-liste';
 import { mitStand } from '@/lib/store/fingerabdruck';
+import { freigabeAus } from '@/lib/zugang/freigabe-server';
+import type { Freigabe } from '@/lib/zugang/freigabe';
+import { zieleFuerTeam } from '@/lib/planung/freigabe-sicht';
+import { teamSichtbareIds } from '@/lib/planung/freigabe-server';
 import { personAus, speicherFuer } from '@/lib/zoe/raum';
 import { haushaltVon } from '@/lib/finanzen/haushalt/zugriff';
 import { ZIEL_HORIZONTE, istZielHorizont, type Ziel, type ZielHorizont, type ZieleDatei, type Meilenstein } from '@/lib/planung/typen';
@@ -102,7 +106,21 @@ export async function GET(req: Request) {
   const f = datei(sp.nurGeteilte ? nurGeteilte(roh) : roh);
   // Sicht Privat · Business (10.10.): mit `?space=` nur der Bereich der Sicht (Ziele aller Horizonte + Fokus-Sätze; lib/planung/bereich-sicht.ts).
   // Titel abgeleiteter Ziele nach der geltenden Regel (14.10., nur Anzeige — der Stand bleibt der gespeicherte; geschrieben wird über die Kaskade).
-  return NextResponse.json({ fuer: sp.fuer, darfSchreiben: sp.darfSchreiben, ...(sp.nurGeteilte ? { nurGeteilte: true } : {}), ...zieleDateiNurBereich(titelNachRegel(await mitStaenden(f, await ohnePrivatFuer(req), await ohneAkteFuer(req)), laufendesJahr()), sichtDerAnfrage(req)) });
+  const team = await freigabeAus(req);
+  const aus = zieleDateiNurBereich(titelNachRegel(await mitStaenden(f, await ohnePrivatFuer(req), await ohneAkteFuer(req)), laufendesJahr()), sichtDerAnfrage(req));
+  return NextResponse.json({ fuer: sp.fuer, darfSchreiben: team ? false : sp.darfSchreiben, ...(sp.nurGeteilte ? { nurGeteilte: true } : {}), ...(team ? await zieleFuerTeamDatei(aus, team) : aus) });
+}
+
+/**
+ * Team-Freigaben (13.11., lib/planung/freigabe-sicht.ts): ein OPERATIVES Konto bekommt nur Ziele einer freigegebenen Gesellschaft (Bereich
+ * Business), ohne Finanz-/Kapazitätsbezug und ohne Fokus-Sätze. Schreiben darf es Ziele nie (Middleware: nur GET; hier zweite Schicht).
+ */
+const TEAM_ZIELE = 'Ziele ändern Team-Konten nicht — nur Fortschritt an freigegebenen Meilensteinen.';
+async function zieleFuerTeamDatei(d: ZieleDatei, team: Freigabe): Promise<ZieleDatei> {
+  const sichtbar = await teamSichtbareIds(team);
+  const aus = { ...d, fokus: {} } as ZieleDatei;
+  for (const h of ZIEL_HORIZONTE) if (Array.isArray(d[h])) (aus as Record<string, unknown>)[h] = zieleFuerTeam(d[h] as Ziel[], team, sichtbar);
+  return aus;
 }
 
 /** Konto „nur Business“ (09.10., EINE Konto-Sicht)? Systemlauf → nein; Konten unlesbar → ja (fail-closed, nie auf Verdacht zeigen). */
@@ -139,6 +157,7 @@ async function mitStaenden(f: ZieleDatei, ohnePrivat: boolean, ohneAkte = false)
  */
 export async function PUT(req: Request) {
   if (!(await imHaushaltDesInhabers(req))) return nurHaushalt();
+  if (await freigabeAus(req)) return NextResponse.json({ ok: false, error: TEAM_ZIELE }, { status: 403 });
   let body: { horizont?: string; ziele?: unknown; fokus?: string; fuer?: string };
   try { body = await jsonBegrenzt(req, JSON_GROSS); } catch (e) { return jsonZuGross(e) ?? NextResponse.json({ ok: false, error: 'Kein gültiges JSON.' }, { status: 400 }); }
   const sp = await speicherFuerAnfrage(req, body.fuer ?? null);
@@ -178,6 +197,7 @@ export async function PUT(req: Request) {
  */
 export async function PATCH(req: Request) {
   if (!(await imHaushaltDesInhabers(req))) return nurHaushalt();
+  if (await freigabeAus(req)) return NextResponse.json({ ok: false, error: TEAM_ZIELE }, { status: 403 });
   let body: { horizont?: string; ops?: unknown; fuer?: string };
   try { body = await jsonBegrenzt(req, JSON_GROSS); } catch (e) { return jsonZuGross(e) ?? NextResponse.json({ ok: false, error: 'Kein gültiges JSON.' }, { status: 400 }); }
   const sp = await speicherFuerAnfrage(req, body.fuer ?? null);

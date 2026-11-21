@@ -33,7 +33,8 @@ import { automatisch, aufgabeAus, OHNE_AUTO_MODI } from './autonomie';
 import { autonomieWirksam } from '@/lib/agenten/leistung';
 import { einheitAusBezug } from '@/lib/aufgaben/einheit';
 import { belege } from './belege';
-import { BEIDE } from '@/lib/crm/team';
+import { BEIDE, verantwortlich } from '@/lib/crm/team';
+import { kennzahlenGrundlauf, kennzahlenPruefen, KENNZAHLEN_MODUS } from './kennzahlen-modus';
 import { MODEL_BY_TIER } from '@/lib/agent-config';
 import { ausgenommen } from '@/lib/crm/einschraenkung';
 import { neueKennung } from '@/lib/kennung';
@@ -77,7 +78,9 @@ export async function headLauf(a: HeadAuftrag): Promise<HeadErgebnis> {
   const start = Date.now();
   const jetzt = new Date().toISOString();
   const name = standName(a.head);
-  const r = riegel(a.modus, a.person ?? '');
+  // Brevo führt das CRM (Paket B, 13.11.): JEDER Modus läuft als Kennzahlen-Modus — EIN Riegel je Head (lib/heads/kennzahlen-modus.ts).
+  const brevo = await (await import('@/lib/brevo/quelle-server')).istBrevoAktiv().catch(() => false);
+  const r = brevo ? KENNZAHLEN_MODUS : riegel(a.modus, a.person ?? '');
   const alt = { ...leererStand(), ...((await loadJson<HeadStand>(name)) ?? {}) };
   if (a.ausgeloest === 'takt') {
     const vorher = alt.letzte[r], versuch = alt.versuche[r];
@@ -87,6 +90,7 @@ export async function headLauf(a: HeadAuftrag): Promise<HeadErgebnis> {
   const agent = await resolveAgent(AGENT_ID[a.head]);
   if (!agent.enabled) return { ok: false, fehler: `${HEAD_NAME[a.head]} ist ausgeschaltet (unter Agenten aktivierbar).` };
   await updateJson<HeadStand>(name, s => ({ ...leererStand(), ...(s ?? {}), versuche: { ...(s?.versuche ?? {}), [r]: jetzt } }));
+  if (brevo) return kennzahlenLauf(a, name, r, jetzt, start);
 
   const kontakte = (await loadJson<{ kontakte: Kontakt[] }>('kontakte'))?.kontakte ?? [];
   const crm = await ladeCrm();
@@ -221,6 +225,33 @@ export async function headLauf(a: HeadAuftrag): Promise<HeadErgebnis> {
   // Je Person (08.10.): ausgelöst von einer Person → ihr Lauf; der Takt ist ein Systemlauf (ohne Person).
   await logRun(AGENT_ID[a.head], `${MODI[a.head].find(m => m.id === a.modus)?.label} · ${antwort.status}${art.quelle === 'regelwerk' ? ' · Regelwerk' : ''}`, { vorschlaege: antwort.vorschlaege.map(v => v.titel), gestrichen: pruefung!.gestrichen.length, unbelegt: pruefung!.unbelegt.length, quelle: art.quelle }, { person: a.ausgeloest === 'takt' ? null : a.person });
   return { ok: true, bericht, neu, ...(auto ? { auto } : {}) };
+}
+
+/**
+ * Kennzahlen-Modus (Brevo, Paket B, 13.11.): das Paket trägt NUR die Kennzahlen der eigenen Welt (Traktions-Index mit den Tageswerten aus Brevo)
+ * und die Zahl offener Maßnahmen je Kennzahl — Kontakte und CRM liest nur der Server für die Rechnung, nie das Paket. Kein Modell, keine
+ * Selbst-Übernahme (angenommen wird per Klick), kein Replay-Fall. Fragen beantwortet der Head mit dem Stand der Kennzahlen.
+ */
+async function kennzahlenLauf(a: HeadAuftrag, name: string, r: string, jetzt: string, start: number): Promise<HeadErgebnis> {
+  const paket = await (await import('./kennzahlen-server')).kennzahlenPaketLaden(a.head, a.person, localDay());
+  const geprueft = kennzahlenPruefen(kennzahlenGrundlauf(paket), paket);
+  const fuer = verantwortlich(a.head);
+  const antwort: Antwort = {
+    ...geprueft.antwort,
+    vorschlaege: geprueft.antwort.vorschlaege.map(v => ({ ...v, fuer })),
+    ...(a.modus === 'frage' ? { antwort: `${geprueft.antwort.zusammenfassung} Brevo führt das CRM — ich arbeite nur mit den Kennzahlen, ohne Personen.` } : {}),
+  };
+  const bericht: HeadBericht = { id: neueKennung('hb'), zeit: jetzt, modus: a.modus === 'frage' ? 'frage' : KENNZAHLEN_MODUS, ausgeloest: a.ausgeloest, ...(a.person ? { person: a.person } : {}), ...(a.frage ? { frage: a.frage.slice(0, 500) } : {}), antwort, pruefung: { ...geprueft.pruefung, korrigiert: false }, modell: 'regelwerk', dauer_ms: Date.now() - start, quelle: 'regelwerk', ohneKiGrund: 'Kennzahlen-Modus (Brevo)' };
+  let neu = 0;
+  await updateJson<HeadStand>(name, s => {
+    const st = { ...leererStand(), ...(s ?? {}) };
+    const m = a.ausgeloest === 'zoe' ? { liste: st.vorschlaege, neu: 0, abgelehnt: 0 } : mischen(st.vorschlaege, antwort.vorschlaege, bericht.id, jetzt, KENNZAHLEN_MODUS);
+    neu = m.neu;
+    const { voll: _v, ...ohneVoll } = st;
+    return { ...ohneVoll, ...(m.abgelehnt ? { voll: { zeit: jetzt, abgelehnt: m.abgelehnt } } : a.ausgeloest === 'zoe' && st.voll ? { voll: st.voll } : {}), berichte: [...st.berichte, bericht].slice(-30), vorschlaege: m.liste, letzte: { ...st.letzte, [r]: jetzt } };
+  });
+  await logRun(AGENT_ID[a.head], `Kennzahlen · ${antwort.status} · Regelwerk`, { vorschlaege: antwort.vorschlaege.map(v => v.titel), gestrichen: geprueft.pruefung.gestrichen.length, quelle: 'regelwerk' }, { person: a.ausgeloest === 'takt' ? null : a.person });
+  return { ok: true, bericht, neu };
 }
 
 /**

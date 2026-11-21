@@ -69,6 +69,11 @@ beforeAll(async () => {
   vi.setSystemTime(T0);
   db = await import('@/lib/store/local-db');
   drossel = await import('@/lib/zugang/drossel');
+  // Prüfung 14.11. (C): das Automatik-Modul EINMAL vorab laden. Mit `BREVO_AUTOMATIK=1` laden die beiden ersten Versände im Hintergrund es
+  // GLEICHZEITIG zum ersten Mal — dabei gab Vitest einem der beiden danach den ECHTEN Sendeweg (die echte Inbox: „Dieses Postfach gibt es
+  // nicht“) statt des Mocks. Ein Fehler des Test-Gerüsts, nicht des Codes (ohne Schlüssel bleibt die Automatik aus, der Weg geht wie vorher
+  // übers Postfach); so läuft die Datei mit und ohne die Variable gleich (beide Läufe grün).
+  await import('@/lib/brevo/automatik');
   await db.saveJson('konten', { konten: [
     { id: 'k1', speicher: 'kevin', email: `k@${D}`, name: 'Testo Inhaber', rolle: 'inhaber', hash: 'x', salz: 'y', angelegt: '2026-01-01', teilt: { gesundheit: [] }, haushalt: HAUS },
     { id: 'k2', speicher: 'malin', email: `m@${D}`, name: 'Proba Partnerin', rolle: 'mitglied', hash: 'x', salz: 'y', angelegt: '2026-01-01', teilt: { gesundheit: [] }, haushalt: HAUS },

@@ -60,6 +60,9 @@ export function ausgabeVorschau(k: K, d: Pick<ProzessDefinition, 'knoten'>, wert
     z.push({ feld: 'An', wert: `${an.name} (${an.telefon ?? '—'})` });
     if (typeof w.vorlage === 'string' && w.vorlage) z.push({ feld: 'Vorlage', wert: w.vorlage });
     z.push({ feld: 'Text', wert: fuell(w.text) });
+  } else if (e?.id === 'brevo.vorlage') {
+    satz = 'würde eine Mail aus einer Brevo-Vorlage vorschlagen — gesendet wird erst nach der Freigabe im Stapel (Schloss)';
+    z.push({ feld: 'An', wert: `${an.name} <${an.email ?? '—'}>` }, { feld: 'Vorlage', wert: typeof w.vorlage === 'string' && w.vorlage ? w.vorlage : '—' });
   } else if (e?.id === 'kalender.einladung') {
     satz = 'würde einen Termin mit Einladung vorbereiten — die Einladung geht erst nach der Freigabe raus';
     z.push({ feld: 'Titel', wert: fuell(w.titel) }, { feld: 'Gast', wert: `${an.name} <${an.email ?? '—'}>` }, { feld: 'Dauer', wert: `${w.dauerMin ?? 30} Minuten` });

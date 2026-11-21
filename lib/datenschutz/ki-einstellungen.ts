@@ -222,7 +222,15 @@ export async function aendereKiEinstellungen(mut: (d: KiEinstellungenDatei) => K
 
 /** Wirksame Schalter für eine Person bzw. den Systemlauf (null). */
 export async function kiSchalterFuer(person: string | null | undefined): Promise<KiSchalter> {
-  return wirksameSchalter(await ladeKiEinstellungen(), person && PERSON.test(person) ? person : null);
+  const p = person && PERSON.test(person) ? person : null;
+  const s = wirksameSchalter(await ladeKiEinstellungen(), p);
+  // Rolle „operativ“ (05.11.): keine Firmenfinanzen — der Bereich „Finanzen“ ist für ZOE dieser Person immer aus. Damit bietet kimmi keine
+  // Finanz-Werkzeuge an, `fuehreAus` führt sie nicht aus und das KI-Tor lässt die Kategorie nicht ans Modell (EINE Stelle für alle drei).
+  if (p && s.bereiche.finanzen) {
+    const { firmenFinanzenGesperrtFuer } = await import('@/lib/zugang/operativ');
+    if (await firmenFinanzenGesperrtFuer(p)) return { ...s, bereiche: { ...s.bereiche, finanzen: false } };
+  }
+  return s;
 }
 
 /** War die Person schon vor der Einführung da (Bestand einer kompatiblen Instanz)? Für die Gesundheits-Einwilligung (a). */

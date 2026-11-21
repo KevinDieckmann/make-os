@@ -83,4 +83,6 @@ export const KONTAKTE_LESER_ERLAUBT: Readonly<Record<string, string>> = {
   'app/api/heads/[head]/route.ts': 'Heads — Pakete ohne eingeschränkte Personen (lib/heads/*), Anzeige „eingeschränkter Kontakt“.',
   'app/api/heads/eval/route.ts': 'Heads-Bewertung gespeicherter Läufe — nur Zahlen, kein Modellaufruf mit Personen.',
   'lib/heads/lauf.ts': 'Heads-Lauf — Pakete ohne eingeschränkte Personen (ausgenommen), automatische Schritte prüfen die Sperre.',
+  // 13.11. (Brevo Paket B): der Kennzahlen-Modus der Heads rechnet den Traktions-Index wie app/api/crm/traktion — ins Paket gehen nur Kennzahlen, nie Personen.
+  'lib/heads/kennzahlen-server.ts': 'Heads im Kennzahlen-Modus (Brevo) — Traktions-Index nur als Zahlen, keine Person im Paket.',
 };

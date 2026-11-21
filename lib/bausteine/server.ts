@@ -335,7 +335,7 @@ async function anfrageUndEntwurf(id: string, wer: Wer, jetzt: Date): Promise<Bes
     const s = b.besteller;
     const r = await anfrageAnlegen(
       { neu: { vorname: s.vorname, nachname: s.nachname, email: s.email, firma: s.firma, ...(s.telefon ? { telefon: s.telefon } : {}) }, kanal: 'website', text: anfrageText(b.titel, b.preisCent) },
-      { person: await erfassendePerson(), wer: { art: 'system' }, oeffentlich: true, ...(b.anfrageIds ? { ids: b.anfrageIds } : {}) },
+      { person: await erfassendePerson(), wer: { art: 'system' }, oeffentlich: true, brevo: 'website', ...(b.anfrageIds ? { ids: b.anfrageIds } : {}) },
     ).catch(e => ({ ok: false as const, fehler: e instanceof Error ? e.message : 'Fehler' }));
     if (!r.ok) {
       const grund = `Kartei: ${r.fehler.slice(0, 160)}`;
@@ -346,6 +346,8 @@ async function anfrageUndEntwurf(id: string, wer: Wer, jetzt: Date): Promise<Bes
     const firmaId = r.bau.neuePerson ? r.bau.kontakt.firmaId : undefined;
     b = await bestellungAendern(id, x => ({ ...x, kontaktId: r.bau.kontakt.id, followUpId: r.bau.followUp.id, ...(r.bau.unbestaetigt ? { unbestaetigt: true as const } : {}), ...(firmaId ? { kundeFirmaId: firmaId } : {}), problem: undefined }));
     if (!b) return null;
+    // Brevo (15.11., Homepage-Leads): „Baustein bestellt“ — nur Kennung, Titel, Bereich (nie Preis oder Anschrift); nie für eine unbestätigte Adresse.
+    if (b.kontaktId && !b.unbestaetigt) { const x = b; await import('@/lib/brevo/lead-quellen').then(m => m.leadAusBaustein({ kontaktId: x.kontaktId!, bestellId: x.id, status: 'bestellt', bausteinId: x.bausteinId, titel: x.titel })).catch(() => undefined); }
   }
   if (!b.rechnungId) {
     const e = await ladeEinstellungen();
@@ -531,6 +533,8 @@ export async function bestellungFreigeben(p: { id: string; person: string; wer: 
       b = (await bestellungAendern(p.id, x => ({ ...x, versandt: { am: jetzt.toISOString(), von: p.person, ueber: adresseMaskiert(String(s.body.von ?? '')) } })))!;
     }
     const fertig = (await bestellungAendern(p.id, x => ({ ...x, status: 'geliefert', geliefert: { am: jetzt.toISOString(), von: p.person, ueber: x.versandt?.ueber ?? lage.ueber }, inArbeit: undefined, problem: undefined })))!;
+    // Brevo (15.11., Homepage-Leads): „Baustein geliefert“ (Kauf) — nie für eine unbestätigte Adresse; wirft nie.
+    if (fertig.kontaktId && !fertig.unbestaetigt) await import('@/lib/brevo/lead-quellen').then(m => m.leadAusBaustein({ kontaktId: fertig.kontaktId!, bestellId: fertig.id, status: 'geliefert', bausteinId: fertig.bausteinId, titel: fertig.titel })).catch(() => undefined);
     await protokolliere(BESTELLUNGEN, [{ op: 'geaendert', id: p.id, felder: ['status', 'geliefert', 'versandt', 'rechnungId'] }], p.wer);
     await anfrageFollowUpSchliessen(fertig, 'Bestellung geliefert', p.wer, jetzt);
     return { bestellung: fertig, schon: false, nummer: r.nummer };

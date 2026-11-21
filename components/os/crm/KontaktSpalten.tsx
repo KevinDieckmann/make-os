@@ -27,6 +27,7 @@ import { OFFENE_STUFEN, STUFEN, dealWertText } from '@/lib/crm/pipeline';
 import { faellige, FOLLOWUP_ARTEN } from '@/lib/crm/followup';
 import { ANRUF_ERGEBNISSE, ERGEBNIS_KURZ, followupAnker } from '@/lib/crm/aktivitaeten';
 import { MeetingNeu } from './kontakt/aktivitaeten-teile';
+import { VorlageSenden } from './kontakt/VorlageSenden';
 import { TermineAkte } from '../kalender/TermineAkte';
 import { LIFECYCLE_WAHL, LIFECYCLE_LABEL, LIFECYCLE_KURZ, type LifecyclePhase } from '@/lib/crm/lifecycle';
 import type { BeanErgebnis } from '@/lib/crm/bean';
@@ -48,6 +49,7 @@ import { EntwurfTeil, KREISE, lifecycleFarbe, firmaVerknuepfen, type Setze } fro
 import { Klappe, leiseKnopf, type Klappen } from './kontakt-klappe';
 import { useStimme } from '@/hooks/useStimme';
 import { BeanWahl } from './bean-teile';
+import { MailRueckmeldung } from '../brevo/MailRueckmeldung';
 import { AufgabenAkte, useAkteAufgaben } from '../aufgaben/AufgabenAkte';
 import { useTasks } from '@/context/TasksContext';
 import { aufgabeAnlegen } from '../aufgaben/hilfe';
@@ -142,6 +144,7 @@ export function KontaktLinks({ k, api, heute, ampel, setze, klappen, lifecycle, 
       <Klappe id="l-kontakt" i={1} klein titel="Kontakt" zu={klappen.istZu('l-kontakt')} umschalten={klappen.umschalten}>
         <div style={{ display: 'grid', gap: 2 }}>
           <EmailListe k={k} setze={setze} mail={mail} ampelPunkt={ampelPunkt(mail)} />
+          <MailRueckmeldung k={k} api={api} />
           {telefon
             ? <DatenZeile zeichen="☏" titel="Telefon" rechts={<><Kopieren text={telefon} was="Telefon" />{telHref && <a href={telHref} title={`Anrufen · ${tel?.grund ?? ''}`} style={{ ...leiseKnopf, textDecoration: 'none' }}>Anrufen ↗</a>}</>}>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>{ampelPunkt(tel)}{telefon}</span>
@@ -301,7 +304,9 @@ export function EmailAktion({ k, api, mailOk, mailHref, onFertig }: { k: Kontakt
         {/* Knopf sperrt sich bis zur Antwort — ein Doppelklick ergibt nicht zwei Aktivitäten. */}
         {k.email && <Knopf leise onClick={async () => { try { const r = await api.aktivitaet({ id: k.id, art: 'mail' }); if (r.kontakt) onFertig('Mail festgehalten.'); } catch { /* Hinweis kommt aus api */ } }}>Mail ist raus — festhalten</Knopf>}
       </Fuss>
-      <Hinweis>{mailHref ? 'MAKE OS verschickt nichts — die Mail geht aus deinem eigenen Programm.' : 'Mail ist für diese Person nicht freigegeben (Ampel) oder es fehlt die Adresse — den Entwurf nur im persönlichen Gespräch nutzen.'}</Hinweis>
+      {/* Aus einer Brevo-Vorlage (13.11. spät): der Server prüft Ampel, Werbesperre, Art. 18 und Vorlage — hier nur der Weg dorthin. */}
+      {k.email && <VorlageSenden k={k} api={api} onFertig={onFertig} />}
+      <Hinweis>{mailHref ? 'Der Entwurf geht aus deinem eigenen Programm; aus einer Brevo-Vorlage sendet MAKE OS nur nach deiner Rückfrage.' : 'Mail ist für diese Person nicht freigegeben (Ampel) oder es fehlt die Adresse — den Entwurf nur im persönlichen Gespräch nutzen.'}</Hinweis>
     </>
   );
 }

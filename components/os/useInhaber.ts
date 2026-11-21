@@ -7,7 +7,7 @@
 // Kopf-Schalter und den Fokus-Satz in „Alles“. Die Trennung selbst geschieht auf dem Server; der Browser blendet nur aus, was leer bliebe.
 import { createContext, createElement, useContext, useEffect, useState, type ReactNode } from 'react';
 
-interface Ich { inhaber: boolean; nurBusiness: boolean; betreiber: boolean; haushaltZugang: boolean; privatFinanzen: boolean }
+interface Ich { inhaber: boolean; nurBusiness: boolean; operativ: boolean; betreiber: boolean; haushaltZugang: boolean; privatFinanzen: boolean }
 
 /**
  * Feinschliff 1 (23.10.): was der OS-Rahmen schon beim Bauen der Seite über das Konto weiß (app/os/layout.tsx — dieselbe Regel wie `/api/konto/ich`,
@@ -20,16 +20,44 @@ export function KontoVorab({ wert, children }: { wert: KontoVorwissen; children:
   return createElement(VorabKontext.Provider, { value: wert }, children);
 }
 let anfrage: Promise<Ich> | null = null;
-const FELDER: (keyof Ich)[] = ['inhaber', 'nurBusiness', 'betreiber', 'haushaltZugang', 'privatFinanzen'];
+/** Team-Freigaben (13.11.): freigegebene Module eines operativen Kontos — null = kein operatives Konto (keine Einschränkung durch Freigaben). */
+let module: Promise<string[] | null> | null = null;
+const FELDER: (keyof Ich)[] = ['inhaber', 'nurBusiness', 'operativ', 'betreiber', 'haushaltZugang', 'privatFinanzen'];
+const roh = (): Promise<Record<string, unknown> | null> => fetch('/api/konto/ich', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).catch(() => null);
+let rohAnfrage: Promise<Record<string, unknown> | null> | null = null;
+const ichRoh = () => (rohAnfrage ??= roh());
 const ich = (): Promise<Ich> => {
   if (!anfrage) {
-    anfrage = fetch('/api/konto/ich', { cache: 'no-store' })
-      .then(r => (r.ok ? r.json() : null))
+    anfrage = ichRoh()
       .then(d => Object.fromEntries(FELDER.map(f => [f, !!(d as Partial<Record<keyof Ich, unknown>> | null)?.[f]])) as unknown as Ich)
       .catch(() => Object.fromEntries(FELDER.map(f => [f, false])) as unknown as Ich);
   }
   return anfrage;
 };
+const freigabeModule = (): Promise<string[] | null> => {
+  if (!module) {
+    module = ichRoh().then(d => {
+      if (!d?.operativ) return null;
+      const m = (d.freigabe as { module?: unknown } | undefined)?.module;
+      return Array.isArray(m) ? m.filter((x): x is string => typeof x === 'string') : [];
+    }).catch(() => null);
+  }
+  return module;
+};
+
+/**
+ * Team-Freigaben (13.11.): die freigegebenen Module eines operativen Kontos (`[]` = nichts freigegeben) — `null` = kein operatives Konto bzw. noch
+ * unbekannt. Nur Anzeige (Leiste, Suche, Heute) — gesperrt wird auf dem Server (Middleware-Whitelist + Filter je Route).
+ */
+export function useFreigabeModule(): string[] | null {
+  const [wert, setWert] = useState<string[] | null>(null);
+  useEffect(() => {
+    let lebt = true;
+    void freigabeModule().then(v => { if (lebt) setWert(v); });
+    return () => { lebt = false; };
+  }, []);
+  return wert;
+}
 
 function useIchFeld(feld: keyof Ich): boolean | null {
   const vorab = (useContext(VorabKontext) as Partial<Ich>)[feld];
@@ -52,6 +80,11 @@ export function useInhaber(): boolean | null {
  */
 export function useBetreiber(): boolean | null {
   return useIchFeld('betreiber');
+}
+
+/** Arbeitet das angemeldete Konto operativ (05.11.: ohne Firmenfinanzen und Management)? `null` = noch unbekannt. Nur Anzeige — gesperrt wird auf dem Server. */
+export function useOperativ(): boolean | null {
+  return useIchFeld('operativ');
 }
 
 /** Sieht das angemeldete Konto nur den Business-Bereich (`finanzRecht: 'business'`)? `null` = noch unbekannt. */

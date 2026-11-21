@@ -96,7 +96,9 @@ describe('punktVon — jede Adresse leuchtet genau einen Punkt', () => {
   });
   it('jeder Bereich hat genau einen Ort; keine Space-Leisten-Einträge für Hub-Punkte (Zeitmessung bleibt business:markttraktion)', () => {
     for (const b of BEREICHE) expect([...HUB_PUNKTE, HUB_MENUE.automation].filter(p => p.bereiche.includes(b)).length, b).toBe(1);
-    const spaces = lies('lib/make-one/spaces.ts');
+    // Die Leiste OPERATIVER Team-Konten (`teamLeiste`, 13.11.) ist eine eigene, schmale Leiste ohne die Markttraktion selbst — sie darf auf
+    // „Website“ zeigen; geprüft werden nur die Space-Leisten davor.
+    const spaces = lies('lib/make-one/spaces.ts').split('export function teamLeiste')[0];
     for (const p of HUB_PUNKTE.filter(x => x.id !== 'ueberblick')) expect(spaces, p.ziel).not.toContain(`href: '${p.ziel}'`);
   });
 });
@@ -196,7 +198,7 @@ describe('Die Seite — Hub statt Reiterzeile', () => {
   });
   it('„+ Angebot“ im Kopf, solange Kontakt, Firma oder Deal offen sind — nimmt sie mit; nie in den Runden', () => {
     expect(v).toContain('angebotVonHier(bereich, ansicht, kParam)');
-    expect(v).toMatch(/angebotBezug = !!kParam && !runde && \(bereich === 'kontakte' \|\| bereich === 'firmen' \|\| \(bereich === 'deals' && ansicht === 'akte'\)\)/);
+    expect(v).toMatch(/angebotBezug = !crmBrevo && !!kParam && !runde && \(bereich === 'kontakte' \|\| bereich === 'firmen' \|\| \(bereich === 'deals' && ansicht === 'akte'\)\)/);
     expect(v).toContain('{angebotBezug && <Knopf onClick={neuesAngebot}');
   });
   it('Events in EINER Reiterzeile (keine vierte Ebene), Deals ohne Auswertungs-Reiter, kein Puls mehr', () => {

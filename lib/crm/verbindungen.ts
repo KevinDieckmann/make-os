@@ -55,6 +55,8 @@ import { PRUEFUNGEN_BUCHUNG, buchungenPruefen, type BuchungenStand } from '@/lib
 import { PRUEFUNGEN_SPIEGEL, spiegelPruefen, type SpiegelStand } from '@/lib/kalender/spiegel-verbindungen';
 import { PRUEFUNGEN_TERMINE, terminePruefen, termineReparieren, type TermineStand } from './verbindungen-termine';
 import { PRUEFUNGEN_FAMILIE, familiePruefen, familieReparieren, type FamilieTageStand } from './verbindungen-familie';
+import { PRUEFUNGEN_TEAM, teamZustaendigPruefen, teamZustaendigReparieren } from './verbindungen-team';
+import { PRUEFUNGEN_BREVO, brevoPruefen, brevoReparieren, type BrevoPruefStand } from './verbindungen-brevo';
 import { elternOrdnen, AUFGABEN_EBENEN_MAX } from '@/lib/aufgaben/ebenen';
 // ── Eingang ─────────────────────────────────────────────────────────────────
 
@@ -117,6 +119,10 @@ export interface VerbindungsBestaende {
    * Gesellschafts-Register (`gesellschaften--<haushalt>`) — nur Kennungen. null = nicht geprüft.
    */
   vertraege?: { liste: { id: string; status: string; registerVertragId?: string }[]; register: string[] } | null;
+  /** Team-Konten (14.11., N4): Speichernamen aller Konten — für „zuständig unbekannt“ (lib/crm/verbindungen-team.ts). null = nicht geprüft. */
+  konten?: string[] | null;
+  /** Brevo (14.11.): Kennungen der Vorlagen (nur vollständig geholt) und die gestarteten Karten „Neuer Kunde“ mit ihren Verweisen — lib/crm/verbindungen-brevo.ts. */
+  brevo?: BrevoPruefStand | null;
 }
 
 // ── Befunde ─────────────────────────────────────────────────────────────────
@@ -254,6 +260,10 @@ export const PRUEFUNGEN = {
   ...PRUEFUNGEN_TERMINE,
   // F2 N4 (29.09.): Wichtige Tage mit totem Menschen-Verweis — lib/crm/verbindungen-familie.ts.
   ...PRUEFUNGEN_FAMILIE,
+  // Team-Konten (14.11., N4): zuständig ist niemand, den es gibt — lib/crm/verbindungen-team.ts.
+  ...PRUEFUNGEN_TEAM,
+  // Brevo (14.11., „nichts ins Leere“): Mails mit gelöschter Vorlage, gestartete Gewonnen-Karten mit totem Verweis — lib/crm/verbindungen-brevo.ts.
+  ...PRUEFUNGEN_BREVO,
   // Prozesse × Fulfillment (22.10.): das Produkt zeigt auf einen Prozess der Werkstatt, den es nicht (mehr) gibt — ein neues Mandat startet dann keinen Lauf.
   'produkt-prozess-tot': { schwere: 'warnung', bereich: 'mandate', reparierbar: true, art: 'produkt', text: n => `${n} ${e(n, 'Produkt zeigt', 'Produkte zeigen')} auf einen Prozess der Werkstatt, den es nicht mehr gibt — ein neues Mandat startet dann keinen Lauf. Reparieren löst den Verweis (danach in der Produktkarte einen Ablauf wählen).` },
 } as const satisfies Record<string, Pruefung>;
@@ -632,6 +642,10 @@ export function verbindungenPruefen(b: VerbindungsBestaende): VerbindungsBefund[
   terminePruefen({ kalender: b.kalender, termine: b.termine, kontakte, aufgaben: b.aufgaben, followups: liste(crm.followups), heute: b.heute }, m.events, melde);
   // F2 N4: Wichtige Tage der Familie, deren Mensch gelöscht ist.
   familiePruefen(b.familieTage, melde);
+  // Team-Konten (14.11., N4): Zuständig an Person/Deal/Follow-up, den es im Team nicht (mehr) gibt.
+  teamZustaendigPruefen({ kontakte, chancen: liste(crm.chancen), followups: liste(crm.followups), konten: b.konten }, melde);
+  // Brevo (14.11.): Vorlage einer Mail gelöscht (Hinweis), gestartete Karte „Neuer Kunde“ mit totem Verweis.
+  brevoPruefen(b.brevo, kontakte, m, melde);
 
   // Import-Konflikte
   if (b.konflikte) {
@@ -690,7 +704,7 @@ function leadOhneDeal<L extends { status: string; chanceId?: string; sqlAm?: str
   return { ...ohne, status: 'qualifizierung' } as L;
 }
 
-export type ReparaturSpeicher = 'crm' | 'kontakte' | 'import-konflikte' | 'dateien' | 'tasks' | 'ziele' | 'meilensteine' | 'zeit' | 'kalender-bezug' | 'kalender-termine' | 'familie';
+export type ReparaturSpeicher = 'crm' | 'kontakte' | 'import-konflikte' | 'dateien' | 'tasks' | 'ziele' | 'meilensteine' | 'zeit' | 'kalender-bezug' | 'kalender-termine' | 'familie' | 'brevo-gewonnen';
 export interface Aenderung { befundId: PruefungId; speicher: ReparaturSpeicher; anzahl: number; text: string }
 
 /**
@@ -949,6 +963,15 @@ export function verbindungenReparieren(b: VerbindungsBestaende, ids: readonly st
   // F2 N4: Wichtige Tage ohne Menschen (geschrieben von der Route in `familie--<haushalt>`).
   const fam = familieReparieren(b.familieTage, will);
   aenderungen.push(...fam.aenderungen);
+  // Team-Konten (14.11., N4): unbekannte Zuständige → Verantwortliche(r) Sales (Kartei + CRM, von der Route je Speicher geschrieben).
+  const team = teamZustaendigReparieren({ kontakte: liste(kal.kontakte), chancen: liste(crm.chancen), followups: liste(crm.followups), konten: b.konten }, will);
+  if (team.aenderungen.some(a => a.speicher === 'crm')) crm = { ...crm, chancen: team.chancen, followups: team.followups };
+  aenderungen.push(...team.aenderungen);
+  const kontakteNeu = team.aenderungen.some(a => a.speicher === 'kontakte') ? team.kontakte : kal.kontakte;
 
-  return { aenderungen, bestaende: { ...b, crm, kontakte: kal.kontakte, konflikte, dateien, aufgaben, planung: planung.planung, fokus: kal.fokus, kalender: kal.kalender, familieTage: fam.familie } };
+  // Brevo (14.11.): tote Verweise gestarteter Karten „Neuer Kunde“ (geschrieben von der Route in `brevo-gewonnen--<haushalt>`) — gegen die reparierte Kartei.
+  const bre = brevoReparieren(b.brevo, { ...m, kontakte: new Set(liste(kontakteNeu).map(k => k.id)) }, will);
+  aenderungen.push(...bre.aenderungen);
+
+  return { aenderungen, bestaende: { ...b, crm, kontakte: kontakteNeu, konflikte, dateien, aufgaben, planung: planung.planung, fokus: kal.fokus, kalender: kal.kalender, familieTage: fam.familie, brevo: bre.brevo } };
 }

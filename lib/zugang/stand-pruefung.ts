@@ -27,7 +27,7 @@ const NACHFRAGE_MS = 5_000;
 export const KULANZ_MS = 5 * 60_000;
 /** Leerlauf ohne Angabe des Servers (alter Server-Stand): 12 Stunden. */
 const LEERLAUF_STANDARD_MS = 12 * 3_600_000;
-interface Stand { stand: string; ab: number; widerrufen: string[]; bis: number; geholt: number; abgelehnt: Map<string, number>; /** 2FA-Pflicht offen (05.10.) und ab wann. */ zfOffen: boolean; zfAb: number; /** Leerlauf-Ende (ms). */ leerlaufMs: number; /** Konto „nur Business“ (15.10.) — Seiten des Privat-Bereichs leiten um. */ nurBusiness: boolean }
+interface Stand { stand: string; ab: number; widerrufen: string[]; bis: number; geholt: number; abgelehnt: Map<string, number>; /** 2FA-Pflicht offen (05.10.) und ab wann. */ zfOffen: boolean; zfAb: number; /** Leerlauf-Ende (ms). */ leerlaufMs: number; /** Konto „nur Business“ (15.10.) — Seiten des Privat-Bereichs leiten um. */ nurBusiness: boolean; /** Konto „operativ“ (13.11., Team-Freigaben): Whitelist der Routen/Seiten mit diesen Modulen (lib/zugang/freigabe.ts). */ operativ: boolean; module: string[] }
 export type StandUrteil = 'gueltig' | 'ungueltig' | 'unklar';
 /** sid → letzte Anfrage (ms); TOT = wegen Leerlauf beendet. */
 const aktiv = new Map<string, number>();
@@ -44,7 +44,7 @@ async function nachfragen(req: Request, speicher: string, schluessel: string, al
   const p = (async () => {
     const r = await fetch(`${innenAdresse(req)}/api/konto/stand?speicher=${encodeURIComponent(speicher)}`, { headers: { 'x-make-key': schluessel }, cache: 'no-store' });
     if (!r.ok && r.status !== 404) throw new Error(`Stand: ${r.status}`);
-    const d = r.status === 404 ? { stand: '', ab: 0, widerrufen: [] } : ((await r.json()) as { stand?: unknown; ab?: unknown; widerrufen?: unknown; zfOffen?: unknown; zfAb?: unknown; leerlaufMin?: unknown; nurBusiness?: unknown });
+    const d = r.status === 404 ? { stand: '', ab: 0, widerrufen: [] } : ((await r.json()) as { stand?: unknown; ab?: unknown; widerrufen?: unknown; zfOffen?: unknown; zfAb?: unknown; leerlaufMin?: unknown; nurBusiness?: unknown; operativ?: unknown; module?: unknown });
     if (typeof d.stand !== 'string') throw new Error('Stand: keine Antwort');
     const neu: Stand = {
       stand: d.stand, ab: typeof d.ab === 'number' ? d.ab : 0,
@@ -53,6 +53,9 @@ async function nachfragen(req: Request, speicher: string, schluessel: string, al
       zfOffen: 'zfOffen' in d && d.zfOffen === true, zfAb: 'zfAb' in d && typeof d.zfAb === 'number' ? d.zfAb : 0,
       leerlaufMs: 'leerlaufMin' in d && typeof d.leerlaufMin === 'number' && d.leerlaufMin >= 60 ? d.leerlaufMin * 60_000 : LEERLAUF_STANDARD_MS,
       nurBusiness: 'nurBusiness' in d && d.nurBusiness === true,
+      // Team-Freigaben (13.11.): fehlt das Feld, ist das Konto nicht operativ (alter Server-Stand); Module nur bekannte Texte.
+      operativ: 'operativ' in d && d.operativ === true,
+      module: 'module' in d && Array.isArray(d.module) ? d.module.filter((x): x is string => typeof x === 'string').slice(0, 10) : [],
     };
     gemerkt.set(speicher, neu);
     return neu;
@@ -127,6 +130,15 @@ function leerlaufGueltig(req: Request, s: Sitzung, schluessel: string, jetzt: nu
 export function zweiterFaktorOffen(s: Sitzung): boolean {
   const m = gemerkt.get(s.speicher);
   return !!m && m.zfOffen && s.ausgestellt >= m.zfAb;
+}
+
+/**
+ * Konto „operativ“ (13.11., Team-Freigaben): die freigegebenen Module — oder null, wenn das Konto nicht operativ ist. Fail-closed: steht ein
+ * operatives Konto im Stand, aber ohne lesbare Module, gilt eine leere Liste (nur die Wege `immer`).
+ */
+export function operativeModule(s: Sitzung): readonly string[] | null {
+  const m = gemerkt.get(s.speicher);
+  return m?.operativ ? m.module : null;
 }
 
 /**

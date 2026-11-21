@@ -282,6 +282,8 @@ export const ROUTEN_REGISTER: Record<string, RoutenEintrag> = {
   'whoop/trennen': r('POST', 'person', 'Eigene WHOOP-Verbindung trennen: Widerruf bei WHOOP, Bestand + Spiegel weg (eigenePerson).'),
   'whoop/abgleich': r('POST', 'person', 'Eigene Werte jetzt abgleichen — nur mit Einwilligung (a) (eigenePerson).'),
   'whoop/webhook': r('POST', 'offen', 'Webhook von WHOOP — offen, aber selbst geprüft: nur mit gültiger X-WHOOP-Signature (HMAC-SHA256 über Zeitstempel + Rohkörper, Client Secret, zeitkonstant), Körper ≤ 64 KB, gedrosselt, idempotent (trace_id), nur bekannte WHOOP-Kennungen; ohne Einrichtung 404; liefert nie Daten.'),
+  'brevo/webhook': r('POST', 'offen', 'Webhook „Deal geändert“ von Brevo (Paket C, 13.11.) — offen, aber selbst geprüft: nur mit Authorization: Bearer <BREVO_WEBHOOK_TOKEN> (≥ 24 Zeichen, zeitkonstant), Körper ≤ 64 KB, gedrosselt; aus dem Körper zählt nur die Deal-Kennung (Pull-Back aus der API); ohne Einrichtung 404; liefert nie Daten.'),
+  'brevo/rueckmeldung': r('POST', 'offen', 'Rückmeldungen von Brevo zu versendeten Mails (13.11.: zugestellt, geöffnet, geklickt, Rückläufer, Spam, Abmeldung) — offen, aber selbst geprüft: nur mit Authorization: Bearer bzw. X-Make-Brevo-Token = BREVO_WEBHOOK_TOKEN (≥ 24 Zeichen, zeitkonstant), Körper ≤ 1 MB (Bündel bis 1.000), gedrosselt; ohne Einrichtung 404; handelt für niemanden, liefert nie Daten.'),
   'ernaehrung/bild': r('GET,POST,DELETE', 'haushalt', 'Gerichte-Fotos des Haushalts.'),
   'ernaehrung/rezept': r('POST', 'haushalt', 'Rezept-Agent für den Haushalt.'),
   'ernaehrung/vorschlag': r('GET,POST', 'haushalt', 'Wochen-Essensvorschlag des Haushalts.'),
@@ -337,6 +339,9 @@ export const ROUTEN_REGISTER: Record<string, RoutenEintrag> = {
   'state/stammdaten': r('GET,PATCH', 'haushalt', 'Stammdaten der Kartei (K1); seit 08.10. spät Steuer-ID/SV-Nummer/IBAN nur für die Person selbst (Server), Schreiben nur als Einzeländerung mit Stand (PATCH, Person nötig).'),
   'state/aenderungen': rm({ GET: 'haushalt', POST: 'offen' }, 'Änderungsprotokoll der Kartei; POST antwortet nur noch 405 (schreibt nichts).'),
   'team': r('GET,PATCH', 'haushalt', 'Team aus den Daten des Haushalts.'),
+  'team/crm': r('GET,POST', 'haushalt', 'Kontakte & Deals für Team-Konten (13.11. spät): nur operative Konten mit Modul „crm“ per Sitzung (sonst 403), gefiltert auf die freigegebenen Gesellschaften (lib/crm/team-sicht.ts); POST schreibt über die vorhandenen Wege, Unsichtbares → 403, kein Löschen.'),
+  'team/angebot': r('GET,POST', 'haushalt', 'Angebote & Verträge für Team-Konten (14.11.): nur operative Konten mit Modul „crm“ per Sitzung (sonst 403), Sicht lib/crm/team-angebot.ts (Gesellschaft + Kontakt/Firma der Freigabe); Katalog zum Listenpreis stellen/senden, Abweichung → 409 bis zur Freigabe; Freigaben entscheiden nur /api/crm/angebot; P5: Vertrag fertigstellen nur aus einem angenommenen Angebot ohne Abweichung bzw. mit gültiger Freigabe (sonst 409 + Glocke an die Inhaber, Art. 18 → 409), Unterschrift hochladen (multipart, ≤ 15 MB) nur in der Sicht; Dienstweg 403, bauPruefen.'),
+  'team/vorschlaege': r('GET,POST', 'inhaber', 'Team-Vorschläge (14.11., M8): „+ Person“ eines Team-Kontos traf eine vorhandene Person außerhalb seiner Freigabe — die Eingabe liegt als Vorschlag (team-vorschlaege--<haushalt>); lesen und entscheiden (anhängen · Person dem Team-Konto zuordnen · verwerfen) nur ein Inhaber per eigener Sitzung (istInhaber + personDerSitzung, Dienstweg/Team-Konten 403), bauPruefen.'),
   'netzwerken': r('GET,POST', 'haushalt', 'Netzwerken (Events, Karten) des Haushalts.'),
   'netzwerken/karten': r('GET,PATCH', 'haushalt', 'Visitenkarten je Haushalt (streng über haushaltVon; für andere nur der Inhaber).', 'haushaltVon'),
   'state/kunden': r('GET,PUT,PATCH', MT, 'Kunden der Markttraktion (Kartei-Tor).'),
@@ -346,9 +351,9 @@ export const ROUTEN_REGISTER: Record<string, RoutenEintrag> = {
   'content': r('GET,POST,DELETE', MT, 'Content-Entwürfe (Marketing); POST auch als Systemlauf.'),
   'crm/aktivitaet': r('POST', MT, 'Aktivität an einem Kontakt.'),
   'crm/anfrage': r('GET,POST', MT, 'Anfragen.'),
-  'crm/angebot': r('GET,POST', MT, 'Angebote.'),
+  'crm/angebot': r('GET,POST', MT, 'Angebote: entstehen hier (stellen = Nummer, PDF, SHA-256), versendet über Brevo per Klick (brevo-senden, Absender MAKE Innovation, genau das PDF; Dienstweg 403, Werbesperre Rückfrage, Art. 18 409).'),
   // Vertrieb › Verträge (01.11.): Bestände je Haushalt (`businessHaushaltVon`); Dienstweg stellt nie fertig, vermerkt nie „versendet“/„unterschrieben“.
-  'vertraege': r('GET,POST', 'haushalt', 'Vertrieb › Verträge: Entwürfe aus Vorlagen, fertigstellen (Nummer, PDF als Beleg), Version, Status, per Mail aus einem eigenen Business-Postfach senden, Darlehen in die Finanzen übernehmen (Rechte der Finanzplanung, private Seite nur mit Privatzugang), Karte „Darlehen“ (?darlehen=) — Haushalt des Inhabers; „nur Business“ nur Entwürfe; Dienstweg nie fertigstellen/senden/Status/Finanzen (403).'),
+  'vertraege': r('GET,POST', 'haushalt', 'Vertrieb › Verträge: Entwürfe aus Vorlagen, fertigstellen (Nummer, PDF als Beleg), Version, Status, per Mail aus einem eigenen Business-Postfach oder über Brevo (brevo-senden, Absender MAKE Innovation, genau das PDF) senden, Darlehen in die Finanzen übernehmen (Rechte der Finanzplanung, private Seite nur mit Privatzugang), Karte „Darlehen“ (?darlehen=) — Haushalt des Inhabers; „nur Business“ nur Entwürfe; Dienstweg nie fertigstellen/senden/Brevo/Status/Finanzen (403).'),
   'vertraege/vorlagen': r('GET,POST', 'haushalt', 'Unternehmen › Verträge › Vorlagen: lesen im Haushalt, schreiben nur volle Mitglieder per Sitzung (Dienstweg 403).'),
   'vertraege/vorlagen/sammel': r('POST', 'person', 'Sammel-Import von Vorlagen aus einer JSON-Datei: Vorschau schreibt nichts, Übernahme legt nur neue an (nie überschreiben, ungeprüft) — nur Inhaber oder volle Mitglieder per Sitzung (02.11., personDerSitzung + darfSteuern; Dienstweg 403).'),
   'vertraege/import': r('POST', 'haushalt', 'Import-Vorschau einer Vorlage aus DOCX/PDF/Text — liest nur, schreibt nichts; volle Mitglieder per Sitzung.'),
@@ -402,6 +407,14 @@ export const ROUTEN_REGISTER: Record<string, RoutenEintrag> = {
   'crm/signale': r('GET,POST', MT, 'Signale.'),
   'crm/stammdaten': r('GET,POST', MT, 'CRM-Stammdaten.', undefined, 'Idempotenter Nachtrag fehlender Verarbeitungen ins Verzeichnis (Art. 30) — schreibt nur, wenn ein Eintrag fehlt, nie Personendaten.'),
   'crm/suche': r('GET', MT, 'Suche.'),
+  'brevo': r('GET,POST', MT, 'Brevo-Kennzahlen (nur Summen je Tag, nie der Schlüssel) im Haushalt des Inhabers; Abgleich nur mit Person, Einstellungen und `?nur=auswahl` (Listen/Felder aus Brevo, Konten nur Speichername + Vorname) zusätzlich nur ein Inhaber per Sitzung (nurInhaber + personDerSitzung); „ausgang-erneut“ (14.11.) nur ein volles Mitglied per Sitzung (Dienstweg 403); P5: `?nur=probelauf` nur volle Mitglieder per Sitzung, „probelauf-leeren“ und die Schalter der Brevo-Änderungen nur ein Inhaber per Sitzung (Dienstweg 403).'),
+  'brevo/gewonnen': r('GET,POST', MT, '„Neuer Kunde: Projekt starten“ (Brevo Paket C, 13.11.): Karten gewonnener Brevo-Deals — serverseitig gefiltert (Inhaber/volle Mitglieder alle, „nur Business“ nur die eigenen); starten/verwerfen nur per Sitzung (Dienstweg 403), bauPruefen, Stand/409.'),
+  'brevo/vorlagen': r('GET,POST', MT, 'Mail-Vorlagen (13.11. spät): Angaben zu den transaktionalen Brevo-Vorlagen (nie Text) lesen, „Aus Brevo holen“ (Bestand brevo-vorlagen), Vorschau auf Klick als reiner Text (nie gespeichert) — nur ein volles Mitglied per Sitzung (Dienstweg 403), bauPruefen; seit 14.11. darf ein operatives Team-Konto mit Modul „crm“ die Liste LESEN (GET, für den Senden-Knopf), nie abholen/ansehen.'),
+  'brevo/senden': r('POST', MT, 'EINE Mail aus einer Brevo-Vorlage an EINEN Kontakt (13.11. spät): nur per Klick eines vollen Mitglieds per Sitzung (Dienstweg 403) bzw. seit 14.11. eines operativen Team-Kontos mit Modul „crm“ NUR an Kontakte seiner Team-CRM-Sicht (lib/brevo/team-senden.ts, fremd → 403 vor jedem Brevo-Aufruf), bauPruefen, einmalig (anfrageId); vorher Art. 18, Werbesperre, Mail-Ampel, Vorlage aktiv, „Anwalt“-Bestätigung, Stundenbudget; danach Aktivität mit Betreff + messageId (nie Text).'),
+  'brevo/newsletter/empfaenger': r('GET,POST', MT, 'Brevo als Versand (14.11.): Newsletter-Empfänger abgleichen — GET Vorschau nur in Zahlen (nie Adressen), POST legt Aufträge hinzu/herunter im Ausgang ab (gesendet im Takt); nur ein volles Mitglied im Haushalt des Inhabers per Sitzung (Dienstweg und operative Konten 403), bauPruefen.'),
+  'brevo/newsletter': r('POST', MT, 'Newsletter „Als Entwurf an Brevo“ (13.11.): legt eine Ausgabe als ENTWURF einer E-Mail-Kampagne in Brevo an bzw. aktualisiert den Entwurf; seit 14.11. mit dem Schalter „Newsletter über Brevo versenden“ auch Test-Mail (nur an die eigene Konto-Adresse), Versand-Lage (nur Zahlen) und „Jetzt versenden“ per Klick (sendNow nur Entwurf, Abgleich ≤ 24 h, bestätigte Empfängerzahl, einmalig/anfrageId) — nur ein volles Mitglied im Haushalt des Inhabers per Sitzung (Dienstweg und Konten „nur Business“/operativ 403), bauPruefen, nur mit Brevo + BREVO_SCHREIBEN + Newsletter-Liste (sonst 409).'),
+  'brevo/unzugeordnet': r('GET,POST', MT, 'Brevo-Rückmeldungen ohne Kontakt (14.11., N1): GET Haushalt des Inhabers — Adressen NUR maskiert, Zähler je Art; POST ignorieren/zuordnen (Adresse an einen Kontakt hängen, Art. 18 → 409)/anlegen (EIN Anlege-Weg) nur ein volles Mitglied per Sitzung (Dienstweg 403), bauPruefen; Lese-Protokoll „kontakte“ (nur Anzahl).'),
+  'brevo/rueckmeldung/kontakt': r('GET', MT, 'Mail-Stand eines Kontakts aus den Brevo-Rückmeldungen (13.11.) für die Akte — nur Tage und Stufen je Mail (zugestellt/geöffnet/geklickt/Rückläufer), nie Adressen, Betreff oder Links; Haushalt des Inhabers, Lese-Protokoll „kontakte“.'),
   'crm/traktion': r('GET,POST', MT, 'Kennzahlen der Traktion.', undefined, 'Idempotenter Tages-Schnappschuss der Kennzahlen (nur bei geändertem Stand).'),
   'crm/uebergabe': r('POST', MT, 'Übergabe.'),
   'crm/umzug': r('POST', MT, 'Umzug.'),
@@ -514,14 +527,45 @@ export const ROUTEN_REGISTER: Record<string, RoutenEintrag> = {
 /** Entfernte Routen (05.10.): alte 410-Wege, auf die nichts mehr zeigt — dürfen nicht wiederkommen. */
 export const ENTFERNTE_ROUTEN = ['apple-calendar/create', 'apple-calendar/termin', 'state/wochenplan',
   // Inbox 2 (06.10.): Apple-Mail per osascript, Microsoft-365-Bestand, iCloud-Eingangsdatei, alte Inbox-Status/-Triage/-Entwurf und die
-  // Gmail-Einzelwege für Nachricht/Senden/Entwurf (jetzt /api/inbox/*).
+  // Gmail-Einzelwege für Nachricht/Senden/Entwurf (jetzt unter /api/inbox).
   'apple-mail', 'apple-mail/body', 'apple-mail/draft', 'apple-mail/inhalt', 'microsoft', 'eingang', 'inbox/draft', 'inbox/triage', 'state/inbox', 'state/inbox-absender',
   'gmail/nachricht', 'gmail/senden', 'gmail/entwurf',
   // Kontakt-Vorschläge aus dem M365-Bestand (ohne Aufrufer; die Inbox schlägt „Kontakt anlegen“ je Gespräch vor).
   'netzwerk/vorschlaege',
   // Postfach → Space-Zuordnung der alten Inbox (jetzt: Bereich je Postfach im Register `postfaecher--<person>`).
   'state/spaces',
-  // WHOOP (08.10.): der gemeinsame Abgleich des Inhabers (API v1) — ersetzt durch whoop/* je Person.
+  // WHOOP (08.10.): der gemeinsame Abgleich des Inhabers (API v1) — ersetzt durch die whoop-Wege je Person.
   'whoop/sync',
   // Plattform neutral (09.10.): fester Leerstand einer M365-Quelle einer Beteiligung (seit K5 ohne Daten, ohne Aufrufer).
   'kemaris-calendar'] as const;
+
+/**
+ * Firmenfinanzen und Management (05.11., Rolle „operativ“): Routen, die ein Konto „operativ“ (lib/zugang/operativ.ts) NIE bekommt — jede
+ * Methode beginnt mit `firmenFinanzenGesperrt(req)` → `nurOperativ()` (403). Die Klasse `finanz-business` ist schon über `planZugangFuer`
+ * zu und steht hier nicht. Neue Route mit Firmenfinanzen, Steuern, Index/Cockpit, Gesellschafts-Register oder Management ohne eigene
+ * Finanz-Klasse → hier eintragen (Wächter tests/team-operativ.test.ts). Bewusst NICHT hier: Preise/Angebote, Deals, Mandate,
+ * Fulfillment, Kundenverträge, Angebots-Absender (`crm/gesellschaften`) — das ist Vertrieb (Kevin 05.11.).
+ */
+export const FIRMENFINANZ_ROUTEN = [
+  'state/finance', 'state/grundlage', 'finanzchef', 'steuern', 'business/eroeffnung', 'business', 'controlling/analyse', 'okr', 'board', 'risk',
+  'crm/liquiplan', 'gesellschaften', 'gesellschaften/unterlagen', 'gesellschaften/schild', 'gesellschaften/beschluesse', 'gesellschaften/recht',
+  'zoe/verbrauch',
+] as const;
+
+/**
+ * Inhalte (13.11., Kevin: „Das Team hat mit Inhalten nichts zu tun“): Social, Redaktion (Beiträge im CRM-Bestand), Positionierung, Newsletter-
+ * Texte. Jede Methode beginnt mit `inhalteGesperrt(req)` → `nurOhneInhalte()` (403 für operative Konten, lib/zugang/operativ.ts) — zweite
+ * Schicht hinter der Middleware-Whitelist; dafür gibt es bewusst keine Team-Freigabe. Neue Inhalts-Route → hier eintragen (Wächter
+ * tests/team-inhalte.test.ts). Nicht hier: `social/medien/[token]` (offen, handelt für niemanden), `newsletter` (öffentliche Anmeldung).
+ */
+export const INHALTE_ROUTEN = [
+  'social', 'social/community', 'social/werkstatt', 'social/instagram/rueckruf', 'social/linkedin/rueckruf',
+  'crm/marketing', 'crm/bestand', 'newsletter/intern', 'brevo/newsletter', 'brevo/newsletter/empfaenger',
+] as const;
+
+/**
+ * Team-Freigaben (13.11., Kevin): die Whitelist der Routen für OPERATIVE Konten — „Standard = verboten“. Steht hier nur zur Übersicht neben dem
+ * Register; die eine Wahrheit ist `OPERATIV_ROUTEN` in lib/zugang/freigabe.ts (die Middleware liest sie dort). Jeder Schlüssel muss im Register
+ * stehen, jede Methode dort vorkommen (Wächter tests/team-freigabe.test.ts). Eine neue Route ist für operative Konten automatisch gesperrt.
+ */
+export { OPERATIV_ROUTEN, OPERATIV_SEITEN } from './freigabe';

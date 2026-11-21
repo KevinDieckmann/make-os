@@ -21,6 +21,7 @@ import { localDay } from '@/lib/zeit';
 import { quartal } from '@/lib/gesellschaften/schild/zeit';
 import { ladeRechtStand, mappeErstellen, rechtCheckJetzt, RechtFehler } from '@/lib/recht/server';
 import { RECHT_BANNER } from '@/lib/recht/typen';
+import { firmenFinanzenGesperrt, nurOperativ } from '@/lib/zugang/operativ';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -36,6 +37,7 @@ async function zugang(req: Request): Promise<{ person: string; haushalt: string 
 }
 
 export async function GET(req: Request) {
+  if (await firmenFinanzenGesperrt(req)) return nurOperativ(); // operative Konten: keine Firmenfinanzen/kein Management (05.11.)
   const z = await zugang(req);
   if (!z) return NextResponse.json(KEIN_ZUGANG, { status: 403 });
   leseZugriff(req, 'gesellschaften'); // Lese-Protokoll (Firmen-Akte)
@@ -51,6 +53,7 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
+  if (await firmenFinanzenGesperrt(req)) return nurOperativ(); // operative Konten: keine Firmenfinanzen/kein Management (05.11.)
   const z = await zugang(req);
   if (!z) return NextResponse.json(KEIN_ZUGANG, { status: 403 });
   // Die Mappe entsteht nur per Klick einer Person (Sitzung) — nie über den Dienstweg (ZOE, Takt, Skripte).

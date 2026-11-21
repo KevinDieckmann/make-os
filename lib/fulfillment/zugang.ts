@@ -26,6 +26,27 @@ export interface FulfillmentTor {
   person: string; dienst: boolean; haushalt: string;
   /** Sieht diese Anfrage Mandate einer Privat-Arbeits-Einheit (25.10.)? Konto mit Privat-Recht und nicht `?space=business`. */
   privat: boolean;
+  /**
+   * Team-Freigaben (13.11.): ein OPERATIVES Konto sieht nur Mandate der freigegebenen Gesellschaften (`mandatFuerTor`) und nie Beträge
+   * (`teamOhneBetraege`). Fehlt = keine Einschränkung (Inhaber, Partner, volle Mitglieder — bit-gleich wie vorher).
+   */
+  team?: { gesellschaften: readonly string[] };
+}
+
+/** Satz, wenn ein Team-Konto ein Mandat einer nicht freigegebenen Gesellschaft berührt. */
+export const TEAM_NICHT_FREIGEGEBEN = 'Dieses Mandat gehört zu einer Gesellschaft, die für dein Konto nicht freigegeben ist.';
+
+/** Sieht diese Anfrage ein Mandat mit dieser Gesellschaft? Privat-Regel (`mandatInSicht`) UND — für Team-Konten — freigegebene Gesellschaft. */
+export async function mandatFuerTor(z: Pick<FulfillmentTor, 'privat' | 'team'>): Promise<(g: unknown) => boolean> {
+  const { mandatInSicht } = await import('./regeln');
+  return g => mandatInSicht(g, z.privat) && (!z.team || (typeof g === 'string' && z.team.gesellschaften.includes(g)));
+}
+
+/** Antwort für ein Team-Konto: ohne Beträge, Honorare, Rechnungen, Liquiplan, Kennzahlen und Kapazität (rein, tief). Sonst unverändert. */
+export async function teamOhneBetraege<T>(z: Pick<FulfillmentTor, 'team'>, v: T): Promise<T> {
+  if (!z.team) return v;
+  const { ohneBetraege } = await import('@/lib/zugang/freigabe');
+  return ohneBetraege(v);
 }
 
 /** Satz für Anfragen aus der Sicht Privat (eine Stelle). */
@@ -44,7 +65,14 @@ export async function fulfillmentZugang(req: Request, opt: { schreiben?: boolean
   if (opt.inhaber && !(await darfSteuern(z.person))) return NextResponse.json({ ok: false, fehler: NUR_STEUERN }, { status: 403 });
   const { kontoSicht } = await import('@/lib/zugang/konto-sicht-server');
   const privat = !!(await kontoSicht(z.person))?.privat && sichtDerAnfrage(req) !== 'business';
-  return { ...z, haushalt: await fulfillmentHaushalt(), privat };
+  // Team-Freigaben (13.11.): ein operatives Konto ohne Modul „fulfillment“ bekommt nichts (zweite Schicht hinter der Middleware).
+  const { freigabeFuer } = await import('@/lib/zugang/freigabe-server');
+  const f = z.dienst ? null : await freigabeFuer(z.person);
+  if (f && !f.module.includes('fulfillment')) {
+    const { NICHT_FREIGEGEBEN } = await import('@/lib/zugang/freigabe');
+    return NextResponse.json({ ok: false, fehler: NICHT_FREIGEGEBEN, nichtFreigegeben: true }, { status: 403 });
+  }
+  return { ...z, haushalt: await fulfillmentHaushalt(), privat, ...(f ? { team: { gesellschaften: f.gesellschaften } } : {}) };
 }
 
 /** Satz, wenn ein Konto „nur Business“ bzw. die Business-Sicht ein Mandat einer Privat-Arbeits-Einheit ändern will (ein Satz, überall gleich). */
@@ -53,8 +81,19 @@ export const NICHT_IN_DIESER_SICHT = 'Dieses Mandat gehört zum Privat-Bereich �
  * Ein Mandat außerhalb der Sicht der Anfrage (25.10.)? Gehört es zu einer Privat-Arbeits-Einheit und darf die Anfrage kein Privat sehen (`tor.privat`), kommt die
  * Antwort: Lesen 404 (derselbe Satz wie „gibt es nicht“ — die Existenz bleibt verborgen), Schreiben 403. Sonst null (unbekannte Mandate entscheidet die Route).
  */
-export async function mandatAusserSicht(z: Pick<FulfillmentTor, 'privat'>, mandatId: unknown, art: 'lesen' | 'schreiben'): Promise<NextResponse | null> {
-  if (z.privat || typeof mandatId !== 'string' || !mandatId) return null;
+export async function mandatAusserSicht(z: Pick<FulfillmentTor, 'privat' | 'team'>, mandatId: unknown, art: 'lesen' | 'schreiben'): Promise<NextResponse | null> {
+  if (typeof mandatId !== 'string' || !mandatId) return null;
+  // Team-Freigaben (13.11.): ein Mandat außerhalb der freigegebenen Gesellschaften — lesen 404, schreiben 403 (unbekannte: wie gehabt die Route).
+  if (z.team) {
+    const { ladeCrm } = await import('@/lib/crm/speicher');
+    const m = (await ladeCrm()).mandate.find(x => x.id === mandatId);
+    if (m && !(typeof m.gesellschaft === 'string' && z.team.gesellschaften.includes(m.gesellschaft))) {
+      return art === 'lesen'
+        ? NextResponse.json({ ok: false, fehler: 'Dieses Mandat gibt es nicht (mehr).' }, { status: 404 })
+        : NextResponse.json({ ok: false, fehler: TEAM_NICHT_FREIGEGEBEN }, { status: 403 });
+    }
+  }
+  if (z.privat) return null;
   const [{ ladeCrm }, { istPrivatArbeitsMandat }] = await Promise.all([import('@/lib/crm/speicher'), import('./regeln')]);
   const m = (await ladeCrm()).mandate.find(x => x.id === mandatId);
   if (!m || !istPrivatArbeitsMandat(m.gesellschaft)) return null;

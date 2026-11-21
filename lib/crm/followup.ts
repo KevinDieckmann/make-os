@@ -178,8 +178,8 @@ export function keineWerbung(f: Pick<FollowUp, 'art' | 'bezug'> & Partial<Pick<F
   if (f.anlass || f.art === 'termin') return true;
   if (f.bezug?.art === 'chance' || f.bezug?.art === 'mandat') return true;
   const id = f.id ?? '';
-  // fu-kr-/fu-kb- Antwort/Rückläufer einer Kampagnen-Mail, fu-kw- Willkommens-Mail, fu-vtr- Vertrag (Unterschrift nachfassen).
-  if (/^fu-(kr|kb|kw|vtr)-/.test(id)) return true;
+  // fu-kr-/fu-kb- Antwort/Rückläufer einer Kampagnen-Mail, fu-kw- Willkommens-Mail, fu-vtr- Vertrag (Unterschrift nachfassen), fu-bb- Beleg-Mail kam nicht an.
+  if (/^fu-(kr|kb|kw|vtr|bb)-/.test(id)) return true;
   // Anfrage von vorher (lib/crm/anfragen.ts — `ANFRAGE_FOLLOWUP`/`ANFRAGE_PRUEFEN` in marketing.ts; hier als Text, marketing.ts zöge den halben CRM-Baum
   // nach). Nur für Follow-ups von VOR dem Feld (`ANLASS_SEIT`) — sonst machte ein frei geschriebener Text eine Ansprache zur „Antwort“.
   return !!f.text && (!f.angelegt || f.angelegt < ANLASS_SEIT) && (f.text.startsWith('Anfrage beantworten') || f.text.startsWith('Anfrage prüfen'));

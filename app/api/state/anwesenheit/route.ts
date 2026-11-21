@@ -18,6 +18,7 @@ import { personAus, nameVon } from '@/lib/zoe/raum';
 import { istSpace } from '@/lib/make-one/space-regeln';
 import { zeitSchluessel } from '@/lib/zeitmessung/bereich';
 import { verbucheAnwesenheit } from '@/lib/zeitmessung/speicher';
+import { kontoSicht } from '@/lib/zugang/konto-sicht-server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -35,11 +36,21 @@ function aktive(f: Datei | null, jetzt: number) {
     .map(e => ({ ...e, name: nameVon(e.person), seitSek: Math.round((jetzt - Date.parse(e.at)) / 1000) }));
 }
 
+/**
+ * Prüfung 14.11.: ein operatives Team-Konto darf seinen Ping senden (lib/zugang/freigabe.ts), aber nicht lesen, wer wo ist — Pfade samt Abfrage
+ * verraten Kontakte, Deals, Bereiche. Serverseitig: es bekommt nur den eigenen Eintrag. Unlesbare Konto-Sicht → wie operativ (fail-closed).
+ */
+async function sichtFuer(person: string, liste: ReturnType<typeof aktive>) {
+  let operativ: boolean;
+  try { operativ = !!(await kontoSicht(person))?.operativ; } catch { operativ = true; }
+  return operativ ? liste.filter(e => e.person === person) : liste;
+}
+
 export async function GET(req: Request) {
   if (!(await imHaushaltDesInhabers(req))) return nurHaushalt();
   const ich = personAus(req);
   const f = await loadJson<Datei>('anwesenheit');
-  return NextResponse.json({ aktiv: aktive(f, Date.now()), ich }, { headers: { 'Cache-Control': 'no-store' } });
+  return NextResponse.json({ aktiv: await sichtFuer(ich, aktive(f, Date.now())), ich }, { headers: { 'Cache-Control': 'no-store' } });
 }
 
 export async function POST(req: Request) {
@@ -68,5 +79,5 @@ export async function POST(req: Request) {
   const { schluessel } = zeitSchluessel(pfad.split('?')[0], suche || (pfad.includes('?') ? `?${pfad.split('?')[1]}` : ''), istSpace(body.space) ? body.space : null);
   await verbucheAnwesenheit(person, new Date(jetzt).toISOString(), schluessel).catch(() => {});
   // Tempo (27.09.): wer da ist, kommt gleich mit zurück — der Browser spart sich den zweiten Aufruf.
-  return NextResponse.json({ ok: true, aktiv: aktive(neu, jetzt), ich: person }, { headers: { 'Cache-Control': 'no-store' } });
+  return NextResponse.json({ ok: true, aktiv: await sichtFuer(person, aktive(neu, jetzt)), ich: person }, { headers: { 'Cache-Control': 'no-store' } });
 }

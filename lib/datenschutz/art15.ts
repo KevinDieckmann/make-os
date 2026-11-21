@@ -19,7 +19,7 @@ import { empfaengerAuskunft, garantieText, rolleText, verantwortlicherAuskunft, 
 export type AuskunftArt = 'kontakt' | 'konto';
 
 /** Verarbeitungen (Verzeichnis-Kennungen), die jede KONTO-Person betreffen können. */
-export const KONTO_VERARBEITUNGEN = ['vv-konten', 'vv-aufgaben-zeit', 'vv-kapazitaet', 'vv-gesundheit', 'vv-whoop', 'vv-familie', 'vv-finanzen', 'vv-zoe', 'vv-ki', 'vv-ki-anbieter', 'vv-telegram', 'vv-brain', 'vv-kalender-google', 'vv-kalender-icloud', 'vv-email-google', 'vv-email-imap', 'vv-email-kunden', 'vv-whatsapp', 'vv-zoe-whatsapp', 'vv-mac-m365', 'vv-bauplan', 'vv-medien', 'vv-sicherungen'] as const;
+export const KONTO_VERARBEITUNGEN = ['vv-konten', 'vv-aufgaben-zeit', 'vv-kapazitaet', 'vv-gesundheit', 'vv-whoop', 'vv-familie', 'vv-finanzen', 'vv-zoe', 'vv-ki', 'vv-ki-anbieter', 'vv-telegram', 'vv-brain', 'vv-kalender-google', 'vv-kalender-icloud', 'vv-email-google', 'vv-email-imap', 'vv-email-kunden', 'vv-whatsapp', 'vv-zoe-whatsapp', 'vv-brevo', 'vv-mac-m365', 'vv-bauplan', 'vv-medien', 'vv-sicherungen'] as const;
 /** Verarbeitungen, die jede Person der Kartei betreffen. */
 export const KONTAKT_IMMER = ['vv-kontakte', 'vv-vertrieb', 'vv-zoe', 'vv-ki', 'vv-sicherungen'] as const;
 /** Weitere Verarbeitungen je Bereich, in dem die Auskunft Daten der Person gefunden hat (`kontaktBereiche`). */
@@ -40,6 +40,8 @@ export const KONTAKT_JE_BEREICH: Readonly<Record<string, readonly string[]>> = {
   kontaktformular: ['vv-kontaktformular'],
   // Bausteine bestellen (31.10.): eine Bestellung über die Website (lib/bausteine/server.ts `bestellungenAuskunft`).
   bausteine: ['vv-bausteine'],
+  // Brevo (13.11., Paket C/E): Karte „Neuer Kunde“ bzw. Auftrag im Ausgang MAKE OS → Brevo nennt die Person; Rückmeldungen (Webhook) zu ihren Mails.
+  brevo: ['vv-brevo', 'vv-brevo-rueckmeldungen', 'vv-brevo-leads'],
 };
 
 const gefuellt = (v: unknown): boolean => Array.isArray(v) ? v.length > 0 : v && typeof v === 'object' ? Object.keys(v as object).length > 0 : !!v;
@@ -61,6 +63,7 @@ export function kontaktBereiche(a: Record<string, unknown>): string[] {
   if (/gmail|inbox|mail|m365|postfach/.test(weitere)) b.add('postfach');
   if (/whatsapp/.test(weitere)) b.add('whatsapp');
   if (/(^| )check-sitzungen( |$)/.test(weitere)) b.add('check');
+  if (/(^| )brevo-(ausgang( |$)|probelauf( |$)|gewonnen--|rueckmeldung)/.test(weitere)) b.add('brevo');
   if (/(^| )angebot-formular--/.test(weitere)) b.add('formular');
   if (/(^| )social-(community|werkstatt)--/.test(weitere)) b.add('social');
   if (gefuellt(a.aufgaben)) b.add('aufgaben');

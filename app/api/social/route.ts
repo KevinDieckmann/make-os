@@ -15,6 +15,7 @@
 //         (Personenmarke nur die Person selbst) · 'probe-verbinden' (nur Demo/Tests) · 'trennen' { verbindungId }.
 // Veröffentlicht wird von hier aus nichts — das macht allein der Takt (lib/social/veroeffentlichen-server.ts) nach den Leitplanken.
 
+import { inhalteGesperrt, nurOhneInhalte } from '@/lib/zugang/operativ';
 import { NextResponse } from 'next/server';
 import { jsonBegrenzt, jsonZuGross } from '@/lib/zugang/json-grenze';
 import { imHaushaltDesInhabers, nurHaushalt } from '@/lib/zugang/tor';
@@ -44,6 +45,7 @@ const NUR_SITZUNG = () => NextResponse.json({ ok: false, fehler: 'Social ändert
 const fehlerAntwort = (status: number, fehler: string, extra: Record<string, unknown> = {}) => NextResponse.json({ ok: false, fehler, ...extra }, { status });
 
 export async function GET(req: Request) {
+  if (await inhalteGesperrt(req)) return nurOhneInhalte();
   const zugang = await imHaushaltDesInhabers(req);
   if (!zugang) return nurHaushalt();
   const q = new URL(req.url).searchParams;
@@ -54,6 +56,7 @@ export async function GET(req: Request) {
 }
 
 export async function PATCH(req: Request) {
+  if (await inhalteGesperrt(req)) return nurOhneInhalte();
   const zugang = await imHaushaltDesInhabers(req);
   if (!zugang) return nurHaushalt();
   if (zugang.dienst) return NUR_SITZUNG();
@@ -67,6 +70,7 @@ export async function PATCH(req: Request) {
 }
 
 export async function POST(req: Request) {
+  if (await inhalteGesperrt(req)) return nurOhneInhalte();
   const zugang = await imHaushaltDesInhabers(req);
   if (!zugang) return nurHaushalt();
   if (zugang.dienst) return NUR_SITZUNG();

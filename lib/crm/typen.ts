@@ -541,8 +541,32 @@ export interface Angebot {
    * in der Inbox (lib/inbox/senden-server.ts `bezug`). Der alte Stand verwirft das Feld beim nächsten Schreiben — die Mail-Aktivität am Kontakt bleibt.
    */
   versendet?: { am: string; ueber: string; von: string }[];
+  /**
+   * Versand über Brevo (14.11., optional, additiv — nur der Server, lib/brevo/beleg-senden.ts): zuletzt gesendet bzw. „unklar“ (Brevo antwortete
+   * nicht eindeutig — ein zweiter Klick sendet erst mit „trotzdem“). Eine neue Version beginnt ohne. Der alte Stand verwirft das Feld beim Schreiben.
+   */
+  versand?: { brevo?: import('@/lib/brevo/beleg').BelegBrevoStand };
+  /**
+   * Freigabe einer Abweichung (14.11., Team-Konten — optional, additiv, NUR der Server, lib/crm/team-angebot.ts): ein Team-Konto stellt nur Katalog-
+   * Positionen zum Listenpreis; Rabatt, eigener Preis, freie Position oder geänderte Basis brauchen vorher „ja“ der Inhaber bzw. eines vollen Mitglieds.
+   * `fingerabdruck` = SHA-256 der Positionen + Zahlungsbedingungen zum Zeitpunkt der Anfrage — eine spätere Änderung macht die Freigabe ungültig.
+   * Bleibt nach dem Stellen als Nachweis stehen. Der alte Stand verwirft das Feld beim nächsten Speichern des Entwurfs (dann: neu anfragen).
+   */
+  freigabe?: AngebotFreigabe;
   geaendert: string;
   geaendertVon?: string;
+}
+
+/** Freigabe einer Abweichung eines Team-Angebots (14.11.). `abweichungen` = Sätze ohne Beträge. */
+export interface AngebotFreigabe {
+  angefragtVon: string;
+  am: string;
+  abweichungen: string[];
+  fingerabdruck: string;
+  entschiedenVon?: string;
+  entschiedenAm?: string;
+  ergebnis?: 'ja' | 'nein';
+  grund?: string;
 }
 
 /** Zahlungsweg eines Kunden (28.09., Reiter „Umsatz“). */
@@ -617,6 +641,9 @@ export interface Firma {
    * Der alte Stand verwirft das Feld beim nächsten Speichern der Firma — die PDFs behalten die gedruckte Nummer.
    */
   kundennummer?: string;
+  /** Kennung der Firma in Brevo (13.11., Brevo Paket C — optional, additiv): gesetzt beim „Projekt starten“ aus einem gewonnenen Deal (lib/brevo/gewonnen-server.ts),
+   *  nur die Kennung, nie weitere Brevo-Felder. Der alte Stand verwirft sie beim nächsten Speichern der Firma (nur der Rückverweis geht verloren). */
+  brevoId?: string;
   // ── Betrieb als Ziel (01.11., Welle A „Firmen als Ziel“, lib/crm/betrieb.ts) — alles optional, additiv ──
   /** Anschrift des Betriebs — Teil des Dubletten-Schlüssels: gleicher Name an anderer Adresse = anderer Betrieb. */
   adresse?: import('./betrieb').FirmaAdresse;
@@ -867,6 +894,21 @@ export interface Beitrag {
 }
 /** Freigabe zwischen Kevin und Malin: Wer schreibt, bittet die Stimme um ihr Okay. */
 export interface Freigabe { status: 'offen' | 'ok' | 'aenderung'; an: string; von?: string; am?: string; notiz?: string }
+/** Kennzahlen einer in Brevo versendeten Ausgabe (14.11.) — nur Zahlen, gelesen im Takt (lib/brevo/newsletter-versand-server.ts). */
+export interface NewsletterKennzahlen { zugestellt: number; geoeffnet: number; geklickt: number; abmeldungen: number; ruecklaeufer: number }
+/** Brevo-Bezug einer Ausgabe — setzt NUR der Server (lib/brevo/newsletter-server.ts, newsletter-versand-server.ts). */
+export interface NewsletterBrevo {
+  kampagneId: number; am: string;
+  /** Fingerabdruck von Betreff + Text beim letzten Übertragen (14.11.) — „Jetzt versenden“ nur, wenn er zur Ausgabe passt. */
+  stand?: string;
+  /** Per Klick über Brevo versendet (14.11.): wann und an wie viele (Zahl der Liste in Brevo beim Bestätigen). */
+  versendetAm?: string; empfaenger?: number;
+  /** Kennzahlen aus Brevo und wann zuletzt gelesen. */
+  kennzahlen?: NewsletterKennzahlen; kennzahlenAm?: string;
+  /** 14.11. (M5): „Jetzt versenden“ ohne klare Antwort (Zeitüberschreitung/5xx) — wann und mit welcher bestätigten Zahl. Solange gesetzt, sendet
+   *  MAKE OS nie erneut; der Takt (bzw. der nächste Klick) fragt Brevo, ob die Kampagne raus ist (dann `versendetAm`) oder Entwurf blieb (dann weg). */
+  unklar?: { am: string; empfaenger: number };
+}
 export interface NewsletterAusgabe {
   id: string; titel: string; datum?: string; status: 'entwurf' | 'bereit' | 'versendet';
   inhalt: string; beitragIds: string[];
@@ -877,6 +919,11 @@ export interface NewsletterAusgabe {
   /** Wer es bearbeitet: Team-Kürzel (kevin, malin) oder „beide“ — fehlt es, gilt die/der Verantwortliche der Welt (lib/crm/team.ts). */
   zustaendig?: string;
   freigabe?: Freigabe;
+  /**
+   * Als Entwurf an Brevo (13.11., optional — lib/brevo/newsletter-server.ts): Kennung der E-Mail-Kampagne, die MAKE OS dort als ENTWURF angelegt hat,
+   * und wann zuletzt übertragen. Setzt NUR der Server (der Bestand-Weg übernimmt immer den gespeicherten Wert); versendet wird nur in Brevo.
+   */
+  brevoEntwurf?: NewsletterBrevo;
   /** Archiv (04.10., optional — lib/crm/ablage.ts): archiviert am (ISO, Server-Zeit) — aus der Liste ausgeblendet, zurückholbar. */
   archiviertAm?: string;
   /** Papierkorb (04.10., optional — lib/crm/ablage.ts): gelöscht am (ISO, Server-Zeit) — für alle Leser unsichtbar, 30 Tage wiederherstellbar. */

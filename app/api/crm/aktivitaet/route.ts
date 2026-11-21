@@ -105,7 +105,7 @@ async function notizAktion(req: Request, b: { aktion: NotizAktion; id?: string; 
 
 export async function POST(req: Request) {
   if (!(await imHaushaltDesInhabers(req))) return NextResponse.json({ ok: false, fehler: 'Nur im Haushalt des Inhabers.' }, { status: 403 });
-  let b: { id?: string; art?: string; text?: string; stufe?: string; wiedervorlage?: string; von?: 'zoe'; ergebnis?: string; notiz?: Record<string, unknown>; naechster?: { text?: string; datum?: string }; bezug?: string; wann?: string; ort?: string; anlass?: string; aktion?: string; anker?: string; stand?: string; vorschlagId?: string; followupId?: string; aufgabeId?: string };
+  let b: { id?: string; art?: string; text?: string; stufe?: string; wiedervorlage?: string; von?: 'zoe'; ergebnis?: string; notiz?: Record<string, unknown>; naechster?: { text?: string; datum?: string }; bezug?: string; wann?: string; ort?: string; anlass?: string; aktion?: string; anker?: string; stand?: string; vorschlagId?: string; followupId?: string; aufgabeId?: string; kontaktSchrittLassen?: boolean };
   try { b = await jsonBegrenzt(req); } catch (e) { return jsonZuGross(e) ?? NextResponse.json({ error: 'Kein gültiges JSON.' }, { status: 400 }); }
   if (b.aktion === 'aendern' || b.aktion === 'loeschen') return notizAktion(req, { ...b, aktion: b.aktion });
   if (b.aktion !== undefined) return NextResponse.json({ ok: false, fehler: 'aktion ist aendern oder loeschen.' }, { status: 400 });
@@ -178,6 +178,12 @@ export async function POST(req: Request) {
     if (fuNochmalAm && !wunschWv && !naechster) neu = { ...neu, wiedervorlage: alt.wiedervorlage && alt.wiedervorlage > heute ? alt.wiedervorlage : undefined };
     if (naechster) neu = { ...neu, naechsterSchritt: naechster };
     else if (!geplant && erg && alt.naechsterSchritt && alt.naechsterSchritt.datum <= heute && (erg === 'gespraech' || erg === 'termin')) neu = { ...neu, naechsterSchritt: undefined };
+    // Team-Konto an einem GETEILTEN Kontakt (14.11., app/api/team/crm): nächster Schritt und Wiedervorlage am Kontakt gehören der ganzen Beziehung —
+    // sie bleiben, wie sie waren (das Team-Konto bekommt stattdessen ein eigenes Follow-up). Schränkt nur ein; jedes Konto darf es mitschicken.
+    if (b.kontaktSchrittLassen === true) {
+      const { naechsterSchritt: _n, wiedervorlage: _w, ...rest } = neu;
+      neu = { ...rest, ...(alt.naechsterSchritt ? { naechsterSchritt: alt.naechsterSchritt } : {}), ...(alt.wiedervorlage ? { wiedervorlage: alt.wiedervorlage } : {}) } as Kontakt;
+    }
     if (folge?.werbesperre) neu = { ...neu, werbesperre: { seit: heute, grund: text || 'Widerspruch im Gespräch' }, wiedervorlage: undefined, naechsterSchritt: undefined };
     ergebnis = neu;
     f.kontakte[i] = neu;

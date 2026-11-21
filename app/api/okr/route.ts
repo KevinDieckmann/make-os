@@ -17,6 +17,7 @@ import { modellSchranke } from '@/lib/zugang/umfang';
 import { kiAus } from '@/lib/datenschutz/ki-lauf';
 import { nordsternSatz } from '@/lib/planung/nordstern';
 import { runwaySatz } from '@/lib/finanzen/runway';
+import { firmenFinanzenGesperrt, nurOperativ } from '@/lib/zugang/operativ';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -24,6 +25,7 @@ export const dynamic = 'force-dynamic';
 interface TaskLite { title?: string; status?: string; priority?: string; description?: string; }
 
 export async function POST(req: Request) {
+  if (await firmenFinanzenGesperrt(req)) return nurOperativ(); // operative Konten: keine Firmenfinanzen/kein Management (05.11.)
   if (!(await imHaushaltOderSystemlauf(req))) return nurHaushalt();
   const schranke = modellSchranke(req); if (schranke) return schranke;
   let payload: { finance?: FinanceState; tasks?: TaskLite[] };

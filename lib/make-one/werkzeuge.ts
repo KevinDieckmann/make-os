@@ -45,6 +45,7 @@ import { WEG } from '@/lib/wege';
 import { prozesseAusAdresse } from '@/lib/prozesse/adresse';
 import { ansichtVorgabe, type ProzessAnsicht } from '@/lib/prozesse/typen';
 import { HUB_MENUE, hubOrtFuer, mandateLink, mandateOrt, MANDATE_PFAD, type HubPunkt, type HubOrtId } from '@/lib/crm/adresse';
+import { hubPunktUnterBrevo, BREVO_MARKETING_NAME, BREVO_MARKETING_TITEL, BREVO_MARKETING_ZIEL } from '@/lib/brevo/sicht';
 import { FULFILLMENT_PFAD, FULFILLMENT_BEREICHE, fulfillmentAusAdresse, type FulfillmentBereich } from '@/lib/fulfillment/adresse';
 import { LAGE_REITER, AKTE_REITER, UNTERNEHMEN_FILTER, MIT_WAHL, unternehmenOrt } from '@/lib/gesellschaften/schild/adresse';
 import type { SchildReiter } from '@/lib/gesellschaften/schild/ampel';
@@ -61,7 +62,9 @@ import type { SpaceId } from './space-regeln';
  * Adresse sagt (`?space=` gewinnt, sonst die Seite, sonst Business); `nurBusiness` = ein Konto „nur Business“ (der Server liefert ihm nichts Privates — das
  * Menü zeigt ihm, was es benutzen kann). `listen` = die Einträge, die die Seite zur Laufzeit abgelegt hat (Punkte mit `liste`); ohne: keine solchen Punkte.
  */
-export interface WerkzeugKontext { pfad: string; q: URLSearchParams; handy: boolean; space: SpaceId; nurBusiness: boolean; listen?: WerkzeugListen }
+export interface WerkzeugKontext { pfad: string; q: URLSearchParams; handy: boolean; space: SpaceId; nurBusiness: boolean; listen?: WerkzeugListen;
+  /** Brevo führt das CRM (Paket B, 13.11.: Schalter `crmQuelle`, vom Server über GET /api/brevo?nur=quelle) — die Markttraktion zeigt dann nur Überblick und Events. */
+  crmBrevo?: boolean }
 
 /**
  * Ein Eintrag einer Liste, die eine Seite zur Laufzeit liefert (Bereiche der Inbox, Spaces der Aufgaben) — nur Kennung, Name und Merkmale für die Regel
@@ -81,6 +84,10 @@ export interface WerkzeugListe {
 export interface WerkzeugPunkt {
   id: string;
   label: string;
+  /** Name je Lage (z. B. Markttraktion › „Inhalte & Social“ unter Brevo) — ohne Regel `label`. */
+  labelIn?: (k: WerkzeugKontext) => string;
+  /** Tooltip je Lage — ohne Regel `titel`. */
+  titelIn?: (k: WerkzeugKontext) => string;
   icon: LucideIcon;
   /** Ziel über `WEG` — darf die Lage der Adresse lesen (z. B. den offenen Prozess). */
   href?: (k: WerkzeugKontext) => string;
@@ -124,6 +131,8 @@ export interface WerkzeugAutomation {
   aktiv: (k: WerkzeugKontext) => boolean;
   /** Unter welcher Überschrift der Punkt steht (z. B. „Steuerung“); ohne: am Ende der Unterpunkte. */
   gruppe?: string;
+  /** Steht der Punkt da? Ohne Angabe: immer (bzw. je Space nach `spaces`). */
+  sichtbar?: (k: WerkzeugKontext) => boolean;
 }
 /** Name und Symbol des Standard-Unterpunkts — überall gleich. */
 export const AUTOMATION_LABEL = 'Automationen & Head';
@@ -155,6 +164,8 @@ export interface Werkzeug {
    * nicht (403) — die Leiste zeigt ihm das Menü des Werkzeugs gar nicht erst.
    */
   nurVolleMitglieder?: true;
+  /** Firmenfinanzen (05.11.): nicht für ein Konto „operativ“ — wie sein Leistenpunkt (`firmenFinanzen` in ./spaces.ts). */
+  firmenFinanzen?: true;
   /**
    * Das Werkzeug bringt eine eigene linke Spalte mit (Kalender): breit steht sie in der Leiste unter dem Menü (EINE Spalte — nie zwei linke Spalten nebeneinander,
    * components/os/werkzeug/spalte.tsx), die Leiste wird dafür breiter; schmal und mit eingeklappter Leiste legt die Seite sie selbst hin.
@@ -244,8 +255,16 @@ export const PROZESSE_WERKZEUG: Werkzeug = {
 // Auswertung, „Automationen & Head“), Fuß Stammdaten. Welcher Punkt leuchtet, sagt NUR `hubOrtFuer` (auch auf der eigenen Seite Netzwerken). Die dritte
 // Ebene (Board · Liste, Fällig · Woche …) bleibt als Reiter in der Seite — darum keine `unter`. Keine Aktionen: jeder Punkt ist eine Adresse.
 const hubAn = (k: WerkzeugKontext): HubOrtId | null => hubOrtFuer(k.pfad, k.q.toString());
+// Unter Brevo (Paket B, 13.11.) stehen nur Überblick, Marketing (als „Inhalte & Social“, Start Social) und Events da (`hubPunktUnterBrevo`);
+// ohne Schalter jeder Punkt wie bisher.
 const hubPunkt = (p: HubPunkt, gruppe: string | null): WerkzeugPunkt => ({
   id: p.id, label: p.name, icon: HUB_SYMBOLE[p.symbol], titel: p.titel, href: () => p.ziel, aktiv: k => hubAn(k) === p.id, ...(gruppe ? { gruppe } : {}),
+  ...(hubPunktUnterBrevo(p.id) ? {} : { sichtbar: (k: WerkzeugKontext) => !k.crmBrevo }),
+  ...(p.id === 'marketing' ? {
+    labelIn: (k: WerkzeugKontext) => (k.crmBrevo ? BREVO_MARKETING_NAME : p.name),
+    titelIn: (k: WerkzeugKontext) => (k.crmBrevo ? BREVO_MARKETING_TITEL : p.titel),
+    href: (k: WerkzeugKontext) => (k.crmBrevo ? BREVO_MARKETING_ZIEL : p.ziel),
+  } : {}),
 });
 const hubAutomation = HUB_MENUE.automation;
 
@@ -267,6 +286,7 @@ export const MARKTTRAKTION_WERKZEUG: Werkzeug = {
     href: () => hubAutomation.ziel,
     aktiv: k => hubAn(k) === hubAutomation.id,
     gruppe: HUB_MENUE.gruppen.find(g => g.id === hubAutomation.gruppe)?.titel ?? undefined,
+    sichtbar: k => !k.crmBrevo,
   },
 };
 
@@ -384,6 +404,7 @@ const FINANZ_PUNKTE: readonly WerkzeugPunkt[] = (['business', 'privat'] as const
 
 export const FINANZEN_WERKZEUG: Werkzeug = {
   id: 'finanzen',
+  firmenFinanzen: true,
   name: 'Finanzen',
   icon: Wallet,
   spaces: ['privat', 'business'],
@@ -722,15 +743,17 @@ export function werkzeugFuer(pfad: string, suche = ''): Werkzeug | null {
 export const werkzeugVonHref = (href: string): Werkzeug | null => { const g = geteilt(href); return werkzeugFuer(g.pfad, g.suche); };
 
 /** Der Kontext einer Adresse — `space` ohne Angabe wie die Wahl im Kopf (`?space=` gewinnt, sonst die Seite, sonst Business). */
-export function werkzeugKontext(pfad: string, suche = '', handy = false, o: { space?: SpaceId; nurBusiness?: boolean; listen?: WerkzeugListen } = {}): WerkzeugKontext {
+export function werkzeugKontext(pfad: string, suche = '', handy = false, o: { space?: SpaceId; nurBusiness?: boolean; listen?: WerkzeugListen; crmBrevo?: boolean } = {}): WerkzeugKontext {
   const nurBusiness = !!o.nurBusiness;
   return {
     pfad, q: new URLSearchParams(suche.startsWith('?') ? suche.slice(1) : suche), handy,
     space: nurBusiness ? 'business' : o.space ?? wahlVon(pfad, suche, SPACE_VORGABE), nurBusiness, ...(o.listen ? { listen: o.listen } : {}),
+    ...(o.crmBrevo ? { crmBrevo: true } : {}),
   };
 }
 /** Steht das Werkzeug für dieses Konto da? (Ein Werkzeug `nurVolleMitglieder` nicht für ein Konto „nur Business“ — wie sein Leistenpunkt.) */
-export const werkzeugFuerKonto = (w: Werkzeug | null, nurBusiness: boolean | null | undefined): Werkzeug | null => (w && !(nurBusiness && w.nurVolleMitglieder) ? w : null);
+export const werkzeugFuerKonto = (w: Werkzeug | null, nurBusiness: boolean | null | undefined, operativ: boolean | null | undefined = false): Werkzeug | null =>
+  (w && !(nurBusiness && w.nurVolleMitglieder) && !(operativ && w.firmenFinanzen) ? w : null);
 
 /** Ein Unterpunkt, aufgelöst für die Anzeige: Ziel bzw. Aktion, leuchtet ja/nein, die sichtbaren Kinder, die Überschrift der Gruppe. */
 export interface PunktAnsicht {
@@ -744,7 +767,7 @@ export interface PunktAnsicht {
   zahl?: number;
 }
 const aufloesen = (p: WerkzeugPunkt, k: WerkzeugKontext, tiefe: number): PunktAnsicht => ({
-  id: p.id, label: p.label, icon: p.icon, titel: p.titel ?? p.label, ...(p.gruppe ? { gruppe: p.gruppe } : {}), ...(p.wechselt ? { wechselt: p.wechselt } : {}),
+  id: p.id, label: p.labelIn?.(k) ?? p.label, icon: p.icon, titel: p.titelIn?.(k) ?? p.titel ?? p.labelIn?.(k) ?? p.label, ...(p.gruppe ? { gruppe: p.gruppe } : {}), ...(p.wechselt ? { wechselt: p.wechselt } : {}),
   href: p.href ? p.href(k) : null, aktion: p.aktion ?? null, an: !!p.aktiv?.(k),
   // Höchstens zwei Ebenen: Kinder der Kinder fallen weg (die Konfiguration darf sie gar nicht erst tragen).
   unter: tiefe === 0 ? (p.unter ?? []).filter(u => u.sichtbar?.(k) ?? true).flatMap(u => aufloesenAlle(u, k, 1)) : [],
@@ -768,13 +791,13 @@ export function automationPunkt(w: Werkzeug): WerkzeugPunkt | null {
   const a = alle[0];
   // Nur eine Fassung für alle Spaces: wie bisher. Je Space eine: der Punkt steht nur, wo es eine gibt (in Privat nur, wo es einen Head gibt).
   if (alle.length === 1 && !a.spaces) {
-    return { id: 'automationen', label: AUTOMATION_LABEL, icon: AUTOMATION_ICON, titel: AUTOMATION_TITEL, href: a.href, aktiv: a.aktiv, ...(a.gruppe ? { gruppe: a.gruppe } : {}) };
+    return { id: 'automationen', label: AUTOMATION_LABEL, icon: AUTOMATION_ICON, titel: AUTOMATION_TITEL, href: a.href, aktiv: a.aktiv, ...(a.gruppe ? { gruppe: a.gruppe } : {}), ...(a.sichtbar ? { sichtbar: a.sichtbar } : {}) };
   }
   return {
     id: 'automationen', label: AUTOMATION_LABEL, icon: AUTOMATION_ICON, titel: AUTOMATION_TITEL, ...(a.gruppe ? { gruppe: a.gruppe } : {}),
     href: k => (automationVon(w, k.space) ?? a).href(k),
     aktiv: k => !!automationVon(w, k.space)?.aktiv(k),
-    sichtbar: k => !!automationVon(w, k.space),
+    sichtbar: k => !!automationVon(w, k.space) && (automationVon(w, k.space)?.sichtbar?.(k) ?? true),
   };
 }
 /** Die Unterpunkte samt „Automationen & Head“ (in seiner Gruppe bzw. am Ende). */

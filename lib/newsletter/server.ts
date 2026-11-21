@@ -111,7 +111,8 @@ export async function anmeldungVerarbeiten(eingabe: { email: string; vorname: st
     const i = bestand.anmeldungen.findIndex(a => a.email === email && !a.bestaetigt);
     const alt = i >= 0 ? bestand.anmeldungen[i] : undefined;
     if (!alt && bestand.anmeldungen.length >= ANMELDUNGEN_MAX) { lauf.ergebnis = 'voll'; return bestand; }
-    const { tokenHash: _t, gueltigBis: _g, gesperrt: _s, versandFehler: _v, crm: _c, ...basis } = alt ?? ({} as Partial<NewsletterAnmeldung>);
+    // Eine neue Anmeldung schickt eine NEUE Bestätigungsmail — Spur und Rückläufer der alten (`mailBrevo`, `mailZurueck`) gelten dann nicht mehr.
+    const { tokenHash: _t, gueltigBis: _g, gesperrt: _s, versandFehler: _v, crm: _c, mailBrevo: _mb, mailZurueck: _mz, mailUnklar: _mu, ...basis } = alt ?? ({} as Partial<NewsletterAnmeldung>);
     const kopf = { ...basis, id: alt?.id ?? neueKennung('nl'), email, ...(vorname ? { vorname } : alt?.vorname ? { vorname: alt.vorname } : {}), ...(themen ? { themen } : alt?.themen ? { themen: alt.themen } : {}), angemeldet: jetztIso, wortlaut: b.wortlaut, fassung: b.fassung };
     let neu: NewsletterAnmeldung;
     if (gesperrt) {
@@ -130,7 +131,10 @@ export async function anmeldungVerarbeiten(eingabe: { email: string; vorname: st
   });
   if (!lauf.token || !lauf.ziel) return lauf.ergebnis;
   const { bestaetigungsmailSenden } = await import('./versand');
-  return (await bestaetigungsmailSenden(lauf.ziel, lauf.token, b)).ok ? 'gesendet' : 'versandFehler';
+  // Prüfung 14.11.: „unklar“ (Brevo antwortete nicht eindeutig) ist KEIN Versandfehler — sonst holten der Website-Eingang und der Morgenlauf
+  // die Mail mit neuem Link nach (doppelt). Die Anmeldung trägt `mailUnklar` zum Prüfen.
+  const r = await bestaetigungsmailSenden(lauf.ziel, lauf.token, b);
+  return r.ok || r.unklar ? 'gesendet' : 'versandFehler';
 }
 
 // ── Bestätigen ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -206,6 +210,12 @@ export async function insCrm(a: NewsletterAnmeldung, jetzt = new Date()): Promis
     if (aus === 'eingeschraenkt') return abgelehnt('Verarbeitung eingeschränkt (Art. 18) — nichts übernommen.');
     if (aus === 'werbesperre') return abgelehnt('Werbesperre — keine Einwilligung angelegt; bitte am Kontakt klären.');
     if (aus === 'weg' || !id) return { status: 'fehler', am, grund: 'Der Kontakt ließ sich nicht finden oder anlegen.' };
+    // Brevo Paket E (13.11.): Auftrag im Ausgang (kein Netz, wirft nie) — die Newsletter-Liste nur mit dieser Einwilligung (Double-Opt-in mit Nachweis),
+    // geprüft beim Senden (`hatVolleNewsletterEinwilligung`).
+    const { brevoEingangVormerken } = await import('@/lib/brevo/ausgang-server');
+    await brevoEingangVormerken({ kontaktId: id, formular: 'newsletter', quelle: 'newsletter', kennung: a.id });
+    // Homepage-Leads (15.11.): „Newsletter bestätigt“ mit den Opt-in-Feldern — eigener Schalter, sonst Probelauf; die Liste nur mit dieser Einwilligung.
+    await import('@/lib/brevo/lead-quellen').then(m => m.leadAusNewsletter({ kontaktId: id!, anmeldungId: a.id, ...(a.bestaetigt ? { bestaetigt: a.bestaetigt } : {}) })).catch(() => undefined);
     return { status: 'ok', am, kontaktId: id };
   } catch (x) {
     return { status: 'fehler', am, grund: String((x as Error)?.message ?? x).slice(0, 200) };

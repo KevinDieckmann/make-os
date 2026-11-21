@@ -18,6 +18,7 @@ import { karteiZugang, haushaltDesInhabers, KARTEI_GESPERRT } from '@/lib/zugang
 import { etagAus, unveraendert, jsonAntwort } from '@/lib/http/json-antwort';
 import { teamSpeicherName, teamStand, kontenDesHaushalts, saeubereTeamEintrag, deaktivierungStempeln, type TeamDatei } from '@/lib/make-one/team-speicher';
 import { kurzAus, KONTO_PRAEFIX, type TeamEintrag } from '@/lib/make-one/team-typen';
+import { freigabeFuer } from '@/lib/zugang/freigabe-server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -38,10 +39,16 @@ export async function GET(req: Request) {
   const z = await zugang(req);
   if (z instanceof Response) return z;
   const name = teamSpeicherName(z.haushalt);
-  const etag = etagAus('team1', await speicherStand([name, 'konten']), z.haushalt);
+  const etag = etagAus('team1', await speicherStand([name, 'konten']), z.haushalt, z.person);
   const nichts = unveraendert(req, etag);
   if (nichts) return nichts;
   const s = await teamStand(z.haushalt);
+  // Team-Freigaben (13.11.): ein operatives Konto bekommt nur, was es für „Zuständig“ braucht — Name, Kurzwort, Rolle, Farbe, aktiv; keine Mail,
+  // kein Bereich, keine Stände (schreiben darf es das Team ohnehin nicht).
+  if (await freigabeFuer(z.person)) {
+    const team = s.team.filter(p => p.aktiv).map(p => ({ id: p.id, name: p.name, kurz: p.kurz, rolle: p.rolle, aktiv: p.aktiv, quelle: p.quelle, kreis: p.kreis, ...(p.farbe ? { farbe: p.farbe } : {}) }));
+    return jsonAntwort(req, { ok: true, team, ausDaten: s.ausDaten }, etag);
+  }
   return jsonAntwort(req, { ok: true, ...s }, etag);
 }
 

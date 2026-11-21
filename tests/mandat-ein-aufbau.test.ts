@@ -38,6 +38,7 @@ const ERLAUBT: Record<string, string> = {
   'lib/brain/app-spiegel.ts': 'kein CRM-Bestand — der Brain-Spiegel sammelt Mandate zum Schreiben der Markdown-Seiten',
   'lib/crm/mandat-automatik-server.ts': 'Angebot angenommen → Mandat automatisch (29.10., Kreislauf): baut über `mandatAusDeal` (lib/crm/mandat-aus-deal.ts), mit Rückgängig',
   'lib/crm/verbindungen.ts': 'Reparatur der Verbindungsprüfung — schreibt die vorhandene Liste zurück, legt nichts an',
+  'lib/brevo/gewonnen-server.ts': 'Deal in Brevo gewonnen → „Projekt starten“: es gibt keinen MAKE-Deal, darum `mandatEntwurf` wie „+ Mandat“ ohne Deal (feste Kennung, Absichtsprotokoll)',
 };
 const MUSTER = [
   /mandate:\s*\[\s*\.\.\.\s*\w+\.mandate\s*,/, // anhängen in einer CRM-Sperre

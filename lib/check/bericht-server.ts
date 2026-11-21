@@ -6,6 +6,7 @@
 // „gesperrt“ (Art. 18, Werbesperre, Sperrliste) nie. Versand über den Website-Absender (lib/oeffentlich/website-post.ts — dort die Begründung der
 // eng gefassten Ausnahme von Eiserner Regel 3); Text nur aus lib/check/bericht.ts.
 
+import { localDay } from '@/lib/zeit';
 import { vorlageVon } from './katalog';
 import { ergebnisAnsicht } from './ergebnis';
 import { gespraechSatz } from './zoe-texte';
@@ -69,7 +70,15 @@ export async function berichtSenden(id: string, jetzt = new Date()): Promise<Che
       verantwortlich: lage.verantwortlich, datenschutzLink: lage.datenschutzLink,
     });
     const r = await websiteMailSenden({ an: s.kontakt.email, ...(vorname ? { vorname } : {}), betreff: mail.betreff, text: mail.text, art: 'bericht', lage }, jetzt);
-    if (r.ok) return await vermerken('gesendet', { ueber: r.ueber });
+    if (r.ok) {
+      // Brevo Paket E (13.11.): Ereignis „Ergebnis verschickt“ — nur Check-Art, Tag und Link-Typ (nie Antworten, Ergebnis oder Beträge); nur mit
+      // Kontakt in der Kartei und nicht für eine unbestätigte Adresse. Kein Netz hier, wirft nie.
+      if (s.crm?.status === 'ok' && s.crm.kontaktId && !s.crm.unbestaetigt) {
+        const { brevoEreignisVormerken } = await import('@/lib/brevo/ausgang-server');
+        await brevoEreignisVormerken({ kontaktId: s.crm.kontaktId, ereignis: 'check_ergebnis_versendet', formular: 'check', quelle: 'check-bericht', kennung: s.id, merkmale: { check_art: s.vorlage, datum: localDay(jetzt), link_typ: 'bericht' } });
+      }
+      return await vermerken('gesendet', { ueber: r.ueber });
+    }
     if (r.grund === 'eingeschraenkt' || r.grund === 'werbesperre' || r.grund === 'sperrliste') return await vermerken('gesperrt', { grund: r.text });
     if (r.grund === 'grenze') return await vermerken('grenze', { grund: r.text });
     if (r.grund === 'aus') return await vermerken('ohneAbsender', { grund: r.text });

@@ -85,6 +85,8 @@ export async function POST(req: Request) {
   void import('@/lib/crm/kampagnen-motor').then(m => m.motorImTakt()).catch(() => {});
   // WHOOP je Person (08.10.): Abgleich stündlich (mit Webhooks alle 6 h) — nie blockierend, Fehler als eine Zeile `[whoop] …`.
   void whoopJobsImTakt().catch(() => {});
+  // Brevo (13.11., Paket A): Kennzahlen stündlich holen (nur Summen) — ohne Schlüssel nichts, nie blockierend, Fehler als eine Zeile `[brevo] …`.
+  void import('@/lib/brevo/takt').then(m => m.brevoJobsImTakt()).catch(() => {});
   // Social (27.10., „voll automatisiert“): veröffentlichen, was die Leitplanken erlauben (nur mit Verbindung), Redaktions-Agent alle 6 h
   // (6–22 Uhr, nur Kanäle mit eingeschaltetem Agenten), Zahlen einmal am Tag — nie blockierend (lib/social/takt.ts).
   void import('@/lib/social/takt').then(m => m.socialJobsImTakt()).catch(() => {});

@@ -40,9 +40,9 @@ export const GELESEN_IDS_MAX = 2000;
 
 export const PERSON_OK = /^[a-z0-9-]{1,40}$/;
 const BEZUG_ID_OK = /^[A-Za-z0-9_-]{1,80}$/;
-const BEZUG_ARTEN: readonly unknown[] = ['aufgabe', 'buchung', 'buchung-termin', 'netzwerken', 'kunden-link', 'prozess'];
+const BEZUG_ARTEN: readonly unknown[] = ['aufgabe', 'buchung', 'buchung-termin', 'buchung-bestaetigung', 'netzwerken', 'kunden-link', 'prozess', 'team'];
 export const MELDUNG_ID_OK = /^[A-Za-z0-9:_.-]{1,160}$/;
-export const ARTEN: readonly MeldungArt[] = ['zuweisung', 'kommentar', 'erwaehnung', 'faellig', 'ueberfaellig', 'zoe', 'buchung', 'kalender', 'netzwerken', 'sicherheit', 'vertrag', 'postfach', 'verbindung', 'agenten', 'medien', 'gesundheit', 'produkte', 'prozess', 'angebot'];
+export const ARTEN: readonly MeldungArt[] = ['zuweisung', 'kommentar', 'erwaehnung', 'faellig', 'ueberfaellig', 'zoe', 'buchung', 'kalender', 'netzwerken', 'sicherheit', 'vertrag', 'postfach', 'verbindung', 'agenten', 'medien', 'gesundheit', 'produkte', 'prozess', 'angebot', 'team'];
 
 /** Gespeicherte Arten: die fünf der Schnittstelle + die Sammelmeldung der Grenze. */
 export type GespeicherteArt = MeldungArt | 'sammel';
@@ -380,7 +380,7 @@ function kurzSchluessel(s: string): string {
  * Arten, die immer Business sind (Markttraktion, Netzwerken, Buchungsseiten, Verträge der Gesellschaften; Paket 4c: `medien` — Freigaben fürs Marketing
  * und KI-Videos aus dem Agenten-Bereich, beides nur im Business).
  */
-export const BUSINESS_ARTEN: ReadonlySet<string> = new Set(['netzwerken', 'vertrag', 'buchung', 'followup', 'nachbereiten', 'danke', 'medien', 'produkte', 'prozess', 'angebot', 'kampagne']);
+export const BUSINESS_ARTEN: ReadonlySet<string> = new Set(['netzwerken', 'vertrag', 'buchung', 'followup', 'nachbereiten', 'danke', 'medien', 'produkte', 'prozess', 'angebot', 'kampagne', 'team']);
 
 /**
  * Ist eine Meldung Business? Arten aus `BUSINESS_ARTEN`, Buchungs-Bezüge, abgeleitete Business-Fristen (`business`) und alles mit
@@ -391,7 +391,7 @@ export function istBusinessMeldung(m: Pick<Meldung, 'art' | 'bezug' | 'business'
   if (m.art === 'sammel' || m.art === 'businessfrei') return false;
   if (BUSINESS_ARTEN.has(m.art)) return true;
   if (m.business) return true;
-  if (m.bezug?.art === 'buchung' || m.bezug?.art === 'buchung-termin' || m.bezug?.art === 'netzwerken') return true;
+  if (m.bezug?.art === 'buchung' || m.bezug?.art === 'buchung-termin' || m.bezug?.art === 'buchung-bestaetigung' || m.bezug?.art === 'netzwerken') return true;
   if (m.bezug?.art === 'aufgabe') return bereichVonAufgabe(m.bezug.id) === 'business';
   return false;
 }
@@ -543,4 +543,17 @@ export function vorZeit(am: string, jetzt: number): string {
   if (tage < 7) return `vor ${tage} Tagen`;
   const d = new Date(t);
   return `am ${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.`;
+}
+
+/**
+ * Team-Freigaben (13.11.): die Glocke eines operativen Kontos zeigt NUR Meldungen zu Aufgaben, die es sehen darf, und Sicherheits-Meldungen zum
+ * eigenen Konto. Alles andere (Termine, Fristen, Follow-ups, Geburtstage, Buchungen, Kampagnen, Sammelmeldungen …) fällt weg — rein, wird in der
+ * Route nach jeder Sicht angewandt. Seit 14.11. (Prüfung) POSITIV gefiltert: `frei` = die Aufgaben, die es gibt UND die für die Person frei sind
+ * (Aufgaben-Sicht der Person) — eine Meldung zu einer gelöschten oder unbekannten Aufgabe zeigt nichts mehr (Titel in der Meldung!).
+ */
+export const TEAM_MELDUNG_ARTEN: readonly string[] = ['zuweisung', 'kommentar', 'erwaehnung', 'faellig', 'ueberfaellig', 'sicherheit'];
+export function nurTeamMeldungen(s: MeldungenSicht, frei: ReadonlySet<string>): MeldungenSicht {
+  const meldungen = s.meldungen.filter(m => TEAM_MELDUNG_ARTEN.includes(m.art)
+    && (m.art === 'sicherheit' ? !m.bezug : m.bezug?.art === 'aufgabe' && frei.has(m.bezug.id)));
+  return { ...s, meldungen, ungelesen: ungelesenZahl(meldungen) };
 }

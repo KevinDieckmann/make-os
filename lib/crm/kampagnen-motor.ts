@@ -136,6 +136,28 @@ export async function eigenesRisiko(): Promise<{ seit: string; von: string } | n
 // ── Ziel lesen ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const ungueltigHash = (email: string) => createHash('sha256').update(`make-os-kampagne-ungueltig|${email.trim().toLowerCase()}`).digest('base64url');
+/**
+ * Adressen in die eigene „ungültig“-Liste aufnehmen bzw. daraus freigeben (14.11.): Fingerabdrücke, nie die Adresse. Aufnehmen: Brevo-Rückläufer an einer
+ * Adresse ohne Kontakt (z. B. die Adresse einer Firma — Firmen-Kampagnen nehmen sie dann nicht mehr). Freigeben: „Adresse geprüft, wieder freigeben“ in der
+ * Akte bzw. eine erneute Zustellung. Protokoll nur Feldname `ungueltig` (nie Werte). Ohne Änderung wird nichts geschrieben. → Anzahl der Änderungen.
+ */
+export async function ungueltigAendern(o: { hinzu?: readonly string[]; weg?: readonly string[]; h?: string; wer?: Wer }): Promise<number> {
+  const hinzu = new Set((o.hinzu ?? []).filter(Boolean).map(ungueltigHash));
+  const weg = new Set((o.weg ?? []).filter(Boolean).map(ungueltigHash));
+  for (const x of hinzu) weg.delete(x);
+  if (!hinzu.size && !weg.size) return 0;
+  const vorher = await ladePost(o.h);
+  const da = new Set(vorher.ungueltig);
+  const n = [...hinzu].filter(x => !da.has(x)).length + [...weg].filter(x => da.has(x)).length;
+  if (!n) return 0;
+  await aenderePost(b => ({ ...b, ungueltig: Array.from(new Set([...b.ungueltig.filter(x => !weg.has(x)), ...hinzu])) }), {
+    h: o.h, wer: o.wer,
+    felder: (a, b) => (JSON.stringify(a.ungueltig) === JSON.stringify(b.ungueltig) ? [] : [{ id: 'ungueltig', felder: ['ungueltig'], op: 'geaendert' as const }]),
+  });
+  return n;
+}
+/** Steht die Adresse in der eigenen „ungültig“-Liste? (nur der Bestand, ohne die Brevo-Vermerke an Kontakten) */
+export const ungueltigEnthaelt = (post: Pick<PostBestand, 'ungueltig'>, adresse: string): boolean => post.ungueltig.includes(ungueltigHash(adresse));
 type FundKurz = { id: string; name: string; gebiet?: string; bewertung?: { gruende: string[] }; vorschau?: unknown; firmaId?: string; kontaktId?: string; leitfaden?: string; kampagneId?: string; angeschrieben?: boolean };
 
 export interface ZielLage {
@@ -173,7 +195,19 @@ async function kontextLaden(ungueltig: readonly string[], jetzt: Date): Promise<
     const { anrufLeitfaden } = await import('@/lib/funde/entwurf');
     funde = (await ladeFunde()).funde.filter(f => f.firmaId || f.kontaktId).map(f => ({ id: f.id, name: f.name, gebiet: f.gebiet, bewertung: f.bewertung, vorschau: f.vorschau, firmaId: f.firmaId, kontaktId: f.kontaktId, leitfaden: anrufLeitfaden(f), kampagneId: f.kampagneId, angeschrieben: !!(f.gesendet || f.post) }));
   } catch { /* ohne Funde: {{befund}}/{{bezirk}} bleiben leer → Entwurf mit Fehler */ }
-  return { crm, kontakte, sperrliste, funde, ungueltig: new Set(ungueltig), heute: localDay(jetzt) };
+  return { crm, kontakte, sperrliste, funde, ungueltig: ungueltigMitRuecklaeufern(ungueltig, kontakte), heute: localDay(jetzt) };
+}
+
+/**
+ * Die EINE Menge „Adresse ungültig“ des Motors: eigene Rückläufer (Fingerabdrücke im Bestand, aus dem Postfach-Rückfluss) UND Brevo-Rückläufer
+ * (14.11.: `Kontakt.mailUnzustellbar`, nur vom Server aus dem Brevo-Webhook gesetzt — lib/brevo/rueckmeldung-server.ts). Die Brevo-Seite wird bei
+ * jedem Lauf frisch aus der Kartei abgeleitet und nie in den Bestand geschrieben: wird wieder zugestellt, fällt der Vermerk am Kontakt weg und
+ * die Adresse gilt hier sofort wieder. Danach wirkt dieselbe Regel wie bisher (Mail-Schritt übersprungen, Versand gesperrt).
+ */
+export function ungueltigMitRuecklaeufern(ungueltig: readonly string[], kontakte: readonly Pick<Kontakt, 'mailUnzustellbar'>[]): Set<string> {
+  const s = new Set(ungueltig);
+  for (const k of kontakte) for (const u of k?.mailUnzustellbar ?? []) if (u && typeof u.adresse === 'string' && u.adresse) s.add(ungueltigHash(u.adresse));
+  return s;
 }
 
 /** Wie ein Ziel heute dasteht (rein auf dem Kontext). */

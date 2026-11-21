@@ -13,6 +13,7 @@ import { FARBE as C, LEUCHT, TYP } from '@/lib/make-one/design';
 import { WEG } from '@/lib/wege';
 import { useCrm } from '../crm/daten';
 import { Gross, Hinweis, useGemerkt } from './bausteine';
+import { BREVO_LINK } from '@/lib/brevo/traktion';
 import { Seite, Knopf, Segmente, FlussKarte } from '../ui';
 import { EventModus, EventWahlFenster, type EventWahl } from './EventModus';
 import { Erfassen } from './Erfassen';
@@ -107,6 +108,7 @@ function Warteschlange({ warte, offline, api, ich, heute }: { warte: ReturnType<
                 {e.status === 'fehler' && <span style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}><Gross ton="haupt" onClick={() => void warte.erneut(e.id)} kleinerAbstand>Erneut versuchen</Gross><Gross onClick={() => void warte.verwerfen(e.id)} kleinerAbstand>Verwerfen</Gross></span>}
                 <OhneTerminKnopf e={e} onOhneTermin={x => void warte.ohneTermin(x)} />
                 {e.eventFehler && <Gross onClick={() => setAnderes(e)} kleinerAbstand>Anderes Event wählen</Gross>}
+                {e.brevo && <Gross href={BREVO_LINK} kleinerAbstand>Brevo öffnen</Gross>}
               </li>
             ))}
           </ul>

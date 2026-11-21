@@ -12,6 +12,7 @@ import { googleKonfiguriert } from '@/lib/google/verbindung';
 import { icloudInGebrauch } from '@/lib/kalender/icloud-person';
 import { whatsappEingerichtet } from '@/lib/whatsapp/konfig';
 import { whoopKonfiguriert } from '@/lib/whoop/konfig';
+import { brevoKonfiguriert } from '@/lib/brevo/konfig';
 import { zoeWhatsappEingerichtet } from '@/lib/zoe-whatsapp/konfig';
 import { LOESCHFRISTEN_SPEICHER, SICHERUNG_SATZ, fristText, fristenWirksam, type LoeschfristenBestand } from '@/lib/crm/loeschfristen';
 import { empfaengerWirksam, verantwortlicherWirksam } from './einrichtung';
@@ -25,7 +26,7 @@ export async function auskunftAngaben(art: AuskunftArt, o: { bereiche?: readonly
   try { einrichtung = await ladeEinrichtung(); } catch { /* „fehlt“ steht dann in der Auskunft */ }
   const crm = await ladeCrm();
   const betreiber = await istBetreiberInstanz();
-  const verarbeitungen = verzeichnisVervollstaendigen(crm.verarbeitungen, jetzt, { betreiber, google: googleKonfiguriert(), icloud: await icloudInGebrauch(), whatsapp: whatsappEingerichtet(), whoop: whoopKonfiguriert(), zoeWhatsapp: zoeWhatsappEingerichtet(), zuliefererAus: !(await zuliefererAktiv()), check: (await (await import('@/lib/check/speicher')).ladeCheckEinstellungen()).aktiv, social: await (await import('@/lib/social/anbieter')).socialEingerichtet(), newsletter: await (await import('@/lib/newsletter/server')).newsletterEingerichtet(), kontaktformular: await (await import('@/lib/kontaktformular/server')).kontaktformularEingerichtet(), unterlagen: await (await import('@/lib/unterlagen/server')).unterlagenEingerichtet(), bausteine: await (await import('@/lib/bausteine/server')).bausteineEingerichtet() }).liste;
+  const verarbeitungen = verzeichnisVervollstaendigen(crm.verarbeitungen, jetzt, { betreiber, google: googleKonfiguriert(), icloud: await icloudInGebrauch(), whatsapp: whatsappEingerichtet(), whoop: whoopKonfiguriert(), brevo: brevoKonfiguriert(), zoeWhatsapp: zoeWhatsappEingerichtet(), zuliefererAus: !(await zuliefererAktiv()), check: (await (await import('@/lib/check/speicher')).ladeCheckEinstellungen()).aktiv, social: await (await import('@/lib/social/anbieter')).socialEingerichtet(), newsletter: await (await import('@/lib/newsletter/server')).newsletterEingerichtet(), kontaktformular: await (await import('@/lib/kontaktformular/server')).kontaktformularEingerichtet(), unterlagen: await (await import('@/lib/unterlagen/server')).unterlagenEingerichtet(), bausteine: await (await import('@/lib/bausteine/server')).bausteineEingerichtet() }).liste;
   const fristen = fristenWirksam(((await loadJson<LoeschfristenBestand>(LOESCHFRISTEN_SPEICHER).catch(() => null)) ?? {}).fristen);
   const lf = (id: Parameters<typeof fristText>[0], bereich: string, satz: (t: string) => string) => ({ bereich, frist: satz(fristText(id, fristen[id])) });
   const kontaktFristen = art === 'kontakt' ? [

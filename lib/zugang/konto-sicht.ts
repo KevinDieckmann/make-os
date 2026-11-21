@@ -8,6 +8,7 @@
 //   volles Mitglied (Haushalt, ohne Recht)  ja           ja       ja         nein          ja               ja
 //   Haupt-Inhaber ohne Haushalt-Eintrag     ja           ja       ja         nein          nein             nein
 //   `finanzRecht: 'business'` (Partner)     ja           nein     ja         ja            nein             nein
+//   „operativ“ (business + `operativ`)      ja           nein     ja         ja            nein             nein   + firmenFinanzen nein
 //   Testkunde / fremder Haushalt            nein         nein     nein       (Recht)       nein             nein
 //
 // Begriffe:
@@ -19,6 +20,10 @@
 //     mit dem Haushalt der Inhaber am Konto (ist es nach `imHaushalt` immer — eigenes Feld, damit die Regel lesbar bleibt).
 //   · `nurBusiness` — das Konto trägt `finanzRecht: 'business'`. Wer ausgeblendet wird, entscheidet NUR dieses Feld (`privatAusblenden`):
 //     Konten außerhalb des Haushalts kommen an den Toren der Routen gar nicht vorbei — hier keine zweite Torprüfung, kein Verhaltenswechsel.
+//   · `operativ` / `firmenFinanzen` (05.11.) — ein Konto „operativ“ ist ein Konto „nur Business“ (alle Privat-Sperren gelten unverändert)
+//     OHNE Firmenfinanzen und Management: `firmenFinanzen` nein → Finanz-Routen, Business-Index, Head of Finance, Gesellschafts-Register 403
+//     (Tor `firmenFinanzenGesperrt`, lib/zugang/operativ.ts; Wächter tests/team-operativ.test.ts). `operativ` ohne `finanzRecht: 'business'`
+//     zählt nicht (nie ein volles Mitglied ohne Finanzen — der Inhaber setzt beides zusammen).
 //   · `bereiche` — die Bereiche, die das Konto im Haushalt sieht (leer außerhalb).
 // Systemläufe ohne Person haben KEINE Konto-Sicht (`null`) — sie filtern wie bisher selbst (z. B. „nur ich“ nie).
 // Wächter: tests/konto-sicht.test.ts („Sicht Business bekommt nichts aus Privat“), tests/messlatte-malin.test.ts (Partner).
@@ -47,6 +52,10 @@ export interface KontoSicht {
   business: boolean;
   /** Konto „nur Business“ (`finanzRecht: 'business'`). */
   nurBusiness: boolean;
+  /** Konto „operativ“: nur Business UND ohne Firmenfinanzen/Management (05.11.). */
+  operativ: boolean;
+  /** Darf Firmenfinanzen und Management sehen (im Haushalt und nicht „operativ“). */
+  firmenFinanzen: boolean;
   /** Bereiche, die das Konto im Haushalt sieht. */
   bereiche: readonly KontoBereich[];
   /** Volles Mitglied (Haushalt eingetragen, ohne `finanzRecht: 'business'`) — Bestände je Haushalt, Privat-Heads. */
@@ -65,6 +74,7 @@ const KEINE_GESUNDHEIT = { verarbeiten: false, ki: false } as const;
 export function kontoSichtAus(st: InhaberStand, person: string, gesundheit: { verarbeiten: boolean; ki: boolean } = KEINE_GESUNDHEIT): KontoSicht {
   const k = PERSON.test(person) ? st.konten.find(x => x.speicher === person) : undefined;
   const nurBusiness = k?.finanzRecht === 'business';
+  const operativ = nurBusiness && k?.operativ === true;
   const haushalt = k?.haushalt && HAUSHALT.test(k.haushalt) ? k.haushalt : null;
   const imHaushalt = !!k && imHaushaltDerInhaber(st, person);
   const privat = imHaushalt && !nurBusiness;
@@ -80,6 +90,8 @@ export function kontoSichtAus(st: InhaberStand, person: string, gesundheit: { ve
     privat,
     business: imHaushalt,
     nurBusiness,
+    operativ,
+    firmenFinanzen: imHaushalt && !operativ,
     bereiche: imHaushalt ? (privat ? ['privat', 'business'] : ['business']) : [],
     vollesMitglied,
     privatFinanzen: vollesMitglied && !!inhaberHaushalt && haushalt === inhaberHaushalt,
@@ -92,6 +104,15 @@ export function kontoSichtAus(st: InhaberStand, person: string, gesundheit: { ve
  * Suche, Agenten-Angebot): genau die Konten „nur Business“. `null` = Systemlauf ohne Person → nichts ausblenden (wie bisher).
  */
 export const privatAusblenden = (k: Pick<KontoSicht, 'nurBusiness'> | null | undefined): boolean => !!k?.nurBusiness;
+
+/**
+ * Sind Firmenfinanzen und Management für dieses Konto gesperrt („operativ“, 05.11.)? EINE Regel für alle Tore und Leser.
+ * `null` = Systemlauf ohne Person → nicht gesperrt (die Läufe filtern selbst).
+ */
+export const firmenFinanzenAus = (k: Pick<KontoSicht, 'operativ'> | null | undefined): boolean => !!k?.operativ;
+
+/** Der eine Satz, wenn ein operatives Konto Firmenfinanzen/Management anfragt (403). */
+export const NUR_OPERATIV = 'Dieses Konto arbeitet operativ — Firmenfinanzen und Management sieht es nicht. Nichts gelesen, nichts gespeichert.';
 
 /** Darf das Konto diesen Bereich sehen? Ohne Konto-Sicht (Systemlauf) ja — die Leser filtern dort selbst. */
 export function bereichErlaubt(k: Pick<KontoSicht, 'nurBusiness'> | null | undefined, bereich: KontoBereich | null | undefined): boolean {

@@ -22,6 +22,7 @@ import { anrechnungBestand, mandatLiquiplanEintragen } from '@/lib/crm/mandat-au
 import { kontoSicht } from '@/lib/zugang/konto-sicht-server';
 import { privatAusblenden } from '@/lib/zugang/konto-sicht';
 import { bereichVonFirma, bereichVonGesellschaft } from '@/lib/einheiten';
+import { firmenFinanzenGesperrt, nurOperativ } from '@/lib/zugang/operativ';
 
 // 31.10. (Kreislauf-Rest): Mandate der Selbstständigkeit (Privat) stehen mit ihren Posten im Liquiplan — ein Konto „nur Business“ bekommt sie hier
 // NIE (serverseitig, nicht nur ausgeblendet): weder das Mandat noch seine Posten noch freie Posten einer Privat-Firma; Schreiben darauf → 403.
@@ -35,6 +36,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: Request) {
+  if (await firmenFinanzenGesperrt(req)) return nurOperativ(); // operative Konten: keine Firmenfinanzen/kein Management (05.11.)
   const z = await imHaushaltDesInhabers(req);
   if (!z) return NextResponse.json({ ok: false, fehler: 'Nur im Haushalt des Inhabers.' }, { status: 403 });
   const heute = localDay();
@@ -59,6 +61,7 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
+  if (await firmenFinanzenGesperrt(req)) return nurOperativ(); // operative Konten: keine Firmenfinanzen/kein Management (05.11.)
   const z = await imHaushaltDesInhabers(req);
   if (!z) return NextResponse.json({ ok: false, fehler: 'Nur im Haushalt des Inhabers.' }, { status: 403 });
   let b: { mandatId?: string; aktion?: string; postenId?: string };

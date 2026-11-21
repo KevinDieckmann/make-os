@@ -15,6 +15,7 @@ import { bauPruefen } from '@/lib/bau/pruefen';
 import { jsonBegrenzt, jsonZuGross } from '@/lib/zugang/json-grenze';
 import { werAus } from '@/lib/store/aenderungsprotokoll';
 import { WebFehler, bereicheVon, euroInCent, mitStand, opsAus, startwerteOps, type ProduktKurz } from '@/lib/website/regeln';
+import { websiteTeam } from '@/lib/zugang/freigabe-server';
 import { WebKonfliktFehler, eventQuellen, ladeWebsiteInhalt, startwerteLesen, websiteAendern, websiteMedien } from '@/lib/website/server';
 
 export const runtime = 'nodejs';
@@ -49,14 +50,18 @@ async function hilfen() {
 export async function GET(req: Request) {
   const z = await imHaushaltDesInhabers(req);
   if (!z) return nurHaushalt();
+  const team = await websiteTeam(req);
+  if (team instanceof Response) return team;
   const teil = new URL(req.url).searchParams.get('teil') ?? 'inhalt';
+  // Team-Konten (14.11., Prüfung): nichts aus der Kartei — keine Website-Zahlen (rechnen über Kontakte), Eingänge ohne Personendaten/Akte-Links.
   if (teil === 'ueberblick') {
     const { wegeLage, websiteZahlen } = await import('@/lib/website/lage-server');
-    const [wege, zahlen] = await Promise.all([wegeLage(), websiteZahlen()]);
+    const [wege, zahlen] = await Promise.all([wegeLage(), team ? Promise.resolve([]) : websiteZahlen()]);
     return NextResponse.json({ ok: true, wege, zahlen }, OHNE);
   }
   if (teil === 'eingaenge') {
     const { websiteEingaenge } = await import('@/lib/website/lage-server');
+    if (team) return NextResponse.json({ ok: true, eingaenge: await websiteEingaenge(undefined, undefined, { team: true }) }, OHNE);
     const { leseZugriff } = await import('@/lib/store/leseprotokoll');
     const eingaenge = await websiteEingaenge();
     leseZugriff(req, 'kontakte', { anzahl: eingaenge.length });
@@ -64,6 +69,11 @@ export async function GET(req: Request) {
   }
   if (teil !== 'inhalt') return fehler('teil: inhalt, ueberblick oder eingaenge.', 400);
   const [inhalt, h, inhaber, startwerte] = await Promise.all([ladeWebsiteInhalt(), hilfen(), darfSteuern(z.person), startwerteLesen().then(x => x !== null).catch(() => false)]);
+  // Team-Konten (13.11.): ohne Preise aus dem Produktkatalog und ohne Events aus dem CRM; Startwerte sind Inhaber-Sache.
+  if (team) {
+    const hilfenTeam = { ...h, produkte: h.produkte.map(p => ({ id: p.id, name: p.name, status: p.status })), bausteine: h.bausteine.map(x => ({ ...x, datei: { titel: x.datei.titel }, wirksam: { titel: x.wirksam.titel, ausgeblendet: x.wirksam.ausgeblendet } })), events: [] };
+    return NextResponse.json({ ok: true, inhalt: mitStand(inhalt), bereiche: bereicheVon(inhalt), hilfen: hilfenTeam, istInhaber: false, startwerte: false }, OHNE);
+  }
   return NextResponse.json({ ok: true, inhalt: mitStand(inhalt), bereiche: bereicheVon(inhalt), hilfen: h, istInhaber: inhaber, startwerte }, OHNE);
 }
 
@@ -81,6 +91,8 @@ async function schreiben(req: Request, ops: unknown, person: string) {
 export async function PATCH(req: Request) {
   const z = await imHaushaltDesInhabers(req);
   if (!z) return nurHaushalt();
+  const team = await websiteTeam(req);
+  if (team instanceof Response) return team;
   if (istDienst(req)) return fehler('Nur per Klick einer Person — nicht über den Dienstweg.', 403);
   const alterBau = bauPruefen(req);
   if (alterBau) return alterBau;
@@ -95,6 +107,7 @@ export async function POST(req: Request) {
   if (istDienst(req)) return fehler('Nur per Klick einer Person — nicht über den Dienstweg.', 403);
   // Marketing steuern (02.11., Prüfung D): Inhaber ODER volles Mitglied des Haushalts (lib/zugang/steuern.ts).
   if (!(await darfSteuern(z.person))) return fehler(NUR_STEUERN, 403);
+  if (await websiteTeam(req)) return fehler('Für Team-Konten nicht freigegeben.', 403);
   const alterBau = bauPruefen(req);
   if (alterBau) return alterBau;
   let b: Record<string, unknown>;

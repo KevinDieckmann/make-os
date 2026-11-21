@@ -21,6 +21,7 @@ import { gesellschaftVon, geloeschterBezug, unterlagenFiltern, anzeigeName } fro
 import { ladeRegister } from '@/lib/gesellschaften/server';
 import { imPapierkorb } from '@/lib/eintraege/sicher';
 import { leseZugriff } from '@/lib/store/leseprotokoll';
+import { firmenFinanzenGesperrt, nurOperativ } from '@/lib/zugang/operativ';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -36,6 +37,7 @@ async function zugang(req: Request): Promise<{ person: string; haushalt: string 
 }
 
 export async function GET(req: Request) {
+  if (await firmenFinanzenGesperrt(req)) return nurOperativ(); // operative Konten: keine Firmenfinanzen/kein Management (05.11.)
   const z = await zugang(req);
   if (!z) return NextResponse.json(KEIN_ZUGANG, { status: 403 });
   const id = new URL(req.url).searchParams.get('id') ?? '';
@@ -63,6 +65,7 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
+  if (await firmenFinanzenGesperrt(req)) return nurOperativ(); // operative Konten: keine Firmenfinanzen/kein Management (05.11.)
   const z = await zugang(req);
   if (!z) return NextResponse.json(KEIN_ZUGANG, { status: 403 });
   const alterBau = bauPruefen(req);

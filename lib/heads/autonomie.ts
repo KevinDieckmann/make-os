@@ -18,6 +18,7 @@
 import type { Kontakt } from '@/lib/make-one/crm';
 import type { HeadVorschlag } from './stand';
 import { ausgenommen } from '@/lib/crm/einschraenkung';
+import { KENNZAHL_ART } from './kennzahlen-modus';
 
 export type AutoWirkung = 'schritt' | 'aufgabe';
 
@@ -46,7 +47,8 @@ export const HINWEIS_ARTEN = new Set(['social_planen', 'community_beantworten', 
 
 /** Was der Head mit diesem Vorschlag selbst tun darf — null = zur Freigabe. */
 export function automatisch(v: HeadVorschlag, k: Kontakt | undefined): AutoWirkung | null {
-  if (v.status !== 'offen' || v.entwurf || v.kampagne || v.art === 'merken' || INHALT_ARTEN.has(v.art) || HINWEIS_ARTEN.has(v.art)) return null;
+  // Kennzahl-Vorschläge (Brevo, Paket B): angenommen wird nur per Klick — der Head legt dafür nie selbst eine Maßnahme an.
+  if (v.status !== 'offen' || v.entwurf || v.kampagne || v.art === 'merken' || v.art === KENNZAHL_ART || INHALT_ARTEN.has(v.art) || HINWEIS_ARTEN.has(v.art)) return null;
   if (v.kontakt_id) {
     if (!k || ausgenommen(k)) return null;
     return v.frist && !k.naechsterSchritt && !NUR_AUFGABE.has(v.art) ? 'schritt' : 'aufgabe';
