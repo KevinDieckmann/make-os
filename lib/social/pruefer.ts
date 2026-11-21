@@ -14,7 +14,8 @@ import { medienBefunde, type SocialMedium } from './medien';
 export type BefundStufe = 'stopp' | 'mensch' | 'hinweis';
 export interface Befund { stufe: BefundStufe; code: string; text: string }
 
-const klein = (s: string) => s.toLocaleLowerCase('de-DE');
+/** Robust gegen fehlende Felder (Altbestand, Bild-Beiträge ohne Skript) — der Prüfer darf nie die ganze Social-Seite stürzen. */
+const klein = (s: string | null | undefined) => String(s ?? '').toLocaleLowerCase('de-DE');
 const enthaeltWort = (hay: string, wort: string) => {
   const w = klein(wort).trim();
   if (!w) return false;
@@ -42,14 +43,14 @@ const BELEGPFLICHT = /(\d+([.,]\d+)?\s?(%|prozent|percent))|\b(19|20)\d{2}\b|\b\
 const PLATZHALTER = /\{\{[^}]*\}\}/;
 
 /** Wörter → Menge der Dreiwort-Folgen (für die Ähnlichkeit). */
-function dreier(s: string): Set<string> {
+function dreier(s: string | null | undefined): Set<string> {
   const w = klein(s).replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(Boolean);
   const m = new Set<string>();
   for (let i = 0; i + 2 < w.length; i++) m.add(`${w[i]} ${w[i + 1]} ${w[i + 2]}`);
   return m;
 }
 /** Jaccard-Ähnlichkeit zweier Skripte (0–1). */
-export function aehnlichkeit(a: string, b: string): number {
+export function aehnlichkeit(a: string | null | undefined, b: string | null | undefined): number {
   const x = dreier(a), y = dreier(b);
   if (!x.size || !y.size) return 0;
   let gleich = 0;
@@ -59,7 +60,7 @@ export function aehnlichkeit(a: string, b: string): number {
 export const AEHNLICH_STOPP = 0.5;
 
 /** Gesprochene Länge grob aus der Wortzahl (≈ 2,5 Wörter je Sekunde). */
-export const sekundenAus = (skript: string) => Math.round(skript.split(/\s+/).filter(Boolean).length / 2.5);
+export const sekundenAus = (skript: string | null | undefined) => Math.round(String(skript ?? '').split(/\s+/).filter(Boolean).length / 2.5);
 
 export interface PruefKontext {
   kanal: SocialKanal;
@@ -75,7 +76,7 @@ export function folgePruefen(f: SocialFolge, k: PruefKontext): Befund[] {
   const hookText = f.hooks.find(h => h.id === f.hookId)?.text ?? f.hooks[0]?.text ?? '';
   const alles = [f.titel, hookText, f.skript, f.cta ?? '', f.beschriftung ?? '', f.ersterKommentar ?? '', ...f.hooks.map(h => `${h.text} ${h.bildschirm ?? ''}`)].join('\n');
 
-  if (!f.skript.trim()) b.push({ stufe: 'stopp', code: 'skript-leer', text: 'Das Skript ist leer.' });
+  if (!(f.skript ?? '').trim()) b.push({ stufe: 'stopp', code: 'skript-leer', text: 'Das Skript ist leer.' });
   if (!f.hooks.length) b.push({ stufe: 'stopp', code: 'kein-hook', text: 'Kein Hook — die ersten Sekunden entscheiden, ob jemand bleibt.' });
   if (PLATZHALTER.test(alles)) b.push({ stufe: 'stopp', code: 'platzhalter', text: 'Offene Platzhalter {{…}} — erst echte Werte einsetzen. Nie geschätzte Zahlen.' });
   for (const w of k.kanal.marke.nieSagen) if (enthaeltWort(alles, w)) b.push({ stufe: 'stopp', code: 'nie-sagen', text: `„${w}“ steht auf der Liste „sagen wir nie“.` });
@@ -92,10 +93,10 @@ export function folgePruefen(f: SocialFolge, k: PruefKontext): Befund[] {
   const beratung = BERATUNG.filter(w => enthaeltWort(alles, w));
   if (beratung.length) b.push({ stufe: 'mensch', code: 'beratung', text: `Klingt nach Beratung (${beratung.slice(0, 3).join(', ')}) — eine Person schaut drüber.` });
   if (ANGEBOT.test(alles)) b.push({ stufe: 'mensch', code: 'angebot', text: 'Angebot, Preis oder Werbung — geht nie ohne Person raus (und ist als Werbung zu kennzeichnen).' });
-  if (BELEGPFLICHT.test(f.skript) && !f.quellen.length) b.push({ stufe: 'mensch', code: 'ohne-quelle', text: 'Zahlen oder Jahreszahlen ohne Quelle — Quelle eintragen oder Aussage entschärfen.' });
+  if (BELEGPFLICHT.test(f.skript ?? '') && !f.quellen.length) b.push({ stufe: 'mensch', code: 'ohne-quelle', text: 'Zahlen oder Jahreszahlen ohne Quelle — Quelle eintragen oder Aussage entschärfen.' });
   const soll = !k.format?.art || k.format.art === 'video' ? k.format?.laengeSek : undefined;
   const ist = sekundenAus(f.skript);
-  if (soll && f.skript.trim() && (ist > soll * 1.6 || ist < soll * 0.4)) b.push({ stufe: 'mensch', code: 'laenge', text: `Gesprochen etwa ${ist} s, das Format sieht ${soll} s vor.` });
+  if (soll && (f.skript ?? '').trim() && (ist > soll * 1.6 || ist < soll * 0.4)) b.push({ stufe: 'mensch', code: 'laenge', text: `Gesprochen etwa ${ist} s, das Format sieht ${soll} s vor.` });
   if (k.kanal.art === 'person' && ICH_ERLEBNIS.test(alles) && (!k.kanal.person || f.freigegebenVon !== k.kanal.person)) {
     b.push({ stufe: 'mensch', code: 'erlebnis', text: 'Erzählt ein eigenes Erlebnis — nur die Person der Marke bestätigt, dass es so war (ihre Freigabe).' });
   }

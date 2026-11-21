@@ -129,6 +129,13 @@ describe('Prüfer', () => {
     const b = folgePruefen(basis({ skript: text }), { kanal, andere: [basis({ id: 'sv-b', titel: 'Alt', skript: `${text} again` })] });
     expect(b.some(x => x.code === 'wiederholung')).toBe(true);
   });
+  it('Beitrag ohne Skript (Karussell) bleibt lesbar — kein Absturz im Vergleich, `skript` bleibt beim Säubern stehen', () => {
+    const gespeichert = socialAus({ kanaele: [], formate: [], folgen: [{ id: 'sv-k', kanalId: 'sk-1', titel: 'Karussell', skript: '', hooks: [], quellen: [], status: 'idee' }] });
+    expect(gespeichert.folgen[0].skript).toBe('');
+    const ohneSkript = { ...basis({ id: 'sv-c', titel: 'Bild' }), skript: undefined } as unknown as SocialFolge;
+    expect(() => folgePruefen(basis({}), { kanal, andere: [ohneSkript] })).not.toThrow();
+    expect(folgePruefen(ohneSkript, { kanal, andere: [basis({})] }).some(x => x.code === 'skript-leer')).toBe(true);
+  });
 });
 
 describe('Leitplanken (Stufe 2)', () => {

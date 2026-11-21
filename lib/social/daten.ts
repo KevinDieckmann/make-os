@@ -187,10 +187,12 @@ export function folgeAus(o: Record<string, unknown>): SocialFolge | null {
   if (!istKennung(o.id) || !istKennung(o.kanalId) || !text(o.titel, G.text)) return null;
   const st = (FOLGE_STATUS as readonly unknown[]).includes(o.status) ? o.status as FolgeStatus : 'idee';
   const hooks = liste(o.hooks, hookAus);
-  return ohneLeere({
+  const skript = typeof o.skript === 'string' ? o.skript.slice(0, G.skript) : '';
+  // `skript` bleibt immer stehen, auch leer (Bild-/Karussell-Beiträge ohne Sprechtext) — `ohneLeere` würde es sonst entfernen und jeder
+  // Leser (Prüfer, Ähnlichkeit, Länge) bekäme `undefined` (21.11.: Absturz von /api/social nach dem Startpaket).
+  return { skript, ...ohneLeere({
     id: o.id, kanalId: o.kanalId, formatId: istKennung(o.formatId) ? o.formatId : undefined,
     titel: text(o.titel, G.text), saeule: text(o.saeule, 60) || undefined,
-    skript: typeof o.skript === 'string' ? o.skript.slice(0, G.skript) : '',
     hooks, hookId: istKennung(o.hookId) && hooks.some(h => h.id === o.hookId) ? o.hookId : undefined,
     cta: text(o.cta, G.text) || undefined,
     beschriftung: typeof o.beschriftung === 'string' && o.beschriftung.trim() ? o.beschriftung.trim().slice(0, G.beschriftung) : undefined,
@@ -211,7 +213,7 @@ export function folgeAus(o: Record<string, unknown>): SocialFolge | null {
     veroeffentlicht: liste(o.veroeffentlicht, veroeffentlichungAus),
     messungen: liste(o.messungen, messungAus),
     geaendert: typeof o.geaendert === 'string' ? o.geaendert : '', geaendertVon: text(o.geaendertVon, 60) || undefined,
-  }) as SocialFolge;
+  }) } as SocialFolge;
 }
 
 /** Den gespeicherten Bestand lesen — beschädigte Einträge fallen heraus, nie das Ganze. */
