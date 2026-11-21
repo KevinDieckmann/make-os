@@ -1,0 +1,199 @@
+# Bereichsregeln `lib/zoe`
+
+Ausgelagert aus der Projekt-`CLAUDE.md` (21.11.2026, Text unverändert). Die Kernregeln dort gelten weiter.
+
+## Chat je Bereich — der Chat unten nimmt den passenden Head an (10.10., Branch `chat-je-bereich`, nur lokal; UPDATES.md)
+Kevin: „im Sales der Head of Sales, im Marketing der Head of Marketing usw. — und dann können wir immer zu ZOE umschalten.“
+- **EINE Zuordnung Seite → Head** rein in `lib/agenten/kontext-head.ts` (`SEITEN_REGELN`, `kontextHeadFuer`, `markttraktionHead`, `ansprechpartnerFuer`,
+  `seitenBezug`, `bezugSatzFuerHead`). Neue Seite mit Head = EINE Zeile dort (Kennung aus dem Katalog; Wächter prüft Head und Bereich). Ohne Head → ZOE;
+  ein Head nur in der Sicht seines Bereichs; Gesundheit einer anderen Person (`?fuer=`) → ZOE. Die Zuordnung im Browser ist nur Vorschlag.
+- **Server entscheidet:** `GET /api/agenten/chat?space=` (nur sichtbare Heads der Sicht über `lib/agenten/sicht.ts`, Sperren `chatSperren`, `fehlt` nur
+  die eigene Gesundheits-Einwilligung), `POST { wahl: 'seite' | 'zoe' }` → `agenten-faeden--<person>` › `chat` (kein neuer Bestand). Senden an einen Head
+  NUR über `/api/agenten/faden` `senden` mit `space` (anderer Bereich → 403) und `bezug` (nur Art + Kennung, `crmBezugAus`) — nie ein zweiter Chat-Weg.
+- **Oberfläche:** `ZoePanel` (Ansprechpartner im Kopf, „↔ ZOE“/„↔ <Head>“, je Ansprechpartner eigener Verlauf, Wechsel nie während einer Antwort, Wahl
+  unter ☰), Kontext `components/os/chat/useChatKontext.ts`; `ZoeFragenKnopf headId=…` = „Mit <Head> sprechen“ (Markttraktion, Firmenakte). Tests
+  `tests/chat-je-bereich.test.ts`.
+
+## ZOE (27.09.)
+- Der Assistent heißt **ZOE** (immer groß in Texten). Code: `lib/zoe`, `app/zoe`, `/api/zoe/*`, Bestände `zoe-*`. Alte `jarvis-*`-Dateien werden beim ersten Lesen übernommen (local-db); `/jarvis` und `/api/jarvis/*` leiten um — beides nicht entfernen, solange alte Arbeiter, Boten oder Lesezeichen leben.
+
+### Bereich je Vorschlag und Merksatz (09.10. spät, Branch `zoe-bereich`, nur lokal; UPDATES.md)
+Kevin: „ZOE muss unterscheiden, wo wir schreiben oder wie wir schreiben, und das dann auch dem richtigen Stapel zuordnen.“
+- **EINE Regel** `bereichFuerVorschlag` (lib/zoe/bereich.ts, rein): (a) fachlicher Bezug (Aufgabe, Markttraktion = IMMER Business, Kalender, Head,
+  Gruppe, ausdrückliche Angabe der Eingabe) → (b) bekannte Namen im Inhalt (Markttraktion über `crmBekannteNamen` in crm-sicht.ts ohne Art.-18-Personen,
+  Gesellschafts-Register — nie Namen im Code) → (c) Bereich des Gesprächs → (d) unklar (kein Feld). Bestand lesen NUR in lib/zoe/bereich-server.ts.
+  Den Bereich setzt nur `lege()` bzw. „Bereich wählen“ (`bereichSetzen`, mit Stand) — nie ein Aufrufer, nie das Modell.
+- **Sicht serverseitig:** `/api/zoe/stapel?space=` und `vorschlaegeFuer(person, nur, space)` filtern über `passtZurSicht` (Privat nie Business und
+  umgekehrt, unklare in beiden); Sammelfreigabe nur `genauImBereich`. Neuer Leser/Zähler von Vorschlägen an eine Person in einer Sicht → dieselbe Funktion.
+- **Merksätze:** `Fakt.bereich` (ohne = neutral) — in Prompts NUR über `lies({ bereich })` (lib/zoe/gedaechtnis.ts). Der Bereich kommt über
+  `WerkzeugKontext.bereich` (von `fuehreAus`, bei der Freigabe der des Vorschlags). Neue Wege, die Merksätze an ein Modell geben, lesen darüber.
+- **Ohne Bereich keine Freigabe:** `beanspruche()` lehnt ab (409 `bereich-fehlt`) — erst „Bereich wählen“, Ablehnen jederzeit. Der Bereich wirkt bei der
+  Freigabe auf den Ort (`eingabeMitBereich` in `fuehreAus`: Aufgabe ohne eigenen Ort → Bereich). Oberflächen mit „Freigeben“ zeigen bei unklaren Vorschlägen
+  stattdessen Privat · Business.
+- **Agenten-Bereich je Sicht:** EINE Filterstelle `lib/agenten/sicht.ts` (`imBereichDerSicht`, `fadenImBereich`, `laufImBereich`, `planImBereich`,
+  `naechstesImBereich`) für `/api/agenten*` mit `?space=` und den Empfang; ohne erkennbaren Bereich → beide. Neue Agenten-Lesewege an eine Person: dieselben
+  Funktionen + Fall in tests/agenten-bereich-sicht.test.ts. Keine neuen gemischten Bestände — `bereich` an bestehenden Beständen ist Übergang.
+- Neue Stapel-Art bzw. neuer Bezug: Auflösung in `bezugAufloesen` (bereich-server.ts) ergänzen + Fall in tests/zoe-bereich-route.test.ts.
+
+### ZOE-Kugel + Brain-Kugel (05.10., Branch `kugeln`, nur lokal — UMBAU_ABEND_0410.md 1/3)
+- **Ein Kern** `components/os/kugel/*` (WebGL 1, eigene Shader, kein three.js) für ZOE und Brain. Farben NUR aus `KUGEL`/`KUGEL_BEREICH_FARBE`
+  (design.ts, Granat/Smaragd + abgeleitete Töne über `mischHex`) — Wächter: kein Farb-Literal im Ordner. Leistung: `fps`-Deckel, Pause außer
+  Sicht/Hintergrund, dpr ≤ 2, Standbild bei reduzierter Bewegung, Rückfall ohne WebGL (ZoeHirn/Orb/Liste). Keine Verwandlung in einen Weg in der App.
+- **Überarbeitung 05.10. (Branch `kugeln-2`):** Motor mit Glühen (¼-Puffer, 2 × Gauß, `bloomAuto`), Kamerafahrt `fliegeZu`, `nachBild`-Takt für
+  Beschriftungen/Bögen (nie eigener Lauf, keine React-Zustände je Bild); `Aurora.tsx` nur im Empfang. Neue Effekte immer mit Leistungs-Messpunkt
+  (data-fps/-mittel-ms/-gluehen) im Headless-Chrome mit `--use-angle=metal` prüfen — der eingebaute Browser zeigt kein WebGL.
+- **Brain-Punkte nur über `GET /api/brain/punkte`** — Filter serverseitig in `kugelPunkteFuer` (lib/brain/kugel.ts): Privat nur mit
+  Privatzugang (Inhaber bzw. `planZugangFuer(...).sicht === 'privat'`), „nur ich“/eigene Ziele/private Notizen nur der Person, nie Inhalte,
+  nie Gesundheit (Art. 9), Deckel `PUNKTE_DECKEL` mit `gekuerzt`. Neue Punkt-Art: Zeile in `KUGEL_ARTEN`/`ART_BEREICH`, Lader in
+  kugel-server.ts mit der VORHANDENEN Sicht-Funktion des Bestands, `wegFuer` über `WEG`, Test in tests/brain-kugel.test.ts.
+
+### ZOE-Aufgaben & Stapel-Arten (28.09. spät, Paket C4)
+- **Ablauf:** `Task.zoe.status` offen → in_arbeit → wartet_freigabe → freigegeben | abgelehnt. Geben/Zurückholen/Freigeben/Ablehnen/Lauf nur über `/api/aufgaben/zoe` (`aktion: geben|zurueck|arbeiten|freigeben|ablehnen`, Haushalt des Inhabers, sonst 403) bzw. ZOE `aufgabe_an_zoe`/`meine_aufgaben` (lib/zoe/aufgaben-werkzeuge.ts, per Spread in werkzeuge.ts/register.ts). **Auftraggeberin** = `zoe.von` (setzt der Server auf die schreibende Person; Altbestand: letzter Verlauf-Eintrag „zoe → offen“, `auftraggeberinVon`), nie `assignee` — nur sie sieht und entscheidet den Vorschlag (Regel 5). Hinweis an ZOE = `zoe.hinweis` (≤ 1.000 Zeichen, sonst 413; Altbestand: Kommentar „Hinweis an ZOE: …“, `zoeHinweis`). Statuswechsel behalten `von`/`hinweis` (`{ ...zoe, status }`). Regeln rein in `lib/aufgaben/zoe.ts`; `zoeAufgaben(state)` liefert die Sicht „ZOE“ (Aufgaben › Ansicht ZOE) und die Überblick-Kachel (`wartet`).
+- **Lauf** (`lib/zoe/aufgaben-lauf.ts` `zoeAufgabenLauf({ person | null, max })`): Knopf = nur eigene Aufträge, Takt-Systemlauf `zoe-aufgaben` (einmal am Tag nach dem Morgenlauf, nur wenn etwas offen liegt) = alle, je Auftrag im Namen der Auftraggeberin. Höchstens `LAUF_MAX` (5) je Lauf, ohne Schlüssel/Guthaben keine Änderung, ein Lauf je Prozess, `modellSchranke` in der Route. EIN Modellaufruf je Aufgabe **ohne Werkzeuge** (nur JSON → `vorschlagSauber`: Entwurf, Unteraufgaben ≤ 8, Status, Deadline). Alles aus Bestand/Kartei/Ablage steht in `fremd()` — CRM nur `crmKurzinfo` (nie Notizen/Kontaktdaten/IBAN, Sperre → keine Angaben), Dateien nur aus der Aufgaben-Ablage (nie CRM-Ablage), Inhalt ≤ `ZOE_ZEICHEN`. Ergebnis NUR als Stapel-Eintrag; die Aufgabe ändert sich inhaltlich nicht (nur `zoe`, Verlauf `durch: 'zoe'`), Meldung Art `zoe` an die Auftraggeberin.
+- **Stapel-Arten** (`lib/zoe/stapel-arten.ts`): Vorschläge mit `bezug { art, id }` laufen nie über `fuehreAus` — je Art `freigeben` (übernimmt über den eigenen Schreibweg und entscheidet den Eintrag selbst; schlägt es fehl, bleibt er offen) und optional `nachAblehnen`. `bezug` setzt nur der Server-Lauf der Art (`lege`), nie ein Werkzeug; unbekannte Art → 409. Neue Art (z. B. „crm“, C7): `StapelArt` in stapel.ts + Eintrag in `ARTEN` (dynamischer Import).
+- **Übernehmen** nur über `vorschlagFreigeben` → `aufgabeZoeAendern` (frisch lesen, Stand der Zeile, ohne Browser-Stand bis 3 Versuche, mit Stand 409): Entwurf an die Notiz (auf der untersten Ebene — 5 — werden Unteraufgaben zur Checkliste, sonst echte Unteraufgaben), Unteraufgaben anlegen, Status/Deadline setzen, `zoe.status = freigegeben`. Kein Löschen, kein Versand — auch „Ändern & freigeben“ im Stapel wird neu gesäubert und bleibt bei derselben Aufgabe. Tests: `tests/zoe-aufgaben.test.ts`.
+
+### ZOE fürs ganze CRM — die komplette Markttraktion (28.09. spät, Paket C7, Kevin: „ZOE soll alles sehen und unterstützen können“)
+- **Regel:** ZOE liest CRM und CRM-Ablage für Personen im Haushalt des Inhabers, gekapselt; ZOE schreibt NUR über den Freigabe-Stapel
+  (Stapel-Art „crm“), nichts direkt, nichts nach außen. **Seit 29.09. (Kevin, D-B #90) auch die alten Werkzeuge:** `notiere_kontakt`, `chance_anlegen`,
+  `uebergeben`, `setze_kunde` sind `freigabe` (auch VOR jedem Fremdtext), `create_task` für eine andere Person ebenso (`risikoFuer` im Register,
+  `risikoFuerAufruf` — verschärft nur). `run_agent` geht durch `agentNurVorschlag` (nach Fremdtext nur Lese-Agenten, sonst Auftrag als Vorschlag über
+  `starte_auftraege`); Web-Agenten (research, content, prospect) nach einem vertraulichen Leser im selben Gespräch (auch früherer Zug, `ran` im Verlauf)
+  nur als Vorschlag (#91). Übernommene Aktivitäten tragen `quelle: 'zoe'` + `freigegebenVon` (#94; `fuehreAus` gibt `freigegebenVon` nur bei der Freigabe
+  mit, nie aus der Eingabe). ZOE-Protokoll hält nur Kennungen + Feldnamen (`eingabeKurz`), Frist 90 Tage für Protokoll und entschiedene Vorschläge
+  (Löschklasse „zoe-arbeitslisten“), Art. 15/17 über `person-bestaende`. Feste Leitplanken — an EINER Stelle, `lib/zoe/crm-sicht.ts` (`crmSicht`/`sichtAus`):
+  **Art. 18** eingeschränkte Kontakte fehlen ganz (nur „n eingeschränkte Kontakte ausgeblendet“, an Deals/Mandaten/Events „eingeschränkter Kontakt“),
+  **private Notizen** nur die der handelnden Person (`fuerPerson`), **IBAN** maskiert (Kontakte über `fuerPerson`, Firmen beim Laden, Gesellschaften
+  über `gesellschaftFuerAnzeige`). Alles Fremde (Notizen, Aktivitäten, Mails, Dateiinhalte) steht im `fremd()`-Block hinter einer eigenen Kopfzeile
+  (nur Kennungen/Zahlen, nur sie geht ins ZOE-Protokoll); über `ZOE_ZEICHEN` (30.000) → „Teil x von y“ + `teil`, nie still gekürzt (`crmAntwort`).
+  Neue CRM-Leser: IMMER über `crmSicht` — nie `loadJson('kontakte')` direkt an ZOE.
+- **Lesen** (`lib/zoe/crm-werkzeuge.ts`, alle frei + `SELBST_GEKAPSELT`, in `LESEND`): `crm_suche` (Kontakte/Firmen/Deals/Mandate/Angebote/Kampagnen/Events,
+  Filter Phase · BEAN · Temperatur/Score · Segment · Zuständig · Stadt · Branche · offen · fällig, `suchPasst`), `kontakt_akte`, `firma_akte`, `pipeline`
+  (mit `deal` = Deal-Akte), `mandate_lage`, `angebote_lage`, `kampagnen_lage`, `events_lage`, `marketing_lage`, `kennzahlen` (Traktions-Index + alle
+  Kennzahlen + Befunde), `sales_lage` (Power Hour, Team, Auswertung), `qualifizierung_lage` (Qualifizierungs-, Kreis-, Vernetzen-Runde), `stammdaten_lage`,
+  `datenqualitaet` (Verbindungsprüfung, Dubletten mit `wasWandert`), `crm_datei_lesen`, `heads_lage` (offene Head-Vorschläge, eingeschränkte ausgeblendet). `suche_kontakt`/`crm_lage` behalten Namen und Aufrufe, laufen aber
+  über dieselbe Sicht; `kontaktFinden` (notiere_kontakt, entwurf_ansprache, chance_anlegen, uebergeben) findet eingeschränkte Personen nicht mehr.
+- **Unterstützen** (`lib/zoe/crm-vorschlag.ts`): Werkzeug `crm_vorschlag` (frei, weil es NUR ablegt — auch nach Fremdtext) prüft gegen den Bestand
+  (Art. 18, Werbesperre, Kanal-Ampel rot → abgelehnt, Anlass-Pflicht beim Anruf), rechnet Vorher/Nachher, hält Stände fest (Kontakt, Deal, Lead, Produkt,
+  Angebot, beide Dubletten — Rohdatensatz, `fingerabdruck`) und legt `lege({ …, bezug: { art: 'crm', id: '<art>:<kennung>' } })` ab. Arten: aktivitaet,
+  followup, followup_verschieben, deal_anlegen, deal_aendern, kontakt_felder (Whitelist; Einwilligung/Werbesperre/Einschränkung nie), aufgabe, qualifizierung,
+  dubletten, reparatur, import_konflikt, angebot_entwurf (nur `speichern`, nie `stellen`), Text zum Kopieren (nachricht_entwurf, anruf_leitfaden,
+  powerhour_reihenfolge, einladung_entwurf, danke_entwurf — `_mailto` nur bei nicht roter Ampel), beitrag_entwurf, newsletter_entwurf, segment, gaesteliste
+  (nur zulässiger Einladungskanal, „vorgemerkt“), leistungstext (optional aktiv), head_entscheiden (Head-Vorschlag annehmen/ablehnen mit Grund aus
+  `ABLEHNGRUENDE` — über `POST /api/heads/[head]` `entscheiden`, nur solange er offen ist; die Head-Läufe und ihr Fenster bleiben, wie sie sind). **Freigabe** nur per Klick (`CRM_STAPEL_ART.freigeben`, nur die Person, für
+  die vorbereitet wurde): die Route läuft im Prozess mit Dienstschlüssel + `x-make-person` (`innen()`, Regel 7) — dieselben Prüfungen wie ein Klick
+  (409 bei Stand, Art.-18-/Werbesperre-Sperren, Deal-Regeln), Protokoll `{ art: 'zoe', person }`; schlägt es fehl, bleibt der Vorschlag offen. Neue Art:
+  `VORSCHLAG_ARTEN` + `planen` + `ausfuehren` — Schreiben immer über die bestehende Route, nie am Speicher vorbei.
+- **Oberfläche:** „ZOE fragen“ (`components/os/crm/ZoeFragen.tsx`, Ereignis `make-zoe-fragen`) im Kopf der Markttraktion (Bezug aus offenem
+  Kontakt/Firma/Deal/Angebot oder dem Reiter, `zoeBezugFuer` in `lib/zoe/crm-bezug.ts`) und in der Firmenakte; `ZoePanel` zeigt den Bezug und schickt ihn
+  mit (`bezug` = nur Art + geprüfte Kennung, kein Text Dritter — `crmBezugAus`; kimmi nimmt ihn nur im Haushalt, `crmBezugHinweis`). Karte
+  „ZOE-Vorschläge“ in Kontakt öffnen (rechts) und Firmenakte (`ZoeVorschlaege`, `passtZuBezug`), freigeben/ablehnen mit Grund über `/api/zoe/stapel`;
+  im Stapel zeigt `CrmStapelDetail` Text zum Kopieren, Mail-Programm und den Sprung in die Markttraktion.
+- **Organisatorisch offen:** Auftragsverarbeitungsvertrag (AVV) mit dem KI-Anbieter ablegen — ZOE schickt jetzt CRM-Inhalte (gekapselt) ans Modell
+  (CRM_FEHLER_ABGLEICH #101). Tests: `tests/zoe-crm.test.ts`.
+
+### Qualifizierung & Scoring (03.10., Branch `quali`, nur lokal) — Details in `SCORING.md`
+- **Reiter:** der Hub-Punkt `qualifizierung` heißt „Leads & Qualifizierung“ (bis 21.10. Schnellknopf „Qualifizierung & Scoring“; Kennung und alte Links bleiben; `a` leer = Runde · `scoring` = Marketing-Scoring · `scoring-sales`; `k` = Lead-Sprung; Link nur über `qualifizierungLink`). Host `components/os/crm/quali/QualifizierungScoring.tsx`.
+- **Eine Rechnung:** `lib/crm/scoring.ts` (rein) rechnet Marketing (gemessene Signale → MQL) und Sales (Fragen mit Stufen → SQL, Muss-Kriterien, Deckel, Gewicht, Schwellen) aus `ScoringEinstellungen`; `leadScore` (score.ts) ist die Brücke (`LeadScore.scoring`), `leads()` übergibt `scoringKontext(crm)` — **jede Stelle, die einen Score rechnet, muss den Kontext mitgeben** (sonst Standard und abweichende Zahlen). SQL-bereit/„fehlt“ nur über `salesBereit`/`fehltBisSqlZeile`/`mqlErreicht` (leads.ts), nie mehr `sqlBereit(kriterien)` direkt (bleibt als Rückfall für Deal-Kopien). Akte/Seitenfenster: `leadZeileFuer`.
+- **Standard = geschärfter Vorschlag** (seit 03.10., Kevin: „sofort übernehmen“): `standardScoring()` — Marketing 8, Sales 28, Muss-Regeln, Temperatur 5/12/25; wer nichts gespeichert hat, rechnet damit (`standardZumRechnen`). Die alte Rechnung ist `bisherigeRechnung()` (Etikett `bisherig`, in den Einstellungen als „Bisherige Rechnung (bis 03.10.)“ wählbar; API `aktion: 'bisherig'`); der Paritätstest `tests/scoring-standard-paritaet.test.ts` läuft gegen sie (Fixture `tests/fixtures/lead-score-vor-scoring.ts`). `vorschlagScoring()` gibt es nicht mehr.
+- **Begriffe (Kevin 03.10.): Lead → MQL (NUR aus dem Marketing) → SQL.** MQL setzt Marketing-Herkunft voraus — Kampagne, Newsletter mit Double-Opt-in, Website-Anfrage, Content, Anmeldung zu eigenem Event; entschieden von EINER Funktion `istMarketingLead`/`marketingHerkunft` (`lib/crm/scoring.ts`, steckt im Kern: `ScoringErgebnis.marketingLead`, `SeitenErgebnis.gilt`). Begegnung/besuchtes Event, Empfehlung, Direktansprache, Recherche, Bestand bleiben „Lead · noch zu qualifizieren“, bis die Qualifizierung (Sales-Scoring + Muss) SQL entscheidet. Neue Stellen, die MQL zählen oder zeigen, fragen diese Funktion (bzw. `mqlErreicht`/`SeitenChip`), nie die Marketing-Schwelle allein. `ScoringKontext` trägt dafür auch `kampagnen` (`scoringKontext(crm)`).
+- **Einstellungen:** Bestand `crm-scoring` (`lib/crm/scoring-server.ts`, Stand = Fingerabdruck, 409; `ladeCrm()` hängt sie als `crm.scoring` an, nie mit dem CRM gespeichert; ETags von bestand/lead/marketing/kampagnen enthalten `crm-scoring`). Route `/api/crm/scoring` (Dienstweg nur lesen). Prüfen/säubern `scoringPruefen`/`scoringSaeubern` (nie kürzen, 400/413 mit Pfad). Editor-Hilfen `scoring-bearbeiten.ts`, Wirkung `scoring-vorschau.ts`.
+- **Lead:** optional `stufen` (Frage → Stufe), `wiedervorlage`, `grundArt` (`lead-grund.ts`), `hauptKontaktId` (fällt bei Art. 17/Zusammenführen in `person-verweise.ts` mit); `/api/crm/lead` neue Aktionen `parken`, `raus`, `abgeben`, `firma-folgen(-vorschau)`, `firmen-zusammen(-vorschau)` (nie Dienstweg, Bau-Kennung).
+- **Firma wechseln/zusammenführen:** rein `lib/crm/firma-umhaengen.ts` (Vorschau = Schreiben), Server `firma-umhaengen-server.ts` über das Absichtsprotokoll (Art `firma-umhaengen`, Abbruch nach jedem Schritt getestet). Die Station ändert weiter die Kartei-Route (`firmaWechsel`). Zusammenführen lehnt ab, solange außerhalb von Kartei/CRM etwas an der Firma hängt (409 mit Bestandsnamen), Art. 18 → 409. **Seit 03.10. Sicherung zuerst:** Schritt `archiv` schreibt `archiv/crm-vor-firmen-zusammenfuehren-<zeit>.json` (verschlüsselt, 30 Tage über die Löschfrist `archiv-umzug`, Art. 17 über `archivTilgen`); Zurück über `POST /api/crm/firma-archiv` (nur Inhaber, Dienstweg 403, nur was seitdem unverändert ist; `firmenArchive`/`firmenWiederherstellen`). Tests: `firma-archiv.test.ts`, `marketing-lead.test.ts`.
+- **Runde:** Seitenfenster (`Seitenblatt`, bewusst NICHT in einer `.karte` rendern — deren Transform macht `position: fixed` relativ), Gesprächsmodus, Herkunft (`lib/crm/herkunft.ts`, Dateien nur über `/api/crm/dateien?id=`), `useLeadFragen` (live Score). Tests: `qualifizierung-*.test.ts`, `scoring-*.test.ts`, `firma-umhaengen.test.ts`.
+
+### Lead-Score & Qualifizierungsrunde (27.09.)
+- `lib/crm/score.ts`: `leadScore(personen, lead, heute)` → Punkte 0–100, Temperatur kalt/lau/warm/heiß, vier Teile mit Grund; `kanalVon(k)`, `kanalLeistung(zeilen)`. Nie speichern, immer ableiten — wie die Phase.
+- Wärme verfällt (28.09., K4): „hat geantwortet“ (12) und „angesprochen“ (8) nach `WAERME_VERFALL_TAGEN` (180) nur noch 5 bzw. 3 — der warme Typ (10) schlägt Abgekühltes. `temperaturLeistung(zeilen)` = SQL-/Gewinnquote je Temperatur (ab `MINDESTMENGE`), Karte in Sales › Auswertung (`KanalLeistungLaden mitTemperatur`).
+- `LeadZeile` (`lib/crm/leads.ts`) trägt `score`, `kanal`, `antworten`, `qualifiziertAm`, `ohneBesitzer`; `zuQualifizieren(zeilen, filter)` ist die Runden-Logik, `nichtKalt` filtert die Leads-Liste.
+- Reiter `qualifizierung` (`components/os/crm/Qualifizierung.tsx`), Schreibwege über `/api/crm/lead` (`setze` mit `antworten`/`geprueft`, neu `uebernehmen`). Kalte Leads gehören ins Segment `seg-vernetzen` (Kriterium `temperatur`).
+## Agenten v2 · V1 „Messen & sparen“ (10.10., Branch `agenten-v1-messen`, nur lokal; AGENTEN_KONZEPT_V2.md Teil D, UPDATES.md 10.10.)
+- **Lauf-Spur (Entscheidung 10.10.: eigene Spur im Server, nur Metadaten, Hash-Kette):** EINE Kette je Anstoß, je Abschnitt (ZOE-Zug · Head-/Mitarbeiter-Lauf ·
+  Modellaufruf über einen Sprung) EIN Eintrag — Regeln rein `lib/agenten/spur.ts`, schreiben/lesen `lib/agenten/spur-server.ts` (`mitSpur`, `mitSpurBezug`,
+  `modellAufruf`, `spurLesen`, `spurAufraeumen`), Zusammenhang im Prozess `lib/ki/spur-kontext.ts` (AsyncLocalStorage). Über die Warteschlange `Auftrag.spur`
+  (nie in `eingabe` — Idempotenz-Schlüssel), über interne Sprünge `x-make-spur` (nur Dienstweg: `kiAus`, `spurAusAnfrage`). Ablage je Bereich
+  `lauf-spur--privat|business--JJJJ-MM` (Familie `lauf-spur` in MONATS_FAMILIEN, 12 Monate). Nie Inhalte (`spurSaeubern`). Neuer Agenten-Weg (Lauf, Chat,
+  Sprung): in einem Abschnitt laufen bzw. den Bezug weitergeben — nie eine eigene Kostenrechnung daneben. Das KI-Protokoll trägt `spur`/`kette`.
+- **Kosten je Auftrag:** NUR `GET /api/agenten/kosten` (`kostenSicht`: eigene Ketten; Inhaber zusätzlich Summen der Instanz ohne fremde Einzelheiten; Bereiche aus
+  der Konto-Sicht + `?space=`), Oberfläche Agenten › ⋯ › „Kosten je Auftrag“ (`components/os/agenten/KostenSpur.tsx`), HOI `laufSpurBefunde` (nur gelb).
+- **ZOE-Prompt-Cache:** `systemPrompt` liefert `{ stabil, variabel }` — Uhrzeit, Gedächtnis, Live-Zustand, Browser-Zusatz, Bezug NUR im flüchtigen Teil; `askText`
+  mit `cacheSystem` + `systemStabil` schickt zwei Blöcke (`systemFuerApi`). Werkzeuge in Definitions-Reihenfolge. Neuer Satz im ZOE-Prompt: hängt er an Zeit
+  oder Daten des Zugs → `variabel`, sonst `stabil` (Wächter `tests/zoe-cache.test.ts`).
+- **Arbeiter-Wecker:** `reihe()` → `arbeiterWecken()` (`lib/zoe/wecker.ts`, am `globalThis`); `POST /api/zoe/auftraege/nimm { wartenMs }` ist eine lange Abfrage.
+- **Nie still kürzen:** Antworten in Threads über `inTeilen` (lib/agenten/faeden.ts, „Teil x von n“) — nie `text.slice(0, GRENZEN.nachrichtZeichen)`.
+
+## Agenten v2 · V3 „Werkzeug-Verträge“ (10.10., Branch `agenten-v3-vertraege`, nur lokal; AGENTEN_KONZEPT_V2.md C3/C10, UPDATES.md 10.10.)
+- **Regel: neues Werkzeug NUR mit Vertrag.** Eine Zeile in `lib/werkzeuge/einordnung.ts` (Rechteklasse `lesen · vorschlag · intern · aussen · geld · loeschen`,
+  ggf. Bereich, Fremd-Quelle, Kapselung, Kategorie-Ausnahme) + Schema in `lib/zoe/werkzeug-defs.ts` (bzw. der Teil-Quelle/`agentenDefs`) + Stufe im Register —
+  der Vertrag entsteht daraus in `lib/werkzeuge/register.ts` (`vertragVon`). Ohne Vertrag läuft ein Werkzeug nicht. `LESEND`, `FREMD_WERKZEUGE`,
+  `SELBST_GEKAPSELT`, `WERKZEUG_KATEGORIE` sind daraus ABGELEITET — nie dort nachtragen. Wächter `tests/werkzeug-vertraege.test.ts`.
+- **Ausgang typisiert:** ein Werkzeug meldet Fehlschläge mit `fehlschlag(klasse, satz)` (`eingabe · rechte · sperre · nicht_gefunden · konflikt · grenze ·
+  voruebergehend · intern`; Route-Status → `klasseAusStatus`/`innenKlasse`), Erfolg als Text oder `erfolg(…)` — NIE ein Fehlersatz als bloßer Text (Wächter scannt
+  die Werkzeug-Quellen). Erfolg wird nirgends mehr am Text erkannt; der einzige Rückfall `ausAltText` (lib/werkzeuge/vertrag.ts) zählt in der Lauf-Spur
+  (`wz.rueckfall`, HOI „Werkzeuge · Verträge“, Ziel 0). `Lauf.ergebnis` (fuehreAus) trägt Art + Klasse; die Warteschlange wiederholt nur `wiederholbar`.
+- **EINE Hülle** (`fuehreAus` + `lib/werkzeuge/huelle.ts`): Vertrag → Bereich gegen Sicht (`vertragPasstZurSicht`: Business nie in Privat und umgekehrt, außer
+  `vorschlag` — der Stapel ordnet zu) → Eingabe gegen das Schema (`pruefeEingabe`, nie still klemmen/kürzen: Grenzen gehören INS Schema) → `wirkungsEntscheid`
+  (Rule of Two: `aussen`/`geld`/`loeschen` IMMER Stapel; nach fremdem Text nur `lesen`/`vorschlag` ohne Klick; Marke `fremdGelesen` gibt der Aufrufer mit).
+  ZOE gibt `sicht` (Space der Seite) mit, Heads/Mitarbeiter den Bereich des Heads; Agenten-Werkzeuge prüfen gegen das in DIESEM Lauf angebotene Schema.
+
+## Agenten-Bereich — Verdrahtung (09.10., Paket 4a, Branch `agenten-p4a`; AGENTEN_KONZEPT.md › „Paket 4 — so verdrahtet“, UPDATES.md)
+- **EINE Gesprächsschleife** `lib/agenten/schleife.ts` für ZOE (`app/api/kimmi`) UND Heads/Mitarbeiter (`lib/agenten/gespraech.ts`): Modell nur dort
+  (`askText` + `ki`), Kapselung von Text Dritter, „fremd gelesen“/„vertraulich“ fürs ganze Gespräch, Kategorien, Metadaten. Unterschiede NUR als
+  Parameter (Runden, parallel, Budget, letzte Runde ohne Werkzeuge, Trockenlauf). Nie wieder eine zweite Werkzeug-Schleife bauen (Wächter
+  `tests/agenten-p4a-schleife.test.ts`).
+- **Werkzeug-Beschreibungen EINE Quelle** `lib/zoe/werkzeug-defs.ts` (+ CRM/Aufgaben/Arbeit-Teilquellen); Agenten leiten ab (`agentenDef` in
+  lib/agenten/werkzeuge.ts). Keine Personen-Kürzel in Beschreibungen/Schemas — Personen zur Laufzeit, CRM-Zuständige aus `TEAM` der Instanz.
+  Neues Register-Werkzeug = Beschreibung dort + Register + Zuordnung in `lib/zoe/werkzeug-wahl.ts` (Kern, Bereich oder nur über einen Head).
+- **ZOE ≤ 20 Werkzeuge je Zug** (`zoeWerkzeugWahl`: Kern + Bereich per Regelwerk, nie per Modell); nicht angebotene lehnt kimmi ab. Fach-Arbeit über
+  die Heads: `an_head` (frei, reiht nur ein — Thread beim Head, Bericht in den ZOE-Thread + Glocke) und `head_fragen` (nur Kontext + lesende
+  Werkzeuge des Heads, Antwort `fremd('agent')`), Heads immer für die AUSLÖSENDE Person (`lib/agenten/sicht.ts`). Der Prompt nennt Heads, nicht
+  `agentRoster()`. Den ZOE-Thread kennt ein Werkzeug nur über `WerkzeugKontext.zoe` (Server, nie aus der Eingabe des Modells).
+- **ZOE auf Threads** (`lib/agenten/zoe-faden.ts`): ZoePanel, Empfang, Agenten-Seite, Telegram, WhatsApp schreiben in ZOE-Threads der Person;
+  `/api/kimmi` mit `zoeFaden` liest den Verlauf NUR aus dem Thread. Gesprächsrolle neu `nutzer` (Altbestand lesbar, `istNutzer`). `zoe-verlauf`
+  wird einmal übernommen (Marke `zoeUebernahme`) und nicht mehr geschrieben — neue ZOE-Wege nie wieder in `zoe-verlauf`.
+- **Paket-3-Haken:** Werkstatt-Sicht = `headSichtbarKern` (die EINE Filterstelle), Probelauf = Schleife im Trockenlauf (`lib/agenten/probelauf.ts`),
+  Agenten-Vorschläge nur über `vorschlag*Legen` (skills-server.ts), Skill-Läufe `skillErfolgZaehlen`, Plan-Läufe `planLaufVermerken`.
+- **Streaming „wie Claude“ (09.10., Branch `agenten-streaming`, nur lokal; UPDATES.md):** `askStream` (lib/anthropic.ts) geht durch DIESELBE Schranke
+  wie `askText` (`kiAufruf`: Schlüssel, Guthaben, KI-Tor, Budget, Anbieter-Tor, Pseudonymisierung, KI-Protokoll) — nie ein zweiter Weg daran vorbei; neue
+  Aufrufer geben `ki` mit (Wächter-Scan in tests/ki-datenschutz.test.ts kennt `askStream`). Zusammenbau der Ereignisse NUR `lib/ki/nachricht-strom.ts`
+  (gleiche Form wie ohne Strom, Denken + Signatur bleiben), Vertex EU und pseudonymisierte Läufe ohne Strom (Text am Ende als EIN Stück). Die Schleife
+  streamt mit `ereignis` (Text-Stücke, Werkzeug-Stände nur mit Namen) und bricht mit `signal` ab (`ABBRUCH_BROWSER`). Routen: `/api/kimmi` und
+  `POST /api/agenten/faden` (senden) streamen NUR bei `Accept: text/event-stream` über `sseAntwort` (lib/http/sse-antwort.ts) — alle Prüfungen davor
+  antworten JSON mit Status; `ende` = genau die JSON-Antwort. Gespeichert wird allein das Endergebnis; Browser weg → keine halbe Antwort, ohne gelaufenes
+  Werkzeug geht auch die Frage wieder heraus (`zugZuruecknehmen`, faeden.ts), 499 = `einmalig` gibt frei. Format NUR `lib/http/sse.ts`; Browser NUR
+  `postMitStrom` (lib/http/strom-client.ts: Rückfall JSON, abgerissen → nie automatisch neu senden). Neuer Chat: dieselben Bausteine (`entstehendNach`,
+  `Schreibt entsteht=`), nie ein zweiter Parser. Caddy packt Anfragen mit `Accept: text/event-stream` nicht (`@packen`). Wächter `tests/agenten-streaming.test.ts`.
+
+## Agenten-Bereich Paket 4b — Einstellungen, Not-Aus, Budget (09.10., Branch `agenten-p4b`, nur lokal; UPDATES.md)
+- **Einstellungen je Head** nur über `lib/agenten/einstellung.ts` (`POST /api/agenten { aktion: 'einstellung' | 'not-aus' }`, Stand je Head → 409): EIN
+  Bestand `agenten-einstellung--<haushalt>`; Privat-Heads (Ebene Person) im Abschnitt `personen[<speicher>]` — lesen NUR über `einstellungFuer(haushalt,
+  person)` bzw. `headEinstellungVon` (ohne Person nie die Abschnitte). Rechte: Haushalts-Heads volle Mitglieder, Privat-Heads die Person selbst, Not-Aus
+  je Head wer ihn sieht, für alle nur volle Mitglieder. Neue Leser der Einstellungen: immer MIT Person (sonst fehlen die Privat-Heads).
+- **Not-Aus/aus/Head-Budget** wirken an genau vier Stellen: `taktSperreFiltern` (lib/zoe/takt.ts), `auftragGesperrt` (Arbeiter), `laufSperre` (Thread-Route
+  beim Senden, Thread-Lauf, Probelauf), `laeufeAnhalten` beim Setzen. Ausgenommen sind nur Wartungsläufe (`NOT_AUS_AUSGENOMMEN`). Neuer Agenten-Lauf im
+  Takt → er läuft automatisch durch den Filter; ein neuer Weg, der einen Head startet, ruft `laufSperre`.
+- **Budget der Instanz:** Monat und/oder gesamt (`instanz.budget.gesamtEuroCent` + `gesamtAb` + `gesamtBasisUsdCent`, Zähler `ki-verbrauch.summe`),
+  geschrieben NUR über `budgetAnwenden` (lib/datenschutz/ki-einstellungen.ts), gelesen über `budgetStand`/`budgetAnzeige` (lib/ki/tor.ts). Head-Kosten:
+  `headVonZweck` — neue Modellaufrufe eines Heads tragen `zweck: agent-<head>`.
+- **Plan-Freigabe** auch im Stapel (Art `plan`, `lib/agenten/plan-stapel.ts`): wer Pläne anlegt, ruft danach `planStapeln`; im Thread entschieden →
+  `planStapelErledigen`. **Daumen** = Aktion `bewerten` (nur Besitzerin, nur Metadaten). **Wartende Business-frei-Läufe** holt der Takt nach
+  (`LaufZustand.wartetAuf: 'business-frei'` setzen, sobald der Kern ihn kennt). **Heads-Takt** ohne Kürzel: `powerHourPersonen`.
+- **KI:** `familie` ist ein Bereich (Schalter je Person/Instanz); `finanzen-privat` nur mit `privatFinanzZugangFuer(person)` (KI-Tor). Wächter `tests/agenten-p4b.test.ts`.
+
+## Agenten-Grundausstattung aus dem Brain, Wissen je Business-Head (09.10. spät, Branch `agenten-grundausstattung`, nur lokal; UPDATES.md)
+Kevin: „Pack bitte schon die vorgefertigten Bots bei ZOE ein … Und das Sales Brain kannst du auch direkt dem Head of Sales zur Verfügung stellen.“ Regel
+desselben Abends: „Firma und Privat liegen getrennt — auch in der Datenhaltung.“
+- **„Aus dem Brain übernehmen“** (`/api/agenten/brain`, Register `inhaber`; Oberfläche „⋯“ › Fenster `BrainUebernahme.tsx`): Agenten-Notizen des Vaults
+  in der Agenten-Sicht (nie `privat`) GENERISCH lesen (Kopf + Überschriften, `lib/agenten/brain-agenten.ts` rein: `agentDateiLesen`, `zuordnen` mit `ALIASE` =
+  nur Sprach-Synonyme, `planBauen`, `wahlPruefen`), Vorschau → Klick. NUR Business-Heads. Der Browser schickt nur die Auswahl, die Inhalte liest der Server neu.
+  Geschrieben NUR über `einstellungAendern(…, { auftragQuelle })` (Stand/409), `mitarbeiterAnlegen(…, { agentId, herkunft, ausFremdemText })`, `wissenAendern`.
+- **Auftrag aus dem Brain** = Text aus dem Vault: `HeadEinstellung.auftragQuelle` (nur Server, nur Business-Heads) → im System-Text `auftragBrainBlock` (gekapselt,
+  nie „von einem Menschen geschrieben“), der Lauf gilt als „fremd gelesen“. Ein Mitarbeiter aus einer Notiz trägt `ausFremdemText`; `agentId` für eigene Mitarbeiter
+  setzt nur der Server (ausführbar, unter Business nur `FACH_AGENTEN_BUSINESS`).
+- **Wissen je Business-Head:** EIGENER Business-Bestand `agenten-wissen--<haushalt>` (`WissenBestand`, lib/agenten/wissen-server.ts — EINE Schreibstelle,
+  Privat-Heads 400, nie in `agenten-einstellung--*`). Lauf: `wissenFuerHead` → Agenten-Werkzeug `wissen_suchen` (lib/agenten/wissen-werkzeug.ts; gekapselt,
+  Kategorie `brain`, nur in den Pfaden), Modus `nur` beschränkt auch `suche_wissen`/`lies_notiz`. Pfad-Filter NUR über `suche(…, pfade)`/`notiz(…, pfade)`
+  (lib/zoe/vault.ts, `brainPraefix`) — im FTS5-Index IN der Abfrage, Sicht vor dem Ranking. Neue Wissens-Leser: immer darüber.
+- **Nachholen aus dem Archiv** `scripts/neustart-nachholen.mjs` (lib/neustart/nachholen(-lauf).mjs): NUR `head-sales`/`-marketing`/`-event` (gefiltert: Merksätze,
+  entschiedene Vorschläge, Autonomie), Ziel gewinnt beim Zusammenführen, Sicherung der bisherigen Datei, dieselbe Krypto wie der Umzug (`textOeffnen` exportiert).
+  Nie Bestände, die Business und Privat mischen (`agents-config`, `agenten-skills--*`, `agenten-einstellung--*`), nie Gesundheit/Finanzen/Konten/Verläufe.
