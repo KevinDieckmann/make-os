@@ -252,6 +252,13 @@ export interface SocialFolge {
    * Bei Reels ist das Skript gesprochen und nicht der Post-Text. Fehlt sie, gilt wie bisher Skript + Aufruf (Textbeiträge).
    */
   beschriftung?: string;
+  /**
+   * Erster Kommentar (21.11.): der Text, den die Person direkt nach dem Posten als ersten Kommentar setzt — z. B. Link oder Quelle (LinkedIn
+   * zeigt Links im Beitrag schwächer). Zum Kopieren; gilt als Inhalt (Änderung nimmt die Freigabe zurück), Prüfer liest ihn mit.
+   */
+  ersterKommentar?: string;
+  /** Kampagne (21.11.): freie Bezeichnung (≤ 60), um Beiträge einer Aktion zusammen zu sehen und zu filtern — reine Ordnung, kein Inhalt. */
+  kampagne?: string;
   quellen: string[];
   /**
    * Fotos und Videos des Beitrags (28.10., Malin-Paket): Kennungen `md-…` aus der Medien-Ablage (Business), in Reihenfolge — beim Karussell

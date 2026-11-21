@@ -33,6 +33,22 @@ export const NEU_ART_NAME: Record<NeuArt, string> = { neu: 'Neu', besser: 'Besse
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
   {
+    id: 'u-2026-11-21',
+    datum: '2026-11-21',
+    titel: 'Social: ganze Kampagnen mit Bildern laden, erster Kommentar, Check-Seite klarer',
+    kurz: 'Unter Marketing › Social lässt sich eine ganze Kampagne samt Bildern in einem Rutsch anlegen — alles als Entwurf, nichts wird gepostet. Jeder Beitrag kennt jetzt seine Kampagne und den ersten Kommentar.',
+    abschnitte: [
+      { art: 'neu', punkte: [
+        { text: 'Startpaket mit Bildern: Unter Social › Import den Paket-Ordner auswählen (Datei und Bilder zusammen). Kanäle, Formate und Beiträge kommen als Entwurf an, die Bilder landen in Medien (Business) und warten dort auf Ihre Freigabe. Ein zweites Laden legt nichts doppelt an.', bereich: 'business', weg: WEG.marketing('social') },
+        { text: 'Kampagne am Beitrag: Beiträge tragen eine Kampagne. Oben in der Liste filtern Sie danach; jede Zeile zeigt Tag, Uhrzeit und Kampagne.', bereich: 'business', weg: WEG.marketing('social') },
+        { text: 'Erster Kommentar: Für Links und Quellen gibt es ein eigenes Feld mit Kopier-Knopf. Ändert sich der Kommentar, muss der Beitrag neu freigegeben werden.', bereich: 'business', weg: WEG.marketing('social') },
+      ] },
+      { art: 'besser', punkte: [
+        { text: 'Die Check-Seite der Website führt klarer durch die Fragen und zeigt das Ergebnis übersichtlicher.', bereich: 'business' },
+      ] },
+    ],
+  },
+  {
     id: 'u-2026-11-19',
     datum: '2026-11-19',
     titel: 'Newsletter-Anmeldung und Gastvorschlag direkt auf der Website',

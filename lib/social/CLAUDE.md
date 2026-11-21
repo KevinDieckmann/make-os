@@ -83,3 +83,9 @@ Social (`?s=marketing&a=social`, `WEG.marketing('social')`) — kein eigener Hub
   Zeichen); gesendet über `communityAntworten(…, durch = AGENT)`; alles andere → `CommunityDatei.entwuerfe[faden]` mit Grund. Lauf nach dem Abholen im Takt (Hintergrund-KI,
   `laufSperre` Marketing, ≤ `LAUF_MAX`). Personenmarke: Auto nur die Person (Kanal-Regel 403). Bei ANDEREN nie automatisch: `fremdEntwurf` (Link nur `FREMD_LINK`, fremder Text
   nur gekapselt an die KI, nie gespeichert) + `fremdMarkieren`. Schreiber auf `social-community--*` IMMER mit `...cur` (sonst fallen Entwürfe/fremd weg).
+- **Kampagne, erster Kommentar, Startpaket mit Bildern (21.11.):** `SocialFolge.kampagne` (≤ 60, nur Ordnung/Filter, kein Inhalt — ändert die Freigabe nicht) und
+  `SocialFolge.ersterKommentar` (≤ `SOCIAL_GRENZEN.beschriftung`, sonst 413; gehört zum Inhalt in `folgeInhalt` → Änderung nimmt die Freigabe zurück; Prüfer liest ihn mit).
+  Folgen-Liste: Filter je Kampagne, Zeile mit Tag/Uhrzeit/Kampagne. **Startpaket** (`components/os/crm/social/Startpaket.tsx`): JSON `make-os-social-startpaket` + Bilder
+  in EINER Auswahl; `folge.bilder` = Dateinamen → Medien-Warteschlange (Bereich Business, `erkennbarePersonen` aus `bilderPersonen`, nie freigegeben) → `medien`; Kanal
+  gleichen Namens wird wiederverwendet, Formate/Folgen gleichen Namens/Titels übersprungen; `person: 'ich'` = angemeldete Person. Inhalte eines Pakets sind Daten der
+  Instanz und liegen nie im Repo (Tests nur mit erfundenen Werten, `tests/social-kern.test.ts`).

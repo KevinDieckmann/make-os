@@ -230,3 +230,32 @@ describe('CSV-Import', () => {
     expect(v.fehler[0]).toMatch(/Aufrufe/);
   });
 });
+
+describe('Kampagne und erster Kommentar (21.11.)', () => {
+  it('bleiben beim Speichern erhalten, leer fällt weg', () => {
+    const d = folge(mitKanal(), { titel: 'T', skript: 'x', kampagne: '  Beispiel-Woche  ', ersterKommentar: ' Quelle: https://example.invalid ' });
+    expect(d.folgen[0]).toMatchObject({ kampagne: 'Beispiel-Woche', ersterKommentar: 'Quelle: https://example.invalid' });
+    const leer = folge(mitKanal(), { titel: 'T', skript: 'x', kampagne: '', ersterKommentar: '   ' });
+    expect(leer.folgen[0].kampagne).toBeUndefined();
+    expect(leer.folgen[0].ersterKommentar).toBeUndefined();
+  });
+  it('erster Kommentar zu lang → 413, nichts gespeichert', () => {
+    const d = mitKanal();
+    const r = socialAnwenden(d, [{ op: 'folge', eintrag: { kanalId: kanalVon(d).id, titel: 'x', ersterKommentar: 'a'.repeat(SOCIAL_GRENZEN.beschriftung + 1) } }], ctx());
+    expect(!r.ok && r.status).toBe(413);
+  });
+  it('geänderter erster Kommentar nimmt die Freigabe zurück, die Kampagne nicht', () => {
+    let d = folge(mitKanal(), { titel: 'T', skript: 'Ein Satz.', hooks: [{ text: 'H' }], ersterKommentar: 'alt', status: 'freigegeben' });
+    expect(d.folgen[0].freigegebenAm).toBeTruthy();
+    const f = d.folgen[0];
+    const nurKampagne = socialAnwenden(d, [{ op: 'folge', eintrag: { id: f.id, kampagne: 'Neu' }, stand: st(f) }], ctx());
+    if (!nurKampagne.ok) throw new Error(nurKampagne.fehler);
+    expect(nurKampagne.datei.folgen[0].freigegebenAm).toBeTruthy();
+    d = nurKampagne.datei;
+    const g = d.folgen[0];
+    const r = socialAnwenden(d, [{ op: 'folge', eintrag: { id: g.id, ersterKommentar: 'neu' }, stand: st(g) }], ctx());
+    if (!r.ok) throw new Error(r.fehler);
+    expect(r.datei.folgen[0].freigegebenAm).toBeUndefined();
+    expect(r.datei.folgen[0].status).toBe('entwurf');
+  });
+});

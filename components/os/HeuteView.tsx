@@ -126,9 +126,9 @@ function TeamHeute({ module }: { module: readonly string[] }) {
 
 export function HeuteView() {
   const operativ = useOperativ();
-  const module = useFreigabeModule();
+  const freigaben = useFreigabeModule();
   if (operativ === null) return null;
-  if (operativ) return <TeamHeute module={module ?? []} />;
+  if (operativ) return <TeamHeute module={freigaben ?? []} />;
   return <HeuteVoll />;
 }
 

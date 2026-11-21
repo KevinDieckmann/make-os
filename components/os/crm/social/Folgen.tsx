@@ -32,9 +32,13 @@ export function Folgen({ api, kanal, zurWerkstatt, start }: { api: SocialApi; ka
   const lage = api.lage!;
   const [offen, setOffen] = useState<string | 'neu' | null>(start ?? null);
   const [filter, setFilter] = useState<Filter>('offen');
+  const [kampagne, setKampagne] = useState<string>('');
+  const kampagnen = useMemo(() => Array.from(new Set(lage.datei.folgen.filter(f => f.kanalId === kanal.id && f.kampagne).map(f => f.kampagne!))).sort(), [lage, kanal.id]);
   const folgen = useMemo(() => lage.datei.folgen.filter(f => f.kanalId === kanal.id)
     .filter(f => filter === 'alle' || (filter === 'veroeffentlicht' ? f.status === 'veroeffentlicht' : f.status !== 'veroeffentlicht' && f.status !== 'verworfen'))
-    .sort((a, b) => (b.geaendert ?? '').localeCompare(a.geaendert ?? '')), [lage, kanal.id, filter]);
+    .filter(f => !kampagne || f.kampagne === kampagne)
+    // In einer Kampagne nach Termin (wie ein Wochenplan), sonst zuletzt geändert zuerst.
+    .sort((a, b) => (kampagne ? `${a.geplantAm ?? '9'}${a.geplantUm ?? ''}`.localeCompare(`${b.geplantAm ?? '9'}${b.geplantUm ?? ''}`) : (b.geaendert ?? '').localeCompare(a.geaendert ?? ''))), [lage, kanal.id, filter, kampagne]);
   const auf = offen && offen !== 'neu' ? lage.datei.folgen.find(f => f.id === offen) : undefined;
 
   if (offen) return <FolgeEditor api={api} kanal={kanal} folge={auf} onZu={() => setOffen(null)} zurWerkstatt={zurWerkstatt} />;
@@ -42,6 +46,7 @@ export function Folgen({ api, kanal, zurWerkstatt, start }: { api: SocialApi; ka
     <Karte>
       <Ueberschrift rechts={<Knopf onClick={() => setOffen('neu')}>+ Folge</Knopf>}>Folgen</Ueberschrift>
       <Pillen liste={[{ id: 'offen', label: 'In Arbeit' }, { id: 'veroeffentlicht', label: 'Veröffentlicht' }, { id: 'alle', label: 'Alle' }]} aktiv={filter} onWahl={(f: Filter) => setFilter(f)} />
+      {kampagnen.length > 0 && <Pillen liste={[{ id: '', label: 'Alle Kampagnen' }, ...kampagnen.map(k => ({ id: k, label: k }))]} aktiv={kampagne} onWahl={(k: string) => setKampagne(k)} />}
       {folgen.length === 0
         ? <Leerzustand symbol="▶" titel="Noch keine Folgen" aktion={<Knopf onClick={() => setOffen('neu')}>Erste Folge anlegen</Knopf>}>Eine Folge ist ein Video: Skript, Hook-Varianten, Quellen — der Prüfer sagt, ob es raus darf.</Leerzustand>
         : <Liste>{folgen.map(f => {
@@ -53,6 +58,8 @@ export function Folgen({ api, kanal, zurWerkstatt, start }: { api: SocialApi; ka
                 <Chip farbe={STATUS_FARBE[f.status]}>{FOLGE_STATUS_NAME[f.status]}</Chip>
                 {l && f.status !== 'veroeffentlicht' && f.status !== 'verworfen' && <Chip farbe={WEG_FARBE[l.weg.weg]}>{WEG_TEXT[l.weg.weg]}</Chip>}
                 {stopps > 0 && <Chip farbe={LEUCHT.achtung}>{stopps} Befund{stopps === 1 ? '' : 'e'}</Chip>}
+                {f.geplantAm && <span style={{ color: C.inkDim, fontSize: TYP.bedien }}>{datumKurz(f.geplantAm)}{f.geplantUm ? ` · ${f.geplantUm}` : ''}</span>}
+                {f.kampagne && !kampagne && <span style={{ color: C.inkLeise, fontSize: TYP.bedien }}>{f.kampagne}</span>}
                 {f.saeule && <span style={{ color: C.inkLeise, fontSize: TYP.bedien }}>{f.saeule}</span>}
               </span>}
               rechts={f.messungen.length ? <span style={{ color: C.inkDim, fontSize: TYP.bedien }}>{f.messungen.length} Messung{f.messungen.length === 1 ? '' : 'en'}</span> : undefined} />
@@ -83,6 +90,10 @@ function FolgeEditor({ api, kanal, folge, onZu, zurWerkstatt }: { api: SocialApi
   const [status, setStatus] = useState<FolgeStatus>(folge?.status ?? 'entwurf');
   const [medien, setMedien] = useState<string[]>(folge?.medien ?? []);
   const [beschriftung, setBeschriftung] = useState(folge?.beschriftung ?? '');
+  const [ersterKommentar, setErsterKommentar] = useState(folge?.ersterKommentar ?? '');
+  const [kampagne, setKampagne] = useState(folge?.kampagne ?? '');
+  const [kopiert, setKopiert] = useState<string | null>(null);
+  const kopieren = async (was: string, t: string) => { try { await navigator.clipboard.writeText(t); setKopiert(was); setTimeout(() => setKopiert(null), 2000); } catch { setKopiert(null); } };
   const befunde = folge ? lage.folgen[folge.id]?.befunde ?? [] : [];
   const weg = folge ? lage.folgen[folge.id]?.weg : undefined;
 
@@ -92,6 +103,7 @@ function FolgeEditor({ api, kanal, folge, onZu, zurWerkstatt }: { api: SocialApi
       hooks: hooks.filter(h => h.text.trim()).map(h => ({ ...(h.id ? { id: h.id } : {}), text: h.text, bildschirm: h.bildschirm })),
       hookId: hookId || undefined, cta, quellen: quellen.split('\n').map(q => q.trim()).filter(Boolean), kiInhalt, status,
       personenImBild: personenImBild === 'keine' ? undefined : personenImBild, werbung, medien, beschriftung: beschriftung.trim() || undefined,
+      ersterKommentar: ersterKommentar.trim() || undefined, kampagne: kampagne.trim() || undefined,
     };
     if (await api.schreiben([{ op: 'folge', eintrag, ...(folge ? { stand: folge.stand } : {}) }]) && !folge) onZu();
   };
@@ -116,6 +128,10 @@ function FolgeEditor({ api, kanal, folge, onZu, zurWerkstatt }: { api: SocialApi
               <input style={eingabe} value={saeule} onChange={e => setSaeule(e.target.value)} list={`saeulen-${kanal.id}`} maxLength={60} />
               <datalist id={`saeulen-${kanal.id}`}>{kanal.marke.saeulen.map(s => <option key={s} value={s} />)}</datalist>
             </Feldzeile>
+            <Feldzeile label="Kampagne">
+              <input style={eingabe} value={kampagne} onChange={e => setKampagne(e.target.value)} list={`kampagnen-${kanal.id}`} maxLength={60} placeholder="z. B. Startwoche" />
+              <datalist id={`kampagnen-${kanal.id}`}>{Array.from(new Set(lage.datei.folgen.filter(f => f.kampagne).map(f => f.kampagne!))).map(k => <option key={k} value={k} />)}</datalist>
+            </Feldzeile>
             <Feldzeile label="Status">
               <select style={feld} value={status} onChange={e => setStatus(e.target.value as FolgeStatus)}>
                 {FOLGE_STATUS.map(s => <option key={s} value={s}>{FOLGE_STATUS_NAME[s]}</option>)}
@@ -139,6 +155,11 @@ function FolgeEditor({ api, kanal, folge, onZu, zurWerkstatt }: { api: SocialApi
               <textarea style={{ ...feld, minHeight: 96, fontSize: 16 }} value={beschriftung} onChange={e => setBeschriftung(e.target.value)} maxLength={2200} placeholder="Ein bis drei Sätze, Aufruf, dann Hashtags — leer = Skript + Aufruf" />
             </Feldzeile>
           )}
+          {beschriftung.trim() && <div><Knopf leise onClick={() => void kopieren('text', beschriftung)}>{kopiert === 'text' ? 'Kopiert ✓' : 'Beschriftung kopieren'}</Knopf></div>}
+          <Feldzeile label={`Erster Kommentar (direkt nach dem Posten setzen — Link, Quelle) · ${ersterKommentar.length}/2200`}>
+            <textarea style={{ ...feld, minHeight: 64, fontSize: 16 }} value={ersterKommentar} onChange={e => setErsterKommentar(e.target.value)} maxLength={2200} placeholder="leer = kein erster Kommentar" />
+          </Feldzeile>
+          {ersterKommentar.trim() && <div><Knopf leise onClick={() => void kopieren('kommentar', ersterKommentar)}>{kopiert === 'kommentar' ? 'Kopiert ✓' : 'Ersten Kommentar kopieren'}</Knopf></div>}
           <Feldzeile label="Aufruf am Ende (CTA)"><input style={eingabe} value={cta} onChange={e => setCta(e.target.value)} maxLength={300} /></Feldzeile>
           <Feldzeile label="Quellen (eine je Zeile)"><textarea style={{ ...feld, minHeight: 72 }} value={quellen} onChange={e => setQuellen(e.target.value)} /></Feldzeile>
           <label style={{ display: 'flex', gap: 10, alignItems: 'center', minHeight: 44 }}>

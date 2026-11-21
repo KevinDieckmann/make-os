@@ -73,7 +73,7 @@ export interface PruefKontext {
 export function folgePruefen(f: SocialFolge, k: PruefKontext): Befund[] {
   const b: Befund[] = [];
   const hookText = f.hooks.find(h => h.id === f.hookId)?.text ?? f.hooks[0]?.text ?? '';
-  const alles = [f.titel, hookText, f.skript, f.cta ?? '', f.beschriftung ?? '', ...f.hooks.map(h => `${h.text} ${h.bildschirm ?? ''}`)].join('\n');
+  const alles = [f.titel, hookText, f.skript, f.cta ?? '', f.beschriftung ?? '', f.ersterKommentar ?? '', ...f.hooks.map(h => `${h.text} ${h.bildschirm ?? ''}`)].join('\n');
 
   if (!f.skript.trim()) b.push({ stufe: 'stopp', code: 'skript-leer', text: 'Das Skript ist leer.' });
   if (!f.hooks.length) b.push({ stufe: 'stopp', code: 'kein-hook', text: 'Kein Hook — die ersten Sekunden entscheiden, ob jemand bleibt.' });
