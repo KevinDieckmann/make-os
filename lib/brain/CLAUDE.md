@@ -1,0 +1,65 @@
+# Bereichsregeln `lib/brain`
+
+Ausgelagert aus der Projekt-`CLAUDE.md` (21.11.2026, Text unverändert). Die Kernregeln dort gelten weiter.
+
+## Brain (lib/brain, seit 27.09.)
+- Wahrheit ist der Vault (Markdown, Obsidian). Der Index (`lib/brain/index.ts`, SQLite FTS5 + Vektoren) ist abgeleitet — seit 05.10. mit Datenschlüssel nur im tmpfs/Arbeitsspeicher (`indexOrt`, nach jedem Start neu gebaut), lokal ohne Schlüssel als Datei (bei Zweifel löschen, der Takt baut neu).
+- Suche immer über `suche()` in `lib/zoe/vault.ts` (nimmt den Index, sonst Dateisuche). Sicht (`darfSehen`) gilt VOR dem Ranking — nie nachträglich filtern.
+- ZOE schreibt ins Brain nur über `lib/brain/inbox.ts vorschlagAblegen` (plus Zoe_Log). Menschen: Regeln (`lib/brain/regeln.ts`) und Freigaben. Nie Notizen überschreiben.
+- Regeln (`00. Fundament/Regeln`) und Konstitution sind ANWEISUNGEN an ZOE — nur `status: aktiv` mit `freigegeben_von` einer BEKANNTEN Person (Konten) wird geladen (`regelnFuerPrompt` → `regelFreigegeben`, 29.09. D-B #100). Ein Kopf, den `leseKopf` nicht sicher versteht (verschachtelt, Blocktext `|`/`>`), liefert `warnungen` — solche Regeln werden nie geladen; mehrzeilige Listen (`key:` + `  - a`) liest er. Alles andere aus dem Vault bleibt Daten (`fremd()`).
+- **Sicht symmetrisch (29.09., D-B #92):** `scope: privat` sieht NUR die Eigentümerin/der Eigentümer (`owner`, ohne Angabe der Haupt-Inhaber — seit 09.10. `vaultPersonen()`/`sichtAus` in lib/zoe/vault.ts aus den Konten, nie feste Namen; `intern` = volle Mitglieder des Haushalts der Inhaber, Systemlauf `AGENT` sieht nie `privat`) — auch die eine Person nicht die privaten Notizen der anderen. Am Mac liest die App den Vault zuerst unter `~/Vaults/MAKE/Make.Claude` (VAULT_UMZUG_ANLEITUNG.md), sonst auf dem Schreibtisch. Brain-Index mit `PRAGMA secure_delete=ON`.
+- Lokal NIE in Kevins echten Vault schreiben; Tests setzen `MAKE_VAULT_DIR` auf einen Temp-Ordner und `MAKE_OS_DOKU_WURZEL=aus`. Embeddings sind im Test aus.
+- **Server-Vault ist die Wahrheit (Kevin 29.09., `BRAIN_SERVER_PLAN.md`):** drei Bereiche — eure Notizen (nur Menschen), `_App/` (generiert),
+  `_inbox/` (Vorschläge von ZOE: Konsolidierung, Regeln, Erkenntnisse, App-Tagesbericht). Die App schreibt NUR in einen konfigurierten Vault
+  (`lib/brain/vault-ziel.ts` `vaultZiel`: `MAKE_VAULT_DIR`, auf dem Server `/vault`; Schreibtisch/iCloud/`~/Vaults`/`~/Documents` auf dem Mac werden
+  abgelehnt, auch per Symlink) — ohne Ziel nichts, Grund im Log. Tests: Temp-Ordner.
+- **App → Brain-Brücke (29.09., S2/B2):** Leitplanken an EINER Stelle `lib/brain/app-material.ts` (`aufgabeSichtbar`, `nurIch` — liest das kommende
+  Feld „nur ich“ tolerant, `imPapierkorb` — `geloeschtAm` tolerant): nichts an Art.-18-Kontakten (nur „n ausgeblendet“), keine Kontakt-Notizen/-Daten,
+  keine IBAN, nur Titel/Status/Links; Privat-Space nach Einstellung `brain-bruecke--<haushalt>` (`privat: 'anzahl'` Standard = nur Zahlen · `'voll'`),
+  Route `/api/brain/app` (GET Stand · POST `{ privat }` · POST `{ aktion: 'jetzt' }`). Texte über `md()`/`zitat()` (keine Wikilinks/HTML aus Daten).
+  - **App-Tagesbericht** (`lib/brain/app-bericht.ts`): je Tag EIN Vorschlag „App-Tagesbericht JJJJ-MM-TT“ in `_inbox/zoe` (erledigte Aufgaben je Projekt,
+    Projekt-Notizen Titel + Kurzfassung, Angebote, Deal-Stufen, Mandate neu/beendet, ZOE-Entscheidungen, Zeit je Mandat der Woche) — ohne Modell,
+    idempotent auch nach Annehmen/Ablehnen (`vorschlagAblegen(…, { tag, einmalig })`), nichts an leeren Tagen, > 7.900 Zeichen sichtbar gekürzt.
+  - **`_App/`-Spiegel** (`lib/brain/app-spiegel.ts`, direkt geschrieben, nur mit `MAKE_OS_APP_SPIEGEL=an` — einschalten erst auf Kevins Wort):
+    `Projekte/<Space>/<Projekt>.md` (Beschreibung, Notiz, offene/erledigte Aufgaben mit Links; Privat standardmäßig nur `Projekte/Privat.md` mit Zahlen),
+    `Mandate/<Firma>.md` (Mandate, Aufgaben, Zeit dieser/voriger Monat, Angebote), `Angebote.md`, `Entscheidungen/<JJJJ-MM>.md`, `Woche/<JJJJ>-KW<NN>.md`.
+    Kopf `type: app-spiegel` + „Automatisch aus MAKE OS — nicht von Hand bearbeiten.“ Nur bei Änderung (atomar), Dateien ohne diesen Kopf werden nie
+    überschrieben, verwaiste Spiegel unter Projekte/ und Mandate/ fallen weg, Entscheidungen/Wochen bleiben. Läufe: nächtlich in `konsolidieren`
+    (erzwungen, mit dem Tagesbericht), im Takt über `indexFrischHalten` (Riegel `brain-app-spiegel` = Tag + Stand von tasks/crm/kontakte/Entscheidungen),
+    nach ZOE-Entscheidungen gebündelt (`spiegelAnstossen`, 1 Min.). `_App` ist aus dem Vault-Index ausgenommen (`AUSGESCHLOSSEN` in lib/zoe/vault.ts).
+- **Such-Index der Arbeitsbestände `app_chunks` (29.09., B3, `lib/brain/app-index.ts`):** dieselbe SQLite wie der Brain-Index, eigene Tabelle + FTS5
+  (Aufgaben Titel/Beschreibung/Notiz, Kommentare je Zeile, Projekte Titel/Beschreibung/Notiz, Angebote Titel/Einleitung, Mandate). Jede Zeile trägt
+  `haushalt` + `privat`; die Sicht steht IN der Abfrage (`appSuche`), nie nachträglich filtern. Papierkorb, „nur ich“, Art.-18-Bezug gar nicht im Index.
+  Abgeleitet: `appIndexNeuBauen()` (auch POST `/api/brain/index { aktion: 'arbeit' }`), inkrementell `appIndexAktualisieren()` je Zeilen-Hash — vor jeder
+  Suche, wenn sich tasks/crm/kontakte geändert haben (`speicherStand`), und im Takt. Embeddings bewusst nicht (optional).
+  **Eine Suche für ZOE:** `suche_arbeit` (`lib/zoe/arbeit-werkzeug.ts`, frei, LESEND, SELBST_GEKAPSELT) fragt Vault (`suche`, Sicht der Person) und
+  `app_chunks` und mischt nach Rang; Kopfzeile nur Zahlen, Treffer im `fremd()`-Block mit Links (`WEG.aufgabe`, Projektseite, `WEG.angebot`, `WEG.mandat`).
+- **ZOE-Entscheidungen dauerhaft (29.09., B1, `lib/zoe/entscheidungen.ts`):** jede Stapel-Entscheidung (freigegeben · abgelehnt · fehlgeschlagen ·
+  zurück an ZOE) mit Person (`entschiedenVon`), Art, Bezug (Kontakt-Kennungen als Fingerabdruck), Grund (eigener Text der Person) und jede Werkzeug-Ausführung
+  (nur Feldnamen) gehen in derselben Sperre nach `zoe-entscheidungen--<haushalt>--<JJJJ-MM>` — nur anhängend wie das Änderungsprotokoll. `zoe-stapel`
+  (200 Erledigte) und `zoe-protokoll` (500) kürzen nur Festgehaltenes (`protokolliert`/`dauerhaft`), Altbestand wird vorher nachgetragen, scheitert das,
+  bleibt er stehen. Freigeben beansprucht zuerst in der Sperre (`beanspruche` → Status `in_arbeit`, verwaist nach 10 Min.), dann ausführen, dann
+  `entscheide(…, { von, ausArbeit: true })`, bei Fehler `loslassen`; `entscheide` entscheidet nur Offenes (sonst `null` → 409). CRM-Arten ohne Stand sind
+  zusätzlich idempotent über die Vorschlags-Kennung (Aktivität `vorschlagId`, Follow-up `fu-<v-…>`, Beitrag `b-…`, Newsletter `nl-…`, Segment `seg-…`,
+  Gäste `tn-…-i`). Grund > 400 Zeichen bzw. „Ändern & freigeben“ über den Grenzen → 413 mit Grund, nie gekürzt. Test `tests/zoe-entscheidungen.test.ts`.
+- `gatherBrain` (lib/brain.ts) liest Aufgaben über `ladeAufgaben` → `aufgabenFuerBrain` (nur Hauptaufgaben, ohne Papierkorb), nur für Personen im
+  Haushalt des Inhabers; `mandate_lage` zeigt die Zeit je Mandat der Woche (`lib/zeitmessung/mandate-server.ts`). Test `tests/brain-app-bruecke.test.ts`.
+
+## Nachträge aus „Doku“
+- **Obsidian ist Wissensbank Nummer eins (24.09.2026).** `lib/zoe/vault.ts`
+  liest `~/Desktop/MAKE/Make.Claude` zuerst, dann die iCloud-Doku. Es gelten
+  Kevins Regeln aus dem Vault (`AGENTS.md`, `Vertraulichkeitsregeln.md`):
+  `scope: privat` nie an Agenten/Hintergrundläufe und nie in Texte nach außen;
+  Schreiben nur als Protokoll oder Anhang an `Offene_Fragen_Brain`,
+  `Taskmanagement_Brain`, `Zoe_Log` — Fundament und Quellen nie, im Ordner
+  MAKE wird nichts gelöscht. Seite `/os/wissen` mit Chat „Fragen“
+  (`lib/zoe/brain-chat.ts`, nur lesend, antwortet nur aus Notizen mit Quelle),
+  Tests `vault-sicht`/`markdown`/`brain-chat`.
+- **Das Gedächtnis liegt im Obsidian-Vault**, nicht nur im Repo:
+  `iCloud/Make Privat ❤️/MAKE OS/05 Wissen/MAKE OS/`. Einstieg dort:
+  `MAKE OS — Karte.md`. 21 verlinkte Notizen (07.09.2026) mit dem kompletten
+  Weg seit 19.06., allen Entscheidungen samt Begründung, den Fehlern und ihren
+  Lehren, der Codelandkarte, dem tragenden Code im Original und Kevins
+  Wunschliste. **Vor größeren Umbauten dort nachlesen** — die Begründungen
+  stehen nirgends sonst. ZOE findet die Notizen über `suche_wissen`.
+  Achtung: der Vault liegt in iCloud — dort niemals Schlüssel ablegen.

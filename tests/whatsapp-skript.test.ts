@@ -54,5 +54,5 @@ describe('Anleitung für Kevin (UPDATES.md) und Projekt-Regeln (CLAUDE.md)', () 
     expect(links.length).toBeGreaterThan(3);
     for (const h of links) expect(['developers.facebook.com', 'business.facebook.com', 'www.whatsapp.com', 'app.makeinnovation.de'].includes(h), h).toBe(true);
   });
-  it('CLAUDE.md hat den Abschnitt WhatsApp', () => { expect(lies('CLAUDE.md')).toMatch(/## WhatsApp Business/); });
+  it('CLAUDE.md hat den Abschnitt WhatsApp (Bereichsregeln der Inbox)', () => { expect(lies('lib/inbox/CLAUDE.md')).toMatch(/## WhatsApp Business/); });
 });
