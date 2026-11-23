@@ -50,7 +50,7 @@ const tageZwischen = (von: string, bis: string) => Math.round((Date.parse(`${bis
 export const KONTOSTAND_FRISCH_TAGE = 7;
 /** Höchstes Alter eines Stands im Konten-Register für Privat- und gemeinsame Konten (Tage, ONBOARDING_PLAN.md 3.10). */
 export const PRIVATKONTO_FRISCH_TAGE = 31;
-/** Bis zu diesem Tag stand persönlicher Altbestand im Code (Übernahme lib/altbestand/*): ein Inhaber-Konto davor hat einen. Steht seit 14.10. bei der Betreiber-Regel. */
+/** Bis zu diesem Tag stand persönlicher Altbestand im Code (Übernahme-Module am 23.11. entfernt): ein Inhaber-Konto davor hat einen. Steht seit 14.10. bei der Betreiber-Regel. */
 export { ALTBESTAND_BIS };
 
 /** Persönliche Prüfungen — IMMER nur für `person` (die Person der Sitzung), nie für eine andere. */
@@ -61,8 +61,6 @@ export const PERSOENLICHE_PRUEFUNGEN = [
   // Neustart (09.10.): eigene Ziele und „Gesundheit komplett“ — nur ja/nein für die Person selbst, nie Inhalte (Art. 9).
   'ziele-ich', 'koerper', 'ernaehrung', 'sport', 'routinen-gesundheit',
 ] as const;
-/** Inhaber-Prüfungen — nur die Sitzung des Haupt-Inhabers bekommt sie (sein Altbestand), nie eine andere Person. */
-export const INHABER_PRUEFUNGEN = ['altbestand'] as const;
 /** Aus dem Lagebild des Head of IT (lib/hoi, nur lesen) — Instanz-Befunde. */
 export const HOI_PRUEFUNGEN = ['ki', 'vault', 'abholung', 'hoi'] as const;
 /** Instanz-Befunde (Server-Einstellungen): an andere als den Inhaber nur „Instanz eingerichtet: ja/nein“. */
@@ -78,7 +76,7 @@ export const GEMEINSAME_PRUEFUNGEN = [
   // Neustart (09.10.): Business online (Konten im Register, ein Angebot, der Plan) und die Marke selbst (nur Tag und Zähler).
   'konten-business', 'angebote', 'business-vorlage', 'neustart',
 ] as const;
-export const ALLE_PRUEFUNGEN: readonly string[] = [...PERSOENLICHE_PRUEFUNGEN, ...INHABER_PRUEFUNGEN, ...GEMEINSAME_PRUEFUNGEN];
+export const ALLE_PRUEFUNGEN: readonly string[] = [...PERSOENLICHE_PRUEFUNGEN, ...GEMEINSAME_PRUEFUNGEN];
 
 /** Wer eine Prüfung wirft, bekommt „nicht prüfbar“ — nie bricht die ganze Seite. `null` = dieser Befund gehört der Person nicht (Recht). */
 async function sicher(f: () => Promise<Befund | null>): Promise<Befund | null> {
@@ -330,22 +328,6 @@ async function persoenlich(person: string, u: Umfang): Promise<Record<string, Be
     },
   };
   return ausfuehren(pruefungen);
-}
-
-/** Altbestand (Schritt 0.5) — NUR für die Sitzung des Haupt-Inhabers: drei Teile (Körper, Nordstern, Kernziel), nur ja/nein und Zähler. */
-async function inhaberBefunde(person: string, haushalt: string | undefined): Promise<Record<string, Befund>> {
-  return ausfuehren({
-    altbestand: async () => {
-      const { koerperLaden } = await import('@/lib/gesundheit/koerper-server');
-      const { koerperHatInhalt } = await import('@/lib/gesundheit/koerper');
-      const { nordsternName } = await import('@/lib/planung/nordstern-server');
-      const k = (await koerperLaden(person)).koerper;
-      const ns = haushalt ? await loadJson<{ altbestand?: { nordstern?: string; kernziel?: string } }>(nordsternName(haushalt)) : null;
-      const teile = [!!k && (!!k.altbestand || koerperHatInhalt(k)), !!ns?.altbestand?.nordstern, !!ns?.altbestand?.kernziel];
-      const da = teile.filter(Boolean).length;
-      return da === 3 ? ja('3 von 3 Teilen übernommen bzw. entschieden') : nein(`${da} von 3 Teilen übernommen bzw. entschieden`);
-    },
-  });
 }
 
 type FirmaRoh = { id: string; name?: string; kontostand?: number | null; stand?: string | null };
@@ -693,8 +675,8 @@ export async function kontextFuer(person: string | null): Promise<(Kontext & { h
     privatFinanzen: sicht.privatFinanzen,
     // „nur Business“ (E4-Rest): kein Privat-Bereich — keine Schritte zu Gesundheit, Familie, eigenen Zielen, Privat-Finanzen (`istPrivatSchritt`).
     ...(sicht.nurBusiness ? { nurBusiness: true } : {}),
-    // Die einfachste korrekte Regel für Schritt 0.5: Altbestand gab es nur auf einer Instanz, deren Inhaber-Konto vor dem Tag angelegt
-    // wurde, an dem die Inhalte den Code verließen — neue Kunden- und Demo-Instanzen haben keinen (dort fehlt der Schritt ganz).
+    // Gewachsene Instanz (Texte, Ablauf, Datenkarte der ersten Instanz): Inhaber-Konto vor dem Tag angelegt, an dem die persönlichen
+    // Inhalte den Code verließen — neue Kunden- und Demo-Instanzen sind es nie (dort gilt die neutrale Fassung).
     altbestand: !neustart && process.env.MAKE_OS_DEMO !== '1' && !!inhaber && String(inhaber.angelegt ?? '').slice(0, 10) < ALTBESTAND_BIS,
     ...(neustart ? { neustart: true } : {}),
     // Betreiber-Instanz (14.10., lib/betrieb/betreiber.ts): sonst keine Betreiber-Schritte (Server, Repo-Dateien) — immer gesetzt.
@@ -705,25 +687,22 @@ export async function kontextFuer(person: string | null): Promise<(Kontext & { h
 
 /**
  * Alle Befunde — die gemeinsamen für den Haushalt (Instanz-Befunde für Nicht-Inhaber nur ja/nein, private Finanzen und Familie nur mit Recht),
- * die persönlichen NUR für `person`, die Inhaber-Befunde NUR für die Inhaber-Sitzung. Ohne Person (Systemlauf) gibt es weder persönliche
- * noch Inhaber-Befunde. 60 s je Person.
+ * die persönlichen NUR für `person`. Ohne Person (Systemlauf) gibt es keine persönlichen Befunde. 60 s je Person.
  */
 export async function pruefeAlles(person: string | null): Promise<Record<string, Befund>> {
   const p = person && PERSON.test(person) ? person : null;
   return merken(`onboarding-befunde:${p ?? 'system'}`, 60_000, async () => {
     const k = await kontextFuer(p).catch(() => null);
     const u = await umfangFuer(p, k);
-    const [g, ich, inh] = await Promise.all([
+    const [g, ich] = await Promise.all([
       gemeinsam(u),
       p ? persoenlich(p, u) : Promise.resolve({}),
-      // Den Altbestand prüft nur die Sitzung des Haupt-Inhabers — und nur, wo es einen gibt (nie im Neustart, nie in einer neuen Instanz).
-      p && k?.inhaber && k.haupt && k.altbestand ? inhaberBefunde(p, k.haushalt) : Promise.resolve({}),
     ]);
     if (!k?.inhaber) for (const id of INSTANZ_PRUEFUNGEN) {
       const b = g[id];
       if (b) g[id] = { erfuellt: b.erfuellt, wert: b.erfuellt ? 'Instanz eingerichtet: ja' : 'Instanz eingerichtet: nein', ...(b.leer ? { leer: true as const } : {}) };
     }
-    return { ...g, ...ich, ...inh };
+    return { ...g, ...ich };
   });
 }
 

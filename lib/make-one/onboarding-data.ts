@@ -111,8 +111,6 @@ export interface Schritt {
    * (`istPrivatSchritt`, EINE Konto-Sicht).
    */
   privat?: true;
-  /** Nur auf einer Instanz mit Altbestand im Code (Inhaber-Konto vor dem 09.10.2026, keine Demo) — `Kontext.altbestand`. */
-  nurAltbestand?: true;
   /** Nur für Konten, die über eine Einladung kamen (jedes Konto außer dem Haupt-Inhaber) — `Kontext.eingeladen`. */
   nurEingeladen?: true;
   /** Nur im Neustart (`Kontext.neustart`) — sonst weder gezählt noch abhakbar. Nummer und Gruppe kommen dann aus `fassungFuer`. */
@@ -211,8 +209,8 @@ export interface AblaufZeile {
 }
 
 export const ABLAUF: AblaufZeile[] = [
-  { wann: 'Freitag 09.10., nach dem Upload', betreiber: true, was: 'Etappe 0 am Server (Inhaber, etwa 2½ Stunden). Zuerst 1.8 (eigene Einwilligung (a) zur Gesundheit), dann 0.1 Update, 0.2 Pepper, 0.5 Altbestand, 0.6 Sicherung, 0.8 Vault, 0.9 Adresse, 0.10 WHOOP- und 0.11 Google-Anwendung.',
-    wasBusiness: 'Etappe 0 am Server (Inhaber, etwa 2½ Stunden): Update, Schlüssel, Altbestand, Sicherung, Vault, Adresse und die Anwendungen für die Verbindungen.' },
+  { wann: 'Freitag 09.10., nach dem Upload', betreiber: true, was: 'Etappe 0 am Server (Inhaber, etwa 2½ Stunden). Zuerst 1.8 (eigene Einwilligung (a) zur Gesundheit), dann 0.1 Update, 0.2 Pepper, 0.6 Sicherung, 0.8 Vault, 0.9 Adresse, 0.10 WHOOP- und 0.11 Google-Anwendung.',
+    wasBusiness: 'Etappe 0 am Server (Inhaber, etwa 2½ Stunden): Update, Schlüssel, Sicherung, Vault, Adresse und die Anwendungen für die Verbindungen.' },
   { wann: 'Samstag 10.10. (höchstens etwa 8 Stunden)', was: 'Alle Schritte mit „Samstag“: vormittags jede Person ihre Etappen 1 und 2 (Zugang, Verbindungen), danach gemeinsam Stichtag, 0-Punkt, Kontostände, offene Posten, Kartei, Jahresziele, Finanzplan, Gesundheit und Familie. Die zweite Person braucht deutlich weniger Zeit.',
     wasBusiness: 'Alle Schritte mit „Samstag“: vormittags jede Person ihre Etappen 1 und 2 (Zugang, Verbindungen), danach gemeinsam Stichtag, 0-Punkt, Kontostände, offene Posten, Kartei, Jahresziele und Finanzplan der Firmen. Weitere Personen brauchen deutlich weniger Zeit.' },
   { wann: 'Einzeln bis 16.10.', was: 'Alles mit „einzeln“: zweite Kopie am Mac und Probe (frühestens Sonntag), Mandate, Produkte, Vertrieb, Planung, Steuerprofil, ZOE, Brain, Abschluss — Mail-Umzug und WhatsApp als eigene Termine. Der erste Monatsabschluss (Oktober) kommt Anfang November. Der Altbestand (0.5) muss vor dem Update am 16.10. übernommen sein.' },
@@ -323,22 +321,6 @@ const SCHRITTE_OHNE_BEISPIEL: Schritt[] = [
     danach: 'Im Head of IT stehen „Start-Riegel“ und die Fingerabdrücke (HMAC mit Pepper) auf Grün.',
     befehl: 'openssl rand -hex 32          # am Mac\ncd /srv/make-os/app && nano .env      # MAKE_OS_PEPPER=<Wert> · MAKE_OS_START_RIEGEL=streng\ncd /srv/make-os/app && docker compose up -d',
     wo: HOI,
-  },
-  {
-    id: 'altbestand', betreiber: true, nurAltbestand: true, etappe: 0, nr: '0.5', ebene: 'instanz', server: true, nurInhaber: true, minuten: 15,
-    modul: 'grundlage', nach: ['update', 'ich-gesundheit'],
-    titel: 'Altbestand übernehmen — vor dem Update am 16.10.',
-    warum: 'Bisherige persönliche Inhalte standen im Code: das Körper-Profil und der Nordstern (gemeinsamer Satz und persönliches Kernziel). Sie wandern genau einmal in die Daten des Inhabers bzw. des Haushalts und fliegen danach aus dem Code — nichts geht verloren.',
-    wie: [
-      'Zuerst unter „Meine Einrichtung“ Schritt 1.8 „Gesundheit: Einwilligung erklären“: Das Körper-Profil braucht die Einwilligung (a) zur Verarbeitung; das persönliche Kernziel wird nur mit AUSDRÜCKLICH erklärter Einwilligung (a) übernommen.',
-      'Am Server in die .env: MAKE_OS_ALTBESTAND_PERSON=<Speichername des Inhabers>, dann neu starten (Befehl unten).',
-      'Im Log je Teil nachsehen — „koerper“, „nordstern“, „kernziel“: „uebernommen“ oder „schon-uebernommen“ (nie Inhalte, nur der Teil). „ohne-einwilligung“ → 1.8 nachholen und neu starten.',
-      'Erst danach Körper-Profil und Nordstern bearbeiten.',
-      'Muss erledigt sein, bevor das nächste Update (16.10.) das Übernahme-Modul wieder entfernt.',
-    ],
-    danach: 'Geprüft wird, wie viele der drei Teile (Körper, Nordstern, Kernziel) übernommen bzw. entschieden sind; danach kann die Variable wieder aus der .env.',
-    pruefung: 'altbestand',
-    befehl: 'cd /srv/make-os/app && nano .env      # MAKE_OS_ALTBESTAND_PERSON=<Speichername>\ncd /srv/make-os/app && docker compose up -d\ncd /srv/make-os/app && docker compose logs app | grep Altbestand',
   },
   {
     id: 'sicherung', betreiber: true, etappe: 0, nr: '0.6', ebene: 'instanz', server: true, nurInhaber: true, minuten: 25, pruefung: 'sicherung',
@@ -991,12 +973,12 @@ const SCHRITTE_OHNE_BEISPIEL: Schritt[] = [
   // ── Etappe 5 — Planung & Finanzplan ─────────────────────────────────────────────────────────────────────────────────────────
   {
     id: 'jahresziele', samstag: true, etappe: 5, nr: '5.1', ebene: 'gemeinsam', minuten: 30, pruefung: 'ziele',
-    modul: 'planung', nach: ['altbestand'], datenOrt: ['jahresziel'],
+    modul: 'planung', datenOrt: ['jahresziel'],
     titel: 'Nordstern und Jahresziele',
     warum: 'Die Jahresziele sind die Messlatte für alles darunter — Quartal, Monat, Woche und die Indizes rechnen daraus.',
     wie: [
       'Planung › Jahr: je Bereich die Jahresziele des laufenden Jahres, möglichst mit Zahl.',
-      'Den Nordstern erst bearbeiten, wenn 0.5 „übernommen“ meldet — sonst entsteht eine zweite Fassung neben der übernommenen.',
+      'Darüber in der Karte „Nordstern“ euren gemeinsamen Satz.',
     ],
     allgemein: { wie: [
       'Planung › Jahr: je Bereich die gemeinsamen Jahresziele des laufenden Jahres, möglichst mit Zahl.',
@@ -1168,13 +1150,13 @@ const SCHRITTE_OHNE_BEISPIEL: Schritt[] = [
   // ── Etappe 6 — Gesundheit & Familie ─────────────────────────────────────────────────────────────────────────────────────────
   {
     id: 'ich-gesundheit-profil', samstag: true, etappe: 6, nr: '6.1', ebene: 'ich', minuten: 20,
-    modul: 'gesundheit', nach: ['ich-gesundheit', 'altbestand'],
+    modul: 'gesundheit', nach: ['ich-gesundheit'],
     titel: 'Gesundheit für dich einrichten',
     warum: 'Ernährungsprofil, Sport-Einstieg und Körper-Profil gehören nur dir. Niemand richtet das für eine andere Person ein.',
     wie: [
       'Gesundheit: Ernährungsprofil (Bedarf, Ziel, Unverträgliches).',
       'Sport: Einstieg und Ziele.',
-      'Körper-Profil — beim Inhaber erst nach der Übernahme des Altbestands (0.5).',
+      'Körper-Profil: was dir wichtig ist, deine Hebel und Kennzahlen.',
     ],
     // Ohne Altbestand (jede fremde Instanz, 15.10., Abnahme 2 B14): kein Hinweis auf die Übernahme.
     allgemein: { wie: ['Gesundheit: Ernährungsprofil (Bedarf, Ziel, Unverträgliches).', 'Sport: Einstieg und Ziele.', 'Körper-Profil: was dir wichtig ist, deine Hebel und Kennzahlen.'] },
@@ -1702,8 +1684,8 @@ export const NEUSTART: readonly NeustartEintrag[] = [
   // 10 · Abschluss
   { id: 'ich-bauplan', etappe: 10, gruppe: DANACH }, { id: 'datenstand', etappe: 10, gruppe: DANACH }, { id: 'hoi-gruen', etappe: 10, gruppe: DANACH }, { id: 'regeln', etappe: 10, gruppe: DANACH },
 ];
-/** Entfällt im Neustart: der Altbestand (es gibt keinen), „Einladung annehmen“ (das erledigt der Willkommens-Dialog beim Beitreten) und „Gesundheit für dich einrichten“ (aufgeteilt in eigene Schritte der Etappe Gesundheit). */
-export const NEUSTART_ENTFAELLT: readonly string[] = ['altbestand', 'zweite-einladung', 'ich-gesundheit-profil'];
+/** Entfällt im Neustart: „Einladung annehmen“ (das erledigt der Willkommens-Dialog beim Beitreten) und „Gesundheit für dich einrichten“ (aufgeteilt in eigene Schritte der Etappe Gesundheit). */
+export const NEUSTART_ENTFAELLT: readonly string[] = ['zweite-einladung', 'ich-gesundheit-profil'];
 
 /**
  * Wohin ein Schritt im Neustart gehört, der NICHT in der Tabelle steht (z. B. ein neuer Schritt eines anderen Pakets) — aus Etappe, Ebene und
@@ -1741,7 +1723,7 @@ function neustartFassungen(): Map<string, Schritt> {
   const reihe: { s: Schritt; e: NeustartEintrag | null; etappe: number }[] = [];
   for (const { nr } of NEUSTART_ETAPPEN) {
     for (const e of NEUSTART) { const s = e.etappe === nr ? schrittMitId(e.id) : null; if (s && !raus.has(s.id)) reihe.push({ s, e, etappe: nr }); }
-    for (const s of SCHRITTE) if (!tabelle.has(s.id) && !raus.has(s.id) && !s.nurAltbestand && neustartEtappeVon(s) === nr) reihe.push({ s, e: null, etappe: nr });
+    for (const s of SCHRITTE) if (!tabelle.has(s.id) && !raus.has(s.id) && neustartEtappeVon(s) === nr) reihe.push({ s, e: null, etappe: nr });
   }
   const zaehler = new Map<number, number>();
   const nummern = new Map<string, string>();
@@ -1831,15 +1813,14 @@ export function schrittInSicht(s: Pick<Schritt, 'privatFinanzen' | 'privat' | 'm
   return true;
 }
 
-/** Sieht diese Person den Schritt überhaupt (Privat-Bereich, Altbestand, Neustart)? Gilt auch auf den Ebenen-Seiten. */
+/** Sieht diese Person den Schritt überhaupt (Privat-Bereich, Betreiber, Neustart)? Gilt auch auf den Ebenen-Seiten. */
 export function sichtbarFuer(s: Schritt, k: Kontext | null): boolean {
   // Betreiber-Schritte (14.10.): nur in der Betreiber-Instanz — ohne Kontext (keine Person) nie.
   if (s.betreiber && (!k || k.betreiber === false)) return false;
   if (s.privatFinanzen && k && k.privatFinanzen === false) return false;
   if (k && (k.nurBusiness || k.privatFinanzen === false) && istPrivatSchritt(s)) return false;
   if (s.nurNeustart && !k?.neustart) return false;
-  if (k?.neustart && !neustartFassungen().has(s.id)) return false; // entfällt im Neustart (Altbestand, ersetzte Schritte)
-  return !s.nurAltbestand || !!k?.altbestand;
+  return !(k?.neustart && !neustartFassungen().has(s.id)); // entfällt im Neustart (ersetzte Schritte)
 }
 
 /** Betrifft der Schritt diese Person (sichtbar + Rolle + Zahl der Konten)? — dieselbe Regel für Zählung und POST. */

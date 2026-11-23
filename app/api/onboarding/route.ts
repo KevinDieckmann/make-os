@@ -36,7 +36,7 @@ export async function GET(req: Request) {
   const person = personStreng(req);
   const [haken, befunde, kontext] = await Promise.all([
     hakenLesen(person),
-    // Persönliche Befunde nur für die Person der Sitzung (08.10.) — nie für eine andere; Inhaber-Befunde nur für den Inhaber.
+    // Persönliche Befunde nur für die Person der Sitzung (08.10.) — nie für eine andere.
     pruefeAlles(person),
     kontextFuer(person),
   ]);

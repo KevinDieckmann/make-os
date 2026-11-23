@@ -79,9 +79,7 @@ const KENNUNG_AUSNAHMEN: Record<string, string> = {
 
 // ── 2. Namen der gewachsenen Instanz ────────────────────────────────────────────────────────────────────────────────────────────────────────
 const NAMEN = /\b(Kevin|Malin|Kevins|Malins)\b|Dieckmann|Würriehausen/;
-const NAMEN_AUSNAHMEN: Record<string, string> = {
-  'lib/altbestand/nordstern-uebernahme.ts': 'hält den früheren Nordstern-Text nur bis zur einmaligen Übernahme in die Daten — wird mit dem übernächsten Upload gelöscht (CLAUDE.md › Nordstern)',
-};
+const NAMEN_AUSNAHMEN: Record<string, string> = {};
 
 // ── 3. Fremde Firmen/Produkte, feste Domains ────────────────────────────────────────────────────────────────────────────────────────────────
 const FIRMEN = /KEMARIS|POINCAP|CapOS|ASTARNA|KD Management|Grant Pilot|Innovation Group|One ?Buddy|onebanking|Liquido/i;
@@ -105,7 +103,6 @@ const MARKE = /Make\.One/;
 const GESELLSCHAFTEN = /KD[ -]Ventures|MAKE Innovation|Fokus Innovation/;
 const GESELLSCHAFT_AUSNAHMEN: Record<string, string> = {
   'lib/einheiten.ts': 'die EINE Stelle der Gesellschaftsnamen (Vorgabe der gewachsenen Instanz, je Instanz über NEXT_PUBLIC_MAKE_OS_EINHEITEN)',
-  'lib/altbestand/nordstern-uebernahme.ts': NAMEN_AUSNAHMEN['lib/altbestand/nordstern-uebernahme.ts'],
 };
 
 describe('Quelltext (app, lib, components, hooks, context): keine festen Personen, Firmen, Domains', () => {

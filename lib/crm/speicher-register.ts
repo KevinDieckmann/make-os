@@ -635,8 +635,8 @@ const REGISTER_EINTRAEGE: readonly SpeicherEintrag[] = [
   H('ziele-eigen--*', 'Persönliche Ziele je Person — eigene Planung, keine Dritten.'),
   // Nordstern je Haushalt (08.10. abends, Fragebogen Teil 3): ein Freitext, den die Mitglieder selbst pflegen (Planung › Jahr) — kein
   // Personen-FELD (wer geändert hat, steht nur im Änderungsprotokoll), keine Dritten; der Text selbst kann aber Vornamen der Mitglieder
-  // nennen (auch der übernommene Altbestand tut das). Konto löschen tilgt im Freitext nicht automatisch. Dazu die Marken der einmaligen
-  // Übernahme des Altbestands (nur Tage, lib/altbestand/nordstern-uebernahme.ts).
+  // nennen. Konto löschen tilgt im Freitext nicht automatisch. Dazu die Marken der früheren einmaligen
+  // Übernahme des Altbestands (nur Tage; das Übernahme-Modul ist seit 23.11. entfernt).
   mit(H('nordstern--*', 'Nordstern des Haushalts — gemeinsames Ziel, von den Mitgliedern selbst gepflegt; Freitext ohne Personen-Feld (kann Vornamen der Mitglieder nennen), keine Dritten.'), {
     rechtsgrundlage: 'Art. 6 Abs. 1 lit. b/f DSGVO — Nutzung der Planung durch die Mitglieder des Haushalts',
     art15: 'alle Konten des Haushalts sehen ihn unter Planung › Jahr (Business-Konten lesend); als Freitext kann er Vornamen der Mitglieder nennen',

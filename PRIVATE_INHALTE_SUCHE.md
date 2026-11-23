@@ -25,7 +25,7 @@ Gezählt sind Zeilen außerhalb von Kommentaren. Die Kategorien überschneiden s
 | Adressen und Domains | 3 Rückfälle + 2 Mac-Pfade | 4 | keine IBAN und keine Telefonnummer im TS-Code |
 | Toter Code mit Privatem | 2 Dateien | – | wird nirgends importiert |
 | Kommentare mit euren Namen | etwa 1.370 | über 600 | niedrig, gehen aber mit dem Code an Dritte |
-| prototype/ (nur gezählt) | etwa 200 | 4 | make-os.html: 51 Zeilen mit Namen, 55 mit Firmen, 72 mit Gesundheit, 13 mit Beträgen |
+| prototype/ (nur gezählt) | etwa 200 | 4 | make-os.html: 51 Zeilen mit Namen, 55 mit Firmen, 72 mit Gesundheit, 13 mit Beträgen — am 23.11. gelöscht |
 
 ### Die 10 wichtigsten Stellen
 
@@ -86,7 +86,7 @@ Risiko: **hoch** = sichtbar für andere Konten, für die KI, für eine Kundenins
 | lib/gmail/mime.ts:331 | Domain | Rückfall-Domain MAKE für die Message-ID | niedrig | Domain des Postfachs bzw. der Instanz |
 | lib/make-one/zurufe-data.ts:1-80 | privat/Gesundheit (tot) | Liebeszeilen und ein Gesundheitszuruf zu einer Person, nirgends importiert | mittel | Datei löschen |
 | lib/make-one/os-data.ts:28-68 | privat (tot) | Fokus aus einer echten Mail, Selbsteinschätzungen (MSI, Lebensrad), unbenutzt | niedrig | Datenteil löschen, THEME behalten |
-| prototype/*.html | alle | Klickdummys mit Namen, Firmen, Gesundheit und Beträgen (make-os.html stark) | mittel | aus dem Repo nehmen |
+| prototype/*.html | alle | Klickdummys mit Namen, Firmen, Gesundheit und Beträgen (make-os.html stark — am 23.11. gelöscht) | mittel | aus dem Repo nehmen |
 | (Git-Historie) | alle | alle Funde stecken auch in alten Commits | hoch bei Weitergabe | vor Weitergabe frisches Repo bzw. bereinigte Historie |
 
 ### B. KI-Prompts mit Privatem, Personen, Zielen und Firmen

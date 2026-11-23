@@ -7,7 +7,7 @@
 import { createHash } from 'crypto';
 import { loadJson, updateJson } from '@/lib/store/local-db';
 import { speicherFuer } from '@/lib/zoe/raum';
-import { koerperAnwenden, koerperSaeubern, koerperHatInhalt, KoerperFehler, type KoerperStand } from './koerper';
+import { koerperAnwenden, koerperSaeubern, KoerperFehler, type KoerperStand } from './koerper';
 
 /** Stand des Profils (Fingerabdruck); ohne Bestand `leer`. */
 export function koerperFingerabdruck(k: KoerperStand | null): string {
@@ -48,27 +48,7 @@ export async function koerperAendern(person: string, basisStand: unknown, ops: u
   }
 }
 
-/**
- * Einmalige Übernahme eines vorbereiteten Profils (nur lib/altbestand/uebernahme.ts): schreibt NUR, wenn die Person noch
- * keinen INHALT im Profil hat (`koerperHatInhalt`) und noch keine Übernahme-Marke trägt. Nie über Inhalte der Person.
- * Hat die Person vorher nur Anzeige-Einstellungen gesetzt (Symptom-Regler, Zähler, Sätze unter Routinen — z. B. weil sie
- * die Regler auf „Heute“ vermisst hat, bevor die Übernahme lief), zählt das NICHT als belegt: die Einstellungen werden
- * zusammengeführt (ihre gewinnen — Symptom-Name, je Routine ihr Satz, ausdrücklich geschaltete Module; der Zähler bleibt an,
- * wenn eine Seite ihn an hat).
- */
-export async function koerperAltbestandSetzen(person: string, inhalt: KoerperStand, tag: string): Promise<'uebernommen' | 'schon-uebernommen' | 'ziel-belegt'> {
-  let ergebnis: 'uebernommen' | 'schon-uebernommen' | 'ziel-belegt' = 'uebernommen';
-  await updateJson<unknown>(speicherFuer('gesundheit-koerper', person), cur => {
-    const alt = koerperSaeubern(cur);
-    if (alt?.altbestand) { ergebnis = 'schon-uebernommen'; return cur; }
-    if (koerperHatInhalt(alt)) { ergebnis = 'ziel-belegt'; return cur; }
-    const neu = koerperSaeubern(inhalt)!;
-    return { ...koerperEinstellungenZusammen(neu, alt), altbestand: tag, geaendert: new Date().toISOString() };
-  });
-  return ergebnis;
-}
-
-/** Anzeige-Einstellungen der Person (`alt`) über ein übernommenes Profil legen — die der Person gewinnen, nichts geht verloren. */
+/** Anzeige-Einstellungen der Person (`alt`) über ein anderes Profil legen — die der Person gewinnen, nichts geht verloren. */
 export function koerperEinstellungenZusammen(neu: KoerperStand, alt: KoerperStand | null): KoerperStand {
   if (!alt) return neu;
   const eigeneRoutinen = new Set(alt.routinenHinweise.map(h => h.routine));

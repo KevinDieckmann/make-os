@@ -33,7 +33,7 @@ afterAll(async () => { await fs.rm(wurzel, { recursive: true, force: true, maxRe
 
 const D = await import('@/lib/make-one/onboarding-data');
 const { SCHRITTE, ZONEN, ETAPPEN, DATENKARTE, ABLAUF, EBENEN, ALT_ZU_NEU, schritteFuer, fortschrittVon, istPersoenlich, istFertig, gruppeVon, samstagMinuten, frueherErlaubt } = D;
-const { ALLE_PRUEFUNGEN, PERSOENLICHE_PRUEFUNGEN, GEMEINSAME_PRUEFUNGEN, INHABER_PRUEFUNGEN, INSTANZ_PRUEFUNGEN, pruefeAlles, fortschritt, kontextFuer } = await import('@/lib/onboarding-status');
+const { ALLE_PRUEFUNGEN, PERSOENLICHE_PRUEFUNGEN, GEMEINSAME_PRUEFUNGEN, INSTANZ_PRUEFUNGEN, pruefeAlles, fortschritt, kontextFuer } = await import('@/lib/onboarding-status');
 const { hakenSicht, hakenLesen, hakenSetzen } = await import('@/lib/onboarding-haken');
 
 const konto = (id: string, sp: string, rolle: 'inhaber' | 'mitglied', extra: Record<string, unknown> = {}) =>
@@ -103,14 +103,13 @@ describe('Onboarding-Daten', () => {
     }
   });
 
-  it('jeder Prüf-Schlüssel ist bekannt und passt zur Ebene (persönlich ↔ „ich“, Inhaber-Prüfung ↔ Inhaber-Schritt)', () => {
+  it('jeder Prüf-Schlüssel ist bekannt und passt zur Ebene (persönlich ↔ „ich“)', () => {
     const persoenlich = new Set<string>(PERSOENLICHE_PRUEFUNGEN);
-    expect(new Set([...PERSOENLICHE_PRUEFUNGEN, ...INHABER_PRUEFUNGEN, ...GEMEINSAME_PRUEFUNGEN]).size).toBe(ALLE_PRUEFUNGEN.length);
+    expect(new Set([...PERSOENLICHE_PRUEFUNGEN, ...GEMEINSAME_PRUEFUNGEN]).size).toBe(ALLE_PRUEFUNGEN.length);
     for (const s of SCHRITTE) {
       if (!s.pruefung) continue;
       expect(ALLE_PRUEFUNGEN, s.id).toContain(s.pruefung);
       expect(persoenlich.has(s.pruefung), `${s.id}: Ebene ${s.ebene} passt nicht zu ${s.pruefung}`).toBe(istPersoenlich(s));
-      if ((INHABER_PRUEFUNGEN as readonly string[]).includes(s.pruefung)) expect(s.nurInhaber, s.id).toBe(true);
     }
   });
 
@@ -169,20 +168,21 @@ describe('Onboarding-Daten', () => {
       if (!s.samstag && !s.spaeter) expect(s.etappe, `${s.id} ist weder Samstag noch einzeln`).toBe(0);
     }
     for (const id of ['mail-umzug', 'whatsapp', 'sicherung-mac']) expect(gruppeVon(schritt(id)), id).toBe('spaeter');
-    // ABLAUF nennt 1.8 vor 0.5 (die Einwilligung ist Voraussetzung der Übernahme).
+    // ABLAUF nennt 1.8 zuerst; den Schritt 0.5 (Übernahme des Altbestands, 23.11. entfernt) gibt es nicht mehr.
     const freitag = ABLAUF[0].was;
     expect(freitag.indexOf('1.8')).toBeGreaterThanOrEqual(0);
-    expect(freitag.indexOf('1.8')).toBeLessThan(freitag.indexOf('0.5'));
+    expect(freitag).not.toContain('0.5');
   });
 
-  it('Steuerprofil nach dem Finanzplan (5.4), Datenkarte und Schritt widersprechen sich nicht; 0.5 und 5.1 mit richtigen Regeln', () => {
+  it('Steuerprofil nach dem Finanzplan (5.4), Datenkarte und Schritt widersprechen sich nicht; 5.1 ohne Übernahme-Hinweis', () => {
     const st = schritt('steuerprofil');
     expect(st.etappe).toBe(5);
     expect(SCHRITTE.indexOf(st)).toBeGreaterThan(SCHRITTE.indexOf(schritt('finanzplan')));
     expect(texte(st)).toMatch(/NUR in der Finanzplanung › Zahnrad/);
     expect(DATENKARTE.find(d => /Steuerparameter/.test(d.fakt))?.hier).toMatch(/Finanzplanung › Zahnrad/);
-    expect(texte(schritt('altbestand'))).toMatch(/AUSDRÜCKLICH erklärter Einwilligung \(a\)/);
-    expect(texte(schritt('jahresziele'))).toMatch(/erst bearbeiten, wenn 0\.5 „übernommen“ meldet/);
+    expect(SCHRITTE.some(s => s.id === 'altbestand')).toBe(false);
+    expect(texte(schritt('jahresziele'))).toMatch(/Karte „Nordstern“/);
+    expect(texte(schritt('jahresziele'))).not.toMatch(/0\.5/);
   });
 });
 
@@ -196,13 +196,13 @@ describe('Onboarding-Prüfung: nur die Person der Sitzung, nie Werte, nichts gr�
     }
     for (const k of ['google', 'gmail', 'whoop']) expect(erste[k]?.erfuellt, k).toBe(false); // nicht eingerichtet
     const system = await pruefeAlles(null);
-    for (const k of [...PERSOENLICHE_PRUEFUNGEN, ...INHABER_PRUEFUNGEN]) expect(system[k], k).toBeUndefined();
+    for (const k of PERSOENLICHE_PRUEFUNGEN) expect(system[k], k).toBeUndefined();
   });
 
-  it('Inhaber-Prüfungen nur für den Inhaber; Instanz-Befunde für andere nur „Instanz eingerichtet: ja/nein“', async () => {
+  it('Instanz-Befunde für andere nur „Instanz eingerichtet: ja/nein“; keine Altbestand-Prüfung mehr', async () => {
     const erste = await pruefeAlles('erste'); const zweite = await pruefeAlles('zweite');
-    expect(erste.altbestand).toBeDefined();
-    for (const k of INHABER_PRUEFUNGEN) expect(zweite[k], k).toBeUndefined();
+    expect(erste.altbestand).toBeUndefined();
+    expect(zweite.altbestand).toBeUndefined();
     for (const k of INSTANZ_PRUEFUNGEN) expect(zweite[k].wert, k).toMatch(/^Instanz eingerichtet: (ja|nein)$/);
     expect(erste.adresse.wert).toBe('gesetzt, mit https');
   });
@@ -292,20 +292,16 @@ describe('Onboarding-Prüfung: nur die Person der Sitzung, nie Werte, nichts gr�
     expect(lies('components/os/OnboardingView.tsx')).toContain('if (!r.ok || !d)');
   });
 
-  it('Altbestand (0.5): nur Inhaber, „n von 3 Teilen“; der Schritt nur auf Instanzen mit Altbestand (nicht Demo, nicht neu)', async () => {
-    expect((await pruefeAlles('erste')).altbestand).toEqual({ erfuellt: false, wert: '0 von 3 Teilen übernommen bzw. entschieden' });
+  it('Altbestand-Kontext (gewachsene Instanz) bleibt — aber ohne Schritt 0.5 und ohne Prüfung (Übernahme-Module am 23.11. entfernt)', async () => {
     await db.saveJson('gesundheit-koerper--erste', { v: 1, altbestand: '2026-10-09' });
-    await db.saveJson('nordstern--haus-onb', { nordstern: { text: 'Geheimer Nordstern' }, altbestand: { nordstern: '2026-10-09' } });
-    expect((await pruefeAlles('erste')).altbestand.wert).toBe('2 von 3 Teilen übernommen bzw. entschieden');
     await db.saveJson('nordstern--haus-onb', { nordstern: { text: 'Geheimer Nordstern' }, altbestand: { nordstern: '2026-10-09', kernziel: '2026-10-09' } });
     const b = await pruefeAlles('erste');
-    expect(b.altbestand.erfuellt).toBe(true);
+    expect(b.altbestand).toBeUndefined();
     expect(JSON.stringify(b)).not.toContain('Geheimer Nordstern');
     expect((await kontextFuer('erste'))?.altbestand).toBe(true);
     process.env.MAKE_OS_DEMO = '1';
     try { expect((await kontextFuer('erste'))?.altbestand).toBe(false); } finally { delete process.env.MAKE_OS_DEMO; }
-    expect(schritteFuer({ ...INHABER, altbestand: false }).some(s => s.id === 'altbestand')).toBe(false);
-    expect(schritteFuer(INHABER).some(s => s.id === 'altbestand')).toBe(true);
+    expect(schritteFuer(INHABER).some(s => s.id === 'altbestand')).toBe(false);
   });
 });
 
@@ -365,7 +361,7 @@ describe('Onboarding-Häkchen (Route): je Person, sicherer Schreibweg', () => {
   });
 
   it('Inhaber-Schritte nur der Inhaber; Privat-Schritte nicht für Konten mit „nur Business“ (weder gezählt noch abhakbar)', async () => {
-    for (const id of ['datenschutz', 'update', 'eroeffnung', 'steckbrief', 'altbestand']) expect((await setze(sitzung('zweite'), { id, an: true })).status, id).toBe(403);
+    for (const id of ['datenschutz', 'update', 'eroeffnung', 'steckbrief']) expect((await setze(sitzung('zweite'), { id, an: true })).status, id).toBe(403);
     expect((await setze(sitzung('erste'), { id: 'datenschutz', an: true })).status).toBe(200);
     expect((await hol('zweite')).erledigt.datenschutz?.von).toBe('Erika');
     await db.saveJson('konten', { ...KONTEN, konten: [...KONTEN.konten, konto('k4', 'partner', 'mitglied', { finanzRecht: 'business' })] });
@@ -443,7 +439,7 @@ describe('Fortschritt, Übersicht und die Karte auf Heute', () => {
     expect(schritteFuer({ ...INHABER, personen: 1 }).some(s => s.nurMitMehreren)).toBe(false);
     for (const l of [inhaber, zweite]) for (let i = 1; i < l.length; i++) expect(l[i].etappe).toBeGreaterThanOrEqual(l[i - 1].etappe);
     // Übersicht: JEDE Person sieht alle ihre Schritte (eigene + gemeinsame + beim Inhaber Instanz und Inhaber-Spur).
-    for (const s of SCHRITTE.filter(x => x.nurInhaber && !x.nurAltbestand)) expect(inhaber).toContain(s);
+    for (const s of SCHRITTE.filter(x => x.nurInhaber)) expect(inhaber).toContain(s);
     expect(lies('components/os/OnboardingView.tsx')).toContain('const meine = schritteFuer(z?.ich ?? null)');
   });
 

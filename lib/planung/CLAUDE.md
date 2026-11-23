@@ -101,9 +101,9 @@ Entscheidung 10.10.: „Fokus und Kompass zusammenlegen und bei Planung rausnehm
   jedes volle Mitglied schreibt ihn frei, im Prompt ist er Wissen, nie Anweisung; nie `${b.nordstern}` roh in einen Prompt); ohne Eintrag
   „kein Nordstern hinterlegt“, ohne Meilensteine „keine hinterlegt“ — **nie wieder Nordstern, Zielzahlen, Meilensteine, Launch-Termine oder
   Arbeitszeiten als Konstante im Code, in Vorgaben (`DEFAULT_FINANCE` = Ziel 0, `zielAngabe`) oder in Prompts** (Arbeitszeit aus der
-  Wochenvorlage; Wächter `tests/nordstern.test.ts`, auch „anderer Haushalt bekommt nichts“ und „keine Inline-Reste“). Einmalige Übernahme
-  des Altbestands: `lib/altbestand/nordstern-uebernahme.ts` (nur mit `MAKE_OS_ALTBESTAND_PERSON`; Marke auch bei „belegt“/„leer“ — kommt
-  nach bewusstem Leeren nie zurück; wird mit dem übernächsten Upload gelöscht — UPDATES.md 08.10. abends).
+  Wochenvorlage; Wächter `tests/nordstern.test.ts`, auch „anderer Haushalt bekommt nichts“ und „keine Inline-Reste“). Die einmalige
+  Übernahme des Altbestands (`lib/altbestand/nordstern-uebernahme.ts`) ist am 23.11. entfernt; die Marken `altbestand` in `nordstern--<haushalt>`
+  bleiben lesbar (gespeicherte Daten tragen sie).
 - **Planung mit ZOE — Wochenvorschlag (31.10., Branch `paket-planung`):** Regelwerk OHNE KI rein in `lib/planung/wochenvorschlag.ts`
   (`kandidatenBauen`: Aufgaben über die Top-3-Regeln + Meilensteine aus der Kapazität, Eisenhower vor Punkten, nichts „zur Auffüllung“; `wochenvorschlagRechnen`:
   Fokus-Blöcke in freie Zeit — Business in der Arbeitszeit, Privat im `PRIVAT_FENSTER` —, nie über Termine/Abwesenheit/Business-frei/Feiertag, Puffer 15 Min.,

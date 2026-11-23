@@ -4,6 +4,21 @@ Kevin 25.09.2026: „Das Ganze hier vorbereiten und später ein Update sauber
 planen — dann müssen wir nicht immer wieder hochladen. Dann haben wir einen
 Stand hier und einen Stand, der online ist.“
 
+## 23.11.2026 — Übergabe bereinigt: Altbestand-Übernahme und alter Klickdummy entfernt (nur lokal — Branch `uebergabe-bereinigen`, Basis `update-2111`)
+
+Vor der Übergabe des Codes an einen weiteren Entwickler: die letzten persönlichen Inhalte verlassen den aktuellen Code-Stand (geplant seit dem
+Update 16.10. — „wird mit dem übernächsten Upload gelöscht“). Der Git-Verlauf hält den alten Stand.
+
+- **Entfernt:** `lib/altbestand/uebernahme.ts` (Körper-Profil) und `lib/altbestand/nordstern-uebernahme.ts` samt Tests, die beiden Start-Haken in
+  `lib/store/betrieb.ts`, `koerperAltbestandSetzen` (lib/gesundheit/koerper-server.ts), der Block `MAKE_OS_ALTBESTAND_PERSON` in
+  `deploy/env.server.beispiel`, der Klickdummy `prototype/make-os.html`, die Wächter-Ausnahmen in `tests/neutral-nacht.test.ts`.
+- **Onboarding:** Schritt 0.5 „Altbestand übernehmen“ samt Prüfung `altbestand`, `INHABER_PRUEFUNGEN`/`inhaberBefunde`, `Schritt.nurAltbestand` und
+  den Abhängigkeiten (`nach`, `NEUSTART_ENTFAELLT`, Erklärung) entfernt. `Kontext.altbestand` (gewachsene Instanz: Texte, Ablauf, Datenkarte) und
+  `Hinweis.nurAltbestand` bleiben.
+- **Bleibt lesbar:** die Marke `altbestand` im Körper-Profil und in `nordstern--<haushalt>` (gespeicherte Daten tragen sie). Der Demo-Riegel gegen
+  `MAKE_OS_ALTBESTAND_PERSON` (lib/demo/schutz.ts) bleibt — schadet nicht.
+- **Am Server:** steht `MAKE_OS_ALTBESTAND_PERSON` noch in `/srv/make-os/app/.env`, wirkt sie nicht mehr und kann raus.
+
 ## 15.11.2026 — Homepage-Leads an Brevo: Felder, Liste und Ereignis je Kanal (nur lokal — Branch `brevo-homepage-leads`, Basis `brevo` c4d532a2; „Was ist neu“ u-2026-11-13)
 
 Kevin 15.11.: „Die Mail-Strecken laufen in Brevo, MAKE OS liefert dafür alles, was an Daten möglich ist.“ Gebaut ist nur die MAKE-OS-Seite — in Brevo

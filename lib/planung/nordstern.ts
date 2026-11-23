@@ -22,7 +22,7 @@ export interface Nordstern {
   geaendertAm?: string;
 }
 
-/** Datei `nordstern--<haushalt>`. `altbestand` = Marken der einmaligen Übernahme (lib/altbestand/nordstern-uebernahme.ts, nur Tage). */
+/** Datei `nordstern--<haushalt>`. `altbestand` = Marken der früheren einmaligen Übernahme (nur Tage; Modul am 23.11. entfernt, Marke bleibt lesbar). */
 export interface NordsternDatei {
   nordstern?: Nordstern | null;
   altbestand?: { nordstern?: string; kernziel?: string };

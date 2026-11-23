@@ -65,7 +65,7 @@ describe('Neustart-Ablauf (Daten, rein)', () => {
     expect(alt.some(s => s.nurNeustart)).toBe(false);
     for (const s of SCHRITTE) expect(fassungFuer(s, INHABER_ALT)).toBe(s);
     for (const s of alt) expect(SCHRITTE).toContain(s);
-    expect(alt.some(s => s.id === 'altbestand')).toBe(true);
+    expect(alt.some(s => s.id === 'altbestand')).toBe(false); // Schritt 0.5 am 23.11. entfernt
   });
 
   it('Reihenfolge: Zugang → eigene Ziele → Gesundheit → gemeinsam → Finanzen → Business online → Schnittstellen → Agenten', () => {
@@ -284,7 +284,7 @@ describe('Neustart am Server: Marke, leere Instanz, je Person getrennt', () => {
     }
   });
 
-  it('Route: GET meldet den Neustart; Neustart-Schritte nur im Neustart abhakbar; Altbestand und „nur Business“ → 403', async () => {
+  it('Route: GET meldet den Neustart; Neustart-Schritte nur im Neustart abhakbar; „nur Business“ → 403, entfernter Schritt → 400', async () => {
     const { GET, POST } = await import('@/app/api/onboarding/route');
     const setze = (p: string, id: string) => POST(new Request('http://test/api/onboarding', { method: 'POST', headers: { 'content-type': 'application/json', 'x-make-user': p }, body: JSON.stringify({ id, an: true }) }));
     expect((await setze('zweite', 'ich-ziele')).status).toBe(403); // ohne Marke gibt es den Schritt nicht
@@ -292,7 +292,7 @@ describe('Neustart am Server: Marke, leere Instanz, je Person getrennt', () => {
     const g = await (await GET(new Request('http://test/api/onboarding', { headers: { 'x-make-user': 'zweite' } }))).json() as { ich: { neustart?: boolean; altbestand?: boolean } };
     expect(g.ich).toMatchObject({ neustart: true, altbestand: false });
     expect((await setze('zweite', 'ich-ziele')).status).toBe(200);
-    expect((await setze('erste', 'altbestand')).status).toBe(403);
+    expect((await setze('erste', 'altbestand')).status).toBe(400); // den Schritt 0.5 gibt es seit 23.11. nicht mehr
     expect((await setze('partner', 'ich-koerper')).status).toBe(403);
     expect((await setze('partner', 'kampagne-start')).status).toBe(200);
     expect((await db.loadJson<{ erledigt: Record<string, unknown> }>('onboarding--zweite'))?.erledigt['ich-ziele']).toBeTruthy();

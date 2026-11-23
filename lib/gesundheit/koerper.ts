@@ -52,7 +52,7 @@ export interface KoerperStand {
   /** Module, die die Person ausdrücklich ein- oder ausgeschaltet hat (fehlt = Altbestand-Regel, lib/gesundheit/module.ts). */
   module?: ModulEinstellung;
   routinenHinweise: RoutinenHinweis[];
-  /** Tag der einmaligen Übernahme des Altbestands (lib/altbestand/uebernahme.ts) — Marke, damit sie nie zweimal läuft. */
+  /** Tag der früheren einmaligen Übernahme des Altbestands (Modul am 23.11. entfernt) — Marke bleibt lesbar, gespeicherte Daten tragen sie. */
   altbestand?: string;
   /** Zeitpunkt der letzten Änderung (setzt der Server). */
   geaendert?: string;

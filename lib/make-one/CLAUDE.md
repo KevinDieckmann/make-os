@@ -5,7 +5,7 @@ Ausgelagert aus der Projekt-`CLAUDE.md` (21.11.2026, Text unverändert). Die Ker
 ## Onboarding „Einrichtung“ (08.10. spät, Paket B0 + Nachbesserung, Branches `onboarding-b0`/`onboarding-fix`; Konzept `ONBOARDING_PLAN.md`, UPDATES.md)
 - **Schritte nur als Daten** in `lib/make-one/onboarding-data.ts` (Etappen 0–8, Ebene `instanz`/`gemeinsam`/`ich`, `nurInhaber`, `optional`,
   `nurMitMehreren`, `samstag`/`spaeter` (Kevin R1: Samstag-Kern ≤ 8 h, Rest „einzeln bis 16.10.“ zählt wie optional), `bestaetigen` (Prüfung zeigt
-  nur einen Teil → Prüfung UND Häkchen), `stichtag`, `privatFinanzen` (nicht für `finanzRecht: 'business'`), `nurAltbestand`; Erklärung
+  nur einen Teil → Prüfung UND Häkchen), `stichtag`, `privatFinanzen` (nicht für `finanzRecht: 'business'`); Erklärung
   warum/wie/danach, Ort NUR über `WEG`/vorhandene Seiten, Server-Befehle mit `cd /srv/make-os/app &&` und Platzhaltern, nie Werte). Entschieden,
   aber nicht gebaut = `ETAPPEN[].hinweise`. Datenkarte (`DATENKARTE`) und Ablauf (`ABLAUF`) ebenda. **B1 (09.10.): Ebenen statt Namen** — `EBENEN`
   (ich · gemeinsam · instanz) mit Seiten `/os/onboarding/{ich,gemeinsam,instanz}` (`EbeneView`, Instanz zeigt Schritte nur Inhabern); die alten
@@ -18,8 +18,8 @@ Ausgelagert aus der Projekt-`CLAUDE.md` (21.11.2026, Text unverändert). Die Ker
   `PERSON_BESTAENDE.nurMitSuffix`), gemeinsame in `onboarding` mit Speichername. POST nur die Person selbst (Dienstweg 403, ohne Person 401), Kennung
   aus `SCHRITTE` (sonst 400), `nurInhaber` bzw. nicht `sichtbarFuer` → 403. Alte `<speicher>-…`-Häkchen (frühere Spuren) bleiben liegen und zählen NIE — nur
   `frueher` („bitte bestätigen“, `frueherErlaubt`: ohne Prüfung, ohne Stichtagsbezug; persönliche nur für genau diesen Speichernamen).
-- **Prüfungen** nur in `lib/onboarding-status.ts`: ja/nein und Zähler, nie Werte; persönliche nur für die Person der Sitzung, `INHABER_PRUEFUNGEN`
-  (Altbestand) nur für die Sitzung des Haupt-Inhabers, `INSTANZ_PRUEFUNGEN` für andere nur „Instanz eingerichtet: ja/nein“; „verbunden UND gesund“; nichts grün
+- **Prüfungen** nur in `lib/onboarding-status.ts`: ja/nein und Zähler, nie Werte; persönliche nur für die Person der Sitzung (die Inhaber-Prüfung
+  `altbestand` samt Schritt 0.5 ist am 23.11. entfernt), `INSTANZ_PRUEFUNGEN` für andere nur „Instanz eingerichtet: ja/nein“; „verbunden UND gesund“; nichts grün
   ohne getane Arbeit (Sicherung nur mit ok + age + Ping, Einwilligung = aktueller Stand, iCloud aus der Umgebung zählt nicht, 0-Punkt-Posten eigens);
   jede Prüfung in `sicher()`, beschädigter Bestand = „nicht prüfbar“; GET schreibt nie (WHOOP roh lesen, nie `whoopStatus`). Neuer Prüf-Schlüssel →
   passende Liste + Schritt-`pruefung` (Wächter `tests/onboarding-stand.test.ts`).

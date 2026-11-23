@@ -78,11 +78,9 @@ Gesundheitsinhalte nur mit Einwilligung ‚an die KI‘“.
   andere Konten serverseitig nichts (stand, haut, streak). Neues Modul = `GESUNDHEIT_MODULE` + `MODUL_INFO` + Prüfung in `kennzahlenFuer`. Termin-/Block-
   Muster nur `lib/gesundheit/muster.ts` (allgemeine Begriffe; Wächter-Wortliste in tests/privat-neutral.test.ts). Offen: ZOE-Werkzeuge (lib/zoe) prüfen
   das Modul noch nicht.
-- **Übernahme des Altbestands** `lib/altbestand/uebernahme.ts`: hält den bisherigen Inhalt nur bis zur einmaligen Übernahme (nur mit
-  `MAKE_OS_ALTBESTAND_PERSON` = Konto mit Rolle Inhaber, nur ohne eigenen INHALT im Ziel — vorher gesetzte Anzeige-Einstellungen werden
-  zusammengeführt, ihre gewinnen —, Marke, Gesundheit nur mit (a); Demo-Riegel lehnt die Variable ab) — wird mit dem übernächsten
-  Upload gelöscht. Weitere Altbestände (z. B. Nordstern) hängen sich als `AltbestandTeil` an `altbestandTeile()` an; außer dem Start-Haken
-  (`lib/store/betrieb.ts`) importiert niemand das Modul (Wächter `tests/altbestand-uebernahme.test.ts`).
+- **Übernahme des Altbestands:** die einmaligen Übernahme-Module (`lib/altbestand/*`, Variable `MAKE_OS_ALTBESTAND_PERSON`, Start-Haken in
+  `lib/store/betrieb.ts`, Onboarding-Schritt 0.5) sind am 23.11. entfernt — im Code steht kein persönlicher Inhalt mehr (Git-Verlauf hält den alten
+  Stand). Die Marke `altbestand` im Körper-Profil bleibt im Typ und Säuberer lesbar (gespeicherte Daten tragen sie).
 
 ## Erholung je Person — Reiter unter Gesundheit, überall einstellbar (10.10., Branch `erholung`, nur lokal; UPDATES.md)
 Kevin 10.10.: „Einen Erholungsbereich — manche müssen extrem viel erholen bzw. Reha machen, die zweite Person nach dem Sport … der muss auch überall

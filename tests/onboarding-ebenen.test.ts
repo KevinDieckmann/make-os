@@ -64,7 +64,7 @@ describe('Ebenen statt Namen (Daten)', () => {
     expect(schrittFuer(einladung, { inhaber: false, personen: 2 })).toBe(true);
     expect(schrittFuer(einladung, { inhaber: true, personen: 2 })).toBe(false);
     // Instanz und Inhaber-Schritte: jeder Inhaber, nie ein Mitglied.
-    for (const s of SCHRITTE.filter(x => x.nurInhaber && !x.nurAltbestand)) {
+    for (const s of SCHRITTE.filter(x => x.nurInhaber)) {
       expect(haupt, s.id).toContain(s);
       expect(zweite, s.id).toContain(s);
       expect(mitglied, s.id).not.toContain(s);
@@ -112,7 +112,7 @@ describe('Kontext und Befunde mit zwei Inhabern (Server)', () => {
     expect(await kontextFuer('dritte')).toMatchObject({ inhaber: false, haupt: false, eingeladen: true });
   });
 
-  it('Befunde: den Altbestand (Körper des Haupt-Inhabers) prüft nur dessen Sitzung; die zweite Inhaberin sieht die Instanz voll', async () => {
+  it('Befunde: keine Altbestand-Prüfung mehr (23.11. entfernt); die zweite Inhaberin sieht die Instanz voll', async () => {
     const { pruefeAlles } = await import('@/lib/onboarding-status');
     const zweite = await pruefeAlles('zweite');
     expect(zweite.altbestand).toBeUndefined();
@@ -121,7 +121,7 @@ describe('Kontext und Befunde mit zwei Inhabern (Server)', () => {
     const dritte = await pruefeAlles('dritte');
     expect(dritte.pepper?.wert).toMatch(/^Instanz eingerichtet/);
     expect(dritte.altbestand).toBeUndefined();
-    expect((await pruefeAlles('erste')).altbestand).toBeDefined();
+    expect((await pruefeAlles('erste')).altbestand).toBeUndefined();
   });
 
   it('Onboarding-POST: die zweite Inhaberin hakt Instanz-Schritte ab, ein Mitglied nicht', async () => {

@@ -8,7 +8,6 @@ export const SCHRITT_BEISPIELE: Readonly<Record<string, string>> = {
   // ── Etappe 0 · Server (Inhaber) ────────────────────────────────────────────────────────────────────────────────────────
   update: 'Am Abend sicherst du den Server, führst „entwicklung“ nach „main“ zusammen und siehst fünf Minuten später in der Aktions-Liste „grün“. Der Head of IT zeigt die neue Bau-Kennung.',
   pepper: 'Du erzeugst am Mac einen langen Zufallswert, legst ihn in zwei Passwort-Manager und trägst ihn am Server ein. Löscht jemand später eine Person, bleibt ihr Fingerabdruck nicht erratbar.',
-  altbestand: 'Die Instanz trägt noch ein Profil im Code. Nach dem Schritt liegt es als normaler Eintrag in den Daten der Person — und ist aus dem Code verschwunden.',
   sicherung: 'Nachts um 3:15 packt der Server alle Daten verschlüsselt in ein Archiv. Fällt der Server aus, spielt ihr die letzte Nachtsicherung zurück und verliert höchstens einen Tag.',
   'sicherung-mac': 'Montags holt der Mac die neueste Sicherung ab. Einmal im Quartal spielt ihr eine Sicherung in einen Testordner zurück, um zu sehen, dass sie wirklich funktioniert.',
   vault: 'Eure Notizen liegen bisher auf einem Laptop. Nach dem Umzug liegen sie auf dem Server; ZOE findet sie dort und legt ihre Vorschläge im Eingangsordner ab.',
