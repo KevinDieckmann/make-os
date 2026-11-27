@@ -121,6 +121,7 @@ async function kapaStandRoh(heute: string): Promise<{ stand: KapaStand; ohneKopf
   const aufgabeNach = new Map((aufgaben?.tasks ?? []).map(t => [t.id, t]));
   // Arbeit (05.10. abends): Business-Blöcke und die Blöcke der Selbstständigkeit unter Privat (Einheit live aus Aufgabe/Mandat).
   const istArbeit = arbeitsPruefer(new Map((aufgaben?.tasks ?? []).map(t => [t.id, aufgabeKurz(t)])), new Map(mandatKurzListe(crm).map(m => [m.id, m])));
+  let brueckeAus = false;
   const eingaben: PersonEingabe[] = await Promise.all(personen.map(async p => {
     if (!p.speicher) return { id: p.id, name: p.name, quelle: 'team' as const };
     const sp = p.speicher;
@@ -129,6 +130,7 @@ async function kapaStandRoh(heute: string): Promise<{ stand: KapaStand; ohneKopf
       sicher(() => loadJson<VitalsLog>(speicherFuer('vitals', sp)), null),
       sicher(() => ladeZeit(sp), null),
     ]);
+    if (v?.brueckeAusgefallen) brueckeAus = true;
     const t = v ? tageAusVerfuegbarkeit(v) : { tage: [], hatVorlage: false };
     // Erholung zählt nur, wenn die Person SELBST eingewilligt hat (Kapazität › „Erholung berücksichtigen“, Art. 9 Abs. 2 lit. a —
     // Vorgabe aus, DSGVO-Prüfung 04.10.) UND ihre Gesundheit mit allen anderen Konten des Haushalts teilt — seit 18.10. (Gesamtprüfung L4 B5/B6) mit
@@ -194,8 +196,9 @@ async function kapaStandRoh(heute: string): Promise<{ stand: KapaStand; ohneKopf
   const rechnung = { heute, personen: eingaben, datei, posten, ist, bezugNamen, plaene: planDatei.wochen, schwellen };
   // Datenschutz-Prüfung M1 (11.10.): dieselbe Rechnung OHNE Kopf & Energie (keine Erholung → Faktor 1, belastbar = netto) für die Sicht
   // Business und Konten „nur Business“ — dort darf keine Art.-9-Ableitung ankommen (auch nicht als Team-Faktor oder in „belastbar“).
-  const ohneKopf = kapazitaetRechnen({ ...rechnung, personen: eingaben.map(({ erholung: _e, ...p }) => p) });
-  return { stand: kapazitaetRechnen(rechnung), ohneKopf, bezuege, privat, fahrplan, register };
+  const ohneKopfRoh = kapazitaetRechnen({ ...rechnung, personen: eingaben.map(({ erholung: _e, ...p }) => p) });
+  const mark = <T extends KapaStand>(x: T): T => (brueckeAus ? { ...x, brueckeAusgefallen: true as const } : x);
+  return { stand: mark(kapazitaetRechnen(rechnung)), ohneKopf: mark(ohneKopfRoh), bezuege, privat, fahrplan, register };
 }
 
 /** Gemerkt (60 s) — jede Schreibung über local-db setzt den Speicher zurück. Schlüssel: Haushalt + Tag (ungefiltert, gefiltert wird danach). */

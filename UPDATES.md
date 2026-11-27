@@ -71,9 +71,16 @@ Ohne Vergrößerung: `free -m` und `docker stats --no-stream` vorher/nachher; be
 - Nach dem Umzug bleiben die privaten Bestände AUCH in der Business-App (Bereinigen = eigener Schritt `--business-bereinigen`, erst auf Kevins Wort, Etappe 5).
 
 **Offen:**
-- Abholung an den Mac (`deploy/sicherung-abholen.sh`) holt nur `/srv/make-os/sicherungen` — `/srv/make-os/privat/sicherungen` kommt noch nicht mit.
-- `deploy/lage-sammeln.sh` (HOI-Host-Lage) kennt die zweite Instanz nicht (nur Zähler der Business-Daten).
-- Statische Seiten (beim Bauen vorgerendert, z. B. `/anmelden`) tragen das `<html>`-Attribut nicht — dort zeigt die Oberfläche `voll`; `/os/*` ist dynamisch.
+- ERLEDIGT (Branch `privat-rest`): Mac-Abholung holt auch die private Instanz — `deploy/sicherung-ausgeben.sh` kennt als letztes Wort „privat“
+  (`liste privat` · `holen <name> privat` · `bestaetigen <name> <sha> privat`, eigene Marke `privat/daten/system/abholung.json`, ohne privaten Ordner
+  Ausgang 4), `deploy/sicherung-abholen.sh` legt sie in `<Ziel>/privat` ab (gleiche Generationen 14/8/12) und überspringt still, wenn der Server keine hat.
+  Die authorized_keys-Zeile bleibt unverändert (derselbe Forced Command).
+- ERLEDIGT: `deploy/lage-sammeln.sh` schreibt `privat` (Container läuft, Platte %, Daten-MB, Alter Sicherung/Abholung — nur Zähler); HOI-Befund
+  „Private Instanz“ (`privatHostBefunde`, gelb bei totem Container, fehlender/alter Sicherung > 30 h, Platte ≥ 85 %, Abholung > 48 h; nicht eingerichtet = kein Befund).
+- ERLEDIGT: Fällt die Brücke aus, zeigt die Kapazität „Brücke zur privaten Instanz gestört — private Termine fehlen in der Rechnung“
+  (`KapaStand.brueckeAusgefallen`), und der Netzwerken-Termin wird nicht vergeben (409 `teilweise` → „Ohne Termin abschließen“ = Follow-up). Test `tests/bruecke-ausfall-folgen.test.ts`.
+- GEPRÜFT, nichts zu tun: `/anmelden` zeigt nichts je Instanz-Art (kein Zweig auf `instanzArt`), der Login lädt per `location.assign` voll neu — `/os/*` ist dynamisch und
+  trägt das Attribut zur Laufzeit. Statische Seiten tragen es weiter nicht (dort `voll`); wer künftig auf der Anmeldeseite etwas je Art zeigt, liest `data-make-instanz` im Browser (`instanzArt()`), nie den Bauwert.
 - KI/Telegram/iCloud der privaten Instanz: eigene Schlüssel bei Bedarf von Hand in `/srv/make-os/app/.env.privat` (dann `docker compose up -d --no-build privat`).
 
 ## 23.11.2026 — Übergabe bereinigt: Altbestand-Übernahme und alter Klickdummy entfernt (nur lokal — Branch `uebergabe-bereinigen`, Basis `update-2111`)

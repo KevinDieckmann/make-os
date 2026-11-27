@@ -270,6 +270,8 @@ export interface KapaStand {
   kennzahlen: KapaKennzahlen;
   /** Plan der laufenden Woche (ab heute) — das, was der Morgenlauf festhält (lib/kapazitaet/plan.ts). */
   wochenPlan?: WochenPlan;
+  /** Brücke zur privaten Instanz gestört (27.11., `verfuegbarkeitFuer().brueckeAusgefallen`): private Termine fehlen in der Rechnung — NUR gesetzt, wenn so. */
+  brueckeAusgefallen?: true;
   /** Schwellen der Machbarkeit, NUR wenn sie von der Vorgabe abweichen (Stellschraube, 22.10.) — die Oberfläche nennt sie dann. */
   schwellen?: { machbarBis: number; engBis: number };
 }

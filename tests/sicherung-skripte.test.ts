@@ -236,6 +236,31 @@ describe('Mac-Abholung: sicherung-ausgeben.sh (Forced Command) + sicherung-abhol
     expect(zweiter.status).toBe(0);
     expect(zweiter.stdout).toMatch(/liegt schon vollständig hier/);
   });
+  it('Private Instanz: „privat“-Zusatz holt in einen eigenen Unterordner, eigene Marke; ohne privaten Ordner still übersprungen', () => {
+    const mac2 = path.join(wurzel, 'mac-privat');
+    mkdirSync(mac2, { recursive: true });
+    const lauf = () => spawnSync('bash', ['deploy/sicherung-abholen.sh'], { env: { ...process.env, HOME: mac2, MAKE_OS_ABHOL_SSH: `bash ${path.join(wurzel, 'ssh-stellvertreter.sh')}`, MAKE_OS_ABHOL_ZIEL: path.join(mac2, 'Sicherungen') }, encoding: 'utf8' });
+    // ohne privaten Ordner: Ausgang 4, Business trotzdem geholt, Gesamtlauf ok
+    expect(ausgeben('liste privat').status).toBe(4);
+    const r0 = lauf();
+    expect(r0.status, r0.stdout + r0.stderr).toBe(0);
+    expect(r0.stdout).toMatch(/keine private Instanz/);
+    // mit privatem Ordner
+    const p = path.join(b, 'privat');
+    mkdirSync(path.join(p, 'sicherungen'), { recursive: true });
+    mkdirSync(path.join(p, 'daten', 'system'), { recursive: true });
+    const pn = 'make-os-2026-09-28.tar.gz.age';
+    const pi = Buffer.concat([Buffer.from('age-encryption.org/v1\n'), Buffer.alloc(500, 9)]);
+    writeFileSync(path.join(p, 'sicherungen', pn), pi);
+    expect(ausgeben('liste privat').stdout.toString()).toMatch(new RegExp(`^${pn.replace(/\./g, '\\.')} ${pi.length} [0-9a-f]{64}\\n$`));
+    expect(ausgeben('holen ../x privat').status).toBe(2);
+    expect(ausgeben('liste fremd').status).toBe(2);
+    const r = lauf();
+    expect(r.status, r.stdout + r.stderr).toBe(0);
+    expect(Buffer.compare(readFileSync(path.join(mac2, 'Sicherungen', 'privat', pn)), pi)).toBe(0);
+    expect(Buffer.compare(readFileSync(path.join(mac2, 'Sicherungen', pn)), inhalt)).toBe(0); // Business unberührt
+    expect(JSON.parse(readFileSync(path.join(p, 'daten', 'system', 'abholung.json'), 'utf8'))).toMatchObject({ datei: pn, bestaetigt: true });
+  });
   it('Skripte: gültiges Bash, ausführbar; plist gültig', () => {
     for (const f of ['deploy/sicherung.sh', 'deploy/sicherung-ausgeben.sh', 'deploy/sicherung-abholen.sh', 'deploy/sicherung-probe.sh', 'deploy/generationen.sh', 'deploy/datenschluessel-rotieren-live.sh']) {
       execFileSync('bash', ['-n', f]);

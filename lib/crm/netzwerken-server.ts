@@ -612,6 +612,9 @@ async function lauf(e: Erfassung, ctx: ErfassungKontext): Promise<ErfassungErgeb
       const kalender = (await kalenderZiel(e.zustaendig, 'business', einst)).kalender;
       if (!kalender || e.zustaendig === 'beide') throw new ErfassungFehler(`Für diese Person ist in den Kalender-Einstellungen kein Kalender hinterlegt — der Termin wurde nicht angelegt.`, 409, { teilweise: true });
       const ende = wandPlusMinuten(t.start, t.dauer);
+      // Brücke zur privaten Instanz gestört (27.11.): die Privat-Zeiten der Person sind unsicher — keinen Termin vergeben (nie still „frei“),
+      // „Ohne Termin abschließen“ legt stattdessen das Follow-up an (409 `teilweise`, wie bei fehlendem Kalender).
+      if (await brueckeAus(e.zustaendig, t.start.slice(0, 10))) throw new ErfassungFehler(BRUECKE_TEXT, 409, { teilweise: true });
       // Ist die Zeit noch frei? Nur ein Hinweis (der Termin steht dann trotzdem) — kein Netz-/Kalenderfehler bricht die Erfassung.
       try {
         const grund = await terminKonflikt({ person: e.zustaendig, start: t.start, ende, dauer: t.dauer, jetzt });
@@ -691,6 +694,12 @@ function uebersetzen(err: unknown): ErfassungFehler {
 }
 
 // ── Termin: belegt oder außerhalb der Arbeitszeit? ───────────────────────────
+
+export const BRUECKE_TEXT = 'Die Brücke zur privaten Instanz ist gestört — private Termine sind nicht sichtbar, deshalb wurde kein Termin vergeben. Mit „Ohne Termin abschließen“ entsteht ein Follow-up.';
+/** Ist die Brücke „Belegt“ zur privaten Instanz für diese Person gerade ausgefallen? Nicht lesbar = nein (der Kalender-Schritt meldet seine eigenen Fehler). */
+export async function brueckeAus(person: string, tag: string): Promise<boolean> {
+  try { return !!(await verfuegbarkeitFuer(person, tag, tagPlus(tag, 1))).brueckeAusgefallen; } catch { return false; }
+}
 
 /**
  * Warum passt die Zeit vielleicht nicht? Ein Satz oder null. Unterscheidet Feiertag, „außerhalb der Arbeitszeit“ und „belegt“

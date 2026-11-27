@@ -47,6 +47,7 @@ export function KapazitaetAnsicht() {
       {!k.zugang && <Hinweis art="info" titel="Kein Zugang">Die Kapazität gehört zum Haushalt des Inhabers.</Hinweis>}
       {k.fehler && <Hinweis art="kritisch">{k.fehler}</Hinweis>}
       {k.zugang && !s && !k.fehler && <Karte><Leer>Rechnet die Kapazität …</Leer></Karte>}
+      {s?.brueckeAusgefallen && <Hinweis art="achtung" titel="Brücke gestört">Brücke zur privaten Instanz gestört — private Termine fehlen in der Rechnung. Die freie Zeit kann zu hoch ausfallen.</Hinweis>}
       {s && <>
         <Ueberblick s={s} heute={heute} privat={space === 'privat'} />
         <TreueKarte s={s} />

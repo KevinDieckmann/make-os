@@ -34,6 +34,8 @@ export interface HostLage {
   vault?: { letzter_commit_stunden?: number; letzter_push_stunden?: number; konflikt?: boolean; push_fehler?: boolean };
   /** Letzte bestätigte Abholung durch den Mac (deploy/sicherung-ausgeben.sh → daten/system/abholung.json, 29.09.). */
   abholung?: { alter_stunden?: number | null; datei?: string | null };
+  /** Private Instanz (27.11., deploy/lage-sammeln.sh): nur Zähler und Zustände; null/fehlt = auf dem Server nicht eingerichtet (kein Befund). */
+  privat?: { container_laeuft?: boolean; platte_belegt_prozent?: number | null; daten_mb?: number | null; sicherung_alter_stunden?: number | null; abholung_alter_stunden?: number | null } | null;
   kernel_neustart_noetig?: boolean;
   updates?: { sicherheit?: number };
 }
@@ -608,6 +610,19 @@ export function postfachBefunde(p: PostfachLage | null | undefined): Befund[] {
  * Brücke „Belegt“ (27.11., lib/bruecke/leser.ts): die Business-Instanz liest die Belegt-Fenster der privaten Instanz. Ausgefallen heißt: die Belegung
  * ist unsicher (Buchungsseiten bieten nichts an, nie still „frei“) → gelb. Nur Zähler und Zustände; nicht eingerichtet → kein Befund.
  */
+/** Private Instanz auf dem Server (27.11.): eingerichtet, aber Container tot, Sicherung zu alt/fehlt, Platte voll → gelb. Nicht eingerichtet → nichts. */
+export function privatHostBefunde(p: HostLage['privat']): Befund[] {
+  if (!p) return [];
+  const probleme: string[] = [];
+  if (p.container_laeuft === false) probleme.push('Container läuft nicht');
+  const sa = p.sicherung_alter_stunden;
+  if (sa == null) probleme.push('noch keine Sicherung');
+  else if (sa > 30) probleme.push(`Sicherung ${Math.round(sa)} h alt`);
+  if ((p.platte_belegt_prozent ?? 0) >= 85) probleme.push(`Platte ${p.platte_belegt_prozent} % belegt`);
+  const aa = p.abholung_alter_stunden;
+  if (aa != null && aa > 48) probleme.push(`Mac-Abholung ${Math.round(aa)} h her`);
+  return [{ id: 'privat-instanz', bereich: 'server', label: 'Private Instanz', ampel: probleme.length ? 'gelb' : 'gruen', wert: probleme.length ? probleme.join(' · ') : `läuft · Sicherung vor ${Math.round(sa ?? 0)} h`, satz: probleme.length ? 'zweite Instanz /srv/make-os/privat: Container (docker compose ps), Nachtsicherung 03:35 (privat/sicherungen/protokoll.txt) und Platz prüfen' : 'Container läuft, Nachtsicherung frisch' }];
+}
 export interface BrueckeLageHoi {
   letzterErfolgVorMin: number | null;
   letzterFehlerVorMin: number | null;
@@ -1048,6 +1063,8 @@ export function datenschichtBefunde(innen: InnenLage, host: HostLage | null, jet
     if (a == null) b.push({ id: 'abholung', bereich: 'sicherung', label: 'Sicherung am Mac', ampel: 'gelb', wert: 'noch nie abgeholt', satz: 'zweiter Ort fehlt: am Mac deploy/sicherung-abholen.sh --einrichten + launchd (NOTFALL.md)' });
     else b.push({ id: 'abholung', bereich: 'sicherung', label: 'Sicherung am Mac', ampel: a <= 30 ? 'gruen' : a <= 48 ? 'gelb' : 'rot', wert: `zuletzt vor ${Math.round(a)} h`, satz: a <= 30 ? 'der Mac hat die letzte Sicherung abgeholt und bestätigt' : 'der Mac holt nicht mehr ab — Mac an? launchd de.makeos.sicherung geladen?' });
   }
+
+  if (host) b.push(...privatHostBefunde(host.privat));
 
   const d = innen.datenschicht;
   if (d) {

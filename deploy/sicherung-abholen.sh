@@ -40,6 +40,7 @@ if [ "${1:-}" = "--einrichten" ]; then
   exit 0
 fi
 
+PRIVAT_ZIEL=${MAKE_OS_ABHOL_ZIEL_PRIVAT:-$ZIEL/privat}
 server() {
   if [ -n "${MAKE_OS_ABHOL_SSH:-}" ]; then $MAKE_OS_ABHOL_SSH "$*"
   else ssh -i "$SCHLUESSEL" -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=20 "$HOST" "$*"
@@ -47,19 +48,23 @@ server() {
 }
 sha() { shasum -a 256 "$1" | cut -d' ' -f1; }
 
-mkdir -p "$ZIEL"; chmod 700 "$ZIEL"
-read -r NAME BYTES SUMME <<<"$(server liste)"
-[[ "${NAME:-}" =~ ^make-os-[0-9]{4}-[0-9]{2}-[0-9]{2}\.tar\.gz\.(age|enc)$ ]] || { log "Server lieferte keine Sicherung"; exit 1; }
-[[ "${SUMME:-}" =~ ^[0-9a-f]{64}$ ]] || { log "Server lieferte keine Prüfsumme"; exit 1; }
+# abholen <Ziel> [privat] — Ablauf je Instanz (Business = ohne Zusatzwort, private Instanz = „privat“)
+abholen() {
+  local ZIEL="$1" ZUSATZ="${2:-}" TMP NAME BYTES SUMME
+  mkdir -p "$ZIEL"; chmod 700 "$ZIEL"
+  local S; S=${ZUSATZ:+ $ZUSATZ}
+  read -r NAME BYTES SUMME <<<"$(server liste$S)" || return 1
+[[ "${NAME:-}" =~ ^make-os-[0-9]{4}-[0-9]{2}-[0-9]{2}\.tar\.gz\.(age|enc)$ ]] || { log "Server lieferte keine Sicherung"; return 1; }
+[[ "${SUMME:-}" =~ ^[0-9a-f]{64}$ ]] || { log "Server lieferte keine Prüfsumme"; return 1; }
 
 if [ -f "$ZIEL/$NAME" ] && [ "$(sha "$ZIEL/$NAME")" = "$SUMME" ]; then
   log "$NAME liegt schon vollständig hier"
 else
   TMP="$ZIEL/.$NAME.teil"
-  trap 'rm -f "$TMP"' EXIT
-  server holen "$NAME" >"$TMP"
-  [ "$(wc -c <"$TMP" | tr -d ' ')" = "$BYTES" ] || { log "Größe passt nicht ($NAME) — verworfen"; exit 1; }
-  [ "$(sha "$TMP")" = "$SUMME" ] || { log "Prüfsumme passt nicht ($NAME) — verworfen"; exit 1; }
+  trap 'rm -f "$TMP"' RETURN
+  server holen "$NAME"$S >"$TMP"
+  [ "$(wc -c <"$TMP" | tr -d ' ')" = "$BYTES" ] || { log "Größe passt nicht ($NAME) — verworfen"; return 1; }
+  [ "$(sha "$TMP")" = "$SUMME" ] || { log "Prüfsumme passt nicht ($NAME) — verworfen"; return 1; }
   chmod 600 "$TMP" && mv "$TMP" "$ZIEL/$NAME"
   log "$NAME geholt ($(( BYTES / 1024 )) KB)"
 fi
@@ -67,17 +72,24 @@ fi
 if [ -n "${MAKE_OS_AGE_IDENTITAET:-}" ] && [[ "$NAME" == *.age ]]; then
   command -v age >/dev/null || { log "age fehlt (brew install age) — Vollprüfung übersprungen"; }
   if command -v age >/dev/null; then
-    age -d -i "$MAKE_OS_AGE_IDENTITAET" "$ZIEL/$NAME" | tar -tzf - >/dev/null && log "Vollprüfung: entschlüsselbar, tar lesbar" || { log "Vollprüfung FEHLGESCHLAGEN"; exit 1; }
+    age -d -i "$MAKE_OS_AGE_IDENTITAET" "$ZIEL/$NAME" | tar -tzf - >/dev/null && log "Vollprüfung: entschlüsselbar, tar lesbar" || { log "Vollprüfung FEHLGESCHLAGEN"; return 1; }
   fi
 fi
 
 if [[ "$NAME" == *.enc ]]; then
   log "Hinweis: $NAME ist nur mit der Übergangs-Verschlüsselung (openssl) gesichert — am Server age einrichten (DEPLOY.md › Sicherung)"
   if [ -n "${MAKE_OS_SICHERUNG_PASSWORT_DATEI:-}" ]; then
-    openssl enc -d -aes-256-cbc -pbkdf2 -pass "file:$MAKE_OS_SICHERUNG_PASSWORT_DATEI" -in "$ZIEL/$NAME" | tar -tzf - >/dev/null && log "Vollprüfung: entschlüsselbar, tar lesbar" || { log "Vollprüfung FEHLGESCHLAGEN"; exit 1; }
+    openssl enc -d -aes-256-cbc -pbkdf2 -pass "file:$MAKE_OS_SICHERUNG_PASSWORT_DATEI" -in "$ZIEL/$NAME" | tar -tzf - >/dev/null && log "Vollprüfung: entschlüsselbar, tar lesbar" || { log "Vollprüfung FEHLGESCHLAGEN"; return 1; }
   fi
 fi
 
-server bestaetigen "$NAME" "$SUMME" >/dev/null && log "Abholung bestätigt"
+server bestaetigen "$NAME" "$SUMME"$S >/dev/null && log "Abholung bestätigt"
 generationen_aufraeumen "$ZIEL" 14 8 12
-log "am Mac: $(ls -1 "$ZIEL" | grep -c '^make-os-' || true) Archive"
+log "am Mac${ZUSATZ:+ ($ZUSATZ)}: $(ls -1 "$ZIEL" | grep -c '^make-os-' || true) Archive"
+}
+
+FEHLER=0
+abholen "$ZIEL" || FEHLER=1
+# Private Instanz: eigener Unterordner, gleiche Generationen; gibt es auf dem Server keinen privaten Ordner (Ausgang 4), still überspringen.
+if server liste privat >/dev/null 2>&1; then abholen "$PRIVAT_ZIEL" privat || FEHLER=1; else log "keine private Instanz auf dem Server — übersprungen"; fi
+exit $FEHLER
