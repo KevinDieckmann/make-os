@@ -32,7 +32,8 @@ const istReiter = (x: string | null): x is ReiterId => REITER.some(r => r.id ===
 function Angebote() {
   const api = useCrm();
   const q = useSearchParams();
-  return <AngebotStart api={api} {...angebotAusAdresse(q)} nurGesellschaft={SELBST} />;
+  const link = (id?: string) => `/os/unternehmen-privat?reiter=angebote${id ? `&k=${encodeURIComponent(id)}` : ''}`;
+  return <AngebotStart api={api} {...angebotAusAdresse(q)} nurGesellschaft={SELBST} linkFuer={link} />;
 }
 
 export function UnternehmenPrivatView() {

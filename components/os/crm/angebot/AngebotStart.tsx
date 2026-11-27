@@ -42,9 +42,12 @@ export interface AngebotStartProps {
   kopf?: { neben?: ReactNode; mehr?: ReactNode };
   /** Nur die Angebote dieser Gesellschaft listen und neue mit ihr als Absender anlegen (private App › Unternehmen). */
   nurGesellschaft?: Gesellschaftskennung;
+  /** Adresse eines Angebots (bzw. der Liste ohne Kennung) — Vorgabe: Markttraktion. Die private App bleibt damit auf ihrer Seite. */
+  linkFuer?: (angebotId?: string) => string;
 }
 
-export function AngebotStart({ api, kontaktId, firmaId, dealId, angebotId, zuKontakt, zuDeal, huelle, kopf, nurGesellschaft }: AngebotStartProps) {
+export function AngebotStart({ api, kontaktId, firmaId, dealId, angebotId, zuKontakt, zuDeal, huelle, kopf, nurGesellschaft, linkFuer }: AngebotStartProps) {
+  const link = (angebotId?: string) => (linkFuer ? linkFuer(angebotId) : angebotLink({ angebotId }));
   const router = useRouter();
   const daten = useAngebote();
   const [neu, setNeu] = useState<{ id: string; vorbelegung: Vorbelegung } | null>(null);
@@ -58,13 +61,13 @@ export function AngebotStart({ api, kontaktId, firmaId, dealId, angebotId, zuKon
   useEffect(() => {
     if (!schluessel || !geladen) return;
     const vorhanden = offenerEntwurfFuerDeal(daten.angebote ?? [], dealId);
-    if (vorhanden) { setNeu(null); router.replace(angebotLink({ angebotId: vorhanden })); return; }
+    if (vorhanden) { setNeu(null); router.replace(link(vorhanden)); return; }
     setNeu(alt => (alt && alt.id && `${alt.vorbelegung.kontaktId ?? ''}|${alt.vorbelegung.firmaId ?? ''}|${alt.vorbelegung.dealId ?? ''}` === schluessel ? alt : { id: neueId('ang'), vorbelegung: { kontaktId, firmaId, dealId, ...(nurGesellschaft ? { gesellschaft: nurGesellschaft } : {}) } }));
   }, [schluessel, geladen]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const oeffnen = useCallback((id: string) => { setNeu(null); setGestellt(null); router.push(angebotLink({ angebotId: id })); }, [router]);
-  const zurListe = useCallback(() => { setNeu(null); setGestellt(null); router.push(angebotLink({})); }, [router]);
-  const gespeichert = useCallback((id: string) => { router.replace(angebotLink({ angebotId: id })); }, [router]);
+  const oeffnen = useCallback((id: string) => { setNeu(null); setGestellt(null); router.push(link(id)); }, [router]);
+  const zurListe = useCallback(() => { setNeu(null); setGestellt(null); router.push(link()); }, [router]);
+  const gespeichert = useCallback((id: string) => { router.replace(link(id)); }, [router]);
 
   const rahmen = (inhalt: ReactNode, liste = false) => <>{huelle ? huelle(inhalt, liste) : inhalt}</>;
   if (daten.gesperrt) return rahmen(<Karte i={0}><Leer>Angebote gehören zum Haushalt des Inhabers — für dieses Konto nicht freigegeben.</Leer></Karte>);
@@ -92,6 +95,6 @@ export function AngebotStart({ api, kontaktId, firmaId, dealId, angebotId, zuKon
   return rahmen(
     <Editor key={offenId} api={api} daten={daten} id={offenId} start={a} vorbelegung={neu?.id === offenId ? neu.vorbelegung : nurGesellschaft ? { gesellschaft: nurGesellschaft } : {}}
       onGespeichert={gespeichert} onListe={zurListe}
-      onGestellt={g => { setGestellt(g); router.replace(angebotLink({ angebotId: g.angebot.id })); }} />,
+      onGestellt={g => { setGestellt(g); router.replace(link(g.angebot.id)); }} />,
   );
 }
