@@ -43,7 +43,12 @@ export interface SpeicherEintrag extends Partial<Angaben> {
   bereich?: SpeicherBereich;
   /** Nur bei `gemischt`: welches Feld heute Privat und Business trennt (bzw. dass keins trennt). */
   trennung?: string;
+  /** In welche Instanz der Bestand gehört (27.11., Private App — PRIVAT_APP_BESTAENDE.md), aus `instanzArtVon`. */
+  instanz?: InstanzZuordnung;
 }
+/** Instanz-Art eines Bestands (27.11.): privat = zieht in die private App · business = bleibt · gemischt = wird geteilt · system = je Instanz eigen. */
+export type InstanzZuordnung = 'privat' | 'business' | 'gemischt' | 'system';
+export const INSTANZ_ZUORDNUNGEN: readonly InstanzZuordnung[] = ['privat', 'business', 'gemischt', 'system'];
 /** Einen Eintrag um die Pflicht-Angaben ergänzen (neue Speicher, besondere Kategorien). */
 const mit = (e: SpeicherEintrag, a: Angaben): SpeicherEintrag => ({ ...e, ...a });
 /** Gesundheitsdaten der Person selbst (Art. 9): Grundlage und Wege — eine Formulierung für alle Gesundheits-Bestände. */
@@ -1063,6 +1068,43 @@ const REGISTER_EINTRAEGE: readonly SpeicherEintrag[] = [
   }),
   K('datenschutz-grabsteine', 'Marke „Grabsteine zuletzt angewendet“ (Fingerabdruck der Grabstein-Datei, Zahl).'),
   K('datenschutz-migration', 'Marke der Umrechnung v1 → v2 je Pepper (nur Zahlen).'),
+  // ── Lücken aus der Bestandsaufnahme der privaten App (27.11., PRIVAT_APP_BESTAENDE.md): Namen entstehen über Funktionen oder sind Ordner/Dateien,
+  // der Scanner sah sie nicht. Keine neuen Bestände — sie liegen schon in `.data`, jetzt mit Behandlung, Bereich und Instanz-Art.
+  K('privat-index--*', 'Privat-Index je Haushalt (lib/privat/speicher.ts über indexName() in lib/kennzahlen/speicher.ts): Rücklage, Schwellen, Verlauf — nur Zahlen.'),
+  K('traktion-index', 'Traktions-Index (lib/crm/traktion-index.ts über indexName()): Schwellen und Verlauf der Markttraktion — nur Zahlen.'),
+  mit(H('planung-neustart--*', 'Läufe „Neu anfangen“ je Haushalt (lib/planung/neustart.ts, lib/aufgaben/neustart-server.ts): archivierte Ziele (Titel, Fokus-Sätze) und Meilensteine des Haushalts, Aufgaben-Kennungen — zum Zurückholen.'), {
+    rechtsgrundlage: 'Art. 6 Abs. 1 lit. b DSGVO (Nutzung der Software durch die Kontopersonen des Haushalts)',
+    art15: 'Aufgaben › Archiv › „Neu angefangen“ zeigt dem Haushalt jeden Lauf; zurückholen ganz oder einzeln',
+    loeschfrist: 'solange der Haushalt die Läufe behält; Konto löschen tilgt die Person in den Einträgen (Speichername)',
+  }),
+  mit(H('finanzchef', 'Head of Finance Business (lib/finanzen/chef/stand.ts `standName`): Läufe, Freigabe-Liste der Vorschläge zu den Business-Gesellschaften, Einordnung.'), {
+    rechtsgrundlage: 'Art. 6 Abs. 1 lit. b/f DSGVO (eigene Buchführung und Planung der Gesellschaften)',
+    art15: 'Finanzen › Head of Finance zeigt dem Haushalt des Inhabers Läufe und Vorschläge',
+    loeschfrist: 'rollend: nur die letzten Läufe und offenen/entschiedenen Vorschläge (Dedup); angenommene Vorschläge leben als Aufgabe weiter',
+  }),
+  K('startflaeche', 'Altbestand der früheren Startfläche (Anordnung von Karten) — nur Kennungen, wird nicht mehr geschrieben.'),
+  K('umgezogen', 'Marke `.data/umgezogen.json` (start.sh öffnet sonst den Server): Zeitpunkt und Ziel des Umzugs — keine Daten.'),
+  mit(H('import-kd-finanz-*', 'Import-Kopien der Finanzen der Selbstständigkeit (Dateien in `.data`): Konten, Buchungen, Rechnungen des Einzelunternehmens zum einmaligen Übernehmen.'), {
+    rechtsgrundlage: 'Art. 6 Abs. 1 lit. b/c DSGVO (eigene Buchführung, § 257 HGB / § 147 AO für Belege)',
+    art15: 'nur der Inhaber im Datenordner; übernommene Werte zeigt Finanzen › Privat › Selbstständigkeit',
+    loeschfrist: 'nach der Übernahme entbehrlich — von Hand löschen; Aufbewahrungspflichten gelten für die übernommenen Werte',
+  }),
+  mit(H('bilder-gerichte', 'Ordner `<daten>/bilder-gerichte` (lib/ernaehrung/bilder.ts, BILD_ORDNER): Fotos zu Gerichten des Haushalts, verschlüsselt (AAD bilder-gerichte/<name>).'), {
+    rechtsgrundlage: 'Art. 6 Abs. 1 lit. b DSGVO (Nutzung der Software durch den Haushalt)',
+    art15: 'Gesundheit › Ernährung › Gericht zeigt jedes Foto; der Haushalt entfernt es dort',
+    loeschfrist: 'bis das Gericht bzw. das Foto entfernt wird',
+  }),
+  mit(H('dateien', 'Ordner `<daten>/dateien/<haushalt>/*.bin`: Inhalte der Dateiablagen (CRM, Aufgaben, Belege), verschlüsselt — zugeordnet NUR über die Metadaten crm-dateien--* und aufgaben-dateien--*.'), {
+    rechtsgrundlage: 'wie der jeweilige Metadaten-Bestand (crm-dateien--*, aufgaben-dateien--*)',
+    art15: 'über den Metadaten-Bestand (Akte, Aufgabe, Projekt) — der Ordner selbst wird nie direkt ausgeliefert',
+    loeschfrist: 'mit dem Eintrag im Metadaten-Bestand (Art. 17 entfernt Datei und Eintrag zusammen); Belege § 257 HGB',
+  }),
+  mit(H('archiv', 'Ordner `<daten>/archiv` (lib/store/archiv.ts): Sicherheitskopien vor Umbauten, Umzügen und Zusammenführungen, verschlüsselt wie die Bestände.'), {
+    rechtsgrundlage: 'Art. 6 Abs. 1 lit. b/f DSGVO (Datensicherheit, Art. 32; Rückweg nach Umbauten)',
+    art15: 'Inhalte stehen in den Ausgangsbeständen; Art. 17 tilgt die Person auch in den Archiv-Kopien (archivTilgen)',
+    loeschfrist: 'Frist „archiv-umzug“ (30 Tage) für Umzugs-Kopien; übrige Kopien von Hand',
+  }),
+  K('system', 'Ordner `<daten>/system`: Betriebsdateien der Instanz (Host-Lagebild, Sicherungs-Stand, Einrichtungs-Code) — nur Zähler und Zustände.'),
 ];
 
 // ─── Bereich je Bestand (09.10. spät, Inventur in TRENNUNG_PRIVAT_BUSINESS.md) ─────────────────────────────────────────────
@@ -1079,6 +1121,8 @@ const IN_PRIVAT: readonly string[] = [
   'fokus-privat--*', 'fokus-steuerung-privat--*',
   // Buchhaltung (02.11.): Regeln privat, der Privat-Einheit und ohne Gesellschaft (getrennt von buchungs-regeln--*)
   'buchungs-regeln-privat--*',
+  // Lücken der Bestandsaufnahme (27.11.): Privat-Index, Fotos der Gerichte, Import-Kopien der Selbstständigkeit
+  'privat-index--*', 'bilder-gerichte', 'import-kd-finanz-*',
 ];
 const IN_BUSINESS: readonly string[] = [
   // Kampagne „Homepage“ und Kampagnen-Motor (31.10./01.11.): Funde und Mail-Stapel gehören zur Kundengewinnung.
@@ -1110,6 +1154,8 @@ const IN_BUSINESS: readonly string[] = [
   'prozesse--*', 'prozesse-webhook--*', 'prozesse-landkarte--*', 'prozess-vorlagen--*', 'prozesse-stellschrauben--*',
   // Prozesse · Läufe (21.10., C1) — nur Business
   'prozess-laeufe--*',
+  // Lücken der Bestandsaufnahme (27.11.)
+  'traktion-index', 'finanzchef',
 ];
 const JE_PERSON: readonly string[] = [
   // Gesundheit (Art. 9) — Altbestand ohne Suffix gehört dem Inhaber
@@ -1149,6 +1195,8 @@ const INSTANZ: readonly string[] = [
   'onboarding', 'tagesstart', 'willkommen', 'anwesenheit', 'nutzung', 'client-fehler', 'absichten--*', 'anfragen-ergebnis',
   'wochenplan-uebernahme', 'zulieferer-uebernahme', 'hoi-meldung', 'hoi-durchsicht', 'hoi-aussen', 'hoi-csp',
   'datenschutz-einrichtung', 'datenschutz-pannen', 'datenschutz-grabsteine',
+  // Lücken der Bestandsaufnahme (27.11.)
+  'startflaeche', 'umgezogen', 'archiv', 'system',
 ];
 /** Gemischte Bestände (Stand 09.10.) → was heute trennt. Nur kürzer werden lassen (tests/trennung-bereiche.test.ts). */
 export const GEMISCHT: Readonly<Record<string, string>> = {
@@ -1238,6 +1286,9 @@ export const GEMISCHT: Readonly<Record<string, string>> = {
   'aenderungsprotokoll--*': 'Feld bestand je Eintrag → Bereich des Bestands',
   'leseprotokoll--*': 'Feld bereich je Eintrag (gesundheit, finanzen, kontakte, gesellschaften …)',
   aenderungen: 'Altbestand (nur gelesen): Browser-Änderungen je Bestand',
+  // ── Lücken der Bestandsaufnahme (27.11.) — keine neuen Bestände, nur bisher nicht eingetragen ──
+  'planung-neustart--*': 'Ziele/Meilensteine im Lauf nach wirksamerSpace, Aufgaben-Kennungen nach tasks (Space)',
+  dateien: 'Ordner der Dateiablagen — je Datei über ihren Metadaten-Eintrag (crm-dateien--*, aufgaben-dateien--*)',
 };
 
 const BEREICH_JE_MUSTER: ReadonlyMap<string, SpeicherBereich> = new Map<string, SpeicherBereich>([
@@ -1254,10 +1305,49 @@ export function bereichNennungen(muster: string): number {
 /** Alle Muster der Bereichs-Listen (Wächter: keine toten Einträge). */
 export const BEREICH_MUSTER: readonly string[] = [...IN_PRIVAT, ...IN_BUSINESS, ...JE_PERSON, ...INSTANZ, ...Object.keys(GEMISCHT)];
 
+// ─── Instanz-Art je Bestand (27.11., Private App Etappe 1 — Tabellen in PRIVAT_APP_BESTAENDE.md) ──────────────────────────────────
+// Abgeleitet aus dem Bereich: privat → privat, business → business, gemischt → gemischt, instanz → system, person → privat (Gesundheit,
+// Journal, eigene Fokus-/Routinen-Bestände). Wo die Bestandsaufnahme anders entscheidet, gilt `INSTANZ_ABWEICHUNG` (nur hier, mit Grund).
+// Nur eine Zuordnung, noch ohne Wirkung — das Umzug-Werkzeug (Etappe 2) liest sie. Wächter tests/instanz-art.test.ts.
+const INSTANZ_ABWEICHUNG: Readonly<Record<string, InstanzZuordnung>> = {
+  // gemischt laut Trennung, aber ganz privat: Tagesform, Mac-Zulieferer, iCloud-Haushalt, Haushaltsfinanzen, V1-Export (kdc + private Kredite)
+  tageslauf: 'privat', 'tageslauf--*': 'privat', 'apple-reminders-cache': 'privat', 'apple-contacts-cache': 'privat', 'kalender-icloud': 'privat',
+  'haushalt-*--*': 'privat', 'haushalt-umzug--*': 'privat', grundlage: 'privat',
+  // gemischt laut Trennung, aber bleibt Business (Zuweisungen auf die Selbstständigkeit fallen heraus) bzw. Altbestand der Firmen-Postfächer
+  'kapazitaet--*': 'business', 'kapazitaet-plan--*': 'business', 'business-einstellungen': 'business', 'business-verlauf': 'business',
+  'inbox-zustand--*': 'business', 'inbox-status': 'business', 'inbox-absender': 'business', 'inbox-triage': 'business',
+  // gemischt laut Trennung, aber je Instanz eigen (entsteht neu, Nachweis bleibt in der alten Instanz)
+  'calendar-cache': 'system', performance: 'system', 'performance--*': 'system', ordnung: 'system', 'agent-log': 'system',
+  'aenderungsprotokoll--*': 'system', 'leseprotokoll--*': 'system', aenderungen: 'system',
+  // Business-Bestand laut Trennung, aber je Instanz eigen
+  'datenschutz-migration': 'system',
+  // Instanz-Bestand laut Trennung, aber Business (Bauplan der Software, UIDs der Wochenplan-Übernahme)
+  backlog: 'business', 'bauplan-bilder': 'business', 'wochenplan-uebernahme': 'business',
+  // je Person: Zugänge und Kanäle des Business (Google Workspace, ZOE über die WhatsApp-Business-Nummer, Inbox-Vorschläge)
+  'google-verbindung--*': 'business', 'google-zusatz--*': 'business', 'kalender-google-zusatz--*': 'business', 'kalender-belegt-spiegel--*': 'business',
+  'zoe-kanal--*': 'business', 'zoe-whatsapp-medien': 'business', 'inbox-vorschlaege--*': 'business',
+  // je Person, aber Privat und Business in einem Bestand
+  'postfaecher--*': 'gemischt', 'postfach-zugang--*': 'gemischt', 'oauth-tokens': 'gemischt', flaeche: 'gemischt', 'flaeche--*': 'gemischt',
+  'heute-top3--*': 'gemischt', 'wochenvorschlag--*': 'gemischt', 'ki-tiefenbericht--*': 'gemischt',
+  // je Person, flüchtig bzw. je Instanz eigen
+  arbeitsmodus: 'system', 'arbeitsmodus--*': 'system', 'onboarding--*': 'system', 'fokus-laufend--*': 'system', 'neuigkeiten--*': 'system',
+};
+const INSTANZ_AUS_BEREICH: Readonly<Record<SpeicherBereich, InstanzZuordnung>> = {
+  privat: 'privat', business: 'business', gemischt: 'gemischt', instanz: 'system', person: 'privat',
+};
+/** Instanz-Art eines Musters (Abweichung vor Ableitung aus dem Bereich) — oder null ohne Bereich. */
+export function instanzArtVon(muster: string, bereich: SpeicherBereich | undefined): InstanzZuordnung | null {
+  return INSTANZ_ABWEICHUNG[muster] ?? (bereich ? INSTANZ_AUS_BEREICH[bereich] : null);
+}
+/** Muster der Abweichungs-Tabelle (Wächter: keine toten Einträge). */
+export const INSTANZ_ABWEICHUNG_MUSTER: readonly string[] = Object.keys(INSTANZ_ABWEICHUNG);
+
 export const SPEICHER_REGISTER: readonly SpeicherEintrag[] = REGISTER_EINTRAEGE.map(e => {
   const bereich = BEREICH_JE_MUSTER.get(e.muster);
-  if (!bereich) return e;
-  return bereich === 'gemischt' ? { ...e, bereich, trennung: GEMISCHT[e.muster] } : { ...e, bereich };
+  const instanz = instanzArtVon(e.muster, bereich);
+  const mitArt = instanz ? { ...e, instanz } : e;
+  if (!bereich) return mitArt;
+  return bereich === 'gemischt' ? { ...mitArt, bereich, trennung: GEMISCHT[e.muster] } : { ...mitArt, bereich };
 });
 
 /** Dynamische Namen im Code, deren Präfix aus einer Konstante kommt (`${KONSTANTE}${…}` → „**“) — mit ihrem Muster. */

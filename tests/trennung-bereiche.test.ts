@@ -37,6 +37,8 @@ const ALTBESTAND_GEMISCHT: readonly string[] = [
   'ereignisse--*', 'ki-medien--*', 'ki-medien', 'medien', 'medien-uploads',
   // Protokolle, deren Einträge je einem Bestand/Bereich gehören
   'aenderungsprotokoll--*', 'leseprotokoll--*', 'aenderungen',
+  // Kein neuer Bestand: liegen seit 29.09. in `.data`, erst am 27.11. im Register eingetragen (Lücken der Bestandsaufnahme, PRIVAT_APP_BESTAENDE.md).
+  'planung-neustart--*', 'dateien',
 ];
 
 // Art.-9-Inhalte in gemischten Beständen (Stand 09.10.) — nur kürzer werden lassen. Gesundheit gehört zur Person, nie ins Business.

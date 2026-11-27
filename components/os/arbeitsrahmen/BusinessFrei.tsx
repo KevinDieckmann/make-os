@@ -15,6 +15,7 @@ import { useNurBusiness } from '../useInhaber';
 import { Knopf, Hinweis, feld, LEUCHT, Wahl as UiWahl } from '../ui';
 import type { BusinessFreiFenster, Spanne } from '@/lib/arbeitsrahmen/regel';
 import { EIGENE_MAX } from '@/lib/arbeitsrahmen/regel';
+import { instanzArt } from '@/lib/instanz/art';
 
 export interface ArbeitsrahmenAntwort {
   ok: boolean; von: string; bis: string;
@@ -41,7 +42,11 @@ export function useArbeitsrahmen(von: string, bis: string): ArbeitsrahmenAntwort
  * (der Satz „Business-Hinweise warten bis danach“ steht am Rechner leise daneben, am Handy als Tooltip) — keine eigene Zeile über den Karten.
  * Die Regel selbst (was wartet) ändert sich dadurch nicht.
  */
-export function BusinessFreiStatus({ kompakt }: { kompakt?: boolean } = {}) {
+/** In der privaten App (Instanz-Art `privat`, 27.11.) gibt es kein Business — dann kein Status. */
+export function BusinessFreiStatus(p: { kompakt?: boolean } = {}) {
+  return instanzArt() === 'privat' ? null : <BusinessFreiStatusAnzeige {...p} />;
+}
+function BusinessFreiStatusAnzeige({ kompakt }: { kompakt?: boolean } = {}) {
   const [s, setS] = useState<ArbeitsrahmenAntwort['jetzt'] | null>(null);
   useEffect(() => {
     let weg = false;

@@ -169,7 +169,7 @@ function HeuteVoll() {
       unter={<span suppressHydrationWarning>{gruss}{vorname ? `, ${vorname}` : ''} · {datum}{zeigtPrivat() && <> · <Link href={`/os/ritual?modus=${abend ? 'abend' : 'morgen'}`} style={{ color: C.inkDim }}>{abend ? 'Tagesende' : 'Tagesstart'} ›</Link></>}</span>}
       // Business-frei (08.10., Lücke 7): nur die eigene Person, nur solange es gilt — seit 11.10. ruhig als Pille im Kopf rechts statt einer
       // eigenen Zeile über den Karten; das Wichtigste des Tages steht trotzdem darunter (die Regel, was wartet, bleibt unverändert).
-      rechts={instanzArt() === 'privat' ? undefined : <BusinessFreiStatus kompakt />}
+      rechts={<BusinessFreiStatus kompakt />}
 >
       {/* Die zwei Scores (21.10.): oben der Score des Bereichs — antippen öffnet alles (Säulen, Kennzahlen, größter Hebel). */}
       <BereichScores key={`score-${sicht}`} sicht={sicht} />
