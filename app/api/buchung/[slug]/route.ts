@@ -105,7 +105,8 @@ export async function GET(req: Request, ctx: { params: Promise<{ slug: string }>
   // `verfuegbarkeitFuer` erneuert einen Stand, der älter als 2 Min. ist; danach entscheidet `standBuchbar`.
   const [v, bestand, einst, fristen, ds] = await Promise.all([verfuegbarkeitFuer(seite.person, heute, bis), ladeBuchungBestand(jetzt), ladeEinstellungen(), hinweisFristenLaden(), datenschutzOeffentlichLaden()]);
   const stempel = formularStempel(slug, jetzt.getTime());
-  if (!(await buchbar(seite, jetzt, ds))) return antwort({ ok: true, seite: oeffentlich(seite, fristen, ds), plaetze: [], stempel, hinweis: NICHT_BUCHBAR });
+  // Brücke „Belegt“ ausgefallen (27.11.): die private Belegung der Person ist unbekannt — keine Plätze statt Plätze, die vielleicht belegt sind.
+  if (v.brueckeAusgefallen || !(await buchbar(seite, jetzt, ds))) return antwort({ ok: true, seite: oeffentlich(seite, fristen, ds), plaetze: [], stempel, hinweis: NICHT_BUCHBAR });
   const plaetze = plaetzeFuerSeite(seite, belegungenAus(v), bestand, jetzt, sperrTageAus(v, einst.freieTage, heute, bis), heute).map(p => ({ start: p.start, ende: p.ende }));
   return antwort({ ok: true, seite: oeffentlich(seite, fristen, ds), plaetze, stempel });
 }
@@ -141,6 +142,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
   const [v, einst, fristen, halteMin] = await Promise.all([verfuegbarkeitFuer(seite.person, heute, bis), ladeEinstellungen(), hinweisFristenLaden(),
     // Stellschraube (22.10.): so lange hält die vorläufige Buchung ihren Platz — nicht lesbar = RESERVIERT_MIN (wie vorher).
     Promise.all([import('@/lib/prozesse/stellschrauben-werte'), import('@/lib/prozesse/stellschrauben-werte-server')]).then(async ([w, s]) => w.buchungHalteMin(await s.stellschraubenWerte()))]);
+  if (v.brueckeAusgefallen) return antwort({ ok: false, fehler: NICHT_BUCHBAR }, 503, { 'Retry-After': '600' });
   const feiertage = sperrTageAus(v, einst.freieTage, heute, bis);
   const token = neuesToken();
   const id = neueKennung('bu');

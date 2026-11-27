@@ -28,6 +28,8 @@ import { freieTageIm, type FreierTag } from './freie-tage';
 export function belegungenAus(v: Verfuegbarkeit): Belegung[] {
   const raus: Belegung[] = [];
   for (const t of v.tage) {
+    // Brücke „Belegt“ ausgefallen (27.11.): die Belegung ist unsicher — der ganze Tag zählt als belegt, nie still frei.
+    if (v.brueckeAusgefallen) raus.push({ wer: v.person, start: `${t.tag}T00:00:00`, ende: `${tagPlus(t.tag, 1)}T00:00:00`, art: 'belegt' });
     if (t.ganzAbwesend) raus.push({ wer: v.person, start: `${t.tag}T00:00:00`, ende: `${tagPlus(t.tag, 1)}T00:00:00`, art: 'abwesend' });
     for (const b of t.beschaeftigt) raus.push({ wer: v.person, start: b.start, ende: b.ende, art: b.art === 'abwesend' ? 'abwesend' : 'belegt' });
     for (const a of t.abwesend) if (!a.ganztags) raus.push({ wer: v.person, start: a.start, ende: a.ende, art: 'abwesend' });

@@ -24,7 +24,7 @@
 
 import type { Methode } from './routen-analyse';
 import type { InstanzArt } from '../instanz/art';
-import { artenAusPfad } from '../instanz/routen-arten';
+import { artenAusPfad, NUR_PRIVAT_ARTEN } from '../instanz/routen-arten';
 
 export type BasisKlasse = 'offen' | 'dienst' | 'person' | 'haushalt' | 'inhaber' | 'finanz-privat' | 'finanz-business';
 export type RoutenKlasse = BasisKlasse | `modul:${string}`;
@@ -54,7 +54,7 @@ export interface RoutenEintrag {
 
 /** Welche Tor-Funktionen eine Klasse erfüllen (mindestens eine muss im Rumpf der Methode aufgerufen werden). */
 export const TORE: Record<Exclude<BasisKlasse, 'offen'>, readonly string[]> = {
-  dienst: ['istDienst', 'istZulieferer'],
+  dienst: ['istDienst', 'istZulieferer', 'istBruecke'],
   person: ['personStreng', 'personDerSitzung', 'eigenePerson', 'darfGesundheitSehen'],
   haushalt: ['imHaushaltDesInhabers', 'imHaushaltOderSystemlauf', 'karteiZugang', 'kalenderZugang', 'kalenderLesen', 'personImHaushaltDesInhabers', 'steuernOderSystemlauf'],
   inhaber: ['nurInhaber', 'istInhaber', 'nurHauptInhaber'],
@@ -114,6 +114,8 @@ export const ROUTEN_REGISTER: Record<string, RoutenEintrag> = {
   'planung/uebernahme': r('GET,POST', 'haushalt', 'Übernahme des alten Wochenplans in den Kalender; Ausführen nur von Hand (S1).'),
   'state/kalender-einstellungen': r('GET,PUT', 'haushalt', 'Kalender-Zuordnung des Haushalts.'),
   'zulieferung': rm({ POST: 'dienst', GET: 'haushalt' }, 'POST: nur der Mac-Zulieferer (eigener Schlüssel) bzw. Dienstweg — abgeschaltet 410 (08.10., Lücke 10); GET: Stand der Zulieferungen für den Haushalt.'),
+  // Brücke „Belegt“ (27.11., Private App Etappe 4): die PRIVATE Instanz zeigt der Business-Instanz nur Zeitfenster (nie Titel/Ort/Art).
+  'bruecke/belegt': { ...r('GET', 'dienst', 'Brücke „Belegt“ (nur privat/voll): Zeitfenster „belegt“ einer Person für die Business-Instanz — nur mit dem eigenen eingeschränkten Schlüssel MAKE_OS_BRUECKE_KEY (Middleware setzt die Marke; öffnet nie den Dienstweg oder eine andere Route), ohne Schlüssel 404, unbekannte Person 404, gedrosselt, ≤ 62 Tage; Antwort nur von/bis/ganztags, Lese-Protokoll nur Zähler.'), arten: NUR_PRIVAT_ARTEN },
   'zulieferer': r('GET,POST', 'inhaber', 'Mac-Zulieferer abschalten (08.10., Lücke 10): Apple-Erinnerungen als Aufgaben übernehmen, Schalter, Spiegel löschen — nur der Haupt-Inhaber per Sitzung (sein Mac; seit 09.10. mit mehreren Inhabern; Dienstweg 403).', 'personDerSitzung'),
   'gmail': r('GET,POST', 'person', 'Eigenes Gmail — nur die Person selbst (eigenePerson).'),
   // Inbox 2 (06.10.): EIN Strom aller eigenen Postfächer (Gmail + IMAP; WhatsApp vorbereitet) — nur die Person selbst, nie der Dienstweg.

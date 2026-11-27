@@ -10,6 +10,8 @@
 // iCloud/Google stehen sie schon im Stand (`ladeStand` → `persoenlicheUeberlagerung`), ohne kommen sie zum Mac-Stand dazu (`eigeneVerbindungen`).
 // Sie gehören genau ihrer Person (`werFuerTermin`) und bleiben privat: nur „belegt“, nie ein Titel. Nie doppelt: was im Haushalts-Stand steht
 // (dieselbe UID), zählt nur dort — dieselbe Regel wie `ladeStand`; Kopien aus der Überlagerung im Zwischenspeicher zählen nicht als Mac-Stand.
+// Seit 27.11. (Private App, Brücke „Belegt“): ist `MAKE_OS_BRUECKE_ADRESSE` gesetzt, zählen die Belegt-Fenster der privaten Instanz mit (lib/bruecke/leser.ts);
+// fällt die Brücke aus, trägt das Ergebnis `brueckeAusgefallen` (nie still „frei").
 // Seit 08.10. (Lücke 7): dazu die Business-freien Zeiten der Person (lib/arbeitsrahmen/server.ts) — sie nehmen Arbeitszeit
 // weg (Kapazität), belegen in der freien-Zeit-Suche und auf Buchungsseiten (`belegungenAus`) und machen `istFrei` falsch.
 
@@ -24,6 +26,7 @@ import type { Termin } from './ics';
 import { verfuegbarkeitAus, type Verfuegbarkeit } from './verfuegbarkeit-regeln';
 import type { RoutinenDatei } from '@/lib/planung/typen';
 import { businessFreiFensterFuer } from '@/lib/arbeitsrahmen/server';
+import { brueckeBelegt } from '@/lib/bruecke/leser';
 
 export type { Verfuegbarkeit, TagVerfuegbarkeit, Belegt, Zeitraum } from './verfuegbarkeit-regeln';
 export { istFrei, betrifft } from './verfuegbarkeit-regeln';
@@ -34,7 +37,8 @@ const PERSON = /^[a-z0-9-]{1,40}$/;
 /** Verfügbarkeit einer Person (Speichername) in [von, bis) — Berliner Tage, höchstens 400 Tage. */
 export async function verfuegbarkeitFuer(person: string, von: string, bis: string): Promise<Verfuegbarkeit> {
   if (!PERSON.test(person) || !TAG.test(von) || !TAG.test(bis) || bis <= von) throw new Error('verfuegbarkeitFuer: Person oder Zeitraum ungültig.');
-  const [einst, bezuege, routinen, businessFrei] = await Promise.all([ladeEinstellungen(), ladeBezuege(), loadJson<RoutinenDatei>('routinen').catch(() => null), businessFreiFensterFuer(person, von, bis).catch(() => [])]);
+  // Brücke „Belegt“ (27.11.): ist sie eingerichtet, kommen die Belegt-Fenster der Person aus der privaten Instanz dazu; ohne Einrichtung kein Aufruf.
+  const [einst, bezuege, routinen, businessFrei, bruecke] = await Promise.all([ladeEinstellungen(), ladeBezuege(), loadJson<RoutinenDatei>('routinen').catch(() => null), businessFreiFensterFuer(person, von, bis).catch(() => []), brueckeBelegt(person, von, bis)]);
   // iCloud und/oder die verbundenen Google-Kalender (03.10.) — beide liegen im selben Stand (samt den eigenen Verbindungen je Person). Sonst der
   // Mac-Stand (EINE Abbildung `macTermine`) und dazu die eigenen Verbindungen je Person (18.10.).
   let termine: Termin[];
@@ -51,6 +55,9 @@ export async function verfuegbarkeitFuer(person: string, von: string, bis: strin
     bloecke: Array.isArray(routinen?.bloecke) ? routinen!.bloecke : [],
     // Ohne Business-freie Zeit kein Feld — die Rechnung bleibt dann bit-gleich.
     ...(businessFrei.length ? { businessFrei } : {}),
+    // Brücke: Fenster als „Belegt“; ausgefallen → unsicher markieren (nie still frei).
+    ...(bruecke.konfiguriert && !bruecke.ausgefallen && bruecke.fenster.length ? { belegtExtern: bruecke.fenster } : {}),
+    ...(bruecke.konfiguriert && bruecke.ausgefallen ? { brueckeAusgefallen: true } : {}),
   });
 }
 

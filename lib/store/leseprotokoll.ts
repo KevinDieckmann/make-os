@@ -23,7 +23,7 @@ import { hmacHex, shaHex } from '@/lib/datenschutz/pepper';
 import { haushaltDesInhabers } from '@/lib/zugang/haushalt-inhaber';
 import { ladeKonten } from '@/lib/zugang/konten';
 
-export type LeseBereich = 'gesundheit' | 'erholung' | 'finanzplan' | 'haushalt' | 'rechnungen' | 'kontakte' | 'firmen' | 'gesellschaften' | 'konten' | 'export' | 'inbox' | 'medien' | 'fulfillment' | 'personenrecherche' | 'social' | 'bausteine' | 'vertraege';
+export type LeseBereich = 'gesundheit' | 'erholung' | 'finanzplan' | 'haushalt' | 'rechnungen' | 'kontakte' | 'firmen' | 'gesellschaften' | 'konten' | 'export' | 'inbox' | 'medien' | 'fulfillment' | 'personenrecherche' | 'social' | 'bausteine' | 'vertraege' | 'bruecke';
 export const LESE_BEREICHE: Record<LeseBereich, { label: string; art9?: true }> = {
   gesundheit: { label: 'Gesundheit', art9: true },
   erholung: { label: 'Erholung', art9: true },
@@ -50,6 +50,8 @@ export const LESE_BEREICHE: Record<LeseBereich, { label: string; art9?: true }> 
   bausteine: { label: 'Bausteine (Bestellungen und Downloads)' },
   // 01.11. (Vertrieb › Verträge): Verträge mit Vertragspartner (Kontakt/Firma) gelesen (`anzahl`) bzw. ein Vertrags-PDF geladen (`ids`).
   vertraege: { label: 'Verträge (Vertragspartner)' },
+  // 27.11. (Private App, Brücke „Belegt“): die Business-Instanz hat Belegt-Zeitfenster einer Person abgefragt (`betroffen`, `anzahl` = Fenster) — nie Inhalte.
+  bruecke: { label: 'Brücke „Belegt“ (Zeitfenster für die Business-Instanz)' },
 };
 export const istLeseBereich = (b: unknown): b is LeseBereich => typeof b === 'string' && b in LESE_BEREICHE;
 
