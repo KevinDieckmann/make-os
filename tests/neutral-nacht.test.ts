@@ -92,7 +92,7 @@ const FIRMEN_AUSNAHMEN: Record<string, string> = {
   'lib/finanzen/handwerte.ts': KERN_ALT, 'components/os/finanzplan/Auswerten.tsx': KERN_ALT, 'components/os/finanzplan/Geschaeft.tsx': KERN_ALT,
   'components/os/finanzplan/Planen.tsx': KERN_ALT,
   'lib/crm/loeschfristen-lauf.ts': BESTAND_ALT, 'lib/crm/person-weitere.ts': BESTAND_ALT, 'lib/crm/speicher-register.ts': BESTAND_ALT,
-  'lib/zugang/routen-register.ts': BESTAND_ALT, 'lib/neustart/umzug.mjs': BESTAND_ALT,
+  'lib/zugang/routen-register.ts': BESTAND_ALT, 'lib/instanz/umzug/klassen.ts': BESTAND_ALT, 'lib/instanz/umzug/regeln-finanzen.ts': KERN_ALT, 'lib/neustart/umzug.mjs': BESTAND_ALT,
   'lib/make-one/alt-projekte.ts': 'Kennungen alter Projekte im Altbestand (`proj-…`) → Säule/Thema — nur Zuordnung, kein Anzeigename',
   'lib/kalender/space.ts': 'OFFEN für Kevin: Business-Erkennung am Kalendernamen kennt Firma/Nachname der gewachsenen Instanz — neutral nur mit Zuordnung in den Kalender-Einstellungen der Live-Instanz (NEUTRAL_NACHT_3010.md)',
 };

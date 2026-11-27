@@ -299,7 +299,7 @@ describe('8 · „Angebot erstellen“ am Deal öffnet dessen offenen Entwurf st
   it('die Seite fragt die Regel, sobald die Angebote geladen sind, und öffnet den vorhandenen Entwurf (Adresse ersetzt)', () => {
     const q = quelle('components/os/crm/angebot/AngebotStart.tsx');
     expect(q).toMatch(/const vorhanden = offenerEntwurfFuerDeal\(daten\.angebote \?\? \[\], dealId\);/);
-    expect(q).toMatch(/if \(vorhanden\) \{ setNeu\(null\); router\.replace\(angebotLink\(\{ angebotId: vorhanden \}\)\); return; \}/);
+    expect(q).toMatch(/if \(vorhanden\) \{ setNeu\(null\); router\.replace\((linkFuer \? linkFuer\(vorhanden\) : )?angebotLink\(\{ angebotId: vorhanden \}\)\); return; \}/);
     expect(q).toMatch(/\[schluessel, geladen\]/);
   });
 });

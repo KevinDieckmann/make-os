@@ -82,7 +82,8 @@ describe('Aufräumen Etappe 2 — keine Nebenseiten', () => {
   });
   it('kein Code verlinkt mehr auf die alten Adressen', () => {
     const code = [...dateien('components', /\.tsx?$/), ...dateien('lib', /\.tsx?$/), ...dateien('app', /\.tsx?$/), ...dateien('hooks', /\.tsx?$/)]
-      .filter(f => f !== 'lib/make-one/spaces.ts'); // Muster für „welcher Space leuchtet“ — dort stehen alte Adressen als Erkennung, nicht als Link.
+      .filter(f => f !== 'lib/make-one/spaces.ts')
+      .filter(f => f !== 'lib/instanz/routen-arten.ts'); // Seiten-Präfixe je Instanz-Art (welche Seite es gibt) — Erkennung, kein Link. // Muster für „welcher Space leuchtet“ — dort stehen alte Adressen als Erkennung, nicht als Link.
     const funde = code.filter(f => /['"`]\/os\/(finanzen\/(planung|liquiditaet|buchungen|grundlage|dashboard)|controlling|finanzplan\b|business\b)/.test(lies(f)));
     expect(funde).toEqual([]);
   });

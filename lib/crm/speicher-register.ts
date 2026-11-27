@@ -1094,7 +1094,7 @@ const REGISTER_EINTRAEGE: readonly SpeicherEintrag[] = [
     art15: 'Gesundheit › Ernährung › Gericht zeigt jedes Foto; der Haushalt entfernt es dort',
     loeschfrist: 'bis das Gericht bzw. das Foto entfernt wird',
   }),
-  mit(H('dateien', 'Ordner `<daten>/dateien/<haushalt>/*.bin`: Inhalte der Dateiablagen (CRM, Aufgaben, Belege), verschlüsselt — zugeordnet NUR über die Metadaten crm-dateien--* und aufgaben-dateien--*.'), {
+  mit(H('dateien', 'Ordner `<daten>/dateien/<haushalt>/<kennung>.bin`: Inhalte der Dateiablagen (CRM, Aufgaben, Belege), verschlüsselt — zugeordnet NUR über die Metadaten crm-dateien--* und aufgaben-dateien--*.'), {
     rechtsgrundlage: 'wie der jeweilige Metadaten-Bestand (crm-dateien--*, aufgaben-dateien--*)',
     art15: 'über den Metadaten-Bestand (Akte, Aufgabe, Projekt) — der Ordner selbst wird nie direkt ausgeliefert',
     loeschfrist: 'mit dem Eintrag im Metadaten-Bestand (Art. 17 entfernt Datei und Eintrag zusammen); Belege § 257 HGB',

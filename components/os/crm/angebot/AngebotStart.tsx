@@ -61,7 +61,7 @@ export function AngebotStart({ api, kontaktId, firmaId, dealId, angebotId, zuKon
   useEffect(() => {
     if (!schluessel || !geladen) return;
     const vorhanden = offenerEntwurfFuerDeal(daten.angebote ?? [], dealId);
-    if (vorhanden) { setNeu(null); router.replace(link(vorhanden)); return; }
+    if (vorhanden) { setNeu(null); router.replace(linkFuer ? linkFuer(vorhanden) : angebotLink({ angebotId: vorhanden })); return; }
     setNeu(alt => (alt && alt.id && `${alt.vorbelegung.kontaktId ?? ''}|${alt.vorbelegung.firmaId ?? ''}|${alt.vorbelegung.dealId ?? ''}` === schluessel ? alt : { id: neueId('ang'), vorbelegung: { kontaktId, firmaId, dealId, ...(nurGesellschaft ? { gesellschaft: nurGesellschaft } : {}) } }));
   }, [schluessel, geladen]); // eslint-disable-line react-hooks/exhaustive-deps
 

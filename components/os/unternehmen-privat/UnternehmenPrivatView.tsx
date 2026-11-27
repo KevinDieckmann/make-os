@@ -50,7 +50,7 @@ export function UnternehmenPrivatView() {
 
   return (
     <Seite titel="Unternehmen" unter={name}>
-      <Reiter liste={REITER.map(r => ({ id: r.id, label: r.label }))} aktiv={reiter} onWahl={wahl} ariaLabel="Unternehmen" />
+      <div className="ui-reiter-zeile"><Reiter liste={REITER.map(r => ({ id: r.id, label: r.label }))} aktiv={reiter} onWahl={wahl} ariaLabel="Unternehmen" /></div>
       {reiter === 'rechnungen' && <Suspense><RechnungenKarte bereich="privat" /></Suspense>}
       {reiter === 'angebote' && <Suspense><Angebote /></Suspense>}
       {reiter === 'belege' && <BelegErfassen firma={SELBST} />}

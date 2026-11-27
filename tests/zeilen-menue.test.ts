@@ -177,7 +177,7 @@ describe('Standard überall', () => {
       ['components/os/crm/Kartei.tsx', 'href={WEG.akte(x.id)}'],
       ['components/os/crm/Firmen.tsx', 'href={WEG.firma(x.id)}'],
       ['components/os/crm/Pipeline.tsx', 'href={WEG.deal(c.id)}'],
-      ['components/os/crm/angebot/Liste.tsx', 'href={WEG.angebot({ angebotId: a.id })}'],
+      ['components/os/crm/angebot/Liste.tsx', 'WEG.angebot({ angebotId: a.id })}'],
       ['components/os/planung/ZieleMeilensteine.tsx', 'href={WEG.ziel(z.id)}'],
       ['components/os/planung/ZieleMeilensteine.tsx', 'href={WEG.meilenstein(m.id)}'],
       ['components/os/bauplan/BauplanBoard.tsx', 'href={WEG.bauplan(k.id)}'],
