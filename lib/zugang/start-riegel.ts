@@ -22,10 +22,11 @@
 // lib/zugang/start-riegel-lauf.ts (nur Node).
 
 import { PRUEF_VARIABLE } from '../ki/pruefendpunkt';
+import { instanzArtAbweichung } from '../instanz/art';
 
 export type RiegelModus = 'entwicklung' | 'aus' | 'lokal' | 'scharf' | 'streng';
-export type RiegelWas = 'MAKE_OS_KEY' | 'SESSION_SECRET' | 'Datenschlüssel' | 'Pepper' | 'KI-Prüfendpunkt';
-export interface Mangel { was: RiegelWas; art: 'fehlt' | 'zu-kurz' | 'gesetzt'; /** Bricht den Start in diesem Modus ab. */ hart: boolean }
+export type RiegelWas = 'MAKE_OS_KEY' | 'SESSION_SECRET' | 'Datenschlüssel' | 'Pepper' | 'KI-Prüfendpunkt' | 'Instanz-Art';
+export interface Mangel { was: RiegelWas; art: 'fehlt' | 'zu-kurz' | 'gesetzt' | 'abweichend'; /** Nur bei `abweichend`: der Satz (ohne Werte außer Art-Namen). */ satz?: string; /** Bricht den Start in diesem Modus ab. */ hart: boolean }
 export interface RiegelBild { modus: RiegelModus; maengel: Mangel[]; blockiert: boolean }
 
 /** Mindestlänge jedes Geheimnisses (Zeichen) — `openssl rand -hex 32` ergibt 64. */
@@ -57,11 +58,16 @@ export function startPruefung(env: Env, laengen: { datenSchluessel: number; pepp
   pruefe('Pepper', laengen.pepper, false);
   // KI-Prüfendpunkt: auf einer öffentlichen Instanz nie (hart), sonst nur Warnung — wirksam ist er ohnehin nur loopback + Demo/Entwicklung.
   if ((env[PRUEF_VARIABLE] ?? '').trim()) maengel.push({ was: 'KI-Prüfendpunkt', art: 'gesetzt', hart: pflicht });
+  // Instanz-Art (27.11., lib/instanz/art.ts): MAKE_OS_INSTANZ und NEXT_PUBLIC_MAKE_OS_INSTANZ müssen übereinstimmen — sonst zeigt die
+  // Oberfläche eine andere Art als der Server durchsetzt. Nur Warnung (der Server sperrt nach MAKE_OS_INSTANZ, die Trennung hält).
+  const abw = instanzArtAbweichung(env);
+  if (abw) maengel.push({ was: 'Instanz-Art', art: 'abweichend', hart: false, satz: abw });
   return { modus, maengel, blockiert: pflicht && maengel.some(m => m.hart) };
 }
 
 /** Ein Satz je Mangel — für Log und HOI, ohne Werte. */
 export function mangelSatz(m: Mangel): string {
+  if (m.was === 'Instanz-Art') return m.satz ?? 'Instanz-Art weicht ab';
   if (m.was === 'KI-Prüfendpunkt') return `${PRUEF_VARIABLE} ist gesetzt (nur für lokale Prüfungen mit dem nachgebauten Modell — auf dieser Instanz entfernen)`;
   const name = m.was === 'Datenschlüssel' ? 'Datenschlüssel (MAKE_OS_DATEN_SCHLUESSEL bzw. …_DATEI)' : m.was === 'Pepper' ? 'Pepper (MAKE_OS_PEPPER bzw. …_DATEI)' : m.was;
   return m.art === 'fehlt' ? `${name} fehlt` : `${name} ist kürzer als ${MIN_LAENGE} Zeichen`;

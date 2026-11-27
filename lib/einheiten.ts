@@ -15,6 +15,8 @@
 // gespeichert wird der neue Name beim nächsten Schreiben. NICHT gemeint: die
 // KD Ventures UG (kdv) — die bleibt eine UG.
 
+import { instanzArt } from './instanz/art';
+
 export type Gesellschaftskennung = 'kdc' | 'kdv' | 'ug';
 
 // ─── Offene Liste (04.10., Gesellschafts-Register) ──────────────────────────
@@ -73,11 +75,26 @@ export type Rechtsart = 'einzelunternehmen' | 'kapitalgesellschaft';
 export const RECHTSART: Readonly<Record<Gesellschaftskennung, Rechtsart>> = { kdc: 'einzelunternehmen', kdv: 'kapitalgesellschaft', ug: 'kapitalgesellschaft' };
 /** Vorgabe: Einzelunternehmen (gemeinsam mit Privat versteuert) → privat, Kapitalgesellschaft → business. */
 export const bereichAusRechtsart = (r: Rechtsart): Bereich => (r === 'einzelunternehmen' ? 'privat' : 'business');
-/** Bereich der drei festen Einheiten in dieser Instanz (Umgebung vor Vorgabe). */
+// ─── Getrennte Instanzen (27.11., Private App — lib/instanz/art.ts) ────────────────────────────────────────────────────────────────────
+// Kevin 27.11.: „Ja, ganz privat“ — die Selbstständigkeit zieht GANZ in die private App. In einer Instanz der Art `privat` oder `business`
+// gehört darum jedes Einzelunternehmen fest zu PRIVAT, egal was `NEXT_PUBLIC_MAKE_OS_EINHEITEN` sagt (die Umstellung vom 02.11. gilt nur in
+// `voll`). Und jede Instanz kennt nur die Einheiten IHRES Bereichs (`IN_INSTANZ`): `business` nur die Kapitalgesellschaften, `privat` nur das
+// Einzelunternehmen als Privat-Arbeits-Einheit — ohne Business-Gesellschaften. `voll` (ohne Variable) = alles wie bisher.
+const ART = instanzArt();
+const GETRENNT = ART !== 'voll';
+const bereichFuer = (g: Gesellschaftskennung): Bereich =>
+  GETRENNT && RECHTSART[g] === 'einzelunternehmen' ? 'privat' : (NAMEN[g]?.bereich ?? bereichAusRechtsart(RECHTSART[g]));
+/** Bereich der drei festen Einheiten in dieser Instanz (getrennte Instanz: Einzelunternehmen fest privat; sonst Umgebung vor Vorgabe). */
 export const BEREICH_JE_EINHEIT: Readonly<Record<Gesellschaftskennung, Bereich>> = {
-  kdc: NAMEN.kdc?.bereich ?? bereichAusRechtsart(RECHTSART.kdc),
-  kdv: NAMEN.kdv?.bereich ?? bereichAusRechtsart(RECHTSART.kdv),
-  ug: NAMEN.ug?.bereich ?? bereichAusRechtsart(RECHTSART.ug),
+  kdc: bereichFuer('kdc'),
+  kdv: bereichFuer('kdv'),
+  ug: bereichFuer('ug'),
+};
+/** Steht eine feste Einheit in dieser Instanz? `voll`: alle; `business`: nur Business-Einheiten; `privat`: nur Privat-Einheiten. */
+export const IN_INSTANZ: Readonly<Record<Gesellschaftskennung, boolean>> = {
+  kdc: ART === 'voll' || BEREICH_JE_EINHEIT.kdc === ART,
+  kdv: ART === 'voll' || BEREICH_JE_EINHEIT.kdv === ART,
+  ug: ART === 'voll' || BEREICH_JE_EINHEIT.ug === ART,
 };
 
 // ─── Arbeit je Einheit (05.10. abends, Kevin: „Die Selbstständigkeit zählt WEITER als Arbeit“) ───────────────────────────────────────
@@ -231,6 +248,8 @@ export const ORT_STICHWORTE: Readonly<Record<FinanzOrt, readonly string[]>> = {
 };
 /** Die drei Gesellschaften (ohne Privat) als Kennungen. */
 export const GESELLSCHAFTEN: readonly Gesellschaftskennung[] = KERN_EINHEITEN.map(e => e.id);
+/** Die festen Gesellschaften, die in DIESER Instanz stehen (`voll`: alle drei) — Reihenfolge wie GESELLSCHAFTEN. */
+export const GESELLSCHAFTEN_IN_INSTANZ: readonly Gesellschaftskennung[] = GESELLSCHAFTEN.filter(g => IN_INSTANZ[g]);
 
 export const istGesellschaft = (v: unknown): v is Gesellschaftskennung => GESELLSCHAFTEN.includes(v as Gesellschaftskennung);
 
@@ -245,7 +264,7 @@ export function bereichVon(v: unknown): Bereich {
   return 'business';
 }
 /** Die festen Gesellschaften im Business-Bereich (unsere Instanz: KD Ventures, MAKE Innovation GmbH) — Reihenfolge wie GESELLSCHAFTEN. */
-export const BUSINESS_GESELLSCHAFTEN: readonly Gesellschaftskennung[] = GESELLSCHAFTEN.filter(g => BEREICH_JE_EINHEIT[g] === 'business');
+export const BUSINESS_GESELLSCHAFTEN: readonly Gesellschaftskennung[] = GESELLSCHAFTEN.filter(g => BEREICH_JE_EINHEIT[g] === 'business' && IN_INSTANZ[g]);
 /**
  * Der Business-Space für Arbeit an Kontakten OHNE Mandat (Aufgaben aus „Kontakt öffnen“, Geschenk-Aufgabe aus Heute — 08.10., Markttraktion
  * Woche 2 · 4.11): die erste Business-Gesellschaft der Instanz. Oberflächen nehmen diese Stelle, nie eine feste Kennung (Plattform-Regel).
@@ -259,13 +278,13 @@ export const GRUNDLAGE_EINHEIT: Gesellschaftskennung | undefined = GESELLSCHAFTE
 /** Gehört die Grundlage zum Business? Nur, wenn ihre Einheit dort steht (Vorgabe: nein — sie gehört zu Privat). */
 export const grundlageImBusiness = (): boolean => !!GRUNDLAGE_EINHEIT && BEREICH_JE_EINHEIT[GRUNDLAGE_EINHEIT] === 'business';
 /** Die festen Einheiten, die zu Privat gehören (unsere Instanz: die Selbstständigkeit). */
-export const PRIVAT_GESELLSCHAFTEN: readonly Gesellschaftskennung[] = GESELLSCHAFTEN.filter(g => BEREICH_JE_EINHEIT[g] === 'privat');
+export const PRIVAT_GESELLSCHAFTEN: readonly Gesellschaftskennung[] = GESELLSCHAFTEN.filter(g => BEREICH_JE_EINHEIT[g] === 'privat' && IN_INSTANZ[g]);
 /** Eine feste Gesellschaft im Business-Bereich? (Rechnen im Business-Index, Business-Sichten.) */
-export const istBusinessGesellschaft = (v: unknown): v is Gesellschaftskennung => istGesellschaft(v) && BEREICH_JE_EINHEIT[v] === 'business';
+export const istBusinessGesellschaft = (v: unknown): v is Gesellschaftskennung => istGesellschaft(v) && BEREICH_JE_EINHEIT[v] === 'business' && IN_INSTANZ[v];
 /** Gehört eine Kennung zu Privat — `privat` selbst oder eine Privat-Einheit (Selbstständigkeit)? Unbekanntes: nein. */
 export const gehoertZuPrivat = (v: unknown): boolean => v === 'privat' || (istGesellschaft(v) && BEREICH_JE_EINHEIT[v] === 'privat');
 /** Die Business-Einheiten als Namen (Filter, Wertelisten im Business-Bereich). */
-export const BUSINESS_EINHEITEN_NAMEN: readonly string[] = KERN_EINHEITEN.filter(e => BEREICH_JE_EINHEIT[e.id] === 'business').map(e => e.label);
+export const BUSINESS_EINHEITEN_NAMEN: readonly string[] = KERN_EINHEITEN.filter(e => BEREICH_JE_EINHEIT[e.id] === 'business' && IN_INSTANZ[e.id]).map(e => e.label);
 /** Satz für Stellen, an denen eine Privat-Einheit aus dem Business-Bereich angefragt wird. */
 export const GEHOERT_ZU_PRIVAT = (v: Gesellschaftskennung): string => `${finanzOrtName(v)} gehört zu Privat — sie steht im Privat-Bereich, nicht im Business.`;
 /**
@@ -277,14 +296,14 @@ export function zaehltAlsArbeit(v: unknown): boolean {
   return istRegisterKennung(v);
 }
 /** Die festen Einheiten, deren Zeit als Arbeit zählt — Reihenfolge wie GESELLSCHAFTEN. */
-export const ARBEIT_GESELLSCHAFTEN: readonly Gesellschaftskennung[] = GESELLSCHAFTEN.filter(g => ZAEHLT_ALS_ARBEIT[g]);
+export const ARBEIT_GESELLSCHAFTEN: readonly Gesellschaftskennung[] = GESELLSCHAFTEN.filter(g => ZAEHLT_ALS_ARBEIT[g] && IN_INSTANZ[g]);
 /**
  * Eine Einheit (Name oder Kennung, auch Altnamen), die zu PRIVAT gehört (Bereich) und deren Zeit als Arbeit zählt — unsere Instanz: die
  * Selbstständigkeit. Sonst undefined. Für Zeit & Fokus und Kapazität: Arbeit, die im Privat-Bereich stattfindet.
  */
 export function privatArbeitsEinheit(v: unknown): Gesellschaftskennung | undefined {
   const g = istGesellschaft(v) ? v : gesellschaftAusEinheit(typeof v === 'string' ? v : undefined);
-  return g && BEREICH_JE_EINHEIT[g] === 'privat' && ZAEHLT_ALS_ARBEIT[g] ? g : undefined;
+  return g && BEREICH_JE_EINHEIT[g] === 'privat' && ZAEHLT_ALS_ARBEIT[g] && IN_INSTANZ[g] ? g : undefined;
 }
 /**
  * Die Selbstständigkeit (Name oder Kennung, auch Altnamen), wenn ihre Zeit als Arbeit zählt — EGAL in welchem Bereich (02.11.). Für Altbestand:
@@ -301,9 +320,9 @@ export function privatEinheit(v: unknown): Gesellschaftskennung | undefined {
   return g && BEREICH_JE_EINHEIT[g] === 'privat' ? g : undefined;
 }
 /** Die Privat-Einheiten als Namen (Einheiten-Wahl im Privat-Bereich: Ziele, Meilensteine, Routinen). */
-export const PRIVAT_EINHEITEN_NAMEN: readonly string[] = KERN_EINHEITEN.filter(e => BEREICH_JE_EINHEIT[e.id] === 'privat').map(e => e.label);
+export const PRIVAT_EINHEITEN_NAMEN: readonly string[] = KERN_EINHEITEN.filter(e => BEREICH_JE_EINHEIT[e.id] === 'privat' && IN_INSTANZ[e.id]).map(e => e.label);
 /** Die Arbeits-Einheiten als Namen (Zeit je Einheit) — Reihenfolge wie KERN_EINHEITEN. */
-export const ARBEIT_EINHEITEN_NAMEN: readonly string[] = KERN_EINHEITEN.filter(e => ZAEHLT_ALS_ARBEIT[e.id]).map(e => e.label);
+export const ARBEIT_EINHEITEN_NAMEN: readonly string[] = KERN_EINHEITEN.filter(e => ZAEHLT_ALS_ARBEIT[e.id] && IN_INSTANZ[e.id]).map(e => e.label);
 /** Eine der drei festen ODER eine Register-Gesellschaft (`g-…`) — für Auswahl und Anzeige, nie zum Rechnen. */
 export const istGesellschaftId = (v: unknown): v is GesellschaftId => istGesellschaft(v) || istRegisterKennung(v);
 export const istFinanzOrt = (v: unknown): v is FinanzOrt => FINANZ_ORT_IDS.includes(v as FinanzOrt);
