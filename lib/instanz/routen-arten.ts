@@ -91,6 +91,10 @@ export const SEITEN_NUR_PRIVAT: readonly string[] = [
   '/os/gesundheit', '/os/sport', '/os/journal', '/os/ernaehrung', '/os/energie', '/os/familie', '/os/menschen', '/os/ritual', '/os/unternehmen-privat',
 ];
 
+/** Adresse im Bereich „Unternehmen“ der privaten App (`?reiter=` — nicht `?r=`, das öffnet in der Rechnungs-Übersicht eine Rechnung). */
+export const unternehmenPrivatLink = (reiter: 'rechnungen' | 'angebote' | 'belege' | 'eingenommen' | 'steuern' | 'absender', k?: string): string =>
+  `/os/unternehmen-privat?reiter=${reiter}${k ? `&k=${encodeURIComponent(k)}` : ''}`;
+
 const seitePasst = (pfad: string, k: string): boolean => pfad === k || pfad.startsWith(`${k}/`);
 
 /** Die Arten einer Seite (`/os/…`). Unbekannte und gemeinsame Seiten: alle. */

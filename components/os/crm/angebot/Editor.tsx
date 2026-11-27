@@ -50,7 +50,7 @@ import { ZahlweiseWahl } from './Zahlweise';
 import { mailtoLink } from '@/lib/crm/angebote';
 import { FreigabeKarte } from './FreigabeKarte';
 import { instanzArt } from '@/lib/instanz/art';
-import { linkInArt } from '@/lib/instanz/routen-arten';
+import { linkInArt, unternehmenPrivatLink } from '@/lib/instanz/routen-arten';
 
 // Der Absender kann im Editor offen sein (08.10., Sofort-Paket 3.2): ohne Deal, Merker oder eindeutige operative Business-Gesellschaft
 // wird er gewählt — nie mehr still die Selbstständigkeit. Solange er fehlt, speichert der Entwurf nicht (Hinweis oben, Warnung beim Verlassen).
@@ -224,8 +224,8 @@ export function Editor({ api, daten, id, start, vorbelegung, onGespeichert, onGe
   const luecken = g?.luecken ?? [];
   const absenderFehlt = luecken.filter(x => x === 'Firmierung' || x === 'Anschrift');
   const absenderZiel = form.gesellschaft ? WEG.unternehmen(form.gesellschaft, 'absender') : null;
-  // Private App: das Gesellschafts-Register gibt es dort nicht — kein toter Link (Absender pflegt ihr dort über Unternehmen).
-  const absenderWeg = absenderZiel && linkInArt(absenderZiel, instanzArt()) ? absenderZiel : null;
+  // Private App: das Gesellschafts-Register gibt es dort nicht — der Absender der Selbstständigkeit liegt dort unter Unternehmen › Absender.
+  const absenderWeg = !absenderZiel ? null : linkInArt(absenderZiel, instanzArt()) ? absenderZiel : form.gesellschaft === 'kdc' ? unternehmenPrivatLink('absender') : null;
 
   // Titel nachziehen, solange er nicht von Hand ist — gespeichert mit der nächsten Änderung bzw. vor der Vorschau (wie die Vorlage darunter).
   useEffect(() => {
