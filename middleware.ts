@@ -19,6 +19,7 @@ import { privatSeite, NUR_BUSINESS_START } from '@/lib/zugang/privat-seite';
 import { crossSiteVerboten } from '@/lib/zugang/cross-site';
 import { sitzungsGeheimnisFehlt } from '@/lib/zugang/start-riegel';
 import { anfrageIntern, zuliefererSchluessel, zuliefererUmgebung, ZULIEFERUNG, ZULIEFERER_AUS_ANTWORT, EINGESCHRAENKT_MIN } from '@/lib/zugang/intern';
+import { BRUECKE_PFAD, BRUECKE_KOPF, BRUECKE_MARKE, brueckeSchluessel, brueckeKopfGueltig } from '@/lib/zugang/bruecke';
 import { sichtAus, sichtFremd, sichtFremdText } from '@/lib/zugang/sicht-bereich';
 import { instanzArt } from '@/lib/instanz/art';
 import { apiInArt } from '@/lib/zugang/routen-register';
@@ -205,6 +206,10 @@ export async function middleware(req: NextRequest) {
 
   const pfad = req.nextUrl.pathname;
   const kopf = new Headers(req.headers);
+  // Brücke „Belegt“ (27.11.): die Marke setzt NUR diese Middleware, der Schlüssel-Kopf reist nie bis zur Route — beides von außen/innen gelöscht.
+  const brueckeKopfWert = req.headers.get(BRUECKE_KOPF);
+  kopf.delete(BRUECKE_MARKE);
+  kopf.delete(BRUECKE_KOPF);
 
   // Instanz-Art (27.11., Private App — lib/instanz/art.ts): eine Schnittstelle oder Seite, die es in dieser Art nicht gibt (Business in der
   // privaten App, Privates in der Business-App), antwortet 404 — für jeden Weg, vor jeder Anmeldung. EINE Stelle; die Zuordnung steht im
@@ -214,6 +219,9 @@ export async function middleware(req: NextRequest) {
     if (pfad.startsWith('/api/') && !apiInArt(pfad, art)) return NextResponse.json({ ok: false, error: 'Nicht gefunden', fehler: 'Nicht gefunden' }, { status: 404 });
     if (pfad.startsWith('/os/') && !seiteInArt(pfad, art)) return NextResponse.rewrite(new URL('/os/_nicht-in-dieser-instanz', req.url), { status: 404 });
   }
+
+  // Brücke „Belegt“: ohne eigenen Schlüssel gibt es die Route nicht (404, für jeden Weg).
+  if (BRUECKE_PFAD.test(pfad) && !brueckeSchluessel()) return NextResponse.json({ ok: false, error: 'Nicht gefunden', fehler: 'Nicht gefunden' }, { status: 404 });
 
   // Sicht Privat · Business (Entscheidung 10.10.: „Business-Themen sind Business-Themen und Privat Privat“): eine Route, die NUR dem anderen
   // Bereich dient (Familie, Gesundheit … bzw. Markttraktion, Business-Index …), antwortet mit `?space=` der Sicht 403 — für jeden Weg, bevor
@@ -261,6 +269,13 @@ export async function middleware(req: NextRequest) {
     if (req.method !== 'POST' || !ZULIEFERUNG.test(pfad)) return verweigertApi();
     kopf.delete('x-make-key');
     kopf.set('x-make-zulieferer', '1');
+    return NextResponse.next({ request: { headers: kopf } });
+  }
+  // Eigener Schlüssel der Brücke „Belegt“ (27.11., Vorbild HOI/Zulieferer): öffnet NUR GET /api/bruecke/belegt — nie den Dienstweg, nie eine
+  // andere Route (dort und bei jedem falschen Schlüssel: 401). Handelt nie als Person (Köpfe oben gelöscht).
+  if (brueckeKopfWert) {
+    if (!brueckeKopfGueltig(brueckeKopfWert) || req.method !== 'GET' || !BRUECKE_PFAD.test(pfad)) return verweigertApi();
+    kopf.set(BRUECKE_MARKE, '1');
     return NextResponse.next({ request: { headers: kopf } });
   }
   if (CSP_MELDEWEG.test(pfad) && req.method === 'POST') return NextResponse.next({ request: { headers: kopf } });

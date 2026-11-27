@@ -51,7 +51,15 @@ export interface TagVerfuegbarkeit {
   /** Die ungekürzte Soll-Arbeitszeit der Vorlage — nur, wenn Business-frei davon etwas weggenommen hat. */
   arbeitszeitVorlage?: Zeitraum[];
 }
-export interface Verfuegbarkeit { person: string; von: string; bis: string; tage: TagVerfuegbarkeit[] }
+export interface Verfuegbarkeit {
+  person: string; von: string; bis: string; tage: TagVerfuegbarkeit[];
+  /**
+   * Brücke „Belegt“ (27.11., Private App): die private Instanz war für diese Person nicht erreichbar bzw. antwortete ungültig — die Belegung ist UNSICHER.
+   * Nie als „frei“ lesen: `istFrei` ist dann falsch, `belegungenAus` belegt den ganzen Zeitraum (Buchungsseiten bieten nichts an). Nur gesetzt, wenn die
+   * Brücke eingerichtet ist und ausfiel — sonst fehlt das Feld (bit-gleich wie vorher).
+   */
+  brueckeAusgefallen?: true;
+}
 
 type T = TerminMitBezug & { wer?: string };
 
@@ -74,7 +82,7 @@ function amTag(t: T, tag: string): Belegt | null {
 const hhmm = (s: string) => { const m = /^(\d{2}):(\d{2})$/.exec(s); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
 
 /** Verfügbarkeit einer Person in [von, bis) aus Terminen (mit `wer`, Bezug angewandt) und Wochenvorlage. */
-export function verfuegbarkeitAus(a: { person: string; von: string; bis: string; termine: readonly T[]; bloecke?: readonly Block[]; businessFrei?: readonly Zeitraum[] }): Verfuegbarkeit {
+export function verfuegbarkeitAus(a: { person: string; von: string; bis: string; termine: readonly T[]; bloecke?: readonly Block[]; businessFrei?: readonly Zeitraum[]; belegtExtern?: readonly { von: string; bis: string }[]; brueckeAusgefallen?: boolean }): Verfuegbarkeit {
   // Abgesagte (STATUS:CANCELLED) und selbst abgelehnte Einladungen belegen nicht und sind keine Abwesenheit (R-K1 #68);
   // vorläufige (TENTATIVE) zählen wie bestätigte.
   const eigene = a.termine.filter(t => betrifft(t, a.person) && !t.abgesagt);
@@ -99,12 +107,27 @@ export function verfuegbarkeitAus(a: { person: string; von: string; bis: string;
       tag, ...(ft ? { feiertag: ft } : {}), wochenende: istWochenende(tag),
       ...(ort ? { arbeitsort: { art: ort.t.arbeitsort!.art, titel: arbeitsortTitel(ort.t.arbeitsort!) } } : {}),
       abwesend, ganzAbwesend, arbeitszeit,
-      beschaeftigt: heute.filter(x => x.t.beschaeftigt).map(x => (istErholungsBlock(x.t) ? { ...x.b, erholung: true as const } : x.b)).sort((x, y) => x.start.localeCompare(y.start)),
+      beschaeftigt: [...heute.filter(x => x.t.beschaeftigt).map(x => (istErholungsBlock(x.t) ? { ...x.b, erholung: true as const } : x.b)), ...externTag(a.belegtExtern, tag)].sort((x, y) => x.start.localeCompare(y.start)),
       ...(frei.length ? { businessFrei: frei } : {}),
       ...(gekuerzt ? { arbeitszeitVorlage: vorlageTag } : {}),
     });
   }
-  return { person: a.person, von: a.von, bis: a.bis, tage };
+  return { person: a.person, von: a.von, bis: a.bis, tage, ...(a.brueckeAusgefallen ? { brueckeAusgefallen: true as const } : {}) };
+}
+
+/**
+ * „Belegt“-Fenster aus der Brücke zur privaten Instanz (27.11.) am Tag: nur Zeit, nie ein Titel — Art „termin“, beschäftigt. Ein Fenster über
+ * Mitternacht wird je Tag zugeschnitten; um Mitternacht beginnend und endend gilt es als ganztägig.
+ */
+function externTag(fenster: readonly { von: string; bis: string }[] | undefined, tag: string): Belegt[] {
+  if (!fenster?.length) return [];
+  const t0 = `${tag}T00:00:00`, t1 = `${tagPlus(tag, 1)}T00:00:00`;
+  const raus: Belegt[] = [];
+  for (const f of fenster) {
+    const s = f.von < t0 ? t0 : f.von, e = f.bis > t1 ? t1 : f.bis;
+    if (s < e) raus.push({ start: s, ende: e, art: 'termin', ganztags: s === t0 && e === t1 });
+  }
+  return raus;
 }
 
 /**
@@ -112,6 +135,8 @@ export function verfuegbarkeitAus(a: { person: string; von: string; bis: string;
  * oder mit einer Business-freien Zeit (Lücke 7 — die Buchungs-Freigabe fragt dann „Trotzdem freigeben“).
  */
 export function istFrei(v: Verfuegbarkeit, start: string, ende: string): boolean {
+  // Brücke ausgefallen (27.11.): die Belegung ist unsicher — nie „frei“.
+  if (v.brueckeAusgefallen) return false;
   const tag = v.tage.find(t => t.tag === start.slice(0, 10));
   if (!tag || tag.feiertag || tag.ganzAbwesend) return false;
   if (tag.businessFrei && ueberlappt(tag.businessFrei, start, ende)) return false;

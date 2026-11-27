@@ -89,6 +89,8 @@ export interface InnenLage {
   postfaecher?: PostfachLage | null;
   /** WhatsApp Business (07.10.): Zustand der Business-Nummer — nur Zahlen und Zustände, nie Nummern oder Namen. null = nicht eingerichtet. */
   whatsapp?: WhatsappLage | null;
+  /** Brücke „Belegt“ zur privaten Instanz (27.11.): nur Zähler und Zustände, nie Adressen/Schlüssel. null = nicht eingerichtet (kein Befund). */
+  bruecke?: BrueckeLageHoi | null;
   /** Kampagnen-Motor (02.11., B-Prüfung): Herzschlag, Fehler je Teil, offene Freigaben/Fehler — nur Zahlen. null = nie gelaufen und nichts zu tun. */
   kampagnenMotor?: KampagnenMotorLageHoi | null;
   /** ZOE auf WhatsApp (08.10.): die eigene ZOE-Nummer — nur Zähler und Zustände, nie Nummern/Texte. null = nicht eingerichtet. */
@@ -603,6 +605,27 @@ export function postfachBefunde(p: PostfachLage | null | undefined): Befund[] {
 }
 
 /**
+ * Brücke „Belegt“ (27.11., lib/bruecke/leser.ts): die Business-Instanz liest die Belegt-Fenster der privaten Instanz. Ausgefallen heißt: die Belegung
+ * ist unsicher (Buchungsseiten bieten nichts an, nie still „frei“) → gelb. Nur Zähler und Zustände; nicht eingerichtet → kein Befund.
+ */
+export interface BrueckeLageHoi {
+  letzterErfolgVorMin: number | null;
+  letzterFehlerVorMin: number | null;
+  grund: 'netz' | 'zeit' | 'abgelehnt' | 'ungueltig' | 'fehler' | null;
+  fehlerFolge: number;
+  erfolge: number;
+  fehler: number;
+}
+export function brueckeBefunde(l: BrueckeLageHoi | null | undefined): Befund[] {
+  if (!l) return [];
+  const ursache = l.grund === 'abgelehnt' ? 'die private Instanz lehnt den Schlüssel ab (MAKE_OS_BRUECKE_KEY auf beiden Seiten gleich?)'
+    : l.grund === 'zeit' ? 'die private Instanz antwortet nicht rechtzeitig' : l.grund === 'ungueltig' ? 'die Antwort der privaten Instanz ist ungültig' : l.grund === 'netz' ? 'die private Instanz ist nicht erreichbar' : 'die private Instanz meldet einen Fehler';
+  if (l.fehlerFolge > 0) return [{ id: 'bruecke', bereich: 'app', label: 'Brücke zur privaten Instanz', ampel: 'gelb', wert: 'nicht erreichbar', satz: `${ursache} — bis dahin gelten die Privat-Zeiten der Personen als unsicher: Buchungsseiten bieten für sie nichts an, Kapazität und freie Zeit rechnen nicht mit „frei“` }];
+  if (l.letzterErfolgVorMin === null) return [{ id: 'bruecke', bereich: 'app', label: 'Brücke zur privaten Instanz', ampel: 'grau', wert: 'noch keine Anfrage', satz: 'eingerichtet; die erste Anfrage kommt mit der ersten Verfügbarkeitsrechnung (Kapazität, Buchungsseite, freie Zeit)' }];
+  return [{ id: 'bruecke', bereich: 'app', label: 'Brücke zur privaten Instanz', ampel: 'gruen', wert: `zuletzt vor ${l.letzterErfolgVorMin} Min. erreicht`, satz: 'liefert nur „Belegt“-Zeitfenster — nie Titel, Ort oder Art' }];
+}
+
+/**
  * Zustand der WhatsApp-Business-Nummer (07.10. abends, lib/whatsapp/lage.ts) — NUR aus dem eigenen Zustand (kein Aufruf bei Meta): Alter
  * der letzten Meldung von Meta, abgelehnte Aufrufe ohne gültige Signatur, Schlüssel abgelehnt, Qualität/Durchsatz laut Meta (Cache),
  * Medien und Zustellung. Nie Nummern, nie Profilnamen, nie Texte.
@@ -956,6 +979,7 @@ export function befundeAus(innen: InnenLage, host: HostLage | null, aussen: Auss
   b.push(...gmailBefunde(innen.gmail));
   b.push(...postfachBefunde(innen.postfaecher));
   b.push(...whatsappBefunde(innen.whatsapp));
+  b.push(...brueckeBefunde(innen.bruecke));
   b.push(...kampagnenMotorBefunde(innen.kampagnenMotor));
   b.push(...zoeWhatsappBefunde(innen.zoeWhatsapp));
   b.push(...whoopBefunde(innen.whoop));

@@ -17,6 +17,8 @@ import { KEIN_ZUGANG } from '@/lib/finanzen/haushalt/zugriff';
 
 export { imHaushaltDesInhabers, imHaushaltOderSystemlauf, nurInhaber, nurHauptInhaber, istInhaber, inhaberSpeicher, personImHaushaltDesInhabers } from './haushalt-inhaber';
 export { istDienst, istZulieferer } from './dienst';
+// Brücke „Belegt“ (27.11.): nur mit dem eigenen Brücken-Schlüssel (Middleware setzt die Marke) — nie Dienstweg, nie Sitzung.
+export { istBruecke } from './bruecke';
 export { personStreng, haushaltVon, privatFinanzZugang, planZugangVon } from '@/lib/finanzen/haushalt/zugriff';
 // Nur die Person selbst (Sitzung, Haushalt des Inhabers, Dienstweg 403) — liefert `{ person }` oder die fertige 403-Antwort.
 export { eigenePerson } from '@/lib/google/zugang';

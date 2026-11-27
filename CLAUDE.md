@@ -462,6 +462,14 @@ die passende Datei lesen.** Neue Bereichsregeln gehören in die Datei ihres Bere
   Jeder neue Massen-Mail-Export bekommt `AbmeldeLinkFn` (lib/crm/marketing.ts). Offene Pfade `ABMELDE_OFFEN` in middleware.ts — nur Token-Form.
 - **Buchungsseiten:** Verantwortlicher über `verantwortlichFuerSeite(seite, datenschutzOeffentlichLaden())` — eigener Eintrag nur Abweichung.
 
+## Brücke „Belegt“ (27.11., Private App Etappe 4, Branch `privat-bruecke`; Plan PRIVAT_APP_PLAN.md › Brücke „Belegt“, Wächter `tests/bruecke-belegt.test.ts`)
+- **Private Instanz:** `GET /api/bruecke/belegt?von&bis&person` (nur `privat`/`voll`, Register `arten`) — Antwort NUR `{ person, von, bis, belegt: [{ von, bis, ganztags? }], stand }`, Berliner Wandzeit, `bis` exklusiv, ≤ 62 Tage, zusammengefasst
+  (`fensterAusVerfuegbarkeit` aus `verfuegbarkeitFuer`: beschäftigt, Abwesenheiten; abgesagte/freie nie). **Nie Titel, Ort, Art, Kalender, UID** — neue Felder gehören nicht in diese Antwort. Unbekannte Person 404, gedrosselt, Lese-Protokoll `bruecke` (nur Zähler).
+- **Eigener Schlüssel** `MAKE_OS_BRUECKE_KEY` (≥ 24, im strengen Riegel ≥ 32; Kopf `x-make-bruecke`, lib/zugang/bruecke.ts): die Middleware öffnet damit NUR GET dieser Route (alles andere/falscher Schlüssel 401), setzt die Marke `x-make-bruecke-ok` (Client-Marken werden überall gelöscht), `istBruecke` ist das Tor; ohne Schlüssel gibt es die Route nicht (404). Der Dienstschlüssel öffnet sie nie.
+- **Business-Instanz:** Leser `lib/bruecke/leser.ts` (nur wenn `MAKE_OS_BRUECKE_ADRESSE` + Schlüssel gesetzt; https oder intern; 3 s, Cache 5 Min.; `belegtSaeubern` nimmt NUR von/bis/ganztags) → `verfuegbarkeitFuer` legt sie als „Belegt“ dazu (Kapazität, Buchung, Planen, freie Zeit lesen darüber). Ohne Konfiguration kein Aufruf, bit-gleich.
+- **Ausfall = nie still frei:** `Verfuegbarkeit.brueckeAusgefallen` → `istFrei` falsch, `belegungenAus` belegt alle Tage, Buchungsseite zeigt/reserviert nichts (503), HOI `brueckeBefunde` gelb. 404 MIT Antwort-Marke = Person dort unbekannt (kein Ausfall), 404 ohne Marke = Route fehlt (Ausfall).
+- Speichername gleich in beiden Instanzen (Konten beim Umzug übernommen). Offen: Business-freie Zeiten der Familie fließen nicht über die Brücke.
+
 ## Design & Produkt
 - Design-Sprache: Klar·DARK — Token in `lib/make-one/os-data.ts` (THEME),
   Petrol `#21B5AA` als Akzent. Motion-Sprache in `app/globals.css`.

@@ -25,7 +25,7 @@ import { PRUEF_VARIABLE } from '../ki/pruefendpunkt';
 import { instanzArtAbweichung } from '../instanz/art';
 
 export type RiegelModus = 'entwicklung' | 'aus' | 'lokal' | 'scharf' | 'streng';
-export type RiegelWas = 'MAKE_OS_KEY' | 'SESSION_SECRET' | 'Datenschlüssel' | 'Pepper' | 'KI-Prüfendpunkt' | 'Instanz-Art';
+export type RiegelWas = 'MAKE_OS_KEY' | 'SESSION_SECRET' | 'Datenschlüssel' | 'Pepper' | 'KI-Prüfendpunkt' | 'Instanz-Art' | 'Brücken-Schlüssel';
 export interface Mangel { was: RiegelWas; art: 'fehlt' | 'zu-kurz' | 'gesetzt' | 'abweichend'; /** Nur bei `abweichend`: der Satz (ohne Werte außer Art-Namen). */ satz?: string; /** Bricht den Start in diesem Modus ab. */ hart: boolean }
 export interface RiegelBild { modus: RiegelModus; maengel: Mangel[]; blockiert: boolean }
 
@@ -58,6 +58,9 @@ export function startPruefung(env: Env, laengen: { datenSchluessel: number; pepp
   pruefe('Pepper', laengen.pepper, false);
   // KI-Prüfendpunkt: auf einer öffentlichen Instanz nie (hart), sonst nur Warnung — wirksam ist er ohnehin nur loopback + Demo/Entwicklung.
   if ((env[PRUEF_VARIABLE] ?? '').trim()) maengel.push({ was: 'KI-Prüfendpunkt', art: 'gesetzt', hart: pflicht });
+  // Brücke „Belegt“ (27.11., lib/zugang/bruecke.ts): ein gesetzter Schlüssel muss mindestens 32 Zeichen haben — im strengen Modus hart; unter 24 gilt er gar nicht.
+  const brueckeLaenge = (env.MAKE_OS_BRUECKE_KEY ?? '').trim().length;
+  if (brueckeLaenge > 0 && brueckeLaenge < MIN_LAENGE) maengel.push({ was: 'Brücken-Schlüssel', art: 'zu-kurz', hart: streng });
   // Instanz-Art (27.11., lib/instanz/art.ts): MAKE_OS_INSTANZ und NEXT_PUBLIC_MAKE_OS_INSTANZ müssen übereinstimmen — sonst zeigt die
   // Oberfläche eine andere Art als der Server durchsetzt. Nur Warnung (der Server sperrt nach MAKE_OS_INSTANZ, die Trennung hält).
   const abw = instanzArtAbweichung(env);
