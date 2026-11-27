@@ -13,17 +13,33 @@
 #   holen <name>                  → das Archiv als Datenstrom (nur make-os-JJJJ-MM-TT.tar.gz.age|enc)
 #   bestaetigen <name> <sha256>   → der Mac hat es vollständig: Marke daten/system/abholung.json
 #                                   (Zeit, Datei, Größe — für den Head of IT „letzte Abholung“)
+# Private Instanz (27.11.): als letztes Wort „privat“ (liste privat · holen <name> privat · bestaetigen <name> <sha> privat)
+#   → dieselben Regeln auf /srv/make-os/privat/{sicherungen,daten/system/abholung.json}; ohne privaten Ordner Ausgang 4.
 set -euo pipefail
 BASIS=${MAKE_OS_BASIS:-/srv/make-os}
 ORDNER="$BASIS/sicherungen"
 MARKE="$BASIS/daten/system/abholung.json"
+PRIVAT=${MAKE_OS_BASIS_PRIVAT:-$BASIS/privat}
 NAME_OK='^make-os-[0-9]{4}-[0-9]{2}-[0-9]{2}\.tar\.gz\.(age|enc)$'
 
 sha() { if command -v sha256sum >/dev/null; then sha256sum "$1" | cut -d' ' -f1; else shasum -a 256 "$1" | cut -d' ' -f1; fi; }
 groesse() { wc -c <"$1" | tr -d ' '; }
 
-read -r BEFEHL ARG1 ARG2 REST <<<"${SSH_ORIGINAL_COMMAND:-}"
+read -r BEFEHL ARG1 ARG2 ARG3 REST <<<"${SSH_ORIGINAL_COMMAND:-}"
 [ -z "${REST:-}" ] || { echo "zu viele Angaben" >&2; exit 2; }
+# „privat“ steht immer am Ende: liste privat | holen N privat | bestaetigen N S privat
+LETZTES=""
+case "${BEFEHL:-}" in
+  liste) LETZTES="${ARG1:-}"; ARG1="" ;;
+  holen) LETZTES="${ARG2:-}"; ARG2="" ;;
+  bestaetigen) LETZTES="${ARG3:-}"; ARG3="" ;;
+esac
+if [ -n "$LETZTES" ]; then
+  [ "$LETZTES" = "privat" ] || { echo "unbekannte Angabe" >&2; exit 2; }
+  [ -d "$PRIVAT/sicherungen" ] || { echo "keine private Instanz" >&2; exit 4; }
+  ORDNER="$PRIVAT/sicherungen"; MARKE="$PRIVAT/daten/system/abholung.json"
+fi
+[ -z "${ARG3:-}" ] || { echo "zu viele Angaben" >&2; exit 2; }
 case "${BEFEHL:-}" in
   liste)
     N=$(ls -1 "$ORDNER" 2>/dev/null | grep -E "$NAME_OK" | sort | tail -1)

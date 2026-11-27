@@ -3,7 +3,7 @@
 # Schreibt nach /srv/make-os/daten/system/lage.json, was die App im Container selbst
 # nicht sehen kann: Platte, Arbeitsspeicher, Last, Container-Zustand und Neustarts,
 # fail2ban-Zähler, SSH-Fehlversuche, Zertifikatsrest, Alter der letzten Sicherung,
-# Vault-Stand, wartende Sicherheitsupdates. NUR Zähler und Zustände — keine Adressen,
+# Vault-Stand, private Instanz (nur Zähler), wartende Sicherheitsupdates. NUR Zähler und Zustände — keine Adressen,
 # keine Namen, keine Inhalte (die App liest die Datei über /api/hoi/lage).
 #
 # Einrichten (einmalig, als make mit sudo):
@@ -79,6 +79,27 @@ if [ -d "$BASIS/vault/.git" ]; then
   [ -f "$G/make-os-push-fehler" ] && V_PUSHFEHLER=true
 fi
 
+# Private Instanz (27.11.): nur wenn /srv/make-os/privat/daten existiert — Zähler/Zustände: läuft der Container, Plattenplatz
+# des privaten Datenordners (Prozent der Platte), Alter der letzten Sicherung und der letzten Abholung durch den Mac.
+PRIV="$BASIS/privat"; PRIVAT_JSON="null"
+if [ -d "$PRIV/daten" ]; then
+  PV_LAEUFT=false
+  if command -v docker >/dev/null 2>&1; then
+    docker ps --format '{{.Names}}' 2>/dev/null | grep -Eq '(^|[-_])privat([-_]|$)' && PV_LAEUFT=true
+  fi
+  PV_PCENT=$(df --output=pcent "$PRIV/daten" 2>/dev/null | tail -1 | tr -d ' %')
+  PV_DATEN_MB=$(du -sm "$PRIV/daten" 2>/dev/null | cut -f1)
+  PV_S_ALTER=""
+  PJ=$(ls -t "$PRIV"/sicherungen/make-os-*.tar.gz.* 2>/dev/null | head -1)
+  [ -n "$PJ" ] && PV_S_ALTER=$(awk -v m="$(stat -c %Y "$PJ")" -v n="$(date +%s)" 'BEGIN{printf "%.1f", (n-m)/3600}')
+  PV_A_ALTER=""
+  if [ -f "$PRIV/daten/system/abholung.json" ]; then
+    PV_A_ZEIT=$(grep -o '"zeit":"[^"]*"' "$PRIV/daten/system/abholung.json" | cut -d'"' -f4)
+    [ -n "$PV_A_ZEIT" ] && PV_A_ALTER=$(awk -v m="$(date -d "$PV_A_ZEIT" +%s 2>/dev/null || echo 0)" -v n="$(date +%s)" 'BEGIN{ if (m > 0) printf "%.1f", (n-m)/3600 }')
+  fi
+  PRIVAT_JSON="{ \"container_laeuft\": $PV_LAEUFT, \"platte_belegt_prozent\": $(zahl "$PV_PCENT"), \"daten_mb\": $(zahl "$PV_DATEN_MB"), \"sicherung_alter_stunden\": $(zahl "$PV_S_ALTER"), \"abholung_alter_stunden\": $(zahl "$PV_A_ALTER") }"
+fi
+
 # Updates: wartende Sicherheitsupdates, Neustart nötig
 UPD=$(apt list --upgradable 2>/dev/null | grep -c security || echo 0)
 NEUSTART=false; [ -f /var/run/reboot-required ] && NEUSTART=true
@@ -96,6 +117,7 @@ cat >"$TMP" <<EOF
   "zertifikat": { "tage": $(zahl "$Z_TAGE"), "bis": $( [ -n "$Z_BIS" ] && printf '"%s"' "$Z_BIS" || printf 'null') },
   "sicherung": { "alter_stunden": $(zahl "$S_ALTER"), "groesse_mb": $(zahl "$S_GROESSE"), "datei": $( [ -n "$S_DATEI" ] && printf '"%s"' "$S_DATEI" || printf 'null') },
   "abholung": { "alter_stunden": $(zahl "$A_ALTER"), "datei": $( [ -n "$A_DATEI" ] && printf '"%s"' "$A_DATEI" || printf 'null') },
+  "privat": $PRIVAT_JSON,
   "vault": { "letzter_commit_stunden": $(zahl "$V_STUNDEN"), "letzter_push_stunden": $(zahl "$V_PUSH"), "konflikt": $V_KONFLIKT, "push_fehler": $V_PUSHFEHLER },
   "kernel_neustart_noetig": $NEUSTART,
   "updates": { "sicherheit": $(zahl "$UPD") }

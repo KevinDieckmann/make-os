@@ -130,3 +130,20 @@ describe('Brevo (13.11., Paket A)', () => {
     expect(JSON.stringify(b)).not.toMatch(/api-key|xkeysib/i);
   });
 });
+
+describe('HOI · Private Instanz (Host-Zähler)', () => {
+  const id = (h: HostLage) => befundeAus(innen, h, aussen, JETZT).find(x => x.id === 'privat-instanz');
+  it('nicht eingerichtet → kein Befund', () => {
+    expect(id(host)).toBeUndefined();
+    expect(id({ ...host, privat: null })).toBeUndefined();
+  });
+  it('läuft mit frischer Sicherung → grün', () => {
+    expect(id({ ...host, privat: { container_laeuft: true, platte_belegt_prozent: 41, sicherung_alter_stunden: 5, abholung_alter_stunden: 6 } })?.ampel).toBe('gruen');
+  });
+  it('Container tot, Sicherung fehlt/alt, Platte voll → gelb mit Grund', () => {
+    expect(id({ ...host, privat: { container_laeuft: false, sicherung_alter_stunden: 5 } })).toMatchObject({ ampel: 'gelb', wert: expect.stringContaining('Container') });
+    expect(id({ ...host, privat: { container_laeuft: true, sicherung_alter_stunden: null } })?.wert).toMatch(/keine Sicherung/);
+    expect(id({ ...host, privat: { container_laeuft: true, sicherung_alter_stunden: 40 } })?.ampel).toBe('gelb');
+    expect(id({ ...host, privat: { container_laeuft: true, sicherung_alter_stunden: 2, platte_belegt_prozent: 92 } })?.wert).toMatch(/92 %/);
+  });
+});
