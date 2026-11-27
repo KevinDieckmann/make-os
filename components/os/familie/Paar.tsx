@@ -22,7 +22,7 @@ const AUS_TEXT = 'Ausgeschaltet — unter Rahmen › Paar-Funktionen wieder eins
 
 /** Leerzustand für eine ausgeschaltete Funktion (die Kachel bleibt auffindbar, mit Weg zum Schalter). */
 function Aus({ titel }: { titel: string }) {
-  return <Karte><Ueberschrift farbe={ROSA}>{titel}</Ueberschrift><Leer aktion={<Knopf leise href={`${WEG.familie('rahmen')}#kachel-paar`}>Einschalten</Knopf>}>{AUS_TEXT}</Leer></Karte>;
+  return <Karte><Ueberschrift farbe={ROSA}>{titel}</Ueberschrift><Leer aktion={<Knopf leise href={`${WEG.familie('rahmen').split('#')[0]}#kachel-paar`}>Einschalten</Knopf>}>{AUS_TEXT}</Leer></Karte>;
 }
 
 // ── 1. Tagesfrage mit Reveal ──
@@ -208,7 +208,7 @@ export function DateSlotRituale({ api }: { api: FamilieApi }) {
             ))}
           </Liste>
         </div>
-      ) : <Leer aktion={<Knopf leise href={`${WEG.familie('rahmen')}#kachel-paar`}>Slot festlegen</Knopf>}>Noch kein fester Date-Rhythmus. Ein- oder zweimal im Monat reicht.</Leer>}
+      ) : <Leer aktion={<Knopf leise href={`${WEG.familie('rahmen').split('#')[0]}#kachel-paar`}>Slot festlegen</Knopf>}>Noch kein fester Date-Rhythmus. Ein- oder zweimal im Monat reicht.</Leer>}
       {hf?.fenster && <div style={{ marginTop: 10 }}><Klein farbe={hf.jetzt ? ROSA : undefined}>Handyfrei {hf.fenster.von}–{hf.fenster.bis}{hf.jetzt ? ' — jetzt' : ''}</Klein></div>}
       <div style={{ marginTop: 14, display: 'grid', gap: 6 }}>
         <Etikett>Unsere Rituale</Etikett>
