@@ -9,6 +9,7 @@
 // Seit 05.10. EINE Seite für alles: dazu Gesundheit/KI/Telegram/KI-Protokoll je Person (datenschutz/KiGesundheit.tsx — für jede
 // angemeldete Person, auch ohne Inhaber-Recht) und die Nachweise (Lese-Protokoll, Protokoll-Kette, Verschlüsselung — nur Inhaber).
 
+import { instanzArt } from '@/lib/instanz/art';
 import { useCallback, useEffect, useState } from 'react';
 import { Seite, Karte, Hinweis, Knopf } from './ui';
 import { WEG } from '@/lib/wege';
@@ -48,9 +49,9 @@ export function DatenschutzView() {
       {d?.darf && <div id="nachweise"><NachweiseKarten i={8} /></div>}
       {d?.darf && <PannenKarte i={9} />}
       {d?.darf && <VertragsendeKarte i={9} />}
-      <Karte i={10}>
+      {instanzArt() !== 'privat' && <Karte i={10}>
         <Hinweis art="info" titel="CRM-Datenschutz" aktion={<Knopf leise href={WEG.stammdaten('datenschutz')}>Öffnen</Knopf>}>Pflichtangaben, Betroffenenanträge, Löschkonzept und Löschfristen der Kontakte liegen unter Markttraktion › Stammdaten › Datenschutz.</Hinweis>
-      </Karte>
+      </Karte>}
       <DokumenteKarte i={11} />
     </Seite>
   );

@@ -9,6 +9,7 @@
 // Einhängen in Kalender.tsx über EINEN Haken: `useTermineFinden` liefert die Karten der Leiste (Mit … planen,
 // Buchungsseiten), die Überlagerung fürs Raster, die Farbe und das Öffnen von Buchungs-Einträgen.
 
+import { instanzArt } from '@/lib/instanz/art';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { WEG } from '@/lib/wege';
@@ -103,7 +104,7 @@ export function useTermineFinden({ alle = KEINE, onVorschlag }: { alle?: KTermin
     <MitPlanenKarte personen={personen} ich={ich} planen={planen} setPlanen={setPlanen} vorschlaege={vorschlaege} feiertage={feiertage} laedt={laedt} fehler={fehler} onWahl={vorlegen} />
   );
   // `mitPlanen` + `buchungen` (22.10. abends): unter „Automationen & Head“ steht die Buchungsseiten-Karte groß in der Mitte — die Spalte trägt dann nur „Mit … planen“.
-  return { karten: <>{karte}<Buchungsseiten b={buchungen} /></>, mitPlanen: karte, buchungen, raster, farbe, oeffnen };
+  return { karten: <>{karte}{instanzArt() !== 'privat' && <Buchungsseiten b={buchungen} />}</>, mitPlanen: karte, buchungen, raster, farbe, oeffnen };
 }
 
 function MitPlanenKarte({ personen, ich, planen, setPlanen, vorschlaege, feiertage, laedt, fehler, onWahl }: {

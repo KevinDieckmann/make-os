@@ -3,6 +3,7 @@
 // ─── System › Datenschutz · Verzeichnis der Verarbeitungstätigkeiten (05.10.) ─
 // Export als Dokument (HTML zum Drucken/PDF, JSON) — API-Adressen bewusst ohne Next-Link (kein Client-Routing auf /api). Gepflegt werden die Einträge unter Stammdaten › Datenschutz.
 
+import { instanzArt } from '@/lib/instanz/art';
 import { FARBE as C, TYP } from '@/lib/make-one/design';
 import { Karte, Ueberschrift, Knopf } from '../ui';
 import { WEG } from '@/lib/wege';
@@ -18,7 +19,7 @@ export function VerzeichnisKarte({ i = 3 }: { i?: number }) {
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         <Knopf onClick={() => { window.open('/api/datenschutz/verzeichnis?format=html', '_blank', 'noopener'); }}>Als Dokument öffnen (drucken/PDF)</Knopf>
         <Knopf leise onClick={() => { window.location.href = '/api/datenschutz/verzeichnis?format=json'; }}>JSON herunterladen</Knopf>
-        <Knopf leise href={WEG.stammdaten('datenschutz')}>Einträge bearbeiten</Knopf>
+        {instanzArt() !== 'privat' && <Knopf leise href={WEG.stammdaten('datenschutz')}>Einträge bearbeiten</Knopf>}
       </div>
     </Karte>
   );

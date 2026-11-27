@@ -16,6 +16,7 @@
 // fragt bei Gästen zurück („Absage senden?“) und löst danach den Verweis an der Buchung (#12) — auch für Termine, deren
 // Freigabe zu spät kam (Buchung abgelehnt/abgelaufen).
 
+import { instanzArt } from '@/lib/instanz/art';
 import { EinladungFrage } from './verknuepfen';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -46,6 +47,7 @@ export function useBuchungen() {
   const [offen, setOffen] = useState(false);
   const personen = usePersonen();
   const laden = useCallback(async () => {
+    if (instanzArt() === 'privat') return; // Buchungsseiten gibt es nur im Business (Route 404 privat)
     try { const j = await fetch('/api/kalender/buchung', { cache: 'no-store' }).then(r => r.json()); if (j.ok) setStand(j); } catch { /* nächste Runde */ }
   }, []);
   useEffect(() => {

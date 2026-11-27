@@ -55,6 +55,8 @@ import { kontextHeadFuer } from '@/lib/agenten/kontext-head';
 import { adresseLesen as aufgabenAdresseLesen, aufgabenLink } from '@/lib/aufgaben/adresse';
 import { kalenderLink, modusAusAdresse } from '@/lib/kalender/modus';
 import { passtZu, wahlVon, SPACE_VORGABE } from './spaces';
+import { instanzArt } from '@/lib/instanz/art';
+import { linkInArt } from '@/lib/instanz/routen-arten';
 import type { SpaceId } from './space-regeln';
 
 /**
@@ -810,7 +812,11 @@ export function alleUnterpunkte(w: Werkzeug): readonly WerkzeugPunkt[] {
 }
 /** Die sichtbaren Unterpunkte bzw. Fußpunkte des Werkzeugs an dieser Adresse. */
 export function werkzeugPunkte(w: Werkzeug, k: WerkzeugKontext, teil: 'punkte' | 'fuss' = 'punkte'): PunktAnsicht[] {
-  return (teil === 'punkte' ? alleUnterpunkte(w) : w.fuss ?? []).filter(p => p.sichtbar?.(k) ?? true).flatMap(p => aufloesenAlle(p, k, 0));
+  // Instanz-Art (27.11.): Punkte, deren Ziel es in dieser Instanz nicht gibt (privat: Content, Meeting, Board, Prospecting …), fallen weg — nie ein 404.
+  const art = instanzArt();
+  const gibtEs = (p: PunktAnsicht): boolean => !p.href || linkInArt(p.href, art);
+  return (teil === 'punkte' ? alleUnterpunkte(w) : w.fuss ?? []).filter(p => p.sichtbar?.(k) ?? true).flatMap(p => aufloesenAlle(p, k, 0))
+    .filter(gibtEs).map(p => (p.unter.length ? { ...p, unter: p.unter.filter(gibtEs) } : p));
 }
 
 // ─── Werkzeugmodus = Vollbild (`voll=1`) ───────────────────────────────────────────────────────────────────────────────────────────────────

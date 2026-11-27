@@ -5,6 +5,7 @@
 // aus, was unter Brevo ohnehin auf die Kennzahlen-Seite leitet. `null` = noch unbekannt (dann wie bisher); ohne Zugang = `make`.
 // Nach dem Umschalten (Brevo-Karte) löst die Karte `BREVO_GEAENDERT` aus — dann wird neu gefragt.
 import { useEffect, useState } from 'react';
+import { instanzArt } from '@/lib/instanz/art';
 
 export type CrmQuelle = 'make' | 'brevo';
 export const BREVO_GEAENDERT = 'make-brevo-geaendert';
@@ -16,6 +17,8 @@ const NICHTS: NewsletterBrevoLage = { entwurf: false, versand: false };
 
 let roh: Promise<Antwort> | null = null;
 const holenRoh = (): Promise<Antwort> => {
+  // Private Instanz: Brevo gibt es dort nicht (Route nur Business) — gar nicht erst fragen.
+  if (!roh && instanzArt() === 'privat') roh = Promise.resolve({ quelle: 'make' as CrmQuelle, newsletter: NICHTS });
   if (!roh) {
     roh = fetch('/api/brevo?nur=quelle', { cache: 'no-store' })
       .then(r => (r.ok ? r.json() : null))

@@ -7,6 +7,7 @@
 // (Verbinden) → verbunden (seit wann, Trennen). Tokens sieht diese Seite nie.
 // Seit 24.09. im lebendigen Muster; der Bote (Telegram) wohnt unter Konto.
 
+import { instanzArt } from '@/lib/instanz/art';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -29,6 +30,8 @@ export function VerbindungenView() {
   const [liste, setListe] = useState<Verbindung[]>([]);
   const [geladen, setGeladen] = useState(false);
   const status = useSearchParams().get('status');
+  /** Private Instanz: WhatsApp Business, Brevo und ZOE auf WhatsApp gehören zum Business — dort gibt es sie nicht. */
+  const privat = instanzArt() === 'privat';
 
   const laden = () => fetch('/api/oauth/status').then(r => r.json()).then(d => { setListe(d.verbindungen ?? []); setGeladen(true); }).catch(() => setGeladen(true));
   // OAuth-Verbindungen (WHOOP/M365) verwaltet nur ein Inhaber — die Route ist die Schranke, hier nur keine sinnlose Anfrage (09.10.).
@@ -79,11 +82,11 @@ export function VerbindungenView() {
         </Karte>
       </div>
       {/* WhatsApp Business (07.10.): Business-Nummer der Instanz — eigene Karte (components/os/whatsapp/WhatsappKarte.tsx). */}
-      <WhatsappKarte i={liste.length + 2} />
+      {!privat && <WhatsappKarte i={liste.length + 2} />}
       {/* Brevo (13.11. spät): Versand und Rückmeldungen — Vorlagen, Zuordnungen, Newsletter-Versand (components/os/brevo/BrevoKarte.tsx). Das CRM bleibt in MAKE OS. */}
-      <BrevoKarte i={liste.length + 2} />
+      {!privat && <BrevoKarte i={liste.length + 2} />}
       {/* ZOE auf WhatsApp (08.10.): die eigene ZOE-Nummer — jede Person verbindet ihre Handynummer selbst (components/os/zoe-whatsapp). */}
-      <ZoeWhatsappKarte i={liste.length + 2} />
+      {!privat && <ZoeWhatsappKarte i={liste.length + 2} />}
       {/* Mac-Zulieferer abschalten (08.10., Lücke 10): nur der Inhaber sieht die Karte (sonst bleibt sie leer). */}
       <ZuliefererKarte i={liste.length + 3} />
       <Karte i={liste.length + 3}>

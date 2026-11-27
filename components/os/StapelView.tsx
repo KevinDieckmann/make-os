@@ -18,6 +18,8 @@
 // Business-Vorschlag und umgekehrt). Unklare stehen in beiden Sichten OBEN unter „Bereich wählen“. Jeder Vorschlag trägt sein Bereichs-Etikett;
 // „Bereich wählen“ setzt ihn vor der Freigabe (mit Stand, 409 bei veraltetem). Freigeben schickt den Stand mit.
 
+import { instanzArt } from '@/lib/instanz/art';
+import { linkInArt } from '@/lib/instanz/routen-arten';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
@@ -116,7 +118,9 @@ export function StapelView() {
   useEffect(() => {
     if (!offenReiter) return;
     let aktiv = true;
-    void Promise.all(HEADS_QUELLEN.map(async q => {
+    // Private Instanz: nur Heads, deren Seite es dort gibt (Markttraktion fehlt dort ganz).
+    const art = instanzArt();
+    void Promise.all(HEADS_QUELLEN.filter(q => linkInArt(q.href, art)).map(async q => {
       try {
         const d = await fetch(q.api, { cache: 'no-store' }).then(r => r.json());
         const offen = (Array.isArray(d?.vorschlaege) ? d.vorschlaege : []).filter((v: { status?: string }) => v.status === 'offen') as { titel?: string }[];

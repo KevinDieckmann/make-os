@@ -21,6 +21,7 @@
 // Die früheren Nebenseiten (/os/finanzen/planung, …/liquiditaet, …/buchungen, …/grundlage, …/dashboard, /os/controlling) leiten in
 // next.config.mjs mit allen Parametern hierher. Wer keinen Haushalt hat, sieht nur Business (Überblick, Planung) und den Head of Finance.
 
+import { instanzArt } from '@/lib/instanz/art';
 import { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Bot } from 'lucide-react';
@@ -55,14 +56,16 @@ export function FinanzenView() {
   // Zugang zu den privaten Haushaltsfinanzen aus dem Konto (15.10., Abnahme 2 B8) — vorher eine Anfrage, die für „nur Business“ mit 403 endete.
   const zugang = useHaushaltZugang();
   // Business-Index und Steuern gehören dem Haushalt des Inhabers (eigene Prüfung in der API).
-  const [inhaber, setInhaber] = useState<boolean | null>(null);
+  const [inhaberIndex, setInhaber] = useState<boolean | null>(null);
   // Planung (04.10. spät): auch Konten ohne Privatzugang (Finanzrecht „nur Business“) haben sie — der Server filtert.
   const [planZugang, setPlanZugang] = useState(false);
   useEffect(() => {
     fetch('/api/finanzplan?nur=kennzahlen').then(r => setPlanZugang(r.ok)).catch(() => setPlanZugang(false));
-    fetch('/api/business?scope=gesamt&kompakt=1').then(r => setInhaber(r.ok)).catch(() => setInhaber(false));
+    // Private Instanz: kein Business-Index (Route 404) — dort zählt der Haushalt selbst (unten `inhaber`).
+    if (instanzArt() !== 'privat') fetch('/api/business?scope=gesamt&kompakt=1').then(r => setInhaber(r.ok)).catch(() => setInhaber(false));
   }, []);
 
+  const inhaber = instanzArt() === 'privat' ? zugang : inhaberIndex;
   const ort: FinanzOrt = finanzOrt(new URLSearchParams(p.toString()), { gemerkt: space, haushalt: zugang });
   const { bereich } = ort;
   // Der Punkt des Menüs (Ebene 1, in der Leiste): nur, was dieses Konto hat (`finanzMenueErlaubt` — dieselbe Regel wie das Menü); sonst der erste.
