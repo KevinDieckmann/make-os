@@ -23,6 +23,12 @@
 #      Healthchecks (nur bei „ok“ Erfolg, sonst /fail). Ohne Ping-Adresse zeigt der HOI eine Pflicht-Warnung (#60).
 # Zurückholen (am Mac): deploy/sicherung-probe.sh <archiv> <age-identität | passwort-datei bei .enc> (NOTFALL.md).
 #
+# Zweite Instanz (27.11., Private App Etappe 3): dasselbe Skript für die private Instanz unter /srv/make-os/privat —
+#   MAKE_OS_BASIS=/srv/make-os/privat MAKE_OS_APP=/srv/make-os/app MAKE_OS_SICHERUNG_DIENST=privat \
+#   MAKE_OS_SICHERUNG_PUB=/srv/make-os/sicherung.pub MAKE_OS_SICHERUNG_PASSWORT=/srv/make-os/.sicherung-passwort deploy/sicherung.sh
+# (eigener Cron-Eintrag 03:35, UPDATES.md › „Private App hochbringen“). Gleiche Generationen 14/8/12, eigener Ordner privat/sicherungen,
+# eigener Status privat/daten/system/sicherung.json, eigene Ping-Adresse privat/.healthchecks-sicherung. Ohne die Variablen wie bisher.
+#
 # Für einen Probelauf ohne Server (Tests): MAKE_OS_BASIS=<ordner> MAKE_OS_OHNE_APP=1 — dann ohne
 # Schreibpause, Prüfung mit dem lokalen node und MAKE_OS_DATEN_SCHLUESSEL aus der Umgebung.
 set -Eeuo pipefail
@@ -34,8 +40,11 @@ SKRIPTE="$(cd "$(dirname "$0")" && pwd)"
 ZIELORDNER="$BASIS/sicherungen"
 STATUS_DIR="$BASIS/daten/system"
 STAGE="$BASIS/daten/.sicherung-stage"
-PUB="$BASIS/sicherung.pub"
-PASSWORT="$BASIS/.sicherung-passwort"
+PUB="${MAKE_OS_SICHERUNG_PUB:-$BASIS/sicherung.pub}"
+PASSWORT="${MAKE_OS_SICHERUNG_PASSWORT:-$BASIS/.sicherung-passwort}"
+# Container, in dem Schreibpause und Prüfung laufen (dort liegt der Datenschlüssel dieser Instanz): app bzw. privat.
+DIENST="${MAKE_OS_SICHERUNG_DIENST:-app}"
+case "$DIENST" in app|privat) ;; *) echo "FEHLER: MAKE_OS_SICHERUNG_DIENST nur app oder privat" >&2; exit 2 ;; esac
 HC_DATEI="$BASIS/.healthchecks-sicherung"
 TAG=$(date +%F)
 ZIEL="$ZIELORDNER/make-os-$TAG.tar.gz.age"
@@ -49,7 +58,7 @@ warnung() { WARNUNGEN+=("$1"); echo "WARNUNG: $1" >&2; }
 
 app_js() {
   # Einen Dienstweg-Aufruf IM App-Container machen (dort liegt MAKE_OS_KEY; der Schlüssel steht nie auf der Kommandozeile).
-  docker compose -f "$APP/compose.yml" exec -T app node -e "$1"
+  docker compose -f "$APP/compose.yml" exec -T "$DIENST" node -e "$1"
 }
 pause_an() {
   [ "${MAKE_OS_OHNE_APP:-}" = 1 ] && return 1
@@ -63,7 +72,7 @@ pause_aus() {
 }
 pruefen() {
   if [ "${MAKE_OS_OHNE_APP:-}" = 1 ]; then node "$SKRIPTE/../scripts/sicherung-pruefen.mjs" "$STAGE/daten" --json
-  else docker compose -f "$APP/compose.yml" exec -T app node scripts/sicherung-pruefen.mjs /app/.data/.sicherung-stage/daten --json </dev/null
+  else docker compose -f "$APP/compose.yml" exec -T "$DIENST" node scripts/sicherung-pruefen.mjs /app/.data/.sicherung-stage/daten --json </dev/null
   fi
 }
 json_text() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | tr -d '\n' | cut -c1-200; }

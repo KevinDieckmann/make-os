@@ -30,6 +30,10 @@ yarn-error.log*
 .env*.local
 .env
 .env-neu.*
+# Private Instanz (27.11., deploy/privat-einrichten.sh): eigene Geheimnisse — nie ins Repo.
+.env.privat
+.env.privat-arbeiter
+.env.privat.*
 
 # vercel
 .vercel

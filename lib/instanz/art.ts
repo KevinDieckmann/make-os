@@ -34,9 +34,16 @@ export function instanzArt(): InstanzArt {
   // Wörtlich `process.env.NEXT_PUBLIC_…`, damit Next den Wert im Browser-Bündel einsetzt.
   const oeffentlich = typeof process !== 'undefined' ? process.env.NEXT_PUBLIC_MAKE_OS_INSTANZ : undefined;
   const server = amServer() && typeof process !== 'undefined' ? process.env.MAKE_OS_INSTANZ : undefined;
-  const roh = server && server.trim() ? server : oeffentlich;
+  // Browser ohne eingebauten Wert (27.11., Etappe 3 — EIN Bild für Business UND private Instanz): die Art steht dann am <html> als
+  // `data-make-instanz`, gesetzt vom Server aus `MAKE_OS_INSTANZ` (app/layout.tsx). Ein beim Bauen gesetzter Wert gewinnt (bit-gleich).
+  const imDokument = !amServer() && !(oeffentlich && oeffentlich.trim()) && typeof document !== 'undefined'
+    ? document.documentElement?.getAttribute(INSTANZ_ATTRIBUT) ?? undefined : undefined;
+  const roh = server && server.trim() ? server : imDokument ?? oeffentlich;
   return artAus(roh) ?? 'voll';
 }
+
+/** Attribut am <html>, mit dem der Server die Art an den Browser gibt (nur wenn die Art nicht `voll` ist). */
+export const INSTANZ_ATTRIBUT = 'data-make-instanz';
 
 /** Zeigt diese Instanz den Privat-Bereich (Familie, Gesundheit, Haushalt …)? */
 export const zeigtPrivat = (art: InstanzArt = instanzArt()): boolean => art !== 'business';

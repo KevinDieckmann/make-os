@@ -4,6 +4,78 @@ Kevin 25.09.2026: „Das Ganze hier vorbereiten und später ein Update sauber
 planen — dann müssen wir nicht immer wieder hochladen. Dann haben wir einen
 Stand hier und einen Stand, der online ist.“
 
+## 27.11.2026 — Private App hochbringen (Etappe 3: zweiter Container; nur lokal — Branch `privat-container`, Basis `privat-app`)
+
+Kevin 27.11.: die private Instanz „nur für uns“ läuft auf dem BESTEHENDEN Hetzner-Server als zweiter Container — gleiches Bild, eigene Daten,
+eigene Geheimnisse, eigene Adresse **https://nurfüruns.de** (Punycode `xn--nurfruns-95a.de`). Die Business-App bleibt `voll`, an ihrer
+Datenhaltung ändert sich nichts (sie bekommt nur die Brücke „Belegt“). Plan: `PRIVAT_APP_PLAN.md`.
+
+**Gebaut:**
+- `compose.yml`: Dienste `privat` + `privat-arbeiter` mit Profil `privat` (ohne `COMPOSE_PROFILES=privat` in der .env startet alles wie bisher —
+  auch das Ausrollen). `MAKE_OS_INSTANZ=privat`, Start-Riegel `streng`, eigene Ordner `/srv/make-os/privat/{daten,schluessel,grabsteine,vault,sicherungen}`,
+  eigener LEERER Vault (die private ZOE startet ohne das Business-Brain), keine Embeddings, Brain-Index im tmpfs (128 MB). Geheimnisse aus
+  `.env.privat` (Arbeiter: `.env.privat-arbeiter`, nur der Dienstschlüssel), beide gitignored. Braucht Docker Compose ≥ 2.24.
+- `deploy/caddy/Caddyfile`: Block `xn--nurfruns-95a.de` (dieselben Köpfe + Vorbau-Marke, `noindex`, → `privat:3000`), `www.` leitet um;
+  `/api/bruecke/*` ist in BEIDEN App-Blöcken von außen 404 (die Brücke läuft nur im Docker-Netz `http://privat:3000`).
+- `deploy/privat-einrichten.sh` (idempotent, nie Werte ins Log, nie überschreiben): Ordner → Schlüssel (`openssl rand -hex 32`) → `.env.privat`
+  (600) → Brücke in die .env der Business-App → **Sicherung** der Business-Daten → app/arbeiter kurz anhalten → **Probelauf** des Umzugs (Zähler) →
+  Rückfrage „UMZIEHEN“ → Umzug in den LEEREN Ordner (Business-Daten nur `:ro`) → app/arbeiter wieder an (immer, `trap`) → Profil an → Container
+  starten → Cron der Nachtsicherung → Einmal-Code nur ohne übernommene Konten → Caddy prüfen/neu laden (Aurelia-Konfiguration).
+- `jiti` ist jetzt Laufzeit-Abhängigkeit (das Bild entfernt devDependencies; der Umzug `scripts/privat-umzug.mjs` läuft im Container).
+- Instanz-Art im Browser: EIN Bild für beide Instanzen — der beim Bauen eingesetzte `NEXT_PUBLIC_MAKE_OS_INSTANZ` ist leer, deshalb setzt das
+  Wurzel-Layout `data-make-instanz` am `<html>` aus `MAKE_OS_INSTANZ` (nur außerhalb von `voll`; `lib/instanz/art.ts` liest es im Browser).
+- `deploy/sicherung.sh` kann eine zweite Instanz sichern (`MAKE_OS_SICHERUNG_DIENST`, `…_PUB`, `…_PASSWORT`; ohne die Variablen wie bisher).
+- Wächter `tests/privat-container.test.ts`.
+
+**Speicher (Schätzung, vor dem Start messen):** Grenzen app 1280 + arbeiter 384 + caddy 128 + privat 640 + privat-arbeiter 96 = 2528 MB — mehr als die
+1,9 GB des Servers (Grenzen sind Deckel, kein Verbrauch). Erwartet echt: Business 500–800 MB, privat 300–450 MB, Arbeiter je ~40 MB, Caddy ~40 MB
+(+ Aurelia). **Empfehlung: den Server vorher auf ≥ 4 GB vergrößern** (Hetzner › Rescale, nur CPU/RAM, Platte bleibt — dann Rückweg möglich).
+Ohne Vergrößerung: `free -m` und `docker stats --no-stream` vorher/nachher; bei Druck in der .env `MAKE_OS_PRIVAT_MEM=512m`.
+
+**Ablauf für Kevin (ich habe kein SSH — Befehle der Reihe nach):**
+
+1. **DNS** (beim Domain-Anbieter): A-Eintrag `nurfüruns.de` → `2.28.108.162`, ebenso `www.nurfüruns.de` (oder CNAME auf die Hauptadresse).
+   Prüfen am Mac: `dig +short xn--nurfruns-95a.de` → die IP.
+2. **Push** des Stands auf `main` (nur auf Kevins Wort; das Ausrollen bringt jiti, compose, Caddyfile und Skript). Danach am Server:
+   `cd /srv/make-os/app && git log -1 --format='%h %s'` (Stand da?)
+3. Platz/Speicher vorher: `cd /srv/make-os/app && free -m && df -h / && docker stats --no-stream && docker compose version --short` (≥ 2.24)
+4. Caddy-Datei vorprüfen (wie bei jedem Upload): `cd /srv/make-os/app && docker compose exec caddy caddy validate --config /etc/caddy-aurelia/Caddyfile --adapter caddyfile`
+5. Einrichten (fragt vor dem Umzug nach — mit `ssh -t`): `cd /srv/make-os/app && bash deploy/privat-einrichten.sh`
+   (leere Instanz ohne Umzug: `cd /srv/make-os/app && bash deploy/privat-einrichten.sh --ohne-umzug`). Die Business-App ist während Sicherung + Umzug
+   einige Minuten nicht erreichbar.
+6. Den Probelauf lesen (nur Bestandsnamen und Zähler), dann `UMZIEHEN` tippen. Der Bericht liegt danach in `/srv/make-os/privat/daten/system/umzug-bericht.json`:
+   `cd /srv/make-os/app && docker compose exec -T privat node -e "const b=require('/app/.data/system/umzug-bericht.json');console.log(Object.keys(b))"`
+   (oder `sudo less /srv/make-os/privat/daten/system/umzug-bericht.json` — enthält nur Namen und Zähler).
+
+**Prüfschritte:**
+- Läuft: `cd /srv/make-os/app && docker compose ps && docker compose logs --tail=50 privat` (keine Riegel-Meldung „startet nicht“).
+- Status von außen: `curl -sI https://xn--nurfruns-95a.de/anmelden` → `200`, Köpfe `strict-transport-security`, `x-robots-tag: noindex, nofollow`;
+  `curl -s -o /dev/null -w '%{http_code}\n' https://xn--nurfruns-95a.de/api/bruecke/belegt` → `404`; ebenso auf der Business-Adresse.
+- Anmelden: https://nurfüruns.de/anmelden mit dem bisherigen Konto (bei `--ohne-umzug`: Einmal-Code aus Schritt 5). Danach **Konto › Einstellungen ›
+  „Zweiter Faktor für alle“ einschalten** — die Pflicht kommt beim Umzug nicht automatisch mit, solange sie in der Business-App aus ist.
+- Die Oberfläche zeigt nur Privat (kein Schalter Alles · Privat · Business, kein CRM/Markttraktion). Business-Adresse: Kalender zeigt „Belegt“ aus der privaten
+  Instanz (Brücke), HOI ohne Brücken-Befund.
+- Sicherung der privaten Instanz einmal von Hand:
+  `cd /srv/make-os/app && MAKE_OS_BASIS=/srv/make-os/privat MAKE_OS_SICHERUNG_DIENST=privat MAKE_OS_SICHERUNG_PUB=/srv/make-os/sicherung.pub MAKE_OS_SICHERUNG_PASSWORT=/srv/make-os/.sicherung-passwort bash deploy/sicherung.sh`
+  (letzte Zeile `: ok`), danach `crontab -l | grep make-os-privat`.
+- Speicher nachher: `free -m && docker stats --no-stream`.
+
+**Rückweg (die Business-App bleibt jederzeit, wie sie war):**
+- Private Instanz anhalten: in `/srv/make-os/app/.env` die Zeile `COMPOSE_PROFILES=privat` löschen, dann
+  `cd /srv/make-os/app && docker compose stop privat-arbeiter privat && docker compose rm -f privat-arbeiter privat`. NIE `COMPOSE_PROFILES` löschen und die
+  Container weiterlaufen lassen (das nächste Ausrollen mit `--remove-orphans` entfernte sie ohne geordnetes Ende).
+- Brücke aus der Business-App: die Zeilen `MAKE_OS_BRUECKE_KEY`/`MAKE_OS_BRUECKE_ADRESSE` aus der .env, dann `cd /srv/make-os/app && docker compose up -d --no-build app`.
+- Cron: `crontab -e` → Zeile mit `# make-os-privat` löschen. Caddy-Block bleibt harmlos (502 ohne Container) oder fliegt mit dem nächsten Stand raus.
+- Umzug wiederholen (abgebrochen/zweiter Versuch): Ordner `/srv/make-os/privat/daten` sichern und leeren (`sudo mv /srv/make-os/privat/daten /srv/make-os/privat/daten-alt-$(date +%F) && mkdir -m 700 /srv/make-os/privat/daten`),
+  dann Schritt 5. Das Skript löscht nie selbst. Die Business-Daten sind unberührt (nur gelesen); die Sicherung vom Umzugstag liegt in `/srv/make-os/sicherungen`.
+- Nach dem Umzug bleiben die privaten Bestände AUCH in der Business-App (Bereinigen = eigener Schritt `--business-bereinigen`, erst auf Kevins Wort, Etappe 5).
+
+**Offen:**
+- Abholung an den Mac (`deploy/sicherung-abholen.sh`) holt nur `/srv/make-os/sicherungen` — `/srv/make-os/privat/sicherungen` kommt noch nicht mit.
+- `deploy/lage-sammeln.sh` (HOI-Host-Lage) kennt die zweite Instanz nicht (nur Zähler der Business-Daten).
+- Statische Seiten (beim Bauen vorgerendert, z. B. `/anmelden`) tragen das `<html>`-Attribut nicht — dort zeigt die Oberfläche `voll`; `/os/*` ist dynamisch.
+- KI/Telegram/iCloud der privaten Instanz: eigene Schlüssel bei Bedarf von Hand in `/srv/make-os/app/.env.privat` (dann `docker compose up -d --no-build privat`).
+
 ## 23.11.2026 — Übergabe bereinigt: Altbestand-Übernahme und alter Klickdummy entfernt (nur lokal — Branch `uebergabe-bereinigen`, Basis `update-2111`)
 
 Vor der Übergabe des Codes an einen weiteren Entwickler: die letzten persönlichen Inhalte verlassen den aktuellen Code-Stand (geplant seit dem

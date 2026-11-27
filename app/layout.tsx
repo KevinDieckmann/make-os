@@ -19,6 +19,7 @@ const publicSans = localFont({
 import { TasksProvider } from '@/context/TasksContext';
 import { VerlaufWaechter } from '@/components/os/Verlauf';
 import { BauWache } from '@/components/os/BauWache';
+import { instanzArt, INSTANZ_ATTRIBUT } from '@/lib/instanz/art';
 
 export const metadata: Metadata = {
   title: 'make — Life & Business OS',
@@ -38,8 +39,12 @@ export const viewport = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  // Instanz-Art an den Browser (27.11., Etappe 3): die private Instanz läuft im SELBEN Bild wie die Business-App — der beim Bauen
+  // eingesetzte NEXT_PUBLIC-Wert ist dort leer. Der Server kennt `MAKE_OS_INSTANZ`; ohne sie (voll) bleibt das Attribut weg (bit-gleich).
+  const art = instanzArt();
+  const instanz = art === 'voll' ? {} : { [INSTANZ_ATTRIBUT]: art };
   return (
-    <html lang="de" className={`dark ${archivo.variable} ${publicSans.variable}`}>
+    <html lang="de" className={`dark ${archivo.variable} ${publicSans.variable}`} {...instanz}>
       <body className="antialiased bg-zinc-950 text-foreground">
         {/* Sauber zurück, überall: Tiefe je Verlaufseintrag und Scrollposition (components/os/Verlauf.tsx). */}
         <VerlaufWaechter />

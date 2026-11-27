@@ -130,6 +130,80 @@ services:
       - caddy_konfig:/config
     depends_on: [app]
 
+  # ─── Private Instanz „nur für uns“ (27.11., Private App Etappe 3; PRIVAT_APP_PLAN.md, UPDATES.md › „Private App hochbringen“) ───
+  # EIN Bild (make-os:aktuell), zweiter Container mit MAKE_OS_INSTANZ=privat — eigener Datenordner, eigene Geheimnisse, eigener (leerer)
+  # Vault, eigene Grabsteine. Läuft NUR mit dem Profil „privat“ (COMPOSE_PROFILES=privat in der .env, setzt deploy/privat-einrichten.sh
+  # ganz am Ende) — ohne das Profil startet `docker compose up -d` (auch das Ausrollen) genau wie vorher, nur app · arbeiter · caddy.
+  # Ordner: /srv/make-os/privat/{daten,schluessel,grabsteine,vault,sicherungen} (0700, Besitzer make) — NIE derselbe wie die der app.
+  # Speicher (Schätzung 27.11., vor dem Start mit `free -m` + `docker stats --no-stream` prüfen): privat ~300–450 MB echt, Grenze 640 MB
+  # (Node-Heap 448 MB + Puffer; keine Embeddings, kein Reel/whisper), privat-arbeiter ~40 MB, Grenze 96 MB. Summe aller Grenzen
+  # 1280 + 384 + 128 + 640 + 96 = 2528 MB > 1,9 GB des Servers: die Grenzen sind Deckel, kein Verbrauch — der Server sollte vor dem
+  # Start auf ≥ 4 GB (Hetzner „Rescale“, nur RAM/CPU), sonst MAKE_OS_PRIVAT_MEM/MAKE_OS_APP_MEM in der .env enger setzen.
+  privat:
+    <<: [*haertung, *logs]
+    image: make-os:aktuell
+    profiles: ["privat"]
+    restart: unless-stopped
+    mem_limit: ${MAKE_OS_PRIVAT_MEM:-640m}
+    pids_limit: 256
+    stop_grace_period: 60s
+    # Eigene Geheimnisse (MAKE_OS_KEY, SESSION_SECRET, Brücken-Schlüssel …) — nie die .env der app. Schreibt deploy/privat-einrichten.sh
+    # (chmod 600). `required: false`, damit compose ohne die Datei (Business allein) nicht scheitert — braucht Docker Compose ≥ 2.24.
+    env_file:
+      - path: .env.privat
+        required: false
+    environment:
+      PORT: "3000"
+      TZ: Europe/Berlin
+      MAKE_OS_INSTANZ: privat
+      # Für den Start-Riegel gleich gesetzt (lib/instanz/art.ts) — die Oberfläche bekommt die Art über das <html>-Attribut.
+      NEXT_PUBLIC_MAKE_OS_INSTANZ: privat
+      MAKE_OS_START_RIEGEL: streng
+      MAKE_OS_DATEN_SCHLUESSEL_DATEI: /run/make-os-schluessel/daten
+      MAKE_OS_PEPPER_DATEI: /run/make-os-schluessel/pepper
+      MAKE_OS_INTERN: http://localhost:3000
+      # Eigener, anfangs LEERER Vault: die private ZOE startet ohne das Business-Brain (nie /srv/make-os/vault einbinden).
+      MAKE_VAULT_DIR: /vault
+      MAKE_OS_EMBEDDINGS: aus
+      MAKE_OS_GRABSTEINE_DIR: /grabsteine
+      MAKE_OS_BRAIN_INDEX: /brain-index/index/brain-index.sqlite
+      NODE_OPTIONS: --max-old-space-size=448
+    tmpfs:
+      - /brain-index:size=128m,mode=1777,noexec,nosuid,nodev
+    volumes:
+      - ${MAKE_OS_PRIVAT_DATEN:-/srv/make-os/privat/daten}:/app/.data
+      - ${MAKE_OS_PRIVAT_VAULT:-/srv/make-os/privat/vault}:/vault
+      - ${MAKE_OS_PRIVAT_SCHLUESSEL:-/srv/make-os/privat/schluessel}:/run/make-os-schluessel:ro
+      - ${MAKE_OS_PRIVAT_GRABSTEINE:-/srv/make-os/privat/grabsteine}:/grabsteine
+    expose: ["3000"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/anmelden').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  privat-arbeiter:
+    <<: [*haertung, *logs]
+    image: make-os:aktuell
+    profiles: ["privat"]
+    restart: unless-stopped
+    mem_limit: 96m
+    pids_limit: 64
+    read_only: true
+    tmpfs: ["/tmp:size=16m,mode=1777"]
+    command: ["node", "worker.mjs"]
+    # Nur der Dienstschlüssel der PRIVATEN Instanz (eigene Datei, eine Zeile) — keine weiteren Geheimnisse.
+    env_file:
+      - path: .env.privat-arbeiter
+        required: false
+    environment:
+      TZ: Europe/Berlin
+      MAKE_OS_URL: http://privat:3000
+      NODE_OPTIONS: --max-old-space-size=64
+    depends_on:
+      privat:
+        condition: service_healthy
+
 volumes:
   caddy_daten:
   caddy_konfig:

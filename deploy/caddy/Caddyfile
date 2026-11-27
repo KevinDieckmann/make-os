@@ -55,7 +55,38 @@
 		X-Robots-Tag "noindex, nofollow"
 		Cache-Control no-store
 	}
+	# Brücke „Belegt“ (27.11., Private App Etappe 3): läuft nur INNEN über das Docker-Netz (http://privat:3000) — von außen gar nicht.
+	@bruecke path /api/bruecke /api/bruecke/*
+	respond @bruecke 404
 	reverse_proxy app:3000
+}
+
+# ─── nurfüruns.de — die private Instanz (27.11., Private App Etappe 3; UPDATES.md › „Private App hochbringen“) ──────────────────
+# Punycode xn--nurfruns-95a.de = nurfüruns.de. Dieselben Sicherheitsköpfe und dieselbe Vorbau-Marke wie die Business-App, dazu nie
+# indexieren. Die Brücke „Belegt“ fragt die Business-App direkt im Docker-Netz ab — von außen 404. Der Caddy ist mit Aurelia geteilt:
+# prüfen und neu laden NUR mit `--config /etc/caddy-aurelia/Caddyfile` (sonst ist Aurelia weg).
+www.xn--nurfruns-95a.de {
+	redir https://xn--nurfruns-95a.de{uri} permanent
+}
+
+xn--nurfruns-95a.de {
+	@packen not header Accept *text/event-stream*
+	encode @packen zstd gzip
+	request_header -x-middleware-subrequest
+	request_header X-Make-Vorbau "1"
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		?Referrer-Policy strict-origin-when-cross-origin
+		?Permissions-Policy "camera=(self), microphone=(self), geolocation=(), payment=(), usb=()"
+		Cross-Origin-Opener-Policy same-origin
+		X-Robots-Tag "noindex, nofollow"
+		-Server
+		-X-Powered-By
+	}
+	@bruecke path /api/bruecke /api/bruecke/*
+	respond @bruecke 404
+	reverse_proxy privat:3000
 }
 
 # ─── makeinnovation.de + www — die Landingpage der MAKE Innovation GmbH ──────────────────────
