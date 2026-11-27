@@ -16,6 +16,7 @@ import { FAMILIE_WERKZEUG } from '@/lib/make-one/werkzeuge';
 import { Flaeche, Kachel } from '../flaeche/Flaeche';
 import { useFamilie, WOCHENTAGE, type FamilieApi } from './daten';
 import { WirZwei } from './WirZwei';
+import { PaarEinstellungenKarte } from './Paar';
 import { Gespraech } from './Gespraech';
 import { FamilieOrga } from './FamilieOrga';
 import { Auswahl, Klein, Reihe, Wahl } from './teile';
@@ -75,6 +76,8 @@ function Rahmen({ api }: { api: FamilieApi }) {
   return (
     <>
       <Flaeche seite="familie-rahmen">
+      <Kachel id="paar" titel="Paar-Funktionen" breite={3}><PaarEinstellungenKarte api={api} /></Kachel>
+
       <Kachel id="gespraech" titel="Unser Paar-Gespräch" breite={3}>
       <Karte i={0} ton={LEUCHT.beziehung}>
         <Ueberschrift farbe={LEUCHT.beziehung}>Unser Paar-Gespräch</Ueberschrift>

@@ -11,6 +11,7 @@ import { localDay } from '@/lib/zeit';
 import { tageDatumSpiegeln } from './logik';
 import { LISTEN, type Familie, type Liste, type Einstellungen, type Profil, type Vision } from './typen';
 import { visionSetzen, VisionVerboten } from './vision';
+import { PaarFehler, PAAR_GRENZEN, setzePaarEinstellungen } from './paar-schreiben';
 
 export const familieName = (haushalt: string) => `familie--${haushalt}`;
 
@@ -76,6 +77,15 @@ export function wendeFamilieAn(f: Familie, ops: ListenOp[], person: string, jetz
       // Termin im gemeinsamen Kalender (29.09., K5): die UID schreibt NUR der Server (lib/kalender/spiegel-server.ts) —
       // ein Browser mit älterem Stand kann sie weder setzen noch verlieren (sonst bliebe der Termin bei „Absagen“ stehen).
       if (name === 'dates') { if (typeof alt?.kalenderUid === 'string') aus.kalenderUid = alt.kalenderUid; else delete aus.kalenderUid; }
+      // Wertschätzung (27.11., Paar-Funktionen): Text, Warum, Empfänger und Tag ändert nur, wer sie schrieb; „gesehen“ setzt nur die
+      // Empfängerin bzw. der Empfänger — mit Serverzeit, einmal (danach bleibt der erste Zeitpunkt). Warum über der Grenze → 413.
+      if (name === 'wertschaetzungen') {
+        if (alt && alt.von !== person) { for (const k of ['text', 'warum', 'an', 'datum']) { if (k in alt) aus[k] = alt[k]; else delete aus[k]; } }
+        if (typeof aus.warum === 'string' && aus.warum.length > PAAR_GRENZEN.warum) throw new PaarFehler(`Das „Warum“ ist zu lang (höchstens ${PAAR_GRENZEN.warum} Zeichen) — nicht gespeichert.`, 413);
+        if (aus.warum !== undefined && typeof aus.warum !== 'string') delete aus.warum;
+        const gesehen = typeof alt?.gesehenAm === 'string' ? alt.gesehenAm : (aus.an === person && alt && roh.gesehenAm ? jetzt : undefined);
+        if (gesehen) aus.gesehenAm = gesehen; else delete aus.gesehenAm;
+      }
       if (name === 'reparaturen') {
         type Refl = { person: string };
         const eigene = ((roh.reflexionen as Refl[]) ?? []).filter(x => x?.person === person);
@@ -113,6 +123,8 @@ export function setzeFelder(f: Familie, felder: Record<string, unknown>, person:
       // (lib/kalender/spiegel-server.ts) — was der Browser hier mitschickt, bleibt unbeachtet (`...f.einstellungen` oben).
     };
   }
+  // Paar-Funktionen (27.11.): Schalter, eigene Erinnerung, Date-Slot, handyfreies Fenster — Regeln in paar-schreiben.ts (Fehler → PaarFehler).
+  if ('paar' in felder) n.einstellungen = setzePaarEinstellungen(n.einstellungen, felder.paar, person);
   // Profil: jeder pflegt nur sein eigenes.
   if (felder.profil && typeof felder.profil === 'object') {
     const p = felder.profil as Partial<Profil>;

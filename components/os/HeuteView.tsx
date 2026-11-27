@@ -79,6 +79,8 @@ export const HEUTE_STANDARD: Record<HeuteSicht, StandardPlatz[]> = {
     { id: 'erholung', art: 'erholung', breite: 2 },
     { id: 'finanzen-privat', art: 'finanzen-privat', breite: 2 },
     { id: 'familie', art: 'familie', breite: 2 },
+    // Paar (27.11., Stufe 1): Tagesfrage + Wertschätzung — zeichnet nichts, solange nichts ansteht.
+    { id: 'paar', art: 'paar', breite: 2 },
     { id: 'essen', art: 'essen', breite: 2 },
     { id: 'routinen', art: 'routinen', breite: 2 },
   ],
@@ -115,8 +117,8 @@ export function heuteStandardFuer(sicht: HeuteSicht, art: InstanzArt = instanzAr
   const plaetze = basis.map(p => (p.id === 'zoe' ? { ...p, einstellungen: { ...p.einstellungen, inbox: art !== 'privat' } }
     : p.id === 'zeit' ? { ...p, einstellungen: { ...p.einstellungen, space: sicht } } : p));
   if (art !== 'privat') return plaetze;
-  const vorne = plaetze.filter(p => p.id === 'familie');
-  const rest = plaetze.filter(p => p.id !== 'familie');
+  const vorne = plaetze.filter(p => p.id === 'familie' || p.id === 'paar');
+  const rest = plaetze.filter(p => p.id !== 'familie' && p.id !== 'paar');
   const nach = rest.findIndex(p => p.id === 'fokus') + 1;
   return [...rest.slice(0, nach), ...vorne, ...rest.slice(nach)];
 }

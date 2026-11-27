@@ -15,7 +15,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Erklaert } from './ui';
-import { Bell, UserPlus, MessageSquare, AtSign, Clock, AlertTriangle, Layers, Sparkles, Cake, CalendarPlus, CalendarClock, CalendarX, ClipboardCheck, Hourglass, PhoneForwarded, Handshake, Mail, ShieldCheck, Unplug, Moon, ImageIcon, Repeat, FileSignature, type LucideIcon } from 'lucide-react';
+import { Bell, UserPlus, MessageSquare, AtSign, Clock, AlertTriangle, Layers, Sparkles, Cake, CalendarPlus, CalendarClock, CalendarX, ClipboardCheck, Hourglass, PhoneForwarded, Handshake, Mail, ShieldCheck, Unplug, Moon, ImageIcon, Repeat, FileSignature, Heart, type LucideIcon } from 'lucide-react';
 import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
 import { vorZeit, type GespeicherteArt, type AbgeleiteteArt, type Meldung, type MeldungenSicht } from '@/lib/meldungen/regeln';
 import { useTasks } from '@/context/TasksContext';
@@ -149,6 +149,8 @@ const ART: Record<GespeicherteArt | AbgeleiteteArt, { Icon: LucideIcon; label: s
   routine: { Icon: Repeat, label: 'Routine', farbe: C.aktiv },
   // 14.11. (Team-Konten): ein Team-Konto hat etwas an die Inhaber weitergegeben (Start, Liquiplan, Dublette) — Titel ohne Namen.
   team: { Icon: UserPlus, label: 'Team', farbe: C.achtung },
+  // 27.11. (Paar-Funktionen): Wertschätzung, gute Nachricht, Stress-Check, Tagesfrage — Titel ohne Inhalt.
+  familie: { Icon: Heart, label: 'Partnerschaft', farbe: C.aktiv },
 };
 /**
  * Unternehmen › Schild (10.10.): Erinnerungen des Schilds tragen die vorhandene Art „vertrag“ (Rückweg: eine neue Art kennt die alte Glocke nicht) und

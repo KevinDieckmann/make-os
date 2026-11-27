@@ -633,6 +633,36 @@ function FamilieWidget({ titel, i }: WidgetProps) {
   );
 }
 
+// ── Paar: Tagesfrage + Wertschätzung (27.11., Stufe 1 — lib/familie/paar.ts) ──
+// Nur, was heute ansteht: Tagesfrage offen, Wertschätzung angekommen, Erinnerung zur eigenen Zeit, handyfreies Fenster. Ohne Anlass keine Karte.
+// Die Antwort der anderen Person kommt vor der eigenen gar nicht erst an (Server, `paarFuerPerson`) — die Karte nennt nur, dass es sie gibt.
+interface PaarStand {
+  ok?: boolean; person: string; heute: string;
+  familie: { tagesfragen?: { von: string; datum: string; verborgen?: boolean }[]; wertschaetzungen: { von: string; an: string; gesehenAm?: string; archiviertAm?: string }[] };
+  paar?: { aus: string[]; frage: { text: string } | null; erinnern: boolean; handyfrei: { fenster: { von: string; bis: string } | null; jetzt: boolean } | null };
+}
+function PaarWidget({ titel, i }: WidgetProps) {
+  const d = useDaten<PaarStand>('/api/familie', x => ((x as { ok?: boolean }).ok ? (x as PaarStand) : null));
+  if (!d?.paar) return null;
+  const aus = new Set(d.paar.aus);
+  const tf = d.familie.tagesfragen ?? [];
+  const meine = tf.some(a => a.von === d.person && a.datum === d.heute);
+  const wartet = tf.some(a => a.von !== d.person && a.datum === d.heute);
+  const neu = d.familie.wertschaetzungen.filter(w => w.an === d.person && w.von !== d.person && !w.gesehenAm && !w.archiviertAm).length;
+  const zeilen: ReactNode[] = [];
+  if (!aus.has('tagesfrage') && d.paar.frage && !meine) zeilen.push(<Zeile key="tf" links={<span style={{ color: LEUCHT.beziehung }}>?</span>} titel={<span style={{ whiteSpace: 'normal', fontWeight: 500 }}>{d.paar.frage.text}</span>} unter={wartet ? 'Tagesfrage · dein Gegenüber hat schon geantwortet' : 'Tagesfrage'} />);
+  if (!aus.has('wertschaetzung') && neu) zeilen.push(<Zeile key="ws" links={<Punkt farbe={LEUCHT.beziehung} />} titel={neu === 1 ? 'Eine Wertschätzung für dich' : `${neu} Wertschätzungen für dich`} unter="angekommen" />);
+  if (!aus.has('wertschaetzung') && d.paar.erinnern) zeilen.push(<Zeile key="er" links={<Punkt farbe={C.inkLeise} />} titel="Ein Satz Wertschätzung für heute?" />);
+  if (!aus.has('date-slot') && d.paar.handyfrei?.jetzt && d.paar.handyfrei.fenster) zeilen.push(<Zeile key="hf" links={<Punkt farbe={C.inkLeise} />} titel={`Handyfrei bis ${d.paar.handyfrei.fenster.bis}`} />);
+  if (!zeilen.length) return null;
+  return (
+    <Karte i={i}>
+      <Ueberschrift farbe={LEUCHT.beziehung} rechts={<Link href="/os/familie" style={link}>Wir zwei ›</Link>}>{titel ?? 'Wir zwei'}</Ueberschrift>
+      <Liste>{zeilen}</Liste>
+    </Karte>
+  );
+}
+
 // ── Wachstums-Score: entfallen (21.10.) ─────────────────────────────────────
 // Kevin 21.10.: nur noch zwei Scores — Privat-Score und Business-Score stehen oben auf Heute (components/os/scores/BereichScores.tsx). Das Widget
 // `score` gibt es nicht mehr; ein gespeicherter Platz mit dieser Art zeigt nichts (Flaeche.tsx überspringt unbekannte Arten), nichts wird gelöscht.
@@ -926,6 +956,7 @@ export const WIDGETS: Record<string, WidgetDef> = {
   kanal: { art: 'kanal', label: 'Kanal-Leistung', bereich: 'Business', beschreibung: 'Welcher Herkunftskanal warme Leads und SQLs bringt', breite: 2, Komponente: KanalWidget },
   event: { art: 'event', label: `Nächstes Event · ${MARKE_EVENTS}`, bereich: 'Business', beschreibung: 'Das nächste Event unter unserer Marke — Datum, Zusagen, offenes Nachfassen', breite: 2, Komponente: EventWidget },
   familie: { art: 'familie', label: 'Familie & Partnerschaft', bereich: 'Familie', beschreibung: 'Paar-Gespräch, wichtige Tage, wer einen Anruf verdient, Frage der Woche', breite: 2, Komponente: FamilieWidget },
+  paar: { art: 'paar', label: 'Wir zwei', bereich: 'Familie', beschreibung: 'Tagesfrage, angekommene Wertschätzung, Erinnerung, handyfreies Fenster', breite: 2, Komponente: PaarWidget },
   zeit: { art: 'zeit', label: 'Zeit & Fokus', bereich: 'Tag', beschreibung: 'Wo deine Zeit hingeht: heute, 7 Tage, bewusster Fokus und die Bereiche', breite: 2, Komponente: ZeitWidget,
     einstellungen: [
       { k: 'space', label: 'Modus', art: 'wahl', optionen: [{ w: 'privat', label: 'Privat' }, { w: 'business', label: 'Business' }, { w: 'beide', label: 'Privat und Business' }], standard: 'privat' },
@@ -967,6 +998,7 @@ export const KATALOG: KatalogEintrag[] = [
   { art: 'kanal', label: 'Kanal-Leistung', beschreibung: WIDGETS.kanal.beschreibung, bereich: 'Business', breite: 2 },
   { art: 'event', label: WIDGETS.event.label, beschreibung: WIDGETS.event.beschreibung, bereich: 'Business', breite: 2 },
   { art: 'familie', label: 'Familie & Partnerschaft', beschreibung: WIDGETS.familie.beschreibung, bereich: 'Familie', breite: 2 },
+  { art: 'paar', label: 'Wir zwei', beschreibung: WIDGETS.paar.beschreibung, bereich: 'Familie', breite: 2 },
 ];
 export const widgetDef = (art: string): WidgetDef | undefined => WIDGETS[art];
 export type { ReactNode };

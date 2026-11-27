@@ -16,7 +16,7 @@ import type { Einstellungen, Layout, Platz } from './modell';
 
 export type WidgetSicht = 'privat' | 'business' | 'neutral';
 
-const NUR_PRIVAT: ReadonlySet<string> = new Set(['koerper', 'erholung', 'routinen', 'essen', 'finanzen-privat', 'familie', 'score']);
+const NUR_PRIVAT: ReadonlySet<string> = new Set(['koerper', 'erholung', 'routinen', 'essen', 'finanzen-privat', 'familie', 'paar', 'score']);
 const NUR_BUSINESS: ReadonlySet<string> = new Set(['dran', 'kanal', 'event', 'fulfillment', 'prozesse']);
 const INDEX_BEREICH: Readonly<Record<string, Exclude<WidgetSicht, 'neutral'>>> = { privat: 'privat', gesundheit: 'privat', business: 'business', traktion: 'business' };
 
