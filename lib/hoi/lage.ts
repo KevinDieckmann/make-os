@@ -317,7 +317,7 @@ export interface ZugangLage {
    */
   zulieferer?: { aktiv: boolean; altbestand: boolean; uebernommen: boolean };
   /** Start-Riegel (lib/zugang/start-riegel.ts): Modus und Mängel (nur Namen, nie Werte). */
-  riegel?: { modus: 'entwicklung' | 'aus' | 'lokal' | 'scharf' | 'streng'; maengel: { was: string; art: 'fehlt' | 'zu-kurz' | 'gesetzt'; hart: boolean }[] };
+  riegel?: { modus: 'entwicklung' | 'aus' | 'lokal' | 'scharf' | 'streng'; maengel: { was: string; art: 'fehlt' | 'zu-kurz' | 'gesetzt' | 'abweichend'; satz?: string; hart: boolean }[] };
 }
 
 /**
@@ -340,7 +340,7 @@ export function zugangBefunde(z: ZugangLage | undefined, jetzt: string): Befund[
   }
   const r = z.riegel;
   if (r && r.modus !== 'entwicklung' && r.modus !== 'lokal') {
-    const liste = r.maengel.map(m => `${m.was} ${m.art === 'fehlt' ? 'fehlt' : m.art === 'gesetzt' ? 'gesetzt' : 'zu kurz'}`).join(', ');
+    const liste = r.maengel.map(m => `${m.was} ${m.art === 'fehlt' ? 'fehlt' : m.art === 'gesetzt' ? 'gesetzt' : m.art === 'abweichend' ? 'weicht ab' : 'zu kurz'}`).join(', ');
     if (r.modus === 'aus') b.push({ id: 'start-riegel', bereich: 'sicherheit', label: 'Start-Riegel', ampel: 'rot', wert: 'ausgeschaltet', satz: 'MAKE_OS_START_RIEGEL=aus — nur für Sandbox/Prüfbau; auf dieser Instanz die Zeile aus der .env nehmen' });
     else if (r.maengel.length) b.push({ id: 'start-riegel', bereich: 'sicherheit', label: 'Start-Riegel', ampel: 'gelb', wert: `${r.modus}: ${liste}`, satz: 'fehlende oder kurze Geheimnisse setzen (openssl rand -hex 32), dann MAKE_OS_START_RIEGEL=streng (UPDATES.md › „Zugang & Schlüssel härten“)' });
     else if (r.modus === 'scharf') b.push({ id: 'start-riegel', bereich: 'sicherheit', label: 'Start-Riegel', ampel: 'gruen', wert: 'scharf — alle Geheimnisse gesetzt', satz: 'bereit für MAKE_OS_START_RIEGEL=streng (dann bricht auch ein kurzer Schlüssel oder fehlender Pepper den Start ab)' });
