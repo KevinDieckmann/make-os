@@ -61,11 +61,12 @@ function Abschnitt({ id, i, akzent, titel, rechts, children }: { id: string; i: 
   return <Karte i={i} id={id} akzent={akzent} style={{ scrollMarginTop: 90 }}><Ueberschrift farbe={akzent} rechts={rechts}>{titel}</Ueberschrift>{children}</Karte>;
 }
 
-export function SteuernView({ bereich = 'business' }: { bereich?: 'privat' | 'business' } = {}) {
-  const EINHEITEN = einheitenFuer(bereich);
+/** `nurEinheit` (27.11., private App › Unternehmen): zeigt nur diese Einheit (Selbstständigkeit) — Fristen, Schätzung, Rücklage; ohne Filterleiste. */
+export function SteuernView({ bereich = 'business', nurEinheit }: { bereich?: 'privat' | 'business'; nurEinheit?: Einheit } = {}) {
+  const EINHEITEN = nurEinheit ? [nurEinheit] : einheitenFuer(bereich);
   const [d, setD] = useState<Antwort | null>(null);
   const [fehler, setFehler] = useState<string | null>(null);
-  const [filter, setFilter] = useState<'alle' | Einheit>('alle');
+  const [filter, setFilter] = useState<'alle' | Einheit>(nurEinheit ?? 'alle');
   const [alleFristen, setAlleFristen] = useState(false);
   const [alleBelege, setAlleBelege] = useState(false);
   const [meldung, setMeldung] = useState<string | null>(null);
@@ -131,9 +132,9 @@ export function SteuernView({ bereich = 'business' }: { bereich?: 'privat' | 'bu
 
       <Abschnitt id="fristen" i={1} akzent={LEUCHT.achtung} titel="Steuerkalender & Fristen" rechts={<span>{kommend.filter(f => !f.erledigt && f.tage <= 30).length} in den nächsten 30 Tagen</span>}>
         {/* Filter in eigener Zeile, am Handy seitlich scrollbar — sonst ragt er über die Karte. */}
-        <div style={{ overflowX: 'auto', maxWidth: '100%', marginBottom: 6 }}>
+        {!nurEinheit && <div style={{ overflowX: 'auto', maxWidth: '100%', marginBottom: 6 }}>
           <Segmente liste={[{ id: 'alle' as const, label: 'Alle' }, ...EINHEITEN.map(x => ({ id: x, label: EINHEIT_LABEL[x] }))]} aktiv={filter} onWahl={setFilter} />
-        </div>
+        </div>}
         <Liste>
           {sichtbar.map(f => (
             <Zeile key={f.id}

@@ -54,7 +54,7 @@ import { FreigabeKarte } from './FreigabeKarte';
 // wird er gewählt — nie mehr still die Selbstständigkeit. Solange er fehlt, speichert der Entwurf nicht (Hinweis oben, Warnung beim Verlassen).
 type Form = Pick<Angebot, 'kontaktId' | 'firmaId' | 'dealId' | 'mandatId' | 'titel' | 'positionen' | 'einleitung' | 'schluss' | 'gueltigBis' | 'zahlungszielTage' | 'titelVonHand' | 'dealWahl' | 'zahlweise'> & { gesellschaft?: Gesellschaftskennung };
 type VonHand = { titel: boolean; einleitung: boolean; schluss: boolean };
-export interface Vorbelegung { kontaktId?: string | null; firmaId?: string | null; dealId?: string | null }
+export interface Vorbelegung { kontaktId?: string | null; firmaId?: string | null; dealId?: string | null; /** Absender fest vorbelegt (private App › Unternehmen: die Selbstständigkeit). */ gesellschaft?: Gesellschaftskennung }
 export interface Gestellt { angebot: AngebotMitStand; pdf: { id: string; name: string }; mailto: string; hinweise: string[]; dealId?: string; /** Gmail-Entwurf (26.10.): angelegt (Absender) oder der Grund, warum nicht. */ gmail?: { ok: true; von: string; text: string } | { ok: false; text: string } }
 
 const GES_WAHL: WahlEintrag<Gesellschaftskennung>[] = KERN_EINHEITEN.map(e => ({ id: e.id, label: e.label }));
@@ -95,7 +95,7 @@ export function Editor({ api, daten, id, start, vorbelegung, onGespeichert, onGe
     // Absender: Deal (auch der geschlossene beim Folgeauftrag) → zuletzt hier gewählt → die operative Business-Gesellschaft aus dem Register
     // → offen (wählen). Nie fest `kdc` (3.2).
     const dealG = (d ?? vorDeal)?.gesellschaft;
-    const g: Gesellschaftskennung | undefined = istGesellschaft(dealG) ? dealG : istGesellschaft(merk) ? merk : daten.vorgabe ?? undefined;
+    const g: Gesellschaftskennung | undefined = vorbelegung.gesellschaft ? vorbelegung.gesellschaft : istGesellschaft(dealG) ? dealG : istGesellschaft(merk) ? merk : daten.vorgabe ?? undefined;
     const v = g ? mitVorgaben(gesellschaftVon(g)) : null;
     const firma = firmaId ? crm.stand.firmen.find(f => f.id === firmaId) : undefined;
     const ziel = firma?.zahlung?.zielTage ?? k?.zahlung?.zielTage ?? v?.zahlungszielTage ?? ZAHLUNGSZIEL_VORGABE_TAGE;
