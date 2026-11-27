@@ -27,14 +27,20 @@
 import type { LucideIcon } from 'lucide-react';
 import { Home, Briefcase, Wallet, Target, ListChecks, HeartPulse, Users, TrendingUp, Sparkles, Sun, Inbox, CalendarDays, Building2, Workflow, Globe, PackageCheck } from 'lucide-react';
 import { SPACE_FARBE, type SpaceId } from './space-regeln';
+import { einBereich } from '../instanz/art';
 
 export type { SpaceId };
 /** Die Wahl im Kopf — seit 09.10. genau ein Bereich (Privat · Business), nie mehr „alles“. Name bleibt für die Aufrufer. */
 export type SpaceWahl = SpaceId;
-export const SPACE_WAHLEN: readonly SpaceWahl[] = ['privat', 'business'];
-export const istSpaceWahl = (v: unknown): v is SpaceWahl => v === 'privat' || v === 'business';
-/** Ohne Merker (neue Instanz, gelöschter Browser-Speicher, alter Merker „alles“ ohne zuletzt konkreten Space): Business. */
-export const SPACE_VORGABE: SpaceId = 'business';
+// Instanz-Art (27.11., Private App — lib/instanz/art.ts): eine Instanz mit nur EINEM Bereich (`privat` bzw. `business`) hat genau diese eine
+// Wahl — kein Schalter, die Leiste zeigt nur ihre Punkte. `voll` (ohne Variable): beide wie bisher.
+const EIN_BEREICH = einBereich();
+export const SPACE_WAHLEN: readonly SpaceWahl[] = EIN_BEREICH ? [EIN_BEREICH] : ['privat', 'business'];
+export const istSpaceWahl = (v: unknown): v is SpaceWahl => SPACE_WAHLEN.includes(v as SpaceWahl);
+/** Gibt es in dieser Instanz den Schalter Privat · Business? (Nur in `voll`.) */
+export const SPACE_SCHALTER = SPACE_WAHLEN.length > 1;
+/** Ohne Merker (neue Instanz, gelöschter Browser-Speicher, alter Merker „alles“ ohne zuletzt konkreten Space): Business — bzw. der eine Bereich der Instanz. */
+export const SPACE_VORGABE: SpaceId = EIN_BEREICH ?? 'business';
 export interface SpaceEintrag {
   href: string; label: string; icon: LucideIcon;
   /** Muster, die den Space festlegen (aktiverSpaceEintrag, spaceVonAdresse). */
@@ -124,8 +130,29 @@ export const SPACES: Space[] = [
  * Die Leiste eines Space: seine Punkte, dann ZOE (gemeinsam für beide). `nurBusiness`: ohne Punkte `nurVolleMitglieder`; `operativ` (05.11.):
  * zusätzlich ohne Punkte `firmenFinanzen` (Finanzen).
  */
-export const leisteFuer = (id: SpaceWahl, nurBusiness = false, operativ = false): SpaceEintrag[] =>
-  [...spaceVon(id).eintraege.filter(e => !(nurBusiness && e.nurVolleMitglieder) && !(operativ && e.firmenFinanzen)), ZOE_EINTRAG];
+export const leisteFuer = (id: SpaceWahl, nurBusiness = false, operativ = false): SpaceEintrag[] => {
+  if (EIN_BEREICH === 'privat') return PRIVAT_APP_LEISTE;
+  const s = EIN_BEREICH ?? id;
+  return [...spaceVon(s).eintraege.filter(e => !(nurBusiness && e.nurVolleMitglieder) && !(operativ && e.firmenFinanzen)), ZOE_EINTRAG];
+};
+
+/**
+ * Leiste der privaten App (27.11., Kevin: Beziehung und Sport nach vorne; keine Inbox — „iCloud-Mail komplett raus“). Ohne Schalter, ohne Business.
+ * Reihenfolge: Heute · Familie · Gesundheit · Kalender · Aufgaben · Planung (Ziele, Routinen) · Finanzen · Kontakte · Unternehmen · ZOE.
+ * „Unternehmen“ ist der kleine Bereich der Selbstständigkeit (Rechnungen, Angebote, Belege, Eingenommen, Steuern) — Seite folgt in Etappe 4b.
+ */
+export const PRIVAT_APP_LEISTE: SpaceEintrag[] = [
+  { href: '/os?space=privat', label: 'Heute', icon: Sun, passt: [], auch: ['=/os'] },
+  { href: '/os/familie', label: 'Familie', icon: Users, passt: ['/os/familie'] },
+  { href: '/os/gesundheit', label: 'Gesundheit', icon: HeartPulse, passt: ['/os/gesundheit', '/os/sport', '/os/journal', '/os/ernaehrung', '/os/ritual', '/os/energie', '/os/tageslauf'] },
+  { href: '/os/kalender?space=privat', label: 'Kalender', icon: CalendarDays, passt: ['/os/kalender?space=privat'], auch: ['/os/kalender', '/os/planung/woche'] },
+  { href: '/os/aufgaben?space=privat', label: 'Aufgaben', icon: ListChecks, passt: ['/os/aufgaben?space=privat', '/os/aufgaben?bereich=privat'], auch: ['/os/aufgaben'] },
+  { href: '/os/planung/jahr?space=privat', label: 'Planung', icon: Target, zeitId: 'ziele-planung', passt: ['/os/planung?space=privat'], auch: ['/os/planung'] },
+  { href: '/os/finanzen?s=privat', label: 'Finanzen', icon: Wallet, passt: ['/os/finanzen?space=privat', '/os/finanzen?s=privat'], auch: ['/os/finanzen'] },
+  { href: '/os/menschen', label: 'Kontakte', icon: Users, zeitId: 'kontakte', passt: ['/os/menschen'] },
+  { href: '/os/unternehmen-privat', label: 'Unternehmen', icon: Building2, passt: ['/os/unternehmen-privat'] },
+  ZOE_EINTRAG,
+];
 
 /**
  * Team-Freigaben (13.11.): die Leiste eines OPERATIVEN Kontos — nur Heute und die freigegebenen Module (Aufgaben, Planung, Fulfillment, Website, Kontakte & Deals),
@@ -206,6 +233,7 @@ export function wahlAusParameter(suche = ''): SpaceWahl | null {
  * ohnehin um, lib/zugang/privat-seite.ts); vorher gewann die Adresse und öffnete die Leiste PRIVAT.
  */
 export function wahlVon(pfad: string, suche: string, gemerkt: SpaceWahl, nurBusiness = false): SpaceWahl {
+  if (EIN_BEREICH) return EIN_BEREICH;
   if (nurBusiness) return 'business';
   return wahlAusParameter(suche) ?? aktiverSpaceEintrag(pfad, suche).space ?? gemerkt;
 }
@@ -216,6 +244,7 @@ export function wahlVon(pfad: string, suche: string, gemerkt: SpaceWahl, nurBusi
  * Business (der Server liefert ihm unter Privat nichts aus dem Haushalt).
  */
 export function gemerkteWahlAus(merker: string | null | undefined, zuletzt: string | null | undefined, nurBusiness = false): SpaceWahl {
+  if (EIN_BEREICH) return EIN_BEREICH;
   if (nurBusiness) return 'business';
   if (istSpaceWahl(merker)) return merker;
   if (istSpaceWahl(zuletzt)) return zuletzt;

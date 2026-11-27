@@ -17,7 +17,7 @@ import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
 import { useRueckfrage } from './ui';
 import { Search, Timer, Square, Tag } from 'lucide-react';
 import { useSpace } from '@/hooks/useSpace';
-import { SPACE_WAHLEN, spaceVon, wechselZiel, adresseOhneAlles, type SpaceId, type SpaceWahl } from '@/lib/make-one/spaces';
+import { SPACE_WAHLEN, SPACE_SCHALTER, spaceVon, wechselZiel, adresseOhneAlles, type SpaceId, type SpaceWahl } from '@/lib/make-one/spaces';
 import { teile } from '@/lib/zeitmessung/modell';
 import { gemerkterFokus, fokusMerken, fokusAbgleichen, FOKUS_MERKER, FOKUS_EREIGNIS, type LaufenderFokus } from '@/lib/zeitmessung/fokus-laufend';
 import { useTasks } from '@/context/TasksContext';
@@ -209,7 +209,8 @@ export function Kopf() {
       <UpdateHinweis />
       <div className="wachstum-kopf-innen">
         {/* Links der Schalter Privat · Business, dann die Suche ausgeglichen in der Mitte (gibt zuerst nach, flex-shrink 1000), rechts Glocke und Fokus. */}
-        <SpaceSchalter wahl={wahl} setzen={setzen} />
+        {/* Instanz mit nur einem Bereich (27.11., lib/instanz/art.ts): kein Schalter. */}
+        {SPACE_SCHALTER && <SpaceSchalter wahl={wahl} setzen={setzen} />}
         <button onClick={suchen} title="Suchen (⌘K)" aria-label="Suchen" className="wachstum-kopf-suche fassbar" style={{ display: 'flex', alignItems: 'center', gap: 10, flex: '1 1000 520px', minWidth: 150, maxWidth: 960, margin: '0 auto', padding: '9px 14px', minHeight: 44, borderRadius: 12, cursor: 'text', border: '1px solid rgba(255,255,255,.08)', background: 'rgba(255,255,255,.04)', color: C.inkLeise, fontFamily: SCHRIFT.text, fontSize: TYP.bedien, textAlign: 'left' }}>
           <Search size={15} strokeWidth={1.9} style={{ flex: '0 0 auto' }} />
           <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1 }}>{sp.suche}</span>

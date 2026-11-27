@@ -20,6 +20,9 @@ import { crossSiteVerboten } from '@/lib/zugang/cross-site';
 import { sitzungsGeheimnisFehlt } from '@/lib/zugang/start-riegel';
 import { anfrageIntern, zuliefererSchluessel, zuliefererUmgebung, ZULIEFERUNG, ZULIEFERER_AUS_ANTWORT, EINGESCHRAENKT_MIN } from '@/lib/zugang/intern';
 import { sichtAus, sichtFremd, sichtFremdText } from '@/lib/zugang/sicht-bereich';
+import { instanzArt } from '@/lib/instanz/art';
+import { apiInArt } from '@/lib/zugang/routen-register';
+import { seiteInArt } from '@/lib/instanz/routen-arten';
 
 /** Ohne Sitzung erreichbar: die Anmeldung selbst und ihre Schnittstellen. */
 const OFFEN = [/^\/anmelden$/, /^\/api\/konto\/(status|anmelden|einrichten|beitreten)$/];
@@ -202,6 +205,15 @@ export async function middleware(req: NextRequest) {
 
   const pfad = req.nextUrl.pathname;
   const kopf = new Headers(req.headers);
+
+  // Instanz-Art (27.11., Private App — lib/instanz/art.ts): eine Schnittstelle oder Seite, die es in dieser Art nicht gibt (Business in der
+  // privaten App, Privates in der Business-App), antwortet 404 — für jeden Weg, vor jeder Anmeldung. EINE Stelle; die Zuordnung steht im
+  // Routen-Register (`arten`, sonst abgeleitet in lib/instanz/routen-arten.ts). `voll` (ohne Variable): nichts ändert sich.
+  const art = instanzArt();
+  if (art !== 'voll') {
+    if (pfad.startsWith('/api/') && !apiInArt(pfad, art)) return NextResponse.json({ ok: false, error: 'Nicht gefunden', fehler: 'Nicht gefunden' }, { status: 404 });
+    if (pfad.startsWith('/os/') && !seiteInArt(pfad, art)) return NextResponse.rewrite(new URL('/os/_nicht-in-dieser-instanz', req.url), { status: 404 });
+  }
 
   // Sicht Privat · Business (Entscheidung 10.10.: „Business-Themen sind Business-Themen und Privat Privat“): eine Route, die NUR dem anderen
   // Bereich dient (Familie, Gesundheit … bzw. Markttraktion, Business-Index …), antwortet mit `?space=` der Sicht 403 — für jeden Weg, bevor

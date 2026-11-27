@@ -23,6 +23,8 @@
 //                    das Tor der Klasse `haushalt`; später kommt hier die Lizenz-Prüfung je Instanz dazu.
 
 import type { Methode } from './routen-analyse';
+import type { InstanzArt } from '../instanz/art';
+import { artenAusPfad } from '../instanz/routen-arten';
 
 export type BasisKlasse = 'offen' | 'dienst' | 'person' | 'haushalt' | 'inhaber' | 'finanz-privat' | 'finanz-business';
 export type RoutenKlasse = BasisKlasse | `modul:${string}`;
@@ -42,6 +44,12 @@ export interface RoutenEintrag {
    * es für jeden GET, der selbst `updateJson`/`saveJson`/… ruft (Regel: Lesen schreibt nicht, sonst begründet).
    */
   getSchreibt?: string;
+  /**
+   * In welchen Instanz-Arten es die Route gibt (27.11., Private App, lib/instanz/art.ts). Fehlt es, gilt die Ableitung aus Pfad und Klasse
+   * (`artenAusPfad` in lib/instanz/routen-arten.ts: Business-Module/-Präfixe → voll + business, Privat-Präfixe → voll + privat, sonst alle).
+   * Passt die Art nicht, antwortet die Middleware 404.
+   */
+  arten?: readonly InstanzArt[];
 }
 
 /** Welche Tor-Funktionen eine Klasse erfüllen (mindestens eine muss im Rumpf der Methode aufgerufen werden). */
@@ -569,3 +577,36 @@ export const INHALTE_ROUTEN = [
  * stehen, jede Methode dort vorkommen (Wächter tests/team-freigabe.test.ts). Eine neue Route ist für operative Konten automatisch gesperrt.
  */
 export { OPERATIV_ROUTEN, OPERATIV_SEITEN } from './freigabe';
+
+// ─── Instanz-Art je Route (27.11., Private App Etappe 1) ─────────────────────────────────────────────────────────────────────────────
+/** Pfad `/api/a/b` gegen einen Register-Schlüssel (`[id]` = ein Abschnitt, `[...x]` = der Rest). */
+function schluesselPasst(muster: string, teile: string[]): boolean {
+  const m = muster.split('/');
+  for (let i = 0; i < m.length; i++) {
+    const x = m[i];
+    if (x.startsWith('[...') && x.endsWith(']')) return teile.length > i;
+    if (i >= teile.length) return false;
+    if (x.startsWith('[') && x.endsWith(']')) { if (!teile[i]) return false; continue; }
+    if (x !== teile[i]) return false;
+  }
+  return m.length === teile.length;
+}
+/** Der Register-Schlüssel zu einem API-Pfad (`/api/...` oder `a/b`) — feste Abschnitte vor Platzhaltern; oder null. */
+export function registerSchluesselFuer(pfad: string): string | null {
+  const teile = pfad.replace(/^\/?api\//, '').replace(/^\/+|\/+$/g, '').split('/');
+  if (ROUTEN_REGISTER[teile.join('/')]) return teile.join('/');
+  for (const k of Object.keys(ROUTEN_REGISTER)) if (k.includes('[') && schluesselPasst(k, teile)) return k;
+  return null;
+}
+/** Die Arten einer Route (Register-Schlüssel): eigener Eintrag `arten`, sonst abgeleitet aus Pfad und Klassen. */
+export function artenDerRoute(schluessel: string): readonly InstanzArt[] {
+  const e = ROUTEN_REGISTER[schluessel];
+  if (e?.arten) return e.arten;
+  return artenAusPfad(schluessel, e ? Object.values(e.methoden) as string[] : []);
+}
+/** Gibt es den API-Pfad in dieser Art? Unbekannte Pfade nach der Pfad-Regel (die Route selbst antwortet dann 404). */
+export function apiInArt(pfad: string, art: InstanzArt): boolean {
+  if (art === 'voll') return true;
+  const k = registerSchluesselFuer(pfad);
+  return (k ? artenDerRoute(k) : artenAusPfad(pfad)).includes(art);
+}
