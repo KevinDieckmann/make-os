@@ -1,0 +1,92 @@
+# Private App — Plan (27.11.2026)
+
+Kevin 27.11.: „den privaten Bereich von dem kompletten Business-Bereich trennen … Malin und ich eine eigene App für den privaten
+Bereich, mit separatem Eingang … Routinen und Ziele mit dabei, so ein bisschen Vision Board … alle Funktionen 1:1 mit rüber.“
+
+## Entscheidungen (Klickrunden 27.11.)
+| Frage | Entscheidung |
+|---|---|
+| Eingang | **Komplett eigene Instanz** — eigener Container, eigener Datenordner, eigener Datenschlüssel, eigene Sitzungen |
+| Business-App danach | **Nur noch Business** — kein Schalter Alles/Privat/Business, nie Familie, Gesundheit, private Finanzen |
+| Inhalt der privaten App | **Alles Private 1:1:** Heute, Kalender, Aufgaben privat · Ziele, Meilensteine, Routinen, Nordstern, Planung, Fokus, Kompass, Privat-Score · Gesundheit (Sport, Ernährung, WHOOP, Journal), Familie & Partnerschaft, Kontakte (Menschen) · Haushaltsfinanzen, Finanzplanung Privat, Steuern privat · ZOE nur mit privatem Wissen |
+| Brücke Privat → Business | **Nur „Belegt“-Zeiten** (keine Titel, keine Inhalte) über einen eigenen, eng begrenzten Schlüssel |
+| Umzug | **Kopieren → ihr prüft → erst auf euer Wort im Business löschen** (Sicherung bleibt, Rückweg bis dahin offen) |
+| Server | **Gleicher Server, zweiter Container** |
+| Adresse | **Eigene Domain „nur für uns .de“** (Kevin 27.11., bei IONOS gekauft, mit Mail-Paket) — genaue Schreibweise (mit „ü“ als IDN `xn--…` oder „nur-fuer-uns“) vor Etappe 3 im IONOS-Konto ablesen; DNS-A-Eintrag auf den Server setzt Kevin |
+| Vision Board | **Gemeinsam weiter ausbauen** — eigene Runde mit Malin, bevor gebaut wird (Etappe 5) |
+
+## Grundidee
+EIN Code, ZWEI Instanzen. Neue Instanz-Einstellung `MAKE_OS_INSTANZ_ART = voll | business | privat` (ohne Variable `voll` = heute,
+bit-gleich). Sie wirkt an genau EINER Stelle (`lib/instanz/art.ts`) und wird überall darüber gelesen — passt zur Plattform-Regel
+(später auch „nur Markttraktion“ als Art).
+- **Serverseitig, nie nur ausgeblendet:** Routen, die zur Art nicht passen, antworten 404 (Eintrag `arten` je Route im Routen-Register,
+  Wächtertest „Instanz privat bekommt nichts aus Business“ und umgekehrt).
+- **Oberfläche:** Leiste, Heute, Suche, Einstellungen lesen die Art; die private App hat ihre eigene Leiste ohne Schalter.
+- **Takt/Agenten:** nur die Läufe der Art (keine Heads/CRM/Gmail in Privat, kein Gesundheits-/Familien-Takt in Business).
+
+## Was wohin gehört (Bestände)
+- **Rein privat → ziehen ganz um:** Gesundheit (vitals, sport, ernaehrung, gesundheit-*, whoop-*, Körper-Profil, Einwilligungen Art. 9),
+  Familie (`familie--<h>`), Journal, Kompass, Nordstern, Privat-Index, Haushaltsfinanzen (`haushalt-*`, Head of Finance Haushalt),
+  Menschen (privates Kontaktbuch), iCloud-Verbindungen je Person, private Flächen.
+- **Gemischt → werden beim Umzug geteilt** (Regel je Bestand, rein + getestet, „Vorher = Privat-Teil + Business-Teil“):
+  Aufgaben/Projekte/Listen (Space `privat`), Ziele/Meilensteine (wirksamer Bereich), Routinen + Wochenvorlage-Blöcke (Bereich/Art),
+  Zeit & Fokus (`privat:*`-Schlüssel), Finanzplan-Dokument (Privat-Teil `privatTeil` ↔ `businessSicht`), Buchungen/Liquiplan (Ort `privat`),
+  Brain/Vault (Notizen `scope: privat`), Kalender-Bezüge, Meldungen, ZOE-Gespräche/Protokolle, Lese-/Änderungsprotokolle (bleiben als
+  Nachweis in der alten Instanz, die private startet eine eigene Kette).
+- **Rein Business → bleiben:** CRM, Mandate, Gesellschaften, Inbox (Firmenpostfächer), Google, WhatsApp, Business-Index, Angebote …
+- **iCloud-Mail: komplett raus** (Kevin 27.11.) — die private App hat keine Inbox; private Postfächer werden nicht umgezogen.
+- **Schwerpunkt der privaten App** (Kevin 27.11.): **Beziehung** (Familie & Partnerschaft) und **Sport** nach vorne, dazu Privates allgemein.
+  Heute, Leiste und spätere Ausbauten richten sich danach.
+
+## Kleiner Firmenbereich „Unternehmen“ in der privaten App (Kevin 27.11.)
+„Einen kleinen abgetrennten Bereich, dass wir die Selbstständigkeit da für uns verwalten können … nur das Nötigste.“
+Ein Knopf **Unternehmen** in der privaten App, nur für die Selbstständigkeit (Einzelunternehmen, Kennung `kdc`):
+- **Rechnungen schreiben** (bestehender Rechnungsweg inkl. Storno/„bezahlt“, Nummernkreis, PDF)
+- **Angebote erstellen** (bestehendes Angebots-Tool, Absender = die Selbstständigkeit)
+- **Belege** (Beleg-Ablage/-Übernahme wie bisher)
+- **Eingenommen** (Einnahmen je Monat/Jahr aus Rechnungen und Buchungen)
+- **Steuer-Forecast** (Einkommen-/Gewerbesteuer-Vorschau aus dem bestehenden Rechenkern, „Hinweis, keine Steuerberatung“)
+Bewusst NICHT: Markttraktion, Pipeline, Kampagnen, Heads, Business-Index. Kunden nur als schlanke Kundenliste für Rechnung/Angebot.
+Die Runway Privat zählt das Konto der Selbstständigkeit dann wieder mit (es liegt in derselben Instanz).
+**Entschieden (Kevin 27.11.: „Ja, ganz privat“):** die Selbstständigkeit zieht GANZ aus der Business-App — Rechnungen, Angebote, Belege,
+Kunden/Mandate, Konto, Buchungen, Steuern und Finanzplan-Achse `kdc` liegen nur noch in der privaten Instanz. Die Business-App führt nur
+KD Ventures (`kdv`) und MAKE Innovation (`ug`); `BEREICH_JE_EINHEIT` kdc → privat (ersetzt die Umstellung vom 02.11.).
+
+## Brücke „Belegt“
+Die private Instanz bietet genau eine Route `GET /api/bruecke/belegt?von&bis&person` mit eigenem Schlüssel (`MAKE_OS_BRUECKE_KEY`,
+Vorbild HOI/Zulieferer): nur Zeitfenster + Person, nie Titel/Ort/Art. Die Business-Instanz liest sie in `verfuegbarkeitFuer`
+(Kapazität, Buchungsseiten, Planen, freie Zeit) und zeigt „Belegt“. Fällt die Brücke aus: Hinweis + HOI gelb, nie still „frei“.
+
+## Etappen
+0. **Bestandsaufnahme** — jede Datei unter `.data` einer Art zuordnen (rein privat / gemischt + Teilregel / Business), Ergebnis als Tabelle
+   + Wächtertest „jeder Bestand hat eine Art“ (wie das Speicher-Register). Danach die offenen Punkte oben mit euch klären.
+1. **Instanz-Art im Code** — `lib/instanz/art.ts`, Routen-Register mit `arten`, Leiste/Heute/Suche/Einstellungen/Takt je Art, Wächtertests.
+   `voll` bleibt bit-gleich (alle bisherigen Tests grün).
+2. **Umzug-Werkzeug** — Skript `scripts/privat-umzug.mjs`: Trockenlauf mit Zählern (nie Werte), dann Kopie in einen leeren Datenordner der
+   privaten Instanz (neu verschlüsselt mit deren Schlüssel, AAD je Bestand), gemischte Bestände geteilt, Konten von Kevin & Malin
+   übernommen (Passwort-Hash/2FA bleiben). Business-Instanz unverändert. Probe mit Kopie des Altbestands, verlustfrei geprüft.
+3. **Zweiter Container** — compose-Dienst `privat` (+ eigener Arbeiter), eigener Datenordner/Schlüssel/Pepper/Sicherung (age, Generationen),
+   Caddy-Block für die neue Domain, Start-Riegel streng, 2FA-Pflicht. Speicherbedarf vorher messen (Server ist klein).
+4. **Brücke „Belegt“** — Route + Schlüssel + Leser in der Business-Instanz + Tests.
+4b. **Unternehmen (Selbstständigkeit)** — Knopf + schlanke Seite mit fünf Reitern (Rechnungen · Angebote · Belege · Eingenommen · Steuern),
+   nur vorhandene Bausteine, Kundenliste schlank; Wächter: in der privaten Instanz kein CRM/Markttraktion erreichbar.
+5. **Vision Board — Runde mit euch beiden**, dann bauen (Ideen zum Besprechen: Bilder-Wand je Lebensbereich, Kacheln mit Ziel-/Meilenstein-
+   Bezug und Fortschritt, Jahresvision, gemeinsame Rituale/Rückblick).
+6. **Prüfen & Umschalten** — ihr arbeitet eine Woche in der privaten App; auf euer Wort: Business-Instanz auf `business` umstellen und die
+   privaten Bestände dort löschen (vorher Sicherung). Rückweg bis dahin: Art `voll` lassen.
+
+Hochladen wie immer nur auf Kevins ausdrückliches Wort; Business-Live-Daten bleiben bis Etappe 6 unberührt.
+
+## Entscheidungen nach der Bestandsaufnahme (27.11., Klickrunde; Details `PRIVAT_APP_BESTAENDE.md`)
+- **Finanzplan privat:** Gehalt und Darlehen trägt ihr in der privaten App als eigene Zeilen von Hand ein; „Gesamt“ über alle Firmen entfällt.
+  Keine Zahlen-Brücke.
+- **Kunden mit Mandaten auf beiden Seiten:** privat nur Rechnungsdaten (Name, Anschrift, Ansprechpartner, Mandat der Selbstständigkeit) —
+  Verlauf, Deals, Notizen bleiben im Business-CRM.
+- **Kalender:** Business-Termine (Blöcke, Fokus, Make.One, Buchungsseiten) nur noch in Google; alte iCloud-Termine mit Firmenbezug ziehen
+  vorher per Umzug nach Google. iCloud gehört der privaten App.
+- **ZOE:** die private ZOE startet leer; bisherige Gespräche bleiben im Business, Gedächtnis-Sätze ordnet ihr einmal per Klick zu.
+- **Vorgabe ohne Klickrunde (änderbar):** Telegram zunächst nur in der Business-Instanz, ein eigener Bot für die private App später;
+  „Problem oder Idee melden“ in der privaten App geht in ein eigenes Board dort (nichts wandert ins Business).
+- **Aus der Bestandsaufnahme für Etappe 1:** Lücken im Speicher-Register schließen (`privat-index--*`, `gesundheit-index*`, `traktion-index`,
+  `planung-neustart--*`, `finanzchef`, `startflaeche`, `import-kd-finanz-*`, Ordner `bilder-gerichte/`, `dateien/`, `archiv/`, `system/`);
+  Umzug behandelt kdc fest als privat, unabhängig von `NEXT_PUBLIC_MAKE_OS_EINHEITEN` (auf dem Server prüfen, ob die Variable seit 02.11. gesetzt ist).
