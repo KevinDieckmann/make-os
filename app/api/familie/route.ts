@@ -86,7 +86,7 @@ async function paarLage(s: Familie, person: string, personen: string[], heute: s
       const t = await ladeAufgabenSicht(person);
       const ab = new Date(Date.parse(`${heute}T00:00:00Z`) - 3 * 864e5).toISOString();
       const geteilt = new Set((s.guteNachrichten ?? []).filter(g => g.von === person).map(g => g.text));
-      teilen = t.tasks.filter(x => x.status === 'done' && x.assignee === person && (x.completedAt ?? '') >= ab && spaceVonAufgabe(x) === 'privat' && !geteilt.has(x.title))
+      teilen = t.tasks.filter(x => x.status === 'done' && x.assignee === person && (x.completedAt ?? '') >= ab && spaceVonAufgabe(x) === 'privat' && !geteilt.has(x.title) && !geteilt.has(`Erledigt: ${x.title}`))
         .slice(0, 3).map(x => ({ id: x.id, titel: x.title }));
     } catch { teilen = []; }
   }

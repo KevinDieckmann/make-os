@@ -118,8 +118,8 @@ export function GuteNachrichten({ api }: { api: FamilieApi }) {
       <Eingabe leeren label="Was ist dir gut gelungen?" platzhalter="Teilen — auch Kleines zählt" onFertig={teilen} />
       {(d.paar?.teilen ?? []).length > 0 && (
         <div style={{ marginTop: 10, display: 'grid', gap: 6 }}>
-          <Klein>Nur für dich: magst du davon etwas teilen?</Klein>
-          <Reihe>{d.paar!.teilen.map(t => <Knopf key={t.id} leise onClick={() => teilen(t.titel)}>{t.titel}</Knopf>)}</Reihe>
+          <Klein>Nur für dich: Diese Tage hast du erledigt — magst du etwas davon teilen?</Klein>
+          <Reihe>{d.paar!.teilen.map(t => <Knopf key={t.id} leise onClick={() => teilen(`Erledigt: ${t.titel}`)}>„{t.titel}“ teilen</Knopf>)}</Reihe>
         </div>
       )}
       {offen.length > 0 && (
@@ -156,7 +156,7 @@ export function NeuesZuZweit({ api }: { api: FamilieApi }) {
   useEffect(() => {
     if (!an(api, 'neues') || !vorschlag) return;
     let lebt = true;
-    fetch(`/api/kalender/frei?personen=${encodeURIComponent(personen)}&dauer=120&tage=14`, { cache: 'no-store' })
+    fetch(`/api/kalender/frei?personen=${encodeURIComponent(personen)}&dauer=120&tage=14&zeit=freizeit`, { cache: 'no-store' })
       .then(r => r.json()).then(j => { if (!lebt) return; if (j.ok) { setFrei((j.vorschlaege ?? []).slice(0, 3)); setFreiFehler(''); } else { setFrei([]); setFreiFehler('Freie Zeiten gibt es, sobald der Kalender verbunden ist.'); } })
       .catch(() => { if (lebt) { setFrei([]); setFreiFehler('Freie Zeiten gerade nicht erreichbar.'); } });
     return () => { lebt = false; };

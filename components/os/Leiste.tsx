@@ -35,6 +35,7 @@ import { WerkzeugMenue, MenueSymbol } from './werkzeug/menue';
 import { useWerkzeugListen } from './werkzeug/listen';
 import { WerkzeugSpalteZiel, useSpalteBelegt, SPALTE_BREITE } from './werkzeug/spalte';
 import { useCrmQuelle } from './brevo/useCrmQuelle';
+import { instanzArt } from '@/lib/instanz/art';
 
 /** Einstellungen (08.10., vorher „System“): Adresse bleibt /os/system; leuchtet auf allen Seiten, die dort gelistet sind. */
 export const EINSTELLUNGEN: SpaceEintrag = { href: '/os/system', label: 'Einstellungen', icon: Settings, passt: EINSTELLUNGEN_PFADE };
@@ -58,6 +59,8 @@ export function MeldenKnopf({ zu, stil }: { zu: boolean; stil: CSSProperties }) 
 
 /** Die Handy-Leiste unten — höchstens fünf Einträge, kurze Namen (Wächter in tests/aufraeumen-etappe1.test.ts). */
 export const HANDY_LEISTE = ['Heute', 'Inbox', 'Menü', 'ZOE', 'Netzwerken'] as const;
+/** Private Instanz (27.11.): Inbox und Netzwerken gibt es dort nicht (Routen-Arten) — unten stehen Kalender und Familie. */
+export const HANDY_LEISTE_PRIVAT = ['Heute', 'Kalender', 'Menü', 'ZOE', 'Familie'] as const;
 
 /**
  * Handy: „Problem oder Idee melden“ als Zeile unten im Blatt (Menü) — ≥ 44 px hoch. `onWeg` schließt das Blatt,
@@ -161,13 +164,20 @@ export function Leiste() {
   const untenVoll = [
     { art: 'link' as const, href: sp.start, label: 'Heute', icon: Sun, an: pfad === '/os' },
     { art: 'link' as const, href: inboxEintrag.href, label: 'Inbox', icon: Inbox, an: pfad === '/os/inbox' || pfad.startsWith('/os/inbox/') },
-    { art: 'menue' as const, href: '', label: 'Menü', icon: LayoutGrid, an: offen || einstellungenAn || (!!punktAn && !netzwerkenAn && !aufgabenAn && !['Heute', 'Inbox', 'ZOE'].includes(punktAn.label)) },
+    { art: 'menue' as const, href: '', label: 'Menü', icon: LayoutGrid, an: offen || einstellungenAn || (!!punktAn && !netzwerkenAn && !aufgabenAn && !(instanzArt() === 'privat' ? HANDY_LEISTE_PRIVAT as readonly string[] : ['Heute', 'Inbox', 'ZOE']).includes(punktAn.label)) },
     { art: 'link' as const, href: ZOE_EINTRAG.href, label: 'ZOE', icon: ZOE_EINTRAG.icon, an: aktiv.eintrag === ZOE_EINTRAG },
     // Brevo (13.11., Paket B, HANDY_LEISTE_BREVO): Netzwerken läuft in Brevo — der Platz gehört dann den Aufgaben.
     crmBrevo
       ? { art: 'link' as const, href: aufgabenEintrag.href, label: 'Aufgaben', icon: aufgabenEintrag.icon, an: aufgabenAn }
       : { art: 'link' as const, href: WEG.netzwerken(), label: 'Netzwerken', icon: Handshake, an: netzwerkenAn },
   ];
+  // Private Instanz (HANDY_LEISTE_PRIVAT): Inbox → Kalender, Netzwerken → Familie (beide aus der Leiste des Space, nie 404).
+  if (instanzArt() === 'privat') {
+    const kal = leiste(wahl).find(e => e.label === 'Kalender');
+    const fam = leiste(wahl).find(e => e.label === 'Familie');
+    if (kal) untenVoll[1] = { art: 'link' as const, href: kal.href, label: kal.label, icon: kal.icon, an: pfad === '/os/kalender' || pfad.startsWith('/os/kalender/') };
+    if (fam) untenVoll[4] = { art: 'link' as const, href: fam.href, label: fam.label, icon: fam.icon, an: pfad === '/os/familie' || pfad.startsWith('/os/familie/') || pfad.startsWith('/os/menschen') };
+  }
   // Team-Konto: Heute, Menü und bis zu drei freigegebene Module — kein Inbox, ZOE, Netzwerken.
   const unten = team
     ? [untenVoll[0], untenVoll[2], ...leiste('business').filter(e => e.label !== 'Heute').slice(0, 3).map(e => ({ art: 'link' as const, href: e.href, label: e.label, icon: e.icon, an: punktAn?.href === e.href }))]

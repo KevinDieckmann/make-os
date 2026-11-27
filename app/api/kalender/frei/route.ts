@@ -1,5 +1,6 @@
 // ─── Kalender — gemeinsame freie Zeit („Mit … planen“, 29.09., Paket K4) ─────
 // GET ?personen=kevin,malin&dauer=30&tage=14&puffer=0&von=YYYY-MM-DD
+// `zeit=freizeit` sucht abends/am Wochenende statt in der Arbeitszeit, höchstens ein Vorschlag je Tag (Paar „Neues zu zweit“).
 //   → { ok, vorschlaege: [{ start, ende, tag, feiertag? }], von, bis }
 // Nur Zeiten, nie Titel (auch private Termine der anderen Person sind nur „belegt“). Die Rechnung ist die eine
 // Lesefunktion `freieZeitFuer` (lib/kalender/freie-zeit.ts) — dieselbe nutzen Buchungsseite, ZOE und Angebot.
@@ -8,7 +9,7 @@
 import { NextResponse } from 'next/server';
 import { kalenderZugang, KEIN_KALENDER } from '@/lib/kalender/zugang';
 import { personImHaushaltDesInhabers } from '@/lib/zugang/haushalt-inhaber';
-import { freieZeitFuer } from '@/lib/kalender/freie-zeit';
+import { freieZeitFuer, FREIZEIT_FENSTER } from '@/lib/kalender/freie-zeit';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -23,6 +24,6 @@ export async function GET(req: Request) {
   if (!personen.length || personen.length > 4) return NextResponse.json({ ok: false, fehler: 'Für wen? (personen=<Speichername>,… — höchstens 4)' }, { status: 400 });
   for (const p of personen) if (!(await personImHaushaltDesInhabers(p))) return NextResponse.json({ ok: false, fehler: 'Nur Personen des Haushalts.' }, { status: 400 });
   const von = TAG.test(q.get('von') ?? '') ? q.get('von')! : undefined;
-  const r = await freieZeitFuer({ personen, dauerMin: zahl(q.get('dauer'), 10, 480, 30), tage: zahl(q.get('tage'), 1, 60, 14), pufferMin: zahl(q.get('puffer'), 0, 120, 0), ...(von ? { von } : {}) });
+  const r = await freieZeitFuer({ personen, dauerMin: zahl(q.get('dauer'), 10, 480, 30), tage: zahl(q.get('tage'), 1, 60, 14), pufferMin: zahl(q.get('puffer'), 0, 120, 0), ...(von ? { von } : {}), ...(q.get('zeit') === 'freizeit' ? { fenster: FREIZEIT_FENSTER, maxJeTag: 1, rasterMin: 30 } : {}) });
   return NextResponse.json({ ok: true, ...r }, { headers: { 'Cache-Control': 'no-store' } });
 }

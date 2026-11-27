@@ -14,7 +14,7 @@
 import { localDay } from '@/lib/zeit';
 import { tagPlus, wandAus } from './zeit';
 import { verfuegbarkeitFuer, type Verfuegbarkeit } from './verfuegbarkeit';
-import { freieZeiten, fensterSauber, wochentag, ARBEITSZEIT_STANDARD, type Belegung, type FreieZeit, type PersonName, type Zeitspanne } from './verfuegbar';
+import { freieZeiten, fensterSauber, wochentag, ARBEITSZEIT_STANDARD, type Belegung, type Fenster, type FreieZeit, type PersonName, type Zeitspanne } from './verfuegbar';
 import { ladeBuchungBestand } from './buchung-speicher';
 import { buchungenAlsBelegung } from './buchung';
 import { ladeEinstellungen } from './einstellungen';
@@ -74,8 +74,13 @@ export interface FreieZeitAnfrage {
   grenze?: number;
   /** Höchstens so viele Vorschläge je Tag (Gesamtprüfung 12.10.: „drei Termine an drei Tagen“ — sonst füllen die ersten Tage die `grenze`). */
   maxJeTag?: number;
+  /** Eigene Fenster statt der Arbeitszeit (z. B. `FREIZEIT_FENSTER` für Dates) — Termine bleiben belegt, Feiertage zählen dann als frei. */
+  fenster?: Fenster[];
   jetzt?: Date;
 }
+
+/** Freizeit-Fenster für gemeinsame Zeit zu zweit (Paar-Funktion „Neues zu zweit“, 27.11.): werktags abends, am Wochenende ab vormittags. */
+export const FREIZEIT_FENSTER: Fenster[] = [{ tage: [1, 2, 3, 4, 5], von: '18:00', bis: '23:00' }, { tage: [6, 7], von: '10:00', bis: '23:00' }];
 
 /** Freie gemeinsame Zeit der Personen — die eine Lesefunktion. Liefert nur Zeiten (+ Feiertage), nie Titel. */
 export async function freieZeitFuer(a: FreieZeitAnfrage): Promise<{ vorschlaege: FreieZeit[]; von: string; bis: string; feiertage: Record<string, string> }> {
@@ -92,8 +97,10 @@ export async function freieZeitFuer(a: FreieZeitAnfrage): Promise<{ vorschlaege:
   const vorschlaege = freieZeiten({
     personen,
     belegungen: [...je.flatMap(belegungenAus), ...personen.flatMap(p => buchungenAlsBelegung(bestand, p, jetzt.toISOString()))],
-    arbeitszeitJeTag: Object.fromEntries(je.map(v => [v.person, ohneFreie(arbeitszeitAus(v))])),
-    dauerMin: a.dauerMin, von, tage, jetzt, vorlaufMin: a.vorlaufMin ?? 0, pufferMin: a.pufferMin ?? 0, rasterMin: a.rasterMin ?? 15, feiertage, grenze: a.grenze ?? 200,
+    ...(a.fenster
+      ? { arbeitszeiten: Object.fromEntries(personen.map(p => [p, a.fenster!])), feiertage: {} }
+      : { arbeitszeitJeTag: Object.fromEntries(je.map(v => [v.person, ohneFreie(arbeitszeitAus(v))])), feiertage }),
+    dauerMin: a.dauerMin, von, tage, jetzt, vorlaufMin: a.vorlaufMin ?? 0, pufferMin: a.pufferMin ?? 0, rasterMin: a.rasterMin ?? 15, grenze: a.grenze ?? 200,
     ...(a.maxJeTag !== undefined ? { maxJeTag: a.maxJeTag } : {}),
   });
   return { vorschlaege, von, bis, feiertage };
