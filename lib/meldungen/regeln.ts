@@ -40,9 +40,9 @@ export const GELESEN_IDS_MAX = 2000;
 
 export const PERSON_OK = /^[a-z0-9-]{1,40}$/;
 const BEZUG_ID_OK = /^[A-Za-z0-9_-]{1,80}$/;
-const BEZUG_ARTEN: readonly unknown[] = ['aufgabe', 'buchung', 'buchung-termin', 'buchung-bestaetigung', 'netzwerken', 'kunden-link', 'prozess', 'team'];
+const BEZUG_ARTEN: readonly unknown[] = ['aufgabe', 'buchung', 'buchung-termin', 'buchung-bestaetigung', 'netzwerken', 'kunden-link', 'prozess', 'team', 'familie'];
 export const MELDUNG_ID_OK = /^[A-Za-z0-9:_.-]{1,160}$/;
-export const ARTEN: readonly MeldungArt[] = ['zuweisung', 'kommentar', 'erwaehnung', 'faellig', 'ueberfaellig', 'zoe', 'buchung', 'kalender', 'netzwerken', 'sicherheit', 'vertrag', 'postfach', 'verbindung', 'agenten', 'medien', 'gesundheit', 'produkte', 'prozess', 'angebot', 'team'];
+export const ARTEN: readonly MeldungArt[] = ['zuweisung', 'kommentar', 'erwaehnung', 'faellig', 'ueberfaellig', 'zoe', 'buchung', 'kalender', 'netzwerken', 'sicherheit', 'vertrag', 'postfach', 'verbindung', 'agenten', 'medien', 'gesundheit', 'produkte', 'prozess', 'angebot', 'team', 'familie'];
 
 /** Gespeicherte Arten: die fünf der Schnittstelle + die Sammelmeldung der Grenze. */
 export type GespeicherteArt = MeldungArt | 'sammel';
@@ -404,7 +404,7 @@ export function istBusinessMeldung(m: Pick<Meldung, 'art' | 'bezug' | 'business'
  */
 export function meldungBereich(m: Pick<Meldung, 'art' | 'bezug' | 'business'>, bereichVonAufgabe: (id: string) => 'privat' | 'business' | null = () => null): 'privat' | 'business' | null {
   if (istBusinessMeldung(m, bereichVonAufgabe)) return 'business';
-  if (m.art === 'gesundheit') return 'privat';
+  if (m.art === 'gesundheit' || m.art === 'familie') return 'privat';
   if (m.bezug?.art === 'aufgabe' && bereichVonAufgabe(m.bezug.id) === 'privat') return 'privat';
   return null;
 }

@@ -18,11 +18,13 @@
 //     Seite, aus der die Frage stammt — bleiben ohne Namen, unten). Das Feld `traeume` im Profil fällt mit dem Profil weg; soll es
 //     ohne Namen bleiben, käme es als Vision-Traum ohne Person dorthin (eine Zeile hier).
 //   · Vision: `visionOhnePerson` (Ziele ohne `von`, Träume ohne Person).
+//   · Paar-Funktionen (27.11.): eigene Tagesfrage-Antworten, Stress-Checks und Fairness-Einschätzungen fallen WEG (sie beschreiben nur die
+//     Person selbst); gute Nachrichten bleiben ohne Namen (`von`, `nachgefragtVon` leer); die eigene Erinnerungszeit fällt aus den Einstellungen.
 // Werte „beide“, „system“ und andere Personen bleiben, wie sie sind. Ergebnis: neuer Bestand + Änderungen fürs Protokoll (nur Liste,
 // Kennung, Feldnamen — nie Werte) + Anzahl.
 
 import type { Aenderung } from '@/lib/store/aenderungsprotokoll';
-import { LISTEN, type Familie } from './typen';
+import { LISTEN, PAAR_LISTEN, type Familie } from './typen';
 import { visionOhnePerson } from './vision';
 
 type Obj = Record<string, unknown>;
@@ -80,6 +82,30 @@ export function familieOhnePerson(f: Familie, speicher: string): FamilieTilgung 
       raus.push(x);
     }
     if (geaendert) (neu as Record<string, unknown>)[liste] = raus;
+  }
+
+  // Paar-Funktionen (27.11.).
+  for (const liste of PAAR_LISTEN) {
+    const alt = (Array.isArray(f[liste]) ? f[liste] : null) as unknown as Obj[] | null;
+    if (!alt) continue;
+    let geaendert = false;
+    const raus: Obj[] = [];
+    for (const e of alt) {
+      if (liste !== 'guteNachrichten' && e.von === speicher) { geaendert = true; anzahl++; aenderungen.push({ liste, op: 'geloescht', id: String(e.id) }); continue; }
+      const felder: string[] = [];
+      let x: Obj = e;
+      for (const feld of ['von', 'nachgefragtVon']) if (e[feld] === speicher) { if (x === e) x = { ...e }; x[feld] = ''; felder.push(feld); }
+      if (felder.length) { geaendert = true; anzahl++; aenderungen.push({ liste, op: 'geaendert', id: String(e.id), felder }); }
+      raus.push(x);
+    }
+    if (geaendert) (neu as Record<string, unknown>)[liste] = raus;
+  }
+  const erinnerung = f.einstellungen?.paar?.erinnerung;
+  if (erinnerung && speicher in erinnerung) {
+    const { [speicher]: _weg, ...rest } = erinnerung;
+    neu.einstellungen = { ...f.einstellungen, paar: { ...f.einstellungen.paar, erinnerung: rest } };
+    anzahl++;
+    aenderungen.push({ liste: 'einstellungen', op: 'geaendert', id: 'paar', felder: ['erinnerung'] });
   }
 
   // Profil: beschreibt nur die Person — fällt weg.

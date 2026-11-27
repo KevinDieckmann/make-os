@@ -23,6 +23,21 @@ export interface Einstellungen {
   ausnahmeBis: string | null;
   /** Paar-Gespräche im gemeinsamen iCloud-Kalender: Datum → Termin-Uid (26.09.). */
   kalenderTermine?: Record<string, string>;
+  /** Paar-Funktionen „Stufe 1“ (27.11., optional — fehlt im Altbestand: alle an, ohne Erinnerung/Slot). Regeln: lib/familie/paar.ts. */
+  paar?: PaarEinstellungen;
+}
+
+/** Die sieben Paar-Funktionen (Stufe 1) — jede einzeln ausschaltbar (Einstellung des Haushalts). */
+export type PaarFunktion = 'tagesfrage' | 'wertschaetzung' | 'gute-nachrichten' | 'neues' | 'date-slot' | 'stress' | 'fairness';
+export interface PaarEinstellungen {
+  /** Ausgeschaltete Funktionen; fehlt = alle an. */
+  aus?: PaarFunktion[];
+  /** Wertschätzungs-Erinnerung je Person („HH:MM“) — jede Person setzt nur ihre eigene. */
+  erinnerung?: Record<string, string>;
+  /** Fester Date-Slot: 1× (erster) oder 2× (erster und dritter) Wochentag im Monat. */
+  dateSlot?: { proMonat: 1 | 2; wochentag: number; uhrzeit: string } | null;
+  /** Handyfreies Fenster am Abend („HH:MM“–„HH:MM“). */
+  handyfrei?: { von: string; bis: string } | null;
 }
 
 export interface Gespraech extends Basis {
@@ -34,7 +49,20 @@ export interface Gespraech extends Basis {
 }
 export interface Thema extends Basis { titel: string; art: 'loesbar' | 'dauerhaft' | 'unklar'; status: 'offen' | 'besprochen' | 'vereinbart' | 'geparkt'; hut: 'privat' | 'business' }
 export interface Vereinbarung extends Basis { text: string; wer: string; faellig: string | null; status: 'offen' | 'erledigt' | 'verworfen'; taskId?: string }
-export interface Wertschaetzung extends Basis { an: string; text: string; datum: string }
+/**
+ * Wertschätzung. Seit 27.11. (Paar-Funktion „Wertschätzung, die ankommt“, optional): `warum` = „warum es mir wichtig war“, `gesehenAm` setzt NUR
+ * der Server, wenn die Empfängerin (`an`) „gesehen“ antippt. Text/Warum ändert nur die Anlegerin.
+ */
+export interface Wertschaetzung extends Basis { an: string; text: string; datum: string; warum?: string; gesehenAm?: string }
+
+/** Tagesfrage (27.11.): eine Antwort je Person und Tag. Die Antwort der anderen sieht man erst nach der eigenen (Server, `paarFuerPerson`). */
+export interface TagesAntwort extends Basis { datum: string; frageId: string; antwort: string }
+/** Gute Nachricht (27.11.): eigener Erfolg; die andere Person kann „nachgefragt“ antippen (Server setzt Zeit + Person). */
+export interface GuteNachricht extends Basis { datum: string; text: string; nachgefragtAm?: string; nachgefragtVon?: string }
+/** Stress-Check (27.11.): Belastung + Wunsch. „nur ich“ = nicht geteilt. `rueckmeldung` gibt NUR die Anlegerin („unterstützt gefühlt?“). */
+export interface StressCheck extends Basis { datum: string; belastung: 1 | 2 | 3; wunsch: 'zuhoeren' | 'helfen' | 'raum'; notiz?: string; rueckmeldung?: 'ja' | 'teils' | 'nein'; rueckmeldungAm?: string }
+/** Fairness-Einschätzung (27.11.): eine je Person und Monat, 1–5; die der anderen erst nach der eigenen. */
+export interface FairnessEinschaetzung extends Basis { monat: string; wert: 1 | 2 | 3 | 4 | 5; notiz?: string }
 export interface Ritualtag { datum: string; erledigt: string[] }   // Ritual-Kennungen, gemeinsam
 export interface DateIdee extends Basis { titel: string; tags: string[]; aufwand: 1 | 2 | 3; kosten: 0 | 1 | 2 | 3; dauer: 'abend' | 'halbtag' | 'tag' | 'wochenende'; neu: boolean }
 export interface Date extends Basis { titel: string; ideeId: string | null; datum: string; planer: string; status: 'geplant' | 'stattgefunden' | 'abgesagt'; neuesErlebnis: boolean; nachklang: { von: string; text: string }[]; /** Termin im gemeinsamen iCloud-Kalender (26.09.). */ kalenderUid?: string }
@@ -72,7 +100,13 @@ export interface Familie {
   ideen: DateIdee[]; dates: Date[];
   lovemap: LoveMapAntwort[]; wuensche: Wunsch[]; profile: Profil[]; reparaturen: Reparatur[];
   visionen: Vision[]; tage: WichtigerTag[]; karten: Karte[]; menschen: Mensch[];
+  /** Paar-Funktionen „Stufe 1“ (27.11., optional — fehlt im Altbestand). Geschrieben NUR über `wendePaarAn` (lib/familie/paar.ts, mit Stand). */
+  tagesfragen?: TagesAntwort[]; guteNachrichten?: GuteNachricht[]; stresschecks?: StressCheck[]; fairness?: FairnessEinschaetzung[];
 }
+
+/** Listen der Paar-Funktionen — eigener Schreibweg mit Stand (409), Grenzen (413) und Reveal. */
+export const PAAR_LISTEN = ['tagesfragen', 'guteNachrichten', 'stresschecks', 'fairness'] as const;
+export type PaarListe = typeof PAAR_LISTEN[number];
 
 /** Listen mit Kennung — zu zweit einzeln änderbar. */
 export const LISTEN = ['gespraeche', 'themen', 'vereinbarungen', 'wertschaetzungen', 'rituale', 'ideen', 'dates', 'lovemap', 'wuensche', 'reparaturen', 'tage', 'karten', 'menschen'] as const;

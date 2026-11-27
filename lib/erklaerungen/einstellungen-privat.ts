@@ -5,6 +5,50 @@
 import type { EinstellungsText } from './typen';
 
 export const EINSTELLUNGEN_PRIVAT = {
+  // ── Familie & Partnerschaft · Paar-Funktionen (27.11.) — Einstellung des Haushalts, gilt für beide ─────────────────────────────
+  'familie.paar.tagesfrage': {
+    was: 'Jeden Tag eine Frage — erst leicht, mit der Zeit persönlicher. Die Antwort deines Gegenübers siehst du erst, wenn du selbst geantwortet hast.',
+    beispiel: 'Heute lautet die Frage „Was hat dich heute zum Lachen gebracht?“. Du schreibst zwei Sätze; danach erscheint die Antwort deines Gegenübers darunter. Lasst ihr einen Tag aus, passiert nichts — es gibt keine Serie.',
+    an: 'Die Frage steht in „Wir zwei“ und auf „Heute“; dein Gegenüber bekommt einen Hinweis, wenn deine Antwort wartet.',
+    aus: 'Keine Tagesfrage mehr. Alte Antworten bleiben gespeichert.',
+  },
+  'familie.paar.wertschaetzung': {
+    was: 'Ein Satz: was dein Gegenüber getan hat und warum es dir wichtig war. Er wird zugestellt, und du siehst, wann er gelesen wurde. Eine selbst gewählte Uhrzeit erinnert dich.',
+    beispiel: 'Du schreibst „Du hast heute das Essen vorbereitet — das hat mir den Abend gerettet.“ In der Glocke deines Gegenübers erscheint „Eine Wertschätzung für dich“, danach steht bei dir „gesehen“.',
+    an: 'Zwei Felder (was · warum), Zustellung mit „gesehen“, Sammlung zum Nachlesen, Erinnerung zur eigenen Uhrzeit.',
+    aus: 'Das einfache Feld von früher bleibt; keine Zustellung, keine Erinnerung.',
+  },
+  'familie.paar.gute-nachrichten': {
+    was: 'Teile, was dir gut gelungen ist. Dein Gegenüber bekommt den Anstoß nachzufragen: wann, wie, was war das Beste daran?',
+    beispiel: 'Du hast eine Prüfung bestanden und teilst „Bestanden!“. In der Glocke deines Gegenübers steht „Eine gute Nachricht — frag nach“; tippt es auf „Nachgefragt“, siehst du das.',
+    an: 'Der Strom steht in „Wir zwei“. Erledigst du private Aufgaben, fragt nur dich die App, ob du sie teilen magst — nie automatisch.',
+    aus: 'Kein Strom, keine Vorschläge. Alte Nachrichten bleiben gespeichert.',
+  },
+  'familie.paar.neues': {
+    was: 'Eine gemeinsame Wunschliste für Dinge, die ihr zum ersten Mal zusammen machen wollt — mit einem Vorschlag der Woche, Zufall und freien Zeiten aus euren Kalendern.',
+    beispiel: 'Auf der Liste steht „Töpferkurs“. Diese Woche schlägt die App ihn vor und zeigt Samstag 14 Uhr als freie Zeit für euch beide. Erst dein Klick legt das Date an.',
+    an: 'Wunschliste, Wochenvorschlag und freie Zeiten erscheinen in „Wir zwei“.',
+    aus: 'Die Karte verschwindet. Ideen und Dates bleiben.',
+  },
+  'familie.paar.date-slot': {
+    was: 'Ein fester Rhythmus für Dates (ein- oder zweimal im Monat), eure Rituale und ein handyfreies Fenster am Abend.',
+    beispiel: 'Ihr legt „jeden ersten Freitag, 19 Uhr“ fest. Die App zeigt die nächsten Termine; ein Klick plant das Date. Zwischen 20 und 21 Uhr erinnert „Heute“ an das handyfreie Fenster.',
+    an: 'Slots, Rituale und das handyfreie Fenster erscheinen in „Wir zwei“ und auf „Heute“.',
+    aus: 'Keine Slots, kein Fenster. Dates und Rituale bleiben.',
+  },
+  'familie.paar.stress': {
+    was: 'Ein Tipp: wie viel gerade los ist und was dir guttut — zuhören, helfen oder Raum lassen. Später fragt die App dich, ob du dich unterstützt gefühlt hast.',
+    beispiel: 'Du tippst „ziemlich viel“ und „zuhören“. Dein Gegenüber sieht das und weiß, dass heute kein Lösungsvorschlag gefragt ist. Am nächsten Tag fragt die App dich: „Hast du dich unterstützt gefühlt?“.',
+    an: 'Der Check steht in „Wir zwei“. Was du nicht teilst, sieht nur du.',
+    aus: 'Kein Stress-Check. Alte Einträge bleiben gespeichert.',
+    daten: 'Es gehen keine Gesundheitswerte hinein und nichts an die KI.',
+  },
+  'familie.paar.fairness': {
+    was: 'Jede Haushaltsaufgabe hat EINE Verantwortliche bzw. einen Verantwortlichen. Ein Bild zeigt die Verteilung; einmal im Monat schätzt ihr beide ein, wie fair es sich anfühlt.',
+    beispiel: 'Das Bild zeigt 9 Karten bei dir, 6 bei deinem Gegenüber. Du gibst „eher fair“ an; die Einschätzung deines Gegenübers siehst du erst nach deiner eigenen.',
+    an: 'Bild und Monatsfrage erscheinen in „Wir zwei“.',
+    aus: 'Keine Monatsfrage. Die Aufgabenkarten bleiben.',
+  },
   // ── Gesundheit ─────────────────────────────────────────────────────────────────────────────────────────────────────────
   'gesundheit.module': {
     was: 'Eigene Tagebücher, die nur du ein- oder ausschaltest. Aus: Es wird nichts angezeigt oder abgefragt, es entsteht keine Index-Kennzahl, und andere sehen nichts. Bereits gespeicherte Einträge bleiben.',

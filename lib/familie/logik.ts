@@ -5,7 +5,8 @@
 // tägliche Rituale, Neues, Wertschätzung, Reparatur, Grenzen, Mental Load,
 // wichtige Tage).
 
-import { LISTEN, type Familie, type WichtigerTag, type Mensch, type Gespraech, type Einstellungen } from './typen';
+import { paarFuerPerson } from './paar';
+import { LISTEN, PAAR_LISTEN, type Familie, type WichtigerTag, type Mensch, type Gespraech, type Einstellungen } from './typen';
 import { alsTagesSchluessel } from '@/lib/kalender/geburtstag';
 
 const tag = (d: Date) => d.toISOString().slice(0, 10);
@@ -150,7 +151,10 @@ export function familieFuerPerson(f: Familie, person: string): Familie {
   const s = { ...f } as Familie & Record<string, unknown>;
   for (const l of LISTEN) (s as Record<string, unknown>)[l] = sichtFuer(((f[l] ?? []) as unknown as { von: string; sichtbarkeit?: string }[]), person);
   s.reparaturen = s.reparaturen.map(r => ({ ...r, reflexionen: r.reflexionen.filter(x => x.person === person || x.geteilt) }));
-  return s;
+  // Paar-Funktionen (27.11.): „nur ich“ (ungeteilte Stress-Checks) wie oben, dann der Reveal — fremde Tagesfrage-/Fairness-Antworten
+  // erst nach der eigenen (lib/familie/paar.ts `paarFuerPerson`). Fehlt eine Liste (Altbestand), bleibt sie weg.
+  for (const l of PAAR_LISTEN) if (f[l]) (s as Record<string, unknown>)[l] = sichtFuer(f[l] as unknown as { von: string; sichtbarkeit?: string }[], person);
+  return paarFuerPerson(s, person);
 }
 
 const kurzText = (t: unknown, n: number) => { const e = String(t ?? '').replace(/\s+/g, ' ').trim(); return e.length > n ? `${e.slice(0, n - 1)}…` : e; };
