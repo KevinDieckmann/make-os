@@ -33,6 +33,25 @@ export const NEU_ART_NAME: Record<NeuArt, string> = { neu: 'Neu', besser: 'Besse
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
   {
+    id: 'u-2026-11-27',
+    datum: '2026-11-27',
+    titel: 'Eigene private App und Funktionen für euch als Paar',
+    kurz: 'Das Private bekommt eine eigene App unter eigener Adresse: Gesundheit, Familie, Haushalt und die Selbstständigkeit liegen dort getrennt vom Business. Neu unter Familie sind Funktionen für euch als Paar — jede lässt sich einzeln abschalten.',
+    kurzBusiness: 'Die App ist für eine Trennung vorbereitet: Privates kann in eine eigene Instanz umziehen. Termine von dort erscheinen hier nur als „Belegt“.',
+    abschnitte: [
+      { art: 'neu', punkte: [
+        { text: 'Eine eigene private App: eigene Adresse, eigener Datenordner, eigene Schlüssel. Gesundheit, Familie, Haushalt und Sport liegen nur dort.', bereich: 'privat' },
+        { text: 'Bereich „Unternehmen“ in der privaten App: Rechnungen, Angebote, Belege, Einnahmen und Steuern der Selbstständigkeit — nur das Nötigste.', bereich: 'privat' },
+        { text: 'Für euch als Paar unter Familie: Tagesfrage, Wertschätzung, gute Nachrichten teilen, Neues zu zweit, Date-Slot und Rituale, Stress-Check und „Wer trägt was“. Die Antwort auf die Tagesfrage seht ihr erst nach der eigenen.', bereich: 'privat', weg: WEG.familie('wir') },
+        { text: 'Paar-Funktionen einzeln an- und abschalten unter Familie › Rahmen.', bereich: 'privat', weg: WEG.familie('rahmen') },
+        { text: 'Belegte Zeiten aus der privaten App blockieren Buchungsseiten und die Suche nach freien Zeiten — ohne Titel, nur „Belegt“.', bereich: 'business' },
+      ] },
+      { art: 'besser', punkte: [
+        { text: 'Antwortet die private App nicht, gilt eine Zeit nie als frei — Buchungsseiten zeigen dann vorsichtshalber keine Plätze.', bereich: 'business' },
+      ] },
+    ],
+  },
+  {
     id: 'u-2026-11-22',
     datum: '2026-11-22',
     titel: 'Website-Vorschau: das Haus mit Räumen und Menschen',

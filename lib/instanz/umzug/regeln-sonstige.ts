@@ -150,3 +150,20 @@ export const flaeche: Regel = {
   },
   eintraege: w => recordEintraege(w, ['seiten']),
 };
+
+// ── Head-Einstellungen (Fund Update-Probe 27.11.): Abschnitte der Privat-Heads je Person (`personen`, kann Gesundheitsangaben tragen — Art. 9)
+//    ziehen in die private Instanz; Business-Heads (`heads`, Not-Aus) bleiben. ──
+export const agentenEinstellung: Regel = {
+  id: 'agenten-einstellung',
+  teilen(roh): Teilung {
+    if (!istObj(roh)) return { business: roh };
+    const { personen, ...rest } = roh as Record<string, unknown>;
+    const hatPrivat = istObj(personen) && Object.keys(personen).length > 0;
+    return {
+      business: rest,
+      ...(hatPrivat ? { privat: { heads: {}, personen } } : {}),
+      zahlen: { privatePersonen: hatPrivat ? Object.keys(personen as object).length : 0 },
+    };
+  },
+  eintraege: w => (istObj(w) ? [...Object.keys(istObj(w.heads) ? w.heads : {}).map(k => `head:${k}`), ...Object.keys(istObj(w.personen) ? w.personen : {}).map(k => `person:${k}`)] : w === undefined ? [] : ['*']),
+};

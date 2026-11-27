@@ -15,17 +15,17 @@ const ZEILEN: Zeile[] = [
   [/^datenschutz-/, 'system', 'je Instanz eigene Einrichtung'],
   [/^absichten--/, 'system', 'muss vor dem Umzug abgeschlossen sein'],
   [/^(whoop-oauth-zustand|google-oauth-zustand|oauth-states|calendar-cache|kalender-sicherung|telegram|performance|dashboard|startflaeche)$/, 'system', 'flüchtig bzw. je Instanz neu'],
-  [/^(fokus-laufend|arbeitsmodus|onboarding|performance)(--.*)?$/, 'system', 'flüchtig bzw. je Instanz neu'],
+  [/^(fokus-laufend|arbeitsmodus|onboarding|performance|heute-top3)(--.*)?$/, 'system', 'flüchtig bzw. je Instanz neu'],
   [/^brain-/, 'system', 'abgeleitet bzw. Einstellung je Instanz'],
   [/^(agent-log|agents-config|client-fehler|nutzung|anwesenheit|arbeitsplatz|labels|ordnung|filter|spaces|willkommen|tagesstart|bauzeit|fokus-regler|demo-instanz|anfragen-ergebnis|umgezogen)$/, 'system', 'Riegel, Einstellungen, Zähler'],
   [/^hoi-/, 'system', 'Lagebild je Instanz'],
   [/^apple-mail-cache$/, 'weg', 'private Mac-Mail (iCloud-Mail kommt nicht mit)'],
 
   // ── Rein privat ──
-  [/^(vitals|sport|journal|health-log|haut|streak|tageslauf|gesundheitszeit)(--.*)?$/, 'privat', 'persönlich'],
+  [/^(vitals|sport|journal|health-log|haut|streak|tageslauf|gesundheitszeit|erholung)(--.*)?$/, 'privat', 'persönlich (Erholung = Gesundheit, Art. 9)'],
   [/^gesundheit-/, 'privat', 'Gesundheit (Art. 9)'],
   [/^(ernaehrung|ernaehrung-vorschlag|kompass|grundlage|apple-reminders-cache|apple-contacts-cache)$/, 'privat', 'privat'],
-  [/^(whoop-verbindung|whoop-stand|familie|nordstern|privat-index|icloud-verbindung|haushalt-chef)--/, 'privat', 'privat'],
+  [/^(whoop-verbindung|whoop-stand|familie|nordstern|privat-index|privat-score|routinen-person|icloud-verbindung|haushalt-chef)--/, 'privat', 'privat'],
   [/^kalender-icloud(--.*)?$/, 'privat', 'iCloud gehört der privaten Instanz'],
   [/^haushalt-[a-z]+--/, 'privat', 'Haushaltsfinanzen'],
   [/^import-kd-finanz-/, 'privat', 'Import-Kopie der Selbstständigkeit'],
@@ -56,6 +56,7 @@ const ZEILEN: Zeile[] = [
   [/^(postfaecher|postfach-zugang|imap-stand|imap-text)--/, 'gemischt', 'private Postfächer fallen weg', 'postfach'],
   [/^meldungen--/, 'gemischt', 'Meldungen nach Ziel', 'meldungen'],
   [/^flaeche(--.*)?$/, 'gemischt', 'Layouts je Seite', 'flaeche'],
+  [/^agenten-einstellung--/, 'gemischt', 'Privat-Heads je Person privat, Business-Heads bleiben', 'agenten-einstellung'],
   [/^(zoe-|jarvis-)/, 'business', 'die private ZOE startet leer (Gespräche, Gedächtnis, Stapel bleiben im Business)'],
   [/^planung-neustart--/, 'business', 'Archiv-Läufe „Neu anfangen“ bleiben als Nachweis im Business'],
 ];

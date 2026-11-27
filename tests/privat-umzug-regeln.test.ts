@@ -126,3 +126,28 @@ describe('Privat-Umzug · Teilregeln', () => {
     expect(ids((d.business as O).eintraege)).toEqual(['d-ugvertrag01']);
   });
 });
+
+// Fund der Update-Probe 27.11.: `erholung--<person>` (Art. 9) hatte keine Regel und wäre im Business geblieben.
+// Wächter: jeder Gesundheits-Bestand des Speicher-Registers wandert mit (privat oder gemischt) — nie „unbekannt“/„business“.
+import { SPEICHER_REGISTER } from '@/lib/crm/speicher-register';
+describe('Privat-Umzug · Gesundheit (Art. 9) kommt immer mit', () => {
+  it('jeder Art.-9-Bestand des Registers ist privat oder gemischt', () => {
+    const art9 = SPEICHER_REGISTER.filter(e => (e as { kategorie?: string[] }).kategorie?.includes('art9'));
+    expect(art9.length).toBeGreaterThan(10);
+    const falsch = art9
+      .map(e => { const name = e.muster.replace(/\*+/g, 'x'); return { muster: e.muster, klasse: einteilen(name).klasse }; })
+      .filter(x => x.klasse !== 'privat' && x.klasse !== 'gemischt' && x.klasse !== 'system');
+    expect(falsch).toEqual([]);
+  });
+});
+
+describe('Privat-Umzug · Head-Einstellungen', () => {
+  it('Privat-Heads je Person ziehen mit, Business-Heads bleiben', () => {
+    const r = REGELN['agenten-einstellung'];
+    const t = r.teilen({ heads: { sales: { an: true } }, notAus: false, personen: { a: { heads: { gesundheit: { auftrag: 'x' } } } } }, {} as never, 'agenten-einstellung--h');
+    expect(t.business).toEqual({ heads: { sales: { an: true } }, notAus: false });
+    expect(t.privat).toEqual({ heads: {}, personen: { a: { heads: { gesundheit: { auftrag: 'x' } } } } });
+    expect(r.teilen({ heads: {} }, {} as never, 'agenten-einstellung--h').privat).toBeUndefined();
+    expect(einteilen('agenten-einstellung--h').regel).toBe('agenten-einstellung');
+  });
+});

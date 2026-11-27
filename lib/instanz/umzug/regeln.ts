@@ -7,14 +7,14 @@ import { kontextBauen, type Quelle } from './kontext';
 import { aufgaben, aufgabenDateien, meilensteinRaum, meilensteine, routinen, zeit, ziele } from './regeln-planung';
 import { abschluesse, buchungen, finanzchefEinstellung, finanzplanDatei, finanzplanDokument, liquiplan, steuern } from './regeln-finanzen';
 import { crm, crmDateien, gesellschaften, kontakte, sperrliste } from './regeln-crm';
-import { flaeche, kalenderBezug, kalenderEinstellungen, kalenderNachGoogle, konten, meldungen, oauthTokens, postfach, postfachTeilen } from './regeln-sonstige';
+import { agentenEinstellung, flaeche, kalenderBezug, kalenderEinstellungen, kalenderNachGoogle, konten, meldungen, oauthTokens, postfach, postfachTeilen } from './regeln-sonstige';
 import type { Einteilung, Kontext, Regel, Teilung } from './typen';
 
 export const REGELN: Record<string, Regel> = Object.fromEntries([
   konten, aufgaben, aufgabenDateien, ziele, meilensteine, meilensteinRaum, routinen, zeit,
   finanzplanDokument, finanzplanDatei, liquiplan, buchungen, abschluesse, steuern, finanzchefEinstellung,
   crm, kontakte, gesellschaften, crmDateien, sperrliste,
-  kalenderBezug, kalenderEinstellungen, oauthTokens, postfach, meldungen, flaeche,
+  kalenderBezug, kalenderEinstellungen, oauthTokens, postfach, meldungen, flaeche, agentenEinstellung,
 ].map(r => [r.id, r]));
 
 export interface BestandErgebnis {
