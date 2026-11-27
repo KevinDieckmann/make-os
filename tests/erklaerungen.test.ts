@@ -13,6 +13,7 @@ import { einstellungAbschnitte } from '@/lib/erklaerungen/typen';
 import { HEAD_TEXTE, MITARBEITER_BEISPIELE, headAbschnitte, mitarbeiterAbschnitte } from '@/lib/erklaerungen/agenten';
 import { KENNZAHL_TEXTE, kennzahlAbschnitte, kennzahlBeispiel, kennzahlTextVon, kennzahlWieGerechnet } from '@/lib/erklaerungen/kennzahlen';
 import { SCHRITT_BEISPIELE } from '@/lib/erklaerungen/schritte';
+import { PAAR_IDS } from '@/lib/familie/paar';
 import { KATALOG } from '@/lib/agenten/katalog';
 import { SCHRITTE } from '@/lib/make-one/onboarding-data';
 import { KENNZAHLEN } from '@/lib/business/register';
@@ -94,6 +95,7 @@ describe('Schlüssel: jede Erklärung in der Oberfläche hat einen Text, jeder T
     'gesundheit.': GESUNDHEIT_ZWECKE,
     'ki.bereich.': KI_BEREICHE,
     'gesundheit.modul.': GESUNDHEIT_MODULE,
+    'familie.paar.': PAAR_IDS,
     'head.abschnitt.': ['auftrag', 'wissen', 'unterlagen', 'mitarbeiter', 'skills', 'gedaechtnis', 'leistung', 'einstellungen'],
   };
   const benutzt = new Set<string>();

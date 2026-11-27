@@ -16,6 +16,8 @@ import type { Thema, Wunsch, DateIdee, Reparatur } from '@/lib/familie/typen';
 import { type FamilieApi, neueId, datumLang } from './daten';
 import { Eingabe, Textfeld, Wahl, Klein, Reihe, Mehr, Symbol } from './teile';
 import { useFamilieAblage, MitAktionen, ArchivBlock } from './ablage';
+import { paarAn } from '@/lib/familie/paar';
+import { Tagesfrage, WertschaetzungTeil, GuteNachrichten, NeuesZuZweit, DateSlotRituale, StressCheckKarte, WerTraegtWas } from './Paar';
 
 const ROSA = LEUCHT.beziehung;
 const STUFE: Record<string, { text: string; farbe: string }> = {
@@ -70,9 +72,15 @@ export function WirZwei({ api, onGespraech }: { api: FamilieApi; onGespraech: ()
         </Mehr>
       </Karte>
       </Kachel>
+        <Kachel id="tagesfrage" titel="Tagesfrage" breite={3}><Tagesfrage api={api} /></Kachel>
         <Kachel id="heute" titel="Heute verbunden" breite={3}><Heute api={api} partner={partner} /></Kachel>
+        <Kachel id="gute" titel="Gute Nachrichten" breite={3}><GuteNachrichten api={api} /></Kachel>
+        <Kachel id="stress" titel="Stress-Check" breite={3}><StressCheckKarte api={api} /></Kachel>
         <Kachel id="themen" titel="Themen-Parkplatz" breite={3}><Themen api={api} /></Kachel>
         <Kachel id="dates" titel="Zeit zu zweit" breite={3}><Dates api={api} /></Kachel>
+        <Kachel id="neues" titel="Neues zu zweit" breite={3}><NeuesZuZweit api={api} /></Kachel>
+        <Kachel id="dateslot" titel="Date-Slot & Rituale" breite={3}><DateSlotRituale api={api} /></Kachel>
+        <Kachel id="fairness" titel="Wer trägt was" breite={3}><WerTraegtWas api={api} /></Kachel>
         <Kachel id="reparatur" titel="Wenn es hakt" breite={3}><Reparatur api={api} partner={partner} /></Kachel>
         <Kachel id="wuensche" titel="Einander kennen" breite={3}><Wuensche api={api} partner={partner} /></Kachel>
         <Kachel id="vision" titel="Unsere Vision" breite={3}><Vision api={api} /></Kachel>
@@ -101,11 +109,12 @@ function Heute({ api, partner }: { api: FamilieApi; partner: string | null }) {
           return <Zeile key={r.id} onClick={um} links={<Haken an={an} onChange={um} farbe={ROSA} />} titel={<span style={{ color: an ? LEUCHT.gut : C.ink, whiteSpace: 'normal' }}>{r.titel}</span>} />;
         })}
       </Liste>
+      {paarAn(f.einstellungen.paar, 'wertschaetzung') ? <WertschaetzungTeil api={api} partner={partner} /> : (
       <div style={{ marginTop: 16, display: 'grid', gap: 8 }}>
         <div style={{ fontSize: TYP.mikro, letterSpacing: '.1em', textTransform: 'uppercase', color: C.inkLeise, fontWeight: 600 }}>Was ich heute an dir schätze</div>
         <Eingabe leeren platzhalter="Konkret: „… — das zeigt mir, dass du …“" onFertig={text => api.setze('wertschaetzungen', { id: neueId('w'), an: partner ?? '', text, datum: heute })} />
         {heuteWert.map(w => <Klein key={w.id}><b style={{ color: C.inkDim }}>{api.name(w.von)}:</b> {w.text}</Klein>)}
-      </div>
+      </div>)}
       <div style={{ marginTop: 18, display: 'grid', gap: 8 }}>
         <div style={{ fontSize: TYP.mikro, letterSpacing: '.1em', textTransform: 'uppercase', color: C.inkLeise, fontWeight: 600 }}>Frage der Woche</div>
         <div style={{ fontSize: TYP.body, lineHeight: 1.45 }}>{d.frage.text}</div>
