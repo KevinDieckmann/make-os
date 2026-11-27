@@ -76,7 +76,7 @@ export function AngebotStart({ api, kontaktId, firmaId, dealId, angebotId, zuKon
   }
 
   const offenId = angebotId ?? neu?.id ?? null;
-  if (!offenId) return rahmen(<AngebotListe api={api} daten={nurGesellschaft ? { ...daten, angebote: daten.angebote.filter(x => x.gesellschaft === nurGesellschaft) } : daten} onOeffnen={oeffnen} onNeu={fuer => setNeu({ id: neueId('ang'), vorbelegung: { ...(fuer ?? {}), ...(nurGesellschaft ? { gesellschaft: nurGesellschaft } : {}) } })} kopf={kopf} />, true);
+  if (!offenId) return rahmen(<AngebotListe api={api} daten={nurGesellschaft ? { ...daten, angebote: daten.angebote.filter(x => x.gesellschaft === nurGesellschaft) } : daten} onOeffnen={oeffnen} hrefFuer={linkFuer ? (id => linkFuer(id)) : undefined} onNeu={fuer => setNeu({ id: neueId('ang'), vorbelegung: { ...(fuer ?? {}), ...(nurGesellschaft ? { gesellschaft: nurGesellschaft } : {}) } })} kopf={kopf} />, true);
 
   const a = daten.angebote.find(x => x.id === offenId) ?? null;
   if (a && a.status !== 'entwurf') {

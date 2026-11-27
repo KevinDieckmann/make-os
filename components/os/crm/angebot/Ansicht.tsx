@@ -31,6 +31,11 @@ import { useMandatAnlegen } from '../MandatAnlegenFenster';
 import { tagVon } from '@/lib/zeit';
 import { BelegBrevoSenden } from '../../brevo/BelegBrevoSenden';
 import { belegBrevoText } from '@/lib/brevo/beleg';
+import { instanzArt } from '@/lib/instanz/art';
+import { linkInArt } from '@/lib/instanz/routen-arten';
+
+/** Ziele, die es in dieser Instanz nicht gibt (private App: Verträge, Mandate), zeigen wir nicht an. */
+const inArt = (href: string): boolean => linkInArt(href, instanzArt());
 
 export const STATUS_FARBE: Record<Angebot['status'], string> = { entwurf: C.inkDim, gestellt: LEUCHT.business, angenommen: LEUCHT.gut, abgelehnt: LEUCHT.kritisch, abgelaufen: C.inkLeise, ersetzt: C.inkLeise };
 const datumDe = (d?: string) => (d ? `${d.slice(8, 10)}.${d.slice(5, 7)}.${d.slice(0, 4)}` : '');
@@ -211,10 +216,10 @@ export function Ansicht({ a, api, daten, meldungStart, onOeffnen, onListe, zuKon
           {a.status === 'angenommen' && hatMandat && !mandat && <Chip farbe={LEUCHT.gut}>Mandat angelegt</Chip>}
           {/* Verträge (01.11.): aus einem angenommenen Angebot einen Vertrag erstellen — vorbelegt mit Partner, Gesellschaft, Leistung, Vergütung. */}
           {/* 14.11.: angenommen → der Entwurf entsteht von selbst; „Vertrag erstellen“ nur, solange keiner da ist. */}
-          {vertragNeu?.vertragId && <Knopf farbe={LEUCHT.gut} href={WEG.vertrag({ vertragId: vertragNeu.vertragId })}>Vertragsentwurf prüfen und senden ›</Knopf>}
+          {vertragNeu?.vertragId && inArt(WEG.vertrag({ vertragId: vertragNeu.vertragId })) && <Knopf farbe={LEUCHT.gut} href={WEG.vertrag({ vertragId: vertragNeu.vertragId })}>Vertragsentwurf prüfen und senden ›</Knopf>}
           {vertragNeu?.hinweis && <span style={{ fontSize: TYP.bedien, color: LEUCHT.achtung, alignSelf: 'center' }}>{vertragNeu.hinweis}</span>}
-          {!nur && a.status === 'angenommen' && !vertragNeu?.vertragId && <Knopf leise href={WEG.vertrag({ angebotId: a.id })}>Vertrag erstellen</Knopf>}
-          {a.status === 'angenommen' && mandatZiel && <Link href={WEG.mandat(mandatZiel)} style={{ ...link, alignSelf: 'center' }}>Zum Mandat ›</Link>}
+          {!nur && a.status === 'angenommen' && !vertragNeu?.vertragId && inArt(WEG.vertrag({ angebotId: a.id })) && <Knopf leise href={WEG.vertrag({ angebotId: a.id })}>Vertrag erstellen</Knopf>}
+          {a.status === 'angenommen' && mandatZiel && inArt(WEG.mandat(mandatZiel)) && <Link href={WEG.mandat(mandatZiel)} style={{ ...link, alignSelf: 'center' }}>Zum Mandat ›</Link>}
           {!nur && a.status === 'angenommen' && mandatZiel && <Knopf leise onClick={ersteRechnung}>Erste Rechnung</Knopf>}
           {!nur && a.status === 'angenommen' && mandatZiel && gemischt && !einmal?.id && <Knopf leise onClick={einmalPlanen}>Einmalbetrag als Rechnung planen</Knopf>}
           {einmal?.id && <Link href={WEG.rechnungSchreiben(einmal.id)} style={{ ...link, alignSelf: 'center' }}>Einmalbetrag: Rechnung (geplant) ›</Link>}

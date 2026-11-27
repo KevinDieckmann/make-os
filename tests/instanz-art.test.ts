@@ -52,9 +52,10 @@ describe('Instanz-Art', { timeout: 180_000 }, () => {
     const m = await inArt('privat');
     expect(m.artMod.instanzArt()).toBe('privat');
     const a = (p: string) => m.register.apiInArt(p, 'privat');
-    for (const p of ['/api/crm/bestand', '/api/heads/sales', '/api/inbox', '/api/gmail', '/api/whatsapp/senden', '/api/google/status', '/api/business', '/api/netzwerken'])
+    for (const p of ['/api/crm/kampagnen', '/api/heads/sales', '/api/inbox', '/api/gmail', '/api/whatsapp/senden', '/api/google/status', '/api/business', '/api/netzwerken'])
       expect(a(p), p).toBe(false);
-    for (const p of ['/api/crm/angebot', '/api/crm/gesellschaften', '/api/crm/dateien', '/api/rechnung', '/api/steuern', '/api/finanzplan'])
+    // crm/bestand: Kundenliste des Bereichs „Unternehmen“ — in der privaten Instanz liegen dort nach dem Umzug nur Rechnungsdaten der Selbstständigkeit
+    for (const p of ['/api/crm/angebot', '/api/crm/bestand', '/api/crm/gesellschaften', '/api/crm/dateien', '/api/rechnung', '/api/steuern', '/api/finanzplan'])
       expect(a(p), p).toBe(true);
     for (const p of ['/api/familie', '/api/gesundheit/index', '/api/sport', '/api/state/tasks', '/api/kalender', '/api/planung/nordstern'])
       expect(a(p), p).toBe(true);

@@ -45,7 +45,7 @@ export const NUR_PRIVAT: readonly string[] = [
  * Finanzplan, Steuern und der Monatsabschluss sind ohnehin in allen Arten erreichbar und filtern ihren Bereich selbst — sie stehen in
  * `UNTERNEHMEN_GEMEINSAM` nur als Nachweis.)
  */
-export const UNTERNEHMEN_ROUTEN: readonly string[] = ['crm/angebot', 'crm/gesellschaften', 'crm/mandat-wahl', 'crm/dateien'];
+export const UNTERNEHMEN_ROUTEN: readonly string[] = ['crm/angebot', 'crm/bestand', 'crm/gesellschaften', 'crm/mandat-wahl', 'crm/dateien'];
 export const UNTERNEHMEN_GEMEINSAM: readonly string[] = [
   'rechnung', 'beleg', 'beleg/uebernehmen', 'steuern', 'privat/abschluss', 'state/finanzplan', 'finanzplan', 'finanzen/konten', 'finanzen/buchhaltung',
 ];
@@ -86,7 +86,7 @@ export const SEITEN_NUR_BUSINESS: readonly string[] = [
   '/os/markttraktion', '/os/mandate', '/os/unternehmen', '/os/inbox', '/os/netzwerken', '/os/prozesse', '/os/prospecting', '/os/team', '/os/business',
   '/os/content', '/os/meeting', '/os/board', '/os/stammdaten',
 ];
-/** Seiten, die nur dem Privaten dienen. `/os/unternehmen-privat` ist der Bereich „Unternehmen“ der privaten App (Platzhalter, Etappe 4b). */
+/** Seiten, die nur dem Privaten dienen. `/os/unternehmen-privat` ist der Bereich „Unternehmen“ der privaten App (Etappe 4b, components/os/unternehmen-privat). */
 export const SEITEN_NUR_PRIVAT: readonly string[] = [
   '/os/gesundheit', '/os/sport', '/os/journal', '/os/ernaehrung', '/os/energie', '/os/familie', '/os/menschen', '/os/ritual', '/os/unternehmen-privat',
 ];

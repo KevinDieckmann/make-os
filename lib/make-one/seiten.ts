@@ -38,6 +38,7 @@ export const SEITEN_SUCHE: SeitenTreffer[] = [
   s('fokus-wirkung', 'Fokus · Wirkung (Score des Bereichs)', WEG.fokus('wirkung')),
   s('ritual', 'Tagesstart & Tagesende', '/os/ritual'),
   s('tageslauf', 'Tageslauf', '/os/tageslauf', 'privat'),
+  s('unternehmen-privat', 'Unternehmen · Selbstständigkeit (Rechnungen, Angebote, Belege, Einnahmen, Steuern)', '/os/unternehmen-privat', 'privat', 'volle'),
   s('inbox', 'Inbox', WEG.inbox()),
   s('kalender', 'Kalender', '/os/kalender'),
   s('wochenplan', 'Kalender · Woche planen', WEG.woche()),
