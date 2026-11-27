@@ -37,6 +37,7 @@ import { useOperativ, useFreigabeModule } from './useInhaber';
 import { TEAM_FLAECHE, TEAM_WIDGETS } from '@/lib/zugang/freigabe';
 import type { StandardPlatz } from '@/lib/flaeche/modell';
 import type { SpaceId } from '@/lib/make-one/space-regeln';
+import { instanzArt, zeigtPrivat, type InstanzArt } from '@/lib/instanz/art';
 
 /** Die Sicht von Heute = der Bereich im Kopf (seit 09.10. nur Privat oder Business). */
 export type HeuteSicht = SpaceId;
@@ -104,6 +105,23 @@ export const HEUTE_STANDARD: Record<HeuteSicht, StandardPlatz[]> = {
 };
 
 /**
+ * Der Standard in einer Instanz mit nur einem Bereich (27.11., Private App — lib/instanz/art.ts; rein, getestet in tests/instanz-art.test.ts):
+ * `privat` — keine Inbox (ZOE-Karte ohne Postfach), Beziehung nach vorne (Kevin 27.11.: „Beziehung und Sport nach vorne“), Zeit nur Privat;
+ * `business` — Zeit nur Business (Privates gibt es dort nicht). `voll`: der Standard wie bisher.
+ */
+export function heuteStandardFuer(sicht: HeuteSicht, art: InstanzArt = instanzArt()): StandardPlatz[] {
+  const basis = HEUTE_STANDARD[sicht];
+  if (art === 'voll') return basis;
+  const plaetze = basis.map(p => (p.id === 'zoe' ? { ...p, einstellungen: { ...p.einstellungen, inbox: art !== 'privat' } }
+    : p.id === 'zeit' ? { ...p, einstellungen: { ...p.einstellungen, space: sicht } } : p));
+  if (art !== 'privat') return plaetze;
+  const vorne = plaetze.filter(p => p.id === 'familie');
+  const rest = plaetze.filter(p => p.id !== 'familie');
+  const nach = rest.findIndex(p => p.id === 'fokus') + 1;
+  return [...rest.slice(0, nach), ...vorne, ...rest.slice(nach)];
+}
+
+/**
  * Heute eines Team-Kontos (13.11., Team-Freigaben): nur Karten der freigegebenen Module (Fulfillment, Aufgaben, Jahresziele) auf einer eigenen
  * Fläche — kein Score, kein Briefing, keine Termine, kein ZOE, keine Anlässe. Der Server liefert/speichert dort ohnehin nur diese Karten.
  */
@@ -148,17 +166,17 @@ function HeuteVoll() {
   }, []);
   return (
     <Seite titel="Heute"
-      unter={<span suppressHydrationWarning>{gruss}{vorname ? `, ${vorname}` : ''} · {datum} · <Link href={`/os/ritual?modus=${abend ? 'abend' : 'morgen'}`} style={{ color: C.inkDim }}>{abend ? 'Tagesende' : 'Tagesstart'} ›</Link></span>}
+      unter={<span suppressHydrationWarning>{gruss}{vorname ? `, ${vorname}` : ''} · {datum}{zeigtPrivat() && <> · <Link href={`/os/ritual?modus=${abend ? 'abend' : 'morgen'}`} style={{ color: C.inkDim }}>{abend ? 'Tagesende' : 'Tagesstart'} ›</Link></>}</span>}
       // Business-frei (08.10., Lücke 7): nur die eigene Person, nur solange es gilt — seit 11.10. ruhig als Pille im Kopf rechts statt einer
       // eigenen Zeile über den Karten; das Wichtigste des Tages steht trotzdem darunter (die Regel, was wartet, bleibt unverändert).
-      rechts={<BusinessFreiStatus kompakt />}
+      rechts={instanzArt() === 'privat' ? undefined : <BusinessFreiStatus kompakt />}
 >
       {/* Die zwei Scores (21.10.): oben der Score des Bereichs — antippen öffnet alles (Säulen, Kennzahlen, größter Hebel). */}
       <BereichScores key={`score-${sicht}`} sicht={sicht} />
       {/* K2 (29.09.): Feiertag NRW heute/morgen. Geburtstage stehen nur in „Steht an“ (F2 M2, eine Stelle). */}
       <Anlaesse geburtstage={false} space={sicht} />
       {sicht === 'privat' && <ZielBezug bereich="privat" max={2} />}
-      <Flaeche key={sicht} seite={HEUTE_FLAECHE[sicht]} widgets={HEUTE_STANDARD[sicht]} />
+      <Flaeche key={sicht} seite={HEUTE_FLAECHE[sicht]} widgets={heuteStandardFuer(sicht)} />
     </Seite>
   );
 }

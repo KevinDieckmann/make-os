@@ -8,6 +8,8 @@ import { seiteUnterBrevo } from '@/lib/brevo/sicht';
 import { WEG } from '@/lib/wege';
 import { MARKE_EVENTS } from '@/lib/crm/marke';
 import { automationenLink, mandateLink } from '@/lib/crm/adresse';
+import { instanzArt, bereichErlaubt } from '@/lib/instanz/art';
+import { linkInArt } from '@/lib/instanz/routen-arten';
 
 export interface SeitenTreffer {
   art: 'seite'; id: string; titel: string; href: string; space?: 'privat' | 'business';
@@ -163,8 +165,11 @@ export const SEITEN_SUCHE: SeitenTreffer[] = [
  * Die Seiten für ein Konto (rein): für ein Konto „nur Business“ keine Seiten nur für volle Mitglieder (Head of IT, Unternehmen). `null` = noch
  * unbekannt → wie „nur Business“.
  */
-export function seitenFuer<T extends Pick<SeitenTreffer, 'nur' | 'id'>>(liste: readonly T[], k: { nurBusiness: boolean | null; crmBrevo?: boolean; team?: boolean }): T[] {
+export function seitenFuer<T extends Pick<SeitenTreffer, 'nur' | 'id'> & Partial<Pick<SeitenTreffer, 'href' | 'space'>>>(liste: readonly T[], k: { nurBusiness: boolean | null; crmBrevo?: boolean; team?: boolean }): T[] {
+  // Instanz-Art (27.11., lib/instanz/art.ts): nur Seiten, die es in dieser Instanz gibt (private App ohne Business, Business-App ohne Privates).
+  const art = instanzArt();
+  const inArt = (x: T) => art === 'voll' || ((!x.space || bereichErlaubt(x.space, art)) && (!x.href || linkInArt(x.href, art)));
   // Brevo führt (Paket B, 13.11.): Netzwerken fehlt in der Suche (`seiteUnterBrevo`) — ohne Schalter wie bisher.
   // Team-Seiten (`nur: 'team'`) nur für Team-Konten; deren übrige Seiten filtert die Schnellsuche über `operativSeiteErlaubt`.
-  return liste.filter(x => (x.nur !== 'volle' || k.nurBusiness === false) && (x.nur !== 'team' || k.team === true) && (!k.crmBrevo || seiteUnterBrevo(x.id)));
+  return liste.filter(x => inArt(x) && (x.nur !== 'volle' || k.nurBusiness === false) && (x.nur !== 'team' || k.team === true) && (!k.crmBrevo || seiteUnterBrevo(x.id)));
 }

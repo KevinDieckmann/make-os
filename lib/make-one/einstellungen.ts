@@ -5,6 +5,9 @@
 // Meeting, Board und Prospecting erreicht man über ZOE › Agenten. Rein (kein React), damit Leiste, Seite und Wächter
 // (tests/aufraeumen-etappe1.test.ts) dieselbe Liste lesen.
 
+import { instanzArt } from '@/lib/instanz/art';
+import { linkInArt } from '@/lib/instanz/routen-arten';
+
 export interface EinstellungsEintrag {
   href: string; label: string; was: string;
   /**
@@ -54,7 +57,7 @@ export const EINSTELLUNGEN_GRUPPEN: EinstellungsGruppe[] = [
  */
 export function einstellungenFuer(k: { nurBusiness: boolean | null }): EinstellungsGruppe[] {
   return EINSTELLUNGEN_GRUPPEN
-    .map(g => ({ ...g, eintraege: g.eintraege.filter(e => !e.voll || k.nurBusiness === false).map(e => (e.wasBusiness && k.nurBusiness !== false ? { ...e, was: e.wasBusiness } : e)) }))
+    .map(g => ({ ...g, eintraege: g.eintraege.filter(e => (!e.voll || k.nurBusiness === false) && linkInArt(e.href, instanzArt())).map(e => (e.wasBusiness && k.nurBusiness !== false ? { ...e, was: e.wasBusiness } : e)) }))
     .filter(g => g.eintraege.length);
 }
 

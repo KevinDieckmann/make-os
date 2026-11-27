@@ -102,3 +102,18 @@ export function seitenArten(pfad: string): readonly InstanzArt[] {
 }
 /** Gibt es diese Seite in dieser Instanz? */
 export const seiteInArt = (pfad: string, art: InstanzArt): boolean => seitenArten(pfad).includes(art);
+
+/**
+ * Führt ein Link (`/os/…?…`) in dieser Instanz irgendwohin? Seite nach `seiteInArt`, dazu ein `?space=` bzw. `?s=` des anderen Bereichs
+ * (Finanzen `?s=business`, Heute `?space=business` …) — für Schnellsuche, Einstellungen, Heute. Kein `/os`-Link: ja.
+ */
+export function linkInArt(href: string, art: InstanzArt): boolean {
+  if (art === 'voll') return true;
+  const [pfad, q = ''] = href.split('#')[0].split('?');
+  if (pfad.startsWith('/os') && !seiteInArt(pfad, art)) return false;
+  const p = new URLSearchParams(q);
+  const anderer = art === 'privat' ? 'business' : 'privat';
+  if (p.get('space') === anderer || p.get('bereich') === anderer) return false;
+  if (pfad === '/os/finanzen' && (art === 'privat' ? ['business', 'controlling', 'rechnungen', 'liquiditaet', 'chef'] : ['privat', 'gesamt']).includes(p.get('s') ?? '')) return false;
+  return true;
+}

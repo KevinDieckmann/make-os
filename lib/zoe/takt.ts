@@ -152,7 +152,10 @@ export async function sperrenFiltern(roh0: Faellig[], jetzt = new Date()): Promi
   if (!roh0.length) return roh0;
   const { kiSchalterFuer } = await import('@/lib/datenschutz/ki-einstellungen');
   const kiAn = (await kiSchalterFuer(null)).hintergrund;
-  const roh1 = kiAn ? roh0 : roh0.filter(f => !KI_LAEUFE.has(f.auftrag.name));
+  // Instanz-Art (27.11., lib/instanz/laeufe.ts): nur die Läufe der Art — keine Heads/Markttraktion in der privaten App, kein Gesundheits-Takt im Business.
+  const { laufInArt } = await import('@/lib/instanz/laeufe');
+  const roh00 = roh0.filter(f => laufInArt(f.auftrag.name));
+  const roh1 = kiAn ? roh00 : roh00.filter(f => !KI_LAEUFE.has(f.auftrag.name));
   // Not-Aus (für alle bzw. je Head), ausgeschaltete Heads und erreichtes Head-Budget: nichts einreihen (09.10., Agenten-Bereich Paket 4b).
   // Fail-closed (09.10., Takt robust): ist die Sperre nicht prüfbar, laufen nur Wartungsläufe — nie alles, „weil nichts gelesen werden konnte“.
   const roh = await import('@/lib/agenten/einstellung').then(m => m.taktSperreFiltern(roh1, jetzt)).catch(() => nurWartung(roh1));
