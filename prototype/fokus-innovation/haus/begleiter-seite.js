@@ -109,15 +109,20 @@
     };
     let hebR = 0, hebL = 0, hebAm = 0;
     /* Plätze: zwei Ecken unten, am Rechner dazu der rechte Rand auf halber Höhe; „anker“ = neben einem Element der Seite (sie zeigt darauf und wandert mit ihm) */
-    let ort = 'eckeR', anker = null;
+    let ort = 'eckeR', anker = null, ankerOben = false; // ankerOben: rechts neben dem Element liegt ein anderer Knopf oder Verweis, dann schwebt sie darüber
     const platz = (name) => {
-      if (name === 'anker' && anker) { const r = anker.getBoundingClientRect(); return r.right + S * 0.72 < W ? { x: r.right + S * 0.4, y: r.top + r.height / 2 - 4 } : { x: Math.min(W - S / 2, r.right - S * 0.1), y: r.top - S * 0.36 }; }
+      if (name === 'anker' && anker) { const r = anker.getBoundingClientRect(); return r.right + S * 0.72 < W && !ankerOben ? { x: r.right + S * 0.4, y: r.top + r.height / 2 - 4 } : { x: Math.min(W - S / 2, r.right - S * 0.1), y: r.top - S * 0.36 }; }
       if (name === 'neben' && anker) { const r = anker.getBoundingClientRect(); return { x: W - RAND() - S / 2, y: cl(r.top + S * 0.3, 96 + S / 2, H - UNTEN() - S * 1.6) }; }
       if (name === 'eckeL') return { x: RAND() + S / 2, y: H - UNTEN() - S / 2 - hebL };
       if (name === 'randR') return { x: W - S / 2 - 2, y: H * 0.48 };
       return { x: W - RAND() - S / 2, y: H - UNTEN() - S / 2 - hebR };
     };
-    const plaetze = () => (schmal.matches ? ['eckeR', 'eckeL'] : ['eckeR', 'eckeL', 'randR']);
+    /* Liegt unter einem Platz ein Knopf oder Verweis der Seite, setzt sie sich dort nicht hin (am Rechner; am Handy reichen Knöpfe über die ganze Breite). */
+    const belegt = (name) => { const p = platz(name); for (const [dx, dy] of [[0, 0], [S * 0.3, 0], [-S * 0.3, 0], [0, -S * 0.3]]) for (const x of document.elementsFromPoint(p.x + dx, p.y + dy)) { if (figur.contains(x) || blase.contains(x) || tafel.contains(x)) continue; if (x.closest('a[href], button, input, select, textarea, summary, [role="button"]')) return true; } return false; };
+    const eigen = 'a[href], button, input, select, textarea, summary, [role="button"]';
+    const rechtsBelegt = () => { if (!anker) return false; const r = anker.getBoundingClientRect(), selbst = anker.closest(eigen); for (const dx of [S * 0.2, S * 0.6]) for (const x of document.elementsFromPoint(r.right + dx, r.top + r.height / 2)) { if (figur.contains(x) || blase.contains(x) || tafel.contains(x) || x === anker || anker.contains(x)) continue; const k = x.closest(eigen); if (k && k !== selbst) return true; } return false; };
+    let engL = false, rollAm = 0;
+    const plaetze = () => (schmal.matches ? ['eckeR', 'eckeL'] : ['eckeR', 'eckeL', 'randR']).filter((x) => x !== 'eckeL' || !engL);
     masse(); document.body.append(figur, blase, tafel);
     addEventListener('beforeprint', () => { fs.display = bs.display = 'none'; tafel.style.display = 'none'; }); addEventListener('afterprint', () => { fs.display = bs.display = ''; tafel.style.display = ''; });
 
@@ -198,8 +203,8 @@
     const bild = (now) => {
       raf = requestAnimationFrame(bild);
       if (!t0) { t0 = now; aktivAm = now; lidAm = now + 1500; } if (!alt) { alt = now; gemalt = now; }
-      const dt = Math.min(64, now - alt); alt = now; if (scrollY !== yAlt) { yAlt = scrollY; aktivAm = now; }
-      if (now - sperreAm > 300) { sperreAm = now; sperre = root.classList.contains('menue-offen') || root.classList.contains('dialog-offen') || !!document.querySelector('dialog[open]'); hebR = heben(W - RAND() - S); hebL = heben(RAND()); }
+      const dt = Math.min(64, now - alt); alt = now; if (scrollY !== yAlt) { yAlt = scrollY; aktivAm = now; rollAm = now; }
+      if (now - sperreAm > 300) { sperreAm = now; sperre = root.classList.contains('menue-offen') || root.classList.contains('dialog-offen') || !!document.querySelector('dialog[open]'); hebR = heben(W - RAND() - S); hebL = heben(RAND()); engL = !schmal.matches && belegt('eckeL'); ankerOben = ort === 'anker' && rechtsBelegt(); }
       const ziel = imHaus() || heldDa || sperre ? 0 : 1; a += (ziel - a) * (1 - Math.exp(-dt / 220));
       if (ziel === 0 && a < 0.01) { if (opAlt !== '0') { opAlt = '0'; fs.opacity = '0'; blaseWeg(); if (offen) schliessen(); } t0 = now; da = false; flug = null; weg = false; ort = 'eckeR'; px = W + S; py = H - UNTEN() - S / 2; return; } // nicht dran: weg; kommt sie wieder, fliegt sie neu herein
       if (!da && !flug && now - t0 > B.HEREIN_AB) { fliege('eckeR', 1700, () => { da = true; frohBis = performance.now() + B.FROH; m.hopV = 3.2; plan = performance.now() + 7000; aktivAm = performance.now(); }); flug.bogen = -0.1; }
@@ -219,6 +224,7 @@
           else { anker = x.querySelector('h1, h2') || x; ankerBis = now + 7000; fliege('neben', 1200, () => { m.hopV = 2.2; blaseZeigen(satz, 4600); }); } }
       }
       if (still && imFormular() && ort !== 'eckeR') fliege('eckeR', 900);
+      if (still && ort === 'eckeL' && engL && now - rollAm > 700) fliege('eckeR', 1100); // unter ihr liegt ein Knopf: Platz machen
       // Fangspiel (nur mit Maus): zweimal huscht sie weg, dann bleibt sie
       if (still && !schmal.matches && nahZeit && dist < S * B.FANG_NAH && now - fangAm > 700) {
         if (fang < B.FANG) { fang++; fangAm = now; const weit = plaetze().filter((x) => x !== ort).map((x) => [x, Math.hypot(platz(x).x - mx, platz(x).y - my)]).sort((u, v) => v[1] - u[1])[0][0];

@@ -2233,7 +2233,7 @@
       ],
       [
         "Preis",
-        "Im Erstgespräch, er hängt vom Ablauf ab"
+        "Im Erstgespräch, je nach Aufgabe"
       ]
     ],
     "ablauf": {
@@ -2264,7 +2264,7 @@
       },
       {
         "titel": "Weiter verbessern",
-        "text": "Der Agent wird laufend mit Informationen gefüttert und besser. Auf Wunsch mit kleiner laufender Betreuung."
+        "text": "Der Agent bekommt laufend neue Informationen und wird besser. Auf Wunsch mit kleiner laufender Betreuung."
       }
     ],
     "wege": {
@@ -2366,7 +2366,7 @@
       },
       {
         "f": "Was kostet das?",
-        "a": "Den Preis nennen wir im Erstgespräch. Er hängt vom Ablauf ab, den wir gemeinsam aufnehmen, und davon, ob wir den Agenten bauen oder du ihn mit unserer Begleitung selbst baust."
+        "a": "Den Preis nennen wir im Erstgespräch. Er hängt von der Aufgabe ab und davon, ob wir den Agenten bauen oder du ihn mit unserer Begleitung selbst baust."
       },
       {
         "f": "Soll ich den Agenten bauen lassen oder selbst bauen?",
@@ -2374,7 +2374,7 @@
       },
       {
         "f": "Wie wird der Agent mit der Zeit besser?",
-        "a": "Im sechsten Schritt: Der Agent wird laufend mit Informationen gefüttert und wird dadurch besser. Auf Wunsch betreuen wir ihn in kleinem Umfang laufend weiter."
+        "a": "Im sechsten Schritt: Der Agent bekommt laufend neue Informationen und wird dadurch besser. Auf Wunsch betreuen wir ihn in kleinem Umfang laufend weiter."
       },
       {
         "f": "Brauche ich ein eigenes CRM, bevor ich einen Agenten bekomme?",
@@ -2563,7 +2563,7 @@
           ],
           [
             "Preis",
-            "Im Erstgespräch, er hängt vom Ablauf ab"
+            "Im Erstgespräch, je nach Aufgabe"
           ]
         ],
         "agenten": [
@@ -2599,7 +2599,7 @@
           },
           {
             "f": "Was kostet ein KI-Agent im Marketing?",
-            "a": "Den Preis nennen wir im Erstgespräch. Er hängt vom Ablauf ab, den wir gemeinsam aufnehmen, und davon, ob wir den Agenten bauen oder du ihn mit unserer Begleitung selbst baust."
+            "a": "Den Preis nennen wir im Erstgespräch. Er hängt von der Aufgabe ab und davon, ob wir den Agenten bauen oder du ihn mit unserer Begleitung selbst baust."
           }
         ],
         "ende": "Im kostenlosen Erstgespräch, 30 Minuten per Video, finden wir die Stelle im Marketing, an der du am meisten Zeit verlierst, und klären, welcher Agent dort anfängt.",
@@ -2633,7 +2633,7 @@
           ],
           [
             "Preis",
-            "Im Erstgespräch, er hängt vom Ablauf ab"
+            "Im Erstgespräch, je nach Aufgabe"
           ]
         ],
         "agenten": [
@@ -2670,7 +2670,7 @@
           },
           {
             "f": "Was kostet ein KI-Agent im Vertrieb?",
-            "a": "Den Preis nennen wir im Erstgespräch. Er hängt vom Ablauf ab, den wir gemeinsam aufnehmen, und davon, ob wir den Agenten bauen oder du ihn mit unserer Begleitung selbst baust."
+            "a": "Den Preis nennen wir im Erstgespräch. Er hängt von der Aufgabe ab und davon, ob wir den Agenten bauen oder du ihn mit unserer Begleitung selbst baust."
           }
         ],
         "ende": "Im kostenlosen Erstgespräch, 30 Minuten per Video, finden wir die Stelle im Vertrieb, an der du am meisten Zeit verlierst, und klären, welcher Agent dort anfängt.",
@@ -2704,7 +2704,7 @@
           ],
           [
             "Preis",
-            "Im Erstgespräch, er hängt vom Ablauf ab"
+            "Im Erstgespräch, je nach Aufgabe"
           ]
         ],
         "agenten": [
@@ -2735,7 +2735,7 @@
           },
           {
             "f": "Was kostet ein KI-Agent für Research?",
-            "a": "Den Preis nennen wir im Erstgespräch. Er hängt vom Ablauf ab, den wir gemeinsam aufnehmen, und davon, ob wir den Agenten bauen oder du ihn mit unserer Begleitung selbst baust."
+            "a": "Den Preis nennen wir im Erstgespräch. Er hängt von der Aufgabe ab und davon, ob wir den Agenten bauen oder du ihn mit unserer Begleitung selbst baust."
           }
         ],
         "ende": "Im kostenlosen Erstgespräch, 30 Minuten per Video, klären wir, welche Informationen dich heute die meiste Zeit kosten und welcher Agent sie zusammenträgt.",
