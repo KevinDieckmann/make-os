@@ -84,6 +84,8 @@ export const WEG = {
    * `#business-frei` springt zu den Business-freien Zeiten.
    */
   familie: (bereich?: 'wir' | 'familie' | 'rahmen') => q('/os/familie', { b: bereich }, bereich === 'rahmen' ? 'business-frei' : undefined),
+  /** Chat zu zweit (28.11., private Instanz) — Nachrichten im Haushalt. */
+  chat: () => '/os/familie/chat',
   inbox: () => '/os/inbox',
   /** Netzwerken (02.10.): die Seite für unterwegs (Erfassen, Abendbericht — `bericht` = Event; `event` = „Heute bei“ mit diesem Event vorwählen, 03.10.) · `netzwerkenKarte` = „Meine Visitenkarte“ (QR, vCard). */
   netzwerken: (o: { bericht?: string; event?: string } = {}) => q('/os/netzwerken', { bericht: o.bericht, event: o.event }),

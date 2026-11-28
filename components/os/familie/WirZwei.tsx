@@ -21,6 +21,7 @@ import { istMaki } from '@/lib/make-one/assistent';
 import { MakiSpieleKarte } from '../maki/SpieleKarte';
 import { WochenCheckKarte } from './WochenCheckKarte';
 import { PaarzeitenKarte } from './PaarzeitenKarte';
+import { ChatKarte } from './Chat';
 import { Tagesfrage, WertschaetzungTeil, GuteNachrichten, NeuesZuZweit, DateSlotRituale, StressCheckKarte, WerTraegtWas } from './Paar';
 
 const ROSA = LEUCHT.beziehung;
@@ -76,6 +77,7 @@ export function WirZwei({ api, onGespraech }: { api: FamilieApi; onGespraech: ()
         </Mehr>
       </Karte>
       </Kachel>
+        {istMaki() && <Kachel id="chat" titel="Chat zu zweit" breite={3}><ChatKarte /></Kachel>}
         {istMaki() && <Kachel id="maki-spiele" titel="Maki spielt mit euch" breite={3}><MakiSpieleKarte /></Kachel>}
         {istMaki() && <Kachel id="wochen-check" titel="Wochen-Check zu zweit" breite={3}><WochenCheckKarte /></Kachel>}
         {istMaki() && <Kachel id="paarzeiten" titel="Unsere festen Zeiten" breite={3}><PaarzeitenKarte /></Kachel>}

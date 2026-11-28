@@ -78,6 +78,7 @@ export const SEITEN_SUCHE: SeitenTreffer[] = [
   s('sport', 'Gesundheit · Sport — Training, Hyrox, Running, Gym, Erholung', WEG.sport(), 'privat'),
   s('journal', 'Gesundheit · Journal', WEG.journal(), 'privat'),
   s('familie', 'Familie & Partnerschaft', WEG.familie(), 'privat'),
+  s('chat', 'Familie · Chat zu zweit — Nachrichten', WEG.chat(), 'privat'),
   s('menschen', 'Familie · Kontakte privat (unsere Menschen)', WEG.menschen(), 'privat'),
   // Business
   s('markttraktion', 'Markttraktion · Überblick', WEG.markttraktion(), 'business'),

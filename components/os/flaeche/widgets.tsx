@@ -32,6 +32,7 @@ import { bereicheNachZeit, privatGegenBusiness, zeitText, type ZeitBild } from '
 import { ErholungHeuteWidget } from '../gesundheit/ErholungHeute';
 import { WochenCheckKarte } from '../familie/WochenCheckKarte';
 import { PaarzeitenKarte } from '../familie/PaarzeitenKarte';
+import { ChatKarte } from '../familie/Chat';
 import { bereichLabel } from '@/lib/zeitmessung/kennzahlen';
 import type { Zeitraum } from '@/lib/zeitmessung/einheiten';
 import { EinheitBalken, zeitEinheitenAdresse, type ZeitJeEinheitAntwort } from '../zeit/ZeitJeEinheit';
@@ -959,6 +960,7 @@ export const WIDGETS: Record<string, WidgetDef> = {
   event: { art: 'event', label: `Nächstes Event · ${MARKE_EVENTS}`, bereich: 'Business', beschreibung: 'Das nächste Event unter unserer Marke — Datum, Zusagen, offenes Nachfassen', breite: 2, Komponente: EventWidget },
   familie: { art: 'familie', label: 'Familie & Partnerschaft', bereich: 'Familie', beschreibung: 'Paar-Gespräch, wichtige Tage, wer einen Anruf verdient, Frage der Woche', breite: 2, Komponente: FamilieWidget },
   'wochen-check': { art: 'wochen-check', label: 'Wochen-Check zu zweit', bereich: 'Familie', beschreibung: 'Jede Woche: Gesundheit, Sport, Routinen, Beziehung — erst eintragen, dann seht ihr euch', breite: 3, Komponente: ({ titel, i }: WidgetProps) => <WochenCheckKarte titel={titel} i={i} /> },
+  chat: { art: 'chat', label: 'Chat zu zweit', bereich: 'Familie', beschreibung: 'Neue Nachrichten und die letzte Zeile — ein Tipp öffnet den Chat', breite: 3, Komponente: ({ titel, i }: WidgetProps) => <ChatKarte titel={titel} i={i} /> },
   paarzeiten: { art: 'paarzeiten', label: 'Unsere festen Zeiten', bereich: 'Familie', beschreibung: 'Paargespräch, Date-Abende, handyfreie Zeit und eigene feste Zeiten zu zweit', breite: 3, Komponente: ({ titel, i }: WidgetProps) => <PaarzeitenKarte titel={titel} i={i} /> },
   paar: { art: 'paar', label: 'Wir zwei', bereich: 'Familie', beschreibung: 'Tagesfrage, angekommene Wertschätzung, Erinnerung, handyfreies Fenster', breite: 2, Komponente: PaarWidget },
   zeit: { art: 'zeit', label: 'Zeit & Fokus', bereich: 'Tag', beschreibung: 'Wo deine Zeit hingeht: heute, 7 Tage, bewusster Fokus und die Bereiche', breite: 2, Komponente: ZeitWidget,
@@ -1003,6 +1005,7 @@ export const KATALOG: KatalogEintrag[] = [
   { art: 'event', label: WIDGETS.event.label, beschreibung: WIDGETS.event.beschreibung, bereich: 'Business', breite: 2 },
   { art: 'familie', label: 'Familie & Partnerschaft', beschreibung: WIDGETS.familie.beschreibung, bereich: 'Familie', breite: 2 },
   { art: 'wochen-check', label: 'Wochen-Check zu zweit', beschreibung: WIDGETS['wochen-check'].beschreibung, bereich: 'Familie', breite: 3 },
+  { art: 'chat', label: 'Chat zu zweit', beschreibung: WIDGETS.chat.beschreibung, bereich: 'Familie', breite: 3 },
   { art: 'paarzeiten', label: 'Unsere festen Zeiten', beschreibung: WIDGETS.paarzeiten.beschreibung, bereich: 'Familie', breite: 3 },
   { art: 'paar', label: 'Wir zwei', beschreibung: WIDGETS.paar.beschreibung, bereich: 'Familie', breite: 2 },
 ];

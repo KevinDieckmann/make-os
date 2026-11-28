@@ -524,6 +524,14 @@ const REGISTER_EINTRAEGE: readonly SpeicherEintrag[] = [
     loeschfrist: 'solange der Haushalt den Check nutzt; beim Konto-Löschen fallen die Einträge der Person weg',
     kategorie: ['art9'],
   }),
+  // Chat zu zweit (28.11., private Instanz): Textnachrichten zwischen den Personen eines Haushalts — Kopf + je Monat ein Bestand.
+  // Nie an die KI, nie an Dritte, Glocke/Telegram ohne Inhalt.
+  mit(H('paar-chat--*', 'Chat zu zweit je Haushalt (Nachrichten, gelesen-bis) — eigene Daten des Haushalts.'), {
+    rechtsgrundlage: 'Art. 2 Abs. 2 lit. c DSGVO (persönlich-familiär)',
+    art15: 'Konto-Export (eigene Nachrichten); beide sehen den Chat in der App',
+    loeschfrist: 'solange der Haushalt den Chat nutzt; eigene Nachrichten entfernen jederzeit, beim Konto-Löschen fallen die Nachrichten der Person weg',
+    kategorie: ['vertraulich'],
+  }),
   // Netzwerken (02.10., Paket B): die EIGENEN Visitenkarten je Person — Name, Rolle, Firma, Erreichbarkeit, die die Person
   // selbst eintippt und freiwillig weitergibt (QR/vCard). Keine Daten Dritter. Art. 15: Auskunft über das Konto, die Person
   // sieht und exportiert alles selbst (Netzwerken › Meine Visitenkarte, „vCard teilen“). Art. 17: jedes Profil einzeln
@@ -1137,7 +1145,7 @@ const REGISTER_EINTRAEGE: readonly SpeicherEintrag[] = [
 const IN_PRIVAT: readonly string[] = [
   // Warteliste der privaten Landingpage (28.11.) — gibt es nur in der privaten Instanz
   'warteliste',
-  'familie--*', 'maki-spiele--*', 'wochen-check--*', 'ernaehrung', 'ernaehrung-vorschlag', 'kompass', 'nordstern--*', 'gesundheit-takt',
+  'familie--*', 'maki-spiele--*', 'wochen-check--*', 'paar-chat--*', 'ernaehrung', 'ernaehrung-vorschlag', 'kompass', 'nordstern--*', 'gesundheit-takt',
   // Lauf-Spur des Privat-Bereichs (10.10., je Bereich ein Bestand — nie gemischt)
   'lauf-spur--privat--*',
   // Fokus · Privat je Haushalt (10.10.), Prioritäten · Privat je Haushalt (10.10., Fokus-Steuerung)
