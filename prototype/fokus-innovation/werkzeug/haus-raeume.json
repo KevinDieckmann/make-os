@@ -63,12 +63,12 @@
    500,
    "klicksel:#szene-e1 .rl-z[data-l=\"website\"] .rl-an",
    5200,
-   "'website heraus: u = '+__haus.raeume().studios.nach.website.u+' · Paket: '+document.querySelector('#szene-e1 [data-summe]').textContent+' · Höhe der Paket-Leiste: '+Math.round(document.querySelector('#szene-e1 .rp').getBoundingClientRect().height)"
+   "'website heraus: u = '+__haus.raeume().studios.nach.website.u+' · Auswahl: '+document.querySelector('#szene-e1 [data-summe]').textContent+' · Höhe der Paket-Leiste: '+Math.round(document.querySelector('#szene-e1 .rp').getBoundingClientRect().height)"
   ],
   "zeig": true
  },
  {
-  "name": "studios-video-raus",
+  "name": "studios-socialvideo-raus",
   "url": "http://localhost:3391/?fahrt=1&szene=e1",
   "w": 1440,
   "h": 900,
@@ -78,14 +78,14 @@
    "try{localStorage.removeItem('make-auswahl')}catch(e){};location.reload();1",
    1800,
    500,
-   "klicksel:#szene-e1 .rl-z[data-l=\"video\"] .rl-an",
+   "klicksel:#szene-e1 .rl-z[data-l=\"social-video\"] .rl-an",
    5200,
-   "'video heraus: u = '+__haus.raeume().studios.nach.video.u+' · Paket: '+document.querySelector('#szene-e1 [data-summe]').textContent+' · Höhe der Paket-Leiste: '+Math.round(document.querySelector('#szene-e1 .rp').getBoundingClientRect().height)"
+   "'Social Media & Video heraus: u = '+__haus.raeume().studios.nach['social-video'].u+' · Auswahl: '+document.querySelector('#szene-e1 [data-summe]').textContent+' · Höhe der Paket-Leiste: '+Math.round(document.querySelector('#szene-e1 .rp').getBoundingClientRect().height)"
   ],
   "zeig": true
  },
  {
-  "name": "studios-social-raus",
+  "name": "studios-pr-raus",
   "url": "http://localhost:3391/?fahrt=1&szene=e1",
   "w": 1440,
   "h": 900,
@@ -95,9 +95,9 @@
    "try{localStorage.removeItem('make-auswahl')}catch(e){};location.reload();1",
    1800,
    500,
-   "klicksel:#szene-e1 .rl-z[data-l=\"social\"] .rl-an",
+   "klicksel:#szene-e1 .rl-z[data-l=\"pr-auftritte\"] .rl-an",
    5200,
-   "'social heraus: u = '+__haus.raeume().studios.nach.social.u+' · Paket: '+document.querySelector('#szene-e1 [data-summe]').textContent+' · Höhe der Paket-Leiste: '+Math.round(document.querySelector('#szene-e1 .rp').getBoundingClientRect().height)"
+   "'PR & Auftritte heraus: u = '+__haus.raeume().studios.nach['pr-auftritte'].u+' · Auswahl: '+document.querySelector('#szene-e1 [data-summe]').textContent+' · Höhe der Paket-Leiste: '+Math.round(document.querySelector('#szene-e1 .rp').getBoundingClientRect().height)"
   ],
   "zeig": true
  },
@@ -112,11 +112,11 @@
    "try{localStorage.removeItem('make-auswahl')}catch(e){};location.reload();1",
    1800,
    500,
-   "klicksel:#szene-e1 .rl-z[data-l=\"video\"] .rl-an",
+   "klicksel:#szene-e1 .rl-z[data-l=\"social-video\"] .rl-an",
    200,
    "klicksel:#szene-e1 .rl-z[data-l=\"website\"] .rl-an",
    200,
-   "klicksel:#szene-e1 .rl-z[data-l=\"social\"] .rl-an",
+   "klicksel:#szene-e1 .rl-z[data-l=\"pr-auftritte\"] .rl-an",
    5600,
    "'alle heraus · Höhe der Paket-Leiste: '+Math.round(document.querySelector('#szene-e1 .rp').getBoundingClientRect().height)"
   ],
@@ -133,7 +133,7 @@
    "try{localStorage.removeItem('make-auswahl')}catch(e){};location.reload();1",
    1800,
    500,
-   "klicksel:#szene-e1 .rl-z[data-l=\"video\"] .rl-an",
+   "klicksel:#szene-e1 .rl-z[data-l=\"social-video\"] .rl-an",
    300,
    "klicksel:#szene-e1 .rl-z[data-l=\"website\"] .rl-mehr",
    700,
@@ -141,7 +141,7 @@
    500,
    "klicksel:#szene-e1 .rk[data-l=\"website\"] .rk-zurueck",
    500,
-   "ort:10",
+   "ort:8",
    1500,
    "stand:Raum"
   ],
@@ -211,12 +211,12 @@
    500,
    "klicksel:#szene-e1 .rl-z[data-l=\"website\"] .rl-an",
    5200,
-   "'website heraus: u = '+__haus.raeume().studios.nach.website.u+' · Paket: '+document.querySelector('#szene-e1 [data-summe]').textContent+' · Höhe der Paket-Leiste: '+Math.round(document.querySelector('#szene-e1 .rp').getBoundingClientRect().height)"
+   "'website heraus: u = '+__haus.raeume().studios.nach.website.u+' · Auswahl: '+document.querySelector('#szene-e1 [data-summe]').textContent+' · Höhe der Paket-Leiste: '+Math.round(document.querySelector('#szene-e1 .rp').getBoundingClientRect().height)"
   ],
   "zeig": true
  },
  {
-  "name": "studios-1280-video-raus",
+  "name": "studios-1280-socialvideo-raus",
   "url": "http://localhost:3391/?fahrt=1&szene=e1",
   "w": 1280,
   "h": 720,
@@ -226,14 +226,14 @@
    "try{localStorage.removeItem('make-auswahl')}catch(e){};location.reload();1",
    1800,
    500,
-   "klicksel:#szene-e1 .rl-z[data-l=\"video\"] .rl-an",
+   "klicksel:#szene-e1 .rl-z[data-l=\"social-video\"] .rl-an",
    5200,
-   "'video heraus: u = '+__haus.raeume().studios.nach.video.u+' · Paket: '+document.querySelector('#szene-e1 [data-summe]').textContent+' · Höhe der Paket-Leiste: '+Math.round(document.querySelector('#szene-e1 .rp').getBoundingClientRect().height)"
+   "'Social Media & Video heraus: u = '+__haus.raeume().studios.nach['social-video'].u+' · Auswahl: '+document.querySelector('#szene-e1 [data-summe]').textContent+' · Höhe der Paket-Leiste: '+Math.round(document.querySelector('#szene-e1 .rp').getBoundingClientRect().height)"
   ],
   "zeig": true
  },
  {
-  "name": "studios-1280-social-raus",
+  "name": "studios-1280-pr-raus",
   "url": "http://localhost:3391/?fahrt=1&szene=e1",
   "w": 1280,
   "h": 720,
@@ -243,9 +243,9 @@
    "try{localStorage.removeItem('make-auswahl')}catch(e){};location.reload();1",
    1800,
    500,
-   "klicksel:#szene-e1 .rl-z[data-l=\"social\"] .rl-an",
+   "klicksel:#szene-e1 .rl-z[data-l=\"pr-auftritte\"] .rl-an",
    5200,
-   "'social heraus: u = '+__haus.raeume().studios.nach.social.u+' · Paket: '+document.querySelector('#szene-e1 [data-summe]').textContent+' · Höhe der Paket-Leiste: '+Math.round(document.querySelector('#szene-e1 .rp').getBoundingClientRect().height)"
+   "'PR & Auftritte heraus: u = '+__haus.raeume().studios.nach['pr-auftritte'].u+' · Auswahl: '+document.querySelector('#szene-e1 [data-summe]').textContent+' · Höhe der Paket-Leiste: '+Math.round(document.querySelector('#szene-e1 .rp').getBoundingClientRect().height)"
   ],
   "zeig": true
  },
@@ -260,11 +260,11 @@
    "try{localStorage.removeItem('make-auswahl')}catch(e){};location.reload();1",
    1800,
    500,
-   "klicksel:#szene-e1 .rl-z[data-l=\"video\"] .rl-an",
+   "klicksel:#szene-e1 .rl-z[data-l=\"social-video\"] .rl-an",
    200,
    "klicksel:#szene-e1 .rl-z[data-l=\"website\"] .rl-an",
    200,
-   "klicksel:#szene-e1 .rl-z[data-l=\"social\"] .rl-an",
+   "klicksel:#szene-e1 .rl-z[data-l=\"pr-auftritte\"] .rl-an",
    5600,
    "'alle heraus · Höhe der Paket-Leiste: '+Math.round(document.querySelector('#szene-e1 .rp').getBoundingClientRect().height)"
   ],
@@ -281,7 +281,7 @@
    "try{localStorage.removeItem('make-auswahl')}catch(e){};location.reload();1",
    1800,
    500,
-   "klicksel:#szene-e1 .rl-z[data-l=\"video\"] .rl-an",
+   "klicksel:#szene-e1 .rl-z[data-l=\"social-video\"] .rl-an",
    300,
    "klicksel:#szene-e1 .rl-z[data-l=\"website\"] .rl-mehr",
    700,
@@ -289,7 +289,7 @@
    500,
    "klicksel:#szene-e1 .rk[data-l=\"website\"] .rk-zurueck",
    500,
-   "ort:10",
+   "ort:8",
    1500,
    "stand:Raum"
   ],
@@ -359,12 +359,12 @@
    500,
    "klicksel:#szene-e1 .rl-z[data-l=\"website\"] .rl-an",
    5200,
-   "'website heraus: u = '+__haus.raeume().studios.nach.website.u+' · Paket: '+document.querySelector('#szene-e1 [data-summe]').textContent+' · Höhe der Paket-Leiste: '+Math.round(document.querySelector('#szene-e1 .rp').getBoundingClientRect().height)"
+   "'website heraus: u = '+__haus.raeume().studios.nach.website.u+' · Auswahl: '+document.querySelector('#szene-e1 [data-summe]').textContent+' · Höhe der Paket-Leiste: '+Math.round(document.querySelector('#szene-e1 .rp').getBoundingClientRect().height)"
   ],
   "zeig": true
  },
  {
-  "name": "studios-390-video-raus",
+  "name": "studios-390-socialvideo-raus",
   "url": "http://localhost:3391/?fahrt=1&szene=e1",
   "w": 390,
   "h": 844,
@@ -374,14 +374,14 @@
    "try{localStorage.removeItem('make-auswahl')}catch(e){};location.reload();1",
    1800,
    500,
-   "klicksel:#szene-e1 .rl-z[data-l=\"video\"] .rl-an",
+   "klicksel:#szene-e1 .rl-z[data-l=\"social-video\"] .rl-an",
    5200,
-   "'video heraus: u = '+__haus.raeume().studios.nach.video.u+' · Paket: '+document.querySelector('#szene-e1 [data-summe]').textContent+' · Höhe der Paket-Leiste: '+Math.round(document.querySelector('#szene-e1 .rp').getBoundingClientRect().height)"
+   "'Social Media & Video heraus: u = '+__haus.raeume().studios.nach['social-video'].u+' · Auswahl: '+document.querySelector('#szene-e1 [data-summe]').textContent+' · Höhe der Paket-Leiste: '+Math.round(document.querySelector('#szene-e1 .rp').getBoundingClientRect().height)"
   ],
   "zeig": true
  },
  {
-  "name": "studios-390-social-raus",
+  "name": "studios-390-pr-raus",
   "url": "http://localhost:3391/?fahrt=1&szene=e1",
   "w": 390,
   "h": 844,
@@ -391,9 +391,9 @@
    "try{localStorage.removeItem('make-auswahl')}catch(e){};location.reload();1",
    1800,
    500,
-   "klicksel:#szene-e1 .rl-z[data-l=\"social\"] .rl-an",
+   "klicksel:#szene-e1 .rl-z[data-l=\"pr-auftritte\"] .rl-an",
    5200,
-   "'social heraus: u = '+__haus.raeume().studios.nach.social.u+' · Paket: '+document.querySelector('#szene-e1 [data-summe]').textContent+' · Höhe der Paket-Leiste: '+Math.round(document.querySelector('#szene-e1 .rp').getBoundingClientRect().height)"
+   "'PR & Auftritte heraus: u = '+__haus.raeume().studios.nach['pr-auftritte'].u+' · Auswahl: '+document.querySelector('#szene-e1 [data-summe]').textContent+' · Höhe der Paket-Leiste: '+Math.round(document.querySelector('#szene-e1 .rp').getBoundingClientRect().height)"
   ],
   "zeig": true
  },
@@ -408,11 +408,11 @@
    "try{localStorage.removeItem('make-auswahl')}catch(e){};location.reload();1",
    1800,
    500,
-   "klicksel:#szene-e1 .rl-z[data-l=\"video\"] .rl-an",
+   "klicksel:#szene-e1 .rl-z[data-l=\"social-video\"] .rl-an",
    200,
    "klicksel:#szene-e1 .rl-z[data-l=\"website\"] .rl-an",
    200,
-   "klicksel:#szene-e1 .rl-z[data-l=\"social\"] .rl-an",
+   "klicksel:#szene-e1 .rl-z[data-l=\"pr-auftritte\"] .rl-an",
    5600,
    "'alle heraus · Höhe der Paket-Leiste: '+Math.round(document.querySelector('#szene-e1 .rp').getBoundingClientRect().height)"
   ],
@@ -429,7 +429,7 @@
    "try{localStorage.removeItem('make-auswahl')}catch(e){};location.reload();1",
    1800,
    500,
-   "klicksel:#szene-e1 .rl-z[data-l=\"video\"] .rl-an",
+   "klicksel:#szene-e1 .rl-z[data-l=\"social-video\"] .rl-an",
    300,
    "klicksel:#szene-e1 .rl-z[data-l=\"website\"] .rl-mehr",
    700,
@@ -437,7 +437,7 @@
    500,
    "klicksel:#szene-e1 .rk[data-l=\"website\"] .rk-zurueck",
    500,
-   "ort:10",
+   "ort:8",
    1500,
    "stand:Raum"
   ],
@@ -508,12 +508,12 @@
    500,
    "klicksel:#szene-e1 .rl-z[data-l=\"website\"] .rl-an",
    5200,
-   "'website heraus: u = '+__haus.raeume().studios.nach.website.u+' · Paket: '+document.querySelector('#szene-e1 [data-summe]').textContent+' · Höhe der Paket-Leiste: '+Math.round(document.querySelector('#szene-e1 .rp').getBoundingClientRect().height)"
+   "'website heraus: u = '+__haus.raeume().studios.nach.website.u+' · Auswahl: '+document.querySelector('#szene-e1 [data-summe]').textContent+' · Höhe der Paket-Leiste: '+Math.round(document.querySelector('#szene-e1 .rp').getBoundingClientRect().height)"
   ],
   "zeig": true
  },
  {
-  "name": "studios-375-video-raus",
+  "name": "studios-375-socialvideo-raus",
   "url": "http://localhost:3391/?fahrt=1&szene=e1",
   "w": 375,
   "h": 667,
@@ -523,14 +523,14 @@
    "try{localStorage.removeItem('make-auswahl')}catch(e){};location.reload();1",
    1800,
    500,
-   "klicksel:#szene-e1 .rl-z[data-l=\"video\"] .rl-an",
+   "klicksel:#szene-e1 .rl-z[data-l=\"social-video\"] .rl-an",
    5200,
-   "'video heraus: u = '+__haus.raeume().studios.nach.video.u+' · Paket: '+document.querySelector('#szene-e1 [data-summe]').textContent+' · Höhe der Paket-Leiste: '+Math.round(document.querySelector('#szene-e1 .rp').getBoundingClientRect().height)"
+   "'Social Media & Video heraus: u = '+__haus.raeume().studios.nach['social-video'].u+' · Auswahl: '+document.querySelector('#szene-e1 [data-summe]').textContent+' · Höhe der Paket-Leiste: '+Math.round(document.querySelector('#szene-e1 .rp').getBoundingClientRect().height)"
   ],
   "zeig": true
  },
  {
-  "name": "studios-375-social-raus",
+  "name": "studios-375-pr-raus",
   "url": "http://localhost:3391/?fahrt=1&szene=e1",
   "w": 375,
   "h": 667,
@@ -540,9 +540,9 @@
    "try{localStorage.removeItem('make-auswahl')}catch(e){};location.reload();1",
    1800,
    500,
-   "klicksel:#szene-e1 .rl-z[data-l=\"social\"] .rl-an",
+   "klicksel:#szene-e1 .rl-z[data-l=\"pr-auftritte\"] .rl-an",
    5200,
-   "'social heraus: u = '+__haus.raeume().studios.nach.social.u+' · Paket: '+document.querySelector('#szene-e1 [data-summe]').textContent+' · Höhe der Paket-Leiste: '+Math.round(document.querySelector('#szene-e1 .rp').getBoundingClientRect().height)"
+   "'PR & Auftritte heraus: u = '+__haus.raeume().studios.nach['pr-auftritte'].u+' · Auswahl: '+document.querySelector('#szene-e1 [data-summe]').textContent+' · Höhe der Paket-Leiste: '+Math.round(document.querySelector('#szene-e1 .rp').getBoundingClientRect().height)"
   ],
   "zeig": true
  },
@@ -557,11 +557,11 @@
    "try{localStorage.removeItem('make-auswahl')}catch(e){};location.reload();1",
    1800,
    500,
-   "klicksel:#szene-e1 .rl-z[data-l=\"video\"] .rl-an",
+   "klicksel:#szene-e1 .rl-z[data-l=\"social-video\"] .rl-an",
    200,
    "klicksel:#szene-e1 .rl-z[data-l=\"website\"] .rl-an",
    200,
-   "klicksel:#szene-e1 .rl-z[data-l=\"social\"] .rl-an",
+   "klicksel:#szene-e1 .rl-z[data-l=\"pr-auftritte\"] .rl-an",
    5600,
    "'alle heraus · Höhe der Paket-Leiste: '+Math.round(document.querySelector('#szene-e1 .rp').getBoundingClientRect().height)"
   ],
@@ -578,7 +578,7 @@
    "try{localStorage.removeItem('make-auswahl')}catch(e){};location.reload();1",
    1800,
    500,
-   "klicksel:#szene-e1 .rl-z[data-l=\"video\"] .rl-an",
+   "klicksel:#szene-e1 .rl-z[data-l=\"social-video\"] .rl-an",
    300,
    "klicksel:#szene-e1 .rl-z[data-l=\"website\"] .rl-mehr",
    700,
@@ -586,7 +586,7 @@
    500,
    "klicksel:#szene-e1 .rk[data-l=\"website\"] .rk-zurueck",
    500,
-   "ort:10",
+   "ort:8",
    1500,
    "stand:Raum"
   ],
@@ -621,7 +621,7 @@
    "try{localStorage.removeItem('make-auswahl')}catch(e){};location.reload();1",
    1800,
    500,
-   "(()=>{const r=__haus.raeume().studios.nach;r.website.drin=false;r.website.fest=0.12;r.video.drin=false;r.video.fest=0.06;r.social.drin=false;r.social.fest=0.07;__haus.neu();return 'festgehalten'})()",
+   "(()=>{const r=__haus.raeume().studios.nach;r.website.drin=false;r.website.fest=0.12;r['social-video'].drin=false;r['social-video'].fest=0.06;r['pr-auftritte'].drin=false;r['pr-auftritte'].fest=0.07;__haus.neu();return 'festgehalten'})()",
    900
   ],
   "zeig": true
@@ -637,7 +637,7 @@
    "try{localStorage.removeItem('make-auswahl')}catch(e){};location.reload();1",
    1800,
    500,
-   "(()=>{const r=__haus.raeume().studios.nach;r.website.drin=false;r.website.fest=0.5;r.video.drin=false;r.video.fest=0.42;r.social.drin=false;r.social.fest=0.5;__haus.neu();return 'festgehalten'})()",
+   "(()=>{const r=__haus.raeume().studios.nach;r.website.drin=false;r.website.fest=0.5;r['social-video'].drin=false;r['social-video'].fest=0.42;r['pr-auftritte'].drin=false;r['pr-auftritte'].fest=0.5;__haus.neu();return 'festgehalten'})()",
    900
   ],
   "zeig": true
@@ -653,7 +653,7 @@
    "try{localStorage.removeItem('make-auswahl')}catch(e){};location.reload();1",
    1800,
    500,
-   "(()=>{const r=__haus.raeume().studios.nach;r.website.drin=false;r.website.fest=0.88;r.video.drin=false;r.video.fest=0.8;r.social.drin=false;r.social.fest=0.84;__haus.neu();return 'festgehalten'})()",
+   "(()=>{const r=__haus.raeume().studios.nach;r.website.drin=false;r.website.fest=0.88;r['social-video'].drin=false;r['social-video'].fest=0.8;r['pr-auftritte'].drin=false;r['pr-auftritte'].fest=0.84;__haus.neu();return 'festgehalten'})()",
    900
   ],
   "zeig": true
@@ -669,7 +669,7 @@
    "try{localStorage.removeItem('make-auswahl')}catch(e){};location.reload();1",
    1800,
    500,
-   "(()=>{const r=__haus.raeume().studios.nach;r.website.drin=true;r.website.fest=0.6;r.video.drin=true;r.video.fest=0.55;r.social.drin=true;r.social.fest=0.5;__haus.neu();return 'festgehalten'})()",
+   "(()=>{const r=__haus.raeume().studios.nach;r.website.drin=true;r.website.fest=0.6;r['social-video'].drin=true;r['social-video'].fest=0.55;r['pr-auftritte'].drin=true;r['pr-auftritte'].fest=0.5;__haus.neu();return 'festgehalten'})()",
    900
   ],
   "zeig": true
@@ -685,11 +685,11 @@
    "try{localStorage.removeItem('make-auswahl')}catch(e){};location.reload();1",
    1800,
    500,
-   "klicksel:#szene-e1 .rl-z[data-l=\"video\"] .rl-an",
+   "klicksel:#szene-e1 .rl-z[data-l=\"social-video\"] .rl-an",
    1500,
-   "klicksel:#szene-e1 .rl-z[data-l=\"video\"] .rl-an",
+   "klicksel:#szene-e1 .rl-z[data-l=\"social-video\"] .rl-an",
    450,
-   "'mitten im Gehen zurückgeholt: u = '+__haus.raeume().studios.nach.video.u.toFixed(2)"
+   "'mitten im Gehen zurückgeholt: u = '+__haus.raeume().studios.nach['social-video'].u.toFixed(2)"
   ],
   "zeig": true,
   "ms": 0
@@ -705,11 +705,11 @@
    "try{localStorage.removeItem('make-auswahl')}catch(e){};location.reload();1",
    1800,
    500,
-   "klicksel:#szene-e1 .rl-z[data-l=\"video\"] .rl-an",
+   "klicksel:#szene-e1 .rl-z[data-l=\"social-video\"] .rl-an",
    1500,
-   "klicksel:#szene-e1 .rl-z[data-l=\"video\"] .rl-an",
+   "klicksel:#szene-e1 .rl-z[data-l=\"social-video\"] .rl-an",
    4200,
-   "'wieder am Platz: u = '+__haus.raeume().studios.nach.video.u+' · drin = '+__haus.raeume().studios.nach.video.drin"
+   "'wieder am Platz: u = '+__haus.raeume().studios.nach['social-video'].u+' · drin = '+__haus.raeume().studios.nach['social-video'].drin"
   ],
   "zeig": true
  },
@@ -724,7 +724,7 @@
    "try{localStorage.removeItem('make-auswahl')}catch(e){};location.reload();1",
    1800,
    500,
-   "document.querySelector('#szene-e1 .rl-z[data-l=\"video\"] .rl-an').focus({focusVisible:true});'Fokus auf der Zeile Video'",
+   "document.querySelector('#szene-e1 .rl-z[data-l=\"social-video\"] .rl-an').focus({focusVisible:true});'Fokus auf der Zeile Social Media & Video'",
    700
   ],
   "zeig": true
@@ -741,15 +741,15 @@
    "try{localStorage.removeItem('make-auswahl')}catch(e){};location.reload();1",
    1800,
    600,
-   "(()=>{const r=document.querySelector('#szene-e1 .schild[data-l=\"video\"]').getBoundingClientRect(),x=r.left+r.width/2,y=r.bottom+80,b=document.getElementById('seqLayer');b.dispatchEvent(new PointerEvent('pointermove',{pointerType:'mouse',clientX:x,clientY:y,bubbles:true}));return 'Zeiger auf der Figur Video'})()",
+   "(()=>{const r=document.querySelector('#szene-e1 .schild[data-l=\"social-video\"]').getBoundingClientRect(),x=r.left+r.width/2,y=r.bottom+80,b=document.getElementById('seqLayer');b.dispatchEvent(new PointerEvent('pointermove',{pointerType:'mouse',clientX:x,clientY:y,bubbles:true}));return 'Zeiger auf der Figur Video'})()",
    500,
-   "JSON.stringify({zeileHebt:document.querySelector('#szene-e1 .rl-z[data-l=\"video\"]').classList.contains('hebt'),schildHebt:document.querySelector('#szene-e1 .schild[data-l=\"video\"]').classList.contains('hebt'),zeiger:document.getElementById('seq').style.cursor,karteVideo:!document.querySelector('#szene-e1 .rk[data-l=\"video\"]').hidden,fokus:(document.activeElement.className||document.activeElement.tagName)})",
-   "(()=>{const r=document.querySelector('#szene-e1 .schild[data-l=\"video\"]').getBoundingClientRect(),x=r.left+r.width/2,y=r.bottom+80,b=document.getElementById('seqLayer');b.dispatchEvent(new MouseEvent('click',{clientX:x,clientY:y,bubbles:true}));return 'Klick auf die Figur'})()",
+   "JSON.stringify({zeileHebt:document.querySelector('#szene-e1 .rl-z[data-l=\"social-video\"]').classList.contains('hebt'),schildHebt:document.querySelector('#szene-e1 .schild[data-l=\"social-video\"]').classList.contains('hebt'),zeiger:document.getElementById('seq').style.cursor,karteVideo:!document.querySelector('#szene-e1 .rk[data-l=\"social-video\"]').hidden,fokus:(document.activeElement.className||document.activeElement.tagName)})",
+   "(()=>{const r=document.querySelector('#szene-e1 .schild[data-l=\"social-video\"]').getBoundingClientRect(),x=r.left+r.width/2,y=r.bottom+80,b=document.getElementById('seqLayer');b.dispatchEvent(new MouseEvent('click',{clientX:x,clientY:y,bubbles:true}));return 'Klick auf die Figur'})()",
    1100,
-   "JSON.stringify({zeileHebt:document.querySelector('#szene-e1 .rl-z[data-l=\"video\"]').classList.contains('hebt'),schildHebt:document.querySelector('#szene-e1 .schild[data-l=\"video\"]').classList.contains('hebt'),zeiger:document.getElementById('seq').style.cursor,karteVideo:!document.querySelector('#szene-e1 .rk[data-l=\"video\"]').hidden,fokus:(document.activeElement.className||document.activeElement.tagName)})",
+   "JSON.stringify({zeileHebt:document.querySelector('#szene-e1 .rl-z[data-l=\"social-video\"]').classList.contains('hebt'),schildHebt:document.querySelector('#szene-e1 .schild[data-l=\"social-video\"]').classList.contains('hebt'),zeiger:document.getElementById('seq').style.cursor,karteVideo:!document.querySelector('#szene-e1 .rk[data-l=\"social-video\"]').hidden,fokus:(document.activeElement.className||document.activeElement.tagName)})",
    "(()=>{const b=document.getElementById('seqLayer');b.dispatchEvent(new MouseEvent('click',{clientX:1000,clientY:150,bubbles:true}));return 'Klick daneben'})()",
    900,
-   "JSON.stringify({zeileHebt:document.querySelector('#szene-e1 .rl-z[data-l=\"video\"]').classList.contains('hebt'),schildHebt:document.querySelector('#szene-e1 .schild[data-l=\"video\"]').classList.contains('hebt'),zeiger:document.getElementById('seq').style.cursor,karteVideo:!document.querySelector('#szene-e1 .rk[data-l=\"video\"]').hidden,fokus:(document.activeElement.className||document.activeElement.tagName)})"
+   "JSON.stringify({zeileHebt:document.querySelector('#szene-e1 .rl-z[data-l=\"social-video\"]').classList.contains('hebt'),schildHebt:document.querySelector('#szene-e1 .schild[data-l=\"social-video\"]').classList.contains('hebt'),zeiger:document.getElementById('seq').style.cursor,karteVideo:!document.querySelector('#szene-e1 .rk[data-l=\"social-video\"]').hidden,fokus:(document.activeElement.className||document.activeElement.tagName)})"
   ]
  },
  {
@@ -763,7 +763,7 @@
    "try{localStorage.removeItem('make-auswahl')}catch(e){};location.reload();1",
    1800,
    600,
-   "klicksel:#szene-e1 .schild[data-l=\"social\"]",
+   "klicksel:#szene-e1 .schild[data-l=\"pr-auftritte\"]",
    1300,
    "taste:Escape",
    1100,
@@ -802,11 +802,11 @@
    1800,
    "document.querySelector('#szene-e1').scrollIntoView();'zum Raum'",
    1500,
-   "klicksel:#szene-e1 .rl-z[data-l=\"video\"] .rl-an",
+   "klicksel:#szene-e1 .rl-z[data-l=\"social-video\"] .rl-an",
    300,
    "klicksel:#szene-e1 .rl-z[data-l=\"website\"] .rl-mehr",
    1200,
-   "JSON.stringify({statisch:document.documentElement.classList.contains('statisch'),karte:!document.querySelector('#szene-e1 .rk[data-l=\"website\"]').hidden,video:document.querySelector('#szene-e1 .rl-z[data-l=\"video\"] .rl-an').getAttribute('aria-pressed'),summe:document.querySelector('#szene-e1 [data-summe]').textContent,fehler:document.documentElement.dataset.fehler})"
+   "JSON.stringify({statisch:document.documentElement.classList.contains('statisch'),karte:!document.querySelector('#szene-e1 .rk[data-l=\"website\"]').hidden,video:document.querySelector('#szene-e1 .rl-z[data-l=\"social-video\"] .rl-an').getAttribute('aria-pressed'),summe:document.querySelector('#szene-e1 [data-summe]').textContent,fehler:document.documentElement.dataset.fehler})"
   ],
   "zeig": true
  },
@@ -825,13 +825,13 @@
    3000,
    "'in Ruhe (3 s): '+JSON.stringify(__haus.zeiten())",
    "new Promise((ok)=>{let n=0;const t=setInterval(()=>{dispatchEvent(new PointerEvent('pointermove',{pointerType:'mouse',clientX:900+400*Math.sin(n/9),clientY:400+200*Math.cos(n/7),bubbles:true}));if(++n>180){clearInterval(t);ok('beim Umsehen (3 s): '+JSON.stringify(__haus.zeiten()))}},16)})",
-   "klicksel:#szene-e1 .rl-z[data-l=\"video\"] .rl-an",
+   "klicksel:#szene-e1 .rl-z[data-l=\"social-video\"] .rl-an",
    "__haus.zeiten();1",
    3000,
    "'während zwei Menschen gehen (3 s): '+JSON.stringify(__haus.zeiten())",
    "klicksel:#szene-e1 .rl-z[data-l=\"website\"] .rl-an",
    100,
-   "klicksel:#szene-e1 .rl-z[data-l=\"social\"] .rl-an",
+   "klicksel:#szene-e1 .rl-z[data-l=\"pr-auftritte\"] .rl-an",
    "__haus.zeiten();1",
    2500,
    "'während vier Menschen gehen bzw. Türen (2,5 s): '+JSON.stringify(__haus.zeiten())"

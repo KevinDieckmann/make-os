@@ -60,12 +60,12 @@
     "datum": "2026-11-19"
   },
   "events/index.html": {
-    "hash": "3236fb4825365cf2",
-    "datum": "2026-11-21"
+    "hash": "15af290d81d4fdac",
+    "datum": "2026-11-28"
   },
   "fragen/index.html": {
-    "hash": "1d2c529cd6a2aa68",
-    "datum": "2026-11-21"
+    "hash": "6c661a48097b431d",
+    "datum": "2026-11-28"
   },
   "impressum/index.html": {
     "hash": "0bc323d302e4da48",
@@ -76,32 +76,36 @@
     "datum": "2026-11-21"
   },
   "index.html": {
-    "hash": "e23e2ae36c4fd9bc",
-    "datum": "2026-11-22"
+    "hash": "2a8568cad5c3511a",
+    "datum": "2026-11-28"
   },
   "innovation/index.html": {
-    "hash": "414df32456296767",
-    "datum": "2026-11-21"
+    "hash": "da39236f064e33d2",
+    "datum": "2026-11-28"
+  },
+  "innovation/ki-agenten/index.html": {
+    "hash": "4a3c3a1c17ad5365",
+    "datum": "2026-11-28"
   },
   "innovation/umsetzungsprojekte/index.html": {
-    "hash": "f299bb6fa3a26f7f",
-    "datum": "2026-11-21"
+    "hash": "2c1f377a2ebd664f",
+    "datum": "2026-11-28"
   },
   "innovations-check/index.html": {
     "hash": "31e8fc414ccc9add",
     "datum": "2026-11-19"
   },
   "ins-unternehmen/index.html": {
-    "hash": "e31c595b01d25182",
-    "datum": "2026-11-21"
+    "hash": "c0f1e603a255f5a4",
+    "datum": "2026-11-28"
   },
   "kontakt/index.html": {
     "hash": "5edffb6918968d27",
     "datum": "2026-11-19"
   },
   "kostenlos/index.html": {
-    "hash": "6a49fd451b82f841",
-    "datum": "2026-11-21"
+    "hash": "1b3a59e05a4fc191",
+    "datum": "2026-11-28"
   },
   "kostenlos/vorlagen/kernsatz-in-fuenf-schritten/index.html": {
     "hash": "fc29509fecf7e485",
@@ -132,16 +136,12 @@
     "datum": "2026-11-21"
   },
   "kostenlos/zahlen/index.html": {
-    "hash": "8832b2d042a3295e",
-    "datum": "2026-11-19"
-  },
-  "podcast/index.html": {
-    "hash": "cc19ffa77107d8d0",
-    "datum": "2026-11-21"
+    "hash": "fee7c6b72e88123b",
+    "datum": "2026-11-28"
   },
   "preise/index.html": {
-    "hash": "a7a10f3dfcf2df92",
-    "datum": "2026-11-21"
+    "hash": "213ddb8ea5c5733b",
+    "datum": "2026-11-28"
   },
   "sichtbarkeit/erklaervideo/index.html": {
     "hash": "4c5873fb6cce93fe",
@@ -164,20 +164,20 @@
     "datum": "2026-11-21"
   },
   "sichtbarkeit/index.html": {
-    "hash": "bd3d0d7510656b24",
-    "datum": "2026-11-22"
+    "hash": "c42eb87eea61a6f6",
+    "datum": "2026-11-28"
   },
   "sichtbarkeit/positionierung/index.html": {
-    "hash": "7a2d4e2427882727",
-    "datum": "2026-11-21"
+    "hash": "ea85cf2da7f0dc67",
+    "datum": "2026-11-28"
   },
   "sichtbarkeit/pr-kommunikation/index.html": {
-    "hash": "c1818cdca4c09a48",
-    "datum": "2026-11-21"
+    "hash": "50ddda9309f77f11",
+    "datum": "2026-11-28"
   },
   "sichtbarkeit/social-media/index.html": {
-    "hash": "7e7c0bfba590c65c",
-    "datum": "2026-11-21"
+    "hash": "b9f6302f17f8a096",
+    "datum": "2026-11-28"
   },
   "sichtbarkeit/video-serie/index.html": {
     "hash": "8544c619e8f10dd2",
@@ -192,8 +192,8 @@
     "datum": "2026-11-21"
   },
   "ueber-uns/index.html": {
-    "hash": "1747275d32b933a4",
-    "datum": "2026-11-21"
+    "hash": "d66d77c6eac0fa6c",
+    "datum": "2026-11-28"
   },
   "vertrieb/cso/index.html": {
     "hash": "34e7a46fd2c8da4d",

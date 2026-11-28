@@ -80,9 +80,9 @@ function frame(now) {
 }
 
 /* ── Zeitachse der Zeichnung: eine Stelle p (0 → 1) bestimmt Kamera, Aufzug, Kern und Licht. Jede Szene steht auf einer Stelle (szenen.json › bild). ── */
-const HALTS = 7, FLOOR_LEN = 0.077, TOUR_START = 0.27, TRAVEL_PART = 0.38; // sieben Halte, der Aufzug fährt in den ersten 38 % jedes Halts
-const DACH_HALT = 6;                                       // das Dach: kein Raum zum Hineingehen, die Ansicht bleibt draußen
-const MARKEN_HALTE = [0, 1, 2, 3, 4];                     // Räume zum Hineingehen (Etage 5, der Podcast, hat die Tür zu)
+const HALTS = 5, FLOOR_LEN = 0.1078, TOUR_START = 0.27, TRAVEL_PART = 0.38; // fünf Halte (Empfang, drei Etagen, Dach), der Aufzug fährt in den ersten 38 % jedes Halts. FLOOR_LEN = 0,077 × 7 ÷ 5: Die Rundfahrt endet an derselben Stelle der Zeitachse wie mit sieben Halten (alles danach bleibt, wo es war)
+const DACH_HALT = 4;                                       // das Dach: kein Raum zum Hineingehen, die Ansicht bleibt draußen
+const MARKEN_HALTE = [0, 1, 2, 3];                        // Räume zum Hineingehen: Empfang und die drei Etagen
 const HERO = [0, 0.19], TURN_END = 0.235;                 // Eingang: von außen auf die Dachbühne zu, dann zurück auf die Straße
 const THREAD = [0.832, 0.864], FADEN_OUT = [0.892, 0.906], SPOTS = [0.897, 0.93]; // das ganze Haus, dann die Lichtkegel auf dem Dach
 const floorRange = (i) => [TOUR_START + i * FLOOR_LEN, TOUR_START + (i + 1) * FLOOR_LEN];
@@ -102,35 +102,32 @@ const baseOf = (n) => (n - TOP) * FH;
 const SHAFT = { x0: 2.3, x1: 3.7, x: 3.0, z: 0.9 };      // der gläserne Schacht hinter der Fassade
 const PED = { x: 0.2, z: 4.4, h: 1.05 };                 // der Sockel im Erdgeschoss
 const STOOL = { x: -2.45, z: 7.55, h: 0.74 };             // der Hocker bei MAKE Studios: dort wird der Kern gefilmt
-const INN_SOCKEL = [1.42, 1.78, 8.5, 8.88], PR_SOCKEL = [-0.42, -0.06, 8.5, 8.88]; // [x0, x1, z0, z1] der Sockel für das Produkt des Kunden bei MAKE Innovation und in PR und Kommunikation (an der Rückwand, wo er nichts verdeckt)
+const INN_SOCKEL = [1.42, 1.78, 8.5, 8.88];                // [x0, x1, z0, z1] der Sockel für das Produkt des Kunden bei MAKE Innovation (an der Rückwand, wo er nichts verdeckt)
 const STAGE = { x0: -4.6, x1: 4.6, y: 0.5, z0: 6.4, z1: 11, zc: 8.6 }, TRUSS = { x: 4.9, z: 10.2, h: 5.4 };
 const DT = [[-3.5, 1.9], [-4.3, 5.5]];                     // die zwei Thementische auf dem Dach
 const AKZ = { studios: '#FF5A1F', revenue: '#7DB7FF', lav: '#A78BFA' }; // Akzent je Etage; der Kern des Kunden bleibt violett
-/* Die sieben Halte des Hauses, von unten nach oben. Etagenzahl und Name stehen in raeume.json bzw. szenen.json;
-   n ist hier nur die Höhe im Turm (40 Stockwerke). key wählt die Zeichnung des Raums. zu = die Tür ist zu (kein Raum zum Hineingehen). */
+/* Die fünf Halte des Hauses, von unten nach oben: Empfang, drei Etagen (MAKE Studios, MAKE Revenue, MAKE Innovation), das Dach. Etagenzahl und Name stehen in raeume.json bzw. szenen.json;
+   n ist hier nur die Höhe im Turm (40 Stockwerke; die Geschosse dazwischen sind Geschosse ohne Halt). key wählt die Zeichnung des Raums. zu = die Tür ist zu (kein Raum zum Hineingehen; seit 28.11. gibt es keinen solchen Halt mehr). */
 const FLOORS = [
   { n: 0, id: 'eg', key: 'strasse', base: GROUND, y1: 6.9, eye: 2.7, z1: 10, solid: true, innen: true },
-  { n: 8, id: 'e1', key: 'studios', akz: AKZ.studios, innen: true, base: baseOf(8), y1: 3.6, eye: 1.6, solid: true, dark: true, glas: true },
-  { n: 15, id: 'e2', key: 'revenue', akz: AKZ.revenue, innen: true, base: baseOf(15), y1: 3.6, eye: 1.6 },
-  { n: 21, id: 'e3', key: 'innovation', innen: true, base: baseOf(21), y1: 3.6, eye: 1.6 },
-  { n: 28, id: 'e4', key: 'pr', innen: true, base: baseOf(28), y1: 3.6, eye: 1.6 },
-  { n: 35, id: 'e5', key: 'podcast', zu: true, base: baseOf(35), y1: 3.6, eye: 1.6, solid: true, dark: true },
+  { n: 10, id: 'e1', key: 'studios', akz: AKZ.studios, innen: true, base: baseOf(10), y1: 3.6, eye: 1.6, solid: true, dark: true, glas: true },
+  { n: 20, id: 'e2', key: 'revenue', akz: AKZ.revenue, innen: true, base: baseOf(20), y1: 3.6, eye: 1.6 },
+  { n: 30, id: 'e3', key: 'innovation', innen: true, base: baseOf(30), y1: 3.6, eye: 1.6 },
   { n: 40, id: 'dach', key: 'dach', roof: true, base: 0, y1: 6, eye: 3.0 },
 ];
 
-const OPEN = new Set([0, 1, 8, 15, 21, 28, 35]);
-const LEVELS = [0.12, 0.28, 0.42, 0.56, 0.7, 0.86, 1];   // Helligkeit des Kerns je Halt
+const OPEN = new Set([0, 1, 10, 20, 30]);
+const LEVELS = [0.12, 0.34, 0.56, 0.8, 1];              // Helligkeit des Kerns je Halt
 const LAV = '167,139,250', LAVH = '205,192,255', WARM = '255,236,214';
 let sceneDirty = true;
 /* Räume von innen: rgb = Licht des Raums, tief = Tönung, zx = Mitte des Blicks (je Zone), kern = Platz des Kerns dort, kernG = so groß liegt er dort (1 = wie im Aufzug; im Raum kleiner, damit er zum Sockel passt), breite = so viele Meter zeigt die Ansicht in 6,6 m
    Abstand (breiteN am Handy), z0 = Zone, wenn eine Szene keine nennt. Die Tür, durch die jemand den Raum verlässt, steht in raeume.json › plan.tuer. */
 const MARKE = {
   strasse: { i: 0, rgb: WARM, tief: '120,100,80', licht: 0.001, breite: 7.4, breiteN: 6.6, zx: [1.3, 1.45], z0: 1, kern: [[PED.x, PED.h, PED.z], [PED.x, PED.h, PED.z]], kernG: 0.72 },
-  studios: { i: 1, rgb: '255,90,31', tief: '255,116,54', licht: 0.1, schein: 0.03, breite: 7.0, breiteN: 6.3, zx: [0.3], z0: 0, kern: [[STOOL.x, STOOL.h, STOOL.z]], kernG: 0.76 },
+  studios: { i: 1, rgb: '255,90,31', tief: '255,116,54', licht: 0.1, schein: 0.03, breite: 7.5, breiteN: 6.6, zx: [0.3], z0: 0, kern: [[STOOL.x, STOOL.h, STOOL.z]], kernG: 0.76 },
   revenue: { i: 2, rgb: '125,183,255', tief: '23,70,158', breite: 7.9, breiteN: 7.0, zx: [0.05], z0: 0, kern: [[0.45, 1.0, 8.6]], kernG: 0.8 },
   innovation: { i: 3, rgb: '167,139,250', tief: '95,75,182', licht: 0.3, breite: 7.9, breiteN: 7.8, zx: [0.05], z0: 0, kern: [[INN_SOCKEL[0] / 2 + INN_SOCKEL[1] / 2, 1.0, INN_SOCKEL[2] / 2 + INN_SOCKEL[3] / 2]], kernG: 0.62 },
-  pr: { i: 4, rgb: '167,139,250', tief: '95,75,182', licht: 0.3, breite: 7.9, breiteN: 7.0, zx: [0.05], z0: 0, kern: [[PR_SOCKEL[0] / 2 + PR_SOCKEL[1] / 2, 1.0, PR_SOCKEL[2] / 2 + PR_SOCKEL[3] / 2]], kernG: 0.6 },
-  dach: { i: 6, rgb: '167,139,250', tief: '95,75,182', licht: 0.3, aussen: true, zx: [-0.6, -0.6], z0: 0, zz: [-8.9, -8.6], kern: [[0, 0, 0]] },
+  dach: { i: 4, rgb: '167,139,250', tief: '95,75,182', licht: 0.3, aussen: true, zx: [-0.6, -0.6], z0: 0, zz: [-8.9, -8.6], kern: [[0, 0, 0]] },
 };
 for (const key in MARKE) { MARKE[key].key = key; MARKE[key].zone = { v: MARKE[key].z0 }; }
 const zwischen = (arr, v) => { if (arr.length < 2) return [arr[0], arr[0], 0]; const i = Math.max(0, Math.min(arr.length - 2, Math.floor(v))); return [arr[i], arr[i + 1], clamp01(v - i)]; };
@@ -442,48 +439,31 @@ function buildTextures() {
     for (const [a, b] of [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]]) { g.beginPath(); g.moveTo(P[a][0], P[a][1]); g.lineTo(P[b][0], P[b][1]); g.stroke(); }
     g.fillStyle = 'rgba(139,92,246,.35)'; g.beginPath(); g.moveTo(P[4][0], P[4][1]); g.lineTo(P[5][0], P[5][1]); g.lineTo(P[6][0], P[6][1]); g.lineTo(P[7][0], P[7][1]); g.closePath(); g.fill();
   });
-  // Etage 1: Auswertung als Netz mit Balken (Radar), Ablaufplan als Stufen mit Pfeilen
+  // MAKE Innovation · Research-Agent: eine Wand aus gesammelten Karten (Fundstücke), oben eine Suchzeile mit Lupe. Die drei Plätze der obersten Reihe bleiben frei: Sie füllt der Agent (innovation › wesenTafel).
   TEX.radar = tex(900, 760, 21, (g, R, bar) => {
     g.fillStyle = '#0c0c13'; g.fillRect(0, 0, 900, 760); g.fillStyle = '#191822'; g.fillRect(0, 0, 900, 40); bar(26, 14, 130, 12, pale(0.45));
-    const cx = 290, cy = 380, rr = 240, pt = (i, f) => [cx + Math.sin((i * 2 * Math.PI) / 5) * rr * f, cy - Math.cos((i * 2 * Math.PI) / 5) * rr * f];
-    const weg = (fs) => { g.beginPath(); fs.forEach((f, i) => { const q = pt(i, f); if (i) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }); g.closePath(); };
-    g.strokeStyle = pale(0.32); g.lineWidth = 3; g.lineJoin = 'round';
-    for (const f of [0.34, 0.67, 1]) { weg([f, f, f, f, f]); g.stroke(); }
-    for (let i = 0; i < 5; i++) { const q = pt(i, 1); g.beginPath(); g.moveTo(cx, cy); g.lineTo(q[0], q[1]); g.stroke(); }
-    weg([0.84, 0.5, 0.7, 0.36, 0.78]); g.fillStyle = 'rgba(139,92,246,.5)'; g.fill(); g.strokeStyle = '#CDC0FF'; g.lineWidth = 6; g.stroke();
-    weg([0.5, 0.62, 0.45, 0.7, 0.4]); g.strokeStyle = pale(0.5); g.lineWidth = 3; g.setLineDash([12, 9]); g.stroke(); g.setLineDash([]);
-    [0.88, 0.62, 0.78, 0.4, 0.54].forEach((v, k) => { bar(580, 150 + k * 96, 280, 18, pale(0.12)); bar(580, 150 + k * 96, 280 * v, 18, k === 0 ? '#A78BFA' : pale(0.5)); });
-    bar(580, 120, 110, 10, pale(0.4));
+    bar(60, 72, 780, 58, pale(0.1), 29); g.strokeStyle = '#CDC0FF'; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); g.arc(104, 98, 13, 0, 7); g.moveTo(114, 108); g.lineTo(127, 121); g.stroke(); bar(150, 93, 300, 14, pale(0.5));
+    WESEN_KARTEN.forEach(([x, y, frei], i) => {
+      if (frei) { g.strokeStyle = pale(0.24); g.lineWidth = 3; g.setLineDash([12, 9]); g.strokeRect(x, y, 230, 150); g.setLineDash([]); return; }
+      bar(x, y, 230, 150, i % 4 === 1 ? 'rgba(139,92,246,.42)' : pale(0.12), 12); bar(x + 18, y + 20, 90, 54, i % 3 === 0 ? '#A78BFA' : pale(0.3), 6); bar(x + 122, y + 26, 84, 10, pale(0.55)); bar(x + 122, y + 48, 60, 8, pale(0.3)); bar(x + 18, y + 96, 190, 9, pale(0.4)); bar(x + 18, y + 118, 130, 8, pale(0.25));
+    });
   });
+  // MAKE Innovation · Social-Media-Agent: der Wochenplan. Sieben Spalten (die Tage), Beiträge als Kacheln (Bild, zwei Zeilen); die freien Felder der obersten Reihe füllt der Agent.
   TEX.plan = tex(900, 620, 22, (g, R, bar) => {
     g.fillStyle = '#d9d5e4'; g.fillRect(0, 0, 900, 620); g.fillStyle = '#5F4BB6'; g.fillRect(0, 0, 900, 70); bar(34, 26, 240, 16, 'rgba(255,255,255,.9)');
-    const ink = '#262433'; g.lineJoin = 'round';
-    [0, 1, 2, 3].forEach((i) => { const x = 40 + i * 205, on = i === 1; g.fillStyle = on ? '#5F4BB6' : 'rgba(38,36,51,.16)'; g.beginPath(); g.moveTo(x, 130); g.lineTo(x + 170, 130); g.lineTo(x + 205, 200); g.lineTo(x + 170, 270); g.lineTo(x, 270); g.lineTo(x + 35, 200); g.closePath(); g.fill(); bar(x + 56, 184, 90, 12, on ? 'rgba(255,255,255,.9)' : 'rgba(38,36,51,.5)'); bar(x + 56, 210, 60, 9, on ? 'rgba(255,255,255,.6)' : 'rgba(38,36,51,.3)'); });
-    [[0.2, 0.52], [0.34, 0.72], [0.18, 0.4], [0.26, 0.64]].forEach(([a, b], j) => { const y = 330 + j * 66; bar(40, y, 90, 12, 'rgba(38,36,51,.4)'); bar(160 + a * 640, y - 2, (b - a) * 640 * 0.9, 24, j === 1 ? '#5F4BB6' : 'rgba(38,36,51,.28)', 5); });
-    g.strokeStyle = ink; g.lineWidth = 6; g.lineCap = 'round'; pfeil(g, 760, 560, 840, 560, 16);
+    for (let c = 0; c < 7; c++) { const x = 24 + c * 122; bar(x + 34, 86, 52, 10, 'rgba(38,36,51,.45)'); g.fillStyle = c > 4 ? 'rgba(38,36,51,.05)' : 'rgba(38,36,51,.1)'; g.fillRect(x, 110, 112, 492); }
+    WESEN_BEITRAEGE.forEach(([c, r]) => { const x = 31 + c * 122, y = 118 + r * 160; bar(x, y, 98, 144, '#f6f3fb', 8); bar(x + 8, y + 8, 82, 66, (c + r) % 2 ? '#A78BFA' : '#5F4BB6', 5); bar(x + 8, y + 88, 70, 9, 'rgba(38,36,51,.5)'); bar(x + 8, y + 106, 48, 8, 'rgba(38,36,51,.3)'); });
   });
-  // Etage 3: Themenplan der Redaktion, vier Spalten (Quartale) mit Karten, eine Karte pro Spalte hervorgehoben
-  TEX.themen = tex(900, 760, 31, (g, R, bar) => {
-    g.fillStyle = '#d9d5e4'; g.fillRect(0, 0, 900, 760); g.fillStyle = '#5F4BB6'; g.fillRect(0, 0, 900, 78); bar(36, 30, 260, 16, 'rgba(255,255,255,.9)');
-    const n = [4, 3, 4, 3];
-    for (let i = 0; i < 4; i++) {
-      const x = 28 + i * 215; g.fillStyle = 'rgba(38,36,51,.1)'; g.fillRect(x, 100, 200, 640); bar(x + 14, 114, 90, 12, 'rgba(38,36,51,.5)');
-      for (let j = 0; j < n[i]; j++) { const y = 152 + j * 146, on = j === (i * 2) % n[i]; g.fillStyle = on ? '#5F4BB6' : 'rgba(255,255,255,.7)'; g.beginPath(); g.roundRect(x + 12, y, 176, 122, 8); g.fill(); bar(x + 26, y + 20, 100, 11, on ? 'rgba(255,255,255,.9)' : 'rgba(38,36,51,.5)'); bar(x + 26, y + 46, 140, 8, on ? 'rgba(255,255,255,.6)' : 'rgba(38,36,51,.28)'); bar(x + 26, y + 66, 110, 8, on ? 'rgba(255,255,255,.6)' : 'rgba(38,36,51,.28)'); g.fillStyle = on ? '#EFEAFB' : 'rgba(95,75,182,.55)'; g.beginPath(); g.arc(x + 160, y + 100, 9, 0, 7); g.fill(); }
-    }
-  });
-  // Etage 3: große Stempelkarte, Raster aus Kreisen, einige gefüllt, ein Geschenk-Feld am Ende
-  TEX.stempel = tex(800, 700, 41, (g, R, bar) => {
-    g.fillStyle = '#ece8f5'; g.fillRect(0, 0, 800, 700); g.fillStyle = '#5F4BB6'; g.fillRect(0, 0, 800, 120); bar(44, 44, 300, 18, 'rgba(255,255,255,.92)'); bar(44, 76, 190, 10, 'rgba(255,255,255,.55)');
-    for (let j = 0; j < 3; j++) for (let i = 0; i < 4; i++) { const n = j * 4 + i, on = n < 7, x = 120 + i * 190, y = 230 + j * 150; g.beginPath(); g.arc(x, y, 58, 0, 7); if (on) { g.fillStyle = '#5F4BB6'; g.fill(); g.fillStyle = '#EFEAFB'; g.beginPath(); g.moveTo(x - 22, y + 2); g.lineTo(x - 6, y + 18); g.lineTo(x + 24, y - 16); g.lineWidth = 9; g.strokeStyle = '#EFEAFB'; g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke(); } else { g.lineWidth = 6; g.strokeStyle = 'rgba(38,36,51,.4)'; g.setLineDash([12, 10]); g.stroke(); g.setLineDash([]); } }
-    bar(44, 660, 220, 14, 'rgba(38,36,51,.3)');
-  });
-  // MAKE Innovation: Bildschirm mit einem einfachen Ablaufdiagramm
+  // MAKE Innovation: der Ablauf in sechs Stationen (oben von links nach rechts, unten zurück): eine Linie, sechs Kreise mit ihrer Nummer, am Ende der Pfeil zurück an den Anfang (weiter verbessern)
   TEX.flow = tex(800, 480, 4, (g, R, bar) => {
-    g.fillStyle = '#0c0c13'; g.fillRect(0, 0, 800, 480); g.strokeStyle = pale(0.45); g.lineWidth = 4; g.lineJoin = 'round'; g.lineCap = 'round';
-    const node = (x, y, on) => { g.fillStyle = on ? '#8B5CF6' : pale(0.13); g.beginPath(); g.roundRect(x, y, 170, 76, 10); g.fill(); bar(x + 18, y + 22, 90, 9, on ? 'rgba(255,255,255,.9)' : pale(0.4)); bar(x + 18, y + 44, 120, 7, on ? 'rgba(255,255,255,.55)' : pale(0.2)); };
-    node(50, 60); node(315, 60, true); node(580, 60); pfeil(g, 228, 98, 305, 98); pfeil(g, 493, 98, 570, 98);
-    g.fillStyle = pale(0.13); g.beginPath(); g.moveTo(400, 200); g.lineTo(470, 250); g.lineTo(400, 300); g.lineTo(330, 250); g.closePath(); g.fill(); pfeil(g, 400, 142, 400, 192);
-    node(50, 350); node(580, 350); pfeil(g, 322, 250, 140, 342); pfeil(g, 478, 250, 660, 342);
+    g.fillStyle = '#0c0c13'; g.fillRect(0, 0, 800, 480); g.lineJoin = 'round'; g.lineCap = 'round';
+    const ort = (i) => [i < 3 ? 130 + i * 270 : 670 - (i - 3) * 270, i < 3 ? 128 : 352];
+    g.strokeStyle = pale(0.42); g.lineWidth = 6; g.beginPath(); g.moveTo(130, 128); g.lineTo(670, 128); g.lineTo(670, 352); g.lineTo(130, 352); g.stroke();
+    g.strokeStyle = '#A78BFA'; g.lineWidth = 5; g.setLineDash([4, 14]); g.beginPath(); g.moveTo(130, 352); g.lineTo(130, 196); g.stroke(); g.setLineDash([]); pfeil(g, 130, 214, 130, 196, 16);
+    for (let i = 0; i < 6; i++) { const [x, y] = ort(i);
+      g.fillStyle = i === 4 ? '#8B5CF6' : '#1b1930'; g.beginPath(); g.arc(x, y, 56, 0, 7); g.fill(); g.strokeStyle = '#A78BFA'; g.lineWidth = 5; g.stroke();
+      g.fillStyle = '#EDE7FF'; g.font = FONT(700, 58); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(i + 1), x, y + 4);
+      bar(x - 62, y + (i < 3 ? 74 : -92), 124, 10, pale(0.45)); bar(x - 40, y + (i < 3 ? 94 : -72), 80, 8, pale(0.22)); }
   });
 }
 
@@ -627,7 +607,7 @@ function kamera(v) {
 }
 
 /* Wo der Kern gerade ist: erst auf dem Sockel im Erdgeschoss, dann in der Kabine, auf zwei Etagen steigt er aus
-   (in den Räumen zum Hineingehen: Hocker bei MAKE Studios, Tisch im Podcast, sonst ein Stehtisch), am Ende steht er auf der Bühne. door: 1 = Tür offen, 0 = zu */
+   (in den Räumen zum Hineingehen: Hocker bei MAKE Studios, sonst ein Sockel), am Ende steht er auf der Bühne. door: 1 = Tür offen, 0 = zu */
 function coreState(p) {
   const q0 = (p - TOUR_START) / FLOOR_LEN;
   const G0 = MARKE.strasse.kernG || 1; // im Empfang liegt der Kern klein auf seinem Sockel
@@ -741,6 +721,7 @@ function tafel(x0, x1, y0, y1, z, tx, rahmen, a = 1) { // Wandfläche mit vorger
    Gezeichnet werden die Menschen vom Figuren-System (FIG, haus/figuren.js). Hier steht, was der Raum dazu weiß: wo jemand steht, wie er dort arbeitet,
    wie er aufsteht, auf welchem Weg er um die Möbel zur Tür geht, und in welcher Reihenfolge Menschen und Möbel einander verdecken (DINGE). */
 /*FIGUREN-SYSTEM*/
+/*AGENT-WESEN*/
 const RAEUME = /*RAEUME*/[]/*RAEUME-ENDE*/;
 const MENSCHEN = /*MENSCHEN*/{}/*MENSCHEN-ENDE*/;
 const RAUM = {};                                           // nach der Zeichnung (FLOORS › key)
@@ -749,15 +730,13 @@ const rad = (g) => (g * Math.PI) / 180;
 const SCHALE = {
   revenue: { decke: [[0, '#292826'], [0.4, '#1a1918'], [1, '#0b0b0a']], boden: [[0, '#484643'], [0.3, '#2d2b29'], [1, '#111010']], wandR: [[0, '#3b3936'], [0.3, '#252321'], [1, '#0e0d0c']], rueck: [[0, '#22201e'], [0.7, '#2c2a27'], [1, '#363330']], fliesen: true }, // neutral und hell am Tag: Das Blau der Marke bleibt Akzent (Teppich, Möbel, Leuchten, Kleidung), nicht die Farbe des ganzen Raums
   innovation: { decke: [[0, '#2a2932'], [0.4, '#18171e'], [1, '#0a0a0f']], boden: [[0, '#4a4850'], [0.3, '#2c2b31'], [1, '#101013']], wandR: [[0, '#3a3942'], [0.3, '#24232b'], [1, '#0c0c11']], rueck: [[0, '#211f29'], [0.7, '#2b2a34'], [1, '#35333f']], fliesen: true }, // neutral mit einem Hauch Lavendel: Das Violett bleibt Akzent (Markierungen, Tafeln, Leuchten, Kleidung)
-  pr: { decke: [[0, '#2a2634'], [0.4, '#17151f'], [1, '#09080e']], boden: [[0, '#5a4c50'], [0.3, '#362e32'], [1, '#120f12']], wandR: [[0, '#40383f'], [0.3, '#27222a'], [1, '#0d0b10']], rueck: [[0, '#262130'], [0.7, '#312b3c'], [1, '#3c3548']] }, // Wände neutral mit einem Hauch Violett, der Boden warmes Holz: Farbe geben Pinnwand, Presse-Wand, Teppich und das Licht der goldenen Stunde
 };
 /* Licht je Raum für die Menschen: amb = so hell und so getönt liegen die Eigenfarben im Raum · licht = Farbe der Lichtquelle · schatten = Farbe der Schatten · saum = Farbe des Lichtsaums · L = Richtung zum Licht im Bild */
 /* gegen, gegenA = schwaches zweites Licht von der Gegenseite (Farbe, Deckkraft) */
 const LICHT = {
   studios: { id: 'studios', amb: [0.98, 0.95, 0.92], licht: [255, 246, 232], schatten: [92, 74, 80], saum: '255,244,226', L: [-0.5, -0.86], gegen: '255,255,255', gegenA: 0.18, heb: 6 },     // Mittag: helles Tageslicht, die Studioleuchten als warmer Akzent
   revenue: { id: 'revenue', amb: [0.94, 0.97, 1], licht: [236, 244, 255], schatten: [66, 80, 108], saum: '226,238,255', L: [-0.45, -0.89], gegen: '200,226,255', gegenA: 0.3, heb: 6 },       // früher Nachmittag: hell und kühl
-  innovation: { id: 'innovation', amb: [0.98, 0.92, 0.84], licht: [255, 232, 198], schatten: [88, 64, 70], saum: '255,222,176', L: [0.5, -0.86], heb: 6 },                                     // später Nachmittag: die Sonne steht tiefer und rechts, erstes warmes Licht
-  pr: { id: 'pr', amb: [0.86, 0.74, 0.64], licht: [255, 204, 150], schatten: [58, 36, 52], saum: '255,192,124', L: [0.62, -0.78], gegen: '170,160,255', gegenA: 0.2, heb: 8 },                 // goldene Stunde: warmes Seitenlicht von rechts
+  innovation: { id: 'innovation', amb: [0.9, 0.8, 0.7], licht: [255, 210, 160], schatten: [62, 42, 54], saum: '255,198,134', L: [0.6, -0.8], gegen: '170,160,255', gegenA: 0.2, heb: 8 },      // goldene Stunde (seit 28.11. steht MAKE Innovation dort): warmes Seitenlicht von rechts
   lav: { id: 'lav', amb: [0.84, 0.8, 0.94], licht: [236, 226, 255], schatten: [30, 22, 58], saum: '214,200,255', L: [-0.4, -0.92] },
   halle: { id: 'halle', amb: [0.98, 0.96, 0.92], licht: [255, 248, 236], schatten: [84, 76, 76], saum: '255,246,230', L: [0, -1], heb: 6 },                                                    // später Vormittag: Tageslicht fällt herein
   strasse: { id: 'strasse', amb: [1, 0.99, 0.97], licht: [255, 250, 240], schatten: [72, 78, 98], saum: '255,250,236', L: [0.5, -0.86], heb: 4 },                                              // Vormittag auf der Straße
@@ -812,7 +791,7 @@ function ortAufWeg(w, s) { // die Stelle nach s Metern: [x, z, Richtung]
 }
 function personBauen(st, l, d, n, wegFrei = null) { // wegFrei: der ganze Weg (ohne Tür in der Rückwand)
   const x = d.platz ? d.platz[0] : l.x, z = d.platz ? d.platz[1] : l.z, halt = HALT[d.haltung] || HALT.steht, m = menschVon(d.mensch, st.akzent), w = wegFrei ? wegBauen([x, z], wegFrei, null) : wegBauen([x, z], d.weg || [], st.tuer), blick = rad(d.blick || 0), boden = d.boden || 0;
-  return { l, st, n, m, halt, x, z, blick, boden, schild: d.schild || null, sessel: !!d.sessel, paar: d.gespraech ?? null, teil: d.teil ? 1 : 0, licht: d.licht || null, tasche: d.tasche !== false, w, verz: 0, tA: halt.sitz ? AUF_ZEIT.sitz : AUF_ZEIT.steh, tW: w.len / GEH_TEMPO, saat: 1 + hash(l.n * 7 + n, st.L.length) * 9, hd: blick, schritt: 0, sAlt: 0,
+  return { l, st, n, m, halt, x, z, blick, boden, schild: d.schild || null, sessel: d.sessel && typeof d.sessel === 'object' ? d.sessel : !!d.sessel, paar: d.gespraech ?? null, teil: d.teil ? 1 : 0, licht: d.licht || null, tasche: d.tasche !== false, w, verz: 0, tA: halt.sitz ? AUF_ZEIT.sitz : AUF_ZEIT.steh, tW: w.len / GEH_TEMPO, saat: 1 + hash(l.n * 7 + n, st.L.length) * 9, hd: blick, schritt: 0, sAlt: 0,
     hoch: (halt.sitz ? halt.sitz + 0.09 + 0.82 * m.gr : 1.78 * m.gr) + boden };
 }
 /* Wer wann losgeht: Alle brechen zusammen auf (ein langer Weg wird also früh begonnen, nicht schneller gegangen). Damit sie nacheinander durch die Tür gehen,
@@ -1762,14 +1741,15 @@ function webRahmen(m, l, g, t) { // der Auswahlrahmen mit Zeiger (lebt); zurück
 }
 /* MAKE Studios: ein Studio-Loft am späten Vormittag. Die Rückwand ist aus Glas (dahinter die Stadt), rechts daneben der Kern des Hauses mit der Tür zum Flur. Drei Plätze in verschiedener Tiefe:
    links hinten das Videoset (Hintergrund von der Rolle, Lichtwanne, Tonangel, Kamera, Schnittwagen mit Monitor und Rechner, Koffer mit Klappe), in der Mitte hinten der Arbeitstisch mit dem großen Bildschirm
-   (die Website im Aufbau), rechts vorn das Ringlicht mit dem Handy für Social Media.
+   (die Website im Aufbau), rechts an der Kernwand das Ringlicht mit dem Handy (Social Media: gehört seit 28.11. mit dem Videoset zu EINER Leistung), rechts vorn die Interviewecke von PR & Auftritte
+   (zwei Sessel auf einem runden Teppich, dazwischen ein kleiner Tisch mit Tischmikrofon, Gläsern und einem kleinen Licht).
    So ist ein ausgearbeiteter Raum gebaut (siehe LIESMICH › Raum ausarbeiten): Boden, Decke und alles an der Wand zeichnet die Funktion sofort; jedes Möbel und Gerät ist ein festes Ding (fest: liegt ausgearbeitet
    auf der ruhenden Fläche); was an einer Leistung oder an der Zeit hängt, ist ein kleines Ding davor (aus: wird dunkel, wenn die Leistung geht · Aufnahmelicht, Abspielmarke, Auswahlrahmen). */
-const STUDIO = { wand: 2.45, web: [0.75, 8.5], ring: [1.02, 5.65, 1.5], kamera: [-0.78, 6.55, 1.38], leuchte: [-2.85, 7.9], wagen: [-0.04, 7.22], koffer: [-1.25, 5.9], pflanze: [2.62, 8.4], regal: [[2.5, 1], [4.3, 2]], beistell: [2.12, 5.5], rolle: [-3.15, -1.35, 8.45], angel: [-1.26, 8.38],
+const STUDIO = { wand: 2.45, web: [0.75, 8.5], ring: [2.8, 8.3, 1.5], kamera: [-0.78, 6.55, 1.38], leuchte: [-2.85, 7.9], wagen: [-0.04, 7.22], koffer: [-1.25, 5.9], regal: [[2.5, 1], [4.3, 2]], beistell: [1.65, 5.8], ecke: [1.65, 5.75], rolle: [-3.15, -1.35, 8.45], angel: [-1.26, 8.38],
   felder: [[-5.95, -4.05], [-3.95, -2.05], [-1.95, -0.05], [0.05, 1.95], [2.05, 2.39]] };
 function studio(F, t, y1, z1) {
   const BR = MARKE.studios.rgb, dark = '#07070c', st = RAUM.studios, lW = st && st.nach.website, Q = STUDIO, TW = tagWerte(), tag = Math.min(1, TW.innen);
-  const aW = () => da('studios', 'website'), aV = () => da('studios', 'video'), aS = () => da('studios', 'social');
+  const aW = () => da('studios', 'website'), aV = () => da('studios', 'social-video'), aS = aV, aI = () => da('studios', 'pr-auftritte'); // Video-Set und Social-Platz gehören zu einer Leistung; aI = die Interviewecke (PR & Auftritte)
   const aus = (z, a, k, fn) => ding(z, () => { const v = 1 - a(); if (v < 0.02) return false; roh(() => fn(v)); }, k); // etwas wird dunkel, wenn seine Leistung den Raum verlässt (roh: Die Rechnung des Tageslichts machte dunkle Schleier sonst dünn)
   const [bx0, bx1, bz] = Q.rolle, [wx, wz] = Q.web, [sx, sz] = Q.leuchte, [cx, cz] = Q.wagen, [kx, kz] = Q.koffer, [rx, rz, ry] = Q.ring, [ax, az] = Q.angel;
   // ── Decke: Balken, zwei Schienen für die Strahler ──
@@ -1788,11 +1768,11 @@ function studio(F, t, y1, z1) {
   ctx.globalCompositeOperation = 'source-over';
   if (FEIN) { bodenlicht(-1.9, 7.2, 1.7, WARM, 0.16); bodenlicht(wx, 7.35, 1.5, WARM, 0.12); bodenlicht(1.35, 5.45, 1.5, WARM, 0.1); bodenlicht(0.2, 3.6, 2.2, WARM, 0.07); }
   strang([[sx - 0.22, sz + 0.08], [-3.3, 7.0], [-2.5, 6.45], [-1.4, 6.5], [-0.6, 7.0], [cx, cz]], '#0a0808'); strang([[Q.kamera[0], Q.kamera[1]], [-0.5, 6.95], [-0.15, 7.05], [cx, cz]], '#0a0808'); strang([[rx, rz], [1.6, 6.3], [2.2, 7.6], [2.44, 8.9]], '#0a0808');
-  // ── Teppich unter dem Platz für Social Media ──
-  { const tep = (r, dx = 0, dz = 0) => Array.from({ length: 30 }, (_, i) => [1.35 + dx + Math.cos((i / 30) * 6.2832) * 1.15 * r, 0.004, 5.45 + dz + Math.sin((i / 30) * 6.2832) * 0.85 * r]);
+  // ── Teppich unter der Interviewecke (PR & Auftritte): zwei Sessel, dazwischen der kleine Tisch mit Mikrofon ──
+  { const tep = (r, dx = 0, dz = 0) => Array.from({ length: 30 }, (_, i) => [Q.ecke[0] + dx + Math.cos((i / 30) * 6.2832) * 1.42 * r, 0.004, Q.ecke[1] + dz + Math.sin((i / 30) * 6.2832) * 0.8 * r]);
     if (FEIN) poly(tep(1.02, -0.035, -0.045), 'rgba(0,0,0,.2)');
     poly(tep(1), '#6a3220');
-    if (FEIN) { poly(tep(0.86), '#743a26'); if (poly(tep(0.86), null)) { ctx.strokeStyle = 'rgba(255,214,180,.22)'; ctx.lineWidth = lwAt(5.45, 0.018); ctx.stroke(); } if (poly(tep(0.5), null)) { ctx.strokeStyle = 'rgba(0,0,0,.14)'; ctx.lineWidth = lwAt(5.45, 0.012); ctx.stroke(); } bodenlicht(1.35, 5.45, 1.4, BR, 0.14); } }
+    if (FEIN) { poly(tep(0.86), '#743a26'); if (poly(tep(0.86), null)) { ctx.strokeStyle = 'rgba(255,214,180,.22)'; ctx.lineWidth = lwAt(Q.ecke[1], 0.018); ctx.stroke(); } if (poly(tep(0.5), null)) { ctx.strokeStyle = 'rgba(0,0,0,.14)'; ctx.lineWidth = lwAt(Q.ecke[1], 0.012); ctx.stroke(); } bodenlicht(Q.ecke[0], Q.ecke[1], 1.5, BR, 0.14); } }
   // ── Klebeband am Boden: die Ecken des Hintergrundpapiers, das Kreuz für die Person vor der Kamera, Marken an den Füßen des Stativs ──
   if (FEIN) { const T = (x, z, w, d, dr = 0) => { const c = Math.cos(dr), s = Math.sin(dr), p = (a, b) => [x + a * c - b * s, 0.0075, z + a * s + b * c]; return [p(-w, -d), p(w, -d), p(w, d), p(-w, d)]; };
     flaechen([T(bx0 + 0.02, 6.8, 0.15, 0.035, 0.6), T(bx1 - 0.02, 6.8, 0.15, 0.035, -0.6), T(-1.85, 7.5, 0.17, 0.028), T(-1.85, 7.5, 0.028, 0.17), ...[[-0.42, -0.25], [0.42, -0.2], [0.05, 0.44]].map(([dx, dz]) => T(Q.kamera[0] + dx, Q.kamera[1] + dz - 0.09, 0.07, 0.022))], '#e4ddd0'); }
@@ -1900,7 +1880,6 @@ function studio(F, t, y1, z1) {
   });
   ding(8.635, (tt) => { const m = schirmW(); if (!m || webBild(m, lW, aW(), tt) === false) return false; return [m[0], m[1], m[0] + m[2], m[1] + m[3]]; });
   ding(8.63, (tt) => { const m = schirmW(); if (!m || !lW || aW() < 0.9) return false; return webRahmen(m, lW, lW.u <= 0 ? geste(lW, tt) : 0, tt) || false; });
-  fest(Q.pflanze[1], [Q.pflanze[0] - 0.6, Q.pflanze[0] + 0.6, 0, 1.7, Q.pflanze[1] - 0.4, Q.pflanze[1] + 0.3], () => pflanze(Q.pflanze[0], Q.pflanze[1], true, 1.12));
   // ── Video: die Lichtwanne links vor dem Hintergrund (helle Fläche, schräg zu uns), auf einem Stativ mit Sandsack. Sie leuchtet die Person vor der Kamera von links an ──
   const lw0 = [sx - 0.17, 1.35, sz - 0.47], lw1 = [sx + 0.17, 1.35, sz + 0.47], lw2 = [sx + 0.17, 2.6, sz + 0.47], lw3 = [sx - 0.17, 2.6, sz - 0.47], lwK = [sx - 0.47, 2.0, sz + 0.17], px = sx - 0.22, pz = sz + 0.08;
   fest(sz + 0.1, [sx - 0.75, sx + 0.3, 0, 2.7, sz - 0.55, sz + 0.55], () => {
@@ -2015,7 +1994,7 @@ function studio(F, t, y1, z1) {
     ctx.lineWidth = Math.max(1.5, 0.042 * k); ctx.strokeStyle = `rgba(70,64,72,${v})`; ctx.beginPath(); ctx.ellipse(c[0] + 0.012 * k, c[1], rr * 0.62, rr, 0, -1.9, 1.9); ctx.stroke();
     ctx.fillStyle = `rgba(10,10,16,${0.8 * v})`; ctx.fillRect(c[0] - pw * 0.4, c[1] - ph * 0.45, pw * 0.8, ph * 0.9);
   });
-  // ── Social Media: ein kleiner Beistelltisch mit Requisiten und einem zweiten, kleinen Licht (hinter dem Platz, neben dem Weg zur Tür) ──
+  // ── PR & Auftritte: der kleine Tisch zwischen den zwei Sesseln der Interviewecke: ein Tischmikrofon, zwei Gläser, ein kleines Licht ──
   const [tx, tz] = Q.beistell, tischH = 0.66;
   fest(tz + 0.22, [tx - 0.3, tx + 0.3, 0, 1.06, tz - 0.26, tz + 0.26], () => {
     const A = flachAn(tx, 0, tz); if (!A) return; const ry = 0.24 * Math.min(0.9, Math.max(0.08, (cam.y - oy - tischH) / (tz - cam.z)));
@@ -2026,14 +2005,14 @@ function studio(F, t, y1, z1) {
     if (!FEIN) return;
     A.E(-0.05, tischH + 0.004, 0.15, ry * 0.55, 'rgba(255,226,200,.16)');
     const y = tischH + 0.004;
-    A.R(-0.19, y, 0.058, 0.075, '#e9dfcf'); A.R(-0.19, y + 0.066, 0.058, 0.009, '#5a3a2c');                                         // ein Becher
-    A.R(-0.1, y, 0.11, 0.13, `rgb(${BR})`); A.R(-0.1, y + 0.112, 0.11, 0.018, 'rgba(255,255,255,.25)'); A.R(-0.09, y + 0.13, 0.075, 0.05, '#f3e6c4'); // zwei Schachteln: das Produkt für den nächsten Dreh
-    A.S([[0.06, y], [0.11, y + 0.07], [0.16, y]], '#17151b', 0.014); A.S([[0.11, y + 0.07], [0.11, y + 0.17]], '#17151b', 0.018);   // ein kleines Licht auf Tischstativ
+    A.R(-0.2, y, 0.045, 0.085, 'rgba(236,232,244,.85)'); A.R(-0.2, y, 0.045, 0.03, 'rgba(160,190,220,.7)'); A.R(0.185, y, 0.045, 0.085, 'rgba(236,232,244,.85)'); A.R(0.185, y, 0.045, 0.03, 'rgba(160,190,220,.7)'); // zwei Gläser Wasser
+    A.E(-0.11, y + 0.006, 0.07, ry * 0.26, '#17151b'); A.S([[-0.11, y], [-0.11, y + 0.15], [-0.07, y + 0.23]], '#17151b', 0.016); A.E(-0.055, y + 0.26, 0.04, 0.055, '#23212c'); A.S([[-0.09, y + 0.245], [-0.02, y + 0.275]], `rgb(${BR})`, 0.012); // das Tischmikrofon: Fuß, Arm, Kapsel mit einem Ring in der Farbe des Raums
+    A.S([[0.07, y], [0.11, y + 0.07], [0.15, y]], '#17151b', 0.014); A.S([[0.11, y + 0.07], [0.11, y + 0.17]], '#17151b', 0.018);   // ein kleines Licht auf Tischstativ
     A.V([[0.03, y + 0.17], [0.17, y + 0.16], [0.17, y + 0.29], [0.03, y + 0.28]], '#17151b');
     roh(() => A.V([[0.042, y + 0.182], [0.158, y + 0.172], [0.158, y + 0.278], [0.042, y + 0.268]], 'rgb(255,238,212)'));
     glow(tx + 0.1, y + 0.225, tz, 0.5, [[0, `rgba(${WARM},.2)`], [1, `rgba(${WARM},0)`]]);
   });
-  aus(tz + 0.215, aS, [tx, tx + 0.2, tischH + 0.15, tischH + 0.31, tz - 0.01, tz + 0.01], (v) => { const A = flachAn(tx, 0, tz), y = tischH + 0.004; if (A) A.V([[0.042, y + 0.182], [0.158, y + 0.172], [0.158, y + 0.278], [0.042, y + 0.268]], `rgba(60,54,60,${0.9 * v})`); });
+  aus(tz + 0.215, aI, [tx, tx + 0.2, tischH + 0.15, tischH + 0.31, tz - 0.01, tz + 0.01], (v) => { const A = flachAn(tx, 0, tz), y = tischH + 0.004; if (A) A.V([[0.042, y + 0.182], [0.158, y + 0.172], [0.158, y + 0.278], [0.042, y + 0.268]], `rgba(60,54,60,${0.9 * v})`); });
   // ── Strahler an den Schienen (hängen vor allem, was darunter steht) ──
   fest(7.3, [-1.6, 1.8, y1 - 0.5, y1, 7.25, 7.35], () => { strahler(-1.5, 7.3, y1, 1); strahler(1.7, 7.3, y1, 1); });
   fest(5.5, [-1.6, 1.8, y1 - 0.5, y1, 5.15, 5.55], () => { strahler(1.7, 5.5, y1, 1); strahler(-1.5, 5.2, y1, 0.6); });
@@ -2042,13 +2021,14 @@ function studio(F, t, y1, z1) {
   // ── ganz vorn: die Lehne des Sofas ──
   fest(3.2, [1.45, 3.35, 0, 0.84, 2.5, 3.25], () => { box(1.5, 3.3, 0, 0.4, 2.55, 3.2, '#3a2a25', '#1a1311', '#221815'); box(1.5, 3.3, 0.4, 0.82, 2.55, 2.72, '#46302a', '#1f1512', '#281b17'); fillZ(1.5, 3.3, 0.795, 0.82, 2.54, `rgba(${BR},.5)`); });
 }
-/* MAKE Revenue: ein Vertriebsraum. Links die Vertriebsleitung auf Zeit an ihrem Platz (ein Bildschirm voller Pipeline-Spalten, eine Kennzahlenwand darüber, daneben jemand mit Headset am Telefon),
-   rechts der Tagesworkshop (Whiteboard mit Karten und Pfeilen, ein Tisch mit drei Teilnehmenden), in der Mitte die Tür und das Produkt des Kunden auf einem Sockel an der Wand.
+/* MAKE Revenue: ein Vertriebsraum mit drei Plätzen (seit 28.11.). Links hinten „Vertrieb mit System“ (die Insel: ein Bildschirm voller Pipeline-Spalten, die Anrufliste, Telefon; eine Kennzahlenwand darüber, daneben jemand mit Headset),
+   rechts der Tagesworkshop (Whiteboard mit Karten und Pfeilen, ein Tisch mit zwei Teilnehmenden), vorn in der Mitte die Vertriebsleitung auf Zeit in der Besprechung mit dem Kunden (kleiner Tisch, Wochenreport, Tablet),
+   dahinter die Tür und das Produkt des Kunden auf einem Sockel an der Wand.
    Gebaut wie MAKE Studios: Boden, Decke und Wand sofort, Möbel als feste Dinge im Grundzustand (alles an), davor nur, was dunkel wird, wenn eine Leistung geht (ausDing), und was lebt. */
-const REV = { bild: [-1.74, -1.26, 1.34, 2.04], side: [-0.42, 0.2, 4.25, 4.6], insel: [-3.5, -1.35, 7.95, 8.75], tisch: [0.8, 2.6, 6.45, 7.15], board: [0.8, 2.8], sockel: [0.1, 0.8, 8.3, 8.9] };
+const REV = { bild: [-1.74, -1.26, 1.34, 2.04], meet: [-0.25, 0.45, 5.4, 6.0], insel: [-3.5, -1.35, 7.95, 8.75], tisch: [0.8, 2.6, 6.45, 7.15], board: [0.8, 2.8], sockel: [0.1, 0.8, 8.3, 8.9] };
 function revenue(F, t, y1, z1) {
   const BL = '125,183,255', zw = z1 - 0.07, MX = 3.6, Q = REV, BRD = '#04060c';
-  const aV = () => da('revenue', 'vertriebsleitung'), aT = () => da('revenue', 'tagesworkshop');
+  const aV = () => da('revenue', 'vertriebssystem'), aT = () => da('revenue', 'tagesworkshop'), aL = () => da('revenue', 'vertriebsleitung'); // aV = die Insel mit Pipeline, Anrufliste und Kennzahlenwand (Vertrieb mit System) · aL = die Besprechung vorn (Vertriebsleitung auf Zeit)
   // ── Decke: Querträger, zwei lange Leuchtbänder über den beiden Plätzen ──
   for (let z = 1.8; z < z1; z += 1.8) fillZ(-6, 6, y1 - 0.13, y1, z, '#0d0f16');
   const baender = [[-3.4, -1.5, 7.3], [0.8, 2.7, 6.8]];
@@ -2155,36 +2135,49 @@ function revenue(F, t, y1, z1) {
   ausDing(7.16, aT, [1.0, 2.35, 0.76, 1.08, 6.7, 6.95], (v) => { ctx.fillStyle = `rgba(4,6,12,${0.8 * v})`; for (const r of [rectZ(2.1 - 0.19, 2.1 + 0.19, 0.81, 1.02, 6.79), rectZ(1.15 - 0.17, 1.15 + 0.17, 0.81, 1.02, 6.89)]) if (r) ctx.fillRect(r[0], r[1], r[2], r[3]); });
   fest(8.7, [2.95, 4.05, 0, 1.5, 8.3, 8.85], () => pflanze(3.5, 8.6, true));
   fest(3.7, [1.55, 2.65, 0, 1.5, 3.45, 3.95], () => pflanze(2.1, 3.7, false));
-  // ── Raummitte: ein niedriges Sideboard vorn in der Mitte (wie die Sitzbank links ein Stück Vordergrund), darauf Ordner und eine Pflanze. Es steht vor allen Wegen und im Bild neben allen Plätzen: So wird es nie nachgezogen ──
-  fest(Q.side[3], [Q.side[0] - 0.03, Q.side[1] + 0.03, 0, 1.05, Q.side[2] - 0.02, Q.side[3] + 0.02], () => {
-    const [x0, x1, z0, z1b] = Q.side, h = 0.72;
-    if (FEIN) wurf(x0, x1, z0, z1b, 0.1, 0.12);
-    box(x0, x1, 0.06, h, z0, z1b, '#c2ad92', '#1b2748', '#22305a'); // Korpus im Blau des Raums, die Platte aus hellem Holz wie der Workshop-Tisch
+  // ── Vertriebsleitung auf Zeit: die Besprechung mit dem Kunden vorn in der Raummitte. Ein kleiner Tisch aus hellem Holz zwischen den zwei Stühlen: der Wochenreport als Blatt mit Säulen und Linie, ein Tablet, zwei Becher.
+  //    Der Tisch steht vor allen Wegen (die Wege der anderen führen dahinter zur Tür). ──
+  fest(Q.meet[3], [Q.meet[0] - 0.03, Q.meet[1] + 0.03, 0, 0.9, Q.meet[2] - 0.02, Q.meet[3] + 0.02], () => {
+    const [x0, x1, z0, z1b] = Q.meet, h = 0.74, mx = (x0 + x1) / 2;
+    tischN(x0, x1, z0, z1b, h, '#c2ad92', '#8f7c66', '#7c6a56');
+    flach(mx - 0.29, mx - 0.03, z0 + 0.13, z0 + 0.45, h + 0.004, '#f2eff8'); box(mx + 0.07, mx + 0.31, h, h + 0.014, z0 + 0.17, z0 + 0.41, '#1b1a28', '#0e0d17', '#14131e'); roh(() => flach(mx + 0.085, mx + 0.295, z0 + 0.185, z0 + 0.395, h + 0.016, `rgb(${BL})`));
     if (!FEIN) return;
-    box(x0 + 0.04, x1 - 0.04, 0, 0.06, z0 + 0.04, z1b, '#111', '#101016', '#16151e');                                               // der Sockel, zurückgesetzt
-    fillZ(x0, x1, h - 0.035, h, z0 - 0.001, '#8f7c66'); fillZ(x0, x1, h - 0.008, h, z0 - 0.0015, 'rgba(255,240,220,.4)');                 // die Kante der Holzplatte, darauf die Lichtkante
-    linien([[[(x0 + x1) / 2, 0.1, z0 - 0.001], [(x0 + x1) / 2, h - 0.05, z0 - 0.001]]], 'rgba(0,0,0,.5)', 1); // zwei Türen
-    flaechen([0, 1].map((i) => { const x = x0 + ((x1 - x0) * (i + 0.5)) / 2; return [[x - 0.07, h - 0.15, z0 - 0.002], [x + 0.07, h - 0.15, z0 - 0.002], [x + 0.07, h - 0.13, z0 - 0.002], [x - 0.07, h - 0.13, z0 - 0.002]]; }), `rgba(${BL},.8)`); // Griffleisten
-    const A = flachAn(x0, h, z0 + 0.16); if (!A) return;
-    [['#27406e', 0.3], ['#dfe7f4', 0.31], [`rgb(${BL})`, 0.3]].forEach(([c, hh], i) => { const dx = 0.27 + i * 0.078; A.R(dx, 0, 0.07, hh, c); A.R(dx + 0.014, hh * 0.52, 0.042, 0.085, 'rgba(255,255,255,.78)'); A.E(dx + 0.035, 0.05, 0.012, 0.012, 'rgba(0,0,0,.45)'); }); // Ordner: Rücken mit leerem Schild und Griffloch
-    A.V([[0.51, 0], [0.58, 0], [0.61, 0.29], [0.54, 0.3]], '#182a52');                                                                 // einer lehnt an
-                                                         // eine Ablage mit Papier
-    A.R(0.07, 0, 0.16, 0.14, '#dfe7f4'); A.R(0.07, 0.115, 0.16, 0.025, 'rgba(0,0,0,.14)');                                           // die Pflanze im hellen Topf
-    [[-0.09, 0.12], [-0.04, 0.17], [0.02, 0.19], [0.08, 0.16], [0.12, 0.11]].forEach(([dx, hh], i) => { const bx = 0.15, tx = bx + dx * 1.3, mx = (bx + tx) / 2; A.V([[bx - 0.02, 0.13], [mx - 0.05, 0.13 + hh * 0.5], [tx, 0.13 + hh], [mx + 0.05, 0.13 + hh * 0.45], [bx + 0.02, 0.13]], i % 2 ? '#2f4a35' : '#3d5c40'); });
+    flaechen([0, 1, 2, 3].map((q) => { const xa = mx - 0.26 + q * 0.055, hz = 0.07 + q * 0.045; return [[xa, h + 0.005, z0 + 0.17], [xa + 0.035, h + 0.005, z0 + 0.17], [xa + 0.035, h + 0.005, z0 + 0.17 + hz], [xa, h + 0.005, z0 + 0.17 + hz]]; }), 'rgba(39,64,110,.75)'); // der Wochenreport: vier Säulen, die wachsen
+    linien([[[mx - 0.27, h + 0.006, z0 + 0.25], [mx - 0.05, h + 0.006, z0 + 0.42]]], `rgba(${BL},.9)`, 1);
+    flaechen([0, 1, 2].map((q) => [[mx + 0.1, h + 0.017, z0 + 0.21 + q * 0.06], [mx + 0.26 - q * 0.04, h + 0.017, z0 + 0.21 + q * 0.06], [mx + 0.26 - q * 0.04, h + 0.017, z0 + 0.235 + q * 0.06], [mx + 0.1, h + 0.017, z0 + 0.235 + q * 0.06]]), 'rgba(8,16,40,.45)');
+    box(mx - 0.2, mx - 0.13, h, h + 0.09, z0 + 0.5, z0 + 0.57, '#e9e4f3', '#bdb7cf', '#a8a2bc'); box(mx + 0.16, mx + 0.23, h, h + 0.09, z0 + 0.03, z0 + 0.1, '#e9e4f3', '#bdb7cf', '#a8a2bc'); // zwei Becher
   });
+  ausDing(Q.meet[3] - 0.005, aL, [(Q.meet[0] + Q.meet[1]) / 2 + 0.07, (Q.meet[0] + Q.meet[1]) / 2 + 0.31, 0.74, 0.77, Q.meet[2] + 0.17, Q.meet[2] + 0.41], (v) => { const mx = (Q.meet[0] + Q.meet[1]) / 2; flach(mx + 0.085, mx + 0.295, Q.meet[2] + 0.185, Q.meet[2] + 0.395, 0.757, `rgba(8,10,18,${0.82 * v})`); });
   fest(4.0, [-2.25, -0.85, 0, 0.82, 3.45, 4.05], () => { // ganz vorn: die niedrige Lehne einer Sitzbank, ein Stück Raum davor
     box(-2.2, -0.9, 0, 0.4, 3.5, 4.0, '#27365e', '#101830', '#16203e'); box(-2.2, -0.9, 0.4, 0.8, 3.5, 3.66, '#33457a', '#121b36', '#1a2548'); fillZ(-2.2, -0.9, 0.775, 0.8, 3.49, `rgba(${BL},.45)`);
     if (FEIN) linien([[[-1.55, 0.42, 3.499], [-1.55, 0.77, 3.499]], [[-2.2, 0.4, 3.499], [-0.9, 0.4, 3.499]]], 'rgba(0,0,0,.3)', 1);
   });
   tuerDinge('revenue', { zarge: '#05070e', blatt: ['#27406e', '#182a52'], griff: `rgba(${BL},.95)` });
 }
-/* MAKE Innovation: Labor und Werkstatt. Links der Innovations-Check (ein Stehtisch mit Tablet, daneben die Auswertung als Netz und eine Checkliste), in der Mitte der Scoping-Workshop
-   (ein Tisch mit Karten und Skizzen, zwei Menschen stecken den Umfang ab, an der Wand der Ablaufplan), rechts die Werkbank des Umsetzungsprojekts (Bildschirme mit Ablauf und Aufbau, ein Prototyp, an dem gebaut wird).
-   Gebaut wie MAKE Studios: Boden, Decke und Wand sofort, Möbel als feste Dinge im Grundzustand, davor nur, was dunkel wird, wenn eine Leistung geht (ausDing). Das Produkt des Kunden steht im Prüfstand. */
-const INN = { check: [-2.5, 7.3], tisch: [-0.45, 1.5, 6.55, 7.3], bank: [1.85, 3.3, 7.95, 8.75] };
+/* MAKE Innovation: die Werkstatt für KI-Agenten (seit 28.11.). Der Raum erzählt den Ablauf: Mit dem Kunden wird ein Agent eingewiesen, durchgespielt, gebaut und verbessert.
+   Links die Leistung KI-Agenten mit ihren drei Beispiel-Agenten (drei Agenten: das Wesen des Hauses aus haus/agent.js, Regeln in STIL.md › 13): der Research-Agent vor seiner Kartenwand, der Follow-up-Agent an der Checkliste auf der Staffelei
+   (zwei Menschen am Stehtisch weisen ein und prüfen), rechts der Tür der Social-Media-Agent vor dem Wochenplan (ein Mensch zeigt hin). In der Mitte der Tisch des eigenen CRM (Karten mit Fäden: die Datenstruktur, ein Rechner),
+   rechts die Werkbank des Umsetzungsprojekts, darüber die Wandtafel mit dem Ablauf in sechs Stationen; dazwischen das Produkt des Kunden im Prüfstand.
+   Gebaut wie die anderen Räume: Boden, Decke und Wand sofort, Möbel als feste Dinge, davor nur, was dunkel wird (ausDing), und was lebt (die Agenten: je ein kleines Ding). */
+/* Die drei Beispiel-Agenten bei MAKE Innovation: drei Agenten (das Wesen des Hauses, gezeichnet von AGENT in haus/agent.js; Regeln in STIL.md › 13). Reihenfolge wie in raeume.json › ki-agenten › wesen:
+   Research, Follow-up, Social Media. WESEN_KARTEN = die Karten der Research-Wand in der Textur [x, y, frei] · WESEN_BEITRAEGE = die Beiträge, die im Wochenplan schon stehen [Spalte, Reihe] ·
+   WESEN_T = eine Runde (drei Takte des Raums: In jedem Takt setzt sich genau ein Agent in Bewegung) · WESEN_ZUG = Dauer des Flugs zur nächsten Stelle · WESEN_TAT = Dauer der Geste danach (die Hand geht zur Tafel, hält, sinkt).
+   WESEN_HOT = wo die Namensschilder im Bild stehen (je Bild neu, für schilderSetzen). */
+const WESEN_KARTEN = Array.from({ length: 9 }, (_, i) => [65 + (i % 3) * 270, 166 + Math.floor(i / 3) * 190, i < 3]);
+const WESEN_BEITRAEGE = [[0, 0], [1, 0], [0, 1], [2, 1], [3, 1], [5, 1], [1, 2], [4, 2]];
+const WESEN_T = 5100, WESEN_ZUG = 950, WESEN_TAT = 1000, WESEN_HOT = [];
+/* Wo ein Agent gerade ist: n = die wievielte Bewegung, u = Fortschritt des Flugs (0 … 1), tau = Zeit seit Beginn dieser Runde in ms. Ohne Zeit (weniger Bewegung, Sparstufe, Standbild): steht an der ersten Arbeitsstelle. */
+const wesenStand = (i, tt) => { if (!tt) return { n: 1, u: 1, tau: WESEN_T }; const t0 = tt - 600 - i * 1700; if (t0 < 0) return { n: 0, u: 1, tau: WESEN_T }; const n = Math.floor(t0 / WESEN_T), tau = t0 - n * WESEN_T; return { n: n + 1, u: Math.min(1, tau / WESEN_ZUG), tau }; };
+const INN = { check: [-2.5, 7.3], tisch: [-0.45, 1.5, 6.55, 7.3], bank: [1.85, 3.3, 7.95, 8.75],
+  // die Agenten: z = Tiefe, gr = Größe (1 = 0,6 m hoch), hand = mit welcher Hand er an der Tafel arbeitet (1 rechts, −1 links), zeichen = das Zeichen auf der Brust, orte = [x, y] die Stellen, zwischen denen der Agent gleitet (die erste ist die Ruhestelle vor einer neuen Runde), schild = Platz des Namensschilds, kasten = worin er zeichnet
+  wesen: [
+    { z: 8.5, gr: 1.2, hand: 1, zeichen: 'lupe', orte: [[-2.25, 2.66], [-3.2, 2.5], [-2.8, 2.5], [-2.4, 2.5]], schild: [-2.78, 3.12, 8.9], kasten: [-3.8, -1.8, 1.6, 3.2, 8.4, 8.95] },
+    { z: 8.0, gr: 1.05, hand: -1, zeichen: 'haken', orte: [[-0.88, 1.85], [-0.88, 1.4], [-0.88, 1.24]], schild: [-0.84, 2.36, 8.0], kasten: [-2.0, -0.5, 0.8, 2.3, 7.9, 8.15] },
+    { z: 8.5, gr: 1.2, hand: 1, zeichen: 'beitrag', orte: [[-0.02, 2.66], [0.24, 2.66], [0.5, 2.66], [0.77, 2.66], [1.03, 2.66]], schild: [0.57, 3.2, 8.9], kasten: [-0.6, 1.7, 1.9, 3.2, 8.4, 8.95] },
+  ] };
 function innovation(F, t, y1, z1) {
   const LV = '167,139,250', LVH = '205,192,255', zw = z1 - 0.07, MX = 3.6, Q = INN, BRD = '#06060c';
-  const aC = () => da('innovation', 'check'), aS = () => da('innovation', 'scoping'), aP = () => da('innovation', 'projekt');
+  const aC = () => da('innovation', 'ki-agenten'), aS = () => da('innovation', 'crm'), aP = () => da('innovation', 'projekt'); // aC = die drei Agenten mit ihren Tafeln · aS = der Tisch des CRM · aP = die Werkbank
   // ── Decke: Kabelrinne, drei Pendelleuchten über den drei Plätzen ──
   for (let z = 1.8; z < z1; z += 1.8) fillZ(-6, 6, y1 - 0.12, y1, z, '#0d0c18');
   poly([[-0.12, y1 - 0.02, 0.4], [0.12, y1 - 0.02, 0.4], [0.12, y1 - 0.02, z1 - 0.3], [-0.12, y1 - 0.02, z1 - 0.3]], '#14121f');
@@ -2222,6 +2215,36 @@ function innovation(F, t, y1, z1) {
   tafel(-3.45, -2.1, 1.05, 2.55, zw, TEX.radar, '#3a3849', 1); tafel(-0.4, 1.55, 1.2, 2.65, zw, TEX.plan, '#3a3849', 1);
   { const m = fillZ(2.1, 3.45, 1.42, 2.62, zw - 0.02, BRD); if (m && TEX.flow) { ctx.drawImage(TEX.flow, m[0] + m[2] * 0.02, m[1] + m[3] * 0.035, m[2] * 0.96, m[3] * 0.93); spiegelung(m); } }
   if (FEIN) { glow(-2.75, 1.8, z1 - 0.1, 2.6, [[0, `rgba(${LV},.2)`], [1, `rgba(${LV},0)`]]); glow(0.55, 1.9, z1 - 0.1, 2.6, [[0, `rgba(${WARM},.1)`], [1, `rgba(${WARM},0)`]]); glow(2.78, 2.0, z1 - 0.1, 2.2, [[0, `rgba(${LV},.2)`], [1, `rgba(${LV},0)`]]); }
+  // ── die drei Beispiel-Agenten (Wesen des Hauses): Jeder schwebt vor seiner Tafel und tut dort sichtbar seine Arbeit. In jedem Takt des Raums setzt sich genau einer in Bewegung (eine weiche Bewegung, dann Ruhe);
+  //    ist er angekommen, steht sein Ergebnis auf der Tafel (eine Karte mehr, ein Beitrag im Wochenplan, ein Haken mit Erinnerung). Geht die Leistung, verblassen die Agenten und ihre Tafeln werden dunkel.
+  //    Je Agent ein eingesetztes Bild und wenige Rechtecke; das Ding meldet das Rechteck, in dem es gezeichnet hat. ──
+  const wesenTafel = [
+    (n, a) => { const m = rectZ(-3.45, -2.1, 1.05, 2.55, zw); if (!m) return null; const kx = m[2] / 900, ky = m[3] / 760;     // Research: je Ankunft liegt eine Karte mehr in der obersten Reihe
+      for (let j = 0; j < n % 4; j++) { const [x, y] = WESEN_KARTEN[j], px = m[0] + x * kx, py = m[1] + y * ky; ctx.fillStyle = `rgba(205,192,255,${0.94 * a})`; ctx.fillRect(px, py, 230 * kx, 150 * ky); ctx.fillStyle = `rgba(74,56,150,${0.8 * a})`; ctx.fillRect(px + 18 * kx, py + 20 * ky, 90 * kx, 54 * ky); ctx.fillRect(px + 18 * kx, py + 98 * ky, 190 * kx, 10 * ky); }
+      return [m[0], m[1] + 150 * ky, m[0] + m[2], m[1] + 330 * ky]; },
+    (n, a) => { const m = rectZ(ex - 0.42, ex + 0.42, 0.95, 2.22, ez); if (!m) return null; const [rx, ry, rw, rh] = m;                // Follow-up: hakt die nächste Zeile ab und legt daneben eine Erinnerung an
+      ctx.strokeStyle = `rgba(95,75,182,${a})`; ctx.lineWidth = Math.max(1, rw * 0.018); ctx.beginPath(); for (let j = 0; j < n % 3; j++) { const yy = ry + rh * (0.18 + (4 + j) * 0.13); ctx.moveTo(rx + rw * 0.12, yy + rw * 0.05); ctx.lineTo(rx + rw * 0.15, yy + rw * 0.085); ctx.lineTo(rx + rw * 0.2, yy + rw * 0.01); } ctx.stroke();
+      ctx.fillStyle = `rgba(139,92,246,${0.9 * a})`; for (let j = 0; j < n % 3; j++) { const yy = ry + rh * (0.18 + (4 + j) * 0.13); ctx.fillRect(rx + rw * 0.82, yy, rw * 0.1, rw * 0.1); }
+      return [rx, ry + rh * 0.68, rx + rw, ry + rh]; },
+    (n, a) => { const m = rectZ(-0.4, 1.55, 1.2, 2.65, zw); if (!m) return null; const kx = m[2] / 900, ky = m[3] / 620;       // Social Media: je Ankunft steht ein Beitrag mehr im Wochenplan
+      for (let j = 0; j < n % 5; j++) { const px = m[0] + (31 + (2 + j) * 122) * kx, py = m[1] + 118 * ky; ctx.fillStyle = `rgba(246,243,251,${a})`; ctx.fillRect(px, py, 98 * kx, 144 * ky); ctx.fillStyle = j % 2 ? `rgba(95,75,182,${a})` : `rgba(167,139,250,${a})`; ctx.fillRect(px + 8 * kx, py + 8 * ky, 82 * kx, 66 * ky); ctx.fillStyle = `rgba(38,36,51,${0.5 * a})`; ctx.fillRect(px + 8 * kx, py + 88 * ky, 70 * kx, 9 * ky); }
+      return [m[0] + 270 * kx, m[1] + 110 * ky, m[0] + m[2], m[1] + 270 * ky]; },
+  ];
+  const lAg = RAUM.innovation && RAUM.innovation.nach['ki-agenten'];
+  Q.wesen.forEach((W, i) => ding(W.z, (tt) => {
+    const a = aC(); WESEN_HOT[i] = null; if (a < 0.02) { AGENT.frei('wesen' + i); return false; }
+    const { n, u, tau } = wesenStand(i, tt), K = W.orte.length, A = W.orte[(n + K - 1) % K], B = W.orte[n % K], s = AGENT.sanft(u), x = lerp(A[0], B[0], s), y = lerp(A[1], B[1], s) + Math.sin(s * Math.PI) * 0.05;
+    const tat = tt ? AGENT.bogen((tau - WESEN_ZUG) / WESEN_TAT, 0.3, 0.35) : 1, fertig = !tt || tau >= WESEN_ZUG + WESEN_TAT * 0.3; // nach dem Flug die Geste der Arbeit; liegt die Hand an der Tafel, steht das Ergebnis da
+    let r = null, b = null; roh(() => { r = wesenTafel[i](fertig ? n : n - 1, a); });
+    const hov = lAg ? lAg.hov : 0, flug = u < 1 ? Math.sin(s * Math.PI) : 0, zustand = flug > 0.02 ? 'fliegt' : i === 1 && hov > 0.05 ? 'winkt' : 'arbeitet'; // wird die Leistung hervorgehoben, lächeln alle drei, einer winkt
+    const p = AGENT.pose(zustand, tt, { w: zustand === 'fliegt' ? flug : zustand === 'winkt' ? hov : tat, seite: zustand === 'fliegt' ? (B[0] >= A[0] ? 1 : -1) : zustand === 'winkt' ? 1 : W.hand, nr: i, laecheln: hov, schau: tt && WESEN_HOT.blick ? WESEN_HOT.blick : [0, 0] });
+    const q = P(x, y, W.z), k = (S.f / Math.max(NEAR, W.z - cam.z)) * W.gr;
+    roh(() => { b = AGENT.setzen(ctx, 'wesen' + i, q[0], q[1], k, { ...p, ton: i, zeichen: W.zeichen, licht: 1, a }); });
+    { const sp = P(W.schild[0], W.schild[1], W.schild[2]); WESEN_HOT[i] = { sx: sp[0] * S.css, sy: sp[1] * S.css }; }
+    return r ? [Math.min(r[0], b[0]), Math.min(r[1], b[1]), Math.max(r[2], b[2]), Math.max(r[3], b[3])] : b;
+  }, W.kasten));
+  ausDing(8.925, aC, [-3.45, -2.1, 1.05, 2.55, zw - 0.02, zw], (v) => { const r = rectZ(-3.45, -2.1, 1.05, 2.55, zw); if (r) { ctx.fillStyle = `rgba(8,8,14,${0.62 * v})`; ctx.fillRect(r[0], r[1], r[2], r[3]); } });
+  ausDing(8.924, aC, [-0.4, 1.55, 1.2, 2.65, zw - 0.02, zw], (v) => { const r = rectZ(-0.4, 1.55, 1.2, 2.65, zw); if (r) { ctx.fillStyle = `rgba(8,8,14,${0.62 * v})`; ctx.fillRect(r[0], r[1], r[2], r[3]); } });
   // ── der Prüfstand um den Sockel (Auftrag AA: kräftig und frei sichtbar). Gezeichnet NACH den Tafeln und ihrem Schein: vorher lag die Ablauftafel über dem linken Pfosten, und der Schein wusch das Portal aus.
   //    Portal aus zwei Profilen und Querträger, Messkopf mit Optik, Maßskala, Messgerät mit der Kurve ──
   { const [sx0, sx1, sz0, sz1] = INN_SOCKEL, mx = (sx0 + sx1) / 2, pz = sz1 + 0.02, B = 0.28, H = 2.06, R = ([a, b, c, d], z = pz) => [[mx + a, c, z], [mx + b, c, z], [mx + b, d, z], [mx + a, d, z]];
@@ -2260,7 +2283,7 @@ function innovation(F, t, y1, z1) {
     fillZ(kx - 0.36, kx + 0.36, 1.04, 1.05, kz - 0.361, 'rgba(255,255,255,.35)'); fillZ(kx - 0.02, kx - 0.005, 0.05, 1.0, kz - 0.001, 'rgba(255,255,255,.16)');
     box(kx - 0.32, kx - 0.24, 1.05, 1.15, kz + 0.1, kz + 0.18, '#e9e4f3', '#bdb7cf', '#a8a2bc'); glow(kx, 1.1, kz, 0.9, [[0, `rgba(${LV},.3)`], [1, `rgba(${LV},0)`]]);
   });
-  // ── der Tisch des Scoping-Workshops: Karten, Skizzen, Fäden zwischen den Karten, ein Tablet; ausgearbeitet Stifte, Lineal, eine Planrolle ──
+  // ── der Tisch des eigenen CRM: Karten mit Fäden dazwischen (die Datenstruktur der Firma), ein Rechner; ausgearbeitet Stifte, Lineal, eine Planrolle ──
   fest(7.33, [Q.tisch[0] - 0.3, Q.tisch[1] + 0.12, 0, 1.12, Q.tisch[2] - 0.1, Q.tisch[3] + 0.2], () => {
     const [x0, x1, z0, z1b] = Q.tisch; tischN(x0, x1, z0, z1b, 0.95, '#bfb9d6');
     flaechen([[-0.3, 0.3, 6.65, 7.2], [0.45, 1.05, 6.7, 7.15]].map(([a, b, c, d]) => [[a, 0.951, c], [b, 0.951, c], [b, 0.951, d], [a, 0.951, d]]), '#efeaf8');
@@ -2268,9 +2291,9 @@ function innovation(F, t, y1, z1) {
     flaechen([kt(-0.2, 6.8), kt(0.7, 6.95)], '#ffe08a'); flaechen([kt(0.02, 6.95), kt(0.9, 6.78)], '#a78bfa'); flaechen([kt(0.5, 6.78)], '#cdc0ff');
     linien([[[-0.13, 0.955, 6.89], [0.09, 0.955, 7.04]], [[0.09, 0.955, 7.04], [0.57, 0.955, 6.87]], [[0.57, 0.955, 6.87], [0.77, 0.955, 7.04]]], '#5F4BB6', lwAt(7, 0.012));
     box(1.15, 1.4, 0.95, 1.0, 6.75, 7.05, '#e9e4f3', '#bdb7cf', '#a8a2bc'); box(-0.4, -0.3, 0.95, 1.05, 6.95, 7.05, '#17469E', '#10357a', '#0d2c66');
-    box(0.3, 0.7, 0.95, 0.975, 6.8, 7.1, '#2b2a38', '#1c1b26', '#212030'); roh(() => flach(0.34, 0.66, 6.84, 7.06, 0.977, 'rgb(190,176,246)'));
+    laptop(0.42, 0.95, 6.98, 0.5);
     if (!FEIN) return;
-    linien([[[-0.24, 0.9525, 6.72], [0.2, 0.9525, 6.72]], [[-0.24, 0.9525, 7.12], [0.1, 0.9525, 7.12]], [[0.5, 0.9525, 7.08], [0.98, 0.9525, 7.08]], [[0.36, 0.978, 6.9], [0.6, 0.978, 6.9]], [[0.36, 0.978, 6.98], [0.52, 0.978, 6.98]]], 'rgba(38,36,51,.4)', 1); // Skizzenlinien
+    linien([[[-0.24, 0.9525, 6.72], [0.2, 0.9525, 6.72]], [[-0.24, 0.9525, 7.12], [0.1, 0.9525, 7.12]], [[0.5, 0.9525, 7.08], [0.98, 0.9525, 7.08]]], 'rgba(38,36,51,.4)', 1); // Skizzenlinien
     linien([[[1.0, 0.956, 6.62], [1.42, 0.956, 6.68]]], '#e8c84a', lwAt(6.7, 0.03)); linien([[[-0.38, 0.956, 6.7], [-0.3, 0.956, 6.86]]], '#c0342c', lwAt(6.8, 0.014)); linien([[[1.2, 1.03, 6.9], [1.36, 1.03, 6.9]]], '#f6f3ea', lwAt(6.9, 0.06)); // Lineal, Stift, Planrolle
     glow(0.5, 1.0, 6.95, 1.0, [[0, `rgba(${WARM},.14)`], [1, `rgba(${WARM},0)`]]);
   });
@@ -2300,140 +2323,6 @@ function innovation(F, t, y1, z1) {
 /* PR und Kommunikation: eine Redaktion mit Interview-Platz. In der Mitte rechts das Interview (zwei Sessel, ein Mikrofon an einem Galgen, Licht von der Seite, hinten die Presse-Wand, davor eine Kamera auf einem Stativ),
    links die Kartenwand der Positionierung (Karten, Fäden, jemand ordnet die Botschaften), dazwischen die Tür mit dem Aufnahme-Licht. Zeitungen und Magazine liegen als Stapel auf dem Tisch und im Regal, ohne lesbare Titel.
    Gebaut wie MAKE Studios: Boden, Decke und Wand sofort, Möbel und Geräte als feste Dinge im Grundzustand, davor nur, was dunkel wird, wenn eine Leistung geht (ausDing), und das blinkende Aufnahmelicht. */
-const PRR = { karten: [-3.5, -1.75], presse: [0.3, 3.3], tisch: [-3.2, -0.8, 5.9, 6.6], kamera: [2.92, 7.42, 1.16], licht: [0.42, 8.55] }; // (das Licht stand bei x = 1,5 genau hinter dem Schild der Leistung)
-function pr(F, t, y1, z1) {
-  const LV = '167,139,250', LVH = '205,192,255', zw = z1 - 0.07, MX = 3.6, Q = PRR, T = RAUM.pr && RAUM.pr.tuer;
-  const aP = () => da('pr', 'pr-kommunikation'), aK = () => da('pr', 'positionierung');
-  // ── Decke: Balken ──
-  for (let z = 1.8; z < z1; z += 1.8) fillZ(-6, 6, y1 - 0.13, y1, z, '#0e0a1c');
-  // ── Boden: Parkett (die langen Fugen zeichnet die Schale, hier die Stöße als ein Strich; ausgearbeitet einzelne Dielen heller oder dunkler, Maserung), ein runder Teppich unter den Sesseln, ein Läufer vor der Kartenwand ──
-  dielen(-6, 6, 0.4, z1, 0.6, 5, false);
-  { const rund = (r, d = 0) => Array.from({ length: 30 }, (_, i) => [1.5 - d + Math.cos((i / 30) * 6.2832) * 2.1 * r, 0.004, 7.05 - d + Math.sin((i / 30) * 6.2832) * 1.15 * r]);
-    if (FEIN) poly(rund(1.015, 0.04), 'rgba(0,0,0,.2)');
-    poly(rund(1), '#352a60'); poly(rund(0.87), '#44367a');
-    if (FEIN && poly(rund(0.87), null)) { ctx.strokeStyle = 'rgba(205,192,255,.25)'; ctx.lineWidth = lwAt(7, 0.016); ctx.stroke(); }
-    if (FEIN) poly([[-3.85, 0.003, 6.85], [-1.5, 0.003, 6.85], [-1.5, 0.003, 8.7], [-3.85, 0.003, 8.7]], 'rgba(0,0,0,.2)');
-    poly([[-3.8, 0.004, 6.9], [-1.5, 0.004, 6.9], [-1.5, 0.004, 8.7], [-3.8, 0.004, 8.7]], '#2a2250');
-    if (FEIN) { linien([[[-3.7, 0.005, 7.0], [-1.6, 0.005, 7.0]], [[-1.6, 0.005, 7.0], [-1.6, 0.005, 8.7]]], 'rgba(205,192,255,.22)', 1); bodenlicht(1.5, 7.05, 2.0, WARM, 0.12); bodenlicht(-2.7, 7.4, 1.6, LV, 0.12);
-      ctx.globalCompositeOperation = 'lighter'; poly([[1.0, y1 - 0.03, 6.6], [2.0, y1 - 0.03, 6.6], [2.7, 0.01, 7.6], [0.3, 0.01, 7.6]], lg([0, y1, 6.8], [0, 0, 7.4], [[0, 'rgba(255,236,214,0)'], [0.3, 'rgba(255,236,214,.1)'], [1, 'rgba(255,236,214,.2)']])); ctx.globalCompositeOperation = 'source-over'; } }
-  lichtDing(8.96, () => { const p = 1 - aP(), k = 1 - aK(), y = 0.008; if (p > 0.02) poly(Array.from({ length: 24 }, (_, i) => [1.5 + Math.cos((i / 24) * 6.2832) * 2.1, y, 7.05 + Math.sin((i / 24) * 6.2832) * 1.15]), `rgba(0,0,0,${0.16 * p})`); if (k > 0.02) poly([[-3.8, y, 6.9], [-1.5, y, 6.9], [-1.5, y, 8.7], [-3.8, y, 8.7]], `rgba(0,0,0,${0.16 * k})`); });
-  // ── Rückwand: Sockel, Leuchtlinie ──
-  fillZ(-MX, MX, 0, 0.95, zw, 'rgba(8,6,20,.42)'); fillZ(-MX, MX, 0.95, 0.985, zw, `rgba(${LV},.5)`); fillZ(-MX, MX, 2.95, 2.99, zw, `rgba(${LV},.3)`);
-  for (const x of [-MX, MX]) fillZ(x - 0.04, x + 0.04, 0, y1, zw - 0.01, '#07060e');
-  // die Presse-Wand hinter dem Interview: ein Muster aus Rauten, ohne Schrift (drei Farben, je ein Pfad)
-  { const pw = rectZ(Q.presse[0], Q.presse[1], 0.06, 2.62, zw - 0.01); if (pw) { const [rx, ry, rw, rh] = pw; ctx.fillStyle = '#231c48'; ctx.fillRect(rx, ry, rw, rh);
-      const nx = 12, ny = 8, dx = rw / nx, dy = rh / ny;
-      ['rgba(167,139,250,.75)', 'rgba(205,192,255,.55)', 'rgba(95,75,182,.55)'].forEach((c, n) => { ctx.fillStyle = c; ctx.beginPath();
-        for (let a = 0; a < nx; a++) for (let b = 0; b < ny; b++) { const cx = rx + (a + 0.5 + (b % 2) * 0.5) * dx, cy = ry + (b + 0.5) * dy; if (cx > rx + rw - dx * 0.2 || ((a + b) % 4 === 0 ? 0 : (a * 3 + b) % 5 === 0 ? 1 : 2) !== n) continue; ctx.moveTo(cx, cy - dy * 0.42); ctx.lineTo(cx + dx * 0.38, cy); ctx.lineTo(cx, cy + dy * 0.42); ctx.lineTo(cx - dx * 0.38, cy); ctx.closePath(); } ctx.fill(); });
-      ctx.strokeStyle = '#0c0a1a'; ctx.lineWidth = Math.max(2, rw * 0.012); ctx.strokeRect(rx, ry, rw, rh);
-      if (FEIN) { fillZ(Q.presse[0] - 0.06, Q.presse[0], 0, 2.68, zw - 0.02, '#15131f'); fillZ(Q.presse[1], Q.presse[1] + 0.06, 0, 2.68, zw - 0.02, '#15131f'); fillZ(Q.presse[0] - 0.06, Q.presse[1] + 0.06, 2.62, 2.68, zw - 0.02, '#15131f'); } } } // das Gestell der Wand
-  // ── die Pinnwand der Positionierung (Grundzustand: voll): Karten und Ausschnitte, mit Nadeln, rote Fäden dazwischen ──
-  const kw = fillZ(Q.karten[0], Q.karten[1], 0.95, 2.75, zw - 0.01, '#2b2548');
-  if (kw) { const [rx, ry, rw, rh] = kw, farben = ['#ffe08a', '#cdc0ff', '#f0ece4', '#a78bfa', '#cdc0ff'], pos = [];
-    ctx.fillStyle = '#4a3f7a'; ctx.fillRect(rx - 3, ry - 3, rw + 6, 3);
-    for (let a = 0; a < 4; a++) for (let b = 0; b < 3; b++) { const j = hash(a * 3 + b, 17); pos.push([0.07 + a * 0.23 + (j - 0.5) * 0.04, 0.1 + b * 0.28 + (hash(b, a + 9) - 0.5) * 0.05, (a + b * 2) % 5]); }
-    ctx.strokeStyle = 'rgba(255,120,120,.85)'; ctx.lineWidth = Math.max(1, rw * 0.006); ctx.beginPath(); for (const [a, b] of [[0, 5], [5, 2], [2, 7], [7, 10], [10, 11], [1, 4], [4, 9], [9, 6], [3, 8], [8, 11]]) { ctx.moveTo(rx + (pos[a][0] + 0.08) * rw, ry + (pos[a][1] + 0.03) * rh); ctx.lineTo(rx + (pos[b][0] + 0.08) * rw, ry + (pos[b][1] + 0.03) * rh); } ctx.stroke();
-    if (FEIN) { ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); for (const [u, v] of pos) ctx.rect(rx + (u + 0.008) * rw, ry + (v + 0.012) * rh, rw * 0.16, rh * 0.2); ctx.fill(); } // die Karten heben sich ab
-    [0, 1, 2, 3].forEach((n) => { ctx.fillStyle = farben[n]; ctx.beginPath(); for (const [u, v, f] of pos) if (f % 4 === n) ctx.rect(rx + u * rw, ry + v * rh, rw * 0.16, rh * 0.2); ctx.fill(); });
-    ctx.fillStyle = 'rgba(30,24,60,.4)'; ctx.beginPath(); pos.forEach(([u, v, f], i) => { ctx.rect(rx + (u + 0.02) * rw, ry + (v + 0.05) * rh, rw * 0.1, Math.max(1, rh * 0.02)); ctx.rect(rx + (u + 0.02) * rw, ry + (v + 0.1) * rh, rw * 0.07, Math.max(1, rh * 0.02));
-      if (FEIN && f === 2) { ctx.rect(rx + (u + 0.02) * rw, ry + (v + 0.125) * rh, rw * 0.055, rh * 0.06); for (let q = 0; q < 3; q++) ctx.rect(rx + (u + 0.085) * rw, ry + (v + 0.13 + q * 0.02) * rh, rw * 0.06, Math.max(1, rh * 0.008)); } else if (FEIN && i % 3 === 0) ctx.rect(rx + (u + 0.02) * rw, ry + (v + 0.14) * rh, rw * 0.11, Math.max(1, rh * 0.014)); }); ctx.fill(); // Zeilen; die hellen Zettel sind Ausschnitte mit Bild und Spalten
-    ctx.fillStyle = '#c0342c'; ctx.beginPath(); for (const [u, v] of pos) { const px = rx + (u + 0.08) * rw, py = ry + (v + 0.03) * rh, r = Math.max(1.2, rw * 0.007); ctx.moveTo(px + r, py); ctx.arc(px, py, r, 0, 7); } ctx.fill(); }
-  if (FEIN) { glow(-2.6, 1.9, z1 - 0.1, 2.8, [[0, `rgba(${LV},.16)`], [1, `rgba(${LV},0)`]]); glow(1.8, 1.9, z1 - 0.1, 3.2, [[0, `rgba(${LV},.16)`], [1, `rgba(${LV},0)`]]); }
-  ausDing(8.99, aK, [Q.karten[0], Q.karten[1], 0.95, 2.75, zw - 0.03, zw], (v) => { const r = rectZ(Q.karten[0], Q.karten[1], 0.95, 2.75, zw - 0.01); if (r) { ctx.fillStyle = `rgba(20,16,38,${0.62 * v})`; ctx.fillRect(r[0], r[1], r[2], r[3]); } });
-  // das Aufnahme-Licht über der Tür (Grundzustand: an)
-  if (T) { fillZ(T.x0 + 0.2, T.x1 - 0.2, 2.5, 2.58, z1 - 0.06, '#1a1230'); roh(() => fillZ(T.x0 + 0.25, T.x1 - 0.25, 2.52, 2.56, z1 - 0.07, 'rgb(255,96,90)')); if (FEIN) glow((T.x0 + T.x1) / 2, 2.54, z1 - 0.1, 0.9, [[0, 'rgba(255,90,90,.4)'], [1, 'rgba(255,90,90,0)']]);
-    ausDing(8.985, aP, [T.x0 + 0.2, T.x1 - 0.2, 2.5, 2.58, z1 - 0.08, z1 - 0.05], (v) => { const r = rectZ(T.x0 + 0.25, T.x1 - 0.25, 2.52, 2.56, z1 - 0.07); if (r) { ctx.fillStyle = `rgba(60,24,30,${0.85 * v})`; ctx.fillRect(r[0], r[1], r[2], r[3]); } }); }
-  // ── der Sockel mit dem Produkt des Kunden: im eigenen Licht an der Wand zwischen Tür und Presse-Wand ──
-  { const [sx0, sx1, sz0, sz1] = PR_SOCKEL, mx = (sx0 + sx1) / 2;
-    ctx.globalCompositeOperation = 'lighter';
-    poly([[mx - 0.14, y1 - 0.02, sz1 - 0.1], [mx + 0.14, y1 - 0.02, sz1 - 0.1], [mx + 0.6, 1.0, sz0 - 0.1], [mx - 0.6, 1.0, sz0 - 0.1]], lg([0, y1, sz1], [0, 1, sz0], [[0, 'rgba(236,226,255,0)'], [0.4, 'rgba(236,226,255,.08)'], [1, 'rgba(236,226,255,.2)']]));
-    ctx.globalCompositeOperation = 'source-over';
-    if (FEIN) wurf(sx0, sx1, sz0, sz1, 0.5, 0.16); else schatten(sx0 - 0.12, sx1 + 0.12, sz0 - 0.16, sz1);
-    box(sx0, sx1, 0, 1.0, sz0, sz1, '#d9d2f0', lg([0, 1, sz0], [0, 0, sz0], [[0, '#8f86b8'], [1, '#2e2a48']]), '#463f6c'); fillZ(sx0, sx1, 0.9, 0.94, sz0 - 0.005, `rgba(${LVH},.85)`);
-    if (FEIN) bodenlicht(mx, sz0 - 0.2, 0.8, '236,226,255', 0.1); strahler(mx, sz0 - 0.3, y1, 0.9); }
-  // ── das Licht des Interviews: eine Leuchtfläche auf einem Stativ vor der Presse-Wand ──
-  const [lx, lz] = Q.licht, lf = [[lx - 0.36, 1.98, lz], [lx + 0.36, 1.98, lz], [lx + 0.36, 2.4, lz + 0.12], [lx - 0.36, 2.4, lz + 0.12]];
-  fest(lz, [lx - 0.45, lx + 0.45, 0, 2.46, lz - 0.35, lz + 0.4], () => {
-    stativ(lx, lz + 0.1, 0.5, [[-0.34, 0.12], [0.34, 0.12], [0, -0.32]], 0.03); linien([[[lx, 0.45, lz + 0.1], [lx, 2.1, lz + 0.1]]], '#0a0a10', lwAt(lz, 0.035));
-    roh(() => poly(lf, 'rgb(255,244,226)')); ctx.strokeStyle = '#0a0a10'; ctx.lineWidth = lwAt(lz, 0.045); ctx.stroke();
-    if (!FEIN) return;
-    linien([[[lx - 0.12, 1.98, lz], [lx - 0.12, 2.4, lz + 0.12]], [[lx + 0.12, 1.98, lz], [lx + 0.12, 2.4, lz + 0.12]]], 'rgba(170,130,100,.25)', 1); linien([[[lx, 1.2, lz + 0.1], [lx, 1.27, lz + 0.1]]], '#3a3849', lwAt(lz, 0.06));
-    glow(lx, 2.15, lz - 0.1, 1.3, [[0, `rgba(${WARM},.16)`], [1, `rgba(${WARM},0)`]]);
-  });
-  ausDing(lz - 0.01, aP, [lx - 0.36, lx + 0.36, 1.98, 2.4, lz, lz + 0.12], (v) => poly(lf, `rgba(96,88,92,${0.82 * v})`));
-  // ── der Redaktionstisch links: Stapel von Magazinen und Zeitungen, ein Rechner ──
-  const stapel = (x, z, n, c, d = 0.4) => { box(x, x + 0.3, 0.75, 0.75 + n * 0.025, z, z + d, c[(n - 1) % c.length], '#2a2442', '#2a2442'); roh(() => { c.forEach((f, i) => { const q = []; for (let m = i; m < n; m += c.length) q.push([[x, 0.75 + m * 0.025, z - 0.001], [x + 0.3, 0.75 + m * 0.025, z - 0.001], [x + 0.3, 0.772 + m * 0.025, z - 0.001], [x, 0.772 + m * 0.025, z - 0.001]]); if (q.length) flaechen(q, f); }); }); }; // die Rücken der Hefte: je Farbe ein Pfad
-  fest(6.62, [Q.tisch[0] - 0.3, Q.tisch[1] + 0.12, 0, 1.12, Q.tisch[2] - 0.1, Q.tisch[3] + 0.2], () => {
-    const [x0, x1, z0, z1b] = Q.tisch; tischN(x0, x1, z0, z1b, 0.75, '#6a5a9a');
-    stapel(-3.1, 6.05, 7, ['#cdc0ff', '#f0ece4', '#a78bfa']); stapel(-2.72, 6.1, 5, ['#ffe08a', '#e6e0f2', '#cdc0ff']);
-    laptop(-2.55, 0.75, 6.2, 0.36);
-    if (!FEIN) return;
-    flaechen([[-1.9, -1.45, 6.05, 6.4], [-1.38, -1.0, 6.1, 6.5]].map(([a, b, c, d]) => [[a, 0.752, c], [b, 0.752, c], [b, 0.752, d], [a, 0.752, d]]), '#f0ece4'); // aufgeschlagene Zeitung
-    linien([[[-1.86, 0.753, 6.1], [-1.5, 0.753, 6.1]], [[-1.86, 0.753, 6.2], [-1.5, 0.753, 6.2]], [[-1.86, 0.753, 6.3], [-1.6, 0.753, 6.3]], [[-1.34, 0.753, 6.18], [-1.05, 0.753, 6.18]], [[-1.34, 0.753, 6.3], [-1.05, 0.753, 6.3]]], 'rgba(30,24,60,.4)', 1);
-    box(-1.0, -0.92, 0.75, 0.84, 6.05, 6.13, '#e9e4f3', '#bdb7cf', '#a8a2bc'); linien([[[-1.42, 0.756, 6.44], [-1.25, 0.756, 6.52]]], '#c0342c', lwAt(6.4, 0.014));
-  });
-  // ── das Interview: das Mikrofon an einem Galgen zwischen den Sesseln, ein kleiner Tisch mit Gläsern ──
-  fest(7.3, [1.2, 1.8, 0, 1.95, 6.45, 7.25], () => {
-    if (FEIN) { fleck(1.5, 7.05, 0.26, 0.22, 0.2, 0.5); fleck(1.5, 6.5, 0.24, 0.1, 0.16); }
-    linien([[[1.5, 0, 6.5], [1.5, 1.9, 6.5]]], '#0a0a10', lwAt(6.5, 0.03)); fillZ(1.3, 1.7, 0, 0.04, 6.5, '#0a0a10'); linien([[[1.5, 1.9, 6.5], [1.5, 1.55, 7.05]]], '#0a0a10', lwAt(6.8, 0.025));
-    const q = P(1.5, 1.5, 7.05), k = S.f / Math.max(NEAR, 7.05 - cam.z); ctx.fillStyle = '#1b1a28'; ctx.beginPath(); ctx.ellipse(q[0], q[1], 0.05 * k, 0.07 * k, 0, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(205,192,255,.6)'; ctx.lineWidth = Math.max(1, 0.012 * k); ctx.stroke();
-    box(1.35, 1.65, 0, 0.5, 6.9, 7.2, '#8a7ac0', '#3c3270', '#2e2658'); box(1.4, 1.46, 0.5, 0.6, 7.0, 7.06, '#e9e4f3', '#bdb7cf', '#a8a2bc'); box(1.52, 1.58, 0.5, 0.58, 7.05, 7.11, '#e9e4f3', '#bdb7cf', '#a8a2bc');
-    if (FEIN) { fillZ(1.35, 1.65, 0.488, 0.5, 6.899, 'rgba(255,255,255,.3)'); linien([[[1.5, 1.9, 6.5], [1.5, 1.96, 6.42]], [[1.5, 0.9, 6.5], [1.5, 0.96, 6.5]]], '#3a3849', lwAt(6.5, 0.05)); }
-  });
-  fest(6.9, [1.0, 2.05, y1 - 0.5, y1, 6.85, 6.95], () => { strahler(1.1, 6.9, y1, 1); strahler(1.95, 6.9, y1, 1); });
-  // ── die Kamera des Interviews: von der Seite, sie zeigt auf das Gespräch ──
-  fest(Q.kamera[1], [Q.kamera[0] - 0.55, Q.kamera[0] + 0.6, 0, Q.kamera[2] + 0.62, Q.kamera[1] - 0.3, Q.kamera[1] + 0.46], () => { if (FEIN) fleck(Q.kamera[0], Q.kamera[1] + 0.05, 0.4, 0.3, 0.14, 1.0); kameraSet(Q.kamera[0], Q.kamera[1], Q.kamera[2]); });
-  ding(Q.kamera[1] - 0.004, (tt) => { if (aP() < 0.6 || (tt && tt % 1500 >= 900)) return false; const B = flachAn(Q.kamera[0], Q.kamera[2], Q.kamera[1]); if (!B) return false; roh(() => B.R(0.235, 0.225, 0.035, 0.035, '#ff4a32')); return [B.X(0.23), B.Y(0.27), B.X(0.28), B.Y(0.22)]; }); // das Aufnahmelicht blinkt
-  fest(4.05, [-2.5, -0.5, 0.68, 0.94, 3.35, 4.1], () => { // ganz vorn: die Kante des Regietischs mit einem Stapel Magazine (bewusster Vordergrund, er steht vor niemandem)
-    box(-2.45, -0.55, 0.7, 0.76, 3.4, 4.05, '#6a5a9a', '#2a2250', '#342a62'); fillZ(-2.45, -0.55, 0.735, 0.76, 3.395, `rgba(${LVH},.4)`);
-    const c = ['#cdc0ff', '#f0ece4', '#a78bfa', '#ffe08a', '#e6e0f2']; box(-1.3, -0.95, 0.76, 0.9, 3.5, 3.92, c[4], '#2a2442', '#2a2442'); roh(() => c.forEach((f, q) => fillZ(-1.3, -0.95, 0.76 + q * 0.028, 0.786 + q * 0.028, 3.499, f)));
-  });
-  tuerDinge('pr', { zarge: '#08080f', blatt: ['#3d3856', '#2a2640'], griff: `rgba(${LVH},.9)` });
-}
-/* Etage mit geschlossener Tür (Podcast): Hinter dem Glas steht eine dunkle Wand, darin eine zweiflügelige Tür, darüber leuchtet das Schild. Der Aufzug hält daneben. */
-function tuerZu(F, y1) {
-  const z = 0.75, w = rectZ(-6, 6, 0, y1, z); if (!w) return;
-  ctx.fillStyle = sgr(0, w[1], 0, w[1] + w[3], [[0, '#0f0f17'], [1, '#191826']]); ctx.fillRect(w[0], w[1], w[2], w[3]);
-  ctx.fillStyle = 'rgba(0,0,0,.28)'; for (let i = 1; i < 40; i++) ctx.fillRect(w[0] + (w[2] * i) / 40, w[1], Math.max(1, w[2] * 0.0022), w[3]);
-  const tx0 = 0.05, tx1 = 1.95, th = 2.45, d = rectZ(tx0, tx1, 0, th, z - 0.02), r = Math.max(2, d[2] * 0.035);
-  { // der Flur (Auftrag Y): Dielenboden, Sockelleiste, Holz bis auf Brüstungshöhe, rechts ein Fenster in die blaue Stunde, dessen Licht über Boden und Wand fällt (links läge es hinter der Tafel)
-    const TW = tagWerte(), hz = TW.horizont;
-    poly([[-6, 0, 0], [6, 0, 0], [6, 0, z], [-6, 0, z]], '#2a221f'); { const dl = []; for (let x = -5.4; x < 6; x += 0.6) dl.push([[x, 0.002, 0], [x, 0.002, z]]); linien(dl, 'rgba(0,0,0,.3)', 1); }
-    fillZ(-6, 6, 0, 1.1, z - 0.004, 'rgba(120,84,58,.16)'); fillZ(-6, 6, 1.1, 1.14, z - 0.006, '#0c0b10'); fillZ(-6, 6, 0, 0.11, z - 0.008, '#0b0a0e');
-    const f = rectZ(4.6, 5.85, 0.55, 3.0, z - 0.01);
-    if (f) roh(() => { ctx.fillStyle = '#08080d'; ctx.fillRect(f[0] - r * 0.6, f[1] - r * 0.6, f[2] + r * 1.2, f[3] + r * 1.2); ctx.fillStyle = sgr(0, f[1], 0, f[1] + f[3], [[0, '#1a2250'], [0.6, '#4a3c86'], [1, `rgb(${hz})`]]); ctx.fillRect(f[0], f[1], f[2], f[3]);
-      ctx.fillStyle = '#08080d'; ctx.fillRect(f[0] + f[2] / 2 - r * 0.2, f[1], r * 0.4, f[3]); ctx.fillRect(f[0], f[1] + f[3] * 0.36, f[2], r * 0.4); ctx.fillStyle = 'rgba(255,255,255,.1)'; ctx.fillRect(f[0], f[1], f[2] * 0.12, f[3]); });
-    ctx.globalCompositeOperation = 'lighter'; poly([[4.6, 0.004, z - 0.02], [5.85, 0.004, z - 0.02], [4.9, 0.004, 0.02], [3.2, 0.004, 0.02]], 'rgba(150,140,255,.2)'); ctx.globalCompositeOperation = 'source-over';
-    glow(5.2, 1.8, z - 0.1, 2.6, [[0, 'rgba(140,130,255,.14)'], [1, 'rgba(140,130,255,0)']]);
-    // Garderobenständer mit einem Mantel, daneben ein Stuhl
-    { const gx = 4.12, zg = z - 0.3, lw = lwAt(zg, 0.045); fillZ(gx - 0.24, gx + 0.24, 0, 0.04, zg, '#08080d'); linien([[[gx, 0, zg], [gx, 1.85, zg]], [[gx - 0.2, 1.72, zg], [gx + 0.2, 1.72, zg]], [[gx - 0.2, 1.72, zg], [gx - 0.26, 1.8, zg]], [[gx + 0.2, 1.72, zg], [gx + 0.26, 1.8, zg]]], '#08080d', lw);
-      poly([[gx + 0.06, 1.72, zg - 0.01], [gx + 0.34, 1.6, zg - 0.01], [gx + 0.38, 0.72, zg - 0.01], [gx + 0.02, 0.7, zg - 0.01], [gx - 0.02, 1.5, zg - 0.01]], '#3a3460'); poly([[gx + 0.2, 1.6, zg - 0.012], [gx + 0.34, 1.6, zg - 0.012], [gx + 0.38, 0.72, zg - 0.012], [gx + 0.22, 0.71, zg - 0.012]], '#2c2750');
-      const sx = -0.72, zs = z - 0.28; fillZ(sx - 0.24, sx + 0.24, 0.44, 0.5, zs, '#4a3628'); fillZ(sx - 0.24, sx + 0.24, 0.62, 1.0, zs + 0.2, '#3a2a20'); linien([[[sx - 0.21, 0, zs], [sx - 0.21, 0.44, zs]], [[sx + 0.21, 0, zs], [sx + 0.21, 0.44, zs]], [[sx - 0.21, 0.5, zs + 0.2], [sx - 0.21, 1.0, zs + 0.2]], [[sx + 0.21, 0.5, zs + 0.2], [sx + 0.21, 1.0, zs + 0.2]]], '#08080d', lwAt(zs, 0.035)); }
-  }
-  ctx.fillStyle = '#08080d'; ctx.fillRect(d[0] - r, d[1] - r, d[2] + 2 * r, d[3] + r);
-  ctx.fillStyle = sgr(0, d[1], 0, d[1] + d[3], [[0, '#2a2838'], [1, '#1b1a26']]); ctx.fillRect(d[0], d[1], d[2], d[3]);
-  ctx.fillStyle = '#08080d'; ctx.fillRect(d[0] + d[2] / 2 - Math.max(1, d[2] * 0.006), d[1], Math.max(2, d[2] * 0.012), d[3]);
-  ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = Math.max(1, d[2] * 0.008); for (const s of [0, 1]) ctx.strokeRect(d[0] + d[2] * (0.06 + s * 0.5), d[1] + d[3] * 0.06, d[2] * 0.38, d[3] * 0.86);
-  ctx.fillStyle = `rgba(${LAVH},.8)`; for (const s of [-1, 1]) ctx.fillRect(d[0] + d[2] / 2 + s * d[2] * 0.07 - d[2] * 0.011, d[1] + d[3] * 0.42, d[2] * 0.022, d[3] * 0.17);
-  ctx.fillStyle = `rgba(${WARM},.4)`; ctx.fillRect(d[0], d[1] + d[3] - Math.max(1, d[3] * 0.008), d[2], Math.max(1, d[3] * 0.008));
-  { const rr = d[2] * 0.085; // Studiotür: je Flügel ein rundes Sichtfenster (dahinter ist es dunkel), unten ein Trittblech, oben der Türschließer
-    for (const s of [0.25, 0.75]) { const cx = d[0] + d[2] * s, cy = d[1] + d[3] * 0.3; ctx.fillStyle = '#08080d'; ctx.beginPath(); ctx.arc(cx, cy, rr * 1.18, 0, 7); ctx.fill(); ctx.fillStyle = '#12101c'; ctx.beginPath(); ctx.arc(cx, cy, rr, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(205,192,255,.14)'; ctx.beginPath(); ctx.arc(cx - rr * 0.3, cy - rr * 0.3, rr * 0.42, 0, 7); ctx.fill();
-      ctx.fillStyle = '#3d3b4e'; ctx.fillRect(d[0] + d[2] * (s - 0.2), d[1] + d[3] * 0.9, d[2] * 0.4, d[3] * 0.07); }
-    ctx.fillStyle = '#08080d'; ctx.fillRect(d[0] + d[2] * 0.56, d[1] + d[3] * 0.015, d[2] * 0.3, d[3] * 0.03);
-    const a = rectZ(tx0 - 0.62, tx0 - 0.22, th + 0.3, th + 0.62, z - 0.03); // die Aufnahme-Leuchte neben dem Schild: aus (dunkles Rot), solange die Tür zu ist
-    if (a) { ctx.fillStyle = '#08080d'; ctx.beginPath(); ctx.roundRect(a[0], a[1], a[2], a[3], a[3] * 0.2); ctx.fill(); ctx.fillStyle = '#4a1620'; ctx.beginPath(); ctx.arc(a[0] + a[2] / 2, a[1] + a[3] / 2, a[3] * 0.3, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.beginPath(); ctx.arc(a[0] + a[2] * 0.44, a[1] + a[3] * 0.42, a[3] * 0.1, 0, 7); ctx.fill(); } }
-  // das Leuchtschild über der Tür: ein heller Kasten mit dunkler Schrift, sein Licht fällt auf Wand und Tür
-  const s = rectZ(tx0 + 0.1, tx1 - 0.1, th + 0.2, th + 0.84, z - 0.06); // zwischen den Pfosten der Fassade, damit nichts die Schrift schneidet
-  glow((tx0 + tx1) / 2, th + 0.56, z - 0.1, 3.4, [[0, 'rgba(255,236,214,.3)'], [0.4, `rgba(${LAV},.14)`], [1, `rgba(${LAV},0)`]]);
-  ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = sgr(0, d[1], 0, d[1] + d[3] * 0.7, [[0, 'rgba(255,236,214,.2)'], [1, 'rgba(255,236,214,0)']]); ctx.fillRect(d[0], d[1], d[2], d[3] * 0.7); ctx.globalCompositeOperation = 'source-over';
-  if (s) {
-    const r2 = Math.max(2, s[3] * 0.1);
-    ctx.fillStyle = '#08080d'; ctx.beginPath(); ctx.roundRect(s[0] - r2 * 0.6, s[1] - r2 * 0.6, s[2] + r2 * 1.2, s[3] + r2 * 1.2, r2 * 1.4); ctx.fill();
-    ctx.fillStyle = sgr(0, s[1], 0, s[1] + s[3], [[0, '#fffaf0'], [1, '#f1e4ff']]); ctx.beginPath(); ctx.roundRect(s[0], s[1], s[2], s[3], r2); ctx.fill();
-    if (s[3] > 8) { ctx.fillStyle = '#1b1530'; ctx.font = FONT(700, s[3] * 0.5); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('ERÖFFNET BALD', s[0] + s[2] / 2, s[1] + s[3] * 0.54, s[2] * 0.88); ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic'; }
-  }
-  ctx.globalCompositeOperation = 'lighter'; poly([[tx0 - 0.4, 0.004, z - 0.02], [tx1 + 0.4, 0.004, z - 0.02], [tx1 + 0.9, 0.004, 0], [tx0 - 0.9, 0.004, 0]], `rgba(${LAV},.07)`); ctx.globalCompositeOperation = 'source-over';
-}
 
 /* Tageslicht im Raum: Die Sonne steht rechts hinter der Rückwand, ihr Licht fällt durch deren Fenster auf den Boden, zu uns hin und nach links. Mittags kurz und weiß,
    am Nachmittag lang und warm. Liegt auf der ruhenden Fläche und kostet in Ruhe nichts. */
@@ -2456,10 +2345,9 @@ function sonnenflecken(F, x0, x1, y1, z1, solid) {
    Die Stellen folgen den Plätzen in raeume.json und den Möbeln der Raumzeichnungen. */
 const SCHATTENRISS = {
   strasse: [['r', 1.7, 4.7, 0, 1.12], ['m', 2.65, 0], ['m', 3.85, 0], ['r', -0.12, 0.52, 0, 1.05], ['k', 0.2, 1.4, 0.32], ['k', 5.25, 1.25, 0.5], ['k', 0.95, 1.2, 0.45], ['r', -2.75, -0.95, 1.42, 3.18], ['r', 0.38, 0.98, 0, 0.42]],
-  studios: [['r', -3.35, -2.35, 1.55, 2.5], ['r', -2.89, -2.81, 0, 1.55], ['m', -1.85, 0], ['r', -0.98, -0.58, 1.22, 1.5], ['r', -0.8, -0.76, 0, 1.22], ['m', -0.38, 0], ['r', 0.1, 1.5, 0.7, 0.78], ['r', 0.45, 1.05, 0.92, 1.42], ['m', 0.75, 1], ['k', 1.02, 1.5, 0.24], ['m', 1.6, 0]],
-  revenue: [['r', -3.5, -1.35, 0.7, 0.78], ['m', -2.85, 1], ['m', -1.85, 1], ['r', 0.8, 2.6, 0.7, 0.78], ['m', 1.2, 1], ['m', 2.1, 1], ['m', 3.1, 0], ['r', 0.9, 2.7, 1.5, 2.5], ['k', 0.45, 1.25, 0.2], ['r', 0.3, 0.6, 0, 1.0]],
-  innovation: [['m', -3.0, 0], ['m', -2.0, 0], ['r', -2.75, -2.25, 0.98, 1.06], ['r', -2.52, -2.48, 0, 1.0], ['r', -0.45, 1.5, 0.86, 0.94], ['m', -0.1, 0], ['m', 0.9, 0], ['r', 1.85, 3.3, 0, 0.9], ['m', 2.35, 1], ['m', 3.3, 0], ['k', 1.6, 1.22, 0.2]],
-  pr: [['r', -3.5, -1.75, 1.0, 2.4], ['m', -2.65, 0], ['r', 0.2, 1.1, 0.1, 0.95], ['m', 0.65, 1], ['r', 1.95, 2.85, 0.1, 0.95], ['m', 2.4, 1], ['r', 2.86, 3.24, 1.0, 1.28], ['r', 3.03, 3.07, 0, 1.0], ['k', -0.24, 1.2, 0.2], ['r', -3.2, -0.8, 0.7, 0.78]],
+  studios: [['r', -3.35, -2.35, 1.55, 2.5], ['r', -2.89, -2.81, 0, 1.55], ['m', -1.85, 0], ['r', -0.98, -0.58, 1.22, 1.5], ['r', -0.8, -0.76, 0, 1.22], ['m', -0.38, 0], ['r', 0.1, 1.5, 0.7, 0.78], ['r', 0.45, 1.05, 0.92, 1.42], ['m', 0.75, 1], ['k', 2.9, 1.5, 0.24], ['m', 2.25, 0], ['m', 1.0, 1], ['m', 2.3, 1], ['r', 1.4, 1.9, 0.6, 0.66]],
+  revenue: [['r', -3.5, -1.35, 0.7, 0.78], ['m', -2.85, 1], ['m', -1.85, 1], ['r', 0.8, 2.6, 0.7, 0.78], ['m', 1.2, 1], ['m', -0.6, 1], ['m', 0.8, 1], ['r', -0.25, 0.45, 0.68, 0.74], ['m', 3.1, 0], ['r', 0.9, 2.7, 1.5, 2.5], ['k', 0.45, 1.25, 0.2], ['r', 0.3, 0.6, 0, 1.0]],
+  innovation: [['m', -3.0, 0], ['m', -2.0, 0], ['r', -2.75, -2.25, 0.98, 1.06], ['r', -2.52, -2.48, 0, 1.0], ['r', -0.45, 1.5, 0.86, 0.94], ['m', -0.35, 0], ['m', 0.5, 0], ['k', -2.78, 2.46, 0.2], ['k', -0.95, 1.8, 0.18], ['k', 0.57, 2.6, 0.2], ['r', 1.85, 3.3, 0, 0.9], ['m', 2.35, 1], ['m', 3.3, 0], ['k', 1.6, 1.22, 0.2]],
 };
 /* Ein Etagenraum, von außen durch die Glasfront gesehen; in den Räumen zum Hineingehen auch von innen */
 function room(F, t, getrennt = false) {
@@ -2486,7 +2374,6 @@ function room(F, t, getrennt = false) {
       ctx.globalAlpha = 1; }
     ctx.restore(); oy = 0; return;
   }
-  if (F.zu) { tuerZu(F, y1); tonAus(); ctx.restore(); oy = 0; return; } // die Tür ist zu: kein Raum dahinter
   if (!solid) { fillZ(x0, -MX, 0, y1, z1, 'rgba(18,14,40,.22)'); fillZ(MX, x1, 0, y1, z1, 'rgba(18,14,40,.22)'); }
   poly([[x0, 0, 0], [x0, 0, z1], [x0, y1, z1], [x0, y1, 0]], 'rgba(18,14,40,.18)');
   // Decke mit zwei Lichtfugen
@@ -2557,7 +2444,6 @@ function room(F, t, getrennt = false) {
 
   if (key === 'strasse') { empfang(F, t, y1, z1);
   } else if (key === 'studios') { studio(F, t, y1, z1);
-  } else if (key === 'pr') { pr(F, t, y1, z1);
   } else if (key === 'revenue') { revenue(F, t, y1, z1);
   } else { innovation(F, t, y1, z1);
   }
@@ -3303,7 +3189,7 @@ function ruheBau() {
 }
 function drawScene(v, t) {
   const p = v.pz; // Stelle für Kern und Licht (bei einem Flug weicht sie von der Stelle der Kamera ab)
-  kamera(v); if (NAH) S.f *= 1 + NAH; raumBlick(); HOT.length = 0; oy = 0; spots = span(p, SPOTS); marks = span(p, [THREAD[0] + 0.018, THREAD[1]]) * (1 - span(p, FADEN_OUT)); beacon = span(p, THREAD) * (1 - 0.55 * span(p, [FADEN_OUT[0], SPOTS[1]]));
+  kamera(v); if (NAH) S.f *= 1 + NAH; raumBlick(); HOT.length = 0; WESEN_HOT.length = 0; WESEN_HOT.blick = [Math.max(-1, Math.min(1, UM.x.v)), Math.max(-1, Math.min(1, -UM.y.v))]; oy = 0; spots = span(p, SPOTS); marks = span(p, [THREAD[0] + 0.018, THREAD[1]]) * (1 - span(p, FADEN_OUT)); beacon = span(p, THREAD) * (1 - 0.55 * span(p, [FADEN_OUT[0], SPOTS[1]]));
   TZ = TZ_FEST != null ? TZ_FEST : mischZ(v.tz ?? 1, 1, DAEMM); DAEMM_WARTET = false;
   { const o0 = S.narrow ? 0.6 : 0.3, o = Math.round((o0 + (1 - o0) * tagWerte().nacht) * 50) / 50; if (o !== SHADE_O && SHADE) { SHADE_O = o; SHADE.style.opacity = String(o); } } // der dunkle Rand über der Zeichnung (haus.css › .seq-shade) gehört zur Nacht
   ctx = tonHaken(ctxBild); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; TON.kl = null;
@@ -3556,7 +3442,7 @@ function zaehlenAn() {
 const mpVon = (c) => (c && c.width ? (c.width * c.height) / 1e6 : 0);
 function flaechenMP() { // alle lebenden Zeichenflächen in Megapixeln (nur zum Messen): __haus.bilder().flaechen
   const t = { bild: mpVon(cv), ruhend: mpVon(RUHEBILD.c) + mpVon(RUHE2.c), nacht: mpVon(DST.c), himmel: SKY.reduce((n, c) => n + mpVon(c), 0) + mpVon(STERNE), bildschirme: Object.values(TEX).reduce((n, c) => n + (c && c.getContext ? mpVon(c) : 0), 0),
-    menschen: bildMP, stempel: FIG.stempel.mp(), schichten: [...SCHICHTEN.values()].reduce((n, x) => n + mpVon(x.c), 0) };
+    menschen: bildMP + AGENT.megapixel(), stempel: FIG.stempel.mp(), schichten: [...SCHICHTEN.values()].reduce((n, x) => n + mpVon(x.c), 0) };
   let g = 0; for (const k in t) { g += t[k]; t[k] = +t[k].toFixed(1); } t.gesamt = +g.toFixed(1); return t;
 }
 function messBericht() {
@@ -3834,35 +3720,29 @@ painters.push((now) => {
 /* ═══════════════ RÄUME: Bedienung ═══════════════
    Zwei Ansichten desselben Zustands: die Liste in der Tafel (echte Knöpfe, aria-pressed) und der Raum (Figuren, Schilder). Die Karte einer Leistung ist HTML und steht schon
    im Dokument (der Bau schreibt sie); hier wird nur gezeigt, verborgen und umgeschaltet. Gemerkt wird die Auswahl im localStorage unter „make-auswahl“ (nur Kennungen). */
-const RH = { e: 'einmalig', m: 'im Monat', a: 'je Abend' };
-const geld = (n) => `${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.')} €`;
 const wahlVon = (st) => st.L.filter((l) => l.drin).map((l) => [l, l.V[l.v]]);
-function summenText(wahl) { // dieselbe Regel wie im Bau (haus-bau.mjs): Summen der Ab-Preise je Rhythmus, Kostenloses zählt nicht mit
-  const s = { e: 0, m: 0, a: 0 }; for (const [, v] of wahl) if (v.r !== 'f') s[v.r] += v.p;
-  const teile = ['e', 'm', 'a'].filter((r) => s[r] > 0).map((r) => `${RH[r]} ab ${geld(s[r])}`.replace(/ /g, '\u00a0'));
-  return teile.length ? teile.join('\u00a0· ') : wahl.length ? 'kostenlos' : 'noch nichts gewählt'; // geschütztes Leerzeichen: Der Punkt bleibt am Ende der Zeile
-}
-const laufzeitText = (wahl) => wahl.filter(([, v]) => v.lz).map(([l, v]) => `${l.name}: ${v.lz}`).join(' · ');
-const wasText = (wahl) => (wahl.length ? wahl.map(([l, v]) => `${l.name}${v.n ? ` ${v.n}` : ''}`).join(' · ') : 'nichts gewählt');
+/* Die Auswahl in Worten (dieselbe Regel wie im Bau, haus-bau.mjs): kurz = nur die Namen der Leistungen (Leiste im Raum), sonst mit Variante (Finale). Preise und Summen gibt es im Haus nicht. */
+const wasText = (wahl, kurz) => (wahl.length ? wahl.map(([l, v]) => `${l.name}${!kurz && v.n ? `: ${v.n}` : ''}`).join(' · ') : 'noch nichts gewählt');
 const RAUM_NACH_ID = {};
 for (const key in RAUM) {
   const st = RAUM[key], el = $('#szene-' + st.def.szene); RAUM_NACH_ID[st.def.id] = st; st.el = el; st.nr = SZ.findIndex((s) => s.id === st.def.szene);
-  st.rt = $('.rt', el); st.rp = $('.rp', el); st.blatt = $('.rblatt', el); st.alle = $('.raum-alle', el); st.summe = $('[data-summe]', st.rp); st.laufzeit = $('[data-laufzeit]', st.rp); st.offen = null;
+  st.rt = $('.rt', el); st.rp = $('.rp', el); st.blatt = $('.rblatt', el); st.alle = $('.raum-alle', el); st.summe = $('[data-summe]', st.rp); st.offen = null;
   for (const l of st.L) {
     const z = $(`.rl-z[data-l="${l.id}"]`, el), k = $(`.rk[data-l="${l.id}"]`, el), sch = $(`.schild[data-l="${l.id}"]`, el);
-    l.dom = { z, an: $('.rl-an', z), vr: $('[data-var]', z), ab: $('[data-ab]', z), stand: $('[data-stand]', z), k, wahl: $$('.rk-wahl button', k), bl: $$('.rk-v', k), schalter: $('.rk-schalter', k), schalterText: $('[data-schalter]', k), sch, schAb: $('[data-ab]', sch) };
+    l.dom = { z, an: $('.rl-an', z), vr: $('[data-var]', z), stand: $('[data-stand]', z), k, wahl: $$('.rk-wahl button', k), bl: $$('.rk-v', k), schalter: $('.rk-schalter', k), schalterText: $('[data-schalter]', k), sch, wesen: $$(`.schild-wesen[data-l="${l.id}"]`, el) };
   }
 }
+if (!wide.matches) for (const d of $$('.rk-ablauf')) d.open = false; // am Handy ist der Ablauf in der Karte zugeklappt (ein Tipp öffnet ihn): Sonst läge der Schalter unter dem Rand
 const finaleEl = $('[data-auswahl]');
 function raumZeigen(st) {
   for (const l of st.L) {
     const v = l.V[l.v], d = l.dom;
-    d.an.setAttribute('aria-pressed', String(l.drin)); d.vr.textContent = v.n; d.ab.textContent = v.ab; d.stand.textContent = l.drin ? 'in deinem Paket' : 'nicht in deinem Paket';
+    d.an.setAttribute('aria-pressed', String(l.drin)); d.vr.textContent = v.n; d.stand.textContent = l.drin ? 'in deiner Auswahl' : 'nicht in deiner Auswahl';
     d.wahl.forEach((b, i) => b.setAttribute('aria-pressed', String(i === l.v))); d.bl.forEach((b, i) => { b.hidden = i !== l.v; });
-    d.schalter.setAttribute('aria-pressed', String(l.drin)); d.schalterText.textContent = l.drin ? 'In meinem Paket' : 'Nicht in meinem Paket';
-    d.schAb.textContent = v.ab; d.sch.classList.toggle('leer', !l.drin); d.sch._w = 0;
+    d.schalter.setAttribute('aria-pressed', String(l.drin)); d.schalterText.textContent = l.drin ? 'In meiner Auswahl' : 'Nicht in meiner Auswahl';
+    d.sch.classList.toggle('leer', !l.drin); d.sch._w = 0; for (const w of d.wesen) w.classList.toggle('leer', !l.drin);
   }
-  const wahl = wahlVon(st); st.summe.textContent = summenText(wahl); st.laufzeit.textContent = laufzeitText(wahl);
+  st.summe.textContent = wasText(wahlVon(st), true);
   if (st.alle) { const leer = st.L.every((l) => l.drin); if (st.alle.hidden !== leer) { if (leer && document.activeElement === st.alle) { const z = st.L[0].dom.an; if (z) z.focus({ preventScroll: true }); } st.alle.hidden = leer; } alleSetzen(st); } // wer wiederkommt und leere Plätze sieht, holt mit einem Knopf alle zurück
 }
 function alleSetzen(st) { // der Knopf steht unten links in der freien Fläche des Raums (über der Paket-Leiste bzw. über dem Blatt)
@@ -3870,8 +3750,8 @@ function alleSetzen(st) { // der Knopf steht unten links in der freien Fläche d
   st.alle.style.transform = `translate3d(${Math.round(G.links + 10)}px,${Math.round(G.unten - hh - 10)}px,0)`;
 }
 function finaleZeigen() {
-  if (!finaleEl) return; // je Raum: was gewählt ist und die Summen der Ab-Preise dieses Raums (keine Gesamtsumme über alle Räume)
-  for (const id in RAUM_NACH_ID) { const st = RAUM_NACH_ID[id], wahl = wahlVon(st), li = $(`[data-raum="${id}"]`, finaleEl); if (!li) continue; $('[data-was]', li).textContent = wasText(wahl); $('[data-ab]', li).textContent = wahl.length ? summenText(wahl) : ''; }
+  if (!finaleEl) return; // je Raum: was gewählt ist, in Worten (keine Summen, keine Preise)
+  for (const id in RAUM_NACH_ID) { const st = RAUM_NACH_ID[id], wahl = wahlVon(st), li = $(`[data-raum="${id}"]`, finaleEl); if (!li) continue; $('[data-was]', li).textContent = wasText(wahl); }
 }
 function auswahlMerken() {
   const o = {};
@@ -3983,10 +3863,11 @@ function grenzenMessen(st) { // wo die Schilder stehen dürfen: rechts von der T
 }
 function schilderSetzen() {
   const st = AKT.F && AKT.k > 0 && !STATISCH ? RAUM[AKT.F.key] || null : null;
-  if (schildRaum && schildRaum !== st) { for (const l of schildRaum.L) { l.dom.sch.style.opacity = '0'; l.dom.sch.classList.remove('da'); l.dom.sch._o = '0'; } }
+  const wesenAus = (r) => { for (const l of r.L) for (const el of l.dom.wesen) if (el._o !== '0') { el._o = '0'; el.style.opacity = '0'; } }; // die Namensschilder der Wesen (Beispiel-Agenten) gehen mit den Schildern
+  if (schildRaum && schildRaum !== st) { for (const l of schildRaum.L) { l.dom.sch.style.opacity = '0'; l.dom.sch.classList.remove('da'); l.dom.sch._o = '0'; } wesenAus(schildRaum); }
   schildRaum = st; if (!st) return;
   const sicht = clamp01((AKT.k - 0.82) / 0.18), fest = [];
-  if (sicht <= 0) { for (const l of st.L) if (l.dom.sch._o !== '0') { l.dom.sch._o = '0'; l.dom.sch.style.opacity = '0'; l.dom.sch.classList.remove('da'); } return; } // noch auf dem Weg in den Raum: keine Schilder, nichts messen
+  if (sicht <= 0) { for (const l of st.L) if (l.dom.sch._o !== '0') { l.dom.sch._o = '0'; l.dom.sch.style.opacity = '0'; l.dom.sch.classList.remove('da'); } wesenAus(st); return; } // noch auf dem Weg in den Raum: keine Schilder, nichts messen
   if (!st.grenze) grenzenMessen(st);
   const G = st.grenze;
   const liste = HOT.filter((h) => h.l.dom && !h.neben && st.L.includes(h.l)).sort((a, b) => b.sy - a.sy);
@@ -4005,6 +3886,13 @@ function schilderSetzen() {
     if (el._o !== op) { el._o = op; el.style.opacity = op; el.classList.toggle('da', !aus); }
   }
   for (const l of st.L) if (!gesehen.has(l) && l.dom.sch._o !== '0') { l.dom.sch._o = '0'; l.dom.sch.style.opacity = '0'; l.dom.sch.classList.remove('da'); }
+  // die Namensschilder der Wesen (Beispiel-Agenten): stehen mittig über ihrer Tafel; fort, wenn die Leistung nicht gewählt ist oder der Platz im Bild nicht frei liegt
+  for (const l of st.L) l.dom.wesen.forEach((el, i) => {
+    const h = WESEN_HOT[i]; if (!el._w) { el._w = el.offsetWidth; el._h = el.offsetHeight; }
+    const zeig = !!h && l.drin && sicht > 0.03 && h.sx - el._w / 2 >= G.links && h.sx + el._w / 2 <= G.rechts && h.sy - el._h >= G.oben && h.sy <= G.unten, op = zeig ? sicht.toFixed(2) : '0';
+    if (zeig) { const tr = `translate3d(${Math.round(h.sx - el._w / 2)}px,${Math.round(h.sy - el._h)}px,0)`; if (el._t !== tr) { el._t = tr; el.style.transform = tr; } }
+    if (el._o !== op) { el._o = op; el.style.opacity = op; }
+  });
 }
 /* Takt der Räume: Gehen und Kommen (u), Hervorheben (hov). Gezeichnet wird nur, solange sich etwas davon bewegt. */
 const raumLebendig = () => !reduce && !!AKT.F && AKT.k > 0.9 && !!RAUM[AKT.F.key]; // im Raum und auf dem Dach leben die Menschen auch in Ruhe (Atmen, Hände, Blicke)
@@ -4105,7 +3993,7 @@ async function jsonSenden(url, body) {
   return { r, j: await r.json().catch(() => null) };
 }
 
-/* Newsletter (Etage 5): beim ersten Fokus holt das Formular Stempel, Fassung und Wortlaut der Einwilligung aus der Anwendung und zeigt den Wortlaut samt
+/* Newsletter (aufklappbar in der Tafel des Dachs, raeume.json › newsletter): beim ersten Fokus holt das Formular Stempel, Fassung und Wortlaut der Einwilligung aus der Anwendung und zeigt den Wortlaut samt
    Häkchen. Gesendet wird mit E-Mail, Einwilligung, Fassung, Stempel und der Themenwahl; die Anwendung schickt die Bestätigungsmail (Double-Opt-in).
    Rückfall: die Anmeldeseite der Anwendung (/newsletter). */
 const nl = $('#newsletter');
@@ -4182,14 +4070,57 @@ const withTimeout = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(r,
   await withTimeout(Promise.all(['400 20px', '500 40px', '600 20px'].map((f) => document.fonts.load(`${f} "Schibsted Grotesk"`))).catch(() => {}), 4000);
   buildTextures(); sceneDirty = true;
   // Sprung an eine Szene: ?szene=7, ?szene=e2 oder ?etage=eg|tresen|1|2|3|4|5|dach (Adresse) bzw. #szene-e2
-  const ETAGE = { eg: 'eg', tresen: 'eg', empfang: 'eg', 1: 'e1', 2: 'e2', 3: 'e3', 4: 'e4', 5: 'e5', dach: 'dach' };
-  const TUER = SZ.find((x) => x.art === 'tuer'); // dort steht das Newsletter-Formular (#newsletter)
-  const ziel = QUERY.get('szene') || ETAGE[(QUERY.get('etage') || '').toLowerCase()] || (location.hash.startsWith('#szene-') ? location.hash.slice(7) : location.hash === '#newsletter' && TUER ? TUER.id : '');
+  const ETAGE = { eg: 'eg', tresen: 'eg', empfang: 'eg', 1: 'e1', 2: 'e2', 3: 'e3', 4: 'e1', 5: 'dach', dach: 'dach' }; // 4 und 5 sind alte Adressen (PR gehört jetzt zu MAKE Studios, die Etage 5 gibt es nicht mehr)
+  const zumNl = location.hash === '#newsletter' || root.dataset.sprung === 'newsletter'; // haus-frueh.js nimmt die Sprungmarke aus der Adresse und merkt sie am Dokument (der Browser soll nicht selbst dorthin rollen)
+  const nlSz = nl && nl.closest('.sz'), nlZiel = nlSz && nlSz.id.startsWith('szene-') ? nlSz.id.slice(6) : '', nlKlappe = nl && nl.closest('details'); // die Szene, in deren Tafel das Newsletter-Formular steht (#newsletter): Dorthin führt der Sprung, das Formular klappt auf
+  const ziel = QUERY.get('szene') || ETAGE[(QUERY.get('etage') || '').toLowerCase()] || (location.hash.startsWith('#szene-') ? location.hash.slice(7) : zumNl ? nlZiel : '');
+  if (zumNl && nlKlappe) nlKlappe.open = true;
   if (ziel && !STILL && !STATISCH) { const i = szeneNr(ziel); if (i >= 0) { messen(); fahrtAus(); setze(szeneY(i)); sS.set(i, { immediate: true });
     // Bei #szene-… springt der Browser beim Laden selbst noch einmal zur Sprungmarke: danach steht die Seite wieder in der Mitte des Halts (solange niemand etwas getan hat)
     const nach = () => { if (!letzteEingabe && !fahrt && Math.abs(scrollY - szeneY(i)) > 2) setze(szeneY(i)); };
     if (location.hash) { setTimeout(nach, 400); if (document.readyState !== 'complete') addEventListener('load', () => setTimeout(nach, 60), { once: true }); } } }
+  // Sprung zum Newsletter von der Seite selbst aus (ein Link auf #newsletter, ohne dass neu geladen wird): aufs Dach fahren, das Formular aufklappen, die Marke aus der Adresse nehmen (der Browser rollt sonst selbst an eine falsche Stelle)
+  addEventListener('hashchange', () => {
+    if (location.hash !== '#newsletter' || !nlZiel || STILL || STATISCH) return; const i = szeneNr(nlZiel); if (i < 0) return;
+    try { history.replaceState(history.state, '', location.pathname + location.search); } catch (_) { /* dann bleibt die Marke stehen */ }
+    if (nlKlappe) nlKlappe.open = true; messen(); fahrtAus(); setze(szeneY(i)); sS.set(i, { immediate: true }); requestAnimationFrame(() => setze(szeneY(i)));
+  });
   if (STATISCH) bilderMalen();
   root.dataset.bereit = '1';
+  /* ── DER BEGLEITER (Auftrag K, 28.11.): Ein Agent (haus/agent.js) begleitet die ganze Fahrt. Er hat eine eigene kleine Fläche über der Zeichnung (canvas#begleiter); bewegt wird sie nur über transform,
+     neu gezeichnet nur, wenn sich seine Haltung ändert. Das Haus selbst wird seinetwegen nie neu gezeichnet. Sein Platz je Szene steht in szenen.json › bild.beg (am Handy begn), in Anteilen der Bühne;
+     zwischen zwei Szenen hängt er an der Lage der Fahrt (ortVon) und wird weich nachgeführt (BEG.FOLGT): Bei schnellem Scrollen springt er nicht. Fliegt er, neigt er sich nach vorn; steht er, schwebt er,
+     schaut dem Zeiger nach (nur Maus) und winkt etwa alle acht Sekunden. Im ersten Bild fliegt er von rechts herein. Bei offener Karte, im Kreis am Ende und ohne Platz (Handy) blendet er aus.
+     Aus: szenen.json › begleiter: false, zum Vergleichen ?begleiter=0. „Weniger Bewegung“: Es gibt ihn nicht (die Szenen stehen dann als Seite untereinander). Sparstufe: Er fliegt mit, schwebt und winkt aber nicht. ── */
+  const begEl = $('#begleiter');
+  if (begEl && QUERY.get('begleiter') !== '0' && !STATISCH && !STILL && SZ.some((s) => s.beg)) {
+    const BEG = { K: 440, FOLGT: 150, HEREIN: 2000, HEREIN_AB: 700, WINK: 1900, WINK_ALLE: 8000, TON: 1 };
+    const bg = begEl.getContext('2d'), platz = (s) => (wide.matches ? s.beg : s.begn) || null, sanft = AGENT.sanft;
+    let lageAlt = 0, hoch = 1, px = null, py = 0, pk = 0, pa = 0, fw = 0, sx = 0, sy = 0, seite = -1, t0 = 0, wink0 = 0, da = false, mx = null, my = 0, sigAlt = '', trAlt = '', opAlt = '';
+    addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { mx = e.clientX; my = e.clientY; } else mx = null; }, { passive: true });
+    readers.push((now, dt) => {
+      if (root.dataset.bereit !== '1') return; if (!t0) t0 = now;
+      const o = ortVon(scrollY), i = o.i, f = clamp01(o.lage - i), A = platz(SZ[i]), B = platz(SZ[Math.min(N - 1, i + 1)]), W = S.w * S.css, H = S.h * S.css;
+      const raum = SZ[i].raum && RAUM_NACH_ID[SZ[i].raum], zu = !A && !B ? 0 : (raum && raum.offen) || o.kreis > 0.04 || scrollY < spurTop() - 4 ? 0 : A && B ? 1 : A ? 1 - sanft(f * 2.5) : sanft(f * 2.5 - 1.5);
+      if (zu <= 0 && pa <= 0.01) { if (opAlt !== '0') { opAlt = '0'; begEl.style.opacity = '0'; } px = null; return; }
+      const a = A || B, b = B || A, e = sanft((now - t0 - BEG.HEREIN_AB) / BEG.HEREIN), herein = i === 0 && e < 1;
+      const zx = (lerp(a.x, b.x, f) + Math.sin(f * Math.PI) * 0.05) * W + (herein ? (1 - e) * 0.42 * W : 0), zy = (lerp(a.y, b.y, f) - Math.sin(f * Math.PI) * 0.1 - (herein ? Math.sin(e * Math.PI) * 0.1 : 0)) * H, zk = (lerp(a.gr, b.gr, f) * H) / 0.6;
+      if (px === null) { px = zx; py = zy; pk = zk; }
+      const k = 1 - Math.exp(-dt / BEG.FOLGT), ax = px, ay = py; px += (zx - px) * k; py += (zy - py) * k; pk += (zk - pk) * k; pa += (zu - pa) * (1 - Math.exp(-dt / 180));
+      const reise = f > 0 && f < 1 ? Math.min(1, Math.sin(f * Math.PI) * 1.6) : 0; if (reise > 0 && o.lage !== lageAlt) hoch = o.lage > lageAlt ? 1 : -1; lageAlt = o.lage; // zwischen zwei Szenen fliegt er mit der Fahrt: geneigt, solange die Fahrt dauert (hängt an der Lage, nicht an der Zeit)
+      const tempo = Math.hypot(px - ax, py - ay) / Math.max(1, dt), fliegt = Math.max(reise, clamp01((tempo - 0.05) / 0.55)); if (reise > 0) seite = hoch; else if (Math.abs(px - ax) > 0.4 * dt) seite = px > ax ? 1 : -1;
+      fw += (fliegt - fw) * (1 - Math.exp(-dt / 140));
+      if (!da && e >= 1) { da = true; wink0 = now + 150; } // angekommen: Er winkt einmal, danach etwa alle acht Sekunden, solange er steht
+      if (da && fw < 0.04 && now - wink0 > ((a.wink ? 0.6 : 1) * BEG.WINK_ALLE) + BEG.WINK) wink0 = now;
+      const wv = da && fw < 0.2 && !STUFE ? AGENT.bogen((now - wink0) / BEG.WINK, 0.25, 0.3) : 0;
+      const sch = a.schau || [0, 0], tx = mx !== null ? Math.max(-1, Math.min(1, (mx - px) / (0.3 * W))) : sch[0], ty = mx !== null ? Math.max(-1, Math.min(1, (my - py) / (0.3 * H))) : sch[1], ks = 1 - Math.exp(-dt / 220); sx += (tx - sx) * ks; sy += (ty - sy) * ks;
+      const zustand = fw > 0.04 ? 'fliegt' : wv > 0 ? 'winkt' : 'schwebt', p = AGENT.pose(zustand, STUFE ? 0 : now, { w: zustand === 'fliegt' ? fw : wv, seite: zustand === 'fliegt' ? seite : 1, nr: 5, schau: [sx, sy] });
+      if (zustand !== 'fliegt') { p.dreh = 0.75 * sx; p.neig = 0.07 * sx; } // der Körper dreht sich ein wenig zum Zeiger, das Gesicht mehr, die Augen am meisten
+      const O = { ...p, hub: 0, ton: BEG.TON, zeichen: null, licht: 1, hell: 1 - 0.36 * clamp01((TZ - 0.62) / 0.3) }, s = AGENT.sig(O, O);
+      if (s !== sigAlt) { sigAlt = s; bg.clearRect(0, 0, begEl.width, begEl.height); AGENT.malen(bg, AGENT.MITTE[0] * BEG.K, AGENT.MITTE[1] * BEG.K, BEG.K, O); MESS.begleiter = (MESS.begleiter || 0) + 1; }
+      const ma = pk / BEG.K, tr = `translate3d(${(px - AGENT.MITTE[0] * pk).toFixed(1)}px,${(py - AGENT.MITTE[1] * pk - (p.hub || 0) * pk).toFixed(1)}px,0) scale(${ma.toFixed(4)})`, op = pa < 0.01 ? '0' : pa > 0.99 ? '1' : pa.toFixed(2);
+      if (tr !== trAlt) { trAlt = tr; begEl.style.transform = tr; } if (op !== opAlt) { opAlt = op; begEl.style.opacity = op; }
+    });
+  }
 })();
 } // Ende: nur ohne Rückkehrer-Marke

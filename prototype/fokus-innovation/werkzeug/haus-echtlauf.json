@@ -46,12 +46,6 @@
    1500,
    "stand:Pfeil runter",
    "taste:ArrowDown",
-   1500,
-   "stand:Pfeil runter",
-   "taste:ArrowDown",
-   1500,
-   "stand:Pfeil runter",
-   "taste:ArrowDown",
    1700,
    "stand:nach der letzten Szene: Kurz-Startseite",
    "taste:ArrowUp",
@@ -122,7 +116,7 @@
  },
  {
   "name": "",
-  "url": "http://localhost:3391/?fahrt=1#szene-e4",
+  "url": "http://localhost:3391/?fahrt=1#szene-e3",
   "w": 1440,
   "h": 900,
   "bereit": true,
@@ -130,7 +124,7 @@
   "zeig": true,
   "js": [
    700,
-   "stand:#szene-e4"
+   "stand:#szene-e3"
   ]
  },
  {
@@ -165,7 +159,7 @@
   "lade": 1500,
   "js": [
    700,
-   "stand:?szene=e5b (alt): Etage 5"
+   "stand:?szene=e5b (alt, die Etage 5 gibt es nicht mehr): Dach"
   ]
  },
  {
@@ -191,6 +185,17 @@
   ]
  },
  {
+  "url": "http://localhost:3391/?fahrt=1&szene=e4",
+  "w": 1440,
+  "h": 900,
+  "bereit": true,
+  "lade": 1500,
+  "js": [
+   700,
+   "stand:?szene=e4 (alt, PR gehört jetzt zu MAKE Studios): Etage 1"
+  ]
+ },
+ {
   "url": "http://localhost:3391/?fahrt=1#newsletter",
   "w": 1440,
   "h": 900,
@@ -198,7 +203,8 @@
   "lade": 1500,
   "js": [
    700,
-   "stand:#newsletter: Etage 5"
+   "stand:#newsletter: Dach, Formular aufgeklappt",
+   "'Klappe offen: '+document.querySelector('.nl-klappe').open"
   ]
  },
  {
@@ -309,7 +315,7 @@
  {
   "name": "",
   "titel": "e07-feld-dialog-menue",
-  "url": "http://localhost:3391/?fahrt=1&szene=8",
+  "url": "http://localhost:3391/?fahrt=1&szene=7",
   "w": 1440,
   "h": 900,
   "bereit": true,
@@ -317,7 +323,8 @@
   "zeig": true,
   "js": [
    700,
-   "ort:8,f0.3",
+   "document.querySelector('.nl-klappe').open=true;'Formular aufgeklappt'",
+   "ort:7,f0.3",
    "document.querySelector('.sz input[type=email]').focus({preventScroll:true});'Feld hat den Fokus'",
    1700,
    "stand:Feld im Fokus: kein Gleiten",
@@ -420,12 +427,6 @@
    1500,
    "stand:Wisch",
    "finger:200,700,260,160",
-   1500,
-   "stand:Wisch",
-   "finger:200,700,260,160",
-   1500,
-   "stand:Wisch",
-   "finger:200,700,260,160",
    2500,
    "stand:nach der letzten Szene",
    "finger:200,700,300,200",
@@ -437,7 +438,7 @@
  {
   "name": "",
   "titel": "e11-handy-ueberblendung",
-  "url": "http://localhost:3391/?fahrt=1&szene=7",
+  "url": "http://localhost:3391/?fahrt=1&szene=6",
   "w": 390,
   "h": 844,
   "bereit": true,
@@ -445,7 +446,7 @@
   "zeig": true,
   "js": [
    1200,
-   "stand:Handy Szene 7",
+   "stand:Handy Szene 6",
    "fingerhalt:200,700,330,500",
    500,
    "stand:Finger hält bei rund 40 %",
@@ -457,7 +458,7 @@
  {
   "name": "",
   "titel": "e12-handy-fensterhoehe",
-  "url": "http://localhost:3391/?fahrt=1&szene=8",
+  "url": "http://localhost:3391/?fahrt=1&szene=6",
   "w": 390,
   "h": 844,
   "bereit": true,

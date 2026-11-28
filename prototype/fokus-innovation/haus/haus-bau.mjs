@@ -4,12 +4,13 @@
 //   raeume.json     die Räume: Etage, Name, Nutzenzeile, Satz, Farbe, Tür und die Leistungen (Menschen im Raum) mit Angebot, Varianten, Figur, Platz und Weg
 //   figuren.json    die Menschen des Hauses: Statur, Haut, Haare, Kleidung
 //   figuren.js      das Figuren-System (zeichnet die Menschen in jeder Haltung und Blickrichtung); der Bau setzt es in haus.js ein
+//   agent.js        der Agent, das schwebende Wesen des Hauses (die Beispiel-Agenten bei MAKE Innovation); der Bau setzt ihn in haus.js ein
 //   ziele.json      alle Linkziele, aufgelöst über die Helfer der Website
 //   haus.css        Stile (mit „rem“ als Einheit des Hauses, siehe Kopf der Datei)
 //   haus.js         Skript (Zeichnung der Räume, Ablauf der Fahrt, Leisten)
 //   haus-frueh.js   winziges Skript, das vor allem anderen läuft: Rückkehrer landen sofort in der Kurz-Startseite
-// bauen.mjs ruft hausBauen() und schreibt css/haus.css, js/haus.js und js/haus-frueh.js. Es gibt nur diese eine Preisliste:
-// Jeder Ab-Preis im Haus entsteht aus makeinnovation/inhalt/inhalt.json › angebote; fehlt ein Angebot, bricht der Bau ab.
+// bauen.mjs ruft hausBauen() und schreibt css/haus.css, js/haus.js und js/haus-frueh.js. Im Haus stehen keine Preise (seit 28.11.):
+// Aus makeinnovation/inhalt/inhalt.json › angebote kommen nur noch Satz, Stichpunkte und der Link „Mehr dazu“; fehlt ein genanntes Angebot, bricht der Bau ab.
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -106,21 +107,24 @@ export function hausBauen(h) {
     for (const alt of s.alt ?? []) if (ids.has(alt)) throw new Error(`Haus: Szene ${s.id}: die alte Kennung „${alt}“ ist auch eine neue`);
   }
   for (const r of raeume) if (!szenen.some((s) => s.art === 'raum' && s.raum === r.id)) throw new Error(`Haus: Raum „${r.id}“ steht in raeume.json, aber in keiner Szene`);
+  { const mitNl = raeume.filter((r) => r.newsletter).length + szenen.filter((s) => s.newsletter || s.art === 'tuer').length; if (mitNl > 1) throw new Error('Haus: Das Newsletter-Formular (id="newsletter") darf nur einmal im Haus stehen'); for (const r of raeume) if (r.newsletter && !(r.newsletter.titel && r.newsletter.frage)) throw new Error(`Haus: Raum ${r.id}: newsletter braucht titel und frage`); }
 
-  // ── Preise: aus den Angeboten der Website (eine Preisliste). Jede Leistung eines Raums wird hier zu Varianten mit Preis, Rhythmus, Satz, Stichpunkten und Link. ──
-  const zahl = (x) => String(x).replace(/^ab /, '').split(' / ')[0].replace(/ €$/, '').trim();
-  const wert = (preis) => { const n = Number(zahl(preis).replace(/\./g, '')); if (!Number.isFinite(n) || n <= 0) throw new Error(`Haus: „${preis}“ ist kein Preis in Zahlen`); return n; };
-  const geld = (n) => `${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.')} €`;
-  const RHYTHMUS = { e: 'einmalig', m: 'im Monat', a: 'je Abend' };
-  // Ein auf der Website ausgeblendetes Angebot darf im Haus stehen, wenn raeume.json es nennt: Preis und Text kommen trotzdem aus der einen Preisliste, einen Link „Mehr dazu“ gibt es dann nicht (die Seite existiert nicht). Der Bau meldet es.
+  // ── Leistungen: Jede Leistung eines Raums wird hier zu Varianten mit Satz, Stichpunkten und Link. Die Texte kommen aus dem genannten Angebot der Website oder stehen an der Leistung bzw. Variante selbst.
+  //    Preise liest der Bau nicht mehr (im Haus steht nirgends ein Betrag); nur ein Wort wie „kostenlos“ (frei) bleibt. ──
+  // Ein auf der Website ausgeblendetes Angebot darf im Haus stehen, wenn raeume.json es nennt: Der Text kommt trotzdem aus den Daten der Website, einen Link „Mehr dazu“ gibt es dann nicht (die Seite existiert nicht). Der Bau meldet es.
   const verborgen = new Set();
   const holeAngebot = (id, wo) => { let a = h.angebot(id); if (!a && h.angebotAusgeblendet) { a = h.angebotAusgeblendet(id); if (a && !verborgen.has(id)) { verborgen.add(id); hinweise.push(`${wo}: Das Angebot „${id}“ ist auf der Website ausgeblendet, steht aber im Haus (ohne Link „Mehr dazu“)`); } } if (!a) throw new Error(`Haus: ${wo} nennt das Angebot „${id}“, das es in den Daten der Website nicht gibt (oder es ist ausgeblendet)`); return a; };
-  const rhythmus = (a) => (h.monatlich(a) ? 'm' : /^je Abend/.test(a.preis_zusatz ?? '') ? 'a' : 'e');
-  const laufzeit = (a) => (h.monatlich(a) ? (a.preis_zusatz.split(',')[1] ?? '').trim() : ''); // „pro Monat, mindestens 3 Monate“ → „mindestens 3 Monate“
   const dreiPunkte = (liste) => (liste ?? []).filter(Boolean).slice(0, 3);
+  const KENNUNG = /^[a-z][a-z0-9-]*$/;
+  /** Eine Variante: { id?, name, angebot?, satz?, punkte? }. Mit angebot kommen fehlende Texte und der Link von dort; die Kennung ist id, sonst die des Angebots (daran hängt die gemerkte Auswahl). */
+  const variante = (L, v, wo) => {
+    const a = v.angebot ? holeAngebot(v.angebot, wo) : null, kennung = v.id ?? (a ? a.id : L.id);
+    if (!KENNUNG.test(kennung ?? '')) throw new Error(`Haus: ${wo}: Variante „${v.name ?? ''}“ braucht eine id (a–z, 0–9, Bindestrich) oder ein angebot`);
+    return { name: v.name ?? '', kennung, satz: v.satz ?? L.satz ?? (a ? h.satz(a) : ''), punkte: dreiPunkte(v.punkte ?? L.punkte ?? (a ? h.punkte(a) : [])), mehr: a && !verborgen.has(a.id) ? h.produktPfad(a) : null };
+  };
   const leistungBauen = (R, L) => {
     const wo = `Raum ${R.id}, Leistung ${L.id}`;
-    if (!/^[a-z][a-z0-9-]*$/.test(L.id ?? '')) throw new Error(`Haus: ${wo}: id fehlt oder hat andere Zeichen als a–z, 0–9 und Bindestrich`);
+    if (!KENNUNG.test(L.id ?? '')) throw new Error(`Haus: ${wo}: id fehlt oder hat andere Zeichen als a–z, 0–9 und Bindestrich`);
     if (!Array.isArray(L.platz) || L.platz.length !== 2) throw new Error(`Haus: ${wo}: platz = [x, z] fehlt`);
     if (!L.figur) throw new Error(`Haus: ${wo}: figur fehlt`);
     if (!FIGUREN_DACH.includes(L.figur.art)) { // ein Mensch (und Begleitung) aus figuren.json, mit Haltung und Weg zur Tür
@@ -139,16 +143,17 @@ export function hausBauen(h) {
       if (!L.satz) throw new Error(`Haus: ${wo}: eine freie Leistung braucht einen satz`);
       V = [{ name: '', frei: L.frei, satz: L.satz, punkte: dreiPunkte(L.punkte), mehr: null }];
     } else if (L.varianten) {
-      V = L.varianten.map((v) => { const a = holeAngebot(v.angebot, wo); return { name: v.name, kennung: a.id, preis: wert(a.preis), r: rhythmus(a), laufzeit: laufzeit(a), satz: v.satz ?? L.satz ?? h.satz(a), punkte: dreiPunkte(v.punkte ?? L.punkte ?? h.punkte(a)), mehr: verborgen.has(a.id) ? null : h.produktPfad(a) }; });
+      V = L.varianten.map((v) => variante(L, v, wo));
+      if (new Set(V.map((v) => v.kennung)).size !== V.length) throw new Error(`Haus: ${wo}: Kennungen der Varianten müssen eindeutig sein`);
     } else if (L.stufen) {
       const a = holeAngebot(L.angebot, wo); if (!a.stufen?.length) throw new Error(`Haus: ${wo}: das Angebot ${a.id} hat keine Stufen`);
-      V = a.stufen.map((st) => ({ name: st.name, kennung: `${a.id}-${st.name.toLowerCase()}`, preis: wert(st.preis), r: rhythmus(a), laufzeit: laufzeit(a), satz: L.satz ?? h.satz(a), punkte: dreiPunkte(st.punkte ?? [st.workshop ? `Workshop: ${st.workshop}` : '', st.ergebnis]), mehr: h.produktPfad(a) }));
+      V = a.stufen.map((st) => ({ name: st.name, kennung: `${a.id}-${st.name.toLowerCase()}`, satz: L.satz ?? h.satz(a), punkte: dreiPunkte(st.punkte ?? [st.workshop ? `Workshop: ${st.workshop}` : '', st.ergebnis]), mehr: h.produktPfad(a) }));
     } else {
-      const a = holeAngebot(L.angebot, wo);
-      V = [{ name: '', kennung: a.id, preis: wert(a.preis), r: rhythmus(a), laufzeit: laufzeit(a), satz: L.satz ?? h.satz(a), punkte: dreiPunkte(L.punkte ?? h.punkte(a)), mehr: verborgen.has(a.id) ? null : h.produktPfad(a) }];
+      V = [variante(L, { angebot: L.angebot }, wo)]; // ein Angebot der Website oder (ohne angebot) eigener Satz und eigene Stichpunkte an der Leistung
     }
-    for (const v of V) { if (!v.satz) throw new Error(`Haus: ${wo}${v.name ? ` (${v.name})` : ''}: kein Satz in den Daten, bitte satz in raeume.json angeben`); v.ab = v.frei ? v.frei : `ab ${geld(v.preis)}`; v.wie = v.frei ? '' : RHYTHMUS[v.r]; }
-    return { id: L.id, name: L.name, V, figur: L.figur, platz: L.platz, hoch: L.hoch, knopf: L.knopf };
+    for (const v of V) { if (!v.satz) throw new Error(`Haus: ${wo}${v.name ? ` (${v.name})` : ''}: kein Satz in den Daten, bitte satz in raeume.json angeben`); if (/€|\bab \d/.test(`${v.satz} ${v.punkte.join(' ')} ${v.name} ${v.frei ?? ''}`)) throw new Error(`Haus: ${wo}${v.name ? ` (${v.name})` : ''}: Im Haus stehen keine Preise, im Text steht aber ein Betrag`); }
+    if (L.schritte && (!Array.isArray(L.schritte) || !L.schritte.every((x) => typeof x === 'string' && x))) throw new Error(`Haus: ${wo}: schritte = Liste von Sätzen`);
+    return { id: L.id, name: L.name, V, figur: L.figur, platz: L.platz, hoch: L.hoch, knopf: L.knopf, schritte: L.schritte ?? [], wesen: L.wesen ?? [] };
   };
   const RAEUME = raeume.map((R) => {
     if (!FARBEN.includes(R.farbe)) throw new Error(`Haus: Raum ${R.id}: farbe ${R.farbe} gibt es nicht (${FARBEN.join(' | ')})`);
@@ -156,14 +161,8 @@ export function hausBauen(h) {
     if (new Set(L.map((x) => x.id)).size !== L.length) throw new Error(`Haus: Raum ${R.id}: Kennungen der Leistungen müssen eindeutig sein`);
     return { ...R, L, szene: szenen.find((s) => s.art === 'raum' && s.raum === R.id).id };
   });
-  /** Summen der Ab-Preise je Rhythmus als Satz (dieselbe Regel rechnet haus.js im Browser nach). wahl = [[Leistung, Variante]] */
-  const summenText = (wahl) => {
-    const s = { e: 0, m: 0, a: 0 }; for (const [, v] of wahl) if (!v.frei) s[v.r] += v.preis;
-    const teile = ['e', 'm', 'a'].filter((r) => s[r] > 0).map((r) => `${RHYTHMUS[r]} ab ${geld(s[r])}`.replace(/ /g, '\u00a0'));
-    return teile.length ? teile.join('\u00a0· ') : wahl.length ? 'kostenlos' : 'noch nichts gewählt';
-  };
-  const laufzeitText = (wahl) => wahl.filter(([, v]) => v.laufzeit).map(([l, v]) => `${l.name}: ${v.laufzeit}`).join(' · ');
-  const wasText = (wahl) => (wahl.length ? wahl.map(([l, v]) => `${l.name}${v.name ? ` ${v.name}` : ''}`).join(' · ') : 'nichts gewählt');
+  /** Die Auswahl in Worten (dieselbe Regel schreibt haus.js im Browser nach). wahl = [[Leistung, Variante]]; kurz = nur die Namen der Leistungen (Leiste im Raum), sonst mit Variante (Finale). */
+  const wasText = (wahl, kurz) => (wahl.length ? wahl.map(([l, v]) => `${l.name}${!kurz && v.name ? `: ${v.name}` : ''}`).join(' · ') : 'noch nichts gewählt');
   const voll = (R) => R.L.map((l) => [l, l.V[0]]);
 
   // ── Markup der Szenen ──
@@ -174,10 +173,11 @@ export function hausBauen(h) {
     // Rangfolge: kleine Vorzeile (Etage), darunter der Name als große Überschrift, die Nutzenzeile als zweite, kleinere Zeile
     return `<div class="sz-kopfblock"><p class="sz-vor" id="${hid}-v">${vor.join('<span class="sz-sep" aria-hidden="true"> · </span>')}</p><h2 class="sz-kopf" id="${hid}"><span class="sz-name">${e(E.name)}</span>${unter ? `<span class="sz-unter">${e(unter)}</span>` : ''}</h2></div>`;
   };
+  // Das Newsletter-Formular (id="newsletter": Die Seiten hinter dem Haus verlinken auf /?fahrt=1#newsletter). Weg der Anwendung und Felder wie bisher; die Auswahl „Podcast“ gibt es nicht mehr.
   const NEWSLETTER = `<form class="nl" id="newsletter" data-newsletter novalidate>
 <p class="nl-zeile"><label class="nl-feld"><span class="sr-only">Deine E-Mail-Adresse</span><input type="email" name="email" autocomplete="email" inputmode="email" placeholder="Deine E-Mail-Adresse" required></label><button type="submit" class="alink mehr"><span class="t-caption">Bescheid geben</span></button></p>
 <fieldset class="nl-wahl"><legend class="sr-only">Wofür möchtest du dich eintragen?</legend>
-<label><input type="checkbox" name="wahl" value="podcast" checked><span>Podcast</span></label><label><input type="checkbox" name="wahl" value="events"><span>Event-Einladungen</span></label><label><input type="checkbox" name="wahl" value="updates"><span>Updates</span></label></fieldset>
+<label><input type="checkbox" name="wahl" value="events" checked><span>Event-Einladungen</span></label><label><input type="checkbox" name="wahl" value="updates"><span>Updates</span></label></fieldset>
 <label class="nl-einw" data-einw hidden><input type="checkbox" name="einwilligung"><span data-wortlaut></span></label>
 <div class="nl-falle" aria-hidden="true"><label>Webseite <input name="webseite" tabindex="-1" autocomplete="off"></label></div>
 <p class="nl-recht">Du bekommst zuerst eine Bestätigungsmail und kannst dich jederzeit abmelden. Mehr dazu im <a href="/datenschutz/">Datenschutz</a>.</p>
@@ -199,21 +199,22 @@ export function hausBauen(h) {
   const raumHtml = (s, hid, R) => {
     const liste = R.L.map((l) => {
       const v = l.V[0];
-      return `<li class="rl-z" data-l="${l.id}"><button type="button" class="rl-an" aria-pressed="true" data-raum-aktion="paket" data-l="${l.id}"><span class="rl-haken" aria-hidden="true"></span><span class="rl-t"><b>${e(l.name)}</b><span class="rl-var" data-var>${e(v.name)}</span></span><span class="rl-preis" data-ab>${e(v.ab)}</span><span class="sr-only" data-stand>in deinem Paket</span></button><button type="button" class="rl-mehr" data-raum-aktion="oeffnen" data-l="${l.id}" aria-label="${e(l.name)}: Details ansehen"><span>Details</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></li>`;
+      return `<li class="rl-z" data-l="${l.id}"><button type="button" class="rl-an" aria-pressed="true" data-raum-aktion="paket" data-l="${l.id}"><span class="rl-haken" aria-hidden="true"></span><span class="rl-t"><b>${e(l.name)}</b><span class="rl-var" data-var>${e(v.name)}</span></span>${v.frei ? `<span class="rl-preis">${e(v.frei)}</span>` : ''}<span class="sr-only" data-stand>in deiner Auswahl</span></button><button type="button" class="rl-mehr" data-raum-aktion="oeffnen" data-l="${l.id}" aria-label="${e(l.name)}: Details ansehen"><span>Details</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></li>`;
     }).join('');
     const karte = (l) => {
       const kid = `rk-${s.id}-${l.id}`;
       const wahl = l.V.length > 1 ? `<div class="rk-wahl" role="group" aria-label="Variante wählen">${l.V.map((v, i) => `<button type="button" aria-pressed="${i === 0}" data-raum-aktion="variante" data-v="${i}">${e(v.name)}</button>`).join('')}</div>` : '';
       const block = (v, i) => {
-        const knopf = l.knopf ? alink('mehr', l.knopf.ziel, l.knopf.text) : v.mehr ? `<a class="alink mehr" href="${e(v.mehr)}">${PF}<span class="t-caption">Mehr dazu</span></a>` : '';
-        return `<div class="rk-v" data-v="${i}"${i ? ' hidden' : ''}><p class="rk-satz">${e(v.satz)}</p>${v.punkte.length ? `<p class="sz-cap">Das ist drin</p><ul class="rk-punkte">${v.punkte.map((x) => `<li>${e(x)}</li>`).join('')}</ul>` : ''}<p class="rk-preis"><b>${e(v.ab)}</b>${v.frei ? '' : `<span>${e(v.wie)}${v.laufzeit ? ` · ${e(v.laufzeit)}` : ''} · netto</span>`}</p>${knopf}</div>`;
+        const knopf = l.knopf ? (l.schritte.length ? '' : alink('mehr', l.knopf.ziel, l.knopf.text)) : v.mehr ? `<a class="alink mehr" href="${e(v.mehr)}">${PF}<span class="t-caption">Mehr dazu</span></a>` : '';
+        return `<div class="rk-v" data-v="${i}"${i ? ' hidden' : ''}><p class="rk-satz">${e(v.satz)}</p>${v.punkte.length ? `<p class="sz-cap">Das ist drin</p><ul class="rk-punkte">${v.punkte.map((x) => `<li>${e(x)}</li>`).join('')}</ul>` : ''}${v.frei ? `<p class="rk-preis"><b>${e(v.frei)}</b></p>` : ''}${knopf}</div>`;
       };
-      return `<article class="rk" id="${kid}" data-l="${l.id}" aria-labelledby="${kid}-h" hidden><button type="button" class="rk-zurueck" data-raum-aktion="zurueck"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Zurück in den Raum</span></button><h3 class="rk-name" id="${kid}-h">${e(l.name)}</h3>${wahl}${l.V.map(block).join('')}<button type="button" class="rk-schalter" aria-pressed="true" data-raum-aktion="paket" data-l="${l.id}"><span class="rl-haken" aria-hidden="true"></span><span data-schalter>In meinem Paket</span></button></article>`;
+      const ablauf = l.schritte.length ? `<details class="rk-ablauf" open><summary><span>So läuft es ab</span></summary><ol class="rk-schritte">${l.schritte.map((x) => `<li>${e(x)}</li>`).join('')}</ol></details>` : ''; // der feste Ablauf einer Leistung (gilt für alle Varianten): aufklappbar, am Rechner offen, am Handy klappt haus.js ihn zu (die Karte bleibt niedrig)
+      return `<article class="rk" id="${kid}" data-l="${l.id}" aria-labelledby="${kid}-h" hidden><button type="button" class="rk-zurueck" data-raum-aktion="zurueck"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Zurück in den Raum</span></button><h3 class="rk-name" id="${kid}-h">${e(l.name)}</h3>${wahl}${l.V.map(block).join('')}${ablauf}${l.knopf && l.schritte.length ? alink('mehr', l.knopf.ziel, l.knopf.text) : ''}<button type="button" class="rk-schalter" aria-pressed="true" data-raum-aktion="paket" data-l="${l.id}"><span class="rl-haken" aria-hidden="true"></span><span data-schalter>In meiner Auswahl</span></button></article>`;
     };
-    const schilder = R.L.map((l) => `<button type="button" class="schild" data-raum-aktion="oeffnen" data-l="${l.id}" tabindex="-1"><b>${e(l.name)}</b><span data-ab>${e(l.V[0].ab)}</span></button>`).join('');
-    const lz = laufzeitText(voll(R));
-    return `<div class="rblatt"><div class="rt">${kopfHtml({ nr: R.etage.nr, name: R.name }, hid, R.nutzen)}<p class="sz-satz">${e(R.satz)}</p>${R.kennzeichen ? `<p class="sz-kennzeichen">${e(R.kennzeichen)}</p>` : ''}<ul class="rl" aria-label="Leistungen in diesem Raum">${liste}</ul><p class="rl-hilfe">Tipp auf einen Menschen im Raum oder auf „Details“. Nimmst du eine Leistung heraus, verlässt sie den Raum.</p>${R.link ? `<p class="rt-link">${alink('mehr', R.link.ziel, R.link.text)}</p>` : ''}</div>
-<div class="rp"><p class="rp-text"><span class="sz-cap">Dein Paket</span><b data-summe>${e(summenText(voll(R)))}</b><small><span data-laufzeit>${e(lz)}</span><span>Summe der Ab-Preise, netto.</span></small></p>${alink('erst', 'erstgespraech', 'Erstgespräch buchen')}</div></div>
+    // Schilder über den Figuren: nur der Name. Wesen einer Leistung (die Beispiel-Agenten bei MAKE Innovation) tragen ein eigenes kleines Schild mit Name und „Beispiel“; haus.js stellt es an ihren Platz.
+    const schilder = R.L.map((l) => `<button type="button" class="schild" data-raum-aktion="oeffnen" data-l="${l.id}" tabindex="-1"><b>${e(l.name)}</b></button>${l.wesen.map((w, i) => `<span class="schild-wesen" data-l="${l.id}" data-wesen="${i}"><b>${e(w)}</b><span>Beispiel</span></span>`).join('')}`).join('');
+    return `<div class="rblatt"><div class="rt">${kopfHtml({ nr: R.etage.nr, name: R.name }, hid, R.nutzen)}<p class="sz-satz">${e(R.satz)}</p>${R.kennzeichen ? `<p class="sz-kennzeichen">${e(R.kennzeichen)}</p>` : ''}<ul class="rl" aria-label="Leistungen in diesem Raum">${liste}</ul><p class="rl-hilfe">Tipp auf einen Menschen im Raum oder auf „Details“. Nimmst du eine Leistung heraus, verlässt sie den Raum.</p>${R.newsletter ? `<details class="nl-klappe"><summary><span>${e(R.newsletter.titel)}</span></summary><p class="sz-frage">${e(R.newsletter.frage)}</p>${NEWSLETTER}</details>` : ''}${R.link ? `<p class="rt-link">${alink('mehr', R.link.ziel, R.link.text)}</p>` : ''}</div>
+<div class="rp"><p class="rp-text"><span class="sz-cap">Deine Auswahl</span><b data-summe>${e(wasText(voll(R), true))}</b></p>${alink('erst', 'erstgespraech', 'Erstgespräch buchen')}</div></div>
 ${R.L.map(karte).join('\n')}
 <div class="schilder" aria-hidden="true">${schilder}</div>
 <button type="button" class="raum-alle" data-raum-aktion="alle" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5"/></svg><span>Alle wieder im Raum</span></button>`;
@@ -234,9 +235,9 @@ ${R.L.map(karte).join('\n')}
     }
     if (s.art === 'raum') return `${offen}${raumHtml(s, hid, R)}${zu}`;
     if (s.art === 'tuer') return `${offen}${kopfHtml(s.etage, hid)}<p class="sz-satz">${e(s.satz)}</p><p class="sz-frage">${e(s.frage)}</p>${NEWSLETTER}${zu}`;
-    // Finale: der Satz, darunter „Deine Auswahl“ je Raum mit dessen Leistungen und Ab-Summen (haus.js schreibt die gemerkte Auswahl hinein; bewusst keine Gesamtsumme über alle Räume) und der große Knopf
-    const zeilen = RAEUME.map((R2) => `<li data-raum="${R2.id}"><a href="#szene-${R2.szene}"><b>${e(R2.name)}</b><span data-was>${e(wasText(voll(R2)))}</span><span data-ab>${e(summenText(voll(R2)))}</span></a></li>`).join('');
-    return `${offen}<div class="fz"><h2 class="sz-titel sz-titel-final" id="${hid}">${e(s.titel)}</h2><div class="fa" data-auswahl><h3 class="sz-cap">${e(s.auswahl)}</h3><ul class="fa-liste">${zeilen}</ul><p class="fa-hinweis">Ab-Preise je Raum, netto. Was du wirklich brauchst, klären wir im Gespräch.</p></div><p class="sz-final-knopf">${alink('erst gross', s.knopf.ziel, s.knopf.text)}</p><p class="sz-mikro">${e(s.mikro)}</p></div>${zu}`;
+    // Finale: der Satz, darunter „Deine Auswahl“ je Raum mit dessen Leistungen in Worten (haus.js schreibt die gemerkte Auswahl hinein; keine Summen, keine Preise) und der große Knopf
+    const zeilen = RAEUME.map((R2) => `<li data-raum="${R2.id}"><a href="#szene-${R2.szene}"><b>${e(R2.name)}</b><span data-was>${e(wasText(voll(R2)))}</span></a></li>`).join('');
+    return `${offen}<div class="fz"><h2 class="sz-titel sz-titel-final" id="${hid}">${e(s.titel)}</h2><div class="fa" data-auswahl><h3 class="sz-cap">${e(s.auswahl)}</h3><ul class="fa-liste">${zeilen}</ul><p class="fa-hinweis">Was es kostet, hängt von deinem Vorhaben ab. Das klären wir im Erstgespräch.</p></div><p class="sz-final-knopf">${alink('erst gross', s.knopf.ziel, s.knopf.text)}</p><p class="sz-mikro">${e(s.mikro)}</p></div>${zu}`;
   };
 
   // ── Leiste links: die Etagen (je Etage ihre Szene) ──
@@ -277,10 +278,13 @@ ${R.L.map(karte).join('\n')}
   const daten = (o) => JSON.stringify(o).replace(/</g, '\\u003c');
   let js = les('haus.js');
   { const marke = '/*FIGUREN-SYSTEM*/'; if (js.split(marke).length !== 2) throw new Error(`Haus: Marke ${marke} muss genau einmal in haus.js stehen`); js = js.replace(marke, () => les('figuren.js')); } // das Figuren-System ist eine eigene Quelle
+  { const marke = '/*AGENT-WESEN*/'; if (js.split(marke).length !== 2) throw new Error(`Haus: Marke ${marke} muss genau einmal in haus.js stehen`); js = js.replace(marke, () => les('agent.js')); } // der Agent (das Wesen des Hauses) ebenso: haus/agent.js
   const einsetzen = (marke, wertDaten) => { const re = new RegExp(`/\\*${marke}\\*/[\\s\\S]*?/\\*${marke}-ENDE\\*/`); if (!re.test(js)) throw new Error(`Haus: Marke ${marke} fehlt im Skript`); js = js.replace(re, () => daten(wertDaten)); };
-  einsetzen('SZENEN', szenen.map((s) => ({ id: s.id, art: s.art, raum: s.raum, alt: s.alt, ...s.bild })));
-  // Die Räume für das Skript: nur, was Zeichnung und Rechnung brauchen (Kennungen, Plätze, Figuren, Preise als Zahl, Rhythmus). Alle Texte stehen im Markup.
-  einsetzen('RAEUME', RAEUME.map((R) => ({ id: R.id, szene: R.szene, name: R.name, zeichnung: R.zeichnung, plan: R.plan, L: R.L.map((l) => ({ id: l.id, name: l.name, x: l.platz[0], z: l.platz[1], hoch: l.hoch, fig: l.figur, V: l.V.map((v) => ({ n: v.name, k: v.kennung, p: v.preis ?? 0, r: v.frei ? 'f' : v.r, ab: v.ab, lz: v.laufzeit || '' })) })) })));
+  // Der Begleiter (bild.beg, bild.begn je Szene): Mit szenen.json › begleiter: false kommen seine Plätze nicht ins Skript, dann gibt es ihn nicht.
+  const ohneBegleiter = ({ beg, begn, ...rest }) => rest;
+  einsetzen('SZENEN', szenen.map((s) => ({ id: s.id, art: s.art, raum: s.raum, alt: s.alt, ...(szenenDatei.begleiter === false ? ohneBegleiter(s.bild) : s.bild) })));
+  // Die Räume für das Skript: nur, was die Zeichnung braucht (Kennungen, Plätze, Figuren, Namen der Varianten). Alle Texte stehen im Markup; Preise gibt es im Haus nicht.
+  einsetzen('RAEUME', RAEUME.map((R) => ({ id: R.id, szene: R.szene, name: R.name, zeichnung: R.zeichnung, plan: R.plan, L: R.L.map((l) => ({ id: l.id, name: l.name, x: l.platz[0], z: l.platz[1], hoch: l.hoch, fig: l.figur, V: l.V.map((v) => ({ n: v.name, k: v.kennung })) })) })));
   einsetzen('MENSCHEN', Object.fromEntries(Object.entries(MENSCHEN).filter(([id]) => /^[a-z]+$/.test(id))));
   einsetzen('ZIELE', ZIELE);
   js = jsOhneKommentare(mitZiel(js, false));
@@ -291,5 +295,6 @@ ${R.L.map(karte).join('\n')}
   const frueh = jsOhneKommentare(les('haus-frueh.js'));
   try { new vm.Script(frueh, { filename: 'js/haus-frueh.js' }); } catch (err) { throw new Error(`Haus: js/haus-frueh.js ist kein gültiges Skript (${err.message})`); }
 
+  for (const zeile of [m, js]) if (/€/.test(zeile)) throw new Error('Haus: Im Markup oder Skript des Hauses steht ein Betrag (€). Im Haus stehen keine Preise.');
   return { markup: m.trim(), css, js, frueh, ziele: ZIELE, hinweise, raeume: RAEUME, szenen: szenen.length };
 }

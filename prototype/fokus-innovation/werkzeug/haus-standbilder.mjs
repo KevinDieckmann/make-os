@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* Standbilder der Startseite („Das Haus“) aufnehmen und dabei die Konsole mitlesen (auch Verstöße gegen die Sicherheitsregeln).
    Vorher: node werkzeug/csp-server.mjs   Aufruf: node werkzeug/haus-standbilder.mjs <zielordner> <profilordner> auftrag …
-   Auftrag: name|abfrage|breite|höhe[|scrollY[|wartezeit in ms[|ausschnitt x,y,b,h[|schärfe[|skript]]]]], z. B.  szene-04|fahrt=1&szene=4|1440|900   (?fahrt=1&szene=<Nr 1 bis 10 oder Kennung, z. B. e1> springt in die Szene; ?p=0.4 zeichnet nur eine Stelle der Zeitachse)
+   Auftrag: name|abfrage|breite|höhe[|scrollY[|wartezeit in ms[|ausschnitt x,y,b,h[|schärfe[|skript]]]]], z. B.  szene-04|fahrt=1&szene=4|1440|900   (?fahrt=1&szene=<Nr 1 bis 8 oder Kennung, z. B. e1> springt in die Szene; ?p=0.4 zeichnet nur eine Stelle der Zeitachse)
    Abfrage „ohneskript“ nimmt die Fassung ohne Skript auf; „seite@abfrage“ eine andere Seite (z. B. sichtbarkeit/@). Ein Chrome ohne Fenster über eine Leitung. */
 import { spawn } from 'node:child_process';
 import { writeFileSync, mkdirSync } from 'node:fs';
@@ -12,7 +12,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const BASIS = process.env.BASIS || 'http://localhost:3391/'; // die Seite kommt vom Prüfserver (werkzeug/csp-server.mjs), damit die Sicherheitsregeln gelten
 const [out = join(HERE, 'stills'), profile = '/tmp/make-haus-chrome', ...jobsArg] = process.argv.slice(2);
 const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const FLOOR = (i) => (0.27 + i * 0.077 + 0.077 * 0.72).toFixed(4);
+const FLOOR = (i) => (0.27 + i * 0.1078 + 0.1078 * 0.72).toFixed(4); // fünf Halte (0 Empfang, 1 bis 3 die Etagen, 4 das Dach), wie FLOOR_LEN in haus.js
 const A = '800,150,640,520';
 const LISTE = [];
 const jobs = jobsArg.length ? jobsArg.map((j) => { const [n, q, w, h, y, ms, aus, dsf, js] = j.split('|'); return [n, q, +w || 1440, +h || 900, y === undefined || y === '' ? undefined : +y, +ms || 0, aus || '', +dsf || 1, js || '']; }) : LISTE.filter((j) => !process.env.NUR || new RegExp(process.env.NUR).test(j[0])); // NUR='^(2[4-9]|3)' nimmt nur einen Teil der Liste auf

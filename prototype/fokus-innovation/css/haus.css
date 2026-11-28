@@ -131,6 +131,8 @@ html.lenis.lenis-smooth { scroll-behavior: auto !important; }
 dialog.haus { overscroll-behavior: contain; }
 html.fahrt-aus .track { display: none; }
 html.fahrt-aus .kopf { position: sticky; }
+.begleiter { position: absolute; left: 0; top: 0; z-index: 3; width: 405px; height: 431px; transform-origin: 0 0; pointer-events: none; opacity: 0; will-change: transform, opacity; }
+html.statisch .begleiter, html:not(.js) .begleiter, html.fahrt-aus .begleiter { display: none; }
 .szenen { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
 .sz { position: absolute; inset: 0; visibility: hidden; }
 .sz.an, .sz.zeigt { visibility: visible; }
@@ -185,6 +187,14 @@ html.statisch .sz-pfeil { animation: none; }
 .weiche svg { width: calc(1.4 * var(--hr)); height: calc(1.4 * var(--hr)); flex: none; align-self: flex-end; color: var(--akz); }
 .weiche:hover { border-color: var(--akz); background: color-mix(in srgb, var(--akz) 14%, rgb(11 14 16 / .6)); translate: 0 calc(-.1 * var(--hr)); }
 .sz-zeile { font-size: max(14px, calc(.9375 * var(--hr))); line-height: 1.45; color: var(--fg-85); margin-top: auto; }
+.nl-klappe { max-width: calc(32 * var(--hr)); }
+.nl-klappe summary, .rk-ablauf summary { display: inline-flex; align-items: center; gap: calc(.55 * var(--hr)); min-height: 44px; cursor: pointer; font-size: max(14px, calc(.9375 * var(--hr))); font-weight: 600; color: var(--akz); list-style: none; }
+.nl-klappe summary::-webkit-details-marker, .rk-ablauf summary::-webkit-details-marker { display: none; }
+.nl-klappe summary::after, .rk-ablauf summary::after { content: ""; width: calc(.45 * var(--hr)); height: calc(.45 * var(--hr)); border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(calc(-.12 * var(--hr))) rotate(45deg); }
+.nl-klappe[open] summary::after, .rk-ablauf[open] summary::after { transform: translateY(calc(.1 * var(--hr))) rotate(225deg); }
+.nl-klappe summary:focus-visible, .rk-ablauf summary:focus-visible { outline: 2px solid var(--foreground); outline-offset: 2px; }
+.nl-klappe .sz-frage { margin: calc(.1 * var(--hr)) 0 calc(.7 * var(--hr)); font-size: max(14px, calc(.9375 * var(--hr))); }
+.rt:has(.nl-klappe[open]) :is(.rl-hilfe, .rt-link, .sz-kennzeichen) { display: none; }
 .nl { display: flex; flex-direction: column; gap: calc(.8 * var(--hr)); }
 .nl-zeile { display: flex; flex-direction: column; gap: calc(.6 * var(--hr)); }
 .nl-feld input { width: 100%; min-height: calc(3 * var(--hr)); padding: calc(.7 * var(--hr)) calc(1 * var(--hr)); border: 1px solid var(--fg-30); border-radius: calc(.25 * var(--hr)); background: rgb(11 14 16 / .6); color: var(--foreground); font: inherit; font-size: calc(1 * var(--hr)); }
@@ -394,6 +404,10 @@ html:not(.js) .ueberspringen { position: static; margin: calc(5 * var(--hr)) cal
 .sz-raum.karte-offen .raum-alle, html.statisch .raum-alle, html:not(.js) .raum-alle { display: none; }
 .schild.leer b { color: var(--fg-70); font-weight: 500; }
 .sz-raum.karte-offen .schild { visibility: hidden; }
+.schild-wesen { position: absolute; left: 0; top: 0; display: flex; align-items: baseline; gap: calc(.4 * var(--hr)); padding: calc(.14 * var(--hr)) calc(.55 * var(--hr)) calc(.18 * var(--hr)); border: 1px solid color-mix(in srgb, var(--akz) 50%, transparent); border-radius: calc(10 * var(--hr)); background: rgb(11 13 17 / .8); color: var(--fg-95); white-space: nowrap; opacity: 0; will-change: transform, opacity; transition: opacity .25s linear; }
+.schild-wesen b { font-size: max(12px, calc(.75 * var(--hr))); font-weight: 600; letter-spacing: .01em; }
+.schild-wesen span { font-size: max(11px, calc(.6875 * var(--hr))); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--akz); }
+@media (max-width: 767.98px) { .schild-wesen { visibility: hidden; padding: calc(.1 * var(--hr)) calc(.4 * var(--hr)) calc(.14 * var(--hr)); } .sz-raum.karte-offen .schild-wesen { visibility: visible; } .schild-wesen b { font-size: 11px; } .schild-wesen span { font-size: 10px; } }
 .rk { position: absolute; left: 0; top: 0; bottom: 0; width: 42%; display: flex; flex-direction: column; align-items: flex-start; gap: calc(1 * var(--hr)); padding: calc(var(--kopf) + calc(1.3 * var(--hr))) calc(1.8 * var(--hr)) calc(1.6 * var(--hr)) calc(4.7 * var(--hr));
   background: color-mix(in srgb, var(--akz) 7%, rgb(12 14 18)); border-right: 1px solid var(--akz); pointer-events: auto; overflow: hidden; animation: karte-auf .28s var(--ease-glide); }
 .rk[hidden] { display: none; }
@@ -411,6 +425,11 @@ html:not(.js) .ueberspringen { position: static; margin: calc(5 * var(--hr)) cal
 .rk-punkte { display: flex; flex-direction: column; gap: calc(.4 * var(--hr)); max-width: calc(32 * var(--hr)); }
 .rk-punkte li { position: relative; padding-left: calc(1.1 * var(--hr)); font-size: max(14px, calc(.9375 * var(--hr))); line-height: 1.4; color: var(--fg-95); }
 .rk-punkte li::before { content: ""; position: absolute; left: 0; top: .5em; width: calc(.4 * var(--hr)); height: calc(.4 * var(--hr)); background: var(--akz); }
+.rk-ablauf summary { font-size: max(12px, calc(.75 * var(--hr))); letter-spacing: .14em; text-transform: uppercase; }
+.rk-ablauf .rk-schritte { margin-top: calc(.35 * var(--hr)); }
+.rk-schritte { display: flex; flex-direction: column; gap: calc(.32 * var(--hr)); max-width: calc(32 * var(--hr)); counter-reset: schritt; }
+.rk-schritte li { position: relative; padding-left: calc(1.75 * var(--hr)); font-size: max(14px, calc(.9 * var(--hr))); line-height: 1.36; color: var(--fg-95); counter-increment: schritt; }
+.rk-schritte li::before { content: counter(schritt); position: absolute; left: 0; top: .08em; width: calc(1.2 * var(--hr)); height: calc(1.2 * var(--hr)); display: grid; place-items: center; border: 1px solid var(--akz); border-radius: 50%; font-size: max(11px, calc(.6875 * var(--hr))); font-weight: 600; line-height: 1; color: var(--akz); }
 .rk-preis { display: flex; flex-wrap: wrap; align-items: baseline; gap: calc(.1 * var(--hr)) calc(.8 * var(--hr)); }
 .rk-preis b { font-size: calc(1.7 * var(--hr)); line-height: 1.2; font-weight: 600; letter-spacing: -.01em; }
 .rk-preis span { font-size: max(13px, calc(.8125 * var(--hr))); color: var(--fg-70); }
@@ -482,9 +501,9 @@ html:not(.js) .ueberspringen { position: static; margin: calc(5 * var(--hr)) cal
   .sz-empfang-reihe .sz-weichen { gap: calc(.3 * var(--hr)); }
   .sz-empfang-reihe .weiche { padding: calc(.3 * var(--hr)) calc(.7 * var(--hr)); min-height: calc(2.9 * var(--hr)); font-size: max(15px, calc(.9 * var(--hr))); }
   .sz-frage { font-size: max(15px, calc(.95 * var(--hr))); line-height: 1.35; }
-  .sz-tuer .nl-zeile { flex-direction: row; align-items: stretch; gap: calc(.4 * var(--hr)); } .sz-tuer .nl-feld { flex: 1; min-width: 0; }
-  .sz-tuer .nl .alink.mehr { align-self: stretch; padding: 0 calc(.8 * var(--hr)); } .sz-tuer .nl .alink.mehr .t-caption { font-size: 12px; letter-spacing: .08em; }
-  .sz-tuer .nl-wahl { gap: 0 calc(.55 * var(--hr)); flex-wrap: nowrap; } .sz-tuer .nl-wahl label { font-size: 13px; gap: calc(.3 * var(--hr)); white-space: nowrap; } .sz-tuer .nl-wahl input { width: calc(1.1 * var(--hr)); height: calc(1.1 * var(--hr)); }
+  :is(.sz-tuer, .nl-klappe) .nl-zeile { flex-direction: row; align-items: stretch; gap: calc(.4 * var(--hr)); } :is(.sz-tuer, .nl-klappe) .nl-feld { flex: 1; min-width: 0; }
+  :is(.sz-tuer, .nl-klappe) .nl .alink.mehr { align-self: stretch; padding: 0 calc(.8 * var(--hr)); } :is(.sz-tuer, .nl-klappe) .nl .alink.mehr .t-caption { font-size: 12px; letter-spacing: .08em; }
+  :is(.sz-tuer, .nl-klappe) .nl-wahl { gap: 0 calc(.55 * var(--hr)); flex-wrap: nowrap; } :is(.sz-tuer, .nl-klappe) .nl-wahl label { font-size: 13px; gap: calc(.3 * var(--hr)); white-space: nowrap; } :is(.sz-tuer, .nl-klappe) .nl-wahl input { width: calc(1.1 * var(--hr)); height: calc(1.1 * var(--hr)); }
   .rl-an { min-height: 44px; }
   .sz-finale .sz-innen::before { background: rgb(11 14 16 / .8); }
   .fa { gap: calc(.25 * var(--hr)); }
@@ -495,6 +514,7 @@ html:not(.js) .ueberspringen { position: static; margin: calc(5 * var(--hr)) cal
   .sz-final-knopf .alink.erst.gross { min-height: calc(3.4 * var(--hr)); padding: calc(.8 * var(--hr)) calc(1 * var(--hr)); gap: calc(.6 * var(--hr)); } .sz-final-knopf .alink.erst.gross .t-caption { font-size: calc(.9375 * var(--hr)); letter-spacing: .08em; white-space: nowrap; }
 }
 @media (max-width: 767.98px) and (max-height: 740px), (max-width: 1100px) and (max-aspect-ratio: 9/10) and (max-height: 740px) {
+  .rt:has(.nl-klappe[open]) :is(.rl, .sz-satz) { display: none; }
   .rt-link, .rk-satz, .sz-tuer .sz-satz { display: none; }
   .rp .alink.erst { min-height: 44px; } .rp { padding-top: calc(.35 * var(--hr)); padding-bottom: calc(.55 * var(--hr)); gap: calc(.3 * var(--hr)); }
   .sz-etage .sz-innen { max-height: 72dvh; }

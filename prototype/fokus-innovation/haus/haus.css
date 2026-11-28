@@ -12,7 +12,7 @@
 .track {
   --halt-auftakt: 90vh;   --fahrt-auftakt: 90vh;    /* Eingang und Problem: vor dem Haus */
   --halt-etage: 140vh;    --fahrt-etage: 110vh;     /* Empfang, die Räume, das Dach */
-  --halt-tuer: 70vh;      --fahrt-tuer: 110vh;      /* Etage mit geschlossener Tür (Podcast): kurzer Halt, dann weiter */
+  --halt-tuer: 70vh;      --fahrt-tuer: 110vh;      /* Halt vor einer geschlossenen Tür (art tuer; im Haus zurzeit keiner): kurzer Halt, dann weiter */
   --halt-schluss: 120vh;                            /* Finale: sein Halt */
   --kreis: 60vh;                                    /* nach dem Halt des Finales: der Kreis wächst, dann beginnt die Kurz-Startseite */
 }
@@ -173,6 +173,9 @@ html.fahrt-aus .track { display: none; }
 html.fahrt-aus .kopf { position: sticky; }
 
 /* ── Szenen: der Text jeder Szene ist echter HTML-Text und steht immer ganz da (nie Buchstabe für Buchstabe); zwischen zwei Szenen blendet er kurz über ── */
+/* Der Begleiter (ein Agent, haus/agent.js) hat eine eigene kleine Fläche über der Zeichnung und unter den Tafeln. haus.js setzt nur transform und opacity: Sein Schweben zeichnet das Haus nicht neu. */
+.begleiter { position: absolute; left: 0; top: 0; z-index: 3; width: 405px; height: 431px; transform-origin: 0 0; pointer-events: none; opacity: 0; will-change: transform, opacity; }
+html.statisch .begleiter, html:not(.js) .begleiter, html.fahrt-aus .begleiter { display: none; }
 .szenen { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
 .sz { position: absolute; inset: 0; visibility: hidden; }
 .sz.an, .sz.zeigt { visibility: visible; }
@@ -252,7 +255,15 @@ html.statisch .sz-pfeil { animation: none; }
 .weiche:hover { border-color: var(--akz); background: color-mix(in srgb, var(--akz) 14%, rgb(11 14 16 / .6)); translate: 0 -.1rem; }
 .sz-zeile { font-size: max(14px, .9375rem); line-height: 1.45; color: var(--fg-85); margin-top: auto; }
 
-/* Newsletter (Etage 5, Podcast) */
+/* Newsletter: aufklappbar in der Tafel des Dachs (.nl-klappe); bei offener Klappe treten Hinweis, Kennzeichen und Link der Tafel zurück, am Handy auch Liste und Satz (das Blatt bleibt niedrig) */
+.nl-klappe { max-width: 32rem; }
+.nl-klappe summary, .rk-ablauf summary { display: inline-flex; align-items: center; gap: .55rem; min-height: 44px; cursor: pointer; font-size: max(14px, .9375rem); font-weight: 600; color: var(--akz); list-style: none; }
+.nl-klappe summary::-webkit-details-marker, .rk-ablauf summary::-webkit-details-marker { display: none; }
+.nl-klappe summary::after, .rk-ablauf summary::after { content: ""; width: .45rem; height: .45rem; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-.12rem) rotate(45deg); }
+.nl-klappe[open] summary::after, .rk-ablauf[open] summary::after { transform: translateY(.1rem) rotate(225deg); }
+.nl-klappe summary:focus-visible, .rk-ablauf summary:focus-visible { outline: 2px solid var(--foreground); outline-offset: 2px; }
+.nl-klappe .sz-frage { margin: .1rem 0 .7rem; font-size: max(14px, .9375rem); }
+.rt:has(.nl-klappe[open]) :is(.rl-hilfe, .rt-link, .sz-kennzeichen) { display: none; }
 .nl { display: flex; flex-direction: column; gap: .8rem; }
 .nl-zeile { display: flex; flex-direction: column; gap: .6rem; }
 .nl-feld input { width: 100%; min-height: 3rem; padding: .7rem 1rem; border: 1px solid var(--fg-30); border-radius: .25rem; background: rgb(11 14 16 / .6); color: var(--foreground); font: inherit; font-size: 1rem; }
@@ -544,6 +555,11 @@ html:not(.js) .ueberspringen { position: static; margin: 5rem 2.5rem 0; }
 .sz-raum.karte-offen .raum-alle, html.statisch .raum-alle, html:not(.js) .raum-alle { display: none; }
 .schild.leer b { color: var(--fg-70); font-weight: 500; }
 .sz-raum.karte-offen .schild { visibility: hidden; }
+/* Namensschild eines Wesens (die Beispiel-Agenten bei MAKE Innovation): klein, kein Knopf, steht über seiner Tafel. haus.js setzt nur transform und opacity. */
+.schild-wesen { position: absolute; left: 0; top: 0; display: flex; align-items: baseline; gap: .4rem; padding: .14rem .55rem .18rem; border: 1px solid color-mix(in srgb, var(--akz) 50%, transparent); border-radius: 10rem; background: rgb(11 13 17 / .8); color: var(--fg-95); white-space: nowrap; opacity: 0; will-change: transform, opacity; transition: opacity .25s linear; }
+.schild-wesen b { font-size: max(12px, .75rem); font-weight: 600; letter-spacing: .01em; }
+.schild-wesen span { font-size: max(11px, .6875rem); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--akz); }
+@media (max-width: 767.98px) { .schild-wesen { visibility: hidden; padding: .1rem .4rem .14rem; } .sz-raum.karte-offen .schild-wesen { visibility: visible; } .schild-wesen b { font-size: 11px; } .schild-wesen span { font-size: 10px; } } /* am Handy ist der Raum klein: Die Namensschilder der Agenten stehen nur in der Nahansicht (Karte offen) */
 
 /* Karte einer Leistung: geht an der Stelle der Tafel auf (am Handy als Blatt von unten). */
 .rk { position: absolute; left: 0; top: 0; bottom: 0; width: 42%; display: flex; flex-direction: column; align-items: flex-start; gap: 1rem; padding: calc(var(--kopf) + 1.3rem) 1.8rem 1.6rem 4.7rem;
@@ -563,6 +579,12 @@ html:not(.js) .ueberspringen { position: static; margin: 5rem 2.5rem 0; }
 .rk-punkte { display: flex; flex-direction: column; gap: .4rem; max-width: 32rem; }
 .rk-punkte li { position: relative; padding-left: 1.1rem; font-size: max(14px, .9375rem); line-height: 1.4; color: var(--fg-95); }
 .rk-punkte li::before { content: ""; position: absolute; left: 0; top: .5em; width: .4rem; height: .4rem; background: var(--akz); }
+/* der feste Ablauf einer Leistung in der Karte (KI-Agenten: sechs Schritte): aufklappbar (.rk-ablauf, Kopf wie bei .nl-klappe), darin die nummerierte Liste */
+.rk-ablauf summary { font-size: max(12px, .75rem); letter-spacing: .14em; text-transform: uppercase; }
+.rk-ablauf .rk-schritte { margin-top: .35rem; }
+.rk-schritte { display: flex; flex-direction: column; gap: .32rem; max-width: 32rem; counter-reset: schritt; }
+.rk-schritte li { position: relative; padding-left: 1.75rem; font-size: max(14px, .9rem); line-height: 1.36; color: var(--fg-95); counter-increment: schritt; }
+.rk-schritte li::before { content: counter(schritt); position: absolute; left: 0; top: .08em; width: 1.2rem; height: 1.2rem; display: grid; place-items: center; border: 1px solid var(--akz); border-radius: 50%; font-size: max(11px, .6875rem); font-weight: 600; line-height: 1; color: var(--akz); }
 .rk-preis { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .8rem; }
 .rk-preis b { font-size: 1.7rem; line-height: 1.2; font-weight: 600; letter-spacing: -.01em; }
 .rk-preis span { font-size: max(13px, .8125rem); color: var(--fg-70); }
@@ -640,9 +662,9 @@ html:not(.js) .ueberspringen { position: static; margin: 5rem 2.5rem 0; }
   .sz-empfang-reihe .sz-weichen { gap: .3rem; }
   .sz-empfang-reihe .weiche { padding: .3rem .7rem; min-height: 2.9rem; font-size: max(15px, .9rem); }
   .sz-frage { font-size: max(15px, .95rem); line-height: 1.35; }
-  .sz-tuer .nl-zeile { flex-direction: row; align-items: stretch; gap: .4rem; } .sz-tuer .nl-feld { flex: 1; min-width: 0; }
-  .sz-tuer .nl .alink.mehr { align-self: stretch; padding: 0 .8rem; } .sz-tuer .nl .alink.mehr .t-caption { font-size: 12px; letter-spacing: .08em; }
-  .sz-tuer .nl-wahl { gap: 0 .55rem; flex-wrap: nowrap; } .sz-tuer .nl-wahl label { font-size: 13px; gap: .3rem; white-space: nowrap; } .sz-tuer .nl-wahl input { width: 1.1rem; height: 1.1rem; }
+  :is(.sz-tuer, .nl-klappe) .nl-zeile { flex-direction: row; align-items: stretch; gap: .4rem; } :is(.sz-tuer, .nl-klappe) .nl-feld { flex: 1; min-width: 0; }
+  :is(.sz-tuer, .nl-klappe) .nl .alink.mehr { align-self: stretch; padding: 0 .8rem; } :is(.sz-tuer, .nl-klappe) .nl .alink.mehr .t-caption { font-size: 12px; letter-spacing: .08em; }
+  :is(.sz-tuer, .nl-klappe) .nl-wahl { gap: 0 .55rem; flex-wrap: nowrap; } :is(.sz-tuer, .nl-klappe) .nl-wahl label { font-size: 13px; gap: .3rem; white-space: nowrap; } :is(.sz-tuer, .nl-klappe) .nl-wahl input { width: 1.1rem; height: 1.1rem; }
   .rl-an { min-height: 44px; }
   .sz-finale .sz-innen::before { background: rgb(11 14 16 / .8); }
   .fa { gap: .25rem; }
@@ -653,6 +675,7 @@ html:not(.js) .ueberspringen { position: static; margin: 5rem 2.5rem 0; }
   .sz-final-knopf .alink.erst.gross { min-height: 3.4rem; padding: .8rem 1rem; gap: .6rem; } .sz-final-knopf .alink.erst.gross .t-caption { font-size: .9375rem; letter-spacing: .08em; white-space: nowrap; }
 }
 @media (max-width: 767.98px) and (max-height: 740px), (max-width: 1100px) and (max-aspect-ratio: 9/10) and (max-height: 740px) {
+  .rt:has(.nl-klappe[open]) :is(.rl, .sz-satz) { display: none; }
   .rt-link, .rk-satz, .sz-tuer .sz-satz { display: none; }
   .rp .alink.erst { min-height: 44px; } .rp { padding-top: .35rem; padding-bottom: .55rem; gap: .3rem; }
   .sz-etage .sz-innen { max-height: 72dvh; }

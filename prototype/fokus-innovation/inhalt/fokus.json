@@ -5,12 +5,12 @@
     "claim": "Innovation braucht Umsetzung.",
     "leitidee": "Wir rücken Innovation in den Fokus.",
     "kurz": "Sichtbar, verkauft, verbunden.",
-    "beschreibung": "MAKE Innovation ist eine Agentur aus Berlin für Sichtbarkeit, Vertrieb und Innovation. Wir bringen Neues aus Deutschland und Europa nach vorne und setzen selbst mit um."
+    "beschreibung": "MAKE Innovation ist eine Agentur aus Berlin: MAKE Studios macht Unternehmen sichtbar, MAKE Revenue baut planbaren Vertrieb, und MAKE Innovation baut KI-Agenten und setzt individuelle Projekte um. Wir setzen selbst mit um."
   },
   "domain": "makeinnovation.de",
   "film": {
     "hinweis": "Die Story der Startseite (Kevin 25.10., geschärft 29.10., neu 30.10. abends nach drei Analysen: Aufmerksamkeit, Kernproblem der Gründer, Story-Psychologie; Einstieg von Kevin gewählt). Bild 1 trifft Sichtbarkeit und Vertrieb zugleich, Bild 2 Sichtbarkeit (entschieden wird vor dem Erstkontakt), Bild 3 Vertrieb (wer anfragt, wartet), Bild 4 die Antwort mit dem Slogan, Bild 5 schließt den Bogen von Bild 1. Keine Zahlen im Film.",
-    "marke": "MAKE Innovation · Agentur für Sichtbarkeit, Vertrieb und Innovation",
+    "marke": "MAKE Innovation · Sichtbar werden, planbar verkaufen, KI-Agenten",
     "laerm": {
       "titel": "Dein Produkt ist besser,|als dein Umsatz zeigt?",
       "satz": "Kaum jemand kennt dich, und verkauft wird, wenn neben Produkt, Team und Buchhaltung Zeit bleibt."
@@ -33,10 +33,10 @@
     }
   },
   "start": {
-    "vorzeile": "Agentur für Sichtbarkeit, Vertrieb und Innovation · Berlin",
+    "vorzeile": "Sichtbar werden. Planbar verkaufen. KI-Agenten. · Berlin",
     "titel": "Sichtbar sein. Planbar verkaufen.",
     "ruhig": "Für Gründer und Unternehmer, die wachsen möchten.",
-    "lead": "Wir machen dein Angebot mit Positionierung, Website, Videos und PR bekannt und bauen den Vertrieb, der aus Anfragen Kunden macht. Wo KI Arbeit spart, führen wir sie ein. Jedes Angebot hat einen offenen Preis und einen festen Ablauf, und wir setzen selbst mit um.",
+    "lead": "Wir machen dich mit Social Media, Video, Website und PR sichtbar, bauen den Vertrieb, der aus Anfragen Kunden macht, und bauen KI-Agenten, die dir Arbeit abnehmen. Die meisten Angebote haben einen offenen Preis und einen festen Ablauf; den Preis für KI-Agenten nennen wir im Erstgespräch. Wir setzen selbst mit um.",
     "kernsatz": "Wir machen gute Produkte bekannt und bauen den Vertrieb, der daraus Kunden macht."
   },
   "leitidee": {
@@ -128,11 +128,11 @@
       "nr": "01",
       "name": "Sichtbarkeit",
       "paar": "Gesehen werden.",
-      "satz": "Positionierung, Homepages, Videos, Social Media, PR und Kommunikation. Damit Kunden dich finden und schnell verstehen, was du machst.",
+      "satz": "Social Media und Video, Websites sowie PR und Auftritte. Damit Kunden dich finden und schnell verstehen, was du machst.",
       "problem": "Besucher verstehen in fünf Sekunden nicht, was du machst und warum sie dich anrufen sollten. In Medien und auf Bühnen deiner Branche kommen andere zu Wort, und Anfragen bleiben aus.",
       "weg": [
         "Unklare Botschaft, kaum bekannt, kaum Anfragen",
-        "Positionierung, Website, Videos, PR und Kommunikation",
+        "Social Media und Video, Website, PR und Auftritte, KI-gestützt",
         "Man kennt und versteht dich, Anfragen kommen an und werden Kunden"
       ],
       "held": {
@@ -150,7 +150,7 @@
         },
         {
           "titel": "Unser Weg",
-          "text": "Wir schärfen deine Positionierung, erzählen deine Geschichte, bauen Website und Videos, die sie in Sekunden zeigen, und tragen deine Themen zu Medien, Podcasts und Bühnen."
+          "text": "Wir schärfen deine Positionierung, erzählen deine Geschichte, bauen Website und Videos, die sie in Sekunden zeigen, und tragen deine Themen zu Medien und auf Bühnen."
         },
         {
           "titel": "Ergebnis",
@@ -161,9 +161,42 @@
         "titel": "Netzwerk und Events",
         "text": "Manche Kunden lernt man am besten persönlich kennen. Wir laden dich zu unseren Events ein und stellen Kontakte her, wo es passt. Was du dafür brauchst, besprechen wir im Gespräch."
       },
-      "kurz": "Sichtbar werden als Unternehmen heißt: klar sagen, was du machst, und dort auftauchen, wo Kunden suchen. Dafür bekommst du bei MAKE Innovation Positionierung, Website, Erklärvideo, Social Media sowie PR und Kommunikation, Website, Video und Social Media setzt unsere Marke MAKE Studios um. Das Angebot richtet sich an Gründer, Start-ups und Unternehmer mit fertigem Produkt. Alle Preise sind netto: Positionierung ab {ab:positionierung}, Website {preis:homepage-landing} (fertig in 10 bis 25 Werktagen), Erklärvideo {preis:erklaervideo}, Social Media {preis:social-media} im Monat, PR und Kommunikation {preis:pr-kommunikation} im Monat. Jedes Angebot hat einen festen Ablauf, die Texte schreiben wir.",
+      "kurz": "Sichtbar werden als Unternehmen heißt: klar sagen, was du machst, und dort auftauchen, wo Kunden suchen. Dafür bekommst du bei MAKE Innovation Social Media und Video, Websites sowie PR und Auftritte, KI-gestützt; Website, Video und Social Media setzt unsere Marke MAKE Studios um. Das Angebot richtet sich an Gründer, Start-ups und Unternehmer mit fertigem Produkt. Alle Preise sind netto: Positionierung ab {ab:positionierung}, Website {preis:homepage-landing} (fertig in 10 bis 25 Werktagen), Erklärvideo {preis:erklaervideo}, Social Media {preis:social-media} im Monat, PR und Kommunikation {preis:pr-kommunikation} im Monat. Jedes Angebot hat einen festen Ablauf, die Texte schreiben wir.",
       "auf_anfrage": [],
-      "anzeige": "MAKE Studios"
+      "anzeige": "MAKE Studios",
+      "nutzen": "Sichtbar werden",
+      "themen": [
+        {
+          "id": "social-video",
+          "name": "Social Media & Video",
+          "ids": [
+            "social-media",
+            "erklaervideo",
+            "videostory",
+            "video-serie"
+          ],
+          "satz": "Regelmäßig sichtbar mit Beiträgen, Reels und Videos, die zeigen, was du machst."
+        },
+        {
+          "id": "websites",
+          "name": "Websites",
+          "ids": [
+            "homepage-landing",
+            "homepage-story",
+            "homepage-cinematic"
+          ],
+          "satz": "Eine Website, die in fünf Sekunden erklärt, was du machst und was als Nächstes zu tun ist."
+        },
+        {
+          "id": "pr-auftritte",
+          "name": "PR & Auftritte",
+          "ids": [
+            "positionierung",
+            "pr-kommunikation"
+          ],
+          "satz": "Klar gesagt, was dich ausmacht, und dort erzählt, wo deine Kunden zuhören: in Medien und auf Bühnen."
+        }
+      ]
     },
     "vertrieb": {
       "nr": "02",
@@ -222,40 +255,41 @@
         "titel": "Dein Vertriebsleiter kommt nicht in Fahrt?",
         "text": "Meist fehlt ihm ein System, nach dem er führen kann. Das bauen wir mit ihm auf, arbeiten ihn ein und übergeben ihm dann den Vertrieb. Danach hängt der Vertrieb nicht mehr an der Geschäftsführung."
       },
-      "anzeige": "MAKE Revenue"
+      "anzeige": "MAKE Revenue",
+      "nutzen": "Planbar verkaufen"
     },
     "innovation": {
       "nr": "03",
       "name": "Innovation",
-      "paar": "Im Alltag ankommen.",
-      "satz": "Abläufe, Daten, KI und neue Software. Wir führen sie so ein, dass dein Team im Alltag damit arbeitet.",
-      "problem": "KI wird ausprobiert, aber die Abläufe dahinter sind nicht geklärt und die Daten liegen verstreut. Dann macht KI Fehler nur schneller, neue Werkzeuge versanden, und die Geschäftsführung bleibt der Engpass.",
+      "paar": "Arbeit abgeben.",
+      "satz": "KI-Agenten, ein eigenes kleines CRM und individuelle Umsetzungsprojekte, mit Schwerpunkt Sichtbarkeit und Vertrieb.",
+      "problem": "Du verlierst jede Woche Zeit mit Aufgaben, die sich ständig wiederholen: Beiträge vorbereiten, Informationen zusammensuchen, Kontakte nachfassen. Die Arbeit bleibt an dir hängen, und für das, was dein Unternehmen voranbringt, fehlt die Zeit.",
       "weg": [
-        "Werkzeuge ausprobiert, Abläufe unklar, Daten verstreut",
-        "Abläufe ordnen, Datenbasis aufbauen, KI einführen, Team befähigen",
-        "KI übernimmt Routine, Abläufe laufen ohne die Geschäftsführung"
+        "Viel wiederkehrende Arbeit, die an dir hängt",
+        "Bereich finden, Abläufe aufnehmen, Agenten einweisen, durchspielen, bauen",
+        "Ein Agent nimmt dir Arbeit ab und wird laufend besser"
       ],
       "beleg": "ki_daten",
       "held": {
-        "titel": "KI braucht Struktur. Wir bauen sie mit dir.",
-        "text": "Es geht um das, was jeden Tag anfällt: Routineaufgaben, Kommunikation, Angebote, Auswertungen. KI macht das schneller, aber nur, wenn die Abläufe klar sind und die Daten stimmen. Sonst macht sie die Fehler nur schneller. Deshalb ordnen wir zuerst Abläufe und Daten, führen dann KI und neue Software ein und schulen dein Team, bis es damit arbeitet."
+        "titel": "KI-Agenten, die dir Arbeit abnehmen.",
+        "text": "Wir finden mit dir die Stelle, an der du am meisten Zeit verlierst, und bauen dafür einen Agenten. Dazu kommen ein kleines eigenes CRM für Firmen, die ihre Kontakte und Daten selbst ordnen wollen, und individuelle Umsetzungsprojekte. Der Schwerpunkt liegt auf Sichtbarkeit und Vertrieb."
       },
       "schritte": [
         {
           "titel": "Ausgangslage",
-          "text": "Alle reden von KI. Einzelne im Team probieren Werkzeuge aus, aber die Abläufe sind nicht beschrieben und die Daten liegen in Listen, Postfächern und Köpfen."
+          "text": "Vieles, was jede Woche anfällt, läuft von Hand: Beiträge, Recherchen, Nachfassen. Es ist nicht aufgeschrieben, und es hängt an dir."
         },
         {
           "titel": "Wendepunkt",
-          "text": "KI macht schneller, was schon da ist. Also erst Abläufe klären und die Datenbasis ordnen, dann einführen."
+          "text": "Ein Agent kann nur übernehmen, was klar beschrieben ist. Also nehmen wir die Abläufe zuerst auf."
         },
         {
           "titel": "Unser Weg",
-          "text": "Der Innovations-Check zeigt deine Stufe. Im Scoping-Workshop klären wir Umfang, Abläufe und Daten, bevor gebaut wird. Im Umsetzungsprojekt ordnen wir Abläufe und Daten und führen KI ein, bis es läuft."
+          "text": "In sechs Schritten: den Bereich finden, Abläufe aufnehmen, den Agenten einweisen, einmal durchspielen, bauen und weiter verbessern."
         },
         {
           "titel": "Ergebnis",
-          "text": "Routineaufgaben laufen mit KI, Kommunikation und Angebote gehen schneller, und Abläufe funktionieren ohne die Geschäftsführung."
+          "text": "Ein Agent, der Arbeit übernimmt, während du entscheidest, was veröffentlicht, verschickt und freigegeben wird."
         }
       ],
       "mehr_als_ki": "Innovation heißt auch Automatisierung, neue Software und die Daten dahinter. Alles braucht dieselbe Grundlage: klare Abläufe und saubere Daten.",
@@ -265,9 +299,9 @@
         "text": "KI ist nur so gut wie die Daten, auf die sie zugreift. Wir bringen mit dir Wissen, Abläufe und Daten an einen Ort, auf den sie sich verlassen kann.",
         "betreff": "Interesse: Eigene Wissensbasis mit KI"
       },
-      "kurz": "Willst du KI im Unternehmen einführen, ordnen wir bei MAKE Innovation zuerst deine Abläufe und Daten. Danach führen wir KI, Automatisierung und neue Software ein, bis dein Team damit arbeitet. Das Angebot richtet sich an Unternehmer und Mittelständler, die Neues einführen wollen. Der Weg hat drei Schritte: der kostenlose Innovations-Check, der Scoping-Workshop {preis:scoping-workshop} (wird auf das Projekt angerechnet) und das Umsetzungsprojekt {preis:umsetzungsprojekte}. Alle Preise sind netto.",
-      "schritte_titel": "Drei Schritte: Check, Workshop, Projekt.",
-      "schritte_lead": "Der Check zeigt, wo du stehst. Im Workshop klären wir Umfang, Abläufe und Daten. Im Projekt führen wir KI und Software ein, bis sie im Alltag genutzt werden.",
+      "kurz": "Bei MAKE Innovation baust du mit uns KI-Agenten, die dir wiederkehrende Arbeit abnehmen, vor allem in Marketing, Vertrieb und Sichtbarkeit. Wir finden mit dir die Stelle, an der du am meisten Zeit verlierst, nehmen die Abläufe auf, weisen den Agenten ein, spielen alles einmal sauber durch, bauen den Agenten und verbessern ihn weiter. Zwei Wege: Wir bauen den Agenten für dich, oder du baust ihn selbst und wir begleiten dich. Dazu gibt es ein eigenes kleines CRM und individuelle Umsetzungsprojekte. Den Preis für KI-Agenten und CRM nennen wir im Erstgespräch. Check kostenlos, Scoping-Workshop {preis:scoping-workshop}, Umsetzungsprojekt {preis:umsetzungsprojekte}, alle Preise netto.",
+      "schritte_titel": "KI-Agenten zuerst, dazu CRM und Umsetzung.",
+      "schritte_lead": "Der Weg zum Agenten hat sechs Schritte und beginnt im kostenlosen Erstgespräch. Wer erst einmal wissen will, wo er steht, startet mit dem kostenlosen Innovations-Check.",
       "schritt_texte": {
         "hinweis": "Ein Satz je Schritt (Kevin 18.11.). Namen und Preise kommen aus makeinnovation/inhalt/inhalt.json.",
         "check": "In rund 10 Minuten siehst du, wo dein Unternehmen steht.",
@@ -276,28 +310,40 @@
       },
       "felder": [
         {
-          "titel": "Abläufe und Strukturen",
-          "text": "Wir beschreiben die Abläufe, um die es geht, und räumen sie auf, bevor etwas automatisiert wird. Wer macht was, wann, mit welchen Daten."
+          "titel": "KI-Agenten",
+          "text": "Agenten, die wiederkehrende Aufgaben aus Marketing, Vertrieb und Sichtbarkeit übernehmen, gebaut nach einem festen Ablauf."
         },
         {
-          "titel": "Daten und Wissen",
-          "text": "Wissen, Abläufe und Daten sauber an einem Ort, damit KI und Automatisierung darauf zugreifen können, zum Beispiel als eigene Wissensbasis mit KI."
+          "titel": "Wissen und Regeln",
+          "text": "Ein Agent bekommt deine Informationen und Abläufe und weiß, was er nicht darf. Wichtige Entscheidungen bleiben bei einem Menschen."
         },
         {
-          "titel": "KI im Alltag",
-          "text": "KI und neue Software, die dein Team wirklich nutzt: für Routineaufgaben, Kommunikation, Angebote und Wissen. Mit Regeln, wer was wofür nutzt."
+          "titel": "Eigenes CRM",
+          "text": "Ein kleines CRM und eine klare Datenstruktur für Firmen, die ihre Kontakte und Daten selbst ordnen wollen."
         },
         {
-          "titel": "Automatisierung",
-          "text": "Abläufe, die ohne Handarbeit laufen: Anfragen landen im CRM, Erinnerungen kommen von selbst, Berichte entstehen automatisch."
+          "titel": "Umsetzungsprojekte",
+          "text": "Individuelle Projekte mit klarem Umfang, vorab im Scoping-Workshop geklärt."
         }
       ],
       "held_varianten": [
-        "KI braucht Struktur. Wir bauen sie mit dir."
+        "KI-Agenten, die dir Arbeit abnehmen."
       ],
-      "felder_titel": "Erst Struktur, dann Tempo.",
-      "felder_lead": "Wir gehen in dieser Reihenfolge vor: Abläufe ordnen, Daten an einen Ort, dann KI und Automatisierung. So macht KI schneller, was funktioniert, und nicht, was heute schon hakt.",
-      "anzeige": "MAKE Innovation"
+      "felder_titel": "Was zu MAKE Innovation gehört.",
+      "felder_lead": "Alles beginnt mit dem, was heute wirklich passiert: Wir nehmen Abläufe und Informationen auf, bevor etwas gebaut wird. So übernimmt ein Agent nur, was klar beschrieben ist.",
+      "anzeige": "MAKE Innovation",
+      "nutzen": "KI-Agenten und Umsetzung",
+      "agenten": {
+        "name": "KI-Agenten",
+        "text": "Agenten, die dir Arbeit abnehmen, gebaut nach einem festen Ablauf in sechs Schritten. Bauen lassen oder selbst bauen, wir begleiten dich.",
+        "preis": "im Erstgespräch"
+      },
+      "crm": {
+        "name": "Eigenes CRM",
+        "text": "Ein kleines CRM und eine klare Datenstruktur für Firmen, die ihre Kontakte und Daten selbst ordnen wollen.",
+        "preis": "im Erstgespräch"
+      },
+      "projekt_satz": "Individuelle Umsetzung mit Schwerpunkt Sichtbarkeit und Vertrieb, Umfang vorab vereinbart."
     }
   },
   "events": {
@@ -330,7 +376,6 @@
     "start_ruhig": "Menschen zusammenbringen, die Neues umsetzen.",
     "held_text": "Wir bringen Menschen zusammen, die Neues umsetzen: Gründerinnen und Gründer, Mittelständler und Macher aus KI und Technik. Wir laden gezielt ein, damit am Tisch die richtigen Menschen sitzen. Gastgeberin ist Malin.",
     "start_text": "Jeden Monat laden wir in Berlin zum Fokus Abend ein: 30 bis 40 Gäste, die Neues umsetzen, zwei Impulse, Thementische und offenes Netzwerken. Für Gäste und Kunden kostenlos, auf Einladung.",
-    "podcast_hinweis": "Zum Podcast Fokus Innovation",
     "abend": {
       "hinweis": "Der monatliche Abend (Kevin 18.11.): Name, Angaben, Ablauf, Rollen und Fragen bestätigt. Der Preis des Abendpartners steht nur in makeinnovation/inhalt/inhalt.json (Angebot abendpartner). Termine gibt es noch keine.",
       "name": "Fokus Abend",
@@ -549,21 +594,6 @@
       ]
     ]
   },
-  "podcast": {
-    "hinweis": "Der Podcast (Kevin 18.11.). Es gibt genau diese Aussage und diesen Aufruf: kein Rhythmus, kein Startdatum, keine Plattformen, keine Folgen. „Fokus Innovation“ ist nur der Name des Podcasts, nie der Firma oder der Website (der Prüfer in bauen.mjs achtet darauf). Seit 21.11. ist der Podcast noch zu: Die Seite bleibt gebaut, trägt „Eröffnet bald“ und noindex und steht weder in Menü, Sitemap noch llms.",
-    "name": "Fokus Innovation",
-    "zusatz": "Der Podcast",
-    "vorzeile": "Podcast",
-    "text": "Fokus Innovation ist unser Podcast. Hier stellen wir Innovationen aus Deutschland vor: Menschen, die etwas Neues gebaut haben, erzählen, was es kann und wie es dazu kam.",
-    "aufruf_marke": "Gast vorschlagen",
-    "aufruf_titel": "Du hast etwas Neues gebaut?",
-    "aufruf_text": "Schlag dich oder jemanden vor, der hier sitzen sollte.",
-    "knopf": "Als Gast vorschlagen",
-    "anlass": "podcast-gast",
-    "betreff": "Podcast Fokus Innovation: Gast vorschlagen",
-    "bild_alt": "Zwei Menschen sitzen sich an einem Tisch gegenüber und sprechen miteinander",
-    "bald": "Eröffnet bald"
-  },
   "warum_wir": [
     {
       "titel": "Wir setzen selbst mit um",
@@ -597,13 +627,13 @@
       "titel": "Unternehmer mit fertigem Produkt",
       "richtung": "Innovation in den Markt bringen",
       "text": "Dein Produkt ist fertig und soll wachsen: Tech, KI, FinTech, innovative Dienstleister und Handwerk, Gesundheit, Sport, Ernährung.",
-      "einstieg": "Sichtbarkeit und Vertrieb aus einer Hand, auf Wunsch mit PR und Kommunikation."
+      "einstieg": "Sichtbarkeit und Vertrieb aus einer Hand, auf Wunsch mit PR und Auftritten."
     },
     {
       "titel": "Mittelstand, der Neues einführt",
       "richtung": "Innovation ins Unternehmen bringen",
       "text": "Du willst KI und neue Werkzeuge nicht nur ausprobieren, sondern im Alltag nutzen.",
-      "einstieg": "Der Innovations-Check, danach der Scoping-Workshop und KI und Datenbasis im Umsetzungsprojekt. Bei Bedarf auch Vertrieb."
+      "einstieg": "Der Innovations-Check, danach der Scoping-Workshop und ein KI-Agent oder ein Umsetzungsprojekt. Bei Bedarf auch Vertrieb."
     }
   ],
   "werte": [
@@ -703,7 +733,7 @@
     "social-media": "Wir betreuen deine sozialen Medien in drei Paketen: vom Redaktionsplan mit Texten und Reels bis zum monatlichen Dreh.",
     "abendpartner": "Du begleitest einen Fokus Abend als Partner: mit Logo und Nennung, einer Begrüßung von 3 Minuten und einem Partnerbericht.",
     "tagesworkshop": "Ein Tag, an dem wir die größten Hebel in Vertrieb, Markteintritt und Sichtbarkeit finden und den ersten direkt umsetzen.",
-    "pr-kommunikation": "Auftritte und Beiträge in Medien, Podcasts und auf Bühnen, vom Markteintritt bis zur Krisenkommunikation."
+    "pr-kommunikation": "Auftritte und Beiträge in Medien und auf Bühnen, vom Markteintritt bis zur Krisenkommunikation."
   },
   "kurznamen": {
     "hinweis": "Kürzere Namen fürs Menü; auf den Seiten steht der volle Name.",
@@ -772,7 +802,7 @@
   "fakten": [
     [
       "Was wir sind",
-      "Eine Agentur für Sichtbarkeit, Vertrieb und Innovation, die selbst mit umsetzt."
+      "Eine Agentur für Sichtbarkeit, Vertrieb und KI-Agenten, die selbst mit umsetzt."
     ],
     [
       "Sitz",
@@ -784,7 +814,7 @@
     ],
     [
       "Leistungen",
-      "Positionierung, Websites, Videos, Social Media sowie PR und Kommunikation; Vertriebsaufbau mit Head of Sales oder Chief Sales Officer auf Zeit; Innovation: KI, Automatisierung, Software und Daten, vom Scoping-Workshop bis zum Umsetzungsprojekt; der monatliche Fokus Abend in Berlin; der Podcast Fokus Innovation eröffnet bald"
+      "MAKE Studios (sichtbar werden): Social Media und Video, Websites, PR und Auftritte, KI-gestützt; MAKE Revenue (planbar verkaufen): Vertriebsaufbau mit Head of Sales oder Chief Sales Officer auf Zeit; MAKE Innovation (KI-Agenten und Umsetzung): KI-Agenten, ein eigenes kleines CRM und individuelle Umsetzungsprojekte; Community: der monatliche Fokus Abend in Berlin"
     ],
     [
       "Einstieg",
@@ -800,7 +830,7 @@
     ],
     [
       "Preise",
-      "Offen auf jeder Angebotsseite, ab einem Startpreis und netto zuzüglich Umsatzsteuer; den genauen Festpreis vor dem Start"
+      "Offen auf jeder Angebotsseite, ab einem Startpreis und netto zuzüglich Umsatzsteuer; den genauen Festpreis vor dem Start. Für KI-Agenten und das eigene CRM nennen wir den Preis im Erstgespräch."
     ],
     [
       "Arbeitsgebiet",
@@ -808,138 +838,138 @@
     ]
   ],
   "fragen_bereiche": {
-      "sichtbarkeit": {
-        "titel": "Fragen zu Website, Video und Social Media",
-        "alt": [
-          "sind-eure-videos-ki-generiert",
-          "sind-die-preise-netto"
-        ],
-        "neu": [
-          {
-            "f": "Was kostet eine Website, und wie lange dauert sie?",
-            "a": "Websites gibt es in drei Paketen mit festem Preis: Landing {preis:homepage-landing} in 10 Werktagen, Story {preis:homepage-story} in 15 und Cinematic {preis:homepage-cinematic} in 25 Werktagen, jeweils netto und einmalig. Hosting und Domain laufen über dich. Mit Express halbiert sich die Lieferzeit."
-          },
-          {
-            "f": "Was muss auf die Startseite einer Unternehmenswebsite?",
-            "a": "Die Startseite muss in fünf Sekunden drei Fragen beantworten: Was machst du? Für wen? Was soll ich als Nächstes tun? Danach zählen Belege, die man prüfen kann, eine ruhige Gestaltung, die auch auf dem Handy funktioniert, und eine kurze Ladezeit."
-          },
-          {
-            "f": "Warum bringt meine Website keine Anfragen?",
-            "a": "Meist verstehen Besucher nicht schnell genug, was du machst, und wissen nicht, was sie als Nächstes tun sollen. Hilfreich sind ein Kernsatz ganz oben, ein klarer nächster Schritt, Belege statt Behauptungen, ein kurzes Video und eine eigene Seite je Angebot. Neu bauen musst du die Seite dafür meist nicht."
-          },
-          {
-            "f": "Brauche ich eine Positionierung, bevor ich eine Website bauen lasse?",
-            "a": "Ja, zumindest die fünf Sätze: für wen du da bist, welches Problem du löst, wie du es löst, was dich unterscheidet und woran man sieht, dass es stimmt. Sonst schreibst du die Texte der Website ohne Richtung und musst sie später neu schreiben. Die Positionierung gibt es in drei Tiefen ab {ab:positionierung}."
-          },
-          {
-            "f": "Was kostet ein Erklärvideo, und muss ich vor die Kamera?",
-            "a": "Ein Erklärvideo kostet {preis:erklaervideo} netto, einmalig. Vor die Kamera musst du nicht: Es entsteht ohne Dreh vor Ort aus KI-Szenen, deinem Material und einer KI-Stimme oder Untertiteln, in 10 Werktagen ab vollständigem Formular und Zahlungseingang."
-          }
-        ]
-      },
-      "vertrieb": {
-        "titel": "Fragen zu Vertriebsunterstützung und Head of Sales",
-        "alt": [
-          "was-ist-der-unterschied-zwischen-head",
-          "was-kostet-der-tagesworkshop-und-was"
-        ],
-        "neu": [
-          {
-            "f": "Wie baue ich einen Vertrieb von null auf?",
-            "a": "Vertrieb wird planbar, wenn fünf Dinge stehen: eine klare Zielgruppe, eine Ansprache mit Leitfäden, ein Prozess im CRM, wenige Kennzahlen mit Wochenreport und ein Team, das trainiert ist. Halte diese Reihenfolge ein, sonst hat ein neues Werkzeug oder der erste Vertriebler nichts, worauf er aufsetzen kann."
-          },
-          {
-            "f": "Brauche ich einen Vertriebsleiter, oder reicht ein Head of Sales auf Zeit?",
-            "a": "Ein Head of Sales auf Zeit lohnt sich, wenn der Vertrieb am Gründer hängt und eine feste Vertriebsleitung zu früh kommt. Er baut das System, setzt es mit deinem Team um und übergibt es so, dass es ohne ihn weiterläuft. Das Mandat kostet {preis:head-of-sales} netto im Monat und läuft 6 oder 12 Monate."
-          },
-          {
-            "f": "Welches CRM passt für ein kleines Team?",
-            "a": "Eines, das dein Team jeden Tag nutzt. Wichtiger als das Werkzeug sind klare Stufen, Pflichtfelder und Wiedervorlagen. Am Start reicht eine Tabelle, solange sie gepflegt wird; ein CRM lohnt sich, sobald mehrere Personen verkaufen."
-          },
-          {
-            "f": "Wie lange dauert es, bis ein Vertrieb planbar läuft?",
-            "a": "Das hängt vom Ausgangspunkt ab. In unserem Mandat als Head of Sales läuft ab Monat 3 jedes Gespräch nach Prozess im CRM, und jeden Freitag kommt der Wochenreport. Ziel bis Monat 6 ist, dass dein Team ohne den Gründer abschließt. Wir schulden die Leistung, nicht den Umsatz."
-          },
-          {
-            "f": "Wie erkenne ich, ob mein Vertrieb funktioniert?",
-            "a": "Fünf Zahlen reichen für einen kleinen Vertrieb: wie viele Angebote im Monat rausgehen, wie viele davon zum Auftrag werden, wie lange es vom ersten Gespräch bis zum Abschluss dauert, welche Chancen offen sind und mit welchem Wert, und ob jedes offene Angebot ein Datum zum Nachfassen hat."
-          }
-        ]
-      },
-      "innovation": {
-        "titel": "Fragen zu KI im Unternehmen",
-        "alt": [
-          "sind-die-preise-netto"
-        ],
-        "neu": [
-          {
-            "f": "Wie führe ich KI in meinem Unternehmen ein, und wo fange ich an?",
-            "a": "Mit einem ehrlichen Blick auf den eigenen Stand. Danach wählst du die drei Anwendungsfälle mit dem größten Nutzen und führst sie nacheinander ein: Erst wenn der erste im Alltag läuft, kommt der nächste. Den Einstieg macht der kostenlose Innovations-Check, er dauert rund 10 Minuten."
-          },
-          {
-            "f": "Wie finde ich die KI-Anwendungsfälle mit dem größten Nutzen?",
-            "a": "Sammle Ideen, beschreibe jeden Kandidaten in einem kurzen Steckbrief und bewerte ihn nach sechs Kriterien: Zeit heute, weiterer Nutzen, gleiche Form, Datenlage, Fehlerfolgen und Aufwand. Kein Ablauf mit hohen Fehlerfolgen kommt zuerst, keiner ohne greifbare Daten. Dann wählst du einen einzigen Ablauf für 30 Tage."
-          },
-          {
-            "f": "Was kostet es, KI einzuführen?",
-            "a": "Der Innovations-Check und das Erstgespräch sind kostenlos. Der Scoping-Workshop kostet {preis:scoping-workshop} netto und wird auf das Projekt angerechnet. Umsetzungsprojekte beginnen {preis:umsetzungsprojekte} netto, mit klarem Umfang, vorab vereinbart."
-          },
-          {
-            "f": "Wie nehme ich mein Team bei KI mit?",
-            "a": "Fang in den ersten 30 Tagen klein an: mit einem einzigen Ablauf, einer Firmenlizenz, die das Unternehmen verwaltet, wenigen schriftlichen Regeln und einer Messung vorher und nachher. Wir schulen dein Team, bis es damit arbeitet."
-          },
-          {
-            "f": "Dürfen Kundendaten in ein KI-Werkzeug?",
-            "a": "Das hängt vom Werkzeug, vom Vertrag und von den Daten ab. Kläre das vor dem Start mit der Person, die bei dir für Datenschutz zuständig ist, und schreib die Antwort in deine Regeln. Bis dahin gilt: keine vertraulichen Kundendaten. Das ist ein Hinweis, keine Rechtsberatung."
-          },
-          {
-            "f": "Reicht ein Pilotprojekt, oder brauche ich zuerst eine KI-Strategie?",
-            "a": "Für den Anfang reicht ein kleiner Pilot: ein einziger Ablauf, 30 Tage, mit Messung vorher und nachher. Am Tag 30 entscheidest du anhand der Zahlen, ob du ausweitest, anpasst oder aufhörst."
-          }
-        ]
-      },
-      "pr-kommunikation": {
-        "titel": "Häufige Fragen",
-        "neu": [
-          {
-            "f": "Brauche ich als Start-up oder Mittelständler PR?",
-            "a": "PR hilft, wenn dein Produkt gut ist, aber außerhalb deines Kundenkreises kaum jemand es kennt. Sie macht dich in Medien, Podcasts und auf Bühnen sichtbar, vom Markteintritt bis zur Krisenkommunikation. Besonders sinnvoll ist sie vor Markteintritt, Produktstart, Finanzierungsrunde oder Expansion."
-          },
-          {
-            "f": "Wie komme ich an Journalisten und Redaktionen?",
-            "a": "Wir sprechen Redaktionen in vier Stufen an: überregionale Leitmedien, Fach- und Branchenmedien, regionale Medien und Podcasts, mit Themen, die Redaktionen interessieren. Was erscheint, entscheiden die Redaktionen, Veröffentlichungen garantieren wir nicht."
-          },
-          {
-            "f": "Wie messe ich, ob PR wirkt?",
-            "a": "Ab Monat 3 kommt jeden Monat ein Bericht mit Ansprachen, Gesprächen mit Redaktionen, Veröffentlichungen, Auftritten und den Anfragen, die daraus im Vertrieb ankommen."
-          }
-        ]
-      },
-      "events": {
-        "titel": "Fragen zum Fokus Abend",
-        "neu": [
-          {
-            "f": "Wie komme ich auf die Gästeliste des Fokus Abends in Berlin?",
-            "a": "Ja: den Fokus Abend, jeden Monat in Berlin. 30 bis 40 Gäste, die Neues umsetzen, treffen sich zu zwei Impulsen, Thementischen und offenem Netzwerken. Der Abend läuft auf Einladung und ist für Gäste kostenlos."
-          },
-          {
-            "f": "Für wen ist der Fokus Abend gedacht?",
-            "a": "Für Menschen, die Neues umsetzen. Wir laden selbst ein und mischen bewusst, zum Beispiel Start-ups mit Mittelständlern oder Leute aus der Technik mit Leuten aus dem Vertrieb. Ein Verkaufsvortrag ist es nicht."
-          },
-          {
-            "f": "Wie läuft ein Abend ab?",
-            "a": "Von 18:30 bis 22:00 Uhr: Ankommen, Begrüßung, zwei Impulse à 15 Minuten, dann Thementische in 2 Runden und offenes Netzwerken. Dazu gibt es gezielte Vorstellungen."
-          },
-          {
-            "f": "Wie melde ich mich an?",
-            "a": "Der Abend läuft auf Einladung. Trag dich auf die Gästeliste ein, dann bekommst du die nächste Einladung. Orte, Termine und Themen stehen in jeder Einladung."
-          }
-        ]
-      }
+    "sichtbarkeit": {
+      "titel": "Fragen zu Website, Video und Social Media",
+      "alt": [
+        "sind-eure-videos-ki-generiert",
+        "sind-die-preise-netto"
+      ],
+      "neu": [
+        {
+          "f": "Was kostet eine Website, und wie lange dauert sie?",
+          "a": "Websites gibt es in drei Paketen mit festem Preis: Landing {preis:homepage-landing} in 10 Werktagen, Story {preis:homepage-story} in 15 und Cinematic {preis:homepage-cinematic} in 25 Werktagen, jeweils netto und einmalig. Hosting und Domain laufen über dich. Mit Express halbiert sich die Lieferzeit."
+        },
+        {
+          "f": "Was muss auf die Startseite einer Unternehmenswebsite?",
+          "a": "Die Startseite muss in fünf Sekunden drei Fragen beantworten: Was machst du? Für wen? Was soll ich als Nächstes tun? Danach zählen Belege, die man prüfen kann, eine ruhige Gestaltung, die auch auf dem Handy funktioniert, und eine kurze Ladezeit."
+        },
+        {
+          "f": "Warum bringt meine Website keine Anfragen?",
+          "a": "Meist verstehen Besucher nicht schnell genug, was du machst, und wissen nicht, was sie als Nächstes tun sollen. Hilfreich sind ein Kernsatz ganz oben, ein klarer nächster Schritt, Belege statt Behauptungen, ein kurzes Video und eine eigene Seite je Angebot. Neu bauen musst du die Seite dafür meist nicht."
+        },
+        {
+          "f": "Brauche ich eine Positionierung, bevor ich eine Website bauen lasse?",
+          "a": "Ja, zumindest die fünf Sätze: für wen du da bist, welches Problem du löst, wie du es löst, was dich unterscheidet und woran man sieht, dass es stimmt. Sonst schreibst du die Texte der Website ohne Richtung und musst sie später neu schreiben. Die Positionierung gibt es in drei Tiefen ab {ab:positionierung}."
+        },
+        {
+          "f": "Was kostet ein Erklärvideo, und muss ich vor die Kamera?",
+          "a": "Ein Erklärvideo kostet {preis:erklaervideo} netto, einmalig. Vor die Kamera musst du nicht: Es entsteht ohne Dreh vor Ort aus KI-Szenen, deinem Material und einer KI-Stimme oder Untertiteln, in 10 Werktagen ab vollständigem Formular und Zahlungseingang."
+        }
+      ]
     },
+    "vertrieb": {
+      "titel": "Fragen zu Vertriebsunterstützung und Head of Sales",
+      "alt": [
+        "was-ist-der-unterschied-zwischen-head",
+        "was-kostet-der-tagesworkshop-und-was"
+      ],
+      "neu": [
+        {
+          "f": "Wie baue ich einen Vertrieb von null auf?",
+          "a": "Vertrieb wird planbar, wenn fünf Dinge stehen: eine klare Zielgruppe, eine Ansprache mit Leitfäden, ein Prozess im CRM, wenige Kennzahlen mit Wochenreport und ein Team, das trainiert ist. Halte diese Reihenfolge ein, sonst hat ein neues Werkzeug oder der erste Vertriebler nichts, worauf er aufsetzen kann."
+        },
+        {
+          "f": "Brauche ich einen Vertriebsleiter, oder reicht ein Head of Sales auf Zeit?",
+          "a": "Ein Head of Sales auf Zeit lohnt sich, wenn der Vertrieb am Gründer hängt und eine feste Vertriebsleitung zu früh kommt. Er baut das System, setzt es mit deinem Team um und übergibt es so, dass es ohne ihn weiterläuft. Das Mandat kostet {preis:head-of-sales} netto im Monat und läuft 6 oder 12 Monate."
+        },
+        {
+          "f": "Welches CRM passt für ein kleines Team?",
+          "a": "Eines, das dein Team jeden Tag nutzt. Wichtiger als das Werkzeug sind klare Stufen, Pflichtfelder und Wiedervorlagen. Am Start reicht eine Tabelle, solange sie gepflegt wird; ein CRM lohnt sich, sobald mehrere Personen verkaufen."
+        },
+        {
+          "f": "Wie lange dauert es, bis ein Vertrieb planbar läuft?",
+          "a": "Das hängt vom Ausgangspunkt ab. In unserem Mandat als Head of Sales läuft ab Monat 3 jedes Gespräch nach Prozess im CRM, und jeden Freitag kommt der Wochenreport. Ziel bis Monat 6 ist, dass dein Team ohne den Gründer abschließt. Wir schulden die Leistung, nicht den Umsatz."
+        },
+        {
+          "f": "Wie erkenne ich, ob mein Vertrieb funktioniert?",
+          "a": "Fünf Zahlen reichen für einen kleinen Vertrieb: wie viele Angebote im Monat rausgehen, wie viele davon zum Auftrag werden, wie lange es vom ersten Gespräch bis zum Abschluss dauert, welche Chancen offen sind und mit welchem Wert, und ob jedes offene Angebot ein Datum zum Nachfassen hat."
+        }
+      ]
+    },
+    "innovation": {
+      "titel": "Fragen zu KI-Agenten und KI im Unternehmen",
+      "alt": [
+        "sind-die-preise-netto"
+      ],
+      "neu": [
+        {
+          "f": "Wie führe ich KI in meinem Unternehmen ein, und wo fange ich an?",
+          "a": "Mit einem ehrlichen Blick auf den eigenen Stand. Danach wählst du die drei Anwendungsfälle mit dem größten Nutzen und führst sie nacheinander ein: Erst wenn der erste im Alltag läuft, kommt der nächste. Den Einstieg macht der kostenlose Innovations-Check, er dauert rund 10 Minuten."
+        },
+        {
+          "f": "Wie finde ich die KI-Anwendungsfälle mit dem größten Nutzen?",
+          "a": "Sammle Ideen, beschreibe jeden Kandidaten in einem kurzen Steckbrief und bewerte ihn nach sechs Kriterien: Zeit heute, weiterer Nutzen, gleiche Form, Datenlage, Fehlerfolgen und Aufwand. Kein Ablauf mit hohen Fehlerfolgen kommt zuerst, keiner ohne greifbare Daten. Dann wählst du einen einzigen Ablauf für 30 Tage."
+        },
+        {
+          "f": "Was kostet es, KI einzuführen?",
+          "a": "Der Innovations-Check und das Erstgespräch sind kostenlos. Der Scoping-Workshop kostet {preis:scoping-workshop} netto und wird auf das Projekt angerechnet. Umsetzungsprojekte beginnen {preis:umsetzungsprojekte} netto, mit klarem Umfang, vorab vereinbart."
+        },
+        {
+          "f": "Wie nehme ich mein Team bei KI mit?",
+          "a": "Fang in den ersten 30 Tagen klein an: mit einem einzigen Ablauf, einer Firmenlizenz, die das Unternehmen verwaltet, wenigen schriftlichen Regeln und einer Messung vorher und nachher. Wir schulen dein Team, bis es damit arbeitet."
+        },
+        {
+          "f": "Dürfen Kundendaten in ein KI-Werkzeug?",
+          "a": "Das hängt vom Werkzeug, vom Vertrag und von den Daten ab. Kläre das vor dem Start mit der Person, die bei dir für Datenschutz zuständig ist, und schreib die Antwort in deine Regeln. Bis dahin gilt: keine vertraulichen Kundendaten. Das ist ein Hinweis, keine Rechtsberatung."
+        },
+        {
+          "f": "Reicht ein Pilotprojekt, oder brauche ich zuerst eine KI-Strategie?",
+          "a": "Für den Anfang reicht ein kleiner Pilot: ein einziger Ablauf, 30 Tage, mit Messung vorher und nachher. Am Tag 30 entscheidest du anhand der Zahlen, ob du ausweitest, anpasst oder aufhörst."
+        }
+      ]
+    },
+    "pr-kommunikation": {
+      "titel": "Häufige Fragen",
+      "neu": [
+        {
+          "f": "Brauche ich als Start-up oder Mittelständler PR?",
+          "a": "PR hilft, wenn dein Produkt gut ist, aber außerhalb deines Kundenkreises kaum jemand es kennt. Sie macht dich in Medien und auf Bühnen sichtbar, vom Markteintritt bis zur Krisenkommunikation. Besonders sinnvoll ist sie vor Markteintritt, Produktstart, Finanzierungsrunde oder Expansion."
+        },
+        {
+          "f": "Wie komme ich an Journalisten und Redaktionen?",
+          "a": "Wir sprechen Redaktionen in vier Stufen an: überregionale Leitmedien, Fach- und Branchenmedien, regionale Medien und Fachveranstaltungen, mit Themen, die Redaktionen interessieren. Was erscheint, entscheiden die Redaktionen, Veröffentlichungen garantieren wir nicht."
+        },
+        {
+          "f": "Wie messe ich, ob PR wirkt?",
+          "a": "Ab Monat 3 kommt jeden Monat ein Bericht mit Ansprachen, Gesprächen mit Redaktionen, Veröffentlichungen, Auftritten und den Anfragen, die daraus im Vertrieb ankommen."
+        }
+      ]
+    },
+    "events": {
+      "titel": "Fragen zum Fokus Abend",
+      "neu": [
+        {
+          "f": "Wie komme ich auf die Gästeliste des Fokus Abends in Berlin?",
+          "a": "Ja: den Fokus Abend, jeden Monat in Berlin. 30 bis 40 Gäste, die Neues umsetzen, treffen sich zu zwei Impulsen, Thementischen und offenem Netzwerken. Der Abend läuft auf Einladung und ist für Gäste kostenlos."
+        },
+        {
+          "f": "Für wen ist der Fokus Abend gedacht?",
+          "a": "Für Menschen, die Neues umsetzen. Wir laden selbst ein und mischen bewusst, zum Beispiel Start-ups mit Mittelständlern oder Leute aus der Technik mit Leuten aus dem Vertrieb. Ein Verkaufsvortrag ist es nicht."
+        },
+        {
+          "f": "Wie läuft ein Abend ab?",
+          "a": "Von 18:30 bis 22:00 Uhr: Ankommen, Begrüßung, zwei Impulse à 15 Minuten, dann Thementische in 2 Runden und offenes Netzwerken. Dazu gibt es gezielte Vorstellungen."
+        },
+        {
+          "f": "Wie melde ich mich an?",
+          "a": "Der Abend läuft auf Einladung. Trag dich auf die Gästeliste ein, dann bekommst du die nächste Einladung. Orte, Termine und Themen stehen in jeder Einladung."
+        }
+      ]
+    }
+  },
   "kurz_angebote": {
     "_hinweis": "Kurz gesagt auf Angebotsseiten, die in Haus und Suche ein eigener Bereich sind: Was, für wen, ab wann und was.",
-    "pr-kommunikation": "PR und Kommunikation von MAKE Innovation bringt Unternehmen mit Neuem in Medien, Podcasts und auf Bühnen, vom Markteintritt bis zur Krisenkommunikation. Das Angebot richtet sich an Unternehmer und Mittelstand mit 10 bis 50 Mitarbeitenden. Das Mandat läuft 6 oder 12 Monate und kostet {preis:pr-kommunikation} netto im Monat. Veröffentlichungen garantieren wir nicht, denn die Redaktionen entscheiden."
+    "pr-kommunikation": "PR und Kommunikation von MAKE Innovation bringt Unternehmen mit Neuem in Medien und auf Bühnen, vom Markteintritt bis zur Krisenkommunikation. Das Angebot richtet sich an Unternehmer und Mittelstand mit 10 bis 50 Mitarbeitenden. Das Mandat läuft 6 oder 12 Monate und kostet {preis:pr-kommunikation} netto im Monat. Veröffentlichungen garantieren wir nicht, denn die Redaktionen entscheiden."
   },
   "seo": {
     "hinweis": "Suchmaschinen und KI-Suchen (27.10.2026). „oeffentlich“ bleibt false, bis Kevin die Seite für Google freigibt: dann robots, robots.txt und der Kopf X-Robots-Tag im Caddyfile öffnen. Titel ≤ 65 Zeichen, Beschreibungen 120–165 Zeichen (der Prüfer meldet Abweichungen). Platzhalter wie in wissen.json.",
@@ -954,27 +984,27 @@
       "Positionierung",
       "Webdesign",
       "Erklärvideos",
-      "KI-Einführung im Mittelstand",
+      "KI-Agenten für Unternehmen",
       "Automatisierung",
       "Netzwerk-Events",
       "Pressearbeit und Kommunikation"
     ],
     "seiten": {
       "start": {
-        "titel": "MAKE Innovation: sichtbar werden, Kunden gewinnen, KI einführen",
-        "beschreibung": "Du setzt Neues um und willst gesehen werden? MAKE Innovation macht deine Idee sichtbar: Website, Video, Vertrieb, KI und PR. Aus Berlin, mit festem Preis und Ablauf."
+        "titel": "MAKE Innovation: sichtbar werden, planbar verkaufen",
+        "beschreibung": "Sichtbar werden, planbar verkaufen und KI-Agenten, die dir Arbeit abnehmen. MAKE Innovation aus Berlin, mit festem Ablauf und offenen Preisen."
       },
       "sichtbarkeit": {
-        "titel": "Sichtbar werden als Unternehmen: Leistungen und Preise",
-        "beschreibung": "Sichtbar werden als Unternehmen: Positionierung, Website, Video, Social Media und PR mit festem Preis. Umgesetzt von MAKE Studios, Websites {preis:homepage-landing} netto."
+        "titel": "Sichtbar werden: Social Media, Video, Website, PR",
+        "beschreibung": "Sichtbar werden mit MAKE Studios: Social Media und Video, Websites sowie PR und Auftritte, KI-gestützt. Websites {preis:homepage-landing} netto."
       },
       "vertrieb": {
         "titel": "Vertriebsunterstützung: Workshop, Head of Sales, CSO, Preise",
         "beschreibung": "Vertriebsunterstützung mit festem Preis: Tagesworkshop {preis:tagesworkshop}, Head of Sales {preis:head-of-sales} und CSO {preis:cso} im Monat, netto. Fachseiten bei MAKE Revenue."
       },
       "innovation": {
-        "titel": "KI im Unternehmen einführen · MAKE Innovation",
-        "beschreibung": "KI, Automatisierung und neue Software einführen, bis dein Team damit arbeitet: Innovations-Check kostenlos, Scoping-Workshop {preis:scoping-workshop}, Projekt {preis:umsetzungsprojekte}, netto."
+        "titel": "KI-Agenten und Umsetzung · MAKE Innovation",
+        "beschreibung": "KI-Agenten, die dir Arbeit abnehmen, ein eigenes kleines CRM und individuelle Umsetzung. Check kostenlos, Scoping-Workshop {preis:scoping-workshop}, netto."
       },
       "tagesworkshop": {
         "titel": "Tagesworkshop Vertrieb und Markteintritt · MAKE Innovation",
@@ -1045,8 +1075,8 @@
         "beschreibung": "Ratgeber aus unserer Arbeit: Vertrieb aufbauen, Head of Sales auf Zeit, Positionierung, Homepage, Erklärvideo und KI im Mittelstand. Praktisch und mit Quellen."
       },
       "preise": {
-        "titel": "Preise für Website, Video, Vertrieb, KI und PR · MAKE Innovation",
-        "beschreibung": "Alle Preise auf einer Seite: Positionierung, Homepages, Videos, Social Media, PR, Vertrieb auf Zeit und Umsetzungsprojekte. Netto, mit Laufzeit und Lieferzeit."
+        "titel": "Preise: Sichtbar werden, Vertrieb, KI-Agenten · MAKE Innovation",
+        "beschreibung": "Alle Preise auf einer Seite: Social Media, Video, Websites, PR, Vertrieb auf Zeit und Umsetzungsprojekte. Netto, mit Laufzeit. KI-Agenten im Erstgespräch."
       },
       "fragen": {
         "titel": "Häufige Fragen · MAKE Innovation",
@@ -1072,13 +1102,9 @@
         "titel": "Social Media in drei Paketen: S, M, L · MAKE Innovation",
         "beschreibung": "Social Media S, M oder L: Redaktionsplan, Texte, Reels, Storys und Dreh, je nach Paket. Ab {ab:social-media} netto im Monat, mindestens 3 Monate, ohne bezahlte Anzeigen."
       },
-      "podcast": {
-        "titel": "Fokus Innovation · Der Podcast von MAKE Innovation",
-        "beschreibung": "Fokus Innovation ist unser Podcast über Innovationen aus Deutschland: Menschen, die etwas Neues gebaut haben, erzählen, was es kann und wie es dazu kam."
-      },
       "pr-kommunikation": {
         "titel": "PR und Kommunikation für Start-ups und Mittelstand",
-        "beschreibung": "PR für Start-ups und Mittelstand: Kernbotschaften, Pressemappe, Medienarbeit, Podcasts und Bühnen, vom Markteintritt bis zur Krise. Mandat {preis:pr-kommunikation} netto im Monat."
+        "beschreibung": "PR für Start-ups und Mittelstand: Kernbotschaften, Pressemappe, Medienarbeit und Bühnen, vom Markteintritt bis zur Krise. Mandat {preis:pr-kommunikation} netto im Monat."
       },
       "in-den-markt": {
         "titel": "Innovation in den Markt bringen · MAKE Innovation",
@@ -1091,6 +1117,10 @@
       "events/abendpartner": {
         "titel": "Abendpartner beim Fokus Abend · MAKE Innovation",
         "beschreibung": "Begleite einen Fokus Abend in Berlin als Partner: Logo und Nennung, Begrüßung von 3 Minuten und Partnerbericht. Ab {preis:abendpartner} je Abend, netto."
+      },
+      "ki-agenten": {
+        "titel": "KI-Agenten für Unternehmen · MAKE Innovation",
+        "beschreibung": "KI-Agenten für Unternehmen: Wir finden die Stelle, an der du am meisten Zeit verlierst, und bauen dafür einen Agenten. Preis im Erstgespräch."
       }
     }
   },
@@ -1245,8 +1275,8 @@
     "hinweis": "Marken (Kevin 11.11.2026, Wortlaut 12.11.: aus Kundensicht, keine Innensicht wie „Familie“, „Dach“, „die Preise stehen hier“). Sichtbarkeit liefert MAKE Studios, Vertrieb (mit Netzwerken und Events) MAKE Revenue, Innovation bleibt bei MAKE Innovation; Preise stehen nur bei MAKE Innovation. Die Adressen der Marken stehen an genau dieser einen Stelle (url). Die Sätze unter satz und dach_satz sind die Standardsätze für Suchmaschinen (JSON-LD, llms.txt), sie stehen nicht im sichtbaren Fließtext.",
     "marke": "Leistungen",
     "titel": "Was du von uns bekommst.",
-    "lead": "Aus guten Angeboten soll Umsatz werden: MAKE Studios macht dich sichtbar, MAKE Revenue macht aus Anfragen Aufträge, und MAKE Innovation führt KI und bessere Abläufe ein.",
-    "dach_satz": "MAKE Innovation aus Berlin führt KI, bessere Abläufe und eigene Software in Unternehmen ein. Zu MAKE Innovation gehören die Marken MAKE Studios und MAKE Revenue.",
+    "lead": "Aus guten Angeboten soll Umsatz werden: MAKE Studios macht dich sichtbar, MAKE Revenue macht aus Anfragen Aufträge, und MAKE Innovation baut KI-Agenten, die dir Arbeit abnehmen.",
+    "dach_satz": "MAKE Innovation aus Berlin baut KI-Agenten und setzt individuelle Projekte um. Zu MAKE Innovation gehören die Marken MAKE Studios (sichtbar werden) und MAKE Revenue (planbar verkaufen).",
     "innovation_marke": "Innovation",
     "events_hinweis": "Mehr zu Netzwerken und Events bei MAKE Revenue",
     "marken": [
@@ -1255,20 +1285,19 @@
         "bereich": "sichtbarkeit",
         "name": "MAKE Studios",
         "url": "https://makestudios.de/",
-        "thema": "Sichtbarkeit und Video",
-        "satz": "MAKE Studios ist eine Marke von MAKE Innovation aus Berlin für Google-Profil, Foto, Video, Social Media und Websites.",
-        "anriss": "MAKE Studios macht dich sichtbar auf allen Ebenen: Google-Profil, Fotos, Video, Reels, Social Media und Website. KI-gestützt und aus einer Hand. Damit Kunden dich finden und schnell verstehen, was du machst.",
+        "thema": "Sichtbar werden",
+        "satz": "MAKE Studios ist eine Marke von MAKE Innovation aus Berlin: sichtbar werden mit Social Media und Video, Websites sowie PR und Auftritten, KI-gestützt.",
+        "anriss": "MAKE Studios macht dich sichtbar: Social Media und Video, Websites sowie PR und Auftritte, KI-gestützt und aus einer Hand. Damit Kunden dich finden und schnell verstehen, was du machst.",
         "themen": [
+          "Social Media & Video",
           "Websites",
-          "Google-Profil",
-          "Video und Foto",
-          "Social Media"
+          "PR & Auftritte"
         ],
         "dort": "Problem, Beispiele und Ablauf",
         "preise_link": "Leistungen und Preise",
         "blatt": {
-          "titel": "Gefunden werden, wo gesucht wird.",
-          "text": "Sichtbar werden mit Positionierung, Website, Video und Social Media: Alle Leistungen mit Preis, Umfang und Lieferzeit auf einen Blick.",
+          "titel": "Sichtbar werden, auf allen Wegen.",
+          "text": "Social Media und Video, Websites sowie PR und Auftritte: alle Leistungen mit Preis, Umfang und Lieferzeit auf einen Blick, KI-gestützt und aus einer Hand.",
           "angebote_titel": "Alle Leistungen mit Preis"
         },
         "link_text": "Beispiele ansehen",
@@ -1279,7 +1308,7 @@
         "bereich": "vertrieb",
         "name": "MAKE Revenue",
         "url": "https://makerevenue.de/",
-        "thema": "Vertrieb",
+        "thema": "Planbar verkaufen",
         "satz": "MAKE Revenue ist eine Marke von MAKE Innovation aus Berlin für Vertrieb mit System, Vertrieb auf Zeit sowie Netzwerken und Events.",
         "anriss": "MAKE Revenue baut deinen Vertrieb so auf, dass er nicht mehr an dir hängt: fester Ablauf im CRM, Leitfäden für die Gespräche, jeden Freitag ein Wochenreport. Wenn du möchtest, übernehmen wir die Vertriebsleitung auf Zeit. Dazu kommen Abende in kleiner Runde für neue Kontakte.",
         "themen": [
@@ -1832,42 +1861,111 @@
     "_hinweis": "Kurz-Startseite nach der Fahrt (Konzept Malin 18.11., Bereiche wie im Haus seit 21.11.): alle Texte in Du. Name, Nutzenzeile, Etage und (ohne eigenen satz) der Satz der Bereiche kommen aus haus/raeume.json. Der Ab-Preis wird aus der Preisliste gerechnet. Platzhalter stehen in eckigen Klammern. Ziele: Pfad der Website oder angebot:<kennung>.",
     "pitch_h2": "Sichtbar werden, planbar verkaufen.",
     "bild_titel": "Wir bringen innovative Ideen in die Sichtbarkeit.",
-    "bild_vorzeile": "Studios · Revenue · Innovation · PR · Bühne",
-    "pitch": "Mit MAKE Innovation wirst du sichtbar, an deinem Standort und digital. Für Gründer und Unternehmer, die mit etwas Neuem durchstarten. Feste Preise, offen einsehbar: Website {preis:homepage-landing}, Tagesworkshop {preis:tagesworkshop}, netto.",
+    "bild_vorzeile": "Studios · Revenue · Innovation · Community",
+    "pitch": "Mit MAKE Innovation wirst du sichtbar, an deinem Standort und digital, und baust dir einen Vertrieb, der planbar verkauft. Dazu bauen wir KI-Agenten, die dir Arbeit abnehmen. Für Gründer und Unternehmer, die mit etwas Neuem durchstarten. Feste Preise, offen einsehbar: Website {preis:homepage-landing}, Tagesworkshop {preis:tagesworkshop}, netto.",
     "mikro": "30 Min. · kostenlos · kein Verkaufsgespräch",
     "fahrt": "Fahrt durchs Haus starten",
     "problem": {
       "links": "Die besten Ideen scheitern nicht an der Innovation, sondern daran, ihre Zielgruppe nicht zu erreichen und nicht im richtigen Licht zu stehen.",
-      "rechts": "MAKE Innovation bringt dir Lösungen für Website, Video und Social Media, Vertrieb, Analyse und KI, PR und Events."
+      "rechts": "MAKE Innovation bringt dir Lösungen für Social Media, Video und Website, PR, Vertrieb und KI-Agenten."
     },
-    "bereiche_titel": "Fünf Bereiche, ein Ziel.",
+    "bereiche_titel": "Drei Bereiche, eine Community.",
     "bereiche": [
       {
         "raum": "studios",
-        "preis_namen": { "video": "Video", "social": "Social Media" },
-        "ziel": "/sichtbarkeit/"
+        "name": "MAKE Studios",
+        "nutzen": "Sichtbar werden",
+        "satz": "Social Media und Video, Websites sowie PR und Auftritte: aus jedem Dreh, Projekt und Event wird Inhalt, der dich sichtbar macht. KI-gestützt, aus einer Hand.",
+        "etage": "1",
+        "ziel": "/sichtbarkeit/",
+        "preise": [
+          [
+            "Social Media",
+            "social-media"
+          ],
+          [
+            "Video",
+            "erklaervideo"
+          ],
+          [
+            "Website",
+            "homepage-landing"
+          ],
+          [
+            "PR",
+            "pr-kommunikation"
+          ]
+        ],
+        "menue": "MAKE Studios: sichtbar werden"
       },
       {
         "raum": "revenue",
-        "preis_namen": { "tagesworkshop": "Tagesworkshop", "vertriebsleitung": "Vertriebsleitung" },
-        "ziel": "/vertrieb/"
+        "name": "MAKE Revenue",
+        "nutzen": "Planbar verkaufen",
+        "satz": "Aus Aufmerksamkeit werden Kunden: ein fester Ablauf, der nicht mehr an dir hängt.",
+        "etage": "2",
+        "ziel": "/vertrieb/",
+        "preise": [
+          [
+            "Tagesworkshop",
+            "tagesworkshop"
+          ],
+          [
+            "Head of Sales",
+            "head-of-sales"
+          ]
+        ],
+        "menue": "MAKE Revenue: planbar verkaufen"
       },
       {
         "raum": "innovation",
-        "preis_namen": { "check": "Check", "scoping": "Workshop" },
-        "ziel": "/innovation/"
+        "name": "MAKE Innovation",
+        "nutzen": "KI-Agenten und Umsetzung",
+        "satz": "Wir finden mit dir die Stelle, an der du am meisten Zeit verlierst, und bauen dafür einen Agenten. Dazu ein eigenes kleines CRM und individuelle Umsetzungsprojekte.",
+        "etage": "3",
+        "ziel": "/innovation/",
+        "preise": [
+          [
+            "KI-Agenten",
+            null,
+            "Preis im Erstgespräch"
+          ],
+          [
+            "Check",
+            null,
+            "kostenlos"
+          ],
+          [
+            "Workshop",
+            "scoping-workshop"
+          ]
+        ],
+        "menue": "MAKE Innovation: KI-Agenten und Umsetzung",
+        "extra": [
+          "KI-Agenten ansehen",
+          "/innovation/ki-agenten/"
+        ]
       },
       {
-        "raum": "pr",
-        "preis_namen": { "pr-kommunikation": "PR", "positionierung": "Positionierung" },
-        "ziel": "/sichtbarkeit/pr-kommunikation/",
-        "satz": "Menschen vertrauen Menschen. Wir holen dich und dein Unternehmen ins Licht."
-      },
-      {
-        "raum": "buehne",
-        "preis_namen": { "abend": "Fokus Abend", "abendpartner": "Abendpartner" },
+        "raum": "community",
+        "name": "Community",
+        "nutzen": "Fokus Abend",
+        "satz": "Jeden Monat 30 bis 40 Menschen, die Neues umsetzen.",
+        "etage": "dach",
         "ziel": "/events/",
-        "satz": "Jeden Monat 30 bis 40 Menschen, die Neues umsetzen."
+        "nur_kurz": true,
+        "preise": [
+          [
+            "Fokus Abend",
+            null,
+            "für Gäste kostenlos"
+          ],
+          [
+            "Abendpartner",
+            "abendpartner"
+          ]
+        ],
+        "menue": "Community: Fokus Abend"
       }
     ],
     "mehr": "Mehr erfahren",
@@ -1896,25 +1994,36 @@
       },
       "newsletter": {
         "titel": "Newsletter",
-        "text": "Podcast, Event-Einladungen und Updates, wenn es etwas Neues gibt.",
+        "text": "Event-Einladungen und Updates, wenn es etwas Neues gibt.",
         "knopf": "Newsletter abonnieren"
-      },
-      "podcast_zu": "Podcast Fokus Innovation: eröffnet bald"
+      }
     },
     "fragen_titel": "Bevor du fragst",
     "fragen_hinweis": "Noch etwas offen? Schreib uns, wir antworten persönlich.",
     "fragen": [
-      {"f": "Wie mache ich meine innovative Idee sichtbar?", "a": "Mit einer klaren Positionierung, einer Website, die in fünf Sekunden erklärt, was du machst, und Videos, Social Media und PR, die deine Geschichte tragen. Bei MAKE Studios gibt es dafür feste Pakete: Positionierung ab {ab:positionierung}, Websites {preis:homepage-landing}, netto. Wo du anfängst, klären wir im kostenlosen Erstgespräch."},
-      {"f": "Wie verkaufe ich planbar statt auf Zuruf?", "a": "Vertrieb wird planbar, wenn eine klare Zielgruppe, eine Ansprache mit Leitfäden, ein Prozess im CRM, wenige Kennzahlen mit Wochenreport und ein trainiertes Team stehen. MAKE Revenue baut das mit dir auf, auf Wunsch als Head of Sales auf Zeit. Zum Testen gibt es den Tagesworkshop {preis:tagesworkshop} netto."},
-      {"f": "Wie führe ich KI in meinem Unternehmen ein?", "a": "Mit einem ehrlichen Blick auf den eigenen Stand, dann mit den drei Anwendungsfällen, die den größten Nutzen bringen, nacheinander. Den Einstieg macht der kostenlose Innovations-Check, er dauert rund 10 Minuten. Danach folgen Scoping-Workshop und Umsetzungsprojekt."},
-      {"f": "Wo treffe ich Menschen, die auch Neues umsetzen?", "a": "Beim Fokus Abend: jeden Monat in Berlin, 30 bis 40 Gäste, zwei Impulse, Thementische und offenes Netzwerken. Er läuft auf Einladung und ist für Gäste kostenlos."},
+      {
+        "f": "Wie mache ich meine innovative Idee sichtbar?",
+        "a": "Mit einer klaren Positionierung, einer Website, die in fünf Sekunden erklärt, was du machst, und Videos, Social Media und PR, die deine Geschichte tragen. Bei MAKE Studios gibt es dafür feste Pakete: Positionierung ab {ab:positionierung}, Websites {preis:homepage-landing}, netto. Wo du anfängst, klären wir im kostenlosen Erstgespräch."
+      },
+      {
+        "f": "Wie verkaufe ich planbar statt auf Zuruf?",
+        "a": "Vertrieb wird planbar, wenn eine klare Zielgruppe, eine Ansprache mit Leitfäden, ein Prozess im CRM, wenige Kennzahlen mit Wochenreport und ein trainiertes Team stehen. MAKE Revenue baut das mit dir auf, auf Wunsch als Head of Sales auf Zeit. Zum Testen gibt es den Tagesworkshop {preis:tagesworkshop} netto."
+      },
+      {
+        "f": "Wie nimmt mir ein KI-Agent Arbeit ab?",
+        "a": "Wir finden mit dir die Stelle, an der du am meisten Zeit verlierst, nehmen die Abläufe dort auf, weisen den Agenten ein, spielen alles einmal sauber durch und bauen ihn. Danach wird er laufend besser. Wichtige Entscheidungen bleiben bei einem Menschen. Den Preis nennen wir im Erstgespräch, einen ersten Überblick gibt der kostenlose Innovations-Check, er dauert rund 10 Minuten."
+      },
+      {
+        "f": "Wo treffe ich Menschen, die auch Neues umsetzen?",
+        "a": "Beim Fokus Abend: jeden Monat in Berlin, 30 bis 40 Gäste, zwei Impulse, Thementische und offenes Netzwerken. Er läuft auf Einladung und ist für Gäste kostenlos."
+      },
       {
         "f": "Wer arbeitet an meinem Projekt?",
         "a": "Du arbeitest direkt mit uns, Kevin und Malin, und nicht mit wechselnden Projektleitern. Die Fachleute für Produktion, Technik und Medienarbeit sind im Team. Du sprichst immer mit uns, und wir stimmen alles Weitere im Team ab."
       },
       {
         "f": "Was kostet das?",
-        "a": "Jedes Angebot steht mit Startpreis, festem Ablauf und klaren Konditionen auf seiner Seite; den genauen Festpreis bekommst du vor dem Start. Homepages und Videos haben eine feste Lieferzeit in Werktagen, Mandate einen festen Monatspreis und eine klare Laufzeit. Im Mandat siehst du den Fortschritt schwarz auf weiß: Zwischenbilanz in Woche 8, im Vertrieb ab Monat 3 jeden Freitag der Wochenreport."
+        "a": "Die meisten Angebote stehen mit Startpreis, festem Ablauf und klaren Konditionen auf seiner Seite; den genauen Festpreis bekommst du vor dem Start. Homepages und Videos haben eine feste Lieferzeit in Werktagen, Mandate einen festen Monatspreis und eine klare Laufzeit. Für KI-Agenten und ein eigenes CRM nennen wir den Preis im Erstgespräch. Im Mandat siehst du den Fortschritt schwarz auf weiß: Zwischenbilanz in Woche 8, im Vertrieb ab Monat 3 jeden Freitag der Wochenreport."
       },
       {
         "f": "Ist das Erstgespräch ein Verkaufsgespräch?",
@@ -1969,7 +2078,7 @@
     ],
     "finale": "Sprechen wir darüber."
   },
-  "pr_bereich": "PR & Kommunikation",
+  "pr_bereich": "PR & Auftritte",
   "fotos": {
     "_hinweis": "Echte Fotos aus assets/team (Dateien nie verändern). Maße liest der Bau aus der Datei, die Lage des Gesichts steht in css/fokus.css unter foto-<schlüssel>.",
     "beide_quer": {
@@ -1991,6 +2100,180 @@
     "malin2": {
       "datei": "assets/team/malin-2.jpg",
       "alt": "Malin, Gastgeberin des Fokus Abends, in einer orangefarbenen Bluse"
+    }
+  },
+  "ki_agenten": {
+    "hinweis": "Seite /innovation/ki-agenten/ (Umbau 28.11., Wortlaut des Auftraggebers verbindlich). Kein Preis: KI-Agenten und CRM stehen nicht in der Preisliste, der Preis wird im Erstgespräch genannt. Keine Zeit- oder Geldersparnis in Zahlen, keine Werkzeug- oder Modellnamen.",
+    "vorzeile": "MAKE Innovation · KI-Agenten",
+    "h1": "KI-Agenten für Unternehmen.",
+    "h1_ruhig": "Sie nehmen dir Arbeit ab.",
+    "lead": "Wir finden mit dir die Stelle, an der du am meisten Zeit verlierst, und bauen dafür einen Agenten. Für Unternehmer und Teams, die wiederkehrende Arbeit aus Marketing, Vertrieb und Sichtbarkeit abgeben wollen.",
+    "kurz": "Ein KI-Agent ist ein Programm, das eine feste Aufgabe in deinem Alltag übernimmt, nach den Abläufen und Regeln, die wir mit dir aufschreiben. Wichtige Entscheidungen trifft ein Mensch. Das Angebot richtet sich an Unternehmer und Teams, vor allem in Marketing, Vertrieb und Sichtbarkeit. Zwei Wege: Wir bauen den Agenten für dich, oder du baust ihn selbst und wir begleiten dich. Den Preis nennen wir im Erstgespräch, er hängt vom Ablauf ab.",
+    "blick": [
+      [
+        "Für wen",
+        "Unternehmer und Teams, die wiederkehrende Arbeit abgeben wollen, mit Schwerpunkt Marketing, Vertrieb und Sichtbarkeit"
+      ],
+      [
+        "Ablauf",
+        "Sechs Schritte, vom passenden Bereich bis zum Agenten, der laufend besser wird"
+      ],
+      [
+        "Zwei Wege",
+        "Bauen lassen oder selbst bauen, wir begleiten dich"
+      ],
+      [
+        "Einstieg",
+        "Erstgespräch, kostenlos, oder der kostenlose Innovations-Check"
+      ],
+      [
+        "Preis",
+        "Im Erstgespräch, er hängt vom Ablauf ab"
+      ]
+    ],
+    "ablauf": {
+      "marke": "Der Ablauf",
+      "h2": "In sechs Schritten vom Zeitfresser zum Agenten.",
+      "lead": "Wir gehen immer in dieser Reihenfolge vor. Erst wenn die Abläufe aufgenommen und durchgespielt sind, wird gebaut."
+    },
+    "schritte": [
+      {
+        "titel": "Den Bereich finden",
+        "text": "Wir suchen mit dir die Stelle, an der du heute am meisten Zeit verlierst."
+      },
+      {
+        "titel": "Aufgaben und Abläufe aufnehmen",
+        "text": "Wir halten Schritt für Schritt fest, was dort wirklich getan wird."
+      },
+      {
+        "titel": "Den Agenten einweisen",
+        "text": "Er bekommt alle wichtigen Informationen und die Abläufe. Und er erfährt, was er nicht darf."
+      },
+      {
+        "titel": "Einmal sauber durchspielen",
+        "text": "Wir spielen den Ablauf von Anfang bis Ende durch, bis er funktioniert."
+      },
+      {
+        "titel": "Den Agenten bauen",
+        "text": "Auf dieser Grundlage entsteht der Agent."
+      },
+      {
+        "titel": "Weiter verbessern",
+        "text": "Der Agent wird laufend mit Informationen gefüttert und besser. Auf Wunsch mit kleiner laufender Betreuung."
+      }
+    ],
+    "wege": {
+      "marke": "Zwei Wege",
+      "h2": "Bauen lassen oder selbst bauen.",
+      "lead": "Beide Wege folgen demselben Ablauf. Du entscheidest, wer den Agenten baut.",
+      "karten": [
+        {
+          "titel": "Bauen lassen",
+          "satz": "Wir bauen den Agenten für dich. Du bekommst eine fertige Anwendung von uns, die dir im Alltag Arbeit abnimmt.",
+          "punkte": [
+            "Fertige Anwendung von uns",
+            "Eingewiesen mit deinen Informationen und Abläufen",
+            "Auf Wunsch kleine laufende Betreuung"
+          ],
+          "passt": "Passt, wenn du wenig Zeit hast und eine fertige Lösung willst."
+        },
+        {
+          "titel": "Selbst bauen, wir begleiten dich",
+          "satz": "Du baust den Agenten selbst, bei dir im Unternehmen. Wir zeigen dir, wie er entsteht, und begleiten dich durch den Ablauf.",
+          "punkte": [
+            "Der Agent entsteht bei dir selbst",
+            "Wir zeigen dir jeden Schritt",
+            "Auf Wunsch kleine laufende Betreuung"
+          ],
+          "passt": "Passt, wenn das Budget knapp ist und du Zeit und Lust mitbringst, selbst zu lernen."
+        }
+      ]
+    },
+    "beispiele": {
+      "marke": "Beispiele",
+      "h2": "Drei Beispiele für Agenten.",
+      "lead": "So kann ein Agent aussehen. Dein Agent richtet sich nach deinen Abläufen und Regeln, nicht nach diesen Beispielen.",
+      "kennzeichen": "Beispiel",
+      "karten": [
+        {
+          "name": "Social-Media-Agent",
+          "nimmt": "Bereitet Entwürfe für Beiträge vor, aus deinen Themen und im Ton deiner Marke.",
+          "weiss": "Deine Themen, deinen Ton, bisherige Beiträge und was du nicht sagen willst.",
+          "entscheidet_nicht": "Was veröffentlicht wird. Ein Mensch gibt jeden Beitrag frei."
+        },
+        {
+          "name": "Research-Agent",
+          "nimmt": "Trägt Informationen zu Unternehmen, Märkten oder Themen zusammen und bereitet sie übersichtlich auf, zum Beispiel vor einem Gespräch.",
+          "weiss": "Was du wissen willst, welche Quellen für dich zählen und wie die Zusammenfassung aussehen soll.",
+          "entscheidet_nicht": "Was als belegt gilt. Ein Mensch prüft die Ergebnisse, bevor sie weiterverwendet werden."
+        },
+        {
+          "name": "Follow-up-Agent",
+          "nimmt": "Bereitet das Nachfassen vor: bei wem du dich melden solltest, und ein Entwurf für die Nachricht.",
+          "weiss": "Deine Kontakte, den Stand der Gespräche, deinen Ablauf fürs Nachfassen und deinen Ton.",
+          "entscheidet_nicht": "Was verschickt wird. Ein Mensch gibt jede Nachricht frei."
+        }
+      ],
+      "etiketten": [
+        "Nimmt dir ab",
+        "Muss wissen",
+        "Entscheidet nicht allein"
+      ]
+    },
+    "crm": {
+      "marke": "Eigenes CRM",
+      "h2": "Ein eigenes kleines CRM.",
+      "text": "Manche Firmen wollen ihre Kontakte und Abläufe zuerst selbst ordnen, bevor ein Agent mitarbeitet. Dafür bauen wir ein kleines CRM und die Datenstruktur dahinter, passend zu deiner Firma.",
+      "punkte": [
+        "Kontakte, Gespräche und nächste Schritte an einem Ort",
+        "Eine klare Datenstruktur für deine Firma",
+        "Einweisung, danach betreibst du es selbst"
+      ],
+      "schluss": "Ein sauber geordneter Bestand ist auch die beste Grundlage für einen späteren Agenten. Den Preis nennen wir im Erstgespräch."
+    },
+    "projekte": {
+      "marke": "Umsetzungsprojekte",
+      "h2": "Und wenn es etwas ganz Eigenes ist.",
+      "text": "Umsetzungsprojekte sind immer individuell, mit Schwerpunkt Sichtbarkeit und Vertrieb. Umfang und Ablauf klären wir vorab im Scoping-Workshop.",
+      "link": "Zu den Umsetzungsprojekten"
+    },
+    "fragen_titel": "Fragen zu KI-Agenten",
+    "fragen": [
+      {
+        "f": "Was ist ein KI-Agent?",
+        "a": "Ein KI-Agent ist ein Programm, das eine feste Aufgabe in deinem Alltag übernimmt, zum Beispiel Beitragsentwürfe vorbereiten oder das Nachfassen vorschlagen. Er arbeitet nach den Abläufen und Regeln, die wir mit dir aufschreiben, und nutzt die Informationen, die du ihm gibst."
+      },
+      {
+        "f": "Was darf ein Agent allein entscheiden?",
+        "a": "Das legen wir im Schritt „Den Agenten einweisen“ ausdrücklich fest. Dort halten wir auch fest, was er nicht darf. Bei unseren Beispielen gibt immer ein Mensch frei, was veröffentlicht oder verschickt wird."
+      },
+      {
+        "f": "Was brauche ich, um anzufangen?",
+        "a": "Eine Stelle in deinem Alltag, an der du viel Zeit verlierst, und die Bereitschaft, uns zu zeigen, wie die Arbeit dort heute läuft. Alles Weitere erarbeiten wir im Ablauf. Der erste Schritt ist ein kostenloses Erstgespräch."
+      },
+      {
+        "f": "Was kostet das?",
+        "a": "Den Preis nennen wir im Erstgespräch. Er hängt vom Ablauf ab, den wir gemeinsam aufnehmen, und davon, ob wir den Agenten bauen oder du ihn mit unserer Begleitung selbst baust."
+      },
+      {
+        "f": "Soll ich den Agenten bauen lassen oder selbst bauen?",
+        "a": "Bauen lassen passt, wenn du eine fertige Anwendung willst und wenig Zeit hast. Selbst bauen mit Begleitung passt, wenn das Budget knapp ist und du Zeit und Lust mitbringst, selbst zu lernen. Im Erstgespräch finden wir den Weg, der zu dir passt."
+      },
+      {
+        "f": "Wie wird der Agent mit der Zeit besser?",
+        "a": "Im sechsten Schritt: Der Agent wird laufend mit Informationen gefüttert und wird dadurch besser. Auf Wunsch betreuen wir ihn in kleinem Umfang laufend weiter."
+      },
+      {
+        "f": "Brauche ich ein eigenes CRM, bevor ich einen Agenten bekomme?",
+        "a": "Nicht in jedem Fall. Ein eigenes kleines CRM lohnt sich, wenn deine Kontakte und Daten verstreut liegen und du sie selbst ordnen willst. Ob dein Agent eines braucht, klären wir im Ablauf."
+      }
+    ],
+    "seo": {
+      "titel": "KI-Agenten für Unternehmen · MAKE Innovation",
+      "beschreibung": "KI-Agenten für Unternehmen: Wir finden die Stelle, an der du am meisten Zeit verlierst, und bauen dafür einen Agenten. Preis im Erstgespräch."
+    },
+    "ende": {
+      "lead": "Im kostenlosen Erstgespräch, 30 Minuten per Video, finden wir die Stelle, an der du am meisten Zeit verlierst, und klären, welcher Weg zu dir passt."
     }
   }
 }

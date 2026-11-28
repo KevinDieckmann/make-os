@@ -1,5 +1,5 @@
 {
-  "_hinweis": "Alles, was einen Raum beschreibt, steht hier (die Reihenfolge der Etagen steht in szenen.json). Je Raum: etage (nr = Zeile über dem Namen, kurz = Marke in der Etagenleiste), name, nutzen (Nutzenzeile), satz, farbe (studios | revenue | lavendel; die Farbwerte stehen in haus.css und haus.js), zeichnung (welche Raumzeichnung in haus.js: studios | revenue | innovation | pr | dach), optional link { text, ziel } (ziel aus ziele.json) und kennzeichen. plan: tuer = [x0, x1] = die Tür in der Rückwand (dorthin geht, wer den Raum verlässt). leistungen: die Menschen im Raum, in der Reihenfolge der Liste. Je Leistung: id (nur Kleinbuchstaben, bleibt gleich: daran hängt die gemerkte Auswahl), name (Kurzname im Haus), dann EINE der Formen: (1) angebot = Kennung eines Angebots in makeinnovation/inhalt/inhalt.json; (2) varianten = Liste aus { name, angebot } (die erste ist vorgewählt); (3) angebot + stufen: true = die Stufen dieses Angebots als Varianten; oder (4) frei = Text statt Preis (z. B. kostenlos), zählt in keiner Summe. Preise, Rhythmus (einmalig, im Monat, je Abend), Laufzeit-Hinweis, Satz, Stichpunkte und der Link „Mehr dazu“ kommen beim Bau aus dem Angebot; hier stehen NIE Preise. satz und punkte (höchstens drei) nur angeben, wo das Angebot keine hat oder ein anderer Wortlaut aus den vorhandenen Texten gelten soll. knopf { text, ziel } = eigener Knopf in der Karte statt „Mehr dazu“. platz = [x, z] in Metern im Raum (x: −6 links bis 6 rechts, z: Tiefe, 9 = Rückwand). figur: mensch = Kennung aus figuren.json · haltung = tippt | sitzt | sitzt-spricht | sitzt-sessel | sessel-spricht | kamera | vor-kamera | aufnahme | filmt | zeigt | schreibt | haelt | spricht | steht | telefon (Liste HALT in haus.js) · blick in Grad (0 = schaut in den Raum hinein, wir sehen den Rücken; 90 = nach rechts; 180 = zu uns; −90 = nach links) · weg = Wegpunkte [x, z] vom Platz um die Möbel herum bis vor die Tür (die Tür selbst hängt der Raum an) · licht = [x, y, z] die Lichtquelle an diesem Platz (für Lichtkante und Schatten) · fokus = { x, d }: wo die Kamera steht, solange die Karte dieser Leistung offen ist (x = seitlich neben dem Platz, d = Abstand; sonst genau davor in 3,9 m) · schild = [dx, dy]: das Schild steht um so viele Meter neben bzw. über dem Kopf (zwischen zwei Menschen, über einer Wandtafel statt davor) · sessel: true = sitzt in einem Sessel statt auf einem Stuhl (dazu die Haltungen sitzt-sessel bzw. sessel-spricht) · gespraech = Kennzahl eines Gesprächs (für beide Gesprächspartner dieselbe Zahl, im ganzen Haus nur einmal vergeben) und teil = 0 | 1: Die zwei reden abwechselnd, nie zugleich (wer tippt oder die Kamera führt, bleibt bei der Arbeit; wer schreibt, nickt) · haltung steht = der Mensch steht in seiner eigenen Standhaltung aus figuren.json (Hand in der Tasche, Arme verschränkt, Becher, Tablet im Arm) · boden = Höhe des Platzes über dem Boden (Podest) · tasche: false = geht ohne Tasche · mit = weitere Menschen derselben Leistung (je mensch, haltung, platz, blick, weg; sie gehen und kommen mit). Auf dem Dach: figur.art = gruppe | buehne (die Zeichnung des Dachs stellt die Menschen selbst).",
+  "_hinweis": "Alles, was einen Raum beschreibt, steht hier (die Reihenfolge der Etagen steht in szenen.json). Je Raum: etage (nr = Zeile über dem Namen, kurz = Marke in der Etagenleiste), name, nutzen (Nutzenzeile), satz, farbe (studios | revenue | lavendel; die Farbwerte stehen in haus.css und haus.js), zeichnung (welche Raumzeichnung in haus.js: studios | revenue | innovation | dach), optional link { text, ziel } (ziel aus ziele.json), kennzeichen und newsletter { titel, frage } (nur in EINEM Raum: Dort steht das Newsletter-Formular mit dem Anker #newsletter aufklappbar in der Tafel; die Seiten hinter dem Haus verlinken darauf). plan: tuer = [x0, x1] = die Tür in der Rückwand (dorthin geht, wer den Raum verlässt). leistungen: die Menschen im Raum, in der Reihenfolge der Liste. Je Leistung: id (nur Kleinbuchstaben, bleibt gleich: daran hängt die gemerkte Auswahl), name (Kurzname im Haus), dann EINE der Formen: (1) angebot = Kennung eines Angebots in makeinnovation/inhalt/inhalt.json (von dort kommen NUR Satz, Stichpunkte und der Link „Mehr dazu“); (2) varianten = Liste aus { name, angebot } oder { id, name, satz, punkte } (die erste ist vorgewählt; die Kennung der Variante ist id, sonst die des Angebots); (3) angebot + stufen: true = die Stufen dieses Angebots als Varianten; (4) frei = ein Wort wie „kostenlos“ statt eines Angebots (braucht satz); oder (5) nur satz und punkte an der Leistung (eigener Wortlaut, kein Angebot). IM HAUS STEHEN KEINE PREISE (seit 28.11.): Der Bau liest keinen Betrag und bricht ab, wenn in einem Text einer steht. satz und punkte (höchstens drei) angeben, wo das Angebot keine hat oder ein anderer Wortlaut gelten soll. schritte = Liste von Sätzen: der feste Ablauf der Leistung, steht in der Karte unter allen Varianten („So läuft es ab“). wesen = Liste von Namen: Wesen des Hauses, die zu dieser Leistung gehören (die Beispiel-Agenten bei MAKE Innovation; je ein kleines Schild mit Name und „Beispiel“, ihr Platz steht in haus.js › INN.wesen, dieselbe Reihenfolge). knopf { text, ziel } = eigener Knopf in der Karte statt „Mehr dazu“. platz = [x, z] in Metern im Raum (x: −6 links bis 6 rechts, z: Tiefe, 9 = Rückwand). figur: mensch = Kennung aus figuren.json · haltung = tippt | sitzt | sitzt-spricht | sitzt-sessel | sessel-spricht | kamera | vor-kamera | aufnahme | filmt | zeigt | schreibt | haelt | spricht | steht | telefon (Liste HALT in haus.js) · blick in Grad (0 = schaut in den Raum hinein, wir sehen den Rücken; 90 = nach rechts; 180 = zu uns; −90 = nach links) · weg = Wegpunkte [x, z] vom Platz um die Möbel herum bis vor die Tür (die Tür selbst hängt der Raum an) · licht = [x, y, z] die Lichtquelle an diesem Platz (für Lichtkante und Schatten) · fokus = { x, d }: wo die Kamera steht, solange die Karte dieser Leistung offen ist (x = seitlich neben dem Platz, d = Abstand; sonst genau davor in 3,9 m) · schild = [dx, dy]: das Schild steht um so viele Meter neben bzw. über dem Kopf (zwischen zwei Menschen, über einer Wandtafel statt davor) · sessel: true = sitzt in einem Sessel statt auf einem Stuhl (dazu die Haltungen sitzt-sessel bzw. sessel-spricht) · gespraech = Kennzahl eines Gesprächs (für beide Gesprächspartner dieselbe Zahl, im ganzen Haus nur einmal vergeben) und teil = 0 | 1: Die zwei reden abwechselnd, nie zugleich (wer tippt oder die Kamera führt, bleibt bei der Arbeit; wer schreibt, nickt) · haltung steht = der Mensch steht in seiner eigenen Standhaltung aus figuren.json (Hand in der Tasche, Arme verschränkt, Becher, Tablet im Arm) · boden = Höhe des Platzes über dem Boden (Podest) · tasche: false = geht ohne Tasche · mit = weitere Menschen derselben Leistung (je mensch, haltung, platz, blick, weg; sie gehen und kommen mit). Auf dem Dach: figur.art = gruppe | buehne (die Zeichnung des Dachs stellt die Menschen selbst).",
   "raeume": [
     {
       "id": "studios",
@@ -8,7 +8,7 @@
         "kurz": "1"
       },
       "name": "MAKE Studios",
-      "nutzen": "Sichtbar auf allen Ebenen: Website, Video, Social Media",
+      "nutzen": "Sichtbar auf allen Ebenen: Social Media, Website, PR",
       "satz": "Aus jedem Dreh, Projekt und Event wird Inhalt, der dich sichtbar macht. KI-gestützt, aus einer Hand.",
       "farbe": "studios",
       "zeichnung": "studios",
@@ -17,6 +17,128 @@
         "ziel": "studios-seite"
       },
       "leistungen": [
+        {
+          "id": "social-video",
+          "name": "Social Media & Video",
+          "varianten": [
+            {
+              "name": "Social Media",
+              "angebot": "social-media"
+            },
+            {
+              "id": "reels",
+              "name": "Reels",
+              "angebot": "video-serie"
+            },
+            {
+              "name": "Erklärvideo",
+              "angebot": "erklaervideo"
+            },
+            {
+              "name": "Videostory",
+              "angebot": "videostory"
+            }
+          ],
+          "figur": {
+            "mensch": "tom",
+            "gespraech": 1,
+            "teil": 1,
+            "haltung": "kamera",
+            "blick": -48,
+            "licht": [
+              -2.85,
+              2.0,
+              7.9
+            ],
+            "weg": [
+              [
+                0.35,
+                6.6
+              ],
+              [
+                1.6,
+                6.95
+              ],
+              [
+                2.95,
+                7.45
+              ]
+            ],
+            "mit": [
+              {
+                "mensch": "lea",
+                "gespraech": 1,
+                "teil": 0,
+                "haltung": "vor-kamera",
+                "platz": [
+                  -1.85,
+                  7.85
+                ],
+                "blick": 140,
+                "tasche": false,
+                "licht": [
+                  -2.85,
+                  2.0,
+                  7.9
+                ],
+                "weg": [
+                  [
+                    -1.35,
+                    7.3
+                  ],
+                  [
+                    -0.35,
+                    6.95
+                  ],
+                  [
+                    0.5,
+                    6.7
+                  ],
+                  [
+                    1.7,
+                    6.95
+                  ],
+                  [
+                    2.95,
+                    7.45
+                  ]
+                ]
+              },
+              {
+                "mensch": "mika",
+                "haltung": "aufnahme",
+                "platz": [
+                  2.25,
+                  7.5
+                ],
+                "blick": 35,
+                "licht": [
+                  2.8,
+                  1.5,
+                  8.3
+                ],
+                "weg": [
+                  [
+                    2.75,
+                    7.3
+                  ],
+                  [
+                    3.3,
+                    7.8
+                  ]
+                ]
+              }
+            ],
+            "fokus": {
+              "x": -0.62,
+              "d": 4.3
+            }
+          },
+          "platz": [
+            -0.38,
+            6.15
+          ]
+        },
         {
           "id": "website",
           "name": "Website",
@@ -46,14 +168,18 @@
             "weg": [
               [
                 1.5,
-                7.15
+                7.05
               ],
               [
-                2.55,
-                7.3
+                2.3,
+                6.8
               ],
               [
-                3.45,
+                3.0,
+                7.2
+              ],
+              [
+                3.5,
                 8.0
               ]
             ],
@@ -72,138 +198,97 @@
           ]
         },
         {
-          "id": "video",
-          "name": "Video",
+          "id": "pr-auftritte",
+          "name": "PR & Auftritte",
           "varianten": [
             {
-              "name": "Erklärvideo",
-              "angebot": "erklaervideo"
+              "name": "PR und Kommunikation",
+              "angebot": "pr-kommunikation",
+              "satz": "Auftritte und Beiträge in den Medien und auf Bühnen, vom Markteintritt bis zur Krisenkommunikation.",
+              "punkte": [
+                "Kernbotschaften, Themenplan und Pressemappe",
+                "Pressemitteilungen, Fach- und Gastbeiträge",
+                "Bühnen und Panels: Anlässe finden, Auftritte vorbereiten"
+              ]
             },
             {
-              "name": "Videostory",
-              "angebot": "videostory"
-            },
-            {
-              "name": "Video Serie",
-              "angebot": "video-serie"
+              "name": "Positionierung",
+              "angebot": "positionierung",
+              "punkte": [
+                "Positionierung in 5 Sätzen, 1 Satz und 7 Worten",
+                "Kernbotschaften und Elevator Pitch",
+                "KI-gestützt vorbereitet, Workshop mit Kevin"
+              ]
             }
           ],
           "figur": {
-            "mensch": "tom",
-            "gespraech": 1,
-            "teil": 1,
-            "haltung": "kamera",
-            "blick": -48,
-            "licht": [
-              -2.85,
-              2.0,
-              7.9
-            ],
+            "mensch": "clara",
+            "gespraech": 6,
+            "teil": 0,
+            "haltung": "sessel-spricht",
+            "blick": -90,
+            "sessel": {
+              "top": "#7d6a5e",
+              "front": "#463830",
+              "seite": "#382c26",
+              "kante": "#a89080"
+            },
             "weg": [
               [
-                0.35,
-                6.45
+                2.9,
+                6.3
               ],
               [
-                1.6,
-                6.7
-              ],
-              [
-                2.95,
+                3.2,
                 7.4
               ]
             ],
+            "fokus": {
+              "x": -0.65,
+              "d": 3.7
+            },
+            "schild": [
+              -0.65,
+              0.3
+            ],
             "mit": [
               {
-                "mensch": "lea",
-                "gespraech": 1,
-                "teil": 0,
-                "haltung": "vor-kamera",
+                "mensch": "finn",
+                "gespraech": 6,
+                "teil": 1,
+                "haltung": "sitzt-sessel",
                 "platz": [
-                  -1.85,
-                  7.85
+                  1.0,
+                  5.75
                 ],
-                "blick": 140,
+                "blick": 90,
                 "tasche": false,
-                "licht": [
-                  -2.85,
-                  2.0,
-                  7.9
-                ],
+                "sessel": {
+                  "top": "#7d6a5e",
+                  "front": "#463830",
+                  "seite": "#382c26",
+                  "kante": "#a89080"
+                },
                 "weg": [
                   [
-                    -1.35,
-                    7.3
+                    1.0,
+                    6.6
                   ],
                   [
-                    -0.35,
-                    6.85
+                    2.2,
+                    6.9
                   ],
                   [
-                    0.5,
-                    6.55
-                  ],
-                  [
-                    1.7,
-                    6.75
-                  ],
-                  [
-                    2.95,
-                    7.4
+                    3.1,
+                    7.5
                   ]
                 ]
               }
-            ],
-            "fokus": {
-              "x": -0.62,
-              "d": 4.3
-            }
+            ]
           },
           "platz": [
-            -0.38,
-            6.15
-          ]
-        },
-        {
-          "id": "social",
-          "name": "Social Media",
-          "angebot": "social-media",
-          "stufen": true,
-          "figur": {
-            "mensch": "mika",
-            "haltung": "aufnahme",
-            "blick": -52,
-            "licht": [
-              1.02,
-              1.5,
-              5.65
-            ],
-            "weg": [
-              [
-                1.75,
-                6.05
-              ],
-              [
-                2.6,
-                6.5
-              ],
-              [
-                3.25,
-                7.3
-              ]
-            ],
-            "schild": [
-              0,
-              0.3
-            ],
-            "fokus": {
-              "x": -0.25,
-              "d": 3.5
-            }
-          },
-          "platz": [
-            1.52,
-            5.3
+            2.3,
+            5.75
           ]
         }
       ],
@@ -268,38 +353,11 @@
                 "weg": [
                   [
                     0.5,
-                    6.0
+                    6.5
                   ],
                   [
-                    0.3,
-                    7.2
-                  ],
-                  [
-                    -0.1,
-                    8.0
-                  ]
-                ]
-              },
-              {
-                "mensch": "karl",
-                "haltung": "tippt",
-                "platz": [
-                  2.1,
-                  6.0
-                ],
-                "blick": 0,
-                "weg": [
-                  [
-                    2.1,
-                    5.3
-                  ],
-                  [
-                    0.5,
-                    5.35
-                  ],
-                  [
-                    0.3,
-                    7.2
+                    0.25,
+                    7.3
                   ],
                   [
                     -0.1,
@@ -357,6 +415,76 @@
               "angebot": "cso"
             }
           ],
+          "figur": {
+            "mensch": "tara",
+            "gespraech": 8,
+            "teil": 0,
+            "haltung": "sitzt-spricht",
+            "blick": 90,
+            "weg": [
+              [
+                -0.7,
+                6.5
+              ],
+              [
+                -0.65,
+                7.9
+              ]
+            ],
+            "fokus": {
+              "x": 0.7,
+              "d": 3.7
+            },
+            "schild": [
+              0.7,
+              0.35
+            ],
+            "mit": [
+              {
+                "mensch": "karl",
+                "gespraech": 8,
+                "teil": 1,
+                "haltung": "sitzt",
+                "platz": [
+                  0.8,
+                  5.7
+                ],
+                "blick": -90,
+                "weg": [
+                  [
+                    0.75,
+                    6.45
+                  ],
+                  [
+                    0.2,
+                    7.3
+                  ],
+                  [
+                    -0.3,
+                    8.0
+                  ]
+                ]
+              }
+            ]
+          },
+          "platz": [
+            -0.6,
+            5.7
+          ]
+        },
+        {
+          "id": "vertriebssystem",
+          "name": "Vertrieb mit System",
+          "satz": "Vertrieb nach einem festen Ablauf im CRM statt nach Bauchgefühl: Jede Anfrage hat eine Stufe, eine nächste Aktion und ein Datum.",
+          "punkte": [
+            "Zielgruppe, Ansprache und Gesprächsleitfäden",
+            "Prozess im CRM mit Wiedervorlagen",
+            "Wochenreport jeden Freitag"
+          ],
+          "knopf": {
+            "text": "Mehr zu MAKE Revenue",
+            "ziel": "vertrieb"
+          },
           "figur": {
             "mensch": "emil",
             "gespraech": 2,
@@ -447,24 +575,52 @@
         "kurz": "3"
       },
       "name": "MAKE Innovation",
-      "nutzen": "Analyse, KI und Umsetzung",
-      "satz": "Bevor wir loslegen, schauen wir genau hin: Wo stehst du, was fehlt, wo hilft KI?",
+      "nutzen": "KI-Agenten, die dir Arbeit abnehmen",
+      "satz": "Wir finden mit dir die Stelle, an der du am meisten Zeit verlierst, und bauen dafür einen Agenten.",
       "farbe": "lavendel",
       "zeichnung": "innovation",
       "leistungen": [
         {
-          "id": "check",
-          "name": "Innovations-Check",
-          "frei": "kostenlos",
-          "satz": "In rund 10 Minuten siehst du, wo dein Unternehmen steht.",
-          "punkte": [
-            "Strategie, KI im Alltag, Abläufe, Daten und Team",
-            "Vergleich mit deiner Branche",
-            "Zwei nächste Schritte"
+          "id": "ki-agenten",
+          "name": "KI-Agenten",
+          "varianten": [
+            {
+              "id": "bauen-lassen",
+              "name": "Bauen lassen",
+              "satz": "Wir bauen den Agenten für dich. Du bekommst eine fertige Anwendung, die dir im Alltag Arbeit abnimmt.",
+              "punkte": [
+                "Fertige Anwendung von uns",
+                "Eingewiesen mit deinen Informationen und Abläufen",
+                "Auf Wunsch kleine laufende Betreuung"
+              ]
+            },
+            {
+              "id": "selbst-bauen",
+              "name": "Selbst bauen mit Begleitung",
+              "satz": "Du baust den Agenten selbst, bei dir im Unternehmen. Wir begleiten dich und zeigen dir, wie es geht.",
+              "punkte": [
+                "Der Agent entsteht bei dir selbst",
+                "Wir zeigen dir jeden Schritt",
+                "Auf Wunsch kleine laufende Betreuung"
+              ]
+            }
+          ],
+          "schritte": [
+            "Den Bereich finden, in dem du heute am meisten Zeit verlierst",
+            "Aufgaben und Abläufe aufnehmen, Schritt für Schritt",
+            "Den Agenten einweisen: Informationen, Abläufe und was er nicht darf",
+            "Einmal sauber durchspielen, von Anfang bis Ende",
+            "Den Agenten bauen",
+            "Weiter verbessern: Der Agent wird laufend mit Informationen gefüttert"
+          ],
+          "wesen": [
+            "Research-Agent",
+            "Follow-up-Agent",
+            "Social-Media-Agent"
           ],
           "knopf": {
-            "text": "Check starten",
-            "ziel": "innovations-check"
+            "text": "Mehr zu MAKE Innovation",
+            "ziel": "ki-agenten"
           },
           "figur": {
             "mensch": "aylin",
@@ -487,8 +643,8 @@
               ]
             ],
             "fokus": {
-              "x": 0.9,
-              "d": 4.2
+              "x": 1.5,
+              "d": 5.2
             },
             "mit": [
               {
@@ -516,62 +672,17 @@
                     7.7
                   ]
                 ]
-              }
-            ],
-            "schild": [
-              0.5,
-              0.55
-            ]
-          },
-          "platz": [
-            -3.0,
-            7.3
-          ]
-        },
-        {
-          "id": "scoping",
-          "name": "Scoping-Workshop",
-          "angebot": "scoping-workshop",
-          "punkte": [
-            "Wird auf das Projekt angerechnet"
-          ],
-          "figur": {
-            "mensch": "david",
-            "gespraech": 5,
-            "teil": 0,
-            "haltung": "zeigt",
-            "blick": 180,
-            "weg": [
-              [
-                -0.1,
-                8.35
-              ],
-              [
-                -0.6,
-                8.4
-              ]
-            ],
-            "fokus": {
-              "x": -0.3,
-              "d": 4.4
-            },
-            "mit": [
+              },
               {
-                "mensch": "noah",
-                "gespraech": 5,
-                "teil": 1,
-                "haltung": "schreibt",
+                "mensch": "david",
+                "haltung": "zeigt",
                 "platz": [
-                  0.9,
-                  7.85
+                  -0.35,
+                  8.2
                 ],
-                "blick": 180,
+                "blick": 60,
                 "tasche": false,
                 "weg": [
-                  [
-                    0.9,
-                    8.35
-                  ],
                   [
                     -0.6,
                     8.4
@@ -580,12 +691,58 @@
               }
             ],
             "schild": [
-              0.5,
-              0.53
+              -0.55,
+              0.1
             ]
           },
           "platz": [
-            -0.1,
+            -3.0,
+            7.3
+          ]
+        },
+        {
+          "id": "crm",
+          "name": "Eigenes CRM",
+          "satz": "Ein kleines CRM und eine klare Datenstruktur für deine Firma: für alle, die ihre Kontakte und Daten selbst ordnen wollen.",
+          "punkte": [
+            "Kontakte, Gespräche und nächste Schritte an einem Ort",
+            "Datenstruktur für deine Firma",
+            "Einweisung, danach betreibst du es selbst"
+          ],
+          "knopf": {
+            "text": "Mehr zu MAKE Innovation",
+            "ziel": "innovation"
+          },
+          "figur": {
+            "mensch": "noah",
+            "haltung": "schreibt",
+            "blick": 180,
+            "weg": [
+              [
+                0.2,
+                7.75
+              ],
+              [
+                -0.8,
+                7.75
+              ],
+              [
+                -1.05,
+                8.4
+              ]
+            ],
+            "fokus": {
+              "x": 0,
+              "d": 4.2
+            },
+            "schild": [
+              0.8,
+              0.12
+            ],
+            "tasche": false
+          },
+          "platz": [
+            0.5,
             7.85
           ]
         },
@@ -657,7 +814,8 @@
           "platz": [
             2.35,
             7.4
-          ]
+          ],
+          "satz": "Individuelle Umsetzung für dein Vorhaben, mit Schwerpunkt Sichtbarkeit und Vertrieb."
         }
       ],
       "plan": {
@@ -667,157 +825,8 @@
         ]
       },
       "link": {
-        "text": "Mehr zu MAKE Innovation",
-        "ziel": "innovation"
-      }
-    },
-    {
-      "id": "pr",
-      "etage": {
-        "nr": "Etage 4",
-        "kurz": "4"
-      },
-      "name": "PR & Kommunikation",
-      "nutzen": "Sichtbarkeit & Vertrauen",
-      "satz": "Menschen vertrauen Menschen. Wir holen dich und dein Unternehmen ins Licht, in den Medien, auf Bühnen und in Berlin.",
-      "farbe": "lavendel",
-      "zeichnung": "pr",
-      "leistungen": [
-        {
-          "id": "pr-kommunikation",
-          "name": "PR und Kommunikation",
-          "angebot": "pr-kommunikation",
-          "figur": {
-            "mensch": "clara",
-            "gespraech": 6,
-            "teil": 0,
-            "haltung": "sessel-spricht",
-            "blick": 90,
-            "weg": [
-              [
-                0.3,
-                7.75
-              ],
-              [
-                -0.45,
-                8.05
-              ]
-            ],
-            "fokus": {
-              "x": -0.6,
-              "d": 4.3
-            },
-            "mit": [
-              {
-                "mensch": "finn",
-                "gespraech": 6,
-                "teil": 1,
-                "haltung": "sitzt-sessel",
-                "platz": [
-                  2.4,
-                  7.1
-                ],
-                "blick": -90,
-                "tasche": false,
-                "weg": [
-                  [
-                    2.4,
-                    6.2
-                  ],
-                  [
-                    0.4,
-                    6.3
-                  ],
-                  [
-                    -0.3,
-                    7.5
-                  ],
-                  [
-                    -0.6,
-                    8.1
-                  ]
-                ],
-                "sessel": true
-              },
-              {
-                "mensch": "tara",
-                "haltung": "kamera",
-                "platz": [
-                  3.05,
-                  7.92
-                ],
-                "blick": -105,
-                "tasche": false,
-                "weg": [
-                  [
-                    2.8,
-                    8.3
-                  ],
-                  [
-                    0.5,
-                    8.2
-                  ],
-                  [
-                    -0.35,
-                    8.05
-                  ]
-                ]
-              }
-            ],
-            "schild": [
-              0.85,
-              0.3
-            ],
-            "sessel": true
-          },
-          "platz": [
-            0.65,
-            7.1
-          ]
-        },
-        {
-          "id": "positionierung",
-          "name": "Positionierung",
-          "angebot": "positionierung",
-          "stufen": true,
-          "figur": {
-            "mensch": "jonas",
-            "haltung": "schreibt",
-            "blick": 15,
-            "weg": [
-              [
-                -2.2,
-                8.0
-              ],
-              [
-                -1.8,
-                8.3
-              ]
-            ],
-            "fokus": {
-              "x": 0.9,
-              "d": 4.2
-            },
-            "schild": [
-              0,
-              0.57
-            ]
-          },
-          "platz": [
-            -2.65,
-            7.65
-          ]
-        }
-      ],
-      "plan": {
-        "tuer": [
-          -1.5,
-          -0.6
-        ]
-      },
-      "link": {
-        "text": "Mehr zu PR & Kommunikation",
-        "ziel": "pr"
+        "text": "Innovations-Check starten",
+        "ziel": "innovations-check"
       }
     },
     {
@@ -826,7 +835,7 @@
         "nr": "Dach",
         "kurz": "Dach"
       },
-      "name": "Die Bühne",
+      "name": "Community",
       "nutzen": "Fokus Abend",
       "satz": "Ganz oben: der Fokus Abend. Jeden Monat 30 bis 40 Menschen, die Neues umsetzen. Kein Verkaufsvortrag, keine Teilnehmerlisten.",
       "kennzeichen": "Erster Fokus Abend im Januar 2027 · 30 bis 40 Plätze · auf Einladung",
@@ -881,6 +890,10 @@
       "link": {
         "text": "Mehr zum Fokus Abend",
         "ziel": "events"
+      },
+      "newsletter": {
+        "titel": "Bescheid geben per E-Mail",
+        "frage": "Sag uns, ob wir dir Bescheid geben sollen, wenn es losgeht."
       }
     }
   ]

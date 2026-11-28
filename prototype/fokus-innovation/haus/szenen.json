@@ -1,5 +1,6 @@
 {
-  "_hinweis": "Die Fahrt in 10 Szenen, in der Reihenfolge der Fahrt. Hier steht nur der ABLAUF: welche Szene, welche Art, wo die Zeichnung steht. Was in einem Raum zu sehen und zu wählen ist (Name, Sätze, Leistungen, Preise), steht in raeume.json. art: eingang | problem | empfang | raum | tuer | finale. raum (nur bei art raum): Kennung aus raeume.json. bild: was die Zeichnung zeigt. p = Stelle der Zeitachse in haus.js (je Etage: 0.27 + Nummer der Etage × 0.077 + 0.0531 = im Raum; + 0.0308 bis + 0.066 = vor dem Raum, der Aufzug ist da), pz = Stelle für Kern und Licht (sonst p), pab = Stelle, von der aus die Fahrt zur nächsten Szene beginnt (nur vor der geschlossenen Tür: p = der Aufzug ist gerade angekommen, pab = Ende der Etage; das Bild ist an beiden Stellen dasselbe, die Fahrt läuft so ohne Stillstand weiter), ue = Übergang zu dieser Szene (fahrt = der Aufzug fährt, blende = die Kamera fliegt hin), kam = eigene Lage der Kamera, zone = Blickrichtung im Raum, fz/dx/dy (am Handy fzn/dxn/dyn) = näher heran und seitlich versetzt, solange die Kamera vor dem Haus steht. alt: frühere Kennungen dieser Szene (alte Adressen ?szene=… führen hierher). bild.tz = Tageszeit der Szene von 0 (Vormittag) bis 1 (Nacht): 0.34 Mittag, 0.6 goldene Stunde, 0.8 Sonnenuntergang, 0.9 Dämmerung; zwischen den Szenen wird überblendet, auf dem Dach läuft danach die Dämmerung von selbst.",
+  "_hinweis": "Die Fahrt in 8 Szenen, in der Reihenfolge der Fahrt. Hier steht nur der ABLAUF: welche Szene, welche Art, wo die Zeichnung steht. Was in einem Raum zu sehen und zu wählen ist (Name, Sätze, Leistungen), steht in raeume.json. art: eingang | problem | empfang | raum | finale (tuer = Halt vor einer geschlossenen Tür, gibt es seit dem 28.11. nicht mehr im Haus, der Bau kennt die Art noch). raum (nur bei art raum): Kennung aus raeume.json. bild: was die Zeichnung zeigt. p = Stelle der Zeitachse in haus.js (je Halt: 0.27 + Nummer des Halts × 0.1078 + 0.07434 = im Raum, das Dach + 0.07756; Halte: 0 Empfang, 1 bis 3 die Etagen, 4 das Dach; + 0.0431 bis + 0.0924 = vor dem Raum, der Aufzug ist da), pz = Stelle für Kern und Licht (sonst p), pab = Stelle, von der aus die Fahrt zur nächsten Szene beginnt (nur vor der geschlossenen Tür: p = der Aufzug ist gerade angekommen, pab = Ende der Etage; das Bild ist an beiden Stellen dasselbe, die Fahrt läuft so ohne Stillstand weiter), ue = Übergang zu dieser Szene (fahrt = der Aufzug fährt, blende = die Kamera fliegt hin), kam = eigene Lage der Kamera, zone = Blickrichtung im Raum, fz/dx/dy (am Handy fzn/dxn/dyn) = näher heran und seitlich versetzt, solange die Kamera vor dem Haus steht. alt: frühere Kennungen dieser Szene (alte Adressen ?szene=… führen hierher). bild.tz = Tageszeit der Szene von 0 (Vormittag) bis 1 (Nacht): 0.34 Mittag, 0.6 goldene Stunde, 0.8 Sonnenuntergang, 0.9 Dämmerung; zwischen den Szenen wird überblendet, auf dem Dach läuft danach die Dämmerung von selbst. begleiter (ganz oben): true | false = der Agent, der die Fahrt begleitet, an oder aus (zum Vergleichen: ?begleiter=0). bild.beg = sein Platz in dieser Szene am Rechner: { x, y } = Mitte in Anteilen der Bühne (0 links bzw. oben, 1 rechts bzw. unten), gr = seine Höhe als Anteil der Bühnenhöhe, schau = [x, y] wohin er ohne Maus schaut (−1 … 1), wink: true = er winkt hier öfter. bild.begn = dasselbe am Handy; fehlt der Platz, ist er in dieser Szene nicht zu sehen.",
+  "begleiter": true,
   "szenen": [
     {
       "id": "eingang",
@@ -9,14 +10,24 @@
       "hinweis": "Steig ein, wir zeigen dir das Haus",
       "bild": {
         "p": 0.03,
-        "tz": 0.05
+        "tz": 0.05,
+        "beg": {
+          "x": 0.58,
+          "y": 0.57,
+          "gr": 0.2
+        },
+        "begn": {
+          "x": 0.78,
+          "y": 0.56,
+          "gr": 0.13
+        }
       }
     },
     {
       "id": "problem",
       "art": "problem",
       "links": "Die besten Ideen scheitern nicht an der Innovation, sondern daran, ihre Zielgruppe nicht zu erreichen und nicht im richtigen Licht zu stehen.",
-      "rechts": "MAKE Innovation bringt die Lösungen dafür: MAKE Studios, MAKE Revenue, MAKE Innovation, PR & Kommunikation und die Bühne.",
+      "rechts": "Die Lösungen dafür liegen in diesem Haus: MAKE Studios, MAKE Revenue, MAKE Innovation und die Community.",
       "bild": {
         "p": 0.25,
         "kam": {
@@ -26,7 +37,12 @@
           "cy": 0.62
         },
         "ue": "blende",
-        "tz": 0.1
+        "tz": 0.1,
+        "beg": {
+          "x": 0.9,
+          "y": 0.8,
+          "gr": 0.13
+        }
       }
     },
     {
@@ -65,21 +81,42 @@
         }
       ],
       "bild": {
-        "p": 0.3231,
+        "p": 0.34434,
         "zone": 1,
         "cyn": 0.37,
         "ue": "blende",
-        "tz": 0.18
+        "tz": 0.18,
+        "beg": {
+          "x": 0.47,
+          "y": 0.25,
+          "gr": 0.11,
+          "schau": [
+            0.4,
+            1
+          ]
+        }
       }
     },
     {
       "id": "e1",
       "art": "raum",
       "raum": "studios",
+      "alt": [
+        "e4"
+      ],
       "bild": {
-        "p": 0.40013,
+        "p": 0.45214,
         "cyn": 0.27,
-        "tz": 0.3
+        "tz": 0.34,
+        "beg": {
+          "x": 0.47,
+          "y": 0.25,
+          "gr": 0.11,
+          "schau": [
+            0.8,
+            0.6
+          ]
+        }
       }
     },
     {
@@ -87,9 +124,18 @@
       "art": "raum",
       "raum": "revenue",
       "bild": {
-        "p": 0.47713,
+        "p": 0.55994,
         "cyn": 0.27,
-        "tz": 0.4
+        "tz": 0.47,
+        "beg": {
+          "x": 0.47,
+          "y": 0.25,
+          "gr": 0.11,
+          "schau": [
+            0.8,
+            0.6
+          ]
+        }
       }
     },
     {
@@ -101,59 +147,53 @@
         "e3b"
       ],
       "bild": {
-        "p": 0.55413,
+        "p": 0.66774,
         "cyn": 0.27,
-        "tz": 0.52
-      }
-    },
-    {
-      "id": "e4",
-      "art": "raum",
-      "raum": "pr",
-      "bild": {
-        "p": 0.63113,
-        "cyn": 0.27,
-        "tz": 0.64
-      }
-    },
-    {
-      "id": "e5",
-      "art": "tuer",
-      "alt": [
-        "e5a",
-        "e5b"
-      ],
-      "etage": {
-        "nr": "Etage 5",
-        "kurz": "5",
-        "name": "Podcast „Fokus Innovation“",
-        "tag": "Eröffnet bald"
-      },
-      "satz": "Unser Podcast über Innovation: besondere Persönlichkeiten, von Unternehmern bis Spitzensportlern, die durch neues Denken vorangekommen sind.",
-      "frage": "Sag uns, ob wir dir Bescheid geben sollen, wenn es losgeht.",
-      "newsletter": true,
-      "bild": {
-        "p": 0.6843,
-        "fz": 1.3,
-        "dx": 1.2,
-        "fzn": 1.68,
-        "dxn": 2.2,
-        "cyn": 0.3,
-        "dyn": 0.8,
-        "pab": 0.732,
-        "tz": 0.74
+        "tz": 0.55,
+        "beg": {
+          "x": 0.47,
+          "y": 0.25,
+          "gr": 0.11,
+          "schau": [
+            0.8,
+            0.5
+          ]
+        },
+        "begn": {
+          "x": 0.5,
+          "y": 0.5,
+          "gr": 0.09,
+          "schau": [
+            0,
+            -0.6
+          ]
+        }
       }
     },
     {
       "id": "dach",
       "art": "raum",
       "raum": "buehne",
+      "alt": [
+        "e5",
+        "e5a",
+        "e5b"
+      ],
       "bild": {
-        "p": 0.7874,
+        "p": 0.77876,
         "dz": 4.4,
         "cyd": 0.26,
         "fzd": 1.8,
-        "tz": 0.8
+        "tz": 0.8,
+        "beg": {
+          "x": 0.47,
+          "y": 0.22,
+          "gr": 0.11,
+          "schau": [
+            0.6,
+            -1
+          ]
+        }
       }
     },
     {
@@ -172,7 +212,19 @@
       "bild": {
         "p": 0.93,
         "ue": "blende",
-        "tz": 1
+        "tz": 1,
+        "beg": {
+          "x": 0.365,
+          "y": 0.8,
+          "gr": 0.13,
+          "wink": true
+        },
+        "begn": {
+          "x": 0.82,
+          "y": 0.2,
+          "gr": 0.11,
+          "wink": true
+        }
       }
     }
   ]

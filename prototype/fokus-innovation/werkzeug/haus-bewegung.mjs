@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* Bewegung der Menschen messen und in Zeitlupe ansehen („Das Haus“). Ein Chrome ohne Fenster, 1440 × 900, Gerätepixel 1,5, Zwischenspeicher aus.
    Vorher: GRENZE egal · node werkzeug/csp-server.mjs 3447     Aufruf: node werkzeug/haus-bewegung.mjs <zielordner> <profilordner> <name> <fall>
-   Fälle (szene = e1 … e4, dach; raum = studios | revenue | innovation | pr; n = der wievielte Mensch der Leistung, ab 0):
+   Fälle (szene = e1 … e3, dach; raum = studios | revenue | innovation; n = der wievielte Mensch der Leistung, ab 0):
      geht:<szene>:<raum>:<leistung>:<n>      die Leistung geht und kommt zurück: Zahlen (Standfuß, Ruck, Drehen, Übergänge, Skriptzeit) und vier Streifen (Aufstehen, Gehen, Ankommen, Hinsetzen)
      steht:<szene>:<raum>:<leistung>:<n>[:sek] der Mensch bleibt am Platz (12 s): Zahlen (Zittern, Anteil ohne Bewegung) und zwei Streifen (jedes 6. Bild über die ganze Zeit · 3 s am Stück ab der ersten Bewegung)
      seite:<abfrage>:<x>,<y>,<b>,<h>:<bilder>:<jedes>   ein fester Ausschnitt der Seite (CSS-Pixel) als Streifen aus echten Bildschirmfotos, z. B. Passanten auf der Straße
