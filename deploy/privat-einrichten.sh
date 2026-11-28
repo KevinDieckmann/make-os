@@ -92,6 +92,13 @@ else
   chmod 600 "$ENV_PRIVAT.tmp" && mv "$ENV_PRIVAT.tmp" "$ENV_PRIVAT" && echo "  neu: .env.privat (MAKE_OS_KEY, SESSION_SECRET, MAKE_OS_BRUECKE_KEY je 64 Zeichen)"
 fi
 chmod 600 "$ENV_PRIVAT"
+# Landingpage /willkommen (28.11., lib/instanz/landing.ts): an, Impressum der Instanz. Nur ergänzen, nie eine vorhandene Zeile ändern.
+LANDING_IMPRESSUM="https://makeinnovation.de/impressum.html"
+for zeile in "MAKE_OS_LANDING=an" "MAKE_OS_IMPRESSUM_URL=$LANDING_IMPRESSUM"; do
+  name="${zeile%%=*}"
+  if grep -q "^$name=" "$ENV_PRIVAT"; then echo "  .env.privat: $name da (bleibt)"
+  else { [ -n "$(tail -c1 "$ENV_PRIVAT")" ] && echo; printf '%s\n' "$zeile"; } >> "$ENV_PRIVAT"; echo "  .env.privat: $name ergänzt"; fi
+done
 PKEY=$(env_wert MAKE_OS_KEY "$ENV_PRIVAT"); BKEY=$(env_wert MAKE_OS_BRUECKE_KEY "$ENV_PRIVAT")
 [ ${#PKEY} -ge 32 ] || abbruch ".env.privat: MAKE_OS_KEY fehlt oder ist kürzer als 32 Zeichen"
 [ ${#BKEY} -ge 32 ] || abbruch ".env.privat: MAKE_OS_BRUECKE_KEY fehlt oder ist kürzer als 32 Zeichen"
