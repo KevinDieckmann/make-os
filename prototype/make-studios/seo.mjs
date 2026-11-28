@@ -40,11 +40,11 @@ const preisRhythmus = (k) => { const e = preisEintrag(k); return 'netto' + (e.rh
 const preisText = (k, form = 'voll') => (k === 'stand' ? 'Stand ' + PREISE.standText : form === 'ab' ? preisAb(k) : form === 'rhythmus' ? preisRhythmus(k) : preisAb(k) + ' ' + preisRhythmus(k));
 const preisAngebot = (k, name) => { const e = preisEintrag(k); return { '@type': 'Offer', name: name || e.kurzname, description: preisAb(k).replace(NBSP, ' ') + ' ' + preisRhythmus(k), priceCurrency: 'EUR', priceSpecification: { '@type': 'PriceSpecification', minPrice: e.betrag, priceCurrency: 'EUR', valueAddedTaxIncluded: false }, seller: { '@id': BASIS + '/#organisation' } }; };
 const HEUTE = new Date().toISOString().slice(0, 10);
-const STANDARDSATZ = 'MAKE Studios ist eine Marke von MAKE Innovation aus Berlin für Google-Profil, Foto, Video, Social Media und Websites.';
+const STANDARDSATZ = 'MAKE Studios ist eine Marke von MAKE Innovation aus Berlin: sichtbar werden mit Social Media und Video, Websites sowie PR und Auftritten, KI-gestützt.';
 // Standardsätze der beiden anderen Marken: wörtlich gleich auf allen drei Seiten, aber nur in llms.txt und JSON-LD.
 // Im sichtbaren Text steht die Zugehörigkeit genau einmal: in der Fußzeile (Schreibregeln 12.11., Abschnitt 2).
 const SATZ_REVENUE = 'MAKE Revenue ist eine Marke von MAKE Innovation aus Berlin für Vertrieb mit System, Vertrieb auf Zeit sowie Netzwerken und Events.';
-const SATZ_DACH = 'MAKE Innovation aus Berlin führt KI, bessere Abläufe und eigene Software in Unternehmen ein. Zu MAKE Innovation gehören die Marken MAKE Studios und MAKE Revenue.';
+const SATZ_DACH = 'MAKE Innovation aus Berlin baut KI-Agenten und setzt individuelle Projekte um. Zu MAKE Innovation gehören die Marken MAKE Studios (sichtbar werden) und MAKE Revenue (planbar verkaufen).';
 const VORSCHAUBILD = '/bild/og-start.png';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -140,10 +140,14 @@ const pakete = Array.from(socialTeil.matchAll(/<li><span>[^<]*<\/span><h3>([\s\S
 const paketHinweis = text((/<p class="social-hinweis">([\s\S]*?)<\/p>/.exec(socialTeil) || [])[1] || '');
 const ablauf = Array.from(((/<section[^>]*\bid="ablauf"[\s\S]*?<\/section>/.exec(start) || [''])[0]).matchAll(/<li><span>[^<]*<\/span><h3>([\s\S]*?)<\/h3>([\s\S]*?)<\/li>/g)).map((m) => [text(m[1]), text(m[2].replace(/<\/p>/g, '. ').replace(/\.\s*\./g, '.'))]);
 const formate = Array.from(start.matchAll(/<h4 class="format-name">([\s\S]*?)<\/h4>\s*<p>([\s\S]*?)<\/p>\s*<p class="format-frist">([\s\S]*?)<\/p>/g)).map((m) => [text(m[1]), text(m[2]), text(m[3])]);
+// PR & Auftritte: drei Karten (Positionierung, Pressearbeit, Auftritte) und der Hinweis zu Veröffentlichungen stehen sichtbar im Abschnitt #pr
+const prTeil = (/<section\b[^>]*\bid="pr-angebot"[\s\S]*?<\/section>/.exec(start) || [''])[0];
+const prKarten = Array.from(prTeil.matchAll(/<article class="pr-karte">[\s\S]*?<h3>([\s\S]*?)<\/h3>\s*<p>([\s\S]*?)<\/p>/g)).map((m) => [text(m[1]), text(m[2])]);
+const prGrenze = text((/<p class="pr-grenze">([\s\S]*?)<\/p>/.exec(prTeil) || [])[1] || '');
 const PFAD_SOCIAL_PREISE = '/sichtbarkeit/social-media/';
-const ART = { 'Website': 'Webdesign', 'Sichtbarkeit bei Google': 'Google-Unternehmensprofil und lokale Sichtbarkeit', 'Video & Foto': 'Videoproduktion und Unternehmensfotografie', 'Social Media': 'Betreuung von Social-Media-Kanälen' };
+const ART = { 'Websites': 'Webdesign', 'Sichtbarkeit bei Google': 'Google-Unternehmensprofil und lokale Sichtbarkeit', 'Social Media & Video': 'Betreuung von Social-Media-Kanälen und Videoproduktion', 'PR & Auftritte': 'Pressearbeit und Positionierung' };
 // Wo die Leistung auf der Startseite ausführlich steht
-const ANKER = { 'Website': '#websites', 'Video & Foto': '#video', 'Social Media': '#social' };
+const ANKER = { 'Websites': '#websites', 'Social Media & Video': '#social-video', 'PR & Auftritte': '#pr', 'Sichtbarkeit bei Google': '#leistungen' };
 const ankerVon = (name) => BASIS + '/' + (ANKER[name] || '#leistungen');
 const f = seo.firma || {};
 // Angaben, die in seo.json noch als {{…}} stehen, fehlen in den Daten für Suchmaschinen ganz (statt als Platzhalter zu erscheinen).
@@ -151,7 +155,7 @@ const echt = (w) => (w && !PLATZHALTER.test(w) ? w : undefined);
 const organisation = { '@type': 'Organization', '@id': ORG_ID, name: 'MAKE Studios', url: BASIS + '/', description: STANDARDSATZ,
   logo: { '@type': 'ImageObject', url: BASIS + '/bild/logo.png', width: 512, height: 512 }, email: f.email, telephone: echt(f.telefon),
   address: { '@type': 'PostalAddress', streetAddress: echt(f.strasse), postalCode: echt(f.plz), addressLocality: echt(f.ort), addressRegion: echt(f.region), addressCountry: 'DE' },
-  areaServed: { '@type': 'City', name: 'Berlin' }, knowsAbout: ['Sichtbarkeit für Unternehmen', 'Webdesign', 'Website erstellen lassen', 'Google-Unternehmensprofil', 'Videoproduktion', 'Erklärvideos', 'Imagefilm', 'Reels', 'Unternehmensfotografie', 'Social Media Betreuung'],
+  areaServed: { '@type': 'City', name: 'Berlin' }, knowsAbout: ['Sichtbarkeit für Unternehmen', 'Webdesign', 'Website erstellen lassen', 'Google-Unternehmensprofil', 'Videoproduktion', 'Erklärvideos', 'Imagefilm', 'Reels', 'Unternehmensfotografie', 'Social Media Betreuung', 'Pressearbeit', 'Positionierung'],
   brand: { '@type': 'Brand', '@id': BASIS + '/#marke', name: 'MAKE Studios' },
   ...(f.email ? { contactPoint: { '@type': 'ContactPoint', contactType: 'customer service', email: f.email, availableLanguage: 'de', url: BASIS + '/#erstgespraech' } } : {}),
   parentOrganization: { '@type': 'Organization', '@id': FAMILIE.innovation + '/#organisation', name: 'MAKE Innovation', description: SATZ_DACH, url: FAMILIE.innovation + '/' } };
@@ -161,10 +165,11 @@ const graphStart = [organisation,
   webseite('/', titelStart, beschrStart),
   ...leistungen.map(([name, beschr], i) => ({ '@type': 'Service', '@id': BASIS + '/#leistung-' + (i + 1), name: name + ' für Betriebe und Dienstleister', serviceType: ART[name] || name, description: beschr,
     provider: { '@id': ORG_ID }, areaServed: { '@type': 'City', name: 'Berlin' }, audience: { '@type': 'BusinessAudience', audienceType: 'Lokale Betriebe und Dienstleister' }, url: ankerVon(name),
-    ...(name === 'Social Media' && pakete.length ? { hasOfferCatalog: { '@type': 'OfferCatalog', name: 'Social Media in drei Paketen', description: paketHinweis || undefined,
+    ...(name === 'Social Media & Video' && pakete.length ? { hasOfferCatalog: { '@type': 'OfferCatalog', name: 'Social Media in drei Paketen', description: paketHinweis || undefined,
       itemListElement: pakete.map(([n, b], j) => ({ ...preisAngebot('social-' + 'sml'[j], n), itemOffered: { '@type': 'Service', name: n, description: b } })) } } : {}),
-    ...(name === 'Website' ? { offers: preisAngebot('website', 'Website ab Homepage Landing') } : {}),
-    ...(name === 'Video & Foto' ? { offers: ['erklaervideo', 'videostory', 'video-serie'].map((k) => preisAngebot(k)) } : {}) })),
+    ...(name === 'Websites' ? { offers: preisAngebot('website', 'Website ab Homepage Landing') } : {}),
+    ...(name === 'Social Media & Video' ? { offers: ['erklaervideo', 'videostory', 'video-serie'].map((k) => preisAngebot(k)) } : {}),
+    ...(name === 'PR & Auftritte' ? { offers: ['pr', 'positionierung-s', 'positionierung-m', 'positionierung-l'].map((k) => preisAngebot(k)) } : {}) })),
   { '@type': 'Service', '@id': BASIS + '/#leistung-check', name: 'Schnelltest Sichtbarkeit', serviceType: 'Analyse der Online-Sichtbarkeit', description: checkText, provider: { '@id': ORG_ID }, areaServed: { '@type': 'City', name: 'Berlin' }, url: BASIS + '/#check' },
   ...videosStart,
   { '@type': 'FAQPage', '@id': BASIS + '/#fragen', inLanguage: 'de-DE', mainEntity: fragen.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) }];
@@ -325,10 +330,11 @@ const fertigeSeiten = seiten.filter((s) => !s.offen);
 const FUER_WEN = 'Betriebe und Dienstleister in Berlin, die online gefunden werden wollen, in drei Gruppen: Bau und Handwerk, innovative Produkte (zum Beispiel Robotik, Drohnen, Energiespeicher) sowie Agenturen und Coaches, dazu zählen Kanzleien und Berater.';
 const ohneNbsp = (s) => s.replace(/\u00a0/g, ' ');
 const PREIS_ZEILE = ohneNbsp(PREISE.hinweis + ', ' + PREISE.standText + '. Website: ' + preisText('website') + '. Erklärvideo: ' + preisText('erklaervideo') + '. Videostory: ' + preisText('videostory') + '. Video-Serie: ' + preisText('video-serie')
-  + '. Social Media S: ' + preisText('social-s') + '. Social Media M: ' + preisText('social-m') + '. Social Media L: ' + preisText('social-l') + '. Für Google-Profil und Fotos steht hier kein Preis; er wird im Erstgespräch genannt. Nach dem Erstgespräch gibt es einen Festpreis, schriftlich und vor Beginn. Alle Preise: Websites ' + FAMILIE.innovation + '/sichtbarkeit/homepages/, Videos ' + FAMILIE.innovation + '/sichtbarkeit/videos/, Social Media ' + FAMILIE.innovation + PFAD_SOCIAL_PREISE + '.');
-const llmsKopf = '# MAKE Studios\n\n> ' + STANDARDSATZ + '\n\nMAKE Studios sitzt in Berlin und macht Unternehmen auf allen Ebenen sichtbar: Google-Profil, Foto, Video, Reels, Social Media und Website, KI-gestützt und aus einer Hand. Social Media gibt es ' + preisText('social-s', 'ab') + ' im Monat, Videos ' + preisText('erklaervideo', 'ab') + ', Websites ' + preisText('website', 'ab') + ', jeweils netto. Aus jedem Anlass, vom Drehtag bis zur Messe, entstehen Fotos, Videos, Reels und Beiträge für Wochen. Wer eine Website erstellen lassen, Reels oder Videos drehen lassen oder Social Media betreuen lassen will, bekommt alles aus einer Hand oder einzeln. Sichtbar werden mit MAKE Studios, planbar verkaufen mit MAKE Revenue.\n\n## Für wen\n' + FUER_WEN + '\n\n## Leistungen\n'
+  + '. Social Media S: ' + preisText('social-s') + '. Social Media M: ' + preisText('social-m') + '. Social Media L: ' + preisText('social-l') + '. PR: ' + preisText('pr') + '. Positionierung S: ' + preisText('positionierung-s') + ', M: ' + preisText('positionierung-m') + ', L: ' + preisText('positionierung-l') + '. Für Google-Profil und Fotos steht hier kein Preis; er wird im Erstgespräch genannt. Nach dem Erstgespräch gibt es einen Festpreis, schriftlich und vor Beginn. Alle Preise: Websites ' + FAMILIE.innovation + '/sichtbarkeit/homepages/, Videos ' + FAMILIE.innovation + '/sichtbarkeit/videos/, Social Media ' + FAMILIE.innovation + PFAD_SOCIAL_PREISE + '.');
+const llmsKopf = '# MAKE Studios\n\n> ' + STANDARDSATZ + '\n\nMAKE Studios sitzt in Berlin und macht Unternehmen auf allen Ebenen sichtbar, geordnet in drei Themen: Social Media und Video (Reels, Betreuung in drei Paketen, Videos mit und ohne Kamera), Websites sowie PR und Auftritte (Pressearbeit, Fachbeiträge, Bühnen, Positionierung). Dazu gehört das Google-Profil als Grundlage. KI-gestützt und aus einer Hand. Social Media gibt es ' + preisText('social-s', 'ab') + ' im Monat, Videos ' + preisText('erklaervideo', 'ab') + ', Websites ' + preisText('website', 'ab') + ', jeweils netto. Aus jedem Anlass, vom Drehtag bis zur Messe, entstehen Fotos, Videos, Reels und Beiträge für Wochen. Wer eine Website erstellen lassen, Reels oder Videos drehen lassen oder Social Media betreuen lassen will, bekommt alles aus einer Hand oder einzeln. Sichtbar werden mit MAKE Studios, planbar verkaufen mit MAKE Revenue.\n\n## Für wen\n' + FUER_WEN + '\n\n## Leistungen\n'
   + leistungen.map(([n, b]) => '- [' + n + '](' + ankerVon(n) + '): ' + b).join('\n') + '\n- [Schnelltest Sichtbarkeit](' + BASIS + '/#check): ' + checkText
   + '\n\n## Video\n' + formate.map(([n, b, fr]) => '- ' + n + ': ' + b + ' (' + fr + ')').join('\n')
+  + '\n\n## PR & Auftritte\n' + prKarten.map(([n, b]) => '- ' + n + ': ' + b).join('\n') + '\n- ' + prGrenze
   + '\n\n## Social Media in drei Paketen\n' + pakete.map(([n, b]) => '- ' + n + ': ' + b).join('\n') + '\n- Für alle drei Pakete: ' + paketHinweis
   + '\n- [Preise für Social Media](' + FAMILIE.innovation + PFAD_SOCIAL_PREISE + ')\n\n## Preise\n' + PREIS_ZEILE
   + '\n\n## Ablauf in sechs Schritten\n' + ablauf.map(([n, b], i) => (i + 1) + '. ' + n + ': ' + b).join('\n');
@@ -413,10 +419,11 @@ for (const d of dateien) {
   if (leistungen.length !== 4) melde(true, 'index.html: nicht genau vier Leistungen gefunden (' + leistungen.length + ')');
   for (const [n] of leistungen) if (!ART[n]) melde(true, 'index.html: Leistung ohne Art in den Daten: ' + n);
   // Social Media: genau drei Pakete mit Hinweis und Verweis auf das Preisblatt; „auf Anfrage“ steht dort nicht mehr (Entscheidung 18.11.)
+  if (prKarten.length !== 3 || !prGrenze) melde(true, 'index.html: PR & Auftritte: drei Karten und der Hinweis zu Veröffentlichungen (pr-grenze) fehlen im Abschnitt #pr');
   if (pakete.length !== 3) melde(true, 'index.html: nicht genau drei Social-Media-Pakete im Abschnitt #social gefunden (' + pakete.length + ')');
   if (!paketHinweis) melde(true, 'index.html: Hinweis zu Laufzeit und Anzeigen (social-hinweis) fehlt im Abschnitt #social');
   if (!socialTeil.includes('data-pfad="' + PFAD_SOCIAL_PREISE + '"')) melde(true, 'index.html: Verweis auf die Preise für Social Media fehlt im Abschnitt #social');
-  const sozial = [text(socialTeil)].concat(leistungen.filter(([n]) => n === 'Social Media').map(([, b]) => b), fragen.filter(([q, a]) => /Social Media|sozialen Medien/.test(q + ' ' + a)).map(([, a]) => a), [beschrStart]);
+  const sozial = [text(socialTeil)].concat(leistungen.filter(([n]) => n === 'Social Media & Video').map(([, b]) => b), fragen.filter(([q, a]) => /Social Media|sozialen Medien/.test(q + ' ' + a)).map(([, a]) => a), [beschrStart]);
   if (sozial.some((t) => /auf Anfrage/i.test(t))) melde(true, 'index.html: Social Media steht noch „auf Anfrage“ (es gibt drei feste Pakete)');
   // Standardsätze: wörtlich in den Daten für Suchmaschinen (JSON-LD) und in llms.txt. Sichtbar steht die Zugehörigkeit nur in der Fußzeile.
   const ld = (/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html) || [])[1] || '', llms = gibts('llms.txt') ? lies('llms.txt') : '';

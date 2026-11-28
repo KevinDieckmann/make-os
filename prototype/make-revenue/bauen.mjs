@@ -37,8 +37,8 @@ const cta = (W, { thema = '', gross = true, mikro = true, href = '' } = {}) => `
 // Ein Satz je Marke, wörtlich gleich auf allen drei Seiten (SEO-GEO-VORGABEN 3.3).
 const SATZ = {
   revenue: 'MAKE Revenue ist eine Marke von MAKE Innovation aus Berlin für Vertrieb mit System, Vertrieb auf Zeit sowie Netzwerken und Events.',
-  studios: 'MAKE Studios ist eine Marke von MAKE Innovation aus Berlin für Google-Profil, Foto, Video, Social Media und Websites.',
-  innovation: 'MAKE Innovation aus Berlin führt KI, bessere Abläufe und eigene Software in Unternehmen ein. Zu MAKE Innovation gehören die Marken MAKE Studios und MAKE Revenue.',
+  studios: 'MAKE Studios ist eine Marke von MAKE Innovation aus Berlin: sichtbar werden mit Social Media und Video, Websites sowie PR und Auftritten, KI-gestützt.',
+  innovation: 'MAKE Innovation aus Berlin baut KI-Agenten und setzt individuelle Projekte um. Zu MAKE Innovation gehören die Marken MAKE Studios (sichtbar werden) und MAKE Revenue (planbar verkaufen).',
 };
 
 const e = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -917,7 +917,7 @@ ${fr('teuer', 'zeitaufwand', 'berater', 'vertriebsleiter', 'bringtDas').map(([f,
 
 <section class="abschnitt abschnitt-eng" id="paar" aria-labelledby="paar-titel">
   <div class="w">
-    ${abKopf('Mit MAKE Studios', 'Sichtbar werden. Planbar <em>verkaufen.</em>', 'MAKE Revenue macht aus Aufmerksamkeit planbar Aufträge. Damit überhaupt Aufmerksamkeit entsteht, sorgt MAKE Studios für den Auftritt: Google-Profil, Foto, Video, Social Media und Website.', 'paar-titel')}
+    ${abKopf('Mit MAKE Studios', 'Sichtbar werden. Planbar <em>verkaufen.</em>', 'MAKE Revenue macht aus Aufmerksamkeit planbar Aufträge. Damit überhaupt Aufmerksamkeit entsteht, sorgt MAKE Studios für den Auftritt: Google-Profil, Foto, Video, Social Media, Website und PR.', 'paar-titel')}
     <p class="fragen-fuss">${fam('studios', 'Zu MAKE Studios', { klasse: 'link-pfeil link-aussen' })}</p>
   </div>
 </section>
@@ -973,7 +973,7 @@ ${fr('teuer', 'zeitaufwand', 'berater', 'vertriebsleiter', 'bringtDas').map(([f,
       <article class="karte karte-familie familie-innovation erscheint erscheint-2">
         <p class="familie-marke"><i class="familie-punkt" aria-hidden="true"></i><b>MAKE</b> <span>INNOVATION</span></p>
         <h3 class="karte-titel">Angebote und Protokolle kosten zu viel Zeit?</h3>
-        <p>Protokolle, Angebote und Nachfassen kann KI vorbereiten. MAKE Innovation führt KI, bessere Abläufe und eigene Software in Unternehmen ein.</p>
+        <p>Protokolle, Angebote und Nachfassen kann KI vorbereiten. MAKE Innovation baut dafür mit Ihnen KI-Agenten, zum Beispiel für das Nachfassen.</p>
         ${fam('innovation', 'KI und Abläufe bei MAKE Innovation', { klasse: 'link-pfeil link-aussen' })}
       </article>
     </div>

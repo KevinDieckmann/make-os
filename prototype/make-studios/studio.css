@@ -27,7 +27,7 @@
   --linie-hell: rgba(242, 237, 228, .16);
   --rand: clamp(16px, 5vw, 80px);
   --kopf-h: 72px;
-  --karte-b: clamp(230px, 22vw, 400px);
+  --karte-b: clamp(230px, 25vw, 420px);
   --karte-h: calc(var(--karte-b) * 1.36);
   --kurve: cubic-bezier(.2, .7, .1, 1);
   color-scheme: light;
@@ -1180,7 +1180,7 @@ html.menue-offen { overflow: hidden; }
   .ergebnis-text { bottom: 68px; }
   .ziel-titel { font-size: clamp(48px, min(8.2vw, 14vh), 150px); }
   /* Niedrige Fenster: Die Karten richten sich nach der Höhe, sonst rutschen sie in die Überschrift */
-  :root { --karte-b: min(clamp(230px, 22vw, 400px), calc((100vh - 300px) / 1.36)); }
+  :root { --karte-b: min(clamp(230px, 25vw, 420px), calc((100vh - 300px) / 1.36)); }
   .szenen-titel { font-size: clamp(26px, 5.4vh, 66px); }
   .karussell { top: 60%; }
 }
@@ -1479,4 +1479,107 @@ html.menue-offen { overflow: hidden; }
   .held-unter { max-width: none; margin-top: 12px; font-size: 18px; }
   .held-text { margin-top: 10px; max-width: none; font-size: 17px; }
   .held-aktionen { margin-top: 18px; }
+}
+
+/* ─── Drei Themen (Umbau 28.11.): Karten der Themen-Szene, Themenköpfe, PR & Auftritte ─── */
+/* Karte 2 (Websites): Fenster mit Beispielseite, davor ein kleines Handy */
+.karte-fenster { position: absolute; z-index: 1; left: 6%; right: 6%; top: calc(var(--karte-kopf) + 4px); }
+.karte-fenster .geraet-fenster { box-shadow: 0 0 0 1px rgba(242, 237, 228, .16), 0 30px 50px -20px rgba(0, 0, 0, .9); }
+.karte-fenster .geraet-leiste { height: 24px; padding: 0 9px; }
+.karte-fenster .geraet-leiste i { width: 6px; height: 6px; }
+.karte-fenster .geraet-leiste span { margin-left: 6px; padding: 3px 8px; font-size: 9px; }
+.karte-fenster-handy { position: absolute; right: -2%; top: 22%; width: 24%; }
+.karte-fenster-handy .geraet-handy { padding: 3px; border-radius: 12px; box-shadow: 0 0 0 1px rgba(242, 237, 228, .22), 0 24px 40px -14px rgba(0, 0, 0, .95); }
+.karte-fenster-handy .geraet-bild { aspect-ratio: 9 / 16; border-radius: 9px; }
+.karte-fenster-handy img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+/* Karte 3 (PR & Auftritte): gezeichnet, Farben nur aus der Seite */
+.karte-zeichnung { position: absolute; z-index: 1; left: 15%; top: calc(var(--karte-kopf) + 4px); width: 70%; height: auto; }
+.karte-zeichnung .kz-licht { fill: var(--papier); opacity: .07; }
+.karte-zeichnung .kz-papier { fill: var(--papier); }
+.karte-zeichnung .kz-bild { fill: var(--signal); }
+.karte-zeichnung .kz-sonne { fill: var(--papier); opacity: .9; }
+.karte-zeichnung .kz-berg { fill: var(--tinte); opacity: .38; }
+.karte-zeichnung .kz-balken { fill: var(--tinte); }
+.karte-zeichnung .kz-zeile { fill: var(--grau); opacity: .55; }
+.karte-zeichnung .kz-beitrag { filter: none; }
+.karte-zeichnung .kz-bogen { fill: none; stroke: var(--signal); stroke-width: 5; stroke-linecap: round; opacity: .85; }
+.karte-zeichnung .kz-mikro { fill: var(--papier); }
+.karte-zeichnung .kz-buegel { fill: none; stroke: var(--papier); stroke-width: 5; stroke-linecap: round; }
+.karte-zeichnung .kz-stange { fill: var(--papier); }
+.karte-zeichnung .kz-pult-flaeche { fill: var(--tinte); stroke: var(--papier); stroke-width: 3; stroke-linejoin: round; }
+.karte-zeichnung .kz-sockel { fill: var(--signal); }
+.karte-seite:has(.karte-fenster, .karte-zeichnung, .karte-reel) .karte-unten::before { inset: -64px -20px -20px; }
+/* Preiszeile am Fuß der Karte */
+.karte-preis { margin-top: 8px; font: 500 13px/1.3 "Mono", monospace; letter-spacing: .01em; color: rgba(242, 237, 228, .86); }
+.karte-preis span { color: var(--signal); font-weight: 600; white-space: nowrap; }
+.karte-preis + .karte-auf { margin-top: 12px; }
+@media (max-width: 640px) {
+  .karte-preis { display: none; }   /* Handy: Titel und Satz reichen, der Preis steht gleich im Themenbereich */
+  .karte-fenster { left: 6%; right: 6%; }
+}
+
+/* Themenkopf: eine orange Kapitelmarke vor jedem der drei Bereiche */
+.thema { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 28px clamp(24px, 4vw, 64px); align-items: end; padding: clamp(96px, 8vw, 120px) var(--rand) clamp(48px, 6vw, 92px); background: var(--signal); color: var(--tinte); scroll-margin-top: 0; }
+.thema .ueberzeile::before { background: var(--tinte); }
+.thema-titel { margin-top: 18px; font-size: clamp(46px, 7.4vw, 128px); line-height: .88; }
+.thema-titel em { color: var(--tinte); font-size: 1.04em; }
+.thema-text { margin-top: 22px; max-width: 46ch; font-size: clamp(18px, 1.4vw, 21px); line-height: 1.45; }
+.thema-liste { list-style: none; padding: 0; margin: 0; }
+.thema-liste li { padding: 12px 0; border-top: 1px solid rgba(13, 12, 11, .38); font-size: 17px; line-height: 1.4; font-weight: 500; }
+.thema-liste li::before { content: "+ "; font: 600 15px/1 "Mono", monospace; }
+.thema-preise { display: flex; flex-wrap: wrap; gap: 4px 22px; margin: 4px 0 22px; padding-top: 14px; border-top: 1px solid rgba(13, 12, 11, .38); font: 600 15px/1.4 "Mono", monospace; letter-spacing: .02em; }
+.thema-preise span { white-space: normal; }
+.thema-preise [data-preis] { white-space: nowrap; }
+.thema .knopf:hover { background: var(--papier); color: var(--tinte); }
+.thema .knopf:hover::after { background: var(--signal); }
+@media (max-width: 900px) { .thema { grid-template-columns: minmax(0, 1fr); align-items: start; } }
+.leistung:nth-child(4) { border-top-style: dashed; }
+.leistungen-kopf .abschnitt-titel { text-wrap: balance; }
+
+/* PR & Auftritte */
+.abschnitt-pr { background: var(--papier); }
+.pr-kopf { max-width: none; display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 20px clamp(24px, 4vw, 64px); align-items: end; }
+.pr-kopf .abschnitt-text { margin-top: 0; padding-bottom: 8px; }
+.pr-kopf .abschnitt-titel { text-wrap: balance; }
+@media (max-width: 900px) { .pr-kopf { grid-template-columns: minmax(0, 1fr); } }
+.pr-spalten { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(16px, 2vw, 28px); align-items: start; }
+.pr-karte { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: clamp(22px, 2.4vw, 34px); border-radius: 26px; background: var(--papier-2); box-shadow: inset 0 0 0 1px var(--linie); }
+.pr-nr { font: 500 12px/1.3 "Mono", monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--signal-text); }
+.pr-karte h3 { font-size: clamp(28px, 2.4vw, 40px); line-height: .95; }
+.pr-karte > p { max-width: 44ch; font-size: 17px; line-height: 1.5; color: var(--tinte-weich); }
+.pr-liste, .pr-stufen { align-self: stretch; list-style: none; padding: 0; margin: 4px 0 0; }
+.pr-liste li { padding: 11px 0; border-top: 1px solid var(--linie); font-size: 16px; line-height: 1.4; }
+.pr-liste li::before { content: "+ "; color: var(--signal-text); font-weight: 700; }
+.pr-stufen li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 4px 12px; padding: 13px 0; border-top: 1px solid var(--linie); font-size: 15px; line-height: 1.4; color: var(--tinte-weich); }
+.pr-stufen b { grid-row: span 2; display: grid; place-items: center; align-self: start; width: 34px; height: 34px; border-radius: 50%; background: var(--tinte); color: var(--papier); font: 600 14px/1 "Mono", monospace; }
+.pr-stufen em { font: 600 14px/1.3 "Mono", monospace; font-style: normal; color: var(--tinte); }
+.pr-stufen em span { white-space: nowrap; }
+.pr-unten { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(16px, 2vw, 28px); margin-top: clamp(16px, 2vw, 28px); }
+.pr-ablauf-kasten, .pr-preis-kasten { padding: clamp(22px, 2.6vw, 38px); border-radius: 26px; }
+.pr-ablauf-kasten { background: var(--tinte); color: var(--papier); }
+.pr-preis-kasten { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; background: var(--papier-3); }
+.pr-unterzeile { font: 500 12px/1.3 "Mono", monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--signal); }
+.pr-preis-kasten .pr-unterzeile { color: var(--signal-text); }
+.pr-ablauf { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 28px; }
+.pr-ablauf li { font-size: 16px; line-height: 1.45; color: rgba(242, 237, 228, .8); }
+.pr-ablauf li span { display: block; font: 500 12px/1 "Mono", monospace; letter-spacing: .12em; color: var(--signal); }
+.pr-ablauf li b { display: block; margin: 6px 0 4px; font: 700 20px/1.1 "Bricolage", system-ui, sans-serif; color: var(--papier); }
+.pr-preis { font: 700 clamp(22px, 2vw, 28px)/1.2 "Bricolage", system-ui, sans-serif; }
+.pr-preis [data-preis] { display: block; }
+.pr-preis-kasten p:not(.pr-preis) { max-width: 44ch; font-size: 16px; line-height: 1.5; color: var(--tinte-weich); }
+.pr-preis-kasten .knopf { margin-top: 6px; }
+@media (max-width: 1100px) { .pr-spalten { grid-template-columns: minmax(0, 1fr); } .pr-unten { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) { .pr-ablauf { grid-template-columns: minmax(0, 1fr); } }
+.karte-0 .karte-reel { width: 34%; top: calc(var(--karte-kopf) + 4px); }
+.karte-liste { font-size: 12.5px; line-height: 1.6; }
+@media (max-width: 640px) { :root { --karte-h: calc(var(--karte-b) * 1.5); } }   /* Handy: etwas höhere Karten, damit über dem Text noch Bild bleibt */
+@media (max-width: 640px) {
+  .karte-titel { font-size: 23px; }
+  .karte-0 .karte-reel { width: 29%; }
+  .karte-seite:has(.karte-fenster, .karte-zeichnung, .karte-reel) .karte-unten::before { inset: -30px -14px -14px; }
+}
+@media (min-width: 641px) and (max-width: 1024px) and (orientation: portrait) {
+  :root { --karte-b: min(40vw, 330px); --karte-h: calc(var(--karte-b) * 1.5); }
+  .karte-liste { display: none; }
+  .karte-seite:has(.karte-fenster, .karte-zeichnung, .karte-reel) .karte-unten::before { inset: -44px -20px -20px; }
 }

@@ -33,6 +33,23 @@ export const NEU_ART_NAME: Record<NeuArt, string> = { neu: 'Neu', besser: 'Besse
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
   {
+    id: 'u-2026-11-28',
+    datum: '2026-11-28',
+    titel: 'Website-Vorschau: drei Bereiche, klar geordnet',
+    kurz: 'Die Vorschau der Websites ist neu geordnet: sichtbar werden, planbar verkaufen und Agenten bauen, dazu die Gemeinschaft. Im Haus stehen keine Preise mehr. Alles bleibt hinter dem Kennwort.',
+    abschnitte: [
+      { art: 'neu', punkte: [
+        { text: 'Das Haus der Startseite hat jetzt drei Etagen und das Dach: Sichtbarkeit, Vertrieb, Agenten und Umsetzung, oben die Gemeinschaft. Ein kleiner gezeichneter Begleiter fliegt mit durch die Etagen.', bereich: 'business' },
+        { text: 'Es gibt eine eigene Seite zu Agenten: der Ablauf in sechs Schritten, zwei Wege (bauen lassen oder selbst bauen mit Begleitung) und drei Beispiele.', bereich: 'business' },
+        { text: 'Die Seite für Sichtbarkeit trennt gleich nach dem ersten Bild nach Thema: soziale Medien und Video, Websites, Presse und Auftritte.', bereich: 'business' },
+      ] },
+      { art: 'besser', punkte: [
+        { text: 'Im Haus stehen keine Preise mehr; die Auswahl führt direkt zum Erstgespräch. Auf den Seiten dahinter bleiben die Ab-Preise.', bereich: 'business' },
+        { text: 'Der Bereich zum Podcast ist aus der Vorschau herausgenommen.', bereich: 'business' },
+      ] },
+    ],
+  },
+  {
     id: 'u-2026-11-22',
     datum: '2026-11-22',
     titel: 'Website-Vorschau: das Haus mit Räumen und Menschen',

@@ -94,6 +94,42 @@
       "rhythmus": "im Monat",
       "mindestlaufzeit": "mindestens 3 Monate",
       "quelle": "social-media/L"
+    },
+    "pr": {
+      "angebot": "PR und Kommunikation",
+      "kurzname": "PR",
+      "betrag": 2990,
+      "ab": "ab 2.990 €",
+      "rhythmus": "im Monat",
+      "mindestlaufzeit": "Laufzeit 6 oder 12 Monate",
+      "quelle": "pr-kommunikation"
+    },
+    "positionierung-s": {
+      "angebot": "Positionierung S",
+      "kurzname": "Positionierung S",
+      "betrag": 1990,
+      "ab": "ab 1.990 €",
+      "rhythmus": "einmalig",
+      "mindestlaufzeit": null,
+      "quelle": "positionierung/S"
+    },
+    "positionierung-m": {
+      "angebot": "Positionierung M",
+      "kurzname": "Positionierung M",
+      "betrag": 2990,
+      "ab": "ab 2.990 €",
+      "rhythmus": "einmalig",
+      "mindestlaufzeit": null,
+      "quelle": "positionierung/M"
+    },
+    "positionierung-l": {
+      "angebot": "Positionierung L",
+      "kurzname": "Positionierung L",
+      "betrag": 4990,
+      "ab": "ab 4.990 €",
+      "rhythmus": "einmalig",
+      "mindestlaufzeit": null,
+      "quelle": "positionierung/L"
     }
   }
 }

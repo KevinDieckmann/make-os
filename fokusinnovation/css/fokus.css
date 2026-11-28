@@ -291,7 +291,7 @@ html.menue-offen { overflow: hidden; }
 .z-preis { font-weight: 600; color: var(--tinte); text-align: right; white-space: nowrap; }
 .zeilen .pfeil { width: 18px; height: 18px; align-self: center; color: var(--tinte-leise); transition: translate .35s var(--ease), color .2s ease; }
 .zeilen a:hover .pfeil { translate: 4px 0; color: var(--tinte); }
-.marke-bald { display: inline-block; margin-left: 8px; padding: 2px 8px; border: 1px solid var(--akzent-papier); border-radius: 999px; font-size: .72rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--tinte-leise); vertical-align: middle; }
+.marke-bald, .marke-beispiel { display: inline-block; margin-left: 8px; padding: 2px 8px; border: 1px solid var(--akzent-papier); border-radius: 999px; font-size: .72rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--tinte-leise); vertical-align: middle; }
 
 .punkte li { position: relative; padding: 11px 0 11px 28px; border-bottom: 1px solid var(--haar); }
 .punkte li:first-child { border-top: 1px solid var(--haar); }
@@ -450,7 +450,7 @@ html.menue-offen { overflow: hidden; }
 .dunkel .station .etikett { color: var(--akzent); }
 
 .fuss { background: var(--nacht); color: var(--leise-dunkel); padding: 64px 0 28px; border-top: 1px solid var(--haar-dunkel); font-size: .95rem; }
-.fuss-raster { display: grid; grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr)); gap: 40px var(--rinne); }
+.fuss-raster { display: grid; grid-template-columns: minmax(0, 1.5fr) repeat(4, minmax(0, 1fr)); gap: 40px var(--rinne); }
 .fuss .marke { color: var(--hell); margin-right: 0; }
 .fuss .wortbild .wb-zusatz { fill: var(--grau); }
 .fuss .claim { margin: 18px 0 14px; color: var(--hell); font-weight: 500; }
@@ -1545,10 +1545,10 @@ html.menue-offen { overflow: hidden; }
 .unter-leistungen a b { font-weight: 600; white-space: nowrap; }
 .unter-leistungen .unter-baustein { margin-top: 4px; }
 
-.bereiche-raster { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); column-gap: var(--rinne); row-gap: 0; }
+.bereiche-raster { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: var(--rinne); row-gap: 0; }
 .bereiche-raster li { display: grid; grid-row: span 6; grid-template-rows: subgrid; row-gap: 10px; margin-bottom: var(--rinne); padding: 24px; background: var(--papier-hell); border: 1px solid var(--haar); border-radius: 12px; }
 .bereich-kachel { display: contents; }
-@media (max-width: 1100px) { .bereiche-raster { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 1100px) { .bereiche-raster { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 860px) { .bereiche-raster { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .bereiche-raster { grid-template-columns: minmax(0, 1fr); } }
 .bereich-kachel .nr { font-size: .8rem; font-weight: 600; letter-spacing: .1em; color: var(--tinte-leise); }
@@ -1559,7 +1559,6 @@ html.menue-offen { overflow: hidden; }
 .kachel-wege .textlink { min-height: 44px; }
 .paket-hinweis { margin-top: 20px; max-width: 40rem; color: var(--tinte-text); }
 .paket-hinweis .textlink { display: inline-flex; min-height: 0; margin-left: 6px; }
-.podcast-zu { margin-top: 20px; color: var(--tinte-leise); font-size: .98rem; }
 .bald-hinweis { margin: 4px 0 14px; }
 .bald-hinweis .marke-bald { margin-left: 0; }
 
@@ -1575,3 +1574,27 @@ html.fahrt-aus .track { display: none; }
 @media (max-width: 860px) { .foto-echt.quer { aspect-ratio: 3 / 2; } .foto-echt.hoch { max-width: 18rem; } }
 
 .karte-quelle a, .zahl cite a, table thead th a { display: inline-flex; align-items: center; min-height: 44px; }
+
+.weg.sechs { --stationen: 6; gap: 24px; }
+.weg.sechs .station b { font-size: 1rem; }
+.weg.sechs .station-text { font-size: .92rem; }
+@media (max-width: 1100px) {
+  .weg.sechs { grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 4px 0 0 34px; }
+  .weg.sechs::before, .weg.sechs::after { left: 7px; right: auto; top: 10px; bottom: 10px; width: 1px; height: auto; }
+  .weg.sechs::after { left: 6.5px; width: 2px; background: linear-gradient(180deg, var(--grau-papier), var(--akzent-papier)); transform-origin: top; }
+  .js .weg.sechs.erscheint::after { transform: scaleY(0); }
+  .js .weg.sechs.erscheint.sichtbar::after { transform: none; }
+  .weg.sechs .station::before { top: 4px; left: -34px; }
+  .weg.sechs .station b { margin-top: 4px; }
+}
+.beispiel-daten { margin-top: 18px; display: grid; gap: 14px; }
+.beispiel-daten dt { font-size: .74rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--tinte-leise); }
+.beispiel-daten dd { margin-top: 4px; font-size: .97rem; color: var(--tinte-text); }
+.spalte.beispiel .etikett .marke-beispiel { margin-left: 0; }
+.raster.n3 .spalte.beispiel { padding-bottom: 24px; }
+.unter-themen { display: flex; flex-wrap: wrap; gap: 0 4px; padding: 0 12px 8px 12px; margin-top: -4px; }
+.unter-leistungen .unter-themen a { display: inline-flex; min-height: 44px; padding: 0 10px; border-radius: 6px; font-size: .88rem; color: var(--tinte-text); text-decoration: underline; text-decoration-color: var(--haar-mittel); text-underline-offset: 4px; }
+.unter-leistungen .unter-themen a:hover { color: var(--tinte); }
+.menue-blatt > a.menue-unter { min-height: 44px; padding-left: 20px; font-size: .98rem; color: var(--tinte-text); }
+.kasten .lead + .punkte { margin-top: 22px; }
+.angebot-gruppe > .leise { margin: 8px 0 20px; }

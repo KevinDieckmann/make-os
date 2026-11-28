@@ -99,7 +99,7 @@
   const G = {};
   (function () { let s = 0; const summe = PLAN.reduce((x, e) => x + e[1], 0); PLAN.forEach(e => { G[e[0]] = [s / summe, (s + e[1]) / summe]; s += e[1]; }); })();
   const stelle = (name, t) => G[name][0] + (G[name][1] - G[name][0]) * t;
-  const KAPITEL = [[0, '01', 'Intro'], [stelle('wende', .55), '02', 'Für wen'], [stelle('blende', .6), '03', 'Analyse'],
+  const KAPITEL = [[0, '01', 'Intro'], [stelle('wende', .55), '02', 'Themen'], [stelle('blende', .6), '03', 'Analyse'],
     [stelle('maerkte', .12), '04', 'Märkte'], [stelle('ergebnis', .04), '05', 'Ergebnis'], [stelle('vorhang', .6), '06', 'Kontakt']];
   const SPRUNG = { '#betriebe': stelle('branchen', .06), '#film': 0 };
 
