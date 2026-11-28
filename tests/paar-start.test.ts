@@ -25,7 +25,7 @@ const ZU_ZWEIT: PartnerLage = { mitglieder: 2, eingeladen: 0, wartend: 0 };
 
 describe('Euer Start — rein', () => {
   it('leerer Haushalt: alles offen, nur in privat zu zeigen', () => {
-    const f = startBestand() as Familie;
+    const f = startBestand('2026-11-28T12:00:00.000Z') as Familie;
     const s = startStand(f, 'a', ALLEIN, {}, 'privat');
     expect(s.erledigt).toBe(0);
     expect(s.zeigen).toBe(true);
@@ -34,12 +34,12 @@ describe('Euer Start — rein', () => {
     expect(startStand(f, 'a', ALLEIN, { ausgeblendet: T }, 'privat').zeigen).toBe(false);
   });
   it('Partner-Hinweise nur als Zähler', () => {
-    const f = startBestand() as Familie;
+    const f = startBestand('2026-11-28T12:00:00.000Z') as Familie;
     expect(startStand(f, 'a', { mitglieder: 1, eingeladen: 1, wartend: 0 }, {}, 'privat').schritte[0].hinweis).toMatch(/unterwegs/);
     expect(startStand(f, 'a', { mitglieder: 1, eingeladen: 0, wartend: 1 }, {}, 'privat').schritte[0].hinweis).toMatch(/Konto › Haushalt/);
   });
   it('aus Daten abgeleitet: Date, Funktionen, Tagesfrage, Rituale — dann fertig', () => {
-    const f = startBestand() as Familie;
+    const f = startBestand('2026-11-28T12:00:00.000Z') as Familie;
     f.einstellungen.paar = { aus: [], dateSlot: { proMonat: 1, wochentag: 5, uhrzeit: '19:00' } };
     f.tagesfragen = [{ id: 't1', von: 'a', am: T, datum: '2026-11-28', frageId: 'x', antwort: 'y' }];
     f.rituale = [...f.rituale, { id: 'eigen', von: 'a', am: T, titel: 'Eigenes', ebene: 'paar', rhythmus: 'woechentlich' }];
@@ -53,7 +53,7 @@ describe('Euer Start — rein', () => {
     expect(startStand(f, 'b', ZU_ZWEIT, {}, 'privat').schritte.find(x => x.id === 'tagesfrage')!.fertig).toBe(true);
   });
   it('Ritual-Auswahl: anlegen, archivieren, aus dem Archiv holen, Grenzen', () => {
-    const f = startBestand() as Familie;
+    const f = startBestand('2026-11-28T12:00:00.000Z') as Familie;
     expect(ritualeGewaehlt(f.rituale, {})).toBe(false);
     expect(ritualAuswahlOps(f.rituale, ['rit-abschied'], T)).toBeNull();
     expect(ritualAuswahlOps(f.rituale, ['rit-abschied', 'gibt-es-nicht'], T)).toBeNull();

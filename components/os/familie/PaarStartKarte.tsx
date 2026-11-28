@@ -120,7 +120,7 @@ export function PaarStartKarte({ i = 0, titel }: { i?: number; titel?: string })
 
   return (
     <Karte i={i} akzent={LEUCHT.beziehung}>
-      <Ueberschrift farbe={LEUCHT.beziehung} rechts={<span style={{ ...TYP.klein, color: C.inkLeise }}>{s.stand.erledigt} von {s.stand.gesamt}</span>}>{titel ?? 'Euer Start'}</Ueberschrift>
+      <Ueberschrift farbe={LEUCHT.beziehung} rechts={<span style={{ fontSize: TYP.bedien, color: C.inkLeise }}>{s.stand.erledigt} von {s.stand.gesamt}</span>}>{titel ?? 'Euer Start'}</Ueberschrift>
       <Fortschritt anteil={s.stand.erledigt / s.stand.gesamt} farbe={LEUCHT.beziehung} />
       <div style={{ marginTop: 12 }}>
         <Liste>
