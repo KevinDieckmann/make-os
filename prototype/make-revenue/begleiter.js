@@ -180,7 +180,8 @@ return { fresh, draw, step, reduced, clamp, rand, pulse, COLS, TOENE, KERNE, mar
     const masse = () => { S = schmal.matches ? 68 : 104; W = innerWidth; H = innerHeight; const dpr = Math.min(2, window.devicePixelRatio || 1);
       c.width = c.height = Math.round(S * dpr); fs.width = fs.height = `${S}px`; g.setTransform(dpr, 0, 0, dpr, 0, 0); tafel.classList.toggle('schmal', schmal.matches); };
     const m = NEXO.fresh(), male = () => NEXO.draw(g, S, S, m, { cols, kern });
-    const imHaus = () => root.dataset.begleiter === 'haus', MEIDET = D.meidet || '';
+    const hausSeite = !!document.querySelector('meta[name="haus-js"]');
+    const imHaus = () => root.dataset.begleiter === 'haus' || (hausSeite && root.dataset.bereit !== '1' && !root.classList.contains('statisch') && !root.classList.contains('fahrt-aus')), MEIDET = D.meidet || '';
     const sichtbar = (x) => (x.checkVisibility ? x.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) : getComputedStyle(x).visibility !== 'hidden');
     const RAND = () => (schmal.matches ? 2 : 8), UNTEN = () => (schmal.matches ? +(D.untenHandy ?? 8) : +(D.unten ?? 8));
     const heben = (x0) => {
@@ -283,7 +284,7 @@ return { fresh, draw, step, reduced, clamp, rand, pulse, COLS, TOENE, KERNE, mar
       if (still && impulsWartet && impulsN < B.IMPULS_MAX && now - impulsAm > B.IMPULS_ABSTAND && now - t0 > 6000 && !imFormular() && (ort === 'eckeR' || ort === 'eckeL' || ort === 'randR')) {
         const x = impulsWartet, r = x.getBoundingClientRect(); impulsWartet = null;
         if (!gesagt.has(x) && r.bottom > 120 && r.top < H - 120) { gesagt.add(x); impulsN++; impulsAm = now; plan = now + rand(B.PLAN[0], B.PLAN[1]); const satz = x.nexoSatz;
-          if (schmal.matches) { m.hopV = 2.2; blaseZeigen(satz, 4600); }
+          if (schmal.matches) { m.hopV = 2.2; }
           else { anker = x.querySelector('h1, h2') || x; ankerBis = now + 7000; fliege('neben', 1200, () => { m.hopV = 2.2; blaseZeigen(satz, 4600); }); } }
       }
       if (still && imFormular() && ort !== 'eckeR') fliege('eckeR', 900);

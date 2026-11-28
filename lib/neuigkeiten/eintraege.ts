@@ -48,6 +48,7 @@ export const NEUIGKEITEN: readonly Neuigkeit[] = [
         { text: 'Das Thema Agenten hat eine Hauptseite mit Schaubild und Zielgruppe und drei Themenseiten: Marketing, Vertrieb, Research und Wettbewerb.', bereich: 'business' },
         { text: 'Das Haus der Startseite ist leichter geworden: fünf Bilder statt acht, die Räume füllen das ganze Bild, und statt der großen Tafel liegt nur noch eine kleine helle Karte darin. Das erste Bild sagt sofort, worum es geht.', bereich: 'business' },
         { text: 'In jedem Raum des Hauses arbeitet jetzt ein Agent, und die Figur sagt beim Lesen kurze passende Sätze zum Abschnitt.', bereich: 'business' },
+        { text: 'Die Startseite fragt gleich „Worum geht es dir?“: vier Kacheln führen zu Sichtbarkeit, Vertrieb, Agenten und zur Gemeinschaft, dazu der kostenlose Check. Neu sind die Abschnitte „Warum wir das machen“, „Für wen“ und „Aus der Praxis“.', bereich: 'business' },
       ] },
       { art: 'besser', punkte: [
         { text: 'Im Haus stehen keine Preise mehr; die Auswahl führt direkt zum Erstgespräch. Auf den Seiten dahinter bleiben die Ab-Preise.', bereich: 'business' },
