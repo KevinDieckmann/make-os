@@ -26,6 +26,7 @@ import {
 import { einheitName, naechstePause, programmMinuten, VORSCHLAG_TITEL } from '@/lib/gesundheit/erholung-lage';
 import type { ErholungSicht } from '@/lib/gesundheit/erholung-server';
 import { useErholung, ERHOLUNG_FARBE, type ErholungAntwort, type Op } from './erholung-daten';
+import { assistentName } from '@/lib/make-one/assistent';
 
 export { useErholung, ERHOLUNG_FARBE, ERHOLUNG_GEAENDERT } from './erholung-daten';
 
@@ -375,7 +376,7 @@ function FokusKarte({ d, aendern }: { d: ErholungAntwort; aendern: (ops: Op[]) =
       {d.eigene ? (
         <form onSubmit={ev => { ev.preventDefault(); (document.activeElement as HTMLElement | null)?.blur(); }} style={{ display: 'grid', gap: 6 }}>
           <input value={text} onChange={e => setText(e.target.value)} onBlur={() => { if (text !== d.erholung.fokus) void aendern([{ op: 'fokus', text }]); }} placeholder="Worauf es bei deiner Erholung gerade ankommt" aria-label="Fokus der Erholung" maxLength={300} style={feld} />
-          <Klein>Steht auf Heute im Widget „Erholung heute“ — an ZOE nur mit deiner Einwilligung „An die KI geben“.</Klein>
+          <Klein>Steht auf Heute im Widget „Erholung heute“ — an {assistentName()} nur mit deiner Einwilligung „An die KI geben“.</Klein>
         </form>
       ) : <div style={{ fontSize: TYP.body, color: d.erholung.fokus ? C.ink : C.inkLeise }}>{d.erholung.fokus || 'Kein Fokus gesetzt.'}</div>}
     </Karte>

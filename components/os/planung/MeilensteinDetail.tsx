@@ -43,6 +43,7 @@ import { useMeilensteinFenster } from './MeilensteinFenster';
 import { MachbarZeile } from '../kapazitaet/MachbarZeile';
 import { datumVorVorgaenger, nachfolger, wartetText } from '@/lib/planung/meilenstein-kette';
 import { BeitragsVerlauf } from '../austausch/BeitragsVerlauf';
+import { assistentName } from '@/lib/make-one/assistent';
 
 type Abschnitt = 'aufgaben' | 'verlauf' | 'dateien' | 'notizen';
 const ABSCHNITTE: { id: Abschnitt; label: string }[] = [
@@ -260,7 +261,7 @@ export function MeilensteinDetail({ id }: { id: string }) {
               onBearbeiten={(nid, text) => raum.aktion({ art: 'bearbeiten', id: nid, text })}
               onEntfernen={nid => raum.aktion({ art: 'entfernen', id: nid })} />
           )}
-          <div style={{ marginTop: 12, fontSize: TYP.bedien, color: C.inkLeise }}>ZOE-Zusammenfassung und Vorschläge für nächste Schritte kommen in einem nächsten Schritt.</div>
+          <div style={{ marginTop: 12, fontSize: TYP.bedien, color: C.inkLeise }}>{assistentName()}-Zusammenfassung und Vorschläge für nächste Schritte kommen in einem nächsten Schritt.</div>
         </Karte>
       )}
 

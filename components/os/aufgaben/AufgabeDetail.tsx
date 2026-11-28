@@ -50,6 +50,7 @@ import { NurIchZeichen, titelStil, AbgebrochenSchild } from './Zeichen';
 import { BeitragsVerlauf } from '../austausch/BeitragsVerlauf';
 import { MeilensteinVerweis } from '../planung/MeilensteinVerweis';
 import { istMeilensteinListe } from '@/lib/planung/meilenstein-aufgaben';
+import { assistentName } from '@/lib/make-one/assistent';
 
 const PRIO: WahlEintrag<Priority>[] = [
   { id: 'critical', label: 'Kritisch', punkt: LEUCHT.kritisch }, { id: 'high', label: 'Hoch', punkt: LEUCHT.achtung },
@@ -161,7 +162,7 @@ export function AufgabeDetail({ task: t, state, dispatch, spaces, personen, ich,
         {!eltern && (
           <Feld label="Sichtbar">
             <button type="button" aria-pressed={nurIch} disabled={!darfSichtbarkeit} onClick={() => aendern(nurIch ? { sichtbarkeit: 'haushalt' } : { sichtbarkeit: 'nur-ich', assignee: (ich || t.assignee) as Owner, beteiligte: undefined, ...(t.wiederholung?.rotation ? { wiederholung: (() => { const w = { ...t.wiederholung! }; delete w.rotation; return w; })() } : {}) })} className="fassbar"
-              title={darfSichtbarkeit ? 'Nur ich: niemand sonst sieht die Aufgabe — auch nicht in Kalender, Glocke, Suche oder bei ZOE.' : 'Nur wer die Aufgabe angelegt hat, kann das ändern.'}
+              title={darfSichtbarkeit ? `Nur ich: niemand sonst sieht die Aufgabe — auch nicht in Kalender, Glocke, Suche oder bei ${assistentName()}.` : 'Nur wer die Aufgabe angelegt hat, kann das ändern.'}
               style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 40, borderRadius: 999, padding: '4px 12px', cursor: darfSichtbarkeit ? 'pointer' : 'default', fontFamily: SCHRIFT.text, fontSize: TYP.bedien,
                 border: `1px solid ${nurIch ? `${LEUCHT.schlaf}99` : hauch(.1)}`, background: nurIch ? `${LEUCHT.schlaf}22` : hauch(.03), color: nurIch ? LEUCHT.schlaf : C.inkDim, opacity: darfSichtbarkeit ? 1 : 0.55 }}>
               <Lock size={13} aria-hidden /> nur ich

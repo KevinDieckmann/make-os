@@ -16,6 +16,7 @@ import {
   type KontoAnzeige, type KontoArt, type KontoOrt, type KontenSicht, type Kasse, type GesellschaftsKasse, type UebernahmePlan,
 } from '@/lib/finanzen/konten/register';
 import { KontoauszugEinlesen } from './KontoauszugEinlesen';
+import { assistentName } from '@/lib/make-one/assistent';
 
 /** Ereignis nach jeder Änderung — Ansichten, die mit dem Register rechnen (Liquidität, Zahlen, Controlling), laden neu. */
 export const KONTEN_GEAENDERT = 'make-konten-geaendert';
@@ -62,7 +63,7 @@ export function usePrivatKasse(): Kasse | null | undefined {
 
 const euro = (n: number) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
 const tag = (t?: string | null) => (t ? `${t.slice(8, 10)}.${t.slice(5, 7)}.${t.slice(0, 4)}` : '—');
-const QUELLE: Record<string, string> = { konten: 'von Hand', liquiditaet: 'aus Liquidität', eroeffnung: 'aus dem 0-Punkt', finanzplanung: 'aus der Planung', zoe: 'über ZOE', uebernahme: 'übernommen', bank: 'von der Bank', auszug: 'aus dem Kontoauszug' };
+const QUELLE: Record<string, string> = { konten: 'von Hand', liquiditaet: 'aus Liquidität', eroeffnung: 'aus dem 0-Punkt', finanzplanung: 'aus der Planung', zoe: `über ${assistentName()}`, uebernahme: 'übernommen', bank: 'von der Bank', auszug: 'aus dem Kontoauszug' };
 const UEBERNAHME_QUELLE: Record<UebernahmePlan['punkte'][number]['quelle'], string> = { liquiditaet: 'Liquidität', eroeffnung: '0-Punkt', finanzplanung: 'Finanzplanung', haushalt: 'Haushalt' };
 
 type Rueckmeldung = { ok: boolean; fehler?: string } & Partial<Omit<Antwort, 'ok'>>;

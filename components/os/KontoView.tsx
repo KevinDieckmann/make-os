@@ -23,6 +23,7 @@ import { MeineDaten } from './MeineDaten';
 import { ZoeWhatsappKarte } from './zoe-whatsapp/ZoeWhatsappKarte';
 import { useBetreiber } from './useInhaber';
 import { adresseLesbar } from '@/lib/zugang/adresse-anzeige';
+import { assistentName } from '@/lib/make-one/assistent';
 
 interface Ich { speicher: string; email: string; weitereEmails?: string[]; name: string; rolle: 'inhaber' | 'mitglied'; teilt: { gesundheit: string[]; ziele?: string[] }; angelegt: string; zweiterFaktorAn?: boolean }
 /** Anzeige im „Zuletzt“-Protokoll; unbekannte Arten erscheinen unverändert. */
@@ -191,7 +192,7 @@ export function KontoView() {
             ) : <>
               <Zeile titel="Jemanden einladen" unter={'Die Person öffnet den Link, trägt Vorname, E-Mail und Passwort ein — fertig. Soll das Konto an schon vorhandene Bestände anschließen, hier den Namen eintragen, unter dem sie liegen: dann hängen sie am neuen Konto (ohne diese Bindung bekommt niemand diesen Namen).'} />
               <Zeile links={<HakenZiel an={alsTeam} onChange={() => setAlsTeam(x => !x)} ariaLabel="Als Teammitglied einladen" />} titel="Als Teammitglied einladen"
-                unter="Sieht nur Freigegebenes — vorbelegt: die eigene Gesellschaft, Aufgaben freigegebener Projekte, Planung, Fulfillment, Websites. Keine Finanzen, kein CRM, keine Kontakte, kein Kalender, keine Inbox, kein ZOE. Anmelden nur mit zweitem Faktor; ändern unter „Haushalt“." />
+                unter={`Sieht nur Freigegebenes — vorbelegt: die eigene Gesellschaft, Aufgaben freigegebener Projekte, Planung, Fulfillment, Websites. Keine Finanzen, kein CRM, keine Kontakte, kein Kalender, keine Inbox, kein ${assistentName()}. Anmelden nur mit zweitem Faktor; ändern unter „Haushalt“.`} />
               <form className="konto-feldreihe" onSubmit={e => { e.preventDefault(); void einladen(); }}>
                 <Feldzeile label="Vorname (optional)"><input value={fuer} onChange={e => setFuer(e.target.value)} style={feld} autoComplete="off" /></Feldzeile>
                 <Feldzeile label="E-Mail der Person (optional) — reserviert die Adresse für die Einladung"><input type="email" inputMode="email" autoCapitalize="none" value={fuerMail} onChange={e => setFuerMail(e.target.value)} style={feld} autoComplete="off" /></Feldzeile>
@@ -239,7 +240,7 @@ export function KontoView() {
       {/* Betroffenenrechte (05.10.): Auskunft, Herunterladen, Konto löschen — jede Person selbst. */}
       <Kachel id="meine-daten" titel="Meine Daten" breite={3}><MeineDaten i={2} zweiterFaktorAn={!!ich.zweiterFaktorAn} inhaber={ich.rolle === 'inhaber'} haupt={haupt} andere={andereKonten ?? andere.length} /></Kachel>
       {/* ZOE auf WhatsApp (08.10.): die eigene Nummer mit der ZOE-Nummer verbinden — nur die Person selbst (components/os/zoe-whatsapp). */}
-      <Kachel id="zoe-whatsapp" titel="ZOE auf WhatsApp" breite={3}><ZoeWhatsappKarte i={3} /></Kachel>
+      <Kachel id="zoe-whatsapp" titel={`${assistentName()} auf WhatsApp`} breite={3}><ZoeWhatsappKarte i={3} /></Kachel>
       <Kachel id="bote" titel="Der Bote · Telegram" breite={3}>
       <Karte i={3}>
       <Ueberschrift farbe={LEUCHT.puls} erklaerung="konto.telegram">Der Bote · Telegram</Ueberschrift>
@@ -248,9 +249,9 @@ export function KontoView() {
           : !tg.konfiguriert ? (betreiber
             ? <Leer>Noch kein Bot. In Telegram @BotFather anschreiben, /newbot, den Token als <code style={{ fontFamily: SCHRIFT.mono, fontSize: TYP.bedien }}>TELEGRAM_BOT_TOKEN</code> in die Server-Umgebung eintragen und die App neu starten — macht der Inhaber.</Leer>
             : <Leer>Noch kein Bot — den richtet der Betreiber eurer Instanz ein.</Leer>)
-          : tg.chats > 0 ? <Zeile titel="Gekoppelt" unter="ZOE schreibt dir morgens, mittags und abends; du antwortest mit einem Satz." rechts={<Knopf leise onClick={tgWeg}>Entkoppeln</Knopf>} />
+          : tg.chats > 0 ? <Zeile titel="Gekoppelt" unter={`${assistentName()} schreibt dir morgens, mittags und abends; du antwortest mit einem Satz.`} rechts={<Knopf leise onClick={tgWeg}>Entkoppeln</Knopf>} />
           : tg.code ? <Zeile titel={<>Dem Bot {tg.bot ? <b>@{tg.bot}</b> : ''} senden: <span style={{ ...mono, fontSize: 17 }}>/start {tg.code}</span></>} unter={`${tg.minuten} Minuten gültig`} />
-          : <Zeile titel="Noch nicht gekoppelt" unter="ZOE schreibt dir morgens, mittags und abends aufs Handy." rechts={<Knopf onClick={tgCode}>Code holen</Knopf>} />}
+          : <Zeile titel="Noch nicht gekoppelt" unter={`${assistentName()} schreibt dir morgens, mittags und abends aufs Handy.`} rechts={<Knopf onClick={tgCode}>Code holen</Knopf>} />}
         {tg?.fehler && <Hinweis art="kritisch">{tg.fehler}</Hinweis>}
       </Liste>
       </Karte>

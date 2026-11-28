@@ -16,6 +16,7 @@
 // Aufgaben und Bauplan.
 
 import { hauch } from '@/lib/make-one/hauch';
+import { LICHT_GRUND } from '@/lib/lichtfaeden/grund';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FARBE as C, SCHRIFT, FLAECHE_STIL } from '@/lib/make-one/design';
@@ -102,7 +103,7 @@ export function Zeitstrahl({ von, bis, marker, ticks, label = 'Zeitstrahl', maxR
   }, [offen]);
 
   return (
-    <div style={{ background: FLAECHE_STIL.gehoben.background, border: 'none', borderRadius: 20, boxShadow: `inset 0 1px 0 ${hauch(.06)}, 0 12px 32px rgba(0,0,0,.35)`, padding: '16px 18px 6px', marginBottom: 12, minWidth: 0 }}>
+    <div style={{ background: FLAECHE_STIL.gehoben.background, border: 'none', borderRadius: 20, boxShadow: LICHT_GRUND.karte, padding: '16px 18px 6px', marginBottom: 12, minWidth: 0 }}>
       <div ref={boxRef} role="group" aria-label={label} style={{ position: 'relative', height: hoehe, minWidth: 0, overflow: 'hidden' }}>
         {/* Jahreswechsel — Trennlinie über die ganze Höhe */}
         {ticks.filter(tk => tk.wechsel).map(tk => (
@@ -142,7 +143,7 @@ export function Zeitstrahl({ von, bis, marker, ticks, label = 'Zeitstrahl', maxR
               {b.idx.map(i => <span key={`bp-${i}`} style={{ position: 'absolute', left: frak(ms[i].date) * breite - 3, top: achseY - 3, width: 6, height: 6, borderRadius: '50%', background: ms[i].farbe, zIndex: 3, pointerEvents: 'none' }} />)}
               {auf && (
                 <div data-strahl-eintrag role="dialog" aria-label={`${b.idx.length} weitere`} onClick={e => e.stopPropagation()}
-                  style={{ position: 'absolute', top: 26, left: Math.max(0, Math.min(breite - 240, b.x - 120)), width: 240, maxHeight: 220, overflowY: 'auto', background: C.flaecheHoch, border: `1px solid ${hauch(.1)}`, borderRadius: 12, boxShadow: '0 16px 40px -12px rgba(0,0,0,.7)', padding: 6, zIndex: 20, cursor: 'default' }}>
+                  style={{ position: 'absolute', top: 26, left: Math.max(0, Math.min(breite - 240, b.x - 120)), width: 240, maxHeight: 220, overflowY: 'auto', background: C.flaecheHoch, border: `1px solid ${hauch(.1)}`, borderRadius: 12, boxShadow: LICHT_GRUND.schatten, padding: 6, zIndex: 20, cursor: 'default' }}>
                   {b.idx.map(i => {
                     const m = ms[i];
                     const inhalt = <><span style={{ color: m.farbe, flex: '0 0 auto' }}>{m.symbol ?? '◇'}</span><span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.label}</span><span style={{ color: C.inkLeise, fontVariantNumeric: 'tabular-nums', flex: '0 0 auto' }}>{tagKurz(m.date)}</span></>;

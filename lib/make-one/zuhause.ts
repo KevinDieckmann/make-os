@@ -62,6 +62,9 @@ export const ZUHAUSE_LEUCHT = {
   agenten: '#7A5A8E',
 } as const;
 
+/** Feste Töne der Lichtfäden auf Creme: Finanzen als tiefes Kupfer (statt des hellen #DE9E63), „Belegt“ als warmes Grau mit Kontrast. */
+export const ZUHAUSE_FADEN_TOENE = { finanzen: '#9A5F2A', belegt: '#8C8178' } as const;
+
 /** Die zwei Farben des Paares — Terrakotta und Salbei (Band, Punkte, Wer-trägt-was). */
 export const ZUHAUSE_PAAR = { eins: ZUHAUSE_TON.terrakotta, zwei: ZUHAUSE_TON.salbei } as const;
 

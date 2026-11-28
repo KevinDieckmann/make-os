@@ -22,6 +22,7 @@ import { vorZeit, type GespeicherteArt, type AbgeleiteteArt, type Meldung, type 
 import { useTasks } from '@/context/TasksContext';
 import { imArchiv } from '@/lib/aufgaben/neustart';
 import { useSpace } from '@/hooks/useSpace';
+import { assistentName } from '@/lib/make-one/assistent';
 
 /** Was aus der Aufgabe einer Meldung geworden ist (29.09., #45) — null = gibt es noch (oder unbekannt). */
 export type AufgabeLage = 'weg' | 'papierkorb' | 'archiv' | 'erledigt' | null;
@@ -106,7 +107,7 @@ const ART: Record<GespeicherteArt | AbgeleiteteArt, { Icon: LucideIcon; label: s
   erwaehnung: { Icon: AtSign, label: 'Erwähnung', farbe: C.aktiv },
   faellig: { Icon: Clock, label: 'Fällig', farbe: C.achtung },
   ueberfaellig: { Icon: AlertTriangle, label: 'Überfällig', farbe: C.kritisch },
-  zoe: { Icon: Sparkles, label: 'ZOE', farbe: C.aktiv },
+  zoe: { Icon: Sparkles, label: assistentName(), farbe: C.aktiv },
   buchung: { Icon: CalendarPlus, label: 'Terminanfrage', farbe: C.aktiv },
   // F1 (29.09.): ein Kalender-Spiegel ließ sich nicht nachziehen (lib/kalender/spiegel-server.ts).
   kalender: { Icon: CalendarX, label: 'Kalender', farbe: C.achtung },
@@ -118,7 +119,7 @@ const ART: Record<GespeicherteArt | AbgeleiteteArt, { Icon: LucideIcon; label: s
   nachbereiten: { Icon: ClipboardCheck, label: 'Nachbereiten', farbe: C.achtung },
   frist: { Icon: Hourglass, label: 'Frist', farbe: C.achtung },
   followup: { Icon: PhoneForwarded, label: 'Follow-up', farbe: C.aktiv },
-  vorschlag: { Icon: Sparkles, label: 'ZOE-Vorschlag', farbe: C.aktiv },
+  vorschlag: { Icon: Sparkles, label: `${assistentName()}-Vorschlag`, farbe: C.aktiv },
   // Netzwerken (02.10.): jemand hat dir einen Termin gebucht bzw. eine Person zugeteilt (gespeichert) und „Danke-Mails bereit“ (abgeleitet).
   netzwerken: { Icon: Handshake, label: 'Netzwerken', farbe: C.aktiv },
   danke: { Icon: Mail, label: 'Danke-Mails', farbe: C.achtung },

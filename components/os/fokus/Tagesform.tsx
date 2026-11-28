@@ -10,6 +10,7 @@ import { FARBE as C, TYP } from '@/lib/make-one/design';
 import { WEG } from '@/lib/wege';
 import { Rich } from '../Rich';
 import { Karte, Ueberschrift, Ring, Chip, Knopf, zoneFarbe } from '../ui';
+import { assistentName } from '@/lib/make-one/assistent';
 
 export function Tagesform({ i = 0 }: { i?: number }) {
   const [rec, setRec] = useState<number | null>(null);
@@ -35,7 +36,7 @@ export function Tagesform({ i = 0 }: { i?: number }) {
           unter={zone ? <Chip farbe={zoneFarbe(rec)}>{frisch ? `Zone ${zone}` : `${zone} · nicht von heute`}</Chip> : undefined} />
         <div style={{ minWidth: 0 }}>
           <p style={{ fontSize: TYP.body, color: C.ink, lineHeight: 1.5, margin: 0 }}>{zoneText}</p>
-          <div style={{ marginTop: 14 }}><Knopf onClick={ausrichten}>{plan ? '↻ Neu ausrichten' : 'Tag mit ZOE ausrichten'}</Knopf></div>
+          <div style={{ marginTop: 14 }}><Knopf onClick={ausrichten}>{plan ? '↻ Neu ausrichten' : `Tag mit ${assistentName()} ausrichten`}</Knopf></div>
         </div>
       </div>
       {plan && <div style={{ marginTop: 16 }}><Rich text={plan} /></div>}

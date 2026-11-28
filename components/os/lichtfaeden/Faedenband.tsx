@@ -19,6 +19,7 @@ import { FAEDEN, faedenDeckeln, type Ansicht, type Buendel, type Marke } from '@
 import type { Engstelle } from '@/lib/lichtfaeden/fokus';
 import { bandMasse, engstellenGruppen, faedenband, type BandBild, type BandBuendel, type BandUebergang, type BandVerbinder, type Faedenband as Zeichner } from '@/lib/lichtfaeden/faedenband';
 import { bewegungReduziert } from '@/lib/lichtfaeden/zeichnen';
+import { LICHT_GRUND } from '@/lib/lichtfaeden/grund';
 import { useBlaettern } from './useBlaettern';
 
 const FUSS = 46;
@@ -227,7 +228,7 @@ export function Faedenband({ ansicht, schluessel = null, heute: heuteVomServer, 
               </button>
               {auf && (
                 <div data-strahl-eintrag role="dialog" aria-label={`${u.idx.length} weitere`} onClick={e => e.stopPropagation()}
-                  style={{ position: 'absolute', top: masse.knopf + 6, left: Math.max(0, Math.min(breite - 260, u.x - 130)), width: Math.min(260, breite), maxHeight: 240, overflowY: 'auto', background: C.flaecheHoch, border: `1px solid ${hauch(.1)}`, borderRadius: 12, boxShadow: '0 16px 40px -12px rgba(0,0,0,.7)', padding: 6, zIndex: 20, cursor: 'default' }}>
+                  style={{ position: 'absolute', top: masse.knopf + 6, left: Math.max(0, Math.min(breite - 260, u.x - 130)), width: Math.min(260, breite), maxHeight: 240, overflowY: 'auto', background: C.flaecheHoch, border: `1px solid ${hauch(.1)}`, borderRadius: 12, boxShadow: LICHT_GRUND.schatten, padding: 6, zIndex: 20, cursor: 'default' }}>
                   {u.idx.map(i => {
                     const m = ansicht.marken[i];
                     const inhalt = <><span style={{ color: m.farbe, flex: '0 0 auto' }}>{m.symbol}</span><span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.titel}</span><span style={{ color: C.inkLeise, fontVariantNumeric: 'tabular-nums', flex: '0 0 auto' }}>{tagKurz(m.tag)}</span></>;

@@ -11,6 +11,7 @@ import { hauch } from '@/lib/make-one/hauch';
 import { useCallback, useEffect, useState } from 'react';
 import { Karte, Ueberschrift, Schalter, Hinweis, Liste, Zeile, useRueckfrage } from '../ui';
 import { FARBE as C, TYP } from '@/lib/make-one/design';
+import { assistentName } from '@/lib/make-one/assistent';
 
 type Zweck = 'verarbeiten' | 'ki' | 'partner';
 interface ZweckStand { an: boolean; seit?: string; fassung?: string }
@@ -29,7 +30,7 @@ interface PDaten { zeilen: PZeile[]; gesamt: number; mitSystem: boolean; zusamme
 
 const zeit = (iso?: string | null) => (iso ? new Date(iso).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }) : '—');
 const LAUF: Record<string, string> = { gespraech: 'Gespräch', aufruf: 'Aufruf', hintergrund: 'Hintergrund' };
-const ZWECK_KURZ: Record<Zweck, string> = { verarbeiten: '(a) verarbeiten', ki: '(b) an die KI', partner: '(c) Partner & dessen ZOE' };
+const ZWECK_KURZ: Record<Zweck, string> = { verarbeiten: '(a) verarbeiten', ki: '(b) an die KI', partner: `(c) Partner & dessen ${assistentName()}` };
 const text = { fontSize: TYP.body, color: C.inkDim, lineHeight: 1.55 } as const;
 
 export function KiGesundheitKarten({ i = 0 }: { i?: number }) {
@@ -76,7 +77,7 @@ export function KiGesundheitKarten({ i = 0 }: { i?: number }) {
 
   const telegram = async (an: boolean) => {
     if (!k) return;
-    if (an && !(await bestaetigen({ titel: 'ZOE-Antworten vollständig über Telegram?', text: k.telegramHinweis.text, ja: 'Einschalten' }))) return;
+    if (an && !(await bestaetigen({ titel: `${assistentName()}-Antworten vollständig über Telegram?`, text: k.telegramHinweis.text, ja: 'Einschalten' }))) return;
     const r = await fetch('/api/datenschutz/ki', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ebene: 'person', telegramVoll: an, fassung: k.telegramHinweis.fassung }) });
     const d = await r.json().catch(() => ({}));
     if (r.ok) setK(d); else setMeldung(d.error ?? 'Nicht gespeichert.');
@@ -124,10 +125,10 @@ export function KiGesundheitKarten({ i = 0 }: { i?: number }) {
         {k && (
           <>
             <div style={{ marginTop: 12, display: 'grid', gap: 8 }}>
-              <Schalter karte erklaerung="ki.hintergrund" an={k.eigen.hintergrund ?? true} aus={!k.instanz.hintergrund} onChange={v => void stellen('person', { hintergrund: v })} beschreibung={k.instanz.hintergrund ? 'Automatische Läufe ohne aktuelle Frage (Morgen-/Abendlauf, Heads, Head of Finance, ZOE-Aufgaben) — Namen von Kontakten werden dabei durch Platzhalter ersetzt.' : 'Für die ganze Instanz ausgeschaltet.'}>Hintergrund-KI für mich</Schalter>
+              <Schalter karte erklaerung="ki.hintergrund" an={k.eigen.hintergrund ?? true} aus={!k.instanz.hintergrund} onChange={v => void stellen('person', { hintergrund: v })} beschreibung={k.instanz.hintergrund ? `Automatische Läufe ohne aktuelle Frage (Morgen-/Abendlauf, Heads, Head of Finance, ${assistentName()}-Aufgaben) — Namen von Kontakten werden dabei durch Platzhalter ersetzt.` : 'Für die ganze Instanz ausgeschaltet.'}>Hintergrund-KI für mich</Schalter>
               <Schalter karte erklaerung="ki.websuche" an={k.eigen.websuche ?? true} aus={!k.instanz.websuche} onChange={v => void stellen('person', { websuche: v })} beschreibung={k.instanz.websuche ? 'Recherche und Lage mit Web-Suche — Suchbegriffe gehen an einen Suchdienst.' : 'Für die ganze Instanz ausgeschaltet.'}>Web-Suche für mich</Schalter>
               {k.bereiche.map(b => (
-                <Schalter key={b.id} karte erklaerung={`ki.bereich.${b.id}`} an={k.eigen.bereiche[b.id] ?? true} aus={!k.instanz.bereiche[b.id]} onChange={v => void stellen('person', { bereiche: { [b.id]: v } })} beschreibung={k.instanz.bereiche[b.id] ? `ZOE darf ${b.label} lesen und an das Modell geben.` : 'Für die ganze Instanz ausgeschaltet.'}>{b.label}</Schalter>
+                <Schalter key={b.id} karte erklaerung={`ki.bereich.${b.id}`} an={k.eigen.bereiche[b.id] ?? true} aus={!k.instanz.bereiche[b.id]} onChange={v => void stellen('person', { bereiche: { [b.id]: v } })} beschreibung={k.instanz.bereiche[b.id] ? `${assistentName()} darf ${b.label} lesen und an das Modell geben.` : 'Für die ganze Instanz ausgeschaltet.'}>{b.label}</Schalter>
               ))}
               <Schalter karte erklaerung="ki.bilder" an={!!k.eigen.bilderAnKi} onChange={v => void bilder(v)} beschreibung="Fotos aus „Fotos & Videos“ zum Bearbeiten an den Bild-Anbieter — nur Business, nur einem Head gegeben, Personen nur mit Einwilligung „KI“. Vorgabe aus.">Bilder an die KI</Schalter>
             </div>
@@ -139,7 +140,7 @@ export function KiGesundheitKarten({ i = 0 }: { i?: number }) {
                   <Schalter karte erklaerung="ki.instanz.hintergrund" an={k.instanz.hintergrund} onChange={v => void stellen('instanz', { hintergrund: v })} beschreibung="Gilt für alle Personen dieser Instanz.">Hintergrund-KI</Schalter>
                   <Schalter karte erklaerung="ki.instanz.websuche" an={k.instanz.websuche} onChange={v => void stellen('instanz', { websuche: v })} beschreibung="Gilt für alle Personen dieser Instanz.">Web-Suche</Schalter>
                   {k.bereiche.map(b => (
-                    <Schalter key={b.id} karte erklaerung={`ki.bereich.${b.id}`} an={k.instanz.bereiche[b.id]} onChange={v => void stellen('instanz', { bereiche: { [b.id]: v } })} beschreibung="ZOE darf diesen Bereich lesen (für alle).">{b.label}</Schalter>
+                    <Schalter key={b.id} karte erklaerung={`ki.bereich.${b.id}`} an={k.instanz.bereiche[b.id]} onChange={v => void stellen('instanz', { bereiche: { [b.id]: v } })} beschreibung={`${assistentName()} darf diesen Bereich lesen (für alle).`}>{b.label}</Schalter>
                   ))}
                 </div>
               </div>
@@ -150,11 +151,11 @@ export function KiGesundheitKarten({ i = 0 }: { i?: number }) {
 
       <Karte i={i + 2} id="telegram">
         <Ueberschrift erklaerung="telegram.hinweise">Telegram</Ueberschrift>
-        <div style={text}>Über Telegram kommen nur neutrale Hinweise („Neue Nachricht in MAKE OS“ mit Link) — keine Gesundheitswerte, keine Kontakt- oder Vertragsinhalte, keine ZOE-Antworten.</div>
+        <div style={text}>Über Telegram kommen nur neutrale Hinweise („Neue Nachricht in MAKE OS“ mit Link) — keine Gesundheitswerte, keine Kontakt- oder Vertragsinhalte, keine {assistentName()}-Antworten.</div>
         {k && (
           <div style={{ marginTop: 12 }}>
             <Schalter karte erklaerung="telegram.voll" an={!!k.telegramVoll} onChange={v => void telegram(v)} beschreibung={<>{k.telegramHinweis.text}{k.telegramVoll ? <><br /><span style={{ color: C.inkLeise }}>Eingeschaltet am {zeit(k.telegramVoll.seit)}</span></> : null}</>}>
-              ZOE-Antworten vollständig über Telegram
+              {assistentName()}-Antworten vollständig über Telegram
             </Schalter>
           </div>
         )}

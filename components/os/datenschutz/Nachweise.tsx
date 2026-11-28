@@ -15,6 +15,7 @@ import type { KettenPruefung } from '@/lib/store/protokoll-kette';
 import type { V2Bereitschaft } from '@/lib/datenschutz/nachweise';
 import type { BrainIndexLage } from '@/lib/hoi/lage';
 import { useBetreiber } from '../useInhaber';
+import { assistentName } from '@/lib/make-one/assistent';
 
 interface Antwort {
   ok: true;
@@ -87,7 +88,7 @@ export function NachweiseKarten({ i = 0 }: { i?: number }) {
             {d.lesen.eintraege.map((e, n) => (
               <Zeile key={`${e.at}#${n}`} umbrechen
                 titel={`${d.bereiche[e.bereich]?.label ?? e.bereich}${e.betroffen ? ` · Daten von ${e.betroffen}` : ''}`}
-                unter={[e.wer === 'person' ? e.person : e.wer === 'zoe' ? `ZOE für ${e.person}` : 'System', e.ids?.length ? `${e.ids.length} Kennung${e.ids.length === 1 ? '' : 'en'}` : '', e.weg ?? ''].filter(Boolean).join(' · ')}
+                unter={[e.wer === 'person' ? e.person : e.wer === 'zoe' ? `${assistentName()} für ${e.person}` : 'System', e.ids?.length ? `${e.ids.length} Kennung${e.ids.length === 1 ? '' : 'en'}` : '', e.weg ?? ''].filter(Boolean).join(' · ')}
                 rechts={<span style={{ color: C.inkLeise, whiteSpace: 'nowrap' }}>{zeit(e.at)}</span>} />
             ))}
           </Liste>

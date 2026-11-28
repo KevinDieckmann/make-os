@@ -19,6 +19,7 @@ import type { SeilAnsicht, SeilStrang } from '@/lib/lichtfaeden/seil';
 import { SEIL_FORM, seilAchse, seilLage, seilSpalte } from '@/lib/lichtfaeden/seil-geometrie';
 import { seilband, type SeilFarben, type Seilband, type SeilTreffer } from '@/lib/lichtfaeden/seilband';
 import { bewegungReduziert } from '@/lib/lichtfaeden/zeichnen';
+import { LICHT_GRUND } from '@/lib/lichtfaeden/grund';
 import { useBlaettern } from '../lichtfaeden/useBlaettern';
 
 const AX = SEIL_FORM.achse;
@@ -223,7 +224,7 @@ export function SeilBand({ ansicht, heute, fokus, onFokus, onBlaettern, onBreite
           );
         })}
         {zeig && (
-          <div role="status" style={{ position: 'absolute', left: Math.max(rand, Math.min(gesamt - 300, rand + b.zug + zeig.x + 12)), top: zeig.y + 14, width: 'max-content', maxWidth: 300, padding: '8px 10px', borderRadius: 10, background: LICHT_GLAS.flaeche, border: `1px solid ${RAND.flaeche}`, boxShadow: '0 12px 30px -12px rgba(0,0,0,.8)', fontFamily: SCHRIFT.text, fontSize: 12, color: C.ink, pointerEvents: 'none', zIndex: 5 }}>
+          <div role="status" style={{ position: 'absolute', left: Math.max(rand, Math.min(gesamt - 300, rand + b.zug + zeig.x + 12)), top: zeig.y + 14, width: 'max-content', maxWidth: 300, padding: '8px 10px', borderRadius: 10, background: LICHT_GLAS.flaeche, border: `1px solid ${RAND.flaeche}`, boxShadow: LICHT_GRUND.schattenTief, fontFamily: SCHRIFT.text, fontSize: 12, color: C.ink, pointerEvents: 'none', zIndex: 5 }}>
             {zeig.text}
             {zeig.grund && <div style={{ marginTop: 4, color: LEUCHT.achtung }}>{zeig.grund}</div>}
           </div>

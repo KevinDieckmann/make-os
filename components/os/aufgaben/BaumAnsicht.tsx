@@ -36,6 +36,7 @@ import { SerienZeichen } from './WiederholungWahl';
 import { ListeSerieKnopf } from './SerienListeEinstellen';
 import { NeueListeFeld, NeueAufgabeFeld, NeueUnteraufgabeFeld } from './NeuFelder';
 import { useZiehen } from './Ziehen';
+import { assistentName } from '@/lib/make-one/assistent';
 
 const ZU_MERKER = 'make-aufgaben-zu';
 const lies = (k: string): string | null => { try { return localStorage.getItem(k); } catch { return null; } };
@@ -200,7 +201,7 @@ export function BaumAnsicht({ projekte, state, dispatch, raumId, offenId, onOeff
         {t.status === 'cancelled' && <AbgebrochenSchild />}
         {wartet.length > 0 && <span title={`Wartet auf: ${wartet.map(w => w.title).join(', ')}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 3, color: LEUCHT.achtung, fontWeight: 600 }}><Lock size={11} />wartet</span>}
         {s.id !== 'todo' && s.id !== 'done' && s.id !== 'cancelled' && <span style={{ color: s.farbe, border: `1px solid ${s.farbe}55`, borderRadius: 999, padding: '0 7px', fontWeight: 600, whiteSpace: 'nowrap' }}>{s.label}</span>}
-        {t.zoe && t.zoe.status !== 'freigegeben' && t.zoe.status !== 'abgelehnt' && <span title="ZOE bereitet vor" style={{ display: 'inline-flex', color: LEUCHT.agenten }}><Sparkles size={12} /></span>}
+        {t.zoe && t.zoe.status !== 'freigegeben' && t.zoe.status !== 'abgelehnt' && <span title={`${assistentName()} bereitet vor`} style={{ display: 'inline-flex', color: LEUCHT.agenten }}><Sparkles size={12} /></span>}
         {f.gesamt > 0 && (
           <span title="Unteraufgaben erledigt" style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontVariantNumeric: 'tabular-nums' }}>
             <span aria-hidden style={{ width: 28, height: 4, borderRadius: 3, background: hauch(.08), overflow: 'hidden' }}><span style={{ display: 'block', height: '100%', width: `${Math.round((f.fertig / f.gesamt) * 100)}%`, background: LEUCHT.gut }} /></span>

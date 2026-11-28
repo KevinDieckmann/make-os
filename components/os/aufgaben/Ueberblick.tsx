@@ -25,6 +25,7 @@ import { NeuesProjektDialog } from './NeuesProjekt';
 import { useHandlung } from './Handlung';
 import { NurIchZeichen, PrioZeichen } from './Zeichen';
 import { Flaeche, Kachel } from '../flaeche/Flaeche';
+import { assistentName } from '@/lib/make-one/assistent';
 
 type Gehe = (z: Partial<AufgabenAdresse>) => void;
 const KACHELN: { id: KachelArt; label: string; farbe: string; leer: string }[] = [
@@ -33,7 +34,7 @@ const KACHELN: { id: KachelArt; label: string; farbe: string; leer: string }[] =
   { id: 'ueberfaellig', label: 'Überfällig', farbe: LEUCHT.kritisch, leer: 'Nichts überfällig.' },
   // Seit 29.09. (#36): wer noch auf eine andere Aufgabe wartet, ist nicht „überfällig“, sondern steht hier.
   { id: 'wartet', label: 'Wartet auf andere', farbe: LEUCHT.achtung, leer: 'Nichts wartet auf eine andere Aufgabe.' },
-  { id: 'freigabe', label: 'Wartet auf Freigabe', farbe: LEUCHT.agenten, leer: 'Nichts wartet — hier legt ZOE ab, was sie für euch vorbereitet hat.' },
+  { id: 'freigabe', label: 'Wartet auf Freigabe', farbe: LEUCHT.agenten, leer: `Nichts wartet — hier legt ${assistentName()} ab, was sie für euch vorbereitet hat.` },
 ];
 const mikro: CSSProperties = { fontFamily: SCHRIFT.text, fontSize: TYP.mikro, fontWeight: 600, letterSpacing: '.1em', textTransform: 'uppercase', color: C.inkLeise };
 

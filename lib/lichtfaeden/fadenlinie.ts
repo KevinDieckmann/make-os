@@ -13,6 +13,7 @@
 import { LICHTFAEDEN, fadenSaaten, glatt, textSaat } from './band';
 import { leinwand, rgb, type Lauf, type Probe } from './zeichnen';
 import { FLOW, taktLauf, zeichneFaden } from './flow';
+import { LICHT_GRUND } from './grund';
 
 /** Parameter der FadenLinie — eine Stelle (DESIGN_STANDARD.md › Fokus-Signatur). */
 export const FADENLINIE = {
@@ -127,7 +128,7 @@ export function fadenlinie(canvas: HTMLCanvasElement, beobachte: Element | null,
     ctx.save();
     ctx.setLineDash([2, 4]);
     ctx.lineWidth = 1;
-    ctx.strokeStyle = 'rgba(255,255,255,.12)';
+    ctx.strokeStyle = LICHT_GRUND.linie;
     ctx.beginPath(); ctx.moveTo(R, Math.round(y0) + 0.5); ctx.lineTo(d.breite - R, Math.round(y0) + 0.5); ctx.stroke();
     ctx.restore();
 
@@ -138,7 +139,7 @@ export function fadenlinie(canvas: HTMLCanvasElement, beobachte: Element | null,
     if (d.heute != null && (front === Infinity || front > feldX(d, d.heute))) {
       const x = feldX(d, Math.max(0, Math.min(d.werte.length - 1, d.heute))), y = yAn(d, x);
       const [r, g, b] = rgb(d.farbe);
-      ctx.fillStyle = `rgba(${r},${g},${b},.22)`;
+      ctx.fillStyle = `rgba(${r},${g},${b},${(0.22 * LICHT_GRUND.glanz).toFixed(3)})`;
       ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = `rgba(${r},${g},${b},.95)`;
       ctx.beginPath(); ctx.arc(x, y, 2, 0, Math.PI * 2); ctx.fill();

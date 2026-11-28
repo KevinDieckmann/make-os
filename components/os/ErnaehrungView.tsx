@@ -27,6 +27,7 @@ import {
 import { Seite, Karte, Ueberschrift, Liste, Zeile, Leer, Chip, Knopf, Haken, feld, LEUCHT, useBreit, Hinweis, ZeileAktionen, useRueckgaengig } from './ui';
 import { Flaeche, Kachel } from './flaeche/Flaeche';
 import { bildVerkleinern } from '@/lib/bilder/client';
+import { assistentName } from '@/lib/make-one/assistent';
 
 interface Daten extends ErnaehrungFile { ich: string; personen: { id: string; name: string }[]; budget: { monat: string; ausgegeben: number; budget: number | null } | null }
 interface Vorschlag { begruendung: string; plan: Record<Tag, Mahlzeiten>; planGerichte: PlanGerichte; gerichte: Gericht[]; einkauf: EinkaufPosten[]; hinweis: string }
@@ -202,7 +203,7 @@ export function ErnaehrungView({ eingebettet = false }: { eingebettet?: boolean 
         <Karte i={0} ton={LEUCHT.gut}>
           <Ueberschrift farbe={geplantN >= 15 ? LEUCHT.gut : LEUCHT.achtung} rechts={<Chip farbe={geplantN >= 15 ? LEUCHT.gut : C.inkLeise}>{geplantN}/21 geplant</Chip>}>Essens-Woche</Ueberschrift>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 12 }}>
-            <Knopf onClick={zoePlant} aus={denkt} farbe={LEUCHT.agenten}>{denkt ? 'ZOE plant …' : '✨ ZOE plant die Woche'}</Knopf>
+            <Knopf onClick={zoePlant} aus={denkt} farbe={LEUCHT.agenten}>{denkt ? `${assistentName()} plant …` : `✨ ${assistentName()} plant die Woche`}</Knopf>
             <input value={hinweis} onChange={e => setHinweis(e.target.value)} placeholder="Hinweis (z. B. Mi auswärts, viel Meal-Prep)" style={{ ...klein, flex: '1 1 220px' }} />
           </div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 12, fontSize: TYP.bedien, color: C.inkDim }}>
@@ -215,7 +216,7 @@ export function ErnaehrungView({ eingebettet = false }: { eingebettet?: boolean 
           </div>
           {vorschlag && (
             <div style={{ background: `${LEUCHT.agenten}14`, borderRadius: 12, padding: '12px 14px', marginBottom: 12 }}>
-              <p style={{ fontSize: TYP.bedien, color: C.inkDim, lineHeight: 1.5, margin: '0 0 10px' }}><b style={{ color: LEUCHT.agenten }}>ZOE:</b> {vorschlag.begruendung}{vorschlagVon ? ` · Vorschlag von ZOE, ${new Date(vorschlagVon).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })}` : ''} <span style={{ color: C.inkLeise }}>({vorschlag.gerichte.length} Rezepte · {vorschlag.einkauf.length} Posten, Vorrat abgezogen)</span></p>
+              <p style={{ fontSize: TYP.bedien, color: C.inkDim, lineHeight: 1.5, margin: '0 0 10px' }}><b style={{ color: LEUCHT.agenten }}>{assistentName()}:</b> {vorschlag.begruendung}{vorschlagVon ? ` · Vorschlag von ${assistentName()}, ${new Date(vorschlagVon).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })}` : ''} <span style={{ color: C.inkLeise }}>({vorschlag.gerichte.length} Rezepte · {vorschlag.einkauf.length} Posten, Vorrat abgezogen)</span></p>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}><Knopf onClick={uebernehmen} farbe={LEUCHT.gut}>Übernehmen — Plan, Rezepte, Liste ergänzen</Knopf><Knopf leise onClick={() => setVorschlag(null)}>Verwerfen</Knopf></div>
             </div>
           )}
@@ -262,7 +263,7 @@ export function ErnaehrungView({ eingebettet = false }: { eingebettet?: boolean 
               <div style={{ display: 'grid', gap: 10 }}>
                 <Leer>Noch kein Rezept zu diesem Gericht.</Leer>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-                  <Knopf farbe={LEUCHT.agenten} onClick={() => void rezeptSchreiben(offen.tag, offen.k)} aus={rezeptLaeuft}>{rezeptLaeuft ? 'ZOE schreibt …' : '✨ Rezept schreiben lassen'}</Knopf>
+                  <Knopf farbe={LEUCHT.agenten} onClick={() => void rezeptSchreiben(offen.tag, offen.k)} aus={rezeptLaeuft}>{rezeptLaeuft ? `${assistentName()} schreibt …` : '✨ Rezept schreiben lassen'}</Knopf>
                   {gerichteSortiert.length > 0 && (
                     <select value="" onChange={e => { const g = daten.gerichte.find(x => x.id === e.target.value); if (g) void patch([{ feld: 'plan', tag: offen.tag, mahlzeit: offen.k, wert: g.name, gerichtId: g.id }]); }} aria-label="Aus euren Gerichten wählen" style={{ ...klein, width: 'auto', colorScheme: 'dark' }}>
                       <option value="">… oder aus euren Gerichten wählen</option>
@@ -294,7 +295,7 @@ export function ErnaehrungView({ eingebettet = false }: { eingebettet?: boolean 
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 8 }}>
             <input value={neuGericht} onChange={e => setNeuGericht(e.target.value)} disabled={rezeptLaeuft}
               onKeyDown={e => { if (e.key === 'Enter' && neuGericht.trim() && !rezeptLaeuft) { setFormular(null); void gerichtVonZoe(neuGericht.trim(), '', ''); } }}
-              placeholder={rezeptLaeuft ? `ZOE schreibt „${neuGericht.trim()}“ …` : 'Neues Gericht … Enter — ZOE schreibt das Rezept'}
+              placeholder={rezeptLaeuft ? `${assistentName()} schreibt „${neuGericht.trim()}“ …` : `Neues Gericht … Enter — ${assistentName()} schreibt das Rezept`}
               style={{ ...klein, flex: '1 1 220px', borderColor: rezeptLaeuft ? LEUCHT.agenten : undefined }} />
             <span style={{ fontSize: TYP.bedien, color: C.inkLeise, display: 'inline-flex', gap: 8 }}>
               <button type="button" onClick={() => { setFormular(f => (f === 'neu' ? null : 'neu')); setOffen(null); setGewaehlt(null); }} style={{ ...nackt, padding: 0, textDecoration: 'underline', color: formular === 'neu' ? LEUCHT.gut : C.inkLeise }}>von Hand</button>
@@ -331,10 +332,10 @@ export function ErnaehrungView({ eingebettet = false }: { eingebettet?: boolean 
                 );
               })}
             </Liste>
-            {!daten.gerichte.length && <Leer>Noch keine Gerichte. Oben den Namen tippen, Enter — ZOE schreibt das Rezept. Die Wochenrezepte von ZOE landen hier von selbst.</Leer>}
+            {!daten.gerichte.length && <Leer>Noch keine Gerichte. Oben den Namen tippen, Enter — {assistentName()} schreibt das Rezept. Die Wochenrezepte von {assistentName()} landen hier von selbst.</Leer>}
             {daten.gerichte.length > 0 && !bibliothek.length && <Leer>Nichts passt zu Suche oder Filter.</Leer>}
           </div>
-          <p style={{ fontSize: TYP.bedien, color: C.inkLeise, margin: '10px 0 0', lineHeight: 1.5 }}>Ein Klick öffnet Rezept, Foto, Notiz und „in den Plan“. Lieblinge plant ZOE gern wieder ein; steht ein Plan-Feld genauso wie ein Gericht hier, hängt das Rezept automatisch dran.</p>
+          <p style={{ fontSize: TYP.bedien, color: C.inkLeise, margin: '10px 0 0', lineHeight: 1.5 }}>Ein Klick öffnet Rezept, Foto, Notiz und „in den Plan“. Lieblinge plant {assistentName()} gern wieder ein; steht ein Plan-Feld genauso wie ein Gericht hier, hängt das Rezept automatisch dran.</p>
         </Karte>
         </Kachel>
 
@@ -349,7 +350,7 @@ export function ErnaehrungView({ eingebettet = false }: { eingebettet?: boolean 
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 12, flexWrap: 'wrap' }}>
             <input value={neuGast} onChange={e => setNeuGast(e.target.value)} placeholder="Gast oder Kind hinzufügen (Name)" style={{ ...klein, width: 240 }}
               onKeyDown={e => { if (e.key === 'Enter' && neuGast.trim()) { void patch([{ liste: 'profile', op: 'upsert', eintrag: { person: `gast-${neuGast.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 30) || neueId('g')}`, name: neuGast.trim(), konto: false } }]); setNeuGast(''); } }} />
-            <span style={{ fontSize: TYP.bedien, color: C.inkLeise }}>Gäste plant ZOE mit, wenn ihr sie oben anklickt.</span>
+            <span style={{ fontSize: TYP.bedien, color: C.inkLeise }}>Gäste plant {assistentName()} mit, wenn ihr sie oben anklickt.</span>
           </div>
         </Karte>
         </Kachel>
@@ -386,7 +387,7 @@ export function ErnaehrungView({ eingebettet = false }: { eingebettet?: boolean 
                 </Liste>
               </div>
             ))}
-            {!daten.einkauf.length && <Leer>Leer — ZOE füllt sie mit dem Wochenplan, ein Rezept setzt fehlende Zutaten, oder unten selbst ergänzen.</Leer>}
+            {!daten.einkauf.length && <Leer>Leer — {assistentName()} füllt sie mit dem Wochenplan, ein Rezept setzt fehlende Zutaten, oder unten selbst ergänzen.</Leer>}
           </div>
           <div style={{ marginTop: 10 }}>
             <input value={neu} onChange={e => setNeu(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && neu.trim()) { postenHinzu(neu); setNeu(''); } }}
@@ -415,7 +416,7 @@ export function ErnaehrungView({ eingebettet = false }: { eingebettet?: boolean 
                   </span>} />
               ))}
             </Liste>
-            {!daten.vorrat.length && <Leer>Noch nichts eingetragen. Was zuhause ist, plant ZOE ein und lässt es auf der Liste weg.</Leer>}
+            {!daten.vorrat.length && <Leer>Noch nichts eingetragen. Was zuhause ist, plant {assistentName()} ein und lässt es auf der Liste weg.</Leer>}
           </div>
           <div style={{ marginTop: 10 }}>
             <input value={neuVorrat} onChange={e => setNeuVorrat(e.target.value)} placeholder="Zuhause: „1 kg Reis“, „Olivenöl“ — Enter" style={klein}
@@ -441,7 +442,7 @@ export function ErnaehrungView({ eingebettet = false }: { eingebettet?: boolean 
                   </span>} />
               ))}
             </Liste>
-            {!daten.lebensmittel.length && <Leer>Eure Lebensmittel mit Hinweis, wie ihr sie nehmt („Haferflocken · Bio, grob“). ZOE nimmt sie zuerst.</Leer>}
+            {!daten.lebensmittel.length && <Leer>Eure Lebensmittel mit Hinweis, wie ihr sie nehmt („Haferflocken · Bio, grob“). {assistentName()} nimmt sie zuerst.</Leer>}
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 1fr 0.7fr auto', gap: 6, marginTop: 10, alignItems: 'center' }}>
             <input value={neuStamm.name} onChange={e => setNeuStamm(s => ({ ...s, name: e.target.value }))} placeholder="Lebensmittel" style={klein} />
@@ -540,7 +541,7 @@ function RezeptKarte({ g, daten, nameVon, patch, aufListe, neuSchreiben, laeuft,
           </ol>
           {!g.zubereitung.length && <Leer>Keine Schritte eingetragen.</Leer>}
           <div style={{ marginTop: 10, fontSize: TYP.bedien, color: C.inkLeise }}>
-            {g.quelle === 'zoe' ? 'von ZOE' : 'von Hand'}
+            {g.quelle === 'zoe' ? `von ${assistentName()}` : 'von Hand'}
             {neuSchreiben && <> · <button type="button" onClick={neuSchreiben} disabled={laeuft} style={{ ...nackt, padding: 0, textDecoration: 'underline' }}>{laeuft ? 'schreibt …' : 'neu schreiben lassen'}</button></>}
           </div>
         </div>
@@ -612,8 +613,8 @@ function GerichtForm({ g, art, nameStart = '', personen, onSpeichern, onAbbruch,
         </>
       ) : (
         <>
-          <textarea value={f.text} onChange={e => set('text', e.target.value)} rows={8} placeholder="Rezept-Text hier einfügen (z. B. von einer Webseite kopiert) — ZOE bringt Zutaten und Schritte in Form, ohne etwas dazuzuerfinden." style={{ ...klein, resize: 'vertical', lineHeight: 1.5 }} />
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}><Knopf farbe={LEUCHT.agenten} onClick={() => void zoe?.(name, '', f.text.trim())} aus={!name || f.text.trim().length < 20 || !!laeuft}>{laeuft ? 'ZOE liest …' : 'Übernehmen'}</Knopf><Knopf leise onClick={onAbbruch}>Abbrechen</Knopf></div>
+          <textarea value={f.text} onChange={e => set('text', e.target.value)} rows={8} placeholder={`Rezept-Text hier einfügen (z. B. von einer Webseite kopiert) — ${assistentName()} bringt Zutaten und Schritte in Form, ohne etwas dazuzuerfinden.`} style={{ ...klein, resize: 'vertical', lineHeight: 1.5 }} />
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}><Knopf farbe={LEUCHT.agenten} onClick={() => void zoe?.(name, '', f.text.trim())} aus={!name || f.text.trim().length < 20 || !!laeuft}>{laeuft ? `${assistentName()} liest …` : 'Übernehmen'}</Knopf><Knopf leise onClick={onAbbruch}>Abbrechen</Knopf></div>
         </>
       )}
     </div>
@@ -643,7 +644,7 @@ function ProfilKarte({ person, name, profil, darf, konto, patch, weg }: { person
         {weg && <button type="button" onClick={weg} title="Gast entfernen" style={{ ...nackt, marginLeft: 'auto' }}>✕</button>}
       </div>
       {verborgen ? (
-        <span style={{ fontSize: TYP.bedien, color: C.inkLeise, lineHeight: 1.5 }}>Sieht nur {name} selbst — außer {name} teilt Gesundheit mit dir. ZOE plant trotzdem für alle.</span>
+        <span style={{ fontSize: TYP.bedien, color: C.inkLeise, lineHeight: 1.5 }}>Sieht nur {name} selbst — außer {name} teilt Gesundheit mit dir. {assistentName()} plant trotzdem für alle.</span>
       ) : (<>
       <textarea value={f.bedarf} readOnly={ro} onChange={e => aendern('bedarf', e.target.value)} rows={3} placeholder={ro ? 'noch nichts eingetragen' : 'Bedürfnisse & Regeln in deinen Worten — z. B. anti-entzündlich, wenig Zucker, abends leicht, viel Eiweiß'} style={{ ...stil, resize: 'vertical', lineHeight: 1.5 }} />
       <input value={f.unvertraeglich} readOnly={ro} onChange={e => aendern('unvertraeglich', e.target.value)} placeholder="Verträgt nicht (Komma-getrennt)" style={stil} />

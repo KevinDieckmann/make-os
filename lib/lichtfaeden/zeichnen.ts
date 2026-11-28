@@ -14,6 +14,7 @@
 // Kein Text, keine Namen, kein Speichern, kein Senden (die Website-Prüfung liest die übersetzte Fassung mit).
 
 import { LICHTFAEDEN, TAU, fransen, versatz, zufall, type FadenSaat } from './band';
+import { LICHT_GRUND } from './grund';
 
 /** Eine Stelle der Leitkurve, fertig zum Zeichnen. */
 export interface Probe {
@@ -156,8 +157,9 @@ export function glanzPuffer(): GlanzPuffer | null {
       g.drawImage(quelle, 0, 0, w, h);
       g.filter = 'none';
       ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = staerke;
+      // Dunkler Grund: additiv (leuchtet); heller Grund (privat): „multiply“ und dezent — eine Stelle, lib/lichtfaeden/grund.ts.
+      ctx.globalCompositeOperation = LICHT_GRUND.mischung;
+      ctx.globalAlpha = staerke * LICHT_GRUND.glanz;
       ctx.imageSmoothingEnabled = true;
       ctx.drawImage(c, 0, 0, breite, hoehe);
       ctx.restore();

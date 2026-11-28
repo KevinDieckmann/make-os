@@ -21,6 +21,7 @@ import { suchPasst } from '@/lib/text/such-norm';
 import { EisenhowerZeichen } from '../aufgaben/Zeichen';
 import { TOP3_MAX, type Top3Block, type Top3Zeile, type TopBereich } from '@/lib/heute/top3';
 import { heuteGeaendert } from './Briefing';
+import { assistentName } from '@/lib/make-one/assistent';
 
 const link = { color: C.inkLeise, textDecoration: 'none' } as const;
 const uhr = (iso: string) => new Date(iso).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Berlin' });
@@ -137,7 +138,7 @@ export function Top3Karte({ i, sicht, titel, vorgabe }: { i: number; sicht: TopB
         </Liste>
         {gesamt > 0 && fertig === gesamt && <div style={{ marginTop: 8 }}><Chip farbe={LEUCHT.gut}>Alle {gesamt === TOP3_MAX ? 'drei' : gesamt} erledigt</Chip></div>}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
-          <span style={{ fontSize: TYP.bedien, color: C.inkLeise, flex: '1 1 160px' }}>Festgelegt um {uhr(festgelegt.am)} · {festgelegt.von === 'vorschlag' ? 'Vorschlag von ZOE übernommen' : 'von dir gewählt'}</span>
+          <span style={{ fontSize: TYP.bedien, color: C.inkLeise, flex: '1 1 160px' }}>Festgelegt um {uhr(festgelegt.am)} · {festgelegt.von === 'vorschlag' ? `Vorschlag von ${assistentName()} übernommen` : 'von dir gewählt'}</span>
           <Knopf leise onClick={() => anpassen(festgelegt.zeilen.map(z => z.id))}>Ändern</Knopf>
           <Knopf leise onClick={() => senden({ aktion: 'zuruecksetzen' })}>Zurücksetzen</Knopf>
         </div>
@@ -152,13 +153,13 @@ export function Top3Karte({ i, sicht, titel, vorgabe }: { i: number; sicht: TopB
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
           <Knopf haupt onClick={() => senden({ aktion: 'festlegen', ids: vorschlag.map(z => z.id) })}>{vorschlag.length === 3 ? 'Top 3' : 'Vorschlag'} übernehmen</Knopf>
           <Knopf leise onClick={() => anpassen(vorschlag.map(z => z.id))}>Anpassen</Knopf>
-          <span style={{ fontSize: TYP.bedien, color: C.inkLeise }}>Vorschlag von ZOE</span>
+          <span style={{ fontSize: TYP.bedien, color: C.inkLeise }}>Vorschlag von {assistentName()}</span>
         </div>
       </>
     );
   } else {
     inhalt = block.auswahl.length
-      ? <Leer aktion={<Knopf leise onClick={() => anpassen([])}>Selbst festlegen</Knopf>}>Nichts in {SPACE_LABEL[sicht]} drängt von allein — ZOE hat keinen Vorschlag. Du kannst dir bis zu drei Aufgaben selbst festlegen.</Leer>
+      ? <Leer aktion={<Knopf leise onClick={() => anpassen([])}>Selbst festlegen</Knopf>}>Nichts in {SPACE_LABEL[sicht]} drängt von allein — {assistentName()} hat keinen Vorschlag. Du kannst dir bis zu drei Aufgaben selbst festlegen.</Leer>
       : <Leer>Keine offene Aufgabe in {SPACE_LABEL[sicht]}, die dir zugewiesen ist. <Link href={`/os/aufgaben?space=${sicht}`} style={{ color: C.inkDim }}>Aufgaben ›</Link></Leer>;
   }
 

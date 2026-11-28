@@ -14,6 +14,7 @@ import { WEG } from '@/lib/wege';
 import { Karte, Ueberschrift, Leer, Lage, type LageEintrag } from '../ui';
 import type { TopBereich } from '@/lib/heute/top3';
 import type { BriefingZahlen } from '@/lib/heute/briefing';
+import { assistentName } from '@/lib/make-one/assistent';
 
 /** Die Lage des Tages als Kacheln (höchstens fünf): was als Nächstes kommt, wo wir stehen, was hängt — Rot nur bei Überfälligem. */
 export function briefingLage(z: BriefingZahlen, sicht: TopBereich): LageEintrag[] {
@@ -26,7 +27,7 @@ export function briefingLage(z: BriefingZahlen, sicht: TopBereich): LageEintrag[
       // Festgelegt: „1/3 erledigt“ mit Balken; ein Vorschlag von ZOE zählt als „0/n“ (noch nicht übernommen); ohne beides „—“.
       // Wie die Karte (16.10., C6): mit einem oder zwei Einträgen „Wichtig heute“, sonst „Top 3“.
       id: 'top3', label: n > 0 && n < 3 ? 'Wichtig heute' : 'Top 3', wert: n ? `${z.top3.art === 'festgelegt' ? z.top3.erledigt : 0}/${n}` : '—',
-      unter: z.top3.art === 'festgelegt' ? (fertig ? 'alle erledigt' : 'erledigt') : z.top3.art === 'vorschlag' ? 'Vorschlag von ZOE' : 'noch keine',
+      unter: z.top3.art === 'festgelegt' ? (fertig ? 'alle erledigt' : 'erledigt') : z.top3.art === 'vorschlag' ? `Vorschlag von ${assistentName()}` : 'noch keine',
       ...(n ? { anteil: z.top3.art === 'festgelegt' ? z.top3.erledigt / n : 0 } : {}), ...(fertig ? { bedeutung: 'gut' as const } : {}),
     },
     {
