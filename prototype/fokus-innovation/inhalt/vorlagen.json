@@ -33,7 +33,7 @@
     {
       "id": "vertriebskennzahlen-je-phase",
       "titel": "Vertriebskennzahlen je Phase",
-      "text": "Wähle deine Phase, trag jeden Freitag wenige Zahlen ein und sieh Quoten und Monatssummen auf einen Blick. Als PDF mit Wochenbögen und als Tabelle, die selbst rechnet.",
+      "text": "Wähle deine Phase, trag freitags wenige Zahlen ein und sieh Quoten und Monatssummen auf einen Blick. Als PDF mit Wochenbögen und als Tabelle, die selbst rechnet.",
       "bereich": "vertrieb",
       "ratgeber": "vertriebskennzahlen-je-phase",
       "phase": [
