@@ -21,6 +21,7 @@ import { Gespraech } from './Gespraech';
 import { FamilieOrga } from './FamilieOrga';
 import { Auswahl, Klein, Reihe, Wahl } from './teile';
 import { EigeneBusinessFrei } from '../arbeitsrahmen/BusinessFrei';
+import { assistentName } from '@/lib/make-one/assistent';
 
 type Bereich = 'wir' | 'familie' | 'rahmen' | 'automationen';
 
@@ -96,7 +97,7 @@ function Rahmen({ api }: { api: FamilieApi }) {
       <Karte i={1}>
         <div id="business-frei" style={{ scrollMarginTop: 80 }} />
         <Ueberschrift farbe={LEUCHT.beziehung}>Business-freie Zeiten</Ueberschrift>
-        <Klein>Ehe ist kein Business. In diesen Zeiten bietet der Kalender keine Business-Zeiten an und fragt bei Business-Terminen nach, die Kapazität zählt sie nicht als Arbeitszeit, ZOE und die Heads halten Business-Vorschläge zurück, und die Glocke sammelt Business-Hinweise bis danach. Gilt für alle im Haushalt — MAKE OS fragt im Paar-Gespräch, ob es geklappt hat.</Klein>
+        <Klein>Ehe ist kein Business. In diesen Zeiten bietet der Kalender keine Business-Zeiten an und fragt bei Business-Terminen nach, die Kapazität zählt sie nicht als Arbeitszeit, {assistentName()} und die Heads halten Business-Vorschläge zurück, und die Glocke sammelt Business-Hinweise bis danach. Gilt für alle im Haushalt — MAKE OS fragt im Paar-Gespräch, ob es geklappt hat.</Klein>
         <div style={{ display: 'grid', gap: 10, marginTop: 12 }}>
           {e.businessFrei.map((b, i) => (
             <Reihe key={i}>

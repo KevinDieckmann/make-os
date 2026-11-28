@@ -10,6 +10,7 @@ import { useRef, useState, type CSSProperties } from 'react';
 import { FARBE as C, SCHRIFT, TYP, LEUCHT } from '@/lib/make-one/design';
 import { Knopf, feld } from '../ui';
 import { erwaehnungen } from '@/lib/aufgaben/struktur';
+import { assistentName } from '@/lib/make-one/assistent';
 
 export interface Beitrag {
   id: string; von: string; text: string; am: string;
@@ -70,7 +71,7 @@ export function BeitragsVerlauf({ liste, ich, personen, titel = 'Kommentare', pl
         return (
           <div key={k.id} id={`beitrag-${k.id}`} style={{ padding: '8px 0', borderBottom: `1px solid ${hauch(.05)}`, ...(k.zoe ? { borderLeft: `2px solid ${LEUCHT.agenten}`, paddingLeft: 10 } : {}) }}>
             <div style={{ display: 'flex', gap: 8, alignItems: 'baseline', flexWrap: 'wrap', fontSize: TYP.bedien, color: C.inkLeise }}>
-              {k.zoe ? <b style={{ color: LEUCHT.agenten, fontWeight: 700 }}>ZOE</b> : <b style={{ color: C.inkDim, fontWeight: 600 }}>{name(k.von)}</b>}
+              {k.zoe ? <b style={{ color: LEUCHT.agenten, fontWeight: 700 }}>{assistentName()}</b> : <b style={{ color: C.inkDim, fontWeight: 600 }}>{name(k.von)}</b>}
               {k.zoe && <span>für {name(k.von)} · Vorschlag, nichts ist angelegt</span>}
               <span>{zeit(k.am)}</span>
               {k.bearbeitetAm && !k.entfernt && <span title={`bearbeitet ${zeit(k.bearbeitetAm)}`}>· bearbeitet</span>}
@@ -82,7 +83,7 @@ export function BeitragsVerlauf({ liste, ich, personen, titel = 'Kommentare', pl
             </div>
             {bezug && (
               <div style={{ fontSize: TYP.bedien, color: C.inkDim, borderLeft: `2px solid ${hauch(.12)}`, paddingLeft: 8, margin: '4px 0 2px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                ↳ {bezug.zoe ? 'ZOE' : name(bezug.von)}: {bezug.entfernt ? '(entfernt)' : bezug.text}
+                ↳ {bezug.zoe ? assistentName() : name(bezug.von)}: {bezug.entfernt ? '(entfernt)' : bezug.text}
               </div>
             )}
             {k.entfernt ? <div style={{ fontSize: TYP.bedien, color: C.inkDim, fontStyle: 'italic', marginTop: 3 }}>{entferntText}</div>
@@ -100,7 +101,7 @@ export function BeitragsVerlauf({ liste, ich, personen, titel = 'Kommentare', pl
       })}
       {antwort && nachId.get(antwort) && (
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: TYP.bedien, color: C.inkLeise, marginTop: 8 }}>
-          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>Antwort an {nachId.get(antwort)!.zoe ? 'ZOE' : name(nachId.get(antwort)!.von)}</span>
+          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>Antwort an {nachId.get(antwort)!.zoe ? assistentName() : name(nachId.get(antwort)!.von)}</span>
           <button onClick={() => setAntwort(null)} style={leise} aria-label="Antwort abbrechen">×</button>
         </div>
       )}

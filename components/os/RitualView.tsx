@@ -25,6 +25,7 @@ import { useNurBusiness } from './useInhaber';
 import type { Routine as PlanRoutine } from '@/lib/planung/typen';
 import { faelligkeit } from '@/lib/planung/rhythmus';
 import { erledigtTage } from '@/lib/planung/routinen';
+import { assistentName } from '@/lib/make-one/assistent';
 
 interface Vitals { rec?: number; sleep?: number; hrv?: number; rhr?: number; note?: string }
 interface JournalEintrag { text?: string; mood?: number; energy?: number; stress?: number; flags?: string[]; at?: string; tagesnote?: number }
@@ -250,7 +251,7 @@ export function RitualView({ startModus }: { startModus?: 'morgen' | 'abend' }) 
               : <Knopf onClick={() => arbeitToggle('an')} farbe={LEUCHT.gut}>● AN — Arbeitszeit läuft</Knopf>}
           </Schritt>
 
-          <Schritt nr={nr(mSchritte, 'lage')} titel="Die Lage — ZOE zieht alle Daten zusammen" done={mSchritte.lage}>
+          <Schritt nr={nr(mSchritte, 'lage')} titel={`Die Lage — ${assistentName()} zieht alle Daten zusammen`} done={mSchritte.lage}>
             {lauf?.ausrichtung ? (
               <div style={hinweis}>
                 {lauf.ausrichtung.gruss && <div style={{ marginBottom: 4 }}>{lauf.ausrichtung.gruss} <span style={{ fontSize: TYP.mikro, color: C.inkLeise }}>Stand {lauf.gestartet.slice(11, 16)} Uhr</span></div>}

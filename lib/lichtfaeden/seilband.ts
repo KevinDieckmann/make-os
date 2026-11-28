@@ -12,6 +12,7 @@
 
 import { leinwand, rgb, type Lauf } from './zeichnen';
 import { taktLauf } from './flow';
+import { LICHT_GRUND } from './grund';
 import { SEIL_FORM, faserBei, glatt, kantenKurve, seilRadius, fasernWeich, strangY, type GruppenLage, type SeilLage, type SpurLage } from './seil-geometrie';
 import type { SeilAnsicht, SeilStrang } from './seil';
 
@@ -92,7 +93,7 @@ export function seilband(canvas: HTMLCanvasElement, beobachte: Element, ruhig: b
     const tt = still ? 0 : t;
 
     // Raster (Monate) — kaum sichtbar.
-    ctx.fillStyle = 'rgba(255,255,255,0.035)';
+    ctx.fillStyle = LICHT_GRUND.raster;
     for (const x of d.raster) ctx.fillRect(Math.round(x), 0, 1, lage.hoehe);
 
     for (const g of lage.gruppen) {

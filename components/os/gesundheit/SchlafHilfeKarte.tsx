@@ -14,6 +14,7 @@ import { FARBE as C, TYP, SCHRIFT } from '@/lib/make-one/design';
 import { Karte, Ueberschrift, Knopf, Hinweis, Chip, Fortschritt, Klappbar, Schalter, Pillen, Feldzeile, eingabe, LEUCHT } from '../ui';
 import { SCHLAF_HINWEIS } from '@/lib/gesundheit/schlaf';
 import { useAlltag, hm, datumKurz } from './alltag-daten';
+import { assistentName } from '@/lib/make-one/assistent';
 
 const BEWERTUNG = { gleichmaessig: { text: 'gleichmäßig', farbe: LEUCHT.gut }, schwankt: { text: 'schwankt etwas', farbe: LEUCHT.achtung }, unruhig: { text: 'unruhig', farbe: LEUCHT.achtung } } as const;
 const SCHRITTE = [10, 15, 20, 30].map(n => ({ id: String(n), label: `${n} Min.` }));
@@ -122,7 +123,7 @@ export function SchlafHilfeKarte({ i = 0, hinweis = false }: { i?: number; hinwe
             </Feldzeile>
             <Schalter karte erklaerung="gesundheit.schlaf.erinnerung" an={form.erinnerung} onChange={v => setForm(f => ({ ...f, erinnerung: v }))} farbe={LEUCHT.schlaf} beschreibung="In der Glocke zur Schlafenszeit — ein neutraler Satz, keine Werte.">Abend-Erinnerung</Schalter>
             {form.erinnerung && <Pillen liste={VORLAUF} aktiv={form.vorlauf} onWahl={v => setForm(f => ({ ...f, vorlauf: v }))} farbe={LEUCHT.schlaf} />}
-            {form.erinnerung && <Schalter karte erklaerung="gesundheit.schlaf.handy" an={form.handy} onChange={v => setForm(f => ({ ...f, handy: v }))} farbe={LEUCHT.schlaf} beschreibung="Über deinen ZOE-Kanal (WhatsApp/Telegram) — nur „Zeit, den Tag ausklingen zu lassen“ mit Link.">Auch aufs Handy</Schalter>}
+            {form.erinnerung && <Schalter karte erklaerung="gesundheit.schlaf.handy" an={form.handy} onChange={v => setForm(f => ({ ...f, handy: v }))} farbe={LEUCHT.schlaf} beschreibung={`Über deinen ${assistentName()}-Kanal (WhatsApp/Telegram) — nur „Zeit, den Tag ausklingen zu lassen“ mit Link.`}>Auch aufs Handy</Schalter>}
             <Knopf haupt typ="submit" farbe={LEUCHT.schlaf}>Speichern</Knopf>
           </form>
         </Klappbar>

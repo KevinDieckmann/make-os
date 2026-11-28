@@ -19,6 +19,7 @@ import { LICHTFAEDEN, MITTE, fadenSaaten, glatt, textSaat, type FadenSaat } from
 import { leinwand, rgb, zeichneBuendel, type Lauf, type Probe } from './zeichnen';
 import { taktLauf, FLOW } from './flow';
 import { STRAHL, strahlHell, strangBreite, strangMitte, wocheWeich } from './strahl';
+import { LICHT_GRUND } from './grund';
 
 export interface BandBuendel {
   id: string;
@@ -160,8 +161,8 @@ export function faedenband(canvas: HTMLCanvasElement, beobachte: Element, ruhig:
     }
     if (proben.length < 2) return;
     const tt = t * STRAHL.tempo;
-    zeichneBuendel(ctx, proben, { farbe: b.farbe, saaten: [MITTE], deckkraft: STRAHL.kern.deckkraft, strich: d.handy ? STRAHL.kern.breite.handy : STRAHL.kern.breite.rechner }, tt);
-    zeichneBuendel(ctx, proben, { farbe: b.farbe, saaten: saaten(b.id, Math.max(1, b.faeden)), deckkraft: STRAHL.deckkraft, strich: STRAHL.strich }, tt);
+    zeichneBuendel(ctx, proben, { farbe: b.farbe, saaten: [MITTE], deckkraft: STRAHL.kern.deckkraft * LICHT_GRUND.deckkraft, strich: d.handy ? STRAHL.kern.breite.handy : STRAHL.kern.breite.rechner }, tt);
+    zeichneBuendel(ctx, proben, { farbe: b.farbe, saaten: saaten(b.id, Math.max(1, b.faeden)), deckkraft: STRAHL.deckkraft * LICHT_GRUND.deckkraft, strich: STRAHL.strich }, tt);
   }
 
   function zeichne(t: number) {

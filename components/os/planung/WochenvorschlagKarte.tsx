@@ -12,6 +12,7 @@ import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
 import { Karte, Ueberschrift, Knopf, Hinweis, Leer, Chip, HakenZiel, LEUCHT, auswahl as auswahlStil } from '../ui';
 import { tagKurzWv, uhrWv, type Wochenvorschlag, type WvBereich, type WvHinweisArt, type WvVerschoben } from '@/lib/planung/wochenvorschlag';
 import { tagPlus } from '@/lib/kalender/zeit';
+import { assistentName } from '@/lib/make-one/assistent';
 
 const HINWEIS_ART: Record<WvHinweisArt, 'kritisch' | 'achtung' | 'info'> = { 'nicht-machbar': 'kritisch', ueberfaellig: 'kritisch', eng: 'achtung', 'kein-platz': 'achtung', woche: 'info' };
 const UHRZEITEN = Array.from({ length: (22 - 6) * 4 }, (_, i) => 6 * 60 + i * 15);
@@ -53,7 +54,7 @@ export function WochenvorschlagKarte({ bereich, woche, onUebernommen, i = 0 }: {
   async function planen() {
     setMeldung(null);
     const d = await post({ aktion: 'planen', ...(formulieren ? { formulieren: true } : {}) });
-    if (!d.ok) { setMeldung({ art: 'kritisch', text: d.error ?? 'ZOE konnte gerade nicht planen.' }); return; }
+    if (!d.ok) { setMeldung({ art: 'kritisch', text: d.error ?? `${assistentName()} konnte gerade nicht planen.` }); return; }
     annehmen(d);
     if (d.hinweis) setMeldung({ art: 'info', text: d.hinweis });
   }
@@ -85,12 +86,12 @@ export function WochenvorschlagKarte({ bereich, woche, onUebernommen, i = 0 }: {
 
   return (
     <Karte i={i} akzent={LEUCHT.agenten}>
-      <Ueberschrift farbe={LEUCHT.agenten} rechts={v ? <span style={{ fontSize: TYP.bedien, color: C.inkLeise }}>Woche ab {tagKurzWv(v.montag)}{bereit ? ' · bereitgelegt' : ''}</span> : undefined}>Woche mit ZOE planen</Ueberschrift>
+      <Ueberschrift farbe={LEUCHT.agenten} rechts={v ? <span style={{ fontSize: TYP.bedien, color: C.inkLeise }}>Woche ab {tagKurzWv(v.montag)}{bereit ? ' · bereitgelegt' : ''}</span> : undefined}>Woche mit {assistentName()} planen</Ueberschrift>
       <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-        <Knopf farbe={LEUCHT.agenten} onClick={planen}>{bereit ? 'Neu planen' : 'Woche mit ZOE planen'}</Knopf>
+        <Knopf farbe={LEUCHT.agenten} onClick={planen}>{bereit ? 'Neu planen' : `Woche mit ${assistentName()} planen`}</Knopf>
         <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: TYP.bedien, color: C.inkDim, cursor: 'pointer' }}>
           <HakenZiel an={formulieren} onChange={() => setFormulieren(f => !f)} farbe={LEUCHT.agenten} ariaLabel={formulieren ? 'Sätze nicht von der KI formulieren lassen' : 'Sätze von der KI formulieren lassen'} />
-          Sätze von ZOE formulieren (KI)
+          Sätze von {assistentName()} formulieren (KI)
         </label>
       </div>
       <div style={{ fontSize: TYP.bedien, color: C.inkLeise, lineHeight: 1.5, marginTop: 8 }}>
@@ -98,11 +99,11 @@ export function WochenvorschlagKarte({ bereich, woche, onUebernommen, i = 0 }: {
       </div>
 
       {meldung && <div style={{ marginTop: 12 }}><Hinweis art={meldung.art} rolle="status">{meldung.text}</Hinweis></div>}
-      {laedt && !v && <div style={{ marginTop: 12 }}><Leer>ZOE rechnet die Woche …</Leer></div>}
+      {laedt && !v && <div style={{ marginTop: 12 }}><Leer>{assistentName()} rechnet die Woche …</Leer></div>}
 
       {v && (
         <div style={{ display: 'grid', gap: 14, marginTop: 14 }}>
-          <div style={{ fontSize: TYP.body, color: C.inkDim, lineHeight: 1.5 }}>{v.begruendung}{v.formuliert === 'ki' ? ' ' : ''}{v.formuliert === 'ki' && <Chip farbe={LEUCHT.agenten}>von ZOE formuliert</Chip>}</div>
+          <div style={{ fontSize: TYP.body, color: C.inkDim, lineHeight: 1.5 }}>{v.begruendung}{v.formuliert === 'ki' ? ' ' : ''}{v.formuliert === 'ki' && <Chip farbe={LEUCHT.agenten}>von {assistentName()} formuliert</Chip>}</div>
 
           {v.hinweise.length > 0 && (
             <div style={{ display: 'grid', gap: 8 }}>

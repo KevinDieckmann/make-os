@@ -12,6 +12,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { FARBE as C, TYP } from '@/lib/make-one/design';
 import { NORDSTERN_MAX, type NordsternAntwort } from '@/lib/planung/nordstern';
 import { Karte, Ueberschrift, Knopf, Hinweis, Leer, eingabe, LEUCHT } from '../ui';
+import { assistentName } from '@/lib/make-one/assistent';
 
 type Laden = { art: 'laedt' } | { art: 'aus' } | { art: 'da'; d: NordsternAntwort };
 type Meldung = { art: 'achtung' | 'kritisch'; text: string } | null;
@@ -92,7 +93,7 @@ export function NordsternKarte({ i = 0, rechts, eingebettet, kompakt }: { i?: nu
         </div>
       ) : (
         <Leer symbol="✦" aktion={d.darfSchreiben ? <Knopf onClick={() => setEntwurf('')}>Nordstern festlegen</Knopf> : undefined}>
-          Noch kein Nordstern hinterlegt — das gemeinsame Ziel, an dem sich Jahre, Ziele und ZOE ausrichten.
+          Noch kein Nordstern hinterlegt — das gemeinsame Ziel, an dem sich Jahre, Ziele und {assistentName()} ausrichten.
         </Leer>
       )}
     </>,

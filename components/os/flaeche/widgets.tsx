@@ -77,6 +77,7 @@ import { useNurBusiness } from '../useInhaber';
 import { BeispielMarke } from '../BeispielMarke';
 import { HeuteImFulfillment } from '../fulfillment/reise/HeuteListe';
 import { ProzesseHeuteZeile } from '../prozesse/HeuteProzesse';
+import { assistentName } from '@/lib/make-one/assistent';
 
 /** `seite` = die Fläche, auf der das Widget steht (28.09. abends) — z. B. für den Standard-Space der Aufgaben. */
 export interface WidgetProps { e: Einstellungen; titel?: string; i: number; seite?: string }
@@ -158,7 +159,7 @@ function AufgabenWidget({ e, titel, i, seite }: WidgetProps) {
       <Ueberschrift farbe={LEUCHT.achtung} erklaerung="heute.eisenhower" rechts={<Link href={sp === 'alle' ? '/os/aufgaben' : `/os/aufgaben?space=${sp}`} style={link}>{offen.length} offen ›</Link>}>{titel ?? `${nur === 'alle' ? 'Aufgaben' : 'Aufgaben heute'}${sp === 'alle' ? '' : ` · ${SPACE_LABEL[sp as 'privat' | 'business']}`}${eh === 'alle' ? '' : eh === 'ohne' ? ' · ohne Einheit' : ` · ${eh}`}`}</Ueberschrift>
       <input value={neu} onChange={x => setNeu(x.target.value)} onKeyDown={x => { if (x.key === 'Enter') anlegen(); }} placeholder="Neue Aufgabe für heute … (!! kritisch · fr · #projekt · @Name)" style={{ ...feld, marginBottom: 6 }} />
       <Liste>
-        {liste.length === 0 && <Leer>{offen.length ? 'Nichts fällig, nichts kritisch.' : 'Keine Aufgaben. Eine Zeile oben, Enter — oder ZOE sagen.'}</Leer>}
+        {liste.length === 0 && <Leer>{offen.length ? 'Nichts fällig, nichts kritisch.' : `Keine Aufgaben. Eine Zeile oben, Enter — oder ${assistentName()} sagen.`}</Leer>}
         {liste.map(t => (
           <Zeile key={t.id} onClick={() => router.push(WEG.aufgabe(t.id))}
             links={<Haken an={false} onChange={() => dispatch({ type: 'TOGGLE_TASK', payload: { id: t.id } })} farbe={prioFarbe(t.priority)} />}
@@ -596,11 +597,11 @@ function ZoeWidget({ e, titel, i, seite }: WidgetProps) {
   const freigaben = sicht === 'privat' || sicht === 'business' ? WEG.freigaben(undefined, sicht) : WEG.freigaben();
   return (
     <Karte i={i} akzent={n ? LEUCHT.achtung : undefined}>
-      <Ueberschrift farbe={n ? LEUCHT.achtung : C.inkLeise} erklaerung="heute.freigaben" rechts={<Link href={freigaben} style={link}>Freigaben ›</Link>}>{titel ?? (mitInbox ? 'Freigaben von ZOE & Inbox' : 'Freigaben von ZOE')}</Ueberschrift>
+      <Ueberschrift farbe={n ? LEUCHT.achtung : C.inkLeise} erklaerung="heute.freigaben" rechts={<Link href={freigaben} style={link}>Freigaben ›</Link>}>{titel ?? (mitInbox ? `Freigaben von ${assistentName()} & Inbox` : `Freigaben von ${assistentName()}`)}</Ueberschrift>
       <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
         <Link href={freigaben} style={{ textDecoration: 'none', fontFamily: SCHRIFT.display, fontWeight: 700, fontSize: 'clamp(34px,4vw,44px)', letterSpacing: '-.04em', lineHeight: 1, fontVariantNumeric: 'tabular-nums', color: n ? LEUCHT.achtung : C.inkLeise, textShadow: n ? `0 0 24px ${LEUCHT.achtung}33` : undefined }}>{n == null ? '—' : n}</Link>
         <div style={{ fontSize: TYP.body, fontWeight: 600, lineHeight: 1.35 }}>
-          {n == null ? 'ZOE' : n === 0 ? 'Nichts vorbereitet — alles erledigt.' : `Vorschl${n === 1 ? 'ag wartet' : 'äge warten'} auf dich`}
+          {n == null ? assistentName() : n === 0 ? 'Nichts vorbereitet — alles erledigt.' : `Vorschl${n === 1 ? 'ag wartet' : 'äge warten'} auf dich`}
           {mitInbox && <div style={{ fontSize: TYP.bedien, color: C.inkDim, fontWeight: 500, marginTop: 4 }}><Link href={sicht === 'alle' ? '/os/inbox' : `/os/inbox?space=${sicht}`} style={{ color: C.inkDim }}>{inbox ? `${inbox} in der Inbox offen ›` : 'Inbox ›'}</Link></div>}
         </div>
       </div>
@@ -933,7 +934,7 @@ function BriefingWidget({ e, titel, i, seite }: WidgetProps) { const sicht = use
 export const WIDGETS: Record<string, WidgetDef> = {
   einrichtung: { art: 'einrichtung', label: 'Einrichtung', bereich: 'Tag', beschreibung: 'Wie weit deine Einrichtung ist und was als Nächstes kommt — verschwindet, wenn alles steht', breite: 6, Komponente: EinrichtungWidget },
   briefing: { art: 'briefing', label: 'Tages-Briefing', bereich: 'Tag', beschreibung: 'Drei bis fünf Sätze zum Tag: was ansteht, was brennt, was auf deine Freigabe wartet, deine Top 3 und ein Hinweis zum Fokus', breite: 4, Komponente: BriefingWidget },
-  top3: { art: 'top3', label: 'Top 3 des Tages', bereich: 'Tag', beschreibung: 'Die drei wichtigsten Aufgaben des Tages — ZOE schlägt vor, du übernimmst, tauschst oder legst selbst fest; mit Eisenhower-Zeichen', breite: 4, Komponente: Top3Widget },
+  top3: { art: 'top3', label: 'Top 3 des Tages', bereich: 'Tag', beschreibung: `Die drei wichtigsten Aufgaben des Tages — ${assistentName()} schlägt vor, du übernimmst, tauschst oder legst selbst fest; mit Eisenhower-Zeichen`, breite: 4, Komponente: Top3Widget },
   anstehend: { art: 'anstehend', label: 'Steht an', bereich: 'Tag', beschreibung: 'Nachbereiten, Fristen, Follow-ups, Buchungsanfragen und Geburtstage — dieselbe Quelle wie die Glocke', breite: 4, Komponente: AnstehendWidget },
   aufgaben: { art: 'aufgaben', label: 'Aufgaben', bereich: 'Tag', beschreibung: 'Fällige und kritische Aufgaben, Schnellanlage', breite: 4, Komponente: AufgabenWidget,
     einstellungen: [{ k: 'nur', label: 'Zeigt', art: 'wahl', optionen: [{ w: 'dran', label: 'fällig & kritisch' }, { w: 'alle', label: 'alle offenen' }], standard: 'dran' }, { k: 'space', label: 'Space', art: 'wahl', optionen: [{ w: 'alle', label: 'Privat und Business' }, { w: 'privat', label: 'nur Privat' }, { w: 'business', label: 'nur Business' }], standard: 'alle' }, { k: 'einheit', label: 'Einheit', art: 'wahl', optionen: [{ w: 'alle', label: 'alle' }, ...KERN_EINHEITEN_NAMEN.map(n => ({ w: n, label: `nur ${n}` })), { w: 'ohne', label: 'Business ohne Einheit' }], standard: 'alle' }, { k: 'anzahl', label: 'Anzahl', art: 'wahl', optionen: [{ w: 5, label: '5' }, { w: 8, label: '8' }, { w: 12, label: '12' }], standard: 8 }] },
@@ -953,7 +954,7 @@ export const WIDGETS: Record<string, WidgetDef> = {
   index: { art: 'index', label: 'Index je Säule', bereich: 'Finanzen', beschreibung: 'Business-, Privat-, Gesundheits-Index oder Traktions-Score mit Säulen', breite: 2, Komponente: IndexWidget,
     einstellungen: [{ k: 'saeule', label: 'Säule', art: 'wahl', optionen: [{ w: 'business', label: 'Business' }, { w: 'privat', label: 'Privat' }, { w: 'gesundheit', label: 'Gesundheit' }, { w: 'traktion', label: 'Traktion' }], standard: 'business' }] },
   'finanzen-privat': { art: 'finanzen-privat', label: 'Finanzen · privat', bereich: 'Finanzen', beschreibung: 'Fällige Raten, Rechnungen, fehlende Kontoauszüge', breite: 2, Komponente: FinanzenPrivatWidget },
-  zoe: { art: 'zoe', label: 'Freigaben von ZOE & Inbox', bereich: 'ZOE', beschreibung: 'Offene Freigaben von ZOE — Zahl und die ersten drei —, dazu die offene Inbox', breite: 2, Komponente: ZoeWidget,
+  zoe: { art: 'zoe', label: `Freigaben von ${assistentName()} & Inbox`, bereich: assistentName(), beschreibung: `Offene Freigaben von ${assistentName()} — Zahl und die ersten drei —, dazu die offene Inbox`, breite: 2, Komponente: ZoeWidget,
     einstellungen: [{ k: 'inbox', label: 'Inbox dazu', art: 'schalter', standard: false }] },
   dran: { art: 'dran', label: 'Wer heute dran ist', bereich: 'Business', beschreibung: 'Die wichtigsten Kontakte der Power Hour', breite: 4, Komponente: DranWidget },
   fulfillment: { art: 'fulfillment', label: 'Heute im Fulfillment', bereich: 'Business', beschreibung: 'Was in den Fällen jetzt dran ist — abhaken, Ja/Nein, Entwurf öffnen oder Fall starten direkt in der Zeile', breite: 4, Komponente: FulfillmentWidget },
@@ -1001,7 +1002,7 @@ export const KATALOG: KatalogEintrag[] = [
   { art: 'index', label: 'Gesundheits-Index', beschreibung: 'Der Gesundheits-Index mit seinen Säulen', bereich: 'Gesundheit', breite: 2, voreinstellung: { saeule: 'gesundheit' } },
   { art: 'index', label: 'Traktions-Score', beschreibung: 'Der Traktions-Score der Markttraktion', bereich: 'Business', breite: 2, voreinstellung: { saeule: 'traktion' } },
   { art: 'finanzen-privat', label: 'Finanzen · privat', beschreibung: WIDGETS['finanzen-privat'].beschreibung, bereich: 'Finanzen', breite: 2 },
-  { art: 'zoe', label: 'Freigaben von ZOE & Inbox', beschreibung: WIDGETS.zoe.beschreibung, bereich: 'ZOE', breite: 2, voreinstellung: { inbox: true } },
+  { art: 'zoe', label: `Freigaben von ${assistentName()} & Inbox`, beschreibung: WIDGETS.zoe.beschreibung, bereich: assistentName(), breite: 2, voreinstellung: { inbox: true } },
   { art: 'dran', label: 'Wer heute dran ist', beschreibung: WIDGETS.dran.beschreibung, bereich: 'Business', breite: 4 },
   { art: 'fulfillment', label: 'Heute im Fulfillment', beschreibung: WIDGETS.fulfillment.beschreibung, bereich: 'Business', breite: 4 },
   { art: 'prozesse', label: 'Prozesse heute', beschreibung: WIDGETS.prozesse.beschreibung, bereich: 'Business', breite: 2 },

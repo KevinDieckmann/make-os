@@ -22,6 +22,7 @@ import {
 import { grundVon } from '@/lib/aufgaben/struktur';
 import type { AufgabenStatus, Task, TasksState, ZoeStatus } from '@/types/tasks';
 import { ownerLabel, type Person } from './hilfe';
+import { assistentName } from '@/lib/make-one/assistent';
 
 const ZOE_FARBE: Record<ZoeStatus, string> = {
   offen: C.aktiv, in_arbeit: LEUCHT.puls, wartet_freigabe: LEUCHT.achtung, freigegeben: LEUCHT.gut, abgelehnt: C.inkLeise,
@@ -74,10 +75,10 @@ async function senden(body: Record<string, unknown>): Promise<Antwort> {
 /** Ergebnis eines Laufs als ein Satz. */
 export function laufSatz(d: Antwort): string {
   if (d.ok === false && d.error) return d.error;
-  if (d.ohneKi) return `ZOE hat nichts vorbereitet (${d.ohneKi}).`;
+  if (d.ohneKi) return `${assistentName()} hat nichts vorbereitet (${d.ohneKi}).`;
   const n = d.bearbeitet?.length ?? 0;
   const u = d.uebersprungen?.length ?? 0;
-  return `${n ? `ZOE hat ${n} Aufgabe${n === 1 ? '' : 'n'} vorbereitet — wartet auf Freigabe.` : 'ZOE hat nichts Neues vorbereitet.'}${u ? ` ${u} übersprungen (${d.uebersprungen![0].grund}).` : ''}${d.rest ? ` ${d.rest} noch offen.` : ''}`;
+  return `${n ? `${assistentName()} hat ${n} Aufgabe${n === 1 ? '' : 'n'} vorbereitet — wartet auf Freigabe.` : `${assistentName()} hat nichts Neues vorbereitet.`}${u ? ` ${u} übersprungen (${d.uebersprungen![0].grund}).` : ''}${d.rest ? ` ${d.rest} noch offen.` : ''}`;
 }
 
 /** Der Vorschlag im Klartext — nur Text, keine Links/HTML (er stammt aus einem Modell und ggf. aus Fremdtext). */
@@ -143,14 +144,14 @@ export function ZoeAufgabe({ task: t, ich, personen }: { task: Task; ich: string
   };
 
   const hinweisFeld = (
-    <input value={hinweis} onChange={e => setHinweis(e.target.value)} maxLength={1000} aria-label="Hinweis an ZOE"
-      placeholder="Hinweis an ZOE (optional) — worauf soll sie achten?" style={{ ...feld, fontSize: TYP.bedien, padding: '8px 12px', marginTop: 8 }} />
+    <input value={hinweis} onChange={e => setHinweis(e.target.value)} maxLength={1000} aria-label={`Hinweis an ${assistentName()}`}
+      placeholder={`Hinweis an ${assistentName()} (optional) — worauf soll sie achten?`} style={{ ...feld, fontSize: TYP.bedien, padding: '8px 12px', marginTop: 8 }} />
   );
 
   return (
     <div style={{ marginTop: 16, paddingTop: 12, borderTop: `1px solid ${hauch(.06)}` }}>
       <div style={{ ...mikro, marginBottom: 8, display: 'flex', alignItems: 'center', gap: 8 }}>
-        <span>ZOE</span>
+        <span>{assistentName()}</span>
         {status && <Chip farbe={ZOE_FARBE[status]}>{ZOE_STATUS_LABEL[status]}</Chip>}
         {status && auftraggeberin && <span style={{ textTransform: 'none', letterSpacing: 0, fontWeight: 400 }}>für {ownerLabel(auftraggeberin, personen)}</span>}
       </div>
@@ -158,25 +159,25 @@ export function ZoeAufgabe({ task: t, ich, personen }: { task: Task; ich: string
       {darfAnZoe(t) && (
         <>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-            <Knopf onClick={() => tun({ aktion: 'geben', ...(hinweis.trim() ? { hinweis: hinweis.trim() } : {}) }, 'Liegt jetzt bei ZOE — sie bereitet einen Vorschlag vor.')}>
-              {status === 'abgelehnt' ? 'Nochmal an ZOE geben' : status === 'freigegeben' ? 'Wieder an ZOE geben' : 'An ZOE geben'}
+            <Knopf onClick={() => tun({ aktion: 'geben', ...(hinweis.trim() ? { hinweis: hinweis.trim() } : {}) }, `Liegt jetzt bei ${assistentName()} — sie bereitet einen Vorschlag vor.`)}>
+              {status === 'abgelehnt' ? `Nochmal an ${assistentName()} geben` : status === 'freigegeben' ? `Wieder an ${assistentName()} geben` : `An ${assistentName()} geben`}
             </Knopf>
             {!hinweisAuf && <button onClick={() => setHinweisAuf(true)} className="fassbar" style={{ background: 'none', border: 'none', color: C.inkLeise, cursor: 'pointer', fontFamily: SCHRIFT.text, fontSize: TYP.bedien }}>+ Hinweis</button>}
           </div>
           {hinweisAuf && hinweisFeld}
-          {!status && <div style={{ fontSize: TYP.bedien, color: C.inkLeise, marginTop: 6 }}>ZOE bereitet vor (Entwurf, Unteraufgaben, Status/Deadline) — übernommen wird erst nach deiner Freigabe. Sie schickt nichts nach außen.</div>}
+          {!status && <div style={{ fontSize: TYP.bedien, color: C.inkLeise, marginTop: 6 }}>{assistentName()} bereitet vor (Entwurf, Unteraufgaben, Status/Deadline) — übernommen wird erst nach deiner Freigabe. Sie schickt nichts nach außen.</div>}
         </>
       )}
 
       {status === 'offen' && (
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-          {meins && <Knopf aus={!ki} onClick={() => tun({ aktion: 'arbeiten', max: 1 }, '')}>ZOE jetzt arbeiten lassen</Knopf>}
-          {meins && <Knopf leise onClick={() => tun({ aktion: 'zurueck' }, 'Von ZOE zurückgeholt.')}>Zurückholen</Knopf>}
-          {!ki && <span style={{ fontSize: TYP.bedien, color: C.inkLeise }}>ZOE kann gerade nicht arbeiten (kein Modell verfügbar).</span>}
+          {meins && <Knopf aus={!ki} onClick={() => tun({ aktion: 'arbeiten', max: 1 }, '')}>{assistentName()} jetzt arbeiten lassen</Knopf>}
+          {meins && <Knopf leise onClick={() => tun({ aktion: 'zurueck' }, `Von ${assistentName()} zurückgeholt.`)}>Zurückholen</Knopf>}
+          {!ki && <span style={{ fontSize: TYP.bedien, color: C.inkLeise }}>{assistentName()} kann gerade nicht arbeiten (kein Modell verfügbar).</span>}
         </div>
       )}
 
-      {status === 'in_arbeit' && <div style={{ fontSize: TYP.bedien, color: C.inkDim }}>ZOE arbeitet gerade daran …</div>}
+      {status === 'in_arbeit' && <div style={{ fontSize: TYP.bedien, color: C.inkDim }}>{assistentName()} arbeitet gerade daran …</div>}
 
       {status === 'wartet_freigabe' && !meins && (
         <div style={{ fontSize: TYP.bedien, color: C.inkDim }}>Wartet auf die Freigabe von {auftraggeberin ? ownerLabel(auftraggeberin, personen) : 'der Auftraggeberin'}.</div>
@@ -187,14 +188,14 @@ export function ZoeAufgabe({ task: t, ich, personen }: { task: Task; ich: string
             <VorschlagInhalt v={vorschlag.inhalt} />
             <FreigabeFelder inhalt={vorschlag.inhalt} aufgabe={t} stand={vorschlag.stand} eigene={state.statusEigen ?? []} bestand={state.tasks} gewaehlt={gewaehlt} onWahl={setGewaehlt} />
             <input value={grund} onChange={e => setGrund(e.target.value)} maxLength={400} aria-label="Grund fürs Ablehnen"
-              placeholder="Grund fürs Ablehnen (optional) — ZOE lernt daraus" style={{ ...feld, fontSize: TYP.bedien, padding: '8px 12px' }} />
+              placeholder={`Grund fürs Ablehnen (optional) — ${assistentName()} lernt daraus`} style={{ ...feld, fontSize: TYP.bedien, padding: '8px 12px' }} />
             {hinweisAuf && hinweisFeld}
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
               <Knopf farbe={LEUCHT.gut} aus={!gewaehlt.size} onClick={() => tun({ aktion: 'freigeben', stapelId: vorschlag.id, eingabe: nurGewaehlt(vorschlag.inhalt!, gewaehlt) }, 'Übernommen.')}>{gewaehlt.size === alleFelder(vorschlag.inhalt).size ? 'Freigeben' : `Auswahl freigeben (${gewaehlt.size})`}</Knopf>
               {konflikt && <Knopf farbe={LEUCHT.kritisch} onClick={() => tun({ aktion: 'freigeben', stapelId: vorschlag.id, eingabe: nurGewaehlt(vorschlag.inhalt!, gewaehlt), trotzdem: true }, 'Übernommen (überschrieben).')}>Trotzdem übernehmen</Knopf>}
               <Knopf leise onClick={() => tun({ aktion: 'ablehnen', stapelId: vorschlag.id, ...(grund.trim() ? { grund: grund.trim() } : {}) }, 'Abgelehnt.')}>Ablehnen</Knopf>
               <Knopf leise onClick={() => (hinweisAuf
-                ? tun({ aktion: 'ablehnen', stapelId: vorschlag.id, nochmal: true, ...(grund.trim() ? { grund: grund.trim() } : {}), ...(hinweis.trim() ? { hinweis: hinweis.trim() } : {}) }, 'Abgelehnt — ZOE versucht es noch einmal.')
+                ? tun({ aktion: 'ablehnen', stapelId: vorschlag.id, nochmal: true, ...(grund.trim() ? { grund: grund.trim() } : {}), ...(hinweis.trim() ? { hinweis: hinweis.trim() } : {}) }, `Abgelehnt — ${assistentName()} versucht es noch einmal.`)
                 : setHinweisAuf(true))}>{hinweisAuf ? 'Ablehnen und nochmal' : 'Nochmal mit Hinweis …'}</Knopf>
             </div>
             <div style={{ fontSize: TYP.bedien, color: C.inkLeise }}>Freigeben übernimmt: {vorschlagZeile(vorschlag.inhalt)}. Auch im Stapel unter Aufträge & Freigaben.</div>
@@ -202,7 +203,7 @@ export function ZoeAufgabe({ task: t, ich, personen }: { task: Task; ich: string
         ) : (
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', fontSize: TYP.bedien, color: C.inkDim }}>
             <span>{vorschlag ? `Der Vorschlag ist ${vorschlag.status === 'freigegeben' ? 'schon freigegeben' : 'nicht mehr offen'}.` : 'Vorschlag wird geladen …'}</span>
-            {vorschlag && <Knopf leise onClick={() => tun({ aktion: 'zurueck' }, 'Von ZOE zurückgeholt.')}>Zurückholen</Knopf>}
+            {vorschlag && <Knopf leise onClick={() => tun({ aktion: 'zurueck' }, `Von ${assistentName()} zurückgeholt.`)}>Zurückholen</Knopf>}
           </div>
         )
       )}
@@ -262,14 +263,14 @@ export function ZoeAufgabenSicht({ state, personen, ich, offenId, onOeffnen, i =
   );
   return (
     <Karte i={i} akzent={s.wartet.length ? LEUCHT.achtung : undefined}>
-      <Ueberschrift farbe={s.wartet.length ? LEUCHT.achtung : C.inkLeise} rechts={<Knopf aus={!ki || !meineOffen} onClick={arbeiten}>ZOE jetzt arbeiten lassen</Knopf>}>Bei ZOE</Ueberschrift>
-      <div style={{ fontSize: TYP.bedien, color: C.inkLeise }}>ZOE bereitet vor, ihr gebt frei. Sie schickt nichts nach außen und löscht nichts.{!ki ? ' Gerade ist kein Modell verfügbar.' : meineOffen ? ` ${meineOffen} deiner Aufgaben warten auf ihren Lauf.` : ''}</div>
+      <Ueberschrift farbe={s.wartet.length ? LEUCHT.achtung : C.inkLeise} rechts={<Knopf aus={!ki || !meineOffen} onClick={arbeiten}>{assistentName()} jetzt arbeiten lassen</Knopf>}>Bei {assistentName()}</Ueberschrift>
+      <div style={{ fontSize: TYP.bedien, color: C.inkLeise }}>{assistentName()} bereitet vor, ihr gebt frei. Sie schickt nichts nach außen und löscht nichts.{!ki ? ' Gerade ist kein Modell verfügbar.' : meineOffen ? ` ${meineOffen} deiner Aufgaben warten auf ihren Lauf.` : ''}</div>
       {meldung && <div role="status" style={{ fontSize: TYP.bedien, color: C.inkDim, marginTop: 8 }}>{meldung}</div>}
-      {!s.alle.length && <Leer>Noch keine Aufgabe bei ZOE. In einer Aufgabe „An ZOE geben“ tippen.</Leer>}
+      {!s.alle.length && <Leer>Noch keine Aufgabe bei {assistentName()}. In einer Aufgabe „An {assistentName()} geben“ tippen.</Leer>}
       {s.alle.length > 0 && (
         <>
           {gruppe('Wartet auf Freigabe', s.wartet, 'Nichts wartet.')}
-          {gruppe('Bei ZOE', [...s.inArbeit, ...s.offen], 'Nichts offen.')}
+          {gruppe(`Bei ${assistentName()}`, [...s.inArbeit, ...s.offen], 'Nichts offen.')}
           {s.abgelehnt.length > 0 && gruppe('Abgelehnt', s.abgelehnt)}
           {s.freigegeben.length > 0 && gruppe('Zuletzt freigegeben', s.freigegeben.slice(0, 10))}
         </>
@@ -281,7 +282,7 @@ export function ZoeAufgabenSicht({ state, personen, ich, offenId, onOeffnen, i =
             const offen = c.eintraege.filter(e => !e.zurueck).length;
             return (
               <div key={c.charge} style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', padding: '8px 2px', borderBottom: `1px solid ${hauch(.05)}`, fontSize: TYP.bedien }}>
-                <span style={{ color: C.ink }}>{c.art === 'sammel' ? 'Sammelfreigabe' : 'ZOE-Lauf'} · {new Date(c.am).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Berlin' })}</span>
+                <span style={{ color: C.ink }}>{c.art === 'sammel' ? 'Sammelfreigabe' : `${assistentName()}-Lauf`} · {new Date(c.am).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Berlin' })}</span>
                 <span style={{ color: C.inkLeise, fontSize: TYP.bedien, flex: 1, minWidth: 0 }}>{c.eintraege.length} Übernahme{c.eintraege.length === 1 ? '' : 'n'}{offen < c.eintraege.length ? ` · ${c.eintraege.length - offen} zurückgenommen` : ''}</span>
                 {offen > 0 ? <Knopf leise onClick={() => chargeZurueck(c.charge, offen)}>Charge rückgängig</Knopf> : <span style={{ fontSize: TYP.bedien, color: LEUCHT.gut }}>zurückgenommen ✓</span>}
               </div>

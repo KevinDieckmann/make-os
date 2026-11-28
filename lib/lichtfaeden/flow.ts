@@ -14,6 +14,7 @@
 
 import { LICHTFAEDEN, MITTE, fadenSaaten, glatt, textSaat, type FadenSaat } from './band';
 import { leinwand, rgb, starteLauf, zeichneBuendel, type Lauf, type LaufMessung, type PunkteStil, type Probe } from './zeichnen';
+import { LICHT_GRUND } from './grund';
 
 /** Die Parameter des Flows — EINE Stelle (DESIGN_STANDARD.md › Markenzeichen: der Flow). */
 export const FLOW = {
@@ -192,9 +193,10 @@ export interface FadenStil {
  */
 export function zeichneFaden(ctx: CanvasRenderingContext2D, proben: readonly Probe[], s: FadenStil, t: number): number {
   if (proben.length < 2) return 0;
-  const sk = s.skala ?? 1, dk = s.deckkraft ?? 1;
+  // Mischung und Deckkraft je Grund (dunkel: „lighter“ · 1, hell/privat: „multiply“ · kräftiger) — lib/lichtfaeden/grund.ts.
+  const sk = s.skala ?? 1, dk = (s.deckkraft ?? 1) * LICHT_GRUND.deckkraft;
   const vorher = ctx.globalCompositeOperation;
-  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalCompositeOperation = LICHT_GRUND.mischung;
   const pk = s.punkte === null ? null : (s.punkte ?? FLOW.punkte);
   let n = zeichneBuendel(ctx, proben, { farbe: s.farbe, saaten: [MITTE], deckkraft: FLOW.kern.deckkraft * dk, strich: (s.kernStrich ?? FLOW.kern.strich.breit) * sk, ...(s.front != null ? { front: s.front } : {}) }, t);
   n += zeichneBuendel(ctx, proben, {
@@ -230,14 +232,14 @@ export function zeichneFlow(ctx: CanvasRenderingContext2D, f: FlowFaden, fp: Flo
   if (f.hier && fp.hierS != null && reicht(fp.hierS)) {
     const p = fp.proben.reduce((a, x) => (Math.abs(x.s - fp.hierS!) < Math.abs(a.s - fp.hierS!) ? x : a));
     const c = farbeBei(fp, p.s, f.farbe);
-    punkt(p.x, p.y, c, FLOW.hier.schein * sk, 0.22);
+    punkt(p.x, p.y, c, FLOW.hier.schein * sk, 0.22 * LICHT_GRUND.glanz);
     punkt(p.x, p.y, c, FLOW.hier.kern * sk, 0.95);
   }
   if (f.gluehen && reicht(fp.laenge)) {
     const e = fp.proben[fp.proben.length - 1];
     const puls = t ? 0.5 + 0.5 * Math.sin((t / FLOW.gluehen.puls) * Math.PI * 2) : 0.5;
     const c = farbeBei(fp, e.s, f.farbe);
-    punkt(e.x, e.y, c, FLOW.gluehen.radius * sk, 0.1 + 0.08 * puls);
+    punkt(e.x, e.y, c, FLOW.gluehen.radius * sk, (0.1 + 0.08 * puls) * LICHT_GRUND.glanz);
     punkt(e.x, e.y, c, FLOW.gluehen.radius * 0.45 * sk, 0.32 + 0.2 * puls);
   }
   return n;

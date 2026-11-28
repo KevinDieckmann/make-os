@@ -54,6 +54,7 @@ import { spacesOderFest, usePersonen, useIch } from './hilfe';
 import { NeuesProjektDialog } from './NeuesProjekt';
 import { KalenderAufgabenSchalter } from '../KalenderAufgabenSchalter';
 import { kalenderLink } from '@/lib/kalender/modus';
+import { assistentName } from '@/lib/make-one/assistent';
 
 const RAUM_MERKER = 'make-aufgaben-raum';
 const FILTER_MERKER = 'make-aufgaben-filter';
@@ -216,7 +217,7 @@ export function AufgabenRaum() {
         </>);
 
   // Darstellung (Liste · Board · Tabelle · Kalender · ZOE): am Rechner im Kopf, am Handy als eigene wischbare Zeile im Inhalt (Standard: breite Umschalter nicht im Kopf).
-  const darstellungWahl = <Segmente liste={[{ id: 'liste', label: 'Liste' }, { id: 'board', label: 'Board' }, { id: 'tabelle', label: 'Tabelle' }, { id: 'kalender', label: 'Kalender' }, { id: 'zoe', label: 'ZOE' }]} aktiv={darstellung} onWahl={a => gehe({ ...adresse, darstellung: a === 'liste' ? undefined : a }, 'replace')} />;
+  const darstellungWahl = <Segmente liste={[{ id: 'liste', label: 'Liste' }, { id: 'board', label: 'Board' }, { id: 'tabelle', label: 'Tabelle' }, { id: 'kalender', label: 'Kalender' }, { id: 'zoe', label: assistentName() }]} aktiv={darstellung} onWahl={a => gehe({ ...adresse, darstellung: a === 'liste' ? undefined : a }, 'replace')} />;
   // Der Zeitstrahl ist seit 22.10. abends ein Punkt im Werkzeug-Menü — hier bleibt nur „Neu anfangen …“.
   const nebenWege = <>{!raum && adresse.ansicht !== 'automationen' && <NeuAnfangenKnopf klein />}</>;
   const titel = raum ? `Aufgaben · ${raum.label}` : adresse.ansicht === 'archiv' ? 'Aufgaben · Archiv' : adresse.ansicht === 'automationen' ? 'Aufgaben · Automationen & Head' : 'Aufgaben';

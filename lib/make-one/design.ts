@@ -12,7 +12,7 @@
 // ist jetzt festgelegt. Der wichtigste Satz des ganzen Systems:
 // FARBE BEDEUTET ZUSTAND, NICHT DEKORATION.
 
-import { ZUHAUSE_FARBE, ZUHAUSE_FLAECHE, ZUHAUSE_LEUCHT, ZUHAUSE_SCHRIFT_TITEL, istZuhause } from './zuhause';
+import { ZUHAUSE_FADEN_TOENE, ZUHAUSE_FARBE, ZUHAUSE_FLAECHE, ZUHAUSE_LEUCHT, ZUHAUSE_SCHRIFT_TITEL, istZuhause } from './zuhause';
 import { hauch } from './hauch';
 
 /** Private Instanz (28.11.): „Zuhause“ — helle, warme Werte aus lib/make-one/zuhause.ts. Sonst alles bit-gleich wie bisher. */
@@ -224,15 +224,15 @@ export const FADEN_FARBEN = {
   ohne: LEUCHT.puls,
 } as const;
 /** Feste Töne der Lichtfäden außerhalb der Ziel-Reihen: Thema Finanzen (Kupfer) und anonyme „Belegt“-Stränge (neutrales Grau). */
-export const FADEN_TOENE = {
+export const FADEN_TOENE: { readonly finanzen: string; readonly belegt: string } = ZUHAUSE ? ZUHAUSE_FADEN_TOENE : {
   finanzen: '#DE9E63',
   belegt: '#9AA7B2',
-} as const;
+};
 /** Glas der schwebenden Markierungen über dem Band (dunkel, leicht durchscheinend). */
 export const LICHT_GLAS = {
   flaeche: ZUHAUSE ? ZUHAUSE_FLAECHE.glas : 'rgba(11,14,16,.78)',
   rand: (f: string) => `${f}59`,
-  schein: (f: string) => `0 0 10px ${f}80`,
+  schein: (f: string) => (ZUHAUSE ? `0 0 6px ${f}40` : `0 0 10px ${f}80`),
   achse: ZUHAUSE ? hauch(0.1) : 'rgba(255,255,255,.08)',
   /** Karte des Lichtfäden-Zeitstrahls: tiefer als `gehoben`, mit einem leisen Lichtschein unter dem Band. */
   karte: ZUHAUSE ? ZUHAUSE_FLAECHE.lichtKarte : 'radial-gradient(90% 60% at 50% 70%, rgba(79,195,247,.07), transparent 70%), linear-gradient(165deg, #151A1E 0%, #0B0F12 100%)',

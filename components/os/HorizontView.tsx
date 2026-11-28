@@ -55,6 +55,7 @@ import { LastBand } from './kapazitaet/teile';
 import { wirksamerSpace } from '@/lib/planung/bereich';
 import { useNurBusiness } from './useInhaber';
 import { Flaeche, Kachel } from './flaeche/Flaeche';
+import { assistentName } from '@/lib/make-one/assistent';
 
 type Horizont = 'monat' | 'quartal' | 'jahr';
 
@@ -216,7 +217,7 @@ export function HorizontView({ horizont }: { horizont: Horizont }) {
       <Flaeche seite={`planung-${horizont}`}>
       <Kachel id="fokus" titel="Fokus" breite={6}>
       <Karte i={0} akzent={farbe}>
-        <Ueberschrift farbe={farbe} rechts="Sichtbar auf Heute, im Kalender › Planen und in der Tagesplanung — ZOE plant dagegen.">{fokusTitel}</Ueberschrift>
+        <Ueberschrift farbe={farbe} rechts={`Sichtbar auf Heute, im Kalender › Planen und in der Tagesplanung — ${assistentName()} plant dagegen.`}>{fokusTitel}</Ueberschrift>
         <FokusTafel {...(spaceFilter === 'alle' ? { vorgabe: nurBusiness ? 'business' as const : 'privat' as const } : { bereich: spaceFilter })} horizonte={[horizont]} {...(istJahr ? { jahr: planJahr } : {})} />
       </Karte>
       </Kachel>

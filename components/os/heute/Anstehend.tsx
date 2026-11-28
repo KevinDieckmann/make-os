@@ -24,6 +24,7 @@ import { WEG } from '@/lib/wege';
 import { personLesen } from '@/lib/make-one/arbeitsplatz-browser';
 import { neueKennung } from '../aufgaben/hilfe';
 import { tagKurz } from '@/lib/zeit/kalender-kern';
+import { assistentName } from '@/lib/make-one/assistent';
 
 /** „5.9.“ — mit Jahreszahl nur außerhalb des laufenden Jahres (eine Regel mit Glocke/Agenda, lib/zeit/kalender-kern `tagKurz`). */
 const kurz = (tag: string, heute: string) => tagKurz(tag, heute, { ohneNull: true });
@@ -95,7 +96,7 @@ export function AnstehendListe({ d, geschenkStandVon, geschenk }: { d: Anstehend
       )}
       {d.vorschlaege.kalender > 0 && (
         <Link href={WEG.freigaben(undefined, vorschlagOrt(d.vorschlaege))} style={zeile}>
-          <span style={vorne(LEUCHT.achtung)}>{d.vorschlaege.kalender} ZOE</span>
+          <span style={vorne(LEUCHT.achtung)}>{d.vorschlaege.kalender} {assistentName()}</span>
           <span style={text}>Kalender-Vorschl{d.vorschlaege.kalender === 1 ? 'ag wartet' : 'äge warten'} im Stapel auf Freigabe</span>
         </Link>
       )}

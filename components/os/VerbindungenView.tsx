@@ -21,6 +21,7 @@ import { ZuliefererKarte } from './ZuliefererKarte';
 import { Seite, Karte, Ueberschrift, Leer, Chip, Knopf, Zeile, Liste, Hinweis, LEUCHT, Raster } from './ui';
 import { useInhaber, useBetreiber } from './useInhaber';
 import { BETREIBER_RICHTET_EIN } from '@/lib/betrieb/betreiber';
+import { assistentName } from '@/lib/make-one/assistent';
 
 interface Verbindung { id: string; name: string; konfiguriert: boolean; verbunden: boolean; seit: string | null; laeuftAb: number | null; scope: string | null; anleitung: string; envId: string; envSecret: string }
 
@@ -93,7 +94,7 @@ export function VerbindungenView() {
         <Ueberschrift farbe={LEUCHT.puls} erklaerung="konto.telegram">Der Bote · Telegram</Ueberschrift>
         <Liste>
           <Link href="/os/konto" style={{ textDecoration: 'none', color: 'inherit' }}>
-            <Zeile onClick={() => {}} titel="Telegram koppeln" unter="ZOE schreibt dir morgens, mittags und abends aufs Handy — einrichten unter Konto." rechts={<span style={{ color: C.inkLeise }}>›</span>} />
+            <Zeile onClick={() => {}} titel="Telegram koppeln" unter={`${assistentName()} schreibt dir morgens, mittags und abends aufs Handy — einrichten unter Konto.`} rechts={<span style={{ color: C.inkLeise }}>›</span>} />
           </Link>
         </Liste>
       </Karte>

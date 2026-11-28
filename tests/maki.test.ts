@@ -52,3 +52,33 @@ describe('Maki-Gruß nach Tageszeit', () => {
     expect(makiGruss(23)).toContain('spät');
   });
 });
+
+// Wächter (28.11.): in Komponenten, die die private Instanz erreicht, steht kein fester sichtbarer „ZOE“-Text — der Name kommt aus
+// `assistentName()`. Code-Namen (zoe-Kennungen, ZoePanel, ZOE_EINTRAG) zählen nicht (Wortgrenze), Kommentare und Imports auch nicht.
+// Ausnahmen nur mit `zoe-ok: <Grund>` in derselben Zeile. Noch nicht umgestellt (nicht in der Liste): Stapel, Agenten, Brain, ZoePanel.
+describe('kein fester ZOE-Text in privat erreichbaren Komponenten', () => {
+  const ORDNER = ['components/os/planung', 'components/os/kalender', 'components/os/aufgaben', 'components/os/heute', 'components/os/familie',
+    'components/os/gesundheit', 'components/os/fokus', 'components/os/datenschutz', 'components/os/maki', 'components/privat'];
+  const EINZELN = ['HorizontView', 'HeuteView', 'ErnaehrungView', 'RitualView', 'Glocke', 'SystemView', 'KontoView', 'VerbindungenView',
+    'flaeche/widgets', 'austausch/BeitragsVerlauf', 'konten/KontenKarte'].map(n => `components/os/${n}.tsx`);
+  it('jede Zeile nimmt assistentName()', async () => {
+    const { readdirSync, existsSync } = await import('node:fs');
+    const dateien = [...EINZELN];
+    for (const o of ORDNER) if (existsSync(o)) for (const f of readdirSync(o)) if (/\.tsx?$/.test(f)) dateien.push(`${o}/${f}`);
+    const funde: string[] = [];
+    for (const f of dateien) {
+      let imKommentar = false;
+      readFileSync(f, 'utf8').split('\n').forEach((z, i) => {
+        let s = z;
+        if (imKommentar) { const e = s.indexOf('*/'); if (e < 0) return; s = s.slice(e + 2); imKommentar = false; }
+        s = s.replace(/\{?\/\*.*?\*\/\}?/g, '');
+        const a = s.indexOf('/*'); if (a >= 0) { s = s.slice(0, a); imKommentar = true; }
+        const t = s.trim();
+        if (t.startsWith('//') || t.startsWith('*') || t.startsWith('import ') || /zoe-ok/.test(z)) return;
+        s = s.replace(/(^|\s)\/\/\s.*$/, '');
+        if (/(?<![A-Za-z_$])ZOE(?![_A-Z0-9])/.test(s)) funde.push(`${f}:${i + 1}`);
+      });
+    }
+    expect(funde).toEqual([]);
+  });
+});

@@ -17,6 +17,7 @@ import { FARBE as C, TYP } from '@/lib/make-one/design';
 import { Erklaert, Knopf, Hinweis, Feldzeile, eingabe, Schalter, useRueckfrage } from '../ui';
 import { AbgleichStand, type AbgleichInfo } from './AbgleichStand';
 import { anzahl } from '@/lib/text/zahlwort';
+import { assistentName } from '@/lib/make-one/assistent';
 
 interface Stand {
   ok: boolean; haupt: boolean; quelle: 'oberflaeche' | 'umgebung' | 'getrennt' | 'keine'; verbunden: boolean;
@@ -158,7 +159,7 @@ export function IcloudVerbindung({ onGeaendert }: { onGeaendert?: () => void }) 
           <span style={klein}>Kalender, die schon im Haushalts-Kalender stehen (geteilt), erscheinen nur einmal.</span>
           {s.kalender.some(k => k.gezeigt && k.schreibbar) && (
             <label style={{ display: 'grid', gap: 6, marginTop: 10 }}>
-              <Erklaert erklaerung="kalender.blockkalender" name="Blöcke aus Planen und ZOE"><span style={{ ...klein, fontWeight: 600 }}>Blöcke aus Planen und ZOE landen in</span></Erklaert>
+              <Erklaert erklaerung="kalender.blockkalender" name={`Blöcke aus Planen und ${assistentName()}`}><span style={{ ...klein, fontWeight: 600 }}>Blöcke aus Planen und {assistentName()} landen in</span></Erklaert>
               <select value={s.blockKalender ?? ''} disabled={!!arbeit} onChange={e => void blockZiel(e.target.value)} style={{ ...eingabe, minHeight: 44 }} aria-label="Kalender für Blöcke">
                 {s.kalender.filter(k => k.gezeigt && k.schreibbar).map(k => <option key={k.kennung} value={k.kennung}>{k.name}</option>)}
               </select>
