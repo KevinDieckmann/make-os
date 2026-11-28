@@ -10,6 +10,7 @@
 // 05.10. abends (Kevin: „Die Selbstständigkeit zählt WEITER als Arbeit“): gezählt wird die Arbeit — Business und die Arbeit der
 // Selbstständigkeit unter Privat. Deren Zeile steht als „Privat · …“ da, nie als Business-Einheit; Privat-Blöcke lassen sich ihr zuordnen.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import { FARBE as C, TYP, LEUCHT } from '@/lib/make-one/design';
 import { zeitText, teile, type ZeitBild, type FokusBlock } from '@/lib/zeitmessung/modell';
@@ -168,7 +169,7 @@ export function FokusBloeckeKarte({ i = 0, sicht }: { i?: number; sicht?: 'priva
       <div style={{ fontSize: TYP.bedien, color: C.inkDim }}>{wann(b)}</div>
     </div>
   );
-  const zeile: CSSProperties = { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px 12px', padding: '10px 0', borderBottom: '1px solid rgba(255,255,255,.05)' };
+  const zeile: CSSProperties = { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px 12px', padding: '10px 0', borderBottom: `1px solid ${hauch(.05)}` };
   const leise: CSSProperties = { background: 'none', border: 'none', color: C.inkLeise, cursor: 'pointer', fontFamily: 'inherit', fontSize: TYP.bedien, padding: '2px 4px', textDecoration: 'underline' };
   return (
     <Karte i={i}>
@@ -194,7 +195,7 @@ export function FokusBloeckeKarte({ i = 0, sicht }: { i?: number; sicht?: 'priva
                 ))}
               </div>
               {privat.length > 0 && (
-                <div style={{ marginTop: sicht === 'privat' ? 0 : 14, padding: '6px 12px', borderRadius: 12, background: 'rgba(255,255,255,.025)' }}>
+                <div style={{ marginTop: sicht === 'privat' ? 0 : 14, padding: '6px 12px', borderRadius: 12, background: hauch(.025) }}>
                   <div style={{ fontSize: TYP.mikro, fontWeight: 600, letterSpacing: '.08em', textTransform: 'uppercase', color: C.inkLeise, padding: '6px 0 2px' }}>{sicht === 'privat' ? 'Nur deine' : 'Privat · nur deine'}</div>
                   {privat.map(b => (
                     <div key={b.von} style={{ ...zeile, opacity: 0.85 }}>

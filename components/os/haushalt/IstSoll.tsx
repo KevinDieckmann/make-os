@@ -3,6 +3,7 @@
 // Ist gegen Soll — Planwerte je Monat gegen die tatsächlichen Zahlen.
 // Überschreitungen sollen sichtbar sein, BEVOR der Monat um ist.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useMemo, useState } from 'react';
 import { FARBE as C, TYP } from '@/lib/make-one/design';
 import { POSTEN, type Posten } from '@/lib/finanzen/haushalt/typen';
@@ -61,7 +62,7 @@ export function IstSoll({ h, katName, patch, melde }: Props) {
       </div>
       {warn.map(w => <div key={w} style={{ color: LEUCHT.achtung, fontSize: TYP.body, marginBottom: 6 }}>{w}</div>)}
       {zeilen.map(z => (
-        <div key={z.p} style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) auto', gap: 12, padding: '12px 2px', borderBottom: '1px solid rgba(255,255,255,.06)' }}>
+        <div key={z.p} style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) auto', gap: 12, padding: '12px 2px', borderBottom: `1px solid ${hauch(.06)}` }}>
           <div style={{ minWidth: 0 }}>
             <strong style={{ fontSize: TYP.body }}>{z.p}</strong> <span style={{ fontSize: TYP.bedien, color: C.inkLeise }}>{ERKLAERT[z.p]}</span>
             {z.soll ? <Leiste anteil={Math.min(100, Math.abs(z.ist / z.soll) * 100)} farbe={z.gut ? LEUCHT.gut : LEUCHT.kritisch} /> : null}

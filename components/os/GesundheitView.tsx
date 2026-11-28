@@ -23,6 +23,7 @@
 // eine Schrift; große Zahlen, kleine Labels in normaler Schrift; eine Farbe
 // je Kennzahl; nie eine Null, wo kein Wert ist.
 
+import { hauch } from '@/lib/make-one/hauch';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -333,7 +334,7 @@ export function GesundheitView() {
             {eigene && (
               <div role="group" aria-label="Anspannung heute von 1 bis 5 — deine Einschätzung" style={{ display: 'grid', gridTemplateColumns: 'auto repeat(5, minmax(44px, 56px))', gap: 6, alignItems: 'center', justifyContent: 'center', marginTop: 8 }}>
                 <span style={{ fontSize: TYP.bedien, color: C.inkDim, paddingRight: 6, lineHeight: 1.25 }}>Anspannung<br /><span style={{ color: C.inkLeise }}>deine Einschätzung</span></span>
-                {[1, 2, 3, 4, 5].map(n => <button key={n} type="button" onClick={() => anspannungSetzen(n)} aria-label={`Anspannung ${n}`} aria-pressed={anspannung === n} className="fassbar" style={{ height: 44, borderRadius: 12, border: 'none', cursor: 'pointer', fontFamily: SCHRIFT.display, fontSize: TYP.body, fontWeight: 700, background: (anspannung ?? 0) >= n ? (n >= 4 ? LEUCHT.kritisch : n >= 3 ? LEUCHT.achtung : LEUCHT.puls) : 'rgba(255,255,255,.07)', color: (anspannung ?? 0) >= n ? C.grund : C.inkLeise }}>{n}</button>)}
+                {[1, 2, 3, 4, 5].map(n => <button key={n} type="button" onClick={() => anspannungSetzen(n)} aria-label={`Anspannung ${n}`} aria-pressed={anspannung === n} className="fassbar" style={{ height: 44, borderRadius: 12, border: 'none', cursor: 'pointer', fontFamily: SCHRIFT.display, fontSize: TYP.body, fontWeight: 700, background: (anspannung ?? 0) >= n ? (n >= 4 ? LEUCHT.kritisch : n >= 3 ? LEUCHT.achtung : LEUCHT.puls) : hauch(.07), color: (anspannung ?? 0) >= n ? C.grund : C.inkLeise }}>{n}</button>)}
               </div>
             )}
             <p style={{ textAlign: 'center', color: C.inkDim, fontSize: TYP.body, margin: '14px 0 0', lineHeight: 1.5 }}>

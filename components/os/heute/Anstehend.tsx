@@ -11,6 +11,7 @@
 //            vorgemerkt/erledigt erkennt `geschenkStand` per Kennung, nie per Titel.
 // Nur Verweise: jede Zeile führt in ihr Modul; erst ein Klick legt etwas an. Nichts da → keine Karte.
 
+import { hauch } from '@/lib/make-one/hauch';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
@@ -26,7 +27,7 @@ import { tagKurz } from '@/lib/zeit/kalender-kern';
 
 /** „5.9.“ — mit Jahreszahl nur außerhalb des laufenden Jahres (eine Regel mit Glocke/Agenda, lib/zeit/kalender-kern `tagKurz`). */
 const kurz = (tag: string, heute: string) => tagKurz(tag, heute, { ohneNull: true });
-const zeile: React.CSSProperties = { display: 'flex', alignItems: 'baseline', gap: 8, padding: '6px 0', borderBottom: '1px solid rgba(255,255,255,.045)', textDecoration: 'none', color: C.ink, minWidth: 0, fontFamily: SCHRIFT.text };
+const zeile: React.CSSProperties = { display: 'flex', alignItems: 'baseline', gap: 8, padding: '6px 0', borderBottom: `1px solid ${hauch(.045)}`, textDecoration: 'none', color: C.ink, minWidth: 0, fontFamily: SCHRIFT.text };
 const vorne = (farbe: string): React.CSSProperties => ({ fontSize: TYP.bedien, color: farbe, fontWeight: 600, whiteSpace: 'nowrap', minWidth: 74 });
 const text: React.CSSProperties = { fontSize: TYP.bedien, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1, minWidth: 0 };
 const kopf: React.CSSProperties = { fontSize: TYP.mikro, color: C.inkLeise, textTransform: 'uppercase', letterSpacing: '.06em', marginTop: 8 };

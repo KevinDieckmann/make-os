@@ -16,6 +16,7 @@
 // (Auswahl nur, was ohne Kreis und unter der Grenze passt — `elternKandidaten`). Ort, Sichtbarkeit und Serie stehen an der
 // Hauptaufgabe; alle Ebenen darunter erben sie.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type Dispatch } from 'react';
 import { Lock, Leaf } from 'lucide-react';
 import Link from 'next/link';
@@ -56,7 +57,7 @@ const PRIO: WahlEintrag<Priority>[] = [
 ];
 const SONST = '__sonstige__';
 const mikro: CSSProperties = { fontFamily: SCHRIFT.text, fontSize: TYP.mikro, fontWeight: 600, letterSpacing: '.1em', textTransform: 'uppercase', color: C.inkLeise };
-const datumFeld: CSSProperties = { background: 'rgba(255,255,255,.05)', border: '1px solid rgba(255,255,255,.08)', borderRadius: 999, color: C.ink, fontFamily: SCHRIFT.text, fontSize: TYP.bedien, padding: '4px 12px', minHeight: 40, maxWidth: '100%', colorScheme: 'dark' };
+const datumFeld: CSSProperties = { background: hauch(.05), border: `1px solid ${hauch(.08)}`, borderRadius: 999, color: C.ink, fontFamily: SCHRIFT.text, fontSize: TYP.bedien, padding: '4px 12px', minHeight: 40, maxWidth: '100%', colorScheme: 'dark' };
 const zeit = (iso: string) => { try { return new Date(iso).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); } catch { return ''; } };
 
 function Feld({ label, children }: { label: string; children: React.ReactNode }) {
@@ -162,7 +163,7 @@ export function AufgabeDetail({ task: t, state, dispatch, spaces, personen, ich,
             <button type="button" aria-pressed={nurIch} disabled={!darfSichtbarkeit} onClick={() => aendern(nurIch ? { sichtbarkeit: 'haushalt' } : { sichtbarkeit: 'nur-ich', assignee: (ich || t.assignee) as Owner, beteiligte: undefined, ...(t.wiederholung?.rotation ? { wiederholung: (() => { const w = { ...t.wiederholung! }; delete w.rotation; return w; })() } : {}) })} className="fassbar"
               title={darfSichtbarkeit ? 'Nur ich: niemand sonst sieht die Aufgabe — auch nicht in Kalender, Glocke, Suche oder bei ZOE.' : 'Nur wer die Aufgabe angelegt hat, kann das ändern.'}
               style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 40, borderRadius: 999, padding: '4px 12px', cursor: darfSichtbarkeit ? 'pointer' : 'default', fontFamily: SCHRIFT.text, fontSize: TYP.bedien,
-                border: `1px solid ${nurIch ? `${LEUCHT.schlaf}99` : 'rgba(255,255,255,.1)'}`, background: nurIch ? `${LEUCHT.schlaf}22` : 'rgba(255,255,255,.03)', color: nurIch ? LEUCHT.schlaf : C.inkDim, opacity: darfSichtbarkeit ? 1 : 0.55 }}>
+                border: `1px solid ${nurIch ? `${LEUCHT.schlaf}99` : hauch(.1)}`, background: nurIch ? `${LEUCHT.schlaf}22` : hauch(.03), color: nurIch ? LEUCHT.schlaf : C.inkDim, opacity: darfSichtbarkeit ? 1 : 0.55 }}>
               <Lock size={13} aria-hidden /> nur ich
             </button>
             <span style={{ fontSize: TYP.bedien, color: C.inkLeise }}>{nurIch ? 'Nur du siehst sie — und nur du bist zuständig.' : t.assignee !== ich || t.beteiligte?.length ? 'Für euch beide sichtbar. „Nur ich“ macht dich zuständig und nimmt Beteiligte und Wechsel heraus.' : 'Für euch beide sichtbar.'}</span>
@@ -174,7 +175,7 @@ export function AufgabeDetail({ task: t, state, dispatch, spaces, personen, ich,
             <button type="button" aria-pressed={!!t.erholung} onClick={() => aendern({ erholung: t.erholung ? undefined : true })} className="fassbar"
               title="Als Erholung markiert zählt die erledigte Aufgabe in deine Erholung des Tages (Gesundheit › Erholung)."
               style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 40, borderRadius: 999, padding: '4px 12px', cursor: 'pointer', fontFamily: SCHRIFT.text, fontSize: TYP.bedien,
-                border: `1px solid ${t.erholung ? `${LEUCHT.gut}99` : 'rgba(255,255,255,.1)'}`, background: t.erholung ? `${LEUCHT.gut}22` : 'rgba(255,255,255,.03)', color: t.erholung ? LEUCHT.gut : C.inkDim }}>
+                border: `1px solid ${t.erholung ? `${LEUCHT.gut}99` : hauch(.1)}`, background: t.erholung ? `${LEUCHT.gut}22` : hauch(.03), color: t.erholung ? LEUCHT.gut : C.inkDim }}>
               <Leaf size={13} aria-hidden /> Erholung
             </button>
             <span style={{ fontSize: TYP.bedien, color: C.inkLeise }}>{t.erholung ? 'Abgehakt zählt sie in deine Erholung des Tages.' : 'Markieren, wenn die Aufgabe Erholung ist.'}</span>
@@ -199,11 +200,11 @@ export function AufgabeDetail({ task: t, state, dispatch, spaces, personen, ich,
             <span style={{ display: 'inline-flex', gap: 6, flexWrap: 'wrap' }}>
               {serieLaeuft && t.dueDate && t.status !== 'done' && t.status !== 'cancelled' && (
                 <button type="button" onClick={() => { if (handlung.ueberspringen(t)) onSchliessen(); }} className="fassbar" title="Nur diesen Termin auslassen — die nächste Instanz entsteht sofort"
-                  style={{ background: 'none', border: '1px dashed rgba(255,255,255,.2)', borderRadius: 999, padding: '4px 11px', minHeight: 40, color: C.inkDim, cursor: 'pointer', fontFamily: SCHRIFT.text, fontSize: TYP.bedien }}>Diese überspringen</button>
+                  style={{ background: 'none', border: `1px dashed ${hauch(.2)}`, borderRadius: 999, padding: '4px 11px', minHeight: 40, color: C.inkDim, cursor: 'pointer', fontFamily: SCHRIFT.text, fontSize: TYP.bedien }}>Diese überspringen</button>
               )}
               <button type="button" onClick={() => aendern({ wiederholung: serieLaeuft ? { ...t.wiederholung!, serieBeendet: true } : (() => { const w = { ...t.wiederholung! }; delete w.serieBeendet; return w; })() })} className="fassbar"
                 title={serieLaeuft ? 'Nach dieser Aufgabe kommt keine weitere — die Regel bleibt sichtbar' : 'Die Serie läuft nach dieser Aufgabe wieder weiter'}
-                style={{ background: 'none', border: '1px dashed rgba(255,255,255,.2)', borderRadius: 999, padding: '4px 11px', minHeight: 40, color: serieLaeuft ? C.inkDim : C.aktiv, cursor: 'pointer', fontFamily: SCHRIFT.text, fontSize: TYP.bedien }}>{serieLaeuft ? 'Serie beenden' : 'Serie fortsetzen'}</button>
+                style={{ background: 'none', border: `1px dashed ${hauch(.2)}`, borderRadius: 999, padding: '4px 11px', minHeight: 40, color: serieLaeuft ? C.inkDim : C.aktiv, cursor: 'pointer', fontFamily: SCHRIFT.text, fontSize: TYP.bedien }}>{serieLaeuft ? 'Serie beenden' : 'Serie fortsetzen'}</button>
             </span>
           )}
         </Feld>}
@@ -226,7 +227,7 @@ export function AufgabeDetail({ task: t, state, dispatch, spaces, personen, ich,
           <Feld label="Ebene">
             <span style={{ fontSize: TYP.bedien, color: C.inkDim }}>Ebene {ebene} · Unteraufgabe von „{eltern.title}“</span>
             {elternWahl.length > 0 && <Wahl klein label="Umhängen unter" leer="umhängen" liste={elternWahl} wert={null} onWahl={id => aendern(umhaengenTeil(state, id))} />}
-            <button onClick={() => aendern(umhaengenTeil(state, null))} className="fassbar" title={teilbaum.length ? `Ihre ${teilbaum.length} Unteraufgabe${teilbaum.length === 1 ? '' : 'n'} kommen mit` : undefined} style={{ background: 'none', border: '1px dashed rgba(255,255,255,.2)', borderRadius: 999, padding: '3px 10px', minHeight: 30, color: C.inkDim, cursor: 'pointer', fontFamily: SCHRIFT.text, fontSize: TYP.bedien }}>zur Hauptaufgabe machen</button>
+            <button onClick={() => aendern(umhaengenTeil(state, null))} className="fassbar" title={teilbaum.length ? `Ihre ${teilbaum.length} Unteraufgabe${teilbaum.length === 1 ? '' : 'n'} kommen mit` : undefined} style={{ background: 'none', border: `1px dashed ${hauch(.2)}`, borderRadius: 999, padding: '3px 10px', minHeight: 30, color: C.inkDim, cursor: 'pointer', fontFamily: SCHRIFT.text, fontSize: TYP.bedien }}>zur Hauptaufgabe machen</button>
           </Feld>
         )}
       </div>
@@ -252,14 +253,14 @@ export function AufgabeDetail({ task: t, state, dispatch, spaces, personen, ich,
           <div style={{ ...mikro, margin: '16px 0 6px', display: 'flex', justifyContent: 'space-between' }}>
             <span>Unteraufgaben{eltern ? ` · Ebene ${ebene + 1}` : ''}</span>{unter.length > 0 && <span>{fortschritt(unter).fertig}/{fortschritt(unter).gesamt}</span>}
           </div>
-          {unter.length > 0 && fortschritt(unter).gesamt > 0 && <div aria-hidden style={{ height: 4, borderRadius: 3, background: 'rgba(255,255,255,.07)', overflow: 'hidden', marginBottom: 4 }}><div style={{ height: '100%', width: `${Math.round((fortschritt(unter).fertig / fortschritt(unter).gesamt) * 100)}%`, background: LEUCHT.gut }} /></div>}
+          {unter.length > 0 && fortschritt(unter).gesamt > 0 && <div aria-hidden style={{ height: 4, borderRadius: 3, background: hauch(.07), overflow: 'hidden', marginBottom: 4 }}><div style={{ height: '100%', width: `${Math.round((fortschritt(unter).fertig / fortschritt(unter).gesamt) * 100)}%`, background: LEUCHT.gut }} /></div>}
           {unter.map(u => {
             const us = statusVon(u, eigene);
             const aendernU = (teil: Partial<Task>) => dispatch({ type: 'UPDATE_TASK', payload: { id: u.id, ...teil } });
             const uu = kinder.get(u.id) ?? [];
             const uf = fortschritt(uu);
             return (
-              <div key={u.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 0', borderBottom: '1px solid rgba(255,255,255,.05)', flexWrap: 'wrap' }}>
+              <div key={u.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 0', borderBottom: `1px solid ${hauch(.05)}`, flexWrap: 'wrap' }}>
                 <HakenZiel an={u.status === 'done'} onChange={() => handlung.erledigen(u)} farbe={prioFarbe(u.priority)} label={u.title} />
                 <button onClick={() => onOeffnen(u.id)} className="fassbar" title="Öffnen — Beschreibung, Notiz, eigene Unteraufgaben" style={{ flex: '1 1 140px', minWidth: 0, textAlign: 'left', background: 'none', border: 'none', padding: '4px 0', minHeight: 36, cursor: 'pointer', ...titelStil(u), fontFamily: SCHRIFT.text, fontSize: TYP.bedien, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {u.title}{uf.gesamt > 0 && <span style={{ color: C.inkLeise, fontSize: TYP.bedien, marginLeft: 8, fontVariantNumeric: 'tabular-nums' }}>{uf.fertig}/{uf.gesamt}</span>}{u.description?.trim() ? <span title="Mit Beschreibung" style={{ color: C.inkLeise, fontSize: TYP.bedien, marginLeft: 6 }}>¶</span> : null}
@@ -298,7 +299,7 @@ export function AufgabeDetail({ task: t, state, dispatch, spaces, personen, ich,
         <div style={{ marginTop: 6 }}><VerlaufListe eintraege={t.verlauf ?? []} personen={personen} felder={projekt?.felder} /></div>
       </details>
 
-      <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginTop: 16, paddingTop: 12, borderTop: '1px solid rgba(255,255,255,.06)' }}>
+      <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginTop: 16, paddingTop: 12, borderTop: `1px solid ${hauch(.06)}` }}>
         {bereichVonSpace(t.spaceId) === 'business' && t.status !== 'done' && (
           <Knopf leise onClick={() => fokusFuerAufgabe({ id: t.id, einheit: t.einheit })}>▶ Fokus</Knopf>
         )}
@@ -336,7 +337,7 @@ function CrmVerknuepfung({ task: t, aendern }: { task: Task; aendern: (teil: Par
             </span>
           );
         })}
-        {!offen && <button onClick={() => { setOffen(true); setTimeout(() => feldRef.current?.focus(), 0); }} className="fassbar" style={{ border: '1px dashed rgba(255,255,255,.2)', background: 'transparent', color: C.inkDim, borderRadius: 999, padding: '4px 11px', fontSize: TYP.bedien, cursor: 'pointer', fontFamily: SCHRIFT.text }}>+ Kontakt, Firma, Mandat, Deal</button>}
+        {!offen && <button onClick={() => { setOffen(true); setTimeout(() => feldRef.current?.focus(), 0); }} className="fassbar" style={{ border: `1px dashed ${hauch(.2)}`, background: 'transparent', color: C.inkDim, borderRadius: 999, padding: '4px 11px', fontSize: TYP.bedien, cursor: 'pointer', fontFamily: SCHRIFT.text }}>+ Kontakt, Firma, Mandat, Deal</button>}
       </div>
       {offen && (
         <div style={{ marginTop: 8 }}>
@@ -345,7 +346,7 @@ function CrmVerknuepfung({ task: t, aendern }: { task: Task; aendern: (teil: Par
           <div style={{ marginTop: 4, display: 'grid' }}>
             {treffer.map(x => (
               <button key={`${x.art}-${x.id}`} onClick={() => { aendern({ bezug: bezugSetzen(t.bezug, x, verweise) }); setSuche(''); setOffen(false); }} className="fassbar"
-                style={{ display: 'flex', gap: 10, alignItems: 'baseline', textAlign: 'left', background: 'none', border: 'none', borderBottom: '1px solid rgba(255,255,255,.05)', padding: '8px 4px', cursor: 'pointer', color: C.ink, fontFamily: SCHRIFT.text, fontSize: TYP.bedien }}>
+                style={{ display: 'flex', gap: 10, alignItems: 'baseline', textAlign: 'left', background: 'none', border: 'none', borderBottom: `1px solid ${hauch(.05)}`, padding: '8px 4px', cursor: 'pointer', color: C.ink, fontFamily: SCHRIFT.text, fontSize: TYP.bedien }}>
                 <span style={{ ...mikro, width: 62, flex: '0 0 auto' }}>{BEZUG_LABEL[x.art]}</span>
                 <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{x.name}</span>
                 {x.unter && <span style={{ color: C.inkLeise, fontSize: TYP.bedien, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{x.unter}</span>}
@@ -409,7 +410,7 @@ function Abhaengigkeiten({ task: t, state, aendern, onOeffnen }: { task: Task; s
             </span>
           );
         })}
-        {!offen && <button onClick={() => setOffen(true)} className="fassbar" style={{ border: '1px dashed rgba(255,255,255,.2)', background: 'transparent', color: C.inkDim, borderRadius: 999, padding: '4px 11px', fontSize: TYP.bedien, cursor: 'pointer', fontFamily: SCHRIFT.text }}>+ wartet auf …</button>}
+        {!offen && <button onClick={() => setOffen(true)} className="fassbar" style={{ border: `1px dashed ${hauch(.2)}`, background: 'transparent', color: C.inkDim, borderRadius: 999, padding: '4px 11px', fontSize: TYP.bedien, cursor: 'pointer', fontFamily: SCHRIFT.text }}>+ wartet auf …</button>}
       </div>
       {offen && (
         <div style={{ marginTop: 8 }}>
@@ -418,7 +419,7 @@ function Abhaengigkeiten({ task: t, state, aendern, onOeffnen }: { task: Task; s
           <div style={{ marginTop: 4, display: 'grid' }}>
             {kandidaten.map(x => (
               <button key={x.id} onClick={() => { setze([...ids, x.id]); setSuche(''); setOffen(false); }} className="fassbar"
-                style={{ display: 'flex', gap: 10, alignItems: 'baseline', textAlign: 'left', background: 'none', border: 'none', borderBottom: '1px solid rgba(255,255,255,.05)', padding: '8px 4px', cursor: 'pointer', color: C.ink, fontFamily: SCHRIFT.text, fontSize: TYP.bedien }}>
+                style={{ display: 'flex', gap: 10, alignItems: 'baseline', textAlign: 'left', background: 'none', border: 'none', borderBottom: `1px solid ${hauch(.05)}`, padding: '8px 4px', cursor: 'pointer', color: C.ink, fontFamily: SCHRIFT.text, fontSize: TYP.bedien }}>
                 <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1, minWidth: 0 }}>{x.title}</span>
                 {x.dueDate && <span style={{ color: C.inkLeise, fontSize: TYP.bedien }}>{tagKurz(x.dueDate)}</span>}
               </button>

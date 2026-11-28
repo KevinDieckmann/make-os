@@ -5,6 +5,7 @@
 // Gruppen; Fokus auf eine Liste über die Brotkrumen) · Notizen · Dateien (Paket C2) · Felder · Verlauf (aller Aufgaben).
 // „Sonstige“ ist virtuell (nie gespeichert) — dort gibt es nur die Aufgaben.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useState, type CSSProperties, type Dispatch, type ReactNode } from 'react';
 import { FARBE as C, SCHRIFT, TYP, LEUCHT, TIEF } from '@/lib/make-one/design';
 import { Karte, Segmente, Punkt, feld, useRueckfrage } from '../ui';
@@ -56,7 +57,7 @@ const STATUS: WahlEintrag<ProjektStatus>[] = [
   { id: 'aktiv', label: 'Aktiv', punkt: LEUCHT.gut }, { id: 'pausiert', label: 'Pausiert', punkt: LEUCHT.achtung }, { id: 'abgeschlossen', label: 'Abgeschlossen', punkt: C.inkLeise },
 ];
 const mikro: CSSProperties = { fontFamily: SCHRIFT.text, fontSize: TYP.mikro, fontWeight: 600, letterSpacing: '.1em', textTransform: 'uppercase', color: C.inkLeise };
-const datumFeld: CSSProperties = { background: 'rgba(255,255,255,.05)', border: '1px solid rgba(255,255,255,.08)', borderRadius: 999, color: C.ink, fontFamily: SCHRIFT.text, fontSize: TYP.bedien, padding: '4px 10px', minHeight: 30, colorScheme: 'dark' };
+const datumFeld: CSSProperties = { background: hauch(.05), border: `1px solid ${hauch(.08)}`, borderRadius: 999, color: C.ink, fontFamily: SCHRIFT.text, fontSize: TYP.bedien, padding: '4px 10px', minHeight: 30, colorScheme: 'dark' };
 
 function Kennzahl({ wert, label, farbe }: { wert: ReactNode; label: string; farbe?: string }) {
   return (
@@ -132,7 +133,7 @@ export function ProjektSeite({ projektId, baumProjekt, state, dispatch, space, a
         <div style={{ display: 'flex', gap: 18, alignItems: 'flex-end', flexWrap: 'wrap', marginTop: 14 }}>
           <div style={{ flex: '1 1 200px', minWidth: 160 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: TYP.bedien, color: C.inkLeise, marginBottom: 5 }}><span>Fortschritt</span><span style={{ fontVariantNumeric: 'tabular-nums' }}>{stand.fertig}/{stand.gesamt} · {anteil} %</span></div>
-            <div style={{ height: 7, borderRadius: 5, background: 'rgba(255,255,255,.07)', overflow: 'hidden' }}><div style={{ height: '100%', width: `${anteil}%`, background: TIEF.verlauf(LEUCHT.gut), transition: 'width .3s ease' }} /></div>
+            <div style={{ height: 7, borderRadius: 5, background: hauch(.07), overflow: 'hidden' }}><div style={{ height: '100%', width: `${anteil}%`, background: TIEF.verlauf(LEUCHT.gut), transition: 'width .3s ease' }} /></div>
           </div>
           <Kennzahl wert={stand.offen} label="offen" />
           <Kennzahl wert={stand.ueberfaellig} label="überfällig" farbe={stand.ueberfaellig ? LEUCHT.kritisch : C.inkLeise} />

@@ -5,6 +5,7 @@
 // und die ausführliche Ansicht im Fenster (je Tag, je Firma, je Mandat, meistbesuchte Kontakte, Vorwochen). Rechnung
 // NUR in lib/kalender/auswertung.ts, gelesen über GET /api/kalender/auswertung — hier wird nur gezeigt.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useEffect, useState } from 'react';
 import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
 import { stundenAus, abweichungText, anteil, termineText, BLOCK_NAME, type Minuten } from '@/lib/kalender/auswertung';
@@ -48,7 +49,7 @@ function SpaceBalken({ privat, business }: { privat: number; business: number })
   if (privat + business === 0) return <div style={{ fontSize: TYP.bedien, color: C.inkLeise }}>Noch keine belegte Zeit.</div>;
   return (
     <div>
-      <div style={{ display: 'flex', height: 8, borderRadius: 99, overflow: 'hidden', background: 'rgba(255,255,255,.06)' }} aria-label={`Privat ${p} %, Business ${100 - p} %`}>
+      <div style={{ display: 'flex', height: 8, borderRadius: 99, overflow: 'hidden', background: hauch(.06) }} aria-label={`Privat ${p} %, Business ${100 - p} %`}>
         <span style={{ width: `${p}%`, background: SPACE_FARBE.privat }} /><span style={{ width: `${100 - p}%`, background: SPACE_FARBE.business }} />
       </div>
       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: TYP.bedien, color: C.inkLeise, marginTop: 4 }}>
@@ -124,7 +125,7 @@ export function AuswertungInhalt({ a }: { a: AuswertungAntwort }) {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 8, alignItems: 'end', height: 110 }}>
         {w.tage.map((t, i) => (
           <div key={t.tag} title={`${WT[i]} ${t.tag.slice(8, 10)}.${t.tag.slice(5, 7)}.: Meetings ${stundenAus(t.meetings)}, Fokus ${stundenAus(t.fokus)}${t.abwesend ? `, abwesend ${stundenAus(t.abwesend)}` : ''}`} style={{ display: 'grid', gridTemplateRows: '1fr auto', height: '100%', gap: 4 }}>
-            <div style={{ display: 'flex', flexDirection: 'column-reverse', borderRadius: 6, overflow: 'hidden', background: 'rgba(255,255,255,.04)' }}>
+            <div style={{ display: 'flex', flexDirection: 'column-reverse', borderRadius: 6, overflow: 'hidden', background: hauch(.04) }}>
               <span style={{ height: `${(t.meetings / maxTag) * 100}%`, background: LEUCHT.puls }} />
               <span style={{ height: `${(t.fokus / maxTag) * 100}%`, background: LEUCHT.schlaf }} />
               <span style={{ height: `${(t.abwesend / maxTag) * 100}%`, background: `${LEUCHT.achtung}88` }} />
@@ -164,7 +165,7 @@ export function AuswertungInhalt({ a }: { a: AuswertungAntwort }) {
 
 function Zeile2({ links, rechts }: { links: React.ReactNode; rechts: React.ReactNode }) {
   return (
-    <div style={{ display: 'flex', gap: 8, alignItems: 'baseline', padding: '5px 0', borderBottom: '1px solid rgba(255,255,255,.05)' }}>
+    <div style={{ display: 'flex', gap: 8, alignItems: 'baseline', padding: '5px 0', borderBottom: `1px solid ${hauch(.05)}` }}>
       <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{links}</span>
       <span style={{ fontVariantNumeric: 'tabular-nums', color: C.inkDim }}>{rechts}</span>
     </div>

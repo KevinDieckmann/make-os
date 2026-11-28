@@ -6,6 +6,7 @@
 // Je Konto: „Stand eintragen“ (Betrag + Datum), Verlauf (zurücknehmen statt löschen), Stammdaten; dazu „+ Konto“ und die einmalige Übernahme der
 // bisherigen Stände (Vorschau → Bestätigen). Regeln: lib/finanzen/konten/register.ts · Route /api/finanzen/konten.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
 import { localDay } from '@/lib/zeit';
@@ -305,7 +306,7 @@ function NeuesKonto({ bereich, orte, personen, onFertig, onAbbrechen }: {
     await onFertig(await senden(bereich, { ops: [{ op: 'konto-neu', konto, ...(betrag.trim() ? { stand0: { betrag, datum } } : {}) }] }));
   };
   return (
-    <form onSubmit={e => { e.preventDefault(); void anlegen(); }} style={{ marginTop: 12, display: 'grid', gap: 10, paddingTop: 10, borderTop: '1px solid rgba(255,255,255,.06)' }}>
+    <form onSubmit={e => { e.preventDefault(); void anlegen(); }} style={{ marginTop: 12, display: 'grid', gap: 10, paddingTop: 10, borderTop: `1px solid ${hauch(.06)}` }}>
       <div style={{ fontSize: TYP.bedien, color: C.inkDim, fontWeight: 600 }}>Neues Konto</div>
       <KontoFelder werte={w} setze={setze} orte={orte} personen={personen} neu />
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 200px), 1fr))', gap: 10 }}>

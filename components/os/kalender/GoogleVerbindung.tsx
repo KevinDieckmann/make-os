@@ -13,6 +13,7 @@
 // weggelassen), ist der Hauptknopf „Kalender-Freigabe ergänzen“ — derselbe Weg ergänzt inkrementell, Gmail bleibt. Abgleich,
 // Kalender wählen und Umzug erst, wenn die Freigabe da ist; Trennen bleibt, ist aber nicht mehr der einzige Weg.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import Link from 'next/link';
 import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
@@ -54,8 +55,8 @@ function Taste({ children, onClick, aus, leise, farbe }: { children: ReactNode; 
   const f = farbe ?? C.aktiv;
   const stil: CSSProperties = {
     minHeight: 44, padding: '10px 16px', borderRadius: 11, fontFamily: SCHRIFT.text, fontSize: 14, fontWeight: 700, cursor: aus ? 'default' : 'pointer',
-    ...(aus ? { border: '1px solid transparent', background: 'rgba(255,255,255,.08)', color: C.inkLeise }
-      : leise ? { border: '1px solid rgba(255,255,255,.1)', background: 'rgba(255,255,255,.04)', color: C.ink }
+    ...(aus ? { border: '1px solid transparent', background: hauch(.08), color: C.inkLeise }
+      : leise ? { border: `1px solid ${hauch(.1)}`, background: hauch(.04), color: C.ink }
         : { border: `1px solid ${f}66`, background: `${f}22`, color: f }),
   };
   return <button type="button" disabled={aus} onClick={onClick} style={stil}>{children}</button>;
@@ -142,7 +143,7 @@ export function GoogleVerbindung({ onGeaendert }: { onGeaendert?: () => void }) 
   };
 
   const klein: CSSProperties = { fontSize: TYP.bedien, color: C.inkLeise };
-  const box: CSSProperties = { display: 'grid', gap: 10, padding: 12, borderRadius: 12, background: 'rgba(255,255,255,.03)', border: '1px solid rgba(255,255,255,.06)' };
+  const box: CSSProperties = { display: 'grid', gap: 10, padding: 12, borderRadius: 12, background: hauch(.03), border: `1px solid ${hauch(.06)}` };
   const gebe = (k: string) => arbeit === k;
   const kalenderDa = !!s && googleKalenderBereit(s);
 
@@ -155,7 +156,7 @@ export function GoogleVerbindung({ onGeaendert }: { onGeaendert?: () => void }) 
         {s?.verbunden && !kalenderDa && <span style={{ fontSize: TYP.bedien, fontWeight: 700, color: LEUCHT.achtung, border: `1px solid ${LEUCHT.achtung}55`, borderRadius: 999, padding: '1px 8px' }}>Kalender-Freigabe fehlt</span>}
       </div>
       <div style={klein}>Deine MAKE-Termine liegen bei Google (Workspace) und gleichen in beide Richtungen ab. Privat, Familie und Gemeinsam bleiben in MAKE OS und iCloud.</div>
-      {hinweis && <div role="status" style={{ fontSize: 13, color: hinweis.achtung ? LEUCHT.achtung : C.ink, background: hinweis.achtung ? `${LEUCHT.achtung}14` : 'rgba(255,255,255,.04)', borderRadius: 9, padding: '8px 10px' }}>{hinweis.text}</div>}
+      {hinweis && <div role="status" style={{ fontSize: 13, color: hinweis.achtung ? LEUCHT.achtung : C.ink, background: hinweis.achtung ? `${LEUCHT.achtung}14` : hauch(.04), borderRadius: 9, padding: '8px 10px' }}>{hinweis.text}</div>}
 
       {!s && <div style={klein}>lädt …</div>}
       {s && !s.konfiguriert && (
@@ -213,7 +214,7 @@ export function GoogleVerbindung({ onGeaendert }: { onGeaendert?: () => void }) 
           )}
 
           {umzug && (
-            <div style={{ display: 'grid', gap: 8, borderTop: '1px solid rgba(255,255,255,.08)', paddingTop: 10 }}>
+            <div style={{ display: 'grid', gap: 8, borderTop: `1px solid ${hauch(.08)}`, paddingTop: 10 }}>
               <span style={{ fontWeight: 700, fontSize: 13.5 }}>Business-Termine aus iCloud umziehen</span>
               <span style={klein}>Zieht Termine ab heute aus den gewählten iCloud-Kalendern in deinen Google-Kalender. Vorher wird jeder Termin gesichert (verschlüsselt, 30 Tage). Serien, Termine mit Gästen und Blöcke aus dem Planen bleiben in iCloud.</span>
               {vorschau?.hinweis && <span style={{ ...klein, color: LEUCHT.achtung }}>{vorschau.hinweis}</span>}

@@ -6,6 +6,7 @@
 // freut sich beim Antippen und sagt dann einen kleinen Spiel-Satz, schläft nach einer Weile ohne Bewegung ein und wacht beim Antippen auf.
 // „Mit Maki reden“ öffnet den Chat (dasselbe Ereignis wie „ZOE fragen“). Nichts wird gespeichert, nichts geht an ein Modell.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
 import { ZOE_FRAGEN_EREIGNIS } from '@/lib/zoe/crm-bezug';
@@ -33,7 +34,7 @@ export function MakiBlase({ text, onFertig }: { text: string; onFertig?: () => v
     return () => window.clearInterval(id);
   }, [text]);
   return (
-    <div role="status" aria-label={text} style={{ position: 'relative', background: 'rgba(255,255,255,.06)', border: `1px solid ${MAKI.akzent}40`,
+    <div role="status" aria-label={text} style={{ position: 'relative', background: hauch(.06), border: `1px solid ${MAKI.akzent}40`,
       borderRadius: 18, padding: '12px 16px', color: C.ink, fontFamily: SCHRIFT.display, fontSize: TYP.titel, lineHeight: 1.35, minHeight: 50 }}>
       <span aria-hidden style={{ position: 'absolute', left: -7, top: 22, width: 12, height: 12, transform: 'rotate(45deg)', background: 'inherit',
         borderLeft: `1px solid ${MAKI.akzent}40`, borderBottom: `1px solid ${MAKI.akzent}40` }} />

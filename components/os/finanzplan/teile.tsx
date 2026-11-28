@@ -6,6 +6,7 @@
 // ist Geld im Diagramm, Lila ist IST. Beträge gehen durch <Geld>, damit
 // „Verbergen“ überall greift.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { FARBE as C, SCHRIFT, TYP, MIKRO, TIEF, FLAECHE_STIL, ECKE, ZIEL } from '@/lib/make-one/design';
 import { LEUCHT, feld, Knopf, Chip, Pillen as UiPillen, Leer, Hinweis as UiHinweis, Schalter } from '../ui';
@@ -18,7 +19,7 @@ import { usePlan, type Meldung } from './daten';
 
 export const KUPFER = '#DE9E63';
 export const LILA = C.lavendel;
-export const HAAR = 'rgba(255,255,255,.06)';
+export const HAAR = hauch(.06);
 export const EINHEIT_FARBE: Record<Einheit, string> = { privat: LEUCHT.schlaf, selbststaendigkeit: LEUCHT.business, ug: LEUCHT.geld, kdv: LEUCHT.puls };
 
 /**
@@ -209,7 +210,7 @@ export function Hinweis({ children, farbe }: { children: ReactNode; farbe?: stri
 /** Waagrechter Anteil-Balken, optional mit Markierung (heute) — Budget-Tempo. */
 export function AnteilBalken({ anteil, farbe, marke, hoehe = 8 }: { anteil: number; farbe: string; marke?: number; hoehe?: number }) {
   return (
-    <div style={{ position: 'relative', height: hoehe, borderRadius: hoehe / 2, background: 'rgba(255,255,255,.07)', overflow: 'hidden' }}>
+    <div style={{ position: 'relative', height: hoehe, borderRadius: hoehe / 2, background: hauch(.07), overflow: 'hidden' }}>
       <div style={{ width: `${Math.max(0, Math.min(100, anteil * 100))}%`, height: '100%', background: TIEF.verlauf(farbe), borderRadius: hoehe / 2, transition: 'width .6s cubic-bezier(.22,1,.36,1)' }} />
       {marke != null && <div title="heute" style={{ position: 'absolute', top: -2, bottom: -2, left: `${Math.max(0, Math.min(100, marke * 100))}%`, width: 2, background: C.ink, opacity: .8 }} />}
     </div>
@@ -229,11 +230,11 @@ export function Kontextmenue({ x, y, titel, eintraege, onZu }: { x: number; y: n
   const links = typeof window !== 'undefined' ? Math.min(x, window.innerWidth - 250) : x;
   const oben = typeof window !== 'undefined' ? Math.min(y, window.innerHeight - 40 - eintraege.length * 34) : y;
   return (
-    <div ref={ref} role="menu" className="os-auf" style={{ position: 'fixed', left: links, top: oben, zIndex: 90, minWidth: 230, background: C.flaecheHoch, borderRadius: 12, padding: 6, boxShadow: '0 16px 40px -12px rgba(0,0,0,.8), inset 0 0 0 1px rgba(255,255,255,.06)' }}>
+    <div ref={ref} role="menu" className="os-auf" style={{ position: 'fixed', left: links, top: oben, zIndex: 90, minWidth: 230, background: C.flaecheHoch, borderRadius: 12, padding: 6, boxShadow: `0 16px 40px -12px rgba(0,0,0,.8), inset 0 0 0 1px ${hauch(.06)}` }}>
       {titel && <div style={{ ...MIKRO, padding: '6px 10px 4px' }}>{titel}</div>}
       {eintraege.map(e => (
         <button key={e.label} type="button" role="menuitem" disabled={e.aus} onClick={() => { onZu(); e.tun(); }} style={{ display: 'block', width: '100%', textAlign: 'left', padding: '8px 10px', borderRadius: 8, border: 'none', background: 'transparent', color: e.aus ? C.inkLeise : C.ink, fontFamily: SCHRIFT.text, fontSize: TYP.bedien, cursor: e.aus ? 'default' : 'pointer' }}
-          onMouseEnter={ev => { if (!e.aus) (ev.currentTarget as HTMLButtonElement).style.background = 'rgba(255,255,255,.06)'; }} onMouseLeave={ev => { (ev.currentTarget as HTMLButtonElement).style.background = 'transparent'; }}>{e.label}</button>
+          onMouseEnter={ev => { if (!e.aus) (ev.currentTarget as HTMLButtonElement).style.background = hauch(.06); }} onMouseLeave={ev => { (ev.currentTarget as HTMLButtonElement).style.background = 'transparent'; }}>{e.label}</button>
       ))}
     </div>
   );

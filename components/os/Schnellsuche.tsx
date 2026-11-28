@@ -1,4 +1,5 @@
 'use client';
+import { hauch } from '@/lib/make-one/hauch';
 import { suchPasst } from '@/lib/text/such-norm';
 import { useSpace } from '@/hooks/useSpace';
 
@@ -127,7 +128,7 @@ export function Schnellsuche() {
   if (!offen) return null;
   return (
     <div onClick={schliessen} style={{ position: 'fixed', inset: 0, zIndex: 80, background: 'rgba(5,7,8,.62)', backdropFilter: 'blur(4px)', display: 'flex', justifyContent: 'center', alignItems: 'flex-start', paddingTop: '12vh', paddingInline: 16 }}>
-      <div onClick={e => e.stopPropagation()} role="dialog" aria-label="Schnellsuche" style={{ width: 'min(640px, 100%)', background: C.flaeche, borderRadius: 16, boxShadow: '0 30px 80px -20px rgba(0,0,0,.8)', border: '1px solid rgba(255,255,255,.07)', overflow: 'hidden' }}>
+      <div onClick={e => e.stopPropagation()} role="dialog" aria-label="Schnellsuche" style={{ width: 'min(640px, 100%)', background: C.flaeche, borderRadius: 16, boxShadow: '0 30px 80px -20px rgba(0,0,0,.8)', border: `1px solid ${hauch(.07)}`, overflow: 'hidden' }}>
         <input ref={feldRef} value={q} onChange={e => setQ(e.target.value)} placeholder={beide ? 'Privat und Business: Person, Firma, Familie, Aufgabe oder Seite …' : space === 'business' ? 'Business: Person, Firma, Deal, Mandat, Gesellschaft, Vertrag, Aufgabe oder Seite …' : 'Privat: Familie, Aufgabe, Gesundheit, Finanzen oder Seite …'} aria-label="Suchen"
           onKeyDown={e => {
             if (e.key === 'Escape') schliessen();
@@ -135,11 +136,11 @@ export function Schnellsuche() {
             else if (e.key === 'ArrowUp') { e.preventDefault(); setI(x => Math.max(0, x - 1)); }
             else if (e.key === 'Enter' && treffer[i]) oeffne(treffer[i]);
           }}
-          style={{ width: '100%', background: 'transparent', border: 'none', borderBottom: '1px solid rgba(255,255,255,.07)', padding: '18px 20px', color: C.ink, fontFamily: SCHRIFT.text, fontSize: 17, outline: 'none' }} />
+          style={{ width: '100%', background: 'transparent', border: 'none', borderBottom: `1px solid ${hauch(.07)}`, padding: '18px 20px', color: C.ink, fontFamily: SCHRIFT.text, fontSize: 17, outline: 'none' }} />
         <div style={{ maxHeight: '52vh', overflowY: 'auto', padding: 6 }}>
           {treffer.map((t, j) => (
             <button key={`${t.art}-${t.id}`} onMouseEnter={() => setI(j)} onClick={() => oeffne(t)}
-              style={{ display: 'flex', width: '100%', alignItems: 'center', gap: 12, padding: '10px 14px', border: 'none', borderRadius: 10, cursor: 'pointer', textAlign: 'left', background: j === i ? 'rgba(255,255,255,.07)' : 'transparent', color: C.ink }}>
+              style={{ display: 'flex', width: '100%', alignItems: 'center', gap: 12, padding: '10px 14px', border: 'none', borderRadius: 10, cursor: 'pointer', textAlign: 'left', background: j === i ? hauch(.07) : 'transparent', color: C.ink }}>
               <span style={{ fontSize: TYP.mikro, fontWeight: 700, letterSpacing: '.06em', textTransform: 'uppercase', color: ART[t.art]?.farbe ?? C.inkDim, width: 66, flex: '0 0 auto' }}>{ART[t.art]?.label ?? t.art}</span>
               <span style={{ flex: 1, minWidth: 0 }}>
                 <span style={{ display: 'block', fontSize: TYP.body, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.titel}</span>
@@ -150,12 +151,12 @@ export function Schnellsuche() {
           ))}
           {!treffer.length && q.trim().length >= 2 && <div style={{ padding: '14px 16px', color: C.inkLeise, fontSize: TYP.bedien }}>Nichts gefunden.</div>}
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, padding: '4px 16px', borderTop: '1px solid rgba(255,255,255,.06)', fontSize: TYP.bedien, color: C.inkLeise }}>
+        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, padding: '4px 16px', borderTop: `1px solid ${hauch(.06)}`, fontSize: TYP.bedien, color: C.inkLeise }}>
           <span style={{ flex: '1 1 220px' }}>↑↓ wählen · Enter öffnen · Esc schließen · ⌘K von überall</span>
           {nurBusiness === false && (
             <button type="button" aria-pressed={auchAnders} onClick={() => { setAuchAnders(a => !a); feldRef.current?.focus(); }} className="fassbar"
               style={{ minHeight: 44, padding: '0 12px', borderRadius: 999, cursor: 'pointer', fontFamily: SCHRIFT.text, fontSize: TYP.bedien, fontWeight: 600,
-                border: `1px solid ${auchAnders ? `${SPACE_FARBE[anderer]}66` : 'rgba(255,255,255,.1)'}`, background: auchAnders ? `${SPACE_FARBE[anderer]}1F` : 'transparent', color: auchAnders ? SPACE_FARBE[anderer] : C.inkDim }}>
+                border: `1px solid ${auchAnders ? `${SPACE_FARBE[anderer]}66` : hauch(.1)}`, background: auchAnders ? `${SPACE_FARBE[anderer]}1F` : 'transparent', color: auchAnders ? SPACE_FARBE[anderer] : C.inkDim }}>
               Auch in {SPACE_LABEL[anderer]} suchen
             </button>
           )}

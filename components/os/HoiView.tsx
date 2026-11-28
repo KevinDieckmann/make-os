@@ -7,6 +7,7 @@
 // Befunde mit Wert und Satz. Kein KI-Aufruf — reine Zahlen aus /api/hoi/lage.
 // Was noch grau ist, sagt, welcher einmalige Schritt fehlt (Cron, Secret).
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useCallback, useEffect, useState } from 'react';
 import { FARBE as C, TYP } from '@/lib/make-one/design';
 import { Seite, Karte, Ueberschrift, Liste, Zeile, Leer, Knopf, Punkt, Zahl, Raster, Hinweis, LEUCHT } from './ui';
@@ -14,7 +15,7 @@ import type { Befund, Ampel } from '@/lib/hoi/lage';
 import type { Lage } from '@/lib/hoi/innen';
 import { useNurBusiness } from './useInhaber';
 
-const FARBE: Record<Ampel, string> = { gruen: LEUCHT.gut, gelb: LEUCHT.achtung, rot: LEUCHT.kritisch, grau: 'rgba(255,255,255,.25)' };
+const FARBE: Record<Ampel, string> = { gruen: LEUCHT.gut, gelb: LEUCHT.achtung, rot: LEUCHT.kritisch, grau: hauch(.25) };
 const BEREICH: { id: Befund['bereich']; label: string; was: string }[] = [
   { id: 'aussen', label: 'Von außen', was: 'was ein Fremder sieht: Erreichbarkeit, Zertifikat, Kopfzeilen' },
   { id: 'sicherheit', label: 'Sicherheit', was: 'Anmeldungen, Abwehr, Verschlüsselung, CSP' },

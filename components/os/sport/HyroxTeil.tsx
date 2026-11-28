@@ -1,6 +1,7 @@
 'use client';
 
 // ─── Sport — Hyrox: Splits aus der Zielzeit, Stationszeiten, Schwächen, Log ─
+import { hauch } from '@/lib/make-one/hauch';
 import { useMemo, useState } from 'react';
 import { FARBE as C, TYP, SCHRIFT } from '@/lib/make-one/design';
 import { Karte, Ueberschrift, Knopf, Chip, Zahl, Leer, LEUCHT, useRueckfrage } from '../ui';
@@ -48,7 +49,7 @@ export function HyroxTeil({ stand, heute, schicke }: { stand: SportStand; heute:
         {splits && (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 8 }}>
             {STATIONEN.map(s => (
-              <div key={s.id} style={{ padding: '10px 12px', borderRadius: 10, background: 'rgba(255,255,255,.04)' }}>
+              <div key={s.id} style={{ padding: '10px 12px', borderRadius: 10, background: hauch(.04) }}>
                 <div style={{ fontSize: TYP.bedien, color: C.inkDim }}>{s.name} <span style={{ color: C.inkLeise }}>· {s.umfang}</span></div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 4 }}>
                   <span style={{ fontFamily: SCHRIFT.display, fontWeight: 700, fontSize: 18, fontVariantNumeric: 'tabular-nums' }}>{formatZeit(splits.stationen[s.id])}</span>
@@ -71,9 +72,9 @@ export function HyroxTeil({ stand, heute, schicke }: { stand: SportStand; heute:
               const f = s.deltaSek > 20 ? LEUCHT.kritisch : s.deltaSek > 5 ? LEUCHT.achtung : LEUCHT.gut;
               const breite = Math.min(100, Math.abs(s.deltaSek) / Math.max(1, Math.abs(schw[0].deltaSek)) * 100);
               return (
-                <div key={s.id} style={{ display: 'grid', gridTemplateColumns: 'minmax(110px, 1.2fr) minmax(80px, 2fr) auto', gap: 12, alignItems: 'center', padding: '9px 0', borderBottom: '1px solid rgba(255,255,255,.06)' }}>
+                <div key={s.id} style={{ display: 'grid', gridTemplateColumns: 'minmax(110px, 1.2fr) minmax(80px, 2fr) auto', gap: 12, alignItems: 'center', padding: '9px 0', borderBottom: `1px solid ${hauch(.06)}` }}>
                   <div style={{ fontSize: TYP.bedien, fontWeight: 600 }}>{s.name}<div style={{ fontSize: TYP.bedien, color: C.inkLeise, fontWeight: 400 }}>{formatZeit(s.ist)} statt {formatZeit(s.soll)}</div></div>
-                  <div style={{ height: 8, background: 'rgba(255,255,255,.06)', borderRadius: 4, overflow: 'hidden' }}><div style={{ width: `${breite}%`, height: '100%', background: f, borderRadius: 4, opacity: .8 }} /></div>
+                  <div style={{ height: 8, background: hauch(.06), borderRadius: 4, overflow: 'hidden' }}><div style={{ width: `${breite}%`, height: '100%', background: f, borderRadius: 4, opacity: .8 }} /></div>
                   <Chip farbe={f}>{s.deltaSek > 0 ? '+' : ''}{formatZeit(Math.abs(s.deltaSek)).replace(/^0:/, '')}{s.deltaSek < 0 ? ' schneller' : ''}</Chip>
                 </div>
               );
@@ -88,7 +89,7 @@ export function HyroxTeil({ stand, heute, schicke }: { stand: SportStand; heute:
         <Karte i={2}>
           <Ueberschrift rechts={`${ausTraining.length} in 8 Wochen`}>Hyrox & Functional aus deinem Training</Ueberschrift>
           {ausTraining.slice(0, 12).map(e => (
-            <div key={e.id} style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', padding: '10px 0', borderBottom: '1px solid rgba(255,255,255,.06)' }}>
+            <div key={e.id} style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', padding: '10px 0', borderBottom: `1px solid ${hauch(.06)}` }}>
               <div style={{ flex: '1 1 180px', minWidth: 0 }}>
                 <div style={{ fontSize: TYP.body, fontWeight: 500 }}>{datumKurz(e.datum)} · {e.titel}</div>
                 <div style={{ fontSize: TYP.bedien, color: C.inkLeise, marginTop: 2 }}>{[e.dauerMin ? `${e.dauerMin} min` : null, e.strain !== undefined ? `Strain ${de(e.strain)}` : null, quelleText(e.quelle, e.auch)].filter(Boolean).join(' · ')}</div>
@@ -110,7 +111,7 @@ export function HyroxTeil({ stand, heute, schicke }: { stand: SportStand; heute:
           const g = gesamtAus(e);
           const n = STATION_IDS.filter(id => e.stationen[id]).length;
           return (
-            <div key={e.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0', borderBottom: '1px solid rgba(255,255,255,.06)' }}>
+            <div key={e.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0', borderBottom: `1px solid ${hauch(.06)}` }}>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <button type="button" onClick={() => { setBearbeite(e); setOffen(false); }} style={{ all: 'unset', cursor: 'pointer', fontSize: TYP.body, fontWeight: 500 }}>{datumLang(e.datum)}{e.ort ? ` · ${e.ort}` : ''}</button>
                 <div style={{ fontSize: TYP.bedien, color: C.inkLeise, marginTop: 2 }}>{n} von 8 Stationen · {e.laeufe.length} von 8 Läufen{e.notiz ? ` · ${e.notiz}` : ''}</div>
@@ -135,7 +136,7 @@ function EinheitFormular({ heute, tag, start, onSpeichern, onAbbruch }: { heute:
   const setLauf = (i: number, sek: number | undefined) => setE(x => { const l = [...x.laeufe]; while (l.length < LAEUFE) l.push(0); l[i] = sek ?? 0; let n = l.length; while (n > 0 && !l[n - 1]) n--; return { ...x, laeufe: l.slice(0, n) }; });
   const summe = gesamtAus({ ...e, gesamtSek: undefined });
   return (
-    <div style={{ padding: '4px 0 14px', borderBottom: '1px solid rgba(255,255,255,.06)', marginBottom: 6 }}>
+    <div style={{ padding: '4px 0 14px', borderBottom: `1px solid ${hauch(.06)}`, marginBottom: 6 }}>
       <Raster min={160}>
         <Feld label="Datum"><input type="date" value={e.datum} max={heute} onChange={ev => setE(x => ({ ...x, datum: ev.target.value }))} style={{ ...klein, colorScheme: 'dark' }} /></Feld>
         <Feld label="Art" breit><Pillen liste={ARTEN} wert={e.art} onWert={art => setE(x => ({ ...x, art }))} farbe={F} /></Feld>

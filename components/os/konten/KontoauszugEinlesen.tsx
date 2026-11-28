@@ -6,6 +6,7 @@
 // Die Datei liest der Browser für die Zuordnung selbst (lib/finanzen/kontoauszug, dieselben Leser wie der Server); zum Server geht sie nur für
 // Vorschau und Übernahme — gespeichert wird sie nie. Regeln: lib/finanzen/kontoauszug · Route /api/finanzen/konten/auszug.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
 import { zufallsUuid } from '@/lib/kennung';
@@ -167,7 +168,7 @@ export function KontoauszugEinlesen({ konto, bereich, onGeaendert }: { konto: Ko
   if (!auf) return <Knopf leise onClick={() => setAuf(true)}>Kontoauszug einlesen</Knopf>;
 
   return (
-    <div style={{ display: 'grid', gap: 12, padding: '12px 0 4px', borderTop: '1px solid rgba(255,255,255,.06)' }}>
+    <div style={{ display: 'grid', gap: 12, padding: '12px 0 4px', borderTop: `1px solid ${hauch(.06)}` }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', alignItems: 'baseline' }}>
         <span style={{ fontSize: TYP.bedien, color: C.inkDim, fontWeight: 600 }}>Kontoauszug einlesen</span>
         <Knopf leise onClick={() => { zuruecksetzen(); setMeldung(null); setAuf(false); }}>Schließen</Knopf>
@@ -175,7 +176,7 @@ export function KontoauszugEinlesen({ konto, bereich, onGeaendert }: { konto: Ko
       <div style={{ fontSize: TYP.bedien, color: C.inkDim, lineHeight: 1.5 }}>
         CAMT.053 (XML) oder CSV aus dem Online-Banking, höchstens 5 MB. Erst kommt eine Vorschau — übernommen wird nur, was neu ist; die Datei wird nicht gespeichert.
       </div>
-      <label className="ui-knopf fassbar" style={{ justifySelf: 'start', cursor: laeuft ? 'progress' : 'pointer', border: '1px solid rgba(255,255,255,.14)', color: C.ink }}>
+      <label className="ui-knopf fassbar" style={{ justifySelf: 'start', cursor: laeuft ? 'progress' : 'pointer', border: `1px solid ${hauch(.14)}`, color: C.ink }}>
         {datei ? `Andere Datei wählen (${datei.name.slice(0, 40)})` : 'Datei wählen'}
         <input type="file" accept=".xml,.csv,.txt,.camt,text/csv,text/xml,application/xml" onChange={e => { void dateiGewaehlt(e.target.files?.[0]); e.target.value = ''; }} style={{ position: 'absolute', width: 1, height: 1, opacity: 0, overflow: 'hidden' }} aria-label="Kontoauszug-Datei wählen" />
       </label>

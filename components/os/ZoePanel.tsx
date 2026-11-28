@@ -1,5 +1,6 @@
 'use client';
 
+import { hauch } from '@/lib/make-one/hauch';
 import Link from 'next/link';
 // ─── MAKE OS — ZOE (schwebend, frei beweglich) ───────────────────────────
 // Vorgabe: nicht starr — flexibel. Unten schwebt ein kleines, sanft
@@ -90,7 +91,7 @@ interface Fenster { offen: boolean; w: number; h: number; right: number; bottom:
 
 // ZOE-Lila für alles, was er selbst ist; Teal für das, was man drückt.
 const J = LEUCHT.agenten;
-const HAAR = 'rgba(255,255,255,.07)';
+const HAAR = hauch(.07);
 const FLAECHE = 'linear-gradient(165deg, #1A2024 0%, #12171A 100%)';
 const lbl: CSSProperties = { fontFamily: SCHRIFT.text, fontSize: TYP.mikro, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase', color: C.inkLeise };
 const MERKER_FENSTER = 'make-os-zoe-fenster';
@@ -101,12 +102,12 @@ const MIN_W = 320, MIN_H = 380;
 /** Klickbare Pille im Chip-Stil — leuchtet in der Farbe, wenn sie „an" ist. */
 const chip = (farbe: string, an = true): CSSProperties => ({
   display: 'inline-flex', alignItems: 'center', gap: 6, fontFamily: SCHRIFT.text, fontSize: TYP.bedien, fontWeight: 700, letterSpacing: '.02em',
-  lineHeight: 1.2, whiteSpace: 'nowrap', background: an ? `${farbe}22` : 'rgba(255,255,255,.06)', color: an ? farbe : C.inkDim,
+  lineHeight: 1.2, whiteSpace: 'nowrap', background: an ? `${farbe}22` : hauch(.06), color: an ? farbe : C.inkDim,
   border: 'none', borderRadius: 999, padding: '5px 11px', cursor: 'pointer', textDecoration: 'none',
 });
 const knopf = (aktiv?: boolean) => chip(C.aktiv, !!aktiv);
 /** Runder Bedienknopf (Mikro, Beleg, Senden, Fenster). */
-const rund: CSSProperties = { width: 32, height: 32, borderRadius: 10, flex: '0 0 auto', border: 'none', background: 'rgba(255,255,255,.06)', color: C.inkDim, cursor: 'pointer', display: 'grid', placeItems: 'center', fontSize: 14, padding: 0 };
+const rund: CSSProperties = { width: 32, height: 32, borderRadius: 10, flex: '0 0 auto', border: 'none', background: hauch(.06), color: C.inkDim, cursor: 'pointer', display: 'grid', placeItems: 'center', fontSize: 14, padding: 0 };
 const zahl: CSSProperties = { fontFamily: SCHRIFT.display, fontVariantNumeric: 'tabular-nums', color: C.ink };
 
 /** Mikrofon — gezeichnet statt Emoji, damit es zum Rest der Oberfläche passt. */
@@ -577,7 +578,7 @@ export function ZoePanel() {
       // Immer sichtbar (18.10.): Lage und Größe aus der Ablage unten (`.zoe-fab` in app/globals.css) — `<main>` endet über dem Streifen,
       // die Kugel liegt nie auf einem Knopf (vorher wich sie beim Lesen aus).
       <button onClick={() => setFenster(f => ({ ...f, offen: true }))} aria-label={`${partnerName} öffnen`} title={partnerName} className="zoe-fab"
-        style={{ position: 'fixed', zIndex: 70, borderRadius: '50%', border: 'none', background: FLAECHE, cursor: 'pointer', display: 'grid', placeItems: 'center', boxShadow: `0 8px 30px rgba(0,0,0,.45), 0 0 26px ${KUGEL.smaragd}2E, inset 0 1px 0 rgba(255,255,255,.08)` }}>
+        style={{ position: 'fixed', zIndex: 70, borderRadius: '50%', border: 'none', background: FLAECHE, cursor: 'pointer', display: 'grid', placeItems: 'center', boxShadow: `0 8px 30px rgba(0,0,0,.45), 0 0 26px ${KUGEL.smaragd}2E, inset 0 1px 0 ${hauch(.08)}` }}>
         <ZoeSymbol size={38} zustand={kugelZustand} puls />
         {(thinking || stimme.hoert || stimme.spricht) && <span style={{ position: 'absolute', top: 4, right: 4, width: 8, height: 8, borderRadius: '50%', background: stimme.hoert ? LEUCHT.kritisch : stimme.spricht ? J : LEUCHT.achtung, boxShadow: `0 0 8px ${stimme.hoert ? LEUCHT.kritisch : stimme.spricht ? J : LEUCHT.achtung}33` }} />}
       </button>
@@ -598,7 +599,7 @@ export function ZoePanel() {
         const f = e.dataTransfer.files?.[0];
         if (f) void belegLesen(f);
       }}
-      style={{ position: 'fixed', right: fenster.right, bottom: fenster.bottom, width: `min(${fenster.w}px, calc(100vw - ${fenster.right + 8}px))`, height: `min(${fenster.h}px, calc(100vh - ${fenster.bottom + 8}px))`, zIndex: 70, display: 'flex', flexDirection: 'column', background: FLAECHE, border: `1px solid ${ueberDatei ? C.aktiv : HAAR}`, borderRadius: 20, boxShadow: `0 24px 70px rgba(0,0,0,.55), 0 0 40px -10px ${J}40, inset 0 1px 0 rgba(255,255,255,.06)`, overflow: 'hidden', color: C.ink, fontFamily: SCHRIFT.text }}>
+      style={{ position: 'fixed', right: fenster.right, bottom: fenster.bottom, width: `min(${fenster.w}px, calc(100vw - ${fenster.right + 8}px))`, height: `min(${fenster.h}px, calc(100vh - ${fenster.bottom + 8}px))`, zIndex: 70, display: 'flex', flexDirection: 'column', background: FLAECHE, border: `1px solid ${ueberDatei ? C.aktiv : HAAR}`, borderRadius: 20, boxShadow: `0 24px 70px rgba(0,0,0,.55), 0 0 40px -10px ${J}40, inset 0 1px 0 ${hauch(.06)}`, overflow: 'hidden', color: C.ink, fontFamily: SCHRIFT.text }}>
       {ueberDatei && (
         <div style={{ position: 'absolute', inset: 0, zIndex: 5, background: `${C.aktiv}14`, border: `2px dashed ${C.aktiv}`, borderRadius: 20, display: 'grid', placeItems: 'center', pointerEvents: 'none' }}>
           <span style={{ fontSize: TYP.bedien, fontWeight: 700, color: C.aktiv }}>Beleg loslassen — ich lese die Zahlen heraus</span>
@@ -610,7 +611,7 @@ export function ZoePanel() {
 
       {/* Kopf — am Kopf packst du das Fenster und schiebst es, wohin du willst */}
       <div onPointerDown={zugStart('ort')}
-        style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px 10px 20px', borderBottom: `1px solid ${HAAR}`, background: 'rgba(255,255,255,.03)', cursor: 'grab', touchAction: 'none' }}>
+        style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px 10px 20px', borderBottom: `1px solid ${HAAR}`, background: hauch(.03), cursor: 'grab', touchAction: 'none' }}>
         {/* Ansprechpartner (10.10.): der Head der Seite als Kürzel-Kugel in seiner Farbe — sonst ZOE als Lichtkugel. */}
         {kopfHead
           ? <KuerzelKugel name={kopfHead.name} farbe={PF} bereich={kopfHead.bereich} groesse={28} />
@@ -704,7 +705,7 @@ export function ZoePanel() {
           <div style={{ ...lbl, padding: '12px 16px 6px' }}>Verlauf mit {partnerName} · {alle.length} {alle.length === 1 ? 'Gespräch' : 'Gespräche'}</div>
           {!alle.length && <div style={{ padding: '18px 16px', fontSize: TYP.bedien, color: C.inkLeise, lineHeight: 1.55 }}>Noch nichts gespeichert. Ab jetzt bleibt jedes Gespräch hier liegen.</div>}
           {alle.map(g => (
-            <div key={g.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '9px 14px', borderTop: `1px solid rgba(255,255,255,.05)`, background: g.id === gespraechId ? `${J}14` : 'transparent' }}>
+            <div key={g.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '9px 14px', borderTop: `1px solid ${hauch(.05)}`, background: g.id === gespraechId ? `${J}14` : 'transparent' }}>
               <button onClick={() => { void oeffne(g); }} style={{ flex: 1, minWidth: 0, textAlign: 'left', background: 'transparent', border: 0, cursor: 'pointer', padding: 0, fontFamily: SCHRIFT.text }}>
                 <div style={{ fontSize: TYP.bedien, fontWeight: 500, color: C.ink, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{g.titel}</div>
                 <div style={{ fontSize: TYP.bedien, color: C.inkLeise, marginTop: 2 }}>
@@ -735,7 +736,7 @@ export function ZoePanel() {
           </div>
         ))}
         {convo.map((m, i) => m.role === 'user'
-          ? <div key={i} style={{ alignSelf: 'flex-end', maxWidth: '88%', background: `${C.aktiv}22`, color: C.ink, borderRadius: 16, padding: '9px 13px', fontSize: 13.5, lineHeight: 1.5, whiteSpace: 'pre-wrap', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.06)' }}>{m.text}</div>
+          ? <div key={i} style={{ alignSelf: 'flex-end', maxWidth: '88%', background: `${C.aktiv}22`, color: C.ink, borderRadius: 16, padding: '9px 13px', fontSize: 13.5, lineHeight: 1.5, whiteSpace: 'pre-wrap', boxShadow: `inset 0 1px 0 ${hauch(.06)}` }}>{m.text}</div>
           : <div key={i} style={{ maxWidth: '96%' }}>
               <div style={{ ...lbl, marginBottom: 5, display: 'flex', alignItems: 'center', gap: 8 }}>
                 <span style={{ color: PF }}>{partnerName}</span>
@@ -779,7 +780,7 @@ export function ZoePanel() {
       )}
 
       {/* Eingabe */}
-      <div style={{ padding: '10px 12px 12px', borderTop: `1px solid ${HAAR}`, background: 'rgba(255,255,255,.03)' }}>
+      <div style={{ padding: '10px 12px 12px', borderTop: `1px solid ${HAAR}`, background: hauch(.03) }}>
         {/* ── Beleg: gelesen, noch nicht gebucht ── */}
         {belegLaeuft && belegLaeuft !== 'speichern' && (
           <div style={{ fontSize: TYP.bedien, fontWeight: 600, color: C.aktiv, marginBottom: 7 }}>
@@ -799,7 +800,7 @@ export function ZoePanel() {
           </div>
         )}
         {beleg && (
-          <div style={{ background: 'rgba(255,255,255,.04)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.06)', borderRadius: 14, padding: '12px 14px', marginBottom: 9 }}>
+          <div style={{ background: hauch(.04), boxShadow: `inset 0 1px 0 ${hauch(.06)}`, borderRadius: 14, padding: '12px 14px', marginBottom: 9 }}>
             <div style={{ ...lbl, marginBottom: 6 }}>
               Beleg gelesen · {beleg.dateiname}
             </div>
@@ -853,7 +854,7 @@ export function ZoePanel() {
           {stimme.kannHoeren && (
             <button onClick={() => stimme.hoert ? stimme.hoerAuf() : stimme.hoerZu()} disabled={thinking}
               aria-label={stimme.hoert ? 'Aufnahme beenden' : 'Sprechen'} title={stimme.hoert ? 'Fertig — abschicken' : `Mikrofon: sprich mit ${partnerName}`}
-              style={{ ...rund, cursor: thinking ? 'default' : 'pointer', background: stimme.hoert ? `${LEUCHT.kritisch}22` : 'rgba(255,255,255,.06)', color: stimme.hoert ? LEUCHT.kritisch : C.inkDim, boxShadow: stimme.hoert ? `0 0 12px ${LEUCHT.kritisch}33` : undefined }}>
+              style={{ ...rund, cursor: thinking ? 'default' : 'pointer', background: stimme.hoert ? `${LEUCHT.kritisch}22` : hauch(.06), color: stimme.hoert ? LEUCHT.kritisch : C.inkDim, boxShadow: stimme.hoert ? `0 0 12px ${LEUCHT.kritisch}33` : undefined }}>
               {stimme.hoert ? '■' : <Mikro farbe={C.inkDim} />}
             </button>
           )}
@@ -866,7 +867,7 @@ export function ZoePanel() {
             onChange={e => { const f = e.target.files?.[0]; if (f) void belegLesen(f); e.target.value = ''; }} />
           {/* Leer oder während ZOE denkt: aus (Praxis 04.10. — vorher immer aktiv, auch ohne Text). */}
           <button onClick={() => ask.trim() && !thinking && send(ask.trim())} aria-label="Senden" disabled={thinking || !ask.trim()}
-            style={{ ...rund, background: thinking || !ask.trim() ? 'rgba(255,255,255,.08)' : C.aktiv, color: thinking || !ask.trim() ? C.inkLeise : C.grund, fontSize: 15, fontWeight: 700, cursor: thinking || !ask.trim() ? 'default' : 'pointer', boxShadow: thinking || !ask.trim() ? undefined : `0 6px 18px -6px ${C.aktiv}99` }}>↑</button>
+            style={{ ...rund, background: thinking || !ask.trim() ? hauch(.08) : C.aktiv, color: thinking || !ask.trim() ? C.inkLeise : C.grund, fontSize: 15, fontWeight: 700, cursor: thinking || !ask.trim() ? 'default' : 'pointer', boxShadow: thinking || !ask.trim() ? undefined : `0 6px 18px -6px ${C.aktiv}99` }}>↑</button>
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8, alignItems: 'center' }}>
           {(kopfHead ? HEAD_VORSCHLAEGE : istMaki() ? MAKI_VORSCHLAEGE : ZOE_VORSCHLAEGE).map(c => (
@@ -886,7 +887,7 @@ export function ZoePanel() {
               value={stimme.stimmName}
               onChange={e => { stimme.waehleStimme(e.target.value); stimme.lies('Ich bin ZOE. So klinge ich.'); }}
               aria-label="Stimme wählen" title="Stimme wählen — wird sofort vorgesprochen"
-              style={{ background: 'rgba(255,255,255,.05)', border: 'none', borderRadius: 8, color: C.inkDim, fontFamily: SCHRIFT.text, fontSize: TYP.bedien, padding: '7px 10px', colorScheme: 'dark', cursor: 'pointer', maxWidth: 104 }}>
+              style={{ background: hauch(.05), border: 'none', borderRadius: 8, color: C.inkDim, fontFamily: SCHRIFT.text, fontSize: TYP.bedien, padding: '7px 10px', colorScheme: 'dark', cursor: 'pointer', maxWidth: 104 }}>
               {stimme.stimmen.map(v => <option key={v.name} value={v.name} style={{ background: C.flaeche, color: C.ink }}>{v.kurz}</option>)}
             </select>
           )}

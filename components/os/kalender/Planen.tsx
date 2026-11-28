@@ -12,6 +12,7 @@
 //   · die Übernahme der alten Wochenplan-Blöcke (einmal, mit Vorschau) und ihr Archiv (vergangene Blöcke, nur lesen).
 // Tippen statt Ziehen: funktioniert am Handy genauso (HTML-Ziehen gibt es auf Touch nicht).
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
@@ -211,7 +212,7 @@ export function usePlanen({ aktiv, tage, termine, sicht, laden, melden }: {
     <div style={{ display: 'grid', gap: 6 }}>
       <div role="group" aria-label={`${zeitraum}: Termine und Blöcke`} title="Termine + Blöcke im Zeitraum"
         style={{ display: 'flex', alignItems: 'center', gap: '4px 16px', flexWrap: 'wrap', fontSize: TYP.bedien, color: C.inkDim, padding: '6px 12px', borderRadius: 12, fontVariantNumeric: 'tabular-nums',
-          background: ueberladen ? `${LEUCHT.achtung}12` : 'rgba(255,255,255,.03)', border: `1px solid ${ueberladen ? `${LEUCHT.achtung}44` : 'rgba(255,255,255,.06)'}` }}>
+          background: ueberladen ? `${LEUCHT.achtung}12` : hauch(.03), border: `1px solid ${ueberladen ? `${LEUCHT.achtung}44` : hauch(.06)}` }}>
         <b style={{ color: ueberladen ? LEUCHT.achtung : C.ink }}>{zeitraum}</b>
         <span><b style={{ color: ueberladen ? LEUCHT.achtung : LEUCHT.puls }}>{h(stunden.gesamtMin)}</b> belegt</span>
         <span>{h(stunden.terminMin)} Termine</span>
@@ -314,7 +315,7 @@ export function usePlanen({ aktiv, tage, termine, sicht, laden, melden }: {
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
             {(['block', 'fokus', 'erholung', 'pause'] as const).map(a => (
               <button key={a} type="button" className="fassbar" onClick={() => setNeuArt(a)} aria-pressed={neuArt === a}
-                style={{ fontFamily: SCHRIFT.text, fontSize: TYP.bedien, fontWeight: 700, padding: '6px 12px', borderRadius: 10, border: 'none', cursor: 'pointer', background: neuArt === a ? `${ART_FARBE[a]}26` : 'rgba(255,255,255,.05)', color: neuArt === a ? ART_FARBE[a] : C.inkDim }}>{ART_LABEL[a]}</button>
+                style={{ fontFamily: SCHRIFT.text, fontSize: TYP.bedien, fontWeight: 700, padding: '6px 12px', borderRadius: 10, border: 'none', cursor: 'pointer', background: neuArt === a ? `${ART_FARBE[a]}26` : hauch(.05), color: neuArt === a ? ART_FARBE[a] : C.inkDim }}>{ART_LABEL[a]}</button>
             ))}
           </div>
           <div><Knopf leise onClick={() => setGewaehlt({ art: neuArt, titel: neuTitel.trim() || (neuArt === 'block' ? 'Blockzeit' : ART_LABEL[neuArt]), dauerMin: neuDauer })}>Platzieren</Knopf></div>

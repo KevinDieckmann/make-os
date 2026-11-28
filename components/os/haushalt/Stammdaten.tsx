@@ -7,6 +7,7 @@
 // Löschen geht nur, wo nichts mehr dranhängt (prüft auch der Server) — eine
 // volle Kategorie wird zusammengelegt, ein Konto mit Buchungen stillgelegt.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useMemo, useState } from 'react';
 import { FARBE as C, TYP } from '@/lib/make-one/design';
 import type { Kategorie, KategorieTyp, Konto, Regel } from '@/lib/finanzen/haushalt/typen';
@@ -17,7 +18,7 @@ import { Dialog, Feld, Hinweis, KategorieOptionen, auswahl, type HaushaltDaten, 
 
 type Reiter = 'kategorien' | 'konten' | 'regeln';
 const TYPEN: { id: KategorieTyp; label: string }[] = [{ id: 'ausgabe', label: 'Ausgabe' }, { id: 'einnahme', label: 'Einnahme' }, { id: 'umbuchung', label: 'Umbuchung' }];
-const zeile: React.CSSProperties = { display: 'grid', gap: 8, padding: '10px 0', borderBottom: '1px solid rgba(255,255,255,.06)' };
+const zeile: React.CSSProperties = { display: 'grid', gap: 8, padding: '10px 0', borderBottom: `1px solid ${hauch(.06)}` };
 const klein: React.CSSProperties = { ...feld, padding: '8px 10px', fontSize: TYP.bedien };
 
 export function StammdatenDialog({ h, katName, patch, onZusammenlegen, onZu }: {

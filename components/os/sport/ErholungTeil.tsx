@@ -1,6 +1,7 @@
 'use client';
 
 // ─── Sport — Erholung: Schlaf, Puls, HRV, Gefühl, Muskelkater · Ampel · Deload
+import { hauch } from '@/lib/make-one/hauch';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { FARBE as C, TYP, SCHRIFT } from '@/lib/make-one/design';
@@ -62,7 +63,7 @@ export function ErholungTeil({ stand, heute, vitals, schicke }: { stand: SportSt
           <Feld label="HRV"><Zahlfeld wert={t.hrv} onWert={n => setT(x => ({ ...x, hrv: n }))} einheit="ms" /></Feld>
           <Feld label="Gefühl (1 platt … 5 frisch)" breit><Skala wert={t.gefuehl} onWert={n => setT(x => ({ ...x, gefuehl: n }))} /></Feld>
           <Feld label="Muskelkater (1 keiner … 5 überall)" breit><Skala wert={t.muskelkater} onWert={n => setT(x => ({ ...x, muskelkater: n }))} umgekehrt /></Feld>
-          <Feld label="Notiz" breit><input value={t.notiz ?? ''} onChange={e => setT(x => ({ ...x, notiz: e.target.value || undefined }))} placeholder="Was der Körper sagt" style={{ width: '100%', background: 'rgba(255,255,255,.05)', border: '1px solid rgba(255,255,255,.06)', borderRadius: 10, padding: '9px 12px', color: C.ink, fontFamily: SCHRIFT.text, fontSize: TYP.bedien, outline: 'none' }} /></Feld>
+          <Feld label="Notiz" breit><input value={t.notiz ?? ''} onChange={e => setT(x => ({ ...x, notiz: e.target.value || undefined }))} placeholder="Was der Körper sagt" style={{ width: '100%', background: hauch(.05), border: `1px solid ${hauch(.06)}`, borderRadius: 10, padding: '9px 12px', color: C.ink, fontFamily: SCHRIFT.text, fontSize: TYP.bedien, outline: 'none' }} /></Feld>
         </Raster>
         <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', marginTop: 12 }}>
           <Knopf farbe={F} aus={!geaendert} onClick={() => void schicke([{ op: 'erholung', tag: heute, werte: { ...t, quelle: ausVitals ? 'whoop' : 'hand' } }], 'Erholung gespeichert.')}>Speichern</Knopf>

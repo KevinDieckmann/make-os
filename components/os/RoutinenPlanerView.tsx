@@ -1,5 +1,6 @@
 'use client';
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useSpace } from '@/hooks/useSpace';
 import Link from 'next/link';
 // ─── MAKE OS — Routine-Planer ───────────────────────────────────────────────
@@ -56,9 +57,9 @@ const KAT: Kategorie[] = [
 ];
 const katFarbe = (k: Routine['kategorie']) => KAT.find(x => x.id === k)!.farbe;
 
-const wahl: CSSProperties = { background: 'rgba(255,255,255,.05)', border: 'none', borderRadius: 8, color: C.inkDim, fontFamily: SCHRIFT.text, fontSize: TYP.bedien, padding: '7px 10px', colorScheme: 'dark', outline: 'none', cursor: 'pointer' };
+const wahl: CSSProperties = { background: hauch(.05), border: 'none', borderRadius: 8, color: C.inkDim, fontFamily: SCHRIFT.text, fontSize: TYP.bedien, padding: '7px 10px', colorScheme: 'dark', outline: 'none', cursor: 'pointer' };
 const loeschen: CSSProperties = { fontSize: TYP.bedien, color: C.inkLeise, background: 'transparent', border: 'none', cursor: 'pointer', flex: '0 0 auto', padding: '2px 4px' };
-const pille = (an: boolean, farbe: string): CSSProperties => ({ fontFamily: SCHRIFT.text, fontSize: TYP.bedien, fontWeight: 600, padding: '5px 11px', borderRadius: 999, cursor: 'pointer', border: `1px solid ${an ? farbe : 'rgba(255,255,255,.1)'}`, background: an ? `${farbe}22` : 'transparent', color: an ? farbe : C.inkDim });
+const pille = (an: boolean, farbe: string): CSSProperties => ({ fontFamily: SCHRIFT.text, fontSize: TYP.bedien, fontWeight: 600, padding: '5px 11px', borderRadius: 999, cursor: 'pointer', border: `1px solid ${an ? farbe : hauch(.1)}`, background: an ? `${farbe}22` : 'transparent', color: an ? farbe : C.inkDim });
 const dtKurz = (iso: string) => `${iso.slice(8)}.${iso.slice(5, 7)}.`;
 
 interface Person { speicher: string; name: string }
@@ -362,7 +363,7 @@ export function RoutinenPlanerView() {
                 const rh = routineRhythmusKurz(r);
                 // Routine der anderen Person: nur „Belegt“ mit Besitz, Bereich und Rhythmus — der Server schickt nichts anderes mit.
                 if (r.belegt) return (
-                  <div key={r.id} className="zeile" style={{ padding: '10px 2px', borderBottom: '1px solid rgba(255,255,255,.06)', opacity: r.aktiv ? 0.7 : 0.4 }}>
+                  <div key={r.id} className="zeile" style={{ padding: '10px 2px', borderBottom: `1px solid ${hauch(.06)}`, opacity: r.aktiv ? 0.7 : 0.4 }}>
                     <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
                       <Punkt farbe={C.inkLeise} groesse={8} />
                       <span style={{ flex: 1, minWidth: 0, color: C.inkDim, fontSize: TYP.body }}>Belegt</span>
@@ -379,7 +380,7 @@ export function RoutinenPlanerView() {
                       { id: 'einstellen', label: 'Einstellen …', tun: () => setEditor({ routine: r }) },
                       { id: 'aktiv', label: r.aktiv ? 'Pausieren' : 'Wieder aktivieren', tun: () => patch(r.id, { aktiv: !r.aktiv }) },
                     ]}>
-                  <div className="zeile" style={{ padding: '10px 2px', borderBottom: '1px solid rgba(255,255,255,.06)', opacity: r.aktiv ? 1 : 0.45, transition: 'opacity .2s ease' }}>
+                  <div className="zeile" style={{ padding: '10px 2px', borderBottom: `1px solid ${hauch(.06)}`, opacity: r.aktiv ? 1 : 0.45, transition: 'opacity .2s ease' }}>
                     <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
                       <Schalter erklaerungOhne="Zeile im Planer — der Tooltip sagt „aktiv/pausiert“, die Überschrift des Fensters erklärt Routinen" an={r.aktiv} farbe={LEUCHT.gut} onChange={v => patch(r.id, { aktiv: v })} titel={r.aktiv ? 'aktiv — klicken zum Pausieren' : 'pausiert — klicken zum Aktivieren'} ariaLabel={`Routine ${r.label} aktiv`} />
                       <Punkt farbe={katFarbe(r.kategorie)} groesse={8} />
@@ -437,11 +438,11 @@ export function RoutinenPlanerView() {
           {WOCHENTAGE.map(wt => {
             const tag = meineBloecke.filter(b => b.wochentag === wt.id);
             return (
-              <div key={wt.id} style={{ background: 'rgba(255,255,255,.03)', borderRadius: 12, padding: '8px 10px', minHeight: 64 }}>
+              <div key={wt.id} style={{ background: hauch(.03), borderRadius: 12, padding: '8px 10px', minHeight: 64 }}>
                 <div style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: '.06em', textTransform: 'uppercase', color: C.inkLeise, marginBottom: 6 }}>{wt.label}</div>
-                {!tag.length && <div style={{ fontSize: TYP.bedien, color: 'rgba(255,255,255,.2)' }}>privat</div>}
+                {!tag.length && <div style={{ fontSize: TYP.bedien, color: hauch(.2) }}>privat</div>}
                 {tag.map((b, pos) => (
-                  <div key={b.id} style={{ padding: '4px 0', borderBottom: pos < tag.length - 1 ? '1px solid rgba(255,255,255,.05)' : 'none' }}>
+                  <div key={b.id} style={{ padding: '4px 0', borderBottom: pos < tag.length - 1 ? `1px solid ${hauch(.05)}` : 'none' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                     <Punkt farbe={SPACE_FARBE[b.art]} groesse={7} />
                     {/* Block der anderen Person (08.10., „Belegt“): Zeit und Bereich, grau, ohne Titel — der Server schickt nichts anderes mit. */}

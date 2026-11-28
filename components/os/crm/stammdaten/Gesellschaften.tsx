@@ -12,6 +12,7 @@
 // 02.11.: „Nächste Rechnungsnummer“ je Gesellschaft (nur nach oben, Kreis des laufenden Jahres) — gelesen und gesetzt über /api/rechnung
 // (Sicht aus dem Konto: ohne Finanzzugang bzw. für Gesellschaften außerhalb der Sicht erscheint das Feld nicht).
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { KERN_EINHEITEN, UG_NAME } from '@/lib/einheiten';
 import { FARBE as C, TYP, LEUCHT } from '@/lib/make-one/design';
@@ -160,7 +161,7 @@ function GesellschaftKarte({ g, i, onNeu, naechste, onNummer }: { g: G; i: numbe
             {g.bank?.iban ? <span style={{ fontSize: TYP.bedien, fontFamily: 'ui-monospace, Menlo, monospace', color: C.inkDim }}>{g.bank.iban}</span> : <span style={klein}>keine IBAN</span>}
             <input value={iban} onChange={e => setIban(e.target.value)} placeholder={g.bank?.iban ? 'neue IBAN eingeben' : 'IBAN'} aria-label="IBAN" autoComplete="off"
               onKeyDown={async e => { if (e.key === 'Enter' && iban.trim()) { if (await setze({ bank: { ...g.bank, iban: iban.trim() } })) setIban(''); } }}
-              style={{ background: 'rgba(255,255,255,.05)', border: '1px solid rgba(255,255,255,.06)', borderRadius: 12, color: C.ink, fontSize: TYP.bedien, padding: '8px 11px', flex: '1 1 200px' }} />
+              style={{ background: hauch(.05), border: `1px solid ${hauch(.06)}`, borderRadius: 12, color: C.ink, fontSize: TYP.bedien, padding: '8px 11px', flex: '1 1 200px' }} />
             {iban.trim() && <Knopf onClick={async () => { if (await setze({ bank: { ...g.bank, iban: iban.trim() } })) setIban(''); }}>IBAN speichern</Knopf>}
             {g.bank?.iban && <button onClick={async () => { if (await bestaetigen({ titel: 'IBAN entfernen?', text: 'Die IBAN fehlt danach auf Angeboten und Rechnungen dieser Gesellschaft, bis du sie neu einträgst.', ja: 'Entfernen', gefahr: true })) void setze({ bank: { ...g.bank, iban: undefined, ibanEntfernen: true } }, 'IBAN entfernen'); }} style={{ background: 'none', border: 'none', color: C.inkLeise, cursor: 'pointer', fontSize: TYP.bedien }}>entfernen</button>}
           </span>
@@ -232,7 +233,7 @@ function GesellschaftKarte({ g, i, onNeu, naechste, onNummer }: { g: G; i: numbe
       <Feldzeile label="Fußtext">
         <textarea defaultValue={g.fusstext ?? ''} key={`${g.id}-${g.stand}`} rows={2} aria-label="Fußtext" placeholder="z. B. Es gelten unsere AGB …"
           onBlur={e => { if (e.target.value.trim() !== (g.fusstext ?? '')) void setze({ fusstext: e.target.value.trim() }, 'Fußtext'); }}
-          style={{ width: '100%', background: 'rgba(255,255,255,.05)', border: '1px solid rgba(255,255,255,.06)', borderRadius: 12, color: C.ink, fontSize: TYP.bedien, padding: '8px 11px', resize: 'vertical', lineHeight: 1.5 }} />
+          style={{ width: '100%', background: hauch(.05), border: `1px solid ${hauch(.06)}`, borderRadius: 12, color: C.ink, fontSize: TYP.bedien, padding: '8px 11px', resize: 'vertical', lineHeight: 1.5 }} />
       </Feldzeile>
       {dialog}
     </Karte>

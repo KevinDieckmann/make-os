@@ -7,6 +7,7 @@
 // EIN Abo für alle Stellen (`useSyncExternalStore`: der gemerkte Wert steht schon im ersten gemalten Bild); geändert wird nur über
 // `kalenderDarstellungAendern`. Die Felder stehen im Kalender (Knopf „Darstellung“ in der Kopfzeile) und unter Einstellungen › Bedienung.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import { SlidersHorizontal } from 'lucide-react';
 import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
@@ -84,7 +85,7 @@ export function DarstellungKnopf() {
       </SymbolKnopf>
       {auf && (
         <div id="kalender-darstellung" role="dialog" aria-label="Darstellung des Kalenders"
-          style={{ position: 'absolute', top: 'calc(100% + 6px)', right: 0, zIndex: 45, width: 'min(340px, calc(100vw - 32px))', padding: 14, borderRadius: 14, background: C.flaeche, border: '1px solid rgba(255,255,255,.08)', boxShadow: '0 18px 50px -12px rgba(0,0,0,.75)', fontFamily: SCHRIFT.text }}>
+          style={{ position: 'absolute', top: 'calc(100% + 6px)', right: 0, zIndex: 45, width: 'min(340px, calc(100vw - 32px))', padding: 14, borderRadius: 14, background: C.flaeche, border: `1px solid ${hauch(.08)}`, boxShadow: '0 18px 50px -12px rgba(0,0,0,.75)', fontFamily: SCHRIFT.text }}>
           <DarstellungFelder />
         </div>
       )}

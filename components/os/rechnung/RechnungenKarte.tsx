@@ -10,6 +10,7 @@
 // Mahnvorschläge, Einstellungen) stehen EINMAL hier (`useRechnungenUebersicht`) — die Karte (Privat › Selbstständigkeit, Editor als Fenster) und die
 // Arbeitsfläche (Business, RechnungenFlaeche.tsx: Liste links, Rechnung rechts) zeichnen nur verschieden.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { FileText } from 'lucide-react';
@@ -167,7 +168,7 @@ export function RechnungZeile({ u, r, kompakt }: { u: RechnungenUebersicht; r: R
         {ohne && <Chip farbe={LEUCHT.achtung}>ohne Zuordnung</Chip>}
         <Chip farbe={ZUSTAND_FARBE[z]}>{ZUSTAND_NAME[z]}</Chip>
         {summe}
-        {r.pdfDateiId && <button onClick={e => { e.stopPropagation(); pdfLaden(r.id); }} aria-label={`PDF der Rechnung ${r.nummer ?? ''} herunterladen`} className="fassbar" style={{ minHeight: 40, padding: '0 10px', borderRadius: 10, border: '1px solid rgba(255,255,255,.12)', background: 'rgba(255,255,255,.04)', color: C.ink, fontSize: TYP.bedien, fontWeight: 700, cursor: 'pointer' }}>PDF ↓</button>}
+        {r.pdfDateiId && <button onClick={e => { e.stopPropagation(); pdfLaden(r.id); }} aria-label={`PDF der Rechnung ${r.nummer ?? ''} herunterladen`} className="fassbar" style={{ minHeight: 40, padding: '0 10px', borderRadius: 10, border: `1px solid ${hauch(.12)}`, background: hauch(.04), color: C.ink, fontSize: TYP.bedien, fontWeight: 700, cursor: 'pointer' }}>PDF ↓</button>}
       </span>} />;
 }
 

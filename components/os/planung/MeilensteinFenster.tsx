@@ -21,6 +21,7 @@
 // „Wer arbeitet daran“ (Personen aus dem Team, lib/kapazitaet) — beides optional; die Machbarkeit steht direkt darunter
 // (gerechnet auf dem Server, GET /api/kapazitaet). Nach dem Speichern laden die Kapazitäts-Ansichten neu (`kapazitaetNeu`).
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { WEG } from '@/lib/wege';
@@ -296,7 +297,7 @@ function MeilensteinForm({ m, vorgabe, planung, onSpeichern, onLoeschen, onOeffn
           <div style={beschriftung}>Wartet auf (optional)
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
               {vorgaenger.map(k => (
-                <span key={k.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 4px 4px 10px', borderRadius: 999, background: 'rgba(255,255,255,.07)', color: k.erledigt ? C.inkLeise : C.ink, fontSize: TYP.bedien, fontWeight: 500, letterSpacing: 0, textTransform: 'none' }}>
+                <span key={k.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 4px 4px 10px', borderRadius: 999, background: hauch(.07), color: k.erledigt ? C.inkLeise : C.ink, fontSize: TYP.bedien, fontWeight: 500, letterSpacing: 0, textTransform: 'none' }}>
                   {k.erledigt ? '✓ ' : ''}{k.titel}
                   <button type="button" onClick={() => setze({ wartetAuf: f.wartetAuf.filter(x => x !== k.id) })} aria-label={`„${k.titel}“ nicht mehr abwarten`} style={{ background: 'none', border: 'none', color: C.inkLeise, cursor: 'pointer', fontSize: 14, minWidth: 28, minHeight: 28 }}>×</button>
                 </span>

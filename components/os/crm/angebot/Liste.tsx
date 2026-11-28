@@ -7,6 +7,7 @@
 // „Archiv“, zurückholbar) und Löschen = Papierkorb (nur Entwürfe, 30 Tage, Rückgängig). Ein gestelltes Angebot ist eine
 // Geschäftsunterlage: es wird nie gelöscht — die Rückfrage bietet das Archiv an. Server: /api/crm/angebot `ablage`.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import type { Angebot, AngebotsStatus } from '@/lib/crm/typen';
 import type { Gesellschaftskennung } from '@/lib/einheiten';
@@ -109,7 +110,7 @@ export function AngebotListe({ api, daten, onOeffnen, onNeu, kopf, hrefFuer }: {
     <>
       {kundeNeu && <NeuerKontakt start={{ vorname: '', nachname: '', email: '', firma: '' }} onAnlegen={kundeSpeichern} onAbbruch={() => setKundeNeu(false)} />}
       {angelegt && (
-        <div role="status" style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', padding: 12, borderRadius: 12, background: 'rgba(255,255,255,.03)', fontSize: TYP.bedien }}>
+        <div role="status" style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', padding: 12, borderRadius: 12, background: hauch(.03), fontSize: TYP.bedien }}>
           <span>{angelegt.name || 'Kunde'} ist angelegt.</span>
           <Knopf farbe={LEUCHT.gut} onClick={() => onNeu({ kontaktId: angelegt.kontaktId, ...(angelegt.firmaId ? { firmaId: angelegt.firmaId } : {}) })}>Angebot für {angelegt.name || 'den Kunden'} schreiben</Knopf>
           <Knopf leise onClick={() => setAngelegt(null)}>Fertig</Knopf>

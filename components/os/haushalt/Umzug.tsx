@@ -7,6 +7,7 @@
 // Haushalt. Endgültig erst, wenn Malins Cockpit eingefroren ist — sonst wird
 // an zwei Orten gepflegt.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useEffect, useState } from 'react';
 import { FARBE as C, TYP } from '@/lib/make-one/design';
 import { eur } from '@/lib/finanzen/haushalt/typen';
@@ -96,7 +97,7 @@ export function UmzugDialog({ onZu, laden, melde }: { onZu: () => void; laden: (
         <div style={{ display: 'grid', gap: 10, fontSize: TYP.bedien }}>
           <div style={{ color: C.inkDim }}>Probelauf vom {zeit ? `${datumDe(zeit.slice(0, 10))} ${zeit.slice(11, 16)} Uhr (UTC)` : '–'}{bericht.zeitraum ? ` · Buchungen ${datumDe(bericht.zeitraum.von)} bis ${datumDe(bericht.zeitraum.bis)}` : ''}</div>
           {datei && (
-            <div style={{ padding: '10px 12px', borderRadius: 10, background: 'rgba(255,255,255,.04)', color: C.inkDim, lineHeight: 1.55 }}>
+            <div style={{ padding: '10px 12px', borderRadius: 10, background: hauch(.04), color: C.inkDim, lineHeight: 1.55 }}>
               Aus Dateien: <b style={{ color: C.ink }}>{datei.ausSicherung}</b> Buchungen aus der Sicherung des Altsystems{datei.naht ? ` (bis vor ${datumDe(datei.naht)})` : ''}, <b style={{ color: C.ink }}>{datei.ausV1}</b> aus dem V1-Export
               {datei.belegeAusV1 ? `, ${datei.belegeAusV1} offene Belege aus V1` : ''}. Die Regeln des Altsystems haben {datei.regelTreffer} V1-Buchungen eingeordnet; {datei.sonstiges} bleiben „Sonstiges“, {datei.offenEin} Eingänge „Noch einzuordnen“.
               {datei.v1Ohne.length > 0 && <> Nicht übernommen: {datei.v1Ohne.map(o => `${o.anzahl} × ${o.grund}`).join(', ')}.</>}

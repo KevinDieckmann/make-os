@@ -6,6 +6,7 @@
 // Wunsch · Warum · Fertig wenn), Bildschirmfotos, Daumen, Kommentare — und in
 // „Zum Testen“ die Abnahme: erst sie macht eine Karte fertig.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ThumbsUp } from 'lucide-react';
@@ -138,7 +139,7 @@ export function KarteDetail({ karte, items, etappen, ich, namen, tu, onZu }: {
       {/* Zusammen */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
         <button onClick={() => void daumen()} className="fassbar" aria-pressed={meinDaumen}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: 7, padding: '7px 13px', borderRadius: 999, cursor: 'pointer', fontFamily: SCHRIFT.text, fontSize: TYP.bedien, fontWeight: 700, border: `1px solid ${meinDaumen ? LEUCHT.gut : 'rgba(255,255,255,.12)'}`, background: meinDaumen ? `${LEUCHT.gut}1f` : 'transparent', color: meinDaumen ? LEUCHT.gut : C.inkDim }}>
+          style={{ display: 'inline-flex', alignItems: 'center', gap: 7, padding: '7px 13px', borderRadius: 999, cursor: 'pointer', fontFamily: SCHRIFT.text, fontSize: TYP.bedien, fontWeight: 700, border: `1px solid ${meinDaumen ? LEUCHT.gut : hauch(.12)}`, background: meinDaumen ? `${LEUCHT.gut}1f` : 'transparent', color: meinDaumen ? LEUCHT.gut : C.inkDim }}>
           <ThumbsUp size={15} strokeWidth={2} /> {meinDaumen ? 'Wichtig für mich' : 'Wichtig für mich?'}
         </button>
         {d.length > 0 && <span style={klein}>{d.map(p => namen[p] ?? p).join(' & ')} {d.length === 1 ? 'findet' : 'finden'} das wichtig</span>}
@@ -166,7 +167,7 @@ export function KarteDetail({ karte, items, etappen, ich, namen, tu, onZu }: {
       {fehler && <Hinweis art="kritisch">{fehler}</Hinweis>}
 
       {/* Herkunft */}
-      <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid rgba(255,255,255,.06)', paddingTop: 12 }}>
+      <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', borderTop: `1px solid ${hauch(.06)}`, paddingTop: 12 }}>
         <div style={klein}>
           {karte.von ? `Von ${namen[karte.von] ?? karte.von}` : 'Angelegt'}{karte.angelegt ? ` · ${zeitpunkt(karte.angelegt)}` : ''}{karte.quelle ? ` · ${karte.quelle}` : ''}
           {karte.seite && <> · aufgefallen auf <Link href={karte.seite} style={{ color: LEUCHT.business }}>{karte.seite.split('?')[0]}</Link></>}
@@ -180,5 +181,5 @@ export function KarteDetail({ karte, items, etappen, ich, namen, tu, onZu }: {
 }
 
 function Mini({ children, onClick, aus }: { children: React.ReactNode; onClick: () => void; aus?: boolean }) {
-  return <button onClick={onClick} disabled={aus} style={{ fontSize: TYP.bedien, padding: '4px 9px', borderRadius: 8, border: '1px solid rgba(255,255,255,.1)', background: 'transparent', color: aus ? C.inkLeise : C.inkDim, cursor: aus ? 'default' : 'pointer', opacity: aus ? 0.5 : 1, fontFamily: SCHRIFT.text }}>{children}</button>;
+  return <button onClick={onClick} disabled={aus} style={{ fontSize: TYP.bedien, padding: '4px 9px', borderRadius: 8, border: `1px solid ${hauch(.1)}`, background: 'transparent', color: aus ? C.inkLeise : C.inkDim, cursor: aus ? 'default' : 'pointer', opacity: aus ? 0.5 : 1, fontFamily: SCHRIFT.text }}>{children}</button>;
 }

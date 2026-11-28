@@ -4,6 +4,7 @@
 // Ziel wählen → Zieldatum & Zielzeit → Ausgangswerte → Wochenrhythmus → fertig.
 // Nur Vorschläge, keine Trainingsberatung. Alles lässt sich danach ändern.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useState } from 'react';
 import { FARBE as C, TYP, SCHRIFT, TIEF } from '@/lib/make-one/design';
 import { Karte, Knopf, Chip, Fortschritt } from '../ui';
@@ -71,7 +72,7 @@ export function Einstieg({ heute, onFertig }: { heute: string; onFertig: (ops: O
           <p style={{ color: C.inkDim, fontSize: TYP.body, margin: '0 0 14px' }}>Worauf arbeitest du in dieser Saison hin? Du kannst später weitere Ziele anlegen.</p>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 10 }}>
             {ZIELE.map(z => (
-              <button key={z.id} type="button" onClick={() => setArt(z.id)} aria-pressed={art === z.id} className="fassbar" style={{ textAlign: 'left', padding: 16, borderRadius: 14, cursor: 'pointer', border: `1px solid ${art === z.id ? TIEF.rand(FARBE_JE[z.id]) : 'rgba(255,255,255,.08)'}`, background: art === z.id ? TIEF.flaeche(FARBE_JE[z.id]) : 'rgba(255,255,255,.03)', color: C.ink }}>
+              <button key={z.id} type="button" onClick={() => setArt(z.id)} aria-pressed={art === z.id} className="fassbar" style={{ textAlign: 'left', padding: 16, borderRadius: 14, cursor: 'pointer', border: `1px solid ${art === z.id ? TIEF.rand(FARBE_JE[z.id]) : hauch(.08)}`, background: art === z.id ? TIEF.flaeche(FARBE_JE[z.id]) : hauch(.03), color: C.ink }}>
                 <div style={{ fontFamily: SCHRIFT.display, fontWeight: 700, fontSize: TYP.body, color: art === z.id ? FARBE_JE[z.id] : C.ink }}>{z.titel}</div>
                 <div style={{ fontSize: TYP.bedien, color: C.inkDim, marginTop: 4, lineHeight: 1.45 }}>{z.text}</div>
               </button>
@@ -111,7 +112,7 @@ export function Einstieg({ heute, onFertig }: { heute: string; onFertig: (ops: O
         <>
           <p style={{ color: C.inkDim, fontSize: TYP.body, margin: '0 0 14px' }}>Wie viele Tage die Woche sind realistisch? Daraus kommt ein Vorschlag — jeden Tag kannst du umstellen.</p>
           <div style={{ display: 'flex', gap: 6, marginBottom: 14, flexWrap: 'wrap' }}>
-            {[2, 3, 4, 5, 6].map(n => <button key={n} type="button" onClick={() => { setTage(n); setWoche(null); }} aria-pressed={tage === n} className="fassbar" style={{ width: 44, height: 40, borderRadius: 12, cursor: 'pointer', fontFamily: SCHRIFT.display, fontWeight: 700, fontSize: 15, border: `1px solid ${tage === n ? TIEF.rand(farbe) : 'rgba(255,255,255,.08)'}`, background: tage === n ? TIEF.flaeche(farbe) : 'rgba(255,255,255,.04)', color: tage === n ? farbe : C.inkDim }}>{n}</button>)}
+            {[2, 3, 4, 5, 6].map(n => <button key={n} type="button" onClick={() => { setTage(n); setWoche(null); }} aria-pressed={tage === n} className="fassbar" style={{ width: 44, height: 40, borderRadius: 12, cursor: 'pointer', fontFamily: SCHRIFT.display, fontWeight: 700, fontSize: 15, border: `1px solid ${tage === n ? TIEF.rand(farbe) : hauch(.08)}`, background: tage === n ? TIEF.flaeche(farbe) : hauch(.04), color: tage === n ? farbe : C.inkDim }}>{n}</button>)}
             <span style={{ alignSelf: 'center', color: C.inkLeise, fontSize: TYP.bedien, marginLeft: 6 }}>Tage pro Woche</span>
           </div>
           <WochenRaster woche={w} onWoche={setWoche} />
@@ -149,7 +150,7 @@ export function WochenRaster({ woche, onWoche }: { woche: Woche; onWoche: (w: Wo
         const p = woche[t];
         const f = SPORT_FARBE[p.art];
         return (
-          <div key={t} style={{ borderRadius: 12, padding: 10, background: p.art === 'frei' ? 'rgba(255,255,255,.03)' : TIEF.flaeche(f), border: `1px solid ${p.art === 'frei' ? 'rgba(255,255,255,.06)' : `${f}40`}` }}>
+          <div key={t} style={{ borderRadius: 12, padding: 10, background: p.art === 'frei' ? hauch(.03) : TIEF.flaeche(f), border: `1px solid ${p.art === 'frei' ? hauch(.06) : `${f}40`}` }}>
             <div style={{ fontFamily: SCHRIFT.display, fontWeight: 700, fontSize: 13, color: p.art === 'frei' ? C.inkLeise : f, marginBottom: 6 }}>{WOCHENTAG_LABEL[t]}</div>
             <select value={p.art} aria-label={`${WOCHENTAG_LABEL[t]}: Art`} onChange={e => onWoche({ ...woche, [t]: { ...p, art: e.target.value as PlanArt, dauerMin: ['ruhe', 'frei'].includes(e.target.value) ? undefined : (p.dauerMin ?? 45) } })} style={{ ...klein, padding: '6px 8px', fontSize: TYP.bedien, colorScheme: 'dark' }}>
               {ARTEN.map(a => <option key={a} value={a}>{PLAN_LABEL[a]}</option>)}

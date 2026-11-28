@@ -34,6 +34,7 @@
 // (Kalender › Planen) und Tag dieses Bauteil einhängen. In „Alles“ (solange es ihn gibt) bleibt die Ziele-Karte, darüber Meine + <Name>.
 // Business bleibt unverändert.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
 import { localDay } from '@/lib/zeit';
@@ -70,8 +71,8 @@ type SpaceFilter = SpaceId | 'alle';
 const col = (v: number) => (v >= 70 ? LEUCHT.gut : v >= 40 ? LEUCHT.achtung : LEUCHT.kritisch);
 const prozent: CSSProperties = { fontFamily: SCHRIFT.display, fontWeight: 700, fontSize: TYP.bedien, fontVariantNumeric: 'tabular-nums', width: 40, textAlign: 'right', flex: '0 0 auto' };
 const loeschen: CSSProperties = { fontSize: TYP.bedien, color: C.inkLeise, background: 'transparent', border: 'none', cursor: 'pointer', flex: '0 0 auto', padding: '2px 4px' };
-const wahl: CSSProperties = { background: 'rgba(255,255,255,.05)', border: 'none', borderRadius: 8, color: C.inkDim, fontFamily: SCHRIFT.text, fontSize: TYP.bedien, padding: '7px 10px', colorScheme: 'dark', outline: 'none', cursor: 'pointer' };
-const pille = (an: boolean, farbe: string): CSSProperties => ({ fontFamily: SCHRIFT.text, fontSize: TYP.bedien, fontWeight: 600, padding: '5px 11px', borderRadius: 999, cursor: 'pointer', border: `1px solid ${an ? farbe : 'rgba(255,255,255,.1)'}`, background: an ? `${farbe}22` : 'transparent', color: an ? farbe : C.inkDim });
+const wahl: CSSProperties = { background: hauch(.05), border: 'none', borderRadius: 8, color: C.inkDim, fontFamily: SCHRIFT.text, fontSize: TYP.bedien, padding: '7px 10px', colorScheme: 'dark', outline: 'none', cursor: 'pointer' };
+const pille = (an: boolean, farbe: string): CSSProperties => ({ fontFamily: SCHRIFT.text, fontSize: TYP.bedien, fontWeight: 600, padding: '5px 11px', borderRadius: 999, cursor: 'pointer', border: `1px solid ${an ? farbe : hauch(.1)}`, background: an ? `${farbe}22` : 'transparent', color: an ? farbe : C.inkDim });
 const HORIZONT_WORT: Record<ZielHorizont, string> = { tag: 'Tages', woche: 'Wochen', monat: 'Monats', quartal: 'Quartals', jahr: 'Jahres' };
 const NEU_EINHEIT = '__neu__';
 /** Vier Zeilen sichtbar, der Rest scrollt (Zeile ≈ 50 px). */
@@ -368,7 +369,7 @@ export function ZieleMeilensteine({ horizont, farbe = LEUCHT.schlaf, spaceFilter
               {!m.erledigt && (
                 <>
                   {ausAufgaben
-                    ? <span title="Aus den Aufgaben des Meilensteins" style={{ width: kompakt ? 'clamp(50px, 8vw, 80px)' : 'clamp(70px, 12vw, 110px)', height: 5, borderRadius: 4, background: 'rgba(255,255,255,.08)', overflow: 'hidden' }}><span style={{ display: 'block', height: '100%', width: `${mv}%`, background: col(mv) }} /></span>
+                    ? <span title="Aus den Aufgaben des Meilensteins" style={{ width: kompakt ? 'clamp(50px, 8vw, 80px)' : 'clamp(70px, 12vw, 110px)', height: 5, borderRadius: 4, background: hauch(.08), overflow: 'hidden' }}><span style={{ display: 'block', height: '100%', width: `${mv}%`, background: col(mv) }} /></span>
                     : <input type="range" min={0} max={100} step={5} value={m.fortschritt} aria-label="Fortschritt" onChange={e => mPatch(m.id, { fortschritt: Number(e.target.value) })} style={{ width: kompakt ? 'clamp(50px, 8vw, 80px)' : 'clamp(70px, 12vw, 110px)', accentColor: col(m.fortschritt) }} />}
                   <span style={{ ...prozent, color: col(mv) }}>{mv} %</span>
                   <PfeilRang label={m.titel} obenAus={pos === 0} untenAus={pos === n - 1} onAuf={() => mBewegen(m.id, 'auf')} onAb={() => mBewegen(m.id, 'ab')} />
@@ -386,7 +387,7 @@ export function ZieleMeilensteine({ horizont, farbe = LEUCHT.schlaf, spaceFilter
   };
 
   const erledigtBereich = (liste: ReactNode[], n: number, name = 'Erledigt') => (n > 0 ? (
-    <div style={{ marginTop: 14, borderTop: '1px solid rgba(255,255,255,.08)', paddingTop: 8 }}>
+    <div style={{ marginTop: 14, borderTop: `1px solid ${hauch(.08)}`, paddingTop: 8 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, fontWeight: 700, letterSpacing: '.06em', textTransform: 'uppercase', color: C.inkLeise, marginBottom: 2 }}>
         <span>{name}</span><span style={{ fontVariantNumeric: 'tabular-nums' }}>{n}</span>
       </div>
@@ -414,7 +415,7 @@ export function ZieleMeilensteine({ horizont, farbe = LEUCHT.schlaf, spaceFilter
         ))}
         {imBusiness && (
           <>
-            <span style={{ width: 1, height: 18, background: 'rgba(255,255,255,.1)', margin: '0 4px' }} />
+            <span style={{ width: 1, height: 18, background: hauch(.1), margin: '0 4px' }} />
             <button onClick={() => setEinheitFilter('alle')} className="fassbar" style={pille(einheitFilter === 'alle', SPACE_FARBE.business)}>Alle Einheiten</button>
             {p.einheiten.map(e => <button key={e} onClick={() => setEinheitFilter(e)} className="fassbar" style={pille(einheitFilter === e, SPACE_FARBE.business)}>{e}</button>)}
             {einheitNeu === null

@@ -6,6 +6,7 @@
 // Jede Karte öffnet ihren Space, jedes Projekt seine Projektseite. Rechnung rein in lib/aufgaben/uebersicht.ts.
 // 06.10. (Malins Bauplan-Karte): „+ Projekt“ je Firma/Space — ein Dialog mit Name, Farbe und optional Vorlage (NeuesProjekt.tsx).
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useMemo, useState, type CSSProperties } from 'react';
 import { FARBE as C, SCHRIFT, TYP, LEUCHT, TIEF } from '@/lib/make-one/design';
 import { Karte, Leer, Punkt, prioFarbe, HakenZiel, FlussKarte } from '../ui';
@@ -59,16 +60,16 @@ function SpaceKarte({ s, i, gehe }: { s: SpaceStand; i: number; gehe: Gehe }) {
       <Zahlen s={s} />
       <div style={{ marginTop: 10, display: 'grid' }}>
         {projekte.map(p => (
-          <button key={p.id} onClick={() => gehe({ ansicht: 'space', s: s.space.id, p: p.id })} className="fassbar" style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'none', border: 'none', borderTop: '1px solid rgba(255,255,255,.05)', padding: '7px 0', cursor: 'pointer', textAlign: 'left', fontFamily: SCHRIFT.text, fontSize: TYP.bedien }}>
+          <button key={p.id} onClick={() => gehe({ ansicht: 'space', s: s.space.id, p: p.id })} className="fassbar" style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'none', border: 'none', borderTop: `1px solid ${hauch(.05)}`, padding: '7px 0', cursor: 'pointer', textAlign: 'left', fontFamily: SCHRIFT.text, fontSize: TYP.bedien }}>
             <Punkt farbe={p.farbe} groesse={7} />
             <span style={{ color: C.ink, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.titel}</span>
-            {p.gesamt > 0 && <span aria-hidden style={{ width: 42, height: 4, borderRadius: 3, background: 'rgba(255,255,255,.08)', overflow: 'hidden', flex: '0 0 auto' }}><span style={{ display: 'block', height: '100%', width: `${Math.round((p.fertig / p.gesamt) * 100)}%`, background: TIEF.verlauf(LEUCHT.gut) }} /></span>}
+            {p.gesamt > 0 && <span aria-hidden style={{ width: 42, height: 4, borderRadius: 3, background: hauch(.08), overflow: 'hidden', flex: '0 0 auto' }}><span style={{ display: 'block', height: '100%', width: `${Math.round((p.fertig / p.gesamt) * 100)}%`, background: TIEF.verlauf(LEUCHT.gut) }} /></span>}
             <span style={{ color: p.ueberfaellig ? LEUCHT.kritisch : C.inkLeise, fontSize: TYP.bedien, fontVariantNumeric: 'tabular-nums', minWidth: 54, textAlign: 'right' }}>{p.ueberfaellig ? `${p.ueberfaellig} überf.` : `${p.offen} offen`}</span>
           </button>
         ))}
         {!s.projekte.length && <span style={{ fontSize: TYP.bedien, color: C.inkLeise, paddingTop: 4 }}>Noch kein Projekt.</span>}
         {s.projekte.length > projekte.length && <button onClick={() => gehe({ ansicht: 'space', s: s.space.id })} style={{ background: 'none', border: 'none', color: C.inkLeise, cursor: 'pointer', fontSize: TYP.bedien, textAlign: 'left', padding: '6px 0', fontFamily: SCHRIFT.text }}>+ {s.projekte.length - projekte.length} weitere Projekte ›</button>}
-        {!s.space.archiv && <button onClick={() => setNeu(true)} className="fassbar" style={{ background: 'none', border: 'none', borderTop: '1px solid rgba(255,255,255,.05)', color: C.aktiv, cursor: 'pointer', fontSize: TYP.bedien, fontWeight: 600, textAlign: 'left', padding: '10px 0 2px', minHeight: 44, fontFamily: SCHRIFT.text }}>+ Projekt in {s.space.label}</button>}
+        {!s.space.archiv && <button onClick={() => setNeu(true)} className="fassbar" style={{ background: 'none', border: 'none', borderTop: `1px solid ${hauch(.05)}`, color: C.aktiv, cursor: 'pointer', fontSize: TYP.bedien, fontWeight: 600, textAlign: 'left', padding: '10px 0 2px', minHeight: 44, fontFamily: SCHRIFT.text }}>+ Projekt in {s.space.label}</button>}
       </div>
       {neu && <NeuesProjektDialog space={s.space} onZu={() => setNeu(false)} onAngelegt={id => gehe({ ansicht: 'space', s: s.space.id, p: id })} />}
     </Karte>
@@ -91,7 +92,7 @@ export function AufgabenUeberblick({ state, dispatch, spaces, ich, heute, gehe, 
   const gruppe = (art: AufgabenSpace['art']) => staende.filter(s => s.space.art === art);
   const handlung = useHandlung(dispatch, state.statusEigen);
   const zeile = (t: Task) => (
-    <div key={t.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 0', borderBottom: '1px solid rgba(255,255,255,.05)' }}>
+    <div key={t.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 0', borderBottom: `1px solid ${hauch(.05)}` }}>
       <HakenZiel an={false} onChange={() => handlung.erledigen(t)} farbe={prioFarbe(t.priority)} label={t.title} />
       <PrioZeichen p={t.priority} />
       <button onClick={() => gehe({ ansicht: 'space', s: t.spaceId, a: t.id })} className="fassbar" style={{ flex: 1, minWidth: 0, textAlign: 'left', background: 'none', border: 'none', cursor: 'pointer', padding: '2px 0', display: 'grid', gap: 1, fontFamily: SCHRIFT.text }}>
@@ -131,7 +132,7 @@ export function AufgabenUeberblick({ state, dispatch, spaces, ich, heute, gehe, 
           const n = zahl(k.id);
           return (
             <button key={k.id} onClick={() => (k.id === 'freigabe' ? gehe({ ansicht: 'ueberblick', darstellung: 'zoe' }) : setKachel(an ? null : k.id))} aria-pressed={an} className="karte os-auf fassbar"
-              style={{ ['--i' as string]: i, textAlign: 'left', cursor: 'pointer', padding: '14px 16px', border: `1px solid ${an ? `${k.farbe}88` : 'rgba(255,255,255,.06)'}`, background: an ? TIEF.flaeche(k.farbe) : undefined, fontFamily: SCHRIFT.text }}>
+              style={{ ['--i' as string]: i, textAlign: 'left', cursor: 'pointer', padding: '14px 16px', border: `1px solid ${an ? `${k.farbe}88` : hauch(.06)}`, background: an ? TIEF.flaeche(k.farbe) : undefined, fontFamily: SCHRIFT.text }}>
               <div style={mikro}>{k.label}</div>
               <div style={{ fontFamily: SCHRIFT.display, fontSize: TYP.zahl, fontWeight: 700, color: n ? k.farbe : C.inkLeise, fontVariantNumeric: 'tabular-nums', marginTop: 4 }}>{n}</div>
             </button>
@@ -169,7 +170,7 @@ export function AufgabenArchiv({ state, dispatch, spaces, heute, gehe }: { state
       <div style={{ ...mikro, margin: '18px 2px 8px' }}>Abgeschlossene und archivierte Projekte</div>
       <Karte i={2}>
         {projekte.map(p => (
-          <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', borderBottom: '1px solid rgba(255,255,255,.05)', flexWrap: 'wrap' }}>
+          <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', borderBottom: `1px solid ${hauch(.05)}`, flexWrap: 'wrap' }}>
             <Punkt farbe={p.color} />
             <button onClick={() => gehe({ ansicht: 'space', s: p.spaceId, p: p.id })} className="fassbar" style={{ background: 'none', border: 'none', color: C.ink, cursor: 'pointer', fontFamily: SCHRIFT.text, fontSize: 14, padding: 0, textAlign: 'left' }}>{p.title}</button>
             <span style={{ fontSize: TYP.bedien, color: C.inkLeise }}>{spaceLabel(spaces, p.spaceId)} · {p.archived ? 'archiviert' : 'abgeschlossen'}</span>

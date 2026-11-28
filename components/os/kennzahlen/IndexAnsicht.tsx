@@ -8,6 +8,7 @@
 // öffnet Formel, Schwellen, alle Punkte und den Verlauf der Kennzahl (?k=).
 // 11.10.: je Säule erst die gemessenen Kennzahlen, die Messlücken eingeklappt (./SaeuleKacheln.tsx).
 
+import { hauch } from '@/lib/make-one/hauch';
 import { type ReactNode } from 'react';
 import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
 import { Erklaert, Karte, Ueberschrift, Ring, Fortschritt, Chip, LEUCHT, FadenLinie } from '../ui';
@@ -101,12 +102,12 @@ export function IndexAnsicht({ d, name, chip, farben, scope, schwelleSenden, onG
               </div>
             ))}
             {fadenLinie && d && <IndexFadenLinie verlauf={d.verlauf} name={name} farbe={farbe} />}
-            {pi?.hebel && <div style={{ fontSize: TYP.bedien, color: C.inkDim }}>Größter Hebel: <button onClick={() => setOffen(pi.hebel!.id)} style={{ background: 'none', border: 'none', padding: 0, color: C.ink, fontWeight: 700, cursor: 'pointer', fontSize: TYP.bedien, textDecoration: 'underline', textDecorationColor: 'rgba(255,255,255,.25)' }}>{pi.hebel.label}</button> ({pi.hebel.saeule})</div>}
+            {pi?.hebel && <div style={{ fontSize: TYP.bedien, color: C.inkDim }}>Größter Hebel: <button onClick={() => setOffen(pi.hebel!.id)} style={{ background: 'none', border: 'none', padding: 0, color: C.ink, fontWeight: 700, cursor: 'pointer', fontSize: TYP.bedien, textDecoration: 'underline', textDecorationColor: hauch(.25) }}>{pi.hebel.label}</button> ({pi.hebel.saeule})</div>}
             {pi?.saeulen.some(s => s.zuDuenn) && <div style={{ fontSize: TYP.bedien, color: C.inkLeise }}>* zu wenig Daten (unter 40 % gemessen) — zählt noch nicht in den Index.</div>}
           </div>
         </div>
         {!!d?.wechsel.length && (
-          <div style={{ marginTop: 16, paddingTop: 12, borderTop: '1px solid rgba(255,255,255,.06)', display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', fontSize: TYP.bedien }}>
+          <div style={{ marginTop: 16, paddingTop: 12, borderTop: `1px solid ${hauch(.06)}`, display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', fontSize: TYP.bedien }}>
             <span style={{ color: C.inkLeise }}>Seit {d.wechsel[0].seit.slice(8)}.{d.wechsel[0].seit.slice(5, 7)}.:</span>
             {d.wechsel.map(w => <button key={w.id} onClick={() => setOffen(w.id)} style={{ background: `${AMPEL_FARBE[w.nach]}1c`, border: 'none', borderRadius: 999, padding: '4px 10px', color: AMPEL_FARBE[w.nach], cursor: 'pointer', fontSize: TYP.bedien, fontWeight: 600 }}>{alleK.find(x => x.id === w.id)?.label ?? w.id}: {w.von} → {w.nach}</button>)}
           </div>

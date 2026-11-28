@@ -6,6 +6,7 @@
 // „Malin ist gerade hier“. Regeln in lib/crm/team.ts: Sales verantwortet
 // Kevin, Marketing und Event Malin; zuständig ist, wer eingetragen ist.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useEffect, useState, type ReactNode } from 'react';
 import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
 import { TEAM, BEIDE, mitglied, nameVon, anderer, verantwortlich, zustaendig as effektiv } from '@/lib/crm/team';
@@ -36,7 +37,7 @@ export function ZustaendigWahl({ wert, welt, onWahl, beide = true }: { wert?: st
         const f = mitglied(id)?.farbe ?? C.inkDim;
         return (
           <button key={id} onClick={() => onWahl(id)} aria-pressed={an} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px 4px 5px', borderRadius: 999, cursor: 'pointer', fontSize: TYP.bedien, fontWeight: 600, fontFamily: SCHRIFT.text,
-            border: `1px solid ${an ? f : 'rgba(255,255,255,.1)'}`, background: an ? `${f}1f` : 'transparent', color: an ? C.ink : C.inkDim }}>
+            border: `1px solid ${an ? f : hauch(.1)}`, background: an ? `${f}1f` : 'transparent', color: an ? C.ink : C.inkDim }}>
             <Person id={id} groesse={18} />{nameVon(id)}
           </button>
         );
@@ -96,17 +97,17 @@ export function Uebergeben({ api, art, id, ids, jetzt, titel, klein }: { api: Cr
     setMeldung(r.ok ? `Übergeben: ${r.text}` : r.fehler ?? 'Nicht übergeben.');
     if (r.ok) { setOffen(false); setNotiz(''); setFrist(''); }
   };
-  const feld = { background: 'rgba(255,255,255,.05)', border: '1px solid rgba(255,255,255,.08)', borderRadius: 10, padding: '8px 11px', color: C.ink, fontSize: TYP.bedien, fontFamily: SCHRIFT.text } as const;
+  const feld = { background: hauch(.05), border: `1px solid ${hauch(.08)}`, borderRadius: 10, padding: '8px 11px', color: C.ink, fontSize: TYP.bedien, fontFamily: SCHRIFT.text } as const;
   if (!offen) return (
     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-      <button onClick={() => { setOffen(true); setMeldung(''); }} className="fassbar" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: klein ? '5px 10px' : '8px 13px', borderRadius: 10, cursor: 'pointer', border: '1px solid rgba(255,255,255,.1)', background: 'rgba(255,255,255,.04)', color: C.ink, fontSize: TYP.bedien, fontWeight: 600, fontFamily: SCHRIFT.text }}>
+      <button onClick={() => { setOffen(true); setMeldung(''); }} className="fassbar" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: klein ? '5px 10px' : '8px 13px', borderRadius: 10, cursor: 'pointer', border: `1px solid ${hauch(.1)}`, background: hauch(.04), color: C.ink, fontSize: TYP.bedien, fontWeight: 600, fontFamily: SCHRIFT.text }}>
         <Person id={jetzt ?? null} groesse={16} /> {titel ?? 'Übergeben'} →
       </button>
       {meldung && <span style={{ fontSize: TYP.bedien, color: C.inkDim }}>{meldung}</span>}
     </span>
   );
   return (
-    <div style={{ display: 'grid', gap: 8, padding: 12, borderRadius: 12, background: 'rgba(255,255,255,.03)', border: '1px solid rgba(255,255,255,.06)' }}>
+    <div style={{ display: 'grid', gap: 8, padding: 12, borderRadius: 12, background: hauch(.03), border: `1px solid ${hauch(.06)}` }}>
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', fontSize: TYP.bedien, color: C.inkDim }}>
         An <ZustaendigWahl wert={an} welt="sales" onWahl={setAn} />
       </div>
@@ -151,7 +152,7 @@ export function AuchHier({ passt, was = 'hier' }: { passt: (pfad: string) => boo
   const a = useAuchHier(passt);
   if (!a.length) return null;
   return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: TYP.bedien, color: C.inkDim, padding: '3px 9px 3px 4px', borderRadius: 999, background: 'rgba(255,255,255,.05)' }}>
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: TYP.bedien, color: C.inkDim, padding: '3px 9px 3px 4px', borderRadius: 999, background: hauch(.05) }}>
       {a.map(x => <Person key={x.person} id={x.person} groesse={16} />)}
       {a.map(x => x.name.split(' ')[0]).join(' und ')} {a.length > 1 ? 'sind' : 'ist'} gerade {was}
     </span>

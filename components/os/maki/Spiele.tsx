@@ -6,6 +6,7 @@
 // dem eigenen Eintrag. Das Glücksrad plant über den vorhandenen Dates-Weg (`/api/familie` → `/api/kalender/spiegel`) — erst auf Klick.
 // Öffnen: Ereignis `MAKI_SPIELE_EREIGNIS` (Maki auf Heute, Familie › Wir zwei); das Fenster hängt in `MakiSpieleHost`.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Fenster } from '../Fenster';
@@ -86,7 +87,7 @@ export function MakiSpiele({ onZu }: { onZu: () => void }) {
             {SPIELE.map(s => (
               <button key={s.id} type="button" className="fassbar" onClick={() => waehle(s.id)}
                 style={{ textAlign: 'left', minHeight: 88, padding: '14px 16px', borderRadius: 16, cursor: 'pointer', color: C.ink,
-                  background: 'rgba(255,255,255,.04)', border: `1px solid ${MAKI.akzent}33`, display: 'grid', gap: 4 }}>
+                  background: hauch(.04), border: `1px solid ${MAKI.akzent}33`, display: 'grid', gap: 4 }}>
                 <span style={{ fontFamily: SCHRIFT.display, fontSize: TYP.titel, fontWeight: 600 }}>{s.titel}</span>
                 <span style={{ fontSize: TYP.bedien, color: C.inkDim }}>{unterzeile(s.id, d)}</span>
               </button>
@@ -123,7 +124,7 @@ type Sag = (s: string, z?: MakiZustand) => void;
 
 const OPTION = (aktiv: boolean, farbe: string) => ({
   minHeight: 48, padding: '10px 14px', borderRadius: 12, cursor: 'pointer', textAlign: 'left' as const, fontSize: TYP.body, color: C.ink,
-  background: aktiv ? `${farbe}26` : 'rgba(255,255,255,.04)', border: `1px solid ${aktiv ? farbe : 'rgba(255,255,255,.10)'}`,
+  background: aktiv ? `${farbe}26` : hauch(.04), border: `1px solid ${aktiv ? farbe : hauch(.10)}`,
 });
 
 // ── Wie gut kennst du mich? ──
@@ -173,7 +174,7 @@ function KennenSpielen({ r, tun, sag, andere }: { r: KennenSicht; tun: Tun; sag:
 
 function KennenAufloesung({ r, erg, name }: { r: KennenSicht; erg: KennenErgebnis; name: (p: string) => string }) {
   return (
-    <div style={{ padding: '12px 14px', borderRadius: 14, background: 'rgba(255,255,255,.03)', display: 'grid', gap: 6 }}>
+    <div style={{ padding: '12px 14px', borderRadius: 14, background: hauch(.03), display: 'grid', gap: 6 }}>
       <div style={{ fontSize: TYP.body, color: C.ink, fontWeight: 600 }}>{r.frage}</div>
       {r.eintraege.map(e => ('selbst' in e) && (
         <div key={e.person} style={{ fontSize: TYP.bedien, color: C.inkDim }}>
@@ -240,7 +241,7 @@ function Rad({ d, tun, sag }: { d: Antwort; tun: Tun; sag: Sag }) {
         <Knopf leise aus={dreht} onClick={async () => { const r = await tun({ aktion: 'rad-neu' }, true); if (r) sag('Neue Ideen sind drauf!', 'freut'); }}>Neue Ideen</Knopf>
       </div>
       {gewonnen && !dreht && lage !== 'fertig' && (plan ? (
-        <div style={{ display: 'grid', gap: 8, padding: 12, borderRadius: 12, background: 'rgba(255,255,255,.03)' }}>
+        <div style={{ display: 'grid', gap: 8, padding: 12, borderRadius: 12, background: hauch(.03) }}>
           <label style={{ fontSize: TYP.bedien, color: C.inkDim }}>Wann? <input type="date" value={plan.datum} min={d.heute} onChange={e => setPlan({ ...plan, datum: e.target.value })} style={{ ...feld, width: 'auto', colorScheme: 'dark' }} /></label>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
             <span style={{ fontSize: TYP.bedien, color: C.inkDim }}>Wer plant?</span>

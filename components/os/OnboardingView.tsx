@@ -26,6 +26,7 @@
 // Die ganze Liste nach „Der Kern“/„Nach und nach“ bleibt über den Schalter „Liste“ (eine Ansicht zur Zeit, nichts doppelt). Gerechnet wird nichts neu
 // (lib/make-one/onboarding-bild.ts über `schritteFuer`, `istFertig`, `fortschrittVon`, `einrichtungStand`).
 
+import { hauch } from '@/lib/make-one/hauch';
 import Link from 'next/link';
 import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 /** „Als Nächstes: … ›“ im Stand → der Weg wählt den nächsten Schritt (Weg-Ansicht, ohne eigene Wahl) und holt sein Detail ins Bild. */
@@ -126,7 +127,7 @@ function Anleitung({ s }: { s: Schritt }) {
         {s.wie.map((w, i) => <li key={i} style={{ ...absatz, marginBottom: 3 }}>{w}</li>)}
       </ol>
       {s.befehl && (
-        <pre style={{ margin: '9px 0 0', padding: '9px 11px', background: 'rgba(255,255,255,.05)', borderRadius: 9, fontFamily: SCHRIFT.mono, fontSize: TYP.bedien, color: LEUCHT.geld, overflowX: 'auto', whiteSpace: 'pre' }}>{s.befehl}</pre>
+        <pre style={{ margin: '9px 0 0', padding: '9px 11px', background: hauch(.05), borderRadius: 9, fontFamily: SCHRIFT.mono, fontSize: TYP.bedien, color: LEUCHT.geld, overflowX: 'auto', whiteSpace: 'pre' }}>{s.befehl}</pre>
       )}
       {s.danach && <p style={{ ...absatz, marginTop: 8 }}><span style={stark}>Danach: </span>{s.danach}</p>}
     </>

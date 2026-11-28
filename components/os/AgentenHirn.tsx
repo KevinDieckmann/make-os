@@ -11,6 +11,7 @@
 // statt Türkis, Labels in der Text-Schrift, kein eigener Kasten mehr (die
 // Karte drumherum stellt die AgentenView). Animation und Daten unverändert.
 
+import { hauch } from '@/lib/make-one/hauch';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
@@ -22,7 +23,7 @@ interface Lauf { agent: string; title: string; ts: string }
 const A = LEUCHT.agenten;
 /** Drei Stufen: heiß leuchtet voll, warm glimmt, ruhend bleibt leise. */
 const WARM = `${A}99`;
-const HAAR = 'rgba(255,255,255,.07)';
+const HAAR = hauch(.07);
 
 export function AgentenHirn() {
   const [laeufe, setLaeufe] = useState<Lauf[]>([]);

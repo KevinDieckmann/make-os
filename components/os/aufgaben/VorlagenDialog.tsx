@@ -5,6 +5,7 @@
 // mitgelieferten Startvorlagen. Rein in lib/aufgaben/vorlagen.ts; geschrieben wird über den Aufgaben-Kontext
 // (Einzeländerungen mit Stand). `VorlagenKnopf` = der eine Knopf zum Einhängen.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useMemo, useState, type CSSProperties } from 'react';
 import { FARBE as C, SCHRIFT, TYP, LEUCHT } from '@/lib/make-one/design';
 import { Fenster } from '../Fenster';
@@ -136,7 +137,7 @@ function Anlegen({ spaceId: startSpace, projektId: startProjekt, artStart, onSch
       <Segmente liste={[{ id: 'projekt', label: 'Projekt-Vorlagen' }, { id: 'liste', label: 'Listen-Vorlagen' }]} aktiv={art} onWahl={a => { setArt(a); setGewaehlt(''); setTitel(null); setFertig(null); }} />
       <div style={{ display: 'grid', gap: 4 }} role="radiogroup" aria-label="Vorlage">
         {liste.map(x => (
-          <div key={x.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px', borderRadius: 12, border: `1px solid ${x.id === v?.id ? `${C.aktiv}88` : 'rgba(255,255,255,.07)'}`, background: x.id === v?.id ? `${C.aktiv}12` : 'transparent' }}>
+          <div key={x.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px', borderRadius: 12, border: `1px solid ${x.id === v?.id ? `${C.aktiv}88` : hauch(.07)}`, background: x.id === v?.id ? `${C.aktiv}12` : 'transparent' }}>
             <button role="radio" aria-checked={x.id === v?.id} onClick={() => { setGewaehlt(x.id); setTitel(null); setFertig(null); }} className="fassbar"
               style={{ flex: 1, minWidth: 0, textAlign: 'left', background: 'none', border: 'none', cursor: 'pointer', color: C.ink, fontFamily: SCHRIFT.text, fontSize: TYP.bedien, display: 'grid', gap: 2, padding: 0 }}>
               <span style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{x.titel}</span>
@@ -194,7 +195,7 @@ export function VorlagenKnopf({ spaceId, projektId, listeId, label = 'Vorlagen',
     <span style={{ position: 'relative', display: 'inline-flex' }}>
       <button onClick={() => setAuf(a => !a)} aria-expanded={auf} aria-haspopup="menu" className="fassbar" title={`${zahl} Vorlagen`} style={{ ...leiseKnopf, ...stil }}>{label}</button>
       {auf && (
-        <span role="menu" style={{ position: 'absolute', top: '100%', right: 0, zIndex: 40, minWidth: 230, display: 'grid', padding: 6, borderRadius: 12, background: C.flaecheHoch, border: '1px solid rgba(255,255,255,.1)', boxShadow: '0 18px 40px -12px rgba(0,0,0,.7)' }}>
+        <span role="menu" style={{ position: 'absolute', top: '100%', right: 0, zIndex: 40, minWidth: 230, display: 'grid', padding: 6, borderRadius: 12, background: C.flaecheHoch, border: `1px solid ${hauch(.1)}`, boxShadow: '0 18px 40px -12px rgba(0,0,0,.7)' }}>
           <button role="menuitem" onClick={() => waehle({ modus: 'anlegen', spaceId, ...(echtesProjekt ? { projektId } : {}), art: listeId || echtesProjekt ? 'liste' : 'projekt' })} style={{ ...leiseKnopf, color: C.ink, textAlign: 'left', padding: '8px 10px' }}>Aus Vorlage anlegen …</button>
           {echtesProjekt && !listeId && <button role="menuitem" onClick={() => waehle({ modus: 'speichern', art: 'projekt', id: projektId! })} style={{ ...leiseKnopf, color: C.ink, textAlign: 'left', padding: '8px 10px' }}>Projekt als Vorlage speichern …</button>}
           {listeId && <button role="menuitem" onClick={() => waehle({ modus: 'speichern', art: 'liste', id: listeId })} style={{ ...leiseKnopf, color: C.ink, textAlign: 'left', padding: '8px 10px' }}>Liste als Vorlage speichern …</button>}

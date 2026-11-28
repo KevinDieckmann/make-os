@@ -7,6 +7,7 @@
 // 24.09.: auf das lebendige Muster umgezogen (Karten, Leuchtfarben, Listen).
 // 08.10. (Aufräumen Etappe 2): keine eigene Seite mehr — Reiter „Liquidität“ unter Finanzen › Business (/os/finanzen/liquiditaet leitet weiter).
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import Link from 'next/link';
 import { WEG } from '@/lib/wege';
@@ -83,7 +84,7 @@ function WocheDetail({ w, onZu }: { w: Woche; onZu: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => { ref.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, [w.von]);
   return (
-    <div ref={ref} role="region" aria-label={`Woche ab ${datum(w.von)}`} style={{ marginTop: 12, padding: '10px 12px', borderRadius: 12, background: 'rgba(255,255,255,.04)', display: 'grid', gap: 6 }}>
+    <div ref={ref} role="region" aria-label={`Woche ab ${datum(w.von)}`} style={{ marginTop: 12, padding: '10px 12px', borderRadius: 12, background: hauch(.04), display: 'grid', gap: 6 }}>
       <div style={{ display: 'flex', gap: 10, alignItems: 'baseline', flexWrap: 'wrap' }}>
         <b style={{ fontSize: TYP.bedien, color: C.ink }}>{w.label} · ab {datum(w.von)}</b>
         <span style={{ fontSize: TYP.bedien, color: C.inkDim }}>Stand am Ende {eur(w.stand)}</span>
@@ -249,7 +250,7 @@ export function LiquiditaetView({ darunter }: { darunter?: ReactNode } = {}) {
             <span style={{ ...leise, width: 12, textAlign: 'center' }}>{auf ? '▾' : '▸'}</span>
           </>} />
         {auf && (
-          <div style={{ padding: '12px 2px 14px', display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'flex-end', borderBottom: '1px solid rgba(255,255,255,.06)' }}>
+          <div style={{ padding: '12px 2px 14px', display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'flex-end', borderBottom: `1px solid ${hauch(.06)}` }}>
             <Feld label="Wofür">
               <input value={p.titel} onChange={e => patch(p.id, { titel: e.target.value })} aria-label="Bezeichnung" style={{ ...eingabe, width: 'min(100%, 220px)' }} />
             </Feld>
@@ -353,7 +354,7 @@ export function LiquiditaetView({ darunter }: { darunter?: ReactNode } = {}) {
                   return (
                     <button key={sz} onClick={() => setSzenario(sz)} className="fassbar" style={{
                       textAlign: 'left', padding: '10px 12px', borderRadius: 12, cursor: 'pointer', border: 'none', fontFamily: SCHRIFT.text,
-                      background: an ? `${farbe}14` : 'rgba(255,255,255,.04)', boxShadow: an ? `inset 0 0 0 1px ${farbe}66, 0 0 20px -8px ${farbe}40` : undefined,
+                      background: an ? `${farbe}14` : hauch(.04), boxShadow: an ? `inset 0 0 0 1px ${farbe}66, 0 0 20px -8px ${farbe}40` : undefined,
                     }}>
                       <div style={mikro}>{gr.label}</div>
                       <div style={{ fontFamily: SCHRIFT.display, fontSize: 19, fontWeight: 700, color: an ? farbe : C.inkDim, fontVariantNumeric: 'tabular-nums', marginTop: 4, letterSpacing: '-.02em' }}>{eur(szEnde)}</div>

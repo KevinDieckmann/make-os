@@ -3,6 +3,7 @@
 // Prüfliste — private Einträge, die noch in den Business-Speichern stehen.
 // Je Eintrag ein Vorschlag, ihr entscheidet. Vor dem Anwenden wird archiviert.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useEffect, useState } from 'react';
 import { FARBE as C, TYP } from '@/lib/make-one/design';
 import { eur } from '@/lib/finanzen/haushalt/typen';
@@ -49,7 +50,7 @@ export function PrueflisteDialog({ onZu, laden, melde }: { onZu: () => void; lad
           {posten!.filter(p => p.quelle === q).map(p => {
             const k = `${p.quelle}|${p.id}`;
             return (
-              <div key={k} style={{ padding: '8px 0', borderBottom: '1px solid rgba(255,255,255,.06)', display: 'grid', gap: 5 }}>
+              <div key={k} style={{ padding: '8px 0', borderBottom: `1px solid ${hauch(.06)}`, display: 'grid', gap: 5 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
                   <strong style={{ fontSize: TYP.bedien }}>{p.titel}</strong>
                   {p.betrag !== null && <span style={{ fontVariantNumeric: 'tabular-nums', fontSize: 13 }}>{eur(p.betrag)}</span>}

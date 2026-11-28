@@ -16,6 +16,7 @@
 // fragt bei Gästen zurück („Absage senden?“) und löst danach den Verweis an der Buchung (#12) — auch für Termine, deren
 // Freigabe zu spät kam (Buchung abgelehnt/abgelaufen).
 
+import { hauch } from '@/lib/make-one/hauch';
 import { instanzArt } from '@/lib/instanz/art';
 import { EinladungFrage } from './verknuepfen';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -178,7 +179,7 @@ export function Buchungsseiten({ b }: { b: Buchungen }) {
       {offen && (
         <div style={{ display: 'grid', gap: 10, marginTop: 8 }}>
           {anfragen.map(x => (
-            <div key={x.id} style={{ display: 'grid', gap: 4, padding: '8px 10px', borderRadius: 10, background: 'rgba(255,255,255,.03)', border: `1px dashed ${LEUCHT.achtung}66` }}>
+            <div key={x.id} style={{ display: 'grid', gap: 4, padding: '8px 10px', borderRadius: 10, background: hauch(.03), border: `1px dashed ${LEUCHT.achtung}66` }}>
               <div style={{ fontSize: TYP.bedien, fontWeight: 700 }}>{x.name}{x.firma ? ` · ${x.firma}` : ''}</div>
               <div style={{ fontSize: TYP.bedien, color: C.inkDim }}>{seiteVon(x.seiteId)?.titel ?? 'Seite'} · {zeit(x)}</div>
               {x.anliegen && <div style={{ fontSize: TYP.bedien, color: C.inkLeise }}>{x.anliegen}</div>}
@@ -224,7 +225,7 @@ export function Buchungsseiten({ b }: { b: Buchungen }) {
           ); })}
           {verfallen.length > 0 && <div style={{ fontSize: TYP.bedien, color: LEUCHT.achtung, fontWeight: 600 }}>Verfallen, ohne Antwort — bitte nachfassen</div>}
           {verfallen.map(x => (
-            <div key={x.id} style={{ display: 'grid', gap: 4, padding: '8px 10px', borderRadius: 10, background: 'rgba(255,255,255,.03)', border: `1px dashed ${LEUCHT.achtung}55` }}>
+            <div key={x.id} style={{ display: 'grid', gap: 4, padding: '8px 10px', borderRadius: 10, background: hauch(.03), border: `1px dashed ${LEUCHT.achtung}55` }}>
               <div style={{ fontSize: TYP.bedien, fontWeight: 700 }}>{x.name}{x.firma ? ` · ${x.firma}` : ''}</div>
               <div style={{ fontSize: TYP.bedien, color: C.inkDim }}>{x.email} · Wunschtermin {zeit(x)} · {seiteVon(x.seiteId)?.titel ?? 'Seite'}</div>
               {x.anliegen && <div style={{ fontSize: TYP.bedien, color: C.inkLeise }}>{x.anliegen}</div>}
@@ -270,7 +271,7 @@ function MailStand({ x, onLink }: { x: BuchungSicht; onLink: () => void }) {
 /** Der Mail-Entwurf zum Bestätigungslink — verschickt wird er nur mit dem Klick in der Mail-App. */
 function MailEntwurf({ e, kopiert, onKopieren, onZu }: { e: Entwurf; kopiert: boolean; onKopieren: () => void; onZu: () => void }) {
   return (
-    <div role="region" aria-label="Mail-Entwurf" style={{ display: 'grid', gap: 6, background: 'rgba(255,255,255,.04)', border: `1px solid ${LEUCHT.puls}44`, borderRadius: 10, padding: '8px 10px' }}>
+    <div role="region" aria-label="Mail-Entwurf" style={{ display: 'grid', gap: 6, background: hauch(.04), border: `1px solid ${LEUCHT.puls}44`, borderRadius: 10, padding: '8px 10px' }}>
       <span style={{ fontSize: TYP.bedien, color: C.inkDim }}>Entwurf an <b style={{ color: C.ink }}>{e.an}</b> — „{e.betreff}“</span>
       <textarea readOnly value={e.text} rows={6} style={{ ...feld, fontSize: TYP.bedien, padding: '6px 8px', resize: 'vertical', fontFamily: SCHRIFT.text }} />
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -319,7 +320,7 @@ function SeiteBearbeiten({ start, datenschutz, onZu, onSpeichern, onLoeschen, fe
         </div>
         {zeile('Buchbare Zeiten', (
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-            {WT.map((w, i) => { const an = s.tage.includes(i + 1); return <button key={w} type="button" aria-pressed={an} onClick={() => setS({ ...s, tage: an ? s.tage.filter(t => t !== i + 1) : [...s.tage, i + 1].sort() })} style={{ border: 'none', borderRadius: 7, padding: '5px 8px', fontSize: TYP.bedien, cursor: 'pointer', background: an ? `${LEUCHT.puls}33` : 'rgba(255,255,255,.05)', color: an ? C.ink : C.inkLeise }}>{w}</button>; })}
+            {WT.map((w, i) => { const an = s.tage.includes(i + 1); return <button key={w} type="button" aria-pressed={an} onClick={() => setS({ ...s, tage: an ? s.tage.filter(t => t !== i + 1) : [...s.tage, i + 1].sort() })} style={{ border: 'none', borderRadius: 7, padding: '5px 8px', fontSize: TYP.bedien, cursor: 'pointer', background: an ? `${LEUCHT.puls}33` : hauch(.05), color: an ? C.ink : C.inkLeise }}>{w}</button>; })}
             <input type="time" value={s.von} onChange={e => setS({ ...s, von: e.target.value })} style={{ ...klein, width: 110 }} />–<input type="time" value={s.bis} onChange={e => setS({ ...s, bis: e.target.value })} style={{ ...klein, width: 110 }} />
           </div>
         ))}

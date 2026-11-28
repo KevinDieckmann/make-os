@@ -9,6 +9,7 @@
 // bestätigter Kennzeichnung (sichtbar bei realistischen Personen/Orten); ein offener Agenten-Vorschlag verweist in den Freigabe-Stapel.
 // „An Head geben …“ nur an Heads mit Medien-Bezug (MEDIEN_HEADS) und legt dort einen Thread mit Auftrag + Medium an (POST /api/agenten/faden).
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Star, X, Play, Download, Trash2, RotateCcw, Scissors } from 'lucide-react';
@@ -87,7 +88,7 @@ export function MediumDetail({ m, daten, onZu, onGeaendert }: { m: MediumSicht; 
           {!!m.vorschlaege?.length && <Vorschlaege m={m} onGeaendert={onGeaendert} />}
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
             {/* Download als echter Link (kein next/link: dessen Vorab-Laden zöge sonst das ganze Original). */}
-            {!(m.art === 'video' && m.ton === 'nicht-freigegeben') && <a href={inhaltUrl(m.id, 'original', true)} download className="ui-knopf fassbar" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 44, padding: '0 14px', borderRadius: 12, border: '1px solid rgba(255,255,255,.16)', background: 'rgba(255,255,255,.05)', color: C.ink, textDecoration: 'none', fontSize: TYP.bedien }}><Download size={16} aria-hidden /> Original laden</a>}
+            {!(m.art === 'video' && m.ton === 'nicht-freigegeben') && <a href={inhaltUrl(m.id, 'original', true)} download className="ui-knopf fassbar" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 44, padding: '0 14px', borderRadius: 12, border: `1px solid ${hauch(.16)}`, background: hauch(.05), color: C.ink, textDecoration: 'none', fontSize: TYP.bedien }}><Download size={16} aria-hidden /> Original laden</a>}
             {m.darfAendern && <Knopf leise onClick={async () => { if (await bestaetigen({ titel: 'In den Papierkorb?', text: 'Bleibt 30 Tage wiederherstellbar. Head-Aufträge fallen weg.', ja: 'In den Papierkorb', gefahr: true })) { if (await tun({ aktion: 'loeschen' })) onZu(); } }}><Trash2 size={16} aria-hidden /> Löschen</Knopf>}
           </div>
         </>

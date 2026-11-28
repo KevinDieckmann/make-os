@@ -2,9 +2,10 @@
 // ─── Leichte Markdown-Aufbereitung für MAKE-Ausgaben (fett, Listen, Headings) ─
 // 24.09.: auf das lebendige Muster umgezogen — Farben aus design.ts, überall
 // die Text-Schrift; Monospace nur für `Code` in Backticks.
+import { hauch } from '@/lib/make-one/hauch';
 import { FARBE as C, SCHRIFT } from '@/lib/make-one/design';
 
-const codeStil = { fontFamily: SCHRIFT.mono, fontSize: '.92em', background: 'rgba(255,255,255,.07)', borderRadius: 5, padding: '1px 5px', color: C.ink } as const;
+const codeStil = { fontFamily: SCHRIFT.mono, fontSize: '.92em', background: hauch(.07), borderRadius: 5, padding: '1px 5px', color: C.ink } as const;
 
 /** `Code` in Backticks wird Monospace — nur bei paarigen Backticks, sonst bleibt der Text, wie er ist. */
 function mitCode(p: string, key: string): React.ReactNode {

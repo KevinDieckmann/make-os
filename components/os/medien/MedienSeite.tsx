@@ -5,6 +5,7 @@
 // Alben als Pillen, Filter, die Galerie (Raster, verschlüsselt geladen, privat zwischengespeichert). Ein Medium öffnet das Detail-Fenster.
 // Was die Person sieht, entscheidet der Server (`medienFuerBetrachter`) — die Seite blendet nichts selbst aus.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -112,7 +113,7 @@ function Kachel({ m, onClick }: { m: MediumSicht; onClick: () => void }) {
   const markiert = m.marketing.wirksam === 'freigegeben' ? LEUCHT.gut : m.marketing.wirksam === 'gesperrt' || m.marketing.wirksam === 'abgelaufen' ? LEUCHT.kritisch : m.marketing.wirksam === 'angefragt' ? LEUCHT.achtung : null;
   return (
     <button type="button" onClick={onClick} className="fassbar" aria-label={`${m.art === 'video' ? 'Video' : 'Foto'} ${m.name ?? ''} öffnen`}
-      style={{ position: 'relative', aspectRatio: '1 / 1', borderRadius: 12, overflow: 'hidden', border: `1px solid ${markiert ? `${markiert}66` : 'rgba(255,255,255,.08)'}`, padding: 0, background: 'rgba(255,255,255,.04)', cursor: 'pointer', minHeight: 48 }}>
+      style={{ position: 'relative', aspectRatio: '1 / 1', borderRadius: 12, overflow: 'hidden', border: `1px solid ${markiert ? `${markiert}66` : hauch(.08)}`, padding: 0, background: hauch(.04), cursor: 'pointer', minHeight: 48 }}>
       {m.varianten.includes('raster')
         // eslint-disable-next-line @next/next/no-img-element -- verschlüsselte Inhalte über die eigene Route
         ? <img src={inhaltUrl(m.id, 'raster')} alt={m.texte?.alt ?? ''} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', opacity: m.meineWahl === 'abgelehnt' ? 0.4 : 1 }} />
@@ -204,7 +205,7 @@ function Schild({ onZu }: { onZu: () => void }) {
       <div style={{ display: 'grid', gap: 12 }}>
         <Hinweis art="info">Das Schild informiert (Art. 13) — es ersetzt keine Einwilligung. Porträts und nicht öffentliche Veranstaltungen nur mit Einwilligung. Entwurf, einmal anwaltlich gegenlesen. {TEXTE.hinweis}</Hinweis>
         {fehlt && <Hinweis art="achtung">Verantwortlicher fehlt — unter Einstellungen › Datenschutz eintragen.</Hinweis>}
-        {text && <div style={{ fontSize: TYP.body, lineHeight: 1.6, color: C.ink, background: 'rgba(255,255,255,.05)', borderRadius: 14, padding: '14px 16px' }}>{text}</div>}
+        {text && <div style={{ fontSize: TYP.body, lineHeight: 1.6, color: C.ink, background: hauch(.05), borderRadius: 14, padding: '14px 16px' }}>{text}</div>}
         {text && <Knopf leise onClick={async () => { try { await navigator.clipboard.writeText(text); } catch { /* ohne Zwischenablage */ } }}>Text kopieren</Knopf>}
       </div>
     </Fenster>

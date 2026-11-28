@@ -6,6 +6,7 @@
 // Kontakt bzw. dieser Firma — freigeben oder mit Grund ablehnen direkt hier. Freigeben läuft über /api/zoe/stapel
 // (Art „crm“, lib/zoe/crm-vorschlag.ts) und damit über die normalen Schreibwege; nichts wird versendet.
 
+import { hauch } from '@/lib/make-one/hauch';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { MessageCircle } from 'lucide-react';
@@ -86,11 +87,11 @@ export function ZoeVorschlaege({ art, id, onUebernommen }: { art: 'kontakt' | 'f
         const t = typeof v.eingabe.text === 'string' && ['nachricht_entwurf', 'anruf_leitfaden', 'einladung_entwurf', 'danke_entwurf', 'beitrag_entwurf'].includes(String(v.eingabe.art)) ? v.eingabe.text : '';
         const mailto = typeof v.eingabe._mailto === 'string' ? v.eingabe._mailto : '';
         return (
-          <div key={v.id} style={{ display: 'grid', gap: 6, padding: '10px 12px', borderRadius: 12, background: 'rgba(255,255,255,.03)', border: `1px solid ${LEUCHT.agenten}22` }}>
+          <div key={v.id} style={{ display: 'grid', gap: 6, padding: '10px 12px', borderRadius: 12, background: hauch(.03), border: `1px solid ${LEUCHT.agenten}22` }}>
             <div style={{ fontSize: TYP.bedien, fontWeight: 700, color: C.ink }}>{v.titel}</div>
             {v.vorher && <div style={{ fontSize: TYP.bedien, color: C.inkLeise }}>vorher: {v.vorher}</div>}
             <div style={{ fontSize: TYP.bedien, color: C.inkDim, lineHeight: 1.5 }}>{v.nachher}</div>
-            {t && <div style={{ whiteSpace: 'pre-wrap', fontSize: TYP.bedien, color: C.inkDim, background: 'rgba(255,255,255,.03)', borderRadius: 8, padding: '8px 10px', maxHeight: 200, overflowY: 'auto', lineHeight: 1.5 }}>{t}</div>}
+            {t && <div style={{ whiteSpace: 'pre-wrap', fontSize: TYP.bedien, color: C.inkDim, background: hauch(.03), borderRadius: 8, padding: '8px 10px', maxHeight: 200, overflowY: 'auto', lineHeight: 1.5 }}>{t}</div>}
             {v.anlass && <div style={{ fontSize: TYP.bedien, color: C.inkLeise }}>Warum: {v.anlass}</div>}
             <input value={grund[v.id] ?? ''} onChange={e => setGrund(g => ({ ...g, [v.id]: e.target.value }))} placeholder="Grund fürs Ablehnen (optional)" aria-label="Grund fürs Ablehnen" style={{ ...feld, padding: '7px 10px', fontSize: TYP.bedien }} />
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -136,7 +137,7 @@ export function CrmStapelDetail({ v, wahl, gewaehlt, onWahl }: {
           ))}
         </div>
       )}
-      {t && <div style={{ whiteSpace: 'pre-wrap', background: 'rgba(255,255,255,.03)', border: '1px solid rgba(255,255,255,.06)', borderRadius: 10, padding: '10px 12px', maxHeight: 240, overflowY: 'auto', lineHeight: 1.5 }}>{t}</div>}
+      {t && <div style={{ whiteSpace: 'pre-wrap', background: hauch(.03), border: `1px solid ${hauch(.06)}`, borderRadius: 10, padding: '10px 12px', maxHeight: 240, overflowY: 'auto', lineHeight: 1.5 }}>{t}</div>}
       <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
         {t && <button type="button" onClick={() => { void navigator.clipboard?.writeText(t); }} style={{ background: 'none', border: 'none', padding: 0, color: C.aktiv, cursor: 'pointer', fontSize: TYP.bedien, fontFamily: SCHRIFT.text }}>Kopieren</button>}
         {mailto && <a href={mailto} style={{ color: C.aktiv, fontSize: TYP.bedien, textDecoration: 'none' }}>Im Mail-Programm öffnen ↗</a>}

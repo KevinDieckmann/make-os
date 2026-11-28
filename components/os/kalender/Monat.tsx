@@ -10,6 +10,7 @@
 // stand derselbe Urlaub an jedem Tag einzeln. Das Blatt füllt die Höhe, die der Kalender ihm gibt, und rollt in sich, wenn sie nicht reicht.
 // Am Handy sind die Balken schmale Farbstreifen (wie die Punkte, `--monat-balken` in app/globals.css).
 
+import { hauch } from '@/lib/make-one/hauch';
 import { FARBE as C, SCHRIFT } from '@/lib/make-one/design';
 import { LEUCHT } from '../ui';
 import { FRIST_ZEICHEN, type KTermin, type KFrist, type KErinnerung } from './teile';
@@ -40,9 +41,9 @@ export function Monat({ blatt, monat, heute, termine, fristen, erinnerungen, far
   const nachId = new Map(balkenTermine.map(t => [t.id, t]));
   const wochen = Array.from({ length: Math.ceil(blatt.length / 7) }, (_, w) => blatt.slice(w * 7, w * 7 + 7));
   return (
-    <div style={{ display: 'grid', gridTemplateRows: 'auto minmax(0, 1fr)', height: '100%', minHeight: 0, border: '1px solid rgba(255,255,255,.07)', borderRadius: 14, overflow: 'hidden', background: 'rgba(255,255,255,.015)', fontFamily: SCHRIFT.text }}>
+    <div style={{ display: 'grid', gridTemplateRows: 'auto minmax(0, 1fr)', height: '100%', minHeight: 0, border: `1px solid ${hauch(.07)}`, borderRadius: 14, overflow: 'hidden', background: hauch(.015), fontFamily: SCHRIFT.text }}>
       {/* Wochentage — am Handy die Wisch-Zeile (wischen.ts). */}
-      <div data-wisch-kopf="" style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', borderBottom: '1px solid rgba(255,255,255,.07)', touchAction: 'pan-y' }}>
+      <div data-wisch-kopf="" style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', borderBottom: `1px solid ${hauch(.07)}`, touchAction: 'pan-y' }}>
         {WD.map(w => <div key={w} style={{ padding: '8px 6px', textAlign: 'center', fontSize: 11, letterSpacing: '.06em', textTransform: 'uppercase', color: C.inkLeise, fontWeight: 700 }}>{w}</div>)}
       </div>
       <div style={{ display: 'grid', gridTemplateRows: `repeat(${wochen.length}, minmax(var(--monat-zeile, 92px), 1fr))`, minHeight: 0, overflowY: 'auto', overscrollBehaviorY: 'contain' }} className="ui-monat-wochen">
@@ -69,7 +70,7 @@ export function Monat({ blatt, monat, heute, termine, fristen, erinnerungen, far
                     onKeyDown={e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); onTag(tag); } }}
                     onDragOver={e => { if (onAufgabeEinplanen && ziehtAufgabe(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; } }}
                     onDrop={e => { const id = aufgabeAusZiehen(e); if (!id || !onAufgabeEinplanen) return; e.preventDefault(); onAufgabeEinplanen(id, tag, aufgaben.find(a => a.id === id)?.zeit ?? null); }}
-                    style={{ gridColumn: i + 1, gridRow: '1 / -1', minWidth: 0, minHeight: 'var(--monat-zeile, 92px)', padding: '4px 5px 4px', borderRight: '1px solid rgba(255,255,255,.05)', borderBottom: '1px solid rgba(255,255,255,.05)', background: h ? 'rgba(79,195,247,.04)' : undefined, opacity: imMonat ? 1 : .45, cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 2, overflow: 'hidden' }}>
+                    style={{ gridColumn: i + 1, gridRow: '1 / -1', minWidth: 0, minHeight: 'var(--monat-zeile, 92px)', padding: '4px 5px 4px', borderRight: `1px solid ${hauch(.05)}`, borderBottom: `1px solid ${hauch(.05)}`, background: h ? 'rgba(79,195,247,.04)' : undefined, opacity: imMonat ? 1 : .45, cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 2, overflow: 'hidden' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 4, height: 'calc(var(--monat-kopf, 30px) - 4px)', flex: '0 0 auto' }}>
                       <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 24, height: 24, borderRadius: '50%', fontSize: 12.5, fontWeight: 700, background: h ? LEUCHT.puls : 'transparent', color: h ? '#0b0b0c' : C.inkDim }}>{Number(tag.slice(8, 10))}</span>
                       {fr.slice(0, 3).map(f => <span key={f.id} title={`${FRIST_ZEICHEN[f.art].label}: ${f.titel}`} style={{ fontSize: 12, color: FRIST_ZEICHEN[f.art].farbe }}>{FRIST_ZEICHEN[f.art].zeichen}</span>)}

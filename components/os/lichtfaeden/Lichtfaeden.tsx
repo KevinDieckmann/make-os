@@ -10,6 +10,7 @@
 //   Legende   je Bündel ein Knopf „eine Ebene tiefer“ (barrierefreier Weg), Engstellen als Liste, Textäquivalent.
 // Daten: GET /api/lichtfaeden (Haushalts-Tor, Privat-Regel serverseitig). Logik rein in lib/lichtfaeden/*.
 
+import { hauch } from '@/lib/make-one/hauch';
 import Link from 'next/link';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { FARBE as C, LEUCHT, LICHT_GLAS, SCHRIFT, TYP } from '@/lib/make-one/design';
@@ -107,7 +108,7 @@ export function Lichtfaeden({ wurzel, oben, person: personStart = 'alle', fenste
               label={`Lichtfäden ${aktuell.pfad.map(k => k.name).join(' › ')}, ${fenster.fenster.label}`} />
             <Pfeil richtung={1} onBlaettern={fenster.blaettern} />
           </div>
-        ) : !fehler && <div style={{ height: 380, borderRadius: 16, background: 'rgba(255,255,255,.02)' }} aria-busy="true" aria-label="Lichtfäden laden" />}
+        ) : !fehler && <div style={{ height: 380, borderRadius: 16, background: hauch(.02) }} aria-busy="true" aria-label="Lichtfäden laden" />}
         {aktuell && !aktuell.buendel.length && !laedt && (
           <Leerzustand symbol="✦" titel="Hier läuft noch nichts zusammen">
             Im Zeitraum ist auf dieser Ebene nichts terminiert. Meilensteine, Termine, Fristen und Follow-ups erscheinen hier, sobald sie ein Datum haben.
@@ -152,7 +153,7 @@ function Pfeil({ richtung, onBlaettern }: { richtung: -1 | 1; onBlaettern: (n: n
     <span className="ui-nur-breit" style={{ alignSelf: 'center', flex: '0 0 auto' }}>
       <button type="button" onClick={e => onBlaettern(richtung * (e.shiftKey ? 3 : 1))} className="fassbar"
         aria-label={richtung < 0 ? 'Einen Monat zurück (Umschalt: ein Quartal)' : 'Einen Monat vor (Umschalt: ein Quartal)'} title={richtung < 0 ? 'Einen Monat zurück — Umschalt: ein Quartal · Tasten ← →' : 'Einen Monat vor — Umschalt: ein Quartal · Tasten ← →'}
-        style={{ width: 32, height: 44, borderRadius: 10, border: 'none', background: 'rgba(255,255,255,.05)', color: C.inkDim, fontSize: 18, cursor: 'pointer', margin: richtung < 0 ? '0 8px 0 -6px' : '0 -6px 0 8px' }}>{richtung < 0 ? '‹' : '›'}</button>
+        style={{ width: 32, height: 44, borderRadius: 10, border: 'none', background: hauch(.05), color: C.inkDim, fontSize: 18, cursor: 'pointer', margin: richtung < 0 ? '0 8px 0 -6px' : '0 -6px 0 8px' }}>{richtung < 0 ? '‹' : '›'}</button>
     </span>
   );
 }

@@ -5,6 +5,7 @@
 // Ziele: Hauptaktion 48 px, alles andere am Handy ≥ 44 px (Klassen `ui-knopf`/`ui-wahl` in globals.css, mit Medienabfrage —
 // Inline-Stil kann das nicht). Farben nur aus lib/make-one/design.ts.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import Link from 'next/link';
 import { klickSperren, type KlickSperre } from '@/lib/make-one/klick-sperre';
@@ -18,8 +19,8 @@ export type KnopfTon = 'haupt' | 'leise' | 'gut' | 'warn';
 /** Die Tönung eines Knopfes: Hauptaktion getönt mit farbiger Kontur (Rezept TIEF), leise = Weißhauch, aus = flach. */
 function knopfFarbe(ton: KnopfTon, farbe: string | undefined, leise: boolean | undefined, aus: boolean | undefined): CSSProperties {
   const f = farbe ?? (ton === 'gut' ? LEUCHT.gut : ton === 'warn' ? LEUCHT.achtung : C.aktiv);
-  if (aus) return { border: '1px solid transparent', background: 'rgba(255,255,255,.08)', color: C.inkLeise };
-  if (leise || ton === 'leise') return { border: `1px solid ${RAND.stark}`, background: 'rgba(255,255,255,.05)', color: C.ink };
+  if (aus) return { border: '1px solid transparent', background: hauch(.08), color: C.inkLeise };
+  if (leise || ton === 'leise') return { border: `1px solid ${RAND.stark}`, background: hauch(.05), color: C.ink };
   return TIEF.knopf(f);
 }
 
@@ -78,7 +79,7 @@ export function Wahl({ an, onClick, children, farbe: eigene, klein }: { an: bool
   const farbe = eigene ?? bereich;
   return (
     <button type="button" onClick={onClick} aria-pressed={an} className={`ui-wahl fassbar${klein ? ' ui-wahl-klein' : ''}${an ? ' ui-an' : ''}`} style={{
-      border: `1px solid ${an ? TIEF.rand(farbe) : RAND.flaeche}`, background: an ? TIEF.flaeche(farbe) : 'rgba(255,255,255,.04)', color: an ? farbe : C.ink,
+      border: `1px solid ${an ? TIEF.rand(farbe) : RAND.flaeche}`, background: an ? TIEF.flaeche(farbe) : hauch(.04), color: an ? farbe : C.ink,
       ...(an ? anRing(farbe) : {}),
     }}>{children}</button>
   );
@@ -202,7 +203,7 @@ function SchalterKern(p: SchalterProps) {
     return (
       <button {...gemeinsam} className="fassbar ui-schalter ui-schalter-karte"
         style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', minHeight: 44, padding: '10px 14px', borderRadius: 14, textAlign: 'left', fontFamily: SCHRIFT.text, fontSize: TYP.body, color: aus ? C.inkLeise : C.ink, cursor: aus ? 'default' : 'pointer',
-          border: `1px solid ${an ? TIEF.rand(farbe) : 'rgba(255,255,255,.12)'}`, background: an ? TIEF.flaeche(farbe) : 'rgba(255,255,255,.04)' }}>
+          border: `1px solid ${an ? TIEF.rand(farbe) : hauch(.12)}`, background: an ? TIEF.flaeche(farbe) : hauch(.04) }}>
         {p.symbol}
         <span style={{ flex: 1, minWidth: 0 }}><b>{p.children}</b>{p.beschreibung && <span style={{ display: 'block', fontSize: TYP.bedien, color: C.inkDim, marginTop: 2 }}>{p.beschreibung}</span>}</span>
         <Schiene an={an} farbe={farbe} aus={aus} />

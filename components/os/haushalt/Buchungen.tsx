@@ -5,6 +5,7 @@
 // mit aufklappbaren Empfängern, darunter jede Buchung einzeln zuordenbar,
 // änderbar und löschbar. Zuordnen lernt eine Regel — auf Wunsch rückwirkend.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useEffect, useMemo, useState } from 'react';
 import { FARBE as C, SCHRIFT, TYP, ZIEL, ECKE } from '@/lib/make-one/design';
 import type { Buchung, Turnus } from '@/lib/finanzen/haushalt/typen';
@@ -134,7 +135,7 @@ export function Buchungen({ h, katName, patch, aktion, melde, laden, onImport }:
         {!liste.length && <Leer>{h.buchungen.length ? 'Keine Buchungen für diesen Filter.' : <>Noch keine Buchungen. <button onClick={onImport} style={{ background: 'none', border: 'none', color: LEUCHT.geld, cursor: 'pointer', font: 'inherit', padding: 0 }}>Kontoauszug einlesen</button></>}</Leer>}
         <div style={{ display: 'grid' }}>
           {liste.slice(0, zeigen).map(b => (
-            <div key={b.id} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: '6px 14px', padding: '10px 2px', borderBottom: '1px solid rgba(255,255,255,.06)' }}>
+            <div key={b.id} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: '6px 14px', padding: '10px 2px', borderBottom: `1px solid ${hauch(.06)}` }}>
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontSize: TYP.body, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{b.empfaenger || '–'}</div>
                 <div style={{ fontSize: TYP.bedien, color: C.inkLeise, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={b.beschreibung}>{datumDe(b.datum)} · {konto(b.konto_id)}{b.beschreibung && b.beschreibung !== b.empfaenger ? ` · ${b.beschreibung.slice(0, 90)}` : ''}</div>

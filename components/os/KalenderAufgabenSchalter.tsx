@@ -6,6 +6,7 @@
 // (/os/aufgaben — Kalender springt mit Space/Projekt/Filter in den Kalender). Je Seite entweder ein Klick-Handler
 // (im selben Fenster umschalten) oder ein Link. Trefferfläche ≥ 40 px, am Handy beide Symbole sichtbar.
 
+import { hauch } from '@/lib/make-one/hauch';
 import Link from 'next/link';
 import { CalendarDays, CircleCheckBig } from 'lucide-react';
 import { FARBE as C, SCHRIFT } from '@/lib/make-one/design';
@@ -32,7 +33,7 @@ function Teil({ an, titel, taste, ziel, children }: { an: boolean; titel: string
  */
 export function KalenderAufgabenSchalter({ aktiv, kalender, aufgaben, tasten }: { aktiv: ZeitSeite; kalender: Ziel; aufgaben: Ziel; tasten?: { kalender?: string; aufgaben?: string } }) {
   return (
-    <div role="group" aria-label="Kalender oder Aufgaben" data-schalter="kalender-aufgaben" style={{ display: 'inline-flex', gap: 2, padding: 3, borderRadius: 12, background: 'rgba(255,255,255,.06)', flex: '0 0 auto' }}>
+    <div role="group" aria-label="Kalender oder Aufgaben" data-schalter="kalender-aufgaben" style={{ display: 'inline-flex', gap: 2, padding: 3, borderRadius: 12, background: hauch(.06), flex: '0 0 auto' }}>
       <Teil an={aktiv === 'kalender'} titel="Kalender" taste={tasten?.kalender} ziel={kalender}><CalendarDays size={18} strokeWidth={2} aria-hidden /></Teil>
       <Teil an={aktiv === 'aufgaben'} titel="Aufgaben" taste={tasten?.aufgaben} ziel={aufgaben}><CircleCheckBig size={18} strokeWidth={2} aria-hidden /></Teil>
     </div>

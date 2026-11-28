@@ -11,6 +11,7 @@
 //   Legende   was gefüllt/Kontur/gestrichelt/◎/○/€ bedeutet — und das Text-Äquivalent für Vorleser
 // Daten: GET /api/seil (Bereich und „nur ich“ serverseitig). Rechnen nur in lib/lichtfaeden/seil*.ts.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { FARBE as C, LEUCHT, LICHT_GLAS, SCHRIFT, TYP } from '@/lib/make-one/design';
 import { localDay } from '@/lib/zeit';
@@ -106,7 +107,7 @@ export function Seil({ ebene, bereich, fenster, titel = 'Ziele als Seil', kopfRe
               </div>
               {fenster && <Pfeil richtung={1} onBlaettern={fenster.blaettern} />}
             </div>)}
-        {!a && !fehler && <div style={{ height: 240, borderRadius: 16, background: 'rgba(255,255,255,.02)' }} aria-busy="true" aria-label="Seil laden" />}
+        {!a && !fehler && <div style={{ height: 240, borderRadius: 16, background: hauch(.02) }} aria-busy="true" aria-label="Seil laden" />}
         {leer && !laedt && (
           <Leerzustand symbol="◎" titel="Noch läuft nichts zusammen">
             {ebene === 'jahr'
@@ -145,7 +146,7 @@ function Pfeil({ richtung, onBlaettern }: { richtung: -1 | 1; onBlaettern: (n: n
     <span className="ui-nur-breit" style={{ alignSelf: 'center', flex: '0 0 auto' }}>
       <button type="button" onClick={e => onBlaettern(richtung * (e.shiftKey ? 3 : 1))} className="fassbar"
         aria-label={richtung < 0 ? 'Einen Monat zurück (Umschalt: ein Quartal)' : 'Einen Monat vor (Umschalt: ein Quartal)'}
-        style={{ width: 32, height: 44, borderRadius: 10, border: 'none', background: 'rgba(255,255,255,.05)', color: C.inkDim, fontSize: 18, cursor: 'pointer', margin: richtung < 0 ? '0 8px 0 -6px' : '0 -6px 0 8px' }}>{richtung < 0 ? '‹' : '›'}</button>
+        style={{ width: 32, height: 44, borderRadius: 10, border: 'none', background: hauch(.05), color: C.inkDim, fontSize: 18, cursor: 'pointer', margin: richtung < 0 ? '0 8px 0 -6px' : '0 -6px 0 8px' }}>{richtung < 0 ? '‹' : '›'}</button>
     </span>
   );
 }

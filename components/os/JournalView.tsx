@@ -4,6 +4,7 @@
 // Kurz festhalten, wie der Tag war — daraus entstehen die Daten für den Weg.
 // 24.09.: auf das lebendige Muster umgezogen (Seite/Karte/Balken/Chip).
 
+import { hauch } from '@/lib/make-one/hauch';
 import Link from 'next/link';
 import { localDay } from '@/lib/zeit';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -99,7 +100,7 @@ export function JournalView() {
           return (
             <button key={n} onClick={() => set(n)} aria-label={`${label} ${n}`} className="fassbar" style={{
               width: 40, height: 40, borderRadius: 12, cursor: 'pointer', border: 'none', fontFamily: SCHRIFT.display, fontSize: TYP.bedien, fontWeight: 700,
-              background: on ? c : 'rgba(255,255,255,.07)', color: on ? C.grund : C.inkLeise, boxShadow: on ? `0 0 10px ${c}33` : undefined, transition: 'background .15s ease',
+              background: on ? c : hauch(.07), color: on ? C.grund : C.inkLeise, boxShadow: on ? `0 0 10px ${c}33` : undefined, transition: 'background .15s ease',
             }}>{n}</button>
           );
         })}
@@ -170,7 +171,7 @@ export function JournalView() {
         {history.length === 0 && <Leer>Noch keine früheren Einträge — heute ist der Anfang. 🌱</Leer>}
         <Liste>
           {history.slice(0, 30).map(([date, e]) => (
-            <div key={date} className="zeile" style={{ padding: '12px 2px', borderBottom: '1px solid rgba(255,255,255,.06)' }}>
+            <div key={date} className="zeile" style={{ padding: '12px 2px', borderBottom: `1px solid ${hauch(.06)}` }}>
               <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                 <span style={{ fontSize: TYP.bedien, fontWeight: 600, color: C.inkDim }}>{new Date(date + 'T12:00:00').toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' })}</span>
                 {typeof e.mood === 'number' && <Chip farbe={LEUCHT.gut}>Stimmung {e.mood}</Chip>}

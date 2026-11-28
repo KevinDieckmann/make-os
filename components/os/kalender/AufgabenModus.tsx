@@ -8,6 +8,7 @@
 // `dueDate`/`dueTime`, Start wandert mit; per Datumsauswahl oder Ziehen auf einen Tag der Woche rechts) über K3
 // `useAufgabenImKalender` (Aufgaben-Schreibweg + „Rückgängig“) — EINE Quelle, keine zweite Liste, kein zweites Abhaken.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
@@ -67,7 +68,7 @@ export function AufgabenModus({ heute, woche, sicht, bereich, suche, filter, onF
     const offen = plant === a.id;
     return (
       <div key={a.id} draggable={breit} onDragStart={e => aufgabeZiehStart(e, a.id)} data-aufgabe={a.id}
-        style={{ display: 'grid', gap: 6, padding: '8px 4px', borderTop: '1px solid rgba(255,255,255,.05)', cursor: breit ? 'grab' : undefined }}>
+        style={{ display: 'grid', gap: 6, padding: '8px 4px', borderTop: `1px solid ${hauch(.05)}`, cursor: breit ? 'grab' : undefined }}>
         <div style={{ display: 'flex', gap: 10, alignItems: 'center', minWidth: 0 }}>
           <HakenZiel an={false} onChange={() => k3.abhaken(a.id)} farbe={prioFarbe(a.priority ?? '')} label={a.title} />
           <div style={{ minWidth: 0, flex: 1 }}>
@@ -126,7 +127,7 @@ export function AufgabenModus({ heute, woche, sicht, bereich, suche, filter, onF
           <div style={{ display: 'grid', gap: 6 }}>
             {woche.map((tag, i) => (
               <div key={tag} data-tag={tag} onDragOver={e => { if (!ziehtAufgabe(e)) return; e.preventDefault(); setZiehtUeber(tag); }} onDragLeave={() => setZiehtUeber(z => (z === tag ? null : z))} onDrop={e => abgelegt(e, tag)}
-                style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '9px 10px', borderRadius: 10, border: `1px dashed ${ziehtUeber === tag ? LEUCHT.puls : 'rgba(255,255,255,.12)'}`, background: ziehtUeber === tag ? `${LEUCHT.puls}1c` : tag === heute ? 'rgba(255,255,255,.05)' : 'transparent', fontFamily: SCHRIFT.text }}>
+                style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '9px 10px', borderRadius: 10, border: `1px dashed ${ziehtUeber === tag ? LEUCHT.puls : hauch(.12)}`, background: ziehtUeber === tag ? `${LEUCHT.puls}1c` : tag === heute ? hauch(.05) : 'transparent', fontFamily: SCHRIFT.text }}>
                 <span style={{ fontSize: TYP.bedien, fontWeight: 700, color: tag === heute ? LEUCHT.puls : C.inkDim, minWidth: 72 }}>{WD[i]} {tagKurz(tag, heute)}</span>
                 <span style={{ marginLeft: 'auto', fontSize: TYP.bedien, color: C.inkLeise }}>{jeTag.get(tag) ?? 0}</span>
               </div>

@@ -22,6 +22,7 @@
 // Regel (CLAUDE.md): Auswahl in Formularen = Wahl; Pillenreihen nur für
 // Filter, Reiter, Navigation und echte Zweier-Umschalter.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type KeyboardEvent as TastenEreignis } from 'react';
 import { createPortal } from 'react-dom';
 import { FARBE as C, LEUCHT, TYP, SCHRIFT } from '@/lib/make-one/design';
@@ -100,7 +101,7 @@ const chipGrund = (klein?: boolean): CSSProperties => ({
   padding: klein ? '4px 11px' : '6px 12px', minHeight: klein ? 32 : 36, borderRadius: 999, cursor: 'pointer', whiteSpace: 'nowrap', lineHeight: 1.2, maxWidth: '100%',
 });
 const gesetztStil = (farbe: string, klein?: boolean): CSSProperties => ({ ...chipGrund(klein), border: `1px solid ${farbe}66`, background: `${farbe}1A`, color: farbe });
-const leerStil = (klein?: boolean): CSSProperties => ({ ...chipGrund(klein), fontWeight: 500, border: '1px dashed rgba(255,255,255,.2)', background: 'transparent', color: C.inkDim });
+const leerStil = (klein?: boolean): CSSProperties => ({ ...chipGrund(klein), fontWeight: 500, border: `1px dashed ${hauch(.2)}`, background: 'transparent', color: C.inkDim });
 const vorschlagStil = (farbe: string, klein?: boolean): CSSProperties => ({ ...chipGrund(klein), border: `1px dashed ${farbe}99`, background: `${farbe}10`, color: farbe });
 const pfeil = <span aria-hidden style={{ fontSize: '.8em', opacity: .7, marginLeft: 1 }}>▾</span>;
 const aussStil: CSSProperties = { cursor: 'default', opacity: .55 };
@@ -322,7 +323,7 @@ function WahlMenue<T extends string>({ anker, menuId, liste, label, farbe, gewae
       <style>{MENUE_CSS}</style>
       {blatt && <div aria-hidden className="wahl-hinter" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.5)', zIndex: 2000 }} />}
       <div ref={box} data-wahl-menue onKeyDown={taste} className={blatt ? 'wahl-blatt' : 'wahl-menue'}
-        style={{ ...stil, zIndex: 2001, display: 'flex', flexDirection: 'column', gap: 4, background: C.flaecheHoch, border: '1px solid rgba(255,255,255,.1)', boxShadow: '0 18px 48px rgba(0,0,0,.55), 0 2px 8px rgba(0,0,0,.35)', color: C.ink, fontFamily: SCHRIFT.text, overflow: 'hidden' }}>
+        style={{ ...stil, zIndex: 2001, display: 'flex', flexDirection: 'column', gap: 4, background: C.flaecheHoch, border: `1px solid ${hauch(.1)}`, boxShadow: '0 18px 48px rgba(0,0,0,.55), 0 2px 8px rgba(0,0,0,.35)', color: C.ink, fontFamily: SCHRIFT.text, overflow: 'hidden' }}>
         {blatt && (
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '2px 6px 6px' }}>
             <span style={{ fontSize: TYP.mikro, fontWeight: 700, letterSpacing: '.1em', textTransform: 'uppercase', color: C.inkLeise }}>{label}</span>
@@ -337,7 +338,7 @@ function WahlMenue<T extends string>({ anker, menuId, liste, label, farbe, gewae
         {mitSuche && (
           <input ref={suchfeld} value={suche} onChange={e => setSuche(e.target.value)} placeholder={neu ? (label.length <= 14 ? `${label} suchen oder neu …` : 'Suchen oder neu …') : `${label} suchen …`} aria-label={neu ? `${label} suchen oder neu anlegen` : `${label} suchen`} aria-busy={laeuft || undefined}
             aria-controls={`${menuId}`} aria-activedescendant={aktiv >= 0 ? `${menuId}-o-${aktiv}` : undefined} autoComplete="off"
-            style={{ width: '100%', background: 'rgba(255,255,255,.05)', border: '1px solid rgba(255,255,255,.08)', borderRadius: 9, padding: '8px 10px', color: C.ink, fontFamily: SCHRIFT.text, fontSize: TYP.bedien, outline: 'none' }} />
+            style={{ width: '100%', background: hauch(.05), border: `1px solid ${hauch(.08)}`, borderRadius: 9, padding: '8px 10px', color: C.ink, fontFamily: SCHRIFT.text, fontSize: TYP.bedien, outline: 'none' }} />
         )}
         <div ref={listeRef} id={menuId} role="listbox" aria-label={label} aria-multiselectable={mehrfach || undefined} tabIndex={mitSuche ? -1 : 0}
           aria-activedescendant={!mitSuche && aktiv >= 0 ? `${menuId}-o-${aktiv}` : undefined}
@@ -348,7 +349,7 @@ function WahlMenue<T extends string>({ anker, menuId, liste, label, farbe, gewae
               return (
                 <div key="__entfernen" id={`${menuId}-o-${i}`} role="option" aria-selected={false} className="wahl-option" data-aktiv={an}
                   onMouseDown={e => e.preventDefault()} onMouseEnter={() => setAktiv(i)} onClick={() => waehle(i)}
-                  style={{ ...zeileStil(blatt), color: C.inkLeise, borderTop: '1px solid rgba(255,255,255,.06)', marginTop: 3, paddingTop: blatt ? 12 : 8 }}>
+                  style={{ ...zeileStil(blatt), color: C.inkLeise, borderTop: `1px solid ${hauch(.06)}`, marginTop: 3, paddingTop: blatt ? 12 : 8 }}>
                   <span style={{ width: 16, textAlign: 'center' }} aria-hidden>–</span>{leerenLabel}
                 </div>
               );
@@ -357,7 +358,7 @@ function WahlMenue<T extends string>({ anker, menuId, liste, label, farbe, gewae
               return (
                 <div key="__neu" id={`${menuId}-o-${i}`} role="option" aria-selected={false} aria-disabled={laeuft || undefined} className="wahl-option" data-aktiv={an} data-wahl-neu
                   onMouseDown={e => e.preventDefault()} onMouseEnter={() => setAktiv(i)} onClick={() => waehle(i)}
-                  style={{ ...zeileStil(blatt), color: C.aktiv, fontWeight: 600, borderTop: '1px solid rgba(255,255,255,.06)', marginTop: 3, paddingTop: blatt ? 12 : 8, cursor: laeuft ? 'wait' : 'pointer' }}>
+                  style={{ ...zeileStil(blatt), color: C.aktiv, fontWeight: 600, borderTop: `1px solid ${hauch(.06)}`, marginTop: 3, paddingTop: blatt ? 12 : 8, cursor: laeuft ? 'wait' : 'pointer' }}>
                   <span style={{ width: 16, textAlign: 'center' }} aria-hidden>+</span>
                   <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {x.art === 'neu' ? 'neu …' : laeuft ? `legt „${x.text}“ an …` : <>„{x.text}“ anlegen</>}
@@ -383,10 +384,10 @@ function WahlMenue<T extends string>({ anker, menuId, liste, label, farbe, gewae
         </div>
         {fehler && <div role="alert" style={{ padding: '4px 10px 2px', fontSize: TYP.bedien, color: LEUCHT.kritisch, lineHeight: 1.4 }}>{fehler}</div>}
         {fuss && (
-          <div onClick={() => onSchliessen(false)} style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, padding: '4px 8px 2px', borderTop: '1px solid rgba(255,255,255,.06)', fontSize: TYP.bedien }}>{fuss}</div>
+          <div onClick={() => onSchliessen(false)} style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, padding: '4px 8px 2px', borderTop: `1px solid ${hauch(.06)}`, fontSize: TYP.bedien }}>{fuss}</div>
         )}
         {mehrfach && (
-          <div style={{ display: 'flex', justifyContent: 'flex-end', padding: '4px 4px 0', borderTop: '1px solid rgba(255,255,255,.06)' }}>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', padding: '4px 4px 0', borderTop: `1px solid ${hauch(.06)}` }}>
             <button type="button" onClick={() => onSchliessen(true)} style={{ background: 'none', border: 'none', color: C.aktiv, cursor: 'pointer', fontSize: TYP.bedien, fontWeight: 600, fontFamily: SCHRIFT.text, padding: '6px 8px', minHeight: 32 }}>fertig</button>
           </div>
         )}
@@ -407,7 +408,7 @@ const MENUE_CSS = `
 .wahl-menue { animation: wahlAuf .14s cubic-bezier(.22,1,.36,1) both; }
 .wahl-blatt { animation: wahlBlatt .22s cubic-bezier(.22,1,.36,1) both; }
 .wahl-hinter { animation: wahlHinter .2s ease both; }
-.wahl-option[data-aktiv="true"] { background: rgba(255,255,255,.08); }
+.wahl-option[data-aktiv="true"] { background: ${hauch(.08)}; }
 [data-wahl-menue] [role="listbox"]:focus-visible { outline: none; box-shadow: none; }
 [data-wahl-menue] [role="listbox"]:focus-visible .wahl-option[data-aktiv="true"] { outline: 2px solid var(--fokus, #58D9CD); outline-offset: -2px; }
 @media (prefers-reduced-motion: reduce) { .wahl-menue, .wahl-blatt, .wahl-hinter { animation: none; } }

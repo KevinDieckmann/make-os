@@ -6,6 +6,7 @@
 // Erholung/Reha im Kalender eingeplant ist) und die Ampel „Fokus und Zeit passen (nicht) zusammen“ — gerechnet NUR auf dem Server
 // (lib/fokus/steuerung.ts `passung`). „▶“ startet einen Fokus für das Thema (lib/zeitmessung/fokus-laufend.ts `fokusFuerThema`).
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useEffect, useState } from 'react';
 import { Play, Timer } from 'lucide-react';
 import { FARBE as C, TYP, LEUCHT } from '@/lib/make-one/design';
@@ -42,7 +43,7 @@ export function ZeitSteuerung({ s, bereich, sollSetzen, i = 0 }: {
             const farbe = STUFE_FARBE[t.pass.stufe];
             const anteil = t.soll ? t.ist.sek / (t.soll * 3600) : 0;
             return (
-              <div key={t.id} className="fokus-zeit-zeile" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: '6px 12px', padding: '12px 2px', borderBottom: '1px solid rgba(255,255,255,.05)' }}>
+              <div key={t.id} className="fokus-zeit-zeile" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: '6px 12px', padding: '12px 2px', borderBottom: `1px solid ${hauch(.05)}` }}>
                 <div style={{ minWidth: 0, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                   <span aria-hidden style={{ width: 8, height: 8, borderRadius: 4, background: themaFarbe(idx), flex: '0 0 auto' }} />
                   <span style={{ fontSize: TYP.body, fontWeight: 600, color: C.ink, overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.label}</span>

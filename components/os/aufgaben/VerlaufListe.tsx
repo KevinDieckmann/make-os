@@ -2,6 +2,7 @@
 // ─── Verlauf je Aufgabe / je Projekt (28.09. spät) ──────────────────────────
 // Wer, wann, was — der Server schreibt ihn (lib/aufgaben/verlauf.ts); hier nur die Anzeige, neueste oben.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { FARBE as C, TYP } from '@/lib/make-one/design';
 import { verlaufText } from '@/lib/aufgaben/verlauf';
 import type { EigenesFeld, Task, VerlaufEintrag } from '@/types/tasks';
@@ -22,7 +23,7 @@ export function VerlaufListe({ eintraege, personen, felder = [], aufgabe, max = 
   return (
     <div style={{ display: 'grid' }}>
       {liste.map((v, i) => (
-        <div key={`${v.am}-${i}`} style={{ display: 'flex', gap: 10, alignItems: 'baseline', padding: '6px 0', borderBottom: '1px solid rgba(255,255,255,.045)', fontSize: TYP.bedien, flexWrap: 'wrap' }}>
+        <div key={`${v.am}-${i}`} style={{ display: 'flex', gap: 10, alignItems: 'baseline', padding: '6px 0', borderBottom: `1px solid ${hauch(.045)}`, fontSize: TYP.bedien, flexWrap: 'wrap' }}>
           <span style={{ color: C.inkLeise, fontVariantNumeric: 'tabular-nums', flex: '0 0 auto', minWidth: 92 }}>{zeitKurz(v.am)}</span>
           <span style={{ color: C.inkDim, fontWeight: 600 }}>{v.was === 'zusammengefasst' ? '' : `${name(v.von)}${v.durch === 'zoe' ? ' (über ZOE)' : ''}`}</span>
           <span style={{ color: C.ink, minWidth: 0 }}>{verlaufText(v, id => felder.find(f => f.id === id)?.name, name)}</span>

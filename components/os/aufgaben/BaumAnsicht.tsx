@@ -14,6 +14,7 @@
 // `AUFGABEN_EBENEN_MAX` (n/m je Ebene), Wischen = Archivieren/Löschen (`ZeileAktionen`, Kevin 04.10.).
 // Genutzt vom Space (alle Projekte), der Projektseite und dem Meilenstein (ein Projekt, ohne Kopf, optional Fokus auf eine Liste).
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type Dispatch, type ReactNode } from 'react';
 import { MessageSquare, Link2, ChevronRight, Lock, Sparkles, StickyNote } from 'lucide-react';
 import { FARBE as C, SCHRIFT, TYP, LEUCHT } from '@/lib/make-one/design';
@@ -202,7 +203,7 @@ export function BaumAnsicht({ projekte, state, dispatch, raumId, offenId, onOeff
         {t.zoe && t.zoe.status !== 'freigegeben' && t.zoe.status !== 'abgelehnt' && <span title="ZOE bereitet vor" style={{ display: 'inline-flex', color: LEUCHT.agenten }}><Sparkles size={12} /></span>}
         {f.gesamt > 0 && (
           <span title="Unteraufgaben erledigt" style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontVariantNumeric: 'tabular-nums' }}>
-            <span aria-hidden style={{ width: 28, height: 4, borderRadius: 3, background: 'rgba(255,255,255,.08)', overflow: 'hidden' }}><span style={{ display: 'block', height: '100%', width: `${Math.round((f.fertig / f.gesamt) * 100)}%`, background: LEUCHT.gut }} /></span>
+            <span aria-hidden style={{ width: 28, height: 4, borderRadius: 3, background: hauch(.08), overflow: 'hidden' }}><span style={{ display: 'block', height: '100%', width: `${Math.round((f.fertig / f.gesamt) * 100)}%`, background: LEUCHT.gut }} /></span>
             {f.fertig}/{f.gesamt}
           </span>
         )}
@@ -231,10 +232,10 @@ export function BaumAnsicht({ projekte, state, dispatch, raumId, offenId, onOeff
         <ZeileAktionen titel={t.title} onArchivieren={() => handlung.archivieren(t)} onLoeschen={() => { void handlung.loeschen(t).then(weg => { if (weg && istOffen) onOeffnen(null); }); }}
           // Die Handlung fragt selbst, wenn Unteraufgaben mitgehen oder eine Serie läuft — dann keine zweite Rückfrage.
           loeschenFragt={a.unter.length > 0 || !!t.wiederholung} onOeffnen={() => onOeffnen(t.id)} href={WEG.aufgabe(t.id)} mehr={aufgabenMenue(t, tiefe)}>
-        <div className="zeile" {...ziehen.griff(t.id, t.title)} style={{ ...ZIEHBAR, display: 'flex', alignItems: 'center', gap: 6, padding: '7px 4px', paddingLeft: einzug, borderBottom: '1px solid rgba(255,255,255,.05)', minHeight: 44, background: istOffen ? 'rgba(255,255,255,.05)' : 'transparent', borderRadius: istOffen ? 10 : 0, opacity: gezogen ? 0.45 : 1 }}>
+        <div className="zeile" {...ziehen.griff(t.id, t.title)} style={{ ...ZIEHBAR, display: 'flex', alignItems: 'center', gap: 6, padding: '7px 4px', paddingLeft: einzug, borderBottom: `1px solid ${hauch(.05)}`, minHeight: 44, background: istOffen ? hauch(.05) : 'transparent', borderRadius: istOffen ? 10 : 0, opacity: gezogen ? 0.45 : 1 }}>
           {klappbar ? (
             <button onClick={() => umschalten(auf, setAuf, t.id)} aria-label={aufgeklappt ? `Unteraufgaben von „${t.title}“ zuklappen` : `Unteraufgaben von „${t.title}“ aufklappen`} aria-expanded={aufgeklappt} className="fassbar"
-              style={{ ...klappKnopf, color: a.unter.length ? C.inkDim : 'rgba(255,255,255,.18)' }}>{chevron(!aufgeklappt)}</button>
+              style={{ ...klappKnopf, color: a.unter.length ? C.inkDim : hauch(.18) }}>{chevron(!aufgeklappt)}</button>
           ) : <span aria-hidden style={{ width: 36, flex: '0 0 auto' }} />}
           <HakenZiel an={t.status === 'done'} onChange={() => handlung.erledigen(t)} farbe={prioFarbe(t.priority)} label={t.title} />
           <button id={`oeffnen-${t.id}`} onClick={() => onOeffnen(istOffen ? null : t.id)} aria-expanded={istOffen} className="fassbar" style={{ flex: 1, minWidth: 0, textAlign: 'left', background: 'none', border: 'none', padding: '4px 2px', minHeight: 40, cursor: 'pointer', fontFamily: SCHRIFT.text, display: 'grid', gap: 2 }}>
@@ -264,7 +265,7 @@ export function BaumAnsicht({ projekte, state, dispatch, raumId, offenId, onOeff
       <div key={lk} style={{ marginTop: zeigeKopf ? 12 : 0 }}>
         {zeigeKopf && (
           <ZeileAktionen titel={`Liste ${l.titel}`} darf={!l.virtuell} onLoeschen={() => listeLoeschen(l.id)} mehr={!p.fremd ? listenMenue(p, l) : undefined}>
-          <div {...zielListe} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '4px 0', borderBottom: `1px solid ${l.farbe ? `${l.farbe}55` : 'rgba(255,255,255,.07)'}`, flexWrap: 'wrap' }}>
+          <div {...zielListe} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '4px 0', borderBottom: `1px solid ${l.farbe ? `${l.farbe}55` : hauch(.07)}`, flexWrap: 'wrap' }}>
             <button onClick={() => umschalten(zu, setZu, lk, ZU_MERKER)} aria-label={lz ? `Liste „${l.titel}“ aufklappen` : `Liste „${l.titel}“ zuklappen`} aria-expanded={!lz} className="fassbar" style={{ ...klappKnopf, color: C.inkLeise, width: 32, height: 32 }}>{chevron(lz, 14)}</button>
             {l.farbe && <Punkt farbe={l.farbe} groesse={8} />}
             <span style={{ fontSize: TYP.bedien, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase', color: l.virtuell ? C.inkLeise : (l.farbe ?? C.inkDim) }}>{l.titel}</span>

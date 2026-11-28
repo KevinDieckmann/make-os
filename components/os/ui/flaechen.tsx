@@ -4,6 +4,7 @@
 // Die Flächen-Hierarchie des Standards: Grund → Fläche (flach) → gehobene Karte. Die Bereichsfarbe tönt nur die EINE Karte, die zählt
 // („Heute bei“ in Netzwerken) — sonst bleibt alles neutral. Ablauf der Stile: lib/make-one/design.ts › FLAECHE_STIL, Klassen `ui-*` in globals.css.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useCallback, useState, type CSSProperties, type ReactNode } from 'react';
 import { FARBE as C, SCHRIFT, TYP, TIEF, FLAECHE_STIL, ECKE, LEUCHT, FOKUS_LICHT, FOKUS_STIL } from '@/lib/make-one/design';
 import { abschnitteVon, type ErklaerungsQuelle } from '@/lib/erklaerungen';
@@ -231,7 +232,7 @@ export function Initialen({ name, farbe = LEUCHT.beziehung, groesse = 40 }: { na
 export function Fortschritt({ anteil, farbe }: { anteil: number; farbe: string }) {
   const p = Math.round(Math.max(0, Math.min(1, anteil)) * 100);
   return (
-    <div role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={p} style={{ height: 8, background: 'rgba(255,255,255,.07)', borderRadius: 4, overflow: 'hidden' }}>
+    <div role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={p} style={{ height: 8, background: hauch(.07), borderRadius: 4, overflow: 'hidden' }}>
       <div className="ui-fuell" style={{ width: `${p}%`, height: '100%', background: TIEF.verlauf(farbe), borderRadius: 4 }} />
     </div>
   );

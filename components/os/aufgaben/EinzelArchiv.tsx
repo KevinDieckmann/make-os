@@ -4,6 +4,7 @@
 // Jede Zeile hängt am Baustein `ZeileAktionen`: Zurückholen (die ganze Kette) oder Löschen (Papierkorb, 30 Tage), beides
 // mit „Rückgängig“ über den HandlungProvider. Die Läufe von „Neu anfangen“ stehen darunter (NeustartArchiv).
 
+import { hauch } from '@/lib/make-one/hauch';
 import type { CSSProperties } from 'react';
 import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
 import { Karte, Leer, ZeileAktionen } from '../ui';
@@ -27,7 +28,7 @@ export function EinzelArchiv({ spaces }: { spaces: readonly AufgabenSpace[] }) {
           const t = voll.tasks.find(x => x.id === e.id)!;
           return (
             <ZeileAktionen key={e.id} titel={e.titel} archiviert onArchivieren={() => handlung.zurueckholen(t)} onLoeschen={() => { void handlung.loeschen(t); }}>
-              <div className="zeile" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 2px', borderBottom: '1px solid rgba(255,255,255,.05)', minHeight: 56, flexWrap: 'wrap' }}>
+              <div className="zeile" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 2px', borderBottom: `1px solid ${hauch(.05)}`, minHeight: 56, flexWrap: 'wrap' }}>
                 <div style={{ flex: 1, minWidth: 0, display: 'grid', gap: 2 }}>
                   <span style={{ color: e.erledigt ? C.inkDim : C.ink, fontSize: TYP.body, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{e.titel}</span>
                   <span style={{ fontSize: TYP.bedien, color: C.inkLeise, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>

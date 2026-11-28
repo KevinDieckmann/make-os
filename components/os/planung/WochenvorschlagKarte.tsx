@@ -6,6 +6,7 @@
 // „Alles übernehmen“, einzeln abwählen oder verschieben — die Blöcke entstehen über den einen Schreibweg (`blockAnlegen`), mit festen Kennungen
 // (ein zweiter Klick legt nichts doppelt an). Daten nur über GET/POST /api/planung/wochenvorschlag (nur die eigene Person).
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
 import { Karte, Ueberschrift, Knopf, Hinweis, Leer, Chip, HakenZiel, LEUCHT, auswahl as auswahlStil } from '../ui';
@@ -131,7 +132,7 @@ export function WochenvorschlagKarte({ bereich, woche, onUebernommen, i = 0 }: {
                         const drin = uebernommen.has(b.id);
                         const an = drin || gewaehlt.has(b.id);
                         return (
-                          <div key={b.id} style={{ display: 'grid', gap: 6, padding: 10, borderRadius: 12, background: drin ? `${LEUCHT.gut}14` : an ? `${LEUCHT.agenten}14` : 'rgba(255,255,255,.03)', border: `1px solid ${drin ? `${LEUCHT.gut}44` : an ? `${LEUCHT.agenten}44` : 'rgba(255,255,255,.06)'}`, minWidth: 0 }}>
+                          <div key={b.id} style={{ display: 'grid', gap: 6, padding: 10, borderRadius: 12, background: drin ? `${LEUCHT.gut}14` : an ? `${LEUCHT.agenten}14` : hauch(.03), border: `1px solid ${drin ? `${LEUCHT.gut}44` : an ? `${LEUCHT.agenten}44` : hauch(.06)}`, minWidth: 0 }}>
                             <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
                               {!drin && <HakenZiel an={gewaehlt.has(b.id)} onChange={() => umschalten(b.id)} farbe={LEUCHT.agenten} ariaLabel={`„${b.titel}“ ${gewaehlt.has(b.id) ? 'abwählen' : 'auswählen'}`} />}
                               <div style={{ minWidth: 0 }}>

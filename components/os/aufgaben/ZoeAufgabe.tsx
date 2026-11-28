@@ -10,6 +10,7 @@
 // hat jemand Status/Deadline seit dem Vorschlag geändert, steht es rot daneben und der Server sagt 409 statt zu überschreiben
 // („trotzdem übernehmen“ nur ausdrücklich); in der Sicht „ZOE“ je Charge (Lauf/Sammelfreigabe) „Charge rückgängig“.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import { FARBE as C, SCHRIFT, TYP, LEUCHT } from '@/lib/make-one/design';
 import { Karte, Knopf, Chip, Leer, Ueberschrift, feld, useRueckfrage } from '../ui';
@@ -87,7 +88,7 @@ function VorschlagInhalt({ v }: { v: ZoeVorschlagInhalt }) {
       {v.entwurf && (
         <div>
           <div style={{ ...mikro, marginBottom: 4 }}>Entwurf für die Notiz</div>
-          <div style={{ whiteSpace: 'pre-wrap', background: 'rgba(255,255,255,.03)', border: '1px solid rgba(255,255,255,.06)', borderRadius: 10, padding: '10px 12px', maxHeight: 280, overflowY: 'auto', lineHeight: 1.5 }}>{v.entwurf}</div>
+          <div style={{ whiteSpace: 'pre-wrap', background: hauch(.03), border: `1px solid ${hauch(.06)}`, borderRadius: 10, padding: '10px 12px', maxHeight: 280, overflowY: 'auto', lineHeight: 1.5 }}>{v.entwurf}</div>
         </div>
       )}
       {!!v.unteraufgaben?.length && (
@@ -147,7 +148,7 @@ export function ZoeAufgabe({ task: t, ich, personen }: { task: Task; ich: string
   );
 
   return (
-    <div style={{ marginTop: 16, paddingTop: 12, borderTop: '1px solid rgba(255,255,255,.06)' }}>
+    <div style={{ marginTop: 16, paddingTop: 12, borderTop: `1px solid ${hauch(.06)}` }}>
       <div style={{ ...mikro, marginBottom: 8, display: 'flex', alignItems: 'center', gap: 8 }}>
         <span>ZOE</span>
         {status && <Chip farbe={ZOE_FARBE[status]}>{ZOE_STATUS_LABEL[status]}</Chip>}
@@ -248,8 +249,8 @@ export function ZoeAufgabenSicht({ state, personen, ich, offenId, onOeffnen, i =
         const a = auftraggeberinVon(t);
         return (
           <button key={t.id} onClick={() => onOeffnen(t.id)} className="fassbar" style={{
-            display: 'flex', width: '100%', alignItems: 'center', gap: 10, textAlign: 'left', padding: '9px 6px', background: offenId === t.id ? 'rgba(255,255,255,.04)' : 'none',
-            border: 'none', borderBottom: '1px solid rgba(255,255,255,.05)', cursor: 'pointer', fontFamily: SCHRIFT.text, color: C.ink,
+            display: 'flex', width: '100%', alignItems: 'center', gap: 10, textAlign: 'left', padding: '9px 6px', background: offenId === t.id ? hauch(.04) : 'none',
+            border: 'none', borderBottom: `1px solid ${hauch(.05)}`, cursor: 'pointer', fontFamily: SCHRIFT.text, color: C.ink,
           }}>
             <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: TYP.bedien }}>{t.title}</span>
             {a && <span style={{ fontSize: TYP.bedien, color: C.inkLeise }}>{ownerLabel(a, personen)}</span>}
@@ -279,7 +280,7 @@ export function ZoeAufgabenSicht({ state, personen, ich, offenId, onOeffnen, i =
           {chargen.slice(0, 8).map(c => {
             const offen = c.eintraege.filter(e => !e.zurueck).length;
             return (
-              <div key={c.charge} style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', padding: '8px 2px', borderBottom: '1px solid rgba(255,255,255,.05)', fontSize: TYP.bedien }}>
+              <div key={c.charge} style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', padding: '8px 2px', borderBottom: `1px solid ${hauch(.05)}`, fontSize: TYP.bedien }}>
                 <span style={{ color: C.ink }}>{c.art === 'sammel' ? 'Sammelfreigabe' : 'ZOE-Lauf'} · {new Date(c.am).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Berlin' })}</span>
                 <span style={{ color: C.inkLeise, fontSize: TYP.bedien, flex: 1, minWidth: 0 }}>{c.eintraege.length} Übernahme{c.eintraege.length === 1 ? '' : 'n'}{offen < c.eintraege.length ? ` · ${c.eintraege.length - offen} zurückgenommen` : ''}</span>
                 {offen > 0 ? <Knopf leise onClick={() => chargeZurueck(c.charge, offen)}>Charge rückgängig</Knopf> : <span style={{ fontSize: TYP.bedien, color: LEUCHT.gut }}>zurückgenommen ✓</span>}

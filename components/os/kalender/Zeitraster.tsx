@@ -35,6 +35,7 @@
 //     die Minute unter dem Zeiger bleibt stehen) — `px` kommt vom Kalender (Darstellung je Gerät, lib/kalender/darstellung.ts).
 //   · Die Bedienungshilfe unten ist einklappbar (Fragezeichen oben links), beim Öffnen rollt das Raster auf jetzt bzw. den Arbeitsbeginn.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as RPE, type DragEvent } from 'react';
 import { FARBE as C, SCHRIFT } from '@/lib/make-one/design';
 import { LEUCHT } from '../ui';
@@ -59,7 +60,7 @@ const minVon = (wand: string) => Number(wand.slice(11, 13)) * 60 + Number(wand.s
 const uhr = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 const SCHRAFFUR = `repeating-linear-gradient(135deg, ${LEUCHT.kritisch}2e 0 6px, transparent 6px 12px)`;
 /** Business-frei (10.10.): ruhige graue Schraffur — es ist ein Rahmen, kein Alarm. */
-const FREI_SCHRAFFUR = 'repeating-linear-gradient(135deg, rgba(255,255,255,.035) 0 5px, transparent 5px 11px)';
+const FREI_SCHRAFFUR = `repeating-linear-gradient(135deg, ${hauch(.035)} 0 5px, transparent 5px 11px)`;
 const LANGES_HALTEN_MS = 350;
 /** Mindesthöhe eines Blocks im Raster (px, #89 — Klickfläche nach WCAG 2.5.8). */
 export const MIN_HOEHE = 24;
@@ -417,17 +418,17 @@ export function Zeitraster({ tage, heute, termine, fristen, erinnerungen, aufgab
   /** Kopf- und Ganztags-Zeilen reservieren denselben Rollbalken-Rand wie das Raster — die Spalten liegen genau übereinander. */
   const kopfZeile: React.CSSProperties = { display: 'grid', gridTemplateColumns: `${kopfBreite}px repeat(${tage.length}, minmax(0, 1fr))`, overflowY: 'hidden', scrollbarGutter: 'stable' };
   return (
-    <div data-kalender-zieht={zieh?.aktiv || aufzug?.aktiv || ablage ? '' : undefined} style={{ display: 'grid', gridTemplateRows: 'auto auto auto minmax(0, 1fr) auto', minHeight: 0, height: '100%', border: '1px solid rgba(255,255,255,.07)', borderRadius: 14, overflow: 'hidden', background: 'rgba(255,255,255,.015)' }}>
+    <div data-kalender-zieht={zieh?.aktiv || aufzug?.aktiv || ablage ? '' : undefined} style={{ display: 'grid', gridTemplateRows: 'auto auto auto minmax(0, 1fr) auto', minHeight: 0, height: '100%', border: `1px solid ${hauch(.07)}`, borderRadius: 14, overflow: 'hidden', background: hauch(.015) }}>
       {/* Tagesköpfe — am Handy die Wisch-Zeile (ein Finger waagerecht blättert, senkrecht rollt die Seite weiter: wischen.ts). */}
-      <div data-wisch-kopf="" style={{ touchAction: 'pan-y', ...kopfZeile, borderBottom: '1px solid rgba(255,255,255,.07)' }}>
+      <div data-wisch-kopf="" style={{ touchAction: 'pan-y', ...kopfZeile, borderBottom: `1px solid ${hauch(.07)}` }}>
         <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', paddingBottom: 6 }}>
           {onHilfe && (
             <button type="button" className="fassbar ui-kein-ziel" onClick={() => onHilfe(!hilfe)} aria-expanded={hilfe} aria-controls="kalender-hilfe" aria-label={hilfe ? 'Bedienungshilfe ausblenden' : 'Bedienungshilfe zeigen'} title={hilfe ? 'Bedienungshilfe ausblenden' : 'Wie bedient man das Raster?'}
-              style={{ width: 28, height: 28, borderRadius: '50%', border: '1px solid rgba(255,255,255,.1)', background: hilfe ? 'rgba(255,255,255,.08)' : 'transparent', color: C.inkLeise, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: SCHRIFT.text, padding: 0 }}>?</button>
+              style={{ width: 28, height: 28, borderRadius: '50%', border: `1px solid ${hauch(.1)}`, background: hilfe ? hauch(.08) : 'transparent', color: C.inkLeise, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: SCHRIFT.text, padding: 0 }}>?</button>
           )}
         </div>
         {tage.map(tag => { const d = new Date(`${tag}T12:00:00`); const h = tag === heute; const z = tagZusatz?.[tag]; return (
-          <div key={tag} style={{ padding: '6px 4px 5px', textAlign: 'center', borderLeft: '1px solid rgba(255,255,255,.05)', minWidth: 0 }}>
+          <div key={tag} style={{ padding: '6px 4px 5px', textAlign: 'center', borderLeft: `1px solid ${hauch(.05)}`, minWidth: 0 }}>
             <div style={{ fontSize: 11, letterSpacing: '.06em', textTransform: 'uppercase', color: h ? LEUCHT.puls : C.inkLeise, fontWeight: 700 }}>{WD[d.getDay()]}</div>
             <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 32, height: 32, borderRadius: '50%', marginTop: 1, fontFamily: SCHRIFT.display, fontSize: 18, fontWeight: 700, background: h ? LEUCHT.puls : 'transparent', color: h ? '#0b0b0c' : C.ink }}>{d.getDate()}</div>
             {z && <div title={z.titel} style={{ fontSize: 12, color: z.farbe ?? C.inkLeise, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{z.text}</div>}
@@ -437,10 +438,10 @@ export function Zeitraster({ tage, heute, termine, fristen, erinnerungen, aufgab
       {/* Arbeitsort-Leiste (wie Googles „Home“) — je Person */}
       <div>
         {arbeitsorte.map(z => (
-          <div key={z.wer} style={{ ...kopfZeile, borderBottom: '1px solid rgba(255,255,255,.05)' }}>
+          <div key={z.wer} style={{ ...kopfZeile, borderBottom: `1px solid ${hauch(.05)}` }}>
             <div title={`Arbeitsort ${WER_LABEL[z.wer]}`} style={{ fontSize: 12, color: WER_FARBE[z.wer], padding: '4px 4px', textAlign: 'right', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{WER_LABEL[z.wer]}</div>
             {tage.map(tag => { const t = z.tage.get(tag); const ort = t?.arbeitsort ? ARBEITSORTE.find(a => a.id === t.arbeitsort!.art) : undefined; return (
-              <div key={tag} style={{ borderLeft: '1px solid rgba(255,255,255,.05)', padding: '2px 4px', minWidth: 0 }}>
+              <div key={tag} style={{ borderLeft: `1px solid ${hauch(.05)}`, padding: '2px 4px', minWidth: 0 }}>
                 {t ? (
                   <button type="button" onClick={() => onOeffnen(t)} title={`Arbeitsort ${WER_LABEL[z.wer]}: ${t.titel}`} className="fassbar ui-kein-ziel"
                     style={{ display: 'flex', alignItems: 'center', gap: 4, width: '100%', minWidth: 0, border: 'none', background: 'transparent', color: C.inkDim, fontSize: 12, cursor: 'pointer', padding: '1px 2px', fontFamily: SCHRIFT.text }}>
@@ -470,14 +471,14 @@ export function Zeitraster({ tage, heute, termine, fristen, erinnerungen, aufgab
           </div>
           <div ref={spalten} style={{ position: 'relative', display: 'grid', gridTemplateColumns: `repeat(${tage.length}, minmax(0, 1fr))` }}>
             {/* Stundenlinien, halbe Stunden ganz leise (ab „Normal“). */}
-            {stunden.map(h => <div key={h} style={{ position: 'absolute', left: 0, right: 0, top: h * 60 * px, borderTop: `1px solid rgba(255,255,255,${h % 6 === 0 ? '.09' : '.055'})`, pointerEvents: 'none' }} />)}
-            {px >= 0.8 && stunden.map(h => <div key={`h-${h}`} style={{ position: 'absolute', left: 0, right: 0, top: (h * 60 + 30) * px, borderTop: '1px dashed rgba(255,255,255,.025)', pointerEvents: 'none' }} />)}
+            {stunden.map(h => <div key={h} style={{ position: 'absolute', left: 0, right: 0, top: h * 60 * px, borderTop: `1px solid ${hauch(h % 6 === 0 ? .09 : .055)}`, pointerEvents: 'none' }} />)}
+            {px >= 0.8 && stunden.map(h => <div key={`h-${h}`} style={{ position: 'absolute', left: 0, right: 0, top: (h * 60 + 30) * px, borderTop: `1px dashed ${hauch(.025)}`, pointerEvents: 'none' }} />)}
             {jeTag.map((t, ti) => {
               const h = t.tag === heute;
               return (
                 <div key={t.tag} data-spalte={t.tag} onPointerDown={e => lueckeDruck(e, ti)} onPointerMove={lueckeZug} onPointerUp={lueckeLos} onPointerCancel={lueckeAbbruch}
                   onDragOver={e => aufgabeUeber(e, ti)} onDragLeave={() => setAblage(a => (a?.tag === ti ? null : a))} onDrop={e => aufgabeAb(e, t.tag, true)}
-                  style={{ position: 'relative', borderLeft: '1px solid rgba(255,255,255,.05)', background: t.abwesendGanz ? SCHRAFFUR : h ? 'rgba(79,195,247,.025)' : undefined, cursor: 'copy', touchAction: aufzug?.aktiv ? 'none' : 'pan-y', userSelect: 'none' }}>
+                  style={{ position: 'relative', borderLeft: `1px solid ${hauch(.05)}`, background: t.abwesendGanz ? SCHRAFFUR : h ? 'rgba(79,195,247,.025)' : undefined, cursor: 'copy', touchAction: aufzug?.aktiv ? 'none' : 'pan-y', userSelect: 'none' }}>
                   {/* Jetzt-Linie (wie Google): Punkt am linken Rand, Linie über den Tag. */}
                   {h && jetztMin != null && <div style={{ position: 'absolute', left: 0, right: 0, top: jetztMin * px, borderTop: `2px solid ${LEUCHT.kritisch}`, zIndex: 4, pointerEvents: 'none' }}><span style={{ position: 'absolute', left: -6, top: -7, width: 12, height: 12, borderRadius: '50%', background: LEUCHT.kritisch }} /></div>}
                   {/* Business-frei (Lücke 7, ruhiger seit 10.10.): leise Schraffur, Klicks gehen durch (die Rückfrage stellt der Anlege-Dialog). */}
@@ -498,12 +499,12 @@ export function Zeitraster({ tage, heute, termine, fristen, erinnerungen, aufgab
                   {t.mehr.map(m => (
                     <button key={`mehr-${m.gruppe}`} type="button" className="ui-kein-ziel" onPointerDown={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); setAufgeklappt(a => new Set(a).add(t.tag)); }}
                       aria-label={`${m.n} weitere Einträge zeigen`} title={`${m.n} weitere Einträge — aufklappen`}
-                      style={{ position: 'absolute', top: m.von * px, height: MIN_HOEHE, left: `calc(${(200 / 3).toFixed(4)}% + 2px)`, width: `calc(${(100 / 3).toFixed(4)}% - 4px)`, zIndex: 3, border: `1px solid rgba(255,255,255,.14)`, borderRadius: 7, background: C.flaecheHoch, color: C.ink, fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: SCHRIFT.text, padding: 0 }}>+{m.n}</button>
+                      style={{ position: 'absolute', top: m.von * px, height: MIN_HOEHE, left: `calc(${(200 / 3).toFixed(4)}% + 2px)`, width: `calc(${(100 / 3).toFixed(4)}% - 4px)`, zIndex: 3, border: `1px solid ${hauch(.14)}`, borderRadius: 7, background: C.flaecheHoch, color: C.ink, fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: SCHRIFT.text, padding: 0 }}>+{m.n}</button>
                   ))}
                   {t.wenigerVon !== null && (
                     <button type="button" className="ui-kein-ziel" onPointerDown={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); setAufgeklappt(a => { const n = new Set(a); n.delete(t.tag); return n; }); }}
                       aria-label="Weniger Spalten zeigen" title="Wieder zusammenklappen"
-                      style={{ position: 'absolute', top: Math.max(0, t.wenigerVon * px - MIN_HOEHE - 2), right: 2, zIndex: 4, minWidth: MIN_HOEHE, height: MIN_HOEHE, border: `1px solid rgba(255,255,255,.14)`, borderRadius: 7, background: C.flaecheHoch, color: C.inkDim, fontSize: 13, cursor: 'pointer', padding: 0 }}>−</button>
+                      style={{ position: 'absolute', top: Math.max(0, t.wenigerVon * px - MIN_HOEHE - 2), right: 2, zIndex: 4, minWidth: MIN_HOEHE, height: MIN_HOEHE, border: `1px solid ${hauch(.14)}`, borderRadius: 7, background: C.flaecheHoch, color: C.inkDim, fontSize: 13, cursor: 'pointer', padding: 0 }}>−</button>
                   )}
                   {t.mitZeit.map(ev => {
                     const l = t.lagen.get(ev.id)!; const s = t.sicht.get(ev.id);
@@ -537,7 +538,7 @@ export function Zeitraster({ tage, heute, termine, fristen, erinnerungen, aufgab
                         onPointerDown={e => anfassen(e, ev, ti, 'move')} onPointerMove={bewegen} onPointerUp={e => { e.stopPropagation(); loslassen(ev); }} onPointerCancel={ziehAbbruch}
                         onClick={e => { e.stopPropagation(); if (!darfZiehen) onOeffnen(ev); }} onKeyDown={e => { if (e.key === 'Enter') onOeffnen(ev); }}
                         style={{ position: 'absolute', top: von * px, height: hoehe, left: `calc(${s.links}% + 2px)`, width: `calc(${s.breite}% - 4px)`, boxSizing: 'border-box',
-                          background: abwesend ? SCHRAFFUR : ev.maskiert ? 'rgba(255,255,255,.06)' : frei ? `${f}12` : `${f}${versetzt ? '40' : BLOCK_HEX}`,
+                          background: abwesend ? SCHRAFFUR : ev.maskiert ? hauch(.06) : frei ? `${f}12` : `${f}${versetzt ? '40' : BLOCK_HEX}`,
                           border: frei && !abwesend ? `1px dashed ${f}88` : undefined,
                           // Vorläufige Buchung (K4) gestrichelt, Fokuszeit doppelt, sonst durchgezogen.
                           borderLeft: `3px ${istVorlaeufig(ev) ? 'dashed' : fokus ? 'double' : 'solid'} ${f}`, borderRadius: 7, padding: einzeilig ? '0 6px' : '3px 6px', overflow: 'hidden', cursor: darfZiehen ? (z ? 'grabbing' : 'grab') : 'pointer',
@@ -591,7 +592,7 @@ export function Zeitraster({ tage, heute, termine, fristen, erinnerungen, aufgab
                   )}
                   {/* Geist in der Zielspalte beim Verschieben auf einen anderen Tag */}
                   {zieh && zieh.aktiv && zieh.art === 'move' && zieh.neuTag === ti && zieh.tag !== ti && (
-                    <div style={{ position: 'absolute', top: zieh.neuStart * px, height: (zieh.neuEnde - zieh.neuStart) * px - 2, left: 2, right: 2, borderRadius: 7, border: `2px dashed ${WER_FARBE.kevin}`, background: 'rgba(255,255,255,.06)', pointerEvents: 'none', zIndex: 4, fontSize: 12, color: C.inkDim, padding: '3px 6px' }}>{uhr(zieh.neuStart)}–{uhr(zieh.neuEnde)}</div>
+                    <div style={{ position: 'absolute', top: zieh.neuStart * px, height: (zieh.neuEnde - zieh.neuStart) * px - 2, left: 2, right: 2, borderRadius: 7, border: `2px dashed ${WER_FARBE.kevin}`, background: hauch(.06), pointerEvents: 'none', zIndex: 4, fontSize: 12, color: C.inkDim, padding: '3px 6px' }}>{uhr(zieh.neuStart)}–{uhr(zieh.neuEnde)}</div>
                   )}
                 </div>
               );
@@ -600,7 +601,7 @@ export function Zeitraster({ tage, heute, termine, fristen, erinnerungen, aufgab
         </div>
       </div>
       {/* Bedienungshilfe (10.10. einklappbar — das Fragezeichen oben links; Darstellung je Gerät). */}
-      {hilfe ? <div id="kalender-hilfe" style={{ fontSize: 12, color: C.inkLeise, padding: '6px 10px', borderTop: '1px solid rgba(255,255,255,.05)', fontFamily: SCHRIFT.text, lineHeight: 1.45 }}>{RASTER_HILFE}</div> : <div id="kalender-hilfe" hidden />}
+      {hilfe ? <div id="kalender-hilfe" style={{ fontSize: 12, color: C.inkLeise, padding: '6px 10px', borderTop: `1px solid ${hauch(.05)}`, fontFamily: SCHRIFT.text, lineHeight: 1.45 }}>{RASTER_HILFE}</div> : <div id="kalender-hilfe" hidden />}
     </div>
   );
 }

@@ -17,6 +17,7 @@
 // den aktuellen Knoten glüht, der Nein-Pfad im Ton der Erinnerung. Der Zustand je Pfeil kommt aus den Knoten davor/danach (lib/reise/flow.ts `pfeilZustand`);
 // die ruhige Linie (`.ff-fluss-pfeil-linie`) bleibt für Druck und den ersten Moment, solange der Faden läuft, blendet CSS sie aus.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { Check, Mail, CalendarClock, BellRing, AlertCircle, ChevronDown, ArrowRight, RotateCcw } from 'lucide-react';
 import { FARBE as C, TYP, MIKRO, TIEF, RAND, ECKE, SCHRIFT, FLAECHE_STIL, LEUCHT } from '@/lib/make-one/design';
@@ -87,7 +88,7 @@ export function KnotenKnopf<K extends K0<K>>({ k, gewaehlt, onWahl, griff, edito
     // Abstimmungspunkt: die Raute, daneben die Frage — „vermerkt?“.
     return (
       <button type="button" className="fassbar ff-fluss-knoten" aria-label={knotenLabel(k, !editor)} aria-pressed={gewaehlt} onClick={() => onWahl(k)} {...griff}
-        style={{ ...basis, padding: '6px 10px', background: gewaehlt ? 'rgba(255,255,255,.04)' : 'none', border: `1px solid ${gewaehlt ? C.ink : hier ? TIEF.rand(JETZT) : 'transparent'}`, borderRadius: ECKE.eingabe }}>
+        style={{ ...basis, padding: '6px 10px', background: gewaehlt ? hauch(.04) : 'none', border: `1px solid ${gewaehlt ? C.ink : hier ? TIEF.rand(JETZT) : 'transparent'}`, borderRadius: ECKE.eingabe }}>
         {marke}
         <span style={{ display: 'flex', gap: 14, alignItems: 'center', minWidth: 0 }}>
           <span aria-hidden style={{ width: 34, height: 34, display: 'grid', placeItems: 'center', flex: '0 0 auto' }}>

@@ -7,6 +7,7 @@
 // „Abgebrochen“ als eigene Spalte (nur mit Karten oder auf Wunsch), Priorität/überfällig auch als Zeichen (#88), Ablegen auf
 // „Erledigt“ fragt bei offenen Unteraufgaben (#66) und bietet „Rückgängig“ (#87). Gruppieren einmal je Render (#84).
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useMemo, useState, type Dispatch } from 'react';
 import { MessageSquare, ListChecks } from 'lucide-react';
 import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
@@ -56,7 +57,7 @@ export function StatusBoard({ state, dispatch, spaceId, aufgaben, personen, heut
           const karten = (jeStatus.get(s.id) ?? []).slice().sort((a, b) => (a.dueDate ?? '9').localeCompare(b.dueDate ?? '9'));
           return (
             <section key={s.id} aria-label={`${s.label} (${karten.length})`} onDragOver={e => { e.preventDefault(); setUeber(s.id); }} onDragLeave={() => setUeber(u => (u === s.id ? null : u))} onDrop={() => ablegen(s.id)}
-              style={{ scrollSnapAlign: 'start', background: ueber === s.id ? 'rgba(255,255,255,.05)' : 'rgba(255,255,255,.02)', borderRadius: 14, padding: 10, minHeight: 220, transition: 'background .15s ease', border: `1px solid ${ueber === s.id ? `${s.farbe}66` : 'rgba(255,255,255,.04)'}` }}>
+              style={{ scrollSnapAlign: 'start', background: ueber === s.id ? hauch(.05) : hauch(.02), borderRadius: 14, padding: 10, minHeight: 220, transition: 'background .15s ease', border: `1px solid ${ueber === s.id ? `${s.farbe}66` : hauch(.04)}` }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '2px 4px 10px', fontSize: 12, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase', color: C.inkDim, fontFamily: SCHRIFT.text }}>
                 <Punkt farbe={s.farbe} /> {s.label}<span style={{ marginLeft: 'auto', color: C.inkLeise, fontWeight: 600 }}>{karten.length}</span>
               </div>
@@ -66,7 +67,7 @@ export function StatusBoard({ state, dispatch, spaceId, aufgaben, personen, heut
                   const st = statusVon(t, eigene);
                   return (
                     <div key={t.id} role="group" aria-label={t.title} draggable onDragStart={() => setZieht(t.id)} onDragEnd={() => { setZieht(null); setUeber(null); }}
-                      style={{ background: offenId === t.id ? 'rgba(255,255,255,.08)' : C.flaeche, borderRadius: 12, padding: '8px 10px 8px 12px', cursor: 'grab', border: `1px solid ${offenId === t.id ? `${C.aktiv}55` : 'rgba(255,255,255,.05)'}`, opacity: zieht === t.id ? 0.5 : 1 }}>
+                      style={{ background: offenId === t.id ? hauch(.08) : C.flaeche, borderRadius: 12, padding: '8px 10px 8px 12px', cursor: 'grab', border: `1px solid ${offenId === t.id ? `${C.aktiv}55` : hauch(.05)}`, opacity: zieht === t.id ? 0.5 : 1 }}>
                       <button id={`oeffnen-${t.id}`} onClick={() => onOeffnen(t.id)} aria-expanded={offenId === t.id} className="fassbar"
                         style={{ display: 'flex', gap: 8, alignItems: 'flex-start', width: '100%', textAlign: 'left', background: 'none', border: 'none', padding: '4px 0', minHeight: 36, cursor: 'pointer', fontFamily: SCHRIFT.text }}>
                         <span style={{ marginTop: 6 }}><Punkt farbe={prioFarbe(t.priority)} groesse={7} /></span>

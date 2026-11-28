@@ -6,6 +6,7 @@
 // kommt. Umbenennen, ergänzen, entfernen, auf die Vorgabe zurück. Die Liste kommt NUR für den gewählten Bereich vom Server
 // (lib/fokus/steuerung-server.ts) — hier wird nichts ausgeblendet. Schreiben über useSteuerung (Stand/409).
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useEffect, useState } from 'react';
 import { ChevronDown, ChevronUp, Plus, Settings2, X } from 'lucide-react';
 import { FARBE as C, TYP, SCHRIFT, LEUCHT } from '@/lib/make-one/design';
@@ -80,7 +81,7 @@ export function Prioritaeten({ s, themenSetzen, vorgabe, i = 0 }: {
             const farbe = themaFarbe(idx);
             const auf = offen === t.id;
             return (
-              <li key={t.id} className="fokus-prio-zeile" style={{ padding: '10px 4px', borderBottom: '1px solid rgba(255,255,255,.05)' }}>
+              <li key={t.id} className="fokus-prio-zeile" style={{ padding: '10px 4px', borderBottom: `1px solid ${hauch(.05)}` }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
                   <span aria-hidden style={{ fontFamily: SCHRIFT.display, fontSize: TYP.zahl, fontWeight: 700, color: farbe, width: 28, textAlign: 'center', fontVariantNumeric: 'tabular-nums' }}>{idx + 1}</span>
                   <input value={t.label} readOnly={lesend} aria-label={`Name von Thema ${idx + 1}`} maxLength={LABEL_MAX}

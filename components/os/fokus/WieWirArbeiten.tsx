@@ -9,6 +9,7 @@
 // Die Lage stellt die Themen-Reihenfolge der Aufgaben (`ordnung`) und die Regler um; den früheren Fokus-Regler setzen seit 10.10. die
 // Prioritäten (sonst überschriebe die Lage sie).
 
+import { hauch } from '@/lib/make-one/hauch';
 import Link from 'next/link';
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { useNachspeichern } from '@/lib/make-one/nachspeichern';
@@ -30,12 +31,12 @@ import { neueKennung } from '@/lib/kennung';
 import { suchPasst } from '@/lib/text/such-norm';
 import { usePersonen } from '../aufgaben/hilfe';
 
-const HAAR = 'rgba(255,255,255,.06)';
+const HAAR = hauch(.06);
 /** Beschriftung einer Zeile im Filter-Editor — GROSSBUCHSTABEN, leise. */
 const MIKRO: CSSProperties = { fontSize: TYP.mikro, fontWeight: 600, letterSpacing: '.1em', textTransform: 'uppercase', color: C.inkLeise };
-const wahl: CSSProperties = { background: 'rgba(255,255,255,.05)', border: 'none', borderRadius: 8, color: C.inkDim, fontFamily: SCHRIFT.text, fontSize: TYP.bedien, padding: '7px 10px', colorScheme: 'dark', outline: 'none', cursor: 'pointer' };
+const wahl: CSSProperties = { background: hauch(.05), border: 'none', borderRadius: 8, color: C.inkDim, fontFamily: SCHRIFT.text, fontSize: TYP.bedien, padding: '7px 10px', colorScheme: 'dark', outline: 'none', cursor: 'pointer' };
 /** Kleiner, rahmenloser Knopf für ▲ ▼ ↺ ✕. */
-const klein = (aus = false): CSSProperties => ({ width: 40, height: 40, borderRadius: 12, border: 'none', cursor: aus ? 'default' : 'pointer', background: 'rgba(255,255,255,.06)', color: aus ? C.linie : C.inkDim, fontSize: TYP.bedien, display: 'grid', placeItems: 'center', padding: 0, flex: '0 0 auto', opacity: aus ? .5 : 1 });
+const klein = (aus = false): CSSProperties => ({ width: 40, height: 40, borderRadius: 12, border: 'none', cursor: aus ? 'default' : 'pointer', background: hauch(.06), color: aus ? C.linie : C.inkDim, fontSize: TYP.bedien, display: 'grid', placeItems: 'center', padding: 0, flex: '0 0 auto', opacity: aus ? .5 : 1 });
 const loeschen: CSSProperties = { background: 'transparent', border: 'none', color: C.inkLeise, cursor: 'pointer', fontSize: TYP.bedien, padding: '2px 4px', flex: '0 0 auto' };
 const verweis: CSSProperties = { fontSize: TYP.bedien, color: C.inkLeise, textDecoration: 'none' };
 
@@ -293,7 +294,7 @@ export function WieWirArbeiten({ i: start = 0 }: { i?: number }) {
             return (
               <button key={m.id} onClick={() => lageWechseln(m.id)} className="fassbar" style={{
                 textAlign: 'left', padding: '12px 14px', borderRadius: 14, cursor: 'pointer', border: 'none', fontFamily: SCHRIFT.text,
-                background: an ? `${m.farbe}1f` : 'rgba(255,255,255,.04)', boxShadow: an ? `inset 0 0 0 1px ${m.farbe}66, 0 0 24px -8px ${m.farbe}40` : undefined, transition: 'background .2s ease, box-shadow .2s ease',
+                background: an ? `${m.farbe}1f` : hauch(.04), boxShadow: an ? `inset 0 0 0 1px ${m.farbe}66, 0 0 24px -8px ${m.farbe}40` : undefined, transition: 'background .2s ease, box-shadow .2s ease',
               }}>
                 <div style={{ fontSize: TYP.body, fontWeight: 700, color: an ? m.farbe : C.ink, marginBottom: 3 }}>{m.label}</div>
                 <div style={{ fontSize: TYP.bedien, color: C.inkLeise, lineHeight: 1.45 }}>{m.satz}</div>
@@ -393,7 +394,7 @@ export function WieWirArbeiten({ i: start = 0 }: { i?: number }) {
               ...(f.stichworte ?? []).map(x => STICHWORTE.find(s => s.id === x)?.label ?? eigeneSw.find(s => s.id === x)?.label ?? x),
             ].filter(Boolean);
             return (
-              <div key={f.id} style={{ background: auf ? 'rgba(255,255,255,.05)' : 'rgba(255,255,255,.03)', borderRadius: 14, padding: '10px 14px', transition: 'background .2s ease' }}>
+              <div key={f.id} style={{ background: auf ? hauch(.05) : hauch(.03), borderRadius: 14, padding: '10px 14px', transition: 'background .2s ease' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
                   <input value={f.name} onChange={e => patch(f.id, { name: e.target.value })} aria-label="Filtername"
                     style={{ background: 'transparent', border: 'none', outline: 'none', color: C.ink, fontFamily: SCHRIFT.text, fontSize: TYP.body, fontWeight: 600, flex: '1 1 140px', minWidth: 0 }} />

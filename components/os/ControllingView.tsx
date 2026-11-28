@@ -8,6 +8,7 @@
 // 24.09.: auf das lebendige Muster umgezogen (Karten, Leuchtfarben, Ring).
 // 08.10. (Aufräumen Etappe 2): keine eigene Seite mehr — Finanzen › Business › Überblick › „Controlling & Ziele“ (/os/controlling leitet weiter).
 
+import { hauch } from '@/lib/make-one/hauch';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
@@ -271,7 +272,7 @@ export function ControllingView() {
             <Wochenbalken wochen={v.wochen} hoehe={90} />
 
             {/* Kontostände werden an EINER Stelle gepflegt (Liquidität) — hier nur Anzeige + Weg dorthin (26.09.). */}
-            <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'flex-end', marginTop: 16, paddingTop: 12, borderTop: '1px solid rgba(255,255,255,.06)' }}>
+            <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'flex-end', marginTop: 16, paddingTop: 12, borderTop: `1px solid ${hauch(.06)}` }}>
               {/* Nur die Business-Konten (17.10., Abnahme 3 · C3): die Selbstständigkeit gehört zu Privat (`businessFirmen` → `bereichVonFirma`). */}
               {businessFirmen(firmen ?? fplan.firmen).map(f => (
                 <Feld key={f.id} label={<>{f.name}{f.stand ? ` · ${datum(f.stand)}` : ''}</>}>
@@ -335,7 +336,7 @@ export function ControllingView() {
             const aktuell = i === m.aktMonatIdx;
             return (
               <div key={i} title={`${MONTHS_DE[i]}: ${eur(r.umsatz)}`} style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', height: '100%' }}>
-                <div className="balken-auf" style={{ ['--i' as string]: i, width: '100%', height: `${(r.umsatz / maxBar) * 100}%`, minHeight: 3, background: r.umsatz > 0 ? (trifft ? LEUCHT.gut : LEUCHT.business) : 'rgba(255,255,255,.08)', borderRadius: 3, opacity: r.umsatz > 0 ? (aktuell ? 1 : .6) : 1, boxShadow: aktuell && r.umsatz > 0 ? `0 0 10px ${trifft ? LEUCHT.gut : LEUCHT.business}33` : undefined }} />
+                <div className="balken-auf" style={{ ['--i' as string]: i, width: '100%', height: `${(r.umsatz / maxBar) * 100}%`, minHeight: 3, background: r.umsatz > 0 ? (trifft ? LEUCHT.gut : LEUCHT.business) : hauch(.08), borderRadius: 3, opacity: r.umsatz > 0 ? (aktuell ? 1 : .6) : 1, boxShadow: aktuell && r.umsatz > 0 ? `0 0 10px ${trifft ? LEUCHT.gut : LEUCHT.business}33` : undefined }} />
               </div>
             );
           })}
@@ -381,7 +382,7 @@ export function ControllingView() {
             </div>
 
             {/* Was die Einstellung gerade bewirkt — sofort, in echten Zahlen */}
-            <div style={{ marginTop: 14, padding: '10px 13px', background: 'rgba(255,255,255,.04)', borderRadius: 12, fontSize: TYP.bedien, color: C.inkDim, lineHeight: 1.6 }}>
+            <div style={{ marginTop: 14, padding: '10px 13px', background: hauch(.04), borderRadius: 12, fontSize: TYP.bedien, color: C.inkDim, lineHeight: 1.6 }}>
               {m.aktiveMonate > 0 ? (
                 <>
                   <b style={{ color: C.ink }}>{m.aktiveMonate} {m.aktiveMonate === 1 ? 'Monat' : 'Monate'} aktiv</b> seit {MONTHS_DE[startMonat]} ·
@@ -409,10 +410,10 @@ export function ControllingView() {
             {s.months.map((r, i) => {
               const vorNull = !!nullpunkt && `${s.jahr}-${String(i + 1).padStart(2, '0')}` < nullpunkt;
               return (
-              <div key={i} style={{ background: 'rgba(255,255,255,.04)', borderRadius: 12, padding: '8px 10px', opacity: vorNull ? 0.55 : 1 }} title={vorNull ? 'Vor dem 0-Punkt — gespeichert, zählt aber nicht mehr (Finanzen › Business › 0-Punkt).' : undefined}>
+              <div key={i} style={{ background: hauch(.04), borderRadius: 12, padding: '8px 10px', opacity: vorNull ? 0.55 : 1 }} title={vorNull ? 'Vor dem 0-Punkt — gespeichert, zählt aber nicht mehr (Finanzen › Business › 0-Punkt).' : undefined}>
                 <div style={{ ...mikro, color: i === m.aktMonatIdx ? LEUCHT.gut : C.inkLeise, marginBottom: 4 }}>{MONTHS_DE[i]}{vorNull ? ' · vor dem 0-Punkt' : ''}</div>
                 <input value={r.umsatz || ''} placeholder="Umsatz" aria-label={`Umsatz ${MONTHS_DE[i]}`} onChange={e => setMonth(i, 'umsatz', e.target.value)} inputMode="numeric" disabled={vorNull}
-                  style={{ width: '100%', background: 'transparent', border: 'none', borderBottom: '1px solid rgba(255,255,255,.06)', color: C.ink, fontFamily: SCHRIFT.display, fontWeight: 700, fontVariantNumeric: 'tabular-nums', fontSize: TYP.bedien, padding: '4px 0', outline: 'none' }} />
+                  style={{ width: '100%', background: 'transparent', border: 'none', borderBottom: `1px solid ${hauch(.06)}`, color: C.ink, fontFamily: SCHRIFT.display, fontWeight: 700, fontVariantNumeric: 'tabular-nums', fontSize: TYP.bedien, padding: '4px 0', outline: 'none' }} />
                 <input value={r.kosten || ''} placeholder="Kosten" aria-label={`Kosten ${MONTHS_DE[i]}`} onChange={e => setMonth(i, 'kosten', e.target.value)} inputMode="numeric" disabled={vorNull}
                   style={{ width: '100%', background: 'transparent', border: 'none', color: C.inkDim, fontFamily: SCHRIFT.display, fontWeight: 600, fontVariantNumeric: 'tabular-nums', fontSize: TYP.bedien, padding: '4px 0', outline: 'none', marginTop: 2 }} />
               </div>

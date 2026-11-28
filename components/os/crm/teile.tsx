@@ -7,6 +7,7 @@
 // Programm des Nutzers. Die Notizvorlage hält auf Wunsch das ausdrückliche Ja
 // zur Mail als Einwilligung mit Wortlaut fest.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useEffect, useState, type ReactNode } from 'react';
 import { FARBE as C, TYP } from '@/lib/make-one/design';
 import { Knopf, feld, LEUCHT, Eigenschaft, Pillen, MehrfachPillen, Schalter } from '../ui';
@@ -72,7 +73,7 @@ export function Verlauf({ liste, name, max = 50, heute, termine }: { liste: Akti
   return (
     <div style={{ display: 'grid', gap: 0 }}>
       {l.map((a, i) => (
-        <div key={i} style={{ display: 'grid', gridTemplateColumns: '78px 1fr', gap: 12, padding: '9px 0', borderBottom: '1px solid rgba(255,255,255,.05)' }}>
+        <div key={i} style={{ display: 'grid', gridTemplateColumns: '78px 1fr', gap: 12, padding: '9px 0', borderBottom: `1px solid ${hauch(.05)}` }}>
           <div style={{ fontSize: TYP.bedien, color: C.inkLeise, fontVariantNumeric: 'tabular-nums' }}>{datum(a.wann ?? a.am, heute)}</div>
           <div style={{ minWidth: 0 }}>
             <div style={{ fontSize: TYP.bedien, color: C.ink }}>
@@ -125,7 +126,7 @@ export function NotizFormular({ heute, ergebnis, onFertig, onAbbruch, knopf = 'S
     ...(einwilligung && ja && wortlaut.trim() ? { einwilligung: { kanal: 'mail' as const, nachweis: wortlaut.trim() } } : {}),
   });
   return (
-    <div style={{ display: 'grid', gap: 8, padding: 12, borderRadius: 12, background: 'rgba(255,255,255,.03)' }}>
+    <div style={{ display: 'grid', gap: 8, padding: 12, borderRadius: 12, background: hauch(.03) }}>
       {NOTIZ_FELDER.filter(f => f.id !== 'naechster').map((f, i) => (
         <textarea key={f.id} rows={f.id === 'erkenntnisse' || f.id === 'bedarf' ? 2 : 1} placeholder={f.label} aria-label={f.label} value={n[f.id] ?? ''} autoFocus={autoFokus && i === 0}
           onChange={e => setN({ ...n, [f.id]: e.target.value })} style={{ ...feld, resize: 'vertical', fontSize: TYP.bedien, padding: '9px 12px' }} />
@@ -135,7 +136,7 @@ export function NotizFormular({ heute, ergebnis, onFertig, onAbbruch, knopf = 'S
         <input type="date" value={wann} aria-label="bis wann" onChange={e => setWann(e.target.value)} style={{ ...feld, width: 'auto', fontSize: TYP.bedien, padding: '9px 12px' }} />
       </div>
       {einwilligung && (
-        <div style={{ display: 'grid', gap: 6, padding: '8px 10px', borderRadius: 10, background: ja ? `${LEUCHT.gut}10` : 'transparent', border: `1px solid ${ja ? `${LEUCHT.gut}44` : 'rgba(255,255,255,.06)'}` }}>
+        <div style={{ display: 'grid', gap: 6, padding: '8px 10px', borderRadius: 10, background: ja ? `${LEUCHT.gut}10` : 'transparent', border: `1px solid ${ja ? `${LEUCHT.gut}44` : hauch(.06)}` }}>
           <Schalter erklaerung="crm.einwilligungMail" an={ja} onChange={setJa} farbe={LEUCHT.gut}><b style={{ color: C.ink }}>Einwilligung für Mail erhalten</b></Schalter>
           {ja && <input value={wortlaut} aria-label="Wortlaut der Einwilligung" placeholder="Wortlaut: Frage und Antwort" onChange={e => setWortlaut(e.target.value)} style={{ ...feld, fontSize: TYP.bedien, padding: '9px 12px' }} />}
           <span style={{ fontSize: TYP.bedien, color: C.inkLeise, lineHeight: 1.45 }}>Eine Visitenkarte ist keine Einwilligung — nur ein ausdrückliches Ja mit Wortlaut.</span>

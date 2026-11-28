@@ -9,6 +9,7 @@
 // Instanz merkt vom Bauen nichts; heikel ist nur das Ausrollen eines Updates.
 // 24.09.: auf das lebendige Muster umgezogen.
 
+import { hauch } from '@/lib/make-one/hauch';
 import Link from 'next/link';
 import { useEffect, useState, type CSSProperties } from 'react';
 import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
@@ -19,7 +20,7 @@ import { Seite, Karte, Ueberschrift, Liste, Zeile, Leer, Chip, Knopf, Punkt, fel
 const ZONENFARBE: Record<string, string> = { gruen: LEUCHT.gut, gelb: LEUCHT.achtung, rot: LEUCHT.kritisch };
 const linkKnopf: CSSProperties = {
   fontFamily: SCHRIFT.text, fontSize: TYP.bedien, fontWeight: 700, padding: '9px 15px', borderRadius: 11, whiteSpace: 'nowrap',
-  background: 'rgba(255,255,255,.06)', color: C.ink, textDecoration: 'none',
+  background: hauch(.06), color: C.ink, textDecoration: 'none',
 };
 const absatz: CSSProperties = { fontSize: TYP.body, color: C.inkDim, lineHeight: 1.7, margin: 0 };
 const punkt: CSSProperties = { fontSize: TYP.body, color: C.inkDim, lineHeight: 1.7 };

@@ -5,6 +5,7 @@
 // Archiv (Aufgaben › Archiv › Neu angefangen — dort ganz oder einzeln zurückholen). Server: /api/neustart.
 // Die Lauf-Kennung entsteht beim Öffnen — wer nach einem Netzfehler erneut drückt, setzt denselben Lauf fort.
 
+import { hauch } from '@/lib/make-one/hauch';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
@@ -101,7 +102,7 @@ export function NeuAnfangenFenster({ onZu }: { onZu: () => void }) {
               <div style={mikro}>Wird archiviert</div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 8 }}>
                 {[['Ziele', v.ziele], ['Meilensteine', v.meilensteine], ['Projekte', v.projekte], ['Aufgaben', v.aufgaben]].map(([l, n]) => (
-                  <div key={l as string} style={{ padding: '10px 12px', borderRadius: 12, background: 'rgba(255,255,255,.04)', border: '1px solid rgba(255,255,255,.06)' }}>
+                  <div key={l as string} style={{ padding: '10px 12px', borderRadius: 12, background: hauch(.04), border: `1px solid ${hauch(.06)}` }}>
                     <div style={mikro}>{l}</div>
                     <div style={{ fontFamily: SCHRIFT.display, fontSize: TYP.zahl, fontWeight: 700, color: C.ink, fontVariantNumeric: 'tabular-nums' }}>{n as number}</div>
                   </div>

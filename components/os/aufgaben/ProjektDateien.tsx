@@ -6,6 +6,7 @@
 // Privat und Business bleiben getrennt: `space` geht als Bereich mit, der Server prüft ihn gegen den Space.
 // Dateien einer Aufgabe schreiben ihren Verlauf („Datei hinzugefügt/entfernt“) — danach lädt der Aufgaben-Stand neu.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type DragEvent } from 'react';
 import { Download, Eye, File as DateiIcon, FileImage, FileSpreadsheet, FileText, Paperclip, Pencil, Presentation, Trash2, Upload } from 'lucide-react';
 import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
@@ -20,7 +21,7 @@ const ENDUNGEN = new Set<string>(Object.values(AUFGABEN_TYPEN).flat());
 const ICON: Record<TypGruppe, typeof DateiIcon> = { pdf: FileText, bild: FileImage, word: FileText, excel: FileSpreadsheet, praesentation: Presentation, tabelle: FileSpreadsheet, text: DateiIcon };
 const mikro: CSSProperties = { fontFamily: SCHRIFT.text, fontSize: TYP.mikro, fontWeight: 600, letterSpacing: '.1em', textTransform: 'uppercase', color: C.inkLeise };
 const leise: CSSProperties = { background: 'none', border: 'none', padding: 4, cursor: 'pointer', color: C.inkDim, display: 'inline-flex', alignItems: 'center', borderRadius: 8 };
-const eingabe: CSSProperties = { background: 'rgba(255,255,255,.05)', border: '1px solid rgba(255,255,255,.1)', borderRadius: 8, color: C.ink, fontFamily: SCHRIFT.text, fontSize: 13, padding: '5px 8px', minWidth: 0, flex: 1 };
+const eingabe: CSSProperties = { background: hauch(.05), border: `1px solid ${hauch(.1)}`, borderRadius: 8, color: C.ink, fontFamily: SCHRIFT.text, fontSize: 13, padding: '5px 8px', minWidth: 0, flex: 1 };
 const wann = (iso: string) => { try { return new Date(iso).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }); } catch { return iso.slice(0, 10); } };
 const person = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : '');
 const endungVon = (n: string) => (/\.([a-z0-9]{1,5})$/i.exec(n)?.[1] ?? '').toLowerCase();
@@ -144,11 +145,11 @@ export function ProjektDateien({ projektId, aufgabeId, listeId, space }: { proje
         onDrop={fallen}
         role="group"
         aria-label="Dateien hierher ziehen oder auswählen"
-        style={{ border: `1px dashed ${ziehen ? C.aktiv : 'rgba(255,255,255,.14)'}`, background: ziehen ? C.aktivSanft : 'rgba(255,255,255,.02)', borderRadius: 12, padding: '14px 12px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, flexWrap: 'wrap', transition: 'background .15s ease, border-color .15s ease' }}
+        style={{ border: `1px dashed ${ziehen ? C.aktiv : hauch(.14)}`, background: ziehen ? C.aktivSanft : hauch(.02), borderRadius: 12, padding: '14px 12px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, flexWrap: 'wrap', transition: 'background .15s ease, border-color .15s ease' }}
       >
         <span style={{ fontFamily: SCHRIFT.text, fontSize: 13, color: C.inkDim }}>{laeuft ? `Lade hoch … (${laeuft})` : 'Dateien hierher ziehen oder'}</span>
         <button type="button" className="fassbar" onClick={() => waehler.current?.click()} disabled={laeuft > 0}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontFamily: SCHRIFT.text, fontSize: TYP.bedien, fontWeight: 700, padding: '7px 12px', borderRadius: 10, border: '1px solid rgba(255,255,255,.12)', background: 'rgba(255,255,255,.05)', color: C.ink, cursor: laeuft ? 'progress' : 'pointer' }}>
+          style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontFamily: SCHRIFT.text, fontSize: TYP.bedien, fontWeight: 700, padding: '7px 12px', borderRadius: 10, border: `1px solid ${hauch(.12)}`, background: hauch(.05), color: C.ink, cursor: laeuft ? 'progress' : 'pointer' }}>
           <Upload size={14} aria-hidden /> Auswählen
         </button>
         <input ref={waehler} type="file" multiple accept={AUFGABEN_ANNEHMEN} hidden onChange={ev => { if (ev.target.files) void hochladen(ev.target.files); ev.target.value = ''; }} />
@@ -171,7 +172,7 @@ export function ProjektDateien({ projektId, aufgabeId, listeId, space }: { proje
             const vorschau = vorschauArt(e.datei.typ);
             const inBearbeitung = bearbeiten?.id === e.id;
             return (
-              <li key={e.id} style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '8px 10px', borderRadius: 10, background: 'rgba(255,255,255,.03)', border: `1px solid ${C.linieWeich}` }}>
+              <li key={e.id} style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '8px 10px', borderRadius: 10, background: hauch(.03), border: `1px solid ${C.linieWeich}` }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
                   <Icon size={18} color={C.inkDim} aria-label={TYP_LABEL[g]} />
                   <div style={{ flex: 1, minWidth: 0 }}>

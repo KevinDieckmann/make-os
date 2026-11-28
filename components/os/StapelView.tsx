@@ -18,6 +18,7 @@
 // Business-Vorschlag und umgekehrt). Unklare stehen in beiden Sichten OBEN unter „Bereich wählen“. Jeder Vorschlag trägt sein Bereichs-Etikett;
 // „Bereich wählen“ setzt ihn vor der Freigabe (mit Stand, 409 bei veraltetem). Freigeben schickt den Stand mit.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { instanzArt } from '@/lib/instanz/art';
 import { linkInArt } from '@/lib/instanz/routen-arten';
 import Link from 'next/link';
@@ -204,7 +205,7 @@ export function StapelView() {
           {(['privat', 'business'] as const).map(x => <Knopf key={x} farbe={BEREICH_FARBE[x]} aus={busy === v.id} onClick={() => bereichWaehlen(v, x)}>{BEREICH_NAME[x]}</Knopf>)}
         </> : <><BereichEtikett v={v} /><Knopf onClick={() => entscheide(v, 'freigeben')} aus={busy === v.id || feldFehler.length > 0} titel={feldFehler.length ? `Erst „${feldFehler[0].schluessel}“ berichtigen: ${feldFehler[0].grund}` : undefined} farbe={LEUCHT.gut}>{aendern[v.id] && hatAenderung(v.eingabe, aendern[v.id]) ? 'Ändern & freigeben' : 'Freigeben'}</Knopf></>}<Knopf leise onClick={() => entscheide(v, 'ablehnen')} aus={busy === v.id}>Ablehnen</Knopf></span>} />
       {offenId === v.id && (
-        <div style={{ padding: '6px 2px 16px 2px', borderBottom: '1px solid rgba(255,255,255,.06)' }}>
+        <div style={{ padding: '6px 2px 16px 2px', borderBottom: `1px solid ${hauch(.06)}` }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '6px 14px', fontSize: TYP.bedien, color: C.inkDim }}>
             {v.vorher && <><span style={{ color: C.inkLeise }}>vorher</span><span>{v.vorher}</span></>}
             <span style={{ color: C.inkLeise }}>nachher</span><span style={{ color: C.ink, fontWeight: 600 }}>{v.nachher}</span>
@@ -406,7 +407,7 @@ function AufgabeVorschlag({ v }: { v: Vorschlag }) {
   const unter = Array.isArray(e.unteraufgaben) ? e.unteraufgaben.filter((x): x is string => typeof x === 'string') : [];
   return (
     <div style={{ marginTop: 12, display: 'grid', gap: 8, fontSize: TYP.bedien, color: C.inkDim }}>
-      {entwurf && <div style={{ whiteSpace: 'pre-wrap', background: 'rgba(255,255,255,.03)', border: '1px solid rgba(255,255,255,.06)', borderRadius: 10, padding: '10px 12px', maxHeight: 240, overflowY: 'auto', lineHeight: 1.5 }}>{entwurf}</div>}
+      {entwurf && <div style={{ whiteSpace: 'pre-wrap', background: hauch(.03), border: `1px solid ${hauch(.06)}`, borderRadius: 10, padding: '10px 12px', maxHeight: 240, overflowY: 'auto', lineHeight: 1.5 }}>{entwurf}</div>}
       {unter.length > 0 && <ul style={{ margin: 0, paddingLeft: 18 }}>{unter.map(u => <li key={u}>{u}</li>)}</ul>}
       <Link href={WEG.aufgabe(v.bezug!.id)} style={{ fontSize: TYP.bedien, color: C.aktiv, textDecoration: 'none' }}>Aufgabe öffnen ›</Link>
     </div>

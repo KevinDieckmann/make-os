@@ -7,6 +7,7 @@
 // Auswahl-Wert, der umbenannt wird (gleiche Stelle in der Liste), wandert serverseitig an allen Aufgaben mit; entfernte
 // Werte bleiben an den Aufgaben stehen (der Schreibweg prüft nur neu gesetzte Werte).
 
+import { hauch } from '@/lib/make-one/hauch';
 import Link from 'next/link';
 import { useEffect, useState, type CSSProperties, type Dispatch } from 'react';
 import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
@@ -57,7 +58,7 @@ export function FelderVerwalten({ projekt, dispatch, aufgaben }: { projekt: Proj
     <div style={{ display: 'grid', gap: 10 }}>
       {!felder.length && <div style={{ fontSize: TYP.bedien, color: C.inkLeise }}>Noch keine eigenen Felder. Beispiele: Budget (Betrag), Kanal (Auswahl), Ansprechpartner (Person), Link zum Entwurf.</div>}
       {felder.map((f, i) => (
-        <div key={f.id} style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', padding: '8px 0', borderBottom: '1px solid rgba(255,255,255,.05)' }}>
+        <div key={f.id} style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', padding: '8px 0', borderBottom: `1px solid ${hauch(.05)}` }}>
           <input defaultValue={f.name} aria-label="Feldname" onBlur={e => { const v = e.target.value.trim().slice(0, 60); if (v && v !== f.name) setze(felder.map(x => (x.id === f.id ? { ...x, name: v } : x))); }} style={{ ...klein, width: 200, flex: '1 1 160px' }} />
           <span style={{ fontSize: TYP.bedien, color: C.inkDim }}>{FELD_TYP_LABEL[f.typ]}</span>
           {f.typ === 'auswahl' && <input defaultValue={(f.optionen ?? []).join(', ')} aria-label="Auswahl-Werte" placeholder="Werte, mit Komma getrennt"
@@ -65,7 +66,7 @@ export function FelderVerwalten({ projekt, dispatch, aufgaben }: { projekt: Proj
             style={{ ...klein, flex: '2 1 200px', width: 'auto' }} />}
           <span style={{ fontSize: TYP.bedien, color: C.inkLeise }}>{genutzt(f.id) ? `an ${genutzt(f.id)} Aufgabe${genutzt(f.id) === 1 ? '' : 'n'}` : ''}</span>
           <span style={{ marginLeft: 'auto', display: 'inline-flex', gap: 4 }}>
-            <button disabled={i === 0} onClick={() => { const n = [...felder]; [n[i - 1], n[i]] = [n[i], n[i - 1]]; setze(n); }} aria-label="nach oben" className="fassbar" style={{ background: 'none', border: 'none', color: i ? C.inkDim : 'rgba(255,255,255,.15)', cursor: i ? 'pointer' : 'default' }}>↑</button>
+            <button disabled={i === 0} onClick={() => { const n = [...felder]; [n[i - 1], n[i]] = [n[i], n[i - 1]]; setze(n); }} aria-label="nach oben" className="fassbar" style={{ background: 'none', border: 'none', color: i ? C.inkDim : hauch(.15), cursor: i ? 'pointer' : 'default' }}>↑</button>
             <button onClick={async () => { if (await bestaetigen({ titel: `Feld „${f.name}“ entfernen?`, text: 'Die Werte an den Aufgaben bleiben gespeichert, werden aber nicht mehr gezeigt.', ja: 'Entfernen', gefahr: true })) setze(felder.filter(x => x.id !== f.id)); }} className="fassbar" style={{ background: 'none', border: 'none', color: C.inkLeise, cursor: 'pointer', fontFamily: SCHRIFT.text, fontSize: TYP.bedien }}>Entfernen</button>
           </span>
         </div>

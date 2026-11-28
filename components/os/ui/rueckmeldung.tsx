@@ -4,6 +4,7 @@
 // Hinweise sind Karten NACH BEDEUTUNG (gut · achtung · kritisch · info), in ganzen Sätzen. Ein leerer Zustand ist nie nur grauer Text:
 // Symbol, ein Satz, ein Weg weiter (Leerzustand) — oder, wo eine Zeile reicht, `Leer` in derselben Sprache.
 
+import { hauch } from '@/lib/make-one/hauch';
 import type { ReactNode } from 'react';
 import { AlertOctagon, AlertTriangle, CheckCircle2, Check, Info } from 'lucide-react';
 import { FARBE as C, TYP, TIEF, SCHRIFT, BEDEUTUNG_FARBE, RAND, type Bedeutung } from '@/lib/make-one/design';
@@ -23,7 +24,7 @@ export function Hinweis({ art, farbe, titel, children, rolle, aktion }: { art?: 
   const f = art || !farbe || AUS_FARBE[farbe] || farbe === C.inkDim ? BEDEUTUNG_FARBE[b] : farbe;
   const neutral = b === 'neutral' && (!farbe || farbe === C.inkDim);
   return (
-    <div role={rolle ?? (b === 'kritisch' ? 'alert' : undefined)} className="ui-hinweis" style={{ border: `1px solid ${neutral ? RAND.flaeche : TIEF.rand(f)}`, background: neutral ? 'rgba(255,255,255,.03)' : TIEF.flaeche(f) }}>
+    <div role={rolle ?? (b === 'kritisch' ? 'alert' : undefined)} className="ui-hinweis" style={{ border: `1px solid ${neutral ? RAND.flaeche : TIEF.rand(f)}`, background: neutral ? hauch(.03) : TIEF.flaeche(f) }}>
       {SYMBOL[b] && <span aria-hidden className="ui-hinweis-symbol" style={{ color: f }}>{SYMBOL[b]}</span>}
       <div style={{ minWidth: 0, flex: 1 }}>
         {titel && <div style={{ fontWeight: 700, marginBottom: children ? 2 : 0 }}>{titel}</div>}
@@ -76,12 +77,12 @@ export function Schritte({ punkte, nr }: { punkte: readonly string[]; nr: number
           <li key={p} aria-current={jetzt ? 'step' : undefined} style={{ display: 'flex', alignItems: 'center', gap: 8, flex: i < punkte.length - 1 ? '1 1 0' : '0 0 auto', minWidth: 0 }}>
             <span style={{ display: 'flex', alignItems: 'center', gap: 7, flex: '0 0 auto' }}>
               <span aria-hidden style={{ width: 24, height: 24, borderRadius: 12, display: 'grid', placeItems: 'center', fontSize: TYP.bedien, fontWeight: 700, fontVariantNumeric: 'tabular-nums', transition: 'background .25s ease, border-color .25s ease, color .25s ease',
-                color: jetzt ? C.aktiv : fertig ? C.grund : C.inkLeise, background: fertig ? C.aktiv : jetzt ? C.aktivSanft : 'transparent', border: `1.5px solid ${fertig || jetzt ? C.aktiv : 'rgba(255,255,255,.16)'}` }}>
+                color: jetzt ? C.aktiv : fertig ? C.grund : C.inkLeise, background: fertig ? C.aktiv : jetzt ? C.aktivSanft : 'transparent', border: `1.5px solid ${fertig || jetzt ? C.aktiv : hauch(.16)}` }}>
                 {fertig ? <Check size={14} strokeWidth={3} /> : i + 1}
               </span>
               <span style={{ fontSize: TYP.bedien, fontWeight: jetzt ? 700 : 600, color: jetzt ? C.ink : fertig ? C.inkDim : C.inkLeise, whiteSpace: 'nowrap' }}><span className="sr-only">{i + 1} · </span>{p}</span>
             </span>
-            {i < punkte.length - 1 && <span aria-hidden style={{ flex: 1, height: 2, borderRadius: 1, minWidth: 8, background: fertig ? C.aktiv : 'rgba(255,255,255,.09)', transition: 'background .3s ease' }} />}
+            {i < punkte.length - 1 && <span aria-hidden style={{ flex: 1, height: 2, borderRadius: 1, minWidth: 8, background: fertig ? C.aktiv : hauch(.09), transition: 'background .3s ease' }} />}
           </li>
         );
       })}

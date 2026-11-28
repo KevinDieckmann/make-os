@@ -12,6 +12,7 @@
 // sehen darf (Vertraulichkeitsregeln im Vault). Geschrieben wird hier nichts —
 // gepflegt wird in Obsidian, deshalb führt jede Notiz mit einem Griff dorthin.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useZurueck, nachOben } from './Verlauf';
@@ -74,7 +75,7 @@ function teile(liste: Teil[], oeffne: (ziel: string) => void): ReactNode[] {
       case 'fett': return <strong key={i} style={{ fontWeight: 700, color: C.ink }}>{t.text}</strong>;
       case 'kursiv': return <em key={i}>{t.text}</em>;
       case 'markiert': return <mark key={i} style={{ background: `${LEUCHT.achtung}33`, color: C.ink, borderRadius: 4, padding: '0 3px' }}>{t.text}</mark>;
-      case 'code': return <code key={i} style={{ fontFamily: SCHRIFT.mono, fontSize: '.88em', background: 'rgba(255,255,255,.07)', borderRadius: 6, padding: '1px 6px' }}>{t.text}</code>;
+      case 'code': return <code key={i} style={{ fontFamily: SCHRIFT.mono, fontSize: '.88em', background: hauch(.07), borderRadius: 6, padding: '1px 6px' }}>{t.text}</code>;
       case 'wiki':
         if (t.einbettung) return <span key={i} style={{ color: C.inkLeise }}>{`📎 ${t.text}`}</span>;
         return (
@@ -127,17 +128,17 @@ export function block(b: Block, i: number, oeffne: (ziel: string) => void, oben 
       );
     case 'tabelle':
       return (
-        <div key={i} style={{ overflowX: 'auto', margin: '4px 0 14px', border: '1px solid rgba(255,255,255,.07)', borderRadius: 12 }}>
+        <div key={i} style={{ overflowX: 'auto', margin: '4px 0 14px', border: `1px solid ${hauch(.07)}`, borderRadius: 12 }}>
           <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 13, fontVariantNumeric: 'tabular-nums' }}>
-            <thead><tr>{b.kopf.map((k, j) => <th key={j} style={{ textAlign: 'left', padding: '8px 12px', color: C.inkDim, fontWeight: 700, fontSize: TYP.bedien, borderBottom: '1px solid rgba(255,255,255,.08)', background: 'rgba(255,255,255,.03)', whiteSpace: 'nowrap' }}>{zeile(k)}</th>)}</tr></thead>
-            <tbody>{b.zeilen.map((r, j) => <tr key={j}>{b.kopf.map((_, k) => <td key={k} style={{ padding: '7px 12px', borderBottom: j < b.zeilen.length - 1 ? '1px solid rgba(255,255,255,.05)' : undefined, verticalAlign: 'top' }}>{zeile(r[k] ?? '')}</td>)}</tr>)}</tbody>
+            <thead><tr>{b.kopf.map((k, j) => <th key={j} style={{ textAlign: 'left', padding: '8px 12px', color: C.inkDim, fontWeight: 700, fontSize: TYP.bedien, borderBottom: `1px solid ${hauch(.08)}`, background: hauch(.03), whiteSpace: 'nowrap' }}>{zeile(k)}</th>)}</tr></thead>
+            <tbody>{b.zeilen.map((r, j) => <tr key={j}>{b.kopf.map((_, k) => <td key={k} style={{ padding: '7px 12px', borderBottom: j < b.zeilen.length - 1 ? `1px solid ${hauch(.05)}` : undefined, verticalAlign: 'top' }}>{zeile(r[k] ?? '')}</td>)}</tr>)}</tbody>
           </table>
         </div>
       );
     case 'zitat': {
       const f = b.callout ? (CALLOUT[b.callout] ?? LEUCHT.puls) : C.inkLeise;
       return (
-        <div key={i} style={{ margin: '0 0 14px', padding: '10px 14px', borderRadius: 12, background: b.callout ? `${f}14` : 'rgba(255,255,255,.03)', boxShadow: `inset 3px 0 0 ${f}` }}>
+        <div key={i} style={{ margin: '0 0 14px', padding: '10px 14px', borderRadius: 12, background: b.callout ? `${f}14` : hauch(.03), boxShadow: `inset 3px 0 0 ${f}` }}>
           {b.callout && <div style={{ fontSize: 12, fontWeight: 700, color: f, letterSpacing: '.05em', textTransform: 'uppercase', marginBottom: b.zeilen.length ? 4 : 0 }}>{b.titel ? zeile(b.titel) : b.callout}</div>}
           {b.zeilen.map((z, j) => <div key={j} style={{ color: C.inkDim }}>{z ? zeile(z) : <br />}</div>)}
         </div>
@@ -146,7 +147,7 @@ export function block(b: Block, i: number, oeffne: (ziel: string) => void, oben 
     case 'code':
       return <pre key={i} style={{ margin: '0 0 14px', padding: '12px 14px', borderRadius: 12, background: 'rgba(0,0,0,.35)', overflowX: 'auto', fontFamily: SCHRIFT.mono, fontSize: TYP.bedien, lineHeight: 1.55, color: C.inkDim }}>{b.text}</pre>;
     case 'linie':
-      return <hr key={i} style={{ border: 'none', borderTop: '1px solid rgba(255,255,255,.08)', margin: '16px 0' }} />;
+      return <hr key={i} style={{ border: 'none', borderTop: `1px solid ${hauch(.08)}`, margin: '16px 0' }} />;
   }
 }
 
@@ -268,7 +269,7 @@ export function WissenView() {
           </div>
         )}
         {chat.map((z, i) => z.rolle === 'ich' ? (
-          <div key={i} ref={i === chat.map(x => x.rolle).lastIndexOf('ich') ? letzteFrage : undefined} style={{ justifySelf: 'end', maxWidth: '85%', background: 'rgba(255,255,255,.08)', borderRadius: '16px 16px 4px 16px', padding: '10px 14px', fontSize: TYP.body, lineHeight: 1.5, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{z.text}</div>
+          <div key={i} ref={i === chat.map(x => x.rolle).lastIndexOf('ich') ? letzteFrage : undefined} style={{ justifySelf: 'end', maxWidth: '85%', background: hauch(.08), borderRadius: '16px 16px 4px 16px', padding: '10px 14px', fontSize: TYP.body, lineHeight: 1.5, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{z.text}</div>
         ) : (
           <div key={i} className="os-auf" style={{ maxWidth: '100%' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, fontWeight: 700, color: z.fehler ? LEUCHT.achtung : LEUCHT.agenten, letterSpacing: '.06em', textTransform: 'uppercase', marginBottom: 6 }}>
@@ -280,7 +281,7 @@ export function WissenView() {
             {!!z.quellen?.length && (
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
                 {z.quellen.map(q => (
-                  <button key={q.id} onClick={() => void oeffne(q.id)} title={q.id} className="fassbar" style={{ display: 'inline-flex', alignItems: 'center', gap: 7, maxWidth: '100%', border: `1px solid ${offen?.id === q.id ? bereichFarbe(q.bereich) : 'rgba(255,255,255,.1)'}`, background: 'rgba(255,255,255,.03)', color: C.inkDim, borderRadius: 999, padding: '5px 11px', font: 'inherit', fontSize: TYP.bedien, cursor: 'pointer' }}>
+                  <button key={q.id} onClick={() => void oeffne(q.id)} title={q.id} className="fassbar" style={{ display: 'inline-flex', alignItems: 'center', gap: 7, maxWidth: '100%', border: `1px solid ${offen?.id === q.id ? bereichFarbe(q.bereich) : hauch(.1)}`, background: hauch(.03), color: C.inkDim, borderRadius: 999, padding: '5px 11px', font: 'inherit', fontSize: TYP.bedien, cursor: 'pointer' }}>
                     <Punkt farbe={bereichFarbe(q.bereich)} groesse={7} />
                     <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{q.titel}</span>
                     {q.scope === 'privat' && <span aria-label="privat">🔒</span>}
@@ -336,8 +337,8 @@ export function WissenView() {
             return (
               <button key={e.id} onClick={() => void oeffne(e.id)} className="zeile-klick" style={{
                 display: 'block', width: '100%', textAlign: 'left', border: 'none', cursor: 'pointer', font: 'inherit', color: C.ink,
-                padding: '11px 8px', margin: '0 -8px', borderBottom: '1px solid rgba(255,255,255,.06)', borderRadius: aktiv ? 10 : 0,
-                background: aktiv ? 'rgba(255,255,255,.06)' : 'transparent', boxSizing: 'content-box',
+                padding: '11px 8px', margin: '0 -8px', borderBottom: `1px solid ${hauch(.06)}`, borderRadius: aktiv ? 10 : 0,
+                background: aktiv ? hauch(.06) : 'transparent', boxSizing: 'content-box',
               }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                   <Punkt farbe={bereichFarbe(e.bereich)} groesse={8} />
