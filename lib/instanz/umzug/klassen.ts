@@ -25,7 +25,7 @@ const ZEILEN: Zeile[] = [
   [/^(vitals|sport|journal|health-log|haut|streak|tageslauf|gesundheitszeit|erholung)(--.*)?$/, 'privat', 'persönlich (Erholung = Gesundheit, Art. 9)'],
   [/^gesundheit-/, 'privat', 'Gesundheit (Art. 9)'],
   [/^(ernaehrung|ernaehrung-vorschlag|kompass|grundlage|apple-reminders-cache|apple-contacts-cache)$/, 'privat', 'privat'],
-  [/^(whoop-verbindung|whoop-stand|familie|nordstern|privat-index|privat-score|routinen-person|icloud-verbindung|haushalt-chef)--/, 'privat', 'privat'],
+  [/^(whoop-verbindung|whoop-stand|familie|nordstern|wochen-check|monats-check|paar-chat|paar-start|maki-spiele|privat-index|privat-score|routinen-person|icloud-verbindung|haushalt-chef)--/, 'privat', 'privat'],
   [/^kalender-icloud(--.*)?$/, 'privat', 'iCloud gehört der privaten Instanz'],
   [/^haushalt-[a-z]+--/, 'privat', 'Haushaltsfinanzen'],
   [/^import-kd-finanz-/, 'privat', 'Import-Kopie der Selbstständigkeit'],
