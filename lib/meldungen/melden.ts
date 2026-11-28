@@ -36,7 +36,8 @@ export interface MeldungBezug { art: 'aufgabe' | 'buchung' | 'buchung-termin' | 
 /** `angebot` (25.10., Formulare): ein vom Vertrieb angefordertes Angebot ist verschickt bzw. wartet auf Freigabe — an die Inhaber; Telegram nur neutral. */
 /** `familie` (27.11., Paar-Funktionen): Wertschätzung, gute Nachricht, Stress-Check oder Tagesfrage der Partnerin bzw. des Partners — Titel ohne Inhalt, nur Privat. */
 /** `prozess` (21.10., Prozesse C1 „Laufen intern“): ein Prozess wartet auf eine Freigabe, braucht Hilfe (Fehler), hat Läufe zurückgehalten oder pausiert (Budget, Notbremse) — Titel ohne Inhalte, nur Business. */
-export type MeldungArt = 'zuweisung' | 'kommentar' | 'erwaehnung' | 'faellig' | 'ueberfaellig' | 'zoe' | 'buchung' | 'kalender' | 'netzwerken' | 'sicherheit' | 'vertrag' | 'postfach' | 'verbindung' | 'agenten' | 'medien' | 'gesundheit' | 'produkte' | 'prozess' | 'angebot' | 'team' | 'familie';
+/** `warteliste` (28.11., Landingpage der privaten App): neue Anfrage auf der Warteliste — an alle Inhaber, Titel ohne Namen/Adresse. */
+export type MeldungArt = 'zuweisung' | 'kommentar' | 'erwaehnung' | 'faellig' | 'ueberfaellig' | 'zoe' | 'buchung' | 'kalender' | 'netzwerken' | 'sicherheit' | 'vertrag' | 'postfach' | 'verbindung' | 'agenten' | 'medien' | 'gesundheit' | 'produkte' | 'prozess' | 'angebot' | 'team' | 'familie' | 'warteliste';
 
 export interface MeldungEingabe {
   /** Empfänger: Speichername der Person (z. B. „malin“). Nie an sich selbst melden. */

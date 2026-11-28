@@ -352,6 +352,8 @@ export async function loeschfristenLauf(jetzt = new Date(), erzwingen = false): 
     const { newsletterFristLauf } = await import('@/lib/newsletter/server');
     zaehle('newsletter-anmeldungen', await newsletterFristLauf(new Date()));
   });
+  // Warteliste der privaten Landingpage (28.11.): 12 Monate nach der letzten Änderung.
+  await schritt('warteliste', async () => { const { wartelisteFristLauf } = await import('@/lib/warteliste/server'); zaehle('warteliste', await wartelisteFristLauf(new Date())); });
 
   // 11c · WhatsApp (07.10.): Nachrichten der Business-Nummer vor der Frist (Vorgabe 7 Jahre, § 257 HGB) weg, ihre Dateien mit; Medien vor der
   //       Medien-Frist (Vorgabe 90 Tage) — die Nachricht bleibt („abgelaufen“). Ohne Spiegel: nichts.

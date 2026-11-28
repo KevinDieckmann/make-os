@@ -151,6 +151,7 @@ const ART: Record<GespeicherteArt | AbgeleiteteArt, { Icon: LucideIcon; label: s
   team: { Icon: UserPlus, label: 'Team', farbe: C.achtung },
   // 27.11. (Paar-Funktionen): Wertschätzung, gute Nachricht, Stress-Check, Tagesfrage — Titel ohne Inhalt.
   familie: { Icon: Heart, label: 'Partnerschaft', farbe: C.aktiv },
+  warteliste: { Icon: UserPlus, label: 'Warteliste', farbe: C.aktiv },
 };
 /**
  * Unternehmen › Schild (10.10.): Erinnerungen des Schilds tragen die vorhandene Art „vertrag“ (Rückweg: eine neue Art kennt die alte Glocke nicht) und

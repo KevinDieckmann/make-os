@@ -102,6 +102,7 @@ export function telegramText(m: Pick<Meldung, 'art' | 'titel'> & Partial<Pick<Me
   // Schlaf-Hilfe (09.10.): Gesundheit nie im Wortlaut auf einen Messenger.
   if (m.art === 'gesundheit') return 'Ein Gesundheits-Hinweis wartet — Details in MAKE OS';
   // Paar-Funktionen (27.11.): nie Inhalt oder Name aus der Partnerschaft auf einen Messenger.
+  if (m.art === 'warteliste') return 'Neue Anfrage auf der Warteliste — Details in MAKE OS';
   if (m.art === 'familie') return 'Etwas aus Familie & Partnerschaft wartet — Details in MAKE OS';
   // Routinen 2 (10.10.): nie der Name einer Routine auf einen Messenger (oft Gesundheit).
   if (m.art === 'routine') return 'Eine Routine steht an — Details in MAKE OS';

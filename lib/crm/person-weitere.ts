@@ -562,6 +562,8 @@ export const WEITERE_SPEICHER: readonly WeitererSpeicher[] = [
   { name: 'check-sitzungen', muster: /^check-sitzungen$/, behandlung: 'entfernen', wirkung: eintraegeRaus('sitzungen') },
   // Newsletter-Anmeldung über die Website (30.10.): Anmeldungen mit einer Adresse der Person fallen ganz weg (der Nachweis lag ohnehin an der Akte).
   { name: 'newsletter-anmeldungen', muster: /^newsletter-anmeldungen$/, behandlung: 'entfernen', wirkung: eintraegeRaus('anmeldungen') },
+  // Warteliste der privaten Landingpage (28.11.): Einträge mit einer Adresse bzw. dem Namen der Person fallen ganz weg.
+  { name: 'warteliste', muster: /^warteliste$/, behandlung: 'entfernen', wirkung: eintraegeRaus('eintraege') },
   // Website-Eingänge (02.11., Prüfung A): Eingangszeilen mit einer Adresse bzw. dem Namen der Person fallen ganz weg.
   { name: 'website-eingang', muster: /^website-eingang$/, behandlung: 'entfernen', wirkung: eintraegeRaus('eintraege') },
   // Fulfillment (10.10., FULFILLMENT_KONZEPT.md 8.1): Fall (Stakeholder-Kennung getilgt, Notiz weg), Kunde (Antworten/Puls/Unterlagen, die die

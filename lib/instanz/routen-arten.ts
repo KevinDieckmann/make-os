@@ -89,6 +89,8 @@ export const SEITEN_NUR_BUSINESS: readonly string[] = [
 /** Seiten, die nur dem Privaten dienen. `/os/unternehmen-privat` ist der Bereich „Unternehmen“ der privaten App (Etappe 4b, components/os/unternehmen-privat). */
 export const SEITEN_NUR_PRIVAT: readonly string[] = [
   '/os/gesundheit', '/os/sport', '/os/journal', '/os/ernaehrung', '/os/energie', '/os/familie', '/os/menschen', '/os/ritual', '/os/unternehmen-privat',
+  // Warteliste der Landingpage (28.11.) — die Landing gibt es nur in der privaten Instanz
+  '/os/system/warteliste',
 ];
 
 /** Adresse im Bereich „Unternehmen“ der privaten App (`?reiter=` — nicht `?r=`, das öffnet in der Rechnungs-Übersicht eine Rechnung). */

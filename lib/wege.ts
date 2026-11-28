@@ -75,6 +75,8 @@ export const WEG = {
   einrichtung: () => '/os/onboarding',
   /** Einstellungen › Bedienung (10.10.): Wischen am Handy, Menü „⋯“, Rückfrage vor dem Löschen, Dichte — je Gerät. */
   bedienung: () => '/os/system/bedienung',
+  /** Einstellungen › Warteliste (28.11., nur Inhaber, private Instanz mit Landingpage): Anfragen von `/willkommen` lesen und löschen. */
+  warteliste: () => '/os/system/warteliste',
   /** System › Datenschutz (05.10.): Verantwortlicher, Empfänger/AVV, Selbstprüfung, Verzeichnis-Export — `#abschnitt` springt hin. */
   datenschutz: (abschnitt?: 'verantwortlicher' | 'empfaenger' | 'pruefung' | 'verzeichnis' | 'pannen' | 'dokumente' | 'nachweise' | 'gesundheit' | 'ki' | 'telegram' | 'protokoll') => q('/os/datenschutz', {}, abschnitt),
   /**

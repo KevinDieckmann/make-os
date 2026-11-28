@@ -44,6 +44,7 @@ export const EINSTELLUNGEN_GRUPPEN: EinstellungsGruppe[] = [
   ] },
   { id: 'betrieb', titel: 'Betrieb', eintraege: [
     { href: '/os/hoi', label: 'Head of IT', was: 'Server, App, Sicherheit und der Blick von außen — in Ampeln', voll: true },
+    { href: '/os/system/warteliste', label: 'Warteliste', was: 'Anfragen von der Landingpage — lesen und löschen (nur Inhaber)', voll: true },
     { href: '/os/neuigkeiten', label: 'Was ist neu', was: 'was jedes Update gebracht hat — neu, besser geworden, behoben' },
     { href: '/os/bauplan', label: 'Bauplan', was: 'was als Nächstes gebaut wird — mit Planung und den Phasen (früher „Roadmap“)' },
     { href: '/os/onboarding', label: 'Onboarding', was: 'die Einrichtung: Meine Einrichtung · Gemeinsam · Instanz' },
