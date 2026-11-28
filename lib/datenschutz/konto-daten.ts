@@ -140,6 +140,7 @@ export const NICHT_PERSOENLICH: Readonly<Record<string, string>> = {
   'maki-spiele--*': 'Maki-Spiele je Haushalt (28.11.) — beim Konto-Löschen fallen Antworten/Häkchen der Person weg, „von“ wird „[gelöscht]“',
   'wochen-check--*': 'Wochen-Check je Haushalt (28.11.) — beim Konto-Löschen fallen die Einträge der Person weg',
   'paar-start--*': 'Start zu zweit je Haushalt (28.11.) — nur zwei Zeitpunkte, keine Person, kein Inhalt',
+  'monats-check--*': 'Monats-Check-up je Haushalt (28.11.) — beim Konto-Löschen fallen die Antworten der Person weg',
   'paar-chat--*': 'Chat zu zweit je Haushalt (28.11.) — im Export die eigenen Nachrichten, beim Konto-Löschen fallen die Nachrichten der Person weg',
   'finanzen-plan--*': 'Finanzplan je Haushalt (Aufbewahrungspflicht)',
   'gesellschaften--*': 'Gesellschafts-Register je Haushalt — im Export die selbst angelegten Fassungen (ohne Wortlaut), beim Löschen bleiben die Einträge, der Speichername (Fassung „von“, Absender „geändert von“) wird „[gelöscht]“',
@@ -366,6 +367,9 @@ export async function kontoExport(speicher: string, jetzt = new Date()): Promise
     // Wochen-Check (28.11.): eigene Einträge.
     const wcRoh = await loadJson<unknown>(`wochen-check--${k.haushalt}`).catch(() => null);
     if (wcRoh) { const wc = await import('@/lib/familie/wochen-check'); merke(`wochen-check--${k.haushalt}`, wc.checkVonPerson(wc.checkSaeubern(wcRoh), speicher)); }
+    // Monats-Check-up (28.11.): eigene Antworten.
+    const mcRoh = await loadJson<unknown>(`monats-check--${k.haushalt}`).catch(() => null);
+    if (mcRoh) { const mc = await import('@/lib/familie/monats-check'); merke(`monats-check--${k.haushalt}`, mc.monatsCheckVonPerson(mc.monatsCheckSaeubern(mcRoh), speicher)); }
     // Chat zu zweit (28.11.): eigene Nachrichten.
     { const cs = await import('@/lib/familie/chat-server'); const eigene = await cs.chatVonPerson(k.haushalt, speicher).catch(() => []); if (eigene.length) merke(cs.chatKopfName(k.haushalt), eigene); }
     const kapa = await loadJson<Obj>(`kapazitaet--${k.haushalt}`).catch(() => null);
@@ -828,6 +832,20 @@ export async function kontoLoeschen(speicher: string, opt: { grabstein?: boolean
         return n ? (r.check as unknown as Obj) : cur;
       });
       if (n) await protokolliere(wc, [{ liste: 'wochen', op: 'geaendert', id: 'person', felder: ['person'] }], { art: 'system' });
+      return n;
+    });
+    // Monats-Check-up (28.11.): Antworten der Person fallen weg (lib/familie/monats-check.ts `monatsCheckOhnePerson`).
+    const mcn = `monats-check--${konto.haushalt}`;
+    await nurWenn(mcn, async () => {
+      const { monatsCheckOhnePerson, monatsCheckSaeubern } = await import('@/lib/familie/monats-check');
+      let n = 0;
+      await updateJson<Obj>(mcn, cur => {
+        if (!cur) return cur as unknown as Obj;
+        const r = monatsCheckOhnePerson(monatsCheckSaeubern(cur), speicher);
+        n = r.anzahl;
+        return n ? (r.check as unknown as Obj) : cur;
+      });
+      if (n) await protokolliere(mcn, [{ liste: 'monate', op: 'geaendert', id: 'person', felder: ['person'] }], { art: 'system' });
       return n;
     });
     // Chat zu zweit (28.11.): Nachrichten der Person fallen weg (lib/familie/chat-server.ts `chatOhnePerson`).

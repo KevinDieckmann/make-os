@@ -3,16 +3,18 @@
 //        von `meldungen--<person>` und `tasks`) → 304, wenn sich nichts geändert hat.
 // POST { aktion: 'gelesen', ids?: string[], alle?: true }  → dieselbe Sicht, frisch.
 // POST { aktion: 'einstellungen', telegram: boolean }      → Kanal vorgesehen, versendet noch nichts.
+// POST { aktion: 'ruhe', ruhe: { von, bis } | null }      → eigene Ruhezeit (28.11.): Familie/Chat still sammeln, Dringendes kommt durch.
 // Zugang: angemeldete Person im Haushalt des Inhabers (`imHaushaltDesInhabers` — streng, Regel 5);
 // Dienstweg ohne Person → 403. Es gibt nur die EIGENEN Meldungen — keine Abfrage für andere Personen.
 
 import { jsonBegrenzt, jsonZuGross } from '@/lib/zugang/json-grenze';
+import { ruheSaeubern } from '@/lib/meldungen/ruhe';
 import { NextResponse } from 'next/server';
 import { imHaushaltDesInhabers } from '@/lib/zugang/haushalt-inhaber';
 import { personStreng } from '@/lib/finanzen/haushalt/zugriff';
 import { zuGross } from '@/lib/zugang/umfang';
 import { etagAus, unveraendert, jsonAntwort } from '@/lib/http/json-antwort';
-import { heuteBerlin, meldungenEinstellen, meldungenGelesen, meldungenSicht, meldungenStand } from '@/lib/meldungen/speicher';
+import { heuteBerlin, meldungenEinstellen, meldungenGelesen, meldungenSicht, meldungenStand, ruheEinstellen } from '@/lib/meldungen/speicher';
 import { GELESEN_IDS_MAX, MELDUNG_ID_OK, nurTeamMeldungen, type MeldungenSicht } from '@/lib/meldungen/regeln';
 import { freigabeFuer } from '@/lib/zugang/freigabe-server';
 import { ladeAufgabenSicht } from '@/lib/aufgaben/sicht';
@@ -61,7 +63,7 @@ export async function POST(req: Request) {
   const person = await eigenePerson(req);
   if (!person) return NextResponse.json(GESPERRT, { status: 403 });
   if (zuGross(req, 200_000)) return NextResponse.json({ ok: false, fehler: 'Zu groß.' }, { status: 413 });
-  let body: { aktion?: unknown; ids?: unknown; alle?: unknown; telegram?: unknown; space?: unknown };
+  let body: { aktion?: unknown; ids?: unknown; alle?: unknown; telegram?: unknown; space?: unknown; ruhe?: unknown };
   try { body = await jsonBegrenzt(req, 200_000); } catch (e) { return jsonZuGross(e) ?? NextResponse.json({ ok: false, fehler: 'Kein gültiges JSON.' }, { status: 400 }); }
 
   if (body.aktion === 'gelesen') {
@@ -83,6 +85,12 @@ export async function POST(req: Request) {
   if (body.aktion === 'einstellungen') {
     if (typeof body.telegram !== 'boolean') return NextResponse.json({ ok: false, fehler: 'telegram muss an oder aus sein.' }, { status: 400 });
     const sicht = await fuerKonto(person, await meldungenEinstellen(person, { telegram: body.telegram }));
+    return NextResponse.json({ ok: true, ...sicht });
+  }
+  if (body.aktion === 'ruhe') {
+    // Nur die eigene Ruhezeit — es gibt keinen Personen-Parameter. `null` schaltet aus; ein ungültiges Fenster → 400 (nie still aus).
+    if (body.ruhe !== null && !ruheSaeubern(body.ruhe)) return NextResponse.json({ ok: false, fehler: 'Ruhezeit: bitte „von“ und „bis“ als HH:MM (verschieden).' }, { status: 400 });
+    const sicht = await fuerKonto(person, await ruheEinstellen(person, body.ruhe));
     return NextResponse.json({ ok: true, ...sicht });
   }
   return NextResponse.json({ ok: false, fehler: 'Unbekannte Aktion.' }, { status: 400 });

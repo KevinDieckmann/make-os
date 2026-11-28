@@ -91,6 +91,10 @@ export function wendeFamilieAn(f: Familie, ops: ListenOp[], person: string, jetz
         const eigene = ((roh.reflexionen as Refl[]) ?? []).filter(x => x?.person === person);
         const fremde = ((alt?.reflexionen as Refl[]) ?? []).filter(x => x?.person !== person);
         aus.reflexionen = [...fremde, ...eigene];
+        // paar-rhythmus (28.11.): Konflikt-Pause „wir reden um … weiter“ — unverändert bleibt sie, neu nur in der Zukunft und ≤ 24 h.
+        if (aus.pauseBisAm !== undefined && aus.pauseBisAm !== alt?.pauseBisAm && !pauseBisGueltig(aus.pauseBisAm, jetzt)) {
+          if (typeof alt?.pauseBisAm === 'string') aus.pauseBisAm = alt.pauseBisAm; else delete aus.pauseBisAm;
+        }
       }
       return aus;
     });
@@ -154,3 +158,10 @@ export function setzeFelder(f: Familie, felder: Record<string, unknown>, person:
 }
 
 export type { Liste };
+
+/** Konflikt-Pause (28.11., paar-rhythmus): ISO-Zeitpunkt nach jetzt, höchstens 24 Stunden voraus. */
+export function pauseBisGueltig(v: unknown, jetzt: string): boolean {
+  if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(v)) return false;
+  const t = Date.parse(v), j = Date.parse(jetzt);
+  return Number.isFinite(t) && t > j && t - j <= 24 * 3_600_000;
+}
