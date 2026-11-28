@@ -3641,7 +3641,7 @@ function tagSchritt(now) {
   return feuer || DAEMM !== d0;
 }
 function snap(c) { if (!STILL) return; c.style.visibility = 'hidden'; c.parentElement.style.background = `url(${c.toDataURL('image/jpeg', 0.9)}) center / cover no-repeat`; }
-const SZ = [{"id":"eingang","art":"eingang","p":0.03,"tz":0.05,"beg":{"x":0.58,"y":0.57,"gr":0.2},"begn":{"x":0.78,"y":0.56,"gr":0.13}},{"id":"problem","art":"problem","p":0.25,"kam":{"x":-3,"y":-142.2,"z":-36,"cy":0.62},"ue":"blende","tz":0.1,"beg":{"x":0.9,"y":0.8,"gr":0.13}},{"id":"eg","art":"empfang","alt":["fahrt","tresen"],"p":0.34434,"zone":1,"cyn":0.37,"ue":"blende","tz":0.18,"beg":{"x":0.47,"y":0.25,"gr":0.11,"schau":[0.4,1]}},{"id":"e1","art":"raum","raum":"studios","alt":["e4"],"p":0.45214,"cyn":0.27,"tz":0.34,"beg":{"x":0.47,"y":0.25,"gr":0.11,"schau":[0.8,0.6]}},{"id":"e2","art":"raum","raum":"revenue","p":0.55994,"cyn":0.27,"tz":0.47,"beg":{"x":0.47,"y":0.25,"gr":0.11,"schau":[0.8,0.6]}},{"id":"e3","art":"raum","raum":"innovation","alt":["e3a","e3b"],"p":0.66774,"cyn":0.27,"tz":0.55,"beg":{"x":0.47,"y":0.25,"gr":0.11,"schau":[0.8,0.5]},"begn":{"x":0.5,"y":0.5,"gr":0.09,"schau":[0,-0.6]}},{"id":"dach","art":"raum","raum":"buehne","alt":["e5","e5a","e5b"],"p":0.77876,"dz":4.4,"cyd":0.26,"fzd":1.8,"tz":0.8,"beg":{"x":0.47,"y":0.22,"gr":0.11,"schau":[0.6,-1]}},{"id":"finale","art":"finale","alt":["pakete"],"p":0.93,"ue":"blende","tz":1,"beg":{"x":0.365,"y":0.8,"gr":0.13,"wink":true},"begn":{"x":0.82,"y":0.2,"gr":0.11,"wink":true}}];
+const SZ = [{"id":"eingang","art":"eingang","p":0.03,"tz":0.05,"beg":{"x":0.58,"y":0.57,"gr":0.2},"begn":{"x":0.78,"y":0.56,"gr":0.13}},{"id":"problem","art":"problem","p":0.25,"kam":{"x":-3,"y":-142.2,"z":-36,"cy":0.62},"ue":"blende","tz":0.1,"beg":{"x":0.9,"y":0.8,"gr":0.13},"begn":{"x":0.88,"y":0.515,"gr":0.08,"schau":[-0.7,-0.4]}},{"id":"eg","art":"empfang","alt":["fahrt","tresen"],"p":0.34434,"zone":1,"cyn":0.37,"ue":"blende","tz":0.18,"beg":{"x":0.47,"y":0.25,"gr":0.11,"schau":[0.4,1]},"begn":{"x":0.88,"y":0.515,"gr":0.08,"schau":[-0.7,-0.4]}},{"id":"e1","art":"raum","raum":"studios","alt":["e4"],"p":0.45214,"cyn":0.27,"tz":0.34,"beg":{"x":0.47,"y":0.25,"gr":0.11,"schau":[0.8,0.6]},"begn":{"x":0.88,"y":0.515,"gr":0.08,"schau":[-0.7,-0.4]}},{"id":"e2","art":"raum","raum":"revenue","p":0.55994,"cyn":0.27,"tz":0.47,"beg":{"x":0.47,"y":0.25,"gr":0.11,"schau":[0.8,0.6]},"begn":{"x":0.88,"y":0.515,"gr":0.08,"schau":[-0.7,-0.4]}},{"id":"e3","art":"raum","raum":"innovation","alt":["e3a","e3b"],"p":0.66774,"cyn":0.27,"tz":0.55,"beg":{"x":0.47,"y":0.25,"gr":0.11,"schau":[0.8,0.5]},"begn":{"x":0.88,"y":0.515,"gr":0.08,"schau":[-0.7,-0.4]}},{"id":"dach","art":"raum","raum":"buehne","alt":["e5","e5a","e5b"],"p":0.77876,"dz":4.4,"cyd":0.26,"fzd":1.8,"tz":0.8,"beg":{"x":0.47,"y":0.22,"gr":0.11,"schau":[0.6,-1]},"begn":{"x":0.88,"y":0.485,"gr":0.08,"schau":[-0.7,-0.4]}},{"id":"finale","art":"finale","alt":["pakete"],"p":0.93,"ue":"blende","tz":1,"beg":{"x":0.365,"y":0.8,"gr":0.13,"wink":true},"begn":{"x":0.82,"y":0.2,"gr":0.11,"wink":true}}];
 const N = SZ.length; const DACH_SZ = SZ.findIndex((x) => x.id === 'dach');
 function tzVonP(p) { let i = 0; while (i < N - 2 && p > SZ[i + 1].p) i++; return lerp(SZ[i].tz ?? 1, SZ[i + 1].tz ?? 1, clamp01((p - SZ[i].p) / (SZ[i + 1].p - SZ[i].p))); }
 const kopf = $('.kopf');
@@ -4296,16 +4296,20 @@ const withTimeout = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(r,
   root.dataset.bereit = '1';
   const begEl = $('#begleiter');
   if (begEl && QUERY.get('begleiter') !== '0' && !STATISCH && !STILL && SZ.some((s) => s.beg)) {
-    const BEG = { K: 440, FOLGT: 150, HEREIN: 2000, HEREIN_AB: 700, WINK: 1900, WINK_ALLE: 8000, TON: 1 };
+    const BEG = { K: 440, FOLGT: 150, HEREIN: 2000, HEREIN_AB: 700, WINK: 1900, WINK_ALLE: 8000, TON: 1, RAND: { x: 0.955, y: 0.27, gr: 0.09, schau: [-0.8, 0.5] } };
     const bg = begEl.getContext('2d'), platz = (s) => (wide.matches ? s.beg : s.begn) || null, sanft = AGENT.sanft;
-    let lageAlt = 0, hoch = 1, px = null, py = 0, pk = 0, pa = 0, fw = 0, sx = 0, sy = 0, seite = -1, t0 = 0, wink0 = 0, da = false, mx = null, my = 0, sigAlt = '', trAlt = '', opAlt = '';
+    let lageAlt = 0, hoch = 1, px = null, py = 0, pk = 0, pa = 0, fw = 0, sx = 0, sy = 0, seite = -1, t0 = 0, wink0 = 0, da = false, mx = null, my = 0, sigAlt = '', trAlt = '', opAlt = '', werAlt = null, platzAlt = null;
     addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { mx = e.clientX; my = e.clientY; } else mx = null; }, { passive: true });
     readers.push((now, dt) => {
-      if (root.dataset.bereit !== '1') return; if (!t0) t0 = now;
-      const o = ortVon(scrollY), i = o.i, f = clamp01(o.lage - i), A = platz(SZ[i]), B = platz(SZ[Math.min(N - 1, i + 1)]), W = S.w * S.css, H = S.h * S.css;
-      const raum = SZ[i].raum && RAUM_NACH_ID[SZ[i].raum], zu = !A && !B ? 0 : (raum && raum.offen) || o.kreis > 0.04 || scrollY < spurTop() - 4 ? 0 : A && B ? 1 : A ? 1 - sanft(f * 2.5) : sanft(f * 2.5 - 1.5);
+      if (root.dataset.bereit !== '1' || !MESS.n) return; if (!t0) t0 = now;
+      const o = ortVon(scrollY), i = o.i, f = clamp01(o.lage - i), W = S.w * S.css, H = S.h * S.css;
+      const raum = SZ[i].raum && RAUM_NACH_ID[SZ[i].raum], karte = !!(raum && raum.offen), rand = karte && wide.matches ? BEG.RAND : null;
+      const A = rand || platz(SZ[i]), B = rand || platz(SZ[Math.min(N - 1, i + 1)]), inFahrt = !(o.kreis > 0.04 || scrollY < spurTop() - 4), wer = inFahrt ? 'haus' : '';
+      if (wer !== werAlt) { werAlt = wer; if (wer) root.dataset.begleiter = wer; else delete root.dataset.begleiter; }
+      const zu = !A && !B ? 0 : (karte && !rand) || !inFahrt ? 0 : A && B ? 1 : A ? 1 - sanft(f * 2.5) : sanft(f * 2.5 - 1.5);
       if (zu <= 0 && pa <= 0.01) { if (opAlt !== '0') { opAlt = '0'; begEl.style.opacity = '0'; } px = null; return; }
-      const a = A || B, b = B || A, e = sanft((now - t0 - BEG.HEREIN_AB) / BEG.HEREIN), herein = i === 0 && e < 1;
+      const a = A || B || platzAlt, b = B || A || platzAlt; if (!a) return; platzAlt = a;
+      const e = sanft((now - t0 - BEG.HEREIN_AB) / BEG.HEREIN), herein = i === 0 && e < 1;
       const zx = (lerp(a.x, b.x, f) + Math.sin(f * Math.PI) * 0.05) * W + (herein ? (1 - e) * 0.42 * W : 0), zy = (lerp(a.y, b.y, f) - Math.sin(f * Math.PI) * 0.1 - (herein ? Math.sin(e * Math.PI) * 0.1 : 0)) * H, zk = (lerp(a.gr, b.gr, f) * H) / 0.6;
       if (px === null) { px = zx; py = zy; pk = zk; }
       const k = 1 - Math.exp(-dt / BEG.FOLGT), ax = px, ay = py; px += (zx - px) * k; py += (zy - py) * k; pk += (zk - pk) * k; pa += (zu - pa) * (1 - Math.exp(-dt / 180));
