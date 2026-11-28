@@ -26,6 +26,7 @@
 //     Sicherheit, Verbindungen, Postfach, Kalender-Hinweise, Termine und Privates kommen immer sofort.
 
 import type { MeldungArt, MeldungBezug, MeldungEingabe } from './melden';
+import { ruheSaeubern, ruhtNoch, type Ruhezeit } from './ruhe';
 import { geburtstagFuer } from '@/lib/kalender/geburtstag';
 // Restpunkte 29.09.: Datum mit Jahreszahl nur außerhalb des laufenden Jahres — dieselbe Regel wie Agenda/Heute.
 import { tagKurz } from '@/lib/zeit/kalender-kern';
@@ -75,6 +76,8 @@ export interface Meldung {
   virtuell?: boolean;
   /** Business-frei (Regel 6): in einer Business-freien Zeit der Empfängerin abgelegt — Ende des Fensters (ISO). */
   freiBis?: string;
+  /** Ruhezeit (28.11., paar-rhythmus): in der Ruhezeit der Empfängerin abgelegt — bis dahin still gesammelt (zählt nicht), nie Telegram. */
+  ruheBis?: string;
   /** Abgeleitet und Business (z. B. eine Business-Frist) — ruht während einer Business-freien Zeit (Regel 6). */
   business?: true;
   /** Nur bei `businessfrei`: die gesammelten Meldungen aus der freien Zeit (nichts geht verloren). */
@@ -84,6 +87,8 @@ export interface Meldung {
 export interface MeldungEinstellungen {
   /** Auch per Telegram melden — vorgesehen, standardmäßig aus; es wird noch NICHTS versendet. */
   telegram: boolean;
+  /** Ruhezeit (28.11., optional, Vorgabe aus) — nur die Person selbst stellt sie ein (lib/meldungen/ruhe.ts). */
+  ruhe?: Ruhezeit;
 }
 
 export interface MeldungenBestand {
@@ -109,9 +114,15 @@ export function bestandSaeubern(roh: unknown): MeldungenBestand {
   const fg = o.faelligGelesen;
   return {
     eintraege,
-    einstellungen: { telegram: o.einstellungen?.telegram === true },
+    einstellungen: einstellungenSaeubern(o.einstellungen),
     ...(fg && istText(fg.tag) && Array.isArray(fg.ids) ? { faelligGelesen: { tag: fg.tag, ids: fg.ids.filter(istText) } } : {}),
   };
+}
+
+/** Einstellungen tolerant lesen — eine Ruhezeit nur, wenn sie gültig ist (ohne sie bleibt der Bestand bit-gleich). */
+export function einstellungenSaeubern(e: Partial<MeldungEinstellungen> | undefined): MeldungEinstellungen {
+  const ruhe = ruheSaeubern(e?.ruhe);
+  return { telegram: e?.telegram === true, ...(ruhe ? { ruhe } : {}) };
 }
 
 /** Eingabe der Schnittstelle prüfen. Nie kürzen — Unpassendes wird abgelehnt (mit Grund fürs Protokoll). */
@@ -469,8 +480,9 @@ export interface MeldungenSicht {
   heute: string;
 }
 
-export function ungelesenZahl(liste: Meldung[]): number {
-  return liste.reduce((s, m) => s + (m.gelesen ? 0 : m.art === 'sammel' ? Math.max(1, m.anzahl ?? 1) : 1), 0);
+export function ungelesenZahl(liste: Meldung[], jetztIso: string = new Date().toISOString()): number {
+  // Ruhezeit (28.11.): still gesammelte Meldungen zählen erst nach ihrem Ende.
+  return liste.reduce((s, m) => s + (m.gelesen || ruhtNoch(m, jetztIso) ? 0 : m.art === 'sammel' ? Math.max(1, m.anzahl ?? 1) : 1), 0);
 }
 
 /**

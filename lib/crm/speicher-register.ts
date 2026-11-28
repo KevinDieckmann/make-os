@@ -524,6 +524,12 @@ const REGISTER_EINTRAEGE: readonly SpeicherEintrag[] = [
     loeschfrist: 'solange der Haushalt den Check nutzt; beim Konto-Löschen fallen die Einträge der Person weg',
     kategorie: ['art9'],
   }),
+  // Monats-Check-up zu zweit (28.11., paar-rhythmus): je Monat und Person Antworten auf vier feste Fragen (gut, Dank, Wunsch, Thema).
+  mit(H('monats-check--*', 'Monats-Check-up des Paares je Haushalt (Antworten auf vier feste Fragen) — eigene Daten des Haushalts.'), {
+    rechtsgrundlage: 'Art. 2 Abs. 2 lit. c DSGVO (persönlich-familiär)',
+    art15: 'Konto-Export (eigene Antworten); beide sehen den Check-up in Familie › Wir zwei',
+    loeschfrist: 'solange der Haushalt den Check-up nutzt; beim Konto-Löschen fallen die Antworten der Person weg',
+  }),
   // Chat zu zweit (28.11., private Instanz): Textnachrichten zwischen den Personen eines Haushalts — Kopf + je Monat ein Bestand.
   // Nie an die KI, nie an Dritte, Glocke/Telegram ohne Inhalt.
   mit(H('paar-chat--*', 'Chat zu zweit je Haushalt (Nachrichten, gelesen-bis) — eigene Daten des Haushalts.'), {
@@ -1145,7 +1151,7 @@ const REGISTER_EINTRAEGE: readonly SpeicherEintrag[] = [
 const IN_PRIVAT: readonly string[] = [
   // Warteliste der privaten Landingpage (28.11.) — gibt es nur in der privaten Instanz
   'warteliste',
-  'familie--*', 'maki-spiele--*', 'wochen-check--*', 'paar-chat--*', 'ernaehrung', 'ernaehrung-vorschlag', 'kompass', 'nordstern--*', 'gesundheit-takt',
+  'familie--*', 'maki-spiele--*', 'wochen-check--*', 'monats-check--*', 'paar-chat--*', 'ernaehrung', 'ernaehrung-vorschlag', 'kompass', 'nordstern--*', 'gesundheit-takt',
   // Lauf-Spur des Privat-Bereichs (10.10., je Bereich ein Bestand — nie gemischt)
   'lauf-spur--privat--*',
   // Fokus · Privat je Haushalt (10.10.), Prioritäten · Privat je Haushalt (10.10., Fokus-Steuerung)

@@ -22,6 +22,12 @@ import { MakiSpieleKarte } from '../maki/SpieleKarte';
 import { WochenCheckKarte } from './WochenCheckKarte';
 import { PaarzeitenKarte } from './PaarzeitenKarte';
 import { ChatKarte } from './Chat';
+// ── paar-rhythmus (28.11.) ──
+import { RhythmusKarte } from './RhythmusKarte';
+import { MonatsCheckKarte } from './MonatsCheckKarte';
+import { RuheKarte } from './RuheKarte';
+import { UnserJahrKarte } from './UnserJahrKarte';
+// ── /paar-rhythmus ──
 import { Tagesfrage, WertschaetzungTeil, GuteNachrichten, NeuesZuZweit, DateSlotRituale, StressCheckKarte, WerTraegtWas } from './Paar';
 
 const ROSA = LEUCHT.beziehung;
@@ -43,6 +49,9 @@ export function WirZwei({ api, onGespraech }: { api: FamilieApi; onGespraech: ()
   return (
     <>
       <Flaeche seite="familie-wir">
+      {/* ── paar-rhythmus (28.11.): „Unser Rhythmus“ oben, nur private Instanz ── */}
+      {istMaki() && <Kachel id="unser-rhythmus" titel="Unser Rhythmus" breite={6}><RhythmusKarte /></Kachel>}
+      {/* ── /paar-rhythmus ── */}
       <Kachel id="rhythmus" titel="Pflege-Rhythmus" breite={6}>
       <Karte i={0} ton={ROSA}>
         <div className="heute-kopf" style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: 'clamp(18px,4vw,40px)', alignItems: 'center' }}>
@@ -81,6 +90,11 @@ export function WirZwei({ api, onGespraech }: { api: FamilieApi; onGespraech: ()
         {istMaki() && <Kachel id="maki-spiele" titel="Maki spielt mit euch" breite={3}><MakiSpieleKarte /></Kachel>}
         {istMaki() && <Kachel id="wochen-check" titel="Wochen-Check zu zweit" breite={3}><WochenCheckKarte /></Kachel>}
         {istMaki() && <Kachel id="paarzeiten" titel="Unsere festen Zeiten" breite={3}><PaarzeitenKarte /></Kachel>}
+        {/* ── paar-rhythmus (28.11.) ── */}
+        {istMaki() && <Kachel id="monats-check" titel="Wie geht es uns?" breite={3}><MonatsCheckKarte /></Kachel>}
+        {istMaki() && <Kachel id="ruhe" titel="Ruhe" breite={3}><RuheKarte api={api} /></Kachel>}
+        {istMaki() && <Kachel id="unser-jahr" titel="Unser Jahr" breite={3}><UnserJahrKarte /></Kachel>}
+        {/* ── /paar-rhythmus ── */}
         <Kachel id="tagesfrage" titel="Tagesfrage" breite={3}><Tagesfrage api={api} /></Kachel>
         <Kachel id="heute" titel="Heute verbunden" breite={3}><Heute api={api} partner={partner} /></Kachel>
         <Kachel id="gute" titel="Gute Nachrichten" breite={3}><GuteNachrichten api={api} /></Kachel>

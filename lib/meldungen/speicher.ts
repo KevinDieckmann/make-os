@@ -15,6 +15,7 @@ import { personImHaushaltDesInhabers } from '@/lib/zugang/haushalt-inhaber';
 import { wandzeit, ausWandzeit, tagVon } from '@/lib/kalender/zeit';
 import { WEG } from '@/lib/wege';
 import type { MeldungEingabe } from './melden';
+import { ruhtInRuhezeit, ruheBisFuer, ruheSaeubern } from './ruhe';
 import {
   MELDUNGEN_MAX, PERSON_OK, bestandSaeubern, buchungenErledigen, eintragAus, einfuegen, faelligAbleiten, geburtstagAbleiten, anstehendAbleiten, gelesenSetzen, pruefeEingabe, sichtBauen,
   routinenAbleiten, formularLinksAbleiten, type BuchungenLage, type GelesenAuswahl, type Meldung, type MeldungenBestand, type MeldungenSicht, type AnstehendFuerGlocke, type RoutineFuerGlocke,
@@ -137,10 +138,17 @@ export async function meldungAblegen(m: MeldungEingabe, jetzt: Date = new Date()
   // Business-frei (08.10., Lücke 7, Regel 6): in einer Business-freien Zeit der Empfängerin trägt die Meldung das Ende des
   // Fensters — ob sie Business ist, entscheidet die Sicht (lib/meldungen/regeln.ts); Business ruht dann bis danach.
   const frei = await businessFreiJetzt(m.an, jetzt).catch(() => ({ frei: false as const, bisIso: undefined }));
-  const neu = frei.frei && frei.bisIso ? { ...roh, freiBis: frei.bisIso } : roh;
-  const next = await updateJson<MeldungenBestand>(meldungenSpeicher(m.an), cur => einfuegen(bestandSaeubern(cur), neu, MELDUNGEN_MAX));
-  // Telegram (heute aus) stellt in der freien Zeit nichts zu — auch später nicht ungefragt.
-  if (next.einstellungen.telegram && !neu.freiBis) await telegramHaken(m.an, neu).catch(() => {});
+  let neu: Meldung = frei.frei && frei.bisIso ? { ...roh, freiBis: frei.bisIso } : roh;
+  const next = await updateJson<MeldungenBestand>(meldungenSpeicher(m.an), cur => {
+    const b = bestandSaeubern(cur);
+    // Ruhezeit (28.11., paar-rhythmus) — EINE Stelle für alle Familien-/Chat-Meldungen: in der eigenen Ruhezeit still sammeln
+    // (`ruheBis`), dringende Chat-Nachrichten kommen durch (lib/meldungen/ruhe.ts).
+    const ruheBis = ruhtInRuhezeit(neu) ? ruheBisFuer(b.einstellungen.ruhe, jetzt) : null;
+    if (ruheBis) neu = { ...neu, ruheBis };
+    return einfuegen(b, neu, MELDUNGEN_MAX);
+  });
+  // Telegram (heute aus) stellt in der freien Zeit und in der Ruhezeit nichts zu — auch später nicht ungefragt.
+  if (next.einstellungen.telegram && !neu.freiBis && !neu.ruheBis) await telegramHaken(m.an, neu).catch(() => {});
   return { ok: true };
 }
 
@@ -339,9 +347,20 @@ export async function meldungenGelesen(person: string, auswahl0: GelesenAuswahl,
 export async function meldungenEinstellen(person: string, e: { telegram: boolean }, jetzt: Date = new Date()): Promise<MeldungenSicht> {
   const heute = heuteBerlin(jetzt);
   const q = await quellenLesen(person, heute, jetzt);
-  const gespeichert = await updateJson<MeldungenBestand>(meldungenSpeicher(person), cur => ({ ...bestandSaeubern(cur), einstellungen: { telegram: e.telegram === true } }));
+  const gespeichert = await updateJson<MeldungenBestand>(meldungenSpeicher(person), cur => { const b = bestandSaeubern(cur); return { ...b, einstellungen: { ...b.einstellungen, telegram: e.telegram === true } }; });
   const next = (await akteFilterFuer(person))(buchungenErledigen(gespeichert, await buchungenLage(gespeichert, jetzt)));
   return sichtBauen(next, abgeleitet(next, q.aufgaben, person, heute, q.geburtstage, q.anstehend, q.jetztWand, q.routinen, q.links), heute, await businessFreiLage(person, q.aufgaben, jetzt));
+}
+
+/** Ruhezeit der Person (28.11., paar-rhythmus) — nur die Person selbst; `null` (oder ungültig) schaltet aus. */
+export async function ruheEinstellen(person: string, ruhe: unknown, jetzt: Date = new Date()): Promise<MeldungenSicht> {
+  const r = ruheSaeubern(ruhe);
+  await updateJson<MeldungenBestand>(meldungenSpeicher(person), cur => {
+    const b = bestandSaeubern(cur);
+    const { ruhe: _alt, ...rest } = b.einstellungen;
+    return { ...b, einstellungen: r ? { ...rest, ruhe: r } : rest };
+  });
+  return meldungenSicht(person, jetzt);
 }
 
 /**

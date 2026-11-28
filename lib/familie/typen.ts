@@ -70,6 +70,10 @@ export interface LoveMapAntwort extends Basis { frageId: string; person: string;
 export interface Wunsch extends Basis { text: string; kategorie: 'alltag' | 'zeit' | 'naehe' | 'erlebnis' | 'geschenk'; status: 'offen' | 'erfuellt' | 'zurueckgezogen' }
 export interface Profil { person: string; stress: string; traeume: string; wasMirGuttut: string; stand: string }
 export interface Reparatur extends Basis { datum: string; pauseBis: string | null; reflexionen: { person: string; gefuehle: string; meineSicht: string; meinAnteil: string; wunsch: string; geteilt: boolean }[]; abgeschlossen: string | null; vereinbarung: string }
+// ── paar-rhythmus (28.11.): Konflikt-Pause mit Uhrzeit (optional, Altbestand ohne Feld) ──
+/** `pauseBisAm` = ISO-Zeitpunkt „wir reden um … weiter“ — höchstens 24 h voraus, gesetzt/geprüft im Schreibweg (lib/familie/speicher.ts). */
+export interface Reparatur { pauseBisAm?: string }
+// ── /paar-rhythmus ──
 /**
  * Vision eines Jahres. `ziele[].von` (08.10., Kevin): wer den Eintrag angelegt hat — setzt nur der Server; nur sie ändert/löscht ihn
  * (lib/familie/vision.ts). Fehlt `von` (Altbestand), bleibt der Eintrag für alle änderbar. `traeume[].person` = wessen Traum.
