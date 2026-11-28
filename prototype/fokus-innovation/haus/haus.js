@@ -752,6 +752,7 @@ const HALT = {
   'sitzt-spricht': { sitz: 0.46, l: 'tippt', r: 'spricht', leben: 'spricht' },
   'sitzt-sessel': { sitz: 0.46, l: 'auflage', r: 'auflage' },                       // im Sessel, beide Arme auf den Lehnen
   'sessel-spricht': { sitz: 0.46, l: 'auflage', r: 'spricht', leben: 'spricht' },   // im Sessel, eine Hand spricht mit
+  'sitzt-zugewandt': { sitz: 0.46, l: 'schoss', r: 'spricht', leben: 'spricht' },   // auf dem Stuhl zum Gegenüber gedreht, die Hände im Schoß bzw. sprechend: erklärt dem Kollegen am Nebenplatz etwas
   kamera: { l: 'griff', r: 'kamera', w: 0.35, leben: 'kamera' },
   'vor-kamera': { l: 'spricht', r: 'offen', w: -0.5, leben: 'spricht' },
   aufnahme: { l: 'spricht', r: 'zeigt', w: 0.3, leben: 'spricht' },
@@ -792,7 +793,7 @@ function ortAufWeg(w, s) { // die Stelle nach s Metern: [x, z, Richtung]
 }
 function personBauen(st, l, d, n, wegFrei = null) { // wegFrei: der ganze Weg (ohne Tür in der Rückwand)
   const x = d.platz ? d.platz[0] : l.x, z = d.platz ? d.platz[1] : l.z, halt = HALT[d.haltung] || HALT.steht, m = menschVon(d.mensch, st.akzent), w = wegFrei ? wegBauen([x, z], wegFrei, null) : wegBauen([x, z], d.weg || [], st.tuer), blick = rad(d.blick || 0), boden = d.boden || 0;
-  return { l, st, n, m, halt, x, z, blick, boden, schild: d.schild || null, sessel: d.sessel && typeof d.sessel === 'object' ? d.sessel : !!d.sessel, paar: d.gespraech ?? null, teil: d.teil ? 1 : 0, licht: d.licht || null, tasche: d.tasche !== false, w, verz: 0, tA: halt.sitz ? AUF_ZEIT.sitz : AUF_ZEIT.steh, tW: w.len / GEH_TEMPO, saat: 1 + hash(l.n * 7 + n, st.L.length) * 9, hd: blick, schritt: 0, sAlt: 0,
+  return { l, st, n, m, halt, x, z, blick, boden, schild: d.schild || null, sessel: d.sessel && typeof d.sessel === 'object' ? d.sessel : !!d.sessel, paar: d.gespraech ?? null, teil: d.teil ? 1 : 0, licht: d.licht || null, schaut: d.schaut || null, tasche: d.tasche !== false, w, verz: 0, tA: halt.sitz ? AUF_ZEIT.sitz : AUF_ZEIT.steh, tW: w.len / GEH_TEMPO, saat: 1 + hash(l.n * 7 + n, st.L.length) * 9, hd: blick, schritt: 0, sAlt: 0,
     hoch: (halt.sitz ? halt.sitz + 0.09 + 0.82 * m.gr : 1.78 * m.gr) + boden };
 }
 /* Wer wann losgeht: Alle brechen zusammen auf (ein langer Weg wird also früh begonnen, nicht schneller gegangen). Damit sie nacheinander durch die Tür gehen,
@@ -820,13 +821,13 @@ function geste(l, t) {
 }
 /* ═══════════════ TAKTGEBER DER MENSCHEN (Auftrag AB, 22.11.) ═══════════════
    In Ruhe steht ein Mensch still. Bewegung gibt es nur als einzelne, weiche Bewegung mit Anlauf und Ausklang, und der Raum vergibt, wer sich als Nächstes bewegt:
-   Alle TAKT_H ms beginnt ein Takt, der zwei Längen dauert (eine Bewegung selbst dauert 0,6 bis 2,4 s; danach ist wieder Ruhe); in jedem ist höchstens ein Mensch der Gruppe dran (taktWer; wer im Takt davor dran war, nie gleich wieder).
+   Alle TAKT_H ms (seit Auftrag M 1,3 s statt 1,7 s: mehr Leben) beginnt ein Takt, der zwei Längen dauert (eine Bewegung selbst dauert 0,6 bis 2,4 s; danach ist wieder Ruhe); in jedem ist höchstens ein Mensch der Gruppe dran (taktWer; wer im Takt davor dran war, nie gleich wieder).
    Also bewegen sich im Raum nie mehr als zwei zugleich (dazu höchstens ein Zuhörer, der nickt). Gesprochen wird nur in den geraden Takten: nie zwei Reden zugleich.
    Was jemand tut, folgt aus seiner Rolle (taktArt): rede (ein Satz mit einer Geste, die beginnt, hält und zurückkehrt; der Partner nickt am Ende) · die Arbeit seiner Hände (tipp: eine kurze Folge von Anschlägen,
    schrieb: eine Zeile, zeig: der Arm sinkt und zeigt wieder, schwenk: die Kamera wandert ruhig in eine neue Lage) · gewicht (aufs andere Bein, bleibt dort) · kopf (wendet sich, bleibt dort) · nick · zug (Gewohnheit: ein Schluck, ein Blick aufs Tablet).
    Alles hängt nur an der Uhr des Raums (st.lz) und an Zufallszahlen aus der Nummer des Takts: Dieselbe Zeit gibt immer dieselbe Haltung (kein Zustand, der verloren gehen kann).
    Eine Gruppe (taktGruppe) sind die Menschen eines Raums bzw. die zwei am Empfang; je Mensch G = { grp, N, i, saat, redet, arbeit, sitz, hoert, paar, partner, gruppe }. */
-const TAKT_H = 1700, TAKT_WEIT = 64, redeDauer = (z) => 1700 + 700 * z;
+const TAKT_H = 1300, TAKT_WEIT = 64, redeDauer = (z) => 1700 + 700 * z;
 function taktGruppe(grp, leute, sperr = []) { // sperr = Zeiten [von, bis] auf der Uhr der Gruppe, in denen jemand ging (siehe taktGesperrt)
   const N = Math.max(leute.length, 3); // (bei ein oder zwei Menschen bleibt ein Teil der Takte leer: auch dort ist meistens Ruhe)
   leute.forEach((G, i) => { G.grp = grp; G.N = N; G.i = i; G.gruppe = leute; G.merk = {}; G.sperr = sperr; const pa = G.paar != null ? leute.map((x, j) => (j !== i && x.paar === G.paar ? j : -1)).filter((j) => j >= 0) : []; G.partner = pa.length ? pa : null; });
@@ -839,6 +840,11 @@ const taktWer = (G, k) => { if ((k & 1) && G.sperr.length && taktGesperrt(G, k))
 function taktArt(G, k) {
   let z = FIG.zufall(k, G.grp + 1.91 + G.i * 0.618);
   if (G.redet && !(k & 1)) { if (z < 0.78) return 'rede'; z = (z - 0.78) / 0.22; }
+  if (G.ziele) { // wer ein Gegenüber oder einen Agenten in der Nähe hat, schaut auch einmal dorthin (Auftrag M: Blick auf den Gesprächspartner bzw. zum Agenten)
+    if (G.arbeit) return z < 0.5 ? G.arbeit : z < 0.74 ? 'auf' : z < 0.88 ? 'kopf' : 'nick';
+    if (G.sitz) return z < 0.34 ? 'kopf' : z < 0.7 ? 'auf' : 'nick';
+    return z < 0.3 ? 'gewicht' : z < 0.46 ? 'kopf' : z < 0.74 ? 'auf' : z < 0.88 ? (G.zug ? 'zug' : 'still') : 'nick';
+  }
   if (G.arbeit) return z < 0.6 ? G.arbeit : z < 0.85 ? 'kopf' : 'nick';
   if (G.sitz) return z < 0.62 ? 'kopf' : 'nick';
   return z < 0.36 ? 'gewicht' : z < 0.62 ? 'kopf' : z < 0.88 ? (G.zug ? 'zug' : 'still') : 'nick'; // (ohne Gewohnheit, die man sieht, bleibt der Takt still)
@@ -877,22 +883,35 @@ function regen(p, t, G) {
   const J = taktJetzt(G, t);
   if (J) { const [art, ms, z] = J;
     if (art === 'nick') p.kn += 0.09 * B(ms, 260, 60, 380);
+    else if (art === 'auf' && G.ziele) { const Z = G.ziele[Math.min(G.ziele.length - 1, Math.floor(z * G.ziele.length))], a = B(ms, 480, 900, 620); p.kd += Z[0] * a; p.kn += Z[1] * a; p.schau = Z[0] * a * 0.9; } // der Kopf wendet sich dem Gegenüber bzw. dem Agenten zu, hält, kehrt zurück
     else if (art === 'zug') p.zug = B(ms, 560, 800, 660);
     else if (art === 'rede') { const D = redeDauer(z), an = B(ms, 140, D - 420, 280), g = B(ms - 180, 480, D - 1300, 620); // ein Satz: Der Mund bewegt sich in Silben; die offenen Hände heben sich zu einer Geste, halten, sinken zurück
-      p.rede = an; if (an > 0.05) p.mund = an * (0.3 + 0.5 * Math.abs(Math.sin(ms * 0.011 + G.saat * 3))); p.kn += 0.03 * g; for (const A of offen) { A[0] += 0.17 * g * (0.7 + 0.6 * z); A[2] += 0.57 * g; A[1] += 0.05 * g; } }
+      if (G.mitZiel) p.kd += 0.4 * G.mitZiel[0] * an; // wer spricht, wendet sich dem Gegenüber ein Stück zu
+    p.rede = an; if (an > 0.05) p.mund = an * (0.3 + 0.5 * Math.abs(Math.sin(ms * 0.011 + G.saat * 3))); p.kn += 0.03 * g; for (const A of offen) { A[0] += 0.17 * g * (0.7 + 0.6 * z); A[2] += 0.57 * g; A[1] += 0.05 * g; } }
     else if (art === 'tipp') { const an = B(ms, 180, 1250, 240); p.al[2] += 0.035 * Math.sin(ms * 0.031) * an; p.ar[2] += 0.02 * Math.sin(ms * 0.023 + 1) * an; p.ar[1] += 0.045 * an * Math.sin(ms * 0.0034); p.kn += 0.03 * an; } // eine kurze Folge von Anschlägen, die Maushand schiebt einmal hin und her
     else if (art === 'schrieb') { const an = B(ms, 200, 1400, 260); p.ar[0] += 0.05 * an * (ms / 1860 - 0.4); p.ar[2] += 0.014 * Math.sin(ms * 0.027) * an; } // eine Zeile
     else if (art === 'zeig') { const ab = B(ms, 600, 900, 700); p.ar = p.ar.map((v, i) => lerp(v, FIG.ARME.spricht[i], ab * 0.75)); } // der zeigende Arm sinkt zur offenen Hand und zeigt wieder
   }
-  const Ho = taktHoert(G, t); if (Ho) p.kn += 0.075 * B(Ho[0] - (Ho[1] - 760), 240, 80, 380); // wer zuhört, nickt am Ende des Satzes
+  const Ho = taktHoert(G, t); if (Ho) { p.kn += 0.075 * B(Ho[0] - (Ho[1] - 760), 240, 80, 380); if (G.mitZiel) p.kd += 0.55 * G.mitZiel[0] * B(Ho[0], 420, Math.max(0, Ho[1] - 1000), 480); } // (wer zuhört, sieht den Sprechenden an) // wer zuhört, nickt am Ende des Satzes
   return p;
 }
 /* Der Eintrag eines Menschen im Taktgeber seines Raums (einmal für alle des Raums angelegt; das Publikum auf dem Dach sitzt als Fläche im Bild und gehört nicht dazu) */
+/* Wohin ein Mensch gelegentlich schaut: die Gesprächspartner (gleiche Kennzahl `paar`) und, wenn raeume.json › figur.schaut = [x, z, y] steht, ein Punkt im Raum (der Agent, eine Tafel).
+   Je Ziel [Drehung des Kopfes (rechts positiv), Nicken (nach unten positiv)], gerechnet aus der Blickrichtung des Platzes; was fast hinter dem Menschen liegt, zählt nicht. `mit` = Drehung zum Gesprächspartner. */
+function zieleVon(x, alle) {
+  const aus = (tx, tz, ty) => { const dx = tx - x.x, dz = tz - x.z, d = Math.hypot(dx, dz); if (d < 0.2 || d > 7) return null; const b = x.blick, r = dx * Math.cos(b) - dz * Math.sin(b), v = dx * Math.sin(b) + dz * Math.cos(b), w = Math.atan2(r, v);
+    return Math.abs(w) > 1.3 ? null : [Math.max(-0.8, Math.min(0.8, w * 0.75)), Math.max(-0.3, Math.min(0.1, -0.5 * Math.atan2(ty - (x.hoch - 0.1), d)))]; };
+  const Z = [];
+  for (const y of alle) if (y !== x && x.paar != null && y.paar === x.paar) { const z = aus(y.x, y.z, y.hoch - 0.1); if (z) { Z.push(z); if (!Z.mit) Z.mit = z; } }
+  if (x.schaut) { const z = aus(x.schaut[0], x.schaut[1], x.schaut[2]); if (z) Z.push(z); }
+  return Z;
+}
 const ARBEIT = { tippt: 'tipp', schreibt: 'schrieb', kamera: 'schwenk', zeigt: 'zeig' }, ZUG = { becher: true, mappe: true, kinn: true };
 function taktVon(f) {
   if (f.G) return f.G;
   const st = f.st, alle = st.L.flatMap((l) => l.leute).filter((x) => !x.stempel);
   taktGruppe(1 + Object.keys(RAUM).indexOf(st.key), alle.map((x) => { const a = x.halt.leben; return (x.G = { saat: x.saat, redet: a === 'spricht' || (x.paar != null && (!a || a === 'zeigt')), arbeit: ARBEIT[a] || null, sitz: !!x.halt.sitz, hoert: a !== 'tippt' && a !== 'kamera', paar: x.paar, zug: ZUG[x.m.eig.l] || ZUG[x.m.eig.r] || false }); }), st.sperr || (st.sperr = []));
+  for (const x of alle) { const Z = zieleVon(x, alle); if (Z.length) { x.G.ziele = Z; x.G.mitZiel = Z.mit || null; } }
   return f.G || (f.G = taktGruppe(99, [{ saat: f.saat, sitz: !!f.halt.sitz }])[0]);
 }
 /* Die Haltung eines Menschen an seinem Platz. t = 0: ohne Leben (Standbild, „weniger Bewegung“, Umriss des leeren Platzes). t = Uhr des Raums: mit Leben (regen).
@@ -3492,7 +3511,9 @@ function messBericht() {
     'nebenher auf kleine Flächen (Befehle)': sp('neben'), 'nebenher während Bewegung (Summe)': b.filter((f) => f.bew).reduce((n, f) => n + f.neben, 0), 'Abstände des Browsers über 25 ms': ab.filter((v) => v > 25).map((v) => Math.round(v)).join(', ') || 'keine', 'längster Abstand ms': Math.round(Math.max(0, ...ab)), 'Abstand Mitte ms': med(ab),
     Stufe: STUFE, Gerätepixel: devicePixelRatio, Zeichenfläche: `${S.w}×${S.h}`, 'vorgezeichnet MP': +bildMP.toFixed(1), 'Vorzeichnen offen': VOR.length };
 }
-window.__haus = { mess: MESS, dbg: () => ({ steht: KAM_STEHT, sig: KAM_SIG, seitScroll: Math.round(lastT - SCROLL_T), bleibt: bleibt(), y: scrollY, hov: Object.values(RAUM).flatMap((st) => st.L.filter((l) => l.hovZiel > 0 || l.hov > 0.02).map((l) => l.id)), bewegt: Object.values(RAUM).filter((st) => raumBewegt(st)).map((st) => st.key) }), geh: (key, id, drin) => { const st = RAUM[key]; paketSetzen(st, st.nach[id], !!drin); return st.nach[id].dauer; }, spur: (key, id, n = 0) => { if (!key) { const d = MESS.spur ? MESS.spur.d : []; MESS.spur = null; return d; } MESS.spur = { f: RAUM[key].nach[id].leute[n], d: [], q: null }; return MESS.spur.f.m.id; }, spurHolen: () => (MESS.spur ? MESS.spur.d.splice(0) : []),
+window.__haus = { mess: MESS, /* Messhaken: wann eine Bewegung der Art (rede, auf, tipp …) in einem Raum beginnt: suche('innovation', 'auf') → [[Uhr des Raums in ms, Kennung des Menschen] …]; Uhr setzen: raeume()[key].lz = ms */
+  suche: (key, art, bis = 90000) => { const st = RAUM[key], alle = st.L.flatMap((l) => l.leute).filter((x) => !x.stempel); if (!alle.length) return []; taktVon(alle[0]); const r = []; for (let k = 0; k * TAKT_H < bis; k++) for (const f of alle) { const G = f.G; if (taktWer(G, k) === G.i && taktArt(G, k) === art) r.push([k * TAKT_H - G.grp * 731, f.m.id]); } return r; },
+  dbg: () => ({ steht: KAM_STEHT, sig: KAM_SIG, seitScroll: Math.round(lastT - SCROLL_T), bleibt: bleibt(), y: scrollY, hov: Object.values(RAUM).flatMap((st) => st.L.filter((l) => l.hovZiel > 0 || l.hov > 0.02).map((l) => l.id)), bewegt: Object.values(RAUM).filter((st) => raumBewegt(st)).map((st) => st.key) }), geh: (key, id, drin) => { const st = RAUM[key]; paketSetzen(st, st.nach[id], !!drin); return st.nach[id].dauer; }, spur: (key, id, n = 0) => { if (!key) { const d = MESS.spur ? MESS.spur.d : []; MESS.spur = null; return d; } MESS.spur = { f: RAUM[key].nach[id].leute[n], d: [], q: null }; return MESS.spur.f.m.id; }, spurHolen: () => (MESS.spur ? MESS.spur.d.splice(0) : []),
   film: (n, b, h, fest = false, dx = 0) => { if (!n) { const F = MESS.film; MESS.film = null; return F ? F.c.toDataURL('image/png') : ''; } const sp = Math.min(n, 15), c = document.createElement('canvas'); c.width = sp * b; c.height = Math.ceil(n / sp) * h; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height); MESS.film = { c, g, n, b, h, sp, i: 0, fest, dx, q: null }; return 'läuft'; }, filmStand: () => (MESS.film ? MESS.film.i : -1), tag: () => ({ tz: +TZ.toFixed(3), daemmerung: +DAEMM.toFixed(3), raketen: FEUER.raketen.length, figuren: FEUER.figuren.length, wartet: DAEMM_WARTET, flaeche: RUHEBILD.tz, naechste: RUHE2.schritt }), rakete: () => { feuerStart(); sceneDirty = true; }, zaehlen: (an) => { if (an === true) { zaehlenAn(); MESS.z.bilder.length = 0; MESS.z.abst.length = 0; return 'zählt'; } return MESS.z ? MESS.z.bilder.splice(0) : []; }, messen: messBericht, stufe: (n) => { if (n === 1) herunterschalten('von Hand'); return STUFE; }, takt: () => ({ ms: +TAKT_MS.toFixed(1), schutzAb: Math.round(SCHUTZ_AB), lange: langeBilder, grund: MESS.stufeGrund || '' }), bilder: () => ({ flaechen: flaechenMP(), mpMax: MESS.mpMax, mp: +bildMP.toFixed(1), atlanten: ATLANTEN.size, offen: VOR.length, fertig: !!MESS.warmFertig, vorgezeichnet: MESS.vorgezeichnet || 0, ruhebilder: MESS.ruhebilder || 0, liste: [...ATLANTEN].map((a) => `${a.st ? a.st.key : ''} ${a.cw}×${a.ch} k${a.k} Zellen ${a.n} Seiten ${a.seiten.length} MP ${a.mp.toFixed(1)}`) }), ort: ortVon, weg: () => WEG, raeume: () => RAUM, neu: () => { sceneDirty = true; }, kameraBei: (lage) => { const v = ansicht(lage); kamera(v); const r = { p: +v.p.toFixed(4), x: +cam.x.toFixed(2), y: +cam.y.toFixed(2), z: +cam.z.toFixed(2), f: Math.round(S.f * FZ) }; sceneDirty = true; return r; }, lang: () => { const r = MESS.lang.slice(); MESS.lang.length = 0; return r; }, zeiten: () => { const t = performance.now(), r = { bilder: MESS.n, jeSekunde: +((MESS.n * 1000) / (t - MESS.t0)).toFixed(1), msMittel: +(MESS.ms / Math.max(1, MESS.n)).toFixed(2), msMax: +MESS.max.toFixed(1) }; MESS.n = 0; MESS.ms = 0; MESS.max = 0; MESS.t0 = t; return r; } }; // nur zum Messen (werkzeug/haus-echtlauf.mjs)
 
 /* ── Weiches Scrollen am Rechner (Lenis, js/lenis.min.js): Rad und Trackpad werden geglättet und etwas gebremst. Nur bei feinem Zeiger; mit dem Finger und bei

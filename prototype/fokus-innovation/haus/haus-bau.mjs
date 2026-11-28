@@ -72,7 +72,7 @@ export function jsOhneKommentare(q) {
 const ART = ['eingang', 'problem', 'empfang', 'raum', 'tuer', 'finale'];
 const FARBEN = ['studios', 'revenue', 'lavendel'];
 const FIGUREN_DACH = ['gruppe', 'buehne']; // auf dem Dach stellt die Zeichnung die Menschen selbst
-const HALTUNGEN = ['tippt', 'sitzt', 'sitzt-spricht', 'sitzt-sessel', 'sessel-spricht', 'kamera', 'vor-kamera', 'aufnahme', 'filmt', 'zeigt', 'schreibt', 'haelt', 'spricht', 'steht', 'telefon']; // dieselbe Liste wie HALT in haus.js
+const HALTUNGEN = ['tippt', 'sitzt', 'sitzt-spricht', 'sitzt-sessel', 'sessel-spricht', 'sitzt-zugewandt', 'kamera', 'vor-kamera', 'aufnahme', 'filmt', 'zeigt', 'schreibt', 'haelt', 'spricht', 'steht', 'telefon']; // dieselbe Liste wie HALT in haus.js
 
 /**
  * @param h Helfer der Website: angebot(id), produktPfad(a), monatlich(a), kurzname(id), ziel(wert) → { href, mail? },
