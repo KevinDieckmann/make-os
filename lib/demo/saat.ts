@@ -102,6 +102,7 @@ const R = {
   familie: () => import('@/app/api/familie/route') as Promise<Modul>,
   chat: () => import('@/app/api/familie/chat/route') as Promise<Modul>,
   wochenCheck: () => import('@/app/api/familie/wochen-check/route') as Promise<Modul>,
+  ernaehrung: () => import('@/app/api/state/ernaehrung/route') as Promise<Modul>,
   vitals: () => import('@/app/api/state/vitals/route') as Promise<Modul>,
   sport: () => import('@/app/api/sport/route') as Promise<Modul>,
   gesundheitEinwilligung: () => import('@/app/api/datenschutz/gesundheit/route') as Promise<Modul>,
@@ -990,6 +991,21 @@ export async function demoSaen(o: { passwort?: string; zugang?: Record<string, Z
   await rufe(R.chat(), 'POST', '/api/familie/chat', JONAS, { aktion: 'senden', id: chatId('2'), text: 'Ja, gegen sieben (Beispiel).', antwortAuf: chatId('1') });
   await rufe(R.chat(), 'POST', '/api/familie/chat', JONAS, { aktion: 'senden', id: chatId('3'), text: 'Bitte heute noch das Paket abholen — die Frist läuft ab (Beispiel).', dringend: true });
   schritt('Zu zweit', 10);
+  // 14b) Unser Zuhause (28.11., Hülle der privaten Instanz): tägliche Rituale (Liste „Der Abend“), Zuhause-Karten („Wer trägt was“) und
+  //      eine kleine Einkaufsliste — erfunden, über die Familie- und die Ernährungs-Route.
+  await rufe(R.familie(), 'PATCH', '/api/familie', LENA, { ops: [
+    { liste: 'rituale', ...upsert({ id: 'rit-demo-tee', titel: 'Tee zusammen am Abend (Beispiel)', ebene: 'paar', rhythmus: 'taeglich' }) },
+    { liste: 'rituale', ...upsert({ id: 'rit-demo-tag', titel: 'Wie war dein Tag? (Beispiel)', ebene: 'paar', rhythmus: 'taeglich' }) },
+    { liste: 'karten', ...upsert({ id: 'fk-demo-waesche', titel: 'Wäsche (Beispiel)', bereich: 'zuhause', inhaber: LENA, mindeststandard: 'Nichts liegt länger als zwei Tage', rhythmus: 'woechentlich', aufwandMinWoche: 90, geprueft: null, aktiv: true }) },
+    { liste: 'karten', ...upsert({ id: 'fk-demo-kueche', titel: 'Küche (Beispiel)', bereich: 'zuhause', inhaber: JONAS, mindeststandard: 'Abends ist die Spüle leer', rhythmus: 'taeglich', aufwandMinWoche: 120, geprueft: null, aktiv: true }) },
+    { liste: 'karten', ...upsert({ id: 'fk-demo-muell', titel: 'Müll & Altglas (Beispiel)', bereich: 'zuhause', inhaber: null, mindeststandard: 'Am Abholtag draußen', rhythmus: 'woechentlich', aufwandMinWoche: 20, geprueft: null, aktiv: true }) },
+  ], felder: { ritual: { datum: heute, id: 'rit-demo-tag', an: true } } });
+  await rufe(R.ernaehrung(), 'PATCH', '/api/state/ernaehrung', LENA, { ops: [
+    { liste: 'einkauf', op: 'upsert', eintrag: { id: 'ek-demo-1', text: 'Haferflocken', erledigt: false, quelle: 'hand' } },
+    { liste: 'einkauf', op: 'upsert', eintrag: { id: 'ek-demo-2', text: 'Äpfel', erledigt: false, menge: '1 kg', quelle: 'hand' } },
+    { liste: 'einkauf', op: 'upsert', eintrag: { id: 'ek-demo-3', text: 'Kaffee', erledigt: true, quelle: 'hand' } },
+  ] });
+  schritt('Unser Zuhause', 8);
   // Körper-Profil (08.10. abends, Fragebogen Teil 3): erfunden und harmlos — nur die Person selbst sieht es (Körper-Reiter).
   const kp = await rufe(R.koerper(), 'GET', '/api/gesundheit/koerper', LENA);
   await rufe(R.koerper(), 'PATCH', '/api/gesundheit/koerper', LENA, { stand: kp.stand, ops: [

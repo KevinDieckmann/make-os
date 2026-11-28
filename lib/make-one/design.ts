@@ -12,10 +12,11 @@
 // ist jetzt festgelegt. Der wichtigste Satz des ganzen Systems:
 // FARBE BEDEUTET ZUSTAND, NICHT DEKORATION.
 
-import { ABENDLICHT_FARBE, ABENDLICHT_FLAECHE, ABENDLICHT_LEUCHT, ABENDLICHT_SCHRIFT_TITEL, istAbendlicht } from './abendlicht';
+import { ZUHAUSE_FARBE, ZUHAUSE_FLAECHE, ZUHAUSE_LEUCHT, ZUHAUSE_SCHRIFT_TITEL, istZuhause } from './zuhause';
+import { hauch } from './hauch';
 
-/** Private Instanz (28.11.): „Abendlicht“ — warme Werte aus lib/make-one/abendlicht.ts. Sonst alles bit-gleich wie bisher. */
-const ABENDLICHT = istAbendlicht();
+/** Private Instanz (28.11.): „Zuhause“ — helle, warme Werte aus lib/make-one/zuhause.ts. Sonst alles bit-gleich wie bisher. */
+const ZUHAUSE = istZuhause();
 
 /** Sechs Stufen. Mehr braucht kein Bildschirm. */
 export const TYP = {
@@ -37,7 +38,7 @@ export const TYP = {
 export const SCHRIFT = {
   // Die Variablen setzt app/layout.tsx über next/font — dadurch werden die
   // Schriften mitgeliefert statt nachgeladen (kein Schriftsprung beim Öffnen).
-  display: ABENDLICHT ? ABENDLICHT_SCHRIFT_TITEL : 'var(--schrift-display),-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif',
+  display: ZUHAUSE ? ZUHAUSE_SCHRIFT_TITEL : 'var(--schrift-display),-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif',
   text: 'var(--schrift-text),-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif',
   mono: 'ui-monospace,"SF Mono","JetBrains Mono",Menlo,monospace',
 } as const;
@@ -71,7 +72,7 @@ const FARBE_KLAR = {
   achtung: '#FFC93C',
   kritisch: '#FF5C5C',
 } as const;
-export const FARBE: { readonly [K in keyof typeof FARBE_KLAR]: string } = ABENDLICHT ? ABENDLICHT_FARBE : FARBE_KLAR;
+export const FARBE: { readonly [K in keyof typeof FARBE_KLAR]: string } = ZUHAUSE ? ZUHAUSE_FARBE : FARBE_KLAR;
 
 /** Sieben Abstände auf dem 4-px-Raster. */
 export const ABSTAND = { xs: 4, s: 8, m: 12, l: 16, xl: 24, xxl: 32, xxxl: 48 } as const;
@@ -130,7 +131,7 @@ const LEUCHT_KLAR = {
   beziehung: '#FF7EB6',
   agenten: '#C77DFF',
 } as const;
-export const LEUCHT: { readonly [K in keyof typeof LEUCHT_KLAR]: string } = ABENDLICHT ? ABENDLICHT_LEUCHT : LEUCHT_KLAR;
+export const LEUCHT: { readonly [K in keyof typeof LEUCHT_KLAR]: string } = ZUHAUSE ? ZUHAUSE_LEUCHT : LEUCHT_KLAR;
 
 /**
  * Tiefe Akzente (25.09., Kevin: „nicht diese Neonfarben, sondern diese schönen
@@ -180,23 +181,25 @@ export const ZIEL = { haupt: 48, handy: 44, rechner: 40 } as const;
 export const ECKE = { eingabe: 12, knopf: 14, flach: 16, karte: 20 } as const;
 
 /** Ränder: Haarlinie (Trenner), Rand einer flachen Fläche, kräftiger Rand (Eingabe, Chip), gestrichelt (Leerzustand). */
-export const RAND = {
-  haar: 'rgba(255,255,255,.07)',
-  flaeche: 'rgba(255,255,255,.08)',
-  stark: 'rgba(255,255,255,.14)',
-  leer: '1px dashed rgba(255,255,255,.14)',
-} as const;
+export const RAND = ZUHAUSE
+  ? { haar: hauch(0.08), flaeche: hauch(0.1), stark: hauch(0.18), leer: `1px dashed ${hauch(0.22)}` }
+  : {
+    haar: 'rgba(255,255,255,.07)',
+    flaeche: 'rgba(255,255,255,.08)',
+    stark: 'rgba(255,255,255,.14)',
+    leer: '1px dashed rgba(255,255,255,.14)',
+  } as const;
 
 /**
  * Flächen-Hierarchie in drei Stufen: Grund → Fläche (flach, ein Weißhauch) → gehobene Karte (Verlauf, Lichtkante, Tiefenschatten).
  * `getoent(farbe)` = die Bereichsfarbe als Hauch in der Fläche (wie „Heute bei“ in Netzwerken): Verlauf, farbiger Rand, weicher Schein.
  */
 export const FLAECHE_STIL = {
-  eingabe: { background: 'rgba(255,255,255,.05)', border: `1px solid ${RAND.stark}` },
-  flach: { background: 'rgba(255,255,255,.04)', border: `1px solid ${RAND.flaeche}` },
-  leise: { background: 'rgba(255,255,255,.025)', border: `1px solid ${RAND.haar}` },
-  gehoben: ABENDLICHT
-    ? { background: ABENDLICHT_FLAECHE.gehoben, boxShadow: ABENDLICHT_FLAECHE.gehobenSchatten }
+  eingabe: { background: ZUHAUSE ? '#FFFFFF' : 'rgba(255,255,255,.05)', border: `1px solid ${RAND.stark}` },
+  flach: { background: ZUHAUSE ? 'rgba(255,255,255,.7)' : 'rgba(255,255,255,.04)', border: `1px solid ${RAND.flaeche}` },
+  leise: { background: ZUHAUSE ? hauch(0.03) : 'rgba(255,255,255,.025)', border: `1px solid ${RAND.haar}` },
+  gehoben: ZUHAUSE
+    ? { background: ZUHAUSE_FLAECHE.gehoben, boxShadow: ZUHAUSE_FLAECHE.gehobenSchatten }
     : { background: 'linear-gradient(165deg, #1A2024 0%, #12171A 100%)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.06), 0 12px 32px rgba(0,0,0,.35)' },
   getoent: (f: string) => ({
     background: `linear-gradient(150deg, ${f}26 0%, ${f}0D 46%, rgba(255,255,255,.02) 100%)`,
@@ -227,12 +230,12 @@ export const FADEN_TOENE = {
 } as const;
 /** Glas der schwebenden Markierungen über dem Band (dunkel, leicht durchscheinend). */
 export const LICHT_GLAS = {
-  flaeche: ABENDLICHT ? ABENDLICHT_FLAECHE.glas : 'rgba(11,14,16,.78)',
+  flaeche: ZUHAUSE ? ZUHAUSE_FLAECHE.glas : 'rgba(11,14,16,.78)',
   rand: (f: string) => `${f}59`,
   schein: (f: string) => `0 0 10px ${f}80`,
-  achse: 'rgba(255,255,255,.08)',
+  achse: ZUHAUSE ? hauch(0.1) : 'rgba(255,255,255,.08)',
   /** Karte des Lichtfäden-Zeitstrahls: tiefer als `gehoben`, mit einem leisen Lichtschein unter dem Band. */
-  karte: ABENDLICHT ? ABENDLICHT_FLAECHE.lichtKarte : 'radial-gradient(90% 60% at 50% 70%, rgba(79,195,247,.07), transparent 70%), linear-gradient(165deg, #151A1E 0%, #0B0F12 100%)',
+  karte: ZUHAUSE ? ZUHAUSE_FLAECHE.lichtKarte : 'radial-gradient(90% 60% at 50% 70%, rgba(79,195,247,.07), transparent 70%), linear-gradient(165deg, #151A1E 0%, #0B0F12 100%)',
 } as const;
 
 // ─── Fokus-Signatur (04.10., DESIGN_STANDARD.md › Fokus-Signatur) ──────────────
@@ -240,11 +243,11 @@ export const LICHT_GLAS = {
 // im Grunde genommen immer von links nach rechts.“ Ein Akzent = das Licht der Lichtfäden im Kleinen: gläserne Fokus-Karte
 // mit einem Lichtfaden an der Kante, Mini-Strahl (`FadenLinie`) über einer echten Zeitreihe, Segmentbalken für Anteile.
 /** Das Fokus-Licht (cyan wie der Strahl im Vorbild) — Standard für Kante, FadenLinie und Netz-Motiv. Bereichsfarben bleiben erlaubt. */
-export const FOKUS_LICHT = ABENDLICHT ? '#F2B36B' : '#5AD7F2';
+export const FOKUS_LICHT = ZUHAUSE ? '#C4704F' : '#5AD7F2';
 /** Flächen der Fokus-Signatur: gläserner, minimal hellerer Grund als `gehoben`, feine Kante in Lichtfarbe, weicher Schein darunter. */
 export const FOKUS_STIL = {
   karte: (f: string = FOKUS_LICHT) => ({
-    background: `linear-gradient(165deg, rgba(255,255,255,.055) 0%, rgba(255,255,255,.018) 52%, ${f}0B 100%), ${ABENDLICHT ? ABENDLICHT_FLAECHE.fokusGrund : 'linear-gradient(165deg, #1A2125 0%, #11161A 100%)'}`,
+    background: `linear-gradient(165deg, rgba(255,255,255,.055) 0%, rgba(255,255,255,.018) 52%, ${f}0B 100%), ${ZUHAUSE ? ZUHAUSE_FLAECHE.fokusGrund : 'linear-gradient(165deg, #1A2125 0%, #11161A 100%)'}`,
     border: `1px solid ${f}38`,
     boxShadow: `inset 0 1px 0 rgba(255,255,255,.08), 0 18px 40px -28px ${f}, 0 12px 32px rgba(0,0,0,.35)`,
   }),
@@ -252,7 +255,7 @@ export const FOKUS_STIL = {
   kanteGrund: (f: string = FOKUS_LICHT) => `linear-gradient(90deg, transparent, ${f}2E 18%, ${f}2E 82%, transparent)`,
   kanteLicht: (f: string = FOKUS_LICHT) => `linear-gradient(90deg, transparent, ${f}B3 55%, #FFFFFF 78%, transparent)`,
   /** Unbelegte Segmente eines Segmentbalkens. */
-  segmentLeer: 'rgba(255,255,255,.09)',
+  segmentLeer: ZUHAUSE ? hauch(0.1) : 'rgba(255,255,255,.09)',
 } as const;
 
 // ─── Kugeln (05.10., ZOE-Kugel + Brain-Kugel, DESIGN_STANDARD.md › Kugeln) ─────

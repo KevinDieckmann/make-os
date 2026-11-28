@@ -48,53 +48,130 @@
   --radius:            0.625rem;
 }
 
-/* ─── Abendlicht: die private Instanz (28.11., lib/make-one/abendlicht.ts) ───────────────────────────────────
-   Kevin: „ein bisschen freundlicher … es geht ja darum, dass wir uns näher Verbindungen aufbauen.“ Dieselben Rollen, warme Werte:
-   Pflaume, Bernstein, Rosé. Greift NUR mit data-make-instanz="privat" — Business und volle Instanz bleiben unverändert. */
+/* ─── Zuhause: die private Instanz (28.11., lib/make-one/zuhause.ts — dort die Werte, hier gespiegelt) ──────────────────────
+   Entwurf „A · Unser Zuhause“: hell und warm — Creme, Tinte, Terrakotta, Salbei; Titel in Fraunces. Greift NUR mit
+   data-make-instanz="privat" — Business und volle Instanz bleiben unverändert. */
 :root[data-make-instanz="privat"] {
-  --bg:            #1A1018;
-  --surface:       #2A1A26;
-  --surface-2:     #33202E;
-  --border-hair:   rgba(255,236,220,.08);
-  --border-soft:   rgba(255,236,220,.05);
-  --ink:           #F6E9E3;
-  --ink-dim:       #DCC3B8;
-  --faint:         #B79E96;
-  --accent:        #F2B36B;
-  --accent-ink:    #F7C995;
-  --accent-soft:   rgba(242,179,107,.16);
-  --good:          #8FD6A8;
-  --warn:          #F2C46B;
-  --crit:          #F07C7C;
-  --schrift-titel: ui-serif, "New York", "Iowan Old Style", Georgia, serif;
-  --os-ablage-linie: #3D2737;
+  --bg:            #F5EFE6;
+  --surface:       #FBF7F1;
+  --surface-2:     #FFFFFF;
+  --border-hair:   rgba(43,36,32,.08);
+  --border-soft:   rgba(43,36,32,.05);
+  --ink:           #2B2420;
+  --ink-dim:       #5C5049;
+  --faint:         #6E6158;
+  --accent:        #9E5134;
+  --accent-ink:    #8A4529;
+  --accent-soft:   rgba(196,112,79,.14);
+  --good:          #3A7350;
+  --warn:          #836410;
+  --crit:          #B23A3A;
+  --schrift-titel: var(--schrift-zuhause), "Iowan Old Style", Georgia, serif;
+  --os-ablage-linie: #E3D6C5;
+  --zh-creme:      #F5EFE6;
+  --zh-tinte:      #2B2420;
+  --zh-terrakotta: #C4704F;
+  --zh-terrakotta-tief: #9E5134;
+  --zh-salbei:     #7D8F7A;
+  --zh-salbei-tief:#5E6F5B;
+  --zh-flaeche:    #EADFD0;
+  color-scheme: light;
 
-  --background:        315 24% 8%;
-  --foreground:        18 50% 93%;
-  --card:              315 23% 13%;
-  --card-foreground:   18 50% 93%;
-  --popover:           315 23% 13%;
-  --popover-foreground:18 50% 93%;
-  --primary:           32 84% 68%;
-  --primary-foreground:315 30% 10%;
-  --secondary:         315 20% 18%;
-  --secondary-foreground: 18 40% 88%;
-  --muted:             315 20% 18%;
-  --muted-foreground:  18 22% 72%;
-  --accent:            32 84% 68%;
-  --accent-foreground: 315 30% 10%;
-  --border:            315 20% 20%;
-  --input:             315 20% 22%;
-  --ring:              32 84% 68%;
+  --background:        36 45% 93%;
+  --foreground:        23 15% 15%;
+  --card:              0 0% 100%;
+  --card-foreground:   23 15% 15%;
+  --popover:           0 0% 100%;
+  --popover-foreground:23 15% 15%;
+  --primary:           16 51% 41%;
+  --primary-foreground:0 0% 100%;
+  --secondary:         34 38% 87%;
+  --secondary-foreground: 23 15% 15%;
+  --muted:             34 38% 87%;
+  --muted-foreground:  24 11% 39%;
+  --accent:            16 51% 41%;
+  --accent-foreground: 0 0% 100%;
+  --border:            33 30% 83%;
+  --input:             33 30% 80%;
+  --ring:              16 51% 41%;
 }
 :root[data-make-instanz="privat"] body {
-  background: radial-gradient(120% 70% at 80% 0%, #4A2338 0%, #241521 45%, #160D15 100%) fixed, #1A1018;
+  background: #F5EFE6;
+  color: #2B2420;
 }
-:root[data-make-instanz="privat"] ::-webkit-scrollbar-thumb { background: #4A2E40; }
-:root[data-make-instanz="privat"] ::selection { background: rgba(242,179,107,.28); }
-:root[data-make-instanz="privat"] .buehne-hof { background: radial-gradient(ellipse 55% 45% at 50% 42%, rgba(229,140,154,.14), transparent 70%); }
+:root[data-make-instanz="privat"] ::-webkit-scrollbar-thumb { background: #D8C9B6; }
+:root[data-make-instanz="privat"] ::selection { background: rgba(196,112,79,.24); }
+:root[data-make-instanz="privat"] .buehne-hof { background: radial-gradient(ellipse 55% 45% at 50% 42%, rgba(196,112,79,.12), transparent 70%); }
+
+/* Hülle „Zuhause“ (components/privat/Huelle.tsx) — nur in der privaten Instanz eingehängt, die Klassen gibt es sonst nicht. Keine Kacheln,
+   keine Ringe: Datum + Zeichen oben, Raum-Pillen, Listen mit viel Luft, unten die dunkle Maki-Pille. Ziele ≥ 44 px, Eingaben 16 px. */
+:root[data-make-instanz="privat"] { --os-ablage: 0px; --os-leiste-handy: 0px; --os-ablage-linie: transparent; }
+:root[data-make-instanz="privat"] .zoe-fab { display: none !important; }
+:root[data-make-instanz="privat"] .os-mitarbeit { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+.zh-huelle { flex: 1; min-width: 0; display: flex; flex-direction: column; height: 100vh; height: 100dvh; background: var(--zh-creme); color: var(--zh-tinte); }
+.zh-kopf { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(14px + env(safe-area-inset-top, 0px)) 20px 6px; max-width: 760px; width: 100%; margin: 0 auto; }
+.zh-datum { font-size: 14px; color: #5C5049; text-transform: none; }
+.zh-kopf-rechts { display: flex; align-items: center; gap: 10px; }
+.zh-zeichen { display: flex; }
+.zh-zeichen-eins { width: 36px; height: 36px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; color: #FFFFFF; border: 2px solid var(--zh-creme); }
+.zh-zeichen-eins + .zh-zeichen-eins { margin-left: -8px; }
+.zh-eins { background: var(--zh-terrakotta-tief); }
+.zh-zwei { background: var(--zh-salbei-tief); }
+.zh-raeume { display: flex; gap: 8px; padding: 8px 20px 12px; overflow-x: auto; scrollbar-width: none; max-width: 760px; width: 100%; margin: 0 auto; }
+.zh-raeume::-webkit-scrollbar { display: none; }
+.zh-pille { flex: none; min-height: 44px; padding: 0 18px; border-radius: 999px; display: inline-flex; align-items: center; font-size: 15px; font-weight: 500; color: var(--zh-tinte); background: transparent; border: 1px solid #E3D6C5; text-decoration: none; cursor: pointer; font-family: inherit; }
+.zh-pille:hover { background: rgba(43,36,32,.04); }
+.zh-pille.zh-an { background: var(--zh-tinte); color: var(--zh-creme); border-color: var(--zh-tinte); }
+.zh-mehr { margin-left: auto; }
+.zh-mehr-blatt { max-width: 760px; width: calc(100% - 40px); margin: 0 auto 8px; background: #FFFFFF; border-radius: 18px; box-shadow: 0 10px 30px rgba(43,36,32,.10); padding: 6px; }
+.zh-mehr-blatt ul { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+.zh-mehr-blatt a, .zh-mehr-blatt button { display: flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 12px; color: var(--zh-tinte); text-decoration: none; font-size: 15px; background: none; border: 0; width: 100%; text-align: left; font-family: inherit; cursor: pointer; }
+.zh-mehr-blatt a:hover, .zh-mehr-blatt button:hover { background: rgba(196,112,79,.10); }
+.zh-inhalt { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+.zh-maki { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); width: min(560px, calc(100vw - 32px)); display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 18px; border-radius: 999px; background: var(--zh-tinte); color: var(--zh-creme); box-shadow: 0 12px 32px rgba(43,36,32,.22); z-index: 40; }
+.zh-maki-punkt { width: 10px; height: 10px; border-radius: 50%; background: var(--zh-terrakotta); flex: none; }
+.zh-maki input { flex: 1; min-width: 0; min-height: 44px; background: transparent; border: 0; outline: none; color: var(--zh-creme); font-size: 16px; font-family: inherit; }
+.zh-maki input::placeholder { color: #D8CCBE; }
+.zh-maki-mikro { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--zh-terrakotta-tief); color: #FFFFFF; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.zh-maki:focus-within { outline: 2px solid var(--zh-terrakotta); outline-offset: 2px; }
+.zh-unsichtbar { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* Räume (components/privat/raeume/*): ruhige Listen auf Weiß, Titel in Fraunces. */
+.zh-raum { max-width: 760px; margin: 0 auto; padding: 8px 20px 24px; display: flex; flex-direction: column; gap: 28px; }
+.zh-titel { font-family: var(--schrift-zuhause), "Iowan Old Style", Georgia, serif; font-weight: 500; font-size: 30px; line-height: 1.15; color: var(--zh-tinte); letter-spacing: -0.01em; }
+.zh-abschnitt-titel { font-family: var(--schrift-zuhause), "Iowan Old Style", Georgia, serif; font-weight: 500; font-size: 21px; color: var(--zh-tinte); margin-bottom: 10px; }
+.zh-leise { color: #5C5049; font-size: 15px; line-height: 1.5; }
+.zh-liste { list-style: none; padding: 0; background: #FFFFFF; border-radius: 18px; box-shadow: 0 1px 2px rgba(43,36,32,.05); overflow: hidden; }
+.zh-liste > li + li { border-top: 1px solid #ECE2D5; }
+.zh-zeile { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 10px 16px; color: var(--zh-tinte); text-decoration: none; font-size: 16px; width: 100%; background: none; border: 0; text-align: left; font-family: inherit; }
+a.zh-zeile:hover, button.zh-zeile:hover { background: rgba(196,112,79,.06); cursor: pointer; }
+.zh-zeile-uhr { flex: none; width: 52px; font-variant-numeric: tabular-nums; color: #5C5049; font-size: 14px; }
+.zh-zeile-text { flex: 1; min-width: 0; }
+.zh-zeile-neben { font-size: 13px; color: #6E6158; }
+.zh-erledigt .zh-zeile-text { text-decoration: line-through; color: #6E6158; }
+.zh-haken { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 2px solid #C9B8A3; background: #FFFFFF; display: inline-flex; align-items: center; justify-content: center; color: #FFFFFF; }
+.zh-haken.zh-an { background: var(--zh-salbei-tief); border-color: var(--zh-salbei-tief); }
+.zh-art { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--zh-terrakotta); }
+.zh-art-ritual { background: var(--zh-salbei-tief); }
+.zh-art-termin { background: var(--zh-terrakotta-tief); }
+.zh-art-ruhe { background: #A8977F; }
+.zh-hinweis { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 12px 16px; border-radius: 18px; background: var(--zh-flaeche); color: var(--zh-tinte); text-decoration: none; font-size: 15px; }
+.zh-hinweis:hover { background: #E3D4C1; }
+.zh-frage { padding: 20px; border-radius: 22px; background: #FFFFFF; display: block; text-decoration: none; color: var(--zh-tinte); }
+.zh-frage-text { font-family: var(--schrift-zuhause), "Iowan Old Style", Georgia, serif; font-size: 22px; line-height: 1.3; margin-top: 6px; }
+.zh-klein { font-size: 13px; color: #5C5049; }
+.zh-link { color: var(--zh-terrakotta-tief); font-weight: 500; text-decoration: none; }
+.zh-link:hover { text-decoration: underline; }
+.zh-feld { flex: 1; min-width: 0; min-height: 44px; border-radius: 12px; border: 1px solid #E3D6C5; padding: 0 14px; font-size: 16px; background: #FFFFFF; color: var(--zh-tinte); font-family: inherit; }
+.zh-knopf { min-height: 44px; padding: 0 18px; border-radius: 999px; border: 0; background: var(--zh-terrakotta-tief); color: #FFFFFF; font-size: 15px; font-weight: 500; cursor: pointer; font-family: inherit; }
+.zh-woche { display: flex; gap: 6px; }
+.zh-tag { width: 30px; text-align: center; font-size: 12px; color: #5C5049; }
+.zh-tag-punkt { display: block; width: 10px; height: 10px; border-radius: 50%; margin: 4px auto 0; background: #E3D6C5; }
+.zh-tag-punkt.zh-an { background: var(--zh-salbei-tief); }
+.zh-karten { display: flex; flex-direction: column; gap: 16px; }
+@media (min-width: 900px) { .zh-titel { font-size: 36px; } }
 
 html { color-scheme: dark; }
+:root[data-make-instanz="privat"] { color-scheme: light; }
 
 *, *::before, *::after { box-sizing: border-box; }
 * { margin: 0; }

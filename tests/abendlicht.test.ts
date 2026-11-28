@@ -1,5 +1,6 @@
-// ─── Abendlicht (28.11.): das warme Design nur der privaten Instanz ─────────────────────────────────────────────────────────────
-// Wächter: ohne Variable und in `business` sind die Farb-Token bit-gleich zum Stand davor; nur `privat` nimmt die Abendlicht-Werte.
+// ─── Zuhause (28.11., vorher „Abendlicht“): das helle, warme Design nur der privaten Instanz ──────────────────────────────────────
+// Wächter: ohne Variable und in `business` sind die Farb-Token bit-gleich zum Stand davor; nur `privat` nimmt die Zuhause-Werte
+// (lib/make-one/zuhause.ts). Der Dateiname bleibt (Verweise in Doku und Berichten).
 // Dazu: der Rhythmus des Paares in Worten trägt nie eine Zahl, und Heute zeigt in privat keine reinen Zahlenkarten im Standard.
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import type { InstanzArt } from '@/lib/instanz/art';
@@ -20,7 +21,7 @@ async function inArt(art: InstanzArt | null) {
   return { design, osData };
 }
 
-describe('Abendlicht', () => {
+describe('Zuhause (privat) · bit-gleich in voll/business', () => {
   it('voll und business: Farben wie bisher (bit-gleich)', async () => {
     for (const art of [null, 'business'] as const) {
       const { design, osData } = await inArt(art);
@@ -33,17 +34,46 @@ describe('Abendlicht', () => {
       expect(design.SCHRIFT.display).toContain('var(--schrift-display)');
       expect(osData.THEME.void).toBe('#0B0E10');
       expect(osData.THEME.accent).toBe('#58D9CD');
+      expect(osData.THEME.line).toBe('rgba(255,255,255,.07)');
+      expect(design.RAND.haar).toBe('rgba(255,255,255,.07)');
+      expect(design.RAND.leer).toBe('1px dashed rgba(255,255,255,.14)');
+      expect(design.FLAECHE_STIL.eingabe.background).toBe('rgba(255,255,255,.05)');
+      expect(design.FLAECHE_STIL.flach.background).toBe('rgba(255,255,255,.04)');
+      expect(design.FLAECHE_STIL.leise.background).toBe('rgba(255,255,255,.025)');
+      expect(design.FOKUS_STIL.segmentLeer).toBe('rgba(255,255,255,.09)');
+      const { hauch } = await import('@/lib/make-one/hauch');
+      expect(hauch(0.1)).toBe('rgba(255,255,255,0.1)');
     }
   });
 
-  it('privat: warme Werte und Serifen-Titel', async () => {
+  it('privat: Creme, Tinte, Terrakotta und Fraunces-Titel', async () => {
     const { design, osData } = await inArt('privat');
-    expect(design.FARBE.grund).toBe('#1A1018');
-    expect(design.FARBE.aktiv).toBe('#F2B36B');
-    expect(design.TIEF.tiefer('#112233')).toContain('#1A1018');
+    expect(design.FARBE.grund).toBe('#F5EFE6');
+    expect(design.FARBE.ink).toBe('#2B2420');
+    expect(design.FARBE.aktiv).toBe('#9E5134');
+    expect(design.TIEF.tiefer('#112233')).toContain('#F5EFE6');
+    expect(design.SCHRIFT.display).toContain('var(--schrift-zuhause)');
     expect(design.SCHRIFT.display).toContain('serif');
-    expect(osData.THEME.void).toBe('#1A1018');
-    expect(osData.THEME.accent).toBe('#F2B36B');
+    expect(design.RAND.haar).toBe('rgba(43,36,32,0.08)');
+    expect(osData.THEME.void).toBe('#F5EFE6');
+    expect(osData.THEME.accent).toBe('#9E5134');
+    const { hauch } = await import('@/lib/make-one/hauch');
+    expect(hauch(0.1)).toBe('rgba(43,36,32,0.1)');
+  });
+
+  it('privat: Text-Kontraste ≥ 4,5:1 auf Creme und Weiß', async () => {
+    const { ZUHAUSE_FARBE: F, ZUHAUSE_TON: T } = await import('@/lib/make-one/zuhause');
+    const lum = (h: string) => {
+      const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    };
+    const k = (a: string, b: string) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+    for (const f of [F.ink, F.inkDim, F.inkLeise, F.aktiv, F.gut, F.achtung, F.kritisch, F.lavendel, T.salbeiTief]) {
+      expect(k(f, T.creme)).toBeGreaterThanOrEqual(4.5);
+      expect(k(f, T.weiss)).toBeGreaterThanOrEqual(4.5);
+    }
+    // Hauptknopf: weiße Schrift auf Terrakotta tief
+    expect(k(T.weiss, T.terrakottaTief)).toBeGreaterThanOrEqual(4.5);
   });
 
   it('Heute privat: keine Zahlenkarten im Standard, Wir zuerst', async () => {

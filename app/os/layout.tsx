@@ -25,6 +25,8 @@ import { teamAusKonten } from '@/lib/crm/team-liste';
 import { ladeKonten } from '@/lib/zugang/konten';
 import { kontoSichtAus } from '@/lib/zugang/konto-sicht';
 import { KontoVorab } from '@/components/os/useInhaber';
+import { instanzArt } from '@/lib/instanz/art';
+import { PrivatHuelle } from '@/components/privat/Huelle';
 
 // Alles hinter der Anmeldung wird je Anfrage gebaut (25.09., schneller Modus): Die Wache liest das
 // Sitzungs-Cookie — beim Vorab-Erzeugen während `next build` gibt es keins.
@@ -39,6 +41,7 @@ export default async function OsLayout({ children }: { children: React.ReactNode
   const team = teamAusKonten(konten.konten, konten.einstellungen);
   // Feinschliff 1 (23.10.): „nur Business“ steht schon beim ersten Bild fest (dieselbe Regel wie /api/konto/ich) — die Leiste zeigt Punkte nur für volle
   // Mitglieder (Unternehmen) nicht erst kurz an. Die Schranke bleibt der Server (403).
+  const zuhause = instanzArt() === 'privat';
   const vorab = { nurBusiness: kontoSichtAus(konten, konto.speicher).nurBusiness };
   return (
     <KontoVorab wert={vorab}>
@@ -56,6 +59,13 @@ export default async function OsLayout({ children }: { children: React.ReactNode
       {/* Schreibt leise mit, welche Seiten benutzt werden — Grundlage der Verbesserungs-Vorschläge. */}
       <NutzungsMelder />
       {/* Die Leiste (26.09.): Home · Wachstum · Privat · Business · Agenten, unten ZOE · Brain · System. */}
+      {zuhause ? (
+        // Private Instanz (28.11., „Unser Zuhause“): Räume oben, Maki-Pille unten statt Leiste und Kopf — components/privat/Huelle.tsx.
+        <PrivatHuelle personen={team.map(m => ({ id: m.id, name: m.name }))}>
+          <Taktgeber />
+          {children}
+        </PrivatHuelle>
+      ) : (<>
       <Leiste />
       {/* Höhe aus app/globals.css (18.10.): Fensterhöhe minus der Ablage unten (ZOE-Kugel, Anwesenheit; am Handy plus Leiste) — der Inhalt rollt
           nur dort, wo nichts Festes liegt. */}
@@ -65,6 +75,7 @@ export default async function OsLayout({ children }: { children: React.ReactNode
         <Taktgeber />
         {children}
       </main>
+      </>)}
       {/* ZOE läuft rechts auf JEDER /os-Seite mit — in Stufen aufziehbar. */}
       <ZoePanel />
       {/* ⌘K von überall: Kontakte, Firmen, Chancen, Mandate, Bereiche (24.09.). */}

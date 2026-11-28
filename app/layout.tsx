@@ -16,6 +16,12 @@ const publicSans = localFont({
   src: './schriften/public-sans-latin.woff2', weight: '400 600', style: 'normal',
   variable: '--schrift-text', display: 'swap', adjustFontFallback: 'Arial',
 });
+// Private Instanz „Zuhause“ (28.11.): Fraunces für die Überschriften (variabel 300–800, SIL OFL, app/schriften/LIESMICH.md). Nicht
+// vorgeladen und nur in der privaten Instanz als Klasse am <html> — volle und Business-Instanz bleiben bit-gleich.
+const fraunces = localFont({
+  src: './schriften/fraunces-latin.woff2', weight: '300 800', style: 'normal',
+  variable: '--schrift-zuhause', display: 'swap', preload: false, adjustFontFallback: 'Times New Roman',
+});
 import { TasksProvider } from '@/context/TasksContext';
 import { VerlaufWaechter } from '@/components/os/Verlauf';
 import { BauWache } from '@/components/os/BauWache';
@@ -31,8 +37,8 @@ export const metadata: Metadata = {
 };
 
 export const viewport = {
-  // Private Instanz (28.11.): „Abendlicht“ — Pflaume statt Schwarzblau (lib/make-one/abendlicht.ts).
-  themeColor: instanzArt() === 'privat' ? '#1A1018' : '#0B0E10',
+  // Private Instanz (28.11.): „Zuhause“ — Creme statt Schwarzblau (lib/make-one/zuhause.ts).
+  themeColor: instanzArt() === 'privat' ? '#F5EFE6' : '#0B0E10',
   width: 'device-width',
   initialScale: 1,
   // Kein Auto-Zoom in Eingabefeldern auf iOS.
@@ -45,7 +51,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   const art = instanzArt();
   const instanz = art === 'voll' ? {} : { [INSTANZ_ATTRIBUT]: art };
   return (
-    <html lang="de" className={`dark ${archivo.variable} ${publicSans.variable}`} {...instanz}>
+    <html lang="de" className={art === 'privat' ? `${archivo.variable} ${publicSans.variable} ${fraunces.variable}` : `dark ${archivo.variable} ${publicSans.variable}`} {...instanz}>
       <body className="antialiased bg-zinc-950 text-foreground">
         {/* Sauber zurück, überall: Tiefe je Verlaufseintrag und Scrollposition (components/os/Verlauf.tsx). */}
         <VerlaufWaechter />

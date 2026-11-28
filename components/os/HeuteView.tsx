@@ -26,6 +26,9 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { ZuhauseRaum } from '@/components/privat/raeume/Raeume';
+import { raumAus } from '@/lib/make-one/zuhause-raeume';
 import { FARBE as C } from '@/lib/make-one/design';
 import { Seite, ZielBezug } from './ui';
 import { Flaeche } from './flaeche/Flaeche';
@@ -168,7 +171,14 @@ export function HeuteView() {
   const freigaben = useFreigabeModule();
   if (operativ === null) return null;
   if (operativ) return <TeamHeute module={freigaben ?? []} />;
+  // Private Instanz (28.11., „Unser Zuhause“): die vier Räume auf `/os?raum=…` statt der Karten-Fläche — components/privat/raeume/Raeume.tsx.
+  if (instanzArt() === 'privat') return <ZuhauseRaeume />;
   return <HeuteVoll />;
+}
+
+function ZuhauseRaeume() {
+  const raum = raumAus(useSearchParams()?.get('raum'));
+  return <ZuhauseRaum raum={raum} />;
 }
 
 function HeuteVoll() {
