@@ -1710,3 +1710,11 @@ html.fahrt-aus .track { display: none; }
 .menue-blatt > a.menue-unter { min-height: 44px; padding-left: 20px; font-size: .98rem; color: var(--tinte-text); }
 .kasten .lead + .punkte { margin-top: 22px; }
 .angebot-gruppe > .leise { margin: 8px 0 20px; }
+
+/* Nexo, die Figur der Agenten (28.11.): gezeichnet von js/begleiter.js in <canvas data-nexo>; ohne Skript bleibt die Fläche leer und durchsichtig */
+.nexo-bild { display: block; width: 72px; height: 72px; }
+.weg-karte.mit-nexo { position: relative; }
+.nexo-held { position: absolute; right: -22px; top: -74px; width: 132px; height: 132px; pointer-events: auto; }
+.nexo-klein { width: 72px; height: 72px; margin: -10px 0 6px -14px; }
+@media (max-width: 767px) { .nexo-held { right: -6px; top: -58px; width: 104px; height: 104px; } }
+@media print { .nexo-bild { display: none; } }

@@ -1,5 +1,5 @@
 /* ═══════════════ NEXO: die Figur auf den Seiten (28.11.) ═══════════════
-   Eine leuchtende Glaskugel mit zwei Augen und Lichtring. Die Zeichnung (draw) und die Bewegung (step) stammen aus Kevins eigenem Paket; geändert sind nur die Farben (auf die Marke gebracht)
+   Eine leuchtende Glaskugel mit zwei Augen und Lichtring. Die Zeichnung (draw) und die Bewegung (step) stammen aus Kevins eigenem Paket; geändert sind nur die Farben (auf die Marke gebracht) und zwei Angaben beim Zeichnen: o.cols = eigene vier Farben, o.behalten = die Fläche vorher nicht leeren, o.ohneSchatten = ohne Bodenschatten (im Haus schwebt sie frei)
    (ki-charaktere/integration/public/nexo/nexo.js, Stand 28.11.); weggelassen sind die Web Component (ihr <style> im Shadow DOM verträgt sich nicht mit style-src 'self'),
    das Statuswort, das statische SVG und der Chat. Zustände: idle | listen | think | speak | happy | error | sleep.
    NEXO.fresh() = neues Modell · NEXO.step(m, dt, zustand, talk, blick[x, y], lidschlag, seitWechsel) · NEXO.draw(ctx, w, h, m, {}) · NEXO.reduced
@@ -21,7 +21,7 @@ const fresh = () => ({ t: 0, state: "idle", halo: .25, arc: 1, sc: 1, spin: 0, w
 
 /* ═════════ Zeichnen ═════════ */
 function draw(ctx, w, h, m, o = {}) {
-  ctx.save(); ctx.clearRect(0, 0, w, h);
+  ctx.save(); if (!o.behalten) ctx.clearRect(0, 0, w, h); const FARBEN = o.cols || COLS;
   const S = Math.min(w, h), small = S < 56, lab = o.label && !small;
   const R = S * (lab ? .27 : .31) * m.sc;
   const cx = w / 2 + m.lx * S * .015 + m.shx * S;
@@ -29,7 +29,7 @@ function draw(ctx, w, h, m, o = {}) {
 
   /* Halo */
   if (m.halo > .01) {
-    const hc = m.warn > .5 ? ERR : COLS, hg = ctx.createConicGradient(m.spin, cx, cy);
+    const hc = m.warn > .5 ? ERR : FARBEN, hg = ctx.createConicGradient(m.spin, cx, cy);
     hc.concat(hc[0]).forEach((c, i) => hg.addColorStop(i / 4, c));
     ctx.save(); ctx.globalAlpha = Math.min(1, .2 + .7 * m.halo); ctx.strokeStyle = hg; ctx.lineCap = "round";
     ctx.lineWidth = Math.max(1, S * (.006 + .014 * m.halo));
@@ -38,7 +38,7 @@ function draw(ctx, w, h, m, o = {}) {
     ctx.beginPath(); ctx.arc(cx, cy, rad, a0, a0 + Math.PI * 2 * Math.max(.05, m.arc)); ctx.stroke(); ctx.restore();
   }
   /* Bodenschatten */
-  if (!small) { ctx.fillStyle = `rgba(0,0,0,${(.22 * (1 - m.dim * .5)).toFixed(3)})`; ctx.beginPath(); ctx.ellipse(cx, cy + R * 1.55, R * .7, R * .1, 0, 0, Math.PI * 2); ctx.fill(); }
+  if (!small && !o.ohneSchatten) { ctx.fillStyle = `rgba(0,0,0,${(.22 * (1 - m.dim * .5)).toFixed(3)})`; ctx.beginPath(); ctx.ellipse(cx, cy + R * 1.55, R * .7, R * .1, 0, 0, Math.PI * 2); ctx.fill(); }
 
   /* Glaskugel mit Kern-Licht */
   ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.clip();
@@ -48,7 +48,7 @@ function draw(ctx, w, h, m, o = {}) {
     cols.forEach((c, i) => { const a = m.spin * (1 + i * .3) + i * 1.7, bx = cx + Math.cos(a) * R * .5, by = cy + Math.sin(a * 1.1) * R * .45 + R * .15;
       const g = ctx.createRadialGradient(bx, by, 0, bx, by, R * .9); g.addColorStop(0, c + "b0"); g.addColorStop(1, c + "00");
       ctx.fillStyle = g; ctx.fillRect(cx - R, cy - R, R * 2, R * 2); }); };
-  blobs(COLS, (1 - m.dim) * (1 - m.warn * .85)); blobs(ERR, m.warn * (1 - m.dim));
+  blobs(FARBEN, (1 - m.dim) * (1 - m.warn * .85)); blobs(ERR, m.warn * (1 - m.dim));
   if (m.talk > .01) { ctx.globalAlpha = 1; const g = ctx.createRadialGradient(cx, cy + R * .2, 0, cx, cy + R * .2, R);
     g.addColorStop(0, `rgba(255,255,255,${(m.talk * .28).toFixed(3)})`); g.addColorStop(1, "rgba(255,255,255,0)"); ctx.fillStyle = g; ctx.fillRect(cx - R, cy - R, R * 2, R * 2); }
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
@@ -102,5 +102,16 @@ function step(m, dt, st, talk, look, blink, since) {
   m.lx = damp(m.lx, st === "sleep" ? 0 : look[0], 7, dt); m.ly = damp(m.ly, st === "sleep" ? 0 : look[1], 7, dt);
   m.blink = st === "sleep" || st === "happy" ? 0 : blink;
 }
-return { fresh, draw, step, reduced, clamp, rand, pulse };
+/* Farbstich je Agent (0 blauviolett · 1 die Farben der Marke · 2 rotviolett) und die kleine Marke seiner Arbeit unten rechts an der Kugel (lupe | haken | beitrag); S = Kantenlänge der Fläche, in der die Figur steht. */
+const TOENE = [["#C7D2FE", "#818CF8", "#6366F1", "#F6F4F0"], null, ["#F0ABFC", "#C084FC", "#A855F7", "#F6F4F0"]];
+function marke(g, S, art, x0 = 0, y0 = 0) {
+  const R = S * .31, zx = x0 + S / 2 + R * .86, zy = y0 + S / 2 + R * .8, r = R * .36, T = Math.PI * 2; g.save(); g.lineCap = "round"; g.lineJoin = "round";
+  g.fillStyle = INK; g.beginPath(); g.arc(zx, zy, r, 0, T); g.fill(); g.strokeStyle = "#A78BFA"; g.lineWidth = Math.max(1, r * .14); g.stroke();
+  g.strokeStyle = "#fff"; g.fillStyle = "#fff"; g.lineWidth = Math.max(1, r * .2); g.beginPath();
+  if (art === "lupe") { g.arc(zx - r * .12, zy - r * .12, r * .3, 0, T); g.moveTo(zx + r * .12, zy + r * .12); g.lineTo(zx + r * .46, zy + r * .46); g.stroke(); }
+  else if (art === "haken") { g.moveTo(zx - r * .42, zy + r * .02); g.lineTo(zx - r * .1, zy + r * .34); g.lineTo(zx + r * .44, zy - r * .3); g.stroke(); }
+  else if (art === "beitrag") { g.moveTo(zx - r * .24, zy - r * .36); g.lineTo(zx + r * .38, zy); g.lineTo(zx - r * .24, zy + r * .36); g.closePath(); g.fill(); }
+  g.restore();
+}
+return { fresh, draw, step, reduced, clamp, rand, pulse, COLS, TOENE, marke };
 })();

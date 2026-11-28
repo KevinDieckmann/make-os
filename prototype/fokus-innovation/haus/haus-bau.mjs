@@ -278,7 +278,7 @@ ${R.L.map(karte).join('\n')}
   const daten = (o) => JSON.stringify(o).replace(/</g, '\\u003c');
   let js = les('haus.js');
   { const marke = '/*FIGUREN-SYSTEM*/'; if (js.split(marke).length !== 2) throw new Error(`Haus: Marke ${marke} muss genau einmal in haus.js stehen`); js = js.replace(marke, () => les('figuren.js')); } // das Figuren-System ist eine eigene Quelle
-  { const marke = '/*AGENT-WESEN*/'; if (js.split(marke).length !== 2) throw new Error(`Haus: Marke ${marke} muss genau einmal in haus.js stehen`); js = js.replace(marke, () => les('agent.js')); } // der Agent (das Wesen des Hauses) ebenso: haus/agent.js
+  { const marke = '/*AGENT-WESEN*/'; if (js.split(marke).length !== 2) throw new Error(`Haus: Marke ${marke} muss genau einmal in haus.js stehen`); js = js.replace(marke, () => `${les('nexo-figur.js')}\n${les('agent.js')}`); } // der Agent (das Wesen des Hauses) ebenso: haus/agent.js
   const einsetzen = (marke, wertDaten) => { const re = new RegExp(`/\\*${marke}\\*/[\\s\\S]*?/\\*${marke}-ENDE\\*/`); if (!re.test(js)) throw new Error(`Haus: Marke ${marke} fehlt im Skript`); js = js.replace(re, () => daten(wertDaten)); };
   // Der Begleiter (bild.beg, bild.begn je Szene): Mit szenen.json › begleiter: false kommen seine Plätze nicht ins Skript, dann gibt es ihn nicht.
   const ohneBegleiter = ({ beg, begn, ...rest }) => rest;

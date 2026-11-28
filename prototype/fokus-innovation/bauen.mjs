@@ -1098,7 +1098,9 @@ ${schlussakt({ quelle: `produkt_${a.id}_ende`, bereich: k, ablauf: false, lead: 
     const nummern = KI.schritte.map((_, i) => String(i + 1).padStart(2, '0'));
     const weitere = angebot('umsetzungsprojekte');
     const wege = KI.wege.karten.map((x) => `<div class="spalte"><h3>${e(x.titel)}</h3><p>${t(x.satz)}</p>${punkte(x.punkte)}<p class="spalte-beleg">${t(x.passt)}</p></div>`).join('');
-    const beispiele = KI.beispiele.karten.map((x) => `<div class="spalte beispiel"><span class="etikett"><span class="marke-beispiel">${e(KI.beispiele.kennzeichen)}</span></span><h3>${e(x.name)}</h3><dl class="beispiel-daten"><div><dt>${e(KI.beispiele.etiketten[0])}</dt><dd>${t(x.nimmt)}</dd></div><div><dt>${e(KI.beispiele.etiketten[1])}</dt><dd>${t(x.weiss)}</dd></div><div><dt>${e(KI.beispiele.etiketten[2])}</dt><dd>${t(x.entscheidet_nicht)}</dd></div></dl></div>`).join('');
+    // die Figur je Beispiel wie im Haus (Raum MAKE Innovation): Research = Lupe, Follow-up = Haken, Social Media = Beitrag
+    const figurVon = (name) => (/research/i.test(name) ? [0, 'lupe'] : /follow/i.test(name) ? [1, 'haken'] : [2, 'beitrag']);
+    const beispiele = KI.beispiele.karten.map((x) => `<div class="spalte beispiel"><canvas class="nexo-bild nexo-klein" data-nexo data-ton="${figurVon(x.name)[0]}" data-zeichen="${figurVon(x.name)[1]}" data-schatten="aus" width="144" height="144" aria-hidden="true"></canvas><span class="etikett"><span class="marke-beispiel">${e(KI.beispiele.kennzeichen)}</span></span><h3>${e(x.name)}</h3><dl class="beispiel-daten"><div><dt>${e(KI.beispiele.etiketten[0])}</dt><dd>${t(x.nimmt)}</dd></div><div><dt>${e(KI.beispiele.etiketten[1])}</dt><dd>${t(x.weiss)}</dd></div><div><dt>${e(KI.beispiele.etiketten[2])}</dt><dd>${t(x.entscheidet_nicht)}</dd></div></dl></div>`).join('');
     const c = passenderCheck('innovation', 'ki_agenten_ende');
     neu('innovation/ki-agenten/index.html', {
       seo: 'ki-agenten',
@@ -1114,7 +1116,7 @@ ${schlussakt({ quelle: `produkt_${a.id}_ende`, bereich: k, ablauf: false, lead: 
       main: `<section class="held" aria-labelledby="held-titel"><div class="w held-raster">
 <div>${brotkrumen([['/innovation/', bn('innovation')], [null, 'KI-Agenten']])}${vorzeile(KI.vorzeile)}<h1 id="held-titel" class="glanz">${titel(KI.h1, KI.h1_ruhig)}</h1><p class="lead">${t(KI.lead)}</p>
 <div class="knoepfe">${erstKnopf()}${checkKnopf('ki_agenten_held', 'Kostenlosen Check starten', 'zweit')}</div><p class="mikro">${e(F.kurz.mikro)}</p></div>
-<aside class="weg-karte erscheint" aria-label="Der Ablauf in sechs Schritten"><p class="etikett">Der Weg zum Agenten</p>${weg(KI.schritte.map((x) => x.titel), { klasse: 'senkrecht', etiketten: nummern, label: 'Sechs Schritte' })}</aside>
+<aside class="weg-karte mit-nexo erscheint" aria-label="Der Ablauf in sechs Schritten"><canvas class="nexo-bild nexo-held" data-nexo width="264" height="264" aria-hidden="true"></canvas><p class="etikett">Der Weg zum Agenten</p>${weg(KI.schritte.map((x) => x.titel), { klasse: 'senkrecht', etiketten: nummern, label: 'Sechs Schritte' })}</aside>
 </div></section>
 
 <section class="blick-band" aria-label="Kurz gesagt"><div class="w">${kurzGesagt(KI.kurz)}

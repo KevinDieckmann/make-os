@@ -13,6 +13,38 @@
 (() => {
   const D = (document.currentScript && document.currentScript.dataset) || {}, root = document.documentElement;
   if (D.aus === '1' || new URLSearchParams(location.search).get('begleiter') === '0' || !window.requestAnimationFrame) return;
+  let mx = 0, my = 0, zeigerAm = -1e9, aktivAm = 0, heldDa = false; // heldDa: Die große Figur einer Seite (.nexo-held) ist im Bild, dann bleibt die kleine unten rechts weg // der Zeiger (nur Maus) und die letzte Regung des Besuchers: einmal für alle Figuren
+  const aktiv = () => { aktivAm = performance.now(); };
+  addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { mx = e.clientX; my = e.clientY; zeigerAm = performance.now(); } aktiv(); }, { passive: true });
+  addEventListener('touchstart', aktiv, { passive: true }); addEventListener('keydown', aktiv, { passive: true });
+
+  /* Figuren im Inhalt der Seite: <canvas data-nexo data-ton="0|1|2" data-zeichen="lupe|haken|beitrag">. Größe kommt aus dem Stylesheet. Sie leben nur, solange sie im Bild sind
+     (Lidschlag, Blick, Lichtring; der Zeiger darüber: Sie freut sich). „Weniger Bewegung“ und ohne Skript-Unterstützung: ein Standbild. */
+  const bilder = () => {
+    const F = [...document.querySelectorAll('canvas[data-nexo]')].map((c, nr) => { const g = c.getContext && c.getContext('2d'); return g && g.createConicGradient ? { c, g, m: NEXO.fresh(), S: 0, da: false, ton: +(c.dataset.ton ?? 1) || 0, zeichen: c.dataset.zeichen || '', zustand: 'idle', seit: 0, blick: [0, 0], blickBis: 0, lidAm: 1200 + nr * 900, lider: [] } : null; }).filter(Boolean);
+    if (!F.length) return;
+    const fit = (f) => { const b = f.c.clientWidth || 96, dpr = Math.min(2, window.devicePixelRatio || 1); f.S = b; f.c.width = f.c.height = Math.round(b * dpr); f.g.setTransform(dpr, 0, 0, dpr, 0, 0); };
+    const male = (f) => { NEXO.draw(f.g, f.S, f.S, f.m, { cols: NEXO.TOENE[f.ton] || null, ohneSchatten: f.c.dataset.schatten === 'aus' }); if (f.zeichen) NEXO.marke(f.g, f.S, f.zeichen); };
+    for (const f of F) { fit(f); f.m.spin = 0.9 + f.ton * 1.7; male(f); }
+    let neu = 0; addEventListener('resize', () => { clearTimeout(neu); neu = setTimeout(() => { for (const f of F) { fit(f); male(f); } }, 200); }, { passive: true });
+    if (NEXO.reduced || !('IntersectionObserver' in window)) return;
+    let raf = 0, alt = 0;
+    const bild = (now) => {
+      raf = 0; if (document.hidden || !F.some((f) => f.da)) return; raf = requestAnimationFrame(bild);
+      if (now - alt < 30) return; const ds = Math.min(0.1, (now - alt) / 1000); alt = now; const mitZeiger = now - zeigerAm < 5000;
+      for (const f of F) { if (!f.da) continue; const r = f.c.getBoundingClientRect(), drin = mitZeiger && mx >= r.left && mx <= r.right && my >= r.top && my <= r.bottom;
+        const soll = drin ? 'happy' : 'idle'; if (soll !== f.zustand) { f.zustand = soll; f.seit = 0; if (drin) f.m.hopV = 2.6; } f.seit += ds;
+        if (!mitZeiger && now > f.blickBis) { f.blick = Math.random() < 0.4 ? [0, 0] : [NEXO.rand(-0.7, 0.7), NEXO.rand(-0.4, 0.4)]; f.blickBis = now + NEXO.rand(1400, 3400); }
+        const schau = mitZeiger ? [NEXO.clamp((mx - (r.left + r.width / 2)) / 420), NEXO.clamp((my - (r.top + r.height / 2)) / 420)] : f.blick;
+        if (now >= f.lidAm) { f.lider = [now]; f.lidAm = now + NEXO.rand(2200, 5200); }
+        let lid = 0; for (const s of f.lider) lid = Math.max(lid, NEXO.pulse(now / 1000, s / 1000 + 0.09, 0.18));
+        NEXO.step(f.m, ds, f.zustand, 0, schau, lid, f.seit); male(f); }
+    };
+    const an = () => { if (!raf && !document.hidden) { alt = performance.now(); raf = requestAnimationFrame(bild); } };
+    const io = new IntersectionObserver((es) => { for (const e of es) { const f = F.find((x) => x.c === e.target); if (f) f.da = e.isIntersecting; } heldDa = F.some((f) => f.da && f.c.classList.contains('nexo-held')); an(); }, { rootMargin: '80px' });
+    for (const f of F) io.observe(f.c); document.addEventListener('visibilitychange', an);
+    heldDa = F.some((f) => f.c.classList.contains('nexo-held') && f.c.getBoundingClientRect().bottom > 0 && f.c.getBoundingClientRect().top < innerHeight);
+  };
   const los = () => {
     const c = document.createElement('canvas'), g = c.getContext && c.getContext('2d'); if (!g || !g.createConicGradient) return;
     const schmal = matchMedia('(max-width: 767px)'), cl = NEXO.clamp;
@@ -43,18 +75,15 @@
       still(); schmal.addEventListener('change', still); let warte = 0; addEventListener('scroll', () => { if (!warte) warte = setTimeout(() => { warte = 0; still(); }, 300); }, { passive: true }); return;
     }
 
-    let t0 = 0, alt = 0, yAlt = scrollY, v = 0, mx = 0, my = 0, zeigerAm = -1e9, a = 0, wz = 0, da = false, raf = 0, trAlt = '', opAlt = '0';
-    let heb = 0, hebAm = 0, zustand = 'idle', seit = 0, frohBis = 0, huepfAm = 0, aktivAm = 0, gemalt = 0, blick = [0, 0], blickBis = 0, lidAm = 0, lider = [];
-    const aktiv = () => { aktivAm = performance.now(); };
-    addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { mx = e.clientX; my = e.clientY; zeigerAm = performance.now(); } aktiv(); }, { passive: true });
-    addEventListener('touchstart', aktiv, { passive: true }); addEventListener('keydown', aktiv, { passive: true });
+    let t0 = 0, alt = 0, yAlt = scrollY, v = 0, a = 0, wz = 0, da = false, raf = 0, trAlt = '', opAlt = '0';
+    let heb = 0, hebAm = 0, zustand = 'idle', seit = 0, frohBis = 0, huepfAm = 0, gemalt = 0, blick = [0, 0], blickBis = 0, lidAm = 0, lider = [];
     schmal.addEventListener('change', masse);
     const bild = (now) => {
       raf = requestAnimationFrame(bild);
       if (!t0) { t0 = now; aktivAm = now; lidAm = now + 1500; } if (!alt) { alt = now; yAlt = scrollY; gemalt = now; }
       const dt = Math.min(64, now - alt); alt = now;
       const y = scrollY, roh = dt > 0 ? (y - yAlt) / dt : 0; if (y !== yAlt) aktivAm = now; yAlt = y; v += (roh - v) * (1 - Math.exp(-dt / 120));
-      const ziel = imHaus() ? 0 : 1; a += (ziel - a) * (1 - Math.exp(-dt / 220));
+      const ziel = imHaus() || heldDa ? 0 : 1; a += (ziel - a) * (1 - Math.exp(-dt / 220));
       if (ziel === 0 && a < 0.01) { if (opAlt !== '0') { opAlt = '0'; st.opacity = '0'; } t0 = now; da = false; return; } // im Haus: weg; kommt sie wieder, fliegt sie neu herein
       const e = sanft((now - t0 - B.HEREIN_AB) / B.HEREIN);
       if (!da && e >= 1) { da = true; frohBis = now + B.FROH; huepfAm = now + B.HUEPF_ALLE; aktivAm = now; }
@@ -81,5 +110,6 @@
     document.addEventListener('visibilitychange', () => (document.hidden ? aus() : an()));
     an();
   };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', los, { once: true }); else los();
+  const start = () => { bilder(); los(); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true }); else start();
 })();

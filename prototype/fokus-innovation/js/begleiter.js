@@ -12,13 +12,13 @@ const rr = (ctx, x, y, w, h, r) => { r = Math.min(r, w / 2, h / 2); ctx.beginPat
 const fresh = () => ({ t: 0, state: "idle", halo: .25, arc: 1, sc: 1, spin: 0, warn: 0, dim: 0, hap: 0, sleepy: 0, eyeH: 1,
   ex: 0, ey: 0, ring: 0, bob: 0, hop: 0, hopV: 0, shx: 0, lx: 0, ly: 0, blink: 0, talk: 0 });
 function draw(ctx, w, h, m, o = {}) {
-  ctx.save(); ctx.clearRect(0, 0, w, h);
+  ctx.save(); if (!o.behalten) ctx.clearRect(0, 0, w, h); const FARBEN = o.cols || COLS;
   const S = Math.min(w, h), small = S < 56, lab = o.label && !small;
   const R = S * (lab ? .27 : .31) * m.sc;
   const cx = w / 2 + m.lx * S * .015 + m.shx * S;
   const cy = h * (lab ? .44 : .5) + (m.bob + m.ly * .01 - m.hop * .05) * S;
   if (m.halo > .01) {
-    const hc = m.warn > .5 ? ERR : COLS, hg = ctx.createConicGradient(m.spin, cx, cy);
+    const hc = m.warn > .5 ? ERR : FARBEN, hg = ctx.createConicGradient(m.spin, cx, cy);
     hc.concat(hc[0]).forEach((c, i) => hg.addColorStop(i / 4, c));
     ctx.save(); ctx.globalAlpha = Math.min(1, .2 + .7 * m.halo); ctx.strokeStyle = hg; ctx.lineCap = "round";
     ctx.lineWidth = Math.max(1, S * (.006 + .014 * m.halo));
@@ -26,7 +26,7 @@ function draw(ctx, w, h, m, o = {}) {
     const a0 = m.spin * 1.5, rad = R * (1.24 + .06 * (1 - m.arc) + m.ring);
     ctx.beginPath(); ctx.arc(cx, cy, rad, a0, a0 + Math.PI * 2 * Math.max(.05, m.arc)); ctx.stroke(); ctx.restore();
   }
-  if (!small) { ctx.fillStyle = `rgba(0,0,0,${(.22 * (1 - m.dim * .5)).toFixed(3)})`; ctx.beginPath(); ctx.ellipse(cx, cy + R * 1.55, R * .7, R * .1, 0, 0, Math.PI * 2); ctx.fill(); }
+  if (!small && !o.ohneSchatten) { ctx.fillStyle = `rgba(0,0,0,${(.22 * (1 - m.dim * .5)).toFixed(3)})`; ctx.beginPath(); ctx.ellipse(cx, cy + R * 1.55, R * .7, R * .1, 0, 0, Math.PI * 2); ctx.fill(); }
   ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.clip();
   ctx.fillStyle = CORE; ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
   ctx.globalCompositeOperation = "lighter";
@@ -34,7 +34,7 @@ function draw(ctx, w, h, m, o = {}) {
     cols.forEach((c, i) => { const a = m.spin * (1 + i * .3) + i * 1.7, bx = cx + Math.cos(a) * R * .5, by = cy + Math.sin(a * 1.1) * R * .45 + R * .15;
       const g = ctx.createRadialGradient(bx, by, 0, bx, by, R * .9); g.addColorStop(0, c + "b0"); g.addColorStop(1, c + "00");
       ctx.fillStyle = g; ctx.fillRect(cx - R, cy - R, R * 2, R * 2); }); };
-  blobs(COLS, (1 - m.dim) * (1 - m.warn * .85)); blobs(ERR, m.warn * (1 - m.dim));
+  blobs(FARBEN, (1 - m.dim) * (1 - m.warn * .85)); blobs(ERR, m.warn * (1 - m.dim));
   if (m.talk > .01) { ctx.globalAlpha = 1; const g = ctx.createRadialGradient(cx, cy + R * .2, 0, cx, cy + R * .2, R);
     g.addColorStop(0, `rgba(255,255,255,${(m.talk * .28).toFixed(3)})`); g.addColorStop(1, "rgba(255,255,255,0)"); ctx.fillStyle = g; ctx.fillRect(cx - R, cy - R, R * 2, R * 2); }
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
@@ -83,11 +83,50 @@ function step(m, dt, st, talk, look, blink, since) {
   m.lx = damp(m.lx, st === "sleep" ? 0 : look[0], 7, dt); m.ly = damp(m.ly, st === "sleep" ? 0 : look[1], 7, dt);
   m.blink = st === "sleep" || st === "happy" ? 0 : blink;
 }
-return { fresh, draw, step, reduced, clamp, rand, pulse };
+const TOENE = [["#C7D2FE", "#818CF8", "#6366F1", "#F6F4F0"], null, ["#F0ABFC", "#C084FC", "#A855F7", "#F6F4F0"]];
+function marke(g, S, art, x0 = 0, y0 = 0) {
+  const R = S * .31, zx = x0 + S / 2 + R * .86, zy = y0 + S / 2 + R * .8, r = R * .36, T = Math.PI * 2; g.save(); g.lineCap = "round"; g.lineJoin = "round";
+  g.fillStyle = INK; g.beginPath(); g.arc(zx, zy, r, 0, T); g.fill(); g.strokeStyle = "#A78BFA"; g.lineWidth = Math.max(1, r * .14); g.stroke();
+  g.strokeStyle = "#fff"; g.fillStyle = "#fff"; g.lineWidth = Math.max(1, r * .2); g.beginPath();
+  if (art === "lupe") { g.arc(zx - r * .12, zy - r * .12, r * .3, 0, T); g.moveTo(zx + r * .12, zy + r * .12); g.lineTo(zx + r * .46, zy + r * .46); g.stroke(); }
+  else if (art === "haken") { g.moveTo(zx - r * .42, zy + r * .02); g.lineTo(zx - r * .1, zy + r * .34); g.lineTo(zx + r * .44, zy - r * .3); g.stroke(); }
+  else if (art === "beitrag") { g.moveTo(zx - r * .24, zy - r * .36); g.lineTo(zx + r * .38, zy); g.lineTo(zx - r * .24, zy + r * .36); g.closePath(); g.fill(); }
+  g.restore();
+}
+return { fresh, draw, step, reduced, clamp, rand, pulse, COLS, TOENE, marke };
 })();
 (() => {
   const D = (document.currentScript && document.currentScript.dataset) || {}, root = document.documentElement;
   if (D.aus === '1' || new URLSearchParams(location.search).get('begleiter') === '0' || !window.requestAnimationFrame) return;
+  let mx = 0, my = 0, zeigerAm = -1e9, aktivAm = 0, heldDa = false;
+  const aktiv = () => { aktivAm = performance.now(); };
+  addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { mx = e.clientX; my = e.clientY; zeigerAm = performance.now(); } aktiv(); }, { passive: true });
+  addEventListener('touchstart', aktiv, { passive: true }); addEventListener('keydown', aktiv, { passive: true });
+  const bilder = () => {
+    const F = [...document.querySelectorAll('canvas[data-nexo]')].map((c, nr) => { const g = c.getContext && c.getContext('2d'); return g && g.createConicGradient ? { c, g, m: NEXO.fresh(), S: 0, da: false, ton: +(c.dataset.ton ?? 1) || 0, zeichen: c.dataset.zeichen || '', zustand: 'idle', seit: 0, blick: [0, 0], blickBis: 0, lidAm: 1200 + nr * 900, lider: [] } : null; }).filter(Boolean);
+    if (!F.length) return;
+    const fit = (f) => { const b = f.c.clientWidth || 96, dpr = Math.min(2, window.devicePixelRatio || 1); f.S = b; f.c.width = f.c.height = Math.round(b * dpr); f.g.setTransform(dpr, 0, 0, dpr, 0, 0); };
+    const male = (f) => { NEXO.draw(f.g, f.S, f.S, f.m, { cols: NEXO.TOENE[f.ton] || null, ohneSchatten: f.c.dataset.schatten === 'aus' }); if (f.zeichen) NEXO.marke(f.g, f.S, f.zeichen); };
+    for (const f of F) { fit(f); f.m.spin = 0.9 + f.ton * 1.7; male(f); }
+    let neu = 0; addEventListener('resize', () => { clearTimeout(neu); neu = setTimeout(() => { for (const f of F) { fit(f); male(f); } }, 200); }, { passive: true });
+    if (NEXO.reduced || !('IntersectionObserver' in window)) return;
+    let raf = 0, alt = 0;
+    const bild = (now) => {
+      raf = 0; if (document.hidden || !F.some((f) => f.da)) return; raf = requestAnimationFrame(bild);
+      if (now - alt < 30) return; const ds = Math.min(0.1, (now - alt) / 1000); alt = now; const mitZeiger = now - zeigerAm < 5000;
+      for (const f of F) { if (!f.da) continue; const r = f.c.getBoundingClientRect(), drin = mitZeiger && mx >= r.left && mx <= r.right && my >= r.top && my <= r.bottom;
+        const soll = drin ? 'happy' : 'idle'; if (soll !== f.zustand) { f.zustand = soll; f.seit = 0; if (drin) f.m.hopV = 2.6; } f.seit += ds;
+        if (!mitZeiger && now > f.blickBis) { f.blick = Math.random() < 0.4 ? [0, 0] : [NEXO.rand(-0.7, 0.7), NEXO.rand(-0.4, 0.4)]; f.blickBis = now + NEXO.rand(1400, 3400); }
+        const schau = mitZeiger ? [NEXO.clamp((mx - (r.left + r.width / 2)) / 420), NEXO.clamp((my - (r.top + r.height / 2)) / 420)] : f.blick;
+        if (now >= f.lidAm) { f.lider = [now]; f.lidAm = now + NEXO.rand(2200, 5200); }
+        let lid = 0; for (const s of f.lider) lid = Math.max(lid, NEXO.pulse(now / 1000, s / 1000 + 0.09, 0.18));
+        NEXO.step(f.m, ds, f.zustand, 0, schau, lid, f.seit); male(f); }
+    };
+    const an = () => { if (!raf && !document.hidden) { alt = performance.now(); raf = requestAnimationFrame(bild); } };
+    const io = new IntersectionObserver((es) => { for (const e of es) { const f = F.find((x) => x.c === e.target); if (f) f.da = e.isIntersecting; } heldDa = F.some((f) => f.da && f.c.classList.contains('nexo-held')); an(); }, { rootMargin: '80px' });
+    for (const f of F) io.observe(f.c); document.addEventListener('visibilitychange', an);
+    heldDa = F.some((f) => f.c.classList.contains('nexo-held') && f.c.getBoundingClientRect().bottom > 0 && f.c.getBoundingClientRect().top < innerHeight);
+  };
   const los = () => {
     const c = document.createElement('canvas'), g = c.getContext && c.getContext('2d'); if (!g || !g.createConicGradient) return;
     const schmal = matchMedia('(max-width: 767px)'), cl = NEXO.clamp;
@@ -115,18 +154,15 @@ return { fresh, draw, step, reduced, clamp, rand, pulse };
       const still = () => { masse(); NEXO.draw(g, S, S, m, {}); st.opacity = imHaus() ? '0' : '1'; const h = heben(); st.transform = h ? `translate3d(0,${-h.toFixed(0)}px,0)` : ''; };
       still(); schmal.addEventListener('change', still); let warte = 0; addEventListener('scroll', () => { if (!warte) warte = setTimeout(() => { warte = 0; still(); }, 300); }, { passive: true }); return;
     }
-    let t0 = 0, alt = 0, yAlt = scrollY, v = 0, mx = 0, my = 0, zeigerAm = -1e9, a = 0, wz = 0, da = false, raf = 0, trAlt = '', opAlt = '0';
-    let heb = 0, hebAm = 0, zustand = 'idle', seit = 0, frohBis = 0, huepfAm = 0, aktivAm = 0, gemalt = 0, blick = [0, 0], blickBis = 0, lidAm = 0, lider = [];
-    const aktiv = () => { aktivAm = performance.now(); };
-    addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { mx = e.clientX; my = e.clientY; zeigerAm = performance.now(); } aktiv(); }, { passive: true });
-    addEventListener('touchstart', aktiv, { passive: true }); addEventListener('keydown', aktiv, { passive: true });
+    let t0 = 0, alt = 0, yAlt = scrollY, v = 0, a = 0, wz = 0, da = false, raf = 0, trAlt = '', opAlt = '0';
+    let heb = 0, hebAm = 0, zustand = 'idle', seit = 0, frohBis = 0, huepfAm = 0, gemalt = 0, blick = [0, 0], blickBis = 0, lidAm = 0, lider = [];
     schmal.addEventListener('change', masse);
     const bild = (now) => {
       raf = requestAnimationFrame(bild);
       if (!t0) { t0 = now; aktivAm = now; lidAm = now + 1500; } if (!alt) { alt = now; yAlt = scrollY; gemalt = now; }
       const dt = Math.min(64, now - alt); alt = now;
       const y = scrollY, roh = dt > 0 ? (y - yAlt) / dt : 0; if (y !== yAlt) aktivAm = now; yAlt = y; v += (roh - v) * (1 - Math.exp(-dt / 120));
-      const ziel = imHaus() ? 0 : 1; a += (ziel - a) * (1 - Math.exp(-dt / 220));
+      const ziel = imHaus() || heldDa ? 0 : 1; a += (ziel - a) * (1 - Math.exp(-dt / 220));
       if (ziel === 0 && a < 0.01) { if (opAlt !== '0') { opAlt = '0'; st.opacity = '0'; } t0 = now; da = false; return; }
       const e = sanft((now - t0 - B.HEREIN_AB) / B.HEREIN);
       if (!da && e >= 1) { da = true; frohBis = now + B.FROH; huepfAm = now + B.HUEPF_ALLE; aktivAm = now; }
@@ -152,5 +188,6 @@ return { fresh, draw, step, reduced, clamp, rand, pulse };
     document.addEventListener('visibilitychange', () => (document.hidden ? aus() : an()));
     an();
   };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', los, { once: true }); else los();
+  const start = () => { bilder(); los(); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true }); else start();
 })();
