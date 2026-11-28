@@ -432,7 +432,7 @@ function rahmen({ pfad, aktuell, klasse, inhalt, skripte = [] }) {
 <link rel="stylesheet" href="${W}revenue.css">
 <script src="${W}frueh.js"></script>
 <script src="${W}seite.js" defer></script>
-<script src="${W}begleiter.js" defer data-meidet=".leiste-unten"></script>
+<script src="${W}begleiter.js" defer data-ton="4" data-meidet=".leiste-unten"></script>
 ${skripte.map((s) => `<script src="${W}${s}" defer></script>\n`).join('')}<script src="${W}buchen.js" defer data-stil="${W}buchen.css"></script>
 <script type="module" src="${W}verweise.js"></script>
 <noscript><link rel="stylesheet" href="${W}buchen.css"></noscript>

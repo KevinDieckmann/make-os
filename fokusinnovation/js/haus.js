@@ -1263,13 +1263,13 @@ function draw(ctx, w, h, m, o = {}) {
     hc.concat(hc[0]).forEach((c, i) => hg.addColorStop(i / 4, c));
     ctx.save(); ctx.globalAlpha = Math.min(1, .2 + .7 * m.halo); ctx.strokeStyle = hg; ctx.lineCap = "round";
     ctx.lineWidth = Math.max(1, S * (.006 + .014 * m.halo));
-    if (!small) { ctx.shadowColor = m.warn > .5 ? "rgba(255,90,78,.8)" : "rgba(167,139,250,.9)"; ctx.shadowBlur = S * .06 * m.halo; }
+    if (!small) { ctx.shadowColor = m.warn > .5 ? "rgba(255,90,78,.8)" : o.cols ? o.cols[1] : "rgba(167,139,250,.9)"; ctx.shadowBlur = S * .06 * m.halo; }
     const a0 = m.spin * 1.5, rad = R * (1.24 + .06 * (1 - m.arc) + m.ring);
     ctx.beginPath(); ctx.arc(cx, cy, rad, a0, a0 + Math.PI * 2 * Math.max(.05, m.arc)); ctx.stroke(); ctx.restore();
   }
   if (!small && !o.ohneSchatten) { ctx.fillStyle = `rgba(0,0,0,${(.22 * (1 - m.dim * .5)).toFixed(3)})`; ctx.beginPath(); ctx.ellipse(cx, cy + R * 1.55, R * .7, R * .1, 0, 0, Math.PI * 2); ctx.fill(); }
   ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.clip();
-  ctx.fillStyle = CORE; ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+  ctx.fillStyle = o.kern || CORE; ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
   ctx.globalCompositeOperation = "lighter";
   const blobs = (cols, alpha) => { if (alpha < .01) return; ctx.globalAlpha = alpha;
     cols.forEach((c, i) => { const a = m.spin * (1 + i * .3) + i * 1.7, bx = cx + Math.cos(a) * R * .5, by = cy + Math.sin(a * 1.1) * R * .45 + R * .15;
@@ -1324,7 +1324,9 @@ function step(m, dt, st, talk, look, blink, since) {
   m.lx = damp(m.lx, st === "sleep" ? 0 : look[0], 7, dt); m.ly = damp(m.ly, st === "sleep" ? 0 : look[1], 7, dt);
   m.blink = st === "sleep" || st === "happy" ? 0 : blink;
 }
-const TOENE = [["#C7D2FE", "#818CF8", "#6366F1", "#F6F4F0"], null, ["#F0ABFC", "#C084FC", "#A855F7", "#F6F4F0"]];
+const TOENE = [["#C7D2FE", "#818CF8", "#6366F1", "#F6F4F0"], null, ["#F0ABFC", "#C084FC", "#A855F7", "#F6F4F0"],
+  ["#FDBA74", "#FB923C", "#F2632A", "#FFF3E6"], ["#93C5FD", "#60A5FA", "#2563EB", "#EEF4FF"]];
+const KERNE = [null, null, null, "#4A1F12", "#14244F"];
 function marke(g, S, art, x0 = 0, y0 = 0) {
   const R = S * .31, zx = x0 + S / 2 + R * .86, zy = y0 + S / 2 + R * .8, r = R * .36, T = Math.PI * 2; g.save(); g.lineCap = "round"; g.lineJoin = "round";
   g.fillStyle = INK; g.beginPath(); g.arc(zx, zy, r, 0, T); g.fill(); g.strokeStyle = "#A78BFA"; g.lineWidth = Math.max(1, r * .14); g.stroke();
@@ -1332,9 +1334,13 @@ function marke(g, S, art, x0 = 0, y0 = 0) {
   if (art === "lupe") { g.arc(zx - r * .12, zy - r * .12, r * .3, 0, T); g.moveTo(zx + r * .12, zy + r * .12); g.lineTo(zx + r * .46, zy + r * .46); g.stroke(); }
   else if (art === "haken") { g.moveTo(zx - r * .42, zy + r * .02); g.lineTo(zx - r * .1, zy + r * .34); g.lineTo(zx + r * .44, zy - r * .3); g.stroke(); }
   else if (art === "beitrag") { g.moveTo(zx - r * .24, zy - r * .36); g.lineTo(zx + r * .38, zy); g.lineTo(zx - r * .24, zy + r * .36); g.closePath(); g.fill(); }
+  else if (art === "plus") { g.moveTo(zx - r * .4, zy); g.lineTo(zx + r * .4, zy); g.moveTo(zx, zy - r * .4); g.lineTo(zx, zy + r * .4); g.stroke(); }
+  else if (art === "stern") { for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = (i % 2 ? .22 : .5) * r; g[i ? "lineTo" : "moveTo"](zx + Math.cos(a) * q, zy + Math.sin(a) * q); } g.closePath(); g.fill(); }
+  else if (art === "pfeil") { g.moveTo(zx - r * .42, zy); g.lineTo(zx + r * .4, zy); g.moveTo(zx + r * .1, zy - r * .3); g.lineTo(zx + r * .4, zy); g.lineTo(zx + r * .1, zy + r * .3); g.stroke(); }
+  else if (art === "wissen") { for (const [dx, dy] of [[-.3, .22], [.3, .22], [0, -.3]]) { g.moveTo(zx + dx * r + r * .13, zy + dy * r); g.arc(zx + dx * r, zy + dy * r, r * .13, 0, T); } g.fill(); g.beginPath(); g.lineWidth = Math.max(1, r * .1); g.moveTo(zx - r * .3, zy + r * .22); g.lineTo(zx, zy - r * .3); g.lineTo(zx + r * .3, zy + r * .22); g.closePath(); g.stroke(); }
   g.restore();
 }
-return { fresh, draw, step, reduced, clamp, rand, pulse, COLS, TOENE, marke };
+return { fresh, draw, step, reduced, clamp, rand, pulse, COLS, TOENE, KERNE, marke };
 })();
 const AGENT = (() => {
   const TAU = Math.PI * 2, cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t;
@@ -1364,7 +1370,7 @@ const AGENT = (() => {
     if (arm >= 55 && arm <= 120) { m.halo = 0.9; m.arc = 0.62; } else m.halo = m.hap ? 1 : 0.4;
     m.spin = 0.9 + (typeof o.ton === 'number' ? o.ton : 1) * 1.7;
     g.save(); g.globalAlpha *= o.a ?? 1; g.translate(x - S / 2, y - S / 2 - (o.hub || 0) * k);
-    NEXO.draw(g, S, S, m, { behalten: true, ohneSchatten: true, cols: Array.isArray(o.ton) ? null : NEXO.TOENE[o.ton ?? 1] });
+    NEXO.draw(g, S, S, m, { behalten: true, ohneSchatten: true, cols: Array.isArray(o.ton) ? null : NEXO.TOENE[o.ton ?? 1], kern: Array.isArray(o.ton) ? null : NEXO.KERNE[o.ton ?? 1] });
     if (o.zeichen) NEXO.marke(g, S, o.zeichen);
     g.restore();
   }

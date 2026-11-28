@@ -1,0 +1,76 @@
+{
+ "titel": "Was suchen Sie gerade?",
+ "knopf": "Fragen und Antworten öffnen",
+ "zu": "Schließen",
+ "zurueck": "Andere Frage",
+ "ruhe": [
+  "Figur ausruhen lassen",
+  "Figur wieder fliegen lassen"
+ ],
+ "fragen": [
+  {
+   "frage": "Social Media und Video",
+   "antwort": "Reels, Social-Media-Pakete und Videos: alles, womit man Sie online sieht und versteht.",
+   "mehr": {
+    "text": "Zu Social Media und Video",
+    "href": "./#social-video"
+   }
+  },
+  {
+   "frage": "Eine neue Website",
+   "antwort": "Wir bauen Ihre Website so, dass Besucher verstehen, was Sie anbieten, und anfragen. Beispielseiten finden Sie auf dieser Seite.",
+   "mehr": {
+    "text": "Zu den Websites",
+    "href": "./#websites"
+   }
+  },
+  {
+   "frage": "PR und Auftritte",
+   "antwort": "Presse, Fachmedien und Bühne: damit man Ihnen vertraut, bevor man Sie kennt.",
+   "mehr": {
+    "text": "Zu PR und Auftritten",
+    "href": "./#pr"
+   }
+  },
+  {
+   "frage": "Was kostet das?",
+   "antwort": "Die Ab-Preise stehen bei jedem Thema auf der Seite. Was genau zu Ihnen passt, klären wir im Erstgespräch."
+  },
+  {
+   "frage": "Wie läuft die Zusammenarbeit?",
+   "antwort": "Den Ablauf sehen Sie Schritt für Schritt auf der Seite.",
+   "mehr": {
+    "text": "Zum Ablauf",
+    "href": "./#ablauf"
+   }
+  }
+ ],
+ "wege": [
+  {
+   "text": "Erstgespräch buchen",
+   "selektor": "a[data-buchen]",
+   "href": "./#kontakt",
+   "haupt": true
+  },
+  {
+   "text": "Schnelltest machen",
+   "selektor": "a.link-pfeil[href=\"#check\"]",
+   "href": "./#check"
+  }
+ ],
+ "saetze": {
+  "weg": [
+   "Mich kriegen Sie nicht!",
+   "Fast!"
+  ],
+  "gefangen": "Na gut. Fragen Sie mich etwas.",
+  "frage": "Suchen Sie etwas? Tippen Sie mich an.",
+  "zurueck": "Da bin ich wieder.",
+  "zeigen": [
+   {
+    "selektor": "main a.knopf[data-buchen], section a.knopf[data-buchen]",
+    "satz": "Hier buchen Sie Ihr Erstgespräch."
+   }
+  ]
+ }
+}

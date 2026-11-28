@@ -44,6 +44,8 @@ export const NEUIGKEITEN: readonly Neuigkeit[] = [
         { text: 'Es gibt eine eigene Seite zu Agenten: der Ablauf in sechs Schritten, zwei Wege (bauen lassen oder selbst bauen mit Begleitung) und drei Beispiele.', bereich: 'business' },
         { text: 'Die Seite für Sichtbarkeit trennt gleich nach dem ersten Bild nach Thema: soziale Medien und Video, Websites, Presse und Auftritte.', bereich: 'business' },
         { text: 'Der erste Bildschirm der Seite für Sichtbarkeit wechselt jetzt ruhig durch fünf Beispiele aus verschiedenen Branchen statt nur eines zu zeigen.', bereich: 'business' },
+        { text: 'Die leuchtende Figur ist jetzt frei auf den Seiten unterwegs: Sie versteckt sich, zeigt ab und zu auf einen Knopf und weicht dem Mauszeiger zweimal aus. Ein Klick öffnet feste Fragen und Antworten.', bereich: 'business' },
+        { text: 'Das Thema Agenten hat eine Hauptseite mit Schaubild und Zielgruppe und drei Themenseiten: Marketing, Vertrieb, Research und Wettbewerb.', bereich: 'business' },
       ] },
       { art: 'besser', punkte: [
         { text: 'Im Haus stehen keine Preise mehr; die Auswahl führt direkt zum Erstgespräch. Auf den Seiten dahinter bleiben die Ab-Preise.', bereich: 'business' },

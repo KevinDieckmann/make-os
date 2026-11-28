@@ -196,7 +196,7 @@ ${block}
 <link rel="preload" href="${w}schriften/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${w}websites/fall.css">
 <script type="module" src="${w}familie.js"></script>
-<script src="${w}begleiter.js" defer></script>
+<script src="${w}begleiter.js" defer data-ton="3"></script>
 </head>
 <body class="${klasse}">
 <a class="springen" href="#inhalt">Zum Inhalt</a>
