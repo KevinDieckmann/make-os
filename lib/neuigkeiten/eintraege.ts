@@ -46,6 +46,8 @@ export const NEUIGKEITEN: readonly Neuigkeit[] = [
         { text: 'Der erste Bildschirm der Seite für Sichtbarkeit wechselt jetzt ruhig durch fünf Beispiele aus verschiedenen Branchen statt nur eines zu zeigen.', bereich: 'business' },
         { text: 'Die leuchtende Figur ist jetzt frei auf den Seiten unterwegs: Sie versteckt sich, zeigt ab und zu auf einen Knopf und weicht dem Mauszeiger zweimal aus. Ein Klick öffnet feste Fragen und Antworten.', bereich: 'business' },
         { text: 'Das Thema Agenten hat eine Hauptseite mit Schaubild und Zielgruppe und drei Themenseiten: Marketing, Vertrieb, Research und Wettbewerb.', bereich: 'business' },
+        { text: 'Das Haus der Startseite ist leichter geworden: fünf Bilder statt acht, die Räume füllen das ganze Bild, und statt der großen Tafel liegt nur noch eine kleine helle Karte darin. Das erste Bild sagt sofort, worum es geht.', bereich: 'business' },
+        { text: 'In jedem Raum des Hauses arbeitet jetzt ein Agent, und die Figur sagt beim Lesen kurze passende Sätze zum Abschnitt.', bereich: 'business' },
       ] },
       { art: 'besser', punkte: [
         { text: 'Im Haus stehen keine Preise mehr; die Auswahl führt direkt zum Erstgespräch. Auf den Seiten dahinter bleiben die Ab-Preise.', bereich: 'business' },
