@@ -91,7 +91,7 @@ function HeuteZuhause() {
   const api = useFamilie();
   const d = api.d;
   const [stunde, setStunde] = useState<number | null>(null);
-  useEffect(() => { setStunde(Number(new Intl.DateTimeFormat('de-DE', { hour: 'numeric', hour12: false, timeZone: 'Europe/Berlin' }).format(new Date()))); }, []);
+  useEffect(() => { setStunde(Number(new Intl.DateTimeFormat('de-DE', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Europe/Berlin' }).formatToParts(new Date()).find(t => t.type === 'hour')?.value ?? 12)); }, []);
   const heute = d?.heute ?? '';
   const morgen = heute ? new Date(new Date(`${heute}T12:00:00Z`).getTime() + 864e5).toISOString().slice(0, 10) : '';
   const kal = useKalender(heute || '2000-01-01', morgen || '2000-01-02', 'privat');
@@ -149,7 +149,7 @@ function HeuteZuhause() {
               const inhalt = (
                 <>
                   {p.art === 'ritual' ? <Haken an={!!p.erledigt} /> : <span className={`zh-art zh-art-${p.art}`} aria-hidden />}
-                  <span className="zh-zeile-uhr">{p.uhr ?? ''}</span>
+                  {p.uhr && <span className="zh-zeile-uhr">{p.uhr}</span>}
                   <span className="zh-zeile-text">{p.titel}</span>
                   {p.wer && <span className="zh-zeile-neben">{p.wer}</span>}
                 </>
@@ -271,7 +271,7 @@ function RaumZuhause() {
               return (
                 <li key={r.id}>
                   <div className="zh-zeile" style={{ flexWrap: 'wrap' }}>
-                    <span className="zh-zeile-text">{r.titel}</span>
+                    <span className="zh-zeile-text" style={{ flexBasis: '100%' }}>{r.titel}</span>
                     <span className="zh-woche" aria-label="Diese Woche">
                       {woche.map(w => {
                         const an = !!d.familie.ritualtage.find(t => t.datum === w.tag)?.erledigt.includes(r.id);
