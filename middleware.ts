@@ -22,6 +22,7 @@ import { anfrageIntern, zuliefererSchluessel, zuliefererUmgebung, ZULIEFERUNG, Z
 import { BRUECKE_PFAD, BRUECKE_KOPF, BRUECKE_MARKE, brueckeSchluessel, brueckeKopfGueltig } from '@/lib/zugang/bruecke';
 import { sichtAus, sichtFremd, sichtFremdText } from '@/lib/zugang/sicht-bereich';
 import { instanzArt } from '@/lib/instanz/art';
+import { landingAn, landingOffen, LANDING_PFAD } from '@/lib/instanz/landing';
 import { apiInArt } from '@/lib/zugang/routen-register';
 import { seiteInArt } from '@/lib/instanz/routen-arten';
 
@@ -323,6 +324,10 @@ export async function middleware(req: NextRequest) {
   if (newsletterOffen(pfad, req.method)) return NextResponse.next({ request: { headers: kopf } });
   // Kontaktformular der Website (31.10.): nie als jemand (Köpfe oben gelöscht), auch nicht mit Sitzung — die Route handelt für niemanden.
   if (kontaktformularOffen(pfad, req.method)) return NextResponse.next({ request: { headers: kopf } });
+  // Landingpage der privaten App (28.11., lib/instanz/landing.ts): NUR GET/HEAD /willkommen und POST /api/warteliste — nie als jemand (Köpfe
+  // oben gelöscht). Ist die Landing aus, antworten Seite und Route selbst mit 404. Lesen/Löschen der Liste bleibt hinter der Sitzung (Inhaber).
+  // Wächter: tests/warteliste.test.ts.
+  if (landingOffen(pfad, req.method)) return NextResponse.next({ request: { headers: kopf } });
   if (schriftOffen(pfad, req.method)) return NextResponse.next({ request: { headers: kopf } });
 
   const sitzung = await sitzungPruefen(sitzungsGeheimnis(), req.cookies.get(SITZUNG_COOKIE)?.value);
@@ -380,6 +385,13 @@ export async function middleware(req: NextRequest) {
   }
 
   if (pfad.startsWith('/api/')) return verweigertApi();
+  // Ohne Sitzung führt die Startadresse einer privaten Instanz mit Landingpage dorthin (statt auf /anmelden).
+  if (pfad === '/' && landingAn()) {
+    const z = req.nextUrl.clone();
+    z.pathname = LANDING_PFAD;
+    z.search = '';
+    return NextResponse.redirect(z);
+  }
   const ziel = req.nextUrl.clone();
   ziel.pathname = '/anmelden';
   ziel.search = pfad && pfad !== '/' ? `?zu=${encodeURIComponent(pfad)}` : '';

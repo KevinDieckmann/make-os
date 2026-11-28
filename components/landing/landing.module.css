@@ -1,0 +1,147 @@
+/* ─── Landingpage der privaten App (28.11.) — „Abendlicht“ ───────────────────────────────────────────────────────────────────────────
+   Warm, ruhig, hochwertig: Pflaume, Bernstein, Rosé (Werte wie lib/make-one/abendlicht.ts — hier als Variablen und sonst nirgends).
+   Handy zuerst (375 px): Ziele ≥ 44 px, Eingaben 16 px, nie breiter als das Fenster. Keine externen Schriften (Serifen des Systems).
+   Bewegung: Maki fliegt einmal ein (~1,2 s), schwebt danach selbst; bei „Bewegung reduzieren“ steht alles still. */
+
+.seite {
+  --c-grund: #1A1018;
+  --c-flaeche: #2A1A26;
+  --c-flaeche-hoch: #33202E;
+  --c-linie: rgba(255, 236, 220, .09);
+  --c-text: #F6E9E3;
+  --c-dim: #DCC3B8;
+  --c-leise: #B79E96;
+  --c-bernstein: #F2B36B;
+  --c-bernstein-hell: #F7C995;
+  --c-rose: #E58C9A;
+  --c-lavendel: #BCA6F0;
+  --c-gut: #8FD6A8;
+  --c-kritisch: #F07C7C;
+  --serif: ui-serif, "New York", "Iowan Old Style", Georgia, serif;
+  --sans: var(--schrift-text, system-ui), system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  min-height: 100dvh;
+  background: radial-gradient(120% 70% at 80% 0%, #4A2338 0%, #241521 45%, #160D15 100%) fixed, var(--c-grund);
+  color: var(--c-text);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.55;
+  overflow-x: hidden;
+}
+.seite *, .seite *::before, .seite *::after { box-sizing: border-box; }
+.innen { max-width: 1080px; margin: 0 auto; padding: 0 16px; }
+
+/* Kopf */
+.kopf { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 0; }
+.marke { font-family: var(--serif); font-size: 20px; font-weight: 600; letter-spacing: .01em; color: var(--c-text); text-decoration: none; }
+.marke span { color: var(--c-bernstein); }
+.anmelden {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border-radius: 999px;
+  border: 1px solid rgba(242, 179, 107, .45); color: var(--c-bernstein-hell); text-decoration: none; font-size: 15px; font-weight: 600;
+  background: rgba(242, 179, 107, .08); transition: background .2s ease;
+}
+.anmelden:hover, .anmelden:focus-visible { background: rgba(242, 179, 107, .18); }
+
+/* Held */
+.held { display: grid; gap: 24px; align-items: center; padding: 24px 0 48px; }
+@media (min-width: 860px) { .held { grid-template-columns: 1.2fr 1fr; padding: 56px 0 72px; } }
+.zeile { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--c-bernstein); margin: 0 0 12px; font-weight: 600; }
+.titel { font-family: var(--serif); font-weight: 600; font-size: clamp(34px, 8vw, 58px); line-height: 1.08; margin: 0 0 16px; letter-spacing: -.01em; }
+.titel em { font-style: italic; color: var(--c-rose); }
+.lead { font-size: 18px; color: var(--c-dim); margin: 0 0 24px; max-width: 34em; }
+.knoepfe { display: flex; flex-wrap: wrap; gap: 12px; }
+.haupt {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 24px; border-radius: 999px; border: 0;
+  background: linear-gradient(135deg, var(--c-bernstein), var(--c-rose)); color: #2A1420; font-weight: 700; font-size: 16px; text-decoration: none;
+  box-shadow: 0 10px 30px -12px rgba(242, 179, 107, .6); cursor: pointer; font-family: inherit;
+}
+.haupt:disabled { opacity: .6; cursor: default; }
+.zweit {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px; border-radius: 999px;
+  border: 1px solid var(--c-linie); color: var(--c-text); text-decoration: none; font-size: 16px; background: rgba(255, 255, 255, .03);
+}
+
+/* Maki-Bühne */
+.buehne { position: relative; display: grid; place-items: center; min-height: 260px; }
+.schein {
+  position: absolute; width: min(320px, 80vw); aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(circle, rgba(242, 179, 107, .30) 0%, rgba(229, 140, 154, .14) 45%, transparent 70%);
+  filter: blur(6px); opacity: 0; animation: schein 1.6s ease .4s forwards;
+}
+.einflug { position: relative; display: inline-block; animation: einflug 1.2s cubic-bezier(.2, .9, .25, 1.1) both; will-change: transform, opacity; }
+@keyframes einflug {
+  0% { transform: translate(-46vw, -38vh) rotate(-24deg) scale(.45); opacity: 0; }
+  45% { opacity: 1; }
+  78% { transform: translate(6px, 8px) rotate(4deg) scale(1.04); }
+  100% { transform: none; opacity: 1; }
+}
+@keyframes schein { to { opacity: 1; } }
+.blase {
+  position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 14px; color: var(--c-dim);
+  background: var(--c-flaeche); border: 1px solid var(--c-linie); padding: 6px 14px; border-radius: 999px;
+  opacity: 0; animation: schein .6s ease 1.3s forwards;
+}
+
+/* Abschnitte */
+.abschnitt { padding: 40px 0; }
+.ueber { font-family: var(--serif); font-size: clamp(26px, 5.5vw, 36px); font-weight: 600; margin: 0 0 8px; line-height: 1.15; }
+.unter { color: var(--c-dim); margin: 0 0 24px; max-width: 40em; }
+.raster { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 620px) { .raster { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 980px) { .raster { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.karte {
+  background: linear-gradient(180deg, rgba(255, 236, 220, .05), rgba(255, 236, 220, .02)), var(--c-flaeche);
+  border: 1px solid var(--c-linie); border-radius: 20px; padding: 20px; min-width: 0;
+}
+.symbol { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; margin-bottom: 12px; background: rgba(242, 179, 107, .12); color: var(--c-bernstein); }
+.symbolRose { background: rgba(229, 140, 154, .14); color: var(--c-rose); }
+.symbolLav { background: rgba(188, 166, 240, .14); color: var(--c-lavendel); }
+.karteTitel { font-size: 17px; font-weight: 600; margin: 0 0 6px; }
+.karteText { font-size: 15px; color: var(--c-dim); margin: 0; }
+
+/* Versprechen */
+.versprechen { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 760px) { .versprechen { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.punkt { display: flex; gap: 12px; align-items: flex-start; }
+.punkt p { margin: 0; color: var(--c-dim); font-size: 15px; }
+.punkt strong { display: block; color: var(--c-text); font-size: 16px; margin-bottom: 2px; }
+
+/* Schritte */
+.schritte { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; counter-reset: s; }
+@media (min-width: 760px) { .schritte { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.schritte li { counter-increment: s; background: var(--c-flaeche); border: 1px solid var(--c-linie); border-radius: 20px; padding: 20px; color: var(--c-dim); font-size: 15px; }
+.schritte li::before { content: counter(s); display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; margin-bottom: 10px; font-weight: 700; color: #2A1420; background: linear-gradient(135deg, var(--c-bernstein), var(--c-rose)); }
+.schritte strong { display: block; color: var(--c-text); font-size: 16px; margin-bottom: 4px; }
+
+/* Warteliste */
+.formKarte { background: var(--c-flaeche-hoch); border: 1px solid rgba(242, 179, 107, .22); border-radius: 24px; padding: 20px; max-width: 640px; }
+@media (min-width: 620px) { .formKarte { padding: 28px; } }
+.feld { display: grid; gap: 6px; margin-bottom: 14px; }
+.feld label { font-size: 14px; font-weight: 600; color: var(--c-dim); }
+.eingabe {
+  width: 100%; min-height: 48px; font-size: 16px; font-family: inherit; color: var(--c-text); background: var(--c-grund);
+  border: 1px solid rgba(255, 236, 220, .16); border-radius: 14px; padding: 10px 14px;
+}
+.eingabe:focus { outline: 2px solid var(--c-bernstein); outline-offset: 1px; border-color: transparent; }
+textarea.eingabe { min-height: 104px; resize: vertical; line-height: 1.5; }
+.zaehler { font-size: 13px; color: var(--c-leise); justify-self: end; }
+.haken { display: flex; gap: 12px; align-items: flex-start; min-height: 44px; margin: 4px 0 16px; font-size: 15px; color: var(--c-dim); cursor: pointer; }
+.haken input { width: 22px; height: 22px; margin: 2px 0 0; accent-color: var(--c-bernstein); flex: none; }
+.honig { position: absolute !important; left: -10000px !important; width: 1px; height: 1px; overflow: hidden; }
+.fehler { color: var(--c-kritisch); font-size: 15px; margin: 0 0 12px; }
+.danke { display: flex; gap: 12px; align-items: flex-start; color: var(--c-text); font-size: 16px; }
+.danke svg { color: var(--c-gut); flex: none; margin-top: 3px; }
+.hinweis { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--c-linie); font-size: 13px; color: var(--c-leise); }
+.hinweis summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-size: 14px; color: var(--c-dim); font-weight: 600; }
+.hinweis p { margin: 0 0 8px; }
+.bald { color: var(--c-dim); margin: 0; }
+
+/* Fuß */
+.fuss { padding: 32px 0 40px; border-top: 1px solid var(--c-linie); margin-top: 24px; font-size: 14px; color: var(--c-leise); display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; justify-content: space-between; }
+.fuss a { color: var(--c-dim); text-decoration: underline; text-underline-offset: 3px; display: inline-flex; align-items: center; min-height: 44px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .einflug, .schein, .blase { animation: none; opacity: 1; transform: none; }
+  .blase { transform: translateX(-50%); }
+  .anmelden { transition: none; }
+}

@@ -363,6 +363,12 @@ const REGISTER_EINTRAEGE: readonly SpeicherEintrag[] = [
     art15: 'Kontakt-Auskunft (Art. 15) zählt die Anmeldungen mit einer Adresse der Akte; der Haushalt sieht sie maskiert unter Markttraktion › Marketing › Newsletter',
     loeschfrist: 'unbestätigt (auch gesperrt oder nicht übernommen) 30 Tage nach der letzten Änderung; bestätigte Nachweise, solange die Einwilligung am Kontakt besteht (danach trägt die Kartei den Nachweis) — Morgenlauf (lib/newsletter/server.ts); Art. 17 sofort; einzeln löschbar durch den Inhaber',
   }),
+  // ── Warteliste der privaten Landingpage (28.11., lib/warteliste/*) ──
+  mit(E('warteliste', 'Anfragen der Warteliste von der öffentlichen Landingpage einer privaten Instanz (/willkommen): Name(n), E-Mail, optional „Wer seid ihr?“, Kenntnisnahme des Datenschutzhinweises (Zeit + Fassung), angelegt/geändert. Eine Adresse = ein Eintrag. Art. 17: Zeilen mit einer Adresse oder dem Namen der Person raus (person-weitere.ts).'), {
+    rechtsgrundlage: 'Art. 6 Abs. 1 lit. b DSGVO (Anfrage der Person, vorvertragliche Maßnahme) — keine Einwilligung, kein Newsletter, keine Weitergabe',
+    art15: 'der Inhaber sieht jeden Eintrag vollständig unter Einstellungen › Warteliste und gibt ihn auf Anfrage heraus; Art. 17 über den Löschlauf bzw. „Löschen“ dort',
+    loeschfrist: '12 Monate nach der letzten Änderung — Morgenlauf (lib/warteliste/server.ts `wartelisteFristLauf`); früher auf Wunsch, einzeln löschbar durch den Inhaber',
+  }),
   // ── Kontaktformular der Website (31.10., lib/kontaktformular/*) — der Eingang selbst liegt in der Kartei (Anfrage-Weg), kein eigener Bestand mit Personen ──
   H('kontaktformular-einstellungen', 'Schalter des Kontaktformulars der Website (an/aus, wer zuletzt umschaltete — Speichername eines Inhabers) — kein Bezug zu Dritten.'),
   // ── Bausteine bestellen (31.10., lib/bausteine/*) — Bestellungen der Website auf Rechnung ──
@@ -1121,6 +1127,8 @@ const REGISTER_EINTRAEGE: readonly SpeicherEintrag[] = [
 // sind Bestände gemischt, die sie zusammen mit den Business-Gesellschaften führen.
 
 const IN_PRIVAT: readonly string[] = [
+  // Warteliste der privaten Landingpage (28.11.) — gibt es nur in der privaten Instanz
+  'warteliste',
   'familie--*', 'maki-spiele--*', 'ernaehrung', 'ernaehrung-vorschlag', 'kompass', 'nordstern--*', 'gesundheit-takt',
   // Lauf-Spur des Privat-Bereichs (10.10., je Bereich ein Bestand — nie gemischt)
   'lauf-spur--privat--*',

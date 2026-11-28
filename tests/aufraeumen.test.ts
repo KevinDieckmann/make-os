@@ -23,7 +23,8 @@ const NUR_WEITERLEITUNG = ['app/page.tsx', 'app/jarvis/page.tsx'];
 // `angebot` (25.10., Markttraktion › Formulare): öffentliche Seite „Angebot anfordern“ für externe Vertriebler — wie `buchen` ohne Sitzung (middleware.ts ANGEBOT_OFFEN).
 // `newsletter` (30.10.): öffentliche Newsletter-Anmeldung mit Double-Opt-in — wie `check` ohne Sitzung (middleware.ts NEWSLETTER_OFFEN), kommt ausgeschaltet.
 // `anfrage` (31.10., Website-Anbau): öffentliches Kontaktformular der Website — wie `newsletter` ohne Sitzung (middleware.ts KONTAKTFORMULAR_OFFEN), kommt ausgeschaltet.
-const ERLAUBT = ['os', 'zoe', 'anmelden', 'buchen', 'abmelden', 'kunde', 'angebot', 'check', 'newsletter', 'anfrage', 'vorschau', 'erstgespraech', 'api', 'jarvis', 'schriften'];
+// `willkommen` (28.11.): Landingpage der privaten App mit Warteliste — ohne Sitzung (middleware.ts landingOffen), kommt ausgeschaltet (MAKE_OS_LANDING).
+const ERLAUBT = ['willkommen', 'os', 'zoe', 'anmelden', 'buchen', 'abmelden', 'kunde', 'angebot', 'check', 'newsletter', 'anfrage', 'vorschau', 'erstgespraech', 'api', 'jarvis', 'schriften'];
 
 describe('Routen: ein Weg statt zwei', () => {
   it('app/ hat nur die erlaubten Bereiche — keine Routengruppe, kein Alt-Dashboard', () => {
@@ -33,7 +34,7 @@ describe('Routen: ein Weg statt zwei', () => {
   });
 
   it('Seiten außerhalb von /os, /zoe, /anmelden, /buchen, /abmelden, /kunde, /angebot, /check, /newsletter leiten nur weiter', () => {
-    const seiten = dateien('app', /^page\.tsx$/).filter(p => !/^app\/(os|zoe|anmelden|buchen|abmelden|kunde|angebot|check|newsletter|anfrage|api)\//.test(p));
+    const seiten = dateien('app', /^page\.tsx$/).filter(p => !/^app\/(os|zoe|anmelden|buchen|abmelden|kunde|angebot|check|newsletter|anfrage|willkommen|api)\//.test(p));
     expect(seiten.sort()).toEqual([...NUR_WEITERLEITUNG].sort());
     for (const p of NUR_WEITERLEITUNG) expect(lies(p)).toMatch(/redirect\(/);
   });

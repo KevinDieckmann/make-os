@@ -84,6 +84,9 @@ const nextConfig = {
       // Kontaktformular der Website (31.10., Website-Anbau, lib/kontaktformular/*): dieselbe strenge Richtlinie.
       { source: '/anfrage', headers: buchung },
       { source: '/api/anfrage', headers: buchung },
+      // Landingpage der privaten App (28.11.): dieselben strengen Köpfe (keine Kamera/Mikrofon, vorerst noindex, no-store).
+      { source: '/willkommen', headers: buchung },
+      { source: '/api/warteliste', headers: buchung },
       // Unterlagen per E-Mail (31.10., lib/unterlagen/*): dieselbe strenge Richtlinie — der Download-Link trägt ein Token in der Abfrage (kein Referrer,
       // nicht indexieren, nicht zwischenspeichern); die Download-Route setzt für die Datei zusätzlich `sandbox`.
       { source: '/api/unterlage', headers: buchung },
