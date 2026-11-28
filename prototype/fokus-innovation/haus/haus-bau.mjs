@@ -296,8 +296,8 @@ ${R.L.map(karte).join('\n')}
   try { new vm.Script(frueh, { filename: 'js/haus-frueh.js' }); } catch (err) { throw new Error(`Haus: js/haus-frueh.js ist kein gültiges Skript (${err.message})`); }
 
   for (const zeile of [m, js]) if (/€/.test(zeile)) throw new Error('Haus: Im Markup oder Skript des Hauses steht ein Betrag (€). Im Haus stehen keine Preise.');
-  // Der Begleiter auf den Seiten (js/begleiter.js): der Agent (agent.js) und sein Lauf als feste Figur (begleiter-seite.js) in einer Datei; makestudios.de und makerevenue.de bekommen eine Kopie davon.
-  const begleiter = szenenDatei.begleiter === false ? '' : jsOhneKommentare(`${les('agent.js')}\n${les('begleiter-seite.js')}`);
+  // Der Begleiter auf den Seiten (js/begleiter.js): die Figur Nexo (nexo-figur.js) und ihr Lauf als feste Figur (begleiter-seite.js) in einer Datei; makestudios.de und makerevenue.de bekommen eine Kopie davon.
+  const begleiter = szenenDatei.begleiter === false ? '' : jsOhneKommentare(`${les('nexo-figur.js')}\n${les('begleiter-seite.js')}`);
   if (begleiter) { if (/style=|setAttribute\(\s*['"]style/.test(begleiter)) throw new Error('Haus: style-Attribut in js/begleiter.js'); try { new vm.Script(begleiter, { filename: 'js/begleiter.js' }); } catch (err) { throw new Error(`Haus: js/begleiter.js ist kein gültiges Skript (${err.message})`); } }
   return { markup: m.trim(), css, js, frueh, begleiter, ziele: ZIELE, hinweise, raeume: RAEUME, szenen: szenen.length };
 }

@@ -344,11 +344,11 @@ Kevin: „Die kleinen Sachen sind okay, aber die größeren brauchen eine E-Mail
 
 ## Der Begleiter auf den Seiten (28.11.)
 
-Derselbe Agent wie im Haus ist auf jeder Seite als kleine feste Figur unten rechts dabei (fliegt herein, schwebt, winkt, schaut dem Zeiger nach, neigt sich beim Scrollen; „weniger Bewegung“: steht still).
+Auf jeder Seite ist Nexo (die leuchtende Kugel mit Augen aus Kevins Paket `ki-charaktere/integration`) als kleine feste Figur unten rechts dabei: fliegt herein, freut sich kurz, schwebt, schaut dem Zeiger nach, zieht beim Scrollen nach, schläft nach 90 s ein; „weniger Bewegung“: steht still. Ohne Chat (der kommt als eigenes Paket). Im Haus bleibt der gezeichnete Roboter (`haus/agent.js`).
 
-- Quelle: `haus/agent.js` (das Wesen) + `haus/begleiter-seite.js` (der Lauf). Der Bau setzt beide zu `js/begleiter.js` zusammen und hängt das Skript in jede Seite. Nie die erzeugte Datei ändern.
+- Quelle: `haus/nexo-figur.js` (die Figur: draw und step unverändert aus dem Paket) + `haus/begleiter-seite.js` (der Lauf). Der Bau setzt beide zu `js/begleiter.js` zusammen und hängt das Skript in jede Seite. Nie die erzeugte Datei ändern.
 - Wer ist dran: In der Fahrt des Hauses der Begleiter der Fahrt (`html[data-begleiter="haus"]`), sonst der Begleiter der Seiten. Es ist immer genau einer zu sehen.
 - Plätze im Haus: `haus/szenen.json` › `bild.beg` (breit) und `bild.begn` (Handy) je Szene; bei offener Karte rückt er an den rechten Rand (`BEG.RAND` in `haus/haus.js`).
-- Einstellen am Skript-Tag: `data-unten`, `data-unten-handy` (Abstand unten in px), `data-weicht` + `data-weicht-um` (Klasse an `<html>`, bei der am Handy unten eine feste Leiste liegt), `data-aus="1"`.
+- Einstellen am Skript-Tag: `data-unten`, `data-unten-handy` (Abstand unten in px), `data-meidet` (Selektoren für alles, was unten rechts im Weg stehen kann: feste Leiste, Laufband; die Figur rückt dann darüber), `data-aus="1"`.
 - Abschalten: `haus/szenen.json` › `begleiter: false` (dann gibt es ihn im Haus und auf den Seiten nicht), zum Vergleichen `?begleiter=0`.
 - makestudios.de und makerevenue.de nutzen eine Kopie: nach jeder Änderung `js/begleiter.js` nach `prototype/make-studios/begleiter.js` und `prototype/make-revenue/begleiter.js` kopieren (Worktree `website-upload`), dort `node seo.mjs` bzw. `node bauen.mjs && node seo.mjs`.
