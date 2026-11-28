@@ -16,9 +16,9 @@
           "gr": 0.2
         },
         "begn": {
-          "x": 0.78,
-          "y": 0.56,
-          "gr": 0.13
+          "x": 0.9,
+          "y": 0.945,
+          "gr": 0.085
         },
         "sagt": "Komm mit, ich zeige dir den Weg.",
         "via": [
@@ -44,6 +44,23 @@
       },
       "zusatz": "KI- und agentengestützt.",
       "text": "Du hast etwas Neues gebaut. Jetzt sollen es die Richtigen sehen und kaufen. Wir bauen mit dir den Weg dorthin: Schritt für Schritt, mit Ruhe und einem festen Plan.",
+      "wahl": {
+        "frage": "Worum geht es dir?",
+        "punkte": [
+          {
+            "text": "Sichtbar werden",
+            "szene": "e1"
+          },
+          {
+            "text": "Planbar verkaufen",
+            "szene": "e2"
+          },
+          {
+            "text": "KI-Agenten",
+            "szene": "e3"
+          }
+        ]
+      },
       "klein": "Für Gründer und Firmen bis rund 50 Leute, die mit etwas Neuem wachsen wollen.",
       "knopf": {
         "text": "Erstgespräch buchen",

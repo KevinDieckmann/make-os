@@ -4128,6 +4128,7 @@ const withTimeout = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(r,
   if (begEl && QUERY.get('begleiter') !== '0' && !STATISCH && !STILL && SZ.some((s) => s.beg)) {
     const BEG = { K: 440, FOLGT: 150, HEREIN: 2000, HEREIN_AB: 700, WINK: 1900, WINK_ALLE: 8000, TON: 1, RAND: { x: 0.955, y: 0.27, gr: 0.09, schau: [-0.8, 0.5] } };
     const bg = begEl.getContext('2d'), platz = (s) => (wide.matches ? s.beg : s.begn) || null, sanft = AGENT.sanft;
+    if (scrollY <= spurTop() + 4) root.dataset.begleiter = 'haus'; // gleich beim Start: Die Figur der Seiten (js/begleiter.js) wartet, bis der Begleiter der Fahrt übernimmt
     let lageAlt = 0, hoch = 1, px = null, py = 0, pk = 0, pa = 0, fw = 0, sx = 0, sy = 0, seite = -1, t0 = 0, wink0 = 0, da = false, mx = null, my = 0, sigAlt = '', trAlt = '', opAlt = '', werAlt = null, platzAlt = null;
     addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { mx = e.clientX; my = e.clientY; } else mx = null; }, { passive: true });
     /* Die Sprechblase (28.11. abends): Kommt die Fahrt an einem Halt an, sagt der Begleiter den Satz der Szene (szenen.json › bild.sagt), rund fünf Sekunden, dann verblasst er. Ein Element neben der Fläche des

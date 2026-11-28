@@ -791,6 +791,7 @@ ${abKopf({ marke: P.marke, h2: P.h2, lead: P.text, id: 'pakete-titel' })}
 
 ${(() => {
     const K = KURZ;
+    const markeVon2 = (id) => FAM.marken.find((m) => m.id === id);
     /** Preiszeilen einer Kachel (fokus.json › kurz › bereiche › preise): je Eintrag [Name, Angebot] aus der Preisliste („Video ab 1.490 €“, „Social Media ab 990 € / Monat“) oder [Name, null, Text] für Festes wie „kostenlos“ oder „Preis im Erstgespräch“. */
     const raumPreise = (x) => x.preise.map(([name, id, fest]) => {
       if (fest) return `${name}: ${fest}`.replace(/: kostenlos$/, ' kostenlos');
@@ -801,38 +802,35 @@ ${(() => {
     // Hier, zwischen Team und Community, folgt später die Sektion „Referenzen“ (fokus.json › kurz.referenzen_platz); bis dahin nichts Sichtbares.
     const mikro = `<p class="mikro">${e(K.mikro)}</p>`;
     return `<section class="kurz" id="kurz" aria-labelledby="kurz-titel"><div class="w kurz-raster">
-<div class="kurz-text erscheint"><h2 id="kurz-titel" class="glanz held-titel">${e(K.pitch_h2)}</h2><p class="lead">${t(K.pitch)}</p>
+<div class="kurz-text erscheint"><h2 id="kurz-titel" class="glanz held-titel">${e(K.pitch_h2)}</h2><p class="held-zusatz">${e(K.zusatz)}</p><p class="lead">${t(K.pitch)}</p>
 <div class="kurz-aktion"><div class="kurz-haupt">${erstKnopf('gross')}${mikro}</div>${textlink('/?fahrt=1#top', K.fahrt)}</div></div>
 <div class="kurz-bild erscheint">${fotoEcht('beide_quer', 'quer')}</div>
 </div></section>
 
-<section class="abschnitt kurz-problem" id="problem" aria-label="Das Problem"><div class="w"><div class="problem-paar erscheint">
-<p class="problem-links">${t(K.problem.links)}</p><p class="problem-rechts">${t(K.problem.rechts)}</p>
-</div></div></section>
-
-<section class="abschnitt" id="bereiche" aria-labelledby="bereiche-titel"><div class="w">
-${abKopf({ marke: 'Bereiche', h2: K.bereiche_titel, id: 'bereiche-titel' })}
-<ul class="bereiche-raster erscheint">${K.bereiche.map((x, i) => `<li><article class="bereich-kachel"><span class="nr">${String(i + 1).padStart(2, '0')}</span><h3>${e(x.name)}</h3><p class="kachel-nutzen">${e(x.nutzen)}</p><p class="kachel-satz">${t(x.satz)}</p><div class="kachel-preis">${raumPreise(x).map((z) => `<p>${e(z)}</p>`).join('')}</div><div class="kachel-wege"><a class="textlink" href="${raumLink(x)}"><span>${e(K.raum_ansehen)}</span> ${PFEIL}</a><a class="textlink" href="${kurzZiel(x.ziel)}"><span>${e(K.mehr)}</span> ${PFEIL}</a>${x.extra ? `<a class="textlink" href="${x.extra[1]}"><span>${e(x.extra[0])}</span> ${PFEIL}</a>` : ''}</div></article></li>`).join('')}</ul>
+<section class="abschnitt auswahl" id="bereiche" aria-labelledby="bereiche-titel"><div class="w">
+${abKopf({ marke: K.auswahl.marke, h2: K.auswahl.h2, id: "bereiche-titel" })}
+<ul class="wahl-raster erscheint">${K.auswahl.kacheln.map((x) => { const ziel = x.marke ? markeVon2(x.marke).url : x.ziel; return `<li><a class="wahl-kachel w-${x.raum}" href="${e(ziel)}"><span class="wahl-bild"><img src="/assets/bild/kacheln/${x.bild}.jpg" width="960" height="720" alt="${e(x.alt)}" loading="lazy" decoding="async"></span><span class="wahl-text"><span class="wahl-bereich">${e(x.bereich)}</span><h3>${e(x.wunsch)}</h3><span class="wahl-satz">${e(x.satz)}</span><span class="wahl-verweis">${e(x.verweis)} ${PFEIL}</span></span></a></li>`; }).join("")}</ul>
+<div class="wahl-check erscheint"><p>${e(K.auswahl.check)}</p>${checkKnopf("start_auswahl", K.auswahl.check_knopf, "zweit")}</div>
 </div></section>
 
-${selbstBand(K)}
+<section class="abschnitt" id="warum" aria-labelledby="warum-titel"><div class="w">
+${abKopf({ marke: K.warum.marke, h2: K.warum.h2, id: "warum-titel" })}
+<div class="warum erscheint"><p class="warum-zitat">${t(K.problem.links)}</p><p class="warum-text">${t(K.warum.text)}</p></div>
+</div></section>
 
+<section class="abschnitt" id="fuer-wen" aria-labelledby="fuer-wen-titel"><div class="w">
+${abKopf({ marke: K.fuer_wen.marke, h2: K.fuer_wen.h2, id: "fuer-wen-titel" })}
+<ul class="fuer-wen erscheint">${K.fuer_wen.punkte.map((p) => `<li>${e(p)}</li>`).join("")}</ul>
+<p class="fuer-wen-satz erscheint">${t(K.fuer_wen.satz)}</p>
+</div></section>
 
 <section class="abschnitt" id="team" aria-labelledby="team-titel"><div class="w">
-${abKopf({ marke: K.team.marke, h2: K.team.h2, id: 'team-titel' })}
-<div class="kurz-team erscheint">
-<div class="kurz-person">${fotoEcht('kevin', 'hoch')}<div><h3>${e(F.team[0].name)}</h3><p>${t(K.team.kevin)}</p></div></div>
-<div class="kurz-person">${fotoEcht('malin', 'hoch')}<div><h3>${e(F.team[1].name)}</h3><p>${t(K.team.malin)}</p></div></div>
+${abKopf({ marke: K.praxis.marke, h2: K.praxis.h2, id: "team-titel" })}
+<div class="praxis erscheint">
+<div class="praxis-fotos"><div class="praxis-person">${fotoEcht("kevin", "hoch")}<p>${e(F.team[0].name)}</p></div><div class="praxis-person">${fotoEcht("malin", "hoch")}<p>${e(F.team[1].name)}</p></div></div>
+<ul class="praxis-punkte">${K.praxis.punkte.map(([l, x]) => `<li>${l ? `<b>${e(l)}:</b> ` : ""}${t(x)}</li>`).join("")}</ul>
 </div>
-<div class="knoepfe erscheint">${textlink('/ueber-uns/', K.team.link)}</div>
-</div></section>
-
-<section class="abschnitt" id="community" aria-labelledby="community-titel"><div class="w">
-${abKopf({ marke: K.community.marke, h2: K.community.h2, id: 'community-titel' })}
-<div class="community erscheint">
-<div class="community-karte"><h3>${e(K.community.abend.titel)}</h3><p>${t(K.community.abend.text)}</p>${anfrageKnopf('events', F.events.betreff, K.community.abend.knopf, 'zweit')}</div>
-<div class="community-karte"><h3>${e(K.community.newsletter.titel)}</h3><p>${t(K.community.newsletter.text)}</p><a class="knopf zweit" href="${NEWSLETTER_ZIEL}">${e(K.community.newsletter.knopf)} ${PFEIL}</a></div>
-</div>
+<div class="knoepfe erscheint">${textlink("/ueber-uns/", K.praxis.link)}</div>
 </div></section>
 
 ${fragen(K.fragen, K.fragen_titel, { id: 'einwaende', marke: 'Fragen', hinweis: K.fragen_hinweis, mehr: true })}

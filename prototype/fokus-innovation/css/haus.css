@@ -666,3 +666,12 @@ html:not(.js) .rp, html.statisch .rp { flex-direction: column; align-items: flex
 html:not(.js) .sz-bild, html.statisch .sz-bild { max-width: calc(14 * var(--hr)); }
 @media print { .haus { display: none !important; } }
 @media (max-width: 767.98px), (max-width: 1100px) and (max-aspect-ratio: 9/10) { .etagen { top: 29%; } }
+.sz-wahl { display: flex; flex-wrap: wrap; align-items: center; gap: calc(.5 * var(--hr)) calc(.9 * var(--hr)); pointer-events: auto; margin-top: calc(.4 * var(--hr)); }
+.sz-wahl-frage { font-size: max(13px, calc(.875 * var(--hr))); letter-spacing: .02em; color: var(--fg-85); text-shadow: 0 1px 2px rgb(5 6 9 / .55); }
+.sz-wahl ul { display: flex; flex-wrap: wrap; gap: calc(.5 * var(--hr)); }
+.sz-wahl a { display: inline-flex; align-items: center; min-height: 44px; padding: calc(.45 * var(--hr)) calc(1.1 * var(--hr)); border: 1px solid var(--fg-70, rgb(246 244 240 / .7)); border-radius: 999px; background: rgb(11 14 16 / .4); color: var(--foreground); font-size: max(14px, calc(.9 * var(--hr))); text-shadow: none; transition: background-color var(--duration-fast), border-color var(--duration-fast), translate var(--duration-fast); }
+.sz-wahl a:hover { background: rgb(11 14 16 / .62); border-color: var(--foreground); translate: 0 calc(-.1 * var(--hr)); }
+.sz-wahl a:focus-visible { outline: 2px solid var(--foreground); outline-offset: 3px; }
+@media (max-width: 767.98px), (max-width: 1100px) and (max-aspect-ratio: 9/10) { .sz-wahl { gap: calc(.35 * var(--hr)) calc(.6 * var(--hr)); } .sz-wahl a { padding: calc(.4 * var(--hr)) calc(.9 * var(--hr)); } }
+html.statisch .sz-wahl a:hover { translate: none; }
+.sz-eingang :is(.sz-pitch, .sz-klein, .sz-wahl, .sz-wahl-wort) { text-shadow: 0 1px 2px rgb(5 6 9 / .85), 0 0 14px rgb(9 20 46 / .7); color: #fff; }

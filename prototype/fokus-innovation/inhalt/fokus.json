@@ -1874,8 +1874,43 @@
     "pitch_h2": "Sichtbar werden, planbar verkaufen.",
     "bild_titel": "Wir bringen innovative Ideen in die Sichtbarkeit.",
     "bild_vorzeile": "Studios · Revenue · Innovation · Community",
-    "pitch": "Du hast etwas Neues gebaut. Jetzt sollen es die Richtigen sehen und kaufen. Mit MAKE Innovation wirst du sichtbar und baust dir einen Vertrieb, der planbar verkauft, KI- und agentengestützt. Für Gründer und Firmen bis rund 50 Leute, die mit etwas Neuem wachsen wollen. Feste Preise, offen einsehbar: Website {preis:homepage-landing}, Tagesworkshop {preis:tagesworkshop}, netto.",
+    "pitch": "Du hast etwas Neues gebaut. Jetzt sollen es die Richtigen sehen und kaufen. Mit MAKE Innovation wirst du sichtbar und baust dir einen Vertrieb, der planbar verkauft. Für Gründer und Firmen bis rund 50 Leute, die mit etwas Neuem wachsen wollen.",
     "mikro": "30 Min. · kostenlos · kein Verkaufsgespräch",
+    "zusatz": "KI- und agentengestützt.",
+    "auswahl": {
+      "marke": "Dein Weg",
+      "h2": "Worum geht es dir?",
+      "kacheln": [
+        { "raum": "studios", "bild": "studios", "alt": "Ein heller Raum von MAKE Studios mit Menschen bei der Arbeit und einem Agenten am Rechner", "bereich": "MAKE Studios", "wunsch": "Ich will sichtbar werden.", "satz": "Social Media und Video, Website, PR und Auftritte. KI-gestützt, aus einer Hand.", "verweis": "Zu MAKE Studios", "marke": "studios" },
+        { "raum": "revenue", "bild": "revenue", "alt": "Ein Raum von MAKE Revenue, in dem ein Team Gespräche und Nachfassen plant, mit einem Agenten am Rechner", "bereich": "MAKE Revenue", "wunsch": "Ich will planbar verkaufen.", "satz": "Ein fester Ablauf vom ersten Kontakt bis zum Abschluss, der nicht mehr an dir hängt.", "verweis": "Zu MAKE Revenue", "marke": "revenue" },
+        { "raum": "innovation", "bild": "innovation", "alt": "Der Raum von MAKE Innovation, in dem Menschen mit einem KI-Agenten Abläufe aufnehmen", "bereich": "MAKE Innovation", "wunsch": "Ich will KI-Agenten nutzen.", "satz": "Wir finden die Stelle, an der du am meisten Zeit verlierst, und bauen dafür einen Agenten.", "verweis": "Das Agenten-System ansehen", "ziel": "/innovation/ki-agenten/" },
+        { "raum": "community", "bild": "dach", "alt": "Das Dach des Hauses mit Stuhlreihen und Gästen beim Fokus Abend", "bereich": "Community", "wunsch": "Ich suche Menschen, die Neues umsetzen.", "satz": "Der Fokus Abend: jeden Monat in Berlin, auf Einladung.", "verweis": "Zum Fokus Abend", "ziel": "/events/" }
+      ],
+      "check": "Noch nicht sicher? Der kostenlose Innovations-Check gibt dir in rund 10 Minuten einen ersten Überblick.",
+      "check_knopf": "Kostenlosen Check starten"
+    },
+    "warum": {
+      "marke": "Warum wir das machen",
+      "h2": "Gute Arbeit verdient es, gesehen zu werden.",
+      "text": "Wir erleben immer wieder dasselbe: starke Produkte und Menschen mit echtem Können, die kaum jemand kennt. Das zu ändern ist unsere Leidenschaft. Dafür bauen wir Sichtbarkeit, Vertrieb und Agenten so auf, dass sie dir Arbeit abnehmen und Ruhe in deinen Alltag bringen: ein Schritt nach dem anderen, nach einem festen Plan."
+    },
+    "fuer_wen": {
+      "marke": "Für wen",
+      "h2": "Für die, die ernsthaft etwas aufbauen.",
+      "punkte": ["Innovative Firmen und Produkte", "Berater, Coaches und Dienstleister mit eigenem Können", "KI-Firmen, die sichtbar werden wollen"],
+      "satz": "Vom Solo-Unternehmer bis zum Team mit rund 50 Leuten. Wir arbeiten mit Menschen, die Schritt für Schritt mitgehen wollen."
+    },
+    "praxis": {
+      "marke": "Wer dich begleitet",
+      "h2": "Aus der Praxis, nicht aus dem Lehrbuch.",
+      "punkte": [
+        ["Vertrieb", "Kevin hat Vertriebsteams geführt und Partnernetze aufgebaut."],
+        ["Veranstaltungen", "Abende und Events für 50 bis 200 Gäste richten wir selbst aus, mit festem Netzwerk in Berlin."],
+        ["KI im eigenen Betrieb", "Wir arbeiten täglich mit KI und haben unsere eigene Software und unsere Agenten selbst gebaut. Wir wissen, was funktioniert und was nicht."],
+        ["", "Kevin und Malin leiten jedes Projekt persönlich."]
+      ],
+      "link": "Über uns"
+    },
     "fahrt": "Fahrt durchs Haus starten",
     "problem": {
       "links": "Die besten Ideen scheitern nicht an der Innovation, sondern daran, ihre Zielgruppe nicht zu erreichen und nicht im richtigen Licht zu stehen.",

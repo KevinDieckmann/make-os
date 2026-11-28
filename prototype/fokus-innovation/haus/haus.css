@@ -840,3 +840,14 @@ html:not(.js) .sz-bild, html.statisch .sz-bild { max-width: 14rem; }
 @media print { .haus { display: none !important; } }
 /* Handy: die fünf Punkte stehen im Bild, nicht über der Karte darunter */
 @media (max-width: 767.98px), (max-width: 1100px) and (max-aspect-ratio: 9/10) { .etagen { top: 29%; } }
+/* Auswahl im ersten Bild (Auftrag W): „Worum geht es dir?“ und drei Wege, ein Klick fährt zur Etage (wie die Punkte am Rand) */
+.sz-wahl { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .9rem; pointer-events: auto; margin-top: .4rem; }
+.sz-wahl-frage { font-size: max(13px, .875rem); letter-spacing: .02em; color: var(--fg-85); text-shadow: 0 1px 2px rgb(5 6 9 / .55); }
+.sz-wahl ul { display: flex; flex-wrap: wrap; gap: .5rem; }
+.sz-wahl a { display: inline-flex; align-items: center; min-height: 44px; padding: .45rem 1.1rem; border: 1px solid var(--fg-70, rgb(246 244 240 / .7)); border-radius: 999px; background: rgb(11 14 16 / .4); color: var(--foreground); font-size: max(14px, .9rem); text-shadow: none; transition: background-color var(--duration-fast), border-color var(--duration-fast), translate var(--duration-fast); }
+.sz-wahl a:hover { background: rgb(11 14 16 / .62); border-color: var(--foreground); translate: 0 -.1rem; }
+.sz-wahl a:focus-visible { outline: 2px solid var(--foreground); outline-offset: 3px; }
+@media (max-width: 767.98px), (max-width: 1100px) and (max-aspect-ratio: 9/10) { .sz-wahl { gap: .35rem .6rem; } .sz-wahl a { padding: .4rem .9rem; } }
+html.statisch .sz-wahl a:hover { translate: none; }
+/* Start: der Text unten links steht vor der hellen Stadt; ein dunkler Schatten an der Schrift hält ihn lesbar */
+.sz-eingang :is(.sz-pitch, .sz-klein, .sz-wahl, .sz-wahl-wort) { text-shadow: 0 1px 2px rgb(5 6 9 / .85), 0 0 14px rgb(9 20 46 / .7); color: #fff; }
