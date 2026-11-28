@@ -15,6 +15,7 @@
 // `useEigeneMeilensteine` + `EigeneMeilensteineListe`; die Spalte der anderen Person zeigt nur die der geteilten Ziele — der Server filtert).
 // Namen aus den Konten (`usePlanPersonen`), nie fest im Code.
 
+import { instanzArt } from '@/lib/instanz/art';
 import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import Link from 'next/link';
 import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
@@ -249,7 +250,7 @@ function ZielSpalte({ art, titel, p, horizont, planJahr, rueck, i, kompakt, kopf
 
   return (
     <Karte i={i} akzent={farbe}>
-      <Ueberschrift farbe={farbe} rechts={<span style={{ fontVariantNumeric: 'tabular-nums' }}>{offen.length ? `${offen.length} offen` : ''}{schnitt != null ? `${offen.length ? ' · ' : ''}Ø ${schnitt} %` : ''}</span>}>
+      <Ueberschrift farbe={farbe} rechts={<span style={{ fontVariantNumeric: 'tabular-nums' }}>{offen.length ? `${offen.length} offen` : ''}{schnitt != null && instanzArt() !== 'privat' ? `${offen.length ? ' · ' : ''}Ø ${schnitt} %` : ''}</span>}>
         {titel}{art === 'partner' && <span style={{ fontWeight: 500, color: C.inkLeise }}> · geteilt</span>}
       </Ueberschrift>
       {kopf && <div style={{ marginBottom: 10 }}>{kopf}</div>}

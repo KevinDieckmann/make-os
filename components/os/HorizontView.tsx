@@ -29,7 +29,7 @@ import { useTasks } from '@/context/TasksContext';
 import { localDay } from '@/lib/zeit';
 import { tagKurz } from '@/lib/zeit/kalender-kern';
 import { Zeitstrahl, type StrahlMarker, type StrahlTick } from './Zeitstrahl';
-import { Seite, Karte, Ueberschrift, Liste, Zeile, Leer, Chip, Zahl, prioFarbe, LEUCHT, Segmente, Knopf, useRueckgaengig, FlussKarte } from './ui';
+import { Seite, Karte, Ueberschrift, Liste, Zeile, Leer, Chip, Zahl, prioFarbe, LEUCHT, Segmente, Knopf, useRueckgaengig, FlussKarte, flussInInstanz } from './ui';
 import { useZiel, useZuZiel } from './ziel';
 import { useSpace } from '@/hooks/useSpace';
 import { SPACE_LABEL, SPACE_FARBE, spaceVonAufgabe, type SpaceId } from '@/lib/make-one/space-regeln';
@@ -189,15 +189,17 @@ export function HorizontView({ horizont }: { horizont: Horizont }) {
 
   const fokusTitel = `${istJahr ? `Fokus des Jahres ${planJahr}` : horizont === 'quartal' ? 'Fokus des Quartals' : 'Fokus des Monats'}${spaceFilter === 'alle' ? ' · gemeinsam' : ` · ${SPACE_LABEL[spaceFilter]}`}`;
   // Karten-Indizes fürs gestaffelte Erscheinen (das Ziele/Meilensteine-Bauteil belegt drei).
-  const hatForecast = lage.art === 'zukunft' || (lage.art === 'vorbei' && schnitt != null) || (schnitt != null && prognose != null);
+  // Private App (28.11., Kevin: keine Scores, keine Prognose-Prozente): kein Forecast, kein „Ziele Ø“ — nur, was ihr euch vornehmt.
+  const ohneWertung = instanzArt() === 'privat';
+  const hatForecast = !ohneWertung && (lage.art === 'zukunft' || (lage.art === 'vorbei' && schnitt != null) || (schnitt != null && prognose != null));
   const hatNordstern = horizont === 'jahr' && spaceFilter !== 'privat';
   const kForecast = 1, kNordstern = kForecast + (hatForecast ? 1 : 0), kZM = kNordstern + (hatNordstern ? 1 : 0), kAufgaben = kZM + 3;
 
   return (
     <Seite
       titel={meta.titel}
-      unter={<>{zr.label} · {meta.claim} {meta.hinweis}</>}
-      rechts={<span style={{ display: 'inline-flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>{schnitt != null && <Chip farbe={col(schnitt)}>Ziele Ø {schnitt} %</Chip>}<NeuAnfangenKnopf klein /></span>}
+      unter={ohneWertung && istJahr ? <>{zr.label} · Was ihr euch für dieses Jahr vornehmt — und was ihr dafür plant.</> : <>{zr.label} · {meta.claim} {meta.hinweis}</>}
+      rechts={<span style={{ display: 'inline-flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>{schnitt != null && !ohneWertung && <Chip farbe={col(schnitt)}>Ziele Ø {schnitt} %</Chip>}<NeuAnfangenKnopf klein /></span>}
     >
 
       {/* Planungsjahr (30.09.): laufendes + nächstes (und belegte) — Ziele, Meilensteine, Fokus und Forecast je Jahr */}
@@ -248,7 +250,7 @@ export function HorizontView({ horizont }: { horizont: Horizont }) {
       </Kachel>
 
       {/* Überblick „Für dich“ (04.10. abends): Ist der letzten 3 Monate → heute → Prognose aus echten Daten; serverseitig gefiltert (FlussKarte, /api/fluss). */}
-      <Kachel id="fluss" titel="Für dich" breite={6}><FlussKarte bereich="planung" space={spaceFilter === 'alle' ? null : spaceFilter} farbe={LEUCHT.planung} i={2} /></Kachel>
+      {flussInInstanz() && <Kachel id="fluss" titel="Für dich" breite={6}><FlussKarte bereich="planung" space={spaceFilter === 'alle' ? null : spaceFilter} farbe={LEUCHT.planung} i={2} /></Kachel>}
 
       {/* Forecast — Zeit vs. Fortschritt, deterministisch; im Jahr je Planungsjahr */}
       <Kachel id="forecast" titel="Forecast" breite={6}>
@@ -296,7 +298,7 @@ export function HorizontView({ horizont }: { horizont: Horizont }) {
       <Kachel id="nordstern" titel="Nordstern" breite={6}>
       {hatNordstern && (
         <NordsternKarte i={kNordstern}
-          rechts={<Link href={spaceFilter === 'business' ? '/os/finanzen?s=business' : '/os/gesundheit?s=index'} style={{ color: C.inkLeise, textDecoration: 'none' }}>{spaceFilter === 'business' ? 'Meilensteine zählen im Business-Index ›' : 'Meilensteine zählen in den Indizes ›'}</Link>} />
+          rechts={ohneWertung ? undefined : <Link href={spaceFilter === 'business' ? '/os/finanzen?s=business' : '/os/gesundheit?s=index'} style={{ color: C.inkLeise, textDecoration: 'none' }}>{spaceFilter === 'business' ? 'Meilensteine zählen im Business-Index ›' : 'Meilensteine zählen in den Indizes ›'}</Link>} />
       )}
 
       {/* Ziele links, Meilensteine rechts — Priorität per Pfeil, Erledigtes unten, Einheiten im Business, Kaskade aus dem Jahr */}

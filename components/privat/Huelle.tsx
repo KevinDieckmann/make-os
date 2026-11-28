@@ -77,7 +77,6 @@ function MehrBlatt({ onZu }: { onZu: () => void }) {
       <ul>
         {MEHR_EINTRAEGE.map(e => <li key={e.href}><Link href={e.href} onClick={onZu}>{e.label}</Link></li>)}
         <li><button type="button" onClick={() => ereignis('make-suche')}>Suchen</button></li>
-        <li><button type="button" onClick={() => ereignis('make-idee')}>Problem oder Idee melden</button></li>
       </ul>
     </div>
   );

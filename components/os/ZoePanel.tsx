@@ -1,5 +1,7 @@
 'use client';
 
+import { instanzArt } from '@/lib/instanz/art';
+import { linkInArt } from '@/lib/instanz/routen-arten';
 import { hauch } from '@/lib/make-one/hauch';
 import Link from 'next/link';
 // ─── MAKE OS — ZOE (schwebend, frei beweglich) ───────────────────────────
@@ -699,7 +701,7 @@ export function ZoePanel() {
           <div style={{ padding: '12px 16px 4px', display: 'grid', gap: 8 }}>
             <div style={lbl}>Im Chat antwortet</div>
             <Segmente liste={[{ id: 'seite' as ChatWahl, label: CHAT_WAHL_TEXT.seite }, { id: 'zoe' as ChatWahl, label: CHAT_WAHL_TEXT.zoe }]} aktiv={kx.wahl} onWahl={wahlSetzen} />
-            {kopfHead && (
+            {kopfHead && linkInArt(WEG.agenten(), instanzArt()) && (
               <Link href={WEG.agenten({ h: kopfHead.id, ...(gespraechId ? { f: gespraechId } : {}) })} style={{ color: C.aktiv, fontSize: TYP.bedien, textDecoration: 'none', fontWeight: 600 }}>
                 {kopfHead.name} im Agenten-Bereich öffnen ›
               </Link>

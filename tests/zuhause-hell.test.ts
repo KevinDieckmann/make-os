@@ -114,6 +114,7 @@ const UMGESTELLT: readonly string[] = [
   'components/os/haushalt/IstSoll.tsx',
   'components/os/haushalt/Pruefliste.tsx',
   'components/os/haushalt/Schulden.tsx',
+  'components/os/haushalt/Sparziele.tsx',
   'components/os/haushalt/Stammdaten.tsx',
   'components/os/haushalt/Umzug.tsx',
   'components/os/haushalt/gemeinsam.tsx',

@@ -9,7 +9,7 @@
 import { hauch } from '@/lib/make-one/hauch';
 import { useMemo, useState, type CSSProperties } from 'react';
 import { FARBE as C, SCHRIFT, TYP, LEUCHT, TIEF } from '@/lib/make-one/design';
-import { Karte, Leer, Punkt, prioFarbe, HakenZiel, FlussKarte } from '../ui';
+import { Karte, Leer, Punkt, prioFarbe, HakenZiel, FlussKarte, flussInInstanz } from '../ui';
 import { kachelAufgaben, spaceStaende, wartetNoch, type KachelArt, type SpaceStand } from '@/lib/aufgaben/uebersicht';
 import { zoeAufgaben } from '@/lib/aufgaben/zoe';
 import type { AufgabenSpace } from '@/lib/aufgaben/struktur';
@@ -125,7 +125,7 @@ export function AufgabenUeberblick({ state, dispatch, spaces, ich, heute, gehe, 
   return (
     <Flaeche seite={nur ? `aufgaben-ueberblick-${nur}` : 'aufgaben-ueberblick'}>
       {/* Überblick „Für dich“ (04.10. abends): Ist der letzten 3 Monate → heute → Prognose aus echten Daten; serverseitig gefiltert (FlussKarte, /api/fluss). */}
-      <Kachel id="fluss" titel="Für dich" breite={6}><FlussKarte bereich="aufgaben" space={nur ?? null} farbe={LEUCHT.planung} /></Kachel>
+      {flussInInstanz() && <Kachel id="fluss" titel="Für dich" breite={6}><FlussKarte bereich="aufgaben" space={nur ?? null} farbe={LEUCHT.planung} /></Kachel>}
       <Kachel id="zahlen" titel="Auf einen Blick" breite={6}>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10 }}>
         {KACHELN.map((k, i) => {

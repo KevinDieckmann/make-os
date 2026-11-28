@@ -31,7 +31,8 @@ import { FARBE as C, TYP, SCHRIFT } from '@/lib/make-one/design';
 import { WhoopImport } from './WhoopImport';
 import { WhoopKarte } from './gesundheit/WhoopKarte';
 import { UnterlagenKarte } from './gesundheit/Unterlagen';
-import { Seite, Karte, Ueberschrift, Ring, Chip, Fortschritt, Balken as Trend, Leer, Hinweis, Schalter, ZielBezug, feld, LEUCHT, FlussKarte } from './ui';
+import { Seite, Karte, Ueberschrift, Ring, Chip, Fortschritt, Balken as Trend, Leer, Hinweis, Schalter, ZielBezug, feld, LEUCHT, FlussKarte, flussInInstanz } from './ui';
+import { instanzArt } from '@/lib/instanz/art';
 import { BereichAutomationen } from './werkzeug/BereichAutomationen';
 import { GESUNDHEIT_WERKZEUG } from '@/lib/make-one/werkzeuge';
 import { Flaeche, Kachel } from './flaeche/Flaeche';
@@ -316,7 +317,7 @@ export function GesundheitView() {
           {eigene && <Kachel id="schlaf-hilfe" titel="Schlaf-Hilfe" breite={3}><SchlafHilfeKarte i={1} /></Kachel>}
           {eigene && <Kachel id="ernaehrung-heute" titel="Ernährung heute" breite={3}><ErnaehrungHeuteKarte i={2} /></Kachel>}
           {/* Überblick „Für dich“ (04.10. abends): Ist der letzten 3 Monate → heute → Prognose aus echten Daten; serverseitig gefiltert (FlussKarte, /api/fluss). */}
-          {eigene && <Kachel id="fluss" titel="Für dich" breite={6}><FlussKarte bereich="gesundheit" farbe={LEUCHT.gut} /></Kachel>}
+          {eigene && flussInInstanz() && <Kachel id="fluss" titel="Für dich" breite={6}><FlussKarte bereich="gesundheit" farbe={LEUCHT.gut} /></Kachel>}
           <Kachel id="index-kurz" titel="Gesundheits-Index" breite={3}><GesundheitIndexKurz fuer={!eigene ? ansicht : undefined} onOeffnen={() => geheZu('index')} stand={hl} /></Kachel>
           <Kachel id="morgen" titel="Morgen-Check" breite={3}>
           <Karte i={0} ton={rec != null ? zone(rec) : undefined} id="morgen" style={{ scrollMarginTop: 90 }}>
@@ -358,7 +359,7 @@ export function GesundheitView() {
               <Karte>
                 <div style={{ display: 'grid', gap: 12 }}>
                   <UnterlagenKarte />
-                  <Link href={WEG.agenten({ h: 'gesundheit', r: 'auftrag' })} style={{ fontSize: TYP.bedien, color: C.inkDim }}>Deinen Auftrag an den Gesundheits-Agenten schreiben ›</Link>
+                  {instanzArt() !== 'privat' && <Link href={WEG.agenten({ h: 'gesundheit', r: 'auftrag' })} style={{ fontSize: TYP.bedien, color: C.inkDim }}>Deinen Auftrag an den Gesundheits-Agenten schreiben ›</Link>}
                 </div>
               </Karte>
             </Kachel>
@@ -376,7 +377,7 @@ export function GesundheitView() {
               <Link href={WEG.journal()} style={{ color: C.inkDim }}>Journal ›</Link>
               <Link href={WEG.routinen()} style={{ color: C.inkDim }}>Routinen planen ›</Link>
               {/* 21.10.: die Gesundheit ist eine Säule des EIGENEN Privat-Scores (nur die Person selbst sieht ihn). */}
-              {eigene && <Link href={WEG.score('privat')} style={{ color: C.inkDim }}>Säule im Privat-Score ›</Link>}
+              {eigene && instanzArt() !== 'privat' && <Link href={WEG.score('privat')} style={{ color: C.inkDim }}>Säule im Privat-Score ›</Link>}
             </div>
           </Karte>
           </Kachel>

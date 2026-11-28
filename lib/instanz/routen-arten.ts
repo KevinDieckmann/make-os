@@ -97,12 +97,23 @@ export const SEITEN_NUR_PRIVAT: readonly string[] = [
 export const unternehmenPrivatLink = (reiter: 'rechnungen' | 'angebote' | 'belege' | 'eingenommen' | 'steuern' | 'absender', k?: string): string =>
   `/os/unternehmen-privat?reiter=${reiter}${k ? `&k=${encodeURIComponent(k)}` : ''}`;
 
+/**
+ * Seiten der Maschinerie, die es in der privaten App nicht gibt (28.11., Kevin: „kein MAKE OS mit Head of IT … das Brain im Hintergrund muss nicht
+ * im Vordergrund stehen“; Klickrunde: Einstellungen „nur das Nötige“, Maki nur als Leiste unten, keine Scores außer Gesundheit). Gemeinsame Seiten
+ * der vollen und der Business-Instanz — in `privat` antwortet die Middleware 404, Einstellungen/Suche/Leiste fallen über `linkInArt` von selbst weg.
+ * Die Schnittstellen bleiben (Maki liest das Wissen im Hintergrund, der Betrieb läuft weiter); nur die Seiten gibt es nicht.
+ */
+export const SEITEN_NICHT_PRIVAT: readonly string[] = [
+  '/os/hoi', '/os/bauplan', '/os/datenbasis', '/os/onboarding/zusammenarbeit', '/os/verbindungen',
+  '/os/wissen', '/os/agenten', '/os/stapel', '/os/loop', '/os/research', '/os/score', '/os/fokus',
+];
+
 const seitePasst = (pfad: string, k: string): boolean => pfad === k || pfad.startsWith(`${k}/`);
 
 /** Die Arten einer Seite (`/os/…`). Unbekannte und gemeinsame Seiten: alle. */
 export function seitenArten(pfad: string): readonly InstanzArt[] {
   const p = pfad.replace(/\/+$/, '') || '/';
-  if (SEITEN_NUR_BUSINESS.some(k => seitePasst(p, k))) return NUR_BUSINESS_ARTEN;
+  if (SEITEN_NUR_BUSINESS.some(k => seitePasst(p, k)) || SEITEN_NICHT_PRIVAT.some(k => seitePasst(p, k))) return NUR_BUSINESS_ARTEN;
   if (SEITEN_NUR_PRIVAT.some(k => seitePasst(p, k))) return NUR_PRIVAT_ARTEN;
   return ALLE_ARTEN;
 }

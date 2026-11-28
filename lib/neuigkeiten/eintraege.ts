@@ -43,9 +43,11 @@ export const NEUIGKEITEN: readonly Neuigkeit[] = [
         { text: 'Wochen-Check zu zweit: Jede Person schätzt Gesundheit, Sport, Routinen und Beziehung ein. Die Einschätzung der anderen Person seht ihr erst nach dem eigenen Eintrag. Gesundheit und Sport seht ihr nur, wenn sie geteilt sind.', bereich: 'privat', weg: WEG.familie('wir') },
         { text: 'Feste Zeiten zu zweit, zum Beispiel Sport oder ein Spaziergang: einmal anlegen, dann stehen sie jede Woche im gemeinsamen Kalender.', bereich: 'privat', weg: WEG.familie('wir') },
         { text: 'Maki spielt mit euch: Kennen-Quiz, Frage des Tages, Date-Glücksrad und eine Mutprobe der Woche.', bereich: 'privat', weg: WEG.familie('wir') },
+        { text: 'Sparziele zu zweit: Unter Finanzen legt ihr gemeinsame Ziele an — Urlaub, Polster, Wohnung — und tragt ein, was schon zusammengekommen ist. Ihr seht, wie viel noch fehlt und was dafür im Monat nötig ist.', bereich: 'privat' },
       ] },
       { art: 'besser', punkte: [
         { text: 'Heute zeigt in der privaten App zuerst euch als Paar, dann eure Ziele, Körper, Routinen und Essen.', bereich: 'privat' },
+        { text: 'Die private App ist ruhiger: keine Wertungen und Prognosen mehr bei Finanzen, Zielen und Beziehung — nur Gesundheit behält ihren Wert. Technik-Seiten für den Betrieb sind dort nicht mehr zu sehen.', bereich: 'privat' },
       ] },
     ],
   },

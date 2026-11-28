@@ -34,6 +34,7 @@
 // (Kalender › Planen) und Tag dieses Bauteil einhängen. In „Alles“ (solange es ihn gibt) bleibt die Ziele-Karte, darüber Meine + <Name>.
 // Business bleibt unverändert.
 
+import { instanzArt } from '@/lib/instanz/art';
 import { hauch } from '@/lib/make-one/hauch';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
@@ -410,7 +411,8 @@ export function ZieleMeilensteine({ horizont, farbe = LEUCHT.schlaf, spaceFilter
       {/* Filter: Space · Einheiten (Business) */}
       <div className="os-auf" style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', ['--i' as string]: i }}>
         {/* Konto „nur Business“ (18.10., L4 B5): kein Filter „Privat“ (der Server antwortet dort 403). */}
-        {(['privat', 'business', 'alle'] as const).filter(k => !(k === 'privat' && nurBusiness === true)).map(k => (
+        {/* Private App (28.11.): ein Bereich — kein Filter Privat · Business · Alle. */}
+        {instanzArt() !== 'privat' && (['privat', 'business', 'alle'] as const).filter(k => !(k === 'privat' && nurBusiness === true)).map(k => (
           <button key={k} onClick={() => setSpace(k)} className="fassbar" title={k === 'alle' ? 'Privat, Business und Gemeinsames' : `Nur ${SPACE_LABEL[k]} (und Gemeinsames)`} style={pille(spaceFilter === k, k === 'alle' ? C.aktiv : SPACE_FARBE[k])}>{k === 'alle' ? 'Alle' : SPACE_LABEL[k]}</button>
         ))}
         {imBusiness && (

@@ -155,7 +155,7 @@ export const PRIVAT_APP_LEISTE: SpaceEintrag[] = [
   { href: '/os/finanzen?s=privat', label: 'Finanzen', icon: Wallet, passt: ['/os/finanzen?space=privat', '/os/finanzen?s=privat'], auch: ['/os/finanzen'] },
   { href: '/os/menschen', label: 'Kontakte', icon: Users, zeitId: 'kontakte', passt: ['/os/menschen'] },
   { href: '/os/unternehmen-privat', label: 'Unternehmen', icon: Building2, passt: ['/os/unternehmen-privat'] },
-  ZOE_EINTRAG,
+  // Kein Maki-Punkt (28.11., Klickrunde: „Nur Maki-Leiste unten“) — Freigaben, Agenten und Brain gibt es in `privat` nicht als Seiten.
 ];
 
 /**

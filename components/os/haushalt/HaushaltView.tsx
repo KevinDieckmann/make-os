@@ -15,11 +15,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { FARBE as C, TYP, RAND } from '@/lib/make-one/design';
 import { katNamen } from '@/lib/finanzen/haushalt/einordnung';
 import { heuteBerlin, tageZwischen, datumDe } from '@/lib/finanzen/haushalt/monat';
-import { Karte, Leer, Leerzustand, Knopf, LEUCHT, FlussKarte } from '../ui';
+import { Karte, Leer, Leerzustand, Knopf, LEUCHT, FlussKarte, flussInInstanz } from '../ui';
+import { instanzArt } from '@/lib/instanz/art';
 import { HAUSHALT_UNTER } from '@/lib/finanzen/navigation';
 import { WEG } from '@/lib/wege';
 import { useHaushalt, Meldungen } from './gemeinsam';
 import { Uebersicht } from './Uebersicht';
+import { Sparziele } from './Sparziele';
 import { Buchungen } from './Buchungen';
 import { Einnahmen } from './Einnahmen';
 import { Analyse } from './Analyse';
@@ -75,6 +77,7 @@ export function HaushaltView({ ansicht, reiter }: { ansicht: 'uebersicht' | 'kon
       {/* Konten-Register (08.10., R4 „Haushalt führt das Ist“): eure Konten mit Stand und Datum — die Finanzplanung liest daraus. */}
       {ansicht === 'konten' && aktiv === 'buchungen' && <KontenKarte bereich="privat" i={1} />}
       {leer ? (
+        <>
         <Karte i={1} akzent={LEUCHT.geld}>
           {h.altsystem ? (
             <>
@@ -97,6 +100,9 @@ export function HaushaltView({ ansicht, reiter }: { ansicht: 'uebersicht' | 'kon
             </Leerzustand>
           )}
         </Karte>
+        {/* Sparziele (28.11.) brauchen keine Buchungen — auch vor dem ersten Konto zu sehen. */}
+        {aktiv === 'uebersicht' && <Sparziele />}
+        </>
       ) : (
         <>
           {/* Privat-Index (25.09.): oben auf der Übersicht — dieselbe Logik wie der Business-Index. */}
@@ -104,9 +110,11 @@ export function HaushaltView({ ansicht, reiter }: { ansicht: 'uebersicht' | 'kon
               Anpassbar (30.10.): Fläche `finanzen-ueberblick-privat`, Standard = der bisherige Aufbau (Index, Für dich, Monat voll; Wichtig + Ausgaben je halb). */}
           {aktiv === 'uebersicht' && (
             <Flaeche seite="finanzen-ueberblick-privat">
-              <Kachel id="index" titel="Privat-Index" breite={6}><PrivatIndex stand={h} /></Kachel>
-              <Kachel id="fluss" titel="Für dich" breite={6}><FlussKarte bereich="finanzen-privat" farbe={LEUCHT.geld} i={1} /></Kachel>
+              {/* Private App (28.11.): kein Privat-Index, keine Prognose — nur, was ansteht und was ihr spart. */}
+              {instanzArt() !== 'privat' && <Kachel id="index" titel="Privat-Index" breite={6}><PrivatIndex stand={h} /></Kachel>}
+              {flussInInstanz() && <Kachel id="fluss" titel="Für dich" breite={6}><FlussKarte bereich="finanzen-privat" farbe={LEUCHT.geld} i={1} /></Kachel>}
               <Kachel id="monat" titel="Dieser Monat" breite={6}><Uebersicht h={h} katName={katName} nur="monat" /></Kachel>
+              <Kachel id="sparziele" titel="Sparziele" breite={6}><Sparziele /></Kachel>
               <Kachel id="wichtig" titel="Wichtig diese Woche" breite={3}><Uebersicht h={h} katName={katName} nur="wichtig" /></Kachel>
               <Kachel id="ausgaben" titel="Größte Ausgaben" breite={3}><Uebersicht h={h} katName={katName} nur="ausgaben" /></Kachel>
             </Flaeche>

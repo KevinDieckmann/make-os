@@ -55,13 +55,14 @@ export function WirZwei({ api, onGespraech }: { api: FamilieApi; onGespraech: ()
       {/* ── paar-rhythmus (28.11.): „Unser Rhythmus“ oben, nur private Instanz ── */}
       {istMaki() && <Kachel id="unser-rhythmus" titel="Unser Rhythmus" breite={6}><RhythmusKarte /></Kachel>}
       {/* ── /paar-rhythmus ── */}
-      <Kachel id="rhythmus" titel="Pflege-Rhythmus" breite={6}>
+      <Kachel id="rhythmus" titel={istMaki() ? 'Nächstes Paar-Gespräch' : 'Pflege-Rhythmus'} breite={6}>
       <Karte i={0} ton={ROSA}>
-        <div className="heute-kopf" style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: 'clamp(18px,4vw,40px)', alignItems: 'center' }}>
+        {/* Private App (28.11., Plan „bewusst nicht: Beziehungsscore“): ohne Ring und Zahl — nur der Hinweis und das nächste Gespräch. */}
+        <div className="heute-kopf" style={{ display: 'grid', gridTemplateColumns: istMaki() ? '1fr' : 'auto 1fr', gap: 'clamp(18px,4vw,40px)', alignItems: 'center' }}>
           {/* Der Ring führt weiter (17.10., Abnahme 3 · C1): zu „Zeit zu zweit“ — Gespräche und Dates tragen den Rhythmus am meisten
               (Anker der Kachel `kachel-<id>`, components/os/flaeche/Flaeche.tsx). */}
-          <Ring label="Pflege-Rhythmus" href={`${WEG.familie('wir')}#kachel-dates`} hinweis="Zeit zu zweit öffnen — Dates und Gespräche tragen den Rhythmus" wert={d.rhythmus.score != null ? String(d.rhythmus.score) : undefined} farbe={st.farbe}
-            anteil={d.rhythmus.score != null ? d.rhythmus.score / 100 : undefined} unter={<Chip farbe={st.farbe}>{st.text}</Chip>} />
+          {!istMaki() && <Ring label="Pflege-Rhythmus" href={`${WEG.familie('wir')}#kachel-dates`} hinweis="Zeit zu zweit öffnen — Dates und Gespräche tragen den Rhythmus" wert={d.rhythmus.score != null ? String(d.rhythmus.score) : undefined} farbe={st.farbe}
+            anteil={d.rhythmus.score != null ? d.rhythmus.score / 100 : undefined} unter={<Chip farbe={st.farbe}>{st.text}</Chip>} />}
           <div style={{ minWidth: 0, display: 'grid', gap: 12 }}>
             <p style={{ fontSize: TYP.body, color: C.ink, lineHeight: 1.5, margin: 0 }}>{d.rhythmus.hinweis}</p>
             <div style={{ display: 'grid', gap: 4 }}>

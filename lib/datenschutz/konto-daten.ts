@@ -142,6 +142,7 @@ export const NICHT_PERSOENLICH: Readonly<Record<string, string>> = {
   'paar-start--*': 'Start zu zweit je Haushalt (28.11.) — nur zwei Zeitpunkte, keine Person, kein Inhalt',
   'monats-check--*': 'Monats-Check-up je Haushalt (28.11.) — beim Konto-Löschen fallen die Antworten der Person weg',
   'paar-chat--*': 'Chat zu zweit je Haushalt (28.11.) — im Export die eigenen Nachrichten, beim Konto-Löschen fallen die Nachrichten der Person weg',
+  'sparziele--*': 'Sparziele je Haushalt (28.11.) — im Export die selbst angelegten Ziele, beim Konto-Löschen bleiben sie, „angelegtVon“ wird „[gelöscht]“',
   'finanzen-plan--*': 'Finanzplan je Haushalt (Aufbewahrungspflicht)',
   'gesellschaften--*': 'Gesellschafts-Register je Haushalt — im Export die selbst angelegten Fassungen (ohne Wortlaut), beim Löschen bleiben die Einträge, der Speichername (Fassung „von“, Absender „geändert von“) wird „[gelöscht]“',
   'recht-check--*': 'Head of Recht je Haushalt (10.10., nur Business-Gesellschaften) — Wochen-Check, Risikorunden, Marken, Datei-Kennungen; keine Einträge je Person, keine Personendaten',
@@ -370,6 +371,9 @@ export async function kontoExport(speicher: string, jetzt = new Date()): Promise
     // Monats-Check-up (28.11.): eigene Antworten.
     const mcRoh = await loadJson<unknown>(`monats-check--${k.haushalt}`).catch(() => null);
     if (mcRoh) { const mc = await import('@/lib/familie/monats-check'); merke(`monats-check--${k.haushalt}`, mc.monatsCheckVonPerson(mc.monatsCheckSaeubern(mcRoh), speicher)); }
+    // Sparziele (28.11.): selbst angelegte Ziele.
+    const szRoh = await loadJson<unknown>(`sparziele--${k.haushalt}`).catch(() => null);
+    if (szRoh) { const sz = await import('@/lib/finanzen/sparziele'); const v = sz.sparzieleVonPerson(sz.sparzieleSaeubern(szRoh), speicher); if (v.length) merke(`sparziele--${k.haushalt}`, v); }
     // Chat zu zweit (28.11.): eigene Nachrichten.
     { const cs = await import('@/lib/familie/chat-server'); const eigene = await cs.chatVonPerson(k.haushalt, speicher).catch(() => []); if (eigene.length) merke(cs.chatKopfName(k.haushalt), eigene); }
     const kapa = await loadJson<Obj>(`kapazitaet--${k.haushalt}`).catch(() => null);
@@ -846,6 +850,14 @@ export async function kontoLoeschen(speicher: string, opt: { grabstein?: boolean
         return n ? (r.check as unknown as Obj) : cur;
       });
       if (n) await protokolliere(mcn, [{ liste: 'monate', op: 'geaendert', id: 'person', felder: ['person'] }], { art: 'system' });
+      return n;
+    });
+    // Sparziele (28.11.): Ziele bleiben beim Haushalt, „angelegtVon“ → „[gelöscht]“ (lib/finanzen/sparziele.ts `sparzieleOhnePerson`).
+    const szn = `sparziele--${konto.haushalt}`;
+    await nurWenn(szn, async () => {
+      const { sparzieleOhnePersonSchreiben } = await import('@/lib/finanzen/sparziele-server');
+      const n = await sparzieleOhnePersonSchreiben(konto.haushalt!, speicher);
+      if (n) await protokolliere(szn, [{ liste: 'ziele', op: 'geaendert', id: 'person', felder: ['angelegtVon'] }], { art: 'system' });
       return n;
     });
     // Chat zu zweit (28.11.): Nachrichten der Person fallen weg (lib/familie/chat-server.ts `chatOhnePerson`).

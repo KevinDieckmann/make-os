@@ -538,6 +538,13 @@ const REGISTER_EINTRAEGE: readonly SpeicherEintrag[] = [
     loeschfrist: 'solange der Haushalt den Chat nutzt; eigene Nachrichten entfernen jederzeit, beim Konto-Löschen fallen die Nachrichten der Person weg',
     kategorie: ['vertraulich'],
   }),
+  // Sparziele zu zweit (28.11., private Instanz): gemeinsame Sparziele des Paares (Titel, Zielbetrag, bisher gespart, bis wann, Rate) —
+  // private Haushaltsfinanzen, nie im Business, ohne Score/Index/Head of Finance; am Ziel steht nur der Speichername der anlegenden Person.
+  mit(H('sparziele--*', 'Sparziele des Haushalts (Titel, Zielbetrag, bisher, bis wann, Rate) — eigene Daten des Haushalts.'), {
+    rechtsgrundlage: 'Art. 2 Abs. 2 lit. c DSGVO (persönlich-familiär); im Übrigen Art. 6 Abs. 1 lit. b (Nutzung der eigenen App)',
+    art15: 'Konto-Export (selbst angelegte Ziele); beide sehen die Sparziele in Finanzen › Privat › Überblick',
+    loeschfrist: 'solange der Haushalt die Ziele führt (Löschen jederzeit); beim Konto-Löschen bleiben die Ziele, der Speichername wird „[gelöscht]“',
+  }),
   // „Euer Start“ (28.11., private Instanz): nur Zeitpunkte des geführten Paar-Einstiegs (Rituale gewählt, Karte ausgeblendet) — keine Person, kein Inhalt.
   mit(H('paar-start--*', 'Start zu zweit je Haushalt (nur zwei Zeitpunkte: Rituale gewählt, Karte ausgeblendet) — keine Personen, keine Inhalte.'), {
     rechtsgrundlage: 'Art. 2 Abs. 2 lit. c DSGVO (persönlich-familiär); im Übrigen Art. 6 Abs. 1 lit. b (Nutzung der eigenen App)',
@@ -1157,7 +1164,7 @@ const REGISTER_EINTRAEGE: readonly SpeicherEintrag[] = [
 const IN_PRIVAT: readonly string[] = [
   // Warteliste der privaten Landingpage (28.11.) — gibt es nur in der privaten Instanz
   'warteliste',
-  'familie--*', 'maki-spiele--*', 'wochen-check--*', 'monats-check--*', 'paar-chat--*', 'paar-start--*', 'ernaehrung', 'ernaehrung-vorschlag', 'kompass', 'nordstern--*', 'gesundheit-takt',
+  'familie--*', 'maki-spiele--*', 'wochen-check--*', 'monats-check--*', 'paar-chat--*', 'paar-start--*', 'sparziele--*', 'ernaehrung', 'ernaehrung-vorschlag', 'kompass', 'nordstern--*', 'gesundheit-takt',
   // Lauf-Spur des Privat-Bereichs (10.10., je Bereich ein Bestand — nie gemischt)
   'lauf-spur--privat--*',
   // Fokus · Privat je Haushalt (10.10.), Prioritäten · Privat je Haushalt (10.10., Fokus-Steuerung)

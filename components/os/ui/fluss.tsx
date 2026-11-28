@@ -20,6 +20,7 @@ import { flussPerioden, flussPeriodeLink, periodeName, periodeStart } from '@/li
 import { Karte, Ueberschrift, Liste, Zeile } from './flaechen';
 import { Chip, Knopf } from './knoepfe';
 import { Hinweis, Leer } from './rueckmeldung';
+import { instanzArt } from '@/lib/instanz/art';
 
 /** Die Reihe eines Bereichs vom Server holen (Person aus der Sitzung). `space` nur für die Planung. */
 export function useFluss(bereich: FlussBereich, space?: 'privat' | 'business' | null): { fluss: FlussReihe | null; laedt: boolean; fehler: string | null; neu: () => void } {
@@ -56,8 +57,15 @@ export interface FlussKarteProps {
   i?: number;
 }
 
+/**
+ * Gibt es die „Für dich“-Prognose in dieser Instanz? In der privaten App nicht (28.11., Kevin: „keine Scores, keine Prognose-Prozente —
+ * es geht ums Paar“). Seiten lassen ihre Kachel damit ganz weg; der Baustein selbst zeigt dort nichts.
+ */
+export const flussInInstanz = (): boolean => instanzArt() !== 'privat';
+
 /** Der Baustein. Lädt selbst, wenn nur `bereich` gegeben ist. */
 export function FlussKarte(p: FlussKarteProps) {
+  if (!flussInInstanz()) return null;
   if (p.fluss !== undefined || !p.bereich) return <FlussKarteInhalt {...p} fluss={p.fluss ?? null} laedt={false} fehler={null} neu={null} />;
   return <FlussKarteLadend {...p} bereich={p.bereich} />;
 }

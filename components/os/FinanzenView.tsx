@@ -49,6 +49,8 @@ import { BereichAutomationen } from './werkzeug/BereichAutomationen';
 
 /** Ein Satz je Ort (eine Zeile, Design-Standard) — aus dem Menü (`FINANZ_MENUE`), der Head of Finance eigens. */
 const CHEF_SATZ = 'Automationen & Head · Abläufe, Lage, Fristen, Vorschläge zur Freigabe';
+/** Überblick der privaten App (28.11.): ohne Index und ohne die Brücke zum Business. */
+const PRIVAT_APP_UEBERBLICK = 'Was ansteht, dieser Monat und worauf ihr gemeinsam spart';
 
 export function FinanzenView() {
   const router = useRouter(); const p = useSearchParams();
@@ -72,7 +74,9 @@ export function FinanzenView() {
   // Ohne Haushalt nur Cockpit, Rechnungen und Planung (der Server filtert), Steuern und Controlling nur im Haushalt des Inhabers.
   const erlaubt = FINANZ_MENUE[bereich].filter(m => finanzMenueErlaubt(m.id, { haushalt: zugang, planZugang, inhaber }));
   const gewuenscht = finanzMenueId(ort);
-  const punkt: FinanzMenueId | 'chef' = gewuenscht === 'chef' || erlaubt.some(m => m.id === gewuenscht) ? gewuenscht : erlaubt[0]?.id ?? 'business';
+  // Private App (28.11., Klickrunde: „Haushaltsbuch zu zweit“, kein Head of Finance): `?s=…&u=chef` fällt dort auf den ersten Punkt zurück.
+  const ohneHead = instanzArt() === 'privat';
+  const punkt: FinanzMenueId | 'chef' = (gewuenscht === 'chef' && !ohneHead) || erlaubt.some(m => m.id === gewuenscht) ? gewuenscht : erlaubt[0]?.id ?? 'business';
 
   // Ort wechseln = router.push (Zurück führt zum vorigen Ort, 25.09.); die Filter des alten Ortes fallen weg.
   const geh = (ziel: Parameters<typeof finanzAdresse>[1]) => router.push(finanzAdresse(bereich, ziel), { scroll: false });
@@ -82,7 +86,7 @@ export function FinanzenView() {
 
   const chefAn = punkt === 'chef';
   // Head of Finance bleibt zusätzlich ein Knopf auf der Seite (er führt zu „Automationen & Head“).
-  const chefKnopf = zugang !== null && !chefAn && (
+  const chefKnopf = zugang !== null && !chefAn && !ohneHead && (
     <Knopf leise href={finanzAdresse(bereich, 'chef')} ariaLabel="Head of Finance" titel="Head of Finance — Lage, Fristen, Vorschläge zur Freigabe">
       <Bot size={16} /><span className="ui-nur-breit">Head of Finance</span>
     </Knopf>
@@ -94,11 +98,11 @@ export function FinanzenView() {
   // Rechnungen & Zahlungen (31.10.): die Arbeitsfläche ist die Seite — Kopf, Suche und Filter in je einer Zeile, Liste und Rechnung rollen für sich.
   if (bereich === 'business' && punkt === 'rechnungen' && zugang !== null) return <RechnungenFlaeche zahlungen={zugang} neben={chefKnopf || undefined} />;
 
-  const unterSatz = chefAn ? CHEF_SATZ : FINANZ_MENUE[bereich].find(m => m.id === punkt)?.titel ?? '';
+  const unterSatz = chefAn ? CHEF_SATZ : ohneHead && punkt === 'privat' ? PRIVAT_APP_UEBERBLICK : FINANZ_MENUE[bereich].find(m => m.id === punkt)?.titel ?? '';
   const breit = chefAn ? undefined : 1440;
 
   return (
-    <Seite titel="Finanzen" breit={breit} unter={`${bereich === 'privat' ? 'Privat' : 'Business'} · ${unterSatz}`} rechts={chefKnopf || undefined}>
+    <Seite titel="Finanzen" breit={breit} unter={ohneHead ? unterSatz : `${bereich === 'privat' ? 'Privat' : 'Business'} · ${unterSatz}`} rechts={chefKnopf || undefined}>
       {ebene2 && <nav aria-label="Unterbereiche" style={{ minWidth: 0 }}>{ebene2}</nav>}
       {zugang === null ? null : <Inhalt ort={ort} punkt={punkt} zugang={zugang} inhaber={inhaber} planZugang={planZugang} altbestand={p.get('alt')} u={p.get('u')} t={p.get('t')} />}
     </Seite>
@@ -130,7 +134,7 @@ function Inhalt({ ort, punkt, zugang, inhaber, planZugang, altbestand, u, t }: {
       <>
         <HaushaltView ansicht="uebersicht" reiter={null} />
         {/* Gesamt (bis 08.10. ein eigener Reiter, auch unter Business): die Brücke Privat → Business trägt private Zahlen — sie steht EINMAL, hier. */}
-        <div id="gesamt" className="ui-karten" style={{ scrollMarginTop: 80 }}><GesamtView /></div>
+        {instanzArt() !== 'privat' && <div id="gesamt" className="ui-karten" style={{ scrollMarginTop: 80 }}><GesamtView /></div>}
       </>
     );
   }

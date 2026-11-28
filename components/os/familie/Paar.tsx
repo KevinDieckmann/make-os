@@ -7,6 +7,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { WEG } from '@/lib/wege';
+import { istMaki } from '@/lib/make-one/assistent';
 import { FARBE as C, TYP } from '@/lib/make-one/design';
 import { Karte, Ueberschrift, Chip, Knopf, Leer, Liste, Zeile, Segmentbalken, Schalter, Hinweis, feld, LEUCHT } from '../ui';
 import { PAAR_FUNKTIONEN, paarAn, guteOffen, NACHFRAGEN, neuesListe, stressRueckfragen, stressBeiAnderen, WUNSCH_TEXT, BELASTUNG_TEXT, FAIRNESS_TEXT, wertschaetzungenNeu } from '@/lib/familie/paar';
@@ -214,7 +215,7 @@ export function DateSlotRituale({ api }: { api: FamilieApi }) {
         <Etikett>Unsere Rituale</Etikett>
         <Liste>{rituale.map(r => <Zeile key={r.id} titel={<span style={{ whiteSpace: 'normal' }}>{r.titel}</span>} unter={r.rhythmus === 'woechentlich' ? 'jede Woche' : r.rhythmus === 'monatlich' ? 'jeden Monat' : 'jedes Jahr'} />)}</Liste>
         <Eingabe leeren platzhalter="Neues Ritual (z. B. Sonntagsfrühstück)" onFertig={titel => api.setze('rituale', { id: neueId('ri'), titel, ebene: 'paar', rhythmus: 'woechentlich' })} />
-        <Klein>Der Pflege-Rhythmus zählt nur Dates, die stattgefunden haben.</Klein>
+        {!istMaki() && <Klein>Der Pflege-Rhythmus zählt nur Dates, die stattgefunden haben.</Klein>}
       </div>
     </Karte>
   );

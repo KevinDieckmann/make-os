@@ -14,6 +14,7 @@ import { MeldenKnopf } from './Leiste';
 import { DemoKarte } from './DemoKarte';
 import { einstellungenFuer } from '@/lib/make-one/einstellungen';
 import { useNurBusiness } from './useInhaber';
+import { instanzArt } from '@/lib/instanz/art';
 
 export function SystemView() {
   // Head of IT und Wege ins Private nur für volle Mitglieder, nie für ein Konto „nur Business“ (15.10., Abnahme 2 B8 — die Routen lehnen ab).
@@ -21,7 +22,7 @@ export function SystemView() {
   return (
     <Seite titel="Einstellungen"
       // Am Handy steht in der Leiste unten Netzwerken — „Problem oder Idee melden“ bleibt hier und im Blatt von Privat/Business erreichbar.
-      rechts={<MeldenKnopf zu={false} stil={{ display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 44, padding: '0 14px', borderRadius: 11, border: `1px solid ${hauch(.1)}`, background: hauch(.04), color: C.ink, cursor: 'pointer', fontSize: TYP.bedien, fontWeight: 600 }} />}>
+      rechts={instanzArt() === 'privat' ? undefined : <MeldenKnopf zu={false} stil={{ display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 44, padding: '0 14px', borderRadius: 11, border: `1px solid ${hauch(.1)}`, background: hauch(.04), color: C.ink, cursor: 'pointer', fontSize: TYP.bedien, fontWeight: 600 }} />}>
       {/* Nur in einer Demo-Instanz und nur für ihren Inhaber (GET /api/demo — sonst 404, die Karte bleibt weg). */}
       <DemoKarte />
       {/* Fläche „system“ wie bisher: die alten Kacheln (andere Kennungen) fallen beim Lesen weg, eigene Widgets bleiben. */}

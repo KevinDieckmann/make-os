@@ -335,6 +335,7 @@ export const ROUTEN_REGISTER: Record<string, RoutenEintrag> = {
   'haushalt': r('GET,PATCH', 'finanz-privat', 'Haushaltsfinanzen je Haushalt.'),
   'haushalt/aktion': r('POST', 'finanz-privat', 'Aktionen in den Haushaltsfinanzen je Haushalt.'),
   'haushalt/pruefliste': r('GET,POST', 'finanz-privat', 'Entflechtung Business ↔ Haushalt — vergleicht mit den gemeinsamen Beständen, darum nur der Inhaber-Haushalt.'),
+  'haushalt/sparziele': r('GET,PATCH', 'finanz-privat', 'Sparziele zu zweit (28.11.) — `sparziele--<haushalt>`, nur private Haushaltsfinanzen (privatFinanzZugang: Konto „nur Business“ und fremder Haushalt 403); PATCH mit Stand je Eintrag (409), Grenzen 413, Bau-Kennung.'),
   'haushalt/sicherung': r('GET', 'finanz-privat', 'Sicherung der Haushaltsfinanzen je Haushalt.'),
   'haushalt/umzug': r('GET,POST', 'finanz-privat', 'Umzug der Haushaltsfinanzen je Haushalt.'),
   'privat': r('GET,POST', 'finanz-privat', 'Privat-Finanzen je Haushalt.'),
