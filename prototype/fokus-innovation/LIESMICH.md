@@ -341,3 +341,14 @@ Kevin: „Die kleinen Sachen sind okay, aber die größeren brauchen eine E-Mail
 - **PR gehört zu MAKE Studios:** Brotkrumen `/sichtbarkeit/pr-kommunikation/` → MAKE Studios. Adressen unverändert. `/sichtbarkeit/` zeigt die Leistungen in den drei Themen (Anker `#social-video`, `#websites`, `#pr-auftritte`).
 - **KI-Agenten:** Seite `/innovation/ki-agenten/` (Texte `fokus.json › ki_agenten`, Bau im Block „KI-Agenten“ von `bauen.mjs`): sechs Schritte, zwei Wege, drei Beispiel-Agenten (als Beispiel gekennzeichnet), eigenes CRM (`#crm`), Fragen. **Kein Preis**: KI-Agenten und CRM stehen nicht in der Preisliste, überall „im Erstgespräch“. `/innovation/` zeigt KI-Agenten zuerst, dann CRM und Umsetzungsprojekte; Check und Scoping-Workshop stehen unter „Zum Einstieg“.
 - **Tempo:** Der Einstieg der neuen Seite ist nicht „erscheint“ (kein Einblenden vor dem Skript), sonst zählt der Browser den Text erst nach dem Skript.
+
+## Der Begleiter auf den Seiten (28.11.)
+
+Derselbe Agent wie im Haus ist auf jeder Seite als kleine feste Figur unten rechts dabei (fliegt herein, schwebt, winkt, schaut dem Zeiger nach, neigt sich beim Scrollen; „weniger Bewegung“: steht still).
+
+- Quelle: `haus/agent.js` (das Wesen) + `haus/begleiter-seite.js` (der Lauf). Der Bau setzt beide zu `js/begleiter.js` zusammen und hängt das Skript in jede Seite. Nie die erzeugte Datei ändern.
+- Wer ist dran: In der Fahrt des Hauses der Begleiter der Fahrt (`html[data-begleiter="haus"]`), sonst der Begleiter der Seiten. Es ist immer genau einer zu sehen.
+- Plätze im Haus: `haus/szenen.json` › `bild.beg` (breit) und `bild.begn` (Handy) je Szene; bei offener Karte rückt er an den rechten Rand (`BEG.RAND` in `haus/haus.js`).
+- Einstellen am Skript-Tag: `data-unten`, `data-unten-handy` (Abstand unten in px), `data-weicht` + `data-weicht-um` (Klasse an `<html>`, bei der am Handy unten eine feste Leiste liegt), `data-aus="1"`.
+- Abschalten: `haus/szenen.json` › `begleiter: false` (dann gibt es ihn im Haus und auf den Seiten nicht), zum Vergleichen `?begleiter=0`.
+- makestudios.de und makerevenue.de nutzen eine Kopie: nach jeder Änderung `js/begleiter.js` nach `prototype/make-studios/begleiter.js` und `prototype/make-revenue/begleiter.js` kopieren (Worktree `website-upload`), dort `node seo.mjs` bzw. `node bauen.mjs && node seo.mjs`.

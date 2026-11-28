@@ -85,6 +85,7 @@ const webpBild = (img, sizes) => {
   return `<picture><source type="image/webp" srcset="${v.map(([b, pfad]) => `${pfad} ${b}w`).join(', ')}" sizes="${sizes}">${img}</picture>`;
 };
 const stempelText = (text) => createHash('sha256').update(text).digest('hex').slice(0, 10);
+let BEGLEITER = ''; // js/begleiter.js (der Begleiter auf allen Seiten): entsteht mit dem Haus aus haus/agent.js + haus/begleiter-seite.js; leer = abgeschaltet (haus/szenen.json › begleiter: false)
 const PFEIL = '<svg class="pfeil" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>';
 // Marke MAKE Innovation, Zeichen „Durchbruch“ (Spur · Wand · Kern, 09.11.2026). Pfade aus dem Markenpaket (01-logo/svg) — nie von Hand ändern.
 const MARKE_PFAD = {
@@ -552,7 +553,7 @@ ${suche}<meta name="theme-color" content="${film || haus ? '#0B0C0F' : '#F6F4F0'
 <link rel="stylesheet" href="/css/fokus.css?v=${stempel('css/fokus.css')}">
 ${film ? `<link rel="stylesheet" href="/css/film.css?v=${stempel('css/film.css')}">\n` : ''}${haus ? `<meta name="haus-css" content="/css/haus.css?v=${stempelText(haus.css)}">\n<meta name="haus-lenis" content="/js/lenis.min.js?v=${stempel('js/lenis.min.js')}">\n<meta name="haus-js" content="/js/haus.js?v=${stempelText(haus.js)}">\n${heldMeta}<script src="/js/haus-lader.js?v=${stempel('js/haus-lader.js')}"></script>\n<noscript><link rel="stylesheet" href="/css/haus.css?v=${stempelText(haus.css)}"></noscript>\n` : ''}<script src="/js/frueh.js?v=${stempel('js/frueh.js')}"></script>
 <script src="/js/seite.js?v=${stempel('js/seite.js')}" defer></script>
-${film ? `<link rel="modulepreload" href="/js/szene.js?v=${stempel('js/szene.js')}">\n<script type="module" src="/js/film.js?v=${stempel('js/film.js')}"></script>\n` : ''}${main.includes('data-rechner') ? `<script src="/js/rechner.js?v=${stempel('js/rechner.js')}" defer></script>\n` : ''}${main.includes('data-unterlage') ? `<script src="/js/unterlage.js?v=${stempel('js/unterlage.js')}" defer></script>\n` : ''}${main.includes('data-baustein') ? `<script src="/js/bestellung.js?v=${stempel('js/bestellung.js')}" defer></script>\n` : ''}${main.includes('data-mk=') ? `<script src="/js/inhalt.js?v=${stempel('js/inhalt.js')}" defer></script>\n` : ''}<script src="/js/app-wege.js?v=${stempel('js/app-wege.js')}" defer></script>\n<script type="application/ld+json">${ldJson}</script>
+${BEGLEITER ? `<script src="/js/begleiter.js?v=${stempelText(BEGLEITER)}" defer data-ton="1" data-weicht="cta-unten-da" data-weicht-um="64"></script>\n` : ''}${film ? `<link rel="modulepreload" href="/js/szene.js?v=${stempel('js/szene.js')}">\n<script type="module" src="/js/film.js?v=${stempel('js/film.js')}"></script>\n` : ''}${main.includes('data-rechner') ? `<script src="/js/rechner.js?v=${stempel('js/rechner.js')}" defer></script>\n` : ''}${main.includes('data-unterlage') ? `<script src="/js/unterlage.js?v=${stempel('js/unterlage.js')}" defer></script>\n` : ''}${main.includes('data-baustein') ? `<script src="/js/bestellung.js?v=${stempel('js/bestellung.js')}" defer></script>\n` : ''}${main.includes('data-mk=') ? `<script src="/js/inhalt.js?v=${stempel('js/inhalt.js')}" defer></script>\n` : ''}<script src="/js/app-wege.js?v=${stempel('js/app-wege.js')}" defer></script>\n<script type="application/ld+json">${ldJson}</script>
 </head>
 <body${klasse ? ` class="${klasse}"` : ''}>
 ${kopf(aktiv, !!haus)}
@@ -748,7 +749,7 @@ ${abKopf({ marke: P.marke, h2: P.h2, lead: P.text, id: 'pakete-titel' })}
     const hausSatz = (a) => klar(F.kurztexte[a.id] ?? produktBlatt(a)?.versprechen ?? a.fuer_wen ?? '');
     const hausPunkte = (a) => (a.enthalten ?? produktBlatt(a)?.immer ?? produktBlatt(a)?.bausteine?.map((x) => x.name) ?? []).map(klar);
     const HAUS = hausBauen({ angebot, produktPfad, monatlich, kurzname: (id) => F.kurznamen[id], ziel: hausZiel, satz: hausSatz, punkte: hausPunkte, dateiDa: (pfad) => existsSync(join(ORDNER, pfad)), angebotAusgeblendet: (id) => (inhalt.angeboteAlle ?? []).find((a) => a.id === id && id !== 'fokus-innovation') });
-    seiten.haus = HAUS;
+    seiten.haus = HAUS; BEGLEITER = HAUS.begleiter;
     /** Ein Bereich der Startseite (31.10.): links Name und Satz, rechts das Problem und „Womit anfangen“ — die Lagen des Wegweisers
      *  dieses Bereichs mit Einstieg und Preis. Ersetzt den eigenen Wegweiser-Abschnitt und die Angebots-Kurzliste (keine Dopplung). */
     const lagenVon = (k) => [...F.wegweiser.markt, ...F.wegweiser.unternehmen].filter((z) => (z.bereich ?? (z.angebot ? angebot(z.angebot).bereich.toLowerCase() : z.gruppe ? 'sichtbarkeit' : 'innovation')) === k);
@@ -2162,7 +2163,7 @@ function lauf() {
   // Vorlage nie zusätzlich öffentlich. Beim Prüfen wird nur verglichen.
   for (const d of [...vorlagenVerteilen(vorlagenListe(q), nurPruefen), ...bausteineVerteilen(bausteineListe(q), nurPruefen)]) { abweichend++; console.log(`${nurPruefen ? 'weicht ab' : 'verteilt'}: ${d}`); }
   // „Das Haus“: Stile und Skript entstehen aus haus/ (wie die Seiten: beim Prüfen nur vergleichen)
-  for (const [pfad, text] of [['css/haus.css', seiten.haus.css], ['js/haus.js', seiten.haus.js], ['js/haus-frueh.js', seiten.haus.frueh]]) {
+  for (const [pfad, text] of [['css/haus.css', seiten.haus.css], ['js/haus.js', seiten.haus.js], ['js/haus-frueh.js', seiten.haus.frueh], ...(seiten.haus.begleiter ? [['js/begleiter.js', seiten.haus.begleiter]] : [])]) {
     const zielDatei = join(ORDNER, pfad);
     if (existsSync(zielDatei) && readFileSync(zielDatei, 'utf8') === text) continue;
     abweichend++;

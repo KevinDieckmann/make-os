@@ -4090,20 +4090,25 @@ const withTimeout = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(r,
   /* ── DER BEGLEITER (Auftrag K, 28.11.): Ein Agent (haus/agent.js) begleitet die ganze Fahrt. Er hat eine eigene kleine Fläche über der Zeichnung (canvas#begleiter); bewegt wird sie nur über transform,
      neu gezeichnet nur, wenn sich seine Haltung ändert. Das Haus selbst wird seinetwegen nie neu gezeichnet. Sein Platz je Szene steht in szenen.json › bild.beg (am Handy begn), in Anteilen der Bühne;
      zwischen zwei Szenen hängt er an der Lage der Fahrt (ortVon) und wird weich nachgeführt (BEG.FOLGT): Bei schnellem Scrollen springt er nicht. Fliegt er, neigt er sich nach vorn; steht er, schwebt er,
-     schaut dem Zeiger nach (nur Maus) und winkt etwa alle acht Sekunden. Im ersten Bild fliegt er von rechts herein. Bei offener Karte, im Kreis am Ende und ohne Platz (Handy) blendet er aus.
+     schaut dem Zeiger nach (nur Maus) und winkt etwa alle acht Sekunden. Im ersten Bild fliegt er von rechts herein. Bei offener Karte rückt er an den rechten Rand (BEG.RAND; am Handy blendet er aus).
+     Vor und nach der Fahrt (Kreis am Ende, Kurz-Startseite) übernimmt der Begleiter der Seiten (haus/begleiter-seite.js → js/begleiter.js): html[data-begleiter="haus"] sagt ihm, wer gerade dran ist.
      Aus: szenen.json › begleiter: false, zum Vergleichen ?begleiter=0. „Weniger Bewegung“: Es gibt ihn nicht (die Szenen stehen dann als Seite untereinander). Sparstufe: Er fliegt mit, schwebt und winkt aber nicht. ── */
   const begEl = $('#begleiter');
   if (begEl && QUERY.get('begleiter') !== '0' && !STATISCH && !STILL && SZ.some((s) => s.beg)) {
-    const BEG = { K: 440, FOLGT: 150, HEREIN: 2000, HEREIN_AB: 700, WINK: 1900, WINK_ALLE: 8000, TON: 1 };
+    const BEG = { K: 440, FOLGT: 150, HEREIN: 2000, HEREIN_AB: 700, WINK: 1900, WINK_ALLE: 8000, TON: 1, RAND: { x: 0.955, y: 0.27, gr: 0.09, schau: [-0.8, 0.5] } };
     const bg = begEl.getContext('2d'), platz = (s) => (wide.matches ? s.beg : s.begn) || null, sanft = AGENT.sanft;
-    let lageAlt = 0, hoch = 1, px = null, py = 0, pk = 0, pa = 0, fw = 0, sx = 0, sy = 0, seite = -1, t0 = 0, wink0 = 0, da = false, mx = null, my = 0, sigAlt = '', trAlt = '', opAlt = '';
+    let lageAlt = 0, hoch = 1, px = null, py = 0, pk = 0, pa = 0, fw = 0, sx = 0, sy = 0, seite = -1, t0 = 0, wink0 = 0, da = false, mx = null, my = 0, sigAlt = '', trAlt = '', opAlt = '', werAlt = null, platzAlt = null;
     addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { mx = e.clientX; my = e.clientY; } else mx = null; }, { passive: true });
     readers.push((now, dt) => {
-      if (root.dataset.bereit !== '1') return; if (!t0) t0 = now;
-      const o = ortVon(scrollY), i = o.i, f = clamp01(o.lage - i), A = platz(SZ[i]), B = platz(SZ[Math.min(N - 1, i + 1)]), W = S.w * S.css, H = S.h * S.css;
-      const raum = SZ[i].raum && RAUM_NACH_ID[SZ[i].raum], zu = !A && !B ? 0 : (raum && raum.offen) || o.kreis > 0.04 || scrollY < spurTop() - 4 ? 0 : A && B ? 1 : A ? 1 - sanft(f * 2.5) : sanft(f * 2.5 - 1.5);
+      if (root.dataset.bereit !== '1' || !MESS.n) return; if (!t0) t0 = now; // erst, wenn das erste Bild der Szene steht: Er schwebt nie vor einer leeren Fläche
+      const o = ortVon(scrollY), i = o.i, f = clamp01(o.lage - i), W = S.w * S.css, H = S.h * S.css;
+      const raum = SZ[i].raum && RAUM_NACH_ID[SZ[i].raum], karte = !!(raum && raum.offen), rand = karte && wide.matches ? BEG.RAND : null; // offene Karte: Er rückt an den Rand (am Handy ist dort kein Platz: Er blendet aus)
+      const A = rand || platz(SZ[i]), B = rand || platz(SZ[Math.min(N - 1, i + 1)]), inFahrt = !(o.kreis > 0.04 || scrollY < spurTop() - 4), wer = inFahrt ? 'haus' : '';
+      if (wer !== werAlt) { werAlt = wer; if (wer) root.dataset.begleiter = wer; else delete root.dataset.begleiter; } // solange die Fahrt läuft, bleibt der Begleiter der Seiten (js/begleiter.js) weg; danach übernimmt er
+      const zu = !A && !B ? 0 : (karte && !rand) || !inFahrt ? 0 : A && B ? 1 : A ? 1 - sanft(f * 2.5) : sanft(f * 2.5 - 1.5);
       if (zu <= 0 && pa <= 0.01) { if (opAlt !== '0') { opAlt = '0'; begEl.style.opacity = '0'; } px = null; return; }
-      const a = A || B, b = B || A, e = sanft((now - t0 - BEG.HEREIN_AB) / BEG.HEREIN), herein = i === 0 && e < 1;
+      const a = A || B || platzAlt, b = B || A || platzAlt; if (!a) return; platzAlt = a; // blendet er aus, ohne dass es hier einen Platz gibt (Fenster wurde schmal), bleibt er am letzten Platz stehen
+      const e = sanft((now - t0 - BEG.HEREIN_AB) / BEG.HEREIN), herein = i === 0 && e < 1;
       const zx = (lerp(a.x, b.x, f) + Math.sin(f * Math.PI) * 0.05) * W + (herein ? (1 - e) * 0.42 * W : 0), zy = (lerp(a.y, b.y, f) - Math.sin(f * Math.PI) * 0.1 - (herein ? Math.sin(e * Math.PI) * 0.1 : 0)) * H, zk = (lerp(a.gr, b.gr, f) * H) / 0.6;
       if (px === null) { px = zx; py = zy; pk = zk; }
       const k = 1 - Math.exp(-dt / BEG.FOLGT), ax = px, ay = py; px += (zx - px) * k; py += (zy - py) * k; pk += (zk - pk) * k; pa += (zu - pa) * (1 - Math.exp(-dt / 180));
