@@ -1239,6 +1239,103 @@ const FIG = (() => {
   stempel.mp = () => { let n = 0; for (const x of FLAECHEN.values()) n += (x.c.width * x.c.height) / 1e6; return n; };
   return { mensch, malen, rahmen, steh, sitz, geh, hocke, zwischen, leben, gespraech, reden, rausch, ARME, schatten, tasche, stempel, weich, SCHRITT_M, STUFEN, punkte, sanft, bogen, sig, zufall };
 })();
+const NEXO = (() => {
+const COLS = ["#C4B5FD", "#A78BFA", "#7C3AED", "#F6F4F0"];
+const ERR  = ["#ff5a4e", "#ff9a5a", "#ff6b9a", "#ffb08a"];
+const INK = "#0B0C0F", CORE = "#231A52";
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const clamp = (v, a = -1, b = 1) => Math.max(a, Math.min(b, v));
+const rand = (a, b) => a + Math.random() * (b - a);
+const damp = (c, t, l, dt) => c + (t - c) * (1 - Math.exp(-l * dt));
+const pulse = (t, at, len) => { const x = Math.abs(t - at) / (len / 2); return x >= 1 ? 0 : 1 - x * x * (3 - 2 * x); };
+const rr = (ctx, x, y, w, h, r) => { r = Math.min(r, w / 2, h / 2); ctx.beginPath(); ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+const fresh = () => ({ t: 0, state: "idle", halo: .25, arc: 1, sc: 1, spin: 0, warn: 0, dim: 0, hap: 0, sleepy: 0, eyeH: 1,
+  ex: 0, ey: 0, ring: 0, bob: 0, hop: 0, hopV: 0, shx: 0, lx: 0, ly: 0, blink: 0, talk: 0 });
+function draw(ctx, w, h, m, o = {}) {
+  ctx.save(); if (!o.behalten) ctx.clearRect(0, 0, w, h); const FARBEN = o.cols || COLS;
+  const S = Math.min(w, h), small = S < 56, lab = o.label && !small;
+  const R = S * (lab ? .27 : .31) * m.sc;
+  const cx = w / 2 + m.lx * S * .015 + m.shx * S;
+  const cy = h * (lab ? .44 : .5) + (m.bob + m.ly * .01 - m.hop * .05) * S;
+  if (m.halo > .01) {
+    const hc = m.warn > .5 ? ERR : FARBEN, hg = ctx.createConicGradient(m.spin, cx, cy);
+    hc.concat(hc[0]).forEach((c, i) => hg.addColorStop(i / 4, c));
+    ctx.save(); ctx.globalAlpha = Math.min(1, .2 + .7 * m.halo); ctx.strokeStyle = hg; ctx.lineCap = "round";
+    ctx.lineWidth = Math.max(1, S * (.006 + .014 * m.halo));
+    if (!small) { ctx.shadowColor = m.warn > .5 ? "rgba(255,90,78,.8)" : "rgba(167,139,250,.9)"; ctx.shadowBlur = S * .06 * m.halo; }
+    const a0 = m.spin * 1.5, rad = R * (1.24 + .06 * (1 - m.arc) + m.ring);
+    ctx.beginPath(); ctx.arc(cx, cy, rad, a0, a0 + Math.PI * 2 * Math.max(.05, m.arc)); ctx.stroke(); ctx.restore();
+  }
+  if (!small && !o.ohneSchatten) { ctx.fillStyle = `rgba(0,0,0,${(.22 * (1 - m.dim * .5)).toFixed(3)})`; ctx.beginPath(); ctx.ellipse(cx, cy + R * 1.55, R * .7, R * .1, 0, 0, Math.PI * 2); ctx.fill(); }
+  ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.clip();
+  ctx.fillStyle = CORE; ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+  ctx.globalCompositeOperation = "lighter";
+  const blobs = (cols, alpha) => { if (alpha < .01) return; ctx.globalAlpha = alpha;
+    cols.forEach((c, i) => { const a = m.spin * (1 + i * .3) + i * 1.7, bx = cx + Math.cos(a) * R * .5, by = cy + Math.sin(a * 1.1) * R * .45 + R * .15;
+      const g = ctx.createRadialGradient(bx, by, 0, bx, by, R * .9); g.addColorStop(0, c + "b0"); g.addColorStop(1, c + "00");
+      ctx.fillStyle = g; ctx.fillRect(cx - R, cy - R, R * 2, R * 2); }); };
+  blobs(FARBEN, (1 - m.dim) * (1 - m.warn * .85)); blobs(ERR, m.warn * (1 - m.dim));
+  if (m.talk > .01) { ctx.globalAlpha = 1; const g = ctx.createRadialGradient(cx, cy + R * .2, 0, cx, cy + R * .2, R);
+    g.addColorStop(0, `rgba(255,255,255,${(m.talk * .28).toFixed(3)})`); g.addColorStop(1, "rgba(255,255,255,0)"); ctx.fillStyle = g; ctx.fillRect(cx - R, cy - R, R * 2, R * 2); }
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+  const fr = ctx.createRadialGradient(cx, cy, R * .6, cx, cy, R); fr.addColorStop(0, "rgba(255,255,255,0)"); fr.addColorStop(1, "rgba(255,255,255,.38)");
+  ctx.fillStyle = fr; ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+  ctx.restore();
+  ctx.fillStyle = `rgba(255,255,255,${(.6 * (1 - m.dim * .5)).toFixed(3)})`; ctx.beginPath(); ctx.ellipse(cx - R * .4, cy - R * .56, R * .24, R * .09, -.5, 0, Math.PI * 2); ctx.fill();
+  const ex = cx + (m.lx * .22 + m.ex) * R, ey = cy + (m.ly * .14 + m.ey) * R;
+  const ew = R * (small ? .17 : .14), eh = R * .32 * m.eyeH;
+  ctx.fillStyle = INK; ctx.strokeStyle = INK; ctx.lineCap = "round";
+  for (const sd of [-1, 1]) {
+    const X = ex + sd * R * .25;
+    if (m.hap > .5) { ctx.lineWidth = ew * .85; ctx.beginPath(); ctx.arc(X, ey + ew * .5, ew * 1.05, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke(); }
+    else if (m.sleepy > .5) { ctx.lineWidth = ew * .7; ctx.beginPath(); ctx.arc(X, ey - ew * .4, ew * 1.05, Math.PI * .15, Math.PI * .85); ctx.stroke(); }
+    else {
+      const hh = Math.max(ew * .35, eh * (1 - .92 * m.blink)); rr(ctx, X - ew / 2, ey - hh / 2, ew, hh, ew / 2); ctx.fill();
+      if (m.warn > .5 && !small) { ctx.lineWidth = ew * .45; ctx.beginPath(); ctx.moveTo(X + sd * ew * 1.1, ey - eh * .62); ctx.lineTo(X - sd * ew * .9, ey - eh * .9); ctx.stroke(); }
+    }
+  }
+  if (m.sleepy > .5 && !small) {
+    ctx.fillStyle = o.theme === "light" ? "rgba(26,31,85,.7)" : "rgba(193,247,245,.85)"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    for (let k = 0; k < 2; k++) { const p = reduced ? .3 + k * .3 : (m.t * .35 + k * .5) % 1;
+      ctx.globalAlpha = Math.sin(p * Math.PI); ctx.font = `700 ${Math.round(R * .22 * (.7 + p * .6))}px Audiowide, Urbanist, sans-serif`;
+      ctx.fillText("z", cx + R * (.85 + p * .35), cy - R * (.75 + p * .6)); }
+    ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+}
+function step(m, dt, st, talk, look, blink, since) {
+  m.t += dt; m.state = st; m.talk = damp(m.talk, talk, 18, dt);
+  const v = (o, d) => (st in o ? o[st] : d);
+  m.halo = damp(m.halo, st === "speak" ? .5 + .5 * talk : v({ idle: .25, listen: 1, think: .85, happy: 1, error: .9, sleep: 0 }, .25), 8, dt);
+  m.arc = damp(m.arc, st === "think" ? .6 : 1, 6, dt);
+  m.sc = damp(m.sc, v({ listen: 1.06, happy: 1.04, sleep: .96 }, 1) * (st === "speak" ? 1 + talk * .04 : 1), 14, dt);
+  m.spin += dt * v({ idle: .5, listen: .8, think: 2.4, speak: 1, happy: 1.8, error: .3, sleep: .12 }, .5) * (reduced ? 0 : 1);
+  m.warn = damp(m.warn, st === "error" ? 1 : 0, 6, dt);
+  m.dim = damp(m.dim, st === "sleep" ? .55 : 0, 3, dt);
+  m.hap = damp(m.hap, st === "happy" ? 1 : 0, 10, dt);
+  m.sleepy = damp(m.sleepy, st === "sleep" ? 1 : 0, 6, dt);
+  m.eyeH = damp(m.eyeH, st === "speak" ? 1 - talk * .22 : v({ listen: 1.12, think: .7, error: .8 }, 1), 14, dt);
+  m.ex = damp(m.ex, st === "think" ? .12 : 0, 6, dt); m.ey = damp(m.ey, st === "think" ? -.16 : 0, 6, dt);
+  m.ring = st === "listen" && !reduced ? .05 * Math.sin(m.t * 6) : 0;
+  m.bob = reduced ? 0 : Math.sin(m.t * (st === "sleep" ? .8 : 1.5)) * .012;
+  m.hopV += (-m.hop * 160 - m.hopV * 9) * dt; m.hop += m.hopV * dt;
+  m.shx = st === "error" && since < .6 && !reduced ? Math.sin(m.t * 48) * (.6 - since) * .05 : 0;
+  m.lx = damp(m.lx, st === "sleep" ? 0 : look[0], 7, dt); m.ly = damp(m.ly, st === "sleep" ? 0 : look[1], 7, dt);
+  m.blink = st === "sleep" || st === "happy" ? 0 : blink;
+}
+const TOENE = [["#C7D2FE", "#818CF8", "#6366F1", "#F6F4F0"], null, ["#F0ABFC", "#C084FC", "#A855F7", "#F6F4F0"]];
+function marke(g, S, art, x0 = 0, y0 = 0) {
+  const R = S * .31, zx = x0 + S / 2 + R * .86, zy = y0 + S / 2 + R * .8, r = R * .36, T = Math.PI * 2; g.save(); g.lineCap = "round"; g.lineJoin = "round";
+  g.fillStyle = INK; g.beginPath(); g.arc(zx, zy, r, 0, T); g.fill(); g.strokeStyle = "#A78BFA"; g.lineWidth = Math.max(1, r * .14); g.stroke();
+  g.strokeStyle = "#fff"; g.fillStyle = "#fff"; g.lineWidth = Math.max(1, r * .2); g.beginPath();
+  if (art === "lupe") { g.arc(zx - r * .12, zy - r * .12, r * .3, 0, T); g.moveTo(zx + r * .12, zy + r * .12); g.lineTo(zx + r * .46, zy + r * .46); g.stroke(); }
+  else if (art === "haken") { g.moveTo(zx - r * .42, zy + r * .02); g.lineTo(zx - r * .1, zy + r * .34); g.lineTo(zx + r * .44, zy - r * .3); g.stroke(); }
+  else if (art === "beitrag") { g.moveTo(zx - r * .24, zy - r * .36); g.lineTo(zx + r * .38, zy); g.lineTo(zx - r * .24, zy + r * .36); g.closePath(); g.fill(); }
+  g.restore();
+}
+return { fresh, draw, step, reduced, clamp, rand, pulse, COLS, TOENE, marke };
+})();
 const AGENT = (() => {
   const TAU = Math.PI * 2, cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t;
   const sanft = (t) => { t = cl(t); return t * t * t * (t * (t * 6 - 15) + 10); };
@@ -1246,7 +1343,6 @@ const AGENT = (() => {
   const hex = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
   const rgb = (c, f = 1) => `rgb(${Math.round(c[0] * f)},${Math.round(c[1] * f)},${Math.round(c[2] * f)})`;
   const zu = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
-  const KOERPER = { l: hex('#FFFFFF'), m: hex('#ECE8F6'), d: hex('#C6BEDD'), t: hex('#8A82A6') }, GLAS = hex('#17132B'), NACHT = [50, 44, 88], LEUCHT = '205,192,255', LEUCHT_HELL = '236,230,255';
   const TON = [hex('#6F7CF3'), hex('#9A6BF5'), hex('#C46AE6')];
   const RAHMEN = [0.92, 0.98], MITTE = [0.46, 0.5];
   const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -1262,42 +1358,14 @@ const AGENT = (() => {
   }
   const sig = (p, o) => [Math.round((p.neig || 0) * 30), Math.round((p.al ?? 16) / 2), Math.round((p.ar ?? 16) / 2), Math.round((p.blinz || 0) * 3), Math.round((p.laecheln || 0) * 4), Math.round(((p.schau || [0, 0])[0]) * 4), Math.round(((p.schau || [0, 0])[1]) * 3), Math.round((p.dreh || 0) * 5), o.zeichen || '', o.licht ?? 1, Math.round((o.hell ?? 1) * 10)].join(',');
   function malen(g, x, y, k, o = {}) {
-    const A = Array.isArray(o.ton) ? o.ton : TON[o.ton ?? 1], L = o.licht ?? 1, hell = o.hell ?? 1, dreh = cl(o.dreh ?? 0, -1, 1), sch = o.schau || [0, 0], bl = cl(o.blinz ?? 0), la = cl(o.laecheln ?? 0);
-    const nacht = (c, wie = 1) => rgb(zu(c, NACHT, (1 - hell) * wie));
-    const K = { l: nacht(KOERPER.l), m: nacht(KOERPER.m), d: nacht(KOERPER.d), t: nacht(KOERPER.t), arm: nacht(zu(KOERPER.m, KOERPER.d, 0.55)), armd: nacht(zu(KOERPER.d, KOERPER.t, 0.35)) }, AK = { l: nacht(zu(A, [255, 255, 255], 0.35), 0.45), m: nacht(A, 0.45), d: nacht(zu(A, [20, 12, 60], 0.3), 0.45) };
-    const kreis = (cx, cy, r, f) => { g.fillStyle = f; g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.fill(); };
-    const rund = (cx, cy, w, h, r, f) => { g.fillStyle = f; g.beginPath(); g.roundRect(cx - w / 2, cy - h / 2, w, h, r); g.fill(); };
-    g.save(); g.translate(x, y - (o.hub || 0) * k); g.scale(k, k); g.globalAlpha *= o.a ?? 1; g.lineCap = 'round'; g.lineJoin = 'round';
-    { const s = g.createRadialGradient(0, 0.31 / 0.3, 0.01, 0, 0.31 / 0.3, 0.21); s.addColorStop(0, `rgba(${LEUCHT},${mix(0.75, 0.4, hell)})`); s.addColorStop(1, `rgba(${LEUCHT},0)`); g.save(); g.scale(1, 0.3); g.fillStyle = s; g.beginPath(); g.arc(0, 0.31 / 0.3, 0.21, 0, TAU); g.fill(); g.restore(); }
-    g.rotate(o.neig || 0);
-    const arm = (s, grad) => { const w = (grad * Math.PI) / 180, sx = s * 0.112, sy = 0.04, ex = sx + s * Math.sin(w) * 0.135, ey = sy + Math.cos(w) * 0.135;
-      g.strokeStyle = s * L < 0 ? AK.d : AK.m; g.lineWidth = 0.06; g.beginPath(); g.moveTo(sx, sy); g.lineTo(ex, ey); g.stroke();
-      const hx = sx + s * Math.sin(w) * 0.168, hy = sy + Math.cos(w) * 0.168; kreis(hx, hy, 0.038, K.d); kreis(hx + L * 0.007, hy - 0.007, 0.029, s * L < 0 ? K.m : K.l); };
-    const al = o.al ?? 16, ar = o.ar ?? 16; if (al < 55) arm(-1, al); if (ar < 55) arm(1, ar);
-    g.fillStyle = K.m; g.beginPath(); g.moveTo(-0.118, 0.01); g.bezierCurveTo(-0.15, 0.13, -0.1, 0.245, 0, 0.245); g.bezierCurveTo(0.1, 0.245, 0.15, 0.13, 0.118, 0.01); g.closePath(); g.fill();
-    g.save(); g.clip(); kreis(-L * 0.19, 0.12, 0.13, K.d); g.restore();
-    g.strokeStyle = K.l; g.lineWidth = 0.008; g.beginPath(); g.moveTo(L * 0.119, 0.03); g.bezierCurveTo(L * 0.142, 0.11, L * 0.118, 0.185, L * 0.075, 0.22); g.stroke();
-    { const zx = dreh * 0.02, zy = 0.125; rund(zx, zy, 0.092, 0.086, 0.03, AK.m); g.strokeStyle = '#fff'; g.fillStyle = '#fff'; g.lineWidth = 0.011; g.beginPath();
-      if (o.zeichen === 'lupe') { g.arc(zx - 0.008, zy - 0.008, 0.017, 0, TAU); g.moveTo(zx + 0.006, zy + 0.006); g.lineTo(zx + 0.024, zy + 0.024); g.stroke(); }
-      else if (o.zeichen === 'haken') { g.moveTo(zx - 0.024, zy + 0.002); g.lineTo(zx - 0.007, zy + 0.019); g.lineTo(zx + 0.025, zy - 0.018); g.stroke(); }
-      else if (o.zeichen === 'beitrag') { g.moveTo(zx - 0.014, zy - 0.02); g.lineTo(zx + 0.02, zy); g.lineTo(zx - 0.014, zy + 0.02); g.closePath(); g.fill(); }
-      else kreis(zx, zy, 0.014, '#fff'); }
-    g.fillStyle = AK.d; g.beginPath(); g.ellipse(0, 0.012, 0.105, 0.03, 0, 0, TAU); g.fill(); g.fillStyle = AK.m; g.beginPath(); g.ellipse(0, 0.004, 0.105, 0.026, 0, 0, TAU); g.fill();
-    g.strokeStyle = K.t; g.lineWidth = 0.012; g.beginPath(); g.moveTo(0.05, -0.3); g.lineTo(0.074, -0.372); g.stroke(); kreis(0.078, -0.386, 0.036, `rgba(${LEUCHT},.3)`); kreis(0.078, -0.386, 0.021, `rgb(${LEUCHT_HELL})`);
-    rund(-0.176, -0.165, 0.042, 0.084, 0.02, L < 0 ? AK.m : AK.d); rund(0.176, -0.165, 0.042, 0.084, 0.02, L > 0 ? AK.m : AK.d);
-    g.fillStyle = K.m; g.beginPath(); g.roundRect(-0.168, -0.305, 0.336, 0.275, 0.115); g.fill();
-    g.save(); g.clip(); kreis(-L * 0.3, -0.13, 0.2, K.d); g.restore();
-    g.strokeStyle = K.l; g.lineWidth = 0.009; g.beginPath(); g.arc(L * (0.168 - 0.115), -0.305 + 0.115, 0.111, L > 0 ? -Math.PI * 0.42 : -Math.PI * 0.98, L > 0 ? -Math.PI * 0.02 : -Math.PI * 0.58); g.stroke();
-    const gx = dreh * 0.022, gy = -0.168; rund(gx, gy, 0.262, 0.168, 0.07, rgb(GLAS));
-    g.strokeStyle = `rgba(255,255,255,.14)`; g.lineWidth = 0.007; g.beginPath(); g.moveTo(gx - 0.088, gy - 0.062); g.lineTo(gx - 0.02, gy - 0.062); g.stroke();
-    const ax = gx + dreh * 0.012 + cl(sch[0], -1, 1) * 0.014, ay = gy - 0.012 + cl(sch[1], -1, 1) * 0.009, au = 0.058, offen = 1 - bl;
-    g.fillStyle = `rgb(${LEUCHT_HELL})`; g.strokeStyle = `rgb(${LEUCHT_HELL})`;
-    for (const s of [-1, 1]) { const ex = ax + s * au;
-      if (la > 0.5) { g.lineWidth = 0.013; g.beginPath(); g.arc(ex, ay + 0.012, 0.021, Math.PI * 1.12, Math.PI * 1.88); g.stroke(); }
-      else if (offen < 0.25) { g.lineWidth = 0.011; g.beginPath(); g.moveTo(ex - 0.017, ay); g.lineTo(ex + 0.017, ay); g.stroke(); }
-      else { g.beginPath(); g.ellipse(ex, ay, 0.0185, 0.0185 * (0.35 + 0.65 * offen) * (1 + 0.12 * (1 - la)), 0, 0, TAU); g.fill(); } }
-    g.lineWidth = 0.0105; g.beginPath(); { const mw = mix(0.02, 0.034, la), my = gy + 0.036; g.moveTo(ax - mw, my); g.quadraticCurveTo(ax, my + mix(0.014, 0.03, la), ax + mw, my); } g.stroke();
-    if (al >= 55) arm(-1, al); if (ar >= 55) arm(1, ar);
+    const S = 0.72 * k, m = NEXO.fresh(), sch = o.schau || [0, 0], al = o.al ?? 16, ar = o.ar ?? 16, arm = Math.max(al, ar), neig = o.neig || 0, hell = o.hell ?? 1;
+    m.lx = cl((sch[0] || 0) + (o.dreh || 0) * 0.6 + neig * 1.6, -1, 1); m.ly = cl(sch[1] || 0, -1, 1); m.blink = cl(o.blinz ?? 0);
+    m.hap = (o.laecheln ?? 0) > 0.5 || arm > 120 ? 1 : 0; m.dim = (1 - hell) * 0.3;
+    if (arm >= 55 && arm <= 120) { m.halo = 0.9; m.arc = 0.62; } else m.halo = m.hap ? 1 : 0.4;
+    m.spin = 0.9 + (typeof o.ton === 'number' ? o.ton : 1) * 1.7;
+    g.save(); g.globalAlpha *= o.a ?? 1; g.translate(x - S / 2, y - S / 2 - (o.hub || 0) * k);
+    NEXO.draw(g, S, S, m, { behalten: true, ohneSchatten: true, cols: Array.isArray(o.ton) ? null : NEXO.TOENE[o.ton ?? 1] });
+    if (o.zeichen) NEXO.marke(g, S, o.zeichen);
     g.restore();
   }
   const FLAECHEN = new Map(), K_MAX = 300;
