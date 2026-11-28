@@ -70,6 +70,16 @@ export async function chatSchreiben(haushalt: string, op: ChatOp, person: string
   return ergebnis!;
 }
 
+/** Eine Nachricht über alle Monate suchen (jüngste zuerst). */
+export async function chatNachrichtFinden(haushalt: string, id: string): Promise<ChatNachricht | undefined> {
+  const kopf = await ladeKopf(haushalt);
+  for (const m of [...kopf.monate].reverse()) {
+    const n = (await ladeMonat(haushalt, m)).nachrichten.find(x => x.id === id);
+    if (n) return n;
+  }
+  return undefined;
+}
+
 /** „Gelesen bis“ der Person setzen (nur vorwärts). */
 export async function chatGelesen(haushalt: string, person: string, bis: string) {
   let geaendert = false;

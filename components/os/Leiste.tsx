@@ -61,8 +61,8 @@ export function MeldenKnopf({ zu, stil }: { zu: boolean; stil: CSSProperties }) 
 
 /** Die Handy-Leiste unten — höchstens fünf Einträge, kurze Namen (Wächter in tests/aufraeumen-etappe1.test.ts). */
 export const HANDY_LEISTE = ['Heute', 'Inbox', 'Menü', 'ZOE', 'Netzwerken'] as const;
-/** Private Instanz (27.11.): Inbox und Netzwerken gibt es dort nicht (Routen-Arten) — unten stehen Kalender und Familie. */
-export const HANDY_LEISTE_PRIVAT = ['Heute', 'Kalender', 'Menü', 'Maki', 'Familie'] as const;
+/** Private Instanz (27.11.): Inbox und Netzwerken gibt es dort nicht (Routen-Arten) — unten stehen Chat (28.11., Kevin: „Hauptbestandteil“) und Familie; Kalender im Menü. */
+export const HANDY_LEISTE_PRIVAT = ['Heute', 'Chat', 'Menü', 'Maki', 'Familie'] as const;
 
 /** Symbol eines Leisten-Punkts — in der privaten Instanz trägt der Assistent (Maki) sein eigenes Gesicht (28.11.). */
 const symbolVon = (e: SpaceEintrag): SpaceEintrag['icon'] => (istMaki() && e === ZOE_EINTRAG ? MakiSymbol : e.icon);
@@ -176,12 +176,12 @@ export function Leiste() {
       ? { art: 'link' as const, href: aufgabenEintrag.href, label: 'Aufgaben', icon: aufgabenEintrag.icon, an: aufgabenAn }
       : { art: 'link' as const, href: WEG.netzwerken(), label: 'Netzwerken', icon: Handshake, an: netzwerkenAn },
   ];
-  // Private Instanz (HANDY_LEISTE_PRIVAT): Inbox → Kalender, Netzwerken → Familie (beide aus der Leiste des Space, nie 404).
+  // Private Instanz (HANDY_LEISTE_PRIVAT): Inbox → Chat, Netzwerken → Familie (beide aus der Leiste des Space, nie 404).
   if (instanzArt() === 'privat') {
-    const kal = leiste(wahl).find(e => e.label === 'Kalender');
+    const chat = leiste(wahl).find(e => e.label === 'Chat');
     const fam = leiste(wahl).find(e => e.label === 'Familie');
-    if (kal) untenVoll[1] = { art: 'link' as const, href: kal.href, label: kal.label, icon: kal.icon, an: pfad === '/os/kalender' || pfad.startsWith('/os/kalender/') };
-    if (fam) untenVoll[4] = { art: 'link' as const, href: fam.href, label: fam.label, icon: fam.icon, an: pfad === '/os/familie' || pfad.startsWith('/os/familie/') || pfad.startsWith('/os/menschen') };
+    if (chat) untenVoll[1] = { art: 'link' as const, href: chat.href, label: chat.label, icon: chat.icon, an: pfad === '/os/familie/chat' };
+    if (fam) untenVoll[4] = { art: 'link' as const, href: fam.href, label: fam.label, icon: fam.icon, an: (pfad === '/os/familie' || pfad.startsWith('/os/familie/') || pfad.startsWith('/os/menschen')) && pfad !== '/os/familie/chat' };
   }
   // Team-Konto: Heute, Menü und bis zu drei freigegebene Module — kein Inbox, ZOE, Netzwerken.
   const unten = team

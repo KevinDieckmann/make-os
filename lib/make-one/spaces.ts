@@ -25,7 +25,7 @@
 // Alte Adressen mit `?space=alles` und ein gemerktes „alles“ gelten als „kein Parameter“ bzw. „der zuletzt konkrete Space“.
 
 import type { LucideIcon } from 'lucide-react';
-import { Home, Briefcase, Wallet, Target, ListChecks, HeartPulse, Users, TrendingUp, Sparkles, Sun, Inbox, CalendarDays, Building2, Workflow, Globe, PackageCheck } from 'lucide-react';
+import { Home, Briefcase, Wallet, Target, ListChecks, HeartPulse, Users, TrendingUp, Sparkles, Sun, Inbox, CalendarDays, Building2, Workflow, Globe, PackageCheck, MessageCircle } from 'lucide-react';
 import { SPACE_FARBE, type SpaceId } from './space-regeln';
 import { einBereich } from '../instanz/art';
 import { assistentName } from './assistent';
@@ -141,11 +141,12 @@ export const leisteFuer = (id: SpaceWahl, nurBusiness = false, operativ = false)
 
 /**
  * Leiste der privaten App (27.11., Kevin: Beziehung und Sport nach vorne; keine Inbox — „iCloud-Mail komplett raus“). Ohne Schalter, ohne Business.
- * Reihenfolge: Heute · Familie · Gesundheit · Kalender · Aufgaben · Planung (Ziele, Routinen) · Finanzen · Kontakte · Unternehmen · ZOE.
+ * Reihenfolge: Heute · Chat (28.11., Kevin: „Hauptbestandteil“) · Familie · Gesundheit · Kalender · Aufgaben · Planung (Ziele, Routinen) · Finanzen · Kontakte · Unternehmen · ZOE.
  * „Unternehmen“ ist der kleine Bereich der Selbstständigkeit (Rechnungen, Angebote, Belege, Eingenommen, Steuern) — Seite folgt in Etappe 4b.
  */
 export const PRIVAT_APP_LEISTE: SpaceEintrag[] = [
   { href: '/os?space=privat', label: 'Heute', icon: Sun, passt: [], auch: ['=/os'] },
+  { href: '/os/familie/chat', label: 'Chat', icon: MessageCircle, passt: ['/os/familie/chat'] },
   { href: '/os/familie', label: 'Familie', icon: Users, passt: ['/os/familie'] },
   { href: '/os/gesundheit', label: 'Gesundheit', icon: HeartPulse, passt: ['/os/gesundheit', '/os/sport', '/os/journal', '/os/ernaehrung', '/os/ritual', '/os/energie', '/os/tageslauf'] },
   { href: '/os/kalender?space=privat', label: 'Kalender', icon: CalendarDays, passt: ['/os/kalender?space=privat'], auch: ['/os/kalender', '/os/planung/woche'] },

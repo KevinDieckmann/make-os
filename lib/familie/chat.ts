@@ -16,6 +16,12 @@ export interface ChatNachricht {
   antwortAuf?: string;
   bearbeitetAm?: string;
   entfernt?: { am: string };
+  /** Dringend (28.11., Kevin: „die Nachrichten, die da kommen, sind extrem wichtig“): eigene Glocke, oben angeheftet, bis jemand bestätigt. */
+  dringend?: true;
+  /** Bestätigt von einer ANDEREN Person („Gesehen — ich kümmere mich“). Nur bei dringenden Nachrichten. */
+  bestaetigt?: { am: string; von: string };
+  /** Aus dieser Nachricht wurde eine Aufgabe (Kennung im Aufgaben-Bestand) — setzt nur der Server nach dem Anlegen. */
+  aufgabeId?: string;
 }
 export interface ChatMonat { nachrichten: ChatNachricht[] }
 export interface ChatKopf { monate: string[]; gelesen: Record<string, string> }
@@ -58,9 +64,11 @@ export function monatSaeubern(roh: unknown): ChatMonat {
 }
 
 export type ChatOp =
-  | { aktion: 'senden'; id: string; text: unknown; antwortAuf?: unknown }
+  | { aktion: 'senden'; id: string; text: unknown; antwortAuf?: unknown; dringend?: unknown }
   | { aktion: 'aendern'; id: string; text: unknown }
-  | { aktion: 'entfernen'; id: string };
+  | { aktion: 'entfernen'; id: string }
+  | { aktion: 'bestaetigen'; id: string }
+  | { aktion: 'aufgabe-vermerken'; id: string; aufgabeId: string };
 
 /** Eine Änderung auf einen Monat anwenden. Liefert den neuen Monat und die betroffene Nachricht (`schonDa` = Wiederholung). */
 export function chatAnwenden(m: ChatMonat, op: ChatOp, person: string, jetzt: string): { monat: ChatMonat; nachricht: ChatNachricht; schonDa?: true } {
@@ -75,15 +83,28 @@ export function chatAnwenden(m: ChatMonat, op: ChatOp, person: string, jetzt: st
     if (m.nachrichten.length >= CHAT_GRENZEN.jeMonat) throw new ChatFehler(413, `Höchstens ${CHAT_GRENZEN.jeMonat} Nachrichten je Monat. Nichts gesendet.`);
     const n: ChatNachricht = { id: op.id, von: person, text, am: jetzt };
     if (istChatKennung(op.antwortAuf)) n.antwortAuf = op.antwortAuf;
+    if (op.dringend === true) n.dringend = true;
     return { monat: { nachrichten: [...m.nachrichten, n] }, nachricht: n };
   }
   if (!da) throw new ChatFehler(404, 'Nachricht nicht gefunden.');
+  const ersetze = (neu: ChatNachricht) => ({ monat: { nachrichten: m.nachrichten.map(n => (n.id === da.id ? neu : n)) }, nachricht: neu });
+  if (op.aktion === 'bestaetigen') {
+    if (da.entfernt || !da.dringend) throw new ChatFehler(409, 'Bestätigen gibt es nur für dringende Nachrichten.');
+    if (da.von === person) throw new ChatFehler(403, 'Die eigene Nachricht bestätigt die andere Person.');
+    if (da.bestaetigt) return { monat: m, nachricht: da, schonDa: true };
+    return ersetze({ ...da, bestaetigt: { am: jetzt, von: person } });
+  }
+  if (op.aktion === 'aufgabe-vermerken') {
+    if (da.entfernt) throw new ChatFehler(409, 'Diese Nachricht ist entfernt.');
+    if (typeof op.aufgabeId !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$/.test(op.aufgabeId)) throw new ChatFehler(400, 'Aufgabe ungültig.');
+    return ersetze({ ...da, aufgabeId: op.aufgabeId });
+  }
   if (da.von !== person) throw new ChatFehler(403, 'Nur eigene Nachrichten lassen sich ändern oder entfernen.');
   if (da.entfernt) throw new ChatFehler(409, 'Diese Nachricht ist schon entfernt.');
   const neu: ChatNachricht = op.aktion === 'aendern'
     ? { ...da, text: textSaeubern(op.text), bearbeitetAm: jetzt }
     : { id: da.id, von: da.von, am: da.am, text: '', entfernt: { am: jetzt }, ...(da.antwortAuf ? { antwortAuf: da.antwortAuf } : {}) };
-  return { monat: { nachrichten: m.nachrichten.map(n => (n.id === da.id ? neu : n)) }, nachricht: neu };
+  return ersetze(neu);
 }
 
 /** Wie viele Nachrichten anderer Personen sind neuer als „gelesen bis“ der Person? */
@@ -91,12 +112,17 @@ export function ungelesen(nachrichten: readonly ChatNachricht[], person: string,
   return nachrichten.filter(n => n.von !== person && !n.entfernt && (!gelesenBis || n.am > gelesenBis)).length;
 }
 
+/** Dringende Nachrichten anderer, die die Person noch nicht bestätigt hat (oben angeheftet, Zähler in der Leiste). */
+export function dringendOffen(nachrichten: readonly ChatNachricht[], person: string): ChatNachricht[] {
+  return nachrichten.filter(n => n.dringend && !n.entfernt && !n.bestaetigt && n.von !== person);
+}
+
 /** Fingerabdruck für das Warten auf Neues (Kurz-Zeichen, kein Inhalt). */
 export function chatStand(kopf: ChatKopf, nachrichten: readonly ChatNachricht[]): string {
   const letzte = nachrichten.at(-1);
   const g = Object.entries(kopf.gelesen).sort().map(([p, v]) => `${p}=${v}`).join(',');
   let h = 2166136261;
-  for (const n of nachrichten) { const s = `${n.id}|${n.bearbeitetAm ?? ''}|${n.entfernt ? 1 : 0}`; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } }
+  for (const n of nachrichten) { const s = `${n.id}|${n.bearbeitetAm ?? ''}|${n.entfernt ? 1 : 0}|${n.bestaetigt?.am ?? ''}|${n.aufgabeId ?? ''}`; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } }
   return `${kopf.monate.at(-1) ?? '-'}:${nachrichten.length}:${letzte?.am ?? '-'}:${h.toString(36)}:${g.length}:${g ? hash(g) : '0'}`;
 }
 const hash = (s: string) => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36); };

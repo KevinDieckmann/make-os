@@ -4,16 +4,18 @@
 // Daten nur über /api/familie/chat. Neues kommt über langes Warten (`?warte=<stand>`, ≤ 25 s je Anfrage, nur solange die Seite sichtbar ist) —
 // kein Abfragen im Sekundentakt. Gesendet wird mit eigener Kennung (`ch-<uuid>`), eine Wiederholung nach Funkloch bleibt EINE Nachricht.
 // Nachrichten gehen nie an die KI; die Glocke nennt nur „Neue Nachricht im Chat“.
+// Dringend: eigene Glocke, oben angeheftet und pulsierend, bis die andere Person „Gesehen — ich kümmere mich“ tippt.
+// Aufgabe aus Nachricht: kleines Formular (Titel, wer, bis wann) → Aufgabe über den EINEN Aufgaben-Schreibweg (Server).
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import Link from 'next/link';
 import { Seite, Karte, Ueberschrift, Knopf, Hinweis, Leerzustand, eingabe } from '../ui';
 import { FARBE as C, TYP, LEUCHT } from '@/lib/make-one/design';
 import { WEG } from '@/lib/wege';
-import { CHAT_GRENZEN, type ChatNachricht } from '@/lib/familie/chat';
+import { CHAT_GRENZEN, dringendOffen, type ChatNachricht } from '@/lib/familie/chat';
 
 interface Antwort {
   ok: boolean; fehler?: string; person: string; mitglieder: { person: string; name: string }[];
-  nachrichten: ChatNachricht[]; gelesen: Record<string, string>; aelter: string | null; stand: string; ungelesen: number;
+  nachrichten: ChatNachricht[]; gelesen: Record<string, string>; aelter: string | null; stand: string; ungelesen: number; dringend: number;
 }
 
 const zeit = (iso: string) => new Date(iso).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Berlin' });
@@ -72,7 +74,10 @@ export function ChatView() {
   const [text, setText] = useState('');
   const [antwortAuf, setAntwortAuf] = useState<ChatNachricht | null>(null);
   const [fehler, setFehler] = useState<string | null>(null);
-  const [wartend, setWartend] = useState<{ id: string; text: string; antwortAuf?: string } | null>(null);
+  const [wartend, setWartend] = useState<{ id: string; text: string; antwortAuf?: string; dringend?: true } | null>(null);
+  const [dringend, setDringend] = useState(false);
+  const [aufgabe, setAufgabe] = useState<{ n: ChatNachricht; titel: string; wer: string; datum: string } | null>(null);
+  const [aufgabeLaeuft, setAufgabeLaeuft] = useState(false);
   const [aeltere, setAeltere] = useState<ChatNachricht[]>([]);
   const [aelterVon, setAelterVon] = useState<string | null | undefined>(undefined);
   const unten = useRef<HTMLDivElement>(null);
@@ -92,12 +97,12 @@ export function ChatView() {
     const t = text.trim();
     if (!t || wartend) return;
     if (t.length > CHAT_GRENZEN.text) { setFehler(`Höchstens ${CHAT_GRENZEN.text} Zeichen je Nachricht.`); return; }
-    const w = { id: neueId(), text: t, antwortAuf: antwortAuf?.id };
+    const w = { id: neueId(), text: t, antwortAuf: antwortAuf?.id, ...(dringend ? { dringend: true as const } : {}) };
     setWartend(w); setFehler(null);
     // Bis zu drei Versuche mit derselben Kennung — der Server legt sie nur einmal an.
     for (let n = 0; n < 3; n++) {
       const r = await post({ aktion: 'senden', ...w });
-      if (r.j.ok) { setze(r.j as Antwort); setText(''); setAntwortAuf(null); setWartend(null); return; }
+      if (r.j.ok) { setze(r.j as Antwort); setText(''); setAntwortAuf(null); setDringend(false); setWartend(null); return; }
       if (r.status && r.status !== 429 && r.status < 500) { setFehler(r.j.fehler ?? 'Nicht gesendet.'); setWartend(null); return; }
       await new Promise(res => setTimeout(res, 1_500 * (n + 1)));
     }
@@ -109,6 +114,24 @@ export function ChatView() {
     if (!window.confirm('Diese Nachricht entfernen? Sie verschwindet für euch beide.')) return;
     const r = await post({ aktion: 'entfernen', id: n.id });
     if (r.j.ok) setze(r.j as Antwort); else setFehler(r.j.fehler ?? 'Nicht entfernt.');
+  };
+
+  const bestaetigen = async (n: ChatNachricht) => {
+    const r = await post({ aktion: 'bestaetigen', id: n.id });
+    if (r.j.ok) setze(r.j as Antwort); else setFehler(r.j.fehler ?? 'Nicht bestätigt.');
+  };
+
+  const aufgabeOeffnen = (n: ChatNachricht) => {
+    const erste = n.text.split('\n')[0];
+    setAufgabe({ n, titel: erste.length > 120 ? `${erste.slice(0, 119)}…` : erste, wer: d?.ok ? d.person : '', datum: '' });
+  };
+  const aufgabeAnlegen = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!aufgabe || aufgabeLaeuft || !aufgabe.titel.trim()) return;
+    setAufgabeLaeuft(true);
+    const r = await post({ aktion: 'aufgabe', id: aufgabe.n.id, titel: aufgabe.titel, wer: aufgabe.wer, ...(aufgabe.datum ? { datum: aufgabe.datum } : {}) });
+    setAufgabeLaeuft(false);
+    if (r.j.ok) { setze(r.j as Antwort); setAufgabe(null); setFehler(null); } else setFehler(r.j.fehler ?? 'Die Aufgabe ließ sich nicht anlegen.');
   };
 
   const aelterLaden = async () => {
@@ -137,10 +160,29 @@ export function ChatView() {
   const gelesenVonAnderen = andere.map(a => d.gelesen[a.person] ?? '').sort()[0] ?? '';
   const meineGelesen = [...alle].reverse().find(n => n.von === d.person && !n.entfernt && gelesenVonAnderen >= n.am)?.id;
 
+  const offenDringend = dringendOffen(alle, d.person);
+  const knopf = { background: 'none', border: 0, color: C.inkLeise, cursor: 'pointer', fontSize: TYP.bedien, padding: '6px 2px' } as const;
+
   let letzterTag = '';
   return (
     <Seite titel="Chat" unter={andere.length ? `mit ${andere.map(a => a.name).join(' und ')}` : undefined}
       rechts={<Link href={WEG.familie('wir')} style={{ fontSize: TYP.bedien, color: C.inkDim, textDecoration: 'none' }}>Wir zwei ›</Link>}>
+      {offenDringend.length > 0 && (
+        <Karte ton={LEUCHT.kritisch}>
+          <Ueberschrift farbe={LEUCHT.kritisch}>Dringend</Ueberschrift>
+          <div style={{ display: 'grid', gap: 8, marginTop: 6 }}>
+            {offenDringend.map(n => (
+              <div key={n.id} className="krit-puls" style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', padding: '10px 12px', borderRadius: 12, border: `1px solid ${LEUCHT.kritisch}66`, background: `${LEUCHT.kritisch}14` }}>
+                <span style={{ flex: '1 1 220px', color: C.ink, fontSize: TYP.body, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+                  <b>{name(n.von)}</b> · {zeit(n.am)} — {n.text}
+                </span>
+                <Knopf haupt onClick={() => bestaetigen(n)}>Gesehen — ich kümmere mich</Knopf>
+                {!n.aufgabeId && <Knopf leise onClick={() => aufgabeOeffnen(n)}>Als Aufgabe</Knopf>}
+              </div>
+            ))}
+          </div>
+        </Karte>
+      )}
       <Karte>
         <div style={{ display: 'grid', gap: 6, maxHeight: 'min(64vh, 720px)', overflowY: 'auto', paddingRight: 4 }} aria-live="polite">
           {nochAelter && <div style={{ textAlign: 'center' }}><Knopf leise onClick={aelterLaden}>Ältere Nachrichten</Knopf></div>}
@@ -161,16 +203,24 @@ export function ChatView() {
                 <div style={{ display: 'flex', justifyContent: ich ? 'flex-end' : 'flex-start' }}>
                   <div style={{
                     maxWidth: 'min(78%, 560px)', padding: '8px 12px', borderRadius: 14,
-                    background: ich ? `${LEUCHT.beziehung}26` : 'rgba(255,255,255,.05)', border: `1px solid ${ich ? `${LEUCHT.beziehung}55` : 'rgba(255,255,255,.08)'}`,
+                    background: ich ? `${LEUCHT.beziehung}26` : 'rgba(255,255,255,.05)',
+                    border: `1px solid ${n.dringend && !n.entfernt ? `${LEUCHT.kritisch}99` : ich ? `${LEUCHT.beziehung}55` : 'rgba(255,255,255,.08)'}`,
                   }}>
+                    {n.dringend && !n.entfernt && (
+                      <div style={{ color: LEUCHT.kritisch, fontSize: TYP.mikro, textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: 2 }}>
+                        Dringend{n.bestaetigt ? ` · gesehen von ${n.bestaetigt.von === d.person ? 'dir' : name(n.bestaetigt.von)} ${zeit(n.bestaetigt.am)}` : ich ? ' · noch nicht gesehen' : ''}
+                      </div>
+                    )}
                     {!ich && andere.length > 1 && <div style={{ color: C.inkDim, fontSize: TYP.bedien, marginBottom: 2 }}>{name(n.von)}</div>}
                     {bezug && <div style={{ borderLeft: `2px solid ${C.inkLeise}`, paddingLeft: 8, marginBottom: 4, color: C.inkDim, fontSize: TYP.bedien, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{bezug.entfernt ? 'Nachricht entfernt' : bezug.text}</div>}
                     {n.entfernt
                       ? <span style={{ color: C.inkLeise, fontStyle: 'italic', fontSize: TYP.body }}>Nachricht entfernt</span>
                       : <span style={{ color: C.ink, fontSize: TYP.body, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{n.text}</span>}
-                    <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', alignItems: 'center', marginTop: 4, color: C.inkLeise, fontSize: TYP.bedien }}>
-                      {!n.entfernt && <button type="button" onClick={() => setAntwortAuf(n)} style={{ background: 'none', border: 0, color: C.inkLeise, cursor: 'pointer', fontSize: TYP.bedien, padding: '6px 2px' }}>Antworten</button>}
-                      {ich && !n.entfernt && <button type="button" onClick={() => entfernen(n)} style={{ background: 'none', border: 0, color: C.inkLeise, cursor: 'pointer', fontSize: TYP.bedien, padding: '6px 2px' }}>Entfernen</button>}
+                    <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'center', marginTop: 4, color: C.inkLeise, fontSize: TYP.bedien }}>
+                      {!n.entfernt && <button type="button" onClick={() => setAntwortAuf(n)} style={knopf}>Antworten</button>}
+                      {!n.entfernt && !n.aufgabeId && <button type="button" onClick={() => aufgabeOeffnen(n)} style={knopf}>Als Aufgabe</button>}
+                      {n.aufgabeId && <Link href={WEG.aufgabe(n.aufgabeId)} style={{ ...knopf, color: LEUCHT.beziehung, textDecoration: 'none' }}>Aufgabe ›</Link>}
+                      {ich && !n.entfernt && <button type="button" onClick={() => entfernen(n)} style={knopf}>Entfernen</button>}
                       <span>{zeit(n.am)}{n.bearbeitetAm ? ' · bearbeitet' : ''}{n.id === meineGelesen ? ' · gelesen' : ''}</span>
                     </div>
                   </div>
@@ -188,6 +238,22 @@ export function ChatView() {
           <div ref={unten} />
         </div>
         {fehler && <div style={{ marginTop: 10 }}><Hinweis art="kritisch">{fehler}</Hinweis></div>}
+        {aufgabe && (
+          <form onSubmit={aufgabeAnlegen} style={{ display: 'grid', gap: 8, marginTop: 10, padding: 12, borderRadius: 12, border: `1px solid ${LEUCHT.beziehung}44` }}>
+            <div style={{ color: C.inkDim, fontSize: TYP.bedien }}>Aufgabe aus der Nachricht — der Text kommt in die Beschreibung.</div>
+            <input value={aufgabe.titel} onChange={e => setAufgabe({ ...aufgabe, titel: e.target.value })} maxLength={300} aria-label="Titel der Aufgabe" style={{ ...eingabe, fontSize: 16 }} />
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+              <select value={aufgabe.wer} onChange={e => setAufgabe({ ...aufgabe, wer: e.target.value })} aria-label="Wer kümmert sich" style={{ ...eingabe, fontSize: 16, flex: '1 1 140px' }}>
+                {d.mitglieder.map(m => <option key={m.person} value={m.person}>{m.person === d.person ? 'Ich' : m.name}</option>)}
+              </select>
+              <input type="date" value={aufgabe.datum} onChange={e => setAufgabe({ ...aufgabe, datum: e.target.value })} aria-label="Bis wann" style={{ ...eingabe, fontSize: 16, flex: '1 1 140px' }} />
+            </div>
+            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+              <Knopf leise onClick={() => setAufgabe(null)}>Abbrechen</Knopf>
+              <Knopf haupt typ="submit" aus={!aufgabe.titel.trim() || aufgabeLaeuft}>Aufgabe anlegen</Knopf>
+            </div>
+          </form>
+        )}
         {antwortAuf && (
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 10, color: C.inkDim, fontSize: TYP.bedien }}>
             <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Antwort auf: {antwortAuf.text}</span>
@@ -198,6 +264,11 @@ export function ChatView() {
           <form onSubmit={senden} style={{ display: 'flex', gap: 8, alignItems: 'flex-end', marginTop: 10 }}>
             <textarea value={text} onChange={e => setText(e.target.value)} onKeyDown={taste} rows={2} maxLength={CHAT_GRENZEN.text}
               placeholder="Nachricht …" aria-label="Nachricht" style={{ ...eingabe, flex: 1, resize: 'vertical', minHeight: 48, fontSize: 16 }} />
+            <button type="button" onClick={() => setDringend(x => !x)} aria-pressed={dringend} title="Dringend: eigene Meldung, oben angeheftet bis gesehen"
+              style={{ minHeight: 48, minWidth: 44, padding: '0 12px', borderRadius: 12, cursor: 'pointer', fontSize: TYP.bedien,
+                background: dringend ? `${LEUCHT.kritisch}26` : 'transparent', color: dringend ? LEUCHT.kritisch : C.inkDim, border: `1px solid ${dringend ? `${LEUCHT.kritisch}88` : 'rgba(255,255,255,.12)'}` }}>
+              ! Dringend
+            </button>
             <Knopf haupt typ="submit" aus={!text.trim() || !!wartend}>Senden</Knopf>
           </form>
         )}
@@ -217,7 +288,7 @@ export function ChatKarte({ i = 0, titel }: { i?: number; titel?: string }) {
   const wer = letzte ? (letzte.von === d.person ? 'Du' : d.mitglieder.find(m => m.person === letzte.von)?.name ?? '') : '';
   return (
     <Karte i={i}>
-      <Ueberschrift farbe={LEUCHT.beziehung} rechts={d.ungelesen ? <span style={{ color: LEUCHT.beziehung, fontSize: TYP.bedien }}>{d.ungelesen} neu</span> : undefined}>{titel ?? 'Chat'}</Ueberschrift>
+      <Ueberschrift farbe={LEUCHT.beziehung} rechts={d.dringend ? <span className="krit-puls" style={{ color: LEUCHT.kritisch, fontSize: TYP.bedien }}>{d.dringend} dringend</span> : d.ungelesen ? <span style={{ color: LEUCHT.beziehung, fontSize: TYP.bedien }}>{d.ungelesen} neu</span> : undefined}>{titel ?? 'Chat'}</Ueberschrift>
       <div style={{ color: letzte ? C.ink : C.inkDim, fontSize: TYP.body, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', margin: '4px 0 10px' }}>
         {letzte ? `${wer}: ${letzte.text}` : `Schreib ${andere.map(a => a.name).join(' und ')} etwas Nettes.`}
       </div>

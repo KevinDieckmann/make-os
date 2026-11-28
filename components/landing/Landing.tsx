@@ -5,7 +5,7 @@
 // Datenschutzhinweis zur Warteliste direkt auf der Seite (Verantwortlicher aus der Einrichtung) — Hinweis, keine Rechtsberatung.
 
 import Link from 'next/link';
-import { Heart, HeartPulse, Repeat, Target, CalendarHeart, ClipboardCheck, ShoppingBasket, Sparkles, Lock, ShieldCheck, Handshake } from 'lucide-react';
+import { Heart, HeartPulse, Repeat, Target, CalendarHeart, ClipboardCheck, ShoppingBasket, Sparkles, Lock, ShieldCheck, Handshake, MessageCircle } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { MakiEinflug } from './MakiEinflug';
 import { WartelisteFormular } from './WartelisteFormular';
@@ -14,6 +14,7 @@ import s from './landing.module.css';
 /** Impressum der Gesellschaft (fester Ort auf der Website der Gesellschaft). */
 
 const BEREICHE: { titel: string; text: string; icon: ReactNode; ton?: 'rose' | 'lav' }[] = [
+  { titel: 'Euer Chat', text: 'Nur ihr zwei, ohne Werbung, auf eurer eigenen Instanz. Dringend heißt dringend: bleibt oben, bis die andere Seite „gesehen“ tippt — und aus jeder Nachricht wird mit einem Tipp eine Aufgabe.', icon: <MessageCircle size={20} />, ton: 'rose' },
   { titel: 'Beziehung', text: 'Kleine Gesten, gute Nachrichten, Dates — damit im vollen Kalender Platz für euch beide bleibt.', icon: <Heart size={20} />, ton: 'rose' },
   { titel: 'Gesundheit & Sport', text: 'Training, Erholung und Schlaf im Blick — jede und jeder für sich, geteilt nur, wenn ihr wollt.', icon: <HeartPulse size={20} /> },
   { titel: 'Routinen', text: 'Was euch guttut, wird zur Gewohnheit: täglich, wöchentlich, so wie es zu eurem Leben passt.', icon: <Repeat size={20} /> },

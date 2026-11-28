@@ -79,3 +79,31 @@ describe('Chat zu zweit', () => {
     expect(t).not.toContain(id);
   });
 });
+
+describe('Chat zu zweit — dringend und Aufgabe aus Nachricht', () => {
+  const d1 = kid();
+  it('dringend: B sieht sie offen, A selbst bestätigen → 403, B bestätigt → nicht mehr offen', async () => {
+    expect((await post(A, { aktion: 'senden', id: d1, text: 'Bitte zurückrufen', dringend: true })).status).toBe(200);
+    expect(JSON.parse((await get(B)).text).dringend).toBe(1);
+    expect(JSON.parse((await get(A)).text).dringend).toBe(0);
+    expect((await post(A, { aktion: 'bestaetigen', id: d1 })).status).toBe(403);
+    const r = await post(B, { aktion: 'bestaetigen', id: d1 });
+    expect(r.status).toBe(200);
+    expect(r.j.dringend).toBe(0);
+    expect(r.j.nachrichten.find((n: { id: string }) => n.id === d1).bestaetigt.von).toBe(B);
+  });
+  it('normale Nachricht bestätigen → 409; anderer Haushalt bestätigt nie', async () => {
+    const id = kid();
+    await post(A, { aktion: 'senden', id, text: 'normal' });
+    expect((await post(B, { aktion: 'bestaetigen', id })).status).toBe(409);
+    expect((await post(C, { aktion: 'bestaetigen', id: d1 })).status).toBe(404);
+  });
+  it('Aufgabe aus Nachricht: angelegt und vermerkt, zweites Mal → 409, anderer Haushalt → 404', async () => {
+    expect((await post(C, { aktion: 'aufgabe', id: d1 })).status).toBe(404);
+    const r = await post(B, { aktion: 'aufgabe', id: d1, titel: 'Zurückrufen', wer: A });
+    expect(r.status).toBe(200);
+    expect(typeof r.j.aufgabeId).toBe('string');
+    expect(r.j.nachrichten.find((n: { id: string }) => n.id === d1).aufgabeId).toBe(r.j.aufgabeId);
+    expect((await post(B, { aktion: 'aufgabe', id: d1 })).status).toBe(409);
+  });
+});
