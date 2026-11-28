@@ -137,6 +137,7 @@ export const NICHT_PERSOENLICH: Readonly<Record<string, string>> = {
   'crm-import-laeufe--*': 'Import-Läufe der Kartei',
   'crm-sperrliste--*': 'Sperrliste (nur Fingerabdrücke)',
   'familie--*': 'Familie je Haushalt',
+  'maki-spiele--*': 'Maki-Spiele je Haushalt (28.11.) — beim Konto-Löschen fallen Antworten/Häkchen der Person weg, „von“ wird „[gelöscht]“',
   'finanzen-plan--*': 'Finanzplan je Haushalt (Aufbewahrungspflicht)',
   'gesellschaften--*': 'Gesellschafts-Register je Haushalt — im Export die selbst angelegten Fassungen (ohne Wortlaut), beim Löschen bleiben die Einträge, der Speichername (Fassung „von“, Absender „geändert von“) wird „[gelöscht]“',
   'recht-check--*': 'Head of Recht je Haushalt (10.10., nur Business-Gesellschaften) — Wochen-Check, Risikorunden, Marken, Datei-Kennungen; keine Einträge je Person, keine Personendaten',
@@ -356,6 +357,9 @@ export async function kontoExport(speicher: string, jetzt = new Date()): Promise
     if (formRoh) merke(`angebot-formular--${k.haushalt}`, (await import('@/lib/crm/formulare')).formularEintraegeVon({ ...(await import('@/lib/crm/formulare')).leererFormularBestand(), ...formRoh }, speicher));
     const regRoh = await loadJson<import('@/lib/gesellschaften/modell').RegisterDatei>(`gesellschaften--${k.haushalt}`).catch(() => null);
     if (regRoh) merke(`gesellschaften--${k.haushalt}`, (await import('@/lib/gesellschaften/modell')).registerEintraegeVon(regRoh, speicher));
+    // Maki-Spiele (28.11.): eigene Antworten/Tipps und erledigte Mutproben.
+    const spRoh = await loadJson<unknown>(`maki-spiele--${k.haushalt}`).catch(() => null);
+    if (spRoh) { const sp = await import('@/lib/familie/spiele'); const v = sp.spieleVonPerson(sp.spieleSaeubern(spRoh), speicher); merke(`maki-spiele--${k.haushalt}`, [...v.kennen, ...v.mutproben]); }
     const kapa = await loadJson<Obj>(`kapazitaet--${k.haushalt}`).catch(() => null);
     const kid = `${KONTO_PRAEFIX}${speicher}`;
     if (kapa && JSON.stringify(kapa).includes(`"${kid}"`)) eintraege[`kapazitaet--${k.haushalt}`] = [{ hinweis: 'Ihre Kapazitätswerte stehen vollständig in der Kapazitäts-Auskunft (Planung › Kapazität).', person: kid }];
@@ -788,6 +792,20 @@ export async function kontoLoeschen(speicher: string, opt: { grabstein?: boolean
         return n ? (r.familie as unknown as Obj) : cur;
       });
       if (n) await protokolliere(fam, aenderungen, { art: 'system' });
+      return n;
+    });
+    // Maki-Spiele (28.11.): Antworten, Tipps und Häkchen der Person fallen weg, „von“ wird „[gelöscht]“ (lib/familie/spiele.ts `spieleOhnePerson`).
+    const sp = `maki-spiele--${konto.haushalt}`;
+    await nurWenn(sp, async () => {
+      const { spieleOhnePerson, spieleSaeubern } = await import('@/lib/familie/spiele');
+      let n = 0;
+      await updateJson<Obj>(sp, cur => {
+        if (!cur) return cur as unknown as Obj;
+        const r = spieleOhnePerson(spieleSaeubern(cur), speicher);
+        n = r.anzahl;
+        return n ? (r.spiele as unknown as Obj) : cur;
+      });
+      if (n) await protokolliere(sp, [{ liste: 'spiele', op: 'geaendert', id: 'person', felder: ['person', 'von'] }], { art: 'system' });
       return n;
     });
   }

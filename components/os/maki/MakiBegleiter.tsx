@@ -11,6 +11,7 @@ import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
 import { ZOE_FRAGEN_EREIGNIS } from '@/lib/zoe/crm-bezug';
 import { MakiFigur } from './MakiFigur';
 import { MAKI, MAKI_SPIEL, makiGruss, type MakiZustand } from './figur';
+import { MakiSpieleHost, makiSpieleOeffnen } from './Spiele';
 
 /** Nach so vielen Sekunden ohne Bewegung schläft Maki ein. */
 const EINSCHLAFEN_NACH = 75;
@@ -89,12 +90,13 @@ export function MakiBegleiter() {
             style={{ background: 'none', border: 'none', padding: '10px 0', minHeight: 44, color: C.aktiv, fontSize: TYP.body, fontWeight: 600, cursor: 'pointer' }}>
             Mit Maki reden ›
           </button>
-          <button type="button" onClick={antippen} className="fassbar"
+          <button type="button" onClick={zustand === 'schlaeft' ? antippen : makiSpieleOeffnen} className="fassbar"
             style={{ background: 'none', border: 'none', padding: '10px 0', minHeight: 44, color: C.inkDim, fontSize: TYP.body, cursor: 'pointer' }}>
             {zustand === 'schlaeft' ? 'Aufwecken' : 'Spielen'}
           </button>
         </div>
       </div>
+      <MakiSpieleHost />
     </section>
   );
 }

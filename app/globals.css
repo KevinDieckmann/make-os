@@ -1500,3 +1500,8 @@ body:has(.agenten-flaeche) .zoe-fab { display: none !important; }
   .kunde-ablage, .kunde-ansicht button, .kunde-ansicht select, .kunde-ansicht textarea, .kunde-ansicht input, #kunde-puls, #kunde-unterlagen .ui-hinweis { display: none !important; }
   .kunde-ansicht [style*="linear-gradient"] { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* Maki-Glücksrad (28.11.): die Ideen leuchten nacheinander auf, solange das Rad dreht; reduzierte Bewegung = still. */
+@keyframes maki-rad-blink { 0%, 100% { background: rgba(255,255,255,.04); } 40% { background: rgba(127,243,238,.22); } }
+.maki-rad-dreht { animation: maki-rad-blink .54s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .maki-rad-dreht { animation: none; } }

@@ -299,6 +299,7 @@ export const ROUTEN_REGISTER: Record<string, RoutenEintrag> = {
   'ernaehrung/vorschlag': r('GET,POST', 'haushalt', 'Wochen-Essensvorschlag des Haushalts.'),
   'state/ernaehrung': r('GET,PUT,PATCH', 'haushalt', 'Ernährungs-Bestand des Haushalts.'),
   'familie': r('GET,PATCH', 'haushalt', 'Familie & Partnerschaft — Bestand je Haushalt (`familie--<haushalt>`), streng über haushaltVon.', 'haushaltVon'),
+  'familie/spiele': r('GET,POST', 'haushalt', 'Maki spielt mit uns (28.11.) — Spiele je Haushalt (`maki-spiele--<haushalt>`), streng über haushaltVon; Wahl der anderen Person erst nach dem eigenen Eintrag (spieleFuerPerson); Inhalte erfindet Maki über das KI-Tor ohne Daten des Haushalts.', 'haushaltVon'),
   'kapazitaet': r('GET,PATCH', 'haushalt', 'Kapazität des Haushalts; Gesundheit nur mit Einwilligung (S2).'),
   // Business-frei (08.10., Lücke 7): eigener Arbeitsrahmen — nur die Person selbst; über andere nur ja/nein (volle Mitglieder „bis“).
   'arbeitsrahmen': r('GET,PUT', 'person', 'Eigene Business-freie Zeiten (Familie + eigene Ergänzung `arbeitsrahmen--<person>`) — nur die Person selbst im Haushalt (eigenePerson, Dienstweg 403), keine Personen-Parameter; über andere Konten nur ja/nein, Konten mit finanzRecht „business“ nie Zeiten.'),
