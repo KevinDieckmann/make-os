@@ -168,7 +168,7 @@ return { fresh, draw, step, reduced, clamp, rand, pulse, COLS, TOENE, KERNE, mar
     const c = document.createElement('canvas'), g = c.getContext && c.getContext('2d'); if (!g || !g.createConicGradient || !stileSetzen()) return;
     const schmal = matchMedia('(max-width: 767px)'), cl = NEXO.clamp, rand = NEXO.rand, basis = (SKRIPT && SKRIPT.src) || location.href;
     const TON = D.ton != null ? +D.ton || 0 : 1, cols = NEXO.TOENE[TON] || null, kern = NEXO.KERNE[TON] || null;
-    const B = { HEREIN_AB: 900, FROH: 1500, SCHLAF_AB: 90000, TAKT: 30, TAKT_SCHLAF: 100, FANG: 2, FANG_NAH: 0.6, PLAN: [9000, 15000], ZEIGEN_MAX: 2, VERSTECK_ALLE: 40000 };
+    const B = { HEREIN_AB: 900, FROH: 1500, SCHLAF_AB: 90000, TAKT: 30, TAKT_SCHLAF: 100, FANG: 2, FANG_NAH: 0.6, PLAN: [16000, 28000], ZEIGEN_MAX: 2, VERSTECK_ALLE: 70000, IMPULS_MAX: 4, IMPULS_ABSTAND: 12000 };
     const sanft = (t) => { t = cl(t, 0, 1); return t * t * t * (t * (t * 6 - 15) + 10); };
     const el = (tag, klasse, text) => { const x = document.createElement(tag); if (klasse) x.className = klasse; if (text != null) x.textContent = text; return x; };
     const figur = el('div', 'nexo-figur'), knopf = el('button', 'nexo-knopf'), blase = el('div', 'nexo-blase'), tafel = el('div', 'nexo-tafel');
@@ -192,6 +192,7 @@ return { fresh, draw, step, reduced, clamp, rand, pulse, COLS, TOENE, KERNE, mar
     let ort = 'eckeR', anker = null;
     const platz = (name) => {
       if (name === 'anker' && anker) { const r = anker.getBoundingClientRect(); return r.right + S * 0.72 < W ? { x: r.right + S * 0.4, y: r.top + r.height / 2 - 4 } : { x: Math.min(W - S / 2, r.right - S * 0.1), y: r.top - S * 0.36 }; }
+      if (name === 'neben' && anker) { const r = anker.getBoundingClientRect(); return { x: W - RAND() - S / 2, y: cl(r.top + S * 0.3, 96 + S / 2, H - UNTEN() - S * 1.6) }; }
       if (name === 'eckeL') return { x: RAND() + S / 2, y: H - UNTEN() - S / 2 - hebL };
       if (name === 'randR') return { x: W - S / 2 - 2, y: H * 0.48 };
       return { x: W - RAND() - S / 2, y: H - UNTEN() - S / 2 - hebR };
@@ -228,7 +229,11 @@ return { fresh, draw, step, reduced, clamp, rand, pulse, COLS, TOENE, KERNE, mar
     knopf.addEventListener('click', () => (offen ? schliessen(true) : oeffnen()));
     addEventListener('keydown', (e) => { if (e.key === 'Escape' && offen) schliessen(true); });
     addEventListener('pointerdown', (e) => { if (offen && !tafel.contains(e.target) && !figur.contains(e.target)) schliessen(); }, { passive: true });
-    fetch(adresse('nexo-inhalt.json'), { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && j.titel && Array.isArray(j.fragen)) { I = j; knopf.setAttribute('aria-label', j.knopf || j.titel); knopf.hidden = false; } }).catch(() => {  });
+    fetch(adresse('nexo-inhalt.json'), { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && j.titel && Array.isArray(j.fragen)) { I = j; knopf.setAttribute('aria-label', j.knopf || j.titel); knopf.hidden = false; impulseBeobachten(); } }).catch(() => {  });
+    let impulsWartet = null, impulsN = 0, impulsAm = -1e9; const gesagt = new Set();
+    const impulseBeobachten = () => { if (NEXO.reduced || !I.impulse || !('IntersectionObserver' in window)) return;
+      const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting && !gesagt.has(e.target)) impulsWartet = e.target; }, { rootMargin: '-30% 0px -45% 0px' });
+      for (const x of I.impulse) { const ziel = document.querySelector(x.selektor); if (ziel) { ziel.nexoSatz = x.satz; io.observe(ziel); } } };
     let blaseBis = 0, blasen = 0;
     const blaseZeigen = (text, ms = 3600) => { if (!text || offen || NEXO.reduced) return; blase.textContent = text; blase.classList.add('da'); blaseBis = performance.now() + ms; blasen++; };
     function blaseWeg() { blase.classList.remove('da'); blaseBis = 0; }
@@ -242,7 +247,7 @@ return { fresh, draw, step, reduced, clamp, rand, pulse, COLS, TOENE, KERNE, mar
     let px = W + S, py = H - UNTEN() - S / 2, flug = null, t0 = 0, alt = 0, a = 0, da = false, raf = 0, trAlt = '', opAlt = '0';
     let zustand = 'idle', seit = 0, frohBis = 0, gemalt = 0, blick = [0, 0], blickBis = 0, lidAm = 0, lider = [], zeigN = 0, versteckAm = 0, ankerBis = 0, weg = false, wiederAm = 0, gefragt = false, zurueck = false, yAlt = scrollY;
     try { gefragt = sessionStorage.getItem('nexo-gefragt') === '1'; } catch (e) {  }
-    function fliege(nach, dauer = 1300, dann = null, ziel = null) { ort = nach; if (nach !== 'anker') anker = null; flug = { x0: px, y0: py, t0: performance.now(), dauer, dann, ziel, bogen: rand(-0.12, 0.12) }; }
+    function fliege(nach, dauer = 1300, dann = null, ziel = null) { ort = nach; if (nach !== 'anker' && nach !== 'neben') anker = null; flug = { x0: px, y0: py, t0: performance.now(), dauer, dann, ziel, bogen: rand(-0.12, 0.12) }; }
     const imFormular = () => { const x = document.activeElement; return !!x && x !== knopf && !tafel.contains(x) && (x.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(x.tagName)); };
     let sperre = false, sperreAm = 0;
     const sichtbarInSeite = (x) => { const r = x.getBoundingClientRect(); return r.width > 0 && r.top > 96 && r.bottom < H - 70 && r.left > 0 && r.right < W && sichtbar(x); };
@@ -253,9 +258,9 @@ return { fresh, draw, step, reduced, clamp, rand, pulse, COLS, TOENE, KERNE, mar
         for (const z of I.saetze.zeigen || []) { const x = [...document.querySelectorAll(z.selektor)].find(sichtbarInSeite); if (x) { zeigN++; anker = x; ankerBis = now + 6200; fliege('anker', 1200, () => { frohBis = performance.now() + B.FROH; m.hopV = 3; blaseZeigen(z.satz, 4200); }); return; } }
       }
       const w = Math.random();
-      if (w < 0.5) { const andere = plaetze().filter((x) => x !== ort); fliege(andere[Math.floor(Math.random() * andere.length)], rand(1300, 1900)); }
-      else if (w < 0.72 && now - versteckAm > B.VERSTECK_ALLE) { versteckAm = now; weg = true; wiederAm = now + rand(2600, 5200); fliege(ort, 650, null, { x: px, y: H + S }); }
-      else if (w < 0.86 && I && I.saetze && !gefragt && now - t0 > 20000) { gefragt = true; try { sessionStorage.setItem('nexo-gefragt', '1'); } catch (e) {  } blaseZeigen(I.saetze.frage, 5200); m.hopV = 2.4; }
+      if (w < 0.3) { const andere = plaetze().filter((x) => x !== ort); fliege(andere[Math.floor(Math.random() * andere.length)], rand(1300, 1900)); }
+      else if (w < 0.45 && now - versteckAm > B.VERSTECK_ALLE) { versteckAm = now; weg = true; wiederAm = now + rand(2600, 5200); fliege(ort, 650, null, { x: px, y: H + S }); }
+      else if (w < 0.7 && I && I.saetze && !gefragt && now - t0 > 20000) { gefragt = true; try { sessionStorage.setItem('nexo-gefragt', '1'); } catch (e) {  } blaseZeigen(I.saetze.frage, 5200); m.hopV = 2.4; }
     };
     schmal.addEventListener('change', masse); addEventListener('resize', masse, { passive: true });
     const bild = (now) => {
@@ -274,6 +279,13 @@ return { fresh, draw, step, reduced, clamp, rand, pulse, COLS, TOENE, KERNE, mar
       const still = !ruhe && !offen && da && !flug && !weg, nahZeit = now - zeigerAm < 250, dist = Math.hypot(mx - px, my - py);
       if (weg && !flug && now > wiederAm) { weg = false; const andere = plaetze().filter((x) => x !== ort && x !== 'randR'), nach = andere[0] || 'eckeR', p = (ort = nach, platz(nach)); px = p.x; py = H + S; fliege(nach, 900, () => { if (zurueck === false && I && I.saetze && blasen < 4) { zurueck = true; blaseZeigen(I.saetze.zurueck, 2600); } }); }
       if (ort === 'anker' && !flug && (now > ankerBis || !anker || !sichtbarInSeite(anker))) fliege('eckeR', 1300);
+      if (ort === 'neben' && !flug && (now > ankerBis || !anker)) fliege('eckeR', 1400);
+      if (still && impulsWartet && impulsN < B.IMPULS_MAX && now - impulsAm > B.IMPULS_ABSTAND && now - t0 > 6000 && !imFormular() && (ort === 'eckeR' || ort === 'eckeL' || ort === 'randR')) {
+        const x = impulsWartet, r = x.getBoundingClientRect(); impulsWartet = null;
+        if (!gesagt.has(x) && r.bottom > 120 && r.top < H - 120) { gesagt.add(x); impulsN++; impulsAm = now; plan = now + rand(B.PLAN[0], B.PLAN[1]); const satz = x.nexoSatz;
+          if (schmal.matches) { m.hopV = 2.2; blaseZeigen(satz, 4600); }
+          else { anker = x.querySelector('h1, h2') || x; ankerBis = now + 7000; fliege('neben', 1200, () => { m.hopV = 2.2; blaseZeigen(satz, 4600); }); } }
+      }
       if (still && imFormular() && ort !== 'eckeR') fliege('eckeR', 900);
       if (still && !schmal.matches && nahZeit && dist < S * B.FANG_NAH && now - fangAm > 700) {
         if (fang < B.FANG) { fang++; fangAm = now; const weit = plaetze().filter((x) => x !== ort).map((x) => [x, Math.hypot(platz(x).x - mx, platz(x).y - my)]).sort((u, v) => v[1] - u[1])[0][0];
@@ -287,7 +299,7 @@ return { fresh, draw, step, reduced, clamp, rand, pulse, COLS, TOENE, KERNE, mar
       if (now - gemalt >= (zustand === 'sleep' ? B.TAKT_SCHLAF : B.TAKT)) {
         const ds = Math.min(0.1, (now - gemalt) / 1000); gemalt = now; seit += ds; const mitZeiger = now - zeigerAm < 5000;
         if (!mitZeiger && now > blickBis) { blick = Math.random() < 0.4 ? [0, 0] : [rand(-0.8, 0.8) * (px > W / 2 ? 1 : -1) - (px > W / 2 ? 0.3 : -0.3), rand(-0.4, 0.3)]; blickBis = now + rand(1400, 3400); }
-        const schau = schauFlug || (ort === 'anker' && anker ? [-0.9, 0.1] : mitZeiger ? [cl((mx - px) / 420), cl((my - py) / 420)] : blick);
+        const schau = schauFlug || ((ort === 'anker' || ort === 'neben') && anker ? [-0.9, 0.1] : mitZeiger ? [cl((mx - px) / 420), cl((my - py) / 420)] : blick);
         if (now >= lidAm) { lider = [now]; if (Math.random() < 0.3) lider.push(now + 260); lidAm = now + rand(2200, 5200); }
         let lid = 0; for (const s of lider) lid = Math.max(lid, NEXO.pulse(now / 1000, s / 1000 + 0.09, 0.18));
         NEXO.step(m, ds, zustand, 0, schau, lid, seit); male();

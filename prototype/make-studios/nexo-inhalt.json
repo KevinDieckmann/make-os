@@ -72,5 +72,27 @@
     "satz": "Hier buchen Sie Ihr Erstgespräch."
    }
   ]
- }
+ },
+ "impulse": [
+  {
+   "selektor": "#social-video",
+   "satz": "Aus einem Dreh wird Inhalt für viele Kanäle."
+  },
+  {
+   "selektor": "#websites",
+   "satz": "Die Beispielseiten können Sie durchklicken."
+  },
+  {
+   "selektor": "#pr",
+   "satz": "Auch ein Auftritt wird zu Inhalt."
+  },
+  {
+   "selektor": "#check",
+   "satz": "Hier geht es zum Schnelltest."
+  },
+  {
+   "selektor": "#ablauf",
+   "satz": "So läuft die Zusammenarbeit ab."
+  }
+ ]
 }

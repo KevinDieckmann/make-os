@@ -75,5 +75,27 @@
     "satz": "Oder starten Sie mit dem kostenlosen Check."
    }
   ]
- }
+ },
+ "impulse": [
+  {
+   "selektor": "#ablauf",
+   "satz": "Ein fester Ablauf, Stufe für Stufe."
+  },
+  {
+   "selektor": "#rechner",
+   "satz": "Rechnen Sie es einmal für sich durch."
+  },
+  {
+   "selektor": "#einwaende",
+   "satz": "Die häufigsten Einwände, offen beantwortet."
+  },
+  {
+   "selektor": "#fragen",
+   "satz": "Noch Fragen? Tippen Sie mich an."
+  },
+  {
+   "selektor": "#kontakt",
+   "satz": "Hier buchen Sie Ihr Erstgespräch."
+  }
+ ]
 }
