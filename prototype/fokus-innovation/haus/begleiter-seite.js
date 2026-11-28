@@ -20,7 +20,7 @@
   addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { mx = e.clientX; my = e.clientY; zeigerAm = performance.now(); } aktiv(); }, { passive: true });
   addEventListener('touchstart', aktiv, { passive: true }); addEventListener('keydown', aktiv, { passive: true });
 
-  /* Figuren im Inhalt der Seite: <canvas data-nexo data-ton="0|1|2" data-zeichen="lupe|haken|beitrag">. Größe kommt aus dem Stylesheet. Sie leben nur, solange sie im Bild sind
+  /* Figuren im Inhalt der Seite: <canvas data-nexo data-ton="0|1|2|3|4" data-zeichen="lupe|haken|beitrag|plus|stern|pfeil|wissen" data-zustand="idle|think|speak|listen|happy|sleep"> (data-zustand darf ein Skript der Seite jederzeit ändern). Größe kommt aus dem Stylesheet. Sie leben nur, solange sie im Bild sind
      (Lidschlag, Blick, Lichtring; der Zeiger darüber: Sie freut sich). „Weniger Bewegung“ und ohne Skript-Unterstützung: ein Standbild. */
   const bilder = () => {
     const F = [...document.querySelectorAll('canvas[data-nexo]')].map((c, nr) => { const g = c.getContext && c.getContext('2d'); return g && g.createConicGradient ? { c, g, m: NEXO.fresh(), S: 0, da: false, ton: +(c.dataset.ton ?? 1) || 0, zeichen: c.dataset.zeichen || '', zustand: 'idle', seit: 0, blick: [0, 0], blickBis: 0, lidAm: 1200 + nr * 900, lider: [] } : null; }).filter(Boolean);
@@ -35,7 +35,8 @@
       raf = 0; if (document.hidden || !F.some((f) => f.da)) return; raf = requestAnimationFrame(bild);
       if (now - alt < 30) return; const ds = Math.min(0.1, (now - alt) / 1000); alt = now; const mitZeiger = now - zeigerAm < 5000;
       for (const f of F) { if (!f.da) continue; const r = f.c.getBoundingClientRect(), drin = mitZeiger && mx >= r.left && mx <= r.right && my >= r.top && my <= r.bottom;
-        const soll = drin ? 'happy' : 'idle'; if (soll !== f.zustand) { f.zustand = soll; f.seit = 0; if (drin) f.m.hopV = 2.6; } f.seit += ds;
+        const wunsch = f.c.dataset.zustand, soll = drin ? 'happy' : wunsch === 'think' || wunsch === 'speak' || wunsch === 'listen' || wunsch === 'happy' || wunsch === 'sleep' ? wunsch : 'idle'; // data-zustand am Canvas: Die Seite kann die Figur denken, sprechen, zuhören, sich freuen oder schlafen lassen
+        if (soll !== f.zustand) { f.zustand = soll; f.seit = 0; if (soll === 'happy') f.m.hopV = 2.6; } f.seit += ds;
         if (!mitZeiger && now > f.blickBis) { f.blick = Math.random() < 0.4 ? [0, 0] : [NEXO.rand(-0.7, 0.7), NEXO.rand(-0.4, 0.4)]; f.blickBis = now + NEXO.rand(1400, 3400); }
         const schau = mitZeiger ? [NEXO.clamp((mx - (r.left + r.width / 2)) / 420), NEXO.clamp((my - (r.top + r.height / 2)) / 420)] : f.blick;
         if (now >= f.lidAm) { f.lider = [now]; f.lidAm = now + NEXO.rand(2200, 5200); }

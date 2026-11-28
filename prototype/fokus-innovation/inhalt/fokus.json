@@ -2152,6 +2152,64 @@
   "ki_agenten": {
     "hinweis": "Seite /innovation/ki-agenten/ und die drei Themenseiten (Umbau 28.11., Wortlaut des Auftraggebers verbindlich). Kein Preis: KI-Agenten und CRM stehen nicht in der Preisliste, der Preis wird im Erstgespräch genannt. Keine Zeit- oder Geldersparnis in Zahlen, keine Werkzeug- oder Modellnamen, kein Name der eigenen Software, keine Kundennamen.",
     "vorzeile": "MAKE Innovation · KI-Agenten",
+    "buehne": {
+      "label": "Arbeitsbühne: Eine Aufgabe wandert von Agent zu Agent, bis ein Mensch freigibt.",
+      "wahl_label": "Beispiel wählen",
+      "aufgabe": "Aufgabe",
+      "du": "Du",
+      "geben": "Freigeben",
+      "fussnote": "Beispiel, vereinfacht. Dein Agent richtet sich nach deinen Abläufen.",
+      "beispiele": [
+        {
+          "titel": "Ein Beitrag entsteht",
+          "stationen": [
+            { "agent": "themen", "satz": "findet ein Thema, über das deine Kunden gerade reden" },
+            { "agent": "inhalte", "satz": "schreibt einen Entwurf in deinem Ton" }
+          ],
+          "du": "liest, änderst, gibst frei",
+          "ergebnis": "Der Beitrag liegt bereit."
+        },
+        {
+          "titel": "Kein Kontakt bleibt liegen",
+          "stationen": [
+            { "agent": "kundengewinnung", "satz": "findet eine Firma, die zu deinem Angebot passt" },
+            { "agent": "anreicherung", "satz": "ergänzt, was für das Gespräch wichtig ist" },
+            { "agent": "bewertung", "satz": "ordnet ein, wer zuerst dran ist" },
+            { "agent": "followup", "satz": "bereitet die Nachricht zum Nachfassen vor" }
+          ],
+          "du": "liest und gibst frei",
+          "ergebnis": "Die Nachricht geht raus. Fehlt die Antwort, erinnert dich der Agent."
+        },
+        {
+          "titel": "Du siehst, was der Markt macht",
+          "stationen": [
+            { "agent": "research", "satz": "trägt zusammen, was es Neues gibt" },
+            { "agent": "wettbewerb", "satz": "zeigt, was Wettbewerber anbieten und veröffentlichen" }
+          ],
+          "du": "entscheidest, was daraus folgt",
+          "ergebnis": "Ein Überblick auf einer Seite, regelmäßig."
+        }
+      ]
+    },
+    "nutzen": {
+      "marke": "Nutzen",
+      "h2": "Was dir das bringt.",
+      "punkte": [
+        { "satz": "Kein Kontakt bleibt liegen.", "agent": "followup" },
+        { "satz": "Inhalte entstehen, ohne dass du davor sitzt.", "agent": "inhalte" },
+        { "satz": "Du siehst, was sich im Markt bewegt.", "agent": "research" }
+      ],
+      "schluss": "Das Ergebnis ist Ruhe: Du weißt, was läuft, und gibst nur noch frei."
+    },
+    "kontrolle": {
+      "marke": "Kontrolle",
+      "h2": "Du behältst die Kontrolle.",
+      "punkte": [
+        "Ein Mensch gibt frei, bevor etwas veröffentlicht oder verschickt wird.",
+        "Der Agent darf nur, was wir vorher mit dir festlegen.",
+        "Bevor wir bauen, spielen wir den Ablauf einmal mit dir durch."
+      ]
+    },
     "h1": "KI-Agenten für Unternehmen.",
     "h1_ruhig": "Für jede Aufgabe ein eigener Agent.",
     "lead": "Wir bauen mit dir die Agenten, die dir Arbeit in Marketing, Vertrieb und Research abnehmen. Für Solo-Unternehmer bis zu Teams mit rund 50 Leuten. Wir finden mit dir die Stelle, an der du am meisten Zeit verlierst, und fangen dort an.",
@@ -2179,7 +2237,7 @@
       ]
     ],
     "ablauf": {
-      "marke": "Der Ablauf",
+      "marke": "So gehen wir vor",
       "h2": "In sechs Schritten vom Zeitfresser zum Agenten.",
       "lead": "Wir gehen immer in dieser Reihenfolge vor. Erst wenn die Abläufe aufgenommen und durchgespielt sind, wird gebaut."
     },

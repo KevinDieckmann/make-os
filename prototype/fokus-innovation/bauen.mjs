@@ -219,7 +219,7 @@ export function seitenBauen(q = quellen()) {
   const nexoBild = (a, klasse = 'nexo-klein') => `<canvas class="nexo-bild ${klasse}" data-nexo data-ton="${a.ton}" data-zeichen="${a.zeichen}" data-schatten="aus" width="144" height="144" aria-hidden="true"></canvas>`;
   const agentKarte = (id, stufe = 'h4') => { const a = KA.agenten[id]; return `<li class="ag-karte ${AG_KLASSE[agentGruppe(id).id]}">${nexoBild(a)}<${stufe}>${e(a.name)}</${stufe}><p>${t(a.nimmt)}</p><p class="ag-frei"><b>${e(KA.system.frei_etikett)}:</b> ${t(a.frei)}</p></li>`; };
   const agentenSystem = () => { const S = KA.system; const w = S.wissen;
-    return `<div class="agenten-system erscheint" role="group" aria-label="${e(S.marke)}"><div class="ag-gruppen">${S.gruppen.map((g, i) => `${i ? '<span class="ag-pfeil" aria-hidden="true"></span>' : ''}<section class="ag-gruppe ${AG_KLASSE[g.id]} ag-${g.id}" aria-labelledby="ag-${g.id}"><header><h3 id="ag-${g.id}">${e(g.name)}</h3><p>${e(g.satz)}</p></header><ul class="ag-liste">${g.agenten.map((x) => agentKarte(x)).join('')}</ul></section>`).join('')}</div>
+    return `<div class="agenten-system erscheint" role="group" aria-label="${e(S.marke)}"><div class="ag-gruppen">${S.gruppen.map((g, i) => `${i ? `<span class="ag-pfeil p${i}" aria-hidden="true"><i class="ag-punkt"></i></span>` : ''}<section class="ag-gruppe ${AG_KLASSE[g.id]} ag-${g.id}" aria-labelledby="ag-${g.id}"><header><h3 id="ag-${g.id}">${e(g.name)}</h3><p>${e(g.satz)}</p></header><ul class="ag-liste">${g.agenten.map((x) => agentKarte(x)).join('')}</ul></section>`).join('')}</div>
 <div class="ag-wissen">${nexoBild(w, 'nexo-klein')}<div><h3>${e(w.name)}</h3><p>${t(w.satz)}</p></div></div></div>
 <p class="ag-reihenfolge">${t(S.reihenfolge)}</p>`; };
   /** Liste der drei Themenseiten (ohne `ohne`): Name, Agenten, „Lesen“. */
@@ -567,7 +567,7 @@ ${suche}<meta name="theme-color" content="${film || haus ? '#0B0C0F' : '#F6F4F0'
 <link rel="stylesheet" href="/css/fokus.css?v=${stempel('css/fokus.css')}">
 ${film ? `<link rel="stylesheet" href="/css/film.css?v=${stempel('css/film.css')}">\n` : ''}${haus ? `<meta name="haus-css" content="/css/haus.css?v=${stempelText(haus.css)}">\n<meta name="haus-lenis" content="/js/lenis.min.js?v=${stempel('js/lenis.min.js')}">\n<meta name="haus-js" content="/js/haus.js?v=${stempelText(haus.js)}">\n${heldMeta}<script src="/js/haus-lader.js?v=${stempel('js/haus-lader.js')}"></script>\n<noscript><link rel="stylesheet" href="/css/haus.css?v=${stempelText(haus.css)}"></noscript>\n` : ''}<script src="/js/frueh.js?v=${stempel('js/frueh.js')}"></script>
 <script src="/js/seite.js?v=${stempel('js/seite.js')}" defer></script>
-${BEGLEITER ? `<script src="/js/begleiter.js?v=${stempelText(BEGLEITER)}" defer data-meidet="[data-cta-unten]"></script>\n` : ''}${film ? `<link rel="modulepreload" href="/js/szene.js?v=${stempel('js/szene.js')}">\n<script type="module" src="/js/film.js?v=${stempel('js/film.js')}"></script>\n` : ''}${main.includes('data-rechner') ? `<script src="/js/rechner.js?v=${stempel('js/rechner.js')}" defer></script>\n` : ''}${main.includes('data-unterlage') ? `<script src="/js/unterlage.js?v=${stempel('js/unterlage.js')}" defer></script>\n` : ''}${main.includes('data-baustein') ? `<script src="/js/bestellung.js?v=${stempel('js/bestellung.js')}" defer></script>\n` : ''}${main.includes('data-mk=') ? `<script src="/js/inhalt.js?v=${stempel('js/inhalt.js')}" defer></script>\n` : ''}<script src="/js/app-wege.js?v=${stempel('js/app-wege.js')}" defer></script>\n<script type="application/ld+json">${ldJson}</script>
+${BEGLEITER ? `<script src="/js/begleiter.js?v=${stempelText(BEGLEITER)}" defer data-meidet="[data-cta-unten]"></script>\n` : ''}${film ? `<link rel="modulepreload" href="/js/szene.js?v=${stempel('js/szene.js')}">\n<script type="module" src="/js/film.js?v=${stempel('js/film.js')}"></script>\n` : ''}${main.includes('data-buehne') ? `<script src="/js/agenten.js?v=${stempel('js/agenten.js')}" defer></script>\n` : ''}${main.includes('data-rechner') ? `<script src="/js/rechner.js?v=${stempel('js/rechner.js')}" defer></script>\n` : ''}${main.includes('data-unterlage') ? `<script src="/js/unterlage.js?v=${stempel('js/unterlage.js')}" defer></script>\n` : ''}${main.includes('data-baustein') ? `<script src="/js/bestellung.js?v=${stempel('js/bestellung.js')}" defer></script>\n` : ''}${main.includes('data-mk=') ? `<script src="/js/inhalt.js?v=${stempel('js/inhalt.js')}" defer></script>\n` : ''}<script src="/js/app-wege.js?v=${stempel('js/app-wege.js')}" defer></script>\n<script type="application/ld+json">${ldJson}</script>
 </head>
 <body${klasse ? ` class="${klasse}"` : ''}>
 ${kopf(aktiv, !!haus)}
@@ -1117,6 +1117,24 @@ ${schlussakt({ quelle: `produkt_${a.id}_ende`, bereich: k, ablauf: false, lead: 
     const c = passenderCheck('innovation', 'ki_agenten_ende');
     /** Einstieg über den Innovations-Check, auf allen vier Seiten gleich. */
     const einstieg = (quelle) => `<section class="abschnitt" id="einstieg" aria-labelledby="einstieg-titel"><div class="w"><div class="kasten erscheint"><div>${vorzeile(KI.einstieg.marke)}<h2 id="einstieg-titel">${e(KI.einstieg.h2)}</h2></div><div><p class="lead">${t(KI.einstieg.text)}</p><div class="knoepfe">${checkKnopf(quelle, KI.einstieg.knopf)}${textlink(erstLink(), 'Oder gleich ein Erstgespräch')}</div></div></div></div></section>`;
+    /** Arbeitsbühne im ersten Bildschirm (Umbau 28.11.): drei Beispiele als lesbare Listen (das erste sichtbar, die anderen `hidden`);
+     *  js/agenten.js lässt eine Aufgabe von Station zu Station wandern. Ohne Skript und bei „weniger Bewegung“ steht das gewählte Beispiel als fertige Reihe da. */
+    const buehne = () => {
+      const BU = KI.buehne;
+      const person = '<svg viewBox="0 0 48 48" width="40" height="40" focusable="false" aria-hidden="true"><circle cx="24" cy="17" r="7.5"/><path d="M9 40c1.6-8.2 7.4-12.5 15-12.5S37.4 31.8 39 40"/></svg>';
+      const haken = '<svg viewBox="0 0 24 24" width="20" height="20" focusable="false" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7"/></svg>';
+      const reihe = (b, i) => {
+        const n = b.stationen.length + 1;
+        const agenten = b.stationen.map((s) => { const a = KI.agenten[s.agent]; return `<li class="bu-station ${AG_KLASSE[agentGruppe(s.agent).id]}" data-station><span class="bu-platz" aria-hidden="true"></span><canvas class="nexo-bild nexo-held bu-fig" data-nexo data-ton="${a.ton}" data-zeichen="${a.zeichen}" data-schatten="aus" width="144" height="144" aria-hidden="true"></canvas><b class="bu-name">${e(a.name)}</b><span class="bu-status">${e(s.satz)}</span></li>`; }).join('');
+        const du = `<li class="bu-station bu-du" data-station data-du><span class="bu-platz" aria-hidden="true"></span><span class="bu-person">${person}</span><b class="bu-name">${e(BU.du)}</b><span class="bu-status">${e(b.du)}</span><button type="button" class="bu-geben" data-geben disabled>${e(BU.geben)}</button></li>`;
+        const ende = `<li class="bu-ergebnis" data-station data-ende><span class="bu-platz" aria-hidden="true"></span><span class="bu-haken">${haken}</span><span class="bu-status">${e(b.ergebnis)}</span></li>`;
+        return `<ol class="bu-reihe bu-n${n}" data-reihe="${i}" aria-label="${e(b.titel)}"${i ? ' hidden' : ''}>${agenten}${du}${ende}</ol>`;
+      };
+      return `<aside class="buehne erscheint" data-buehne aria-label="${e(BU.label)}">
+<div class="bu-wahl" role="group" aria-label="${e(BU.wahl_label)}">${BU.beispiele.map((b, i) => `<button type="button" class="bu-knopf" data-bsp="${i}" aria-pressed="${i ? 'false' : 'true'}">${e(b.titel)}</button>`).join('')}</div>
+<div class="bu-flaeche" data-flaeche>${BU.beispiele.map(reihe).join('')}<span class="bu-karte" data-karte aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" focusable="false"><path d="M7 3.5h7l4 4V20a.5.5 0 01-.5.5h-10.5A.5.5 0 016.5 20V4a.5.5 0 01.5-.5zM14 3.5V8h4M9.5 12.5h5M9.5 16h5"/></svg>${e(BU.aufgabe)}</span></div>
+<p class="bu-fuss">${e(BU.fussnote)}</p></aside>`;
+    };
     const zielgruppe = KI.zielgruppe;
     const themenSchema = itemListe('KI-Agenten nach Thema', Object.values(KI.themen).map((T) => [T.pfad, T.h1.replace(/\.$/, '')]));
     neu('innovation/ki-agenten/index.html', {
@@ -1130,30 +1148,36 @@ ${schlussakt({ quelle: `produkt_${a.id}_ende`, bereich: k, ablauf: false, lead: 
         description: klar(KI.lead), provider: { '@id': ORG }, areaServed: organisation.areaServed, url: absolut(pfad),
         audience: { '@type': 'BusinessAudience', audienceType: zielgruppe },
       }, { ...themenSchema, '@id': `${absolut(pfad)}#themen` }],
-      main: `<section class="held" aria-labelledby="held-titel"><div class="w held-raster">
+      main: `<section class="held" aria-labelledby="held-titel"><div class="w held-raster mitte agenten">
 <div>${brotkrumen([['/innovation/', bn('innovation')], [null, 'KI-Agenten']])}${vorzeile(KI.vorzeile)}<h1 id="held-titel" class="glanz">${titel(KI.h1, KI.h1_ruhig)}</h1><p class="lead">${t(KI.lead)}</p>
 <div class="knoepfe">${erstKnopf()}${checkKnopf('ki_agenten_held', 'Kostenlosen Check starten', 'zweit')}</div><p class="mikro">${e(F.kurz.mikro)}</p></div>
-<aside class="weg-karte mit-nexo erscheint" aria-label="Der Ablauf in sechs Schritten"><canvas class="nexo-bild nexo-held" data-nexo width="264" height="264" aria-hidden="true"></canvas><p class="etikett">Der Weg zum Agenten</p>${weg(KI.schritte.map((x) => x.titel), { klasse: 'senkrecht', etiketten: nummern, label: 'Sechs Schritte' })}</aside>
+${buehne()}
 </div></section>
 
-<section class="blick-band" aria-label="Kurz gesagt"><div class="w">${kurzGesagt(KI.kurz)}
-<dl class="blick erscheint">${KI.blick.map(([x, v]) => `<div><dt>${e(x)}</dt><dd>${t(v)}</dd></div>`).join('')}</dl></div></section>
+<section class="blick-band kompakt" aria-label="Kurz gesagt"><div class="w">${kurzGesagt(KI.kurz)}</div></section>
+
+<section class="abschnitt" id="nutzen" aria-labelledby="nutzen-titel"><div class="w">${abKopf({ marke: KI.nutzen.marke, h2: KI.nutzen.h2, id: 'nutzen-titel' })}
+<ul class="nutzen-liste">${KI.nutzen.punkte.map((x) => `<li class="nutzen-punkt ${AG_KLASSE[agentGruppe(x.agent).id]} erscheint">${nexoBild(KI.agenten[x.agent])}<p>${t(x.satz)}</p></li>`).join('')}</ul>
+<p class="nutzen-schluss erscheint">${t(KI.nutzen.schluss)}</p></div></section>
 
 <section class="abschnitt" id="system" aria-labelledby="system-titel"><div class="w">${abKopf({ marke: KI.system.marke, h2: KI.system.h2, lead: KI.system.lead, id: 'system-titel' })}
 ${agentenSystem()}
 <div class="ag-herkunft erscheint"><p class="etikett">${e(KI.herkunft.marke)}</p><p class="ag-herkunft-satz">${t(KI.herkunft.satz)}</p></div></div></section>
+
+<section class="abschnitt" id="ablauf" aria-labelledby="ablauf-titel"><div class="w">${abKopf({ marke: KI.ablauf.marke, h2: KI.ablauf.h2, lead: KI.ablauf.lead, id: 'ablauf-titel' })}
+<ol class="sg-liste" aria-label="Der Ablauf in sechs Schritten">${KI.schritte.map((x, i) => `<li class="sg-schritt erscheint"><span class="sg-nr" aria-hidden="true">${nummern[i]}</span><div><h3>${t(x.titel)}</h3><p>${t(x.text)}</p></div></li>`).join('')}</ol></div></section>
+
+<section class="abschnitt" id="kontrolle" aria-labelledby="kontrolle-titel"><div class="w">
+<div class="kontrolle erscheint"><div>${vorzeile(KI.kontrolle.marke)}<h2 id="kontrolle-titel">${e(KI.kontrolle.h2)}</h2></div><ul class="kontrolle-punkte">${KI.kontrolle.punkte.map((x) => `<li><span class="kontrolle-haken" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" focusable="false"><path d="M5 12.5l4.2 4.2L19 7"/></svg></span><span>${t(x)}</span></li>`).join('')}</ul></div></div></section>
+
+<section class="abschnitt" id="wege" aria-labelledby="wege-titel"><div class="w">${abKopf({ marke: KI.wege.marke, h2: KI.wege.h2, lead: KI.wege.lead, id: 'wege-titel' })}
+<div class="raster n2 erscheint">${wege}</div></div></section>
 
 <section class="abschnitt" id="fuer-wen" aria-labelledby="fuer-wen-titel"><div class="w">${abKopf({ marke: KI.fuer_wen.marke, h2: KI.fuer_wen.h2, lead: KI.fuer_wen.lead, id: 'fuer-wen-titel' })}
 <div class="raster erscheint">${KI.fuer_wen.karten.map((x, i) => `<div class="spalte"><span class="nr">${String(i + 1).padStart(2, '0')}</span><h3>${e(x.titel)}</h3><p>${t(x.satz)}</p></div>`).join('')}</div></div></section>
 
 <section class="abschnitt" id="themen" aria-labelledby="themen-titel"><div class="w">${abKopf({ marke: KI.themen_verweis.marke, h2: KI.themen_verweis.h2, lead: KI.themen_verweis.lead, id: 'themen-titel' })}
 ${agentenThemenListe()}</div></section>
-
-<section class="abschnitt" id="ablauf" aria-labelledby="ablauf-titel"><div class="w">${abKopf({ marke: KI.ablauf.marke, h2: KI.ablauf.h2, lead: KI.ablauf.lead, id: 'ablauf-titel' })}
-${weg(KI.schritte, { klasse: 'sechs', etiketten: nummern, label: 'Der Ablauf in sechs Schritten' })}</div></section>
-
-<section class="abschnitt" id="wege" aria-labelledby="wege-titel"><div class="w">${abKopf({ marke: KI.wege.marke, h2: KI.wege.h2, lead: KI.wege.lead, id: 'wege-titel' })}
-<div class="raster n2 erscheint">${wege}</div></div></section>
 
 <section class="abschnitt" id="beispiele" aria-labelledby="beispiele-titel"><div class="w">${abKopf({ marke: KI.beispiele.marke, h2: KI.beispiele.h2, lead: KI.beispiele.lead, id: 'beispiele-titel' })}
 <div class="raster n3 erscheint">${beispiele}</div></div></section>
@@ -2156,7 +2180,7 @@ export function pruefen(seiten) {
     } catch (err) { fehler.push(`${s.pfad}: strukturierte Daten ungültig (${err.message})`); }
     if (s.bild && !existsSync(join(ORDNER, s.bild.datei))) fehler.push(`${s.pfad}: Vorschaubild fehlt (node bilder.mjs)`);
   }
-  for (const datei of ['css/fokus.css', 'css/haus.css', 'js/haus.js', 'js/haus-frueh.js', 'js/haus-lader.js', 'js/lenis.min.js', 'js/lenis-LICENSE.txt', 'css/film.css', 'js/frueh.js', 'js/seite.js', 'js/film.js', 'js/szene.js', 'js/rechner.js', 'js/unterlage.js', 'js/app-wege.js', 'js/bestellung.js', 'js/inhalt.js', 'assets/zeichen.svg', 'assets/schriften/schibsted-grotesk-latin.woff2', 'assets/bild/logo.png', 'assets/bild/apple-touch-icon.png', 'assets/bild/icon-192.png', 'assets/bild/icon-512.png', 'favicon.ico']) if (!existsSync(join(ORDNER, datei))) fehler.push(`fehlt: ${datei}${/bild|favicon/.test(datei) ? ' (node bilder.mjs)' : ''}`);
+  for (const datei of ['css/fokus.css', 'css/haus.css', 'js/haus.js', 'js/haus-frueh.js', 'js/haus-lader.js', 'js/lenis.min.js', 'js/lenis-LICENSE.txt', 'css/film.css', 'js/frueh.js', 'js/seite.js', 'js/film.js', 'js/szene.js', 'js/rechner.js', 'js/agenten.js', 'js/unterlage.js', 'js/app-wege.js', 'js/bestellung.js', 'js/inhalt.js', 'assets/zeichen.svg', 'assets/schriften/schibsted-grotesk-latin.woff2', 'assets/bild/logo.png', 'assets/bild/apple-touch-icon.png', 'assets/bild/icon-192.png', 'assets/bild/icon-512.png', 'favicon.ico']) if (!existsSync(join(ORDNER, datei))) fehler.push(`fehlt: ${datei}${/bild|favicon/.test(datei) ? ' (node bilder.mjs)' : ''}`);
   return { fehler, platzhalter };
 }
 
