@@ -43,6 +43,7 @@ export const NEUIGKEITEN: readonly Neuigkeit[] = [
           { text: 'Auf allen übrigen Seiten der drei Websites fliegt eine kleine leuchtende Figur mit: unten rechts, sie schaut dem Zeiger nach, weicht Leisten am unteren Rand aus und stört keinen Klick.', bereich: 'business' },
         { text: 'Es gibt eine eigene Seite zu Agenten: der Ablauf in sechs Schritten, zwei Wege (bauen lassen oder selbst bauen mit Begleitung) und drei Beispiele.', bereich: 'business' },
         { text: 'Die Seite für Sichtbarkeit trennt gleich nach dem ersten Bild nach Thema: soziale Medien und Video, Websites, Presse und Auftritte.', bereich: 'business' },
+        { text: 'Der erste Bildschirm der Seite für Sichtbarkeit wechselt jetzt ruhig durch fünf Beispiele aus verschiedenen Branchen statt nur eines zu zeigen.', bereich: 'business' },
       ] },
       { art: 'besser', punkte: [
         { text: 'Im Haus stehen keine Preise mehr; die Auswahl führt direkt zum Erstgespräch. Auf den Seiten dahinter bleiben die Ab-Preise.', bereich: 'business' },
