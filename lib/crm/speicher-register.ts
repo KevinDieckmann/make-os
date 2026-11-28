@@ -510,6 +510,14 @@ const REGISTER_EINTRAEGE: readonly SpeicherEintrag[] = [
     art15: 'Konto-Export (eigene Antworten und erledigte Mutproben); beide sehen die Spiele in Familie › Maki spielt',
     loeschfrist: 'solange der Haushalt die Spiele nutzt; beim Konto-Löschen fallen die Einträge der Person weg',
   }),
+  // Wochen-Check zu zweit (28.11.): je Woche und Person Selbsteinschätzung Gesundheit · Sport · Routinen · Beziehung (1–5), Wunsch, Dank —
+  // Gesundheit/Sport sind Angaben zur Gesundheit (Art. 9): gespeichert nur mit Einwilligung (a), an die andere Person nur, wenn geteilt.
+  mit(H('wochen-check--*', 'Wochen-Check des Paares je Haushalt (Einschätzung je Bereich, Wunsch, Dank) — eigene Daten des Haushalts.'), {
+    rechtsgrundlage: 'Art. 2 Abs. 2 lit. c DSGVO (persönlich-familiär); Gesundheit/Sport Art. 9 Abs. 2 lit. a (Einwilligung der Person)',
+    art15: 'Konto-Export (eigene Einträge); beide sehen den Wochen-Check auf Heute',
+    loeschfrist: 'solange der Haushalt den Check nutzt; beim Konto-Löschen fallen die Einträge der Person weg',
+    kategorie: ['art9'],
+  }),
   // Netzwerken (02.10., Paket B): die EIGENEN Visitenkarten je Person — Name, Rolle, Firma, Erreichbarkeit, die die Person
   // selbst eintippt und freiwillig weitergibt (QR/vCard). Keine Daten Dritter. Art. 15: Auskunft über das Konto, die Person
   // sieht und exportiert alles selbst (Netzwerken › Meine Visitenkarte, „vCard teilen“). Art. 17: jedes Profil einzeln
@@ -1121,7 +1129,7 @@ const REGISTER_EINTRAEGE: readonly SpeicherEintrag[] = [
 // sind Bestände gemischt, die sie zusammen mit den Business-Gesellschaften führen.
 
 const IN_PRIVAT: readonly string[] = [
-  'familie--*', 'maki-spiele--*', 'ernaehrung', 'ernaehrung-vorschlag', 'kompass', 'nordstern--*', 'gesundheit-takt',
+  'familie--*', 'maki-spiele--*', 'wochen-check--*', 'ernaehrung', 'ernaehrung-vorschlag', 'kompass', 'nordstern--*', 'gesundheit-takt',
   // Lauf-Spur des Privat-Bereichs (10.10., je Bereich ein Bestand — nie gemischt)
   'lauf-spur--privat--*',
   // Fokus · Privat je Haushalt (10.10.), Prioritäten · Privat je Haushalt (10.10., Fokus-Steuerung)

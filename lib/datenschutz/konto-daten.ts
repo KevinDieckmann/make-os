@@ -138,6 +138,7 @@ export const NICHT_PERSOENLICH: Readonly<Record<string, string>> = {
   'crm-sperrliste--*': 'Sperrliste (nur Fingerabdrücke)',
   'familie--*': 'Familie je Haushalt',
   'maki-spiele--*': 'Maki-Spiele je Haushalt (28.11.) — beim Konto-Löschen fallen Antworten/Häkchen der Person weg, „von“ wird „[gelöscht]“',
+  'wochen-check--*': 'Wochen-Check je Haushalt (28.11.) — beim Konto-Löschen fallen die Einträge der Person weg',
   'finanzen-plan--*': 'Finanzplan je Haushalt (Aufbewahrungspflicht)',
   'gesellschaften--*': 'Gesellschafts-Register je Haushalt — im Export die selbst angelegten Fassungen (ohne Wortlaut), beim Löschen bleiben die Einträge, der Speichername (Fassung „von“, Absender „geändert von“) wird „[gelöscht]“',
   'recht-check--*': 'Head of Recht je Haushalt (10.10., nur Business-Gesellschaften) — Wochen-Check, Risikorunden, Marken, Datei-Kennungen; keine Einträge je Person, keine Personendaten',
@@ -360,6 +361,9 @@ export async function kontoExport(speicher: string, jetzt = new Date()): Promise
     // Maki-Spiele (28.11.): eigene Antworten/Tipps und erledigte Mutproben.
     const spRoh = await loadJson<unknown>(`maki-spiele--${k.haushalt}`).catch(() => null);
     if (spRoh) { const sp = await import('@/lib/familie/spiele'); const v = sp.spieleVonPerson(sp.spieleSaeubern(spRoh), speicher); merke(`maki-spiele--${k.haushalt}`, [...v.kennen, ...v.mutproben]); }
+    // Wochen-Check (28.11.): eigene Einträge.
+    const wcRoh = await loadJson<unknown>(`wochen-check--${k.haushalt}`).catch(() => null);
+    if (wcRoh) { const wc = await import('@/lib/familie/wochen-check'); merke(`wochen-check--${k.haushalt}`, wc.checkVonPerson(wc.checkSaeubern(wcRoh), speicher)); }
     const kapa = await loadJson<Obj>(`kapazitaet--${k.haushalt}`).catch(() => null);
     const kid = `${KONTO_PRAEFIX}${speicher}`;
     if (kapa && JSON.stringify(kapa).includes(`"${kid}"`)) eintraege[`kapazitaet--${k.haushalt}`] = [{ hinweis: 'Ihre Kapazitätswerte stehen vollständig in der Kapazitäts-Auskunft (Planung › Kapazität).', person: kid }];
@@ -806,6 +810,20 @@ export async function kontoLoeschen(speicher: string, opt: { grabstein?: boolean
         return n ? (r.spiele as unknown as Obj) : cur;
       });
       if (n) await protokolliere(sp, [{ liste: 'spiele', op: 'geaendert', id: 'person', felder: ['person', 'von'] }], { art: 'system' });
+      return n;
+    });
+    // Wochen-Check (28.11.): Einträge der Person fallen weg (lib/familie/wochen-check.ts `checkOhnePerson`).
+    const wc = `wochen-check--${konto.haushalt}`;
+    await nurWenn(wc, async () => {
+      const { checkOhnePerson, checkSaeubern } = await import('@/lib/familie/wochen-check');
+      let n = 0;
+      await updateJson<Obj>(wc, cur => {
+        if (!cur) return cur as unknown as Obj;
+        const r = checkOhnePerson(checkSaeubern(cur), speicher);
+        n = r.anzahl;
+        return n ? (r.check as unknown as Obj) : cur;
+      });
+      if (n) await protokolliere(wc, [{ liste: 'wochen', op: 'geaendert', id: 'person', felder: ['person'] }], { art: 'system' });
       return n;
     });
   }

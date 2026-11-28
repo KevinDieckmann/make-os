@@ -19,6 +19,8 @@ import { useFamilieAblage, MitAktionen, ArchivBlock } from './ablage';
 import { paarAn } from '@/lib/familie/paar';
 import { istMaki } from '@/lib/make-one/assistent';
 import { MakiSpieleKarte } from '../maki/SpieleKarte';
+import { WochenCheckKarte } from './WochenCheckKarte';
+import { PaarzeitenKarte } from './PaarzeitenKarte';
 import { Tagesfrage, WertschaetzungTeil, GuteNachrichten, NeuesZuZweit, DateSlotRituale, StressCheckKarte, WerTraegtWas } from './Paar';
 
 const ROSA = LEUCHT.beziehung;
@@ -75,6 +77,8 @@ export function WirZwei({ api, onGespraech }: { api: FamilieApi; onGespraech: ()
       </Karte>
       </Kachel>
         {istMaki() && <Kachel id="maki-spiele" titel="Maki spielt mit euch" breite={3}><MakiSpieleKarte /></Kachel>}
+        {istMaki() && <Kachel id="wochen-check" titel="Wochen-Check zu zweit" breite={3}><WochenCheckKarte /></Kachel>}
+        {istMaki() && <Kachel id="paarzeiten" titel="Unsere festen Zeiten" breite={3}><PaarzeitenKarte /></Kachel>}
         <Kachel id="tagesfrage" titel="Tagesfrage" breite={3}><Tagesfrage api={api} /></Kachel>
         <Kachel id="heute" titel="Heute verbunden" breite={3}><Heute api={api} partner={partner} /></Kachel>
         <Kachel id="gute" titel="Gute Nachrichten" breite={3}><GuteNachrichten api={api} /></Kachel>

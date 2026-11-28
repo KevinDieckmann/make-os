@@ -124,12 +124,20 @@ export function heuteStandardFuer(sicht: HeuteSicht, art: InstanzArt = instanzAr
   if (art !== 'privat') return plaetze;
   // Abendlicht (28.11., Kevin: „nicht … überall Zahlen, Zahlen, Zahlen, sondern … Verbindungen aufbauen“): die reinen Zahlenkarten (Index,
   // Zeit, Finanzen) stehen nicht mehr im Standard — sie bleiben im Katalog und in gespeicherten Layouts. Oben steht das Wir-Band (statt Score).
-  const ohneZahlen = plaetze.filter(p => !PRIVAT_OHNE.has(p.id));
-  const vorne = ohneZahlen.filter(p => p.id === 'familie' || p.id === 'paar');
-  const rest = ohneZahlen.filter(p => p.id !== 'familie' && p.id !== 'paar');
-  const nach = rest.findIndex(p => p.id === 'fokus') + 1;
-  return [...rest.slice(0, nach), ...vorne, ...rest.slice(nach)];
+  // Die vier Schwerpunkte (28.11., Kevin: „Gesundheit, Sport, Routinen und Beziehung Hauptfokus“): nach dem Fokus zuerst Beziehung (Wir zwei,
+  // Familie, Wochen-Check, feste Zeiten), dann Ziele je Person und Körper/Erholung/Routinen/Essen — der Tagesrest (Top 3, Termine, Aufgaben) danach.
+  const ohneZahlen: StandardPlatz[] = [...plaetze.filter(p => !PRIVAT_OHNE.has(p.id)), ...PRIVAT_SCHWERPUNKT];
+  const rang = (id: string) => { const n = PRIVAT_REIHE.indexOf(id); return n < 0 ? PRIVAT_REIHE.length : n; };
+  return ohneZahlen.map((p, n) => ({ p, n })).sort((a, b) => rang(a.p.id) - rang(b.p.id) || a.n - b.n).map(x => x.p);
 }
+
+/** Karten, die nur die private Instanz im Standard trägt (28.11.) — in `voll` bleiben sie im Katalog. */
+const PRIVAT_SCHWERPUNKT: StandardPlatz[] = [
+  { id: 'wochen-check', art: 'wochen-check', breite: 3 },
+  { id: 'paarzeiten', art: 'paarzeiten', breite: 3 },
+];
+/** Reihenfolge der privaten Instanz; nicht genannte Karten folgen in ihrer Standard-Reihenfolge. */
+const PRIVAT_REIHE = ['einrichtung', 'briefing', 'fokus', 'paar', 'familie', 'wochen-check', 'paarzeiten', 'ziele', 'koerper', 'erholung', 'routinen', 'essen'];
 
 /**
  * Heute eines Team-Kontos (13.11., Team-Freigaben): nur Karten der freigegebenen Module (Fulfillment, Aufgaben, Jahresziele) auf einer eigenen
