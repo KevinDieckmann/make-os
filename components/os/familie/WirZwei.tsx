@@ -21,6 +21,7 @@ import { istMaki } from '@/lib/make-one/assistent';
 import { MakiSpieleKarte } from '../maki/SpieleKarte';
 import { WochenCheckKarte } from './WochenCheckKarte';
 import { PaarzeitenKarte } from './PaarzeitenKarte';
+import { PaarStartKarte } from './PaarStartKarte';
 import { ChatKarte } from './Chat';
 import { Tagesfrage, WertschaetzungTeil, GuteNachrichten, NeuesZuZweit, DateSlotRituale, StressCheckKarte, WerTraegtWas } from './Paar';
 
@@ -42,6 +43,8 @@ export function WirZwei({ api, onGespraech }: { api: FamilieApi; onGespraech: ()
 
   return (
     <>
+      {/* „Euer Start“ (28.11.): nur private Instanz, verschwindet, sobald alles steht */}
+      <PaarStartKarte />
       <Flaeche seite="familie-wir">
       <Kachel id="rhythmus" titel="Pflege-Rhythmus" breite={6}>
       <Karte i={0} ton={ROSA}>

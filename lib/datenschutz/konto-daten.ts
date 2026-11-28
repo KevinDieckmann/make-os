@@ -139,6 +139,7 @@ export const NICHT_PERSOENLICH: Readonly<Record<string, string>> = {
   'familie--*': 'Familie je Haushalt',
   'maki-spiele--*': 'Maki-Spiele je Haushalt (28.11.) — beim Konto-Löschen fallen Antworten/Häkchen der Person weg, „von“ wird „[gelöscht]“',
   'wochen-check--*': 'Wochen-Check je Haushalt (28.11.) — beim Konto-Löschen fallen die Einträge der Person weg',
+  'paar-start--*': 'Start zu zweit je Haushalt (28.11.) — nur zwei Zeitpunkte, keine Person, kein Inhalt',
   'paar-chat--*': 'Chat zu zweit je Haushalt (28.11.) — im Export die eigenen Nachrichten, beim Konto-Löschen fallen die Nachrichten der Person weg',
   'finanzen-plan--*': 'Finanzplan je Haushalt (Aufbewahrungspflicht)',
   'gesellschaften--*': 'Gesellschafts-Register je Haushalt — im Export die selbst angelegten Fassungen (ohne Wortlaut), beim Löschen bleiben die Einträge, der Speichername (Fassung „von“, Absender „geändert von“) wird „[gelöscht]“',

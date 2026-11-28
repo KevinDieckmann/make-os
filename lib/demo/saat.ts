@@ -100,6 +100,8 @@ const R = {
   finanzImport: () => import('@/app/api/finanzplan/import/route') as Promise<Modul>,
   finanzplan: () => import('@/app/api/finanzplan/route') as Promise<Modul>,
   familie: () => import('@/app/api/familie/route') as Promise<Modul>,
+  chat: () => import('@/app/api/familie/chat/route') as Promise<Modul>,
+  wochenCheck: () => import('@/app/api/familie/wochen-check/route') as Promise<Modul>,
   vitals: () => import('@/app/api/state/vitals/route') as Promise<Modul>,
   sport: () => import('@/app/api/sport/route') as Promise<Modul>,
   gesundheitEinwilligung: () => import('@/app/api/datenschutz/gesundheit/route') as Promise<Modul>,
@@ -962,6 +964,32 @@ export async function demoSaen(o: { passwort?: string; zugang?: Record<string, Z
     { op: 'training', eintrag: { id: 'demo-training-2', datum: tagPlus(heute, -5), sport: 'Yoga (Beispiel)', art: 'mobility', dauerMin: 30 } },
   ] });
   schritt('Familie & Gesundheit', 10);
+  // 14a) Zu zweit (28.11., „Euer Start“): erfundene, neutrale Paar-Daten über die Familie-, Wochen-Check- und Chat-Route — Tagesfrage beider,
+  //      Wertschätzungen, eine gute Nachricht, ein Date, Rituale, Date-Rhythmus und Funktionen (damit steht auch „Euer Start“), Chat mit
+  //      einer dringenden Nachricht. Gesundheit/Sport im Wochen-Check nur bei der Person mit Einwilligung (a).
+  await rufe(R.familie(), 'PATCH', '/api/familie', LENA, { felder: { paar: { aus: [], dateSlot: { proMonat: 2, wochentag: 5, uhrzeit: '19:00' } } } });
+  await rufe(R.familie(), 'PATCH', '/api/familie', LENA, { ops: [
+    { liste: 'rituale', ...upsert({ id: 'rit-start-wochenrueckblick', titel: 'Am Sonntag: kurzer Wochenrückblick zu zweit', ebene: 'paar', rhythmus: 'woechentlich' }) },
+    { liste: 'wertschaetzungen', ...upsert({ id: 'fw-demo-1', an: JONAS, text: 'Danke, dass du heute eingekauft hast (Beispiel).', warum: 'So hatte ich den Abend frei.', datum: heute }) },
+    { liste: 'dates', ...upsert({ id: 'fd-demo-1', titel: 'Kochabend zu zweit (Beispiel)', ideeId: null, datum: tagPlus(heute, 6), planer: JONAS, status: 'geplant', neuesErlebnis: true, nachklang: [] }) },
+    { liste: 'guteNachrichten', ...upsert({ id: 'fg-demo-1', text: 'Das Projekt ist pünktlich fertig geworden (Beispiel).' }) },
+  ], felder: { ritual: { datum: heute, id: 'rit-gutenacht', an: true } } });
+  await rufe(R.familie(), 'PATCH', '/api/familie', JONAS, { ops: [
+    { liste: 'wertschaetzungen', ...upsert({ id: 'fw-demo-2', an: LENA, text: 'Schön, dass du an den Termin gedacht hast (Beispiel).', datum: heute }) },
+  ] });
+  const fam = await rufe(R.familie(), 'GET', '/api/familie', LENA) as { paar?: { frage?: { id?: string } | null } };
+  const frageId = fam.paar?.frage?.id;
+  if (frageId) {
+    await rufe(R.familie(), 'PATCH', '/api/familie', LENA, { ops: [{ liste: 'tagesfragen', ...upsert({ id: 'fq-demo-lena', frageId, datum: heute, antwort: 'Ein ruhiger Spaziergang am Abend (Beispiel).' }) }] });
+    await rufe(R.familie(), 'PATCH', '/api/familie', JONAS, { ops: [{ liste: 'tagesfragen', ...upsert({ id: 'fq-demo-jonas', frageId, datum: heute, antwort: 'Zusammen frühstücken am Wochenende (Beispiel).' }) }] });
+  }
+  await rufe(R.wochenCheck(), 'POST', '/api/familie/wochen-check', LENA, { werte: { gesundheit: 4, sport: 3, routinen: 4, beziehung: 5 }, wunsch: 'Mehr Zeit draußen (Beispiel)', dank: 'Für das Frühstück (Beispiel)' });
+  await rufe(R.wochenCheck(), 'POST', '/api/familie/wochen-check', JONAS, { werte: { routinen: 3, beziehung: 4 }, wunsch: 'Ein freier Sonntag (Beispiel)' });
+  const chatId = (t: string) => `ch-${demoUuid(`chat:${t}`, sha)}`;
+  await rufe(R.chat(), 'POST', '/api/familie/chat', LENA, { aktion: 'senden', id: chatId('1'), text: 'Bist du heute zum Essen da? (Beispiel)' });
+  await rufe(R.chat(), 'POST', '/api/familie/chat', JONAS, { aktion: 'senden', id: chatId('2'), text: 'Ja, gegen sieben (Beispiel).', antwortAuf: chatId('1') });
+  await rufe(R.chat(), 'POST', '/api/familie/chat', JONAS, { aktion: 'senden', id: chatId('3'), text: 'Bitte heute noch das Paket abholen — die Frist läuft ab (Beispiel).', dringend: true });
+  schritt('Zu zweit', 10);
   // Körper-Profil (08.10. abends, Fragebogen Teil 3): erfunden und harmlos — nur die Person selbst sieht es (Körper-Reiter).
   const kp = await rufe(R.koerper(), 'GET', '/api/gesundheit/koerper', LENA);
   await rufe(R.koerper(), 'PATCH', '/api/gesundheit/koerper', LENA, { stand: kp.stand, ops: [

@@ -532,6 +532,12 @@ const REGISTER_EINTRAEGE: readonly SpeicherEintrag[] = [
     loeschfrist: 'solange der Haushalt den Chat nutzt; eigene Nachrichten entfernen jederzeit, beim Konto-Löschen fallen die Nachrichten der Person weg',
     kategorie: ['vertraulich'],
   }),
+  // „Euer Start“ (28.11., private Instanz): nur Zeitpunkte des geführten Paar-Einstiegs (Rituale gewählt, Karte ausgeblendet) — keine Person, kein Inhalt.
+  mit(H('paar-start--*', 'Start zu zweit je Haushalt (nur zwei Zeitpunkte: Rituale gewählt, Karte ausgeblendet) — keine Personen, keine Inhalte.'), {
+    rechtsgrundlage: 'Art. 2 Abs. 2 lit. c DSGVO (persönlich-familiär); im Übrigen Art. 6 Abs. 1 lit. b (Nutzung der eigenen App)',
+    art15: 'enthält keine Angaben zu einer Person (nur Zeitpunkte des Haushalts)',
+    loeschfrist: 'solange der Haushalt besteht; enthält nichts, was beim Konto-Löschen wegfallen müsste',
+  }),
   // Netzwerken (02.10., Paket B): die EIGENEN Visitenkarten je Person — Name, Rolle, Firma, Erreichbarkeit, die die Person
   // selbst eintippt und freiwillig weitergibt (QR/vCard). Keine Daten Dritter. Art. 15: Auskunft über das Konto, die Person
   // sieht und exportiert alles selbst (Netzwerken › Meine Visitenkarte, „vCard teilen“). Art. 17: jedes Profil einzeln
@@ -1145,7 +1151,7 @@ const REGISTER_EINTRAEGE: readonly SpeicherEintrag[] = [
 const IN_PRIVAT: readonly string[] = [
   // Warteliste der privaten Landingpage (28.11.) — gibt es nur in der privaten Instanz
   'warteliste',
-  'familie--*', 'maki-spiele--*', 'wochen-check--*', 'paar-chat--*', 'ernaehrung', 'ernaehrung-vorschlag', 'kompass', 'nordstern--*', 'gesundheit-takt',
+  'familie--*', 'maki-spiele--*', 'wochen-check--*', 'paar-chat--*', 'paar-start--*', 'ernaehrung', 'ernaehrung-vorschlag', 'kompass', 'nordstern--*', 'gesundheit-takt',
   // Lauf-Spur des Privat-Bereichs (10.10., je Bereich ein Bestand — nie gemischt)
   'lauf-spur--privat--*',
   // Fokus · Privat je Haushalt (10.10.), Prioritäten · Privat je Haushalt (10.10., Fokus-Steuerung)

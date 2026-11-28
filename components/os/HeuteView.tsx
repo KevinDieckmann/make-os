@@ -133,12 +133,13 @@ export function heuteStandardFuer(sicht: HeuteSicht, art: InstanzArt = instanzAr
 
 /** Karten, die nur die private Instanz im Standard trägt (28.11.) — in `voll` bleiben sie im Katalog. */
 const PRIVAT_SCHWERPUNKT: StandardPlatz[] = [
+  { id: 'paar-start', art: 'paar-start', breite: 3 },
   { id: 'wochen-check', art: 'wochen-check', breite: 3 },
   { id: 'paarzeiten', art: 'paarzeiten', breite: 3 },
   { id: 'chat', art: 'chat', breite: 3 },
 ];
 /** Reihenfolge der privaten Instanz; nicht genannte Karten folgen in ihrer Standard-Reihenfolge. */
-const PRIVAT_REIHE = ['einrichtung', 'briefing', 'fokus', 'paar', 'chat', 'familie', 'wochen-check', 'paarzeiten', 'ziele', 'koerper', 'erholung', 'routinen', 'essen'];
+const PRIVAT_REIHE = ['einrichtung', 'paar-start', 'briefing', 'fokus', 'paar', 'chat', 'familie', 'wochen-check', 'paarzeiten', 'ziele', 'koerper', 'erholung', 'routinen', 'essen'];
 
 /**
  * Heute eines Team-Kontos (13.11., Team-Freigaben): nur Karten der freigegebenen Module (Fulfillment, Aufgaben, Jahresziele) auf einer eigenen
