@@ -45,7 +45,7 @@ export function WartelisteFormular({ stempel }: { stempel: string }) {
     <form onSubmit={senden} noValidate>
       <div className={s.feld}>
         <label htmlFor="wl-namen">Wie heißt ihr?</label>
-        <input id="wl-namen" className={s.eingabe} value={namen} onChange={e => setNamen(e.target.value)} maxLength={120} autoComplete="name" required placeholder="z. B. Sam und Alex" />
+        <input id="wl-namen" className={s.eingabe} value={namen} onChange={e => setNamen(e.target.value)} maxLength={120} autoComplete="name" required placeholder="z. B. Sam und Robin" />
       </div>
       <div className={s.feld}>
         <label htmlFor="wl-mail">E-Mail-Adresse</label>

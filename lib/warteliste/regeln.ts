@@ -20,7 +20,7 @@ export const NICHT_ANGENOMMEN = 'Die Anfrage konnte nicht angenommen werden. Bit
 
 export interface WartelisteEintrag {
   id: string;
-  /** Name bzw. Namen, wie eingegeben („Sam und Alex“). */
+  /** Name bzw. Namen, wie eingegeben („Sam und Robin“). */
   namen: string;
   /** Kleingeschrieben — der Schlüssel gegen Doppelte. */
   email: string;
