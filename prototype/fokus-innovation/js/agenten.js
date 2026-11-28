@@ -94,7 +94,8 @@
   }
 
   function naechstes() {
-    wahl((bsp + 1) % reihen.length, true);
+    // Stehen die Stationen untereinander (Handy), sind die Beispiele verschieden hoch: Dort läuft dasselbe Beispiel erneut, damit der Inhalt darunter nicht springt. Gewechselt wird über die drei Knöpfe.
+    wahl(wurzel.clientWidth <= 600 ? bsp : (bsp + 1) % reihen.length, true);
   }
 
   const start = () => {
