@@ -106,13 +106,13 @@ const INN_SOCKEL = [1.42, 1.78, 8.5, 8.88];                // [x0, x1, z0, z1] d
 const STAGE = { x0: -4.6, x1: 4.6, y: 0.5, z0: 6.4, z1: 11, zc: 8.6 }, TRUSS = { x: 4.9, z: 10.2, h: 5.4 };
 const DT = [[-3.5, 1.9], [-4.3, 5.5]];                     // die zwei Thementische auf dem Dach
 const AKZ = { studios: '#FF5A1F', revenue: '#7DB7FF', lav: '#A78BFA' }; // Akzent je Etage; der Kern des Kunden bleibt violett
-/* Die fünf Halte des Hauses, von unten nach oben: Empfang, drei Etagen (MAKE Studios, MAKE Revenue, MAKE Innovation), das Dach. Etagenzahl und Name stehen in raeume.json bzw. szenen.json;
+/* Die fünf Halte des Hauses, von unten nach oben: Empfang (nur Durchfahrt), drei Etagen (seit 28.11. abends: MAKE Innovation, MAKE Studios, MAKE Revenue), das Dach. Etagenzahl und Name stehen in raeume.json bzw. szenen.json;
    n ist hier nur die Höhe im Turm (40 Stockwerke; die Geschosse dazwischen sind Geschosse ohne Halt). key wählt die Zeichnung des Raums. zu = die Tür ist zu (kein Raum zum Hineingehen; seit 28.11. gibt es keinen solchen Halt mehr). */
 const FLOORS = [
   { n: 0, id: 'eg', key: 'strasse', base: GROUND, y1: 6.9, eye: 2.7, z1: 10, solid: true, innen: true },
-  { n: 10, id: 'e1', key: 'studios', akz: AKZ.studios, innen: true, base: baseOf(10), y1: 3.6, eye: 1.6, solid: true, dark: true, glas: true },
-  { n: 20, id: 'e2', key: 'revenue', akz: AKZ.revenue, innen: true, base: baseOf(20), y1: 3.6, eye: 1.6 },
-  { n: 30, id: 'e3', key: 'innovation', innen: true, base: baseOf(30), y1: 3.6, eye: 1.6 },
+  { n: 10, id: 'e1', key: 'innovation', innen: true, base: baseOf(10), y1: 3.6, eye: 1.6 },
+  { n: 20, id: 'e2', key: 'studios', akz: AKZ.studios, innen: true, base: baseOf(20), y1: 3.6, eye: 1.6, solid: true, dark: true, glas: true },
+  { n: 30, id: 'e3', key: 'revenue', akz: AKZ.revenue, innen: true, base: baseOf(30), y1: 3.6, eye: 1.6 },
   { n: 40, id: 'dach', key: 'dach', roof: true, base: 0, y1: 6, eye: 3.0 },
 ];
 
@@ -124,7 +124,7 @@ let sceneDirty = true;
    Abstand (breiteN am Handy), z0 = Zone, wenn eine Szene keine nennt. Die Tür, durch die jemand den Raum verlässt, steht in raeume.json › plan.tuer. */
 const MARKE = {
   strasse: { i: 0, rgb: WARM, tief: '120,100,80', licht: 0.001, breite: 7.4, breiteN: 6.6, zx: [1.3, 1.45], z0: 1, kern: [[PED.x, PED.h, PED.z], [PED.x, PED.h, PED.z]], kernG: 0.72 },
-  studios: { i: 1, rgb: '255,90,31', tief: '255,116,54', licht: 0.1, schein: 0.03, breite: 7.5, breiteN: 6.6, zx: [0.3], z0: 0, kern: [[STOOL.x, STOOL.h, STOOL.z]], kernG: 0.76 },
+  studios: { i: 1, rgb: '255,90,31', tief: '255,116,54', licht: 0.1, schein: 0.03, breite: 8.4, breiteN: 6.6, zx: [0.3], z0: 0, kern: [[STOOL.x, STOOL.h, STOOL.z]], kernG: 0.76 },
   revenue: { i: 2, rgb: '125,183,255', tief: '23,70,158', breite: 7.9, breiteN: 7.0, zx: [0.05], z0: 0, kern: [[0.45, 1.0, 8.6]], kernG: 0.8 },
   innovation: { i: 3, rgb: '167,139,250', tief: '95,75,182', licht: 0.3, breite: 7.9, breiteN: 7.8, zx: [0.05], z0: 0, kern: [[INN_SOCKEL[0] / 2 + INN_SOCKEL[1] / 2, 1.0, INN_SOCKEL[2] / 2 + INN_SOCKEL[3] / 2]], kernG: 0.62 },
   dach: { i: 4, rgb: '167,139,250', tief: '95,75,182', licht: 0.3, aussen: true, zx: [-0.6, -0.6], z0: 0, zz: [-8.9, -8.6], kern: [[0, 0, 0]] },
@@ -556,7 +556,8 @@ let FZ = 1, DX = 0, DY = 0; // vor dem Haus: näher heran und seitlich bzw. in d
 const SCHWELLE = 0.3, DRIN = 1.5, TRITT_ANTEIL = 0.22;
 let TRITT = 1;
 /* Die freie Fläche neben der Tafel: breit rechts von ihr (haus.css: Tafel 42 %, schmal 50 %), am Handy das Bild über dem Blatt */
-const freiFlaeche = () => (wide.matches && !S.narrow ? [innerWidth <= 1100 ? 0.5 : 0.42, 1] : [0, 1]);
+const KARTE_LINKS = 0.3; // Anteil der Bühnenbreite, den die kleine Karte unten links belegt: Die Mitte des Raums liegt rechts davon, damit die Karte keinen Menschen und kein Schild verdeckt
+const freiFlaeche = () => (wide.matches && !S.narrow ? [KARTE_LINKS, 1] : [0, 1]); // seit 28.11. abends (Haus leicht): der Raum füllt das Bild, die Karte liegt unten links darüber
 const dachK = (p) => { const [a, b] = floorRange(DACH_HALT), q = (p - a) / (b - a); return q <= 0 || q > 1 ? 0 : smooth((q - 0.48) / 0.17) * (1 - smooth((q - 0.9) / 0.085)); };
 /* Am Handy liegt die Bildmitte des Raums in der freien Fläche zwischen Kopf und Blatt (gemessen, nicht geschätzt: mitteMessen); ist eine Karte offen, in der Fläche über der Karte.
    Vor dem ersten Messen und im Empfang gilt der Wert der Szene (szenen.json › bild.cyn). */
@@ -1546,7 +1547,7 @@ function imBild(k) { // der Kasten im Raum als Rechteck im Bild
 }
 function vornMalen(key, t, ruht = false) {
   const list = DINGE.slice(); menschenDinge(key, t, list);
-  if (KERN && KERN.im === key) list.push({ z: KERN.z, k: [KERN.x - 0.45, KERN.x + 0.45, KERN.y - oy - 0.45, KERN.y - oy + 0.45, KERN.z - 0.3, KERN.z + 0.3], fn: () => { const b = oy, kl = TON.kl; TON.kl = null; drawCore(KERN); KERN.fertig = true; oy = b; TON.kl = kl; } }); // der Kern steht im Raum und wird nach seiner Tiefe einsortiert
+  if (KERN && KERN.im === key) list.push({ z: KERN.z, k: kernKasten(key), fn: (tt) => { const b = oy, kl = TON.kl; TON.kl = null; kernFaeden(key, tt); drawCore(KERN); KERN.fertig = true; kernHot(key); oy = b; TON.kl = kl; } }); // der Kern steht im Raum und wird nach seiner Tiefe einsortiert
   list.sort((a, b) => b.z - a.z);
   tonAn('ding');
   if (!ruht) { for (const it of list) it.fn(t); tonAus(); return; }
@@ -1572,7 +1573,36 @@ function vornMalen(key, t, ruht = false) {
     }
   } finally { RUHT = FEIN = NACHZUG = false; tonAus(); }
 }
-let KERN = null;
+let KERN = null, KERN_HOT = null;
+/* Das Second Brain: die leuchtende Kugel im Raum. Ein feiner, ruhiger Lichtfaden verbindet jeden Agenten des Raums mit ihr (die Agenten hängen am Wissen); alle paar Sekunden wandert ein kleiner Lichtpunkt
+   vom Agenten zur Kugel (im Takt, in dem die Agenten arbeiten). Dazu bekommt die Kugel ein Schild und eine Tippfläche (die Leistung mit kernSchild in raeume.json, heute „Second Brain“). Gezeichnet wird alles mit dem Kern selbst,
+   also nur, solange er im Raum steht; Kosten: eine Kurve je Agent und ein Punkt. */
+const kernAgenten = (key) => { const Q = key === 'innovation' ? INN : key === 'studios' ? STUDIO : key === 'revenue' ? REV : null; return Q && Q.wesen ? Q.wesen.map((W) => [W.orte[0][0], W.orte[0][1] - 0.25, W.z]) : []; };
+function kernKasten(key) { // der Kasten im Raum, in dem der Kern samt Fäden zeichnet
+  const A = kernAgenten(key), cy = KERN.y - oy; let x0 = KERN.x - 0.45, x1 = KERN.x + 0.45, y0 = cy - 0.45, y1 = cy + 0.45, z0 = KERN.z - 0.3, z1 = KERN.z + 0.3;
+  for (const a of A) { x0 = Math.min(x0, a[0] - 0.1); x1 = Math.max(x1, a[0] + 0.1); y0 = Math.min(y0, a[1] - 0.1); y1 = Math.max(y1, a[1] + 0.1); z0 = Math.min(z0, a[2] - 0.1); z1 = Math.max(z1, a[2] + 0.1); }
+  return [x0, x1, y0, y1, z0, z1];
+}
+function kernFaeden(key, tt) {
+  const A = kernAgenten(key), MK = MARKE[key]; if (!A.length || !MK || KERN.z - cam.z < 1) return;
+  const c = P(KERN.x, KERN.y - oy, KERN.z), w = Math.max(1, S.css * 1.1);
+  ctx.save(); ctx.lineWidth = w; ctx.lineCap = 'round';
+  A.forEach((a, i) => {
+    const q = P(a[0], a[1], a[2]), mx = (q[0] + c[0]) / 2, my = (q[1] + c[1]) / 2 + 0.1 * Math.hypot(c[0] - q[0], c[1] - q[1]);
+    ctx.strokeStyle = `rgba(${MK.rgb},.3)`; ctx.beginPath(); ctx.moveTo(q[0], q[1]); ctx.quadraticCurveTo(mx, my, c[0], c[1]); ctx.stroke();
+    if (!tt || reduce || STATISCH || STUFE) return;
+    const ph = ((tt + i * 1700) % WESEN_T) / 1600; if (ph >= 1) return; const u = AGENT.sanft(ph), v = 1 - u, px = v * v * q[0] + 2 * v * u * mx + u * u * c[0], py = v * v * q[1] + 2 * v * u * my + u * u * c[1], al = Math.sin(ph * Math.PI);
+    ctx.fillStyle = `rgba(${LAVH},${(0.85 * al).toFixed(2)})`; ctx.beginPath(); ctx.arc(px, py, 2.1 * S.css, 0, TAU); ctx.fill();
+  });
+  ctx.restore();
+}
+function kernHot(key) { // nach dem Zeichnen (oy = 0, absolute Höhe): das Schild über der Kugel und die Tippfläche
+  const st = RAUM[key], l = st && st.L.find((x) => x.kern); if (!l) return;
+  const dz = KERN.z - cam.z; if (dz < 0.8) return;
+  const k = S.f / dz, q = P(KERN.x, KERN.y, KERN.z), R = (0.25 + 0.13 * clamp01(KERN.level)) * k * (KERN.g || 1), c = S.css;
+  KERN_HOT = { l, sx: q[0] * c, sy: (q[1] - R) * c - 6, stiel: 0 };
+  HOT.push({ l, neben: true, x0: (q[0] - R) * c, y0: (q[1] - R) * c, x1: (q[0] + R) * c, y1: (q[1] + R) * c, sx: q[0] * c, sy: (q[1] - R) * c, stiel: 0 });
+}
 
 /* ═══════════════ BAUSTEINE FÜR AUSGEARBEITETE RÄUME (Material, Licht, Schatten) ═══════════════
    Jeder Baustein zeichnet eine einfache Fassung (sie gilt, solange die Kamera fährt, und kostet je Bild) und, wenn FEIN gilt, die Ausarbeitung dazu (nur auf die ruhende Fläche).
@@ -3199,7 +3229,7 @@ function ruheBau() {
 }
 function drawScene(v, t) {
   const p = v.pz; // Stelle für Kern und Licht (bei einem Flug weicht sie von der Stelle der Kamera ab)
-  kamera(v); if (NAH) S.f *= 1 + NAH; raumBlick(); HOT.length = 0; WESEN_HOT.length = 0; WESEN_SCHILD.studios.length = WESEN_SCHILD.revenue.length = 0; WESEN_HOT.blick = [Math.max(-1, Math.min(1, UM.x.v)), Math.max(-1, Math.min(1, -UM.y.v))]; oy = 0; spots = span(p, SPOTS); marks = span(p, [THREAD[0] + 0.018, THREAD[1]]) * (1 - span(p, FADEN_OUT)); beacon = span(p, THREAD) * (1 - 0.55 * span(p, [FADEN_OUT[0], SPOTS[1]]));
+  kamera(v); if (NAH) S.f *= 1 + NAH; raumBlick(); HOT.length = 0; KERN_HOT = null; WESEN_HOT.length = 0; WESEN_SCHILD.studios.length = WESEN_SCHILD.revenue.length = 0; WESEN_HOT.blick = [Math.max(-1, Math.min(1, UM.x.v)), Math.max(-1, Math.min(1, -UM.y.v))]; oy = 0; spots = span(p, SPOTS); marks = span(p, [THREAD[0] + 0.018, THREAD[1]]) * (1 - span(p, FADEN_OUT)); beacon = span(p, THREAD) * (1 - 0.55 * span(p, [FADEN_OUT[0], SPOTS[1]]));
   TZ = TZ_FEST != null ? TZ_FEST : mischZ(v.tz ?? 1, 1, DAEMM); DAEMM_WARTET = false;
   { const o0 = S.narrow ? 0.6 : 0.3, o = Math.round((o0 + (1 - o0) * tagWerte().nacht) * 50) / 50; if (o !== SHADE_O && SHADE) { SHADE_O = o; SHADE.style.opacity = String(o); } } // der dunkle Rand über der Zeichnung (haus.css › .seq-shade) gehört zur Nacht
   ctx = tonHaken(ctxBild); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; TON.kl = null;
@@ -3536,7 +3566,8 @@ const sceneDirty0 = () => { sceneDirty = true; };
 const keyVon = (z) => { const i = Math.floor((z.p - TOUR_START) / FLOOR_LEN), key = i >= 0 && i < HALTS ? FLOORS[i].key : null; return key && MARKE[key] ? key : null; };
 function ansicht(s) {
   if (STILL) return { p: STILL.p, pz: STILL.p, blende: null, tz: tzVonP(STILL.p) };
-  const k = Math.min(N - 2, Math.max(0, Math.floor(s))), t = clamp01(s - k), A = SZ[k], B = SZ[k + 1];
+  const k = Math.min(N - 2, Math.max(0, Math.floor(s))); let t = clamp01(s - k), A = SZ[k], B = SZ[k + 1];
+  if (A.via && A.via.length) { const w = [A, ...A.via, B], u = t * (w.length - 1), j = Math.min(w.length - 2, Math.floor(u)); A = w[j]; B = w[j + 1]; t = u - j; } // Zwischenstationen ohne Halt und ohne Tafel (die Straße, der Empfang): die Fahrt läuft nacheinander durch sie
   const pa = t > 0 ? A.pab ?? A.p : A.p; // pab = die Stelle, von der aus es weitergeht (vor der geschlossenen Tür: das Ende der Etage; das Bild ist dort dasselbe, so entfällt die tote Strecke)
   const v = { p: lerp(pa, B.p, t), pz: lerp(t > 0 && A.pab != null ? A.pab : A.pz ?? A.p, B.pz ?? B.p, t), blende: null, tz: lerp(A.tz ?? 1, B.tz ?? 1, t) };
   if (B.ue === 'blende') v.blende = { pa: A.kam || A.p, pb: B.kam || B.p, t: easeInOutSine(t) }; // die Kamera fliegt, statt dass der Aufzug fährt
@@ -3566,7 +3597,7 @@ function zeigeSzene(a) {
     if (STATISCH) return; // bei „weniger Bewegung“ stehen alle Szenen untereinander und sind alle bedienbar
     el.inert = i !== a; if (i === a) el.removeAttribute('aria-hidden'); else el.setAttribute('aria-hidden', 'true'); // nur die Szene im Bild ist bedienbar und vorlesbar
   });
-  etagenNav.classList.toggle('an', ['empfang', 'raum', 'tuer'].includes(SZ[a].art));
+  etagenNav.classList.toggle('an', ['eingang', 'empfang', 'raum', 'tuer'].includes(SZ[a].art));
   etagenLinks.forEach((l) => { const jetzt = l.dataset.szenen === SZ[a].id; l.classList.toggle('jetzt', jetzt); if (jetzt) l.setAttribute('aria-current', 'step'); else l.removeAttribute('aria-current'); });
   for (const key in RAUM) RAUM[key].grenze = null; // die Schilder messen ihre Fläche neu
 }
@@ -3736,7 +3767,7 @@ const wasText = (wahl, kurz) => (wahl.length ? wahl.map(([l, v]) => `${l.name}${
 const RAUM_NACH_ID = {};
 for (const key in RAUM) {
   const st = RAUM[key], el = $('#szene-' + st.def.szene); RAUM_NACH_ID[st.def.id] = st; st.el = el; st.nr = SZ.findIndex((s) => s.id === st.def.szene);
-  st.rt = $('.rt', el); st.rp = $('.rp', el); st.blatt = $('.rblatt', el); st.alle = $('.raum-alle', el); st.summe = $('[data-summe]', st.rp); st.offen = null;
+  st.rt = $('.rt', el); st.rp = null; st.blatt = $('.rblatt', el); st.alle = null; st.summe = null; st.offen = null; // seit 28.11. abends: keine Paket-Leiste, keine Summe, kein „Alle wieder im Raum“
   for (const l of st.L) {
     const z = $(`.rl-z[data-l="${l.id}"]`, el), k = $(`.rk[data-l="${l.id}"]`, el), sch = $(`.schild[data-l="${l.id}"]`, el);
     l.dom = { z, an: $('.rl-an', z), vr: $('[data-var]', z), stand: $('[data-stand]', z), k, wahl: $$('.rk-wahl button', k), bl: $$('.rk-v', k), schalter: $('.rk-schalter', k), schalterText: $('[data-schalter]', k), sch, wesen: $$(`.schild-wesen[data-l="${l.id}"]`, el) };
@@ -3747,12 +3778,10 @@ const finaleEl = $('[data-auswahl]');
 function raumZeigen(st) {
   for (const l of st.L) {
     const v = l.V[l.v], d = l.dom;
-    d.an.setAttribute('aria-pressed', String(l.drin)); d.vr.textContent = v.n; d.stand.textContent = l.drin ? 'in deiner Auswahl' : 'nicht in deiner Auswahl';
+    d.vr.textContent = v.n;
     d.wahl.forEach((b, i) => b.setAttribute('aria-pressed', String(i === l.v))); d.bl.forEach((b, i) => { b.hidden = i !== l.v; });
-    d.schalter.setAttribute('aria-pressed', String(l.drin)); d.schalterText.textContent = l.drin ? 'In meiner Auswahl' : 'Nicht in meiner Auswahl';
     d.sch.classList.toggle('leer', !l.drin); d.sch._w = 0; for (const w of d.wesen) w.classList.toggle('leer', !l.drin);
   }
-  st.summe.textContent = wasText(wahlVon(st), true);
   if (st.alle) { const leer = st.L.every((l) => l.drin); if (st.alle.hidden !== leer) { if (leer && document.activeElement === st.alle) { const z = st.L[0].dom.an; if (z) z.focus({ preventScroll: true }); } st.alle.hidden = leer; } alleSetzen(st); } // wer wiederkommt und leere Plätze sieht, holt mit einem Knopf alle zurück
 }
 function alleSetzen(st) { // der Knopf steht unten links in der freien Fläche des Raums (über der Paket-Leiste bzw. über dem Blatt)
@@ -3763,17 +3792,9 @@ function finaleZeigen() {
   if (!finaleEl) return; // je Raum: was gewählt ist, in Worten (keine Summen, keine Preise)
   for (const id in RAUM_NACH_ID) { const st = RAUM_NACH_ID[id], wahl = wahlVon(st), li = $(`[data-raum="${id}"]`, finaleEl); if (!li) continue; $('[data-was]', li).textContent = wasText(wahl); }
 }
-function auswahlMerken() {
-  const o = {};
-  for (const id in RAUM_NACH_ID) { const st = RAUM_NACH_ID[id], aus = st.L.filter((l) => !l.drin).map((l) => l.id), v = {}; for (const l of st.L) if (l.v > 0) v[l.id] = l.V[l.v].k; if (aus.length || Object.keys(v).length) o[id] = { aus, v }; }
-  try { if (Object.keys(o).length) localStorage.setItem('make-auswahl', JSON.stringify(o)); else localStorage.removeItem('make-auswahl'); } catch (_) { /* ohne localStorage gilt die Auswahl nur für diesen Besuch */ }
-}
-(() => { // gemerkte Auswahl holen: unbekannte Kennungen (geänderte Daten) fallen still weg
-  let o = null; try { o = JSON.parse(localStorage.getItem('make-auswahl') || 'null'); } catch (_) { o = null; }
-  if (o && typeof o === 'object') for (const id in RAUM_NACH_ID) {
-    const e = o[id], st = RAUM_NACH_ID[id]; if (!e || typeof e !== 'object') continue;
-    for (const l of st.L) { if (Array.isArray(e.aus) && e.aus.includes(l.id)) { l.drin = false; l.u = 1; } const k = e.v && e.v[l.id], i = l.V.findIndex((x) => x.k === k); if (i > 0) l.v = i; }
-  }
+function auswahlMerken() { /* seit 28.11. abends (Haus leicht) gibt es keine gemerkte Auswahl mehr */ }
+(() => { // eine früher gemerkte Auswahl (make-auswahl) wird nicht mehr gelesen und weggeräumt: Alle Menschen und Agenten sind immer im Raum
+  try { localStorage.removeItem('make-auswahl'); } catch (_) { /* ohne localStorage nichts zu tun */ }
   for (const id in RAUM_NACH_ID) raumZeigen(RAUM_NACH_ID[id]);
   finaleZeigen();
 })();
@@ -3800,7 +3821,7 @@ function karteZu(fokusZurueck = true) {
 }
 function karteAuf(st, l, oeffner) {
   if (st.offen === l) return; if (FOK.st && FOK.st.offen) karteZu(false);
-  st.offen = l; st.oeffner = oeffner && oeffner.matches('.rl-mehr, .rl-an') ? oeffner : l.dom.z.querySelector('.rl-mehr');
+  st.offen = l; st.oeffner = oeffner && oeffner.matches('.rl-an') ? oeffner : l.dom.an;
   l.dom.k.hidden = false; l.dom.sch.classList.add('hebt'); st.el.classList.add('karte-offen'); if (!STATISCH) { st.rt.inert = true; if (schmal.matches) st.blatt.inert = true; } // die Karte liegt über der Tafel: Die Liste darunter ist so lange nicht bedienbar
   FOK.st = st; FOK.l = l; FOK.k.set(1); sceneDirty = true; grenzenMessen(st); mitteMessen();
   if (!STATISCH) l.dom.k.querySelector('.rk-zurueck').focus({ preventScroll: true });
@@ -3867,8 +3888,8 @@ function mitteMessen() { // je Raum: die Mitte der freien Fläche über dem Blat
     const m = MITTE[key] || (MITTE[key] = { blatt: 0.27, karte: null }), b = anteil(st.blatt); if (b != null) m.blatt = b; if (st.offen) { const kk = anteil(st.offen.dom.k); if (kk != null) m.karte = kk; } }
 }
 function grenzenMessen(st) { // wo die Schilder stehen dürfen: rechts von der Tafel, über der Paket-Leiste bzw. über dem Blatt (nur bei Wechsel der Szene, Größe oder Karte gemessen)
-  const r = stageEl.getBoundingClientRect(), eng = schmal.matches, unten = st.offen && eng ? st.offen.dom.k : eng ? st.blatt : st.rp, u = unten.getBoundingClientRect();
-  st.grenze = { links: eng ? 58 : st.rt.getBoundingClientRect().right - r.left + 6, rechts: r.width - 4, oben: (kopf ? kopf.offsetHeight : 0) + (eng ? 52 : 8), unten: u.top - r.top - 4 };
+  const r = stageEl.getBoundingClientRect(), eng = schmal.matches, unten = st.offen && eng ? st.offen.dom.k : st.blatt, u = unten.getBoundingClientRect(), kt = st.rt.getBoundingClientRect(); // wide: Die Schilder dürfen im ganzen Bild stehen, nur nicht auf der kleinen Karte unten links (kart)
+  st.grenze = { links: eng ? 58 : 8, rechts: r.width - 4, oben: (kopf ? kopf.offsetHeight : 0) + (eng ? 52 : 8), unten: eng ? u.top - r.top - 4 : r.height - 6, kart: eng ? null : { r: kt.right - r.left + 8, o: kt.top - r.top - 6 } };
   alleSetzen(st);
 }
 function schilderSetzen() {
@@ -3880,7 +3901,7 @@ function schilderSetzen() {
   if (sicht <= 0) { for (const l of st.L) if (l.dom.sch._o !== '0') { l.dom.sch._o = '0'; l.dom.sch.style.opacity = '0'; l.dom.sch.classList.remove('da'); } wesenAus(st); return; } // noch auf dem Weg in den Raum: keine Schilder, nichts messen
   if (!st.grenze) grenzenMessen(st);
   const G = st.grenze;
-  const liste = HOT.filter((h) => h.l.dom && !h.neben && st.L.includes(h.l)).sort((a, b) => b.sy - a.sy);
+  const liste = HOT.filter((h) => h.l.dom && !h.neben && st.L.includes(h.l)).map((h) => (h.l.kern && KERN_HOT && KERN_HOT.l === h.l ? { ...h, sx: KERN_HOT.sx, sy: KERN_HOT.sy, stiel: 0 } : h)).sort((a, b) => b.sy - a.sy); // das Schild des Second Brain steht über der leuchtenden Kugel
   const gesehen = new Set();
   for (const h of liste) {
     const el = h.l.dom.sch; gesehen.add(h.l);
@@ -3890,7 +3911,7 @@ function schilderSetzen() {
     if (y - hh < G.oben) y = G.oben + hh;
     for (const dy of [0, -1, -2, 1, 2, -3, 3]) { const yy = y + dy * (hh + 4); if (yy - hh >= G.oben && frei(yy)) { y = yy; n = 9; break; } } // weicht aus: erst nach oben, sonst nach unten
     fest.push({ x, y, w });
-    const aus = sicht < 0.03 || Math.abs(x - h.sx) > w * 0.9 || y > G.unten, tr = `translate3d(${Math.round(x - w / 2)}px,${Math.round(y - hh)}px,0)`, op = aus ? '0' : sicht.toFixed(2);
+    const aus = sicht < 0.03 || Math.abs(x - h.sx) > w * 0.9 || y > G.unten || (G.kart && x - w / 2 < G.kart.r && y > G.kart.o), tr = `translate3d(${Math.round(x - w / 2)}px,${Math.round(y - hh)}px,0)`, op = aus ? '0' : sicht.toFixed(2);
     if (el._t !== tr) { el._t = tr; el.style.transform = tr; }
     { const stiel = Math.round(Math.max(0, h.stiel || 0) + (y - h.sy)); if (el._s !== stiel) { el._s = stiel; if (stiel > 2) el.style.setProperty('--stiel', `${stiel + 11}px`); else el.style.removeProperty('--stiel'); } } // der Stiel reicht vom Schild bis zum Kopf
     if (el._o !== op) { el._o = op; el.style.opacity = op; el.classList.toggle('da', !aus); }
@@ -3899,7 +3920,7 @@ function schilderSetzen() {
   // die Namensschilder der Wesen (Beispiel-Agenten): stehen mittig über ihrer Tafel; fort, wenn die Leistung nicht gewählt ist oder der Platz im Bild nicht frei liegt
   for (const l of st.L) l.dom.wesen.forEach((el, i) => {
     const h = (WESEN_SCHILD[st.key] || [])[i]; if (!el._w) { el._w = el.offsetWidth; el._h = el.offsetHeight; }
-    const zeig = !!h && l.drin && sicht > 0.03 && h.sx - el._w / 2 >= G.links && h.sx + el._w / 2 <= G.rechts && h.sy - el._h >= G.oben && h.sy <= G.unten, op = zeig ? sicht.toFixed(2) : '0';
+    const zeig = !!h && l.drin && sicht > 0.03 && h.sx - el._w / 2 >= G.links && h.sx + el._w / 2 <= G.rechts && h.sy - el._h >= G.oben && h.sy <= G.unten && !(G.kart && h.sx - el._w / 2 < G.kart.r && h.sy > G.kart.o), op = zeig ? sicht.toFixed(2) : '0';
     if (zeig) { const tr = `translate3d(${Math.round(h.sx - el._w / 2)}px,${Math.round(h.sy - el._h)}px,0)`; if (el._t !== tr) { el._t = tr; el.style.transform = tr; } }
     if (el._o !== op) { el._o = op; el.style.opacity = op; }
   });
@@ -4080,7 +4101,7 @@ const withTimeout = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(r,
   await withTimeout(Promise.all(['400 20px', '500 40px', '600 20px'].map((f) => document.fonts.load(`${f} "Schibsted Grotesk"`))).catch(() => {}), 4000);
   buildTextures(); sceneDirty = true;
   // Sprung an eine Szene: ?szene=7, ?szene=e2 oder ?etage=eg|tresen|1|2|3|4|5|dach (Adresse) bzw. #szene-e2
-  const ETAGE = { eg: 'eg', tresen: 'eg', empfang: 'eg', 1: 'e1', 2: 'e2', 3: 'e3', 4: 'e1', 5: 'dach', dach: 'dach' }; // 4 und 5 sind alte Adressen (PR gehört jetzt zu MAKE Studios, die Etage 5 gibt es nicht mehr)
+  const ETAGE = { eg: 'e1', tresen: 'e1', empfang: 'e1', 1: 'e1', 2: 'e2', 3: 'e3', 4: 'e2', 5: 'dach', dach: 'dach' }; // eg, tresen, empfang: der Empfang ist seit 28.11. abends nur noch eine Durchfahrt (führt zur ersten Etage) · 4 und 5 sind alte Adressen (PR gehört zu MAKE Studios, die Etage 5 gibt es nicht mehr)
   const zumNl = location.hash === '#newsletter' || root.dataset.sprung === 'newsletter'; // haus-frueh.js nimmt die Sprungmarke aus der Adresse und merkt sie am Dokument (der Browser soll nicht selbst dorthin rollen)
   const nlSz = nl && nl.closest('.sz'), nlZiel = nlSz && nlSz.id.startsWith('szene-') ? nlSz.id.slice(6) : '', nlKlappe = nl && nl.closest('details'); // die Szene, in deren Tafel das Newsletter-Formular steht (#newsletter): Dorthin führt der Sprung, das Formular klappt auf
   const ziel = QUERY.get('szene') || ETAGE[(QUERY.get('etage') || '').toLowerCase()] || (location.hash.startsWith('#szene-') ? location.hash.slice(7) : zumNl ? nlZiel : '');
@@ -4109,6 +4130,27 @@ const withTimeout = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(r,
     const bg = begEl.getContext('2d'), platz = (s) => (wide.matches ? s.beg : s.begn) || null, sanft = AGENT.sanft;
     let lageAlt = 0, hoch = 1, px = null, py = 0, pk = 0, pa = 0, fw = 0, sx = 0, sy = 0, seite = -1, t0 = 0, wink0 = 0, da = false, mx = null, my = 0, sigAlt = '', trAlt = '', opAlt = '', werAlt = null, platzAlt = null;
     addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { mx = e.clientX; my = e.clientY; } else mx = null; }, { passive: true });
+    /* Die Sprechblase (28.11. abends): Kommt die Fahrt an einem Halt an, sagt der Begleiter den Satz der Szene (szenen.json › bild.sagt), rund fünf Sekunden, dann verblasst er. Ein Element neben der Fläche des
+       Begleiters (#begleiterBlase), bewegt nur über transform und opacity. Bei offener Karte und beim Wegfahren keine Blase; am Handy nur, wenn sie neben ihm Platz hat. */
+    const blaseEl = $('#begleiterBlase'), BLASE = { DAUER: 5000, EIN: 350, AUS: 800, NACH: 450 };
+    let sagtI = -1, sagtT = 0, blaseW = 0, blaseH = 0, blaseO = '0', blaseTr = '';
+    const blase = (now, o, i, karte, W, H, a, b, f) => {
+      if (!blaseEl) return;
+      const sagt = SZ[i].sagt, steht = !karte && o.t === 0 && !!sagt && da && fw < 0.12 && pa > 0.5;
+      if (o.t > 0.12 || (karte && o.t > 0)) sagtI = -1;
+      if (steht && sagtI !== i) { sagtI = i; sagtT = now + BLASE.NACH; blaseEl.textContent = sagt; blaseW = blaseH = 0; }
+      let op = 0; const alter = now - sagtT;
+      if (sagtI === i && !karte && o.t === 0 && alter > 0 && alter < BLASE.DAUER) op = Math.min(1, alter / BLASE.EIN) * (1 - clamp01((alter - (BLASE.DAUER - BLASE.AUS)) / BLASE.AUS));
+      if (op > 0 && !blaseW) { blaseW = blaseEl.offsetWidth; blaseH = blaseEl.offsetHeight; }
+      let tr = blaseTr;
+      if (op > 0 && blaseW) {
+        const x0 = px - blaseW / 2, x = Math.max(8, Math.min(W - blaseW - 8, x0)), y = py - pk * 0.36 - blaseH - 8; // über dem Kopf des Begleiters
+        if (y < (kopf ? kopf.offsetHeight : 0) + 8 || (!wide.matches && Math.abs(x - x0) > 24)) op = 0; // am Handy nur, wenn Platz ist
+        tr = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
+      }
+      const os = op <= 0.01 ? '0' : op >= 0.99 ? '1' : op.toFixed(2);
+      if (tr !== blaseTr) { blaseTr = tr; blaseEl.style.transform = tr; } if (os !== blaseO) { blaseO = os; blaseEl.style.opacity = os; }
+    };
     readers.push((now, dt) => {
       if (root.dataset.bereit !== '1' || !MESS.n) return; if (!t0) t0 = now; // erst, wenn das erste Bild der Szene steht: Er schwebt nie vor einer leeren Fläche
       const o = ortVon(scrollY), i = o.i, f = clamp01(o.lage - i), W = S.w * S.css, H = S.h * S.css;
@@ -4116,7 +4158,7 @@ const withTimeout = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(r,
       const A = rand || platz(SZ[i]), B = rand || platz(SZ[Math.min(N - 1, i + 1)]), inFahrt = !(o.kreis > 0.04 || scrollY < spurTop() - 4), wer = inFahrt ? 'haus' : '';
       if (wer !== werAlt) { werAlt = wer; if (wer) root.dataset.begleiter = wer; else delete root.dataset.begleiter; } // solange die Fahrt läuft, bleibt der Begleiter der Seiten (js/begleiter.js) weg; danach übernimmt er
       const zu = !A && !B ? 0 : (karte && !rand) || !inFahrt ? 0 : A && B ? 1 : A ? 1 - sanft(f * 2.5) : sanft(f * 2.5 - 1.5);
-      if (zu <= 0 && pa <= 0.01) { if (opAlt !== '0') { opAlt = '0'; begEl.style.opacity = '0'; } px = null; return; }
+      if (zu <= 0 && pa <= 0.01) { if (opAlt !== '0') { opAlt = '0'; begEl.style.opacity = '0'; } px = null; blase(now, o, i, true, W, H); return; }
       const a = A || B || platzAlt, b = B || A || platzAlt; if (!a) return; platzAlt = a; // blendet er aus, ohne dass es hier einen Platz gibt (Fenster wurde schmal), bleibt er am letzten Platz stehen
       const e = sanft((now - t0 - BEG.HEREIN_AB) / BEG.HEREIN), herein = i === 0 && e < 1;
       const zx = (lerp(a.x, b.x, f) + Math.sin(f * Math.PI) * 0.05) * W + (herein ? (1 - e) * 0.42 * W : 0), zy = (lerp(a.y, b.y, f) - Math.sin(f * Math.PI) * 0.1 - (herein ? Math.sin(e * Math.PI) * 0.1 : 0)) * H, zk = (lerp(a.gr, b.gr, f) * H) / 0.6;
@@ -4135,6 +4177,7 @@ const withTimeout = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(r,
       if (s !== sigAlt) { sigAlt = s; bg.clearRect(0, 0, begEl.width, begEl.height); AGENT.malen(bg, AGENT.MITTE[0] * BEG.K, AGENT.MITTE[1] * BEG.K, BEG.K, O); MESS.begleiter = (MESS.begleiter || 0) + 1; }
       const ma = pk / BEG.K, tr = `translate3d(${(px - AGENT.MITTE[0] * pk).toFixed(1)}px,${(py - AGENT.MITTE[1] * pk - (p.hub || 0) * pk).toFixed(1)}px,0) scale(${ma.toFixed(4)})`, op = pa < 0.01 ? '0' : pa > 0.99 ? '1' : pa.toFixed(2);
       if (tr !== trAlt) { trAlt = tr; begEl.style.transform = tr; } if (op !== opAlt) { opAlt = op; begEl.style.opacity = op; }
+      blase(now, o, i, karte, W, H);
     });
   }
 })();

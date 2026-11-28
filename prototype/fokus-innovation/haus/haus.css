@@ -11,14 +11,15 @@
    neu ist nur der kurze Halt vor der geschlossenen Tür (--halt-tuer). */
 .track {
   --halt-auftakt: 90vh;   --fahrt-auftakt: 90vh;    /* Eingang und Problem: vor dem Haus */
-  --halt-etage: 140vh;    --fahrt-etage: 110vh;     /* Empfang, die Räume, das Dach */
+  --halt-etage: 140vh;    --fahrt-etage: 110vh;     /* die Räume (Etagen) und das Dach */
+  --fahrt-start: 260vh;                             /* vom Start bis zur ersten Etage: durch die Straße und den Empfang, ohne Halt (haus.js › via); der Halt des Starts ist --halt-auftakt */
   --halt-tuer: 70vh;      --fahrt-tuer: 110vh;      /* Halt vor einer geschlossenen Tür (art tuer; im Haus zurzeit keiner): kurzer Halt, dann weiter */
   --halt-schluss: 120vh;                            /* Finale: sein Halt */
   --kreis: 60vh;                                    /* nach dem Halt des Finales: der Kreis wächst, dann beginnt die Kurz-Startseite */
 }
 /* Mit dem Finger (Handy, Tablet): eine Fensterhöhe je Szene, kein Halt. Dort rastet der Browser selbst Szene für Szene (ein Wisch, eine Szene). */
 @media (pointer: coarse) {
-  .track { --halt-auftakt: 0px; --fahrt-auftakt: 100vh; --halt-etage: 0px; --fahrt-etage: 100vh; --halt-tuer: 0px; --fahrt-tuer: 100vh; --halt-schluss: 0px; --kreis: 50vh; }
+  .track { --halt-auftakt: 0px; --fahrt-auftakt: 100vh; --halt-etage: 0px; --fahrt-etage: 100vh; --halt-tuer: 0px; --fahrt-tuer: 100vh; --halt-schluss: 0px; --kreis: 50vh; --fahrt-start: 220vh; }
 }
 
 /* ── Einheit des Hauses: 16px bei 1440 Breite, darunter und darüber läuft sie mit ── */
@@ -37,6 +38,7 @@
   --raw-leise: #62666B;          /* leise Beschriftung auf Papier */
   --raw-glas: #14161b;           /* Dock, Knopf-Glas */
   --raw-glas-hoch: #1d2027;      /* Glas beim Überfahren */
+  --raw-lavendel-hell: #C9B8FF;  /* Akzentzeile im Start, lesbar auf dem Himmel */
   --raw-lavendel: #A78BFA;       /* Akzent auf Nacht */
   --raw-kern: #8B5CF6;           /* der Kern im Zeichen, auf Nacht */
   --raw-zart: #EFEAFB;           /* getönte helle Fläche */
@@ -46,6 +48,7 @@
   --raw-papier: #F6F4F0;         /* heller Teil */
   --raw-karte: #FBFAF7;          /* Kachel auf Papier */
   --raw-tiefblau: #17469E;       /* MAKE Revenue auf Papier */
+  --raw-lav-text: #5B3FC4;       /* MAKE Innovation, kleine Schrift auf Papier */
   --raw-signal-text: #B03508;    /* MAKE Studios, kleine Schrift auf Papier */
   --raw-signal-zart: #FBE7DD;    /* getönte Fläche MAKE Studios */
   --raw-blau-zart: #E2E9F5;      /* getönte Fläche MAKE Revenue */
@@ -160,6 +163,7 @@ html[data-stufe="1"] .grain { display: none; } /* schwaches Gerät (Selbstschutz
 .snaps { padding-bottom: 100vh; pointer-events: none; }
 .snap { display: block; box-sizing: border-box; scroll-snap-align: start; scroll-snap-stop: always; }
 .snap-auftakt { height: calc(var(--halt-auftakt) + var(--fahrt-auftakt)); padding-top: var(--halt-auftakt); }
+.snap-start { height: calc(var(--halt-auftakt) + var(--fahrt-start)); padding-top: var(--halt-auftakt); }
 .snap-etage { height: calc(var(--halt-etage) + var(--fahrt-etage)); padding-top: var(--halt-etage); }
 .snap-tuer { height: calc(var(--halt-tuer) + var(--fahrt-tuer)); padding-top: var(--halt-tuer); }
 .snap-ende { height: calc(var(--halt-schluss) + var(--kreis)); padding-top: var(--halt-schluss); }
@@ -701,6 +705,127 @@ html:not(.js) .ueberspringen { position: static; margin: 5rem 2.5rem 0; }
   html:not(.statisch) .rp .alink.erst svg { display: none; } html:not(.statisch) .rp .alink.erst .t-caption { font-size: 11.5px; letter-spacing: .04em; white-space: nowrap; }
 }
 @media (max-width: 767.98px) and (max-height: 740px) { html:not(.statisch) .sz-raum .sz-unter { display: none; } }
+/* ═══════════════ HAUS LEICHT (28.11. abends): eine kleine helle Karte statt der dunklen Tafel ═══════════════
+   Ruhe und Klarheit: Das Bild des Raums nutzt die ganze Breite, darauf liegt unten links eine helle Karte (Etage · Marke, Überschrift, ein Satz, drei Stichworte, ein Link).
+   Die Stichworte sind die Leistungen und öffnen deren Karte. Alles Helle gilt nur mit Skript und ohne „weniger Bewegung“ (html.js:not(.statisch)); sonst bleiben die Szenen dunkel lesbar. */
+.sz-zusatz { font-size: 2.6rem; line-height: 1.05; letter-spacing: var(--tracking-title); font-weight: 500; color: var(--raw-lavendel-hell); text-shadow: 0 1px 2px rgb(5 6 9 / .55); }
+.sz-klein { font-size: max(13px, .875rem); line-height: 1.4; color: var(--fg-85); text-shadow: 0 1px 2px rgb(5 6 9 / .55); }
+.sz-start-knopf { pointer-events: auto; }
+.sz-eingang .sz-innen { left: 0; right: 0; padding: calc(var(--kopf) + 3.5rem) 2.5rem 2.2rem; display: flex; flex-direction: column; align-items: flex-start; gap: 1rem; }
+.sz-eingang :is(.sz-titel, .sz-pitch, .sz-hinweis) { position: static; }
+.sz-eingang .sz-titel { max-width: 46rem; line-height: 1; }
+@media (min-width: 1101px) { .sz-eingang .sz-titel { font-size: 4.9rem; } }
+.sz-eingang .sz-zusatz { margin-top: -.3rem; }
+.sz-eingang .sz-pitch { margin-top: auto; max-width: 29rem; }
+.sz-eingang .sz-hinweis { margin-top: .6rem; }
+.sz-marke { color: inherit; }
+.rt-anfang { display: flex; flex-direction: column; gap: .6rem; }
+.ra-schritte { display: flex; flex-wrap: wrap; gap: .4rem 1rem; }
+.ra-schritte li { display: inline-flex; align-items: center; gap: .45rem; font-size: max(14px, .9rem); }
+.ra-schritte b { display: inline-grid; place-items: center; width: 1.4rem; height: 1.4rem; border-radius: 50%; border: 1px solid var(--akz); font-size: .75rem; line-height: 1; }
+.ra-knoepfe { display: flex; flex-wrap: wrap; gap: .5rem; }
+.rl { flex-direction: row; flex-wrap: wrap; }
+.rl-var { display: none; }
+.rl-an svg { width: .9rem; height: .9rem; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+@media (min-width: 768px) and (min-aspect-ratio: 9/10) {
+  html.js:not(.statisch) .sz-raum { --ka: var(--raw-lav-text); }
+  html.js:not(.statisch) .sz-raum.f-studios { --ka: var(--raw-signal-text); }
+  html.js:not(.statisch) .sz-raum.f-revenue { --ka: var(--raw-tiefblau); }
+  html.js:not(.statisch) .sz-raum .rt, html.js:not(.statisch) .sz-raum .rk { left: 2rem; right: auto; top: auto; bottom: 2rem; width: 25rem; max-height: calc(100% - var(--kopf) - 4.5rem); padding: 1.5rem 1.6rem 1.3rem; gap: .8rem; overflow-x: hidden; overflow-y: auto; border: 1px solid rgb(17 19 22 / .08); border-radius: 1rem; background: rgb(251 250 247 / .95); box-shadow: 0 2px 12px rgb(17 19 22 / .14); color: var(--raw-text); scrollbar-width: thin; }
+  html.js:not(.statisch) .sz-raum .rk { width: 27rem; align-items: flex-start; }
+  html.js:not(.statisch) .sz-raum.f-lavendel .rt { width: 27rem; }
+  html.js:not(.statisch) .sz-raum :is(.sz-vor, .sz-vor .sz-sep, .sz-marke) { color: var(--raw-leise); }
+  html.js:not(.statisch) .sz-raum .sz-vor .sz-nr, html.js:not(.statisch) .sz-raum .sz-cap { color: var(--ka); }
+  html.js:not(.statisch) .sz-raum .rt .sz-kopf { gap: 0; }
+  html.js:not(.statisch) .sz-raum .rt .sz-name, html.js:not(.statisch) .sz-raum .rk-name { font-size: 1.85rem; line-height: 1.1; letter-spacing: var(--tracking-title); font-weight: 500; color: var(--raw-tinte); }
+  html.js:not(.statisch) .sz-raum :is(.rt .sz-satz, .rk-satz, .rk-punkte li, .rk-schritte li, .ra-schritte li, .nl-recht, .nl-einw) { color: var(--raw-text); }
+  html.js:not(.statisch) .sz-raum .rt .sz-satz { font-size: 1.0625rem; line-height: 1.5; max-width: none; }
+  html.js:not(.statisch) .sz-raum .sz-kennzeichen { color: var(--ka); font-size: max(12px, .75rem); }
+  html.js:not(.statisch) .sz-raum .rl { gap: .45rem; }
+  html.js:not(.statisch) .sz-raum .rl-an { flex: none; min-height: 44px; padding: .45rem .5rem .45rem .95rem; gap: .35rem; border: 1px solid color-mix(in srgb, var(--ka) 38%, transparent); border-radius: 2rem; background: color-mix(in srgb, var(--ka) 8%, #fff); color: var(--raw-tinte); transition: background-color var(--duration-fast), border-color var(--duration-fast); }
+  html.js:not(.statisch) .sz-raum .rl-an:hover, html.js:not(.statisch) .sz-raum .rl-z.hebt .rl-an { background: color-mix(in srgb, var(--ka) 18%, #fff); border-color: var(--ka); }
+  html.js:not(.statisch) .sz-raum .rl-t b { font-size: max(14px, .9375rem); font-weight: 600; letter-spacing: 0; }
+  html.js:not(.statisch) .sz-raum .rl-var { display: none; }
+  html.js:not(.statisch) .sz-raum .rt-link { margin-top: .1rem; }
+  html.js:not(.statisch) .sz-raum :is(.rt-link, .rk) .alink.mehr { min-height: 44px; padding: .3rem 0; border: 0; background: none; color: var(--ka); }
+  html.js:not(.statisch) .sz-raum :is(.rt-link, .rk) .alink.mehr:hover { translate: none; background: none; text-decoration: underline; text-underline-offset: .25em; }
+  html.js:not(.statisch) .sz-raum .rt-anfang { padding-top: .8rem; border-top: 1px solid rgb(17 19 22 / .1); }
+  html.js:not(.statisch) .sz-raum .ra-schritte b { border-color: var(--ka); color: var(--ka); }
+  html.js:not(.statisch) .sz-raum .ra-knoepfe .alink { min-height: 44px; padding: .5rem 1rem; }
+  html.js:not(.statisch) .sz-raum .ra-knoepfe .alink.mehr { border: 1px solid var(--ka); border-radius: .25rem; color: var(--ka); background: none; }
+  html.js:not(.statisch) .sz-raum .rk-zurueck { color: var(--raw-leise); } html.js:not(.statisch) .sz-raum .rk-zurueck:hover { color: var(--raw-tinte); }
+  html.js:not(.statisch) .sz-raum .rk-wahl button { background: #fff; border-color: color-mix(in srgb, var(--ka) 45%, transparent); color: var(--raw-tinte); }
+  html.js:not(.statisch) .sz-raum .rk-wahl button[aria-pressed="true"] { background: var(--ka); border-color: var(--ka); color: #fff; }
+  html.js:not(.statisch) .sz-raum .rk-punkte li::before { background: var(--ka); }
+  html.js:not(.statisch) .sz-raum .rk-schritte li::before { border-color: var(--ka); color: var(--ka); }
+  html.js:not(.statisch) .sz-raum .rk-preis span { color: var(--raw-leise); }
+  html.js:not(.statisch) .sz-raum .nl-klappe summary, html.js:not(.statisch) .sz-raum .rk-ablauf summary { color: var(--ka); }
+  html.js:not(.statisch) .sz-raum .nl-klappe .sz-frage { color: var(--raw-tinte); }
+  html.js:not(.statisch) .sz-raum .nl-feld input { background: #fff; color: var(--raw-tinte); border-color: rgb(17 19 22 / .28); }
+  html.js:not(.statisch) .sz-raum .nl-feld input::placeholder { color: var(--raw-leise); }
+  html.js:not(.statisch) .sz-raum .nl-meldung { color: var(--ka); }
+  html.js:not(.statisch) .sz-raum .nl .alink.mehr { border: 1px solid var(--ka); color: var(--ka); background: none; }
+  html.js:not(.statisch) .sz-raum .nl-wahl input, html.js:not(.statisch) .sz-raum .nl-einw input { accent-color: var(--ka); }
+  html.js:not(.statisch) .sz-raum :is(button, a, summary, input):focus-visible { outline: 2px solid var(--ka); outline-offset: 2px; }
+  html.js:not(.statisch) .sz-raum .nl-wahl label { color: var(--raw-text); }
+  html.js:not(.statisch) .sz-raum :is(.sz-frage) { color: var(--raw-tinte); }
+}
+html.js:not(.statisch) .sz-dach .rl { display: none; } /* auf dem Dach stehen statt der Stichworte die drei Schritte „So fängst du an“ (die Leistungen öffnen sich weiter über die Menschen im Bild) */
+/* Handy und Tablet hochkant: das Bild oben, die Karte darunter, kurz: Überschrift, Satz, drei Stichworte, Link */
+@media (max-width: 767.98px), (max-width: 1100px) and (max-aspect-ratio: 9/10) {
+  html.js:not(.statisch) .sz-raum { --ka: var(--raw-lav-text); }
+  html.js:not(.statisch) .sz-raum.f-studios { --ka: var(--raw-signal-text); }
+  html.js:not(.statisch) .sz-raum.f-revenue { --ka: var(--raw-tiefblau); }
+  html.js:not(.statisch) .sz-raum .rblatt { background: rgb(251 250 247 / .97); border-top: 0; border-radius: 1rem 1rem 0 0; box-shadow: 0 -2px 12px rgb(17 19 22 / .16); color: var(--raw-text); }
+  html.js:not(.statisch) .sz-raum .rt { padding: .9rem 1.3rem .6rem; gap: .35rem; color: var(--raw-text); }
+  html.js:not(.statisch) .sz-raum .rt .sz-satz { display: block; font-size: max(15px, .9375rem); line-height: 1.38; color: var(--raw-text); max-width: none; }
+  html.js:not(.statisch) .sz-raum .rt .sz-name { font-size: 1.5rem; line-height: 1.12; color: var(--raw-tinte); }
+  html.js:not(.statisch) .sz-raum :is(.sz-vor, .sz-vor .sz-sep, .sz-marke) { color: var(--raw-leise); }
+  html.js:not(.statisch) .sz-raum .sz-vor .sz-nr, html.js:not(.statisch) .sz-raum .sz-cap { color: var(--ka); }
+  html.js:not(.statisch) .sz-raum .sz-kopf { gap: 0; }
+  html.js:not(.statisch) .sz-raum .rl { flex-direction: row; flex-wrap: wrap; gap: .35rem; }
+  html.js:not(.statisch) .sz-raum .rl-an { flex: none; min-height: 44px; padding: .3rem .45rem .3rem .8rem; gap: .3rem; border: 1px solid color-mix(in srgb, var(--ka) 38%, transparent); border-radius: 2rem; background: color-mix(in srgb, var(--ka) 8%, #fff); color: var(--raw-tinte); }
+  html.js:not(.statisch) .sz-raum .rl-t b { font-size: max(14px, .875rem); font-weight: 600; }
+  html.js:not(.statisch) .sz-raum .rl-var { display: none; }
+  html.js:not(.statisch) .sz-raum :is(.rt-link, .rk) .alink.mehr { min-height: 44px; padding: .2rem 0; border: 0; background: none; color: var(--ka); }
+  html.js:not(.statisch) .sz-raum .rt-link { display: block; margin: 0; }
+  html.js:not(.statisch) .sz-raum .sz-kennzeichen { color: var(--ka); font-size: 12px; }
+  html.js:not(.statisch) .sz-raum .rt-anfang { padding-top: .5rem; border-top: 1px solid rgb(17 19 22 / .1); }
+  html.js:not(.statisch) .sz-raum .ra-schritte li { color: var(--raw-text); }
+  html.js:not(.statisch) .sz-raum .ra-schritte b { border-color: var(--ka); color: var(--ka); }
+  html.js:not(.statisch) .sz-raum .ra-knoepfe .alink { min-height: 44px; padding: .4rem .9rem; }
+  html.js:not(.statisch) .sz-raum .ra-knoepfe .alink.mehr { border: 1px solid var(--ka); border-radius: .25rem; color: var(--ka); background: none; }
+  html.js:not(.statisch) .sz-raum .rk { background: rgb(251 250 247 / .985); border-top: 0; border-radius: 1rem 1rem 0 0; box-shadow: 0 -2px 12px rgb(17 19 22 / .18); color: var(--raw-text); }
+  html.js:not(.statisch) .sz-raum :is(.rk-satz, .rk-punkte li, .rk-schritte li, .nl-recht, .nl-einw, .nl-wahl label) { color: var(--raw-text); }
+  html.js:not(.statisch) .sz-raum .rk-name { color: var(--raw-tinte); }
+  html.js:not(.statisch) .sz-raum .rk-zurueck { color: var(--raw-leise); }
+  html.js:not(.statisch) .sz-raum .rk-wahl button { background: #fff; border-color: color-mix(in srgb, var(--ka) 45%, transparent); color: var(--raw-tinte); }
+  html.js:not(.statisch) .sz-raum .rk-wahl button[aria-pressed="true"] { background: var(--ka); border-color: var(--ka); color: #fff; }
+  html.js:not(.statisch) .sz-raum .rk-punkte li::before { background: var(--ka); }
+  html.js:not(.statisch) .sz-raum .rk-schritte li::before { border-color: var(--ka); color: var(--ka); }
+  html.js:not(.statisch) .sz-raum :is(.nl-klappe summary, .rk-ablauf summary) { color: var(--ka); }
+  html.js:not(.statisch) .sz-raum :is(.nl-klappe .sz-frage, .sz-frage) { color: var(--raw-tinte); }
+  html.js:not(.statisch) .sz-raum .nl-feld input { background: #fff; color: var(--raw-tinte); border-color: rgb(17 19 22 / .28); }
+  html.js:not(.statisch) .sz-raum .nl .alink.mehr { border: 1px solid var(--ka); color: var(--ka); background: none; }
+  html.js:not(.statisch) .sz-raum :is(button, a, summary, input):focus-visible { outline: 2px solid var(--ka); outline-offset: 2px; }
+  .sz-eingang .sz-innen { padding: calc(var(--kopf) + 3.2rem) 1.5rem 1.6rem; gap: .8rem; }
+  .sz-eingang .sz-zusatz { font-size: 1.5rem; margin-top: 0; }
+  .sz-eingang .sz-klein { font-size: 13px; }
+}
+/* Sprechblase des Begleiters: leise, hell, bewegt nur über transform und opacity (haus.js › blase) */
+.begleiter-blase { position: absolute; left: 0; top: 0; z-index: 4; max-width: 15rem; padding: .6rem .9rem; border-radius: 1rem; background: rgb(251 250 247 / .96); color: var(--raw-tinte); font-size: max(14px, .875rem); line-height: 1.35; box-shadow: 0 2px 10px rgb(17 19 22 / .16); pointer-events: none; opacity: 0; will-change: transform, opacity; }
+html:not(.js) .begleiter-blase, html.statisch .begleiter-blase { display: none; }
+html.js:not(.statisch) .sz-raum.karte-offen .rt { visibility: hidden; } /* die Karte einer Leistung liegt an derselben Stelle: darunter nichts durchscheinen lassen */
+/* Etagenleiste: nur ein leises Zeichen, wo man ist (fünf Punkte am Rand, klickbar) */
+.etagen { left: auto; right: .35rem; }
+.etagen a { width: 44px; height: 44px; border: 0; background: none; transition: none; }
+.etagen a::before { content: ""; width: .5rem; height: .5rem; border-radius: 50%; background: rgb(246 244 240 / .55); box-shadow: 0 0 0 1px rgb(11 14 16 / .4); transition: width var(--duration-fast), height var(--duration-fast), background-color var(--duration-fast); }
+.etagen a:hover { background: none; } .etagen a:hover::before { background: var(--foreground); }
+.etagen a.jetzt { border: 0; background: none; }
+.etagen a.jetzt::before { width: .75rem; height: .75rem; background: var(--c); box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 28%, transparent); }
+.etagen a.jetzt::after { display: none; }
+@media (max-width: 767.98px), (max-width: 1100px) and (max-aspect-ratio: 9/10) { .etagen li { display: block; } .etagen { left: auto; right: 0; top: 50%; translate: 0 -50%; } .etagen a { width: 36px; } }
 /* Ohne Skript und bei „weniger Bewegung“: Tafel, Karten und Leiste stehen untereinander im Text. Ohne Skript sind alle Karten aufgeklappt (ihr Text bleibt lesbar), Schalter gibt es dann nicht. */
 html:not(.js) .sz-raum .sz-innen, html.statisch .sz-raum .sz-innen { pointer-events: auto; }
 html:not(.js) :is(.rt, .rp, .rk, .fa, .fz), html.statisch :is(.rt, .rp, .rk, .fa, .fz) { position: static; width: auto; padding: 0; background: none; border: 0; overflow: visible; animation: none; }
@@ -713,3 +838,5 @@ html:not(.js) .rp, html.statisch .rp { flex-direction: column; align-items: flex
 html:not(.js) .sz-bild, html.statisch .sz-bild { max-width: 14rem; }
 /* Druck: die Fahrt ist ein Bildschirm-Erlebnis, auf Papier beginnt die Seite mit dem ersten hellen Abschnitt */
 @media print { .haus { display: none !important; } }
+/* Handy: die fünf Punkte stehen im Bild, nicht über der Karte darunter */
+@media (max-width: 767.98px), (max-width: 1100px) and (max-aspect-ratio: 9/10) { .etagen { top: 29%; } }

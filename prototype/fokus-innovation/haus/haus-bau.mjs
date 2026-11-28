@@ -98,7 +98,7 @@ export function hausBauen(h) {
 
   // ── Prüfung der Szenenliste ──
   if (new Set(szenen.map((s) => s.id)).size !== szenen.length) throw new Error('Haus: Kennungen der Szenen müssen eindeutig sein');
-  if (szenen[0].art !== 'eingang' || szenen[szenen.length - 1].art !== 'finale') throw new Error('Haus: Die Fahrt beginnt mit der Szene „eingang“ und endet mit „finale“');
+  if (szenen[0].art !== 'eingang' || !['finale', 'raum'].includes(szenen[szenen.length - 1].art)) throw new Error('Haus: Die Fahrt beginnt mit der Szene „eingang“ und endet mit „finale“ oder einem Raum (seit 28.11. abends: dem Dach)');
   const raumVon = (id) => { const r = raeume.find((x) => x.id === id); if (!r) throw new Error(`Haus: Raum „${id}“ fehlt in raeume.json`); return r; };
   for (const s of szenen) {
     if (!ART.includes(s.art)) throw new Error(`Haus: Szene ${s.id}: unbekannte Art ${s.art}`);
@@ -153,7 +153,7 @@ export function hausBauen(h) {
     }
     for (const v of V) { if (!v.satz) throw new Error(`Haus: ${wo}${v.name ? ` (${v.name})` : ''}: kein Satz in den Daten, bitte satz in raeume.json angeben`); if (/€|\bab \d/.test(`${v.satz} ${v.punkte.join(' ')} ${v.name} ${v.frei ?? ''}`)) throw new Error(`Haus: ${wo}${v.name ? ` (${v.name})` : ''}: Im Haus stehen keine Preise, im Text steht aber ein Betrag`); }
     if (L.schritte && (!Array.isArray(L.schritte) || !L.schritte.every((x) => typeof x === 'string' && x))) throw new Error(`Haus: ${wo}: schritte = Liste von Sätzen`);
-    return { id: L.id, name: L.name, V, figur: L.figur, platz: L.platz, hoch: L.hoch, knopf: L.knopf, schritte: L.schritte ?? [], wesen: L.wesen ?? [] };
+    return { id: L.id, name: L.name, kern: !!L.kernSchild, V, figur: L.figur, platz: L.platz, hoch: L.hoch, knopf: L.knopf, schritte: L.schritte ?? [], wesen: L.wesen ?? [] };
   };
   const RAEUME = raeume.map((R) => {
     if (!FARBEN.includes(R.farbe)) throw new Error(`Haus: Raum ${R.id}: farbe ${R.farbe} gibt es nicht (${FARBEN.join(' | ')})`);
@@ -195,11 +195,12 @@ export function hausBauen(h) {
     return `<figure class="sz-bild"><picture>${quer}${hoch}<img src="/${e(f.datei)}" width="${f.breite}" height="${f.hoehe}" alt="${e(f.alt)}" loading="lazy" decoding="async"></picture></figure>`;
   };
 
-  /** Ein Raum: die Tafel mit der Liste (echte Knöpfe), die Paket-Leiste, je Leistung eine Karte und die Schilder über den Figuren. Liste, Karten, Schilder und Raum zeigen denselben Zustand (haus.js). */
+  /** Ein Raum (seit 28.11. abends „Haus leicht“): eine kleine helle Karte (Etage · Marke, Überschrift, ein Satz, drei Stichworte, ein Link), je Leistung die Karte der Nahansicht und die Schilder über den Figuren.
+   *  Die Stichworte sind die Namen der Leistungen und öffnen deren Karte; Häkchen, Herausnehmen und „Deine Auswahl“ gibt es nicht mehr. Karte, Liste und Raum zeigen denselben Zustand (haus.js). */
   const raumHtml = (s, hid, R) => {
     const liste = R.L.map((l) => {
       const v = l.V[0];
-      return `<li class="rl-z" data-l="${l.id}"><button type="button" class="rl-an" aria-pressed="true" data-raum-aktion="paket" data-l="${l.id}"><span class="rl-haken" aria-hidden="true"></span><span class="rl-t"><b>${e(l.name)}</b><span class="rl-var" data-var>${e(v.name)}</span></span>${v.frei ? `<span class="rl-preis">${e(v.frei)}</span>` : ''}<span class="sr-only" data-stand>in deiner Auswahl</span></button><button type="button" class="rl-mehr" data-raum-aktion="oeffnen" data-l="${l.id}" aria-label="${e(l.name)}: Details ansehen"><span>Details</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></li>`;
+      return `<li class="rl-z" data-l="${l.id}"><button type="button" class="rl-an" data-raum-aktion="oeffnen" data-l="${l.id}" aria-label="${e(l.name)}: Details ansehen"><span class="rl-t"><b>${e(l.name)}</b><span class="rl-var" data-var>${e(v.name)}</span></span><span class="sr-only" data-stand></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></li>`;
     }).join('');
     const karte = (l) => {
       const kid = `rk-${s.id}-${l.id}`;
@@ -209,15 +210,15 @@ export function hausBauen(h) {
         return `<div class="rk-v" data-v="${i}"${i ? ' hidden' : ''}><p class="rk-satz">${e(v.satz)}</p>${v.punkte.length ? `<p class="sz-cap">Das ist drin</p><ul class="rk-punkte">${v.punkte.map((x) => `<li>${e(x)}</li>`).join('')}</ul>` : ''}${v.frei ? `<p class="rk-preis"><b>${e(v.frei)}</b></p>` : ''}${knopf}</div>`;
       };
       const ablauf = l.schritte.length ? `<details class="rk-ablauf" open><summary><span>So läuft es ab</span></summary><ol class="rk-schritte">${l.schritte.map((x) => `<li>${e(x)}</li>`).join('')}</ol></details>` : ''; // der feste Ablauf einer Leistung (gilt für alle Varianten): aufklappbar, am Rechner offen, am Handy klappt haus.js ihn zu (die Karte bleibt niedrig)
-      return `<article class="rk" id="${kid}" data-l="${l.id}" aria-labelledby="${kid}-h" hidden><button type="button" class="rk-zurueck" data-raum-aktion="zurueck"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Zurück in den Raum</span></button><h3 class="rk-name" id="${kid}-h">${e(l.name)}</h3>${wahl}${l.V.map(block).join('')}${ablauf}${l.knopf && l.schritte.length ? alink('mehr', l.knopf.ziel, l.knopf.text) : ''}<button type="button" class="rk-schalter" aria-pressed="true" data-raum-aktion="paket" data-l="${l.id}"><span class="rl-haken" aria-hidden="true"></span><span data-schalter>In meiner Auswahl</span></button></article>`;
+      return `<article class="rk" id="${kid}" data-l="${l.id}" aria-labelledby="${kid}-h" hidden><button type="button" class="rk-zurueck" data-raum-aktion="zurueck"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Zurück in den Raum</span></button><h3 class="rk-name" id="${kid}-h">${e(l.name)}</h3>${wahl}${l.V.map(block).join('')}${ablauf}${l.knopf && l.schritte.length ? alink('mehr', l.knopf.ziel, l.knopf.text) : ''}</article>`;
     };
-    // Schilder über den Figuren: nur der Name. Wesen einer Leistung (die Beispiel-Agenten bei MAKE Innovation) tragen ein eigenes kleines Schild mit Name und „Beispiel“; haus.js stellt es an ihren Platz.
+    // Schilder über den Figuren: nur der Name. Wesen einer Leistung (die Beispiel-Agenten) tragen ein eigenes kleines Schild mit Name und „Beispiel“; haus.js stellt es an ihren Platz.
     const schilder = R.L.map((l) => `<button type="button" class="schild" data-raum-aktion="oeffnen" data-l="${l.id}" tabindex="-1"><b>${e(l.name)}</b></button>${l.wesen.map((w, i) => `<span class="schild-wesen" data-l="${l.id}" data-wesen="${i}"><b>${e(w)}</b><span>Beispiel</span></span>`).join('')}`).join('');
-    return `<div class="rblatt"><div class="rt">${kopfHtml({ nr: R.etage.nr, name: R.name }, hid, R.nutzen)}<p class="sz-satz">${e(R.satz)}</p>${R.kennzeichen ? `<p class="sz-kennzeichen">${e(R.kennzeichen)}</p>` : ''}<ul class="rl" aria-label="Leistungen in diesem Raum">${liste}</ul><p class="rl-hilfe">Tipp auf einen Menschen im Raum oder auf „Details“. Nimmst du eine Leistung heraus, verlässt sie den Raum.</p>${R.newsletter ? `<details class="nl-klappe"><summary><span>${e(R.newsletter.titel)}</span></summary><p class="sz-frage">${e(R.newsletter.frage)}</p>${NEWSLETTER}</details>` : ''}${R.link ? `<p class="rt-link">${alink('mehr', R.link.ziel, R.link.text)}</p>` : ''}</div>
-<div class="rp"><p class="rp-text"><span class="sz-cap">Deine Auswahl</span><b data-summe>${e(wasText(voll(R), true))}</b></p>${alink('erst', 'erstgespraech', 'Erstgespräch buchen')}</div></div>
+    const vor = `<p class="sz-vor" id="${hid}-v"><span class="sz-nr">${e(R.etage.nr)}</span><span class="sz-sep" aria-hidden="true"> · </span><span class="sz-marke">${e(R.name)}</span></p>`;
+    const anfang = R.anfang ? `<div class="rt-anfang"><p class="sz-cap">${e(R.anfang.titel)}</p><ol class="ra-schritte">${R.anfang.schritte.map((x, i) => `<li><b aria-hidden="true">${i + 1}</b><span>${e(x)}</span></li>`).join('')}</ol><p class="ra-knoepfe">${R.anfang.knoepfe.map((k) => alink(k.art, k.ziel, k.text)).join('')}</p></div>` : '';
+    return `<div class="rblatt"><div class="rt">${vor}<h2 class="sz-kopf" id="${hid}"><span class="sz-name">${e(R.titel)}</span></h2><p class="sz-satz">${e(R.satz)}</p>${R.kennzeichen ? `<p class="sz-kennzeichen">${e(R.kennzeichen)}</p>` : ''}${anfang}<ul class="rl" aria-label="${e(R.name)}: mehr ansehen">${liste}</ul>${R.newsletter ? `<details class="nl-klappe"><summary><span>${e(R.newsletter.titel)}</span></summary><p class="sz-frage">${e(R.newsletter.frage)}</p>${NEWSLETTER}</details>` : ''}${R.link ? `<p class="rt-link">${alink('mehr', R.link.ziel, R.link.text)}</p>` : ''}</div></div>
 ${R.L.map(karte).join('\n')}
-<div class="schilder" aria-hidden="true">${schilder}</div>
-<button type="button" class="raum-alle" data-raum-aktion="alle" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5"/></svg><span>Alle wieder im Raum</span></button>`;
+<div class="schilder" aria-hidden="true">${schilder}</div>`;
   };
 
   const panel = (s, i) => {
@@ -225,7 +226,7 @@ ${R.L.map(karte).join('\n')}
     const klasse = s.art === 'raum' ? `sz-raum f-${R.farbe}` : s.art === 'empfang' || s.art === 'tuer' ? `sz-etage sz-${s.art}` : `sz-${s.art}`;
     const offen = `<section class="sz ${klasse} sz-${s.id}" id="szene-${s.id}" data-szene="${i}"${R ? ` data-raum="${R.id}"` : ''} aria-labelledby="${hid}"><div class="sz-innen">`;
     const zu = '</div></section>';
-    if (s.art === 'eingang') return `${offen}<h1 class="sz-titel" id="${hid}">${e(s.titel)}</h1><p class="sz-pitch">${e(s.pitch)}</p><a class="sz-hinweis" href="#szene-${szenen[i + 1].id}"><span>${e(s.hinweis)}</span><svg class="sz-pfeil" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15M6 13l6 6 6-6"/></svg></a>${zu}`;
+    if (s.art === 'eingang') return `${offen}<h1 class="sz-titel" id="${hid}">${e(s.titel)}</h1><p class="sz-zusatz">${e(s.zusatz)}</p><p class="sz-pitch">${e(s.text)}</p><p class="sz-klein">${e(s.klein)}</p><p class="sz-start-knopf">${alink('erst', s.knopf.ziel, s.knopf.text)}</p><a class="sz-hinweis" href="#szene-${szenen[i + 1].id}"><span>${e(s.hinweis)}</span><svg class="sz-pfeil" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15M6 13l6 6 6-6"/></svg></a>${zu}`;
     if (s.art === 'problem') return `${offen}<h2 class="sz-links" id="${hid}">${e(s.links)}</h2><p class="sz-rechts">${e(s.rechts)}</p>${zu}`;
     if (s.art === 'empfang') {
       return `${offen}${kopfHtml(s.etage, hid)}<p class="sz-satz">${e(s.satz)}</p><div class="sz-empfang-reihe">${fotoHtml(s.foto)}<ul class="sz-weichen">${s.weichen.map((w) => {
@@ -241,11 +242,12 @@ ${R.L.map(karte).join('\n')}
   };
 
   // ── Leiste links: die Etagen (je Etage ihre Szene) ──
-  const etagen = szenen.filter((s) => ['empfang', 'raum', 'tuer'].includes(s.art)).map((s) => {
+  const etagen = szenen.filter((s) => ['eingang', 'empfang', 'raum', 'tuer'].includes(s.art)).map((s) => {
+    if (s.art === 'eingang') return { id: s.id, nr: 'Start', kurz: 'Start', name: 'Das Haus', farbe: 'lavendel' }; // der erste der fünf Punkte
     const R = s.art === 'raum' ? RAEUME.find((x) => x.id === s.raum) : null, E = R ? R.etage : s.etage;
     return { id: s.id, nr: E.nr, kurz: E.kurz, name: R ? R.name : s.etage.name, farbe: R ? R.farbe : 'lavendel', tag: s.etage?.tag };
   });
-  const etagenNav = `<nav class="etagen" id="etagen" aria-label="Etagen"><ol>${[...etagen].reverse().map((E) => `<li><a class="f-${E.farbe}" href="#szene-${E.id}" data-szenen="${E.id}" aria-label="${e(E.nr)}: ${e(E.name)}" title="${e(E.nr)}: ${e(E.name)}"><span>${e(E.kurz)}</span></a></li>`).join('')}</ol></nav>`;
+  const etagenNav = `<nav class="etagen" id="etagen" aria-label="Wo du im Haus bist"><ol>${[...etagen].reverse().map((E) => `<li><a class="f-${E.farbe}" href="#szene-${E.id}" data-szenen="${E.id}" aria-label="${e(E.nr)}: ${e(E.name)}" title="${e(E.nr)}: ${e(E.name)}"><span class="sr-only">${e(E.kurz)}</span></a></li>`).join('')}</ol></nav>`;
   const wahlListe = etagen.slice().reverse().map((E) => `<li class="f-${E.farbe}"><a href="#szene-${E.id}" data-szenen="${E.id}"><b>${e(E.kurz)}</b><span>${e(E.nr === E.name ? E.nr : `${E.nr} · ${E.name}`)}${E.tag ? ` (${e(E.tag.toLowerCase())})` : ''}</span></a></li>`).join('');
 
   // ── Rahmen ──
@@ -255,7 +257,7 @@ ${R.L.map(karte).join('\n')}
   ersetze('{{anzahl}}', String(szenen.length));
   // Raststellen: je Szene eine, mit ihrer Gruppe. Die Gruppe bestimmt in haus.css die Länge von Halt und Fahrt (--halt-…, --fahrt-…): Auftakt (Szenen vor dem Haus),
   // Etage (Empfang, Räume, Dach), Tür (kurzer Halt vor der geschlossenen Tür) und Ende (letzte Szene: nach ihrem Halt folgt der Kreis). Eine neue Etage bekommt ihre Länge so von selbst.
-  const gruppe = (s, i) => (i === szenen.length - 1 ? 'ende' : s.art === 'tuer' ? 'tuer' : s.art === 'empfang' || s.art === 'raum' ? 'etage' : 'auftakt');
+  const gruppe = (s, i) => (i === szenen.length - 1 ? 'ende' : s.art === 'tuer' ? 'tuer' : s.art === 'empfang' || s.art === 'raum' ? 'etage' : 'start');
   ersetze('{{snaps}}', szenen.map((s, i) => `<span class="snap snap-${gruppe(s, i)}" data-szene="${i}"></span>`).join(''));
   ersetze('{{etagen}}', etagenNav);
   ersetze('{{wahl}}', wahlListe);
@@ -284,7 +286,7 @@ ${R.L.map(karte).join('\n')}
   const ohneBegleiter = ({ beg, begn, ...rest }) => rest;
   einsetzen('SZENEN', szenen.map((s) => ({ id: s.id, art: s.art, raum: s.raum, alt: s.alt, ...(szenenDatei.begleiter === false ? ohneBegleiter(s.bild) : s.bild) })));
   // Die Räume für das Skript: nur, was die Zeichnung braucht (Kennungen, Plätze, Figuren, Namen der Varianten). Alle Texte stehen im Markup; Preise gibt es im Haus nicht.
-  einsetzen('RAEUME', RAEUME.map((R) => ({ id: R.id, szene: R.szene, name: R.name, zeichnung: R.zeichnung, plan: R.plan, L: R.L.map((l) => ({ id: l.id, name: l.name, x: l.platz[0], z: l.platz[1], hoch: l.hoch, fig: l.figur, V: l.V.map((v) => ({ n: v.name, k: v.kennung })) })) })));
+  einsetzen('RAEUME', RAEUME.map((R) => ({ id: R.id, szene: R.szene, name: R.name, zeichnung: R.zeichnung, plan: R.plan, L: R.L.map((l) => ({ id: l.id, name: l.name, kern: l.kern || undefined, x: l.platz[0], z: l.platz[1], hoch: l.hoch, fig: l.figur, V: l.V.map((v) => ({ n: v.name, k: v.kennung })) })) })));
   einsetzen('MENSCHEN', Object.fromEntries(Object.entries(MENSCHEN).filter(([id]) => /^[a-z]+$/.test(id))));
   einsetzen('ZIELE', ZIELE);
   js = jsOhneKommentare(mitZiel(js, false));

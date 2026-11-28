@@ -1,12 +1,11 @@
 {
-  "_hinweis": "Die Fahrt in 8 Szenen, in der Reihenfolge der Fahrt. Hier steht nur der ABLAUF: welche Szene, welche Art, wo die Zeichnung steht. Was in einem Raum zu sehen und zu wählen ist (Name, Sätze, Leistungen), steht in raeume.json. art: eingang | problem | empfang | raum | finale (tuer = Halt vor einer geschlossenen Tür, gibt es seit dem 28.11. nicht mehr im Haus, der Bau kennt die Art noch). raum (nur bei art raum): Kennung aus raeume.json. bild: was die Zeichnung zeigt. p = Stelle der Zeitachse in haus.js (je Halt: 0.27 + Nummer des Halts × 0.1078 + 0.07434 = im Raum, das Dach + 0.07756; Halte: 0 Empfang, 1 bis 3 die Etagen, 4 das Dach; + 0.0431 bis + 0.0924 = vor dem Raum, der Aufzug ist da), pz = Stelle für Kern und Licht (sonst p), pab = Stelle, von der aus die Fahrt zur nächsten Szene beginnt (nur vor der geschlossenen Tür: p = der Aufzug ist gerade angekommen, pab = Ende der Etage; das Bild ist an beiden Stellen dasselbe, die Fahrt läuft so ohne Stillstand weiter), ue = Übergang zu dieser Szene (fahrt = der Aufzug fährt, blende = die Kamera fliegt hin), kam = eigene Lage der Kamera, zone = Blickrichtung im Raum, fz/dx/dy (am Handy fzn/dxn/dyn) = näher heran und seitlich versetzt, solange die Kamera vor dem Haus steht. alt: frühere Kennungen dieser Szene (alte Adressen ?szene=… führen hierher). bild.tz = Tageszeit der Szene von 0 (Vormittag) bis 1 (Nacht): 0.34 Mittag, 0.6 goldene Stunde, 0.8 Sonnenuntergang, 0.9 Dämmerung; zwischen den Szenen wird überblendet, auf dem Dach läuft danach die Dämmerung von selbst. begleiter (ganz oben): true | false = der Agent, der die Fahrt begleitet, an oder aus (zum Vergleichen: ?begleiter=0). bild.beg = sein Platz in dieser Szene am Rechner: { x, y } = Mitte in Anteilen der Bühne (0 links bzw. oben, 1 rechts bzw. unten), gr = seine Höhe als Anteil der Bühnenhöhe, schau = [x, y] wohin er ohne Maus schaut (−1 … 1), wink: true = er winkt hier öfter. bild.begn = dasselbe am Handy; fehlt der Platz, ist er in dieser Szene nicht zu sehen.",
+  "_hinweis": "Die Fahrt in 5 Szenen (Stand 28.11. abends, Haus leicht), in der Reihenfolge der Fahrt: Start · Etage 1 MAKE Innovation · Etage 2 MAKE Studios · Etage 3 MAKE Revenue · Dach (Community und Einstieg), danach der Übergang in die Kurz-Startseite. Hier steht nur der ABLAUF: welche Szene, welche Art, wo die Zeichnung steht. Was in einem Raum zu sehen und zu wählen ist, steht in raeume.json. art: eingang | raum | (empfang, problem, tuer, finale kennt der Bau noch, im Haus stehen sie nicht). raum (nur bei art raum): Kennung aus raeume.json. bild: was die Zeichnung zeigt. p = Stelle der Zeitachse in haus.js (je Halt: 0.27 + Nummer des Halts × 0.1078 + 0.07434 = im Raum, das Dach + 0.07756; Halte: 0 Empfang, 1 bis 3 die Etagen, 4 das Dach), pz = Stelle für Kern und Licht (sonst p), ue = Übergang zu dieser Szene (fahrt = der Aufzug fährt, blende = die Kamera fliegt hin), kam = eigene Lage der Kamera, zone = Blickrichtung im Raum, fz/dx/dy (am Handy fzn/dxn/dyn) = näher heran und seitlich versetzt, solange die Kamera vor dem Haus steht. via = Zwischenstationen der Fahrt zu DIESER Szene hin, ohne Halt und ohne Tafel (die frühere Straße und der Empfang): jede ist ein bild mit p/kam/ue/tz/zone/cyn, die Fahrt läuft nacheinander durch sie (nur am Start). alt: frühere Kennungen dieser Szene (alte Adressen ?szene=… führen hierher). bild.tz = Tageszeit der Szene von 0 (Vormittag) bis 1 (Nacht): 0.34 Mittag, 0.6 goldene Stunde, 0.8 Sonnenuntergang; zwischen den Szenen wird überblendet. bild.sagt = der Satz, den der Begleiter beim Ankommen sagt (Sprechblase, rund fünf Sekunden; nicht bei offener Karte, nicht bei „weniger Bewegung“). begleiter (ganz oben): true | false = der Agent, der die Fahrt begleitet, an oder aus (zum Vergleichen: ?begleiter=0). bild.beg = sein Platz in dieser Szene am Rechner: { x, y } = Mitte in Anteilen der Bühne (0 links bzw. oben, 1 rechts bzw. unten), gr = seine Höhe als Anteil der Bühnenhöhe, schau = [x, y] wohin er ohne Maus schaut (−1 … 1), wink: true = er winkt hier öfter. bild.begn = dasselbe am Handy; fehlt der Platz, ist er in dieser Szene nicht zu sehen.",
   "begleiter": true,
   "szenen": [
     {
       "id": "eingang",
       "art": "eingang",
-      "titel": "Wir bringen innovative Ideen in die Sichtbarkeit.",
-      "pitch": "Mit MAKE Innovation wirst du sichtbar, an deinem Standort und digital. Für Gründer und Unternehmer, die mit etwas Neuem durchstarten.",
+      "titel": "Sichtbar werden. Planbar verkaufen.",
       "hinweis": "Steig ein, wir zeigen dir das Haus",
       "bild": {
         "p": 0.03,
@@ -20,172 +19,55 @@
           "x": 0.78,
           "y": 0.56,
           "gr": 0.13
-        }
-      }
-    },
-    {
-      "id": "problem",
-      "art": "problem",
-      "links": "Die besten Ideen scheitern nicht an der Innovation, sondern daran, ihre Zielgruppe nicht zu erreichen und nicht im richtigen Licht zu stehen.",
-      "rechts": "Die Lösungen dafür liegen in diesem Haus: MAKE Studios, MAKE Revenue, MAKE Innovation und die Community.",
-      "bild": {
-        "p": 0.25,
-        "kam": {
-          "x": -3,
-          "y": -142.2,
-          "z": -36,
-          "cy": 0.62
         },
-        "ue": "blende",
-        "tz": 0.1,
-        "beg": {
-          "x": 0.9,
-          "y": 0.8,
-          "gr": 0.13
-        },
-        "begn": {
-          "x": 0.88,
-          "y": 0.515,
-          "gr": 0.08,
-          "schau": [
-            -0.7,
-            -0.4
-          ]
-        }
-      }
-    },
-    {
-      "id": "eg",
-      "art": "empfang",
+        "sagt": "Komm mit, ich zeige dir das Haus.",
+        "via": [
+          {
+            "p": 0.25,
+            "kam": {
+              "x": -3,
+              "y": -142.2,
+              "z": -36,
+              "cy": 0.62
+            },
+            "ue": "blende",
+            "tz": 0.1
+          },
+          {
+            "p": 0.34434,
+            "zone": 1,
+            "cyn": 0.37,
+            "ue": "blende",
+            "tz": 0.18
+          }
+        ]
+      },
+      "zusatz": "KI- und agentengestützt.",
+      "text": "Mehr Ruhe und Klarheit im Alltag: Wir bauen mit dir die Agenten und Abläufe, die dir Arbeit abnehmen. Schritt für Schritt, nach einem festen Plan.",
+      "klein": "Für Gründer, Selbstständige und Teams bis rund 50 Leute.",
+      "knopf": {
+        "text": "Erstgespräch buchen",
+        "ziel": "erstgespraech"
+      },
       "alt": [
-        "fahrt",
-        "tresen"
-      ],
-      "etage": {
-        "nr": "Erdgeschoss",
-        "kurz": "EG",
-        "name": "Empfang"
-      },
-      "satz": "Schön, dass du da bist! Wie können wir dir helfen?",
-      "zeile": "Kevin und Malin leiten jedes Projekt persönlich.",
-      "foto": {
-        "datei": "assets/team/kevin-malin.jpg",
-        "breite": 933,
-        "hoehe": 1400,
-        "alt": "Kevin und Malin von MAKE Innovation",
-        "platzhalter": "[FOTO KEVIN UND MALIN]"
-      },
-      "weichen": [
-        {
-          "t": "Ich weiß, was ich suche",
-          "aktion": "etagenwahl"
-        },
-        {
-          "t": "Ich weiß noch nicht, was ich brauche",
-          "ziel": "check"
-        },
-        {
-          "t": "Ich schau mich erst mal um",
-          "aktion": "weiter"
-        }
-      ],
-      "bild": {
-        "p": 0.34434,
-        "zone": 1,
-        "cyn": 0.37,
-        "ue": "blende",
-        "tz": 0.18,
-        "beg": {
-          "x": 0.47,
-          "y": 0.25,
-          "gr": 0.11,
-          "schau": [
-            0.4,
-            1
-          ]
-        },
-        "begn": {
-          "x": 0.88,
-          "y": 0.515,
-          "gr": 0.08,
-          "schau": [
-            -0.7,
-            -0.4
-          ]
-        }
-      }
+        "problem"
+      ]
     },
     {
       "id": "e1",
       "art": "raum",
-      "raum": "studios",
-      "alt": [
-        "e4"
-      ],
-      "bild": {
-        "p": 0.45214,
-        "cyn": 0.27,
-        "tz": 0.34,
-        "beg": {
-          "x": 0.47,
-          "y": 0.25,
-          "gr": 0.11,
-          "schau": [
-            0.8,
-            0.6
-          ]
-        },
-        "begn": {
-          "x": 0.88,
-          "y": 0.515,
-          "gr": 0.08,
-          "schau": [
-            -0.7,
-            -0.4
-          ]
-        }
-      }
-    },
-    {
-      "id": "e2",
-      "art": "raum",
-      "raum": "revenue",
-      "bild": {
-        "p": 0.55994,
-        "cyn": 0.27,
-        "tz": 0.47,
-        "beg": {
-          "x": 0.47,
-          "y": 0.25,
-          "gr": 0.11,
-          "schau": [
-            0.8,
-            0.6
-          ]
-        },
-        "begn": {
-          "x": 0.88,
-          "y": 0.515,
-          "gr": 0.08,
-          "schau": [
-            -0.7,
-            -0.4
-          ]
-        }
-      }
-    },
-    {
-      "id": "e3",
-      "art": "raum",
       "raum": "innovation",
       "alt": [
+        "eg",
+        "fahrt",
+        "tresen",
         "e3a",
         "e3b"
       ],
       "bild": {
-        "p": 0.66774,
+        "p": 0.45214,
         "cyn": 0.27,
-        "tz": 0.55,
+        "tz": 0.22,
         "beg": {
           "x": 0.47,
           "y": 0.25,
@@ -203,8 +85,71 @@
             -0.7,
             -0.4
           ]
-        }
+        },
+        "sagt": "Erst das Wissen ordnen. Dann arbeiten die Agenten damit."
       }
+    },
+    {
+      "id": "e2",
+      "art": "raum",
+      "raum": "studios",
+      "alt": [
+        "e4"
+      ],
+      "bild": {
+        "p": 0.55994,
+        "cyn": 0.27,
+        "tz": 0.36,
+        "beg": {
+          "x": 0.47,
+          "y": 0.25,
+          "gr": 0.11,
+          "schau": [
+            0.8,
+            0.6
+          ]
+        },
+        "begn": {
+          "x": 0.88,
+          "y": 0.515,
+          "gr": 0.08,
+          "schau": [
+            -0.7,
+            -0.4
+          ]
+        },
+        "sagt": "Der orange Kollege bereitet Beiträge vor. Freigeben tust du."
+      }
+    },
+    {
+      "id": "e3",
+      "art": "raum",
+      "raum": "revenue",
+      "bild": {
+        "p": 0.66774,
+        "cyn": 0.27,
+        "tz": 0.55,
+        "beg": {
+          "x": 0.47,
+          "y": 0.25,
+          "gr": 0.11,
+          "schau": [
+            0.8,
+            0.6
+          ]
+        },
+        "begn": {
+          "x": 0.88,
+          "y": 0.515,
+          "gr": 0.08,
+          "schau": [
+            -0.7,
+            -0.4
+          ]
+        },
+        "sagt": "Der blaue Kollege erinnert ans Nachfassen. Kein Kontakt bleibt liegen."
+      },
+      "alt": []
     },
     {
       "id": "dach",
@@ -213,7 +158,9 @@
       "alt": [
         "e5",
         "e5a",
-        "e5b"
+        "e5b",
+        "finale",
+        "pakete"
       ],
       "bild": {
         "p": 0.77876,
@@ -238,38 +185,8 @@
             -0.7,
             -0.4
           ]
-        }
-      }
-    },
-    {
-      "id": "finale",
-      "art": "finale",
-      "alt": [
-        "pakete"
-      ],
-      "titel": "Mach deine Innovation sichtbar.",
-      "auswahl": "Deine Auswahl",
-      "knopf": {
-        "text": "Erstgespräch buchen",
-        "ziel": "erstgespraech"
-      },
-      "mikro": "30 Min. · kostenlos · kein Verkaufsgespräch",
-      "bild": {
-        "p": 0.93,
-        "ue": "blende",
-        "tz": 1,
-        "beg": {
-          "x": 0.365,
-          "y": 0.8,
-          "gr": 0.13,
-          "wink": true
         },
-        "begn": {
-          "x": 0.82,
-          "y": 0.2,
-          "gr": 0.11,
-          "wink": true
-        }
+        "sagt": "Oben trifft man sich. Dein erster Schritt steht gleich hier."
       }
     }
   ]

@@ -80,9 +80,9 @@ const DT = [[-3.5, 1.9], [-4.3, 5.5]];
 const AKZ = { studios: '#FF5A1F', revenue: '#7DB7FF', lav: '#A78BFA' };
 const FLOORS = [
   { n: 0, id: 'eg', key: 'strasse', base: GROUND, y1: 6.9, eye: 2.7, z1: 10, solid: true, innen: true },
-  { n: 10, id: 'e1', key: 'studios', akz: AKZ.studios, innen: true, base: baseOf(10), y1: 3.6, eye: 1.6, solid: true, dark: true, glas: true },
-  { n: 20, id: 'e2', key: 'revenue', akz: AKZ.revenue, innen: true, base: baseOf(20), y1: 3.6, eye: 1.6 },
-  { n: 30, id: 'e3', key: 'innovation', innen: true, base: baseOf(30), y1: 3.6, eye: 1.6 },
+  { n: 10, id: 'e1', key: 'innovation', innen: true, base: baseOf(10), y1: 3.6, eye: 1.6 },
+  { n: 20, id: 'e2', key: 'studios', akz: AKZ.studios, innen: true, base: baseOf(20), y1: 3.6, eye: 1.6, solid: true, dark: true, glas: true },
+  { n: 30, id: 'e3', key: 'revenue', akz: AKZ.revenue, innen: true, base: baseOf(30), y1: 3.6, eye: 1.6 },
   { n: 40, id: 'dach', key: 'dach', roof: true, base: 0, y1: 6, eye: 3.0 },
 ];
 const OPEN = new Set([0, 1, 10, 20, 30]);
@@ -91,7 +91,7 @@ const LAV = '167,139,250', LAVH = '205,192,255', WARM = '255,236,214';
 let sceneDirty = true;
 const MARKE = {
   strasse: { i: 0, rgb: WARM, tief: '120,100,80', licht: 0.001, breite: 7.4, breiteN: 6.6, zx: [1.3, 1.45], z0: 1, kern: [[PED.x, PED.h, PED.z], [PED.x, PED.h, PED.z]], kernG: 0.72 },
-  studios: { i: 1, rgb: '255,90,31', tief: '255,116,54', licht: 0.1, schein: 0.03, breite: 7.5, breiteN: 6.6, zx: [0.3], z0: 0, kern: [[STOOL.x, STOOL.h, STOOL.z]], kernG: 0.76 },
+  studios: { i: 1, rgb: '255,90,31', tief: '255,116,54', licht: 0.1, schein: 0.03, breite: 8.4, breiteN: 6.6, zx: [0.3], z0: 0, kern: [[STOOL.x, STOOL.h, STOOL.z]], kernG: 0.76 },
   revenue: { i: 2, rgb: '125,183,255', tief: '23,70,158', breite: 7.9, breiteN: 7.0, zx: [0.05], z0: 0, kern: [[0.45, 1.0, 8.6]], kernG: 0.8 },
   innovation: { i: 3, rgb: '167,139,250', tief: '95,75,182', licht: 0.3, breite: 7.9, breiteN: 7.8, zx: [0.05], z0: 0, kern: [[INN_SOCKEL[0] / 2 + INN_SOCKEL[1] / 2, 1.0, INN_SOCKEL[2] / 2 + INN_SOCKEL[3] / 2]], kernG: 0.62 },
   dach: { i: 4, rgb: '167,139,250', tief: '95,75,182', licht: 0.3, aussen: true, zx: [-0.6, -0.6], z0: 0, zz: [-8.9, -8.6], kern: [[0, 0, 0]] },
@@ -481,7 +481,8 @@ let ZOOM = 1;
 let FZ = 1, DX = 0, DY = 0;
 const SCHWELLE = 0.3, DRIN = 1.5, TRITT_ANTEIL = 0.22;
 let TRITT = 1;
-const freiFlaeche = () => (wide.matches && !S.narrow ? [innerWidth <= 1100 ? 0.5 : 0.42, 1] : [0, 1]);
+const KARTE_LINKS = 0.3;
+const freiFlaeche = () => (wide.matches && !S.narrow ? [KARTE_LINKS, 1] : [0, 1]);
 const dachK = (p) => { const [a, b] = floorRange(DACH_HALT), q = (p - a) / (b - a); return q <= 0 || q > 1 ? 0 : smooth((q - 0.48) / 0.17) * (1 - smooth((q - 0.9) / 0.085)); };
 const MITTE = {};
 function mitteN(key) { const m = MITTE[key]; if (!m) return NCY; const f = FOK.st && FOK.st.key === key ? FOK.k.v : 0; return f > 0 && m.karte != null ? lerp(m.blatt, m.karte, f) : m.blatt; }
@@ -1387,7 +1388,7 @@ const AGENT = (() => {
   const megapixel = () => { let n = 0; for (const F of FLAECHEN.values()) n += F.c.width * F.c.height; return n / 1e6; };
   return { malen, setzen, frei, pose, sig, sanft, bogen, megapixel, TON, RAHMEN, MITTE, K_MAX };
 })();
-const RAEUME = [{"id":"studios","szene":"e1","name":"MAKE Studios","zeichnung":"studios","plan":{"tuer":[3.2,4.1]},"L":[{"id":"social-video","name":"Social Media & Video","x":-0.38,"z":6.15,"fig":{"mensch":"tom","gespraech":1,"teil":1,"haltung":"kamera","blick":-48,"licht":[-2.85,2,7.9],"weg":[[0.35,6.6],[1.6,6.95],[2.95,7.45]],"mit":[{"mensch":"lea","gespraech":1,"teil":0,"haltung":"vor-kamera","platz":[-1.85,7.85],"blick":140,"tasche":false,"licht":[-2.85,2,7.9],"weg":[[-1.35,7.3],[-0.35,6.95],[0.5,6.7],[1.7,6.95],[2.95,7.45]]},{"mensch":"mika","haltung":"aufnahme","platz":[2.25,7.5],"blick":35,"licht":[2.8,1.5,8.3],"weg":[[2.75,7.3],[3.3,7.8]]}],"fokus":{"x":-0.62,"d":4.3}},"V":[{"n":"Social Media","k":"social-media"},{"n":"Reels","k":"reels"},{"n":"Erklärvideo","k":"erklaervideo"},{"n":"Videostory","k":"videostory"}]},{"id":"website","name":"Website","x":0.75,"z":7.5,"fig":{"mensch":"jana","haltung":"tippt","blick":0,"licht":[0.75,1.9,8.4],"weg":[[1.5,7.05],[2.3,6.8],[3,7.2],[3.5,8]],"fokus":{"x":-0.6,"d":3.9},"schild":[0,0.66]},"V":[{"n":"Landing","k":"homepage-landing"},{"n":"Story","k":"homepage-story"},{"n":"Cinematic","k":"homepage-cinematic"}]},{"id":"pr-auftritte","name":"PR & Auftritte","x":2.3,"z":5.75,"fig":{"mensch":"clara","gespraech":6,"teil":0,"haltung":"sessel-spricht","blick":-90,"sessel":{"top":"#7d6a5e","front":"#463830","seite":"#382c26","kante":"#a89080"},"weg":[[2.9,6.3],[3.2,7.4]],"fokus":{"x":-0.65,"d":3.7},"schild":[-0.65,0.3],"mit":[{"mensch":"finn","gespraech":6,"teil":1,"haltung":"sitzt-sessel","platz":[1,5.75],"blick":90,"tasche":false,"sessel":{"top":"#7d6a5e","front":"#463830","seite":"#382c26","kante":"#a89080"},"weg":[[1,6.6],[2.2,6.9],[3.1,7.5]]}]},"V":[{"n":"PR und Kommunikation","k":"pr-kommunikation"},{"n":"Positionierung","k":"positionierung"}]}]},{"id":"revenue","szene":"e2","name":"MAKE Revenue","zeichnung":"revenue","plan":{"tuer":[-1.1,-0.2]},"L":[{"id":"tagesworkshop","name":"Tagesworkshop","x":3.1,"z":7.9,"fig":{"mensch":"paul","gespraech":7,"teil":0,"haltung":"zeigt","blick":-90,"weg":[[3,7.75],[1.3,7.75],[0.1,8]],"fokus":{"x":-0.8,"d":4.4},"mit":[{"mensch":"ida","gespraech":7,"teil":1,"haltung":"sitzt","platz":[1.2,6],"blick":0,"weg":[[0.5,6.5],[0.25,7.3],[-0.1,8]]},{"mensch":"mia","gespraech":7,"teil":1,"haltung":"schreibt","platz":[2.8,6.75],"blick":-90,"tasche":false,"weg":[[3.1,7.1],[2.95,7.7],[1.3,7.75],[0.1,8]]}]},"V":[{"n":"","k":"tagesworkshop"}]},{"id":"vertriebsleitung","name":"Vertriebsleitung auf Zeit","x":-0.6,"z":5.7,"fig":{"mensch":"tara","gespraech":8,"teil":0,"haltung":"sitzt-spricht","blick":90,"weg":[[-0.7,6.5],[-0.65,7.9]],"fokus":{"x":0.7,"d":3.7},"schild":[0.7,0.35],"mit":[{"mensch":"karl","gespraech":8,"teil":1,"haltung":"sitzt","platz":[0.8,5.7],"blick":-90,"weg":[[0.75,6.45],[0.2,7.3],[-0.3,8]]}]},"V":[{"n":"Head of Sales","k":"head-of-sales"},{"n":"Chief Sales Officer","k":"cso"}]},{"id":"vertriebssystem","name":"Vertrieb mit System","x":-2.85,"z":7.35,"fig":{"mensch":"emil","gespraech":2,"teil":1,"haltung":"tippt","blick":0,"weg":[[-2.85,6.3],[-1.6,6.4],[-0.8,7.7]],"fokus":{"x":0.9,"d":4.5},"mit":[{"mensch":"nora","gespraech":2,"teil":0,"haltung":"sitzt-spricht","platz":[-1.85,7.3],"blick":-50,"weg":[[-1.95,6.3],[-1.6,6.4],[-0.8,7.7]],"licht":[-1.8,1.2,8.4]}],"schild":[0.5,0.08],"licht":[-2.85,1.3,8.4]},"V":[{"n":"","k":"vertriebssystem"}]}]},{"id":"innovation","szene":"e3","name":"MAKE Innovation","zeichnung":"innovation","plan":{"tuer":[-1.5,-0.6]},"L":[{"id":"ki-agenten","name":"KI-Agenten","x":-3,"z":7.3,"fig":{"mensch":"aylin","gespraech":3,"teil":1,"haltung":"schreibt","blick":90,"weg":[[-3,6.4],[-1.5,6.3],[-0.9,7.7]],"fokus":{"x":1.5,"d":5.2},"mit":[{"mensch":"lina","gespraech":3,"teil":0,"haltung":"steht","platz":[-2,7.3],"blick":-90,"tasche":false,"weg":[[-2,6.4],[-1.5,6.3],[-0.9,7.7]]},{"mensch":"david","haltung":"zeigt","platz":[-0.35,8.2],"blick":60,"tasche":false,"weg":[[-0.6,8.4]]}],"schild":[-0.55,0.1]},"V":[{"n":"Bauen lassen","k":"bauen-lassen"},{"n":"Selbst bauen mit Begleitung","k":"selbst-bauen"}]},{"id":"crm","name":"Eigenes CRM","x":0.5,"z":7.85,"fig":{"mensch":"noah","haltung":"schreibt","blick":180,"weg":[[0.2,7.75],[-0.8,7.75],[-1.05,8.4]],"fokus":{"x":0,"d":4.2},"schild":[0.8,0.12],"tasche":false},"V":[{"n":"","k":"crm"}]},{"id":"projekt","name":"Umsetzungsprojekt","x":2.35,"z":7.4,"fig":{"mensch":"sven","gespraech":4,"teil":1,"haltung":"tippt","blick":0,"weg":[[1.8,7.5],[1.25,8.1],[-0.6,8.3]],"fokus":{"x":-1,"d":4.4},"mit":[{"mensch":"ben","gespraech":4,"teil":0,"haltung":"steht","platz":[3.25,7.15],"blick":-90,"tasche":false,"weg":[[3,6.6],[1.8,6.95],[1.28,8.05],[-0.6,8.3]]}],"schild":[0.35,0.84]},"V":[{"n":"","k":"umsetzungsprojekte"}]}]},{"id":"buehne","szene":"dach","name":"Community","zeichnung":"dach","L":[{"id":"abend","name":"Fokus Abend","x":-3.5,"z":1.9,"hoch":2.25,"fig":{"art":"gruppe","fokus":{"x":1.7,"d":7.4}},"V":[{"n":""}]},{"id":"abendpartner","name":"Abendpartner","x":2.2,"z":8.5,"hoch":2.75,"fig":{"art":"buehne","fokus":{"x":-1,"d":9.2}},"V":[{"n":"","k":"abendpartner"}]}]}];
+const RAEUME = [{"id":"innovation","szene":"e1","name":"MAKE Innovation","zeichnung":"innovation","plan":{"tuer":[-1.5,-0.6]},"L":[{"id":"ki-agenten","name":"KI-Agenten","x":-3,"z":7.3,"fig":{"mensch":"aylin","gespraech":3,"teil":1,"haltung":"schreibt","blick":90,"weg":[[-3,6.4],[-1.5,6.3],[-0.9,7.7]],"fokus":{"x":1.5,"d":5.2},"mit":[{"mensch":"lina","gespraech":3,"teil":0,"haltung":"steht","platz":[-2,7.3],"blick":-90,"tasche":false,"weg":[[-2,6.4],[-1.5,6.3],[-0.9,7.7]]},{"mensch":"david","haltung":"zeigt","platz":[-0.35,8.2],"blick":60,"tasche":false,"weg":[[-0.6,8.4]]}],"schild":[-0.55,0.1]},"V":[{"n":"Bauen lassen","k":"bauen-lassen"},{"n":"Selbst bauen mit Begleitung","k":"selbst-bauen"}]},{"id":"crm","name":"Second Brain","kern":true,"x":0.5,"z":7.85,"fig":{"mensch":"noah","haltung":"schreibt","blick":180,"weg":[[0.2,7.75],[-0.8,7.75],[-1.05,8.4]],"fokus":{"x":0,"d":4.2},"schild":[0.8,0.12],"tasche":false},"V":[{"n":"","k":"crm"}]},{"id":"projekt","name":"Eigene Anwendungen","x":2.35,"z":7.4,"fig":{"mensch":"sven","gespraech":4,"teil":1,"haltung":"tippt","blick":0,"weg":[[1.8,7.5],[1.25,8.1],[-0.6,8.3]],"fokus":{"x":-1,"d":4.4},"mit":[{"mensch":"ben","gespraech":4,"teil":0,"haltung":"steht","platz":[3.25,7.15],"blick":-90,"tasche":false,"weg":[[3,6.6],[1.8,6.95],[1.28,8.05],[-0.6,8.3]]}],"schild":[0.35,0.84]},"V":[{"n":"","k":"umsetzungsprojekte"}]}]},{"id":"studios","szene":"e2","name":"MAKE Studios","zeichnung":"studios","plan":{"tuer":[3.2,4.1]},"L":[{"id":"social-video","name":"Social Media & Video","x":-0.38,"z":6.15,"fig":{"mensch":"tom","gespraech":1,"teil":1,"haltung":"kamera","blick":-48,"licht":[-2.85,2,7.9],"weg":[[0.35,6.6],[1.6,6.95],[2.95,7.45]],"mit":[{"mensch":"lea","gespraech":1,"teil":0,"haltung":"vor-kamera","platz":[-1.85,7.85],"blick":140,"tasche":false,"licht":[-2.85,2,7.9],"weg":[[-1.35,7.3],[-0.35,6.95],[0.5,6.7],[1.7,6.95],[2.95,7.45]]},{"mensch":"mika","haltung":"aufnahme","platz":[2.25,7.5],"blick":35,"licht":[2.8,1.5,8.3],"weg":[[2.75,7.3],[3.3,7.8]]}],"fokus":{"x":-0.62,"d":4.3}},"V":[{"n":"Social Media","k":"social-media"},{"n":"Reels","k":"reels"},{"n":"Erklärvideo","k":"erklaervideo"},{"n":"Videostory","k":"videostory"}]},{"id":"website","name":"Website","x":0.75,"z":7.5,"fig":{"mensch":"jana","haltung":"tippt","blick":0,"licht":[0.75,1.9,8.4],"weg":[[1.5,7.05],[2.3,6.8],[3,7.2],[3.5,8]],"fokus":{"x":-0.6,"d":3.9},"schild":[0,0.66]},"V":[{"n":"Landing","k":"homepage-landing"},{"n":"Story","k":"homepage-story"},{"n":"Cinematic","k":"homepage-cinematic"}]},{"id":"pr-auftritte","name":"PR & Auftritte","x":2.3,"z":5.75,"fig":{"mensch":"clara","gespraech":6,"teil":0,"haltung":"sessel-spricht","blick":-90,"sessel":{"top":"#7d6a5e","front":"#463830","seite":"#382c26","kante":"#a89080"},"weg":[[2.9,6.3],[3.2,7.4]],"fokus":{"x":-0.65,"d":3.7},"schild":[-0.65,0.3],"mit":[{"mensch":"finn","gespraech":6,"teil":1,"haltung":"sitzt-sessel","platz":[1,5.75],"blick":90,"tasche":false,"sessel":{"top":"#7d6a5e","front":"#463830","seite":"#382c26","kante":"#a89080"},"weg":[[1,6.6],[2.2,6.9],[3.1,7.5]]}]},"V":[{"n":"PR und Kommunikation","k":"pr-kommunikation"},{"n":"Positionierung","k":"positionierung"}]}]},{"id":"revenue","szene":"e3","name":"MAKE Revenue","zeichnung":"revenue","plan":{"tuer":[-1.1,-0.2]},"L":[{"id":"tagesworkshop","name":"Tagesworkshop","x":3.1,"z":7.9,"fig":{"mensch":"paul","gespraech":7,"teil":0,"haltung":"zeigt","blick":-90,"weg":[[3,7.75],[1.3,7.75],[0.1,8]],"fokus":{"x":-0.8,"d":4.4},"mit":[{"mensch":"ida","gespraech":7,"teil":1,"haltung":"sitzt","platz":[1.2,6],"blick":0,"weg":[[0.5,6.5],[0.25,7.3],[-0.1,8]]},{"mensch":"mia","gespraech":7,"teil":1,"haltung":"schreibt","platz":[2.8,6.75],"blick":-90,"tasche":false,"weg":[[3.1,7.1],[2.95,7.7],[1.3,7.75],[0.1,8]]}]},"V":[{"n":"","k":"tagesworkshop"}]},{"id":"vertriebsleitung","name":"Vertriebsleitung auf Zeit","x":-0.6,"z":5.7,"fig":{"mensch":"tara","gespraech":8,"teil":0,"haltung":"sitzt-spricht","blick":90,"weg":[[-0.7,6.5],[-0.65,7.9]],"fokus":{"x":0.7,"d":3.7},"schild":[0.7,0.35],"mit":[{"mensch":"karl","gespraech":8,"teil":1,"haltung":"sitzt","platz":[0.8,5.7],"blick":-90,"weg":[[0.75,6.45],[0.2,7.3],[-0.3,8]]}]},"V":[{"n":"Head of Sales","k":"head-of-sales"},{"n":"Chief Sales Officer","k":"cso"}]},{"id":"vertriebssystem","name":"Vertrieb mit System","x":-2.85,"z":7.35,"fig":{"mensch":"emil","gespraech":2,"teil":1,"haltung":"tippt","blick":0,"weg":[[-2.85,6.3],[-1.6,6.4],[-0.8,7.7]],"fokus":{"x":0.9,"d":4.5},"mit":[{"mensch":"nora","gespraech":2,"teil":0,"haltung":"sitzt-spricht","platz":[-1.85,7.3],"blick":-50,"weg":[[-1.95,6.3],[-1.6,6.4],[-0.8,7.7]],"licht":[-1.8,1.2,8.4]}],"schild":[0.5,0.08],"licht":[-2.85,1.3,8.4]},"V":[{"n":"","k":"vertriebssystem"}]}]},{"id":"buehne","szene":"dach","name":"Community","zeichnung":"dach","L":[{"id":"abend","name":"Fokus Abend","x":-3.5,"z":1.9,"hoch":2.25,"fig":{"art":"gruppe","fokus":{"x":1.7,"d":7.4}},"V":[{"n":""}]},{"id":"abendpartner","name":"Abendpartner","x":2.2,"z":8.5,"hoch":2.75,"fig":{"art":"buehne","fokus":{"x":-1,"d":9.2}},"V":[{"n":"","k":"abendpartner"}]}]}];
 const MENSCHEN = {"jana":{"gr":0.96,"form":"b","statur":"schmal","haut":"#d9a784","haar":"#3a2418","frisur":"dutt","ober":{"art":"pulli","farbe":"akzent"},"unter":{"art":"hose","farbe":"#3a3f5c"},"schuhe":{"farbe":"#ece7de"},"tasche":"#5a4a3c","ohrring":true,"stand":{"r":"tasche","vor":0.06,"aus":0.24},"sitzt":"versetzt"},"tom":{"gr":1.05,"form":"a","statur":"kraeftig","haut":"#7d4f38","haar":"#17120f","frisur":"kurz","bart":true,"ober":{"art":"hoodie","farbe":"#4b5868"},"unter":{"art":"hose","farbe":"#2e3038"},"schuhe":{"farbe":"akzent","sohle":"#f0ebe2"},"tasche":"#2c2b33","uhr":true,"stand":{"l":"tasche","r":"tasche","breit":0.04,"aus":0.3},"sitzt":"weit","bauch":0.4,"schulter":1.06,"nase":1.1},"lea":{"gr":0.98,"form":"b","statur":"mittel","haut":"#e6b998","haar":"#8a4a2a","frisur":"lang","ober":{"art":"blazer","farbe":"#e9dfcf","zwei":"akzent","offen":true},"unter":{"art":"hose","farbe":"#4a4250"},"schuhe":{"farbe":"#3a3034","sohle":"#2a2226"},"scheitel":"mitte","ohrring":true,"stand":{"l":"kreuz","r":"kreuzu","vor":-0.05,"spitze":true},"sitzt":"ueber"},"mika":{"gr":1,"form":"a","statur":"schmal","haut":"#b98058","haar":"#1c1512","frisur":"locken","ober":{"art":"shirt","farbe":"#ede6da"},"unter":{"art":"hose","farbe":"#667048","laenge":"kurz"},"schuhe":{"farbe":"#f0ebe2"},"tasche":"akzent","uhr":true,"stand":{"l":"tasche","spitze":true,"kopf":0.05},"sitzt":"zurueck","rund":0.2},"paul":{"gr":1.03,"form":"a","statur":"mittel","haut":"#e0b090","haar":"#9a9690","frisur":"kurz","brille":true,"ober":{"art":"hemd","farbe":"akzent","aermel":"hoch"},"unter":{"art":"hose","farbe":"#4a4640"},"schuhe":{"farbe":"#5a4030","sohle":"#2a2018"},"tasche":"#3c3430","uhr":true,"stand":{"l":"quer","r":"kinn","breit":0.01},"sitzt":"gerade","rund":0.4,"bauch":0.3,"nase":1.2,"alter":"alt","ansatz":"hoch"},"nora":{"gr":0.97,"form":"b","statur":"mittel","haut":"#a9714f","haar":"#201612","frisur":"bob","kopfhoerer":true,"ober":{"art":"blazer","farbe":"#2f3f6a","zwei":"#e6ecf6"},"unter":{"art":"hose","farbe":"#d9d2c4"},"schuhe":{"farbe":"akzent","sohle":"#eef2f8"},"tasche":"#27304a","pony":true,"ohrring":true,"stand":{"l":"mappe","vor":0.05},"sitzt":"versetzt"},"aylin":{"gr":0.97,"form":"b","statur":"schmal","haut":"#c68e68","haar":"#161214","frisur":"zopf","ober":{"art":"pulli","farbe":"akzent"},"unter":{"art":"hose","farbe":"#e4ddd0"},"schuhe":{"farbe":"#f0ebe2"},"tasche":"#4a4458","scheitel":"mitte","stand":{"l":"gefasst","r":"gefasst","aus":0.12,"breit":-0.02},"sitzt":"gerade"},"david":{"gr":1.02,"form":"a","statur":"mittel","haut":"#c99676","haar":"#4a3626","frisur":"kurz","bart":true,"ober":{"art":"shirt","farbe":"#d8d4e6"},"unter":{"art":"hose","farbe":"#3d3a52","schnitt":"schmal"},"schuhe":{"farbe":"akzent","sohle":"#f0ebe2"},"tasche":"#33303e","stand":{"l":"huefte","breit":0.03},"sitzt":"weit","schulter":1.03},"sven":{"gr":1.06,"form":"a","statur":"schmal","haut":"#ecc4a4","haar":"#b08a4c","frisur":"kurz","kopfhoerer":true,"ober":{"art":"hoodie","farbe":"#57507a"},"unter":{"art":"hose","farbe":"#2f2e3a"},"schuhe":{"farbe":"#e9e4dc"},"tasche":"akzent","scheitel":"rechts","augen":"#4a6a8a","stand":{"r":"tasche","aus":0.16},"sitzt":"zurueck","rund":0.8,"schulter":0.94,"kopfgr":0.97},"clara":{"gr":0.99,"form":"b","statur":"mittel","haut":"#8a5a40","haar":"#17110f","frisur":"locken","ober":{"art":"blazer","farbe":"akzent","zwei":"#f0ece4","offen":true},"unter":{"art":"hose","farbe":"#34304a","schnitt":"weit"},"schuhe":{"farbe":"#2a2630","sohle":"#1c1a22"},"tasche":"#3a3450","ohrring":true,"stand":{"r":"huefte","spitze":true,"vor":0.07},"sitzt":"ueber","nase":0.95},"jonas":{"gr":1.04,"form":"a","statur":"kraeftig","haut":"#dca886","haar":"#5a3a22","frisur":"kurz","brille":true,"ober":{"art":"hemd","farbe":"#e8e2d6","aermel":"hoch"},"unter":{"art":"hose","farbe":"#4c4860"},"schuhe":{"farbe":"#6a4a34","sohle":"#2a2018"},"tasche":"akzent","uhr":true,"stand":{"l":"kreuz","r":"kreuzu","breit":0.05,"aus":0.3},"sitzt":"weit","rund":0.2,"bauch":0.7,"ansatz":"hoch"},"rosa":{"gr":0.94,"form":"b","statur":"kraeftig","haut":"#e8bfa2","haar":"#c9c2ba","frisur":"bob","brille":true,"ober":{"art":"bluse","farbe":"#d9c7e8"},"unter":{"art":"rock","farbe":"#3a3558"},"schuhe":{"farbe":"#2a2630","sohle":"#1c1a22"},"pony":true,"ohrring":true,"stand":{"l":"gefasst","r":"gefasst","aus":0.14},"sitzt":"gerade","rund":0.3,"bauch":0.5,"kopfgr":1.03,"alter":"alt"},"emil":{"gr":1.01,"form":"a","statur":"mittel","haut":"#9c6a4a","haar":"#1a1412","frisur":"kurz","ober":{"art":"blazer","farbe":"#3a3a48","zwei":"#e8e4dc"},"unter":{"art":"hose","farbe":"#3a3a48"},"schuhe":{"farbe":"#2a2420","sohle":"#1a1614"},"uhr":true,"scheitel":"rechts","stand":{"l":"tasche","breit":0.02},"sitzt":"ueber","schulter":1.02},"hanna":{"gr":0.98,"form":"b","statur":"schmal","haut":"#f0cdb0","haar":"#d8b070","frisur":"lang","ober":{"art":"pulli","farbe":"#e6dcc8","kragen":"rolli"},"unter":{"art":"hose","farbe":"#5a4a6a"},"schuhe":{"farbe":"#f0ebe2"},"scheitel":"mitte","augen":"#4a6a8a","stand":{"r":"becher","vor":-0.06,"spitze":true},"sitzt":"versetzt","nase":0.9},"omar":{"gr":1.03,"form":"a","statur":"mittel","haut":"#b07a56","haar":"#141010","frisur":"kurz","bart":true,"ober":{"art":"pulli","farbe":"#7a4a3a"},"unter":{"art":"hose","farbe":"#35384a"},"schuhe":{"farbe":"#e6e1d8"},"uhr":true,"stand":{"l":"ruecken","r":"ruecken","breit":0.04},"sitzt":"gerade","bauch":0.2,"nase":1.2},"yuki":{"gr":0.93,"form":"b","statur":"schmal","haut":"#e8c4a0","haar":"#141216","frisur":"bob","ober":{"art":"shirt","farbe":"#3f6a6a"},"unter":{"art":"hose","farbe":"#d8d0c0","laenge":"kurz"},"schuhe":{"farbe":"#2a2a30","sohle":"#e8e4dc"},"pony":true,"stand":{"kopf":0.07,"vor":0.05,"spitze":true},"sitzt":"zurueck","schulter":0.95,"kopfgr":1.04,"nase":0.8},"ben":{"gr":1.02,"form":"a","statur":"mittel","haut":"#c08a64","haar":"#2a1d14","frisur":"kurz","tasche":"#3a3a4a","ober":{"art":"shirt","farbe":"#8aa0c8"},"unter":{"art":"hose","farbe":"#2f3444"},"schuhe":{"farbe":"#ece7de"},"scheitel":"rechts","stand":{"l":"tasche","r":"tasche","breit":0.03},"sitzt":"weit","rund":0.2,"bauch":0.15},"ida":{"gr":0.95,"form":"b","statur":"schmal","haut":"#f1d3b8","haar":"#a6552e","frisur":"bob","tasche":"#6a4a3a","ober":{"art":"bluse","farbe":"#e8d6a8"},"unter":{"art":"hose","farbe":"#3a3a58"},"schuhe":{"farbe":"#8a6a52","sohle":"#2a2018"},"pony":true,"augen":"#5a7a4a","stand":{"l":"kinn","r":"quer"},"sitzt":"versetzt"},"karl":{"gr":1.07,"form":"a","statur":"kraeftig","haut":"#e8c0a0","haar":"#8d8d8d","frisur":"kurz","bart":true,"brille":true,"tasche":"#2c2b33","ober":{"art":"pulli","farbe":"#3d4f5e"},"unter":{"art":"hose","farbe":"#2c2c34"},"schuhe":{"farbe":"#2a2420","sohle":"#e8e4dc"},"uhr":true,"stand":{"l":"ruecken","r":"ruecken","breit":0.05,"aus":0.28},"sitzt":"weit","rund":0.6,"bauch":0.9,"schulter":1.04,"kopfgr":0.98,"nase":1.25,"alter":"alt","ansatz":"hoch"},"mia":{"gr":0.96,"form":"b","statur":"mittel","haut":"#7a4a34","haar":"#120d0c","frisur":"dutt","tasche":"#5a4466","ober":{"art":"hemd","farbe":"#c9d4ea","aermel":"hoch"},"unter":{"art":"hose","farbe":"#3a3248"},"schuhe":{"farbe":"#f0ebe2"},"ohrring":true,"stand":{"l":"huefte","r":"huefte","breit":0.03},"sitzt":"gerade"},"noah":{"gr":1,"form":"a","statur":"schmal","haut":"#e3b894","haar":"#3b2a1a","frisur":"locken","kopfhoerer":true,"tasche":"#2c3a58","ober":{"art":"hoodie","farbe":"#3a4a6a"},"unter":{"art":"hose","farbe":"#34343e","schnitt":"schmal"},"schuhe":{"farbe":"#ece7de"},"stand":{"l":"tasche","spitze":true},"sitzt":"zurueck","rund":0.6,"schulter":0.95},"lina":{"gr":0.97,"form":"b","statur":"schmal","haut":"#d4a07c","haar":"#5b3a22","frisur":"zopf","ober":{"art":"shirt","farbe":"#f0e6d6"},"unter":{"art":"rock","farbe":"#44406a"},"schuhe":{"farbe":"#2a2630","sohle":"#1c1a22"},"pony":true,"ohrring":true,"stand":{"l":"mappe","aus":0.12,"vor":0.04},"sitzt":"gerade","kopfgr":1.03,"nase":0.85},"tara":{"gr":0.98,"form":"b","statur":"mittel","haut":"#b98a68","haar":"#2a1a14","frisur":"lang","ober":{"art":"blazer","farbe":"#6a5aa8","zwei":"#efe9df"},"unter":{"art":"hose","farbe":"#2f2c3e"},"schuhe":{"farbe":"#2a2630","sohle":"#1c1a22"},"tasche":"#3a3050","scheitel":"mitte","ohrring":true,"stand":{"r":"becher","vor":-0.04},"sitzt":"ueber"},"finn":{"gr":1.04,"form":"a","statur":"mittel","haut":"#e6bc9a","haar":"#6a4a2a","frisur":"locken","bart":true,"brille":true,"ober":{"art":"hemd","farbe":"#cfd6e6","aermel":"hoch"},"unter":{"art":"hose","farbe":"#4a4a58"},"schuhe":{"farbe":"#6a5040","sohle":"#2a2018"},"tasche":"#44403a","stand":{"l":"tasche","breit":0.03,"kopf":-0.05},"sitzt":"versetzt","rund":0.3,"nase":1.15},"tess":{"gr":1,"form":"a","statur":"mittel","haut":"#d8a888","haar":"#3a2a20","frisur":"kurz","ober":{"art":"hemd","farbe":"akzent"},"unter":{"art":"hose","farbe":"#3a3850","laenge":"kurz"},"schuhe":{"farbe":"#e9e4dc"},"scheitel":"rechts","ohrring":true,"stand":{"r":"tasche","spitze":true},"sitzt":"versetzt"}};
 const RAUM = {};
 const rad = (g) => (g * Math.PI) / 180;
@@ -2105,7 +2106,7 @@ function imBild(k) {
 }
 function vornMalen(key, t, ruht = false) {
   const list = DINGE.slice(); menschenDinge(key, t, list);
-  if (KERN && KERN.im === key) list.push({ z: KERN.z, k: [KERN.x - 0.45, KERN.x + 0.45, KERN.y - oy - 0.45, KERN.y - oy + 0.45, KERN.z - 0.3, KERN.z + 0.3], fn: () => { const b = oy, kl = TON.kl; TON.kl = null; drawCore(KERN); KERN.fertig = true; oy = b; TON.kl = kl; } });
+  if (KERN && KERN.im === key) list.push({ z: KERN.z, k: kernKasten(key), fn: (tt) => { const b = oy, kl = TON.kl; TON.kl = null; kernFaeden(key, tt); drawCore(KERN); KERN.fertig = true; kernHot(key); oy = b; TON.kl = kl; } });
   list.sort((a, b) => b.z - a.z);
   tonAn('ding');
   if (!ruht) { for (const it of list) it.fn(t); tonAus(); return; }
@@ -2130,7 +2131,33 @@ function vornMalen(key, t, ruht = false) {
     }
   } finally { RUHT = FEIN = NACHZUG = false; tonAus(); }
 }
-let KERN = null;
+let KERN = null, KERN_HOT = null;
+const kernAgenten = (key) => { const Q = key === 'innovation' ? INN : key === 'studios' ? STUDIO : key === 'revenue' ? REV : null; return Q && Q.wesen ? Q.wesen.map((W) => [W.orte[0][0], W.orte[0][1] - 0.25, W.z]) : []; };
+function kernKasten(key) {
+  const A = kernAgenten(key), cy = KERN.y - oy; let x0 = KERN.x - 0.45, x1 = KERN.x + 0.45, y0 = cy - 0.45, y1 = cy + 0.45, z0 = KERN.z - 0.3, z1 = KERN.z + 0.3;
+  for (const a of A) { x0 = Math.min(x0, a[0] - 0.1); x1 = Math.max(x1, a[0] + 0.1); y0 = Math.min(y0, a[1] - 0.1); y1 = Math.max(y1, a[1] + 0.1); z0 = Math.min(z0, a[2] - 0.1); z1 = Math.max(z1, a[2] + 0.1); }
+  return [x0, x1, y0, y1, z0, z1];
+}
+function kernFaeden(key, tt) {
+  const A = kernAgenten(key), MK = MARKE[key]; if (!A.length || !MK || KERN.z - cam.z < 1) return;
+  const c = P(KERN.x, KERN.y - oy, KERN.z), w = Math.max(1, S.css * 1.1);
+  ctx.save(); ctx.lineWidth = w; ctx.lineCap = 'round';
+  A.forEach((a, i) => {
+    const q = P(a[0], a[1], a[2]), mx = (q[0] + c[0]) / 2, my = (q[1] + c[1]) / 2 + 0.1 * Math.hypot(c[0] - q[0], c[1] - q[1]);
+    ctx.strokeStyle = `rgba(${MK.rgb},.3)`; ctx.beginPath(); ctx.moveTo(q[0], q[1]); ctx.quadraticCurveTo(mx, my, c[0], c[1]); ctx.stroke();
+    if (!tt || reduce || STATISCH || STUFE) return;
+    const ph = ((tt + i * 1700) % WESEN_T) / 1600; if (ph >= 1) return; const u = AGENT.sanft(ph), v = 1 - u, px = v * v * q[0] + 2 * v * u * mx + u * u * c[0], py = v * v * q[1] + 2 * v * u * my + u * u * c[1], al = Math.sin(ph * Math.PI);
+    ctx.fillStyle = `rgba(${LAVH},${(0.85 * al).toFixed(2)})`; ctx.beginPath(); ctx.arc(px, py, 2.1 * S.css, 0, TAU); ctx.fill();
+  });
+  ctx.restore();
+}
+function kernHot(key) {
+  const st = RAUM[key], l = st && st.L.find((x) => x.kern); if (!l) return;
+  const dz = KERN.z - cam.z; if (dz < 0.8) return;
+  const k = S.f / dz, q = P(KERN.x, KERN.y, KERN.z), R = (0.25 + 0.13 * clamp01(KERN.level)) * k * (KERN.g || 1), c = S.css;
+  KERN_HOT = { l, sx: q[0] * c, sy: (q[1] - R) * c - 6, stiel: 0 };
+  HOT.push({ l, neben: true, x0: (q[0] - R) * c, y0: (q[1] - R) * c, x1: (q[0] + R) * c, y1: (q[1] + R) * c, sx: q[0] * c, sy: (q[1] - R) * c, stiel: 0 });
+}
 const mischRgb = (a, b, k) => `rgb(${a.map((v, i) => Math.round(lerp(v, b[i], k))).join(',')})`;
 let WURF = { dx: 0, dz: 0.14, a: 0.1 };
 function wurfSetzen() { const W = tagWerte(), e = W.sonne, tag = Math.min(1, W.innen); if (e > 0.02 && tag > 0.1) { const lang = Math.min(0.85, 0.5 / Math.max(0.12, e)); WURF = { dx: 0.42 * lang, dz: lang, a: (0.05 + 0.11 * tag) * (1 - 0.5 * Math.max(0, lang - 0.6) / 0.25) }; } else WURF = { dx: 0, dz: 0.14, a: 0.1 }; }
@@ -3580,7 +3607,7 @@ function ruheBau() {
 }
 function drawScene(v, t) {
   const p = v.pz;
-  kamera(v); if (NAH) S.f *= 1 + NAH; raumBlick(); HOT.length = 0; WESEN_HOT.length = 0; WESEN_SCHILD.studios.length = WESEN_SCHILD.revenue.length = 0; WESEN_HOT.blick = [Math.max(-1, Math.min(1, UM.x.v)), Math.max(-1, Math.min(1, -UM.y.v))]; oy = 0; spots = span(p, SPOTS); marks = span(p, [THREAD[0] + 0.018, THREAD[1]]) * (1 - span(p, FADEN_OUT)); beacon = span(p, THREAD) * (1 - 0.55 * span(p, [FADEN_OUT[0], SPOTS[1]]));
+  kamera(v); if (NAH) S.f *= 1 + NAH; raumBlick(); HOT.length = 0; KERN_HOT = null; WESEN_HOT.length = 0; WESEN_SCHILD.studios.length = WESEN_SCHILD.revenue.length = 0; WESEN_HOT.blick = [Math.max(-1, Math.min(1, UM.x.v)), Math.max(-1, Math.min(1, -UM.y.v))]; oy = 0; spots = span(p, SPOTS); marks = span(p, [THREAD[0] + 0.018, THREAD[1]]) * (1 - span(p, FADEN_OUT)); beacon = span(p, THREAD) * (1 - 0.55 * span(p, [FADEN_OUT[0], SPOTS[1]]));
   TZ = TZ_FEST != null ? TZ_FEST : mischZ(v.tz ?? 1, 1, DAEMM); DAEMM_WARTET = false;
   { const o0 = S.narrow ? 0.6 : 0.3, o = Math.round((o0 + (1 - o0) * tagWerte().nacht) * 50) / 50; if (o !== SHADE_O && SHADE) { SHADE_O = o; SHADE.style.opacity = String(o); } }
   ctx = tonHaken(ctxBild); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; TON.kl = null;
@@ -3722,7 +3749,7 @@ function tagSchritt(now) {
   return feuer || DAEMM !== d0;
 }
 function snap(c) { if (!STILL) return; c.style.visibility = 'hidden'; c.parentElement.style.background = `url(${c.toDataURL('image/jpeg', 0.9)}) center / cover no-repeat`; }
-const SZ = [{"id":"eingang","art":"eingang","p":0.03,"tz":0.05,"beg":{"x":0.58,"y":0.57,"gr":0.2},"begn":{"x":0.78,"y":0.56,"gr":0.13}},{"id":"problem","art":"problem","p":0.25,"kam":{"x":-3,"y":-142.2,"z":-36,"cy":0.62},"ue":"blende","tz":0.1,"beg":{"x":0.9,"y":0.8,"gr":0.13},"begn":{"x":0.88,"y":0.515,"gr":0.08,"schau":[-0.7,-0.4]}},{"id":"eg","art":"empfang","alt":["fahrt","tresen"],"p":0.34434,"zone":1,"cyn":0.37,"ue":"blende","tz":0.18,"beg":{"x":0.47,"y":0.25,"gr":0.11,"schau":[0.4,1]},"begn":{"x":0.88,"y":0.515,"gr":0.08,"schau":[-0.7,-0.4]}},{"id":"e1","art":"raum","raum":"studios","alt":["e4"],"p":0.45214,"cyn":0.27,"tz":0.34,"beg":{"x":0.47,"y":0.25,"gr":0.11,"schau":[0.8,0.6]},"begn":{"x":0.88,"y":0.515,"gr":0.08,"schau":[-0.7,-0.4]}},{"id":"e2","art":"raum","raum":"revenue","p":0.55994,"cyn":0.27,"tz":0.47,"beg":{"x":0.47,"y":0.25,"gr":0.11,"schau":[0.8,0.6]},"begn":{"x":0.88,"y":0.515,"gr":0.08,"schau":[-0.7,-0.4]}},{"id":"e3","art":"raum","raum":"innovation","alt":["e3a","e3b"],"p":0.66774,"cyn":0.27,"tz":0.55,"beg":{"x":0.47,"y":0.25,"gr":0.11,"schau":[0.8,0.5]},"begn":{"x":0.88,"y":0.515,"gr":0.08,"schau":[-0.7,-0.4]}},{"id":"dach","art":"raum","raum":"buehne","alt":["e5","e5a","e5b"],"p":0.77876,"dz":4.4,"cyd":0.26,"fzd":1.8,"tz":0.8,"beg":{"x":0.47,"y":0.22,"gr":0.11,"schau":[0.6,-1]},"begn":{"x":0.88,"y":0.485,"gr":0.08,"schau":[-0.7,-0.4]}},{"id":"finale","art":"finale","alt":["pakete"],"p":0.93,"ue":"blende","tz":1,"beg":{"x":0.365,"y":0.8,"gr":0.13,"wink":true},"begn":{"x":0.82,"y":0.2,"gr":0.11,"wink":true}}];
+const SZ = [{"id":"eingang","art":"eingang","alt":["problem"],"p":0.03,"tz":0.05,"beg":{"x":0.58,"y":0.57,"gr":0.2},"begn":{"x":0.78,"y":0.56,"gr":0.13},"sagt":"Komm mit, ich zeige dir das Haus.","via":[{"p":0.25,"kam":{"x":-3,"y":-142.2,"z":-36,"cy":0.62},"ue":"blende","tz":0.1},{"p":0.34434,"zone":1,"cyn":0.37,"ue":"blende","tz":0.18}]},{"id":"e1","art":"raum","raum":"innovation","alt":["eg","fahrt","tresen","e3a","e3b"],"p":0.45214,"cyn":0.27,"tz":0.22,"beg":{"x":0.47,"y":0.25,"gr":0.11,"schau":[0.8,0.5]},"begn":{"x":0.88,"y":0.515,"gr":0.08,"schau":[-0.7,-0.4]},"sagt":"Erst das Wissen ordnen. Dann arbeiten die Agenten damit."},{"id":"e2","art":"raum","raum":"studios","alt":["e4"],"p":0.55994,"cyn":0.27,"tz":0.36,"beg":{"x":0.47,"y":0.25,"gr":0.11,"schau":[0.8,0.6]},"begn":{"x":0.88,"y":0.515,"gr":0.08,"schau":[-0.7,-0.4]},"sagt":"Der orange Kollege bereitet Beiträge vor. Freigeben tust du."},{"id":"e3","art":"raum","raum":"revenue","alt":[],"p":0.66774,"cyn":0.27,"tz":0.55,"beg":{"x":0.47,"y":0.25,"gr":0.11,"schau":[0.8,0.6]},"begn":{"x":0.88,"y":0.515,"gr":0.08,"schau":[-0.7,-0.4]},"sagt":"Der blaue Kollege erinnert ans Nachfassen. Kein Kontakt bleibt liegen."},{"id":"dach","art":"raum","raum":"buehne","alt":["e5","e5a","e5b","finale","pakete"],"p":0.77876,"dz":4.4,"cyd":0.26,"fzd":1.8,"tz":0.8,"beg":{"x":0.47,"y":0.22,"gr":0.11,"schau":[0.6,-1]},"begn":{"x":0.88,"y":0.485,"gr":0.08,"schau":[-0.7,-0.4]},"sagt":"Oben trifft man sich. Dein erster Schritt steht gleich hier."}];
 const N = SZ.length; const DACH_SZ = SZ.findIndex((x) => x.id === 'dach');
 function tzVonP(p) { let i = 0; while (i < N - 2 && p > SZ[i + 1].p) i++; return lerp(SZ[i].tz ?? 1, SZ[i + 1].tz ?? 1, clamp01((p - SZ[i].p) / (SZ[i + 1].p - SZ[i].p))); }
 const kopf = $('.kopf');
@@ -3869,7 +3896,8 @@ const sceneDirty0 = () => { sceneDirty = true; };
 const keyVon = (z) => { const i = Math.floor((z.p - TOUR_START) / FLOOR_LEN), key = i >= 0 && i < HALTS ? FLOORS[i].key : null; return key && MARKE[key] ? key : null; };
 function ansicht(s) {
   if (STILL) return { p: STILL.p, pz: STILL.p, blende: null, tz: tzVonP(STILL.p) };
-  const k = Math.min(N - 2, Math.max(0, Math.floor(s))), t = clamp01(s - k), A = SZ[k], B = SZ[k + 1];
+  const k = Math.min(N - 2, Math.max(0, Math.floor(s))); let t = clamp01(s - k), A = SZ[k], B = SZ[k + 1];
+  if (A.via && A.via.length) { const w = [A, ...A.via, B], u = t * (w.length - 1), j = Math.min(w.length - 2, Math.floor(u)); A = w[j]; B = w[j + 1]; t = u - j; }
   const pa = t > 0 ? A.pab ?? A.p : A.p;
   const v = { p: lerp(pa, B.p, t), pz: lerp(t > 0 && A.pab != null ? A.pab : A.pz ?? A.p, B.pz ?? B.p, t), blende: null, tz: lerp(A.tz ?? 1, B.tz ?? 1, t) };
   if (B.ue === 'blende') v.blende = { pa: A.kam || A.p, pb: B.kam || B.p, t: easeInOutSine(t) };
@@ -3895,7 +3923,7 @@ function zeigeSzene(a) {
     if (STATISCH) return;
     el.inert = i !== a; if (i === a) el.removeAttribute('aria-hidden'); else el.setAttribute('aria-hidden', 'true');
   });
-  etagenNav.classList.toggle('an', ['empfang', 'raum', 'tuer'].includes(SZ[a].art));
+  etagenNav.classList.toggle('an', ['eingang', 'empfang', 'raum', 'tuer'].includes(SZ[a].art));
   etagenLinks.forEach((l) => { const jetzt = l.dataset.szenen === SZ[a].id; l.classList.toggle('jetzt', jetzt); if (jetzt) l.setAttribute('aria-current', 'step'); else l.removeAttribute('aria-current'); });
   for (const key in RAUM) RAUM[key].grenze = null;
 }
@@ -4043,7 +4071,7 @@ const wasText = (wahl, kurz) => (wahl.length ? wahl.map(([l, v]) => `${l.name}${
 const RAUM_NACH_ID = {};
 for (const key in RAUM) {
   const st = RAUM[key], el = $('#szene-' + st.def.szene); RAUM_NACH_ID[st.def.id] = st; st.el = el; st.nr = SZ.findIndex((s) => s.id === st.def.szene);
-  st.rt = $('.rt', el); st.rp = $('.rp', el); st.blatt = $('.rblatt', el); st.alle = $('.raum-alle', el); st.summe = $('[data-summe]', st.rp); st.offen = null;
+  st.rt = $('.rt', el); st.rp = null; st.blatt = $('.rblatt', el); st.alle = null; st.summe = null; st.offen = null;
   for (const l of st.L) {
     const z = $(`.rl-z[data-l="${l.id}"]`, el), k = $(`.rk[data-l="${l.id}"]`, el), sch = $(`.schild[data-l="${l.id}"]`, el);
     l.dom = { z, an: $('.rl-an', z), vr: $('[data-var]', z), stand: $('[data-stand]', z), k, wahl: $$('.rk-wahl button', k), bl: $$('.rk-v', k), schalter: $('.rk-schalter', k), schalterText: $('[data-schalter]', k), sch, wesen: $$(`.schild-wesen[data-l="${l.id}"]`, el) };
@@ -4054,12 +4082,10 @@ const finaleEl = $('[data-auswahl]');
 function raumZeigen(st) {
   for (const l of st.L) {
     const v = l.V[l.v], d = l.dom;
-    d.an.setAttribute('aria-pressed', String(l.drin)); d.vr.textContent = v.n; d.stand.textContent = l.drin ? 'in deiner Auswahl' : 'nicht in deiner Auswahl';
+    d.vr.textContent = v.n;
     d.wahl.forEach((b, i) => b.setAttribute('aria-pressed', String(i === l.v))); d.bl.forEach((b, i) => { b.hidden = i !== l.v; });
-    d.schalter.setAttribute('aria-pressed', String(l.drin)); d.schalterText.textContent = l.drin ? 'In meiner Auswahl' : 'Nicht in meiner Auswahl';
     d.sch.classList.toggle('leer', !l.drin); d.sch._w = 0; for (const w of d.wesen) w.classList.toggle('leer', !l.drin);
   }
-  st.summe.textContent = wasText(wahlVon(st), true);
   if (st.alle) { const leer = st.L.every((l) => l.drin); if (st.alle.hidden !== leer) { if (leer && document.activeElement === st.alle) { const z = st.L[0].dom.an; if (z) z.focus({ preventScroll: true }); } st.alle.hidden = leer; } alleSetzen(st); }
 }
 function alleSetzen(st) {
@@ -4070,17 +4096,9 @@ function finaleZeigen() {
   if (!finaleEl) return;
   for (const id in RAUM_NACH_ID) { const st = RAUM_NACH_ID[id], wahl = wahlVon(st), li = $(`[data-raum="${id}"]`, finaleEl); if (!li) continue; $('[data-was]', li).textContent = wasText(wahl); }
 }
-function auswahlMerken() {
-  const o = {};
-  for (const id in RAUM_NACH_ID) { const st = RAUM_NACH_ID[id], aus = st.L.filter((l) => !l.drin).map((l) => l.id), v = {}; for (const l of st.L) if (l.v > 0) v[l.id] = l.V[l.v].k; if (aus.length || Object.keys(v).length) o[id] = { aus, v }; }
-  try { if (Object.keys(o).length) localStorage.setItem('make-auswahl', JSON.stringify(o)); else localStorage.removeItem('make-auswahl'); } catch (_) {  }
-}
+function auswahlMerken() {  }
 (() => {
-  let o = null; try { o = JSON.parse(localStorage.getItem('make-auswahl') || 'null'); } catch (_) { o = null; }
-  if (o && typeof o === 'object') for (const id in RAUM_NACH_ID) {
-    const e = o[id], st = RAUM_NACH_ID[id]; if (!e || typeof e !== 'object') continue;
-    for (const l of st.L) { if (Array.isArray(e.aus) && e.aus.includes(l.id)) { l.drin = false; l.u = 1; } const k = e.v && e.v[l.id], i = l.V.findIndex((x) => x.k === k); if (i > 0) l.v = i; }
-  }
+  try { localStorage.removeItem('make-auswahl'); } catch (_) {  }
   for (const id in RAUM_NACH_ID) raumZeigen(RAUM_NACH_ID[id]);
   finaleZeigen();
 })();
@@ -4105,7 +4123,7 @@ function karteZu(fokusZurueck = true) {
 }
 function karteAuf(st, l, oeffner) {
   if (st.offen === l) return; if (FOK.st && FOK.st.offen) karteZu(false);
-  st.offen = l; st.oeffner = oeffner && oeffner.matches('.rl-mehr, .rl-an') ? oeffner : l.dom.z.querySelector('.rl-mehr');
+  st.offen = l; st.oeffner = oeffner && oeffner.matches('.rl-an') ? oeffner : l.dom.an;
   l.dom.k.hidden = false; l.dom.sch.classList.add('hebt'); st.el.classList.add('karte-offen'); if (!STATISCH) { st.rt.inert = true; if (schmal.matches) st.blatt.inert = true; }
   FOK.st = st; FOK.l = l; FOK.k.set(1); sceneDirty = true; grenzenMessen(st); mitteMessen();
   if (!STATISCH) l.dom.k.querySelector('.rk-zurueck').focus({ preventScroll: true });
@@ -4170,8 +4188,8 @@ function mitteMessen() {
     const m = MITTE[key] || (MITTE[key] = { blatt: 0.27, karte: null }), b = anteil(st.blatt); if (b != null) m.blatt = b; if (st.offen) { const kk = anteil(st.offen.dom.k); if (kk != null) m.karte = kk; } }
 }
 function grenzenMessen(st) {
-  const r = stageEl.getBoundingClientRect(), eng = schmal.matches, unten = st.offen && eng ? st.offen.dom.k : eng ? st.blatt : st.rp, u = unten.getBoundingClientRect();
-  st.grenze = { links: eng ? 58 : st.rt.getBoundingClientRect().right - r.left + 6, rechts: r.width - 4, oben: (kopf ? kopf.offsetHeight : 0) + (eng ? 52 : 8), unten: u.top - r.top - 4 };
+  const r = stageEl.getBoundingClientRect(), eng = schmal.matches, unten = st.offen && eng ? st.offen.dom.k : st.blatt, u = unten.getBoundingClientRect(), kt = st.rt.getBoundingClientRect();
+  st.grenze = { links: eng ? 58 : 8, rechts: r.width - 4, oben: (kopf ? kopf.offsetHeight : 0) + (eng ? 52 : 8), unten: eng ? u.top - r.top - 4 : r.height - 6, kart: eng ? null : { r: kt.right - r.left + 8, o: kt.top - r.top - 6 } };
   alleSetzen(st);
 }
 function schilderSetzen() {
@@ -4183,7 +4201,7 @@ function schilderSetzen() {
   if (sicht <= 0) { for (const l of st.L) if (l.dom.sch._o !== '0') { l.dom.sch._o = '0'; l.dom.sch.style.opacity = '0'; l.dom.sch.classList.remove('da'); } wesenAus(st); return; }
   if (!st.grenze) grenzenMessen(st);
   const G = st.grenze;
-  const liste = HOT.filter((h) => h.l.dom && !h.neben && st.L.includes(h.l)).sort((a, b) => b.sy - a.sy);
+  const liste = HOT.filter((h) => h.l.dom && !h.neben && st.L.includes(h.l)).map((h) => (h.l.kern && KERN_HOT && KERN_HOT.l === h.l ? { ...h, sx: KERN_HOT.sx, sy: KERN_HOT.sy, stiel: 0 } : h)).sort((a, b) => b.sy - a.sy);
   const gesehen = new Set();
   for (const h of liste) {
     const el = h.l.dom.sch; gesehen.add(h.l);
@@ -4193,7 +4211,7 @@ function schilderSetzen() {
     if (y - hh < G.oben) y = G.oben + hh;
     for (const dy of [0, -1, -2, 1, 2, -3, 3]) { const yy = y + dy * (hh + 4); if (yy - hh >= G.oben && frei(yy)) { y = yy; n = 9; break; } }
     fest.push({ x, y, w });
-    const aus = sicht < 0.03 || Math.abs(x - h.sx) > w * 0.9 || y > G.unten, tr = `translate3d(${Math.round(x - w / 2)}px,${Math.round(y - hh)}px,0)`, op = aus ? '0' : sicht.toFixed(2);
+    const aus = sicht < 0.03 || Math.abs(x - h.sx) > w * 0.9 || y > G.unten || (G.kart && x - w / 2 < G.kart.r && y > G.kart.o), tr = `translate3d(${Math.round(x - w / 2)}px,${Math.round(y - hh)}px,0)`, op = aus ? '0' : sicht.toFixed(2);
     if (el._t !== tr) { el._t = tr; el.style.transform = tr; }
     { const stiel = Math.round(Math.max(0, h.stiel || 0) + (y - h.sy)); if (el._s !== stiel) { el._s = stiel; if (stiel > 2) el.style.setProperty('--stiel', `${stiel + 11}px`); else el.style.removeProperty('--stiel'); } }
     if (el._o !== op) { el._o = op; el.style.opacity = op; el.classList.toggle('da', !aus); }
@@ -4201,7 +4219,7 @@ function schilderSetzen() {
   for (const l of st.L) if (!gesehen.has(l) && l.dom.sch._o !== '0') { l.dom.sch._o = '0'; l.dom.sch.style.opacity = '0'; l.dom.sch.classList.remove('da'); }
   for (const l of st.L) l.dom.wesen.forEach((el, i) => {
     const h = (WESEN_SCHILD[st.key] || [])[i]; if (!el._w) { el._w = el.offsetWidth; el._h = el.offsetHeight; }
-    const zeig = !!h && l.drin && sicht > 0.03 && h.sx - el._w / 2 >= G.links && h.sx + el._w / 2 <= G.rechts && h.sy - el._h >= G.oben && h.sy <= G.unten, op = zeig ? sicht.toFixed(2) : '0';
+    const zeig = !!h && l.drin && sicht > 0.03 && h.sx - el._w / 2 >= G.links && h.sx + el._w / 2 <= G.rechts && h.sy - el._h >= G.oben && h.sy <= G.unten && !(G.kart && h.sx - el._w / 2 < G.kart.r && h.sy > G.kart.o), op = zeig ? sicht.toFixed(2) : '0';
     if (zeig) { const tr = `translate3d(${Math.round(h.sx - el._w / 2)}px,${Math.round(h.sy - el._h)}px,0)`; if (el._t !== tr) { el._t = tr; el.style.transform = tr; } }
     if (el._o !== op) { el._o = op; el.style.opacity = op; }
   });
@@ -4360,7 +4378,7 @@ const withTimeout = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(r,
 (async () => {
   await withTimeout(Promise.all(['400 20px', '500 40px', '600 20px'].map((f) => document.fonts.load(`${f} "Schibsted Grotesk"`))).catch(() => {}), 4000);
   buildTextures(); sceneDirty = true;
-  const ETAGE = { eg: 'eg', tresen: 'eg', empfang: 'eg', 1: 'e1', 2: 'e2', 3: 'e3', 4: 'e1', 5: 'dach', dach: 'dach' };
+  const ETAGE = { eg: 'e1', tresen: 'e1', empfang: 'e1', 1: 'e1', 2: 'e2', 3: 'e3', 4: 'e2', 5: 'dach', dach: 'dach' };
   const zumNl = location.hash === '#newsletter' || root.dataset.sprung === 'newsletter';
   const nlSz = nl && nl.closest('.sz'), nlZiel = nlSz && nlSz.id.startsWith('szene-') ? nlSz.id.slice(6) : '', nlKlappe = nl && nl.closest('details');
   const ziel = QUERY.get('szene') || ETAGE[(QUERY.get('etage') || '').toLowerCase()] || (location.hash.startsWith('#szene-') ? location.hash.slice(7) : zumNl ? nlZiel : '');
@@ -4381,6 +4399,25 @@ const withTimeout = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(r,
     const bg = begEl.getContext('2d'), platz = (s) => (wide.matches ? s.beg : s.begn) || null, sanft = AGENT.sanft;
     let lageAlt = 0, hoch = 1, px = null, py = 0, pk = 0, pa = 0, fw = 0, sx = 0, sy = 0, seite = -1, t0 = 0, wink0 = 0, da = false, mx = null, my = 0, sigAlt = '', trAlt = '', opAlt = '', werAlt = null, platzAlt = null;
     addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { mx = e.clientX; my = e.clientY; } else mx = null; }, { passive: true });
+    const blaseEl = $('#begleiterBlase'), BLASE = { DAUER: 5000, EIN: 350, AUS: 800, NACH: 450 };
+    let sagtI = -1, sagtT = 0, blaseW = 0, blaseH = 0, blaseO = '0', blaseTr = '';
+    const blase = (now, o, i, karte, W, H, a, b, f) => {
+      if (!blaseEl) return;
+      const sagt = SZ[i].sagt, steht = !karte && o.t === 0 && !!sagt && da && fw < 0.12 && pa > 0.5;
+      if (o.t > 0.12 || (karte && o.t > 0)) sagtI = -1;
+      if (steht && sagtI !== i) { sagtI = i; sagtT = now + BLASE.NACH; blaseEl.textContent = sagt; blaseW = blaseH = 0; }
+      let op = 0; const alter = now - sagtT;
+      if (sagtI === i && !karte && o.t === 0 && alter > 0 && alter < BLASE.DAUER) op = Math.min(1, alter / BLASE.EIN) * (1 - clamp01((alter - (BLASE.DAUER - BLASE.AUS)) / BLASE.AUS));
+      if (op > 0 && !blaseW) { blaseW = blaseEl.offsetWidth; blaseH = blaseEl.offsetHeight; }
+      let tr = blaseTr;
+      if (op > 0 && blaseW) {
+        const x0 = px - blaseW / 2, x = Math.max(8, Math.min(W - blaseW - 8, x0)), y = py - pk * 0.36 - blaseH - 8;
+        if (y < (kopf ? kopf.offsetHeight : 0) + 8 || (!wide.matches && Math.abs(x - x0) > 24)) op = 0;
+        tr = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
+      }
+      const os = op <= 0.01 ? '0' : op >= 0.99 ? '1' : op.toFixed(2);
+      if (tr !== blaseTr) { blaseTr = tr; blaseEl.style.transform = tr; } if (os !== blaseO) { blaseO = os; blaseEl.style.opacity = os; }
+    };
     readers.push((now, dt) => {
       if (root.dataset.bereit !== '1' || !MESS.n) return; if (!t0) t0 = now;
       const o = ortVon(scrollY), i = o.i, f = clamp01(o.lage - i), W = S.w * S.css, H = S.h * S.css;
@@ -4388,7 +4425,7 @@ const withTimeout = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(r,
       const A = rand || platz(SZ[i]), B = rand || platz(SZ[Math.min(N - 1, i + 1)]), inFahrt = !(o.kreis > 0.04 || scrollY < spurTop() - 4), wer = inFahrt ? 'haus' : '';
       if (wer !== werAlt) { werAlt = wer; if (wer) root.dataset.begleiter = wer; else delete root.dataset.begleiter; }
       const zu = !A && !B ? 0 : (karte && !rand) || !inFahrt ? 0 : A && B ? 1 : A ? 1 - sanft(f * 2.5) : sanft(f * 2.5 - 1.5);
-      if (zu <= 0 && pa <= 0.01) { if (opAlt !== '0') { opAlt = '0'; begEl.style.opacity = '0'; } px = null; return; }
+      if (zu <= 0 && pa <= 0.01) { if (opAlt !== '0') { opAlt = '0'; begEl.style.opacity = '0'; } px = null; blase(now, o, i, true, W, H); return; }
       const a = A || B || platzAlt, b = B || A || platzAlt; if (!a) return; platzAlt = a;
       const e = sanft((now - t0 - BEG.HEREIN_AB) / BEG.HEREIN), herein = i === 0 && e < 1;
       const zx = (lerp(a.x, b.x, f) + Math.sin(f * Math.PI) * 0.05) * W + (herein ? (1 - e) * 0.42 * W : 0), zy = (lerp(a.y, b.y, f) - Math.sin(f * Math.PI) * 0.1 - (herein ? Math.sin(e * Math.PI) * 0.1 : 0)) * H, zk = (lerp(a.gr, b.gr, f) * H) / 0.6;
@@ -4407,6 +4444,7 @@ const withTimeout = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(r,
       if (s !== sigAlt) { sigAlt = s; bg.clearRect(0, 0, begEl.width, begEl.height); AGENT.malen(bg, AGENT.MITTE[0] * BEG.K, AGENT.MITTE[1] * BEG.K, BEG.K, O); MESS.begleiter = (MESS.begleiter || 0) + 1; }
       const ma = pk / BEG.K, tr = `translate3d(${(px - AGENT.MITTE[0] * pk).toFixed(1)}px,${(py - AGENT.MITTE[1] * pk - (p.hub || 0) * pk).toFixed(1)}px,0) scale(${ma.toFixed(4)})`, op = pa < 0.01 ? '0' : pa > 0.99 ? '1' : pa.toFixed(2);
       if (tr !== trAlt) { trAlt = tr; begEl.style.transform = tr; } if (op !== opAlt) { opAlt = op; begEl.style.opacity = op; }
+      blase(now, o, i, karte, W, H);
     });
   }
 })();

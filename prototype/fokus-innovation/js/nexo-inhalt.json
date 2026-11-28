@@ -87,5 +87,39 @@
     "satz": "Oder starte mit einem kostenlosen Check."
    }
   ]
- }
+ },
+ "impulse": [
+  {
+   "selektor": "#system",
+   "satz": "Jeder Agent hat genau eine Aufgabe. Alle nutzen dasselbe Wissen."
+  },
+  {
+   "selektor": "#fuer-wen",
+   "satz": "Du fängst mit einem Agenten an. Der Rest kommt später."
+  },
+  {
+   "selektor": "#ablauf",
+   "satz": "Ein Schritt nach dem anderen. Das bringt die Ruhe."
+  },
+  {
+   "selektor": "#wege",
+   "satz": "Bauen lassen oder selbst bauen. Beides geht."
+  },
+  {
+   "selektor": "#einstieg",
+   "satz": "Der Check ist kostenlos und ein guter erster Schritt."
+  },
+  {
+   "selektor": "#bereiche",
+   "satz": "Drei Bereiche, ein Ziel: sichtbar werden und planbar verkaufen."
+  },
+  {
+   "selektor": "#team",
+   "satz": "Die beiden leiten jedes Projekt persönlich."
+  },
+  {
+   "selektor": "#fragen",
+   "satz": "Noch Fragen? Tipp mich an."
+  }
+ ]
 }

@@ -1,14 +1,280 @@
 {
-  "_hinweis": "Alles, was einen Raum beschreibt, steht hier (die Reihenfolge der Etagen steht in szenen.json). Je Raum: etage (nr = Zeile über dem Namen, kurz = Marke in der Etagenleiste), name, nutzen (Nutzenzeile), satz, farbe (studios | revenue | lavendel; die Farbwerte stehen in haus.css und haus.js), zeichnung (welche Raumzeichnung in haus.js: studios | revenue | innovation | dach), optional link { text, ziel } (ziel aus ziele.json), kennzeichen und newsletter { titel, frage } (nur in EINEM Raum: Dort steht das Newsletter-Formular mit dem Anker #newsletter aufklappbar in der Tafel; die Seiten hinter dem Haus verlinken darauf). plan: tuer = [x0, x1] = die Tür in der Rückwand (dorthin geht, wer den Raum verlässt). leistungen: die Menschen im Raum, in der Reihenfolge der Liste. Je Leistung: id (nur Kleinbuchstaben, bleibt gleich: daran hängt die gemerkte Auswahl), name (Kurzname im Haus), dann EINE der Formen: (1) angebot = Kennung eines Angebots in makeinnovation/inhalt/inhalt.json (von dort kommen NUR Satz, Stichpunkte und der Link „Mehr dazu“); (2) varianten = Liste aus { name, angebot } oder { id, name, satz, punkte } (die erste ist vorgewählt; die Kennung der Variante ist id, sonst die des Angebots); (3) angebot + stufen: true = die Stufen dieses Angebots als Varianten; (4) frei = ein Wort wie „kostenlos“ statt eines Angebots (braucht satz); oder (5) nur satz und punkte an der Leistung (eigener Wortlaut, kein Angebot). IM HAUS STEHEN KEINE PREISE (seit 28.11.): Der Bau liest keinen Betrag und bricht ab, wenn in einem Text einer steht. satz und punkte (höchstens drei) angeben, wo das Angebot keine hat oder ein anderer Wortlaut gelten soll. schritte = Liste von Sätzen: der feste Ablauf der Leistung, steht in der Karte unter allen Varianten („So läuft es ab“). wesen = Liste von Namen: Wesen des Hauses, die zu dieser Leistung gehören (die Beispiel-Agenten: bei MAKE Innovation drei, bei MAKE Studios und MAKE Revenue je einer; je ein kleines Schild mit Name und „Beispiel“, ihr Platz steht in haus.js › INN.wesen, STUDIO.wesen bzw. REV.wesen, dieselbe Reihenfolge). knopf { text, ziel } = eigener Knopf in der Karte statt „Mehr dazu“. platz = [x, z] in Metern im Raum (x: −6 links bis 6 rechts, z: Tiefe, 9 = Rückwand). figur: mensch = Kennung aus figuren.json · haltung = tippt | sitzt | sitzt-spricht | sitzt-sessel | sessel-spricht | kamera | vor-kamera | aufnahme | filmt | zeigt | schreibt | haelt | spricht | steht | telefon (Liste HALT in haus.js) · blick in Grad (0 = schaut in den Raum hinein, wir sehen den Rücken; 90 = nach rechts; 180 = zu uns; −90 = nach links) · weg = Wegpunkte [x, z] vom Platz um die Möbel herum bis vor die Tür (die Tür selbst hängt der Raum an) · licht = [x, y, z] die Lichtquelle an diesem Platz (für Lichtkante und Schatten) · fokus = { x, d }: wo die Kamera steht, solange die Karte dieser Leistung offen ist (x = seitlich neben dem Platz, d = Abstand; sonst genau davor in 3,9 m) · schild = [dx, dy]: das Schild steht um so viele Meter neben bzw. über dem Kopf (zwischen zwei Menschen, über einer Wandtafel statt davor) · sessel: true = sitzt in einem Sessel statt auf einem Stuhl (dazu die Haltungen sitzt-sessel bzw. sessel-spricht) · gespraech = Kennzahl eines Gesprächs (für beide Gesprächspartner dieselbe Zahl, im ganzen Haus nur einmal vergeben) und teil = 0 | 1: Die zwei reden abwechselnd, nie zugleich (wer tippt oder die Kamera führt, bleibt bei der Arbeit; wer schreibt, nickt) · haltung steht = der Mensch steht in seiner eigenen Standhaltung aus figuren.json (Hand in der Tasche, Arme verschränkt, Becher, Tablet im Arm) · boden = Höhe des Platzes über dem Boden (Podest) · tasche: false = geht ohne Tasche · mit = weitere Menschen derselben Leistung (je mensch, haltung, platz, blick, weg; sie gehen und kommen mit). Auf dem Dach: figur.art = gruppe | buehne (die Zeichnung des Dachs stellt die Menschen selbst).",
+  "_hinweis": "Alles, was einen Raum beschreibt, steht hier (die Reihenfolge der Etagen steht in szenen.json). Je Raum: etage (nr = Zeile über dem Namen, kurz = Marke in der Etagenleiste), name, nutzen (Nutzenzeile), satz, farbe (studios | revenue | lavendel; die Farbwerte stehen in haus.css und haus.js), zeichnung (welche Raumzeichnung in haus.js: studios | revenue | innovation | dach), optional link { text, ziel } (ziel aus ziele.json), kennzeichen und newsletter { titel, frage } (nur in EINEM Raum: Dort steht das Newsletter-Formular mit dem Anker #newsletter aufklappbar in der Tafel; die Seiten hinter dem Haus verlinken darauf). plan: tuer = [x0, x1] = die Tür in der Rückwand (dorthin geht, wer den Raum verlässt). leistungen: die Menschen im Raum, in der Reihenfolge der Liste. Je Leistung: id (nur Kleinbuchstaben, bleibt gleich: daran hängt die gemerkte Auswahl), name (Kurzname im Haus), dann EINE der Formen: (1) angebot = Kennung eines Angebots in makeinnovation/inhalt/inhalt.json (von dort kommen NUR Satz, Stichpunkte und der Link „Mehr dazu“); (2) varianten = Liste aus { name, angebot } oder { id, name, satz, punkte } (die erste ist vorgewählt; die Kennung der Variante ist id, sonst die des Angebots); (3) angebot + stufen: true = die Stufen dieses Angebots als Varianten; (4) frei = ein Wort wie „kostenlos“ statt eines Angebots (braucht satz); oder (5) nur satz und punkte an der Leistung (eigener Wortlaut, kein Angebot). IM HAUS STEHEN KEINE PREISE (seit 28.11.): Der Bau liest keinen Betrag und bricht ab, wenn in einem Text einer steht. satz und punkte (höchstens drei) angeben, wo das Angebot keine hat oder ein anderer Wortlaut gelten soll. schritte = Liste von Sätzen: der feste Ablauf der Leistung, steht in der Karte unter allen Varianten („So läuft es ab“). wesen = Liste von Namen: Wesen des Hauses, die zu dieser Leistung gehören (die Beispiel-Agenten: bei MAKE Innovation drei, bei MAKE Studios und MAKE Revenue je einer; je ein kleines Schild mit Name und „Beispiel“, ihr Platz steht in haus.js › INN.wesen, STUDIO.wesen bzw. REV.wesen, dieselbe Reihenfolge). knopf { text, ziel } = eigener Knopf in der Karte statt „Mehr dazu“. platz = [x, z] in Metern im Raum (x: −6 links bis 6 rechts, z: Tiefe, 9 = Rückwand). figur: mensch = Kennung aus figuren.json · haltung = tippt | sitzt | sitzt-spricht | sitzt-sessel | sessel-spricht | kamera | vor-kamera | aufnahme | filmt | zeigt | schreibt | haelt | spricht | steht | telefon (Liste HALT in haus.js) · blick in Grad (0 = schaut in den Raum hinein, wir sehen den Rücken; 90 = nach rechts; 180 = zu uns; −90 = nach links) · weg = Wegpunkte [x, z] vom Platz um die Möbel herum bis vor die Tür (die Tür selbst hängt der Raum an) · licht = [x, y, z] die Lichtquelle an diesem Platz (für Lichtkante und Schatten) · fokus = { x, d }: wo die Kamera steht, solange die Karte dieser Leistung offen ist (x = seitlich neben dem Platz, d = Abstand; sonst genau davor in 3,9 m) · schild = [dx, dy]: das Schild steht um so viele Meter neben bzw. über dem Kopf (zwischen zwei Menschen, über einer Wandtafel statt davor) · sessel: true = sitzt in einem Sessel statt auf einem Stuhl (dazu die Haltungen sitzt-sessel bzw. sessel-spricht) · gespraech = Kennzahl eines Gesprächs (für beide Gesprächspartner dieselbe Zahl, im ganzen Haus nur einmal vergeben) und teil = 0 | 1: Die zwei reden abwechselnd, nie zugleich (wer tippt oder die Kamera führt, bleibt bei der Arbeit; wer schreibt, nickt) · haltung steht = der Mensch steht in seiner eigenen Standhaltung aus figuren.json (Hand in der Tasche, Arme verschränkt, Becher, Tablet im Arm) · boden = Höhe des Platzes über dem Boden (Podest) · tasche: false = geht ohne Tasche · mit = weitere Menschen derselben Leistung (je mensch, haltung, platz, blick, weg; sie gehen und kommen mit). Auf dem Dach: figur.art = gruppe | buehne (die Zeichnung des Dachs stellt die Menschen selbst). Stand 28.11. abends (Haus leicht): Reihenfolge der Etagen Innovation (1), Studios (2), Revenue (3), Dach. titel = Überschrift der leichten Karte, satz = ein Satz; die Stichworte der Karte sind die Namen der Leistungen (Knöpfe, sie öffnen die Karte der Leistung). kernSchild: true = das Schild dieser Leistung steht an der leuchtenden Kugel (dem Second Brain). anfang { titel, schritte, knoepfe } (nur Dach) = der Block „So fängst du an“.",
   "raeume": [
     {
-      "id": "studios",
+      "id": "innovation",
       "etage": {
         "nr": "Etage 1",
         "kurz": "1"
       },
+      "name": "MAKE Innovation",
+      "satz": "Dein Wissen liegt an einem Ort. Agenten übernehmen wiederkehrende Aufgaben, du gibst frei und behältst die Ruhe.",
+      "farbe": "lavendel",
+      "zeichnung": "innovation",
+      "leistungen": [
+        {
+          "id": "ki-agenten",
+          "name": "KI-Agenten",
+          "varianten": [
+            {
+              "id": "bauen-lassen",
+              "name": "Bauen lassen",
+              "satz": "Wir bauen den Agenten für dich. Du bekommst eine fertige Anwendung, die dir im Alltag Arbeit abnimmt.",
+              "punkte": [
+                "Fertige Anwendung von uns",
+                "Eingewiesen mit deinen Informationen und Abläufen",
+                "Auf Wunsch kleine laufende Betreuung"
+              ]
+            },
+            {
+              "id": "selbst-bauen",
+              "name": "Selbst bauen mit Begleitung",
+              "satz": "Du baust den Agenten selbst, bei dir im Unternehmen. Wir begleiten dich und zeigen dir, wie es geht.",
+              "punkte": [
+                "Der Agent entsteht bei dir selbst",
+                "Wir zeigen dir jeden Schritt",
+                "Auf Wunsch kleine laufende Betreuung"
+              ]
+            }
+          ],
+          "schritte": [
+            "Den Bereich finden, in dem du heute am meisten Zeit verlierst",
+            "Aufgaben und Abläufe aufnehmen, Schritt für Schritt",
+            "Den Agenten einweisen: Informationen, Abläufe und was er nicht darf",
+            "Einmal sauber durchspielen, von Anfang bis Ende",
+            "Den Agenten bauen",
+            "Weiter verbessern: Der Agent wird laufend mit Informationen gefüttert"
+          ],
+          "wesen": [
+            "Research-Agent",
+            "Follow-up-Agent",
+            "Social-Media-Agent"
+          ],
+          "knopf": {
+            "text": "Mehr zu MAKE Innovation",
+            "ziel": "ki-agenten"
+          },
+          "figur": {
+            "mensch": "aylin",
+            "gespraech": 3,
+            "teil": 1,
+            "haltung": "schreibt",
+            "blick": 90,
+            "weg": [
+              [
+                -3,
+                6.4
+              ],
+              [
+                -1.5,
+                6.3
+              ],
+              [
+                -0.9,
+                7.7
+              ]
+            ],
+            "fokus": {
+              "x": 1.5,
+              "d": 5.2
+            },
+            "mit": [
+              {
+                "mensch": "lina",
+                "gespraech": 3,
+                "teil": 0,
+                "haltung": "steht",
+                "platz": [
+                  -2,
+                  7.3
+                ],
+                "blick": -90,
+                "tasche": false,
+                "weg": [
+                  [
+                    -2,
+                    6.4
+                  ],
+                  [
+                    -1.5,
+                    6.3
+                  ],
+                  [
+                    -0.9,
+                    7.7
+                  ]
+                ]
+              },
+              {
+                "mensch": "david",
+                "haltung": "zeigt",
+                "platz": [
+                  -0.35,
+                  8.2
+                ],
+                "blick": 60,
+                "tasche": false,
+                "weg": [
+                  [
+                    -0.6,
+                    8.4
+                  ]
+                ]
+              }
+            ],
+            "schild": [
+              -0.55,
+              0.1
+            ]
+          },
+          "platz": [
+            -3,
+            7.3
+          ]
+        },
+        {
+          "id": "crm",
+          "name": "Second Brain",
+          "satz": "Das Wissen deiner Firma an einem Ort: Inhalte, Abläufe, Kunden, Team. Du findest alles wieder, und deine Agenten arbeiten mit demselben Stand.",
+          "punkte": [
+            "Eine Struktur für dein Wissen, die zu deiner Arbeit passt",
+            "Recherche, Inhalte und Kontakte an einem Ort",
+            "Die Grundlage, mit der deine Agenten arbeiten"
+          ],
+          "knopf": {
+            "text": "Mehr dazu",
+            "ziel": "ki-agenten"
+          },
+          "figur": {
+            "mensch": "noah",
+            "haltung": "schreibt",
+            "blick": 180,
+            "weg": [
+              [
+                0.2,
+                7.75
+              ],
+              [
+                -0.8,
+                7.75
+              ],
+              [
+                -1.05,
+                8.4
+              ]
+            ],
+            "fokus": {
+              "x": 0,
+              "d": 4.2
+            },
+            "schild": [
+              0.8,
+              0.12
+            ],
+            "tasche": false
+          },
+          "platz": [
+            0.5,
+            7.85
+          ],
+          "kernSchild": true
+        },
+        {
+          "id": "projekt",
+          "name": "Eigene Anwendungen",
+          "angebot": "umsetzungsprojekte",
+          "figur": {
+            "mensch": "sven",
+            "gespraech": 4,
+            "teil": 1,
+            "haltung": "tippt",
+            "blick": 0,
+            "weg": [
+              [
+                1.8,
+                7.5
+              ],
+              [
+                1.25,
+                8.1
+              ],
+              [
+                -0.6,
+                8.3
+              ]
+            ],
+            "fokus": {
+              "x": -1,
+              "d": 4.4
+            },
+            "mit": [
+              {
+                "mensch": "ben",
+                "gespraech": 4,
+                "teil": 0,
+                "haltung": "steht",
+                "platz": [
+                  3.25,
+                  7.15
+                ],
+                "blick": -90,
+                "tasche": false,
+                "weg": [
+                  [
+                    3,
+                    6.6
+                  ],
+                  [
+                    1.8,
+                    6.95
+                  ],
+                  [
+                    1.28,
+                    8.05
+                  ],
+                  [
+                    -0.6,
+                    8.3
+                  ]
+                ]
+              }
+            ],
+            "schild": [
+              0.35,
+              0.84
+            ]
+          },
+          "platz": [
+            2.35,
+            7.4
+          ],
+          "satz": "Kleine Software genau für deinen Ablauf, zum Beispiel ein eigenes CRM. Wir bauen sie mit dir, statt dich in ein fertiges Werkzeug zu zwängen.",
+          "punkte": [
+            "Eigenes kleines CRM und Datenstruktur",
+            "Umsetzungsprojekte, immer individuell",
+            "Schwerpunkt Sichtbarkeit und Vertrieb"
+          ]
+        }
+      ],
+      "plan": {
+        "tuer": [
+          -1.5,
+          -0.6
+        ]
+      },
+      "link": {
+        "text": "Das Agenten-System ansehen",
+        "ziel": "ki-agenten"
+      },
+      "titel": "Ein Second Brain und Agenten, die damit arbeiten."
+    },
+    {
+      "id": "studios",
+      "etage": {
+        "nr": "Etage 2",
+        "kurz": "2"
+      },
       "name": "MAKE Studios",
-      "nutzen": "Sichtbar auf allen Ebenen: Social Media, Website, PR",
       "satz": "Aus jedem Dreh, Projekt und Event wird Inhalt, der dich sichtbar macht. KI-gestützt, aus einer Hand.",
       "farbe": "studios",
       "zeichnung": "studios",
@@ -50,7 +316,7 @@
             "blick": -48,
             "licht": [
               -2.85,
-              2.0,
+              2,
               7.9
             ],
             "weg": [
@@ -81,7 +347,7 @@
                 "tasche": false,
                 "licht": [
                   -2.85,
-                  2.0,
+                  2,
                   7.9
                 ],
                 "weg": [
@@ -178,12 +444,12 @@
                 6.8
               ],
               [
-                3.0,
+                3,
                 7.2
               ],
               [
                 3.5,
-                8.0
+                8
               ]
             ],
             "fokus": {
@@ -261,7 +527,7 @@
                 "teil": 1,
                 "haltung": "sitzt-sessel",
                 "platz": [
-                  1.0,
+                  1,
                   5.75
                 ],
                 "blick": 90,
@@ -274,7 +540,7 @@
                 },
                 "weg": [
                   [
-                    1.0,
+                    1,
                     6.6
                   ],
                   [
@@ -300,16 +566,16 @@
           3.2,
           4.1
         ]
-      }
+      },
+      "titel": "Sichtbar werden."
     },
     {
       "id": "revenue",
       "etage": {
-        "nr": "Etage 2",
-        "kurz": "2"
+        "nr": "Etage 3",
+        "kurz": "3"
       },
       "name": "MAKE Revenue",
-      "nutzen": "Planbar verkaufen",
       "satz": "Aus Aufmerksamkeit werden Kunden: ein fester Ablauf, der nicht mehr an dir hängt.",
       "farbe": "revenue",
       "zeichnung": "revenue",
@@ -326,7 +592,7 @@
             "blick": -90,
             "weg": [
               [
-                3.0,
+                3,
                 7.75
               ],
               [
@@ -335,7 +601,7 @@
               ],
               [
                 0.1,
-                8.0
+                8
               ]
             ],
             "fokus": {
@@ -350,7 +616,7 @@
                 "haltung": "sitzt",
                 "platz": [
                   1.2,
-                  6.0
+                  6
                 ],
                 "blick": 0,
                 "weg": [
@@ -364,7 +630,7 @@
                   ],
                   [
                     -0.1,
-                    8.0
+                    8
                   ]
                 ]
               },
@@ -394,7 +660,7 @@
                   ],
                   [
                     0.1,
-                    8.0
+                    8
                   ]
                 ]
               }
@@ -464,7 +730,7 @@
                   ],
                   [
                     -0.3,
-                    8.0
+                    8
                   ]
                 ]
               }
@@ -572,268 +838,8 @@
       "link": {
         "text": "Mehr zu MAKE Revenue",
         "ziel": "vertrieb"
-      }
-    },
-    {
-      "id": "innovation",
-      "etage": {
-        "nr": "Etage 3",
-        "kurz": "3"
       },
-      "name": "MAKE Innovation",
-      "nutzen": "KI-Agenten, die dir Arbeit abnehmen",
-      "satz": "Wir finden mit dir die Stelle, an der du am meisten Zeit verlierst, und bauen dafür einen Agenten.",
-      "farbe": "lavendel",
-      "zeichnung": "innovation",
-      "leistungen": [
-        {
-          "id": "ki-agenten",
-          "name": "KI-Agenten",
-          "varianten": [
-            {
-              "id": "bauen-lassen",
-              "name": "Bauen lassen",
-              "satz": "Wir bauen den Agenten für dich. Du bekommst eine fertige Anwendung, die dir im Alltag Arbeit abnimmt.",
-              "punkte": [
-                "Fertige Anwendung von uns",
-                "Eingewiesen mit deinen Informationen und Abläufen",
-                "Auf Wunsch kleine laufende Betreuung"
-              ]
-            },
-            {
-              "id": "selbst-bauen",
-              "name": "Selbst bauen mit Begleitung",
-              "satz": "Du baust den Agenten selbst, bei dir im Unternehmen. Wir begleiten dich und zeigen dir, wie es geht.",
-              "punkte": [
-                "Der Agent entsteht bei dir selbst",
-                "Wir zeigen dir jeden Schritt",
-                "Auf Wunsch kleine laufende Betreuung"
-              ]
-            }
-          ],
-          "schritte": [
-            "Den Bereich finden, in dem du heute am meisten Zeit verlierst",
-            "Aufgaben und Abläufe aufnehmen, Schritt für Schritt",
-            "Den Agenten einweisen: Informationen, Abläufe und was er nicht darf",
-            "Einmal sauber durchspielen, von Anfang bis Ende",
-            "Den Agenten bauen",
-            "Weiter verbessern: Der Agent wird laufend mit Informationen gefüttert"
-          ],
-          "wesen": [
-            "Research-Agent",
-            "Follow-up-Agent",
-            "Social-Media-Agent"
-          ],
-          "knopf": {
-            "text": "Mehr zu MAKE Innovation",
-            "ziel": "ki-agenten"
-          },
-          "figur": {
-            "mensch": "aylin",
-            "gespraech": 3,
-            "teil": 1,
-            "haltung": "schreibt",
-            "blick": 90,
-            "weg": [
-              [
-                -3.0,
-                6.4
-              ],
-              [
-                -1.5,
-                6.3
-              ],
-              [
-                -0.9,
-                7.7
-              ]
-            ],
-            "fokus": {
-              "x": 1.5,
-              "d": 5.2
-            },
-            "mit": [
-              {
-                "mensch": "lina",
-                "gespraech": 3,
-                "teil": 0,
-                "haltung": "steht",
-                "platz": [
-                  -2.0,
-                  7.3
-                ],
-                "blick": -90,
-                "tasche": false,
-                "weg": [
-                  [
-                    -2.0,
-                    6.4
-                  ],
-                  [
-                    -1.5,
-                    6.3
-                  ],
-                  [
-                    -0.9,
-                    7.7
-                  ]
-                ]
-              },
-              {
-                "mensch": "david",
-                "haltung": "zeigt",
-                "platz": [
-                  -0.35,
-                  8.2
-                ],
-                "blick": 60,
-                "tasche": false,
-                "weg": [
-                  [
-                    -0.6,
-                    8.4
-                  ]
-                ]
-              }
-            ],
-            "schild": [
-              -0.55,
-              0.1
-            ]
-          },
-          "platz": [
-            -3.0,
-            7.3
-          ]
-        },
-        {
-          "id": "crm",
-          "name": "Eigenes CRM",
-          "satz": "Ein kleines CRM und eine klare Datenstruktur für deine Firma: für alle, die ihre Kontakte und Daten selbst ordnen wollen.",
-          "punkte": [
-            "Kontakte, Gespräche und nächste Schritte an einem Ort",
-            "Datenstruktur für deine Firma",
-            "Einweisung, danach betreibst du es selbst"
-          ],
-          "knopf": {
-            "text": "Mehr zu MAKE Innovation",
-            "ziel": "innovation"
-          },
-          "figur": {
-            "mensch": "noah",
-            "haltung": "schreibt",
-            "blick": 180,
-            "weg": [
-              [
-                0.2,
-                7.75
-              ],
-              [
-                -0.8,
-                7.75
-              ],
-              [
-                -1.05,
-                8.4
-              ]
-            ],
-            "fokus": {
-              "x": 0,
-              "d": 4.2
-            },
-            "schild": [
-              0.8,
-              0.12
-            ],
-            "tasche": false
-          },
-          "platz": [
-            0.5,
-            7.85
-          ]
-        },
-        {
-          "id": "projekt",
-          "name": "Umsetzungsprojekt",
-          "angebot": "umsetzungsprojekte",
-          "figur": {
-            "mensch": "sven",
-            "gespraech": 4,
-            "teil": 1,
-            "haltung": "tippt",
-            "blick": 0,
-            "weg": [
-              [
-                1.8,
-                7.5
-              ],
-              [
-                1.25,
-                8.1
-              ],
-              [
-                -0.6,
-                8.3
-              ]
-            ],
-            "fokus": {
-              "x": -1.0,
-              "d": 4.4
-            },
-            "mit": [
-              {
-                "mensch": "ben",
-                "gespraech": 4,
-                "teil": 0,
-                "haltung": "steht",
-                "platz": [
-                  3.25,
-                  7.15
-                ],
-                "blick": -90,
-                "tasche": false,
-                "weg": [
-                  [
-                    3.0,
-                    6.6
-                  ],
-                  [
-                    1.8,
-                    6.95
-                  ],
-                  [
-                    1.28,
-                    8.05
-                  ],
-                  [
-                    -0.6,
-                    8.3
-                  ]
-                ]
-              }
-            ],
-            "schild": [
-              0.35,
-              0.84
-            ]
-          },
-          "platz": [
-            2.35,
-            7.4
-          ],
-          "satz": "Individuelle Umsetzung für dein Vorhaben, mit Schwerpunkt Sichtbarkeit und Vertrieb."
-        }
-      ],
-      "plan": {
-        "tuer": [
-          -1.5,
-          -0.6
-        ]
-      },
-      "link": {
-        "text": "Innovations-Check starten",
-        "ziel": "innovations-check"
-      }
+      "titel": "Planbar verkaufen."
     },
     {
       "id": "buehne",
@@ -842,8 +848,7 @@
         "kurz": "Dach"
       },
       "name": "Community",
-      "nutzen": "Fokus Abend",
-      "satz": "Ganz oben: der Fokus Abend. Jeden Monat 30 bis 40 Menschen, die Neues umsetzen. Kein Verkaufsvortrag, keine Teilnehmerlisten.",
+      "satz": "Jeden Monat 30 bis 40 Menschen, die Neues umsetzen. Kein Verkaufsvortrag, keine Teilnehmerlisten.",
       "kennzeichen": "Erster Fokus Abend im Januar 2027 · 30 bis 40 Plätze · auf Einladung",
       "farbe": "lavendel",
       "zeichnung": "dach",
@@ -882,7 +887,7 @@
           "figur": {
             "art": "buehne",
             "fokus": {
-              "x": -1.0,
+              "x": -1,
               "d": 9.2
             }
           },
@@ -893,13 +898,30 @@
           "hoch": 2.75
         }
       ],
-      "link": {
-        "text": "Mehr zum Fokus Abend",
-        "ziel": "events"
-      },
       "newsletter": {
         "titel": "Bescheid geben per E-Mail",
         "frage": "Sag uns, ob wir dir Bescheid geben sollen, wenn es losgeht."
+      },
+      "titel": "Fokus Abend: die Community.",
+      "anfang": {
+        "titel": "So fängst du an",
+        "schritte": [
+          "Kostenloser Check",
+          "Dein erster Agent",
+          "Fokus Abend"
+        ],
+        "knoepfe": [
+          {
+            "text": "Erstgespräch buchen",
+            "ziel": "erstgespraech",
+            "art": "erst"
+          },
+          {
+            "text": "Kostenlosen Check starten",
+            "ziel": "check",
+            "art": "mehr"
+          }
+        ]
       }
     }
   ]
