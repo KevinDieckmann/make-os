@@ -274,6 +274,9 @@ export function ZoePanel() {
       if (!b && ziel !== 'seite' && ziel !== 'zoe') return;
       if (b) setBezugGewaehlt(b);
       if (ziel === 'seite' || ziel === 'zoe') setManuell({ ziel: ziel === 'seite' ? 'head' : 'zoe', fuer: vorschlagRef.current });
+      // `text` (28.11.): vorbelegte Frage (Maki-Pille der privaten Instanz) — nur ins Eingabefeld, gesendet wird erst per Enter/Klick.
+      const vorbelegt = detail && typeof detail === 'object' ? (detail as { text?: unknown }).text : undefined;
+      if (typeof vorbelegt === 'string' && vorbelegt.trim()) setAsk(vorbelegt.slice(0, 2000));
       setZeigeVerlauf(false);
       setFenster(f => ({ ...f, offen: true }));
     };

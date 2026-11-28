@@ -92,9 +92,10 @@ else
   chmod 600 "$ENV_PRIVAT.tmp" && mv "$ENV_PRIVAT.tmp" "$ENV_PRIVAT" && echo "  neu: .env.privat (MAKE_OS_KEY, SESSION_SECRET, MAKE_OS_BRUECKE_KEY je 64 Zeichen)"
 fi
 chmod 600 "$ENV_PRIVAT"
-# Landingpage /willkommen (28.11., lib/instanz/landing.ts): an, Impressum der Instanz. Nur ergänzen, nie eine vorhandene Zeile ändern.
-LANDING_IMPRESSUM="https://makeinnovation.de/impressum.html"
-for zeile in "MAKE_OS_LANDING=an" "MAKE_OS_IMPRESSUM_URL=$LANDING_IMPRESSUM"; do
+# Landingpage /willkommen (28.11., lib/instanz/landing.ts): an. Impressum und Datenschutz sind eigene Seiten der Instanz
+# (/willkommen/impressum, /willkommen/datenschutz) aus dem Verantwortlichen unter Einstellungen › Datenschutz — keine fremde Adresse.
+# Optional von Hand: MAKE_OS_IMPRESSUM_REGISTER, MAKE_OS_IMPRESSUM_USTID, MAKE_OS_LANDING_PREIS_MONAT/_EINMALIG. Nur ergänzen, nie ändern.
+for zeile in "MAKE_OS_LANDING=an"; do
   name="${zeile%%=*}"
   if grep -q "^$name=" "$ENV_PRIVAT"; then echo "  .env.privat: $name da (bleibt)"
   else { [ -n "$(tail -c1 "$ENV_PRIVAT")" ] && echo; printf '%s\n' "$zeile"; } >> "$ENV_PRIVAT"; echo "  .env.privat: $name ergänzt"; fi

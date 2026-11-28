@@ -9,7 +9,7 @@ import { notFound } from 'next/navigation';
 import { OEFFENTLICH_META } from '@/lib/oeffentlich/metadaten';
 import { Landing } from '@/components/landing/Landing';
 import { pruefe, fehlschlag, adresseAusKoepfen, netzVon } from '@/lib/zugang/drossel';
-import { landingAn, landingImpressum, landingName } from '@/lib/instanz/landing';
+import { landingAn, landingImpressum, landingName, landingPreise } from '@/lib/instanz/landing';
 import { wartelisteBereit, wartelisteStempel } from '@/lib/warteliste/server';
 import { SITZUNG_COOKIE, sitzungPruefen, sitzungsGeheimnis } from '@/lib/zugang/sitzung';
 import { UG_NAME } from '@/lib/einheiten';
@@ -21,7 +21,7 @@ export const runtime = 'nodejs';
 const SEITE_FREI = 40;
 
 export async function generateMetadata(): Promise<Metadata> {
-  return { ...OEFFENTLICH_META, title: landingAn() ? `${landingName()} · Private Planung für Unternehmer-Paare` : 'Seite nicht gefunden' };
+  return { ...OEFFENTLICH_META, title: landingAn() ? `${landingName()} · Euer Zuhause für Familie, Beziehung und Zukunft` : 'Seite nicht gefunden' };
 }
 
 export default async function Willkommen() {
@@ -34,5 +34,5 @@ export default async function Willkommen() {
   // Nur für den Knopf oben („Anmelden“ bzw. „Zur App“) — die Middleware reicht hier keine Person weiter; die App prüft selbst.
   let angemeldet = false;
   try { angemeldet = !!(await sitzungPruefen(sitzungsGeheimnis(), (await cookies()).get(SITZUNG_COOKIE)?.value)); } catch { angemeldet = false; }
-  return <Landing name={landingName()} absender={UG_NAME} impressum={landingImpressum()} angemeldet={angemeldet} hinweis={bereit?.hinweis ?? null} stempel={bereit ? wartelisteStempel() : null} />;
+  return <Landing name={landingName()} absender={UG_NAME} impressum={landingImpressum()} angemeldet={angemeldet} hinweis={bereit?.hinweis ?? null} stempel={bereit ? wartelisteStempel() : null} preise={landingPreise()} />;
 }

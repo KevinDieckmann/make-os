@@ -89,7 +89,6 @@ function MakiPille() {
   const name = assistentName();
   const oeffnen = (frage?: string) => {
     window.dispatchEvent(new CustomEvent(ZOE_FRAGEN_EREIGNIS, { detail: { ziel: 'zoe', ...(frage ? { text: frage } : {}) } }));
-    if (frage) textUebergeben(frage, name);
   };
   return (
     <form className="zh-maki" role="search" aria-label={`${name} fragen`}
@@ -104,15 +103,3 @@ function MakiPille() {
   );
 }
 
-/** Das Gespräch (components/os/ZoePanel.tsx) wird hier nicht verändert: der getippte Text kommt über das Eingabefeld des geöffneten Gesprächs an
- *  (nativer Setter + input-Ereignis, damit React ihn übernimmt). Gesendet wird erst dort per Enter/Klick. Findet sich das Feld nicht, öffnet
- *  sich das Gespräch leer. */
-function textUebergeben(text: string, name: string, versuch = 0) {
-  const feld = document.querySelector<HTMLTextAreaElement>(`textarea[aria-label="Nachricht an ${CSS.escape(name)}"]`)
-    ?? document.querySelector<HTMLTextAreaElement>('textarea[aria-label^="Nachricht an "]');
-  if (!feld) { if (versuch < 20) requestAnimationFrame(() => textUebergeben(text, name, versuch + 1)); return; }
-  const setzer = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set;
-  setzer?.call(feld, text);
-  feld.dispatchEvent(new Event('input', { bubbles: true }));
-  feld.focus();
-}

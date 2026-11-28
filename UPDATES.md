@@ -4,6 +4,24 @@ Kevin 25.09.2026: „Das Ganze hier vorbereiten und später ein Update sauber
 planen — dann müssen wir nicht immer wieder hochladen. Dann haben wir einen
 Stand hier und einen Stand, der online ist.“
 
+## 28.11.2026 — „nur für uns“: Zuhause-Design, Maki, Landingpage mit Warteliste (nur lokal — Branch `privat-app`)
+Auftrag 28.11.: Homepage verkaufbar und in der CI, Preis 19,90 €/Monat für zwei Zugänge oder einmalig 199 €, aber nur Warteliste („bald
+verfügbar“); dahinter alles fertig einrichten.
+- **Landingpage** `/willkommen` (nur mit `MAKE_OS_LANDING=an`, sonst 404): Säulen Ihr zwei · Eure Familie · Eure Zukunft · Du selbst, „Ein ganz
+  normaler Tag“, „Hier hat das Geschäft Pause“, Preise (aus `MAKE_OS_LANDING_PREIS_MONAT`/`_EINMALIG`, Vorgabe 19,90 €/199 €, Hinweis
+  „geplant, inkl. MwSt.“), Warteliste (Formular, Doppelklick-Bestätigung wie bisher). Keine Cookies, keine Tracker, keine fremden Server.
+- **Impressum und Datenschutz** sind eigene offene Seiten `/willkommen/impressum` und `/willkommen/datenschutz` (nur GET, gedrosselt), Inhalt
+  aus dem Verantwortlichen unter Einstellungen › Datenschutz — ohne Eintrag „wird gerade eingerichtet“ und kein Formular. Optional:
+  `MAKE_OS_IMPRESSUM_REGISTER`, `MAKE_OS_IMPRESSUM_USTID`; `MAKE_OS_IMPRESSUM_URL` verweist stattdessen auf ein fremdes Impressum.
+- `deploy/privat-einrichten.sh` setzt nur noch `MAKE_OS_LANDING=an` (keine fremde Impressum-Adresse mehr).
+
+**Schritte für Kevin (erst auf dein Wort):**
+1. `privat-app` nach `entwicklung` → `main` zusammenführen, `git push` (macht Kevin).
+2. Auf dem Server: `cd /srv/make-os/app && sudo bash deploy/privat-einrichten.sh` (ergänzt nur fehlende Zeilen).
+3. Caddy prüfen und neu laden NUR mit `--config /etc/caddy-aurelia/Caddyfile`; DNS für die Domain auf den Server.
+4. In der privaten App unter Einstellungen › Datenschutz den Verantwortlichen eintragen — erst dann erscheinen Impressum und Warteliste.
+5. Optional in der `.env` der privaten Instanz: Register, USt-IdNr., andere Preise; danach `docker compose up -d privat`.
+
 ## 27.11.2026 — Private App hochbringen (Etappe 3: zweiter Container; nur lokal — Branch `privat-container`, Basis `privat-app`)
 
 Kevin 27.11.: die private Instanz „nur für uns“ läuft auf dem BESTEHENDEN Hetzner-Server als zweiter Container — gleiches Bild, eigene Daten,

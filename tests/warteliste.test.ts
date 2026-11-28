@@ -156,6 +156,13 @@ describe('Middleware: nur genau diese Wege offen', () => {
     expect(r.headers.get('x-middleware-request-x-make-user')).toBeNull();
     expect(offen(await lauf('/api/warteliste', { method: 'POST', headers: { 'content-type': 'application/json' } }))).toBe(true);
   });
+  it('Impressum und Datenschutz der Instanz offen (GET), sonst nichts darunter', async () => {
+    for (const p of ['/willkommen/impressum', '/willkommen/datenschutz']) {
+      expect(offen(await lauf(p)), p).toBe(true);
+      expect(offen(await lauf(p, { method: 'POST' })), `POST ${p}`).toBe(false);
+    }
+    for (const p of ['/willkommen/impressum/x', '/willkommen/impressumx', '/willkommen/datenschutz.html']) expect(offen(await lauf(p)), p).toBe(false);
+  });
   it('GET/DELETE /api/warteliste ohne Sitzung zu; Nachbarpfade zu', async () => {
     for (const [pfad, method] of [['/api/warteliste', 'GET'], ['/api/warteliste', 'DELETE'], ['/api/warteliste/x', 'POST'], ['/willkommen/x', 'GET'], ['/willkommenx', 'GET'], ['/api/wartelistex', 'POST']] as const) {
       expect(offen(await lauf(pfad, { method })), `${method} ${pfad}`).toBe(false);
@@ -171,9 +178,19 @@ describe('Middleware: nur genau diese Wege offen', () => {
   });
 });
 
+describe('Preise', () => {
+  it('Vorgabe 19,90 €/Monat und 199 € einmalig, je Instanz änderbar, Unsinn → Vorgabe', async () => {
+    const { landingPreise, euroText } = await import('@/lib/instanz/landing');
+    const v = landingPreise({});
+    expect([euroText(v.monatCent), euroText(v.einmaligCent), v.zugaenge]).toEqual(['19,90 €', '199 €', 2]);
+    expect(landingPreise({ MAKE_OS_LANDING_PREIS_MONAT: '24,90', MAKE_OS_LANDING_PREIS_EINMALIG: '249' })).toMatchObject({ monatCent: 2490, einmaligCent: 24900 });
+    expect(landingPreise({ MAKE_OS_LANDING_PREIS_MONAT: 'abc', MAKE_OS_LANDING_PREIS_EINMALIG: '-5' })).toMatchObject({ monatCent: 1990, einmaligCent: 19900 });
+  });
+});
+
 describe('Öffentliche Dateien', () => {
   it('nennen nie den Namen der Software und keine Personen aus dem Code', () => {
-    for (const f of ['components/landing/Landing.tsx', 'components/landing/WartelisteFormular.tsx', 'components/landing/MakiEinflug.tsx', 'app/willkommen/page.tsx', 'lib/warteliste/regeln.ts']) {
+    for (const f of ['components/landing/Landing.tsx', 'components/landing/WartelisteFormular.tsx', 'components/landing/MakiEinflug.tsx', 'app/willkommen/page.tsx', 'lib/warteliste/regeln.ts', 'components/landing/Rechtsseite.tsx', 'app/willkommen/impressum/page.tsx', 'app/willkommen/datenschutz/page.tsx', 'lib/instanz/landing.ts', 'lib/instanz/rechtsseite-server.ts']) {
       const t = readFileSync(path.join(process.cwd(), f), 'utf8');
       expect(t, f).not.toMatch(/MAKE OS/);
       expect(t, f).not.toMatch(/\b(Kevin|Malin)\b/);

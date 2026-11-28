@@ -77,6 +77,9 @@ Vorbild HOI/Zulieferer): nur Zeitfenster + Person, nie Titel/Ort/Art. Die Busine
 
 Hochladen wie immer nur auf Kevins ausdrückliches Wort; Business-Live-Daten bleiben bis Etappe 6 unberührt.
 
+**Stand 28.11.:** Zuhause-Design, Maki und Landingpage `/willkommen` mit Preisen (19,90 €/Monat für zwei · 199 € einmalig) und Warteliste
+gebaut; Impressum/Datenschutz als eigene Seiten aus dem Verantwortlichen. Schritte zum Hochladen: UPDATES.md › 28.11.
+
 ## Entscheidungen nach der Bestandsaufnahme (27.11., Klickrunde; Details `PRIVAT_APP_BESTAENDE.md`)
 - **Finanzplan privat:** Gehalt und Darlehen trägt ihr in der privaten App als eigene Zeilen von Hand ein; „Gesamt“ über alle Firmen entfällt.
   Keine Zahlen-Brücke.

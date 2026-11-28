@@ -17,10 +17,10 @@ export function landingAn(env?: Record<string, string | undefined>): boolean {
   return String(env.MAKE_OS_LANDING ?? '').trim().toLowerCase() === 'an';
 }
 
-const SEITE = /^\/willkommen$/;
+const SEITE = /^\/willkommen(\/impressum|\/datenschutz)?$/;
 const API = /^\/api\/warteliste$/;
 
-/** Ohne Sitzung offen: GET/HEAD `/willkommen` und NUR POST `/api/warteliste` (Lesen/Löschen der Liste bleibt Sitzung + Inhaber). */
+/** Ohne Sitzung offen: GET/HEAD `/willkommen` (+ genau `/impressum`, `/datenschutz` darunter) und NUR POST `/api/warteliste` (Lesen/Löschen der Liste bleibt Sitzung + Inhaber). */
 export function landingOffen(pfad: string, methode: string): boolean {
   if (SEITE.test(pfad)) return methode === 'GET' || methode === 'HEAD';
   return API.test(pfad) && methode === 'POST';
@@ -32,9 +32,43 @@ export function landingName(): string {
   return n && n.length <= 60 ? n : 'Nur für uns';
 }
 
-/** Impressum der Landingpage — Adresse der Instanz aus `MAKE_OS_IMPRESSUM_URL` (nur https), nie fest im Code. Ohne Angabe kein Link. */
+export const IMPRESSUM_PFAD = '/willkommen/impressum';
+export const DATENSCHUTZ_PFAD = '/willkommen/datenschutz';
+
+/** Impressum außerhalb der Instanz — nur, wenn `MAKE_OS_IMPRESSUM_URL` (nur https) gesetzt ist; sonst gilt die eigene Seite `IMPRESSUM_PFAD`. */
 export function landingImpressum(): string | null {
   const roh = (process.env.MAKE_OS_IMPRESSUM_URL ?? '').trim();
   if (!roh || roh.length > 300) return null;
   try { const u = new URL(roh); return u.protocol === 'https:' ? u.toString() : null; } catch { return null; }
+}
+
+// ── Preise (28.11.: „19,90 € im Monat für Paare, zwei Zugänge — einmalig 199 €“) ─────────────────────────────────────────────
+// Angezeigt als geplante Preise („bald verfügbar“, nur Warteliste — es wird nichts verkauft). Je Instanz über die Umgebung änderbar
+// (Plattform-Regel), Vorgabe die Werte vom 28.11.. Beträge in Cent, Anzeige deutsch.
+
+export interface LandingPreise { monatCent: number; einmaligCent: number; zugaenge: number }
+export const PREIS_VORGABE: LandingPreise = { monatCent: 1990, einmaligCent: 19900, zugaenge: 2 };
+
+function centAus(roh: string | undefined, vorgabe: number): number {
+  const t = String(roh ?? '').trim().replace(',', '.');
+  if (!/^\d{1,5}(\.\d{1,2})?$/.test(t)) return vorgabe;
+  const c = Math.round(Number(t) * 100);
+  return c > 0 && c <= 9999900 ? c : vorgabe;
+}
+
+/** Geplante Preise — `MAKE_OS_LANDING_PREIS_MONAT` / `MAKE_OS_LANDING_PREIS_EINMALIG` in Euro („19,90“), sonst die Vorgabe. */
+export function landingPreise(env: Record<string, string | undefined> = process.env): LandingPreise {
+  return { monatCent: centAus(env.MAKE_OS_LANDING_PREIS_MONAT, PREIS_VORGABE.monatCent), einmaligCent: centAus(env.MAKE_OS_LANDING_PREIS_EINMALIG, PREIS_VORGABE.einmaligCent), zugaenge: PREIS_VORGABE.zugaenge };
+}
+
+/** „19,90 €“ bzw. „199 €“ (ganze Euro ohne Nachkommastellen). */
+export function euroText(cent: number): string {
+  const ganz = cent % 100 === 0;
+  return `${(cent / 100).toLocaleString('de-DE', { minimumFractionDigits: ganz ? 0 : 2, maximumFractionDigits: 2 })} €`;
+}
+
+/** Zusatzangaben fürs Impressum, die nicht im Verantwortlichen stehen (Register, USt-IdNr.) — nur aus der Umgebung, nie fest. */
+export function impressumZusatz(env: Record<string, string | undefined> = process.env): { register: string | null; ustId: string | null } {
+  const kurz = (v: string | undefined, n: number) => { const t = String(v ?? '').trim(); return t && t.length <= n ? t : null; };
+  return { register: kurz(env.MAKE_OS_IMPRESSUM_REGISTER, 160), ustId: kurz(env.MAKE_OS_IMPRESSUM_USTID, 40) };
 }
