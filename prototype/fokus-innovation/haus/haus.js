@@ -106,13 +106,13 @@ const INN_SOCKEL = [1.42, 1.78, 8.5, 8.88];                // [x0, x1, z0, z1] d
 const STAGE = { x0: -4.6, x1: 4.6, y: 0.5, z0: 6.4, z1: 11, zc: 8.6 }, TRUSS = { x: 4.9, z: 10.2, h: 5.4 };
 const DT = [[-3.5, 1.9], [-4.3, 5.5]];                     // die zwei Thementische auf dem Dach
 const AKZ = { studios: '#FF5A1F', revenue: '#7DB7FF', lav: '#A78BFA' }; // Akzent je Etage; der Kern des Kunden bleibt violett
-/* Die fünf Halte des Hauses, von unten nach oben: Empfang (nur Durchfahrt), drei Etagen (seit 28.11. abends: MAKE Innovation, MAKE Studios, MAKE Revenue), das Dach. Etagenzahl und Name stehen in raeume.json bzw. szenen.json;
+/* Die fünf Halte des Hauses, von unten nach oben: Empfang (nur Durchfahrt), drei Etagen (seit 28.11. spät, aus Sicht des Kunden erzählt: MAKE Studios, MAKE Revenue, MAKE Innovation), das Dach. Etagenzahl und Name stehen in raeume.json bzw. szenen.json;
    n ist hier nur die Höhe im Turm (40 Stockwerke; die Geschosse dazwischen sind Geschosse ohne Halt). key wählt die Zeichnung des Raums. zu = die Tür ist zu (kein Raum zum Hineingehen; seit 28.11. gibt es keinen solchen Halt mehr). */
 const FLOORS = [
   { n: 0, id: 'eg', key: 'strasse', base: GROUND, y1: 6.9, eye: 2.7, z1: 10, solid: true, innen: true },
-  { n: 10, id: 'e1', key: 'innovation', innen: true, base: baseOf(10), y1: 3.6, eye: 1.6 },
-  { n: 20, id: 'e2', key: 'studios', akz: AKZ.studios, innen: true, base: baseOf(20), y1: 3.6, eye: 1.6, solid: true, dark: true, glas: true },
-  { n: 30, id: 'e3', key: 'revenue', akz: AKZ.revenue, innen: true, base: baseOf(30), y1: 3.6, eye: 1.6 },
+  { n: 10, id: 'e1', key: 'studios', akz: AKZ.studios, innen: true, base: baseOf(10), y1: 3.6, eye: 1.6, solid: true, dark: true, glas: true },
+  { n: 20, id: 'e2', key: 'revenue', akz: AKZ.revenue, innen: true, base: baseOf(20), y1: 3.6, eye: 1.6 },
+  { n: 30, id: 'e3', key: 'innovation', innen: true, base: baseOf(30), y1: 3.6, eye: 1.6 },
   { n: 40, id: 'dach', key: 'dach', roof: true, base: 0, y1: 6, eye: 3.0 },
 ];
 

@@ -20,7 +20,7 @@
           "y": 0.56,
           "gr": 0.13
         },
-        "sagt": "Komm mit, ich zeige dir das Haus.",
+        "sagt": "Komm mit, ich zeige dir den Weg.",
         "via": [
           {
             "p": 0.25,
@@ -43,8 +43,8 @@
         ]
       },
       "zusatz": "KI- und agentengestützt.",
-      "text": "Mehr Ruhe und Klarheit im Alltag: Wir bauen mit dir die Agenten und Abläufe, die dir Arbeit abnehmen. Schritt für Schritt, nach einem festen Plan.",
-      "klein": "Für Gründer, Selbstständige und Teams bis rund 50 Leute.",
+      "text": "Du hast etwas Neues gebaut. Jetzt sollen es die Richtigen sehen und kaufen. Wir bauen mit dir den Weg dorthin: Schritt für Schritt, mit Ruhe und einem festen Plan.",
+      "klein": "Für Gründer und Firmen bis rund 50 Leute, die mit etwas Neuem wachsen wollen.",
       "knopf": {
         "text": "Erstgespräch buchen",
         "ziel": "erstgespraech"
@@ -56,13 +56,9 @@
     {
       "id": "e1",
       "art": "raum",
-      "raum": "innovation",
+      "raum": "studios",
       "alt": [
-        "eg",
-        "fahrt",
-        "tresen",
-        "e3a",
-        "e3b"
+        "e4"
       ],
       "bild": {
         "p": 0.45214,
@@ -74,7 +70,7 @@
           "gr": 0.11,
           "schau": [
             0.8,
-            0.5
+            0.6
           ]
         },
         "begn": {
@@ -86,16 +82,13 @@
             -0.4
           ]
         },
-        "sagt": "Erst das Wissen ordnen. Dann arbeiten die Agenten damit."
+        "sagt": "Schritt eins: Man muss dich sehen. Der orange Kollege hilft bei den Inhalten."
       }
     },
     {
       "id": "e2",
       "art": "raum",
-      "raum": "studios",
-      "alt": [
-        "e4"
-      ],
+      "raum": "revenue",
       "bild": {
         "p": 0.55994,
         "cyn": 0.27,
@@ -118,13 +111,21 @@
             -0.4
           ]
         },
-        "sagt": "Der orange Kollege bereitet Beiträge vor. Freigeben tust du."
-      }
+        "sagt": "Schritt zwei: dranbleiben, bis es ein Kunde wird. Der blaue Kollege erinnert daran."
+      },
+      "alt": []
     },
     {
       "id": "e3",
       "art": "raum",
-      "raum": "revenue",
+      "raum": "innovation",
+      "alt": [
+        "eg",
+        "fahrt",
+        "tresen",
+        "e3a",
+        "e3b"
+      ],
       "bild": {
         "p": 0.66774,
         "cyn": 0.27,
@@ -135,7 +136,7 @@
           "gr": 0.11,
           "schau": [
             0.8,
-            0.6
+            0.5
           ]
         },
         "begn": {
@@ -147,9 +148,8 @@
             -0.4
           ]
         },
-        "sagt": "Der blaue Kollege erinnert ans Nachfassen. Kein Kontakt bleibt liegen."
-      },
-      "alt": []
+        "sagt": "Schritt drei: Agenten übernehmen, was sich wiederholt. Du behältst die Ruhe."
+      }
     },
     {
       "id": "dach",
@@ -186,7 +186,7 @@
             -0.4
           ]
         },
-        "sagt": "Oben trifft man sich. Dein erster Schritt steht gleich hier."
+        "sagt": "Und oben triffst du Leute, die denselben Weg gehen."
       }
     }
   ]
