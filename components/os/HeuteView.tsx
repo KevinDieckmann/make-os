@@ -33,6 +33,7 @@ import { Anlaesse } from './kalender/Anlaesse';
 import { BusinessFreiStatus } from './arbeitsrahmen/BusinessFrei';
 import { BereichScores } from './scores/BereichScores';
 import { WirBand } from './heute/WirBand';
+import { MakiBegleiter } from './maki/MakiBegleiter';
 import { useSpace } from '@/hooks/useSpace';
 import { useOperativ, useFreigabeModule } from './useInhaber';
 import { TEAM_FLAECHE, TEAM_WIDGETS } from '@/lib/zugang/freigabe';
@@ -183,6 +184,7 @@ function HeuteVoll() {
 >
       {/* Die zwei Scores (21.10.): oben der Score des Bereichs — antippen öffnet alles (Säulen, Kennzahlen, größter Hebel). */}
       {/* Private Instanz (Abendlicht, 28.11.): das Paar in Worten statt einer Zahl — der Score bleibt unter /os/score erreichbar. */}
+      {paar && <MakiBegleiter />}
       {paar ? <WirBand /> : <BereichScores key={`score-${sicht}`} sicht={sicht} />}
       {/* K2 (29.09.): Feiertag NRW heute/morgen. Geburtstage stehen nur in „Steht an“ (F2 M2, eine Stelle). */}
       <Anlaesse geburtstage={false} space={sicht} />

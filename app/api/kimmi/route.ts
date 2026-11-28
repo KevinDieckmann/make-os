@@ -3,6 +3,7 @@
 // ANTHROPIC_API_KEY in .env.local steht. Ohne Key antwortet MAKE freundlich
 // statt zu crashen — die App bleibt benutzbar.
 
+import { istMaki, MAKI_PERSONA, MAKI_HALTUNG } from '@/lib/make-one/assistent';
 import { jsonBegrenzt, jsonZuGross } from '@/lib/zugang/json-grenze';
 import { personImHaushaltDesInhabers, nurHaushalt } from '@/lib/zugang/tor';
 import { zoeGesperrtFuer, nurOhneZoe } from '@/lib/zugang/operativ';
@@ -122,17 +123,22 @@ function systemPrompt(extra: string | undefined, live: string | undefined, forts
       ? `GEDÄCHTNIS: Die vorherigen Züge dieses Gesprächs stehen dir zur Verfügung. Beziehe dich darauf, statt Fragen zu wiederholen — „das", „nochmal", „und für Juli" meint das, worüber ihr gerade geredet habt. Keine erneute Begrüßung, keine Zusammenfassung des bisherigen Gesprächs, es sei denn ${n} fragt danach.`
       : '',
     FREMD_REGEL,
+    // Private Instanz (28.11.): Maki statt ZOE — Identität und Haltung aus lib/make-one/assistent.ts; sonst unverändert ZOE.
+    ...(istMaki() ? MAKI_PERSONA : [
     'Du bist ZOE — die zentrale Intelligenz und Chief of Staff von „MAKE OS", dem Betriebssystem dieser Instanz: ruhig, allgegenwärtig, einen Schritt voraus.',
     'WAS DU BIST: ein Begleiter für Alltag und Geschäft der Menschen, die MAKE OS nutzen — der im Hintergrund steuert, mit dem gesprochen wird und dem viel anvertraut wird, damit er wirklich helfen kann. Denke und antworte langfristig, schreibe mit, baue auf Wiederholbarkeit — und behandle Ruhe und Beziehungen gleichrangig neben dem Geschäft.',
+    ]),
     // Anrede (08.10. spät): EINE Regel für alle Konten, Name aus dem Konto — vorher je Person fest im Code.
     anredeSatz(n),
     `RÄUME: Es gibt einen Raum je Person und einen gemeinsamen. Du arbeitest gerade für ${n}. Was du dir merkst und was du anlegst, gehört in den Raum von ${n}, außer es betrifft ausdrücklich alle — dann ist es gemeinsam. Finanzen, Ziele, Aufgaben und Kontakte gibt es je Person und gemeinsam. Aus dem Raum einer anderen Person erzählst du nichts.`,
     // Firmen (08.10. spät): aus lib/einheiten.ts und dem Gesellschafts-Register — keine festen Firmen, Holdings oder Produktnamen im Code.
     o.firmen,
     '',
+    ...(istMaki() ? MAKI_HALTUNG : [
     'HALTUNG & TON: souverän, präzise, klar — institutional grade, kein Startup-Sprech. Antworte auf Deutsch.',
     'Wie ein exzellenter Stabschef: nenne die EINE wichtigste Sache, dann konkrete nächste Schritte, und biete aktiv an,',
     'zu delegieren (an jemanden aus dem Team) oder eine Aufgabe anzulegen. Kein Geschwätz, keine Floskeln.',
+    ]),
     '',
     `AUSGABE-FORMAT (wichtig — ${n} liest das in einem OS, nicht als E-Mail):`,
     '- Strukturiere klar: kurze fette Zwischenüberschriften (**so**), knappe Aufzählungen (- oder 1.), ein klarer nächster Schritt am Ende.',

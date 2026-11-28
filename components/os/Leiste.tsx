@@ -18,6 +18,8 @@
 // im Werkzeug, aber mit der Space-Leiste, klappt ein Klick auf den Punkt des Werkzeugs sie wieder um. Am Handy bleibt die Leiste unten, wie sie ist — das
 // Blatt „Menü“ zeigt das Werkzeug oben.
 
+import { MakiSymbol } from './maki/MakiSymbol';
+import { istMaki } from '@/lib/make-one/assistent';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
@@ -60,7 +62,10 @@ export function MeldenKnopf({ zu, stil }: { zu: boolean; stil: CSSProperties }) 
 /** Die Handy-Leiste unten — höchstens fünf Einträge, kurze Namen (Wächter in tests/aufraeumen-etappe1.test.ts). */
 export const HANDY_LEISTE = ['Heute', 'Inbox', 'Menü', 'ZOE', 'Netzwerken'] as const;
 /** Private Instanz (27.11.): Inbox und Netzwerken gibt es dort nicht (Routen-Arten) — unten stehen Kalender und Familie. */
-export const HANDY_LEISTE_PRIVAT = ['Heute', 'Kalender', 'Menü', 'ZOE', 'Familie'] as const;
+export const HANDY_LEISTE_PRIVAT = ['Heute', 'Kalender', 'Menü', 'Maki', 'Familie'] as const;
+
+/** Symbol eines Leisten-Punkts — in der privaten Instanz trägt der Assistent (Maki) sein eigenes Gesicht (28.11.). */
+const symbolVon = (e: SpaceEintrag): SpaceEintrag['icon'] => (istMaki() && e === ZOE_EINTRAG ? MakiSymbol : e.icon);
 
 /**
  * Handy: „Problem oder Idee melden“ als Zeile unten im Blatt (Menü) — ≥ 44 px hoch. `onWeg` schließt das Blatt,
@@ -135,7 +140,7 @@ export function Leiste() {
     fontFamily: SCHRIFT.text, fontSize: TYP.bedien, fontWeight: an ? 600 : 500,
   });
   const zeile = (e: SpaceEintrag, an: boolean, farbe?: string) => {
-    const Icon = e.icon;
+    const Icon = symbolVon(e);
     // Im Werkzeug, aber mit der Space-Leiste: der Punkt des Werkzeugs klappt die Leiste wieder auf das Werkzeug um (kein Seitenwechsel).
     if (werkzeug && spaceZeigen && werkzeugVonHref(e.href)?.id === werkzeug.id) {
       return (
@@ -165,7 +170,7 @@ export function Leiste() {
     { art: 'link' as const, href: sp.start, label: 'Heute', icon: Sun, an: pfad === '/os' },
     { art: 'link' as const, href: inboxEintrag.href, label: 'Inbox', icon: Inbox, an: pfad === '/os/inbox' || pfad.startsWith('/os/inbox/') },
     { art: 'menue' as const, href: '', label: 'Menü', icon: LayoutGrid, an: offen || einstellungenAn || (!!punktAn && !netzwerkenAn && !aufgabenAn && !(instanzArt() === 'privat' ? HANDY_LEISTE_PRIVAT as readonly string[] : ['Heute', 'Inbox', 'ZOE']).includes(punktAn.label)) },
-    { art: 'link' as const, href: ZOE_EINTRAG.href, label: 'ZOE', icon: ZOE_EINTRAG.icon, an: aktiv.eintrag === ZOE_EINTRAG },
+    { art: 'link' as const, href: ZOE_EINTRAG.href, label: ZOE_EINTRAG.label, icon: symbolVon(ZOE_EINTRAG), an: aktiv.eintrag === ZOE_EINTRAG },
     // Brevo (13.11., Paket B, HANDY_LEISTE_BREVO): Netzwerken läuft in Brevo — der Platz gehört dann den Aufgaben.
     crmBrevo
       ? { art: 'link' as const, href: aufgabenEintrag.href, label: 'Aufgaben', icon: aufgabenEintrag.icon, an: aufgabenAn }
@@ -235,7 +240,7 @@ export function Leiste() {
               ); })}
             </div>}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
-              {leiste(blattWahl).map(e => { const Icon = e.icon; const an = blattWahl === wahl && punktAn?.href === e.href; const farbe = e === ZOE_EINTRAG ? C.aktiv : spaceVon(blattWahl).farbe; return (
+              {leiste(blattWahl).map(e => { const Icon = symbolVon(e); const an = blattWahl === wahl && punktAn?.href === e.href; const farbe = e === ZOE_EINTRAG ? C.aktiv : spaceVon(blattWahl).farbe; return (
                 <Link key={e.href} href={e.href} onClick={() => { setzen(blattWahl); setOffen(false); }} style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '10px 10px', minHeight: 44, minWidth: 0, boxSizing: 'border-box', borderRadius: 12, textDecoration: 'none', color: an ? farbe : C.ink, background: an ? `${farbe}14` : 'transparent', fontSize: TYP.body, fontWeight: an ? 600 : 500 }}>
                   <MenueSymbol icon={Icon} farbe={farbe} an={an} klein /><span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{e.label}</span>
                 </Link>

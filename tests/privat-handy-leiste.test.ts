@@ -7,8 +7,8 @@ import { WEG } from '../lib/wege';
 // Private Instanz (27.11.): die Handy-Leiste unten darf nie auf eine Seite zeigen, die es in der privaten App nicht gibt.
 describe('Handy-Leiste der privaten Instanz', () => {
   const quelle = readFileSync('components/os/Leiste.tsx', 'utf8');
-  it('nennt Heute · Kalender · Menü · ZOE · Familie', () => {
-    expect(quelle).toContain("HANDY_LEISTE_PRIVAT = ['Heute', 'Kalender', 'Menü', 'ZOE', 'Familie']");
+  it('nennt Heute · Kalender · Menü · Maki · Familie', () => {
+    expect(quelle).toContain("HANDY_LEISTE_PRIVAT = ['Heute', 'Kalender', 'Menü', 'Maki', 'Familie']");
   });
   it('Kalender und Familie stehen in der Leiste der privaten App und sind dort erreichbar', () => {
     for (const label of ['Kalender', 'Familie']) {

@@ -28,6 +28,7 @@ import type { LucideIcon } from 'lucide-react';
 import { Home, Briefcase, Wallet, Target, ListChecks, HeartPulse, Users, TrendingUp, Sparkles, Sun, Inbox, CalendarDays, Building2, Workflow, Globe, PackageCheck } from 'lucide-react';
 import { SPACE_FARBE, type SpaceId } from './space-regeln';
 import { einBereich } from '../instanz/art';
+import { assistentName } from './assistent';
 
 export type { SpaceId };
 /** Die Wahl im Kopf — seit 09.10. genau ein Bereich (Privat · Business), nie mehr „alles“. Name bleibt für die Aufrufer. */
@@ -78,7 +79,9 @@ const vorn = (s: SpaceId): SpaceEintrag[] => [
 
 /** ZOE — gemeinsam für beide Spaces: Freigaben, Agenten (mit Research, Content, Meeting, Board, Prospecting), Loops, Brain. */
 export const ZOE_EINTRAG: SpaceEintrag = {
-  href: '/os/stapel', label: 'ZOE', icon: Sparkles, passt: [],
+  // Name aus lib/make-one/assistent.ts: private Instanz „Maki“ (28.11.), sonst „ZOE“.
+  // Getter: die Art kann im Browser erst am Dokument stehen (data-make-instanz) — gelesen bei jedem Zugriff.
+  href: '/os/stapel', get label() { return assistentName(); }, icon: Sparkles, passt: [],
   auch: ['/zoe', '/os/stapel', '/os/agenten', '/os/loop', '/os/wissen', '/os/research', '/os/content', '/os/meeting', '/os/board', '/os/prospecting'],
 };
 

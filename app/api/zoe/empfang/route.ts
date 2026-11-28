@@ -7,6 +7,7 @@
 // Aufruf ist das der Unterschied zwischen „läuft nebenbei mit" und „ich mache
 // die Software lieber nicht so oft auf".
 
+import { assistentName, istMaki, MAKI_GRUSS } from '@/lib/make-one/assistent';
 import { NextResponse } from 'next/server';
 import { imHaushaltDesInhabers, nurHaushalt } from '@/lib/zugang/tor';
 import { askText, hasAnthropicKey } from '@/lib/anthropic';
@@ -44,7 +45,8 @@ function tageszeit(h: number): string {
 /** 08.10. spät: Name aus dem Konto der auslösenden Person, EINE Anrede für alle (vorher je Person fest im Code). */
 function anweisung(name: string, offen: number): string {
   return [
-    `Du bist ZOE. ${name} hat gerade die Software geöffnet und sieht dich als Erstes.`,
+    `Du bist ${assistentName()}. ${name} hat gerade die Software geöffnet und sieht dich als Erstes.`,
+    istMaki() ? `Du bist ein kleiner, verspielter, warmer Begleiter. Beginne mit „${MAKI_GRUSS}“ und bleib leicht — keine Zahlen-Kolonnen.` : '',
     // Ohne diese Zeile grüßte er am 07.09. um halb drei nachmittags mit
     // „Guten Morgen" — er hat keine Uhr, er weiß nur, was im Prompt steht.
     `Es ist ${new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr, also ${tageszeit(new Date().getHours())}. Grüße passend dazu.`,

@@ -50,6 +50,9 @@ import { fuerStimme, titelAus, wannText } from '@/lib/make-one/zoe-verlauf';
 import type { AgentRef, FadenKurz, Nachricht } from '@/lib/agenten/typen';
 import { ZOE_FRAGEN_EREIGNIS, CRM_BEZUG_LABEL, crmBezugAus, type CrmBezug } from '@/lib/zoe/crm-bezug';
 import { ZoeKugel, type ZoeZustand } from './kugel';
+import { MakiFigur } from './maki/MakiFigur';
+import { zustandAus } from './maki/figur';
+import { assistentName, istMaki, MAKI_GRUSS, MAKI_VORSCHLAEGE } from '@/lib/make-one/assistent';
 import { KUGEL } from '@/lib/make-one/design';
 
 import { localDay } from '@/lib/zeit';
@@ -132,6 +135,8 @@ function Orb({ size = 30, puls = false }: { size?: number; puls?: boolean }) {
  * Sekunde, pausiert außerhalb des Bildes und im Hintergrund-Tab. Ohne WebGL bleibt das bisherige Symbol (`Orb`).
  */
 function ZoeSymbol({ size, zustand, puls }: { size: number; zustand: ZoeZustand; puls: boolean }) {
+  // Private Instanz (28.11.): Maki statt der Lichtkugel — dieselben Zustände (ruht/hört/denkt/spricht), etwas größer, damit das Gesicht lesbar ist.
+  if (istMaki()) return <MakiFigur groesse={Math.round(size * 1.35)} zustand={zustandAus({ hoert: zustand === 'hoert', spricht: zustand === 'spricht', denkt: zustand === 'denkt' })} />;
   return (
     <span aria-hidden="true" style={{ position: 'relative', width: size, height: size, flex: '0 0 auto', display: 'inline-block' }}>
       <ZoeKugel groesse="symbol" zustand={zustand} rueckfall={<Orb size={size} puls={puls} />} />
@@ -189,7 +194,7 @@ export function ZoePanel() {
   const [belegFirma, setBelegFirma] = useState<Gesellschaftskennung | null>(null);
   const [ueberDatei, setUeberDatei] = useState(false);
   // Eröffnung ohne Lagebericht: neutral, ohne feste Anrede — den Namen kennt ZOE erst aus dem Konto (`anredeSatz` im Gespräch).
-  const [briefing, setBriefing] = useState('**Ich bin da.** Frag mich, lass mich planen, oder schick mich los.');
+  const [briefing, setBriefing] = useState(istMaki() ? `**${MAKI_GRUSS}** Frag mich, spiel mit mir oder lass mich planen.` : '**Ich bin da.** Frag mich, lass mich planen, oder schick mich los.');
   // Gedächtnis — je Ansprechpartner (10.10.): der Thread dieses Gesprächs ('' = beim nächsten Senden ein neuer) und alle Threads mit ihm.
   const [gs, setGs] = useState<Partial<Record<PartnerSchluessel, Gespraech>>>({});
   const gsRef = useRef(gs);
@@ -229,7 +234,7 @@ export function ZoePanel() {
     setAktiv(a => (a.key === ap.partner && a.head?.id === zielHead?.id ? a : { key: ap.partner, head: zielHead }));
   }, [ap.partner, zielHead, thinking]);
   const kopfHead = aktiv.head;
-  const partnerName = kopfHead ? kopfHead.name : 'ZOE';
+  const partnerName = kopfHead ? kopfHead.name : assistentName();
   /** Farbe des Ansprechpartners: ZOE-Lila bzw. die Farbe des Heads aus dem Katalog. */
   const PF = kopfHead ? headFarbe(kopfHead.farbe) : J;
   const g = gs[aktiv.key] ?? LEER_G;
@@ -379,8 +384,9 @@ export function ZoePanel() {
     });
   };
 
-  // Lagebericht als Eröffnung — aus dem letzten vollen Tageslauf.
+  // Lagebericht als Eröffnung — aus dem letzten vollen Tageslauf. Maki (private Instanz) bleibt beim Gruß: kein Lagebericht, keine Prioritätenliste.
   useEffect(() => {
+    if (istMaki()) return;
     fetch('/api/tageslauf').then(r => r.json()).then((d: { letzterVoll?: { gestartet?: string; ausrichtung?: { gruss?: string; prioritaeten?: { titel: string; wann?: string }[]; schutz?: string } } | null }) => {
       const a = d.letzterVoll?.ausrichtung;
       if (!a?.gruss) return;
@@ -620,7 +626,7 @@ export function ZoePanel() {
               title={kopfHead ? `Zu ZOE wechseln — das Gespräch mit ${kopfHead.name} bleibt` : `Zu ${ap.angebot.name} wechseln — das Gespräch mit ZOE bleibt`}
               aria-label={kopfHead ? 'Zu ZOE wechseln' : `Zu ${ap.angebot.name} wechseln`}
               style={{ ...chip(kopfHead ? J : headFarbe(ap.angebot.farbe)), cursor: thinking ? 'default' : 'pointer' }}>
-              ↔ {kopfHead ? 'ZOE' : ap.angebot.kurz}
+              ↔ {kopfHead ? assistentName() : ap.angebot.kurz}
             </button>
           )}
           {/* Gesprächs-Modus: ein Knopf für alles — Mikrofon an, Antwort wird
@@ -645,9 +651,10 @@ export function ZoePanel() {
           {/* Weg ins volle Hirn. Das Symbol selbst öffnet weiter dieses Fenster:
               eine Frage im Vorbeigehen soll die Seite nicht verlassen, auf der
               man gerade arbeitet. Wer den ganzen Empfang will, geht hier. */}
-          <Link href="/zoe" title="Zum Hirn — der ganze Empfang" className="zoe-hirn-link" style={chip(J)}>
+          {/* Maki (private Instanz): kein Weg ins „Hirn“ — der Begleiter bleibt hier im Gespräch. */}
+          {!istMaki() && <Link href="/zoe" title="Zum Hirn — der ganze Empfang" className="zoe-hirn-link" style={chip(J)}>
             ◎ Hirn
-          </Link>
+          </Link>}
           {stapelOffen > 0 && (
             <Link href="/os/stapel" title={`${stapelOffen} vorbereitet — wartet auf deine Freigabe`} style={{ textDecoration: 'none', display: 'inline-flex' }}>
               <Chip farbe={LEUCHT.achtung}>✋ {stapelOffen}</Chip>
@@ -659,7 +666,7 @@ export function ZoePanel() {
           {convo.length > 0 && <button onClick={neuesGespraech} title="Neues Gespräch (das alte bleibt im Verlauf)" style={knopf()}>Neu</button>}
           <button onClick={() => setFenster(f => ({ ...f, w: STANDARD.w, h: STANDARD.h, right: STANDARD.right, bottom: STANDARD.bottom }))} title="Normalgröße" aria-label="Normalgröße"
             className="zoe-normalgroesse" style={{ ...rund, width: 26, height: 26, borderRadius: 8, fontSize: TYP.bedien, lineHeight: 1 }}>◱</button>
-          <button onClick={() => { stimme.schweig(); stimme.hoerAuf(); setFenster(f => ({ ...f, offen: false })); }} title="Schließen — ZOE bleibt als Icon da" aria-label="ZOE schließen"
+          <button onClick={() => { stimme.schweig(); stimme.hoerAuf(); setFenster(f => ({ ...f, offen: false })); }} title={`Schließen — ${assistentName()} bleibt als Icon da`} aria-label={`${assistentName()} schließen`}
             style={{ ...rund, width: 26, height: 26, borderRadius: 8, fontSize: TYP.bedien, lineHeight: 1 }}>—</button>
         </div>
       </div>
@@ -723,7 +730,7 @@ export function ZoePanel() {
           </div>
         ) : (
           <div>
-            <div style={{ ...lbl, marginBottom: 8 }}><span style={{ color: J }}>ZOE</span> · Lagebericht</div>
+            <div style={{ ...lbl, marginBottom: 8 }}><span style={{ color: J }}>{assistentName()}</span>{istMaki() ? '' : ' · Lagebericht'}</div>
             <Rich text={briefing} />
           </div>
         ))}
@@ -862,7 +869,7 @@ export function ZoePanel() {
             style={{ ...rund, background: thinking || !ask.trim() ? 'rgba(255,255,255,.08)' : C.aktiv, color: thinking || !ask.trim() ? C.inkLeise : C.grund, fontSize: 15, fontWeight: 700, cursor: thinking || !ask.trim() ? 'default' : 'pointer', boxShadow: thinking || !ask.trim() ? undefined : `0 6px 18px -6px ${C.aktiv}99` }}>↑</button>
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8, alignItems: 'center' }}>
-          {(kopfHead ? HEAD_VORSCHLAEGE : ZOE_VORSCHLAEGE).map(c => (
+          {(kopfHead ? HEAD_VORSCHLAEGE : istMaki() ? MAKI_VORSCHLAEGE : ZOE_VORSCHLAEGE).map(c => (
             <button key={c} onClick={() => !thinking && send(c)} disabled={thinking}
               style={{ ...knopf(), cursor: thinking ? 'default' : 'pointer' }}>{c}</button>
           ))}
