@@ -1583,3 +1583,26 @@ html.menue-offen { overflow: hidden; }
   .karte-liste { display: none; }
   .karte-seite:has(.karte-fenster, .karte-zeichnung, .karte-reel) .karte-unten::before { inset: -44px -20px -20px; }
 }
+
+/* ─── Auftakt: die Collage wechselt ruhig durch Beispiele (auftakt.js) ─── */
+.auftakt-flaeche { position: relative; overflow: hidden; }
+.auftakt-neu { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .9s ease; }
+.auftakt-neu.an { opacity: 1; }
+.auftakt-weg { display: none !important; }
+.eb-beitrag p, .eb-profil-text b, .eb-profil-text > span, .eb-beitrag-kopf b, .schirm-name b, .ebenen-name > span:first-child { transition: opacity .26s ease; }
+.auftakt-leise { opacity: 0; }
+.eb-beitrag p { min-height: 4.2em; }
+.eb-profil-text > span { white-space: nowrap; }
+.auftakt-punkte { display: inline-flex; gap: 6px; margin-left: 14px; vertical-align: middle; }
+.auftakt-punkte i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: .35; transition: opacity .5s ease, background-color .5s ease; }
+.auftakt-punkte i.an { opacity: 1; background: var(--signal); }
+/* Anpassung der Bildausschnitte je Beispiel (das erste Beispiel hat seine Ausschnitte oben im Auftakt) */
+.eb-beitrag-foto img[data-szene="dach"], .eb-video img[data-szene="dach"] { object-position: 50% 40%; }
+.eb-beitrag-foto img[data-szene="drohne"], .eb-video img[data-szene="drohne"] { object-position: 50% 30%; }
+.eb-beitrag-foto img[data-szene="agentur"], .eb-video img[data-szene="agentur"] { object-position: 95% 85%; }
+.eb-beitrag-foto img[data-szene="kanzlei"], .eb-video img[data-szene="kanzlei"] { object-position: 70% 50%; }
+.eb-video img[data-szene="coach"] { object-position: 50% 0; }
+.eb-profil-foto img[data-szene="dach"] { object-position: 50% 60%; }
+.eb-profil-foto img[data-szene="drohne"] { object-position: 50% 55%; }
+.eb-profil-foto img[data-szene="agentur"] { object-position: 50% 40%; }
+.eb-profil-foto img[data-szene="kanzlei"] { object-position: 50% 30%; }
