@@ -202,7 +202,7 @@ const LEITFADEN = [
 ];
 function leitfaden({ voll = false } = {}) {
   const tafel = (t, i) => `<section class="lf-tafel" data-tafel aria-labelledby="lf-${i + 1}">
-            <h4 class="lf-titel" id="lf-${i + 1}" tabindex="-1"><span>0${i + 1}</span>${t.name}<small>${t.dauer}</small></h4>
+            <${voll ? 'h3' : 'h4'} class="lf-titel" id="lf-${i + 1}" tabindex="-1"><span>0${i + 1}</span>${t.name}<small>${t.dauer}</small></${voll ? 'h3' : 'h4'}>
             <p class="lf-regel">${t.regel}</p>
             ${t.fragen ? `<dl class="lf-fragen">${t.fragen.map(([n, f, gut, warn]) => `<div><dt>${n}</dt><dd>${f}${voll ? `<span class="lf-zeichen"><span><b>Gutes Zeichen:</b> ${gut}</span><span><b>Warnzeichen:</b> ${warn}</span></span>` : ''}</dd></div>`).join('')}</dl>` : ''}
             ${t.schritte ? `<ol class="lf-schritte">${t.schritte.map(([n, was, satz]) => `<li><b>${n}</b><span>${was}</span><q class="lf-satz">${satz.slice(1, -1)}</q></li>`).join('')}</ol>` : ''}

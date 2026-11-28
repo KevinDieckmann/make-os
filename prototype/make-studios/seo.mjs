@@ -192,6 +192,7 @@ ${block}
 <meta name="theme-color" content="#F2EDE4">
 <link rel="icon" href="${w}zeichen.svg" type="image/svg+xml">
 <link rel="icon" href="${w}favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="${w}bild/icon-180.png">
 <link rel="preload" href="${w}schriften/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${w}websites/fall.css">
 <script type="module" src="${w}familie.js"></script>
