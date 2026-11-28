@@ -212,6 +212,20 @@ export function seitenBauen(q = quellen()) {
   const markenKarte = (m, { stufe = 'h3', id = '', preise = true, ort = 'karte' } = {}) => `<article class="marke-karte m-${m.id} erscheint"${id ? ` id="${id}"` : ''}><header class="marke-kopf">${markenZeichen(m.id, `${m.id}-${ort}`)}<p class="marke-name">${e(m.name)}</p><p class="etikett">${e(m.thema)}</p></header><${stufe} class="marke-paar">${e(F.bereiche[m.bereich].paar)}</${stufe}><p class="marke-anriss">${t(m.anriss)}</p><ul class="marke-themen" aria-label="Themen von ${e(m.name)}">${m.themen.map((x) => `<li>${e(x)}</li>`).join('')}</ul><div class="knoepfe">${markenLink(m, m.link_text ?? `Zu ${m.name}`)}${preise ? `<a class="textlink" href="/${m.bereich}/"><span>${e(m.preise_link)}</span> ${PFEIL}</a>` : ''}</div></article>`;
   /** Hinweis auf Angebots- und Gruppenseiten: ein Satz aus Kundensicht, wo es Beispiele bzw. das Vorgehen zu sehen gibt (fokus.json › familie › marken › hinweis_text). */
   const markenHinweis = (k) => { const m = markeVon(k); return m ? `<section class="abschnitt schmal" aria-label="${e(m.name)}"><div class="w"><p class="marken-hinweis m-${m.id} erscheint">${markenZeichen(m.id, `${m.id}-hinweis`)}<span>${e(m.hinweis_text)}</span>${markenLink(m, `Zu ${m.name}`, 'textlink')}</p></div></section>` : ''; };
+  // ── Das Agenten-System (28.11.): Texte in fokus.json › ki_agenten (system, agenten, themen). Figur je Agent: gezeichnet von js/begleiter.js (canvas data-nexo). ──
+  const KA = F.ki_agenten;
+  const AG_KLASSE = { research: 'ag-res', sichtbarkeit: 'ag-sicht', vertrieb: 'ag-ver' };
+  const agentGruppe = (id) => KA.system.gruppen.find((g) => g.agenten.includes(id));
+  const nexoBild = (a, klasse = 'nexo-klein') => `<canvas class="nexo-bild ${klasse}" data-nexo data-ton="${a.ton}" data-zeichen="${a.zeichen}" data-schatten="aus" width="144" height="144" aria-hidden="true"></canvas>`;
+  const agentKarte = (id, stufe = 'h4') => { const a = KA.agenten[id]; return `<li class="ag-karte ${AG_KLASSE[agentGruppe(id).id]}">${nexoBild(a)}<${stufe}>${e(a.name)}</${stufe}><p>${t(a.nimmt)}</p><p class="ag-frei"><b>${e(KA.system.frei_etikett)}:</b> ${t(a.frei)}</p></li>`; };
+  const agentenSystem = () => { const S = KA.system; const w = S.wissen;
+    return `<div class="agenten-system erscheint" role="group" aria-label="${e(S.marke)}"><div class="ag-gruppen">${S.gruppen.map((g, i) => `${i ? '<span class="ag-pfeil" aria-hidden="true"></span>' : ''}<section class="ag-gruppe ${AG_KLASSE[g.id]} ag-${g.id}" aria-labelledby="ag-${g.id}"><header><h3 id="ag-${g.id}">${e(g.name)}</h3><p>${e(g.satz)}</p></header><ul class="ag-liste">${g.agenten.map((x) => agentKarte(x)).join('')}</ul></section>`).join('')}</div>
+<div class="ag-wissen">${nexoBild(w, 'nexo-klein')}<div><h3>${e(w.name)}</h3><p>${t(w.satz)}</p></div></div></div>
+<p class="ag-reihenfolge">${t(S.reihenfolge)}</p>`; };
+  /** Liste der drei Themenseiten (ohne `ohne`): Name, Agenten, „Lesen“. */
+  const agentenThemenListe = (ohne = '', vorne = '') => `<ul class="zeilen erscheint">${vorne}${Object.entries(KA.themen).filter(([id]) => id !== ohne).map(([, T]) => `<li><a href="${T.pfad}"><span class="z-name">${e(T.h1.replace(/\.$/, ''))}</span><span class="z-text">${e(T.agenten.map((x) => KA.agenten[x].name).join(', '))}</span><span class="z-preis">${e(KA.themen_verweis.weiter)}</span>${PFEIL}</a></li>`).join('')}</ul>`;
+  /** Kleiner Verweis von /sichtbarkeit/ und /vertrieb/ auf die passende Themenseite der KI-Agenten. */
+  const agentenVerweis = (k) => { const v = KA.verweise[k]; return v ? `<section class="abschnitt schmal" aria-label="KI-Agenten"><div class="w"><p class="agenten-hinweis erscheint"><span>${t(v.text)}</span>${textlink(v.ziel, v.link)}</p></div></section>` : ''; };
   /** Leistungen ohne festes Paket (fokus.json › bereiche › <bereich> › auf_anfrage): Zeilen für die Liste „Dazu buchbar“. */
   const aufAnfrage = (k) => (B[k].auf_anfrage ?? []).map((z) => `<div><dt>${e(z.name)}<span class="leise">${e(z.leistung)}</span></dt><dd>${e(z.preis)}</dd></div>`).join('');
   const familieZeile = () => `<p class="familie-zeile"><a class="unterstrichen" href="${e(markeVon('vertrieb').url)}">${e(FAM.events_hinweis)}</a></p>`;
@@ -432,7 +446,7 @@ export function seitenBauen(q = quellen()) {
     const cur = n.key === aktiv ? ' aria-current="page"' : '';
     const dabei = cur || (n.gruppe?.includes(aktiv) ? ' aria-current="true"' : '');
     if (n.leistungen) {
-      return `<div class="nav-punkt"><a href="${n.href}"${dabei}>${e(n.name)}</a><div class="unter unter-leistungen"><div class="unter-spalte"><p class="unter-titel">Bereiche</p>${KURZ.bereiche.filter((x) => !x.nur_kurz).map((x) => `<a href="${kurzZiel(x.ziel)}"><b>${e(x.name)}</b><span>${e(x.nutzen)}</span></a>${x.raum === 'studios' ? studiosThemen('unter-themen') : ''}`).join('')}<a class="unter-baustein" href="/?fahrt=1#top"><b>${e(KURZ.paket_selbst.menue)}</b></a></div></div></div>`;
+      return `<div class="nav-punkt"><a href="${n.href}"${dabei}>${e(n.name)}</a><div class="unter unter-leistungen"><div class="unter-spalte"><p class="unter-titel">Bereiche</p>${KURZ.bereiche.filter((x) => !x.nur_kurz).map((x) => `<a href="${kurzZiel(x.ziel)}"><b>${e(x.name)}</b><span>${e(x.nutzen)}</span></a>${x.raum === 'studios' ? studiosThemen('unter-themen') : ''}${x.raum === 'innovation' ? '<span class="unter-themen"><a href="/innovation/ki-agenten/">KI-Agenten</a></span>' : ''}`).join('')}<a class="unter-baustein" href="/?fahrt=1#top"><b>${e(KURZ.paket_selbst.menue)}</b></a></div></div></div>`;
     }
     if (!n.unter) return `<a href="${n.href}"${dabei}>${e(n.name)}</a>`;
     return `<div class="nav-punkt"><a href="${n.href}"${dabei}>${e(n.name)}</a><div class="unter">${n.unter.map(([h, name]) => `<a href="${h}">${e(name)}</a>`).join('')}</div></div>`;
@@ -440,7 +454,7 @@ export function seitenBauen(q = quellen()) {
 <a class="kopf-kontakt" href="/kontakt/"${aktiv === 'kontakt' ? ' aria-current="page"' : ''}>Kontakt</a>
 <a class="knopf klein cta kopf-check" href="${erstLink()}">${e(F.erstgespraech.name)}</a>
 <details class="menue"><summary><span class="striche" aria-hidden="true"></span>Menü</summary><nav class="menue-blatt" aria-label="Menü">
-<p class="menue-gruppe">Leistungen</p>${KURZ.bereiche.filter((x) => !x.nur_kurz).map((x) => `<a href="${kurzZiel(x.ziel)}">${e(x.menue)}</a>${x.raum === 'studios' ? B.sichtbarkeit.themen.map((th) => `<a class="menue-unter" href="/sichtbarkeit/#${th.id}">${e(th.name)}</a>`).join('') : ''}`).join('')}<a href="/?fahrt=1#top">${e(KURZ.paket_selbst.menue)}</a>
+<p class="menue-gruppe">Leistungen</p>${KURZ.bereiche.filter((x) => !x.nur_kurz).map((x) => `<a href="${kurzZiel(x.ziel)}">${e(x.menue)}</a>${x.raum === 'studios' ? B.sichtbarkeit.themen.map((th) => `<a class="menue-unter" href="/sichtbarkeit/#${th.id}">${e(th.name)}</a>`).join('') : ''}${x.raum === 'innovation' ? '<a class="menue-unter" href="/innovation/ki-agenten/">KI-Agenten</a>' : ''}`).join('')}<a href="/?fahrt=1#top">${e(KURZ.paket_selbst.menue)}</a>
 <p class="menue-gruppe">Community</p><a href="/events/">Fokus Abend</a><a href="${NEWSLETTER_ZIEL}">Newsletter</a>
 <p class="menue-gruppe">MAKE Innovation</p><a href="/ueber-uns/">Über uns</a><a href="/kostenlos/#checks">Kostenloser Check</a><a href="/kontakt/">Kontakt</a>
 ${erstKnopf()}
@@ -914,7 +928,7 @@ ${raster(b.felder, 4)}
     }[k]();
 
     const knoepfe = k === 'innovation'
-      ? `${knopf('/innovation/ki-agenten/', 'KI-Agenten ansehen')}${checkKnopf(`${k}_held`, 'Kostenlosen Check starten', 'zweit')}`
+      ? `${knopf('/innovation/ki-agenten/', 'Das Agenten-System ansehen')}${checkKnopf(`${k}_held`, 'Kostenlosen Check starten', 'zweit')}`
       : knopf('#angebote', 'Angebote ansehen', 'zweit');
 
     const liste = produkteIn(k);
@@ -946,6 +960,7 @@ ${netto}</div></section>
 
 ${vergleich}
 ${k === 'sichtbarkeit' ? eigenes.replace(arbeitsprobe(), '') : eigenes.startsWith('<section class="abschnitt" aria-labelledby="leiter-titel">') ? eigenes.slice(eigenes.indexOf('\n\n') + 2) : eigenes}
+${agentenVerweis(k)}
 ${wissenAbschnitt(artikelZu((a) => a.bereich === k), `Wissen zu ${bn(k)}`)}
 ${fragen(bereichFragen(k), bereichFragenTitel(k))}
 ${bereichSchluss(`${k}_ende`, k)}` : `<section class="held" aria-labelledby="held-titel"><div class="w held-raster">
@@ -1091,28 +1106,32 @@ ${schlussakt({ quelle: `produkt_${a.id}_ende`, bereich: k, ablauf: false, lead: 
     });
   }
 
-  // ── KI-Agenten (Umbau 28.11.): das erste Angebot von MAKE Innovation. Wortlaut und Ablauf in fokus.json › ki_agenten. Kein Preis (steht nicht in der Preisliste): „im Erstgespräch“. ──
+  // ── KI-Agenten (Umbau 28.11.): Hauptseite des Themas und drei Themenseiten. Wortlaut und Ablauf in fokus.json › ki_agenten. Kein Preis (steht nicht in der Preisliste): „im Erstgespräch“. ──
   {
-    const KI = F.ki_agenten;
+    const KI = KA;
     const pfad = '/innovation/ki-agenten/';
     const nummern = KI.schritte.map((_, i) => String(i + 1).padStart(2, '0'));
     const weitere = angebot('umsetzungsprojekte');
     const wege = KI.wege.karten.map((x) => `<div class="spalte"><h3>${e(x.titel)}</h3><p>${t(x.satz)}</p>${punkte(x.punkte)}<p class="spalte-beleg">${t(x.passt)}</p></div>`).join('');
-    // die Figur je Beispiel wie im Haus (Raum MAKE Innovation): Research = Lupe, Follow-up = Haken, Social Media = Beitrag
-    const figurVon = (name) => (/research/i.test(name) ? [0, 'lupe'] : /follow/i.test(name) ? [1, 'haken'] : [2, 'beitrag']);
-    const beispiele = KI.beispiele.karten.map((x) => `<div class="spalte beispiel"><canvas class="nexo-bild nexo-klein" data-nexo data-ton="${figurVon(x.name)[0]}" data-zeichen="${figurVon(x.name)[1]}" data-schatten="aus" width="144" height="144" aria-hidden="true"></canvas><span class="etikett"><span class="marke-beispiel">${e(KI.beispiele.kennzeichen)}</span></span><h3>${e(x.name)}</h3><dl class="beispiel-daten"><div><dt>${e(KI.beispiele.etiketten[0])}</dt><dd>${t(x.nimmt)}</dd></div><div><dt>${e(KI.beispiele.etiketten[1])}</dt><dd>${t(x.weiss)}</dd></div><div><dt>${e(KI.beispiele.etiketten[2])}</dt><dd>${t(x.entscheidet_nicht)}</dd></div></dl></div>`).join('');
+    // Beispiele: dieselben Agenten wie im System, hier mit dem, was sie von dir wissen müssen
+    const beispielId = (name) => (/inhalte/i.test(name) ? 'inhalte' : /research/i.test(name) ? 'research' : 'followup');
+    const beispiele = KI.beispiele.karten.map((x) => `<div class="spalte beispiel"><canvas class="nexo-bild nexo-klein" data-nexo data-ton="${KI.agenten[beispielId(x.name)].ton}" data-zeichen="${KI.agenten[beispielId(x.name)].zeichen}" data-schatten="aus" width="144" height="144" aria-hidden="true"></canvas><span class="etikett"><span class="marke-beispiel">${e(KI.beispiele.kennzeichen)}</span></span><h3>${e(x.name)}</h3><dl class="beispiel-daten"><div><dt>${e(KI.beispiele.etiketten[1])}</dt><dd>${t(x.weiss)}</dd></div></dl></div>`).join('');
     const c = passenderCheck('innovation', 'ki_agenten_ende');
+    /** Einstieg über den Innovations-Check, auf allen vier Seiten gleich. */
+    const einstieg = (quelle) => `<section class="abschnitt" id="einstieg" aria-labelledby="einstieg-titel"><div class="w"><div class="kasten erscheint"><div>${vorzeile(KI.einstieg.marke)}<h2 id="einstieg-titel">${e(KI.einstieg.h2)}</h2></div><div><p class="lead">${t(KI.einstieg.text)}</p><div class="knoepfe">${checkKnopf(quelle, KI.einstieg.knopf)}${textlink(erstLink(), 'Oder gleich ein Erstgespräch')}</div></div></div></div></section>`;
+    const zielgruppe = KI.zielgruppe;
+    const themenSchema = itemListe('KI-Agenten nach Thema', Object.values(KI.themen).map((T) => [T.pfad, T.h1.replace(/\.$/, '')]));
     neu('innovation/ki-agenten/index.html', {
       seo: 'ki-agenten',
       bildVorzeile: `${bn('innovation')} · KI-Agenten`,
-      bildTitel: 'KI-Agenten, die dir Arbeit abnehmen.',
+      bildTitel: 'KI-Agenten für Unternehmen und Teams.',
       aktiv: 'innovation',
       seitenTyp: 'ItemPage',
       schema: [{
         '@type': 'Service', '@id': `${absolut(pfad)}#leistung`, name: 'KI-Agenten für Unternehmen', serviceType: 'KI-Agenten', category: B.innovation.name,
         description: klar(KI.lead), provider: { '@id': ORG }, areaServed: organisation.areaServed, url: absolut(pfad),
-        audience: { '@type': 'BusinessAudience', audienceType: klar(KI.blick[0][1]) },
-      }],
+        audience: { '@type': 'BusinessAudience', audienceType: zielgruppe },
+      }, { ...themenSchema, '@id': `${absolut(pfad)}#themen` }],
       main: `<section class="held" aria-labelledby="held-titel"><div class="w held-raster">
 <div>${brotkrumen([['/innovation/', bn('innovation')], [null, 'KI-Agenten']])}${vorzeile(KI.vorzeile)}<h1 id="held-titel" class="glanz">${titel(KI.h1, KI.h1_ruhig)}</h1><p class="lead">${t(KI.lead)}</p>
 <div class="knoepfe">${erstKnopf()}${checkKnopf('ki_agenten_held', 'Kostenlosen Check starten', 'zweit')}</div><p class="mikro">${e(F.kurz.mikro)}</p></div>
@@ -1121,6 +1140,16 @@ ${schlussakt({ quelle: `produkt_${a.id}_ende`, bereich: k, ablauf: false, lead: 
 
 <section class="blick-band" aria-label="Kurz gesagt"><div class="w">${kurzGesagt(KI.kurz)}
 <dl class="blick erscheint">${KI.blick.map(([x, v]) => `<div><dt>${e(x)}</dt><dd>${t(v)}</dd></div>`).join('')}</dl></div></section>
+
+<section class="abschnitt" id="system" aria-labelledby="system-titel"><div class="w">${abKopf({ marke: KI.system.marke, h2: KI.system.h2, lead: KI.system.lead, id: 'system-titel' })}
+${agentenSystem()}
+<div class="ag-herkunft erscheint"><p class="etikett">${e(KI.herkunft.marke)}</p><p class="ag-herkunft-satz">${t(KI.herkunft.satz)}</p></div></div></section>
+
+<section class="abschnitt" id="fuer-wen" aria-labelledby="fuer-wen-titel"><div class="w">${abKopf({ marke: KI.fuer_wen.marke, h2: KI.fuer_wen.h2, lead: KI.fuer_wen.lead, id: 'fuer-wen-titel' })}
+<div class="raster erscheint">${KI.fuer_wen.karten.map((x, i) => `<div class="spalte"><span class="nr">${String(i + 1).padStart(2, '0')}</span><h3>${e(x.titel)}</h3><p>${t(x.satz)}</p></div>`).join('')}</div></div></section>
+
+<section class="abschnitt" id="themen" aria-labelledby="themen-titel"><div class="w">${abKopf({ marke: KI.themen_verweis.marke, h2: KI.themen_verweis.h2, lead: KI.themen_verweis.lead, id: 'themen-titel' })}
+${agentenThemenListe()}</div></section>
 
 <section class="abschnitt" id="ablauf" aria-labelledby="ablauf-titel"><div class="w">${abKopf({ marke: KI.ablauf.marke, h2: KI.ablauf.h2, lead: KI.ablauf.lead, id: 'ablauf-titel' })}
 ${weg(KI.schritte, { klasse: 'sechs', etiketten: nummern, label: 'Der Ablauf in sechs Schritten' })}</div></section>
@@ -1137,10 +1166,54 @@ ${weg(KI.schritte, { klasse: 'sechs', etiketten: nummern, label: 'Der Ablauf in 
 
 <section class="abschnitt" id="projekte" aria-labelledby="projekte-titel"><div class="w">${abKopf({ marke: KI.projekte.marke, h2: KI.projekte.h2, lead: KI.projekte.text, id: 'projekte-titel' })}
 <div class="knoepfe erscheint">${textlink(produktPfad(weitere), KI.projekte.link)}${textlink('/innovation/', 'Alles zu MAKE Innovation')}</div></div></section>
+${einstieg('ki_agenten_einstieg')}
 ${wissenAbschnitt(artikelZu((x) => x.bereich === 'innovation'), 'Wissen zu KI im Unternehmen')}
 ${fragen(KI.fragen, KI.fragen_titel)}
 ${erstSchluss('Sprechen wir darüber.', KI.ende.lead, textlink(c.href, c.knopf))}`,
     });
+
+    // Drei Themenseiten: Marketing, Vertrieb, Research und Wettbewerb. Alle gleich aufgebaut, alle mit Definition gleich oben und Fragen als Überschriften.
+    for (const [id, T] of Object.entries(KI.themen)) {
+      const m = T.marke ? markeVon(T.marke) : null;
+      const cT = passenderCheck('innovation', `ki_agenten_${id}_ende`);
+      const nummernT = T.agenten.map((_, i) => String(i + 1).padStart(2, '0'));
+      const krumeName = T.h1.replace(/\.$/, '');
+      neu(`innovation/ki-agenten/${id}/index.html`, {
+        seo: T.seo_key,
+        bildVorzeile: `${bn('innovation')} · KI-Agenten`,
+        bildTitel: T.bild,
+        aktiv: 'innovation',
+        seitenTyp: 'ItemPage',
+        schema: [{
+          '@type': 'Service', '@id': `${absolut(T.pfad)}#leistung`, name: krumeName, serviceType: 'KI-Agenten', category: B.innovation.name,
+          description: klar(T.lead), provider: { '@id': ORG }, areaServed: organisation.areaServed, url: absolut(T.pfad),
+          audience: { '@type': 'BusinessAudience', audienceType: zielgruppe },
+        }],
+        main: `<section class="held" aria-labelledby="held-titel"><div class="w held-raster">
+<div>${brotkrumen([['/innovation/', bn('innovation')], ['/innovation/ki-agenten/', 'KI-Agenten'], [null, T.name]])}${vorzeile(T.vorzeile)}<h1 id="held-titel" class="glanz lang">${titel(T.h1, T.h1_ruhig)}</h1><p class="lead">${t(T.lead)}</p>
+<div class="knoepfe">${erstKnopf()}${checkKnopf(`ki_agenten_${id}_held`, 'Kostenlosen Check starten', 'zweit')}</div><p class="mikro">${e(F.kurz.mikro)}</p></div>
+<aside class="weg-karte mit-nexo erscheint" aria-label="Diese Agenten gehören dazu"><canvas class="nexo-bild nexo-held" data-nexo data-ton="${KI.agenten[T.agenten[0]].ton}" width="264" height="264" aria-hidden="true"></canvas><p class="etikett">Diese Agenten gehören dazu</p>${weg(T.agenten.map((x) => KI.agenten[x].name), { klasse: 'senkrecht', etiketten: nummernT, label: 'Die Agenten' })}</aside>
+</div></section>
+
+<section class="blick-band" aria-label="Kurz gesagt"><div class="w">${kurzGesagt(T.kurz)}
+<dl class="blick erscheint">${T.blick.map(([x, v]) => `<div><dt>${e(x)}</dt><dd>${t(v)}</dd></div>`).join('')}</dl></div></section>
+
+<section class="abschnitt" id="agenten" aria-labelledby="agenten-titel"><div class="w">${abKopf({ marke: 'Die Agenten', h2: T.agenten_h2, lead: T.agenten_lead, id: 'agenten-titel' })}
+<ul class="ag-liste ag-seite n${T.agenten.length} erscheint">${T.agenten.map((x) => agentKarte(x, 'h3')).join('')}</ul>
+<div class="ag-wissen erscheint">${nexoBild(KI.system.wissen)}<div><h3>${e(KI.system.wissen.name)}</h3><p>${t(KI.system.wissen.satz)}</p></div></div></div></section>
+
+<section class="abschnitt" id="zusammen" aria-labelledby="zusammen-titel"><div class="w">${abKopf({ marke: 'Ablauf', h2: KI.zusammen.h2, lead: KI.zusammen.lead, id: 'zusammen-titel' })}
+${weg(KI.zusammen.schritte, { etiketten: ['01', '02', '03'], label: 'So arbeiten sie mit dir zusammen' })}
+<div class="knoepfe erscheint">${textlink('/innovation/ki-agenten/#ablauf', KI.zusammen.link)}${textlink('/innovation/ki-agenten/#system', 'Das ganze Agenten-System')}</div></div></section>
+${m ? `<section class="abschnitt schmal" aria-label="${e(m.name)}"><div class="w"><p class="marken-hinweis m-${m.id} erscheint">${markenZeichen(m.id, `${m.id}-agenten`)}<span>${e(T.marke_satz)}</span>${markenLink(m, `Zu ${m.name}`, 'textlink')}</p></div></section>` : ''}
+${einstieg(`ki_agenten_${id}_einstieg`)}
+
+<section class="abschnitt" id="mehr" aria-labelledby="mehr-titel"><div class="w">${abKopf({ marke: 'Weiter', h2: 'Mehr zu KI-Agenten.', id: 'mehr-titel' })}
+${agentenThemenListe(id, `<li><a href="${pfad}"><span class="z-name">KI-Agenten für Unternehmen</span><span class="z-text">Das ganze Agenten-System, der Ablauf in sechs Schritten und die zwei Wege.</span><span class="z-preis">${e(KI.themen_verweis.weiter)}</span>${PFEIL}</a></li>`)}</div></section>
+${fragen(T.fragen, T.fragen_titel)}
+${erstSchluss('Sprechen wir darüber.', T.ende, textlink(cT.href, cT.knopf))}`,
+      });
+    }
   }
 
   // ── Innovations-Check (die Seite davor; der Check selbst läuft in der eigenen Anwendung unter /check) ──
@@ -1835,11 +1908,11 @@ ${schlussakt({ quelle: 'preise_ende' })}`,
   const bereichMd = (name, nutzen, kurzText, zeilen, marke) => `### ${name}${nutzen ? `: ${nutzen}` : ''}\n\n${marke ? `Dieses Thema liefert die Marke [${marke.name}](${marke.url}).\n\n` : ''}${klar(kurzText)}\n\n${zeilen}`;
   const KI = F.ki_agenten;
   const leistungenMd = [
-    ...BEREICHE.map((k) => bereichMd(bn(k), nutzenVon(k), B[k].kurz, `${k === 'sichtbarkeit' ? `Drei Themen: ${B.sichtbarkeit.themen.map((th) => th.name).join(' · ')}.\n` : ''}${k === 'innovation' ? `- ${mdLink('KI-Agenten', '/innovation/ki-agenten/')}: im Erstgespräch (Preis nach Ablauf). ${klar(KI.lead)} Sechs Schritte: ${KI.schritte.map((x) => klar(x.titel)).join(', ')}. Zwei Wege: bauen lassen oder selbst bauen mit Begleitung.\n- ${mdLink('Eigenes CRM', '/innovation/ki-agenten/#crm')}: im Erstgespräch (Preis nach Ablauf). ${klar(KI.crm.text)}\n- ${mdLink('Innovations-Check', '/innovations-check/')}: kostenlos, rund 10 Minuten. ${klar(F.check.text)}\n` : ''}${produkteIn(k).map(angebotMd).join('\n')}`, markeVon(k))),
+    ...BEREICHE.map((k) => bereichMd(bn(k), nutzenVon(k), B[k].kurz, `${k === 'sichtbarkeit' ? `Drei Themen: ${B.sichtbarkeit.themen.map((th) => th.name).join(' · ')}.\n` : ''}${k === 'innovation' ? `- ${mdLink('KI-Agenten', '/innovation/ki-agenten/')}: im Erstgespräch (Preis nach Ablauf). ${klar(KI.lead)} Sechs Schritte: ${KI.schritte.map((x) => klar(x.titel)).join(', ')}. Zwei Wege: bauen lassen oder selbst bauen mit Begleitung. Gedacht für ${KI.zielgruppe}. ${klar(KI.herkunft.satz)}\n  Das Agenten-System: ${Object.values(KI.agenten).map((x) => `${x.name} (${klar(x.nimmt)})`).join(' ')} ${klar(KI.system.wissen.name)}: ${klar(KI.system.wissen.satz)}\n${Object.values(KI.themen).map((T) => `- ${mdLink(T.h1.replace(/\.$/, ''), T.pfad)}: ${klar(T.lead)} Preis im Erstgespräch.\n`).join('')}- ${mdLink('Eigenes CRM', '/innovation/ki-agenten/#crm')}: im Erstgespräch (Preis nach Ablauf). ${klar(KI.crm.text)}\n- ${mdLink('Innovations-Check', '/innovations-check/')}: kostenlos, rund 10 Minuten. ${klar(F.check.text)}\n` : ''}${produkteIn(k).map(angebotMd).join('\n')}`, markeVon(k))),
     bereichMd(F.kurz.bereiche.find((x) => x.raum === 'community').name, nutzenVon('events'), F.events.kurz, `- ${mdLink(`${F.events.abend.name} und Events`, '/events/')}: Netzwerkabend, jeden Monat in Berlin, für Gäste kostenlos.\n- ${mdLink('Abendpartner', '/events/abendpartner/')}: ab ${erster(angebot('abendpartner'))} netto je Abend.`),
   ].join('\n\n');
   const frageMd = (liste) => liste.map((f) => `Frage: ${klar(f.f)}\nAntwort: ${klar(f.a)}`).join('\n\n');
-  const bereichsFragenMd = [['Allgemein', F.kurz.fragen], ...[...BEREICHE.map((k) => [bn(k), F.fragen_bereiche[k].neu]), [PR_BEREICH, F.fragen_bereiche['pr-kommunikation'].neu], ['KI-Agenten', KI.fragen]]].map(([n, l]) => `### ${n}\n\n${frageMd(l)}`).join('\n\n');
+  const bereichsFragenMd = [['Allgemein', F.kurz.fragen], ...[...BEREICHE.map((k) => [bn(k), F.fragen_bereiche[k].neu]), [PR_BEREICH, F.fragen_bereiche['pr-kommunikation'].neu], ['KI-Agenten', KI.fragen], ...Object.values(KI.themen).map((T) => [T.fragen_titel.replace(/^Fragen zu /, ''), T.fragen])]].map(([n, l]) => `### ${n}\n\n${frageMd(l)}`).join('\n\n');
   seiten.push({
     pfad: 'llms.txt', datei: true,
     html: `# ${F.marke.name}

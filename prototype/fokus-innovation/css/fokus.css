@@ -1718,3 +1718,54 @@ html.fahrt-aus .track { display: none; }
 .nexo-klein { width: 72px; height: 72px; margin: -10px 0 6px -14px; }
 @media (max-width: 767px) { .nexo-held { right: -6px; top: -58px; width: 104px; height: 104px; } }
 @media print { .nexo-bild { display: none; } }
+
+/* Das Agenten-System (28.11.): drei farbige Gruppen entlang der Reihenfolge, darunter das gemeinsame Wissen. Orange = Sichtbarkeit, Violett = Research, Blau = Vertrieb.
+   Die Farben stehen nur als Linie, Punkt und Überschrift; Fließtext bleibt Tinte. */
+.ag-sicht { --ag: #E4571B; --ag-text: #B23F0C; }
+.ag-res { --ag: #8B6AE6; --ag-text: #5B3FC4; }
+.ag-ver { --ag: #3E7BEA; --ag-text: #17469E; }
+.agenten-system { margin-top: 8px; }
+.ag-gruppen { display: grid; grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr) 30px minmax(0, 2fr); align-items: stretch; padding-bottom: 24px; }
+.ag-gruppe { position: relative; min-width: 0; padding: 18px 18px 20px; border: 1px solid var(--haar); border-top: 4px solid var(--ag); border-radius: 10px; background: var(--papier-hell); }
+.ag-gruppe::after { content: ""; position: absolute; left: 50%; bottom: -25px; width: 2px; height: 24px; background: var(--ag); opacity: .55; }
+.ag-gruppe header { margin-bottom: 14px; }
+.ag-gruppe h3 { font-size: 1.12rem; color: var(--ag-text); letter-spacing: -.01em; }
+.ag-gruppe header p { margin-top: 2px; font-size: .9rem; color: var(--tinte-leise); }
+.ag-pfeil { align-self: center; justify-self: center; width: 12px; height: 12px; border-top: 2.5px solid var(--haar-mittel); border-right: 2.5px solid var(--haar-mittel); rotate: 45deg; translate: -3px 0; }
+.ag-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.ag-ver .ag-liste { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ag-karte { min-width: 0; padding: 16px 16px 16px; border: 1px solid var(--haar); border-radius: 8px; background: var(--papier); }
+.ag-karte h3, .ag-karte h4 { font-size: 1.04rem; letter-spacing: -.01em; line-height: 1.25; color: var(--tinte); }
+.ag-karte p { margin-top: 8px; font-size: .95rem; line-height: 1.5; }
+.ag-karte .ag-frei { padding-top: 10px; border-top: 1px solid var(--haar); font-size: .88rem; color: var(--tinte-leise); }
+.ag-karte .ag-frei b { color: var(--ag-text); font-weight: 600; }
+.ag-wissen { display: flex; align-items: center; gap: 18px; padding: 14px 24px 14px 20px; border: 1.5px dashed var(--ag-res); border-radius: 10px; background: var(--akzent-zart); }
+.ag-wissen .nexo-klein { flex: none; margin: -6px 0 -6px -8px; }
+.ag-wissen h3 { font-size: 1.08rem; color: var(--tinte); }
+.ag-wissen p { margin-top: 4px; font-size: .96rem; max-width: 60ch; }
+.ag-reihenfolge { margin-top: 18px; max-width: 72ch; font-size: .95rem; color: var(--tinte-leise); }
+.ag-herkunft { margin-top: 40px; padding: 4px 0 4px 22px; border-left: 3px solid var(--akzent-papier); }
+.ag-herkunft .etikett { margin-bottom: 8px; }
+.ag-herkunft-satz { max-width: 40ch; font-size: clamp(1.3rem, 2.4vw, 1.85rem); font-weight: 600; letter-spacing: -.02em; line-height: 1.25; color: var(--tinte); text-wrap: balance; }
+.ag-seite { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
+.ag-seite.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ag-seite.n4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ag-seite .ag-karte { padding: 18px 20px 20px; border-top: 4px solid var(--ag); background: var(--papier-hell); }
+.agenten-hinweis { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 18px 22px; border: 1px solid var(--haar); border-left: 3px solid var(--akzent-papier); border-radius: 0 8px 8px 0; background: var(--papier-hell); color: var(--tinte-text); }
+.agenten-hinweis > span { flex: 1 1 22rem; }
+@media (min-width: 1200px) { .ag-seite.n4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 1099px) {
+  .ag-gruppen { grid-template-columns: minmax(0, 1fr); padding-bottom: 0; }
+  .ag-gruppe::after { display: none; }
+  .ag-pfeil { rotate: 135deg; translate: 0 -3px; margin: 14px 0; }
+  .ag-liste { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ag-wissen { margin-top: 18px; }
+  .ag-seite, .ag-seite.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .ag-liste, .ag-ver .ag-liste, .ag-seite, .ag-seite.n2, .ag-seite.n4 { grid-template-columns: minmax(0, 1fr); }
+  .ag-wissen { flex-direction: column; align-items: flex-start; gap: 6px; padding: 14px 18px 18px; }
+  .ag-wissen .nexo-klein { margin: -6px 0 0 -10px; }
+}
+@media print { .ag-gruppe::after, .ag-pfeil { display: none; } }
+h1.lang { hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere; } /* lange Hauptbegriffe (Wettbewerbsanalyse) brechen am Handy sauber, statt über den Rand zu laufen */

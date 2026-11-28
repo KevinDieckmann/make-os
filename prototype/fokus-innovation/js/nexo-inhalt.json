@@ -1,0 +1,91 @@
+{
+ "titel": "Was suchst du gerade?",
+ "knopf": "Fragen und Antworten öffnen",
+ "zu": "Schließen",
+ "zurueck": "Andere Frage",
+ "ruhe": [
+  "Figur ausruhen lassen",
+  "Figur wieder fliegen lassen"
+ ],
+ "fragen": [
+  {
+   "frage": "Ich will sichtbar werden.",
+   "antwort": "Dafür gibt es MAKE Studios: Social Media und Video, Websites, PR und Auftritte. Alles aus einer Hand.",
+   "mehr": {
+    "text": "Zur Sichtbarkeit",
+    "href": "/sichtbarkeit/"
+   }
+  },
+  {
+   "frage": "Ich will planbar verkaufen.",
+   "antwort": "Dafür gibt es MAKE Revenue: Wir bauen mit dir einen festen Ablauf im Vertrieb, vom ersten Kontakt bis zum Abschluss.",
+   "mehr": {
+    "text": "Zum Vertrieb",
+    "href": "/vertrieb/"
+   }
+  },
+  {
+   "frage": "Was sind KI-Agenten?",
+   "antwort": "Ein KI-Agent nimmt dir eine wiederkehrende Aufgabe ab, zum Beispiel Recherche, Beiträge vorbereiten oder Nachfassen. Wir finden mit dir die Stelle, an der du am meisten Zeit verlierst, und bauen dafür einen Agenten. Was rausgeht, gibt ein Mensch frei.",
+   "mehr": {
+    "text": "Zu den KI-Agenten",
+    "href": "/innovation/ki-agenten/"
+   }
+  },
+  {
+   "frage": "Womit fange ich an?",
+   "antwort": "Am einfachsten mit einem kostenlosen Check oder gleich mit einem Erstgespräch. Beides findest du direkt hier unten.",
+   "mehr": {
+    "text": "Zu den kostenlosen Checks",
+    "href": "/kostenlos/#checks"
+   }
+  },
+  {
+   "frage": "Was kostet das?",
+   "antwort": "Das hängt von deinem Vorhaben ab. Die Ab-Preise stehen auf der Preisseite, alles Weitere klären wir im Erstgespräch.",
+   "mehr": {
+    "text": "Zu den Preisen",
+    "href": "/preise/"
+   }
+  },
+  {
+   "frage": "Wer steckt dahinter?",
+   "antwort": "Kevin und Malin leiten jedes Projekt persönlich.",
+   "mehr": {
+    "text": "Über uns",
+    "href": "/ueber-uns/"
+   }
+  }
+ ],
+ "wege": [
+  {
+   "text": "Erstgespräch buchen",
+   "selektor": "a.knopf.cta[href^=\"/erstgespraech\"]",
+   "href": "/erstgespraech",
+   "haupt": true
+  },
+  {
+   "text": "Kostenlosen Check ansehen",
+   "href": "/kostenlos/#checks"
+  }
+ ],
+ "saetze": {
+  "weg": [
+   "Kriegst mich nicht!",
+   "Fast!"
+  ],
+  "gefangen": "Na gut. Frag mich was.",
+  "frage": "Suchst du etwas? Tipp mich an.",
+  "zurueck": "Da bin ich wieder.",
+  "zeigen": [
+   {
+    "selektor": "main a.knopf.cta[href^=\"/erstgespraech\"]",
+    "satz": "Hier buchst du dein Erstgespräch."
+   },
+   {
+    "selektor": "main a.knopf[href*=\"check\"], main a.knopf[href*=\"/kostenlos\"]",
+    "satz": "Oder starte mit einem kostenlosen Check."
+   }
+  ]
+ }
+}

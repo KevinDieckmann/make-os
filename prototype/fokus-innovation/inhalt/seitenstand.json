@@ -64,7 +64,7 @@
     "datum": "2026-11-28"
   },
   "fragen/index.html": {
-    "hash": "6c661a48097b431d",
+    "hash": "6dfd0ce792bcc6fc",
     "datum": "2026-11-28"
   },
   "impressum/index.html": {
@@ -76,15 +76,27 @@
     "datum": "2026-11-21"
   },
   "index.html": {
-    "hash": "2a8568cad5c3511a",
+    "hash": "ffe2feefabc821d2",
     "datum": "2026-11-28"
   },
   "innovation/index.html": {
-    "hash": "da39236f064e33d2",
+    "hash": "388f15d074cbe97c",
     "datum": "2026-11-28"
   },
   "innovation/ki-agenten/index.html": {
-    "hash": "23ade8b8eb5ee396",
+    "hash": "30ad10a351056cde",
+    "datum": "2026-11-28"
+  },
+  "innovation/ki-agenten/marketing/index.html": {
+    "hash": "7e8fe98a7b1b8fe8",
+    "datum": "2026-11-28"
+  },
+  "innovation/ki-agenten/research/index.html": {
+    "hash": "d94d21ae7aeca8dd",
+    "datum": "2026-11-28"
+  },
+  "innovation/ki-agenten/vertrieb/index.html": {
+    "hash": "15e36dc31e9d7c7c",
     "datum": "2026-11-28"
   },
   "innovation/umsetzungsprojekte/index.html": {
@@ -164,7 +176,7 @@
     "datum": "2026-11-21"
   },
   "sichtbarkeit/index.html": {
-    "hash": "c42eb87eea61a6f6",
+    "hash": "8f4007e84eb3b680",
     "datum": "2026-11-28"
   },
   "sichtbarkeit/positionierung/index.html": {
@@ -204,8 +216,8 @@
     "datum": "2026-11-21"
   },
   "vertrieb/index.html": {
-    "hash": "5d01dba2c1e802e0",
-    "datum": "2026-11-21"
+    "hash": "b4d0a43128d96d9d",
+    "datum": "2026-11-28"
   },
   "vertrieb/tagesworkshop/index.html": {
     "hash": "83c5d881ea82e521",

@@ -41,7 +41,7 @@ const AGENT = (() => {
     if (arm >= 55 && arm <= 120) { m.halo = 0.9; m.arc = 0.62; } else m.halo = m.hap ? 1 : 0.4;
     m.spin = 0.9 + (typeof o.ton === 'number' ? o.ton : 1) * 1.7;
     g.save(); g.globalAlpha *= o.a ?? 1; g.translate(x - S / 2, y - S / 2 - (o.hub || 0) * k);
-    NEXO.draw(g, S, S, m, { behalten: true, ohneSchatten: true, cols: Array.isArray(o.ton) ? null : NEXO.TOENE[o.ton ?? 1] });
+    NEXO.draw(g, S, S, m, { behalten: true, ohneSchatten: true, cols: Array.isArray(o.ton) ? null : NEXO.TOENE[o.ton ?? 1], kern: Array.isArray(o.ton) ? null : NEXO.KERNE[o.ton ?? 1] });
     if (o.zeichen) NEXO.marke(g, S, o.zeichen);
     g.restore();
   }

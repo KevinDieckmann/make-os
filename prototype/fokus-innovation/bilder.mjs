@@ -80,11 +80,15 @@ const zeichne = async (html, breite, hoehe, frei = false) => {
 const schreibe = (datei, daten) => { mkdirSync(dirname(join(ORDNER, datei)), { recursive: true }); writeFileSync(join(ORDNER, datei), daten); };
 
 // Vorschaubilder: eines je Seite; verwaiste Bilder (Seite gibt es nicht mehr) fliegen raus.
-const seiten = seitenBauen().filter((s) => s.bild);
-const sollen = new Set(seiten.map((s) => s.bild.datei.split('/').pop()));
+// NUR=teil1,teil2 zeichnet nur die Bilder, deren Dateiname einen Teil enthält (nichts löschen, kein Logo): für neue Seiten, ohne alle Bilder neu zu rechnen.
+const NUR = (process.env.NUR ?? '').split(',').filter(Boolean);
+const seiten = seitenBauen().filter((s) => s.bild && (!NUR.length || NUR.some((n) => s.bild.datei.includes(n))));
+const sollen = new Set(seitenBauen().filter((s) => s.bild).map((s) => s.bild.datei.split('/').pop()));
 mkdirSync(join(ORDNER, 'assets/bild/og'), { recursive: true });
-for (const d of readdirSync(join(ORDNER, 'assets/bild/og'))) if (!sollen.has(d)) rmSync(join(ORDNER, 'assets/bild/og', d));
+if (!NUR.length) for (const d of readdirSync(join(ORDNER, 'assets/bild/og'))) if (!sollen.has(d)) rmSync(join(ORDNER, 'assets/bild/og', d));
 for (const s of seiten) schreibe(s.bild.datei, await zeichne(vorschau(s.bild, s.pfad === 'index.html'), 1200, 630));
+
+if (NUR.length) process.exit(0);
 
 // Logo (Google, strukturierte Daten), Icons (Handy, Browser), favicon.ico (48 px, PNG im ICO-Rahmen).
 schreibe('assets/bild/logo.png', await zeichne(icon(512, true), 512, 512, true));

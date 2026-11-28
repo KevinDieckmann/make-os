@@ -57,7 +57,11 @@ Hier siehst du, welche Vertriebsunterstützung du bei MAKE Innovation bekommst u
 
 Bei MAKE Innovation baust du mit uns KI-Agenten, die dir wiederkehrende Arbeit abnehmen, vor allem in Marketing, Vertrieb und Sichtbarkeit. Wir finden mit dir die Stelle, an der du am meisten Zeit verlierst, nehmen die Abläufe auf, weisen den Agenten ein, spielen alles einmal sauber durch, bauen den Agenten und verbessern ihn weiter. Zwei Wege: Wir bauen den Agenten für dich, oder du baust ihn selbst und wir begleiten dich. Dazu gibt es ein eigenes kleines CRM und individuelle Umsetzungsprojekte. Den Preis für KI-Agenten und CRM nennen wir im Erstgespräch. Check kostenlos, Scoping-Workshop ab 1.900 €, Umsetzungsprojekt ab 9.990 €, alle Preise netto.
 
-- [KI-Agenten](https://makeinnovation.de/innovation/ki-agenten/): im Erstgespräch (Preis nach Ablauf). Wir finden mit dir die Stelle, an der du am meisten Zeit verlierst, und bauen dafür einen Agenten. Für Unternehmer und Teams, die wiederkehrende Arbeit aus Marketing, Vertrieb und Sichtbarkeit abgeben wollen. Sechs Schritte: Den Bereich finden, Aufgaben und Abläufe aufnehmen, Den Agenten einweisen, Einmal sauber durchspielen, Den Agenten bauen, Weiter verbessern. Zwei Wege: bauen lassen oder selbst bauen mit Begleitung.
+- [KI-Agenten](https://makeinnovation.de/innovation/ki-agenten/): im Erstgespräch (Preis nach Ablauf). Wir bauen mit dir die Agenten, die dir Arbeit in Marketing, Vertrieb und Research abnehmen. Für Solo-Unternehmer bis zu Teams mit rund 50 Leuten. Wir finden mit dir die Stelle, an der du am meisten Zeit verlierst, und fangen dort an. Sechs Schritte: Den Bereich finden, Aufgaben und Abläufe aufnehmen, Den Agenten einweisen, Einmal sauber durchspielen, Den Agenten bauen, Weiter verbessern. Zwei Wege: bauen lassen oder selbst bauen mit Begleitung. Gedacht für Solo-Unternehmer und Teams mit bis zu rund 50 Leuten. Mit solchen Agenten arbeiten wir selbst jeden Tag. Und wir bauen sie für unsere Kunden.
+  Das Agenten-System: Themen-Agent (Findet Themen, über die deine Kunden gerade reden.) Inhalte-Agent (Bereitet Beiträge und Texte im Ton deiner Marke vor.) Research-Agent (Trägt Informationen zu Firmen, Märkten und Themen zusammen.) Wettbewerbs-Agent (Beobachtet, was Wettbewerber anbieten und veröffentlichen.) Kundengewinnungs-Agent (Findet Firmen, die zu deinem Angebot passen.) Anreicherungs-Agent (Ergänzt zu jedem Kontakt, was für das Gespräch wichtig ist.) Bewertungs-Agent (Ordnet Kontakte danach, wer am besten passt und wer zuerst dran ist.) Follow-up-Agent (Bereitet das Nachfassen vor, mit einem Entwurf für die Nachricht.) Das gemeinsame Wissen: Alle Agenten lesen und schreiben hier. Dadurch wird nichts doppelt gesucht, und jeder Agent hat denselben Stand.
+- [KI-Agenten im Marketing](https://makeinnovation.de/innovation/ki-agenten/marketing/): Ein KI-Agent im Marketing ist ein Programm, das eine feste Aufgabe übernimmt, zum Beispiel Themen finden oder Beiträge im Ton deiner Marke vorbereiten. Er arbeitet nach Abläufen und Regeln, die wir mit dir aufschreiben. Veröffentlicht wird erst, wenn ein Mensch freigibt. Preis im Erstgespräch.
+- [KI-Agenten im Vertrieb](https://makeinnovation.de/innovation/ki-agenten/vertrieb/): Ein KI-Agent im Vertrieb ist ein Programm, das eine feste Aufgabe in deinem Verkauf übernimmt, zum Beispiel passende Firmen finden, Kontakte ergänzen oder das Nachfassen vorbereiten. Er arbeitet nach deinen Abläufen. Verschickt wird erst, wenn ein Mensch freigibt. Preis im Erstgespräch.
+- [KI-Agenten für Research und Wettbewerbsanalyse](https://makeinnovation.de/innovation/ki-agenten/research/): Ein KI-Agent für Research und Wettbewerbsanalyse ist ein Programm, das Informationen zu Firmen, Märkten und Themen zusammenträgt und beobachtet, was Wettbewerber anbieten und veröffentlichen. Ein Mensch prüft die Ergebnisse, bevor du sie weiterverwendest. Preis im Erstgespräch.
 - [Eigenes CRM](https://makeinnovation.de/innovation/ki-agenten/#crm): im Erstgespräch (Preis nach Ablauf). Manche Firmen wollen ihre Kontakte und Abläufe zuerst selbst ordnen, bevor ein Agent mitarbeitet. Dafür bauen wir ein kleines CRM und die Datenstruktur dahinter, passend zu deiner Firma.
 - [Innovations-Check](https://makeinnovation.de/innovations-check/): kostenlos, rund 10 Minuten. Der Innovations-Check zeigt, wo dein Unternehmen bei Strategie, KI im Alltag, Abläufen, Daten und Team steht, im Vergleich mit deiner Branche und mit zwei nächsten Schritten. Die kurze Fassung dauert rund 10 Minuten und zeigt das Ergebnis sofort, die ausführliche rund 25 Minuten, danach kommt der vollständige Bericht per E-Mail.
 - [Scoping-Workshop](https://makeinnovation.de/innovation/#scoping-workshop): ab 1.900 € netto (einmalig, wird auf das Projekt angerechnet). Umfang, Abläufe und Daten klären, bevor gebaut wird.
@@ -224,6 +228,12 @@ Antwort: Ab Monat 3 kommt jeden Monat ein Bericht mit Ansprachen, Gesprächen mi
 Frage: Was ist ein KI-Agent?
 Antwort: Ein KI-Agent ist ein Programm, das eine feste Aufgabe in deinem Alltag übernimmt, zum Beispiel Beitragsentwürfe vorbereiten oder das Nachfassen vorschlagen. Er arbeitet nach den Abläufen und Regeln, die wir mit dir aufschreiben, und nutzt die Informationen, die du ihm gibst.
 
+Frage: Welche KI-Agenten gibt es für Marketing und Vertrieb?
+Antwort: Wir kennen die Agenten, die ein Unternehmen dafür braucht: einen Themen-Agent und einen Inhalte-Agent, einen Research-Agent und einen Wettbewerbs-Agent, dazu im Vertrieb einen Kundengewinnungs-Agent, einen Anreicherungs-Agent, einen Bewertungs-Agent und einen Follow-up-Agent. Jeder übernimmt eine Aufgabe, und alle arbeiten mit demselben gemeinsamen Wissen.
+
+Frage: Für welche Firmengröße sind KI-Agenten gedacht?
+Antwort: Für Solo-Unternehmer bis zu Teams mit rund 50 Leuten. Allein fängst du mit einem Agenten an der Stelle an, die dir am meisten Zeit kostet. In Teams mit Abteilungen bekommt jede Abteilung ihre eigenen Agenten, die über das gemeinsame Wissen zusammenarbeiten.
+
 Frage: Was darf ein Agent allein entscheiden?
 Antwort: Das legen wir im Schritt „Den Agenten einweisen“ ausdrücklich fest. Dort halten wir auch fest, was er nicht darf. Bei unseren Beispielen gibt immer ein Mensch frei, was veröffentlicht oder verschickt wird.
 
@@ -241,6 +251,63 @@ Antwort: Im sechsten Schritt: Der Agent wird laufend mit Informationen gefütter
 
 Frage: Brauche ich ein eigenes CRM, bevor ich einen Agenten bekomme?
 Antwort: Nicht in jedem Fall. Ein eigenes kleines CRM lohnt sich, wenn deine Kontakte und Daten verstreut liegen und du sie selbst ordnen willst. Ob dein Agent eines braucht, klären wir im Ablauf.
+
+### KI-Agenten im Marketing
+
+Frage: Was macht ein KI-Agent im Marketing?
+Antwort: Ein KI-Agent im Marketing übernimmt eine feste Aufgabe, zum Beispiel Themen finden, über die deine Kunden gerade reden, oder Beiträge im Ton deiner Marke vorbereiten. Er arbeitet nach den Abläufen und Regeln, die wir mit dir aufschreiben. Veröffentlicht wird nichts, bevor ein Mensch es freigibt.
+
+Frage: Welche Agenten brauche ich im Marketing?
+Antwort: Meistens zwei: einen Themen-Agent und einen Inhalte-Agent. Ein Research-Agent kommt dazu, wenn du oft zu Firmen, Märkten oder Themen nachschlagen musst. Du fängst mit einem an, an der Stelle, die dir am meisten Zeit kostet.
+
+Frage: Was darf ein Marketing-Agent allein entscheiden?
+Antwort: Das legen wir beim Einweisen fest, auch was er nicht darf. Beiträge und Texte gibt immer ein Mensch frei, bevor sie veröffentlicht werden.
+
+Frage: Für welche Firmengröße lohnt sich ein KI-Agent im Marketing?
+Antwort: Für Solo-Unternehmer genauso wie für Teams bis rund 50 Leute. Allein fängst du mit einem Agenten an der Stelle an, die dir am meisten Zeit kostet. In Teams mit Abteilungen bekommt das Marketing seine eigenen Agenten. Ob es zu dir passt, klären wir im Erstgespräch.
+
+Frage: Was ist der Unterschied zu MAKE Studios?
+Antwort: MAKE Studios macht dich sichtbar: Social Media und Video, Websites sowie PR und Auftritte. Bei MAKE Innovation baust du dir Agenten, die wiederkehrende Marketing-Arbeit übernehmen. Beides lässt sich verbinden.
+
+Frage: Was kostet ein KI-Agent im Marketing?
+Antwort: Den Preis nennen wir im Erstgespräch. Er hängt vom Ablauf ab, den wir gemeinsam aufnehmen, und davon, ob wir den Agenten bauen oder du ihn mit unserer Begleitung selbst baust.
+
+### KI-Agenten im Vertrieb
+
+Frage: Was macht ein KI-Agent im Vertrieb?
+Antwort: Ein KI-Agent im Vertrieb übernimmt eine feste Aufgabe in deinem Verkauf: Er findet Firmen, die zu deinem Angebot passen, ergänzt zu jedem Kontakt, was für das Gespräch wichtig ist, ordnet die Kontakte danach, wer am besten passt und wer zuerst dran ist, oder bereitet das Nachfassen vor. Verschickt wird nichts, bevor ein Mensch es freigibt.
+
+Frage: Welche Agenten brauche ich im Vertrieb?
+Antwort: Das hängt davon ab, wo du heute die meiste Zeit verlierst. Wer neue Kunden sucht, fängt mit dem Kundengewinnungs-Agent an. Wer viele Kontakte hat und nicht weiß, wen er zuerst anspricht, braucht den Bewertungs-Agent. Wer Gespräche führt und das Nachfassen vergisst, beginnt mit dem Follow-up-Agent.
+
+Frage: Was darf ein Vertriebs-Agent allein entscheiden?
+Antwort: Das legen wir beim Einweisen fest, auch was er nicht darf. Nachrichten gibt immer ein Mensch frei, bevor sie verschickt werden. Und du entscheidest, wen du von den gefundenen Firmen wirklich ansprichst.
+
+Frage: Für welche Firmengröße lohnt sich ein KI-Agent im Vertrieb?
+Antwort: Für Solo-Unternehmer genauso wie für Teams bis rund 50 Leute. Allein fängst du mit einem Agenten an der Stelle an, die dir am meisten Zeit kostet. In Teams mit Abteilungen bekommt der Vertrieb seine eigenen Agenten. Ob es zu dir passt, klären wir im Erstgespräch.
+
+Frage: Was ist der Unterschied zu MAKE Revenue?
+Antwort: MAKE Revenue baut deinen Vertrieb mit festem Ablauf auf und übernimmt auf Wunsch die Vertriebsleitung auf Zeit. Bei MAKE Innovation baust du dir Agenten, die wiederkehrende Vertriebsarbeit übernehmen. Beides lässt sich verbinden.
+
+Frage: Was kostet ein KI-Agent im Vertrieb?
+Antwort: Den Preis nennen wir im Erstgespräch. Er hängt vom Ablauf ab, den wir gemeinsam aufnehmen, und davon, ob wir den Agenten bauen oder du ihn mit unserer Begleitung selbst baust.
+
+### KI-Agenten für Research
+
+Frage: Was macht ein KI-Agent für Research?
+Antwort: Ein Research-Agent trägt Informationen zu Firmen, Märkten oder Themen zusammen und bereitet sie übersichtlich auf, zum Beispiel vor einem Gespräch. Welche Quellen für dich zählen und wie die Zusammenfassung aussehen soll, legen wir beim Einweisen fest.
+
+Frage: Was ist eine Wettbewerbsanalyse mit KI?
+Antwort: Ein Wettbewerbs-Agent beobachtet, was deine Wettbewerber anbieten und veröffentlichen, und fasst es für dich zusammen. Er ersetzt nicht dein Urteil: Was daraus für dich folgt, entscheidest du.
+
+Frage: Kann ich mich auf die Ergebnisse eines Research-Agenten verlassen?
+Antwort: Ein Mensch prüft die Ergebnisse, bevor sie weiterverwendet werden. Beim Einweisen legen wir fest, welche Quellen für dich zählen. Der Agent entscheidet nicht allein, was als belegt gilt.
+
+Frage: Für welche Firmengröße lohnen sich KI-Agenten für Research?
+Antwort: Für Solo-Unternehmer genauso wie für Teams bis rund 50 Leute. Allein sparst du dir das mühsame Zusammensuchen. In Teams mit Abteilungen nutzen Marketing und Vertrieb dasselbe gesammelte Wissen. Ob es zu dir passt, klären wir im Erstgespräch.
+
+Frage: Was kostet ein KI-Agent für Research?
+Antwort: Den Preis nennen wir im Erstgespräch. Er hängt vom Ablauf ab, den wir gemeinsam aufnehmen, und davon, ob wir den Agenten bauen oder du ihn mit unserer Begleitung selbst baust.
 
 ## Häufige Fragen
 

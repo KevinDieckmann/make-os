@@ -272,7 +272,7 @@
       "beleg": "ki_daten",
       "held": {
         "titel": "KI-Agenten, die dir Arbeit abnehmen.",
-        "text": "Wir finden mit dir die Stelle, an der du am meisten Zeit verlierst, und bauen dafür einen Agenten. Dazu kommen ein kleines eigenes CRM für Firmen, die ihre Kontakte und Daten selbst ordnen wollen, und individuelle Umsetzungsprojekte. Der Schwerpunkt liegt auf Sichtbarkeit und Vertrieb."
+        "text": "Wir bauen mit dir die Agenten für Sichtbarkeit und Vertrieb: für Themen, Inhalte, Research, Kundengewinnung und Nachfassen. Wir finden mit dir die Stelle, an der du am meisten Zeit verlierst, und fangen dort an. Dazu kommen ein kleines eigenes CRM für Firmen, die ihre Kontakte und Daten selbst ordnen wollen, und individuelle Umsetzungsprojekte."
       },
       "schritte": [
         {
@@ -335,7 +335,7 @@
       "nutzen": "KI-Agenten und Umsetzung",
       "agenten": {
         "name": "KI-Agenten",
-        "text": "Agenten, die dir Arbeit abnehmen, gebaut nach einem festen Ablauf in sechs Schritten. Bauen lassen oder selbst bauen, wir begleiten dich.",
+        "text": "Ein System aus Agenten für Marketing, Vertrieb und Research, für jede Aufgabe ein eigener Agent. Wir bauen es mit dir nach einem festen Ablauf. Bauen lassen oder selbst bauen, wir begleiten dich.",
         "preis": "im Erstgespräch"
       },
       "crm": {
@@ -1119,8 +1119,20 @@
         "beschreibung": "Begleite einen Fokus Abend in Berlin als Partner: Logo und Nennung, Begrüßung von 3 Minuten und Partnerbericht. Ab {preis:abendpartner} je Abend, netto."
       },
       "ki-agenten": {
-        "titel": "KI-Agenten für Unternehmen · MAKE Innovation",
-        "beschreibung": "KI-Agenten für Unternehmen: Wir finden die Stelle, an der du am meisten Zeit verlierst, und bauen dafür einen Agenten. Preis im Erstgespräch."
+        "titel": "KI-Agenten für Unternehmen und Teams · MAKE Innovation",
+        "beschreibung": "Ein Agent für jede Aufgabe: Themen, Inhalte, Research, Kundengewinnung und Nachfassen. Wir bauen das System mit dir. Preis im Erstgespräch."
+      },
+      "ki-agenten-marketing": {
+        "titel": "KI-Agenten im Marketing für kleine Teams · MAKE Innovation",
+        "beschreibung": "KI-Agenten im Marketing finden Themen, bereiten Inhalte im Ton deiner Marke vor und tragen Research zusammen. Ein Mensch gibt frei. Preis im Erstgespräch."
+      },
+      "ki-agenten-vertrieb": {
+        "titel": "KI-Agenten im Vertrieb für kleine Teams · MAKE Innovation",
+        "beschreibung": "KI-Agenten im Vertrieb finden passende Firmen, ergänzen Kontakte, bewerten sie und bereiten das Nachfassen vor. Ein Mensch gibt frei. Preis im Erstgespräch."
+      },
+      "ki-agenten-research": {
+        "titel": "KI-Agenten für Research und Wettbewerb · MAKE Innovation",
+        "beschreibung": "KI-Agenten für Research und Wettbewerbsanalyse tragen Informationen zu Firmen und Märkten zusammen und beobachten Wettbewerber. Ein Mensch prüft."
       }
     }
   },
@@ -1921,7 +1933,7 @@
         "raum": "innovation",
         "name": "MAKE Innovation",
         "nutzen": "KI-Agenten und Umsetzung",
-        "satz": "Wir finden mit dir die Stelle, an der du am meisten Zeit verlierst, und bauen dafür einen Agenten. Dazu ein eigenes kleines CRM und individuelle Umsetzungsprojekte.",
+        "satz": "Wir bauen mit dir die Agenten für Sichtbarkeit und Vertrieb: für Themen, Inhalte, Research, Kundengewinnung und Nachfassen. Dazu ein eigenes kleines CRM und individuelle Umsetzungsprojekte.",
         "etage": "3",
         "ziel": "/innovation/",
         "preise": [
@@ -1942,7 +1954,7 @@
         ],
         "menue": "MAKE Innovation: KI-Agenten und Umsetzung",
         "extra": [
-          "KI-Agenten ansehen",
+          "Das Agenten-System ansehen",
           "/innovation/ki-agenten/"
         ]
       },
@@ -2103,24 +2115,24 @@
     }
   },
   "ki_agenten": {
-    "hinweis": "Seite /innovation/ki-agenten/ (Umbau 28.11., Wortlaut des Auftraggebers verbindlich). Kein Preis: KI-Agenten und CRM stehen nicht in der Preisliste, der Preis wird im Erstgespräch genannt. Keine Zeit- oder Geldersparnis in Zahlen, keine Werkzeug- oder Modellnamen.",
+    "hinweis": "Seite /innovation/ki-agenten/ und die drei Themenseiten (Umbau 28.11., Wortlaut des Auftraggebers verbindlich). Kein Preis: KI-Agenten und CRM stehen nicht in der Preisliste, der Preis wird im Erstgespräch genannt. Keine Zeit- oder Geldersparnis in Zahlen, keine Werkzeug- oder Modellnamen, kein Name der eigenen Software, keine Kundennamen.",
     "vorzeile": "MAKE Innovation · KI-Agenten",
     "h1": "KI-Agenten für Unternehmen.",
-    "h1_ruhig": "Sie nehmen dir Arbeit ab.",
-    "lead": "Wir finden mit dir die Stelle, an der du am meisten Zeit verlierst, und bauen dafür einen Agenten. Für Unternehmer und Teams, die wiederkehrende Arbeit aus Marketing, Vertrieb und Sichtbarkeit abgeben wollen.",
-    "kurz": "Ein KI-Agent ist ein Programm, das eine feste Aufgabe in deinem Alltag übernimmt, nach den Abläufen und Regeln, die wir mit dir aufschreiben. Wichtige Entscheidungen trifft ein Mensch. Das Angebot richtet sich an Unternehmer und Teams, vor allem in Marketing, Vertrieb und Sichtbarkeit. Zwei Wege: Wir bauen den Agenten für dich, oder du baust ihn selbst und wir begleiten dich. Den Preis nennen wir im Erstgespräch, er hängt vom Ablauf ab.",
+    "h1_ruhig": "Für jede Aufgabe ein eigener Agent.",
+    "lead": "Wir bauen mit dir die Agenten, die dir Arbeit in Marketing, Vertrieb und Research abnehmen. Für Solo-Unternehmer bis zu Teams mit rund 50 Leuten. Wir finden mit dir die Stelle, an der du am meisten Zeit verlierst, und fangen dort an.",
+    "kurz": "Ein KI-Agent ist ein Programm, das eine feste Aufgabe in deinem Alltag übernimmt, nach den Abläufen und Regeln, die wir mit dir aufschreiben. Wir kennen die Agenten, die ein Unternehmen braucht: für Themen und Inhalte, für Research und Wettbewerb, für Kundengewinnung, Kontakte, Bewertung und Nachfassen. Jeder übernimmt genau eine Aufgabe, alle arbeiten mit demselben Wissen. Wichtige Entscheidungen trifft ein Mensch. Zwei Wege: Wir bauen die Agenten für dich, oder du baust sie selbst und wir begleiten dich. Den Preis nennen wir im Erstgespräch.",
     "blick": [
       [
         "Für wen",
-        "Unternehmer und Teams, die wiederkehrende Arbeit abgeben wollen, mit Schwerpunkt Marketing, Vertrieb und Sichtbarkeit"
+        "Vom Solo-Unternehmer bis zum Team mit rund 50 Leuten, mit Schwerpunkt Marketing, Vertrieb und Sichtbarkeit"
+      ],
+      [
+        "Agenten",
+        "Themen, Inhalte, Research, Wettbewerb, Kundengewinnung, Kontakte ergänzen, bewerten und nachfassen"
       ],
       [
         "Ablauf",
-        "Sechs Schritte, vom passenden Bereich bis zum Agenten, der laufend besser wird"
-      ],
-      [
-        "Zwei Wege",
-        "Bauen lassen oder selbst bauen, wir begleiten dich"
+        "Sechs Schritte bis zum Agenten. Bauen lassen oder selbst bauen, wir begleiten dich"
       ],
       [
         "Einstieg",
@@ -2191,12 +2203,12 @@
     },
     "beispiele": {
       "marke": "Beispiele",
-      "h2": "Drei Beispiele für Agenten.",
-      "lead": "So kann ein Agent aussehen. Dein Agent richtet sich nach deinen Abläufen und Regeln, nicht nach diesen Beispielen.",
+      "h2": "Was ein Agent von dir wissen muss.",
+      "lead": "Beim Einweisen bekommt jeder Agent seine Informationen, seine Abläufe und seine Grenzen. Drei Beispiele aus dem System. Dein Agent richtet sich nach deinen Abläufen, nicht nach diesen Beispielen.",
       "kennzeichen": "Beispiel",
       "karten": [
         {
-          "name": "Social-Media-Agent",
+          "name": "Inhalte-Agent",
           "nimmt": "Bereitet Entwürfe für Beiträge vor, aus deinen Themen und im Ton deiner Marke.",
           "weiss": "Deine Themen, deinen Ton, bisherige Beiträge und was du nicht sagen willst.",
           "entscheidet_nicht": "Was veröffentlicht wird. Ein Mensch gibt jeden Beitrag frei."
@@ -2244,6 +2256,14 @@
         "a": "Ein KI-Agent ist ein Programm, das eine feste Aufgabe in deinem Alltag übernimmt, zum Beispiel Beitragsentwürfe vorbereiten oder das Nachfassen vorschlagen. Er arbeitet nach den Abläufen und Regeln, die wir mit dir aufschreiben, und nutzt die Informationen, die du ihm gibst."
       },
       {
+        "f": "Welche KI-Agenten gibt es für Marketing und Vertrieb?",
+        "a": "Wir kennen die Agenten, die ein Unternehmen dafür braucht: einen Themen-Agent und einen Inhalte-Agent, einen Research-Agent und einen Wettbewerbs-Agent, dazu im Vertrieb einen Kundengewinnungs-Agent, einen Anreicherungs-Agent, einen Bewertungs-Agent und einen Follow-up-Agent. Jeder übernimmt eine Aufgabe, und alle arbeiten mit demselben gemeinsamen Wissen."
+      },
+      {
+        "f": "Für welche Firmengröße sind KI-Agenten gedacht?",
+        "a": "Für Solo-Unternehmer bis zu Teams mit rund 50 Leuten. Allein fängst du mit einem Agenten an der Stelle an, die dir am meisten Zeit kostet. In Teams mit Abteilungen bekommt jede Abteilung ihre eigenen Agenten, die über das gemeinsame Wissen zusammenarbeiten."
+      },
+      {
         "f": "Was darf ein Agent allein entscheiden?",
         "a": "Das legen wir im Schritt „Den Agenten einweisen“ ausdrücklich fest. Dort halten wir auch fest, was er nicht darf. Bei unseren Beispielen gibt immer ein Mensch frei, was veröffentlicht oder verschickt wird."
       },
@@ -2269,11 +2289,388 @@
       }
     ],
     "seo": {
-      "titel": "KI-Agenten für Unternehmen · MAKE Innovation",
-      "beschreibung": "KI-Agenten für Unternehmen: Wir finden die Stelle, an der du am meisten Zeit verlierst, und bauen dafür einen Agenten. Preis im Erstgespräch."
+      "titel": "KI-Agenten für Unternehmen und Teams · MAKE Innovation",
+      "beschreibung": "Ein Agent für jede Aufgabe: Themen, Inhalte, Research, Kundengewinnung und Nachfassen. Wir bauen das System mit dir. Preis im Erstgespräch."
     },
     "ende": {
       "lead": "Im kostenlosen Erstgespräch, 30 Minuten per Video, finden wir die Stelle, an der du am meisten Zeit verlierst, und klären, welcher Weg zu dir passt."
+    },
+    "system": {
+      "marke": "Das Agenten-System",
+      "h2": "Ein Agent für jede Aufgabe, ein gemeinsames Wissen dahinter.",
+      "lead": "Wir wissen, welche Agenten ein Unternehmen braucht. Jeder übernimmt genau eine Aufgabe, und alle arbeiten mit demselben Stand. So entsteht kein Durcheinander aus lauter Einzelwerkzeugen.",
+      "frei_etikett": "Ein Mensch gibt frei",
+      "gruppen": [
+        {
+          "id": "research",
+          "name": "Research",
+          "satz": "Wissen sammeln",
+          "agenten": [
+            "research",
+            "wettbewerb"
+          ]
+        },
+        {
+          "id": "sichtbarkeit",
+          "name": "Sichtbarkeit",
+          "satz": "Gesehen werden",
+          "agenten": [
+            "themen",
+            "inhalte"
+          ]
+        },
+        {
+          "id": "vertrieb",
+          "name": "Vertrieb",
+          "satz": "Kunden gewinnen",
+          "agenten": [
+            "kundengewinnung",
+            "anreicherung",
+            "bewertung",
+            "followup"
+          ]
+        }
+      ],
+      "wissen": {
+        "name": "Das gemeinsame Wissen",
+        "satz": "Alle Agenten lesen und schreiben hier. Dadurch wird nichts doppelt gesucht, und jeder Agent hat denselben Stand.",
+        "ton": 1,
+        "zeichen": "wissen"
+      },
+      "reihenfolge": "Von links nach rechts: erst Wissen sammeln und Themen finden, dann Inhalte vorbereiten, dann Kunden gewinnen, Kontakte ergänzen, bewerten und nachfassen. Überall gibt ein Mensch frei, bevor etwas veröffentlicht oder verschickt wird."
+    },
+    "agenten": {
+      "themen": {
+        "name": "Themen-Agent",
+        "nimmt": "Findet Themen, über die deine Kunden gerade reden.",
+        "frei": "welche Themen aufgegriffen werden.",
+        "ton": 3,
+        "zeichen": "lupe"
+      },
+      "inhalte": {
+        "name": "Inhalte-Agent",
+        "nimmt": "Bereitet Beiträge und Texte im Ton deiner Marke vor.",
+        "frei": "jeden Beitrag und jeden Text, bevor er veröffentlicht wird.",
+        "ton": 3,
+        "zeichen": "beitrag"
+      },
+      "research": {
+        "name": "Research-Agent",
+        "nimmt": "Trägt Informationen zu Firmen, Märkten und Themen zusammen.",
+        "frei": "die Ergebnisse, bevor sie weiterverwendet werden.",
+        "ton": 1,
+        "zeichen": "lupe"
+      },
+      "wettbewerb": {
+        "name": "Wettbewerbs-Agent",
+        "nimmt": "Beobachtet, was Wettbewerber anbieten und veröffentlichen.",
+        "frei": "was aus dem Beobachteten folgt.",
+        "ton": 2,
+        "zeichen": "lupe"
+      },
+      "kundengewinnung": {
+        "name": "Kundengewinnungs-Agent",
+        "nimmt": "Findet Firmen, die zu deinem Angebot passen.",
+        "frei": "wen du von den gefundenen Firmen ansprichst.",
+        "ton": 4,
+        "zeichen": "pfeil"
+      },
+      "anreicherung": {
+        "name": "Anreicherungs-Agent",
+        "nimmt": "Ergänzt zu jedem Kontakt, was für das Gespräch wichtig ist.",
+        "frei": "die ergänzten Angaben, bevor sie genutzt werden.",
+        "ton": 4,
+        "zeichen": "plus"
+      },
+      "bewertung": {
+        "name": "Bewertungs-Agent",
+        "nimmt": "Ordnet Kontakte danach, wer am besten passt und wer zuerst dran ist.",
+        "frei": "wer als Erstes angesprochen wird.",
+        "ton": 4,
+        "zeichen": "stern"
+      },
+      "followup": {
+        "name": "Follow-up-Agent",
+        "nimmt": "Bereitet das Nachfassen vor, mit einem Entwurf für die Nachricht.",
+        "frei": "jede Nachricht, bevor sie verschickt wird.",
+        "ton": 4,
+        "zeichen": "haken"
+      }
+    },
+    "herkunft": {
+      "marke": "Aus der Praxis",
+      "satz": "Mit solchen Agenten arbeiten wir selbst jeden Tag. Und wir bauen sie für unsere Kunden."
+    },
+    "fuer_wen": {
+      "marke": "Für wen",
+      "h2": "Vom Solo-Unternehmer bis zum Team mit rund 50 Leuten.",
+      "lead": "Du musst nicht alles auf einmal einführen. Du fängst mit einem Agenten an, an der Stelle, die dir am meisten Zeit kostet, und baust von dort aus weiter.",
+      "karten": [
+        {
+          "titel": "Du arbeitest allein",
+          "satz": "Du bist Marketing, Vertrieb und Büro in einer Person. Dann fängst du mit dem einen Agenten an, der dir die lästigste wiederkehrende Aufgabe abnimmt, zum Beispiel das Nachfassen oder die Vorbereitung von Beiträgen. Weitere kommen dazu, wenn der erste läuft."
+        },
+        {
+          "titel": "Du hast ein kleines Team",
+          "satz": "Ein paar Leute teilen sich die Arbeit, und vieles bleibt liegen, weil jeder genug zu tun hat. Du fängst mit dem Agenten an der Stelle an, an der die meiste wiederkehrende Arbeit hängt. Danach arbeitet das ganze Team mit demselben Stand."
+        },
+        {
+          "titel": "Du führst ein Team mit Abteilungen",
+          "satz": "Marketing, Vertrieb und Büro arbeiten jeweils für sich. Du fängst in der Abteilung an, die am meisten Zeit verliert, und gibst dort einem Agenten seine Aufgabe. Über das gemeinsame Wissen wachsen die Abteilungen später zusammen."
+        }
+      ]
+    },
+    "themen_verweis": {
+      "marke": "Nach Thema",
+      "h2": "Die Agenten nach Thema.",
+      "lead": "Wenn du dich für ein Thema besonders interessierst, findest du es hier mit den passenden Agenten, den Fragen und Antworten.",
+      "weiter": "Mehr lesen"
+    },
+    "zusammen": {
+      "h2": "So arbeiten sie mit dir zusammen.",
+      "lead": "Jeder Agent entsteht nach demselben Ablauf. Hier die drei Schritte, die du am stärksten spürst. Den ganzen Ablauf in sechs Schritten findest du bei den KI-Agenten.",
+      "schritte": [
+        {
+          "titel": "Einweisen",
+          "text": "Der Agent bekommt alle wichtigen Informationen und die Abläufe. Und er erfährt, was er nicht darf."
+        },
+        {
+          "titel": "Durchspielen",
+          "text": "Wir spielen den Ablauf einmal von Anfang bis Ende durch, bis er funktioniert."
+        },
+        {
+          "titel": "Freigeben",
+          "text": "Danach arbeitet der Agent für dich. Ein Mensch gibt frei, bevor etwas veröffentlicht oder verschickt wird."
+        }
+      ],
+      "link": "Den ganzen Ablauf ansehen"
+    },
+    "themen": {
+      "marketing": {
+        "pfad": "/innovation/ki-agenten/marketing/",
+        "name": "Im Marketing",
+        "seo_key": "ki-agenten-marketing",
+        "vorzeile": "MAKE Innovation · KI-Agenten im Marketing",
+        "h1": "KI-Agenten im Marketing.",
+        "h1_ruhig": "Sie bereiten vor, du gibst frei.",
+        "lead": "Ein KI-Agent im Marketing ist ein Programm, das eine feste Aufgabe übernimmt, zum Beispiel Themen finden oder Beiträge im Ton deiner Marke vorbereiten. Er arbeitet nach Abläufen und Regeln, die wir mit dir aufschreiben. Veröffentlicht wird erst, wenn ein Mensch freigibt.",
+        "kurz": "Im Marketing nehmen dir Agenten die wiederkehrende Vorarbeit ab: Sie finden Themen, bereiten Beiträge und Texte vor und tragen Informationen zusammen. Du entscheidest, was veröffentlicht wird. Gedacht für Solo-Unternehmer bis zu Teams mit rund 50 Leuten. Den Preis nennen wir im Erstgespräch.",
+        "blick": [
+          [
+            "Für wen",
+            "Solo-Unternehmer und Teams bis rund 50 Leute, die Marketing mit weniger Handarbeit machen wollen"
+          ],
+          [
+            "Agenten",
+            "Themen-Agent und Inhalte-Agent, dazu der Research-Agent"
+          ],
+          [
+            "Einstieg",
+            "Erstgespräch, kostenlos, oder der kostenlose Innovations-Check"
+          ],
+          [
+            "Preis",
+            "Im Erstgespräch, er hängt vom Ablauf ab"
+          ]
+        ],
+        "agenten": [
+          "themen",
+          "inhalte",
+          "research"
+        ],
+        "agenten_h2": "Welche Agenten gehören im Marketing dazu?",
+        "agenten_lead": "Meistens fängst du mit einem an und holst die anderen dazu, wenn der erste läuft. Dahinter liegt das gemeinsame Wissen, auf das alle Agenten zugreifen.",
+        "marke": "sichtbarkeit",
+        "marke_satz": "Du willst Sichtbarkeit mit Menschen aufbauen, mit Social Media und Video, Websites sowie PR und Auftritten? Das macht MAKE Studios, KI-gestützt und aus einer Hand.",
+        "fragen_titel": "Fragen zu KI-Agenten im Marketing",
+        "fragen": [
+          {
+            "f": "Was macht ein KI-Agent im Marketing?",
+            "a": "Ein KI-Agent im Marketing übernimmt eine feste Aufgabe, zum Beispiel Themen finden, über die deine Kunden gerade reden, oder Beiträge im Ton deiner Marke vorbereiten. Er arbeitet nach den Abläufen und Regeln, die wir mit dir aufschreiben. Veröffentlicht wird nichts, bevor ein Mensch es freigibt."
+          },
+          {
+            "f": "Welche Agenten brauche ich im Marketing?",
+            "a": "Meistens zwei: einen Themen-Agent und einen Inhalte-Agent. Ein Research-Agent kommt dazu, wenn du oft zu Firmen, Märkten oder Themen nachschlagen musst. Du fängst mit einem an, an der Stelle, die dir am meisten Zeit kostet."
+          },
+          {
+            "f": "Was darf ein Marketing-Agent allein entscheiden?",
+            "a": "Das legen wir beim Einweisen fest, auch was er nicht darf. Beiträge und Texte gibt immer ein Mensch frei, bevor sie veröffentlicht werden."
+          },
+          {
+            "f": "Für welche Firmengröße lohnt sich ein KI-Agent im Marketing?",
+            "a": "Für Solo-Unternehmer genauso wie für Teams bis rund 50 Leute. Allein fängst du mit einem Agenten an der Stelle an, die dir am meisten Zeit kostet. In Teams mit Abteilungen bekommt das Marketing seine eigenen Agenten. Ob es zu dir passt, klären wir im Erstgespräch."
+          },
+          {
+            "f": "Was ist der Unterschied zu MAKE Studios?",
+            "a": "MAKE Studios macht dich sichtbar: Social Media und Video, Websites sowie PR und Auftritte. Bei MAKE Innovation baust du dir Agenten, die wiederkehrende Marketing-Arbeit übernehmen. Beides lässt sich verbinden."
+          },
+          {
+            "f": "Was kostet ein KI-Agent im Marketing?",
+            "a": "Den Preis nennen wir im Erstgespräch. Er hängt vom Ablauf ab, den wir gemeinsam aufnehmen, und davon, ob wir den Agenten bauen oder du ihn mit unserer Begleitung selbst baust."
+          }
+        ],
+        "ende": "Im kostenlosen Erstgespräch, 30 Minuten per Video, finden wir die Stelle im Marketing, an der du am meisten Zeit verlierst, und klären, welcher Agent dort anfängt.",
+        "bild": "KI-Agenten im Marketing.",
+        "seo": {
+          "titel": "KI-Agenten im Marketing für kleine Teams · MAKE Innovation",
+          "beschreibung": "KI-Agenten im Marketing finden Themen, bereiten Inhalte im Ton deiner Marke vor und tragen Research zusammen. Ein Mensch gibt frei. Preis im Erstgespräch."
+        }
+      },
+      "vertrieb": {
+        "pfad": "/innovation/ki-agenten/vertrieb/",
+        "name": "Im Vertrieb",
+        "seo_key": "ki-agenten-vertrieb",
+        "vorzeile": "MAKE Innovation · KI-Agenten im Vertrieb",
+        "h1": "KI-Agenten im Vertrieb.",
+        "h1_ruhig": "Vom ersten Kontakt bis zum Nachfassen.",
+        "lead": "Ein KI-Agent im Vertrieb ist ein Programm, das eine feste Aufgabe in deinem Verkauf übernimmt, zum Beispiel passende Firmen finden, Kontakte ergänzen oder das Nachfassen vorbereiten. Er arbeitet nach deinen Abläufen. Verschickt wird erst, wenn ein Mensch freigibt.",
+        "kurz": "Im Vertrieb nehmen dir vier Agenten die Vorarbeit ab: Sie finden passende Firmen, ergänzen zu jedem Kontakt, was für das Gespräch wichtig ist, ordnen die Kontakte danach, wer zuerst dran ist, und bereiten das Nachfassen vor. Das Gespräch führst du. Gedacht für Solo-Unternehmer bis zu Teams mit rund 50 Leuten. Den Preis nennen wir im Erstgespräch.",
+        "blick": [
+          [
+            "Für wen",
+            "Solo-Unternehmer und Teams bis rund 50 Leute, die ihren Vertrieb mit weniger Handarbeit machen wollen"
+          ],
+          [
+            "Agenten",
+            "Kundengewinnungs-Agent, Anreicherungs-Agent, Bewertungs-Agent und Follow-up-Agent"
+          ],
+          [
+            "Einstieg",
+            "Erstgespräch, kostenlos, oder der kostenlose Innovations-Check"
+          ],
+          [
+            "Preis",
+            "Im Erstgespräch, er hängt vom Ablauf ab"
+          ]
+        ],
+        "agenten": [
+          "kundengewinnung",
+          "anreicherung",
+          "bewertung",
+          "followup"
+        ],
+        "agenten_h2": "Welche Agenten gehören im Vertrieb dazu?",
+        "agenten_lead": "Sie folgen dem Weg eines Kontakts: finden, ergänzen, bewerten, nachfassen. Du kannst bei einem anfangen. Dahinter liegt das gemeinsame Wissen, auf das alle Agenten zugreifen.",
+        "marke": "vertrieb",
+        "marke_satz": "Du willst deinen Vertrieb mit festem Ablauf aufbauen oder die Vertriebsleitung auf Zeit abgeben? Das macht MAKE Revenue.",
+        "fragen_titel": "Fragen zu KI-Agenten im Vertrieb",
+        "fragen": [
+          {
+            "f": "Was macht ein KI-Agent im Vertrieb?",
+            "a": "Ein KI-Agent im Vertrieb übernimmt eine feste Aufgabe in deinem Verkauf: Er findet Firmen, die zu deinem Angebot passen, ergänzt zu jedem Kontakt, was für das Gespräch wichtig ist, ordnet die Kontakte danach, wer am besten passt und wer zuerst dran ist, oder bereitet das Nachfassen vor. Verschickt wird nichts, bevor ein Mensch es freigibt."
+          },
+          {
+            "f": "Welche Agenten brauche ich im Vertrieb?",
+            "a": "Das hängt davon ab, wo du heute die meiste Zeit verlierst. Wer neue Kunden sucht, fängt mit dem Kundengewinnungs-Agent an. Wer viele Kontakte hat und nicht weiß, wen er zuerst anspricht, braucht den Bewertungs-Agent. Wer Gespräche führt und das Nachfassen vergisst, beginnt mit dem Follow-up-Agent."
+          },
+          {
+            "f": "Was darf ein Vertriebs-Agent allein entscheiden?",
+            "a": "Das legen wir beim Einweisen fest, auch was er nicht darf. Nachrichten gibt immer ein Mensch frei, bevor sie verschickt werden. Und du entscheidest, wen du von den gefundenen Firmen wirklich ansprichst."
+          },
+          {
+            "f": "Für welche Firmengröße lohnt sich ein KI-Agent im Vertrieb?",
+            "a": "Für Solo-Unternehmer genauso wie für Teams bis rund 50 Leute. Allein fängst du mit einem Agenten an der Stelle an, die dir am meisten Zeit kostet. In Teams mit Abteilungen bekommt der Vertrieb seine eigenen Agenten. Ob es zu dir passt, klären wir im Erstgespräch."
+          },
+          {
+            "f": "Was ist der Unterschied zu MAKE Revenue?",
+            "a": "MAKE Revenue baut deinen Vertrieb mit festem Ablauf auf und übernimmt auf Wunsch die Vertriebsleitung auf Zeit. Bei MAKE Innovation baust du dir Agenten, die wiederkehrende Vertriebsarbeit übernehmen. Beides lässt sich verbinden."
+          },
+          {
+            "f": "Was kostet ein KI-Agent im Vertrieb?",
+            "a": "Den Preis nennen wir im Erstgespräch. Er hängt vom Ablauf ab, den wir gemeinsam aufnehmen, und davon, ob wir den Agenten bauen oder du ihn mit unserer Begleitung selbst baust."
+          }
+        ],
+        "ende": "Im kostenlosen Erstgespräch, 30 Minuten per Video, finden wir die Stelle im Vertrieb, an der du am meisten Zeit verlierst, und klären, welcher Agent dort anfängt.",
+        "bild": "KI-Agenten im Vertrieb.",
+        "seo": {
+          "titel": "KI-Agenten im Vertrieb für kleine Teams · MAKE Innovation",
+          "beschreibung": "KI-Agenten im Vertrieb finden passende Firmen, ergänzen Kontakte, bewerten sie und bereiten das Nachfassen vor. Ein Mensch gibt frei. Preis im Erstgespräch."
+        }
+      },
+      "research": {
+        "pfad": "/innovation/ki-agenten/research/",
+        "name": "Für Research und Wettbewerb",
+        "seo_key": "ki-agenten-research",
+        "vorzeile": "MAKE Innovation · KI-Agenten für Research",
+        "h1": "KI-Agenten für Research und Wettbewerbsanalyse.",
+        "h1_ruhig": "Sie tragen zusammen, du entscheidest.",
+        "lead": "Ein KI-Agent für Research und Wettbewerbsanalyse ist ein Programm, das Informationen zu Firmen, Märkten und Themen zusammenträgt und beobachtet, was Wettbewerber anbieten und veröffentlichen. Ein Mensch prüft die Ergebnisse, bevor du sie weiterverwendest.",
+        "kurz": "Research kostet oft die meiste Zeit und wird trotzdem nebenbei gemacht. Zwei Agenten übernehmen das Zusammentragen: einer zu Firmen, Märkten und Themen, einer zu den Wettbewerbern. Du entscheidest, was daraus folgt. Gedacht für Solo-Unternehmer bis zu Teams mit rund 50 Leuten. Den Preis nennen wir im Erstgespräch.",
+        "blick": [
+          [
+            "Für wen",
+            "Solo-Unternehmer und Teams bis rund 50 Leute, die Informationen zu Firmen, Märkten und Wettbewerbern brauchen"
+          ],
+          [
+            "Agenten",
+            "Research-Agent und Wettbewerbs-Agent"
+          ],
+          [
+            "Einstieg",
+            "Erstgespräch, kostenlos, oder der kostenlose Innovations-Check"
+          ],
+          [
+            "Preis",
+            "Im Erstgespräch, er hängt vom Ablauf ab"
+          ]
+        ],
+        "agenten": [
+          "research",
+          "wettbewerb"
+        ],
+        "agenten_h2": "Welche Agenten gehören zum Research?",
+        "agenten_lead": "Der Research-Agent schaut nach außen auf Firmen, Märkte und Themen, der Wettbewerbs-Agent auf deine Wettbewerber. Was sie finden, landet im gemeinsamen Wissen, auf das alle anderen Agenten zugreifen.",
+        "marke": null,
+        "marke_satz": "",
+        "fragen_titel": "Fragen zu KI-Agenten für Research",
+        "fragen": [
+          {
+            "f": "Was macht ein KI-Agent für Research?",
+            "a": "Ein Research-Agent trägt Informationen zu Firmen, Märkten oder Themen zusammen und bereitet sie übersichtlich auf, zum Beispiel vor einem Gespräch. Welche Quellen für dich zählen und wie die Zusammenfassung aussehen soll, legen wir beim Einweisen fest."
+          },
+          {
+            "f": "Was ist eine Wettbewerbsanalyse mit KI?",
+            "a": "Ein Wettbewerbs-Agent beobachtet, was deine Wettbewerber anbieten und veröffentlichen, und fasst es für dich zusammen. Er ersetzt nicht dein Urteil: Was daraus für dich folgt, entscheidest du."
+          },
+          {
+            "f": "Kann ich mich auf die Ergebnisse eines Research-Agenten verlassen?",
+            "a": "Ein Mensch prüft die Ergebnisse, bevor sie weiterverwendet werden. Beim Einweisen legen wir fest, welche Quellen für dich zählen. Der Agent entscheidet nicht allein, was als belegt gilt."
+          },
+          {
+            "f": "Für welche Firmengröße lohnen sich KI-Agenten für Research?",
+            "a": "Für Solo-Unternehmer genauso wie für Teams bis rund 50 Leute. Allein sparst du dir das mühsame Zusammensuchen. In Teams mit Abteilungen nutzen Marketing und Vertrieb dasselbe gesammelte Wissen. Ob es zu dir passt, klären wir im Erstgespräch."
+          },
+          {
+            "f": "Was kostet ein KI-Agent für Research?",
+            "a": "Den Preis nennen wir im Erstgespräch. Er hängt vom Ablauf ab, den wir gemeinsam aufnehmen, und davon, ob wir den Agenten bauen oder du ihn mit unserer Begleitung selbst baust."
+          }
+        ],
+        "ende": "Im kostenlosen Erstgespräch, 30 Minuten per Video, klären wir, welche Informationen dich heute die meiste Zeit kosten und welcher Agent sie zusammenträgt.",
+        "bild": "KI-Agenten für Research und Wettbewerb.",
+        "seo": {
+          "titel": "KI-Agenten für Research und Wettbewerb · MAKE Innovation",
+          "beschreibung": "KI-Agenten für Research und Wettbewerbsanalyse tragen Informationen zu Firmen und Märkten zusammen und beobachten Wettbewerber. Ein Mensch prüft."
+        }
+      }
+    },
+    "zielgruppe": "Solo-Unternehmer und Teams mit bis zu rund 50 Leuten",
+    "einstieg": {
+      "marke": "Zum Einstieg",
+      "h2": "Starte mit dem Innovations-Check.",
+      "text": "Finde in ein paar Minuten heraus, wo ein Agent dir am meisten abnimmt.",
+      "knopf": "Innovations-Check starten"
+    },
+    "verweise": {
+      "sichtbarkeit": {
+        "text": "Wiederkehrende Arbeit im Marketing, zum Beispiel Themen finden und Beiträge vorbereiten, nehmen dir KI-Agenten ab.",
+        "link": "KI-Agenten im Marketing",
+        "ziel": "/innovation/ki-agenten/marketing/"
+      },
+      "vertrieb": {
+        "text": "Kundengewinnung, Kontakte ergänzen, bewerten und Nachfassen lassen sich an KI-Agenten abgeben.",
+        "link": "KI-Agenten im Vertrieb",
+        "ziel": "/innovation/ki-agenten/vertrieb/"
+      }
     }
   }
 }
