@@ -1745,7 +1745,7 @@ function webRahmen(m, l, g, t) { // der Auswahlrahmen mit Zeiger (lebt); zurück
    (zwei Sessel auf einem runden Teppich, dazwischen ein kleiner Tisch mit Tischmikrofon, Gläsern und einem kleinen Licht).
    So ist ein ausgearbeiteter Raum gebaut (siehe LIESMICH › Raum ausarbeiten): Boden, Decke und alles an der Wand zeichnet die Funktion sofort; jedes Möbel und Gerät ist ein festes Ding (fest: liegt ausgearbeitet
    auf der ruhenden Fläche); was an einer Leistung oder an der Zeit hängt, ist ein kleines Ding davor (aus: wird dunkel, wenn die Leistung geht · Aufnahmelicht, Abspielmarke, Auswahlrahmen). */
-const STUDIO = { wand: 2.45, web: [0.75, 8.5], ring: [2.8, 8.3, 1.5], kamera: [-0.78, 6.55, 1.38], leuchte: [-2.85, 7.9], wagen: [-0.04, 7.22], koffer: [-1.25, 5.9], regal: [[2.5, 1], [4.3, 2]], beistell: [1.65, 5.8], ecke: [1.65, 5.75], rolle: [-3.15, -1.35, 8.45], angel: [-1.26, 8.38],
+const STUDIO = { wesen: [{ z: 8.15, gr: 1.1, hand: -1, ton: 3, zeichen: 'beitrag', orte: [[1.85, 2.7], [2.1, 2.7]], schild: [1.97, 3.32, 8.15], kasten: [1.25, 2.75, 2.0, 3.6, 7.9, 8.4] }], wand: 2.45, web: [0.75, 8.5], ring: [2.8, 8.3, 1.5], kamera: [-0.78, 6.55, 1.38], leuchte: [-2.85, 7.9], wagen: [-0.04, 7.22], koffer: [-1.25, 5.9], regal: [[2.5, 1], [4.3, 2]], beistell: [1.65, 5.8], ecke: [1.65, 5.75], rolle: [-3.15, -1.35, 8.45], angel: [-1.26, 8.38],
   felder: [[-5.95, -4.05], [-3.95, -2.05], [-1.95, -0.05], [0.05, 1.95], [2.05, 2.39]] };
 function studio(F, t, y1, z1) {
   const BR = MARKE.studios.rgb, dark = '#07070c', st = RAUM.studios, lW = st && st.nach.website, Q = STUDIO, TW = tagWerte(), tag = Math.min(1, TW.innen);
@@ -1932,6 +1932,7 @@ function studio(F, t, y1, z1) {
     fillZ(cx - 0.27, cx + 0.27, 0.793, 0.8, cz - 0.201, 'rgba(255,255,255,.14)');
   });
   aus(cz - 0.005, aV, [cx - 0.36, cx + 0.36, 0.82, 1.5, cz - 0.02, cz + 0.2], (v) => { const r = monW(), l = lapW(); ctx.fillStyle = `rgba(8,8,12,${0.85 * v})`; if (r) ctx.fillRect(r[0], r[1], r[2], r[3]); if (l) ctx.fillRect(l[0], l[1], l[2], l[3]); });
+  wesenDing('wesenS0', Q.wesen[0], 0, 3, aV, null, WESEN_SCHILD.studios, st && st.nach['social-video'], false); // der Inhalte-Agent am Social-Platz (STIL.md › 13); geht die Leistung, geht er mit
   ding(cz - 0.006, (tt) => { // was auf dem Monitor lebt: die Abspielmarke läuft über die Spuren, das Aufnahmelicht blinkt
     const r = monW(); if (!r || aV() < 0.6) return false; const u = 0.06 + 0.86 * (((tt || 0) % 14000) / 14000), b = Math.max(1, r[2] * 0.008), an = !tt || tt % 1500 < 900;
     roh(() => { ctx.fillStyle = '#fff'; ctx.fillRect(r[0] + u * r[2], r[1] + 0.6 * r[3], b, 0.38 * r[3]); if (an) { ctx.fillStyle = '#ff4a32'; ctx.fillRect(r[0] + 0.93 * r[2], r[1] + 0.075 * r[3], r[3] * 0.045, r[3] * 0.045); } });
@@ -2025,7 +2026,7 @@ function studio(F, t, y1, z1) {
    rechts der Tagesworkshop (Whiteboard mit Karten und Pfeilen, ein Tisch mit zwei Teilnehmenden), vorn in der Mitte die Vertriebsleitung auf Zeit in der Besprechung mit dem Kunden (kleiner Tisch, Wochenreport, Tablet),
    dahinter die Tür und das Produkt des Kunden auf einem Sockel an der Wand.
    Gebaut wie MAKE Studios: Boden, Decke und Wand sofort, Möbel als feste Dinge im Grundzustand (alles an), davor nur, was dunkel wird, wenn eine Leistung geht (ausDing), und was lebt. */
-const REV = { bild: [-1.74, -1.26, 1.34, 2.04], meet: [-0.25, 0.45, 5.4, 6.0], insel: [-3.5, -1.35, 7.95, 8.75], tisch: [0.8, 2.6, 6.45, 7.15], board: [0.8, 2.8], sockel: [0.1, 0.8, 8.3, 8.9] };
+const REV = { wesen: [{ z: 8.4, gr: 1.05, hand: 1, ton: 4, zeichen: 'haken', orte: [[-1.4, 2.45], [-1.15, 2.45]], schild: [-1.28, 3.05, 8.4], kasten: [-2.0, -0.5, 1.7, 3.2, 8.1, 8.7] }], bild: [-1.74, -1.26, 1.34, 2.04], meet: [-0.25, 0.45, 5.4, 6.0], insel: [-3.5, -1.35, 7.95, 8.75], tisch: [0.8, 2.6, 6.45, 7.15], board: [0.8, 2.8], sockel: [0.1, 0.8, 8.3, 8.9] };
 function revenue(F, t, y1, z1) {
   const BL = '125,183,255', zw = z1 - 0.07, MX = 3.6, Q = REV, BRD = '#04060c';
   const aV = () => da('revenue', 'vertriebssystem'), aT = () => da('revenue', 'tagesworkshop'), aL = () => da('revenue', 'vertriebsleitung'); // aV = die Insel mit Pipeline, Anrufliste und Kennzahlenwand (Vertrieb mit System) · aL = die Besprechung vorn (Vertriebsleitung auf Zeit)
@@ -2072,6 +2073,7 @@ function revenue(F, t, y1, z1) {
   fillZ(Q.board[0] + 0.3, Q.board[1] - 0.3, 0.9, 0.95, zw - 0.02, '#7c88a8'); if (FEIN) for (let i = 0; i < 4; i++) fillZ(Q.board[0] + 0.5 + i * 0.24, Q.board[0] + 0.62 + i * 0.24, 0.95, 0.99, zw - 0.03, ['#2a4a9a', '#c0342c', '#222', '#3a8a5a'][i]);
   ausDing(8.99, aV, [-3.5, -1.85, 2.12, 2.9, zw - 0.02, zw], (v) => { const r = rectZ(-3.5, -1.85, 2.12, 2.9, zw); if (r) { ctx.fillStyle = `rgba(4,6,12,${0.72 * v})`; ctx.fillRect(r[0], r[1], r[2], r[3]); } });
   ausDing(8.985, aT, [Q.board[0], Q.board[1], 0.95, 2.5, zw - 0.03, zw], (v) => { const r = rectZ(Q.board[0] + 0.03, Q.board[1] - 0.03, 0.98, 2.47, zw - 0.01); if (r) { ctx.fillStyle = `rgba(223,231,244,${0.8 * v})`; ctx.fillRect(r[0], r[1], r[2], r[3]); } }); // der Workshop ist fort: die Tafel ist gewischt
+  wesenDing('wesenR0', Q.wesen[0], 0, 4, aV, null, WESEN_SCHILD.revenue, RAUM.revenue && RAUM.revenue.nach.vertriebssystem, false); // der Follow-up-Agent an der Kennzahlenwand (STIL.md › 13)
   // ── Wandmitte: ein gerahmtes Diagramm zwischen Kennzahlenwand und Tür (Säulen und eine Linie; keine Zahlen, keine Worte) ──
   { const [gx0, gx1, gy0, gy1] = Q.bild, r = fillZ(gx0, gx1, gy0, gy1, zw - 0.012, '#0a0b10');
     if (r) roh(() => { const b = Math.max(1.5, r[2] * 0.07), U = ui([r[0] + b, r[1] + b, r[2] - 2 * b, r[3] - 2 * b]); U(0, 0, 1, 1, '#eef2fa');
@@ -2166,8 +2168,26 @@ function revenue(F, t, y1, z1) {
 const WESEN_KARTEN = Array.from({ length: 9 }, (_, i) => [65 + (i % 3) * 270, 166 + Math.floor(i / 3) * 190, i < 3]);
 const WESEN_BEITRAEGE = [[0, 0], [1, 0], [0, 1], [2, 1], [3, 1], [5, 1], [1, 2], [4, 2]];
 const WESEN_T = 5100, WESEN_ZUG = 950, WESEN_TAT = 1000, WESEN_HOT = [];
+/* Die Schilder der Agenten je Raum (je Bild neu gesetzt): Innovation = WESEN_HOT (wie bisher), Studios und Revenue je eine eigene Liste. schilderSetzen liest sie über den Schlüssel des Raums. */
+const WESEN_SCHILD = { innovation: WESEN_HOT, studios: [], revenue: [] };
 /* Wo ein Agent gerade ist: n = die wievielte Bewegung, u = Fortschritt des Flugs (0 … 1), tau = Zeit seit Beginn dieser Runde in ms. Ohne Zeit (weniger Bewegung, Sparstufe, Standbild): steht an der ersten Arbeitsstelle. */
 const wesenStand = (i, tt) => { if (!tt) return { n: 1, u: 1, tau: WESEN_T }; const t0 = tt - 600 - i * 1700; if (t0 < 0) return { n: 0, u: 1, tau: WESEN_T }; const n = Math.floor(t0 / WESEN_T), tau = t0 - n * WESEN_T; return { n: n + 1, u: Math.min(1, tau / WESEN_ZUG), tau }; };
+/* Ein Agent im Raum als Ding (STIL.md › 13): derselbe Weg für alle Räume. W = sein Platz als Daten (z, gr, hand, zeichen, ton, orte, schild, kasten), nr = Nummer (Takt und Lidschlag), aFn = wie sehr seine Leistung da ist (0 = fort: Fläche frei),
+   tafel = optionales Ding, das sein Ergebnis zeichnet (nur bei MAKE Innovation), hot = die Liste der Schilder dieses Raums, lAg = die Leistung (für das Hervorheben), winkt = ob er beim Hervorheben winkt. */
+function wesenDing(id, W, i, nr, aFn, tafel, hot, lAg, winkt) {
+  ding(W.z, (tt) => {
+    const a = aFn(); hot[i] = null; if (a < 0.02) { AGENT.frei(id); return false; }
+    const { n, u, tau } = wesenStand(nr, tt), K = W.orte.length, A = W.orte[(n + K - 1) % K], B = W.orte[n % K], s = AGENT.sanft(u), x = lerp(A[0], B[0], s), y = lerp(A[1], B[1], s) + Math.sin(s * Math.PI) * 0.05;
+    const tat = tt ? AGENT.bogen((tau - WESEN_ZUG) / WESEN_TAT, 0.3, 0.35) : 1, fertig = !tt || tau >= WESEN_ZUG + WESEN_TAT * 0.3; // nach dem Flug die Geste der Arbeit; liegt die Hand an der Tafel, steht das Ergebnis da
+    let r = null, b = null; if (tafel) roh(() => { r = tafel(fertig ? n : n - 1, a); });
+    const hov = lAg ? lAg.hov : 0, flug = u < 1 ? Math.sin(s * Math.PI) : 0, zustand = flug > 0.02 ? 'fliegt' : winkt && hov > 0.05 ? 'winkt' : 'arbeitet'; // wird die Leistung hervorgehoben, lächeln alle, einer winkt
+    const p = AGENT.pose(zustand, tt, { w: zustand === 'fliegt' ? flug : zustand === 'winkt' ? hov : tat, seite: zustand === 'fliegt' ? (B[0] >= A[0] ? 1 : -1) : zustand === 'winkt' ? 1 : W.hand, nr, laecheln: hov, schau: tt && WESEN_HOT.blick ? WESEN_HOT.blick : [0, 0] });
+    const q = P(x, y, W.z), k = (S.f / Math.max(NEAR, W.z - cam.z)) * W.gr;
+    roh(() => { b = AGENT.setzen(ctx, id, q[0], q[1], k, { ...p, ton: W.ton ?? nr, zeichen: W.zeichen, licht: 1, a }); });
+    { const sp = P(W.schild[0], W.schild[1], W.schild[2]); hot[i] = { sx: sp[0] * S.css, sy: sp[1] * S.css }; }
+    return r ? [Math.min(r[0], b[0]), Math.min(r[1], b[1]), Math.max(r[2], b[2]), Math.max(r[3], b[3])] : b;
+  }, W.kasten);
+}
 const INN = { check: [-2.5, 7.3], tisch: [-0.45, 1.5, 6.55, 7.3], bank: [1.85, 3.3, 7.95, 8.75],
   // die Agenten: z = Tiefe, gr = Größe (1 = 0,6 m hoch), hand = mit welcher Hand er an der Tafel arbeitet (1 rechts, −1 links), zeichen = das Zeichen auf der Brust, orte = [x, y] die Stellen, zwischen denen der Agent gleitet (die erste ist die Ruhestelle vor einer neuen Runde), schild = Platz des Namensschilds, kasten = worin er zeichnet
   wesen: [
@@ -2231,18 +2251,7 @@ function innovation(F, t, y1, z1) {
       return [m[0] + 270 * kx, m[1] + 110 * ky, m[0] + m[2], m[1] + 270 * ky]; },
   ];
   const lAg = RAUM.innovation && RAUM.innovation.nach['ki-agenten'];
-  Q.wesen.forEach((W, i) => ding(W.z, (tt) => {
-    const a = aC(); WESEN_HOT[i] = null; if (a < 0.02) { AGENT.frei('wesen' + i); return false; }
-    const { n, u, tau } = wesenStand(i, tt), K = W.orte.length, A = W.orte[(n + K - 1) % K], B = W.orte[n % K], s = AGENT.sanft(u), x = lerp(A[0], B[0], s), y = lerp(A[1], B[1], s) + Math.sin(s * Math.PI) * 0.05;
-    const tat = tt ? AGENT.bogen((tau - WESEN_ZUG) / WESEN_TAT, 0.3, 0.35) : 1, fertig = !tt || tau >= WESEN_ZUG + WESEN_TAT * 0.3; // nach dem Flug die Geste der Arbeit; liegt die Hand an der Tafel, steht das Ergebnis da
-    let r = null, b = null; roh(() => { r = wesenTafel[i](fertig ? n : n - 1, a); });
-    const hov = lAg ? lAg.hov : 0, flug = u < 1 ? Math.sin(s * Math.PI) : 0, zustand = flug > 0.02 ? 'fliegt' : i === 1 && hov > 0.05 ? 'winkt' : 'arbeitet'; // wird die Leistung hervorgehoben, lächeln alle drei, einer winkt
-    const p = AGENT.pose(zustand, tt, { w: zustand === 'fliegt' ? flug : zustand === 'winkt' ? hov : tat, seite: zustand === 'fliegt' ? (B[0] >= A[0] ? 1 : -1) : zustand === 'winkt' ? 1 : W.hand, nr: i, laecheln: hov, schau: tt && WESEN_HOT.blick ? WESEN_HOT.blick : [0, 0] });
-    const q = P(x, y, W.z), k = (S.f / Math.max(NEAR, W.z - cam.z)) * W.gr;
-    roh(() => { b = AGENT.setzen(ctx, 'wesen' + i, q[0], q[1], k, { ...p, ton: i, zeichen: W.zeichen, licht: 1, a }); });
-    { const sp = P(W.schild[0], W.schild[1], W.schild[2]); WESEN_HOT[i] = { sx: sp[0] * S.css, sy: sp[1] * S.css }; }
-    return r ? [Math.min(r[0], b[0]), Math.min(r[1], b[1]), Math.max(r[2], b[2]), Math.max(r[3], b[3])] : b;
-  }, W.kasten));
+  Q.wesen.forEach((W, i) => wesenDing('wesen' + i, W, i, i, aC, wesenTafel[i], WESEN_HOT, lAg, i === 1));
   ausDing(8.925, aC, [-3.45, -2.1, 1.05, 2.55, zw - 0.02, zw], (v) => { const r = rectZ(-3.45, -2.1, 1.05, 2.55, zw); if (r) { ctx.fillStyle = `rgba(8,8,14,${0.62 * v})`; ctx.fillRect(r[0], r[1], r[2], r[3]); } });
   ausDing(8.924, aC, [-0.4, 1.55, 1.2, 2.65, zw - 0.02, zw], (v) => { const r = rectZ(-0.4, 1.55, 1.2, 2.65, zw); if (r) { ctx.fillStyle = `rgba(8,8,14,${0.62 * v})`; ctx.fillRect(r[0], r[1], r[2], r[3]); } });
   // ── der Prüfstand um den Sockel (Auftrag AA: kräftig und frei sichtbar). Gezeichnet NACH den Tafeln und ihrem Schein: vorher lag die Ablauftafel über dem linken Pfosten, und der Schein wusch das Portal aus.
@@ -2970,6 +2979,7 @@ function terrace(t, teil = 0) { // teil: 0 = alles · 1 = nur, was steht (für d
   }));
   // die Kamera läuft mit
   dazu(1.9, () => tripod(1.2, 1.9, 1.6));
+  dazu(8.4, () => { const tt = reduce ? 0 : t, p = AGENT.pose('schwebt', tt, { nr: 6, schau: [0.55, 0.05] }), q = P(DACHD.agent[0], DACHD.agent[1], DACHD.agent[2]), k = (S.f / Math.max(NEAR, DACHD.agent[2] - cam.z)) * 1.3; roh(() => AGENT.setzen(ctx, 'wesenD0', q[0], q[1], k, { ...p, ton: 1, zeichen: null, licht: 1, a: 1 })); }); // der Agent des Dachs: schwebt am Rand der Bühne und schaut zu (STIL.md › 13)
   // die Gäste an den Thementischen und der Abendpartner: am Platz, unterwegs zum Aufzug oder fort
   const amPlatz = [];
   if (stD) for (const l of stD.L) {
@@ -2989,7 +2999,7 @@ function terrace(t, teil = 0) { // teil: 0 = alles · 1 = nur, was steht (für d
    1 = auf und vor der Bühne (Dielen, Stufe, Lautsprecher, Pflanzkübel vorn) · 2 = auf der Terrasse (ein Stehtisch links vorn). Der Getränketisch und ein zweiter Stehtisch stehen hinter der Bühne (Schritt 0): Nur dort sind sie neben Tafel, Publikum und Bühne zu sehen. Alles steht: Auf dem Dach und im Finale liegt es auf der
    ruhenden Fläche (dort ausgearbeitet: AUSSEN_FEIN); von außen (erstes Bild der Seite) wird die einfache Fassung je Bild gezeichnet, dafür sind Brüstung, Traverse und Lichterketten jetzt je ein Strich. */
 let AUSSEN_FEIN = false;
-const DACHD = { wand: [-2.3, 2.3, 4.05, 10.45], boxen: [-4.2, 4.2], kuebel: [[-5.7, 11.9, 1.1], [5.7, 11.9, 1.1], [-5.35, 6.0, 0.9]], bar: [-4.45, -2.7, 12.2, 12.8], steh: [[4.45, 12.4], [-5.3, 3.7]] };
+const DACHD = { agent: [-3.0, 2.6, 8.4], wand: [-2.3, 2.3, 4.05, 10.45], boxen: [-4.2, 4.2], kuebel: [[-5.7, 11.9, 1.1], [5.7, 11.9, 1.1], [-5.35, 6.0, 0.9]], bar: [-4.45, -2.7, 12.2, 12.8], steh: [[4.45, 12.4], [-5.3, 3.7]] };
 function dachFest(schritt) {
   const dark = '#07070c', h = Math.min(1, tagWerte().aussen), F = AUSSEN_FEIN, kette = smooth((TZ - 0.82) / 0.1);
   const stehtisch = ([x, z]) => { // Stehtisch mit Tischlicht
@@ -3189,7 +3199,7 @@ function ruheBau() {
 }
 function drawScene(v, t) {
   const p = v.pz; // Stelle für Kern und Licht (bei einem Flug weicht sie von der Stelle der Kamera ab)
-  kamera(v); if (NAH) S.f *= 1 + NAH; raumBlick(); HOT.length = 0; WESEN_HOT.length = 0; WESEN_HOT.blick = [Math.max(-1, Math.min(1, UM.x.v)), Math.max(-1, Math.min(1, -UM.y.v))]; oy = 0; spots = span(p, SPOTS); marks = span(p, [THREAD[0] + 0.018, THREAD[1]]) * (1 - span(p, FADEN_OUT)); beacon = span(p, THREAD) * (1 - 0.55 * span(p, [FADEN_OUT[0], SPOTS[1]]));
+  kamera(v); if (NAH) S.f *= 1 + NAH; raumBlick(); HOT.length = 0; WESEN_HOT.length = 0; WESEN_SCHILD.studios.length = WESEN_SCHILD.revenue.length = 0; WESEN_HOT.blick = [Math.max(-1, Math.min(1, UM.x.v)), Math.max(-1, Math.min(1, -UM.y.v))]; oy = 0; spots = span(p, SPOTS); marks = span(p, [THREAD[0] + 0.018, THREAD[1]]) * (1 - span(p, FADEN_OUT)); beacon = span(p, THREAD) * (1 - 0.55 * span(p, [FADEN_OUT[0], SPOTS[1]]));
   TZ = TZ_FEST != null ? TZ_FEST : mischZ(v.tz ?? 1, 1, DAEMM); DAEMM_WARTET = false;
   { const o0 = S.narrow ? 0.6 : 0.3, o = Math.round((o0 + (1 - o0) * tagWerte().nacht) * 50) / 50; if (o !== SHADE_O && SHADE) { SHADE_O = o; SHADE.style.opacity = String(o); } } // der dunkle Rand über der Zeichnung (haus.css › .seq-shade) gehört zur Nacht
   ctx = tonHaken(ctxBild); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; TON.kl = null;
@@ -3888,7 +3898,7 @@ function schilderSetzen() {
   for (const l of st.L) if (!gesehen.has(l) && l.dom.sch._o !== '0') { l.dom.sch._o = '0'; l.dom.sch.style.opacity = '0'; l.dom.sch.classList.remove('da'); }
   // die Namensschilder der Wesen (Beispiel-Agenten): stehen mittig über ihrer Tafel; fort, wenn die Leistung nicht gewählt ist oder der Platz im Bild nicht frei liegt
   for (const l of st.L) l.dom.wesen.forEach((el, i) => {
-    const h = WESEN_HOT[i]; if (!el._w) { el._w = el.offsetWidth; el._h = el.offsetHeight; }
+    const h = (WESEN_SCHILD[st.key] || [])[i]; if (!el._w) { el._w = el.offsetWidth; el._h = el.offsetHeight; }
     const zeig = !!h && l.drin && sicht > 0.03 && h.sx - el._w / 2 >= G.links && h.sx + el._w / 2 <= G.rechts && h.sy - el._h >= G.oben && h.sy <= G.unten, op = zeig ? sicht.toFixed(2) : '0';
     if (zeig) { const tr = `translate3d(${Math.round(h.sx - el._w / 2)}px,${Math.round(h.sy - el._h)}px,0)`; if (el._t !== tr) { el._t = tr; el.style.transform = tr; } }
     if (el._o !== op) { el._o = op; el.style.opacity = op; }
