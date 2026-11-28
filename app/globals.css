@@ -48,6 +48,52 @@
   --radius:            0.625rem;
 }
 
+/* ─── Abendlicht: die private Instanz (28.11., lib/make-one/abendlicht.ts) ───────────────────────────────────
+   Kevin: „ein bisschen freundlicher … es geht ja darum, dass wir uns näher Verbindungen aufbauen.“ Dieselben Rollen, warme Werte:
+   Pflaume, Bernstein, Rosé. Greift NUR mit data-make-instanz="privat" — Business und volle Instanz bleiben unverändert. */
+:root[data-make-instanz="privat"] {
+  --bg:            #1A1018;
+  --surface:       #2A1A26;
+  --surface-2:     #33202E;
+  --border-hair:   rgba(255,236,220,.08);
+  --border-soft:   rgba(255,236,220,.05);
+  --ink:           #F6E9E3;
+  --ink-dim:       #DCC3B8;
+  --faint:         #B79E96;
+  --accent:        #F2B36B;
+  --accent-ink:    #F7C995;
+  --accent-soft:   rgba(242,179,107,.16);
+  --good:          #8FD6A8;
+  --warn:          #F2C46B;
+  --crit:          #F07C7C;
+  --schrift-titel: ui-serif, "New York", "Iowan Old Style", Georgia, serif;
+  --os-ablage-linie: #3D2737;
+
+  --background:        315 24% 8%;
+  --foreground:        18 50% 93%;
+  --card:              315 23% 13%;
+  --card-foreground:   18 50% 93%;
+  --popover:           315 23% 13%;
+  --popover-foreground:18 50% 93%;
+  --primary:           32 84% 68%;
+  --primary-foreground:315 30% 10%;
+  --secondary:         315 20% 18%;
+  --secondary-foreground: 18 40% 88%;
+  --muted:             315 20% 18%;
+  --muted-foreground:  18 22% 72%;
+  --accent:            32 84% 68%;
+  --accent-foreground: 315 30% 10%;
+  --border:            315 20% 20%;
+  --input:             315 20% 22%;
+  --ring:              32 84% 68%;
+}
+:root[data-make-instanz="privat"] body {
+  background: radial-gradient(120% 70% at 80% 0%, #4A2338 0%, #241521 45%, #160D15 100%) fixed, #1A1018;
+}
+:root[data-make-instanz="privat"] ::-webkit-scrollbar-thumb { background: #4A2E40; }
+:root[data-make-instanz="privat"] ::selection { background: rgba(242,179,107,.28); }
+:root[data-make-instanz="privat"] .buehne-hof { background: radial-gradient(ellipse 55% 45% at 50% 42%, rgba(229,140,154,.14), transparent 70%); }
+
 html { color-scheme: dark; }
 
 *, *::before, *::after { box-sizing: border-box; }

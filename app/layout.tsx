@@ -31,7 +31,8 @@ export const metadata: Metadata = {
 };
 
 export const viewport = {
-  themeColor: '#0B0E10',
+  // Private Instanz (28.11.): „Abendlicht“ — Pflaume statt Schwarzblau (lib/make-one/abendlicht.ts).
+  themeColor: instanzArt() === 'privat' ? '#1A1018' : '#0B0E10',
   width: 'device-width',
   initialScale: 1,
   // Kein Auto-Zoom in Eingabefeldern auf iOS.

@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Private App · Drei Richtungen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Nunito:wght@400;600;700;800&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root { --seite:#F4F1EC; --ink:#2B2622; --leise:#7A716A; }
+  * { box-sizing:border-box; margin:0; }
+  body { background:var(--seite); color:var(--ink); font-family:Nunito, system-ui, sans-serif; padding:40px 16px 80px; }
+  .kopf { max-width:1240px; margin:0 auto 36px; }
+  .kopf h1 { font-family:Fraunces, serif; font-weight:600; font-size:34px; }
+  .kopf p { color:var(--leise); font-size:16px; margin-top:8px; max-width:760px; line-height:1.5; }
+  .grund { max-width:1240px; margin:0 auto 40px; display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:12px; }
+  .grund div { background:#fff; border-radius:16px; padding:14px 16px; font-size:14px; line-height:1.45; box-shadow:0 1px 0 #0000000a; }
+  .grund b { display:block; font-size:15px; margin-bottom:4px; }
+  .reihe { max-width:1240px; margin:0 auto; display:grid; grid-template-columns:repeat(auto-fit,minmax(360px,1fr)); gap:36px; }
+  .entwurf h2 { font-family:Fraunces, serif; font-size:24px; font-weight:600; }
+  .entwurf .unter { color:var(--leise); font-size:14px; margin:6px 0 16px; line-height:1.45; min-height:60px; }
+  .farben { display:flex; gap:6px; margin-bottom:16px; }
+  .farben span { width:28px; height:28px; border-radius:50%; border:2px solid #fff; box-shadow:0 0 0 1px #0001; }
+  .handy { width:360px; height:740px; border-radius:44px; overflow:hidden; position:relative; box-shadow:0 30px 60px -20px #0004, 0 0 0 10px #1c1b1a; margin:10px 10px 0; }
+  .inhalt { position:absolute; inset:0 0 76px; overflow:hidden; padding:54px 20px 0; }
+  .leiste { position:absolute; left:0; right:0; bottom:0; height:76px; display:flex; justify-content:space-around; align-items:center; padding-bottom:10px; font-size:11px; font-weight:700; }
+  .leiste div { display:flex; flex-direction:column; align-items:center; gap:4px; opacity:.55; }
+  .leiste div.an { opacity:1; }
+  .leiste i { width:22px; height:22px; border-radius:8px; display:block; }
+  .punkte { margin-top:14px; font-size:14px; line-height:1.55; }
+  .punkte li { margin-bottom:4px; }
+
+  /* ── 1 · Sonntagmorgen ─────────────────────────────────────── */
+  .s1 { background:#FBF6EF; color:#3A2E26; font-family:Nunito, sans-serif; }
+  .s1 .gruss { font-family:Fraunces, serif; font-size:28px; line-height:1.15; }
+  .s1 .gruss em { color:#D2693F; font-style:normal; }
+  .s1 .paar { display:flex; align-items:center; gap:8px; margin-bottom:14px; font-size:13px; color:#8A7B6F; }
+  .s1 .av { width:30px; height:30px; border-radius:50%; display:grid; place-items:center; font-weight:800; color:#fff; font-size:13px; border:2px solid #FBF6EF; }
+  .s1 .av + .av { margin-left:-14px; }
+  .s1 .karte { background:#fff; border-radius:22px; padding:16px; margin-top:14px; box-shadow:0 8px 24px -14px #a0704a55; }
+  .s1 .klein { font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:#B49A86; }
+  .s1 .gross { font-family:Fraunces, serif; font-size:19px; margin-top:6px; }
+  .s1 .date { background:linear-gradient(135deg,#F7D9C4,#F3E6D3); }
+  .s1 .knopf { display:inline-block; margin-top:10px; background:#D2693F; color:#fff; border-radius:999px; padding:9px 16px; font-weight:800; font-size:13px; }
+  .s1 .knopf.leise { background:#F3E9DF; color:#7A5C47; }
+  .s1 .antwort { display:flex; gap:8px; margin-top:10px; }
+  .s1 .antwort div { flex:1; border-radius:14px; padding:9px 10px; font-size:12.5px; background:#F7F1EA; }
+  .s1 .takt { display:flex; gap:5px; margin-top:10px; }
+  .s1 .takt span { flex:1; height:8px; border-radius:6px; background:#EADBCD; }
+  .s1 .takt span.v { background:#8FA98A; }
+  .s1 .leiste { background:#FFFDF9; border-top:1px solid #EFE5DA; color:#7A5C47; }
+  .s1 .leiste i { background:#EADBCD; } .s1 .leiste .an i { background:#D2693F; }
+
+  /* ── 2 · Abendlicht ────────────────────────────────────────── */
+  .s2 { background:radial-gradient(120% 70% at 80% 0%, #4A2338 0%, #241521 45%, #160D15 100%); color:#F6E9E3; font-family:Nunito, sans-serif; }
+  .s2 .zeit { font-size:13px; color:#D9B9A8; }
+  .s2 .gruss { font-family:Fraunces, serif; font-size:27px; margin-top:4px; line-height:1.2; }
+  .s2 .kerze { position:absolute; right:-60px; top:-40px; width:220px; height:220px; border-radius:50%; background:radial-gradient(circle,#F2B36B66 0%,#F2B36B11 45%,transparent 70%); }
+  .s2 .karte { background:#ffffff0d; border:1px solid #ffffff14; border-radius:22px; padding:16px; margin-top:14px; backdrop-filter:blur(6px); }
+  .s2 .klein { font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:#E9A27E; }
+  .s2 .gross { font-family:Fraunces, serif; font-size:19px; margin-top:6px; }
+  .s2 .leise { color:#CDB3A8; font-size:13px; margin-top:4px; }
+  .s2 .knopf { display:inline-block; margin-top:12px; background:linear-gradient(135deg,#F2B36B,#E58C9A); color:#2A1520; border-radius:999px; padding:9px 16px; font-weight:800; font-size:13px; box-shadow:0 6px 20px -6px #F2B36B88; }
+  .s2 .herzen { display:flex; justify-content:center; gap:26px; margin:6px 0 2px; }
+  .s2 .herz { width:66px; height:66px; border-radius:50%; display:grid; place-items:center; font-size:26px; background:radial-gradient(circle,#E58C9A55,#E58C9A11 70%); }
+  .s2 .faden { height:2px; margin:8px 8px 0; background:linear-gradient(90deg,transparent,#F2B36B,#E58C9A,transparent); border-radius:2px; box-shadow:0 0 12px #F2B36B; }
+  .s2 .leiste { background:#140B12ee; border-top:1px solid #ffffff12; color:#E8CFC4; }
+  .s2 .leiste i { background:#ffffff22; } .s2 .leiste .an i { background:linear-gradient(135deg,#F2B36B,#E58C9A); }
+
+  /* ── 3 · Unser Album ───────────────────────────────────────── */
+  .s3 { background:#FFFCF7; color:#2F2A3A; font-family:Nunito, sans-serif; }
+  .s3 .blob { position:absolute; border-radius:50%; filter:blur(2px); opacity:.55; }
+  .s3 .hand { font-family:Caveat, cursive; font-size:34px; line-height:1; color:#5B4FC4; }
+  .s3 .tag { font-size:13px; color:#8C86A0; margin-top:2px; }
+  .s3 .polas { position:relative; height:170px; margin-top:16px; }
+  .s3 .pola { position:absolute; width:128px; background:#fff; padding:8px 8px 26px; box-shadow:0 10px 24px -12px #2f2a3a55; border-radius:4px; }
+  .s3 .pola .bild { height:96px; border-radius:2px; }
+  .s3 .pola p { font-family:Caveat, cursive; font-size:17px; text-align:center; margin-top:4px; }
+  .s3 .karte { background:#fff; border-radius:20px; padding:14px 16px; margin-top:12px; border:2px solid #EEE9FB; }
+  .s3 .sticker { display:inline-block; font-size:11px; font-weight:800; padding:4px 10px; border-radius:999px; background:#FFE7A8; color:#7A5A00; transform:rotate(-2deg); }
+  .s3 .gross { font-size:17px; font-weight:800; margin-top:8px; }
+  .s3 .knopfe { display:flex; gap:8px; margin-top:10px; }
+  .s3 .knopf { flex:1; text-align:center; border-radius:14px; padding:10px; font-weight:800; font-size:13px; background:#5B4FC4; color:#fff; }
+  .s3 .knopf.zwei { background:#FFDCD3; color:#A23F25; }
+  .s3 .leiste { background:#fff; border-top:2px solid #F2EEFB; color:#5B4FC4; }
+  .s3 .leiste i { background:#EEE9FB; border-radius:50%; } .s3 .leiste .an i { background:#5B4FC4; }
+</style>
+</head>
+<body>
+
+<div class="kopf">
+  <h1>Unsere App — drei Richtungen</h1>
+  <p>Gleicher Inhalt, drei Gefühle. Gezeigt ist jeweils „Heute“ am Handy. Beispielnamen sind erfunden. Wählt eine Richtung (oder mischt), dann baue ich die ganze private App darauf um — Business bleibt, wie es ist.</p>
+</div>
+
+<div class="grund">
+  <div><b>Worte statt Zahlen</b>Kein Score, keine Prozente, keine Ringe. „Ihr seid gut im Takt“ statt „72/100“.</div>
+  <div><b>„Wir“ zuerst</b>Heute beginnt mit dem Nächsten, was ihr <i>zusammen</i> habt — nicht mit Aufgaben.</div>
+  <div><b>Eine kleine Geste am Tag</b>Frage des Tages, Danke-Moment, Gute Nachricht teilen — je ein Antippen.</div>
+  <div><b>Ruhe statt Dashboard</b>Wenige große Karten, viel Luft, Details erst auf Klick. Aufgaben & Finanzen bleiben, rücken aber nach hinten.</div>
+</div>
+
+<div class="reihe">
+
+  <!-- 1 -->
+  <section class="entwurf">
+    <h2>1 · Sonntagmorgen</h2>
+    <div class="unter">Hell, warm, wie Kaffee am Fenster. Creme, Terrakotta und Salbei, eine weiche Serifenschrift für Überschriften. Ruhig für den ganzen Tag.</div>
+    <div class="farben"><span style="background:#FBF6EF"></span><span style="background:#D2693F"></span><span style="background:#8FA98A"></span><span style="background:#F7D9C4"></span><span style="background:#3A2E26"></span></div>
+    <div class="handy s1">
+      <div class="inhalt">
+        <div class="paar"><span class="av" style="background:#D2693F">L</span><span class="av" style="background:#8FA98A">J</span> Lena &amp; Jonas · Samstag, 28. Nov.</div>
+        <div class="gruss">Guten Morgen,<br><em>ihr zwei.</em></div>
+        <div class="karte date">
+          <div class="klein">Als Nächstes zusammen</div>
+          <div class="gross">Date-Abend · Freitag 19:30</div>
+          <div style="font-size:13px;color:#7A5C47;margin-top:2px">Ihr habt euch Italienisch gewünscht.</div>
+          <span class="knopf">Tisch planen</span>
+        </div>
+        <div class="karte">
+          <div class="klein">Frage des Tages</div>
+          <div class="gross">Welcher Moment diese Woche hat dich zum Lachen gebracht?</div>
+          <div class="antwort"><div>Lena: „Der Hund im Schnee 😄“</div><div style="color:#B49A86">Jonas: noch offen</div></div>
+        </div>
+        <div class="karte">
+          <div class="klein">Euer Rhythmus</div>
+          <div class="gross" style="font-size:17px">Ihr seid gut im Takt 🌿</div>
+          <div class="takt"><span class="v"></span><span class="v"></span><span class="v"></span><span></span></div>
+          <span class="knopf leise">Danke sagen</span>
+        </div>
+      </div>
+      <div class="leiste"><div class="an"><i></i>Heute</div><div><i></i>Wir</div><div><i></i>Kalender</div><div><i></i>ZOE</div><div><i></i>Mehr</div></div>
+    </div>
+    <ul class="punkte">
+      <li>Am nächsten an „Zuhause“, gut lesbar bei Tag.</li>
+      <li>Kontrast und Ordnung bleiben wie bisher — nur weicher.</li>
+      <li>Kleinster Umbau: neues Farbset + Schrift + Wortwahl.</li>
+    </ul>
+  </section>
+
+  <!-- 2 -->
+  <section class="entwurf">
+    <h2>2 · Abendlicht</h2>
+    <div class="unter">Bleibt dunkel wie heute, aber warm statt technisch: Pflaume, Bernstein, Rosé — wie Kerzenlicht. Der Lichtfaden wird zum Band zwischen euch.</div>
+    <div class="farben"><span style="background:#241521"></span><span style="background:#F2B36B"></span><span style="background:#E58C9A"></span><span style="background:#4A2338"></span><span style="background:#F6E9E3"></span></div>
+    <div class="handy s2">
+      <div class="kerze"></div>
+      <div class="inhalt">
+        <div class="zeit">Samstag · 28. November</div>
+        <div class="gruss">Schön, dass ihr<br>da seid.</div>
+        <div class="karte" style="text-align:center">
+          <div class="herzen"><div class="herz">L</div><div class="herz">J</div></div>
+          <div class="faden"></div>
+          <div class="leise" style="margin-top:10px">Drei gemeinsame Abende diese Woche — das trägt.</div>
+        </div>
+        <div class="karte">
+          <div class="klein">Heute für euch</div>
+          <div class="gross">Zehn Minuten nur ihr zwei</div>
+          <div class="leise">Handy weg, eine Frage aus eurer Love Map.</div>
+          <span class="knopf">Jetzt starten</span>
+        </div>
+        <div class="karte">
+          <div class="klein">Gute Nachricht von Lena</div>
+          <div class="gross" style="font-size:17px">„Das Angebot ist angenommen!“</div>
+          <div class="leise">Antworte von Herzen — Freude teilen verbindet.</div>
+        </div>
+      </div>
+      <div class="leiste"><div class="an"><i></i>Heute</div><div><i></i>Wir</div><div><i></i>Kalender</div><div><i></i>ZOE</div><div><i></i>Mehr</div></div>
+    </div>
+    <ul class="punkte">
+      <li>Gemütlich für abends und das Sofa, schont die Augen.</li>
+      <li>Nutzt die vorhandene Bewegungssprache (Glühen, Faden).</li>
+      <li>Mittlerer Umbau: Farben, Schrift, Karten-Glas, Faden.</li>
+    </ul>
+  </section>
+
+  <!-- 3 -->
+  <section class="entwurf">
+    <h2>3 · Unser Album</h2>
+    <div class="unter">Verspielt und persönlich: Fotos als Polaroids, Handschrift, kleine Sticker. Heute erzählt eure Geschichte — Erinnerungen zuerst.</div>
+    <div class="farben"><span style="background:#FFFCF7"></span><span style="background:#5B4FC4"></span><span style="background:#FFDCD3"></span><span style="background:#FFE7A8"></span><span style="background:#B8E3D3"></span></div>
+    <div class="handy s3">
+      <div class="blob" style="width:180px;height:180px;background:#FFDCD3;right:-50px;top:-40px"></div>
+      <div class="blob" style="width:140px;height:140px;background:#B8E3D3;left:-50px;top:180px"></div>
+      <div class="inhalt">
+        <div class="hand">Hallo ihr zwei ♡</div>
+        <div class="tag">Samstag, 28. November</div>
+        <div class="polas">
+          <div class="pola" style="left:6px;top:8px;transform:rotate(-6deg)"><div class="bild" style="background:linear-gradient(135deg,#FFC9B8,#FFE7A8)"></div><p>Ostsee, Okt.</p></div>
+          <div class="pola" style="left:110px;top:0;transform:rotate(3deg)"><div class="bild" style="background:linear-gradient(135deg,#B8E3D3,#C9C2F3)"></div><p>Erster Schnee</p></div>
+          <div class="pola" style="left:200px;top:22px;transform:rotate(-2deg)"><div class="bild" style="background:linear-gradient(135deg,#C9C2F3,#FFDCD3)"></div><p>Kochabend</p></div>
+        </div>
+        <div class="karte">
+          <span class="sticker">Vor einem Jahr</span>
+          <div class="gross">Euer erster Wochenendtrip nach Hamburg 🚆</div>
+        </div>
+        <div class="karte">
+          <span class="sticker" style="background:#FFDCD3;color:#A23F25">Heute dran</span>
+          <div class="gross">Frage des Tages: Was wünschst du dir für den Dezember?</div>
+          <div class="knopfe"><span class="knopf">Antworten</span><span class="knopf zwei">Foto teilen</span></div>
+        </div>
+      </div>
+      <div class="leiste"><div class="an"><i></i>Heute</div><div><i></i>Album</div><div><i></i>Kalender</div><div><i></i>ZOE</div><div><i></i>Mehr</div></div>
+    </div>
+    <ul class="punkte">
+      <li>Am emotionalsten — Erinnerungen werden sichtbar.</li>
+      <li>Braucht einen neuen Bereich „Album“ (Fotos verschlüsselt).</li>
+      <li>Größter Umbau: neues Layout, Fotoablage, Handschrift-Akzente.</li>
+    </ul>
+  </section>
+
+</div>
+</body>
+</html>

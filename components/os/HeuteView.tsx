@@ -32,6 +32,7 @@ import { Flaeche } from './flaeche/Flaeche';
 import { Anlaesse } from './kalender/Anlaesse';
 import { BusinessFreiStatus } from './arbeitsrahmen/BusinessFrei';
 import { BereichScores } from './scores/BereichScores';
+import { WirBand } from './heute/WirBand';
 import { useSpace } from '@/hooks/useSpace';
 import { useOperativ, useFreigabeModule } from './useInhaber';
 import { TEAM_FLAECHE, TEAM_WIDGETS } from '@/lib/zugang/freigabe';
@@ -111,14 +112,20 @@ export const HEUTE_STANDARD: Record<HeuteSicht, StandardPlatz[]> = {
  * `privat` — keine Inbox (ZOE-Karte ohne Postfach), Beziehung nach vorne (Kevin 27.11.: „Beziehung und Sport nach vorne“), Zeit nur Privat;
  * `business` — Zeit nur Business (Privates gibt es dort nicht). `voll`: der Standard wie bisher.
  */
+/** Zahlenkarten, die die private Instanz nicht im Standard zeigt (Abendlicht, 28.11.). */
+export const PRIVAT_OHNE = new Set(['index', 'zeit', 'finanzen-privat']);
+
 export function heuteStandardFuer(sicht: HeuteSicht, art: InstanzArt = instanzArt()): StandardPlatz[] {
   const basis = HEUTE_STANDARD[sicht];
   if (art === 'voll') return basis;
   const plaetze = basis.map(p => (p.id === 'zoe' ? { ...p, einstellungen: { ...p.einstellungen, inbox: art !== 'privat' } }
     : p.id === 'zeit' ? { ...p, einstellungen: { ...p.einstellungen, space: sicht } } : p));
   if (art !== 'privat') return plaetze;
-  const vorne = plaetze.filter(p => p.id === 'familie' || p.id === 'paar');
-  const rest = plaetze.filter(p => p.id !== 'familie' && p.id !== 'paar');
+  // Abendlicht (28.11., Kevin: „nicht … überall Zahlen, Zahlen, Zahlen, sondern … Verbindungen aufbauen“): die reinen Zahlenkarten (Index,
+  // Zeit, Finanzen) stehen nicht mehr im Standard — sie bleiben im Katalog und in gespeicherten Layouts. Oben steht das Wir-Band (statt Score).
+  const ohneZahlen = plaetze.filter(p => !PRIVAT_OHNE.has(p.id));
+  const vorne = ohneZahlen.filter(p => p.id === 'familie' || p.id === 'paar');
+  const rest = ohneZahlen.filter(p => p.id !== 'familie' && p.id !== 'paar');
   const nach = rest.findIndex(p => p.id === 'fokus') + 1;
   return [...rest.slice(0, nach), ...vorne, ...rest.slice(nach)];
 }
@@ -166,15 +173,17 @@ function HeuteVoll() {
     setAbend(jetzt.getHours() >= 17);
     fetch('/api/konto/ich').then(r => r.json()).then(d => setVorname((d.ich?.name ?? '').split(' ')[0])).catch(() => {});
   }, []);
+  const paar = instanzArt() === 'privat';
   return (
-    <Seite titel="Heute"
+    <Seite titel={paar ? 'Schön, dass ihr da seid' : 'Heute'}
       unter={<span suppressHydrationWarning>{gruss}{vorname ? `, ${vorname}` : ''} · {datum}{zeigtPrivat() && <> · <Link href={`/os/ritual?modus=${abend ? 'abend' : 'morgen'}`} style={{ color: C.inkDim }}>{abend ? 'Tagesende' : 'Tagesstart'} ›</Link></>}</span>}
       // Business-frei (08.10., Lücke 7): nur die eigene Person, nur solange es gilt — seit 11.10. ruhig als Pille im Kopf rechts statt einer
       // eigenen Zeile über den Karten; das Wichtigste des Tages steht trotzdem darunter (die Regel, was wartet, bleibt unverändert).
       rechts={<BusinessFreiStatus kompakt />}
 >
       {/* Die zwei Scores (21.10.): oben der Score des Bereichs — antippen öffnet alles (Säulen, Kennzahlen, größter Hebel). */}
-      <BereichScores key={`score-${sicht}`} sicht={sicht} />
+      {/* Private Instanz (Abendlicht, 28.11.): das Paar in Worten statt einer Zahl — der Score bleibt unter /os/score erreichbar. */}
+      {paar ? <WirBand /> : <BereichScores key={`score-${sicht}`} sicht={sicht} />}
       {/* K2 (29.09.): Feiertag NRW heute/morgen. Geburtstage stehen nur in „Steht an“ (F2 M2, eine Stelle). */}
       <Anlaesse geburtstage={false} space={sicht} />
       {sicht === 'privat' && <ZielBezug bereich="privat" max={2} />}

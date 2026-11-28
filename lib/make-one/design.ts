@@ -12,6 +12,11 @@
 // ist jetzt festgelegt. Der wichtigste Satz des ganzen Systems:
 // FARBE BEDEUTET ZUSTAND, NICHT DEKORATION.
 
+import { ABENDLICHT_FARBE, ABENDLICHT_FLAECHE, ABENDLICHT_LEUCHT, ABENDLICHT_SCHRIFT_TITEL, istAbendlicht } from './abendlicht';
+
+/** Private Instanz (28.11.): „Abendlicht“ — warme Werte aus lib/make-one/abendlicht.ts. Sonst alles bit-gleich wie bisher. */
+const ABENDLICHT = istAbendlicht();
+
 /** Sechs Stufen. Mehr braucht kein Bildschirm. */
 export const TYP = {
   /** Die eine Heldenzahl je Bildschirm — der Score-Ring, der Kontostand. */
@@ -32,7 +37,7 @@ export const TYP = {
 export const SCHRIFT = {
   // Die Variablen setzt app/layout.tsx über next/font — dadurch werden die
   // Schriften mitgeliefert statt nachgeladen (kein Schriftsprung beim Öffnen).
-  display: 'var(--schrift-display),-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif',
+  display: ABENDLICHT ? ABENDLICHT_SCHRIFT_TITEL : 'var(--schrift-display),-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif',
   text: 'var(--schrift-text),-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif',
   mono: 'ui-monospace,"SF Mono","JetBrains Mono",Menlo,monospace',
 } as const;
@@ -44,7 +49,7 @@ export const SCHRIFT = {
  * lib/make-one/orte.ts und dürfen nur als kleiner Erkennungspunkt auftreten,
  * nie als Fläche.
  */
-export const FARBE = {
+const FARBE_KLAR = {
   grund: '#0B0E10',
   flaeche: '#161B1F',
   flaecheHoch: '#1B2126',
@@ -66,6 +71,7 @@ export const FARBE = {
   achtung: '#FFC93C',
   kritisch: '#FF5C5C',
 } as const;
+export const FARBE: { readonly [K in keyof typeof FARBE_KLAR]: string } = ABENDLICHT ? ABENDLICHT_FARBE : FARBE_KLAR;
 
 /** Sieben Abstände auf dem 4-px-Raster. */
 export const ABSTAND = { xs: 4, s: 8, m: 12, l: 16, xl: 24, xxl: 32, xxxl: 48 } as const;
@@ -112,7 +118,7 @@ export const ZIFFERN = {
  * Weiter gilt: Farbe bedeutet Zustand — grün/gelb/rot — plus eine feste Farbe
  * je Kennzahl (Schlaf, Puls, Geld, Business, Planung, Beziehung).
  */
-export const LEUCHT = {
+const LEUCHT_KLAR = {
   gut: '#3DE28B',
   achtung: '#FFC93C',
   kritisch: '#FF5C5C',
@@ -124,6 +130,7 @@ export const LEUCHT = {
   beziehung: '#FF7EB6',
   agenten: '#C77DFF',
 } as const;
+export const LEUCHT: { readonly [K in keyof typeof LEUCHT_KLAR]: string } = ABENDLICHT ? ABENDLICHT_LEUCHT : LEUCHT_KLAR;
 
 /**
  * Tiefe Akzente (25.09., Kevin: „nicht diese Neonfarben, sondern diese schönen
@@ -146,9 +153,9 @@ export const TIEF = {
   /** Für SVG-Filter (drop-shadow kennt keinen negativen Rand): leise statt grell. */
   svgSchein: (f: string, px = 10) => `drop-shadow(0 0 ${px}px ${f}4D)`,
   /** Der tiefere Ton einer Akzentfarbe — für Verläufe (Ring, Balken): Farbe mit Tiefe statt flach oder grell. */
-  tiefer: (f: string, anteil = 55) => `color-mix(in srgb, ${f} ${anteil}%, #0B0E10)`,
+  tiefer: (f: string, anteil = 55) => `color-mix(in srgb, ${f} ${anteil}%, ${FARBE.grund})`,
   /** Balken-Füllung: vom tiefen Ton in die volle Farbe. */
-  verlauf: (f: string) => `linear-gradient(90deg, color-mix(in srgb, ${f} 55%, #0B0E10), ${f})`,
+  verlauf: (f: string) => `linear-gradient(90deg, color-mix(in srgb, ${f} 55%, ${FARBE.grund}), ${f})`,
   /** Hauptknopf: getönt, farbige Kontur und Schrift — statt Vollfarbe mit Leuchtschatten. */
   knopf: (f: string) => ({ background: `${f}24`, border: `1px solid ${f}80`, color: f }),
 } as const;
@@ -188,7 +195,9 @@ export const FLAECHE_STIL = {
   eingabe: { background: 'rgba(255,255,255,.05)', border: `1px solid ${RAND.stark}` },
   flach: { background: 'rgba(255,255,255,.04)', border: `1px solid ${RAND.flaeche}` },
   leise: { background: 'rgba(255,255,255,.025)', border: `1px solid ${RAND.haar}` },
-  gehoben: { background: 'linear-gradient(165deg, #1A2024 0%, #12171A 100%)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.06), 0 12px 32px rgba(0,0,0,.35)' },
+  gehoben: ABENDLICHT
+    ? { background: ABENDLICHT_FLAECHE.gehoben, boxShadow: ABENDLICHT_FLAECHE.gehobenSchatten }
+    : { background: 'linear-gradient(165deg, #1A2024 0%, #12171A 100%)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.06), 0 12px 32px rgba(0,0,0,.35)' },
   getoent: (f: string) => ({
     background: `linear-gradient(150deg, ${f}26 0%, ${f}0D 46%, rgba(255,255,255,.02) 100%)`,
     border: `1px solid ${TIEF.rand(f)}`,
@@ -218,12 +227,12 @@ export const FADEN_TOENE = {
 } as const;
 /** Glas der schwebenden Markierungen über dem Band (dunkel, leicht durchscheinend). */
 export const LICHT_GLAS = {
-  flaeche: 'rgba(11,14,16,.78)',
+  flaeche: ABENDLICHT ? ABENDLICHT_FLAECHE.glas : 'rgba(11,14,16,.78)',
   rand: (f: string) => `${f}59`,
   schein: (f: string) => `0 0 10px ${f}80`,
   achse: 'rgba(255,255,255,.08)',
   /** Karte des Lichtfäden-Zeitstrahls: tiefer als `gehoben`, mit einem leisen Lichtschein unter dem Band. */
-  karte: 'radial-gradient(90% 60% at 50% 70%, rgba(79,195,247,.07), transparent 70%), linear-gradient(165deg, #151A1E 0%, #0B0F12 100%)',
+  karte: ABENDLICHT ? ABENDLICHT_FLAECHE.lichtKarte : 'radial-gradient(90% 60% at 50% 70%, rgba(79,195,247,.07), transparent 70%), linear-gradient(165deg, #151A1E 0%, #0B0F12 100%)',
 } as const;
 
 // ─── Fokus-Signatur (04.10., DESIGN_STANDARD.md › Fokus-Signatur) ──────────────
@@ -231,11 +240,11 @@ export const LICHT_GLAS = {
 // im Grunde genommen immer von links nach rechts.“ Ein Akzent = das Licht der Lichtfäden im Kleinen: gläserne Fokus-Karte
 // mit einem Lichtfaden an der Kante, Mini-Strahl (`FadenLinie`) über einer echten Zeitreihe, Segmentbalken für Anteile.
 /** Das Fokus-Licht (cyan wie der Strahl im Vorbild) — Standard für Kante, FadenLinie und Netz-Motiv. Bereichsfarben bleiben erlaubt. */
-export const FOKUS_LICHT = '#5AD7F2';
+export const FOKUS_LICHT = ABENDLICHT ? '#F2B36B' : '#5AD7F2';
 /** Flächen der Fokus-Signatur: gläserner, minimal hellerer Grund als `gehoben`, feine Kante in Lichtfarbe, weicher Schein darunter. */
 export const FOKUS_STIL = {
   karte: (f: string = FOKUS_LICHT) => ({
-    background: `linear-gradient(165deg, rgba(255,255,255,.055) 0%, rgba(255,255,255,.018) 52%, ${f}0B 100%), linear-gradient(165deg, #1A2125 0%, #11161A 100%)`,
+    background: `linear-gradient(165deg, rgba(255,255,255,.055) 0%, rgba(255,255,255,.018) 52%, ${f}0B 100%), ${ABENDLICHT ? ABENDLICHT_FLAECHE.fokusGrund : 'linear-gradient(165deg, #1A2125 0%, #11161A 100%)'}`,
     border: `1px solid ${f}38`,
     boxShadow: `inset 0 1px 0 rgba(255,255,255,.08), 0 18px 40px -28px ${f}, 0 12px 32px rgba(0,0,0,.35)`,
   }),
