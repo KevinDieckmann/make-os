@@ -61,7 +61,7 @@ export default async function OsLayout({ children }: { children: React.ReactNode
       {/* Die Leiste (26.09.): Home · Wachstum · Privat · Business · Agenten, unten ZOE · Brain · System. */}
       {zuhause ? (
         // Private Instanz (28.11., „Unser Zuhause“): Räume oben, Maki-Pille unten statt Leiste und Kopf — components/privat/Huelle.tsx.
-        <PrivatHuelle personen={team.map(m => ({ id: m.id, name: m.name }))}>
+        <PrivatHuelle personen={(team ?? []).map(m => ({ id: m.id, name: m.name }))}>
           <Taktgeber />
           {children}
         </PrivatHuelle>

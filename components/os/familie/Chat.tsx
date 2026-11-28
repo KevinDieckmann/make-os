@@ -8,7 +8,7 @@
 // Aufgabe aus Nachricht: kleines Formular (Titel, wer, bis wann) → Aufgabe über den EINEN Aufgaben-Schreibweg (Server).
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import Link from 'next/link';
-import { Seite, Karte, Ueberschrift, Knopf, Hinweis, Leerzustand, eingabe } from '../ui';
+import { Seite, Karte, Ueberschrift, Knopf, Hinweis, Leerzustand, eingabe, useRueckfrage } from '../ui';
 import { FARBE as C, TYP, LEUCHT } from '@/lib/make-one/design';
 import { WEG } from '@/lib/wege';
 import { CHAT_GRENZEN, dringendOffen, type ChatNachricht } from '@/lib/familie/chat';
@@ -74,6 +74,7 @@ export function ChatView() {
   const [text, setText] = useState('');
   const [antwortAuf, setAntwortAuf] = useState<ChatNachricht | null>(null);
   const [fehler, setFehler] = useState<string | null>(null);
+  const rueckfrage = useRueckfrage();
   const [wartend, setWartend] = useState<{ id: string; text: string; antwortAuf?: string; dringend?: true } | null>(null);
   const [dringend, setDringend] = useState(false);
   const [aufgabe, setAufgabe] = useState<{ n: ChatNachricht; titel: string; wer: string; datum: string } | null>(null);
@@ -111,7 +112,7 @@ export function ChatView() {
   };
 
   const entfernen = async (n: ChatNachricht) => {
-    if (!window.confirm('Diese Nachricht entfernen? Sie verschwindet für euch beide.')) return;
+    if (!await rueckfrage.bestaetigen({ titel: 'Diese Nachricht entfernen?', text: 'Sie verschwindet für euch beide.', ja: 'Entfernen', gefahr: true })) return;
     const r = await post({ aktion: 'entfernen', id: n.id });
     if (r.j.ok) setze(r.j as Antwort); else setFehler(r.j.fehler ?? 'Nicht entfernt.');
   };
@@ -167,6 +168,7 @@ export function ChatView() {
   return (
     <Seite titel="Chat" unter={andere.length ? `mit ${andere.map(a => a.name).join(' und ')}` : undefined}
       rechts={<Link href={WEG.familie('wir')} style={{ fontSize: TYP.bedien, color: C.inkDim, textDecoration: 'none' }}>Wir zwei ›</Link>}>
+      {rueckfrage.dialog}
       {offenDringend.length > 0 && (
         <Karte ton={LEUCHT.kritisch}>
           <Ueberschrift farbe={LEUCHT.kritisch}>Dringend</Ueberschrift>
