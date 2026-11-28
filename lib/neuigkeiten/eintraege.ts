@@ -33,6 +33,23 @@ export const NEU_ART_NAME: Record<NeuArt, string> = { neu: 'Neu', besser: 'Besse
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
   {
+    id: 'u-2026-11-28',
+    datum: '2026-11-28',
+    titel: 'Maki, Wochen-Check zu zweit und feste Zeiten für euch',
+    kurz: 'In der privaten App begleitet euch jetzt Maki. Neu sind der Wochen-Check zu zweit, feste Zeiten im gemeinsamen Kalender und kleine Spiele für euch als Paar. Heute zeigt Beziehung, Gesundheit, Routinen und Essen zuerst.',
+    kurzBusiness: 'Keine Änderungen für das Business.',
+    abschnitte: [
+      { art: 'neu', punkte: [
+        { text: 'Wochen-Check zu zweit: Jede Person schätzt Gesundheit, Sport, Routinen und Beziehung ein. Die Einschätzung der anderen Person seht ihr erst nach dem eigenen Eintrag. Gesundheit und Sport seht ihr nur, wenn sie geteilt sind.', bereich: 'privat', weg: WEG.familie('wir') },
+        { text: 'Feste Zeiten zu zweit, zum Beispiel Sport oder ein Spaziergang: einmal anlegen, dann stehen sie jede Woche im gemeinsamen Kalender.', bereich: 'privat', weg: WEG.familie('wir') },
+        { text: 'Maki spielt mit euch: Kennen-Quiz, Frage des Tages, Date-Glücksrad und eine Mutprobe der Woche.', bereich: 'privat', weg: WEG.familie('wir') },
+      ] },
+      { art: 'besser', punkte: [
+        { text: 'Heute zeigt in der privaten App zuerst euch als Paar, dann eure Ziele, Körper, Routinen und Essen.', bereich: 'privat' },
+      ] },
+    ],
+  },
+  {
     id: 'u-2026-11-27',
     datum: '2026-11-27',
     titel: 'Eigene private App und Funktionen für euch als Paar',
