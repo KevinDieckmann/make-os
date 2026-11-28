@@ -18,7 +18,7 @@
 import { hauch } from '@/lib/make-one/hauch';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FARBE as C, SCHRIFT } from '@/lib/make-one/design';
+import { FARBE as C, SCHRIFT, FLAECHE_STIL } from '@/lib/make-one/design';
 import { LEUCHT } from './ui';
 import { localDay } from '@/lib/zeit';
 import { anteilIm, stapeln, tageZwischen } from '@/lib/planung/zeitstrahl';
@@ -102,7 +102,7 @@ export function Zeitstrahl({ von, bis, marker, ticks, label = 'Zeitstrahl', maxR
   }, [offen]);
 
   return (
-    <div style={{ background: 'linear-gradient(165deg, #1A2024 0%, #12171A 100%)', border: 'none', borderRadius: 20, boxShadow: `inset 0 1px 0 ${hauch(.06)}, 0 12px 32px rgba(0,0,0,.35)`, padding: '16px 18px 6px', marginBottom: 12, minWidth: 0 }}>
+    <div style={{ background: FLAECHE_STIL.gehoben.background, border: 'none', borderRadius: 20, boxShadow: `inset 0 1px 0 ${hauch(.06)}, 0 12px 32px rgba(0,0,0,.35)`, padding: '16px 18px 6px', marginBottom: 12, minWidth: 0 }}>
       <div ref={boxRef} role="group" aria-label={label} style={{ position: 'relative', height: hoehe, minWidth: 0, overflow: 'hidden' }}>
         {/* Jahreswechsel — Trennlinie über die ganze Höhe */}
         {ticks.filter(tk => tk.wechsel).map(tk => (

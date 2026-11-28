@@ -37,7 +37,7 @@ import Link from 'next/link';
 // „Immer ZOE“. Ein Seitenwechsel tauscht den Ansprechpartner erst, wenn keine Antwort mehr läuft.
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
-import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
+import { FARBE as C, SCHRIFT, TYP, FLAECHE_STIL } from '@/lib/make-one/design';
 import { Rich } from './Rich';
 import { Chip, Knopf, Segmente, Wahl, feld, LEUCHT } from './ui';
 import { KERN_EINHEITEN, type Gesellschaftskennung } from '@/lib/einheiten';
@@ -92,7 +92,7 @@ interface Fenster { offen: boolean; w: number; h: number; right: number; bottom:
 // ZOE-Lila für alles, was er selbst ist; Teal für das, was man drückt.
 const J = LEUCHT.agenten;
 const HAAR = hauch(.07);
-const FLAECHE = 'linear-gradient(165deg, #1A2024 0%, #12171A 100%)';
+const FLAECHE = FLAECHE_STIL.gehoben.background; // in voll/business bit-gleich der frühere Verlauf
 const lbl: CSSProperties = { fontFamily: SCHRIFT.text, fontSize: TYP.mikro, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase', color: C.inkLeise };
 const MERKER_FENSTER = 'make-os-zoe-fenster';
 const MERKER_STIMME = 'make-os-zoe-stimme';

@@ -106,7 +106,7 @@ export function Bilder({ namen, onAendern, max = 4 }: { namen: string[]; onAende
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={bildUrl(n)} alt="Bildschirmfoto" style={{ width: 120, height: 80, objectFit: 'cover', display: 'block' }} />
             </button>
-            {onAendern && <button onClick={() => onAendern(namen.filter(x => x !== n))} aria-label="Bild entfernen" style={{ position: 'absolute', top: 4, right: 4, width: 24, height: 24, borderRadius: 8, border: 'none', background: 'rgba(0,0,0,.7)', color: '#fff', cursor: 'pointer', fontSize: 14, lineHeight: 1 }}>×</button>}
+            {onAendern && <button onClick={() => onAendern(namen.filter(x => x !== n))} aria-label="Bild entfernen" style={{ position: 'absolute', top: 4, right: 4, width: 24, height: 24, borderRadius: 8, border: 'none', background: 'rgba(0,0,0,.7)', color: '#fff' /* hell-ok: Weiß auf dunklem Knopf über dem Bild */, cursor: 'pointer', fontSize: 14, lineHeight: 1 }}>×</button>}
           </div>
         ))}
         {onAendern && namen.length < max && (

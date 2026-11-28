@@ -128,7 +128,7 @@ function Ansicht({ m, abspielen, setAbspielen }: { m: MediumSicht; abspielen: bo
       <img src={inhaltUrl(m.id, bild)} alt={m.texte?.alt ?? (m.name || '')} style={rahmen} />
       {m.art === 'video' && (tonGesperrt
         ? <div style={{ marginTop: 8 }}><Hinweis art="achtung">{TEXTE.tonGesperrt}</Hinweis></div>
-        : <button type="button" onClick={() => setAbspielen(true)} className="fassbar" aria-label="Video abspielen" style={{ position: 'absolute', inset: 0, margin: 'auto', width: 72, height: 72, borderRadius: 36, border: 'none', background: 'rgba(0,0,0,.55)', color: '#fff', cursor: 'pointer', display: 'grid', placeItems: 'center' }}><Play size={30} aria-hidden /></button>)}
+        : <button type="button" onClick={() => setAbspielen(true)} className="fassbar" aria-label="Video abspielen" style={{ position: 'absolute', inset: 0, margin: 'auto', width: 72, height: 72, borderRadius: 36, border: 'none', background: 'rgba(0,0,0,.55)', color: '#fff' /* hell-ok: Weiß auf dunkler Bildüberlagerung */, cursor: 'pointer', display: 'grid', placeItems: 'center' }}><Play size={30} aria-hidden /></button>)}
     </div>
   );
 }
