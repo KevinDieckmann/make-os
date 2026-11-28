@@ -7,6 +7,7 @@
 // Kürzel wie bisher (lib/make-one/schnell-anlegen.ts): !! kritisch · ! hoch · heute/morgen/mo–so/24.09. · @Name (aus dem Team)/@beide.
 // 29.09. (Paket T2): Schalter „🔒 nur ich“; Vorschau dessen, was erkannt wurde, BEVOR gespeichert wird (#21).
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useEffect, useMemo, useRef, useState, type Dispatch } from 'react';
 import { Lock } from 'lucide-react';
 import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
@@ -118,7 +119,7 @@ export function SchnellAnlegen({ state, dispatch, spaces, vorbelegt, onAngelegt 
           style={{ ...feld, fontSize: TYP.body, flex: '1 1 240px', minWidth: 0, width: 'auto' }} />
         <button type="button" aria-pressed={nurIch} onClick={() => setNurIch(n => !n)} className="fassbar" title="Nur ich: niemand sonst sieht die Aufgabe"
           style={{ display: 'inline-flex', alignItems: 'center', gap: 5, minHeight: 44, padding: '0 12px', borderRadius: 12, cursor: 'pointer', fontFamily: SCHRIFT.text, fontSize: TYP.bedien, whiteSpace: 'nowrap',
-            border: `1px solid ${nurIch ? `${LEUCHT.schlaf}99` : 'rgba(255,255,255,.1)'}`, background: nurIch ? `${LEUCHT.schlaf}22` : 'rgba(255,255,255,.03)', color: nurIch ? LEUCHT.schlaf : C.inkLeise }}>
+            border: `1px solid ${nurIch ? `${LEUCHT.schlaf}99` : hauch(.1)}`, background: nurIch ? `${LEUCHT.schlaf}22` : hauch(.03), color: nurIch ? LEUCHT.schlaf : C.inkLeise }}>
           <Lock size={13} aria-hidden /> nur ich
         </button>
         <Knopf onClick={anlegen} aus={!!unbekannt}>Aufgabe anlegen</Knopf>
@@ -133,14 +134,14 @@ export function SchnellAnlegen({ state, dispatch, spaces, vorbelegt, onAngelegt 
       {erkannt && !unbekannt && (vorschau.length > 0 || erkannt.datumUngueltig) && (
         <div aria-live="polite" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', marginTop: 8, fontSize: TYP.bedien, color: C.inkDim }}>
           <span style={{ color: C.inkLeise }}>erkannt:</span>
-          {vorschau.map((v, i) => <span key={i} style={{ border: `1px solid ${i === 0 && erkannt.dueDate ? `${LEUCHT.achtung}77` : 'rgba(255,255,255,.12)'}`, borderRadius: 999, padding: '1px 9px', color: i === 0 && erkannt.dueDate ? LEUCHT.achtung : C.inkDim }}>{v}</span>)}
+          {vorschau.map((v, i) => <span key={i} style={{ border: `1px solid ${i === 0 && erkannt.dueDate ? `${LEUCHT.achtung}77` : hauch(.12)}`, borderRadius: 999, padding: '1px 9px', color: i === 0 && erkannt.dueDate ? LEUCHT.achtung : C.inkDim }}>{v}</span>)}
           {nurIch && erkannt.zustaendigGetippt && <span style={{ color: LEUCHT.achtung }}>„nur ich“: zuständig bist du</span>}
           {erkannt.datumUngueltig && <span style={{ color: LEUCHT.kritisch }}>„{erkannt.datumUngueltig}“ gibt es nicht — kein Datum gesetzt</span>}
           <span style={{ color: C.inkLeise }}>· Titel: „{erkannt.title}“</span>
         </div>
       )}
       {handy && !ortAuf && (
-        <button type="button" onClick={() => setOrtAuf(true)} aria-expanded={false} className="fassbar" style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', marginTop: 10, padding: '0 12px', minHeight: 44, borderRadius: 12, border: '1px solid rgba(255,255,255,.08)', background: 'rgba(255,255,255,.03)', color: C.inkDim, fontFamily: SCHRIFT.text, fontSize: TYP.bedien, textAlign: 'left', cursor: 'pointer' }}>
+        <button type="button" onClick={() => setOrtAuf(true)} aria-expanded={false} className="fassbar" style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', marginTop: 10, padding: '0 12px', minHeight: 44, borderRadius: 12, border: `1px solid ${hauch(.08)}`, background: hauch(.03), color: C.inkDim, fontFamily: SCHRIFT.text, fontSize: TYP.bedien, textAlign: 'left', cursor: 'pointer' }}>
           <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Wohin: <b style={{ color: space?.farbe ?? C.ink, fontWeight: 600 }}>{space?.label ?? 'Space'}</b> › {ortEintrag?.label ?? 'Sonstige'}</span>
           <span style={{ color: C.aktiv, fontWeight: 600 }}>ändern</span>
         </button>

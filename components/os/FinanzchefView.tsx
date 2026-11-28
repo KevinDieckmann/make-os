@@ -7,6 +7,7 @@
 // Freigabe-Liste und die Steuer-Annahmen. Er bewegt kein Geld — angenommene
 // Vorschläge werden Aufgaben.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
 import { bloecke } from '@/lib/make-one/markdown';
@@ -141,7 +142,7 @@ export function FinanzchefView({ bereich }: { bereich?: 'privat' | 'business' } 
         ) : <Leer>Noch kein Bericht. Der Takt startet den ersten Tagescheck von selbst — oder du startest unten einen Lauf.</Leer>}
         {s.ruhig && (!bericht || s.ruhig.zeit > bericht.zeit) && <div style={{ marginTop: 10, fontSize: TYP.bedien, color: C.inkLeise }}>Tagescheck {zeit(s.ruhig.zeit)}: {s.ruhig.text}</div>}
 
-        <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', marginTop: 16, paddingTop: 14, borderTop: '1px solid rgba(255,255,255,.06)' }}>
+        <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', marginTop: 16, paddingTop: 14, borderTop: `1px solid ${hauch(.06)}` }}>
           <div style={{ overflowX: 'auto', maxWidth: '100%' }}><Segmente liste={MODI} aktiv={modus} onWahl={setModus} /></div>
           <Knopf onClick={() => starte(modus)} aus={!!laeuft} farbe={LEUCHT.geld}>Jetzt prüfen</Knopf>
         </div>
@@ -213,7 +214,7 @@ export function FinanzchefView({ bereich }: { bereich?: 'privat' | 'business' } 
           <Karte i={1}>
             <Ueberschrift farbe={offen.length ? LEUCHT.achtung : undefined}>Zur Freigabe{offen.length ? ` · ${offen.length}` : ''}</Ueberschrift>
             {offen.length ? offen.map(v => (
-              <div key={v.id} style={{ padding: '12px 0', borderBottom: '1px solid rgba(255,255,255,.06)' }}>
+              <div key={v.id} style={{ padding: '12px 0', borderBottom: `1px solid ${hauch(.06)}` }}>
                 <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                   <Punkt farbe={SCHWERE[v.prioritaet]} />
                   <span style={{ fontWeight: 700, fontSize: TYP.body }}>{v.titel}</span>
@@ -289,7 +290,7 @@ function IstStand({ liste }: { liste: Schritt[] }) {
           <div key={b} style={{ marginTop: 10 }}>
             <div style={{ fontSize: TYP.mikro, letterSpacing: '.1em', textTransform: 'uppercase', color: C.inkLeise, fontWeight: 600, marginBottom: 4 }}>{BEREICH[b]}</div>
             {teil.map(x => (
-              <Link key={x.id} href={x.link} style={{ display: 'flex', gap: 12, alignItems: 'baseline', padding: '8px 0', borderBottom: '1px solid rgba(255,255,255,.05)', color: 'inherit', textDecoration: 'none' }}>
+              <Link key={x.id} href={x.link} style={{ display: 'flex', gap: 12, alignItems: 'baseline', padding: '8px 0', borderBottom: `1px solid ${hauch(.05)}`, color: 'inherit', textDecoration: 'none' }}>
                 <span style={{ width: 18, flex: '0 0 auto', color: x.erledigt ? LEUCHT.gut : LEUCHT.achtung, fontWeight: 800 }}>{x.erledigt ? '✓' : '○'}</span>
                 <span style={{ flex: 1, minWidth: 0 }}>
                   <span style={{ fontWeight: 600, color: x.erledigt ? C.inkDim : C.ink }}>{x.titel}</span>

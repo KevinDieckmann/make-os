@@ -11,6 +11,7 @@
 // und alle 60 s NUR wenn die Seite sichtbar ist — immer mit ETag (304 ohne Inhalt). Der
 // Anfrage-Bündler vor dem fetch teilt laufende gleiche Abfragen. Ohne Zugang (403) keine Glocke.
 
+import { hauch } from '@/lib/make-one/hauch';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -195,7 +196,7 @@ export function GlockeListe({ sicht, jetzt, oeffnen, alleGelesen, telegram, lage
             return (
               <li key={m.id}>
                 <Link href={m.link} onClick={() => oeffnen(m)} data-meldung={m.art}
-                  style={{ display: 'grid', gridTemplateColumns: '28px minmax(0,1fr) auto', gap: 10, alignItems: 'start', padding: '9px 10px', borderRadius: 10, textDecoration: 'none', color: C.ink, background: m.gelesen ? 'transparent' : 'rgba(255,255,255,.035)' }}>
+                  style={{ display: 'grid', gridTemplateColumns: '28px minmax(0,1fr) auto', gap: 10, alignItems: 'start', padding: '9px 10px', borderRadius: 10, textDecoration: 'none', color: C.ink, background: m.gelesen ? 'transparent' : hauch(.035) }}>
                   <span aria-hidden style={{ width: 28, height: 28, borderRadius: 8, display: 'grid', placeItems: 'center', background: `${a.farbe}1a`, color: a.farbe }}>
                     <a.Icon size={14} strokeWidth={2} />
                   </span>
@@ -331,10 +332,10 @@ export function Glocke() {
         className="kopf-knopf" style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'inherit', flex: '0 0 auto' }}>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 }}>
           <div className={`kopf-rund${puls ? ' glocke-puls' : ''}`}
-            style={{ position: 'relative', border: `2px solid ${rot ? C.kritisch : auf ? C.aktiv : 'rgba(255,255,255,.1)'}`, color: rot ? C.kritisch : auf ? C.aktiv : C.inkDim, boxShadow: rot ? `0 0 12px ${C.kritisch}55` : 'none' }}>
+            style={{ position: 'relative', border: `2px solid ${rot ? C.kritisch : auf ? C.aktiv : hauch(.1)}`, color: rot ? C.kritisch : auf ? C.aktiv : C.inkDim, boxShadow: rot ? `0 0 12px ${C.kritisch}55` : 'none' }}>
             <Bell size={15} strokeWidth={1.9} />
             {rot && (
-              <span aria-hidden style={{ position: 'absolute', top: -6, right: -8, minWidth: 18, height: 18, padding: '0 5px', borderRadius: 999, display: 'grid', placeItems: 'center', background: C.kritisch, color: '#fff', fontFamily: SCHRIFT.display, fontSize: TYP.mikro, fontWeight: 700, lineHeight: 1, fontVariantNumeric: 'tabular-nums', boxShadow: `0 0 0 2px ${C.grund}` }}>
+              <span aria-hidden style={{ position: 'absolute', top: -6, right: -8, minWidth: 18, height: 18, padding: '0 5px', borderRadius: 999, display: 'grid', placeItems: 'center', background: C.kritisch, color: '#fff' /* hell-ok: Weiß auf roter Zähler-Fläche */, fontFamily: SCHRIFT.display, fontSize: TYP.mikro, fontWeight: 700, lineHeight: 1, fontVariantNumeric: 'tabular-nums', boxShadow: `0 0 0 2px ${C.grund}` }}>
                 {zahl > 99 ? '99+' : zahl}
               </span>
             )}
@@ -344,7 +345,7 @@ export function Glocke() {
       </button>
       {auf && ort && typeof document !== 'undefined' && createPortal(
         <div ref={feld} role="dialog" aria-label="Meldungen"
-          style={{ position: 'fixed', top: ort.top, right: ort.right, zIndex: 60, width: 'min(400px, calc(100vw - 32px))', maxHeight: 'min(70vh, 560px)', overflowY: 'auto', borderRadius: 14, background: C.flaeche, border: '1px solid rgba(255,255,255,.08)', boxShadow: '0 18px 50px -12px rgba(0,0,0,.75)' }}>
+          style={{ position: 'fixed', top: ort.top, right: ort.right, zIndex: 60, width: 'min(400px, calc(100vw - 32px))', maxHeight: 'min(70vh, 560px)', overflowY: 'auto', borderRadius: 14, background: C.flaeche, border: `1px solid ${hauch(.08)}`, boxShadow: '0 18px 50px -12px rgba(0,0,0,.75)' }}>
           {s.sicht ? (
             <GlockeListe sicht={s.sicht} jetzt={Date.now()}
               lage={lage}

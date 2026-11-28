@@ -7,6 +7,7 @@
 // es hervor. Blättern per Ziehen/Wischen, Umschalt+Rad, Tasten. Klick auf eine freie Stelle = `onTag` (anlegen), wenn gesetzt.
 // Die Leinwand ist `aria-hidden` — Bedienung steckt in Knöpfen (Markierungen, Legende, Brotkrumen), Text im Textäquivalent.
 
+import { hauch } from '@/lib/make-one/hauch';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -198,13 +199,13 @@ export function Faedenband({ ansicht, schluessel = null, heute: heuteVomServer, 
           const t0 = (tageZwischen(von, q.von) / tage) * breite, t1 = ((tageZwischen(von, q.bis) + 1) / tage) * breite;
           return (
             <span key={`q-${q.von}`}>
-              {i % 2 === 1 && <span style={{ position: 'absolute', left: t0, width: Math.max(0, t1 - t0), top: 0, height: achseY, background: 'rgba(255,255,255,.018)', pointerEvents: 'none' }} />}
+              {i % 2 === 1 && <span style={{ position: 'absolute', left: t0, width: Math.max(0, t1 - t0), top: 0, height: achseY, background: hauch(.018), pointerEvents: 'none' }} />}
               {r - l > 24 && <span style={{ position: 'absolute', left: (l + r) / 2, top: achseY + FUSS + 2, transform: 'translateX(-50%)', fontFamily: SCHRIFT.text, fontSize: 12, fontWeight: 600, letterSpacing: '.06em', color: C.inkLeise, whiteSpace: 'nowrap', pointerEvents: 'none' }}>{q.label}</span>}
             </span>
           );
         })}
         {ticks.filter(tk => tk.wechsel).map(tk => (
-          <span key={`w-${tk.date}`} style={{ position: 'absolute', left: (tageZwischen(von, tk.date) / tage) * breite - 0.5, top: 0, width: 1, height: achseY + 8, background: 'rgba(255,255,255,.16)', pointerEvents: 'none' }} />
+          <span key={`w-${tk.date}`} style={{ position: 'absolute', left: (tageZwischen(von, tk.date) / tage) * breite - 0.5, top: 0, width: 1, height: achseY + 8, background: hauch(.16), pointerEvents: 'none' }} />
         ))}
         {heuteX != null && <div style={{ position: 'absolute', left: heuteX - 0.5, top: 0, width: 1, height: bandOben, background: `${ZEIT}2E`, pointerEvents: 'none' }} />}
 
@@ -226,7 +227,7 @@ export function Faedenband({ ansicht, schluessel = null, heute: heuteVomServer, 
               </button>
               {auf && (
                 <div data-strahl-eintrag role="dialog" aria-label={`${u.idx.length} weitere`} onClick={e => e.stopPropagation()}
-                  style={{ position: 'absolute', top: masse.knopf + 6, left: Math.max(0, Math.min(breite - 260, u.x - 130)), width: Math.min(260, breite), maxHeight: 240, overflowY: 'auto', background: C.flaecheHoch, border: '1px solid rgba(255,255,255,.1)', borderRadius: 12, boxShadow: '0 16px 40px -12px rgba(0,0,0,.7)', padding: 6, zIndex: 20, cursor: 'default' }}>
+                  style={{ position: 'absolute', top: masse.knopf + 6, left: Math.max(0, Math.min(breite - 260, u.x - 130)), width: Math.min(260, breite), maxHeight: 240, overflowY: 'auto', background: C.flaecheHoch, border: `1px solid ${hauch(.1)}`, borderRadius: 12, boxShadow: '0 16px 40px -12px rgba(0,0,0,.7)', padding: 6, zIndex: 20, cursor: 'default' }}>
                   {u.idx.map(i => {
                     const m = ansicht.marken[i];
                     const inhalt = <><span style={{ color: m.farbe, flex: '0 0 auto' }}>{m.symbol}</span><span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.titel}</span><span style={{ color: C.inkLeise, fontVariantNumeric: 'tabular-nums', flex: '0 0 auto' }}>{tagKurz(m.tag)}</span></>;
@@ -271,7 +272,7 @@ export function Faedenband({ ansicht, schluessel = null, heute: heuteVomServer, 
           const rand = x < 16 ? 'translateX(0)' : x > breite - 16 ? 'translateX(-100%)' : 'translateX(-50%)';
           return (
             <div key={tk.date} style={{ position: 'absolute', left: x, top: achseY + 3, transform: rand, textAlign: x < 16 ? 'left' : x > breite - 16 ? 'right' : 'center', pointerEvents: 'none' }}>
-              <div style={{ width: 1, height: 6, background: tk.wechsel ? 'rgba(255,255,255,.3)' : 'rgba(255,255,255,.1)', margin: x < 16 ? 0 : x > breite - 16 ? '0 0 0 auto' : '0 auto' }} />
+              <div style={{ width: 1, height: 6, background: tk.wechsel ? hauch(.3) : hauch(.1), margin: x < 16 ? 0 : x > breite - 16 ? '0 0 0 auto' : '0 auto' }} />
               <div style={{ fontFamily: SCHRIFT.display, fontSize: 12, color: C.inkLeise, marginTop: 3, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{tk.label}</div>
               {tk.jahr && <div style={{ fontFamily: SCHRIFT.display, fontSize: 12, fontWeight: 800, color: tk.wechsel ? C.ink : C.inkDim, marginTop: 1, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{tk.jahr}</div>}
             </div>

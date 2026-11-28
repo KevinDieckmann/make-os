@@ -10,6 +10,7 @@
 // 04.10. (ZeileAktionen): jede Karte im Board — Archivieren = „verwerfen“ (unten „verworfen — ansehen“, zurückholbar, mit
 // Rückgängig). Gelöscht wird eine Bauplan-Karte nicht: sie ist die Geschichte dessen, was wir wollten und warum nicht.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useEffect, useMemo, useState, type DragEvent } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { ThumbsUp, MessageSquare, Image as BildIcon, Lightbulb } from 'lucide-react';
@@ -151,7 +152,7 @@ export function BauplanBoard() {
         </div>
         {schlange[0] && (
           <div style={{ ...klein, marginTop: 14 }}>
-            Als Nächstes: <button onClick={() => setOffen(schlange[0].id)} style={{ background: 'none', border: 'none', padding: 0, color: C.ink, cursor: 'pointer', fontSize: TYP.bedien, fontWeight: 600, textDecoration: 'underline', textDecorationColor: 'rgba(255,255,255,.2)' }}>{schlange[0].titel}</button>
+            Als Nächstes: <button onClick={() => setOffen(schlange[0].id)} style={{ background: 'none', border: 'none', padding: 0, color: C.ink, cursor: 'pointer', fontSize: TYP.bedien, fontWeight: 600, textDecoration: 'underline', textDecorationColor: hauch(.2) }}>{schlange[0].titel}</button>
             {schlange[1] ? ` · danach ${schlange[1].titel}` : ''}
           </div>
         )}
@@ -176,7 +177,7 @@ export function BauplanBoard() {
             </select>
             <Pillen liste={[{ id: '' as Art | '', label: 'Alle Arten' }, ...ARTEN]} aktiv={art} onWahl={a => setArt(a)} />
             <button onClick={() => setNurDaumen(!nurDaumen)} aria-pressed={nurDaumen} className="fassbar"
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: TYP.bedien, fontWeight: 600, padding: '5px 10px', borderRadius: 999, cursor: 'pointer', border: `1px solid ${nurDaumen ? LEUCHT.gut : 'rgba(255,255,255,.1)'}`, background: nurDaumen ? `${LEUCHT.gut}22` : 'transparent', color: nurDaumen ? LEUCHT.gut : C.inkDim }}>
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: TYP.bedien, fontWeight: 600, padding: '5px 10px', borderRadius: 999, cursor: 'pointer', border: `1px solid ${nurDaumen ? LEUCHT.gut : hauch(.1)}`, background: nurDaumen ? `${LEUCHT.gut}22` : 'transparent', color: nurDaumen ? LEUCHT.gut : C.inkDim }}>
               <ThumbsUp size={13} /> Nur mit Daumen
             </button>
             {filterAn && <button onClick={() => { setSuche(''); setBereich(''); setArt(''); setNurDaumen(false); }} style={{ background: 'none', border: 'none', color: LEUCHT.business, cursor: 'pointer', fontSize: TYP.bedien }}>Filter zurücksetzen</button>}
@@ -191,7 +192,7 @@ export function BauplanBoard() {
               const linie = <div style={{ height: 3, borderRadius: 2, background: LEUCHT.puls, margin: '-2px 0' }} />;
               return (
                 <div key={s.id} onDragOver={e => ueber(e, s.id)} onDrop={e => ablegen(e, s.id)} onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setZiel(z => (z?.spalte === s.id ? null : z)); }}
-                  style={{ scrollSnapAlign: 'start', minWidth: 0, minHeight: 160, padding: 10, borderRadius: 16, gridTemplateColumns: 'minmax(0, 1fr)', background: hier ? 'rgba(79,195,247,.06)' : 'rgba(255,255,255,.025)', border: `1px solid ${hier ? `${LEUCHT.puls}55` : 'rgba(255,255,255,.05)'}`, display: 'grid', gap: 8, alignContent: 'start', transition: 'background .15s ease' }}>
+                  style={{ scrollSnapAlign: 'start', minWidth: 0, minHeight: 160, padding: 10, borderRadius: 16, gridTemplateColumns: 'minmax(0, 1fr)', background: hier ? 'rgba(79,195,247,.06)' : hauch(.025), border: `1px solid ${hier ? `${LEUCHT.puls}55` : hauch(.05)}`, display: 'grid', gap: 8, alignContent: 'start', transition: 'background .15s ease' }}>
                   <div style={{ padding: '2px 4px 4px' }}>
                     <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
                       <span style={{ width: 8, height: 8, borderRadius: '50%', background: SPALTEN_FARBE[s.id], alignSelf: 'center' }} />
@@ -212,7 +213,7 @@ export function BauplanBoard() {
                     </div>
                   ))}
                   {hier && ziel?.vor === null && linie}
-                  {!liste.length && <div style={{ ...klein, padding: '14px 6px', textAlign: 'center', border: '1px dashed rgba(255,255,255,.08)', borderRadius: 12 }}>{items ? (filterAn ? 'Nichts passt zum Filter' : s.id === 'idee' ? 'Leer — „+ Karte“ oder „Problem oder Idee melden“ unten links' : 'Hierher ziehen') : 'lädt …'}</div>}
+                  {!liste.length && <div style={{ ...klein, padding: '14px 6px', textAlign: 'center', border: `1px dashed ${hauch(.08)}`, borderRadius: 12 }}>{items ? (filterAn ? 'Nichts passt zum Filter' : s.id === 'idee' ? 'Leer — „+ Karte“ oder „Problem oder Idee melden“ unten links' : 'Hierher ziehen') : 'lädt …'}</div>}
                   {s.id === 'fertig' && liste.length > FERTIG_ZEIGEN && (
                     <button onClick={() => setAlleFertig(!alleFertig)} style={{ background: 'none', border: 'none', color: LEUCHT.business, cursor: 'pointer', fontSize: TYP.bedien, padding: 6 }}>{alleFertig ? 'Weniger zeigen' : `Alle ${liste.length} zeigen`}</button>
                   )}
@@ -262,7 +263,7 @@ function KarteMini({ k, namen, ich, heute, frisch, zieht, onOeffnen, onZiehStart
       onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOeffnen(); } }}
       className="fassbar bauplan-karte"
       style={{ display: 'grid', gap: 7, minWidth: 0, padding: '10px 12px', borderRadius: 12, cursor: 'grab', background: C.flaecheHoch, opacity: zieht ? 0.35 : 1,
-        border: `1px solid ${frisch ? LEUCHT.gut : 'rgba(255,255,255,.06)'}`, boxShadow: frisch ? `0 0 24px -6px ${LEUCHT.gut}40` : '0 4px 14px -8px rgba(0,0,0,.6)', transition: 'border-color .3s ease, box-shadow .3s ease' }}>
+        border: `1px solid ${frisch ? LEUCHT.gut : hauch(.06)}`, boxShadow: frisch ? `0 0 24px -6px ${LEUCHT.gut}40` : '0 4px 14px -8px rgba(0,0,0,.6)', transition: 'border-color .3s ease, box-shadow .3s ease' }}>
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', fontSize: TYP.bedien, fontWeight: 700 }}>
         <span style={{ color: ART_FARBE[a] }}>● {ARTEN.find(x => x.id === a)?.label}</span>
         {k.bereich && <span style={{ color: C.inkLeise }}>{bereichName(k.bereich)}</span>}

@@ -21,6 +21,7 @@
 // { businessFrei } zurück — der Dialog fragt „Business-frei — trotzdem?“; erst „Trotzdem anlegen“ schickt
 // `businessFreiBestaetigt: true`. Die Antwort nennt weder Zeiten noch Gründe.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useMemo, useState } from 'react';
 import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
 import { Knopf, Segmente, feld, LEUCHT, SymbolKnopf } from '../ui';
@@ -206,7 +207,7 @@ export function NeuerTermin({ vorgabe, heute, standardDauer, fokusDauer = 90, ka
         {TERMIN_ARTEN.map(a => (
           <button key={a} role="tab" type="button" aria-selected={art === a} onClick={() => setF(artWechseln(f, a, standardDauer, fokusDauer))} className="fassbar"
             style={{ padding: '6px 12px', borderRadius: 999, cursor: 'pointer', fontFamily: SCHRIFT.text, fontSize: TYP.bedien, fontWeight: 600,
-              border: `1px solid ${art === a ? (ART_INFO[a].farbe ?? LEUCHT.puls) : 'rgba(255,255,255,.1)'}`, background: art === a ? `${ART_INFO[a].farbe ?? LEUCHT.puls}24` : 'transparent', color: art === a ? C.ink : C.inkDim }}>
+              border: `1px solid ${art === a ? (ART_INFO[a].farbe ?? LEUCHT.puls) : hauch(.1)}`, background: art === a ? `${ART_INFO[a].farbe ?? LEUCHT.puls}24` : 'transparent', color: art === a ? C.ink : C.inkDim }}>
             {ART_INFO[a].label}
           </button>
         ))}
@@ -244,7 +245,7 @@ export function NeuerTermin({ vorgabe, heute, standardDauer, fokusDauer = 90, ka
             {vorlagen.map(v => <option key={v.id} value={v.id}>{v.id === 'eigen' && vorlageId === 'eigen' ? wiederText : v.label}</option>)}
           </select>
           {(eigenOffen || vorlageId === 'eigen') && w && (
-            <div style={{ display: 'grid', gap: 8, border: '1px solid rgba(255,255,255,.08)', borderRadius: 12, padding: '10px 12px' }}>
+            <div style={{ display: 'grid', gap: 8, border: `1px solid ${hauch(.08)}`, borderRadius: 12, padding: '10px 12px' }}>
               <div style={zeile}><span style={beschr}>Alle</span>
                 <input type="number" min={1} max={365} value={w.intervall ?? 1} onChange={e => setW({ intervall: Math.max(1, Number(e.target.value) || 1) })} aria-label="Abstand" style={{ ...eingabe, width: 70 }} />
                 <select value={w.freq} onChange={e => { const freq = e.target.value as WiederholungFreq; setF({ ...f, wiederholung: { freq, ...(w.intervall ? { intervall: w.intervall } : {}), ...(w.anzahl ? { anzahl: w.anzahl } : {}), ...(w.bis ? { bis: w.bis } : {}), ...(freq === 'WEEKLY' ? { tage: [wochentagVon(f.tag)] } : {}) } }); }} aria-label="Einheit" style={{ ...eingabe, width: 'auto' }}>
@@ -255,7 +256,7 @@ export function NeuerTermin({ vorgabe, heute, standardDauer, fokusDauer = 90, ka
                 <div role="group" aria-label="Wochentage" style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
                   {WOCHENTAGE.map(t => { const an = (w.tage ?? []).includes(t); return (
                     <button key={t} type="button" aria-pressed={an} onClick={() => { const tage = an ? (w.tage ?? []).filter(x => x !== t) : [...(w.tage ?? []), t]; setW({ tage: tage.length ? tage : [t] }); }}
-                      style={{ width: 34, height: 34, borderRadius: '50%', border: 'none', cursor: 'pointer', fontSize: TYP.bedien, fontWeight: 700, background: an ? LEUCHT.puls : 'rgba(255,255,255,.06)', color: an ? '#0b0b0c' : C.inkDim }}>{TAG_KURZ[t]}</button>
+                      style={{ width: 34, height: 34, borderRadius: '50%', border: 'none', cursor: 'pointer', fontSize: TYP.bedien, fontWeight: 700, background: an ? LEUCHT.puls : hauch(.06), color: an ? '#0b0b0c' : C.inkDim }}>{TAG_KURZ[t]}</button>
                   ); })}
                 </div>
               )}

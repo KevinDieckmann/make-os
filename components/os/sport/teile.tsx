@@ -1,6 +1,7 @@
 'use client';
 
 // ─── Sport — kleine Bausteine: Felder, Skala, Zahlen deutsch ────────────────
+import { hauch } from '@/lib/make-one/hauch';
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { FARBE as C, TYP, SCHRIFT, LEUCHT, TIEF } from '@/lib/make-one/design';
 import { feld, Pillen as UiPillen } from '../ui';
@@ -57,8 +58,8 @@ export function Skala({ wert, onWert, farbe, umgekehrt }: { wert: number | undef
     <div style={{ display: 'flex', gap: 6 }}>
       {[1, 2, 3, 4, 5].map(n => (
         <button key={n} type="button" onClick={() => onWert(n)} aria-label={`${n} von 5`} aria-pressed={wert === n} className="fassbar" style={{
-          width: 40, height: 40, borderRadius: 12, border: `1px solid ${wert != null && n <= wert ? TIEF.rand(f(wert)) : 'rgba(255,255,255,.08)'}`, cursor: 'pointer',
-          fontFamily: SCHRIFT.display, fontSize: TYP.bedien, fontWeight: 700, background: wert != null && n <= wert ? TIEF.flaeche(f(wert)) : 'rgba(255,255,255,.04)', color: wert != null && n <= wert ? f(wert) : C.inkLeise,
+          width: 40, height: 40, borderRadius: 12, border: `1px solid ${wert != null && n <= wert ? TIEF.rand(f(wert)) : hauch(.08)}`, cursor: 'pointer',
+          fontFamily: SCHRIFT.display, fontSize: TYP.bedien, fontWeight: 700, background: wert != null && n <= wert ? TIEF.flaeche(f(wert)) : hauch(.04), color: wert != null && n <= wert ? f(wert) : C.inkLeise,
         }}>{n}</button>
       ))}
     </div>
@@ -97,7 +98,7 @@ export function ZonenBalken({ zonen, hoehe = 8 }: { zonen: readonly number[]; ho
   if (!summe) return null;
   const text = zonen.map((m, i) => `Zone ${i} ${de(m, 0)} min`).join(', ');
   return (
-    <div role="img" aria-label={`Herzfrequenz-Zonen: ${text}`} style={{ display: 'flex', height: hoehe, borderRadius: hoehe / 2, overflow: 'hidden', background: 'rgba(255,255,255,.05)' }}>
+    <div role="img" aria-label={`Herzfrequenz-Zonen: ${text}`} style={{ display: 'flex', height: hoehe, borderRadius: hoehe / 2, overflow: 'hidden', background: hauch(.05) }}>
       {zonen.map((m, i) => (m > 0 ? <span key={i} style={{ flex: `${m} 1 0`, background: ZONE_FARBE[i], opacity: i === 0 ? 0.5 : 0.85 }} /> : null))}
     </div>
   );

@@ -9,6 +9,7 @@
 // „Überall einstellbar“: Kalender › Planen (Baustein Erholung), Routinen (Kategorie Erholung), Aufgaben (Marke Erholung), Heute-Widget,
 // Kapazität (zieht geplante Erholung ab), Zeit (Bereich Erholung).
 
+import { hauch } from '@/lib/make-one/hauch';
 import Link from 'next/link';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Leaf } from 'lucide-react';
@@ -114,7 +115,7 @@ function WocheKarte({ d }: { d: ErholungAntwort }) {
           const min = t.minuten + t.zeitMin;
           return (
             <div key={t.tag} title={`${WD[i]} ${tagKurz(t.tag)} · ${t.erholt ? `${min} min` : 'keine Erholung'}${t.geplantMin ? ` · ${t.geplantMin} min geplant` : ''}`} style={{ display: 'grid', gap: 4, justifyItems: 'center' }}>
-              <div style={{ width: '100%', height: Math.max(4, (min / max) * 52), borderRadius: 4, background: t.erholt ? ERHOLUNG_FARBE : 'rgba(255,255,255,.08)', opacity: t.erholt ? 0.9 : 1 }} />
+              <div style={{ width: '100%', height: Math.max(4, (min / max) * 52), borderRadius: 4, background: t.erholt ? ERHOLUNG_FARBE : hauch(.08), opacity: t.erholt ? 0.9 : 1 }} />
               <span style={{ fontSize: TYP.mikro, color: C.inkLeise, textTransform: 'uppercase', letterSpacing: '.04em' }}>{WD[i]}</span>
             </div>
           );
@@ -163,7 +164,7 @@ function ProgrammFormular({ start, speichern, abbrechen }: { start?: ErholungPro
       </Reihe>
       <div style={{ display: 'grid', gap: 6 }}>
         <span style={{ fontSize: TYP.bedien, fontWeight: 600, color: C.inkDim }}>Feste Tage (leer = flexibel, bis die Woche ihr Soll hat)</span>
-        <Reihe>{WD.map((w, i) => { const an = e.tage.includes(i + 1); return <button key={w} type="button" className="fassbar" aria-pressed={an} onClick={() => set('tage', an ? e.tage.filter(t => t !== i + 1) : [...e.tage, i + 1].sort())} style={{ minWidth: 44, minHeight: 44, borderRadius: 10, border: 'none', cursor: 'pointer', fontFamily: SCHRIFT.text, fontSize: TYP.bedien, fontWeight: 700, background: an ? `${ERHOLUNG_FARBE}26` : 'rgba(255,255,255,.05)', color: an ? ERHOLUNG_FARBE : C.inkDim }}>{w}</button>; })}</Reihe>
+        <Reihe>{WD.map((w, i) => { const an = e.tage.includes(i + 1); return <button key={w} type="button" className="fassbar" aria-pressed={an} onClick={() => set('tage', an ? e.tage.filter(t => t !== i + 1) : [...e.tage, i + 1].sort())} style={{ minWidth: 44, minHeight: 44, borderRadius: 10, border: 'none', cursor: 'pointer', fontFamily: SCHRIFT.text, fontSize: TYP.bedien, fontWeight: 700, background: an ? `${ERHOLUNG_FARBE}26` : hauch(.05), color: an ? ERHOLUNG_FARBE : C.inkDim }}>{w}</button>; })}</Reihe>
       </div>
       <div style={{ display: 'grid', gap: 6 }}>
         <span style={{ fontSize: TYP.bedien, fontWeight: 600, color: C.inkDim }}>Übungen</span>
@@ -274,7 +275,7 @@ function BehandlungKarte({ b, eigene, aendern, heute, termine, unterlagen }: { b
       {eigene && unterlagen.length > 0 && (
         <div style={{ display: 'grid', gap: 4 }}>
           <span style={{ fontSize: TYP.bedien, color: C.inkDim }}>Eigene Unterlagen dazu</span>
-          <Reihe>{unterlagen.map(u => { const an = b.unterlagen.includes(u.id); return <button key={u.id} type="button" className="fassbar" aria-pressed={an} onClick={() => { void aendern([{ op: 'behandlung', id: b.id, behandlung: { unterlagen: an ? b.unterlagen.filter(x => x !== u.id) : [...b.unterlagen, u.id] } }]); }} style={{ minHeight: 44, padding: '6px 12px', borderRadius: 10, border: 'none', cursor: 'pointer', fontFamily: SCHRIFT.text, fontSize: TYP.bedien, background: an ? `${ERHOLUNG_FARBE}26` : 'rgba(255,255,255,.05)', color: an ? ERHOLUNG_FARBE : C.inkDim }}>{u.name}</button>; })}</Reihe>
+          <Reihe>{unterlagen.map(u => { const an = b.unterlagen.includes(u.id); return <button key={u.id} type="button" className="fassbar" aria-pressed={an} onClick={() => { void aendern([{ op: 'behandlung', id: b.id, behandlung: { unterlagen: an ? b.unterlagen.filter(x => x !== u.id) : [...b.unterlagen, u.id] } }]); }} style={{ minHeight: 44, padding: '6px 12px', borderRadius: 10, border: 'none', cursor: 'pointer', fontFamily: SCHRIFT.text, fontSize: TYP.bedien, background: an ? `${ERHOLUNG_FARBE}26` : hauch(.05), color: an ? ERHOLUNG_FARBE : C.inkDim }}>{u.name}</button>; })}</Reihe>
         </div>
       )}
       {eigene && !bearbeiten && <Reihe><Knopf leise onClick={() => setBearbeiten(true)}>Bearbeiten</Knopf><Knopf leise onClick={async () => { if (await bestaetigen({ titel: `„${b.art}“ entfernen?`, ja: 'Entfernen', gefahr: true })) await aendern([{ op: 'weg', liste: 'behandlungen', id: b.id }]); }}>Entfernen</Knopf></Reihe>}

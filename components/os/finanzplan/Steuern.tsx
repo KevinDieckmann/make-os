@@ -8,6 +8,7 @@
 // den Plan über dieselben Operationen wie alles andere (Stand/409, Protokoll, Rückgängig) — die Blätter rechnen sofort neu.
 // Die Logik steht in lib/finanzen/steuern.ts; hier ist nur die Oberfläche. Steuern sind Näherungen — Hinweis, keine Steuerberatung.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useState, type ReactNode } from 'react';
 import { FARBE as C, TYP } from '@/lib/make-one/design';
 import { Karte, Ueberschrift } from '../ui';
@@ -29,7 +30,7 @@ import { Tabelle, TH, THr, TD, TDr, ZahlFeld, Auswahl, Schalter, KnopfKlein, Hin
 /** Eine Steuerzeile: Schalter · Name · Satz, darunter ein Satz zur Wirkung. */
 function ZeilenRahmen({ schalter, name, satz, hinweis, dim, fett }: { schalter?: ReactNode; name: string; satz: ReactNode; hinweis?: string; dim: boolean; fett?: boolean }) {
   return (
-    <div style={{ padding: '9px 0', borderBottom: '1px solid rgba(255,255,255,.06)', opacity: dim ? 0.5 : 1 }}>
+    <div style={{ padding: '9px 0', borderBottom: `1px solid ${hauch(.06)}`, opacity: dim ? 0.5 : 1 }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 12px', alignItems: 'center' }}>
         <span style={{ width: 44, flex: '0 0 auto' }}>{schalter}</span>
         <span style={{ flex: '1 1 200px', minWidth: 0, fontSize: TYP.bedien, fontWeight: fett ? 700 : 500 }}>{name}</span>

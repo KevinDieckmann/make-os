@@ -6,6 +6,7 @@
 // In der Zeile direkt Menge, Preis, Rabatt ändern; Enter springt ins nächste Feld,
 // Tab wie gewohnt; Text aufklappbar. „Text fehlt“ markiert Produkte ohne Leistungstext.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import type { AngebotBasis, AngebotPosition, Leistung } from '@/lib/crm/typen';
 import type { Gesellschaftskennung } from '@/lib/einheiten';
@@ -71,7 +72,7 @@ export function Katalog({ leistungen, gesellschaft, kleinunternehmer, onDazu, on
           const kachel = angebotKachel(p);
           const gewaehlt = kachel.optionen.filter(o => optionImAngebot(p.id, o.id, positionen).length).map(o => o.id);
           return (
-            <div key={p.id} style={{ display: 'grid', gap: 2, borderRadius: 12, border: `1px solid ${andere ? 'rgba(255,255,255,.08)' : `${LEUCHT.gut}55`}`, background: andere ? 'rgba(255,255,255,.03)' : `${LEUCHT.gut}12`, minWidth: 0 }}>
+            <div key={p.id} style={{ display: 'grid', gap: 2, borderRadius: 12, border: `1px solid ${andere ? hauch(.08) : `${LEUCHT.gut}55`}`, background: andere ? hauch(.03) : `${LEUCHT.gut}12`, minWidth: 0 }}>
               <button disabled={aus} onClick={() => dazu(p)} className="fassbar"
                 style={{ textAlign: 'left', cursor: aus ? 'default' : 'pointer', padding: '12px 13px', borderRadius: 12, border: 'none', background: 'transparent', color: C.ink, display: 'grid', gap: 4 }}>
                 <span style={{ fontSize: TYP.bedien, fontWeight: 700, lineHeight: 1.3 }}>+ {p.angebot?.titel?.trim() || p.name}</span>
@@ -106,7 +107,7 @@ export function PositionZeile({ p, nr, onAendern, onWeg, onHoch, kleinunternehme
   const [offen, setOffen] = useState(false);
   const basen: AngebotBasis[] = ['einmalig', 'monat', 'jahr'];
   return (
-    <div style={{ padding: '10px 0', borderBottom: '1px solid rgba(255,255,255,.06)', display: 'grid', gap: 6 }}>
+    <div style={{ padding: '10px 0', borderBottom: `1px solid ${hauch(.06)}`, display: 'grid', gap: 6 }}>
       <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
         <span style={{ width: 20, color: C.inkLeise, fontSize: TYP.bedien, textAlign: 'right' }}>{nr}</span>
         <input data-ang-feld value={p.titel} disabled={aus} aria-label="Titel der Position" onChange={e => onAendern({ titel: e.target.value })} onKeyDown={weiter} style={{ ...zelle, flex: '1 1 200px', minWidth: 160, fontWeight: 600 }} />

@@ -15,6 +15,7 @@
 // Blatt „Menü“); „Woche planen ↗“ führt von dort in Kalender › Planen. Diese Leiste trägt darum nur noch die Zeitnavigation des Tages — keine
 // doppelte Navigation. Fokus, Kompass und Wachstum gehören nicht zur Planung (Fokus-Seite oben rechts im Kopf, 10.10.).
 
+import { hauch } from '@/lib/make-one/hauch';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
@@ -38,7 +39,7 @@ export function tagLabel(tag: string, heute: string): string {
 }
 
 /** Die dunkle Pille, in der die Reiter sitzen — wie bei `Segmente`. */
-const pille = { display: 'inline-flex', gap: 2, background: 'rgba(255,255,255,.06)', borderRadius: 12, padding: 3, flexWrap: 'wrap' as const, alignItems: 'center' };
+const pille = { display: 'inline-flex', gap: 2, background: hauch(.06), borderRadius: 12, padding: 3, flexWrap: 'wrap' as const, alignItems: 'center' };
 
 /** Ein Reiter in der Pille: aktiv hell auf dunkel, sonst leise. */
 const reiter = (an: boolean) => ({

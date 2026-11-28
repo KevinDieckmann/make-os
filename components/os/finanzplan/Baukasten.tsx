@@ -11,6 +11,7 @@
 // Produkte kommen aus dem CRM-Katalog (nur lesen, /os/mandate?s=produkte);
 // ohne Produkt bleibt ein Baustein möglich — er heißt dann „ohne Produkt“.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { FARBE as C, SCHRIFT, TYP, MIKRO } from '@/lib/make-one/design';
@@ -225,7 +226,7 @@ export function Baukasten() {
                   {vorschlaege.produkte.map(p => (
                     <button key={p.id} type="button" title={p.fehlt.length ? `Für die Planung fehlt: ${p.fehlt.join(', ')} — auf der Produktseite ergänzen` : `${p.einheit}${p.laufzeit ? ` · ${p.laufzeit} Monate` : ''}`}
                       onClick={() => void bausteinDazu(bausteinAusProdukt(neueKennung('b'), p, { start: m0 }), `Umsatz aus Produkt ${p.name}`)}
-                      style={{ fontSize: TYP.bedien, fontWeight: 600, padding: '5px 10px', borderRadius: 999, cursor: 'pointer', fontFamily: SCHRIFT.text, border: `1px solid ${p.id === produktParam ? C.aktiv : p.fehlt.length ? `${LEUCHT.achtung}66` : 'rgba(255,255,255,.12)'}`, background: p.id === produktParam ? `${C.aktiv}1F` : 'transparent', color: p.fehlt.length ? LEUCHT.achtung : C.ink }}>
+                      style={{ fontSize: TYP.bedien, fontWeight: 600, padding: '5px 10px', borderRadius: 999, cursor: 'pointer', fontFamily: SCHRIFT.text, border: `1px solid ${p.id === produktParam ? C.aktiv : p.fehlt.length ? `${LEUCHT.achtung}66` : hauch(.12)}`, background: p.id === produktParam ? `${C.aktiv}1F` : 'transparent', color: p.fehlt.length ? LEUCHT.achtung : C.ink }}>
                       + {p.name} · {produktPreisText(p)}{p.status === 'entwurf' ? ' · Entwurf' : ''}
                     </button>
                   ))}
@@ -324,7 +325,7 @@ export function Baukasten() {
           <Karte i={2}>
             <Ueberschrift>Ziele und Töpfe in diesem Szenario</Ueberschrift>
             {g.aw.ziele.staende.length ? g.aw.ziele.staende.map(s => (
-              <div key={s.ziel.id} style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '6px 0', borderBottom: '1px solid rgba(255,255,255,.05)', fontSize: TYP.bedien }}>
+              <div key={s.ziel.id} style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '6px 0', borderBottom: `1px solid ${hauch(.05)}`, fontSize: TYP.bedien }}>
                 <span style={{ flex: 1 }}>{s.ziel.name}</span>
                 <span style={{ color: C.inkLeise, fontSize: TYP.bedien }}>{s.erreichtMonat ? monatLabel(d, s.erreichtMonat) : '—'}</span>
                 <StatusPille status={s.status === 'verfehlt' ? 'gekippt' : s.status} />
@@ -340,7 +341,7 @@ export function Baukasten() {
 
       <Karte i={4}>
         <Ueberschrift rechts={<span style={{ color: C.inkLeise, fontSize: TYP.bedien }}>Klick wählt ab oder an</span>}>Nebeneinander — bis zu drei Szenarien</Ueberschrift>
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>{vgPillen.map(p => <span key={p.id} style={{ fontSize: TYP.bedien, padding: '3px 9px', borderRadius: 999, border: `1px solid ${vgAn(p.id) ? C.aktiv : 'rgba(255,255,255,.08)'}`, color: vgAn(p.id) ? C.aktiv : C.inkLeise, cursor: 'pointer' }} onClick={() => vgWahl(p.id)}>{vgAn(p.id) ? '✓ ' : ''}{p.label}</span>)}</div>
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>{vgPillen.map(p => <span key={p.id} style={{ fontSize: TYP.bedien, padding: '3px 9px', borderRadius: 999, border: `1px solid ${vgAn(p.id) ? C.aktiv : hauch(.08)}`, color: vgAn(p.id) ? C.aktiv : C.inkLeise, cursor: 'pointer' }} onClick={() => vgWahl(p.id)}>{vgAn(p.id) ? '✓ ' : ''}{p.label}</span>)}</div>
         <VergleichTabelle spalten={vg} d={d} alsArbeitsplan={alsArbeitsplan} business={business} />
       </Karte>
 

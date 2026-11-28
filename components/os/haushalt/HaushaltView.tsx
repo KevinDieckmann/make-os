@@ -10,6 +10,7 @@
 // 08.10. (Aufräumen Etappe 2): keine eigene Reiterleiste mehr — die Übersicht ist Finanzen › Privat › Überblick, die übrigen
 // Reiter sind Ebene 2 unter „Konten & Buchungen“ (lib/finanzen/navigation.ts, Pillen in FinanzenView).
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useEffect, useMemo, useState } from 'react';
 import { FARBE as C, TYP, RAND } from '@/lib/make-one/design';
 import { katNamen } from '@/lib/finanzen/haushalt/einordnung';
@@ -67,7 +68,7 @@ export function HaushaltView({ ansicht, reiter }: { ansicht: 'uebersicht' | 'kon
           {pruefAnzahl > 0 && <Knopf leise farbe={LEUCHT.achtung} onClick={() => setPruefAuf(true)} titel="Private Einträge, die noch in den Business-Speichern stehen">Aufräumen ({pruefAnzahl})</Knopf>}
           <Knopf leise onClick={() => setStammAuf(true)} titel="Konten, Kategorien und Regeln anlegen, ändern, löschen">Konten &amp; Kategorien</Knopf>
           {h.altsystem && <Knopf leise onClick={() => setUmzugAuf(true)} titel="Probelauf und Übernahme aus dem Altsystem">{h.meta.umzug ? `Aus dem Altsystem (${datumDe(h.meta.umzug.zeit.slice(0, 10))})` : 'Aus dem Altsystem'}</Knopf>}
-          <a href="/api/haushalt/sicherung" className="ui-knopf fassbar" style={{ border: `1px solid ${RAND.stark}`, background: 'rgba(255,255,255,.05)', color: C.ink }} title="Alle Haushaltsdaten als JSON-Datei">Sicherung ↓</a>
+          <a href="/api/haushalt/sicherung" className="ui-knopf fassbar" style={{ border: `1px solid ${RAND.stark}`, background: hauch(.05), color: C.ink }} title="Alle Haushaltsdaten als JSON-Datei">Sicherung ↓</a>
           {!leer && <Knopf farbe={LEUCHT.geld} onClick={() => setImportAuf(true)}>Kontoauszug einlesen</Knopf>}
         </div>
       </div>}

@@ -7,6 +7,7 @@
 // Fassung, Zeit, wer erfasst hat, Unterschrift verschlüsselt). Widerruf: in der Liste der Einwilligungen — sperrt sofort alle Medien.
 // Hinweis, keine Rechtsberatung (Entwurf research/agenten/RECHT.md 6.4 — einmal anwaltlich gegenlesen).
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Knopf, Hinweis, MehrfachPillen, Feldzeile, Schalter, eingabe } from '../ui';
 import { Fenster } from '../Fenster';
@@ -79,7 +80,7 @@ export function EinwilligungFenster({ albumId, anlass, kontakte, onZu, onFertig 
         <Schalter erklaerung="medien.minderjaehrig" an={kind} onChange={setKind} karte beschreibung="Bei Kindern und Jugendlichen willigen die Sorgeberechtigten ein — ohne sie wird nie freigegeben.">Minderjährige Person</Schalter>
         {kind && <Feldzeile label="Name der sorgeberechtigten Person"><input value={sorge} onChange={e => setSorge(e.target.value)} maxLength={120} style={eingabe} /></Feldzeile>}
         {vorlage?.verantwortlicherFehlt && <Hinweis art="achtung">Verantwortlicher fehlt — erst unter Einstellungen › Datenschutz eintragen. Ohne ihn ist die Einwilligung nicht informiert.</Hinweis>}
-        {vorlage && <div style={{ fontSize: TYP.body, lineHeight: 1.55, color: C.ink, background: 'rgba(255,255,255,.05)', borderRadius: 14, padding: '12px 14px' }}>{vorlage.wortlaut}</div>}
+        {vorlage && <div style={{ fontSize: TYP.body, lineHeight: 1.55, color: C.ink, background: hauch(.05), borderRadius: 14, padding: '12px 14px' }}>{vorlage.wortlaut}</div>}
         <div>
           <div style={{ fontSize: TYP.bedien, color: C.inkDim, marginBottom: 6 }}>Unterschrift (mit dem Finger)</div>
           <canvas ref={leinwand} width={600} height={180} style={{ width: '100%', height: 150, borderRadius: 12, background: '#fff', touchAction: 'none', display: 'block' }} aria-label="Unterschriftsfeld" />

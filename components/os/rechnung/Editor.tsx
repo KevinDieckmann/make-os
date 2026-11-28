@@ -7,6 +7,7 @@
 // Pflichtangabe (§ 14 Abs. 4 UStG), steht sie als Liste mit Weg da, und „stellen“ bleibt aus — der Server prüft dasselbe (409).
 // Gestellte Rechnungen zeigt dieselbe Fläche nur lesend: PDF, Mail-Entwurf, Storno, Mahnung. Hinweis, keine Steuerberatung.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import type { Rechnung } from '@/lib/finanzen/finanzplan-bestand';
@@ -342,7 +343,7 @@ function Entwurf({ start, daten, onZu }: { start: RechnungMitFassung; daten: Rec
         </Hinweis>
       )}
 
-      <div style={{ position: 'sticky', bottom: 0, zIndex: 5, background: C.flaeche, borderTop: '1px solid rgba(255,255,255,.08)', padding: '12px 0 4px', display: 'flex', gap: 14, alignItems: 'center', flexWrap: 'wrap' }}>
+      <div style={{ position: 'sticky', bottom: 0, zIndex: 5, background: C.flaeche, borderTop: `1px solid ${hauch(.08)}`, padding: '12px 0 4px', display: 'flex', gap: 14, alignItems: 'center', flexWrap: 'wrap' }}>
         <span style={{ display: 'grid', gap: 1 }}>
           <span style={kopf}>Rechnungsbetrag</span>
           <span style={{ fontSize: 17, fontWeight: 700, fontVariantNumeric: 'tabular-nums', color: LEUCHT.gut }}>{euroCent(s.brutto)}{!ku && <span style={{ fontSize: TYP.bedien, color: C.inkLeise, fontWeight: 500 }}> · {euroCent(s.netto)} netto</span>}</span>
@@ -363,7 +364,7 @@ function Entwurf({ start, daten, onZu }: { start: RechnungMitFassung; daten: Rec
 function PositionZeile({ p, nr, ku, onAendern, onWeg }: { p: RechnungPosition; nr: number; ku: boolean; onAendern: (t: Partial<RechnungPosition>) => void; onWeg: () => void }) {
   const [offen, setOffen] = useState(!!p.text);
   return (
-    <div style={{ padding: '10px 0', borderBottom: '1px solid rgba(255,255,255,.06)', display: 'grid', gap: 6 }}>
+    <div style={{ padding: '10px 0', borderBottom: `1px solid ${hauch(.06)}`, display: 'grid', gap: 6 }}>
       <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
         <span style={{ width: 20, color: C.inkLeise, fontSize: TYP.bedien, textAlign: 'right' }}>{nr}</span>
         <input value={p.titel} aria-label="Leistung" placeholder="Leistung" onChange={e => onAendern({ titel: e.target.value })} style={{ ...zelle, flex: '1 1 200px', minWidth: 160, fontWeight: 600 }} />

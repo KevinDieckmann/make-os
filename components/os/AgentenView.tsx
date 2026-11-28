@@ -6,6 +6,7 @@
 // Karte mit den Agenten als Zeilen (Status, Autonomie als Chips), aufklappbar
 // für Autonomie, Modell, Status, Funktionen und Bauplan.
 
+import { hauch } from '@/lib/make-one/hauch';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useNachspeichern } from '@/lib/make-one/nachspeichern';
@@ -31,7 +32,7 @@ const her = (iso: string) => { const min = Math.floor((Date.now() - Date.parse(i
 
 function Wahl({ an, farbe, onClick, children }: { an: boolean; farbe: string; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button onClick={onClick} className="fassbar" style={{ fontFamily: SCHRIFT.text, fontSize: TYP.bedien, fontWeight: 600, padding: '6px 11px', borderRadius: 9, cursor: 'pointer', border: 'none', background: an ? `${farbe}22` : 'rgba(255,255,255,.05)', color: an ? farbe : C.inkDim, transition: 'background .15s ease, color .15s ease' }}>{children}</button>
+    <button onClick={onClick} className="fassbar" style={{ fontFamily: SCHRIFT.text, fontSize: TYP.bedien, fontWeight: 600, padding: '6px 11px', borderRadius: 9, cursor: 'pointer', border: 'none', background: an ? `${farbe}22` : hauch(.05), color: an ? farbe : C.inkDim, transition: 'background .15s ease, color .15s ease' }}>{children}</button>
   );
 }
 
@@ -100,7 +101,7 @@ export function AgentenView() {
                           {a.funktionen.filter(f => betreiber || !BETREIBER_WISSEN.test(f)).map(f => <div key={f} style={{ display: 'flex', gap: 8, fontSize: TYP.bedien, color: C.inkDim, lineHeight: 1.5 }}><span style={{ color: d.color }}>›</span>{f}</div>)}
                         </div>
                         {betreiber && (
-                          <div style={{ background: 'rgba(255,255,255,.04)', borderRadius: 12, padding: '10px 14px' }}>
+                          <div style={{ background: hauch(.04), borderRadius: 12, padding: '10px 14px' }}>
                             <div style={{ fontSize: 11.5, color: LEUCHT.agenten, letterSpacing: '.06em', textTransform: 'uppercase' }}>So würde ich ihn bauen</div>
                             <div style={{ fontSize: TYP.bedien, color: C.inkDim, lineHeight: 1.5, marginTop: 5 }}>{a.bauplan}</div>
                           </div>
@@ -157,7 +158,7 @@ export function AgentenView() {
       <Karte i={3 + DEPARTMENTS.length}>
         <Ueberschrift>So skalierst du auf 100 bis 150</Ueberschrift>
         {ARCHITEKTUR.map((zeile, i) => (
-          <div key={i} style={{ display: 'flex', gap: 12, padding: '8px 0', borderTop: i ? '1px solid rgba(255,255,255,.06)' : 0, fontSize: TYP.bedien, color: C.inkDim, lineHeight: 1.5 }}>
+          <div key={i} style={{ display: 'flex', gap: 12, padding: '8px 0', borderTop: i ? `1px solid ${hauch(.06)}` : 0, fontSize: TYP.bedien, color: C.inkDim, lineHeight: 1.5 }}>
             <span style={{ fontFamily: SCHRIFT.display, fontWeight: 700, color: LEUCHT.agenten, flex: '0 0 auto' }}>{i + 1}</span>{zeile}
           </div>
         ))}

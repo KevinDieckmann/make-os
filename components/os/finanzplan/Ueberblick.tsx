@@ -6,6 +6,7 @@
 // Wochen-Check ist der Montagabend-Rhythmus: fünf Punkte abhaken, Notiz,
 // beide bestätigen.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { RUNWAY_PLAN_NAME, RUNWAY_PLAN_ERKLAERUNG } from '@/lib/finanzen/runway';
 import { useState } from 'react';
 import { FARBE as C, SCHRIFT, TYP, MIKRO } from '@/lib/make-one/design';
@@ -77,7 +78,7 @@ function LageKopf() {
       <Karte i={0} ton={C.aktiv}>
         <Ueberschrift rechts={<Knopf onClick={() => geh('planen')}>Planungsrunde öffnen ›</Knopf>}>Was jetzt zu entscheiden ist</Ueberschrift>
         {punkte.length ? punkte.map(p => (
-          <div key={p.id} style={{ display: 'flex', gap: 12, alignItems: 'flex-start', padding: '8px 0', borderBottom: '1px solid rgba(255,255,255,.05)', fontSize: TYP.bedien, lineHeight: 1.45 }}>
+          <div key={p.id} style={{ display: 'flex', gap: 12, alignItems: 'flex-start', padding: '8px 0', borderBottom: `1px solid ${hauch(.05)}`, fontSize: TYP.bedien, lineHeight: 1.45 }}>
             <span className={p.stufe === 'kritisch' ? 'zeit-puls' : undefined} style={{ width: 9, height: 9, borderRadius: '50%', background: stufeFarbe[p.stufe], flex: '0 0 auto', marginTop: 5, boxShadow: `0 0 8px ${stufeFarbe[p.stufe]}55` }} />
             <span style={{ flex: 1 }}>{p.text}{p.hinweis && <div style={{ fontSize: TYP.bedien, color: C.inkLeise, marginTop: 2 }}>{p.hinweis}</div>}</span>
             <KnopfKlein onClick={() => geh(p.ziel.u, p.ziel.params)}>Öffnen ›</KnopfKlein>
@@ -89,7 +90,7 @@ function LageKopf() {
         <Karte i={1}>
           <Ueberschrift rechts={<span style={{ color: C.inkLeise, fontSize: TYP.bedien }}>{offenPunkte.length} Punkt{offenPunkte.length === 1 ? '' : 'e'}</span>}>Noch offen in der Planung</Ueberschrift>
           {offenPunkte.map(p => (
-            <div key={p.id} style={{ display: 'flex', gap: 12, alignItems: 'flex-start', padding: '8px 0', borderBottom: '1px solid rgba(255,255,255,.05)', fontSize: TYP.bedien, lineHeight: 1.45 }}>
+            <div key={p.id} style={{ display: 'flex', gap: 12, alignItems: 'flex-start', padding: '8px 0', borderBottom: `1px solid ${hauch(.05)}`, fontSize: TYP.bedien, lineHeight: 1.45 }}>
               <span style={{ width: 9, height: 9, borderRadius: '50%', background: 'transparent', border: `2px solid ${C.inkLeise}`, flex: '0 0 auto', marginTop: 5 }} />
               <span style={{ flex: 1 }}>{p.text}{p.hinweis && <div style={{ fontSize: TYP.bedien, color: C.inkLeise, marginTop: 2 }}>{p.hinweis}</div>}</span>
               <KnopfKlein onClick={() => geh(p.ziel.u, p.ziel.params)}>Ausfüllen ›</KnopfKlein>
@@ -136,7 +137,7 @@ export function Lage() {
   const [neu, setNeu] = useState({ text: '', wer: person || 'beide', bis: '' });
   const letzterCheck = d.check.eintraege[d.check.eintraege.length - 1];
 
-  const zeile = (l: string, wert: React.ReactNode) => <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, padding: '6px 0', borderBottom: '1px solid rgba(255,255,255,.05)', fontSize: TYP.bedien }}><span style={{ color: C.inkDim }}>{l}</span><span>{wert}</span></div>;
+  const zeile = (l: string, wert: React.ReactNode) => <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, padding: '6px 0', borderBottom: `1px solid ${hauch(.05)}`, fontSize: TYP.bedien }}><span style={{ color: C.inkDim }}>{l}</span><span>{wert}</span></div>;
 
   return (
     <>
@@ -196,7 +197,7 @@ export function Lage() {
           <Karte i={3}>
             <Ueberschrift>Nächste 14 Tage</Ueberschrift>
             {termine.length ? termine.map((t, i) => (
-              <div key={i} style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '6px 0', borderBottom: '1px solid rgba(255,255,255,.05)', fontSize: TYP.bedien }}>
+              <div key={i} style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '6px 0', borderBottom: `1px solid ${hauch(.05)}`, fontSize: TYP.bedien }}>
                 <span style={{ color: C.inkLeise, width: 44, fontVariantNumeric: 'tabular-nums' }}>{tagKurz(t.datum)}</span>
                 <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.text}</span>
                 <Etikett einheit={t.einheit} />
@@ -276,7 +277,7 @@ export function LageBusiness() {
       <Karte i={0} ton={C.aktiv}>
         <Ueberschrift rechts={<Knopf onClick={() => geh('planen')}>Planungsrunde öffnen ›</Knopf>}>Was jetzt zu entscheiden ist</Ueberschrift>
         {punkte.length ? punkte.map(p => (
-          <div key={p.id} style={{ display: 'flex', gap: 12, alignItems: 'flex-start', padding: '8px 0', borderBottom: '1px solid rgba(255,255,255,.05)', fontSize: TYP.bedien, lineHeight: 1.45 }}>
+          <div key={p.id} style={{ display: 'flex', gap: 12, alignItems: 'flex-start', padding: '8px 0', borderBottom: `1px solid ${hauch(.05)}`, fontSize: TYP.bedien, lineHeight: 1.45 }}>
             <span className={p.stufe === 'kritisch' ? 'zeit-puls' : undefined} style={{ width: 9, height: 9, borderRadius: '50%', background: stufeFarbe[p.stufe], flex: '0 0 auto', marginTop: 5 }} />
             <span style={{ flex: 1 }}>{p.text}{p.hinweis && <div style={{ fontSize: TYP.bedien, color: C.inkLeise, marginTop: 2 }}>{p.hinweis}</div>}</span>
             <KnopfKlein onClick={() => geh(p.ziel.u, p.ziel.params)}>Öffnen ›</KnopfKlein>
@@ -288,7 +289,7 @@ export function LageBusiness() {
         <Karte i={1}>
           <Ueberschrift>Noch offen in der Planung</Ueberschrift>
           {offenPunkte.map(p => (
-            <div key={p.id} style={{ display: 'flex', gap: 12, alignItems: 'flex-start', padding: '8px 0', borderBottom: '1px solid rgba(255,255,255,.05)', fontSize: TYP.bedien, lineHeight: 1.45 }}>
+            <div key={p.id} style={{ display: 'flex', gap: 12, alignItems: 'flex-start', padding: '8px 0', borderBottom: `1px solid ${hauch(.05)}`, fontSize: TYP.bedien, lineHeight: 1.45 }}>
               <span style={{ width: 9, height: 9, borderRadius: '50%', border: `2px solid ${C.inkLeise}`, flex: '0 0 auto', marginTop: 5 }} />
               <span style={{ flex: 1 }}>{p.text}</span>
               <KnopfKlein onClick={() => geh(p.ziel.u, p.ziel.params)}>Ausfüllen ›</KnopfKlein>
@@ -310,7 +311,7 @@ export function LageBusiness() {
           <Karte i={3}>
             <Ueberschrift>Nächste 14 Tage</Ueberschrift>
             {termine.length ? termine.map((t, i) => (
-              <div key={i} style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '6px 0', borderBottom: '1px solid rgba(255,255,255,.05)', fontSize: TYP.bedien }}>
+              <div key={i} style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '6px 0', borderBottom: `1px solid ${hauch(.05)}`, fontSize: TYP.bedien }}>
                 <span style={{ color: C.inkLeise, width: 44, fontVariantNumeric: 'tabular-nums' }}>{tagKurz(t.datum)}</span>
                 <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.text}</span>
                 <Etikett einheit={t.einheit} />
@@ -385,7 +386,7 @@ export function Check() {
         <Karte i={0}>
           <Ueberschrift>Finanz-Check {datumLang(heute)} — 20 Minuten, zu zweit</Ueberschrift>
           {d.check.punkte.map((p, i) => (
-            <div key={i} style={{ display: 'flex', gap: 12, alignItems: 'center', padding: '8px 0', borderBottom: '1px solid rgba(255,255,255,.05)' }}>
+            <div key={i} style={{ display: 'flex', gap: 12, alignItems: 'center', padding: '8px 0', borderBottom: `1px solid ${hauch(.05)}` }}>
               <Haken an={e.erledigt.includes(i)} onChange={() => void setzeEintrag({ erledigt: e.erledigt.includes(i) ? e.erledigt.filter(x => x !== i) : [...e.erledigt, i] }, `Check: ${p}`)} />
               <span style={{ flex: 1, fontSize: TYP.bedien }}>{p}</span>
               <span style={{ fontSize: TYP.bedien, color: C.inkLeise, textAlign: 'right' }}>{fakten[i] ?? ''}</span>
@@ -407,7 +408,7 @@ export function Check() {
         <Karte i={1}>
           <Ueberschrift>Frühere Checks</Ueberschrift>
           {d.check.eintraege.length ? d.check.eintraege.slice().reverse().map(x => (
-            <div key={x.datum} style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '7px 0', borderBottom: '1px solid rgba(255,255,255,.05)', fontSize: TYP.bedien }}>
+            <div key={x.datum} style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '7px 0', borderBottom: `1px solid ${hauch(.05)}`, fontSize: TYP.bedien }}>
               <span style={{ color: C.inkLeise, fontVariantNumeric: 'tabular-nums' }}>{datumLang(x.datum)}</span>
               <span style={{ flex: 1, color: C.inkDim, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{x.notiz || '—'}</span>
               <span style={{ color: C.inkLeise }}>{x.erledigt.length}/{d.check.punkte.length}</span>

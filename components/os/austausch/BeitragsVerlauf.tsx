@@ -5,6 +5,7 @@
 // eigene Beiträge weich entfernen („entfernt“ bleibt sichtbar). Optional (Meilenstein): Antworten, eigene bearbeiten,
 // ZOE-Beiträge gekennzeichnet. Namen kommen aus dem Team (nie im Code). Gespeichert wird beim Aufrufer.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useRef, useState, type CSSProperties } from 'react';
 import { FARBE as C, SCHRIFT, TYP, LEUCHT } from '@/lib/make-one/design';
 import { Knopf, feld } from '../ui';
@@ -67,7 +68,7 @@ export function BeitragsVerlauf({ liste, ich, personen, titel = 'Kommentare', pl
         const bezug = k.antwortAuf ? nachId.get(k.antwortAuf) : undefined;
         const eigen = k.von === ich && !k.entfernt;
         return (
-          <div key={k.id} id={`beitrag-${k.id}`} style={{ padding: '8px 0', borderBottom: '1px solid rgba(255,255,255,.05)', ...(k.zoe ? { borderLeft: `2px solid ${LEUCHT.agenten}`, paddingLeft: 10 } : {}) }}>
+          <div key={k.id} id={`beitrag-${k.id}`} style={{ padding: '8px 0', borderBottom: `1px solid ${hauch(.05)}`, ...(k.zoe ? { borderLeft: `2px solid ${LEUCHT.agenten}`, paddingLeft: 10 } : {}) }}>
             <div style={{ display: 'flex', gap: 8, alignItems: 'baseline', flexWrap: 'wrap', fontSize: TYP.bedien, color: C.inkLeise }}>
               {k.zoe ? <b style={{ color: LEUCHT.agenten, fontWeight: 700 }}>ZOE</b> : <b style={{ color: C.inkDim, fontWeight: 600 }}>{name(k.von)}</b>}
               {k.zoe && <span>für {name(k.von)} · Vorschlag, nichts ist angelegt</span>}
@@ -80,7 +81,7 @@ export function BeitragsVerlauf({ liste, ich, personen, titel = 'Kommentare', pl
               </span>
             </div>
             {bezug && (
-              <div style={{ fontSize: TYP.bedien, color: C.inkDim, borderLeft: '2px solid rgba(255,255,255,.12)', paddingLeft: 8, margin: '4px 0 2px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              <div style={{ fontSize: TYP.bedien, color: C.inkDim, borderLeft: `2px solid ${hauch(.12)}`, paddingLeft: 8, margin: '4px 0 2px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 ↳ {bezug.zoe ? 'ZOE' : name(bezug.von)}: {bezug.entfernt ? '(entfernt)' : bezug.text}
               </div>
             )}

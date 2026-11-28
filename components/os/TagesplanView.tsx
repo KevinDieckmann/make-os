@@ -1,4 +1,5 @@
 'use client';
+import { hauch } from '@/lib/make-one/hauch';
 import { useSpace } from '@/hooks/useSpace';
 import { spaceVonAufgabe } from '@/lib/make-one/space-regeln';
 
@@ -351,9 +352,9 @@ export function TagesplanView({ tag }: { tag?: string } = {}) {
             </div>
             {/* Tagesspalte */}
             <div onDragOver={e => e.preventDefault()} onDrop={dropAufKalender}
-              style={{ position: 'relative', height: H, flex: 1, minWidth: 0, background: 'rgba(255,255,255,.03)', borderRadius: 12, overflow: 'hidden' }}>
+              style={{ position: 'relative', height: H, flex: 1, minWidth: 0, background: hauch(.03), borderRadius: 12, overflow: 'hidden' }}>
               {stunden.map(h => (
-                <div key={h} style={{ position: 'absolute', top: (h * 60 - START) * PX, left: 0, right: 0, borderTop: '1px solid rgba(255,255,255,.05)' }} />
+                <div key={h} style={{ position: 'absolute', top: (h * 60 - START) * PX, left: 0, right: 0, borderTop: `1px solid ${hauch(.05)}` }} />
               ))}
               {/* Jetzt-Linie */}
               {istHeute && jetztMin !== null && jetztMin >= START && jetztMin <= ENDE && (
@@ -363,7 +364,7 @@ export function TagesplanView({ tag }: { tag?: string } = {}) {
               )}
               {/* Feste Termine — unverrückbar */}
               {fix.map((f, i) => (
-                <div key={`fix${i}`} style={{ position: 'absolute', top: (f.startMin - START) * PX, height: Math.max(16, f.dauerMin * PX - 2), left: 4, right: 4, background: 'rgba(255,255,255,.08)', borderLeft: `3px solid ${C.inkLeise}`, borderRadius: 8, padding: '2px 8px', fontSize: 11, color: C.inkDim, overflow: 'hidden', zIndex: 1 }}>
+                <div key={`fix${i}`} style={{ position: 'absolute', top: (f.startMin - START) * PX, height: Math.max(16, f.dauerMin * PX - 2), left: 4, right: 4, background: hauch(.08), borderLeft: `3px solid ${C.inkLeise}`, borderRadius: 8, padding: '2px 8px', fontSize: 11, color: C.inkDim, overflow: 'hidden', zIndex: 1 }}>
                   🔒 {mm(f.startMin)} {f.titel}
                 </div>
               ))}

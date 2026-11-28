@@ -16,6 +16,7 @@
 // links (Überblick · Spaces · Zeitstrahl · Automationen & Head · Archiv & Papierkorb) — keine doppelte Navigation. Die Seite legt ihre Spaces als Liste
 // `aufgaben-spaces` ab (Kennung, Name, Bereich, Archiv, offen; components/os/werkzeug/listen.ts). Projekt › Liste › Aufgabe bleiben als Brotkrumen in der Seite.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { FARBE as C, TYP, SCHRIFT } from '@/lib/make-one/design';
@@ -257,7 +258,7 @@ export function AufgabenRaum() {
             <Karte i={1} style={{ marginTop: 8 }}>
               {treffer.map(t => (
                 <button key={t.id} id={`oeffnen-${t.id}`} onClick={() => gehe({ ansicht: 'space', s: t.spaceId, a: t.id })} className="fassbar"
-                  style={{ display: 'flex', width: '100%', gap: 10, alignItems: 'baseline', textAlign: 'left', background: 'none', border: 'none', borderBottom: '1px solid rgba(255,255,255,.05)', padding: '9px 2px', minHeight: 44, cursor: 'pointer', fontFamily: SCHRIFT.text, fontSize: TYP.bedien, color: t.status === 'done' || t.status === 'cancelled' ? C.inkLeise : C.ink }}>
+                  style={{ display: 'flex', width: '100%', gap: 10, alignItems: 'baseline', textAlign: 'left', background: 'none', border: 'none', borderBottom: `1px solid ${hauch(.05)}`, padding: '9px 2px', minHeight: 44, cursor: 'pointer', fontFamily: SCHRIFT.text, fontSize: TYP.bedien, color: t.status === 'done' || t.status === 'cancelled' ? C.inkLeise : C.ink }}>
                   <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textDecoration: t.status === 'done' || t.status === 'cancelled' ? 'line-through' : 'none' }}>{t.title}</span>
                   {t.parentId && <span title="Teil von" style={{ fontSize: TYP.bedien, color: C.inkLeise, minWidth: 0, maxWidth: '40%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>in {kette(t, nachIdKarte(state.tasks)).map(x => x.title).join(' › ')}</span>}
                   <span style={{ fontSize: TYP.bedien, color: C.inkLeise, whiteSpace: 'nowrap' }}>{spaces.find(x => x.id === t.spaceId)?.label ?? ''}</span>

@@ -4,6 +4,7 @@
 // Was muss die Selbstständigkeit mindestens bringen, damit euer Leben bezahlt
 // ist? Jede Zahl mit Quelle, jede Annahme als Annahme markiert.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { WEG } from '@/lib/wege';
@@ -17,9 +18,9 @@ import { useBetreiber } from '../useInhaber';
 
 function Stufe({ n, titel, wert, quelle, farbe, stark, href }: { n: string; titel: string; wert: string; quelle: string; farbe?: string; stark?: boolean; href?: string }) {
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '28px 1fr auto', gap: 12, alignItems: 'baseline', padding: '10px 2px', borderBottom: '1px solid rgba(255,255,255,.06)' }}>
+    <div style={{ display: 'grid', gridTemplateColumns: '28px 1fr auto', gap: 12, alignItems: 'baseline', padding: '10px 2px', borderBottom: `1px solid ${hauch(.06)}` }}>
       <span style={{ color: C.inkLeise, fontSize: 13, textAlign: 'center' }}>{n}</span>
-      <div><div style={{ fontSize: TYP.body, fontWeight: stark ? 700 : 500 }}>{href ? <Link href={href} style={{ color: 'inherit', textDecoration: 'none', borderBottom: '1px dotted rgba(255,255,255,.3)' }}>{titel} ›</Link> : titel}</div><div style={{ fontSize: TYP.bedien, color: C.inkLeise }}>{quelle}</div></div>
+      <div><div style={{ fontSize: TYP.body, fontWeight: stark ? 700 : 500 }}>{href ? <Link href={href} style={{ color: 'inherit', textDecoration: 'none', borderBottom: `1px dotted ${hauch(.3)}` }}>{titel} ›</Link> : titel}</div><div style={{ fontSize: TYP.bedien, color: C.inkLeise }}>{quelle}</div></div>
       <span style={{ fontVariantNumeric: 'tabular-nums', fontWeight: 700, fontSize: stark ? 20 : 15, color: farbe ?? C.ink, whiteSpace: 'nowrap' }}>{wert}</span>
     </div>
   );

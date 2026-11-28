@@ -8,6 +8,7 @@
 // /api/planung/einheiten an). Seit 27.09. spät baut EinheitWahl auf dem einen
 // Auswahl-Bauteil auf (components/os/crm/Wahl.tsx mit `onNeu`).
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
 import { EINHEITEN_STANDARD, EINHEIT_MIN, EINHEIT_MAX } from '@/lib/planung/einheiten';
@@ -111,7 +112,7 @@ export function EinheitFilterPillen({ optionen, wert, setzen }: { optionen: read
         return (
           <button key={o.id} onClick={() => setzen(o.id)} aria-pressed={an} className="fassbar" style={{
             fontFamily: SCHRIFT.text, fontSize: TYP.bedien, fontWeight: 600, padding: '5px 11px', borderRadius: 999, cursor: 'pointer',
-            border: `1px solid ${an ? farbe : 'rgba(255,255,255,.1)'}`, background: an ? `${farbe}22` : 'transparent', color: an ? farbe : C.inkDim,
+            border: `1px solid ${an ? farbe : hauch(.1)}`, background: an ? `${farbe}22` : 'transparent', color: an ? farbe : C.inkDim,
           }}>{o.label}{o.anzahl ? <span style={{ opacity: 0.6, marginLeft: 5, fontVariantNumeric: 'tabular-nums' }}>{o.anzahl}</span> : null}</button>
         );
       })}

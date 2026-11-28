@@ -11,6 +11,7 @@
 // 08.10. (Aufräumen Etappe 2): keine eigene Seite mehr — Altbestand unter Finanzen › Privat › Planung › Selbstständigkeit
 // (/os/finanzen/grundlage leitet weiter). Der Rahmen (Überschrift, Stand) kommt von dort.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
 import type { Grundlage, Kennzahlen, MonatsZeile, Position } from '@/lib/make-one/grundlage';
@@ -133,7 +134,7 @@ export function GrundlageView() {
         <Ueberschrift farbe={LEUCHT.puls} rechts="netto">Monat für Monat</Ueberschrift>
         <div style={{ display: 'grid', gap: 12 }}>
           {monate.map(m => (
-            <div key={m.monat} style={{ display: 'grid', gap: 5, paddingTop: 8, borderTop: '1px solid rgba(255,255,255,.06)' }}>
+            <div key={m.monat} style={{ display: 'grid', gap: 5, paddingTop: 8, borderTop: `1px solid ${hauch(.06)}` }}>
               <Anteil links={`${MONAT_KURZ(m.monat)} ${m.monat.slice(2, 4)}`} anteil={m.umsatzNetto / maxMonat} farbe={LEUCHT.gut} rechts={eurC(m.umsatzNetto)} />
               <Anteil links="" anteil={m.kostenNetto / maxMonat} farbe={LEUCHT.achtung} rechts={`−${eurC(m.kostenNetto)}`} />
               <div style={{ fontSize: TYP.bedien, color: C.inkLeise }}>Ergebnis {eurC(m.ergebnis)} · Entnahme {eurC(m.entnahmen)}</div>

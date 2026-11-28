@@ -8,6 +8,7 @@
 // Die Termine eines ganzen Jahres kommen VERDICHTET (GET /api/kalender/jahr: je Tag Zähler je Kalender + ganztägige
 // Einträge) — die 120-Tage-Grenze von /api/kalender bleibt. Gefiltert wird mit derselben Sicht wie überall (`kalenderAn`).
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useEffect, useMemo, useState } from 'react';
 import { FARBE as C, SCHRIFT } from '@/lib/make-one/design';
 import { monatsblatt } from '@/lib/kalender/layout';
@@ -75,7 +76,7 @@ export function Jahr({ jahr, heute, daten, quellen, kalenderAn, farbe, onTag }: 
         // Nur so viele Wochen wie nötig (5 oder 6) — die sechste nur, wenn der Monat hineinreicht.
         const wochen = blatt.slice(35).some(t => Number(t.slice(5, 7)) === i + 1) ? 6 : 5;
         return (
-          <section key={name} aria-label={`${name} ${jahr}`} style={{ border: '1px solid rgba(255,255,255,.07)', borderRadius: 12, padding: '10px 10px 8px', background: 'rgba(255,255,255,.015)' }}>
+          <section key={name} aria-label={`${name} ${jahr}`} style={{ border: `1px solid ${hauch(.07)}`, borderRadius: 12, padding: '10px 10px 8px', background: hauch(.015) }}>
             <div style={{ fontFamily: SCHRIFT.display, fontWeight: 700, fontSize: 13.5, marginBottom: 6 }}>{name}</div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 1, textAlign: 'center' }}>
               {['M', 'D', 'M', 'D', 'F', 'S', 'S'].map((w, k) => <span key={k} style={{ fontSize: 12, color: C.inkLeise }}>{w}</span>)}

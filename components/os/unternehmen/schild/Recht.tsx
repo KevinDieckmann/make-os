@@ -7,6 +7,7 @@
 // über die vorhandene Ablage. Vorschläge des Heads (Aufgaben, Risiken, Fristen, Checklisten) liegen im Freigabe-Stapel. Rechnen nur auf dem Server
 // (lib/recht). Hinweis überall: keine Rechtsberatung.
 
+import { hauch } from '@/lib/make-one/hauch';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { Scale } from 'lucide-react';
@@ -153,7 +154,7 @@ export function RechtStapelDetail({ v }: { v: { werkzeug: string; eingabe: Recor
   if (!text) return null;
   return (
     <div style={{ marginTop: 10, display: 'grid', gap: 6 }}>
-      <div style={{ whiteSpace: 'pre-wrap', fontSize: TYP.bedien, lineHeight: 1.5, color: C.ink, background: 'rgba(255,255,255,.03)', border: '1px solid rgba(255,255,255,.06)', borderRadius: 10, padding: '10px 12px', maxHeight: 320, overflowY: 'auto' }}>{text}</div>
+      <div style={{ whiteSpace: 'pre-wrap', fontSize: TYP.bedien, lineHeight: 1.5, color: C.ink, background: hauch(.03), border: `1px solid ${hauch(.06)}`, borderRadius: 10, padding: '10px 12px', maxHeight: 320, overflowY: 'auto' }}>{text}</div>
       <span style={klein}>{RECHT_HINWEIS}</span>
     </div>
   );

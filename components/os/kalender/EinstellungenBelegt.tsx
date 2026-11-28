@@ -8,6 +8,7 @@
 //   · „Frei, aber nicht gesetzlich“ (24.12., 31.12. …): diese Tage sperren Buchungsseite und freie-Zeit-Suche wie ein
 //     Feiertag (lib/kalender/freie-tage.ts). Hinzufügen (TT.MM. + Name) und Entfernen.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useState } from 'react';
 import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
 import { Erklaert, Knopf, feld, LEUCHT, SymbolKnopf } from '../ui';
@@ -53,7 +54,7 @@ export function EinstellungenBelegt({ kalender, einst, setzen }: { kalender: rea
         <Erklaert erklaerung="kalender.freieTage" name="Frei, aber nicht gesetzlich"><span style={klein}>Frei, aber nicht gesetzlich (keine Buchungen, keine Vorschläge)</span></Erklaert>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
           {freie.map(f => (
-            <span key={f.tag} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: TYP.bedien, padding: '3px 4px 3px 9px', borderRadius: 999, background: 'rgba(255,255,255,.05)', color: C.ink, fontFamily: SCHRIFT.text }}>
+            <span key={f.tag} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: TYP.bedien, padding: '3px 4px 3px 9px', borderRadius: 999, background: hauch(.05), color: C.ink, fontFamily: SCHRIFT.text }}>
               {f.tag.slice(3, 5)}.{f.tag.slice(0, 2)}. {f.name}
               <SymbolKnopf ariaLabel={`${f.name} entfernen`} onClick={() => setzen({ freieTage: freie.filter(x => x.tag !== f.tag) })} gefahr>✕</SymbolKnopf>
             </span>

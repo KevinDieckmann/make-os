@@ -7,6 +7,7 @@
 // Kennzahlfarben, Ringe mit Glow, Zahlen, die hochzählen, Trendbalken, und
 // alles erscheint gestaffelt. Wer eine Seite baut, nimmt das hier.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useEffect, useId, useRef, useState, type ReactNode, type CSSProperties } from 'react';
 import Link from 'next/link';
 import { klickSperren, type KlickSperre } from '@/lib/make-one/klick-sperre';
@@ -21,7 +22,7 @@ export { LEUCHT };
  * Wachstums-Kopf nimmt dieselbe Breite, damit beide Kanten übereinander stehen.
  */
 export const SEITE_BREIT = 1440;
-const HAAR = 'rgba(255,255,255,.06)';
+const HAAR = hauch(.06);
 
 export function Seite({ titel, unter, rechts, children, breit = SEITE_BREIT }: { titel: ReactNode; unter?: ReactNode; rechts?: ReactNode; children: ReactNode; breit?: number }) {
   return (
@@ -41,7 +42,7 @@ export function Seite({ titel, unter, rechts, children, breit = SEITE_BREIT }: {
 /** Eine Karte — dunkle Fläche mit Tiefe. `i` staffelt das Erscheinen, `akzent` legt einen farbigen Hauch an den Rand. */
 export function Karte({ children, i = 0, akzent, style, id }: { children: ReactNode; i?: number; akzent?: string; style?: CSSProperties; id?: string }) {
   return (
-    <section id={id} className="karte os-auf" style={{ ['--i' as string]: i, ...(akzent ? { boxShadow: `inset 0 1px 0 rgba(255,255,255,.06), 0 12px 32px rgba(0,0,0,.35), inset 0 0 0 1px ${akzent}1F, 0 0 44px -18px ${akzent}40` } : {}), ...style }}>
+    <section id={id} className="karte os-auf" style={{ ['--i' as string]: i, ...(akzent ? { boxShadow: `inset 0 1px 0 ${hauch(.06)}, 0 12px 32px rgba(0,0,0,.35), inset 0 0 0 1px ${akzent}1F, 0 0 44px -18px ${akzent}40` } : {}), ...style }}>
       {children}
     </section>
   );
@@ -93,7 +94,7 @@ export function Zeile({ links, titel, unter, rechts, onClick, aktiv, umbrechen }
   return (
     <div onClick={onClick} className={`zeile${onClick ? ' zeile-klick fassbar' : ''}`} style={{
       display: 'flex', alignItems: 'center', gap: 14, padding: onClick ? '11px 6px' : '11px 2px', margin: onClick ? '0 -6px' : 0, borderBottom: `1px solid ${HAAR}`, minHeight: 50,
-      cursor: onClick ? 'pointer' : 'default', background: aktiv ? 'rgba(255,255,255,.05)' : 'transparent', borderRadius: aktiv ? 10 : 0,
+      cursor: onClick ? 'pointer' : 'default', background: aktiv ? hauch(.05) : 'transparent', borderRadius: aktiv ? 10 : 0,
     }}>
       {links}
       <div style={{ flex: 1, minWidth: 0 }}>
@@ -111,7 +112,7 @@ export function Zeile({ links, titel, unter, rechts, onClick, aktiv, umbrechen }
  */
 export function Segmente<T extends string>({ liste, aktiv, onWahl, umbrechen }: { liste: { id: T; label: string }[]; aktiv: T; onWahl: (id: T) => void; umbrechen?: boolean }) {
   return (
-    <div style={{ display: 'flex', gap: 2, background: 'rgba(255,255,255,.06)', borderRadius: 12, padding: 3, ...(umbrechen ? { flexWrap: 'wrap' as const } : {}) }}>
+    <div style={{ display: 'flex', gap: 2, background: hauch(.06), borderRadius: 12, padding: 3, ...(umbrechen ? { flexWrap: 'wrap' as const } : {}) }}>
       {liste.map(s => (
         <button key={s.id} onClick={() => onWahl(s.id)} aria-pressed={aktiv === s.id} style={{ padding: umbrechen ? '7px 10px' : '7px 14px', ...(umbrechen ? { flex: '1 1 auto', whiteSpace: 'nowrap' as const } : {}), borderRadius: 10, border: 'none', cursor: 'pointer', fontFamily: SCHRIFT.text, fontSize: TYP.bedien, fontWeight: 600, transition: 'background .2s ease, color .2s ease', background: aktiv === s.id ? C.ink : 'transparent', color: aktiv === s.id ? C.grund : C.inkDim }}>{s.label}</button>
       ))}
@@ -161,15 +162,15 @@ export function Knopf({ children, onClick, leise, aus, farbe }: { children: Reac
       ...(laeuft ? { opacity: 0.6 } : {}),
       fontFamily: SCHRIFT.text, fontSize: TYP.bedien, fontWeight: 700, padding: '9px 15px', borderRadius: 11, cursor: aus ? 'default' : laeuft ? 'progress' : 'pointer', transition: 'transform .15s ease, box-shadow .2s ease',
       // Tiefe Akzente (25.09.): der Hauptknopf getönt mit farbiger Kontur — nicht mehr Vollfarbe mit Leuchtschatten.
-      ...(leise ? { border: '1px solid rgba(255,255,255,.1)', background: 'rgba(255,255,255,.04)', color: C.ink }
-        : aus ? { border: '1px solid transparent', background: 'rgba(255,255,255,.08)', color: C.inkLeise }
+      ...(leise ? { border: `1px solid ${hauch(.1)}`, background: hauch(.04), color: C.ink }
+        : aus ? { border: '1px solid transparent', background: hauch(.08), color: C.inkLeise }
         : TIEF.knopf(f)),
     }}>{children}</button>
   );
 }
 
 export const feld: CSSProperties = {
-  width: '100%', background: 'rgba(255,255,255,.05)', border: '1px solid rgba(255,255,255,.06)', borderRadius: 12, padding: '11px 14px',
+  width: '100%', background: hauch(.05), border: `1px solid ${hauch(.06)}`, borderRadius: 12, padding: '11px 14px',
   color: C.ink, fontFamily: SCHRIFT.text, fontSize: TYP.body, outline: 'none',
 };
 
@@ -230,7 +231,7 @@ export function Ring({ wert, einheit, label, farbe, anteil, groesse = 'normal', 
             </linearGradient>
           </defs>
           {hat && <circle cx="60" cy="60" r={r - 7} fill={TIEF.flaeche(farbe)} stroke={`${farbe}26`} strokeWidth="1" />}
-          <circle cx="60" cy="60" r={r} fill="none" stroke="rgba(255,255,255,.07)" strokeWidth={groesse === 'klein' ? 8 : 9} />
+          <circle cx="60" cy="60" r={r} fill="none" stroke={hauch(.07)} strokeWidth={groesse === 'klein' ? 8 : 9} />
           {hat && <circle cx="60" cy="60" r={r} fill="none" stroke={`url(#${verlaufId})`} strokeWidth={groesse === 'klein' ? 8 : 9} strokeLinecap="round"
             strokeDasharray={u.toFixed(1)} strokeDashoffset={(u * (1 - (an ? ziel : 0))).toFixed(1)} transform="rotate(-90 60 60)"
             style={{ transition: 'stroke-dashoffset 1.2s cubic-bezier(.22,1,.36,1)' }} />}
@@ -254,7 +255,7 @@ export function Balken({ werte, max, farbe, hoehe = 44, titel }: { werte: (numbe
       {werte.map((w, i) => {
         const letzte = i === werte.length - 1;
         const h = w == null ? 3 : Math.max(3, Math.round((Math.min(w, max) / max) * hoehe));
-        return <div key={i} className="balken-auf" title={titel?.[i]} style={{ ['--i' as string]: i, flex: 1, height: h, borderRadius: 3, background: w == null ? 'rgba(255,255,255,.08)' : letzte ? `linear-gradient(180deg, ${farbe}, ${TIEF.tiefer(farbe, 60)})` : `${farbe}66`, boxShadow: letzte && w != null ? TIEF.schein(farbe, 16) : undefined }} />;
+        return <div key={i} className="balken-auf" title={titel?.[i]} style={{ ['--i' as string]: i, flex: 1, height: h, borderRadius: 3, background: w == null ? hauch(.08) : letzte ? `linear-gradient(180deg, ${farbe}, ${TIEF.tiefer(farbe, 60)})` : `${farbe}66`, boxShadow: letzte && w != null ? TIEF.schein(farbe, 16) : undefined }} />;
       })}
     </div>
   );
@@ -276,7 +277,7 @@ export function Fortschritt({ anteil, farbe }: { anteil: number; farbe: string }
   const [an, setAn] = useState(false);
   useEffect(() => { const t = requestAnimationFrame(() => setAn(true)); return () => cancelAnimationFrame(t); }, []);
   return (
-    <div style={{ height: 8, background: 'rgba(255,255,255,.07)', borderRadius: 4, overflow: 'hidden' }}>
+    <div style={{ height: 8, background: hauch(.07), borderRadius: 4, overflow: 'hidden' }}>
       <div style={{ width: `${Math.round(Math.max(0, Math.min(1, an ? anteil : 0)) * 100)}%`, height: '100%', background: TIEF.verlauf(farbe), borderRadius: 4, boxShadow: TIEF.schein(farbe, 14), transition: 'width 1s cubic-bezier(.22,1,.36,1)' }} />
     </div>
   );

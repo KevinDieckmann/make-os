@@ -6,6 +6,7 @@
 // wenige Farben, Kupfer für Geld, Lila für IST. Beträge verschwinden mit
 // „Verbergen“.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
 import { eur } from '@/lib/finanzen/plan/hilfen';
@@ -70,11 +71,11 @@ export function Linie({ serien, labels, heute, tick = 3, hoehe = 230, einheit = 
     <div ref={ref} style={{ position: 'relative', width: '100%' }}>
       {W > 0 && (
         <svg width={W} height={H} data-grafik-weiter="" style={{ display: 'block', overflow: 'visible', cursor: 'pointer' }} onMouseMove={bewege} onMouseLeave={() => setHov(null)} onClick={e => klick(index(e))} aria-hidden>
-          {linien.map(v => <g key={v}><line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke={Math.abs(v) < 1e-6 ? 'rgba(255,255,255,.18)' : 'rgba(255,255,255,.06)'} /><text x={L - 6} y={y(v) + 4} fill={C.inkLeise} fontSize="12" textAnchor="end" fontFamily={SCHRIFT.text} style={blur}>{kurz(v)}</text></g>)}
+          {linien.map(v => <g key={v}><line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke={Math.abs(v) < 1e-6 ? hauch(.18) : hauch(.06)} /><text x={L - 6} y={y(v) + 4} fill={C.inkLeise} fontSize="12" textAnchor="end" fontFamily={SCHRIFT.text} style={blur}>{kurz(v)}</text></g>)}
           {labels.map((l, i) => (i % schritt === 0 ? <text key={i} x={x(i)} y={H - 6} fill={C.inkLeise} fontSize="12" textAnchor="middle" fontFamily={SCHRIFT.text}>{l}</text> : null))}
           {heute != null && heute >= 0 && heute < n && <g><line x1={x(heute)} x2={x(heute)} y1={T} y2={H - B} stroke={C.aktiv} strokeDasharray="2 3" /><text x={x(heute) + 4} y={T + 10} fill={C.aktiv} fontSize="12" fontFamily={SCHRIFT.text}>heute</text></g>}
           {serien.map(s => <path key={s.name} d={pfad(s)} fill="none" stroke={s.farbe} strokeWidth={s.breite ?? 2} strokeDasharray={s.gestrichelt ? '4 4' : undefined} strokeLinejoin="round" strokeLinecap="round" />)}
-          {hov != null && <line x1={x(hov)} x2={x(hov)} y1={T} y2={H - B} stroke="rgba(255,255,255,.25)" />}
+          {hov != null && <line x1={x(hov)} x2={x(hov)} y1={T} y2={H - B} stroke={hauch(.25)} />}
           {hov != null && serien.map(s => { const v = s.werte[hov]; return v == null ? null : <circle key={s.name} cx={x(hov)} cy={y(v)} r={3.5} fill={s.farbe} />; })}
         </svg>
       )}
@@ -106,12 +107,12 @@ export function Stapel({ stapel, labels, farben, namen, hoehe = 240, tick = 3, o
     <div ref={ref} style={{ position: 'relative', width: '100%' }}>
       {W > 0 && (
         <svg width={W} height={H} data-grafik-weiter="" style={{ display: 'block', cursor: 'pointer' }} onMouseLeave={() => setHov(null)} aria-hidden>
-          {linien.map(v => <g key={v}><line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="rgba(255,255,255,.06)" /><text x={L - 6} y={y(v) + 4} fill={C.inkLeise} fontSize="12" textAnchor="end" fontFamily={SCHRIFT.text} style={blur}>{kurz(v)}</text></g>)}
+          {linien.map(v => <g key={v}><line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke={hauch(.06)} /><text x={L - 6} y={y(v) + 4} fill={C.inkLeise} fontSize="12" textAnchor="end" fontFamily={SCHRIFT.text} style={blur}>{kurz(v)}</text></g>)}
           {stapel.map((s, i) => {
             let auf = 0, ab = 0;
             return (
               <g key={i} onMouseEnter={() => setHov(i)} onClick={() => klick(i)}>
-                <rect x={L + i * bw} y={T} width={bw} height={H - T - B} fill={hov === i ? 'rgba(255,255,255,.04)' : 'transparent'} />
+                <rect x={L + i * bw} y={T} width={bw} height={H - T - B} fill={hov === i ? hauch(.04) : 'transparent'} />
                 {s.map((v, k) => {
                   if (v >= 0) { const r = <rect key={k} x={L + i * bw + 1.5} width={Math.max(1, bw - 3)} y={y(auf + v)} height={Math.max(0, y(auf) - y(auf + v))} fill={farben[k]} rx={1.5} />; auf += v; return r; }
                   const r = <rect key={k} x={L + i * bw + 1.5} width={Math.max(1, bw - 3)} y={y(ab)} height={Math.max(0, y(ab + v) - y(ab))} fill={farben[k]} opacity={0.7} rx={1.5} />; ab += v; return r;
@@ -191,7 +192,7 @@ export function MiniLinie({ werte, ziel, farbe, hoehe = 110 }: { werte: number[]
       {W > 0 && (
         <svg width={W} height={hoehe} style={{ display: 'block' }} aria-hidden>
           {ziel != null && <line x1={0} x2={W} y1={y(ziel)} y2={y(ziel)} stroke={C.inkLeise} strokeDasharray="3 4" />}
-          <line x1={0} x2={W} y1={y(0)} y2={y(0)} stroke="rgba(255,255,255,.1)" />
+          <line x1={0} x2={W} y1={y(0)} y2={y(0)} stroke={hauch(.1)} />
           <path d={werte.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join('')} fill="none" stroke={farbe} strokeWidth={2} strokeLinejoin="round" />
         </svg>
       )}

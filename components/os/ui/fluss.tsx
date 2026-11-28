@@ -10,6 +10,7 @@
 // übergeben (`fluss`, z. B. Markttraktion aus /api/crm/traktion). Ohne Prognose-Grundlage steht dort ein klarer Leerzustand,
 // nie eine Schätzung. 80/20: die Linie ist der Akzent, alles andere ruhig. Wächter: tests/fluss.test.ts.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -138,14 +139,14 @@ function FlussLinie({ f, farbe, space }: { f: FlussReihe; farbe: string; space?:
           <defs>
             <linearGradient id={`fluss-${f.bereich}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={farbe} stopOpacity={0.16} /><stop offset="1" stopColor={farbe} stopOpacity={0} /></linearGradient>
           </defs>
-          <line x1={0} x2={B} y1={nullY} y2={nullY} stroke="rgba(255,255,255,.1)" strokeWidth={1} vectorEffect="non-scaling-stroke" strokeDasharray="2 4" />
+          <line x1={0} x2={B} y1={nullY} y2={nullY} stroke={hauch(.1)} strokeWidth={1} vectorEffect="non-scaling-stroke" strokeDasharray="2 4" />
           {flaeche && <path d={flaeche} fill={`url(#fluss-${f.bereich})`} stroke="none" />}
           {ist.length > 1 && <path d={d(ist)} fill="none" stroke={farbe} strokeWidth={1.6} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />}
           {prognose.length > 1 && <path d={d(prognose)} fill="none" stroke={farbe} strokeOpacity={0.55} strokeWidth={1.4} strokeDasharray="5 4" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />}
           <line x1={heuteX} x2={heuteX} y1={0} y2={H} stroke={LEUCHT.puls} strokeOpacity={0.45} strokeWidth={1} vectorEffect="non-scaling-stroke" />
         </svg>
         {!f.prognoseGrundlage && (
-          <div style={{ position: 'absolute', left: '52%', right: 0, top: 0, bottom: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', border: `1px dashed rgba(255,255,255,.12)`, borderRadius: 10, padding: '0 10px', textAlign: 'center', fontSize: TYP.bedien, color: C.inkDim }}>
+          <div style={{ position: 'absolute', left: '52%', right: 0, top: 0, bottom: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', border: `1px dashed ${hauch(.12)}`, borderRadius: 10, padding: '0 10px', textAlign: 'center', fontSize: TYP.bedien, color: C.inkDim }}>
             Keine Prognose — es liegt nichts Terminiertes vor.
           </div>
         )}

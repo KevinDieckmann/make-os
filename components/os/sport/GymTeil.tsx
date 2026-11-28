@@ -1,6 +1,7 @@
 'use client';
 
 // ─── Sport — Gym: Einheiten mit Sätzen, e1RM (Epley), Verlauf, Vorlagen ─────
+import { hauch } from '@/lib/make-one/hauch';
 import { useMemo, useState } from 'react';
 import { FARBE as C, TYP } from '@/lib/make-one/design';
 import { Karte, Ueberschrift, Knopf, Chip, Zahl, Balken, Leer, LEUCHT, useRueckfrage } from '../ui';
@@ -42,7 +43,7 @@ export function GymTeil({ stand, heute, schicke }: { stand: SportStand; heute: s
         {stand.gym.einheiten.slice(0, 30).map(e => {
           const vol = e.uebungen.reduce((s, u) => s + volumen(u.saetze), 0);
           return (
-            <div key={e.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0', borderBottom: '1px solid rgba(255,255,255,.06)' }}>
+            <div key={e.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0', borderBottom: `1px solid ${hauch(.06)}` }}>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <button type="button" onClick={() => { setBearbeite(e); setOffen(false); }} style={{ all: 'unset', cursor: 'pointer', fontSize: TYP.body, fontWeight: 500 }}>{datumLang(e.datum)}{e.vorlage ? ` · ${vorlagen.find(v => v.id === e.vorlage)?.name ?? e.vorlage}` : ''}</button>
                 <div style={{ fontSize: TYP.bedien, color: C.inkLeise, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{e.uebungen.map(u => `${name(u.uebung)} ${u.saetze.length}×`).join(' · ')}</div>
@@ -88,7 +89,7 @@ export function GymTeil({ stand, heute, schicke }: { stand: SportStand; heute: s
         </Raster>
         <div style={{ marginTop: 16 }}>
           {vorlagen.map(v => (
-            <div key={v.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '9px 0', borderBottom: '1px solid rgba(255,255,255,.06)' }}>
+            <div key={v.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '9px 0', borderBottom: `1px solid ${hauch(.06)}` }}>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: TYP.bedien, fontWeight: 600 }}>{v.name}{v.eigen && <span style={{ color: F, fontSize: TYP.bedien, marginLeft: 8 }}>eigene</span>}</div>
                 <div style={{ fontSize: TYP.bedien, color: C.inkLeise, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{v.uebungen.map(u => `${name(u.uebung)} ${u.saetze}×${u.wdh}`).join(' · ')}</div>
@@ -114,7 +115,7 @@ function EinheitFormular({ heute, start, uebungen, vorlagen, einheiten, onSpeich
   const setSatz = (ui: number, si: number, s: Partial<Satz>) => setE(x => ({ ...x, uebungen: x.uebungen.map((u, i) => i !== ui ? u : { ...u, saetze: u.saetze.map((y, j) => j !== si ? y : { ...y, ...s }) }) }));
   const ok = e.uebungen.some(u => u.saetze.some(s => s.wdh > 0));
   return (
-    <div style={{ padding: '4px 0 14px', borderBottom: '1px solid rgba(255,255,255,.06)', marginBottom: 6 }}>
+    <div style={{ padding: '4px 0 14px', borderBottom: `1px solid ${hauch(.06)}`, marginBottom: 6 }}>
       <Raster min={160}>
         <Feld label="Datum"><input type="date" value={e.datum} max={heute} onChange={ev => setE(x => ({ ...x, datum: ev.target.value }))} style={{ ...klein, colorScheme: 'dark' }} /></Feld>
         <Feld label="Aus Vorlage"><select value={e.vorlage ?? ''} onChange={ev => { const v = vorlagen.find(x => x.id === ev.target.value); setE(x => ({ ...x, vorlage: v?.id, uebungen: v ? ausVorlage(v, einheiten) : x.uebungen })); }} style={{ ...klein, colorScheme: 'dark' }}><option value="">— frei —</option>{vorlagen.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}</select></Feld>
@@ -122,7 +123,7 @@ function EinheitFormular({ heute, start, uebungen, vorlagen, einheiten, onSpeich
       </Raster>
       <div style={{ marginTop: 12 }}>
         {e.uebungen.map((u, ui) => (
-          <div key={ui} style={{ padding: '10px 0', borderBottom: '1px solid rgba(255,255,255,.06)' }}>
+          <div key={ui} style={{ padding: '10px 0', borderBottom: `1px solid ${hauch(.06)}` }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: 6 }}>
               <span style={{ fontSize: TYP.body, fontWeight: 600 }}>{name(u.uebung)} <span style={{ fontSize: TYP.bedien, color: C.inkLeise, fontWeight: 400 }}>e1RM {de(bestesE1rm(u.saetze))} kg</span></span>
               <Weg label="Übung entfernen" onClick={() => setE(x => ({ ...x, uebungen: x.uebungen.filter((_, i) => i !== ui) }))} />

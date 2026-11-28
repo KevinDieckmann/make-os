@@ -32,6 +32,7 @@
 // Einstellungen — die Seite folgt der Adresse (`?modus=`, `?einstellungen=1`, `?s=automationen`), auch wenn nur sie sich ändert. Die linke Spalte steht breit
 // IN der Leiste unter dem Menü (EINE Spalte, components/os/werkzeug/spalte.tsx); schmal und mit eingeklappter Leiste wie bisher auf der Seite.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
@@ -118,7 +119,7 @@ function useKlappMenue() {
   }, [auf]);
   return { auf, setAuf, box };
 }
-const MENUE: React.CSSProperties = { position: 'absolute', top: 'calc(100% + 6px)', zIndex: 40, minWidth: 190, display: 'grid', padding: 6, borderRadius: 12, background: C.flaeche, border: '1px solid rgba(255,255,255,.08)', boxShadow: '0 18px 50px -12px rgba(0,0,0,.75)' };
+const MENUE: React.CSSProperties = { position: 'absolute', top: 'calc(100% + 6px)', zIndex: 40, minWidth: 190, display: 'grid', padding: 6, borderRadius: 12, background: C.flaeche, border: `1px solid ${hauch(.08)}`, boxShadow: '0 18px 50px -12px rgba(0,0,0,.75)' };
 const MENUE_ZEILE: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 10, textAlign: 'left', padding: '9px 10px', border: 'none', borderRadius: 8, background: 'transparent', color: C.ink, fontFamily: SCHRIFT.text, fontSize: TYP.bedien, cursor: 'pointer' };
 
 /** „Erstellen ▾“ wie Google: Menü der Arten. `kompakt` (Handy, 10.10.): nur „+“ — die Kopfzeile passt so in zwei Zeilen. */
@@ -150,14 +151,14 @@ function AnsichtMenue({ liste, aktiv, onWahl }: { liste: readonly { id: Ansicht;
   return (
     <div ref={box} style={{ position: 'relative', display: 'inline-flex', flex: '0 0 auto' }}>
       <button type="button" onClick={() => setAuf(a => !a)} aria-haspopup="menu" aria-expanded={auf} aria-label={`Ansicht: ${jetzt?.label ?? ''} — wechseln`} className="fassbar"
-        style={{ display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 40, padding: '0 12px', borderRadius: 12, border: '1px solid rgba(255,255,255,.1)', background: 'rgba(255,255,255,.04)', color: C.ink, fontFamily: SCHRIFT.text, fontSize: TYP.bedien, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}>
+        style={{ display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 40, padding: '0 12px', borderRadius: 12, border: `1px solid ${hauch(.1)}`, background: hauch(.04), color: C.ink, fontFamily: SCHRIFT.text, fontSize: TYP.bedien, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}>
         {jetzt?.label}<span aria-hidden style={{ color: C.inkLeise }}>▾</span>
       </button>
       {auf && (
         <div role="menu" style={{ ...MENUE, right: 0, minWidth: 170 }}>
           {liste.map(a => (
             <button key={a.id} role="menuitemradio" aria-checked={a.id === aktiv} type="button" onClick={() => { setAuf(false); onWahl(a.id); }} className="fassbar"
-              style={{ ...MENUE_ZEILE, fontWeight: a.id === aktiv ? 700 : 500, background: a.id === aktiv ? 'rgba(255,255,255,.06)' : 'transparent' }}>
+              style={{ ...MENUE_ZEILE, fontWeight: a.id === aktiv ? 700 : 500, background: a.id === aktiv ? hauch(.06) : 'transparent' }}>
               {a.label}<span aria-hidden style={{ marginLeft: 'auto', color: C.inkLeise, fontSize: TYP.bedien }}>{a.taste}</span>
             </button>
           ))}
@@ -436,7 +437,7 @@ export function Kalender() {
           {['M', 'D', 'M', 'D', 'F', 'S', 'S'].map((w, i) => <span key={i} style={{ fontSize: TYP.bedien, color: C.inkLeise }}>{w}</span>)}
           {miniBlatt.map(tag => { const im = tag.slice(0, 7) === anker.slice(0, 7); const gew = ansicht === 'tag' ? tag === anker : ansicht === 'woche' || ansicht === 'vier' ? tage.includes(tag) : false; return (
             <button key={tag} onClick={() => { setAnker(tag); if (ansicht === 'monat' || ansicht === 'agenda' || ansicht === 'jahr') setAnsicht('tag'); }} aria-label={`${Number(tag.slice(8, 10))}. ${MONATE[Number(tag.slice(5, 7)) - 1]}${tag === heute ? ', heute' : ''}${tageMitTermin.has(tag) ? ', mit Terminen' : ''}`} aria-pressed={gew} style={{ position: 'relative', border: 'none', borderRadius: 10, padding: '4px 0', minHeight: 40, fontSize: TYP.bedien, cursor: 'pointer', fontFamily: SCHRIFT.text,
-              background: tag === heute ? LEUCHT.puls : gew ? 'rgba(255,255,255,.08)' : 'transparent', color: tag === heute ? '#0b0b0c' : im ? C.ink : C.inkLeise, fontWeight: tag === heute ? 700 : 500 }}>
+              background: tag === heute ? LEUCHT.puls : gew ? hauch(.08) : 'transparent', color: tag === heute ? '#0b0b0c' : im ? C.ink : C.inkLeise, fontWeight: tag === heute ? 700 : 500 }}>
               {Number(tag.slice(8, 10))}{tageMitTermin.has(tag) && tag !== heute && <span style={{ position: 'absolute', left: '50%', bottom: 1, width: 3, height: 3, borderRadius: '50%', background: LEUCHT.puls, transform: 'translateX(-50%)' }} />}
             </button>
           ); })}
@@ -453,7 +454,7 @@ export function Kalender() {
               <input type="checkbox" checked={!aus.has(k.name)} onChange={() => setAus(s => { const n = new Set(s); if (n.has(k.name)) n.delete(k.name); else n.add(k.name); return n; })} />
               <span style={{ width: 10, height: 10, borderRadius: 3, background: k.farbe ?? WER_FARBE[k.wer] }} />
               <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{k.name}</span>
-              {k.quelle === 'google' && <span title="Dieser Kalender liegt bei Google (Workspace) und gleicht in beide Richtungen ab" style={{ fontSize: TYP.bedien, fontWeight: 700, color: C.inkLeise, border: '1px solid rgba(255,255,255,.18)', borderRadius: 4, padding: '0 4px', lineHeight: '14px' }}>G</span>}
+              {k.quelle === 'google' && <span title="Dieser Kalender liegt bei Google (Workspace) und gleicht in beide Richtungen ab" style={{ fontSize: TYP.bedien, fontWeight: 700, color: C.inkLeise, border: `1px solid ${hauch(.18)}`, borderRadius: 4, padding: '0 4px', lineHeight: '14px' }}>G</span>}
               <span style={{ marginLeft: 'auto', fontSize: TYP.bedien, color: C.inkLeise }}>{WER_LABEL[k.wer]}{k.schreibbar ? '' : ' · 🔒'}</span>
             </label>
           ))}
@@ -469,7 +470,7 @@ export function Kalender() {
         </div>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 10 }}>
           {([['fristen', 'Fristen', LEUCHT.agenten], ['erinnerungen', 'Erinnerungen', LEUCHT.schlaf], ['aufgaben', 'Aufgaben', LEUCHT.achtung]] as const).filter(([id]) => id !== 'erinnerungen' || !daten?.erinnerungenAus).map(([id, label, f]) => (
-            <button key={id} onClick={() => setEbenen(e => ({ ...e, [id]: !e[id] }))} style={{ border: `1px solid ${ebenen[id] ? f : 'rgba(255,255,255,.1)'}`, background: ebenen[id] ? `${f}22` : 'transparent', color: ebenen[id] ? f : C.inkLeise, borderRadius: 999, padding: '3px 14px', minHeight: 40, fontSize: TYP.bedien, cursor: 'pointer', fontFamily: SCHRIFT.text }}>{label}</button>
+            <button key={id} onClick={() => setEbenen(e => ({ ...e, [id]: !e[id] }))} style={{ border: `1px solid ${ebenen[id] ? f : hauch(.1)}`, background: ebenen[id] ? `${f}22` : 'transparent', color: ebenen[id] ? f : C.inkLeise, borderRadius: 999, padding: '3px 14px', minHeight: 40, fontSize: TYP.bedien, cursor: 'pointer', fontFamily: SCHRIFT.text }}>{label}</button>
           ))}
         </div>
         {daten?.erinnerungenAus === 'uebernommen' && <div style={{ fontSize: TYP.bedien, color: C.inkLeise, marginTop: 10 }}>Apple-Erinnerungen sind als Aufgaben übernommen — sie stehen unter Aufgaben.</div>}
@@ -521,7 +522,7 @@ export function Kalender() {
               {(daten?.kalender ?? []).map(k => { const sp = spaceVonKalender(einst, k.name); return (
                 <div key={k.name} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: TYP.bedien }}>
                   <span style={{ flex: 1, color: C.inkDim, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{k.name}</span>
-                  {(['privat', 'business'] as const).map(s => <button key={s} onClick={() => einstSetzen({ space: { ...einst.space, [k.name]: s } })} style={{ border: `1px solid ${sp === s ? SPACE_FARBE[s] : 'rgba(255,255,255,.1)'}`, background: sp === s ? `${SPACE_FARBE[s]}22` : 'transparent', color: sp === s ? SPACE_FARBE[s] : C.inkLeise, borderRadius: 999, padding: '2px 12px', minHeight: 40, fontSize: TYP.bedien, cursor: 'pointer' }}>{s === 'privat' ? 'Privat' : 'Business'}</button>)}
+                  {(['privat', 'business'] as const).map(s => <button key={s} onClick={() => einstSetzen({ space: { ...einst.space, [k.name]: s } })} style={{ border: `1px solid ${sp === s ? SPACE_FARBE[s] : hauch(.1)}`, background: sp === s ? `${SPACE_FARBE[s]}22` : 'transparent', color: sp === s ? SPACE_FARBE[s] : C.inkLeise, borderRadius: 999, padding: '2px 12px', minHeight: 40, fontSize: TYP.bedien, cursor: 'pointer' }}>{s === 'privat' ? 'Privat' : 'Business'}</button>)}
                 </div>
               ); })}
             </div>

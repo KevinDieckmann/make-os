@@ -8,6 +8,7 @@
 // 09.10. (Plattform-Regel): „gilt für“ = Haushalt, eine Person aus den Konten des Haushalts (vom Server, `personen`) oder ZOE;
 // gespeichert wird der Speichername, angezeigt der Vorname aus dem Konto — keine Namen im Code.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useCallback, useEffect, useState } from 'react';
 import { FARBE as C, TYP } from '@/lib/make-one/design';
 import { Karte, Ueberschrift, Liste, Zeile, Leer, Knopf, Chip, Punkt, Segmente, Hinweis, feld, LEUCHT, useRueckfrage, ZeileAktionen } from '../ui';
@@ -90,7 +91,7 @@ export function Regeln({ ich }: { ich: string }) {
         <div style={{ fontSize: TYP.bedien, color: C.inkDim, marginBottom: 10 }}>Priorität: hart › Sicherheit & Privatsphäre › Haus-Regel › Vorliebe. Nur <b style={{ color: C.ink }}>aktive</b> Regeln liest ZOE — aktiv schalten heißt freigeben, mit deinem Namen dran.</div>
         {meldung && <div style={{ marginBottom: 10 }}><Hinweis art="achtung">{meldung}</Hinweis></div>}
         {neu && (
-          <div style={{ display: 'grid', gap: 8, padding: 12, borderRadius: 12, background: 'rgba(255,255,255,.03)', marginBottom: 12 }}>
+          <div style={{ display: 'grid', gap: 8, padding: 12, borderRadius: 12, background: hauch(.03), marginBottom: 12 }}>
             <input value={neu.titel} onChange={e => setNeu({ ...neu, titel: e.target.value })} placeholder="Titel — kurz, wie eine Überschrift" aria-label="Titel der Regel" style={{ ...feld }} />
             <textarea value={neu.text} onChange={e => setNeu({ ...neu, text: e.target.value })} rows={4} placeholder="Die Regel selbst — konkret genug, dass ZOE danach handeln kann." aria-label="Text der Regel" style={{ ...feld, resize: 'vertical', lineHeight: 1.5 }} />
             <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -123,7 +124,7 @@ export function Regeln({ ich }: { ich: string }) {
                 rechts={<Chip farbe={STATUS_FARBE[r.status]}>{r.status}</Chip>} />
               </ZeileAktionen>
               {offen === r.id && (
-                <div style={{ padding: '6px 2px 14px 26px', borderBottom: '1px solid rgba(255,255,255,.06)', display: 'grid', gap: 8 }}>
+                <div style={{ padding: '6px 2px 14px 26px', borderBottom: `1px solid ${hauch(.06)}`, display: 'grid', gap: 8 }}>
                   <div style={{ fontSize: TYP.bedien, lineHeight: 1.55, whiteSpace: 'pre-wrap' }}>{r.text}</div>
                   {r.quelle && <div style={{ fontSize: TYP.bedien, color: C.inkLeise }}>Quelle: {r.quelle}</div>}
                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>

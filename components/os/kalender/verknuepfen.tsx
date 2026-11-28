@@ -10,6 +10,7 @@
 //   EinladungFrage      Die Rückfrage VOR dem Schreiben: „Einladung an n Personen über iCloud senden?“ mit den Adressen.
 //   useTerminAusAdresse Kalender öffnet einen Termin aus der Adresse (`WEG.termin`, Klick in einer CRM-Akte).
 
+import { hauch } from '@/lib/make-one/hauch';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
@@ -49,7 +50,7 @@ export function TerminVerknuepfen({ wert, onWert, aus }: { wert: CrmBezug; onWer
             </span>
           );
         })}
-        {!aus && !offen && <button type="button" onClick={() => { setOffen(true); setTimeout(() => feldRef.current?.focus(), 0); }} className="fassbar" style={{ border: '1px dashed rgba(255,255,255,.2)', background: 'transparent', color: C.inkDim, borderRadius: 999, padding: '4px 11px', fontSize: TYP.bedien, cursor: 'pointer', fontFamily: SCHRIFT.text }}>+ verknüpfen</button>}
+        {!aus && !offen && <button type="button" onClick={() => { setOffen(true); setTimeout(() => feldRef.current?.focus(), 0); }} className="fassbar" style={{ border: `1px dashed ${hauch(.2)}`, background: 'transparent', color: C.inkDim, borderRadius: 999, padding: '4px 11px', fontSize: TYP.bedien, cursor: 'pointer', fontFamily: SCHRIFT.text }}>+ verknüpfen</button>}
       </div>
       {offen && (
         <div>
@@ -59,7 +60,7 @@ export function TerminVerknuepfen({ wert, onWert, aus }: { wert: CrmBezug; onWer
           <div role="listbox" aria-label="Treffer im CRM" style={{ marginTop: 4, display: 'grid' }}>
             {treffer.map(x => (
               <button key={`${x.art}-${x.id}`} type="button" role="option" aria-selected={false} onClick={() => nimm(x)} className="fassbar"
-                style={{ display: 'flex', gap: 10, alignItems: 'baseline', textAlign: 'left', background: 'none', border: 'none', borderBottom: '1px solid rgba(255,255,255,.05)', padding: '8px 4px', cursor: 'pointer', color: C.ink, fontFamily: SCHRIFT.text, fontSize: TYP.bedien, minWidth: 0 }}>
+                style={{ display: 'flex', gap: 10, alignItems: 'baseline', textAlign: 'left', background: 'none', border: 'none', borderBottom: `1px solid ${hauch(.05)}`, padding: '8px 4px', cursor: 'pointer', color: C.ink, fontFamily: SCHRIFT.text, fontSize: TYP.bedien, minWidth: 0 }}>
                 <span style={{ ...mikro, width: 58, flex: '0 0 auto' }}>{BEZUG_LABEL[x.art]}</span>
                 <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{x.name}</span>
                 {x.unter && <span style={{ color: C.inkLeise, fontSize: TYP.bedien, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{x.unter}</span>}
@@ -97,7 +98,7 @@ export function GaesteWahl({ gaeste, onGaeste, antworten, aus, hinweis }: {
         <div role="list" aria-label="Gäste" style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
           {gaeste.map(g => { const s = status(g.email); return (
             <span key={g.email} role="listitem" title={`${g.email}${s ? ` · ${TEILNAHME_LABEL[s]}` : ''}${g.werbesperre ? ' · Werbesperre (1:1-Termin erlaubt)' : ''}`}
-              style={{ ...chip, border: `1px solid ${g.werbesperre ? `${LEUCHT.achtung}66` : 'rgba(255,255,255,.14)'}`, background: 'rgba(255,255,255,.04)' }}>
+              style={{ ...chip, border: `1px solid ${g.werbesperre ? `${LEUCHT.achtung}66` : hauch(.14)}`, background: hauch(.04) }}>
               {s && <span aria-label={TEILNAHME_LABEL[s]} style={{ color: s === 'zugesagt' ? LEUCHT.gut : s === 'abgesagt' ? LEUCHT.kritisch : C.inkLeise, fontWeight: 800 }}>{TEILNAHME_ZEICHEN[s]}</span>}
               <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 220 }}>{g.name ?? g.email}</span>
               {g.kontaktId && <span aria-label="aus dem CRM" title="aus dem CRM" style={{ color: LEUCHT.business, fontSize: TYP.bedien }}>CRM</span>}
@@ -113,10 +114,10 @@ export function GaesteWahl({ gaeste, onGaeste, antworten, aus, hinweis }: {
             style={{ ...feld, fontSize: TYP.bedien, padding: '8px 12px', colorScheme: 'dark' }} />
           {(treffer.length > 0 || frei) && (
             <div role="listbox" aria-label="Gäste-Vorschläge" style={{ marginTop: 4, display: 'grid' }}>
-              {frei && <button type="button" role="option" aria-selected={false} onClick={() => dazu({ email: frei })} className="fassbar" style={{ textAlign: 'left', background: 'none', border: 'none', borderBottom: '1px solid rgba(255,255,255,.05)', padding: '8px 4px', cursor: 'pointer', color: C.ink, fontFamily: SCHRIFT.text, fontSize: TYP.bedien }}>+ {frei}</button>}
+              {frei && <button type="button" role="option" aria-selected={false} onClick={() => dazu({ email: frei })} className="fassbar" style={{ textAlign: 'left', background: 'none', border: 'none', borderBottom: `1px solid ${hauch(.05)}`, padding: '8px 4px', cursor: 'pointer', color: C.ink, fontFamily: SCHRIFT.text, fontSize: TYP.bedien }}>+ {frei}</button>}
               {treffer.map(g => (
                 <button key={g.kontaktId ?? g.email} type="button" role="option" aria-selected={false} onClick={() => dazu(g)} className="fassbar"
-                  style={{ display: 'flex', gap: 10, alignItems: 'baseline', textAlign: 'left', background: 'none', border: 'none', borderBottom: '1px solid rgba(255,255,255,.05)', padding: '8px 4px', cursor: 'pointer', color: C.ink, fontFamily: SCHRIFT.text, fontSize: TYP.bedien, minWidth: 0 }}>
+                  style={{ display: 'flex', gap: 10, alignItems: 'baseline', textAlign: 'left', background: 'none', border: 'none', borderBottom: `1px solid ${hauch(.05)}`, padding: '8px 4px', cursor: 'pointer', color: C.ink, fontFamily: SCHRIFT.text, fontSize: TYP.bedien, minWidth: 0 }}>
                   <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{g.name}</span>
                   <span style={{ color: C.inkLeise, fontSize: TYP.bedien, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{g.email}</span>
                   {g.werbesperre && <span style={{ color: LEUCHT.achtung, fontSize: TYP.bedien, whiteSpace: 'nowrap' }}>Werbesperre</span>}

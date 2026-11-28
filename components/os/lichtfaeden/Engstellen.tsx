@@ -5,6 +5,7 @@
 // Der KW-Knopf im Band klappt die passende Zeile auf (`offen`). Ruhig: Bedeutung „achtung“, keine Alarmfarbe.
 // Fokus-Signatur (04.10.): die aufgeklappte Engstelle ist der Fokus — ihr Rand trägt den laufenden Lichtfaden (FokusKante, gelb).
 
+import { hauch } from '@/lib/make-one/hauch';
 import Link from 'next/link';
 import { FARBE as C, LEUCHT, SCHRIFT, TYP, RAND } from '@/lib/make-one/design';
 import { QUELLEN } from '@/lib/lichtfaeden/modell';
@@ -20,7 +21,7 @@ export function Engstellen({ liste, offen, onOffen }: { liste: readonly Engstell
       {liste.map(e => {
         const auf = offen === e.woche;
         return (
-          <div key={e.woche} role="listitem" id={`engstelle-${e.woche}`} style={{ position: 'relative', borderRadius: 14, border: `1px solid ${auf ? `${LEUCHT.achtung}55` : RAND.flaeche}`, background: auf ? `${LEUCHT.achtung}0F` : 'rgba(255,255,255,.025)' }}>
+          <div key={e.woche} role="listitem" id={`engstelle-${e.woche}`} style={{ position: 'relative', borderRadius: 14, border: `1px solid ${auf ? `${LEUCHT.achtung}55` : RAND.flaeche}`, background: auf ? `${LEUCHT.achtung}0F` : hauch(.025) }}>
             {auf && <FokusKante farbe={LEUCHT.achtung} />}
             <button type="button" className="fassbar" aria-expanded={auf} onClick={() => onOffen(auf ? null : e.woche)}
               style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', minHeight: 44, padding: '0 12px', border: 'none', background: 'transparent', color: C.ink, fontFamily: SCHRIFT.text, fontSize: TYP.bedien, fontWeight: 600, textAlign: 'left', cursor: 'pointer' }}>

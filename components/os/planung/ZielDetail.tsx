@@ -18,6 +18,7 @@
 // Alt+←/→; am Handy ▲▼ in der Karte) über DIESELBE Regel (`ziehInReise` → `zieheInKette`, eine Abhängigkeit geht vor), und der Schalter „Liste“ zeigt
 // wieder alle Karten (Stufen von oben nach unten, ziehen und ▲▼). Nur Darstellung (lib/planung/kette-bild.ts).
 
+import { hauch } from '@/lib/make-one/hauch';
 import Link from 'next/link';
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent } from 'react';
 import { useRouter } from 'next/navigation';
@@ -203,7 +204,7 @@ function ZielInhalt({ id, horizont }: { id: string; horizont: ZielHorizont }) {
           onDragEnd: () => setZugId(null), onDragOver: (e: DragEvent) => { if (zugId && zugId !== m.id) e.preventDefault(); },
           onDrop: (e: DragEvent) => { e.preventDefault(); if (zugId) ziehenKarte(zugId, m.id); setZugId(null); },
         } : {})}
-        style={{ ...(liste ? { flex: '1 1 280px' } : {}), minWidth: 0, maxWidth: '100%', padding: '12px 14px', borderRadius: 14, background: 'rgba(255,255,255,.04)', border: `1px solid ${m.erledigt ? 'rgba(255,255,255,.06)' : `${status.f}44`}`, opacity: zugId === m.id ? 0.5 : 1 }}>
+        style={{ ...(liste ? { flex: '1 1 280px' } : {}), minWidth: 0, maxWidth: '100%', padding: '12px 14px', borderRadius: 14, background: hauch(.04), border: `1px solid ${m.erledigt ? hauch(.06) : `${status.f}44`}`, opacity: zugId === m.id ? 0.5 : 1 }}>
         <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
           <div style={{ paddingTop: 3 }}><Haken an={m.erledigt} farbe={bf} label={m.titel} onChange={() => abhaken(m)} /></div>
           <div style={{ flex: 1, minWidth: 0 }}>
@@ -220,7 +221,7 @@ function ZielInhalt({ id, horizont }: { id: string; horizont: ZielHorizont }) {
               ? <a href={`#ziel-${x.id}`} style={{ color: 'inherit' }}>{x.titel}</a>
               : <button type="button" onClick={() => msWaehlen(x.id)} style={{ background: 'none', border: 'none', padding: 0, color: 'inherit', textDecoration: 'underline', cursor: 'pointer', font: 'inherit' }}>{x.titel}</button>}</Fragment>)}</div>}
             <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 8 }}>
-              <span style={{ flex: 1, height: 5, borderRadius: 4, background: 'rgba(255,255,255,.08)', overflow: 'hidden' }}><span style={{ display: 'block', height: '100%', width: `${mv}%`, background: col(mv), transition: 'width .3s ease' }} /></span>
+              <span style={{ flex: 1, height: 5, borderRadius: 4, background: hauch(.08), overflow: 'hidden' }}><span style={{ display: 'block', height: '100%', width: `${mv}%`, background: col(mv), transition: 'width .3s ease' }} /></span>
               <b style={{ fontFamily: SCHRIFT.display, fontSize: TYP.bedien, color: col(mv), fontVariantNumeric: 'tabular-nums', minWidth: 38, textAlign: 'right' }}>{mv} %</b>
             </div>
           </div>

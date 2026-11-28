@@ -5,6 +5,7 @@
 // + `vorlageId` an der Liste; das Muster ist der Name der Vorlage. Die neue Liste legt der Morgenlauf an
 // (/api/tagesstart → lib/aufgaben/serie-server.ts). `ListeSerieKnopf` = das ↻ am Listenkopf zum Einhängen.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useState, type CSSProperties } from 'react';
 import { FARBE as C, SCHRIFT, TYP, LEUCHT } from '@/lib/make-one/design';
 import { Fenster } from '../Fenster';
@@ -109,7 +110,7 @@ export function ListeSerieKnopf({ listeId }: { listeId: string }) {
     <>
       <button onClick={() => setAuf(true)} className="fassbar" aria-label={w ? `Wiederkehrend: ${wiederholungText(w)} — einstellen` : 'Als wiederkehrende Liste einstellen'}
         title={w ? `wiederkehrend: ${wiederholungText(w)}${w.naechste ? ` · nächste Liste ${kurzTag(w.naechste)}` : ''}` : 'wiederkehrend einstellen'}
-        style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '2px 6px', minWidth: 44, minHeight: 44, borderRadius: 10, fontSize: 16, lineHeight: 1, fontWeight: 700, color: w ? C.aktiv : 'rgba(255,255,255,.28)', fontFamily: SCHRIFT.text }}>↻</button>
+        style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '2px 6px', minWidth: 44, minHeight: 44, borderRadius: 10, fontSize: 16, lineHeight: 1, fontWeight: 700, color: w ? C.aktiv : hauch(.28), fontFamily: SCHRIFT.text }}>↻</button>
       {auf && <SerienListeEinstellen liste={liste} onSchliessen={() => setAuf(false)} />}
     </>
   );

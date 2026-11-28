@@ -13,6 +13,7 @@
 // Seit 01.10. (Ziel ↔ Meilenstein): Brotkrumen „Ziele & Planung › Ziel › Meilenstein“ (das Ziel führt ins Ziel-Detail), im Kopf die
 // Kette — „wartet noch auf …“, Vorgänger und Nachfolger als Links, Warnung, wenn das Datum vor dem eines Vorgängers liegt.
 
+import { hauch } from '@/lib/make-one/hauch';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
@@ -212,7 +213,7 @@ export function MeilensteinDetail({ id }: { id: string }) {
               <span>{m.erledigt ? 'erledigt' : errechnet !== null ? `aus ${stand.gesamt} Aufgabe${stand.gesamt === 1 ? '' : 'n'}${stand.unter ? ` + ${stand.unter} Unteraufgaben` : ''}` : 'von Hand („bearbeiten“) — mit Aufgaben rechnet er sich selbst'}</span>
               <b style={{ color: col(fortschritt), fontVariantNumeric: 'tabular-nums' }}>{fortschritt} %</b>
             </div>
-            <div style={{ height: 7, borderRadius: 5, background: 'rgba(255,255,255,.07)', overflow: 'hidden' }}><div style={{ height: '100%', width: `${fortschritt}%`, background: col(fortschritt), transition: 'width .3s ease' }} /></div>
+            <div style={{ height: 7, borderRadius: 5, background: hauch(.07), overflow: 'hidden' }}><div style={{ height: '100%', width: `${fortschritt}%`, background: col(fortschritt), transition: 'width .3s ease' }} /></div>
           </div>
           <span style={{ fontSize: TYP.bedien, color: C.inkDim, fontVariantNumeric: 'tabular-nums' }}>{stand.erledigt}/{stand.gesamt} erledigt{stand.faellig ? <b style={{ color: LEUCHT.kritisch }}> · {stand.faellig} fällig</b> : null}</span>
         </div>
@@ -292,7 +293,7 @@ function Links({ raum, aktion, laeuft, personen }: { raum: RaumSicht | null; akt
       <div style={{ ...mikro, marginBottom: 6 }}>Links{links.length ? ` · ${links.length}` : ''}</div>
       {!links.length && <div style={{ fontSize: TYP.bedien, color: C.inkLeise, padding: '4px 0 8px' }}>Noch keine Links — z. B. Angebot, Board, Ordner.</div>}
       {links.map(l => (
-        <div key={l.id} style={{ display: 'flex', gap: 8, alignItems: 'center', padding: '6px 0', borderBottom: '1px solid rgba(255,255,255,.05)', minWidth: 0 }}>
+        <div key={l.id} style={{ display: 'flex', gap: 8, alignItems: 'center', padding: '6px 0', borderBottom: `1px solid ${hauch(.05)}`, minWidth: 0 }}>
           <a href={l.url} target="_blank" rel="noopener noreferrer nofollow" style={{ color: C.aktiv, fontSize: TYP.bedien, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0, flex: 1 }}>{l.titel}</a>
           <span style={{ fontSize: TYP.bedien, color: C.inkLeise, flex: '0 0 auto' }}>{name(l.von)}</span>
           <button onClick={async () => { if (await bestaetigen({ titel: `Link „${l.titel}“ entfernen?`, text: 'Der Link verschwindet aus dem Meilenstein-Raum.', ja: 'Entfernen', gefahr: true })) void aktion({ art: 'link-entfernen', id: l.id }); }} aria-label="Link entfernen" style={leise}>✕</button>

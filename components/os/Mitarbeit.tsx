@@ -8,6 +8,7 @@
 // Meldet alle 30 Sekunden die eigene Seite (Person kommt serverseitig aus der
 // Sitzung) und zeigt, wer sonst gerade in MAKE OS ist.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
@@ -52,7 +53,7 @@ export function Mitarbeit() {
         const hier = a.pfad.split('?')[0] === pfad;
         return (
           <Link key={a.person} href={a.pfad} className={hier ? undefined : 'os-mitarbeit-fern'} style={{ pointerEvents: 'auto', display: 'inline-flex', alignItems: 'center', gap: 8, padding: '7px 12px', borderRadius: 999, textDecoration: 'none', flex: '0 0 auto', whiteSpace: 'nowrap',
-            background: 'rgba(20,24,26,.92)', border: `1px solid ${hier ? LEUCHT.beziehung : 'rgba(255,255,255,.08)'}`, color: C.ink, fontFamily: SCHRIFT.text, fontSize: 12.5, boxShadow: '0 6px 20px -8px rgba(0,0,0,.6)' }}
+            background: 'rgba(20,24,26,.92)', border: `1px solid ${hier ? LEUCHT.beziehung : hauch(.08)}`, color: C.ink, fontFamily: SCHRIFT.text, fontSize: 12.5, boxShadow: '0 6px 20px -8px rgba(0,0,0,.6)' }}
             title={hier ? 'Ihr seid auf derselben Seite — ändert nicht gleichzeitig denselben Eintrag.' : 'Klick: dorthin wechseln'}>
             <span style={{ width: 8, height: 8, borderRadius: '50%', background: LEUCHT.beziehung, boxShadow: `0 0 8px ${LEUCHT.beziehung}33` }} />
             {hier ? <><b>{a.name}</b>&nbsp;ist auch hier</> : <><b>{a.name}</b>&nbsp;ist in {bereich(a.pfad)}</>}

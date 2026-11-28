@@ -6,6 +6,7 @@
 // Provenienz; Ablehnen bewahrt den Grund. Darunter der Stand des Brain-Index
 // (Volltext + Embeddings) und der Knopf für die Konsolidierung auf Zuruf.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useCallback, useEffect, useState } from 'react';
 import { FARBE as C, TYP } from '@/lib/make-one/design';
 import { Karte, Ueberschrift, Liste, Zeile, Leer, Knopf, Chip, Punkt, Segmente, Zahl, Hinweis, feld, LEUCHT } from '../ui';
@@ -60,7 +61,7 @@ export function Inbox({ ich, oeffne }: { ich: string; oeffne: (id: string) => vo
                 unter={`${ZIEL[v.ziel].label}${v.zielNotiz ? ` an „${v.zielNotiz}“` : ''} · ${v.erstelltAm} · ${v.begruendung.slice(0, 90)}${v.status !== 'offen' ? ` · ${v.status} von ${v.entschiedenVon ?? '—'}${v.grund ? ` (${v.grund})` : ''}` : ''}`}
                 rechts={<Chip farbe={ZIEL[v.ziel].farbe}>{ZIEL[v.ziel].label}</Chip>} />
               {offen === v.id && (
-                <div style={{ padding: '6px 2px 14px 26px', borderBottom: '1px solid rgba(255,255,255,.06)', display: 'grid', gap: 8 }}>
+                <div style={{ padding: '6px 2px 14px 26px', borderBottom: `1px solid ${hauch(.06)}`, display: 'grid', gap: 8 }}>
                   <div style={{ fontSize: TYP.bedien, lineHeight: 1.55, whiteSpace: 'pre-wrap' }}>{v.text}</div>
                   <div style={{ fontSize: TYP.bedien, color: C.inkLeise }}>Begründung: {v.begruendung || '—'} · Quelle: {v.quelle || '—'}{v.zielNotiz && <> · Ziel: <button onClick={() => oeffne(v.zielNotiz!)} style={{ background: 'none', border: 'none', padding: 0, color: LEUCHT.agenten, cursor: 'pointer', font: 'inherit' }}>{v.zielNotiz}</button></>}</div>
                   {welche === 'offen' && (

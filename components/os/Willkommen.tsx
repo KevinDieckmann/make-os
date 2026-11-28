@@ -8,6 +8,7 @@
 //
 // Das Bild ist gezeichnet, kein Foto: zwei Lichter, die sich überlagern — zwei Menschen, ein System. Lädt nichts von außen.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useEffect, useId, useState } from 'react';
 import { FARBE as C, LEUCHT, SCHRIFT, TYP } from '@/lib/make-one/design';
 import { Knopf } from './ui';
@@ -60,7 +61,7 @@ export function Willkommen() {
     <div onClick={schliessen} style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'rgba(4,10,12,.88)', display: 'grid', placeItems: 'center', padding: 20, backdropFilter: 'blur(6px)' }}>
       <div onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Willkommen" className="gruss-auf" style={{
         width: 'min(460px, 94vw)', background: C.flaeche, borderRadius: 20, padding: '26px 28px 24px', textAlign: 'center', color: C.ink, fontFamily: SCHRIFT.text,
-        boxShadow: 'inset 0 1px 0 rgba(255,255,255,.06), 0 30px 90px rgba(0,0,0,.6)',
+        boxShadow: `inset 0 1px 0 ${hauch(.06)}, 0 30px 90px rgba(0,0,0,.6)`,
       }}>
         <ZweiLichter />
         <div style={{ fontFamily: SCHRIFT.display, fontSize: 22, fontWeight: 700, letterSpacing: '-.02em', color: C.ink, marginTop: 14, lineHeight: 1.3 }}>

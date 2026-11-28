@@ -14,6 +14,7 @@
 // 15.10. (Kevin: „Ja, wie bei KD Ventures“): die Hauptgesellschaft hat Fristen und Schätzung wie KD Ventures; ihre Sätze kommen aus der
 // Finanzplanung („Welche Steuern gelten?“), wo es sie gibt.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
@@ -173,7 +174,7 @@ export function SteuernView({ bereich = 'business', nurEinheit }: { bereich?: 'p
                       <span style={{ fontFamily: SCHRIFT.display, fontWeight: 700, fontSize: 13, fontVariantNumeric: 'tabular-nums', textAlign: 'right' }}>{j.ist != null ? euro(j.ist) : '—'} / {euro(j.soll)}</span>
                     </div>
                     {zeilen.map(z => (
-                      <Link key={z.id} href={z.href} className="fassbar" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) auto', gap: 10, padding: '6px 8px', borderRadius: 9, background: 'rgba(255,255,255,.025)', textDecoration: 'none', color: C.ink }}>
+                      <Link key={z.id} href={z.href} className="fassbar" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) auto', gap: 10, padding: '6px 8px', borderRadius: 9, background: hauch(.025), textDecoration: 'none', color: C.ink }}>
                         <span style={{ minWidth: 0, display: 'grid' }}>
                           <span style={{ fontSize: TYP.bedien, fontWeight: 600 }}>{z.titel}</span>
                           <span style={{ fontSize: TYP.bedien, color: z.luecke ? LEUCHT.achtung : C.inkLeise }}>{z.luecke ?? z.formel}</span>
@@ -200,7 +201,7 @@ export function SteuernView({ bereich = 'business', nurEinheit }: { bereich?: 'p
                   </div>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0,1fr))', gap: 8 }}>
                     {[{ l: 'USt', w: u.ust }, { l: 'Vorsteuer', w: u.vorsteuer }, { l: 'Zahllast', w: u.zahllast }].map(x => (
-                      <div key={x.l} style={{ display: 'grid', gap: 2, padding: '8px 10px', borderRadius: 10, background: 'rgba(255,255,255,.03)' }}>
+                      <div key={x.l} style={{ display: 'grid', gap: 2, padding: '8px 10px', borderRadius: 10, background: hauch(.03) }}>
                         <span style={{ fontSize: TYP.bedien, color: C.inkLeise }}>{x.l}</span>
                         <span style={{ fontFamily: SCHRIFT.display, fontWeight: 700, fontSize: 15, fontVariantNumeric: 'tabular-nums', color: x.w == null ? C.inkLeise : C.ink }}>{x.w == null ? '—' : euro(x.w)}</span>
                       </div>
@@ -219,7 +220,7 @@ export function SteuernView({ bereich = 'business', nurEinheit }: { bereich?: 'p
               <div style={{ display: 'grid', gap: 4 }}>
                 <span style={{ fontSize: 11.5, fontWeight: 700, color: C.inkLeise, letterSpacing: '.08em', textTransform: 'uppercase' }}>Belege und Rechnungsangaben · {d.belege.length}</span>
                 {d.belege.slice(0, alleBelege ? 200 : 8).map(b => (
-                  <div key={b.id} style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '6px 8px', borderRadius: 9, background: 'rgba(255,255,255,.025)' }}>
+                  <div key={b.id} style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '6px 8px', borderRadius: 9, background: hauch(.025) }}>
                     <span aria-hidden style={{ width: 7, height: 7, borderRadius: '50%', flex: '0 0 auto', background: b.faellig && b.faellig < d.heute ? LEUCHT.kritisch : b.art === 'pflichtangabe' ? LEUCHT.achtung : LEUCHT.puls }} />
                     <span style={{ minWidth: 0, flex: 1, display: 'grid' }}>
                       <span style={{ fontSize: TYP.bedien, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{b.titel}</span>
@@ -291,7 +292,7 @@ function RuecklageEingabe({ e, einheiten: EINHEITEN, onSpeichern }: { e: SteuerE
   const text = (x: Einheit) => (e.ruecklageIst[x] != null ? String(e.ruecklageIst[x]) : '');
   useEffect(() => { setW({ kdc: text('kdc'), kdv: text('kdv'), ug: text('ug'), privat: text('privat') }); }, [e.ruecklageIst.kdc, e.ruecklageIst.kdv, e.ruecklageIst.ug, e.ruecklageIst.privat]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <div style={{ display: 'grid', gap: 8, marginTop: 14, paddingTop: 12, borderTop: '1px solid rgba(255,255,255,.06)' }}>
+    <div style={{ display: 'grid', gap: 8, marginTop: 14, paddingTop: 12, borderTop: `1px solid ${hauch(.06)}` }}>
       <span style={{ fontSize: TYP.bedien, color: C.inkDim }}>Was auf den Steuerrücklage-Konten liegt (Euro):</span>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
         {EINHEITEN.map(x => (

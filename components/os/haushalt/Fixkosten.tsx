@@ -11,6 +11,7 @@
 // per Häkchen. „Rhythmus unklar“ ist ein Klick: Wahl aus fünf Rhythmen mit
 // Vorschlag aus den Abständen. Alles über den Patch-Weg mit Stand (409).
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useMemo, useState, type ReactNode } from 'react';
 import { FARBE as C, TYP } from '@/lib/make-one/design';
 import type { Buchung, Kategorie, Turnus } from '@/lib/finanzen/haushalt/typen';
@@ -111,7 +112,7 @@ export function Fixkosten({ h, katName, patch, aktion, melde, laden }: Props) {
           <>
             <div style={{ fontSize: 13, color: C.inkDim, marginBottom: 8 }}>Diese Empfänger kommen regelmäßig mit fast gleichem Betrag, zählen aber noch als variabel. Den Rhythmus schätze ich aus den Abständen — ein Klick auf den Chip korrigiert ihn.</div>
             {kandidaten.map(x => (
-              <div key={x.name} style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) auto', gap: '6px 12px', padding: '10px 2px', borderBottom: '1px solid rgba(255,255,255,.06)' }}>
+              <div key={x.name} style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) auto', gap: '6px 12px', padding: '10px 2px', borderBottom: `1px solid ${hauch(.06)}` }}>
                 <div style={{ minWidth: 0 }}>
                   <div style={{ fontWeight: 600 }}>{x.name}</div>
                   <div style={{ fontSize: TYP.bedien, color: C.inkLeise }}>{x.kategorie || 'keine Kategorie'} · {x.monate}× in 12 Monaten · Ø {eur(x.mittel)} {x.schwankung < 0.02 ? '(immer gleich)' : `(±${Math.round(x.schwankung * 100)} %)`}{x.teilweiseMarkiert ? ' · teilweise als Fixkosten markiert' : ''}</div>
@@ -139,7 +140,7 @@ export function Fixkosten({ h, katName, patch, aktion, melde, laden }: Props) {
           const farbe = soll === null ? C.inkLeise : ist > soll ? LEUCHT.kritisch : ist > soll * 0.85 ? LEUCHT.achtung : LEUCHT.gut;
           if (!ist && !soll) return null;
           return (
-            <div key={k.id} style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) auto auto', gap: 12, alignItems: 'center', padding: '8px 2px', borderBottom: '1px solid rgba(255,255,255,.05)' }}>
+            <div key={k.id} style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) auto auto', gap: 12, alignItems: 'center', padding: '8px 2px', borderBottom: `1px solid ${hauch(.05)}` }}>
               <div style={{ minWidth: 0 }}>
                 <span style={{ fontSize: TYP.body }}>{k.name}</span>
                 {soll ? <Leiste anteil={Math.min(100, ist / soll * 100)} farbe={farbe} /> : null}
@@ -164,7 +165,7 @@ export function Fixkosten({ h, katName, patch, aktion, melde, laden }: Props) {
 function PostenZeile({ p, katName, konto, rhythmusChip, onStift }: { p: Sockelposten; katName: KatName; konto: (id: string | null) => string; rhythmusChip: (name: string, ids: string[], turnus: Turnus, unsicher: boolean) => ReactNode; onStift: () => void }) {
   const kat = katName(p.kategorie_id), kto = konto(p.konto_id);
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) auto', gap: '6px 12px', padding: '10px 2px', borderBottom: '1px solid rgba(255,255,255,.06)' }}>
+    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) auto', gap: '6px 12px', padding: '10px 2px', borderBottom: `1px solid ${hauch(.06)}` }}>
       <div style={{ minWidth: 0 }}>
         <div style={{ fontWeight: 600 }}>{p.name}</div>
         <div style={{ fontSize: TYP.bedien, color: C.inkLeise }}>{kat || 'keine Kategorie'}{kto ? ` · ${kto}` : ''} · {p.anzahl}× in 12 Monaten · Ø {eur(p.mittel)}</div>
@@ -240,7 +241,7 @@ function PostenDialog({ name, h, patch, aktion, melde, onZu }: { name: string; h
       <Feld label="Einstufung">
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           {([[true, 'Fixkosten — zählt im Sockel'], [false, 'Variabel — zählt im Budget']] as [boolean, string][]).map(([fix, text]) => (
-            <button key={String(fix)} type="button" onClick={() => setE({ ...e, fix })} aria-pressed={e.fix === fix} style={{ ...auswahl, width: 'auto', cursor: 'pointer', borderColor: e.fix === fix ? LEUCHT.schlaf : 'rgba(255,255,255,.06)', color: e.fix === fix ? C.ink : C.inkDim, background: e.fix === fix ? `${LEUCHT.schlaf}22` : 'rgba(255,255,255,.05)' }}>{text}</button>
+            <button key={String(fix)} type="button" onClick={() => setE({ ...e, fix })} aria-pressed={e.fix === fix} style={{ ...auswahl, width: 'auto', cursor: 'pointer', borderColor: e.fix === fix ? LEUCHT.schlaf : hauch(.06), color: e.fix === fix ? C.ink : C.inkDim, background: e.fix === fix ? `${LEUCHT.schlaf}22` : hauch(.05) }}>{text}</button>
           ))}
         </div>
       </Feld>
@@ -284,7 +285,7 @@ function RhythmusDialog({ name, ids, aktuell, h, patch, aktion, melde, laden, on
       </div>
       <div role="radiogroup" aria-label="Rhythmus" style={{ display: 'grid', gap: 6 }}>
         {TURNUS_REIHE.map(t => (
-          <label key={t} style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '8px 10px', borderRadius: 10, cursor: 'pointer', background: wahl === t ? `${LEUCHT.schlaf}22` : 'rgba(255,255,255,.04)', border: `1px solid ${wahl === t ? LEUCHT.schlaf : 'transparent'}` }}>
+          <label key={t} style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '8px 10px', borderRadius: 10, cursor: 'pointer', background: wahl === t ? `${LEUCHT.schlaf}22` : hauch(.04), border: `1px solid ${wahl === t ? LEUCHT.schlaf : 'transparent'}` }}>
             <input type="radio" name="rhythmus" value={t} checked={wahl === t} onChange={() => setWahl(t)} style={{ accentColor: LEUCHT.schlaf }} />
             <span style={{ flex: 1 }}>{turnusName(t)}</span>
             {t === v.turnus && v.sicher && <Chip farbe={LEUCHT.schlaf}>Vorschlag</Chip>}

@@ -5,6 +5,7 @@
 // unbrauchbar. Deshalb vier Töpfe; Kredite werden zur Schuld, ausgelegtes Geld
 // ist kein Einkommen.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useMemo, useState } from 'react';
 import { FARBE as C, TYP } from '@/lib/make-one/design';
 import type { Buchung, Kategorie } from '@/lib/finanzen/haushalt/typen';
@@ -107,7 +108,7 @@ export function Einnahmen({ h, katName, patch, aktion, melde, laden }: Props) {
         {liste.map(b => {
           const schuld = h.schulden.find(s => s.aus_buchung_id === b.id);
           return (
-            <div key={b.id} style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) auto', gap: '6px 14px', padding: '10px 2px', borderBottom: '1px solid rgba(255,255,255,.06)' }}>
+            <div key={b.id} style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) auto', gap: '6px 14px', padding: '10px 2px', borderBottom: `1px solid ${hauch(.06)}` }}>
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{b.empfaenger || '–'}</div>
                 <div style={{ fontSize: TYP.bedien, color: C.inkLeise }}>{datumDe(b.datum)} · {konto(b.konto_id)}</div>

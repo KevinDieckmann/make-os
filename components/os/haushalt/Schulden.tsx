@@ -10,6 +10,7 @@
 // Summe „offen“ zieht mit — und geht etwas schief, steht der Fehler AN DER ZEILE,
 // nicht nur als Meldung unten rechts (die am Handy leicht untergeht).
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useMemo, useState } from 'react';
 import { FARBE as C, TYP, ZIEL, ECKE } from '@/lib/make-one/design';
 import type { Beleg, Schuld } from '@/lib/finanzen/haushalt/typen';
@@ -95,7 +96,7 @@ export function Schulden({ h, patch, patchMitFehler, melde }: Props) {
                 const l = laufzeit(x.restbetrag, x.rate, x.zinssatz);
                 const anteil = x.startbetrag > 0 ? (1 - x.restbetrag / x.startbetrag) * 100 : 0;
                 return (
-                  <div key={x.id} style={{ padding: '10px 2px', borderBottom: '1px solid rgba(255,255,255,.06)' }}>
+                  <div key={x.id} style={{ padding: '10px 2px', borderBottom: `1px solid ${hauch(.06)}` }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
                       <div style={{ minWidth: 0 }}><strong>{x.bezeichnung}</strong> <span style={{ fontSize: TYP.bedien, color: C.inkLeise }}>{x.glaeubiger ?? ''}</span></div>
                       <span style={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{eur(x.restbetrag)} <span style={{ color: C.inkLeise, fontSize: TYP.bedien }}>von {eur(x.startbetrag)}</span></span>
@@ -130,7 +131,7 @@ export function Schulden({ h, patch, patchMitFehler, melde }: Props) {
               {offeneR.map(b => {
                 const spaet = b.faellig_am && b.faellig_am < heute;
                 return (
-                  <div key={b.id} style={{ padding: '9px 2px', borderBottom: '1px solid rgba(255,255,255,.06)' }}>
+                  <div key={b.id} style={{ padding: '9px 2px', borderBottom: `1px solid ${hauch(.06)}` }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
                       <div style={{ minWidth: 0 }}><strong>{b.empfaenger || '–'}</strong> <span style={{ fontSize: TYP.bedien, color: C.inkDim }}>{b.bezeichnung}</span></div>
                       <span style={{ fontVariantNumeric: 'tabular-nums', color: b.betrag ? C.ink : LEUCHT.achtung }}>{b.betrag ? eur(b.betrag) : 'Betrag fehlt'}</span>
@@ -157,7 +158,7 @@ export function Schulden({ h, patch, patchMitFehler, melde }: Props) {
                 <div>
                   {!bezahlteR.length && <Leer>Noch nichts als bezahlt vermerkt.</Leer>}
                   {bezahlteR.map(b => (
-                    <div key={b.id} style={{ padding: '8px 2px', borderBottom: '1px solid rgba(255,255,255,.05)', opacity: 0.7 }}>
+                    <div key={b.id} style={{ padding: '8px 2px', borderBottom: `1px solid ${hauch(.05)}`, opacity: 0.7 }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
                         <div style={{ minWidth: 0 }}><strong>{b.empfaenger || '–'}</strong> <span style={{ fontSize: TYP.bedien, color: C.inkDim }}>{b.bezeichnung}</span></div>
                         <span style={{ fontVariantNumeric: 'tabular-nums' }}>{b.betrag ? eur(b.betrag) : '–'}</span>
@@ -182,7 +183,7 @@ export function Schulden({ h, patch, patchMitFehler, melde }: Props) {
             <div style={{ fontSize: 13, color: C.inkDim, marginBottom: 6 }}>Quittungen, die noch fehlen. Kein Geldfluss — nur Papier.</div>
             {!fehlend.length && <Leer>Nichts offen.</Leer>}
             {fehlend.map(b => (
-              <div key={b.id} style={{ padding: '7px 2px', borderBottom: '1px solid rgba(255,255,255,.05)' }}>
+              <div key={b.id} style={{ padding: '7px 2px', borderBottom: `1px solid ${hauch(.05)}` }}>
                 <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
                   <input type="checkbox" aria-label="erledigt" checked={b.erledigt} disabled={!!laeuft[b.id]} onChange={e => void bezahlt(b, e.target.checked)} />
                   <span style={{ flex: 1, textDecoration: b.erledigt ? 'line-through' : undefined, color: b.erledigt ? C.inkLeise : C.ink }}>{b.bezeichnung}</span>

@@ -7,6 +7,7 @@
 // Kevin → Malin“ (die nächste Instanz bekommt die nächste Person), „Wochenende/Feiertag (NRW) → nächster Werktag“.
 // „Werktage“ kennt die Feiertage NRW immer (lib/aufgaben/feiertage.ts). Überspringen/Beenden stehen im Detail.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useEffect, useState, type CSSProperties } from 'react';
 import { werktagAbOder } from '@/lib/aufgaben/feiertage';
 import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
@@ -26,7 +27,7 @@ const EINHEIT: Record<WiederholungRegel, [string, string]> = { taeglich: ['Tag',
 /** Mo … So (Anzeige-Reihenfolge), Werte wie `Wiederholung.wochentage` (0 = Sonntag). */
 const WOCHE = [1, 2, 3, 4, 5, 6, 0];
 
-const klein: CSSProperties = { background: 'rgba(255,255,255,.05)', border: '1px solid rgba(255,255,255,.08)', borderRadius: 999, color: C.ink, fontFamily: SCHRIFT.text, fontSize: TYP.bedien, padding: '4px 10px', minHeight: 30, colorScheme: 'dark' };
+const klein: CSSProperties = { background: hauch(.05), border: `1px solid ${hauch(.08)}`, borderRadius: 999, color: C.ink, fontFamily: SCHRIFT.text, fontSize: TYP.bedien, padding: '4px 10px', minHeight: 30, colorScheme: 'dark' };
 const leise: CSSProperties = { fontSize: TYP.bedien, color: C.inkLeise, display: 'inline-flex', alignItems: 'center', gap: 6 };
 
 /** Standard beim Wechsel der Regel: Wochentag bzw. Monatstag des Bezugstags; Intervall und „bis“ bleiben. */
@@ -112,7 +113,7 @@ export function WiederholungWahl({ wert, basis, onChange, vorschau = 'nach-basis
                 const alt = wert.wochentage ?? [];
                 const neu = an ? alt.filter(x => x !== d) : [...alt, d];
                 setze({ wochentage: neu.length ? Array.from(new Set(neu)).sort() : undefined });
-              }} className="fassbar" style={{ ...klein, padding: '4px 7px', minWidth: 30, cursor: 'pointer', borderColor: an ? `${C.aktiv}99` : 'rgba(255,255,255,.08)', background: an ? `${C.aktiv}22` : 'rgba(255,255,255,.03)', color: an ? C.aktiv : C.inkDim, fontWeight: 600 }}>
+              }} className="fassbar" style={{ ...klein, padding: '4px 7px', minWidth: 30, cursor: 'pointer', borderColor: an ? `${C.aktiv}99` : hauch(.08), background: an ? `${C.aktiv}22` : hauch(.03), color: an ? C.aktiv : C.inkDim, fontWeight: 600 }}>
                 {WOCHENTAGE_KURZ[d]}
               </button>
             );
@@ -140,7 +141,7 @@ export function WiederholungWahl({ wert, basis, onChange, vorschau = 'nach-basis
           {personen.length > 1 && (
             <button type="button" aria-pressed={wechsel} onClick={() => (wechsel ? setze({ rotation: undefined }) : wechselAn())} className="fassbar"
               title="Die nächste Instanz bekommt die nächste Person"
-              style={{ ...klein, cursor: 'pointer', borderColor: wechsel ? `${C.aktiv}99` : 'rgba(255,255,255,.08)', background: wechsel ? `${C.aktiv}22` : 'rgba(255,255,255,.03)', color: wechsel ? C.aktiv : C.inkDim }}>
+              style={{ ...klein, cursor: 'pointer', borderColor: wechsel ? `${C.aktiv}99` : hauch(.08), background: wechsel ? `${C.aktiv}22` : hauch(.03), color: wechsel ? C.aktiv : C.inkDim }}>
               ⇄ im Wechsel{wechsel ? `: ${wert.rotation!.map(name).join(' → ')}` : ''}
             </button>
           )}

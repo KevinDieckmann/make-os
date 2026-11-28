@@ -5,6 +5,7 @@
 // Konto & Sicherheit · Verbindungen · Daten & Datenschutz · Betrieb (Liste in lib/make-one/einstellungen.ts). ZOE, Agenten,
 // Freigaben, Loops und Brain liegen unter ZOE in der Leiste; Research, Content, Meeting, Board und Prospecting über ZOE › Agenten.
 
+import { hauch } from '@/lib/make-one/hauch';
 import Link from 'next/link';
 import { FARBE as C, TYP } from '@/lib/make-one/design';
 import { Seite, Karte, Ueberschrift, Liste, Zeile } from './ui';
@@ -20,7 +21,7 @@ export function SystemView() {
   return (
     <Seite titel="Einstellungen"
       // Am Handy steht in der Leiste unten Netzwerken — „Problem oder Idee melden“ bleibt hier und im Blatt von Privat/Business erreichbar.
-      rechts={<MeldenKnopf zu={false} stil={{ display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 44, padding: '0 14px', borderRadius: 11, border: '1px solid rgba(255,255,255,.1)', background: 'rgba(255,255,255,.04)', color: C.ink, cursor: 'pointer', fontSize: TYP.bedien, fontWeight: 600 }} />}>
+      rechts={<MeldenKnopf zu={false} stil={{ display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 44, padding: '0 14px', borderRadius: 11, border: `1px solid ${hauch(.1)}`, background: hauch(.04), color: C.ink, cursor: 'pointer', fontSize: TYP.bedien, fontWeight: 600 }} />}>
       {/* Nur in einer Demo-Instanz und nur für ihren Inhaber (GET /api/demo — sonst 404, die Karte bleibt weg). */}
       <DemoKarte />
       {/* Fläche „system“ wie bisher: die alten Kacheln (andere Kennungen) fallen beim Lesen weg, eigene Widgets bleiben. */}

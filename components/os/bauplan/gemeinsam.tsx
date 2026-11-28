@@ -5,6 +5,7 @@
 // das Fenster (Dialog), Bilder (verkleinern, hochladen, zeigen) und das
 // Erfassen-Formular — dasselbe im Bauplan und hinter dem Knopf auf jeder Seite.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
 import { Knopf, Hinweis, feld, LEUCHT } from '../ui';
@@ -101,15 +102,15 @@ export function Bilder({ namen, onAendern, max = 4 }: { namen: string[]; onAende
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         {namen.map(n => (
           <div key={n} style={{ position: 'relative' }}>
-            <button onClick={() => setGross(n)} aria-label="Bild groß ansehen" style={{ padding: 0, border: '1px solid rgba(255,255,255,.1)', borderRadius: 10, overflow: 'hidden', cursor: 'zoom-in', background: 'none', display: 'block' }}>
+            <button onClick={() => setGross(n)} aria-label="Bild groß ansehen" style={{ padding: 0, border: `1px solid ${hauch(.1)}`, borderRadius: 10, overflow: 'hidden', cursor: 'zoom-in', background: 'none', display: 'block' }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={bildUrl(n)} alt="Bildschirmfoto" style={{ width: 120, height: 80, objectFit: 'cover', display: 'block' }} />
             </button>
-            {onAendern && <button onClick={() => onAendern(namen.filter(x => x !== n))} aria-label="Bild entfernen" style={{ position: 'absolute', top: 4, right: 4, width: 24, height: 24, borderRadius: 8, border: 'none', background: 'rgba(0,0,0,.7)', color: '#fff', cursor: 'pointer', fontSize: 14, lineHeight: 1 }}>×</button>}
+            {onAendern && <button onClick={() => onAendern(namen.filter(x => x !== n))} aria-label="Bild entfernen" style={{ position: 'absolute', top: 4, right: 4, width: 24, height: 24, borderRadius: 8, border: 'none', background: 'rgba(0,0,0,.7)', color: '#fff' /* hell-ok: Weiß auf dunklem Knopf über dem Bild */, cursor: 'pointer', fontSize: 14, lineHeight: 1 }}>×</button>}
           </div>
         ))}
         {onAendern && namen.length < max && (
-          <label className="fassbar" style={{ width: 120, height: 80, borderRadius: 10, border: '1px dashed rgba(255,255,255,.2)', display: 'grid', placeItems: 'center', cursor: 'pointer', color: C.inkDim, fontSize: TYP.bedien, textAlign: 'center', padding: 6 }}>
+          <label className="fassbar" style={{ width: 120, height: 80, borderRadius: 10, border: `1px dashed ${hauch(.2)}`, display: 'grid', placeItems: 'center', cursor: 'pointer', color: C.inkDim, fontSize: TYP.bedien, textAlign: 'center', padding: 6 }}>
             {laeuft ? 'lädt …' : '+ Bild'}
             <input type="file" accept="image/*" multiple onChange={e => { const f = Array.from(e.target.files ?? []); e.target.value = ''; void dazu(f); }} style={{ display: 'none' }} />
           </label>

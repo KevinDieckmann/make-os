@@ -8,6 +8,7 @@
 // Gestaltung nach Kevins Ansage vom 23.09. („mehr an Whoop halten"): dunkel,
 // eine Fläche, große ruhige Marke, nichts, was ablenkt.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { FARBE as C, TYP, SCHRIFT, ABSTAND as A, MIKRO } from '@/lib/make-one/design';
@@ -90,7 +91,7 @@ export function Anmelden() {
   const text: React.CSSProperties = { fontSize: TYP.bedien, color: C.inkDim, lineHeight: 1.5, margin: 0 };
   const knopf = (aus: boolean): React.CSSProperties => ({
     fontFamily: SCHRIFT.text, fontSize: TYP.body, fontWeight: 700, padding: '13px', borderRadius: 12, border: 'none', marginTop: A.s,
-    cursor: aus ? 'default' : 'pointer', background: aus ? 'rgba(255,255,255,.08)' : C.aktiv, color: aus ? C.inkLeise : C.grund,
+    cursor: aus ? 'default' : 'pointer', background: aus ? hauch(.08) : C.aktiv, color: aus ? C.inkLeise : C.grund,
     boxShadow: aus ? undefined : `0 8px 24px -8px ${C.aktiv}99`,
   });
 

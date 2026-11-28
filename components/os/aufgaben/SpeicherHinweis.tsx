@@ -7,12 +7,13 @@
 //   · Konflikte: angezeigt wird die Fassung des Servers, die eigene bleibt als „Deine Fassung“ (übernehmen/kopieren).
 // Die Logik liegt in context/TasksContext.tsx + lib/aufgaben/abgleich.ts.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useEffect, useState } from 'react';
 import { FARBE as C, SCHRIFT, TYP, LEUCHT } from '@/lib/make-one/design';
 import type { SpeicherLage, Konflikt } from '@/context/TasksContext';
 import { useRueckfrage } from '../ui';
 
-const knopf = { background: 'rgba(255,255,255,.07)', border: '1px solid rgba(255,255,255,.1)', borderRadius: 999, color: C.ink, cursor: 'pointer', fontFamily: SCHRIFT.text, fontSize: TYP.bedien, padding: '3px 10px', whiteSpace: 'nowrap' } as const;
+const knopf = { background: hauch(.07), border: `1px solid ${hauch(.1)}`, borderRadius: 999, color: C.ink, cursor: 'pointer', fontFamily: SCHRIFT.text, fontSize: TYP.bedien, padding: '3px 10px', whiteSpace: 'nowrap' } as const;
 const leise = { ...knopf, background: 'none', border: 'none', color: C.inkLeise } as const;
 
 function Sekunden({ bis }: { bis?: number }) {
@@ -56,7 +57,7 @@ export function SpeicherHinweis({ lage, onJetzt, onKonflikt, onAbgelehnt, fassun
       )}
       {lage.phase === 'gesperrt' && <div><b style={{ color: LEUCHT.kritisch }}>Aufgaben nicht gespeichert</b> — {lage.grund ?? 'kein Zugang'}.</div>}
       {lage.abgelehnt.map(a => (
-        <div key={a.schluessel} style={{ display: 'grid', gap: 4, paddingTop: 6, borderTop: '1px solid rgba(255,255,255,.06)' }}>
+        <div key={a.schluessel} style={{ display: 'grid', gap: 4, paddingTop: 6, borderTop: `1px solid ${hauch(.06)}` }}>
           <span><b style={{ color: LEUCHT.kritisch }}>„{a.titel}“ nicht gespeichert:</b> {a.grund} Deine Eingabe steht noch da — ändern und es geht erneut raus.</span>
           <span style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
             <button onClick={() => onAbgelehnt(a.schluessel, 'erneut')} style={leise}>Erneut versuchen</button>
@@ -65,7 +66,7 @@ export function SpeicherHinweis({ lage, onJetzt, onKonflikt, onAbgelehnt, fassun
         </div>
       ))}
       {lage.konflikte.map(k => (
-        <div key={k.schluessel} style={{ display: 'grid', gap: 4, paddingTop: 6, borderTop: '1px solid rgba(255,255,255,.06)' }}>
+        <div key={k.schluessel} style={{ display: 'grid', gap: 4, paddingTop: 6, borderTop: `1px solid ${hauch(.06)}` }}>
           <span><b style={{ color: LEUCHT.achtung }}>„{k.titel}“ {k.grund === 'inzwischen gelöscht' ? 'wurde inzwischen gelöscht' : 'wurde inzwischen von jemand anderem geändert'}</b> — angezeigt wird jetzt der gespeicherte Stand. Deine Fassung ist nicht verloren.</span>
           <span style={{ display: 'flex', gap: 6, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
             <button onClick={() => onKonflikt(k.schluessel, 'schliessen')} style={leise}>Gespeicherten Stand behalten</button>

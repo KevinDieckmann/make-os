@@ -15,9 +15,10 @@
 // Klick, Quartale, Markierungen über dem Band wanderten mit dorthin). Hier bleibt der schlichte Strahl für Monat, Quartal,
 // Aufgaben und Bauplan.
 
+import { hauch } from '@/lib/make-one/hauch';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FARBE as C, SCHRIFT } from '@/lib/make-one/design';
+import { FARBE as C, SCHRIFT, FLAECHE_STIL } from '@/lib/make-one/design';
 import { LEUCHT } from './ui';
 import { localDay } from '@/lib/zeit';
 import { anteilIm, stapeln, tageZwischen } from '@/lib/planung/zeitstrahl';
@@ -48,7 +49,7 @@ const LANE_H = 27;    // Höhe einer Pill-Reihe
 const MAX_LANES = 5;  // darüber: gebündelt („+n“)
 const FUSS = 46;      // Achse + Ticks + Luft
 const ZEIT = LEUCHT.puls;
-const ACHSE = 'rgba(255,255,255,.1)';
+const ACHSE = hauch(.1);
 
 const tagKurz = (d: string) => `${d.slice(8)}.${d.slice(5, 7)}.${d.slice(0, 4) !== localDay().slice(0, 4) ? d.slice(0, 4) : ''}`;
 
@@ -101,11 +102,11 @@ export function Zeitstrahl({ von, bis, marker, ticks, label = 'Zeitstrahl', maxR
   }, [offen]);
 
   return (
-    <div style={{ background: 'linear-gradient(165deg, #1A2024 0%, #12171A 100%)', border: 'none', borderRadius: 20, boxShadow: 'inset 0 1px 0 rgba(255,255,255,.06), 0 12px 32px rgba(0,0,0,.35)', padding: '16px 18px 6px', marginBottom: 12, minWidth: 0 }}>
+    <div style={{ background: FLAECHE_STIL.gehoben.background, border: 'none', borderRadius: 20, boxShadow: `inset 0 1px 0 ${hauch(.06)}, 0 12px 32px rgba(0,0,0,.35)`, padding: '16px 18px 6px', marginBottom: 12, minWidth: 0 }}>
       <div ref={boxRef} role="group" aria-label={label} style={{ position: 'relative', height: hoehe, minWidth: 0, overflow: 'hidden' }}>
         {/* Jahreswechsel — Trennlinie über die ganze Höhe */}
         {ticks.filter(tk => tk.wechsel).map(tk => (
-          <span key={`w-${tk.date}`} style={{ position: 'absolute', left: (tageZwischen(von, tk.date) / (tageZwischen(von, bis) + 1)) * breite - 0.5, top: 0, width: 1, height: achseY + 8, background: 'rgba(255,255,255,.16)', pointerEvents: 'none' }} />
+          <span key={`w-${tk.date}`} style={{ position: 'absolute', left: (tageZwischen(von, tk.date) / (tageZwischen(von, bis) + 1)) * breite - 0.5, top: 0, width: 1, height: achseY + 8, background: hauch(.16), pointerEvents: 'none' }} />
         ))}
 
         {/* Heute-Hairline durch den Pill-Raum — leise, hinter allem */}
@@ -135,13 +136,13 @@ export function Zeitstrahl({ von, bis, marker, ticks, label = 'Zeitstrahl', maxR
             <span key={`b-${k}`}>
               <button data-strahl-eintrag type="button" onClick={e => { e.stopPropagation(); setOffen(auf ? null : k); }} aria-expanded={auf}
                 aria-label={`${b.idx.length} weitere: ${b.idx.map(i => ms[i].label).join(', ')}`} title={b.idx.map(i => `${ms[i].label} · ${tagKurz(ms[i].date)}`).join('\n')}
-                style={{ position: 'absolute', left: b.x - 15, top: 2, minWidth: 30, height: 20, padding: '0 6px', borderRadius: 999, border: 'none', cursor: 'pointer', background: 'rgba(255,255,255,.1)', color: C.ink, fontFamily: SCHRIFT.text, fontSize: 11, fontWeight: 700, zIndex: 4 }}>
+                style={{ position: 'absolute', left: b.x - 15, top: 2, minWidth: 30, height: 20, padding: '0 6px', borderRadius: 999, border: 'none', cursor: 'pointer', background: hauch(.1), color: C.ink, fontFamily: SCHRIFT.text, fontSize: 11, fontWeight: 700, zIndex: 4 }}>
                 +{b.idx.length}
               </button>
               {b.idx.map(i => <span key={`bp-${i}`} style={{ position: 'absolute', left: frak(ms[i].date) * breite - 3, top: achseY - 3, width: 6, height: 6, borderRadius: '50%', background: ms[i].farbe, zIndex: 3, pointerEvents: 'none' }} />)}
               {auf && (
                 <div data-strahl-eintrag role="dialog" aria-label={`${b.idx.length} weitere`} onClick={e => e.stopPropagation()}
-                  style={{ position: 'absolute', top: 26, left: Math.max(0, Math.min(breite - 240, b.x - 120)), width: 240, maxHeight: 220, overflowY: 'auto', background: C.flaecheHoch, border: '1px solid rgba(255,255,255,.1)', borderRadius: 12, boxShadow: '0 16px 40px -12px rgba(0,0,0,.7)', padding: 6, zIndex: 20, cursor: 'default' }}>
+                  style={{ position: 'absolute', top: 26, left: Math.max(0, Math.min(breite - 240, b.x - 120)), width: 240, maxHeight: 220, overflowY: 'auto', background: C.flaecheHoch, border: `1px solid ${hauch(.1)}`, borderRadius: 12, boxShadow: '0 16px 40px -12px rgba(0,0,0,.7)', padding: 6, zIndex: 20, cursor: 'default' }}>
                   {b.idx.map(i => {
                     const m = ms[i];
                     const inhalt = <><span style={{ color: m.farbe, flex: '0 0 auto' }}>{m.symbol ?? '◇'}</span><span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.label}</span><span style={{ color: C.inkLeise, fontVariantNumeric: 'tabular-nums', flex: '0 0 auto' }}>{tagKurz(m.date)}</span></>;
@@ -181,7 +182,7 @@ export function Zeitstrahl({ von, bis, marker, ticks, label = 'Zeitstrahl', maxR
           const rand = x < 16 ? 'translateX(0)' : x > breite - 16 ? 'translateX(-100%)' : 'translateX(-50%)';
           return (
           <div key={tk.date} style={{ position: 'absolute', left: x, top: achseY + 3, transform: rand, textAlign: x < 16 ? 'left' : x > breite - 16 ? 'right' : 'center', pointerEvents: 'none' }}>
-            <div style={{ width: 1, height: 6, background: tk.wechsel ? 'rgba(255,255,255,.3)' : ACHSE, margin: x < 16 ? 0 : x > breite - 16 ? '0 0 0 auto' : '0 auto' }} />
+            <div style={{ width: 1, height: 6, background: tk.wechsel ? hauch(.3) : ACHSE, margin: x < 16 ? 0 : x > breite - 16 ? '0 0 0 auto' : '0 auto' }} />
             <div style={{ fontFamily: SCHRIFT.display, fontSize: 11, color: C.inkLeise, marginTop: 3, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{tk.label}</div>
             {tk.jahr && <div style={{ fontFamily: SCHRIFT.display, fontSize: 11, fontWeight: 800, color: tk.wechsel ? C.ink : C.inkDim, marginTop: 1, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{tk.jahr}</div>}
           </div>

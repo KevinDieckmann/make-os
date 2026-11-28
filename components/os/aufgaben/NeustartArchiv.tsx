@@ -4,6 +4,7 @@
 // Projekte (mit ihren Aufgaben), Aufgaben ohne Projekt, ruhende Serien. „Wiederherstellen“ je Eintrag oder „Alles
 // wiederherstellen“; Zurückgeholtes steht danach als „zurück“ da. Server: /api/neustart (GET ?archiv=1, POST zurueck).
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { FARBE as C, SCHRIFT, TYP, LEUCHT } from '@/lib/make-one/design';
 import { Karte, Leer, Punkt, Knopf } from '../ui';
@@ -16,7 +17,7 @@ import { NEU_ANGEFANGEN } from './NeuAnfangen';
 import { usePersonen } from './hilfe';
 
 const mikro: CSSProperties = { fontFamily: SCHRIFT.text, fontSize: TYP.mikro, fontWeight: 600, letterSpacing: '.1em', textTransform: 'uppercase', color: C.inkLeise };
-const zeileStil: CSSProperties = { display: 'flex', alignItems: 'center', gap: 10, padding: '7px 0', borderBottom: '1px solid rgba(255,255,255,.05)', flexWrap: 'wrap', minHeight: 44 };
+const zeileStil: CSSProperties = { display: 'flex', alignItems: 'center', gap: 10, padding: '7px 0', borderBottom: `1px solid ${hauch(.05)}`, flexWrap: 'wrap', minHeight: 44 };
 const HORIZONT: Record<string, string> = { jahr: 'Jahr', quartal: 'Quartal', monat: 'Monat', woche: 'Woche', tag: 'Tag' };
 const ZEIGEN = 30;
 

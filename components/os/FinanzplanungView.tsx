@@ -15,6 +15,7 @@
 // „Cash · beide Konten“ und die Karten je Firma (Kontostand „gepflegt unter Liquidität“) sind weg — Liquidität zeigt dieselben Konten (KontenKarte)
 // und „heute auf den Konten“; offene Forderungen stehen in der Rechnungsliste, „zu zahlen“ unter Zahlungen.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { BUSINESS_GESELLSCHAFTEN, bereichVonFirma } from '@/lib/einheiten';
 import { useGeltendeEroeffnung } from './business/Eroeffnung';
 import { abEroeffnung, rechnungVor, zahlungVor } from '@/lib/business/eroeffnung';
@@ -63,7 +64,7 @@ const STATUS_NEXT: Partial<Record<RStatus, RStatus>> = { geplant: 'gestellt', ge
 const fest = (r: Rechnung, wert: unknown) => r.status !== 'geplant' && wert !== undefined && wert !== '' && wert !== 0;
 /** Kredite in Lila — wie bisher, jetzt aus der Leuchtpalette. */
 const KREDIT = LEUCHT.agenten;
-const HAAR = 'rgba(255,255,255,.06)';
+const HAAR = hauch(.06);
 
 const geld: CSSProperties = { fontFamily: SCHRIFT.display, fontWeight: 700, fontSize: 15, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' };
 const leise: CSSProperties = { fontSize: TYP.bedien, color: C.inkLeise, whiteSpace: 'nowrap' };
@@ -86,7 +87,7 @@ function Zeichen({ onClick, aus, label, children }: { onClick: () => void; aus?:
   return (
     <button onClick={onClick} disabled={aus} aria-label={label} title={label} style={{
       width: 28, height: 28, borderRadius: 8, border: 'none', padding: 0, flex: '0 0 auto', display: 'grid', placeItems: 'center',
-      background: 'rgba(255,255,255,.05)', color: aus ? 'rgba(255,255,255,.18)' : C.inkDim, cursor: aus ? 'default' : 'pointer', fontSize: TYP.bedien, lineHeight: 1,
+      background: hauch(.05), color: aus ? hauch(.18) : C.inkDim, cursor: aus ? 'default' : 'pointer', fontSize: TYP.bedien, lineHeight: 1,
     }}>{children}</button>
   );
 }
@@ -402,7 +403,7 @@ export function FinanzplanungView({ teil }: { teil: FinanzplanungTeil }) {
         <Ueberschrift farbe={LEUCHT.business} rechts="Entwürfe — im Finanzmeeting festzurren, Klick auf Status aktiviert">Produkte</Ueberschrift>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: 10 }}>
           {plan.produkte.map(p => (
-            <div key={p.id} style={{ background: 'rgba(255,255,255,.04)', borderRadius: 14, padding: '12px 14px', boxShadow: p.status === 'aktiv' ? `inset 0 0 0 1px ${LEUCHT.gut}55, 0 0 24px -10px ${LEUCHT.gut}40` : undefined }}>
+            <div key={p.id} style={{ background: hauch(.04), borderRadius: 14, padding: '12px 14px', boxShadow: p.status === 'aktiv' ? `inset 0 0 0 1px ${LEUCHT.gut}55, 0 0 24px -10px ${LEUCHT.gut}40` : undefined }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <input value={p.name} aria-label="Produktname" onChange={e => speichern({ ...plan, produkte: plan.produkte.map(x => x.id === p.id ? { ...x, name: e.target.value } : x) })}
                   style={{ background: 'transparent', border: 'none', outline: 'none', fontSize: TYP.body, fontWeight: 700, color: C.ink, fontFamily: SCHRIFT.display, flex: 1, minWidth: 0, padding: 0 }} />

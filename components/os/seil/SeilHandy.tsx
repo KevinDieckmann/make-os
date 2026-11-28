@@ -5,6 +5,7 @@
 // Faser, erledigte vorn und kräftig — lib/lichtfaeden/seil-geometrie.ts `miniSeil`) und die Stränge als Zeilen: Fortschritt als
 // gefüllter Balken, Ende, „wartet auf …“. Im Fokus nur dieses Ziel aufgeklappt, mit kritischem Pfad und Engpass. Tippziele ≥ 44 px.
 
+import { hauch } from '@/lib/make-one/hauch';
 import Link from 'next/link';
 import { Lock, Target } from 'lucide-react';
 import { FARBE as C, LEUCHT, SCHRIFT, TYP } from '@/lib/make-one/design';
@@ -30,7 +31,7 @@ function StrangZeile({ s }: { s: SeilStrang }) {
       {s.grund && <span style={{ display: 'block', marginTop: 4, color: LEUCHT.achtung }}>{s.grund}</span>}
     </>
   );
-  const stil = { display: 'block', minHeight: 44, padding: '8px 2px', textDecoration: 'none', color: 'inherit', fontFamily: SCHRIFT.text, fontSize: TYP.bedien, borderBottom: '1px solid rgba(255,255,255,.05)' } as const;
+  const stil = { display: 'block', minHeight: 44, padding: '8px 2px', textDecoration: 'none', color: 'inherit', fontFamily: SCHRIFT.text, fontSize: TYP.bedien, borderBottom: `1px solid ${hauch(.05)}` } as const;
   const label = `${s.titel}: ${prozent(s.fortschritt)}${s.ohneDatum ? '' : `, bis ${kurz(s.bis)}`}${s.grund ? ` — ${s.grund}` : ''}`;
   return s.link ? <Link href={s.link} aria-label={label} style={stil}>{inhalt}</Link> : <div aria-label={label} style={stil}>{inhalt}</div>;
 }
@@ -56,7 +57,7 @@ export function SeilHandy({ ansicht, fokus, onFokus }: { ansicht: SeilAnsicht; f
                   <span title={s.ist} style={{ fontFamily: SCHRIFT.display, fontSize: TYP.bedien, color: C.inkDim, fontVariantNumeric: 'tabular-nums' }}>{prozent(s.fortschritt)}{s.ist ? <span style={{ display: 'block', fontSize: 12, color: C.inkLeise }}>{s.ist}</span> : null}</span>
                   <button type="button" onClick={() => onFokus(fokus === s.zielId ? null : s.zielId)} aria-pressed={fokus === s.zielId} className="fassbar"
                     aria-label={fokus === s.zielId ? `Fokus auf „${s.titel}“ lösen` : `Fokus auf „${s.titel}“`}
-                    style={{ minHeight: 44, minWidth: 64, padding: '0 12px', borderRadius: 999, border: `1px solid ${fokus === s.zielId ? s.farbe : 'rgba(255,255,255,.12)'}`, background: fokus === s.zielId ? `${s.farbe}22` : 'transparent', color: fokus === s.zielId ? s.farbe : C.inkDim, fontFamily: SCHRIFT.text, fontSize: TYP.bedien, fontWeight: 700, cursor: 'pointer' }}>
+                    style={{ minHeight: 44, minWidth: 64, padding: '0 12px', borderRadius: 999, border: `1px solid ${fokus === s.zielId ? s.farbe : hauch(.12)}`, background: fokus === s.zielId ? `${s.farbe}22` : 'transparent', color: fokus === s.zielId ? s.farbe : C.inkDim, fontFamily: SCHRIFT.text, fontSize: TYP.bedien, fontWeight: 700, cursor: 'pointer' }}>
                     {fokus === s.zielId ? 'Fokus ✕' : 'Fokus'}
                   </button>
                 </>

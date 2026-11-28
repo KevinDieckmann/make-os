@@ -6,6 +6,7 @@
 // dass jeden Tag dasselbe passiert.
 // 24.09.: auf das lebendige Muster umgezogen (Karten, Chips, Leuchtfarben).
 
+import { hauch } from '@/lib/make-one/hauch';
 import { Fragment, useEffect, useState } from 'react';
 import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
 import { KETTE, schritteFuer, type LaufArt, type Lauf, type SchrittErgebnis } from '@/lib/tageslauf';
@@ -98,7 +99,7 @@ export function TageslaufView() {
         <Ueberschrift farbe={LEUCHT.agenten}>Lauf-Art</Ueberschrift>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 8 }}>
           {ARTEN.map(x => (
-            <button key={x.id} onClick={() => setArt(x.id)} disabled={laeuft} className="fassbar" style={{ textAlign: 'left', padding: '11px 13px', borderRadius: 12, cursor: laeuft ? 'default' : 'pointer', border: 'none', background: art === x.id ? `${LEUCHT.agenten}1F` : 'rgba(255,255,255,.04)', transition: 'background .15s ease' }}>
+            <button key={x.id} onClick={() => setArt(x.id)} disabled={laeuft} className="fassbar" style={{ textAlign: 'left', padding: '11px 13px', borderRadius: 12, cursor: laeuft ? 'default' : 'pointer', border: 'none', background: art === x.id ? `${LEUCHT.agenten}1F` : hauch(.04), transition: 'background .15s ease' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                 <Punkt farbe={art === x.id ? LEUCHT.agenten : C.inkLeise} />
                 <span style={{ fontSize: TYP.bedien, fontWeight: 700, color: art === x.id ? C.ink : C.inkDim }}>{x.label}</span>

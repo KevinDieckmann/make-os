@@ -3,6 +3,7 @@
 // ─── Sport — Ziele & Plan: Wettkampf, diese Woche, Baukasten, Block, Plan gegen Ist, Ziele ──────
 // Seit 09.10. (Plan-Baukasten): oben der nächste Wettkampf (Countdown, Prognose, Taper) bzw. das Ziel, darunter „Diese Woche“ (Plan ↔ Ist
 // mit Tagesform, abhaken, verschieben, Kalender), der Baukasten (Woche, Vorlagen), der Block und die Einstellungen der Regeln.
+import { hauch } from '@/lib/make-one/hauch';
 import { useState } from 'react';
 import { FARBE as C, TYP, SCHRIFT } from '@/lib/make-one/design';
 import { Karte, Ueberschrift, Knopf, Chip, Zahl, Balken, Leer, Haken, LEUCHT, Pillen as UiPillen, useRueckfrage } from '../ui';
@@ -73,7 +74,7 @@ export function ZielePlan({ stand, heute, vitals, schicke, onReiter }: { stand: 
         {neu && <ZielFormular heute={heute} stand={stand} onSpeichern={async z => { const ok = await schicke([{ op: 'ziel', eintrag: z }], 'Ziel gespeichert.'); if (ok) setNeu(false); }} />}
         {!stand.ziele.length && !neu && <Leer>Saisonziele mit Datum: Hyrox am Tag X, 10 km unter Y, Kraftziel Z.</Leer>}
         {stand.ziele.map(z => (
-          <div key={z.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0', borderBottom: '1px solid rgba(255,255,255,.06)' }}>
+          <div key={z.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0', borderBottom: `1px solid ${hauch(.06)}` }}>
             <Haken an={!!z.erledigt} onChange={() => void schicke([{ op: 'ziel', eintrag: { ...z, erledigt: !z.erledigt } }], z.erledigt ? 'Wieder offen.' : 'Geschafft!')} />
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontSize: TYP.body, fontWeight: 500, textDecoration: z.erledigt ? 'line-through' : undefined, color: z.erledigt ? C.inkLeise : C.ink }}>{z.titel}</div>
@@ -122,7 +123,7 @@ function ZielFormular({ heute, stand, onSpeichern }: { heute: string; stand: Spo
   const uebungen = alleUebungen(stand.gym.uebungen);
   const standard = art === 'hyrox' ? 'Hyrox' : art === 'lauf' ? `${de(distanz)} km${zielzeit ? ` unter ${formatZeit(zielzeit)}` : ''}` : art === 'kraft' ? `${uebungen.find(u => u.id === uebung)?.name ?? ''}${zielKg ? ` ${de(zielKg)} kg` : ''}` : 'Grundlagen';
   return (
-    <div style={{ padding: '4px 0 14px', borderBottom: '1px solid rgba(255,255,255,.06)', marginBottom: 6 }}>
+    <div style={{ padding: '4px 0 14px', borderBottom: `1px solid ${hauch(.06)}`, marginBottom: 6 }}>
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>{ARTEN.map(a => <Chip key={a.id} farbe={art === a.id ? FARBE_JE[a.id] : C.inkLeise}><button type="button" onClick={() => setArt(a.id)} style={{ all: 'unset', cursor: 'pointer' }}>{a.label}</button></Chip>)}</div>
       <Raster min={150}>
         <Feld label="Zieldatum"><input type="date" value={datum} min={heute} onChange={e => setDatum(e.target.value)} style={{ ...klein, colorScheme: 'dark' }} /></Feld>

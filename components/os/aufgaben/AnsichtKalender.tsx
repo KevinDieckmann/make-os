@@ -8,6 +8,7 @@
 // Heute = Berliner Tag. Rechnen (Tage, Einträge, Bahnen, Verschieben) rein in lib/aufgaben/ansichten.ts; Monat/
 // Woche/Farbe merkt sich der Browser (localStorage, still bei Fehlern). Geschrieben wird über den Aufgaben-Kontext.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useEffect, useMemo, useState, type CSSProperties, type Dispatch, type DragEvent } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { FARBE as C, SCHRIFT, TYP, LEUCHT } from '@/lib/make-one/design';
@@ -33,8 +34,8 @@ const KOPF_HOEHE = 30;
 
 type FarbeNach = 'status' | 'liste';
 const leiseKnopf: CSSProperties = { background: 'none', border: 'none', color: C.inkLeise, cursor: 'pointer', fontFamily: SCHRIFT.text, fontSize: TYP.bedien, padding: '6px 8px', borderRadius: 8 };
-const rundKnopf: CSSProperties = { ...leiseKnopf, width: 32, height: 32, display: 'grid', placeItems: 'center', padding: 0, border: '1px solid rgba(255,255,255,.08)', color: C.inkDim };
-const pille = (an: boolean): CSSProperties => ({ ...leiseKnopf, border: `1px solid ${an ? `${C.aktiv}66` : 'rgba(255,255,255,.08)'}`, color: an ? C.aktiv : C.inkDim, borderRadius: 999, padding: '4px 10px' });
+const rundKnopf: CSSProperties = { ...leiseKnopf, width: 32, height: 32, display: 'grid', placeItems: 'center', padding: 0, border: `1px solid ${hauch(.08)}`, color: C.inkDim };
+const pille = (an: boolean): CSSProperties => ({ ...leiseKnopf, border: `1px solid ${an ? `${C.aktiv}66` : hauch(.08)}`, color: an ? C.aktiv : C.inkDim, borderRadius: 999, padding: '4px 10px' });
 
 export function AnsichtKalender({ state, dispatch, aufgaben, heute: heuteVorgabe, offenId, onOeffnen, anker: ankerVorgabe }: {
   state: TasksState; dispatch: Dispatch<AufgabenAktion>; aufgaben: Task[]; offenId: string | null; onOeffnen: (id: string) => void;
@@ -140,7 +141,7 @@ export function AnsichtKalender({ state, dispatch, aufgaben, heute: heuteVorgabe
 
   // ── Leiste „verschieben auf …“ an der geöffneten Aufgabe (Tastatur/Handy) ──
   const leiste = offen && (
-    <div role="group" aria-label="Deadline verschieben" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: '8px 10px', margin: '0 0 10px', borderRadius: 12, background: 'rgba(255,255,255,.03)', border: '1px solid rgba(255,255,255,.06)' }}>
+    <div role="group" aria-label="Deadline verschieben" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: '8px 10px', margin: '0 0 10px', borderRadius: 12, background: hauch(.03), border: `1px solid ${hauch(.06)}` }}>
       <span style={{ fontSize: TYP.bedien, color: C.ink, fontWeight: 600, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '100%' }}>„{offen.title}“</span>
       <span style={{ fontSize: TYP.bedien, color: istUeberfaellig(offen, heute) ? LEUCHT.kritisch : C.inkLeise }}>{istTag(offen.dueDate) ? `Deadline ${datumLang(offen.dueDate)}` : 'ohne Datum'}</span>
       <button onClick={() => setVerschieben(v => !v)} aria-expanded={verschieben} className="fassbar" style={pille(verschieben)}>{istTag(offen.dueDate) ? 'verschieben auf …' : 'Datum setzen …'}</button>
@@ -149,7 +150,7 @@ export function AnsichtKalender({ state, dispatch, aufgaben, heute: heuteVorgabe
           <input type="date" aria-label={`Neue Deadline für „${offen.title}“`} defaultValue={istTag(offen.dueDate) ? offen.dueDate : heute} key={`${offen.id}-${offen.dueDate ?? ''}`}
             onKeyDown={e => { if (e.key === 'Enter') { const v = (e.target as HTMLInputElement).value; if (istTag(v)) verschiebeAuf(offen.id, v); } }}
             onChange={e => { const v = e.target.value; if (istTag(v)) verschiebeAuf(offen.id, v); }}
-            style={{ background: 'rgba(255,255,255,.05)', border: '1px solid rgba(255,255,255,.1)', borderRadius: 999, color: C.ink, fontFamily: SCHRIFT.text, fontSize: TYP.bedien, padding: '4px 10px', minHeight: 30, colorScheme: 'dark' }} />
+            style={{ background: hauch(.05), border: `1px solid ${hauch(.1)}`, borderRadius: 999, color: C.ink, fontFamily: SCHRIFT.text, fontSize: TYP.bedien, padding: '4px 10px', minHeight: 30, colorScheme: 'dark' }} />
           <button onClick={() => verschiebeAuf(offen.id, heute)} className="fassbar" style={pille(false)}>Heute</button>
           <button onClick={() => verschiebeAuf(offen.id, tagPlus(heute, 1))} className="fassbar" style={pille(false)}>Morgen</button>
           {istTag(offen.dueDate) && <>
@@ -163,8 +164,8 @@ export function AnsichtKalender({ state, dispatch, aufgaben, heute: heuteVorgabe
   );
 
   const blatt = (
-    <div style={{ border: '1px solid rgba(255,255,255,.07)', borderRadius: 14, overflow: 'hidden', background: 'rgba(255,255,255,.015)', fontFamily: SCHRIFT.text, minWidth: 0 }}>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', borderBottom: '1px solid rgba(255,255,255,.07)' }}>
+    <div style={{ border: `1px solid ${hauch(.07)}`, borderRadius: 14, overflow: 'hidden', background: hauch(.015), fontFamily: SCHRIFT.text, minWidth: 0 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', borderBottom: `1px solid ${hauch(.07)}` }}>
         {WD.map((w, i) => <div key={w} style={{ padding: '8px 4px', textAlign: 'center', fontSize: TYP.mikro, letterSpacing: '.06em', textTransform: 'uppercase', color: C.inkLeise, fontWeight: 700 }}>{w}{woche ? ` ${datumKurz(tage[i])}` : ''}</div>)}
       </div>
       {wochen.map(z => {
@@ -173,7 +174,7 @@ export function AnsichtKalender({ state, dispatch, aufgaben, heute: heuteVorgabe
         const zeigen = Math.min(z.bahnen, max);
         const hoehe = Math.max(woche ? 180 : 92, KOPF_HOEHE + zeigen * BAHN_HOEHE + (verdeckt.some(Boolean) ? 20 : 6));
         return (
-          <div key={z.tage[0]} style={{ position: 'relative', height: hoehe, borderBottom: '1px solid rgba(255,255,255,.05)' }}>
+          <div key={z.tage[0]} style={{ position: 'relative', height: hoehe, borderBottom: `1px solid ${hauch(.05)}` }}>
             {/* Tage = Ablageflächen */}
             <div style={{ position: 'absolute', inset: 0, display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))' }}>
               {z.tage.map((tag, i) => {
@@ -184,7 +185,7 @@ export function AnsichtKalender({ state, dispatch, aufgaben, heute: heuteVorgabe
                     onDragOver={e => { if (!zieht) return; e.preventDefault(); if (ueber !== tag) setUeber(tag); }}
                     onDragLeave={() => setUeber(u => (u === tag ? null : u))}
                     onDrop={e => { e.preventDefault(); ablegen(tag, e); }}
-                    style={{ minWidth: 0, borderRight: i < 6 ? '1px solid rgba(255,255,255,.05)' : 'none', background: ueber === tag ? `${C.aktiv}1A` : h ? 'rgba(255,255,255,.035)' : undefined, opacity: imMonat ? 1 : .5, position: 'relative', transition: 'background .12s ease' }}>
+                    style={{ minWidth: 0, borderRight: i < 6 ? `1px solid ${hauch(.05)}` : 'none', background: ueber === tag ? `${C.aktiv}1A` : h ? hauch(.035) : undefined, opacity: imMonat ? 1 : .5, position: 'relative', transition: 'background .12s ease' }}>
                     <div style={{ height: KOPF_HOEHE, display: 'flex', alignItems: 'center', padding: '0 5px' }}>
                       <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 22, height: 22, borderRadius: '50%', fontSize: TYP.bedien, fontWeight: 700, background: h ? LEUCHT.puls : 'transparent', color: h ? '#0b0b0c' : C.inkDim, fontVariantNumeric: 'tabular-nums' }}>{Number(tag.slice(8, 10))}</span>
                     </div>
@@ -214,7 +215,7 @@ export function AnsichtKalender({ state, dispatch, aufgaben, heute: heuteVorgabe
           {ohne.map(t => (
             <button key={t.id} type="button" draggable onDragStart={ziehStart(t.id)} onDragEnd={ziehEnde} onClick={() => onOeffnen(t.id)} className="fassbar ui-kein-ziel" data-aufgabe={t.id}
               aria-label={`${t.title} · ohne Datum — öffnen; auf einen Tag ziehen setzt die Deadline`}
-              style={{ display: 'flex', alignItems: 'center', gap: 8, textAlign: 'left', background: offenId === t.id ? 'rgba(255,255,255,.07)' : C.flaeche, border: `1px solid ${offenId === t.id ? `${C.aktiv}55` : 'rgba(255,255,255,.05)'}`, borderRadius: 10, padding: '7px 10px', cursor: 'grab', fontFamily: SCHRIFT.text, fontSize: TYP.bedien, color: t.status === 'done' ? C.inkLeise : C.ink, minWidth: 0, opacity: zieht === t.id ? .4 : 1 }}>
+              style={{ display: 'flex', alignItems: 'center', gap: 8, textAlign: 'left', background: offenId === t.id ? hauch(.07) : C.flaeche, border: `1px solid ${offenId === t.id ? `${C.aktiv}55` : hauch(.05)}`, borderRadius: 10, padding: '7px 10px', cursor: 'grab', fontFamily: SCHRIFT.text, fontSize: TYP.bedien, color: t.status === 'done' ? C.inkLeise : C.ink, minWidth: 0, opacity: zieht === t.id ? .4 : 1 }}>
               <Punkt farbe={farbe(t)} groesse={7} />
               <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1, minWidth: 0, textDecoration: t.status === 'done' ? 'line-through' : 'none' }}>{t.title}</span>
               {t.wiederholung && <span aria-hidden title="wiederkehrend" style={{ color: C.inkDim }}>↻</span>}

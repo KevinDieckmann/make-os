@@ -5,6 +5,7 @@
 // Alben als Pillen, Filter, die Galerie (Raster, verschlüsselt geladen, privat zwischengespeichert). Ein Medium öffnet das Detail-Fenster.
 // Was die Person sieht, entscheidet der Server (`medienFuerBetrachter`) — die Seite blendet nichts selbst aus.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -112,15 +113,15 @@ function Kachel({ m, onClick }: { m: MediumSicht; onClick: () => void }) {
   const markiert = m.marketing.wirksam === 'freigegeben' ? LEUCHT.gut : m.marketing.wirksam === 'gesperrt' || m.marketing.wirksam === 'abgelaufen' ? LEUCHT.kritisch : m.marketing.wirksam === 'angefragt' ? LEUCHT.achtung : null;
   return (
     <button type="button" onClick={onClick} className="fassbar" aria-label={`${m.art === 'video' ? 'Video' : 'Foto'} ${m.name ?? ''} öffnen`}
-      style={{ position: 'relative', aspectRatio: '1 / 1', borderRadius: 12, overflow: 'hidden', border: `1px solid ${markiert ? `${markiert}66` : 'rgba(255,255,255,.08)'}`, padding: 0, background: 'rgba(255,255,255,.04)', cursor: 'pointer', minHeight: 48 }}>
+      style={{ position: 'relative', aspectRatio: '1 / 1', borderRadius: 12, overflow: 'hidden', border: `1px solid ${markiert ? `${markiert}66` : hauch(.08)}`, padding: 0, background: hauch(.04), cursor: 'pointer', minHeight: 48 }}>
       {m.varianten.includes('raster')
         // eslint-disable-next-line @next/next/no-img-element -- verschlüsselte Inhalte über die eigene Route
         ? <img src={inhaltUrl(m.id, 'raster')} alt={m.texte?.alt ?? ''} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', opacity: m.meineWahl === 'abgelehnt' ? 0.4 : 1 }} />
         // Ohne Vorschau (z. B. KI-Video — der Server wandelt nichts um): ruhiges Symbol statt eines leeren Bildes.
         : <span style={{ display: 'grid', placeItems: 'center', width: '100%', height: '100%', color: C.inkDim }}>{m.art === 'video' ? <Video size={28} aria-hidden /> : <ImageIcon size={28} aria-hidden />}</span>}
-      {m.urheber.art === 'ki' && <span title="KI-generiert (KI-VO Art. 50)" style={{ position: 'absolute', right: 6, top: 6, background: 'rgba(0,0,0,.6)', borderRadius: 8, padding: '1px 6px', color: '#fff', fontSize: TYP.bedien, fontWeight: 700 }}>KI{m.urheber.ki?.vorschlag === 'offen' ? ' · Vorschlag' : ''}</span>}
+      {m.urheber.art === 'ki' && <span title="KI-generiert (KI-VO Art. 50)" style={{ position: 'absolute', right: 6, top: 6, background: 'rgba(0,0,0,.6)', borderRadius: 8, padding: '1px 6px', color: '#fff' /* hell-ok: Weiß auf dunkler Bildüberlagerung */, fontSize: TYP.bedien, fontWeight: 700 }}>KI{m.urheber.ki?.vorschlag === 'offen' ? ' · Vorschlag' : ''}</span>}
       <span style={{ position: 'absolute', left: 6, bottom: 6, display: 'flex', gap: 4 }}>
-        {m.art === 'video' && <span style={{ background: 'rgba(0,0,0,.6)', borderRadius: 8, padding: '2px 6px', color: '#fff', display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: TYP.bedien }}><Video size={13} aria-hidden />{m.dauerSek ? `${Math.floor(m.dauerSek / 60)}:${String(Math.round(m.dauerSek % 60)).padStart(2, '0')}` : ''}</span>}
+        {m.art === 'video' && <span style={{ background: 'rgba(0,0,0,.6)', borderRadius: 8, padding: '2px 6px', color: '#fff' /* hell-ok: Weiß auf dunkler Bildüberlagerung */, display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: TYP.bedien }}><Video size={13} aria-hidden />{m.dauerSek ? `${Math.floor(m.dauerSek / 60)}:${String(Math.round(m.dauerSek % 60)).padStart(2, '0')}` : ''}</span>}
         {m.meineWahl === 'favorit' && <span style={{ background: 'rgba(0,0,0,.6)', borderRadius: 8, padding: '2px 5px', color: LEUCHT.achtung, display: 'inline-flex' }}><Star size={13} aria-hidden /></span>}
       </span>
     </button>
@@ -204,7 +205,7 @@ function Schild({ onZu }: { onZu: () => void }) {
       <div style={{ display: 'grid', gap: 12 }}>
         <Hinweis art="info">Das Schild informiert (Art. 13) — es ersetzt keine Einwilligung. Porträts und nicht öffentliche Veranstaltungen nur mit Einwilligung. Entwurf, einmal anwaltlich gegenlesen. {TEXTE.hinweis}</Hinweis>
         {fehlt && <Hinweis art="achtung">Verantwortlicher fehlt — unter Einstellungen › Datenschutz eintragen.</Hinweis>}
-        {text && <div style={{ fontSize: TYP.body, lineHeight: 1.6, color: C.ink, background: 'rgba(255,255,255,.05)', borderRadius: 14, padding: '14px 16px' }}>{text}</div>}
+        {text && <div style={{ fontSize: TYP.body, lineHeight: 1.6, color: C.ink, background: hauch(.05), borderRadius: 14, padding: '14px 16px' }}>{text}</div>}
         {text && <Knopf leise onClick={async () => { try { await navigator.clipboard.writeText(text); } catch { /* ohne Zwischenablage */ } }}>Text kopieren</Knopf>}
       </div>
     </Fenster>

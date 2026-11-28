@@ -7,6 +7,7 @@
 // der Kontoauszug); geprüft und gerechnet wird NUR auf dem Server — der Baustein schickt Rohtexte je Feld. Am Handy: alles untereinander,
 // Tippziele ≥ 44 px, Eingaben 16 px (kein Zoom), die Vorschau als Liste (keine breite Tabelle).
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { FARBE as C, TYP, BEDEUTUNG_FARBE } from '@/lib/make-one/design';
 import { Knopf, HakenZiel, Chip } from './knoepfe';
@@ -144,7 +145,7 @@ export function EinfuegeTabelle(p: EinfuegeTabelleProps) {
           style={{ ...eingabe, minHeight: 96, resize: 'vertical', fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: 16, lineHeight: 1.4 }} />
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
           <Knopf leise aus={!text.trim() || laeuft} onClick={() => lesen(text)}>Lesen</Knopf>
-          <label className="ui-knopf fassbar" style={{ cursor: 'pointer', border: '1px solid rgba(255,255,255,.14)', color: C.ink, position: 'relative' }}>
+          <label className="ui-knopf fassbar" style={{ cursor: 'pointer', border: `1px solid ${hauch(.14)}`, color: C.ink, position: 'relative' }}>
             {dateiName ? `Andere Datei (${dateiName.slice(0, 30)})` : 'CSV-Datei wählen'}
             <input type="file" accept=".csv,.txt,.tsv,text/csv,text/plain,text/tab-separated-values" aria-label="CSV-Datei wählen"
               onChange={e => { void dateiGewaehlt(e.target.files?.[0]); e.target.value = ''; }} style={{ position: 'absolute', width: 1, height: 1, opacity: 0, overflow: 'hidden' }} />
@@ -209,7 +210,7 @@ export function EinfuegeTabelle(p: EinfuegeTabelleProps) {
 function VorschauZeileAnsicht({ z, an, umschalten }: { z: VorschauZeile; an: boolean; umschalten: () => void }) {
   const s = STATUS[z.status];
   return (
-    <li style={{ display: 'grid', gridTemplateColumns: 'auto minmax(0, 1fr)', gap: 8, alignItems: 'start', padding: '6px 0', borderTop: '1px solid rgba(255,255,255,.06)', opacity: wirkt(z.status) && !an ? 0.5 : 1 }}>
+    <li style={{ display: 'grid', gridTemplateColumns: 'auto minmax(0, 1fr)', gap: 8, alignItems: 'start', padding: '6px 0', borderTop: `1px solid ${hauch(.06)}`, opacity: wirkt(z.status) && !an ? 0.5 : 1 }}>
       {wirkt(z.status) ? <HakenZiel an={an} onChange={umschalten} label={`${z.titel} übernehmen`} /> : <span aria-hidden style={{ width: 40 }} />}
       <div style={{ display: 'grid', gap: 3, minWidth: 0 }}>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between' }}>

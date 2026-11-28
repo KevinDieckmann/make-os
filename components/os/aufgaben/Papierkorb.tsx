@@ -4,6 +4,7 @@
 // Unteraufgaben) liegen hier 30 Tage: „Wiederherstellen“ holt die ganze Kette zurück, „Endgültig löschen“ ist ein
 // eigener Schritt mit Rückfrage (erst dann gehen auch die Dateien). Regeln: lib/aufgaben/papierkorb.ts.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { FARBE as C, SCHRIFT, TYP, LEUCHT } from '@/lib/make-one/design';
 import { Karte, Leer, useRueckfrage } from '../ui';
 import { useTasks } from '@/context/TasksContext';
@@ -41,7 +42,7 @@ export function Papierkorb({ spaces }: { spaces: readonly AufgabenSpace[] }) {
       <div style={{ ...mikro, margin: '18px 2px 8px' }}>Papierkorb · 30 Tage</div>
       <Karte i={3}>
         {papierkorb.map(e => (
-          <div key={`${e.art}:${e.id}`} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', borderBottom: '1px solid rgba(255,255,255,.05)', flexWrap: 'wrap' }}>
+          <div key={`${e.art}:${e.id}`} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', borderBottom: `1px solid ${hauch(.05)}`, flexWrap: 'wrap' }}>
             <span style={{ fontSize: TYP.bedien, color: C.inkLeise, minWidth: 58 }}>{e.art === 'projekt' ? 'Projekt' : 'Aufgabe'}</span>
             <span style={{ color: C.ink, fontSize: 14 }}>{e.titel}</span>
             <span style={{ fontSize: TYP.bedien, color: C.inkLeise }}>

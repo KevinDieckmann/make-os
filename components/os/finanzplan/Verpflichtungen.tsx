@@ -6,6 +6,7 @@
 // abhaken) und Kalender & Verträge (Zahlungskalender 8 Wochen, Verträge mit
 // Kündigungsfrist und Ø IST).
 
+import { hauch } from '@/lib/make-one/hauch';
 import { Fragment, useState } from 'react';
 import Link from 'next/link';
 import { Home } from 'lucide-react';
@@ -259,7 +260,7 @@ export function Kalender() {
                 const s = xs.reduce((a, b) => a + b.betrag, 0);
                 return (
                   <div key={k} style={{ marginBottom: 10 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, color: C.inkLeise, letterSpacing: '.06em', textTransform: 'uppercase', fontWeight: 700, padding: '8px 0 4px', borderBottom: '1px solid rgba(255,255,255,.06)' }}><span>Woche ab {tagKurz(k)}</span><Geld v={s} farbe={s < 0 ? undefined : LEUCHT.gut} /></div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, color: C.inkLeise, letterSpacing: '.06em', textTransform: 'uppercase', fontWeight: 700, padding: '8px 0 4px', borderBottom: `1px solid ${hauch(.06)}` }}><span>Woche ab {tagKurz(k)}</span><Geld v={s} farbe={s < 0 ? undefined : LEUCHT.gut} /></div>
                     {xs.map((x, i) => (
                       <div key={i} style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '5px 0', fontSize: TYP.bedien }}>
                         <span style={{ color: C.inkLeise, width: 44, fontVariantNumeric: 'tabular-nums' }}>{tagKurz(x.datum)}</span>

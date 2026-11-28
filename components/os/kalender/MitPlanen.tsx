@@ -9,6 +9,7 @@
 // Einhängen in Kalender.tsx über EINEN Haken: `useTermineFinden` liefert die Karten der Leiste (Mit … planen,
 // Buchungsseiten), die Überlagerung fürs Raster, die Farbe und das Öffnen von Buchungs-Einträgen.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { instanzArt } from '@/lib/instanz/art';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import Link from 'next/link';
@@ -121,7 +122,7 @@ function MitPlanenKarte({ personen, ich, planen, setPlanen, vorschlaege, feierta
       <Ueberschrift rechts={planen ? <Knopf leise onClick={() => setPlanen(null)}>aus</Knopf> : undefined}>Mit … planen</Ueberschrift>
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
         {personen.map(p => { const an = wahl.includes(p.speicher); return (
-          <button key={p.speicher} onClick={() => umschalten(p.speicher)} aria-pressed={an} style={{ border: `1px solid ${an ? LEUCHT.puls : 'rgba(255,255,255,.1)'}`, background: an ? `${LEUCHT.puls}22` : 'transparent', color: an ? C.ink : C.inkDim, borderRadius: 999, padding: '4px 12px', fontSize: TYP.bedien, cursor: 'pointer', fontFamily: SCHRIFT.text }}>
+          <button key={p.speicher} onClick={() => umschalten(p.speicher)} aria-pressed={an} style={{ border: `1px solid ${an ? LEUCHT.puls : hauch(.1)}`, background: an ? `${LEUCHT.puls}22` : 'transparent', color: an ? C.ink : C.inkDim, borderRadius: 999, padding: '4px 12px', fontSize: TYP.bedien, cursor: 'pointer', fontFamily: SCHRIFT.text }}>
             {p.name}{p.speicher === ich ? ' (ich)' : ''}
           </button>
         ); })}
@@ -130,8 +131,8 @@ function MitPlanenKarte({ personen, ich, planen, setPlanen, vorschlaege, feierta
       {planen && (
         <div style={{ display: 'grid', gap: 10, marginTop: 10 }}>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', fontSize: TYP.bedien, color: C.inkLeise }}>
-            <label>Dauer <select value={planen.dauer} onChange={e => setPlanen({ ...planen, dauer: Number(e.target.value) })} style={{ background: 'rgba(255,255,255,.05)', color: C.ink, border: 'none', borderRadius: 7, padding: '3px 6px' }}>{DAUERN.map(d => <option key={d} value={d}>{d} Min</option>)}</select></label>
-            <label>Puffer <select value={planen.puffer} onChange={e => setPlanen({ ...planen, puffer: Number(e.target.value) })} style={{ background: 'rgba(255,255,255,.05)', color: C.ink, border: 'none', borderRadius: 7, padding: '3px 6px' }}>{[0, 5, 10, 15, 30].map(d => <option key={d} value={d}>{d} Min</option>)}</select></label>
+            <label>Dauer <select value={planen.dauer} onChange={e => setPlanen({ ...planen, dauer: Number(e.target.value) })} style={{ background: hauch(.05), color: C.ink, border: 'none', borderRadius: 7, padding: '3px 6px' }}>{DAUERN.map(d => <option key={d} value={d}>{d} Min</option>)}</select></label>
+            <label>Puffer <select value={planen.puffer} onChange={e => setPlanen({ ...planen, puffer: Number(e.target.value) })} style={{ background: hauch(.05), color: C.ink, border: 'none', borderRadius: 7, padding: '3px 6px' }}>{[0, 5, 10, 15, 30].map(d => <option key={d} value={d}>{d} Min</option>)}</select></label>
           </div>
           <div style={{ fontSize: TYP.bedien, color: C.inkDim, fontWeight: 600 }}>Freie Zeiten · nächste 14 Tage{laedt ? ' · sucht …' : ''}</div>
           {fehler && <div style={{ fontSize: TYP.bedien, color: LEUCHT.achtung }}>{fehler}</div>}

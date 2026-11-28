@@ -17,6 +17,7 @@
 // Deal mit einem ANDEREN Produkt wird nie still übernommen — „Zu diesem Deal oder neuer Deal?“ (B9); ein zweiter Klick auf ein Produkt bringt nur, was
 // noch fehlt (B5). Geleerte Felder (Kontakt, Deal …) gehen als `null` an den Server — sonst bliebe dort der alte Wert stehen.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Angebot, AngebotPosition, Chance, Firma } from '@/lib/crm/typen';
 import type { Kontakt } from '@/lib/make-one/crm';
@@ -533,7 +534,7 @@ function KontaktSuche({ kontakte, gewaehlt, firma, onWahl, onNeu }: { kontakte: 
         onKeyDown={e => { if (e.key === 'Enter' && treffer[0]) { onWahl(treffer[0]); setAuf(false); } if (e.key === 'Escape' && gewaehlt) setAuf(false); }}
         style={{ ...feld, fontSize: TYP.body, padding: '11px 14px' }} />
       {treffer.length > 0 && (
-        <div role="listbox" style={{ marginTop: 6, display: 'grid', gap: 2, background: 'rgba(255,255,255,.03)', borderRadius: 12, padding: 4 }}>
+        <div role="listbox" style={{ marginTop: 6, display: 'grid', gap: 2, background: hauch(.03), borderRadius: 12, padding: 4 }}>
           {treffer.map(k => (
             <button key={k.id} role="option" aria-selected={false} onClick={() => { onWahl(k); setAuf(false); }} className="fassbar"
               style={{ textAlign: 'left', background: 'none', border: 'none', borderRadius: 9, padding: '8px 10px', cursor: 'pointer', color: C.ink, display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'baseline' }}>
@@ -580,7 +581,7 @@ export function NeuerKontakt({ start, onAnlegen, onAbbruch }: { start: NeuPerson
   );
   return (
     <form onSubmit={async e => { e.preventDefault(); if (!p.nachname.trim()) return; setFehler(null); setFehler(await onAnlegen(p)); }}
-      style={{ marginTop: 8, display: 'grid', gap: 8, padding: 12, borderRadius: 12, background: 'rgba(255,255,255,.03)' }}>
+      style={{ marginTop: 8, display: 'grid', gap: 8, padding: 12, borderRadius: 12, background: hauch(.03) }}>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 200px), 1fr))', gap: 8 }}>
         {eingabe('vorname', 'Vorname', 'given-name')}
         {eingabe('nachname', 'Nachname *', 'family-name')}

@@ -1,5 +1,6 @@
 'use client';
 
+import { hauch } from '@/lib/make-one/hauch';
 import Link from 'next/link';
 
 // ─── Haushaltsfinanzen: gemeinsame Bausteine der Oberfläche ─────────────────
@@ -182,7 +183,7 @@ export function Kacheln({ children }: { children: ReactNode }) {
 /** Waagrechter Balken mit Anteil. */
 export function Leiste({ anteil, farbe }: { anteil: number; farbe: string }) {
   return (
-    <div style={{ height: 6, borderRadius: 3, background: 'rgba(255,255,255,.07)', overflow: 'hidden', marginTop: 6 }}>
+    <div style={{ height: 6, borderRadius: 3, background: hauch(.07), overflow: 'hidden', marginTop: 6 }}>
       <div style={{ width: `${Math.max(0, Math.min(100, anteil))}%`, height: '100%', background: farbe, borderRadius: 3, boxShadow: `0 0 8px ${farbe}33` }} />
     </div>
   );

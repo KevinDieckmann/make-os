@@ -7,6 +7,7 @@
 // (Zelle anklicken → ändern) · „Welche Steuern gelten?“ · die Annahmen dieser Gesellschaft.
 // Gerechnet wird im Rechenkern; die Blatt-Kennzahlen kommen aus lib/finanzen/geschaeft.ts. Steuern: Hinweis, keine Steuerberatung.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { RUNWAY_PLAN_NAME } from '@/lib/finanzen/runway';
 import { schwellenVon } from '@/lib/finanzen/schwellen';
 import { useMemo, useState } from 'react';
@@ -48,7 +49,7 @@ function BausteinZeile({ b, ps }: { b: Baustein; ps: { id: string } }) {
   const setze = (f: string, alt: unknown, neu: unknown, feld: string) => void aendere([{ pfad: p(f), alt, ...(neu === undefined ? {} : { neu }) }], `${n} · ${feld}`);
   let summe = 0; for (let m = m0; m < m0 + 12 && m <= d.monate.length; m++) summe += betragImMonat(b, m);
   return (
-    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'flex-end', padding: '9px 0', borderBottom: '1px solid rgba(255,255,255,.05)', opacity: b.an ? 1 : 0.5 }}>
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'flex-end', padding: '9px 0', borderBottom: `1px solid ${hauch(.05)}`, opacity: b.an ? 1 : 0.5 }}>
       <FeldK label="an"><Schalter erklaerungOhne="Feld „an“ eines Bausteins — die Überschrift der Bausteine erklärt es" an={b.an} onChange={v => setze('an', b.an, v, v ? 'an' : 'aus')} ariaLabel={`${n} rechnet mit`} /></FeldK>
       <FeldK label={umsatz ? 'Produkt' : KOSTENART_LABEL[b.kostenArt ?? 'sonstiges']} breit={170}><TextFeld wert={b.name} onFertig={t => setze('name', b.name, t.trim() || b.name, 'Name')} titel="Name" platzhalter={umsatz ? 'Was wird verkauft?' : 'Wofür?'} /></FeldK>
       {umsatz && <FeldK label="Kunde / Segment" breit={140}><TextFeld wert={b.kunde ?? ''} onFertig={t => setze('kunde', b.kunde, t.trim() || undefined, 'Kunde')} titel="Kunde oder Segment" platzhalter="optional" /></FeldK>}
@@ -90,7 +91,7 @@ function BausteinKarten({ ort }: { ort: Gesellschaftskennung }) {
           <span style={{ ...MIKRO, marginRight: 4 }}>Vorlagen (ohne Preis)</span>
           {BEISPIEL_PRODUKTE.map(v => (
             <button key={v.name} type="button" onClick={() => dazu(neuesProdukt(neueKennung('b'), ort, { name: v.name, rhythmus: v.rhythmus, laufzeit: v.laufzeit, start: m0 }), `Produkt ${v.name} angelegt`)} className="fassbar"
-              style={{ fontSize: TYP.bedien, fontWeight: 600, padding: '5px 10px', borderRadius: 999, cursor: 'pointer', border: '1px solid rgba(255,255,255,.12)', background: 'transparent', color: C.ink }}>+ {v.name}</button>
+              style={{ fontSize: TYP.bedien, fontWeight: 600, padding: '5px 10px', borderRadius: 999, cursor: 'pointer', border: `1px solid ${hauch(.12)}`, background: 'transparent', color: C.ink }}>+ {v.name}</button>
           ))}
         </div>
         <Hinweis>

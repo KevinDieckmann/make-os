@@ -11,6 +11,7 @@
 // Paket T2 (29.09.): Datumsfelder speichern beim Verlassen (#65), kein „Beide“ mehr, 🔒/abgebrochen/Priorität als Zeichen,
 // Status über den HandlungProvider (Rückfrage + „Rückgängig“), „wartet“ über eine Karte je Render, ab 200 Zeilen in Stücken.
 
+import { hauch } from '@/lib/make-one/hauch';
 import Link from 'next/link';
 import { useEffect, useMemo, useState, type CSSProperties, type Dispatch, type ReactNode } from 'react';
 import { ChevronRight, Columns3, Repeat } from 'lucide-react';
@@ -37,8 +38,8 @@ const MERKER = 'make-aufgaben-tabelle';
 const lies = (k: string): string | null => { try { return localStorage.getItem(k); } catch { return null; } };
 const merke = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* egal */ } };
 
-const kopfStil: CSSProperties = { fontFamily: SCHRIFT.text, fontSize: TYP.mikro, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase', color: C.inkLeise, textAlign: 'left', padding: '8px 8px', whiteSpace: 'nowrap', borderBottom: '1px solid rgba(255,255,255,.08)', background: C.flaeche };
-const zelle: CSSProperties = { padding: '5px 8px', borderBottom: '1px solid rgba(255,255,255,.05)', fontSize: TYP.bedien, color: C.inkDim, verticalAlign: 'middle', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
+const kopfStil: CSSProperties = { fontFamily: SCHRIFT.text, fontSize: TYP.mikro, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase', color: C.inkLeise, textAlign: 'left', padding: '8px 8px', whiteSpace: 'nowrap', borderBottom: `1px solid ${hauch(.08)}`, background: C.flaeche };
+const zelle: CSSProperties = { padding: '5px 8px', borderBottom: `1px solid ${hauch(.05)}`, fontSize: TYP.bedien, color: C.inkDim, verticalAlign: 'middle', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
 const eingabe: CSSProperties = { background: 'transparent', border: '1px solid transparent', borderRadius: 8, color: C.ink, fontFamily: SCHRIFT.text, fontSize: TYP.bedien, padding: '4px 6px', width: '100%', minHeight: 28, colorScheme: 'dark' };
 const leiseKnopf: CSSProperties = { background: 'none', border: 'none', color: C.inkLeise, cursor: 'pointer', fontFamily: SCHRIFT.text, fontSize: TYP.bedien, padding: '4px 6px' };
 const PRIO_WAHL: WahlEintrag<Priority>[] = PRIORITAETEN.map(p => ({ id: p.id, label: p.label, punkt: p.farbe }));
@@ -69,7 +70,7 @@ const LINK = /^(https?:\/\/[^\s<>"']+|\/os\/[^\s<>"']*)$/i;
 /** Eine Zelle eines eigenen Feldes — typgerecht anzeigen und ändern. Aufgaben anderer Projekte: leer. */
 function FeldZelle({ t, s, personen, setzen }: { t: Task; s: SpalteDef; personen: readonly Person[]; setzen: (wert: FeldWert | null) => void }) {
   const f = s.feld;
-  if (!f || t.projectId !== s.projektId) return <span aria-hidden style={{ color: 'rgba(255,255,255,.12)' }}>·</span>;
+  if (!f || t.projectId !== s.projektId) return <span aria-hidden style={{ color: hauch(.12) }}>·</span>;
   const w = feldWertVon(t, s);
   const label = `${f.name} von „${t.title}“`;
   switch (f.typ) {
@@ -241,7 +242,7 @@ export function AnsichtTabelle({ state, dispatch, spaceId, aufgaben, personen, h
           {spalten.filter(s => !s.immer).map(s => {
             const an = !aus.has(s.id);
             return (
-              <label key={s.id} className="fassbar" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: TYP.bedien, color: an ? C.ink : C.inkLeise, border: `1px solid ${an ? `${C.aktiv}66` : 'rgba(255,255,255,.1)'}`, borderRadius: 999, padding: '4px 10px', cursor: 'pointer' }}>
+              <label key={s.id} className="fassbar" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: TYP.bedien, color: an ? C.ink : C.inkLeise, border: `1px solid ${an ? `${C.aktiv}66` : hauch(.1)}`, borderRadius: 999, padding: '4px 10px', cursor: 'pointer' }}>
                 <input type="checkbox" checked={an} onChange={() => umschalten(s.id)} style={{ accentColor: C.aktiv }} />{s.label}
               </label>
             );
@@ -256,7 +257,7 @@ export function AnsichtTabelle({ state, dispatch, spaceId, aufgaben, personen, h
             <thead><tr>{sichtbar.map(kopf)}</tr></thead>
             <tbody>
               {zeilen.slice(0, grenze).map(({ task: t, tiefe, unter }) => (
-                <tr key={t.id} data-aufgabe={t.id} style={{ background: offenId === t.id ? 'rgba(255,255,255,.05)' : undefined }}>
+                <tr key={t.id} data-aufgabe={t.id} style={{ background: offenId === t.id ? hauch(.05) : undefined }}>
                   {sichtbar.map((s, i) => (
                     <td key={s.id} style={{ ...zelle, ...(i === 0 ? { position: 'sticky', left: 0, zIndex: 1, background: offenId === t.id ? C.flaecheHoch : C.flaeche } : {}) }}>{inhalt(t, s, tiefe, unter)}</td>
                   ))}
@@ -267,7 +268,7 @@ export function AnsichtTabelle({ state, dispatch, spaceId, aufgaben, personen, h
               <tfoot>
                 <tr>
                   {sichtbar.map((s, i) => (
-                    <td key={s.id} style={{ ...zelle, borderBottom: 'none', borderTop: '1px solid rgba(255,255,255,.1)', color: C.ink, fontWeight: 700, fontVariantNumeric: 'tabular-nums', textAlign: s.summe ? 'right' : 'left', ...(i === 0 ? { position: 'sticky', left: 0, zIndex: 1, background: C.flaeche } : {}) }}
+                    <td key={s.id} style={{ ...zelle, borderBottom: 'none', borderTop: `1px solid ${hauch(.1)}`, color: C.ink, fontWeight: 700, fontVariantNumeric: 'tabular-nums', textAlign: s.summe ? 'right' : 'left', ...(i === 0 ? { position: 'sticky', left: 0, zIndex: 1, background: C.flaeche } : {}) }}
                       title={s.summe ? `Summe über ${sum[s.id]?.anzahl ?? 0} Aufgaben mit Wert (auch Unteraufgaben)` : undefined}>
                       {i === 0 ? 'Summe' : s.summe && sum[s.id] ? (s.feld?.typ === 'betrag' ? betragText(sum[s.id].summe) : zahlText(sum[s.id].summe)) : ''}
                     </td>

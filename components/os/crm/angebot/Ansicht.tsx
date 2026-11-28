@@ -10,6 +10,7 @@
 // (der vorhandene Weg „Rechnung aus dem Honorar“, 3.5); ein gemischtes Angebot plant die Einmalposten als eigene Rechnung (3.6, Rechnungs-
 // Tool, feste Kennung — idempotent; die laufende Leistung rechnet das Mandat ab).
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { WEG } from '@/lib/wege';
@@ -231,7 +232,7 @@ export function Ansicht({ a, api, daten, meldungStart, onOeffnen, onListe, zuKon
         </div>
         {!nur && a.status === 'angenommen' && deal && !(gemischt && !hatMandat && !mandat) && <FallAmDeal api={api} chanceId={deal.id} />}
         {ablehnen && (
-          <div style={{ display: 'grid', gap: 8, marginTop: 12, padding: 12, borderRadius: 12, background: 'rgba(255,255,255,.03)' }}>
+          <div style={{ display: 'grid', gap: 8, marginTop: 12, padding: 12, borderRadius: 12, background: hauch(.03) }}>
             <div style={{ fontSize: TYP.bedien, color: C.inkDim }}>Warum abgelehnt? (Pflicht — der Grund geht als Verlustgrund an den Deal)</div>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
               <Wahl<string> label="Verlustgrund" liste={verlustgruende(crm.stand.wertelisten).map(x => ({ id: x, label: x }))} wert={grund} onWahl={setGrund} onLeeren={() => setGrund(null)} />

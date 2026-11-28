@@ -6,6 +6,7 @@
 // 10.10.) und zeigen, wie weit es ist. Karten kommen per Ziehen oder Auswahl
 // hinein; der Zeitstrahl zeigt alles mit Datum.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useState } from 'react';
 import { FARBE as C, TYP } from '@/lib/make-one/design';
 import { Karte, Ueberschrift, Knopf, feld, Fortschritt, LEUCHT, useRueckfrage } from '../ui';
@@ -69,7 +70,7 @@ export function Planung({ items, etappen, tu, onOeffnen }: { items: BacklogItem[
       <Karte i={1} akzent={LEUCHT.agenten}>
         <Ueberschrift farbe={LEUCHT.agenten} rechts={!form ? <Knopf leise onClick={() => setForm({ name: '' })}>+ Etappe</Knopf> : undefined}>Etappen</Ueberschrift>
         {form && (
-          <div style={{ display: 'grid', gap: 8, marginBottom: 14, padding: 12, borderRadius: 12, background: 'rgba(255,255,255,.03)' }}>
+          <div style={{ display: 'grid', gap: 8, marginBottom: 14, padding: 12, borderRadius: 12, background: hauch(.03) }}>
             <input autoFocus value={form.name ?? ''} onChange={e => setForm({ ...form, name: e.target.value })} onKeyDown={e => { if (e.key === 'Enter') void speichern(); }} placeholder="Name der Etappe, z. B. „Wir arbeiten täglich damit“" style={{ ...feld, fontSize: TYP.bedien }} />
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <label style={{ display: 'grid', gap: 4 }}><span style={klein}>Zieldatum</span><input type="date" value={form.ziel ?? ''} onChange={e => setForm({ ...form, ziel: e.target.value })} style={{ ...feld, width: 'auto', fontSize: TYP.bedien, padding: '8px 12px', colorScheme: 'dark' }} /></label>
@@ -89,7 +90,7 @@ export function Planung({ items, etappen, tu, onOeffnen }: { items: BacklogItem[
                 onDragOver={ev => { ev.preventDefault(); if (ueber !== e.id) setUeber(e.id); }}
                 onDragLeave={() => setUeber(null)}
                 onDrop={ev => { ev.preventDefault(); setUeber(null); const id = ev.dataTransfer.getData('text/plain'); if (id) void zuordnen(id, e.id); }}
-                style={{ padding: 14, borderRadius: 14, background: 'rgba(255,255,255,.03)', border: `1px solid ${ueber === e.id ? LEUCHT.agenten : 'rgba(255,255,255,.06)'}`, display: 'grid', gap: 10 }}>
+                style={{ padding: 14, borderRadius: 14, background: hauch(.03), border: `1px solid ${ueber === e.id ? LEUCHT.agenten : hauch(.06)}`, display: 'grid', gap: 10 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, alignItems: 'flex-start', flexWrap: 'wrap' }}>
                   <div style={{ minWidth: 0 }}>
                     <div style={{ fontSize: TYP.body, fontWeight: 700 }}>{e.name}</div>

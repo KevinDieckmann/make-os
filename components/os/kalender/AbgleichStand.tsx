@@ -9,6 +9,7 @@
 // Quelle (`AbgleichPunkte`: grün · gelb · rot nach `abgleichAmpel`, lib/kalender/darstellung.ts) — der Tooltip nennt alles, ein Klick
 // klappt die Einzelheiten (diese Zeilen) auf, mit „Jetzt abgleichen“. Die Textform bleibt für die Verbindungs-Karten.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useEffect, useRef, useState } from 'react';
 import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
 import { abgleichAmpel, schlechtesteAmpel, type Ampel } from '@/lib/kalender/darstellung';
@@ -83,7 +84,7 @@ export function AbgleichPunkte({ quellen, onAbgleichen, laeuft }: { quellen: rea
       </button>
       {auf && (
         <div id="kalender-abgleich" role="dialog" aria-label="Abgleich der Kalender"
-          style={{ position: 'absolute', top: 'calc(100% + 6px)', left: 0, zIndex: 45, width: 'min(360px, calc(100vw - 32px))', display: 'grid', gap: 10, padding: 14, borderRadius: 14, background: C.flaeche, border: '1px solid rgba(255,255,255,.08)', boxShadow: '0 18px 50px -12px rgba(0,0,0,.75)', fontFamily: SCHRIFT.text }}>
+          style={{ position: 'absolute', top: 'calc(100% + 6px)', left: 0, zIndex: 45, width: 'min(360px, calc(100vw - 32px))', display: 'grid', gap: 10, padding: 14, borderRadius: 14, background: C.flaeche, border: `1px solid ${hauch(.08)}`, boxShadow: '0 18px 50px -12px rgba(0,0,0,.75)', fontFamily: SCHRIFT.text }}>
           {quellen.map((q, i) => (
             <div key={`${q.name}-${i}`} style={{ display: 'grid', gridTemplateColumns: '10px minmax(0, 1fr)', gap: '2px 10px', alignItems: 'center' }}>
               <span aria-hidden style={{ width: 8, height: 8, borderRadius: '50%', background: AMPEL_FARBE[ampeln[i]] }} />

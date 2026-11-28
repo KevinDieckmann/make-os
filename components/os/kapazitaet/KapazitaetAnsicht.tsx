@@ -6,6 +6,7 @@
 // zwölf Wochen als Last-Balken mit Grundwert, Urlaub/Blöcken und Zuweisungen (Mandat/Kunde). Gerechnet wird NUR auf dem
 // Server (lib/kapazitaet), gefiltert auch dort — hier wird gezeichnet und über PATCH /api/kapazitaet geändert.
 
+import { hauch } from '@/lib/make-one/hauch';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useSpace } from '@/hooks/useSpace';
@@ -180,8 +181,8 @@ function PersonKarte({ p, i, ich, inhaber, personen, bezuege, zuweisungen, aende
             <div role="listitem" key={w.woche} title={`Woche ab ${kurz(w.woche)}: ${z(w.bedarf)} h verplant von ${z(w.belastbar)} h belastbar${w.abwesend ? ` · ${z(w.abwesend)} h abwesend` : ''}${w.termine ? ` · ${z(w.termine)} h Termine` : ''}${w.ist ? ` · ${z(w.ist)} h gemessen` : ''} — ${STUFE_TEXT[stufe]}`}
               style={{ display: 'grid', gap: 4, alignItems: 'end', justifyItems: 'stretch', minWidth: 0 }}>
               <div style={{ position: 'relative', height: 72 }}>
-                <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: Math.max(2, hKapa), borderRadius: 4, background: 'rgba(255,255,255,.07)' }} />
-                <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: hBedarf, borderRadius: 4, background: stufe === 'gut' ? 'rgba(255,255,255,.28)' : `${STUFE_FARBE[stufe]}c0` }} />
+                <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: Math.max(2, hKapa), borderRadius: 4, background: hauch(.07) }} />
+                <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: hBedarf, borderRadius: 4, background: stufe === 'gut' ? hauch(.28) : `${STUFE_FARBE[stufe]}c0` }} />
               </div>
               <span style={{ fontSize: TYP.mikro, color: stufe === 'ueber' ? LEUCHT.kritisch : stufe === 'eng' ? LEUCHT.achtung : C.inkLeise, textAlign: 'center', fontVariantNumeric: 'tabular-nums', overflow: 'hidden', whiteSpace: 'nowrap' }}>{kurz(w.woche).slice(0, 5)}</span>
             </div>

@@ -7,6 +7,7 @@
 //   3. Telegram: Ausnahme „ZOE-Antworten vollständig über Telegram“ mit Hinweistext (Vorgabe aus)
 //   4. KI-Protokoll: was an das Modell ging — nur Metadaten — und die Auskunft nach Art. 15 als Datei
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useCallback, useEffect, useState } from 'react';
 import { Karte, Ueberschrift, Schalter, Hinweis, Liste, Zeile, useRueckfrage } from '../ui';
 import { FARBE as C, TYP } from '@/lib/make-one/design';
@@ -162,7 +163,7 @@ export function KiGesundheitKarten({ i = 0 }: { i?: number }) {
       <Karte i={i + 3} id="protokoll">
         <Ueberschrift rechts={
           // Datei-Download (keine Navigation) — deshalb ein echtes <a download>, kein next/link.
-          <a href="/api/datenschutz/ki-protokoll?auskunft=1" download className="ui-knopf fassbar" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, padding: '0 14px', borderRadius: 11, border: '1px solid rgba(255,255,255,.12)', color: C.ink, fontSize: TYP.bedien, textDecoration: 'none' }}>Auskunft als Datei</a>
+          <a href="/api/datenschutz/ki-protokoll?auskunft=1" download className="ui-knopf fassbar" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, padding: '0 14px', borderRadius: 11, border: `1px solid ${hauch(.12)}`, color: C.ink, fontSize: TYP.bedien, textDecoration: 'none' }}>Auskunft als Datei</a>
         } erklaerung="ki.protokoll">KI-Protokoll</Ueberschrift>
         <div style={text}>Je Modell-Aufruf nur Metadaten — wann, wofür, welche Datenkategorien, wie viele, ob pseudonymisiert. Nie Inhalte. Aufbewahrung 12 Monate. Empfänger: {p?.zusammenfassung.empfaenger ?? 'Anthropic PBC (USA)'}.</div>
         {p && p.zusammenfassung.kategorien.length > 0 && (

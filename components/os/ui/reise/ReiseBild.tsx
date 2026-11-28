@@ -15,6 +15,7 @@
 // Abschnitte (17.10. spät — Zusatzmodul): tragen Stufen `abschnitt`, steht jeder Abschnitt als eigene Zeile mit einem leisen Titel darunter — eigenes „Hier“,
 // eigener Faden (`reiseAbschnitte`, lib/reise/bild.ts). Ohne Abschnitte bleibt alles genau EINE Zeile.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { Fragment, useMemo, type CSSProperties, type ReactNode } from 'react';
 import { Check, Mail, CalendarClock, BellRing, AlertCircle } from 'lucide-react';
 import { FARBE as C, TYP, MIKRO, TIEF, RAND, ECKE, SCHRIFT, LEUCHT } from '@/lib/make-one/design';
@@ -48,7 +49,7 @@ function Kaestchen({ k, phaseId, gewaehlt, onKaestchen }: { k: BildKaestchen; ph
   const stil: CSSProperties = {
     display: 'flex', gap: 4, alignItems: 'flex-start', width: '100%', minWidth: 0, minHeight: 44, padding: '7px 6px', textAlign: 'left', boxSizing: 'border-box',
     borderRadius: 8, fontFamily: SCHRIFT.text, fontSize: TYP.bedien, lineHeight: 1.3, color: fertig || k.zustand === 'entfaellt' ? C.inkDim : C.ink, fontWeight: hier ? 700 : 500,
-    background: hier ? TIEF.flaeche(JETZT) : fertig ? 'transparent' : 'rgba(255,255,255,.045)',
+    background: hier ? TIEF.flaeche(JETZT) : fertig ? 'transparent' : hauch(.045),
     border: `1px solid ${gewaehlt ? C.ink : hier ? TIEF.rand(JETZT) : fertig ? RAND.haar : RAND.flaeche}`,
     borderLeft: kante ? `3px solid ${kante}` : undefined, boxShadow: hier ? TIEF.schein(JETZT, 14) : undefined,
     textDecoration: k.zustand === 'entfaellt' ? 'line-through' : 'none', cursor: onKaestchen ? 'pointer' : 'default',
@@ -219,7 +220,7 @@ function ReiseZeile({ spalten, hierText = 'Hier', bandTitel = 'Kunde', band: mit
 const bandStil = (b?: BildSpalte['band']): CSSProperties => ({
   display: 'flex', alignItems: 'center', minWidth: 0, minHeight: 30, padding: '0 8px', boxSizing: 'border-box', fontSize: TYP.bedien, whiteSpace: 'nowrap',
   color: b?.achtung ? LEUCHT.achtung : C.inkDim,
-  background: b?.intern ? 'transparent' : b?.achtung ? TIEF.flaeche(LEUCHT.achtung) : 'rgba(255,255,255,.05)',
+  background: b?.intern ? 'transparent' : b?.achtung ? TIEF.flaeche(LEUCHT.achtung) : hauch(.05),
   borderTop: `1px ${b?.intern ? 'dashed' : 'solid'} ${b?.achtung ? TIEF.rand(LEUCHT.achtung) : RAND.flaeche}`,
   borderBottom: `1px ${b?.intern ? 'dashed' : 'solid'} ${b?.achtung ? TIEF.rand(LEUCHT.achtung) : RAND.flaeche}`,
 });

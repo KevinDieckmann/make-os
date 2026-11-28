@@ -1,6 +1,7 @@
 'use client';
 
 // ─── Sport — Running: Läufe, Wochenkilometer, Bestzeiten, Zielpace ──────────
+import { hauch } from '@/lib/make-one/hauch';
 import { useMemo, useState } from 'react';
 import { FARBE as C, TYP, SCHRIFT } from '@/lib/make-one/design';
 import { Karte, Ueberschrift, Knopf, Chip, Zahl, Balken, Leer, LEUCHT, useRueckfrage } from '../ui';
@@ -73,7 +74,7 @@ export function RunningTeil({ stand, heute, schicke }: { stand: SportStand; heut
         {(offen || bearbeite) && <LaufFormular heute={heute} start={bearbeite ?? undefined} onSpeichern={async l => { const ok = await schicke([{ op: 'lauf', eintrag: l }], 'Lauf gespeichert.'); if (ok) { setOffen(false); setBearbeite(null); } }} onAbbruch={() => { setOffen(false); setBearbeite(null); }} />}
         {!stand.laeufe.length && !offen && <Leer>Datum, Distanz, Zeit, Art und Gefühl — die Pace rechnet sich von selbst. Ein Import (Apple Health, Strava) kann später andocken.</Leer>}
         {stand.laeufe.slice(0, 40).map(l => (
-          <div key={l.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0', borderBottom: '1px solid rgba(255,255,255,.06)' }}>
+          <div key={l.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0', borderBottom: `1px solid ${hauch(.06)}` }}>
             <div style={{ flex: 1, minWidth: 0 }}>
               <button type="button" onClick={() => { setBearbeite(l); setOffen(false); }} style={{ all: 'unset', cursor: 'pointer', fontSize: TYP.body, fontWeight: 500 }}>{datumLang(l.datum)} · {de(l.distanzKm, 2)} km</button>
               <div style={{ fontSize: TYP.bedien, color: C.inkLeise, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{formatZeit(l.dauerSek)}{l.gefuehl ? ` · Gefühl ${l.gefuehl}/5` : ''}{l.quelle !== 'hand' ? ` · ${l.quelle}` : ''}{l.notiz ? ` · ${l.notiz}` : ''}</div>
@@ -96,7 +97,7 @@ function LaufFormular({ heute, start, onSpeichern, onAbbruch }: { heute: string;
   const pace = l.distanzKm && l.dauerSek ? paceSekProKm(l.distanzKm, l.dauerSek) : null;
   const ok = !!l.distanzKm && !!l.dauerSek && !!l.datum;
   return (
-    <div style={{ padding: '4px 0 14px', borderBottom: '1px solid rgba(255,255,255,.06)', marginBottom: 6 }}>
+    <div style={{ padding: '4px 0 14px', borderBottom: `1px solid ${hauch(.06)}`, marginBottom: 6 }}>
       <Raster min={140}>
         <Feld label="Datum"><input type="date" value={l.datum} max={heute} onChange={e => setL(x => ({ ...x, datum: e.target.value }))} style={{ ...klein, colorScheme: 'dark' }} /></Feld>
         <Feld label="Distanz"><Zahlfeld wert={l.distanzKm} onWert={n => setL(x => ({ ...x, distanzKm: n }))} einheit="km" placeholder="z. B. 8,5" /></Feld>

@@ -7,6 +7,7 @@
 // (Erklärung + Beispiel, lib/erklaerungen). Rechnen und Umrechnen NUR in lib/planung (routine-entwurf.ts, rhythmus.ts) — hier nur Darstellung.
 // Am Handy (≤ 640 px) ganzflächig (Fenster), eine Spalte, Eingaben 16 px, Ziele ≥ 44 px.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { KALENDER_UHRZEITEN_MAX } from '@/lib/planung/routinen-erinnerung';
 import { kategoriePasst } from '@/lib/planung/routinen';
 import { useMemo, useState, type ReactNode } from 'react';
@@ -46,7 +47,7 @@ function Zahlwahl({ wert, min, max, setzen, label, einheit }: { wert: number; mi
   );
 }
 
-const Abschnitt = ({ children }: { children: ReactNode }) => <div style={{ display: 'grid', gap: 10, padding: '12px 0', borderTop: '1px solid rgba(255,255,255,.06)' }}>{children}</div>;
+const Abschnitt = ({ children }: { children: ReactNode }) => <div style={{ display: 'grid', gap: 10, padding: '12px 0', borderTop: `1px solid ${hauch(.06)}` }}>{children}</div>;
 const Reihe = ({ children }: { children: ReactNode }) => <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>{children}</div>;
 const Leise = ({ children }: { children: ReactNode }) => <span style={{ fontSize: TYP.bedien, color: C.inkDim, lineHeight: 1.5 }}>{children}</span>;
 

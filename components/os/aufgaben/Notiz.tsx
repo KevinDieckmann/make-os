@@ -4,6 +4,7 @@
 // lib/aufgaben/notiz.ts), Vorschau mit React-Elementen — nie dangerouslySetInnerHTML. Checklisten sind in der Vorschau
 // abhakbar. Interne Links über next/link, externe öffnen in einem neuen Fenster.
 
+import { hauch } from '@/lib/make-one/hauch';
 import Link from 'next/link';
 import { Fragment, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
@@ -17,7 +18,7 @@ function Zeilen({ teile }: { teile: Inline[] }): ReactNode {
       case 'text': return <Fragment key={i}>{t.text.split('\n').map((z, n) => (n ? <Fragment key={n}><br />{z}</Fragment> : z))}</Fragment>;
       case 'fett': return <b key={i} style={{ fontWeight: 700, color: C.ink }}><Zeilen teile={t.kinder} /></b>;
       case 'kursiv': return <i key={i}><Zeilen teile={t.kinder} /></i>;
-      case 'code': return <code key={i} style={{ fontFamily: SCHRIFT.mono, fontSize: '.92em', background: 'rgba(255,255,255,.07)', borderRadius: 5, padding: '1px 5px' }}>{t.text}</code>;
+      case 'code': return <code key={i} style={{ fontFamily: SCHRIFT.mono, fontSize: '.92em', background: hauch(.07), borderRadius: 5, padding: '1px 5px' }}>{t.text}</code>;
       case 'link': return t.intern
         ? <Link key={i} href={t.href} style={{ color: C.aktiv, textDecoration: 'none' }}>{t.text}</Link>
         : <a key={i} href={t.href} target="_blank" rel="noopener noreferrer nofollow" style={{ color: C.aktiv }}>{t.text}</a>;
@@ -38,7 +39,7 @@ export function NotizAnzeige({ text, onText, leer = 'Noch keine Notiz.' }: { tex
     <div style={{ fontFamily: SCHRIFT.text, fontSize: TYP.bedien + 1, lineHeight: 1.6, color: C.ink, overflowWrap: 'anywhere' }}>
       {bloecke.map((b, i) => {
         if (b.art === 'ueberschrift') return <div key={i} role="heading" aria-level={b.stufe + 2} style={h[b.stufe]}><Zeilen teile={b.inhalt} /></div>;
-        if (b.art === 'trenner') return <hr key={i} style={{ border: 'none', borderTop: '1px solid rgba(255,255,255,.08)', margin: '10px 0' }} />;
+        if (b.art === 'trenner') return <hr key={i} style={{ border: 'none', borderTop: `1px solid ${hauch(.08)}`, margin: '10px 0' }} />;
         if (b.art === 'absatz') return <p key={i} style={{ margin: '6px 0' }}><Zeilen teile={b.inhalt} /></p>;
         const Liste = b.nummeriert ? 'ol' : 'ul';
         return (
@@ -107,7 +108,7 @@ export function NotizEditor({ wert, onSpeichern, max, zeile, feldName = 'notiz',
             <span>{HILFE}</span>
             <span role={e.zuLang ? 'alert' : undefined} style={{ marginLeft: 'auto', fontVariantNumeric: 'tabular-nums' }}>{e.zuLang ? `Zu lang — NICHT gespeichert: ${e.text.length.toLocaleString('de-DE')} von ${max.toLocaleString('de-DE')} Zeichen. Bitte kürzen oder aufteilen.` : 'speichert von selbst · ⌘ + Enter schließt'}</span>
           </div>
-          {e.text.trim() && <div style={{ marginTop: 12, paddingTop: 10, borderTop: '1px solid rgba(255,255,255,.06)' }}><div style={{ fontSize: TYP.mikro, fontWeight: 600, letterSpacing: '.1em', textTransform: 'uppercase', color: C.inkLeise, marginBottom: 4 }}>Vorschau</div><NotizAnzeige text={e.text} /></div>}
+          {e.text.trim() && <div style={{ marginTop: 12, paddingTop: 10, borderTop: `1px solid ${hauch(.06)}` }}><div style={{ fontSize: TYP.mikro, fontWeight: 600, letterSpacing: '.1em', textTransform: 'uppercase', color: C.inkLeise, marginBottom: 4 }}>Vorschau</div><NotizAnzeige text={e.text} /></div>}
         </>
       ) : (
         <NotizAnzeige text={wert} onText={t => onSpeichern(t)} leer="Noch keine Notiz — „+ Notiz“ legt eine an." />

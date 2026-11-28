@@ -9,6 +9,7 @@
 // Verhalten wie bisher: Termin antippen öffnet ihn, Frist ist ein Link, Aufgabe: Haken erledigt, Titel öffnet, ziehen auf einen Tag = neue
 // Deadline ohne Uhrzeit (ins Raster darunter = mit Uhrzeit), ganztägig abwesend schraffiert den Tag.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useMemo, useRef, useState, type DragEvent } from 'react';
 import Link from 'next/link';
 import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
@@ -123,16 +124,16 @@ export function Ganztags({ tage, kopfBreite, termine, fristen, erinnerungen, auf
   };
 
   return (
-    <div data-ganztags-bereich="" style={{ display: 'grid', gridTemplateColumns: `${kopfBreite}px minmax(0, 1fr)`, borderBottom: '1px solid rgba(255,255,255,.07)', maxHeight: auf ? `min(40vh, ${8 * (BAHN_HOEHE + BAHN_LUECKE) + 10}px)` : undefined, overflowY: auf ? 'auto' : 'hidden', scrollbarGutter: 'stable', overscrollBehavior: 'contain' }}>
+    <div data-ganztags-bereich="" style={{ display: 'grid', gridTemplateColumns: `${kopfBreite}px minmax(0, 1fr)`, borderBottom: `1px solid ${hauch(.07)}`, maxHeight: auf ? `min(40vh, ${8 * (BAHN_HOEHE + BAHN_LUECKE) + 10}px)` : undefined, overflowY: auf ? 'auto' : 'hidden', scrollbarGutter: 'stable', overscrollBehavior: 'contain' }}>
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'flex-end', padding: '4px 4px 0 0' }}>
         {sicht.klappbar ? (
           <button type="button" className="fassbar ui-kein-ziel" onClick={() => setAuf(a => !a)} aria-expanded={auf} aria-label={auf ? 'Ganztägiges zuklappen' : 'Alles Ganztägige zeigen'} title={auf ? 'weniger zeigen' : 'alles zeigen'}
-            style={{ minWidth: 36, height: BAHN_HOEHE, border: 'none', borderRadius: 7, background: 'rgba(255,255,255,.06)', color: C.inkDim, fontFamily: SCHRIFT.text, fontSize: TYP.bedien, cursor: 'pointer', padding: '0 6px' }}>{auf ? '▴' : '▾'}</button>
+            style={{ minWidth: 36, height: BAHN_HOEHE, border: 'none', borderRadius: 7, background: hauch(.06), color: C.inkDim, fontFamily: SCHRIFT.text, fontSize: TYP.bedien, cursor: 'pointer', padding: '0 6px' }}>{auf ? '▴' : '▾'}</button>
         ) : <span aria-hidden title="ganztägig" style={{ fontSize: TYP.mikro, letterSpacing: '.06em', textTransform: 'uppercase', color: C.inkLeise, lineHeight: `${BAHN_HOEHE}px` }}>ganzt.</span>}
       </div>
       <div ref={flaeche} onDragOver={ueber} onDrop={ab}
         style={{ position: 'relative', display: 'grid', gridTemplateColumns: `repeat(${tage.length}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${zeilen}, ${BAHN_HOEHE}px)`, rowGap: BAHN_LUECKE, padding: '3px 0', minWidth: 0 }}>
-        {tage.map((tag, i) => <div key={tag} data-ganztags={tag} aria-hidden style={{ gridColumn: i + 1, gridRow: `1 / span ${zeilen}`, margin: '-3px 0', borderLeft: '1px solid rgba(255,255,255,.05)', background: abwesend.has(tag) ? SCHRAFFUR : undefined }} />)}
+        {tage.map((tag, i) => <div key={tag} data-ganztags={tag} aria-hidden style={{ gridColumn: i + 1, gridRow: `1 / span ${zeilen}`, margin: '-3px 0', borderLeft: `1px solid ${hauch(.05)}`, background: abwesend.has(tag) ? SCHRAFFUR : undefined }} />)}
         {sicht.sichtbar.map(balken)}
         {mitMehr && tage.map((tag, i) => sicht.mehr[i] > 0 && (
           <button key={`mehr-${tag}`} type="button" className="fassbar ui-kein-ziel" onClick={() => setAuf(true)} aria-label={`${sicht.mehr[i]} weitere ganztägige Einträge am ${Number(tag.slice(8, 10))}. zeigen`}

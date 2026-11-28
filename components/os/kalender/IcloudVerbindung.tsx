@@ -11,6 +11,7 @@
 // einmal zum Server und kommt nie zurück (das Feld wird nach dem Senden geleert).
 // Am Handy bedienbar: Tasten ≥ 44 px, Eingaben 16 px (Bausteine aus components/os/ui).
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useCallback, useEffect, useState, type CSSProperties, type FormEvent } from 'react';
 import { FARBE as C, TYP } from '@/lib/make-one/design';
 import { Erklaert, Knopf, Hinweis, Feldzeile, eingabe, Schalter, useRueckfrage } from '../ui';
@@ -101,7 +102,7 @@ export function IcloudVerbindung({ onGeaendert }: { onGeaendert?: () => void }) 
   };
 
   const klein: CSSProperties = { fontSize: TYP.bedien, color: C.inkLeise, lineHeight: 1.45 };
-  const box: CSSProperties = { display: 'grid', gap: 10, padding: 12, borderRadius: 12, background: 'rgba(255,255,255,.03)', border: '1px solid rgba(255,255,255,.06)' };
+  const box: CSSProperties = { display: 'grid', gap: 10, padding: 12, borderRadius: 12, background: hauch(.03), border: `1px solid ${hauch(.06)}` };
   const offen = formular || (s !== null && !s.verbunden);
   const erneuern = !!s?.verbunden;
 

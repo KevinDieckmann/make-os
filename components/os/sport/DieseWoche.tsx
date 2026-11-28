@@ -7,6 +7,7 @@
 // Block geht NUR über den vorhandenen Blöcke-Weg (POST /api/sport/kalender → blockAnlegen), nach Klick. Entlastung nach HRV-Trend als
 // Vorschlag (lib/sport/entlastung.ts). Rechnen nur in lib/sport/*. Vorschläge, keine Trainingsberatung.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useMemo, useState } from 'react';
 import { FARBE as C, TYP, SCHRIFT, RAND } from '@/lib/make-one/design';
 import { Karte, Ueberschrift, Knopf, Chip, Leer, Hinweis as UiHinweis, LEUCHT, auswahl } from '../ui';
@@ -122,7 +123,7 @@ function EinheitZeile({ z, heute, rec, tage, onErledigt, onVerschieben, onKalend
   const [uhr, setUhr] = useState(e.uhrzeit ?? '07:00');
   const kannErledigen = z.status !== 'erfuellt' && z.plan.datum <= heute;
   return (
-    <div style={{ marginTop: 8, padding: '10px 12px', borderRadius: 14, background: z.status === 'heute' ? 'rgba(255,255,255,.05)' : 'transparent', border: `1px solid ${z.status === 'heute' ? RAND.stark : RAND.flaeche}` }}>
+    <div style={{ marginTop: 8, padding: '10px 12px', borderRadius: 14, background: z.status === 'heute' ? hauch(.05) : 'transparent', border: `1px solid ${z.status === 'heute' ? RAND.stark : RAND.flaeche}` }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
         <span aria-hidden style={{ width: 10, height: 10, borderRadius: 5, background: farbe, flex: '0 0 auto' }} />
         <span style={{ fontSize: TYP.body, fontWeight: 600, flex: '1 1 160px', minWidth: 0 }}>{einheitText(e)}</span>

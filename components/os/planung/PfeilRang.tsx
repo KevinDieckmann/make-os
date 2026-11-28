@@ -5,12 +5,13 @@
 // Zwei kleine Tasten übereinander; per Tastatur erreichbar (Tab + Enter/Leertaste),
 // dazu Alt+↑/↓ auf der Gruppe. Am Anfang/Ende ist die jeweilige Taste aus.
 
+import { hauch } from '@/lib/make-one/hauch';
 import type { CSSProperties, KeyboardEvent } from 'react';
 import { FARBE as C } from '@/lib/make-one/design';
 
 const taste = (aus: boolean): CSSProperties => ({
   width: 22, height: 15, lineHeight: '13px', fontSize: 11, padding: 0, border: 'none', borderRadius: 4, cursor: aus ? 'default' : 'pointer',
-  background: aus ? 'transparent' : 'rgba(255,255,255,.08)', color: aus ? 'rgba(255,255,255,.14)' : C.inkDim, fontFamily: 'inherit',
+  background: aus ? 'transparent' : hauch(.08), color: aus ? hauch(.14) : C.inkDim, fontFamily: 'inherit',
 });
 
 export function PfeilRang({ label, obenAus, untenAus, onAuf, onAb }: { label: string; obenAus?: boolean; untenAus?: boolean; onAuf: () => void; onAb: () => void }) {

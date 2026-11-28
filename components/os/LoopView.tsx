@@ -6,6 +6,7 @@
 // Seit 24.09. im lebendigen Muster: Loop wählen, starten, Ergebnis als
 // Karten; der Verbesserungs-Loop schaut auf die Software selbst.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useSpace } from '@/hooks/useSpace';
 import { useEffect, useState } from 'react';
 import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
@@ -96,7 +97,7 @@ export function LoopView() {
         <Ueberschrift farbe={loop.farbe} rechts={cur?.stats ? Object.entries(cur.stats).map(([k, v]) => `${v} ${k}`).join(' · ') : undefined}>Welcher Loop</Ueberschrift>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 8 }}>
           {loops.map(l => (
-            <button key={l.id} onClick={() => setKind(l.id)} className="fassbar" style={{ textAlign: 'left', padding: '11px 13px', borderRadius: 12, cursor: 'pointer', border: 'none', background: kind === l.id ? `${l.farbe}1F` : 'rgba(255,255,255,.04)', transition: 'background .15s ease' }}>
+            <button key={l.id} onClick={() => setKind(l.id)} className="fassbar" style={{ textAlign: 'left', padding: '11px 13px', borderRadius: 12, cursor: 'pointer', border: 'none', background: kind === l.id ? `${l.farbe}1F` : hauch(.04), transition: 'background .15s ease' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Punkt farbe={kind === l.id ? l.farbe : C.inkLeise} /><span style={{ fontSize: TYP.bedien, fontWeight: 700, color: kind === l.id ? C.ink : C.inkDim }}>{l.label}</span></div>
               <div style={{ fontSize: TYP.bedien, color: C.inkLeise, marginTop: 3, lineHeight: 1.35 }}>{l.sub}</div>
             </button>

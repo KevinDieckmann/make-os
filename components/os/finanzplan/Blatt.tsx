@@ -20,6 +20,7 @@
 // (`<kennung>@<szenario>:<monat>`). Vorrang Szenario › alle › Formel; eine Zelle mit Szenario-Handwert schreibt beim Tippen dorthin.
 // Mehrere Blatt-Tabellen auf einer Seite (08.10. abends): die Tastatur gehört nur der aktiven Tabelle — Regel in ./tastatur.ts.
 
+import { hauch } from '@/lib/make-one/hauch';
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import Link from 'next/link';
 import { Home } from 'lucide-react';
@@ -368,7 +369,7 @@ export function Blatt({ zeilen, titel, hist, extra, onZeile, onNeueZeile, onDril
       const stil = zellStil({
         cursor: eid(r) ? 'cell' : 'default',
         color: farbe,
-        background: bearb ? 'rgba(255,255,255,.08)' : gewaehlt ? `${C.aktiv}22` : modus === 'ist' && r.edit ? `${LILA}0E` : ueberschrieben && modus === 'plan' ? `${LEUCHT.achtung}12` : undefined,
+        background: bearb ? hauch(.08) : gewaehlt ? `${C.aktiv}22` : modus === 'ist' && r.edit ? `${LILA}0E` : ueberschrieben && modus === 'plan' ? `${LEUCHT.achtung}12` : undefined,
         outline: gewaehlt ? `1px solid ${C.aktiv}` : undefined, outlineOffset: -1,
         boxShadow: meta ? `inset 3px 0 0 ${personFarbe(meta.wer)}` : heuteRand?.boxShadow,
         fontWeight: r.sum || r.key ? 700 : 500,
@@ -394,15 +395,15 @@ export function Blatt({ zeilen, titel, hist, extra, onZeile, onNeueZeile, onDril
     });
     const summeWert = n ? (r.stock ? letzter : summe) : null;
     koerper.push(
-      <tr key={eid(r) ?? r.name} style={{ background: r.sum ? 'rgba(255,255,255,.025)' : undefined }}>
+      <tr key={eid(r) ?? r.name} style={{ background: r.sum ? hauch(.025) : undefined }}>
         <td style={{ ...nameStil, paddingLeft: r.ind ? 16 : 4, fontWeight: r.sum || r.key ? 700 : 500, color: r.key ? C.aktiv : C.ink }}>
           <span style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}><span style={nameText} title={r.name}>{r.zeile && onZeile ? <button type="button" onClick={() => onZeile(r.zeile!)} title="Zeile bearbeiten" style={{ background: 'none', border: 'none', padding: 0, color: 'inherit', font: 'inherit', cursor: 'pointer', borderBottom: `1px dotted ${C.inkLeise}`, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.name}</button> : r.name}</span>
           {/* Haushalt → Finanzplanung (31.10.): Zeile aus dem Haushalt — Zeichen mit Sprung dorthin (geändert wird dort; Monatswerte von Hand gewinnen). */}
           {r.zeile && d.haushaltQuelle?.zeilen[r.zeile] && <Link href={d.haushaltQuelle.zeilen[r.zeile].weg} title="aus dem Haushalt — dort ändern" aria-label={`${r.name}: aus dem Haushalt`} style={{ color: C.aktiv, display: 'inline-flex', flex: '0 0 auto' }}><Home size={13} aria-hidden /></Link>}</span>
         </td>
-        {extra?.map((x, i) => <td key={`x${i}`} style={zellStil({ color: C.inkDim, background: 'rgba(255,255,255,.02)' })}><span style={geldStil}>{x.get(r)}</span></td>)}
+        {extra?.map((x, i) => <td key={`x${i}`} style={zellStil({ color: C.inkDim, background: hauch(.02) })}><span style={geldStil}>{x.get(r)}</span></td>)}
         {zellen}
-        <td style={zellStil({ fontWeight: 700, background: 'rgba(255,255,255,.02)', color: summeWert == null ? C.inkLeise : vorzeichenFarbe(summeWert) })}><span style={geldStil}>{modus === 'plan' ? eur(summeWert) : ''}</span></td>
+        <td style={zellStil({ fontWeight: 700, background: hauch(.02), color: summeWert == null ? C.inkLeise : vorzeichenFarbe(summeWert) })}><span style={geldStil}>{modus === 'plan' ? eur(summeWert) : ''}</span></td>
       </tr>,
     );
   }
