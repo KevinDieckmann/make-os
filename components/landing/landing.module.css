@@ -148,7 +148,8 @@
 .preise { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); max-width: 860px; }
 @media (min-width: 720px) { .preise { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .preis { position: relative; background: var(--c-flaeche); border: 1px solid var(--c-linie); border-radius: 26px; padding: 26px 22px 22px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.preis .liste { margin: 6px 0 14px; flex: 1; }
+.preis .liste { margin: 6px 0 14px; }
+.preis > a:last-child { margin-top: auto; }
 .preisHervor { border: 2px solid var(--c-terra); box-shadow: 0 24px 48px -30px rgba(158, 81, 52, .55); }
 .preisMarke { position: absolute; top: -13px; left: 22px; padding: 4px 12px; border-radius: 999px; background: var(--c-terra); color: #FFF8F2; font-size: 13px; font-weight: 700; }
 .preisName { margin: 0; font-size: 15px; font-weight: 700; color: var(--c-dim); text-transform: uppercase; letter-spacing: .08em; }

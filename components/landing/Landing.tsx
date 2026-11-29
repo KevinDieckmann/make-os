@@ -198,7 +198,7 @@ export function Landing({ name, absender, impressum, angemeldet, hinweis, stempe
         </section>
 
         <section className={s.abschnitt} id="anders" aria-labelledby="anders-titel">
-          <p className={s.zeile}>Was {name.toLocaleLowerCase('de-DE')} anders macht</p>
+          <p className={s.zeile}>Warum anders</p>
           <h2 className={s.ueber} id="anders-titel">Nicht noch eine Familien-App.</h2>
           <p className={s.unter}>Kalender-Apps organisieren Termine, Paar-Apps stellen Fragen, Gesundheits-Apps zählen Schritte. Für Paare, die ein Unternehmen führen, gehört das zusammen — und es gehört euch.</p>
           <div className={s.versprechen}>
