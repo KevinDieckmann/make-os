@@ -4067,7 +4067,12 @@ if (nl) {
     knopf.disabled = true; knopf.setAttribute('aria-busy', 'true'); meldung.textContent = 'Einen Moment …';
     try {
       const st = await zeige();
-      if (!st) { meldung.textContent = 'Die Anmeldung läuft gerade über die Seite unseres Newsletters. Du wirst weitergeleitet.'; await pause(1200); location.assign(ZIELE.newsletter); return; }
+      if (!st) {
+        // Ohne Stempel geht es über die eigene Seite des Newsletters weiter. Gibt es die nicht (Anmeldung in der Anwendung ausgeschaltet), bleibt die Person hier und liest das ehrlich, statt auf „nicht gefunden“ zu landen.
+        const seiteDa = await fetch(ZIELE.newsletter, { method: 'HEAD', cache: 'no-store', redirect: 'error' }).then((x) => x.ok).catch(() => false);
+        if (!seiteDa) { meldung.textContent = 'Die Anmeldung ist gerade nicht erreichbar. Du kannst es später noch einmal versuchen.'; return; }
+        meldung.textContent = 'Die Anmeldung läuft gerade über die Seite unseres Newsletters. Du wirst weitergeleitet.'; await pause(1200); location.assign(ZIELE.newsletter); return;
+      }
       if (!haken.checked) { haken.setAttribute('aria-invalid', 'true'); haken.focus(); meldung.textContent = 'Bitte setze das Häkchen: Ohne deine Einwilligung können wir dir den Newsletter nicht schicken.'; return; }
       await nlApi.reif();
       const themen = [...nl.querySelectorAll('input[name="wahl"]:checked')].map((x) => x.value);
