@@ -108,6 +108,26 @@ return { fresh, draw, step, reduced, clamp, rand, pulse, COLS, TOENE, KERNE, mar
   const aktiv = () => { aktivAm = performance.now(); };
   addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { mx = e.clientX; my = e.clientY; zeigerAm = performance.now(); } aktiv(); }, { passive: true });
   addEventListener('touchstart', aktiv, { passive: true }); addEventListener('keydown', aktiv, { passive: true });
+  const Z = (() => {
+    let z = {}; try { const j = JSON.parse(sessionStorage.getItem('nexo-z') || '{}'); if (j && typeof j === 'object' && !Array.isArray(j)) z = j; } catch (e) {  }
+    return { get: (k) => z[k], set: (k, v) => { if (v === undefined || v === null || v === '') delete z[k]; else z[k] = String(v); try { sessionStorage.setItem('nexo-z', JSON.stringify(z)); } catch (e) {  } } };
+  })();
+  const VERMERK_FELDER = 'bwrt', WERT = /^[a-z0-9-]{1,24}$/;
+  try {
+    const u = new URL(location.href), n = u.searchParams.get('n');
+    if (n !== null) {
+      if (/^[a-z0-9.-]{1,60}$/.test(n)) for (const tok of n.split('.')) { const k = tok[0], v = tok.slice(1).replace(/^-/, ''); if (VERMERK_FELDER.includes(k) && WERT.test(v) && (k === 't' || v === '1')) Z.set(k, v); }
+      u.searchParams.delete('n'); history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+    }
+  } catch (e) {  }
+  const vermerkText = () => { const t = []; for (const k of 'bwr') if (Z.get(k) === '1') t.push(`${k}1`); const th = Z.get('t'); if (th && WERT.test(th)) t.push(`t-${th}`); return t.join('.'); };
+  const MARKEN = [];
+  const lokal = (h) => /^(localhost|127\.0\.0\.1|\[::1\])$/.test(h);
+  const andereMarke = (u) => { if (u.origin === location.origin || !/^https?:$/.test(u.protocol)) return false; const h = u.hostname.replace(/^www\./, ''); return lokal(location.hostname) ? lokal(u.hostname) || MARKEN.includes(h) : MARKEN.includes(h); };
+  const WEGE_DER_ANWENDUNG = /^\/(erstgespraech|check|anfrage|newsletter|buchen|api)(\/|$)/;
+  const mitVermerk = (href) => { try { const u = new URL(href, location.href), v = vermerkText(); if (!v || !andereMarke(u) || WEGE_DER_ANWENDUNG.test(u.pathname)) return href; u.searchParams.set('n', v); return u.href; } catch (e) { return href; } };
+  const vermerkAnLink = (ev) => { const a = ev.target instanceof Element ? ev.target.closest('a[href]') : null; if (!a || !MARKEN.length) return; const neu = mitVermerk(a.href); if (neu !== a.href) a.href = neu; };
+  document.addEventListener('click', vermerkAnLink, true); document.addEventListener('auxclick', vermerkAnLink, true);
   const bilder = () => {
     const F = [...document.querySelectorAll('canvas[data-nexo]')].map((c, nr) => { const g = c.getContext && c.getContext('2d'); return g && g.createConicGradient ? { c, g, m: NEXO.fresh(), S: 0, da: false, ton: +(c.dataset.ton ?? 1) || 0, zeichen: c.dataset.zeichen || '', zustand: 'idle', seit: 0, blick: [0, 0], blickBis: 0, lidAm: 1200 + nr * 900, lider: [] } : null; }).filter(Boolean);
     if (!F.length) return;
@@ -142,6 +162,19 @@ return { fresh, draw, step, reduced, clamp, rand, pulse, COLS, TOENE, KERNE, mar
 .nexo-blase{position:fixed;left:0;top:0;z-index:39;max-width:230px;padding:9px 13px;border-radius:14px 14px 4px 14px;background:#0B0C0F;color:#F6F4F0;font-family:inherit;font-size:14px;line-height:1.35;font-weight:600;letter-spacing:0;opacity:0;pointer-events:none;transition:opacity .25s ease;box-shadow:0 12px 30px -14px rgba(11,12,15,.55)}
 .nexo-blase.links{border-radius:14px 14px 14px 4px}
 .nexo-blase.da{opacity:1}
+.nexo-btext{margin:0}
+.nexo-blase.mit{box-sizing:border-box;z-index:60;width:min(320px,calc(100vw - 16px));max-width:none;padding:14px 14px 12px;border-radius:16px;background:#FCFBF9;color:#111316;border:1px solid rgba(17,19,22,.12);box-shadow:0 26px 64px -26px rgba(11,12,15,.5);font-size:15px;line-height:1.45;font-weight:500;text-align:left;pointer-events:auto}
+.nexo-blase.mit:not(.da){visibility:hidden;transition:opacity .25s ease,visibility 0s linear .25s}
+.nexo-blase.lose::after{display:none}
+.nexo-blase.mit::after{content:'';position:absolute;left:calc(var(--nexo-pf,40px) - 6px);bottom:-7px;width:12px;height:12px;background:#FCFBF9;border:solid rgba(17,19,22,.12);border-width:0 1px 1px 0;transform:rotate(45deg)}
+.nexo-bk{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.nexo-bk button{flex:1 1 auto;box-sizing:border-box;min-height:44px;margin:0;padding:10px 14px;border-radius:10px;border:1px solid rgba(17,19,22,.24);background:transparent;color:#111316;font-family:inherit;font-size:15px;line-height:1.2;font-weight:700;text-align:center;text-transform:none;letter-spacing:0;cursor:pointer}
+.nexo-bk button:hover{border-color:var(--nexo-akzent)}
+.nexo-bk button.haupt{background:var(--nexo-akzent);border-color:var(--nexo-akzent);color:var(--nexo-akzent-text)}
+.nexo-bk button:focus-visible{outline:2px solid #111316;outline-offset:2px}
+.nexo-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+html[data-nexo-blase] .begleiter-blase{visibility:hidden}
+@media (prefers-reduced-motion:reduce){.nexo-blase,.nexo-blase.mit:not(.da){transition:none}}
 .nexo-tafel{position:fixed;z-index:61;right:16px;bottom:124px;box-sizing:border-box;width:340px;max-width:calc(100vw - 24px);max-height:min(72vh,580px);overflow:auto;padding:18px 18px 14px;border-radius:16px;background:#FCFBF9;color:#111316;border:1px solid rgba(17,19,22,.12);box-shadow:0 26px 64px -26px rgba(11,12,15,.5);font-family:inherit;font-size:15px;line-height:1.45;letter-spacing:0;text-align:left;opacity:0;visibility:hidden;translate:0 8px;transition:opacity .2s ease,translate .25s ease,visibility 0s linear .25s}
 .nexo-tafel.schmal{left:12px;right:12px;width:auto;bottom:92px}
 .nexo-tafel.offen{opacity:1;visibility:visible;translate:0 0;transition:opacity .2s ease,translate .25s ease}
@@ -169,12 +202,12 @@ return { fresh, draw, step, reduced, clamp, rand, pulse, COLS, TOENE, KERNE, mar
     const c = document.createElement('canvas'), g = c.getContext && c.getContext('2d'); if (!g || !g.createConicGradient || !stileSetzen()) return;
     const schmal = matchMedia('(max-width: 767px)'), cl = NEXO.clamp, rand = NEXO.rand, basis = (SKRIPT && SKRIPT.src) || location.href;
     const TON = D.ton != null ? +D.ton || 0 : 1, cols = NEXO.TOENE[TON] || null, kern = NEXO.KERNE[TON] || null;
-    const B = { HEREIN_AB: 900, FROH: 1500, SCHLAF_AB: 90000, TAKT: 30, TAKT_SCHLAF: 100, FANG: 2, FANG_NAH: 0.6, PLAN: [16000, 28000], ZEIGEN_MAX: 2, VERSTECK_ALLE: 70000, IMPULS_MAX: 4, IMPULS_ABSTAND: 12000 };
+    const B = { HEREIN_AB: 900, FROH: 1500, SCHLAF_AB: 90000, TAKT: 30, TAKT_SCHLAF: 100, FANG: 2, FANG_NAH: 0.6, PLAN: [20000, 40000], ZEIGEN_MAX: 2, VERSTECK_ALLE: 70000, SAETZE_MAX: 3, IMPULS_ABSTAND: 12000, IMPULS_STEHT: 4000, GRUSS_AB: 2500, TIPP_AB: 45000 };
     const sanft = (t) => { t = cl(t, 0, 1); return t * t * t * (t * (t * 6 - 15) + 10); };
     const el = (tag, klasse, text) => { const x = document.createElement(tag); if (klasse) x.className = klasse; if (text != null) x.textContent = text; return x; };
-    const figur = el('div', 'nexo-figur'), knopf = el('button', 'nexo-knopf'), blase = el('div', 'nexo-blase'), tafel = el('div', 'nexo-tafel');
+    const figur = el('div', 'nexo-figur'), knopf = el('button', 'nexo-knopf'), blase = el('div', 'nexo-blase'), tafel = el('div', 'nexo-tafel'), sage = el('div', 'nexo-sr');
     knopf.type = 'button'; knopf.setAttribute('aria-expanded', 'false'); knopf.hidden = true; c.setAttribute('aria-hidden', 'true'); blase.setAttribute('aria-hidden', 'true');
-    tafel.setAttribute('role', 'dialog'); tafel.id = 'nexo-tafel'; knopf.setAttribute('aria-controls', 'nexo-tafel');
+    sage.setAttribute('aria-live', 'polite'); sage.setAttribute('aria-atomic', 'true'); tafel.setAttribute('role', 'dialog'); tafel.id = 'nexo-tafel'; knopf.setAttribute('aria-controls', 'nexo-tafel');
     figur.append(c, knopf); const fs = figur.style, bs = blase.style;
     root.style.setProperty('--nexo-akzent', cols ? cols[2] : '#7C3AED'); root.style.setProperty('--nexo-akzent-text', TON === 3 ? '#111316' : '#fff');
     let S = 0, W = innerWidth, H = innerHeight;
@@ -204,12 +237,11 @@ return { fresh, draw, step, reduced, clamp, rand, pulse, COLS, TOENE, KERNE, mar
     const rechtsBelegt = () => { if (!anker) return false; const r = anker.getBoundingClientRect(), selbst = anker.closest(eigen); for (const dx of [S * 0.2, S * 0.6]) for (const x of document.elementsFromPoint(r.right + dx, r.top + r.height / 2)) { if (figur.contains(x) || blase.contains(x) || tafel.contains(x) || x === anker || anker.contains(x)) continue; const k = x.closest(eigen); if (k && k !== selbst) return true; } return false; };
     let engL = false, rollAm = 0;
     const plaetze = () => (schmal.matches ? ['eckeR', 'eckeL'] : ['eckeR', 'eckeL', 'randR']).filter((x) => x !== 'eckeL' || !engL);
-    masse(); document.body.append(figur, blase, tafel);
+    masse(); document.body.append(figur, tafel, sage); document.body.prepend(blase);
     addEventListener('beforeprint', () => { fs.display = bs.display = 'none'; tafel.style.display = 'none'; }); addEventListener('afterprint', () => { fs.display = bs.display = ''; tafel.style.display = ''; });
-    let I = null, offen = false, ruhe = false;
-    try { ruhe = sessionStorage.getItem('nexo-ruhe') === '1'; } catch (e) {  }
+    let I = null, offen = false, ruhe = Z.get('r') === '1';
     const adresse = (href) => { try { return new URL(href, basis).href; } catch (e) { return href; } };
-    const wegGehen = (w) => { const x = w.selektor ? [...document.querySelectorAll(w.selektor)].find((y) => y.getClientRects().length) || document.querySelector(w.selektor) : null; schliessen(); if (x) x.click(); else if (w.href) location.href = adresse(w.href); };
+    const wegGehen = (w) => { const x = w.selektor ? [...document.querySelectorAll(w.selektor)].find((y) => y.getClientRects().length) || document.querySelector(w.selektor) : null; schliessen(); if (x) x.click(); else if (w.href) location.href = mitVermerk(adresse(w.href)); };
     const tafelBauen = (frage) => {
       tafel.textContent = ''; tafel.setAttribute('aria-label', I.titel);
       const zu = el('button', 'nexo-zu', '×'); zu.type = 'button'; zu.setAttribute('aria-label', I.zu || 'Schließen'); zu.addEventListener('click', () => schliessen(true));
@@ -227,93 +259,181 @@ return { fresh, draw, step, reduced, clamp, rand, pulse, COLS, TOENE, KERNE, mar
       const wege = el('div', 'nexo-wege');
       for (const w of I.wege || []) { const k = el('button', `nexo-weg${w.haupt ? ' haupt' : ''}`, w.text); k.type = 'button'; k.addEventListener('click', () => wegGehen(w)); wege.append(k); }
       tafel.append(wege);
-      if (!NEXO.reduced && I.ruhe) { const r = el('button', 'nexo-ruhe', I.ruhe[ruhe ? 1 : 0]); r.type = 'button'; r.addEventListener('click', () => { ruhe = !ruhe; try { sessionStorage.setItem('nexo-ruhe', ruhe ? '1' : '0'); } catch (e) {  } aktiv(); schliessen(true); }); tafel.append(r); }
+      if (!NEXO.reduced && I.ruhe) { const r = el('button', 'nexo-ruhe', I.ruhe[ruhe ? 1 : 0]); r.type = 'button'; r.addEventListener('click', () => { ruhe = !ruhe; Z.set('r', ruhe ? '1' : null); if (ruhe) Z.set('b', '1'); aktiv(); schliessen(true); }); tafel.append(r); }
     };
     let sprichtBis = 0, fang = 0, fangAm = 0, plan = 0;
-    const oeffnen = () => { if (!I || offen) return; offen = true; tafelBauen(null); hebR = heben(W - RAND() - S); tafel.style.bottom = `${Math.round(UNTEN() + hebR + S + 6)}px`; tafel.classList.add('offen'); knopf.setAttribute('aria-expanded', 'true'); blaseWeg(); if (!NEXO.reduced) fliege('eckeR', 500); const erste = tafel.querySelector('.nexo-frage'); if (erste) erste.focus({ preventScroll: true }); };
-    function schliessen(fokus) { if (!offen) return; offen = false; tafel.classList.remove('offen'); knopf.setAttribute('aria-expanded', 'false'); fang = 0; plan = performance.now() + 6000; if (fokus) knopf.focus({ preventScroll: true }); }
+    const oeffnen = () => { if (!I || offen) return; offen = true; root.dataset.nexoBlase = '1'; tafelBauen(null); hebR = heben(W - RAND() - S); tafel.style.bottom = `${Math.round(UNTEN() + hebR + S + 6)}px`; tafel.classList.add('offen'); knopf.setAttribute('aria-expanded', 'true'); blaseWeg(); if (!NEXO.reduced) fliege('eckeR', 500); const erste = tafel.querySelector('.nexo-frage'); if (erste) erste.focus({ preventScroll: true }); };
+    function schliessen(fokus) { if (!offen) return; offen = false; if (!mitBlase) delete root.dataset.nexoBlase; tafel.classList.remove('offen'); knopf.setAttribute('aria-expanded', 'false'); fang = 0; plan = performance.now() + 6000; if (fokus && !imHaus()) knopf.focus({ preventScroll: true }); }
     knopf.addEventListener('click', () => (offen ? schliessen(true) : oeffnen()));
-    addEventListener('keydown', (e) => { if (e.key === 'Escape' && offen) schliessen(true); });
-    addEventListener('pointerdown', (e) => { if (offen && !tafel.contains(e.target) && !figur.contains(e.target)) schliessen(); }, { passive: true });
-    fetch(adresse('nexo-inhalt.json'), { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && j.titel && Array.isArray(j.fragen)) { I = j; knopf.setAttribute('aria-label', j.knopf || j.titel); knopf.hidden = false; impulseBeobachten(); } }).catch(() => {  });
-    let impulsWartet = null, impulsN = 0, impulsAm = -1e9; const gesagt = new Set();
+    addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; if (mitBlase) blaseWeg('esc'); else if (offen) schliessen(true); });
+    addEventListener('pointerdown', (e) => { if (offen && !tafel.contains(e.target) && !figur.contains(e.target)) schliessen(); if (mitBlase && mitBlase.aussen && !blase.contains(e.target) && !figur.contains(e.target)) blaseWeg('aussen'); }, { passive: true });
+    fetch(adresse('nexo-inhalt.json'), { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && j.titel && Array.isArray(j.fragen)) { I = j; if (Array.isArray(j.marken)) for (const h of j.marken) if (typeof h === 'string' && /^[a-z0-9.-]+$/.test(h)) MARKEN.push(h.replace(/^www\./, '')); knopf.setAttribute('aria-label', j.knopf || j.titel); knopf.hidden = false; impulseBeobachten(); } }).catch(() => {  });
+    const imFormular = () => { const x = document.activeElement; return !!x && x !== knopf && !tafel.contains(x) && !blase.contains(x) && (x.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(x.tagName)); };
+    const sperreLesen = () => root.classList.contains('menue-offen') || root.classList.contains('dialog-offen') || !!document.querySelector('dialog[open]');
+    const sichtbarInSeite = (x) => { const r = x.getBoundingClientRect(); return r.width > 0 && r.top > 96 && r.bottom < H - 70 && r.left > 0 && r.right < W && sichtbar(x); };
+    let formBild = false;
+    const formLesen = () => { formBild = [...document.querySelectorAll('form')].some((f) => { const r = f.getBoundingClientRect(); return r.height > 0 && r.bottom > H * 0.15 && r.top < H * 0.85 && sichtbar(f); }); };
+    const ruheOrt = () => imFormular() || formBild;
+    let impulsWartet = null, impulsAm = -1e9; const gesagt = new Set();
     const impulseBeobachten = () => { if (NEXO.reduced || !I.impulse || !('IntersectionObserver' in window)) return;
-      const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting && !gesagt.has(e.target)) impulsWartet = e.target; }, { rootMargin: '-30% 0px -45% 0px' });
+      const io = new IntersectionObserver((es) => { for (const e of es) { const x = e.target; clearTimeout(x.nexoT); x.nexoT = 0; if (impulsWartet === x && !e.isIntersecting) impulsWartet = null;
+        if (e.isIntersecting && !gesagt.has(x)) x.nexoT = setTimeout(() => { x.nexoT = 0; if (!gesagt.has(x)) impulsWartet = x; }, B.IMPULS_STEHT); } }, { rootMargin: '-30% 0px -45% 0px' });
       for (const x of I.impulse) { const ziel = document.querySelector(x.selektor); if (ziel) { ziel.nexoSatz = x.satz; io.observe(ziel); } } };
-    let blaseBis = 0, blasen = 0;
-    const blaseZeigen = (text, ms = 3600) => { if (!text || offen || NEXO.reduced) return; blase.textContent = text; blase.classList.add('da'); blaseBis = performance.now() + ms; blasen++; };
-    function blaseWeg() { blase.classList.remove('da'); blaseBis = 0; }
-    const blaseSetzen = (x, y) => { const links = x < W / 2, bw = blase.offsetWidth, bh = blase.offsetHeight; blase.classList.toggle('links', links);
-      const bx = cl(links ? x + S * 0.2 : x - S * 0.2 - bw, 6, W - bw - 6), by = Math.max(6, y - S * 0.36 - bh); bs.transform = `translate3d(${bx.toFixed(0)}px,${by.toFixed(0)}px,0)`; };
+    let blaseBis = 0, mitBlase = null, saetzeN = 0;
+    const satzFrei = () => saetzeN < B.SAETZE_MAX;
+    const ansagen = (text) => { sage.textContent = ''; setTimeout(() => { sage.textContent = text; }, 60); };
+    const blaseMit = (o) => {
+      if (!o || !o.text) return false; if (mitBlase) blaseWeg('ersetzt');
+      blase.textContent = ''; blase.classList.remove('links'); blase.append(el('p', 'nexo-btext', o.text));
+      const kn = (o.knoepfe || []).slice(0, 3); blase.classList.toggle('mit', kn.length > 0);
+      if (kn.length) {
+        const reihe = el('div', 'nexo-bk');
+        for (const k of kn) { const b = el('button', k.haupt ? 'haupt' : '', k.text); b.type = 'button'; b.addEventListener('click', () => { blaseWeg('knopf'); if (k.tun) k.tun(); }); reihe.append(b); }
+        blase.append(reihe); blase.setAttribute('role', 'group'); blase.setAttribute('aria-label', o.name || (I && I.titel) || ''); blase.removeAttribute('aria-hidden');
+        mitBlase = { zu: o.zu, aussen: o.aussen !== false, scroll: scrollY, t0: performance.now() }; hinwegAm = 0; hinweg = hinwegIst = 0; root.dataset.nexoBlase = '1'; blaseBis = 0;
+      } else { blase.removeAttribute('role'); blase.removeAttribute('aria-label'); blase.setAttribute('aria-hidden', 'true'); }
+      ansagen(o.text); return true;
+    };
+    const blaseZeigen = (text, ms = 3600, reaktion = false) => {
+      if (!text || offen || NEXO.reduced || mitBlase || (!reaktion && !satzFrei())) return false;
+      if (!reaktion) saetzeN++; blaseMit({ text }); blase.classList.add('da'); blaseBis = performance.now() + ms; return true; };
+    function blaseWeg(grund) {
+      const m = mitBlase; blase.classList.remove('da'); blaseBis = 0;
+      if (m) { mitBlase = null; if (!offen) delete root.dataset.nexoBlase; if (blase.contains(document.activeElement) && !knopf.hidden && !imHaus()) knopf.focus({ preventScroll: true }); if (m.zu) m.zu(grund || 'weg'); }
+    }
+    const BEDIENBAR = 'a[href], button, input, select, textarea, summary, [role="button"]'; let hinweg = 0, hinwegIst = 0, hinwegAm = 0;
+    const HAUPT = (w) => ['a.knopf, button.knopf, a.cta, [data-buchen], button[type="submit"], input, textarea, select', ...((I && I.wege) || []).filter((x) => x.haupt).flatMap((x) => [x.selektor, x.href && !/["\\]/.test(x.href) ? `a[href^="${x.href}"]` : '']).filter(Boolean)].join(', ');
+    const versatz = (bx, by, bw, bh) => { const R = [], haupt = HAUPT();
+      for (const x of document.querySelectorAll(BEDIENBAR)) { if (figur.contains(x) || blase.contains(x) || tafel.contains(x) || x.closest('[aria-hidden="true"], [inert]')) continue; const q = x.getBoundingClientRect(); if (q.width * q.height < 576 || q.bottom < 0 || q.top > H || q.right < 0 || q.left > W || !sichtbar(x)) continue; let h = false; try { h = x.matches(haupt); } catch (e) {  } R.push([q, h ? 100 : 1]); }
+      const kosten = (v) => { let f = v * 0.3; for (const [q, g] of R) { const w = Math.min(bx + bw, q.right) - Math.max(bx, q.left), h = Math.min(by - v + bh, q.bottom) - Math.max(by - v, q.top); if (g > 1 ? w > -4 && h > -4 : w > 0 && h > 0 && (w * h) / (q.width * q.height) >= 0.25) f += g; } return f; };
+      let beste = 0, bestK = kosten(0); for (let v = 12; by - v >= 96; v += 12) { const k = kosten(v); if (k < bestK) { bestK = k; beste = v; } }
+      return beste; };
+    const blaseSetzen = (x, y, s = S) => { const bw = blase.offsetWidth, bh = blase.offsetHeight;
+      if (mitBlase) {
+        const bx = cl(x < W / 2 ? x - s / 2 : x + s / 2 - bw, 8, W - bw - 8), by0 = Math.max(8, y - s * 0.36 - bh - 6), jetzt = performance.now();
+        if (jetzt - hinwegAm > 250) { const neu = versatz(bx, by0, bw, bh); if (!hinwegAm) hinwegIst = neu; hinweg = neu; hinwegAm = jetzt; }
+        hinwegIst += (hinweg - hinwegIst) * 0.25; if (Math.abs(hinweg - hinwegIst) < 0.5) hinwegIst = hinweg;
+        blase.classList.toggle('lose', hinwegIst > 20); bs.transform = `translate3d(${bx.toFixed(0)}px,${(by0 - hinwegIst).toFixed(0)}px,0)`; bs.setProperty('--nexo-pf', `${cl(x - bx, 24, bw - 24).toFixed(0)}px`); return; }
+      const links = x < W / 2; blase.classList.toggle('links', links);
+      const bx = cl(links ? x + s * 0.2 : x - s * 0.2 - bw, 6, W - bw - 6), by = Math.max(6, y - s * 0.36 - bh); bs.transform = `translate3d(${bx.toFixed(0)}px,${by.toFixed(0)}px,0)`; };
+    const ortFuerBlase = () => {
+      if (NEXO.reduced) { if (imHaus()) return null; const p = platz('eckeR'); return { x: p.x, y: p.y, s: S, eigen: true }; }
+      const von = (x) => { const r = x.getBoundingClientRect(); return r.width > 40 && r.right > 0 && r.left < W && r.bottom > 0 && r.top < H ? { x: r.left + r.width / 2, y: r.top + r.height / 2, s: r.width } : null; };
+      if (imHaus()) { const x = document.getElementById('begleiter'); return x && +getComputedStyle(x).opacity > 0.9 ? von(x) : null; }
+      if (heldDa) { const x = [...document.querySelectorAll('canvas.nexo-held')].find((y) => { const r = y.getBoundingClientRect(); return r.bottom > 0 && r.top < H && r.width > 40; }); return x ? von(x) : null; }
+      return a > 0.9 && da && !flug && !weg ? { x: px, y: py, s: S, eigen: true } : null;
+    };
+    const blaseFolgt = (now, gesperrt) => {
+      if (!mitBlase) return; const o = ortFuerBlase();
+      if (o && !gesperrt) { blaseSetzen(o.x, o.y, o.s); blase.classList.add('da'); } else blase.classList.remove('da');
+      if (blase.contains(document.activeElement)) mitBlase.t0 = now; else if (Math.abs(scrollY - mitBlase.scroll) > H * 0.6 || now - mitBlase.t0 > 40000) blaseWeg('weg');
+    };
+    const lauf = [], merke = (n) => { lauf.push([Math.round(performance.now()), n]); if (lauf.length > 60) lauf.shift(); };
+    const API = window.nexoBegleiter = { lauf, fuehrung: null, hausFahrt: null, blase: blaseMit, blaseWeg: () => blaseWeg('api'), tafelOeffnen: () => oeffnen(), zustand: Z, vermerk: mitVermerk, hausSeite };
+    const zeigeEsMir = (von) => { const f = hausSeite && typeof API.hausFahrt === 'function' ? API.hausFahrt : API.fuehrung; if (typeof f === 'function' && f(von) !== false) return; oeffnen(); };
+    const G_NICHT = () => ((I && I.begruessung && I.begruessung.nicht) || []).some((x) => location.pathname.split('/').includes(x));
+    let gruss = !Z.get('b') && !ruhe && D.begruessung !== 'aus' ? { x: 0, y: 0, t: 0 } : null, wiederOffen = Z.get('b') === '1' && !Z.get('w') && !ruhe;
+    const grussZeigen = () => {
+      const G = I.begruessung; gruss = null; Z.set('b', '1');
+      blaseMit({ text: G.text, name: G.name || I.titel, knoepfe: [{ text: G.ja, haupt: true, tun: () => zeigeEsMir('begruessung') }, { text: G.spaeter }], zu: () => { plan = performance.now() + 12000; } });
+      m.hopV = 2.4; sprichtBis = performance.now() + 2200; merke('gruss');
+    };
+    const grussBereit = (now, gesperrt) => {
+      if (!gruss || !I || !I.begruessung || mitBlase || offen || document.hidden || now < B.GRUSS_AB || gesperrt || imFormular()) return;
+      if (G_NICHT()) { gruss = null; return; }
+      const o = ortFuerBlase(); if (!o) { gruss.t = 0; return; }
+      if (!o.eigen) { if (!gruss.t || Math.hypot(o.x - gruss.x, o.y - gruss.y) > 1.5) { gruss.x = o.x; gruss.y = o.y; gruss.t = now; return; } if (now - gruss.t < 300) return; }
+      grussZeigen();
+    };
     if (NEXO.reduced) {
       const still = () => { masse(); hebR = heben(W - RAND() - S); const p = platz('eckeR'); male(); fs.transform = `translate3d(${(p.x - S / 2).toFixed(0)}px,${(p.y - S / 2).toFixed(0)}px,0)`; fs.opacity = imHaus() ? '0' : '1'; };
       still(); schmal.addEventListener('change', still); let warte = 0; const spaeter = () => { if (!warte) warte = setTimeout(() => { warte = 0; still(); }, 300); };
-      addEventListener('scroll', spaeter, { passive: true }); addEventListener('resize', spaeter, { passive: true }); return;
+      addEventListener('scroll', spaeter, { passive: true }); addEventListener('resize', spaeter, { passive: true });
+      const takt = setInterval(() => { const now = performance.now(), g = sperreLesen(); grussBereit(now, g); blaseFolgt(now, g); if ((!gruss && !mitBlase) || (now > 60000 && !mitBlase)) clearInterval(takt); }, 300);
+      return;
     }
     let px = W + S, py = H - UNTEN() - S / 2, flug = null, t0 = 0, alt = 0, a = 0, da = false, raf = 0, trAlt = '', opAlt = '0';
-    let zustand = 'idle', seit = 0, frohBis = 0, gemalt = 0, blick = [0, 0], blickBis = 0, lidAm = 0, lider = [], zeigN = 0, versteckAm = 0, ankerBis = 0, weg = false, wiederAm = 0, gefragt = false, zurueck = false, yAlt = scrollY;
-    try { gefragt = sessionStorage.getItem('nexo-gefragt') === '1'; } catch (e) {  }
+    let zustand = 'idle', seit = 0, frohBis = 0, gemalt = 0, blick = [0, 0], blickBis = 0, lidAm = 0, lider = [], zeigN = 0, versteckAm = 0, ankerBis = 0, weg = false, wiederAm = 0, gefragt = Z.get('g') === '1', zurueck = false, yAlt = scrollY;
+    let zuletzt = '', umsehen = null, schauZu = null, nickAm = -1e9, tippGesagt = false, tippEingabe = -1, gefreut = false;
     function fliege(nach, dauer = 1300, dann = null, ziel = null) { ort = nach; if (nach !== 'anker' && nach !== 'neben') anker = null; flug = { x0: px, y0: py, t0: performance.now(), dauer, dann, ziel, bogen: rand(-0.12, 0.12) }; }
-    const imFormular = () => { const x = document.activeElement; return !!x && x !== knopf && !tafel.contains(x) && (x.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(x.tagName)); };
     let sperre = false, sperreAm = 0;
-    const sichtbarInSeite = (x) => { const r = x.getBoundingClientRect(); return r.width > 0 && r.top > 96 && r.bottom < H - 70 && r.left > 0 && r.right < W && sichtbar(x); };
+    const gesagtZ = new Set();
+    const zeigZiel = () => { if (!I || !I.saetze) return null; for (const z of I.saetze.zeigen || []) { if (gesagtZ.has(z)) continue; const x = [...document.querySelectorAll(z.selektor)].find(sichtbarInSeite); if (x) return [z, x]; } return null; };
+    const zeigen = (now, z) => { zeigN++; gesagtZ.add(z[0]); anker = z[1]; ankerBis = now + 6200; fliege('anker', 1200, () => { frohBis = performance.now() + B.FROH; m.hopV = 3; blaseZeigen(z[0].satz, 4200); }); };
     const tun = (now) => {
       plan = now + rand(B.PLAN[0], B.PLAN[1]);
       if (ort !== 'eckeR' && ort !== 'eckeL' && ort !== 'randR') return;
-      if (I && I.saetze && zeigN < B.ZEIGEN_MAX && now - t0 > 12000 && Math.random() < 0.45) {
-        for (const z of I.saetze.zeigen || []) { const x = [...document.querySelectorAll(z.selektor)].find(sichtbarInSeite); if (x) { zeigN++; anker = x; ankerBis = now + 6200; fliege('anker', 1200, () => { frohBis = performance.now() + B.FROH; m.hopV = 3; blaseZeigen(z.satz, 4200); }); return; } }
-      }
-      const w = Math.random();
-      if (w < 0.3) { const andere = plaetze().filter((x) => x !== ort); fliege(andere[Math.floor(Math.random() * andere.length)], rand(1300, 1900)); }
-      else if (w < 0.45 && now - versteckAm > B.VERSTECK_ALLE) { versteckAm = now; weg = true; wiederAm = now + rand(2600, 5200); fliege(ort, 650, null, { x: px, y: H + S }); }
-      else if (w < 0.7 && I && I.saetze && !gefragt && now - t0 > 20000) { gefragt = true; try { sessionStorage.setItem('nexo-gefragt', '1'); } catch (e) {  } blaseZeigen(I.saetze.frage, 5200); m.hopV = 2.4; }
+      const ruhig = ruheOrt(), z = !ruhig && satzFrei() && zeigN < B.ZEIGEN_MAX && now - t0 > 12000 ? zeigZiel() : null;
+      const frei = { umsehen: true, platz: plaetze().length > 1, hervor: now - versteckAm > B.VERSTECK_ALLE && now - t0 > 15000, zeigen: !!z, frage: !!I && !!I.saetze && !gefragt && !Z.get('b') && !ruhig && satzFrei() && now - t0 > 20000 };
+      const liste = Object.keys(frei).filter((k) => frei[k] && k !== zuletzt); if (!liste.length) return;
+      const wahl = liste[Math.floor(Math.random() * liste.length)]; zuletzt = wahl; merke(wahl);
+      if (wahl === 'umsehen') umsehen = { bis: now + 2600, n: Math.random() < 0.5 ? 0 : 1 };
+      else if (wahl === 'platz') { const andere = plaetze().filter((x) => x !== ort); fliege(andere[Math.floor(Math.random() * andere.length)], rand(1300, 1900)); }
+      else if (wahl === 'hervor') { versteckAm = now; weg = true; wiederAm = now + rand(2600, 5200); fliege(ort, 650, null, { x: px, y: H + S }); }
+      else if (wahl === 'zeigen') zeigen(now, z);
+      else { gefragt = true; Z.set('g', '1'); blaseZeigen(I.saetze.frage, 5200); m.hopV = 2.4; }
     };
+    const tipp = (now) => {
+      tippGesagt = true; tippEingabe = aktivAm; zuletzt = 'tipp'; merke('tipp'); const z = zeigZiel();
+      if (z) zeigen(now, z); else if (I.saetze && I.saetze.frage && !gefragt) { gefragt = true; Z.set('g', '1'); blaseZeigen(I.saetze.frage, 5200); m.hopV = 2.4; }
+    };
+    const hinschauen = () => da && !offen && !mitBlase && !ruhe && !weg && !flug;
+    document.addEventListener('pointerover', (e) => { if (e.pointerType !== 'mouse' || !hinschauen()) return; const x = e.target instanceof Element ? e.target.closest('a.knopf, button.knopf, a.cta, a[data-buchen], button[data-buchen]') : null; const now = performance.now();
+      if (!x || figur.contains(x) || tafel.contains(x) || blase.contains(x) || now - nickAm < 20000) return; nickAm = now; const r = x.getBoundingClientRect(); schauZu = { x: r.left + r.width / 2, y: r.top + r.height / 2, bis: now + 1600 }; m.hopV = 1.8; }, { passive: true });
+    document.addEventListener('play', (e) => { if (!(e.target instanceof HTMLVideoElement) || !hinschauen()) return; const r = e.target.getBoundingClientRect(), now = performance.now(); if (r.bottom < 0 || r.top > H) return; schauZu = { x: r.left + r.width / 2, y: r.top + r.height / 2, bis: now + 4500 }; m.hopV = 1.4; }, true);
+    const freuen = () => { if (gefreut || !da || ruhe) return; gefreut = true; setTimeout(() => { frohBis = performance.now() + B.FROH * 1.6; m.hopV = 3.2; }, 700); };
+    document.addEventListener('submit', freuen, true); addEventListener('nexo:gesendet', freuen);
     schmal.addEventListener('change', masse); addEventListener('resize', masse, { passive: true });
     const bild = (now) => {
       raf = requestAnimationFrame(bild);
       if (!t0) { t0 = now; aktivAm = now; lidAm = now + 1500; } if (!alt) { alt = now; gemalt = now; }
       const dt = Math.min(64, now - alt); alt = now; if (scrollY !== yAlt) { yAlt = scrollY; aktivAm = now; rollAm = now; }
-      if (now - sperreAm > 300) { sperreAm = now; sperre = root.classList.contains('menue-offen') || root.classList.contains('dialog-offen') || !!document.querySelector('dialog[open]'); hebR = heben(W - RAND() - S); hebL = heben(RAND()); engL = !schmal.matches && belegt('eckeL'); ankerOben = ort === 'anker' && rechtsBelegt(); }
+      if (now - sperreAm > 300) { sperreAm = now; sperre = sperreLesen(); formLesen(); hebR = heben(W - RAND() - S); hebL = heben(RAND()); engL = !schmal.matches && belegt('eckeL'); ankerOben = ort === 'anker' && rechtsBelegt(); }
       const ziel = imHaus() || heldDa || sperre ? 0 : 1; a += (ziel - a) * (1 - Math.exp(-dt / 220));
-      if (ziel === 0 && a < 0.01) { if (opAlt !== '0') { opAlt = '0'; fs.opacity = '0'; blaseWeg(); if (offen) schliessen(); } t0 = now; da = false; flug = null; weg = false; ort = 'eckeR'; px = W + S; py = H - UNTEN() - S / 2; return; }
+      grussBereit(now, sperre); blaseFolgt(now, sperre);
+      if (ziel === 0 && a < 0.01) { if (opAlt !== '0') { opAlt = '0'; fs.opacity = '0'; if (!mitBlase) blaseWeg(); if (offen && !imHaus()) schliessen(); } t0 = now; da = false; flug = null; weg = false; ort = 'eckeR'; px = W + S; py = H - UNTEN() - S / 2; return; }
       if (!da && !flug && now - t0 > B.HEREIN_AB) { fliege('eckeR', 1700, () => { da = true; frohBis = performance.now() + B.FROH; m.hopV = 3.2; plan = performance.now() + 7000; aktivAm = performance.now(); }); flug.bogen = -0.1; }
       let schauFlug = null;
       if (flug) { const f = flug, t = (now - f.t0) / f.dauer, e = sanft(t), p = f.ziel || platz(ort), dx = p.x - f.x0, dy = p.y - f.y0, b = Math.sin(Math.PI * cl(t, 0, 1)) * f.bogen;
         px = f.x0 + dx * e - dy * b; py = f.y0 + dy * e + dx * b; schauFlug = [cl(dx / 200), cl(dy / 200)];
         if (t >= 1) { flug = null; if (f.dann) f.dann(); } }
       else if (!weg) { const p = platz(ort), k = 1 - Math.exp(-dt / (ort === 'anker' ? 90 : 220)); px += (p.x - px) * k; py += (p.y - py) * k; }
-      const still = !ruhe && !offen && da && !flug && !weg, nahZeit = now - zeigerAm < 250, dist = Math.hypot(mx - px, my - py);
-      if (weg && !flug && now > wiederAm) { weg = false; const andere = plaetze().filter((x) => x !== ort && x !== 'randR'), nach = andere[0] || 'eckeR', p = (ort = nach, platz(nach)); px = p.x; py = H + S; fliege(nach, 900, () => { if (zurueck === false && I && I.saetze && blasen < 4) { zurueck = true; blaseZeigen(I.saetze.zurueck, 2600); } }); }
+      const still = !ruhe && !offen && !mitBlase && da && !flug && !weg, nahZeit = now - zeigerAm < 250, dist = Math.hypot(mx - px, my - py);
+      if (weg && !flug && now > wiederAm) { weg = false; const andere = plaetze().filter((x) => x !== ort && x !== 'randR'), nach = andere[0] || 'eckeR', p = (ort = nach, platz(nach)); px = p.x; py = H + S; fliege(nach, 900, () => { if (zurueck === false && I && I.saetze && !ruheOrt()) { zurueck = true; blaseZeigen(I.saetze.zurueck, 2600); } }); }
       if (ort === 'anker' && !flug && (now > ankerBis || !anker || !sichtbarInSeite(anker))) fliege('eckeR', 1300);
-      if (ort === 'neben' && !flug && (now > ankerBis || !anker)) fliege('eckeR', 1400);
-      if (still && impulsWartet && impulsN < B.IMPULS_MAX && now - impulsAm > B.IMPULS_ABSTAND && now - t0 > 6000 && !imFormular() && (ort === 'eckeR' || ort === 'eckeL' || ort === 'randR')) {
+      if (ort === 'neben' && !flug && (now > ankerBis || !anker || !sichtbarInSeite(anker))) fliege('eckeR', 1400);
+      if (still && impulsWartet && satzFrei() && now - impulsAm > B.IMPULS_ABSTAND && now - t0 > 6000 && now - rollAm > 1800 && !ruheOrt() && (ort === 'eckeR' || ort === 'eckeL' || ort === 'randR')) {
         const x = impulsWartet, r = x.getBoundingClientRect(); impulsWartet = null;
-        if (!gesagt.has(x) && r.bottom > 120 && r.top < H - 120) { gesagt.add(x); impulsN++; impulsAm = now; plan = now + rand(B.PLAN[0], B.PLAN[1]); const satz = x.nexoSatz;
+        if (!gesagt.has(x) && r.bottom > 120 && r.top < H - 120) { gesagt.add(x); impulsAm = now; plan = now + rand(B.PLAN[0], B.PLAN[1]); const satz = x.nexoSatz;
           if (schmal.matches) { m.hopV = 2.2; }
-          else { anker = x.querySelector('h1, h2') || x; ankerBis = now + 7000; fliege('neben', 1200, () => { m.hopV = 2.2; blaseZeigen(satz, 4600); }); } }
+          else { anker = x.querySelector('h1, h2') || x; ankerBis = now + 7000; fliege('neben', 1200, () => { m.hopV = 2.2; if (anker && sichtbarInSeite(anker)) blaseZeigen(satz, 4600); }); } }
       }
       if (still && imFormular() && ort !== 'eckeR') fliege('eckeR', 900);
       if (still && ort === 'eckeL' && engL && now - rollAm > 700) fliege('eckeR', 1100);
       if (still && !schmal.matches && nahZeit && dist < S * B.FANG_NAH && now - fangAm > 700) {
         if (fang < B.FANG) { fang++; fangAm = now; const weit = plaetze().filter((x) => x !== ort).map((x) => [x, Math.hypot(platz(x).x - mx, platz(x).y - my)]).sort((u, v) => v[1] - u[1])[0][0];
-          fliege(weit, 520); if (I && I.saetze) blaseZeigen((I.saetze.weg || [])[fang - 1], 2200); }
-        else if (fang === B.FANG) { fang++; fangAm = now; frohBis = now + B.FROH; m.hopV = 2.6; if (I && I.saetze) blaseZeigen(I.saetze.gefangen, 3200); }
+          fliege(weit, 520); if (I && I.saetze) blaseZeigen((I.saetze.weg || [])[fang - 1], 2200, true); }
+        else if (fang === B.FANG) { fang++; fangAm = now; frohBis = now + B.FROH; m.hopV = 2.6; if (I && I.saetze) blaseZeigen(I.saetze.gefangen, 3200, true); }
       }
       if (fang && now - fangAm > 45000) fang = 0;
-      if (still && now > plan && !imFormular() && !(nahZeit && dist < S * 1.6)) tun(now);
-      const soll = !da ? 'idle' : offen ? (now < sprichtBis ? 'speak' : 'listen') : now < frohBis ? 'happy' : ruhe || now - aktivAm > B.SCHLAF_AB ? 'sleep' : 'idle';
-      if (soll !== zustand) { zustand = soll; seit = 0; }
+      if (still && wiederOffen && now - t0 > 3500 && I && I.begruessung && !ruheOrt() && satzFrei()) { wiederOffen = false; Z.set('w', '1'); merke('wieder'); if (I.begruessung.wieder) { blaseZeigen(I.begruessung.wieder, 3400); m.hopV = 2; } }
+      if (still && !tippGesagt && now - aktivAm > B.TIPP_AB && !ruheOrt() && satzFrei() && (ort === 'eckeR' || ort === 'eckeL' || ort === 'randR')) tipp(now);
+      if (still && now > plan && aktivAm !== tippEingabe && !imFormular() && !(nahZeit && dist < S * 1.6)) tun(now);
+      const soll = !da ? 'idle' : offen || mitBlase ? (now < sprichtBis ? 'speak' : 'listen') : now < frohBis ? 'happy' : ruhe || now - aktivAm > B.SCHLAF_AB ? 'sleep' : 'idle';
+      if (soll !== zustand) { zustand = soll; seit = 0; if (soll === 'sleep') merke('schlaf'); }
       if (now - gemalt >= (zustand === 'sleep' ? B.TAKT_SCHLAF : B.TAKT)) {
         const ds = Math.min(0.1, (now - gemalt) / 1000); gemalt = now; seit += ds; const mitZeiger = now - zeigerAm < 5000;
-        if (!mitZeiger && now > blickBis) { blick = Math.random() < 0.4 ? [0, 0] : [rand(-0.8, 0.8) * (px > W / 2 ? 1 : -1) - (px > W / 2 ? 0.3 : -0.3), rand(-0.4, 0.3)]; blickBis = now + rand(1400, 3400); }
-        const schau = schauFlug || ((ort === 'anker' || ort === 'neben') && anker ? [-0.9, 0.1] : mitZeiger ? [cl((mx - px) / 420), cl((my - py) / 420)] : blick);
+        const umAn = !!umsehen && now < umsehen.bis, zuAn = !!schauZu && now < schauZu.bis;
+        if (umAn) { if (now > blickBis) { blick = [(umsehen.n++ % 2 ? 0.85 : -0.85) + rand(-0.1, 0.1), rand(-0.3, 0.2)]; blickBis = now + 800; } }
+        else if (!mitZeiger && now > blickBis) { blick = Math.random() < 0.4 ? [0, 0] : [rand(-0.8, 0.8) * (px > W / 2 ? 1 : -1) - (px > W / 2 ? 0.3 : -0.3), rand(-0.4, 0.3)]; blickBis = now + rand(1400, 3400); }
+        const schau = schauFlug || (zuAn ? [cl((schauZu.x - px) / 420), cl((schauZu.y - py) / 420)] : umAn ? blick : (ort === 'anker' || ort === 'neben') && anker ? [-0.9, 0.1] : mitZeiger ? [cl((mx - px) / 420), cl((my - py) / 420)] : blick);
         if (now >= lidAm) { lider = [now]; if (Math.random() < 0.3) lider.push(now + 260); lidAm = now + rand(2200, 5200); }
         let lid = 0; for (const s of lider) lid = Math.max(lid, NEXO.pulse(now / 1000, s / 1000 + 0.09, 0.18));
         NEXO.step(m, ds, zustand, 0, schau, lid, seit); male();
       }
       const tr = `translate3d(${(px - S / 2).toFixed(1)}px,${(py - S / 2).toFixed(1)}px,0)`, op = a > 0.99 ? '1' : a.toFixed(2);
       if (tr !== trAlt) { trAlt = tr; fs.transform = tr; } if (op !== opAlt) { opAlt = op; fs.opacity = op; }
-      if (blaseBis) { if (now > blaseBis || offen) blaseWeg(); else blaseSetzen(px, py); }
+      if (!mitBlase && blaseBis) { if (now > blaseBis || offen) blaseWeg(); else blaseSetzen(px, py); }
     };
     const an = () => { if (!raf && !document.hidden) { alt = 0; raf = requestAnimationFrame(bild); } };
     const aus = () => { if (raf) { cancelAnimationFrame(raf); raf = 0; } };
