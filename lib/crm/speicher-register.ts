@@ -530,6 +530,15 @@ const REGISTER_EINTRAEGE: readonly SpeicherEintrag[] = [
     art15: 'Konto-Export (eigene Antworten); beide sehen den Check-up in Familie › Wir zwei',
     loeschfrist: 'solange der Haushalt den Check-up nutzt; beim Konto-Löschen fallen die Antworten der Person weg',
   }),
+  // Gespräche zu zweit (29.11., Etappe B der privaten App): Antwort-Schritte auf Tagesfrage/gute Nachricht, Tiefe der Fragen, Tageswahl,
+  // Stressphasen (eigener Tipp, keine Gesundheitswerte), Wochengespräch (Fortschritt, Vorhaben), Konflikt-Reflexion (geteilt oder nur für sich).
+  // Nie an die KI, nie an Dritte; Glocke ohne Inhalt; ungeteilte Phasen/Reflexionen sieht nur, wer sie schrieb (serverseitig).
+  mit(H('paar-gespraeche--*', 'Gespräche des Paares je Haushalt (Antworten auf Antworten, Fragen-Tiefe, Stressphasen, Wochengespräch, Reflexionen) — eigene Daten des Haushalts.'), {
+    rechtsgrundlage: 'Art. 2 Abs. 2 lit. c DSGVO (persönlich-familiär); im Übrigen Art. 6 Abs. 1 lit. b (Nutzung der eigenen App)',
+    art15: 'Konto-Export (eigene Antworten, Phasen, Wochen-Einträge, Reflexionen); beide sehen die Gespräche in „Wir“',
+    loeschfrist: 'solange der Haushalt die Gespräche nutzt; eigene Einträge löschen jederzeit, beim Konto-Löschen fallen die Einträge der Person weg',
+    kategorie: ['vertraulich'],
+  }),
   // Chat zu zweit (28.11., private Instanz): Textnachrichten zwischen den Personen eines Haushalts — Kopf + je Monat ein Bestand.
   // Nie an die KI, nie an Dritte, Glocke/Telegram ohne Inhalt.
   mit(H('paar-chat--*', 'Chat zu zweit je Haushalt (Nachrichten, gelesen-bis) — eigene Daten des Haushalts.'), {
@@ -1170,7 +1179,7 @@ const REGISTER_EINTRAEGE: readonly SpeicherEintrag[] = [
 const IN_PRIVAT: readonly string[] = [
   // Warteliste der privaten Landingpage (28.11.) — gibt es nur in der privaten Instanz
   'warteliste',
-  'familie--*', 'maki-spiele--*', 'wochen-check--*', 'monats-check--*', 'paar-chat--*', 'paar-start--*', 'sparziele--*', 'ernaehrung', 'ernaehrung-vorschlag', 'kompass', 'nordstern--*', 'gesundheit-takt',
+  'familie--*', 'maki-spiele--*', 'wochen-check--*', 'monats-check--*', 'paar-chat--*', 'paar-gespraeche--*', 'paar-start--*', 'sparziele--*', 'ernaehrung', 'ernaehrung-vorschlag', 'kompass', 'nordstern--*', 'gesundheit-takt',
   // Lauf-Spur des Privat-Bereichs (10.10., je Bereich ein Bestand — nie gemischt)
   'lauf-spur--privat--*',
   // Fokus · Privat je Haushalt (10.10.), Prioritäten · Privat je Haushalt (10.10., Fokus-Steuerung)

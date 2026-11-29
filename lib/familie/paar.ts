@@ -7,7 +7,8 @@
 // Auslassen hat keine Folgen. Der Pflege-Rhythmus (logik.ts) bleibt, wie er ist — er zählt weiter nur „fand statt“.
 
 import type { Familie, PaarEinstellungen, PaarFunktion, TagesAntwort, FairnessEinschaetzung, DateIdee, Date as PaarDate, Karte, StressCheck, Wertschaetzung, GuteNachricht } from './typen';
-import { FRAGEN_REIHE, frageNachId, type TagesFrage } from './paar-fragen';
+import type { TagesFrage } from './paar-fragen';
+import { frageDesTages, type FrageLage } from './tiefe';
 
 export const PAAR_FUNKTIONEN: readonly { id: PaarFunktion; titel: string; satz: string }[] = [
   { id: 'tagesfrage', titel: 'Tagesfrage', satz: 'Eine Frage am Tag. Die Antwort des anderen siehst du erst nach deiner eigenen.' },
@@ -33,16 +34,12 @@ const zwischen = (a: string, b: string) => Math.round((Date.parse(`${b}T12:00:00
 // ── 1. Tagesfrage ────────────────────────────────────────────────────────────
 
 /**
- * Die Frage des Tages: steht für `heute` schon eine Antwort, gilt deren Frage (beide antworten auf dieselbe). Sonst die nächste aus der
- * Reihe mit steigender Tiefe — weiter geht es nur an Tagen, an denen jemand geantwortet hat (Auslassen hat keine Folgen).
+ * Die Frage des Tages: steht für `heute` schon eine Antwort, gilt deren Frage (beide antworten auf dieselbe). Sonst entscheidet seit 29.11. die
+ * Rotation nach Tiefe (lib/familie/tiefe.ts `frageDesTages`): Ebene des Tages, am längsten nicht benutzte Frage, Tageswahl und Stressmodus aus
+ * `lage` (Bestand `paar-gespraeche--<haushalt>`). Ohne `lage` die Vorgaben (täglich höchstens Ebene 2, kein Stress). Auslassen hat keine Folgen.
  */
-export function tagesfrageFuer(antworten: readonly Pick<TagesAntwort, 'datum' | 'frageId'>[] | undefined, heute: string): TagesFrage {
-  const l = antworten ?? [];
-  const heutige = l.find(a => a.datum === heute);
-  const gefunden = heutige ? frageNachId(heutige.frageId) : undefined;
-  if (gefunden) return gefunden;
-  const tage = new Set(l.filter(a => a.datum < heute).map(a => a.datum)).size;
-  return FRAGEN_REIHE[tage % FRAGEN_REIHE.length];
+export function tagesfrageFuer(antworten: readonly Pick<TagesAntwort, 'datum' | 'frageId'>[] | undefined, heute: string, lage: Omit<FrageLage, 'antworten'> = {}): TagesFrage {
+  return frageDesTages({ ...lage, antworten: antworten ?? [] }, heute);
 }
 
 /** Antwort der anderen Person, solange man selbst nicht geantwortet hat: nur „hat geantwortet“, ohne Text (Reveal). */

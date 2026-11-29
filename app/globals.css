@@ -176,6 +176,16 @@ a.zh-zeile:hover, button.zh-zeile:hover { background: rgba(196,112,79,.06); curs
 .zh-tag-punkt { display: block; width: 10px; height: 10px; border-radius: 50%; margin: 4px auto 0; background: #E3D6C5; }
 .zh-tag-punkt.zh-an { background: var(--zh-salbei-tief); }
 .zh-karten { display: flex; flex-direction: column; gap: 16px; }
+/* Gespräche zu zweit (29.11., components/privat/raeume/Gespraeche.tsx): Wochengespräch, Stressmodus, Reflexion, Tiefe — ruhig, weiß, viel Luft. */
+.zh-karte { padding: 20px; border-radius: 22px; background: #FFFFFF; color: var(--zh-tinte); display: flex; flex-direction: column; gap: 14px; }
+.zh-karte-kopf { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.zh-karte-titel { font-family: var(--schrift-zuhause), "Iowan Old Style", Georgia, serif; font-weight: 500; font-size: 21px; }
+.zh-reihe { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.zh-textfeld { width: 100%; min-height: 120px; border-radius: 12px; border: 1px solid #E3D6C5; padding: 12px 14px; font-size: 16px; line-height: 1.5; background: #FFFFFF; color: var(--zh-tinte); font-family: inherit; resize: vertical; }
+.zh-maki-satz { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; background: var(--zh-flaeche); font-size: 15px; line-height: 1.5; }
+.zh-maki-satz::before { content: ''; flex: none; width: 10px; height: 10px; margin-top: 7px; border-radius: 50%; background: var(--zh-terrakotta); }
+.zh-fragen { margin: 0; padding-left: 22px; display: grid; gap: 10px; font-size: 16px; line-height: 1.45; }
+.zh-fehler { font-size: 14px; color: #B23A3A; }
 @media (min-width: 900px) { .zh-titel { font-size: 36px; } }
 /* Ankommen (29.11.) — der geführte erste Start der privaten App */
 .zh-knopf:disabled, .zh-pille:disabled { opacity: .45; cursor: not-allowed; }

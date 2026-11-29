@@ -9,7 +9,9 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useFamilie, type FamilieApi } from '@/components/os/familie/daten';
-import { Tagesfrage, WerTraegtWas, WertschaetzungTeil } from '@/components/os/familie/Paar';
+import { Tagesfrage, WerTraegtWas, WertschaetzungTeil, GuteNachrichten } from '@/components/os/familie/Paar';
+import { useGespraeche } from '@/components/os/familie/gespraeche-daten';
+import { WochengespraechKarte, StressmodusKarte, ReflexionKarte, FragenTiefeKarte } from './Gespraeche';
 import { RhythmusKarte } from '@/components/os/familie/RhythmusKarte';
 import { PaarStartKarte } from '@/components/os/familie/PaarStartKarte';
 import { WochenCheckKarte } from '@/components/os/familie/WochenCheckKarte';
@@ -115,6 +117,10 @@ function HeuteZuhause() {
   const kal = useKalender(heute || '2000-01-01', morgen || '2000-01-02', 'privat');
   const { state } = useTasks();
   const einkauf = useEinkauf();
+  const gespraeche = useGespraeche();
+  // Frage des Tages aus /api/familie/gespraeche (Rotation, Tageswahl, Stressmodus); die ältere Antwort von /api/familie nur als Rückfall.
+  const frage = gespraeche.d?.frage ?? d?.paar?.frage ?? null;
+  const entlasten = gespraeche.d?.stress.entlasten ?? [];
 
   const vornamen = (d?.mitglieder ?? []).map(m => vorname(m.name));
   const abends = stunde !== null && stunde >= 16;
@@ -152,10 +158,18 @@ function HeuteZuhause() {
 
       <AnkommenHinweis />
 
-      {d?.paar?.frage && (
+      {entlasten.map(e => (
+        <Link key={e.person} href="/os?raum=wir" className="zh-hinweis">
+          <span className="zh-art zh-art-ruhe" aria-hidden />
+          <span style={{ flex: 1 }}>Bei {e.name} ist gerade viel los. {e.satz}</span>
+          <span aria-hidden>›</span>
+        </Link>
+      ))}
+
+      {frage && (
         <Link href="/os?raum=wir" className="zh-frage">
           <span className="zh-klein">Die Frage von heute</span>
-          <div className="zh-frage-text">{d.paar.frage.text}</div>
+          <div className="zh-frage-text">{frage.text}</div>
           <span className="zh-link" style={{ fontSize: 14, display: 'inline-block', marginTop: 10 }}>Antworten ›</span>
         </Link>
       )}
@@ -222,6 +236,9 @@ function RaumWir() {
         <div className="zh-karten">
           <Tagesfrage api={api} />
           <WertschaetzungTeil api={api} partner={partner} />
+          <StressmodusKarte />
+          <GuteNachrichten api={api} />
+          <WochengespraechKarte />
           <PaarStartKarte />
           <RhythmusKarte />
           <WochenCheckKarte />
@@ -229,6 +246,8 @@ function RaumWir() {
           <PaarzeitenKarte />
           <RuheKarte api={api} />
           <UnserJahrKarte />
+          <ReflexionKarte />
+          <FragenTiefeKarte />
         </div>
       )}
       <Link href={WEG.familie('wir')} className="zh-link" style={{ minHeight: 44, display: 'inline-flex', alignItems: 'center' }}>Alles zu Familie & Partnerschaft ›</Link>

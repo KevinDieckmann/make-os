@@ -15,6 +15,9 @@ import { frageNachId } from '@/lib/familie/paar-fragen';
 import type { TagesAntwort, GuteNachricht, StressCheck, FairnessEinschaetzung, DateIdee, PaarFunktion, Wertschaetzung } from '@/lib/familie/typen';
 import { type FamilieApi, type MitStand, neueId, datumLang, WOCHENTAGE } from './daten';
 import { Eingabe, Textfeld, Wahl, Klein, Reihe, Mehr } from './teile';
+import { useGespraeche } from './gespraeche-daten';
+import { ANSTOESSE, type Anstoss, type Reaktion } from '@/lib/familie/gespraeche';
+import { ebeneName } from '@/lib/familie/tiefe';
 
 const ROSA = LEUCHT.beziehung;
 const Etikett = ({ children }: { children: string }) => <div style={{ fontSize: TYP.mikro, letterSpacing: '.1em', textTransform: 'uppercase', color: C.inkLeise, fontWeight: 600 }}>{children}</div>;
@@ -26,10 +29,49 @@ function Aus({ titel }: { titel: string }) {
   return <Karte><Ueberschrift farbe={ROSA}>{titel}</Ueberschrift><Leer aktion={<Knopf leise href={`${WEG.familie('rahmen').split('#')[0]}#kachel-paar`}>Einschalten</Knopf>}>{AUS_TEXT}</Leer></Karte>;
 }
 
-// ── 1. Tagesfrage mit Reveal ──
+// ── 1. Tagesfrage mit Reveal + Antwort-Schritt (29.11., Etappe B) ──
+/**
+ * Antwort-Schritt (Bericht „Paar App Gespräche …“, Rang 1): unter einer aufgedeckten Antwort bzw. guten Nachricht drei Anstöße → eine kurze
+ * Antwort, die die erste Person sieht. Kein Like, kein Zähler, nichts über „nicht reagiert“. Der Server prüft „erst nach dir“.
+ */
+export function AntwortSchritt({ bezug, eigene, nachSenden }: { bezug: { art: 'tagesfrage' | 'gute'; id: string }; eigene?: Reaktion; nachSenden?: () => void }) {
+  const g = useGespraeche();
+  const [wahl, setWahl] = useState<Anstoss | null>(null);
+  const [text, setText] = useState('');
+  if (eigene) return <Klein>Du: {eigene.text}</Klein>;
+  const a = ANSTOESSE.find(x => x.id === wahl);
+  const senden = async () => {
+    if (!wahl || !text.trim()) return;
+    if (await g.tue({ aktion: 'reaktion', id: neueId('re'), bezug, anstoss: wahl, text: text.trim() })) { setText(''); setWahl(null); nachSenden?.(); }
+  };
+  return (
+    <div style={{ display: 'grid', gap: 6 }}>
+      <Wahl liste={ANSTOESSE.map(x => ({ id: x.id, label: x.titel }))} aktiv={wahl} onWahl={setWahl} farbe={ROSA} />
+      {a && (
+        <form onSubmit={e => { e.preventDefault(); void senden(); }} style={{ display: 'grid', gap: 6 }}>
+          <input value={text} onChange={e => setText(e.target.value)} placeholder={a.platzhalter} aria-label={a.titel} maxLength={500} style={feld} />
+          <Reihe><Knopf typ="submit" farbe={ROSA} aus={!text.trim()}>Senden</Knopf></Reihe>
+        </form>
+      )}
+      {g.fehler && <Hinweis art="kritisch">{g.fehler}</Hinweis>}
+    </div>
+  );
+}
+
+/** Antworten auf MEINE Antwort (sieht nur die erste Person) — beim Anzeigen still als gesehen markiert, ohne Anzeige beim anderen. */
+function AntwortenAufMich({ liste }: { liste: Reaktion[] }) {
+  const g = useGespraeche();
+  const offen = liste.filter(r => !r.gesehenAm).map(r => r.id).join(',');
+  useEffect(() => { for (const id of offen ? offen.split(',') : []) void g.tue({ aktion: 'reaktion-gesehen', id }); }, [offen]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!liste.length) return null;
+  return <>{liste.map(r => <Klein key={r.id} farbe={C.inkDim}><b>{g.name(r.von)}</b> · {ANSTOESSE.find(x => x.id === r.anstoss)?.titel}: {r.text}</Klein>)}</>;
+}
+
 export function Tagesfrage({ api }: { api: FamilieApi }) {
   const d = api.d!;
-  const frage = d.paar?.frage;
+  const g = useGespraeche();
+  // Seit 29.11. kommt die Frage aus /api/familie/gespraeche (Rotation nach Tiefe, Tageswahl, Stressmodus); ältere Antwort als Rückfall.
+  const frage = g.d?.frage ?? d.paar?.frage;
   if (!an(api, 'tagesfrage')) return <Aus titel="Tagesfrage" />;
   if (!frage) return null;
   const heute = (d.familie.tagesfragen ?? []) as MitStand<TagesAntwort>[];
@@ -37,16 +79,43 @@ export function Tagesfrage({ api }: { api: FamilieApi }) {
   const deren = heute.filter(a => a.datum === d.heute && a.von !== d.person);
   const frueher = heute.filter(a => a.datum < d.heute && !a.verborgen).sort((a, b) => b.datum.localeCompare(a.datum));
   const tage = Array.from(new Set(frueher.map(a => a.datum))).slice(0, 7);
+  const reaktionen = g.d?.gespraeche.reaktionen ?? [];
+  const meineReaktion = (id: string) => reaktionen.find(r => r.von === d.person && r.bezug.art === 'tagesfrage' && r.bezug.id === id);
+  const aufMich = (id: string) => reaktionen.filter(r => r.an === d.person && r.bezug.art === 'tagesfrage' && r.bezug.id === id);
+  const lage = g.d?.frage;
+  const wechselbar = !!lage && !lage.beantwortet && !meine;
+  const tiefer = lage && lage.tiefe < (g.d?.ebene4Offen ? 4 : 3) ? lage.tiefe + 1 : null;
+  const partner = d.mitglieder.find(m => m.person !== d.person)?.person ?? null;
+  const dankZugestellt = !!meine && d.familie.wertschaetzungen.some(w => w.von === d.person && w.datum === d.heute && w.text === meine.antwort);
   return (
     <Karte>
-      <Ueberschrift farbe={ROSA}>Tagesfrage</Ueberschrift>
-      <div style={{ fontSize: TYP.body, lineHeight: 1.45, marginBottom: 10 }}>{frage.text}</div>
+      <Ueberschrift farbe={ROSA} rechts={lage ? <Chip farbe={ROSA}>{ebeneName(lage.tiefe)}</Chip> : undefined}>Tagesfrage</Ueberschrift>
+      <div style={{ fontSize: TYP.body, lineHeight: 1.45, marginBottom: 6 }}>{frage.text}</div>
+      {lage?.hinweis && <div style={{ marginBottom: 8 }}><Klein>{lage.hinweis}</Klein></div>}
+      {wechselbar && lage && (
+        <div style={{ marginBottom: 10 }}>
+          <Reihe>
+            <Knopf leise onClick={async () => { await g.tue({ aktion: 'frage-weiter', statt: lage.id }); }}>Andere Frage</Knopf>
+            {tiefer && <Knopf leise onClick={async () => { await g.tue({ aktion: 'frage-tiefe', statt: lage.id, tiefe: tiefer }); }}>Etwas tiefer</Knopf>}
+            {lage.tiefe > 1 && <Knopf leise onClick={async () => { await g.tue({ aktion: 'frage-tiefe', statt: lage.id, tiefe: lage.tiefe - 1 }); }}>Leichter</Knopf>}
+          </Reihe>
+        </div>
+      )}
       <Eingabe wert={meine?.antwort ?? ''} label="Deine Antwort" platzhalter="Zwei, drei Sätze reichen"
         onFertig={antwort => { if (antwort.trim()) void api.paar('tagesfragen', meine ? 'teil' : 'upsert', meine ? { id: meine.id, antwort } : { id: neueId('tf'), frageId: frage.id, datum: d.heute, antwort }); }} />
-      <div style={{ marginTop: 10, display: 'grid', gap: 6 }}>
+      {meine && <div style={{ marginTop: 8, display: 'grid', gap: 4 }}><AntwortenAufMich liste={aufMich(meine.id)} /></div>}
+      {meine && lage?.art === 'dank' && partner && !dankZugestellt && (
+        <div style={{ marginTop: 8 }}><Knopf leise farbe={ROSA} onClick={() => api.setze('wertschaetzungen', { id: neueId('w'), an: partner, text: meine.antwort, datum: d.heute })}>Als Dank zustellen</Knopf></div>
+      )}
+      <div style={{ marginTop: 10, display: 'grid', gap: 8 }}>
         {deren.map(a => (a.verborgen
           ? <Klein key={a.id}>{api.name(a.von)} hat schon geantwortet — du siehst es nach deiner Antwort.</Klein>
-          : <Klein key={a.id}><b style={{ color: C.inkDim }}>{api.name(a.von)}:</b> {a.antwort}</Klein>))}
+          : (
+            <div key={a.id} style={{ display: 'grid', gap: 6 }}>
+              <Klein><b style={{ color: C.inkDim }}>{api.name(a.von)}:</b> {a.antwort}</Klein>
+              {meine && <AntwortSchritt bezug={{ art: 'tagesfrage', id: a.id }} eigene={meineReaktion(a.id)} />}
+            </div>
+          )))}
         {!deren.length && meine && <Klein>Die Antwort deines Gegenübers erscheint hier, sobald sie da ist.</Klein>}
       </div>
       {tage.length > 0 && (
@@ -68,7 +137,8 @@ export function Tagesfrage({ api }: { api: FamilieApi }) {
   );
 }
 
-// ── 2. Wertschätzung, die ankommt (eingehängt in „Heute verbunden“) ──
+// ── 2. Wertschätzung, die ankommt — seit 29.11. „Dank, der ankommt“ (Park et al. 2020: Verstehen statt Opfer betonen) ──
+export const DANK_VORLAGE = 'Du hast verstanden, was ich brauchte, als ';
 export function WertschaetzungTeil({ api, partner }: { api: FamilieApi; partner: string | null }) {
   const d = api.d!;
   const [was, setWas] = useState('');
@@ -84,13 +154,17 @@ export function WertschaetzungTeil({ api, partner }: { api: FamilieApi; partner:
   };
   return (
     <div style={{ marginTop: 16, display: 'grid', gap: 8 }}>
-      <Etikett>Wertschätzung, die ankommt</Etikett>
+      <Etikett>Dank, der ankommt</Etikett>
       {d.paar?.erinnern && !meine.length && <Klein farbe={ROSA}>Ein Satz für heute?</Klein>}
       {!partner && <Klein>Sobald eine zweite Person im Haushalt ist, kommt die Wertschätzung bei ihr an.</Klein>}
       <form onSubmit={e => { e.preventDefault(); senden(); }} style={{ display: 'grid', gap: 8 }}>
-        <input value={was} onChange={e => setWas(e.target.value)} placeholder="Was du getan hast …" aria-label="Was du getan hast" maxLength={2000} style={feld} />
-        <input value={warum} onChange={e => setWarum(e.target.value)} placeholder="… und warum es mir wichtig war" aria-label="Warum es mir wichtig war" maxLength={500} style={feld} />
-        <Reihe><Knopf typ="submit" farbe={ROSA} aus={!was.trim() || !partner}>Zustellen</Knopf></Reihe>
+        <input value={was} onChange={e => setWas(e.target.value)} placeholder="Du hast verstanden, was ich brauchte, als …" aria-label="Was du getan hast" maxLength={2000} style={feld} />
+        <input value={warum} onChange={e => setWarum(e.target.value)} placeholder="… und das hat mir gutgetan, weil …" aria-label="Warum es mir wichtig war" maxLength={500} style={feld} />
+        <Reihe>
+          <Knopf typ="submit" farbe={ROSA} aus={!was.trim() || !partner}>Zustellen</Knopf>
+          {!was && <Knopf leise onClick={() => setWas(DANK_VORLAGE)}>Satzanfang nehmen</Knopf>}
+        </Reihe>
+        <Klein>Ein Dank wirkt stärker, wenn er sagt, dass der andere verstanden hat, was du brauchtest — nicht, was es ihn gekostet hat.</Klein>
       </form>
       {meine.map(w => <Klein key={w.id}>Du: {w.text}{w.warum ? ` — ${w.warum}` : ''} · {w.gesehenAm ? 'gesehen' : 'zugestellt'}</Klein>)}
       {neu.map(w => (
@@ -109,6 +183,8 @@ export function WertschaetzungTeil({ api, partner }: { api: FamilieApi; partner:
 // ── 3. Gute-Nachrichten-Strom ──
 export function GuteNachrichten({ api }: { api: FamilieApi }) {
   const d = api.d!;
+  const g = useGespraeche();
+  const reaktionen = g.d?.gespraeche.reaktionen ?? [];
   if (!an(api, 'gute-nachrichten')) return <Aus titel="Gute Nachrichten" />;
   const l = ((d.familie.guteNachrichten ?? []) as MitStand<GuteNachricht>[]).filter(g => !g.archiviertAm).sort((a, b) => b.am.localeCompare(a.am));
   const offen = guteOffen(l, d.person, d.heute);
@@ -117,25 +193,35 @@ export function GuteNachrichten({ api }: { api: FamilieApi }) {
     <Karte>
       <Ueberschrift farbe={ROSA}>Gute Nachrichten</Ueberschrift>
       <Eingabe leeren label="Was ist dir gut gelungen?" platzhalter="Teilen — auch Kleines zählt" onFertig={teilen} />
-      {(d.paar?.teilen ?? []).length > 0 && (
+      {((d.paar?.teilen ?? []).length > 0 || (g.d?.angebote ?? []).length > 0) && (
         <div style={{ marginTop: 10, display: 'grid', gap: 6 }}>
-          <Klein>Nur für dich: Diese Tage hast du erledigt — magst du etwas davon teilen?</Klein>
-          <Reihe>{d.paar!.teilen.map(t => <Knopf key={t.id} leise onClick={() => teilen(`Erledigt: ${t.titel}`)}>„{t.titel}“ teilen</Knopf>)}</Reihe>
+          <Klein>Nur für dich: Das hast du in den letzten Tagen geschafft — magst du etwas davon teilen? Nichts geht von selbst raus.</Klein>
+          <Reihe>
+            {(d.paar?.teilen ?? []).map(t => <Knopf key={t.id} leise onClick={() => teilen(`Erledigt: ${t.titel}`)}>„{t.titel}“ teilen</Knopf>)}
+            {(g.d?.angebote ?? []).map(t => <Knopf key={t.id} leise onClick={async () => { teilen(t.text); await g.neuLaden(); }}>„{t.titel}“ teilen</Knopf>)}
+          </Reihe>
         </div>
       )}
       {offen.length > 0 && (
         <div style={{ marginTop: 12, display: 'grid', gap: 6 }}>
           <Etikett>Frag nach</Etikett>
-          {offen.map(g => (
-            <Zeile key={g.id} umbrechen titel={<span style={{ whiteSpace: 'normal' }}>{g.text}</span>} unter={`${api.name(g.von)} · ${NACHFRAGEN.join(' · ')}`}
-              rechts={<Knopf leise farbe={ROSA} onClick={() => api.paar('guteNachrichten', 'teil', { id: g.id, nachgefragt: true })}>Nachgefragt</Knopf>} />
+          {offen.map(n => (
+            <div key={n.id} style={{ display: 'grid', gap: 6 }}>
+              <Zeile umbrechen titel={<span style={{ whiteSpace: 'normal' }}>{n.text}</span>} unter={`${api.name(n.von)} · ${NACHFRAGEN.join(' · ')}`} />
+              {/* Aktiv-konstruktiv (Gable 2004): eine echte Nachfrage statt „schön“ — die Antwort sieht, wer die Nachricht teilte. */}
+              <AntwortSchritt bezug={{ art: 'gute', id: n.id }} eigene={reaktionen.find(r => r.von === d.person && r.bezug.art === 'gute' && r.bezug.id === n.id)}
+                nachSenden={() => void api.paar('guteNachrichten', 'teil', { id: n.id, nachgefragt: true })} />
+            </div>
           ))}
         </div>
       )}
       <Liste>
-        {l.filter(g => !offen.includes(g)).slice(0, 8).map(g => (
-          <Zeile key={g.id} umbrechen titel={<span style={{ whiteSpace: 'normal' }}>{g.text}</span>}
-            unter={`${api.name(g.von)} · ${datumLang(g.datum, d.heute)}${g.nachgefragtAm ? ` · ${api.name(g.nachgefragtVon)} hat nachgefragt` : ''}`} />
+        {l.filter(n => !offen.includes(n)).slice(0, 8).map(n => (
+          <div key={n.id}>
+            <Zeile umbrechen titel={<span style={{ whiteSpace: 'normal' }}>{n.text}</span>}
+              unter={`${api.name(n.von)} · ${datumLang(n.datum, d.heute)}${n.nachgefragtAm ? ` · ${api.name(n.nachgefragtVon)} hat nachgefragt` : ''}`} />
+            {n.von === d.person && <div style={{ padding: '0 0 8px', display: 'grid', gap: 4 }}><AntwortenAufMich liste={reaktionen.filter(r => r.an === d.person && r.bezug.art === 'gute' && r.bezug.id === n.id)} /></div>}
+          </div>
         ))}
       </Liste>
       {!l.length && <Leer>Noch nichts geteilt. Schreib oben, was dir heute gelungen ist — dein Gegenüber fragt dann nach.</Leer>}
