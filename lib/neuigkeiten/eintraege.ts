@@ -60,6 +60,9 @@ export const NEUIGKEITEN: readonly Neuigkeit[] = [
         { text: 'Im Haus der Startseite führen die Knöpfe der Räume für Sichtbarkeit und Vertrieb jetzt direkt in den passenden Abschnitt der jeweiligen Seite, zum Beispiel vom Thema Reels zu den Reels.', bereich: 'business' },
         { text: 'Menü und Fußzeile der Hauptseite führen direkt zu den Seiten für Sichtbarkeit und Vertrieb. 18 ältere Übersichten und Produktseiten sind entfallen; ihre alten Adressen leiten an die passende neue Stelle weiter.', bereich: 'business' },
       ] },
+      { art: 'behoben', punkte: [
+        { text: 'Website-Vorschau: Ist die Anmeldung zum Newsletter ausgeschaltet, bleibt man auf der Startseite und liest einen Hinweis, statt auf einer leeren Seite zu landen.', bereich: 'business' },
+      ] },
     ],
   },
   {
