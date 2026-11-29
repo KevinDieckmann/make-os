@@ -12,7 +12,7 @@ Bereich, mit separatem Eingang … Routinen und Ziele mit dabei, so ein bisschen
 | Brücke Privat → Business | **Nur „Belegt“-Zeiten** (keine Titel, keine Inhalte) über einen eigenen, eng begrenzten Schlüssel |
 | Umzug | **Kopieren → ihr prüft → erst auf euer Wort im Business löschen** (Sicherung bleibt, Rückweg bis dahin offen) |
 | Server | **Gleicher Server, zweiter Container** |
-| Adresse | **Eigene Domain „nur für uns .de“** (Kevin 27.11., bei IONOS gekauft, mit Mail-Paket) — genaue Schreibweise (mit „ü“ als IDN `xn--…` oder „nur-fuer-uns“) vor Etappe 3 im IONOS-Konto ablesen; DNS-A-Eintrag auf den Server setzt Kevin |
+| Adresse | **nurfüruns.de** (Kevin 27.11., IONOS) = IDN `xn--nurfruns-95a.de` — DNS-A-Eintrag auf den Server setzt Kevin |
 | Vision Board | **Gemeinsam weiter ausbauen** — eigene Runde mit Malin, bevor gebaut wird (Etappe 5) |
 
 ## Grundidee
@@ -72,6 +72,24 @@ Vorbild HOI/Zulieferer): nur Zeitfenster + Person, nie Titel/Ort/Art. Die Busine
    nur vorhandene Bausteine, Kundenliste schlank; Wächter: in der privaten Instanz kein CRM/Markttraktion erreichbar.
 5. **Vision Board — Runde mit euch beiden**, dann bauen (Ideen zum Besprechen: Bilder-Wand je Lebensbereich, Kacheln mit Ziel-/Meilenstein-
    Bezug und Fortschritt, Jahresvision, gemeinsame Rituale/Rückblick).
+   **Dazu Paar-Funktionen Stufe 1** (Kevin 27.11.: „Ja, in den Plan“; Grundlage `reports/Erfolgreiche Paarbeziehungen und Paar Apps.md`
+   › Stufe 1 — hohe Wirkung, wenig Aufwand, baut auf Vorhandenem auf). Jede Funktion bekommt vor dem Bau eine kurze Runde mit Malin:
+   - **Tagesfrage mit Reveal** — eine Frage am Tag, die Antwort der anderen Person erst nach der eigenen sichtbar; ZOE baut sie aus Kalender,
+     Zielen und der Woche, Antworten werden zu Love-Map-Vorschlägen. Keine Streaks, Auslassen ohne Folgen.
+   - **Wertschätzung, die ankommt** — „Was du getan hast und warum es mir wichtig war“, zugestellt mit „gesehen“ und Sammlung; Erinnerung zu einem
+     selbst gewählten Zeitpunkt, ZOE schlägt Anlässe vor. Kein Zähler, wer mehr dankt.
+   - **Gute-Nachrichten-Strom** — eigene Erfolge (Meilenstein, Bestzeit) werden der Person selbst als „teilen?“ angeboten, der Partner bekommt den
+     Anstoß zum Nachfragen. Nie automatisch posten.
+   - **Neues zu zweit** — wöchentlicher Vorschlag (auch 10 Minuten) aus einer gemeinsamen Wunschliste, freie Zeit beider über die vorhandene
+     Lückensuche, Date erst nach Klick.
+   - **Date-Slot und Rituale** — fester Termin 1–2× im Monat + Ritualliste + handyfreies Fenster, als Routine „beide“/Kalenderblock; der
+     Pflege-Rhythmus zählt nur, dass es stattfand.
+   - **Stress-Check mit Wunsch nach Unterstützung** — ein Tipp „zuhören, helfen oder Raum?“, Anstoß bei der Person selbst (volle Tage, Fristen);
+     Gesundheitswerte nur mit Einwilligung (b), der Partner sieht nur, was geteilt wird.
+   - **Wer trägt was (Mental Load)** — Haushaltsaufgaben mit EINER Verantwortlichen fürs Ganze (gibt es schon), monatliche Fairness-Einschätzung
+     beider, Verteilung als Bild — kein Punktestand.
+   Bewusst nicht: Streaks/Punkte, Beziehungsscore, Gefühlserkennung, Dauer-Mithören. Stufe 2 (Konflikt-Werkzeugkasten, Paar-Check-up,
+   „Wir reden“-Runde mit ZOE …) erst danach.
 6. **Prüfen & Umschalten** — ihr arbeitet eine Woche in der privaten App; auf euer Wort: Business-Instanz auf `business` umstellen und die
    privaten Bestände dort löschen (vorher Sicherung). Rückweg bis dahin: Art `voll` lassen.
 
@@ -93,3 +111,8 @@ gebaut; Impressum/Datenschutz als eigene Seiten aus dem Verantwortlichen. Schrit
 - **Aus der Bestandsaufnahme für Etappe 1:** Lücken im Speicher-Register schließen (`privat-index--*`, `gesundheit-index*`, `traktion-index`,
   `planung-neustart--*`, `finanzchef`, `startflaeche`, `import-kd-finanz-*`, Ordner `bilder-gerichte/`, `dateien/`, `archiv/`, `system/`);
   Umzug behandelt kdc fest als privat, unabhängig von `NEXT_PUBLIC_MAKE_OS_EINHEITEN` (auf dem Server prüfen, ob die Variable seit 02.11. gesetzt ist).
+
+## Entscheidungen 27.11. abends (Klickrunde)
+- Paar-Funktionen Stufe 1 **jetzt bauen** (ohne vorherige Runde), jede einzeln ausschaltbar; Malin gibt in der App Rückmeldung.
+- Beim Hochbringen: private Daten **kopieren**, Business bleibt `voll` bis zu eurem Wort zum Löschen.
+- Domain `nurfüruns.de` (`xn--nurfruns-95a.de`).
