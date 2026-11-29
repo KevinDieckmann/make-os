@@ -288,7 +288,7 @@
         },
         {
           "titel": "Unser Weg",
-          "text": "In sechs Schritten: den Bereich finden, Abläufe aufnehmen, den Agenten einweisen, einmal durchspielen, bauen und weiter verbessern."
+          "text": "Erst beweisen, dann bauen. In acht Schritten: den Bereich finden, prüfen, ob die Aufgabe bereit ist, Abläufe aufnehmen, den Agenten einweisen, einmal durchspielen, das Ergebnis nutzbar machen, bauen und weiter verbessern."
         },
         {
           "titel": "Ergebnis",
@@ -304,7 +304,7 @@
       },
       "kurz": "Bei MAKE Innovation baust du mit uns KI-Agenten, die dir wiederkehrende Arbeit abnehmen, vor allem in Marketing, Vertrieb und Sichtbarkeit. Wir finden mit dir die Stelle, an der du am meisten Zeit verlierst, nehmen die Abläufe auf, weisen den Agenten ein, spielen alles einmal sauber durch, bauen den Agenten und verbessern ihn weiter. Zwei Wege: Wir bauen den Agenten für dich, oder du baust ihn selbst und wir begleiten dich. Dazu gibt es ein eigenes kleines CRM und individuelle Umsetzungsprojekte. Den Preis für KI-Agenten und CRM nennen wir im Erstgespräch. Check kostenlos, Scoping-Workshop {preis:scoping-workshop}, Umsetzungsprojekt {preis:umsetzungsprojekte}, alle Preise netto.",
       "schritte_titel": "KI-Agenten zuerst, dazu CRM und Umsetzung.",
-      "schritte_lead": "Der Weg zum Agenten hat sechs Schritte und beginnt im kostenlosen Erstgespräch. Wer erst einmal wissen will, wo er steht, startet mit dem kostenlosen Innovations-Check.",
+      "schritte_lead": "Der Weg zum Agenten hat acht Schritte und beginnt im kostenlosen Erstgespräch. Wer erst einmal wissen will, wo er steht, startet mit dem kostenlosen Innovations-Check.",
       "schritt_texte": {
         "hinweis": "Ein Satz je Schritt (Kevin 18.11.). Namen und Preise kommen aus makeinnovation/inhalt/inhalt.json.",
         "check": "In rund 10 Minuten siehst du, wo dein Unternehmen steht.",
@@ -2228,7 +2228,9 @@
       "punkte": [
         "Ein Mensch gibt frei, bevor etwas veröffentlicht oder verschickt wird.",
         "Der Agent darf nur, was wir vorher mit dir festlegen.",
-        "Bevor wir bauen, spielen wir den Ablauf einmal mit dir durch."
+        "Bevor wir bauen, spielen wir den Ablauf einmal mit dir durch.",
+        "Jeder Agent hat eine Liste, was er nie tun darf.",
+        "Wir messen vorher und nachher: wie lange die Aufgabe dauert und wie viel du nacharbeiten musst."
       ]
     },
     "h1": "KI-Agenten für Unternehmen.",
@@ -2246,7 +2248,7 @@
       ],
       [
         "Ablauf",
-        "Sechs Schritte bis zum Agenten. Bauen lassen oder selbst bauen, wir begleiten dich"
+        "Acht Schritte bis zum Agenten. Bauen lassen oder selbst bauen, wir begleiten dich"
       ],
       [
         "Einstieg",
@@ -2259,33 +2261,41 @@
     ],
     "ablauf": {
       "marke": "So gehen wir vor",
-      "h2": "In sechs Schritten vom Zeitfresser zum Agenten.",
-      "lead": "Wir gehen immer in dieser Reihenfolge vor. Erst wenn die Abläufe aufgenommen und durchgespielt sind, wird gebaut."
+      "h2": "In acht Schritten vom Zeitfresser zum Agenten.",
+      "lead": "Wir gehen immer in dieser Reihenfolge vor. Erst wenn die Abläufe aufgenommen und durchgespielt sind, wird gebaut. Unser Grundsatz: erst beweisen, dann bauen. Kein Agent entsteht, bevor die Aufgabe einmal sauber geklappt hat."
     },
     "schritte": [
       {
         "titel": "Den Bereich finden",
-        "text": "Wir suchen mit dir die Stelle, an der du heute am meisten Zeit verlierst."
+        "text": "Wir suchen mit dir die Stelle, an der du heute am meisten Zeit verlierst. Dafür hältst du eine Woche lang fest, was jede Woche wiederkommt. Wir schätzen mit dir, wie viel Zeit jede Aufgabe kostet."
+      },
+      {
+        "titel": "Prüfen, ob die Aufgabe bereit ist",
+        "text": "Drei Fragen: Läuft die Aufgabe bei dir heute schon rund? Kommt der Agent an die Daten, die er braucht? Fällt ein Fehler schnell auf? Ist eine Antwort Nein, klären wir erst den Ablauf. Wir starten mit der Aufgabe, die viel Zeit spart und sich leicht abgeben lässt."
       },
       {
         "titel": "Aufgaben und Abläufe aufnehmen",
-        "text": "Wir halten Schritt für Schritt fest, was dort wirklich getan wird."
+        "text": "Wir halten Schritt für Schritt fest, was dort wirklich getan wird. Du erzählst in wenigen Minuten, wie du die Aufgabe heute erledigst, worauf du achtest und woran du ein gutes Ergebnis erkennst."
       },
       {
         "titel": "Den Agenten einweisen",
-        "text": "Er bekommt alle wichtigen Informationen und die Abläufe. Und er erfährt, was er nicht darf."
+        "text": "Er bekommt alle wichtigen Informationen und die Abläufe. Und er erfährt, was er nicht darf. Dazu gehört eine feste Liste: was er nie tun und nie löschen darf."
       },
       {
         "titel": "Einmal sauber durchspielen",
-        "text": "Wir spielen den Ablauf von Anfang bis Ende durch, bis er funktioniert."
+        "text": "Wir spielen den Ablauf von Anfang bis Ende durch, bis er funktioniert. Als Maßstab dient ein gutes Ergebnis von dir. Wir bessern nach, bis es passt."
+      },
+      {
+        "titel": "Das Ergebnis nutzbar machen",
+        "text": "Das Ergebnis landet dort, wo du die letzten Handgriffe selbst machst: als Entwurf, den du ändern kannst, nicht als fertige Datei."
       },
       {
         "titel": "Den Agenten bauen",
-        "text": "Auf dieser Grundlage entsteht der Agent."
+        "text": "Auf dieser Grundlage entsteht der Agent. Abläufe, Regeln und Beispiele aus dem Durchspielen werden festgehalten. Danach testen wir ihn noch einmal von vorn."
       },
       {
         "titel": "Weiter verbessern",
-        "text": "Der Agent bekommt laufend neue Informationen und wird besser. Auf Wunsch mit kleiner laufender Betreuung."
+        "text": "Der Agent bekommt laufend neue Informationen und wird besser. Wie bei einem neuen Mitarbeiter: Aus jedem Fehler wird eine Regel. Kommen weitere Agenten dazu, bekommen alle einen gemeinsamen Ort mit festem Eingang und fester Ablage. Auf Wunsch mit kleiner laufender Betreuung."
       }
     ],
     "wege": {
@@ -2542,7 +2552,7 @@
     },
     "zusammen": {
       "h2": "So arbeiten sie mit dir zusammen.",
-      "lead": "Jeder Agent entsteht nach demselben Ablauf. Hier die drei Schritte, die du am stärksten spürst. Den ganzen Ablauf in sechs Schritten findest du bei den KI-Agenten.",
+      "lead": "Jeder Agent entsteht nach demselben Ablauf. Hier die drei Schritte, die du am stärksten spürst. Den ganzen Ablauf in acht Schritten findest du bei den KI-Agenten.",
       "schritte": [
         {
           "titel": "Einweisen",

@@ -646,9 +646,11 @@
           ],
           "schritte": [
             "Den Bereich finden, in dem du heute am meisten Zeit verlierst",
+            "Prüfen, ob die Aufgabe bereit ist",
             "Aufgaben und Abläufe aufnehmen, Schritt für Schritt",
             "Den Agenten einweisen: Informationen, Abläufe und was er nicht darf",
             "Einmal sauber durchspielen, von Anfang bis Ende",
+            "Das Ergebnis nutzbar machen",
             "Den Agenten bauen",
             "Weiter verbessern: Der Agent bekommt laufend neue Informationen"
           ],

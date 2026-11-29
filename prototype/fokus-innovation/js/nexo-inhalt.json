@@ -3,6 +3,23 @@
  "knopf": "Fragen und Antworten öffnen",
  "zu": "Schließen",
  "zurueck": "Andere Frage",
+ "marken": [
+  "makeinnovation.de",
+  "makestudios.de",
+  "makerevenue.de"
+ ],
+ "begruessung": {
+  "name": "Begrüßung",
+  "text": "Schön, dass du hier bist. Bereit, mit Agenten sichtbarer zu werden und planbarer zu verkaufen? Komm, ich zeig dir, wie wir dir helfen können.",
+  "ja": "Zeig es mir",
+  "spaeter": "Später",
+  "wieder": "Da bist du wieder.",
+  "nicht": [
+   "impressum",
+   "datenschutz",
+   "404.html"
+  ]
+ },
  "ruhe": [
   "Figur ausruhen lassen",
   "Figur wieder fliegen lassen"
