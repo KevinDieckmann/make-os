@@ -4,7 +4,7 @@ Kevin 25.09.2026: „Das Ganze hier vorbereiten und später ein Update sauber
 planen — dann müssen wir nicht immer wieder hochladen. Dann haben wir einen
 Stand hier und einen Stand, der online ist.“
 
-## Upload 29.11.2026 — bereit, wartet auf Kevins Wort
+## Upload 29.11.2026 — LIVE seit 11:13 (main b4a274cc, Bild `make-os:vorher` = Stand davor)
 Stand `main` = `entwicklung` (geprüfter Code 42221312 inkl. Online-main bab328b1; Probe gegen den laufenden Stand ebadb757 seit dem Online-Stand ebadb757). Rückweg-Marke `vor-update-2911` = ebadb757 (nur lokal).
 Inhalt: private Instanz „nur für uns“ (Etappen 1–4: Instanz-Art, Umzug, zweiter Container, Brücke „Belegt“), Paar-Funktionen, Maki, Zuhause-Design,
 Landingpage mit Warteliste, Aufräumen der privaten App (ohne Maschinerie, Sparziele zu zweit), Brevo-Pakete. Für die Business-App ändert sich sichtbar
