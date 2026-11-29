@@ -5,13 +5,13 @@
 Diese Datei fasst zusammen, was auf https://makerevenue.de/ steht. Alle Angaben stehen auch sichtbar auf den Seiten. Alle Preise netto zuzüglich Umsatzsteuer. Stand der Preise: Oktober 2026.
 
 ## Für wen
-Geschäftsführer, Gründer und Vertriebsverantwortliche in Start-ups und Mittelstand mit fertigem Produkt, deren Vertrieb am Gründer hängt oder ohne System läuft. Arbeitsgebiet: Deutschland, per Video und vor Ort.
+Geschäftsführer, Gründer und Vertriebsverantwortliche in Start-ups und Scale-ups mit innovativen Produkten und Ideen, deren Vertrieb am Gründer hängt oder ohne System läuft. Arbeitsgebiet: Deutschland, per Video und vor Ort.
 
 ## Angebote und Preise
 ### Tagesworkshop
 - Preis: ab 1.900 € einmalig, netto zuzüglich Umsatzsteuer
 - Dauer: ein Tag
-- Für Gründer und Unternehmer, die wissen wollen, wo der größte Hebel liegt, bevor sie investieren.
+- Für Start-ups und Scale-ups, die wissen wollen, wo der größte Hebel liegt, bevor sie investieren.
 - Was passiert: Vormittags Lage, Zahlen und Kunden. Nachmittags bewerten wir die Hebel nach Aufwand und Wirkung und setzen einen davon direkt mit Ihnen um.
 - Am Ende steht: Protokoll mit Ihren fünf größten Hebeln und ein 90-Tage-Plan, schriftlich.
 - Aufwand für den Kunden: Ein Tag ohne Unterbrechung, dazu Ihre Vertriebszahlen der letzten Monate, soweit vorhanden.
@@ -21,7 +21,7 @@ Geschäftsführer, Gründer und Vertriebsverantwortliche in Start-ups und Mittel
 ### Head of Sales auf Zeit
 - Preis: ab 2.990 € im Monat, netto zuzüglich Umsatzsteuer
 - Dauer: 6 oder 12 Monate
-- Für Unternehmer mit fertigem Produkt, deren Vertrieb heute am Gründer hängt oder ohne System läuft.
+- Für Start-ups mit fertigem Produkt, deren Vertrieb heute am Gründer hängt oder ohne System läuft. Es geht darum, Marktzugang zu finden, die ersten echten Gespräche mit dem Markt zu führen und Informationen aus dem Markt zu sammeln.
 - Was passiert: Wir bauen Zielgruppe, Prozess im CRM, Leitfäden und Kennzahlen auf, machen vor und trainieren Ihr Team.
 - Am Ende steht: Ein Vertrieb im CRM mit Wochenreport, Leitfäden und Sales Playbook Teil 1 und 2. Ziel bis Monat 6: Ihr Team schließt ohne Sie ab.
 - Aufwand für den Kunden: Rund 3 bis 4 Stunden im ersten Monat, danach 30 Minuten Wochen-Call und kurze Freigaben.
@@ -31,7 +31,7 @@ Geschäftsführer, Gründer und Vertriebsverantwortliche in Start-ups und Mittel
 ### Chief Sales Officer auf Zeit
 - Preis: ab 4.990 € im Monat, netto zuzüglich Umsatzsteuer
 - Dauer: 6 oder 12 Monate
-- Für Unternehmen, die ein Vertriebsteam aufbauen, einen neuen Markt angehen oder mit Partnern wachsen wollen.
+- Für Scale-ups, die ihren Vertrieb ausbauen: ein Vertriebsteam aufbauen, einen neuen Markt angehen oder mit Partnern wachsen.
 - Was passiert: Alles aus dem Head of Sales, dazu Strategie, Preislogik, Rollen, Vergütung, Recruiting und die Führung von bis zu 10 Vertrieblern.
 - Am Ende steht: Sales Playbook Teil 3 und ein Übergabeplan an Ihre eigene Vertriebsleitung.
 - Aufwand für den Kunden: Wochen-Call und ein monatlicher Strategie-Call mit der Geschäftsführung. Wir bringen 30 bis 35 Stunden im Monat ein, fest eingeplant.
@@ -63,7 +63,7 @@ Den genauen Festpreis gibt es schriftlich vor dem Start.
 - Nicht passend für Firmen ohne fertiges Produkt, Konzerne mit Einkaufsabteilung, reine Kaltakquise-Telefonteams und Network-Marketing.
 
 ## Fokus Abend
-Der Fokus Abend ist der monatliche Netzwerkabend für Unternehmer in Berlin: 30 bis 40 Gäste, die Neues umsetzen, zwei Impulse von je 15 Minuten, Thementische in 2 Runden und offenes Netzwerken. Erster Abend: Januar 2027. Für Gäste kostenlos, auf Einladung. Abendpartner: ab 1.990 € je Abend, netto. Anmeldung zur Gästeliste: https://makeinnovation.de/events/
+Der Fokus Abend ist der monatliche Netzwerkabend für Unternehmer in Berlin: 30 bis 40 Gründer und Entscheider, zwei Impulse von je 15 Minuten, Thementische in 2 Runden und offenes Netzwerken. Erster Abend: Januar 2027. Für Gäste kostenlos, auf Einladung. Abendpartner: ab 1.990 € je Abend, netto. Anmeldung zur Gästeliste: https://makeinnovation.de/events/
 
 ## Zahlen aus Studien (am Original geprüft)
 - Im Januar 2026 meldeten 36,3 % der Unternehmen in Deutschland zu wenig Aufträge. Am stärksten betroffen waren Unternehmensberater (53,8 %), die Werbebranche (51,2 %) und IT-Dienstleister (48,1 %). Quelle: ifo Institut, 29.01.2026, https://www.ifo.de/fakten/2026-01-29/auftragslage-der-unternehmen-entspannt-sich-nur-geringfuegig
@@ -84,7 +84,7 @@ Sie bekommen kein Konzept, das in der Schublade landet. Wir setzen in Ihrem Team
 Vielleicht nicht. Kommt Ihr Vertriebsleiter aber nicht in Fahrt, fehlt ihm meist ein System, nach dem er führen kann. Das bauen wir mit ihm auf, arbeiten ihn ein und übergeben ihm dann den Vertrieb. Danach hängt der Vertrieb nicht mehr an der Geschäftsführung.
 
 ### Bringt das bei uns etwas?
-Das hängt von Ihrem Ausgangspunkt ab, und Umsatz versprechen wir nicht: Wir schulden die Leistung, nicht den Umsatz. Es passt zu Unternehmen mit fertigem Produkt, deren Vertrieb am Gründer hängt oder ohne System läuft. Es passt nicht zu Firmen ohne fertiges Produkt, Konzernen mit Einkaufsabteilung, reinen Kaltakquise-Telefonteams und Network-Marketing. Im Erstgespräch sagen wir Ihnen, ob wir helfen können. Wenn nicht, sagen wir auch das.
+Das hängt von Ihrem Ausgangspunkt ab, und Umsatz versprechen wir nicht: Wir schulden die Leistung, nicht den Umsatz. Es passt zu Start-ups und Scale-ups mit fertigem Produkt, deren Vertrieb am Gründer hängt oder ohne System läuft. Es passt nicht zu Firmen ohne fertiges Produkt, Konzernen mit Einkaufsabteilung, reinen Kaltakquise-Telefonteams und Network-Marketing. Im Erstgespräch sagen wir Ihnen, ob wir helfen können. Wenn nicht, sagen wir auch das.
 
 ### Was kostet der Vertriebsaufbau mit MAKE Revenue?
 Der Tagesworkshop kostet ab 1.900 €, einmalig. Die Vertriebsleitung auf Zeit kostet als Head of Sales ab 2.990 € im Monat und als Chief Sales Officer ab 4.990 € im Monat, jeweils für 6 oder 12 Monate. Alle Preise netto zuzüglich Umsatzsteuer. Den genauen Festpreis bekommen Sie schriftlich, bevor es losgeht.
@@ -96,7 +96,7 @@ Vertrieb wird planbar, wenn fünf Dinge stehen: eine klare Zielgruppe, eine Ansp
 Ein Head of Sales auf Zeit lohnt sich, wenn der Vertrieb am Gründer hängt und eine feste Vertriebsleitung zu früh kommt. Er baut das System, setzt es mit Ihrem Team um und übergibt es so, dass es ohne ihn weiterläuft. Das Mandat kostet ab 2.990 € im Monat netto und läuft 6 oder 12 Monate.
 
 ### Was macht eine Vertriebsleitung auf Zeit konkret?
-Sie baut das System, setzt es mit Ihrem Team um und übergibt es so, dass es ohne sie weiterläuft: Zielgruppe, Prozess im CRM, Leitfäden, Kennzahlen und Training. Als Chief Sales Officer verantwortet sie dazu Strategie, Preise, Teamaufbau, Recruiting und Partnerschaften.
+Sie baut das System, setzt es mit Ihrem Team um und übergibt es so, dass es ohne sie weiterläuft: Zielgruppe, Prozess im CRM, Leitfäden, Kennzahlen und Training. Als Chief Sales Officer verantwortet sie dazu Strategie, Preise, Teamaufbau, Recruiting und Partnerschaften. Der Head of Sales passt zum Start-up auf dem Weg zum Markt, der Chief Sales Officer zum Scale-up, das seinen Vertrieb ausbaut.
 
 ### Wie lange dauert es, bis Vertrieb planbar läuft?
 Das hängt vom Ausgangspunkt ab. In unserem Mandat als Head of Sales läuft ab Monat 3 jedes Gespräch nach Prozess im CRM, und jeden Freitag kommt der Wochenreport. Ziel bis Monat 6 ist, dass Ihr Team ohne den Gründer abschließt. Wir schulden die Leistung, nicht den Umsatz.
@@ -156,7 +156,7 @@ Nichts. Für Gäste und Kunden ist der Abend immer kostenlos.
 Tragen Sie sich auf die Gästeliste ein, dann bekommen Sie die nächste Einladung. Ort und Thema stehen darin.
 
 ### Wer kommt zum Fokus Abend?
-Gründerinnen und Gründer, Mittelständler und Macher aus KI und Technik. Wir laden selbst ein und mischen bewusst, zum Beispiel Start-ups mit Mittelständlern oder Leute aus der Technik mit Leuten aus dem Vertrieb.
+Gründer und Entscheider, darunter Macher aus KI und Technik. Wir laden selbst ein und mischen bewusst, zum Beispiel Start-ups mit Mittelständlern oder Leute aus der Technik mit Leuten aus dem Vertrieb.
 
 ### Wo findet der Fokus Abend statt?
 Bei wechselnden Partnern in Berlin. Ort und Thema stehen in der Einladung.

@@ -45,6 +45,7 @@ export const NEUIGKEITEN: readonly Neuigkeit[] = [
         { text: 'Fragen tippen: In der Tafel der Figur lässt sich eine Frage eingeben. Die Antwort kommt aus den vorhandenen Fragen und Antworten der Website.', bereich: 'business' },
       ] },
       { art: 'besser', punkte: [
+        { text: 'Die Hauptseite und die Seite für Vertrieb sprechen jetzt Start-ups und Scale-ups mit innovativen Produkten und Ideen an, mit je einem passenden Angebot für beide Stufen.', bereich: 'business' },
         { text: 'Die Seite zu den Agenten zeigt den Ablauf jetzt in acht Schritten, mit dem Grundsatz: erst beweisen, dann bauen.', bereich: 'business' },
         { text: 'Sechs Beispielseiten laufen flüssiger: Zeichnungen rechnen sparsamer und halten an, wenn sie nicht im Bild sind.', bereich: 'business' },
         { text: 'Titel und Beschreibungen für Suchmaschinen sind auf allen drei Websites auf die übliche Länge gebracht.', bereich: 'business' },

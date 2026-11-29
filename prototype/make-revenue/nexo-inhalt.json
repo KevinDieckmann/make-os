@@ -316,19 +316,19 @@
     ]
    },
    "verkaufen": {
-    "frage": "Was passt am ehesten?",
+    "frage": "Wo stehen Sie?",
     "antworten": [
      {
-      "text": "Vertriebsleitung auf Zeit",
-      "wert": "zeit"
+      "text": "Start-up: Marktzugang finden, erste Gespräche",
+      "wert": "headofsales"
+     },
+     {
+      "text": "Scale-up: Vertrieb ausbauen",
+      "wert": "cso"
      },
      {
       "text": "Tagesworkshop zum Einstieg",
       "wert": "workshop"
-     },
-     {
-      "text": "Head of Sales oder Chief Sales Officer",
-      "wert": "vergleich"
      },
      {
       "text": "Vertrieb mit System",
@@ -407,11 +407,11 @@
     "ziel": "studios:/#pr-angebot",
     "gespraech": "studios:/#erstgespraech-pr"
    },
-   "zeit": {
-    "name": "Vertriebsleitung auf Zeit",
-    "ansehen": "die Vertriebsleitung auf Zeit",
-    "thema": "die Vertriebsleitung auf Zeit",
-    "ziel": "revenue:/vertrieb-auf-zeit/",
+   "headofsales": {
+    "name": "Head of Sales auf Zeit",
+    "ansehen": "den Vergleich von Head of Sales und Chief Sales Officer",
+    "thema": "den Head of Sales auf Zeit",
+    "ziel": "revenue:/vertrieb-auf-zeit/#vergleich",
     "gespraech": "revenue:/#erstgespraech"
    },
    "workshop": {
@@ -421,10 +421,10 @@
     "ziel": "revenue:/vertrieb-auf-zeit/#tagesworkshop",
     "gespraech": "revenue:/#erstgespraech"
    },
-   "vergleich": {
-    "name": "Head of Sales oder Chief Sales Officer",
+   "cso": {
+    "name": "Chief Sales Officer auf Zeit",
     "ansehen": "den Vergleich von Head of Sales und Chief Sales Officer",
-    "thema": "Head of Sales oder Chief Sales Officer",
+    "thema": "den Chief Sales Officer auf Zeit",
     "ziel": "revenue:/vertrieb-auf-zeit/#vergleich",
     "gespraech": "revenue:/#erstgespraech"
    },
