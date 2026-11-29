@@ -4,6 +4,14 @@ Kevin 25.09.2026: „Das Ganze hier vorbereiten und später ein Update sauber
 planen — dann müssen wir nicht immer wieder hochladen. Dann haben wir einen
 Stand hier und einen Stand, der online ist.“
 
+## Private App eingerichtet 29.11.2026 (16:09) — wartet nur noch auf DNS
+Umzug gelaufen (Probelauf sauber nach Korrektur der Zeit-Regel, Bericht `/srv/make-os/privat/daten/system/umzug-bericht.json`), Container `privat` +
+`privat-arbeiter` healthy, Brücke intern geprüft (ohne Schlüssel 401, mit Schlüssel durch), von außen 404, Nachtsicherung 03:35, Konten übernommen.
+Speicher: privat 415 von 512 MB, Server noch ~510 MB frei — beobachten; bei Druck `MAKE_OS_PRIVAT_MEM=640m` oder Server vergrößern.
+Offen: (1) DNS bei IONOS: `@` und `www` → 2.28.108.162 (A), AAAA der Parkseite löschen; Caddy holt das Zertifikat selbst.
+(2) In der privaten App: Konto › Einstellungen › „Zweiter Faktor für alle“ einschalten; Einstellungen › Datenschutz › Verantwortlicher eintragen
+(erst dann Impressum und Warteliste). (3) Wochenplan-Korrektur (af1e267f) geht mit dem nächsten Upload.
+
 ## Upload 29.11.2026 — LIVE seit 11:13 (main b4a274cc, Bild `make-os:vorher` = Stand davor)
 Stand `main` = `entwicklung` (geprüfter Code 42221312 inkl. Online-main bab328b1; Probe gegen den laufenden Stand ebadb757 seit dem Online-Stand ebadb757). Rückweg-Marke `vor-update-2911` = ebadb757 (nur lokal).
 Inhalt: private Instanz „nur für uns“ (Etappen 1–4: Instanz-Art, Umzug, zweiter Container, Brücke „Belegt“), Paar-Funktionen, Maki, Zuhause-Design,
