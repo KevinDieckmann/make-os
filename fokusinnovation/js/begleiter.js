@@ -295,7 +295,10 @@ html[data-nexo-blase] .begleiter-blase{visibility:hidden}
     figur.append(c, knopf); const fs = figur.style, bs = blase.style;
     root.style.setProperty('--nexo-akzent', cols ? cols[2] : '#7C3AED'); root.style.setProperty('--nexo-akzent-text', TON === 3 ? '#111316' : '#fff');
     let S = 0, W = innerWidth, H = innerHeight;
-    const masse = () => { S = schmal.matches ? 68 : 104; W = innerWidth; H = innerHeight; const dpr = Math.min(2, window.devicePixelRatio || 1);
+    let sy = scrollY, syAlt = false; const syJetzt = () => { if (syAlt) { syAlt = false; sy = scrollY; } return sy; };
+    let blMass = null, blGen = 0, blTr = '', blPf = '', blLose = null, blLinks = null;
+    const blaseNeuMessen = () => { blMass = null; blGen++; };
+    const masse = () => { blaseNeuMessen(); S = schmal.matches ? 68 : 104; W = innerWidth; H = innerHeight; const dpr = Math.min(2, window.devicePixelRatio || 1);
       c.width = c.height = Math.round(S * dpr); fs.width = fs.height = `${S}px`; g.setTransform(dpr, 0, 0, dpr, 0, 0); tafel.classList.toggle('schmal', schmal.matches); };
     const m = NEXO.fresh(), male = () => NEXO.draw(g, S, S, m, { cols, kern });
     const hausSeite = !!document.querySelector('meta[name="haus-js"]');
@@ -319,8 +322,9 @@ html[data-nexo-blase] .begleiter-blase{visibility:hidden}
     const belegt = (name) => { const p = platz(name); for (const [dx, dy] of [[0, 0], [S * 0.3, 0], [-S * 0.3, 0], [0, -S * 0.3]]) for (const x of document.elementsFromPoint(p.x + dx, p.y + dy)) { if (figur.contains(x) || blase.contains(x) || tafel.contains(x)) continue; if (x.closest('a[href], button, input, select, textarea, summary, [role="button"]')) return true; } return false; };
     const eigen = 'a[href], button, input, select, textarea, summary, [role="button"]';
     const rechtsBelegt = () => { if (!anker) return false; const r = anker.getBoundingClientRect(), selbst = anker.closest(eigen); for (const dx of [S * 0.2, S * 0.6]) for (const x of document.elementsFromPoint(r.right + dx, r.top + r.height / 2)) { if (figur.contains(x) || blase.contains(x) || tafel.contains(x) || x === anker || anker.contains(x)) continue; const k = x.closest(eigen); if (k && k !== selbst) return true; } return false; };
-    let engL = false, rollAm = 0;
+    let engL = false, rollAm = 0, schwerAm = 0;
     const plaetze = () => (schmal.matches ? ['eckeR', 'eckeL'] : ['eckeR', 'eckeL', 'randR']).filter((x) => x !== 'eckeL' || !engL);
+    if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', blaseNeuMessen);
     masse(); document.body.append(figur, tafel, sage); document.body.prepend(blase);
     addEventListener('beforeprint', () => { fs.display = bs.display = 'none'; tafel.style.display = 'none'; }); addEventListener('afterprint', () => { fs.display = bs.display = ''; tafel.style.display = ''; });
     let I = null, offen = false, ruhe = Z.get('r') === '1', fragenLaden = null, takteAn = () => {};
@@ -418,7 +422,7 @@ html[data-nexo-blase] .begleiter-blase{visibility:hidden}
     const ansagen = (text) => { sage.textContent = ''; setTimeout(() => { sage.textContent = text; }, 60); };
     const blaseMit = (o) => {
       if (!o || !o.text) return false; if (mitBlase) blaseWeg('ersetzt');
-      blase.textContent = ''; blase.classList.remove('links'); blase.append(el('p', 'nexo-btext', o.text));
+      blase.textContent = ''; blase.classList.remove('links'); blLinks = false; blase.append(el('p', 'nexo-btext', o.text)); blaseNeuMessen();
       const kn = (o.knoepfe || []).slice(0, 3), bedienbar = kn.length > 0 || !!o.leiste; blase.classList.toggle('mit', bedienbar);
       if (bedienbar) {
         if (kn.length) { const reihe = el('div', 'nexo-bk');
@@ -428,7 +432,7 @@ html[data-nexo-blase] .begleiter-blase{visibility:hidden}
         blase.setAttribute('role', 'group'); blase.setAttribute('aria-label', o.name || (I && I.titel) || ''); blase.removeAttribute('aria-hidden');
         mitBlase = { zu: o.zu, aussen: o.aussen !== false, fest: !!o.fest, frei: !!o.frei, pos: null, scroll: scrollY, t0: performance.now() }; hinwegAm = 0; hinweg = hinwegIst = 0; root.dataset.nexoBlase = '1'; blaseBis = 0; takteAn();
       } else { blase.removeAttribute('role'); blase.removeAttribute('aria-label'); blase.setAttribute('aria-hidden', 'true'); }
-      ansagen(o.text); return true;
+      blaseNeuMessen(); ansagen(o.text); return true;
     };
     const blaseZeigen = (text, ms = 3600, reaktion = false) => {
       if (!text || offen || NEXO.reduced || mitBlase || (!reaktion && !satzFrei())) return false;
@@ -437,19 +441,21 @@ html[data-nexo-blase] .begleiter-blase{visibility:hidden}
       const m = mitBlase; blase.classList.remove('da'); blaseBis = 0;
       if (m) { mitBlase = null; if (!offen) delete root.dataset.nexoBlase; if (blase.contains(document.activeElement) && !knopf.hidden && !imHaus()) knopf.focus({ preventScroll: true }); if (m.zu) m.zu(grund || 'weg'); }
     }
-    const BEDIENBAR = 'a[href], button, input, select, textarea, summary, [role="button"]'; let hinweg = 0, hinwegIst = 0, hinwegAm = 0;
+    const BEDIENBAR = 'a[href], button, input, select, textarea, summary, [role="button"]'; let hinweg = 0, hinwegIst = 0, hinwegAm = 0, hinwegSchl = '';
     const HAUPT = (w) => ['a.knopf, button.knopf, a.cta, [data-buchen], button[type="submit"], input, textarea, select', ...((I && I.wege) || []).filter((x) => x.haupt).flatMap((x) => [x.selektor, x.href && !/["\\]/.test(x.href) ? `a[href^="${x.href}"]` : '']).filter(Boolean)].join(', ');
     const versatz = (bx, by, bw, bh) => { const R = [], haupt = HAUPT();
       for (const x of document.querySelectorAll(BEDIENBAR)) { if (figur.contains(x) || blase.contains(x) || tafel.contains(x) || x.closest('[aria-hidden="true"], [inert]')) continue; const q = x.getBoundingClientRect(); if (q.width * q.height < 576 || q.bottom < 0 || q.top > H || q.right < 0 || q.left > W || !sichtbar(x)) continue; let h = false; try { h = x.matches(haupt); } catch (e) {  } R.push([q, h ? 100 : 1]); }
       const kosten = (v) => { let f = v * 0.3; for (const [q, g] of R) { const w = Math.min(bx + bw, q.right) - Math.max(bx, q.left), h = Math.min(by - v + bh, q.bottom) - Math.max(by - v, q.top); if (g > 1 ? w > -4 && h > -4 : w > 0 && h > 0 && (w * h) / (q.width * q.height) >= 0.25) f += g; } return f; };
       let beste = 0, bestK = kosten(0); for (let v = 12; by - v >= 96; v += 12) { const k = kosten(v); if (k < bestK) { bestK = k; beste = v; } }
       return beste; };
-    const hausHindernisse = () => { const R = [], add = (q, g) => { if (q.width > 2 && q.height > 2 && q.bottom > 0 && q.top < H && q.right > 0 && q.left < W) R.push([q.left, q.top, q.right, q.bottom, g]); };
+    let hindSchl = '', hindAm = -1e9, hindR = null, hindOben = 0;
+    const hausHindernisse = () => { const jetzt = performance.now(), schl = `${syJetzt()}|${W}|${H}|${blGen}`; if (hindR && schl === hindSchl && jetzt - hindAm < 1000) return hindR; hindSchl = schl; hindAm = jetzt; const kopf = document.querySelector('.kopf'); hindOben = (kopf ? Math.max(0, kopf.getBoundingClientRect().bottom) : 0) + 6; return (hindR = hausHindernisseLesen()); };
+    const hausHindernisseLesen = () => { const R = [], add = (q, g) => { if (q.width > 2 && q.height > 2 && q.bottom > 0 && q.top < H && q.right > 0 && q.left < W) R.push([q.left, q.top, q.right, q.bottom, g]); };
       for (const x of document.querySelectorAll(`${BEDIENBAR}, .schild.da`)) { if (figur.contains(x) || blase.contains(x) || tafel.contains(x) || (!x.classList.contains('schild') && x.closest('[aria-hidden="true"], [inert]')) || !sichtbar(x)) continue; const q = x.getBoundingClientRect(); add(q, x.classList.contains('schild') ? 35 : q.width < 50 ? 15 : 60); }
       for (const x of document.querySelectorAll('.sz.an h1, .sz.an h2, .sz.an p')) { if (!x.getClientRects().length || !sichtbar(x)) continue; const r = document.createRange(); r.selectNodeContents(x); for (const q of r.getClientRects()) add(q, /^H[1-6]$/.test(x.tagName) ? 120 : 30); }
       return R; };
     const hausPlatz = (x, y, s, bw, bh) => {
-      const kopf = document.querySelector('.kopf'), oben = (kopf ? Math.max(0, kopf.getBoundingClientRect().bottom) : 0) + 6, R = hausHindernisse(), f = [x - s * 0.32, y - s * 0.32, x + s * 0.32, y + s * 0.32];
+      const R = hausHindernisse(), oben = hindOben, f = [x - s * 0.32, y - s * 0.32, x + s * 0.32, y + s * 0.32];
       const hx = [[x < W / 2 ? x - s / 2 : x + s / 2 - bw, 0], [x - s / 2, 1], [x + s / 2 - bw, 1], [x - bw / 2, 1]], seite = [[x - s / 2 - 10 - bw, 2], [x + s / 2 + 10, 2]], C = [];
       for (const [bx, p] of hx) { C.push([bx, y - s * 0.36 - bh - 6, p, true]); C.push([bx, y + s * 0.5 + 10, p + 4, false]); }
       for (const [bx, p] of seite) for (const [by, q] of [[y - bh / 2, 0], [y - s / 2, 1], [y + s / 2 - bh, 1]]) C.push([bx, by, p + q, false]);
@@ -458,22 +464,26 @@ html[data-nexo-blase] .begleiter-blase{visibility:hidden}
         return { k, dx: bx - x, dy: by - y, oben: ob && Math.abs(by - by0) < 2, kost: n + p * 2 + (Math.abs(bx - bx0) + Math.abs(by - by0)) * 0.05 }; }).sort((a, b) => a.kost - b.kost);
       const alt = mitBlase && mitBlase.pos && bew.find((c) => c.k === mitBlase.pos.k);
       return alt && alt.kost <= bew[0].kost + 12 ? alt : bew[0]; };
-    const blaseSetzen = (x, y, s = S) => { const bw = blase.offsetWidth, bh = blase.offsetHeight;
-      if (mitBlase && mitBlase.frei) { const jetzt = performance.now();
-        if (!mitBlase.pos || jetzt - hinwegAm > 250) { mitBlase.pos = hausPlatz(x, y, s, bw, bh); hinwegAm = jetzt; }
-        const p = mitBlase.pos, bx = cl(x + p.dx, 8, W - bw - 8), by = Math.max(8, y + p.dy); blase.classList.toggle('lose', !p.oben); bs.transform = `translate3d(${bx.toFixed(0)}px,${by.toFixed(0)}px,0)`; bs.setProperty('--nexo-pf', `${cl(x - bx, 24, bw - 24).toFixed(0)}px`); return; }
+    const blaseSetzen = (x, y, s = S) => { if (!blMass) blMass = [blase.offsetWidth, blase.offsetHeight]; const bw = blMass[0], bh = blMass[1];
+      const stil = (tr, pf) => { if (tr !== blTr) { blTr = tr; bs.transform = tr; } if (pf !== blPf) { blPf = pf; bs.setProperty('--nexo-pf', pf); } }, kl = (k, an) => { if ((k === 'lose' ? blLose : blLinks) !== an) { if (k === 'lose') blLose = an; else blLinks = an; blase.classList.toggle(k, an); } };
+      if (mitBlase && mitBlase.frei) { const jetzt = performance.now(), schl = `${syJetzt()}|${W}|${H}|${blGen}|${x.toFixed(0)}|${y.toFixed(0)}|${s.toFixed(0)}`;
+        if (!mitBlase.pos || (jetzt - hinwegAm > 250 && (schl !== hinwegSchl || jetzt - hinwegAm > 1000))) { mitBlase.pos = hausPlatz(x, y, s, bw, bh); hinwegAm = jetzt; hinwegSchl = schl; }
+        const p = mitBlase.pos, bx = cl(x + p.dx, 8, W - bw - 8), by = Math.max(8, y + p.dy); kl('lose', !p.oben); stil(`translate3d(${bx.toFixed(0)}px,${by.toFixed(0)}px,0)`, `${cl(x - bx, 24, bw - 24).toFixed(0)}px`); return; }
       if (mitBlase) {
-        const bx = cl(x < W / 2 ? x - s / 2 : x + s / 2 - bw, 8, W - bw - 8), by0 = Math.max(8, y - s * 0.36 - bh - 6), jetzt = performance.now();
-        if (jetzt - hinwegAm > 250) { const neu = versatz(bx, by0, bw, bh); if (!hinwegAm) hinwegIst = neu; hinweg = neu; hinwegAm = jetzt; }
+        const bx = cl(x < W / 2 ? x - s / 2 : x + s / 2 - bw, 8, W - bw - 8), by0 = Math.max(8, y - s * 0.36 - bh - 6), jetzt = performance.now(), schl = `${syJetzt()}|${W}|${H}|${blGen}|${bx.toFixed(0)}|${by0.toFixed(0)}`;
+        if (jetzt - hinwegAm > 250 && (!hinwegAm || schl !== hinwegSchl || jetzt - hinwegAm > 1000)) { const neu = versatz(bx, by0, bw, bh); if (!hinwegAm) hinwegIst = neu; hinweg = neu; hinwegAm = jetzt; hinwegSchl = schl; }
         hinwegIst += (hinweg - hinwegIst) * 0.25; if (Math.abs(hinweg - hinwegIst) < 0.5) hinwegIst = hinweg;
-        blase.classList.toggle('lose', hinwegIst > 20); bs.transform = `translate3d(${bx.toFixed(0)}px,${(by0 - hinwegIst).toFixed(0)}px,0)`; bs.setProperty('--nexo-pf', `${cl(x - bx, 24, bw - 24).toFixed(0)}px`); return; }
-      const links = x < W / 2; blase.classList.toggle('links', links);
-      const bx = cl(links ? x + s * 0.2 : x - s * 0.2 - bw, 6, W - bw - 6), by = Math.max(6, y - s * 0.36 - bh); bs.transform = `translate3d(${bx.toFixed(0)}px,${by.toFixed(0)}px,0)`; };
+        kl('lose', hinwegIst > 20); stil(`translate3d(${bx.toFixed(0)}px,${(by0 - hinwegIst).toFixed(0)}px,0)`, `${cl(x - bx, 24, bw - 24).toFixed(0)}px`); return; }
+      const links = x < W / 2; kl('links', links);
+      const bx = cl(links ? x + s * 0.2 : x - s * 0.2 - bw, 6, W - bw - 6), by = Math.max(6, y - s * 0.36 - bh); stil(`translate3d(${bx.toFixed(0)}px,${by.toFixed(0)}px,0)`, blPf); };
+    let ortAm = -1e9, ortWert = null, ortHaus = false;
     const ortFuerBlase = () => {
       if (NEXO.reduced) { if (imHaus()) return null; const p = platz('eckeR'); return { x: p.x, y: p.y, s: S, eigen: true }; }
       const von = (x) => { const r = x.getBoundingClientRect(); return r.width > 40 && r.right > 0 && r.left < W && r.bottom > 0 && r.top < H ? { x: r.left + r.width / 2, y: r.top + r.height / 2, s: r.width } : null; };
-      if (imHaus()) { const x = document.getElementById('begleiter'); return x && +getComputedStyle(x).opacity > 0.9 ? von(x) : null; }
-      if (heldDa) { const x = [...document.querySelectorAll('canvas.nexo-held')].find((y) => { const r = y.getBoundingClientRect(); return r.bottom > 0 && r.top < H && r.width > 40; }); return x ? von(x) : null; }
+      if (imHaus() || heldDa) {
+        const jetzt = performance.now(), hh = imHaus(); if (jetzt - ortAm < 70 && ortHaus === hh && ortWert !== undefined) return ortWert; ortAm = jetzt; ortHaus = hh;
+        if (hh) { const x = document.getElementById('begleiter'); return (ortWert = x && +getComputedStyle(x).opacity > 0.9 ? von(x) : null); }
+        const x = [...document.querySelectorAll('canvas.nexo-held')].find((y) => { const r = y.getBoundingClientRect(); return r.bottom > 0 && r.top < H && r.width > 40; }); return (ortWert = x ? von(x) : null); }
       return a > 0.9 && da && !flug && !weg ? { x: px, y: py, s: S, eigen: true } : null;
     };
     const blaseFolgt = (now, gesperrt) => {
@@ -482,7 +492,7 @@ html[data-nexo-blase] .begleiter-blase{visibility:hidden}
       if (o && !gesperrt) { blaseSetzen(o.x, o.y, o.s); blase.classList.add('da'); } else blase.classList.remove('da');
       if (!warDa && o && !gesperrt && tour.an && !tour.fokus && document.activeElement === document.body && tour.letzter) { tour.fokus = tour.letzter; tour.fokusBis = now + 2000; }
       if (o && !gesperrt && tour.fokus && blase.classList.contains('da')) { const x = blase.querySelector(tour.fokus); if (x && !x.disabled) { x.focus({ preventScroll: true }); if (document.activeElement === x || now > tour.fokusBis) { if (document.activeElement === x) tour.letzter = tour.fokus; tour.fokus = ''; } } else tour.fokus = ''; }
-      if (mitBlase.fest) return; if (blase.contains(document.activeElement)) mitBlase.t0 = now; else if (Math.abs(scrollY - mitBlase.scroll) > H * 0.6 || now - mitBlase.t0 > 40000) blaseWeg('weg');
+      if (mitBlase.fest) return; if (blase.contains(document.activeElement)) mitBlase.t0 = now; else if (Math.abs(syJetzt() - mitBlase.scroll) > H * 0.6 || now - mitBlase.t0 > 40000) blaseWeg('weg');
     };
     const lauf = [], merke = (n) => { lauf.push([Math.round(performance.now()), n]); if (lauf.length > 60) lauf.shift(); };
     const API = window.nexoBegleiter = { lauf, fuehrung: null, hausFahrt: null, blase: blaseMit, blaseWeg: () => blaseWeg('api'), tafelOeffnen: () => oeffnen(), zustand: Z, vermerk: mitVermerk, hausSeite };
@@ -578,7 +588,7 @@ html[data-nexo-blase] .begleiter-blase{visibility:hidden}
       return;
     }
     let px = W + S, py = H - UNTEN() - S / 2, flug = null, t0 = 0, alt = 0, a = 0, da = false, raf = 0, trAlt = '', opAlt = '0';
-    let zustand = 'idle', seit = 0, frohBis = 0, gemalt = 0, blick = [0, 0], blickBis = 0, lidAm = 0, lider = [], zeigN = 0, versteckAm = 0, ankerBis = 0, weg = false, wiederAm = 0, gefragt = Z.get('g') === '1', zurueck = false, yAlt = scrollY;
+    let zustand = 'idle', seit = 0, frohBis = 0, gemalt = 0, blick = [0, 0], blickBis = 0, lidAm = 0, lider = [], zeigN = 0, versteckAm = 0, ankerBis = 0, weg = false, wiederAm = 0, gefragt = Z.get('g') === '1', zurueck = false;
     let zuletzt = '', umsehen = null, schauZu = null, nickAm = -1e9, tippGesagt = false, tippEingabe = -1, gefreut = false;
     function fliege(nach, dauer = 1300, dann = null, ziel = null) { ort = nach; if (nach !== 'anker' && nach !== 'neben') anker = null; flug = { x0: px, y0: py, t0: performance.now(), dauer, dann, ziel, bogen: rand(-0.12, 0.12) }; }
     let sperre = false, sperreAm = 0;
@@ -609,11 +619,13 @@ html[data-nexo-blase] .begleiter-blase{visibility:hidden}
     const freuen = () => { if (gefreut || !da || ruhe) return; gefreut = true; setTimeout(() => { frohBis = performance.now() + B.FROH * 1.6; m.hopV = 3.2; }, 700); };
     document.addEventListener('submit', (e) => { if (!tafel.contains(e.target)) freuen(); }, true); addEventListener('nexo:gesendet', freuen);
     schmal.addEventListener('change', masse); addEventListener('resize', masse, { passive: true });
+    addEventListener('scroll', () => { const n = performance.now(); aktivAm = n; rollAm = n; syAlt = true; }, { passive: true });
     const bild = (now) => {
       raf = requestAnimationFrame(bild);
       if (!t0) { t0 = now; aktivAm = now; lidAm = now + 1500; } if (!alt) { alt = now; gemalt = now; }
-      const dt = Math.min(64, now - alt); alt = now; if (scrollY !== yAlt) { yAlt = scrollY; aktivAm = now; rollAm = now; }
-      if (now - sperreAm > 300) { sperreAm = now; sperre = sperreLesen(); formLesen(); hebR = heben(W - RAND() - S); hebL = heben(RAND()); engL = !schmal.matches && belegt('eckeL'); ankerOben = ort === 'anker' && rechtsBelegt(); }
+      const dt = Math.min(64, now - alt); alt = now;
+      if (now - sperreAm > 300) { sperreAm = now; sperre = sperreLesen(); if (!(imHaus() || heldDa || sperre)) { hebR = heben(W - RAND() - S); hebL = heben(RAND()); } }
+      if (now - schwerAm > 300 && now - rollAm > 250 && !(imHaus() || heldDa || sperre)) { schwerAm = now; formLesen(); engL = !schmal.matches && belegt('eckeL'); ankerOben = ort === 'anker' && rechtsBelegt(); }
       const ziel = imHaus() || heldDa || sperre ? 0 : 1; a += (ziel - a) * (1 - Math.exp(-dt / 220));
       grussBereit(now, sperre); blaseFolgt(now, sperre);
       if (ziel === 0 && a < 0.01) { if (opAlt !== '0') { opAlt = '0'; fs.opacity = '0'; if (!mitBlase) blaseWeg(); if (offen && !imHaus()) schliessen(); } t0 = tour.an ? now - B.HEREIN_AB + 150 : now; da = false; flug = null; weg = false; ort = 'eckeR'; px = W + S; py = H - UNTEN() - S / 2; return; }
