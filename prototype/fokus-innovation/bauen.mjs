@@ -1588,7 +1588,7 @@ ${schlussakt({ quelle: 'kostenlos_ende' })}`,
     const weitere = VORL.filter((x) => x.id !== v.id && x.bereich === v.bereich).slice(0, 3);
     const ersatz = `Schreib uns kurz ${anfrageInline(`vorlage-${v.id}`, `Vorlage: ${v.titel}`, 'über das Formular')}, wir schicken dir die Vorlage zu.`;
     neu(pfad, {
-      titel: [`${v.titel}: Vorlage kostenlos · MAKE Innovation`, `${v.titel} · MAKE Innovation`, `${v.titel}: Vorlage kostenlos`, v.titel].find((x) => x.length <= 65),
+      titel: [`${v.titel}: Vorlage kostenlos · MAKE Innovation`, `${v.titel}: Vorlage kostenlos`, `${v.titel} · MAKE Innovation`, v.titel].find((x) => x.length <= 60),
       beschreibung: vorlageBeschreibung(v),
       bildVorzeile: `Vorlage · ${B[v.bereich].name}`,
       bildTitel: v.titel,
@@ -1666,7 +1666,7 @@ ${schlussakt({ quelle: 'bausteine_ende' })}`,
         : `<figure class="vorlage-blatt">${webpBild(`<img class="blatt-titel" src="/assets/bild/bausteine/${bild}-titel.jpg" width="640" height="905" alt="Titelseite: ${e(b.titel)}">`, '(max-width: 900px) 40vw, 260px')}${webpBild(`<img class="blatt-seite" fetchpriority="high" src="/assets/bild/bausteine/${bild}-seite.jpg" width="900" height="1273" alt="Seite ${b.vorschau_seite ?? 2} als Beispiel">`, '(max-width: 900px) 100vw, 480px')}<figcaption>Seite ${b.vorschau_seite ?? 2} von ${b.seiten} · Vorschau</figcaption></figure>`;
       const feld = (name, text, typ = 'text', pflicht = true, auto = '', breit = false) => `<label${breit ? ' class="breit"' : ''}><span>${e(text)}${pflicht ? '' : ' <small>freiwillig</small>'}</span><input name="${name}" type="${typ}"${auto ? ` autocomplete="${auto}"` : ''} maxlength="${name === 'email' ? 160 : 120}"${pflicht ? ' required' : ''}${name === 'land' ? ' value="Deutschland"' : ''}></label>`;
       neu(pfad, {
-        titel: [`${b.titel}: Baustein · MAKE Innovation`, `${b.titel} · MAKE Innovation`, b.titel].find((x) => x.length <= 65),
+        titel: [`${b.titel}: Baustein · MAKE Innovation`, `${b.titel} · MAKE Innovation`, b.titel].find((x) => x.length <= 60),
         beschreibung: (() => {
           const preis = `${euro(b.preis).replace('\u00a0', ' ')} netto`;
           const wahl = [`${b.kurz} ${bausteinUmfang(b)}, ${preis}.`, `${b.kurz} ${bausteinUmfang(b)}, ${preis}, mit Anleitung, Beispiel und Bögen.`, `${b.titel}: ${bausteinUmfang(b)}, ${preis}, mit Anleitung, ausgefülltem Beispiel und Bögen zum Ausfüllen.`, `${b.titel}: ${preis}, mit Anleitung, ausgefülltem Beispiel und Bögen. Auf Rechnung, für Unternehmen.`].find((x) => x.length >= 110 && x.length <= 165);
@@ -1787,7 +1787,7 @@ ${schlussakt({ quelle: `${s.pfad}_ende`, bereich: s.id === 'unternehmen' ? 'inno
     const angebote = a.angebote.map(angebot).filter(Boolean);
     const weiter = a.weiter.map((id) => W.artikel.find((x) => x.id === id)).filter(Boolean);
     neu(pfad, {
-      titel: a.seo_titel.length + ' · MAKE Innovation'.length <= 65 ? `${a.seo_titel} · MAKE Innovation` : a.seo_titel,
+      titel: a.seo_titel.length + ' · MAKE Innovation'.length <= 60 ? `${a.seo_titel} · MAKE Innovation` : a.seo_titel,
       beschreibung: a.beschreibung,
       bildVorzeile: `${a.leitfaden ? 'Leitfaden' : 'Wissen'} · ${b.name}`,
       bildTitel: a.titel,

@@ -3579,6 +3579,17 @@ function szeneZu(i, sofort) {
   if (sofort || STATISCH || reduce || (!kurz && !aufBuehne())) { fahrtAus(); if (Math.abs(y - scrollY) >= 2) { cssRasten(false); setze(y); } return; }
   fahre(y, Math.min(TASTE_DAUER[1], Math.max(TASTE_DAUER[0], (TASTE_JE_HOEHE * Math.abs(y - scrollY)) / U)), easeInOutSine, kurz ? N : n, !kurz);
 }
+/* Die Fahrt von selbst (Paket 3, 29.11.): Die Figur der Seiten (haus/begleiter-seite.js) fährt Besucher auf Wunsch von Halt zu Halt. Sie nutzt dafür genau diese Bewegung (szeneZu, dieselbe Fahrt wie die Pfeiltasten), hier steht nur der
+   Anschluss: zu(i) fährt zur Szene i (liegt die Seite schon nahe am Halt, bleibt sie stehen), stand(i) sagt, ob die Fahrt noch läuft (0), angekommen ist (1) oder woanders zu Ende ist (-1), ort() ist die Szene, an der der Besucher steht (0 außerhalb der Fahrt),
+   karteOffen() sagt, ob gerade eine Karte offen ist. Nichts davon läuft je Bild. */
+const nahAm = (n) => Math.abs(szeneY(n) - scrollY) < 0.05 * U;
+window.hausSteuer = {
+  n: N,
+  ort() { if (STATISCH || STILL) return 0; const y = scrollY; if (y < spurTop() - 4 || y > kurzY() + 1) return 0; const o = ortVon(y); return o.kreis > 0.04 ? 0 : Math.max(0, Math.min(N - 1, Math.round(o.lage))); },
+  zu(i) { const n = Math.max(0, Math.min(N - 1, i)); if (!STATISCH && !STILL && nahAm(n)) { fahrtAus(); return; } szeneZu(n); },
+  stand(i) { const n = Math.max(0, Math.min(N - 1, i)); return fahrt ? 0 : STATISCH || STILL || reduce || nahAm(n) ? 1 : -1; },
+  karteOffen() { return !!(FOK.st && FOK.st.offen); },
+};
 /* Eine Szene finden: Nummer (1 bis N; größere Nummern aus alten Adressen führen zur letzten), Kennung oder eine frühere Kennung (szenen.json › alt). */
 const szeneNr = (w) => { let n = /^\d+$/.test(w) ? Math.min(N, +w) - 1 : SZ.findIndex((s) => s.id === w); if (n < 0) n = SZ.findIndex((s) => (s.alt || []).includes(w)); return n >= 0 && n < N ? n : -1; };
 const sceneDirty0 = () => { sceneDirty = true; };
@@ -3984,7 +3995,7 @@ function ueberspringen(e) {
 }
 skip.addEventListener('click', ueberspringen);
 addEventListener('keydown', (e) => {
-  if (e.key !== 'Escape' || document.querySelector('dialog[open]') || e.target.closest?.('input, textarea, select')) return; // ein offener Dialog schließt zuerst
+  if (e.key !== 'Escape' || e.nexoAus || document.querySelector('dialog[open]') || e.target.closest?.('input, textarea, select')) return; // ein offener Dialog schließt zuerst; e.nexoAus: Escape hat gerade die Fahrt der Figur beendet (sie bleibt, wo sie ist)
   if (FOK.st && FOK.st.offen) { e.preventDefault(); karteZu(); return; } // eine offene Karte schließt zuerst: zurück in den Raum
   if (inFahrt && !STATISCH && !STILL) ueberspringen(e);
 });
@@ -4010,7 +4021,7 @@ addEventListener('keydown', (e) => {
   if (STATISCH || STILL || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key, vor = k === 'ArrowDown' || k === 'PageDown' || (k === ' ' && !e.shiftKey), zurueck = k === 'ArrowUp' || k === 'PageUp' || (k === ' ' && e.shiftKey);
   if (!vor && !zurueck && k !== 'Home' && k !== 'End') return;
-  if (gesperrt() || e.target.closest?.('input, textarea, select, [contenteditable]') || (k === ' ' && e.target.closest?.('button, a, summary'))) return;
+  if (gesperrt() || e.target.closest?.('input, textarea, select, [contenteditable], .nexo-blase') || (k === ' ' && e.target.closest?.('button, a, summary'))) return; // in der Blase der Figur gehören die Tasten ihr
   const y = scrollY, oben = spurTop(), ende = kurzY();
   if (k === 'End') { e.preventDefault(); fahrtAus(); cssRasten(false); regung(true); setze(root.scrollHeight); return; } // ans Ende der Seite, nicht nur ans Ende der Fahrt
   if (y > ende + 1 || (y >= ende - 1 && !zurueck) || y < oben - 1) return; // außerhalb der Fahrt: ganz normal
@@ -4163,11 +4174,13 @@ const withTimeout = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(r,
     let sagtI = -1, sagtT = 0, blaseW = 0, blaseH = 0, blaseO = '0', blaseTr = '';
     const blase = (now, o, i, karte, W, H, a, b, f) => {
       if (!blaseEl) return;
+      const still = root.dataset.nexoBlase === '1' || root.dataset.nexoFuehrt === '1'; // spricht die Figur der Seiten (Begrüßung, Tafel, geführte Fahrt), schweigt diese Blase: nur eine Stimme
       const sagt = SZ[i].sagt, steht = !karte && o.t === 0 && !!sagt && da && fw < 0.12 && pa > 0.5;
       if (o.t > 0.12 || (karte && o.t > 0)) sagtI = -1;
-      if (steht && sagtI !== i) { sagtI = i; sagtT = now + BLASE.NACH; blaseEl.textContent = sagt; blaseW = blaseH = 0; }
+      if (steht && sagtI !== i) { sagtI = i; sagtT = still ? -1e9 : now + BLASE.NACH; blaseEl.textContent = sagt; blaseW = blaseH = 0; } // still: dieser Halt gilt als gesagt
       let op = 0; const alter = now - sagtT;
       if (sagtI === i && !karte && o.t === 0 && alter > 0 && alter < BLASE.DAUER) op = Math.min(1, alter / BLASE.EIN) * (1 - clamp01((alter - (BLASE.DAUER - BLASE.AUS)) / BLASE.AUS));
+      if (still) op = 0;
       if (op > 0 && !blaseW) { blaseW = blaseEl.offsetWidth; blaseH = blaseEl.offsetHeight; }
       let tr = blaseTr;
       if (op > 0 && blaseW) {

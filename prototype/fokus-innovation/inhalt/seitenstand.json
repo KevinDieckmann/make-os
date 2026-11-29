@@ -24,12 +24,12 @@
     "datum": "2026-11-21"
   },
   "bausteine/nachfassen-vorlagen/index.html": {
-    "hash": "fc24eecea86a7bfb",
-    "datum": "2026-11-21"
+    "hash": "c4ac5d74a1e507c8",
+    "datum": "2026-11-29"
   },
   "bausteine/paket-vertrieb/index.html": {
-    "hash": "3477706d024678a6",
-    "datum": "2026-11-28"
+    "hash": "6cac02387dcbc41b",
+    "datum": "2026-11-29"
   },
   "bausteine/salesprozess-crm/index.html": {
     "hash": "113f5978541ba4e5",
@@ -48,7 +48,7 @@
     "datum": "2026-11-21"
   },
   "begriffe/index.html": {
-    "hash": "ba18117c649d6184",
+    "hash": "cabd96e10a093b33",
     "datum": "2026-11-29"
   },
   "datenschutz/index.html": {
@@ -96,7 +96,7 @@
     "datum": "2026-11-29"
   },
   "innovation/umsetzungsprojekte/index.html": {
-    "hash": "76e1fc91ee91db04",
+    "hash": "08e4f00a964e89e3",
     "datum": "2026-11-29"
   },
   "innovations-check/index.html": {
@@ -112,12 +112,12 @@
     "datum": "2026-11-28"
   },
   "kostenlos/vorlagen/kernsatz-in-fuenf-schritten/index.html": {
-    "hash": "16415f3d1c0d90e8",
-    "datum": "2026-11-28"
+    "hash": "880a5bdf9754034c",
+    "datum": "2026-11-29"
   },
   "kostenlos/vorlagen/ki-anwendungsfall-bewerten/index.html": {
-    "hash": "4d9364aed3e30f43",
-    "datum": "2026-11-21"
+    "hash": "1528b06cccf5d9ae",
+    "datum": "2026-11-29"
   },
   "kostenlos/vorlagen/ki-pilot-30-tage/index.html": {
     "hash": "efec94c911e85af2",
@@ -132,8 +132,8 @@
     "datum": "2026-11-21"
   },
   "kostenlos/vorlagen/vertriebskennzahlen-je-phase/index.html": {
-    "hash": "bdf5b4712d2b9200",
-    "datum": "2026-11-28"
+    "hash": "eb963b476126a9fd",
+    "datum": "2026-11-29"
   },
   "kostenlos/vorlagen/vertriebsteam-aufbauen/index.html": {
     "hash": "97d1e18ba5905324",
@@ -144,7 +144,7 @@
     "datum": "2026-11-28"
   },
   "preise/index.html": {
-    "hash": "eb9f698575218a5c",
+    "hash": "be83bf272e28a421",
     "datum": "2026-11-29"
   },
   "ueber-uns/index.html": {
@@ -172,15 +172,15 @@
     "datum": "2026-11-29"
   },
   "wissen/ki-anwendungsfaelle-finden/index.html": {
-    "hash": "628f315e0f91fb55",
-    "datum": "2026-11-19"
+    "hash": "1663c11196c5c4b7",
+    "datum": "2026-11-29"
   },
   "wissen/ki-im-mittelstand-einfuehren/index.html": {
     "hash": "02b09e834f079a51",
     "datum": "2026-11-21"
   },
   "wissen/kundenstimmen-die-ueberzeugen/index.html": {
-    "hash": "fc1363c5fcd3a8fb",
+    "hash": "2da184a7942375cb",
     "datum": "2026-11-29"
   },
   "wissen/positionierung-in-fuenf-saetzen/index.html": {
@@ -188,7 +188,7 @@
     "datum": "2026-11-29"
   },
   "wissen/vertrieb-aufbauen/index.html": {
-    "hash": "460eaf0f27de033b",
+    "hash": "186bbdc1e84033dd",
     "datum": "2026-11-29"
   },
   "wissen/vertriebskennzahlen-je-phase/index.html": {
@@ -200,7 +200,7 @@
     "datum": "2026-11-29"
   },
   "wissen/website-ohne-anfragen/index.html": {
-    "hash": "e15454608f0b8936",
+    "hash": "72ee8d258f45b74f",
     "datum": "2026-11-29"
   }
 }

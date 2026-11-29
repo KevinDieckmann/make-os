@@ -326,9 +326,10 @@ html[data-nexo-blase] .begleiter-blase{visibility:hidden}
         if (frage.mehr) { const a = el('a', 'nexo-mehr', frage.mehr.text); a.href = adresse(frage.mehr.href); a.addEventListener('click', () => schliessen()); tafel.append(a); }
         sprichtBis = performance.now() + 1800; wegeUndRuhe(); return; }
       tafel.append(el('p', 'nexo-titel', I.titel));
-      const karten = el('div', 'nexo-karten'), tx = TX(), halte = fuehrungHalte(); // ohne Führung für diese Seite fehlt die Karte; ohne Wegweiser auch
+      const karten = el('div', 'nexo-karten'), tx = TX(), halte = fuehrungHalte(), haus = hausMoeglich() && tx.haus; // ohne Führung für diese Seite fehlt die Karte; ohne Wegweiser auch; auf der Startseite steht an ihrer Stelle „Durchs Haus fahren“
       if (halte && tx.fuehrung) karten.append(karte(tx.fuehrung, () => { schliessen(); fuehrungStart('tafel'); }, true));
-      if (I.wegweiser && tx.wegweiser) { const t = Z.get('t'); karten.append(karte(wegweiserText(), () => { if (t && I.wegweiser.ergebnisse[t]) wegweiserErgebnis(t, null, () => wegweiserFrage(1, [])); else wegweiserFrage(1, []); erstesFokus(); }, !halte)); }
+      if (haus) karten.append(karte(tx.haus, () => { schliessen(); hausStart('tafel'); }, true));
+      if (I.wegweiser && tx.wegweiser) { const t = Z.get('t'); karten.append(karte(wegweiserText(), () => { if (t && I.wegweiser.ergebnisse[t]) wegweiserErgebnis(t, null, () => wegweiserFrage(1, [])); else wegweiserFrage(1, []); erstesFokus(); }, !halte && !haus)); }
       if (karten.children.length) tafel.append(karten);
       if (tx.frage) tafel.append(formular());
       if (I.fragen.length) { tafel.append(el('p', 'nexo-abschnitt', tx.fragenTitel || ''));
@@ -340,7 +341,7 @@ html[data-nexo-blase] .begleiter-blase{visibility:hidden}
     const oeffnen = () => { if (!I || offen) return; offen = true; root.dataset.nexoBlase = '1'; tafelBauen(null); hebR = heben(W - RAND() - S); if (schmal.matches) tafel.style.removeProperty('bottom'); else tafel.style.bottom = `${Math.round(UNTEN() + hebR + S + 6)}px`; tafel.classList.add('offen'); knopf.setAttribute('aria-expanded', 'true'); blaseWeg(); if (!NEXO.reduced) fliege('eckeR', 500); erstesFokus(); };
     function schliessen(fokus) { if (!offen) return; offen = false; if (!mitBlase) delete root.dataset.nexoBlase; tafel.classList.remove('offen'); knopf.setAttribute('aria-expanded', 'false'); fang = 0; plan = performance.now() + 6000; if (fokus && !imHaus()) knopf.focus({ preventScroll: true }); }
     knopf.addEventListener('click', () => (offen ? schliessen(true) : oeffnen()));
-    addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; if (mitBlase) blaseWeg('esc'); else if (offen) schliessen(true); });
+    addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; if (e.nexoKarte) return; if (mitBlase) blaseWeg('esc'); else if (offen) schliessen(true); }); // Haus-Fahrt: eine offene Karte schließt zuerst (haus.js), die Fahrt der Figur erst beim nächsten Escape
     addEventListener('pointerdown', (e) => { if (offen && !tafel.contains(e.target) && !figur.contains(e.target)) schliessen(); if (mitBlase && mitBlase.aussen && !blase.contains(e.target) && !figur.contains(e.target)) blaseWeg('aussen'); }, { passive: true });
     fetch(adresse('nexo-inhalt.json'), { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && j.titel && Array.isArray(j.fragen)) { I = j; if (Array.isArray(j.marken)) for (const h of j.marken) if (typeof h === 'string' && /^[a-z0-9.-]+$/.test(h)) MARKEN.push(h.replace(/^www\./, '')); knopf.setAttribute('aria-label', j.knopf || j.titel); knopf.hidden = false; impulseBeobachten(); } }).catch(() => { /* ohne Inhalt: nur die Figur */ });
 
@@ -375,7 +376,7 @@ html[data-nexo-blase] .begleiter-blase{visibility:hidden}
           blase.append(reihe); }
         if (o.leiste) blase.append(o.leiste); // eigene Bedienleiste (Führung): ihre Knöpfe schließen die Blase nicht von selbst
         blase.setAttribute('role', 'group'); blase.setAttribute('aria-label', o.name || (I && I.titel) || ''); blase.removeAttribute('aria-hidden');
-        mitBlase = { zu: o.zu, aussen: o.aussen !== false, fest: !!o.fest, scroll: scrollY, t0: performance.now() }; hinwegAm = 0; hinweg = hinwegIst = 0; root.dataset.nexoBlase = '1'; blaseBis = 0; takteAn(); // die Sprechblase des Hauses (Fahrt) schweigt solange; fest: bleibt, bis man sie schließt (Führung)
+        mitBlase = { zu: o.zu, aussen: o.aussen !== false, fest: !!o.fest, frei: !!o.frei, pos: null, scroll: scrollY, t0: performance.now() }; hinwegAm = 0; hinweg = hinwegIst = 0; root.dataset.nexoBlase = '1'; blaseBis = 0; takteAn(); // die Sprechblase des Hauses (Fahrt) schweigt solange; fest: bleibt, bis man sie schließt (Führung)
       } else { blase.removeAttribute('role'); blase.removeAttribute('aria-label'); blase.setAttribute('aria-hidden', 'true'); }
       ansagen(o.text); return true;
     };
@@ -394,7 +395,26 @@ html[data-nexo-blase] .begleiter-blase{visibility:hidden}
       const kosten = (v) => { let f = v * 0.3; for (const [q, g] of R) { const w = Math.min(bx + bw, q.right) - Math.max(bx, q.left), h = Math.min(by - v + bh, q.bottom) - Math.max(by - v, q.top); if (g > 1 ? w > -4 && h > -4 : w > 0 && h > 0 && (w * h) / (q.width * q.height) >= 0.25) f += g; } return f; }; // ein Hauptknopf zählt hundertfach (schon bei einer Berührung mit 4 px Rand), ein gewöhnlicher Verweis einfach (ab einem Viertel verdeckt), jeder Pixel Versatz 0,3
       let beste = 0, bestK = kosten(0); for (let v = 12; by - v >= 96; v += 12) { const k = kosten(v); if (k < bestK) { bestK = k; beste = v; } }
       return beste; };
+    /* Haus-Fahrt (N3): Im Bild des Hauses suchen sich die Blasen der Fahrt ihren Platz selbst (mitBlase.frei): über, unter oder neben der Figur, dort, wo sie am wenigsten verdeckt: Schilder und Bedienelemente der Szene, den Text der Szene
+       (Überschrift, Satz) und die Kopfzeile. Gerechnet wird höchstens alle 250 ms; dazwischen folgt die Blase der Figur starr (Versatz zur Figur). Ein Wechsel des Platzes braucht einen klaren Vorteil, damit sie nicht springt. */
+    const hausHindernisse = () => { const R = [], add = (q, g) => { if (q.width > 2 && q.height > 2 && q.bottom > 0 && q.top < H && q.right > 0 && q.left < W) R.push([q.left, q.top, q.right, q.bottom, g]); }; // g = wie ungern sie verdeckt wird: Überschrift 120 · Knopf oder Verweis 60 (kleine Punkte der Etagenleiste 15) · Satz 30 · Schild im Raum 35
+      for (const x of document.querySelectorAll(`${BEDIENBAR}, .schild.da`)) { if (figur.contains(x) || blase.contains(x) || tafel.contains(x) || (!x.classList.contains('schild') && x.closest('[aria-hidden="true"], [inert]')) || !sichtbar(x)) continue; const q = x.getBoundingClientRect(); add(q, x.classList.contains('schild') ? 35 : q.width < 50 ? 15 : 60); }
+      for (const x of document.querySelectorAll('.sz.an h1, .sz.an h2, .sz.an p')) { if (!x.getClientRects().length || !sichtbar(x)) continue; const r = document.createRange(); r.selectNodeContents(x); for (const q of r.getClientRects()) add(q, /^H[1-6]$/.test(x.tagName) ? 120 : 30); }
+      return R; };
+    const hausPlatz = (x, y, s, bw, bh) => {
+      const kopf = document.querySelector('.kopf'), oben = (kopf ? Math.max(0, kopf.getBoundingClientRect().bottom) : 0) + 6, R = hausHindernisse(), f = [x - s * 0.32, y - s * 0.32, x + s * 0.32, y + s * 0.32];
+      const hx = [[x < W / 2 ? x - s / 2 : x + s / 2 - bw, 0], [x - s / 2, 1], [x + s / 2 - bw, 1], [x - bw / 2, 1]], seite = [[x - s / 2 - 10 - bw, 2], [x + s / 2 + 10, 2]], C = [];
+      for (const [bx, p] of hx) { C.push([bx, y - s * 0.36 - bh - 6, p, true]); C.push([bx, y + s * 0.5 + 10, p + 4, false]); }
+      for (const [bx, p] of seite) for (const [by, q] of [[y - bh / 2, 0], [y - s / 2, 1], [y + s / 2 - bh, 1]]) C.push([bx, by, p + q, false]);
+      const bew = C.map(([bx0, by0, p, ob], k) => { const bx = cl(bx0, 8, W - bw - 8), by = cl(by0, oben, H - bh - 8); let n = 0; for (const [l, t, r, u, g] of R) if (bx < r && bx + bw > l && by < u && by + bh > t) n += g;
+        if (bx < f[2] && bx + bw > f[0] && by < f[3] && by + bh > f[1]) n += 300; // nie über die Figur selbst: sie ist es, die spricht
+        return { k, dx: bx - x, dy: by - y, oben: ob && Math.abs(by - by0) < 2, kost: n + p * 2 + (Math.abs(bx - bx0) + Math.abs(by - by0)) * 0.05 }; }).sort((a, b) => a.kost - b.kost);
+      const alt = mitBlase && mitBlase.pos && bew.find((c) => c.k === mitBlase.pos.k);
+      return alt && alt.kost <= bew[0].kost + 12 ? alt : bew[0]; };
     const blaseSetzen = (x, y, s = S) => { const bw = blase.offsetWidth, bh = blase.offsetHeight;
+      if (mitBlase && mitBlase.frei) { const jetzt = performance.now();
+        if (!mitBlase.pos || jetzt - hinwegAm > 250) { mitBlase.pos = hausPlatz(x, y, s, bw, bh); hinwegAm = jetzt; }
+        const p = mitBlase.pos, bx = cl(x + p.dx, 8, W - bw - 8), by = Math.max(8, y + p.dy); blase.classList.toggle('lose', !p.oben); bs.transform = `translate3d(${bx.toFixed(0)}px,${by.toFixed(0)}px,0)`; bs.setProperty('--nexo-pf', `${cl(x - bx, 24, bw - 24).toFixed(0)}px`); return; }
       if (mitBlase) {
         const bx = cl(x < W / 2 ? x - s / 2 : x + s / 2 - bw, 8, W - bw - 8), by0 = Math.max(8, y - s * 0.36 - bh - 6), jetzt = performance.now();
         if (jetzt - hinwegAm > 250) { const neu = versatz(bx, by0, bw, bh); if (!hinwegAm) hinwegIst = neu; hinweg = neu; hinwegAm = jetzt; }
@@ -448,15 +468,24 @@ html[data-nexo-blase] .begleiter-blase{visibility:hidden}
     const lichtAn = (k) => { lichtWeg(); const r = document.createRange(); r.selectNodeContents(k); const q = r.getBoundingClientRect(); if (!q.width || !q.height) return;
       const d = el('div', 'nexo-licht'), st = d.style, rand = 10; st.left = `${Math.round(q.left + scrollX - rand)}px`; st.top = `${Math.round(q.top + scrollY - rand)}px`; st.width = `${Math.round(q.width + 2 * rand)}px`; st.height = `${Math.round(q.height + 2 * rand)}px`;
       d.setAttribute('aria-hidden', 'true'); document.body.append(d); tour.licht = d; requestAnimationFrame(() => d.classList.add('an')); tour.lichtT = setTimeout(() => { d.classList.remove('an'); tour.lichtT = setTimeout(lichtWeg, 700); }, 2400); };
-    const anhalten = () => { if (!tour.an || tour.pause) return; tour.pause = true; clearTimeout(tour.faehrtT); lichtWeg(); const F = I.fuehrung;
-      blaseMit({ text: F.pause, name: F.gruppe, fest: true, aussen: false, knoepfe: [{ text: F.weiterFuehren, haupt: true, tun: () => haltGehen(tour.i) }, { text: F.ende, tun: () => fuehrungAus() }], zu: tourZu }); tour.fokus = 'button'; tour.fokusBis = performance.now() + 4000;
+    /* Die Bedienleiste der Führung und der Haus-Fahrt: Zurück · „2 von 5“ · Weiter, darunter Beenden. gehen(k) führt zum Halt k (auch hinter den letzten: dann der Schluss). */
+    const leisteBauen = (i, n, F, gehen) => {
+      const leiste = el('div', 'nexo-leiste'), zur = el('button', 'nexo-lz', F.zurueck), mitte = el('span', 'nexo-zaehler', F.zaehler.replace('{n}', i + 1).replace('{m}', n)), weiter = el('button', 'nexo-lw', F.weiter), ende = el('button', 'nexo-beenden', F.ende);
+      zur.type = weiter.type = ende.type = 'button'; zur.disabled = i === 0; mitte.setAttribute('role', 'status');
+      zur.addEventListener('click', () => { gehen(i - 1); tour.fokus = '.nexo-lw'; tour.fokusBis = performance.now() + 4000; }); weiter.addEventListener('click', () => { gehen(i + 1); tour.fokus = '.nexo-lw'; tour.fokusBis = performance.now() + 4000; }); ende.addEventListener('click', () => fuehrungAus());
+      leiste.append(zur, mitte, weiter); const wrap = el('div'); wrap.append(leiste, ende); return wrap;
+    };
+    const FX = () => (tour.haus ? { ...I.fuehrung, ...I.fuehrung.haus } : I.fuehrung); // die Texte der laufenden Führung: bei der Haus-Fahrt die eigenen über denen der Seiten
+    const anhalten = () => { if (!tour.an || tour.pause) return; tour.pause = true; tour.faehrt = false; clearTimeout(tour.faehrtT); lichtWeg(); const F = FX();
+      blaseMit({ text: F.pause, name: F.gruppe, fest: true, aussen: false, knoepfe: [{ text: F.weiterFuehren, haupt: true, tun: () => (tour.haus ? hausGehen(tour.i) : haltGehen(tour.i)) }, { text: F.ende, tun: () => fuehrungAus() }], frei: !!tour.haus, zu: tourZu }); tour.fokus = 'button'; tour.fokusBis = performance.now() + 4000;
       };
     const tourZu = (g) => { if (g !== 'ersetzt' && g !== 'knopf') fuehrungAus(); };
     const auf = (e) => !blase.contains(e.target) && !figur.contains(e.target) && !tafel.contains(e.target);
     const lauscher = [['wheel', (e) => { if (auf(e)) anhalten(); }], ['touchmove', (e) => { if (auf(e)) anhalten(); }], ['pointerdown', (e) => { if (auf(e)) anhalten(); }],
       ['keydown', (e) => { if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '].includes(e.key) && auf(e) && !/^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test((e.target && e.target.tagName) || '')) anhalten(); }],
+      ['click', (e) => { if (tour.haus && auf(e)) anhalten(); }], // Haus-Fahrt: ein Tipp in den Raum, ein Knopf oder eine Karte der Szene (auch mit der Tastatur geöffnet) übernimmt das Steuer
       ['scroll', () => { if (!tour.faehrt && Math.abs(scrollY - tour.y) > 80) anhalten(); }]];
-    function fuehrungAus() { if (!tour.an) return; tour.an = false; tour.letzter = ''; clearTimeout(tour.faehrtT); lichtWeg(); for (const [n, f] of lauscher) removeEventListener(n, f, true); if (mitBlase) blaseWeg('tour'); plan = performance.now() + 8000; }
+    function fuehrungAus() { if (!tour.an) return; tour.an = false; tour.letzter = ''; clearTimeout(tour.faehrtT); lichtWeg(); for (const [n, f] of lauscher) removeEventListener(n, f, true); if (mitBlase) blaseWeg('tour'); tour.haus = false; delete root.dataset.nexoFuehrt; plan = performance.now() + 8000; }
     function fuehrungStart(von) { const h = fuehrungHalte(); if (!h) return false; if (tour.an) fuehrungAus(); if (offen) schliessen(); blaseWeg('tour');
       Object.assign(tour, { halte: h, i: 0, an: true, pause: false, kopf: kopfUnten() }); merke('fuehrung'); for (const [n, f] of lauscher) addEventListener(n, f, { capture: true, passive: true }); haltGehen(0); return true; }
     function haltGehen(i) { const F = I.fuehrung, h = tour.halte[i]; if (!h) return fuehrungSchluss(); if (!document.contains(h.x)) { tour.halte = fuehrungHalte() || []; if (!tour.halte[i]) return fuehrungSchluss(); }
@@ -465,17 +494,36 @@ html[data-nexo-blase] .begleiter-blase{visibility:hidden}
       tour.y = ziel; tour.faehrt = true; clearTimeout(tour.faehrtT); scrollTo({ top: ziel, behavior: sanftFahrt ? 'smooth' : 'instant' });
       tour.faehrtT = setTimeout(() => { const n = Math.max(0, Math.round(docTop(k) - tour.kopf - 84)); if (tour.an && !tour.pause && Math.abs(n - scrollY) > 24 && Math.abs(n - scrollY) < 400) { tour.y = n; scrollTo({ top: n, behavior: 'instant' }); } tour.faehrt = false; tour.y = scrollY; tour.lichtT = setTimeout(() => { if (tour.an && !tour.pause && tour.i === i) lichtAn(k); }, 550); }, sanftFahrt ? 1350 : 260); // nach der Fahrt einmal nachmessen (nachgeladene Bilder schieben die Überschrift), dann der Rahmen
       if (!NEXO.reduced && da) { const r = k.getBoundingClientRect(); schauZu = { x: r.left + r.width / 2, y: Math.max(40, r.top + r.height / 2), bis: performance.now() + 1800 }; m.hopV = 2; } // die Figur schaut zur Überschrift und hüpft
-      const leiste = el('div', 'nexo-leiste'), zur = el('button', 'nexo-lz', F.zurueck), mitte = el('span', 'nexo-zaehler', F.zaehler.replace('{n}', i + 1).replace('{m}', tour.halte.length)), weiter = el('button', 'nexo-lw', F.weiter), ende = el('button', 'nexo-beenden', F.ende);
-      zur.type = weiter.type = ende.type = 'button'; zur.disabled = i === 0; mitte.setAttribute('role', 'status');
-      zur.addEventListener('click', () => { haltGehen(i - 1); tour.fokus = '.nexo-lw'; tour.fokusBis = performance.now() + 4000; }); weiter.addEventListener('click', () => { haltGehen(i + 1); tour.fokus = '.nexo-lw'; tour.fokusBis = performance.now() + 4000; }); ende.addEventListener('click', () => fuehrungAus());
-      leiste.append(zur, mitte, weiter);
-      const wrap = el('div'); wrap.append(leiste, ende); // die Leiste und darunter „Beenden“
+      const wrap = leisteBauen(i, tour.halte.length, F, haltGehen); // die Leiste und darunter „Beenden“
       blaseMit({ text: tour.halte[i].satz, name: F.gruppe, fest: true, aussen: false, leiste: wrap, zu: tourZu }); tour.fokus = '.nexo-lw'; tour.fokusBis = performance.now() + 4000;
     }
     function fuehrungSchluss() { const F = I.fuehrung; tour.an = false; clearTimeout(tour.faehrtT); lichtWeg(); for (const [n, f] of lauscher) removeEventListener(n, f, true);
       const w = (I.wege || []).slice(0, 2); blaseMit({ text: F.schluss, name: F.gruppe, knoepfe: [...w.map((x, j) => ({ text: x.text, haupt: j === 0, tun: () => wegGehen(x) })), { text: F.fertig }].slice(0, 3), zu: () => {} });
       plan = performance.now() + 9000; }
     API.fuehrung = (von) => fuehrungStart(von);
+
+    /* ── Die Fahrt durch das Haus von selbst (N3, Konzept E): Auf der Startseite fährt die Figur Besucher von Halt zu Halt (Empfang, drei Etagen, Dach) und sagt an jedem einen Satz (nexo-inhalt.json › fuehrung › haus › saetze, ein Satz je Szene
+       in der Reihenfolge der Fahrt). Gefahren wird mit der vorhandenen Bewegung des Hauses (window.hausSteuer, gesetzt von haus/haus.js: zu(i) = dieselbe Fahrt wie die Pfeiltasten, stand(i), ort(), karteOffen(), n); es gibt keine zweite Kamera.
+       Am Halt bleibt sie stehen: Zurück · „2 von 5“ · Weiter · Beenden (derselbe Baustein wie die Führung), sie fährt nie von selbst weiter. Scrollen, Tippen in den Raum, eine Karte oder eine Taste der Haus-Bedienung übernimmt das Steuer
+       (die Lauscher der Führung): „Weiter fahren“ setzt fort. Beenden und Escape beenden (die Fahrt bleibt, wo sie ist; Escape markiert das Ereignis, damit haus.js nicht zusätzlich „Fahrt überspringen“ auslöst). Solange sie läuft, schweigt die
+       eigene Sprechblase der Fahrt (html[data-nexo-fuehrt]). „Weniger Bewegung“: Sprung von Halt zu Halt. ── */
+    const HS = () => (hausSeite && window.hausSteuer) || null;
+    const hausMoeglich = () => { const h = I && I.fuehrung && I.fuehrung.haus, s = HS(); return !!(h && s && Array.isArray(h.saetze) && h.saetze.length === s.n && h.saetze.every((x) => typeof x === 'string' && x)); };
+    function hausStart(von, ab) { if (!hausMoeglich()) return false; if (tour.an) fuehrungAus(); if (offen) schliessen(); blaseWeg('tour');
+      const i = ab != null ? ab : HS().ort(); Object.assign(tour, { halte: I.fuehrung.haus.saetze, i, an: true, pause: false, haus: true, faehrt: false, y: scrollY }); root.dataset.nexoFuehrt = '1';
+      merke('hausfahrt'); for (const [n, f] of lauscher) addEventListener(n, f, { capture: true, passive: true }); hausGehen(i); return true; }
+    function hausGehen(i) { if (!tour.an || !tour.haus) return; if (i >= tour.halte.length) return hausSchluss(); i = Math.max(0, i);
+      tour.i = i; tour.pause = false; tour.faehrt = true; blaseWeg('ersetzt'); // unterwegs schweigt die Blase, am Halt sagt sie den Satz
+      const s = HS(); if (!s) return fuehrungAus(); s.zu(i); hausWarten(i); }
+    function hausWarten(i) { const s = HS(); if (!s || !tour.an || !tour.haus || tour.i !== i || tour.pause || !tour.faehrt) return; const z = s.stand(i); // 0 = es fährt noch · 1 = angekommen · -1 = die Fahrt ist woanders zu Ende (jemand hat sie übernommen)
+      if (z === 0) { requestAnimationFrame(() => hausWarten(i)); return; } if (z === 1) hausAnkunft(i); else anhalten(); }
+    function hausAnkunft(i) { const F = FX(); tour.faehrt = false; tour.y = scrollY; merke('haushalt');
+      blaseMit({ text: tour.halte[i], name: F.gruppe, fest: true, aussen: false, frei: true, leiste: leisteBauen(i, tour.halte.length, F, hausGehen), zu: tourZu }); tour.fokus = '.nexo-lw'; tour.fokusBis = performance.now() + 4000; }
+    function hausSchluss() { const F = FX(); tour.an = false; tour.haus = false; tour.faehrt = false; delete root.dataset.nexoFuehrt; for (const [n, f] of lauscher) removeEventListener(n, f, true);
+      const w = (I.wege || []).slice(0, 2); blaseMit({ text: F.schluss, name: F.gruppe, frei: true, knoepfe: [...w.map((x, j) => ({ text: x.text, haupt: j === 0, tun: () => wegGehen(x) })), { text: F.nochmal, tun: () => hausStart('neu', 0) }].slice(0, 3), zu: () => {} });
+      plan = performance.now() + 9000; }
+    addEventListener('keydown', (e) => { if (e.key !== 'Escape' || !tour.an || !tour.haus || document.querySelector('dialog[open]')) return; const s = HS(); if (s && s.karteOffen()) { e.nexoKarte = true; return; } e.nexoAus = true; fuehrungAus(); }, true); // vor haus.js: Escape beendet die Fahrt der Figur, nicht die Fahrt des Hauses
+    API.hausFahrt = (von) => hausStart(von);
 
     /* ── Die Begrüßung: einmal je Besuch, wenn die Figur zu sehen ist (frühestens nach 2,5 s), nie beim Tippen oder bei offenem Menü/Fenster. Text und Knöpfe: nexo-inhalt.json › begruessung. ── */
     const G_NICHT = () => ((I && I.begruessung && I.begruessung.nicht) || []).some((x) => location.pathname.split('/').includes(x)); // Seiten ohne Begrüßung (Rechtstexte)
