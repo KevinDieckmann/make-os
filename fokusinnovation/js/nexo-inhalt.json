@@ -155,6 +155,10 @@
    "titel": "Führung starten",
    "text": "Ich zeige dir die Seite, Schritt für Schritt."
   },
+  "haus": {
+   "titel": "Durchs Haus fahren",
+   "text": "Ich fahre dich Etage für Etage durch das Haus."
+  },
   "wegweiser": {
    "titel": "Was passt zu dir?",
    "text": "Drei kurze Fragen, dann der passende Weg."
@@ -180,6 +184,20 @@
  },
  "fuehrung": {
   "gruppe": "Führung durch diese Seite",
+  "haus": {
+   "gruppe": "Fahrt durch das Haus",
+   "pause": "Die Fahrt ist angehalten.",
+   "weiterFuehren": "Weiter fahren",
+   "schluss": "Das war das Haus. Wie geht es weiter?",
+   "nochmal": "Noch einmal von vorn",
+   "saetze": [
+    "Du hast etwas Neues gebaut, und wir bauen mit dir den Weg, auf dem es die Richtigen sehen und kaufen.",
+    "Hier wirst du sichtbar: Aus jedem Dreh, Projekt und Event wird Inhalt, der zeigt, was du kannst.",
+    "Hier wird aus Interesse ein Kunde: ein fester Ablauf vom ersten Kontakt bis zum Abschluss, der nicht mehr an dir hängt.",
+    "Hier nehmen dir Agenten Arbeit ab: Wir finden mit dir die Stelle, an der du am meisten Zeit verlierst.",
+    "Und oben triffst du Menschen, die Neues umsetzen: jeden Monat beim Fokus Abend."
+   ]
+  },
   "zaehler": "{n} von {m}",
   "weiter": "Weiter",
   "zurueck": "Zurück",

@@ -33,6 +33,28 @@ export const NEU_ART_NAME: Record<NeuArt, string> = { neu: 'Neu', besser: 'Besse
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
   {
+    id: 'u-2026-11-29-4',
+    datum: '2026-11-29',
+    titel: 'Website-Vorschau: die Figur begrüßt und führt',
+    kurz: 'Die Figur auf den Websites begrüßt Besucher jetzt einmal, führt auf Wunsch durch die Seite und zeigt in drei Fragen den passenden Weg. Alles bleibt hinter dem Kennwort.',
+    abschnitte: [
+      { art: 'neu', punkte: [
+        { text: 'Begrüßung: Die Figur meldet sich einmal je Besuch mit einer Sprechblase und zwei Knöpfen, auf allen drei Websites.', bereich: 'business' },
+        { text: 'Führung: Auf Wunsch geht die Figur Abschnitt für Abschnitt durch die Seite und erklärt in ein bis zwei Sätzen. Im Haus der Startseite fährt sie von Etage zu Etage.', bereich: 'business' },
+        { text: 'Wegweiser: Drei kurze Fragen, dann eine Empfehlung mit Sprung an die passende Stelle.', bereich: 'business' },
+        { text: 'Fragen tippen: In der Tafel der Figur lässt sich eine Frage eingeben. Die Antwort kommt aus den vorhandenen Fragen und Antworten der Website.', bereich: 'business' },
+      ] },
+      { art: 'besser', punkte: [
+        { text: 'Die Seite zu den Agenten zeigt den Ablauf jetzt in acht Schritten, mit dem Grundsatz: erst beweisen, dann bauen.', bereich: 'business' },
+        { text: 'Sechs Beispielseiten laufen flüssiger: Zeichnungen rechnen sparsamer und halten an, wenn sie nicht im Bild sind.', bereich: 'business' },
+        { text: 'Titel und Beschreibungen für Suchmaschinen sind auf allen drei Websites auf die übliche Länge gebracht.', bereich: 'business' },
+      ] },
+      { art: 'behoben', punkte: [
+        { text: 'Ist die Anmeldung zum Newsletter ausgeschaltet, bleibt man auf der Startseite und liest einen Hinweis, statt auf einer leeren Seite zu landen.', bereich: 'business' },
+      ] },
+    ],
+  },
+  {
     id: 'u-2026-11-29-3',
     datum: '2026-11-29',
     titel: 'Die Vorstellungsseite der privaten App ist überarbeitet',
@@ -59,9 +81,6 @@ export const NEUIGKEITEN: readonly Neuigkeit[] = [
       { art: 'besser', punkte: [
         { text: 'Im Haus der Startseite führen die Knöpfe der Räume für Sichtbarkeit und Vertrieb jetzt direkt in den passenden Abschnitt der jeweiligen Seite, zum Beispiel vom Thema Reels zu den Reels.', bereich: 'business' },
         { text: 'Menü und Fußzeile der Hauptseite führen direkt zu den Seiten für Sichtbarkeit und Vertrieb. 18 ältere Übersichten und Produktseiten sind entfallen; ihre alten Adressen leiten an die passende neue Stelle weiter.', bereich: 'business' },
-      ] },
-      { art: 'behoben', punkte: [
-        { text: 'Website-Vorschau: Ist die Anmeldung zum Newsletter ausgeschaltet, bleibt man auf der Startseite und liest einen Hinweis, statt auf einer leeren Seite zu landen.', bereich: 'business' },
       ] },
     ],
   },

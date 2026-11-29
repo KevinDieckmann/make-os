@@ -384,9 +384,10 @@ html[data-nexo-blase] .begleiter-blase{visibility:hidden}
         if (frage.mehr) { const a = el('a', 'nexo-mehr', frage.mehr.text); a.href = adresse(frage.mehr.href); a.addEventListener('click', () => schliessen()); tafel.append(a); }
         sprichtBis = performance.now() + 1800; wegeUndRuhe(); return; }
       tafel.append(el('p', 'nexo-titel', I.titel));
-      const karten = el('div', 'nexo-karten'), tx = TX(), halte = fuehrungHalte();
+      const karten = el('div', 'nexo-karten'), tx = TX(), halte = fuehrungHalte(), haus = hausMoeglich() && tx.haus;
       if (halte && tx.fuehrung) karten.append(karte(tx.fuehrung, () => { schliessen(); fuehrungStart('tafel'); }, true));
-      if (I.wegweiser && tx.wegweiser) { const t = Z.get('t'); karten.append(karte(wegweiserText(), () => { if (t && I.wegweiser.ergebnisse[t]) wegweiserErgebnis(t, null, () => wegweiserFrage(1, [])); else wegweiserFrage(1, []); erstesFokus(); }, !halte)); }
+      if (haus) karten.append(karte(tx.haus, () => { schliessen(); hausStart('tafel'); }, true));
+      if (I.wegweiser && tx.wegweiser) { const t = Z.get('t'); karten.append(karte(wegweiserText(), () => { if (t && I.wegweiser.ergebnisse[t]) wegweiserErgebnis(t, null, () => wegweiserFrage(1, [])); else wegweiserFrage(1, []); erstesFokus(); }, !halte && !haus)); }
       if (karten.children.length) tafel.append(karten);
       if (tx.frage) tafel.append(formular());
       if (I.fragen.length) { tafel.append(el('p', 'nexo-abschnitt', tx.fragenTitel || ''));
@@ -398,7 +399,7 @@ html[data-nexo-blase] .begleiter-blase{visibility:hidden}
     const oeffnen = () => { if (!I || offen) return; offen = true; root.dataset.nexoBlase = '1'; tafelBauen(null); hebR = heben(W - RAND() - S); if (schmal.matches) tafel.style.removeProperty('bottom'); else tafel.style.bottom = `${Math.round(UNTEN() + hebR + S + 6)}px`; tafel.classList.add('offen'); knopf.setAttribute('aria-expanded', 'true'); blaseWeg(); if (!NEXO.reduced) fliege('eckeR', 500); erstesFokus(); };
     function schliessen(fokus) { if (!offen) return; offen = false; if (!mitBlase) delete root.dataset.nexoBlase; tafel.classList.remove('offen'); knopf.setAttribute('aria-expanded', 'false'); fang = 0; plan = performance.now() + 6000; if (fokus && !imHaus()) knopf.focus({ preventScroll: true }); }
     knopf.addEventListener('click', () => (offen ? schliessen(true) : oeffnen()));
-    addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; if (mitBlase) blaseWeg('esc'); else if (offen) schliessen(true); });
+    addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; if (e.nexoKarte) return; if (mitBlase) blaseWeg('esc'); else if (offen) schliessen(true); });
     addEventListener('pointerdown', (e) => { if (offen && !tafel.contains(e.target) && !figur.contains(e.target)) schliessen(); if (mitBlase && mitBlase.aussen && !blase.contains(e.target) && !figur.contains(e.target)) blaseWeg('aussen'); }, { passive: true });
     fetch(adresse('nexo-inhalt.json'), { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && j.titel && Array.isArray(j.fragen)) { I = j; if (Array.isArray(j.marken)) for (const h of j.marken) if (typeof h === 'string' && /^[a-z0-9.-]+$/.test(h)) MARKEN.push(h.replace(/^www\./, '')); knopf.setAttribute('aria-label', j.knopf || j.titel); knopf.hidden = false; impulseBeobachten(); } }).catch(() => {  });
     const imFormular = () => { const x = document.activeElement; return !!x && x !== knopf && !tafel.contains(x) && !blase.contains(x) && (x.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(x.tagName)); };
@@ -425,7 +426,7 @@ html[data-nexo-blase] .begleiter-blase{visibility:hidden}
           blase.append(reihe); }
         if (o.leiste) blase.append(o.leiste);
         blase.setAttribute('role', 'group'); blase.setAttribute('aria-label', o.name || (I && I.titel) || ''); blase.removeAttribute('aria-hidden');
-        mitBlase = { zu: o.zu, aussen: o.aussen !== false, fest: !!o.fest, scroll: scrollY, t0: performance.now() }; hinwegAm = 0; hinweg = hinwegIst = 0; root.dataset.nexoBlase = '1'; blaseBis = 0; takteAn();
+        mitBlase = { zu: o.zu, aussen: o.aussen !== false, fest: !!o.fest, frei: !!o.frei, pos: null, scroll: scrollY, t0: performance.now() }; hinwegAm = 0; hinweg = hinwegIst = 0; root.dataset.nexoBlase = '1'; blaseBis = 0; takteAn();
       } else { blase.removeAttribute('role'); blase.removeAttribute('aria-label'); blase.setAttribute('aria-hidden', 'true'); }
       ansagen(o.text); return true;
     };
@@ -443,7 +444,24 @@ html[data-nexo-blase] .begleiter-blase{visibility:hidden}
       const kosten = (v) => { let f = v * 0.3; for (const [q, g] of R) { const w = Math.min(bx + bw, q.right) - Math.max(bx, q.left), h = Math.min(by - v + bh, q.bottom) - Math.max(by - v, q.top); if (g > 1 ? w > -4 && h > -4 : w > 0 && h > 0 && (w * h) / (q.width * q.height) >= 0.25) f += g; } return f; };
       let beste = 0, bestK = kosten(0); for (let v = 12; by - v >= 96; v += 12) { const k = kosten(v); if (k < bestK) { bestK = k; beste = v; } }
       return beste; };
+    const hausHindernisse = () => { const R = [], add = (q, g) => { if (q.width > 2 && q.height > 2 && q.bottom > 0 && q.top < H && q.right > 0 && q.left < W) R.push([q.left, q.top, q.right, q.bottom, g]); };
+      for (const x of document.querySelectorAll(`${BEDIENBAR}, .schild.da`)) { if (figur.contains(x) || blase.contains(x) || tafel.contains(x) || (!x.classList.contains('schild') && x.closest('[aria-hidden="true"], [inert]')) || !sichtbar(x)) continue; const q = x.getBoundingClientRect(); add(q, x.classList.contains('schild') ? 35 : q.width < 50 ? 15 : 60); }
+      for (const x of document.querySelectorAll('.sz.an h1, .sz.an h2, .sz.an p')) { if (!x.getClientRects().length || !sichtbar(x)) continue; const r = document.createRange(); r.selectNodeContents(x); for (const q of r.getClientRects()) add(q, /^H[1-6]$/.test(x.tagName) ? 120 : 30); }
+      return R; };
+    const hausPlatz = (x, y, s, bw, bh) => {
+      const kopf = document.querySelector('.kopf'), oben = (kopf ? Math.max(0, kopf.getBoundingClientRect().bottom) : 0) + 6, R = hausHindernisse(), f = [x - s * 0.32, y - s * 0.32, x + s * 0.32, y + s * 0.32];
+      const hx = [[x < W / 2 ? x - s / 2 : x + s / 2 - bw, 0], [x - s / 2, 1], [x + s / 2 - bw, 1], [x - bw / 2, 1]], seite = [[x - s / 2 - 10 - bw, 2], [x + s / 2 + 10, 2]], C = [];
+      for (const [bx, p] of hx) { C.push([bx, y - s * 0.36 - bh - 6, p, true]); C.push([bx, y + s * 0.5 + 10, p + 4, false]); }
+      for (const [bx, p] of seite) for (const [by, q] of [[y - bh / 2, 0], [y - s / 2, 1], [y + s / 2 - bh, 1]]) C.push([bx, by, p + q, false]);
+      const bew = C.map(([bx0, by0, p, ob], k) => { const bx = cl(bx0, 8, W - bw - 8), by = cl(by0, oben, H - bh - 8); let n = 0; for (const [l, t, r, u, g] of R) if (bx < r && bx + bw > l && by < u && by + bh > t) n += g;
+        if (bx < f[2] && bx + bw > f[0] && by < f[3] && by + bh > f[1]) n += 300;
+        return { k, dx: bx - x, dy: by - y, oben: ob && Math.abs(by - by0) < 2, kost: n + p * 2 + (Math.abs(bx - bx0) + Math.abs(by - by0)) * 0.05 }; }).sort((a, b) => a.kost - b.kost);
+      const alt = mitBlase && mitBlase.pos && bew.find((c) => c.k === mitBlase.pos.k);
+      return alt && alt.kost <= bew[0].kost + 12 ? alt : bew[0]; };
     const blaseSetzen = (x, y, s = S) => { const bw = blase.offsetWidth, bh = blase.offsetHeight;
+      if (mitBlase && mitBlase.frei) { const jetzt = performance.now();
+        if (!mitBlase.pos || jetzt - hinwegAm > 250) { mitBlase.pos = hausPlatz(x, y, s, bw, bh); hinwegAm = jetzt; }
+        const p = mitBlase.pos, bx = cl(x + p.dx, 8, W - bw - 8), by = Math.max(8, y + p.dy); blase.classList.toggle('lose', !p.oben); bs.transform = `translate3d(${bx.toFixed(0)}px,${by.toFixed(0)}px,0)`; bs.setProperty('--nexo-pf', `${cl(x - bx, 24, bw - 24).toFixed(0)}px`); return; }
       if (mitBlase) {
         const bx = cl(x < W / 2 ? x - s / 2 : x + s / 2 - bw, 8, W - bw - 8), by0 = Math.max(8, y - s * 0.36 - bh - 6), jetzt = performance.now();
         if (jetzt - hinwegAm > 250) { const neu = versatz(bx, by0, bw, bh); if (!hinwegAm) hinwegIst = neu; hinweg = neu; hinwegAm = jetzt; }
@@ -488,15 +506,23 @@ html[data-nexo-blase] .begleiter-blase{visibility:hidden}
     const lichtAn = (k) => { lichtWeg(); const r = document.createRange(); r.selectNodeContents(k); const q = r.getBoundingClientRect(); if (!q.width || !q.height) return;
       const d = el('div', 'nexo-licht'), st = d.style, rand = 10; st.left = `${Math.round(q.left + scrollX - rand)}px`; st.top = `${Math.round(q.top + scrollY - rand)}px`; st.width = `${Math.round(q.width + 2 * rand)}px`; st.height = `${Math.round(q.height + 2 * rand)}px`;
       d.setAttribute('aria-hidden', 'true'); document.body.append(d); tour.licht = d; requestAnimationFrame(() => d.classList.add('an')); tour.lichtT = setTimeout(() => { d.classList.remove('an'); tour.lichtT = setTimeout(lichtWeg, 700); }, 2400); };
-    const anhalten = () => { if (!tour.an || tour.pause) return; tour.pause = true; clearTimeout(tour.faehrtT); lichtWeg(); const F = I.fuehrung;
-      blaseMit({ text: F.pause, name: F.gruppe, fest: true, aussen: false, knoepfe: [{ text: F.weiterFuehren, haupt: true, tun: () => haltGehen(tour.i) }, { text: F.ende, tun: () => fuehrungAus() }], zu: tourZu }); tour.fokus = 'button'; tour.fokusBis = performance.now() + 4000;
+    const leisteBauen = (i, n, F, gehen) => {
+      const leiste = el('div', 'nexo-leiste'), zur = el('button', 'nexo-lz', F.zurueck), mitte = el('span', 'nexo-zaehler', F.zaehler.replace('{n}', i + 1).replace('{m}', n)), weiter = el('button', 'nexo-lw', F.weiter), ende = el('button', 'nexo-beenden', F.ende);
+      zur.type = weiter.type = ende.type = 'button'; zur.disabled = i === 0; mitte.setAttribute('role', 'status');
+      zur.addEventListener('click', () => { gehen(i - 1); tour.fokus = '.nexo-lw'; tour.fokusBis = performance.now() + 4000; }); weiter.addEventListener('click', () => { gehen(i + 1); tour.fokus = '.nexo-lw'; tour.fokusBis = performance.now() + 4000; }); ende.addEventListener('click', () => fuehrungAus());
+      leiste.append(zur, mitte, weiter); const wrap = el('div'); wrap.append(leiste, ende); return wrap;
+    };
+    const FX = () => (tour.haus ? { ...I.fuehrung, ...I.fuehrung.haus } : I.fuehrung);
+    const anhalten = () => { if (!tour.an || tour.pause) return; tour.pause = true; tour.faehrt = false; clearTimeout(tour.faehrtT); lichtWeg(); const F = FX();
+      blaseMit({ text: F.pause, name: F.gruppe, fest: true, aussen: false, knoepfe: [{ text: F.weiterFuehren, haupt: true, tun: () => (tour.haus ? hausGehen(tour.i) : haltGehen(tour.i)) }, { text: F.ende, tun: () => fuehrungAus() }], frei: !!tour.haus, zu: tourZu }); tour.fokus = 'button'; tour.fokusBis = performance.now() + 4000;
       };
     const tourZu = (g) => { if (g !== 'ersetzt' && g !== 'knopf') fuehrungAus(); };
     const auf = (e) => !blase.contains(e.target) && !figur.contains(e.target) && !tafel.contains(e.target);
     const lauscher = [['wheel', (e) => { if (auf(e)) anhalten(); }], ['touchmove', (e) => { if (auf(e)) anhalten(); }], ['pointerdown', (e) => { if (auf(e)) anhalten(); }],
       ['keydown', (e) => { if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '].includes(e.key) && auf(e) && !/^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test((e.target && e.target.tagName) || '')) anhalten(); }],
+      ['click', (e) => { if (tour.haus && auf(e)) anhalten(); }],
       ['scroll', () => { if (!tour.faehrt && Math.abs(scrollY - tour.y) > 80) anhalten(); }]];
-    function fuehrungAus() { if (!tour.an) return; tour.an = false; tour.letzter = ''; clearTimeout(tour.faehrtT); lichtWeg(); for (const [n, f] of lauscher) removeEventListener(n, f, true); if (mitBlase) blaseWeg('tour'); plan = performance.now() + 8000; }
+    function fuehrungAus() { if (!tour.an) return; tour.an = false; tour.letzter = ''; clearTimeout(tour.faehrtT); lichtWeg(); for (const [n, f] of lauscher) removeEventListener(n, f, true); if (mitBlase) blaseWeg('tour'); tour.haus = false; delete root.dataset.nexoFuehrt; plan = performance.now() + 8000; }
     function fuehrungStart(von) { const h = fuehrungHalte(); if (!h) return false; if (tour.an) fuehrungAus(); if (offen) schliessen(); blaseWeg('tour');
       Object.assign(tour, { halte: h, i: 0, an: true, pause: false, kopf: kopfUnten() }); merke('fuehrung'); for (const [n, f] of lauscher) addEventListener(n, f, { capture: true, passive: true }); haltGehen(0); return true; }
     function haltGehen(i) { const F = I.fuehrung, h = tour.halte[i]; if (!h) return fuehrungSchluss(); if (!document.contains(h.x)) { tour.halte = fuehrungHalte() || []; if (!tour.halte[i]) return fuehrungSchluss(); }
@@ -505,17 +531,30 @@ html[data-nexo-blase] .begleiter-blase{visibility:hidden}
       tour.y = ziel; tour.faehrt = true; clearTimeout(tour.faehrtT); scrollTo({ top: ziel, behavior: sanftFahrt ? 'smooth' : 'instant' });
       tour.faehrtT = setTimeout(() => { const n = Math.max(0, Math.round(docTop(k) - tour.kopf - 84)); if (tour.an && !tour.pause && Math.abs(n - scrollY) > 24 && Math.abs(n - scrollY) < 400) { tour.y = n; scrollTo({ top: n, behavior: 'instant' }); } tour.faehrt = false; tour.y = scrollY; tour.lichtT = setTimeout(() => { if (tour.an && !tour.pause && tour.i === i) lichtAn(k); }, 550); }, sanftFahrt ? 1350 : 260);
       if (!NEXO.reduced && da) { const r = k.getBoundingClientRect(); schauZu = { x: r.left + r.width / 2, y: Math.max(40, r.top + r.height / 2), bis: performance.now() + 1800 }; m.hopV = 2; }
-      const leiste = el('div', 'nexo-leiste'), zur = el('button', 'nexo-lz', F.zurueck), mitte = el('span', 'nexo-zaehler', F.zaehler.replace('{n}', i + 1).replace('{m}', tour.halte.length)), weiter = el('button', 'nexo-lw', F.weiter), ende = el('button', 'nexo-beenden', F.ende);
-      zur.type = weiter.type = ende.type = 'button'; zur.disabled = i === 0; mitte.setAttribute('role', 'status');
-      zur.addEventListener('click', () => { haltGehen(i - 1); tour.fokus = '.nexo-lw'; tour.fokusBis = performance.now() + 4000; }); weiter.addEventListener('click', () => { haltGehen(i + 1); tour.fokus = '.nexo-lw'; tour.fokusBis = performance.now() + 4000; }); ende.addEventListener('click', () => fuehrungAus());
-      leiste.append(zur, mitte, weiter);
-      const wrap = el('div'); wrap.append(leiste, ende);
+      const wrap = leisteBauen(i, tour.halte.length, F, haltGehen);
       blaseMit({ text: tour.halte[i].satz, name: F.gruppe, fest: true, aussen: false, leiste: wrap, zu: tourZu }); tour.fokus = '.nexo-lw'; tour.fokusBis = performance.now() + 4000;
     }
     function fuehrungSchluss() { const F = I.fuehrung; tour.an = false; clearTimeout(tour.faehrtT); lichtWeg(); for (const [n, f] of lauscher) removeEventListener(n, f, true);
       const w = (I.wege || []).slice(0, 2); blaseMit({ text: F.schluss, name: F.gruppe, knoepfe: [...w.map((x, j) => ({ text: x.text, haupt: j === 0, tun: () => wegGehen(x) })), { text: F.fertig }].slice(0, 3), zu: () => {} });
       plan = performance.now() + 9000; }
     API.fuehrung = (von) => fuehrungStart(von);
+    const HS = () => (hausSeite && window.hausSteuer) || null;
+    const hausMoeglich = () => { const h = I && I.fuehrung && I.fuehrung.haus, s = HS(); return !!(h && s && Array.isArray(h.saetze) && h.saetze.length === s.n && h.saetze.every((x) => typeof x === 'string' && x)); };
+    function hausStart(von, ab) { if (!hausMoeglich()) return false; if (tour.an) fuehrungAus(); if (offen) schliessen(); blaseWeg('tour');
+      const i = ab != null ? ab : HS().ort(); Object.assign(tour, { halte: I.fuehrung.haus.saetze, i, an: true, pause: false, haus: true, faehrt: false, y: scrollY }); root.dataset.nexoFuehrt = '1';
+      merke('hausfahrt'); for (const [n, f] of lauscher) addEventListener(n, f, { capture: true, passive: true }); hausGehen(i); return true; }
+    function hausGehen(i) { if (!tour.an || !tour.haus) return; if (i >= tour.halte.length) return hausSchluss(); i = Math.max(0, i);
+      tour.i = i; tour.pause = false; tour.faehrt = true; blaseWeg('ersetzt');
+      const s = HS(); if (!s) return fuehrungAus(); s.zu(i); hausWarten(i); }
+    function hausWarten(i) { const s = HS(); if (!s || !tour.an || !tour.haus || tour.i !== i || tour.pause || !tour.faehrt) return; const z = s.stand(i);
+      if (z === 0) { requestAnimationFrame(() => hausWarten(i)); return; } if (z === 1) hausAnkunft(i); else anhalten(); }
+    function hausAnkunft(i) { const F = FX(); tour.faehrt = false; tour.y = scrollY; merke('haushalt');
+      blaseMit({ text: tour.halte[i], name: F.gruppe, fest: true, aussen: false, frei: true, leiste: leisteBauen(i, tour.halte.length, F, hausGehen), zu: tourZu }); tour.fokus = '.nexo-lw'; tour.fokusBis = performance.now() + 4000; }
+    function hausSchluss() { const F = FX(); tour.an = false; tour.haus = false; tour.faehrt = false; delete root.dataset.nexoFuehrt; for (const [n, f] of lauscher) removeEventListener(n, f, true);
+      const w = (I.wege || []).slice(0, 2); blaseMit({ text: F.schluss, name: F.gruppe, frei: true, knoepfe: [...w.map((x, j) => ({ text: x.text, haupt: j === 0, tun: () => wegGehen(x) })), { text: F.nochmal, tun: () => hausStart('neu', 0) }].slice(0, 3), zu: () => {} });
+      plan = performance.now() + 9000; }
+    addEventListener('keydown', (e) => { if (e.key !== 'Escape' || !tour.an || !tour.haus || document.querySelector('dialog[open]')) return; const s = HS(); if (s && s.karteOffen()) { e.nexoKarte = true; return; } e.nexoAus = true; fuehrungAus(); }, true);
+    API.hausFahrt = (von) => hausStart(von);
     const G_NICHT = () => ((I && I.begruessung && I.begruessung.nicht) || []).some((x) => location.pathname.split('/').includes(x));
     let gruss = !Z.get('b') && !ruhe && D.begruessung !== 'aus' ? { x: 0, y: 0, t: 0 } : null, wiederOffen = Z.get('b') === '1' && !Z.get('w') && !ruhe;
     const grussZeigen = () => {

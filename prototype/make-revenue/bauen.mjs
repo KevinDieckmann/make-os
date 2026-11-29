@@ -1542,7 +1542,7 @@ const SEITEN = [
     fragen: fr('preise', 'wasMacht', 'leiterOderInterim', 'gespraeche', 'crm', 'zeitaufwand', 'playbooks', 'laufzeit', 'csoZeit', 'einstellen', 'ende', 'nichtPassend', 'workshopKosten') },
   { pfad: 'netzwerken/', aktuell: 'netzwerken', klasse: 'seite-unter', inhalt: netzwerken, name: 'Fokus Abend', begriff: 'Netzwerkabend für Unternehmer',
     titel: 'Netzwerkabend für Unternehmer in Berlin: der Fokus Abend',
-    beschreibung: `Fokus Abend: der monatliche Netzwerkabend für Unternehmer in Berlin. 30 bis 40 Gäste, auf Einladung, für Gäste kostenlos. Abendpartner ${P('abendpartner').ab} je Abend, netto.`,
+    beschreibung: `Fokus Abend: monatlicher Netzwerkabend für Unternehmer in Berlin. 30 bis 40 Gäste, auf Einladung, für Gäste kostenlos. Abendpartner ${P('abendpartner').ab} je Abend, netto.`,
     leistung: leistung('netzwerken'), angebote: ['abendpartner'], gratis: 'Teilnahme als Gast',
     fragen: fr('eventKosten', 'eventEinladung', 'eventGaeste', 'eventWo', 'eventWieOft', 'eventListe', 'eventFotos', 'partnerKosten', 'partnerVorstellen') },
   { pfad: 'check/', aktuell: 'check', klasse: 'seite-unter', inhalt: vertriebsCheck, name: 'Sichtbarkeits- und Vertriebs-Check', begriff: 'Vertriebs-Check',
