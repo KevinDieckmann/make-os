@@ -5,7 +5,7 @@ planen — dann müssen wir nicht immer wieder hochladen. Dann haben wir einen
 Stand hier und einen Stand, der online ist.“
 
 ## Upload 29.11.2026 — bereit, wartet auf Kevins Wort
-Stand `main` = `entwicklung` (geprüfter Code f8ecfe14, danach nur diese Notiz; 211 Commits seit dem Online-Stand ebadb757). Rückweg-Marke `vor-update-2911` = ebadb757 (nur lokal).
+Stand `main` = `entwicklung` (geprüfter Code 42221312 inkl. Online-main bab328b1; Probe gegen den laufenden Stand ebadb757 seit dem Online-Stand ebadb757). Rückweg-Marke `vor-update-2911` = ebadb757 (nur lokal).
 Inhalt: private Instanz „nur für uns“ (Etappen 1–4: Instanz-Art, Umzug, zweiter Container, Brücke „Belegt“), Paar-Funktionen, Maki, Zuhause-Design,
 Landingpage mit Warteliste, Aufräumen der privaten App (ohne Maschinerie, Sparziele zu zweit), Brevo-Pakete. Für die Business-App ändert sich sichtbar
 nur die Brücke „Belegt“ (ohne Konfiguration bit-gleich). Was ist neu: `u-2026-11-29` (der Online-Eintrag `u-2026-11-28` zur Website-Vorschau bleibt).
@@ -17,8 +17,8 @@ nur die Brücke „Belegt“ (ohne Konfiguration bit-gleich). Was ist neu: `u-20
 1. Server: Platz und Sicherung — `ssh make@2.28.108.162 'df -h / && bash /srv/make-os/app/deploy/sicherung.sh'` (letzte Zeile `: ok …`; Platte < 85 %).
 2. Push: `GIT_SSH_COMMAND="ssh -o HostName=140.82.121.3 -o HostKeyAlias=github.com" git push origin main entwicklung vor-update-2911`
 3. GitHub-Lauf abwarten (~5 Min.), dann `https://2-28-108-162.sslip.io` öffnen: Hinweis „Was ist neu“ erscheint, Heute/Kalender laden.
-4. Caddy: die neue Caddyfile enthält den Block `nurfüruns.de` — nur mit Aurelia-Konfiguration prüfen/neu laden:
-   `ssh make@2.28.108.162 'cd /srv/make-os/app && docker compose exec caddy caddy validate --config /etc/caddy-aurelia/Caddyfile --adapter caddyfile'`
+4. Caddy (liest seit dem 28.11. direkt `/etc/caddy/Caddyfile` = `deploy/caddy`, kein Aurelia-Override mehr) nach dem Ausrollen prüfen und neu laden:
+   `ssh make@2.28.108.162 'cd /srv/make-os/app && docker compose exec caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile'`, dann dasselbe mit `reload`
    (ohne DNS-Eintrag versucht Caddy das Zertifikat nur erneut — harmlos).
 5. Die private App selbst startet erst mit `deploy/privat-einrichten.sh` (Abschnitt 27.11. unten: DNS, Speicher ≥ 4 GB empfohlen, Umzug mit Probelauf) —
    kann am selben Tag oder später folgen; ohne `COMPOSE_PROFILES=privat` läuft alles wie bisher.
