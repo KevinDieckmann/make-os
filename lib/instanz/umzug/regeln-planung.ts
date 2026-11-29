@@ -146,7 +146,8 @@ function zeitEintraege(w: unknown): string[] {
   if (!istObj(w.tage)) {
     const l: string[] = [];
     const geh = (v: unknown, pfad: string) => {
-      if (Array.isArray(v)) v.forEach((e, i) => (istObj(e) && typeof e.art === 'string' ? l.push(`${pfad}:${text(e.id) ?? i}`) : geh(e, `${pfad}[${i}]`)));
+      // Blöcke mit Art ohne Kennung: am Inhalt erkannt (sie werden beim Teilen nicht verändert) — die Stelle verschiebt sich (29.11.).
+      if (Array.isArray(v)) v.forEach((e, i) => (istObj(e) && typeof e.art === 'string' ? l.push(`${pfad}:${text(e.id) ?? JSON.stringify(e)}`) : geh(e, `${pfad}[${i}]`)));
       else if (istObj(v)) for (const [k, x] of Object.entries(v)) geh(x, `${pfad}.${k}`);
     };
     geh(w, '');

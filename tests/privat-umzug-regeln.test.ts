@@ -11,6 +11,12 @@ type O = Record<string, unknown>;
 const ids = (l: unknown) => (Array.isArray(l) ? l.map(x => (x as O).id) : []);
 
 describe('Privat-Umzug · Teilregeln', () => {
+  it('Wochenplan: Blöcke ohne Kennung in gemischten Listen gehen nicht „verloren“ (29.11.)', () => {
+    const plan = { montag: [{ art: 'gesundheit', von: '07:00' }, { art: 'business', von: '09:00' }, { art: 'familie', von: '18:00' }] };
+    const b = nimm(teilen({ 'wochenplan': plan }).bestaende, 'wochenplan');
+    expect(b.zahl.verloren).toBe(0);
+  });
+
   it('Zeit: Fokus-Blöcke ohne Kennung an einem gemischten Tag gehen nicht „verloren“ (29.11., Probelauf live)', () => {
     // Ein Tag mit einem reinen Privat- und einem reinen Business-Block: jeder landet auf Platz 0 seiner Liste. Der Wächter
     // erkennt Blöcke deshalb an von/bis, nicht an der Stelle — sonst meldete er den zweiten Block als verloren.
