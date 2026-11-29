@@ -1,0 +1,210 @@
+{
+ "hinweis": "Von seo.mjs erzeugt, nicht von Hand ändern. Kurzantworten aus den vorhandenen Fragen der Website; die Figur lädt die Datei erst beim ersten Öffnen des Eingabefelds.",
+ "fragen": [
+  {
+   "frage": "Was bekomme ich bei MAKE Studios?",
+   "antwort": "Sichtbarkeit auf allen Ebenen, geordnet in drei Themen: Social Media und Video (Reels, Betreuung in drei Paketen, Videos mit und ohne Kamera), Websites und PR mit Auftritten (Pressearbeit, Fachbeiträge, Bühnen, Positionierung). Dazu ein gepflegtes Google-Profil als Grundlage.",
+   "href": "./#fragen"
+  },
+  {
+   "frage": "Für welche Betriebe arbeiten Sie?",
+   "antwort": "Für Betriebe und Dienstleister in Berlin, die online gefunden werden wollen, in drei Gruppen: Bau und Handwerk, innovative Produkte wie Robotik, Drohnen und Energiespeicher, sowie Agenturen und Coaches, dazu zählen Kanzleien und Berater.",
+   "href": "./#fragen"
+  },
+  {
+   "frage": "Lohnt sich eine eigene Website, wenn ich schon Social Media habe?",
+   "antwort": "Beides hat eine andere Aufgabe. Wer Sie sucht, findet zuerst Ihr Google-Profil, sieht sich Bilder an, liest auf Ihrer Website nach und folgt Ihnen vielleicht bei Instagram.",
+   "href": "./#fragen"
+  },
+  {
+   "frage": "Was kostet eine Website, ein Video, Social Media oder PR?",
+   "antwort": "Alle Preise netto zuzüglich Umsatzsteuer. Für das Google-Profil und Fotos nennen wir den Preis im Erstgespräch.",
+   "href": "./#fragen"
+  },
+  {
+   "frage": "Wie läuft ein Projekt ab?",
+   "antwort": "In sechs Schritten: Briefing vor Ort, Design, Feedback, Umsetzung, Abnahme, Live. Sie sehen Entwurf oder Skript, bevor wir bauen oder produzieren, und online geht alles erst mit Ihrem Okay.",
+   "href": "./#fragen"
+  },
+  {
+   "frage": "Was brauchen Sie von mir?",
+   "antwort": "Ein Gespräch vor Ort, Ihr Logo, Zugang zu Ihrem Google-Profil und einen Termin für Fotos und Video. Die Texte schreiben wir gern aus dem Gespräch.",
+   "href": "./#fragen"
+  },
+  {
+   "frage": "Wie bekomme ich Anfragen statt nur Besucher?",
+   "antwort": "Die Seite liefert, was Ihre Kundschaft vor der Anfrage wissen will, und hält die Anfrage kurz.",
+   "href": "./#fragen"
+  },
+  {
+   "frage": "Wie werde ich bei Google gefunden?",
+   "antwort": "Mit einem vollständigen Google-Profil und Bewertungen tauchen Sie in der Google-Suche und auf der Karte auf. Wir richten das Profil ein, pflegen es und sammeln und beantworten Bewertungen.",
+   "href": "./#fragen"
+  },
+  {
+   "frage": "Warum ist ein vollständiges Google-Profil wichtig?",
+   "antwort": "Laut Google ist die Wahrscheinlichkeit 2,7-mal höher, dass Kundschaft ein Unternehmen mit vollständigem Profil für seriös hält, und die Wahrscheinlichkeit eines Besuchs ist 70 Prozent höher. Quelle: Google, Hilfe zum Unternehmensprofil, Herstellerangabe.",
+   "href": "./#fragen"
+  },
+  {
+   "frage": "Wie lange dauert ein Video?",
+   "antwort": "Ein Erklärvideo liefern wir in 10 Werktagen, eine Videostory in 15 Werktagen. Die Video-Serie bringt 2 Videos im Monat.",
+   "href": "./#fragen"
+  },
+  {
+   "frage": "Was ist der Unterschied zwischen Erklärvideo, Videostory und Video-Serie?",
+   "antwort": "Das Erklärvideo erklärt Ihr Angebot in 60 bis 90 Sekunden. Die Videostory ist der Imagefilm: die Geschichte Ihrer Firma, warum es Sie gibt und wofür Sie stehen.",
+   "href": "./#fragen"
+  },
+  {
+   "frage": "Muss ich vor die Kamera?",
+   "antwort": "Nein. Erklärvideo, Videostory und Video-Serie entstehen ganz ohne Dreh: mit KI-Szenen, Ihrem Material und einer KI-Stimme.",
+   "href": "./#fragen"
+  },
+  {
+   "frage": "Arbeiten Sie mit KI?",
+   "antwort": "Ja, in jedem Schritt: in Analyse, Text, Bild und Video. So entsteht in kurzer Zeit mehr und Besseres.",
+   "href": "./#fragen"
+  },
+  {
+   "frage": "Machen Sie auch Fotos und Videos bei Events?",
+   "antwort": "Ja. Ob Drehtag, Baustelle, Messe oder Kundenabend: Wir sind mit der Kamera dabei, und aus einem Anlass entstehen Fotos, Videos, Reels und Beiträge für Wochen.",
+   "href": "./#fragen"
+  },
+  {
+   "frage": "Was gehört zu PR und Auftritten, und gibt es eine Garantie auf Veröffentlichungen?",
+   "antwort": "Zu PR gehören Kernbotschaften, Themenplan, Pressemappe, Pressemitteilungen, Fach- und Gastbeiträge, Medienarbeit in vier Stufen (überregionale Leitmedien, Fach- und Branchenmedien, regionale Medien, Podcasts), die Suche nach Bühnen und Panels und ein Monatsbericht.",
+   "href": "./#fragen"
+  },
+  {
+   "frage": "Wie viele Reels bekomme ich, und wer macht sie?",
+   "antwort": "In jedem Social-Media-Paket stecken Reels: 2 im Monat bei Social Media S, 2 je Woche ab M. Wir machen sie, aus Ihrem Material und bei Social Media L mit einem Dreh im Monat.",
+   "href": "./#fragen"
+  },
+  {
+   "frage": "Was gehört zu Social Media bei Ihnen?",
+   "antwort": "Drei Pakete. Social Media S: Redaktionsplan, Texte für Ihre Beiträge und 2 Reels im Monat, die Bilder liefern Sie.",
+   "href": "./#fragen"
+  },
+  {
+   "frage": "Wie lange läuft die Betreuung, und sind Anzeigen enthalten?",
+   "antwort": "Jedes Paket läuft pro Monat, mindestens 3 Monate. Bezahlte Anzeigen sind nicht enthalten.",
+   "href": "./#fragen"
+  },
+  {
+   "frage": "Gehören Impressum und Datenschutz dazu?",
+   "antwort": "Ja, das Gerüst für Impressum und Datenschutz gehört zur Website. Die Angaben zu Ihrem Betrieb tragen Sie ein, wir bauen den Platz dafür.",
+   "href": "./#fragen"
+  },
+  {
+   "frage": "Kann ich nur Video buchen?",
+   "antwort": "Ja. Jede Leistung gibt es einzeln: nur Video, nur das Google-Profil, nur die Website, nur Social Media oder nur PR.",
+   "href": "./#fragen"
+  },
+  {
+   "frage": "Sind die Beispielseiten echte Kunden?",
+   "antwort": "Nein. Die neun Betriebe sind erfunden, die Seiten aber vollständig gebaut.",
+   "href": "./#fragen"
+  },
+  {
+   "frage": "Kommen Sie zu uns?",
+   "antwort": "Ja. Wir sitzen in Berlin und lernen Ihren Betrieb am liebsten vor Ort kennen.",
+   "href": "./#fragen"
+  },
+  {
+   "frage": "Wer steht hinter MAKE Studios?",
+   "antwort": "MAKE Studios ist eine Marke von MAKE Innovation aus Berlin. Alle Angaben finden Sie im Impressum.",
+   "href": "./#fragen"
+  },
+  {
+   "frage": "Wie lange läuft Social Media?",
+   "antwort": "Pro Monat, mindestens 3 Monate.",
+   "href": "./pakete/social-media/#pk-fragen-t"
+  },
+  {
+   "frage": "Sind bezahlte Anzeigen enthalten?",
+   "antwort": "Nein. Bezahlte Anzeigen sind nicht enthalten.",
+   "href": "./pakete/social-media/#pk-fragen-t"
+  },
+  {
+   "frage": "Steht der Preis schon vorher fest?",
+   "antwort": "Der genaue Monatspreis richtet sich nach dem Umfang und steht vor dem Start fest.",
+   "href": "./pakete/social-media/#pk-fragen-t"
+  },
+  {
+   "frage": "Sind die Preise netto?",
+   "antwort": "Ja, alle Preise zuzüglich Umsatzsteuer. Unsere Angebote richten sich an Unternehmen.",
+   "href": "./pakete/social-media/#pk-fragen-t"
+  },
+  {
+   "frage": "Wie schnell ist das Video fertig?",
+   "antwort": "Erklärvideo in 10, Videostory in 15 Werktagen ab vollständigem Formular und Zahlungseingang. Bei der Video-Serie nach Redaktionsplan, spätestens zum Monatsende.",
+   "href": "./pakete/video/#pk-fragen-t"
+  },
+  {
+   "frage": "Darf ich das Video überall nutzen?",
+   "antwort": "Ja. Nach voller Zahlung dürfen Sie es unbefristet nutzen, auch für bezahlte Anzeigen.",
+   "href": "./pakete/video/#pk-fragen-t"
+  },
+  {
+   "frage": "Was passiert mit Videos der Serie, die ich nicht abrufe?",
+   "antwort": "Sie verfallen am Monatsende. Deshalb planen wir am Monatsanfang 30 Minuten gemeinsam.",
+   "href": "./pakete/video/#pk-fragen-t"
+  },
+  {
+   "frage": "Wie lange läuft die Video-Serie?",
+   "antwort": "Mindestens 3 Monate. Danach ist sie monatlich kündbar zum Monatsende.",
+   "href": "./pakete/video/#pk-fragen-t"
+  },
+  {
+   "frage": "Wie schnell ist meine Seite online?",
+   "antwort": "Landing in 10, Story in 15, Cinematic in 25 Werktagen. Die Zeit läuft ab vollständigem Formular und Zahlungseingang.",
+   "href": "./pakete/websites/#pk-fragen-t"
+  },
+  {
+   "frage": "Muss ich die Texte selbst schreiben?",
+   "antwort": "Nein. Wir schreiben alle Texte auf Basis Ihres Formulars und des Kick-offs.",
+   "href": "./pakete/websites/#pk-fragen-t"
+  },
+  {
+   "frage": "Wo liegt die Seite und was kostet das laufend?",
+   "antwort": "Domain und Hosting laufen über Sie, damit Ihnen alles gehört. Wir richten es ein.",
+   "href": "./pakete/websites/#pk-fragen-t"
+  },
+  {
+   "frage": "Was zählt als Korrektur, was als Nachtrag?",
+   "antwort": "Eine Korrekturschleife ist eine gesammelte Liste von Änderungen. Neue Seiten, neue Funktionen oder ein anderes Design sind Nachträge und werden vorher angeboten.",
+   "href": "./pakete/websites/#pk-fragen-t"
+  },
+  {
+   "frage": "Kann ich später auf ein größeres Paket wechseln?",
+   "antwort": "Ja, innerhalb von 3 Monaten nach Abnahme. Sie zahlen nur die Differenz.",
+   "href": "./pakete/websites/#pk-fragen-t"
+  },
+  {
+   "frage": "Garantieren Sie Veröffentlichungen?",
+   "antwort": "Nein. Was erscheint, entscheiden die Redaktionen.",
+   "href": "./pakete/pr/#pk-fragen-t"
+  },
+  {
+   "frage": "Wer schreibt die Texte?",
+   "antwort": "Wir. Pressemitteilungen, Fach- und Gastbeiträge, Interviewvorbereitung und Sprachregelungen schreiben wir auf Basis Ihrer Fakten.",
+   "href": "./pakete/pr/#pk-fragen-t"
+  },
+  {
+   "frage": "Wie messe ich, ob PR wirkt?",
+   "antwort": "Ab Monat 3 kommt jeden Monat ein Bericht mit Ansprachen, Gesprächen mit Redaktionen, Veröffentlichungen, Auftritten und den Anfragen, die daraus im Vertrieb ankommen.",
+   "href": "./pakete/pr/#pk-fragen-t"
+  },
+  {
+   "frage": "Wie viel Zeit kostet mich die PR?",
+   "antwort": "Rund 3 bis 4 Stunden im ersten Monat für Botschaften und Themen, danach ein Abstimmungs-Call alle zwei Wochen und schnelle Freigaben. Dazu kommt Ihre Zeit für Interviews und Auftritte.",
+   "href": "./pakete/pr/#pk-fragen-t"
+  },
+  {
+   "frage": "Wie lange dauert der Positionierungs-Workshop?",
+   "antwort": "Je nach Stufe 2 Stunden remote, einen halben oder einen ganzen Tag. Den Termin legen wir gemeinsam fest.",
+   "href": "./pakete/pr/#pk-fragen-t"
+  }
+ ]
+}

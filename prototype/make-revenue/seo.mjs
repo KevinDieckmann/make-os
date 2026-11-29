@@ -30,6 +30,37 @@ const TITEL_LAENGE = [15, 65], BESCHREIBUNG_LAENGE = [110, 165];
 const BETRAG = /(\d{1,3}(?:\.\d{3})+|\d+)(?:[\s\u00a0]|&nbsp;)*€/g;
 const zahlAus = (s) => Number(s.replace(/\./g, ''));
 
+// ── Die Figur (N2): Jeder Halt der Führung zeigt auf einen Selektor, den es auf der Seite gibt; jedes Ziel des Wegweisers (Seite und Anker) gibt es; in ihren Texten stehen keine Preise und keine Gedankenstriche.
+//    Quelle: nexo-inhalt.json (Halte, Wegweiser) und nexo-fragen.json (Fragen tippen). Marken nebenan werden gelesen, nie geändert. ──
+function nexoPruefen(ordner, ich, melde) {
+  const gibt = existsSync, les = (p) => readFileSync(p, 'utf8'), datei = (wurzel, pfad) => join(wurzel, pfad === '/' ? 'index.html' : pfad.endsWith('/') ? `${pfad.slice(1)}index.html` : pfad.slice(1));
+  if (!gibt(join(ordner, 'nexo-inhalt.json'))) { melde(true, 'nexo-inhalt.json fehlt'); return; }
+  const N = JSON.parse(les(join(ordner, 'nexo-inhalt.json')));
+  const WURZEL = { studios: join(ordner, '..', 'make-studios'), revenue: join(ordner, '..', 'make-revenue'), innovation: join(ordner, '..', '..', 'fokusinnovation') };
+  WURZEL[ich] = ordner;
+  const selektorDa = (html, sel) => { const m = /^([a-z0-9]*)(?:#([\w-]+))?((?:\.[\w-]+)*)$/.exec(String(sel).trim()); if (!m) return null; const klassen = m[3].split('.').filter(Boolean);
+    for (const t of html.matchAll(/<([a-z0-9]+)\b([^>]*)>/gi)) { if (m[1] && t[1].toLowerCase() !== m[1]) continue; if (m[2] && !new RegExp(`\\sid="${m[2]}"`).test(t[2])) continue; const c = /\sclass="([^"]*)"/.exec(t[2]), cs = c ? c[1].split(/\s+/) : []; if (klassen.every((x) => cs.includes(x))) return true; } return false; };
+  for (const [pfad, halte] of Object.entries((N.fuehrung || {}).seiten || {})) {
+    const d = datei(ordner, pfad); if (!gibt(d)) { melde(true, `nexo-inhalt.json › Führung: Seite ${pfad} gibt es nicht`); continue; }
+    const html = les(d); if (!halte.length) melde(true, `nexo-inhalt.json › Führung ${pfad}: keine Halte`);
+    for (const h of halte) { const r = selektorDa(html, h.selektor); if (r === null) melde(true, `nexo-inhalt.json › Führung ${pfad}: Selektor „${h.selektor}“ ist zu kompliziert (erlaubt: #id, .klasse, tag, tag.klasse)`); else if (!r) melde(true, `nexo-inhalt.json › Führung ${pfad}: Selektor „${h.selektor}“ gibt es auf der Seite nicht`); if (!h.satz) melde(true, `nexo-inhalt.json › Führung ${pfad}: Halt ohne Satz (${h.selektor})`); } }
+  const W = N.wegweiser; if (W) {
+    const E = W.ergebnisse || {}, werte = [...(W.frage1.antworten || []).map((a) => a.wert), ...Object.values(W.frage2 || {}).flatMap((q) => q.antworten.map((a) => a.wert))];
+    for (const w of werte) if (!E[w] && !W.frage2[w]) melde(true, `nexo-inhalt.json › Wegweiser: Antwort „${w}“ führt zu keinem Ergebnis`);
+    for (const a of W.frage1.antworten) if (a.wert !== 'offen' && !(W.frage2 || {})[a.wert]) melde(true, `nexo-inhalt.json › Wegweiser: zu „${a.wert}“ fehlt die zweite Frage`);
+    const ziele = [['gespraech', W.gespraech], ...Object.entries(E).flatMap(([k, e]) => [[`${k}.ziel`, e.ziel], [`${k}.gespraech`, e.gespraech]])];
+    for (const [wo, z] of ziele) { if (!z) continue; const m = /^(innovation|studios|revenue):(\/[^#]*)(#[\w-]+)?$/.exec(z); if (!m) { melde(true, `nexo-inhalt.json › Wegweiser ${wo}: Ziel „${z}“ hat nicht die Form marke:/pfad#anker`); continue; }
+      const [, marke, pfad, anker] = m; if (marke === 'innovation' && pfad === '/erstgespraech') continue; // Weg der Anwendung (Hauptknopf der Seite), kein Dokument
+      const d = datei(WURZEL[marke], pfad), hart = marke === ich || marke !== 'innovation'; // die Auslieferung von makeinnovation.de liegt hier nur als Kopie vor: Abweichung ist dort ein Hinweis
+      if (!gibt(d)) { melde(hart, `nexo-inhalt.json › Wegweiser ${wo}: Seite ${pfad} bei ${marke} nicht gefunden (${d})`); continue; }
+      if (anker) { const html = les(d), id = anker.slice(1), eg = /^erstgespraech-([a-z]+)$/.exec(id);
+        if (eg && marke === 'studios') { if (!new RegExp(`name="interesse" value="${eg[1]}"`).test(les(datei(WURZEL.studios, '/')))) melde(true, `nexo-inhalt.json › Wegweiser ${wo}: Erstgespräch-Thema „${eg[1]}“ gibt es bei MAKE Studios nicht`); }
+        else if (!new RegExp(`\\sid="${id}"`).test(html)) melde(hart, `nexo-inhalt.json › Wegweiser ${wo}: Anker ${anker} fehlt auf ${marke}${pfad}`); } } }
+  const texte = [['nexo-inhalt.json', les(join(ordner, 'nexo-inhalt.json'))], ...(gibt(join(ordner, 'nexo-fragen.json')) ? [['nexo-fragen.json', les(join(ordner, 'nexo-fragen.json'))]] : [])];
+  for (const [n, t] of texte) { if (/€|\bEuro\b/.test(t.replace(/"hinweis"[^\n]*/, ''))) melde(true, `${n}: Preis (Euro) in den Texten der Figur`); if (/[—–]/.test(t)) melde(true, `${n}: Gedankenstrich in den Texten der Figur`); }
+  if (!gibt(join(ordner, 'nexo-fragen.json'))) melde(true, 'nexo-fragen.json fehlt (Fragen tippen)');
+}
+
 export function seo({ nurPruefen = false } = {}) {
   const fehler = [], hinweise = [];
   // ─── Einstellungen ───
@@ -308,6 +339,10 @@ export function seo({ nurPruefen = false } = {}) {
     if (/\.js$/.test(name) && /(from|import)\s*\(?\s*['"][^'"]+\.mjs['"]/.test(inhalt)) fehler.push(`${name}: lädt eine .mjs-Datei (liefert der Server nie aus)`);
   }
 
+  // Figur: Halte der Führung, Ziele des Wegweisers, Fragen tippen, Versionsstand von begleiter.js
+  nexoPruefen(ORDNER, 'revenue', (hart, t) => (hart ? fehler : hinweise).push(t));
+  { const v = createHash('sha1').update(readFileSync(join(ORDNER, 'begleiter.js'))).digest('hex').slice(0, 10);
+    for (const [name, inhalt] of Object.entries(dateien)) if (/\.html$/.test(name) && /begleiter\.js/.test(inhalt) && !inhalt.includes(`begleiter.js?v=${v}`)) fehler.push(`${name}: begleiter.js ohne aktuellen Versionsstand (node bauen.mjs ausführen)`); }
   const zustand = oeffentlich ? 'ÖFFENTLICH' : 'Vorschau (noindex, robots.txt sperrt alles)';
   console.log(`seo: ${fertig.length} Seiten · Zustand: ${zustand} · Adresse: ${BASIS}/${nurPruefen ? ' · nur geprüft' : ''}`);
   for (const h of hinweise) console.log('  Hinweis: ' + h);

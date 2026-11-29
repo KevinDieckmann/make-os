@@ -111,5 +111,390 @@
    "selektor": "#ablauf",
    "satz": "So läuft die Zusammenarbeit ab."
   }
- ]
+ ],
+ "ich": "studios",
+ "wurzel": false,
+ "hosts": {
+  "innovation": "makeinnovation.de",
+  "studios": "makestudios.de",
+  "revenue": "makerevenue.de"
+ },
+ "lokal": {
+  "innovation": "http://localhost:3027",
+  "revenue": "http://localhost:3023"
+ },
+ "tafel": {
+  "fuehrung": {
+   "titel": "Führung starten",
+   "text": "Ich zeige Ihnen die Seite, Schritt für Schritt."
+  },
+  "wegweiser": {
+   "titel": "Was passt zu Ihnen?",
+   "text": "Drei kurze Fragen, dann der passende Weg."
+  },
+  "frage": {
+   "label": "Frage tippen",
+   "platzhalter": "Wie lange dauert das?",
+   "senden": "Fragen",
+   "suche": "Ich schaue nach …",
+   "treffer": "Meinen Sie eine dieser Fragen?",
+   "ganze": "Die ganze Antwort lesen",
+   "keinKurz": "Die ganze Antwort steht auf der Seite.",
+   "keine": "Dazu habe ich keine feste Antwort.",
+   "keineWeiter": "Schreiben Sie uns oder buchen Sie ein Erstgespräch, dann klären wir es.",
+   "fehler": "Die Antworten lassen sich gerade nicht laden."
+  },
+  "kontakt": {
+   "text": "Nachricht schreiben",
+   "href": "./#kontakt"
+  },
+  "fragenTitel": "Häufige Fragen",
+  "zurueck": "Zurück"
+ },
+ "fuehrung": {
+  "gruppe": "Führung durch diese Seite",
+  "zaehler": "{n} von {m}",
+  "weiter": "Weiter",
+  "zurueck": "Zurück",
+  "ende": "Beenden",
+  "pause": "Die Führung ist angehalten.",
+  "weiterFuehren": "Weiter führen",
+  "schluss": "Das war der Überblick. Wie geht es weiter?",
+  "fertig": "Fertig",
+  "ohne": [
+   "impressum",
+   "datenschutz",
+   "404.html"
+  ],
+  "seiten": {
+   "/": [
+    {
+     "selektor": "#kreislauf",
+     "satz": "Wir sind mit der Kamera dabei. Daraus entstehen Fotos, Videos, Reels und Beiträge für Wochen."
+    },
+    {
+     "selektor": "#social-video",
+     "satz": "Reels, Beiträge und Videos, die zeigen, was Sie tun. Wir kümmern uns um Plan, Dreh und Schnitt, KI-gestützt."
+    },
+    {
+     "selektor": "#websites",
+     "satz": "Eine Website, die am Handy überzeugt und Anfragen bringt. Sie sehen den Entwurf, bevor wir bauen."
+    },
+    {
+     "selektor": "#pr",
+     "satz": "Presse, Fachmedien, Podcasts und Bühnen: Wir tragen Ihr Thema dorthin, wo Ihre Kundschaft zuhört. Kein Text geht ohne Ihre Freigabe an Medien."
+    },
+    {
+     "selektor": "#fuer-wen",
+     "satz": "Was Kundschaft vor einer Anfrage sehen will, hängt davon ab, was Sie anbieten. Zu jeder Gruppe gibt es fertig gebaute Beispielseiten."
+    },
+    {
+     "selektor": "#ablauf",
+     "satz": "Sechs Schritte bis sichtbar. Los geht es mit dem Briefing: Sie erzählen uns vor Ort, was Ihren Betrieb ausmacht."
+    }
+   ],
+   "/pakete/social-media/": [
+    {
+     "selektor": "#pakete",
+     "satz": "Wir betreuen Ihre sozialen Medien in drei Paketen: vom Redaktionsplan mit Texten und Reels bis zum monatlichen Dreh."
+    },
+    {
+     "selektor": "#pk-bed-t",
+     "satz": "Die Bedingungen stehen offen da, zum Beispiel die Laufzeit: pro Monat, mindestens 3 Monate."
+    },
+    {
+     "selektor": "#pk-fragen-t",
+     "satz": "Hier beantworten wir häufige Fragen, zum Beispiel: Wie lange läuft Social Media?"
+    },
+    {
+     "selektor": "#pk-zu-t",
+     "satz": "Im kostenlosen Erstgespräch klären wir, ob und womit wir Ihnen helfen können."
+    }
+   ],
+   "/pakete/video/": [
+    {
+     "selektor": "#pakete",
+     "satz": "Videos ohne Dreh vor Ort: aus Skript, KI-Szenen und Ihrem eigenen Material, in Ihrem Erscheinungsbild."
+    },
+    {
+     "selektor": "#pk-zusage-t",
+     "satz": "Sie geben das Skript frei, bevor wir produzieren."
+    },
+    {
+     "selektor": "#pk-ablauf-t",
+     "satz": "Für Erklärvideo, Videostory und Video-Serie steht der Ablauf Schritt für Schritt da."
+    },
+    {
+     "selektor": "#pk-fragen-t",
+     "satz": "Hier beantworten wir häufige Fragen, zum Beispiel: Muss ich vor die Kamera?"
+    },
+    {
+     "selektor": "#pk-zu-t",
+     "satz": "Im kostenlosen Erstgespräch klären wir, ob und womit wir Ihnen helfen können."
+    }
+   ],
+   "/pakete/websites/": [
+    {
+     "selektor": "#pakete",
+     "satz": "Eine Website, auf der Besucher in fünf Sekunden verstehen, was Sie machen, und die Anfragen bringt."
+    },
+    {
+     "selektor": "#pk-zusage-t",
+     "satz": "Sie geben Seitenplan und Texte frei, bevor wir bauen."
+    },
+    {
+     "selektor": "#pk-ablauf-t",
+     "satz": "Für Landing, Story und Cinematic steht der Ablauf Schritt für Schritt da."
+    },
+    {
+     "selektor": "#pk-fragen-t",
+     "satz": "Hier beantworten wir häufige Fragen, zum Beispiel: Wie schnell ist meine Seite online?"
+    },
+    {
+     "selektor": "#pk-zu-t",
+     "satz": "Im kostenlosen Erstgespräch klären wir, ob und womit wir Ihnen helfen können."
+    }
+   ],
+   "/pakete/pr/": [
+    {
+     "selektor": "#pr",
+     "satz": "Wir übernehmen Ihre Presse- und Öffentlichkeitsarbeit auf Zeit."
+    },
+    {
+     "selektor": "#positionierung",
+     "satz": "Wir bereiten mit KI vor, danach schärfen wir Ihre Positionierung im Workshop."
+    },
+    {
+     "selektor": "#pk-ablauf-t",
+     "satz": "Für PR und Positionierung steht der Ablauf Schritt für Schritt da."
+    },
+    {
+     "selektor": "#pk-fragen-t",
+     "satz": "Hier beantworten wir häufige Fragen, zum Beispiel: Garantieren Sie Veröffentlichungen?"
+    },
+    {
+     "selektor": "#pk-zu-t",
+     "satz": "Im kostenlosen Erstgespräch klären wir, ob und womit wir Ihnen helfen können."
+    }
+   ]
+  }
+ },
+ "wegweiser": {
+  "gespraech": "studios:/#erstgespraech",
+  "texte": {
+   "schritt": "Frage {n} von 3",
+   "ergebnis": "Mein Vorschlag",
+   "umsehen": "Dann sehen Sie sich zuerst {ansehen} an.",
+   "starten": "Dann besprechen Sie {thema} am besten gleich im Erstgespräch.",
+   "offen": "Dann ist der kostenlose Check ein guter Anfang: Er zeigt Ihnen, wo Sie stehen.",
+   "knopf": "{name} ansehen",
+   "gespraech": "Erstgespräch buchen",
+   "neu": "Von vorn",
+   "weiter": "Weiter mit: {name}",
+   "zurueck": "Zurück"
+  },
+  "frage1": {
+   "frage": "Worum geht es Ihnen?",
+   "antworten": [
+    {
+     "text": "Sichtbar werden",
+     "wert": "sichtbar"
+    },
+    {
+     "text": "Planbar verkaufen",
+     "wert": "verkaufen"
+    },
+    {
+     "text": "KI-Agenten nutzen",
+     "wert": "agenten"
+    },
+    {
+     "text": "Ich weiß es noch nicht",
+     "wert": "offen"
+    }
+   ]
+  },
+  "frage2": {
+   "sichtbar": {
+    "frage": "Was zuerst?",
+    "antworten": [
+     {
+      "text": "Social Media",
+      "wert": "social"
+     },
+     {
+      "text": "Reels",
+      "wert": "reels"
+     },
+     {
+      "text": "Video und Foto",
+      "wert": "video"
+     },
+     {
+      "text": "Eine Website",
+      "wert": "website"
+     },
+     {
+      "text": "PR und Auftritte",
+      "wert": "pr"
+     }
+    ]
+   },
+   "verkaufen": {
+    "frage": "Was passt am ehesten?",
+    "antworten": [
+     {
+      "text": "Vertriebsleitung auf Zeit",
+      "wert": "zeit"
+     },
+     {
+      "text": "Tagesworkshop zum Einstieg",
+      "wert": "workshop"
+     },
+     {
+      "text": "Head of Sales oder Chief Sales Officer",
+      "wert": "vergleich"
+     },
+     {
+      "text": "Vertrieb mit System",
+      "wert": "system"
+     }
+    ]
+   },
+   "agenten": {
+    "frage": "Für welchen Bereich?",
+    "antworten": [
+     {
+      "text": "Marketing",
+      "wert": "agent-marketing"
+     },
+     {
+      "text": "Vertrieb",
+      "wert": "agent-vertrieb"
+     },
+     {
+      "text": "Research",
+      "wert": "agent-research"
+     },
+     {
+      "text": "Erst einmal im Überblick",
+      "wert": "agenten"
+     }
+    ]
+   }
+  },
+  "frage3": {
+   "frage": "Wie weit ist Ihr Vorhaben?",
+   "antworten": [
+    {
+     "text": "Ich schaue mich um",
+     "wert": "umsehen"
+    },
+    {
+     "text": "Ich will bald starten",
+     "wert": "starten"
+    }
+   ]
+  },
+  "ergebnisse": {
+   "social": {
+    "name": "Social Media",
+    "ansehen": "die Social-Media-Pakete",
+    "thema": "Social Media",
+    "ziel": "studios:/#social",
+    "gespraech": "studios:/#erstgespraech-social"
+   },
+   "reels": {
+    "name": "Reels",
+    "ansehen": "die Reels",
+    "thema": "Reels",
+    "ziel": "studios:/#reels",
+    "gespraech": "studios:/#erstgespraech-social"
+   },
+   "video": {
+    "name": "Video und Foto",
+    "ansehen": "Video und Foto",
+    "thema": "Video und Foto",
+    "ziel": "studios:/#video",
+    "gespraech": "studios:/#erstgespraech-video"
+   },
+   "website": {
+    "name": "Website",
+    "ansehen": "die drei Website-Entwürfe",
+    "thema": "die Website",
+    "ziel": "studios:/#entwuerfe",
+    "gespraech": "studios:/#erstgespraech-website"
+   },
+   "pr": {
+    "name": "PR und Auftritte",
+    "ansehen": "das Angebot für PR und Auftritte",
+    "thema": "PR und Auftritte",
+    "ziel": "studios:/#pr-angebot",
+    "gespraech": "studios:/#erstgespraech-pr"
+   },
+   "zeit": {
+    "name": "Vertriebsleitung auf Zeit",
+    "ansehen": "die Vertriebsleitung auf Zeit",
+    "thema": "die Vertriebsleitung auf Zeit",
+    "ziel": "revenue:/vertrieb-auf-zeit/",
+    "gespraech": "revenue:/#erstgespraech"
+   },
+   "workshop": {
+    "name": "Tagesworkshop",
+    "ansehen": "den Tagesworkshop",
+    "thema": "den Tagesworkshop",
+    "ziel": "revenue:/vertrieb-auf-zeit/#tagesworkshop",
+    "gespraech": "revenue:/#erstgespraech"
+   },
+   "vergleich": {
+    "name": "Head of Sales oder Chief Sales Officer",
+    "ansehen": "den Vergleich von Head of Sales und Chief Sales Officer",
+    "thema": "Head of Sales oder Chief Sales Officer",
+    "ziel": "revenue:/vertrieb-auf-zeit/#vergleich",
+    "gespraech": "revenue:/#erstgespraech"
+   },
+   "system": {
+    "name": "Vertrieb mit System",
+    "ansehen": "den Vertrieb mit System",
+    "thema": "Vertrieb mit System",
+    "ziel": "revenue:/systemvertrieb/",
+    "gespraech": "revenue:/#erstgespraech"
+   },
+   "agent-marketing": {
+    "name": "KI-Agenten für Marketing",
+    "ansehen": "die KI-Agenten für Marketing",
+    "thema": "KI-Agenten für Marketing",
+    "ziel": "innovation:/innovation/ki-agenten/marketing/",
+    "gespraech": "innovation:/erstgespraech"
+   },
+   "agent-vertrieb": {
+    "name": "KI-Agenten für Vertrieb",
+    "ansehen": "die KI-Agenten für Vertrieb",
+    "thema": "KI-Agenten für Vertrieb",
+    "ziel": "innovation:/innovation/ki-agenten/vertrieb/",
+    "gespraech": "innovation:/erstgespraech"
+   },
+   "agent-research": {
+    "name": "KI-Agenten für Research",
+    "ansehen": "die KI-Agenten für Research",
+    "thema": "KI-Agenten für Research",
+    "ziel": "innovation:/innovation/ki-agenten/research/",
+    "gespraech": "innovation:/erstgespraech"
+   },
+   "agenten": {
+    "name": "KI-Agenten",
+    "ansehen": "die KI-Agenten",
+    "thema": "KI-Agenten",
+    "ziel": "innovation:/innovation/ki-agenten/",
+    "gespraech": "innovation:/erstgespraech"
+   },
+   "offen": {
+    "name": "Kostenloser Check",
+    "ansehen": "den kostenlosen Check",
+    "thema": "den kostenlosen Check",
+    "ziel": "studios:/#check",
+    "gespraech": "studios:/#erstgespraech"
+   }
+  }
+ }
 }

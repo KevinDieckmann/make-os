@@ -11,10 +11,13 @@
 // Keine Inline-Stile, keine Inline-Skripte (außer JSON-LD, das seo.mjs schreibt), keine on…-Handler.
 // Achtung Auslieferung: Der Server liefert *.mjs nie aus. Alles, was der Browser lädt, muss .js heißen.
 import { writeFileSync, mkdirSync, existsSync, readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ORDNER = dirname(fileURLToPath(import.meta.url));
+// Versionsstand der Figur: begleiter.js wird mit ?v=<Fingerabdruck> geladen, damit nach einem Upload kein alter Zwischenspeicher bleibt
+const BEGL_V = createHash('sha1').update(readFileSync(join(ORDNER, 'begleiter.js'))).digest('hex').slice(0, 10);
 const STAND = 'November 2026';
 // Die Kontaktadresse und die Anbieterin stehen in seo.json (kontakt, anbieter), nicht im Code (Wächter des Repos: keine echten Adressen in Code-Dateien).
 const EINSTELLUNG = JSON.parse(readFileSync(join(ORDNER, 'seo.json'), 'utf8'));
@@ -432,7 +435,7 @@ function rahmen({ pfad, aktuell, klasse, inhalt, skripte = [] }) {
 <link rel="stylesheet" href="${W}revenue.css">
 <script src="${W}frueh.js"></script>
 <script src="${W}seite.js" defer></script>
-<script src="${W}begleiter.js" defer data-ton="4" data-meidet=".leiste-unten"></script>
+<script src="${W}begleiter.js?v=${BEGL_V}" defer data-ton="4" data-meidet=".leiste-unten"></script>
 ${skripte.map((s) => `<script src="${W}${s}" defer></script>\n`).join('')}<script src="${W}buchen.js" defer data-stil="${W}buchen.css"></script>
 <script type="module" src="${W}verweise.js"></script>
 <noscript><link rel="stylesheet" href="${W}buchen.css"></noscript>
@@ -1578,6 +1581,19 @@ writeFileSync(join(ORDNER, 'seiten.json'), JSON.stringify({
   seiten: SEITEN.map((s) => ({ pfad: s.pfad, datei: s.pfad + 'index.html', name: s.name, begriff: s.begriff, titel: s.titel, beschreibung: s.beschreibung, leistung: s.leistung ? { name: s.leistung.name, art: s.leistung.art, text: s.leistung.text, kurz: s.leistung.kurz } : null, leistungen: s.leistungen || [], angebote: s.angebote || [], gratis: s.gratis || '',
     fragen: (s.fragen || []).map(([f, a]) => ({ f, a: nurText(a) })), begriffe: (s.begriffe || []).map(([name, text]) => ({ name, text })) })),
 }, null, 1) + '\n');
+
+// ── Figur: Fragen tippen. nexo-fragen.json = die Fragen der Seite /fragen/ mit Kurzantwort (die ersten ein bis zwei Sätze der vorhandenen Antwort, nichts Neues). Preise stehen nie in den Texten der Figur:
+//    Sätze mit Euro-Beträgen fallen weg. Die Figur lädt die Datei erst beim ersten Öffnen des Eingabefelds. Dieselbe Funktion steht in makeinnovation.de (haus/fragen-kurz.mjs) und makestudios.de (seo.mjs). ──
+const kurzAntwort = (t0, max = 300) => {
+  const t = String(t0).replace(/<[^>]+>/g, ' ').replace(/&nbsp;|&#8239;| | /g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&shy;|­/g, '').replace(/\s+/g, ' ').trim();
+  const sp = '․', geschuetzt = t.replace(/\b([zdusvoi])\. ?([A-Za-z])\./g, '$1' + sp + '$2' + sp).replace(/\b(ca|bzw|inkl|ggf|Nr|Min|Std|evtl|usw|etc|vgl|max|mind|rd|Mio|Mrd)\./g, '$1' + sp);
+  const saetze = geschuetzt.split(/(?<=[.!?])\s+(?=[A-ZÄÖÜ„"(\d])/).map((x) => x.split(sp).join('.').trim()).filter(Boolean).filter((x) => !/€|\bEuro\b|\bab\s+\d/.test(x));
+  if (!saetze.length) return '';
+  const zwei = saetze.slice(0, 2).join(' '); return zwei.length <= max ? zwei : saetze[0];
+};
+{ const gesehen = new Set(), liste = [];
+  FRAGEN_GRUPPEN.forEach(([, fl], i) => { for (const [f, a] of fl) { const frage = nurText(f); if (gesehen.has(frage)) continue; gesehen.add(frage); liste.push({ frage, antwort: kurzAntwort(a), href: `fragen/#fg-${i + 1}` }); } });
+  writeFileSync(join(ORDNER, 'nexo-fragen.json'), JSON.stringify({ hinweis: 'Von bauen.mjs erzeugt, nicht von Hand ändern. Kurzantworten aus den vorhandenen Fragen der Website; die Figur lädt die Datei erst beim ersten Öffnen des Eingabefelds.', fragen: liste }, null, 1) + '\n'); }
 
 // zeichen.svg (Favicon): das gewählte Zeichen hell auf Nacht, mit runden Ecken
 writeFileSync(join(ORDNER, 'zeichen.svg'), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><title>MAKE Revenue</title><rect width="100" height="100" rx="22" fill="${FARBE.nacht}"/><g transform="translate(50 50) scale(.74) translate(-50 -50)" fill="${FARBE.hell}" color="${FARBE.hell}">${ZEICHNUNG.svg}</g></svg>\n`);
