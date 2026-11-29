@@ -35,7 +35,7 @@
   "start": {
     "vorzeile": "Sichtbar werden. Planbar verkaufen. KI-Agenten. · Berlin",
     "titel": "Sichtbar sein. Planbar verkaufen.",
-    "ruhig": "Für Gründer und Unternehmer, die wachsen möchten.",
+    "ruhig": "Für Start-ups und Scale-ups mit innovativen Produkten und Ideen.",
     "lead": "Wir machen dich mit Social Media, Video, Website und PR sichtbar, bauen den Vertrieb, der aus Anfragen Kunden macht, und bauen KI-Agenten, die dir Arbeit abnehmen. Die meisten Angebote haben einen offenen Preis und einen festen Ablauf; den Preis für KI-Agenten nennen wir im Erstgespräch. Wir setzen selbst mit um.",
     "kernsatz": "Wir machen gute Produkte bekannt und bauen den Vertrieb, der daraus Kunden macht."
   },
@@ -161,7 +161,7 @@
         "titel": "Netzwerk und Events",
         "text": "Manche Kunden lernt man am besten persönlich kennen. Wir laden dich zu unseren Events ein und stellen Kontakte her, wo es passt. Was du dafür brauchst, besprechen wir im Gespräch."
       },
-      "kurz": "Sichtbar werden als Unternehmen heißt: klar sagen, was du machst, und dort auftauchen, wo Kunden suchen. Dafür bekommst du bei MAKE Innovation Social Media und Video, Websites sowie PR und Auftritte, KI-gestützt; Website, Video und Social Media setzt unsere Marke MAKE Studios um. Das Angebot richtet sich an Gründer, Start-ups und Unternehmer mit fertigem Produkt. Alle Preise sind netto: Positionierung ab {ab:positionierung}, Website {preis:homepage-landing} (fertig in 10 bis 25 Werktagen), Erklärvideo {preis:erklaervideo}, Social Media {preis:social-media} im Monat, PR und Kommunikation {preis:pr-kommunikation} im Monat. Jedes Angebot hat einen festen Ablauf, die Texte schreiben wir.",
+      "kurz": "Sichtbar werden als Unternehmen heißt: klar sagen, was du machst, und dort auftauchen, wo Kunden suchen. Dafür bekommst du bei MAKE Innovation Social Media und Video, Websites sowie PR und Auftritte, KI-gestützt; Website, Video und Social Media setzt unsere Marke MAKE Studios um. Das Angebot richtet sich an Start-ups und Scale-ups mit innovativen Produkten und Ideen. Themen und Entwürfe bereiten Agenten vor. Du gibst frei. Alle Preise sind netto: Positionierung ab {ab:positionierung}, Website {preis:homepage-landing} (fertig in 10 bis 25 Werktagen), Erklärvideo {preis:erklaervideo}, Social Media {preis:social-media} im Monat, PR und Kommunikation {preis:pr-kommunikation} im Monat. Jedes Angebot hat einen festen Ablauf, die Texte schreiben wir.",
       "auf_anfrage": [],
       "anzeige": "MAKE Studios",
       "nutzen": "Sichtbar werden",
@@ -253,7 +253,7 @@
           "text": "Head of Sales oder Chief Sales Officer"
         }
       ],
-      "kurz": "Hier siehst du, welche Vertriebsunterstützung du bei MAKE Innovation bekommst und was sie kostet. Sie ist gedacht für Unternehmer mit fertigem Produkt, deren Vertrieb heute am Gründer hängt. Willst du erst testen, startest du mit dem Tagesworkshop {preis:tagesworkshop} netto, der beim Mandat voll angerechnet wird. Dauerhaft begleiten wir dich als Head of Sales ({preis:head-of-sales} im Monat) oder als Chief Sales Officer ({preis:cso} im Monat), jeweils für 6 oder 12 Monate. Wie wir den Vertrieb aufbauen, steht ausführlich bei unserer Marke MAKE Revenue.",
+      "kurz": "Hier siehst du, welche Vertriebsunterstützung du bei MAKE Innovation bekommst und was sie kostet. Sie ist gedacht für Start-ups und Scale-ups mit fertigem Produkt, deren Vertrieb heute am Gründer hängt. Willst du erst testen, startest du mit dem Tagesworkshop {preis:tagesworkshop} netto, der beim Mandat voll angerechnet wird. Dauerhaft begleiten wir dich als Head of Sales ({preis:head-of-sales} im Monat) oder als Chief Sales Officer ({preis:cso} im Monat), jeweils für 6 oder 12 Monate. Der Head of Sales passt zum Start-up, das seinen Marktzugang findet, der Chief Sales Officer zum Scale-up, das seinen Vertrieb ausbaut. Recherche, Mails und Nachfassen bereiten Agenten vor. Du gibst frei. Wie wir den Vertrieb aufbauen, steht ausführlich bei unserer Marke MAKE Revenue.",
       "leiter": {
         "titel": "Dein Vertriebsleiter kommt nicht in Fahrt?",
         "text": "Meist fehlt ihm ein System, nach dem er führen kann. Das bauen wir mit ihm auf, arbeiten ihn ein und übergeben ihm dann den Vertrieb. Danach hängt der Vertrieb nicht mehr an der Geschäftsführung."
@@ -351,9 +351,9 @@
   },
   "events": {
     "titel": "MAKE Innovation · Events",
-    "kurz": "Zum Fokus Abend laden wir jeden Monat in Berlin ein: 30 bis 40 Gäste, die Neues umsetzen, dazu zwei Impulse, Thementische und Zeit zum Austausch. Du trägst dich auf die Gästeliste ein und bekommst die nächste Einladung; gedacht ist der Abend für Gründer, Unternehmer und Mittelständler. Für Gäste und Kunden ist er kostenlos. Unternehmen können als Abendpartner einen Abend begleiten, {preis:abendpartner} je Abend netto.",
-    "satz": "Verschiedene Formate. Ein Fokus. Menschen zusammenbringen, die Neues umsetzen.",
-    "text": "Jeden Monat der Fokus Abend in Berlin mit 30 bis 40 Gästen, die Neues umsetzen. Kuratiert und auf Einladung, für Gäste und Kunden kostenlos. Malin ist Gastgeberin.",
+    "kurz": "Zum Fokus Abend laden wir jeden Monat in Berlin ein: 30 bis 40 Gründer und Entscheider, dazu zwei Impulse, Thementische und Zeit zum Austausch. Du trägst dich auf die Gästeliste ein und bekommst die nächste Einladung; gedacht ist der Abend für Gründer mit innovativen Produkten und Ideen und für Entscheider. Für Gäste und Kunden ist er kostenlos. Unternehmen können als Abendpartner einen Abend begleiten, {preis:abendpartner} je Abend netto.",
+    "satz": "Verschiedene Formate. Ein Fokus. Gründer und Entscheider zusammenbringen.",
+    "text": "Jeden Monat der Fokus Abend in Berlin mit 30 bis 40 Gründern und Entscheidern. Kuratiert und auf Einladung, für Gäste und Kunden kostenlos. Malin ist Gastgeberin.",
     "kosten": "Für Gäste und Kunden kostenlos",
     "termine": "Termine, Orte und Formate stehen in jeder Einladung. Trag dich auf die Gästeliste ein, dann bekommst du die nächste.",
     "betreff": "MAKE Innovation · Events · Gästeliste",
@@ -376,15 +376,15 @@
       "Verschiedene Formate.",
       "Ein Fokus."
     ],
-    "start_ruhig": "Menschen zusammenbringen, die Neues umsetzen.",
-    "held_text": "Wir bringen Menschen zusammen, die Neues umsetzen: Gründerinnen und Gründer, Mittelständler und Macher aus KI und Technik. Wir laden gezielt ein, damit am Tisch die richtigen Menschen sitzen. Gastgeberin ist Malin.",
-    "start_text": "Jeden Monat laden wir in Berlin zum Fokus Abend ein: 30 bis 40 Gäste, die Neues umsetzen, zwei Impulse, Thementische und offenes Netzwerken. Für Gäste und Kunden kostenlos, auf Einladung.",
+    "start_ruhig": "Gründer und Entscheider zusammenbringen.",
+    "held_text": "Wir bringen Gründer mit innovativen Produkten und Ideen und Entscheider zusammen, dazu Macher aus KI und Technik. Wir laden gezielt ein, damit am Tisch die richtigen Menschen sitzen. Gastgeberin ist Malin.",
+    "start_text": "Jeden Monat laden wir in Berlin zum Fokus Abend ein: 30 bis 40 Gründer und Entscheider, zwei Impulse, Thementische und offenes Netzwerken. Für Gäste und Kunden kostenlos, auf Einladung.",
     "abend": {
       "hinweis": "Der monatliche Abend (Kevin 18.11.): Name, Angaben, Ablauf, Rollen und Fragen bestätigt. Der Preis des Abendpartners steht nur in makeinnovation/inhalt/inhalt.json (Angebot abendpartner). Termine gibt es noch keine.",
       "name": "Fokus Abend",
       "titel": "Fokus Abend.",
       "ruhig": "Jeden Monat in Berlin.",
-      "lead": "Unsere monatliche Einladung an Unternehmer in Berlin: 30 bis 40 Gäste, die Neues umsetzen, zwei Impulse à 15 Minuten, Thementische in 2 Runden, offenes Netzwerken und gezielte Vorstellungen. Die Kamera läuft mit.",
+      "lead": "Unsere monatliche Einladung an Unternehmer in Berlin: 30 bis 40 Gründer und Entscheider, zwei Impulse à 15 Minuten, Thementische in 2 Runden, offenes Netzwerken und gezielte Vorstellungen. Der Abend bringt Gründer mit innovativen Produkten und Ideen und Entscheider zusammen. Die Kamera läuft mit.",
       "merkmale": [
         "2 Impulse à 15 Minuten",
         "Thementische in 2 Runden",
@@ -627,13 +627,13 @@
       "einstieg": "Positionierung, Sichtbarkeit und unsere Events. Vertrieb, sobald das Produkt fertig ist."
     },
     {
-      "titel": "Unternehmer mit fertigem Produkt",
+      "titel": "Scale-ups",
       "richtung": "Innovation in den Markt bringen",
       "text": "Dein Produkt ist fertig und soll wachsen: Tech, KI, FinTech, innovative Dienstleister und Handwerk, Gesundheit, Sport, Ernährung.",
       "einstieg": "Sichtbarkeit und Vertrieb aus einer Hand, auf Wunsch mit PR und Auftritten."
     },
     {
-      "titel": "Mittelstand, der Neues einführt",
+      "titel": "Teams, die Neues einführen",
       "richtung": "Innovation ins Unternehmen bringen",
       "text": "Du willst KI und neue Werkzeuge nicht nur ausprobieren, sondern im Alltag nutzen.",
       "einstieg": "Der Innovations-Check, danach der Scoping-Workshop und ein KI-Agent oder ein Umsetzungsprojekt. Bei Bedarf auch Vertrieb."
@@ -729,7 +729,8 @@
   ],
   "kurztexte": {
     "hinweis": "Ein Satz je Angebot in den Listen, wo das Produktblatt keinen hat.",
-    "head-of-sales": "Head of Sales buchen: Wir bauen dir einen Vertrieb mit System, den dein Team ohne dich bedienen kann, für 6 oder 12 Monate.",
+    "head-of-sales": "Head of Sales buchen: Wir bauen dir einen Vertrieb mit System, den dein Team ohne dich bedienen kann, für 6 oder 12 Monate. Für Start-ups, die Marktzugang finden, die ersten echten Gespräche mit dem Markt führen und Informationen aus dem Markt sammeln.",
+    "cso": "Für Scale-ups, die ihren Vertrieb ausbauen: ein Vertriebsteam aufbauen, einen neuen Markt angehen oder mit Partnern wachsen, für 6 oder 12 Monate.",
     "positionierung": "In drei Tiefen: von fünf klaren Sätzen bis zur ganzen Markenstory, mit Workshop.",
     "umsetzungsprojekte": "Wir ordnen zuerst Abläufe und Daten und führen dann KI und Software ein, bis sie im Alltag genutzt werden. Mit klarem Umfang, vorab vereinbart.",
     "scoping-workshop": "Umfang, Abläufe und Daten klären, bevor gebaut wird.",
@@ -771,7 +772,7 @@
     "hinweis": "Kleine Korrekturen an Produktblättern nur für diese Seite; die Vorlage in makeinnovation/inhalt bleibt unberührt.",
     "homepage-cinematic": {
       "fuer": [
-        "Tech und Mittelstand, die mit Wirkung auffallen wollen",
+        "Tech-Firmen und Scale-ups, die mit Wirkung auffallen wollen",
         "Firmen, deren Geschichte erst noch erzählt werden will: Die Story entwickeln wir mit dir"
       ]
     },
@@ -813,7 +814,7 @@
     ],
     [
       "Für wen",
-      "Gründer, Start-ups und Unternehmer, die wachsen möchten, und Mittelstand, der Neues einführt"
+      "Start-ups und Scale-ups mit innovativen Produkten und Ideen, die wachsen möchten"
     ],
     [
       "Leistungen",
@@ -935,7 +936,7 @@
       "titel": "Häufige Fragen",
       "neu": [
         {
-          "f": "Brauche ich als Start-up oder Mittelständler PR?",
+          "f": "Brauche ich als Start-up oder Scale-up PR?",
           "a": "PR hilft, wenn dein Produkt gut ist, aber außerhalb deines Kundenkreises kaum jemand es kennt. Sie macht dich in Medien und auf Bühnen sichtbar, vom Markteintritt bis zur Krisenkommunikation. Besonders sinnvoll ist sie vor Markteintritt, Produktstart, Finanzierungsrunde oder Expansion."
         },
         {
@@ -953,11 +954,11 @@
       "neu": [
         {
           "f": "Wie komme ich auf die Gästeliste des Fokus Abends in Berlin?",
-          "a": "Ja: den Fokus Abend, jeden Monat in Berlin. 30 bis 40 Gäste, die Neues umsetzen, treffen sich zu zwei Impulsen, Thementischen und offenem Netzwerken. Der Abend läuft auf Einladung und ist für Gäste kostenlos."
+          "a": "Ja: den Fokus Abend, jeden Monat in Berlin. 30 bis 40 Gründer und Entscheider treffen sich zu zwei Impulsen, Thementischen und offenem Netzwerken. Der Abend läuft auf Einladung und ist für Gäste kostenlos."
         },
         {
           "f": "Für wen ist der Fokus Abend gedacht?",
-          "a": "Für Menschen, die Neues umsetzen. Wir laden selbst ein und mischen bewusst, zum Beispiel Start-ups mit Mittelständlern oder Leute aus der Technik mit Leuten aus dem Vertrieb. Ein Verkaufsvortrag ist es nicht."
+          "a": "Für Gründer und Entscheider. Wir laden selbst ein und mischen bewusst, zum Beispiel Start-ups mit Mittelständlern oder Leute aus der Technik mit Leuten aus dem Vertrieb. Ein Verkaufsvortrag ist es nicht."
         },
         {
           "f": "Wie läuft ein Abend ab?",
@@ -972,7 +973,7 @@
   },
   "kurz_angebote": {
     "_hinweis": "Kurz gesagt auf Angebotsseiten, die in Haus und Suche ein eigener Bereich sind: Was, für wen, ab wann und was.",
-    "pr-kommunikation": "PR und Kommunikation von MAKE Innovation bringt Unternehmen mit Neuem in Medien und auf Bühnen, vom Markteintritt bis zur Krisenkommunikation. Das Angebot richtet sich an Unternehmer und Mittelstand mit 10 bis 50 Mitarbeitenden. Das Mandat läuft 6 oder 12 Monate und kostet {preis:pr-kommunikation} netto im Monat. Veröffentlichungen garantieren wir nicht, denn die Redaktionen entscheiden."
+    "pr-kommunikation": "PR und Kommunikation von MAKE Innovation bringt Unternehmen mit Neuem in Medien und auf Bühnen, vom Markteintritt bis zur Krisenkommunikation. Das Angebot richtet sich an Start-ups und Scale-ups mit innovativen Produkten und Ideen. Das Mandat läuft 6 oder 12 Monate und kostet {preis:pr-kommunikation} netto im Monat. Veröffentlichungen garantieren wir nicht, denn die Redaktionen entscheiden."
   },
   "seo": {
     "hinweis": "Suchmaschinen und KI-Suchen (27.10.2026). „oeffentlich“ bleibt false, bis Kevin die Seite für Google freigibt: dann robots, robots.txt und der Kopf X-Robots-Tag im Caddyfile öffnen. Titel ≤ 65 Zeichen, Beschreibungen 120–165 Zeichen (der Prüfer meldet Abweichungen). Platzhalter wie in wissen.json.",
@@ -1043,7 +1044,7 @@
       },
       "kostenlos": {
         "titel": "Kostenlos: Checks, Ratgeber, Vorlagen · MAKE Innovation",
-        "beschreibung": "Kostenlose Checks, Ratgeber, Zahlen mit Quelle und Vorlagen zu Sichtbarkeit, Vertrieb und Innovation. Für Unternehmer und Mittelstand."
+        "beschreibung": "Kostenlose Checks, Ratgeber, Zahlen mit Quelle und Vorlagen zu Sichtbarkeit, Vertrieb und Innovation. Für Start-ups und Scale-ups."
       },
       "zahlen": {
         "titel": "Zahlen zu Vertrieb, Sichtbarkeit und KI · MAKE Innovation",
@@ -1377,7 +1378,7 @@
     "saetze": [
       [
         "Für wen",
-        "Für Gründer, Start-ups und Unternehmer, die etwas Neues verkaufen oder im Unternehmen einführen und wachsen möchten."
+        "Für Start-ups und Scale-ups mit innovativen Produkten und Ideen, die etwas Neues verkaufen oder einführen und wachsen möchten."
       ],
       [
         "Das Problem",
@@ -1895,7 +1896,7 @@
     "pitch_h2": "Sichtbar werden, planbar verkaufen.",
     "bild_titel": "Wir bringen innovative Ideen in die Sichtbarkeit.",
     "bild_vorzeile": "Studios · Revenue · Innovation · Community",
-    "pitch": "Du hast etwas Neues gebaut. Jetzt sollen es die Richtigen sehen und kaufen. Mit MAKE Innovation wirst du sichtbar und baust dir einen Vertrieb, der planbar verkauft. Für Gründer und Firmen bis rund 50 Leute, die mit etwas Neuem wachsen wollen.",
+    "pitch": "Du hast etwas Neues gebaut. Jetzt sollen es die Richtigen sehen und kaufen. Mit MAKE Innovation wirst du sichtbar und baust dir einen Vertrieb, der planbar verkauft. Für Start-ups und Scale-ups mit innovativen Produkten und Ideen.",
     "mikro": "30 Min. · kostenlos · kein Verkaufsgespräch",
     "zusatz": "KI- und agentengestützt.",
     "auswahl": {
@@ -1919,7 +1920,7 @@
       "marke": "Für wen",
       "h2": "Für die, die ernsthaft etwas aufbauen.",
       "punkte": ["Innovative Firmen und Produkte", "Berater, Coaches und Dienstleister mit eigenem Können", "KI-Firmen, die sichtbar werden wollen"],
-      "satz": "Vom Solo-Unternehmer bis zum Team mit rund 50 Leuten. Wir arbeiten mit Menschen, die Schritt für Schritt mitgehen wollen."
+      "satz": "Für Start-ups und Scale-ups mit innovativen Produkten und Ideen. Wir arbeiten mit Menschen, die Schritt für Schritt mitgehen wollen."
     },
     "praxis": {
       "marke": "Wer dich begleitet",
@@ -2018,7 +2019,7 @@
         "raum": "community",
         "name": "Community",
         "nutzen": "Fokus Abend",
-        "satz": "Jeden Monat 30 bis 40 Menschen, die Neues umsetzen.",
+        "satz": "Jeden Monat 30 bis 40 Gründer und Entscheider.",
         "etage": "dach",
         "ziel": "/events/",
         "nur_kurz": true,
@@ -2235,12 +2236,12 @@
     },
     "h1": "KI-Agenten für Unternehmen.",
     "h1_ruhig": "Für jede Aufgabe ein eigener Agent.",
-    "lead": "Wir bauen mit dir die Agenten, die dir Arbeit in Marketing, Vertrieb und Research abnehmen. Für Solo-Unternehmer bis zu Teams mit rund 50 Leuten. Wir finden mit dir die Stelle, an der du am meisten Zeit verlierst, und fangen dort an.",
+    "lead": "Wir bauen mit dir die Agenten, die dir Arbeit in Marketing, Vertrieb und Research abnehmen. Für Start-ups und Scale-ups mit innovativen Produkten und Ideen. Wir finden mit dir die Stelle, an der du am meisten Zeit verlierst, und fangen dort an.",
     "kurz": "Ein KI-Agent ist ein Programm, das eine feste Aufgabe in deinem Alltag übernimmt, nach den Abläufen und Regeln, die wir mit dir aufschreiben. Wir kennen die Agenten, die ein Unternehmen braucht: für Themen und Inhalte, für Research und Wettbewerb, für Kundengewinnung, Kontakte, Bewertung und Nachfassen. Jeder übernimmt genau eine Aufgabe, alle arbeiten mit demselben Wissen. Wichtige Entscheidungen trifft ein Mensch. Zwei Wege: Wir bauen die Agenten für dich, oder du baust sie selbst und wir begleiten dich. Den Preis nennen wir im Erstgespräch.",
     "blick": [
       [
         "Für wen",
-        "Vom Solo-Unternehmer bis zum Team mit rund 50 Leuten, mit Schwerpunkt Marketing, Vertrieb und Sichtbarkeit"
+        "Start-ups und Scale-ups mit innovativen Produkten und Ideen, mit Schwerpunkt Marketing, Vertrieb und Sichtbarkeit"
       ],
       [
         "Agenten",
@@ -2385,7 +2386,7 @@
       },
       {
         "f": "Für welche Firmengröße sind KI-Agenten gedacht?",
-        "a": "Für Solo-Unternehmer bis zu Teams mit rund 50 Leuten. Allein fängst du mit einem Agenten an der Stelle an, die dir am meisten Zeit kostet. In Teams mit Abteilungen bekommt jede Abteilung ihre eigenen Agenten, die über das gemeinsame Wissen zusammenarbeiten."
+        "a": "Für Start-ups und Scale-ups mit innovativen Produkten und Ideen. Allein fängst du mit einem Agenten an der Stelle an, die dir am meisten Zeit kostet. In Teams mit Abteilungen bekommt jede Abteilung ihre eigenen Agenten, die über das gemeinsame Wissen zusammenarbeiten."
       },
       {
         "f": "Was darf ein Agent allein entscheiden?",
@@ -2527,8 +2528,26 @@
     },
     "fuer_wen": {
       "marke": "Für wen",
-      "h2": "Vom Solo-Unternehmer bis zum Team mit rund 50 Leuten.",
+      "h2": "Vom Start-up bis zum Scale-up.",
       "lead": "Du musst nicht alles auf einmal einführen. Du fängst mit einem Agenten an, an der Stelle, die dir am meisten Zeit kostet, und baust von dort aus weiter.",
+      "stufen": [
+        {
+          "marke": "Start-up",
+          "h3": "Woran du es merkst",
+          "punkte": ["Du verkaufst selbst, neben allem anderen.", "Du führst Gespräche, weißt aber noch nicht, welche Kunden wirklich kaufen.", "Angebote bleiben liegen, weil niemand nachfasst.", "Was dir der Markt sagt, steht in keinem System."],
+          "satz": "Recherche, Mails und Nachfassen bereiten Agenten vor. Du gibst frei.",
+          "link": "Head of Sales auf Zeit",
+          "ziel": "marke:revenue/vertrieb-auf-zeit/#ablauf"
+        },
+        {
+          "marke": "Scale-up",
+          "h3": "Woran du es merkst",
+          "punkte": ["Der Umsatz hängt an zwei, drei Leuten.", "Jeder verkauft auf seine Art, einen festen Ablauf gibt es nicht.", "Neue Leute im Vertrieb brauchen lange, bis sie abschließen.", "Du siehst zu spät, ob die Zahlen des Quartals tragen."],
+          "satz": "Recherche, Mails und Nachfassen bereiten Agenten vor. Du gibst frei.",
+          "link": "Chief Sales Officer auf Zeit",
+          "ziel": "marke:revenue/vertrieb-auf-zeit/#vergleichstafel"
+        }
+      ],
       "karten": [
         {
           "titel": "Du arbeitest allein",
@@ -2578,11 +2597,11 @@
         "h1": "KI-Agenten im Marketing.",
         "h1_ruhig": "Sie bereiten vor, du gibst frei.",
         "lead": "Ein KI-Agent im Marketing ist ein Programm, das eine feste Aufgabe übernimmt, zum Beispiel Themen finden oder Beiträge im Ton deiner Marke vorbereiten. Er arbeitet nach Abläufen und Regeln, die wir mit dir aufschreiben. Veröffentlicht wird erst, wenn ein Mensch freigibt.",
-        "kurz": "Im Marketing nehmen dir Agenten die wiederkehrende Vorarbeit ab: Sie finden Themen, bereiten Beiträge und Texte vor und tragen Informationen zusammen. Du entscheidest, was veröffentlicht wird. Gedacht für Solo-Unternehmer bis zu Teams mit rund 50 Leuten. Den Preis nennen wir im Erstgespräch.",
+        "kurz": "Im Marketing nehmen dir Agenten die wiederkehrende Vorarbeit ab: Sie finden Themen, bereiten Beiträge und Texte vor und tragen Informationen zusammen. Du entscheidest, was veröffentlicht wird. Gedacht für Start-ups und Scale-ups mit innovativen Produkten und Ideen. Den Preis nennen wir im Erstgespräch.",
         "blick": [
           [
             "Für wen",
-            "Solo-Unternehmer und Teams bis rund 50 Leute, die Marketing mit weniger Handarbeit machen wollen"
+            "Start-ups und Scale-ups, die Marketing mit weniger Handarbeit machen wollen"
           ],
           [
             "Agenten",
@@ -2622,7 +2641,7 @@
           },
           {
             "f": "Für welche Firmengröße lohnt sich ein KI-Agent im Marketing?",
-            "a": "Für Solo-Unternehmer genauso wie für Teams bis rund 50 Leute. Allein fängst du mit einem Agenten an der Stelle an, die dir am meisten Zeit kostet. In Teams mit Abteilungen bekommt das Marketing seine eigenen Agenten. Ob es zu dir passt, klären wir im Erstgespräch."
+            "a": "Für Start-ups und Scale-ups mit innovativen Produkten und Ideen. Allein fängst du mit einem Agenten an der Stelle an, die dir am meisten Zeit kostet. In Teams mit Abteilungen bekommt das Marketing seine eigenen Agenten. Ob es zu dir passt, klären wir im Erstgespräch."
           },
           {
             "f": "Was ist der Unterschied zu MAKE Studios?",
@@ -2648,11 +2667,11 @@
         "h1": "KI-Agenten im Vertrieb.",
         "h1_ruhig": "Vom ersten Kontakt bis zum Nachfassen.",
         "lead": "Ein KI-Agent im Vertrieb ist ein Programm, das eine feste Aufgabe in deinem Verkauf übernimmt, zum Beispiel passende Firmen finden, Kontakte ergänzen oder das Nachfassen vorbereiten. Er arbeitet nach deinen Abläufen. Verschickt wird erst, wenn ein Mensch freigibt.",
-        "kurz": "Im Vertrieb nehmen dir vier Agenten die Vorarbeit ab: Sie finden passende Firmen, ergänzen zu jedem Kontakt, was für das Gespräch wichtig ist, ordnen die Kontakte danach, wer zuerst dran ist, und bereiten das Nachfassen vor. Das Gespräch führst du. Gedacht für Solo-Unternehmer bis zu Teams mit rund 50 Leuten. Den Preis nennen wir im Erstgespräch.",
+        "kurz": "Im Vertrieb nehmen dir vier Agenten die Vorarbeit ab: Sie finden passende Firmen, ergänzen zu jedem Kontakt, was für das Gespräch wichtig ist, ordnen die Kontakte danach, wer zuerst dran ist, und bereiten das Nachfassen vor. Das Gespräch führst du. Gedacht für Start-ups und Scale-ups mit innovativen Produkten und Ideen. Den Preis nennen wir im Erstgespräch.",
         "blick": [
           [
             "Für wen",
-            "Solo-Unternehmer und Teams bis rund 50 Leute, die ihren Vertrieb mit weniger Handarbeit machen wollen"
+            "Start-ups und Scale-ups, die ihren Vertrieb mit weniger Handarbeit machen wollen"
           ],
           [
             "Agenten",
@@ -2693,7 +2712,7 @@
           },
           {
             "f": "Für welche Firmengröße lohnt sich ein KI-Agent im Vertrieb?",
-            "a": "Für Solo-Unternehmer genauso wie für Teams bis rund 50 Leute. Allein fängst du mit einem Agenten an der Stelle an, die dir am meisten Zeit kostet. In Teams mit Abteilungen bekommt der Vertrieb seine eigenen Agenten. Ob es zu dir passt, klären wir im Erstgespräch."
+            "a": "Für Start-ups und Scale-ups mit innovativen Produkten und Ideen. Allein fängst du mit einem Agenten an der Stelle an, die dir am meisten Zeit kostet. In Teams mit Abteilungen bekommt der Vertrieb seine eigenen Agenten. Ob es zu dir passt, klären wir im Erstgespräch."
           },
           {
             "f": "Was ist der Unterschied zu MAKE Revenue?",
@@ -2719,11 +2738,11 @@
         "h1": "KI-Agenten für Research und Wettbewerbsanalyse.",
         "h1_ruhig": "Sie tragen zusammen, du entscheidest.",
         "lead": "Ein KI-Agent für Research und Wettbewerbsanalyse ist ein Programm, das Informationen zu Firmen, Märkten und Themen zusammenträgt und beobachtet, was Wettbewerber anbieten und veröffentlichen. Ein Mensch prüft die Ergebnisse, bevor du sie weiterverwendest.",
-        "kurz": "Research kostet oft die meiste Zeit und wird trotzdem nebenbei gemacht. Zwei Agenten übernehmen das Zusammentragen: einer zu Firmen, Märkten und Themen, einer zu den Wettbewerbern. Du entscheidest, was daraus folgt. Gedacht für Solo-Unternehmer bis zu Teams mit rund 50 Leuten. Den Preis nennen wir im Erstgespräch.",
+        "kurz": "Research kostet oft die meiste Zeit und wird trotzdem nebenbei gemacht. Zwei Agenten übernehmen das Zusammentragen: einer zu Firmen, Märkten und Themen, einer zu den Wettbewerbern. Du entscheidest, was daraus folgt. Gedacht für Start-ups und Scale-ups mit innovativen Produkten und Ideen. Den Preis nennen wir im Erstgespräch.",
         "blick": [
           [
             "Für wen",
-            "Solo-Unternehmer und Teams bis rund 50 Leute, die Informationen zu Firmen, Märkten und Wettbewerbern brauchen"
+            "Start-ups und Scale-ups, die Informationen zu Firmen, Märkten und Wettbewerbern brauchen"
           ],
           [
             "Agenten",
@@ -2762,7 +2781,7 @@
           },
           {
             "f": "Für welche Firmengröße lohnen sich KI-Agenten für Research?",
-            "a": "Für Solo-Unternehmer genauso wie für Teams bis rund 50 Leute. Allein sparst du dir das mühsame Zusammensuchen. In Teams mit Abteilungen nutzen Marketing und Vertrieb dasselbe gesammelte Wissen. Ob es zu dir passt, klären wir im Erstgespräch."
+            "a": "Für Start-ups und Scale-ups mit innovativen Produkten und Ideen. Allein sparst du dir das mühsame Zusammensuchen. In Teams mit Abteilungen nutzen Marketing und Vertrieb dasselbe gesammelte Wissen. Ob es zu dir passt, klären wir im Erstgespräch."
           },
           {
             "f": "Was kostet ein KI-Agent für Research?",
@@ -2777,7 +2796,7 @@
         }
       }
     },
-    "zielgruppe": "Solo-Unternehmer und Teams mit bis zu rund 50 Leuten",
+    "zielgruppe": "Start-ups und Scale-ups mit innovativen Produkten und Ideen",
     "einstieg": {
       "marke": "Zum Einstieg",
       "h2": "Starte mit dem Innovations-Check.",

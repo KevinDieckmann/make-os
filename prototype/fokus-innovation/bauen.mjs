@@ -1202,7 +1202,8 @@ ${agentenSystem()}
 <div class="raster n2 erscheint">${wege}</div></div></section>
 
 <section class="abschnitt" id="fuer-wen" aria-labelledby="fuer-wen-titel"><div class="w">${abKopf({ marke: KI.fuer_wen.marke, h2: KI.fuer_wen.h2, lead: KI.fuer_wen.lead, id: 'fuer-wen-titel' })}
-<div class="raster erscheint">${KI.fuer_wen.karten.map((x, i) => `<div class="spalte"><span class="nr">${String(i + 1).padStart(2, '0')}</span><h3>${e(x.titel)}</h3><p>${t(x.satz)}</p></div>`).join('')}</div></div></section>
+<div class="raster erscheint">${KI.fuer_wen.karten.map((x, i) => `<div class="spalte"><span class="nr">${String(i + 1).padStart(2, '0')}</span><h3>${e(x.titel)}</h3><p>${t(x.satz)}</p></div>`).join('')}</div>
+${KI.fuer_wen.stufen ? `<div class="raster n2 erscheint">${KI.fuer_wen.stufen.map((x) => `<div class="spalte"><span class="nr">${e(x.marke)}</span><h3>${e(x.h3)}</h3>${punkte(x.punkte)}<p>${t(x.satz)}</p><p>${textlink(zielAdresse(x.ziel), x.link)}</p></div>`).join('')}</div>` : ''}</div></section>
 
 <section class="abschnitt" id="themen" aria-labelledby="themen-titel"><div class="w">${abKopf({ marke: KI.themen_verweis.marke, h2: KI.themen_verweis.h2, lead: KI.themen_verweis.lead, id: 'themen-titel' })}
 ${agentenThemenListe()}</div></section>
@@ -1873,7 +1874,7 @@ ${schlussakt({ quelle: 'begriffe_ende' })}`,
       bildTitel: 'Was du vor dem ersten Gespräch wissen willst.',
       aktiv: 'kostenlos',
       main: `<section class="held" aria-labelledby="held-titel"><div class="w held-raster einspaltig">
-<div class="erscheint">${brotkrumen([['/kostenlos/', 'Kostenlos'], [null, 'Häufige Fragen']])}${vorzeile('Häufige Fragen')}<h1 id="held-titel" class="glanz">${titel('Häufige Fragen.', 'Kurz beantwortet.')}</h1><p class="lead">Was Gründer, Unternehmer und Mittelständler uns vor dem ersten Gespräch fragen. Fehlt deine Frage, ${anfrageInline('frage', 'Frage', 'schreib uns')}.</p>
+<div class="erscheint">${brotkrumen([['/kostenlos/', 'Kostenlos'], [null, 'Häufige Fragen']])}${vorzeile('Häufige Fragen')}<h1 id="held-titel" class="glanz">${titel('Häufige Fragen.', 'Kurz beantwortet.')}</h1><p class="lead">Was Gründer und Entscheider uns vor dem ersten Gespräch fragen. Fehlt deine Frage, ${anfrageInline('frage', 'Frage', 'schreib uns')}.</p>
 <nav class="az breit" aria-label="Themen">${gruppen.map(([k, n]) => `<a href="#fragen-${k}">${e(n)}</a>`).join('')}</nav></div>
 </div></section>
 ${gruppen.map(([k, n, liste]) => fragen(liste, n, { id: `fragen-${k}`, marke: 'Fragen', hinweis: false })).join('\n')}
