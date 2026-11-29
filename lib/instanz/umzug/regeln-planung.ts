@@ -157,7 +157,12 @@ function zeitEintraege(w: unknown): string[] {
     if (!istObj(t)) { l.push(tag); continue; }
     for (const k of Object.keys(istObj(t.auto) ? t.auto : {})) l.push(`${tag}:auto:${k}`);
     for (const k of Object.keys(istObj(t.bewusst) ? t.bewusst : {})) l.push(`${tag}:bewusst:${k}`);
-    for (const [i, b] of (Array.isArray(t.bloecke) ? t.bloecke : []).entries()) l.push(`${tag}:block:${istObj(b) ? text(b.id) ?? i : i}`);
+    // Fokus-Blöcke tragen keine Kennung — erkannt an von/bis (29.11.: die Stelle in der Liste verschiebt sich beim Teilen, der Wächter
+    // meldete sonst an gemischten Tagen einen Block als verloren). Nur ohne von/bis zählt die Stelle.
+    for (const [i, b] of (Array.isArray(t.bloecke) ? t.bloecke : []).entries()) {
+      const k = istObj(b) ? text(b.id) ?? (text(b.von) && text(b.bis) ? `${b.von}|${b.bis}` : undefined) : undefined;
+      l.push(`${tag}:block:${k ?? i}`);
+    }
   }
   return l;
 }

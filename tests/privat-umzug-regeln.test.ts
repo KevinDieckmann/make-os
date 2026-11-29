@@ -11,6 +11,22 @@ type O = Record<string, unknown>;
 const ids = (l: unknown) => (Array.isArray(l) ? l.map(x => (x as O).id) : []);
 
 describe('Privat-Umzug · Teilregeln', () => {
+  it('Zeit: Fokus-Blöcke ohne Kennung an einem gemischten Tag gehen nicht „verloren“ (29.11., Probelauf live)', () => {
+    // Ein Tag mit einem reinen Privat- und einem reinen Business-Block: jeder landet auf Platz 0 seiner Liste. Der Wächter
+    // erkennt Blöcke deshalb an von/bis, nicht an der Stelle — sonst meldete er den zweiten Block als verloren.
+    const zeit = { tage: { '2026-11-20': {
+      auto: { 'privat:gesundheit': 600, 'business:markttraktion': 900 }, bewusst: {},
+      bloecke: [
+        { von: '2026-11-20T08:00:00.000Z', bis: '2026-11-20T08:10:00.000Z', schluessel: 'privat:gesundheit', label: 'P', sek: 600 },
+        { von: '2026-11-20T09:00:00.000Z', bis: '2026-11-20T09:15:00.000Z', schluessel: 'business:markttraktion', label: 'B', sek: 900 },
+      ],
+    } } };
+    const b = nimm(teilen({ 'zeit--a': zeit }).bestaende, 'zeit--a');
+    expect(b.zahl.verloren).toBe(0);
+    expect(b.zahl.privat).toBeGreaterThan(0);
+    expect(b.zahl.business).toBeGreaterThan(0);
+  });
+
   it('jede Regel der Einteilung existiert', () => {
     for (const n of ['tasks', 'crm', 'kontakte', 'konten', 'finanzen-plan--h', 'kalender-bezug', 'postfaecher--a', 'zeit--a', 'flaeche--a', 'meldungen--a', 'routinen', 'steuern']) {
       const e = einteilen(n);
