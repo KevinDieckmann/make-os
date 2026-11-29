@@ -225,7 +225,10 @@ html[data-nexo-blase] .begleiter-blase{visibility:hidden}
     figur.append(c, knopf); const fs = figur.style, bs = blase.style;
     root.style.setProperty('--nexo-akzent', cols ? cols[2] : '#7C3AED'); root.style.setProperty('--nexo-akzent-text', TON === 3 ? '#111316' : '#fff');
     let S = 0, W = innerWidth, H = innerHeight;
-    const masse = () => { S = schmal.matches ? 68 : 104; W = innerWidth; H = innerHeight; const dpr = Math.min(2, window.devicePixelRatio || 1);
+    let sy = scrollY, syAlt = false; const syJetzt = () => { if (syAlt) { syAlt = false; sy = scrollY; } return sy; }; // Scrollstand: nur gelesen, wenn er gebraucht wird (offene Blase) und seit dem letzten Lesen gescrollt wurde, nie je Bild
+    let blMass = null, blGen = 0, blTr = '', blPf = '', blLose = null, blLinks = null; // Maße der Blase (nur bei neuem Inhalt, Fenstergröße oder Schrift neu gemessen, nie je Bild) · letzte geschriebene Werte (Stil nur bei Änderung) · blGen zählt Inhalt und Fenstergröße (für die Zwischenspeicher der Seitenabfragen)
+    const blaseNeuMessen = () => { blMass = null; blGen++; };
+    const masse = () => { blaseNeuMessen(); S = schmal.matches ? 68 : 104; W = innerWidth; H = innerHeight; const dpr = Math.min(2, window.devicePixelRatio || 1);
       c.width = c.height = Math.round(S * dpr); fs.width = fs.height = `${S}px`; g.setTransform(dpr, 0, 0, dpr, 0, 0); tafel.classList.toggle('schmal', schmal.matches); };
     const m = NEXO.fresh(), male = () => NEXO.draw(g, S, S, m, { cols, kern });
     const hausSeite = !!document.querySelector('meta[name="haus-js"]'); // die Startseite mit der Fahrt: Bis das Haus steht, bleibt diese Figur weg (sonst erscheint sie kurz und verschwindet wieder)
@@ -251,8 +254,9 @@ html[data-nexo-blase] .begleiter-blase{visibility:hidden}
     const belegt = (name) => { const p = platz(name); for (const [dx, dy] of [[0, 0], [S * 0.3, 0], [-S * 0.3, 0], [0, -S * 0.3]]) for (const x of document.elementsFromPoint(p.x + dx, p.y + dy)) { if (figur.contains(x) || blase.contains(x) || tafel.contains(x)) continue; if (x.closest('a[href], button, input, select, textarea, summary, [role="button"]')) return true; } return false; };
     const eigen = 'a[href], button, input, select, textarea, summary, [role="button"]';
     const rechtsBelegt = () => { if (!anker) return false; const r = anker.getBoundingClientRect(), selbst = anker.closest(eigen); for (const dx of [S * 0.2, S * 0.6]) for (const x of document.elementsFromPoint(r.right + dx, r.top + r.height / 2)) { if (figur.contains(x) || blase.contains(x) || tafel.contains(x) || x === anker || anker.contains(x)) continue; const k = x.closest(eigen); if (k && k !== selbst) return true; } return false; };
-    let engL = false, rollAm = 0;
+    let engL = false, rollAm = 0, schwerAm = 0;
     const plaetze = () => (schmal.matches ? ['eckeR', 'eckeL'] : ['eckeR', 'eckeL', 'randR']).filter((x) => x !== 'eckeL' || !engL);
+    if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', blaseNeuMessen); // eine nachgeladene Schrift ändert die Maße der Blase
     masse(); document.body.append(figur, tafel, sage); document.body.prepend(blase); // die Blase steht am Anfang des Dokuments: Wer mit Tab beginnt, erreicht ihre Knöpfe als Erstes (solange sie offen ist; sonst ist sie unsichtbar und nicht anwählbar)
     addEventListener('beforeprint', () => { fs.display = bs.display = 'none'; tafel.style.display = 'none'; }); addEventListener('afterprint', () => { fs.display = bs.display = ''; tafel.style.display = ''; });
 
@@ -368,7 +372,7 @@ html[data-nexo-blase] .begleiter-blase{visibility:hidden}
     const ansagen = (text) => { sage.textContent = ''; setTimeout(() => { sage.textContent = text; }, 60); };
     const blaseMit = (o) => {
       if (!o || !o.text) return false; if (mitBlase) blaseWeg('ersetzt');
-      blase.textContent = ''; blase.classList.remove('links'); blase.append(el('p', 'nexo-btext', o.text));
+      blase.textContent = ''; blase.classList.remove('links'); blLinks = false; blase.append(el('p', 'nexo-btext', o.text)); blaseNeuMessen();
       const kn = (o.knoepfe || []).slice(0, 3), bedienbar = kn.length > 0 || !!o.leiste; blase.classList.toggle('mit', bedienbar);
       if (bedienbar) {
         if (kn.length) { const reihe = el('div', 'nexo-bk');
@@ -378,7 +382,7 @@ html[data-nexo-blase] .begleiter-blase{visibility:hidden}
         blase.setAttribute('role', 'group'); blase.setAttribute('aria-label', o.name || (I && I.titel) || ''); blase.removeAttribute('aria-hidden');
         mitBlase = { zu: o.zu, aussen: o.aussen !== false, fest: !!o.fest, frei: !!o.frei, pos: null, scroll: scrollY, t0: performance.now() }; hinwegAm = 0; hinweg = hinwegIst = 0; root.dataset.nexoBlase = '1'; blaseBis = 0; takteAn(); // die Sprechblase des Hauses (Fahrt) schweigt solange; fest: bleibt, bis man sie schließt (Führung)
       } else { blase.removeAttribute('role'); blase.removeAttribute('aria-label'); blase.setAttribute('aria-hidden', 'true'); }
-      ansagen(o.text); return true;
+      blaseNeuMessen(); ansagen(o.text); return true;
     };
     const blaseZeigen = (text, ms = 3600, reaktion = false) => { // ein kurzer Satz; reaktion: Antwort auf den Besucher (Fangspiel), zählt nicht zum Vorrat
       if (!text || offen || NEXO.reduced || mitBlase || (!reaktion && !satzFrei())) return false;
@@ -388,7 +392,7 @@ html[data-nexo-blase] .begleiter-blase{visibility:hidden}
       if (m) { mitBlase = null; if (!offen) delete root.dataset.nexoBlase; if (blase.contains(document.activeElement) && !knopf.hidden && !imHaus()) knopf.focus({ preventScroll: true }); if (m.zu) m.zu(grund || 'weg'); }
     }
     /* Die Blase mit Knöpfen sitzt über der Figur, bündig mit ihrer Seite, Pfeil auf sie. Läge sie dabei über einem Knopf, Verweis oder Feld der Seite (am Handy der Hauptknopf), rückt sie so weit nach oben, bis nichts mehr verdeckt ist (dann ohne Pfeil). */
-    const BEDIENBAR = 'a[href], button, input, select, textarea, summary, [role="button"]'; let hinweg = 0, hinwegIst = 0, hinwegAm = 0;
+    const BEDIENBAR = 'a[href], button, input, select, textarea, summary, [role="button"]'; let hinweg = 0, hinwegIst = 0, hinwegAm = 0, hinwegSchl = '';
     const HAUPT = (w) => ['a.knopf, button.knopf, a.cta, [data-buchen], button[type="submit"], input, textarea, select', ...((I && I.wege) || []).filter((x) => x.haupt).flatMap((x) => [x.selektor, x.href && !/["\\]/.test(x.href) ? `a[href^="${x.href}"]` : '']).filter(Boolean)].join(', '); // was als Hauptknopf der Seite zählt: die Hauptwege aus dem Inhalt und Formularfelder
     const versatz = (bx, by, bw, bh) => { const R = [], haupt = HAUPT();
       for (const x of document.querySelectorAll(BEDIENBAR)) { if (figur.contains(x) || blase.contains(x) || tafel.contains(x) || x.closest('[aria-hidden="true"], [inert]')) continue; const q = x.getBoundingClientRect(); if (q.width * q.height < 576 || q.bottom < 0 || q.top > H || q.right < 0 || q.left > W || !sichtbar(x)) continue; let h = false; try { h = x.matches(haupt); } catch (e) { /* ungültiger Selektor */ } R.push([q, h ? 100 : 1]); } // nur echte Bedienelemente: nicht die dekorativen (aria-hidden), nicht die winzigen Punkte
@@ -397,12 +401,14 @@ html[data-nexo-blase] .begleiter-blase{visibility:hidden}
       return beste; };
     /* Haus-Fahrt (N3): Im Bild des Hauses suchen sich die Blasen der Fahrt ihren Platz selbst (mitBlase.frei): über, unter oder neben der Figur, dort, wo sie am wenigsten verdeckt: Schilder und Bedienelemente der Szene, den Text der Szene
        (Überschrift, Satz) und die Kopfzeile. Gerechnet wird höchstens alle 250 ms; dazwischen folgt die Blase der Figur starr (Versatz zur Figur). Ein Wechsel des Platzes braucht einen klaren Vorteil, damit sie nicht springt. */
-    const hausHindernisse = () => { const R = [], add = (q, g) => { if (q.width > 2 && q.height > 2 && q.bottom > 0 && q.top < H && q.right > 0 && q.left < W) R.push([q.left, q.top, q.right, q.bottom, g]); }; // g = wie ungern sie verdeckt wird: Überschrift 120 · Knopf oder Verweis 60 (kleine Punkte der Etagenleiste 15) · Satz 30 · Schild im Raum 35
+    let hindSchl = '', hindAm = -1e9, hindR = null, hindOben = 0; // die Hindernisse der Szene hängen nicht vom Platz der Figur ab: neu abfragen nur bei neuem Scrollstand, neuer Fenstergröße oder neuem Inhalt der Blase, sonst höchstens einmal je Sekunde
+    const hausHindernisse = () => { const jetzt = performance.now(), schl = `${syJetzt()}|${W}|${H}|${blGen}`; if (hindR && schl === hindSchl && jetzt - hindAm < 1000) return hindR; hindSchl = schl; hindAm = jetzt; const kopf = document.querySelector('.kopf'); hindOben = (kopf ? Math.max(0, kopf.getBoundingClientRect().bottom) : 0) + 6; return (hindR = hausHindernisseLesen()); };
+    const hausHindernisseLesen = () => { const R = [], add = (q, g) => { if (q.width > 2 && q.height > 2 && q.bottom > 0 && q.top < H && q.right > 0 && q.left < W) R.push([q.left, q.top, q.right, q.bottom, g]); }; // g = wie ungern sie verdeckt wird: Überschrift 120 · Knopf oder Verweis 60 (kleine Punkte der Etagenleiste 15) · Satz 30 · Schild im Raum 35
       for (const x of document.querySelectorAll(`${BEDIENBAR}, .schild.da`)) { if (figur.contains(x) || blase.contains(x) || tafel.contains(x) || (!x.classList.contains('schild') && x.closest('[aria-hidden="true"], [inert]')) || !sichtbar(x)) continue; const q = x.getBoundingClientRect(); add(q, x.classList.contains('schild') ? 35 : q.width < 50 ? 15 : 60); }
       for (const x of document.querySelectorAll('.sz.an h1, .sz.an h2, .sz.an p')) { if (!x.getClientRects().length || !sichtbar(x)) continue; const r = document.createRange(); r.selectNodeContents(x); for (const q of r.getClientRects()) add(q, /^H[1-6]$/.test(x.tagName) ? 120 : 30); }
       return R; };
     const hausPlatz = (x, y, s, bw, bh) => {
-      const kopf = document.querySelector('.kopf'), oben = (kopf ? Math.max(0, kopf.getBoundingClientRect().bottom) : 0) + 6, R = hausHindernisse(), f = [x - s * 0.32, y - s * 0.32, x + s * 0.32, y + s * 0.32];
+      const R = hausHindernisse(), oben = hindOben, f = [x - s * 0.32, y - s * 0.32, x + s * 0.32, y + s * 0.32];
       const hx = [[x < W / 2 ? x - s / 2 : x + s / 2 - bw, 0], [x - s / 2, 1], [x + s / 2 - bw, 1], [x - bw / 2, 1]], seite = [[x - s / 2 - 10 - bw, 2], [x + s / 2 + 10, 2]], C = [];
       for (const [bx, p] of hx) { C.push([bx, y - s * 0.36 - bh - 6, p, true]); C.push([bx, y + s * 0.5 + 10, p + 4, false]); }
       for (const [bx, p] of seite) for (const [by, q] of [[y - bh / 2, 0], [y - s / 2, 1], [y + s / 2 - bh, 1]]) C.push([bx, by, p + q, false]);
@@ -411,23 +417,27 @@ html[data-nexo-blase] .begleiter-blase{visibility:hidden}
         return { k, dx: bx - x, dy: by - y, oben: ob && Math.abs(by - by0) < 2, kost: n + p * 2 + (Math.abs(bx - bx0) + Math.abs(by - by0)) * 0.05 }; }).sort((a, b) => a.kost - b.kost);
       const alt = mitBlase && mitBlase.pos && bew.find((c) => c.k === mitBlase.pos.k);
       return alt && alt.kost <= bew[0].kost + 12 ? alt : bew[0]; };
-    const blaseSetzen = (x, y, s = S) => { const bw = blase.offsetWidth, bh = blase.offsetHeight;
-      if (mitBlase && mitBlase.frei) { const jetzt = performance.now();
-        if (!mitBlase.pos || jetzt - hinwegAm > 250) { mitBlase.pos = hausPlatz(x, y, s, bw, bh); hinwegAm = jetzt; }
-        const p = mitBlase.pos, bx = cl(x + p.dx, 8, W - bw - 8), by = Math.max(8, y + p.dy); blase.classList.toggle('lose', !p.oben); bs.transform = `translate3d(${bx.toFixed(0)}px,${by.toFixed(0)}px,0)`; bs.setProperty('--nexo-pf', `${cl(x - bx, 24, bw - 24).toFixed(0)}px`); return; }
+    const blaseSetzen = (x, y, s = S) => { if (!blMass) blMass = [blase.offsetWidth, blase.offsetHeight]; const bw = blMass[0], bh = blMass[1];
+      const stil = (tr, pf) => { if (tr !== blTr) { blTr = tr; bs.transform = tr; } if (pf !== blPf) { blPf = pf; bs.setProperty('--nexo-pf', pf); } }, kl = (k, an) => { if ((k === 'lose' ? blLose : blLinks) !== an) { if (k === 'lose') blLose = an; else blLinks = an; blase.classList.toggle(k, an); } };
+      if (mitBlase && mitBlase.frei) { const jetzt = performance.now(), schl = `${syJetzt()}|${W}|${H}|${blGen}|${x.toFixed(0)}|${y.toFixed(0)}|${s.toFixed(0)}`; // Abfragen der Seite nur neu, wenn sich Scrollstand, Fenster, Inhalt der Blase oder der Platz der Figur geändert haben (sonst höchstens einmal je Sekunde)
+        if (!mitBlase.pos || (jetzt - hinwegAm > 250 && (schl !== hinwegSchl || jetzt - hinwegAm > 1000))) { mitBlase.pos = hausPlatz(x, y, s, bw, bh); hinwegAm = jetzt; hinwegSchl = schl; }
+        const p = mitBlase.pos, bx = cl(x + p.dx, 8, W - bw - 8), by = Math.max(8, y + p.dy); kl('lose', !p.oben); stil(`translate3d(${bx.toFixed(0)}px,${by.toFixed(0)}px,0)`, `${cl(x - bx, 24, bw - 24).toFixed(0)}px`); return; }
       if (mitBlase) {
-        const bx = cl(x < W / 2 ? x - s / 2 : x + s / 2 - bw, 8, W - bw - 8), by0 = Math.max(8, y - s * 0.36 - bh - 6), jetzt = performance.now();
-        if (jetzt - hinwegAm > 250) { const neu = versatz(bx, by0, bw, bh); if (!hinwegAm) hinwegIst = neu; hinweg = neu; hinwegAm = jetzt; }
+        const bx = cl(x < W / 2 ? x - s / 2 : x + s / 2 - bw, 8, W - bw - 8), by0 = Math.max(8, y - s * 0.36 - bh - 6), jetzt = performance.now(), schl = `${syJetzt()}|${W}|${H}|${blGen}|${bx.toFixed(0)}|${by0.toFixed(0)}`;
+        if (jetzt - hinwegAm > 250 && (!hinwegAm || schl !== hinwegSchl || jetzt - hinwegAm > 1000)) { const neu = versatz(bx, by0, bw, bh); if (!hinwegAm) hinwegIst = neu; hinweg = neu; hinwegAm = jetzt; hinwegSchl = schl; }
         hinwegIst += (hinweg - hinwegIst) * 0.25; if (Math.abs(hinweg - hinwegIst) < 0.5) hinwegIst = hinweg;
-        blase.classList.toggle('lose', hinwegIst > 20); bs.transform = `translate3d(${bx.toFixed(0)}px,${(by0 - hinwegIst).toFixed(0)}px,0)`; bs.setProperty('--nexo-pf', `${cl(x - bx, 24, bw - 24).toFixed(0)}px`); return; }
-      const links = x < W / 2; blase.classList.toggle('links', links);
-      const bx = cl(links ? x + s * 0.2 : x - s * 0.2 - bw, 6, W - bw - 6), by = Math.max(6, y - s * 0.36 - bh); bs.transform = `translate3d(${bx.toFixed(0)}px,${by.toFixed(0)}px,0)`; };
+        kl('lose', hinwegIst > 20); stil(`translate3d(${bx.toFixed(0)}px,${(by0 - hinwegIst).toFixed(0)}px,0)`, `${cl(x - bx, 24, bw - 24).toFixed(0)}px`); return; }
+      const links = x < W / 2; kl('links', links);
+      const bx = cl(links ? x + s * 0.2 : x - s * 0.2 - bw, 6, W - bw - 6), by = Math.max(6, y - s * 0.36 - bh); stil(`translate3d(${bx.toFixed(0)}px,${by.toFixed(0)}px,0)`, blPf); };
     /* Wo sitzt die sichtbare Figur? Die eigene (unten rechts), im Haus der Begleiter der Fahrt (canvas#begleiter), auf Seiten mit großer Figur diese. null = gerade keine zu sehen. eigen: ihr Platz ist fest. */
+    let ortAm = -1e9, ortWert = null, ortHaus = false;
     const ortFuerBlase = () => {
       if (NEXO.reduced) { if (imHaus()) return null; const p = platz('eckeR'); return { x: p.x, y: p.y, s: S, eigen: true }; }
       const von = (x) => { const r = x.getBoundingClientRect(); return r.width > 40 && r.right > 0 && r.left < W && r.bottom > 0 && r.top < H ? { x: r.left + r.width / 2, y: r.top + r.height / 2, s: r.width } : null; };
-      if (imHaus()) { const x = document.getElementById('begleiter'); return x && +getComputedStyle(x).opacity > 0.9 ? von(x) : null; }
-      if (heldDa) { const x = [...document.querySelectorAll('canvas.nexo-held')].find((y) => { const r = y.getBoundingClientRect(); return r.bottom > 0 && r.top < H && r.width > 40; }); return x ? von(x) : null; }
+      if (imHaus() || heldDa) { // eine fremde Figur: ihr Ort höchstens alle 70 ms lesen (Layout-Abfragen), dazwischen der letzte Wert
+        const jetzt = performance.now(), hh = imHaus(); if (jetzt - ortAm < 70 && ortHaus === hh && ortWert !== undefined) return ortWert; ortAm = jetzt; ortHaus = hh;
+        if (hh) { const x = document.getElementById('begleiter'); return (ortWert = x && +getComputedStyle(x).opacity > 0.9 ? von(x) : null); }
+        const x = [...document.querySelectorAll('canvas.nexo-held')].find((y) => { const r = y.getBoundingClientRect(); return r.bottom > 0 && r.top < H && r.width > 40; }); return (ortWert = x ? von(x) : null); }
       return a > 0.9 && da && !flug && !weg ? { x: px, y: py, s: S, eigen: true } : null;
     };
     const blaseFolgt = (now, gesperrt) => { // die Blase mit Knöpfen folgt der sichtbaren Figur; weg bei Menü/Dialog (kommt danach wieder), beim Weiterscrollen, nach 40 s
@@ -436,7 +446,7 @@ html[data-nexo-blase] .begleiter-blase{visibility:hidden}
       if (o && !gesperrt) { blaseSetzen(o.x, o.y, o.s); blase.classList.add('da'); } else blase.classList.remove('da');
       if (!warDa && o && !gesperrt && tour.an && !tour.fokus && document.activeElement === document.body && tour.letzter) { tour.fokus = tour.letzter; tour.fokusBis = now + 2000; } // die Blase war kurz weg (die Figur wechselte den Platz): der Fokus kehrt zurück
       if (o && !gesperrt && tour.fokus && blase.classList.contains('da')) { const x = blase.querySelector(tour.fokus); if (x && !x.disabled) { x.focus({ preventScroll: true }); if (document.activeElement === x || now > tour.fokusBis) { if (document.activeElement === x) tour.letzter = tour.fokus; tour.fokus = ''; } } else tour.fokus = ''; } // nach „Weiter“ steht der Fokus wieder auf der Bedienleiste
-      if (mitBlase.fest) return; if (blase.contains(document.activeElement)) mitBlase.t0 = now; else if (Math.abs(scrollY - mitBlase.scroll) > H * 0.6 || now - mitBlase.t0 > 40000) blaseWeg('weg');
+      if (mitBlase.fest) return; if (blase.contains(document.activeElement)) mitBlase.t0 = now; else if (Math.abs(syJetzt() - mitBlase.scroll) > H * 0.6 || now - mitBlase.t0 > 40000) blaseWeg('weg');
     };
 
     /* ── Anschlussstellen (Paket 2 und 3): „Zeig es mir“ ruft window.nexoBegleiter.fuehrung(von) bzw. auf der Startseite .hausFahrt(von); fehlt beides, öffnet sie die Tafel mit den Fragen. ── */
@@ -555,7 +565,7 @@ html[data-nexo-blase] .begleiter-blase{visibility:hidden}
        auf einen Knopf der Seite zeigen. Kommt der Zeiger nah, huscht sie weg (zweimal), dann lässt sie sich fangen: Ein Klick öffnet die Fragen. Am Handy öffnet ein Tipp sofort.
        Sie drängt sich nie auf: Die Tafel öffnet nur der Besucher; in Formularen, bei offenem Menü oder Dialog und in der Fahrt des Hauses hält sie sich zurück; „ausruhen“ stellt alles ab. ── */
     let px = W + S, py = H - UNTEN() - S / 2, flug = null, t0 = 0, alt = 0, a = 0, da = false, raf = 0, trAlt = '', opAlt = '0';
-    let zustand = 'idle', seit = 0, frohBis = 0, gemalt = 0, blick = [0, 0], blickBis = 0, lidAm = 0, lider = [], zeigN = 0, versteckAm = 0, ankerBis = 0, weg = false, wiederAm = 0, gefragt = Z.get('g') === '1', zurueck = false, yAlt = scrollY;
+    let zustand = 'idle', seit = 0, frohBis = 0, gemalt = 0, blick = [0, 0], blickBis = 0, lidAm = 0, lider = [], zeigN = 0, versteckAm = 0, ankerBis = 0, weg = false, wiederAm = 0, gefragt = Z.get('g') === '1', zurueck = false;
     let zuletzt = '', umsehen = null, schauZu = null, nickAm = -1e9, tippGesagt = false, tippEingabe = -1, gefreut = false;
     function fliege(nach, dauer = 1300, dann = null, ziel = null) { ort = nach; if (nach !== 'anker' && nach !== 'neben') anker = null; flug = { x0: px, y0: py, t0: performance.now(), dauer, dann, ziel, bogen: rand(-0.12, 0.12) }; }
     let sperre = false, sperreAm = 0; // Menü oder Dialog der Seite offen: Sie blendet aus
@@ -588,11 +598,13 @@ html[data-nexo-blase] .begleiter-blase{visibility:hidden}
     const freuen = () => { if (gefreut || !da || ruhe) return; gefreut = true; setTimeout(() => { frohBis = performance.now() + B.FROH * 1.6; m.hopV = 3.2; }, 700); };
     document.addEventListener('submit', (e) => { if (!tafel.contains(e.target)) freuen(); }, true); addEventListener('nexo:gesendet', freuen); // abgeschickt: ein Formular der Seite oder ein Skript der Seite meldet es mit dem Ereignis „nexo:gesendet“
     schmal.addEventListener('change', masse); addEventListener('resize', masse, { passive: true });
+    addEventListener('scroll', () => { const n = performance.now(); aktivAm = n; rollAm = n; syAlt = true; }, { passive: true }); // gescrollt wird per Ereignis erkannt (scrollY je Bild zu lesen zwingt die Seite, den Scrollstand jedes Bild abzugleichen)
     const bild = (now) => {
       raf = requestAnimationFrame(bild);
       if (!t0) { t0 = now; aktivAm = now; lidAm = now + 1500; } if (!alt) { alt = now; gemalt = now; }
-      const dt = Math.min(64, now - alt); alt = now; if (scrollY !== yAlt) { yAlt = scrollY; aktivAm = now; rollAm = now; }
-      if (now - sperreAm > 300) { sperreAm = now; sperre = sperreLesen(); formLesen(); hebR = heben(W - RAND() - S); hebL = heben(RAND()); engL = !schmal.matches && belegt('eckeL'); ankerOben = ort === 'anker' && rechtsBelegt(); }
+      const dt = Math.min(64, now - alt); alt = now;
+      if (now - sperreAm > 300) { sperreAm = now; sperre = sperreLesen(); if (!(imHaus() || heldDa || sperre)) { hebR = heben(W - RAND() - S); hebL = heben(RAND()); } } // Abfragen nur für die eigene, sichtbare Figur: im Haus, bei großer Figur oder offenem Menü gibt es nichts zu heben
+      if (now - schwerAm > 300 && now - rollAm > 250 && !(imHaus() || heldDa || sperre)) { schwerAm = now; formLesen(); engL = !schmal.matches && belegt('eckeL'); ankerOben = ort === 'anker' && rechtsBelegt(); } // die teuren Abfragen (Formulare, Plätze unter der Figur) nicht während des Scrollens, sondern kurz danach
       const ziel = imHaus() || heldDa || sperre ? 0 : 1; a += (ziel - a) * (1 - Math.exp(-dt / 220));
       grussBereit(now, sperre); blaseFolgt(now, sperre); // die Begrüßung und die Blase mit Knöpfen laufen auch, wenn die eigene Figur nicht dran ist (Haus, große Figur)
       if (ziel === 0 && a < 0.01) { if (opAlt !== '0') { opAlt = '0'; fs.opacity = '0'; if (!mitBlase) blaseWeg(); if (offen && !imHaus()) schliessen(); } t0 = tour.an ? now - B.HEREIN_AB + 150 : now; da = false; flug = null; weg = false; ort = 'eckeR'; px = W + S; py = H - UNTEN() - S / 2; return; } // nicht dran: weg; kommt sie wieder, fliegt sie neu herein
