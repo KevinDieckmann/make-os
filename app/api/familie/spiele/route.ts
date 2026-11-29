@@ -15,7 +15,9 @@ import { kiAus } from '@/lib/datenschutz/ki-lauf';
 import { ladeKonten } from '@/lib/zugang/konten';
 import { neueKennung } from '@/lib/kennung';
 import { ladeFamilie } from '@/lib/familie/speicher';
-import { tagesfrageFuer, paarAn } from '@/lib/familie/paar';
+import { paarAn } from '@/lib/familie/paar';
+import { frageHeute, stressAktiv } from '@/lib/familie/gespraeche';
+import { ladeGespraeche } from '@/lib/familie/gespraeche-server';
 import { ladeSpiele, spielSchreiben } from '@/lib/familie/spiele-server';
 import { makiKennen, makiMutprobe, makiRad } from '@/lib/familie/spiele-ki';
 import {
@@ -43,7 +45,10 @@ async function antwort(s: MakiSpiele, person: string, haushalt: string, extra: R
     const f = await ladeFamilie(haushalt);
     if (paarAn(f.einstellungen.paar, 'tagesfrage')) {
       const heutige = (f.tagesfragen ?? []).filter(a => a.datum === heute);
-      tagesfrage = { text: tagesfrageFuer(f.tagesfragen, heute).text, selbst: heutige.some(a => a.von === person), andere: heutige.some(a => a.von !== person) };
+      // Seit 29.11. dieselbe Frage wie in „Wir“ (Rotation nach Tiefe, Tageswahl, Stressmodus — lib/familie/gespraeche.ts).
+      const g = await ladeGespraeche(haushalt);
+      const frage = frageHeute(g, (f.tagesfragen ?? []).map(a => ({ datum: a.datum, frageId: a.frageId })), stressAktiv(g.stressphasen, f.stresschecks, heute), heute);
+      tagesfrage = { text: frage.text, selbst: heutige.some(a => a.von === person), andere: heutige.some(a => a.von !== person) };
     }
   } catch { tagesfrage = null; }
   const sicht = spieleFuerPerson(s, person);
