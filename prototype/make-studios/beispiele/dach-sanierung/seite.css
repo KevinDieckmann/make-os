@@ -128,8 +128,8 @@ main { margin-top: -5rem; }
 .kopf .kopf-cta { border: 1px solid var(--line); background: var(--page); }
 .glas .kopf-cta:hover, .menue-auf .kopf-cta:hover { background: rgba(255, 255, 255, .2); }
 .glas .kopf-logo, .glas .kopf-pille, .glas .kopf-cta, .glas .kopf-menue {
-  border-color: rgba(255, 255, 255, .26); background: rgba(255, 255, 255, .12); color: #fff; box-shadow: none;
-  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  border-color: rgba(255, 255, 255, .26); background: rgba(255, 255, 255, .2); color: #fff; box-shadow: none;
+ 
 }
 .kopf-logo { width: 3rem; height: 3rem; border-radius: 50%; display: grid; place-items: center; text-decoration: none; }
 .kopf-logo svg { width: 3rem; height: 3rem; fill: currentColor; }
@@ -205,8 +205,8 @@ main { margin-top: -5rem; }
 
 .chip { display: inline-flex; align-items: center; height: 2.25rem; padding-inline: 1rem; border-radius: 1.125rem; font-size: .875rem; line-height: 1.25rem; font-weight: 500; white-space: nowrap; }
 .chip-weich { background: var(--soft); color: var(--ink); }
-.chip-glas { background: rgba(255, 255, 255, .12); color: #fff; border: 1px solid rgba(255, 255, 255, .35); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
-.chip-tag { height: 2rem; padding-inline: .875rem; border-radius: 1rem; background: rgba(255, 255, 255, .16); border: 1px solid rgba(255, 255, 255, .28); color: #fff; font-family: var(--mono); font-size: .75rem; letter-spacing: .0625rem; text-transform: uppercase; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.chip-glas { background: rgba(255, 255, 255, .2); color: #fff; border: 1px solid rgba(255, 255, 255, .35); }
+.chip-tag { height: 2rem; padding-inline: .875rem; border-radius: 1rem; background: rgba(255, 255, 255, .22); border: 1px solid rgba(255, 255, 255, .28); color: #fff; font-family: var(--mono); font-size: .75rem; letter-spacing: .0625rem; text-transform: uppercase; }
 .chip-meta { height: 2rem; padding-inline: .75rem; border-radius: 1rem; background: var(--soft); color: var(--muted); font-family: var(--mono); font-size: .8125rem; }
 .aw-chips, .hu-chips, .auftrag-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .5rem; }
 @media (max-width: 47.9375rem) { .chip-weich, .chip-glas { padding-inline: 1.25rem; } }
@@ -281,8 +281,8 @@ main { margin-top: -5rem; }
 .film.bereit.naht .film-video { opacity: 0; }
 .film-knopf {
   flex: none; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border-radius: 50%; cursor: pointer;
-  border: 1px solid rgba(255, 255, 255, .38); background: rgba(255, 255, 255, .14); color: #fff;
-  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); transition: background-color 150ms;
+  border: 1px solid rgba(255, 255, 255, .38); background: rgba(255, 255, 255, .22); color: #fff;
+  transition: background-color 150ms;
 }
 .film-knopf:hover { background: rgba(255, 255, 255, .26); }
 .film-knopf:focus-visible { outline-color: #fff; }

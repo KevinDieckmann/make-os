@@ -393,7 +393,9 @@ export function szeneBauen(canvas, opts = {}) {
   function groesse() {
     const r = canvas.getBoundingClientRect();
     const nw = Math.max(2, Math.round(r.width)), nh = Math.max(2, Math.round(r.height));
-    const nd = Math.min(2, window.devicePixelRatio || 1);
+    // Pixelverhältnis: höchstens 1,5, auf schmalen Bildschirmen oder mit grobem Zeiger 1 (weniger Pixel je Bild, gleiche Zeichnung)
+    const grob = matchMedia('(max-width: 759px), (pointer: coarse)').matches;
+    const nd = Math.min(grob ? 1 : 1.5, window.devicePixelRatio || 1);
     if (nw === cw && nh === ch && nd === dpr && ebenen) return false;
     cw = nw; ch = nh; dpr = nd; hochkant = ch > cw * 1.05;
     canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr);

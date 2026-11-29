@@ -85,7 +85,7 @@ export function szeneBauen(cv) {
   const ctx = cv.getContext('2d');
   let B = 0, H = 0, dpr = 1;
   const groesse = () => {
-    dpr = Math.min(2, devicePixelRatio || 1);
+    dpr = Math.min(matchMedia('(max-width: 759px), (pointer: coarse)').matches ? 1 : 1.5, devicePixelRatio || 1);
     B = Math.max(2, Math.round(cv.clientWidth)); H = Math.max(2, Math.round(cv.clientHeight));
     cv.width = Math.round(B * dpr); cv.height = Math.round(H * dpr);
   };
@@ -218,10 +218,14 @@ if (buehne) {
     el.regler.value = String(Math.round(k.phase * 1000));
   };
   const alleGroessen = () => { szene.groesse(); bild(performance.now()); };
+  // Die Schleife läuft nur, solange die Bühne im Bild und der Tab vorne ist; beim Wiedereintritt geht es ohne Sprung weiter
+  let rid = 0;
+  const weiter = () => { if (!rid && z.sichtbar && !document.hidden) { z.letzte = performance.now(); rid = requestAnimationFrame(lauf); } };
   function lauf(ms) {
-    requestAnimationFrame(lauf);
+    rid = 0;
+    if (!z.sichtbar || document.hidden) return;
+    rid = requestAnimationFrame(lauf);
     const dt = Math.min(0.08, (ms - z.letzte) / 1000); z.letzte = ms;
-    if (!z.sichtbar) return;
     if (Math.abs(z.h - z.hZiel) > 0.001) z.h += Math.sign(z.hZiel - z.h) * Math.min(Math.abs(z.hZiel - z.h), dt * 0.55);
     if (z.spielt) z.tc += dt * tempo(z.h);
     bild(ms);
@@ -246,9 +250,10 @@ if (buehne) {
   document.fonts?.load('500 13px "Red Hat Mono"').then(() => bild(performance.now()));
   z.tc = tcAus(0, 0.2); bild(performance.now());
   if (!reduziert) {
-    requestAnimationFrame(lauf);
+    rid = requestAnimationFrame(lauf);
+    document.addEventListener('visibilitychange', weiter);
     if ('IntersectionObserver' in window) {
-      new IntersectionObserver(([e]) => { z.sichtbar = e.isIntersecting; }, { threshold: 0.05 }).observe(buehne);
+      new IntersectionObserver(([e]) => { z.sichtbar = e.isIntersecting; weiter(); }, { threshold: 0.05 }).observe(buehne);
       const an = new IntersectionObserver(([e]) => { if (!e.isIntersecting) return; an.disconnect(); z.tc = tcAus(0, 0); start(); }, { threshold: 0.55 }); an.observe(buehne);
     }
   }

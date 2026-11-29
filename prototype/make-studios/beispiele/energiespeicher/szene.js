@@ -66,7 +66,7 @@ export function szeneBauen(cv) {
   const ctx = cv.getContext('2d');
   let B = 0, H = 0, dpr = 1;
   const groesse = () => {
-    dpr = Math.min(2, devicePixelRatio || 1);
+    dpr = Math.min(matchMedia('(max-width: 759px), (pointer: coarse)').matches ? 1 : 1.5, devicePixelRatio || 1);
     B = Math.max(2, Math.round(cv.clientWidth)); H = Math.max(2, Math.round(cv.clientHeight));
     cv.width = Math.round(B * dpr); cv.height = Math.round(H * dpr);
   };
@@ -257,7 +257,7 @@ export function szeneBauen(cv) {
 export function kurveBauen(cv) {
   const ctx = cv.getContext('2d');
   let B = 0, H = 0, dpr = 1;
-  const groesse = () => { dpr = Math.min(2, devicePixelRatio || 1); B = Math.max(2, Math.round(cv.clientWidth)); H = Math.max(2, Math.round(cv.clientHeight)); cv.width = Math.round(B * dpr); cv.height = Math.round(H * dpr); };
+  const groesse = () => { dpr = Math.min(matchMedia('(max-width: 759px), (pointer: coarse)').matches ? 1 : 1.5, devicePixelRatio || 1); B = Math.max(2, Math.round(cv.clientWidth)); H = Math.max(2, Math.round(cv.clientHeight)); cv.width = Math.round(B * dpr); cv.height = Math.round(H * dpr); };
   function zeichnen({ h, mit }) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, B, H);
     const l = 34, r = 12, o = 14, u = 30, w = B - l - r, hh = H - o - u, X = (x) => l + (x / 24) * w, Y = (v) => o + hh - v * hh * 0.92;
@@ -304,9 +304,13 @@ if (buehne) {
   }
   const slider = (h) => { el.zeit.value = String(Math.round(h * 12) % 288); };
   let letzte = 0;
+  // Die Schleife läuft nur, solange die Bühne im Bild und der Tab vorne ist; beim Wiedereintritt geht es ohne Sprung weiter
+  let rid = 0;
+  const weiter = () => { if (!rid && z.sichtbar && !document.hidden) { letzte = performance.now(); rid = requestAnimationFrame(lauf); } };
   function lauf(ms) {
-    requestAnimationFrame(lauf);
-    if (!z.sichtbar) return;
+    rid = 0;
+    if (!z.sichtbar || document.hidden) return;
+    rid = requestAnimationFrame(lauf);
     if (z.spielt) { z.h += Math.min(0.1, (ms - letzte) / 1000) * 1.6; if (z.h >= 24) { z.h = 24; stopp(); } slider(z.h); }
     letzte = ms; bild(ms);
   }
@@ -324,9 +328,10 @@ if (buehne) {
   document.fonts?.load('600 15px "Azeret Mono"').then(() => bild(performance.now()));
   bild(performance.now());
   if (!reduziert) {
-    requestAnimationFrame(lauf);
+    rid = requestAnimationFrame(lauf);
+    document.addEventListener('visibilitychange', weiter);
     if ('IntersectionObserver' in window) {
-      const o = new IntersectionObserver(([e]) => { z.sichtbar = e.isIntersecting; }, { threshold: 0.05 }); o.observe(buehne);
+      const o = new IntersectionObserver(([e]) => { z.sichtbar = e.isIntersecting; weiter(); }, { threshold: 0.05 }); o.observe(buehne);
       // einmal sanft anspielen: der Tag läuft von früh bis abends, bis jemand eingreift
       const an = new IntersectionObserver(([e]) => {
         if (!e.isIntersecting) return; an.disconnect();
