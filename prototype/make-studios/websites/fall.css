@@ -85,3 +85,67 @@ figcaption { margin-top: 12px; font: 500 12px/1.4 "Mono", monospace; letter-spac
   .fall-aktionen .knopf { width: 100%; }
 }
 section[aria-labelledby] > p > a:not(.knopf) { display: inline-block; padding: 12px 0; margin: -12px 0; }
+
+/* ── Pakete und Preise (pakete/<seite>/): Preiszeile, Karten, Vergleich, Ablauf, Bedingungen. Dieselben Farben, Schriften und Abstände wie die Fallseiten. ── */
+.pk-kopf { max-width: 1000px; }
+.pk-ab { display: flex; flex-wrap: wrap; gap: 10px 36px; margin-top: 28px; }
+.pk-ab-eintrag { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.pk-ab-vor { font: 500 12px/1.3 "Mono", ui-monospace, monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--tinte-weich); }
+.pk-ab strong, .pk-preis strong { font-weight: 700; font-stretch: 75%; letter-spacing: -.02em; line-height: 1; }
+.pk-ab strong { font-size: clamp(36px, 4.4vw, 60px); }
+.pk-ab-rhythmus { font-size: 15px; color: var(--tinte-weich); }
+.pk-klein { margin-top: 14px; font-size: 14px; line-height: 1.5; color: var(--tinte-weich); }
+.pk-nur-lesen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.fall .pk-breit { display: block; }
+.fall .pk-breit > :not(h2) { max-width: none; }
+.fall .pk-breit > h2 { margin-bottom: 4px; }
+.pk-intro { max-width: 62ch !important; margin-top: 12px; color: var(--tinte-weich); }
+.pk-fuer { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 14px 40px; margin-top: 20px; max-width: 1000px !important; }
+.pk-fuer dt { font: 500 12px/1.3 "Mono", ui-monospace, monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--signal-text); }
+.pk-fuer dd { margin: 6px 0 0; font-size: 16px; line-height: 1.5; }
+.pk-karten { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: clamp(14px, 2vw, 24px); margin-top: 28px; }
+.pk-karten.pk-n1 { grid-template-columns: minmax(0, 880px); }
+.pk-karte { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: clamp(20px, 2.4vw, 32px); border-radius: 22px; background: var(--papier-2); box-shadow: 0 0 0 1px var(--linie); }
+.pk-karte h3 { font-size: clamp(24px, 2.1vw, 30px); }
+.pk-preis { display: flex; flex-direction: column; gap: 6px; padding-bottom: 14px; border-bottom: 1px solid var(--linie); }
+.pk-preis strong { font-size: clamp(32px, 3.2vw, 44px); }
+.pk-preis > span { font-size: 14px; line-height: 1.4; color: var(--tinte-weich); }
+.pk-lief { font: 500 12px/1.4 "Mono", ui-monospace, monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--signal-text); }
+.pk-fuer-satz { font-size: 16px; line-height: 1.5; color: var(--tinte-weich); }
+.pk-liste, .pk-haken { list-style: none; padding: 0; display: grid; gap: 9px; font-size: 16px; line-height: 1.45; }
+.pk-liste li, .pk-haken li { position: relative; padding-left: 22px; }
+.pk-liste li::before, .pk-haken li::before { content: ""; position: absolute; left: 0; top: .5em; width: 10px; height: 10px; background: var(--signal); clip-path: polygon(50% 0, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%); }
+.pk-ohne li::before { top: .72em; height: 2px; clip-path: none; background: var(--tinte-weich); }
+.pk-karte-hinweis { margin-top: 4px; padding-top: 14px; border-top: 1px solid var(--linie); font-size: 15px; line-height: 1.5; color: var(--tinte-weich); }
+.pk-vergleich { margin-top: clamp(36px, 5vw, 56px); }
+.pk-vergleich h3, .pk-katalog h3 { font-size: clamp(22px, 2vw, 28px); }
+.pk-tabelle { width: 100%; margin-top: 14px; border-collapse: collapse; font-size: 16px; line-height: 1.4; }
+.pk-tabelle th, .pk-tabelle td { padding: 14px 16px 14px 0; text-align: left; vertical-align: top; border-top: 1px solid var(--linie); }
+.pk-tabelle thead th { border-top: 0; border-bottom: 2px solid var(--tinte); font-weight: 700; font-stretch: 78%; font-size: 20px; }
+.pk-tabelle tbody th { width: 28%; font-weight: 600; }
+.pk-th-preis { display: block; margin-top: 4px; font: 500 12px/1.3 "Mono", ui-monospace, monospace; letter-spacing: .06em; color: var(--signal-text); }
+.pk-katalog { margin-top: clamp(36px, 5vw, 56px); }
+.pk-katalog-name { margin-top: 18px; margin-bottom: 8px; font-weight: 700; }
+.pk-zusage { max-width: 62ch !important; margin-top: 12px; padding: clamp(18px, 2.4vw, 28px); border-radius: 20px; background: var(--tinte); color: var(--papier); font-size: clamp(17px, 1.4vw, 20px); line-height: 1.5; }
+.pk-ablauf { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 28px clamp(20px, 3vw, 40px); margin-top: 18px; }
+.pk-schritte h3 { margin-bottom: 8px; font-size: clamp(22px, 2vw, 28px); }
+.pk-schritte ol { list-style: none; padding: 0; }
+.pk-schritte li { display: grid; grid-template-columns: minmax(64px, 28%) minmax(0, 1fr); gap: 12px; padding: 11px 0; border-top: 1px solid var(--linie); font-size: 16px; line-height: 1.4; }
+.pk-schritte li b { font: 500 12px/1.5 "Mono", ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--signal-text); }
+.pk-bed { margin: 0; }
+.pk-bed > div { display: grid; grid-template-columns: minmax(110px, 30%) minmax(0, 1fr); gap: 4px 16px; padding: 12px 0; border-top: 1px solid var(--linie); }
+.pk-bed dt { font-weight: 700; }
+.pk-bed dd { margin: 0; }
+.pk-seite section > h3 { margin-top: 28px; margin-bottom: 4px; font-size: clamp(19px, 1.7vw, 23px); }
+.pk-abschluss > p:not(.fall-aktionen) { max-width: 62ch; }
+.pk-abschluss .fall-aktionen { margin-top: 20px; }
+@media (max-width: 760px) {
+  .pk-tabelle thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .pk-tabelle, .pk-tabelle tbody, .pk-tabelle tr, .pk-tabelle th, .pk-tabelle td { display: block; width: auto; }
+  .pk-tabelle tr { padding: 14px 0; border-top: 1px solid var(--linie); }
+  .pk-tabelle tbody th { width: auto; padding: 0 0 6px; border: 0; font-size: 17px; }
+  .pk-tabelle td { display: grid; grid-template-columns: minmax(70px, 30%) minmax(0, 1fr); gap: 4px 12px; padding: 5px 0; border: 0; }
+  .pk-tabelle td::before { content: attr(data-label); font: 500 12px/1.5 "Mono", ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--tinte-weich); }
+  .pk-bed > div { grid-template-columns: 1fr; }
+  .pk-ab strong { font-size: 40px; }
+}

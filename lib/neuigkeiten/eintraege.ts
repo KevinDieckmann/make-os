@@ -33,6 +33,21 @@ export const NEU_ART_NAME: Record<NeuArt, string> = { neu: 'Neu', besser: 'Besse
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
   {
+    id: 'u-2026-11-29-2',
+    datum: '2026-11-29',
+    titel: 'Website-Vorschau: in drei Schritten zum Angebot',
+    kurz: 'Die Vorschau der Websites führt jetzt in drei Schritten: vom Haus direkt zum passenden Thema, dort die Beispiele, und erst danach Pakete und Preise. Alles bleibt hinter dem Kennwort.',
+    abschnitte: [
+      { art: 'neu', punkte: [
+        { text: 'Die Seite für Sichtbarkeit hat vier neue Seiten mit Paketen und Preisen: soziale Medien, Video, Websites, Presse und Positionierung. Man erreicht sie über den Knopf im jeweiligen Abschnitt.', bereich: 'business' },
+      ] },
+      { art: 'besser', punkte: [
+        { text: 'Im Haus der Startseite führen die Knöpfe der Räume für Sichtbarkeit und Vertrieb jetzt direkt in den passenden Abschnitt der jeweiligen Seite, zum Beispiel vom Thema Reels zu den Reels.', bereich: 'business' },
+        { text: 'Menü und Fußzeile der Hauptseite führen direkt zu den Seiten für Sichtbarkeit und Vertrieb. 18 ältere Übersichten und Produktseiten sind entfallen; ihre alten Adressen leiten an die passende neue Stelle weiter.', bereich: 'business' },
+      ] },
+    ],
+  },
+  {
     id: 'u-2026-11-29',
     datum: '2026-11-29',
     titel: 'Eigene private App für euch als Paar',

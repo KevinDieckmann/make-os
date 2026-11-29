@@ -8,7 +8,7 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync, unlinkSync, readdirSync, statSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ORT = dirname(fileURLToPath(import.meta.url));
 const NUR_PRUEFEN = process.argv.includes('--pruefen');
@@ -144,7 +144,7 @@ const formate = Array.from(start.matchAll(/<h4 class="format-name">([\s\S]*?)<\/
 const prTeil = (/<section\b[^>]*\bid="pr-angebot"[\s\S]*?<\/section>/.exec(start) || [''])[0];
 const prKarten = Array.from(prTeil.matchAll(/<article class="pr-karte">[\s\S]*?<h3>([\s\S]*?)<\/h3>\s*<p>([\s\S]*?)<\/p>/g)).map((m) => [text(m[1]), text(m[2])]);
 const prGrenze = text((/<p class="pr-grenze">([\s\S]*?)<\/p>/.exec(prTeil) || [])[1] || '');
-const PFAD_SOCIAL_PREISE = '/sichtbarkeit/social-media/';
+const PFAD_SOCIAL_PREISE = 'pakete/social-media/';
 const ART = { 'Websites': 'Webdesign', 'Sichtbarkeit bei Google': 'Google-Unternehmensprofil und lokale Sichtbarkeit', 'Social Media & Video': 'Betreuung von Social-Media-Kanälen und Videoproduktion', 'PR & Auftritte': 'Pressearbeit und Positionierung' };
 // Wo die Leistung auf der Startseite ausführlich steht
 const ANKER = { 'Websites': '#websites', 'Social Media & Video': '#social-video', 'PR & Auftritte': '#pr', 'Sichtbarkeit bei Google': '#leistungen' };
@@ -210,7 +210,7 @@ ${inhalt}
 </main>
 <footer class="fuss">
   <p>MAKE Studios · eine Marke von <a data-familie="innovation" href="${FAMILIE.innovation}/">MAKE Innovation</a></p>
-  <nav aria-label="Rechtliches"><a href="${w || './'}">Startseite</a><a data-familie="innovation" data-pfad="/impressum/" href="${FAMILIE.innovation}/impressum/">Impressum</a><a data-familie="innovation" data-pfad="/datenschutz/" href="${FAMILIE.innovation}/datenschutz/">Datenschutz</a></nav>
+  <nav aria-label="Fußzeile"><a href="${w || './'}">Startseite</a><a href="${w}pakete/social-media/">Pakete und Preise</a><a data-familie="innovation" data-pfad="/impressum/" href="${FAMILIE.innovation}/impressum/">Impressum</a><a data-familie="innovation" data-pfad="/datenschutz/" href="${FAMILIE.innovation}/datenschutz/">Datenschutz</a></nav>
 </footer>
 </body>
 </html>
@@ -223,7 +223,7 @@ const fallFragen = (s) => (s.fragen && s.fragen.length ? s.fragen : [
   ['Was gehört auf eine Website für ' + s.begriff + '?', 'Auf eine solche Seite gehört, was Besucher vor der Anfrage suchen, und ein kurzer Weg zur Anfrage. Die Beispielseite ' + s.name + ' setzt dafür auf: ' + s.merkmale.join(', ') + '.'],
   ['Welche Fragen stellen Besucher vor der Anfrage?', 'Typisch sind diese: ' + s.kundenfragen.join(' ') + ' Eine gute Website beantwortet sie, bevor jemand anruft, oder zeigt den Weg zur Antwort. Die fachlichen Antworten kennt Ihr Betrieb; wir bauen den Platz dafür und schreiben die Texte gern aus dem Gespräch.'],
   ['Wie läuft der Bau einer Website für ' + s.begriff + ' ab?', 'In sechs Schritten: Briefing, Design, Feedback, Umsetzung, Abnahme, Live. Sie sehen den Entwurf, bevor wir bauen, und online geht die Seite erst mit Ihrem Okay.'],
-  ['Was kostet eine Website für ' + s.begriff + '?', 'Das hängt vom Umfang ab. Nach dem Erstgespräch bekommen Sie einen Festpreis, schriftlich und bevor wir anfangen. Websites gibt es ' + preisText('website') + '; alle Preise stehen bei MAKE Innovation.'],
+  ['Was kostet eine Website für ' + s.begriff + '?', 'Das hängt vom Umfang ab. Nach dem Erstgespräch bekommen Sie einen Festpreis, schriftlich und bevor wir anfangen. Websites gibt es ' + preisText('website') + '; die drei Pakete stehen auf der Seite „Pakete und Preise“ für Websites.'],
   ['Was brauche ich, um eine Website für ' + s.begriff + ' erstellen zu lassen?', 'Ein Gespräch vor Ort, Ihr Logo, Zugang zu Ihrem Google-Profil und einen Termin für Fotos und Video. Die Texte schreiben wir gern aus dem Gespräch.'],
 ]);
 const gebaut = [];
@@ -268,7 +268,7 @@ for (const s of seiten) {
   <section aria-labelledby="f-passt"><h2 id="f-passt">Für wen passt so eine Seite?</h2><p>${esc(s.passt)}</p></section>
   <section class="fragen-fall" aria-labelledby="f-fragen"><h2 id="f-fragen">Häufige Fragen zur Website für ${esc(s.begriff)}</h2><div>${fq.map(([q, a]) => '<h3>' + esc(q) + '</h3><p>' + esc(a) + '</p>').join('')}</div></section>
   <section aria-labelledby="f-weiter"><h2 id="f-weiter">Wie entsteht Ihre eigene Seite?</h2><p>In sechs Schritten: Briefing, Design, Feedback, Umsetzung, Abnahme, Live. Sie sehen den Entwurf, bevor wir bauen, und online geht die Seite erst mit Ihrem Okay. <a href="../../#ablauf">Zum Ablauf</a></p>
-    <p>Websites gibt es ${preisText('website')}. Alle Preise finden Sie bei MAKE Innovation: <a data-familie="innovation" data-pfad="/sichtbarkeit/homepages/" href="${FAMILIE.innovation}/sichtbarkeit/homepages/">Alle Preise</a>. Mehr zu <a href="../../#video">Video und Reels</a> und zu <a href="../../#social">Social Media</a> steht auf der Startseite.</p>
+    <p>Websites gibt es ${preisText('website')}. Die drei Pakete mit Preisen und Lieferzeiten finden Sie unter <a href="../../pakete/websites/">Pakete und Preise</a>. Mehr zu <a href="../../#video">Video und Reels</a> und zu <a href="../../#social">Social Media</a> steht auf der Startseite.</p>
     <p class="fall-aktionen"><a class="knopf knopf-signal" href="../../#erstgespraech-${s.buchen}">Erstgespräch buchen</a><a class="knopf" href="../../#check">Schnelltest machen</a></p></section>
   <aside aria-labelledby="f-andere"><h2 id="f-andere">Weitere Beispielseiten</h2><ul class="andere">${andere}</ul></aside>
   <p class="stand">Stand: ${esc(seo.stand)}</p>
@@ -302,6 +302,86 @@ ${gruppen}
   gebaut.push({ pfad, datei: 'websites/index.html', titel, beschreibung, offen: false });
 }
 
+// ── Pakete und Preise: vier Seiten aus pakete/daten.mjs (Adressen /pakete/<seite>/). Preise nur als Marke aus preise.json, nie als getippter Betrag. ──
+const PAKETE = (await import(pathToFileURL(join(ORT, 'pakete/daten.mjs')).href)).default;
+const PAKETE_DATEIEN = [], PAKETE_FRAGEN = [], PAKETE_LLMS = [];
+const pSpan = (k, form) => '<span data-preis="' + k + '"' + (form ? ' data-form="' + form + '"' : '') + '>' + esc(preisText(k, form || 'voll')) + '</span>';
+const ART_PAKET = { 'social-media': 'Betreuung von Social-Media-Kanälen', 'video': 'Videoproduktion', 'websites': 'Webdesign', 'pr': 'Pressearbeit und Positionierung' };
+const alle = PAKETE.reihenfolge.map((k) => [k, PAKETE.seiten[k]]);
+for (const [slug, p] of alle) {
+  const pfad = '/pakete/' + slug + '/', datei = 'pakete/' + slug + '/index.html';
+  const pakete = p.gruppen.flatMap((g) => g.pakete);
+  const wegHin = (h) => '../..' + h;
+  const liste = (xs, kl) => '<ul' + (kl ? ' class="' + kl + '"' : '') + '>' + xs.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>';
+  const kopfPreise = p.kopf.map((e) => '<span class="pk-ab-eintrag">' + (p.kopf.length > 1 ? '<span class="pk-ab-vor">' + esc(e.vor) + '</span> ' : '') + '<strong>' + pSpan(e.preis, 'ab') + '</strong> <span class="pk-ab-rhythmus">' + pSpan(e.preis, 'rhythmus') + '</span></span>').join('');
+  const gruppe = (g) => {
+    const karten = g.pakete.map((x) => `
+      <article class="pk-karte"><h3>${esc(x.name)}</h3>
+        <p class="pk-preis"><strong>${pSpan(x.preis, 'ab')}</strong><span>${pSpan(x.preis, 'rhythmus')}</span></p>
+        ${x.lieferzeit ? '<p class="pk-lief">' + esc(x.lieferzeit) + '</p>' : ''}
+        ${x.fuer ? '<p class="pk-fuer-satz">' + esc(x.fuer) + '</p>' : ''}
+        ${liste(x.drin, 'pk-liste')}
+        ${x.hinweis ? '<p class="pk-karte-hinweis">' + esc(x.hinweis) + '</p>' : ''}</article>`).join('');
+    const v = g.vergleich;
+    const vergleich = v ? `
+    <div class="pk-vergleich"><h3>${esc(v.titel)}</h3>
+      <table class="pk-tabelle"><thead><tr><th scope="col"><span class="pk-nur-lesen">Merkmal</span></th>${v.spalten.map((sp, i) => '<th scope="col">' + esc(sp) + '<span class="pk-th-preis">' + pSpan(g.pakete[i].preis, 'ab') + '</span></th>').join('')}</tr></thead>
+      <tbody>${v.zeilen.map((z) => '<tr><th scope="row">' + esc(z[0]) + '</th>' + z.slice(1).map((c, i) => '<td data-label="' + esc(v.spalten[i]) + '">' + esc(c) + '</td>').join('') + '</tr>').join('')}</tbody></table></div>` : '';
+    const katalog = g.katalog ? `
+    <div class="pk-katalog"><h3>${esc(g.katalog.titel)}</h3>${g.katalog.listen.map(([n, xs]) => '<p class="pk-katalog-name">' + esc(n) + '</p><ul class="bausteine">' + xs.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>').join('')}</div>` : '';
+    return `<section class="pk-breit pk-gruppe" id="${g.id}" aria-labelledby="pk-${g.id}-t"><h2 id="pk-${g.id}-t">${esc(g.titel)}</h2>
+    ${g.intro ? '<p class="pk-intro">' + esc(g.intro) + '</p>' : ''}
+    ${g.fuer || g.nicht ? '<dl class="pk-fuer">' + (g.fuer ? '<div><dt>Für wen</dt><dd>' + esc(g.fuer) + '</dd></div>' : '') + (g.nicht ? '<div><dt>Nicht für</dt><dd>' + esc(g.nicht) + '</dd></div>' : '') + '</dl>' : ''}
+    <div class="pk-karten pk-n${g.pakete.length}">${karten}</div>${vergleich}${katalog}</section>`;
+  };
+  const andere = alle.filter(([k]) => k !== slug).map(([k, x]) => `<li><a href="../${k}/">${esc(x.name)}: Pakete und Preise</a></li>`).join('');
+  const zusage = p.zusage ? `<section class="pk-breit" aria-labelledby="pk-zusage-t"><h2 id="pk-zusage-t">${esc(p.zusage.titel)}</h2><p class="pk-zusage">${esc(p.zusage.text)}</p></section>` : '';
+  const immer = p.immer ? `<section aria-labelledby="pk-immer-t"><h2 id="pk-immer-t">Bei jedem Paket dabei</h2>${liste(p.immer, 'pk-haken')}</section>` : '';
+  const ablauf = p.ablauf ? `<section class="pk-breit" aria-labelledby="pk-ablauf-t"><h2 id="pk-ablauf-t">So läuft es ab</h2>
+    <div class="pk-ablauf pk-n${p.ablauf.gruppen.length}">${p.ablauf.gruppen.map(([n, st]) => '<div class="pk-schritte"><h3>' + esc(n) + '</h3><ol>' + st.map(([w, t]) => '<li><b>' + esc(w) + '</b><span>' + esc(t) + '</span></li>').join('') + '</ol></div>').join('')}</div>
+    ${p.ablauf.hinweis ? '<p class="pk-klein">' + esc(p.ablauf.hinweis) + '</p>' : ''}</section>` : '';
+  const bed = `<section aria-labelledby="pk-bed-t"><h2 id="pk-bed-t">Bedingungen</h2>
+    <dl class="pk-bed"><div><dt>Preise</dt><dd>Alle Preise netto zuzüglich Umsatzsteuer. Unsere Angebote richten sich an Unternehmen. <span data-preis="stand">${esc(preisText('stand'))}</span>.</dd></div>${p.bedingungen.map(([a, b]) => '<div><dt>' + esc(a) + '</dt><dd>' + esc(b) + '</dd></div>').join('')}</dl>
+    ${p.braucht ? '<h3>Was wir von Ihnen brauchen</h3>' + liste(p.braucht, 'pk-haken') : ''}
+    ${p.nichtEnthalten ? '<h3>Nicht enthalten</h3>' + liste(p.nichtEnthalten, 'pk-haken pk-ohne') : ''}</section>`;
+  const fragenHtml = `<section class="fragen-fall" aria-labelledby="pk-fragen-t"><h2 id="pk-fragen-t">Häufige Fragen</h2><div>${p.fragen.map(([q, a]) => '<h3>' + esc(q) + '</h3><p>' + esc(a) + '</p>').join('')}</div></section>`;
+  const buchen = '../../#erstgespraech-' + p.interesse;
+  const inhalt = `<nav class="krumen" aria-label="Sie sind hier"><a href="../../">Start</a> <span aria-hidden="true">›</span> <span>Pakete und Preise: ${esc(p.name)}</span></nav>
+<article class="fall pk-seite">
+  <header class="fall-kopf pk-kopf">
+    <p class="ueberzeile">${esc(p.ueberzeile)}</p>
+    <h1>${esc(p.h1)}</h1>
+    <p class="fall-satz">${esc(p.satz)}</p>
+    <p class="pk-ab">${kopfPreise}</p>
+    <p class="fall-aktionen"><a class="knopf knopf-signal" href="${buchen}">Erstgespräch buchen</a><a class="knopf" href="#${p.gruppen[0].id}">Pakete ansehen</a></p>
+    <p class="pk-klein">Erstgespräch: 30 Minuten, kostenlos, kein Verkaufsgespräch.</p>
+  </header>
+  ${p.gruppen.map(gruppe).join('\n  ')}
+  ${zusage}
+  ${ablauf}
+  ${immer}
+  ${bed}
+  ${fragenHtml}
+  <section class="pk-breit pk-abschluss" aria-labelledby="pk-zu-t"><h2 id="pk-zu-t">Sprechen wir darüber.</h2>
+    <p>Im kostenlosen Erstgespräch, 30 Minuten per Video, klären wir, ob und womit wir Ihnen helfen können.</p>
+    <p class="fall-aktionen"><a class="knopf knopf-signal" href="${buchen}">Erstgespräch buchen</a><a class="knopf" href="${wegHin(p.zurueck.href)}">Zurück zu ${esc(p.zurueck.text)}</a></p></section>
+  <aside class="pk-breit" aria-labelledby="pk-andere"><h2 id="pk-andere">Weitere Pakete und Preise</h2><ul class="andere">${andere}</ul></aside>
+  <p class="stand">Stand: ${esc(seo.stand)}</p>
+</article>`;
+  const titel = p.titel, beschreibung = p.beschreibung;
+  const faq = p.fragen;
+  const graph = [webseite(pfad, titel, beschreibung), krumen(pfad, [['Start', '/'], ['Pakete und Preise: ' + p.name, pfad]]),
+    { '@type': 'Service', '@id': BASIS + pfad + '#leistung', name: p.name + ': Pakete und Preise', serviceType: ART_PAKET[slug], description: p.satz, provider: { '@id': ORG_ID }, areaServed: { '@type': 'City', name: 'Berlin' },
+      audience: { '@type': 'BusinessAudience', audienceType: 'Unternehmen' }, url: BASIS + pfad,
+      hasOfferCatalog: { '@type': 'OfferCatalog', name: p.name + ': Pakete und Preise', itemListElement: pakete.map((x) => ({ ...preisAngebot(x.preis, x.name), itemOffered: { '@type': 'Service', name: x.name, description: x.drin.join('; ') } })) } },
+    { '@type': 'FAQPage', '@id': BASIS + pfad + '#fragen', inLanguage: 'de-DE', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) }];
+  schreibe(datei, huelle({ tiefe: 2, titel, beschreibung, inhalt, block: seoBlock({ pfad, titel, beschreibung, graph }) }));
+  gebaut.push({ pfad, datei, titel, beschreibung, offen: false });
+  PAKETE_DATEIEN.push(datei);
+  PAKETE_FRAGEN.push([p.name, pfad, faq]);
+  PAKETE_LLMS.push('- [' + p.name + ': Pakete und Preise](' + BASIS + pfad + '): ' + p.satz + ' ' + pakete.map((x) => x.name + ' ' + preisText(x.preis, 'voll')).join('; ') + '.');
+}
+
 // ── 404 ──
 // Die 404-Seite erscheint unter jeder Adresse; ein <base> verbietet die Sicherheitsregel (base-uri 'none'), deshalb stehen hier alle Pfade ab der Wurzel.
 const wurzelPfade = (html) => html.replace(/\b(href|src)="(?!#|\/|https?:|mailto:|data:)(\.\/)?([^"]*)"/g, (m, a, _p, rest) => a + '="/' + rest + '"').replace(/href="#(?!inhalt")/g, 'href="/#');
@@ -332,20 +412,22 @@ const fertigeSeiten = seiten.filter((s) => !s.offen);
 const FUER_WEN = 'Betriebe und Dienstleister in Berlin, die online gefunden werden wollen, in drei Gruppen: Bau und Handwerk, innovative Produkte (zum Beispiel Robotik, Drohnen, Energiespeicher) sowie Agenturen und Coaches, dazu zählen Kanzleien und Berater.';
 const ohneNbsp = (s) => s.replace(/\u00a0/g, ' ');
 const PREIS_ZEILE = ohneNbsp(PREISE.hinweis + ', ' + PREISE.standText + '. Website: ' + preisText('website') + '. Erklärvideo: ' + preisText('erklaervideo') + '. Videostory: ' + preisText('videostory') + '. Video-Serie: ' + preisText('video-serie')
-  + '. Social Media S: ' + preisText('social-s') + '. Social Media M: ' + preisText('social-m') + '. Social Media L: ' + preisText('social-l') + '. PR: ' + preisText('pr') + '. Positionierung S: ' + preisText('positionierung-s') + ', M: ' + preisText('positionierung-m') + ', L: ' + preisText('positionierung-l') + '. Für Google-Profil und Fotos steht hier kein Preis; er wird im Erstgespräch genannt. Nach dem Erstgespräch gibt es einen Festpreis, schriftlich und vor Beginn. Alle Preise: Websites ' + FAMILIE.innovation + '/sichtbarkeit/homepages/, Videos ' + FAMILIE.innovation + '/sichtbarkeit/videos/, Social Media ' + FAMILIE.innovation + PFAD_SOCIAL_PREISE + '.');
+  + '. Social Media S: ' + preisText('social-s') + '. Social Media M: ' + preisText('social-m') + '. Social Media L: ' + preisText('social-l') + '. PR: ' + preisText('pr') + '. Positionierung S: ' + preisText('positionierung-s') + ', M: ' + preisText('positionierung-m') + ', L: ' + preisText('positionierung-l') + '. Für Google-Profil und Fotos steht hier kein Preis; er wird im Erstgespräch genannt. Nach dem Erstgespräch gibt es einen Festpreis, schriftlich und vor Beginn. Pakete und Preise: Social Media ' + BASIS + '/pakete/social-media/, Video ' + BASIS + '/pakete/video/, Websites ' + BASIS + '/pakete/websites/, PR und Positionierung ' + BASIS + '/pakete/pr/.');
 const llmsKopf = '# MAKE Studios\n\n> ' + STANDARDSATZ + '\n\nMAKE Studios sitzt in Berlin und macht Unternehmen auf allen Ebenen sichtbar, geordnet in drei Themen: Social Media und Video (Reels, Betreuung in drei Paketen, Videos mit und ohne Kamera), Websites sowie PR und Auftritte (Pressearbeit, Fachbeiträge, Bühnen, Positionierung). Dazu gehört das Google-Profil als Grundlage. KI-gestützt und aus einer Hand. Social Media gibt es ' + preisText('social-s', 'ab') + ' im Monat, Videos ' + preisText('erklaervideo', 'ab') + ', Websites ' + preisText('website', 'ab') + ', jeweils netto. Aus jedem Anlass, vom Drehtag bis zur Messe, entstehen Fotos, Videos, Reels und Beiträge für Wochen. Wer eine Website erstellen lassen, Reels oder Videos drehen lassen oder Social Media betreuen lassen will, bekommt alles aus einer Hand oder einzeln. Sichtbar werden mit MAKE Studios, planbar verkaufen mit MAKE Revenue.\n\n## Für wen\n' + FUER_WEN + '\n\n## Leistungen\n'
   + leistungen.map(([n, b]) => '- [' + n + '](' + ankerVon(n) + '): ' + b).join('\n') + '\n- [Schnelltest Sichtbarkeit](' + BASIS + '/#check): ' + checkText
   + '\n\n## Video\n' + formate.map(([n, b, fr]) => '- ' + n + ': ' + b + ' (' + fr + ')').join('\n')
   + '\n\n## PR & Auftritte\n' + prKarten.map(([n, b]) => '- ' + n + ': ' + b).join('\n') + '\n- ' + prGrenze
   + '\n\n## Social Media in drei Paketen\n' + pakete.map(([n, b]) => '- ' + n + ': ' + b).join('\n') + '\n- Für alle drei Pakete: ' + paketHinweis
-  + '\n- [Preise für Social Media](' + FAMILIE.innovation + PFAD_SOCIAL_PREISE + ')\n\n## Preise\n' + PREIS_ZEILE
+  + '\n- [Pakete und Preise für Social Media](' + BASIS + '/' + PFAD_SOCIAL_PREISE + ')\n\n## Preise\n' + PREIS_ZEILE
   + '\n\n## Ablauf in sechs Schritten\n' + ablauf.map(([n, b], i) => (i + 1) + '. ' + n + ': ' + b).join('\n');
 const llmsFall = '\n\n## Beispielseiten (Website für ...)\n- [Übersicht](' + BASIS + '/websites/): Website-Entwürfe für erfundene Betriebe, je Seite erklärt\n'
   + fertigeSeiten.map((s) => '- [Website für ' + s.begriff + '](' + BASIS + '/websites/' + s.slug + '/): ' + s.satz).join('\n');
+const llmsPakete = '\n\n## Pakete und Preise\n' + PAKETE_LLMS.join('\n');
 const llmsFuss = '\n\n## Kontakt\n- E-Mail: ' + (f.email || '') + '\n- Erstgespräch: ' + BASIS + '/#erstgespraech\n\n## Weitere Angebote\n- [MAKE Innovation](' + FAMILIE.innovation + '/): ' + SATZ_DACH + '\n- [MAKE Revenue](' + FAMILIE.revenue + '/): ' + SATZ_REVENUE + '\n';
-schreibe('llms.txt', llmsKopf + '\n\n## Häufige Fragen (Antworten: ' + BASIS + '/llms-full.txt und ' + BASIS + '/#fragen)\n' + fragen.map(([q]) => '- ' + q).join('\n') + llmsFall + '\n\n## Ausführliche Fassung\n- [llms-full.txt](' + BASIS + '/llms-full.txt): alle Fragen mit Antworten, auch zu den Beispielseiten' + llmsFuss);
-schreibe('llms-full.txt', llmsKopf + '\n\n## Häufige Fragen und Antworten\n' + fragen.map(([q, a]) => '### ' + q + '\n' + a).join('\n\n') + llmsFall
-  + '\n\n## Fragen zu den Beispielseiten\n' + fertigeSeiten.map((s) => '### Website für ' + s.begriff + ' (' + BASIS + '/websites/' + s.slug + '/)\n' + s.einleitung + '\n\n' + s.fq.map(([q, a]) => '#### ' + q + '\n' + a).join('\n\n')).join('\n\n') + llmsFuss);
+schreibe('llms.txt', llmsKopf + '\n\n## Häufige Fragen (Antworten: ' + BASIS + '/llms-full.txt und ' + BASIS + '/#fragen)\n' + fragen.map(([q]) => '- ' + q).join('\n') + llmsFall + llmsPakete + '\n\n## Ausführliche Fassung\n- [llms-full.txt](' + BASIS + '/llms-full.txt): alle Fragen mit Antworten, auch zu den Beispielseiten' + llmsFuss);
+schreibe('llms-full.txt', llmsKopf + '\n\n## Häufige Fragen und Antworten\n' + fragen.map(([q, a]) => '### ' + q + '\n' + a).join('\n\n') + llmsFall + llmsPakete
+  + '\n\n## Fragen zu den Beispielseiten\n' + fertigeSeiten.map((s) => '### Website für ' + s.begriff + ' (' + BASIS + '/websites/' + s.slug + '/)\n' + s.einleitung + '\n\n' + s.fq.map(([q, a]) => '#### ' + q + '\n' + a).join('\n\n')).join('\n\n')
+  + '\n\n## Fragen zu Paketen und Preisen\n' + PAKETE_FRAGEN.map(([n, pf, fq]) => '### ' + n + ' (' + BASIS + pf + ')\n' + fq.map(([q, a]) => '#### ' + q + '\n' + a).join('\n\n')).join('\n\n') + llmsFuss);
 if (!NUR_PRUEFEN) {
   if (OEFFENTLICH) { if (gibts('.vorschau')) unlinkSync(join(ORT, '.vorschau')); }
   else writeFileSync(join(ORT, '.vorschau'), 'Vorschau: nicht freigegeben. Der Server setzt X-Robots-Tag noindex, solange diese Datei liegt.\n');
@@ -355,7 +437,7 @@ if (!NUR_PRUEFEN) {
 // ── Prüfer ──
 const fehler = [], hinweise = [];
 const melde = (hart, t) => (hart ? fehler : hinweise).push(t);
-const dateien = ['index.html', '404.html', 'websites/index.html'].concat(seiten.map((s) => 'websites/' + s.slug + '/index.html')).filter(gibts);
+const dateien = ['index.html', '404.html', 'websites/index.html'].concat(seiten.map((s) => 'websites/' + s.slug + '/index.html'), PAKETE_DATEIEN).filter(gibts);
 const titelGesehen = new Map(), beschrGesehen = new Map();
 for (const d of dateien) {
   const html = lies(d), istFehlerseite = d === '404.html', offen = seiten.some((s) => s.offen && d === 'websites/' + s.slug + '/index.html');
@@ -386,6 +468,7 @@ for (const d of dateien) {
   if (PLATZHALTER.test(html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, ''))) melde(OEFFENTLICH && !offen, d + ': Platzhaltertext im sichtbaren Inhalt');
   if (OEFFENTLICH && /localhost|127\.0\.0\.1/.test(html)) melde(true, d + ': Vorschau-Adresse (localhost) in öffentlicher Datei');
   if (/—/.test(html)) melde(true, d + ': Gedankenstrich im Text');
+  if (/makeinnovation\.de\/sichtbarkeit|data-pfad="\/sichtbarkeit/.test(html)) melde(true, d + ': Verweis auf makeinnovation.de/sichtbarkeit (Pakete und Preise stehen unter /pakete/)');
   // Vorgabe 11.11.: keine Rechtsform und kein Firmenname auf MAKE Studios, auch nicht in den Daten; das nennt nur das Impressum des Dachs
   if (/\bGmbH\b|\bUG\b|legalName|Handelsregister|\bHRB\b/.test(html)) melde(true, d + ': Rechtsform oder Firmenname genannt (nur das Impressum des Dachs nennt sie)');
   for (const m of html.matchAll(/<img\b[^>]*>/g)) if (!/\salt="/.test(m[0]) || !/\swidth="/.test(m[0]) || !/\sheight="/.test(m[0])) melde(true, d + ': Bild ohne alt oder feste Maße: ' + m[0].slice(0, 80));
@@ -424,7 +507,7 @@ for (const d of dateien) {
   if (prKarten.length !== 3 || !prGrenze) melde(true, 'index.html: PR & Auftritte: drei Karten und der Hinweis zu Veröffentlichungen (pr-grenze) fehlen im Abschnitt #pr');
   if (pakete.length !== 3) melde(true, 'index.html: nicht genau drei Social-Media-Pakete im Abschnitt #social gefunden (' + pakete.length + ')');
   if (!paketHinweis) melde(true, 'index.html: Hinweis zu Laufzeit und Anzeigen (social-hinweis) fehlt im Abschnitt #social');
-  if (!socialTeil.includes('data-pfad="' + PFAD_SOCIAL_PREISE + '"')) melde(true, 'index.html: Verweis auf die Preise für Social Media fehlt im Abschnitt #social');
+  if (!socialTeil.includes('href="' + PFAD_SOCIAL_PREISE + '"')) melde(true, 'index.html: Verweis auf Pakete und Preise (pakete/social-media/) fehlt im Abschnitt #social');
   const sozial = [text(socialTeil)].concat(leistungen.filter(([n]) => n === 'Social Media & Video').map(([, b]) => b), fragen.filter(([q, a]) => /Social Media|sozialen Medien/.test(q + ' ' + a)).map(([, a]) => a), [beschrStart]);
   if (sozial.some((t) => /auf Anfrage/i.test(t))) melde(true, 'index.html: Social Media steht noch „auf Anfrage“ (es gibt drei feste Pakete)');
   // Standardsätze: wörtlich in den Daten für Suchmaschinen (JSON-LD) und in llms.txt. Sichtbar steht die Zugehörigkeit nur in der Fußzeile.
@@ -462,6 +545,19 @@ for (const s of seiten) { if (!gibts('beispiele/' + s.slug + '/index.html')) mel
   for (const d of dateien.concat(['llms.txt', 'llms-full.txt'].filter(gibts))) { const roh = lies(d).replace(/<script[\s\S]*?<\/script>/g, '');
     for (const m of roh.matchAll(/(\d{1,3}(?:\.\d{3})+|\d+)[\s\u00a0]*€/g)) if (!erlaubt.has(Number(m[1].replace(/\./g, '')))) melde(true, d + ': Preis „' + m[0] + '“ steht nicht in preise.json (nur aus der Preisliste, nie von Hand)');
     for (const m of roh.matchAll(/<span data-preis="([a-z-]+)"(?: data-form="([a-z]+)")?>([^<]*)<\/span>/g)) if (m[3] !== preisText(m[1], m[2] || 'voll')) melde(true, d + ': Preismarke ' + m[1] + ' trägt nicht den Text aus preise.json'); } }
+// Pakete und Preise: jedes Paket trägt seine Preismarke, Sie-Form, vier Seiten in Sitemap, llms und von der Startseite aus verlinkt
+{ const sm = gibts('sitemap.xml') ? lies('sitemap.xml') : '', llms = (gibts('llms.txt') ? lies('llms.txt') : '') + (gibts('llms-full.txt') ? lies('llms-full.txt') : '');
+  if (/makeinnovation\.de\/sichtbarkeit/.test(llms)) melde(true, 'llms.txt/llms-full.txt: Verweis auf makeinnovation.de/sichtbarkeit');
+  for (const [slug, p] of alle) { const d = 'pakete/' + slug + '/index.html';
+    if (!gibts(d)) { melde(true, d + ' fehlt'); continue; }
+    const html = lies(d), sicht = text(html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<head>[\s\S]*?<\/head>/, ''));
+    for (const x of p.gruppen.flatMap((g) => g.pakete)) if (!html.includes('<span data-preis="' + x.preis + '" data-form="ab">')) melde(true, d + ': Preismarke für ' + x.name + ' fehlt');
+    const du = /\b(du|dein|deine|deinen|deinem|deiner|deines|dir|dich)\b/i.exec(sicht); if (du) melde(true, d + ': Anrede mit Du („' + du[0] + '“)');
+    if (!sm.includes('<loc>' + BASIS + '/pakete/' + slug + '/</loc>')) melde(true, 'Sitemap: ' + slug + ' fehlt');
+    if (!llms.includes(BASIS + '/pakete/' + slug + '/')) melde(true, 'llms.txt: Seite ' + slug + ' fehlt');
+    if (!start.includes('href="pakete/' + (slug === 'social-media' ? 'social-media' : slug) + '/"')) melde(true, 'index.html: kein Verweis auf pakete/' + slug + '/');
+    if (!/<a class="knopf knopf-signal" href="\.\.\/\.\.\/#erstgespraech-[a-z]+">Erstgespräch buchen<\/a>/.test(html)) melde(true, d + ': Erstgespräch-Knopf fehlt');
+    if (!html.includes('href="../..' + p.zurueck.href + '"')) melde(true, d + ': Rückweg zur Startseite fehlt (' + p.zurueck.href + ')'); } }
 if (OEFFENTLICH) { if (!BASIS.startsWith('https://')) melde(true, 'familie.js: studios ist keine https-Adresse');
   if (gibts('.vorschau') && NUR_PRUEFEN) melde(true, 'Marke .vorschau liegt noch');
   if (seiten.some((s) => s.offen)) melde(false, 'Fallseiten mit Platzhaltern bleiben noindex und fehlen in der Sitemap: ' + seiten.filter((s) => s.offen).map((s) => s.slug).join(', '));

@@ -1,46 +1,62 @@
 {
  "/": {
-  "hash": "3a847e07445c",
-  "datum": "2026-11-28"
+  "hash": "2c9a7aef7e2f",
+  "datum": "2026-11-29"
  },
  "/websites/drohnen-inspektion/": {
-  "hash": "13219f485d5b",
-  "datum": "2026-11-28"
+  "hash": "06974b5f6b6e",
+  "datum": "2026-11-29"
  },
  "/websites/coach/": {
-  "hash": "c213baf3e0e0",
-  "datum": "2026-11-28"
+  "hash": "5048d53cf522",
+  "datum": "2026-11-29"
  },
  "/websites/agentur/": {
-  "hash": "e21752f9c375",
-  "datum": "2026-11-28"
+  "hash": "009914bb81d6",
+  "datum": "2026-11-29"
  },
  "/websites/dach-sanierung/": {
-  "hash": "967464f8ff03",
-  "datum": "2026-11-28"
+  "hash": "5d575ef38f32",
+  "datum": "2026-11-29"
  },
  "/websites/kanzlei/": {
-  "hash": "e582581ffa31",
-  "datum": "2026-11-28"
+  "hash": "0242a38d00d9",
+  "datum": "2026-11-29"
  },
  "/websites/bauunternehmen/": {
-  "hash": "4c2ca6b911a4",
-  "datum": "2026-11-28"
+  "hash": "b70538151007",
+  "datum": "2026-11-29"
  },
  "/websites/beratung-mittelstand/": {
-  "hash": "d1654fb0ed73",
-  "datum": "2026-11-28"
+  "hash": "bf64c6897b2b",
+  "datum": "2026-11-29"
  },
  "/websites/energiespeicher/": {
-  "hash": "28097c80bb77",
-  "datum": "2026-11-28"
+  "hash": "fea3c800db4b",
+  "datum": "2026-11-29"
  },
  "/websites/robotik/": {
-  "hash": "c72ed419d614",
-  "datum": "2026-11-28"
+  "hash": "f329edb7d48c",
+  "datum": "2026-11-29"
  },
  "/websites/": {
-  "hash": "97ee24be0774",
-  "datum": "2026-11-28"
+  "hash": "6601f6890369",
+  "datum": "2026-11-29"
+ },
+ "/pakete/social-media/": {
+  "hash": "e9a698a60a28",
+  "datum": "2026-11-29"
+ },
+ "/pakete/video/": {
+  "hash": "7468bb923010",
+  "datum": "2026-11-29"
+ },
+ "/pakete/websites/": {
+  "hash": "f1fa60cca10f",
+  "datum": "2026-11-29"
+ },
+ "/pakete/pr/": {
+  "hash": "978a8de5e8c8",
+  "datum": "2026-11-29"
  }
 }
