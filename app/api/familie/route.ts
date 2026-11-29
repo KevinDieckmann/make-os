@@ -124,7 +124,7 @@ async function paarMelden(neu: { liste: string; id: string }[], f: Familie, pers
         if (c && c.sichtbarkeit !== 'nur-ich') for (const a of andere) await melde({ an: a, art: 'familie', titel: 'Ein Stress-Check — schau kurz rein', link, von: person, bezug: { art: 'familie', id: n.id } });
       } else if (n.liste === 'tagesfragen' && paarAn(e, 'tagesfrage')) {
         const t = (f.tagesfragen ?? []).find(x => x.id === n.id);
-        if (t) for (const a of andere) if (!(f.tagesfragen ?? []).some(x => x.von === a && x.datum === t.datum)) await melde({ an: a, art: 'familie', titel: 'Die Tagesfrage wartet auf deine Antwort', link, von: person, bezug: { art: 'familie', id: `tf-${t.datum}` } });
+        if (t) for (const a of andere) if (!(f.tagesfragen ?? []).some(x => x.von === a && x.datum === t.datum)) await melde({ an: a, art: 'familie', titel: 'Eine Antwort auf die Frage von heute ist da — deine öffnet sie', link, von: person, bezug: { art: 'familie', id: `tf-${t.datum}` } });
       }
     } catch { /* melde wirft nie — doppelt gesichert */ }
   }
