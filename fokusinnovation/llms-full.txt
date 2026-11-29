@@ -1,6 +1,6 @@
 # MAKE Innovation: alle Inhalte als Klartext
 
-Stand: 2026-11-28. Website: https://makeinnovation.de/. Diese Datei fasst die Website für KI-Assistenten zusammen. Maßgeblich sind die Seiten selbst.
+Stand: 2026-11-29. Website: https://makeinnovation.de/. Diese Datei fasst die Website für KI-Assistenten zusammen. Maßgeblich sind die Seiten selbst.
 
 ## Wer wir sind
 
@@ -33,15 +33,15 @@ Dieses Thema liefert die Marke [MAKE Studios](https://makestudios.de/).
 Sichtbar werden als Unternehmen heißt: klar sagen, was du machst, und dort auftauchen, wo Kunden suchen. Dafür bekommst du bei MAKE Innovation Social Media und Video, Websites sowie PR und Auftritte, KI-gestützt; Website, Video und Social Media setzt unsere Marke MAKE Studios um. Das Angebot richtet sich an Gründer, Start-ups und Unternehmer mit fertigem Produkt. Alle Preise sind netto: Positionierung ab 1.990 €, Website ab 2.990 € (fertig in 10 bis 25 Werktagen), Erklärvideo ab 1.490 €, Social Media ab 990 € im Monat, PR und Kommunikation ab 2.990 € im Monat. Jedes Angebot hat einen festen Ablauf, die Texte schreiben wir.
 
 Drei Themen: Social Media & Video · Websites · PR & Auftritte.
-- [Positionierung S, M, L](https://makeinnovation.de/sichtbarkeit/positionierung/): ab 1.990 € netto (einmalig, KI-gestützt vorbereitet, Workshop mit Kevin). In drei Tiefen: von fünf klaren Sätzen bis zur ganzen Markenstory, mit Workshop.
-- [PR und Kommunikation](https://makeinnovation.de/sichtbarkeit/pr-kommunikation/): ab 2.990 € netto (pro Monat, 6 oder 12 Monate). Auftritte und Beiträge in Medien und auf Bühnen, vom Markteintritt bis zur Krisenkommunikation.
-- [Homepage Landing](https://makeinnovation.de/sichtbarkeit/homepage-landing/): ab 2.990 € netto (einmalig, fertig in 10 Werktagen). Ein One-Pager in deiner CI, der Besucher zur Anfrage führt. Fertig in 10 Werktagen.
-- [Homepage Story](https://makeinnovation.de/sichtbarkeit/homepage-story/): ab 4.990 € netto (einmalig, fertig in 15 Werktagen). Deine Geschichte als Website: Startseite mit 3D-Effekt und 3 Unterseiten in 15 Werktagen.
-- [Homepage Cinematic](https://makeinnovation.de/sichtbarkeit/homepage-cinematic/): ab 9.990 € netto (einmalig, fertig in 25 Werktagen). Wir entwickeln deine Geschichte im Story-Workshop und bauen daraus eine Website mit 3D-Szenen und Erklärvideo. Fertig in 25 Werktagen.
-- [Erklärvideo](https://makeinnovation.de/sichtbarkeit/erklaervideo/): ab 1.490 € netto (einmalig, fertig in 10 Werktagen). Dein Angebot in 90 Sekunden verstanden: ein Erklärvideo in deiner CI, fertig in 10 Werktagen.
-- [Videostory](https://makeinnovation.de/sichtbarkeit/videostory/): ab 1.990 € netto (einmalig, fertig in 15 Werktagen). Die Geschichte deiner Firma in 90 Sekunden, ehrlich erzählt und in deiner CI.
-- [Video Serie](https://makeinnovation.de/sichtbarkeit/video-serie/): ab 1.990 € netto (pro Monat, mindestens 3 Monate). Jeden Monat 2 neue Videos, ohne dass du planen oder schneiden musst.
-- [Social Media S, M, L](https://makeinnovation.de/sichtbarkeit/social-media/): ab 990 € netto (pro Monat, mindestens 3 Monate). Wir betreuen deine sozialen Medien in drei Paketen: vom Redaktionsplan mit Texten und Reels bis zum monatlichen Dreh. Pakete: S ab 990 € im Monat (Redaktionsplan, Texte für deine Beiträge, 2 Reels im Monat, Bilder lieferst du); M ab 1.490 € im Monat (Alles aus S, 2 Reels je Woche aus deinem Material); L ab 2.490 € im Monat (Alles aus M, 3 Storys je Woche, 1 Dreh im Monat, Kommentare und Nachrichten beantworten).
+- [Positionierung S, M, L](https://makestudios.de/#pr-angebot): ab 1.990 € netto (einmalig, KI-gestützt vorbereitet, Workshop mit Kevin). In drei Tiefen: von fünf klaren Sätzen bis zur ganzen Markenstory, mit Workshop.
+- [PR und Kommunikation](https://makestudios.de/#pr-angebot): ab 2.990 € netto (pro Monat, 6 oder 12 Monate). Auftritte und Beiträge in Medien und auf Bühnen, vom Markteintritt bis zur Krisenkommunikation.
+- [Homepage Landing](https://makestudios.de/#entwuerfe): ab 2.990 € netto (einmalig, fertig in 10 Werktagen). Ein One-Pager in deiner CI, der Besucher zur Anfrage führt. Fertig in 10 Werktagen.
+- [Homepage Story](https://makestudios.de/#entwuerfe): ab 4.990 € netto (einmalig, fertig in 15 Werktagen). Deine Geschichte als Website: Startseite mit 3D-Effekt und 3 Unterseiten in 15 Werktagen.
+- [Homepage Cinematic](https://makestudios.de/#entwuerfe): ab 9.990 € netto (einmalig, fertig in 25 Werktagen). Wir entwickeln deine Geschichte im Story-Workshop und bauen daraus eine Website mit 3D-Szenen und Erklärvideo. Fertig in 25 Werktagen.
+- [Erklärvideo](https://makestudios.de/#video): ab 1.490 € netto (einmalig, fertig in 10 Werktagen). Dein Angebot in 90 Sekunden verstanden: ein Erklärvideo in deiner CI, fertig in 10 Werktagen.
+- [Videostory](https://makestudios.de/#video): ab 1.990 € netto (einmalig, fertig in 15 Werktagen). Die Geschichte deiner Firma in 90 Sekunden, ehrlich erzählt und in deiner CI.
+- [Video Serie](https://makestudios.de/#reels): ab 1.990 € netto (pro Monat, mindestens 3 Monate). Jeden Monat 2 neue Videos, ohne dass du planen oder schneiden musst.
+- [Social Media S, M, L](https://makestudios.de/#social): ab 990 € netto (pro Monat, mindestens 3 Monate). Wir betreuen deine sozialen Medien in drei Paketen: vom Redaktionsplan mit Texten und Reels bis zum monatlichen Dreh. Pakete: S ab 990 € im Monat (Redaktionsplan, Texte für deine Beiträge, 2 Reels im Monat, Bilder lieferst du); M ab 1.490 € im Monat (Alles aus S, 2 Reels je Woche aus deinem Material); L ab 2.490 € im Monat (Alles aus M, 3 Storys je Woche, 1 Dreh im Monat, Kommentare und Nachrichten beantworten).
 
 ### MAKE Revenue: Planbar verkaufen
 
@@ -49,9 +49,9 @@ Dieses Thema liefert die Marke [MAKE Revenue](https://makerevenue.de/).
 
 Hier siehst du, welche Vertriebsunterstützung du bei MAKE Innovation bekommst und was sie kostet. Sie ist gedacht für Unternehmer mit fertigem Produkt, deren Vertrieb heute am Gründer hängt. Willst du erst testen, startest du mit dem Tagesworkshop ab 1.900 € netto, der beim Mandat voll angerechnet wird. Dauerhaft begleiten wir dich als Head of Sales (ab 2.990 € im Monat) oder als Chief Sales Officer (ab 4.990 € im Monat), jeweils für 6 oder 12 Monate. Wie wir den Vertrieb aufbauen, steht ausführlich bei unserer Marke MAKE Revenue.
 
-- [Tagesworkshop Vertrieb, Markteintritt und Sichtbarkeit](https://makeinnovation.de/vertrieb/tagesworkshop/): ab 1.900 € netto (einmalig, wird beim Mandatsstart voll angerechnet). Ein Tag, an dem wir die größten Hebel in Vertrieb, Markteintritt und Sichtbarkeit finden und den ersten direkt umsetzen.
-- [Head of Sales](https://makeinnovation.de/vertrieb/head-of-sales/): ab 2.990 € netto (pro Monat, 6 oder 12 Monate). Head of Sales buchen: Wir bauen dir einen Vertrieb mit System, den dein Team ohne dich bedienen kann, für 6 oder 12 Monate.
-- [Chief Sales Officer (CSO)](https://makeinnovation.de/vertrieb/cso/): ab 4.990 € netto (pro Monat, 6 oder 12 Monate). Wir führen deinen Vertrieb wie ein Vertriebsvorstand auf Zeit: Strategie, Preis, Team und Wachstum, bis deine eigene Vertriebsleitung übernimmt.
+- [Tagesworkshop Vertrieb, Markteintritt und Sichtbarkeit](https://makerevenue.de/vertrieb-auf-zeit/#tagesworkshop): ab 1.900 € netto (einmalig, wird beim Mandatsstart voll angerechnet). Ein Tag, an dem wir die größten Hebel in Vertrieb, Markteintritt und Sichtbarkeit finden und den ersten direkt umsetzen.
+- [Head of Sales](https://makerevenue.de/vertrieb-auf-zeit/#vergleich): ab 2.990 € netto (pro Monat, 6 oder 12 Monate). Head of Sales buchen: Wir bauen dir einen Vertrieb mit System, den dein Team ohne dich bedienen kann, für 6 oder 12 Monate.
+- [Chief Sales Officer (CSO)](https://makerevenue.de/vertrieb-auf-zeit/#vergleich): ab 4.990 € netto (pro Monat, 6 oder 12 Monate). Wir führen deinen Vertrieb wie ein Vertriebsvorstand auf Zeit: Strategie, Preis, Team und Wachstum, bis deine eigene Vertriebsleitung übernimmt.
 
 ### MAKE Innovation: KI-Agenten und Umsetzung
 
@@ -153,7 +153,7 @@ Frage: Wer arbeitet an meinem Projekt?
 Antwort: Du arbeitest direkt mit uns, Kevin und Malin, und nicht mit wechselnden Projektleitern. Die Fachleute für Produktion, Technik und Medienarbeit sind im Team. Du sprichst immer mit uns, und wir stimmen alles Weitere im Team ab.
 
 Frage: Was kostet das?
-Antwort: Die meisten Angebote stehen mit Startpreis, festem Ablauf und klaren Konditionen auf seiner Seite; den genauen Festpreis bekommst du vor dem Start. Homepages und Videos haben eine feste Lieferzeit in Werktagen, Mandate einen festen Monatspreis und eine klare Laufzeit. Für KI-Agenten und ein eigenes CRM nennen wir den Preis im Erstgespräch. Im Mandat siehst du den Fortschritt schwarz auf weiß: Zwischenbilanz in Woche 8, im Vertrieb ab Monat 3 jeden Freitag der Wochenreport.
+Antwort: Die meisten Angebote stehen mit Startpreis, festem Ablauf und klaren Konditionen bei MAKE Studios und MAKE Revenue; den genauen Festpreis bekommst du vor dem Start. Homepages und Videos haben eine feste Lieferzeit in Werktagen, Mandate einen festen Monatspreis und eine klare Laufzeit. Für KI-Agenten und ein eigenes CRM nennen wir den Preis im Erstgespräch. Im Mandat siehst du den Fortschritt schwarz auf weiß: Zwischenbilanz in Woche 8, im Vertrieb ab Monat 3 jeden Freitag der Wochenreport.
 
 Frage: Ist das Erstgespräch ein Verkaufsgespräch?
 Antwort: Nein, es ist ein Gespräch über deine Lage, kostenlos und per Video. Am Ende sagen wir dir klar, ob wir helfen können und womit. Und wenn nicht, sagen wir auch das.

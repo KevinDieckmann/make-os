@@ -76,7 +76,8 @@
     // Wer direkt zum Gespräch kommt, sieht das Fenster sofort, ohne die Blende davor.
     const lader = D.querySelector('.lader');
     if (lader) lader.style.setProperty('display', 'none');
-    oeffnen(m[1] ? { branche: m[1] } : null);
+    // „#erstgespraech-bau“ wählt die Branche vor, „#erstgespraech-social“ (von den Seiten „Pakete und Preise“) das Interesse
+    oeffnen(m[1] ? (BRANCHEN[m[1]] ? { branche: m[1] } : { interesse: m[1] }) : null);
   }
   ausAdresse();
   W.addEventListener('hashchange', ausAdresse);

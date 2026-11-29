@@ -396,3 +396,28 @@
     });
   }
 })();
+
+/* ─── Ankommen per Adresse („makestudios.de/#reels“) ───────────────────────────────────────────
+   Der Browser springt beim Laden zum Abschnitt. Verschieben später nachladende Schriften oder Bilder die Seite, landet man daneben.
+   Deshalb: nach dem Laden einmal prüfen und, falls der Abschnitt nicht oben steht und noch niemand selbst gescrollt hat, sauber hinsetzen. */
+(() => {
+  'use strict';
+  const ANKER = ['social-video', 'websites', 'pr', 'social', 'reels', 'video', 'entwuerfe', 'pr-angebot'];
+  let id = '';
+  try { id = decodeURIComponent(location.hash.slice(1)); } catch (e) { return; }
+  if (ANKER.indexOf(id) < 0) return;
+  let selbst = false;
+  const merke = () => { selbst = true; };
+  ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach((n) => window.addEventListener(n, merke, { passive: true, once: true }));
+  const setzen = () => {
+    if (selbst || location.hash.slice(1) !== id) return;
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (Math.abs(el.getBoundingClientRect().top) > 6) el.scrollIntoView({ block: 'start', behavior: 'instant' });
+  };
+  const nachLaden = () => {
+    const fertig = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+    fertig.then(() => { window.setTimeout(setzen, 300); window.setTimeout(setzen, 1500); });
+  };
+  if (document.readyState === 'complete') nachLaden(); else window.addEventListener('load', nachLaden, { once: true });
+})();

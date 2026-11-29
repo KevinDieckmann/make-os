@@ -247,6 +247,27 @@ makeinnovation.de {
 	# Events (30.10., Kevin: „Das sind Events, keine Abende“): die frühere Seite /abend/ heißt jetzt /events/.
 	@altabend path /abend /abend/ /abend/index.html
 	redir @altabend /events/ 301
+	# Drei Stufen (29.11., Kevin: erst zur Marke an die passende Stelle, Pakete und Preise erst dort): Die Übersichten und Produktseiten
+	# zu Sichtbarkeit und Vertrieb gibt es bei makeinnovation.de nicht mehr. Ihre Adressen leiten dauerhaft zur passenden Stelle von
+	# makestudios.de bzw. makerevenue.de (Links aus Mails, Unterlagen und alten Lesezeichen bleiben gültig). Je Adresse drei Schreibweisen.
+	@altsicht path /sichtbarkeit /sichtbarkeit/ /sichtbarkeit/index.html
+	redir @altsicht https://makestudios.de/ 301
+	@altsocial path /sichtbarkeit/social-media /sichtbarkeit/social-media/ /sichtbarkeit/social-media/index.html
+	redir @altsocial https://makestudios.de/pakete/social-media/ 301
+	@altvideo path /sichtbarkeit/videos /sichtbarkeit/videos/ /sichtbarkeit/videos/index.html /sichtbarkeit/erklaervideo /sichtbarkeit/erklaervideo/ /sichtbarkeit/erklaervideo/index.html /sichtbarkeit/videostory /sichtbarkeit/videostory/ /sichtbarkeit/videostory/index.html /sichtbarkeit/video-serie /sichtbarkeit/video-serie/ /sichtbarkeit/video-serie/index.html
+	redir @altvideo https://makestudios.de/pakete/video/ 301
+	@altwebsites path /sichtbarkeit/homepages /sichtbarkeit/homepages/ /sichtbarkeit/homepages/index.html /sichtbarkeit/homepage-landing /sichtbarkeit/homepage-landing/ /sichtbarkeit/homepage-landing/index.html /sichtbarkeit/homepage-story /sichtbarkeit/homepage-story/ /sichtbarkeit/homepage-story/index.html /sichtbarkeit/homepage-cinematic /sichtbarkeit/homepage-cinematic/ /sichtbarkeit/homepage-cinematic/index.html
+	redir @altwebsites https://makestudios.de/pakete/websites/ 301
+	@altpr path /sichtbarkeit/pr-kommunikation /sichtbarkeit/pr-kommunikation/ /sichtbarkeit/pr-kommunikation/index.html /sichtbarkeit/positionierung /sichtbarkeit/positionierung/ /sichtbarkeit/positionierung/index.html
+	redir @altpr https://makestudios.de/pakete/pr/ 301
+	@altvertrieb path /vertrieb /vertrieb/ /vertrieb/index.html
+	redir @altvertrieb https://makerevenue.de/ 301
+	@altworkshop path /vertrieb/tagesworkshop /vertrieb/tagesworkshop/ /vertrieb/tagesworkshop/index.html
+	redir @altworkshop https://makerevenue.de/vertrieb-auf-zeit/#tagesworkshop 301
+	@altleitung path /vertrieb/head-of-sales /vertrieb/head-of-sales/ /vertrieb/head-of-sales/index.html /vertrieb/cso /vertrieb/cso/ /vertrieb/cso/index.html
+	redir @altleitung https://makerevenue.de/vertrieb-auf-zeit/ 301
+	@altmarkt path /in-den-markt /in-den-markt/ /in-den-markt/index.html /ins-unternehmen /ins-unternehmen/ /ins-unternehmen/index.html
+	redir @altmarkt / 301
 	handle {
 		root * /srv/fokusinnovation
 		import fokus_koepfe
