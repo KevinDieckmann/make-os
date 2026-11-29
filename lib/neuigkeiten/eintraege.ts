@@ -33,6 +33,23 @@ export const NEU_ART_NAME: Record<NeuArt, string> = { neu: 'Neu', besser: 'Besse
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
   {
+    id: 'u-2026-11-29-4',
+    datum: '2026-11-29',
+    titel: 'Ankommen mit Maki: der geführte Start in der privaten App',
+    kurz: 'Wer die private App zum ersten Mal öffnet, wird jetzt von Maki in Ruhe durch den Start geführt: Sicherheit, Gesundheit, wer was sieht, euer erster Schritt als Paar und die Verbindungen. Jede Person geht ihren eigenen Weg.',
+    kurzBusiness: 'In der privaten App gibt es einen geführten Start. An dieser App ändert sich nichts.',
+    abschnitte: [
+      { art: 'neu', punkte: [
+        { text: 'Ankommen mit Maki: acht kurze Schritte — Willkommen, zweiter Faktor, Einwilligung zur Gesundheit in drei Stufen, wer was sieht, Paar-Start, Kalender und Fitness-Armband verbinden, euer Ort und fertig. Was ihr nicht braucht, überspringt ihr.', bereich: 'privat' },
+        { text: 'Auf „Heute“ erinnert ein Hinweis an den Start, bis ihr fertig seid. Noch einmal von vorn geht jederzeit unter Einstellungen › Ankommen.', bereich: 'privat' },
+        { text: 'Die Vorstellungsseite zeigt jetzt, wie die App aussieht, und erzählt, warum es sie gibt.', bereich: 'privat' },
+      ] },
+      { art: 'behoben', punkte: [
+        { text: 'In einer ganz neuen privaten App gehören das erste Konto und alle Eingeladenen jetzt sofort zum selben Haushalt — vorher blieben Familie und Partnerschaft gesperrt, bis jemand den Haushalt von Hand eintrug.', bereich: 'privat' },
+      ] },
+    ],
+  },
+  {
     id: 'u-2026-11-29-3',
     datum: '2026-11-29',
     titel: 'Die Vorstellungsseite der privaten App ist überarbeitet',

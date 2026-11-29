@@ -193,6 +193,34 @@ describe('deploy/privat-einrichten.sh --nur-dateien (Testordner)', () => {
   });
 });
 
+describe('deploy/privat-einrichten.sh — eigene Adresse für ein weiteres Paar (29.11., duplizierbar)', () => {
+  const neu = () => {
+    const basis = mkdtempSync(path.join(tmpdir(), 'make-os-privat-adr-'));
+    mkdirSync(path.join(basis, 'app')); mkdirSync(path.join(basis, 'daten'));
+    writeFileSync(path.join(basis, 'app', 'compose.yml'), ''); writeFileSync(path.join(basis, 'app', '.env'), '');
+    return basis;
+  };
+  const lauf = (basis: string, adresse: string) => spawnSync('bash', ['deploy/privat-einrichten.sh', '--nur-dateien'], { env: { ...process.env, MAKE_OS_BASIS: basis, MAKE_OS_PRIVAT_ADRESSE: adresse }, encoding: 'utf8' });
+  it('MAKE_OS_PRIVAT_ADRESSE landet in .env.privat', () => {
+    const b = neu();
+    try {
+      const r = lauf(b, 'https://paar-beispiel.example');
+      expect(r.status, r.stderr + r.stdout).toBe(0);
+      expect(readFileSync(path.join(b, 'app', '.env.privat'), 'utf8')).toMatch(/^MAKE_OS_ADRESSE=https:\/\/paar-beispiel\.example$/m);
+    } finally { rmSync(b, { recursive: true, force: true }); }
+  });
+  it('lehnt http, Pfade und Umlaute ab — ohne etwas anzulegen', () => {
+    for (const a of ['http://paar.example', 'https://paar.example/pfad', 'https://für-uns.example']) {
+      const b = neu();
+      try {
+        const r = lauf(b, a);
+        expect(r.status, a).toBe(2);
+        expect(existsSync(path.join(b, 'privat')), a).toBe(false);
+      } finally { rmSync(b, { recursive: true, force: true }); }
+    }
+  });
+});
+
 describe('Nachtsicherung der zweiten Instanz (deploy/sicherung.sh mit MAKE_OS_BASIS=…/privat)', () => {
   it('eigener Ordner, gleiches Namensmuster, gemeinsamer age-Schlüssel, Status in privat/daten/system', () => {
     const wurzel = mkdtempSync(path.join(tmpdir(), 'make-os-privat-sich-'));

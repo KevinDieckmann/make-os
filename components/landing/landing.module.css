@@ -145,6 +145,12 @@
 .makiKarte .unter { margin: 0; }
 
 /* Preise */
+.szenen { list-style: none; padding: 0; margin: 22px 0 18px; display: grid; gap: 10px; max-width: 760px; }
+.szenen li { position: relative; padding: 14px 18px 14px 44px; border-radius: 18px; background: var(--c-flaeche); border: 1px solid var(--c-linie); font-family: var(--serif); font-size: 19px; line-height: 1.4; color: var(--c-text); }
+.szenen li::before { content: ''; position: absolute; left: 18px; top: 22px; width: 10px; height: 10px; border-radius: 50%; background: var(--c-terra); opacity: .75; }
+.geschichte { display: grid; gap: 14px; font-size: 17px; line-height: 1.65; color: var(--c-dim); }
+.geschichte p { margin: 0; }
+.geschichte p:first-child { color: var(--c-text); }
 .preise { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); max-width: 860px; }
 @media (min-width: 720px) { .preise { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .preis { position: relative; background: var(--c-flaeche); border: 1px solid var(--c-linie); border-radius: 26px; padding: 26px 22px 22px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
@@ -226,3 +232,40 @@ textarea.eingabe { min-height: 104px; resize: vertical; line-height: 1.5; }
   .blase { transform: translateX(-50%); }
   .anmelden, .haupt { transition: none; }
 }
+
+/* „So sieht es bei euch aus“ (29.11.) — nachgebaute Ansichten der App mit erfundenen Inhalten, keine Bildschirmfotos echter Daten */
+.ansichtLead { color: var(--c-dim); margin: 0 0 24px; font-size: 16px; }
+.ansichten { display: grid; gap: 28px; }
+@media (min-width: 900px) { .ansichten { grid-template-columns: repeat(3, 1fr); gap: 24px; } }
+.ansicht { margin: 0; display: flex; flex-direction: column; gap: 16px; }
+.ansicht figcaption { font-size: 16px; color: var(--c-dim); line-height: 1.5; }
+.ansicht figcaption strong { display: block; color: var(--c-text); font-family: var(--serif); font-size: 20px; font-weight: 600; margin-bottom: 4px; }
+.telefon {
+  width: 100%; max-width: 320px; margin: 0 auto; min-height: 540px; border-radius: 34px; padding: 22px 16px 16px; line-height: 1.35;
+  background: var(--c-grund); border: 8px solid #2B2420; box-shadow: 0 24px 48px -24px rgba(43, 36, 32, .45);
+  display: flex; flex-direction: column; gap: 10px; overflow: hidden; font-size: 13px;
+}
+.tKopf { display: flex; flex-direction: column; gap: 2px; padding: 4px 4px 6px; }
+.tKopf span { color: var(--c-leise); font-size: 12px; }
+.tKopf strong { font-family: var(--serif); font-size: 22px; line-height: 1.15; font-weight: 500; letter-spacing: -.01em; }
+.tKarte { background: var(--c-flaeche); border: 1px solid var(--c-linie); border-radius: 18px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; }
+.tKarte small, .tBlase small { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--c-terra-tief); font-weight: 700; }
+.tKarte b { font-family: var(--serif); font-size: 16px; font-weight: 600; line-height: 1.25; }
+.tKarte span { color: var(--c-dim); }
+.tWarm { background: rgba(196, 112, 79, .12); border-color: rgba(196, 112, 79, .25); }
+.tSalbei { background: rgba(125, 143, 122, .16); border-color: rgba(125, 143, 122, .3); }
+.tSalbei small { color: var(--c-salbei-tief); }
+.tStatus { font-size: 12px; }
+.tRaeume { margin-top: auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.tRaeume span { text-align: center; padding: 10px 0; border-radius: 14px; background: var(--c-flaeche-tief); font-weight: 600; }
+.tRaeume span:first-child { background: var(--c-terra); color: #FFF8F2; }
+.tBlase { max-width: 86%; background: var(--c-flaeche); border: 1px solid var(--c-linie); border-radius: 18px 18px 18px 6px; padding: 10px 12px; display: flex; flex-direction: column; gap: 3px; line-height: 1.4; }
+.tBlaseDu { align-self: flex-end; background: rgba(196, 112, 79, .14); border-radius: 18px 18px 6px 18px; }
+.tSalbei { margin-top: auto; }
+.tRegeln { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.tRegeln li { background: var(--c-flaeche); border: 1px solid var(--c-linie); border-radius: 14px; padding: 9px 12px; display: flex; flex-direction: column; }
+.tRegeln b { font-size: 14px; }
+.tRegeln span { color: var(--c-dim); }
+.tMaki { margin-top: auto; display: flex; align-items: center; gap: 10px; background: rgba(125, 143, 122, .16); border-radius: 18px; padding: 10px 12px; color: var(--c-salbei-tief); font-weight: 600; }
+.tMakiKugel { flex: none; width: 28px; height: 28px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #E9A98C, var(--c-terra) 60%, var(--c-terra-tief)); box-shadow: 0 0 0 4px rgba(196, 112, 79, .15); }
+@media (prefers-reduced-motion: no-preference) { .telefon { transition: transform .3s ease; } .ansicht:hover .telefon { transform: translateY(-4px); } }

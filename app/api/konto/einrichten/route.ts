@@ -15,6 +15,8 @@ import { mitSitzung } from '@/lib/zugang/antwort';
 import { einrichtungsCodePruefen, einrichtungsCodeVerbrauchen } from '@/lib/zugang/einrichtungs-code';
 import { pruefe, fehlschlag, erfolg, adresse } from '@/lib/zugang/drossel';
 import { neueKennung } from '@/lib/kennung';
+import { instanzArt } from '@/lib/instanz/art';
+import { haushaltFuerErstesKonto } from '@/lib/instanz/privat-haushalt';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -49,7 +51,9 @@ export async function POST(req: Request) {
   await aendereKonten(s => {
     if (s.konten.length) return s;
     const jetzt = new Date().toISOString();
-    konto = { id: neueKennung('k'), speicher: speicherName(name, []), email, name, rolle: 'inhaber', hash, salz, kdf, angelegt: jetzt, teilt: { gesundheit: [] } };
+    // Private App (29.11.): eine private Instanz IST ein Haushalt — sonst antworteten Familie & Partnerschaft 403 (lib/instanz/privat-haushalt.ts).
+    const haushalt = haushaltFuerErstesKonto(instanzArt());
+    konto = { id: neueKennung('k'), speicher: speicherName(name, []), email, name, rolle: 'inhaber', hash, salz, kdf, angelegt: jetzt, teilt: { gesundheit: [] }, ...(haushalt ? { haushalt } : {}) };
     // Neue Instanz (05.10.): 2FA-Pflicht von Anfang an — der Inhaber richtet den zweiten Faktor gleich mit ein.
     // Und ohne Mac-Zulieferer (08.10., Lücke 10): eine neue Instanz führt alles auf dem Server (lib/zulieferer/schalter.ts).
     return { ...s, konten: [konto], einstellungen: { ...s.einstellungen, zweiFaktorPflicht: true, zweiFaktorPflichtSeit: jetzt, zulieferer: 'aus', zuliefererSeit: jetzt } };

@@ -74,6 +74,8 @@ export const PERSON_BESTAENDE: readonly { basis: string; export?: false; grund?:
   // Routinen 2 (10.10.): Zähler je Tag, Einstellung „Erinnerung aufs Handy“, Riegel, Kennungen eigener Routinen-Blöcke — IMMER mit Suffix
   // (lib/planung/routinen-person.ts `routinenPersonName`).
   { basis: 'routinen-person', nurMitSuffix: true },
+  // Ankommen (29.11., private App): Spur des ersten Starts je Person (lib/ankommen/server.ts `ankommenName`).
+  { basis: 'ankommen', nurMitSuffix: true },
   // Onboarding (08.10. spät): persönliche Häkchen der Einrichtung — `onboarding` ohne Suffix sind die GEMEINSAMEN (geteilter Bestand).
   { basis: 'onboarding', nurMitSuffix: true },
   // Seit 08.10. spät je Person (Datenschutz vor dem Upload): Tagesläufe mit Ausrichtung, Arbeits- und Gesundheits-Schalter.

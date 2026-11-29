@@ -45,6 +45,14 @@ const TAG: { zeit: string; titel: string; text: string; icon: ReactNode }[] = [
   { zeit: 'Sonntags', titel: 'Gemeinsam vorausdenken', text: 'Der Wochen-Check: Was lief gut, was steht an, was braucht ihr voneinander?', icon: <CalendarHeart size={18} /> },
 ];
 
+const SZENEN = [
+  'Ihr sitzt abends nebeneinander — und redet über Kunden.',
+  'Der Date-Abend rutscht. Zum dritten Mal in Folge.',
+  'Einer trägt den ganzen Familienkalender im Kopf.',
+  'Sport und Schlaf fallen als Erstes weg, wenn es eng wird.',
+  'Ihr wollt so viel zusammen — und schafft es nur selten, darüber zu sprechen.',
+];
+
 const GESUNDHEIT: { titel: string; text: string; icon: ReactNode; ton: Ton }[] = [
   { titel: 'Schlaf & Erholung', text: 'Seht, wann es eng wird — und plant Pausen ein, bevor der Akku leer ist.', icon: <BedDouble size={20} />, ton: 'salbei' },
   { titel: 'Bewegung', text: 'Eure Trainings im Wochenplan, gern auch gemeinsam — damit Sport nicht der erste Termin ist, der ausfällt.', icon: <Footprints size={20} />, ton: 'terra' },
@@ -122,6 +130,15 @@ export function Landing({ name, absender, impressum, angemeldet, hinweis, stempe
           <MakiEinflug gruss="Schön, dass ihr da seid!" />
         </section>
 
+        <section className={s.abschnitt} id="kennt-ihr-das" aria-labelledby="kennt-titel">
+          <p className={s.zeile}>Kennt ihr das?</p>
+          <h2 className={s.ueber} id="kennt-titel">Das Geschäft läuft. Und ihr zwei laufen nebenher.</h2>
+          <ul className={s.szenen}>
+            {SZENEN.map(z => <li key={z}>{z}</li>)}
+          </ul>
+          <p className={s.unter}>Das ist kein Versagen — das ist der Alltag, wenn zwei Menschen viel tragen. {name} ist der Ort, an dem ihr euch das Wichtigste zurückholt: Zeit füreinander, Ruhe im Kopf und das Gefühl, ein Team zu sein. Auch zu Hause.</p>
+        </section>
+
         <section className={s.abschnitt} id="wofuer" aria-labelledby="wofuer-titel">
           <p className={s.zeile}>Wofür {name.toLocaleLowerCase('de-DE')} da ist</p>
           <h2 className={s.ueber} id="wofuer-titel">Vier Dinge, die im Business-Alltag zuerst zu kurz kommen</h2>
@@ -136,6 +153,45 @@ export function Landing({ name, absender, impressum, angemeldet, hinweis, stempe
                 </ul>
               </article>
             ))}
+          </div>
+        </section>
+
+        <section className={s.abschnitt} id="so-sieht-es-aus" aria-labelledby="ansicht-titel">
+          <p className={s.zeile}>So sieht es bei euch aus</p>
+          <h2 className={s.ueber} id="ansicht-titel">Kein Werkzeug. Ein Zuhause auf dem Handy.</h2>
+          <p className={s.ansichtLead}>Beispiele mit erfundenen Namen — bei euch steht euer Leben darin.</p>
+          <div className={s.ansichten}>
+            <figure className={s.ansicht}>
+              <div className={s.telefon} aria-hidden="true">
+                <div className={s.tKopf}><span>Sonntag, 7:42</span><strong>Guten Morgen, Lena</strong></div>
+                <div className={`${s.tKarte} ${s.tWarm}`}><small>Frage des Tages</small><b>Wofür warst du diese Woche dankbar — bei mir?</b><span className={s.tStatus}>Jonas hat schon geantwortet · deine Antwort öffnet seine</span></div>
+                <div className={s.tKarte}><small>Euer Abend</small><b>Donnerstag ist eure Zeit</b><span>Maki erinnert euch und schlägt den Abend vor — ihr sagt ja.</span></div>
+                <div className={s.tRaeume}><span>Wir</span><span>Zuhause</span><span>Ich</span></div>
+              </div>
+              <figcaption><strong>Der Morgen beginnt mit euch.</strong> Eine Frage, eine Minute — und ihr wisst, was den anderen gerade bewegt, bevor der erste Termin ruft.</figcaption>
+            </figure>
+            <figure className={s.ansicht}>
+              <div className={s.telefon} aria-hidden="true">
+                <div className={s.tKopf}><span>Wir</span><strong>Lena &amp; Jonas</strong></div>
+                <div className={s.tBlase}><small>Jonas</small>Dass du mir gestern den Rücken freigehalten hast, als der Kunde angerufen hat.</div>
+                <div className={`${s.tBlase} ${s.tBlaseDu}`}><small>Du</small>Dein Lachen beim Kochen. Das hat mir gefehlt.</div>
+                <div className={`${s.tKarte} ${s.tSalbei}`}><small>Euer Ritual</small><b>Sonntag: Wochenblick zu zweit</b><span>Was war schön? Was steht an? Was braucht ihr?</span></div>
+              </div>
+              <figcaption><strong>Gesehen werden, ohne zu fragen.</strong> Kleine Momente werden sichtbar — und aus „keine Zeit“ werden feste Rituale, die einfach passieren.</figcaption>
+            </figure>
+            <figure className={s.ansicht}>
+              <div className={s.telefon} aria-hidden="true">
+                <div className={s.tKopf}><span>Ankommen · 3 von 8</span><strong>Wer sieht was?</strong></div>
+                <ul className={s.tRegeln}>
+                  <li><b>Nur du</b><span>dein Tagebuch, deine Werte</span></li>
+                  <li><b>Ihr beide</b><span>Termine, Einkauf, Wünsche</span></li>
+                  <li><b>Erst nach dir</b><span>die Antwort auf die Tagesfrage</span></li>
+                  <li><b>Niemand sonst</b><span>keine Werbung, kein Verkauf</span></li>
+                </ul>
+                <div className={s.tMaki}><span className={s.tMakiKugel} />Ich erkläre dir alles in Ruhe. Du entscheidest.</div>
+              </div>
+              <figcaption><strong>In zehn Minuten angekommen.</strong> Maki führt euch beide durch den Start — Sicherheit, Datenschutz, euer erster gemeinsamer Schritt.</figcaption>
+            </figure>
           </div>
         </section>
 
@@ -215,6 +271,20 @@ export function Landing({ name, absender, impressum, angemeldet, hinweis, stempe
             <div>
               <h2 className={s.ueberKlein} id="maki-titel">Maki kümmert sich um den Kleinkram</h2>
               <p className={s.unter}>Euer freundlicher Begleiter erinnert sanft an das, was euch wichtig ist, schlägt eine Idee fürs nächste Date vor oder setzt etwas auf die Einkaufsliste — nur, wenn ihr ihn fragt, und nie ohne euer Okay.</p>
+            </div>
+          </div>
+        </section>
+
+        <section className={`${s.abschnitt} ${s.band}`} id="warum" aria-labelledby="warum-titel">
+          <div className={s.zwei}>
+            <div>
+              <p className={s.zeile}>Warum es {name.toLocaleLowerCase('de-DE')} gibt</p>
+              <h2 className={s.ueber} id="warum-titel">Gebaut von einem Unternehmerpaar — weil wir es selbst gebraucht haben.</h2>
+            </div>
+            <div className={s.geschichte}>
+              <p>Wir führen selbst Unternehmen. Und wir haben gemerkt: Für die Firma hatten wir die besten Werkzeuge — für uns als Paar und als Familie nur verstreute Zettel, fünf Apps und schlechtes Gewissen.</p>
+              <p>Also haben wir uns den Ort gebaut, den wir gesucht haben. Ruhig, warm, ohne Kennzahlen. Mit einer Frage am Abend, einem festen Date, einem Blick auf unsere Gesundheit und einem Begleiter, der an das Kleine denkt, damit wir Kopf fürs Große haben.</p>
+              <p>Wir nutzen {name.toLocaleLowerCase('de-DE')} jeden Tag. Und weil es uns so gutgetan hat, öffnen wir es jetzt Schritt für Schritt für andere Paare.</p>
             </div>
           </div>
         </section>

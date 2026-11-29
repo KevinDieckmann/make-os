@@ -23,6 +23,8 @@ export interface EinstellungsGruppe { id: string; titel: string; eintraege: Eins
 export const EINSTELLUNGEN_GRUPPEN: EinstellungsGruppe[] = [
   { id: 'konto', titel: 'Konto & Sicherheit', eintraege: [
     { href: '/os/konto', label: 'Konto', was: 'Name, Passwort, Anmelde-Adressen, zweiter Faktor, Team, Einladen, Gesundheit teilen', wasBusiness: 'Name, Passwort, Anmelde-Adressen, zweiter Faktor, Team, Einladen' },
+    // Nur in der privaten App (29.11.): der geführte erste Start — jederzeit noch einmal.
+    { href: '/os/ankommen', label: 'Ankommen', was: 'der geführte Start mit Maki: Sicherheit, Gesundheit, euer Start zu zweit, Verbinden — jederzeit noch einmal' },
   ] },
   // 10.10. (Kevin: „… rechts mit drei Punkten und Einstellungen“): Wischen, „⋯“, Rückfrage vor dem Löschen, Dichte — je Gerät.
   { id: 'bedienung', titel: 'Bedienung', eintraege: [
@@ -63,4 +65,4 @@ export function einstellungenFuer(k: { nurBusiness: boolean | null }): Einstellu
 }
 
 /** Seiten, auf denen in der Leiste „Einstellungen“ leuchtet (Pfade, die nur hier gelistet sind). */
-export const EINSTELLUNGEN_PFADE = ['/os/system', '/os/konto', '/os/verbindungen', '/os/datenschutz', '/os/stammdaten', '/os/datenbasis', '/os/hoi', '/os/bauplan', '/os/onboarding', '/os/neuigkeiten'];
+export const EINSTELLUNGEN_PFADE = ['/os/system', '/os/konto', '/os/verbindungen', '/os/datenschutz', '/os/stammdaten', '/os/datenbasis', '/os/hoi', '/os/bauplan', '/os/onboarding', '/os/ankommen', '/os/neuigkeiten'];

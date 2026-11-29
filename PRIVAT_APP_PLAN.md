@@ -134,3 +134,17 @@ gebaut; Impressum/Datenschutz als eigene Seiten aus dem Verantwortlichen. Schrit
   bewusst getrennt vom Business, mit eigener Instanz in Deutschland. Auf der Seite: Paar im Mittelpunkt, „Wer trägt was“, getrennt vom Business
   und doch abgestimmt („belegt“), Daten bleiben eure. Offen aus der Recherche: Familienpreis evtl. erst voll, wenn Kinderbereich steht; 30 Tage Probezeit.
 - **Zugang:** heute nur die zwei Konten des Umzugs; Erst-Einrichtung 409, Beitreten nur mit Einladung (geprüft 29.11. live).
+
+## Ankommen, neue Instanz, Selbst registrieren (29.11., Klickrunde)
+Kevin: „Malin und mich sauber auf die App bekommen … 3-4-5 mal durchboarden … duplizierbar, wenn es andere haben wollen.“
+- **Ankommen mit Maki** (`/os/ankommen`, nur Art `privat`): Regeln rein in `lib/ankommen/schritte.ts`, Spur je Person im Bestand
+  `ankommen--<speicher>` (nur Schritt-Kennungen + Zeitpunkte, nie Inhalte), Route `/api/ankommen` (nur die eigene Person; „Euer Ort“ nur Inhaber).
+  Die Schritte nutzen vorhandene Wege (Konto, zweiter Faktor, Gesundheits-Einwilligung, Paar-Start, iCloud, WHOOP, Verantwortlicher, Zugang).
+  Wächter `tests/ankommen.test.ts`.
+- **Haushalt von Anfang an** (`lib/instanz/privat-haushalt.ts`): nur in `privat` bekommt das erste Konto den Haushalt `zuhause`, Beitretende ohne
+  Team-Einladung den Haushalt der Inhaber. Gefunden beim Durchspielen (Familie antwortete 403). Business/voll bit-gleich.
+- **Fünfmal durchgespielt:** `tests/privat-neue-instanz.test.ts` — je Runde eine leere Instanz: Einmal-Code → Inhaber → Einladung → Beitritt →
+  beide Ankommen → Familie; kein drittes Konto ohne Code.
+- **Duplizierbar:** `deploy/privat-einrichten.sh` nimmt `MAKE_OS_PRIVAT_ADRESSE`; Anleitung `PRIVAT_NEUE_INSTANZ.md`.
+- **Selbst registrieren:** gewählt, aber AUS. Heißt nach unseren Regeln „Anmeldung legt eine neue Instanz an“. Offen: Zahlungsanbieter, AGB,
+  Widerruf, Server-Platz. Bis dahin nur Warteliste.

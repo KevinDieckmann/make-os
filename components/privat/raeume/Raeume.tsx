@@ -24,6 +24,7 @@ import { spaceVonAufgabe } from '@/lib/make-one/space-regeln';
 import { postenAus, type EinkaufPosten, type Lebensmittel } from '@/lib/ernaehrung/modell';
 import { neueKennung } from '@/lib/kennung';
 import { WEG } from '@/lib/wege';
+import { fortschritt as ankommenFortschritt, type AnkommenStand } from '@/lib/ankommen/schritte';
 import { abendOrdnen, gruss, wocheVon, type AbendPunkt, type RaumId } from '@/lib/make-one/zuhause-raeume';
 
 export function ZuhauseRaum({ raum }: { raum: RaumId }) {
@@ -86,6 +87,23 @@ function useEinkauf() {
   return { daten, fehler, umschalten, hinzu };
 }
 
+// ── Ankommen (29.11.): solange die Person den geführten Start nicht abgeschlossen hat, steht er oben auf Heute ─────────────────────────
+function AnkommenHinweis() {
+  const [d, setD] = useState<{ stand: AnkommenStand; inhaber: boolean } | null>(null);
+  useEffect(() => { void fetch('/api/ankommen', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).then(x => setD(x?.ok ? x : null)).catch(() => setD(null)); }, []);
+  if (!d || d.stand.fertigAm) return null;
+  const f = ankommenFortschritt(d.stand, d.inhaber);
+  return (
+    <Link href="/os/ankommen" className="zh-frage" style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
+      <span style={{ flex: 1 }}>
+        <span className="zh-klein">{f.gesehen === 0 ? 'Willkommen' : `${f.gesehen} von ${f.gesamt} Schritten`}</span>
+        <span className="zh-frage-text" style={{ display: 'block' }}>{f.gesehen === 0 ? 'Lass uns kurz alles einrichten.' : 'Weiter, wo du warst.'}</span>
+        <span className="zh-link" style={{ fontSize: 14, display: 'inline-block', marginTop: 10 }}>{f.gesehen === 0 ? 'Ankommen ›' : 'Weiter ›'}</span>
+      </span>
+    </Link>
+  );
+}
+
 // ── Heute ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 function HeuteZuhause() {
   const api = useFamilie();
@@ -131,6 +149,8 @@ function HeuteZuhause() {
         <h1 className="zh-titel" suppressHydrationWarning>{stunde === null ? ' ' : gruss(stunde, vornamen)}</h1>
         <p className="zh-leise" style={{ marginTop: 6 }}>Schön, dass ihr da seid.</p>
       </div>
+
+      <AnkommenHinweis />
 
       {d?.paar?.frage && (
         <Link href="/os?raum=wir" className="zh-frage">

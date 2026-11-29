@@ -3,6 +3,9 @@
 // aus dem Vornamen: Malin wird „malin" — und findet ihre bestehenden Bestände.
 import { jsonBegrenzt, jsonZuGross } from '@/lib/zugang/json-grenze';
 import { NextResponse } from 'next/server';
+import { instanzArt } from '@/lib/instanz/art';
+import { haushaltFuerBeitritt } from '@/lib/instanz/privat-haushalt';
+import { haushaltDerInhaber } from '@/lib/zugang/inhaber';
 import { ladeKonten, aendereKonten, emailSauber, adresseVergeben, passwortTauglich, passwortHashen, speicherName, RESERVIERTE_SPEICHER, type Konto } from '@/lib/zugang/konten';
 import { mitSitzung } from '@/lib/zugang/antwort';
 import { pruefe, fehlschlag, erfolg, adresse } from '@/lib/zugang/drossel';
@@ -48,7 +51,9 @@ export async function POST(req: Request) {
     const gebunden = einladung.speicher && !vergeben.includes(einladung.speicher) ? einladung.speicher : undefined;
     konto = { id: neueKennung('k'), speicher: gebunden ?? speicherName(name, [...vergeben, ...RESERVIERTE_SPEICHER]), email, name, rolle: 'mitglied', hash, salz, kdf, angelegt: new Date().toISOString(), teilt: { gesundheit: [] }, eingeladenVon: einladung.von,
       // Team-Freigaben (13.11.): als operatives Teammitglied eingeladen → startet „nur Business“, operativ, mit der vorbelegten Freigabe.
-      ...(einladung.team ? { haushalt: einladung.team.haushalt, finanzRecht: 'business' as const, operativ: true as const, freigabe: einladung.team.freigabe } : {}) };
+      ...(einladung.team ? { haushalt: einladung.team.haushalt, finanzRecht: 'business' as const, operativ: true as const, freigabe: einladung.team.freigabe }
+        // Private App (29.11.): wer ohne Team-Freigabe eingeladen ist, gehört zur Familie — in den Haushalt der Inhaber (lib/instanz/privat-haushalt.ts).
+        : (() => { const h = haushaltFuerBeitritt(instanzArt(), haushaltDerInhaber(s)); return h ? { haushalt: h } : {}; })()) };
     return { konten: [...s.konten, konto], einladungen: s.einladungen.filter(e => e.code !== code) };
   });
   if (doppelt) return NextResponse.json({ error: 'Diese E-Mail hat schon ein Konto — bitte anmelden.' }, { status: 409 });

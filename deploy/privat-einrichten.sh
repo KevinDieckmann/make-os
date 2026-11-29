@@ -25,7 +25,16 @@ BASIS=${MAKE_OS_BASIS:-/srv/make-os}
 APP=${MAKE_OS_APP:-$BASIS/app}
 PRIVAT="$BASIS/privat"
 QUELLE="$BASIS/daten"
-ADRESSE="https://xn--nurfruns-95a.de"
+# Adresse der Instanz (29.11., duplizierbar): Vorgabe ist unsere; für ein weiteres Paar auf eigenem Server MAKE_OS_PRIVAT_ADRESSE setzen
+# (https, Umlaute als Punycode xn--…). Anleitung: PRIVAT_NEUE_INSTANZ.md.
+ADRESSE=${MAKE_OS_PRIVAT_ADRESSE:-"https://xn--nurfruns-95a.de"}
+case "$ADRESSE" in
+  https://*) ;;
+  *) echo "ABBRUCH: MAKE_OS_PRIVAT_ADRESSE muss mit https:// beginnen" >&2; exit 2 ;;
+esac
+if ! printf '%s' "$ADRESSE" | LC_ALL=C grep -Eq '^https://[a-z0-9.-]+$'; then
+  echo "ABBRUCH: MAKE_OS_PRIVAT_ADRESSE nur Kleinbuchstaben, Ziffern, Punkt, Bindestrich (Umlaute als Punycode), ohne Pfad" >&2; exit 2
+fi
 BRUECKE_INTERN="http://privat:3000"
 ENV_APP="$APP/.env"
 ENV_PRIVAT="$APP/.env.privat"

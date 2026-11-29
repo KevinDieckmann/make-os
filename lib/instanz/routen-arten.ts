@@ -108,11 +108,18 @@ export const SEITEN_NICHT_PRIVAT: readonly string[] = [
   '/os/wissen', '/os/agenten', '/os/stapel', '/os/loop', '/os/research', '/os/score', '/os/fokus',
 ];
 
+/**
+ * Seiten, die es NUR in der privaten Instanz gibt — auch nicht in `voll` (29.11.: „Ankommen“ ist der erste Start der privaten App; die volle
+ * Instanz hat ihre eigene Einrichtung unter /os/onboarding, die es in `privat` weiter gibt). Die Route /api/ankommen gilt in voll und privat.
+ */
+export const SEITEN_NUR_ART_PRIVAT: readonly string[] = ['/os/ankommen'];
+
 const seitePasst = (pfad: string, k: string): boolean => pfad === k || pfad.startsWith(`${k}/`);
 
 /** Die Arten einer Seite (`/os/…`). Unbekannte und gemeinsame Seiten: alle. */
 export function seitenArten(pfad: string): readonly InstanzArt[] {
   const p = pfad.replace(/\/+$/, '') || '/';
+  if (SEITEN_NUR_ART_PRIVAT.some(k => seitePasst(p, k))) return ['privat'];
   if (SEITEN_NUR_BUSINESS.some(k => seitePasst(p, k)) || SEITEN_NICHT_PRIVAT.some(k => seitePasst(p, k))) return NUR_BUSINESS_ARTEN;
   if (SEITEN_NUR_PRIVAT.some(k => seitePasst(p, k))) return NUR_PRIVAT_ARTEN;
   return ALLE_ARTEN;

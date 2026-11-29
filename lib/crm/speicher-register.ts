@@ -864,6 +864,12 @@ const REGISTER_EINTRAEGE: readonly SpeicherEintrag[] = [
     art15: 'Konto › Meine Daten exportiert die eigenen Häkchen; die Einrichtung (Einstellungen › Onboarding) zeigt sie',
     loeschfrist: 'solange die Instanz läuft; beim Löschen eines Kontos wird der Speichername zu „[gelöscht]“',
   }),
+  // Ankommen (29.11., private App): je Person nur, welche Schritte des ersten Starts gesehen/übersprungen sind und wann fertig — keine Inhalte.
+  mit(H('ankommen--*', 'Spur des geführten ersten Starts der privaten App je Person (Schritt-Kennung, Zeitpunkt, „übersprungen“) — nur die Person selbst liest und schreibt sie.'), {
+    rechtsgrundlage: 'Art. 6 Abs. 1 lit. b DSGVO — die eigene Einrichtung der Software',
+    art15: 'Konto › Meine Daten exportiert den Bestand',
+    loeschfrist: 'mit dem Konto (Konto löschen entfernt den Bestand samt Tageskopien)',
+  }),
   mit(H('onboarding--*', 'Persönliche Häkchen der Einrichtung je Person (Schritt-Kennung, Zeitpunkt) — nur die Person selbst liest und schreibt sie.'), {
     rechtsgrundlage: 'Art. 6 Abs. 1 lit. b DSGVO — die eigene Einrichtung der Software',
     art15: 'Konto › Meine Daten exportiert den Bestand; die eigene Spur der Einrichtung zeigt ihn',
@@ -1226,7 +1232,7 @@ const JE_PERSON: readonly string[] = [
   'kalender-belegt-spiegel--*',
   'zoe-kanal--*', 'zoe-whatsapp-medien',
   // eigene Einstellungen und eigene Ablagen
-  'arbeitsmodus', 'arbeitsmodus--*', 'arbeitsrahmen--*', 'flaeche', 'flaeche--*', 'onboarding--*', 'fokus-laufend--*',
+  'arbeitsmodus', 'arbeitsmodus--*', 'arbeitsrahmen--*', 'flaeche', 'flaeche--*', 'onboarding--*', 'ankommen--*', 'fokus-laufend--*',
   // Heute › Top 3 (10.10.): die eigene Festlegung des Tages — nur Aufgaben-Kennungen
   'heute-top3--*',
   // Planung mit ZOE (31.10.): der eigene Wochenvorschlag
@@ -1380,7 +1386,7 @@ const INSTANZ_ABWEICHUNG: Readonly<Record<string, InstanzZuordnung>> = {
   'postfaecher--*': 'gemischt', 'postfach-zugang--*': 'gemischt', 'oauth-tokens': 'gemischt', flaeche: 'gemischt', 'flaeche--*': 'gemischt',
   'heute-top3--*': 'gemischt', 'wochenvorschlag--*': 'gemischt', 'ki-tiefenbericht--*': 'gemischt',
   // je Person, flüchtig bzw. je Instanz eigen
-  arbeitsmodus: 'system', 'arbeitsmodus--*': 'system', 'onboarding--*': 'system', 'fokus-laufend--*': 'system', 'neuigkeiten--*': 'system',
+  arbeitsmodus: 'system', 'arbeitsmodus--*': 'system', 'onboarding--*': 'system', 'ankommen--*': 'system', 'fokus-laufend--*': 'system', 'neuigkeiten--*': 'system',
 };
 const INSTANZ_AUS_BEREICH: Readonly<Record<SpeicherBereich, InstanzZuordnung>> = {
   privat: 'privat', business: 'business', gemischt: 'gemischt', instanz: 'system', person: 'privat',

@@ -170,6 +170,33 @@ a.zh-zeile:hover, button.zh-zeile:hover { background: rgba(196,112,79,.06); curs
 .zh-tag-punkt.zh-an { background: var(--zh-salbei-tief); }
 .zh-karten { display: flex; flex-direction: column; gap: 16px; }
 @media (min-width: 900px) { .zh-titel { font-size: 36px; } }
+/* Ankommen (29.11.) — der geführte erste Start der privaten App */
+.zh-knopf:disabled, .zh-pille:disabled { opacity: .45; cursor: not-allowed; }
+.zh-ankommen { gap: 24px; padding-bottom: 40px; }
+.zh-ankommen-schritte { display: flex; gap: 6px; overflow-x: auto; padding: 4px 0; scrollbar-width: none; }
+.zh-ankommen-schritte::-webkit-scrollbar { display: none; }
+.zh-ankommen-punkt { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px 0 6px; border-radius: 999px; border: 1px solid #E3D6C5; background: transparent; color: #5C5049; font: inherit; font-size: 14px; cursor: pointer; }
+.zh-ankommen-punkt > span:first-child { width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: #EFE4D6; font-size: 13px; font-weight: 600; }
+.zh-ankommen-punkt.zh-gesehen > span:first-child { background: var(--zh-salbei-tief); color: #FFFFFF; }
+.zh-ankommen-punkt.zh-an { border-color: var(--zh-tinte); color: var(--zh-tinte); }
+.zh-ankommen-punkt.zh-an > span:first-child { background: var(--zh-terrakotta-tief); color: #FFFFFF; }
+@media (max-width: 560px) { .zh-ankommen-punkt:not(.zh-an) .zh-ankommen-kurz { display: none; } .zh-ankommen-punkt:not(.zh-an) { padding: 0 6px; } }
+.zh-ankommen-kopf { display: flex; gap: 18px; align-items: flex-start; }
+.zh-ankommen-maki { flex: none; width: 76px; height: 76px; display: inline-flex; align-items: center; justify-content: center; color: var(--zh-terrakotta-tief); }
+@media (max-width: 480px) { .zh-ankommen-kopf { flex-direction: column; gap: 8px; } .zh-ankommen-maki { width: 60px; height: 60px; } }
+.zh-ankommen-inhalt { display: flex; flex-direction: column; gap: 16px; }
+.zh-ankommen-liste { margin: 0; padding-left: 20px; display: grid; gap: 8px; color: var(--zh-tinte); font-size: 15px; line-height: 1.5; }
+.zh-ankommen-fuss { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; position: sticky; bottom: 0; padding: 12px 0; background: linear-gradient(to top, var(--zh-creme) 70%, transparent); }
+.zh-ankommen-weiter { min-width: 120px; }
+.zh-ankommen-codes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 16px; font-size: 15px; letter-spacing: .08em; }
+.zh-ankommen-schluessel { display: block; font-size: 16px; letter-spacing: .12em; padding: 12px 14px; border-radius: 12px; background: #F6EFE6; overflow-wrap: anywhere; }
+.zh-schalter { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px 0 6px; border-radius: 999px; border: 1px solid #E3D6C5; background: #FFFFFF; color: var(--zh-tinte); font: inherit; font-size: 14px; cursor: pointer; }
+.zh-schalter > span { width: 40px; height: 24px; border-radius: 999px; background: #E3D6C5; position: relative; transition: background .2s; }
+.zh-schalter > span::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #FFFFFF; transition: transform .2s; }
+.zh-schalter.zh-an > span { background: var(--zh-salbei-tief); }
+.zh-schalter.zh-an > span::after { transform: translateX(16px); }
+.zh-schalter:disabled { opacity: .5; cursor: not-allowed; }
+@media (prefers-reduced-motion: reduce) { .zh-schalter > span, .zh-schalter > span::after { transition: none; } }
 
 html { color-scheme: dark; }
 :root[data-make-instanz="privat"] { color-scheme: light; }

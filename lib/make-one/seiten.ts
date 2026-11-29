@@ -155,6 +155,7 @@ export const SEITEN_SUCHE: SeitenTreffer[] = [
   s('neuigkeiten', 'Einstellungen · Was ist neu (Updates)', '/os/neuigkeiten'),
   s('bauplan', 'Einstellungen · Bauplan', '/os/bauplan'),
   s('roadmap', 'Bauplan · Phasen (Roadmap)', '/os/bauplan?s=phasen'),
+  s('ankommen', 'Einstellungen · Ankommen (erster Start)', '/os/ankommen', 'privat'),
   s('onboarding', 'Einstellungen · Onboarding (Einrichtung)', '/os/onboarding'),
   s('onboarding-ich', 'Einstellungen · Onboarding, Meine Einrichtung', '/os/onboarding/ich'),
   s('onboarding-gemeinsam', 'Einstellungen · Onboarding, Gemeinsam', '/os/onboarding/gemeinsam'),
