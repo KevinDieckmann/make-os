@@ -1,0 +1,101 @@
+{
+ "titel": "Was suchen Sie gerade?",
+ "knopf": "Fragen und Antworten öffnen",
+ "zu": "Schließen",
+ "zurueck": "Andere Frage",
+ "ruhe": [
+  "Figur ausruhen lassen",
+  "Figur wieder fliegen lassen"
+ ],
+ "fragen": [
+  {
+   "frage": "Vertrieb mit System aufbauen",
+   "antwort": "Wir bauen mit Ihnen Ablauf, Leitfäden und Kennzahlen auf und üben mit Ihrem Team, bis es selbst abschließt.",
+   "mehr": {
+    "text": "Zum Vertrieb mit System",
+    "href": "systemvertrieb/"
+   }
+  },
+  {
+   "frage": "Vertriebsleitung auf Zeit",
+   "antwort": "Wir übernehmen Ihre Vertriebsleitung auf Zeit, bis Ihr Team selbst abschließt.",
+   "mehr": {
+    "text": "Zur Vertriebsleitung auf Zeit",
+    "href": "vertrieb-auf-zeit/"
+   }
+  },
+  {
+   "frage": "Wo stehen wir im Vertrieb?",
+   "antwort": "Das zeigt Ihnen der kostenlose Check.",
+   "mehr": {
+    "text": "Zum kostenlosen Check",
+    "href": "check/"
+   }
+  },
+  {
+   "frage": "Was kostet das?",
+   "antwort": "Sie kennen Preis und Ablauf schriftlich, bevor wir beginnen. Die Ab-Preise stehen auf der Seite."
+  },
+  {
+   "frage": "Häufige Fragen",
+   "antwort": "Die wichtigsten Fragen und Antworten haben wir auf einer eigenen Seite gesammelt.",
+   "mehr": {
+    "text": "Zu den Fragen",
+    "href": "fragen/"
+   }
+  }
+ ],
+ "wege": [
+  {
+   "text": "Erstgespräch buchen",
+   "selektor": "a[data-buchen]",
+   "href": "./#erstgespraech",
+   "haupt": true
+  },
+  {
+   "text": "Kostenlosen Check starten",
+   "href": "check/"
+  }
+ ],
+ "saetze": {
+  "weg": [
+   "Mich kriegen Sie nicht!",
+   "Fast!"
+  ],
+  "gefangen": "Na gut. Fragen Sie mich etwas.",
+  "frage": "Suchen Sie etwas? Tippen Sie mich an.",
+  "zurueck": "Da bin ich wieder.",
+  "zeigen": [
+   {
+    "selektor": "main a.knopf[data-buchen]",
+    "satz": "Hier buchen Sie Ihr Erstgespräch."
+   },
+   {
+    "selektor": "main a[href$=\"check/\"]",
+    "satz": "Oder starten Sie mit dem kostenlosen Check."
+   }
+  ]
+ },
+ "impulse": [
+  {
+   "selektor": "#ablauf",
+   "satz": "Ein fester Ablauf, Stufe für Stufe."
+  },
+  {
+   "selektor": "#rechner",
+   "satz": "Rechnen Sie es einmal für sich durch."
+  },
+  {
+   "selektor": "#einwaende",
+   "satz": "Die häufigsten Einwände, offen beantwortet."
+  },
+  {
+   "selektor": "#fragen",
+   "satz": "Noch Fragen? Tippen Sie mich an."
+  },
+  {
+   "selektor": "#kontakt",
+   "satz": "Hier buchen Sie Ihr Erstgespräch."
+  }
+ ]
+}

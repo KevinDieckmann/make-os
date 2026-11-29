@@ -57,9 +57,9 @@ function frame(now) {
   for (const f of painters) { try { f(now, dt); } catch (e) { console.error(e); fehler(e.message); } }
   requestAnimationFrame(frame);
 }
-const HALTS = 7, FLOOR_LEN = 0.077, TOUR_START = 0.27, TRAVEL_PART = 0.38;
-const DACH_HALT = 6;
-const MARKEN_HALTE = [0, 1, 2, 3, 4];
+const HALTS = 5, FLOOR_LEN = 0.1078, TOUR_START = 0.27, TRAVEL_PART = 0.38;
+const DACH_HALT = 4;
+const MARKEN_HALTE = [0, 1, 2, 3];
 const HERO = [0, 0.19], TURN_END = 0.235;
 const THREAD = [0.832, 0.864], FADEN_OUT = [0.892, 0.906], SPOTS = [0.897, 0.93];
 const floorRange = (i) => [TOUR_START + i * FLOOR_LEN, TOUR_START + (i + 1) * FLOOR_LEN];
@@ -74,36 +74,33 @@ const baseOf = (n) => (n - TOP) * FH;
 const SHAFT = { x0: 2.3, x1: 3.7, x: 3.0, z: 0.9 };
 const PED = { x: 0.2, z: 4.4, h: 1.05 };
 const STOOL = { x: -2.45, z: 7.55, h: 0.74 };
-const INN_SOCKEL = [1.42, 1.78, 8.5, 8.88], PR_SOCKEL = [-0.42, -0.06, 8.5, 8.88];
+const INN_SOCKEL = [1.42, 1.78, 8.5, 8.88];
 const STAGE = { x0: -4.6, x1: 4.6, y: 0.5, z0: 6.4, z1: 11, zc: 8.6 }, TRUSS = { x: 4.9, z: 10.2, h: 5.4 };
 const DT = [[-3.5, 1.9], [-4.3, 5.5]];
 const AKZ = { studios: '#FF5A1F', revenue: '#7DB7FF', lav: '#A78BFA' };
 const FLOORS = [
   { n: 0, id: 'eg', key: 'strasse', base: GROUND, y1: 6.9, eye: 2.7, z1: 10, solid: true, innen: true },
-  { n: 8, id: 'e1', key: 'studios', akz: AKZ.studios, innen: true, base: baseOf(8), y1: 3.6, eye: 1.6, solid: true, dark: true, glas: true },
-  { n: 15, id: 'e2', key: 'revenue', akz: AKZ.revenue, innen: true, base: baseOf(15), y1: 3.6, eye: 1.6 },
-  { n: 21, id: 'e3', key: 'innovation', innen: true, base: baseOf(21), y1: 3.6, eye: 1.6 },
-  { n: 28, id: 'e4', key: 'pr', innen: true, base: baseOf(28), y1: 3.6, eye: 1.6 },
-  { n: 35, id: 'e5', key: 'podcast', zu: true, base: baseOf(35), y1: 3.6, eye: 1.6, solid: true, dark: true },
+  { n: 10, id: 'e1', key: 'studios', akz: AKZ.studios, innen: true, base: baseOf(10), y1: 3.6, eye: 1.6, solid: true, dark: true, glas: true },
+  { n: 20, id: 'e2', key: 'revenue', akz: AKZ.revenue, innen: true, base: baseOf(20), y1: 3.6, eye: 1.6 },
+  { n: 30, id: 'e3', key: 'innovation', innen: true, base: baseOf(30), y1: 3.6, eye: 1.6 },
   { n: 40, id: 'dach', key: 'dach', roof: true, base: 0, y1: 6, eye: 3.0 },
 ];
-const OPEN = new Set([0, 1, 8, 15, 21, 28, 35]);
-const LEVELS = [0.12, 0.28, 0.42, 0.56, 0.7, 0.86, 1];
+const OPEN = new Set([0, 1, 10, 20, 30]);
+const LEVELS = [0.12, 0.34, 0.56, 0.8, 1];
 const LAV = '167,139,250', LAVH = '205,192,255', WARM = '255,236,214';
 let sceneDirty = true;
 const MARKE = {
   strasse: { i: 0, rgb: WARM, tief: '120,100,80', licht: 0.001, breite: 7.4, breiteN: 6.6, zx: [1.3, 1.45], z0: 1, kern: [[PED.x, PED.h, PED.z], [PED.x, PED.h, PED.z]], kernG: 0.72 },
-  studios: { i: 1, rgb: '255,90,31', tief: '255,116,54', licht: 0.1, schein: 0.03, breite: 7.0, breiteN: 6.3, zx: [0.3], z0: 0, kern: [[STOOL.x, STOOL.h, STOOL.z]], kernG: 0.76 },
+  studios: { i: 1, rgb: '255,90,31', tief: '255,116,54', licht: 0.1, schein: 0.03, breite: 8.4, breiteN: 6.6, zx: [0.3], z0: 0, kern: [[STOOL.x, STOOL.h, STOOL.z]], kernG: 0.76 },
   revenue: { i: 2, rgb: '125,183,255', tief: '23,70,158', breite: 7.9, breiteN: 7.0, zx: [0.05], z0: 0, kern: [[0.45, 1.0, 8.6]], kernG: 0.8 },
   innovation: { i: 3, rgb: '167,139,250', tief: '95,75,182', licht: 0.3, breite: 7.9, breiteN: 7.8, zx: [0.05], z0: 0, kern: [[INN_SOCKEL[0] / 2 + INN_SOCKEL[1] / 2, 1.0, INN_SOCKEL[2] / 2 + INN_SOCKEL[3] / 2]], kernG: 0.62 },
-  pr: { i: 4, rgb: '167,139,250', tief: '95,75,182', licht: 0.3, breite: 7.9, breiteN: 7.0, zx: [0.05], z0: 0, kern: [[PR_SOCKEL[0] / 2 + PR_SOCKEL[1] / 2, 1.0, PR_SOCKEL[2] / 2 + PR_SOCKEL[3] / 2]], kernG: 0.6 },
-  dach: { i: 6, rgb: '167,139,250', tief: '95,75,182', licht: 0.3, aussen: true, zx: [-0.6, -0.6], z0: 0, zz: [-8.9, -8.6], kern: [[0, 0, 0]] },
+  dach: { i: 4, rgb: '167,139,250', tief: '95,75,182', licht: 0.3, aussen: true, zx: [-0.6, -0.6], z0: 0, zz: [-8.9, -8.6], kern: [[0, 0, 0]] },
 };
 for (const key in MARKE) { MARKE[key].key = key; MARKE[key].zone = { v: MARKE[key].z0 }; }
 const zwischen = (arr, v) => { if (arr.length < 2) return [arr[0], arr[0], 0]; const i = Math.max(0, Math.min(arr.length - 2, Math.floor(v))); return [arr[i], arr[i + 1], clamp01(v - i)]; };
 const zoneX = (key) => { const [a, b, t] = zwischen(MARKE[key].zx, MARKE[key].zone.v); return lerp(a, b, t); };
 const kernplatz = (key, R) => { const [A, B, t] = zwischen(MARKE[key].kern, MARKE[key].zone.v); return [lerp(A[0], B[0], t), lerp(A[1], B[1], t) + R + Math.sin(t * Math.PI) * 0.45, lerp(A[2], B[2], t)]; };
-const ZIELE = {"erstgespraech":"/erstgespraech","check":"/check?thema=sichtbarkeit-vertrieb&q=haus","innovations-check":"/check?q=haus","workshops":"/innovation/#angebote","sichtbarkeit":"/sichtbarkeit/","pr":"/sichtbarkeit/pr-kommunikation/","events":"/events/","vertrieb":"/vertrieb/","einladung":"/anfrage?anlass=events","gast-vorschlagen":"/anfrage?anlass=podcast-gast","studios-seite":"https://makestudios.de/","podcast":"/podcast/","newsletter":"/newsletter","innovation":"/innovation/"};
+const ZIELE = {"erstgespraech":"/erstgespraech","check":"/check?thema=sichtbarkeit-vertrieb&q=haus","innovations-check":"/check?q=haus","sichtbarkeit":"/sichtbarkeit/","events":"/events/","vertrieb":"/vertrieb/","einladung":"/anfrage?anlass=events","studios-seite":"https://makestudios.de/","newsletter":"/newsletter","innovation":"/innovation/","ki-agenten":"/innovation/ki-agenten/"};
 let sky = null, skyHy = 0, CITY = null, TEX = {}, oy = 0, beacon = 0, spots = 0, marks = 0, coreAt = null;
 const FONT = (w, s) => `${w} ${s}px "Schibsted Grotesk", system-ui, sans-serif`;
 function mulberry(a) { return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -379,42 +376,26 @@ function buildTextures() {
   });
   TEX.radar = tex(900, 760, 21, (g, R, bar) => {
     g.fillStyle = '#0c0c13'; g.fillRect(0, 0, 900, 760); g.fillStyle = '#191822'; g.fillRect(0, 0, 900, 40); bar(26, 14, 130, 12, pale(0.45));
-    const cx = 290, cy = 380, rr = 240, pt = (i, f) => [cx + Math.sin((i * 2 * Math.PI) / 5) * rr * f, cy - Math.cos((i * 2 * Math.PI) / 5) * rr * f];
-    const weg = (fs) => { g.beginPath(); fs.forEach((f, i) => { const q = pt(i, f); if (i) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }); g.closePath(); };
-    g.strokeStyle = pale(0.32); g.lineWidth = 3; g.lineJoin = 'round';
-    for (const f of [0.34, 0.67, 1]) { weg([f, f, f, f, f]); g.stroke(); }
-    for (let i = 0; i < 5; i++) { const q = pt(i, 1); g.beginPath(); g.moveTo(cx, cy); g.lineTo(q[0], q[1]); g.stroke(); }
-    weg([0.84, 0.5, 0.7, 0.36, 0.78]); g.fillStyle = 'rgba(139,92,246,.5)'; g.fill(); g.strokeStyle = '#CDC0FF'; g.lineWidth = 6; g.stroke();
-    weg([0.5, 0.62, 0.45, 0.7, 0.4]); g.strokeStyle = pale(0.5); g.lineWidth = 3; g.setLineDash([12, 9]); g.stroke(); g.setLineDash([]);
-    [0.88, 0.62, 0.78, 0.4, 0.54].forEach((v, k) => { bar(580, 150 + k * 96, 280, 18, pale(0.12)); bar(580, 150 + k * 96, 280 * v, 18, k === 0 ? '#A78BFA' : pale(0.5)); });
-    bar(580, 120, 110, 10, pale(0.4));
+    bar(60, 72, 780, 58, pale(0.1), 29); g.strokeStyle = '#CDC0FF'; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); g.arc(104, 98, 13, 0, 7); g.moveTo(114, 108); g.lineTo(127, 121); g.stroke(); bar(150, 93, 300, 14, pale(0.5));
+    WESEN_KARTEN.forEach(([x, y, frei], i) => {
+      if (frei) { g.strokeStyle = pale(0.24); g.lineWidth = 3; g.setLineDash([12, 9]); g.strokeRect(x, y, 230, 150); g.setLineDash([]); return; }
+      bar(x, y, 230, 150, i % 4 === 1 ? 'rgba(139,92,246,.42)' : pale(0.12), 12); bar(x + 18, y + 20, 90, 54, i % 3 === 0 ? '#A78BFA' : pale(0.3), 6); bar(x + 122, y + 26, 84, 10, pale(0.55)); bar(x + 122, y + 48, 60, 8, pale(0.3)); bar(x + 18, y + 96, 190, 9, pale(0.4)); bar(x + 18, y + 118, 130, 8, pale(0.25));
+    });
   });
   TEX.plan = tex(900, 620, 22, (g, R, bar) => {
     g.fillStyle = '#d9d5e4'; g.fillRect(0, 0, 900, 620); g.fillStyle = '#5F4BB6'; g.fillRect(0, 0, 900, 70); bar(34, 26, 240, 16, 'rgba(255,255,255,.9)');
-    const ink = '#262433'; g.lineJoin = 'round';
-    [0, 1, 2, 3].forEach((i) => { const x = 40 + i * 205, on = i === 1; g.fillStyle = on ? '#5F4BB6' : 'rgba(38,36,51,.16)'; g.beginPath(); g.moveTo(x, 130); g.lineTo(x + 170, 130); g.lineTo(x + 205, 200); g.lineTo(x + 170, 270); g.lineTo(x, 270); g.lineTo(x + 35, 200); g.closePath(); g.fill(); bar(x + 56, 184, 90, 12, on ? 'rgba(255,255,255,.9)' : 'rgba(38,36,51,.5)'); bar(x + 56, 210, 60, 9, on ? 'rgba(255,255,255,.6)' : 'rgba(38,36,51,.3)'); });
-    [[0.2, 0.52], [0.34, 0.72], [0.18, 0.4], [0.26, 0.64]].forEach(([a, b], j) => { const y = 330 + j * 66; bar(40, y, 90, 12, 'rgba(38,36,51,.4)'); bar(160 + a * 640, y - 2, (b - a) * 640 * 0.9, 24, j === 1 ? '#5F4BB6' : 'rgba(38,36,51,.28)', 5); });
-    g.strokeStyle = ink; g.lineWidth = 6; g.lineCap = 'round'; pfeil(g, 760, 560, 840, 560, 16);
-  });
-  TEX.themen = tex(900, 760, 31, (g, R, bar) => {
-    g.fillStyle = '#d9d5e4'; g.fillRect(0, 0, 900, 760); g.fillStyle = '#5F4BB6'; g.fillRect(0, 0, 900, 78); bar(36, 30, 260, 16, 'rgba(255,255,255,.9)');
-    const n = [4, 3, 4, 3];
-    for (let i = 0; i < 4; i++) {
-      const x = 28 + i * 215; g.fillStyle = 'rgba(38,36,51,.1)'; g.fillRect(x, 100, 200, 640); bar(x + 14, 114, 90, 12, 'rgba(38,36,51,.5)');
-      for (let j = 0; j < n[i]; j++) { const y = 152 + j * 146, on = j === (i * 2) % n[i]; g.fillStyle = on ? '#5F4BB6' : 'rgba(255,255,255,.7)'; g.beginPath(); g.roundRect(x + 12, y, 176, 122, 8); g.fill(); bar(x + 26, y + 20, 100, 11, on ? 'rgba(255,255,255,.9)' : 'rgba(38,36,51,.5)'); bar(x + 26, y + 46, 140, 8, on ? 'rgba(255,255,255,.6)' : 'rgba(38,36,51,.28)'); bar(x + 26, y + 66, 110, 8, on ? 'rgba(255,255,255,.6)' : 'rgba(38,36,51,.28)'); g.fillStyle = on ? '#EFEAFB' : 'rgba(95,75,182,.55)'; g.beginPath(); g.arc(x + 160, y + 100, 9, 0, 7); g.fill(); }
-    }
-  });
-  TEX.stempel = tex(800, 700, 41, (g, R, bar) => {
-    g.fillStyle = '#ece8f5'; g.fillRect(0, 0, 800, 700); g.fillStyle = '#5F4BB6'; g.fillRect(0, 0, 800, 120); bar(44, 44, 300, 18, 'rgba(255,255,255,.92)'); bar(44, 76, 190, 10, 'rgba(255,255,255,.55)');
-    for (let j = 0; j < 3; j++) for (let i = 0; i < 4; i++) { const n = j * 4 + i, on = n < 7, x = 120 + i * 190, y = 230 + j * 150; g.beginPath(); g.arc(x, y, 58, 0, 7); if (on) { g.fillStyle = '#5F4BB6'; g.fill(); g.fillStyle = '#EFEAFB'; g.beginPath(); g.moveTo(x - 22, y + 2); g.lineTo(x - 6, y + 18); g.lineTo(x + 24, y - 16); g.lineWidth = 9; g.strokeStyle = '#EFEAFB'; g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke(); } else { g.lineWidth = 6; g.strokeStyle = 'rgba(38,36,51,.4)'; g.setLineDash([12, 10]); g.stroke(); g.setLineDash([]); } }
-    bar(44, 660, 220, 14, 'rgba(38,36,51,.3)');
+    for (let c = 0; c < 7; c++) { const x = 24 + c * 122; bar(x + 34, 86, 52, 10, 'rgba(38,36,51,.45)'); g.fillStyle = c > 4 ? 'rgba(38,36,51,.05)' : 'rgba(38,36,51,.1)'; g.fillRect(x, 110, 112, 492); }
+    WESEN_BEITRAEGE.forEach(([c, r]) => { const x = 31 + c * 122, y = 118 + r * 160; bar(x, y, 98, 144, '#f6f3fb', 8); bar(x + 8, y + 8, 82, 66, (c + r) % 2 ? '#A78BFA' : '#5F4BB6', 5); bar(x + 8, y + 88, 70, 9, 'rgba(38,36,51,.5)'); bar(x + 8, y + 106, 48, 8, 'rgba(38,36,51,.3)'); });
   });
   TEX.flow = tex(800, 480, 4, (g, R, bar) => {
-    g.fillStyle = '#0c0c13'; g.fillRect(0, 0, 800, 480); g.strokeStyle = pale(0.45); g.lineWidth = 4; g.lineJoin = 'round'; g.lineCap = 'round';
-    const node = (x, y, on) => { g.fillStyle = on ? '#8B5CF6' : pale(0.13); g.beginPath(); g.roundRect(x, y, 170, 76, 10); g.fill(); bar(x + 18, y + 22, 90, 9, on ? 'rgba(255,255,255,.9)' : pale(0.4)); bar(x + 18, y + 44, 120, 7, on ? 'rgba(255,255,255,.55)' : pale(0.2)); };
-    node(50, 60); node(315, 60, true); node(580, 60); pfeil(g, 228, 98, 305, 98); pfeil(g, 493, 98, 570, 98);
-    g.fillStyle = pale(0.13); g.beginPath(); g.moveTo(400, 200); g.lineTo(470, 250); g.lineTo(400, 300); g.lineTo(330, 250); g.closePath(); g.fill(); pfeil(g, 400, 142, 400, 192);
-    node(50, 350); node(580, 350); pfeil(g, 322, 250, 140, 342); pfeil(g, 478, 250, 660, 342);
+    g.fillStyle = '#0c0c13'; g.fillRect(0, 0, 800, 480); g.lineJoin = 'round'; g.lineCap = 'round';
+    const ort = (i) => [i < 3 ? 130 + i * 270 : 670 - (i - 3) * 270, i < 3 ? 128 : 352];
+    g.strokeStyle = pale(0.42); g.lineWidth = 6; g.beginPath(); g.moveTo(130, 128); g.lineTo(670, 128); g.lineTo(670, 352); g.lineTo(130, 352); g.stroke();
+    g.strokeStyle = '#A78BFA'; g.lineWidth = 5; g.setLineDash([4, 14]); g.beginPath(); g.moveTo(130, 352); g.lineTo(130, 196); g.stroke(); g.setLineDash([]); pfeil(g, 130, 214, 130, 196, 16);
+    for (let i = 0; i < 6; i++) { const [x, y] = ort(i);
+      g.fillStyle = i === 4 ? '#8B5CF6' : '#1b1930'; g.beginPath(); g.arc(x, y, 56, 0, 7); g.fill(); g.strokeStyle = '#A78BFA'; g.lineWidth = 5; g.stroke();
+      g.fillStyle = '#EDE7FF'; g.font = FONT(700, 58); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(i + 1), x, y + 4);
+      bar(x - 62, y + (i < 3 ? 74 : -92), 124, 10, pale(0.45)); bar(x - 40, y + (i < 3 ? 94 : -72), 80, 8, pale(0.22)); }
   });
 }
 function sizeScene() {
@@ -500,7 +481,8 @@ let ZOOM = 1;
 let FZ = 1, DX = 0, DY = 0;
 const SCHWELLE = 0.3, DRIN = 1.5, TRITT_ANTEIL = 0.22;
 let TRITT = 1;
-const freiFlaeche = () => (wide.matches && !S.narrow ? [innerWidth <= 1100 ? 0.5 : 0.42, 1] : [0, 1]);
+const KARTE_LINKS = 0.3;
+const freiFlaeche = () => (wide.matches && !S.narrow ? [KARTE_LINKS, 1] : [0, 1]);
 const dachK = (p) => { const [a, b] = floorRange(DACH_HALT), q = (p - a) / (b - a); return q <= 0 || q > 1 ? 0 : smooth((q - 0.48) / 0.17) * (1 - smooth((q - 0.9) / 0.085)); };
 const MITTE = {};
 function mitteN(key) { const m = MITTE[key]; if (!m) return NCY; const f = FOK.st && FOK.st.key === key ? FOK.k.v : 0; return f > 0 && m.karte != null ? lerp(m.blatt, m.karte, f) : m.blatt; }
@@ -1258,20 +1240,166 @@ const FIG = (() => {
   stempel.mp = () => { let n = 0; for (const x of FLAECHEN.values()) n += (x.c.width * x.c.height) / 1e6; return n; };
   return { mensch, malen, rahmen, steh, sitz, geh, hocke, zwischen, leben, gespraech, reden, rausch, ARME, schatten, tasche, stempel, weich, SCHRITT_M, STUFEN, punkte, sanft, bogen, sig, zufall };
 })();
-const RAEUME = [{"id":"studios","szene":"e1","name":"MAKE Studios","zeichnung":"studios","plan":{"tuer":[3.2,4.1]},"L":[{"id":"website","name":"Website","x":0.75,"z":7.5,"fig":{"mensch":"jana","haltung":"tippt","blick":0,"licht":[0.75,1.9,8.4],"weg":[[1.5,7.15],[2.55,7.3],[3.45,8]],"fokus":{"x":-0.6,"d":3.9},"schild":[0,0.66]},"V":[{"n":"Landing","k":"homepage-landing","p":2990,"r":"e","ab":"ab 2.990 €","lz":""},{"n":"Story","k":"homepage-story","p":4990,"r":"e","ab":"ab 4.990 €","lz":""},{"n":"Cinematic","k":"homepage-cinematic","p":9990,"r":"e","ab":"ab 9.990 €","lz":""}]},{"id":"video","name":"Video","x":-0.38,"z":6.15,"fig":{"mensch":"tom","gespraech":1,"teil":1,"haltung":"kamera","blick":-48,"licht":[-2.85,2,7.9],"weg":[[0.35,6.45],[1.6,6.7],[2.95,7.4]],"mit":[{"mensch":"lea","gespraech":1,"teil":0,"haltung":"vor-kamera","platz":[-1.85,7.85],"blick":140,"tasche":false,"licht":[-2.85,2,7.9],"weg":[[-1.35,7.3],[-0.35,6.85],[0.5,6.55],[1.7,6.75],[2.95,7.4]]}],"fokus":{"x":-0.62,"d":4.3}},"V":[{"n":"Erklärvideo","k":"erklaervideo","p":1490,"r":"e","ab":"ab 1.490 €","lz":""},{"n":"Videostory","k":"videostory","p":1990,"r":"e","ab":"ab 1.990 €","lz":""},{"n":"Video Serie","k":"video-serie","p":1990,"r":"m","ab":"ab 1.990 €","lz":"mindestens 3 Monate"}]},{"id":"social","name":"Social Media","x":1.52,"z":5.3,"fig":{"mensch":"mika","haltung":"aufnahme","blick":-52,"licht":[1.02,1.5,5.65],"weg":[[1.75,6.05],[2.6,6.5],[3.25,7.3]],"schild":[0,0.3],"fokus":{"x":-0.25,"d":3.5}},"V":[{"n":"S","k":"social-media-s","p":990,"r":"m","ab":"ab 990 €","lz":"mindestens 3 Monate"},{"n":"M","k":"social-media-m","p":1490,"r":"m","ab":"ab 1.490 €","lz":"mindestens 3 Monate"},{"n":"L","k":"social-media-l","p":2490,"r":"m","ab":"ab 2.490 €","lz":"mindestens 3 Monate"}]}]},{"id":"revenue","szene":"e2","name":"MAKE Revenue","zeichnung":"revenue","plan":{"tuer":[-1.1,-0.2]},"L":[{"id":"tagesworkshop","name":"Tagesworkshop","x":3.1,"z":7.9,"fig":{"mensch":"paul","gespraech":7,"teil":0,"haltung":"zeigt","blick":-90,"weg":[[3,7.75],[1.3,7.75],[0.1,8]],"fokus":{"x":-0.8,"d":4.4},"mit":[{"mensch":"ida","gespraech":7,"teil":1,"haltung":"sitzt","platz":[1.2,6],"blick":0,"weg":[[0.5,6],[0.3,7.2],[-0.1,8]]},{"mensch":"karl","haltung":"tippt","platz":[2.1,6],"blick":0,"weg":[[2.1,5.3],[0.5,5.35],[0.3,7.2],[-0.1,8]]},{"mensch":"mia","gespraech":7,"teil":1,"haltung":"schreibt","platz":[2.8,6.75],"blick":-90,"tasche":false,"weg":[[3.1,7.1],[2.95,7.7],[1.3,7.75],[0.1,8]]}]},"V":[{"n":"","k":"tagesworkshop","p":1900,"r":"e","ab":"ab 1.900 €","lz":""}]},{"id":"vertriebsleitung","name":"Vertriebsleitung auf Zeit","x":-2.85,"z":7.35,"fig":{"mensch":"emil","gespraech":2,"teil":1,"haltung":"tippt","blick":0,"weg":[[-2.85,6.3],[-1.6,6.4],[-0.8,7.7]],"fokus":{"x":0.9,"d":4.5},"mit":[{"mensch":"nora","gespraech":2,"teil":0,"haltung":"sitzt-spricht","platz":[-1.85,7.3],"blick":-50,"weg":[[-1.95,6.3],[-1.6,6.4],[-0.8,7.7]],"licht":[-1.8,1.2,8.4]}],"schild":[0.5,0.08],"licht":[-2.85,1.3,8.4]},"V":[{"n":"Head of Sales","k":"head-of-sales","p":2990,"r":"m","ab":"ab 2.990 €","lz":"6 oder 12 Monate"},{"n":"Chief Sales Officer","k":"cso","p":4990,"r":"m","ab":"ab 4.990 €","lz":"6 oder 12 Monate"}]}]},{"id":"innovation","szene":"e3","name":"MAKE Innovation","zeichnung":"innovation","plan":{"tuer":[-1.5,-0.6]},"L":[{"id":"check","name":"Innovations-Check","x":-3,"z":7.3,"fig":{"mensch":"aylin","gespraech":3,"teil":1,"haltung":"schreibt","blick":90,"weg":[[-3,6.4],[-1.5,6.3],[-0.9,7.7]],"fokus":{"x":0.9,"d":4.2},"mit":[{"mensch":"lina","gespraech":3,"teil":0,"haltung":"steht","platz":[-2,7.3],"blick":-90,"tasche":false,"weg":[[-2,6.4],[-1.5,6.3],[-0.9,7.7]]}],"schild":[0.5,0.55]},"V":[{"n":"","p":0,"r":"f","ab":"kostenlos","lz":""}]},{"id":"scoping","name":"Scoping-Workshop","x":-0.1,"z":7.85,"fig":{"mensch":"david","gespraech":5,"teil":0,"haltung":"zeigt","blick":180,"weg":[[-0.1,8.35],[-0.6,8.4]],"fokus":{"x":-0.3,"d":4.4},"mit":[{"mensch":"noah","gespraech":5,"teil":1,"haltung":"schreibt","platz":[0.9,7.85],"blick":180,"tasche":false,"weg":[[0.9,8.35],[-0.6,8.4]]}],"schild":[0.5,0.53]},"V":[{"n":"","k":"scoping-workshop","p":1900,"r":"e","ab":"ab 1.900 €","lz":""}]},{"id":"projekt","name":"Umsetzungsprojekt","x":2.35,"z":7.4,"fig":{"mensch":"sven","gespraech":4,"teil":1,"haltung":"tippt","blick":0,"weg":[[1.8,7.5],[1.25,8.1],[-0.6,8.3]],"fokus":{"x":-1,"d":4.4},"mit":[{"mensch":"ben","gespraech":4,"teil":0,"haltung":"steht","platz":[3.25,7.15],"blick":-90,"tasche":false,"weg":[[3,6.6],[1.8,6.95],[1.28,8.05],[-0.6,8.3]]}],"schild":[0.35,0.84]},"V":[{"n":"","k":"umsetzungsprojekte","p":9990,"r":"e","ab":"ab 9.990 €","lz":""}]}]},{"id":"pr","szene":"e4","name":"PR & Kommunikation","zeichnung":"pr","plan":{"tuer":[-1.5,-0.6]},"L":[{"id":"pr-kommunikation","name":"PR und Kommunikation","x":0.65,"z":7.1,"fig":{"mensch":"clara","gespraech":6,"teil":0,"haltung":"sessel-spricht","blick":90,"weg":[[0.3,7.75],[-0.45,8.05]],"fokus":{"x":-0.6,"d":4.3},"mit":[{"mensch":"finn","gespraech":6,"teil":1,"haltung":"sitzt-sessel","platz":[2.4,7.1],"blick":-90,"tasche":false,"weg":[[2.4,6.2],[0.4,6.3],[-0.3,7.5],[-0.6,8.1]],"sessel":true},{"mensch":"tara","haltung":"kamera","platz":[3.05,7.92],"blick":-105,"tasche":false,"weg":[[2.8,8.3],[0.5,8.2],[-0.35,8.05]]}],"schild":[0.85,0.3],"sessel":true},"V":[{"n":"","k":"pr-kommunikation","p":2990,"r":"m","ab":"ab 2.990 €","lz":"6 oder 12 Monate"}]},{"id":"positionierung","name":"Positionierung","x":-2.65,"z":7.65,"fig":{"mensch":"jonas","haltung":"schreibt","blick":15,"weg":[[-2.2,8],[-1.8,8.3]],"fokus":{"x":0.9,"d":4.2},"schild":[0,0.57]},"V":[{"n":"S","k":"positionierung-s","p":1990,"r":"e","ab":"ab 1.990 €","lz":""},{"n":"M","k":"positionierung-m","p":2990,"r":"e","ab":"ab 2.990 €","lz":""},{"n":"L","k":"positionierung-l","p":4990,"r":"e","ab":"ab 4.990 €","lz":""}]}]},{"id":"buehne","szene":"dach","name":"Die Bühne","zeichnung":"dach","L":[{"id":"abend","name":"Fokus Abend","x":-3.5,"z":1.9,"hoch":2.25,"fig":{"art":"gruppe","fokus":{"x":1.7,"d":7.4}},"V":[{"n":"","p":0,"r":"f","ab":"für Gäste kostenlos","lz":""}]},{"id":"abendpartner","name":"Abendpartner","x":2.2,"z":8.5,"hoch":2.75,"fig":{"art":"buehne","fokus":{"x":-1,"d":9.2}},"V":[{"n":"","k":"abendpartner","p":1990,"r":"a","ab":"ab 1.990 €","lz":""}]}]}];
+const NEXO = (() => {
+const COLS = ["#C4B5FD", "#A78BFA", "#7C3AED", "#F6F4F0"];
+const ERR  = ["#ff5a4e", "#ff9a5a", "#ff6b9a", "#ffb08a"];
+const INK = "#0B0C0F", CORE = "#231A52";
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const clamp = (v, a = -1, b = 1) => Math.max(a, Math.min(b, v));
+const rand = (a, b) => a + Math.random() * (b - a);
+const damp = (c, t, l, dt) => c + (t - c) * (1 - Math.exp(-l * dt));
+const pulse = (t, at, len) => { const x = Math.abs(t - at) / (len / 2); return x >= 1 ? 0 : 1 - x * x * (3 - 2 * x); };
+const rr = (ctx, x, y, w, h, r) => { r = Math.min(r, w / 2, h / 2); ctx.beginPath(); ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+const fresh = () => ({ t: 0, state: "idle", halo: .25, arc: 1, sc: 1, spin: 0, warn: 0, dim: 0, hap: 0, sleepy: 0, eyeH: 1,
+  ex: 0, ey: 0, ring: 0, bob: 0, hop: 0, hopV: 0, shx: 0, lx: 0, ly: 0, blink: 0, talk: 0 });
+function draw(ctx, w, h, m, o = {}) {
+  ctx.save(); if (!o.behalten) ctx.clearRect(0, 0, w, h); const FARBEN = o.cols || COLS;
+  const S = Math.min(w, h), small = S < 56, lab = o.label && !small;
+  const R = S * (lab ? .27 : .31) * m.sc;
+  const cx = w / 2 + m.lx * S * .015 + m.shx * S;
+  const cy = h * (lab ? .44 : .5) + (m.bob + m.ly * .01 - m.hop * .05) * S;
+  if (m.halo > .01) {
+    const hc = m.warn > .5 ? ERR : FARBEN, hg = ctx.createConicGradient(m.spin, cx, cy);
+    hc.concat(hc[0]).forEach((c, i) => hg.addColorStop(i / 4, c));
+    ctx.save(); ctx.globalAlpha = Math.min(1, .2 + .7 * m.halo); ctx.strokeStyle = hg; ctx.lineCap = "round";
+    ctx.lineWidth = Math.max(1, S * (.006 + .014 * m.halo));
+    if (!small) { ctx.shadowColor = m.warn > .5 ? "rgba(255,90,78,.8)" : o.cols ? o.cols[1] : "rgba(167,139,250,.9)"; ctx.shadowBlur = S * .06 * m.halo; }
+    const a0 = m.spin * 1.5, rad = R * (1.24 + .06 * (1 - m.arc) + m.ring);
+    ctx.beginPath(); ctx.arc(cx, cy, rad, a0, a0 + Math.PI * 2 * Math.max(.05, m.arc)); ctx.stroke(); ctx.restore();
+  }
+  if (!small && !o.ohneSchatten) { ctx.fillStyle = `rgba(0,0,0,${(.22 * (1 - m.dim * .5)).toFixed(3)})`; ctx.beginPath(); ctx.ellipse(cx, cy + R * 1.55, R * .7, R * .1, 0, 0, Math.PI * 2); ctx.fill(); }
+  ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.clip();
+  ctx.fillStyle = o.kern || CORE; ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+  ctx.globalCompositeOperation = "lighter";
+  const blobs = (cols, alpha) => { if (alpha < .01) return; ctx.globalAlpha = alpha;
+    cols.forEach((c, i) => { const a = m.spin * (1 + i * .3) + i * 1.7, bx = cx + Math.cos(a) * R * .5, by = cy + Math.sin(a * 1.1) * R * .45 + R * .15;
+      const g = ctx.createRadialGradient(bx, by, 0, bx, by, R * .9); g.addColorStop(0, c + "b0"); g.addColorStop(1, c + "00");
+      ctx.fillStyle = g; ctx.fillRect(cx - R, cy - R, R * 2, R * 2); }); };
+  blobs(FARBEN, (1 - m.dim) * (1 - m.warn * .85)); blobs(ERR, m.warn * (1 - m.dim));
+  if (m.talk > .01) { ctx.globalAlpha = 1; const g = ctx.createRadialGradient(cx, cy + R * .2, 0, cx, cy + R * .2, R);
+    g.addColorStop(0, `rgba(255,255,255,${(m.talk * .28).toFixed(3)})`); g.addColorStop(1, "rgba(255,255,255,0)"); ctx.fillStyle = g; ctx.fillRect(cx - R, cy - R, R * 2, R * 2); }
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+  const fr = ctx.createRadialGradient(cx, cy, R * .6, cx, cy, R); fr.addColorStop(0, "rgba(255,255,255,0)"); fr.addColorStop(1, "rgba(255,255,255,.38)");
+  ctx.fillStyle = fr; ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+  ctx.restore();
+  ctx.fillStyle = `rgba(255,255,255,${(.6 * (1 - m.dim * .5)).toFixed(3)})`; ctx.beginPath(); ctx.ellipse(cx - R * .4, cy - R * .56, R * .24, R * .09, -.5, 0, Math.PI * 2); ctx.fill();
+  const ex = cx + (m.lx * .22 + m.ex) * R, ey = cy + (m.ly * .14 + m.ey) * R;
+  const ew = R * (small ? .17 : .14), eh = R * .32 * m.eyeH;
+  ctx.fillStyle = INK; ctx.strokeStyle = INK; ctx.lineCap = "round";
+  for (const sd of [-1, 1]) {
+    const X = ex + sd * R * .25;
+    if (m.hap > .5) { ctx.lineWidth = ew * .85; ctx.beginPath(); ctx.arc(X, ey + ew * .5, ew * 1.05, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke(); }
+    else if (m.sleepy > .5) { ctx.lineWidth = ew * .7; ctx.beginPath(); ctx.arc(X, ey - ew * .4, ew * 1.05, Math.PI * .15, Math.PI * .85); ctx.stroke(); }
+    else {
+      const hh = Math.max(ew * .35, eh * (1 - .92 * m.blink)); rr(ctx, X - ew / 2, ey - hh / 2, ew, hh, ew / 2); ctx.fill();
+      if (m.warn > .5 && !small) { ctx.lineWidth = ew * .45; ctx.beginPath(); ctx.moveTo(X + sd * ew * 1.1, ey - eh * .62); ctx.lineTo(X - sd * ew * .9, ey - eh * .9); ctx.stroke(); }
+    }
+  }
+  if (m.sleepy > .5 && !small) {
+    ctx.fillStyle = o.theme === "light" ? "rgba(26,31,85,.7)" : "rgba(193,247,245,.85)"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    for (let k = 0; k < 2; k++) { const p = reduced ? .3 + k * .3 : (m.t * .35 + k * .5) % 1;
+      ctx.globalAlpha = Math.sin(p * Math.PI); ctx.font = `700 ${Math.round(R * .22 * (.7 + p * .6))}px Audiowide, Urbanist, sans-serif`;
+      ctx.fillText("z", cx + R * (.85 + p * .35), cy - R * (.75 + p * .6)); }
+    ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+}
+function step(m, dt, st, talk, look, blink, since) {
+  m.t += dt; m.state = st; m.talk = damp(m.talk, talk, 18, dt);
+  const v = (o, d) => (st in o ? o[st] : d);
+  m.halo = damp(m.halo, st === "speak" ? .5 + .5 * talk : v({ idle: .25, listen: 1, think: .85, happy: 1, error: .9, sleep: 0 }, .25), 8, dt);
+  m.arc = damp(m.arc, st === "think" ? .6 : 1, 6, dt);
+  m.sc = damp(m.sc, v({ listen: 1.06, happy: 1.04, sleep: .96 }, 1) * (st === "speak" ? 1 + talk * .04 : 1), 14, dt);
+  m.spin += dt * v({ idle: .5, listen: .8, think: 2.4, speak: 1, happy: 1.8, error: .3, sleep: .12 }, .5) * (reduced ? 0 : 1);
+  m.warn = damp(m.warn, st === "error" ? 1 : 0, 6, dt);
+  m.dim = damp(m.dim, st === "sleep" ? .55 : 0, 3, dt);
+  m.hap = damp(m.hap, st === "happy" ? 1 : 0, 10, dt);
+  m.sleepy = damp(m.sleepy, st === "sleep" ? 1 : 0, 6, dt);
+  m.eyeH = damp(m.eyeH, st === "speak" ? 1 - talk * .22 : v({ listen: 1.12, think: .7, error: .8 }, 1), 14, dt);
+  m.ex = damp(m.ex, st === "think" ? .12 : 0, 6, dt); m.ey = damp(m.ey, st === "think" ? -.16 : 0, 6, dt);
+  m.ring = st === "listen" && !reduced ? .05 * Math.sin(m.t * 6) : 0;
+  m.bob = reduced ? 0 : Math.sin(m.t * (st === "sleep" ? .8 : 1.5)) * .012;
+  m.hopV += (-m.hop * 160 - m.hopV * 9) * dt; m.hop += m.hopV * dt;
+  m.shx = st === "error" && since < .6 && !reduced ? Math.sin(m.t * 48) * (.6 - since) * .05 : 0;
+  m.lx = damp(m.lx, st === "sleep" ? 0 : look[0], 7, dt); m.ly = damp(m.ly, st === "sleep" ? 0 : look[1], 7, dt);
+  m.blink = st === "sleep" || st === "happy" ? 0 : blink;
+}
+const TOENE = [["#C7D2FE", "#818CF8", "#6366F1", "#F6F4F0"], null, ["#F0ABFC", "#C084FC", "#A855F7", "#F6F4F0"],
+  ["#FDBA74", "#FB923C", "#F2632A", "#FFF3E6"], ["#93C5FD", "#60A5FA", "#2563EB", "#EEF4FF"]];
+const KERNE = [null, null, null, "#4A1F12", "#14244F"];
+function marke(g, S, art, x0 = 0, y0 = 0) {
+  const R = S * .31, zx = x0 + S / 2 + R * .86, zy = y0 + S / 2 + R * .8, r = R * .36, T = Math.PI * 2; g.save(); g.lineCap = "round"; g.lineJoin = "round";
+  g.fillStyle = INK; g.beginPath(); g.arc(zx, zy, r, 0, T); g.fill(); g.strokeStyle = "#A78BFA"; g.lineWidth = Math.max(1, r * .14); g.stroke();
+  g.strokeStyle = "#fff"; g.fillStyle = "#fff"; g.lineWidth = Math.max(1, r * .2); g.beginPath();
+  if (art === "lupe") { g.arc(zx - r * .12, zy - r * .12, r * .3, 0, T); g.moveTo(zx + r * .12, zy + r * .12); g.lineTo(zx + r * .46, zy + r * .46); g.stroke(); }
+  else if (art === "haken") { g.moveTo(zx - r * .42, zy + r * .02); g.lineTo(zx - r * .1, zy + r * .34); g.lineTo(zx + r * .44, zy - r * .3); g.stroke(); }
+  else if (art === "beitrag") { g.moveTo(zx - r * .24, zy - r * .36); g.lineTo(zx + r * .38, zy); g.lineTo(zx - r * .24, zy + r * .36); g.closePath(); g.fill(); }
+  else if (art === "plus") { g.moveTo(zx - r * .4, zy); g.lineTo(zx + r * .4, zy); g.moveTo(zx, zy - r * .4); g.lineTo(zx, zy + r * .4); g.stroke(); }
+  else if (art === "stern") { for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = (i % 2 ? .22 : .5) * r; g[i ? "lineTo" : "moveTo"](zx + Math.cos(a) * q, zy + Math.sin(a) * q); } g.closePath(); g.fill(); }
+  else if (art === "pfeil") { g.moveTo(zx - r * .42, zy); g.lineTo(zx + r * .4, zy); g.moveTo(zx + r * .1, zy - r * .3); g.lineTo(zx + r * .4, zy); g.lineTo(zx + r * .1, zy + r * .3); g.stroke(); }
+  else if (art === "wissen") { for (const [dx, dy] of [[-.3, .22], [.3, .22], [0, -.3]]) { g.moveTo(zx + dx * r + r * .13, zy + dy * r); g.arc(zx + dx * r, zy + dy * r, r * .13, 0, T); } g.fill(); g.beginPath(); g.lineWidth = Math.max(1, r * .1); g.moveTo(zx - r * .3, zy + r * .22); g.lineTo(zx, zy - r * .3); g.lineTo(zx + r * .3, zy + r * .22); g.closePath(); g.stroke(); }
+  g.restore();
+}
+return { fresh, draw, step, reduced, clamp, rand, pulse, COLS, TOENE, KERNE, marke };
+})();
+const AGENT = (() => {
+  const TAU = Math.PI * 2, cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t;
+  const sanft = (t) => { t = cl(t); return t * t * t * (t * (t * 6 - 15) + 10); };
+  const bogen = (t, hin = 0.3, zurueck = 0.3) => (t <= 0 || t >= 1 ? 0 : t < hin ? sanft(t / hin) : t > 1 - zurueck ? sanft((1 - t) / zurueck) : 1);
+  const hex = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+  const rgb = (c, f = 1) => `rgb(${Math.round(c[0] * f)},${Math.round(c[1] * f)},${Math.round(c[2] * f)})`;
+  const zu = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
+  const TON = [hex('#6F7CF3'), hex('#9A6BF5'), hex('#C46AE6')];
+  const RAHMEN = [0.92, 0.98], MITTE = [0.46, 0.5];
+  const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+  function pose(zustand, t, o = {}) {
+    const w = o.w ?? 1, nr = o.nr ?? 0, s = o.seite ?? 1, P = { hub: 0, neig: 0, al: 16, ar: 16, blinz: 0, laecheln: o.laecheln ?? 0, schau: o.schau || [0, 0], dreh: o.dreh ?? 0 };
+    if (!t) { if (zustand === 'arbeitet') { P[s > 0 ? 'ar' : 'al'] = 104; P.dreh = 0.5 * s; } return P; }
+    P.hub = 0.012 * Math.sin((t / 4200 + nr * 0.31) * TAU);
+    { const per = 3400 + hash(nr + 3) * 2400, u = ((t + nr * 900) % per) / 150; P.blinz = u < 1 ? bogen(u, 0.4, 0.4) : 0; }
+    if (zustand === 'fliegt') { P.neig = 0.3 * s * w; P.al = mix(16, s > 0 ? 34 : 6, w); P.ar = mix(16, s > 0 ? 6 : 34, w); P.dreh = 0.6 * s * w; }
+    else if (zustand === 'winkt') { const a = mix(16, 148 + 20 * Math.sin((t / 620) * TAU), w); if (s > 0) P.ar = a; else P.al = a; P.laecheln = Math.max(P.laecheln, w); }
+    else if (zustand === 'arbeitet') { const a = mix(16, 104 + 7 * Math.sin(Math.min(1, w) * Math.PI * 2), w); if (s > 0) P.ar = a; else P.al = a; P.dreh = 0.5 * s * w; }
+    return P;
+  }
+  const sig = (p, o) => [Math.round((p.neig || 0) * 30), Math.round((p.al ?? 16) / 2), Math.round((p.ar ?? 16) / 2), Math.round((p.blinz || 0) * 3), Math.round((p.laecheln || 0) * 4), Math.round(((p.schau || [0, 0])[0]) * 4), Math.round(((p.schau || [0, 0])[1]) * 3), Math.round((p.dreh || 0) * 5), o.zeichen || '', o.licht ?? 1, Math.round((o.hell ?? 1) * 10)].join(',');
+  function malen(g, x, y, k, o = {}) {
+    const S = 0.72 * k, m = NEXO.fresh(), sch = o.schau || [0, 0], al = o.al ?? 16, ar = o.ar ?? 16, arm = Math.max(al, ar), neig = o.neig || 0, hell = o.hell ?? 1;
+    m.lx = cl((sch[0] || 0) + (o.dreh || 0) * 0.6 + neig * 1.6, -1, 1); m.ly = cl(sch[1] || 0, -1, 1); m.blink = cl(o.blinz ?? 0);
+    m.hap = (o.laecheln ?? 0) > 0.5 || arm > 120 ? 1 : 0; m.dim = (1 - hell) * 0.3;
+    if (arm >= 55 && arm <= 120) { m.halo = 0.9; m.arc = 0.62; } else m.halo = m.hap ? 1 : 0.4;
+    m.spin = 0.9 + (typeof o.ton === 'number' ? o.ton : 1) * 1.7;
+    g.save(); g.globalAlpha *= o.a ?? 1; g.translate(x - S / 2, y - S / 2 - (o.hub || 0) * k);
+    NEXO.draw(g, S, S, m, { behalten: true, ohneSchatten: true, cols: Array.isArray(o.ton) ? null : NEXO.TOENE[o.ton ?? 1], kern: Array.isArray(o.ton) ? null : NEXO.KERNE[o.ton ?? 1] });
+    if (o.zeichen) NEXO.marke(g, S, o.zeichen);
+    g.restore();
+  }
+  const FLAECHEN = new Map(), K_MAX = 300;
+  function setzen(g, id, x, y, k, o = {}) {
+    const kk = Math.min(K_MAX, Math.max(24, k)), stufe = Math.pow(1.25, Math.ceil(Math.log(kk) / Math.log(1.25))), s = sig(o, o); let F = FLAECHEN.get(id);
+    if (!F || F.k !== stufe) { const c = F ? F.c : document.createElement('canvas'); c.width = Math.ceil(RAHMEN[0] * stufe); c.height = Math.ceil(RAHMEN[1] * stufe); F = { c, g: c.getContext('2d'), k: stufe, s: '' }; FLAECHEN.set(id, F); }
+    if (F.s !== s) { F.g.clearRect(0, 0, F.c.width, F.c.height); malen(F.g, MITTE[0] * stufe, MITTE[1] * stufe, stufe, { ...o, hub: 0, a: 1 }); F.s = s; F.neu = (F.neu || 0) + 1; }
+    const w = RAHMEN[0] * k, h = RAHMEN[1] * k, x0 = x - MITTE[0] * k, y0 = y - MITTE[1] * k - (o.hub || 0) * k, a = g.globalAlpha;
+    g.globalAlpha = a * (o.a ?? 1); g.drawImage(F.c, x0, y0, w, h); g.globalAlpha = a;
+    return [x0, y0, x0 + w, y0 + h];
+  }
+  const frei = (id) => { const F = FLAECHEN.get(id); if (F) { F.c.width = F.c.height = 0; FLAECHEN.delete(id); } };
+  const megapixel = () => { let n = 0; for (const F of FLAECHEN.values()) n += F.c.width * F.c.height; return n / 1e6; };
+  return { malen, setzen, frei, pose, sig, sanft, bogen, megapixel, TON, RAHMEN, MITTE, K_MAX };
+})();
+const RAEUME = [{"id":"studios","szene":"e1","name":"MAKE Studios","zeichnung":"studios","plan":{"tuer":[3.2,4.1]},"L":[{"id":"social-video","name":"Social Media & Video","x":-0.38,"z":6.15,"fig":{"mensch":"tom","gespraech":1,"teil":1,"haltung":"kamera","blick":-48,"licht":[-2.85,2,7.9],"weg":[[0.35,6.6],[1.6,6.95],[2.95,7.45]],"mit":[{"mensch":"lea","gespraech":1,"teil":0,"haltung":"vor-kamera","platz":[-1.85,7.85],"blick":140,"tasche":false,"licht":[-2.85,2,7.9],"weg":[[-1.35,7.3],[-0.35,6.95],[0.5,6.7],[1.7,6.95],[2.95,7.45]]},{"mensch":"mika","haltung":"aufnahme","platz":[2.25,7.5],"blick":35,"licht":[2.8,1.5,8.3],"weg":[[2.75,7.3],[3.3,7.8]],"schaut":[2,8.15,2.7]}],"fokus":{"x":-0.62,"d":4.3}},"V":[{"n":"Social Media","k":"social-media"},{"n":"Reels","k":"reels"},{"n":"Erklärvideo","k":"erklaervideo"},{"n":"Videostory","k":"videostory"}]},{"id":"website","name":"Website","x":0.75,"z":7.5,"fig":{"mensch":"jana","haltung":"tippt","blick":0,"licht":[0.75,1.9,8.4],"weg":[[1.5,7.05],[2.3,6.8],[3,7.2],[3.5,8]],"fokus":{"x":-0.6,"d":3.9},"schild":[0,0.66]},"V":[{"n":"Landing","k":"homepage-landing"},{"n":"Story","k":"homepage-story"},{"n":"Cinematic","k":"homepage-cinematic"}]},{"id":"pr-auftritte","name":"PR & Auftritte","x":2.3,"z":5.75,"fig":{"mensch":"clara","gespraech":6,"teil":0,"haltung":"sessel-spricht","blick":-90,"sessel":{"top":"#7d6a5e","front":"#463830","seite":"#382c26","kante":"#a89080"},"weg":[[2.9,6.3],[3.2,7.4]],"fokus":{"x":-0.65,"d":3.7},"schild":[-0.65,0.3],"mit":[{"mensch":"finn","gespraech":6,"teil":1,"haltung":"sitzt-sessel","platz":[1,5.75],"blick":90,"tasche":false,"sessel":{"top":"#7d6a5e","front":"#463830","seite":"#382c26","kante":"#a89080"},"weg":[[1,6.6],[2.2,6.9],[3.1,7.5]]}]},"V":[{"n":"PR und Kommunikation","k":"pr-kommunikation"},{"n":"Positionierung","k":"positionierung"}]}]},{"id":"revenue","szene":"e2","name":"MAKE Revenue","zeichnung":"revenue","plan":{"tuer":[-1.1,-0.2]},"L":[{"id":"tagesworkshop","name":"Tagesworkshop","x":3.1,"z":7.9,"fig":{"mensch":"paul","gespraech":7,"teil":0,"haltung":"zeigt","blick":-90,"weg":[[3,7.75],[1.3,7.75],[0.1,8]],"fokus":{"x":-0.8,"d":4.4},"mit":[{"mensch":"ida","gespraech":7,"teil":1,"haltung":"sitzt","platz":[1.2,6],"blick":0,"weg":[[0.5,6.5],[0.25,7.3],[-0.1,8]]},{"mensch":"mia","gespraech":7,"teil":1,"haltung":"schreibt","platz":[2.8,6.75],"blick":-90,"tasche":false,"weg":[[3.1,7.1],[2.95,7.7],[1.3,7.75],[0.1,8]]}]},"V":[{"n":"","k":"tagesworkshop"}]},{"id":"vertriebsleitung","name":"Vertriebsleitung auf Zeit","x":-0.6,"z":5.7,"fig":{"mensch":"tara","gespraech":8,"teil":0,"haltung":"sitzt-spricht","blick":90,"weg":[[-0.7,6.5],[-0.65,7.9]],"fokus":{"x":0.7,"d":3.7},"schild":[0.7,0.35],"mit":[{"mensch":"karl","gespraech":8,"teil":1,"haltung":"sitzt","platz":[0.8,5.7],"blick":-90,"weg":[[0.75,6.45],[0.2,7.3],[-0.3,8]]}]},"V":[{"n":"Head of Sales","k":"head-of-sales"},{"n":"Chief Sales Officer","k":"cso"}]},{"id":"vertriebssystem","name":"Vertrieb mit System","x":-2.85,"z":7.35,"fig":{"mensch":"emil","gespraech":2,"teil":1,"haltung":"tippt","blick":0,"weg":[[-2.85,6.3],[-1.6,6.4],[-0.8,7.7]],"fokus":{"x":0.9,"d":4.5},"mit":[{"mensch":"nora","gespraech":2,"teil":0,"haltung":"sitzt-zugewandt","platz":[-1.85,7.3],"blick":-100,"weg":[[-1.95,6.3],[-1.6,6.4],[-0.8,7.7]],"licht":[-1.8,1.2,8.4]},{"mensch":"tess","haltung":"telefon","platz":[-1.15,7.3],"blick":75,"licht":[-1.8,1.2,8.4],"weg":[[-0.85,7.9],[-0.55,8.5]]}],"schild":[0.5,0.08],"licht":[-2.85,1.3,8.4],"schaut":[-1.3,8.4,2.45]},"V":[{"n":"","k":"vertriebssystem"}]}]},{"id":"innovation","szene":"e3","name":"MAKE Innovation","zeichnung":"innovation","plan":{"tuer":[-1.5,-0.6]},"L":[{"id":"ki-agenten","name":"KI-Agenten","x":-3,"z":7.3,"fig":{"mensch":"aylin","gespraech":3,"teil":1,"haltung":"schreibt","blick":90,"weg":[[-3,6.4],[-1.5,6.3],[-0.9,7.7]],"fokus":{"x":1.5,"d":5.2},"mit":[{"mensch":"lina","gespraech":3,"teil":0,"haltung":"steht","platz":[-2,7.3],"blick":-90,"tasche":false,"weg":[[-2,6.4],[-1.5,6.3],[-0.9,7.7]],"schaut":[-2.5,8.5,2.5]},{"mensch":"david","haltung":"zeigt","platz":[-0.35,8.2],"blick":60,"tasche":false,"weg":[[-0.6,8.4]],"gespraech":5,"teil":0}],"schild":[-0.55,0.1],"schaut":[-2.5,8.5,2.5]},"V":[{"n":"Bauen lassen","k":"bauen-lassen"},{"n":"Selbst bauen mit Begleitung","k":"selbst-bauen"}]},{"id":"crm","name":"Second Brain","kern":true,"x":0.5,"z":7.85,"fig":{"mensch":"noah","haltung":"schreibt","blick":-120,"weg":[[0.2,7.75],[-0.8,7.75],[-1.05,8.4]],"fokus":{"x":0,"d":4.2},"schild":[0.8,0.12],"tasche":false,"gespraech":5,"teil":1},"V":[{"n":"","k":"crm"}]},{"id":"projekt","name":"Eigene Anwendungen","x":2.35,"z":7.4,"fig":{"mensch":"sven","gespraech":4,"teil":1,"haltung":"tippt","blick":0,"weg":[[1.8,7.5],[1.25,8.1],[-0.6,8.3]],"fokus":{"x":-1,"d":4.4},"mit":[{"mensch":"ben","gespraech":4,"teil":0,"haltung":"steht","platz":[3,7.05],"blick":-90,"tasche":false,"weg":[[3,6.6],[1.8,6.95],[1.28,8.05],[-0.6,8.3]]}],"schild":[0.35,0.84]},"V":[{"n":"","k":"umsetzungsprojekte"}]}]},{"id":"buehne","szene":"dach","name":"Community","zeichnung":"dach","L":[{"id":"abend","name":"Fokus Abend","x":-3.5,"z":1.9,"hoch":2.25,"fig":{"art":"gruppe","fokus":{"x":1.7,"d":7.4}},"V":[{"n":""}]},{"id":"abendpartner","name":"Abendpartner","x":2.2,"z":8.5,"hoch":2.75,"fig":{"art":"buehne","fokus":{"x":-1,"d":9.2}},"V":[{"n":"","k":"abendpartner"}]}]}];
 const MENSCHEN = {"jana":{"gr":0.96,"form":"b","statur":"schmal","haut":"#d9a784","haar":"#3a2418","frisur":"dutt","ober":{"art":"pulli","farbe":"akzent"},"unter":{"art":"hose","farbe":"#3a3f5c"},"schuhe":{"farbe":"#ece7de"},"tasche":"#5a4a3c","ohrring":true,"stand":{"r":"tasche","vor":0.06,"aus":0.24},"sitzt":"versetzt"},"tom":{"gr":1.05,"form":"a","statur":"kraeftig","haut":"#7d4f38","haar":"#17120f","frisur":"kurz","bart":true,"ober":{"art":"hoodie","farbe":"#4b5868"},"unter":{"art":"hose","farbe":"#2e3038"},"schuhe":{"farbe":"akzent","sohle":"#f0ebe2"},"tasche":"#2c2b33","uhr":true,"stand":{"l":"tasche","r":"tasche","breit":0.04,"aus":0.3},"sitzt":"weit","bauch":0.4,"schulter":1.06,"nase":1.1},"lea":{"gr":0.98,"form":"b","statur":"mittel","haut":"#e6b998","haar":"#8a4a2a","frisur":"lang","ober":{"art":"blazer","farbe":"#e9dfcf","zwei":"akzent","offen":true},"unter":{"art":"hose","farbe":"#4a4250"},"schuhe":{"farbe":"#3a3034","sohle":"#2a2226"},"scheitel":"mitte","ohrring":true,"stand":{"l":"kreuz","r":"kreuzu","vor":-0.05,"spitze":true},"sitzt":"ueber"},"mika":{"gr":1,"form":"a","statur":"schmal","haut":"#b98058","haar":"#1c1512","frisur":"locken","ober":{"art":"shirt","farbe":"#ede6da"},"unter":{"art":"hose","farbe":"#667048","laenge":"kurz"},"schuhe":{"farbe":"#f0ebe2"},"tasche":"akzent","uhr":true,"stand":{"l":"tasche","spitze":true,"kopf":0.05},"sitzt":"zurueck","rund":0.2},"paul":{"gr":1.03,"form":"a","statur":"mittel","haut":"#e0b090","haar":"#9a9690","frisur":"kurz","brille":true,"ober":{"art":"hemd","farbe":"akzent","aermel":"hoch"},"unter":{"art":"hose","farbe":"#4a4640"},"schuhe":{"farbe":"#5a4030","sohle":"#2a2018"},"tasche":"#3c3430","uhr":true,"stand":{"l":"quer","r":"kinn","breit":0.01},"sitzt":"gerade","rund":0.4,"bauch":0.3,"nase":1.2,"alter":"alt","ansatz":"hoch"},"nora":{"gr":0.97,"form":"b","statur":"mittel","haut":"#a9714f","haar":"#201612","frisur":"bob","kopfhoerer":true,"ober":{"art":"blazer","farbe":"#2f3f6a","zwei":"#e6ecf6"},"unter":{"art":"hose","farbe":"#d9d2c4"},"schuhe":{"farbe":"akzent","sohle":"#eef2f8"},"tasche":"#27304a","pony":true,"ohrring":true,"stand":{"l":"mappe","vor":0.05},"sitzt":"versetzt"},"aylin":{"gr":0.97,"form":"b","statur":"schmal","haut":"#c68e68","haar":"#161214","frisur":"zopf","ober":{"art":"pulli","farbe":"akzent"},"unter":{"art":"hose","farbe":"#e4ddd0"},"schuhe":{"farbe":"#f0ebe2"},"tasche":"#4a4458","scheitel":"mitte","stand":{"l":"gefasst","r":"gefasst","aus":0.12,"breit":-0.02},"sitzt":"gerade"},"david":{"gr":1.02,"form":"a","statur":"mittel","haut":"#c99676","haar":"#4a3626","frisur":"kurz","bart":true,"ober":{"art":"shirt","farbe":"#d8d4e6"},"unter":{"art":"hose","farbe":"#3d3a52","schnitt":"schmal"},"schuhe":{"farbe":"akzent","sohle":"#f0ebe2"},"tasche":"#33303e","stand":{"l":"huefte","breit":0.03},"sitzt":"weit","schulter":1.03},"sven":{"gr":1.06,"form":"a","statur":"schmal","haut":"#ecc4a4","haar":"#b08a4c","frisur":"kurz","kopfhoerer":true,"ober":{"art":"hoodie","farbe":"#57507a"},"unter":{"art":"hose","farbe":"#2f2e3a"},"schuhe":{"farbe":"#e9e4dc"},"tasche":"akzent","scheitel":"rechts","augen":"#4a6a8a","stand":{"r":"tasche","aus":0.16},"sitzt":"zurueck","rund":0.8,"schulter":0.94,"kopfgr":0.97},"clara":{"gr":0.99,"form":"b","statur":"mittel","haut":"#8a5a40","haar":"#17110f","frisur":"locken","ober":{"art":"blazer","farbe":"akzent","zwei":"#f0ece4","offen":true},"unter":{"art":"hose","farbe":"#34304a","schnitt":"weit"},"schuhe":{"farbe":"#2a2630","sohle":"#1c1a22"},"tasche":"#3a3450","ohrring":true,"stand":{"r":"huefte","spitze":true,"vor":0.07},"sitzt":"ueber","nase":0.95},"jonas":{"gr":1.04,"form":"a","statur":"kraeftig","haut":"#dca886","haar":"#5a3a22","frisur":"kurz","brille":true,"ober":{"art":"hemd","farbe":"#e8e2d6","aermel":"hoch"},"unter":{"art":"hose","farbe":"#4c4860"},"schuhe":{"farbe":"#6a4a34","sohle":"#2a2018"},"tasche":"akzent","uhr":true,"stand":{"l":"kreuz","r":"kreuzu","breit":0.05,"aus":0.3},"sitzt":"weit","rund":0.2,"bauch":0.7,"ansatz":"hoch"},"rosa":{"gr":0.94,"form":"b","statur":"kraeftig","haut":"#e8bfa2","haar":"#c9c2ba","frisur":"bob","brille":true,"ober":{"art":"bluse","farbe":"#d9c7e8"},"unter":{"art":"rock","farbe":"#3a3558"},"schuhe":{"farbe":"#2a2630","sohle":"#1c1a22"},"pony":true,"ohrring":true,"stand":{"l":"gefasst","r":"gefasst","aus":0.14},"sitzt":"gerade","rund":0.3,"bauch":0.5,"kopfgr":1.03,"alter":"alt"},"emil":{"gr":1.01,"form":"a","statur":"mittel","haut":"#9c6a4a","haar":"#1a1412","frisur":"kurz","ober":{"art":"blazer","farbe":"#3a3a48","zwei":"#e8e4dc"},"unter":{"art":"hose","farbe":"#3a3a48"},"schuhe":{"farbe":"#2a2420","sohle":"#1a1614"},"uhr":true,"scheitel":"rechts","stand":{"l":"tasche","breit":0.02},"sitzt":"ueber","schulter":1.02},"hanna":{"gr":0.98,"form":"b","statur":"schmal","haut":"#f0cdb0","haar":"#d8b070","frisur":"lang","ober":{"art":"pulli","farbe":"#e6dcc8","kragen":"rolli"},"unter":{"art":"hose","farbe":"#5a4a6a"},"schuhe":{"farbe":"#f0ebe2"},"scheitel":"mitte","augen":"#4a6a8a","stand":{"r":"becher","vor":-0.06,"spitze":true},"sitzt":"versetzt","nase":0.9},"omar":{"gr":1.03,"form":"a","statur":"mittel","haut":"#b07a56","haar":"#141010","frisur":"kurz","bart":true,"ober":{"art":"pulli","farbe":"#7a4a3a"},"unter":{"art":"hose","farbe":"#35384a"},"schuhe":{"farbe":"#e6e1d8"},"uhr":true,"stand":{"l":"ruecken","r":"ruecken","breit":0.04},"sitzt":"gerade","bauch":0.2,"nase":1.2},"yuki":{"gr":0.93,"form":"b","statur":"schmal","haut":"#e8c4a0","haar":"#141216","frisur":"bob","ober":{"art":"shirt","farbe":"#3f6a6a"},"unter":{"art":"hose","farbe":"#d8d0c0","laenge":"kurz"},"schuhe":{"farbe":"#2a2a30","sohle":"#e8e4dc"},"pony":true,"stand":{"kopf":0.07,"vor":0.05,"spitze":true},"sitzt":"zurueck","schulter":0.95,"kopfgr":1.04,"nase":0.8},"ben":{"gr":1.02,"form":"a","statur":"mittel","haut":"#c08a64","haar":"#2a1d14","frisur":"kurz","tasche":"#3a3a4a","ober":{"art":"shirt","farbe":"#8aa0c8"},"unter":{"art":"hose","farbe":"#2f3444"},"schuhe":{"farbe":"#ece7de"},"scheitel":"rechts","stand":{"l":"tasche","r":"tasche","breit":0.03},"sitzt":"weit","rund":0.2,"bauch":0.15},"ida":{"gr":0.95,"form":"b","statur":"schmal","haut":"#f1d3b8","haar":"#a6552e","frisur":"bob","tasche":"#6a4a3a","ober":{"art":"bluse","farbe":"#e8d6a8"},"unter":{"art":"hose","farbe":"#3a3a58"},"schuhe":{"farbe":"#8a6a52","sohle":"#2a2018"},"pony":true,"augen":"#5a7a4a","stand":{"l":"kinn","r":"quer"},"sitzt":"versetzt"},"karl":{"gr":1.07,"form":"a","statur":"kraeftig","haut":"#e8c0a0","haar":"#8d8d8d","frisur":"kurz","bart":true,"brille":true,"tasche":"#2c2b33","ober":{"art":"pulli","farbe":"#3d4f5e"},"unter":{"art":"hose","farbe":"#2c2c34"},"schuhe":{"farbe":"#2a2420","sohle":"#e8e4dc"},"uhr":true,"stand":{"l":"ruecken","r":"ruecken","breit":0.05,"aus":0.28},"sitzt":"weit","rund":0.6,"bauch":0.9,"schulter":1.04,"kopfgr":0.98,"nase":1.25,"alter":"alt","ansatz":"hoch"},"mia":{"gr":0.96,"form":"b","statur":"mittel","haut":"#7a4a34","haar":"#120d0c","frisur":"dutt","tasche":"#5a4466","ober":{"art":"hemd","farbe":"#c9d4ea","aermel":"hoch"},"unter":{"art":"hose","farbe":"#3a3248"},"schuhe":{"farbe":"#f0ebe2"},"ohrring":true,"stand":{"l":"huefte","r":"huefte","breit":0.03},"sitzt":"gerade"},"noah":{"gr":1,"form":"a","statur":"schmal","haut":"#e3b894","haar":"#3b2a1a","frisur":"locken","kopfhoerer":true,"tasche":"#2c3a58","ober":{"art":"hoodie","farbe":"#3a4a6a"},"unter":{"art":"hose","farbe":"#34343e","schnitt":"schmal"},"schuhe":{"farbe":"#ece7de"},"stand":{"l":"tasche","spitze":true},"sitzt":"zurueck","rund":0.6,"schulter":0.95},"lina":{"gr":0.97,"form":"b","statur":"schmal","haut":"#d4a07c","haar":"#5b3a22","frisur":"zopf","ober":{"art":"shirt","farbe":"#f0e6d6"},"unter":{"art":"rock","farbe":"#44406a"},"schuhe":{"farbe":"#2a2630","sohle":"#1c1a22"},"pony":true,"ohrring":true,"stand":{"l":"mappe","aus":0.12,"vor":0.04},"sitzt":"gerade","kopfgr":1.03,"nase":0.85},"tara":{"gr":0.98,"form":"b","statur":"mittel","haut":"#b98a68","haar":"#2a1a14","frisur":"lang","ober":{"art":"blazer","farbe":"#6a5aa8","zwei":"#efe9df"},"unter":{"art":"hose","farbe":"#2f2c3e"},"schuhe":{"farbe":"#2a2630","sohle":"#1c1a22"},"tasche":"#3a3050","scheitel":"mitte","ohrring":true,"stand":{"r":"becher","vor":-0.04},"sitzt":"ueber"},"finn":{"gr":1.04,"form":"a","statur":"mittel","haut":"#e6bc9a","haar":"#6a4a2a","frisur":"locken","bart":true,"brille":true,"ober":{"art":"hemd","farbe":"#cfd6e6","aermel":"hoch"},"unter":{"art":"hose","farbe":"#4a4a58"},"schuhe":{"farbe":"#6a5040","sohle":"#2a2018"},"tasche":"#44403a","stand":{"l":"tasche","breit":0.03,"kopf":-0.05},"sitzt":"versetzt","rund":0.3,"nase":1.15},"tess":{"gr":1,"form":"a","statur":"mittel","haut":"#d8a888","haar":"#3a2a20","frisur":"kurz","ober":{"art":"hemd","farbe":"akzent"},"unter":{"art":"hose","farbe":"#3a3850","laenge":"kurz"},"schuhe":{"farbe":"#e9e4dc"},"scheitel":"rechts","ohrring":true,"stand":{"r":"tasche","spitze":true},"sitzt":"versetzt"}};
 const RAUM = {};
 const rad = (g) => (g * Math.PI) / 180;
 const SCHALE = {
   revenue: { decke: [[0, '#292826'], [0.4, '#1a1918'], [1, '#0b0b0a']], boden: [[0, '#484643'], [0.3, '#2d2b29'], [1, '#111010']], wandR: [[0, '#3b3936'], [0.3, '#252321'], [1, '#0e0d0c']], rueck: [[0, '#22201e'], [0.7, '#2c2a27'], [1, '#363330']], fliesen: true },
   innovation: { decke: [[0, '#2a2932'], [0.4, '#18171e'], [1, '#0a0a0f']], boden: [[0, '#4a4850'], [0.3, '#2c2b31'], [1, '#101013']], wandR: [[0, '#3a3942'], [0.3, '#24232b'], [1, '#0c0c11']], rueck: [[0, '#211f29'], [0.7, '#2b2a34'], [1, '#35333f']], fliesen: true },
-  pr: { decke: [[0, '#2a2634'], [0.4, '#17151f'], [1, '#09080e']], boden: [[0, '#5a4c50'], [0.3, '#362e32'], [1, '#120f12']], wandR: [[0, '#40383f'], [0.3, '#27222a'], [1, '#0d0b10']], rueck: [[0, '#262130'], [0.7, '#312b3c'], [1, '#3c3548']] },
 };
 const LICHT = {
   studios: { id: 'studios', amb: [0.98, 0.95, 0.92], licht: [255, 246, 232], schatten: [92, 74, 80], saum: '255,244,226', L: [-0.5, -0.86], gegen: '255,255,255', gegenA: 0.18, heb: 6 },
   revenue: { id: 'revenue', amb: [0.94, 0.97, 1], licht: [236, 244, 255], schatten: [66, 80, 108], saum: '226,238,255', L: [-0.45, -0.89], gegen: '200,226,255', gegenA: 0.3, heb: 6 },
-  innovation: { id: 'innovation', amb: [0.98, 0.92, 0.84], licht: [255, 232, 198], schatten: [88, 64, 70], saum: '255,222,176', L: [0.5, -0.86], heb: 6 },
-  pr: { id: 'pr', amb: [0.86, 0.74, 0.64], licht: [255, 204, 150], schatten: [58, 36, 52], saum: '255,192,124', L: [0.62, -0.78], gegen: '170,160,255', gegenA: 0.2, heb: 8 },
+  innovation: { id: 'innovation', amb: [0.9, 0.8, 0.7], licht: [255, 210, 160], schatten: [62, 42, 54], saum: '255,198,134', L: [0.6, -0.8], gegen: '170,160,255', gegenA: 0.2, heb: 8 },
   lav: { id: 'lav', amb: [0.84, 0.8, 0.94], licht: [236, 226, 255], schatten: [30, 22, 58], saum: '214,200,255', L: [-0.4, -0.92] },
   halle: { id: 'halle', amb: [0.98, 0.96, 0.92], licht: [255, 248, 236], schatten: [84, 76, 76], saum: '255,246,230', L: [0, -1], heb: 6 },
   strasse: { id: 'strasse', amb: [1, 0.99, 0.97], licht: [255, 250, 240], schatten: [72, 78, 98], saum: '255,250,236', L: [0.5, -0.86], heb: 4 },
@@ -1284,6 +1412,7 @@ const HALT = {
   'sitzt-spricht': { sitz: 0.46, l: 'tippt', r: 'spricht', leben: 'spricht' },
   'sitzt-sessel': { sitz: 0.46, l: 'auflage', r: 'auflage' },
   'sessel-spricht': { sitz: 0.46, l: 'auflage', r: 'spricht', leben: 'spricht' },
+  'sitzt-zugewandt': { sitz: 0.46, l: 'schoss', r: 'spricht', leben: 'spricht' },
   kamera: { l: 'griff', r: 'kamera', w: 0.35, leben: 'kamera' },
   'vor-kamera': { l: 'spricht', r: 'offen', w: -0.5, leben: 'spricht' },
   aufnahme: { l: 'spricht', r: 'zeigt', w: 0.3, leben: 'spricht' },
@@ -1323,7 +1452,7 @@ function ortAufWeg(w, s) {
 }
 function personBauen(st, l, d, n, wegFrei = null) {
   const x = d.platz ? d.platz[0] : l.x, z = d.platz ? d.platz[1] : l.z, halt = HALT[d.haltung] || HALT.steht, m = menschVon(d.mensch, st.akzent), w = wegFrei ? wegBauen([x, z], wegFrei, null) : wegBauen([x, z], d.weg || [], st.tuer), blick = rad(d.blick || 0), boden = d.boden || 0;
-  return { l, st, n, m, halt, x, z, blick, boden, schild: d.schild || null, sessel: !!d.sessel, paar: d.gespraech ?? null, teil: d.teil ? 1 : 0, licht: d.licht || null, tasche: d.tasche !== false, w, verz: 0, tA: halt.sitz ? AUF_ZEIT.sitz : AUF_ZEIT.steh, tW: w.len / GEH_TEMPO, saat: 1 + hash(l.n * 7 + n, st.L.length) * 9, hd: blick, schritt: 0, sAlt: 0,
+  return { l, st, n, m, halt, x, z, blick, boden, schild: d.schild || null, sessel: d.sessel && typeof d.sessel === 'object' ? d.sessel : !!d.sessel, paar: d.gespraech ?? null, teil: d.teil ? 1 : 0, licht: d.licht || null, schaut: d.schaut || null, tasche: d.tasche !== false, w, verz: 0, tA: halt.sitz ? AUF_ZEIT.sitz : AUF_ZEIT.steh, tW: w.len / GEH_TEMPO, saat: 1 + hash(l.n * 7 + n, st.L.length) * 9, hd: blick, schritt: 0, sAlt: 0,
     hoch: (halt.sitz ? halt.sitz + 0.09 + 0.82 * m.gr : 1.78 * m.gr) + boden };
 }
 function staffeln(l, abstand = TUER_ABSTAND) {
@@ -1345,7 +1474,7 @@ function geste(l, t) {
   const g = (t + l.n * 2300) % GESTE_TAKT; if (g > GESTE_DAUER) return 0;
   return Math.sin((g / GESTE_DAUER) * Math.PI);
 }
-const TAKT_H = 1700, TAKT_WEIT = 64, redeDauer = (z) => 1700 + 700 * z;
+const TAKT_H = 1300, TAKT_WEIT = 64, redeDauer = (z) => 1700 + 700 * z;
 function taktGruppe(grp, leute, sperr = []) {
   const N = Math.max(leute.length, 3);
   leute.forEach((G, i) => { G.grp = grp; G.N = N; G.i = i; G.gruppe = leute; G.merk = {}; G.sperr = sperr; const pa = G.paar != null ? leute.map((x, j) => (j !== i && x.paar === G.paar ? j : -1)).filter((j) => j >= 0) : []; G.partner = pa.length ? pa : null; });
@@ -1356,6 +1485,11 @@ const taktWer = (G, k) => { if ((k & 1) && G.sperr.length && taktGesperrt(G, k))
 function taktArt(G, k) {
   let z = FIG.zufall(k, G.grp + 1.91 + G.i * 0.618);
   if (G.redet && !(k & 1)) { if (z < 0.78) return 'rede'; z = (z - 0.78) / 0.22; }
+  if (G.ziele) {
+    if (G.arbeit) return z < 0.5 ? G.arbeit : z < 0.74 ? 'auf' : z < 0.88 ? 'kopf' : 'nick';
+    if (G.sitz) return z < 0.34 ? 'kopf' : z < 0.7 ? 'auf' : 'nick';
+    return z < 0.3 ? 'gewicht' : z < 0.46 ? 'kopf' : z < 0.74 ? 'auf' : z < 0.88 ? (G.zug ? 'zug' : 'still') : 'nick';
+  }
   if (G.arbeit) return z < 0.6 ? G.arbeit : z < 0.85 ? 'kopf' : 'nick';
   if (G.sitz) return z < 0.62 ? 'kopf' : 'nick';
   return z < 0.36 ? 'gewicht' : z < 0.62 ? 'kopf' : z < 0.88 ? (G.zug ? 'zug' : 'still') : 'nick';
@@ -1389,21 +1523,32 @@ function regen(p, t, G) {
   const J = taktJetzt(G, t);
   if (J) { const [art, ms, z] = J;
     if (art === 'nick') p.kn += 0.09 * B(ms, 260, 60, 380);
+    else if (art === 'auf' && G.ziele) { const Z = G.ziele[Math.min(G.ziele.length - 1, Math.floor(z * G.ziele.length))], a = B(ms, 480, 900, 620); p.kd += Z[0] * a; p.kn += Z[1] * a; p.schau = Z[0] * a * 0.9; }
     else if (art === 'zug') p.zug = B(ms, 560, 800, 660);
     else if (art === 'rede') { const D = redeDauer(z), an = B(ms, 140, D - 420, 280), g = B(ms - 180, 480, D - 1300, 620);
-      p.rede = an; if (an > 0.05) p.mund = an * (0.3 + 0.5 * Math.abs(Math.sin(ms * 0.011 + G.saat * 3))); p.kn += 0.03 * g; for (const A of offen) { A[0] += 0.17 * g * (0.7 + 0.6 * z); A[2] += 0.57 * g; A[1] += 0.05 * g; } }
+      if (G.mitZiel) p.kd += 0.4 * G.mitZiel[0] * an;
+    p.rede = an; if (an > 0.05) p.mund = an * (0.3 + 0.5 * Math.abs(Math.sin(ms * 0.011 + G.saat * 3))); p.kn += 0.03 * g; for (const A of offen) { A[0] += 0.17 * g * (0.7 + 0.6 * z); A[2] += 0.57 * g; A[1] += 0.05 * g; } }
     else if (art === 'tipp') { const an = B(ms, 180, 1250, 240); p.al[2] += 0.035 * Math.sin(ms * 0.031) * an; p.ar[2] += 0.02 * Math.sin(ms * 0.023 + 1) * an; p.ar[1] += 0.045 * an * Math.sin(ms * 0.0034); p.kn += 0.03 * an; }
     else if (art === 'schrieb') { const an = B(ms, 200, 1400, 260); p.ar[0] += 0.05 * an * (ms / 1860 - 0.4); p.ar[2] += 0.014 * Math.sin(ms * 0.027) * an; }
     else if (art === 'zeig') { const ab = B(ms, 600, 900, 700); p.ar = p.ar.map((v, i) => lerp(v, FIG.ARME.spricht[i], ab * 0.75)); }
   }
-  const Ho = taktHoert(G, t); if (Ho) p.kn += 0.075 * B(Ho[0] - (Ho[1] - 760), 240, 80, 380);
+  const Ho = taktHoert(G, t); if (Ho) { p.kn += 0.075 * B(Ho[0] - (Ho[1] - 760), 240, 80, 380); if (G.mitZiel) p.kd += 0.55 * G.mitZiel[0] * B(Ho[0], 420, Math.max(0, Ho[1] - 1000), 480); }
   return p;
+}
+function zieleVon(x, alle) {
+  const aus = (tx, tz, ty) => { const dx = tx - x.x, dz = tz - x.z, d = Math.hypot(dx, dz); if (d < 0.2 || d > 7) return null; const b = x.blick, r = dx * Math.cos(b) - dz * Math.sin(b), v = dx * Math.sin(b) + dz * Math.cos(b), w = Math.atan2(r, v);
+    return Math.abs(w) > 1.3 ? null : [Math.max(-0.8, Math.min(0.8, w * 0.75)), Math.max(-0.3, Math.min(0.1, -0.5 * Math.atan2(ty - (x.hoch - 0.1), d)))]; };
+  const Z = [];
+  for (const y of alle) if (y !== x && x.paar != null && y.paar === x.paar) { const z = aus(y.x, y.z, y.hoch - 0.1); if (z) { Z.push(z); if (!Z.mit) Z.mit = z; } }
+  if (x.schaut) { const z = aus(x.schaut[0], x.schaut[1], x.schaut[2]); if (z) Z.push(z); }
+  return Z;
 }
 const ARBEIT = { tippt: 'tipp', schreibt: 'schrieb', kamera: 'schwenk', zeigt: 'zeig' }, ZUG = { becher: true, mappe: true, kinn: true };
 function taktVon(f) {
   if (f.G) return f.G;
   const st = f.st, alle = st.L.flatMap((l) => l.leute).filter((x) => !x.stempel);
   taktGruppe(1 + Object.keys(RAUM).indexOf(st.key), alle.map((x) => { const a = x.halt.leben; return (x.G = { saat: x.saat, redet: a === 'spricht' || (x.paar != null && (!a || a === 'zeigt')), arbeit: ARBEIT[a] || null, sitz: !!x.halt.sitz, hoert: a !== 'tippt' && a !== 'kamera', paar: x.paar, zug: ZUG[x.m.eig.l] || ZUG[x.m.eig.r] || false }); }), st.sperr || (st.sperr = []));
+  for (const x of alle) { const Z = zieleVon(x, alle); if (Z.length) { x.G.ziele = Z; x.G.mitZiel = Z.mit || null; } }
   return f.G || (f.G = taktGruppe(99, [{ saat: f.saat, sitz: !!f.halt.sitz }])[0]);
 }
 function platzHaltung(f, t) {
@@ -1978,7 +2123,7 @@ function imBild(k) {
 }
 function vornMalen(key, t, ruht = false) {
   const list = DINGE.slice(); menschenDinge(key, t, list);
-  if (KERN && KERN.im === key) list.push({ z: KERN.z, k: [KERN.x - 0.45, KERN.x + 0.45, KERN.y - oy - 0.45, KERN.y - oy + 0.45, KERN.z - 0.3, KERN.z + 0.3], fn: () => { const b = oy, kl = TON.kl; TON.kl = null; drawCore(KERN); KERN.fertig = true; oy = b; TON.kl = kl; } });
+  if (KERN && KERN.im === key) list.push({ z: KERN.z, k: kernKasten(key), fn: (tt) => { const b = oy, kl = TON.kl; TON.kl = null; kernFaeden(key, tt); drawCore(KERN); KERN.fertig = true; kernHot(key); oy = b; TON.kl = kl; } });
   list.sort((a, b) => b.z - a.z);
   tonAn('ding');
   if (!ruht) { for (const it of list) it.fn(t); tonAus(); return; }
@@ -2003,7 +2148,33 @@ function vornMalen(key, t, ruht = false) {
     }
   } finally { RUHT = FEIN = NACHZUG = false; tonAus(); }
 }
-let KERN = null;
+let KERN = null, KERN_HOT = null;
+const kernAgenten = (key) => { const Q = key === 'innovation' ? INN : key === 'studios' ? STUDIO : key === 'revenue' ? REV : null; return Q && Q.wesen ? Q.wesen.map((W) => [W.orte[0][0], W.orte[0][1] - 0.25, W.z]) : []; };
+function kernKasten(key) {
+  const A = kernAgenten(key), cy = KERN.y - oy; let x0 = KERN.x - 0.45, x1 = KERN.x + 0.45, y0 = cy - 0.45, y1 = cy + 0.45, z0 = KERN.z - 0.3, z1 = KERN.z + 0.3;
+  for (const a of A) { x0 = Math.min(x0, a[0] - 0.1); x1 = Math.max(x1, a[0] + 0.1); y0 = Math.min(y0, a[1] - 0.1); y1 = Math.max(y1, a[1] + 0.1); z0 = Math.min(z0, a[2] - 0.1); z1 = Math.max(z1, a[2] + 0.1); }
+  return [x0, x1, y0, y1, z0, z1];
+}
+function kernFaeden(key, tt) {
+  const A = kernAgenten(key), MK = MARKE[key]; if (!A.length || !MK || KERN.z - cam.z < 1) return;
+  const c = P(KERN.x, KERN.y - oy, KERN.z), w = Math.max(1, S.css * 1.1);
+  ctx.save(); ctx.lineWidth = w; ctx.lineCap = 'round';
+  A.forEach((a, i) => {
+    const q = P(a[0], a[1], a[2]), mx = (q[0] + c[0]) / 2, my = (q[1] + c[1]) / 2 + 0.1 * Math.hypot(c[0] - q[0], c[1] - q[1]);
+    ctx.strokeStyle = `rgba(${MK.rgb},.3)`; ctx.beginPath(); ctx.moveTo(q[0], q[1]); ctx.quadraticCurveTo(mx, my, c[0], c[1]); ctx.stroke();
+    if (!tt || reduce || STATISCH || STUFE) return;
+    const ph = ((tt + i * 1700) % WESEN_T) / 1600; if (ph >= 1) return; const u = AGENT.sanft(ph), v = 1 - u, px = v * v * q[0] + 2 * v * u * mx + u * u * c[0], py = v * v * q[1] + 2 * v * u * my + u * u * c[1], al = Math.sin(ph * Math.PI);
+    ctx.fillStyle = `rgba(${LAVH},${(0.85 * al).toFixed(2)})`; ctx.beginPath(); ctx.arc(px, py, 2.1 * S.css, 0, TAU); ctx.fill();
+  });
+  ctx.restore();
+}
+function kernHot(key) {
+  const st = RAUM[key], l = st && st.L.find((x) => x.kern); if (!l) return;
+  const dz = KERN.z - cam.z; if (dz < 0.8) return;
+  const k = S.f / dz, q = P(KERN.x, KERN.y, KERN.z), R = (0.25 + 0.13 * clamp01(KERN.level)) * k * (KERN.g || 1), c = S.css;
+  KERN_HOT = { l, sx: q[0] * c, sy: (q[1] - R) * c - 6, stiel: 0 };
+  HOT.push({ l, neben: true, x0: (q[0] - R) * c, y0: (q[1] - R) * c, x1: (q[0] + R) * c, y1: (q[1] + R) * c, sx: q[0] * c, sy: (q[1] - R) * c, stiel: 0 });
+}
 const mischRgb = (a, b, k) => `rgb(${a.map((v, i) => Math.round(lerp(v, b[i], k))).join(',')})`;
 let WURF = { dx: 0, dz: 0.14, a: 0.1 };
 function wurfSetzen() { const W = tagWerte(), e = W.sonne, tag = Math.min(1, W.innen); if (e > 0.02 && tag > 0.1) { const lang = Math.min(0.85, 0.5 / Math.max(0.12, e)); WURF = { dx: 0.42 * lang, dz: lang, a: (0.05 + 0.11 * tag) * (1 - 0.5 * Math.max(0, lang - 0.6) / 0.25) }; } else WURF = { dx: 0, dz: 0.14, a: 0.1 }; }
@@ -2154,11 +2325,11 @@ function webRahmen(m, l, g, t) {
   ctx.moveTo(px, py); ctx.lineTo(px + w * 0.028, py + w * 0.012); ctx.lineTo(px + w * 0.012, py + w * 0.028); ctx.closePath(); ctx.fill();
   return [rx - s, ry - s, rx + rw + w * 0.07, ry + rh + h * 0.07 + w * 0.03];
 }
-const STUDIO = { wand: 2.45, web: [0.75, 8.5], ring: [1.02, 5.65, 1.5], kamera: [-0.78, 6.55, 1.38], leuchte: [-2.85, 7.9], wagen: [-0.04, 7.22], koffer: [-1.25, 5.9], pflanze: [2.62, 8.4], regal: [[2.5, 1], [4.3, 2]], beistell: [2.12, 5.5], rolle: [-3.15, -1.35, 8.45], angel: [-1.26, 8.38],
+const STUDIO = { wesen: [{ z: 8.15, gr: 1.1, hand: -1, ton: 3, zeichen: 'beitrag', orte: [[1.85, 2.7], [2.1, 2.7]], schild: [1.97, 3.32, 8.15], kasten: [1.25, 2.75, 2.0, 3.6, 7.9, 8.4] }], wand: 2.45, web: [0.75, 8.5], ring: [2.8, 8.3, 1.5], kamera: [-0.78, 6.55, 1.38], leuchte: [-2.85, 7.9], wagen: [-0.04, 7.22], koffer: [-1.25, 5.9], regal: [[2.5, 1], [4.3, 2]], beistell: [1.65, 5.8], ecke: [1.65, 5.75], rolle: [-3.15, -1.35, 8.45], angel: [-1.26, 8.38],
   felder: [[-5.95, -4.05], [-3.95, -2.05], [-1.95, -0.05], [0.05, 1.95], [2.05, 2.39]] };
 function studio(F, t, y1, z1) {
   const BR = MARKE.studios.rgb, dark = '#07070c', st = RAUM.studios, lW = st && st.nach.website, Q = STUDIO, TW = tagWerte(), tag = Math.min(1, TW.innen);
-  const aW = () => da('studios', 'website'), aV = () => da('studios', 'video'), aS = () => da('studios', 'social');
+  const aW = () => da('studios', 'website'), aV = () => da('studios', 'social-video'), aS = aV, aI = () => da('studios', 'pr-auftritte');
   const aus = (z, a, k, fn) => ding(z, () => { const v = 1 - a(); if (v < 0.02) return false; roh(() => fn(v)); }, k);
   const [bx0, bx1, bz] = Q.rolle, [wx, wz] = Q.web, [sx, sz] = Q.leuchte, [cx, cz] = Q.wagen, [kx, kz] = Q.koffer, [rx, rz, ry] = Q.ring, [ax, az] = Q.angel;
   { const s = []; for (let z = 1.5; z < z1; z += 1.5) s.push([[-6, y1 - 0.004, z], [6, y1 - 0.004, z], [6, y1 - 0.004, z + 0.16], [-6, y1 - 0.004, z + 0.16]]); flaechen(s, 'rgba(0,0,0,.34)'); }
@@ -2174,10 +2345,10 @@ function studio(F, t, y1, z1) {
   ctx.globalCompositeOperation = 'source-over';
   if (FEIN) { bodenlicht(-1.9, 7.2, 1.7, WARM, 0.16); bodenlicht(wx, 7.35, 1.5, WARM, 0.12); bodenlicht(1.35, 5.45, 1.5, WARM, 0.1); bodenlicht(0.2, 3.6, 2.2, WARM, 0.07); }
   strang([[sx - 0.22, sz + 0.08], [-3.3, 7.0], [-2.5, 6.45], [-1.4, 6.5], [-0.6, 7.0], [cx, cz]], '#0a0808'); strang([[Q.kamera[0], Q.kamera[1]], [-0.5, 6.95], [-0.15, 7.05], [cx, cz]], '#0a0808'); strang([[rx, rz], [1.6, 6.3], [2.2, 7.6], [2.44, 8.9]], '#0a0808');
-  { const tep = (r, dx = 0, dz = 0) => Array.from({ length: 30 }, (_, i) => [1.35 + dx + Math.cos((i / 30) * 6.2832) * 1.15 * r, 0.004, 5.45 + dz + Math.sin((i / 30) * 6.2832) * 0.85 * r]);
+  { const tep = (r, dx = 0, dz = 0) => Array.from({ length: 30 }, (_, i) => [Q.ecke[0] + dx + Math.cos((i / 30) * 6.2832) * 1.42 * r, 0.004, Q.ecke[1] + dz + Math.sin((i / 30) * 6.2832) * 0.8 * r]);
     if (FEIN) poly(tep(1.02, -0.035, -0.045), 'rgba(0,0,0,.2)');
     poly(tep(1), '#6a3220');
-    if (FEIN) { poly(tep(0.86), '#743a26'); if (poly(tep(0.86), null)) { ctx.strokeStyle = 'rgba(255,214,180,.22)'; ctx.lineWidth = lwAt(5.45, 0.018); ctx.stroke(); } if (poly(tep(0.5), null)) { ctx.strokeStyle = 'rgba(0,0,0,.14)'; ctx.lineWidth = lwAt(5.45, 0.012); ctx.stroke(); } bodenlicht(1.35, 5.45, 1.4, BR, 0.14); } }
+    if (FEIN) { poly(tep(0.86), '#743a26'); if (poly(tep(0.86), null)) { ctx.strokeStyle = 'rgba(255,214,180,.22)'; ctx.lineWidth = lwAt(Q.ecke[1], 0.018); ctx.stroke(); } if (poly(tep(0.5), null)) { ctx.strokeStyle = 'rgba(0,0,0,.14)'; ctx.lineWidth = lwAt(Q.ecke[1], 0.012); ctx.stroke(); } bodenlicht(Q.ecke[0], Q.ecke[1], 1.5, BR, 0.14); } }
   if (FEIN) { const T = (x, z, w, d, dr = 0) => { const c = Math.cos(dr), s = Math.sin(dr), p = (a, b) => [x + a * c - b * s, 0.0075, z + a * s + b * c]; return [p(-w, -d), p(w, -d), p(w, d), p(-w, d)]; };
     flaechen([T(bx0 + 0.02, 6.8, 0.15, 0.035, 0.6), T(bx1 - 0.02, 6.8, 0.15, 0.035, -0.6), T(-1.85, 7.5, 0.17, 0.028), T(-1.85, 7.5, 0.028, 0.17), ...[[-0.42, -0.25], [0.42, -0.2], [0.05, 0.44]].map(([dx, dz]) => T(Q.kamera[0] + dx, Q.kamera[1] + dz - 0.09, 0.07, 0.022))], '#e4ddd0'); }
   for (const [x0, felder] of Q.regal) { const B = 0.6, x1 = x0 + felder * B, zf = z1 - 0.3, H = 2.9, bo = [0.08, 0.62, 1.16, 1.7, 2.24, 2.9];
@@ -2277,7 +2448,6 @@ function studio(F, t, y1, z1) {
   });
   ding(8.635, (tt) => { const m = schirmW(); if (!m || webBild(m, lW, aW(), tt) === false) return false; return [m[0], m[1], m[0] + m[2], m[1] + m[3]]; });
   ding(8.63, (tt) => { const m = schirmW(); if (!m || !lW || aW() < 0.9) return false; return webRahmen(m, lW, lW.u <= 0 ? geste(lW, tt) : 0, tt) || false; });
-  fest(Q.pflanze[1], [Q.pflanze[0] - 0.6, Q.pflanze[0] + 0.6, 0, 1.7, Q.pflanze[1] - 0.4, Q.pflanze[1] + 0.3], () => pflanze(Q.pflanze[0], Q.pflanze[1], true, 1.12));
   const lw0 = [sx - 0.17, 1.35, sz - 0.47], lw1 = [sx + 0.17, 1.35, sz + 0.47], lw2 = [sx + 0.17, 2.6, sz + 0.47], lw3 = [sx - 0.17, 2.6, sz - 0.47], lwK = [sx - 0.47, 2.0, sz + 0.17], px = sx - 0.22, pz = sz + 0.08;
   fest(sz + 0.1, [sx - 0.75, sx + 0.3, 0, 2.7, sz - 0.55, sz + 0.55], () => {
     fleck(px, pz, 0.4, 0.3, 0.16, 1.2);
@@ -2328,6 +2498,7 @@ function studio(F, t, y1, z1) {
     fillZ(cx - 0.27, cx + 0.27, 0.793, 0.8, cz - 0.201, 'rgba(255,255,255,.14)');
   });
   aus(cz - 0.005, aV, [cx - 0.36, cx + 0.36, 0.82, 1.5, cz - 0.02, cz + 0.2], (v) => { const r = monW(), l = lapW(); ctx.fillStyle = `rgba(8,8,12,${0.85 * v})`; if (r) ctx.fillRect(r[0], r[1], r[2], r[3]); if (l) ctx.fillRect(l[0], l[1], l[2], l[3]); });
+  wesenDing('wesenS0', Q.wesen[0], 0, 3, aV, null, WESEN_SCHILD.studios, st && st.nach['social-video'], false);
   ding(cz - 0.006, (tt) => {
     const r = monW(); if (!r || aV() < 0.6) return false; const u = 0.06 + 0.86 * (((tt || 0) % 14000) / 14000), b = Math.max(1, r[2] * 0.008), an = !tt || tt % 1500 < 900;
     roh(() => { ctx.fillStyle = '#fff'; ctx.fillRect(r[0] + u * r[2], r[1] + 0.6 * r[3], b, 0.38 * r[3]); if (an) { ctx.fillStyle = '#ff4a32'; ctx.fillRect(r[0] + 0.93 * r[2], r[1] + 0.075 * r[3], r[3] * 0.045, r[3] * 0.045); } });
@@ -2396,24 +2567,24 @@ function studio(F, t, y1, z1) {
     if (!FEIN) return;
     A.E(-0.05, tischH + 0.004, 0.15, ry * 0.55, 'rgba(255,226,200,.16)');
     const y = tischH + 0.004;
-    A.R(-0.19, y, 0.058, 0.075, '#e9dfcf'); A.R(-0.19, y + 0.066, 0.058, 0.009, '#5a3a2c');
-    A.R(-0.1, y, 0.11, 0.13, `rgb(${BR})`); A.R(-0.1, y + 0.112, 0.11, 0.018, 'rgba(255,255,255,.25)'); A.R(-0.09, y + 0.13, 0.075, 0.05, '#f3e6c4');
-    A.S([[0.06, y], [0.11, y + 0.07], [0.16, y]], '#17151b', 0.014); A.S([[0.11, y + 0.07], [0.11, y + 0.17]], '#17151b', 0.018);
+    A.R(-0.2, y, 0.045, 0.085, 'rgba(236,232,244,.85)'); A.R(-0.2, y, 0.045, 0.03, 'rgba(160,190,220,.7)'); A.R(0.185, y, 0.045, 0.085, 'rgba(236,232,244,.85)'); A.R(0.185, y, 0.045, 0.03, 'rgba(160,190,220,.7)');
+    A.E(-0.11, y + 0.006, 0.07, ry * 0.26, '#17151b'); A.S([[-0.11, y], [-0.11, y + 0.15], [-0.07, y + 0.23]], '#17151b', 0.016); A.E(-0.055, y + 0.26, 0.04, 0.055, '#23212c'); A.S([[-0.09, y + 0.245], [-0.02, y + 0.275]], `rgb(${BR})`, 0.012);
+    A.S([[0.07, y], [0.11, y + 0.07], [0.15, y]], '#17151b', 0.014); A.S([[0.11, y + 0.07], [0.11, y + 0.17]], '#17151b', 0.018);
     A.V([[0.03, y + 0.17], [0.17, y + 0.16], [0.17, y + 0.29], [0.03, y + 0.28]], '#17151b');
     roh(() => A.V([[0.042, y + 0.182], [0.158, y + 0.172], [0.158, y + 0.278], [0.042, y + 0.268]], 'rgb(255,238,212)'));
     glow(tx + 0.1, y + 0.225, tz, 0.5, [[0, `rgba(${WARM},.2)`], [1, `rgba(${WARM},0)`]]);
   });
-  aus(tz + 0.215, aS, [tx, tx + 0.2, tischH + 0.15, tischH + 0.31, tz - 0.01, tz + 0.01], (v) => { const A = flachAn(tx, 0, tz), y = tischH + 0.004; if (A) A.V([[0.042, y + 0.182], [0.158, y + 0.172], [0.158, y + 0.278], [0.042, y + 0.268]], `rgba(60,54,60,${0.9 * v})`); });
+  aus(tz + 0.215, aI, [tx, tx + 0.2, tischH + 0.15, tischH + 0.31, tz - 0.01, tz + 0.01], (v) => { const A = flachAn(tx, 0, tz), y = tischH + 0.004; if (A) A.V([[0.042, y + 0.182], [0.158, y + 0.172], [0.158, y + 0.278], [0.042, y + 0.268]], `rgba(60,54,60,${0.9 * v})`); });
   fest(7.3, [-1.6, 1.8, y1 - 0.5, y1, 7.25, 7.35], () => { strahler(-1.5, 7.3, y1, 1); strahler(1.7, 7.3, y1, 1); });
   fest(5.5, [-1.6, 1.8, y1 - 0.5, y1, 5.15, 5.55], () => { strahler(1.7, 5.5, y1, 1); strahler(-1.5, 5.2, y1, 0.6); });
   fest(3.4, [-1.6, 1.8, y1 - 0.5, y1, 3.15, 3.45], () => { strahler(1.7, 3.4, y1, 0.5); strahler(-1.5, 3.2, y1, 0.5); });
   fest(4.4, [2.2, 3.2, 0, 1.6, 4.15, 4.65], () => pflanze(2.72, 4.4, false, 1.2));
   fest(3.2, [1.45, 3.35, 0, 0.84, 2.5, 3.25], () => { box(1.5, 3.3, 0, 0.4, 2.55, 3.2, '#3a2a25', '#1a1311', '#221815'); box(1.5, 3.3, 0.4, 0.82, 2.55, 2.72, '#46302a', '#1f1512', '#281b17'); fillZ(1.5, 3.3, 0.795, 0.82, 2.54, `rgba(${BR},.5)`); });
 }
-const REV = { bild: [-1.74, -1.26, 1.34, 2.04], side: [-0.42, 0.2, 4.25, 4.6], insel: [-3.5, -1.35, 7.95, 8.75], tisch: [0.8, 2.6, 6.45, 7.15], board: [0.8, 2.8], sockel: [0.1, 0.8, 8.3, 8.9] };
+const REV = { wesen: [{ z: 8.4, gr: 1.05, hand: 1, ton: 4, zeichen: 'haken', orte: [[-1.4, 2.45], [-1.15, 2.45]], schild: [-1.28, 3.05, 8.4], kasten: [-2.0, -0.5, 1.7, 3.2, 8.1, 8.7] }], bild: [-1.74, -1.26, 1.34, 2.04], meet: [-0.25, 0.45, 5.4, 6.0], insel: [-3.5, -1.35, 7.95, 8.75], tisch: [0.8, 2.6, 6.45, 7.15], board: [0.8, 2.8], sockel: [0.1, 0.8, 8.3, 8.9] };
 function revenue(F, t, y1, z1) {
   const BL = '125,183,255', zw = z1 - 0.07, MX = 3.6, Q = REV, BRD = '#04060c';
-  const aV = () => da('revenue', 'vertriebsleitung'), aT = () => da('revenue', 'tagesworkshop');
+  const aV = () => da('revenue', 'vertriebssystem'), aT = () => da('revenue', 'tagesworkshop'), aL = () => da('revenue', 'vertriebsleitung');
   for (let z = 1.8; z < z1; z += 1.8) fillZ(-6, 6, y1 - 0.13, y1, z, '#0d0f16');
   const baender = [[-3.4, -1.5, 7.3], [0.8, 2.7, 6.8]];
   linien(baender.flatMap(([x0, x1, z]) => [x0 + 0.2, x1 - 0.2].map((x) => [[x, y1, z + 0.07], [x, y1 - 0.7, z + 0.07]])), 'rgba(0,0,0,.6)', lwAt(7, 0.012));
@@ -2452,6 +2623,7 @@ function revenue(F, t, y1, z1) {
   fillZ(Q.board[0] + 0.3, Q.board[1] - 0.3, 0.9, 0.95, zw - 0.02, '#7c88a8'); if (FEIN) for (let i = 0; i < 4; i++) fillZ(Q.board[0] + 0.5 + i * 0.24, Q.board[0] + 0.62 + i * 0.24, 0.95, 0.99, zw - 0.03, ['#2a4a9a', '#c0342c', '#222', '#3a8a5a'][i]);
   ausDing(8.99, aV, [-3.5, -1.85, 2.12, 2.9, zw - 0.02, zw], (v) => { const r = rectZ(-3.5, -1.85, 2.12, 2.9, zw); if (r) { ctx.fillStyle = `rgba(4,6,12,${0.72 * v})`; ctx.fillRect(r[0], r[1], r[2], r[3]); } });
   ausDing(8.985, aT, [Q.board[0], Q.board[1], 0.95, 2.5, zw - 0.03, zw], (v) => { const r = rectZ(Q.board[0] + 0.03, Q.board[1] - 0.03, 0.98, 2.47, zw - 0.01); if (r) { ctx.fillStyle = `rgba(223,231,244,${0.8 * v})`; ctx.fillRect(r[0], r[1], r[2], r[3]); } });
+  wesenDing('wesenR0', Q.wesen[0], 0, 4, aV, null, WESEN_SCHILD.revenue, RAUM.revenue && RAUM.revenue.nach.vertriebssystem, false);
   { const [gx0, gx1, gy0, gy1] = Q.bild, r = fillZ(gx0, gx1, gy0, gy1, zw - 0.012, '#0a0b10');
     if (r) roh(() => { const b = Math.max(1.5, r[2] * 0.07), U = ui([r[0] + b, r[1] + b, r[2] - 2 * b, r[3] - 2 * b]); U(0, 0, 1, 1, '#eef2fa');
       if (!FEIN) { U(0.14, 0.45, 0.72, 0.41, '#7da4ee'); return; }
@@ -2510,31 +2682,51 @@ function revenue(F, t, y1, z1) {
   ausDing(7.16, aT, [1.0, 2.35, 0.76, 1.08, 6.7, 6.95], (v) => { ctx.fillStyle = `rgba(4,6,12,${0.8 * v})`; for (const r of [rectZ(2.1 - 0.19, 2.1 + 0.19, 0.81, 1.02, 6.79), rectZ(1.15 - 0.17, 1.15 + 0.17, 0.81, 1.02, 6.89)]) if (r) ctx.fillRect(r[0], r[1], r[2], r[3]); });
   fest(8.7, [2.95, 4.05, 0, 1.5, 8.3, 8.85], () => pflanze(3.5, 8.6, true));
   fest(3.7, [1.55, 2.65, 0, 1.5, 3.45, 3.95], () => pflanze(2.1, 3.7, false));
-  fest(Q.side[3], [Q.side[0] - 0.03, Q.side[1] + 0.03, 0, 1.05, Q.side[2] - 0.02, Q.side[3] + 0.02], () => {
-    const [x0, x1, z0, z1b] = Q.side, h = 0.72;
-    if (FEIN) wurf(x0, x1, z0, z1b, 0.1, 0.12);
-    box(x0, x1, 0.06, h, z0, z1b, '#c2ad92', '#1b2748', '#22305a');
+  fest(Q.meet[3], [Q.meet[0] - 0.03, Q.meet[1] + 0.03, 0, 0.9, Q.meet[2] - 0.02, Q.meet[3] + 0.02], () => {
+    const [x0, x1, z0, z1b] = Q.meet, h = 0.74, mx = (x0 + x1) / 2;
+    tischN(x0, x1, z0, z1b, h, '#c2ad92', '#8f7c66', '#7c6a56');
+    flach(mx - 0.29, mx - 0.03, z0 + 0.13, z0 + 0.45, h + 0.004, '#f2eff8'); box(mx + 0.07, mx + 0.31, h, h + 0.014, z0 + 0.17, z0 + 0.41, '#1b1a28', '#0e0d17', '#14131e'); roh(() => flach(mx + 0.085, mx + 0.295, z0 + 0.185, z0 + 0.395, h + 0.016, `rgb(${BL})`));
     if (!FEIN) return;
-    box(x0 + 0.04, x1 - 0.04, 0, 0.06, z0 + 0.04, z1b, '#111', '#101016', '#16151e');
-    fillZ(x0, x1, h - 0.035, h, z0 - 0.001, '#8f7c66'); fillZ(x0, x1, h - 0.008, h, z0 - 0.0015, 'rgba(255,240,220,.4)');
-    linien([[[(x0 + x1) / 2, 0.1, z0 - 0.001], [(x0 + x1) / 2, h - 0.05, z0 - 0.001]]], 'rgba(0,0,0,.5)', 1);
-    flaechen([0, 1].map((i) => { const x = x0 + ((x1 - x0) * (i + 0.5)) / 2; return [[x - 0.07, h - 0.15, z0 - 0.002], [x + 0.07, h - 0.15, z0 - 0.002], [x + 0.07, h - 0.13, z0 - 0.002], [x - 0.07, h - 0.13, z0 - 0.002]]; }), `rgba(${BL},.8)`);
-    const A = flachAn(x0, h, z0 + 0.16); if (!A) return;
-    [['#27406e', 0.3], ['#dfe7f4', 0.31], [`rgb(${BL})`, 0.3]].forEach(([c, hh], i) => { const dx = 0.27 + i * 0.078; A.R(dx, 0, 0.07, hh, c); A.R(dx + 0.014, hh * 0.52, 0.042, 0.085, 'rgba(255,255,255,.78)'); A.E(dx + 0.035, 0.05, 0.012, 0.012, 'rgba(0,0,0,.45)'); });
-    A.V([[0.51, 0], [0.58, 0], [0.61, 0.29], [0.54, 0.3]], '#182a52');
-    A.R(0.07, 0, 0.16, 0.14, '#dfe7f4'); A.R(0.07, 0.115, 0.16, 0.025, 'rgba(0,0,0,.14)');
-    [[-0.09, 0.12], [-0.04, 0.17], [0.02, 0.19], [0.08, 0.16], [0.12, 0.11]].forEach(([dx, hh], i) => { const bx = 0.15, tx = bx + dx * 1.3, mx = (bx + tx) / 2; A.V([[bx - 0.02, 0.13], [mx - 0.05, 0.13 + hh * 0.5], [tx, 0.13 + hh], [mx + 0.05, 0.13 + hh * 0.45], [bx + 0.02, 0.13]], i % 2 ? '#2f4a35' : '#3d5c40'); });
+    flaechen([0, 1, 2, 3].map((q) => { const xa = mx - 0.26 + q * 0.055, hz = 0.07 + q * 0.045; return [[xa, h + 0.005, z0 + 0.17], [xa + 0.035, h + 0.005, z0 + 0.17], [xa + 0.035, h + 0.005, z0 + 0.17 + hz], [xa, h + 0.005, z0 + 0.17 + hz]]; }), 'rgba(39,64,110,.75)');
+    linien([[[mx - 0.27, h + 0.006, z0 + 0.25], [mx - 0.05, h + 0.006, z0 + 0.42]]], `rgba(${BL},.9)`, 1);
+    flaechen([0, 1, 2].map((q) => [[mx + 0.1, h + 0.017, z0 + 0.21 + q * 0.06], [mx + 0.26 - q * 0.04, h + 0.017, z0 + 0.21 + q * 0.06], [mx + 0.26 - q * 0.04, h + 0.017, z0 + 0.235 + q * 0.06], [mx + 0.1, h + 0.017, z0 + 0.235 + q * 0.06]]), 'rgba(8,16,40,.45)');
+    box(mx - 0.2, mx - 0.13, h, h + 0.09, z0 + 0.5, z0 + 0.57, '#e9e4f3', '#bdb7cf', '#a8a2bc'); box(mx + 0.16, mx + 0.23, h, h + 0.09, z0 + 0.03, z0 + 0.1, '#e9e4f3', '#bdb7cf', '#a8a2bc');
   });
+  ausDing(Q.meet[3] - 0.005, aL, [(Q.meet[0] + Q.meet[1]) / 2 + 0.07, (Q.meet[0] + Q.meet[1]) / 2 + 0.31, 0.74, 0.77, Q.meet[2] + 0.17, Q.meet[2] + 0.41], (v) => { const mx = (Q.meet[0] + Q.meet[1]) / 2; flach(mx + 0.085, mx + 0.295, Q.meet[2] + 0.185, Q.meet[2] + 0.395, 0.757, `rgba(8,10,18,${0.82 * v})`); });
   fest(4.0, [-2.25, -0.85, 0, 0.82, 3.45, 4.05], () => {
     box(-2.2, -0.9, 0, 0.4, 3.5, 4.0, '#27365e', '#101830', '#16203e'); box(-2.2, -0.9, 0.4, 0.8, 3.5, 3.66, '#33457a', '#121b36', '#1a2548'); fillZ(-2.2, -0.9, 0.775, 0.8, 3.49, `rgba(${BL},.45)`);
     if (FEIN) linien([[[-1.55, 0.42, 3.499], [-1.55, 0.77, 3.499]], [[-2.2, 0.4, 3.499], [-0.9, 0.4, 3.499]]], 'rgba(0,0,0,.3)', 1);
   });
   tuerDinge('revenue', { zarge: '#05070e', blatt: ['#27406e', '#182a52'], griff: `rgba(${BL},.95)` });
 }
-const INN = { check: [-2.5, 7.3], tisch: [-0.45, 1.5, 6.55, 7.3], bank: [1.85, 3.3, 7.95, 8.75] };
+const WESEN_KARTEN = Array.from({ length: 9 }, (_, i) => [65 + (i % 3) * 270, 166 + Math.floor(i / 3) * 190, i < 3]);
+const WESEN_BEITRAEGE = [[0, 0], [1, 0], [0, 1], [2, 1], [3, 1], [5, 1], [1, 2], [4, 2]];
+const WESEN_T = 5100, WESEN_ZUG = 950, WESEN_TAT = 1000, WESEN_HOT = [];
+const WESEN_SCHILD = { innovation: WESEN_HOT, studios: [], revenue: [] };
+const wesenStand = (i, tt) => { if (!tt) return { n: 1, u: 1, tau: WESEN_T }; const t0 = tt - 600 - i * 1700; if (t0 < 0) return { n: 0, u: 1, tau: WESEN_T }; const n = Math.floor(t0 / WESEN_T), tau = t0 - n * WESEN_T; return { n: n + 1, u: Math.min(1, tau / WESEN_ZUG), tau }; };
+function wesenDing(id, W, i, nr, aFn, tafel, hot, lAg, winkt) {
+  ding(W.z, (tt) => {
+    const a = aFn(); hot[i] = null; if (a < 0.02) { AGENT.frei(id); return false; }
+    const { n, u, tau } = wesenStand(nr, tt), K = W.orte.length, A = W.orte[(n + K - 1) % K], B = W.orte[n % K], s = AGENT.sanft(u), x = lerp(A[0], B[0], s), y = lerp(A[1], B[1], s) + Math.sin(s * Math.PI) * 0.05;
+    const tat = tt ? AGENT.bogen((tau - WESEN_ZUG) / WESEN_TAT, 0.3, 0.35) : 1, fertig = !tt || tau >= WESEN_ZUG + WESEN_TAT * 0.3;
+    let r = null, b = null; if (tafel) roh(() => { r = tafel(fertig ? n : n - 1, a); });
+    const hov = lAg ? lAg.hov : 0, flug = u < 1 ? Math.sin(s * Math.PI) : 0, zustand = flug > 0.02 ? 'fliegt' : winkt && hov > 0.05 ? 'winkt' : 'arbeitet';
+    const p = AGENT.pose(zustand, tt, { w: zustand === 'fliegt' ? flug : zustand === 'winkt' ? hov : tat, seite: zustand === 'fliegt' ? (B[0] >= A[0] ? 1 : -1) : zustand === 'winkt' ? 1 : W.hand, nr, laecheln: hov, schau: tt && WESEN_HOT.blick ? WESEN_HOT.blick : [0, 0] });
+    const q = P(x, y, W.z), k = (S.f / Math.max(NEAR, W.z - cam.z)) * W.gr;
+    roh(() => { b = AGENT.setzen(ctx, id, q[0], q[1], k, { ...p, ton: W.ton ?? nr, zeichen: W.zeichen, licht: 1, a }); });
+    { const sp = P(W.schild[0], W.schild[1], W.schild[2]); hot[i] = { sx: sp[0] * S.css, sy: sp[1] * S.css }; }
+    return r ? [Math.min(r[0], b[0]), Math.min(r[1], b[1]), Math.max(r[2], b[2]), Math.max(r[3], b[3])] : b;
+  }, W.kasten);
+}
+const INN = { check: [-2.5, 7.3], tisch: [-0.45, 1.5, 6.55, 7.3], bank: [1.85, 3.3, 7.95, 8.75],
+  wesen: [
+    { z: 8.5, gr: 1.2, hand: 1, zeichen: 'lupe', orte: [[-2.25, 2.66], [-3.2, 2.5], [-2.8, 2.5], [-2.4, 2.5]], schild: [-2.78, 3.12, 8.9], kasten: [-3.8, -1.8, 1.6, 3.2, 8.4, 8.95] },
+    { z: 8.0, gr: 1.05, hand: -1, zeichen: 'haken', orte: [[-0.88, 1.85], [-0.88, 1.4], [-0.88, 1.24]], schild: [-0.84, 2.36, 8.0], kasten: [-2.0, -0.5, 0.8, 2.3, 7.9, 8.15] },
+    { z: 8.5, gr: 1.2, hand: 1, zeichen: 'beitrag', orte: [[-0.02, 2.66], [0.24, 2.66], [0.5, 2.66], [0.77, 2.66], [1.03, 2.66]], schild: [0.57, 3.2, 8.9], kasten: [-0.6, 1.7, 1.9, 3.2, 8.4, 8.95] },
+  ] };
 function innovation(F, t, y1, z1) {
   const LV = '167,139,250', LVH = '205,192,255', zw = z1 - 0.07, MX = 3.6, Q = INN, BRD = '#06060c';
-  const aC = () => da('innovation', 'check'), aS = () => da('innovation', 'scoping'), aP = () => da('innovation', 'projekt');
+  const aC = () => da('innovation', 'ki-agenten'), aS = () => da('innovation', 'crm'), aP = () => da('innovation', 'projekt');
   for (let z = 1.8; z < z1; z += 1.8) fillZ(-6, 6, y1 - 0.12, y1, z, '#0d0c18');
   poly([[-0.12, y1 - 0.02, 0.4], [0.12, y1 - 0.02, 0.4], [0.12, y1 - 0.02, z1 - 0.3], [-0.12, y1 - 0.02, z1 - 0.3]], '#14121f');
   const lampen = [[-2.5, 7.1], [0.5, 7.0], [2.6, 7.6]];
@@ -2567,6 +2759,22 @@ function innovation(F, t, y1, z1) {
   tafel(-3.45, -2.1, 1.05, 2.55, zw, TEX.radar, '#3a3849', 1); tafel(-0.4, 1.55, 1.2, 2.65, zw, TEX.plan, '#3a3849', 1);
   { const m = fillZ(2.1, 3.45, 1.42, 2.62, zw - 0.02, BRD); if (m && TEX.flow) { ctx.drawImage(TEX.flow, m[0] + m[2] * 0.02, m[1] + m[3] * 0.035, m[2] * 0.96, m[3] * 0.93); spiegelung(m); } }
   if (FEIN) { glow(-2.75, 1.8, z1 - 0.1, 2.6, [[0, `rgba(${LV},.2)`], [1, `rgba(${LV},0)`]]); glow(0.55, 1.9, z1 - 0.1, 2.6, [[0, `rgba(${WARM},.1)`], [1, `rgba(${WARM},0)`]]); glow(2.78, 2.0, z1 - 0.1, 2.2, [[0, `rgba(${LV},.2)`], [1, `rgba(${LV},0)`]]); }
+  const wesenTafel = [
+    (n, a) => { const m = rectZ(-3.45, -2.1, 1.05, 2.55, zw); if (!m) return null; const kx = m[2] / 900, ky = m[3] / 760;
+      for (let j = 0; j < n % 4; j++) { const [x, y] = WESEN_KARTEN[j], px = m[0] + x * kx, py = m[1] + y * ky; ctx.fillStyle = `rgba(205,192,255,${0.94 * a})`; ctx.fillRect(px, py, 230 * kx, 150 * ky); ctx.fillStyle = `rgba(74,56,150,${0.8 * a})`; ctx.fillRect(px + 18 * kx, py + 20 * ky, 90 * kx, 54 * ky); ctx.fillRect(px + 18 * kx, py + 98 * ky, 190 * kx, 10 * ky); }
+      return [m[0], m[1] + 150 * ky, m[0] + m[2], m[1] + 330 * ky]; },
+    (n, a) => { const m = rectZ(ex - 0.42, ex + 0.42, 0.95, 2.22, ez); if (!m) return null; const [rx, ry, rw, rh] = m;
+      ctx.strokeStyle = `rgba(95,75,182,${a})`; ctx.lineWidth = Math.max(1, rw * 0.018); ctx.beginPath(); for (let j = 0; j < n % 3; j++) { const yy = ry + rh * (0.18 + (4 + j) * 0.13); ctx.moveTo(rx + rw * 0.12, yy + rw * 0.05); ctx.lineTo(rx + rw * 0.15, yy + rw * 0.085); ctx.lineTo(rx + rw * 0.2, yy + rw * 0.01); } ctx.stroke();
+      ctx.fillStyle = `rgba(139,92,246,${0.9 * a})`; for (let j = 0; j < n % 3; j++) { const yy = ry + rh * (0.18 + (4 + j) * 0.13); ctx.fillRect(rx + rw * 0.82, yy, rw * 0.1, rw * 0.1); }
+      return [rx, ry + rh * 0.68, rx + rw, ry + rh]; },
+    (n, a) => { const m = rectZ(-0.4, 1.55, 1.2, 2.65, zw); if (!m) return null; const kx = m[2] / 900, ky = m[3] / 620;
+      for (let j = 0; j < n % 5; j++) { const px = m[0] + (31 + (2 + j) * 122) * kx, py = m[1] + 118 * ky; ctx.fillStyle = `rgba(246,243,251,${a})`; ctx.fillRect(px, py, 98 * kx, 144 * ky); ctx.fillStyle = j % 2 ? `rgba(95,75,182,${a})` : `rgba(167,139,250,${a})`; ctx.fillRect(px + 8 * kx, py + 8 * ky, 82 * kx, 66 * ky); ctx.fillStyle = `rgba(38,36,51,${0.5 * a})`; ctx.fillRect(px + 8 * kx, py + 88 * ky, 70 * kx, 9 * ky); }
+      return [m[0] + 270 * kx, m[1] + 110 * ky, m[0] + m[2], m[1] + 270 * ky]; },
+  ];
+  const lAg = RAUM.innovation && RAUM.innovation.nach['ki-agenten'];
+  Q.wesen.forEach((W, i) => wesenDing('wesen' + i, W, i, i, aC, wesenTafel[i], WESEN_HOT, lAg, i === 1));
+  ausDing(8.925, aC, [-3.45, -2.1, 1.05, 2.55, zw - 0.02, zw], (v) => { const r = rectZ(-3.45, -2.1, 1.05, 2.55, zw); if (r) { ctx.fillStyle = `rgba(8,8,14,${0.62 * v})`; ctx.fillRect(r[0], r[1], r[2], r[3]); } });
+  ausDing(8.924, aC, [-0.4, 1.55, 1.2, 2.65, zw - 0.02, zw], (v) => { const r = rectZ(-0.4, 1.55, 1.2, 2.65, zw); if (r) { ctx.fillStyle = `rgba(8,8,14,${0.62 * v})`; ctx.fillRect(r[0], r[1], r[2], r[3]); } });
   { const [sx0, sx1, sz0, sz1] = INN_SOCKEL, mx = (sx0 + sx1) / 2, pz = sz1 + 0.02, B = 0.28, H = 2.06, R = ([a, b, c, d], z = pz) => [[mx + a, c, z], [mx + b, c, z], [mx + b, d, z], [mx + a, d, z]];
     flaechen([[-B - 0.05, -B + 0.05, 0, H], [B - 0.05, B + 0.05, 0, H], [-B - 0.1, B + 0.1, H - 0.05, H + 0.07], [-0.11, 0.11, 1.68, H]].map((q) => R(q)), '#0d0c18');
     fillZ(mx - 0.05, mx + 0.05, 1.6, 1.68, pz - 0.012, '#cfcbd9');
@@ -2609,9 +2817,9 @@ function innovation(F, t, y1, z1) {
     flaechen([kt(-0.2, 6.8), kt(0.7, 6.95)], '#ffe08a'); flaechen([kt(0.02, 6.95), kt(0.9, 6.78)], '#a78bfa'); flaechen([kt(0.5, 6.78)], '#cdc0ff');
     linien([[[-0.13, 0.955, 6.89], [0.09, 0.955, 7.04]], [[0.09, 0.955, 7.04], [0.57, 0.955, 6.87]], [[0.57, 0.955, 6.87], [0.77, 0.955, 7.04]]], '#5F4BB6', lwAt(7, 0.012));
     box(1.15, 1.4, 0.95, 1.0, 6.75, 7.05, '#e9e4f3', '#bdb7cf', '#a8a2bc'); box(-0.4, -0.3, 0.95, 1.05, 6.95, 7.05, '#17469E', '#10357a', '#0d2c66');
-    box(0.3, 0.7, 0.95, 0.975, 6.8, 7.1, '#2b2a38', '#1c1b26', '#212030'); roh(() => flach(0.34, 0.66, 6.84, 7.06, 0.977, 'rgb(190,176,246)'));
+    laptop(0.42, 0.95, 6.98, 0.5);
     if (!FEIN) return;
-    linien([[[-0.24, 0.9525, 6.72], [0.2, 0.9525, 6.72]], [[-0.24, 0.9525, 7.12], [0.1, 0.9525, 7.12]], [[0.5, 0.9525, 7.08], [0.98, 0.9525, 7.08]], [[0.36, 0.978, 6.9], [0.6, 0.978, 6.9]], [[0.36, 0.978, 6.98], [0.52, 0.978, 6.98]]], 'rgba(38,36,51,.4)', 1);
+    linien([[[-0.24, 0.9525, 6.72], [0.2, 0.9525, 6.72]], [[-0.24, 0.9525, 7.12], [0.1, 0.9525, 7.12]], [[0.5, 0.9525, 7.08], [0.98, 0.9525, 7.08]]], 'rgba(38,36,51,.4)', 1);
     linien([[[1.0, 0.956, 6.62], [1.42, 0.956, 6.68]]], '#e8c84a', lwAt(6.7, 0.03)); linien([[[-0.38, 0.956, 6.7], [-0.3, 0.956, 6.86]]], '#c0342c', lwAt(6.8, 0.014)); linien([[[1.2, 1.03, 6.9], [1.36, 1.03, 6.9]]], '#f6f3ea', lwAt(6.9, 0.06));
     glow(0.5, 1.0, 6.95, 1.0, [[0, `rgba(${WARM},.14)`], [1, `rgba(${WARM},0)`]]);
   });
@@ -2637,126 +2845,6 @@ function innovation(F, t, y1, z1) {
   });
   tuerDinge('innovation', { zarge: '#08080f', blatt: ['#3d3856', '#2a2640'], griff: `rgba(${LVH},.9)` });
 }
-const PRR = { karten: [-3.5, -1.75], presse: [0.3, 3.3], tisch: [-3.2, -0.8, 5.9, 6.6], kamera: [2.92, 7.42, 1.16], licht: [0.42, 8.55] };
-function pr(F, t, y1, z1) {
-  const LV = '167,139,250', LVH = '205,192,255', zw = z1 - 0.07, MX = 3.6, Q = PRR, T = RAUM.pr && RAUM.pr.tuer;
-  const aP = () => da('pr', 'pr-kommunikation'), aK = () => da('pr', 'positionierung');
-  for (let z = 1.8; z < z1; z += 1.8) fillZ(-6, 6, y1 - 0.13, y1, z, '#0e0a1c');
-  dielen(-6, 6, 0.4, z1, 0.6, 5, false);
-  { const rund = (r, d = 0) => Array.from({ length: 30 }, (_, i) => [1.5 - d + Math.cos((i / 30) * 6.2832) * 2.1 * r, 0.004, 7.05 - d + Math.sin((i / 30) * 6.2832) * 1.15 * r]);
-    if (FEIN) poly(rund(1.015, 0.04), 'rgba(0,0,0,.2)');
-    poly(rund(1), '#352a60'); poly(rund(0.87), '#44367a');
-    if (FEIN && poly(rund(0.87), null)) { ctx.strokeStyle = 'rgba(205,192,255,.25)'; ctx.lineWidth = lwAt(7, 0.016); ctx.stroke(); }
-    if (FEIN) poly([[-3.85, 0.003, 6.85], [-1.5, 0.003, 6.85], [-1.5, 0.003, 8.7], [-3.85, 0.003, 8.7]], 'rgba(0,0,0,.2)');
-    poly([[-3.8, 0.004, 6.9], [-1.5, 0.004, 6.9], [-1.5, 0.004, 8.7], [-3.8, 0.004, 8.7]], '#2a2250');
-    if (FEIN) { linien([[[-3.7, 0.005, 7.0], [-1.6, 0.005, 7.0]], [[-1.6, 0.005, 7.0], [-1.6, 0.005, 8.7]]], 'rgba(205,192,255,.22)', 1); bodenlicht(1.5, 7.05, 2.0, WARM, 0.12); bodenlicht(-2.7, 7.4, 1.6, LV, 0.12);
-      ctx.globalCompositeOperation = 'lighter'; poly([[1.0, y1 - 0.03, 6.6], [2.0, y1 - 0.03, 6.6], [2.7, 0.01, 7.6], [0.3, 0.01, 7.6]], lg([0, y1, 6.8], [0, 0, 7.4], [[0, 'rgba(255,236,214,0)'], [0.3, 'rgba(255,236,214,.1)'], [1, 'rgba(255,236,214,.2)']])); ctx.globalCompositeOperation = 'source-over'; } }
-  lichtDing(8.96, () => { const p = 1 - aP(), k = 1 - aK(), y = 0.008; if (p > 0.02) poly(Array.from({ length: 24 }, (_, i) => [1.5 + Math.cos((i / 24) * 6.2832) * 2.1, y, 7.05 + Math.sin((i / 24) * 6.2832) * 1.15]), `rgba(0,0,0,${0.16 * p})`); if (k > 0.02) poly([[-3.8, y, 6.9], [-1.5, y, 6.9], [-1.5, y, 8.7], [-3.8, y, 8.7]], `rgba(0,0,0,${0.16 * k})`); });
-  fillZ(-MX, MX, 0, 0.95, zw, 'rgba(8,6,20,.42)'); fillZ(-MX, MX, 0.95, 0.985, zw, `rgba(${LV},.5)`); fillZ(-MX, MX, 2.95, 2.99, zw, `rgba(${LV},.3)`);
-  for (const x of [-MX, MX]) fillZ(x - 0.04, x + 0.04, 0, y1, zw - 0.01, '#07060e');
-  { const pw = rectZ(Q.presse[0], Q.presse[1], 0.06, 2.62, zw - 0.01); if (pw) { const [rx, ry, rw, rh] = pw; ctx.fillStyle = '#231c48'; ctx.fillRect(rx, ry, rw, rh);
-      const nx = 12, ny = 8, dx = rw / nx, dy = rh / ny;
-      ['rgba(167,139,250,.75)', 'rgba(205,192,255,.55)', 'rgba(95,75,182,.55)'].forEach((c, n) => { ctx.fillStyle = c; ctx.beginPath();
-        for (let a = 0; a < nx; a++) for (let b = 0; b < ny; b++) { const cx = rx + (a + 0.5 + (b % 2) * 0.5) * dx, cy = ry + (b + 0.5) * dy; if (cx > rx + rw - dx * 0.2 || ((a + b) % 4 === 0 ? 0 : (a * 3 + b) % 5 === 0 ? 1 : 2) !== n) continue; ctx.moveTo(cx, cy - dy * 0.42); ctx.lineTo(cx + dx * 0.38, cy); ctx.lineTo(cx, cy + dy * 0.42); ctx.lineTo(cx - dx * 0.38, cy); ctx.closePath(); } ctx.fill(); });
-      ctx.strokeStyle = '#0c0a1a'; ctx.lineWidth = Math.max(2, rw * 0.012); ctx.strokeRect(rx, ry, rw, rh);
-      if (FEIN) { fillZ(Q.presse[0] - 0.06, Q.presse[0], 0, 2.68, zw - 0.02, '#15131f'); fillZ(Q.presse[1], Q.presse[1] + 0.06, 0, 2.68, zw - 0.02, '#15131f'); fillZ(Q.presse[0] - 0.06, Q.presse[1] + 0.06, 2.62, 2.68, zw - 0.02, '#15131f'); } } }
-  const kw = fillZ(Q.karten[0], Q.karten[1], 0.95, 2.75, zw - 0.01, '#2b2548');
-  if (kw) { const [rx, ry, rw, rh] = kw, farben = ['#ffe08a', '#cdc0ff', '#f0ece4', '#a78bfa', '#cdc0ff'], pos = [];
-    ctx.fillStyle = '#4a3f7a'; ctx.fillRect(rx - 3, ry - 3, rw + 6, 3);
-    for (let a = 0; a < 4; a++) for (let b = 0; b < 3; b++) { const j = hash(a * 3 + b, 17); pos.push([0.07 + a * 0.23 + (j - 0.5) * 0.04, 0.1 + b * 0.28 + (hash(b, a + 9) - 0.5) * 0.05, (a + b * 2) % 5]); }
-    ctx.strokeStyle = 'rgba(255,120,120,.85)'; ctx.lineWidth = Math.max(1, rw * 0.006); ctx.beginPath(); for (const [a, b] of [[0, 5], [5, 2], [2, 7], [7, 10], [10, 11], [1, 4], [4, 9], [9, 6], [3, 8], [8, 11]]) { ctx.moveTo(rx + (pos[a][0] + 0.08) * rw, ry + (pos[a][1] + 0.03) * rh); ctx.lineTo(rx + (pos[b][0] + 0.08) * rw, ry + (pos[b][1] + 0.03) * rh); } ctx.stroke();
-    if (FEIN) { ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); for (const [u, v] of pos) ctx.rect(rx + (u + 0.008) * rw, ry + (v + 0.012) * rh, rw * 0.16, rh * 0.2); ctx.fill(); }
-    [0, 1, 2, 3].forEach((n) => { ctx.fillStyle = farben[n]; ctx.beginPath(); for (const [u, v, f] of pos) if (f % 4 === n) ctx.rect(rx + u * rw, ry + v * rh, rw * 0.16, rh * 0.2); ctx.fill(); });
-    ctx.fillStyle = 'rgba(30,24,60,.4)'; ctx.beginPath(); pos.forEach(([u, v, f], i) => { ctx.rect(rx + (u + 0.02) * rw, ry + (v + 0.05) * rh, rw * 0.1, Math.max(1, rh * 0.02)); ctx.rect(rx + (u + 0.02) * rw, ry + (v + 0.1) * rh, rw * 0.07, Math.max(1, rh * 0.02));
-      if (FEIN && f === 2) { ctx.rect(rx + (u + 0.02) * rw, ry + (v + 0.125) * rh, rw * 0.055, rh * 0.06); for (let q = 0; q < 3; q++) ctx.rect(rx + (u + 0.085) * rw, ry + (v + 0.13 + q * 0.02) * rh, rw * 0.06, Math.max(1, rh * 0.008)); } else if (FEIN && i % 3 === 0) ctx.rect(rx + (u + 0.02) * rw, ry + (v + 0.14) * rh, rw * 0.11, Math.max(1, rh * 0.014)); }); ctx.fill();
-    ctx.fillStyle = '#c0342c'; ctx.beginPath(); for (const [u, v] of pos) { const px = rx + (u + 0.08) * rw, py = ry + (v + 0.03) * rh, r = Math.max(1.2, rw * 0.007); ctx.moveTo(px + r, py); ctx.arc(px, py, r, 0, 7); } ctx.fill(); }
-  if (FEIN) { glow(-2.6, 1.9, z1 - 0.1, 2.8, [[0, `rgba(${LV},.16)`], [1, `rgba(${LV},0)`]]); glow(1.8, 1.9, z1 - 0.1, 3.2, [[0, `rgba(${LV},.16)`], [1, `rgba(${LV},0)`]]); }
-  ausDing(8.99, aK, [Q.karten[0], Q.karten[1], 0.95, 2.75, zw - 0.03, zw], (v) => { const r = rectZ(Q.karten[0], Q.karten[1], 0.95, 2.75, zw - 0.01); if (r) { ctx.fillStyle = `rgba(20,16,38,${0.62 * v})`; ctx.fillRect(r[0], r[1], r[2], r[3]); } });
-  if (T) { fillZ(T.x0 + 0.2, T.x1 - 0.2, 2.5, 2.58, z1 - 0.06, '#1a1230'); roh(() => fillZ(T.x0 + 0.25, T.x1 - 0.25, 2.52, 2.56, z1 - 0.07, 'rgb(255,96,90)')); if (FEIN) glow((T.x0 + T.x1) / 2, 2.54, z1 - 0.1, 0.9, [[0, 'rgba(255,90,90,.4)'], [1, 'rgba(255,90,90,0)']]);
-    ausDing(8.985, aP, [T.x0 + 0.2, T.x1 - 0.2, 2.5, 2.58, z1 - 0.08, z1 - 0.05], (v) => { const r = rectZ(T.x0 + 0.25, T.x1 - 0.25, 2.52, 2.56, z1 - 0.07); if (r) { ctx.fillStyle = `rgba(60,24,30,${0.85 * v})`; ctx.fillRect(r[0], r[1], r[2], r[3]); } }); }
-  { const [sx0, sx1, sz0, sz1] = PR_SOCKEL, mx = (sx0 + sx1) / 2;
-    ctx.globalCompositeOperation = 'lighter';
-    poly([[mx - 0.14, y1 - 0.02, sz1 - 0.1], [mx + 0.14, y1 - 0.02, sz1 - 0.1], [mx + 0.6, 1.0, sz0 - 0.1], [mx - 0.6, 1.0, sz0 - 0.1]], lg([0, y1, sz1], [0, 1, sz0], [[0, 'rgba(236,226,255,0)'], [0.4, 'rgba(236,226,255,.08)'], [1, 'rgba(236,226,255,.2)']]));
-    ctx.globalCompositeOperation = 'source-over';
-    if (FEIN) wurf(sx0, sx1, sz0, sz1, 0.5, 0.16); else schatten(sx0 - 0.12, sx1 + 0.12, sz0 - 0.16, sz1);
-    box(sx0, sx1, 0, 1.0, sz0, sz1, '#d9d2f0', lg([0, 1, sz0], [0, 0, sz0], [[0, '#8f86b8'], [1, '#2e2a48']]), '#463f6c'); fillZ(sx0, sx1, 0.9, 0.94, sz0 - 0.005, `rgba(${LVH},.85)`);
-    if (FEIN) bodenlicht(mx, sz0 - 0.2, 0.8, '236,226,255', 0.1); strahler(mx, sz0 - 0.3, y1, 0.9); }
-  const [lx, lz] = Q.licht, lf = [[lx - 0.36, 1.98, lz], [lx + 0.36, 1.98, lz], [lx + 0.36, 2.4, lz + 0.12], [lx - 0.36, 2.4, lz + 0.12]];
-  fest(lz, [lx - 0.45, lx + 0.45, 0, 2.46, lz - 0.35, lz + 0.4], () => {
-    stativ(lx, lz + 0.1, 0.5, [[-0.34, 0.12], [0.34, 0.12], [0, -0.32]], 0.03); linien([[[lx, 0.45, lz + 0.1], [lx, 2.1, lz + 0.1]]], '#0a0a10', lwAt(lz, 0.035));
-    roh(() => poly(lf, 'rgb(255,244,226)')); ctx.strokeStyle = '#0a0a10'; ctx.lineWidth = lwAt(lz, 0.045); ctx.stroke();
-    if (!FEIN) return;
-    linien([[[lx - 0.12, 1.98, lz], [lx - 0.12, 2.4, lz + 0.12]], [[lx + 0.12, 1.98, lz], [lx + 0.12, 2.4, lz + 0.12]]], 'rgba(170,130,100,.25)', 1); linien([[[lx, 1.2, lz + 0.1], [lx, 1.27, lz + 0.1]]], '#3a3849', lwAt(lz, 0.06));
-    glow(lx, 2.15, lz - 0.1, 1.3, [[0, `rgba(${WARM},.16)`], [1, `rgba(${WARM},0)`]]);
-  });
-  ausDing(lz - 0.01, aP, [lx - 0.36, lx + 0.36, 1.98, 2.4, lz, lz + 0.12], (v) => poly(lf, `rgba(96,88,92,${0.82 * v})`));
-  const stapel = (x, z, n, c, d = 0.4) => { box(x, x + 0.3, 0.75, 0.75 + n * 0.025, z, z + d, c[(n - 1) % c.length], '#2a2442', '#2a2442'); roh(() => { c.forEach((f, i) => { const q = []; for (let m = i; m < n; m += c.length) q.push([[x, 0.75 + m * 0.025, z - 0.001], [x + 0.3, 0.75 + m * 0.025, z - 0.001], [x + 0.3, 0.772 + m * 0.025, z - 0.001], [x, 0.772 + m * 0.025, z - 0.001]]); if (q.length) flaechen(q, f); }); }); };
-  fest(6.62, [Q.tisch[0] - 0.3, Q.tisch[1] + 0.12, 0, 1.12, Q.tisch[2] - 0.1, Q.tisch[3] + 0.2], () => {
-    const [x0, x1, z0, z1b] = Q.tisch; tischN(x0, x1, z0, z1b, 0.75, '#6a5a9a');
-    stapel(-3.1, 6.05, 7, ['#cdc0ff', '#f0ece4', '#a78bfa']); stapel(-2.72, 6.1, 5, ['#ffe08a', '#e6e0f2', '#cdc0ff']);
-    laptop(-2.55, 0.75, 6.2, 0.36);
-    if (!FEIN) return;
-    flaechen([[-1.9, -1.45, 6.05, 6.4], [-1.38, -1.0, 6.1, 6.5]].map(([a, b, c, d]) => [[a, 0.752, c], [b, 0.752, c], [b, 0.752, d], [a, 0.752, d]]), '#f0ece4');
-    linien([[[-1.86, 0.753, 6.1], [-1.5, 0.753, 6.1]], [[-1.86, 0.753, 6.2], [-1.5, 0.753, 6.2]], [[-1.86, 0.753, 6.3], [-1.6, 0.753, 6.3]], [[-1.34, 0.753, 6.18], [-1.05, 0.753, 6.18]], [[-1.34, 0.753, 6.3], [-1.05, 0.753, 6.3]]], 'rgba(30,24,60,.4)', 1);
-    box(-1.0, -0.92, 0.75, 0.84, 6.05, 6.13, '#e9e4f3', '#bdb7cf', '#a8a2bc'); linien([[[-1.42, 0.756, 6.44], [-1.25, 0.756, 6.52]]], '#c0342c', lwAt(6.4, 0.014));
-  });
-  fest(7.3, [1.2, 1.8, 0, 1.95, 6.45, 7.25], () => {
-    if (FEIN) { fleck(1.5, 7.05, 0.26, 0.22, 0.2, 0.5); fleck(1.5, 6.5, 0.24, 0.1, 0.16); }
-    linien([[[1.5, 0, 6.5], [1.5, 1.9, 6.5]]], '#0a0a10', lwAt(6.5, 0.03)); fillZ(1.3, 1.7, 0, 0.04, 6.5, '#0a0a10'); linien([[[1.5, 1.9, 6.5], [1.5, 1.55, 7.05]]], '#0a0a10', lwAt(6.8, 0.025));
-    const q = P(1.5, 1.5, 7.05), k = S.f / Math.max(NEAR, 7.05 - cam.z); ctx.fillStyle = '#1b1a28'; ctx.beginPath(); ctx.ellipse(q[0], q[1], 0.05 * k, 0.07 * k, 0, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(205,192,255,.6)'; ctx.lineWidth = Math.max(1, 0.012 * k); ctx.stroke();
-    box(1.35, 1.65, 0, 0.5, 6.9, 7.2, '#8a7ac0', '#3c3270', '#2e2658'); box(1.4, 1.46, 0.5, 0.6, 7.0, 7.06, '#e9e4f3', '#bdb7cf', '#a8a2bc'); box(1.52, 1.58, 0.5, 0.58, 7.05, 7.11, '#e9e4f3', '#bdb7cf', '#a8a2bc');
-    if (FEIN) { fillZ(1.35, 1.65, 0.488, 0.5, 6.899, 'rgba(255,255,255,.3)'); linien([[[1.5, 1.9, 6.5], [1.5, 1.96, 6.42]], [[1.5, 0.9, 6.5], [1.5, 0.96, 6.5]]], '#3a3849', lwAt(6.5, 0.05)); }
-  });
-  fest(6.9, [1.0, 2.05, y1 - 0.5, y1, 6.85, 6.95], () => { strahler(1.1, 6.9, y1, 1); strahler(1.95, 6.9, y1, 1); });
-  fest(Q.kamera[1], [Q.kamera[0] - 0.55, Q.kamera[0] + 0.6, 0, Q.kamera[2] + 0.62, Q.kamera[1] - 0.3, Q.kamera[1] + 0.46], () => { if (FEIN) fleck(Q.kamera[0], Q.kamera[1] + 0.05, 0.4, 0.3, 0.14, 1.0); kameraSet(Q.kamera[0], Q.kamera[1], Q.kamera[2]); });
-  ding(Q.kamera[1] - 0.004, (tt) => { if (aP() < 0.6 || (tt && tt % 1500 >= 900)) return false; const B = flachAn(Q.kamera[0], Q.kamera[2], Q.kamera[1]); if (!B) return false; roh(() => B.R(0.235, 0.225, 0.035, 0.035, '#ff4a32')); return [B.X(0.23), B.Y(0.27), B.X(0.28), B.Y(0.22)]; });
-  fest(4.05, [-2.5, -0.5, 0.68, 0.94, 3.35, 4.1], () => {
-    box(-2.45, -0.55, 0.7, 0.76, 3.4, 4.05, '#6a5a9a', '#2a2250', '#342a62'); fillZ(-2.45, -0.55, 0.735, 0.76, 3.395, `rgba(${LVH},.4)`);
-    const c = ['#cdc0ff', '#f0ece4', '#a78bfa', '#ffe08a', '#e6e0f2']; box(-1.3, -0.95, 0.76, 0.9, 3.5, 3.92, c[4], '#2a2442', '#2a2442'); roh(() => c.forEach((f, q) => fillZ(-1.3, -0.95, 0.76 + q * 0.028, 0.786 + q * 0.028, 3.499, f)));
-  });
-  tuerDinge('pr', { zarge: '#08080f', blatt: ['#3d3856', '#2a2640'], griff: `rgba(${LVH},.9)` });
-}
-function tuerZu(F, y1) {
-  const z = 0.75, w = rectZ(-6, 6, 0, y1, z); if (!w) return;
-  ctx.fillStyle = sgr(0, w[1], 0, w[1] + w[3], [[0, '#0f0f17'], [1, '#191826']]); ctx.fillRect(w[0], w[1], w[2], w[3]);
-  ctx.fillStyle = 'rgba(0,0,0,.28)'; for (let i = 1; i < 40; i++) ctx.fillRect(w[0] + (w[2] * i) / 40, w[1], Math.max(1, w[2] * 0.0022), w[3]);
-  const tx0 = 0.05, tx1 = 1.95, th = 2.45, d = rectZ(tx0, tx1, 0, th, z - 0.02), r = Math.max(2, d[2] * 0.035);
-  {
-    const TW = tagWerte(), hz = TW.horizont;
-    poly([[-6, 0, 0], [6, 0, 0], [6, 0, z], [-6, 0, z]], '#2a221f'); { const dl = []; for (let x = -5.4; x < 6; x += 0.6) dl.push([[x, 0.002, 0], [x, 0.002, z]]); linien(dl, 'rgba(0,0,0,.3)', 1); }
-    fillZ(-6, 6, 0, 1.1, z - 0.004, 'rgba(120,84,58,.16)'); fillZ(-6, 6, 1.1, 1.14, z - 0.006, '#0c0b10'); fillZ(-6, 6, 0, 0.11, z - 0.008, '#0b0a0e');
-    const f = rectZ(4.6, 5.85, 0.55, 3.0, z - 0.01);
-    if (f) roh(() => { ctx.fillStyle = '#08080d'; ctx.fillRect(f[0] - r * 0.6, f[1] - r * 0.6, f[2] + r * 1.2, f[3] + r * 1.2); ctx.fillStyle = sgr(0, f[1], 0, f[1] + f[3], [[0, '#1a2250'], [0.6, '#4a3c86'], [1, `rgb(${hz})`]]); ctx.fillRect(f[0], f[1], f[2], f[3]);
-      ctx.fillStyle = '#08080d'; ctx.fillRect(f[0] + f[2] / 2 - r * 0.2, f[1], r * 0.4, f[3]); ctx.fillRect(f[0], f[1] + f[3] * 0.36, f[2], r * 0.4); ctx.fillStyle = 'rgba(255,255,255,.1)'; ctx.fillRect(f[0], f[1], f[2] * 0.12, f[3]); });
-    ctx.globalCompositeOperation = 'lighter'; poly([[4.6, 0.004, z - 0.02], [5.85, 0.004, z - 0.02], [4.9, 0.004, 0.02], [3.2, 0.004, 0.02]], 'rgba(150,140,255,.2)'); ctx.globalCompositeOperation = 'source-over';
-    glow(5.2, 1.8, z - 0.1, 2.6, [[0, 'rgba(140,130,255,.14)'], [1, 'rgba(140,130,255,0)']]);
-    { const gx = 4.12, zg = z - 0.3, lw = lwAt(zg, 0.045); fillZ(gx - 0.24, gx + 0.24, 0, 0.04, zg, '#08080d'); linien([[[gx, 0, zg], [gx, 1.85, zg]], [[gx - 0.2, 1.72, zg], [gx + 0.2, 1.72, zg]], [[gx - 0.2, 1.72, zg], [gx - 0.26, 1.8, zg]], [[gx + 0.2, 1.72, zg], [gx + 0.26, 1.8, zg]]], '#08080d', lw);
-      poly([[gx + 0.06, 1.72, zg - 0.01], [gx + 0.34, 1.6, zg - 0.01], [gx + 0.38, 0.72, zg - 0.01], [gx + 0.02, 0.7, zg - 0.01], [gx - 0.02, 1.5, zg - 0.01]], '#3a3460'); poly([[gx + 0.2, 1.6, zg - 0.012], [gx + 0.34, 1.6, zg - 0.012], [gx + 0.38, 0.72, zg - 0.012], [gx + 0.22, 0.71, zg - 0.012]], '#2c2750');
-      const sx = -0.72, zs = z - 0.28; fillZ(sx - 0.24, sx + 0.24, 0.44, 0.5, zs, '#4a3628'); fillZ(sx - 0.24, sx + 0.24, 0.62, 1.0, zs + 0.2, '#3a2a20'); linien([[[sx - 0.21, 0, zs], [sx - 0.21, 0.44, zs]], [[sx + 0.21, 0, zs], [sx + 0.21, 0.44, zs]], [[sx - 0.21, 0.5, zs + 0.2], [sx - 0.21, 1.0, zs + 0.2]], [[sx + 0.21, 0.5, zs + 0.2], [sx + 0.21, 1.0, zs + 0.2]]], '#08080d', lwAt(zs, 0.035)); }
-  }
-  ctx.fillStyle = '#08080d'; ctx.fillRect(d[0] - r, d[1] - r, d[2] + 2 * r, d[3] + r);
-  ctx.fillStyle = sgr(0, d[1], 0, d[1] + d[3], [[0, '#2a2838'], [1, '#1b1a26']]); ctx.fillRect(d[0], d[1], d[2], d[3]);
-  ctx.fillStyle = '#08080d'; ctx.fillRect(d[0] + d[2] / 2 - Math.max(1, d[2] * 0.006), d[1], Math.max(2, d[2] * 0.012), d[3]);
-  ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = Math.max(1, d[2] * 0.008); for (const s of [0, 1]) ctx.strokeRect(d[0] + d[2] * (0.06 + s * 0.5), d[1] + d[3] * 0.06, d[2] * 0.38, d[3] * 0.86);
-  ctx.fillStyle = `rgba(${LAVH},.8)`; for (const s of [-1, 1]) ctx.fillRect(d[0] + d[2] / 2 + s * d[2] * 0.07 - d[2] * 0.011, d[1] + d[3] * 0.42, d[2] * 0.022, d[3] * 0.17);
-  ctx.fillStyle = `rgba(${WARM},.4)`; ctx.fillRect(d[0], d[1] + d[3] - Math.max(1, d[3] * 0.008), d[2], Math.max(1, d[3] * 0.008));
-  { const rr = d[2] * 0.085;
-    for (const s of [0.25, 0.75]) { const cx = d[0] + d[2] * s, cy = d[1] + d[3] * 0.3; ctx.fillStyle = '#08080d'; ctx.beginPath(); ctx.arc(cx, cy, rr * 1.18, 0, 7); ctx.fill(); ctx.fillStyle = '#12101c'; ctx.beginPath(); ctx.arc(cx, cy, rr, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(205,192,255,.14)'; ctx.beginPath(); ctx.arc(cx - rr * 0.3, cy - rr * 0.3, rr * 0.42, 0, 7); ctx.fill();
-      ctx.fillStyle = '#3d3b4e'; ctx.fillRect(d[0] + d[2] * (s - 0.2), d[1] + d[3] * 0.9, d[2] * 0.4, d[3] * 0.07); }
-    ctx.fillStyle = '#08080d'; ctx.fillRect(d[0] + d[2] * 0.56, d[1] + d[3] * 0.015, d[2] * 0.3, d[3] * 0.03);
-    const a = rectZ(tx0 - 0.62, tx0 - 0.22, th + 0.3, th + 0.62, z - 0.03);
-    if (a) { ctx.fillStyle = '#08080d'; ctx.beginPath(); ctx.roundRect(a[0], a[1], a[2], a[3], a[3] * 0.2); ctx.fill(); ctx.fillStyle = '#4a1620'; ctx.beginPath(); ctx.arc(a[0] + a[2] / 2, a[1] + a[3] / 2, a[3] * 0.3, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.beginPath(); ctx.arc(a[0] + a[2] * 0.44, a[1] + a[3] * 0.42, a[3] * 0.1, 0, 7); ctx.fill(); } }
-  const s = rectZ(tx0 + 0.1, tx1 - 0.1, th + 0.2, th + 0.84, z - 0.06);
-  glow((tx0 + tx1) / 2, th + 0.56, z - 0.1, 3.4, [[0, 'rgba(255,236,214,.3)'], [0.4, `rgba(${LAV},.14)`], [1, `rgba(${LAV},0)`]]);
-  ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = sgr(0, d[1], 0, d[1] + d[3] * 0.7, [[0, 'rgba(255,236,214,.2)'], [1, 'rgba(255,236,214,0)']]); ctx.fillRect(d[0], d[1], d[2], d[3] * 0.7); ctx.globalCompositeOperation = 'source-over';
-  if (s) {
-    const r2 = Math.max(2, s[3] * 0.1);
-    ctx.fillStyle = '#08080d'; ctx.beginPath(); ctx.roundRect(s[0] - r2 * 0.6, s[1] - r2 * 0.6, s[2] + r2 * 1.2, s[3] + r2 * 1.2, r2 * 1.4); ctx.fill();
-    ctx.fillStyle = sgr(0, s[1], 0, s[1] + s[3], [[0, '#fffaf0'], [1, '#f1e4ff']]); ctx.beginPath(); ctx.roundRect(s[0], s[1], s[2], s[3], r2); ctx.fill();
-    if (s[3] > 8) { ctx.fillStyle = '#1b1530'; ctx.font = FONT(700, s[3] * 0.5); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('ERÖFFNET BALD', s[0] + s[2] / 2, s[1] + s[3] * 0.54, s[2] * 0.88); ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic'; }
-  }
-  ctx.globalCompositeOperation = 'lighter'; poly([[tx0 - 0.4, 0.004, z - 0.02], [tx1 + 0.4, 0.004, z - 0.02], [tx1 + 0.9, 0.004, 0], [tx0 - 0.9, 0.004, 0]], `rgba(${LAV},.07)`); ctx.globalCompositeOperation = 'source-over';
-}
 function sonnenflecken(F, x0, x1, y1, z1, solid) {
   const W = tagWerte(), e = W.sonne; if (e <= 0.02 || W.innen < 0.1) return;
   const off = F.glas ? [[x0, STUDIO.wand, 0.34, 2.98]] : solid ? [] : [[x0, -3.6, 0.1, y1 - 0.1], [3.6, x1, 0.1, y1 - 0.1]]; if (!off.length) return;
@@ -2773,10 +2861,9 @@ function sonnenflecken(F, x0, x1, y1, z1, solid) {
 }
 const SCHATTENRISS = {
   strasse: [['r', 1.7, 4.7, 0, 1.12], ['m', 2.65, 0], ['m', 3.85, 0], ['r', -0.12, 0.52, 0, 1.05], ['k', 0.2, 1.4, 0.32], ['k', 5.25, 1.25, 0.5], ['k', 0.95, 1.2, 0.45], ['r', -2.75, -0.95, 1.42, 3.18], ['r', 0.38, 0.98, 0, 0.42]],
-  studios: [['r', -3.35, -2.35, 1.55, 2.5], ['r', -2.89, -2.81, 0, 1.55], ['m', -1.85, 0], ['r', -0.98, -0.58, 1.22, 1.5], ['r', -0.8, -0.76, 0, 1.22], ['m', -0.38, 0], ['r', 0.1, 1.5, 0.7, 0.78], ['r', 0.45, 1.05, 0.92, 1.42], ['m', 0.75, 1], ['k', 1.02, 1.5, 0.24], ['m', 1.6, 0]],
-  revenue: [['r', -3.5, -1.35, 0.7, 0.78], ['m', -2.85, 1], ['m', -1.85, 1], ['r', 0.8, 2.6, 0.7, 0.78], ['m', 1.2, 1], ['m', 2.1, 1], ['m', 3.1, 0], ['r', 0.9, 2.7, 1.5, 2.5], ['k', 0.45, 1.25, 0.2], ['r', 0.3, 0.6, 0, 1.0]],
-  innovation: [['m', -3.0, 0], ['m', -2.0, 0], ['r', -2.75, -2.25, 0.98, 1.06], ['r', -2.52, -2.48, 0, 1.0], ['r', -0.45, 1.5, 0.86, 0.94], ['m', -0.1, 0], ['m', 0.9, 0], ['r', 1.85, 3.3, 0, 0.9], ['m', 2.35, 1], ['m', 3.3, 0], ['k', 1.6, 1.22, 0.2]],
-  pr: [['r', -3.5, -1.75, 1.0, 2.4], ['m', -2.65, 0], ['r', 0.2, 1.1, 0.1, 0.95], ['m', 0.65, 1], ['r', 1.95, 2.85, 0.1, 0.95], ['m', 2.4, 1], ['r', 2.86, 3.24, 1.0, 1.28], ['r', 3.03, 3.07, 0, 1.0], ['k', -0.24, 1.2, 0.2], ['r', -3.2, -0.8, 0.7, 0.78]],
+  studios: [['r', -3.35, -2.35, 1.55, 2.5], ['r', -2.89, -2.81, 0, 1.55], ['m', -1.85, 0], ['r', -0.98, -0.58, 1.22, 1.5], ['r', -0.8, -0.76, 0, 1.22], ['m', -0.38, 0], ['r', 0.1, 1.5, 0.7, 0.78], ['r', 0.45, 1.05, 0.92, 1.42], ['m', 0.75, 1], ['k', 2.9, 1.5, 0.24], ['m', 2.25, 0], ['m', 1.0, 1], ['m', 2.3, 1], ['r', 1.4, 1.9, 0.6, 0.66]],
+  revenue: [['r', -3.5, -1.35, 0.7, 0.78], ['m', -2.85, 1], ['m', -1.85, 1], ['r', 0.8, 2.6, 0.7, 0.78], ['m', 1.2, 1], ['m', -0.6, 1], ['m', 0.8, 1], ['r', -0.25, 0.45, 0.68, 0.74], ['m', 3.1, 0], ['r', 0.9, 2.7, 1.5, 2.5], ['k', 0.45, 1.25, 0.2], ['r', 0.3, 0.6, 0, 1.0]],
+  innovation: [['m', -3.0, 0], ['m', -2.0, 0], ['r', -2.75, -2.25, 0.98, 1.06], ['r', -2.52, -2.48, 0, 1.0], ['r', -0.45, 1.5, 0.86, 0.94], ['m', -0.35, 0], ['m', 0.5, 0], ['k', -2.78, 2.46, 0.2], ['k', -0.95, 1.8, 0.18], ['k', 0.57, 2.6, 0.2], ['r', 1.85, 3.3, 0, 0.9], ['m', 2.35, 1], ['m', 3.3, 0], ['k', 1.6, 1.22, 0.2]],
 };
 function room(F, t, getrennt = false) {
   oy = F.base; DINGE = [];
@@ -2802,7 +2889,6 @@ function room(F, t, getrennt = false) {
       ctx.globalAlpha = 1; }
     ctx.restore(); oy = 0; return;
   }
-  if (F.zu) { tuerZu(F, y1); tonAus(); ctx.restore(); oy = 0; return; }
   if (!solid) { fillZ(x0, -MX, 0, y1, z1, 'rgba(18,14,40,.22)'); fillZ(MX, x1, 0, y1, z1, 'rgba(18,14,40,.22)'); }
   poly([[x0, 0, 0], [x0, 0, z1], [x0, y1, z1], [x0, y1, 0]], 'rgba(18,14,40,.18)');
   poly([[x0, y1, 0], [x1, y1, 0], [x1, y1, z1], [x0, y1, z1]], sgr(0, farC, 0, nearC, F.glas ? [[0, '#231a1b'], [0.4, '#130e0f'], [1, '#080606']] : SC.decke || [[0, '#282734'], [0.4, '#15151d'], [1, '#09090d']]));
@@ -2867,7 +2953,6 @@ function room(F, t, getrennt = false) {
   tonAn('ding');
   if (key === 'strasse') { empfang(F, t, y1, z1);
   } else if (key === 'studios') { studio(F, t, y1, z1);
-  } else if (key === 'pr') { pr(F, t, y1, z1);
   } else if (key === 'revenue') { revenue(F, t, y1, z1);
   } else { innovation(F, t, y1, z1);
   }
@@ -3345,6 +3430,7 @@ function terrace(t, teil = 0) {
     schicht('reiheB' + r, kamKey, rect, () => { for (const sz of sitze) { box(sz.x - 0.24, sz.x + 0.24, 0.5, 0.88, z - 0.27, z - 0.22, '#4a4860', '#22212c', '#262532'); fillZ(sz.x - 0.24, sz.x + 0.24, 0.855, 0.88, z - 0.271, `rgba(${WARM},.22)`); } });
   }));
   dazu(1.9, () => tripod(1.2, 1.9, 1.6));
+  dazu(8.4, () => { const tt = reduce ? 0 : t, p = AGENT.pose('schwebt', tt, { nr: 6, schau: [0.55, 0.05] }), q = P(DACHD.agent[0], DACHD.agent[1], DACHD.agent[2]), k = (S.f / Math.max(NEAR, DACHD.agent[2] - cam.z)) * 1.3; roh(() => AGENT.setzen(ctx, 'wesenD0', q[0], q[1], k, { ...p, ton: 1, zeichen: null, licht: 1, a: 1 })); });
   const amPlatz = [];
   if (stD) for (const l of stD.L) {
     const leer = smooth((l.u * l.dauer - 250) / 500);
@@ -3360,7 +3446,7 @@ function terrace(t, teil = 0) {
   if (stD && gk > 0) { const a = stD.nach.abend, b = stD.nach.abendpartner; if (a) { merke(a, a.x, a.z, a.hoch || 2.2, 1.3); merke(a, 0, 4.2, 1.5, 2.6, true); merke(a, -1.45, 8.0, 2.35 + STAGE.y, 0.6, true); } if (b) { oy = STAGE.y; merke(b, b.x, b.z, (b.hoch || 2.7) - STAGE.y, 0.7); oy = 0; } }
 }
 let AUSSEN_FEIN = false;
-const DACHD = { wand: [-2.3, 2.3, 4.05, 10.45], boxen: [-4.2, 4.2], kuebel: [[-5.7, 11.9, 1.1], [5.7, 11.9, 1.1], [-5.35, 6.0, 0.9]], bar: [-4.45, -2.7, 12.2, 12.8], steh: [[4.45, 12.4], [-5.3, 3.7]] };
+const DACHD = { agent: [-3.0, 2.6, 8.4], wand: [-2.3, 2.3, 4.05, 10.45], boxen: [-4.2, 4.2], kuebel: [[-5.7, 11.9, 1.1], [5.7, 11.9, 1.1], [-5.35, 6.0, 0.9]], bar: [-4.45, -2.7, 12.2, 12.8], steh: [[4.45, 12.4], [-5.3, 3.7]] };
 function dachFest(schritt) {
   const dark = '#07070c', h = Math.min(1, tagWerte().aussen), F = AUSSEN_FEIN, kette = smooth((TZ - 0.82) / 0.1);
   const stehtisch = ([x, z]) => {
@@ -3538,7 +3624,7 @@ function ruheBau() {
 }
 function drawScene(v, t) {
   const p = v.pz;
-  kamera(v); if (NAH) S.f *= 1 + NAH; raumBlick(); HOT.length = 0; oy = 0; spots = span(p, SPOTS); marks = span(p, [THREAD[0] + 0.018, THREAD[1]]) * (1 - span(p, FADEN_OUT)); beacon = span(p, THREAD) * (1 - 0.55 * span(p, [FADEN_OUT[0], SPOTS[1]]));
+  kamera(v); if (NAH) S.f *= 1 + NAH; raumBlick(); HOT.length = 0; KERN_HOT = null; WESEN_HOT.length = 0; WESEN_SCHILD.studios.length = WESEN_SCHILD.revenue.length = 0; WESEN_HOT.blick = [Math.max(-1, Math.min(1, UM.x.v)), Math.max(-1, Math.min(1, -UM.y.v))]; oy = 0; spots = span(p, SPOTS); marks = span(p, [THREAD[0] + 0.018, THREAD[1]]) * (1 - span(p, FADEN_OUT)); beacon = span(p, THREAD) * (1 - 0.55 * span(p, [FADEN_OUT[0], SPOTS[1]]));
   TZ = TZ_FEST != null ? TZ_FEST : mischZ(v.tz ?? 1, 1, DAEMM); DAEMM_WARTET = false;
   { const o0 = S.narrow ? 0.6 : 0.3, o = Math.round((o0 + (1 - o0) * tagWerte().nacht) * 50) / 50; if (o !== SHADE_O && SHADE) { SHADE_O = o; SHADE.style.opacity = String(o); } }
   ctx = tonHaken(ctxBild); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; TON.kl = null;
@@ -3680,7 +3766,7 @@ function tagSchritt(now) {
   return feuer || DAEMM !== d0;
 }
 function snap(c) { if (!STILL) return; c.style.visibility = 'hidden'; c.parentElement.style.background = `url(${c.toDataURL('image/jpeg', 0.9)}) center / cover no-repeat`; }
-const SZ = [{"id":"eingang","art":"eingang","p":0.03,"tz":0.05},{"id":"problem","art":"problem","p":0.25,"kam":{"x":-3,"y":-142.2,"z":-36,"cy":0.62},"ue":"blende","tz":0.1},{"id":"eg","art":"empfang","alt":["fahrt","tresen"],"p":0.3231,"zone":1,"cyn":0.37,"ue":"blende","tz":0.18},{"id":"e1","art":"raum","raum":"studios","p":0.40013,"cyn":0.27,"tz":0.3},{"id":"e2","art":"raum","raum":"revenue","p":0.47713,"cyn":0.27,"tz":0.4},{"id":"e3","art":"raum","raum":"innovation","alt":["e3a","e3b"],"p":0.55413,"cyn":0.27,"tz":0.52},{"id":"e4","art":"raum","raum":"pr","p":0.63113,"cyn":0.27,"tz":0.64},{"id":"e5","art":"tuer","alt":["e5a","e5b"],"p":0.6843,"fz":1.3,"dx":1.2,"fzn":1.68,"dxn":2.2,"cyn":0.3,"dyn":0.8,"pab":0.732,"tz":0.74},{"id":"dach","art":"raum","raum":"buehne","p":0.7874,"dz":4.4,"cyd":0.26,"fzd":1.8,"tz":0.8},{"id":"finale","art":"finale","alt":["pakete"],"p":0.93,"ue":"blende","tz":1}];
+const SZ = [{"id":"eingang","art":"eingang","alt":["problem"],"p":0.03,"tz":0.05,"beg":{"x":0.58,"y":0.57,"gr":0.2},"begn":{"x":0.9,"y":0.945,"gr":0.085},"sagt":"Komm mit, ich zeige dir den Weg.","via":[{"p":0.25,"kam":{"x":-3,"y":-142.2,"z":-36,"cy":0.62},"ue":"blende","tz":0.1},{"p":0.34434,"zone":1,"cyn":0.37,"ue":"blende","tz":0.18}]},{"id":"e1","art":"raum","raum":"studios","alt":["e4"],"p":0.45214,"cyn":0.27,"tz":0.22,"beg":{"x":0.47,"y":0.25,"gr":0.11,"schau":[0.8,0.6]},"begn":{"x":0.88,"y":0.515,"gr":0.08,"schau":[-0.7,-0.4]},"sagt":"Schritt eins: Man muss dich sehen. Der orange Kollege hilft bei den Inhalten."},{"id":"e2","art":"raum","raum":"revenue","alt":[],"p":0.55994,"cyn":0.27,"tz":0.36,"beg":{"x":0.47,"y":0.25,"gr":0.11,"schau":[0.8,0.6]},"begn":{"x":0.88,"y":0.515,"gr":0.08,"schau":[-0.7,-0.4]},"sagt":"Schritt zwei: dranbleiben, bis es ein Kunde wird. Der blaue Kollege erinnert daran."},{"id":"e3","art":"raum","raum":"innovation","alt":["eg","fahrt","tresen","e3a","e3b"],"p":0.66774,"cyn":0.27,"tz":0.55,"beg":{"x":0.47,"y":0.25,"gr":0.11,"schau":[0.8,0.5]},"begn":{"x":0.88,"y":0.515,"gr":0.08,"schau":[-0.7,-0.4]},"sagt":"Schritt drei: Agenten übernehmen, was sich wiederholt. Du behältst die Ruhe."},{"id":"dach","art":"raum","raum":"buehne","alt":["e5","e5a","e5b","finale","pakete"],"p":0.77876,"dz":4.4,"cyd":0.26,"fzd":1.8,"tz":0.8,"beg":{"x":0.47,"y":0.22,"gr":0.11,"schau":[0.6,-1]},"begn":{"x":0.88,"y":0.485,"gr":0.08,"schau":[-0.7,-0.4]},"sagt":"Und oben triffst du Leute, die denselben Weg gehen."}];
 const N = SZ.length; const DACH_SZ = SZ.findIndex((x) => x.id === 'dach');
 function tzVonP(p) { let i = 0; while (i < N - 2 && p > SZ[i + 1].p) i++; return lerp(SZ[i].tz ?? 1, SZ[i + 1].tz ?? 1, clamp01((p - SZ[i].p) / (SZ[i + 1].p - SZ[i].p))); }
 const kopf = $('.kopf');
@@ -3756,7 +3842,7 @@ function zaehlenAn() {
 const mpVon = (c) => (c && c.width ? (c.width * c.height) / 1e6 : 0);
 function flaechenMP() {
   const t = { bild: mpVon(cv), ruhend: mpVon(RUHEBILD.c) + mpVon(RUHE2.c), nacht: mpVon(DST.c), himmel: SKY.reduce((n, c) => n + mpVon(c), 0) + mpVon(STERNE), bildschirme: Object.values(TEX).reduce((n, c) => n + (c && c.getContext ? mpVon(c) : 0), 0),
-    menschen: bildMP, stempel: FIG.stempel.mp(), schichten: [...SCHICHTEN.values()].reduce((n, x) => n + mpVon(x.c), 0) };
+    menschen: bildMP + AGENT.megapixel(), stempel: FIG.stempel.mp(), schichten: [...SCHICHTEN.values()].reduce((n, x) => n + mpVon(x.c), 0) };
   let g = 0; for (const k in t) { g += t[k]; t[k] = +t[k].toFixed(1); } t.gesamt = +g.toFixed(1); return t;
 }
 function messBericht() {
@@ -3766,7 +3852,9 @@ function messBericht() {
     'nebenher auf kleine Flächen (Befehle)': sp('neben'), 'nebenher während Bewegung (Summe)': b.filter((f) => f.bew).reduce((n, f) => n + f.neben, 0), 'Abstände des Browsers über 25 ms': ab.filter((v) => v > 25).map((v) => Math.round(v)).join(', ') || 'keine', 'längster Abstand ms': Math.round(Math.max(0, ...ab)), 'Abstand Mitte ms': med(ab),
     Stufe: STUFE, Gerätepixel: devicePixelRatio, Zeichenfläche: `${S.w}×${S.h}`, 'vorgezeichnet MP': +bildMP.toFixed(1), 'Vorzeichnen offen': VOR.length };
 }
-window.__haus = { mess: MESS, dbg: () => ({ steht: KAM_STEHT, sig: KAM_SIG, seitScroll: Math.round(lastT - SCROLL_T), bleibt: bleibt(), y: scrollY, hov: Object.values(RAUM).flatMap((st) => st.L.filter((l) => l.hovZiel > 0 || l.hov > 0.02).map((l) => l.id)), bewegt: Object.values(RAUM).filter((st) => raumBewegt(st)).map((st) => st.key) }), geh: (key, id, drin) => { const st = RAUM[key]; paketSetzen(st, st.nach[id], !!drin); return st.nach[id].dauer; }, spur: (key, id, n = 0) => { if (!key) { const d = MESS.spur ? MESS.spur.d : []; MESS.spur = null; return d; } MESS.spur = { f: RAUM[key].nach[id].leute[n], d: [], q: null }; return MESS.spur.f.m.id; }, spurHolen: () => (MESS.spur ? MESS.spur.d.splice(0) : []),
+window.__haus = { mess: MESS,
+  suche: (key, art, bis = 90000) => { const st = RAUM[key], alle = st.L.flatMap((l) => l.leute).filter((x) => !x.stempel); if (!alle.length) return []; taktVon(alle[0]); const r = []; for (let k = 0; k * TAKT_H < bis; k++) for (const f of alle) { const G = f.G; if (taktWer(G, k) === G.i && taktArt(G, k) === art) r.push([k * TAKT_H - G.grp * 731, f.m.id]); } return r; },
+  dbg: () => ({ steht: KAM_STEHT, sig: KAM_SIG, seitScroll: Math.round(lastT - SCROLL_T), bleibt: bleibt(), y: scrollY, hov: Object.values(RAUM).flatMap((st) => st.L.filter((l) => l.hovZiel > 0 || l.hov > 0.02).map((l) => l.id)), bewegt: Object.values(RAUM).filter((st) => raumBewegt(st)).map((st) => st.key) }), geh: (key, id, drin) => { const st = RAUM[key]; paketSetzen(st, st.nach[id], !!drin); return st.nach[id].dauer; }, spur: (key, id, n = 0) => { if (!key) { const d = MESS.spur ? MESS.spur.d : []; MESS.spur = null; return d; } MESS.spur = { f: RAUM[key].nach[id].leute[n], d: [], q: null }; return MESS.spur.f.m.id; }, spurHolen: () => (MESS.spur ? MESS.spur.d.splice(0) : []),
   film: (n, b, h, fest = false, dx = 0) => { if (!n) { const F = MESS.film; MESS.film = null; return F ? F.c.toDataURL('image/png') : ''; } const sp = Math.min(n, 15), c = document.createElement('canvas'); c.width = sp * b; c.height = Math.ceil(n / sp) * h; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height); MESS.film = { c, g, n, b, h, sp, i: 0, fest, dx, q: null }; return 'läuft'; }, filmStand: () => (MESS.film ? MESS.film.i : -1), tag: () => ({ tz: +TZ.toFixed(3), daemmerung: +DAEMM.toFixed(3), raketen: FEUER.raketen.length, figuren: FEUER.figuren.length, wartet: DAEMM_WARTET, flaeche: RUHEBILD.tz, naechste: RUHE2.schritt }), rakete: () => { feuerStart(); sceneDirty = true; }, zaehlen: (an) => { if (an === true) { zaehlenAn(); MESS.z.bilder.length = 0; MESS.z.abst.length = 0; return 'zählt'; } return MESS.z ? MESS.z.bilder.splice(0) : []; }, messen: messBericht, stufe: (n) => { if (n === 1) herunterschalten('von Hand'); return STUFE; }, takt: () => ({ ms: +TAKT_MS.toFixed(1), schutzAb: Math.round(SCHUTZ_AB), lange: langeBilder, grund: MESS.stufeGrund || '' }), bilder: () => ({ flaechen: flaechenMP(), mpMax: MESS.mpMax, mp: +bildMP.toFixed(1), atlanten: ATLANTEN.size, offen: VOR.length, fertig: !!MESS.warmFertig, vorgezeichnet: MESS.vorgezeichnet || 0, ruhebilder: MESS.ruhebilder || 0, liste: [...ATLANTEN].map((a) => `${a.st ? a.st.key : ''} ${a.cw}×${a.ch} k${a.k} Zellen ${a.n} Seiten ${a.seiten.length} MP ${a.mp.toFixed(1)}`) }), ort: ortVon, weg: () => WEG, raeume: () => RAUM, neu: () => { sceneDirty = true; }, kameraBei: (lage) => { const v = ansicht(lage); kamera(v); const r = { p: +v.p.toFixed(4), x: +cam.x.toFixed(2), y: +cam.y.toFixed(2), z: +cam.z.toFixed(2), f: Math.round(S.f * FZ) }; sceneDirty = true; return r; }, lang: () => { const r = MESS.lang.slice(); MESS.lang.length = 0; return r; }, zeiten: () => { const t = performance.now(), r = { bilder: MESS.n, jeSekunde: +((MESS.n * 1000) / (t - MESS.t0)).toFixed(1), msMittel: +(MESS.ms / Math.max(1, MESS.n)).toFixed(2), msMax: +MESS.max.toFixed(1) }; MESS.n = 0; MESS.ms = 0; MESS.max = 0; MESS.t0 = t; return r; } };
 let lenis = null;
 if (window.Lenis && matchMedia('(pointer: fine)').matches && !reduce && !STATISCH) {
@@ -3827,7 +3915,8 @@ const sceneDirty0 = () => { sceneDirty = true; };
 const keyVon = (z) => { const i = Math.floor((z.p - TOUR_START) / FLOOR_LEN), key = i >= 0 && i < HALTS ? FLOORS[i].key : null; return key && MARKE[key] ? key : null; };
 function ansicht(s) {
   if (STILL) return { p: STILL.p, pz: STILL.p, blende: null, tz: tzVonP(STILL.p) };
-  const k = Math.min(N - 2, Math.max(0, Math.floor(s))), t = clamp01(s - k), A = SZ[k], B = SZ[k + 1];
+  const k = Math.min(N - 2, Math.max(0, Math.floor(s))); let t = clamp01(s - k), A = SZ[k], B = SZ[k + 1];
+  if (A.via && A.via.length) { const w = [A, ...A.via, B], u = t * (w.length - 1), j = Math.min(w.length - 2, Math.floor(u)); A = w[j]; B = w[j + 1]; t = u - j; }
   const pa = t > 0 ? A.pab ?? A.p : A.p;
   const v = { p: lerp(pa, B.p, t), pz: lerp(t > 0 && A.pab != null ? A.pab : A.pz ?? A.p, B.pz ?? B.p, t), blende: null, tz: lerp(A.tz ?? 1, B.tz ?? 1, t) };
   if (B.ue === 'blende') v.blende = { pa: A.kam || A.p, pb: B.kam || B.p, t: easeInOutSine(t) };
@@ -3853,7 +3942,7 @@ function zeigeSzene(a) {
     if (STATISCH) return;
     el.inert = i !== a; if (i === a) el.removeAttribute('aria-hidden'); else el.setAttribute('aria-hidden', 'true');
   });
-  etagenNav.classList.toggle('an', ['empfang', 'raum', 'tuer'].includes(SZ[a].art));
+  etagenNav.classList.toggle('an', ['eingang', 'empfang', 'raum', 'tuer'].includes(SZ[a].art));
   etagenLinks.forEach((l) => { const jetzt = l.dataset.szenen === SZ[a].id; l.classList.toggle('jetzt', jetzt); if (jetzt) l.setAttribute('aria-current', 'step'); else l.removeAttribute('aria-current'); });
   for (const key in RAUM) RAUM[key].grenze = null;
 }
@@ -3996,35 +4085,26 @@ painters.push((now) => {
   else { const t0 = performance.now(), bau = ruheBau() || daemmBau(); if ((bau || warmSchritt() || leerSchritt()) && MESS.z) { MESS.z.akt.pfad = bau ? 'bau' : 'warm'; if (MESS.flush) grafikAbwarten(); MESS.z.akt.ms = +(performance.now() - t0).toFixed(2); } }
   if (MESS.film) filmBild();
 });
-const RH = { e: 'einmalig', m: 'im Monat', a: 'je Abend' };
-const geld = (n) => `${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.')} €`;
 const wahlVon = (st) => st.L.filter((l) => l.drin).map((l) => [l, l.V[l.v]]);
-function summenText(wahl) {
-  const s = { e: 0, m: 0, a: 0 }; for (const [, v] of wahl) if (v.r !== 'f') s[v.r] += v.p;
-  const teile = ['e', 'm', 'a'].filter((r) => s[r] > 0).map((r) => `${RH[r]} ab ${geld(s[r])}`.replace(/ /g, '\u00a0'));
-  return teile.length ? teile.join('\u00a0· ') : wahl.length ? 'kostenlos' : 'noch nichts gewählt';
-}
-const laufzeitText = (wahl) => wahl.filter(([, v]) => v.lz).map(([l, v]) => `${l.name}: ${v.lz}`).join(' · ');
-const wasText = (wahl) => (wahl.length ? wahl.map(([l, v]) => `${l.name}${v.n ? ` ${v.n}` : ''}`).join(' · ') : 'nichts gewählt');
+const wasText = (wahl, kurz) => (wahl.length ? wahl.map(([l, v]) => `${l.name}${!kurz && v.n ? `: ${v.n}` : ''}`).join(' · ') : 'noch nichts gewählt');
 const RAUM_NACH_ID = {};
 for (const key in RAUM) {
   const st = RAUM[key], el = $('#szene-' + st.def.szene); RAUM_NACH_ID[st.def.id] = st; st.el = el; st.nr = SZ.findIndex((s) => s.id === st.def.szene);
-  st.rt = $('.rt', el); st.rp = $('.rp', el); st.blatt = $('.rblatt', el); st.alle = $('.raum-alle', el); st.summe = $('[data-summe]', st.rp); st.laufzeit = $('[data-laufzeit]', st.rp); st.offen = null;
+  st.rt = $('.rt', el); st.rp = null; st.blatt = $('.rblatt', el); st.alle = null; st.summe = null; st.offen = null;
   for (const l of st.L) {
     const z = $(`.rl-z[data-l="${l.id}"]`, el), k = $(`.rk[data-l="${l.id}"]`, el), sch = $(`.schild[data-l="${l.id}"]`, el);
-    l.dom = { z, an: $('.rl-an', z), vr: $('[data-var]', z), ab: $('[data-ab]', z), stand: $('[data-stand]', z), k, wahl: $$('.rk-wahl button', k), bl: $$('.rk-v', k), schalter: $('.rk-schalter', k), schalterText: $('[data-schalter]', k), sch, schAb: $('[data-ab]', sch) };
+    l.dom = { z, an: $('.rl-an', z), vr: $('[data-var]', z), stand: $('[data-stand]', z), k, wahl: $$('.rk-wahl button', k), bl: $$('.rk-v', k), schalter: $('.rk-schalter', k), schalterText: $('[data-schalter]', k), sch, wesen: $$(`.schild-wesen[data-l="${l.id}"]`, el) };
   }
 }
+if (!wide.matches) for (const d of $$('.rk-ablauf')) d.open = false;
 const finaleEl = $('[data-auswahl]');
 function raumZeigen(st) {
   for (const l of st.L) {
     const v = l.V[l.v], d = l.dom;
-    d.an.setAttribute('aria-pressed', String(l.drin)); d.vr.textContent = v.n; d.ab.textContent = v.ab; d.stand.textContent = l.drin ? 'in deinem Paket' : 'nicht in deinem Paket';
+    d.vr.textContent = v.n;
     d.wahl.forEach((b, i) => b.setAttribute('aria-pressed', String(i === l.v))); d.bl.forEach((b, i) => { b.hidden = i !== l.v; });
-    d.schalter.setAttribute('aria-pressed', String(l.drin)); d.schalterText.textContent = l.drin ? 'In meinem Paket' : 'Nicht in meinem Paket';
-    d.schAb.textContent = v.ab; d.sch.classList.toggle('leer', !l.drin); d.sch._w = 0;
+    d.sch.classList.toggle('leer', !l.drin); d.sch._w = 0; for (const w of d.wesen) w.classList.toggle('leer', !l.drin);
   }
-  const wahl = wahlVon(st); st.summe.textContent = summenText(wahl); st.laufzeit.textContent = laufzeitText(wahl);
   if (st.alle) { const leer = st.L.every((l) => l.drin); if (st.alle.hidden !== leer) { if (leer && document.activeElement === st.alle) { const z = st.L[0].dom.an; if (z) z.focus({ preventScroll: true }); } st.alle.hidden = leer; } alleSetzen(st); }
 }
 function alleSetzen(st) {
@@ -4033,19 +4113,11 @@ function alleSetzen(st) {
 }
 function finaleZeigen() {
   if (!finaleEl) return;
-  for (const id in RAUM_NACH_ID) { const st = RAUM_NACH_ID[id], wahl = wahlVon(st), li = $(`[data-raum="${id}"]`, finaleEl); if (!li) continue; $('[data-was]', li).textContent = wasText(wahl); $('[data-ab]', li).textContent = wahl.length ? summenText(wahl) : ''; }
+  for (const id in RAUM_NACH_ID) { const st = RAUM_NACH_ID[id], wahl = wahlVon(st), li = $(`[data-raum="${id}"]`, finaleEl); if (!li) continue; $('[data-was]', li).textContent = wasText(wahl); }
 }
-function auswahlMerken() {
-  const o = {};
-  for (const id in RAUM_NACH_ID) { const st = RAUM_NACH_ID[id], aus = st.L.filter((l) => !l.drin).map((l) => l.id), v = {}; for (const l of st.L) if (l.v > 0) v[l.id] = l.V[l.v].k; if (aus.length || Object.keys(v).length) o[id] = { aus, v }; }
-  try { if (Object.keys(o).length) localStorage.setItem('make-auswahl', JSON.stringify(o)); else localStorage.removeItem('make-auswahl'); } catch (_) {  }
-}
+function auswahlMerken() {  }
 (() => {
-  let o = null; try { o = JSON.parse(localStorage.getItem('make-auswahl') || 'null'); } catch (_) { o = null; }
-  if (o && typeof o === 'object') for (const id in RAUM_NACH_ID) {
-    const e = o[id], st = RAUM_NACH_ID[id]; if (!e || typeof e !== 'object') continue;
-    for (const l of st.L) { if (Array.isArray(e.aus) && e.aus.includes(l.id)) { l.drin = false; l.u = 1; } const k = e.v && e.v[l.id], i = l.V.findIndex((x) => x.k === k); if (i > 0) l.v = i; }
-  }
+  try { localStorage.removeItem('make-auswahl'); } catch (_) {  }
   for (const id in RAUM_NACH_ID) raumZeigen(RAUM_NACH_ID[id]);
   finaleZeigen();
 })();
@@ -4070,7 +4142,7 @@ function karteZu(fokusZurueck = true) {
 }
 function karteAuf(st, l, oeffner) {
   if (st.offen === l) return; if (FOK.st && FOK.st.offen) karteZu(false);
-  st.offen = l; st.oeffner = oeffner && oeffner.matches('.rl-mehr, .rl-an') ? oeffner : l.dom.z.querySelector('.rl-mehr');
+  st.offen = l; st.oeffner = oeffner && oeffner.matches('.rl-an') ? oeffner : l.dom.an;
   l.dom.k.hidden = false; l.dom.sch.classList.add('hebt'); st.el.classList.add('karte-offen'); if (!STATISCH) { st.rt.inert = true; if (schmal.matches) st.blatt.inert = true; }
   FOK.st = st; FOK.l = l; FOK.k.set(1); sceneDirty = true; grenzenMessen(st); mitteMessen();
   if (!STATISCH) l.dom.k.querySelector('.rk-zurueck').focus({ preventScroll: true });
@@ -4135,19 +4207,20 @@ function mitteMessen() {
     const m = MITTE[key] || (MITTE[key] = { blatt: 0.27, karte: null }), b = anteil(st.blatt); if (b != null) m.blatt = b; if (st.offen) { const kk = anteil(st.offen.dom.k); if (kk != null) m.karte = kk; } }
 }
 function grenzenMessen(st) {
-  const r = stageEl.getBoundingClientRect(), eng = schmal.matches, unten = st.offen && eng ? st.offen.dom.k : eng ? st.blatt : st.rp, u = unten.getBoundingClientRect();
-  st.grenze = { links: eng ? 58 : st.rt.getBoundingClientRect().right - r.left + 6, rechts: r.width - 4, oben: (kopf ? kopf.offsetHeight : 0) + (eng ? 52 : 8), unten: u.top - r.top - 4 };
+  const r = stageEl.getBoundingClientRect(), eng = schmal.matches, unten = st.offen && eng ? st.offen.dom.k : st.blatt, u = unten.getBoundingClientRect(), kt = st.rt.getBoundingClientRect();
+  st.grenze = { links: eng ? 58 : 8, rechts: r.width - 4, oben: (kopf ? kopf.offsetHeight : 0) + (eng ? 52 : 8), unten: eng ? u.top - r.top - 4 : r.height - 6, kart: eng ? null : { r: kt.right - r.left + 8, o: kt.top - r.top - 6 } };
   alleSetzen(st);
 }
 function schilderSetzen() {
   const st = AKT.F && AKT.k > 0 && !STATISCH ? RAUM[AKT.F.key] || null : null;
-  if (schildRaum && schildRaum !== st) { for (const l of schildRaum.L) { l.dom.sch.style.opacity = '0'; l.dom.sch.classList.remove('da'); l.dom.sch._o = '0'; } }
+  const wesenAus = (r) => { for (const l of r.L) for (const el of l.dom.wesen) if (el._o !== '0') { el._o = '0'; el.style.opacity = '0'; } };
+  if (schildRaum && schildRaum !== st) { for (const l of schildRaum.L) { l.dom.sch.style.opacity = '0'; l.dom.sch.classList.remove('da'); l.dom.sch._o = '0'; } wesenAus(schildRaum); }
   schildRaum = st; if (!st) return;
   const sicht = clamp01((AKT.k - 0.82) / 0.18), fest = [];
-  if (sicht <= 0) { for (const l of st.L) if (l.dom.sch._o !== '0') { l.dom.sch._o = '0'; l.dom.sch.style.opacity = '0'; l.dom.sch.classList.remove('da'); } return; }
+  if (sicht <= 0) { for (const l of st.L) if (l.dom.sch._o !== '0') { l.dom.sch._o = '0'; l.dom.sch.style.opacity = '0'; l.dom.sch.classList.remove('da'); } wesenAus(st); return; }
   if (!st.grenze) grenzenMessen(st);
   const G = st.grenze;
-  const liste = HOT.filter((h) => h.l.dom && !h.neben && st.L.includes(h.l)).sort((a, b) => b.sy - a.sy);
+  const liste = HOT.filter((h) => h.l.dom && !h.neben && st.L.includes(h.l)).map((h) => (h.l.kern && KERN_HOT && KERN_HOT.l === h.l ? { ...h, sx: KERN_HOT.sx, sy: KERN_HOT.sy, stiel: 0 } : h)).sort((a, b) => b.sy - a.sy);
   const gesehen = new Set();
   for (const h of liste) {
     const el = h.l.dom.sch; gesehen.add(h.l);
@@ -4157,12 +4230,18 @@ function schilderSetzen() {
     if (y - hh < G.oben) y = G.oben + hh;
     for (const dy of [0, -1, -2, 1, 2, -3, 3]) { const yy = y + dy * (hh + 4); if (yy - hh >= G.oben && frei(yy)) { y = yy; n = 9; break; } }
     fest.push({ x, y, w });
-    const aus = sicht < 0.03 || Math.abs(x - h.sx) > w * 0.9 || y > G.unten, tr = `translate3d(${Math.round(x - w / 2)}px,${Math.round(y - hh)}px,0)`, op = aus ? '0' : sicht.toFixed(2);
+    const aus = sicht < 0.03 || Math.abs(x - h.sx) > w * 0.9 || y > G.unten || (G.kart && x - w / 2 < G.kart.r && y > G.kart.o), tr = `translate3d(${Math.round(x - w / 2)}px,${Math.round(y - hh)}px,0)`, op = aus ? '0' : sicht.toFixed(2);
     if (el._t !== tr) { el._t = tr; el.style.transform = tr; }
     { const stiel = Math.round(Math.max(0, h.stiel || 0) + (y - h.sy)); if (el._s !== stiel) { el._s = stiel; if (stiel > 2) el.style.setProperty('--stiel', `${stiel + 11}px`); else el.style.removeProperty('--stiel'); } }
     if (el._o !== op) { el._o = op; el.style.opacity = op; el.classList.toggle('da', !aus); }
   }
   for (const l of st.L) if (!gesehen.has(l) && l.dom.sch._o !== '0') { l.dom.sch._o = '0'; l.dom.sch.style.opacity = '0'; l.dom.sch.classList.remove('da'); }
+  for (const l of st.L) l.dom.wesen.forEach((el, i) => {
+    const h = (WESEN_SCHILD[st.key] || [])[i]; if (!el._w) { el._w = el.offsetWidth; el._h = el.offsetHeight; }
+    const zeig = !!h && l.drin && sicht > 0.03 && h.sx - el._w / 2 >= G.links && h.sx + el._w / 2 <= G.rechts && h.sy - el._h >= G.oben && h.sy <= G.unten && !(G.kart && h.sx - el._w / 2 < G.kart.r && h.sy > G.kart.o), op = zeig ? sicht.toFixed(2) : '0';
+    if (zeig) { const tr = `translate3d(${Math.round(h.sx - el._w / 2)}px,${Math.round(h.sy - el._h)}px,0)`; if (el._t !== tr) { el._t = tr; el.style.transform = tr; } }
+    if (el._o !== op) { el._o = op; el.style.opacity = op; }
+  });
 }
 const raumLebendig = () => !reduce && !!AKT.F && AKT.k > 0.9 && !!RAUM[AKT.F.key];
 readers.push((now, dt) => {
@@ -4318,13 +4397,75 @@ const withTimeout = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(r,
 (async () => {
   await withTimeout(Promise.all(['400 20px', '500 40px', '600 20px'].map((f) => document.fonts.load(`${f} "Schibsted Grotesk"`))).catch(() => {}), 4000);
   buildTextures(); sceneDirty = true;
-  const ETAGE = { eg: 'eg', tresen: 'eg', empfang: 'eg', 1: 'e1', 2: 'e2', 3: 'e3', 4: 'e4', 5: 'e5', dach: 'dach' };
-  const TUER = SZ.find((x) => x.art === 'tuer');
-  const ziel = QUERY.get('szene') || ETAGE[(QUERY.get('etage') || '').toLowerCase()] || (location.hash.startsWith('#szene-') ? location.hash.slice(7) : location.hash === '#newsletter' && TUER ? TUER.id : '');
+  const ETAGE = { eg: 'e1', tresen: 'e1', empfang: 'e1', 1: 'e1', 2: 'e2', 3: 'e3', 4: 'e2', 5: 'dach', dach: 'dach' };
+  const zumNl = location.hash === '#newsletter' || root.dataset.sprung === 'newsletter';
+  const nlSz = nl && nl.closest('.sz'), nlZiel = nlSz && nlSz.id.startsWith('szene-') ? nlSz.id.slice(6) : '', nlKlappe = nl && nl.closest('details');
+  const ziel = QUERY.get('szene') || ETAGE[(QUERY.get('etage') || '').toLowerCase()] || (location.hash.startsWith('#szene-') ? location.hash.slice(7) : zumNl ? nlZiel : '');
+  if (zumNl && nlKlappe) nlKlappe.open = true;
   if (ziel && !STILL && !STATISCH) { const i = szeneNr(ziel); if (i >= 0) { messen(); fahrtAus(); setze(szeneY(i)); sS.set(i, { immediate: true });
     const nach = () => { if (!letzteEingabe && !fahrt && Math.abs(scrollY - szeneY(i)) > 2) setze(szeneY(i)); };
     if (location.hash) { setTimeout(nach, 400); if (document.readyState !== 'complete') addEventListener('load', () => setTimeout(nach, 60), { once: true }); } } }
+  addEventListener('hashchange', () => {
+    if (location.hash !== '#newsletter' || !nlZiel || STILL || STATISCH) return; const i = szeneNr(nlZiel); if (i < 0) return;
+    try { history.replaceState(history.state, '', location.pathname + location.search); } catch (_) {  }
+    if (nlKlappe) nlKlappe.open = true; messen(); fahrtAus(); setze(szeneY(i)); sS.set(i, { immediate: true }); requestAnimationFrame(() => setze(szeneY(i)));
+  });
   if (STATISCH) bilderMalen();
   root.dataset.bereit = '1';
+  const begEl = $('#begleiter');
+  if (begEl && QUERY.get('begleiter') !== '0' && !STATISCH && !STILL && SZ.some((s) => s.beg)) {
+    const BEG = { K: 440, FOLGT: 150, HEREIN: 2000, HEREIN_AB: 700, WINK: 1900, WINK_ALLE: 8000, TON: 1, RAND: { x: 0.955, y: 0.27, gr: 0.09, schau: [-0.8, 0.5] } };
+    const bg = begEl.getContext('2d'), platz = (s) => (wide.matches ? s.beg : s.begn) || null, sanft = AGENT.sanft;
+    if (scrollY <= spurTop() + 4) root.dataset.begleiter = 'haus';
+    let lageAlt = 0, hoch = 1, px = null, py = 0, pk = 0, pa = 0, fw = 0, sx = 0, sy = 0, seite = -1, t0 = 0, wink0 = 0, da = false, mx = null, my = 0, sigAlt = '', trAlt = '', opAlt = '', werAlt = null, platzAlt = null;
+    addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { mx = e.clientX; my = e.clientY; } else mx = null; }, { passive: true });
+    const blaseEl = $('#begleiterBlase'), BLASE = { DAUER: 5000, EIN: 350, AUS: 800, NACH: 450 };
+    let sagtI = -1, sagtT = 0, blaseW = 0, blaseH = 0, blaseO = '0', blaseTr = '';
+    const blase = (now, o, i, karte, W, H, a, b, f) => {
+      if (!blaseEl) return;
+      const sagt = SZ[i].sagt, steht = !karte && o.t === 0 && !!sagt && da && fw < 0.12 && pa > 0.5;
+      if (o.t > 0.12 || (karte && o.t > 0)) sagtI = -1;
+      if (steht && sagtI !== i) { sagtI = i; sagtT = now + BLASE.NACH; blaseEl.textContent = sagt; blaseW = blaseH = 0; }
+      let op = 0; const alter = now - sagtT;
+      if (sagtI === i && !karte && o.t === 0 && alter > 0 && alter < BLASE.DAUER) op = Math.min(1, alter / BLASE.EIN) * (1 - clamp01((alter - (BLASE.DAUER - BLASE.AUS)) / BLASE.AUS));
+      if (op > 0 && !blaseW) { blaseW = blaseEl.offsetWidth; blaseH = blaseEl.offsetHeight; }
+      let tr = blaseTr;
+      if (op > 0 && blaseW) {
+        const x0 = px - blaseW / 2, x = Math.max(8, Math.min(W - blaseW - 8, x0)), y = py - pk * 0.36 - blaseH - 8;
+        if (y < (kopf ? kopf.offsetHeight : 0) + 8 || (!wide.matches && Math.abs(x - x0) > 24)) op = 0;
+        tr = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
+      }
+      const os = op <= 0.01 ? '0' : op >= 0.99 ? '1' : op.toFixed(2);
+      if (tr !== blaseTr) { blaseTr = tr; blaseEl.style.transform = tr; } if (os !== blaseO) { blaseO = os; blaseEl.style.opacity = os; }
+    };
+    readers.push((now, dt) => {
+      if (root.dataset.bereit !== '1' || !MESS.n) return; if (!t0) t0 = now;
+      const o = ortVon(scrollY), i = o.i, f = clamp01(o.lage - i), W = S.w * S.css, H = S.h * S.css;
+      const raum = SZ[i].raum && RAUM_NACH_ID[SZ[i].raum], karte = !!(raum && raum.offen), rand = karte && wide.matches ? BEG.RAND : null;
+      const A = rand || platz(SZ[i]), B = rand || platz(SZ[Math.min(N - 1, i + 1)]), inFahrt = !(o.kreis > 0.04 || scrollY < spurTop() - 4), wer = inFahrt ? 'haus' : '';
+      if (wer !== werAlt) { werAlt = wer; if (wer) root.dataset.begleiter = wer; else delete root.dataset.begleiter; }
+      const zu = !A && !B ? 0 : (karte && !rand) || !inFahrt ? 0 : A && B ? 1 : A ? 1 - sanft(f * 2.5) : sanft(f * 2.5 - 1.5);
+      if (zu <= 0 && pa <= 0.01) { if (opAlt !== '0') { opAlt = '0'; begEl.style.opacity = '0'; } px = null; blase(now, o, i, true, W, H); return; }
+      const a = A || B || platzAlt, b = B || A || platzAlt; if (!a) return; platzAlt = a;
+      const e = sanft((now - t0 - BEG.HEREIN_AB) / BEG.HEREIN), herein = i === 0 && e < 1;
+      const zx = (lerp(a.x, b.x, f) + Math.sin(f * Math.PI) * 0.05) * W + (herein ? (1 - e) * 0.42 * W : 0), zy = (lerp(a.y, b.y, f) - Math.sin(f * Math.PI) * 0.1 - (herein ? Math.sin(e * Math.PI) * 0.1 : 0)) * H, zk = (lerp(a.gr, b.gr, f) * H) / 0.6;
+      if (px === null) { px = zx; py = zy; pk = zk; }
+      const k = 1 - Math.exp(-dt / BEG.FOLGT), ax = px, ay = py; px += (zx - px) * k; py += (zy - py) * k; pk += (zk - pk) * k; pa += (zu - pa) * (1 - Math.exp(-dt / 180));
+      const reise = f > 0 && f < 1 ? Math.min(1, Math.sin(f * Math.PI) * 1.6) : 0; if (reise > 0 && o.lage !== lageAlt) hoch = o.lage > lageAlt ? 1 : -1; lageAlt = o.lage;
+      const tempo = Math.hypot(px - ax, py - ay) / Math.max(1, dt), fliegt = Math.max(reise, clamp01((tempo - 0.05) / 0.55)); if (reise > 0) seite = hoch; else if (Math.abs(px - ax) > 0.4 * dt) seite = px > ax ? 1 : -1;
+      fw += (fliegt - fw) * (1 - Math.exp(-dt / 140));
+      if (!da && e >= 1) { da = true; wink0 = now + 150; }
+      if (da && fw < 0.04 && now - wink0 > ((a.wink ? 0.6 : 1) * BEG.WINK_ALLE) + BEG.WINK) wink0 = now;
+      const wv = da && fw < 0.2 && !STUFE ? AGENT.bogen((now - wink0) / BEG.WINK, 0.25, 0.3) : 0;
+      const sch = a.schau || [0, 0], tx = mx !== null ? Math.max(-1, Math.min(1, (mx - px) / (0.3 * W))) : sch[0], ty = mx !== null ? Math.max(-1, Math.min(1, (my - py) / (0.3 * H))) : sch[1], ks = 1 - Math.exp(-dt / 220); sx += (tx - sx) * ks; sy += (ty - sy) * ks;
+      const zustand = fw > 0.04 ? 'fliegt' : wv > 0 ? 'winkt' : 'schwebt', p = AGENT.pose(zustand, STUFE ? 0 : now, { w: zustand === 'fliegt' ? fw : wv, seite: zustand === 'fliegt' ? seite : 1, nr: 5, schau: [sx, sy] });
+      if (zustand !== 'fliegt') { p.dreh = 0.75 * sx; p.neig = 0.07 * sx; }
+      const O = { ...p, hub: 0, ton: BEG.TON, zeichen: null, licht: 1, hell: 1 - 0.36 * clamp01((TZ - 0.62) / 0.3) }, s = AGENT.sig(O, O);
+      if (s !== sigAlt) { sigAlt = s; bg.clearRect(0, 0, begEl.width, begEl.height); AGENT.malen(bg, AGENT.MITTE[0] * BEG.K, AGENT.MITTE[1] * BEG.K, BEG.K, O); MESS.begleiter = (MESS.begleiter || 0) + 1; }
+      const ma = pk / BEG.K, tr = `translate3d(${(px - AGENT.MITTE[0] * pk).toFixed(1)}px,${(py - AGENT.MITTE[1] * pk - (p.hub || 0) * pk).toFixed(1)}px,0) scale(${ma.toFixed(4)})`, op = pa < 0.01 ? '0' : pa > 0.99 ? '1' : pa.toFixed(2);
+      if (tr !== trAlt) { trAlt = tr; begEl.style.transform = tr; } if (op !== opAlt) { opAlt = op; begEl.style.opacity = op; }
+      blase(now, o, i, karte, W, H);
+    });
+  }
 })();
 }

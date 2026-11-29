@@ -30,12 +30,12 @@
 
 .karussell-rahmen { padding: 0 var(--rand) 88px !important; perspective: none !important; }
 .karussell {
-  display: grid !important; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 16px;
+  display: grid !important; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px;
   height: auto !important; transform-style: flat !important;
 }
 .karte {
   position: relative !important; left: auto !important; top: auto !important; width: auto !important; height: auto !important;
-  aspect-ratio: 1 / 1.36; transform: none !important; opacity: 1 !important; visibility: visible !important; transform-style: flat !important; z-index: auto !important;
+  aspect-ratio: 1 / 1.5; transform: none !important; opacity: 1 !important; visibility: visible !important; transform-style: flat !important; z-index: auto !important;
 }
 .karte-innen, .karte-0 .karte-hinten { transform: none !important; transform-style: flat !important; }
 

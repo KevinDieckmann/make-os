@@ -1,12 +1,13 @@
 .track {
   --halt-auftakt: 90vh;   --fahrt-auftakt: 90vh;
   --halt-etage: 140vh;    --fahrt-etage: 110vh;
+  --fahrt-start: 260vh;
   --halt-tuer: 70vh;      --fahrt-tuer: 110vh;
   --halt-schluss: 120vh;
   --kreis: 60vh;
 }
 @media (pointer: coarse) {
-  .track { --halt-auftakt: 0px; --fahrt-auftakt: 100vh; --halt-etage: 0px; --fahrt-etage: 100vh; --halt-tuer: 0px; --fahrt-tuer: 100vh; --halt-schluss: 0px; --kreis: 50vh; }
+  .track { --halt-auftakt: 0px; --fahrt-auftakt: 100vh; --halt-etage: 0px; --fahrt-etage: 100vh; --halt-tuer: 0px; --fahrt-tuer: 100vh; --halt-schluss: 0px; --kreis: 50vh; --fahrt-start: 220vh; }
 }
 :root { --hr: 16px; }
 @media (min-width: 1440.02px) { :root { --hr: calc(16px + (100vw - 1440px) * 0.00740667); } }
@@ -21,6 +22,7 @@
   --raw-leise: #62666B;
   --raw-glas: #14161b;
   --raw-glas-hoch: #1d2027;
+  --raw-lavendel-hell: #C9B8FF;
   --raw-lavendel: #A78BFA;
   --raw-kern: #8B5CF6;
   --raw-zart: #EFEAFB;
@@ -30,6 +32,7 @@
   --raw-papier: #F6F4F0;
   --raw-karte: #FBFAF7;
   --raw-tiefblau: #17469E;
+  --raw-lav-text: #5B3FC4;
   --raw-signal-text: #B03508;
   --raw-signal-zart: #FBE7DD;
   --raw-blau-zart: #E2E9F5;
@@ -121,6 +124,7 @@ html[data-stufe="1"] .grain { display: none; }
 .snaps { padding-bottom: 100vh; pointer-events: none; }
 .snap { display: block; box-sizing: border-box; scroll-snap-align: start; scroll-snap-stop: always; }
 .snap-auftakt { height: calc(var(--halt-auftakt) + var(--fahrt-auftakt)); padding-top: var(--halt-auftakt); }
+.snap-start { height: calc(var(--halt-auftakt) + var(--fahrt-start)); padding-top: var(--halt-auftakt); }
 .snap-etage { height: calc(var(--halt-etage) + var(--fahrt-etage)); padding-top: var(--halt-etage); }
 .snap-tuer { height: calc(var(--halt-tuer) + var(--fahrt-tuer)); padding-top: var(--halt-tuer); }
 .snap-ende { height: calc(var(--halt-schluss) + var(--kreis)); padding-top: var(--halt-schluss); }
@@ -131,6 +135,8 @@ html.lenis.lenis-smooth { scroll-behavior: auto !important; }
 dialog.haus { overscroll-behavior: contain; }
 html.fahrt-aus .track { display: none; }
 html.fahrt-aus .kopf { position: sticky; }
+.begleiter { position: absolute; left: 0; top: 0; z-index: 3; width: 405px; height: 431px; transform-origin: 0 0; pointer-events: none; opacity: 0; will-change: transform, opacity; }
+html.statisch .begleiter, html:not(.js) .begleiter, html.fahrt-aus .begleiter { display: none; }
 .szenen { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
 .sz { position: absolute; inset: 0; visibility: hidden; }
 .sz.an, .sz.zeigt { visibility: visible; }
@@ -185,6 +191,14 @@ html.statisch .sz-pfeil { animation: none; }
 .weiche svg { width: calc(1.4 * var(--hr)); height: calc(1.4 * var(--hr)); flex: none; align-self: flex-end; color: var(--akz); }
 .weiche:hover { border-color: var(--akz); background: color-mix(in srgb, var(--akz) 14%, rgb(11 14 16 / .6)); translate: 0 calc(-.1 * var(--hr)); }
 .sz-zeile { font-size: max(14px, calc(.9375 * var(--hr))); line-height: 1.45; color: var(--fg-85); margin-top: auto; }
+.nl-klappe { max-width: calc(32 * var(--hr)); }
+.nl-klappe summary, .rk-ablauf summary { display: inline-flex; align-items: center; gap: calc(.55 * var(--hr)); min-height: 44px; cursor: pointer; font-size: max(14px, calc(.9375 * var(--hr))); font-weight: 600; color: var(--akz); list-style: none; }
+.nl-klappe summary::-webkit-details-marker, .rk-ablauf summary::-webkit-details-marker { display: none; }
+.nl-klappe summary::after, .rk-ablauf summary::after { content: ""; width: calc(.45 * var(--hr)); height: calc(.45 * var(--hr)); border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(calc(-.12 * var(--hr))) rotate(45deg); }
+.nl-klappe[open] summary::after, .rk-ablauf[open] summary::after { transform: translateY(calc(.1 * var(--hr))) rotate(225deg); }
+.nl-klappe summary:focus-visible, .rk-ablauf summary:focus-visible { outline: 2px solid var(--foreground); outline-offset: 2px; }
+.nl-klappe .sz-frage { margin: calc(.1 * var(--hr)) 0 calc(.7 * var(--hr)); font-size: max(14px, calc(.9375 * var(--hr))); }
+.rt:has(.nl-klappe[open]) :is(.rl-hilfe, .rt-link, .sz-kennzeichen) { display: none; }
 .nl { display: flex; flex-direction: column; gap: calc(.8 * var(--hr)); }
 .nl-zeile { display: flex; flex-direction: column; gap: calc(.6 * var(--hr)); }
 .nl-feld input { width: 100%; min-height: calc(3 * var(--hr)); padding: calc(.7 * var(--hr)) calc(1 * var(--hr)); border: 1px solid var(--fg-30); border-radius: calc(.25 * var(--hr)); background: rgb(11 14 16 / .6); color: var(--foreground); font: inherit; font-size: calc(1 * var(--hr)); }
@@ -394,6 +408,10 @@ html:not(.js) .ueberspringen { position: static; margin: calc(5 * var(--hr)) cal
 .sz-raum.karte-offen .raum-alle, html.statisch .raum-alle, html:not(.js) .raum-alle { display: none; }
 .schild.leer b { color: var(--fg-70); font-weight: 500; }
 .sz-raum.karte-offen .schild { visibility: hidden; }
+.schild-wesen { position: absolute; left: 0; top: 0; display: flex; align-items: baseline; gap: calc(.4 * var(--hr)); padding: calc(.14 * var(--hr)) calc(.55 * var(--hr)) calc(.18 * var(--hr)); border: 1px solid color-mix(in srgb, var(--akz) 50%, transparent); border-radius: calc(10 * var(--hr)); background: rgb(11 13 17 / .8); color: var(--fg-95); white-space: nowrap; opacity: 0; will-change: transform, opacity; transition: opacity .25s linear; }
+.schild-wesen b { font-size: max(12px, calc(.75 * var(--hr))); font-weight: 600; letter-spacing: .01em; }
+.schild-wesen span { font-size: max(11px, calc(.6875 * var(--hr))); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--akz); }
+@media (max-width: 767.98px) { .schild-wesen { visibility: hidden; padding: calc(.1 * var(--hr)) calc(.4 * var(--hr)) calc(.14 * var(--hr)); } .sz-raum.karte-offen .schild-wesen { visibility: visible; } .schild-wesen b { font-size: 11px; } .schild-wesen span { font-size: 10px; } }
 .rk { position: absolute; left: 0; top: 0; bottom: 0; width: 42%; display: flex; flex-direction: column; align-items: flex-start; gap: calc(1 * var(--hr)); padding: calc(var(--kopf) + calc(1.3 * var(--hr))) calc(1.8 * var(--hr)) calc(1.6 * var(--hr)) calc(4.7 * var(--hr));
   background: color-mix(in srgb, var(--akz) 7%, rgb(12 14 18)); border-right: 1px solid var(--akz); pointer-events: auto; overflow: hidden; animation: karte-auf .28s var(--ease-glide); }
 .rk[hidden] { display: none; }
@@ -411,6 +429,11 @@ html:not(.js) .ueberspringen { position: static; margin: calc(5 * var(--hr)) cal
 .rk-punkte { display: flex; flex-direction: column; gap: calc(.4 * var(--hr)); max-width: calc(32 * var(--hr)); }
 .rk-punkte li { position: relative; padding-left: calc(1.1 * var(--hr)); font-size: max(14px, calc(.9375 * var(--hr))); line-height: 1.4; color: var(--fg-95); }
 .rk-punkte li::before { content: ""; position: absolute; left: 0; top: .5em; width: calc(.4 * var(--hr)); height: calc(.4 * var(--hr)); background: var(--akz); }
+.rk-ablauf summary { font-size: max(12px, calc(.75 * var(--hr))); letter-spacing: .14em; text-transform: uppercase; }
+.rk-ablauf .rk-schritte { margin-top: calc(.35 * var(--hr)); }
+.rk-schritte { display: flex; flex-direction: column; gap: calc(.32 * var(--hr)); max-width: calc(32 * var(--hr)); counter-reset: schritt; }
+.rk-schritte li { position: relative; padding-left: calc(1.75 * var(--hr)); font-size: max(14px, calc(.9 * var(--hr))); line-height: 1.36; color: var(--fg-95); counter-increment: schritt; }
+.rk-schritte li::before { content: counter(schritt); position: absolute; left: 0; top: .08em; width: calc(1.2 * var(--hr)); height: calc(1.2 * var(--hr)); display: grid; place-items: center; border: 1px solid var(--akz); border-radius: 50%; font-size: max(11px, calc(.6875 * var(--hr))); font-weight: 600; line-height: 1; color: var(--akz); }
 .rk-preis { display: flex; flex-wrap: wrap; align-items: baseline; gap: calc(.1 * var(--hr)) calc(.8 * var(--hr)); }
 .rk-preis b { font-size: calc(1.7 * var(--hr)); line-height: 1.2; font-weight: 600; letter-spacing: -.01em; }
 .rk-preis span { font-size: max(13px, calc(.8125 * var(--hr))); color: var(--fg-70); }
@@ -482,9 +505,9 @@ html:not(.js) .ueberspringen { position: static; margin: calc(5 * var(--hr)) cal
   .sz-empfang-reihe .sz-weichen { gap: calc(.3 * var(--hr)); }
   .sz-empfang-reihe .weiche { padding: calc(.3 * var(--hr)) calc(.7 * var(--hr)); min-height: calc(2.9 * var(--hr)); font-size: max(15px, calc(.9 * var(--hr))); }
   .sz-frage { font-size: max(15px, calc(.95 * var(--hr))); line-height: 1.35; }
-  .sz-tuer .nl-zeile { flex-direction: row; align-items: stretch; gap: calc(.4 * var(--hr)); } .sz-tuer .nl-feld { flex: 1; min-width: 0; }
-  .sz-tuer .nl .alink.mehr { align-self: stretch; padding: 0 calc(.8 * var(--hr)); } .sz-tuer .nl .alink.mehr .t-caption { font-size: 12px; letter-spacing: .08em; }
-  .sz-tuer .nl-wahl { gap: 0 calc(.55 * var(--hr)); flex-wrap: nowrap; } .sz-tuer .nl-wahl label { font-size: 13px; gap: calc(.3 * var(--hr)); white-space: nowrap; } .sz-tuer .nl-wahl input { width: calc(1.1 * var(--hr)); height: calc(1.1 * var(--hr)); }
+  :is(.sz-tuer, .nl-klappe) .nl-zeile { flex-direction: row; align-items: stretch; gap: calc(.4 * var(--hr)); } :is(.sz-tuer, .nl-klappe) .nl-feld { flex: 1; min-width: 0; }
+  :is(.sz-tuer, .nl-klappe) .nl .alink.mehr { align-self: stretch; padding: 0 calc(.8 * var(--hr)); } :is(.sz-tuer, .nl-klappe) .nl .alink.mehr .t-caption { font-size: 12px; letter-spacing: .08em; }
+  :is(.sz-tuer, .nl-klappe) .nl-wahl { gap: 0 calc(.55 * var(--hr)); flex-wrap: nowrap; } :is(.sz-tuer, .nl-klappe) .nl-wahl label { font-size: 13px; gap: calc(.3 * var(--hr)); white-space: nowrap; } :is(.sz-tuer, .nl-klappe) .nl-wahl input { width: calc(1.1 * var(--hr)); height: calc(1.1 * var(--hr)); }
   .rl-an { min-height: 44px; }
   .sz-finale .sz-innen::before { background: rgb(11 14 16 / .8); }
   .fa { gap: calc(.25 * var(--hr)); }
@@ -495,6 +518,7 @@ html:not(.js) .ueberspringen { position: static; margin: calc(5 * var(--hr)) cal
   .sz-final-knopf .alink.erst.gross { min-height: calc(3.4 * var(--hr)); padding: calc(.8 * var(--hr)) calc(1 * var(--hr)); gap: calc(.6 * var(--hr)); } .sz-final-knopf .alink.erst.gross .t-caption { font-size: calc(.9375 * var(--hr)); letter-spacing: .08em; white-space: nowrap; }
 }
 @media (max-width: 767.98px) and (max-height: 740px), (max-width: 1100px) and (max-aspect-ratio: 9/10) and (max-height: 740px) {
+  .rt:has(.nl-klappe[open]) :is(.rl, .sz-satz) { display: none; }
   .rt-link, .rk-satz, .sz-tuer .sz-satz { display: none; }
   .rp .alink.erst { min-height: 44px; } .rp { padding-top: calc(.35 * var(--hr)); padding-bottom: calc(.55 * var(--hr)); gap: calc(.3 * var(--hr)); }
   .sz-etage .sz-innen { max-height: 72dvh; }
@@ -517,6 +541,120 @@ html:not(.js) .ueberspringen { position: static; margin: calc(5 * var(--hr)) cal
   html:not(.statisch) .rp .alink.erst svg { display: none; } html:not(.statisch) .rp .alink.erst .t-caption { font-size: 11.5px; letter-spacing: .04em; white-space: nowrap; }
 }
 @media (max-width: 767.98px) and (max-height: 740px) { html:not(.statisch) .sz-raum .sz-unter { display: none; } }
+.sz-zusatz { font-size: calc(2.6 * var(--hr)); line-height: 1.05; letter-spacing: var(--tracking-title); font-weight: 500; color: var(--raw-lavendel-hell); text-shadow: 0 1px 2px rgb(5 6 9 / .55); }
+.sz-klein { font-size: max(13px, calc(.875 * var(--hr))); line-height: 1.4; color: var(--fg-85); text-shadow: 0 1px 2px rgb(5 6 9 / .55); }
+.sz-start-knopf { pointer-events: auto; }
+.sz-eingang .sz-innen { left: 0; right: 0; padding: calc(var(--kopf) + calc(3.5 * var(--hr))) calc(2.5 * var(--hr)) calc(2.2 * var(--hr)); display: flex; flex-direction: column; align-items: flex-start; gap: calc(1 * var(--hr)); }
+.sz-eingang :is(.sz-titel, .sz-pitch, .sz-hinweis) { position: static; }
+.sz-eingang .sz-titel { max-width: calc(46 * var(--hr)); line-height: 1; }
+@media (min-width: 1101px) { .sz-eingang .sz-titel { font-size: calc(4.9 * var(--hr)); } }
+.sz-eingang .sz-zusatz { margin-top: calc(-.3 * var(--hr)); }
+.sz-eingang .sz-pitch { margin-top: auto; max-width: calc(29 * var(--hr)); }
+.sz-eingang .sz-hinweis { margin-top: calc(.6 * var(--hr)); }
+.sz-marke { color: inherit; }
+.rt-anfang { display: flex; flex-direction: column; gap: calc(.6 * var(--hr)); }
+.ra-schritte { display: flex; flex-wrap: wrap; gap: calc(.4 * var(--hr)) calc(1 * var(--hr)); }
+.ra-schritte li { display: inline-flex; align-items: center; gap: calc(.45 * var(--hr)); font-size: max(14px, calc(.9 * var(--hr))); }
+.ra-schritte b { display: inline-grid; place-items: center; width: calc(1.4 * var(--hr)); height: calc(1.4 * var(--hr)); border-radius: 50%; border: 1px solid var(--akz); font-size: calc(.75 * var(--hr)); line-height: 1; }
+.ra-knoepfe { display: flex; flex-wrap: wrap; gap: calc(.5 * var(--hr)); }
+.rl { flex-direction: row; flex-wrap: wrap; }
+.rl-var { display: none; }
+.rl-an svg { width: calc(.9 * var(--hr)); height: calc(.9 * var(--hr)); flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+@media (min-width: 768px) and (min-aspect-ratio: 9/10) {
+  html.js:not(.statisch) .sz-raum { --ka: var(--raw-lav-text); }
+  html.js:not(.statisch) .sz-raum.f-studios { --ka: var(--raw-signal-text); }
+  html.js:not(.statisch) .sz-raum.f-revenue { --ka: var(--raw-tiefblau); }
+  html.js:not(.statisch) .sz-raum .rt, html.js:not(.statisch) .sz-raum .rk { left: calc(2 * var(--hr)); right: auto; top: auto; bottom: calc(2 * var(--hr)); width: calc(25 * var(--hr)); max-height: calc(100% - var(--kopf) - calc(4.5 * var(--hr))); padding: calc(1.5 * var(--hr)) calc(1.6 * var(--hr)) calc(1.3 * var(--hr)); gap: calc(.8 * var(--hr)); overflow-x: hidden; overflow-y: auto; border: 1px solid rgb(17 19 22 / .08); border-radius: calc(1 * var(--hr)); background: rgb(251 250 247 / .95); box-shadow: 0 2px 12px rgb(17 19 22 / .14); color: var(--raw-text); scrollbar-width: thin; }
+  html.js:not(.statisch) .sz-raum .rk { width: calc(27 * var(--hr)); align-items: flex-start; }
+  html.js:not(.statisch) .sz-raum.f-lavendel .rt { width: calc(27 * var(--hr)); }
+  html.js:not(.statisch) .sz-raum :is(.sz-vor, .sz-vor .sz-sep, .sz-marke) { color: var(--raw-leise); }
+  html.js:not(.statisch) .sz-raum .sz-vor .sz-nr, html.js:not(.statisch) .sz-raum .sz-cap { color: var(--ka); }
+  html.js:not(.statisch) .sz-raum .rt .sz-kopf { gap: 0; }
+  html.js:not(.statisch) .sz-raum .rt .sz-name, html.js:not(.statisch) .sz-raum .rk-name { font-size: calc(1.85 * var(--hr)); line-height: 1.1; letter-spacing: var(--tracking-title); font-weight: 500; color: var(--raw-tinte); }
+  html.js:not(.statisch) .sz-raum :is(.rt .sz-satz, .rk-satz, .rk-punkte li, .rk-schritte li, .ra-schritte li, .nl-recht, .nl-einw) { color: var(--raw-text); }
+  html.js:not(.statisch) .sz-raum .rt .sz-satz { font-size: calc(1.0625 * var(--hr)); line-height: 1.5; max-width: none; }
+  html.js:not(.statisch) .sz-raum .sz-kennzeichen { color: var(--ka); font-size: max(12px, calc(.75 * var(--hr))); }
+  html.js:not(.statisch) .sz-raum .rl { gap: calc(.45 * var(--hr)); }
+  html.js:not(.statisch) .sz-raum .rl-an { flex: none; min-height: 44px; padding: calc(.45 * var(--hr)) calc(.5 * var(--hr)) calc(.45 * var(--hr)) calc(.95 * var(--hr)); gap: calc(.35 * var(--hr)); border: 1px solid color-mix(in srgb, var(--ka) 38%, transparent); border-radius: calc(2 * var(--hr)); background: color-mix(in srgb, var(--ka) 8%, #fff); color: var(--raw-tinte); transition: background-color var(--duration-fast), border-color var(--duration-fast); }
+  html.js:not(.statisch) .sz-raum .rl-an:hover, html.js:not(.statisch) .sz-raum .rl-z.hebt .rl-an { background: color-mix(in srgb, var(--ka) 18%, #fff); border-color: var(--ka); }
+  html.js:not(.statisch) .sz-raum .rl-t b { font-size: max(14px, calc(.9375 * var(--hr))); font-weight: 600; letter-spacing: 0; }
+  html.js:not(.statisch) .sz-raum .rl-var { display: none; }
+  html.js:not(.statisch) .sz-raum .rt-link { margin-top: calc(.1 * var(--hr)); }
+  html.js:not(.statisch) .sz-raum :is(.rt-link, .rk) .alink.mehr { min-height: 44px; padding: calc(.3 * var(--hr)) 0; border: 0; background: none; color: var(--ka); }
+  html.js:not(.statisch) .sz-raum :is(.rt-link, .rk) .alink.mehr:hover { translate: none; background: none; text-decoration: underline; text-underline-offset: .25em; }
+  html.js:not(.statisch) .sz-raum .rt-anfang { padding-top: calc(.8 * var(--hr)); border-top: 1px solid rgb(17 19 22 / .1); }
+  html.js:not(.statisch) .sz-raum .ra-schritte b { border-color: var(--ka); color: var(--ka); }
+  html.js:not(.statisch) .sz-raum .ra-knoepfe .alink { min-height: 44px; padding: calc(.5 * var(--hr)) calc(1 * var(--hr)); }
+  html.js:not(.statisch) .sz-raum .ra-knoepfe .alink.mehr { border: 1px solid var(--ka); border-radius: calc(.25 * var(--hr)); color: var(--ka); background: none; }
+  html.js:not(.statisch) .sz-raum .rk-zurueck { color: var(--raw-leise); } html.js:not(.statisch) .sz-raum .rk-zurueck:hover { color: var(--raw-tinte); }
+  html.js:not(.statisch) .sz-raum .rk-wahl button { background: #fff; border-color: color-mix(in srgb, var(--ka) 45%, transparent); color: var(--raw-tinte); }
+  html.js:not(.statisch) .sz-raum .rk-wahl button[aria-pressed="true"] { background: var(--ka); border-color: var(--ka); color: #fff; }
+  html.js:not(.statisch) .sz-raum .rk-punkte li::before { background: var(--ka); }
+  html.js:not(.statisch) .sz-raum .rk-schritte li::before { border-color: var(--ka); color: var(--ka); }
+  html.js:not(.statisch) .sz-raum .rk-preis span { color: var(--raw-leise); }
+  html.js:not(.statisch) .sz-raum .nl-klappe summary, html.js:not(.statisch) .sz-raum .rk-ablauf summary { color: var(--ka); }
+  html.js:not(.statisch) .sz-raum .nl-klappe .sz-frage { color: var(--raw-tinte); }
+  html.js:not(.statisch) .sz-raum .nl-feld input { background: #fff; color: var(--raw-tinte); border-color: rgb(17 19 22 / .28); }
+  html.js:not(.statisch) .sz-raum .nl-feld input::placeholder { color: var(--raw-leise); }
+  html.js:not(.statisch) .sz-raum .nl-meldung { color: var(--ka); }
+  html.js:not(.statisch) .sz-raum .nl .alink.mehr { border: 1px solid var(--ka); color: var(--ka); background: none; }
+  html.js:not(.statisch) .sz-raum .nl-wahl input, html.js:not(.statisch) .sz-raum .nl-einw input { accent-color: var(--ka); }
+  html.js:not(.statisch) .sz-raum :is(button, a, summary, input):focus-visible { outline: 2px solid var(--ka); outline-offset: 2px; }
+  html.js:not(.statisch) .sz-raum .nl-wahl label { color: var(--raw-text); }
+  html.js:not(.statisch) .sz-raum :is(.sz-frage) { color: var(--raw-tinte); }
+}
+html.js:not(.statisch) .sz-dach .rl { display: none; }
+@media (max-width: 767.98px), (max-width: 1100px) and (max-aspect-ratio: 9/10) {
+  html.js:not(.statisch) .sz-raum { --ka: var(--raw-lav-text); }
+  html.js:not(.statisch) .sz-raum.f-studios { --ka: var(--raw-signal-text); }
+  html.js:not(.statisch) .sz-raum.f-revenue { --ka: var(--raw-tiefblau); }
+  html.js:not(.statisch) .sz-raum .rblatt { background: rgb(251 250 247 / .97); border-top: 0; border-radius: calc(1 * var(--hr)) calc(1 * var(--hr)) 0 0; box-shadow: 0 -2px 12px rgb(17 19 22 / .16); color: var(--raw-text); }
+  html.js:not(.statisch) .sz-raum .rt { padding: calc(.9 * var(--hr)) calc(1.3 * var(--hr)) calc(.6 * var(--hr)); gap: calc(.35 * var(--hr)); color: var(--raw-text); }
+  html.js:not(.statisch) .sz-raum .rt .sz-satz { display: block; font-size: max(15px, calc(.9375 * var(--hr))); line-height: 1.38; color: var(--raw-text); max-width: none; }
+  html.js:not(.statisch) .sz-raum .rt .sz-name { font-size: calc(1.5 * var(--hr)); line-height: 1.12; color: var(--raw-tinte); }
+  html.js:not(.statisch) .sz-raum :is(.sz-vor, .sz-vor .sz-sep, .sz-marke) { color: var(--raw-leise); }
+  html.js:not(.statisch) .sz-raum .sz-vor .sz-nr, html.js:not(.statisch) .sz-raum .sz-cap { color: var(--ka); }
+  html.js:not(.statisch) .sz-raum .sz-kopf { gap: 0; }
+  html.js:not(.statisch) .sz-raum .rl { flex-direction: row; flex-wrap: wrap; gap: calc(.35 * var(--hr)); }
+  html.js:not(.statisch) .sz-raum .rl-an { flex: none; min-height: 44px; padding: calc(.3 * var(--hr)) calc(.45 * var(--hr)) calc(.3 * var(--hr)) calc(.8 * var(--hr)); gap: calc(.3 * var(--hr)); border: 1px solid color-mix(in srgb, var(--ka) 38%, transparent); border-radius: calc(2 * var(--hr)); background: color-mix(in srgb, var(--ka) 8%, #fff); color: var(--raw-tinte); }
+  html.js:not(.statisch) .sz-raum .rl-t b { font-size: max(14px, calc(.875 * var(--hr))); font-weight: 600; }
+  html.js:not(.statisch) .sz-raum .rl-var { display: none; }
+  html.js:not(.statisch) .sz-raum :is(.rt-link, .rk) .alink.mehr { min-height: 44px; padding: calc(.2 * var(--hr)) 0; border: 0; background: none; color: var(--ka); }
+  html.js:not(.statisch) .sz-raum .rt-link { display: block; margin: 0; }
+  html.js:not(.statisch) .sz-raum .sz-kennzeichen { color: var(--ka); font-size: 12px; }
+  html.js:not(.statisch) .sz-raum .rt-anfang { padding-top: calc(.5 * var(--hr)); border-top: 1px solid rgb(17 19 22 / .1); }
+  html.js:not(.statisch) .sz-raum .ra-schritte li { color: var(--raw-text); }
+  html.js:not(.statisch) .sz-raum .ra-schritte b { border-color: var(--ka); color: var(--ka); }
+  html.js:not(.statisch) .sz-raum .ra-knoepfe .alink { min-height: 44px; padding: calc(.4 * var(--hr)) calc(.9 * var(--hr)); }
+  html.js:not(.statisch) .sz-raum .ra-knoepfe .alink.mehr { border: 1px solid var(--ka); border-radius: calc(.25 * var(--hr)); color: var(--ka); background: none; }
+  html.js:not(.statisch) .sz-raum .rk { background: rgb(251 250 247 / .985); border-top: 0; border-radius: calc(1 * var(--hr)) calc(1 * var(--hr)) 0 0; box-shadow: 0 -2px 12px rgb(17 19 22 / .18); color: var(--raw-text); }
+  html.js:not(.statisch) .sz-raum :is(.rk-satz, .rk-punkte li, .rk-schritte li, .nl-recht, .nl-einw, .nl-wahl label) { color: var(--raw-text); }
+  html.js:not(.statisch) .sz-raum .rk-name { color: var(--raw-tinte); }
+  html.js:not(.statisch) .sz-raum .rk-zurueck { color: var(--raw-leise); }
+  html.js:not(.statisch) .sz-raum .rk-wahl button { background: #fff; border-color: color-mix(in srgb, var(--ka) 45%, transparent); color: var(--raw-tinte); }
+  html.js:not(.statisch) .sz-raum .rk-wahl button[aria-pressed="true"] { background: var(--ka); border-color: var(--ka); color: #fff; }
+  html.js:not(.statisch) .sz-raum .rk-punkte li::before { background: var(--ka); }
+  html.js:not(.statisch) .sz-raum .rk-schritte li::before { border-color: var(--ka); color: var(--ka); }
+  html.js:not(.statisch) .sz-raum :is(.nl-klappe summary, .rk-ablauf summary) { color: var(--ka); }
+  html.js:not(.statisch) .sz-raum :is(.nl-klappe .sz-frage, .sz-frage) { color: var(--raw-tinte); }
+  html.js:not(.statisch) .sz-raum .nl-feld input { background: #fff; color: var(--raw-tinte); border-color: rgb(17 19 22 / .28); }
+  html.js:not(.statisch) .sz-raum .nl .alink.mehr { border: 1px solid var(--ka); color: var(--ka); background: none; }
+  html.js:not(.statisch) .sz-raum :is(button, a, summary, input):focus-visible { outline: 2px solid var(--ka); outline-offset: 2px; }
+  .sz-eingang .sz-innen { padding: calc(var(--kopf) + calc(3.2 * var(--hr))) calc(1.5 * var(--hr)) calc(1.6 * var(--hr)); gap: calc(.8 * var(--hr)); }
+  .sz-eingang .sz-zusatz { font-size: calc(1.5 * var(--hr)); margin-top: 0; }
+  .sz-eingang .sz-klein { font-size: 13px; }
+}
+.begleiter-blase { position: absolute; left: 0; top: 0; z-index: 4; max-width: calc(15 * var(--hr)); padding: calc(.6 * var(--hr)) calc(.9 * var(--hr)); border-radius: calc(1 * var(--hr)); background: rgb(251 250 247 / .96); color: var(--raw-tinte); font-size: max(14px, calc(.875 * var(--hr))); line-height: 1.35; box-shadow: 0 2px 10px rgb(17 19 22 / .16); pointer-events: none; opacity: 0; will-change: transform, opacity; }
+html:not(.js) .begleiter-blase, html.statisch .begleiter-blase { display: none; }
+html.js:not(.statisch) .sz-raum.karte-offen .rt { visibility: hidden; }
+.etagen { left: auto; right: calc(.35 * var(--hr)); }
+.etagen a { width: 44px; height: 44px; border: 0; background: none; transition: none; }
+.etagen a::before { content: ""; width: calc(.5 * var(--hr)); height: calc(.5 * var(--hr)); border-radius: 50%; background: rgb(246 244 240 / .55); box-shadow: 0 0 0 1px rgb(11 14 16 / .4); transition: width var(--duration-fast), height var(--duration-fast), background-color var(--duration-fast); }
+.etagen a:hover { background: none; } .etagen a:hover::before { background: var(--foreground); }
+.etagen a.jetzt { border: 0; background: none; }
+.etagen a.jetzt::before { width: calc(.75 * var(--hr)); height: calc(.75 * var(--hr)); background: var(--c); box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 28%, transparent); }
+.etagen a.jetzt::after { display: none; }
+@media (max-width: 767.98px), (max-width: 1100px) and (max-aspect-ratio: 9/10) { .etagen li { display: block; } .etagen { left: auto; right: 0; top: 50%; translate: 0 -50%; } .etagen a { width: 36px; } }
 html:not(.js) .sz-raum .sz-innen, html.statisch .sz-raum .sz-innen { pointer-events: auto; }
 html:not(.js) :is(.rt, .rp, .rk, .fa, .fz), html.statisch :is(.rt, .rp, .rk, .fa, .fz) { position: static; width: auto; padding: 0; background: none; border: 0; overflow: visible; animation: none; }
 html:not(.js) .rblatt, html.statisch .rblatt { display: contents; }
@@ -527,3 +665,13 @@ html.statisch .rk { padding: calc(1 * var(--hr)); border: 1px solid var(--akz); 
 html:not(.js) .rp, html.statisch .rp { flex-direction: column; align-items: flex-start; }
 html:not(.js) .sz-bild, html.statisch .sz-bild { max-width: calc(14 * var(--hr)); }
 @media print { .haus { display: none !important; } }
+@media (max-width: 767.98px), (max-width: 1100px) and (max-aspect-ratio: 9/10) { .etagen { top: 29%; } }
+.sz-wahl { display: flex; flex-wrap: wrap; align-items: center; gap: calc(.5 * var(--hr)) calc(.9 * var(--hr)); pointer-events: auto; margin-top: calc(.4 * var(--hr)); }
+.sz-wahl-frage { font-size: max(13px, calc(.875 * var(--hr))); letter-spacing: .02em; color: var(--fg-85); text-shadow: 0 1px 2px rgb(5 6 9 / .55); }
+.sz-wahl ul { display: flex; flex-wrap: wrap; gap: calc(.5 * var(--hr)); }
+.sz-wahl a { display: inline-flex; align-items: center; min-height: 44px; padding: calc(.45 * var(--hr)) calc(1.1 * var(--hr)); border: 1px solid var(--fg-70, rgb(246 244 240 / .7)); border-radius: 999px; background: rgb(11 14 16 / .4); color: var(--foreground); font-size: max(14px, calc(.9 * var(--hr))); text-shadow: none; transition: background-color var(--duration-fast), border-color var(--duration-fast), translate var(--duration-fast); }
+.sz-wahl a:hover { background: rgb(11 14 16 / .62); border-color: var(--foreground); translate: 0 calc(-.1 * var(--hr)); }
+.sz-wahl a:focus-visible { outline: 2px solid var(--foreground); outline-offset: 3px; }
+@media (max-width: 767.98px), (max-width: 1100px) and (max-aspect-ratio: 9/10) { .sz-wahl { gap: calc(.35 * var(--hr)) calc(.6 * var(--hr)); } .sz-wahl a { padding: calc(.4 * var(--hr)) calc(.9 * var(--hr)); } }
+html.statisch .sz-wahl a:hover { translate: none; }
+.sz-eingang :is(.sz-pitch, .sz-klein, .sz-wahl, .sz-wahl-wort) { text-shadow: 0 1px 2px rgb(5 6 9 / .85), 0 0 14px rgb(9 20 46 / .7); color: #fff; }

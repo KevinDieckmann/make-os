@@ -33,29 +33,10 @@ export const NEU_ART_NAME: Record<NeuArt, string> = { neu: 'Neu', besser: 'Besse
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
   {
-    id: 'u-2026-11-28',
-    datum: '2026-11-28',
-    titel: 'Maki, Wochen-Check zu zweit und feste Zeiten für euch',
-    kurz: 'In der privaten App begleitet euch jetzt Maki. Neu sind der Wochen-Check zu zweit, feste Zeiten im gemeinsamen Kalender und kleine Spiele für euch als Paar. Heute zeigt Beziehung, Gesundheit, Routinen und Essen zuerst.',
-    kurzBusiness: 'Keine Änderungen für das Business.',
-    abschnitte: [
-      { art: 'neu', punkte: [
-        { text: 'Wochen-Check zu zweit: Jede Person schätzt Gesundheit, Sport, Routinen und Beziehung ein. Die Einschätzung der anderen Person seht ihr erst nach dem eigenen Eintrag. Gesundheit und Sport seht ihr nur, wenn sie geteilt sind.', bereich: 'privat', weg: WEG.familie('wir') },
-        { text: 'Feste Zeiten zu zweit, zum Beispiel Sport oder ein Spaziergang: einmal anlegen, dann stehen sie jede Woche im gemeinsamen Kalender.', bereich: 'privat', weg: WEG.familie('wir') },
-        { text: 'Maki spielt mit euch: Kennen-Quiz, Frage des Tages, Date-Glücksrad und eine Mutprobe der Woche.', bereich: 'privat', weg: WEG.familie('wir') },
-        { text: 'Sparziele zu zweit: Unter Finanzen legt ihr gemeinsame Ziele an — Urlaub, Polster, Wohnung — und tragt ein, was schon zusammengekommen ist. Ihr seht, wie viel noch fehlt und was dafür im Monat nötig ist.', bereich: 'privat' },
-      ] },
-      { art: 'besser', punkte: [
-        { text: 'Heute zeigt in der privaten App zuerst euch als Paar, dann eure Ziele, Körper, Routinen und Essen.', bereich: 'privat' },
-        { text: 'Die private App ist ruhiger: keine Wertungen und Prognosen mehr bei Finanzen, Zielen und Beziehung — nur Gesundheit behält ihren Wert. Technik-Seiten für den Betrieb sind dort nicht mehr zu sehen.', bereich: 'privat' },
-      ] },
-    ],
-  },
-  {
-    id: 'u-2026-11-27',
-    datum: '2026-11-27',
-    titel: 'Eigene private App und Funktionen für euch als Paar',
-    kurz: 'Das Private bekommt eine eigene App unter eigener Adresse: Gesundheit, Familie, Haushalt und die Selbstständigkeit liegen dort getrennt vom Business. Neu unter Familie sind Funktionen für euch als Paar — jede lässt sich einzeln abschalten.',
+    id: 'u-2026-11-29',
+    datum: '2026-11-29',
+    titel: 'Eigene private App für euch als Paar',
+    kurz: 'Das Private bekommt eine eigene App unter eigener Adresse — ruhig, ohne Wertungen und Technik-Seiten. Dort begleitet euch Maki, neu sind Funktionen für euch als Paar, der Wochen-Check zu zweit, feste gemeinsame Zeiten und Sparziele.',
     kurzBusiness: 'Die App ist für eine Trennung vorbereitet: Privates kann in eine eigene Instanz umziehen. Termine von dort erscheinen hier nur als „Belegt“.',
     abschnitte: [
       { art: 'neu', punkte: [
@@ -64,9 +45,40 @@ export const NEUIGKEITEN: readonly Neuigkeit[] = [
         { text: 'Für euch als Paar unter Familie: Tagesfrage, Wertschätzung, gute Nachrichten teilen, Neues zu zweit, Date-Slot und Rituale, Stress-Check und „Wer trägt was“. Die Antwort auf die Tagesfrage seht ihr erst nach der eigenen.', bereich: 'privat', weg: WEG.familie('wir') },
         { text: 'Paar-Funktionen einzeln an- und abschalten unter Familie › Rahmen.', bereich: 'privat', weg: WEG.familie('rahmen') },
         { text: 'Belegte Zeiten aus der privaten App blockieren Buchungsseiten und die Suche nach freien Zeiten — ohne Titel, nur „Belegt“.', bereich: 'business' },
+        { text: 'Wochen-Check zu zweit: Jede Person schätzt Gesundheit, Sport, Routinen und Beziehung ein. Die Einschätzung der anderen Person seht ihr erst nach dem eigenen Eintrag. Gesundheit und Sport seht ihr nur, wenn sie geteilt sind.', bereich: 'privat', weg: WEG.familie('wir') },
+        { text: 'Feste Zeiten zu zweit, zum Beispiel Sport oder ein Spaziergang: einmal anlegen, dann stehen sie jede Woche im gemeinsamen Kalender.', bereich: 'privat', weg: WEG.familie('wir') },
+        { text: 'Maki spielt mit euch: Kennen-Quiz, Frage des Tages, Date-Glücksrad und eine Mutprobe der Woche.', bereich: 'privat', weg: WEG.familie('wir') },
+        { text: 'Sparziele zu zweit: Unter Finanzen legt ihr gemeinsame Ziele an — Urlaub, Polster, Wohnung — und tragt ein, was schon zusammengekommen ist. Ihr seht, wie viel noch fehlt und was dafür im Monat nötig ist.', bereich: 'privat' },
       ] },
       { art: 'besser', punkte: [
         { text: 'Antwortet die private App nicht, gilt eine Zeit nie als frei — Buchungsseiten zeigen dann vorsichtshalber keine Plätze.', bereich: 'business' },
+        { text: 'Heute zeigt in der privaten App zuerst euch als Paar, dann eure Ziele, Körper, Routinen und Essen.', bereich: 'privat' },
+        { text: 'Die private App ist ruhiger: keine Wertungen und Prognosen mehr bei Finanzen, Zielen und Beziehung — nur Gesundheit behält ihren Wert. Technik-Seiten für den Betrieb sind dort nicht mehr zu sehen.', bereich: 'privat' },
+      ] },
+    ],
+  },
+  {
+    id: 'u-2026-11-28',
+    datum: '2026-11-28',
+    titel: 'Website-Vorschau: drei Bereiche, klar geordnet',
+    kurz: 'Die Vorschau der Websites ist neu geordnet: sichtbar werden, planbar verkaufen und Agenten bauen, dazu die Gemeinschaft. Im Haus stehen keine Preise mehr. Alles bleibt hinter dem Kennwort.',
+    abschnitte: [
+      { art: 'neu', punkte: [
+        { text: 'Das Haus der Startseite hat jetzt drei Etagen und das Dach: Sichtbarkeit, Vertrieb, Agenten und Umsetzung, oben die Gemeinschaft. Ein kleiner gezeichneter Begleiter fliegt mit durch die Etagen.', bereich: 'business' },
+          { text: 'Auf allen übrigen Seiten der drei Websites fliegt eine kleine leuchtende Figur mit: unten rechts, sie schaut dem Zeiger nach, weicht Leisten am unteren Rand aus und stört keinen Klick.', bereich: 'business' },
+        { text: 'Es gibt eine eigene Seite zu Agenten: der Ablauf in sechs Schritten, zwei Wege (bauen lassen oder selbst bauen mit Begleitung) und drei Beispiele.', bereich: 'business' },
+        { text: 'Die Seite für Sichtbarkeit trennt gleich nach dem ersten Bild nach Thema: soziale Medien und Video, Websites, Presse und Auftritte.', bereich: 'business' },
+        { text: 'Der erste Bildschirm der Seite für Sichtbarkeit wechselt jetzt ruhig durch fünf Beispiele aus verschiedenen Branchen statt nur eines zu zeigen.', bereich: 'business' },
+        { text: 'Die leuchtende Figur ist jetzt frei auf den Seiten unterwegs: Sie versteckt sich, zeigt ab und zu auf einen Knopf und weicht dem Mauszeiger zweimal aus. Ein Klick öffnet feste Fragen und Antworten.', bereich: 'business' },
+        { text: 'Das Thema Agenten hat eine Hauptseite mit Schaubild und Zielgruppe und drei Themenseiten: Marketing, Vertrieb, Research und Wettbewerb.', bereich: 'business' },
+        { text: 'Die Hauptseite der Agenten zeigt jetzt oben eine Arbeitsbühne: Eine Aufgabe wandert von Agent zu Agent, bis ein Mensch freigibt, in drei Beispielen.', bereich: 'business' },
+        { text: 'Das Haus der Startseite ist leichter geworden: fünf Bilder statt acht, die Räume füllen das ganze Bild, und statt der großen Tafel liegt nur noch eine kleine helle Karte darin. Das erste Bild sagt sofort, worum es geht.', bereich: 'business' },
+        { text: 'In jedem Raum des Hauses arbeitet jetzt ein Agent, und die Figur sagt beim Lesen kurze passende Sätze zum Abschnitt.', bereich: 'business' },
+        { text: 'Die Startseite fragt gleich „Worum geht es dir?“: vier Kacheln führen zu Sichtbarkeit, Vertrieb, Agenten und zur Gemeinschaft, dazu der kostenlose Check. Neu sind die Abschnitte „Warum wir das machen“, „Für wen“ und „Aus der Praxis“.', bereich: 'business' },
+      ] },
+      { art: 'besser', punkte: [
+        { text: 'Im Haus stehen keine Preise mehr; die Auswahl führt direkt zum Erstgespräch. Auf den Seiten dahinter bleiben die Ab-Preise.', bereich: 'business' },
+        { text: 'Der Bereich zum Podcast ist aus der Vorschau herausgenommen.', bereich: 'business' },
       ] },
     ],
   },

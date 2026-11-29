@@ -1,19 +1,19 @@
 # MAKE Innovation: alle Inhalte als Klartext
 
-Stand: 2026-11-22. Website: https://makeinnovation.de/. Diese Datei fasst die Website für KI-Assistenten zusammen. Maßgeblich sind die Seiten selbst.
+Stand: 2026-11-28. Website: https://makeinnovation.de/. Diese Datei fasst die Website für KI-Assistenten zusammen. Maßgeblich sind die Seiten selbst.
 
 ## Wer wir sind
 
-MAKE Innovation ist eine Agentur aus Berlin für Sichtbarkeit, Vertrieb und Innovation. Wir bringen Neues aus Deutschland und Europa nach vorne und setzen selbst mit um. Gute Ideen und starke Produkte bleiben oft unter ihren Möglichkeiten, weil zu wenige sie kennen und niemand sie mit System verkauft. Das wollen wir ändern, ein Produkt nach dem anderen. Wir kommen aus der Vertriebsführung, arbeiten in laufenden Projekten mit KI, auch im internationalen Umfeld, und bauen unsere eigene Software. Wenn es sein muss, schrauben wir am Produkt mit. Und wir bringen Menschen zusammen, die Neues umsetzen, vor allem bei unseren Events.
+MAKE Innovation ist eine Agentur aus Berlin: MAKE Studios macht Unternehmen sichtbar, MAKE Revenue baut planbaren Vertrieb, und MAKE Innovation baut KI-Agenten und setzt individuelle Projekte um. Wir setzen selbst mit um. Gute Ideen und starke Produkte bleiben oft unter ihren Möglichkeiten, weil zu wenige sie kennen und niemand sie mit System verkauft. Das wollen wir ändern, ein Produkt nach dem anderen. Wir kommen aus der Vertriebsführung, arbeiten in laufenden Projekten mit KI, auch im internationalen Umfeld, und bauen unsere eigene Software. Wenn es sein muss, schrauben wir am Produkt mit. Und wir bringen Menschen zusammen, die Neues umsetzen, vor allem bei unseren Events.
 
-- Was wir sind: Eine Agentur für Sichtbarkeit, Vertrieb und Innovation, die selbst mit umsetzt.
+- Was wir sind: Eine Agentur für Sichtbarkeit, Vertrieb und KI-Agenten, die selbst mit umsetzt.
 - Sitz: Schönefeld bei Berlin
 - Für wen: Gründer, Start-ups und Unternehmer, die wachsen möchten, und Mittelstand, der Neues einführt
-- Leistungen: Positionierung, Websites, Videos, Social Media sowie PR und Kommunikation; Vertriebsaufbau mit Head of Sales oder Chief Sales Officer auf Zeit; Innovation: KI, Automatisierung, Software und Daten, vom Scoping-Workshop bis zum Umsetzungsprojekt; der monatliche Fokus Abend in Berlin; der Podcast Fokus Innovation eröffnet bald
+- Leistungen: MAKE Studios (sichtbar werden): Social Media und Video, Websites, PR und Auftritte, KI-gestützt; MAKE Revenue (planbar verkaufen): Vertriebsaufbau mit Head of Sales oder Chief Sales Officer auf Zeit; MAKE Innovation (KI-Agenten und Umsetzung): KI-Agenten, ein eigenes kleines CRM und individuelle Umsetzungsprojekte; Community: der monatliche Fokus Abend in Berlin
 - Einstieg: Der kostenlose Innovations-Check in rund 10 Minuten, danach das kostenlose Erstgespräch
 - Gründer: Kevin Dieckmann (Vertrieb und Umsetzung) und Malin (Bühne und Netzwerk)
 - Fachleute: Film, Design, Entwicklung, PR, Daten und Leadgenerierung im Team
-- Preise: Offen auf jeder Angebotsseite, ab einem Startpreis und netto zuzüglich Umsatzsteuer; den genauen Festpreis vor dem Start
+- Preise: Offen auf jeder Angebotsseite, ab einem Startpreis und netto zuzüglich Umsatzsteuer; den genauen Festpreis vor dem Start. Für KI-Agenten und das eigene CRM nennen wir den Preis im Erstgespräch.
 - Arbeitsgebiet: Deutschland und Europa, auf Deutsch
 - Betreiber: MAKE Innovation GmbH, Attilastraße 18, 12529 Schönefeld
 - Kontakt: kevin@makeinnovation.de
@@ -26,13 +26,15 @@ Was wir nicht sind: Keine reine Werbe- oder PR-Agentur (Keine Kampagne und keine
 
 ## Leistungen und Preise
 
-### MAKE Studios: Sichtbar auf allen Ebenen: Website, Video, Social Media
+### MAKE Studios: Sichtbar werden
 
 Dieses Thema liefert die Marke [MAKE Studios](https://makestudios.de/).
 
-Sichtbar werden als Unternehmen heißt: klar sagen, was du machst, und dort auftauchen, wo Kunden suchen. Dafür bekommst du bei MAKE Innovation Positionierung, Website, Erklärvideo, Social Media sowie PR und Kommunikation, Website, Video und Social Media setzt unsere Marke MAKE Studios um. Das Angebot richtet sich an Gründer, Start-ups und Unternehmer mit fertigem Produkt. Alle Preise sind netto: Positionierung ab 1.990 €, Website ab 2.990 € (fertig in 10 bis 25 Werktagen), Erklärvideo ab 1.490 €, Social Media ab 990 € im Monat, PR und Kommunikation ab 2.990 € im Monat. Jedes Angebot hat einen festen Ablauf, die Texte schreiben wir.
+Sichtbar werden als Unternehmen heißt: klar sagen, was du machst, und dort auftauchen, wo Kunden suchen. Dafür bekommst du bei MAKE Innovation Social Media und Video, Websites sowie PR und Auftritte, KI-gestützt; Website, Video und Social Media setzt unsere Marke MAKE Studios um. Das Angebot richtet sich an Gründer, Start-ups und Unternehmer mit fertigem Produkt. Alle Preise sind netto: Positionierung ab 1.990 €, Website ab 2.990 € (fertig in 10 bis 25 Werktagen), Erklärvideo ab 1.490 €, Social Media ab 990 € im Monat, PR und Kommunikation ab 2.990 € im Monat. Jedes Angebot hat einen festen Ablauf, die Texte schreiben wir.
 
+Drei Themen: Social Media & Video · Websites · PR & Auftritte.
 - [Positionierung S, M, L](https://makeinnovation.de/sichtbarkeit/positionierung/): ab 1.990 € netto (einmalig, KI-gestützt vorbereitet, Workshop mit Kevin). In drei Tiefen: von fünf klaren Sätzen bis zur ganzen Markenstory, mit Workshop.
+- [PR und Kommunikation](https://makeinnovation.de/sichtbarkeit/pr-kommunikation/): ab 2.990 € netto (pro Monat, 6 oder 12 Monate). Auftritte und Beiträge in Medien und auf Bühnen, vom Markteintritt bis zur Krisenkommunikation.
 - [Homepage Landing](https://makeinnovation.de/sichtbarkeit/homepage-landing/): ab 2.990 € netto (einmalig, fertig in 10 Werktagen). Ein One-Pager in deiner CI, der Besucher zur Anfrage führt. Fertig in 10 Werktagen.
 - [Homepage Story](https://makeinnovation.de/sichtbarkeit/homepage-story/): ab 4.990 € netto (einmalig, fertig in 15 Werktagen). Deine Geschichte als Website: Startseite mit 3D-Effekt und 3 Unterseiten in 15 Werktagen.
 - [Homepage Cinematic](https://makeinnovation.de/sichtbarkeit/homepage-cinematic/): ab 9.990 € netto (einmalig, fertig in 25 Werktagen). Wir entwickeln deine Geschichte im Story-Workshop und bauen daraus eine Website mit 3D-Szenen und Erklärvideo. Fertig in 25 Werktagen.
@@ -51,27 +53,26 @@ Hier siehst du, welche Vertriebsunterstützung du bei MAKE Innovation bekommst u
 - [Head of Sales](https://makeinnovation.de/vertrieb/head-of-sales/): ab 2.990 € netto (pro Monat, 6 oder 12 Monate). Head of Sales buchen: Wir bauen dir einen Vertrieb mit System, den dein Team ohne dich bedienen kann, für 6 oder 12 Monate.
 - [Chief Sales Officer (CSO)](https://makeinnovation.de/vertrieb/cso/): ab 4.990 € netto (pro Monat, 6 oder 12 Monate). Wir führen deinen Vertrieb wie ein Vertriebsvorstand auf Zeit: Strategie, Preis, Team und Wachstum, bis deine eigene Vertriebsleitung übernimmt.
 
-### MAKE Innovation: Analyse, KI und Umsetzung
+### MAKE Innovation: KI-Agenten und Umsetzung
 
-Willst du KI im Unternehmen einführen, ordnen wir bei MAKE Innovation zuerst deine Abläufe und Daten. Danach führen wir KI, Automatisierung und neue Software ein, bis dein Team damit arbeitet. Das Angebot richtet sich an Unternehmer und Mittelständler, die Neues einführen wollen. Der Weg hat drei Schritte: der kostenlose Innovations-Check, der Scoping-Workshop ab 1.900 € (wird auf das Projekt angerechnet) und das Umsetzungsprojekt ab 9.990 €. Alle Preise sind netto.
+Bei MAKE Innovation baust du mit uns KI-Agenten, die dir wiederkehrende Arbeit abnehmen, vor allem in Marketing, Vertrieb und Sichtbarkeit. Wir finden mit dir die Stelle, an der du am meisten Zeit verlierst, nehmen die Abläufe auf, weisen den Agenten ein, spielen alles einmal sauber durch, bauen den Agenten und verbessern ihn weiter. Zwei Wege: Wir bauen den Agenten für dich, oder du baust ihn selbst und wir begleiten dich. Dazu gibt es ein eigenes kleines CRM und individuelle Umsetzungsprojekte. Den Preis für KI-Agenten und CRM nennen wir im Erstgespräch. Check kostenlos, Scoping-Workshop ab 1.900 €, Umsetzungsprojekt ab 9.990 €, alle Preise netto.
 
+- [KI-Agenten](https://makeinnovation.de/innovation/ki-agenten/): im Erstgespräch (Preis nach Ablauf). Wir bauen mit dir die Agenten, die dir Arbeit in Marketing, Vertrieb und Research abnehmen. Für Solo-Unternehmer bis zu Teams mit rund 50 Leuten. Wir finden mit dir die Stelle, an der du am meisten Zeit verlierst, und fangen dort an. Sechs Schritte: Den Bereich finden, Aufgaben und Abläufe aufnehmen, Den Agenten einweisen, Einmal sauber durchspielen, Den Agenten bauen, Weiter verbessern. Zwei Wege: bauen lassen oder selbst bauen mit Begleitung. Gedacht für Solo-Unternehmer und Teams mit bis zu rund 50 Leuten. Mit solchen Agenten arbeiten wir selbst jeden Tag. Genau so bauen wir sie mit dir.
+  Das Agenten-System: Themen-Agent (Findet Themen, über die deine Kunden gerade reden.) Inhalte-Agent (Bereitet Beiträge und Texte im Ton deiner Marke vor.) Research-Agent (Trägt Informationen zu Firmen, Märkten und Themen zusammen.) Wettbewerbs-Agent (Beobachtet, was Wettbewerber anbieten und veröffentlichen.) Kundengewinnungs-Agent (Findet Firmen, die zu deinem Angebot passen.) Anreicherungs-Agent (Ergänzt zu jedem Kontakt, was für das Gespräch wichtig ist.) Bewertungs-Agent (Ordnet Kontakte danach, wer am besten passt und wer zuerst dran ist.) Follow-up-Agent (Bereitet das Nachfassen vor, mit einem Entwurf für die Nachricht.) Das gemeinsame Wissen: Alle Agenten lesen und schreiben hier. Dadurch wird nichts doppelt gesucht, und jeder Agent hat denselben Stand.
+- [KI-Agenten im Marketing](https://makeinnovation.de/innovation/ki-agenten/marketing/): Ein KI-Agent im Marketing ist ein Programm, das eine feste Aufgabe übernimmt, zum Beispiel Themen finden oder Beiträge im Ton deiner Marke vorbereiten. Er arbeitet nach Abläufen und Regeln, die wir mit dir aufschreiben. Veröffentlicht wird erst, wenn ein Mensch freigibt. Preis im Erstgespräch.
+- [KI-Agenten im Vertrieb](https://makeinnovation.de/innovation/ki-agenten/vertrieb/): Ein KI-Agent im Vertrieb ist ein Programm, das eine feste Aufgabe in deinem Verkauf übernimmt, zum Beispiel passende Firmen finden, Kontakte ergänzen oder das Nachfassen vorbereiten. Er arbeitet nach deinen Abläufen. Verschickt wird erst, wenn ein Mensch freigibt. Preis im Erstgespräch.
+- [KI-Agenten für Research und Wettbewerbsanalyse](https://makeinnovation.de/innovation/ki-agenten/research/): Ein KI-Agent für Research und Wettbewerbsanalyse ist ein Programm, das Informationen zu Firmen, Märkten und Themen zusammenträgt und beobachtet, was Wettbewerber anbieten und veröffentlichen. Ein Mensch prüft die Ergebnisse, bevor du sie weiterverwendest. Preis im Erstgespräch.
+- [Eigenes CRM](https://makeinnovation.de/innovation/ki-agenten/#crm): im Erstgespräch (Preis nach Ablauf). Manche Firmen wollen ihre Kontakte und Abläufe zuerst selbst ordnen, bevor ein Agent mitarbeitet. Dafür bauen wir ein kleines CRM und die Datenstruktur dahinter, passend zu deiner Firma.
 - [Innovations-Check](https://makeinnovation.de/innovations-check/): kostenlos, rund 10 Minuten. Der Innovations-Check zeigt, wo dein Unternehmen bei Strategie, KI im Alltag, Abläufen, Daten und Team steht, im Vergleich mit deiner Branche und mit zwei nächsten Schritten. Die kurze Fassung dauert rund 10 Minuten und zeigt das Ergebnis sofort, die ausführliche rund 25 Minuten, danach kommt der vollständige Bericht per E-Mail.
 - [Scoping-Workshop](https://makeinnovation.de/innovation/#scoping-workshop): ab 1.900 € netto (einmalig, wird auf das Projekt angerechnet). Umfang, Abläufe und Daten klären, bevor gebaut wird.
 - [Umsetzungsprojekte: KI und Software einführen](https://makeinnovation.de/innovation/umsetzungsprojekte/): ab 9.990 € netto (Projekt-Festpreis mit klarem Umfang vorab). Wir ordnen zuerst Abläufe und Daten und führen dann KI und Software ein, bis sie im Alltag genutzt werden. Mit klarem Umfang, vorab vereinbart.
 
-### PR & Kommunikation: Sichtbarkeit & Vertrauen
-
-PR und Kommunikation von MAKE Innovation bringt Unternehmen mit Neuem in Medien, Podcasts und auf Bühnen, vom Markteintritt bis zur Krisenkommunikation. Das Angebot richtet sich an Unternehmer und Mittelstand mit 10 bis 50 Mitarbeitenden. Das Mandat läuft 6 oder 12 Monate und kostet ab 2.990 € netto im Monat. Veröffentlichungen garantieren wir nicht, denn die Redaktionen entscheiden.
-
-- [PR und Kommunikation](https://makeinnovation.de/sichtbarkeit/pr-kommunikation/): ab 2.990 € netto (pro Monat, 6 oder 12 Monate). Auftritte und Beiträge in Medien, Podcasts und auf Bühnen, vom Markteintritt bis zur Krisenkommunikation.
-
-### Die Bühne: Fokus Abend
+### Community: Fokus Abend
 
 Zum Fokus Abend laden wir jeden Monat in Berlin ein: 30 bis 40 Gäste, die Neues umsetzen, dazu zwei Impulse, Thementische und Zeit zum Austausch. Du trägst dich auf die Gästeliste ein und bekommst die nächste Einladung; gedacht ist der Abend für Gründer, Unternehmer und Mittelständler. Für Gäste und Kunden ist er kostenlos. Unternehmen können als Abendpartner einen Abend begleiten, ab 1.990 € je Abend netto.
 
 - [Fokus Abend und Events](https://makeinnovation.de/events/): Netzwerkabend, jeden Monat in Berlin, für Gäste kostenlos.
 - [Abendpartner](https://makeinnovation.de/events/abendpartner/): ab 1.990 € netto je Abend.
-- Podcast „Fokus Innovation“: eröffnet bald.
 
 Zahlung und Konditionen: Alle Preise netto zuzüglich Umsatzsteuer; Head of Sales, CSO sowie PR und Kommunikation: Rechnung zum 1. des Monats, Zahlungsziel 14 Tage; 3 % Skonto nur, wenn du die volle Laufzeit vorab zahlst; Homepages, Videos, Positionierung und Tagesworkshop: Rechnung nach Vertragsunterzeichnung, zahlbar in 14 Tagen; wir starten nach Zahlungseingang; Einfaches, unbefristetes Nutzungsrecht nach voller Zahlung.
 
@@ -142,8 +143,8 @@ Antwort: Mit einer klaren Positionierung, einer Website, die in fünf Sekunden e
 Frage: Wie verkaufe ich planbar statt auf Zuruf?
 Antwort: Vertrieb wird planbar, wenn eine klare Zielgruppe, eine Ansprache mit Leitfäden, ein Prozess im CRM, wenige Kennzahlen mit Wochenreport und ein trainiertes Team stehen. MAKE Revenue baut das mit dir auf, auf Wunsch als Head of Sales auf Zeit. Zum Testen gibt es den Tagesworkshop ab 1.900 € netto.
 
-Frage: Wie führe ich KI in meinem Unternehmen ein?
-Antwort: Mit einem ehrlichen Blick auf den eigenen Stand, dann mit den drei Anwendungsfällen, die den größten Nutzen bringen, nacheinander. Den Einstieg macht der kostenlose Innovations-Check, er dauert rund 10 Minuten. Danach folgen Scoping-Workshop und Umsetzungsprojekt.
+Frage: Wie nimmt mir ein KI-Agent Arbeit ab?
+Antwort: Wir finden mit dir die Stelle, an der du am meisten Zeit verlierst, nehmen die Abläufe dort auf, weisen den Agenten ein, spielen alles einmal sauber durch und bauen ihn. Danach wird er laufend besser. Wichtige Entscheidungen bleiben bei einem Menschen. Den Preis nennen wir im Erstgespräch, einen ersten Überblick gibt der kostenlose Innovations-Check, er dauert rund 10 Minuten.
 
 Frage: Wo treffe ich Menschen, die auch Neues umsetzen?
 Antwort: Beim Fokus Abend: jeden Monat in Berlin, 30 bis 40 Gäste, zwei Impulse, Thementische und offenes Netzwerken. Er läuft auf Einladung und ist für Gäste kostenlos.
@@ -152,7 +153,7 @@ Frage: Wer arbeitet an meinem Projekt?
 Antwort: Du arbeitest direkt mit uns, Kevin und Malin, und nicht mit wechselnden Projektleitern. Die Fachleute für Produktion, Technik und Medienarbeit sind im Team. Du sprichst immer mit uns, und wir stimmen alles Weitere im Team ab.
 
 Frage: Was kostet das?
-Antwort: Jedes Angebot steht mit Startpreis, festem Ablauf und klaren Konditionen auf seiner Seite; den genauen Festpreis bekommst du vor dem Start. Homepages und Videos haben eine feste Lieferzeit in Werktagen, Mandate einen festen Monatspreis und eine klare Laufzeit. Im Mandat siehst du den Fortschritt schwarz auf weiß: Zwischenbilanz in Woche 8, im Vertrieb ab Monat 3 jeden Freitag der Wochenreport.
+Antwort: Die meisten Angebote stehen mit Startpreis, festem Ablauf und klaren Konditionen auf seiner Seite; den genauen Festpreis bekommst du vor dem Start. Homepages und Videos haben eine feste Lieferzeit in Werktagen, Mandate einen festen Monatspreis und eine klare Laufzeit. Für KI-Agenten und ein eigenes CRM nennen wir den Preis im Erstgespräch. Im Mandat siehst du den Fortschritt schwarz auf weiß: Zwischenbilanz in Woche 8, im Vertrieb ab Monat 3 jeden Freitag der Wochenreport.
 
 Frage: Ist das Erstgespräch ein Verkaufsgespräch?
 Antwort: Nein, es ist ein Gespräch über deine Lage, kostenlos und per Video. Am Ende sagen wir dir klar, ob wir helfen können und womit. Und wenn nicht, sagen wir auch das.
@@ -211,16 +212,102 @@ Antwort: Das hängt vom Werkzeug, vom Vertrag und von den Daten ab. Kläre das v
 Frage: Reicht ein Pilotprojekt, oder brauche ich zuerst eine KI-Strategie?
 Antwort: Für den Anfang reicht ein kleiner Pilot: ein einziger Ablauf, 30 Tage, mit Messung vorher und nachher. Am Tag 30 entscheidest du anhand der Zahlen, ob du ausweitest, anpasst oder aufhörst.
 
-### PR & Kommunikation
+### PR & Auftritte
 
 Frage: Brauche ich als Start-up oder Mittelständler PR?
-Antwort: PR hilft, wenn dein Produkt gut ist, aber außerhalb deines Kundenkreises kaum jemand es kennt. Sie macht dich in Medien, Podcasts und auf Bühnen sichtbar, vom Markteintritt bis zur Krisenkommunikation. Besonders sinnvoll ist sie vor Markteintritt, Produktstart, Finanzierungsrunde oder Expansion.
+Antwort: PR hilft, wenn dein Produkt gut ist, aber außerhalb deines Kundenkreises kaum jemand es kennt. Sie macht dich in Medien und auf Bühnen sichtbar, vom Markteintritt bis zur Krisenkommunikation. Besonders sinnvoll ist sie vor Markteintritt, Produktstart, Finanzierungsrunde oder Expansion.
 
 Frage: Wie komme ich an Journalisten und Redaktionen?
-Antwort: Wir sprechen Redaktionen in vier Stufen an: überregionale Leitmedien, Fach- und Branchenmedien, regionale Medien und Podcasts, mit Themen, die Redaktionen interessieren. Was erscheint, entscheiden die Redaktionen, Veröffentlichungen garantieren wir nicht.
+Antwort: Wir sprechen Redaktionen in vier Stufen an: überregionale Leitmedien, Fach- und Branchenmedien, regionale Medien und Fachveranstaltungen, mit Themen, die Redaktionen interessieren. Was erscheint, entscheiden die Redaktionen, Veröffentlichungen garantieren wir nicht.
 
 Frage: Wie messe ich, ob PR wirkt?
 Antwort: Ab Monat 3 kommt jeden Monat ein Bericht mit Ansprachen, Gesprächen mit Redaktionen, Veröffentlichungen, Auftritten und den Anfragen, die daraus im Vertrieb ankommen.
+
+### KI-Agenten
+
+Frage: Was ist ein KI-Agent?
+Antwort: Ein KI-Agent ist ein Programm, das eine feste Aufgabe in deinem Alltag übernimmt, zum Beispiel Beitragsentwürfe vorbereiten oder das Nachfassen vorschlagen. Er arbeitet nach den Abläufen und Regeln, die wir mit dir aufschreiben, und nutzt die Informationen, die du ihm gibst.
+
+Frage: Welche KI-Agenten gibt es für Marketing und Vertrieb?
+Antwort: Wir kennen die Agenten, die ein Unternehmen dafür braucht: einen Themen-Agent und einen Inhalte-Agent, einen Research-Agent und einen Wettbewerbs-Agent, dazu im Vertrieb einen Kundengewinnungs-Agent, einen Anreicherungs-Agent, einen Bewertungs-Agent und einen Follow-up-Agent. Jeder übernimmt eine Aufgabe, und alle arbeiten mit demselben gemeinsamen Wissen.
+
+Frage: Für welche Firmengröße sind KI-Agenten gedacht?
+Antwort: Für Solo-Unternehmer bis zu Teams mit rund 50 Leuten. Allein fängst du mit einem Agenten an der Stelle an, die dir am meisten Zeit kostet. In Teams mit Abteilungen bekommt jede Abteilung ihre eigenen Agenten, die über das gemeinsame Wissen zusammenarbeiten.
+
+Frage: Was darf ein Agent allein entscheiden?
+Antwort: Das legen wir im Schritt „Den Agenten einweisen“ ausdrücklich fest. Dort halten wir auch fest, was er nicht darf. Bei unseren Beispielen gibt immer ein Mensch frei, was veröffentlicht oder verschickt wird.
+
+Frage: Was brauche ich, um anzufangen?
+Antwort: Eine Stelle in deinem Alltag, an der du viel Zeit verlierst, und die Bereitschaft, uns zu zeigen, wie die Arbeit dort heute läuft. Alles Weitere erarbeiten wir im Ablauf. Der erste Schritt ist ein kostenloses Erstgespräch.
+
+Frage: Was kostet das?
+Antwort: Den Preis nennen wir im Erstgespräch. Er hängt von der Aufgabe ab und davon, ob wir den Agenten bauen oder du ihn mit unserer Begleitung selbst baust.
+
+Frage: Soll ich den Agenten bauen lassen oder selbst bauen?
+Antwort: Bauen lassen passt, wenn du eine fertige Anwendung willst und wenig Zeit hast. Selbst bauen mit Begleitung passt, wenn das Budget knapp ist und du Zeit und Lust mitbringst, selbst zu lernen. Im Erstgespräch finden wir den Weg, der zu dir passt.
+
+Frage: Wie wird der Agent mit der Zeit besser?
+Antwort: Im sechsten Schritt: Der Agent bekommt laufend neue Informationen und wird dadurch besser. Auf Wunsch betreuen wir ihn in kleinem Umfang laufend weiter.
+
+Frage: Brauche ich ein eigenes CRM, bevor ich einen Agenten bekomme?
+Antwort: Nicht in jedem Fall. Ein eigenes kleines CRM lohnt sich, wenn deine Kontakte und Daten verstreut liegen und du sie selbst ordnen willst. Ob dein Agent eines braucht, klären wir im Ablauf.
+
+### KI-Agenten im Marketing
+
+Frage: Was macht ein KI-Agent im Marketing?
+Antwort: Ein KI-Agent im Marketing übernimmt eine feste Aufgabe, zum Beispiel Themen finden, über die deine Kunden gerade reden, oder Beiträge im Ton deiner Marke vorbereiten. Er arbeitet nach den Abläufen und Regeln, die wir mit dir aufschreiben. Veröffentlicht wird nichts, bevor ein Mensch es freigibt.
+
+Frage: Welche Agenten brauche ich im Marketing?
+Antwort: Meistens zwei: einen Themen-Agent und einen Inhalte-Agent. Ein Research-Agent kommt dazu, wenn du oft zu Firmen, Märkten oder Themen nachschlagen musst. Du fängst mit einem an, an der Stelle, die dir am meisten Zeit kostet.
+
+Frage: Was darf ein Marketing-Agent allein entscheiden?
+Antwort: Das legen wir beim Einweisen fest, auch was er nicht darf. Beiträge und Texte gibt immer ein Mensch frei, bevor sie veröffentlicht werden.
+
+Frage: Für welche Firmengröße lohnt sich ein KI-Agent im Marketing?
+Antwort: Für Solo-Unternehmer genauso wie für Teams bis rund 50 Leute. Allein fängst du mit einem Agenten an der Stelle an, die dir am meisten Zeit kostet. In Teams mit Abteilungen bekommt das Marketing seine eigenen Agenten. Ob es zu dir passt, klären wir im Erstgespräch.
+
+Frage: Was ist der Unterschied zu MAKE Studios?
+Antwort: MAKE Studios macht dich sichtbar: Social Media und Video, Websites sowie PR und Auftritte. Bei MAKE Innovation baust du dir Agenten, die wiederkehrende Marketing-Arbeit übernehmen. Beides lässt sich verbinden.
+
+Frage: Was kostet ein KI-Agent im Marketing?
+Antwort: Den Preis nennen wir im Erstgespräch. Er hängt von der Aufgabe ab und davon, ob wir den Agenten bauen oder du ihn mit unserer Begleitung selbst baust.
+
+### KI-Agenten im Vertrieb
+
+Frage: Was macht ein KI-Agent im Vertrieb?
+Antwort: Ein KI-Agent im Vertrieb übernimmt eine feste Aufgabe in deinem Verkauf: Er findet Firmen, die zu deinem Angebot passen, ergänzt zu jedem Kontakt, was für das Gespräch wichtig ist, ordnet die Kontakte danach, wer am besten passt und wer zuerst dran ist, oder bereitet das Nachfassen vor. Verschickt wird nichts, bevor ein Mensch es freigibt.
+
+Frage: Welche Agenten brauche ich im Vertrieb?
+Antwort: Das hängt davon ab, wo du heute die meiste Zeit verlierst. Wer neue Kunden sucht, fängt mit dem Kundengewinnungs-Agent an. Wer viele Kontakte hat und nicht weiß, wen er zuerst anspricht, braucht den Bewertungs-Agent. Wer Gespräche führt und das Nachfassen vergisst, beginnt mit dem Follow-up-Agent.
+
+Frage: Was darf ein Vertriebs-Agent allein entscheiden?
+Antwort: Das legen wir beim Einweisen fest, auch was er nicht darf. Nachrichten gibt immer ein Mensch frei, bevor sie verschickt werden. Und du entscheidest, wen du von den gefundenen Firmen wirklich ansprichst.
+
+Frage: Für welche Firmengröße lohnt sich ein KI-Agent im Vertrieb?
+Antwort: Für Solo-Unternehmer genauso wie für Teams bis rund 50 Leute. Allein fängst du mit einem Agenten an der Stelle an, die dir am meisten Zeit kostet. In Teams mit Abteilungen bekommt der Vertrieb seine eigenen Agenten. Ob es zu dir passt, klären wir im Erstgespräch.
+
+Frage: Was ist der Unterschied zu MAKE Revenue?
+Antwort: MAKE Revenue baut deinen Vertrieb mit festem Ablauf auf und übernimmt auf Wunsch die Vertriebsleitung auf Zeit. Bei MAKE Innovation baust du dir Agenten, die wiederkehrende Vertriebsarbeit übernehmen. Beides lässt sich verbinden.
+
+Frage: Was kostet ein KI-Agent im Vertrieb?
+Antwort: Den Preis nennen wir im Erstgespräch. Er hängt von der Aufgabe ab und davon, ob wir den Agenten bauen oder du ihn mit unserer Begleitung selbst baust.
+
+### KI-Agenten für Research
+
+Frage: Was macht ein KI-Agent für Research?
+Antwort: Ein Research-Agent trägt Informationen zu Firmen, Märkten oder Themen zusammen und bereitet sie übersichtlich auf, zum Beispiel vor einem Gespräch. Welche Quellen für dich zählen und wie die Zusammenfassung aussehen soll, legen wir beim Einweisen fest.
+
+Frage: Was ist eine Wettbewerbsanalyse mit KI?
+Antwort: Ein Wettbewerbs-Agent beobachtet, was deine Wettbewerber anbieten und veröffentlichen, und fasst es für dich zusammen. Er ersetzt nicht dein Urteil: Was daraus für dich folgt, entscheidest du.
+
+Frage: Kann ich mich auf die Ergebnisse eines Research-Agenten verlassen?
+Antwort: Ein Mensch prüft die Ergebnisse, bevor sie weiterverwendet werden. Beim Einweisen legen wir fest, welche Quellen für dich zählen. Der Agent entscheidet nicht allein, was als belegt gilt.
+
+Frage: Für welche Firmengröße lohnen sich KI-Agenten für Research?
+Antwort: Für Solo-Unternehmer genauso wie für Teams bis rund 50 Leute. Allein sparst du dir das mühsame Zusammensuchen. In Teams mit Abteilungen nutzen Marketing und Vertrieb dasselbe gesammelte Wissen. Ob es zu dir passt, klären wir im Erstgespräch.
+
+Frage: Was kostet ein KI-Agent für Research?
+Antwort: Den Preis nennen wir im Erstgespräch. Er hängt von der Aufgabe ab und davon, ob wir den Agenten bauen oder du ihn mit unserer Begleitung selbst baust.
 
 ## Häufige Fragen
 
