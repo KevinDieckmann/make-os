@@ -204,6 +204,41 @@ a.zh-zeile:hover, button.zh-zeile:hover { background: rgba(196,112,79,.06); curs
 .zh-schalter.zh-an > span::after { transform: translateX(16px); }
 .zh-schalter:disabled { opacity: .5; cursor: not-allowed; }
 @media (prefers-reduced-motion: reduce) { .zh-schalter > span, .zh-schalter > span::after { transition: none; } }
+/* Ziele & Zukunft (29.11., components/privat/zukunft): Reiter, Karten, Visionboard, Wir-Balken, Zeitleiste — ruhig, Handy zuerst. */
+.zh-reiter { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px 0; }
+.zh-reiter::-webkit-scrollbar { display: none; }
+.zh-karte { background: #FFFFFF; border-radius: 20px; padding: 18px; box-shadow: 0 1px 2px rgba(43,36,32,.05); display: flex; flex-direction: column; gap: 12px; color: var(--zh-tinte); }
+.zh-karte-kopf { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.zh-karte-titel { font-family: var(--schrift-zuhause), "Iowan Old Style", Georgia, serif; font-size: 20px; line-height: 1.25; }
+.zh-chip { display: inline-flex; align-items: center; min-height: 28px; padding: 0 10px; border-radius: 999px; font-size: 13px; background: #F1E8DC; color: #5C5049; white-space: nowrap; }
+.zh-chip-salbei { background: rgba(110,140,115,.16); color: #3E5C45; }
+.zh-chip-terra { background: rgba(196,112,79,.14); color: #8A4A30; }
+.zh-balken { height: 10px; border-radius: 999px; background: #EFE5D8; overflow: hidden; }
+.zh-balken > span { display: block; height: 100%; border-radius: 999px; background: var(--zh-salbei-tief); }
+.zh-textfeld { width: 100%; min-height: 88px; border-radius: 12px; border: 1px solid #E3D6C5; padding: 10px 14px; font-size: 16px; line-height: 1.45; background: #FFFFFF; color: var(--zh-tinte); resize: vertical; font-family: inherit; }
+.zh-feld-block { display: grid; gap: 6px; }
+.zh-feld-block > span { font-size: 14px; color: #5C5049; }
+.zh-zeile-knoepfe { display: flex; gap: 8px; flex-wrap: wrap; }
+.zh-knopf-leise { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid #E3D6C5; background: #FFFFFF; color: var(--zh-tinte); font-size: 15px; cursor: pointer; }
+.zh-knopf-leise:hover { background: #FBF7F1; }
+.zh-meldung { padding: 12px 16px; border-radius: 14px; background: #F1E8DC; color: var(--zh-tinte); font-size: 15px; line-height: 1.45; }
+.zh-meldung-fehler { background: rgba(178,58,58,.08); color: #8E2E2E; }
+.zh-board { display: grid; grid-template-columns: 1fr; gap: 14px; }
+@media (min-width: 560px) { .zh-board { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 900px) { .zh-board { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.zh-traum { background: #FFFFFF; border-radius: 22px; overflow: hidden; box-shadow: 0 1px 2px rgba(43,36,32,.05), 0 8px 22px rgba(43,36,32,.06); display: flex; flex-direction: column; text-align: left; border: 0; padding: 0; color: var(--zh-tinte); cursor: pointer; font: inherit; }
+.zh-traum-bild { aspect-ratio: 4 / 3; width: 100%; object-fit: cover; display: block; background: linear-gradient(135deg, #EAD9C6, #D9E2D6); }
+.zh-traum-leer { aspect-ratio: 4 / 3; display: flex; align-items: center; justify-content: center; padding: 18px; background: linear-gradient(135deg, #F1E3D3, #E1E8DF); font-family: var(--schrift-zuhause), "Iowan Old Style", Georgia, serif; font-size: 19px; line-height: 1.3; text-align: center; color: #5C5049; }
+.zh-traum-text { padding: 14px 16px 16px; display: grid; gap: 8px; }
+.zh-zeitleiste { list-style: none; padding: 0 0 0 22px; position: relative; display: grid; gap: 14px; }
+.zh-zeitleiste::before { content: ''; position: absolute; left: 7px; top: 6px; bottom: 6px; width: 2px; background: #E3D6C5; border-radius: 2px; }
+.zh-zeitleiste > li { position: relative; }
+.zh-zeitleiste > li::before { content: ''; position: absolute; left: -20px; top: 18px; width: 12px; height: 12px; border-radius: 50%; background: var(--zh-terrakotta); border: 2px solid var(--zh-creme); }
+.zh-zeitleiste > li.zh-gemeistert::before { background: var(--zh-salbei-tief); }
+.zh-wahl-reihe { display: flex; gap: 6px; flex-wrap: wrap; }
+.zh-wahl-reihe button[aria-pressed="true"] { background: var(--zh-tinte); color: var(--zh-creme); border-color: var(--zh-tinte); }
+.zh-maki-frage { display: flex; gap: 14px; align-items: flex-start; }
+.zh-maki-frage > span:first-child { flex: none; }
 
 html { color-scheme: dark; }
 :root[data-make-instanz="privat"] { color-scheme: light; }

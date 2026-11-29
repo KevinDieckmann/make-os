@@ -143,6 +143,8 @@ export const NICHT_PERSOENLICH: Readonly<Record<string, string>> = {
   'wochen-check--*': 'Wochen-Check je Haushalt (28.11.) — beim Konto-Löschen fallen die Einträge der Person weg',
   'paar-start--*': 'Start zu zweit je Haushalt (28.11.) — nur zwei Zeitpunkte, keine Person, kein Inhalt',
   'monats-check--*': 'Monats-Check-up je Haushalt (28.11.) — beim Konto-Löschen fallen die Antworten der Person weg',
+  'paar-zukunft--*': 'Ziele & Zukunft je Haushalt (29.11.) — im Export eigene Karten und eigene Zeilen; beim Konto-Löschen fallen persönliche Ziele, Traum-Entwürfe und eigene Fotos weg, Gemeinsames bleibt ohne Namen',
+  'familienrunde--*': 'Familienrunde je Haushalt (29.11.) — im Export die mitgeschriebenen Runden; beim Konto-Löschen bleiben die Runden, „mitgeschrieben von“ wird leer',
   'paar-chat--*': 'Chat zu zweit je Haushalt (28.11.) — im Export die eigenen Nachrichten, beim Konto-Löschen fallen die Nachrichten der Person weg',
   'sparziele--*': 'Sparziele je Haushalt (28.11.) — im Export die selbst angelegten Ziele, beim Konto-Löschen bleiben sie, „angelegtVon“ wird „[gelöscht]“',
   'finanzen-plan--*': 'Finanzplan je Haushalt (Aufbewahrungspflicht)',
@@ -373,6 +375,20 @@ export async function kontoExport(speicher: string, jetzt = new Date()): Promise
     // Monats-Check-up (28.11.): eigene Antworten.
     const mcRoh = await loadJson<unknown>(`monats-check--${k.haushalt}`).catch(() => null);
     if (mcRoh) { const mc = await import('@/lib/familie/monats-check'); merke(`monats-check--${k.haushalt}`, mc.monatsCheckVonPerson(mc.monatsCheckSaeubern(mcRoh), speicher)); }
+    // Ziele & Zukunft (29.11., Etappe C): eigene Karten, eigene Zeilen, Zeitleiste, mitgeschriebene Briefe (versiegelt: ohne Text bis zum Datum).
+    const zkRoh = await loadJson<unknown>(`paar-zukunft--${k.haushalt}`).catch(() => null);
+    if (zkRoh) {
+      const zk = await import('@/lib/familie/zukunft');
+      const z = zk.zukunftSaeubern(zkRoh);
+      const heute = (await import('@/lib/zeit')).localDay(jetzt);
+      merke(`paar-zukunft--${k.haushalt}`, zk.zukunftVonPerson(z, speicher, heute));
+      const fotos = zk.bilderVonPerson(z, speicher);
+      if (fotos.length) nichtEnthalten.push({ bestand: 'traumkarten-bilder (Fotos)', grund: `${fotos.length === 1 ? 'Dein Foto steht' : `Deine ${fotos.length} Fotos stehen`} nicht in dieser Datei — jedes lädst du an seiner Traumkarte (Wir › Ziele & Zukunft › Träume); die Namen stehen oben bei der Karte.` });
+      if (z.briefe.some(b => b.von.includes(speicher) && !zk.briefOffen(b, heute))) nichtEnthalten.push({ bestand: 'paar-zukunft (versiegelter Brief)', grund: 'Ihr habt den Brief an euch gemeinsam versiegelt — sein Text steht ab dem Öffnungsdatum in diesem Export. Für eine frühere Auskunft wendet euch an die Inhaberin bzw. den Inhaber der Instanz.' });
+    }
+    // Familienrunde (29.11.): selbst mitgeschriebene Runden.
+    const frRoh = await loadJson<unknown>(`familienrunde--${k.haushalt}`).catch(() => null);
+    if (frRoh) { const fr = await import('@/lib/familie/familienrunde'); merke(`familienrunde--${k.haushalt}`, fr.rundenVonPerson(fr.rundenSaeubern(frRoh), speicher)); }
     // Sparziele (28.11.): selbst angelegte Ziele.
     const szRoh = await loadJson<unknown>(`sparziele--${k.haushalt}`).catch(() => null);
     if (szRoh) { const sz = await import('@/lib/finanzen/sparziele'); const v = sz.sparzieleVonPerson(sz.sparzieleSaeubern(szRoh), speicher); if (v.length) merke(`sparziele--${k.haushalt}`, v); }
@@ -875,6 +891,37 @@ export async function kontoLoeschen(speicher: string, opt: { grabstein?: boolean
         return n ? (r.check as unknown as Obj) : cur;
       });
       if (n) await protokolliere(mcn, [{ liste: 'monate', op: 'geaendert', id: 'person', felder: ['person'] }], { art: 'system' });
+      return n;
+    });
+    // Ziele & Zukunft (29.11.): persönliche Ziele, Traum-Entwürfe und eigene Fotos fallen weg, Gemeinsames bleibt ohne Namen
+    // (lib/familie/zukunft.ts `zukunftOhnePerson`); die Foto-Dateien entfernt die Bild-Ablage NACH dem Schreiben.
+    const zkn = `paar-zukunft--${konto.haushalt}`;
+    await nurWenn(zkn, async () => {
+      const { zukunftOhnePerson, zukunftSaeubern } = await import('@/lib/familie/zukunft');
+      let n = 0;
+      let fotos: string[] = [];
+      await updateJson<Obj>(zkn, cur => {
+        if (!cur) return cur as unknown as Obj;
+        const r = zukunftOhnePerson(zukunftSaeubern(cur), speicher);
+        n = r.anzahl; fotos = r.bilder;
+        return n ? (r.zukunft as unknown as Obj) : cur;
+      });
+      if (fotos.length) zaehl(bericht.eintraege, 'traumkarten-bilder', await (await import('@/lib/familie/zukunft-server')).traumBilderEntfernen(fotos));
+      if (n) await protokolliere(zkn, [{ liste: 'zukunft', op: 'geaendert', id: 'person', felder: ['von', 'warum', 'hilfe', 'wahrscheinlich', 'auch', 'bild'] }], { art: 'system' });
+      return n;
+    });
+    // Familienrunde (29.11.): Runden bleiben, „mitgeschrieben von“ wird leer (lib/familie/familienrunde.ts `rundenOhnePerson`).
+    const frn = `familienrunde--${konto.haushalt}`;
+    await nurWenn(frn, async () => {
+      const { rundenOhnePerson, rundenSaeubern } = await import('@/lib/familie/familienrunde');
+      let n = 0;
+      await updateJson<Obj>(frn, cur => {
+        if (!cur) return cur as unknown as Obj;
+        const r = rundenOhnePerson(rundenSaeubern(cur), speicher);
+        n = r.anzahl;
+        return n ? (r.bestand as unknown as Obj) : cur;
+      });
+      if (n) await protokolliere(frn, [{ liste: 'runden', op: 'geaendert', id: 'person', felder: ['von'] }], { art: 'system' });
       return n;
     });
     // Sparziele (28.11.): Ziele bleiben beim Haushalt, „angelegtVon“ → „[gelöscht]“ (lib/finanzen/sparziele.ts `sparzieleOhnePerson`).

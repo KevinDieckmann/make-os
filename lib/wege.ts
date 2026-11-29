@@ -86,6 +86,8 @@ export const WEG = {
   familie: (bereich?: 'wir' | 'familie' | 'rahmen') => q('/os/familie', { b: bereich }, bereich === 'rahmen' ? 'business-frei' : undefined),
   /** Chat zu zweit (28.11., private Instanz) — Nachrichten im Haushalt. */
   chat: () => '/os/familie/chat',
+  /** Ziele & Zukunft zu zweit (29.11., nur die private App): Zielkarten · Träume · Rückblick · Grenzen · Woher wir kommen · Familienrunde. */
+  zukunft: (reiter?: 'ziele' | 'traeume' | 'rueckblick' | 'grenzen' | 'woher' | 'runde', k?: string) => q('/os/familie/zukunft', { r: reiter, k }),
   inbox: () => '/os/inbox',
   /** Netzwerken (02.10.): die Seite für unterwegs (Erfassen, Abendbericht — `bericht` = Event; `event` = „Heute bei“ mit diesem Event vorwählen, 03.10.) · `netzwerkenKarte` = „Meine Visitenkarte“ (QR, vCard). */
   netzwerken: (o: { bericht?: string; event?: string } = {}) => q('/os/netzwerken', { bericht: o.bericht, event: o.event }),
