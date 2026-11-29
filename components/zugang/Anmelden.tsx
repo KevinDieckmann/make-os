@@ -19,7 +19,8 @@ type Art = 'anmelden' | 'einrichten' | 'beitreten';
 
 const feld: React.CSSProperties = { ...feldBasis, fontSize: 16, padding: '13px 15px' };
 
-export function Anmelden() {
+/** `name`: Name der App (privat: der Name der Instanz, sonst „MAKE OS“); `privat`: ruhige Texte ohne Betriebs-Wörter. */
+export function Anmelden({ name = 'MAKE OS', privat = false }: { name?: string; privat?: boolean } = {}) {
   const params = useSearchParams();
   // 24.09.: nach der Anmeldung direkt Heute — ZOE ist ein Eintrag links, kein Vorspann.
   // Nur eigene Pfade — kein Open Redirect, kein javascript: (26.09.).
@@ -102,7 +103,7 @@ export function Anmelden() {
         <form onSubmit={zf.phase === 'code' ? zfBestaetigen : e => { e.preventDefault(); window.location.assign(zu); }} className="karte os-auf" style={{ width: 'min(440px, 100%)', display: 'flex', flexDirection: 'column', gap: A.m, padding: '30px 28px 26px' }}>
           <div style={{ textAlign: 'center', marginBottom: A.m }}>
             <div style={{ fontFamily: SCHRIFT.display, fontSize: 26, fontWeight: 700, letterSpacing: '-.02em' }}>Zweiter Faktor</div>
-            <div style={{ ...MIKRO, marginTop: 4 }}>Diese Instanz verlangt ihn für jedes Konto</div>
+            <div style={{ ...MIKRO, marginTop: 4 }}>{privat ? 'Schützt eure Daten — einmal einrichten, dann merkt sich dein Gerät' : 'Diese Instanz verlangt ihn für jedes Konto'}</div>
           </div>
           {zf.phase === 'code' && (<>
             <p style={text}>In der Passwörter- oder Authenticator-App (Apple Passwörter, Google Authenticator, 1Password) einen neuen Eintrag anlegen — am Handy über den Link, sonst den Schlüssel eintippen. Dann den Sechssteller hier bestätigen.</p>
@@ -133,7 +134,7 @@ export function Anmelden() {
     <div style={{ minHeight: '100dvh', background: C.grund, color: C.ink, fontFamily: SCHRIFT.text, display: 'grid', placeItems: 'center', padding: A.l }}>
       <form onSubmit={los} className="karte os-auf" style={{ width: 'min(420px, 100%)', display: 'flex', flexDirection: 'column', gap: A.m, padding: '30px 28px 26px' }}>
         <div style={{ textAlign: 'center', marginBottom: A.l }}>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10, fontFamily: SCHRIFT.display, fontSize: 30, fontWeight: 700, letterSpacing: '-.025em', color: C.ink }}><span className="zeit-puls" style={{ width: 10, height: 10, borderRadius: '50%', background: C.aktiv, boxShadow: `0 0 12px ${C.aktiv}33` }} />MAKE OS</div>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10, fontFamily: SCHRIFT.display, fontSize: 30, fontWeight: 700, letterSpacing: '-.025em', color: C.ink }}><span className="zeit-puls" style={{ width: 10, height: 10, borderRadius: '50%', background: C.aktiv, boxShadow: `0 0 12px ${C.aktiv}33` }} />{privat ? name.toLocaleLowerCase('de-DE') : name}</div>
           <div style={{ ...MIKRO, marginTop: 4 }}>
             {art === 'anmelden' ? 'Anmelden' : art === 'einrichten' ? 'Erstes Konto einrichten' : 'Mit Einladung beitreten'}
           </div>
@@ -144,14 +145,18 @@ export function Anmelden() {
         {art === 'einrichten' && (
           <>
             <p style={{ fontSize: TYP.bedien, color: C.inkDim, lineHeight: 1.5, margin: 0 }}>
-              Es gibt noch kein Konto. Das erste ist der Inhaber — es darf später andere einladen. Zum Beweis, dass du diese Installation besitzt, den Einrichtungs-Code eingeben — ihn erzeugt, wer die Instanz am Server aufgesetzt hat (der Betreiber). Er gilt einmal.
+              {privat
+                ? 'Willkommen. Du legst das erste Konto an — danach lädst du deine Partnerin oder deinen Partner ein. Den Einrichtungs-Code habt ihr beim Aufsetzen bekommen; er gilt einmal.'
+                : 'Es gibt noch kein Konto. Das erste ist der Inhaber — es darf später andere einladen. Zum Beweis, dass du diese Installation besitzt, den Einrichtungs-Code eingeben — ihn erzeugt, wer die Instanz am Server aufgesetzt hat (der Betreiber). Er gilt einmal.'}
             </p>
             <input placeholder="Einrichtungs-Code (XXXX-XXXX-XXXX-XXXX-XXXX)" value={f.schluessel} onChange={s('schluessel')} style={{ ...feld, fontFamily: SCHRIFT.mono, letterSpacing: '.08em', textTransform: 'uppercase' }} autoComplete="off" spellCheck={false} />
           </>
         )}
         {art === 'beitreten' && (<>
           <p style={{ fontSize: TYP.bedien, color: C.inkDim, lineHeight: 1.5, margin: 0 }}>
-            Dein Vorname wird der Name deiner Daten — wer schon Bestände hier hat, nimmt genau den Vornamen, unter dem sie liegen.
+            {privat
+              ? 'Schön, dass du da bist. Gib den Code aus der Einladung ein und leg dein eigenes Passwort fest — was du hier einträgst, gehört dir.'
+              : 'Dein Vorname wird der Name deiner Daten — wer schon Bestände hier hat, nimmt genau den Vornamen, unter dem sie liegen.'}
           </p>
           <input placeholder="Einladungscode (XXXX-XXXX)" value={f.code} onChange={s('code')} style={{ ...feld, fontFamily: SCHRIFT.mono, letterSpacing: '.1em', textTransform: 'uppercase' }} autoComplete="off" />
         </>)}

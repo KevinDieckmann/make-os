@@ -101,6 +101,13 @@
 }
 :root[data-make-instanz="privat"] ::-webkit-scrollbar-thumb { background: #D8C9B6; }
 :root[data-make-instanz="privat"] ::selection { background: rgba(196,112,79,.24); }
+:root[data-make-instanz="privat"] .karte {
+  /* 29.11. (Klicktest): die Business-Karte war in der privaten App dunkel — überall, auch auf der Anmeldung. */
+  background: #FBF7F1; border: 1px solid rgba(43,36,32,.07);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 10px 28px rgba(43,36,32,.08);
+}
+:root[data-make-instanz="privat"] .karte:hover { border-color: rgba(43,36,32,.14); }
+:root[data-make-instanz="privat"] .kachel-bearbeiten .kachel-inhalt > .karte { outline-color: rgba(43,36,32,.22); }
 :root[data-make-instanz="privat"] .buehne-hof { background: radial-gradient(ellipse 55% 45% at 50% 42%, rgba(196,112,79,.12), transparent 70%); }
 
 /* Hülle „Zuhause“ (components/privat/Huelle.tsx) — nur in der privaten Instanz eingehängt, die Klassen gibt es sonst nicht. Keine Kacheln,
