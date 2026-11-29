@@ -33,6 +33,21 @@ export const NEU_ART_NAME: Record<NeuArt, string> = { neu: 'Neu', besser: 'Besse
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
   {
+    id: 'u-2026-11-29-3',
+    datum: '2026-11-29',
+    titel: 'Die Vorstellungsseite der privaten App ist überarbeitet',
+    kurz: 'Die öffentliche Seite der privaten App zeigt jetzt zwei Tarife — für Paare und für Familien, monatlich oder jährlich —, einen eigenen Abschnitt zur Gesundheit und eine Vorschau auf den Kinderbereich, der später kommt.',
+    kurzBusiness: 'Die öffentliche Vorstellungsseite der privaten App ist überarbeitet. An dieser App ändert sich nichts.',
+    abschnitte: [
+      { art: 'besser', punkte: [
+        { text: 'Zwei Tarife statt einem: für Paare und für Familien mit mehr Zugängen, jeweils monatlich oder jährlich mit Rabatt. Buchbar ist weiterhin nichts — es gibt nur die Warteliste.', bereich: 'privat' },
+        { text: 'Neuer Abschnitt Gesundheit: Schlaf und Erholung, Bewegung, Ernährung und Stress — mit dem Hinweis, dass Gesundheitsangaben nur der Person selbst gehören.', bereich: 'privat' },
+        { text: 'Vorschau „Kinderbereich, bald verfügbar“: Wachstum und Mindset, Stärken, Routinen und Gesundheit der Kinder. In der App ist er noch nicht gebaut.', bereich: 'privat' },
+        { text: 'Neuer Abschnitt, was die App anders macht als andere Familien-Apps.', bereich: 'privat' },
+      ] },
+    ],
+  },
+  {
     id: 'u-2026-11-29-2',
     datum: '2026-11-29',
     titel: 'Website-Vorschau: in drei Schritten zum Angebot',

@@ -42,12 +42,17 @@ export function landingImpressum(): string | null {
   try { const u = new URL(roh); return u.protocol === 'https:' ? u.toString() : null; } catch { return null; }
 }
 
-// ── Preise (28.11.: „19,90 € im Monat für Paare, zwei Zugänge — einmalig 199 €“) ─────────────────────────────────────────────
+// ── Preise (29.11., Auftrag: „19,90 für Paare, 29,90 im Monat für Familien mit bis zu 6 Accounts, darüber hinaus normale Rabatte bei
+// jährlicher Buchung“ — Klickrunde: Monat + Jahr, Jahr = zwei Monate geschenkt; der Einmalpreis vom 28.11. entfällt) ──────────────────
 // Angezeigt als geplante Preise („bald verfügbar“, nur Warteliste — es wird nichts verkauft). Je Instanz über die Umgebung änderbar
-// (Plattform-Regel), Vorgabe die Werte vom 28.11.. Beträge in Cent, Anzeige deutsch.
+// (Plattform-Regel), Vorgabe die Werte vom 29.11.. Beträge in Cent, Anzeige deutsch.
 
-export interface LandingPreise { monatCent: number; einmaligCent: number; zugaenge: number }
-export const PREIS_VORGABE: LandingPreise = { monatCent: 1990, einmaligCent: 19900, zugaenge: 2 };
+export interface LandingTarif { monatCent: number; jahrCent: number; konten: number }
+export interface LandingPreise { paar: LandingTarif; familie: LandingTarif }
+export const PREIS_VORGABE: LandingPreise = {
+  paar: { monatCent: 1990, jahrCent: 19900, konten: 2 },
+  familie: { monatCent: 2990, jahrCent: 29900, konten: 6 },
+};
 
 function centAus(roh: string | undefined, vorgabe: number): number {
   const t = String(roh ?? '').trim().replace(',', '.');
@@ -56,9 +61,28 @@ function centAus(roh: string | undefined, vorgabe: number): number {
   return c > 0 && c <= 9999900 ? c : vorgabe;
 }
 
-/** Geplante Preise — `MAKE_OS_LANDING_PREIS_MONAT` / `MAKE_OS_LANDING_PREIS_EINMALIG` in Euro („19,90“), sonst die Vorgabe. */
+function kontenAus(roh: string | undefined, vorgabe: number): number {
+  const t = String(roh ?? '').trim();
+  return /^\d{1,2}$/.test(t) && Number(t) >= 2 && Number(t) <= 20 ? Number(t) : vorgabe;
+}
+
+/** Geplante Preise — je Tarif `MAKE_OS_LANDING_PREIS_<PAAR|FAMILIE>_<MONAT|JAHR>` in Euro („19,90“) und
+ *  `MAKE_OS_LANDING_KONTEN_<PAAR|FAMILIE>`, sonst die Vorgabe. Ein Jahrespreis über zwölf Monatspreisen fällt auf die Vorgabe zurück. */
 export function landingPreise(env: Record<string, string | undefined> = process.env): LandingPreise {
-  return { monatCent: centAus(env.MAKE_OS_LANDING_PREIS_MONAT, PREIS_VORGABE.monatCent), einmaligCent: centAus(env.MAKE_OS_LANDING_PREIS_EINMALIG, PREIS_VORGABE.einmaligCent), zugaenge: PREIS_VORGABE.zugaenge };
+  const tarif = (k: 'PAAR' | 'FAMILIE', v: LandingTarif): LandingTarif => {
+    const monatCent = centAus(env[`MAKE_OS_LANDING_PREIS_${k}_MONAT`], v.monatCent);
+    let jahrCent = centAus(env[`MAKE_OS_LANDING_PREIS_${k}_JAHR`], v.jahrCent);
+    if (jahrCent > monatCent * 12) jahrCent = Math.min(v.jahrCent, monatCent * 12);
+    return { monatCent, jahrCent, konten: kontenAus(env[`MAKE_OS_LANDING_KONTEN_${k}`], v.konten) };
+  };
+  return { paar: tarif('PAAR', PREIS_VORGABE.paar), familie: tarif('FAMILIE', PREIS_VORGABE.familie) };
+}
+
+/** Ersparnis der Jahresbuchung gegenüber zwölf Monaten — in ganzen Monaten (abgerundet) und Prozent (gerundet). */
+export function jahresVorteil(t: LandingTarif): { monate: number; prozent: number } {
+  const voll = t.monatCent * 12;
+  if (voll <= 0 || t.jahrCent >= voll) return { monate: 0, prozent: 0 };
+  return { monate: Math.floor((voll - t.jahrCent) / t.monatCent + 1e-9), prozent: Math.round(((voll - t.jahrCent) / voll) * 100) };
 }
 
 /** „19,90 €“ bzw. „199 €“ (ganze Euro ohne Nachkommastellen). */

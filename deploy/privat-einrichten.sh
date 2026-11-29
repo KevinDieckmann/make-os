@@ -94,7 +94,7 @@ fi
 chmod 600 "$ENV_PRIVAT"
 # Landingpage /willkommen (28.11., lib/instanz/landing.ts): an. Impressum und Datenschutz sind eigene Seiten der Instanz
 # (/willkommen/impressum, /willkommen/datenschutz) aus dem Verantwortlichen unter Einstellungen › Datenschutz — keine fremde Adresse.
-# Optional von Hand: MAKE_OS_IMPRESSUM_REGISTER, MAKE_OS_IMPRESSUM_USTID, MAKE_OS_LANDING_PREIS_MONAT/_EINMALIG. Nur ergänzen, nie ändern.
+# Optional von Hand: MAKE_OS_IMPRESSUM_REGISTER, MAKE_OS_IMPRESSUM_USTID, MAKE_OS_LANDING_PREIS_{PAAR,FAMILIE}_{MONAT,JAHR}, MAKE_OS_LANDING_KONTEN_{PAAR,FAMILIE}. Nur ergänzen, nie ändern.
 for zeile in "MAKE_OS_LANDING=an"; do
   name="${zeile%%=*}"
   if grep -q "^$name=" "$ENV_PRIVAT"; then echo "  .env.privat: $name da (bleibt)"

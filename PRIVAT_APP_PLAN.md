@@ -116,3 +116,21 @@ gebaut; Impressum/Datenschutz als eigene Seiten aus dem Verantwortlichen. Schrit
 - Paar-Funktionen Stufe 1 **jetzt bauen** (ohne vorherige Runde), jede einzeln ausschaltbar; Malin gibt in der App Rückmeldung.
 - Beim Hochbringen: private Daten **kopieren**, Business bleibt `voll` bis zu eurem Wort zum Löschen.
 - Domain `nurfüruns.de` (`xn--nurfruns-95a.de`).
+
+## Landingpage, Preise, Gesundheit, Kinder (29.11., Klickrunde)
+- **Preise (nur angezeigt, Warteliste — verkauft wird nichts):** Paar 19,90 €/Monat oder 199 €/Jahr (2 Zugänge), Familie bis zu 6 Zugänge
+  29,90 €/Monat oder 299 €/Jahr; Jahr = zwei Monate geschenkt (≈ 17 %). Der Einmalpreis vom 28.11. entfällt. Je Instanz änderbar über
+  `MAKE_OS_LANDING_PREIS_{PAAR,FAMILIE}_{MONAT,JAHR}` und `MAKE_OS_LANDING_KONTEN_{PAAR,FAMILIE}` (lib/instanz/landing.ts).
+- **Gesundheit** als eigener Abschnitt der Seite (Schlaf & Erholung, Bewegung, Ernährung, Kopf & Stress) — nur, was die App heute schon kann;
+  Hinweis „Gesundheitsangaben gehören der Person selbst … kein Ersatz für ärztlichen Rat“.
+- **Kinderbereich: auf der Seite nur „bald verfügbar“, in der App NICHT gebaut.** Kevin: „erst später mit reinnehmen in den Bauplan. Malin und
+  ich stehen gerade im Vordergrund — es muss für uns laufen.“ Spätere Etappe (eigene Klickrunde vorher):
+  - Kinder-Konten nur durch die Eltern angelegt; Eltern entscheiden, was Kinder sehen (serverseitig, Wächter „Kind sieht nichts aus der Paar-Ebene“).
+  - DSGVO: Einwilligung der Eltern (Art. 8 bei Diensten an Kinder), Gesundheitsangaben der Kinder Art. 9 — nur bei den Eltern, nie an die KI ohne
+    eigene Einwilligung je Zweck; keine Werbung, kein Profiling.
+  - Inhalte: Wachstum & Mindset (Impulse je Alter; Haltung der Eltern zu Fehlern prägt das Mindset — Haimovitz & Dweck 2016), Stärken,
+    Routinen zum Abhaken, Bewegung/Schlaf/Vorsorgetermine im Blick der Eltern.
+- **Abhebung (Marktrecherche `reports/Markt Familien und Unternehmerfamilien.md`):** keine App verbindet Paar + Familie + Gesundheit + Geld,
+  bewusst getrennt vom Business, mit eigener Instanz in Deutschland. Auf der Seite: Paar im Mittelpunkt, „Wer trägt was“, getrennt vom Business
+  und doch abgestimmt („belegt“), Daten bleiben eure. Offen aus der Recherche: Familienpreis evtl. erst voll, wenn Kinderbereich steht; 30 Tage Probezeit.
+- **Zugang:** heute nur die zwei Konten des Umzugs; Erst-Einrichtung 409, Beitreten nur mit Einladung (geprüft 29.11. live).

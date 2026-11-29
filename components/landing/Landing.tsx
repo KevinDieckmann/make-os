@@ -1,19 +1,20 @@
 // ─── Landingpage der privaten App (28.11., neu am 28.11. abends) — „nur für uns“ im Zuhause-CI ───────────────────────────────────────
 // Auftrag 28.11.: verkaufsfähig, Marke „nur für uns“, für Eltern-Paare mit Business-Alltag — Beziehung der Eltern stärken, Familie & Kinder
-// organisieren, Planung & Zukunft, Bewusstheit für sich selbst, ein abgeschalteter Ort außerhalb des Business. Preise 19,90 €/Monat für
-// zwei Zugänge oder einmalig 199 € — aber nur „bald verfügbar“: es gibt die Warteliste, verkauft wird nichts.
+// organisieren, Planung & Zukunft, Bewusstheit für sich selbst, ein abgeschalteter Ort außerhalb des Business. 29.11.: Gesundheit als eigener
+// Abschnitt (wichtig für Unternehmer-Paare), Kinderbereich „bald“ (Wachstum & Mindset — in der App noch NICHT gebaut, steht im Bauplan),
+// Tarife Paar / Familie (bis zu sechs Zugänge), monatlich oder jährlich — aber nur „bald verfügbar“: es gibt die Warteliste, verkauft wird nichts.
 // Farben wie lib/make-one/zuhause.ts (nur als Variablen in landing.module.css), Überschriften Fraunces (--schrift-zuhause, lokal).
 // Bewusst ohne erfundene Stimmen, Zahlen oder Termine. Keine Namen, keine privaten Inhalte, keine externen Quellen.
 
 import Link from 'next/link';
 import {
   Heart, MessageCircle, CalendarHeart, Target, Sparkles, Lock, ShieldCheck, Moon, Sun, Coffee, Sunset, Users,
-  Baby, ShoppingBasket, Compass, NotebookPen, Leaf, Check, Handshake,
+  Baby, ShoppingBasket, Compass, NotebookPen, Leaf, Check, Handshake, HeartPulse, Salad, BedDouble, Footprints, Sprout, Brain, Star, Puzzle,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { MakiEinflug } from './MakiEinflug';
 import { WartelisteFormular } from './WartelisteFormular';
-import { DATENSCHUTZ_PFAD, IMPRESSUM_PFAD, euroText, type LandingPreise } from '@/lib/instanz/landing';
+import { DATENSCHUTZ_PFAD, IMPRESSUM_PFAD, euroText, jahresVorteil, type LandingPreise, type LandingTarif } from '@/lib/instanz/landing';
 import s from './landing.module.css';
 
 type Ton = 'terra' | 'salbei' | 'sand';
@@ -44,7 +45,39 @@ const TAG: { zeit: string; titel: string; text: string; icon: ReactNode }[] = [
   { zeit: 'Sonntags', titel: 'Gemeinsam vorausdenken', text: 'Der Wochen-Check: Was lief gut, was steht an, was braucht ihr voneinander?', icon: <CalendarHeart size={18} /> },
 ];
 
-const ENTHALTEN = ['Zwei Zugänge — einer für jede und jeden von euch', 'Familienchat, Beziehung, Familie, Ziele und Ich-Bereich', 'Maki, euer freundlicher Begleiter', 'Eure eigene, private Umgebung — ohne Werbung'];
+const GESUNDHEIT: { titel: string; text: string; icon: ReactNode; ton: Ton }[] = [
+  { titel: 'Schlaf & Erholung', text: 'Seht, wann es eng wird — und plant Pausen ein, bevor der Akku leer ist.', icon: <BedDouble size={20} />, ton: 'salbei' },
+  { titel: 'Bewegung', text: 'Eure Trainings im Wochenplan, gern auch gemeinsam — damit Sport nicht der erste Termin ist, der ausfällt.', icon: <Footprints size={20} />, ton: 'terra' },
+  { titel: 'Ernährung', text: 'Essensplan und Einkaufsliste für die ganze Familie — gesund essen, ohne jeden Tag neu zu überlegen.', icon: <Salad size={20} />, ton: 'sand' },
+  { titel: 'Kopf & Stress', text: 'Ein kurzer Check, wie es dir geht. Muster erkennen, bevor aus Druck Dauerstress wird.', icon: <Brain size={20} />, ton: 'salbei' },
+];
+
+const KINDER: { titel: string; text: string; icon: ReactNode }[] = [
+  { titel: 'Wachstum & Mindset', text: 'Kleine Impulse, die Neugier, Mut und Durchhalten stärken — passend zum Alter.', icon: <Sprout size={18} /> },
+  { titel: 'Stärken entdecken', text: 'Was kann euer Kind besonders gut, was macht ihm Freude? Gemeinsam sichtbar machen.', icon: <Star size={18} /> },
+  { titel: 'Routinen, die tragen', text: 'Morgens, abends, Hausaufgaben — klare Abläufe, die Kinder selbst abhaken.', icon: <Puzzle size={18} /> },
+  { titel: 'Gesund groß werden', text: 'Bewegung, Schlaf und Vorsorgetermine der Kinder im Blick der Eltern.', icon: <HeartPulse size={18} /> },
+];
+
+const ENTHALTEN = ['Familienchat, Beziehung, Familie, Gesundheit, Ziele und Ich-Bereich', 'Maki, euer freundlicher Begleiter', 'Eure eigene, private Umgebung — ohne Werbung'];
+
+function Tarif({ name, fuer, tarif, punkte, hervor, marke }: { name: string; fuer: string; tarif: LandingTarif; punkte: string[]; hervor?: boolean; marke?: string }) {
+  const vorteil = jahresVorteil(tarif);
+  return (
+    <article className={`${s.preis} ${hervor ? s.preisHervor : ''}`}>
+      {marke ? <span className={s.preisMarke}>{marke}</span> : null}
+      <h3 className={s.preisName}>{name}</h3>
+      <p className={s.betrag}><strong>{euroText(tarif.monatCent)}</strong><span>im Monat</span></p>
+      <p className={s.jahr}>
+        oder <strong>{euroText(tarif.jahrCent)}</strong> im Jahr
+        {vorteil.monate > 0 ? <span className={s.jahrMarke}>{vorteil.monate === 1 ? 'ein Monat' : `${vorteil.monate} Monate`} geschenkt</span> : null}
+      </p>
+      <p className={s.preisFuer}>{fuer}</p>
+      <ul className={s.liste}>{punkte.map(p => <li key={p}><Check size={16} aria-hidden="true" />{p}</li>)}</ul>
+      <a className={hervor ? s.haupt : s.zweit} href="#warteliste">{hervor ? 'Auf die Warteliste' : 'Vormerken lassen'}</a>
+    </article>
+  );
+}
 
 function Bildmarke({ groesse = 28 }: { groesse?: number }) {
   // Zwei Ringe, die sich überschneiden — ihr zwei, ein gemeinsamer Ort. Farben über currentColor/Variablen der Seite.
@@ -136,6 +169,46 @@ export function Landing({ name, absender, impressum, angemeldet, hinweis, stempe
           </div>
         </section>
 
+        <section className={`${s.abschnitt} ${s.band}`} id="gesundheit" aria-labelledby="gesundheit-titel">
+          <div className={s.zwei}>
+            <div>
+              <p className={s.zeile}><HeartPulse size={14} aria-hidden="true" style={{ verticalAlign: '-2px', marginRight: 6 }} />Gesundheit</p>
+              <h2 className={s.ueber} id="gesundheit-titel">Eure Gesundheit ist euer wichtigstes Kapital.</h2>
+              <p className={s.unter}>Wer ein Unternehmen führt, verschiebt Schlaf, Sport und Pausen oft zuerst. {name} holt sie zurück in euren Alltag — für jeden von euch und für euch als Paar, ohne Druck und ohne Bewertung.</p>
+              <p className={s.klein}>Gesundheitsangaben gehören der Person selbst. Geteilt wird nur, was sie ausdrücklich freigibt. Kein Ersatz für ärztlichen Rat.</p>
+            </div>
+            <div className={s.versprechen}>
+              {GESUNDHEIT.map(g => (
+                <div key={g.titel} className={s.punkt}><div className={`${s.symbol} ${s[`ton_${g.ton}`]}`} aria-hidden="true">{g.icon}</div><p><strong>{g.titel}</strong>{g.text}</p></div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className={s.abschnitt} id="kinder" aria-labelledby="kinder-titel">
+          <div className={s.baldKarte}>
+            <p className={s.plakette}><span className={s.punktLeben} aria-hidden="true" />Kinderbereich · bald verfügbar</p>
+            <h2 className={s.ueber} id="kinder-titel">Eure Kinder wachsen mit.</h2>
+            <p className={s.unter}>Unternehmerkinder erleben jeden Tag, was Verantwortung heißt. Im Kinderbereich nehmt ihr sie mit — mit Impulsen für Wachstum und Mindset, eigenen Routinen und einem Blick auf ihre Gesundheit. Die Eltern entscheiden immer, was Kinder sehen und nutzen.</p>
+            <ul className={s.kinder}>
+              {KINDER.map(k => <li key={k.titel}><span className={s.kinderSymbol} aria-hidden="true">{k.icon}</span><strong>{k.titel}</strong><span>{k.text}</span></li>)}
+            </ul>
+            <p className={s.klein}>Der Kinderbereich ist in Arbeit und startet erst, wenn er wirklich gut und sicher ist. Familien auf der Warteliste erfahren es zuerst.</p>
+          </div>
+        </section>
+
+        <section className={s.abschnitt} id="anders" aria-labelledby="anders-titel">
+          <p className={s.zeile}>Was {name.toLocaleLowerCase('de-DE')} anders macht</p>
+          <h2 className={s.ueber} id="anders-titel">Nicht noch eine Familien-App.</h2>
+          <p className={s.unter}>Kalender-Apps organisieren Termine, Paar-Apps stellen Fragen, Gesundheits-Apps zählen Schritte. Für Paare, die ein Unternehmen führen, gehört das zusammen — und es gehört euch.</p>
+          <div className={s.versprechen}>
+            <div className={s.punkt}><div className={`${s.symbol} ${s.ton_terra}`} aria-hidden="true"><Heart size={20} /></div><p><strong>Ihr als Paar im Mittelpunkt</strong>Beziehung, Familie, Gesundheit und Ziele an einem Ort — statt fünf Apps, die nichts voneinander wissen.</p></div>
+            <div className={s.punkt}><div className={`${s.symbol} ${s.ton_salbei}`} aria-hidden="true"><Users size={20} /></div><p><strong>Wer trägt was?</strong>Die unsichtbare Arbeit im Familienalltag wird sichtbar und fair verteilt — nicht nur die Termine.</p></div>
+            <div className={s.punkt}><div className={`${s.symbol} ${s.ton_sand}`} aria-hidden="true"><CalendarHeart size={20} /></div><p><strong>Getrennt vom Business — und doch abgestimmt</strong>Auf Wunsch seht ihr nur „belegt“ aus dem Firmenkalender. Keine Inhalte, keine Kunden, keine Mails.</p></div>
+            <div className={s.punkt}><div className={`${s.symbol} ${s.ton_salbei}`} aria-hidden="true"><Lock size={20} /></div><p><strong>Eure Daten bleiben eure Daten</strong>Eigene Umgebung je Familie auf Servern in Deutschland. Keine Werbung, kein Weiterverkauf, Gesundheit nur mit eurer Einwilligung.</p></div>
+          </div>
+        </section>
+
         <section className={s.abschnitt} aria-labelledby="maki-titel">
           <div className={s.makiKarte}>
             <div className={`${s.symbol} ${s.ton_terra}`} aria-hidden="true"><Sparkles size={22} /></div>
@@ -148,26 +221,15 @@ export function Landing({ name, absender, impressum, angemeldet, hinweis, stempe
 
         <section className={s.abschnitt} id="preise" aria-labelledby="preise-titel">
           <p className={s.zeile}>Preise zum Start</p>
-          <h2 className={s.ueber} id="preise-titel">Ein Preis für euch beide</h2>
-          <p className={s.unter}>Immer für zwei — weil {name.toLocaleLowerCase('de-DE')} für Paare gemacht ist. Noch ist nichts buchbar: Wir öffnen nach und nach und melden uns persönlich bei euch.</p>
+          <h2 className={s.ueber} id="preise-titel">Für euch zwei — oder die ganze Familie</h2>
+          <p className={s.unter}>Monatlich kündbar oder jährlich mit Rabatt. Noch ist nichts buchbar: Wir öffnen nach und nach und melden uns persönlich bei euch.</p>
           <div className={s.preise}>
-            <article className={s.preis}>
-              <h3 className={s.preisName}>Monatlich</h3>
-              <p className={s.betrag}><strong>{euroText(preise.monatCent)}</strong><span>im Monat</span></p>
-              <p className={s.preisFuer}>für euch beide · {preise.zugaenge} Zugänge</p>
-              <ul className={s.liste}>{ENTHALTEN.map(p => <li key={p}><Check size={16} aria-hidden="true" />{p}</li>)}</ul>
-              <a className={s.zweit} href="#warteliste">Vormerken lassen</a>
-            </article>
-            <article className={`${s.preis} ${s.preisHervor}`}>
-              <span className={s.preisMarke}>Einmal zahlen</span>
-              <h3 className={s.preisName}>Einmalig</h3>
-              <p className={s.betrag}><strong>{euroText(preise.einmaligCent)}</strong><span>einmal</span></p>
-              <p className={s.preisFuer}>für euch beide · {preise.zugaenge} Zugänge</p>
-              <ul className={s.liste}>{ENTHALTEN.map(p => <li key={p}><Check size={16} aria-hidden="true" />{p}</li>)}</ul>
-              <a className={s.haupt} href="#warteliste">Auf die Warteliste</a>
-            </article>
+            <Tarif name="Paar" fuer={`für euch beide · ${preise.paar.konten} Zugänge`} tarif={preise.paar}
+              punkte={[`${preise.paar.konten} Zugänge — einer für jede und jeden von euch`, ...ENTHALTEN]} />
+            <Tarif name="Familie" fuer={`bis zu ${preise.familie.konten} Zugänge`} tarif={preise.familie} hervor marke="Für die ganze Familie"
+              punkte={[`Bis zu ${preise.familie.konten} Zugänge — für euch, größere Kinder oder Großeltern`, ...ENTHALTEN, 'Der Kinderbereich inklusive, sobald er startet']} />
           </div>
-          <p className={s.klein}>Geplante Preise inkl. MwSt. Bald verfügbar — eine Zahlung gibt es erst, wenn ihr dabei seid und euch entschieden habt.</p>
+          <p className={s.klein}>Geplante Preise inkl. MwSt. Jahrespreis einmal im Jahr im Voraus. Bald verfügbar — eine Zahlung gibt es erst, wenn ihr dabei seid und euch entschieden habt.</p>
         </section>
 
         <section className={s.abschnitt} aria-labelledby="ablauf-titel">
@@ -190,6 +252,7 @@ export function Landing({ name, absender, impressum, angemeldet, hinweis, stempe
                 <li><MessageCircle size={16} aria-hidden="true" />Familienchat und Paarzeiten</li>
                 <li><ShoppingBasket size={16} aria-hidden="true" />Familie organisiert, fair verteilt</li>
                 <li><Target size={16} aria-hidden="true" />Ziele und Träume zu zweit</li>
+                <li><HeartPulse size={16} aria-hidden="true" />Gesundheit für euch und die Familie</li>
                 <li><NotebookPen size={16} aria-hidden="true" />Raum nur für dich</li>
               </ul>
             </div>

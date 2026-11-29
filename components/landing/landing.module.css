@@ -155,6 +155,18 @@
 .betrag { margin: 0; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .betrag strong { font-family: var(--serif); font-size: 46px; font-weight: 500; line-height: 1; letter-spacing: -.02em; }
 .betrag span { color: var(--c-dim); font-size: 16px; }
+.jahr { margin: 0; color: var(--c-dim); font-size: 15px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.jahr strong { color: var(--c-text, inherit); font-weight: 700; }
+.jahrMarke { padding: 2px 10px; border-radius: 999px; background: var(--c-salbei-flaeche, rgba(110, 140, 110, .14)); color: var(--c-salbei-tief); font-size: 13px; font-weight: 700; }
+.baldKarte { background: var(--c-flaeche); border: 1px dashed var(--c-linie); border-radius: 28px; padding: 26px 22px; }
+@media (min-width: 760px) { .baldKarte { padding: 36px 34px; } }
+.baldKarte .plakette { margin-bottom: 14px; }
+.kinder { list-style: none; padding: 0; margin: 22px 0 0; display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 680px) { .kinder { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1040px) { .kinder { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.kinder li { display: flex; flex-direction: column; gap: 6px; padding: 16px; border-radius: 18px; border: 1px solid var(--c-linie); min-width: 0; }
+.kinder li > span:last-child { color: var(--c-dim); font-size: 15px; line-height: 1.5; }
+.kinderSymbol { display: inline-flex; width: 34px; height: 34px; border-radius: 12px; align-items: center; justify-content: center; color: var(--c-salbei-tief); background: var(--c-salbei-flaeche, rgba(110, 140, 110, .14)); }
 .preisFuer { margin: 0; color: var(--c-salbei-tief); font-weight: 600; font-size: 15px; }
 
 /* Schritte */

@@ -179,12 +179,19 @@ describe('Middleware: nur genau diese Wege offen', () => {
 });
 
 describe('Preise', () => {
-  it('Vorgabe 19,90 €/Monat und 199 € einmalig, je Instanz änderbar, Unsinn → Vorgabe', async () => {
-    const { landingPreise, euroText } = await import('@/lib/instanz/landing');
+  it('Vorgabe Paar 19,90 €/199 €, Familie 29,90 €/299 € bis 6 Konten, je Instanz änderbar, Unsinn → Vorgabe', async () => {
+    const { landingPreise, euroText, jahresVorteil } = await import('@/lib/instanz/landing');
     const v = landingPreise({});
-    expect([euroText(v.monatCent), euroText(v.einmaligCent), v.zugaenge]).toEqual(['19,90 €', '199 €', 2]);
-    expect(landingPreise({ MAKE_OS_LANDING_PREIS_MONAT: '24,90', MAKE_OS_LANDING_PREIS_EINMALIG: '249' })).toMatchObject({ monatCent: 2490, einmaligCent: 24900 });
-    expect(landingPreise({ MAKE_OS_LANDING_PREIS_MONAT: 'abc', MAKE_OS_LANDING_PREIS_EINMALIG: '-5' })).toMatchObject({ monatCent: 1990, einmaligCent: 19900 });
+    expect([euroText(v.paar.monatCent), euroText(v.paar.jahrCent), v.paar.konten]).toEqual(['19,90 €', '199 €', 2]);
+    expect([euroText(v.familie.monatCent), euroText(v.familie.jahrCent), v.familie.konten]).toEqual(['29,90 €', '299 €', 6]);
+    expect(jahresVorteil(v.paar)).toEqual({ monate: 2, prozent: 17 });
+    expect(jahresVorteil(v.familie)).toEqual({ monate: 2, prozent: 17 });
+    expect(landingPreise({ MAKE_OS_LANDING_PREIS_PAAR_MONAT: '24,90', MAKE_OS_LANDING_PREIS_PAAR_JAHR: '249', MAKE_OS_LANDING_KONTEN_FAMILIE: '8' }))
+      .toMatchObject({ paar: { monatCent: 2490, jahrCent: 24900 }, familie: { konten: 8 } });
+    expect(landingPreise({ MAKE_OS_LANDING_PREIS_PAAR_MONAT: 'abc', MAKE_OS_LANDING_PREIS_FAMILIE_JAHR: '-5', MAKE_OS_LANDING_KONTEN_PAAR: '1' }))
+      .toMatchObject({ paar: { monatCent: 1990, konten: 2 }, familie: { jahrCent: 29900 } });
+    // Jahr teurer als zwölf Monate ergibt keinen Sinn → nie mehr als 12 × Monat
+    expect(landingPreise({ MAKE_OS_LANDING_PREIS_PAAR_JAHR: '500' }).paar.jahrCent).toBe(19900);
   });
 });
 

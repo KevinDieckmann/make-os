@@ -62,3 +62,4 @@ public/pdf.worker.min.mjs
 /.next-sandbox/
 /.next-demo/
 /.next-live/
+.next-landing-probe/
