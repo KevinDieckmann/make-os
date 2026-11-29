@@ -79,6 +79,7 @@ export const SEITEN_SUCHE: SeitenTreffer[] = [
   s('journal', 'Gesundheit · Journal', WEG.journal(), 'privat'),
   s('familie', 'Familie & Partnerschaft', WEG.familie(), 'privat'),
   s('chat', 'Familie · Chat zu zweit — Nachrichten', WEG.chat(), 'privat'),
+  s('zukunft', 'Wir · Ziele & Zukunft — Zielkarten, Träume, Rückblick, Grenzen, Woher wir kommen, Familienrunde', WEG.zukunft(), 'privat'),
   s('menschen', 'Familie · Kontakte privat (unsere Menschen)', WEG.menschen(), 'privat'),
   // Business
   s('markttraktion', 'Markttraktion · Überblick', WEG.markttraktion(), 'business'),

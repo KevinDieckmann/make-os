@@ -7,10 +7,13 @@
 // Ergebnis wird erst per Klick zu Aufgabe / Vereinbarung / Date (über die vorhandenen Schreibwege der Oberfläche).
 // Nichts Persönliches im Code — die Fragen sind neutral, Namen kommen aus den Konten.
 
-export type Frage = 'gut' | 'danke' | 'wunsch' | 'thema';
-export const FRAGEN: readonly Frage[] = ['gut', 'danke', 'wunsch', 'thema'];
+// 29.11. (Etappe C, Rang 6): dazu „Was hat uns gestresst?“ (Bericht: gut · gestresst · brauchen) und der Quartalsrückblick (unten) —
+// additiv: alte Einträge bleiben, wie sie sind; ein Bestand ohne Quartal bleibt bit-gleich (`quartale` fehlt dann ganz).
+export type Frage = 'gut' | 'stress' | 'danke' | 'wunsch' | 'thema';
+export const FRAGEN: readonly Frage[] = ['gut', 'stress', 'danke', 'wunsch', 'thema'];
 export const FRAGE_TEXT: Record<Frage, string> = {
   gut: 'Was lief diesen Monat gut bei uns?',
+  stress: 'Was hat uns gestresst?',
   danke: 'Wofür danke ich dir?',
   wunsch: 'Was wünsche ich mir für den nächsten Monat?',
   thema: 'Ein Thema, über das wir reden sollten',
@@ -21,11 +24,27 @@ export const HILFE_SATZ = 'Wenn ein Thema immer wiederkommt oder schwer wird: Ei
 export type Antworten = Partial<Record<Frage, string>>;
 export interface MonatsEintrag { person: string; am: string; antworten: Antworten }
 export interface CheckMonat { monat: string; eintraege: MonatsEintrag[] }
-export interface MonatsCheck { monate: CheckMonat[] }
+export interface MonatsCheck { monate: CheckMonat[]; quartale?: CheckQuartal[] }
 export interface MonatsEintragSicht { person: string; am: string; verborgen?: true; antworten?: Antworten }
 
 export const LEER: MonatsCheck = { monate: [] };
-export const GRENZEN = { monate: 240, text: 600 } as const;
+export const GRENZEN = { monate: 240, quartale: 80, text: 600 } as const;
+
+// ── Quartalsrückblick (29.11., Etappe C): 45–60 Minuten nach WOOP — Träume auffrischen, Ziele des Quartals (höchstens drei gemeinsame +
+// je eines), Konflikte zwischen Zielen, Grenzkarte prüfen. Gleiche Regel wie im Monat: beide antworten getrennt, gelesen wird nach der
+// eigenen Antwort; danach per Tipp zu Ziel, Aufgabe oder Date. Kein Score, keine Zahl.
+export type QuartalsFrage = 'getragen' | 'traeume' | 'ziele' | 'konflikt' | 'grenzen';
+export const QUARTALS_FRAGEN: readonly QuartalsFrage[] = ['getragen', 'traeume', 'ziele', 'konflikt', 'grenzen'];
+export const QUARTALS_TEXT: Record<QuartalsFrage, string> = {
+  getragen: 'Was hat uns in diesem Quartal getragen?',
+  traeume: 'Welcher Traum ist uns gerade wichtig — und welchen dürfen wir umbauen oder loslassen?',
+  ziele: 'Welche (höchstens drei) gemeinsamen Ziele nehmen wir uns fürs nächste Quartal vor — und eines für dich?',
+  konflikt: 'Wo stehen sich unsere Ziele im Weg — Abende, Geld, Kraft?',
+  grenzen: 'Passt unsere Grenze zwischen Geschäft und Familie noch?',
+};
+export type QuartalsAntworten = Partial<Record<QuartalsFrage, string>>;
+export interface QuartalsEintrag { person: string; am: string; antworten: QuartalsAntworten }
+export interface CheckQuartal { quartal: string; eintraege: QuartalsEintrag[] }
 
 export class MonatsCheckFehler extends Error { constructor(public status: 400 | 413, text: string) { super(text); } }
 
@@ -50,6 +69,50 @@ export function monatsCheckSaeubern(roh: unknown): MonatsCheck {
       ? r.monate.filter(m => m && typeof m.monat === 'string' && Array.isArray(m.eintraege))
         .map(m => ({ monat: m.monat, eintraege: m.eintraege.filter(e => e && typeof e.person === 'string' && e.antworten && typeof e.antworten === 'object') }))
       : [],
+    ...(Array.isArray(r.quartale) ? {
+      quartale: r.quartale.filter(q => q && typeof q.quartal === 'string' && Array.isArray(q.eintraege))
+        .map(q => ({ quartal: q.quartal, eintraege: q.eintraege.filter(e => e && typeof e.person === 'string' && e.antworten && typeof e.antworten === 'object') })),
+    } : {}),
+  };
+}
+
+/** Quartals-Antworten prüfen statt kürzen (413). */
+export function quartalsAntwortenSaeubern(roh: unknown): QuartalsAntworten {
+  const r = (roh && typeof roh === 'object' ? roh : {}) as Record<string, unknown>;
+  const a: QuartalsAntworten = {};
+  for (const f of QUARTALS_FRAGEN) {
+    const v = r[f];
+    if (v == null || v === '') continue;
+    if (typeof v !== 'string') throw new MonatsCheckFehler(400, 'Bitte Text.');
+    const t = v.normalize('NFC').replace(/[ \t]+/g, ' ').trim();
+    if (t.length > GRENZEN.text) throw new MonatsCheckFehler(413, `Höchstens ${GRENZEN.text} Zeichen je Antwort. Nichts gespeichert.`);
+    if (t) a[f] = t;
+  }
+  return a;
+}
+
+/** Eigene Antworten des Quartals setzen (ersetzt nur die eigenen). */
+export function quartalAnwenden(c: MonatsCheck, op: { quartal: string; antworten: QuartalsAntworten }, person: string, jetzt: string): MonatsCheck {
+  if (!/^\d{4}-Q[1-4]$/.test(op.quartal)) throw new MonatsCheckFehler(400, 'Quartal ungültig.');
+  if (!Object.keys(op.antworten).length) throw new MonatsCheckFehler(400, 'Bitte mindestens eine Frage beantworten.');
+  const eintrag: QuartalsEintrag = { person, am: jetzt, antworten: op.antworten };
+  const alle = c.quartale ?? [];
+  const da = alle.find(q => q.quartal === op.quartal);
+  if (!da && alle.length >= GRENZEN.quartale) throw new MonatsCheckFehler(413, `Höchstens ${GRENZEN.quartale} Quartale. Nichts gespeichert.`);
+  const quartale = da
+    ? alle.map(q => (q.quartal === op.quartal ? { ...q, eintraege: [...q.eintraege.filter(e => e.person !== person), eintrag] } : q))
+    : [...alle, { quartal: op.quartal, eintraege: [eintrag] }].sort((a, b) => a.quartal.localeCompare(b.quartal));
+  return { ...c, quartale };
+}
+
+/** Dieselbe Regel wie im Monat: die Antworten der anderen erst nach der eigenen im selben Quartal. */
+export function quartalFuerPerson(q: CheckQuartal, person: string): { quartal: string; eintraege: { person: string; am: string; verborgen?: true; antworten?: QuartalsAntworten }[] } {
+  const selbst = q.eintraege.some(e => e.person === person);
+  return {
+    quartal: q.quartal,
+    eintraege: q.eintraege.map(e => (e.person === person || selbst
+      ? { person: e.person, am: e.am, antworten: { ...e.antworten } }
+      : { person: e.person, am: e.am, verborgen: true as const })),
   };
 }
 
@@ -82,7 +145,7 @@ export function monatsCheckFuerPerson(c: MonatsCheck, person: string, letzte = 1
 }
 
 /** Ruhiger Satz zum Stand des Monats — nie „überfällig“, nie eine Zahl. */
-export function monatsSatz(m: { eintraege: MonatsEintragSicht[] }, person: string, name: (p: string) => string): string {
+export function monatsSatz(m: { eintraege: readonly { person: string }[] }, person: string, name: (p: string) => string): string {
   const eigen = m.eintraege.some(e => e.person === person);
   const andere = m.eintraege.filter(e => e.person !== person);
   if (!eigen) return andere.length
@@ -100,9 +163,18 @@ export function monatsCheckOhnePerson(c: MonatsCheck, person: string): { check: 
     anzahl += m.eintraege.length - rest.length;
     return { ...m, eintraege: rest };
   }).filter(m => m.eintraege.length);
-  return { check: { monate }, anzahl };
+  if (!c.quartale) return { check: { monate }, anzahl };
+  const quartale = c.quartale.map(q => {
+    const rest = q.eintraege.filter(e => e.person !== person);
+    anzahl += q.eintraege.length - rest.length;
+    return { ...q, eintraege: rest };
+  }).filter(q => q.eintraege.length);
+  return { check: { monate, quartale }, anzahl };
 }
 
-export function monatsCheckVonPerson(c: MonatsCheck, person: string): (MonatsEintrag & { monat: string })[] {
-  return c.monate.flatMap(m => m.eintraege.filter(e => e.person === person).map(e => ({ ...e, monat: m.monat })));
+export function monatsCheckVonPerson(c: MonatsCheck, person: string): ((MonatsEintrag & { monat: string }) | (QuartalsEintrag & { quartal: string }))[] {
+  return [
+    ...c.monate.flatMap(m => m.eintraege.filter(e => e.person === person).map(e => ({ ...e, monat: m.monat }))),
+    ...(c.quartale ?? []).flatMap(q => q.eintraege.filter(e => e.person === person).map(e => ({ ...e, quartal: q.quartal }))),
+  ];
 }

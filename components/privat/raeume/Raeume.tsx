@@ -7,6 +7,7 @@
 // ruhige Listen auf Weiß. Leere Zustände sagen freundlich, was als Nächstes geht. Nichts Persönliches im Code: Namen kommen aus den Konten.
 
 import { MakiFreigaben } from '../MakiFreigaben';
+import { ZukunftEinstieg } from '../zukunft/ZukunftEinstieg';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useFamilie, type FamilieApi } from '@/components/os/familie/daten';
@@ -242,6 +243,8 @@ function RaumWir() {
       </div>
       <KonfliktHinweis api={api} zuhause />
       <Link href="/os/familie/chat" className="zh-hinweis"><span className="zh-art" aria-hidden /><span style={{ flex: 1 }}>Euer Chat</span><span aria-hidden>›</span></Link>
+      {/* Ziele & Zukunft (29.11., Etappe C) — eigene Komponente, nur diese Zeile hier */}
+      <ZukunftEinstieg />
       {!d ? <Leer>Einen Moment …</Leer> : (
         <div className="zh-karten">
           <Tagesfrage api={api} />

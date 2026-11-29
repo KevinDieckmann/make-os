@@ -544,6 +544,25 @@ const REGISTER_EINTRAEGE: readonly SpeicherEintrag[] = [
     loeschfrist: 'solange der Haushalt die Gespräche nutzt; eigene Einträge löschen jederzeit, beim Konto-Löschen fallen die Einträge der Person weg',
     kategorie: ['vertraulich'],
   }),
+  // Ziele & Zukunft (29.11., Private App Etappe C — lib/familie/zukunft.ts): Zielkarten, Traumkarten (Visionboard), Grenzkarte Geschäft &
+  // Familie, „Woher wir kommen“, Briefe an uns. Persönliche Ziele und Traum-Entwürfe sieht nur die Anlegerin (serverseitig, `zukunftFuerPerson`).
+  mit(H('paar-zukunft--*', 'Ziele & Zukunft des Paares je Haushalt (Zielkarten, Traumkarten mit Foto-Verweis, Grenzkarte, Zeitleiste, versiegelte Briefe) — eigene Daten des Haushalts.'), {
+    rechtsgrundlage: 'Art. 2 Abs. 2 lit. c DSGVO (persönlich-familiär); im Übrigen Art. 6 Abs. 1 lit. b (Nutzung der eigenen App)',
+    art15: 'Konto-Export (eigene Karten ganz, an gemeinsamen die eigenen Zeilen, Zeitleiste, mitgeschriebene Briefe — versiegelte ohne Text bis zum Datum, `zukunftVonPerson`); beide sehen das Gemeinsame unter Wir › Ziele & Zukunft',
+    loeschfrist: 'solange der Haushalt die Funktion nutzt; beim Konto-Löschen fallen persönliche Ziele, Traum-Entwürfe und die eigenen Fotos weg, Gemeinsames bleibt ohne Namen (`zukunftOhnePerson`)',
+  }),
+  mit({ muster: 'traumkarten-bilder', bezug: 'haushalt', behandlung: 'ausgenommen', grund: 'Fotos der Traumkarten (<daten>/traumkarten-bilder, verschlüsselt über die Bild-Ablage, Name tb-<uuid>.jpg|png|webp) — kein Bestand; zugeordnet NUR über `paar-zukunft--<haushalt>` (Karte → Foto, `bild.von` = wer es hochgeladen hat).' }, {
+    rechtsgrundlage: 'wie paar-zukunft--*: Art. 2 Abs. 2 lit. c DSGVO (persönlich-familiär)',
+    art15: 'über die Karte: jedes Foto lädt, wer die Karte sieht; der Konto-Export nennt die eigenen Fotos (Download über die Karte)',
+    loeschfrist: 'mit der Karte bzw. beim Entfernen des Fotos; beim Konto-Löschen fallen die selbst hochgeladenen Fotos weg',
+  }),
+  // Familienrunde (29.11., Etappe C, Rang 13): Highlight + Wunsch je Person am Tisch (auch Kinder, Vorname/Spitzname frei) — eigener Bestand,
+  // nie in Paarfragen, Index oder KI; keine Zähler.
+  mit(H('familienrunde--*', 'Familienrunde je Haushalt (Datum, wer am Tisch saß, Highlight und Wunsch, Notiz) — eigene Daten des Haushalts, auch Angaben der Kinder.'), {
+    rechtsgrundlage: 'Art. 2 Abs. 2 lit. c DSGVO (persönlich-familiär)',
+    art15: 'Konto-Export (selbst mitgeschriebene Runden); beide Eltern sehen die Runden unter Wir › Ziele & Zukunft › Familienrunde',
+    loeschfrist: 'solange der Haushalt die Runde nutzt; jede Runde jederzeit entfernbar; beim Konto-Löschen bleiben die Runden, „mitgeschrieben von“ wird leer',
+  }),
   // Chat zu zweit (28.11., private Instanz): Textnachrichten zwischen den Personen eines Haushalts — Kopf + je Monat ein Bestand.
   // Nie an die KI, nie an Dritte, Glocke/Telegram ohne Inhalt.
   mit(H('paar-chat--*', 'Chat zu zweit je Haushalt (Nachrichten, gelesen-bis) — eigene Daten des Haushalts.'), {
@@ -1190,7 +1209,7 @@ const REGISTER_EINTRAEGE: readonly SpeicherEintrag[] = [
 const IN_PRIVAT: readonly string[] = [
   // Warteliste der privaten Landingpage (28.11.) — gibt es nur in der privaten Instanz
   'warteliste',
-  'familie--*', 'maki-spiele--*', 'wochen-check--*', 'monats-check--*', 'paar-chat--*', 'paar-gespraeche--*', 'paar-start--*', 'sparziele--*', 'ernaehrung', 'ernaehrung-vorschlag', 'kompass', 'nordstern--*', 'gesundheit-takt',
+  'familie--*', 'maki-spiele--*', 'wochen-check--*', 'monats-check--*', 'paar-chat--*', 'paar-gespraeche--*', 'paar-zukunft--*', 'familienrunde--*', 'traumkarten-bilder', 'paar-start--*', 'sparziele--*', 'ernaehrung', 'ernaehrung-vorschlag', 'kompass', 'nordstern--*', 'gesundheit-takt',
   // Lauf-Spur des Privat-Bereichs (10.10., je Bereich ein Bestand — nie gemischt)
   'lauf-spur--privat--*',
   // Fokus · Privat je Haushalt (10.10.), Prioritäten · Privat je Haushalt (10.10., Fokus-Steuerung)

@@ -24,7 +24,7 @@ export { UmzugAbbruch };
 
 export const BERICHT_DATEI = 'system/umzug-bericht.json';
 /** Bild-Ordner, die zur privaten Instanz gehören (Gerichte der Ernährung, Gesundheits-Unterlagen). Alle anderen bleiben im Business. */
-export const PRIVAT_BILDER = Object.freeze(['bilder-gerichte', 'gesundheit-unterlagen'] as const);
+export const PRIVAT_BILDER = Object.freeze(['bilder-gerichte', 'gesundheit-unterlagen', 'traumkarten-bilder'] as const);
 const DATEI_ID = /^d-[a-z0-9-]{4,60}$/;
 
 export interface PrivatUmzugOptionen {
