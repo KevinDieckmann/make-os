@@ -20,6 +20,7 @@ import { fileURLToPath } from 'node:url';
 import { buehne, videoAbschnitt, BILD_JE_GRUPPE } from './problembilder.mjs';
 import { bereichGrafik, teamGrafik, tuerZeichen, belegBahn, markenZeichen } from './grafiken.mjs';
 import { hausBauen } from './haus/haus-bau.mjs';
+import { fragenDatei } from './haus/fragen-kurz.mjs';
 
 export const ORDNER = dirname(fileURLToPath(import.meta.url));
 const REPO = join(ORDNER, '..', '..');
@@ -1865,6 +1866,7 @@ ${schlussakt({ quelle: 'begriffe_ende' })}`,
       ['vertraege', 'Preise und Verträge', faqVon(['sind-die-preise-netto', 'gibt-es-rabatt', 'wie-lange-laufen-die-vertraege'])],
     ];
     START.faq = gruppen.flatMap(([k, n, liste]) => liste.map((x) => ({ frage: klar(x.f), antwort: klar(x.a), bereich: k, gruppe: n })));
+    seiten.nexoFragen = fragenDatei(START.faq.map((x) => ({ frage: x.frage, antwort: x.antwort, href: `/fragen/#fragen-${x.bereich}` })), 'bauen.mjs (fokus.json)'); // Fragen tippen: js/nexo-fragen.json
     neu('fragen/index.html', {
       seo: 'fragen',
       bildVorzeile: 'Häufige Fragen',
@@ -2239,6 +2241,35 @@ export function pruefen(seiten) {
     if (s.bild && !existsSync(join(ORDNER, s.bild.datei))) fehler.push(`${s.pfad}: Vorschaubild fehlt (node bilder.mjs)`);
   }
   for (const datei of ['css/fokus.css', 'css/haus.css', 'js/haus.js', 'js/haus-frueh.js', 'js/haus-lader.js', 'js/lenis.min.js', 'js/lenis-LICENSE.txt', 'css/film.css', 'js/frueh.js', 'js/seite.js', 'js/film.js', 'js/szene.js', 'js/rechner.js', 'js/agenten.js', 'js/unterlage.js', 'js/app-wege.js', 'js/bestellung.js', 'js/inhalt.js', 'assets/zeichen.svg', 'assets/schriften/schibsted-grotesk-latin.woff2', 'assets/bild/logo.png', 'assets/bild/apple-touch-icon.png', 'assets/bild/icon-192.png', 'assets/bild/icon-512.png', 'favicon.ico']) if (!existsSync(join(ORDNER, datei))) fehler.push(`fehlt: ${datei}${/bild|favicon/.test(datei) ? ' (node bilder.mjs)' : ''}`);
+  // Die Figur (N2): Jeder Halt der Führung zeigt auf einen Selektor, den es auf der Seite gibt; jedes Ziel des Wegweisers (Seite und Anker) gibt es; in den Texten der Figur stehen keine Preise und keine Gedankenstriche.
+  // Quelle: js/nexo-inhalt.json (Halte, Wegweiser) und js/nexo-fragen.json (Fragen tippen, erzeugt oben aus START.faq). Selektoren: #id, .klasse, tag, tag.klasse. Die Marken liegen im Worktree website-upload (nur lesen).
+  if (existsSync(join(ORDNER, 'js/nexo-inhalt.json')) && seiten.haus?.begleiter) {
+    const N = JSON.parse(readFileSync(join(ORDNER, 'js/nexo-inhalt.json'), 'utf8')), pfadDatei = (p) => (p === '/' ? 'index.html' : `${p.replace(/^\//, '')}${p.endsWith('/') ? 'index.html' : ''}`);
+    const selektorDa = (html, sel) => { const m = /^([a-z0-9]*)(?:#([\w-]+))?((?:\.[\w-]+)*)$/.exec(String(sel).trim()); if (!m) return null; const klassen = m[3].split('.').filter(Boolean);
+      for (const t of html.matchAll(/<([a-z0-9]+)\b([^>]*)>/gi)) { if (m[1] && t[1].toLowerCase() !== m[1]) continue; if (m[2] && !new RegExp(`\\sid="${m[2]}"`).test(t[2])) continue; const c = /\sclass="([^"]*)"/.exec(t[2]), cs = c ? c[1].split(/\s+/) : []; if (klassen.every((x) => cs.includes(x))) return true; } return false; };
+    for (const [pfad, halte] of Object.entries(N.fuehrung?.seiten ?? {})) {
+      const s = seiten.find((x) => x.pfad === pfadDatei(pfad)); if (!s) { fehler.push(`js/nexo-inhalt.json › Führung: Seite ${pfad} gibt es nicht`); continue; }
+      if (!halte.length) fehler.push(`js/nexo-inhalt.json › Führung ${pfad}: keine Halte`);
+      for (const h of halte) { const r = selektorDa(s.html, h.selektor); if (r === null) fehler.push(`js/nexo-inhalt.json › Führung ${pfad}: Selektor „${h.selektor}“ ist zu kompliziert (erlaubt: #id, .klasse, tag, tag.klasse)`); else if (!r) fehler.push(`js/nexo-inhalt.json › Führung ${pfad}: Selektor „${h.selektor}“ gibt es auf der Seite nicht`); if (!h.satz) fehler.push(`js/nexo-inhalt.json › Führung ${pfad}: Halt ohne Satz (${h.selektor})`); } }
+    const W = N.wegweiser;
+    if (W) {
+      const E = W.ergebnisse ?? {};
+      for (const w of [...W.frage1.antworten.map((a) => a.wert), ...Object.values(W.frage2 ?? {}).flatMap((q) => q.antworten.map((a) => a.wert))]) if (!E[w] && !W.frage2[w]) fehler.push(`js/nexo-inhalt.json › Wegweiser: Antwort „${w}“ führt zu keinem Ergebnis`);
+      for (const a of W.frage1.antworten) if (a.wert !== 'offen' && !W.frage2?.[a.wert]) fehler.push(`js/nexo-inhalt.json › Wegweiser: zu „${a.wert}“ fehlt die zweite Frage`);
+      const studiosQ = (seiten.markenQuellen ?? []).find((q) => /makestudios/.test(q.basis ?? ''));
+      for (const [wo, z] of [['gespraech', W.gespraech], ...Object.entries(E).flatMap(([k, e]) => [[`${k}.ziel`, e.ziel], [`${k}.gespraech`, e.gespraech]])]) {
+        if (!z) continue; const m = /^(innovation|studios|revenue):(\/[^#]*)(#[\w-]+)?$/.exec(z); if (!m) { fehler.push(`js/nexo-inhalt.json › Wegweiser ${wo}: Ziel „${z}“ hat nicht die Form marke:/pfad#anker`); continue; }
+        const [, marke, pfad, anker] = m;
+        if (marke === 'innovation') { if (pfad === '/erstgespraech') continue; if (!pfade.has(pfadDatei(pfad))) fehler.push(`js/nexo-inhalt.json › Wegweiser ${wo}: Seite ${pfad} gibt es nicht`); else if (anker && !ids.get(pfadDatei(pfad)).has(anker.slice(1))) fehler.push(`js/nexo-inhalt.json › Wegweiser ${wo}: Anker ${anker} fehlt auf ${pfad}`); continue; }
+        const q = (seiten.markenQuellen ?? []).find((x) => new RegExp(marke).test(x.basis ?? '')); if (!q || !q.ordner || !existsSync(q.ordner)) { console.log(`Hinweis: Quellordner von ${marke} nicht erreichbar, Wegweiser-Ziel ${z} nicht geprüft`); continue; }
+        const mi = markeIds(q, pfad); if (!mi) { fehler.push(`js/nexo-inhalt.json › Wegweiser ${wo}: Seite ${pfad} bei ${marke} gibt es nicht`); continue; }
+        const eg = anker && /^#erstgespraech-([a-z]+)$/.exec(anker);
+        if (eg && marke === 'studios') { if (!studiosQ || !new RegExp(`name="interesse" value="${eg[1]}"`).test(readFileSync(join(studiosQ.ordner, 'index.html'), 'utf8'))) fehler.push(`js/nexo-inhalt.json › Wegweiser ${wo}: Erstgespräch-Thema „${eg[1]}“ gibt es bei MAKE Studios nicht`); }
+        else if (anker && !mi.has(anker.slice(1))) fehler.push(`js/nexo-inhalt.json › Wegweiser ${wo}: Anker ${anker} fehlt bei ${marke}${pfad}`);
+      }
+    }
+    for (const n of ['js/nexo-inhalt.json', 'js/nexo-fragen.json']) { if (!existsSync(join(ORDNER, n))) { fehler.push(`${n} fehlt`); continue; } const t = readFileSync(join(ORDNER, n), 'utf8').replace(/"hinweis"[^\n]*/, ''); if (/€|\bEuro\b/.test(t)) fehler.push(`${n}: Preis (Euro) in den Texten der Figur`); if (/[—–]/.test(t)) fehler.push(`${n}: Gedankenstrich in den Texten der Figur`); }
+  }
   return { fehler, platzhalter };
 }
 
@@ -2318,7 +2349,7 @@ function lauf() {
   // Vorlage nie zusätzlich öffentlich. Beim Prüfen wird nur verglichen.
   for (const d of [...vorlagenVerteilen(vorlagenListe(q), nurPruefen), ...bausteineVerteilen(bausteineListe(q), nurPruefen)]) { abweichend++; console.log(`${nurPruefen ? 'weicht ab' : 'verteilt'}: ${d}`); }
   // „Das Haus“: Stile und Skript entstehen aus haus/ (wie die Seiten: beim Prüfen nur vergleichen)
-  for (const [pfad, text] of [['css/haus.css', seiten.haus.css], ['js/haus.js', seiten.haus.js], ['js/haus-frueh.js', seiten.haus.frueh], ...(seiten.haus.begleiter ? [['js/begleiter.js', seiten.haus.begleiter]] : [])]) {
+  for (const [pfad, text] of [['css/haus.css', seiten.haus.css], ['js/haus.js', seiten.haus.js], ['js/haus-frueh.js', seiten.haus.frueh], ...(seiten.haus.begleiter ? [['js/begleiter.js', seiten.haus.begleiter], ['js/nexo-fragen.json', seiten.nexoFragen]] : [])]) {
     const zielDatei = join(ORDNER, pfad);
     if (existsSync(zielDatei) && readFileSync(zielDatei, 'utf8') === text) continue;
     abweichend++;

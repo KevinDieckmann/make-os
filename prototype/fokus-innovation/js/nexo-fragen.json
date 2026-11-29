@@ -1,0 +1,365 @@
+{
+ "hinweis": "Von bauen.mjs (fokus.json) erzeugt, nicht von Hand ändern. Kurzantworten aus den vorhandenen Fragen der Website; die Figur lädt die Datei erst beim ersten Öffnen des Eingabefelds.",
+ "fragen": [
+  {
+   "frage": "Wer arbeitet an meinem Projekt?",
+   "antwort": "Du arbeitest direkt mit uns, Kevin und Malin, und nicht mit wechselnden Projektleitern. Die Fachleute für Produktion, Technik und Medienarbeit sind im Team.",
+   "href": "/fragen/#fragen-vorab"
+  },
+  {
+   "frage": "Welche Erfahrung bringt ihr mit?",
+   "antwort": "Wir kommen aus der Vertriebsführung: Teams geführt, Partnernetze aufgebaut, Head of Sales bei einem FinTech. Heute arbeiten wir in laufenden Projekten mit KI, auch im internationalen Umfeld.",
+   "href": "/fragen/#fragen-vorab"
+  },
+  {
+   "frage": "Was kostet das, und was bekomme ich dafür?",
+   "antwort": "Die meisten Angebote stehen mit Startpreis, festem Ablauf und klaren Konditionen bei MAKE Studios und MAKE Revenue; den genauen Festpreis bekommst du vor dem Start. Homepages und Videos haben eine feste Lieferzeit in Werktagen, Mandate einen festen Monatspreis und eine klare Laufzeit.",
+   "href": "/fragen/#fragen-vorab"
+  },
+  {
+   "frage": "Ist das Erstgespräch ein Verkaufsgespräch?",
+   "antwort": "Nein, es ist ein Gespräch über deine Lage, kostenlos und per Video. Am Ende sagen wir dir klar, ob wir helfen können und womit.",
+   "href": "/fragen/#fragen-vorab"
+  },
+  {
+   "frage": "Arbeitet ihr auch bei uns vor Ort?",
+   "antwort": "Ja. Vieles läuft per Video, wichtige Termine machen wir gern bei dir: Workshops, Trainings mit deinem Team, Gespräche mit der Geschäftsführung.",
+   "href": "/fragen/#fragen-vorab"
+  },
+  {
+   "frage": "Wie gut sind Videos, die mit KI entstehen?",
+   "antwort": "So gut wie das Skript und die Sorgfalt dahinter. Du gibst zuerst das Skript frei, bevor ein Bild entsteht.",
+   "href": "/fragen/#fragen-vorab"
+  },
+  {
+   "frage": "Was kostet der Innovations-Check?",
+   "antwort": "Nichts. Der Check, der Bericht und das Erstgespräch sind kostenlos.",
+   "href": "/fragen/#fragen-einstieg"
+  },
+  {
+   "frage": "Wie lange dauert der Check?",
+   "antwort": "Du wählst am Anfang: kurz mit 20 Fragen in rund 10 Minuten oder ausführlich mit rund 50 Fragen in rund 25 Minuten. Die ausführliche Fassung fragt zusätzlich nach deiner Branche und wird genauer.",
+   "href": "/fragen/#fragen-einstieg"
+  },
+  {
+   "frage": "Ist Zoe ein Mensch?",
+   "antwort": "Nein. Zoe ist unsere KI-Assistentin.",
+   "href": "/fragen/#fragen-einstieg"
+  },
+  {
+   "frage": "Was passiert im Erstgespräch?",
+   "antwort": "30 Minuten per Video-Call mit Kevin. Wir gehen dein Ergebnis durch und legen deine Top 3 Handlungsempfehlungen für die nächsten 90 Tage fest.",
+   "href": "/fragen/#fragen-einstieg"
+  },
+  {
+   "frage": "Was kostet eine Website, und wie lange dauert sie?",
+   "antwort": "Hosting und Domain laufen über dich. Mit Express halbiert sich die Lieferzeit.",
+   "href": "/fragen/#fragen-sichtbarkeit"
+  },
+  {
+   "frage": "Was muss auf die Startseite einer Unternehmenswebsite?",
+   "antwort": "Die Startseite muss in fünf Sekunden drei Fragen beantworten: Was machst du? Für wen?",
+   "href": "/fragen/#fragen-sichtbarkeit"
+  },
+  {
+   "frage": "Warum bringt meine Website keine Anfragen?",
+   "antwort": "Meist verstehen Besucher nicht schnell genug, was du machst, und wissen nicht, was sie als Nächstes tun sollen. Hilfreich sind ein Kernsatz ganz oben, ein klarer nächster Schritt, Belege statt Behauptungen, ein kurzes Video und eine eigene Seite je Angebot.",
+   "href": "/fragen/#fragen-sichtbarkeit"
+  },
+  {
+   "frage": "Brauche ich eine Positionierung, bevor ich eine Website bauen lasse?",
+   "antwort": "Ja, zumindest die fünf Sätze: für wen du da bist, welches Problem du löst, wie du es löst, was dich unterscheidet und woran man sieht, dass es stimmt. Sonst schreibst du die Texte der Website ohne Richtung und musst sie später neu schreiben.",
+   "href": "/fragen/#fragen-sichtbarkeit"
+  },
+  {
+   "frage": "Was kostet ein Erklärvideo, und muss ich vor die Kamera?",
+   "antwort": "Vor die Kamera musst du nicht: Es entsteht ohne Dreh vor Ort aus KI-Szenen, deinem Material und einer KI-Stimme oder Untertiteln, in 10 Werktagen ab vollständigem Formular und Zahlungseingang.",
+   "href": "/fragen/#fragen-sichtbarkeit"
+  },
+  {
+   "frage": "Wie schnell ist meine Homepage fertig?",
+   "antwort": "Landing in 10, Story in 15, Cinematic in 25 Werktagen. Die Zeit läuft ab vollständigem Formular und Zahlungseingang.",
+   "href": "/fragen/#fragen-sichtbarkeit"
+  },
+  {
+   "frage": "Kann ich später auf ein größeres Homepage-Paket wechseln?",
+   "antwort": "Ja, innerhalb von 3 Monaten nach Abnahme. Du zahlst nur die Differenz.",
+   "href": "/fragen/#fragen-sichtbarkeit"
+  },
+  {
+   "frage": "Sind eure Videos KI-generiert?",
+   "antwort": "Die Videos entstehen aus KI-Szenen und deinem eigenen Material. Wo es nötig ist, kennzeichnen wir KI-Inhalte.",
+   "href": "/fragen/#fragen-sichtbarkeit"
+  },
+  {
+   "frage": "Muss ich die Texte selbst schreiben?",
+   "antwort": "Nein. Wir schreiben alle Texte auf Basis deines Formulars und des Kick-offs.",
+   "href": "/fragen/#fragen-sichtbarkeit"
+  },
+  {
+   "frage": "Wo liegt die Seite und was kostet das laufend?",
+   "antwort": "Domain und Hosting laufen über dich, damit dir alles gehört. Wir richten es ein.",
+   "href": "/fragen/#fragen-sichtbarkeit"
+  },
+  {
+   "frage": "Was zählt als Korrektur, was als Nachtrag?",
+   "antwort": "Eine Korrekturschleife ist eine gesammelte Liste von Änderungen. Neue Seiten, neue Funktionen oder ein anderes Design sind Nachträge und werden vorher angeboten.",
+   "href": "/fragen/#fragen-sichtbarkeit"
+  },
+  {
+   "frage": "Kümmert ihr euch um Impressum und Datenschutz?",
+   "antwort": "Wir binden Impressum und Datenschutzerklärung ein. Die Inhalte lieferst du oder dein Datenschutz-Generator.",
+   "href": "/fragen/#fragen-sichtbarkeit"
+  },
+  {
+   "frage": "Muss ich vor die Kamera?",
+   "antwort": "Nein. Wir arbeiten mit KI-Szenen, deinem Material und einer KI-Stimme.",
+   "href": "/fragen/#fragen-sichtbarkeit"
+  },
+  {
+   "frage": "Wie schnell ist das Video fertig?",
+   "antwort": "Erklärvideo in 10, Videostory in 15 Werktagen ab vollständigem Formular und Zahlungseingang. Bei der Videoserie nach Redaktionsplan, spätestens zum Monatsende.",
+   "href": "/fragen/#fragen-sichtbarkeit"
+  },
+  {
+   "frage": "Darf ich das Video überall nutzen?",
+   "antwort": "Ja. Nach voller Zahlung darfst du es unbefristet nutzen, auch für bezahlte Anzeigen.",
+   "href": "/fragen/#fragen-sichtbarkeit"
+  },
+  {
+   "frage": "Was passiert mit Videos der Serie, die ich nicht abrufe?",
+   "antwort": "Sie verfallen am Monatsende. Deshalb planen wir am Monatsanfang 30 Minuten gemeinsam.",
+   "href": "/fragen/#fragen-sichtbarkeit"
+  },
+  {
+   "frage": "Wie lange läuft die Videoserie?",
+   "antwort": "Mindestens 3 Monate. Danach monatlich kündbar zum Monatsende.",
+   "href": "/fragen/#fragen-sichtbarkeit"
+  },
+  {
+   "frage": "Brauche ich als Start-up oder Mittelständler PR?",
+   "antwort": "PR hilft, wenn dein Produkt gut ist, aber außerhalb deines Kundenkreises kaum jemand es kennt. Sie macht dich in Medien und auf Bühnen sichtbar, vom Markteintritt bis zur Krisenkommunikation.",
+   "href": "/fragen/#fragen-pr"
+  },
+  {
+   "frage": "Wie komme ich an Journalisten und Redaktionen?",
+   "antwort": "Wir sprechen Redaktionen in vier Stufen an: überregionale Leitmedien, Fach- und Branchenmedien, regionale Medien und Fachveranstaltungen, mit Themen, die Redaktionen interessieren. Was erscheint, entscheiden die Redaktionen, Veröffentlichungen garantieren wir nicht.",
+   "href": "/fragen/#fragen-pr"
+  },
+  {
+   "frage": "Wie messe ich, ob PR wirkt?",
+   "antwort": "Ab Monat 3 kommt jeden Monat ein Bericht mit Ansprachen, Gesprächen mit Redaktionen, Veröffentlichungen, Auftritten und den Anfragen, die daraus im Vertrieb ankommen.",
+   "href": "/fragen/#fragen-pr"
+  },
+  {
+   "frage": "Wie baue ich einen Vertrieb von null auf?",
+   "antwort": "Vertrieb wird planbar, wenn fünf Dinge stehen: eine klare Zielgruppe, eine Ansprache mit Leitfäden, ein Prozess im CRM, wenige Kennzahlen mit Wochenreport und ein Team, das trainiert ist.",
+   "href": "/fragen/#fragen-vertrieb"
+  },
+  {
+   "frage": "Brauche ich einen Vertriebsleiter, oder reicht ein Head of Sales auf Zeit?",
+   "antwort": "Ein Head of Sales auf Zeit lohnt sich, wenn der Vertrieb am Gründer hängt und eine feste Vertriebsleitung zu früh kommt. Er baut das System, setzt es mit deinem Team um und übergibt es so, dass es ohne ihn weiterläuft.",
+   "href": "/fragen/#fragen-vertrieb"
+  },
+  {
+   "frage": "Welches CRM passt für ein kleines Team?",
+   "antwort": "Eines, das dein Team jeden Tag nutzt. Wichtiger als das Werkzeug sind klare Stufen, Pflichtfelder und Wiedervorlagen.",
+   "href": "/fragen/#fragen-vertrieb"
+  },
+  {
+   "frage": "Wie lange dauert es, bis ein Vertrieb planbar läuft?",
+   "antwort": "Das hängt vom Ausgangspunkt ab. In unserem Mandat als Head of Sales läuft ab Monat 3 jedes Gespräch nach Prozess im CRM, und jeden Freitag kommt der Wochenreport.",
+   "href": "/fragen/#fragen-vertrieb"
+  },
+  {
+   "frage": "Wie erkenne ich, ob mein Vertrieb funktioniert?",
+   "antwort": "Fünf Zahlen reichen für einen kleinen Vertrieb: wie viele Angebote im Monat rausgehen, wie viele davon zum Auftrag werden, wie lange es vom ersten Gespräch bis zum Abschluss dauert, welche Chancen offen sind und mit welchem Wert, und ob jedes offene Angebot ein Datum zum Nachfassen hat.",
+   "href": "/fragen/#fragen-vertrieb"
+  },
+  {
+   "frage": "Was ist der Unterschied zwischen Head of Sales und CSO?",
+   "antwort": "Der Head of Sales baut und führt deinen Vertrieb: Zielgruppe, Prozess im CRM, Skripte, Kennzahlen und Training. Der Chief Sales Officer macht all das auch und verantwortet dazu Strategie, Preise, Teamaufbau, Recruiting und Partnerschaften.",
+   "href": "/fragen/#fragen-vertrieb"
+  },
+  {
+   "frage": "Was kostet der Tagesworkshop, und was passiert danach?",
+   "antwort": "Du bekommst ein Protokoll mit deinen fünf größten Hebeln nach Aufwand und Wirkung und einen 90-Tage-Plan. Einen Hebel setzen wir am Tag gemeinsam um.",
+   "href": "/fragen/#fragen-vertrieb"
+  },
+  {
+   "frage": "Brauche ich schon ein CRM?",
+   "antwort": "Nein. Wenn du keins hast, wählen wir im ersten Monat gemeinsam ein passendes aus und richten Stufen, Pflichtfelder und Wiedervorlagen ein.",
+   "href": "/fragen/#fragen-vertrieb"
+  },
+  {
+   "frage": "Wer führt die Verkaufsgespräche?",
+   "antwort": "Dein Team. Wir machen vor, trainieren mit Rollenspielen und besprechen echte Calls nach.",
+   "href": "/fragen/#fragen-vertrieb"
+  },
+  {
+   "frage": "Wie viel Zeit kostet mich der Head of Sales?",
+   "antwort": "Rund 3 bis 4 Stunden für das Sales Playbook Teil 1 im ersten Monat, danach 30 Minuten Wochen-Call und kurze Freigaben. Dein Team braucht Zeit für Training und Gespräche.",
+   "href": "/fragen/#fragen-vertrieb"
+  },
+  {
+   "frage": "Darf ich Skripte und Playbooks danach weiter nutzen?",
+   "antwort": "Ja. Nach Zahlung darfst du alle Vorlagen, Skripte und Playbooks in deinem Unternehmen zeitlich unbegrenzt nutzen.",
+   "href": "/fragen/#fragen-vertrieb"
+  },
+  {
+   "frage": "Wie viel Zeit bringt ihr beim Chief Sales Officer ein?",
+   "antwort": "30 bis 35 Stunden im Monat, fest eingeplant. Dazu kommen der Wochen-Call und ein monatlicher Strategie-Call mit der Geschäftsführung.",
+   "href": "/fragen/#fragen-vertrieb"
+  },
+  {
+   "frage": "Stellt ihr als CSO unsere Vertriebler ein?",
+   "antwort": "Wir bauen Rollenmodell, Stellenanzeige, Interviewleitfaden und Probetag und führen die Interviews mit dir. Die Entscheidung und den Arbeitsvertrag machst du.",
+   "href": "/fragen/#fragen-vertrieb"
+  },
+  {
+   "frage": "Kann ich vom CSO zum Head of Sales wechseln?",
+   "antwort": "Ja, jederzeit zum Ende des nächsten vollen Monats. Der laufende Monat wird voll berechnet.",
+   "href": "/fragen/#fragen-vertrieb"
+  },
+  {
+   "frage": "Was passiert am Ende des CSO-Mandats?",
+   "antwort": "Wir übergeben an deine interne Vertriebsleitung, mit Übergabeplan in 4 Schritten und dem Sales Playbook Teil 3.",
+   "href": "/fragen/#fragen-vertrieb"
+  },
+  {
+   "frage": "Was ist ein KI-Agent?",
+   "antwort": "Ein KI-Agent ist ein Programm, das eine feste Aufgabe in deinem Alltag übernimmt, zum Beispiel Beitragsentwürfe vorbereiten oder das Nachfassen vorschlagen. Er arbeitet nach den Abläufen und Regeln, die wir mit dir aufschreiben, und nutzt die Informationen, die du ihm gibst.",
+   "href": "/fragen/#fragen-ki-agenten"
+  },
+  {
+   "frage": "Welche KI-Agenten gibt es für Marketing und Vertrieb?",
+   "antwort": "Wir kennen die Agenten, die ein Unternehmen dafür braucht: einen Themen-Agent und einen Inhalte-Agent, einen Research-Agent und einen Wettbewerbs-Agent, dazu im Vertrieb einen Kundengewinnungs-Agent, einen Anreicherungs-Agent, einen Bewertungs-Agent und einen Follow-up-Agent.",
+   "href": "/fragen/#fragen-ki-agenten"
+  },
+  {
+   "frage": "Für welche Firmengröße sind KI-Agenten gedacht?",
+   "antwort": "Für Solo-Unternehmer bis zu Teams mit rund 50 Leuten. Allein fängst du mit einem Agenten an der Stelle an, die dir am meisten Zeit kostet.",
+   "href": "/fragen/#fragen-ki-agenten"
+  },
+  {
+   "frage": "Was darf ein Agent allein entscheiden?",
+   "antwort": "Das legen wir im Schritt „Den Agenten einweisen“ ausdrücklich fest. Dort halten wir auch fest, was er nicht darf.",
+   "href": "/fragen/#fragen-ki-agenten"
+  },
+  {
+   "frage": "Was brauche ich, um anzufangen?",
+   "antwort": "Eine Stelle in deinem Alltag, an der du viel Zeit verlierst, und die Bereitschaft, uns zu zeigen, wie die Arbeit dort heute läuft. Alles Weitere erarbeiten wir im Ablauf.",
+   "href": "/fragen/#fragen-ki-agenten"
+  },
+  {
+   "frage": "Was kostet das?",
+   "antwort": "Den Preis nennen wir im Erstgespräch. Er hängt von der Aufgabe ab und davon, ob wir den Agenten bauen oder du ihn mit unserer Begleitung selbst baust.",
+   "href": "/fragen/#fragen-ki-agenten"
+  },
+  {
+   "frage": "Soll ich den Agenten bauen lassen oder selbst bauen?",
+   "antwort": "Bauen lassen passt, wenn du eine fertige Anwendung willst und wenig Zeit hast. Selbst bauen mit Begleitung passt, wenn das Budget knapp ist und du Zeit und Lust mitbringst, selbst zu lernen.",
+   "href": "/fragen/#fragen-ki-agenten"
+  },
+  {
+   "frage": "Wie wird der Agent mit der Zeit besser?",
+   "antwort": "Im sechsten Schritt: Der Agent bekommt laufend neue Informationen und wird dadurch besser. Auf Wunsch betreuen wir ihn in kleinem Umfang laufend weiter.",
+   "href": "/fragen/#fragen-ki-agenten"
+  },
+  {
+   "frage": "Brauche ich ein eigenes CRM, bevor ich einen Agenten bekomme?",
+   "antwort": "Nicht in jedem Fall. Ein eigenes kleines CRM lohnt sich, wenn deine Kontakte und Daten verstreut liegen und du sie selbst ordnen willst.",
+   "href": "/fragen/#fragen-ki-agenten"
+  },
+  {
+   "frage": "Wie führe ich KI in meinem Unternehmen ein, und wo fange ich an?",
+   "antwort": "Mit einem ehrlichen Blick auf den eigenen Stand. Danach wählst du die drei Anwendungsfälle mit dem größten Nutzen und führst sie nacheinander ein: Erst wenn der erste im Alltag läuft, kommt der nächste.",
+   "href": "/fragen/#fragen-innovation"
+  },
+  {
+   "frage": "Wie finde ich die KI-Anwendungsfälle mit dem größten Nutzen?",
+   "antwort": "Sammle Ideen, beschreibe jeden Kandidaten in einem kurzen Steckbrief und bewerte ihn nach sechs Kriterien: Zeit heute, weiterer Nutzen, gleiche Form, Datenlage, Fehlerfolgen und Aufwand. Kein Ablauf mit hohen Fehlerfolgen kommt zuerst, keiner ohne greifbare Daten.",
+   "href": "/fragen/#fragen-innovation"
+  },
+  {
+   "frage": "Was kostet es, KI einzuführen?",
+   "antwort": "Der Innovations-Check und das Erstgespräch sind kostenlos.",
+   "href": "/fragen/#fragen-innovation"
+  },
+  {
+   "frage": "Wie nehme ich mein Team bei KI mit?",
+   "antwort": "Fang in den ersten 30 Tagen klein an: mit einem einzigen Ablauf, einer Firmenlizenz, die das Unternehmen verwaltet, wenigen schriftlichen Regeln und einer Messung vorher und nachher. Wir schulen dein Team, bis es damit arbeitet.",
+   "href": "/fragen/#fragen-innovation"
+  },
+  {
+   "frage": "Dürfen Kundendaten in ein KI-Werkzeug?",
+   "antwort": "Das hängt vom Werkzeug, vom Vertrag und von den Daten ab. Kläre das vor dem Start mit der Person, die bei dir für Datenschutz zuständig ist, und schreib die Antwort in deine Regeln.",
+   "href": "/fragen/#fragen-innovation"
+  },
+  {
+   "frage": "Reicht ein Pilotprojekt, oder brauche ich zuerst eine KI-Strategie?",
+   "antwort": "Für den Anfang reicht ein kleiner Pilot: ein einziger Ablauf, 30 Tage, mit Messung vorher und nachher. Am Tag 30 entscheidest du anhand der Zahlen, ob du ausweitest, anpasst oder aufhörst.",
+   "href": "/fragen/#fragen-innovation"
+  },
+  {
+   "frage": "Wie komme ich auf die Gästeliste des Fokus Abends in Berlin?",
+   "antwort": "Ja: den Fokus Abend, jeden Monat in Berlin. 30 bis 40 Gäste, die Neues umsetzen, treffen sich zu zwei Impulsen, Thementischen und offenem Netzwerken.",
+   "href": "/fragen/#fragen-events"
+  },
+  {
+   "frage": "Für wen ist der Fokus Abend gedacht?",
+   "antwort": "Für Menschen, die Neues umsetzen. Wir laden selbst ein und mischen bewusst, zum Beispiel Start-ups mit Mittelständlern oder Leute aus der Technik mit Leuten aus dem Vertrieb.",
+   "href": "/fragen/#fragen-events"
+  },
+  {
+   "frage": "Wie läuft ein Abend ab?",
+   "antwort": "Von 18:30 bis 22:00 Uhr: Ankommen, Begrüßung, zwei Impulse à 15 Minuten, dann Thementische in 2 Runden und offenes Netzwerken. Dazu gibt es gezielte Vorstellungen.",
+   "href": "/fragen/#fragen-events"
+  },
+  {
+   "frage": "Wie melde ich mich an?",
+   "antwort": "Der Abend läuft auf Einladung. Trag dich auf die Gästeliste ein, dann bekommst du die nächste Einladung.",
+   "href": "/fragen/#fragen-events"
+  },
+  {
+   "frage": "Was kostet der Abend für Gäste?",
+   "antwort": "Nichts. Für Gäste und Kunden ist der Abend immer kostenlos.",
+   "href": "/fragen/#fragen-events"
+  },
+  {
+   "frage": "Bekomme ich die Teilnehmerliste?",
+   "antwort": "Nein. Gästedaten geben wir nicht weiter.",
+   "href": "/fragen/#fragen-events"
+  },
+  {
+   "frage": "Wo findet der Abend statt?",
+   "antwort": "Bei wechselnden Partnern in Berlin. Ort und Thema stehen in der Einladung.",
+   "href": "/fragen/#fragen-events"
+  },
+  {
+   "frage": "Wie oft gibt es den Abend?",
+   "antwort": "Jeden Monat, mit 30 bis 40 Gästen.",
+   "href": "/fragen/#fragen-events"
+  },
+  {
+   "frage": "Werden Fotos gemacht?",
+   "antwort": "Nur mit Einwilligung. Darauf weisen wir bei der Anmeldung und am Eingang hin.",
+   "href": "/fragen/#fragen-events"
+  },
+  {
+   "frage": "Sind die Preise netto?",
+   "antwort": "Ja, alle Preise zuzüglich Umsatzsteuer. Unsere Angebote richten sich an Unternehmen.",
+   "href": "/fragen/#fragen-vertraege"
+  },
+  {
+   "frage": "Gibt es Rabatt?",
+   "antwort": "Bei Head of Sales, Chief Sales Officer sowie PR und Kommunikation gibt es 3 % Skonto, wenn du die volle Laufzeit vorab zahlst. Auf Monatsrechnungen, Homepages und Videos gibt es kein Skonto.",
+   "href": "/fragen/#fragen-vertraege"
+  },
+  {
+   "frage": "Wie lange laufen die Verträge?",
+   "antwort": "Head of Sales, CSO sowie PR und Kommunikation laufen 6 oder 12 Monate. Die Videoserie läuft mindestens 3 Monate, danach ist sie monatlich kündbar.",
+   "href": "/fragen/#fragen-vertraege"
+  }
+ ]
+}

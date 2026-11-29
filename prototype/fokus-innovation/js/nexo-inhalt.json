@@ -138,5 +138,390 @@
    "selektor": "#fragen",
    "satz": "Noch Fragen? Tipp mich an."
   }
- ]
+ ],
+ "ich": "innovation",
+ "wurzel": true,
+ "hosts": {
+  "innovation": "makeinnovation.de",
+  "studios": "makestudios.de",
+  "revenue": "makerevenue.de"
+ },
+ "lokal": {
+  "studios": "http://localhost:3022",
+  "revenue": "http://localhost:3023"
+ },
+ "tafel": {
+  "fuehrung": {
+   "titel": "Führung starten",
+   "text": "Ich zeige dir die Seite, Schritt für Schritt."
+  },
+  "wegweiser": {
+   "titel": "Was passt zu dir?",
+   "text": "Drei kurze Fragen, dann der passende Weg."
+  },
+  "frage": {
+   "label": "Frage tippen",
+   "platzhalter": "Wie lange dauert das?",
+   "senden": "Fragen",
+   "suche": "Ich schaue nach …",
+   "treffer": "Meinst du eine dieser Fragen?",
+   "ganze": "Die ganze Antwort lesen",
+   "keinKurz": "Die ganze Antwort steht auf der Seite.",
+   "keine": "Dazu habe ich keine feste Antwort.",
+   "keineWeiter": "Schreib uns oder buche ein Erstgespräch, dann klären wir es.",
+   "fehler": "Die Antworten lassen sich gerade nicht laden."
+  },
+  "kontakt": {
+   "text": "Nachricht schreiben",
+   "href": "/kontakt/"
+  },
+  "fragenTitel": "Häufige Fragen",
+  "zurueck": "Zurück"
+ },
+ "fuehrung": {
+  "gruppe": "Führung durch diese Seite",
+  "zaehler": "{n} von {m}",
+  "weiter": "Weiter",
+  "zurueck": "Zurück",
+  "ende": "Beenden",
+  "pause": "Die Führung ist angehalten.",
+  "weiterFuehren": "Weiter führen",
+  "schluss": "Das war der Überblick. Wie geht es weiter?",
+  "fertig": "Fertig",
+  "ohne": [
+   "impressum",
+   "datenschutz",
+   "404.html"
+  ],
+  "seiten": {
+   "/innovation/ki-agenten/": [
+    {
+     "selektor": "#nutzen",
+     "satz": "Kein Kontakt bleibt liegen. Inhalte entstehen, ohne dass du davor sitzt. Du siehst, was sich im Markt bewegt."
+    },
+    {
+     "selektor": "#system",
+     "satz": "Jeder Agent übernimmt genau eine Aufgabe, und alle arbeiten mit demselben Stand."
+    },
+    {
+     "selektor": "#ablauf",
+     "satz": "In acht Schritten vom Zeitfresser zum Agenten. Gebaut wird erst, wenn die Abläufe aufgenommen und durchgespielt sind."
+    },
+    {
+     "selektor": "#kontrolle",
+     "satz": "Ein Mensch gibt frei, bevor etwas veröffentlicht oder verschickt wird. Der Agent darf nur, was wir vorher mit dir festlegen."
+    },
+    {
+     "selektor": "#wege",
+     "satz": "Bauen lassen oder selbst bauen: Beide Wege folgen demselben Ablauf. Du entscheidest, wer den Agenten baut."
+    },
+    {
+     "selektor": "#fuer-wen",
+     "satz": "Du fängst mit einem Agenten an, an der Stelle, die dir am meisten Zeit kostet, und baust von dort aus weiter."
+    },
+    {
+     "selektor": "#crm",
+     "satz": "Manche Firmen wollen ihre Kontakte und Abläufe zuerst selbst ordnen. Dafür bauen wir ein kleines CRM, passend zu deiner Firma."
+    },
+    {
+     "selektor": "#einstieg",
+     "satz": "Den Einstieg macht der Innovations-Check: Finde in ein paar Minuten heraus, wo ein Agent dir am meisten abnimmt."
+    }
+   ],
+   "/innovation/": [
+    {
+     "selektor": "#held-titel",
+     "satz": "Wir bauen mit dir die Agenten für Sichtbarkeit und Vertrieb. Wir finden mit dir die Stelle, an der du am meisten Zeit verlierst, und fangen dort an."
+    },
+    {
+     "selektor": "#angebote",
+     "satz": "Der Check ist kostenlos. Im Scoping-Workshop klären wir Umfang, Abläufe und Daten, bevor gebaut wird."
+    },
+    {
+     "selektor": "#felder-titel",
+     "satz": "Alles beginnt mit dem, was heute wirklich passiert: Wir nehmen Abläufe und Informationen auf, bevor etwas gebaut wird."
+    },
+    {
+     "selektor": "#check-titel",
+     "satz": "Der Innovations-Check zeigt, wo dein Unternehmen bei Strategie, KI im Alltag, Abläufen, Daten und Team steht."
+    },
+    {
+     "selektor": "#fragen",
+     "satz": "Noch etwas offen? Schreib uns, wir antworten persönlich."
+    }
+   ],
+   "/events/": [
+    {
+     "selektor": "#gastgeberin",
+     "satz": "Malin ist Mitgründerin und Gastgeberin unserer Events. Bei jeder Einladung überlegt sie, wer wen kennenlernen sollte."
+    },
+    {
+     "selektor": "#ablauf",
+     "satz": "Von 18:30 bis 22:00 Uhr: zwei kurze Impulse, dann sprichst du an Thementischen und im offenen Netzwerken."
+    },
+    {
+     "selektor": "#fragen",
+     "satz": "Der Abend läuft auf Einladung und ist für Gäste kostenlos."
+    },
+    {
+     "selektor": "#einladung",
+     "satz": "Termine, Orte und Formate stehen in jeder Einladung. Trag dich auf die Gästeliste ein, dann bekommst du die nächste."
+    }
+   ],
+   "/kostenlos/": [
+    {
+     "selektor": "#checks",
+     "satz": "Du beantwortest fast alles per Klick und siehst sofort, wo du stehst und was als Nächstes kommt."
+    },
+    {
+     "selektor": "#phasen",
+     "satz": "Am Anfang zählen andere Dinge als im Wachstum. Wähle deine Phase und fang dort an."
+    },
+    {
+     "selektor": "#ratgeber",
+     "satz": "Hier schreiben wir auf, wie wir Vertrieb aufbauen, Angebote sichtbar machen und Neues einführen."
+    },
+    {
+     "selektor": "#zahlen",
+     "satz": "Was Studien aus 2026 über Sichtbarkeit, Vertrieb und KI in Unternehmen sagen. Jede Zahl mit Herausgeber, Jahr und Link."
+    },
+    {
+     "selektor": "#vorlagen",
+     "satz": "Jede Vorlage mit Anleitung und ausgefülltem Beispiel. Als PDF zum Ausdrucken, viele auch als Tabelle."
+    },
+    {
+     "selektor": "#newsletter",
+     "satz": "Alle paar Wochen ein kurzer Brief mit neuen Ratgebern, Zahlen und Vorlagen. Kostenlos, jederzeit abbestellbar."
+    }
+   ],
+   "/ueber-uns/": [
+    {
+     "selektor": "#team",
+     "satz": "Kevin und Malin leiten jedes Projekt persönlich. Kevin verantwortet Vertrieb und Umsetzung, Malin Bühne und Netzwerk."
+    },
+    {
+     "selektor": "#arbeiten",
+     "satz": "Drei Regeln, die du prüfen kannst: Festpreis vorab, im Erstgespräch kein Verkaufsgespräch und ein fester Ansprechpartner."
+    }
+   ]
+  }
+ },
+ "wegweiser": {
+  "gespraech": "innovation:/erstgespraech",
+  "texte": {
+   "schritt": "Frage {n} von 3",
+   "ergebnis": "Mein Vorschlag",
+   "umsehen": "Dann sieh dir zuerst {ansehen} an.",
+   "starten": "Dann besprich {thema} am besten gleich im Erstgespräch.",
+   "offen": "Dann ist der kostenlose Check ein guter Anfang: Er zeigt dir, wo du stehst.",
+   "knopf": "{name} ansehen",
+   "gespraech": "Erstgespräch buchen",
+   "neu": "Von vorn",
+   "weiter": "Weiter mit: {name}",
+   "zurueck": "Zurück"
+  },
+  "frage1": {
+   "frage": "Worum geht es dir?",
+   "antworten": [
+    {
+     "text": "Sichtbar werden",
+     "wert": "sichtbar"
+    },
+    {
+     "text": "Planbar verkaufen",
+     "wert": "verkaufen"
+    },
+    {
+     "text": "KI-Agenten nutzen",
+     "wert": "agenten"
+    },
+    {
+     "text": "Ich weiß es noch nicht",
+     "wert": "offen"
+    }
+   ]
+  },
+  "frage2": {
+   "sichtbar": {
+    "frage": "Was zuerst?",
+    "antworten": [
+     {
+      "text": "Social Media",
+      "wert": "social"
+     },
+     {
+      "text": "Reels",
+      "wert": "reels"
+     },
+     {
+      "text": "Video und Foto",
+      "wert": "video"
+     },
+     {
+      "text": "Eine Website",
+      "wert": "website"
+     },
+     {
+      "text": "PR und Auftritte",
+      "wert": "pr"
+     }
+    ]
+   },
+   "verkaufen": {
+    "frage": "Was passt am ehesten?",
+    "antworten": [
+     {
+      "text": "Vertriebsleitung auf Zeit",
+      "wert": "zeit"
+     },
+     {
+      "text": "Tagesworkshop zum Einstieg",
+      "wert": "workshop"
+     },
+     {
+      "text": "Head of Sales oder Chief Sales Officer",
+      "wert": "vergleich"
+     },
+     {
+      "text": "Vertrieb mit System",
+      "wert": "system"
+     }
+    ]
+   },
+   "agenten": {
+    "frage": "Für welchen Bereich?",
+    "antworten": [
+     {
+      "text": "Marketing",
+      "wert": "agent-marketing"
+     },
+     {
+      "text": "Vertrieb",
+      "wert": "agent-vertrieb"
+     },
+     {
+      "text": "Research",
+      "wert": "agent-research"
+     },
+     {
+      "text": "Erst einmal im Überblick",
+      "wert": "agenten"
+     }
+    ]
+   }
+  },
+  "frage3": {
+   "frage": "Wie weit ist dein Vorhaben?",
+   "antworten": [
+    {
+     "text": "Ich schaue mich um",
+     "wert": "umsehen"
+    },
+    {
+     "text": "Ich will bald starten",
+     "wert": "starten"
+    }
+   ]
+  },
+  "ergebnisse": {
+   "social": {
+    "name": "Social Media",
+    "ansehen": "die Social-Media-Pakete",
+    "thema": "Social Media",
+    "ziel": "studios:/#social",
+    "gespraech": "studios:/#erstgespraech-social"
+   },
+   "reels": {
+    "name": "Reels",
+    "ansehen": "die Reels",
+    "thema": "Reels",
+    "ziel": "studios:/#reels",
+    "gespraech": "studios:/#erstgespraech-social"
+   },
+   "video": {
+    "name": "Video und Foto",
+    "ansehen": "Video und Foto",
+    "thema": "Video und Foto",
+    "ziel": "studios:/#video",
+    "gespraech": "studios:/#erstgespraech-video"
+   },
+   "website": {
+    "name": "Website",
+    "ansehen": "die drei Website-Entwürfe",
+    "thema": "die Website",
+    "ziel": "studios:/#entwuerfe",
+    "gespraech": "studios:/#erstgespraech-website"
+   },
+   "pr": {
+    "name": "PR und Auftritte",
+    "ansehen": "das Angebot für PR und Auftritte",
+    "thema": "PR und Auftritte",
+    "ziel": "studios:/#pr-angebot",
+    "gespraech": "studios:/#erstgespraech-pr"
+   },
+   "zeit": {
+    "name": "Vertriebsleitung auf Zeit",
+    "ansehen": "die Vertriebsleitung auf Zeit",
+    "thema": "die Vertriebsleitung auf Zeit",
+    "ziel": "revenue:/vertrieb-auf-zeit/",
+    "gespraech": "revenue:/#erstgespraech"
+   },
+   "workshop": {
+    "name": "Tagesworkshop",
+    "ansehen": "den Tagesworkshop",
+    "thema": "den Tagesworkshop",
+    "ziel": "revenue:/vertrieb-auf-zeit/#tagesworkshop",
+    "gespraech": "revenue:/#erstgespraech"
+   },
+   "vergleich": {
+    "name": "Head of Sales oder Chief Sales Officer",
+    "ansehen": "den Vergleich von Head of Sales und Chief Sales Officer",
+    "thema": "Head of Sales oder Chief Sales Officer",
+    "ziel": "revenue:/vertrieb-auf-zeit/#vergleich",
+    "gespraech": "revenue:/#erstgespraech"
+   },
+   "system": {
+    "name": "Vertrieb mit System",
+    "ansehen": "den Vertrieb mit System",
+    "thema": "Vertrieb mit System",
+    "ziel": "revenue:/systemvertrieb/",
+    "gespraech": "revenue:/#erstgespraech"
+   },
+   "agent-marketing": {
+    "name": "KI-Agenten für Marketing",
+    "ansehen": "die KI-Agenten für Marketing",
+    "thema": "KI-Agenten für Marketing",
+    "ziel": "innovation:/innovation/ki-agenten/marketing/",
+    "gespraech": "innovation:/erstgespraech"
+   },
+   "agent-vertrieb": {
+    "name": "KI-Agenten für Vertrieb",
+    "ansehen": "die KI-Agenten für Vertrieb",
+    "thema": "KI-Agenten für Vertrieb",
+    "ziel": "innovation:/innovation/ki-agenten/vertrieb/",
+    "gespraech": "innovation:/erstgespraech"
+   },
+   "agent-research": {
+    "name": "KI-Agenten für Research",
+    "ansehen": "die KI-Agenten für Research",
+    "thema": "KI-Agenten für Research",
+    "ziel": "innovation:/innovation/ki-agenten/research/",
+    "gespraech": "innovation:/erstgespraech"
+   },
+   "agenten": {
+    "name": "KI-Agenten",
+    "ansehen": "die KI-Agenten",
+    "thema": "KI-Agenten",
+    "ziel": "innovation:/innovation/ki-agenten/",
+    "gespraech": "innovation:/erstgespraech"
+   },
+   "offen": {
+    "name": "Kostenloser Check",
+    "ansehen": "den kostenlosen Check",
+    "thema": "den kostenlosen Check",
+    "ziel": "innovation:/kostenlos/#checks",
+    "gespraech": "innovation:/erstgespraech"
+   }
+  }
+ }
 }

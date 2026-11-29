@@ -8,7 +8,9 @@
    Kein Chat, keine Daten gehen irgendwohin. Der Besuch wird nur in sessionStorage gemerkt (Zustände der Figur); zu den anderen beiden Websites wandert ein kurzer Vermerk ?n=b1.w1.r1 mit, den die Zielseite liest und aus der Adresszeile räumt.
    Regeln: höchstens drei Sätze je Seite von selbst; in Formularen, bei offenem Menü oder Dialog schweigt sie; „ausruhen“ stellt alles ab (auch die Begrüßung auf Folgeseiten); Escape schließt jede Blase. Nach „Später“ kommt sie in diesem Besuch nie wieder von selbst mit Knöpfen.
    „Weniger Bewegung“: Sie steht still an ihrem Platz; die Begrüßung und die Fragen gibt es trotzdem (ruhig, ohne Flug). In der Fahrt des Hauses sitzt die Begrüßung am Begleiter der Fahrt (html[data-begleiter="haus"]).
-   Anschlussstellen (Paket 2 und 3): window.nexoBegleiter = { blase({ text, knoepfe: [{ text, haupt, tun }], name, zu(grund), aussen }), blaseWeg(), tafelOeffnen(), fuehrung (Funktion von Paket 2, bekommt „von“), hausFahrt (Paket 3), zustand (Z.get/Z.set), vermerk(href), lauf (Protokoll der Handlungen) }.
+   Paket 2 (N2, 29.11.): Die Tafel ist die Mitte (Führung starten · Was passt zu mir? · Frage tippen · feste Fragen · Wege). Führung = „Komm, ich zeig dir“ (Halte je Seite in nexo-inhalt.json › fuehrung, sonst über die Überschriften), Wegweiser in drei Fragen
+   (nexo-inhalt.json › wegweiser), Fragen tippen (Suche in nexo-fragen.json, erzeugt vom Bau, erst beim ersten Öffnen des Eingabefelds geladen; Block „Suche“ weiter unten ist rein und testbar; ein späterer Chat ersetzt nur beantworten()).
+   Anschlussstellen: window.nexoBegleiter = { blase({ text, knoepfe: [{ text, haupt, tun }], leiste, fest, name, zu(grund), aussen }), blaseWeg(), tafelOeffnen(), fuehrung(von) (Paket 2, false = keine Führung auf dieser Seite), hausFahrt (Paket 3), zustand (Z.get/Z.set), vermerk(href), lauf (Protokoll der Handlungen) }.
 
    Inhalt je Website: nexo-inhalt.json im Ordner dieses Skripts (titel, knopf, fragen[{frage, antwort, mehr{text, href}}], wege[{text, selektor, href, haupt}], ruhe[2], marken[Hosts der drei Websites], begruessung{name, text, ja, spaeter, wieder, nicht[Pfadteile ohne Begrüßung]}, impulse[{selektor, satz}], saetze{weg[2], gefangen, frage, zurueck, zeigen[{selektor, satz}]}).
    Einstellen am Skript-Tag: data-ton (1 violett · 3 orange · 4 blau) · data-unten / data-unten-handy (Abstand zum unteren Rand in px) · data-aus="1" (keine Figur) · data-begruessung="aus" (keine Begrüßung) ·
@@ -73,6 +75,62 @@
     for (const f of F) io.observe(f.c); document.addEventListener('visibilitychange', an);
     heldDa = F.some((f) => f.c.classList.contains('nexo-held') && f.c.getBoundingClientRect().bottom > 0 && f.c.getBoundingClientRect().top < innerHeight);
   };
+  /* ── Fragen tippen (N2): die Suche in den festen Antworten der Website. Reine Funktionen ohne Seite (Test: nexo/n2-werk/suche-test.mjs liest den Block zwischen den Marken).
+     Abgleich nach Wortstämmen: Umlaute und ß werden gefaltet („fuer“ findet „für“), Füllwörter fallen weg, gleichbedeutende Wörter (Preis, Kosten …) zählen als ein Wort,
+     bei längeren Wörtern gilt ein Tippfehler (ein Buchstabe, ab neun Buchstaben zwei) und ein gemeinsamer Wortanfang. Nichts wird gespeichert oder gesendet. ── */
+  // <suche>
+  const Suche = (() => {
+    const falte = (s) => String(s).toLowerCase().replace(/ä/g, 'a').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ß/g, 'ss').replace(/([aou])e/g, '$1');
+    const woerter = (s) => falte(s).split(/[^a-z0-9]+/).filter(Boolean);
+    const ENDEN = ['ungen', 'ung', 'keiten', 'keit', 'heiten', 'heit', 'lichen', 'licher', 'liche', 'lich', 'ern', 'en', 'er', 'es', 'em', 'et', 'e', 'n', 's', 't'];
+    const stamm = (w) => { for (let r = 0; r < 4; r++) { const e = w.length >= 5 ? ENDEN.find((x) => w.endsWith(x) && w.length - x.length >= 4) : null; if (!e) break; w = w.slice(0, -e.length); } return w; };
+    const STOPP = new Set(woerter('der die das den dem des ein eine einen einem einer eines und oder aber auch nicht kein keine keinen wie was wer wo wann warum wieso weshalb welche welcher welches welchen wenn dass ob ist sind war bin bist seid wird werden wurde kann kannst koennen koennt muss muessen soll sollen darf duerfen hat haben habe hast hatte mir mich mein meine meinen meinem meiner ich du er sie es wir ihr ihre ihren ihrem ihrer ihnen euch dich dir dein deine deinen uns sich zu zum zur von vom mit bei fuer auf aus nach ueber um an im in am ab bis noch nur schon ja nein bitte mal denn dann da hier dort gibt geben macht machen man einfach so sehr viel viele mehr gern gerne moechte moechten wuerde wuerden will wollen etwas alles alle sein seine seiner dies diese dieser dieses jetzt immer wirklich eigentlich eigene eigenen eigener unter vor durch ohne gegen oder'));
+    const GRUPPEN = [
+      ['preis', 'preise', 'kosten', 'kostet', 'teuer', 'honorar', 'gebuehr', 'gebuehren', 'euro', 'bezahlen', 'bezahlung', 'budget', 'angebotspreis', 'netto', 'rabatt'],
+      ['website', 'homepage', 'webseite', 'webseiten', 'seite', 'seiten', 'webauftritt', 'internetseite', 'internetauftritt', 'onlineauftritt', 'webdesign'],
+      ['video', 'videos', 'film', 'filme', 'clip', 'clips', 'dreh', 'videoproduktion', 'erklaervideo'],
+      ['social', 'instagram', 'linkedin', 'tiktok', 'facebook', 'sozial', 'soziale', 'beitrag', 'beitraege', 'posts', 'post'],
+      ['presse', 'medien', 'pr', 'oeffentlichkeitsarbeit', 'journalisten', 'kommunikation'],
+      ['agent', 'agenten', 'ki', 'kuenstliche', 'intelligenz', 'automatisierung', 'automatisieren'],
+      ['erstgespraech', 'kennenlernen', 'termin', 'beratung', 'gespraech', 'telefonat', 'beratungsgespraech'],
+      ['vertrieb', 'verkauf', 'verkaufen', 'sales', 'akquise', 'kundengewinnung', 'neukunden'],
+      ['dauer', 'lange', 'dauert', 'schnell', 'fertig', 'lieferzeit', 'wochen', 'zeitplan'],
+      ['ablauf', 'laeuft', 'prozess', 'vorgehen', 'schritte', 'zusammenarbeit', 'vorgehensweise'],
+      ['team', 'kevin', 'malin', 'dahinter', 'steckt', 'gruender', 'gruenderin', 'inhaber', 'ansprechpartner', 'arbeitet', 'projektleiter', 'mitarbeiter'],
+      ['check', 'test', 'schnelltest', 'analyse', 'pruefen', 'bewertung'],
+      ['event', 'events', 'veranstaltung', 'abend', 'netzwerk', 'netzwerken', 'netzwerkabend'],
+      ['kontakt', 'erreichen', 'melden', 'anrufen', 'mail', 'email', 'schreiben', 'telefon', 'nachricht'],
+      ['vertrag', 'vertraege', 'laufzeit', 'kuendigen', 'kuendigung', 'kuendbar', 'mindestlaufzeit'],
+      ['crm', 'kundenverwaltung', 'kontaktverwaltung', 'kundendatenbank'],
+    ];
+    const KLASSE = new Map(); GRUPPEN.forEach((g, i) => { for (const w of g) KLASSE.set(stamm(falte(w)), `#${i}`); });
+    const abstand = (a, b, max) => { if (Math.abs(a.length - b.length) > max) return max + 1; let v = Array.from({ length: b.length + 1 }, (_, j) => j);
+      for (let i = 1; i <= a.length; i++) { const n = [i]; let kleinst = i; for (let j = 1; j <= b.length; j++) { const k = Math.min(v[j] + 1, n[j - 1] + 1, v[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); n.push(k); if (k < kleinst) kleinst = k; } if (kleinst > max) return max + 1; v = n; }
+      return v[b.length]; };
+    const KL_WOERTER = [...KLASSE.keys()].filter((w) => w.length >= 6);
+    const schluessel = (text) => [...new Set(woerter(text).filter((w) => !STOPP.has(w) && (w.length > 1 || /\d/.test(w))).map((w) => { const s = stamm(w); let k = KLASSE.get(s); // ein Tippfehler in einem Wort einer Wortgruppe zählt wie das Wort (ab sechs Buchstaben, ein Fehler, ab neun zwei)
+      if (!k && s.length >= 6) { const n = s.length >= 9 ? 2 : 1, g = KL_WOERTER.find((x) => abstand(s, x, n) <= n); if (g) k = KLASSE.get(g); } return k || s; }))];
+    const bauen = (fragen) => { const dok = fragen.map((f) => ({ f, kf: new Set(schluessel(f.frage)), ka: new Set(schluessel(f.antwort || '')), sf: new Set(woerter(f.frage).filter((w) => !STOPP.has(w)).map(stamm)) })), df = new Map();
+      for (const d of dok) for (const k of new Set([...d.kf, ...d.ka])) df.set(k, (df.get(k) || 0) + 1);
+      return { dok, df, vokabel: [...df.keys()], n: dok.length }; };
+    const gewicht = (x, k) => Math.log(1 + x.n / (x.df.get(k) || 0.5));
+    /* Ergebnis: { art: 'leer' | 'keine' } oder { art: 'antwort', i } (klarer Treffer) oder { art: 'auswahl', liste: [i, …] } (bis zu drei Fragen). Treffer in der Frage zählen dreifach, in der Antwort einfach. */
+    const suche = (x, text) => {
+      const q = schluessel(String(text).slice(0, 160)), qs = woerter(String(text).slice(0, 160)).filter((w) => !STOPP.has(w)).map(stamm); if (!q.length || !x.n) return { art: 'leer' };
+      const ahnlich = new Map(); for (const k of q) if (k.length >= 5 && !k.startsWith('#')) ahnlich.set(k, x.vokabel.filter((v) => v !== k && !v.startsWith('#') && ((Math.min(v.length, k.length) >= 5 && (v.startsWith(k) || k.startsWith(v))) || abstand(k, v, k.length >= 9 ? 2 : 1) <= (k.length >= 9 ? 2 : 1))));
+      const wertung = x.dok.map((d, i) => { let s = 0, summe = 0, unscharf = false; const in_f = new Set();
+        for (const k of q) { const g = gewicht(x, k); summe += g * 3; let w = d.kf.has(k) ? 3 : d.ka.has(k) ? 1 : 0; if (d.kf.has(k)) in_f.add(k);
+          if (!w) for (const v of ahnlich.get(k) || []) { const u = d.kf.has(v) ? 2.4 : d.ka.has(v) ? 0.8 : 0; if (u > w) { w = u; unscharf = true; } if (d.kf.has(v)) in_f.add(v); }
+          s += g * w; }
+        const roh = qs.filter((w) => d.sf.has(w)).length;
+        return { i, unscharf, anteil: in_f.size / q.length, p: summe ? (d.kf.size === q.length && in_f.size === q.length && roh ? 1.2 + 0.3 * (roh / Math.max(1, d.sf.size)) : (s / summe) * (0.85 + 0.15 * (in_f.size / Math.max(1, d.kf.size))) + 0.25 * (roh / Math.max(1, qs.length))) : 0 }; }).sort((a, b) => b.p - a.p || a.i - b.i); // kurze, genau passende Fragen vor langen, die das Wort nur streifen
+      const [a, b] = wertung; if (!a || a.p < 0.34) return { art: 'keine' };
+      if (a.p >= 0.66 && !a.unscharf && a.anteil >= 0.66 && (!b || b.p < a.p * 0.8 || a.p - b.p > 0.25)) return { art: 'antwort', i: a.i };
+      return { art: 'auswahl', liste: wertung.filter((w) => w.p >= Math.max(0.34, a.p * 0.55)).slice(0, 3).map((w) => w.i) };
+    };
+    return { bauen, suche };
+  })();
+  // </suche>
   /* ── Die freie Figur ── */
   const STIL = `
 .nexo-figur{position:fixed;left:0;top:0;z-index:39;pointer-events:none;opacity:0;will-change:transform,opacity}
@@ -92,26 +150,60 @@
 .nexo-bk button:hover{border-color:var(--nexo-akzent)}
 .nexo-bk button.haupt{background:var(--nexo-akzent);border-color:var(--nexo-akzent);color:var(--nexo-akzent-text)}
 .nexo-bk button:focus-visible{outline:2px solid #111316;outline-offset:2px}
+@media (max-width:767px){.nexo-blase.mit{width:min(358px,calc(100vw - 16px));padding:11px 12px 10px;font-size:14px;line-height:1.36;border-radius:14px}.nexo-blase.mit .nexo-bk{margin-top:9px;gap:8px}.nexo-blase.mit .nexo-bk button{padding:8px 10px;font-size:14px}.nexo-leiste{margin-top:9px}.nexo-leiste button{padding:8px 11px;font-size:14px}}
 .nexo-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 html[data-nexo-blase] .begleiter-blase{visibility:hidden}
 @media (prefers-reduced-motion:reduce){.nexo-blase,.nexo-blase.mit:not(.da){transition:none}}
-.nexo-tafel{position:fixed;z-index:61;right:16px;bottom:124px;box-sizing:border-box;width:340px;max-width:calc(100vw - 24px);max-height:min(72vh,580px);overflow:auto;padding:18px 18px 14px;border-radius:16px;background:#FCFBF9;color:#111316;border:1px solid rgba(17,19,22,.12);box-shadow:0 26px 64px -26px rgba(11,12,15,.5);font-family:inherit;font-size:15px;line-height:1.45;letter-spacing:0;text-align:left;opacity:0;visibility:hidden;translate:0 8px;transition:opacity .2s ease,translate .25s ease,visibility 0s linear .25s}
-.nexo-tafel.schmal{left:12px;right:12px;width:auto;bottom:92px}
+.nexo-tafel{position:fixed;z-index:61;right:16px;bottom:124px;box-sizing:border-box;width:364px;max-width:calc(100vw - 24px);max-height:min(calc(100vh - 190px),720px);overflow:auto;overscroll-behavior:contain;padding:18px 18px 10px;border-radius:18px;background:#FCFBF9;color:#111316;border:1px solid rgba(17,19,22,.12);box-shadow:0 26px 64px -26px rgba(11,12,15,.5);font-family:inherit;font-size:15px;line-height:1.45;letter-spacing:0;text-align:left;opacity:0;visibility:hidden;translate:0 8px;transition:opacity .2s ease,translate .25s ease,visibility 0s linear .25s}
+.nexo-tafel.schmal{left:0;right:0;bottom:0;width:auto;max-width:none;max-height:88vh;max-height:88dvh;padding:26px 16px calc(14px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;border-width:1px 0 0;box-shadow:0 -18px 50px -20px rgba(11,12,15,.45);translate:0 28px}
+.nexo-tafel.schmal::before{content:'';position:absolute;left:50%;top:9px;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:rgba(17,19,22,.2)}
 .nexo-tafel.offen{opacity:1;visibility:visible;translate:0 0;transition:opacity .2s ease,translate .25s ease}
 .nexo-tafel *{box-sizing:border-box}
-.nexo-titel{margin:0 32px 12px 0;font-size:17px;line-height:1.25;font-weight:700;color:inherit}
-.nexo-zu{position:absolute;right:10px;top:10px;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:transparent;color:inherit;font-family:inherit;font-size:22px;line-height:1;cursor:pointer}
+.nexo-titel{margin:0 36px 12px 0;font-size:18px;line-height:1.25;font-weight:700;color:inherit}
+.nexo-zu{position:absolute;right:8px;top:8px;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:transparent;color:inherit;font-family:inherit;font-size:24px;line-height:1;cursor:pointer}
+.nexo-tafel.schmal .nexo-zu{top:14px}
 .nexo-zu:hover{background:rgba(17,19,22,.08)}
-.nexo-liste{display:grid;gap:6px;margin:0 0 12px;padding:0;list-style:none}
+.nexo-zu:focus-visible,.nexo-karte:focus-visible,.nexo-frage:focus-visible,.nexo-weg:focus-visible,.nexo-zurueck:focus-visible,.nexo-ruhe:focus-visible,.nexo-mehr:focus-visible,.nexo-eingabe button:focus-visible,.nexo-lz:focus-visible,.nexo-beenden:focus-visible{outline:2px solid #111316;outline-offset:2px}
+.nexo-eingabe input:focus-visible{outline:2px solid #111316;outline-offset:1px;border-color:#111316}
+.nexo-karten{display:grid;gap:8px;margin:0 0 12px}
+.nexo-karte{display:block;width:100%;min-height:54px;margin:0;padding:9px 14px;border:1px solid rgba(17,19,22,.18);border-radius:12px;background:#fff;color:inherit;font-family:inherit;text-align:left;text-transform:none;letter-spacing:0;cursor:pointer}
+.nexo-karte b{display:block;font-size:16px;line-height:1.25;font-weight:700}
+.nexo-karte span{display:block;margin-top:2px;font-size:14px;line-height:1.35;font-weight:400;opacity:.78}
+.nexo-karte:hover{border-color:var(--nexo-akzent)}
+.nexo-karte.haupt{background:var(--nexo-akzent);border-color:var(--nexo-akzent);color:var(--nexo-akzent-text)}
+.nexo-karte.haupt span{opacity:.95}
+.nexo-formular{margin:0 0 12px}
+.nexo-formular label{display:block;margin:0 0 6px;font-size:14px;line-height:1.3;font-weight:700}
+.nexo-eingabe{display:flex;gap:8px}
+.nexo-eingabe input{flex:1 1 auto;min-width:0;height:46px;margin:0;padding:0 12px;border:1px solid rgba(17,19,22,.34);border-radius:10px;background:#fff;color:#111316;font-family:inherit;font-size:16px;line-height:1.2;letter-spacing:0;text-transform:none}
+.nexo-eingabe button{flex:0 0 auto;height:46px;min-width:46px;margin:0;padding:0 14px;border:1px solid #111316;border-radius:10px;background:#111316;color:#F6F4F0;font-family:inherit;font-size:15px;font-weight:700;letter-spacing:0;text-transform:none;cursor:pointer}
+.nexo-ausgabe{margin-top:10px;font-size:15px;line-height:1.5}
+.nexo-ausgabe:empty{display:none}
+.nexo-ausgabe p{margin:0 0 8px}
+.nexo-ausgabe .nexo-q{font-weight:700}
+.nexo-abschnitt{margin:0 0 6px;font-size:13px;line-height:1.3;font-weight:700;letter-spacing:.04em;text-transform:uppercase;opacity:.66}
+.nexo-liste{display:grid;gap:5px;margin:0 0 10px;padding:0;list-style:none}
 .nexo-frage{display:block;width:100%;min-height:44px;margin:0;padding:10px 12px;border:1px solid rgba(17,19,22,.16);border-radius:10px;background:#fff;color:inherit;font-family:inherit;font-size:15px;line-height:1.3;font-weight:600;text-align:left;text-transform:none;letter-spacing:0;cursor:pointer}
 .nexo-frage:hover{border-color:var(--nexo-akzent)}
 .nexo-antwort{margin:0 0 10px;font-size:15px;line-height:1.5;color:inherit}
 .nexo-mehr{display:inline-block;margin:0 0 12px;color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px}
-.nexo-zurueck{display:block;margin:0 0 12px;padding:4px 0;border:0;background:none;color:inherit;font-family:inherit;font-size:14px;opacity:.72;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.nexo-zurueck{display:block;margin:0 0 10px;padding:8px 0;min-height:44px;border:0;background:none;color:inherit;font-family:inherit;font-size:14px;opacity:.8;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.nexo-schritt{margin:0 0 4px;font-size:13px;line-height:1.3;font-weight:700;opacity:.66}
 .nexo-wege{display:grid;gap:8px;padding-top:12px;border-top:1px solid rgba(17,19,22,.12)}
-.nexo-weg{display:block;width:100%;min-height:46px;margin:0;padding:11px 14px;border-radius:10px;border:1px solid rgba(17,19,22,.24);background:transparent;color:inherit;font-family:inherit;font-size:15px;line-height:1.3;font-weight:700;text-align:center;text-transform:none;letter-spacing:0;cursor:pointer}
+.nexo-weg{display:flex;align-items:center;justify-content:center;width:100%;min-height:46px;margin:0;padding:11px 14px;border-radius:10px;border:1px solid rgba(17,19,22,.24);background:transparent;color:inherit;font-family:inherit;font-size:15px;line-height:1.3;font-weight:700;text-align:center;text-decoration:none;text-transform:none;letter-spacing:0;cursor:pointer}
 .nexo-weg.haupt{background:var(--nexo-akzent);border-color:var(--nexo-akzent);color:var(--nexo-akzent-text)}
-.nexo-ruhe{display:block;margin:10px auto 0;padding:4px;border:0;background:none;color:inherit;font-family:inherit;font-size:13px;opacity:.62;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.nexo-weg:hover{border-color:var(--nexo-akzent)}
+.nexo-ruhe{display:block;margin:4px auto 0;padding:10px 8px;min-height:44px;border:0;background:none;color:inherit;font-family:inherit;font-size:13px;opacity:.7;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.nexo-leiste{display:flex;align-items:center;gap:8px;margin-top:12px}
+.nexo-leiste button{flex:0 0 auto;min-width:44px;min-height:44px;margin:0;padding:8px 14px;border-radius:10px;border:1px solid rgba(17,19,22,.24);background:transparent;color:#111316;font-family:inherit;font-size:15px;font-weight:700;letter-spacing:0;text-transform:none;cursor:pointer}
+.nexo-leiste button:disabled{opacity:.4;cursor:default}
+.nexo-leiste .nexo-lw{border-color:var(--nexo-akzent);background:var(--nexo-akzent);color:var(--nexo-akzent-text)}
+.nexo-zaehler{flex:1 1 auto;text-align:center;font-size:14px;font-weight:700;opacity:.75}
+.nexo-lz:focus-visible,.nexo-lw:focus-visible{outline:2px solid #111316;outline-offset:2px}
+.nexo-beenden{display:block;margin:2px auto 0;min-height:44px;padding:8px 12px;border:0;background:none;color:#111316;font-family:inherit;font-size:14px;opacity:.78;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.nexo-licht{position:absolute;box-sizing:border-box;z-index:38;border:3px solid #111316;box-shadow:0 0 0 3px rgba(255,255,255,.92),0 6px 24px rgba(11,12,15,.25);border-radius:14px;opacity:0;pointer-events:none;transition:opacity .5s ease}
+.nexo-licht.an{opacity:1}
+@media (prefers-reduced-motion:reduce){.nexo-licht{transition:none}.nexo-tafel,.nexo-tafel.offen{transition:none}}
 `;
   /* Stile ohne <style> und ohne style-Attribut (verträgt sich mit style-src 'self'): als eigenes Stylesheet über CSSOM, sonst Regel für Regel in ein vorhandenes eigenes Stylesheet. */
   const stileSetzen = () => {
@@ -164,31 +256,88 @@ html[data-nexo-blase] .begleiter-blase{visibility:hidden}
     masse(); document.body.append(figur, tafel, sage); document.body.prepend(blase); // die Blase steht am Anfang des Dokuments: Wer mit Tab beginnt, erreicht ihre Knöpfe als Erstes (solange sie offen ist; sonst ist sie unsichtbar und nicht anwählbar)
     addEventListener('beforeprint', () => { fs.display = bs.display = 'none'; tafel.style.display = 'none'; }); addEventListener('afterprint', () => { fs.display = bs.display = ''; tafel.style.display = ''; });
 
-    /* ── Inhalt je Website: nexo-inhalt.json neben diesem Skript (Fragen und Antworten, Wege, kleine Sätze). Fehlt er, fliegt sie nur mit. ── */
-    let I = null, offen = false, ruhe = Z.get('r') === '1';
+    /* ── Inhalt je Website: nexo-inhalt.json neben diesem Skript (Tafel, Führung, Wegweiser, Fragen, Wege, kleine Sätze). Fehlt er, fliegt sie nur mit. ── */
+    let I = null, offen = false, ruhe = Z.get('r') === '1', fragenLaden = null, takteAn = () => {};
+    const tour = { halte: [], i: 0, an: false, pause: false, y: 0, kopf: 0, faehrt: false, faehrtT: 0, licht: null, lichtT: 0, fokus: '', fokusBis: 0, letzter: '' }; // Zustand der Führung
     const adresse = (href) => { try { return new URL(href, basis).href; } catch (e) { return href; } };
+    /* Ziele als „marke:/pfad#anker“ (marke = innovation | studios | revenue, nexo-inhalt.json › ich/hosts/lokal): die eigene Website bekommt einen inneren Verweis, die anderen die volle Adresse (lokal der Port aus „lokal“). */
+    const zielHref = (z) => { const m = /^([a-z]+):(\/.*)$/.exec(z || ''); if (!m) return adresse(z || '');
+      if (m[1] === I.ich) return I.wurzel ? new URL(m[2], location.origin).href : adresse(`./${m[2].slice(1)}`);
+      const host = (I.hosts || {})[m[1]], lok = lokal(location.hostname) && (I.lokal || {})[m[1]];
+      return host || lok ? `${lok ? String(lok).replace(/\/+$/, '') : `https://${host}`}${m[2]}` : adresse(`./${m[2].slice(1)}`); };
+    const TX = () => (I && I.tafel) || {};
+    const hauptWeg = () => ((I && I.wege) || []).find((w) => w.haupt) || ((I && I.wege) || [])[0];
     const wegGehen = (w) => { const x = w.selektor ? [...document.querySelectorAll(w.selektor)].find((y) => y.getClientRects().length) || document.querySelector(w.selektor) : null; schliessen(); if (x) x.click(); else if (w.href) location.href = mitVermerk(adresse(w.href)); };
-    const tafelBauen = (frage) => {
-      tafel.textContent = ''; tafel.setAttribute('aria-label', I.titel);
-      const zu = el('button', 'nexo-zu', '×'); zu.type = 'button'; zu.setAttribute('aria-label', I.zu || 'Schließen'); zu.addEventListener('click', () => schliessen(true));
-      tafel.append(zu, el('p', 'nexo-titel', frage ? frage.frage : I.titel));
-      if (frage) {
-        tafel.append(el('p', 'nexo-antwort', frage.antwort));
-        if (frage.mehr) { const a = el('a', 'nexo-mehr', frage.mehr.text); a.href = adresse(frage.mehr.href); a.addEventListener('click', () => schliessen()); tafel.append(a); }
-        const z = el('button', 'nexo-zurueck', I.zurueck || 'Andere Frage'); z.type = 'button'; z.addEventListener('click', () => { tafelBauen(null); const erste = tafel.querySelector('.nexo-frage'); if (erste) erste.focus(); }); tafel.append(z);
-        sprichtBis = performance.now() + 1800;
-      } else {
-        const liste = el('ul', 'nexo-liste');
-        for (const f of I.fragen) { const li = el('li'), k = el('button', 'nexo-frage', f.frage); k.type = 'button'; k.addEventListener('click', () => { tafelBauen(f); const z = tafel.querySelector('.nexo-zurueck'); if (z) z.focus(); }); li.append(k); liste.append(li); }
-        tafel.append(liste);
-      }
+    const knopfLink = (text, href, haupt, tun) => { const a = el('a', `nexo-weg${haupt ? ' haupt' : ''}`, text); a.href = href; a.addEventListener('click', (e) => { if (tun) { e.preventDefault(); tun(); } else schliessen(); }); return a; };
+    const karte = (t, tun, haupt) => { const b = el('button', `nexo-karte${haupt ? ' haupt' : ''}`); b.type = 'button'; b.append(el('b', '', t.titel)); if (t.text) b.append(el('span', '', t.text)); b.addEventListener('click', tun); return b; };
+    const tafelKopf = () => { tafel.textContent = ''; tafel.setAttribute('aria-label', I.titel); tafel.setAttribute('aria-modal', 'false');
+      const zu = el('button', 'nexo-zu', '×'); zu.type = 'button'; zu.setAttribute('aria-label', I.zu || 'Schließen'); zu.addEventListener('click', () => schliessen(true)); tafel.append(zu); };
+    const zurueckKnopf = (tun) => { const z = el('button', 'nexo-zurueck', (I.tafel && I.tafel.zurueck) || I.zurueck || 'Zurück'); z.type = 'button'; z.addEventListener('click', tun); return z; };
+    const erstesFokus = () => { const x = tafel.querySelector('.nexo-zurueck, .nexo-karte, .nexo-frage, .nexo-weg'); if (x) x.focus({ preventScroll: true }); };
+    const wegeUndRuhe = () => {
       const wege = el('div', 'nexo-wege');
       for (const w of I.wege || []) { const k = el('button', `nexo-weg${w.haupt ? ' haupt' : ''}`, w.text); k.type = 'button'; k.addEventListener('click', () => wegGehen(w)); wege.append(k); }
       tafel.append(wege);
       if (!NEXO.reduced && I.ruhe) { const r = el('button', 'nexo-ruhe', I.ruhe[ruhe ? 1 : 0]); r.type = 'button'; r.addEventListener('click', () => { ruhe = !ruhe; Z.set('r', ruhe ? '1' : null); if (ruhe) Z.set('b', '1'); aktiv(); schliessen(true); }); tafel.append(r); }
     };
+
+    /* ── Fragen tippen (N2, Konzept D): ein klar abgegrenzter Bereich. beantworten(eingabe) nimmt die Eingabe und liefert, was angezeigt wird; antwortZeigen() zeigt es. Ein späterer Chat ersetzt nur beantworten().
+       Die Datei der festen Antworten (nexo-fragen.json) wird erst beim ersten Öffnen des Eingabefelds geladen. Nichts wird gespeichert oder gesendet. ── */
+    const frageDatei = () => fragenLaden || (fragenLaden = fetch(adresse(I.fragenDatei || 'nexo-fragen.json'), { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && Array.isArray(j.fragen) && j.fragen.length) return { fragen: j.fragen, x: Suche.bauen(j.fragen) }; fragenLaden = null; return null; }).catch(() => { fragenLaden = null; return null; }));
+    const beantworten = async (eingabe) => { const d = await frageDatei(); if (!d) return { art: 'fehler' }; const r = Suche.suche(d.x, eingabe);
+      if (r.art === 'antwort') return { art: 'antwort', ...d.fragen[r.i] }; if (r.art === 'auswahl') return { art: 'auswahl', fragen: r.liste.map((i) => d.fragen[i]) }; return { art: r.art === 'leer' ? 'leer' : 'keine' }; };
+    const antwortZeigen = (ort, r) => {
+      const F = TX().frage || {}; ort.textContent = '';
+      const eine = (f) => { ort.textContent = ''; ort.append(el('p', 'nexo-q', f.frage), el('p', '', f.antwort || F.keinKurz || ''));
+        if (f.href) { const a = el('a', 'nexo-mehr', F.ganze || 'Zur ganzen Antwort'); a.href = adresse(f.href); a.addEventListener('click', () => schliessen()); ort.append(a); } };
+      if (r.art === 'antwort') eine(r);
+      else if (r.art === 'auswahl') { const l = el('ul', 'nexo-liste'); for (const f of r.fragen) { const li = el('li'), b = el('button', 'nexo-frage', f.frage); b.type = 'button'; b.addEventListener('click', () => eine(f)); li.append(b); l.append(li); } ort.append(el('p', '', F.treffer || ''), l); }
+      else { ort.append(el('p', 'nexo-q', r.art === 'fehler' ? F.fehler : F.keine), el('p', '', F.keineWeiter || '')); const w = hauptWeg(), k = TX().kontakt;
+        if (w) { const b = el('button', 'nexo-weg haupt', w.text); b.type = 'button'; b.addEventListener('click', () => wegGehen(w)); ort.append(b); }
+        if (k) ort.append(knopfLink(k.text, adresse(k.href), false)); }
+    };
+    const formular = () => { const F = TX().frage || {}, f = el('form', 'nexo-formular'), l = el('label', '', F.label), zeile = el('div', 'nexo-eingabe'), inp = el('input'), b = el('button', '', F.senden), aus = el('div', 'nexo-ausgabe');
+      l.htmlFor = inp.id = 'nexo-eingabe'; inp.type = 'text'; inp.maxLength = 120; inp.autocomplete = 'off'; inp.spellcheck = false; inp.placeholder = F.platzhalter || ''; inp.setAttribute('enterkeyhint', 'search'); inp.setAttribute('autocapitalize', 'off'); b.type = 'submit'; aus.setAttribute('aria-live', 'polite');
+      inp.addEventListener('focus', () => { frageDatei(); }, { once: true }); // erst jetzt wird die Datei der Antworten geladen
+      f.addEventListener('submit', async (e) => { e.preventDefault(); const t = inp.value.trim(); if (!t) { aus.textContent = ''; inp.focus(); return; } aus.textContent = F.suche || ''; const r = await beantworten(t); antwortZeigen(aus, r); aus.scrollIntoView({ block: 'nearest' }); });
+      zeile.append(inp, b); f.append(l, zeile, aus); return f; };
+
+    /* ── Wegweiser in drei Fragen (N2, Konzept C): Worum geht es · Vertiefung · Wie weit. Fragen, Ergebnisse und Ziele stehen in nexo-inhalt.json › wegweiser (Du bzw. Sie). Das Ergebnis merkt sie als Thema (Speicher t, im Vermerk t-…). ── */
+    const wegweiserFrage = (n, antw) => { const W = I.wegweiser, Tx = W.texte || {}, q = n === 1 ? W.frage1 : n === 2 ? W.frage2[antw[0]] : W.frage3;
+      tafelKopf(); tafel.append(zurueckKnopf(() => { if (n === 1) { tafelBauen(null); erstesFokus(); } else { wegweiserFrage(n - 1, antw.slice(0, n - 2)); erstesFokus(); } }), el('p', 'nexo-schritt', (Tx.schritt || 'Frage {n} von 3').replace('{n}', n)), el('p', 'nexo-titel', q.frage));
+      const l = el('ul', 'nexo-liste'); for (const a of q.antworten) { const li = el('li'), b = el('button', 'nexo-frage', a.text); b.type = 'button';
+        b.addEventListener('click', () => { const neu = [...antw.slice(0, n - 1), a.wert]; if (n === 1 && a.wert === 'offen') wegweiserErgebnis('offen', null, () => wegweiserFrage(1, [])); else if (n === 3) wegweiserErgebnis(neu[1], a.wert, () => wegweiserFrage(3, neu.slice(0, 2))); else wegweiserFrage(n + 1, neu); erstesFokus(); }); li.append(b); l.append(li); }
+      tafel.append(l); };
+    const wegweiserErgebnis = (key, stand, zurueck) => { const W = I.wegweiser, Tx = W.texte || {}, E = W.ergebnisse[key]; if (!E) return; if (WERT.test(key)) Z.set('t', key);
+      tafelKopf(); tafel.append(zurueckKnopf(() => { zurueck(); erstesFokus(); }), el('p', 'nexo-schritt', Tx.ergebnis || ''));
+      const satz = key === 'offen' ? Tx.offen : (stand === 'starten' ? Tx.starten : Tx.umsehen), ziel = E.ziel || '', gespr = E.gespraech || W.gespraech || '';
+      tafel.append(el('p', 'nexo-titel', (satz || '').replace('{ansehen}', E.ansehen || E.name).replace('{thema}', E.thema || E.name)));
+      const eigenesGespraech = gespr === `${I.ich}:${(hauptWeg() || {}).href}`; // das Erstgespräch der eigenen Website öffnet über deren Hauptknopf
+      const wege = el('div', 'nexo-wege'), starten = stand === 'starten' || key === 'offen';
+      const zielK = knopfLink((Tx.knopf || '{name}').replace('{name}', E.name), zielHref(ziel), !starten || key === 'offen'), gesprK = knopfLink(Tx.gespraech || 'Erstgespräch buchen', zielHref(gespr), starten && key !== 'offen', eigenesGespraech ? () => wegGehen(hauptWeg()) : null);
+      wege.append(...(starten && key !== 'offen' ? [gesprK, zielK] : [zielK, gesprK])); tafel.append(wege);
+      const neu = el('button', 'nexo-ruhe', Tx.neu || 'Von vorn'); neu.type = 'button'; neu.addEventListener('click', () => { wegweiserFrage(1, []); erstesFokus(); }); tafel.append(neu); };
+    const wegweiserText = () => { const t = Z.get('t'), E = I.wegweiser && I.wegweiser.ergebnisse[t]; return E && I.wegweiser.texte && I.wegweiser.texte.weiter ? { titel: I.wegweiser.texte.weiter.replace('{name}', E.name), text: TX().wegweiser && TX().wegweiser.text } : TX().wegweiser; };
+
+    /* Die Mitte der Tafel: Führung starten · Was passt zu mir? · Frage tippen, darunter die festen Fragen, die Wege der Seite und „ausruhen“. ansicht: null | { frage } (eine feste Frage mit Antwort). */
+    const tafelBauen = (ansicht) => { tafelKopf();
+      if (ansicht && ansicht.frage) { const frage = ansicht.frage;
+        tafel.append(zurueckKnopf(() => { tafelBauen(null); const e = tafel.querySelector('.nexo-frage'); if (e) e.focus({ preventScroll: true }); }), el('p', 'nexo-titel', frage.frage), el('p', 'nexo-antwort', frage.antwort));
+        if (frage.mehr) { const a = el('a', 'nexo-mehr', frage.mehr.text); a.href = adresse(frage.mehr.href); a.addEventListener('click', () => schliessen()); tafel.append(a); }
+        sprichtBis = performance.now() + 1800; wegeUndRuhe(); return; }
+      tafel.append(el('p', 'nexo-titel', I.titel));
+      const karten = el('div', 'nexo-karten'), tx = TX(), halte = fuehrungHalte(); // ohne Führung für diese Seite fehlt die Karte; ohne Wegweiser auch
+      if (halte && tx.fuehrung) karten.append(karte(tx.fuehrung, () => { schliessen(); fuehrungStart('tafel'); }, true));
+      if (I.wegweiser && tx.wegweiser) { const t = Z.get('t'); karten.append(karte(wegweiserText(), () => { if (t && I.wegweiser.ergebnisse[t]) wegweiserErgebnis(t, null, () => wegweiserFrage(1, [])); else wegweiserFrage(1, []); erstesFokus(); }, !halte)); }
+      if (karten.children.length) tafel.append(karten);
+      if (tx.frage) tafel.append(formular());
+      if (I.fragen.length) { tafel.append(el('p', 'nexo-abschnitt', tx.fragenTitel || ''));
+        const liste = el('ul', 'nexo-liste'); for (const f of I.fragen) { const li = el('li'), k = el('button', 'nexo-frage', f.frage); k.type = 'button'; k.addEventListener('click', () => { tafelBauen({ frage: f }); const z = tafel.querySelector('.nexo-zurueck'); if (z) z.focus({ preventScroll: true }); }); li.append(k); liste.append(li); }
+        tafel.append(liste); }
+      wegeUndRuhe();
+    };
     let sprichtBis = 0, fang = 0, fangAm = 0, plan = 0;
-    const oeffnen = () => { if (!I || offen) return; offen = true; root.dataset.nexoBlase = '1'; tafelBauen(null); hebR = heben(W - RAND() - S); tafel.style.bottom = `${Math.round(UNTEN() + hebR + S + 6)}px`; tafel.classList.add('offen'); knopf.setAttribute('aria-expanded', 'true'); blaseWeg(); if (!NEXO.reduced) fliege('eckeR', 500); const erste = tafel.querySelector('.nexo-frage'); if (erste) erste.focus({ preventScroll: true }); };
+    const oeffnen = () => { if (!I || offen) return; offen = true; root.dataset.nexoBlase = '1'; tafelBauen(null); hebR = heben(W - RAND() - S); if (schmal.matches) tafel.style.removeProperty('bottom'); else tafel.style.bottom = `${Math.round(UNTEN() + hebR + S + 6)}px`; tafel.classList.add('offen'); knopf.setAttribute('aria-expanded', 'true'); blaseWeg(); if (!NEXO.reduced) fliege('eckeR', 500); erstesFokus(); };
     function schliessen(fokus) { if (!offen) return; offen = false; if (!mitBlase) delete root.dataset.nexoBlase; tafel.classList.remove('offen'); knopf.setAttribute('aria-expanded', 'false'); fang = 0; plan = performance.now() + 6000; if (fokus && !imHaus()) knopf.focus({ preventScroll: true }); }
     knopf.addEventListener('click', () => (offen ? schliessen(true) : oeffnen()));
     addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; if (mitBlase) blaseWeg('esc'); else if (offen) schliessen(true); });
@@ -200,7 +349,7 @@ html[data-nexo-blase] .begleiter-blase{visibility:hidden}
     const sperreLesen = () => root.classList.contains('menue-offen') || root.classList.contains('dialog-offen') || !!document.querySelector('dialog[open]'); // Menü oder Dialog der Seite offen
     const sichtbarInSeite = (x) => { const r = x.getBoundingClientRect(); return r.width > 0 && r.top > 96 && r.bottom < H - 70 && r.left > 0 && r.right < W && sichtbar(x); };
     let formBild = false; // ein Formular steht im Bild
-    const formLesen = () => { formBild = [...document.querySelectorAll('form')].some((f) => { const r = f.getBoundingClientRect(); return r.height > 0 && r.bottom > H * 0.15 && r.top < H * 0.85 && sichtbar(f); }); };
+    const formLesen = () => { formBild = [...document.querySelectorAll('form')].some((f) => { if (tafel.contains(f)) return false; const r = f.getBoundingClientRect(); return r.height > 0 && r.bottom > H * 0.15 && r.top < H * 0.85 && sichtbar(f); }); };
     const ruheOrt = () => imFormular() || formBild; // in Formularen und beim Tippen redet sie nicht
 
     /* ── Impulse: Steht ein Abschnitt der Seite etwa vier Sekunden im Bild (und es wird nicht gescrollt), hat sie einen passenden Satz dazu (I.impulse[{selektor, satz}]); jeden nur einmal, zusammen mit den anderen Sätzen höchstens drei je Seite. ── */
@@ -219,12 +368,14 @@ html[data-nexo-blase] .begleiter-blase{visibility:hidden}
     const blaseMit = (o) => {
       if (!o || !o.text) return false; if (mitBlase) blaseWeg('ersetzt');
       blase.textContent = ''; blase.classList.remove('links'); blase.append(el('p', 'nexo-btext', o.text));
-      const kn = (o.knoepfe || []).slice(0, 3); blase.classList.toggle('mit', kn.length > 0);
-      if (kn.length) {
-        const reihe = el('div', 'nexo-bk');
-        for (const k of kn) { const b = el('button', k.haupt ? 'haupt' : '', k.text); b.type = 'button'; b.addEventListener('click', () => { blaseWeg('knopf'); if (k.tun) k.tun(); }); reihe.append(b); }
-        blase.append(reihe); blase.setAttribute('role', 'group'); blase.setAttribute('aria-label', o.name || (I && I.titel) || ''); blase.removeAttribute('aria-hidden');
-        mitBlase = { zu: o.zu, aussen: o.aussen !== false, scroll: scrollY, t0: performance.now() }; hinwegAm = 0; hinweg = hinwegIst = 0; root.dataset.nexoBlase = '1'; blaseBis = 0; // die Sprechblase des Hauses (Fahrt) schweigt solange
+      const kn = (o.knoepfe || []).slice(0, 3), bedienbar = kn.length > 0 || !!o.leiste; blase.classList.toggle('mit', bedienbar);
+      if (bedienbar) {
+        if (kn.length) { const reihe = el('div', 'nexo-bk');
+          for (const k of kn) { const b = el('button', k.haupt ? 'haupt' : '', k.text); b.type = 'button'; b.addEventListener('click', () => { blaseWeg('knopf'); if (k.tun) k.tun(); }); reihe.append(b); }
+          blase.append(reihe); }
+        if (o.leiste) blase.append(o.leiste); // eigene Bedienleiste (Führung): ihre Knöpfe schließen die Blase nicht von selbst
+        blase.setAttribute('role', 'group'); blase.setAttribute('aria-label', o.name || (I && I.titel) || ''); blase.removeAttribute('aria-hidden');
+        mitBlase = { zu: o.zu, aussen: o.aussen !== false, fest: !!o.fest, scroll: scrollY, t0: performance.now() }; hinwegAm = 0; hinweg = hinwegIst = 0; root.dataset.nexoBlase = '1'; blaseBis = 0; takteAn(); // die Sprechblase des Hauses (Fahrt) schweigt solange; fest: bleibt, bis man sie schließt (Führung)
       } else { blase.removeAttribute('role'); blase.removeAttribute('aria-label'); blase.setAttribute('aria-hidden', 'true'); }
       ansagen(o.text); return true;
     };
@@ -261,14 +412,70 @@ html[data-nexo-blase] .begleiter-blase{visibility:hidden}
     };
     const blaseFolgt = (now, gesperrt) => { // die Blase mit Knöpfen folgt der sichtbaren Figur; weg bei Menü/Dialog (kommt danach wieder), beim Weiterscrollen, nach 40 s
       if (!mitBlase) return; const o = ortFuerBlase();
+      const warDa = blase.classList.contains('da');
       if (o && !gesperrt) { blaseSetzen(o.x, o.y, o.s); blase.classList.add('da'); } else blase.classList.remove('da');
-      if (blase.contains(document.activeElement)) mitBlase.t0 = now; else if (Math.abs(scrollY - mitBlase.scroll) > H * 0.6 || now - mitBlase.t0 > 40000) blaseWeg('weg');
+      if (!warDa && o && !gesperrt && tour.an && !tour.fokus && document.activeElement === document.body && tour.letzter) { tour.fokus = tour.letzter; tour.fokusBis = now + 2000; } // die Blase war kurz weg (die Figur wechselte den Platz): der Fokus kehrt zurück
+      if (o && !gesperrt && tour.fokus && blase.classList.contains('da')) { const x = blase.querySelector(tour.fokus); if (x && !x.disabled) { x.focus({ preventScroll: true }); if (document.activeElement === x || now > tour.fokusBis) { if (document.activeElement === x) tour.letzter = tour.fokus; tour.fokus = ''; } } else tour.fokus = ''; } // nach „Weiter“ steht der Fokus wieder auf der Bedienleiste
+      if (mitBlase.fest) return; if (blase.contains(document.activeElement)) mitBlase.t0 = now; else if (Math.abs(scrollY - mitBlase.scroll) > H * 0.6 || now - mitBlase.t0 > 40000) blaseWeg('weg');
     };
 
     /* ── Anschlussstellen (Paket 2 und 3): „Zeig es mir“ ruft window.nexoBegleiter.fuehrung(von) bzw. auf der Startseite .hausFahrt(von); fehlt beides, öffnet sie die Tafel mit den Fragen. ── */
     const lauf = [], merke = (n) => { lauf.push([Math.round(performance.now()), n]); if (lauf.length > 60) lauf.shift(); }; // was sie getan hat (nur die Namen der Handlungen), zum Nachsehen: window.nexoBegleiter.lauf
     const API = window.nexoBegleiter = { lauf, fuehrung: null, hausFahrt: null, blase: blaseMit, blaseWeg: () => blaseWeg('api'), tafelOeffnen: () => oeffnen(), zustand: Z, vermerk: mitVermerk, hausSeite };
     const zeigeEsMir = (von) => { const f = hausSeite && typeof API.hausFahrt === 'function' ? API.hausFahrt : API.fuehrung; if (typeof f === 'function' && f(von) !== false) return; oeffnen(); };
+
+    /* ── Die Führung (N2, Konzept B): „Komm, ich zeig dir“. Je Seite eine Liste von Halten (nexo-inhalt.json › fuehrung › seiten: Selektor des Abschnitts oder seiner Überschrift, ein bis zwei Sätze aus dem Text des Abschnitts);
+       Seiten ohne eigene Liste bekommen eine allgemeine Führung über die Überschriften (Satz = die Überschrift), mit weniger als drei Überschriften gibt es keine. Ablauf je Halt: Die Seite fährt weich dorthin (Überschrift unter der Kopfzeile),
+       die Überschrift wird kurz hervorgehoben, die Figur fliegt neben sie (am Handy bleibt sie unten), die Blase zeigt den Satz mit Zurück · „2 von 5“ · Weiter · Beenden. Scrollt oder tippt der Besucher selbst, hält die Führung an und bietet
+       „Weiter führen“ an. Am Ende die zwei Wege. „Weniger Bewegung“: Sprünge statt Fahrten, keine Flüge. Auf der Startseite mit der Haus-Fahrt gibt es sie nicht (Paket 3). ── */
+    const kopfVon = (x) => (/^H[1-6]$/.test(x.tagName) ? x : x.querySelector('h1, h2, h3') || x);
+    const sauber = (t) => String(t || '').replace(/­/g, '').replace(/\s+/g, ' ').trim();
+    function fuehrungHalte() {
+      const F = I && I.fuehrung; if (!F || hausSeite || G_NICHT() || (F.ohne || []).some((p) => location.pathname.split('/').includes(p))) return null;
+      const pfad = location.pathname.replace(/index\.html$/, ''), eigene = F.seiten && F.seiten[pfad];
+      if (eigene) { const l = []; for (const h of eigene) { const x = document.querySelector(h.selektor); if (x && x.getClientRects().length) l.push({ x, satz: h.satz }); } return l.length ? l : null; }
+      const l = [], gesehen = new Set();
+      for (const h of document.querySelectorAll('main h2, #inhalt h2')) { const t = sauber(h.textContent); if (!t || gesehen.has(t) || h.closest('nav, footer, aside, details, [aria-hidden="true"], dialog') || !h.getClientRects().length) continue; gesehen.add(t); l.push({ x: h, satz: t }); if (l.length >= 8) break; }
+      return l.length >= 3 ? l : null;
+    }
+    const docTop = (x) => { let y = 0; for (let k = x; k; k = k.offsetParent) y += k.offsetTop; return y; }; // Lage im Dokument ohne Verschiebungen durch Einblend-Bewegungen der Seite (sonst landet die Überschrift nach dem Einblenden unter der Kopfzeile)
+    const kopfUnten = () => { let u = 0; const fest = (k) => { const p = getComputedStyle(k).position; return p === 'fixed' || p === 'sticky'; }; // unterer Rand der festen Kopfzeile (auch wenn sie nur aus einzelnen Teilen besteht, die nicht die ganze Breite füllen)
+      for (const k of document.querySelectorAll('header, [role="banner"], .kopf, nav')) { if (figur.contains(k) || tafel.contains(k) || blase.contains(k) || !fest(k)) continue; const r = k.getBoundingClientRect(); if (r.top <= 24 && r.bottom > 24 && r.height < H * 0.3 && sichtbar(k)) u = Math.max(u, r.bottom); }
+      for (const px of [W * 0.5, W * 0.2, W * 0.8]) for (const x of document.elementsFromPoint(px, 6)) { if (figur.contains(x) || blase.contains(x) || tafel.contains(x)) continue; for (let k = x; k && k !== document.body; k = k.parentElement) if (fest(k)) { u = Math.max(u, k.getBoundingClientRect().bottom); break; } }
+      return Math.min(u, H * 0.3); };
+    /* Hervorhebung: ein Rahmen (eigenes Element, keine Änderung an der Seite) um den Text der Überschrift, der sich nach etwa zweieinhalb Sekunden ausblendet. */
+    const lichtWeg = () => { clearTimeout(tour.lichtT); if (tour.licht) { tour.licht.remove(); tour.licht = null; } };
+    const lichtAn = (k) => { lichtWeg(); const r = document.createRange(); r.selectNodeContents(k); const q = r.getBoundingClientRect(); if (!q.width || !q.height) return;
+      const d = el('div', 'nexo-licht'), st = d.style, rand = 10; st.left = `${Math.round(q.left + scrollX - rand)}px`; st.top = `${Math.round(q.top + scrollY - rand)}px`; st.width = `${Math.round(q.width + 2 * rand)}px`; st.height = `${Math.round(q.height + 2 * rand)}px`;
+      d.setAttribute('aria-hidden', 'true'); document.body.append(d); tour.licht = d; requestAnimationFrame(() => d.classList.add('an')); tour.lichtT = setTimeout(() => { d.classList.remove('an'); tour.lichtT = setTimeout(lichtWeg, 700); }, 2400); };
+    const anhalten = () => { if (!tour.an || tour.pause) return; tour.pause = true; clearTimeout(tour.faehrtT); lichtWeg(); const F = I.fuehrung;
+      blaseMit({ text: F.pause, name: F.gruppe, fest: true, aussen: false, knoepfe: [{ text: F.weiterFuehren, haupt: true, tun: () => haltGehen(tour.i) }, { text: F.ende, tun: () => fuehrungAus() }], zu: tourZu }); tour.fokus = 'button'; tour.fokusBis = performance.now() + 4000;
+      };
+    const tourZu = (g) => { if (g !== 'ersetzt' && g !== 'knopf') fuehrungAus(); };
+    const auf = (e) => !blase.contains(e.target) && !figur.contains(e.target) && !tafel.contains(e.target);
+    const lauscher = [['wheel', (e) => { if (auf(e)) anhalten(); }], ['touchmove', (e) => { if (auf(e)) anhalten(); }], ['pointerdown', (e) => { if (auf(e)) anhalten(); }],
+      ['keydown', (e) => { if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '].includes(e.key) && auf(e) && !/^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test((e.target && e.target.tagName) || '')) anhalten(); }],
+      ['scroll', () => { if (!tour.faehrt && Math.abs(scrollY - tour.y) > 80) anhalten(); }]];
+    function fuehrungAus() { if (!tour.an) return; tour.an = false; tour.letzter = ''; clearTimeout(tour.faehrtT); lichtWeg(); for (const [n, f] of lauscher) removeEventListener(n, f, true); if (mitBlase) blaseWeg('tour'); plan = performance.now() + 8000; }
+    function fuehrungStart(von) { const h = fuehrungHalte(); if (!h) return false; if (tour.an) fuehrungAus(); if (offen) schliessen(); blaseWeg('tour');
+      Object.assign(tour, { halte: h, i: 0, an: true, pause: false, kopf: kopfUnten() }); merke('fuehrung'); for (const [n, f] of lauscher) addEventListener(n, f, { capture: true, passive: true }); haltGehen(0); return true; }
+    function haltGehen(i) { const F = I.fuehrung, h = tour.halte[i]; if (!h) return fuehrungSchluss(); if (!document.contains(h.x)) { tour.halte = fuehrungHalte() || []; if (!tour.halte[i]) return fuehrungSchluss(); }
+      const x = tour.halte[i].x, k = kopfVon(x); tour.i = i; tour.pause = false; tour.kopf = kopfUnten(); lichtWeg();
+      const ziel = Math.max(0, Math.round(docTop(k) - tour.kopf - 84)), weit = Math.abs(ziel - scrollY) > H * 2.5, sanftFahrt = !NEXO.reduced && !weit && Math.abs(ziel - scrollY) > 4;
+      tour.y = ziel; tour.faehrt = true; clearTimeout(tour.faehrtT); scrollTo({ top: ziel, behavior: sanftFahrt ? 'smooth' : 'instant' });
+      tour.faehrtT = setTimeout(() => { const n = Math.max(0, Math.round(docTop(k) - tour.kopf - 84)); if (tour.an && !tour.pause && Math.abs(n - scrollY) > 24 && Math.abs(n - scrollY) < 400) { tour.y = n; scrollTo({ top: n, behavior: 'instant' }); } tour.faehrt = false; tour.y = scrollY; tour.lichtT = setTimeout(() => { if (tour.an && !tour.pause && tour.i === i) lichtAn(k); }, 550); }, sanftFahrt ? 1350 : 260); // nach der Fahrt einmal nachmessen (nachgeladene Bilder schieben die Überschrift), dann der Rahmen
+      if (!NEXO.reduced && da) { const r = k.getBoundingClientRect(); schauZu = { x: r.left + r.width / 2, y: Math.max(40, r.top + r.height / 2), bis: performance.now() + 1800 }; m.hopV = 2; } // die Figur schaut zur Überschrift und hüpft
+      const leiste = el('div', 'nexo-leiste'), zur = el('button', 'nexo-lz', F.zurueck), mitte = el('span', 'nexo-zaehler', F.zaehler.replace('{n}', i + 1).replace('{m}', tour.halte.length)), weiter = el('button', 'nexo-lw', F.weiter), ende = el('button', 'nexo-beenden', F.ende);
+      zur.type = weiter.type = ende.type = 'button'; zur.disabled = i === 0; mitte.setAttribute('role', 'status');
+      zur.addEventListener('click', () => { haltGehen(i - 1); tour.fokus = '.nexo-lw'; tour.fokusBis = performance.now() + 4000; }); weiter.addEventListener('click', () => { haltGehen(i + 1); tour.fokus = '.nexo-lw'; tour.fokusBis = performance.now() + 4000; }); ende.addEventListener('click', () => fuehrungAus());
+      leiste.append(zur, mitte, weiter);
+      const wrap = el('div'); wrap.append(leiste, ende); // die Leiste und darunter „Beenden“
+      blaseMit({ text: tour.halte[i].satz, name: F.gruppe, fest: true, aussen: false, leiste: wrap, zu: tourZu }); tour.fokus = '.nexo-lw'; tour.fokusBis = performance.now() + 4000;
+    }
+    function fuehrungSchluss() { const F = I.fuehrung; tour.an = false; clearTimeout(tour.faehrtT); lichtWeg(); for (const [n, f] of lauscher) removeEventListener(n, f, true);
+      const w = (I.wege || []).slice(0, 2); blaseMit({ text: F.schluss, name: F.gruppe, knoepfe: [...w.map((x, j) => ({ text: x.text, haupt: j === 0, tun: () => wegGehen(x) })), { text: F.fertig }].slice(0, 3), zu: () => {} });
+      plan = performance.now() + 9000; }
+    API.fuehrung = (von) => fuehrungStart(von);
 
     /* ── Die Begrüßung: einmal je Besuch, wenn die Figur zu sehen ist (frühestens nach 2,5 s), nie beim Tippen oder bei offenem Menü/Fenster. Text und Knöpfe: nexo-inhalt.json › begruessung. ── */
     const G_NICHT = () => ((I && I.begruessung && I.begruessung.nicht) || []).some((x) => location.pathname.split('/').includes(x)); // Seiten ohne Begrüßung (Rechtstexte)
@@ -291,7 +498,8 @@ html[data-nexo-blase] .begleiter-blase{visibility:hidden}
       const still = () => { masse(); hebR = heben(W - RAND() - S); const p = platz('eckeR'); male(); fs.transform = `translate3d(${(p.x - S / 2).toFixed(0)}px,${(p.y - S / 2).toFixed(0)}px,0)`; fs.opacity = imHaus() ? '0' : '1'; };
       still(); schmal.addEventListener('change', still); let warte = 0; const spaeter = () => { if (!warte) warte = setTimeout(() => { warte = 0; still(); }, 300); };
       addEventListener('scroll', spaeter, { passive: true }); addEventListener('resize', spaeter, { passive: true });
-      const takt = setInterval(() => { const now = performance.now(), g = sperreLesen(); grussBereit(now, g); blaseFolgt(now, g); if ((!gruss && !mitBlase) || (now > 60000 && !mitBlase)) clearInterval(takt); }, 300); // die Begrüßung gibt es auch ohne Bewegung, ruhig und ohne Flug
+      let takt = 0; const taktFn = () => { const now = performance.now(), g = sperreLesen(); grussBereit(now, g); blaseFolgt(now, g); if ((!gruss && !mitBlase) || (now > 60000 && !mitBlase)) { clearInterval(takt); takt = 0; } };
+      takteAn = () => { if (!takt) takt = setInterval(taktFn, 300); }; takteAn(); // die Begrüßung und die Führung gibt es auch ohne Bewegung, ruhig und ohne Flug; jede neue Blase startet den Takt wieder
       return;
     }
 
@@ -330,7 +538,7 @@ html[data-nexo-blase] .begleiter-blase{visibility:hidden}
       if (!x || figur.contains(x) || tafel.contains(x) || blase.contains(x) || now - nickAm < 20000) return; nickAm = now; const r = x.getBoundingClientRect(); schauZu = { x: r.left + r.width / 2, y: r.top + r.height / 2, bis: now + 1600 }; m.hopV = 1.8; }, { passive: true });
     document.addEventListener('play', (e) => { if (!(e.target instanceof HTMLVideoElement) || !hinschauen()) return; const r = e.target.getBoundingClientRect(), now = performance.now(); if (r.bottom < 0 || r.top > H) return; schauZu = { x: r.left + r.width / 2, y: r.top + r.height / 2, bis: now + 4500 }; m.hopV = 1.4; }, true);
     const freuen = () => { if (gefreut || !da || ruhe) return; gefreut = true; setTimeout(() => { frohBis = performance.now() + B.FROH * 1.6; m.hopV = 3.2; }, 700); };
-    document.addEventListener('submit', freuen, true); addEventListener('nexo:gesendet', freuen); // abgeschickt: ein Formular der Seite oder ein Skript der Seite meldet es mit dem Ereignis „nexo:gesendet“
+    document.addEventListener('submit', (e) => { if (!tafel.contains(e.target)) freuen(); }, true); addEventListener('nexo:gesendet', freuen); // abgeschickt: ein Formular der Seite oder ein Skript der Seite meldet es mit dem Ereignis „nexo:gesendet“
     schmal.addEventListener('change', masse); addEventListener('resize', masse, { passive: true });
     const bild = (now) => {
       raf = requestAnimationFrame(bild);
@@ -339,8 +547,8 @@ html[data-nexo-blase] .begleiter-blase{visibility:hidden}
       if (now - sperreAm > 300) { sperreAm = now; sperre = sperreLesen(); formLesen(); hebR = heben(W - RAND() - S); hebL = heben(RAND()); engL = !schmal.matches && belegt('eckeL'); ankerOben = ort === 'anker' && rechtsBelegt(); }
       const ziel = imHaus() || heldDa || sperre ? 0 : 1; a += (ziel - a) * (1 - Math.exp(-dt / 220));
       grussBereit(now, sperre); blaseFolgt(now, sperre); // die Begrüßung und die Blase mit Knöpfen laufen auch, wenn die eigene Figur nicht dran ist (Haus, große Figur)
-      if (ziel === 0 && a < 0.01) { if (opAlt !== '0') { opAlt = '0'; fs.opacity = '0'; if (!mitBlase) blaseWeg(); if (offen && !imHaus()) schliessen(); } t0 = now; da = false; flug = null; weg = false; ort = 'eckeR'; px = W + S; py = H - UNTEN() - S / 2; return; } // nicht dran: weg; kommt sie wieder, fliegt sie neu herein
-      if (!da && !flug && now - t0 > B.HEREIN_AB) { fliege('eckeR', 1700, () => { da = true; frohBis = performance.now() + B.FROH; m.hopV = 3.2; plan = performance.now() + 7000; aktivAm = performance.now(); }); flug.bogen = -0.1; }
+      if (ziel === 0 && a < 0.01) { if (opAlt !== '0') { opAlt = '0'; fs.opacity = '0'; if (!mitBlase) blaseWeg(); if (offen && !imHaus()) schliessen(); } t0 = tour.an ? now - B.HEREIN_AB + 150 : now; da = false; flug = null; weg = false; ort = 'eckeR'; px = W + S; py = H - UNTEN() - S / 2; return; } // nicht dran: weg; kommt sie wieder, fliegt sie neu herein
+      if (!da && !flug && now - t0 > B.HEREIN_AB) { fliege('eckeR', tour.an ? 1100 : 1700, () => { da = true; frohBis = performance.now() + B.FROH; m.hopV = 3.2; plan = performance.now() + 7000; aktivAm = performance.now(); }); flug.bogen = -0.1; }
       let schauFlug = null;
       if (flug) { const f = flug, t = (now - f.t0) / f.dauer, e = sanft(t), p = f.ziel || platz(ort), dx = p.x - f.x0, dy = p.y - f.y0, b = Math.sin(Math.PI * cl(t, 0, 1)) * f.bogen;
         px = f.x0 + dx * e - dy * b; py = f.y0 + dy * e + dx * b; schauFlug = [cl(dx / 200), cl(dy / 200)];
