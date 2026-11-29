@@ -12,6 +12,7 @@
 //
 // Das Passwort geht nur an Supabase. Es wird weder gespeichert noch geloggt.
 
+import { bauPruefen } from '@/lib/bau/pruefen';
 import { jsonBegrenzt, jsonZuGross, JSON_GROSS } from '@/lib/zugang/json-grenze';
 import { NextResponse } from 'next/server';
 import { archivSchreiben, archivZeit } from '@/lib/store/archiv';
@@ -41,6 +42,7 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   const z = await haushaltVon(req);
   if (!z) return NextResponse.json(KEIN_ZUGANG, { status: 403 });
+  const bau = bauPruefen(req); if (bau) return bau;
   let b: { schritt?: unknown; email?: unknown; passwort?: unknown; sicherung?: Sicherung; v1?: V1Export | null };
   try { b = await jsonBegrenzt(req, JSON_GROSS); } catch (e) { return jsonZuGross(e) ?? NextResponse.json({ ok: false, fehler: 'Kein gültiges JSON.' }, { status: 400 }); }
   if ((b.schritt === 'probe' || b.schritt === 'dateien') && !(await altsystemFuer(z.haushalt, (await ladeHaushalt(z.haushalt)).meta))) return NextResponse.json(KEIN_ALTSYSTEM, { status: 404 });

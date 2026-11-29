@@ -11,6 +11,7 @@
 import { jsonBegrenzt } from '@/lib/zugang/json-grenze';
 import { nurHaushalt } from '@/lib/zugang/tor';
 import { NextResponse } from 'next/server';
+import { bauPruefen } from '@/lib/bau/pruefen';
 import { loadJson, updateJson } from '@/lib/store/local-db';
 import { askJson, hasAnthropicKey, fremd } from '@/lib/anthropic';
 import { resolveAgent, disabledResponse } from '@/lib/agent-config';
@@ -60,6 +61,7 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   const z = await zugang(req);
   if (!z) return NextResponse.json({ error: 'Nur für den Haushalt des Inhabers.' }, { status: 403 });
+  const bau = bauPruefen(req); if (bau) return bau;
   const schranke = modellSchranke(req); if (schranke) return schranke;
   let body: { hinweis?: string; gaeste?: string[] } = {};
   try { body = await jsonBegrenzt(req); } catch { /* leer ok */ }

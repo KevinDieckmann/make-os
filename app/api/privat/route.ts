@@ -7,6 +7,7 @@
 //      { schwelle: { id, zuruecksetzen: true } }
 // Nur der eigene Haushalt (Konto mit Haushalt), streng ohne Rückfall.
 
+import { bauPruefen } from '@/lib/bau/pruefen';
 import { jsonBegrenzt, jsonZuGross, JSON_GROSS } from '@/lib/zugang/json-grenze';
 import { NextResponse } from 'next/server';
 import { haushaltVon, KEIN_ZUGANG } from '@/lib/finanzen/haushalt/zugriff';
@@ -30,6 +31,7 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   const z = await haushaltVon(req);
   if (!z) return NextResponse.json(KEIN_ZUGANG, { status: 403 });
+  const bau = bauPruefen(req); if (bau) return bau;
   let b: Record<string, unknown>;
   try { b = await jsonBegrenzt(req, JSON_GROSS); } catch (e) { return jsonZuGross(e) ?? NextResponse.json({ ok: false, fehler: 'Kein JSON.' }, { status: 400 }); }
   const r = await speicherePrivat(z.haushalt, b, z.person);

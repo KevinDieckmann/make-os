@@ -128,3 +128,30 @@ export function familieOhnePerson(f: Familie, speicher: string): FamilieTilgung 
 
   return anzahl ? { familie: neu, aenderungen, anzahl } : { familie: f, aenderungen: [], anzahl: 0 };
 }
+
+/**
+ * Art. 15 (29.11., Go-live privat): was die Familie über `speicher` SELBST hält — für den Konto-Export (`kontoExport`,
+ * lib/datenschutz/konto-daten.ts). Rein. Je Liste (allgemeine + Paar-Listen) alle Einträge mit `von === speicher` (auch eigene „nur ich“
+ * und eigene Stress-Checks), dazu das eigene Profil, die eigenen Reparatur-Reflexionen (nur die eigenen — fremde nie, auch nicht geteilte),
+ * die eigenen Vision-Träume und -Ziele. Fremde Einträge, auch wenn sie die Person nennen (z. B. eine Wertschätzung an sie), gehören der
+ * Anlegerin und fehlen hier. Ergebnis als flache Liste `{ liste, eintrag }` (die Export-Form `eintraege[bestand]`).
+ */
+export function familieVonPerson(f: Familie, speicher: string): { liste: string; eintrag: unknown }[] {
+  const aus: { liste: string; eintrag: unknown }[] = [];
+  for (const l of [...LISTEN, ...PAAR_LISTEN]) {
+    for (const e of ((f as unknown as Record<string, Obj[] | undefined>)[l] ?? [])) {
+      if (e?.von === speicher) aus.push({ liste: l, eintrag: e });
+      else if (l === 'reparaturen' && Array.isArray(e?.reflexionen)) {
+        const eigene = (e.reflexionen as Obj[]).filter(r => r?.person === speicher);
+        if (eigene.length) aus.push({ liste: 'reparaturen', eintrag: { id: e.id, reflexionen: eigene } });
+      }
+    }
+  }
+  for (const p of f.profile ?? []) if (p.person === speicher) aus.push({ liste: 'profil', eintrag: p });
+  for (const v of f.visionen ?? []) {
+    const traeume = (v.traeume ?? []).filter(t => t.person === speicher);
+    const ziele = (v.ziele ?? []).filter(z => z.von === speicher);
+    if (traeume.length || ziele.length) aus.push({ liste: 'vision', eintrag: { jahr: v.jahr, ...(ziele.length ? { ziele } : {}), ...(traeume.length ? { traeume } : {}) } });
+  }
+  return aus;
+}

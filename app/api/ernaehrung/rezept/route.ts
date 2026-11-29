@@ -7,13 +7,14 @@
 
 import { jsonBegrenzt, jsonZuGross } from '@/lib/zugang/json-grenze';
 import { NextResponse } from 'next/server';
+import { bauPruefen } from '@/lib/bau/pruefen';
 import { loadJson, updateJson } from '@/lib/store/local-db';
 import { askJson, hasAnthropicKey, fremd } from '@/lib/anthropic';
 import { resolveAgent, disabledResponse } from '@/lib/agent-config';
 import { imHaushaltDesInhabers } from '@/lib/zugang/haushalt-inhaber';
 import { privatAusgeblendetFuer } from '@/lib/zugang/konto-sicht-server';
 import { modellSchranke } from '@/lib/zugang/umfang';
-import { sauberDatei, wendeAn, neueId, TAGE, MAHLZEITEN, type ErnaehrungFile, type Gericht, type Tag, type Mahlzeit, type Op, PROFIL_DISKRET } from '@/lib/ernaehrung/modell';
+import { sauberDatei, wendeAn, grenzFehler, neueId, TAGE, MAHLZEITEN, type ErnaehrungFile, type Gericht, type Tag, type Mahlzeit, type Op, PROFIL_DISKRET } from '@/lib/ernaehrung/modell';
 import { kiAus } from '@/lib/datenschutz/ki-lauf';
 import { profileFuerKi } from '@/lib/datenschutz/gesundheit-ki';
 import { namenFuer, gerichtNeutral, ohneNamen } from '@/lib/ernaehrung/neutral';
@@ -31,6 +32,7 @@ async function zugang(req: Request) {
 export async function POST(req: Request) {
   const z = await zugang(req);
   if (!z) return NextResponse.json({ error: 'Nur für den Haushalt des Inhabers.' }, { status: 403 });
+  const bau = bauPruefen(req); if (bau) return bau;
   const schranke = modellSchranke(req); if (schranke) return schranke;
   let body: { name?: string; beschreibung?: string; text?: string; tag?: string; mahlzeit?: string } = {};
   try { body = await jsonBegrenzt(req); } catch (e) { return jsonZuGross(e) ?? NextResponse.json({ error: 'Kein gültiges JSON.' }, { status: 400 }); }
@@ -71,6 +73,13 @@ export async function POST(req: Request) {
   const tag = TAGE.includes(body.tag as Tag) ? (body.tag as Tag) : null;
   const mahlzeit = MAHLZEITEN.some(m => m.k === body.mahlzeit) ? (body.mahlzeit as Mahlzeit) : null;
   if (tag && mahlzeit) ops.push({ feld: 'plan', tag, mahlzeit, wert: f.plan[tag][mahlzeit] || gericht.name, gerichtId: gericht.id });
-  const next = await updateJson<ErnaehrungFile>('ernaehrung', current => wendeAn(sauberDatei(current), ops, z.person, jetzt).datei);
+  // Nie still verwerfen (29.11.): ist die Gerichte-Liste voll, bleibt der Bestand unverändert und die Antwort sagt es (413).
+  let grenze: string | null = null;
+  const next = await updateJson<ErnaehrungFile>('ernaehrung', current => {
+    const r = wendeAn(sauberDatei(current), ops, z.person, jetzt);
+    grenze = grenzFehler(r.abgelehnt);
+    return grenze ? sauberDatei(current) : r.datei;
+  });
+  if (grenze) return NextResponse.json({ ok: false, error: grenze }, { status: 413 });
   return NextResponse.json({ ok: true, gericht, planGerichte: next.planGerichte });
 }

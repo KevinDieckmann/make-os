@@ -12,6 +12,7 @@
 
 import { jsonBegrenzt, jsonZuGross, JSON_GROSS } from '@/lib/zugang/json-grenze';
 import { NextResponse } from 'next/server';
+import { bauPruefen } from '@/lib/bau/pruefen';
 import { haushaltVon, KEIN_ZUGANG } from '@/lib/finanzen/haushalt/zugriff';
 import { regelLernen, importieren, kreditZuSchuld, fixkostenMarkieren, turnusSetzen } from '@/lib/finanzen/haushalt/aktionen';
 import { aendereMeta, setzeHaushalt, Ungueltig } from '@/lib/finanzen/haushalt/speicher';
@@ -27,6 +28,7 @@ export const dynamic = 'force-dynamic';
 export async function POST(req: Request) {
   const z = await haushaltVon(req);
   if (!z) return NextResponse.json(KEIN_ZUGANG, { status: 403 });
+  const bau = bauPruefen(req); if (bau) return bau;
   let b: Record<string, unknown>;
   try { b = await jsonBegrenzt(req, JSON_GROSS); } catch (e) { return jsonZuGross(e) ?? NextResponse.json({ ok: false, fehler: 'Kein gültiges JSON.' }, { status: 400 }); }
   const vorschau = b.vorschau === true;

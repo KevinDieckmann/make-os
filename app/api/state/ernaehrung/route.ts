@@ -10,6 +10,7 @@
 
 import { jsonBegrenzt, jsonZuGross } from '@/lib/zugang/json-grenze';
 import { NextResponse } from 'next/server';
+import { bauPruefen } from '@/lib/bau/pruefen';
 import { loadJson, updateJson } from '@/lib/store/local-db';
 import { imHaushaltDesInhabers, haushaltDesInhabers } from '@/lib/zugang/haushalt-inhaber';
 import { privatAusgeblendetFuer } from '@/lib/zugang/konto-sicht-server';
@@ -17,7 +18,7 @@ import { ladeKonten } from '@/lib/zugang/konten';
 import { kontenImHaushaltDerInhaber } from '@/lib/zugang/inhaber';
 import { ladeHaushalt } from '@/lib/finanzen/haushalt/speicher';
 import { heuteBerlin, monatVon } from '@/lib/finanzen/haushalt/monat';
-import { sauberDatei, wendeAn, gefuellt, profileFuerBetrachter, type ErnaehrungFile, type Op } from '@/lib/ernaehrung/modell';
+import { sauberDatei, wendeAn, gefuellt, profileFuerBetrachter, grenzFehler, altwegGrenze, type ErnaehrungFile, type Op } from '@/lib/ernaehrung/modell';
 import { darfGesundheitSehen } from '@/lib/zoe/raum';
 import { leseZugriff } from '@/lib/store/leseprotokoll';
 import { zuGross, ZU_GROSS } from '@/lib/zugang/umfang';
@@ -26,6 +27,8 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const STORE = 'ernaehrung';
+/** Höchstens so viele Schritte je PATCH — darüber 413 (nie gekürzt). */
+const OPS_MAX = 200;
 const KEIN = { ok: false, error: 'Ernährung und Einkauf gehören zum Privat-Bereich des Haushalts des Inhabers (Einstellungen › Konto).' };
 
 /**
@@ -97,13 +100,17 @@ export async function GET(req: Request) {
 export async function PATCH(req: Request) {
   const z = await zugang(req);
   if (!z) return NextResponse.json(KEIN, { status: 403 });
+  const bau = bauPruefen(req); if (bau) return bau;
   if (zuGross(req, 1_000_000)) return ZU_GROSS(1_000_000);
   let body: { ops?: Op[] };
   try { body = await jsonBegrenzt(req, 1_000_000); } catch (e) { return jsonZuGross(e) ?? NextResponse.json({ ok: false, error: 'Kein gültiges JSON.' }, { status: 400 }); }
-  const ops = (Array.isArray(body.ops) ? body.ops : []).slice(0, 200);
+  // Nie still kürzen (29.11., Go-live privat): mehr als OPS_MAX Schritte → 413, nichts gespeichert (vorher `.slice(0, 200)`).
+  const ops = Array.isArray(body.ops) ? body.ops : [];
+  if (ops.length > OPS_MAX) return NextResponse.json({ ok: false, error: `Zu viele Änderungen auf einmal (höchstens ${OPS_MAX}). Nichts gespeichert.` }, { status: 413 });
   if (!ops.length) return NextResponse.json({ ok: false, error: 'Keine Schritte übergeben.' }, { status: 400 });
   let abgelehnt: string[] = [];
   let fremd = false;
+  let grenze: string | null = null;
   const konten = (await personen()).map(p => p.id);
   const next = await updateJson<ErnaehrungFile>(STORE, current => {
     const f = sauberDatei(current);
@@ -111,20 +118,28 @@ export async function PATCH(req: Request) {
     const r = wendeAn(f, ops, z.person, undefined, konten);
     // Ein Schritt auf ein fremdes Profil lehnt den ganzen Aufruf ab (08.10.) — nichts wird gespeichert.
     if (r.abgelehnt.includes('profile:fremd')) { fremd = true; return (current ?? f) as ErnaehrungFile; }
+    // Ebenso eine Grenze (Liste voll, Text zu lang) — 413 statt still gekürzt oder still verworfen (29.11.).
+    grenze = grenzFehler(r.abgelehnt);
+    if (grenze) return (current ?? f) as ErnaehrungFile;
     abgelehnt = r.abgelehnt;
     return r.datei;
   });
   if (fremd) return NextResponse.json(FREMD, { status: 403 });
+  if (grenze) return NextResponse.json({ ok: false, error: grenze }, { status: 413 });
   return NextResponse.json({ ok: true, abgelehnt, ...(await ausliefern(req, z.person, sauberDatei(next))), ich: z.person });
 }
 
 export async function PUT(req: Request) {
   const z = await zugang(req);
   if (!z) return NextResponse.json(KEIN, { status: 403 });
+  const bau = bauPruefen(req); if (bau) return bau;
   let body: Partial<ErnaehrungFile>;
   try { body = await jsonBegrenzt(req, 1_000_000); } catch (e) { return jsonZuGross(e) ?? NextResponse.json({ ok: false, error: 'Kein gültiges JSON.' }, { status: 400 }); }
   // Altweg: nur Plan, Liste und Grundsätze — Profile, Stammliste, Vorrat und Rezepte gehen über PATCH. Die Profile kommen IMMER
   // aus dem gespeicherten Stand (`alt`), nie aus dem Körper — ein Browser, der fremde Profile nicht sieht, kann sie so nicht löschen.
+  // Nie still kürzen (29.11.): auch der Altweg prüft die Grenzen beim Schreiben — darüber 413, nichts gespeichert.
+  const zuViel = altwegGrenze(body);
+  if (zuViel) return NextResponse.json({ ok: false, error: zuViel }, { status: 413 });
   let verloren: string | null = null;
   const next = await updateJson<ErnaehrungFile>(STORE, current => {
     const alt = sauberDatei(current);

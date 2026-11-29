@@ -10,8 +10,9 @@ import { geburtstagSaeubern } from '@/lib/kalender/geburtstag';
 import { localDay } from '@/lib/zeit';
 import { tageDatumSpiegeln } from './logik';
 import { LISTEN, type Familie, type Liste, type Einstellungen, type Profil, type Vision } from './typen';
-import { visionSetzen, VisionVerboten } from './vision';
+import { visionSetzen, visionTeilSetzen, VisionVerboten, type VisionTeil } from './vision';
 import { PaarFehler, PAAR_GRENZEN, setzePaarEinstellungen } from './paar-schreiben';
+import { standFuer, eintragInSicht, ohneStand } from './listen-stand';
 
 export const familieName = (haushalt: string) => `familie--${haushalt}`;
 
@@ -37,11 +38,28 @@ export async function ladeFamilie(haushalt: string): Promise<Familie> {
 }
 
 const text = (v: unknown, n = 2000) => String(v ?? '').slice(0, n);
+/**
+ * Nie still kürzen (29.11., Go-live privat): ein Text über der Grenze → `PaarFehler` 413 (Route: nichts gespeichert). `name` steht im Satz.
+ * Für Felder, die der Browser frei schreibt (Profil, Einstellungen); Kurzwerte wie Uhrzeiten prüfen ihre Form selbst.
+ */
+export function textGrenze(v: unknown, n: number, name: string): string {
+  const t = String(v ?? '');
+  if (t.length > n) throw new PaarFehler(`${name} ist zu lang (höchstens ${n} Zeichen) — nicht gespeichert.`, 413);
+  return t;
+}
+/** Grenzen der freien Familien-Felder (Zeichen bzw. Anzahl) — darüber 413. */
+export const FAMILIE_GRENZEN = { profil: 1000, kennung: 60, businessFrei: 10 } as const;
 const tag = (v: unknown) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v ?? '')) ? String(v) : null);
 
-/** Einzeländerungen anwenden. Wer anlegt, steht in „von“; fremde private Einträge sind tabu. */
+/**
+ * Einzeländerungen anwenden. Wer anlegt, steht in „von“; fremde private Einträge sind tabu.
+ * Stand (29.11., lib/familie/listen-stand.ts): eine Änderung MIT `stand` an einem vorhandenen Eintrag, der sich inzwischen geändert hat →
+ * `PaarFehler` 409 mit `konflikte[]` (alles oder nichts); ein Upsert OHNE Stand auf einen vorhandenen Eintrag führt nur die mitgeschickten
+ * Felder zusammen (Teil-Merge, nie ganzer Ersatz). `stand` selbst wird nie gespeichert.
+ */
 export function wendeFamilieAn(f: Familie, ops: ListenOp[], person: string, jetzt: string): { familie: Familie; angewandt: number; abgelehnt: number } {
   let angewandt = 0, abgelehnt = 0;
+  const konflikte: { liste: string; id: string; aktuell: unknown }[] = [];
   const neu = { ...f } as Familie & Record<string, unknown>;
   for (const name of LISTEN) {
     const eigene = ops.filter(o => o.liste === name);
@@ -55,9 +73,25 @@ export function wendeFamilieAn(f: Familie, ops: ListenOp[], person: string, jetz
       if (fremdPrivat) abgelehnt++;
       return !fremdPrivat;
     });
-    const r = wendeAn(liste, erlaubt, 'id', roh => {
-      const id = text(roh.id, 60);
+    // Stand prüfen und Upserts ohne Stand zu Teil-Merges machen (29.11.).
+    const vorbereitet: ListenOp[] = [];
+    for (const o of erlaubt) {
+      const id = String((o.op === 'upsert' ? o.eintrag?.id : o.id) ?? '');
+      const alt = nachId.get(id);
+      if (alt && typeof o.stand === 'string' && o.stand && o.stand !== standFuer(name, alt, person)) {
+        konflikte.push({ liste: name, id, aktuell: { ...eintragInSicht(name, alt, person), stand: standFuer(name, alt, person) } });
+        continue;
+      }
+      if (o.op === 'upsert' && o.eintrag) {
+        const e = ohneStand(o.eintrag);
+        vorbereitet.push({ ...o, eintrag: alt && !o.stand ? { ...alt, ...e } : e });
+      } else if (o.op === 'teil' && o.felder) vorbereitet.push({ ...o, felder: ohneStand(o.felder) });
+      else vorbereitet.push(o);
+    }
+    const r = wendeAn(liste, vorbereitet, 'id', roh => {
+      const id = String(roh.id ?? '');
       if (!id) return null;
+      if (id.length > FAMILIE_GRENZEN.kennung) throw new PaarFehler(`Kennung zu lang (höchstens ${FAMILIE_GRENZEN.kennung} Zeichen) — nicht gespeichert.`, 400);
       const alt = nachId.get(id);
       const aus: Record<string, unknown> = { ...roh, id, von: alt?.von ?? person, am: alt?.am ?? jetzt, sichtbarkeit: roh.sichtbarkeit === 'nur-ich' ? 'nur-ich' : 'paar' };
       // Reparatur: jeder schreibt nur die eigene Reflexion. Die des anderen
@@ -101,6 +135,7 @@ export function wendeFamilieAn(f: Familie, ops: ListenOp[], person: string, jetz
     angewandt += r.angewandt;
     (neu as Record<string, unknown>)[name] = r.liste;
   }
+  if (konflikte.length) throw new PaarFehler('Inzwischen hat jemand anderes etwas geändert — deine Fassung ist nicht gespeichert. Bitte ansehen und erneut speichern.', 409, konflikte);
   // Rückweg (U1 B2): nach allen Listen (ein Mensch kann im selben Aufruf seinen Geburtstag bekommen) spiegelt jeder
   // Geburtstag mit Verweis sein Datum vom Menschen — der alte Stand af4679a braucht `datum` (sonst RangeError).
   if (ops.some(o => o.liste === 'tage' || o.liste === 'menschen')) {
@@ -120,7 +155,7 @@ export function setzeFelder(f: Familie, felder: Record<string, unknown>, person:
     n.einstellungen = {
       ...f.einstellungen,
       ...(e.gespraech ? { gespraech: { wochentag: Math.max(0, Math.min(6, Number(e.gespraech.wochentag) || 0)), uhrzeit: text(e.gespraech.uhrzeit, 5) || '19:00', dauerMin: Math.max(15, Math.min(120, Number(e.gespraech.dauerMin) || 45)) } } : {}),
-      ...(Array.isArray(e.businessFrei) ? { businessFrei: e.businessFrei.slice(0, 10).map(b => ({ tage: (b.tage ?? []).map(Number).filter(x => x >= 0 && x <= 6), von: text(b.von, 5), bis: text(b.bis, 5) })) } : {}),
+      ...(Array.isArray(e.businessFrei) ? { businessFrei: businessFreiGrenze(e.businessFrei).map(b => ({ tage: (b.tage ?? []).map(Number).filter(x => x >= 0 && x <= 6), von: text(b.von, 5), bis: text(b.bis, 5) })) } : {}),
       ...(typeof e.kinder === 'boolean' ? { kinder: e.kinder } : {}),
       ...('ausnahmeBis' in e ? { ausnahmeBis: tag(e.ausnahmeBis) } : {}),
       // Kalender-Uids je Gesprächstag (`kalenderTermine`) schreibt seit 29.09. (K5) NUR der Server
@@ -132,7 +167,9 @@ export function setzeFelder(f: Familie, felder: Record<string, unknown>, person:
   // Profil: jeder pflegt nur sein eigenes.
   if (felder.profil && typeof felder.profil === 'object') {
     const p = felder.profil as Partial<Profil>;
-    const eigenes: Profil = { person, stress: text(p.stress, 1000), traeume: text(p.traeume, 1000), wasMirGuttut: text(p.wasMirGuttut, 1000), stand: jetzt };
+    // Nie still kürzen (29.11.): zu lange Texte → 413, nichts gespeichert.
+    const g = FAMILIE_GRENZEN.profil;
+    const eigenes: Profil = { person, stress: textGrenze(p.stress, g, 'Stress'), traeume: textGrenze(p.traeume, g, 'Träume'), wasMirGuttut: textGrenze(p.wasMirGuttut, g, 'Was mir guttut'), stand: jetzt };
     n.profile = [...f.profile.filter(x => x.person !== person), eigenes];
   }
   // Vision (08.10., Kevin): Einträge (Ziele, Träume) ändert/löscht nur ihre Anlegerin — sonst wirft `VisionVerboten` (Route → 403,
@@ -143,6 +180,15 @@ export function setzeFelder(f: Familie, felder: Record<string, unknown>, person:
     const r = visionSetzen(f.visionen.find(x => x.jahr === jahr), v, person, jahr, personen);
     if (!r.ok) throw new VisionVerboten(r.fehler, r.status ?? 403);
     n.visionen = [...f.visionen.filter(x => x.jahr !== jahr), r.vision];
+  }
+  // Vision feldweise (29.11.): EINE Änderung (Leitbild mit dem gesehenen Text, ein Ziel, ein Ziel weg) — gegen den Stand des Servers, nie die
+  // ganze Vision aus dem Browser. Gleiche Regeln (nur die Anlegerin, Grenzen) über `visionTeilSetzen` → `visionSetzen`.
+  if (felder.visionTeil && typeof felder.visionTeil === 'object') {
+    const t = felder.visionTeil as VisionTeil;
+    const jahr = Number(t.jahr) || Number(jetzt.slice(0, 4));
+    const r = visionTeilSetzen(n.visionen.find(x => x.jahr === jahr), t, person, jahr, personen);
+    if (!r.ok) throw new VisionVerboten(r.fehler, r.status ?? 403);
+    n.visionen = [...n.visionen.filter(x => x.jahr !== jahr), r.vision];
   }
   // Ritual des Tages abhaken — gemeinsam, ohne Zähler je Person.
   if (felder.ritual && typeof felder.ritual === 'object') {
@@ -158,6 +204,12 @@ export function setzeFelder(f: Familie, felder: Record<string, unknown>, person:
 }
 
 export type { Liste };
+
+/** Business-freie Zeiten: höchstens `FAMILIE_GRENZEN.businessFrei` Zeilen — darüber 413 (nie gekürzt). */
+function businessFreiGrenze<T>(l: T[]): T[] {
+  if (l.length > FAMILIE_GRENZEN.businessFrei) throw new PaarFehler(`Höchstens ${FAMILIE_GRENZEN.businessFrei} business-freie Zeiten — nicht gespeichert.`, 413);
+  return l;
+}
 
 /** Konflikt-Pause (28.11., paar-rhythmus): ISO-Zeitpunkt nach jetzt, höchstens 24 Stunden voraus. */
 export function pauseBisGueltig(v: unknown, jetzt: string): boolean {

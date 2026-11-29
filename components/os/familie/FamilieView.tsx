@@ -16,6 +16,7 @@ import { FAMILIE_WERKZEUG } from '@/lib/make-one/werkzeuge';
 import { Flaeche, Kachel } from '../flaeche/Flaeche';
 import { useFamilie, WOCHENTAGE, type FamilieApi } from './daten';
 import { WirZwei } from './WirZwei';
+import { KonfliktHinweis } from './KonfliktHinweis';
 import { PaarEinstellungenKarte } from './Paar';
 import { Gespraech } from './Gespraech';
 import { FamilieOrga } from './FamilieOrga';
@@ -63,6 +64,7 @@ export function FamilieView() {
       ) : (
         <Rahmen api={api} />
       )}
+      {d && <KonfliktHinweis api={api} />}
       {d && api.fehler && <Hinweis art="kritisch">{api.fehler}</Hinweis>}
     </Seite>
   );

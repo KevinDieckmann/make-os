@@ -80,6 +80,87 @@ export interface ErnaehrungFile {
 export const LISTEN = ['einkauf', 'profile', 'lebensmittel', 'vorrat', 'gerichte'] as const;
 export type Liste = typeof LISTEN[number];
 
+/**
+ * Grenzen je Liste (29.11., Go-live privat: „nie still kürzen“). Geprüft wird NUR beim Schreiben (`wendeAn`): ein NEUER Eintrag in eine
+ * volle Liste → abgelehnt (`grenze:<liste>`), die Route antwortet 413 und speichert nichts. Beim Lesen (`sauberDatei`) wird nie gekürzt —
+ * ein Bestand über der Grenze (Altbestand, Import) bleibt vollständig lesbar; Ändern bestehender Einträge geht weiter.
+ */
+export const ERNAEHRUNG_GRENZEN: Readonly<Record<Liste, number>> = { einkauf: 200, profile: 12, lebensmittel: 300, vorrat: 300, gerichte: 200 };
+/** Längste Texte der Felder „Plan“ und „Grundsätze“ (Zeichen). */
+export const FELD_GRENZEN = { plan: 200, grundsaetze: 2000 } as const;
+
+const LISTEN_NAME: Record<Liste, string> = { einkauf: 'Die Einkaufsliste', profile: 'Die Profile', lebensmittel: 'Die Stammliste', vorrat: 'Der Vorrat', gerichte: 'Die Gerichte' };
+
+/**
+ * Hat `wendeAn` einen Schritt wegen einer Grenze abgelehnt? Dann der Satz für die Antwort (413) — sonst null. Rein.
+ * `grenze:<liste>` = Liste voll, `zu-lang:<liste|feld>:<feld>` = ein Text bzw. eine Aufzählung ist länger als erlaubt.
+ */
+export function grenzFehler(abgelehnt: readonly string[]): string | null {
+  const g = abgelehnt.find(a => a.startsWith('grenze:'));
+  if (g) {
+    const l = g.slice(7) as Liste;
+    return `${LISTEN_NAME[l] ?? 'Die Liste'} ist voll (höchstens ${ERNAEHRUNG_GRENZEN[l] ?? '?'} Einträge). Erst etwas entfernen — nichts gespeichert.`;
+  }
+  const z = abgelehnt.find(a => a.startsWith('zu-lang:'));
+  if (z) return `Zu lang: „${z.split(':')[2] ?? z.split(':')[1]}“ überschreitet die erlaubte Länge. Bitte kürzen — nichts gespeichert.`;
+  return null;
+}
+
+/**
+ * Altweg PUT (ganzer Plan/Liste/Grundsätze): dieselben Grenzen wie `wendeAn` — zu viele Posten, zu lange Texte → Satz (413), sonst null. Rein.
+ */
+export function altwegGrenze(body: Partial<Pick<ErnaehrungFile, 'grundsaetze' | 'plan' | 'einkauf'>>): string | null {
+  if (typeof body.grundsaetze === 'string' && ungekuerzt(body.grundsaetze).length > FELD_GRENZEN.grundsaetze) return grenzFehler(['zu-lang:grundsaetze:Grundsätze']);
+  for (const t of TAGE) for (const m of MAHLZEITEN) {
+    const w = body.plan?.[t]?.[m.k];
+    if (typeof w === 'string' && ungekuerzt(w).length > FELD_GRENZEN.plan) return grenzFehler(['zu-lang:plan:Mahlzeit']);
+  }
+  if (Array.isArray(body.einkauf)) {
+    if (body.einkauf.length > ERNAEHRUNG_GRENZEN.einkauf) return grenzFehler(['grenze:einkauf']);
+    for (const p of body.einkauf) {
+      const sauber = sauberDatei({ einkauf: [p] }).einkauf[0];
+      const lang = sauber ? gekuerztesFeld(p as unknown as Record<string, unknown>, sauber as unknown as Record<string, unknown>) : null;
+      if (lang) return grenzFehler([`zu-lang:einkauf:${lang}`]);
+    }
+  }
+  return null;
+}
+
+/** Text ohne Nullzeichen und Rand-Leerraum — wie `s()`, nur ohne Kürzen (zum Vergleich). */
+const ungekuerzt = (v: unknown) => String(v ?? '').replace(/\u0000/g, '').trim();
+/** Ein Aufzählungs-Element, das die Säuberung behält (nicht leer). */
+const voll = (x: unknown) => (x && typeof x === 'object' ? !!ungekuerzt((x as { name?: unknown }).name) : !!ungekuerzt(x));
+/** Felder, die die Säuberung ersetzt statt kürzt (Kennung, Stand, Bild, Auswahlwerte) — zählen beim Längenvergleich nicht. */
+const OHNE_LAENGE: ReadonlySet<string> = new Set(['id', 'stand', 'bild', 'person', 'kategorie', 'quelle', 'angelegt', 'seit']);
+
+/**
+ * Hat die Säuberung beim Schreiben etwas gekürzt? Vergleicht die mitgeschickten Felder (`eingabe`) mit dem gesäuberten Eintrag: ein Text,
+ * der kürzer wurde, oder eine Aufzählung mit weniger Elementen bzw. einem gekürzten Element → Name des Feldes. Felder, die die Säuberung
+ * ersetzt statt kürzt (Kennung, Stand, Bild, Auswahlwerte, Zahlen), zählen nicht. Rein.
+ */
+export function gekuerztesFeld(eingabe: Record<string, unknown>, sauber: Record<string, unknown>): string | null {
+  for (const [k, w] of Object.entries(eingabe)) {
+    if (OHNE_LAENGE.has(k) || !(k in sauber)) continue;
+    const n = sauber[k];
+    if (typeof w === 'string' && typeof n === 'string' && ungekuerzt(w).length > n.length) return k;
+    if (Array.isArray(w) && Array.isArray(n)) {
+      const wv = w.filter(voll);
+      if (wv.length > n.length) return k;
+      for (let i = 0; i < wv.length; i++) {
+        const a = wv[i], b = n[i];
+        if (typeof a === 'string' && typeof b === 'string' && ungekuerzt(a).length > b.length) return k;
+        if (a && typeof a === 'object' && b && typeof b === 'object') {
+          for (const [ka, wa] of Object.entries(a as Record<string, unknown>)) {
+            const wb = (b as Record<string, unknown>)[ka];
+            if (typeof wa === 'string' && typeof wb === 'string' && ungekuerzt(wa).length > wb.length) return k;
+          }
+        }
+      }
+    }
+  }
+  return null;
+}
+
 // ── Säubern (auch die Datei von vor dem 26.09.: Grundsätze + Plan + einkauf[text]) ──
 
 const s = (v: unknown, n: number) => String(v ?? '').replace(/\u0000/g, '').trim().slice(0, n);
@@ -105,28 +186,28 @@ export function sauberDatei(f: Partial<ErnaehrungFile> | null, jetzt = new Date(
   return {
     grundsaetze: s(f?.grundsaetze, 2000),
     plan, planGerichte,
-    einkauf: (Array.isArray(f?.einkauf) ? f!.einkauf : []).slice(0, 200).map(p => ({
-      id: s(p?.id, 40) || neueId('e'), text: s(p?.text, 120), erledigt: p?.erledigt === true,
+    einkauf: (Array.isArray(f?.einkauf) ? f!.einkauf : []).map(p => ({
+      id: s(p?.id, 40) || neueId('e'), text: s(p?.text, 200), erledigt: p?.erledigt === true,
       ...(s(p?.menge, 30) ? { menge: s(p?.menge, 30) } : {}),
       ...(p?.kategorie ? { kategorie: kat(p.kategorie) } : {}),
       ...(Array.isArray(p?.fuer) && p!.fuer!.length ? { fuer: liste(p!.fuer, 8, 40) } : {}),
       ...(s(p?.von, 40) ? { von: s(p?.von, 40) } : {}),
       ...(p?.quelle && ['plan', 'hand', 'zoe', 'rezept', 'stamm'].includes(p.quelle) ? { quelle: p.quelle } : {}),
     })).filter(p => p.text),
-    profile: (Array.isArray(f?.profile) ? f!.profile : []).slice(0, 12).map(p => ({
+    profile: (Array.isArray(f?.profile) ? f!.profile : []).map(p => ({
       person: s(p?.person, 40), name: s(p?.name, 60), bedarf: s(p?.bedarf, 1200),
       unvertraeglich: liste(p?.unvertraeglich), nie: liste(p?.nie), gern: liste(p?.gern), ziel: s(p?.ziel, 300),
       konto: p?.konto !== false, stand: s(p?.stand, 30) || jetzt,
     })).filter(p => /^[a-z0-9-]{1,40}$/.test(p.person)),
-    lebensmittel: (Array.isArray(f?.lebensmittel) ? f!.lebensmittel : []).slice(0, 300).map(l => ({
+    lebensmittel: (Array.isArray(f?.lebensmittel) ? f!.lebensmittel : []).map(l => ({
       id: s(l?.id, 40) || neueId('l'), name: s(l?.name, 80), hinweis: s(l?.hinweis, 80), kategorie: kat(l?.kategorie),
       menge: s(l?.menge, 30), bevorzugt: l?.bevorzugt !== false, von: s(l?.von, 40),
     })).filter(l => l.name),
-    vorrat: (Array.isArray(f?.vorrat) ? f!.vorrat : []).slice(0, 300).map(v => ({
+    vorrat: (Array.isArray(f?.vorrat) ? f!.vorrat : []).map(v => ({
       id: s(v?.id, 40) || neueId('v'), name: s(v?.name, 80), menge: s(v?.menge, 30), kategorie: kat(v?.kategorie),
       seit: s(v?.seit, 30) || jetzt, von: s(v?.von, 40),
     })).filter(v => v.name),
-    gerichte: (Array.isArray(f?.gerichte) ? f!.gerichte : []).slice(0, 200).map(g => ({
+    gerichte: (Array.isArray(f?.gerichte) ? f!.gerichte : []).map(g => ({
       id: s(g?.id, 40) || neueId('g'), name: s(g?.name, 120),
       zutaten: (Array.isArray(g?.zutaten) ? g!.zutaten : []).slice(0, 40).map(z => ({ name: s(z?.name, 80), menge: s(z?.menge, 40) })).filter(z => z.name),
       zubereitung: liste(g?.zubereitung, 20, 400),
@@ -295,6 +376,18 @@ export function profileFuerBetrachter(profile: readonly Profil[], betrachter: st
   return profile.filter(p => !p.konto || p.person === betrachter || teiltMitMir.has(p.person));
 }
 
+/** Art. 15 (29.11.): das eigene Konto-Profil der Person (Bedarf, Unverträgliches, Ziel — Art.-9-nah). Gäste-Profile gehören dem Haushalt. Rein. */
+export function ernaehrungVonPerson(f: Pick<ErnaehrungFile, 'profile'>, speicher: string): Profil[] {
+  return f.profile.filter(p => p.konto && p.person === speicher);
+}
+
+/** Art. 17 (29.11.): nur das eigene Konto-Profil fällt weg — Einkauf, Plan, Gerichte und Gäste bleiben als gemeinsames Leben des Haushalts. Rein. */
+export function ernaehrungOhnePerson<T extends Pick<ErnaehrungFile, 'profile'>>(f: T, speicher: string): { datei: T; anzahl: number } {
+  const profile = f.profile.filter(p => !(p.konto && p.person === speicher));
+  const anzahl = f.profile.length - profile.length;
+  return { datei: anzahl ? { ...f, profile } : f, anzahl };
+}
+
 /**
  * @param konten Speichernamen der Konten im Haushalt (08.10.): ein Profil mit dieser Kennung ist IMMER ein Konto-Profil — so
  *               lässt sich kein „Gast“ unter dem Namen einer Person anlegen (er wäre für alle sichtbar und würde ihr Profil kapern).
@@ -306,12 +399,14 @@ export function wendeAn(f: ErnaehrungFile, ops: Op[], person: string, jetzt = ne
     if ('feld' in op) {
       if (op.feld === 'plan') {
         if (!TAGE.includes(op.tag) || !MAHLZEITEN.some(m => m.k === op.mahlzeit)) { abgelehnt.push('plan'); continue; }
+        if (ungekuerzt(op.wert).length > FELD_GRENZEN.plan) { abgelehnt.push('zu-lang:plan:Mahlzeit'); continue; }
         d.plan[op.tag] = { ...d.plan[op.tag], [op.mahlzeit]: s(op.wert, 200) };
         const pg = { ...(d.planGerichte[op.tag] ?? {}) };
         if (op.gerichtId === null || op.gerichtId === undefined) delete pg[op.mahlzeit]; else pg[op.mahlzeit] = s(op.gerichtId, 40);
         d.planGerichte[op.tag] = pg;
       } else if (op.feld === 'grundsaetze') {
-        d.grundsaetze = s(op.wert, 2000);
+        if (ungekuerzt(op.wert).length > FELD_GRENZEN.grundsaetze) { abgelehnt.push('zu-lang:grundsaetze:Grundsätze'); continue; }
+        d.grundsaetze = s(op.wert, FELD_GRENZEN.grundsaetze);
       } else if (op.feld === 'erledigtWeg') {
         d.einkauf = d.einkauf.filter(p => !p.erledigt);
       } else if (op.feld === 'erledigtInVorrat') {
@@ -319,6 +414,7 @@ export function wendeAn(f: ErnaehrungFile, ops: Op[], person: string, jetzt = ne
         const neu = d.einkauf.filter(p => p.erledigt);
         for (const p of neu) {
           if (imVorrat(p.text, d.vorrat)) continue;
+          if (d.vorrat.length >= ERNAEHRUNG_GRENZEN.vorrat) { abgelehnt.push('grenze:vorrat'); break; }
           d.vorrat.push({ id: neueId('v'), name: p.text.split(' · ')[0], menge: p.menge ?? '', kategorie: p.kategorie ?? kategorieRaten(p.text), seit: jetzt, von: s(op.von, 40) || person });
         }
         d.einkauf = d.einkauf.filter(p => !p.erledigt);
@@ -336,6 +432,9 @@ export function wendeAn(f: ErnaehrungFile, ops: Op[], person: string, jetzt = ne
         if (istKonto && ziel !== person) { abgelehnt.push('profile:fremd'); continue; }
         const neu = sauberDatei({ profile: [{ ...(alt ?? {}), ...e, person: ziel, konto: istKonto, stand: jetzt } as Profil] }, jetzt).profile[0];
         if (!neu) { abgelehnt.push('profile'); continue; }
+        const lang = gekuerztesFeld(e as Record<string, unknown>, neu as unknown as Record<string, unknown>);
+        if (lang) { abgelehnt.push(`zu-lang:profile:${lang}`); continue; }
+        if (!alt && d.profile.length >= ERNAEHRUNG_GRENZEN.profile) { abgelehnt.push('grenze:profile'); continue; }
         d.profile = alt ? d.profile.map(p => (p.person === ziel ? neu : p)) : [...d.profile, neu];
       } else {
         const alt = d.profile.find(p => p.person === op.id);
@@ -352,6 +451,10 @@ export function wendeAn(f: ErnaehrungFile, ops: Op[], person: string, jetzt = ne
     const zusammen = { ...(vorhanden ?? {}), ...roh, id, ...(vorhanden ? {} : { von: s(roh.von, 40) || person }) };
     const sauber = sauberDatei({ [name]: [zusammen] } as Partial<ErnaehrungFile>, jetzt)[name][0];
     if (!sauber) { abgelehnt.push(name); continue; }
+    // Nie still kürzen (29.11.): zu lange Texte/Aufzählungen und ein neuer Eintrag in eine volle Liste → abgelehnt (Route: 413).
+    const lang = gekuerztesFeld(roh as Record<string, unknown>, sauber as unknown as Record<string, unknown>);
+    if (lang) { abgelehnt.push(`zu-lang:${name}:${lang}`); continue; }
+    if (!vorhanden && (d[name] as unknown[]).length >= ERNAEHRUNG_GRENZEN[name]) { abgelehnt.push(`grenze:${name}`); continue; }
     const listeNeu = vorhanden ? (d[name] as { id: string }[]).map(x => (x.id === id ? sauber : x)) : [...(d[name] as { id: string }[]), sauber];
     d = { ...d, [name]: listeNeu };
   }

@@ -508,7 +508,12 @@ const REGISTER_EINTRAEGE: readonly SpeicherEintrag[] = [
   // gepflegt nur vom Haushalt, nie im CRM, nie in einem Agentenpaket außer dem eigenen ZOE-Kontext. Eine verknüpfte
   // CRM-Person (`kontaktId`) verliert bei Art. 17 nur die Verknüpfung (Kennung zeigt ins Leere, der Kalender zeigt dann
   // allein den Familien-Eintrag).
-  H('familie--*', 'Familie des Haushalts (Paar, Rituale, Menschen mit Geburtstag) — eigene Daten des Haushalts.'),
+  // Angaben 29.11. (Go-live privat): Art. 15 über `familieVonPerson`, Art. 17 über `familieOhnePerson` (lib/familie/ohne-person.ts).
+  mit(H('familie--*', 'Familie des Haushalts (Paar, Rituale, Menschen mit Geburtstag) — eigene Daten des Haushalts.'), {
+    rechtsgrundlage: 'Art. 2 Abs. 2 lit. c DSGVO (persönlich-familiär); im Übrigen Art. 6 Abs. 1 lit. b (Nutzung der eigenen App); Stress-Checks soweit Angaben zur Gesundheit Art. 9 Abs. 2 lit. a (Einwilligung der Person)',
+    art15: 'Konto-Export (eigene Einträge, eigenes Profil, eigene Reflexionen, Träume, Ziele und Stress-Checks — `familieVonPerson`); beide sehen das Gemeinsame in Familie & Partnerschaft, „nur ich“ nur die Anlegerin',
+    loeschfrist: 'solange der Haushalt die Familie nutzt; beim Konto-Löschen bleiben gemeinsame Einträge ohne Namen, „nur ich“-Einträge, ungeteilte Reflexionen und das Profil der Person fallen weg (`familieOhnePerson`)',
+  }),
   // Maki spielt mit uns (28.11.): Spielrunden des Paares („Wie gut kennst du mich?“ mit Wahl und Tipp je Person, Mutprobe der Woche mit
   // Häkchen je Person, Date-Glücksrad) — keine Dritten, keine Gesundheit; die Wahl der anderen Person sieht man erst nach dem eigenen Eintrag.
   mit(H('maki-spiele--*', 'Spiele des Paares je Haushalt (Antworten, Tipps, Mutproben, Rad) — eigene Daten des Haushalts.'), {
@@ -558,7 +563,13 @@ const REGISTER_EINTRAEGE: readonly SpeicherEintrag[] = [
   // mit. Im Browser liegt nur ein Offline-Abbild (localStorage `make-karten-cache`) — das Abmelden räumt es weg. Das
   // Änderungsprotokoll nennt Kennung + Feldnamen, nie Werte.
   H('visitenkarten--*', 'Eigene Visitenkarten je Person (Netzwerken) — eigene Daten der Person, nie Dritte; Art. 17 = Profil löschen bzw. Konto entfernen.'),
-  H('ernaehrung', 'Eigene Daten des Haushalts (Essen, Einkauf); Fotos zu Gerichten liegen seit 05.10. verschlüsselt unter bilder-gerichte/ (lib/store/bild-ablage.ts).'),
+  // Angaben 29.11. (Go-live privat): die Konto-Profile (Bedarf, Unverträgliches, Ziel) sind Art.-9-nah — wie die Gesundheits-Bestände.
+  mit(H('ernaehrung', 'Eigene Daten des Haushalts (Essen, Einkauf); Fotos zu Gerichten liegen seit 05.10. verschlüsselt unter bilder-gerichte/ (lib/store/bild-ablage.ts).'), {
+    rechtsgrundlage: 'Einkauf, Plan, Gerichte: Art. 2 Abs. 2 lit. c DSGVO (persönlich-familiär) bzw. Art. 6 Abs. 1 lit. b; Konto-Profile (Bedarf, Unverträgliches, Ziel): Art. 9 Abs. 2 lit. a — Einwilligung der Person, an die KI nur mit Einwilligung (b)',
+    art15: 'Konto-Export (das eigene Konto-Profil, `ernaehrungVonPerson`); Konto-Profile sieht nur die Person selbst, außer sie teilt ihre Gesundheit',
+    loeschfrist: 'solange der Haushalt den Bereich nutzt; beim Konto-Löschen fällt das eigene Profil weg (`ernaehrungOhnePerson`), Einkauf/Plan/Gerichte bleiben',
+    kategorie: ['art9'],
+  }),
   H('ernaehrung-vorschlag', 'Essens-Vorschlag des Haushalts.'),
   // Seit 29.09. (K2) findet der Wächter auch Namen aus Konstanten, Namens-Funktionen und speicherFuer() — diese
   // Bestände standen schon im Code, fehlten aber hier:

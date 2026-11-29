@@ -6,6 +6,7 @@
 // maskiert fremde private). Die Karten der Familie werden nur eingebunden, nicht verändert. Keine Kacheln, keine Ringe, keine Zahlen-Kästen —
 // ruhige Listen auf Weiß. Leere Zustände sagen freundlich, was als Nächstes geht. Nichts Persönliches im Code: Namen kommen aus den Konten.
 
+import { MakiFreigaben } from '../MakiFreigaben';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useFamilie, type FamilieApi } from '@/components/os/familie/daten';
@@ -17,6 +18,7 @@ import { MonatsCheckKarte } from '@/components/os/familie/MonatsCheckKarte';
 import { PaarzeitenKarte } from '@/components/os/familie/PaarzeitenKarte';
 import { UnserJahrKarte } from '@/components/os/familie/UnserJahrKarte';
 import { RuheKarte } from '@/components/os/familie/RuheKarte';
+import { KonfliktHinweis } from '@/components/os/familie/KonfliktHinweis';
 import { useKalender } from '@/components/os/kalender/teile';
 import { useTasks } from '@/context/TasksContext';
 import { istOffen } from '@/lib/aufgaben/struktur';
@@ -60,6 +62,9 @@ const uhrVon = (wand: string) => (/T(\d\d:\d\d)/.exec(wand)?.[1] ?? null);
 const vorname = (n: string) => n.trim().split(/\s+/)[0] ?? '';
 
 // ── Einkauf (vorhandener Weg /api/state/ernaehrung, Einzeländerungen per PATCH) ─────────────────────────────────────────────────────
+// Teiländerung statt ganzer Posten (29.11.): Abhaken schickt nur `{ id, erledigt }` — der Server führt es in SEINEN Stand zusammen
+// (lib/ernaehrung/modell.ts `wendeAn`), was die andere Person inzwischen geändert hat, bleibt stehen. Neuer Posten: die Eingabe bleibt im Feld,
+// bis der Server bestätigt (Fehler, z. B. 413 „Liste voll“ oder „zu lang“, steht sichtbar darunter) — nie still verworfen.
 function useEinkauf() {
   const [daten, setDaten] = useState<{ einkauf: EinkaufPosten[]; lebensmittel: Lebensmittel[] } | null>(null);
   const [fehler, setFehler] = useState<string | null>(null);
@@ -69,20 +74,21 @@ function useEinkauf() {
     else setDaten({ einkauf: [], lebensmittel: [] });
   }, []);
   useEffect(() => { void laden(); }, [laden]);
-  const patch = useCallback(async (ops: unknown[]) => {
+  const patch = useCallback(async (ops: unknown[]): Promise<boolean> => {
     const r = await fetch('/api/state/ernaehrung', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ops }) }).then(x => x.json()).catch(() => null);
     if (!r?.ok) setFehler(typeof r?.error === 'string' ? r.error : 'Nicht gespeichert — bitte noch einmal versuchen.');
     else setFehler(null);
     await laden();
+    return !!r?.ok;
   }, [laden]);
   const umschalten = (p: EinkaufPosten) => {
     setDaten(d => (d ? { ...d, einkauf: d.einkauf.map(x => (x.id === p.id ? { ...x, erledigt: !x.erledigt } : x)) } : d));
     void patch([{ liste: 'einkauf', op: 'upsert', eintrag: { id: p.id, erledigt: !p.erledigt } }]);
   };
-  const hinzu = (text: string) => {
+  const hinzu = async (text: string): Promise<boolean> => {
     const t = text.trim();
-    if (!t || !daten) return;
-    void patch([{ liste: 'einkauf', op: 'upsert', eintrag: { ...postenAus(t, daten.lebensmittel, { quelle: 'hand' }), id: neueKennung('ek') } }]);
+    if (!t || !daten) return false;
+    return patch([{ liste: 'einkauf', op: 'upsert', eintrag: { ...postenAus(t, daten.lebensmittel, { quelle: 'hand' }), id: neueKennung('ek') } }]);
   };
   return { daten, fehler, umschalten, hinzu };
 }
@@ -152,6 +158,9 @@ function HeuteZuhause() {
 
       <AnkommenHinweis />
 
+      {/* 29.11. (Go-live privat): Makis offene Vorschläge hier entscheiden — `/os/stapel` gibt es in der privaten App nicht. */}
+      <MakiFreigaben zuhause />
+
       {d?.paar?.frage && (
         <Link href="/os?raum=wir" className="zh-frage">
           <span className="zh-klein">Die Frage von heute</span>
@@ -217,6 +226,7 @@ function RaumWir() {
         <h1 className="zh-titel">Wir</h1>
         <p className="zh-leise" style={{ marginTop: 6 }}>Was euch zwei verbindet — Fragen, Danke, eure Rituale und euer Jahr.</p>
       </div>
+      <KonfliktHinweis api={api} zuhause />
       <Link href="/os/familie/chat" className="zh-hinweis"><span className="zh-art" aria-hidden /><span style={{ flex: 1 }}>Euer Chat</span><span aria-hidden>›</span></Link>
       {!d ? <Leer>Einen Moment …</Leer> : (
         <div className="zh-karten">
@@ -258,7 +268,7 @@ function RaumZuhause() {
       </div>
 
       <Abschnitt titel="Einkauf" weiter={{ href: WEG.ernaehrung(), text: 'Essen planen ›' }}>
-        <form style={{ display: 'flex', gap: 8, marginBottom: 10 }} onSubmit={e => { e.preventDefault(); einkauf.hinzu(neu); setNeu(''); }}>
+        <form style={{ display: 'flex', gap: 8, marginBottom: 10 }} onSubmit={e => { e.preventDefault(); const t = neu; void einkauf.hinzu(t).then(ok => { if (ok) setNeu(x => (x === t ? '' : x)); }); }}>
           <label htmlFor="zh-einkauf-neu" className="zh-unsichtbar">Auf die Liste</label>
           <input id="zh-einkauf-neu" className="zh-feld" value={neu} onChange={e => setNeu(e.target.value)} placeholder="Was fehlt?" autoComplete="off" enterKeyHint="done" maxLength={200} />
           <button type="submit" className="zh-knopf">Dazu</button>

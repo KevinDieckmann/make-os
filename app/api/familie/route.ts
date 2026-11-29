@@ -5,6 +5,8 @@
 //         Vision (08.10.): Einträge ändert/löscht nur ihre Anlegerin, sonst 403 (lib/familie/vision.ts).
 // Nur Haushaltsmitglieder (haushaltVon, streng). Kein Business-Agent liest das.
 // S1 (29.09.): mehr als OPS_MAX Einzeländerungen → 413 (vorher still auf 200 gekürzt); PATCH prüft die Bau-Kennung.
+// 29.11. (Go-live privat): jeder Eintrag der allgemeinen Listen trägt `stand`; veraltet → 409 mit `konflikte[]`, ohne Stand = Teil-Merge;
+// zu lange Texte → 413 (nie gekürzt); Vision feldweise über `felder.visionTeil` (lib/familie/vision.ts).
 
 import { jsonBegrenzt, jsonZuGross, JSON_GROSS } from '@/lib/zugang/json-grenze';
 import { NextResponse } from 'next/server';
@@ -23,6 +25,7 @@ import { ladeKonten } from '@/lib/zugang/konten';
 import { haushaltDesInhabers } from '@/lib/zugang/haushalt-inhaber';
 import { familieSpiegelNachziehen, spiegelHinweiseMelden } from '@/lib/kalender/spiegel-server';
 import { PaarFehler, wendePaarAn, paarMitStand, istPaarListe } from '@/lib/familie/paar-schreiben';
+import { familieMitStand } from '@/lib/familie/listen-stand';
 import { paarAn, tagesfrageFuer, naechsteDateSlots, neuesDerWoche, fairnessBild, handyfreiJetzt, wertschaetzungErinnern, monatVon, berlinUhrzeit } from '@/lib/familie/paar';
 import { melde } from '@/lib/meldungen/melden';
 import { WEG } from '@/lib/wege';
@@ -59,7 +62,8 @@ async function antwort(f: Familie, person: string, haushalt: string) {
   const woche = Math.floor(Date.parse(`${heute}T12:00:00Z`) / (7 * 864e5));
   const mit = await mitglieder(haushalt);
   return {
-    ok: true, person, familie: paarMitStand(s),
+    // Stand je Eintrag (29.11.): Paar-Listen wie bisher, die allgemeinen Listen über `familieMitStand` (lib/familie/listen-stand.ts).
+    ok: true, person, familie: familieMitStand(paarMitStand(s), person),
     paar: await paarLage(s, person, mit.map(m => m.person), heute),
     rhythmus: pflegeRhythmus(s, heute),
     gespraech: naechstesGespraech(s.einstellungen, heute, s.gespraeche),
@@ -175,7 +179,7 @@ export async function PATCH(req: Request) {
   } catch (e) {
     // Vision (08.10., Kevin): fremde Einträge ändert/löscht nur ihre Anlegerin — abgelehnt, NICHTS gespeichert (auch nicht die Ops).
     // Doppelte Kennungen (Gegenprüfung 08.10.) → 400.
-    if (e instanceof VisionVerboten) return NextResponse.json({ ok: false, fehler: e.message }, { status: e.status });
+    if (e instanceof VisionVerboten) return NextResponse.json({ ok: false, fehler: e.message, ...(e.konflikte ? { konflikte: e.konflikte } : {}) }, { status: e.status });
     // Paar-Funktionen (27.11.): Stand veraltet → 409 mit dem aktuellen Eintrag (nur eigene), Grenzen → 413, fremd → 403. Nichts gespeichert.
     if (e instanceof PaarFehler) return NextResponse.json({ ok: false, fehler: e.message, ...(e.konflikte ? { konflikte: e.konflikte } : {}) }, { status: e.status });
     throw e;

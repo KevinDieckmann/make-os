@@ -11,6 +11,7 @@
 
 import { jsonBegrenzt, jsonZuGross } from '@/lib/zugang/json-grenze';
 import { NextResponse } from 'next/server';
+import { bauPruefen } from '@/lib/bau/pruefen';
 import { loadJson, updateJson, speicherStand } from '@/lib/store/local-db';
 import { jsonAntwort, unveraendert, etagAus } from '@/lib/http/json-antwort';
 import { speicherFuer, darfGesundheitSehen } from '@/lib/zoe/raum';
@@ -68,12 +69,15 @@ export async function GET(req: Request) {
 export async function PUT(req: Request) {
   const person = personStreng(req);
   if (!person) return KEINE_PERSON;
+  const bau = bauPruefen(req); if (bau) return bau;
   // Art. 9 (05.10.): erfasst wird nur mit Einwilligung (a) der Person (Bestand: wie bisher, bis sie erklärt).
   { const sperre = await gesundheitSchreibSperre(person); if (sperre) return sperre; }
   if (zuGross(req, 1_000_000)) return ZU_GROSS(1_000_000);
   let body: { ops?: unknown };
   try { body = await jsonBegrenzt(req, 1_000_000); } catch (e) { return jsonZuGross(e) ?? NextResponse.json({ ok: false, error: 'Kein gültiges JSON.' }, { status: 400 }); }
-  const ops = Array.isArray(body.ops) ? (body.ops as Op[]).slice(0, MAX_OPS) : [];
+  // Nie still kürzen (29.11., Go-live privat): mehr als MAX_OPS Schritte → 413 mit Text, nichts gespeichert.
+  const ops = Array.isArray(body.ops) ? (body.ops as Op[]) : [];
+  if (ops.length > MAX_OPS) return NextResponse.json({ ok: false, error: `Zu viele Änderungen auf einmal (höchstens ${MAX_OPS}). Nichts gespeichert.` }, { status: 413 });
   if (!ops.length) return NextResponse.json({ ok: false, error: 'Keine Änderungen.' }, { status: 400 });
   let fehler: string | null = null;
   const stand = await updateJson<SportStand>(speicherFuer('sport', person), aktuell => {

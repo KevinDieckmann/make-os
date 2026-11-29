@@ -3,6 +3,7 @@
 // wurden (Kennungen der Rituale im Familie-Bestand). Speist die Säule
 // „Familie & Partnerschaft“, solange der Pflege-Rhythmus noch nicht läuft.
 
+import { bauPruefen } from '@/lib/bau/pruefen';
 import { jsonBegrenzt, jsonZuGross, JSON_GROSS } from '@/lib/zugang/json-grenze';
 import { personStreng, ohnePerson } from '@/lib/zugang/tor';
 import { NextResponse } from 'next/server';
@@ -28,6 +29,7 @@ export async function GET(req: Request) {
 /** Ein Ritual für einen Tag an/aus — ohne die anderen Tage zu berühren. */
 export async function PUT(req: Request) {
   if (!personStreng(req)) return ohnePerson();
+  const bau = bauPruefen(req); if (bau) return bau;
   let body: { date?: string; id?: string; an?: boolean };
   try { body = await jsonBegrenzt(req, JSON_GROSS); } catch (e) { return jsonZuGross(e) ?? NextResponse.json({ ok: false, error: 'Kein gültiges JSON.' }, { status: 400 }); }
   const id = (body.id ?? '').trim();

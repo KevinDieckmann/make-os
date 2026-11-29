@@ -54,6 +54,7 @@ import type { AgentRef, FadenKurz, Nachricht } from '@/lib/agenten/typen';
 import { ZOE_FRAGEN_EREIGNIS, CRM_BEZUG_LABEL, crmBezugAus, type CrmBezug } from '@/lib/zoe/crm-bezug';
 import { ZoeKugel, type ZoeZustand } from './kugel';
 import { MakiFigur } from './maki/MakiFigur';
+import { MakiFreigaben } from '../privat/MakiFreigaben';
 import { zustandAus } from './maki/figur';
 import { assistentName, istMaki, MAKI_GRUSS, MAKI_VORSCHLAEGE } from '@/lib/make-one/assistent';
 import { KUGEL } from '@/lib/make-one/design';
@@ -183,6 +184,7 @@ export function ZoePanel() {
   const [entsteht, setEntsteht] = useState<Entstehend>(ENTSTEHEND_LEER);
   // Wie viel vorbereitet ist und auf die Person wartet (kommt aus jeder Antwort).
   const [stapelOffen, setStapelOffen] = useState(0);
+  const [freigabenOffen, setFreigabenOffen] = useState(false);
   // „ZOE fragen“ aus der Markttraktion (28.09., C7): Art + Kennung geht mit jeder Nachricht mit, bis man ihn löst. Seit 10.10. kommt der Bezug
   // auch von der Seite selbst (offener Kontakt, Firma, Deal, Angebot, Mandat — `seitenBezug`); ✕ löst ihn bis zum nächsten Seitenwechsel.
   const [bezugGewaehlt, setBezugGewaehlt] = useState<CrmBezug | null>(null);
@@ -661,7 +663,14 @@ export function ZoePanel() {
           {!istMaki() && <Link href="/zoe" title="Zum Hirn — der ganze Empfang" className="zoe-hirn-link" style={chip(J)}>
             ◎ Hirn
           </Link>}
-          {stapelOffen > 0 && (
+          {/* 29.11. (Go-live privat): in der privaten App gibt es `/os/stapel` nicht — der Chip klappt Makis Vorschläge hier im Fenster auf. */}
+          {stapelOffen > 0 && istMaki() && (
+            <button type="button" onClick={() => setFreigabenOffen(v => !v)} aria-expanded={freigabenOffen} title={`${stapelOffen} vorbereitet — wartet auf deine Freigabe`}
+              style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', display: 'inline-flex' }}>
+              <Chip farbe={LEUCHT.achtung}>✋ {stapelOffen}</Chip>
+            </button>
+          )}
+          {stapelOffen > 0 && !istMaki() && (
             <Link href="/os/stapel" title={`${stapelOffen} vorbereitet — wartet auf deine Freigabe`} style={{ textDecoration: 'none', display: 'inline-flex' }}>
               <Chip farbe={LEUCHT.achtung}>✋ {stapelOffen}</Chip>
             </Link>
@@ -691,6 +700,12 @@ export function ZoePanel() {
           <span style={{ color: PF, fontWeight: 700 }}>Bezug</span>
           <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{CRM_BEZUG_LABEL[bezug.art]}{bezug.id ? ` · ${bezug.id}` : ''}</span>
           <button onClick={bezugLoesen} title="Bezug lösen" aria-label="Bezug lösen" style={{ background: 'transparent', border: 0, color: C.inkLeise, cursor: 'pointer', fontSize: 13 }}>✕</button>
+        </div>
+      )}
+
+      {istMaki() && freigabenOffen && stapelOffen > 0 && (
+        <div style={{ padding: '8px 14px', maxHeight: '45%', overflowY: 'auto' }}>
+          <MakiFreigaben onGeaendert={stapelZaehlen} />
         </div>
       )}
 

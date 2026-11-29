@@ -6,6 +6,7 @@
 // Massenänderungen (Import, Regel rückwirkend, Fixkosten je Empfänger)
 // laufen über /api/haushalt/aktion — mit Vorschau.
 
+import { bauPruefen } from '@/lib/bau/pruefen';
 import { jsonBegrenzt, jsonZuGross, JSON_GROSS } from '@/lib/zugang/json-grenze';
 import { NextResponse } from 'next/server';
 import { jsonAntwort, unveraendert, etagAus } from '@/lib/http/json-antwort';
@@ -21,6 +22,8 @@ import { altsystemFuer } from '@/lib/finanzen/haushalt/altsystem';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
+/** Höchstens so viele Einzeländerungen je Aufruf — darüber 413 (nie gekürzt). */
+const OPS_MAX = 200;
 const TEILE = ['buchungen', 'schulden', 'belege', 'plan', 'konten', 'kategorien', 'regeln'] as const;
 
 export async function GET(req: Request) {
@@ -51,12 +54,15 @@ export async function GET(req: Request) {
 export async function PATCH(req: Request) {
   const z = await haushaltVon(req);
   if (!z) return NextResponse.json(KEIN_ZUGANG, { status: 403 });
+  const bau = bauPruefen(req); if (bau) return bau;
   let b: { teil?: unknown; ops?: unknown };
   try { b = await jsonBegrenzt(req, JSON_GROSS); } catch (e) { return jsonZuGross(e) ?? NextResponse.json({ ok: false, fehler: 'Kein gültiges JSON.' }, { status: 400 }); }
   const teil = TEILE.find(t => t === b.teil);
   if (!teil) return NextResponse.json({ ok: false, fehler: 'Unbekannter Teil.' }, { status: 400 });
   if (!Array.isArray(b.ops) || !b.ops.length) return NextResponse.json({ ok: false, fehler: 'Keine Änderungen.' }, { status: 400 });
-  const ops = (b.ops as Op[]).slice(0, 200).filter(o => o && (o.op === 'upsert' || o.op === 'delete'));
+  // Nie still kürzen (29.11., Go-live privat): mehr als OPS_MAX Schritte → 413 mit Text, nichts gespeichert.
+  if (b.ops.length > OPS_MAX) return NextResponse.json({ ok: false, fehler: `Zu viele Änderungen auf einmal (höchstens ${OPS_MAX}). Nichts gespeichert.` }, { status: 413 });
+  const ops = (b.ops as Op[]).filter(o => o && (o.op === 'upsert' || o.op === 'delete'));
   // Wer anlegt, steht dabei — nicht, was der Browser behauptet.
   if (teil === 'buchungen') for (const o of ops) if (o.op === 'upsert' && o.eintrag && !o.eintrag.id) o.eintrag.erfasst_von = z.person;
   let e: Awaited<ReturnType<typeof patchen>>;

@@ -15,6 +15,9 @@ export const LAEUFE_NUR_BUSINESS: readonly string[] = [
   // Takt-Jobs der Route (Namen nur hier)
   'crm-signale', 'gmail', 'postfach', 'whatsapp', 'kampagnen-motor', 'brevo', 'social', 'inbox-vorschlaege', 'prozesse', 'website-eingaenge',
   'business-tagesstand', 'kalender-google',
+  // Schritte des Morgenlaufs (app/api/tagesstart, 29.11. Go-live privat) — Angebote, Mahnungen, Rechnungen, Mandate-Laufzeit bleiben (Selbstständigkeit)
+  'produkte-papierkorb', 'produkte-fortschritt', 'event-nachfassen', 'fulfillment', 'crm-papierkorb', 'gesellschaften', 'head-recht',
+  'kapazitaet-aufraeumen', 'wochenplan-festhalten',
 ];
 /** … und die nur ins Private gehören. */
 export const LAEUFE_NUR_PRIVAT: readonly string[] = ['gesundheit', 'whoop', 'schlaf', 'kalender-icloud-person'];

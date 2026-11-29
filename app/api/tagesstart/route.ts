@@ -26,6 +26,7 @@ import { tagePlus } from '@/lib/zeit';
 import { ablaufNachziehen } from '@/lib/crm/angebot-server';
 import { imHaushaltOderSystemlauf, haushaltDesInhabers, inhaberSpeicher } from '@/lib/zugang/haushalt-inhaber';
 import { tagesstartLaeuft } from '@/lib/zoe/takt';
+import { laufInArt } from '@/lib/instanz/laeufe';
 import { aufgabenSerienNachziehen, papierkorbAufraeumen } from '@/lib/aufgaben/serie-server';
 import { produktePapierkorbAufraeumen, crmPapierkorbAufraeumen } from '@/lib/crm/produkte-server';
 
@@ -128,7 +129,7 @@ export async function POST(req: Request) {
   }
 
   // 0d) Produkte-Papierkorb (04.10.): älter als 30 Tage und ohne Verweise → endgültig; mit Verweisen bleibt es im Papierkorb.
-  try {
+  if (laufInArt('produkte-papierkorb')) try { // 29.11.: nur voll/business (lib/instanz/laeufe.ts)
     if (!(await imHaushaltOderSystemlauf(req))) schritte.push({ name: 'Produkte-Papierkorb', ok: false, info: 'nur im Haushalt des Inhabers' });
     else {
       const p = await produktePapierkorbAufraeumen();
@@ -140,7 +141,7 @@ export async function POST(req: Request) {
 
   // 0d2) Produkte · Leistungstreppe (10.10.): je aktivem Mandat alle zwei Wochen ein Vorschlag „Fortschritts-Report“ und einmal je erreichter
   //      Stufe „nächste Stufe anbieten“ — nur in den Freigabe-Stapel + Glocke, idempotent über die Marken im Bestand; verschickt wird nichts.
-  try {
+  if (laufInArt('produkte-fortschritt')) try { // 29.11.: nur voll/business (lib/instanz/laeufe.ts)
     if (!(await imHaushaltOderSystemlauf(req))) schritte.push({ name: 'Produkte: Fortschritt', ok: false, info: 'nur im Haushalt des Inhabers' });
     else {
       const { treppeMorgenlauf } = await import('@/lib/crm/treppe-server');
@@ -154,7 +155,7 @@ export async function POST(req: Request) {
 
   // 0d2b) Event-Nachfassen (24.10., Paket Ü 2): der Kern ist abgeleitet (Glocke „n Danke-Mails bereit“) — nur im Schatten eines überführten Prozesses meldet der
   //       Morgenlauf dem Vergleich, was die Glocke heute für die Events von gestern zeigt. Schreibt sonst nichts, wirft nie.
-  try {
+  if (laufInArt('event-nachfassen')) try { // 29.11.: nur voll/business (lib/instanz/laeufe.ts)
     if (await imHaushaltOderSystemlauf(req)) {
       const { nachfassLageMorgenlauf } = await import('@/lib/crm/nachfassen-server');
       const n = await nachfassLageMorgenlauf(today);
@@ -166,7 +167,7 @@ export async function POST(req: Request) {
 
   // 0d3) Fulfillment (10.10., FULFILLMENT_KONZEPT.md): Onboarding-Vorschläge, Nachsorge, Puls, Art.-14-Uhr — nur Vorschläge in den Stapel
   //      (+ Glocke), idempotent über Marken; verschickt, eingeladen oder gestartet wird nichts (lib/fulfillment/morgenlauf.ts → die drei Pakete).
-  try {
+  if (laufInArt('fulfillment')) try { // 29.11.: nur voll/business (lib/instanz/laeufe.ts)
     const h = (await imHaushaltOderSystemlauf(req)) ? await haushaltDesInhabers() : null;
     if (!h) schritte.push({ name: 'Fulfillment', ok: false, info: 'nur im Haushalt des Inhabers' });
     else {
@@ -181,7 +182,7 @@ export async function POST(req: Request) {
   // 0d4) Website-Eingänge (02.11., Prüfung A „Eingänge und Datenbasis“): was von der Website kam und nicht ankam — offene Eingangszeilen (Unterlage,
   //      Newsletter), Check-Leads ohne CRM, Bestellungen ohne Vorbereitung, Newsletter-Bestätigungen — noch einmal (idempotent), dazu die Glocke
   //      „Terminanfrage verfallen, ohne Reaktion“. Bleibt etwas offen: EINE neutrale Glocke an die Marketing-Verantwortliche.
-  try {
+  if (laufInArt('website-eingaenge')) try { // 29.11.: nur voll/business (lib/instanz/laeufe.ts)
     if (!(await imHaushaltOderSystemlauf(req))) schritte.push({ name: 'Website-Eingänge', ok: false, info: 'nur im Haushalt des Inhabers' });
     else {
       const { websiteEingaengeNachholen } = await import('@/lib/oeffentlich/eingang-server');
@@ -195,7 +196,7 @@ export async function POST(req: Request) {
 
   // 0e) CRM-Papierkorb der übrigen Listen (04.10., lib/crm/ablage.ts): Firmen, Mandate, Events, Segmente, Beiträge, Ausgaben,
   //     Kampagnen — älter als 30 Tage und ohne Verweise → endgültig; Events mit Kalender-Termin/Übergaben nur von Hand.
-  try {
+  if (laufInArt('crm-papierkorb')) try { // 29.11.: nur voll/business (lib/instanz/laeufe.ts)
     if (!(await imHaushaltOderSystemlauf(req))) schritte.push({ name: 'CRM-Papierkorb', ok: false, info: 'nur im Haushalt des Inhabers' });
     else {
       const p = await crmPapierkorbAufraeumen();
@@ -206,7 +207,7 @@ export async function POST(req: Request) {
   }
 
   // 0f) Gesellschaften-Papierkorb (04.10., Register): Einträge älter als 30 Tage → endgültig; eine Gesellschaft nur ohne Verweise.
-  try {
+  if (laufInArt('gesellschaften')) try { // 29.11.: nur voll/business (lib/instanz/laeufe.ts)
     const h = (await imHaushaltOderSystemlauf(req)) ? await haushaltDesInhabers() : null;
     if (!h) schritte.push({ name: 'Gesellschaften-Papierkorb', ok: false, info: 'nur im Haushalt des Inhabers' });
     else {
@@ -229,7 +230,7 @@ export async function POST(req: Request) {
 
   // 0f1) Head of Recht (10.10., lib/recht): einmal je ISO-Woche der Recht-Check (Fristen 4 Wochen, Pflichten-Ampel, was fehlt, Datenschutz-Zähler —
   //      ohne Modell) mit Vorschlägen in den Stapel, und je Gesellschaft mit fälliger Runde die Vorbereitung der Risikorunde — idempotent, nur Vorschläge.
-  try {
+  if (laufInArt('head-recht')) try { // 29.11.: nur voll/business (lib/instanz/laeufe.ts)
     const h = (await imHaushaltOderSystemlauf(req)) ? await haushaltDesInhabers() : null;
     if (!h) schritte.push({ name: 'Head of Recht', ok: false, info: 'nur im Haushalt des Inhabers' });
     else {
@@ -291,7 +292,7 @@ export async function POST(req: Request) {
 
   // 0g) Kapazität deaktivierter Team-Personen (DSGVO-Nachtrag 04.10.): 30 Tage nach dem Deaktivieren Grundwert, Urlaub/Blöcke,
   //     Zuweisungen und Einwilligung löschen (idempotent, Protokoll „System“); alte Einträge ohne Zeitpunkt bekommen „jetzt“.
-  try {
+  if (laufInArt('kapazitaet-aufraeumen')) try { // 29.11.: nur voll/business (lib/instanz/laeufe.ts)
     const h = (await imHaushaltOderSystemlauf(req)) ? await haushaltDesInhabers() : null;
     if (!h) schritte.push({ name: 'Kapazität deaktivierter Personen', ok: false, info: 'nur im Haushalt des Inhabers' });
     else {
@@ -309,7 +310,7 @@ export async function POST(req: Request) {
 
   // 0h) Wochenplan festhalten (Kevin 05.10.): montags bzw. beim ersten Lauf der Woche den Plan je Person ablegen — Grundlage der
   //     echten Plan-Treue „geplant vs. Ist“ (lib/kapazitaet/plan.ts). Idempotent; Wochen älter als 24 Monate fallen weg.
-  try {
+  if (laufInArt('wochenplan-festhalten')) try { // 29.11.: nur voll/business (lib/instanz/laeufe.ts)
     const h = (await imHaushaltOderSystemlauf(req)) ? await haushaltDesInhabers() : null;
     if (!h) schritte.push({ name: 'Wochenplan festhalten', ok: false, info: 'nur im Haushalt des Inhabers' });
     else {
@@ -407,7 +408,7 @@ export async function POST(req: Request) {
   }
 
   // 2b) Prozesse „nach dem Morgen-Loop“ (21.10., C1, N11): hier endet der Morgen (der Tageslauf oben) — einer je Prozess und Tag (Schlüssel mit dem Tag).
-  try {
+  if (laufInArt('prozesse')) try { // 29.11.: nur voll/business (lib/instanz/laeufe.ts)
     const n = await (await import('@/lib/prozesse/lauf-server')).prozesseNachLoop('morgen', { person });
     if (n) schritte.push({ name: 'Prozesse nach dem Morgen-Loop', ok: true, info: `${n} gestartet` });
   } catch {

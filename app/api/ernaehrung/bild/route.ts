@@ -5,6 +5,7 @@
 
 import { jsonBegrenzt, jsonZuGross } from '@/lib/zugang/json-grenze';
 import { NextResponse } from 'next/server';
+import { bauPruefen } from '@/lib/bau/pruefen';
 import { loadJson, updateJson } from '@/lib/store/local-db';
 import { imHaushaltDesInhabers } from '@/lib/zugang/haushalt-inhaber';
 import { privatAusgeblendetFuer } from '@/lib/zugang/konto-sicht-server';
@@ -36,6 +37,7 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   const z = await zugang(req);
   if (!z) return NextResponse.json(KEIN, { status: 403 });
+  const bau = bauPruefen(req); if (bau) return bau;
   if (zuGross(req, 3_500_000)) return ZU_GROSS(3_500_000);
   let b: { id?: string; daten?: string };
   try { b = await jsonBegrenzt(req, 3_500_000); } catch (e) { return jsonZuGross(e) ?? NextResponse.json({ ok: false, error: 'Kein gültiges JSON.' }, { status: 400 }); }
@@ -53,6 +55,7 @@ export async function POST(req: Request) {
 export async function DELETE(req: Request) {
   const z = await zugang(req);
   if (!z) return NextResponse.json(KEIN, { status: 403 });
+  const bau = bauPruefen(req); if (bau) return bau;
   let b: { id?: string };
   try { b = await jsonBegrenzt(req, 3_500_000); } catch (e) { return jsonZuGross(e) ?? NextResponse.json({ ok: false, error: 'Kein gültiges JSON.' }, { status: 400 }); }
   const id = String(b.id ?? '').slice(0, 40);

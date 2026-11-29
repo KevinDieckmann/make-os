@@ -342,8 +342,10 @@ async function einkaufSetzen(input: Record<string, unknown>, _o: string, person?
   const roh = Array.isArray(input.posten) ? input.posten : [input.posten];
   const posten = roh.map(x => String(x ?? '').trim()).filter(Boolean).slice(0, 20);
   if (!posten.length) return fehlschlag('eingabe', 'Fehlgeschlagen: keine Posten genannt.');
-  const { sauberDatei, wendeAn, postenParsen, postenAus, aufDerListe } = await import('@/lib/ernaehrung/modell');
+  const { sauberDatei, wendeAn, postenParsen, postenAus, aufDerListe, grenzFehler } = await import('@/lib/ernaehrung/modell');
   const gesetzt: string[] = [], schonDa: string[] = [];
+  // Nie still kürzen/verwerfen (29.11.): Liste voll oder Posten zu lang → nichts gespeichert, Fehlschlag mit Satz.
+  let grenze: string | null = null;
   await updateJson('ernaehrung', cur => {
     const f = sauberDatei(cur as Parameters<typeof sauberDatei>[0]);
     const ops: EinkaufOp[] = [];
@@ -353,8 +355,12 @@ async function einkaufSetzen(input: Record<string, unknown>, _o: string, person?
       ops.push({ liste: 'einkauf', op: 'upsert', eintrag: { ...postenAus(text, f.lebensmittel, { menge, quelle: 'zoe' }) } });
       gesetzt.push(menge ? `${menge} ${text}` : text);
     }
-    return ops.length ? wendeAn(f, ops, person).datei : f;
+    if (!ops.length) return f;
+    const r = wendeAn(f, ops, person);
+    grenze = grenzFehler(r.abgelehnt);
+    return grenze ? f : r.datei;
   });
+  if (grenze) return fehlschlag('eingabe', `Fehlgeschlagen: ${grenze}`);
   return `${gesetzt.length ? `Auf der Einkaufsliste: ${gesetzt.join(', ')}.` : ''}${schonDa.length ? ` Stand schon drauf: ${schonDa.join(', ')}.` : ''}`.trim() || 'Nichts zu tun.';
 }
 

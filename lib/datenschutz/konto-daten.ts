@@ -378,9 +378,18 @@ export async function kontoExport(speicher: string, jetzt = new Date()): Promise
     if (szRoh) { const sz = await import('@/lib/finanzen/sparziele'); const v = sz.sparzieleVonPerson(sz.sparzieleSaeubern(szRoh), speicher); if (v.length) merke(`sparziele--${k.haushalt}`, v); }
     // Chat zu zweit (28.11.): eigene Nachrichten.
     { const cs = await import('@/lib/familie/chat-server'); const eigene = await cs.chatVonPerson(k.haushalt, speicher).catch(() => []); if (eigene.length) merke(cs.chatKopfName(k.haushalt), eigene); }
+    // Familie & Partnerschaft (29.11., Go-live privat): eigene Einträge, eigenes Profil, eigene Reflexionen, eigene Träume/Ziele, eigene
+    // Stress-Checks (lib/familie/ohne-person.ts `familieVonPerson`) — nie fremde Einträge.
+    const famRoh = await loadJson<import('@/lib/familie/typen').Familie>(familieName(k.haushalt)).catch(() => null);
+    if (famRoh) merke(familieName(k.haushalt), (await import('@/lib/familie/ohne-person')).familieVonPerson(famRoh, speicher));
     const kapa = await loadJson<Obj>(`kapazitaet--${k.haushalt}`).catch(() => null);
     const kid = `${KONTO_PRAEFIX}${speicher}`;
     if (kapa && JSON.stringify(kapa).includes(`"${kid}"`)) eintraege[`kapazitaet--${k.haushalt}`] = [{ hinweis: 'Ihre Kapazitätswerte stehen vollständig in der Kapazitäts-Auskunft (Planung › Kapazität).', person: kid }];
+  }
+  // Ernährung (29.11., Go-live privat): das eigene Konto-Profil (Art.-9-nah) aus dem Haushalts-Bestand `ernaehrung` — Gäste-Profile nie.
+  {
+    const er = await loadJson<import('@/lib/ernaehrung/modell').ErnaehrungFile>('ernaehrung').catch(() => null);
+    if (er && Array.isArray(er.profile)) merke('ernaehrung', (await import('@/lib/ernaehrung/modell')).ernaehrungVonPerson(er, speicher));
   }
   const protokolle: Record<string, unknown[]> = {};
   const anm = await loadJson<Obj>('anmeldungen');
@@ -588,6 +597,20 @@ export async function kontoLoeschen(speicher: string, opt: { grabstein?: boolean
   });
   if (weg.length || beteiligt.length) await protokolliere('tasks', [...weg.map(id => ({ op: 'geloescht' as const, id })), ...beteiligt.map(id => ({ op: 'geaendert' as const, id, felder: ['beteiligte'] }))], { art: 'system' });
   return weg.length + beteiligt.length; });
+  // Ernährung (29.11., Go-live privat): nur das eigene Konto-Profil fällt weg (Bedarf, Unverträgliches, Ziel — Art.-9-nah); Einkauf, Plan,
+  // Gerichte und Gäste-Profile bleiben als gemeinsames Leben des Haushalts (lib/ernaehrung/modell.ts `ernaehrungOhnePerson`).
+  await nurWenn('ernaehrung', async () => {
+    const { ernaehrungOhnePerson } = await import('@/lib/ernaehrung/modell');
+    let n = 0;
+    await updateJson<Obj>('ernaehrung', cur => {
+      if (!cur || !Array.isArray(cur.profile)) return cur as unknown as Obj;
+      const r = ernaehrungOhnePerson(cur as unknown as { profile: import('@/lib/ernaehrung/modell').Profil[] }, speicher);
+      n = r.anzahl;
+      return n ? ({ ...cur, profile: r.datei.profile } as Obj) : cur;
+    });
+    if (n) await protokolliere('ernaehrung', [{ liste: 'profile', op: 'geloescht', id: 'person' }], { art: 'system' });
+    return n;
+  });
   if (konto.haushalt) {
     const team = teamSpeicherName(konto.haushalt);
     await nurWenn(team, async () => { let n = 0; await updateJson<Obj>(team, cur => { const l = liste(cur, 'team'); const r = l.filter(e => (e as Obj).id !== `${KONTO_PRAEFIX}${speicher}`); n = l.length - r.length; return n ? { ...(cur ?? {}), team: r } : (cur as Obj); }); return n; });
