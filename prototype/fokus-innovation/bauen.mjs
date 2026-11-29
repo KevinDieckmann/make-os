@@ -207,6 +207,21 @@ export function seitenBauen(q = quellen()) {
   const FAM = F.familie;
   const markeVon = (k) => FAM.marken.find((m) => m.bereich === k) ?? null;
   const markenBasis = (m) => m.url.replace(/\/$/, '');
+  /**
+   * Ziel „Marke + Pfad + Anker“ (Auftrag V, 29.11.): `marke:<kennung>[/pfad/][#anker]`, zum Beispiel `marke:studios#reels` oder
+   * `marke:revenue/vertrieb-auf-zeit/#tagesworkshop`. Die Adresse der Marke steht nur in fokus.json › familie.marken; ohne Pfad gilt die Startseite
+   * der Marke. Gibt null zurück, wenn der Wert kein Marken-Ziel ist oder die Marke fehlt. Dieselbe Auflösung nutzen das Haus (haus/ziele.json),
+   * Menü, Fuß und alle Texte; die lokale Vorschau biegt die Adressen in js/seite.js auf die lokalen Ports um (Pfad und Anker bleiben).
+   */
+  const markeZiel = (wert) => {
+    const m = /^marke:([a-z]+)(\/[^#]*)?(#[a-z0-9-]+)?$/.exec(String(wert));
+    const mk = m ? FAM.marken.find((x) => x.id === m[1]) : null;
+    return mk ? `${markenBasis(mk)}${m[2] ?? '/'}${m[3] ?? ''}` : null;
+  };
+  /** Adresse eines Ziels aus den Daten: Marken-Ziel aufgelöst, sonst unverändert (Pfad der Website). */
+  const zielAdresse = (z) => markeZiel(z) ?? z;
+  /** Beschriftung eines Verweises auf eine Marke: „Bei MAKE Studios ansehen“; für Seiten dieser Website „Mehr dazu“. */
+  const ansehenText = (href) => { const m = FAM.marken.find((x) => String(href).startsWith(markenBasis(x))); return m ? `Bei ${m.name} ansehen` : 'Mehr dazu'; };
   const markenLink = (m, text = `Zu ${m.name}`, klasse = 'knopf') => `<a class="${klasse} zur-marke" href="${e(m.url)}">${klasse === 'knopf' ? e(text) : `<span>${e(text)}</span>`} ${PFEIL}</a>`;
   /** Karte einer Marke: Zeichen und Farbe der Marke, ein eigener Anriss, ihre Themen, der Link zur Marke und (auf der Startseite) zum Preisblatt. */
   const markenKarte = (m, { stufe = 'h3', id = '', preise = true, ort = 'karte' } = {}) => `<article class="marke-karte m-${m.id} erscheint"${id ? ` id="${id}"` : ''}><header class="marke-kopf">${markenZeichen(m.id, `${m.id}-${ort}`)}<p class="marke-name">${e(m.name)}</p><p class="etikett">${e(m.thema)}</p></header><${stufe} class="marke-paar">${e(F.bereiche[m.bereich].paar)}</${stufe}><p class="marke-anriss">${t(m.anriss)}</p><ul class="marke-themen" aria-label="Themen von ${e(m.name)}">${m.themen.map((x) => `<li>${e(x)}</li>`).join('')}</ul><div class="knoepfe">${markenLink(m, m.link_text ?? `Zu ${m.name}`)}${preise ? `<a class="textlink" href="/${m.bereich}/"><span>${e(m.preise_link)}</span> ${PFEIL}</a>` : ''}</div></article>`;
@@ -247,7 +262,17 @@ export function seitenBauen(q = quellen()) {
   const rang = (b, id) => { const i = (REIHENFOLGE[b] ?? []).indexOf(id); return i < 0 ? 99 : i; };
   const produkteIn = (b) => (startBereiche[b] ?? []).map(angebot).filter(Boolean).sort((x, y) => rang(b, x.id) - rang(b, y.id));
   /** Adresse eines Angebots. Angebote ohne eigene Seite (18.11.: Scoping-Workshop, Abendpartner) tragen `anker`: den Abschnitt, in dem sie stehen. */
-  const produktPfad = (a) => a.anker ?? `/${a.bereich.toLowerCase()}/${a.id}/`;
+  const ABGESCHALTET = new Set((F.abgeschaltet?.seiten ?? []).map((p) => `${p.replace(/^\//, '')}index.html`));
+  /** Ziel eines Angebots aus fokus.json › verweise: Stufe 0 = der passende Abschnitt der Marke, Stufe 1 = Paketseite bzw. Angebotsabschnitt (nur, wo der Text von Preisen oder Paketen spricht). */
+  const verweisZiel = (a, stufe) => { const z = F.verweise?.angebote?.[a.id]?.[stufe]; if (!z) return null; const adresse = markeZiel(z); if (!adresse) throw new Error(`fokus.json › verweise › ${a.id}: „${z}“ ist kein Marken-Ziel`); return adresse; };
+  const produktPfad = (a) => {
+    const pfad = a.anker ?? verweisZiel(a, 0) ?? `/${a.bereich.toLowerCase()}/${a.id}/`;
+    if (ABGESCHALTET.has(`${pfad.replace(/^\//, '')}index.html`)) throw new Error(`Angebot ${a.id}: Seite ${pfad} ist abgeschaltet, in fokus.json › verweise ein Ziel eintragen`);
+    return pfad;
+  };
+  const paketPfad = (a) => verweisZiel(a, 1) ?? produktPfad(a);
+  /** Beschriftung der Karte auf der Preisseite: führt sie zu einer Marke, sagt der Text, wohin (fokus.json › verweise › paket_text). */
+  const paketText = (a) => { const m = FAM.marken.find((x) => paketPfad(a).startsWith(markenBasis(x))); return (m && F.verweise?.paket_text?.[m.id]) || 'Mehr erfahren'; };
   const faqVon = (ids) => ids.map((id) => inhalt.faq.find((f) => f.id === id)).filter(Boolean);
   /** Gemeinsame Antworten auf den Bereich zuschneiden (Rabatt, Kündigung). */
   /** Fragen einer Bereichsseite (fokus.json › fragen_bereiche): die Fragen der Zielgruppe zuerst, dann die gewählten gemeinsamen Fragen. */
@@ -423,7 +448,7 @@ export function seitenBauen(q = quellen()) {
   // (ohne Preis — Kevin 29.10.: kein Preis im Menü). Der Punkt selbst führt auf die Preisseite, die alle Leistungen zeigt.
   const bausteineVon = (b) => (BS_LISTE.some((x) => x.bereich === b) ? `/bausteine/#bausteine-${b}` : null);
   /** Linkziel aus fokus.json › kurz: ein Pfad der Website oder angebot:<kennung> (Seite des Angebots). */
-  const kurzZiel = (z) => (z.startsWith('angebot:') ? produktPfad(angebot(z.slice(8))) : z);
+  const kurzZiel = (z) => (z.startsWith('angebot:') ? produktPfad(angebot(z.slice(8))) : zielAdresse(z));
   /** Bereiche der Kurz-Startseite (Umbau 28.11.): drei Bereiche und die Community in dieser Reihenfolge, alles aus fokus.json › kurz › bereiche (Name, Nutzenzeile, Satz, Etage, Preise). Das Haus liefert nur die Etage, in die der Link führt. */
   const KURZ = { ...F.kurz };
   /** Adresse, die im Haus in den Raum einer Etage führt (Schalter `?etage=`, siehe LIESMICH). */
@@ -431,9 +456,9 @@ export function seitenBauen(q = quellen()) {
   // Menü (Konzept 18.11.): Leistungen · Über uns · Community · Kostenloser Check · Kontakt · Erstgespräch buchen. Alles Weitere steht im Fuß.
   const NEWSLETTER_ZIEL = '/?fahrt=1#newsletter';
   /** Die drei Themen von MAKE Studios (fokus.json › bereiche › sichtbarkeit › themen) als kleine Links unter dem Bereich im Menü. */
-  const studiosThemen = (klasse) => `<span class="${klasse}">${B.sichtbarkeit.themen.map((th) => `<a href="/sichtbarkeit/#${th.id}">${e(th.name)}</a>`).join('')}</span>`;
+  const studiosThemen = (klasse) => `<span class="${klasse}">${B.sichtbarkeit.themen.map((th) => `<a href="${e(zielAdresse(th.ziel))}">${e(th.name)}</a>`).join('')}</span>`;
   const NAV = [
-    { key: 'leistungen', name: 'Leistungen', href: '/preise/', gruppe: [...BEREICHE, 'leistungen', 'preise'], leistungen: true },
+    { key: 'leistungen', name: 'Leistungen', href: '/#bereiche', gruppe: [...BEREICHE, 'leistungen', 'preise'], leistungen: true },
     { key: 'ueber-uns', name: 'Über uns', href: '/ueber-uns/' },
     { key: 'community', name: 'Community', href: '/events/', gruppe: ['events'], unter: [['/events/', 'Fokus Abend'], [NEWSLETTER_ZIEL, 'Newsletter']] },
     { key: 'kostenlos', name: 'Kostenloser Check', href: '/kostenlos/#checks' },
@@ -454,7 +479,7 @@ export function seitenBauen(q = quellen()) {
 <a class="kopf-kontakt" href="/kontakt/"${aktiv === 'kontakt' ? ' aria-current="page"' : ''}>Kontakt</a>
 <a class="knopf klein cta kopf-check" href="${erstLink()}">${e(F.erstgespraech.name)}</a>
 <details class="menue"><summary><span class="striche" aria-hidden="true"></span>Menü</summary><nav class="menue-blatt" aria-label="Menü">
-<p class="menue-gruppe">Leistungen</p>${KURZ.bereiche.filter((x) => !x.nur_kurz).map((x) => `<a href="${kurzZiel(x.ziel)}">${e(x.menue)}</a>${x.raum === 'studios' ? B.sichtbarkeit.themen.map((th) => `<a class="menue-unter" href="/sichtbarkeit/#${th.id}">${e(th.name)}</a>`).join('') : ''}${x.raum === 'innovation' ? '<a class="menue-unter" href="/innovation/ki-agenten/">KI-Agenten</a>' : ''}`).join('')}<a href="/?fahrt=1#top">${e(KURZ.paket_selbst.menue)}</a>
+<p class="menue-gruppe">Leistungen</p>${KURZ.bereiche.filter((x) => !x.nur_kurz).map((x) => `<a href="${kurzZiel(x.ziel)}">${e(x.menue)}</a>${x.raum === 'studios' ? B.sichtbarkeit.themen.map((th) => `<a class="menue-unter" href="${e(zielAdresse(th.ziel))}">${e(th.name)}</a>`).join('') : ''}${x.raum === 'innovation' ? '<a class="menue-unter" href="/innovation/ki-agenten/">KI-Agenten</a>' : ''}`).join('')}<a href="/?fahrt=1#top">${e(KURZ.paket_selbst.menue)}</a>
 <p class="menue-gruppe">Community</p><a href="/events/">Fokus Abend</a><a href="${NEWSLETTER_ZIEL}">Newsletter</a>
 <p class="menue-gruppe">MAKE Innovation</p><a href="/ueber-uns/">Über uns</a><a href="/kostenlos/#checks">Kostenloser Check</a><a href="/kontakt/">Kontakt</a>
 ${erstKnopf()}
@@ -469,7 +494,7 @@ ${erstKnopf()}
 <p><a ${anfrageAttr('kontakt', 'Anfrage')}>Nachricht schreiben</a><br><a href="mailto:${e(seite.kontakt.mail)}">${e(seite.kontakt.mail)}</a><br>${seite.kontakt.adresse.map(t).join('<br>')}</p><p class="fuss-familie">Auch von uns: ${FAM.marken.map((m) => `<a href="${e(m.url)}">${e(m.name)}</a>`).join(' · ')}</p></div>
 ${fussSpalte('Leistungen', [...KURZ.bereiche.map((x) => [kurzZiel(x.ziel), x.menue]), ['/innovation/ki-agenten/', 'KI-Agenten'], ['/preise/', 'Preise']])}
 ${fussSpalte('Wissen', [['/kostenlos/#ratgeber', 'Ratgeber'], ...(VL ? [['/kostenlos/#vorlagen', 'Vorlagen']] : []), ['/begriffe/', 'Begriffe'], ...(Z ? [['/kostenlos/zahlen/', 'Zahlen']] : [])])}
-${fussSpalte('Mehr', [...(BS_LISTE.length ? [['/bausteine/', 'Bausteine']] : []), ['/in-den-markt/', 'Innovation in den Markt bringen'], ['/ins-unternehmen/', 'Innovation ins Unternehmen bringen'], ['/fragen/', 'Häufige Fragen']])}
+${fussSpalte('Mehr', [...(BS_LISTE.length ? [['/bausteine/', 'Bausteine']] : []), ['/fragen/', 'Häufige Fragen']])}
 ${fussSpalte('Rechtliches', [['/impressum/', 'Impressum'], ['/datenschutz/', 'Datenschutz']])}
 </div>
 <div class="fuss-unten"><span>© 2026 ${e(anbieter.name)}${anbieter.name.startsWith(F.marke.name) ? '' : ` · ${e(F.marke.name)} ist eine Marke der ${e(anbieter.name)}`}</span><span>Keine Cookies, kein Tracking. Alle Preise netto zuzüglich Umsatzsteuer, für Unternehmen.</span></div>
@@ -478,7 +503,7 @@ ${fussSpalte('Rechtliches', [['/impressum/', 'Impressum'], ['/datenschutz/', 'Da
   // ── Suche: Adressen, Organisation und strukturierte Daten (schema.org, eine @graph je Seite) ──
   const SEO = F.seo;
   const BASIS = `https://${F.domain}`;
-  const absolut = (p) => `${BASIS}${p}`;
+  const absolut = (p) => (/^https?:\/\//.test(p) ? p : `${BASIS}${p}`);
   const ORG = `${BASIS}/#organisation`;
   const SITE = `${BASIS}/#website`;
   const personAnker = (p) => slug(p.name);
@@ -614,6 +639,8 @@ ${abKopf({ marke: P.marke, h2: P.h2, lead: P.text, id: 'pakete-titel' })}
   const HEUTE = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' }).format(new Date());
   /** Eine Seite anlegen. Titel und Beschreibung kommen aus fokus.json › seo.seiten[seo] (oder direkt, bei Ratgebern). */
   const neu = (pfad, s) => {
+    // Abgeschaltete Seiten (fokus.json › abgeschaltet): der Bau erzeugt sie nicht; Zustand für die nächste Seite zurücksetzen.
+    if (ABGESCHALTET.has(pfad)) { seitenFragen = []; seitenKrumen = null; return; }
     if (s.main?.includes(netto)) { const tt = s.main.split(netto); s = { ...s, main: tt[0] + netto + tt.slice(1).join('') }; } // der Hinweis „Alle Preise netto“ steht nur einmal je Seite (im Fuß steht er noch einmal kurz)
     const vorgabe = s.seo ? SEO.seiten[s.seo] : null;
     if (s.seo && !vorgabe) throw new Error(`seo.seiten.${s.seo} fehlt in fokus.json`);
@@ -738,7 +765,7 @@ ${abKopf({ marke: P.marke, h2: P.h2, lead: P.text, id: 'pakete-titel' })}
 </div>
 </div>
 <p class="satz-unter erscheint">Die Startwerte sind ein Beispiel. Deine eigenen Quoten kennst du nach einigen Wochen mit sauberen Zahlen im CRM. Diesen Takt bauen wir als Head of Sales auf Zeit mit dir auf.</p>
-<div class="knoepfe erscheint">${textlink('/vertrieb/head-of-sales/', 'Head of Sales auf Zeit')}${textlink('/wissen/vertrieb-aufbauen/', 'Ratgeber Vertrieb aufbauen')}</div>
+<div class="knoepfe erscheint">${textlink(produktPfad(angebot('head-of-sales')), 'Head of Sales auf Zeit bei MAKE Revenue')}${textlink('/wissen/vertrieb-aufbauen/', 'Ratgeber Vertrieb aufbauen')}</div>
 </div></section>`;
   };
   const itemListe = (name, eintraege) => ({ '@type': 'ItemList', name, numberOfItems: eintraege.length, itemListElement: eintraege.map(([url, n], i) => ({ '@type': 'ListItem', position: i + 1, url: absolut(url), name: n })) });
@@ -756,13 +783,13 @@ ${abKopf({ marke: P.marke, h2: P.h2, lead: P.text, id: 'pakete-titel' })}
       // Der Podcast steht nicht mehr auf der Website (28.11.). Verweist das Haus noch darauf, führt der Weg zum Kontakt, damit kein Link ins Leere geht.
       if (wert === 'anfrage:podcast') return { href: '/kontakt/' };
       if (wert.startsWith('angebot:')) { const a = angebot(wert.slice(8)); return a ? { href: produktPfad(a) } : null; }
-      if (wert.startsWith('marke:')) { const m = F.familie.marken.find((x) => x.id === wert.slice(6)); return m ? { href: m.url } : null; }
+      if (wert.startsWith('marke:')) { const href = markeZiel(wert); return href ? { href } : null; }
       return wert.startsWith('/') ? { href: wert } : null;
     };
     /** Satz und Stichpunkte einer Leistung im Haus: dieselben Quellen wie in den Listen der Website (Kurztext, Produktblatt, Angebot). */
     const hausSatz = (a) => klar(F.kurztexte[a.id] ?? produktBlatt(a)?.versprechen ?? a.fuer_wen ?? '');
     const hausPunkte = (a) => (a.enthalten ?? produktBlatt(a)?.immer ?? produktBlatt(a)?.bausteine?.map((x) => x.name) ?? []).map(klar);
-    const HAUS = hausBauen({ angebot, produktPfad, monatlich, kurzname: (id) => F.kurznamen[id], ziel: hausZiel, satz: hausSatz, punkte: hausPunkte, dateiDa: (pfad) => existsSync(join(ORDNER, pfad)), angebotAusgeblendet: (id) => (inhalt.angeboteAlle ?? []).find((a) => a.id === id && id !== 'fokus-innovation') });
+    const HAUS = hausBauen({ angebot, produktPfad, mehrText: ansehenText, monatlich, kurzname: (id) => F.kurznamen[id], ziel: hausZiel, satz: hausSatz, punkte: hausPunkte, dateiDa: (pfad) => existsSync(join(ORDNER, pfad)), angebotAusgeblendet: (id) => (inhalt.angeboteAlle ?? []).find((a) => a.id === id && id !== 'fokus-innovation') });
     seiten.haus = HAUS; BEGLEITER = HAUS.begleiter;
     /** Ein Bereich der Startseite (31.10.): links Name und Satz, rechts das Problem und „Womit anfangen“ — die Lagen des Wegweisers
      *  dieses Bereichs mit Einstieg und Preis. Ersetzt den eigenen Wegweiser-Abschnitt und die Angebots-Kurzliste (keine Dopplung). */
@@ -778,7 +805,7 @@ ${abKopf({ marke: P.marke, h2: P.h2, lead: P.text, id: 'pakete-titel' })}
     const wegZeile = (z) => {
       const a = z.angebot ? angebot(z.angebot) : null;
       const gruppe = z.gruppe ? produkteIn('sichtbarkeit').filter((x) => x.gruppe === z.gruppe) : null;
-      const [h, n, p, pa] = a ? [produktPfad(a), F.kurznamen[a.id] ?? a.name.replace(/ S, M, L$/, ''), preisKurz(a), a] : gruppe ? [z.ziel, z.name, preisKurz(gruppe[0]), gruppe[0]] : [z.ziel, z.name, z.preis, null];
+      const [h, n, p, pa] = a ? [produktPfad(a), F.kurznamen[a.id] ?? a.name.replace(/ S, M, L$/, ''), preisKurz(a), a] : gruppe ? [zielAdresse(z.ziel), z.name, preisKurz(gruppe[0]), gruppe[0]] : [zielAdresse(z.ziel), z.name, z.preis, null];
       return `<li><a href="${h}"><span class="wl-lage">${t(z.lage)}</span><span class="wl-ziel"><b>${e(n)}</b><span>${mkPreis(pa, p)}</span></span>${PFEIL}</a></li>`;
     };
     neu('index.html', {
@@ -1706,7 +1733,7 @@ ${schlussakt({ quelle: 'zahlen_ende' })}`,
     const einZeile = (z) => {
       const a = z.angebot ? angebot(z.angebot) : null;
       const gruppe = z.gruppe ? produkteIn('sichtbarkeit').filter((x) => x.gruppe === z.gruppe) : null;
-      const [h, n, p, pa] = a ? [produktPfad(a), F.kurznamen[a.id] ?? a.name.replace(/ S, M, L$/, ''), preisKurz(a), a] : gruppe ? [z.ziel, z.name, preisKurz(gruppe[0]), gruppe[0]] : [z.ziel, z.name, z.preis, null];
+      const [h, n, p, pa] = a ? [produktPfad(a), F.kurznamen[a.id] ?? a.name.replace(/ S, M, L$/, ''), preisKurz(a), a] : gruppe ? [zielAdresse(z.ziel), z.name, preisKurz(gruppe[0]), gruppe[0]] : [zielAdresse(z.ziel), z.name, z.preis, null];
       return `<li><a href="${h}"><span class="wl-lage">${t(z.lage)}</span><span class="wl-ziel"><b>${e(n)}</b><span>${mkPreis(pa, p)}</span></span>${PFEIL}</a></li>`;
     };
     const SEITEN = [
@@ -1814,7 +1841,7 @@ ${schlussakt({ quelle: `wissen_${a.id}_ende`, bereich: a.bereich })}`,
 <nav class="az" aria-label="Buchstaben">${gruppen.map((g) => `<a href="#b-${slug(g.g)}">${e(g.g)}</a>`).join('')}</nav></div>
 </div></section>
 <section class="abschnitt" aria-label="Begriffe"><div class="w"><div class="begriffe erscheint">
-${gruppen.map((g) => `<section class="begriff-gruppe" aria-labelledby="b-${slug(g.g)}"><h2 class="buchstabe" id="b-${slug(g.g)}">${e(g.g)}</h2><dl>${g.liste.map((x) => `<div id="${x.id}"><dt>${e(x.name)}</dt><dd><p>${t(x.text)}</p>${x.link ? textlink(x.link, 'Mehr dazu') : ''}</dd></div>`).join('')}</dl></section>`).join('\n')}
+${gruppen.map((g) => `<section class="begriff-gruppe" aria-labelledby="b-${slug(g.g)}"><h2 class="buchstabe" id="b-${slug(g.g)}">${e(g.g)}</h2><dl>${g.liste.map((x) => `<div id="${x.id}"><dt>${e(x.name)}</dt><dd><p>${t(x.text)}</p>${x.link ? textlink(zielAdresse(x.link), ansehenText(zielAdresse(x.link))) : ''}</dd></div>`).join('')}</dl></section>`).join('\n')}
 </div></div></section>
 ${schlussakt({ quelle: 'begriffe_ende' })}`,
     });
@@ -1863,7 +1890,7 @@ ${schlussakt({ quelle: 'fragen_ende' })}`,
     const karte = (a, k) => {
       const pb = produktBlatt(a);
       const pkt = (a.enthalten ?? pb?.immer ?? pb?.bausteine?.map((x) => x.name) ?? a.stufen?.map((x) => `${stufenName(a)} ${x.name} · ${stufenPreis(a, x)}`) ?? []).slice(0, 3);
-      return `<li class="preis-karte${EINSTIEG[k] === a.id ? ' einstieg' : ''}"><a href="${produktPfad(a)}">${EINSTIEG[k] === a.id ? '<span class="marke-einstieg">Guter Einstieg</span>' : ''}<h3>${e(F.titel_h1?.[a.id] ?? a.name)}${bald(a) ? ' <span class="marke-bald">Bald</span>' : ''}</h3><p class="karte-preis glanz">${mkPreis(a, preisKurz(a))}</p><p class="karte-zusatz">${e(bald(a) ? 'Festpreis mit klarem Umfang, vorab vereinbart' : [a.preis_zusatz, F.umfang[a.id]].filter(Boolean).join(' · '))}</p><p class="karte-satz">${t(F.kurztexte[a.id] ?? pb?.versprechen ?? a.fuer_wen ?? '')}</p>${pkt.length ? punkte(pkt) : ''}<span class="textlink"><span>Mehr erfahren</span> ${PFEIL}</span></a></li>`;
+      return `<li class="preis-karte${EINSTIEG[k] === a.id ? ' einstieg' : ''}"><a href="${paketPfad(a)}">${EINSTIEG[k] === a.id ? '<span class="marke-einstieg">Guter Einstieg</span>' : ''}<h3>${e(F.titel_h1?.[a.id] ?? a.name)}${bald(a) ? ' <span class="marke-bald">Bald</span>' : ''}</h3><p class="karte-preis glanz">${mkPreis(a, preisKurz(a))}</p><p class="karte-zusatz">${e(bald(a) ? 'Festpreis mit klarem Umfang, vorab vereinbart' : [a.preis_zusatz, F.umfang[a.id]].filter(Boolean).join(' · '))}</p><p class="karte-satz">${t(F.kurztexte[a.id] ?? pb?.versprechen ?? a.fuer_wen ?? '')}</p>${pkt.length ? punkte(pkt) : ''}<span class="textlink"><span>${e(paketText(a))}</span> ${PFEIL}</span></a></li>`;
     };
     const karten = (liste, k) => `<ul class="preis-karten erscheint">${liste.map((a) => karte(a, k)).join('')}</ul>`;
     // Reihenfolge der Preisseite (Kevin 31.10.: „Innovation muss immer im Fokus sein … gerade können wir am besten Sales verkaufen, danach
@@ -1880,7 +1907,7 @@ ${schlussakt({ quelle: 'fragen_ende' })}`,
       bildTitel: 'Alle Preise auf einen Blick. Fest und netto.',
       schema: [{ '@type': 'OfferCatalog', '@id': `${absolut('/preise/')}#katalog`, name: 'Preise von MAKE Innovation', numberOfItems: angeboteAlle.length, itemListElement: angeboteAlle.filter((a) => !bald(a)).flatMap((a) => [angebotDaten(a)].flat().map((o) => ({ ...o, itemOffered: { '@type': 'Service', name: a.name, url: absolut(produktPfad(a)) } }))) }],
       main: `<section class="held" aria-labelledby="held-titel"><div class="w held-raster">
-<div class="erscheint">${brotkrumen([[null, 'Preise']])}${vorzeile('Preise')}<h1 id="held-titel" class="glanz">${titel('Alle Preise.', 'Offen und netto.')}</h1><p class="lead">Jeder Preis gilt für den beschriebenen Umfang. Den genauen Festpreis bekommst du vor dem Start schriftlich, ohne Abrechnung nach Stunden. Die Details stehen auf der Seite des Angebots.</p>
+<div class="erscheint">${brotkrumen([[null, 'Preise']])}${vorzeile('Preise')}<h1 id="held-titel" class="glanz">${titel('Alle Preise.', 'Offen und netto.')}</h1><p class="lead">Jeder Preis gilt für den beschriebenen Umfang. Den genauen Festpreis bekommst du vor dem Start schriftlich, ohne Abrechnung nach Stunden. Pakete und Details der Angebote stehen bei MAKE Studios und MAKE Revenue, die von MAKE Innovation hier bei uns.</p>
 <p class="paket-hinweis erscheint">${t(KURZ.paket_selbst.text)} ${textlink('/?fahrt=1#top', KURZ.paket_selbst.knopf)}</p>
 <nav class="az breit" aria-label="Auf dieser Seite">${PREISE_REIHE.map((k) => `<a href="#preise-${k}">${e(bn(k))}</a>`).join('')}<a href="#preise-events">Events</a>${BS_LISTE.length ? '<a href="#preise-bausteine">Bausteine</a>' : ''}<a href="#kostenlos-titel">Kostenlos</a><a href="#konditionen-titel">Konditionen</a></nav></div>
 ${buehne('festpreis', VIDEOS.preise)}
@@ -2040,12 +2067,16 @@ ${[...W.begriffe].sort((x, y) => x.name.localeCompare(y.name, 'de')).map((x) => 
 ${W.artikel.map(artikelMd).join('\n\n')}
 `,
   });
-  seiten.stand = STAND;
+  seiten.stand = Object.fromEntries(Object.entries(STAND).filter(([p]) => !ABGESCHALTET.has(p))); // abgeschaltete Seiten verlassen auch den Änderungsstand
   // Firmierungen sind Rechtsangaben (Impressum, Verkäufer der Bausteine), keine Marke — der Prüfer lässt genau diese Namen zu.
   seiten.firmierungen = Object.values(seite.anbieter ?? {}).map((a) => a.name).filter((n) => n && !istPlatzhalter(n));
   seiten.domain = F.domain;
   seiten.oeffentlich = SEO.oeffentlich;
-  seiten.familie = FAM.marken.map((m) => ({ name: m.name, url: e(m.url), seiten: ['index.html', `${m.bereich}/index.html`] }));
+  seiten.familie = FAM.marken.map((m) => ({ name: m.name, url: e(m.url), seiten: ['index.html'] }));
+  // Abgeschaltete Seiten (fokus.json › abgeschaltet) und die Quellordner der Marken (Auftrag V): der Prüfer meldet jeden inneren Verweis auf eine abgeschaltete Seite
+  // und prüft jeden Verweis auf eine Marke gegen deren Dateien (Pfad und Anker), wenn der Ordner erreichbar ist.
+  seiten.abgeschaltet = [...(F.abgeschaltet?.seiten ?? [])];
+  seiten.markenQuellen = FAM.marken.map((m) => ({ name: m.name, basis: markenBasis(m), ordner: m.ordner ? join(REPO, '..', 'website-upload', 'prototype', m.ordner) : null }));
   seiten.erlaubteMails = [seite.kontakt.mail, seite.anwendung?.mail].filter(Boolean);
   const cent = (txt) => Math.round(Number(String(txt).replace(/[^\d,]/g, '').replace(',', '.')) * 100);
   seiten.startwerte = {
@@ -2132,6 +2163,21 @@ export function pruefen(seiten) {
   const titel = new Map();
   const beschreibungen = new Map();
   let platzhalter = 0;
+  // Abgeschaltete Seiten: der Ordner ist weg, kein Verweis (Link, Karte, Sitemap, llms, strukturierte Daten) zeigt mehr darauf.
+  const maske = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const abgeschaltet = (seiten.abgeschaltet ?? []).map((p) => ({ p, re: new RegExp(`(?:["'(]|https?://[a-z0-9.-]+)${maske(p)}(?=["')#?\\s<]|$)`) }));
+  for (const { p } of abgeschaltet) if (existsSync(join(ORDNER, p.replace(/^\//, ''), 'index.html'))) fehler.push(`${p}: abgeschaltete Seite liegt noch im Ordner (Ordner löschen)`);
+  // Marken-Verweise: Pfad und Anker müssen in den Dateien der Marke stehen (Quelle: Worktree website-upload, nur lesen); /pakete/… entsteht in einem eigenen Auftrag und gilt als bekannt.
+  const markenIds = new Map();
+  const markeIds = (q, pfad) => {
+    const datei = join(q.ordner, pfad === '/' ? 'index.html' : pfad.endsWith('/') ? `${pfad.slice(1)}index.html` : pfad.slice(1));
+    if (!markenIds.has(datei)) markenIds.set(datei, existsSync(datei) ? new Set([...readFileSync(datei, 'utf8').matchAll(/\sid="([^"]+)"/g)].map((m) => m[1])) : null);
+    return markenIds.get(datei);
+  };
+  const markenOrdnerDa = (seiten.markenQuellen ?? []).filter((q) => q.ordner && existsSync(q.ordner));
+  if ((seiten.markenQuellen ?? []).some((q) => q.ordner) && markenOrdnerDa.length !== (seiten.markenQuellen ?? []).filter((q) => q.ordner).length) console.log('Hinweis: Quellordner der Marken nicht erreichbar, Pfade und Anker der Marken-Verweise nicht geprüft');
+  const PAKETE = /^\/pakete\/(social-media|video|websites|pr)\/$/;
+  const markenGeprueft = new Set();
   for (const s of seiten) {
     const sichtbar = s.html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, ' ').replace(/<[^>]+>/g, ' ');
     // Die eigene Adresse (fokus.json › domain) ist kein Sperrwort: läuft die Seite noch auf fokusinnovation.de, steht sie in Sitemap und llms.txt.
@@ -2147,7 +2193,19 @@ export function pruefen(seiten) {
     if (seiten.oeffentlich && /localhost|127\.0\.0\.1/.test(s.html)) fehler.push(`${s.pfad}: Vorschau-Adresse (localhost) in einer freigegebenen Datei, echte Adressen in fokus.json › familie eintragen`);
     // Startseite und Preisblätter müssen sichtbar zur Marke verweisen.
     for (const f of seiten.familie ?? []) if (f.seiten.includes(s.pfad) && !s.html.includes(`href="${f.url}"`)) fehler.push(`${s.pfad}: Verweis zu ${f.name} fehlt`);
+    for (const { p, re } of abgeschaltet) if (re.test(s.html)) fehler.push(`${s.pfad}: Verweis auf abgeschaltete Seite ${p}`);
     if (s.datei) continue;
+    for (const [, href] of s.html.matchAll(/\shref="(https:\/\/[^"]+)"/g)) {
+      const q = markenOrdnerDa.find((x) => href === x.basis || href.startsWith(`${x.basis}/`) || href.startsWith(`${x.basis}#`));
+      if (!q || markenGeprueft.has(href)) continue;
+      markenGeprueft.add(href);
+      const [teil, hash] = href.slice(q.basis.length).split('#');
+      const pfad = teil || '/';
+      if (PAKETE.test(pfad)) continue;
+      const ids = markeIds(q, pfad);
+      if (!ids) fehler.push(`${s.pfad}: Seite bei ${q.name} fehlt: ${href}`);
+      else if (hash && !ids.has(hash)) fehler.push(`${s.pfad}: Anker bei ${q.name} fehlt: ${href}`);
+    }
     if (/\sstyle="/.test(s.html)) fehler.push(`${s.pfad}: Inline-Stil`);
     if (/<script(?![^>]*\ssrc=)(?![^>]*type="application\/ld\+json")[^>]*>/.test(s.html)) fehler.push(`${s.pfad}: Inline-Skript`);
     if (/\son[a-z]+="/.test(s.html)) fehler.push(`${s.pfad}: Ereignis-Attribut`);

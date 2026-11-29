@@ -2513,7 +2513,7 @@
       "id": "chief-sales-officer",
       "name": "Chief Sales Officer (CSO)",
       "text": "Die oberste Verantwortung für den Vertrieb. Bei uns als Mandat auf Zeit: alles aus dem Head of Sales, dazu Strategie, Preise, Teamaufbau, Recruiting und die Führung von bis zu 10 Vertrieblern.",
-      "link": "/vertrieb/cso/"
+      "link": "marke:revenue/vertrieb-auf-zeit/#vergleich"
     },
     {
       "id": "claim",
@@ -2534,7 +2534,7 @@
       "id": "erklaervideo",
       "name": "Erklärvideo",
       "text": "Ein kurzes Video, bei uns 60 bis 90 Sekunden, das erklärt, was du machst, für wen und wie man startet.",
-      "link": "/sichtbarkeit/erklaervideo/"
+      "link": "marke:studios#video"
     },
     {
       "id": "make-innovation-events",
@@ -2551,7 +2551,7 @@
       "id": "head-of-sales-auf-zeit",
       "name": "Head of Sales auf Zeit",
       "text": "Eine Vertriebsleitung für einige Monate, die das System aufbaut, mit deinem Team umsetzt und so übergibt, dass der Vertrieb ohne sie läuft. Auch Interim Head of Sales genannt.",
-      "link": "/vertrieb/head-of-sales/"
+      "link": "marke:revenue/vertrieb-auf-zeit/#vergleich"
     },
     {
       "id": "innovations-check",
@@ -2569,7 +2569,7 @@
       "id": "landingpage",
       "name": "Landingpage",
       "text": "Eine einzelne Seite, die ein Angebot und einen nächsten Schritt in den Mittelpunkt stellt, oft als Ziel einer Anzeige. Eine ganze Website auf einer Seite heißt One-Pager; unser Paket Homepage Landing ist so eine.",
-      "link": "/sichtbarkeit/homepage-landing/"
+      "link": "marke:studios#entwuerfe"
     },
     {
       "id": "lead",
@@ -2617,7 +2617,7 @@
       "id": "tagesworkshop",
       "name": "Tagesworkshop",
       "text": "Ein Tag, an dem wir die größten Hebel in Vertrieb, Markteintritt und Sichtbarkeit finden und den ersten direkt umsetzen.",
-      "link": "/vertrieb/tagesworkshop/"
+      "link": "marke:revenue/vertrieb-auf-zeit/#tagesworkshop"
     },
     {
       "id": "umsetzungsgespraech",
@@ -2628,7 +2628,7 @@
       "id": "videostory",
       "name": "Videostory",
       "text": "Ein Video, das die Geschichte deiner Firma in 90 Sekunden erzählt: warum es dich gibt und wofür du stehst.",
-      "link": "/sichtbarkeit/videostory/"
+      "link": "marke:studios#video"
     },
     {
       "id": "wiedervorlage",

@@ -8,10 +8,13 @@
   // Lokale Vorschau: Auf dem eigenen Rechner führen die Verweise zu den Marken auf deren lokale Vorschauen (sonst unverändert).
   if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) {
     const lokal = { 'makestudios.de': 'http://localhost:3022', 'makerevenue.de': 'http://localhost:3023' };
-    document.querySelectorAll('a[href^="https://make"]').forEach((a) => {
+    const lokalisieren = (a) => {
       const u = new URL(a.href);
       if (lokal[u.hostname]) a.href = lokal[u.hostname] + u.pathname + u.search + u.hash;
-    });
+    };
+    document.querySelectorAll('a[href^="https://make"]').forEach(lokalisieren);
+    // Links, die ein Skript erst später setzt (Haus, Begleiter): vor dem Öffnen umbiegen.
+    document.addEventListener('click', (ev) => { const a = ev.target instanceof Element ? ev.target.closest('a[href^="https://make"]') : null; if (a) lokalisieren(a); }, true);
   }
 
   const erscheint = document.querySelectorAll('.erscheint');

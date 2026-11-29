@@ -175,7 +175,8 @@
             "videostory",
             "video-serie"
           ],
-          "satz": "Regelmäßig sichtbar mit Beiträgen, Reels und Videos, die zeigen, was du machst."
+          "satz": "Regelmäßig sichtbar mit Beiträgen, Reels und Videos, die zeigen, was du machst.",
+          "ziel": "marke:studios#social-video"
         },
         {
           "id": "websites",
@@ -185,7 +186,8 @@
             "homepage-story",
             "homepage-cinematic"
           ],
-          "satz": "Eine Website, die in fünf Sekunden erklärt, was du machst und was als Nächstes zu tun ist."
+          "satz": "Eine Website, die in fünf Sekunden erklärt, was du machst und was als Nächstes zu tun ist.",
+          "ziel": "marke:studios#websites"
         },
         {
           "id": "pr-auftritte",
@@ -194,7 +196,8 @@
             "positionierung",
             "pr-kommunikation"
           ],
-          "satz": "Klar gesagt, was dich ausmacht, und dort erzählt, wo deine Kunden zuhören: in Medien und auf Bühnen."
+          "satz": "Klar gesagt, was dich ausmacht, und dort erzählt, wo deine Kunden zuhören: in Medien und auf Bühnen.",
+          "ziel": "marke:studios#pr"
         }
       ]
     },
@@ -612,7 +615,7 @@
     },
     {
       "titel": "Klare Preise, feste Abläufe",
-      "text": "Was ein Angebot kostet und wie es abläuft, liest du vor dem ersten Gespräch auf seiner Seite.",
+      "text": "Was ein Angebot kostet und wie es abläuft, liest du vor dem ersten Gespräch bei MAKE Studios und MAKE Revenue.",
       "beleg": "Homepages und Videos mit Lieferzeit in Werktagen, Mandate mit festem Monatspreis und klarer Laufzeit."
     }
   ],
@@ -748,8 +751,8 @@
     "text": "Der Innovations-Check zeigt, wo dein Unternehmen bei Strategie, KI im Alltag, Abläufen, Daten und Team steht, im Vergleich mit deiner Branche und mit zwei nächsten Schritten. Die kurze Fassung dauert rund 10 Minuten und zeigt das Ergebnis sofort, die ausführliche rund 25 Minuten, danach kommt der vollständige Bericht per E-Mail."
   },
   "angebote_lead": {
-    "sichtbarkeit": "Jedes Angebot hat einen Startpreis. Homepages und Videos haben feste Lieferzeiten, bei Social Media sowie PR und Kommunikation steht der Monatspreis vor dem Start fest. Ablauf, Ergebnis und Konditionen findest du auf der Seite des Angebots.",
-    "vertrieb": "Monatspreise, die vor dem Start feststehen, und klare Laufzeiten von 6 oder 12 Monaten. Jede Seite zeigt Ablauf, Ergebnis und Konditionen.",
+    "sichtbarkeit": "Jedes Angebot hat einen Startpreis. Homepages und Videos haben feste Lieferzeiten, bei Social Media sowie PR und Kommunikation steht der Monatspreis vor dem Start fest. Ablauf, Ergebnis und Konditionen findest du bei MAKE Studios.",
+    "vertrieb": "Monatspreise, die vor dem Start feststehen, und klare Laufzeiten von 6 oder 12 Monaten. Ablauf, Ergebnis und Konditionen findest du bei MAKE Revenue.",
     "innovation": "Der Check ist kostenlos. Im Scoping-Workshop klären wir Umfang, Abläufe und Daten, bevor gebaut wird; er wird auf das Projekt angerechnet. Das Umsetzungsprojekt hat einen klaren Umfang, vorab vereinbart."
   },
   "fragen_zuschnitt": {
@@ -994,57 +997,9 @@
         "titel": "MAKE Innovation: sichtbar werden, planbar verkaufen",
         "beschreibung": "Sichtbar werden, planbar verkaufen und KI-Agenten, die dir Arbeit abnehmen. MAKE Innovation aus Berlin, mit festem Ablauf und offenen Preisen."
       },
-      "sichtbarkeit": {
-        "titel": "Sichtbar werden: Social Media, Video, Website, PR",
-        "beschreibung": "Sichtbar werden mit MAKE Studios: Social Media und Video, Websites sowie PR und Auftritte, KI-gestützt. Websites {preis:homepage-landing} netto."
-      },
-      "vertrieb": {
-        "titel": "Vertriebsunterstützung: Workshop, Head of Sales, CSO, Preise",
-        "beschreibung": "Vertriebsunterstützung mit festem Preis: Tagesworkshop {preis:tagesworkshop}, Head of Sales {preis:head-of-sales} und CSO {preis:cso} im Monat, netto. Fachseiten bei MAKE Revenue."
-      },
       "innovation": {
         "titel": "KI-Agenten und Umsetzung · MAKE Innovation",
         "beschreibung": "KI-Agenten, die dir Arbeit abnehmen, ein eigenes kleines CRM und individuelle Umsetzung. Check kostenlos, Scoping-Workshop {preis:scoping-workshop}, netto."
-      },
-      "tagesworkshop": {
-        "titel": "Tagesworkshop Vertrieb und Markteintritt · MAKE Innovation",
-        "beschreibung": "Ein Tag, an dem wir die größten Hebel in Vertrieb, Markteintritt und Sichtbarkeit finden und den ersten umsetzen. {preis:tagesworkshop} netto, beim Mandat angerechnet."
-      },
-      "head-of-sales": {
-        "titel": "Head of Sales buchen: Preise und Ablauf · MAKE Innovation",
-        "beschreibung": "Head of Sales buchen: {preis:head-of-sales} netto im Monat, 6 oder 12 Monate. Preis, Ablauf, Leistungen und Vertrag auf einen Blick. Die Fachseite führt MAKE Revenue."
-      },
-      "cso": {
-        "titel": "Chief Sales Officer auf Zeit (CSO) · MAKE Innovation",
-        "beschreibung": "Vertriebsleitung mit Strategie, Preisen, Teamaufbau und Recruiting für 6 oder 12 Monate. {preis:cso} netto im Monat, Wechsel vom Head of Sales jederzeit."
-      },
-      "homepage-landing": {
-        "titel": "Homepage Landing: One-Pager in 10 Werktagen · MAKE Innovation",
-        "beschreibung": "Eine Seite, die in fünf Sekunden klar ist: One-Pager mit Texten von uns, SEO-Grundlagen und Anfragen direkt ins CRM. {preis:homepage-landing} netto, in 10 Werktagen."
-      },
-      "homepage-story": {
-        "titel": "Homepage Story: Website mit Unterseiten · MAKE Innovation",
-        "beschreibung": "Deine Geschichte als Website: Startseite mit 3D-Effekt und drei Unterseiten, Texte von uns, fertig in 15 Werktagen. {preis:homepage-story} netto, einmalig."
-      },
-      "homepage-cinematic": {
-        "titel": "Homepage Cinematic: Website mit 3D-Szenen · MAKE Innovation",
-        "beschreibung": "Startseite mit 3D-Szenen, fünf Unterseiten, Story-Workshop und Erklärvideo inklusive, fertig in 25 Werktagen. {preis:homepage-cinematic} netto, einmalig."
-      },
-      "erklaervideo": {
-        "titel": "Erklärvideo in 10 Werktagen · MAKE Innovation",
-        "beschreibung": "Dein Angebot in 90 Sekunden verstanden: Erklärvideo in deiner CI, ohne Dreh vor Ort, in drei Bildformaten mit Untertiteln. {preis:erklaervideo} netto, in 10 Werktagen."
-      },
-      "videostory": {
-        "titel": "Videostory: die Geschichte deiner Firma · MAKE Innovation",
-        "beschreibung": "Die Geschichte deiner Firma in 90 Sekunden, ehrlich und in deiner CI, mit KI-Stimme oder deiner eigenen. {preis:videostory} netto, fertig in 15 Werktagen."
-      },
-      "video-serie": {
-        "titel": "Videoserie: zwei Videos im Monat · MAKE Innovation",
-        "beschreibung": "Jeden Monat zwei neue Videos nach Redaktionsplan: Du planst 30 Minuten mit, Skript und Schnitt machen wir. {preis:video-serie} netto im Monat, mindestens 3 Monate."
-      },
-      "positionierung": {
-        "titel": "Positionierung entwickeln in drei Tiefen · MAKE Innovation",
-        "beschreibung": "Positionierung S, M oder L: von fünf klaren Sätzen bis zur Markenstory, mit KI vorbereitet und im Workshop mit Kevin geschärft. Ab {ab:positionierung} netto."
       },
       "umsetzungsprojekte": {
         "titel": "Umsetzungsprojekte: KI und Software einführen · MAKE Innovation",
@@ -1098,22 +1053,6 @@
         "titel": "Fokus Abend: auf die Gästeliste oder als Abendpartner dabei",
         "beschreibung": "Gästeliste und Einladung zum Fokus Abend in Berlin, für Gäste kostenlos. Unternehmen begleiten einen Abend als Abendpartner, {preis:abendpartner} netto je Abend."
       },
-      "social-media": {
-        "titel": "Social Media in drei Paketen: S, M, L · MAKE Innovation",
-        "beschreibung": "Social Media S, M oder L: Redaktionsplan, Texte, Reels, Storys und Dreh, je nach Paket. Ab {ab:social-media} netto im Monat, mindestens 3 Monate, ohne bezahlte Anzeigen."
-      },
-      "pr-kommunikation": {
-        "titel": "PR und Kommunikation für Start-ups und Mittelstand",
-        "beschreibung": "PR für Start-ups und Mittelstand: Kernbotschaften, Pressemappe, Medienarbeit und Bühnen, vom Markteintritt bis zur Krise. Mandat {preis:pr-kommunikation} netto im Monat."
-      },
-      "in-den-markt": {
-        "titel": "Innovation in den Markt bringen · MAKE Innovation",
-        "beschreibung": "Dein Produkt ist stark, jetzt braucht es Kunden: Positionierung, Website, Videos und PR machen dich sichtbar, ein Vertrieb mit System macht Kunden daraus."
-      },
-      "ins-unternehmen": {
-        "titel": "Innovation ins Unternehmen bringen · MAKE Innovation",
-        "beschreibung": "KI im Alltag nutzen, nicht nur ausprobieren: Erst Abläufe und Daten ordnen, dann KI und neue Software einführen, bis dein Team damit arbeitet."
-      },
       "events/abendpartner": {
         "titel": "Abendpartner beim Fokus Abend · MAKE Innovation",
         "beschreibung": "Begleite einen Fokus Abend in Berlin als Partner: Logo und Nennung, Begrüßung von 3 Minuten und Partnerbericht. Ab {preis:abendpartner} je Abend, netto."
@@ -1134,6 +1073,86 @@
         "titel": "KI-Agenten für Research und Wettbewerb · MAKE Innovation",
         "beschreibung": "KI-Agenten für Research und Wettbewerbsanalyse tragen Informationen zu Firmen und Märkten zusammen und beobachten Wettbewerber. Ein Mensch prüft."
       }
+    }
+  },
+  "abgeschaltet": {
+    "hinweis": "Diese 18 Seiten von makeinnovation.de gibt es nicht mehr (Kevin 29.11.: Besucher gehen vom Haus direkt zur Marke, erst dort zu Paketen und Preisen). Der Bau erzeugt sie nicht, jeder innere Verweis auf sie bricht den Prüfer. Wieder einschalten: den Pfad hier streichen, die Verweise (verweise) zurücksetzen und die Seite nach Bedarf in seo.seiten wieder eintragen. Die Server-Weiterleitung alter Adressen steht in v-werk/weiterleitungen.json (Auftrag V).",
+    "seiten": [
+      "/sichtbarkeit/",
+      "/sichtbarkeit/homepages/",
+      "/sichtbarkeit/videos/",
+      "/sichtbarkeit/homepage-landing/",
+      "/sichtbarkeit/homepage-story/",
+      "/sichtbarkeit/homepage-cinematic/",
+      "/sichtbarkeit/erklaervideo/",
+      "/sichtbarkeit/videostory/",
+      "/sichtbarkeit/video-serie/",
+      "/sichtbarkeit/pr-kommunikation/",
+      "/sichtbarkeit/positionierung/",
+      "/sichtbarkeit/social-media/",
+      "/vertrieb/",
+      "/vertrieb/tagesworkshop/",
+      "/vertrieb/head-of-sales/",
+      "/vertrieb/cso/",
+      "/in-den-markt/",
+      "/ins-unternehmen/"
+    ]
+  },
+  "verweise": {
+    "paket_text": {
+      "studios": "Pakete und Preise bei MAKE Studios",
+      "revenue": "Preise bei MAKE Revenue"
+    },
+    "hinweis": "Wohin ein Angebot verweist (Stufe 2: der passende Abschnitt der Marke; Stufe 3: Paketseite bzw. Angebotsabschnitt, nur wo der Text von Preisen oder Paketen spricht). Form marke:<kennung>[/pfad/][#anker]; die Adresse der Marke steht nur in familie.marken. /pakete/… bei MAKE Studios entsteht in einem eigenen Auftrag (die Adressen sind fest). Angebote ohne Eintrag behalten ihre eigene Seite bzw. ihren anker.",
+    "angebote": {
+      "social-media": [
+        "marke:studios#social",
+        "marke:studios/pakete/social-media/"
+      ],
+      "video-serie": [
+        "marke:studios#reels",
+        "marke:studios/pakete/video/"
+      ],
+      "erklaervideo": [
+        "marke:studios#video",
+        "marke:studios/pakete/video/"
+      ],
+      "videostory": [
+        "marke:studios#video",
+        "marke:studios/pakete/video/"
+      ],
+      "homepage-landing": [
+        "marke:studios#entwuerfe",
+        "marke:studios/pakete/websites/"
+      ],
+      "homepage-story": [
+        "marke:studios#entwuerfe",
+        "marke:studios/pakete/websites/"
+      ],
+      "homepage-cinematic": [
+        "marke:studios#entwuerfe",
+        "marke:studios/pakete/websites/"
+      ],
+      "pr-kommunikation": [
+        "marke:studios#pr-angebot",
+        "marke:studios/pakete/pr/"
+      ],
+      "positionierung": [
+        "marke:studios#pr-angebot",
+        "marke:studios/pakete/pr/"
+      ],
+      "tagesworkshop": [
+        "marke:revenue/vertrieb-auf-zeit/#tagesworkshop",
+        "marke:revenue#angebot"
+      ],
+      "head-of-sales": [
+        "marke:revenue/vertrieb-auf-zeit/#vergleich",
+        "marke:revenue#angebot"
+      ],
+      "cso": [
+        "marke:revenue/vertrieb-auf-zeit/#vergleich",
+        "marke:revenue#angebot"
+      ]
     }
   },
   "preise_nebenkosten": "Head of Sales und CSO: Termine vor Ort nach Absprache, Reisekosten gegen Beleg. Beim CSO trägst du Stellenanzeigen, Recruiting-Tools, Probetag-Vergütung und Werbebudget direkt. Websites: Hosting und Domain laufen über dich, die laufenden Kosten zahlst du direkt an deinen Anbieter.",
@@ -1198,7 +1217,7 @@
       },
       {
         "lage": "Deine Website bringt kaum Anfragen.",
-        "ziel": "/sichtbarkeit/homepages/",
+        "ziel": "marke:studios#websites",
         "name": "Homepages",
         "gruppe": "Homepage-Pakete",
         "bereich": "sichtbarkeit"
@@ -1253,7 +1272,7 @@
     },
     {
       "f": "Was kostet das, und was bekomme ich dafür?",
-      "a": "Jedes Angebot steht mit Startpreis, festem Ablauf und klaren Konditionen auf seiner Seite; den genauen Festpreis bekommst du vor dem Start. Homepages und Videos haben eine feste Lieferzeit in Werktagen, Mandate einen festen Monatspreis und eine klare Laufzeit. Im Mandat siehst du den Fortschritt schwarz auf weiß: Zwischenbilanz in Woche 8, im Vertrieb ab Monat 3 jeden Freitag der Wochenreport."
+      "a": "Die meisten Angebote stehen mit Startpreis, festem Ablauf und klaren Konditionen bei MAKE Studios und MAKE Revenue; den genauen Festpreis bekommst du vor dem Start. Homepages und Videos haben eine feste Lieferzeit in Werktagen, Mandate einen festen Monatspreis und eine klare Laufzeit. Im Mandat siehst du den Fortschritt schwarz auf weiß: Zwischenbilanz in Woche 8, im Vertrieb ab Monat 3 jeden Freitag der Wochenreport."
     },
     {
       "f": "Ist das Erstgespräch ein Verkaufsgespräch?",
@@ -1294,6 +1313,7 @@
     "marken": [
       {
         "id": "studios",
+        "ordner": "make-studios",
         "bereich": "sichtbarkeit",
         "name": "MAKE Studios",
         "url": "https://makestudios.de/",
@@ -1317,6 +1337,7 @@
       },
       {
         "id": "revenue",
+        "ordner": "make-revenue",
         "bereich": "vertrieb",
         "name": "MAKE Revenue",
         "url": "https://makerevenue.de/",
@@ -1924,7 +1945,7 @@
         "nutzen": "Sichtbar werden",
         "satz": "Social Media und Video, Websites sowie PR und Auftritte: aus jedem Dreh, Projekt und Event wird Inhalt, der dich sichtbar macht. KI-gestützt, aus einer Hand.",
         "etage": "1",
-        "ziel": "/sichtbarkeit/",
+        "ziel": "marke:studios",
         "preise": [
           [
             "Social Media",
@@ -1951,7 +1972,7 @@
         "nutzen": "Planbar verkaufen",
         "satz": "Aus Aufmerksamkeit werden Kunden: ein fester Ablauf, der nicht mehr an dir hängt.",
         "etage": "2",
-        "ziel": "/vertrieb/",
+        "ziel": "marke:revenue",
         "preise": [
           [
             "Tagesworkshop",
@@ -2070,7 +2091,7 @@
       },
       {
         "f": "Was kostet das?",
-        "a": "Die meisten Angebote stehen mit Startpreis, festem Ablauf und klaren Konditionen auf seiner Seite; den genauen Festpreis bekommst du vor dem Start. Homepages und Videos haben eine feste Lieferzeit in Werktagen, Mandate einen festen Monatspreis und eine klare Laufzeit. Für KI-Agenten und ein eigenes CRM nennen wir den Preis im Erstgespräch. Im Mandat siehst du den Fortschritt schwarz auf weiß: Zwischenbilanz in Woche 8, im Vertrieb ab Monat 3 jeden Freitag der Wochenreport."
+        "a": "Die meisten Angebote stehen mit Startpreis, festem Ablauf und klaren Konditionen bei MAKE Studios und MAKE Revenue; den genauen Festpreis bekommst du vor dem Start. Homepages und Videos haben eine feste Lieferzeit in Werktagen, Mandate einen festen Monatspreis und eine klare Laufzeit. Für KI-Agenten und ein eigenes CRM nennen wir den Preis im Erstgespräch. Im Mandat siehst du den Fortschritt schwarz auf weiß: Zwischenbilanz in Woche 8, im Vertrieb ab Monat 3 jeden Freitag der Wochenreport."
       },
       {
         "f": "Ist das Erstgespräch ein Verkaufsgespräch?",

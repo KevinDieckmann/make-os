@@ -48,8 +48,8 @@
     "datum": "2026-11-21"
   },
   "begriffe/index.html": {
-    "hash": "5a4b1e9873043803",
-    "datum": "2026-11-21"
+    "hash": "ba18117c649d6184",
+    "datum": "2026-11-29"
   },
   "datenschutz/index.html": {
     "hash": "fb8d76684471f115",
@@ -64,20 +64,16 @@
     "datum": "2026-11-28"
   },
   "fragen/index.html": {
-    "hash": "aed034d82216ec46",
-    "datum": "2026-11-28"
+    "hash": "8af1aa55cb993c34",
+    "datum": "2026-11-29"
   },
   "impressum/index.html": {
     "hash": "0bc323d302e4da48",
     "datum": "2026-11-12"
   },
-  "in-den-markt/index.html": {
-    "hash": "ebee21d5acae8069",
-    "datum": "2026-11-21"
-  },
   "index.html": {
-    "hash": "23c396a0bdb4f19b",
-    "datum": "2026-11-28"
+    "hash": "40619ff7931f6027",
+    "datum": "2026-11-29"
   },
   "innovation/index.html": {
     "hash": "388f15d074cbe97c",
@@ -105,10 +101,6 @@
   },
   "innovations-check/index.html": {
     "hash": "17e0dff90c9f4eb3",
-    "datum": "2026-11-28"
-  },
-  "ins-unternehmen/index.html": {
-    "hash": "c0f1e603a255f5a4",
     "datum": "2026-11-28"
   },
   "kontakt/index.html": {
@@ -152,96 +144,32 @@
     "datum": "2026-11-28"
   },
   "preise/index.html": {
-    "hash": "ed97a57a3d05ed94",
-    "datum": "2026-11-28"
-  },
-  "sichtbarkeit/erklaervideo/index.html": {
-    "hash": "d4311a845e782381",
-    "datum": "2026-11-28"
-  },
-  "sichtbarkeit/homepage-cinematic/index.html": {
-    "hash": "353b1bc8b475730f",
-    "datum": "2026-11-21"
-  },
-  "sichtbarkeit/homepage-landing/index.html": {
-    "hash": "ca2b13562ee64a4c",
-    "datum": "2026-11-28"
-  },
-  "sichtbarkeit/homepage-story/index.html": {
-    "hash": "63fef7160b9b19a4",
-    "datum": "2026-11-21"
-  },
-  "sichtbarkeit/homepages/index.html": {
-    "hash": "23e3d465ac41e961",
-    "datum": "2026-11-21"
-  },
-  "sichtbarkeit/index.html": {
-    "hash": "8f4007e84eb3b680",
-    "datum": "2026-11-28"
-  },
-  "sichtbarkeit/positionierung/index.html": {
-    "hash": "8b4868dda8895577",
-    "datum": "2026-11-28"
-  },
-  "sichtbarkeit/pr-kommunikation/index.html": {
-    "hash": "50ddda9309f77f11",
-    "datum": "2026-11-28"
-  },
-  "sichtbarkeit/social-media/index.html": {
-    "hash": "b9f6302f17f8a096",
-    "datum": "2026-11-28"
-  },
-  "sichtbarkeit/video-serie/index.html": {
-    "hash": "8544c619e8f10dd2",
-    "datum": "2026-11-21"
-  },
-  "sichtbarkeit/videos/index.html": {
-    "hash": "c3cec380d24fd326",
-    "datum": "2026-11-21"
-  },
-  "sichtbarkeit/videostory/index.html": {
-    "hash": "eccf45f53823f108",
-    "datum": "2026-11-21"
+    "hash": "eb9f698575218a5c",
+    "datum": "2026-11-29"
   },
   "ueber-uns/index.html": {
     "hash": "d66d77c6eac0fa6c",
     "datum": "2026-11-28"
   },
-  "vertrieb/cso/index.html": {
-    "hash": "9fe865044cbeacdb",
-    "datum": "2026-11-28"
-  },
-  "vertrieb/head-of-sales/index.html": {
-    "hash": "a7ed03c6f6cb28ef",
-    "datum": "2026-11-21"
-  },
-  "vertrieb/index.html": {
-    "hash": "b4d0a43128d96d9d",
-    "datum": "2026-11-28"
-  },
-  "vertrieb/tagesworkshop/index.html": {
-    "hash": "83c5d881ea82e521",
-    "datum": "2026-11-21"
-  },
   "wissen/erklaervideo-fuer-unternehmen/index.html": {
-    "hash": "2c2bae21831d20aa",
-    "datum": "2026-11-19"
+    "hash": "78c25aab6490ea7f",
+    "datum": "2026-11-29"
   },
   "wissen/erste-30-tage-mit-ki/index.html": {
     "hash": "9168cc3f39a738c2",
     "datum": "2026-11-21"
   },
   "wissen/fuenf-vertriebszahlen/index.html": {
-    "hash": "cc53758da7c2cd55",
-    "datum": "2026-11-28"
+    "hash": "b978dfeffb390169",
+    "datum": "2026-11-29"
   },
   "wissen/head-of-sales-auf-zeit/index.html": {
-    "hash": "dbcbad019cae298a",
-    "datum": "2026-11-28"
+    "hash": "4db3afcd2a3a9919",
+    "datum": "2026-11-29"
   },
   "wissen/homepage-fuenf-sekunden/index.html": {
-    "hash": "bffa801cb6928720",
-    "datum": "2026-11-21"
+    "hash": "d5d519073b7f5564",
+    "datum": "2026-11-29"
   },
   "wissen/ki-anwendungsfaelle-finden/index.html": {
     "hash": "628f315e0f91fb55",
@@ -252,27 +180,27 @@
     "datum": "2026-11-21"
   },
   "wissen/kundenstimmen-die-ueberzeugen/index.html": {
-    "hash": "b5de43cfb4878fe5",
-    "datum": "2026-11-28"
+    "hash": "fc1363c5fcd3a8fb",
+    "datum": "2026-11-29"
   },
   "wissen/positionierung-in-fuenf-saetzen/index.html": {
-    "hash": "484ffd72068728c9",
-    "datum": "2026-11-19"
+    "hash": "40090eedbe2548eb",
+    "datum": "2026-11-29"
   },
   "wissen/vertrieb-aufbauen/index.html": {
-    "hash": "ec25b3090f9267bd",
-    "datum": "2026-11-21"
+    "hash": "460eaf0f27de033b",
+    "datum": "2026-11-29"
   },
   "wissen/vertriebskennzahlen-je-phase/index.html": {
-    "hash": "d88cb021ef1587ea",
-    "datum": "2026-11-28"
+    "hash": "f3d91c44c0984a7e",
+    "datum": "2026-11-29"
   },
   "wissen/vom-gruender-vertrieb-zum-vertriebsteam/index.html": {
-    "hash": "680e20966f183802",
-    "datum": "2026-11-28"
+    "hash": "f9b5d11a90a039ba",
+    "datum": "2026-11-29"
   },
   "wissen/website-ohne-anfragen/index.html": {
-    "hash": "40cca69dd4656179",
-    "datum": "2026-11-28"
+    "hash": "e15454608f0b8936",
+    "datum": "2026-11-29"
   }
 }

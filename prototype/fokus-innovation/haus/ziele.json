@@ -1,13 +1,14 @@
 {
-  "_hinweis": "Alle Linkziele des Hauses an EINER Stelle. In szenen.json, raeume.json und haus.js stehen die Namen, nie die Adressen. Werte: ein Pfad der Website (beginnt mit /), „erstgespraech“ (Buchung wie überall), „check:sichtbarkeit“ und „check:innovation“ (die Checks der Anwendung), „anfrage:einladung|abendpartner“ (Formular der Anwendung mit Anlass, wie auf /events/), „marke:studios“ (die Adresse der Marke aus inhalt/fokus.json › familie.marken). Szenen verweisen mit „szene:<kennung>“ auf eine andere Szene der Fahrt (das löst das Skript auf, im Markup steht dann #szene-<kennung>). bauen.mjs löst die Ziele mit den Helfern der Website auf und prüft jedes.",
+  "_hinweis": "Alle Linkziele des Hauses an EINER Stelle. In szenen.json, raeume.json und haus.js stehen die Namen, nie die Adressen. Werte: ein Pfad der Website (beginnt mit /), „erstgespraech“ (Buchung wie überall), „check:sichtbarkeit“ und „check:innovation“ (die Checks der Anwendung), „anfrage:einladung|abendpartner“ (Formular der Anwendung mit Anlass, wie auf /events/), „marke:<kennung>[/pfad/][#anker]“ (die Adresse der Marke aus inhalt/fokus.json › familie.marken, optional mit Pfad und Anker, zum Beispiel marke:studios#reels oder marke:revenue/vertrieb-auf-zeit/#tagesworkshop; der Bau prüft Pfad und Anker gegen die Marken-Seiten, wenn deren Ordner erreichbar ist). Szenen verweisen mit „szene:<kennung>“ auf eine andere Szene der Fahrt (das löst das Skript auf, im Markup steht dann #szene-<kennung>). bauen.mjs löst die Ziele mit den Helfern der Website auf und prüft jedes.",
   "erstgespraech": "erstgespraech",
   "check": "check:sichtbarkeit",
   "innovations-check": "check:innovation",
-  "sichtbarkeit": "/sichtbarkeit/",
+  "sichtbarkeit": "marke:studios",
   "events": "/events/",
-  "vertrieb": "/vertrieb/",
+  "vertrieb": "marke:revenue",
   "einladung": "anfrage:einladung",
   "studios-seite": "marke:studios",
+  "vertriebssystem": "marke:revenue/systemvertrieb/",
   "newsletter": "/newsletter",
   "innovation": "/innovation/",
   "ki-agenten": "/innovation/ki-agenten/"

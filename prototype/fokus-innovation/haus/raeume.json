@@ -12,7 +12,7 @@
       "farbe": "studios",
       "zeichnung": "studios",
       "link": {
-        "text": "Beispiele ansehen",
+        "text": "Bei MAKE Studios ansehen",
         "ziel": "studios-seite"
       },
       "leistungen": [
@@ -492,8 +492,8 @@
             "Wochenreport jeden Freitag"
           ],
           "knopf": {
-            "text": "Mehr zu MAKE Revenue",
-            "ziel": "vertrieb"
+            "text": "Bei MAKE Revenue ansehen",
+            "ziel": "vertriebssystem"
           },
           "figur": {
             "mensch": "emil",
@@ -603,7 +603,7 @@
         ]
       },
       "link": {
-        "text": "Mehr zu MAKE Revenue",
+        "text": "Bei MAKE Revenue ansehen",
         "ziel": "vertrieb"
       },
       "titel": "Dann wird aus Interesse ein Kunde."

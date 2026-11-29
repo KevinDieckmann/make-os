@@ -206,7 +206,7 @@ export function hausBauen(h) {
       const kid = `rk-${s.id}-${l.id}`;
       const wahl = l.V.length > 1 ? `<div class="rk-wahl" role="group" aria-label="Variante wählen">${l.V.map((v, i) => `<button type="button" aria-pressed="${i === 0}" data-raum-aktion="variante" data-v="${i}">${e(v.name)}</button>`).join('')}</div>` : '';
       const block = (v, i) => {
-        const knopf = l.knopf ? (l.schritte.length ? '' : alink('mehr', l.knopf.ziel, l.knopf.text)) : v.mehr ? `<a class="alink mehr" href="${e(v.mehr)}">${PF}<span class="t-caption">Mehr dazu</span></a>` : '';
+        const knopf = l.knopf ? (l.schritte.length ? '' : alink('mehr', l.knopf.ziel, l.knopf.text)) : v.mehr ? `<a class="alink mehr" href="${e(v.mehr)}">${PF}<span class="t-caption">${e(h.mehrText ? h.mehrText(v.mehr) : 'Mehr dazu')}</span></a>` : '';
         return `<div class="rk-v" data-v="${i}"${i ? ' hidden' : ''}><p class="rk-satz">${e(v.satz)}</p>${v.punkte.length ? `<p class="sz-cap">Das ist drin</p><ul class="rk-punkte">${v.punkte.map((x) => `<li>${e(x)}</li>`).join('')}</ul>` : ''}${v.frei ? `<p class="rk-preis"><b>${e(v.frei)}</b></p>` : ''}${knopf}</div>`;
       };
       const ablauf = l.schritte.length ? `<details class="rk-ablauf" open><summary><span>So läuft es ab</span></summary><ol class="rk-schritte">${l.schritte.map((x) => `<li>${e(x)}</li>`).join('')}</ol></details>` : ''; // der feste Ablauf einer Leistung (gilt für alle Varianten): aufklappbar, am Rechner offen, am Handy klappt haus.js ihn zu (die Karte bleibt niedrig)
