@@ -214,12 +214,14 @@ else
   docker compose exec -T privat node scripts/einrichtung-token.mjs </dev/null
 fi
 
-# ── 8 · Caddy (mit Aurelia geteilt — NUR die Aurelia-Konfiguration) ──────────────────────────────────────────────
-schritt "Caddy prüfen und neu laden (Aurelia-Konfiguration)"
-if docker compose exec -T caddy caddy validate --config /etc/caddy-aurelia/Caddyfile --adapter caddyfile </dev/null >/dev/null 2>&1; then
-  docker compose exec -T caddy caddy reload --config /etc/caddy-aurelia/Caddyfile --adapter caddyfile </dev/null && echo "  neu geladen"
+# ── 8 · Caddy (29.11.: liest /etc/caddy/Caddyfile; die frühere Aurelia-Konfiguration nur, wenn es sie im Container noch gibt) ──
+CADDY_KONF=/etc/caddy/Caddyfile
+if docker compose exec -T caddy test -f /etc/caddy-aurelia/Caddyfile </dev/null >/dev/null 2>&1; then CADDY_KONF=/etc/caddy-aurelia/Caddyfile; fi
+schritt "Caddy prüfen und neu laden ($CADDY_KONF)"
+if docker compose exec -T caddy caddy validate --config "$CADDY_KONF" --adapter caddyfile </dev/null >/dev/null 2>&1; then
+  docker compose exec -T caddy caddy reload --config "$CADDY_KONF" --adapter caddyfile </dev/null && echo "  neu geladen"
 else
-  echo "WARNUNG: caddy validate scheitert — NICHT neu geladen. Von Hand: docker compose exec caddy caddy validate --config /etc/caddy-aurelia/Caddyfile --adapter caddyfile" >&2
+  echo "WARNUNG: caddy validate scheitert — NICHT neu geladen. Von Hand: docker compose exec caddy caddy validate --config $CADDY_KONF --adapter caddyfile" >&2
 fi
 
 echo

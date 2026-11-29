@@ -113,13 +113,16 @@ describe('deploy/privat-einrichten.sh — statisch', () => {
     expect(code).toMatch(/\} > "\$ENV_PRIVAT\.tmp"/);
     expect(code).not.toMatch(/set -x/);
   });
-  it('Reihenfolge: Sicherung → Probelauf → Rückfrage → --ausfuehren; Caddy nur mit der Aurelia-Konfiguration', () => {
+  it('Reihenfolge: Sicherung → Probelauf → Rückfrage → --ausfuehren; Caddy mit der Konfiguration, die der Container wirklich liest', () => {
     const i = (s: string) => code.indexOf(s);
     expect(i('"$APP/deploy/sicherung.sh"')).toBeGreaterThan(0);
     expect(i('"$APP/deploy/sicherung.sh"')).toBeLessThan(i('docker compose stop arbeiter app'));
     expect(i('read -r -p')).toBeLessThan(i('umzug_laufen --ausfuehren'));
     expect(code).toMatch(/trap wieder_starten EXIT/);
-    for (const z of code.split('\n').filter(z => /caddy (validate|reload)/.test(z))) expect(z).toContain('--config /etc/caddy-aurelia/Caddyfile');
+    // 29.11.: Caddy liest /etc/caddy/Caddyfile; die Aurelia-Konfiguration nur, wenn sie im Container noch liegt — nie eine feste dritte.
+    expect(code).toContain('CADDY_KONF=/etc/caddy/Caddyfile');
+    expect(code).toMatch(/test -f \/etc\/caddy-aurelia\/Caddyfile .*CADDY_KONF=\/etc\/caddy-aurelia\/Caddyfile/);
+    for (const z of code.split('\n').filter(z => /caddy (validate|reload)/.test(z))) expect(z).toMatch(/--config "?\$CADDY_KONF"? /);
   });
 });
 
