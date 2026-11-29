@@ -8,7 +8,7 @@ Stand hier und einen Stand, der online ist.“
 Stand `main` = `entwicklung` (geprüfter Code f8ecfe14, danach nur diese Notiz; 211 Commits seit dem Online-Stand ebadb757). Rückweg-Marke `vor-update-2911` = ebadb757 (nur lokal).
 Inhalt: private Instanz „nur für uns“ (Etappen 1–4: Instanz-Art, Umzug, zweiter Container, Brücke „Belegt“), Paar-Funktionen, Maki, Zuhause-Design,
 Landingpage mit Warteliste, Aufräumen der privaten App (ohne Maschinerie, Sparziele zu zweit), Brevo-Pakete. Für die Business-App ändert sich sichtbar
-nur die Brücke „Belegt“ (ohne Konfiguration bit-gleich). Was ist neu: `u-2026-11-27`, `u-2026-11-28`.
+nur die Brücke „Belegt“ (ohne Konfiguration bit-gleich). Was ist neu: `u-2026-11-29` (der Online-Eintrag `u-2026-11-28` zur Website-Vorschau bleibt).
 
 **Gates (29.11., am Mac):** tsc 0 Fehler · Lint grün · vitest 993 Dateien / 13.859 Tests grün · **Update-Probe mit Altbestand: VERLUSTFREI: ja**
 (0 Abweichungen durch das Update, 0 nicht mehr sichtbar, 8 bestehend = Takt-Zähler und Morgenlauf-Meldungen wie heute schon, Rückweg: alte Version liest alles).
