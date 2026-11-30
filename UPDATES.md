@@ -109,7 +109,7 @@ Ohne Vergrößerung: `free -m` und `docker stats --no-stream` vorher/nachher; be
 - Die Oberfläche zeigt nur Privat (kein Schalter Alles · Privat · Business, kein CRM/Markttraktion). Business-Adresse: Kalender zeigt „Belegt“ aus der privaten
   Instanz (Brücke), HOI ohne Brücken-Befund.
 - Sicherung der privaten Instanz einmal von Hand:
-  `cd /srv/make-os/app && MAKE_OS_BASIS=/srv/make-os/privat MAKE_OS_SICHERUNG_DIENST=privat MAKE_OS_SICHERUNG_PUB=/srv/make-os/sicherung.pub MAKE_OS_SICHERUNG_PASSWORT=/srv/make-os/.sicherung-passwort bash deploy/sicherung.sh`
+  `cd /srv/make-os/app && MAKE_OS_BASIS=/srv/make-os/privat MAKE_OS_APP=/srv/make-os/app MAKE_OS_SICHERUNG_DIENST=privat MAKE_OS_SICHERUNG_PUB=/srv/make-os/sicherung.pub MAKE_OS_SICHERUNG_PASSWORT=/srv/make-os/.sicherung-passwort bash deploy/sicherung.sh`
   (letzte Zeile `: ok`), danach `crontab -l | grep make-os-privat`.
 - Speicher nachher: `free -m && docker stats --no-stream`.
 
