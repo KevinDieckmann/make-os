@@ -4,6 +4,13 @@ Kevin 25.09.2026: „Das Ganze hier vorbereiten und später ein Update sauber
 planen — dann müssen wir nicht immer wieder hochladen. Dann haben wir einen
 Stand hier und einen Stand, der online ist.“
 
+## Upload 30.11.2026 — private App fertig (vorbereitet; main = entwicklung, Rückweg-Marke `vor-update-3011` = 007ea1c0)
+Inhalt: Paar-Funktionen (Gespräche, Ziele & Zukunft, Traumboard mit eigenen Fotos, Rückblick, Grenzen, Woher, Familienrunde), Ankommen mit Maki,
+Klicktest-Korrekturen (Willkommen, keine Anwesenheitsanzeige zwischen Partnern, Tagesfrage mit Knopf, neutraler Einwilligungstext Fassung
+`gesundheit-2026-11-30`). Business-App: nur „Was ist neu“. Was ist neu: `u-2026-11-30`, `u-2026-11-29-5`.
+**Gates (30.11., am Mac):** tsc 0 Fehler · Lint ohne Fehler · vitest 1000 Dateien / 13.965 Tests grün · Update-Probe: VERLUSTFREI: ja.
+**Schritte für Kevin:** (1) Sicherung beider Instanzen, (2) Push, (3) Lauf abwarten, (4) https://nurfüruns.de prüfen — Befehle im Chat vom 30.11.
+
 ## Private App LIVE 29.11.2026 (16:49) — https://nurfüruns.de (DNS bei IONOS umgestellt, Zertifikat da)
 Umzug gelaufen (Probelauf sauber nach Korrektur der Zeit-Regel, Bericht `/srv/make-os/privat/daten/system/umzug-bericht.json`), Container `privat` +
 `privat-arbeiter` healthy, Brücke intern geprüft (ohne Schlüssel 401, mit Schlüssel durch), von außen 404, Nachtsicherung 03:35, Konten übernommen.
