@@ -16,6 +16,7 @@ import { WhoopKarte } from '@/components/os/gesundheit/WhoopKarte';
 import { VerantwortlicherKarte, type EinrichtungAntwort } from '@/components/os/datenschutz/Verantwortlicher';
 import { ZugangEinstellungen } from '@/components/os/ZugangEinstellungen';
 import { WEG } from '@/lib/wege';
+import { nachOben } from '@/components/os/Verlauf';
 import { istAnkommenId, naechsterSchritt, schritteFuer, type AnkommenId, type AnkommenStand } from '@/lib/ankommen/schritte';
 import { ZweiFaktorEinrichten } from './ZweiFaktorEinrichten';
 import { GesundheitStufen } from './GesundheitStufen';
@@ -51,7 +52,8 @@ export function Ankommen() {
   const index = aktuell ? liste.findIndex(s => s.id === aktuell) : -1;
   const schritt = index >= 0 ? liste[index] : null;
 
-  const gehe = (id: AnkommenId) => { router.replace(`/os/ankommen?schritt=${id}`, { scroll: false }); window.scrollTo?.({ top: 0 }); };
+  // Neuer Schritt beginnt oben — der Inhalt rollt in <main> (nachOben), das Fenster nur als Rückfall.
+  const gehe = (id: AnkommenId) => { router.replace(`/os/ankommen?schritt=${id}`, { scroll: false }); nachOben(); window.scrollTo?.({ top: 0 }); };
 
   async function weiter(uebersprungen = false) {
     if (!schritt) return;
