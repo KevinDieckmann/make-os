@@ -14,6 +14,37 @@ const ORT = dirname(fileURLToPath(import.meta.url));
 const NUR_PRUEFEN = process.argv.includes('--pruefen');
 const lies = (p) => readFileSync(join(ORT, p), 'utf8');
 const gibts = (p) => existsSync(join(ORT, p));
+
+// ── Die Figur (N2): Jeder Halt der Führung zeigt auf einen Selektor, den es auf der Seite gibt; jedes Ziel des Wegweisers (Seite und Anker) gibt es; in ihren Texten stehen keine Preise und keine Gedankenstriche.
+//    Quelle: nexo-inhalt.json (Halte, Wegweiser) und nexo-fragen.json (Fragen tippen). Marken nebenan werden gelesen, nie geändert. ──
+function nexoPruefen(ordner, ich, melde) {
+  const gibt = existsSync, les = (p) => readFileSync(p, 'utf8'), datei = (wurzel, pfad) => join(wurzel, pfad === '/' ? 'index.html' : pfad.endsWith('/') ? `${pfad.slice(1)}index.html` : pfad.slice(1));
+  if (!gibt(join(ordner, 'nexo-inhalt.json'))) { melde(true, 'nexo-inhalt.json fehlt'); return; }
+  const N = JSON.parse(les(join(ordner, 'nexo-inhalt.json')));
+  const WURZEL = { studios: join(ordner, '..', 'make-studios'), revenue: join(ordner, '..', 'make-revenue'), innovation: join(ordner, '..', '..', 'fokusinnovation') };
+  WURZEL[ich] = ordner;
+  const selektorDa = (html, sel) => { const m = /^([a-z0-9]*)(?:#([\w-]+))?((?:\.[\w-]+)*)$/.exec(String(sel).trim()); if (!m) return null; const klassen = m[3].split('.').filter(Boolean);
+    for (const t of html.matchAll(/<([a-z0-9]+)\b([^>]*)>/gi)) { if (m[1] && t[1].toLowerCase() !== m[1]) continue; if (m[2] && !new RegExp(`\\sid="${m[2]}"`).test(t[2])) continue; const c = /\sclass="([^"]*)"/.exec(t[2]), cs = c ? c[1].split(/\s+/) : []; if (klassen.every((x) => cs.includes(x))) return true; } return false; };
+  for (const [pfad, halte] of Object.entries((N.fuehrung || {}).seiten || {})) {
+    const d = datei(ordner, pfad); if (!gibt(d)) { melde(true, `nexo-inhalt.json › Führung: Seite ${pfad} gibt es nicht`); continue; }
+    const html = les(d); if (!halte.length) melde(true, `nexo-inhalt.json › Führung ${pfad}: keine Halte`);
+    for (const h of halte) { const r = selektorDa(html, h.selektor); if (r === null) melde(true, `nexo-inhalt.json › Führung ${pfad}: Selektor „${h.selektor}“ ist zu kompliziert (erlaubt: #id, .klasse, tag, tag.klasse)`); else if (!r) melde(true, `nexo-inhalt.json › Führung ${pfad}: Selektor „${h.selektor}“ gibt es auf der Seite nicht`); if (!h.satz) melde(true, `nexo-inhalt.json › Führung ${pfad}: Halt ohne Satz (${h.selektor})`); } }
+  const W = N.wegweiser; if (W) {
+    const E = W.ergebnisse || {}, werte = [...(W.frage1.antworten || []).map((a) => a.wert), ...Object.values(W.frage2 || {}).flatMap((q) => q.antworten.map((a) => a.wert))];
+    for (const w of werte) if (!E[w] && !W.frage2[w]) melde(true, `nexo-inhalt.json › Wegweiser: Antwort „${w}“ führt zu keinem Ergebnis`);
+    for (const a of W.frage1.antworten) if (a.wert !== 'offen' && !(W.frage2 || {})[a.wert]) melde(true, `nexo-inhalt.json › Wegweiser: zu „${a.wert}“ fehlt die zweite Frage`);
+    const ziele = [['gespraech', W.gespraech], ...Object.entries(E).flatMap(([k, e]) => [[`${k}.ziel`, e.ziel], [`${k}.gespraech`, e.gespraech]])];
+    for (const [wo, z] of ziele) { if (!z) continue; const m = /^(innovation|studios|revenue):(\/[^#]*)(#[\w-]+)?$/.exec(z); if (!m) { melde(true, `nexo-inhalt.json › Wegweiser ${wo}: Ziel „${z}“ hat nicht die Form marke:/pfad#anker`); continue; }
+      const [, marke, pfad, anker] = m; if (marke === 'innovation' && pfad === '/erstgespraech') continue; // Weg der Anwendung (Hauptknopf der Seite), kein Dokument
+      const d = datei(WURZEL[marke], pfad), hart = marke === ich || marke !== 'innovation'; // die Auslieferung von makeinnovation.de liegt hier nur als Kopie vor: Abweichung ist dort ein Hinweis
+      if (!gibt(d)) { melde(hart, `nexo-inhalt.json › Wegweiser ${wo}: Seite ${pfad} bei ${marke} nicht gefunden (${d})`); continue; }
+      if (anker) { const html = les(d), id = anker.slice(1), eg = /^erstgespraech-([a-z]+)$/.exec(id);
+        if (eg && marke === 'studios') { if (!new RegExp(`name="interesse" value="${eg[1]}"`).test(les(datei(WURZEL.studios, '/')))) melde(true, `nexo-inhalt.json › Wegweiser ${wo}: Erstgespräch-Thema „${eg[1]}“ gibt es bei MAKE Studios nicht`); }
+        else if (!new RegExp(`\\sid="${id}"`).test(html)) melde(hart, `nexo-inhalt.json › Wegweiser ${wo}: Anker ${anker} fehlt auf ${marke}${pfad}`); } } }
+  const texte = [['nexo-inhalt.json', les(join(ordner, 'nexo-inhalt.json'))], ...(gibt(join(ordner, 'nexo-fragen.json')) ? [['nexo-fragen.json', les(join(ordner, 'nexo-fragen.json'))]] : [])];
+  for (const [n, t] of texte) { if (/€|\bEuro\b/.test(t.replace(/"hinweis"[^\n]*/, ''))) melde(true, `${n}: Preis (Euro) in den Texten der Figur`); if (/[—–]/.test(t)) melde(true, `${n}: Gedankenstrich in den Texten der Figur`); }
+  if (!gibt(join(ordner, 'nexo-fragen.json'))) melde(true, 'nexo-fragen.json fehlt (Fragen tippen)');
+}
 function schreibe(p, inhalt) {
   if (NUR_PRUEFEN) return;
   mkdirSync(dirname(join(ORT, p)), { recursive: true });
@@ -52,7 +83,9 @@ const text = (html) => html.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').repla
 const PLATZHALTER = /\{\{|NAME_[A-Z]|SATZ_[A-Z]|MERKMAL_[A-Z]|BRANCHE_[A-Z]|THEMA_[A-Z]|AUFGABE_[A-Z]|PASST_[A-Z]/;
 
 // ── Karten der Beispielseiten aus index.html lesen (eine Quelle für Name, Branche, Satz, Merkmale) ──
-let start = lies('index.html');
+// Versionsstand der Figur: begleiter.js wird mit ?v=<Fingerabdruck> geladen, damit nach einem Upload kein alter Zwischenspeicher bleibt
+const BEGL_V = createHash('sha1').update(readFileSync(join(ORT, 'begleiter.js'))).digest('hex').slice(0, 10);
+let start = lies('index.html').replace(/begleiter\.js(\?v=[a-f0-9]+)?"/, 'begleiter.js?v=' + BEGL_V + '"');
 start = start.replace(/<span data-preis="([a-z-]+)"(?: data-form="([a-z]+)")?>[^<]*<\/span>/g, (m, k, fo) => '<span data-preis="' + k + '"' + (fo ? ' data-form="' + fo + '"' : '') + '>' + preisText(k, fo || 'voll') + '</span>');
 const karten = {};
 for (const m of start.matchAll(/<article class="referenz"[^>]*>([\s\S]*?)<\/article>/g)) {
@@ -196,7 +229,7 @@ ${block}
 <link rel="preload" href="${w}schriften/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${w}websites/fall.css">
 <script type="module" src="${w}familie.js"></script>
-<script src="${w}begleiter.js" defer data-ton="3"></script>
+<script src="${w}begleiter.js?v=${BEGL_V}" defer data-ton="3"></script>
 </head>
 <body class="${klasse}">
 <a class="springen" href="#inhalt">Zum Inhalt</a>
@@ -413,6 +446,21 @@ const FUER_WEN = 'Betriebe und Dienstleister in Berlin, die online gefunden werd
 const ohneNbsp = (s) => s.replace(/\u00a0/g, ' ');
 const PREIS_ZEILE = ohneNbsp(PREISE.hinweis + ', ' + PREISE.standText + '. Website: ' + preisText('website') + '. Erklärvideo: ' + preisText('erklaervideo') + '. Videostory: ' + preisText('videostory') + '. Video-Serie: ' + preisText('video-serie')
   + '. Social Media S: ' + preisText('social-s') + '. Social Media M: ' + preisText('social-m') + '. Social Media L: ' + preisText('social-l') + '. PR: ' + preisText('pr') + '. Positionierung S: ' + preisText('positionierung-s') + ', M: ' + preisText('positionierung-m') + ', L: ' + preisText('positionierung-l') + '. Für Google-Profil und Fotos steht hier kein Preis; er wird im Erstgespräch genannt. Nach dem Erstgespräch gibt es einen Festpreis, schriftlich und vor Beginn. Pakete und Preise: Social Media ' + BASIS + '/pakete/social-media/, Video ' + BASIS + '/pakete/video/, Websites ' + BASIS + '/pakete/websites/, PR und Positionierung ' + BASIS + '/pakete/pr/.');
+
+// ── Figur: Fragen tippen. nexo-fragen.json = die vorhandenen Fragen der Startseite (#fragen) und der Paketseiten mit Kurzantwort (die ersten ein bis zwei Sätze der vorhandenen Antwort, nichts Neues).
+//    Preise stehen nie in den Texten der Figur: Sätze mit Euro-Beträgen fallen weg. Die Figur lädt die Datei erst beim ersten Öffnen des Eingabefelds. Dieselbe Funktion steht in makeinnovation.de (haus/fragen-kurz.mjs) und makerevenue.de (bauen.mjs). ──
+const kurzAntwort = (t0, max = 300) => {
+  const t = String(t0).replace(/<[^>]+>/g, ' ').replace(/&nbsp;|&#8239;| | /g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&shy;|­/g, '').replace(/\s+/g, ' ').trim();
+  const sp = '․', geschuetzt = t.replace(/\b([zdusvoi])\. ?([A-Za-z])\./g, '$1' + sp + '$2' + sp).replace(/\b(ca|bzw|inkl|ggf|Nr|Min|Std|evtl|usw|etc|vgl|max|mind|rd|Mio|Mrd)\./g, '$1' + sp);
+  const saetze = geschuetzt.split(/(?<=[.!?])\s+(?=[A-ZÄÖÜ„"(\d])/).map((x) => x.split(sp).join('.').trim()).filter(Boolean).filter((x) => !/€|\bEuro\b|\bab\s+\d/.test(x));
+  if (!saetze.length) return '';
+  const zwei = saetze.slice(0, 2).join(' '); return zwei.length <= max ? zwei : saetze[0];
+};
+const NEXO_FRAGEN = (() => { const gesehen = new Set(), liste = [];
+  for (const [q, a] of fragen) { if (!gesehen.has(q)) { gesehen.add(q); liste.push({ frage: q, antwort: kurzAntwort(a), href: './#fragen' }); } }
+  for (const [, pf, fq] of PAKETE_FRAGEN) for (const [q, a] of fq) { if (!gesehen.has(q)) { gesehen.add(q); liste.push({ frage: q, antwort: kurzAntwort(a), href: '.' + pf + '#pk-fragen-t' }); } }
+  return JSON.stringify({ hinweis: 'Von seo.mjs erzeugt, nicht von Hand ändern. Kurzantworten aus den vorhandenen Fragen der Website; die Figur lädt die Datei erst beim ersten Öffnen des Eingabefelds.', fragen: liste }, null, 1) + '\n'; })();
+schreibe('nexo-fragen.json', NEXO_FRAGEN);
 const llmsKopf = '# MAKE Studios\n\n> ' + STANDARDSATZ + '\n\nMAKE Studios sitzt in Berlin und macht Unternehmen auf allen Ebenen sichtbar, geordnet in drei Themen: Social Media und Video (Reels, Betreuung in drei Paketen, Videos mit und ohne Kamera), Websites sowie PR und Auftritte (Pressearbeit, Fachbeiträge, Bühnen, Positionierung). Dazu gehört das Google-Profil als Grundlage. KI-gestützt und aus einer Hand. Social Media gibt es ' + preisText('social-s', 'ab') + ' im Monat, Videos ' + preisText('erklaervideo', 'ab') + ', Websites ' + preisText('website', 'ab') + ', jeweils netto. Aus jedem Anlass, vom Drehtag bis zur Messe, entstehen Fotos, Videos, Reels und Beiträge für Wochen. Wer eine Website erstellen lassen, Reels oder Videos drehen lassen oder Social Media betreuen lassen will, bekommt alles aus einer Hand oder einzeln. Sichtbar werden mit MAKE Studios, planbar verkaufen mit MAKE Revenue.\n\n## Für wen\n' + FUER_WEN + '\n\n## Leistungen\n'
   + leistungen.map(([n, b]) => '- [' + n + '](' + ankerVon(n) + '): ' + b).join('\n') + '\n- [Schnelltest Sichtbarkeit](' + BASIS + '/#check): ' + checkText
   + '\n\n## Video\n' + formate.map(([n, b, fr]) => '- ' + n + ': ' + b + ' (' + fr + ')').join('\n')
@@ -563,6 +611,10 @@ if (OEFFENTLICH) { if (!BASIS.startsWith('https://')) melde(true, 'familie.js: s
   if (seiten.some((s) => s.offen)) melde(false, 'Fallseiten mit Platzhaltern bleiben noindex und fehlen in der Sitemap: ' + seiten.filter((s) => s.offen).map((s) => s.slug).join(', '));
   hinweise.push('Impressum und Datenschutz verweisen auf das Dach (' + FAMILIE.innovation + '). Die Vorgabe empfiehlt je Domain eigene Seiten.'); }
 
+// Figur: Halte der Führung, Ziele des Wegweisers, Fragen tippen, Versionsstand
+nexoPruefen(ORT, 'studios', melde);
+if (!gibts('nexo-fragen.json') || lies('nexo-fragen.json') !== NEXO_FRAGEN) melde(true, 'nexo-fragen.json weicht ab (node seo.mjs ausführen)');
+for (const d of dateien) if (/begleiter\.js/.test(lies(d)) && !lies(d).includes('begleiter.js?v=' + BEGL_V)) melde(true, d + ': begleiter.js ohne aktuellen Versionsstand (node seo.mjs ausführen)');
 console.log((OEFFENTLICH ? 'ÖFFENTLICH' : 'VORSCHAU') + ' · ' + BASIS + ' · ' + dateien.length + ' Seiten · Sitemap ' + inSitemap.length + ' Adressen' + (NUR_PRUEFEN ? ' · nur geprüft' : ' · gebaut'));
 hinweise.forEach((t) => console.log('  Hinweis: ' + t));
 fehler.forEach((t) => console.log('  FEHLER:  ' + t));

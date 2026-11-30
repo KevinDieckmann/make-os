@@ -2,20 +2,20 @@
 
 > MAKE Revenue ist eine Marke von MAKE Innovation aus Berlin für Vertrieb mit System, Vertrieb auf Zeit sowie Netzwerken und Events.
 
-MAKE Revenue baut Vertrieb für Gründer und Mittelstand auf: mit Tagesworkshop, Vertriebsleitung auf Zeit (Head of Sales oder Chief Sales Officer) und dem Fokus Abend. Alle Preise netto zuzüglich Umsatzsteuer.
+MAKE Revenue baut Vertrieb für Start-ups und Scale-ups mit innovativen Produkten und Ideen auf: mit Tagesworkshop, Vertriebsleitung auf Zeit (Head of Sales oder Chief Sales Officer) und dem Fokus Abend. Alle Preise netto zuzüglich Umsatzsteuer.
 
 ## Angebote mit Preis
-- [Tagesworkshop](https://makerevenue.de/vertrieb-auf-zeit/#tagesworkshop): ab 1.900 € einmalig, netto, ein Tag. Für Gründer und Unternehmer, die wissen wollen, wo der größte Hebel liegt, bevor sie investieren.
-- [Head of Sales auf Zeit](https://makerevenue.de/vertrieb-auf-zeit/#ablauf): ab 2.990 € im Monat, netto, 6 oder 12 Monate. Für Unternehmer mit fertigem Produkt, deren Vertrieb heute am Gründer hängt oder ohne System läuft.
-- [Chief Sales Officer auf Zeit](https://makerevenue.de/vertrieb-auf-zeit/#vergleich): ab 4.990 € im Monat, netto, 6 oder 12 Monate. Für Unternehmen, die ein Vertriebsteam aufbauen, einen neuen Markt angehen oder mit Partnern wachsen wollen.
+- [Tagesworkshop](https://makerevenue.de/vertrieb-auf-zeit/#tagesworkshop): ab 1.900 € einmalig, netto, ein Tag. Für Start-ups und Scale-ups, die wissen wollen, wo der größte Hebel liegt, bevor sie investieren.
+- [Head of Sales auf Zeit](https://makerevenue.de/vertrieb-auf-zeit/#ablauf): ab 2.990 € im Monat, netto, 6 oder 12 Monate. Für Start-ups mit fertigem Produkt, deren Vertrieb heute am Gründer hängt oder ohne System läuft. Es geht darum, Marktzugang zu finden, die ersten echten Gespräche mit dem Markt zu führen und Informationen aus dem Markt zu sammeln.
+- [Chief Sales Officer auf Zeit](https://makerevenue.de/vertrieb-auf-zeit/#vergleich): ab 4.990 € im Monat, netto, 6 oder 12 Monate. Für Scale-ups, die ihren Vertrieb ausbauen: ein Vertriebsteam aufbauen, einen neuen Markt angehen oder mit Partnern wachsen.
 - [Abendpartner beim Fokus Abend](https://makerevenue.de/netzwerken/#partner): ab 1.990 € je Abend, netto. Für Gäste ist der Abend kostenlos.
 
 ## Seiten
 - [Vertrieb mit System](https://makerevenue.de/systemvertrieb/): Planbar verkaufen mit festem Vertriebsprozess: Zielgruppe, Ablauf im CRM, Leitfäden, Kennzahlen und Wochenreport. Mit Beispielen zum Ausprobieren.
 - [Vertriebsleitung auf Zeit](https://makerevenue.de/vertrieb-auf-zeit/): Vertriebsleitung auf Zeit für 6 oder 12 Monate: Head of Sales ab 2.990 €, Chief Sales Officer ab 4.990 € im Monat, netto. Einstieg: Tagesworkshop ab 1.900 €.
-- [Fokus Abend](https://makerevenue.de/netzwerken/): Fokus Abend: der monatliche Netzwerkabend für Unternehmer in Berlin. 30 bis 40 Gäste, auf Einladung, für Gäste kostenlos. Abendpartner ab 1.990 € je Abend, netto.
+- [Fokus Abend](https://makerevenue.de/netzwerken/): Fokus Abend: monatlicher Netzwerkabend für Unternehmer in Berlin. 30 bis 40 Gäste, auf Einladung, für Gäste kostenlos. Abendpartner ab 1.990 € je Abend, netto.
 - [Sichtbarkeits- und Vertriebs-Check](https://makerevenue.de/check/): Der kostenlose Vertriebs-Check: fünfzehn Fragen zu Sichtbarkeit und Vertrieb in rund 7 Minuten. Sie sehen sofort, ob es an den Anfragen oder am Abschluss liegt.
-- [Fragen](https://makerevenue.de/fragen/): Vertriebsberatung für Start-ups und Mittelstand: Antworten zu Preisen, Ablauf, Aufwand, Vertriebsleitung auf Zeit, Tagesworkshop und Fokus Abend.
+- [Fragen](https://makerevenue.de/fragen/): Vertriebsberatung für Start-ups und Scale-ups: Antworten zu Preisen, Ablauf, Aufwand, Vertriebsleitung auf Zeit, Tagesworkshop und Fokus Abend.
 - [Ausführliche Fassung für KI-Suchen](https://makerevenue.de/llms-full.txt): Angebote, Preise, Ablauf, Zusagen, Fragen und Antworten
 
 ## Kontakt

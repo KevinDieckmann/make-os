@@ -11,10 +11,13 @@
 // Keine Inline-Stile, keine Inline-Skripte (außer JSON-LD, das seo.mjs schreibt), keine on…-Handler.
 // Achtung Auslieferung: Der Server liefert *.mjs nie aus. Alles, was der Browser lädt, muss .js heißen.
 import { writeFileSync, mkdirSync, existsSync, readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ORDNER = dirname(fileURLToPath(import.meta.url));
+// Versionsstand der Figur: begleiter.js wird mit ?v=<Fingerabdruck> geladen, damit nach einem Upload kein alter Zwischenspeicher bleibt
+const BEGL_V = createHash('sha1').update(readFileSync(join(ORDNER, 'begleiter.js'))).digest('hex').slice(0, 10);
 const STAND = 'November 2026';
 // Die Kontaktadresse und die Anbieterin stehen in seo.json (kontakt, anbieter), nicht im Code (Wächter des Repos: keine echten Adressen in Code-Dateien).
 const EINSTELLUNG = JSON.parse(readFileSync(join(ORDNER, 'seo.json'), 'utf8'));
@@ -64,14 +67,14 @@ const zahl = (z, klasse = '') => `<figure class="zahl ${klasse} erscheint">
 // Die vier Themen der Unterseiten: eine Quelle für Unterseiten und strukturierte Daten (vorweg = Antwort im blauen Kasten der Unterseite)
 const THEMEN = [
   { id: 'systemvertrieb', pfad: 'systemvertrieb/', titel: 'Vertrieb mit System', art: 'Vertriebsaufbau',
-    kurz: 'Zielgruppe, Prozess im CRM, Gesprächsleitfäden, Kennzahlen und Nachfassen. Ein Vertrieb, den Sie steuern können und der nicht an Ihnen hängt.',
+    kurz: 'Zielgruppe, Prozess im CRM, Gesprächsleitfäden, Kennzahlen und Nachfassen. Ein Vertrieb, den Sie steuern können und der nicht an Ihnen hängt. Recherche, Mails und Nachfassen bereiten Agenten vor, ein Mensch gibt frei.',
     vorweg: 'Vertrieb wird planbar, wenn fünf Dinge stehen: die Zielgruppe, eine Ansprache mit Leitfäden, ein Prozess im CRM, wenige Kennzahlen mit Wochenreport und ein trainiertes Team.' },
   { id: 'zeit', pfad: 'vertrieb-auf-zeit/', titel: 'Vertriebsleitung auf Zeit', art: 'Vertriebsleitung auf Zeit',
     kurz: 'Head of Sales oder Chief Sales Officer auf Zeit, für 6 oder 12 Monate. Wer erst testen will, startet mit dem Tagesworkshop.',
     vorweg: 'Ein Head of Sales auf Zeit übernimmt die Vertriebsleitung für einige Monate. Das lohnt sich, wenn der Vertrieb am Gründer hängt und eine feste Vertriebsleitung zu früh kommt.' },
   { id: 'netzwerken', pfad: 'netzwerken/', titel: 'Fokus Abend', art: 'Netzwerkabend für Unternehmer',
     kurz: 'Der monatliche Netzwerkabend für Unternehmer in Berlin: 30 bis 40 Gäste, zwei Impulse, Thementische und offenes Netzwerken. Auf Einladung, für Gäste kostenlos.',
-    vorweg: 'Der Fokus Abend ist der monatliche Netzwerkabend für Unternehmer in Berlin: 30 bis 40 Gäste, die Neues umsetzen, zwei Impulse von je 15 Minuten, Thementische in 2 Runden und offenes Netzwerken.' },
+    vorweg: 'Der Fokus Abend ist der monatliche Netzwerkabend für Unternehmer in Berlin: 30 bis 40 Gründer und Entscheider, zwei Impulse von je 15 Minuten, Thementische in 2 Runden und offenes Netzwerken.' },
   { id: 'check', pfad: 'check/', titel: 'Sichtbarkeits- und Vertriebs-Check', art: 'Analyse von Sichtbarkeit und Vertrieb',
     kurz: 'Fünfzehn Fragen zu Sichtbarkeit und Vertrieb, dazu zwei in Ihren eigenen Worten. Sie sehen sofort, ob es eher an den Anfragen liegt oder am Abschluss.',
     vorweg: 'Der Sichtbarkeits- und Vertriebs-Check ist kostenlos und dauert rund 7 Minuten. Das Ergebnis sehen Sie sofort auf dem Bildschirm.' },
@@ -432,7 +435,7 @@ function rahmen({ pfad, aktuell, klasse, inhalt, skripte = [] }) {
 <link rel="stylesheet" href="${W}revenue.css">
 <script src="${W}frueh.js"></script>
 <script src="${W}seite.js" defer></script>
-<script src="${W}begleiter.js" defer data-ton="4" data-meidet=".leiste-unten"></script>
+<script src="${W}begleiter.js?v=${BEGL_V}" defer data-ton="4" data-meidet=".leiste-unten"></script>
 ${skripte.map((s) => `<script src="${W}${s}" defer></script>\n`).join('')}<script src="${W}buchen.js" defer data-stil="${W}buchen.css"></script>
 <script type="module" src="${W}verweise.js"></script>
 <noscript><link rel="stylesheet" href="${W}buchen.css"></noscript>
@@ -483,7 +486,7 @@ ${inhalt(W)}
     <div class="fuss-oben">
       <div>
         <a class="marke" href="${start}" aria-label="MAKE Revenue, zur Startseite">${marke()}</a>
-        <p class="fuss-satz">Vertrieb aufbauen, Vertriebsleitung auf Zeit und der Fokus Abend. Für Gründer und Mittelstand in Deutschland, per Video und vor Ort.</p>
+        <p class="fuss-satz">Vertrieb aufbauen, Vertriebsleitung auf Zeit und der Fokus Abend. Für Start-ups und Scale-ups mit innovativen Produkten und Ideen in Deutschland, per Video und vor Ort.</p>
       </div>
       <nav aria-label="Themen">
         <p class="fuss-titel">Themen</p>
@@ -636,7 +639,7 @@ const FRAGEN = {
   zeitaufwand: ['Wie viel Zeit kostet mich ein Mandat?', 'Rund 3 bis 4 Stunden für das Sales Playbook Teil 1 im ersten Monat, danach 30 Minuten Wochen-Call und kurze Freigaben. Ihr Team braucht Zeit für Training und Gespräche. Von Ihnen brauchen wir Zugänge zu CRM, Kalender und Zahlen und einen festen Ansprechpartner mit Entscheidungsbefugnis.'],
   berater: ['Wir hatten schon Berater. Was ist hier anders?', 'Sie bekommen kein Konzept, das in der Schublade landet. Wir setzen in Ihrem Team mit um: Wir machen vor, trainieren mit Rollenspielen und besprechen echte Gespräche nach. Jeder Monat hat ein Ergebnis, das Sie sehen können, und in Woche 8 bekommen Sie eine Zwischenbilanz mit Zahlen und Fahrplan.'],
   vertriebsleiter: ['Wir haben schon einen Vertriebsleiter. Brauchen wir Sie dann?', 'Vielleicht nicht. Kommt Ihr Vertriebsleiter aber nicht in Fahrt, fehlt ihm meist ein System, nach dem er führen kann. Das bauen wir mit ihm auf, arbeiten ihn ein und übergeben ihm dann den Vertrieb. Danach hängt der Vertrieb nicht mehr an der Geschäftsführung.'],
-  bringtDas: ['Bringt das bei uns etwas?', 'Das hängt von Ihrem Ausgangspunkt ab, und Umsatz versprechen wir nicht: Wir schulden die Leistung, nicht den Umsatz. Es passt zu Unternehmen mit fertigem Produkt, deren Vertrieb am Gründer hängt oder ohne System läuft. Es passt nicht zu Firmen ohne fertiges Produkt, Konzernen mit Einkaufsabteilung, reinen Kaltakquise-Telefonteams und Network-Marketing. Im Erstgespräch sagen wir Ihnen, ob wir helfen können. Wenn nicht, sagen wir auch das.'],
+  bringtDas: ['Bringt das bei uns etwas?', 'Das hängt von Ihrem Ausgangspunkt ab, und Umsatz versprechen wir nicht: Wir schulden die Leistung, nicht den Umsatz. Es passt zu Start-ups und Scale-ups mit fertigem Produkt, deren Vertrieb am Gründer hängt oder ohne System läuft. Es passt nicht zu Firmen ohne fertiges Produkt, Konzernen mit Einkaufsabteilung, reinen Kaltakquise-Telefonteams und Network-Marketing. Im Erstgespräch sagen wir Ihnen, ob wir helfen können. Wenn nicht, sagen wir auch das.'],
   // ─── Zusammenarbeit ───
   erstgespraech: ['Ist das Erstgespräch ein Verkaufsgespräch?', 'Nein. Wir sprechen 30 Minuten über Ihre Lage, kostenlos und per Video. Am Ende sagen wir Ihnen, ob wir helfen können und womit. Wenn nicht, sagen wir auch das.'],
   gespraeche: ['Wer führt die Verkaufsgespräche?', 'Ihr Team. Wir machen vor, trainieren mit Rollenspielen und besprechen echte Gespräche nach. So bleibt das Wissen bei Ihnen, wenn wir gehen.'],
@@ -663,7 +666,7 @@ const FRAGEN = {
   tabelle: ['Reicht eine Tabelle, oder brauche ich ein CRM?', 'Am Start reicht eine Tabelle. Sobald mehrere Personen verkaufen und Sie Zahlen je Person und je Stufe brauchen, wird ein CRM mit Pflichtfeldern deutlich einfacher.'],
   eintragen: ['Wer trägt die Zahlen ein?', 'Jede Person ihre eigenen, am selben Tag. Eine Person achtet darauf, dass alles vollständig ist, und bringt die Zahlen zur Wochenrunde mit.'],
   // ─── Vertriebsleitung auf Zeit ───
-  wasMacht: ['Was macht eine Vertriebsleitung auf Zeit konkret?', 'Sie baut das System, setzt es mit Ihrem Team um und übergibt es so, dass es ohne sie weiterläuft: Zielgruppe, Prozess im CRM, Leitfäden, Kennzahlen und Training. Als Chief Sales Officer verantwortet sie dazu Strategie, Preise, Teamaufbau, Recruiting und Partnerschaften.'],
+  wasMacht: ['Was macht eine Vertriebsleitung auf Zeit konkret?', 'Sie baut das System, setzt es mit Ihrem Team um und übergibt es so, dass es ohne sie weiterläuft: Zielgruppe, Prozess im CRM, Leitfäden, Kennzahlen und Training. Als Chief Sales Officer verantwortet sie dazu Strategie, Preise, Teamaufbau, Recruiting und Partnerschaften. Der Head of Sales passt zum Start-up auf dem Weg zum Markt, der Chief Sales Officer zum Scale-up, das seinen Vertrieb ausbaut.'],
   leiterOderInterim: ['Brauche ich einen Vertriebsleiter, oder reicht ein Head of Sales auf Zeit?', `Ein Head of Sales auf Zeit lohnt sich, wenn der Vertrieb am Gründer hängt und eine feste Vertriebsleitung zu früh kommt. Er baut das System, setzt es mit Ihrem Team um und übergibt es so, dass es ohne ihn weiterläuft. Das Mandat kostet ${preisLang('head-of-sales')} netto und läuft ${P('head-of-sales').laufzeit}.`],
   unterschied: ['Was ist der Unterschied zwischen Head of Sales und Chief Sales Officer?', 'Der Head of Sales baut und führt Ihren Vertrieb: Zielgruppe, Prozess im CRM, Leitfäden, Kennzahlen und Training. Der Chief Sales Officer macht all das auch und verantwortet dazu Strategie, Preise, Teamaufbau, Recruiting und Partnerschaften. Sie können jederzeit zum Chief Sales Officer wechseln.'],
   playbooks: ['Gehören Leitfäden und Playbooks danach mir?', 'Ja. Nach Zahlung dürfen Sie alle Vorlagen, Leitfäden und Playbooks in Ihrem Unternehmen zeitlich unbegrenzt nutzen.'],
@@ -683,7 +686,7 @@ const FRAGEN = {
   // ─── Fokus Abend ───
   eventKosten: ['Was kostet der Fokus Abend für Gäste?', 'Nichts. Für Gäste und Kunden ist der Abend immer kostenlos.'],
   eventEinladung: ['Wie bekomme ich eine Einladung zum Fokus Abend?', `Tragen Sie sich auf die ${fam('innovation', 'Gästeliste', { pfad: 'events/' })} ein, dann bekommen Sie die nächste Einladung. Ort und Thema stehen darin.`],
-  eventGaeste: ['Wer kommt zum Fokus Abend?', 'Gründerinnen und Gründer, Mittelständler und Macher aus KI und Technik. Wir laden selbst ein und mischen bewusst, zum Beispiel Start-ups mit Mittelständlern oder Leute aus der Technik mit Leuten aus dem Vertrieb.'],
+  eventGaeste: ['Wer kommt zum Fokus Abend?', 'Gründer und Entscheider, darunter Macher aus KI und Technik. Wir laden selbst ein und mischen bewusst, zum Beispiel Start-ups mit Mittelständlern oder Leute aus der Technik mit Leuten aus dem Vertrieb.'],
   eventWo: ['Wo findet der Fokus Abend statt?', 'Bei wechselnden Partnern in Berlin. Ort und Thema stehen in der Einladung.'],
   eventWieOft: ['Wie oft gibt es den Fokus Abend?', 'Jeden Monat, mit 30 bis 40 Gästen. Der erste Abend ist im Januar 2027.'],
   eventListe: ['Bekomme ich die Teilnehmerliste?', 'Nein. Gästedaten geben wir nicht weiter. Abendpartner sehen im Partnerbericht Zahlen, Branchen und Eindrücke.'],
@@ -715,19 +718,19 @@ const BEGRIFFE = [
 // Die drei Stufen: Texte aus inhalt.json (für wen, enthalten) und fokus.json (Produktblatt Tagesworkshop, Umfang), Preise nur aus preise.json.
 const STUFEN_ANGEBOT = [
   { key: 'tagesworkshop', marke: 'Stufe 1 · Einstieg', name: 'Tagesworkshop', anker: 'vertrieb-auf-zeit/#tagesworkshop', mehr: 'Der Tag im Einzelnen', thema: 'workshop',
-    fuer: 'Für Gründer und Unternehmer, die wissen wollen, wo der größte Hebel liegt, bevor sie investieren.',
+    fuer: 'Für Start-ups und Scale-ups, die wissen wollen, wo der größte Hebel liegt, bevor sie investieren.',
     passiert: 'Vormittags Lage, Zahlen und Kunden. Nachmittags bewerten wir die Hebel nach Aufwand und Wirkung und setzen einen davon direkt mit Ihnen um.',
     ergebnis: 'Protokoll mit Ihren fünf größten Hebeln und ein 90-Tage-Plan, schriftlich.',
     aufwand: 'Ein Tag ohne Unterbrechung, dazu Ihre Vertriebszahlen der letzten Monate, soweit vorhanden.',
     zusatz: 'Wird beim Start eines Mandats voll angerechnet.' },
   { key: 'head-of-sales', marke: 'Stufe 2 · Mandat', name: 'Head of Sales auf Zeit', anker: 'vertrieb-auf-zeit/#ablauf', mehr: 'Die sechs Monate im Einzelnen', thema: 'zeit',
-    fuer: 'Für Unternehmer mit fertigem Produkt, deren Vertrieb heute am Gründer hängt oder ohne System läuft.',
+    fuer: 'Für Start-ups mit fertigem Produkt, deren Vertrieb heute am Gründer hängt oder ohne System läuft. Es geht darum, Marktzugang zu finden, die ersten echten Gespräche mit dem Markt zu führen und Informationen aus dem Markt zu sammeln.',
     passiert: 'Wir bauen Zielgruppe, Prozess im CRM, Leitfäden und Kennzahlen auf, machen vor und trainieren Ihr Team.',
     ergebnis: 'Ein Vertrieb im CRM mit Wochenreport, Leitfäden und Sales Playbook Teil 1 und 2. Ziel bis Monat 6: Ihr Team schließt ohne Sie ab.',
     aufwand: 'Rund 3 bis 4 Stunden im ersten Monat, danach 30 Minuten Wochen-Call und kurze Freigaben.',
     zusatz: 'Wechsel zum Chief Sales Officer jederzeit.' },
   { key: 'cso', marke: 'Stufe 3 · Leitung', name: 'Chief Sales Officer auf Zeit', anker: 'vertrieb-auf-zeit/#vergleich', mehr: 'Vergleich mit dem Head of Sales', thema: 'zeit',
-    fuer: 'Für Unternehmen, die ein Vertriebsteam aufbauen, einen neuen Markt angehen oder mit Partnern wachsen wollen.',
+    fuer: 'Für Scale-ups, die ihren Vertrieb ausbauen: ein Vertriebsteam aufbauen, einen neuen Markt angehen oder mit Partnern wachsen.',
     passiert: 'Alles aus dem Head of Sales, dazu Strategie, Preislogik, Rollen, Vergütung, Recruiting und die Führung von bis zu 10 Vertrieblern.',
     ergebnis: 'Sales Playbook Teil 3 und ein Übergabeplan an Ihre eigene Vertriebsleitung.',
     aufwand: 'Wochen-Call und ein monatlicher Strategie-Call mit der Geschäftsführung. Wir bringen 30 bis 35 Stunden im Monat ein, fest eingeplant.',
@@ -813,9 +816,9 @@ function start(W) {
 <div class="dunkel einstieg" data-dunkelkopf>
 <section class="buehne held" id="start" aria-labelledby="held-titel">
   <div class="szene szene-einstieg">
-    <p class="ueberzeile">Vertriebsaufbau für Gründer und Mittelstand</p>
+    <p class="ueberzeile">Vertriebsaufbau für Start-ups und Scale-ups</p>
     <h1 class="held-titel" id="held-titel">Vertrieb aufbauen, der nicht mehr an Ihnen <em>hängt.</em></h1>
-    <p class="held-text">Für Geschäftsführer und Gründer mit fertigem Produkt: Wir übernehmen Ihre Vertriebsleitung auf Zeit, bauen Ablauf, Leitfäden und Kennzahlen auf und üben mit Ihrem Team, bis es selbst abschließt.</p>
+    <p class="held-text">Für Start-ups und Scale-ups mit innovativen Produkten und Ideen: Wir übernehmen Ihre Vertriebsleitung auf Zeit, bauen Ablauf, Leitfäden und Kennzahlen auf und üben mit Ihrem Team, bis es selbst abschließt.</p>
     <div class="held-aktionen">
       ${cta(W)}
     </div>
@@ -854,7 +857,7 @@ ${halte.map(([name, heute, system], i) => `  <div class="szene szene-stufe ersch
 
 <section class="abschnitt" id="angebot" aria-labelledby="angebot-titel">
   <div class="w">
-    ${abKopf('Angebot und Preise', 'Drei Stufen mit Preis: vom Tagesworkshop bis zur Vertriebsleitung auf <em>Zeit.</em>', 'Sie können klein anfangen: ein Tag zum Testen, ein Mandat zum Aufbauen, eine Leitung zum Wachsen. Welche Stufe passt, klären wir im Erstgespräch.', 'angebot-titel')}
+    ${abKopf('Angebot und Preise', 'Drei Stufen mit Preis: vom Tagesworkshop bis zur Vertriebsleitung auf <em>Zeit.</em>', 'Sie können klein anfangen: ein Tag zum Testen, ein Mandat zum Aufbauen, eine Leitung zum Wachsen. Welche Stufe passt, klären wir im Erstgespräch. Recherche, Mails und Nachfassen bereiten Agenten vor, ein Mensch gibt frei.', 'angebot-titel')}
     ${leiter(W, { kompakt: true })}
     ${rufBand(W, 'Nicht sicher, welche Stufe passt? Im Erstgespräch sagen wir Ihnen, womit Sie anfangen sollten, oder dass wir nicht die Richtigen sind.')}
   </div>
@@ -1005,7 +1008,7 @@ function systemvertrieb(W) {
     text: 'Planbar verkaufen heißt: Jede Anfrage hat eine Stufe, eine nächste Aktion und ein Datum, und wenige Zahlen liegen jede Woche auf dem Tisch. Diesen digitalen Systemvertrieb bauen wir mit Ihnen auf, bis Ihr Team selbst abschließt.',
     aktionen: `${cta(W, { thema: 'systemvertrieb' })}${fam('check', 'Erst prüfen: Check in 7 Minuten', { klasse: 'link-pfeil' })}`,
     vorweg: thema('systemvertrieb').vorweg,
-    fakten: [['Für wen', 'Gründer, Mittelstand und Dienstleister im B2B, deren Vertrieb an der Geschäftsführung hängt'], ['Ergebnis', 'Pipeline im CRM, Wochenreport, feste Rollen und ein Sales Playbook, das bleibt'], ['Preis', `im Mandat als Head of Sales ${preisLang('head-of-sales')}, zum Testen der Tagesworkshop ${preis('tagesworkshop')}, netto`]],
+    fakten: [['Für wen', 'Start-ups und Scale-ups mit innovativen Produkten und Ideen, auch Dienstleister im B2B, deren Vertrieb an der Geschäftsführung hängt'], ['Ergebnis', 'Pipeline im CRM, Wochenreport, feste Rollen und ein Sales Playbook, das bleibt'], ['Preis', `im Mandat als Head of Sales ${preisLang('head-of-sales')}, zum Testen der Tagesworkshop ${preis('tagesworkshop')}, netto`]],
   })}
 
 <section class="abschnitt" aria-labelledby="was-titel">
@@ -1183,7 +1186,7 @@ function vertriebAufZeit(W) {
   return `${seitenKopf(W, {
     krume: 'Vertrieb auf Zeit',
     titel: 'Vertriebsleitung auf Zeit: Head of Sales oder Chief Sales Officer für 6 oder 12 <em>Monate.</em>',
-    text: 'Auch Interim oder Fractional Head of Sales genannt. Wir bauen das System, setzen es mit Ihrem Team um und übergeben es so, dass es ohne uns weiterläuft.',
+    text: 'Auch Interim oder Fractional Head of Sales genannt. Wir bauen das System, setzen es mit Ihrem Team um und übergeben es so, dass es ohne uns weiterläuft. Für Start-ups ist das der Head of Sales, für Scale-ups der Chief Sales Officer.',
     aktionen: `${cta(W, { thema: 'zeit' })}<a class="link-pfeil" href="#tagesworkshop">Erst testen: der Tagesworkshop</a>`,
     vorweg: thema('zeit').vorweg,
     fakten: [['Preis', `Head of Sales ${preisLang('head-of-sales')}, Chief Sales Officer ${preisLang('cso')}, netto`], ['Laufzeit', '6 oder 12 Monate'], ['Einstieg', `Tagesworkshop ${preis('tagesworkshop')}, wird beim Start eines Mandats voll angerechnet`]],
@@ -1220,8 +1223,24 @@ ${monate.map(([m, was, ergebnis]) => `        <li class="monat erscheint"><span 
 
 <section class="abschnitt ton-2" id="vergleich" aria-labelledby="vergleich-titel">
   <div class="w">
-    ${abKopf('', 'Head of Sales oder Chief Sales <em>Officer?</em>', 'Der Head of Sales baut und führt Ihren Vertrieb: Zielgruppe, Prozess im CRM, Leitfäden, Kennzahlen und Training. Der Chief Sales Officer macht all das auch und verantwortet dazu Strategie, Preise, Teamaufbau, Recruiting und Partnerschaften. Sie können jederzeit zum Chief Sales Officer wechseln.', 'vergleich-titel')}
-    <table class="tafel tafel-karten">
+    ${abKopf('', 'Head of Sales oder Chief Sales <em>Officer?</em>', 'Der Head of Sales baut und führt Ihren Vertrieb: Zielgruppe, Prozess im CRM, Leitfäden, Kennzahlen und Training. Der Chief Sales Officer macht all das auch und verantwortet dazu Strategie, Preise, Teamaufbau, Recruiting und Partnerschaften. Sie können jederzeit zum Chief Sales Officer wechseln. Der Head of Sales passt zum Start-up: Marktzugang finden, die ersten echten Gespräche mit dem Markt führen und Informationen aus dem Markt sammeln. Der Chief Sales Officer passt zum Scale-up, das seinen Vertrieb ausbaut.', 'vergleich-titel')}
+    <div class="kaesten-2 abstand-gross">
+      <div class="kasten">
+        <p class="ueberzeile">Start-up</p>
+        <h3>Woran Sie es merken</h3>
+        ${punkte(['Sie verkaufen selbst, neben allem anderen.', 'Sie führen Gespräche, wissen aber noch nicht, welche Kunden wirklich kaufen.', 'Angebote bleiben liegen, weil niemand nachfasst.', 'Was Ihnen der Markt sagt, steht in keinem System.'])}
+        <p>Recherche, Mails und Nachfassen bereiten Agenten vor. Sie geben frei.</p>
+        <a class="link-pfeil" href="#ablauf">Head of Sales auf Zeit</a>
+      </div>
+      <div class="kasten">
+        <p class="ueberzeile">Scale-up</p>
+        <h3>Woran Sie es merken</h3>
+        ${punkte(['Der Umsatz hängt an zwei, drei Leuten.', 'Jeder verkauft auf seine Art, einen festen Ablauf gibt es nicht.', 'Neue Leute im Vertrieb brauchen lange, bis sie abschließen.', 'Sie sehen zu spät, ob die Zahlen des Quartals tragen.'])}
+        <p>Recherche, Mails und Nachfassen bereiten Agenten vor. Sie geben frei.</p>
+        <a class="link-pfeil" href="#vergleichstafel">Chief Sales Officer auf Zeit</a>
+      </div>
+    </div>
+    <table class="tafel tafel-karten abstand-oben" id="vergleichstafel">
       <caption>Leistungen von Head of Sales und Chief Sales Officer im Vergleich</caption>
       <thead><tr><th scope="col">Leistung</th><th scope="col">Head of Sales</th><th scope="col">Chief Sales Officer</th></tr></thead>
       <tbody>
@@ -1311,7 +1330,7 @@ function netzwerken(W) {
   return `${seitenKopf(W, {
     krume: 'Netzwerken',
     titel: 'Fokus Abend: der Netzwerkabend für Unternehmer in <em>Berlin.</em>',
-    text: 'Jeden Monat treffen sich 30 bis 40 Gäste, die Neues umsetzen: zwei Impulse, Thementische und offenes Netzwerken. Auf Einladung, für Gäste kostenlos. Gastgeberin ist Malin.',
+    text: 'Jeden Monat treffen sich 30 bis 40 Gründer und Entscheider: zwei Impulse, Thementische und offenes Netzwerken. Der Abend bringt Gründer mit innovativen Produkten und Ideen und Entscheider zusammen. Auf Einladung, für Gäste kostenlos. Gastgeberin ist Malin.',
     aktionen: `${gaesteliste('knopf knopf-gross knopf-hell')}<a class="link-pfeil" href="#partner">Abendpartner werden</a>`,
     vorweg: thema('netzwerken').vorweg,
     fakten: [['Termin', 'jeden Monat in Berlin, erster Abend im Januar 2027'], ['Gäste', '30 bis 40, auf Einladung'], ['Kosten', 'für Gäste und Kunden kostenlos'], ['Abendpartner', `${preisLang('abendpartner')}, netto`]],
@@ -1476,7 +1495,7 @@ function fragenSeite(W) {
     <nav aria-label="Brotkrumen"><ol class="krume"><li><a href="${W}">Start</a></li><li aria-current="page">Fragen</li></ol></nav>
     <div class="seiten-raster">
       <div>
-        <h1 class="seiten-titel">Vertriebsberatung für Start-ups und Mittelstand: häufige <em>Fragen.</em></h1>
+        <h1 class="seiten-titel">Vertriebsberatung für Start-ups und Scale-ups: häufige <em>Fragen.</em></h1>
         <p class="seiten-text">Was Geschäftsführer und Gründer wissen wollen, bevor sie Vertrieb mit uns aufbauen: Preise, Ablauf, Aufwand und Grenzen. MAKE Revenue berät nicht nur, wir setzen in Ihrem Team mit um.</p>
         <div class="seiten-aktionen">${cta(W)}</div>
       </div>
@@ -1523,7 +1542,7 @@ function nichtGefunden() {
 const angebotsDaten = (s) => ({ key: s.key, name: s.name, text: s.passiert, pfad: s.anker });
 const SEITEN = [
   { pfad: '', aktuell: '', klasse: 'seite-start', inhalt: start, skripte: ['rechner.js', 'anfassen.js'], name: 'Start', begriff: 'Vertrieb aufbauen',
-    titel: 'Vertrieb aufbauen für Gründer und Mittelstand · MAKE Revenue',
+    titel: 'Vertrieb aufbauen für Start-ups und Scale-ups · MAKE Revenue',
     beschreibung: `Vertrieb aufbauen, der nicht mehr am Gründer hängt: Tagesworkshop ${P('tagesworkshop').ab}, Vertriebsleitung auf Zeit ${P('head-of-sales').ab} im Monat, netto. Erstgespräch kostenlos.`,
     leistungen: STUFEN_ANGEBOT.map(angebotsDaten),
     fragen: [...fr('teuer', 'zeitaufwand', 'berater', 'vertriebsleiter', 'bringtDas'), ...fr('preise', 'vonNull', 'leiterOderInterim', 'wasMacht', 'planbar', 'welchesCrm', 'erstgespraech', 'wer')] },
@@ -1539,7 +1558,7 @@ const SEITEN = [
     fragen: fr('preise', 'wasMacht', 'leiterOderInterim', 'gespraeche', 'crm', 'zeitaufwand', 'playbooks', 'laufzeit', 'csoZeit', 'einstellen', 'ende', 'nichtPassend', 'workshopKosten') },
   { pfad: 'netzwerken/', aktuell: 'netzwerken', klasse: 'seite-unter', inhalt: netzwerken, name: 'Fokus Abend', begriff: 'Netzwerkabend für Unternehmer',
     titel: 'Netzwerkabend für Unternehmer in Berlin: der Fokus Abend',
-    beschreibung: `Fokus Abend: der monatliche Netzwerkabend für Unternehmer in Berlin. 30 bis 40 Gäste, auf Einladung, für Gäste kostenlos. Abendpartner ${P('abendpartner').ab} je Abend, netto.`,
+    beschreibung: `Fokus Abend: monatlicher Netzwerkabend für Unternehmer in Berlin. 30 bis 40 Gäste, auf Einladung, für Gäste kostenlos. Abendpartner ${P('abendpartner').ab} je Abend, netto.`,
     leistung: leistung('netzwerken'), angebote: ['abendpartner'], gratis: 'Teilnahme als Gast',
     fragen: fr('eventKosten', 'eventEinladung', 'eventGaeste', 'eventWo', 'eventWieOft', 'eventListe', 'eventFotos', 'partnerKosten', 'partnerVorstellen') },
   { pfad: 'check/', aktuell: 'check', klasse: 'seite-unter', inhalt: vertriebsCheck, name: 'Sichtbarkeits- und Vertriebs-Check', begriff: 'Vertriebs-Check',
@@ -1547,9 +1566,9 @@ const SEITEN = [
     beschreibung: 'Der kostenlose Vertriebs-Check: fünfzehn Fragen zu Sichtbarkeit und Vertrieb in rund 7 Minuten. Sie sehen sofort, ob es an den Anfragen oder am Abschluss liegt.',
     leistung: leistung('check'), gratis: 'Sichtbarkeits- und Vertriebs-Check',
     fragen: fr('checkKosten', 'checkDauer', 'checkWarum', 'checkDanach') },
-  { pfad: 'fragen/', aktuell: 'fragen', klasse: 'seite-unter', inhalt: fragenSeite, name: 'Fragen', begriff: 'Vertriebsberatung für Start-ups und Mittelstand',
-    titel: 'Vertriebsberatung für Start-ups und Mittelstand: Fragen',
-    beschreibung: 'Vertriebsberatung für Start-ups und Mittelstand: Antworten zu Preisen, Ablauf, Aufwand, Vertriebsleitung auf Zeit, Tagesworkshop und Fokus Abend.',
+  { pfad: 'fragen/', aktuell: 'fragen', klasse: 'seite-unter', inhalt: fragenSeite, name: 'Fragen', begriff: 'Vertriebsberatung für Start-ups und Scale-ups',
+    titel: 'Vertriebsberatung für Start-ups und Scale-ups: Fragen',
+    beschreibung: 'Vertriebsberatung für Start-ups und Scale-ups: Antworten zu Preisen, Ablauf, Aufwand, Vertriebsleitung auf Zeit, Tagesworkshop und Fokus Abend.',
     fragen: [...new Map(FRAGEN_GRUPPEN.flatMap(([, l]) => l).map((q) => [q[0], q])).values()] },
 ];
 
@@ -1578,6 +1597,19 @@ writeFileSync(join(ORDNER, 'seiten.json'), JSON.stringify({
   seiten: SEITEN.map((s) => ({ pfad: s.pfad, datei: s.pfad + 'index.html', name: s.name, begriff: s.begriff, titel: s.titel, beschreibung: s.beschreibung, leistung: s.leistung ? { name: s.leistung.name, art: s.leistung.art, text: s.leistung.text, kurz: s.leistung.kurz } : null, leistungen: s.leistungen || [], angebote: s.angebote || [], gratis: s.gratis || '',
     fragen: (s.fragen || []).map(([f, a]) => ({ f, a: nurText(a) })), begriffe: (s.begriffe || []).map(([name, text]) => ({ name, text })) })),
 }, null, 1) + '\n');
+
+// ── Figur: Fragen tippen. nexo-fragen.json = die Fragen der Seite /fragen/ mit Kurzantwort (die ersten ein bis zwei Sätze der vorhandenen Antwort, nichts Neues). Preise stehen nie in den Texten der Figur:
+//    Sätze mit Euro-Beträgen fallen weg. Die Figur lädt die Datei erst beim ersten Öffnen des Eingabefelds. Dieselbe Funktion steht in makeinnovation.de (haus/fragen-kurz.mjs) und makestudios.de (seo.mjs). ──
+const kurzAntwort = (t0, max = 300) => {
+  const t = String(t0).replace(/<[^>]+>/g, ' ').replace(/&nbsp;|&#8239;| | /g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&shy;|­/g, '').replace(/\s+/g, ' ').trim();
+  const sp = '․', geschuetzt = t.replace(/\b([zdusvoi])\. ?([A-Za-z])\./g, '$1' + sp + '$2' + sp).replace(/\b(ca|bzw|inkl|ggf|Nr|Min|Std|evtl|usw|etc|vgl|max|mind|rd|Mio|Mrd)\./g, '$1' + sp);
+  const saetze = geschuetzt.split(/(?<=[.!?])\s+(?=[A-ZÄÖÜ„"(\d])/).map((x) => x.split(sp).join('.').trim()).filter(Boolean).filter((x) => !/€|\bEuro\b|\bab\s+\d/.test(x));
+  if (!saetze.length) return '';
+  const zwei = saetze.slice(0, 2).join(' '); return zwei.length <= max ? zwei : saetze[0];
+};
+{ const gesehen = new Set(), liste = [];
+  FRAGEN_GRUPPEN.forEach(([, fl], i) => { for (const [f, a] of fl) { const frage = nurText(f); if (gesehen.has(frage)) continue; gesehen.add(frage); liste.push({ frage, antwort: kurzAntwort(a), href: `fragen/#fg-${i + 1}` }); } });
+  writeFileSync(join(ORDNER, 'nexo-fragen.json'), JSON.stringify({ hinweis: 'Von bauen.mjs erzeugt, nicht von Hand ändern. Kurzantworten aus den vorhandenen Fragen der Website; die Figur lädt die Datei erst beim ersten Öffnen des Eingabefelds.', fragen: liste }, null, 1) + '\n'); }
 
 // zeichen.svg (Favicon): das gewählte Zeichen hell auf Nacht, mit runden Ecken
 writeFileSync(join(ORDNER, 'zeichen.svg'), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><title>MAKE Revenue</title><rect width="100" height="100" rx="22" fill="${FARBE.nacht}"/><g transform="translate(50 50) scale(.74) translate(-50 -50)" fill="${FARBE.hell}" color="${FARBE.hell}">${ZEICHNUNG.svg}</g></svg>\n`);

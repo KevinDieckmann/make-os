@@ -23,7 +23,7 @@
   {
    "key": "tagesworkshop",
    "name": "Tagesworkshop",
-   "fuer": "Für Gründer und Unternehmer, die wissen wollen, wo der größte Hebel liegt, bevor sie investieren.",
+   "fuer": "Für Start-ups und Scale-ups, die wissen wollen, wo der größte Hebel liegt, bevor sie investieren.",
    "passiert": "Vormittags Lage, Zahlen und Kunden. Nachmittags bewerten wir die Hebel nach Aufwand und Wirkung und setzen einen davon direkt mit Ihnen um.",
    "ergebnis": "Protokoll mit Ihren fünf größten Hebeln und ein 90-Tage-Plan, schriftlich.",
    "aufwand": "Ein Tag ohne Unterbrechung, dazu Ihre Vertriebszahlen der letzten Monate, soweit vorhanden.",
@@ -33,7 +33,7 @@
   {
    "key": "head-of-sales",
    "name": "Head of Sales auf Zeit",
-   "fuer": "Für Unternehmer mit fertigem Produkt, deren Vertrieb heute am Gründer hängt oder ohne System läuft.",
+   "fuer": "Für Start-ups mit fertigem Produkt, deren Vertrieb heute am Gründer hängt oder ohne System läuft. Es geht darum, Marktzugang zu finden, die ersten echten Gespräche mit dem Markt zu führen und Informationen aus dem Markt zu sammeln.",
    "passiert": "Wir bauen Zielgruppe, Prozess im CRM, Leitfäden und Kennzahlen auf, machen vor und trainieren Ihr Team.",
    "ergebnis": "Ein Vertrieb im CRM mit Wochenreport, Leitfäden und Sales Playbook Teil 1 und 2. Ziel bis Monat 6: Ihr Team schließt ohne Sie ab.",
    "aufwand": "Rund 3 bis 4 Stunden im ersten Monat, danach 30 Minuten Wochen-Call und kurze Freigaben.",
@@ -43,7 +43,7 @@
   {
    "key": "cso",
    "name": "Chief Sales Officer auf Zeit",
-   "fuer": "Für Unternehmen, die ein Vertriebsteam aufbauen, einen neuen Markt angehen oder mit Partnern wachsen wollen.",
+   "fuer": "Für Scale-ups, die ihren Vertrieb ausbauen: ein Vertriebsteam aufbauen, einen neuen Markt angehen oder mit Partnern wachsen.",
    "passiert": "Alles aus dem Head of Sales, dazu Strategie, Preislogik, Rollen, Vergütung, Recruiting und die Führung von bis zu 10 Vertrieblern.",
    "ergebnis": "Sales Playbook Teil 3 und ein Übergabeplan an Ihre eigene Vertriebsleitung.",
    "aufwand": "Wochen-Call und ein monatlicher Strategie-Call mit der Geschäftsführung. Wir bringen 30 bis 35 Stunden im Monat ein, fest eingeplant.",
@@ -108,7 +108,7 @@
  ],
  "abend": {
   "name": "Fokus Abend",
-  "text": "Der Fokus Abend ist der monatliche Netzwerkabend für Unternehmer in Berlin: 30 bis 40 Gäste, die Neues umsetzen, zwei Impulse von je 15 Minuten, Thementische in 2 Runden und offenes Netzwerken.",
+  "text": "Der Fokus Abend ist der monatliche Netzwerkabend für Unternehmer in Berlin: 30 bis 40 Gründer und Entscheider, zwei Impulse von je 15 Minuten, Thementische in 2 Runden und offenes Netzwerken.",
   "start": "Januar 2027"
  },
  "zahlen": [
@@ -134,7 +134,7 @@
    "datei": "index.html",
    "name": "Start",
    "begriff": "Vertrieb aufbauen",
-   "titel": "Vertrieb aufbauen für Gründer und Mittelstand · MAKE Revenue",
+   "titel": "Vertrieb aufbauen für Start-ups und Scale-ups · MAKE Revenue",
    "beschreibung": "Vertrieb aufbauen, der nicht mehr am Gründer hängt: Tagesworkshop ab 1.900 €, Vertriebsleitung auf Zeit ab 2.990 € im Monat, netto. Erstgespräch kostenlos.",
    "leistung": null,
    "leistungen": [
@@ -178,7 +178,7 @@
     },
     {
      "f": "Bringt das bei uns etwas?",
-     "a": "Das hängt von Ihrem Ausgangspunkt ab, und Umsatz versprechen wir nicht: Wir schulden die Leistung, nicht den Umsatz. Es passt zu Unternehmen mit fertigem Produkt, deren Vertrieb am Gründer hängt oder ohne System läuft. Es passt nicht zu Firmen ohne fertiges Produkt, Konzernen mit Einkaufsabteilung, reinen Kaltakquise-Telefonteams und Network-Marketing. Im Erstgespräch sagen wir Ihnen, ob wir helfen können. Wenn nicht, sagen wir auch das."
+     "a": "Das hängt von Ihrem Ausgangspunkt ab, und Umsatz versprechen wir nicht: Wir schulden die Leistung, nicht den Umsatz. Es passt zu Start-ups und Scale-ups mit fertigem Produkt, deren Vertrieb am Gründer hängt oder ohne System läuft. Es passt nicht zu Firmen ohne fertiges Produkt, Konzernen mit Einkaufsabteilung, reinen Kaltakquise-Telefonteams und Network-Marketing. Im Erstgespräch sagen wir Ihnen, ob wir helfen können. Wenn nicht, sagen wir auch das."
     },
     {
      "f": "Was kostet der Vertriebsaufbau mit MAKE Revenue?",
@@ -194,7 +194,7 @@
     },
     {
      "f": "Was macht eine Vertriebsleitung auf Zeit konkret?",
-     "a": "Sie baut das System, setzt es mit Ihrem Team um und übergibt es so, dass es ohne sie weiterläuft: Zielgruppe, Prozess im CRM, Leitfäden, Kennzahlen und Training. Als Chief Sales Officer verantwortet sie dazu Strategie, Preise, Teamaufbau, Recruiting und Partnerschaften."
+     "a": "Sie baut das System, setzt es mit Ihrem Team um und übergibt es so, dass es ohne sie weiterläuft: Zielgruppe, Prozess im CRM, Leitfäden, Kennzahlen und Training. Als Chief Sales Officer verantwortet sie dazu Strategie, Preise, Teamaufbau, Recruiting und Partnerschaften. Der Head of Sales passt zum Start-up auf dem Weg zum Markt, der Chief Sales Officer zum Scale-up, das seinen Vertrieb ausbaut."
     },
     {
      "f": "Wie lange dauert es, bis Vertrieb planbar läuft?",
@@ -226,7 +226,7 @@
     "name": "Vertrieb mit System",
     "art": "Vertriebsaufbau",
     "text": "Vertrieb wird planbar, wenn fünf Dinge stehen: die Zielgruppe, eine Ansprache mit Leitfäden, ein Prozess im CRM, wenige Kennzahlen mit Wochenreport und ein trainiertes Team.",
-    "kurz": "Zielgruppe, Prozess im CRM, Gesprächsleitfäden, Kennzahlen und Nachfassen. Ein Vertrieb, den Sie steuern können und der nicht an Ihnen hängt."
+    "kurz": "Zielgruppe, Prozess im CRM, Gesprächsleitfäden, Kennzahlen und Nachfassen. Ein Vertrieb, den Sie steuern können und der nicht an Ihnen hängt. Recherche, Mails und Nachfassen bereiten Agenten vor, ein Mensch gibt frei."
    },
    "leistungen": [],
    "angebote": [
@@ -330,7 +330,7 @@
     },
     {
      "f": "Was macht eine Vertriebsleitung auf Zeit konkret?",
-     "a": "Sie baut das System, setzt es mit Ihrem Team um und übergibt es so, dass es ohne sie weiterläuft: Zielgruppe, Prozess im CRM, Leitfäden, Kennzahlen und Training. Als Chief Sales Officer verantwortet sie dazu Strategie, Preise, Teamaufbau, Recruiting und Partnerschaften."
+     "a": "Sie baut das System, setzt es mit Ihrem Team um und übergibt es so, dass es ohne sie weiterläuft: Zielgruppe, Prozess im CRM, Leitfäden, Kennzahlen und Training. Als Chief Sales Officer verantwortet sie dazu Strategie, Preise, Teamaufbau, Recruiting und Partnerschaften. Der Head of Sales passt zum Start-up auf dem Weg zum Markt, der Chief Sales Officer zum Scale-up, das seinen Vertrieb ausbaut."
     },
     {
      "f": "Brauche ich einen Vertriebsleiter, oder reicht ein Head of Sales auf Zeit?",
@@ -385,11 +385,11 @@
    "name": "Fokus Abend",
    "begriff": "Netzwerkabend für Unternehmer",
    "titel": "Netzwerkabend für Unternehmer in Berlin: der Fokus Abend",
-   "beschreibung": "Fokus Abend: der monatliche Netzwerkabend für Unternehmer in Berlin. 30 bis 40 Gäste, auf Einladung, für Gäste kostenlos. Abendpartner ab 1.990 € je Abend, netto.",
+   "beschreibung": "Fokus Abend: monatlicher Netzwerkabend für Unternehmer in Berlin. 30 bis 40 Gäste, auf Einladung, für Gäste kostenlos. Abendpartner ab 1.990 € je Abend, netto.",
    "leistung": {
     "name": "Fokus Abend",
     "art": "Netzwerkabend für Unternehmer",
-    "text": "Der Fokus Abend ist der monatliche Netzwerkabend für Unternehmer in Berlin: 30 bis 40 Gäste, die Neues umsetzen, zwei Impulse von je 15 Minuten, Thementische in 2 Runden und offenes Netzwerken.",
+    "text": "Der Fokus Abend ist der monatliche Netzwerkabend für Unternehmer in Berlin: 30 bis 40 Gründer und Entscheider, zwei Impulse von je 15 Minuten, Thementische in 2 Runden und offenes Netzwerken.",
     "kurz": "Der monatliche Netzwerkabend für Unternehmer in Berlin: 30 bis 40 Gäste, zwei Impulse, Thementische und offenes Netzwerken. Auf Einladung, für Gäste kostenlos."
    },
    "leistungen": [],
@@ -408,7 +408,7 @@
     },
     {
      "f": "Wer kommt zum Fokus Abend?",
-     "a": "Gründerinnen und Gründer, Mittelständler und Macher aus KI und Technik. Wir laden selbst ein und mischen bewusst, zum Beispiel Start-ups mit Mittelständlern oder Leute aus der Technik mit Leuten aus dem Vertrieb."
+     "a": "Gründer und Entscheider, darunter Macher aus KI und Technik. Wir laden selbst ein und mischen bewusst, zum Beispiel Start-ups mit Mittelständlern oder Leute aus der Technik mit Leuten aus dem Vertrieb."
     },
     {
      "f": "Wo findet der Fokus Abend statt?",
@@ -477,9 +477,9 @@
    "pfad": "fragen/",
    "datei": "fragen/index.html",
    "name": "Fragen",
-   "begriff": "Vertriebsberatung für Start-ups und Mittelstand",
-   "titel": "Vertriebsberatung für Start-ups und Mittelstand: Fragen",
-   "beschreibung": "Vertriebsberatung für Start-ups und Mittelstand: Antworten zu Preisen, Ablauf, Aufwand, Vertriebsleitung auf Zeit, Tagesworkshop und Fokus Abend.",
+   "begriff": "Vertriebsberatung für Start-ups und Scale-ups",
+   "titel": "Vertriebsberatung für Start-ups und Scale-ups: Fragen",
+   "beschreibung": "Vertriebsberatung für Start-ups und Scale-ups: Antworten zu Preisen, Ablauf, Aufwand, Vertriebsleitung auf Zeit, Tagesworkshop und Fokus Abend.",
    "leistung": null,
    "leistungen": [],
    "angebote": [],
@@ -539,7 +539,7 @@
     },
     {
      "f": "Bringt das bei uns etwas?",
-     "a": "Das hängt von Ihrem Ausgangspunkt ab, und Umsatz versprechen wir nicht: Wir schulden die Leistung, nicht den Umsatz. Es passt zu Unternehmen mit fertigem Produkt, deren Vertrieb am Gründer hängt oder ohne System läuft. Es passt nicht zu Firmen ohne fertiges Produkt, Konzernen mit Einkaufsabteilung, reinen Kaltakquise-Telefonteams und Network-Marketing. Im Erstgespräch sagen wir Ihnen, ob wir helfen können. Wenn nicht, sagen wir auch das."
+     "a": "Das hängt von Ihrem Ausgangspunkt ab, und Umsatz versprechen wir nicht: Wir schulden die Leistung, nicht den Umsatz. Es passt zu Start-ups und Scale-ups mit fertigem Produkt, deren Vertrieb am Gründer hängt oder ohne System läuft. Es passt nicht zu Firmen ohne fertiges Produkt, Konzernen mit Einkaufsabteilung, reinen Kaltakquise-Telefonteams und Network-Marketing. Im Erstgespräch sagen wir Ihnen, ob wir helfen können. Wenn nicht, sagen wir auch das."
     },
     {
      "f": "Wie baue ich einen Vertrieb von null auf?",
@@ -587,7 +587,7 @@
     },
     {
      "f": "Was macht eine Vertriebsleitung auf Zeit konkret?",
-     "a": "Sie baut das System, setzt es mit Ihrem Team um und übergibt es so, dass es ohne sie weiterläuft: Zielgruppe, Prozess im CRM, Leitfäden, Kennzahlen und Training. Als Chief Sales Officer verantwortet sie dazu Strategie, Preise, Teamaufbau, Recruiting und Partnerschaften."
+     "a": "Sie baut das System, setzt es mit Ihrem Team um und übergibt es so, dass es ohne sie weiterläuft: Zielgruppe, Prozess im CRM, Leitfäden, Kennzahlen und Training. Als Chief Sales Officer verantwortet sie dazu Strategie, Preise, Teamaufbau, Recruiting und Partnerschaften. Der Head of Sales passt zum Start-up auf dem Weg zum Markt, der Chief Sales Officer zum Scale-up, das seinen Vertrieb ausbaut."
     },
     {
      "f": "Brauche ich einen Vertriebsleiter, oder reicht ein Head of Sales auf Zeit?",
@@ -663,7 +663,7 @@
     },
     {
      "f": "Wer kommt zum Fokus Abend?",
-     "a": "Gründerinnen und Gründer, Mittelständler und Macher aus KI und Technik. Wir laden selbst ein und mischen bewusst, zum Beispiel Start-ups mit Mittelständlern oder Leute aus der Technik mit Leuten aus dem Vertrieb."
+     "a": "Gründer und Entscheider, darunter Macher aus KI und Technik. Wir laden selbst ein und mischen bewusst, zum Beispiel Start-ups mit Mittelständlern oder Leute aus der Technik mit Leuten aus dem Vertrieb."
     },
     {
      "f": "Wo findet der Fokus Abend statt?",

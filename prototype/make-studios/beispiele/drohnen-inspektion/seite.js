@@ -179,6 +179,7 @@ function schritt(zeit) {
   if (zustand.sichtbar && (belebt() || zustand.mix < 1)) rahmenId = requestAnimationFrame(schritt);
 }
 function anstossen() { if (!rahmenId) rahmenId = requestAnimationFrame(schritt); }
+document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(rahmenId); rahmenId = 0; } else { letzteZeit = 0; anstossen(); } });
 
 if (kannBeobachten) {
   new IntersectionObserver(([e]) => { zustand.sichtbar = e.isIntersecting; if (zustand.sichtbar) anstossen(); }, { rootMargin: '60px 0px' }).observe(flug);

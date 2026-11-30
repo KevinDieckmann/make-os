@@ -60,7 +60,7 @@ export const NEUIGKEITEN: readonly Neuigkeit[] = [
     ],
   },
   {
-    id: 'u-2026-11-29-4',
+    id: 'u-2026-11-29-5',
     datum: '2026-11-29',
     titel: 'Ankommen mit Maki: der geführte Start in der privaten App',
     kurz: 'Wer die private App zum ersten Mal öffnet, wird jetzt von Maki in Ruhe durch den Start geführt: Sicherheit, Gesundheit, wer was sieht, euer erster Schritt als Paar und die Verbindungen. Jede Person geht ihren eigenen Weg.',
@@ -73,6 +73,29 @@ export const NEUIGKEITEN: readonly Neuigkeit[] = [
       ] },
       { art: 'behoben', punkte: [
         { text: 'In einer ganz neuen privaten App gehören das erste Konto und alle Eingeladenen jetzt sofort zum selben Haushalt — vorher blieben Familie und Partnerschaft gesperrt, bis jemand den Haushalt von Hand eintrug.', bereich: 'privat' },
+      ] },
+    ],
+  },
+  {
+    id: 'u-2026-11-29-4',
+    datum: '2026-11-29',
+    titel: 'Website-Vorschau: die Figur begrüßt und führt',
+    kurz: 'Die Figur auf den Websites begrüßt Besucher jetzt einmal, führt auf Wunsch durch die Seite und zeigt in drei Fragen den passenden Weg. Alles bleibt hinter dem Kennwort.',
+    abschnitte: [
+      { art: 'neu', punkte: [
+        { text: 'Begrüßung: Die Figur meldet sich einmal je Besuch mit einer Sprechblase und zwei Knöpfen, auf allen drei Websites.', bereich: 'business' },
+        { text: 'Führung: Auf Wunsch geht die Figur Abschnitt für Abschnitt durch die Seite und erklärt in ein bis zwei Sätzen. Im Haus der Startseite fährt sie von Etage zu Etage.', bereich: 'business' },
+        { text: 'Wegweiser: Drei kurze Fragen, dann eine Empfehlung mit Sprung an die passende Stelle.', bereich: 'business' },
+        { text: 'Fragen tippen: In der Tafel der Figur lässt sich eine Frage eingeben. Die Antwort kommt aus den vorhandenen Fragen und Antworten der Website.', bereich: 'business' },
+      ] },
+      { art: 'besser', punkte: [
+        { text: 'Die Hauptseite und die Seite für Vertrieb sprechen jetzt Start-ups und Scale-ups mit innovativen Produkten und Ideen an, mit je einem passenden Angebot für beide Stufen.', bereich: 'business' },
+        { text: 'Die Seite zu den Agenten zeigt den Ablauf jetzt in acht Schritten, mit dem Grundsatz: erst beweisen, dann bauen.', bereich: 'business' },
+        { text: 'Sechs Beispielseiten laufen flüssiger: Zeichnungen rechnen sparsamer und halten an, wenn sie nicht im Bild sind.', bereich: 'business' },
+        { text: 'Titel und Beschreibungen für Suchmaschinen sind auf allen drei Websites auf die übliche Länge gebracht.', bereich: 'business' },
+      ] },
+      { art: 'behoben', punkte: [
+        { text: 'Ist die Anmeldung zum Newsletter ausgeschaltet, bleibt man auf der Startseite und liest einen Hinweis, statt auf einer leeren Seite zu landen.', bereich: 'business' },
       ] },
     ],
   },

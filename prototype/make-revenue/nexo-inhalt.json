@@ -3,6 +3,23 @@
  "knopf": "Fragen und Antworten öffnen",
  "zu": "Schließen",
  "zurueck": "Andere Frage",
+ "marken": [
+  "makeinnovation.de",
+  "makestudios.de",
+  "makerevenue.de"
+ ],
+ "begruessung": {
+  "name": "Begrüßung",
+  "text": "Schön, dass Sie hier sind. Bereit, planbarer zu verkaufen? Kommen Sie, ich zeige Ihnen, wie wir Ihnen helfen können.",
+  "ja": "Zeigen Sie es mir",
+  "spaeter": "Später",
+  "wieder": "Schön, dass Sie weiterschauen.",
+  "nicht": [
+   "impressum",
+   "datenschutz",
+   "404.html"
+  ]
+ },
  "ruhe": [
   "Figur ausruhen lassen",
   "Figur wieder fliegen lassen"
@@ -97,5 +114,362 @@
    "selektor": "#kontakt",
    "satz": "Hier buchen Sie Ihr Erstgespräch."
   }
- ]
+ ],
+ "ich": "revenue",
+ "wurzel": false,
+ "hosts": {
+  "innovation": "makeinnovation.de",
+  "studios": "makestudios.de",
+  "revenue": "makerevenue.de"
+ },
+ "lokal": {
+  "innovation": "http://localhost:3027",
+  "studios": "http://localhost:3022"
+ },
+ "tafel": {
+  "fuehrung": {
+   "titel": "Führung starten",
+   "text": "Ich zeige Ihnen die Seite, Schritt für Schritt."
+  },
+  "wegweiser": {
+   "titel": "Was passt zu Ihnen?",
+   "text": "Drei kurze Fragen, dann der passende Weg."
+  },
+  "frage": {
+   "label": "Frage tippen",
+   "platzhalter": "Wie lange dauert das?",
+   "senden": "Fragen",
+   "suche": "Ich schaue nach …",
+   "treffer": "Meinen Sie eine dieser Fragen?",
+   "ganze": "Die ganze Antwort lesen",
+   "keinKurz": "Die ganze Antwort steht auf der Seite.",
+   "keine": "Dazu habe ich keine feste Antwort.",
+   "keineWeiter": "Schreiben Sie uns oder buchen Sie ein Erstgespräch, dann klären wir es.",
+   "fehler": "Die Antworten lassen sich gerade nicht laden."
+  },
+  "kontakt": {
+   "text": "Nachricht schreiben",
+   "href": "./#kontakt"
+  },
+  "fragenTitel": "Häufige Fragen",
+  "zurueck": "Zurück"
+ },
+ "fuehrung": {
+  "gruppe": "Führung durch diese Seite",
+  "zaehler": "{n} von {m}",
+  "weiter": "Weiter",
+  "zurueck": "Zurück",
+  "ende": "Beenden",
+  "pause": "Die Führung ist angehalten.",
+  "weiterFuehren": "Weiter führen",
+  "schluss": "Das war der Überblick. Wie geht es weiter?",
+  "fertig": "Fertig",
+  "ohne": [
+   "impressum",
+   "datenschutz",
+   "404.html"
+  ],
+  "seiten": {
+   "/": [
+    {
+     "selektor": "#problem",
+     "satz": "Der Vertrieb liegt bei der Geschäftsführung und läuft nach Bauchgefühl. Anfragen gehen verloren, Angebote bleiben liegen."
+    },
+    {
+     "selektor": "#angebot",
+     "satz": "Sie können klein anfangen: ein Tag zum Testen, ein Mandat zum Aufbauen, eine Leitung zum Wachsen."
+    },
+    {
+     "selektor": "#ablauf",
+     "satz": "So läuft ein Mandat als Head of Sales auf Zeit über sechs Monate. Jeder Monat hat ein Ergebnis, das Sie sehen können."
+    },
+    {
+     "selektor": "#anfassen",
+     "satz": "Das Brett im CRM, der Wochenreport und der Gesprächsleitfaden. Alle Namen und Zahlen sind Beispiele."
+    },
+    {
+     "selektor": "#rechner",
+     "satz": "Der Rechner geht vom Umsatzziel rückwärts bis zu den Erstkontakten je Woche. Ihre Eingaben bleiben in Ihrem Browser."
+    },
+    {
+     "selektor": "#einwaende",
+     "satz": "Was gegen uns spricht, und was wir darauf antworten."
+    },
+    {
+     "selektor": "#wer",
+     "satz": "Sie arbeiten direkt mit Kevin und Malin, nicht mit wechselnden Projektleitern."
+    }
+   ],
+   "/vertrieb-auf-zeit/": [
+    {
+     "selektor": "#angebote",
+     "satz": "Ein Tag zum Testen, ein Mandat zum Aufbauen, eine Leitung zum Wachsen."
+    },
+    {
+     "selektor": "#ablauf",
+     "satz": "Jeder Monat hat ein Ergebnis, das Sie sehen können. Ab Monat 3 läuft jedes Gespräch nach Prozess im CRM und ist dokumentiert."
+    },
+    {
+     "selektor": "#vergleich",
+     "satz": "Der Head of Sales baut und führt Ihren Vertrieb. Der Chief Sales Officer macht das auch und verantwortet dazu Strategie, Preise, Teamaufbau, Recruiting und Partnerschaften."
+    },
+    {
+     "selektor": "#fest",
+     "satz": "Eine feste Vertriebsleitung lohnt sich, wenn das System steht. Jemanden auf Zeit holen Sie, wenn das System erst entstehen muss."
+    },
+    {
+     "selektor": "#tagesworkshop",
+     "satz": "Am Abend kennen Sie Ihre fünf größten Hebel, bewertet nach Aufwand und Wirkung. Dazu haben Sie einen 90-Tage-Plan."
+    },
+    {
+     "selektor": "#fragen",
+     "satz": "Häufige Fragen zur Vertriebsleitung auf Zeit."
+    }
+   ],
+   "/systemvertrieb/": [
+    {
+     "selektor": "#bausteine",
+     "satz": "Ein Vertrieb mit System besteht aus fünf Bausteinen, und die Reihenfolge zählt."
+    },
+    {
+     "selektor": "#prozess",
+     "satz": "Jede Anfrage bekommt eine Stufe, eine nächste Aktion und ein Datum. So geht nichts verloren."
+    },
+    {
+     "selektor": "#leitfaden",
+     "satz": "Leitfäden geben jedem Gespräch eine Richtung: Welche Fragen klären Bedarf, Budget, Entscheidung und Zeitpunkt?"
+    },
+    {
+     "selektor": "#kennzahlen",
+     "satz": "Rechnen Sie vom Umsatzziel rückwärts: Wie viele Abschlüsse brauchen Sie, wie viele Angebote, wie viele Termine?"
+    },
+    {
+     "selektor": "#zahlen",
+     "satz": "Fünf Zahlen reichen, um einen kleinen Vertrieb zu steuern."
+    },
+    {
+     "selektor": "#fehler",
+     "satz": "Welche Fehler machen Vertrieb unplanbar? Meist liegt es an der Reihenfolge."
+    }
+   ]
+  }
+ },
+ "wegweiser": {
+  "gespraech": "revenue:/#erstgespraech",
+  "texte": {
+   "schritt": "Frage {n} von 3",
+   "ergebnis": "Mein Vorschlag",
+   "umsehen": "Dann sehen Sie sich zuerst {ansehen} an.",
+   "starten": "Dann besprechen Sie {thema} am besten gleich im Erstgespräch.",
+   "offen": "Dann ist der kostenlose Check ein guter Anfang: Er zeigt Ihnen, wo Sie stehen.",
+   "knopf": "{name} ansehen",
+   "gespraech": "Erstgespräch buchen",
+   "neu": "Von vorn",
+   "weiter": "Weiter mit: {name}",
+   "zurueck": "Zurück"
+  },
+  "frage1": {
+   "frage": "Worum geht es Ihnen?",
+   "antworten": [
+    {
+     "text": "Sichtbar werden",
+     "wert": "sichtbar"
+    },
+    {
+     "text": "Planbar verkaufen",
+     "wert": "verkaufen"
+    },
+    {
+     "text": "KI-Agenten nutzen",
+     "wert": "agenten"
+    },
+    {
+     "text": "Ich weiß es noch nicht",
+     "wert": "offen"
+    }
+   ]
+  },
+  "frage2": {
+   "sichtbar": {
+    "frage": "Was zuerst?",
+    "antworten": [
+     {
+      "text": "Social Media",
+      "wert": "social"
+     },
+     {
+      "text": "Reels",
+      "wert": "reels"
+     },
+     {
+      "text": "Video und Foto",
+      "wert": "video"
+     },
+     {
+      "text": "Eine Website",
+      "wert": "website"
+     },
+     {
+      "text": "PR und Auftritte",
+      "wert": "pr"
+     }
+    ]
+   },
+   "verkaufen": {
+    "frage": "Wo stehen Sie?",
+    "antworten": [
+     {
+      "text": "Start-up: Marktzugang finden, erste Gespräche",
+      "wert": "headofsales"
+     },
+     {
+      "text": "Scale-up: Vertrieb ausbauen",
+      "wert": "cso"
+     },
+     {
+      "text": "Tagesworkshop zum Einstieg",
+      "wert": "workshop"
+     },
+     {
+      "text": "Vertrieb mit System",
+      "wert": "system"
+     }
+    ]
+   },
+   "agenten": {
+    "frage": "Für welchen Bereich?",
+    "antworten": [
+     {
+      "text": "Marketing",
+      "wert": "agent-marketing"
+     },
+     {
+      "text": "Vertrieb",
+      "wert": "agent-vertrieb"
+     },
+     {
+      "text": "Research",
+      "wert": "agent-research"
+     },
+     {
+      "text": "Erst einmal im Überblick",
+      "wert": "agenten"
+     }
+    ]
+   }
+  },
+  "frage3": {
+   "frage": "Wie weit ist Ihr Vorhaben?",
+   "antworten": [
+    {
+     "text": "Ich schaue mich um",
+     "wert": "umsehen"
+    },
+    {
+     "text": "Ich will bald starten",
+     "wert": "starten"
+    }
+   ]
+  },
+  "ergebnisse": {
+   "social": {
+    "name": "Social Media",
+    "ansehen": "die Social-Media-Pakete",
+    "thema": "Social Media",
+    "ziel": "studios:/#social",
+    "gespraech": "studios:/#erstgespraech-social"
+   },
+   "reels": {
+    "name": "Reels",
+    "ansehen": "die Reels",
+    "thema": "Reels",
+    "ziel": "studios:/#reels",
+    "gespraech": "studios:/#erstgespraech-social"
+   },
+   "video": {
+    "name": "Video und Foto",
+    "ansehen": "Video und Foto",
+    "thema": "Video und Foto",
+    "ziel": "studios:/#video",
+    "gespraech": "studios:/#erstgespraech-video"
+   },
+   "website": {
+    "name": "Website",
+    "ansehen": "die drei Website-Entwürfe",
+    "thema": "die Website",
+    "ziel": "studios:/#entwuerfe",
+    "gespraech": "studios:/#erstgespraech-website"
+   },
+   "pr": {
+    "name": "PR und Auftritte",
+    "ansehen": "das Angebot für PR und Auftritte",
+    "thema": "PR und Auftritte",
+    "ziel": "studios:/#pr-angebot",
+    "gespraech": "studios:/#erstgespraech-pr"
+   },
+   "headofsales": {
+    "name": "Head of Sales auf Zeit",
+    "ansehen": "den Vergleich von Head of Sales und Chief Sales Officer",
+    "thema": "den Head of Sales auf Zeit",
+    "ziel": "revenue:/vertrieb-auf-zeit/#vergleich",
+    "gespraech": "revenue:/#erstgespraech"
+   },
+   "workshop": {
+    "name": "Tagesworkshop",
+    "ansehen": "den Tagesworkshop",
+    "thema": "den Tagesworkshop",
+    "ziel": "revenue:/vertrieb-auf-zeit/#tagesworkshop",
+    "gespraech": "revenue:/#erstgespraech"
+   },
+   "cso": {
+    "name": "Chief Sales Officer auf Zeit",
+    "ansehen": "den Vergleich von Head of Sales und Chief Sales Officer",
+    "thema": "den Chief Sales Officer auf Zeit",
+    "ziel": "revenue:/vertrieb-auf-zeit/#vergleich",
+    "gespraech": "revenue:/#erstgespraech"
+   },
+   "system": {
+    "name": "Vertrieb mit System",
+    "ansehen": "den Vertrieb mit System",
+    "thema": "Vertrieb mit System",
+    "ziel": "revenue:/systemvertrieb/",
+    "gespraech": "revenue:/#erstgespraech"
+   },
+   "agent-marketing": {
+    "name": "KI-Agenten für Marketing",
+    "ansehen": "die KI-Agenten für Marketing",
+    "thema": "KI-Agenten für Marketing",
+    "ziel": "innovation:/innovation/ki-agenten/marketing/",
+    "gespraech": "innovation:/erstgespraech"
+   },
+   "agent-vertrieb": {
+    "name": "KI-Agenten für Vertrieb",
+    "ansehen": "die KI-Agenten für Vertrieb",
+    "thema": "KI-Agenten für Vertrieb",
+    "ziel": "innovation:/innovation/ki-agenten/vertrieb/",
+    "gespraech": "innovation:/erstgespraech"
+   },
+   "agent-research": {
+    "name": "KI-Agenten für Research",
+    "ansehen": "die KI-Agenten für Research",
+    "thema": "KI-Agenten für Research",
+    "ziel": "innovation:/innovation/ki-agenten/research/",
+    "gespraech": "innovation:/erstgespraech"
+   },
+   "agenten": {
+    "name": "KI-Agenten",
+    "ansehen": "die KI-Agenten",
+    "thema": "KI-Agenten",
+    "ziel": "innovation:/innovation/ki-agenten/",
+    "gespraech": "innovation:/erstgespraech"
+   },
+   "offen": {
+    "name": "Kostenloser Check",
+    "ansehen": "den kostenlosen Check",
+    "thema": "den kostenlosen Check",
+    "ziel": "revenue:/check/",
+    "gespraech": "revenue:/#erstgespraech"
+   }
+  }
+ }
 }

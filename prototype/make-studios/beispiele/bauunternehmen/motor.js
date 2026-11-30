@@ -123,7 +123,12 @@ export function anwenden(el, von, zu, p) {
 
 /** Eine Feder, die ein Element zwischen zwei Zuständen bewegt. */
 export function bewegung(el, von, zu, feder = {}, start = 0) {
-  const f = new Feder(start, feder, p => anwenden(el, von, zu, p));
+  // will-change nur, solange die Feder läuft (sonst hält jedes Element dauerhaft eine eigene Ebene)
+  let f;
+  const wc = (an) => { el.style.willChange = an ? 'transform, opacity' : ''; };
+  f = new Feder(start, feder, p => { anwenden(el, von, zu, p); if (!aktiv.has(f)) wc(false); });
+  const setze = f.setze.bind(f);
+  f.setze = (ziel) => { if (!ruhig && ziel !== f.wert) wc(true); return setze(ziel); };
   anwenden(el, von, zu, start);
   return f;
 }

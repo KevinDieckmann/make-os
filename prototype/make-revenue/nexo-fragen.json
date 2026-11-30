@@ -1,0 +1,280 @@
+{
+ "hinweis": "Von bauen.mjs erzeugt, nicht von Hand ändern. Kurzantworten aus den vorhandenen Fragen der Website; die Figur lädt die Datei erst beim ersten Öffnen des Eingabefelds.",
+ "fragen": [
+  {
+   "frage": "Was kostet der Vertriebsaufbau mit MAKE Revenue?",
+   "antwort": "Alle Preise netto zuzüglich Umsatzsteuer. Den genauen Festpreis bekommen Sie schriftlich, bevor es losgeht.",
+   "href": "fragen/#fg-1"
+  },
+  {
+   "frage": "Kommen zum Monatspreis noch Kosten dazu?",
+   "antwort": "Termine vor Ort vereinbaren wir vorher, Reisekosten rechnen wir gegen Beleg ab. Die Lizenz für Ihr CRM tragen Sie.",
+   "href": "fragen/#fg-1"
+  },
+  {
+   "frage": "Gibt es Rabatt?",
+   "antwort": "Beim Head of Sales und beim Chief Sales Officer gibt es 3 % Skonto, wenn Sie die volle Laufzeit vorab zahlen. Auf Monatsrechnungen gibt es kein Skonto.",
+   "href": "fragen/#fg-1"
+  },
+  {
+   "frage": "Wie wird abgerechnet?",
+   "antwort": "Head of Sales und Chief Sales Officer: Rechnung zum 1. des Monats, Zahlungsziel 14 Tage. Tagesworkshop: Rechnung nach Vertragsunterzeichnung, zahlbar in 14 Tagen.",
+   "href": "fragen/#fg-1"
+  },
+  {
+   "frage": "Ist das Erstgespräch ein Verkaufsgespräch?",
+   "antwort": "Nein. Wir sprechen 30 Minuten über Ihre Lage, kostenlos und per Video.",
+   "href": "fragen/#fg-1"
+  },
+  {
+   "frage": "Wer arbeitet an meinem Projekt?",
+   "antwort": "Sie arbeiten direkt mit uns, Kevin und Malin, und nicht mit wechselnden Projektleitern. Sie sprechen immer mit uns, und wir stimmen alles Weitere im Team ab.",
+   "href": "fragen/#fg-1"
+  },
+  {
+   "frage": "Welche Erfahrung bringen Sie mit?",
+   "antwort": "Wir kommen aus der Vertriebsführung: Teams geführt, Partnernetze aufgebaut, Head of Sales bei einem FinTech. Heute arbeiten wir in laufenden Projekten mit KI, auch im internationalen Umfeld.",
+   "href": "fragen/#fg-1"
+  },
+  {
+   "frage": "Arbeiten Sie auch bei uns vor Ort?",
+   "antwort": "Ja. Vieles läuft per Video, wichtige Termine machen wir gern bei Ihnen: Workshops, Trainings mit Ihrem Team, Gespräche mit der Geschäftsführung.",
+   "href": "fragen/#fg-1"
+  },
+  {
+   "frage": "Wer steht hinter MAKE Revenue?",
+   "antwort": "MAKE Revenue ist eine Marke der MAKE Innovation GmbH mit Sitz in Schönefeld bei Berlin. Ihre Ansprechpartner sind Kevin Dieckmann und Malin.",
+   "href": "fragen/#fg-1"
+  },
+  {
+   "frage": "Ist eine Vertriebsleitung auf Zeit nicht zu teuer?",
+   "antwort": "Eine feste Vertriebsleitung kostet Gehalt, Nebenkosten, Suche und Einarbeitung, und sie fängt erst nach Suche, Auswahl und Kündigungsfrist an.",
+   "href": "fragen/#fg-2"
+  },
+  {
+   "frage": "Wie viel Zeit kostet mich ein Mandat?",
+   "antwort": "Rund 3 bis 4 Stunden für das Sales Playbook Teil 1 im ersten Monat, danach 30 Minuten Wochen-Call und kurze Freigaben. Ihr Team braucht Zeit für Training und Gespräche.",
+   "href": "fragen/#fg-2"
+  },
+  {
+   "frage": "Wir hatten schon Berater. Was ist hier anders?",
+   "antwort": "Sie bekommen kein Konzept, das in der Schublade landet. Wir setzen in Ihrem Team mit um: Wir machen vor, trainieren mit Rollenspielen und besprechen echte Gespräche nach.",
+   "href": "fragen/#fg-2"
+  },
+  {
+   "frage": "Wir haben schon einen Vertriebsleiter. Brauchen wir Sie dann?",
+   "antwort": "Vielleicht nicht. Kommt Ihr Vertriebsleiter aber nicht in Fahrt, fehlt ihm meist ein System, nach dem er führen kann.",
+   "href": "fragen/#fg-2"
+  },
+  {
+   "frage": "Bringt das bei uns etwas?",
+   "antwort": "Das hängt von Ihrem Ausgangspunkt ab, und Umsatz versprechen wir nicht: Wir schulden die Leistung, nicht den Umsatz. Es passt zu Start-ups und Scale-ups mit fertigem Produkt, deren Vertrieb am Gründer hängt oder ohne System läuft.",
+   "href": "fragen/#fg-2"
+  },
+  {
+   "frage": "Wie baue ich einen Vertrieb von null auf?",
+   "antwort": "Vertrieb wird planbar, wenn fünf Dinge stehen: eine klare Zielgruppe, eine Ansprache mit Leitfäden, ein Prozess im CRM, wenige Kennzahlen mit Wochenreport und ein Team, das trainiert ist.",
+   "href": "fragen/#fg-3"
+  },
+  {
+   "frage": "Wie lange dauert es, bis Vertrieb planbar läuft?",
+   "antwort": "Das hängt vom Ausgangspunkt ab. In unserem Mandat als Head of Sales läuft ab Monat 3 jedes Gespräch nach Prozess im CRM, und jeden Freitag kommt der Wochenreport.",
+   "href": "fragen/#fg-3"
+  },
+  {
+   "frage": "Wie erkenne ich, ob mein Vertrieb funktioniert?",
+   "antwort": "Fünf Zahlen reichen für einen kleinen Vertrieb: wie viele Angebote im Monat rausgehen, wie viele davon zum Auftrag werden, wie lange es vom ersten Gespräch bis zum Abschluss dauert, welche Chancen offen sind und mit welchem Wert, und ob jedes offene Angebot ein Datum zum Nachfassen hat.",
+   "href": "fragen/#fg-3"
+  },
+  {
+   "frage": "Wie plane ich Umsatz, damit er vorhersehbar wird?",
+   "antwort": "Rechnen Sie vom Umsatzziel rückwärts: Wie viele Abschlüsse brauchen Sie, wie viele Angebote führen dahin, wie viele Termine braucht es dafür? Daraus werden Wochenziele, die jeder versteht.",
+   "href": "fragen/#fg-3"
+  },
+  {
+   "frage": "Wie viele Kontakte brauche ich für einen Abschluss?",
+   "antwort": "Das hängt von Ihren eigenen Quoten ab. Richtwerte nennen wir bewusst keine: Quoten hängen von Branche, Preis, Kanal und Kontaktliste ab.",
+   "href": "fragen/#fg-3"
+  },
+  {
+   "frage": "Was kann KI im Vertrieb übernehmen und was nicht?",
+   "antwort": "Protokolle, Angebote und Nachfassen kann KI vorbereiten. Verkaufen bleibt Sache Ihres Teams.",
+   "href": "fragen/#fg-3"
+  },
+  {
+   "frage": "Brauche ich schon ein CRM?",
+   "antwort": "Nein. Am Start reicht eine Tabelle.",
+   "href": "fragen/#fg-3"
+  },
+  {
+   "frage": "Welches CRM passt für ein kleines Team?",
+   "antwort": "Eines, das Ihr Team jeden Tag nutzt. Wichtiger als das Werkzeug sind feste Stufen, Pflichtfelder und Wiedervorlagen.",
+   "href": "fragen/#fg-3"
+  },
+  {
+   "frage": "Wie viele Kennzahlen braucht ein kleiner Vertrieb?",
+   "antwort": "Wenige: Erstkontakte, Termine, Angebote und Abschlüsse je Woche, dazu die Quoten zwischen den Stufen. Wichtiger als die Zahl der Kennzahlen ist, dass sie jede Woche besprochen werden.",
+   "href": "fragen/#fg-3"
+  },
+  {
+   "frage": "Gibt es gute Richtwerte für Termin- oder Abschlussquoten?",
+   "antwort": "Wir nennen bewusst keine. Quoten hängen von Branche, Preis, Kanal und Kontaktliste ab.",
+   "href": "fragen/#fg-3"
+  },
+  {
+   "frage": "Wer trägt die Zahlen ein?",
+   "antwort": "Jede Person ihre eigenen, am selben Tag. Eine Person achtet darauf, dass alles vollständig ist, und bringt die Zahlen zur Wochenrunde mit.",
+   "href": "fragen/#fg-3"
+  },
+  {
+   "frage": "Was macht eine Vertriebsleitung auf Zeit konkret?",
+   "antwort": "Sie baut das System, setzt es mit Ihrem Team um und übergibt es so, dass es ohne sie weiterläuft: Zielgruppe, Prozess im CRM, Leitfäden, Kennzahlen und Training. Als Chief Sales Officer verantwortet sie dazu Strategie, Preise, Teamaufbau, Recruiting und Partnerschaften.",
+   "href": "fragen/#fg-4"
+  },
+  {
+   "frage": "Brauche ich einen Vertriebsleiter, oder reicht ein Head of Sales auf Zeit?",
+   "antwort": "Ein Head of Sales auf Zeit lohnt sich, wenn der Vertrieb am Gründer hängt und eine feste Vertriebsleitung zu früh kommt. Er baut das System, setzt es mit Ihrem Team um und übergibt es so, dass es ohne ihn weiterläuft.",
+   "href": "fragen/#fg-4"
+  },
+  {
+   "frage": "Was ist der Unterschied zwischen Head of Sales und Chief Sales Officer?",
+   "antwort": "Der Head of Sales baut und führt Ihren Vertrieb: Zielgruppe, Prozess im CRM, Leitfäden, Kennzahlen und Training. Der Chief Sales Officer macht all das auch und verantwortet dazu Strategie, Preise, Teamaufbau, Recruiting und Partnerschaften.",
+   "href": "fragen/#fg-4"
+  },
+  {
+   "frage": "Wie lange laufen die Verträge?",
+   "antwort": "Head of Sales und Chief Sales Officer laufen 6 oder 12 Monate. Der Tagesworkshop ist ein Einmalprojekt mit Festpreis.",
+   "href": "fragen/#fg-4"
+  },
+  {
+   "frage": "Wer führt die Verkaufsgespräche?",
+   "antwort": "Ihr Team. Wir machen vor, trainieren mit Rollenspielen und besprechen echte Gespräche nach.",
+   "href": "fragen/#fg-4"
+  },
+  {
+   "frage": "Was sind Teil 1, 2 und 3 des Sales Playbooks?",
+   "antwort": "Das Sales Playbook entsteht in drei Teilen. Teil 1 gehört zum Fundament: Sie füllen ihn im ersten Monat aus, das kostet rund 3 bis 4 Stunden.",
+   "href": "fragen/#fg-4"
+  },
+  {
+   "frage": "Gehören Leitfäden und Playbooks danach mir?",
+   "antwort": "Ja. Nach Zahlung dürfen Sie alle Vorlagen, Leitfäden und Playbooks in Ihrem Unternehmen zeitlich unbegrenzt nutzen.",
+   "href": "fragen/#fg-4"
+  },
+  {
+   "frage": "Wie viel Zeit bringt der Chief Sales Officer ein?",
+   "antwort": "30 bis 35 Stunden im Monat, fest eingeplant. Dazu kommen der Wochen-Call und ein monatlicher Strategie-Call mit der Geschäftsführung.",
+   "href": "fragen/#fg-4"
+  },
+  {
+   "frage": "Stellen Sie unsere Vertriebler ein?",
+   "antwort": "Wir bauen Rollenmodell, Stellenanzeige, Interviewleitfaden und Probetag und führen die Interviews mit Ihnen. Die Entscheidung und den Arbeitsvertrag machen Sie.",
+   "href": "fragen/#fg-4"
+  },
+  {
+   "frage": "Was passiert am Ende eines Mandats?",
+   "antwort": "Wir übergeben an Ihre interne Vertriebsleitung, mit Übergabeplan in 4 Schritten und dem Sales Playbook Teil 3.",
+   "href": "fragen/#fg-4"
+  },
+  {
+   "frage": "Für wen passt ein Head of Sales auf Zeit nicht?",
+   "antwort": "Für Firmen ohne fertiges Produkt, Konzerne mit Einkaufsabteilung, reine Kaltakquise-Telefonteams und Network-Marketing.",
+   "href": "fragen/#fg-4"
+  },
+  {
+   "frage": "Was kostet der Tagesworkshop, und was passiert danach?",
+   "antwort": "Starten Sie danach mit dem Head of Sales oder dem Chief Sales Officer, rechnen wir ihn voll an.",
+   "href": "fragen/#fg-4"
+  },
+  {
+   "frage": "Was bringt mir der Tagesworkshop?",
+   "antwort": "Am Abend kennen Sie Ihre fünf größten Hebel, bewertet nach Aufwand und Wirkung. Drei davon können Sie sofort umsetzen, einen haben wir schon gemeinsam umgesetzt.",
+   "href": "fragen/#fg-4"
+  },
+  {
+   "frage": "Strategie oder operativ: Was heißt das beim Tagesworkshop?",
+   "antwort": "Mit Fokus Strategie geht es um Zielgruppe, Markteintritt und Positionierung. Mit Fokus operativ um Ablauf, Zahlen und Werkzeuge im Vertrieb.",
+   "href": "fragen/#fg-4"
+  },
+  {
+   "frage": "Wann sollte ich die erste Person für den Vertrieb einstellen?",
+   "antwort": "Wenn Sie wissen, welche Kunden am besten passen, Ihr Erstgespräch einem aufgeschriebenen Ablauf folgt und genug Kontakte da sind, um eine Person auszulasten. Fehlt eines davon, holen Sie es zuerst nach.",
+   "href": "fragen/#fg-5"
+  },
+  {
+   "frage": "Brauche ich gleich getrennte Rollen im Vertrieb?",
+   "antwort": "Nein. In kleinen Teams macht jede Person alles.",
+   "href": "fragen/#fg-5"
+  },
+  {
+   "frage": "Wer soll den Vertrieb führen, wenn ich es nicht mehr mache?",
+   "antwort": "Jemand, der führen will und es gelernt hat oder lernen darf. Das ist nicht immer die Person, die am meisten verkauft.",
+   "href": "fragen/#fg-5"
+  },
+  {
+   "frage": "Was kostet der Fokus Abend für Gäste?",
+   "antwort": "Nichts. Für Gäste und Kunden ist der Abend immer kostenlos.",
+   "href": "fragen/#fg-6"
+  },
+  {
+   "frage": "Wie bekomme ich eine Einladung zum Fokus Abend?",
+   "antwort": "Tragen Sie sich auf die Gästeliste ein, dann bekommen Sie die nächste Einladung. Ort und Thema stehen darin.",
+   "href": "fragen/#fg-6"
+  },
+  {
+   "frage": "Wer kommt zum Fokus Abend?",
+   "antwort": "Gründer und Entscheider, darunter Macher aus KI und Technik. Wir laden selbst ein und mischen bewusst, zum Beispiel Start-ups mit Mittelständlern oder Leute aus der Technik mit Leuten aus dem Vertrieb.",
+   "href": "fragen/#fg-6"
+  },
+  {
+   "frage": "Wo findet der Fokus Abend statt?",
+   "antwort": "Bei wechselnden Partnern in Berlin. Ort und Thema stehen in der Einladung.",
+   "href": "fragen/#fg-6"
+  },
+  {
+   "frage": "Wie oft gibt es den Fokus Abend?",
+   "antwort": "Jeden Monat, mit 30 bis 40 Gästen. Der erste Abend ist im Januar 2027.",
+   "href": "fragen/#fg-6"
+  },
+  {
+   "frage": "Bekomme ich die Teilnehmerliste?",
+   "antwort": "Nein. Gästedaten geben wir nicht weiter.",
+   "href": "fragen/#fg-6"
+  },
+  {
+   "frage": "Werden am Fokus Abend Fotos gemacht?",
+   "antwort": "Nur mit Einwilligung. Darauf weisen wir bei der Anmeldung und am Eingang hin.",
+   "href": "fragen/#fg-6"
+  },
+  {
+   "frage": "Was kostet es, Abendpartner zu werden?",
+   "antwort": "Den genauen Festpreis nennen wir Ihnen vorab.",
+   "href": "fragen/#fg-6"
+  },
+  {
+   "frage": "Darf ich als Abendpartner etwas vorstellen?",
+   "antwort": "Sie begrüßen die Gäste 3 Minuten lang und stehen auf der Einladung, auf der Anmeldeseite und im Nachbericht. Einen Verkaufsvortrag gibt es nicht.",
+   "href": "fragen/#fg-6"
+  },
+  {
+   "frage": "Was kostet der Check?",
+   "antwort": "Nichts. Der Sichtbarkeits- und Vertriebs-Check und das Erstgespräch danach sind kostenlos.",
+   "href": "fragen/#fg-7"
+  },
+  {
+   "frage": "Wie lange dauert der Check?",
+   "antwort": "Rund 7 Minuten. Es sind fünfzehn Fragen zu Sichtbarkeit und Vertrieb, dazu zwei in Ihren eigenen Worten.",
+   "href": "fragen/#fg-7"
+  },
+  {
+   "frage": "Warum fragt der Check auch nach der Sichtbarkeit?",
+   "antwort": "Weil beides zusammenhängt: Ohne Anfragen hilft der beste Ablauf im Vertrieb wenig, und ohne Nachfassen verpuffen gute Anfragen. Der Check zeigt, wo bei Ihnen der größere Hebel liegt.",
+   "href": "fragen/#fg-7"
+  },
+  {
+   "frage": "Was passiert nach dem Check?",
+   "antwort": "Sie sehen sofort, wo Sie bei Sichtbarkeit und Vertrieb stehen und welcher Schritt jetzt am meisten bringt. Wenn Sie möchten, sprechen wir im kostenlosen Erstgespräch darüber: 30 Minuten per Video.",
+   "href": "fragen/#fg-7"
+  }
+ ]
+}
