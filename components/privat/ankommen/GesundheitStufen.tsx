@@ -5,6 +5,7 @@
 // Der Wortlaut wird vollständig gezeigt (Einwilligung nur auf den Text, den man gesehen hat). Widerruf jederzeit hier oder unter Datenschutz.
 
 import { useCallback, useEffect, useState } from 'react';
+import { ZuhauseSchalter } from '@/components/os/ui/zuhause-schalter';
 
 type Zweck = 'verarbeiten' | 'ki' | 'partner';
 interface Antwort { stand: Record<Zweck, { an: boolean }>; fassung: string; texte: { zweck: Zweck; titel: string; text: string }[] }
@@ -43,10 +44,8 @@ export function GesundheitStufen() {
           <div key={t.zweck} className="zh-frage" style={{ display: 'grid', gap: 10, opacity: vorher || an ? 1 : 0.6 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, justifyContent: 'space-between', flexWrap: 'wrap' }}>
               <strong style={{ fontSize: 16 }}>{KURZ[t.zweck]}</strong>
-              <button type="button" role="switch" aria-checked={an} aria-label={KURZ[t.zweck]} disabled={!vorher && !an}
-                className={`zh-schalter${an ? ' zh-an' : ''}`} onClick={() => void setzen(t.zweck, !an)}>
-                <span aria-hidden />{an ? 'Erlaubt' : 'Nicht erlaubt'}
-              </button>
+              <ZuhauseSchalter an={an} ariaLabel={KURZ[t.zweck]} disabled={!vorher && !an} textAn="Erlaubt" textAus="Nicht erlaubt"
+                style={{ alignSelf: 'center' }} onChange={v => void setzen(t.zweck, v)} />
             </div>
             <button type="button" className="zh-link" style={{ background: 'none', border: 0, padding: 0, textAlign: 'left', cursor: 'pointer', font: 'inherit', fontSize: 14, minHeight: 32 }}
               aria-expanded={offen === t.zweck} onClick={() => setOffen(o => (o === t.zweck ? null : t.zweck))}>

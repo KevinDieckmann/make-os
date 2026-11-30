@@ -26,8 +26,9 @@ import { TasksProvider } from '@/context/TasksContext';
 import { VerlaufWaechter } from '@/components/os/Verlauf';
 import { BauWache } from '@/components/os/BauWache';
 import { instanzArt, INSTANZ_ATTRIBUT } from '@/lib/instanz/art';
+import { landingName } from '@/lib/instanz/landing';
 
-export const metadata: Metadata = {
+const METADATEN_VOLL: Metadata = {
   title: 'make — Life & Business OS',
   description: 'MAKE OS — Life & Business OS',
   // PWA: auf dem iPhone „Zum Home-Bildschirm" → läuft wie eine echte App.
@@ -35,6 +36,20 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, statusBarStyle: 'black-translucent', title: 'MAKE' },
   icons: { apple: '/apple-touch-icon.png' },
 };
+
+// Private Instanz (30.11., Klicktest): Tab-Titel und Name auf dem Home-Bildschirm tragen den Namen der Instanz (`landingName`,
+// Plattform-Regel: nie fest) statt „MAKE OS“; eigenes Manifest in Creme (app/zuhause.webmanifest/route.ts).
+export function generateMetadata(): Metadata {
+  if (instanzArt() !== 'privat') return METADATEN_VOLL;
+  const name = landingName();
+  return {
+    title: name,
+    description: name,
+    manifest: '/zuhause.webmanifest',
+    appleWebApp: { capable: true, statusBarStyle: 'default', title: name },
+    icons: { apple: '/apple-touch-icon.png' },
+  };
+}
 
 export const viewport = {
   // Private Instanz (28.11.): „Zuhause“ — Creme statt Schwarzblau (lib/make-one/zuhause.ts).

@@ -9,6 +9,7 @@ import { useEffect, useState } from 'react';
 import { useGespraeche } from '@/components/os/familie/gespraeche-daten';
 import { neueKennung } from '@/lib/kennung';
 import { EBENEN, ebeneName, HINWEIS_TIEF } from '@/lib/familie/tiefe';
+import { ZuhauseSchalter } from '@/components/os/ui/zuhause-schalter';
 
 const datumKurz = (tag: string) => new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric', timeZone: 'UTC' }).format(new Date(`${tag}T12:00:00Z`));
 
@@ -91,9 +92,7 @@ export function StressmodusKarte() {
               <button key={x.n} type="button" className={`zh-pille${tage === x.n ? ' zh-an' : ''}`} aria-pressed={tage === x.n} onClick={() => setTage(x.n)}>{x.t}</button>
             ))}
           </div>
-          <button type="button" role="switch" aria-checked={teilen} className={`zh-schalter${teilen ? ' zh-an' : ''}`} onClick={() => setTeilen(!teilen)} style={{ alignSelf: 'flex-start' }}>
-            <span aria-hidden />{teilen ? 'Mein Gegenüber bekommt einen leisen Hinweis' : 'Nur für mich'}
-          </button>
+          <ZuhauseSchalter an={teilen} onChange={setTeilen} textAn="Mein Gegenüber bekommt einen leisen Hinweis" textAus="Nur für mich" />
           <div className="zh-reihe"><button type="button" className="zh-knopf" onClick={() => void tue({ aktion: 'stress-an', id: neueKennung('st'), tage, sichtbarkeit: teilen ? 'paar' : 'nur-ich' })}>Leichter machen</button></div>
         </>
       )}
@@ -126,10 +125,8 @@ export function ReflexionKarte() {
       {eigene ? (
         <>
           <p className="zh-leise" style={{ whiteSpace: 'pre-wrap' }}>{eigene.text}</p>
-          <button type="button" role="switch" aria-checked={eigene.geteilt} className={`zh-schalter${eigene.geteilt ? ' zh-an' : ''}`} style={{ alignSelf: 'flex-start' }}
-            onClick={() => void tue({ aktion: 'reflexion', id: eigene.id, geteilt: !eigene.geteilt, stand: eigene.stand })}>
-            <span aria-hidden />{eigene.geteilt ? 'Geteilt' : 'Nur für dich'}
-          </button>
+          <ZuhauseSchalter an={eigene.geteilt} textAn="Geteilt" textAus="Nur für dich"
+            onChange={v => void tue({ aktion: 'reflexion', id: eigene.id, geteilt: v, stand: eigene.stand })} />
           <p className="zh-klein">Das nächste Mal lädt Maki im nächsten Drittel des Jahres ein.</p>
         </>
       ) : r.anbieten && !offen ? (
@@ -146,9 +143,7 @@ export function ReflexionKarte() {
           <label className="zh-unsichtbar" htmlFor="zh-reflexion">Deine Reflexion</label>
           <textarea id="zh-reflexion" className="zh-textfeld" value={text} maxLength={4000} onChange={e => setText(e.target.value)} placeholder="Schreib einfach los …" />
           <p className="zh-klein" aria-live="polite">{rest !== null && rest > 0 ? `Noch etwa ${minuten} ${minuten === 1 ? 'Minute' : 'Minuten'}` : 'Die sieben Minuten sind um — schreib zu Ende, wenn du magst.'}</p>
-          <button type="button" role="switch" aria-checked={teilen} className={`zh-schalter${teilen ? ' zh-an' : ''}`} onClick={() => setTeilen(!teilen)} style={{ alignSelf: 'flex-start' }}>
-            <span aria-hidden />{teilen ? 'Mit meinem Gegenüber teilen' : 'Nur für mich'}
-          </button>
+          <ZuhauseSchalter an={teilen} onChange={setTeilen} textAn="Mit meinem Gegenüber teilen" textAus="Nur für mich" />
           <div className="zh-reihe">
             <button type="submit" className="zh-knopf" disabled={!text.trim()}>Festhalten</button>
             <button type="button" className="zh-pille" onClick={() => { setOffen(false); setRest(null); }}>Später</button>
@@ -181,9 +176,7 @@ export function FragenTiefeKarte() {
       </div>
       <div style={{ display: 'grid', gap: 6 }}>
         <span className="zh-klein">{EBENEN[3].name}: {EBENEN[3].satz}</span>
-        <button type="button" role="switch" aria-checked={ich} className={`zh-schalter${ich ? ' zh-an' : ''}`} style={{ alignSelf: 'flex-start' }} onClick={() => void tue({ aktion: 'tiefe', ebene4: !ich, stand: t.stand })}>
-          <span aria-hidden />{ich ? 'Ich bin dabei' : 'Ich lade ein'}
-        </button>
+        <ZuhauseSchalter an={ich} textAn="Ich bin dabei" textAus="Ich lade ein" onChange={v => void tue({ aktion: 'tiefe', ebene4: v, stand: t.stand })} />
         <span className="zh-klein">{d.ebene4Offen ? 'Offen — ihr findet sie unter „Etwas tiefer“ an der Tagesfrage. Sie kommen nie als Mitteilung.' : 'Öffnet sich erst, wenn ihr beide dabei seid.'}</span>
       </div>
       <Fehler text={fehler} />

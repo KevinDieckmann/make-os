@@ -406,5 +406,5 @@ export async function middleware(req: NextRequest) {
 // keine Daten) und die PWA-Dateien — sonst scheitert die Home-Bildschirm-
 // Installation auf dem iPhone am Icon.
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|icon-192.png|icon-512.png|apple-touch-icon.png).*)'],
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|zuhause.webmanifest|icon-192.png|icon-512.png|apple-touch-icon.png).*)'],
 };

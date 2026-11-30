@@ -24,7 +24,9 @@ const NUR_WEITERLEITUNG = ['app/page.tsx', 'app/jarvis/page.tsx'];
 // `newsletter` (30.10.): öffentliche Newsletter-Anmeldung mit Double-Opt-in — wie `check` ohne Sitzung (middleware.ts NEWSLETTER_OFFEN), kommt ausgeschaltet.
 // `anfrage` (31.10., Website-Anbau): öffentliches Kontaktformular der Website — wie `newsletter` ohne Sitzung (middleware.ts KONTAKTFORMULAR_OFFEN), kommt ausgeschaltet.
 // `willkommen` (28.11.): Landingpage der privaten App mit Warteliste — ohne Sitzung (middleware.ts landingOffen), kommt ausgeschaltet (MAKE_OS_LANDING).
-const ERLAUBT = ['willkommen', 'os', 'zoe', 'anmelden', 'buchen', 'abmelden', 'kunde', 'angebot', 'check', 'newsletter', 'anfrage', 'vorschau', 'erstgespraech', 'api', 'jarvis', 'schriften'];
+const ERLAUBT = ['willkommen', 'os', 'zoe', 'anmelden', 'buchen', 'abmelden', 'kunde', 'angebot', 'check', 'newsletter', 'anfrage', 'vorschau', 'erstgespraech', 'api', 'jarvis', 'schriften',
+  // 30.11.: Manifest der privaten Instanz (Name + Creme, nur in privat, sonst 404) — keine Seite.
+  'zuhause.webmanifest'];
 
 describe('Routen: ein Weg statt zwei', () => {
   it('app/ hat nur die erlaubten Bereiche — keine Routengruppe, kein Alt-Dashboard', () => {

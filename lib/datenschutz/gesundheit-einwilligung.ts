@@ -3,7 +3,7 @@
 // der Person (Art. 9 Abs. 2 lit. a), getrennt je Zweck, jederzeit widerrufbar (Art. 7 Abs. 3), mit Nachweis (Art. 7 Abs. 1).
 // Muster wie `erholungAm` (Kapazität) und der Einwilligungs-Nachweis im CRM (lib/crm/einwilligung.ts):
 //
-//   (a) verarbeiten  Gesundheitsdaten in MAKE OS erfassen und speichern
+//   (a) verarbeiten  Gesundheitsdaten in der App erfassen und speichern
 //   (b) ki           sie an die KI geben (ZOE, automatische Läufe — Anthropic PBC, USA = Drittland)
 //   (c) partner      sie mit den Personen teilen, mit denen die Person ihre Gesundheit teilt (Konto › teilt.gesundheit),
 //                    EINSCHLIESSLICH der Weitergabe an deren ZOE (also auch an die KI)
@@ -25,9 +25,26 @@ export type GesundheitZweck = 'verarbeiten' | 'ki' | 'partner';
 export const GESUNDHEIT_ZWECKE: readonly GesundheitZweck[] = ['verarbeiten', 'ki', 'partner'];
 export const GESUNDHEIT_EINWILLIGUNG = 'gesundheit-einwilligungen';
 /** Fassung der Texte unten — ändert sich der Wortlaut, ändert sich die Fassung (alte Erklärungen bleiben mit ihrer Fassung gültig). */
-export const GESUNDHEIT_FASSUNG = 'gesundheit-2026-10-05';
+export const GESUNDHEIT_FASSUNG = 'gesundheit-2026-11-30';
 
+/** Wortlaut je Zweck. Seit 30.11. ohne Produkt- und Assistentennamen — dieselben Sätze gelten in jeder Instanz (Business wie privat). */
 export const GESUNDHEIT_TEXTE: Record<GesundheitZweck, { titel: string; text: string }> = {
+  verarbeiten: {
+    titel: 'Gesundheitsdaten in dieser App verarbeiten',
+    text: 'Ich willige ausdrücklich ein, dass diese App meine Gesundheitsdaten (z. B. Erholung, Schlaf, Herzfrequenz, Sport, Ernährung, Haut- und Journal-Einträge, Routinen) speichert und für meine eigenen Auswertungen verarbeitet (Art. 9 Abs. 2 lit. a DSGVO). Die Daten liegen verschlüsselt auf dem Server dieser Instanz. Ich kann die Einwilligung jederzeit hier widerrufen; danach wird nichts Neues mehr erfasst, und meine KI- und Partner-Freigaben enden mit.',
+  },
+  ki: {
+    titel: 'An die KI geben (Assistent der App, Anthropic — USA)',
+    text: 'Ich willige ausdrücklich ein, dass meine Gesundheitsdaten an die KI-Funktionen dieser App gehen (der Assistent im Gespräch und automatische Läufe). Anbieter des Modells ist Anthropic PBC in den USA (Drittland; Übermittlung auf Grundlage des EU-US Data Privacy Framework bzw. Standardvertragsklauseln). Ohne diese Einwilligung bekommt keine KI meine Gesundheitswerte. Widerruf jederzeit hier.',
+  },
+  partner: {
+    titel: 'Mit meinem Partner teilen — auch an dessen Assistenten',
+    text: 'Ich willige ausdrücklich ein, dass die Personen, mit denen ich meine Gesundheit teile (Konto › Gesundheit teilen), meine Gesundheitsdaten über ihren Assistenten in der App abfragen können — dabei gehen sie an die KI (Anthropic PBC, USA). Setzt die Einwilligung „An die KI geben“ voraus. Widerruf jederzeit hier.',
+  },
+};
+
+/** Frühere Fassungen (nie ändern) — Nachweis: zu jeder gespeicherten Erklärung lässt sich ihr Wortlaut wieder herstellen. */
+const TEXTE_2026_10_05: Record<GesundheitZweck, { titel: string; text: string }> = {
   verarbeiten: {
     titel: 'Gesundheitsdaten in MAKE OS verarbeiten',
     text: 'Ich willige ausdrücklich ein, dass MAKE OS meine Gesundheitsdaten (z. B. Erholung, Schlaf, Herzfrequenz, Sport, Ernährung, Haut- und Journal-Einträge, Routinen) speichert und für meine eigenen Auswertungen verarbeitet (Art. 9 Abs. 2 lit. a DSGVO). Die Daten liegen verschlüsselt auf dem Server dieser Instanz. Ich kann die Einwilligung jederzeit hier widerrufen; danach wird nichts Neues mehr erfasst, und meine KI- und Partner-Freigaben enden mit.',
@@ -41,6 +58,13 @@ export const GESUNDHEIT_TEXTE: Record<GesundheitZweck, { titel: string; text: st
     text: 'Ich willige ausdrücklich ein, dass die Personen, mit denen ich meine Gesundheit teile (Konto › Gesundheit teilen), meine Gesundheitsdaten über ihre ZOE abfragen können — dabei gehen sie an die KI (Anthropic PBC, USA). Setzt die Einwilligung „An die KI geben“ voraus. Widerruf jederzeit hier.',
   },
 };
+export const GESUNDHEIT_TEXTE_FRUEHER: Readonly<Record<string, Record<GesundheitZweck, { titel: string; text: string }>>> = {
+  'gesundheit-2026-10-05': TEXTE_2026_10_05,
+};
+
+/** Wortlaut einer Fassung (aktuelle oder frühere). */
+export const gesundheitTexteDerFassung = (fassung: string): Record<GesundheitZweck, { titel: string; text: string }> =>
+  fassung === GESUNDHEIT_FASSUNG ? GESUNDHEIT_TEXTE : (GESUNDHEIT_TEXTE_FRUEHER[fassung] ?? GESUNDHEIT_TEXTE);
 
 export interface EinwilligungsEreignis {
   /** Zeitpunkt (ISO, Server). */
@@ -68,7 +92,7 @@ export interface GesundheitStand {
 }
 
 export const wortlautFingerabdruck = (zweck: GesundheitZweck, fassung = GESUNDHEIT_FASSUNG): string =>
-  createHash('sha256').update(`${fassung}|${zweck}|${GESUNDHEIT_TEXTE[zweck].titel}|${GESUNDHEIT_TEXTE[zweck].text}`).digest('hex').slice(0, 16);
+  createHash('sha256').update(`${fassung}|${zweck}|${gesundheitTexteDerFassung(fassung)[zweck].titel}|${gesundheitTexteDerFassung(fassung)[zweck].text}`).digest('hex').slice(0, 16);
 
 /** Der Stand einer Person aus der Ereignisliste (rein). `bestand` = Konto von vor der Einführung in einer kompatiblen Instanz. */
 export function gesundheitStand(ereignisse: readonly EinwilligungsEreignis[], person: string, bestand: boolean): GesundheitStand {
