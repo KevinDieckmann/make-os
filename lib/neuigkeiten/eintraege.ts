@@ -33,6 +33,33 @@ export const NEU_ART_NAME: Record<NeuArt, string> = { neu: 'Neu', besser: 'Besse
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
   {
+    id: 'u-2026-11-30',
+    datum: '2026-11-30',
+    titel: 'Gespräche, Ziele und Träume zu zweit',
+    kurz: 'Die private App hat jetzt tiefere Gespräche zu zweit, gemeinsame Ziele, ein Visionboard mit euren eigenen Fotos, Rückblicke, eine Grenzkarte zwischen Arbeit und Familie und einen Brief an euch selbst. Ohne Punkte, ohne Wertung.',
+    kurzBusiness: 'Die private App hat neue Funktionen für Paare bekommen. An dieser App ändert sich nichts.',
+    abschnitte: [
+      { art: 'neu', punkte: [
+        { text: 'Auf eine Antwort antworten: Wer die Tagesfrage oder eine gute Nachricht der anderen Person liest, kann direkt darauf eingehen — mit einem Satz, einer Rückfrage oder einfach Freude.', bereich: 'privat', weg: WEG.familie('wir') },
+        { text: 'Fragen in drei Tiefen, ein kurzes Wochengespräch, ein ruhiger Modus für stressige Phasen, Dank und gute Nachrichten. Nach einem Streit hilft eine Reflexion — für euch beide oder nur für dich.', bereich: 'privat', weg: WEG.familie('wir') },
+        { text: 'Ziele zu zweit: höchstens drei gemeinsame Ziele, jedes mit eurem Warum, einem ersten Schritt und einem Plan für den Fall, dass es hakt. Persönliche Ziele sieht die andere Person nur, wenn du sie teilst.', bereich: 'privat', weg: WEG.zukunft('ziele') },
+        { text: 'Visionboard: Jede Person träumt zuerst für sich, aufgedeckt wird gemeinsam. Eigene Fotos bleiben verschlüsselt bei euch. Aus einem Traum wird auf Wunsch der erste Schritt als Aufgabe.', bereich: 'privat', weg: WEG.zukunft('traeume') },
+        { text: 'Rückblick im Monat und im Quartal: Die Antworten der anderen Person seht ihr erst nach den eigenen, danach nebeneinander.', bereich: 'privat', weg: WEG.zukunft('rueckblick') },
+        { text: 'Grenzkarte: feste Zeiten ohne Arbeit und eure Regeln dafür, einmal im Quartal gemeinsam angeschaut.', bereich: 'privat', weg: WEG.zukunft('grenzen') },
+        { text: '„Woher wir kommen“: eure Geschichte als Zeitleiste und ein Brief an euch, der erst in zehn Jahren aufgeht.', bereich: 'privat', weg: WEG.zukunft('woher') },
+        { text: 'Familienrunde: am Tisch erzählt jede Person ein Highlight und einen Wunsch — ohne Zähler.', bereich: 'privat', weg: WEG.zukunft('runde') },
+      ] },
+      { art: 'besser', punkte: [
+        { text: 'Maki schlägt Dinge jetzt zur Freigabe vor — ihr entscheidet mit einem Klick, nichts passiert von selbst.', bereich: 'privat' },
+        { text: 'Ändert ihr gleichzeitig denselben Eintrag, geht nichts mehr verloren: Ihr seht beide Fassungen und wählt.', bereich: 'privat' },
+        { text: 'Die Glocke zur Tagesfrage drängt nicht mehr: Sie sagt nur, dass eine Antwort da ist.', bereich: 'privat' },
+      ] },
+      { art: 'behoben', punkte: [
+        { text: 'Auskunft und Löschen eurer Daten umfassen jetzt auch Familie, Ernährung und alle neuen Bereiche vollständig.', bereich: 'privat' },
+      ] },
+    ],
+  },
+  {
     id: 'u-2026-11-29-4',
     datum: '2026-11-29',
     titel: 'Ankommen mit Maki: der geführte Start in der privaten App',
