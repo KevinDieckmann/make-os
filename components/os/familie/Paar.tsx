@@ -101,7 +101,7 @@ export function Tagesfrage({ api }: { api: FamilieApi }) {
           </Reihe>
         </div>
       )}
-      <Eingabe wert={meine?.antwort ?? ''} label="Deine Antwort" platzhalter="Zwei, drei Sätze reichen"
+      <Eingabe wert={meine?.antwort ?? ''} label="Deine Antwort" platzhalter="Zwei, drei Sätze reichen" knopf={meine ? 'Ändern' : 'Antworten'}
         onFertig={antwort => { if (antwort.trim()) void api.paar('tagesfragen', meine ? 'teil' : 'upsert', meine ? { id: meine.id, antwort } : { id: neueId('tf'), frageId: frage.id, datum: d.heute, antwort }); }} />
       {meine && <div style={{ marginTop: 8, display: 'grid', gap: 4 }}><AntwortenAufMich liste={aufMich(meine.id)} /></div>}
       {meine && lage?.art === 'dank' && partner && !dankZugestellt && (

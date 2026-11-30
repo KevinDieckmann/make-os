@@ -214,7 +214,7 @@ function EuerOrt() {
   return (
     <div className="zh-karten">
       <p className="zh-leise">Der Verantwortliche steht im Impressum und im Datenschutzhinweis eurer Seite. Ohne ihn zeigt die Seite kein Impressum und nimmt keine Anfragen an.</p>
-      {d ? <VerantwortlicherKarte d={d} onGeaendert={laden} /> : <p className="zh-leise">Einen Moment …</p>}
+      {d ? <VerantwortlicherKarte d={d} onGeaendert={laden} privat /> : <p className="zh-leise">Einen Moment …</p>}
       <ZugangEinstellungen i={1} />
     </div>
   );

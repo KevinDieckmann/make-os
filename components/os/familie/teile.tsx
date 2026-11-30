@@ -4,17 +4,26 @@
 
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { FARBE as C, TYP } from '@/lib/make-one/design';
-import { feld, Pillen } from '../ui';
+import { feld, Pillen, Knopf } from '../ui';
 
 /** Einzeiliges Feld: Enter legt an und leert (Modus „neu“) oder speichert beim Verlassen (Modus „wert“). */
-export function Eingabe({ wert = '', onFertig, platzhalter, leeren, stil, label }: { wert?: string; onFertig: (text: string) => void; platzhalter?: string; leeren?: boolean; stil?: CSSProperties; label?: string }) {
+export function Eingabe({ wert = '', onFertig, platzhalter, leeren, stil, label, knopf }: { wert?: string; onFertig: (text: string) => void; platzhalter?: string; leeren?: boolean; stil?: CSSProperties; label?: string; knopf?: string }) {
   const [t, setT] = useState(wert);
   useEffect(() => { setT(wert); }, [wert]);
   const fertig = () => { const x = t.trim(); if (leeren ? x : x !== wert.trim()) { onFertig(x); if (leeren) setT(''); } };
-  return (
+  const eingabe = (
     <input value={t} placeholder={platzhalter} aria-label={label ?? platzhalter} onChange={e => setT(e.target.value)}
-      onBlur={leeren ? undefined : fertig} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); fertig(); } }}
-      style={{ ...feld, ...stil }} />
+      onBlur={leeren || knopf ? undefined : fertig} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); fertig(); } }}
+      style={{ ...feld, ...stil, ...(knopf ? { flex: '1 1 200px', minWidth: 0 } : {}) }} />
+  );
+  // Sichtbarer Knopf (30.11., Klicktest): am Handy gibt es kein „Enter“, das man sieht — der Knopf erscheint, sobald etwas Neues dasteht.
+  if (!knopf) return eingabe;
+  const neu = !!t.trim() && t.trim() !== wert.trim();
+  return (
+    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+      {eingabe}
+      {neu && <Knopf onClick={fertig}>{knopf}</Knopf>}
+    </div>
   );
 }
 

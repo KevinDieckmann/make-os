@@ -53,6 +53,7 @@ export const NEUIGKEITEN: readonly Neuigkeit[] = [
         { text: 'Maki schlägt Dinge jetzt zur Freigabe vor — ihr entscheidet mit einem Klick, nichts passiert von selbst.', bereich: 'privat' },
         { text: 'Ändert ihr gleichzeitig denselben Eintrag, geht nichts mehr verloren: Ihr seht beide Fassungen und wählt.', bereich: 'privat' },
         { text: 'Die Glocke zur Tagesfrage drängt nicht mehr: Sie sagt nur, dass eine Antwort da ist.', bereich: 'privat' },
+        { text: 'Die Tagesfrage hat jetzt einen Knopf „Antworten“ — auch am Handy ohne Enter-Taste.', bereich: 'privat' },
       ] },
       { art: 'behoben', punkte: [
         { text: 'Auskunft und Löschen eurer Daten umfassen jetzt auch Familie, Ernährung und alle neuen Bereiche vollständig.', bereich: 'privat' },

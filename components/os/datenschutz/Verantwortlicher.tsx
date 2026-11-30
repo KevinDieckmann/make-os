@@ -19,7 +19,7 @@ export interface EinrichtungAntwort {
 
 const LEER = { name: '', anschrift: '', mail: '', telefon: '', vertretung: '', dsbName: '', dsbMail: '', seite: '', aufsicht: '' };
 
-export function VerantwortlicherKarte({ d, onGeaendert, i = 0 }: { d: EinrichtungAntwort; onGeaendert: () => void; i?: number }) {
+export function VerantwortlicherKarte({ d, onGeaendert, i = 0, privat = false }: { d: EinrichtungAntwort; onGeaendert: () => void; i?: number; privat?: boolean }) {
   const [f, setF] = useState(LEER);
   const [meldung, setMeldung] = useState<{ text: string; gut: boolean } | null>(null);
   // Namen von Umgebungswerten nur in der Betreiber-Instanz (15.10., Abnahme 2 A2).
@@ -44,18 +44,19 @@ export function VerantwortlicherKarte({ d, onGeaendert, i = 0 }: { d: Einrichtun
   return (
     <Karte i={i} id="verantwortlicher" akzent={w.v ? undefined : LEUCHT.achtung}>
       <Ueberschrift erklaerung="datenschutz.verantwortlicher" rechts={<Chip farbe={w.v ? LEUCHT.gut : LEUCHT.achtung}>{w.quelle === 'einrichtung' ? 'eingetragen' : w.quelle === 'umgebung' ? 'aus der Umgebung' : 'fehlt'}</Chip>}>Verantwortlicher</Ueberschrift>
-      {!w.v && <Hinweis art="achtung" titel="Verantwortlicher fehlt — eintragen">Auskunft, Verzeichnis und Selbstprüfung zeigen das deutlich, bis Name/Firma, Anschrift und Kontakt-Mail eingetragen sind (Art. 13 Abs. 1 lit. a, Art. 30 Abs. 1 lit. a DSGVO).</Hinweis>}
+      {!w.v && <Hinweis art="achtung" titel={privat ? 'Noch nicht eingetragen' : 'Verantwortlicher fehlt — eintragen'}>{privat ? 'Name, Anschrift und Kontakt-Mail eintragen — sie stehen dann im Impressum eurer Seite.' : <>Auskunft, Verzeichnis und Selbstprüfung zeigen das deutlich, bis Name/Firma, Anschrift und Kontakt-Mail eingetragen sind (Art. 13 Abs. 1 lit. a, Art. 30 Abs. 1 lit. a DSGVO).</>}</Hinweis>}
       {w.v && <div style={{ fontSize: TYP.bedien, color: C.inkDim, lineHeight: 1.55, marginBottom: 10 }}>Wirksam: {verantwortlicherText(w.v)}{w.v.dsb?.name || w.v.dsb?.mail ? ` · Datenschutzbeauftragter: ${[w.v.dsb.name, w.v.dsb.mail].filter(Boolean).join(', ')}` : ''}</div>}
       <div style={{ display: 'grid', gap: 10, gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))' }}>
-        {ein('name', 'Name bzw. Firma (mit Rechtsform)', { platz: 'z. B. Beispiel GmbH' })}
-        {ein('mail', 'Kontakt-Mail für Datenschutz', { typ: 'email', platz: 'datenschutz@…' })}
+        {/* Private Instanz (30.11., Klicktest): Wörter für Menschen statt für eine Firma — dieselben Felder, derselbe Schreibweg. */}
+        {ein('name', privat ? 'Euer Name (wie im Impressum)' : 'Name bzw. Firma (mit Rechtsform)', { platz: privat ? 'Vorname Nachname' : 'z. B. Beispiel GmbH' })}
+        {ein('mail', privat ? 'Kontakt-Mail' : 'Kontakt-Mail für Datenschutz', { typ: 'email', platz: privat ? 'name@…' : 'datenschutz@…' })}
         <Feldzeile label="Anschrift"><textarea value={f.anschrift} onChange={setze('anschrift')} rows={2} disabled={!d.darf} placeholder="Straße Nr., PLZ Ort" style={{ ...feld, resize: 'vertical', lineHeight: 1.5 }} /></Feldzeile>
-        {ein('vertretung', 'Vertreten durch (optional)', { platz: 'Geschäftsführung' })}
+        {!privat && ein('vertretung', 'Vertreten durch (optional)', { platz: 'Geschäftsführung' })}
         {ein('telefon', 'Telefon (optional)', { typ: 'tel' })}
-        {ein('dsbName', 'Datenschutzbeauftragter (optional)')}
-        {ein('dsbMail', 'Mail des Datenschutzbeauftragten (optional)', { typ: 'email' })}
-        {ein('seite', 'Datenschutzhinweis — Adresse (optional; steht auf Buchungsseiten und in der Danke-Mail)', { platz: 'example.de/datenschutz' })}
-        <Feldzeile label="Zuständige Aufsichtsbehörde (optional; steht in jeder Auskunft)"><textarea value={f.aufsicht} onChange={setze('aufsicht')} rows={2} disabled={!d.darf} placeholder="Name der Landesbehörde, Anschrift bzw. Webseite" style={{ ...feld, resize: 'vertical', lineHeight: 1.5 }} /></Feldzeile>
+        {!privat && ein('dsbName', 'Datenschutzbeauftragter (optional)')}
+        {!privat && ein('dsbMail', 'Mail des Datenschutzbeauftragten (optional)', { typ: 'email' })}
+        {!privat && ein('seite', 'Datenschutzhinweis — Adresse (optional; steht auf Buchungsseiten und in der Danke-Mail)', { platz: 'example.de/datenschutz' })}
+        {!privat && <Feldzeile label="Zuständige Aufsichtsbehörde (optional; steht in jeder Auskunft)"><textarea value={f.aufsicht} onChange={setze('aufsicht')} rows={2} disabled={!d.darf} placeholder="Name der Landesbehörde, Anschrift bzw. Webseite" style={{ ...feld, resize: 'vertical', lineHeight: 1.5 }} /></Feldzeile>}
       </div>
       <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', marginTop: 12 }}>
         {d.darf ? <Knopf onClick={speichern}>Speichern</Knopf> : <span style={{ fontSize: TYP.bedien, color: C.inkLeise }}>Ändern kann nur der Inhaber.</span>}
