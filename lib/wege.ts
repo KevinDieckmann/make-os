@@ -84,6 +84,8 @@ export const WEG = {
    * `#business-frei` springt zu den Business-freien Zeiten.
    */
   familie: (bereich?: 'wir' | 'familie' | 'rahmen') => q('/os/familie', { b: bereich }, bereich === 'rahmen' ? 'business-frei' : undefined),
+  /** Raum „Wir“ der privaten App (30.11.) — die Paar-Funktionen liegen dort auf der Startseite, nicht unter /os/familie. */
+  wir: () => '/os?raum=wir',
   /** Chat zu zweit (28.11., private Instanz) — Nachrichten im Haushalt. */
   chat: () => '/os/familie/chat',
   /** Ziele & Zukunft zu zweit (29.11., nur die private App): Zielkarten · Träume · Rückblick · Grenzen · Woher wir kommen · Familienrunde. */

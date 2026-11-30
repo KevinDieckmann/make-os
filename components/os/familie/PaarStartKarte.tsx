@@ -5,7 +5,6 @@
 // vorhandenen Wege: Einladung `/api/konto/einladen`, Rituale/Date/Funktionen `PATCH /api/familie`, Tagesfrage auf „Wir zwei“.
 // Weg ist die Karte, sobald alles steht oder ihr sie für später ausblendet.
 import { useCallback, useEffect, useState } from 'react';
-import Link from 'next/link';
 import { Karte, Ueberschrift, Knopf, Hinweis, Zeile, Liste, Punkt, Fortschritt, Pillen, MehrfachPillen, eingabe } from '../ui';
 import { FARBE as C, TYP, LEUCHT } from '@/lib/make-one/design';
 import { WEG } from '@/lib/wege';
@@ -81,7 +80,7 @@ export function PaarStartKarte({ i = 0, titel }: { i?: number; titel?: string })
         {link ? <><input readOnly value={link} style={eingabe} aria-label="Einladungslink" onFocus={e => e.currentTarget.select()} />
           <Knopf onClick={() => { void navigator.clipboard?.writeText(link).catch(() => {}); setMeldung({ art: 'gut', text: 'Link kopiert.' }); }}>Link kopieren</Knopf></>
           : <Knopf haupt onClick={einladen}>Einladungslink erzeugen</Knopf>}
-        <p style={{ margin: 0, color: C.inkLeise, fontSize: 13 }}>Nach der Anmeldung ordnet ihr das neue Konto unter <Link href={WEG.konto()}>Konto › Haushalt</Link> eurem Haushalt zu.</p>
+        <p style={{ margin: 0, color: C.inkLeise, fontSize: 13 }}>Wer über den Link beitritt, gehört sofort zu eurem Haushalt — ihr müsst nichts zuordnen.</p>
       </div>
     ) : <p style={{ margin: 0, color: C.inkDim, fontSize: 14 }}>Einladen kann die Person, die die Instanz eingerichtet hat.</p>;
     if (id === 'rituale') return (

@@ -40,8 +40,8 @@ export const NEUIGKEITEN: readonly Neuigkeit[] = [
     kurzBusiness: 'Die private App hat neue Funktionen für Paare bekommen. An dieser App ändert sich nichts.',
     abschnitte: [
       { art: 'neu', punkte: [
-        { text: 'Auf eine Antwort antworten: Wer die Tagesfrage oder eine gute Nachricht der anderen Person liest, kann direkt darauf eingehen — mit einem Satz, einer Rückfrage oder einfach Freude.', bereich: 'privat', weg: WEG.familie('wir') },
-        { text: 'Fragen in drei Tiefen, ein kurzes Wochengespräch, ein ruhiger Modus für stressige Phasen, Dank und gute Nachrichten. Nach einem Streit hilft eine Reflexion — für euch beide oder nur für dich.', bereich: 'privat', weg: WEG.familie('wir') },
+        { text: 'Auf eine Antwort antworten: Wer die Tagesfrage oder eine gute Nachricht der anderen Person liest, kann direkt darauf eingehen — mit einem Satz, einer Rückfrage oder einfach Freude.', bereich: 'privat', weg: WEG.wir() },
+        { text: 'Fragen in drei Tiefen, ein kurzes Wochengespräch, ein ruhiger Modus für stressige Phasen, Dank und gute Nachrichten. Nach einem Streit hilft eine Reflexion — für euch beide oder nur für dich.', bereich: 'privat', weg: WEG.wir() },
         { text: 'Ziele zu zweit: höchstens drei gemeinsame Ziele, jedes mit eurem Warum, einem ersten Schritt und einem Plan für den Fall, dass es hakt. Persönliche Ziele sieht die andere Person nur, wenn du sie teilst.', bereich: 'privat', weg: WEG.zukunft('ziele') },
         { text: 'Visionboard: Jede Person träumt zuerst für sich, aufgedeckt wird gemeinsam. Eigene Fotos bleiben verschlüsselt bei euch. Aus einem Traum wird auf Wunsch der erste Schritt als Aufgabe.', bereich: 'privat', weg: WEG.zukunft('traeume') },
         { text: 'Rückblick im Monat und im Quartal: Die Antworten der anderen Person seht ihr erst nach den eigenen, danach nebeneinander.', bereich: 'privat', weg: WEG.zukunft('rueckblick') },

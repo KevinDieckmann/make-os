@@ -43,7 +43,7 @@ export function Zukunft() {
       </div>
       <nav className="zh-reiter" aria-label="Bereiche">
         {REITER.map(r => (
-          <button key={r.id} type="button" aria-current={r.id === reiter ? 'page' : undefined} onClick={() => wechsel(r.id)}>{r.text}</button>
+          <button key={r.id} type="button" className={`zh-pille${r.id === reiter ? ' zh-an' : ''}`} aria-current={r.id === reiter ? 'page' : undefined} onClick={() => wechsel(r.id)}>{r.text}</button>
         ))}
       </nav>
       {!api.d ? (api.fehler ? <Meldung text={api.fehler} fehler /> : <p className="zh-leise">Einen Moment …</p>) : (
@@ -56,7 +56,7 @@ export function Zukunft() {
           {reiter === 'runde' && <Familienrunde heute={api.d.heute} />}
         </>
       )}
-      <Link href={WEG.familie('wir')} className="zh-link" style={{ minHeight: 44, display: 'inline-flex', alignItems: 'center' }}>Zurück zu „Wir“ ›</Link>
+      <Link href={WEG.wir()} className="zh-link" style={{ minHeight: 44, display: 'inline-flex', alignItems: 'center' }}>Zurück zu „Wir“ ›</Link>
     </div>
   );
 }

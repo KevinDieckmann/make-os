@@ -1102,7 +1102,7 @@ body:has(.agenten-flaeche) .zoe-fab { display: none !important; }
 .fp-zaehler { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; margin-left: 7px; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; background: rgba(255, 201, 60, .2); color: #FFC93C; }
 
 /* Hinweis, Leerzustand */
-.ui-hinweis { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border-radius: 14px; color: #E8ECEA; font-size: 15px; line-height: 1.5; min-width: 0; overflow-wrap: anywhere; }
+.ui-hinweis { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border-radius: 14px; color: var(--ink); font-size: 15px; line-height: 1.5; min-width: 0; overflow-wrap: anywhere; }
 .ui-hinweis-symbol { flex: 0 0 auto; margin-top: 2px; display: inline-flex; }
 .ui-hinweis-aktion { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
 .ui-leerzustand { display: grid; justify-items: center; gap: 10px; text-align: center; padding: 28px 18px 22px; border-radius: 18px; border: 1px dashed rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .025); }
@@ -1247,7 +1247,7 @@ body:has(.agenten-flaeche) .zoe-fab { display: none !important; }
 /* Erklärung (10.10., components/os/ui/erklaerung.tsx): „i“ neben Schaltern, Überschriften, Beschriftungen; Titel einer Zeile / Kachel klappt auf.
    Die Tippfläche bleibt 44 × 44; in Überschriften und Beschriftungen schiebt der negative Rand sie zurück, damit die Zeile nicht höher wird. */
 .ui-erkl-knopf { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; padding: 0; background: none; border: 0; border-radius: 12px; cursor: pointer; box-sizing: border-box; }
-.ui-erkl-knopf:hover { background: rgba(255, 255, 255, .06); color: #E8ECEA !important; }
+.ui-erkl-knopf:hover { background: rgba(255, 255, 255, .06); color: var(--ink) !important; }
 .ui-abschnitt-titel .ui-erkl-knopf { margin: -15px -6px -15px -4px; }
 .ui-beschriftung .ui-erkl-knopf { margin: -17px -4px -17px 0; vertical-align: middle; }
 .ui-erkl-panel { font-family: inherit; }
