@@ -154,6 +154,9 @@
 a.zh-zeile:hover, button.zh-zeile:hover { background: rgba(196,112,79,.06); cursor: pointer; }
 .zh-zeile-uhr { flex: none; width: 52px; font-variant-numeric: tabular-nums; color: #5C5049; font-size: 14px; }
 .zh-zeile-text { flex: 1; min-width: 0; }
+/* Zeilen mit Knöpfen (30.11., Klicktest am Handy): der Text bricht nicht in Buchstaben, die Knöpfe rutschen darunter. */
+.zh-zeile-umbruch { flex-wrap: wrap; }
+.zh-zeile-umbruch .zh-zeile-text { flex-basis: 160px; }
 .zh-zeile-neben { font-size: 13px; color: #6E6158; }
 .zh-erledigt .zh-zeile-text { text-decoration: line-through; color: #6E6158; }
 .zh-haken { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 2px solid #C9B8A3; background: #FFFFFF; display: inline-flex; align-items: center; justify-content: center; color: #FFFFFF; }

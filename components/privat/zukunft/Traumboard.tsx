@@ -26,23 +26,25 @@ export function Traumboard({ api }: { api: ZukunftApi }) {
   const ichBereit = d.aufdecken.bereit.includes(d.person);
   const andereVorbereitet = d.aufdecken.vorbereitet.filter(v => v.person !== d.person && v.anzahl > 0);
 
+  // Frisch angelegt und noch nicht gespeichert (30.11., Klicktest): „Abbrechen“ räumt den leeren Entwurf wieder weg, statt ihn liegen zu lassen.
+  const [frisch, setFrisch] = useState<string | null>(null);
   const neu = async () => {
     const id = neueKennung('tk');
-    if (await api.senden([{ bereich: 'traeume', op: 'upsert', eintrag: { id, wunsch: 'Mein Traum' } }])) setOffen(id);
+    if (await api.senden([{ bereich: 'traeume', op: 'upsert', eintrag: { id, wunsch: 'Mein Traum' } }])) { setFrisch(id); setOffen(id); }
   };
   const bereit = () => api.senden([{ bereich: 'aufdecken', op: ichBereit ? 'weg' : 'upsert' }]);
   const entwurfOffen = !!offen && entwuerfe.some(k => k.id === offen);
 
   return (
     <div style={{ display: 'grid', gap: 18 }}>
-      <p className="zh-leise">Träumt zuerst jede für sich. Erst wenn ihr beide „bereit“ sagt, deckt ihr gemeinsam auf — so färbt niemand den Traum des anderen.</p>
+      <p className="zh-leise">Träumt zuerst jeweils für euch allein. Erst wenn ihr beide „bereit“ sagt, deckt ihr gemeinsam auf — so färbt niemand den Traum der anderen Person.</p>
 
       <section className="zh-karte" aria-label="Meine Entwürfe">
         <div className="zh-karte-kopf"><span className="zh-karte-titel">Meine Entwürfe</span><button type="button" className="zh-knopf" onClick={() => void neu()}>Neuer Traum</button></div>
         {entwuerfe.length === 0 ? <span className="zh-leise">Noch kein Entwurf. Maki fragt dich Schritt für Schritt.</span> : (
           <ul className="zh-liste">
             {entwuerfe.map(k => (
-              <li key={k.id}><div className="zh-zeile">
+              <li key={k.id}><div className="zh-zeile zh-zeile-umbruch">
                 <span className="zh-zeile-text">{k.wunsch}</span>
                 {/* Solange der Entwurf offen ist, gibt es nur Speichern/Abbrechen im Editor (30.11., Klicktest: „Zeigen“ oder „Zu“ mitten im
                     Schreiben ließ die Eingaben still verfallen). */}
@@ -50,7 +52,7 @@ export function Traumboard({ api }: { api: ZukunftApi }) {
                   <label className={`zh-schalter${k.bereit ? ' zh-an' : ''}`}><input type="checkbox" className="zh-unsichtbar" aria-label={`${k.wunsch} zeigen`} checked={k.bereit} onChange={e => void api.senden([{ bereich: 'traeume', op: 'upsert', eintrag: { id: k.id, bereit: e.target.checked }, stand: k.stand }])} /><span aria-hidden />Zeigen</label>
                   <button type="button" className="zh-knopf-leise" onClick={() => setOffen(k.id)}>Weiter träumen</button>
                 </>}
-              </div>{offen === k.id && <TraumEditor k={k} api={api} onZu={() => setOffen(null)} />}</li>
+              </div>{offen === k.id && <TraumEditor k={k} api={api} frisch={frisch === k.id} onZu={() => { setOffen(null); setFrisch(null); }} />}</li>
             ))}
           </ul>
         )}
@@ -144,7 +146,7 @@ function TraumKachel({ k, api, offen, onOffen, onMeldung }: { k: Karte; api: Zuk
 }
 
 /** Maki fragt die nächste offene Frage; darunter alle Felder zum Nachschärfen. */
-function TraumEditor({ k, api, onZu }: { k: Karte; api: ZukunftApi; onZu: () => void }) {
+function TraumEditor({ k, api, onZu, frisch = false }: { k: Karte; api: ZukunftApi; onZu: () => void; frisch?: boolean }) {
   const d = api.d!;
   const eigen = k.von === d.person;
   const [f, setF] = useState({
@@ -225,7 +227,7 @@ function TraumEditor({ k, api, onZu }: { k: Karte; api: ZukunftApi; onZu: () => 
       <Feld label="Wieder draufschauen am" typ="date" wert={f.pruefAm} max={10} onAendern={v => setF({ ...f, pruefAm: v })} />
       <div className="zh-zeile-knoepfe">
         <button type="submit" className="zh-knopf">Speichern</button>
-        <button type="button" className="zh-knopf-leise" onClick={onZu}>Abbrechen</button>
+        <button type="button" className="zh-knopf-leise" onClick={() => { if (frisch && !k.bild) void api.senden([{ bereich: 'traeume', op: 'weg', id: k.id, stand: k.stand }]); onZu(); }}>Abbrechen</button>
         {eigen && <button type="button" className="zh-knopf-leise" onClick={() => void api.senden([{ bereich: 'traeume', op: 'weg', id: k.id, stand: k.stand }])}>Entfernen</button>}
       </div>
     </form>

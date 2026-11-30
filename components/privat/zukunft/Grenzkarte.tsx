@@ -52,7 +52,7 @@ export function Grenzkarte({ api }: { api: ZukunftApi }) {
 
       <section className="zh-karte" aria-label="Entscheidungsregeln">
         <span className="zh-karte-titel">Wer entscheidet was?</span>
-        {regeln.length === 0 && <span className="zh-leise">Zum Beispiel: Wochenend-Termine entscheiden wir gemeinsam · Arbeitszeit unter der Woche entscheidet jede selbst.</span>}
+        {regeln.length === 0 && <span className="zh-leise">Zum Beispiel: Wochenend-Termine entscheiden wir gemeinsam · Arbeitszeit unter der Woche entscheidet jede Person selbst.</span>}
         {regeln.map((r, i) => (
           <div key={r.id} style={{ display: 'grid', gap: 8, paddingTop: 8, borderTop: i ? '1px solid #ECE2D5' : undefined }}>
             <label className="zh-feld-block"><span>Thema</span><input className="zh-feld" maxLength={120} value={r.thema} onChange={e => setR(i, { thema: e.target.value })} placeholder="Termine am Wochenende" /></label>
