@@ -31,6 +31,7 @@ export function Traumboard({ api }: { api: ZukunftApi }) {
     if (await api.senden([{ bereich: 'traeume', op: 'upsert', eintrag: { id, wunsch: 'Mein Traum' } }])) setOffen(id);
   };
   const bereit = () => api.senden([{ bereich: 'aufdecken', op: ichBereit ? 'weg' : 'upsert' }]);
+  const entwurfOffen = !!offen && entwuerfe.some(k => k.id === offen);
 
   return (
     <div style={{ display: 'grid', gap: 18 }}>
@@ -43,19 +44,23 @@ export function Traumboard({ api }: { api: ZukunftApi }) {
             {entwuerfe.map(k => (
               <li key={k.id}><div className="zh-zeile">
                 <span className="zh-zeile-text">{k.wunsch}</span>
-                <label className={`zh-schalter${k.bereit ? ' zh-an' : ''}`}><input type="checkbox" className="zh-unsichtbar" checked={k.bereit} onChange={e => void api.senden([{ bereich: 'traeume', op: 'upsert', eintrag: { id: k.id, bereit: e.target.checked }, stand: k.stand }])} /><span aria-hidden />Zeigen</label>
-                <button type="button" className="zh-knopf-leise" onClick={() => setOffen(offen === k.id ? null : k.id)}>{offen === k.id ? 'Zu' : 'Weiter träumen'}</button>
+                {/* Solange der Entwurf offen ist, gibt es nur Speichern/Abbrechen im Editor (30.11., Klicktest: „Zeigen“ oder „Zu“ mitten im
+                    Schreiben ließ die Eingaben still verfallen). */}
+                {offen !== k.id && <>
+                  <label className={`zh-schalter${k.bereit ? ' zh-an' : ''}`}><input type="checkbox" className="zh-unsichtbar" aria-label={`${k.wunsch} zeigen`} checked={k.bereit} onChange={e => void api.senden([{ bereich: 'traeume', op: 'upsert', eintrag: { id: k.id, bereit: e.target.checked }, stand: k.stand }])} /><span aria-hidden />Zeigen</label>
+                  <button type="button" className="zh-knopf-leise" onClick={() => setOffen(k.id)}>Weiter träumen</button>
+                </>}
               </div>{offen === k.id && <TraumEditor k={k} api={api} onZu={() => setOffen(null)} />}</li>
             ))}
           </ul>
         )}
         <div className="zh-zeile" style={{ marginTop: 6 }}>
           <span className="zh-zeile-text">
-            {ichBereit ? 'Du bist bereit.' : 'Bereit zum Aufdecken?'}
+            {entwurfOffen ? 'Speichere zuerst deinen offenen Traum.' : ichBereit ? 'Du bist bereit.' : 'Bereit zum Aufdecken?'}
             {andereVorbereitet.length ? ` ${andereVorbereitet.map(v => api.name(v.person)).join(', ')} hat auch etwas vorbereitet.` : ''}
             {d.aufdecken.bereit.filter(p => p !== d.person).length ? ` ${d.aufdecken.bereit.filter(p => p !== d.person).map(api.name).join(', ')} wartet schon.` : ''}
           </span>
-          <button type="button" className={ichBereit ? 'zh-knopf-leise' : 'zh-knopf'} onClick={() => void bereit()}>{ichBereit ? 'Doch noch nicht' : 'Ich bin bereit'}</button>
+          <button type="button" className={ichBereit ? 'zh-knopf-leise' : 'zh-knopf'} disabled={entwurfOffen} title={entwurfOffen ? 'Speichere zuerst deinen offenen Traum' : undefined} onClick={() => void bereit()}>{ichBereit ? 'Doch noch nicht' : 'Ich bin bereit'}</button>
         </div>
       </section>
 
@@ -190,6 +195,9 @@ function TraumEditor({ k, api, onZu }: { k: Karte; api: ZukunftApi; onZu: () => 
       {eigen && <Feld label="Was tut ihr da? (das Bild)" wert={f.tun} max={TRAUM_GRENZEN.tun} platzhalter="Wir sitzen abends am Wasser und kochen zusammen" onAendern={v => setF({ ...f, tun: v })} />}
       {eigen && (
         <div className="zh-feld-block"><span>Eigenes Foto (bleibt verschlüsselt bei euch)</span>
+          {/* Vorschau des eigenen Fotos (30.11., Klicktest) — sonst sieht man nach dem Hochladen nicht, welches Bild es ist. */}
+          {/* eslint-disable-next-line @next/next/no-img-element -- eigenes, verschlüsseltes Foto aus der Route, kein next/image-Loader */}
+          {k.bild && <img className="zh-traum-bild" style={{ maxWidth: 240, borderRadius: 12 }} src={`/api/familie/zukunft/bild?name=${encodeURIComponent(k.bild.name)}`} alt="Dein Foto zu diesem Traum" />}
           <div className="zh-zeile-knoepfe">
             <label className="zh-knopf-leise" style={{ cursor: 'pointer' }}>{laedt ? 'Lädt …' : k.bild ? 'Anderes Foto' : 'Foto wählen'}
               <input type="file" accept="image/jpeg,image/png,image/webp" className="zh-unsichtbar" onChange={e => void foto(e.target.files?.[0])} /></label>

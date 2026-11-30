@@ -82,8 +82,9 @@ export default async function OsLayout({ children }: { children: React.ReactNode
       <Schnellsuche />
       {/* „Idee“ von jeder Seite → Bauplan (25.09.). */}
       <IdeeErfassen />
-      {/* Zu zweit: wer ist gerade wo (24.09.). */}
-      <Mitarbeit />
+      {/* Zu zweit: wer ist gerade wo (24.09.). Nicht in der privaten App (30.11., Klicktest): „ist gerade hier“ zwischen Partnern
+          wirkt wie Aufpassen — Leitplanke der Paar-Forschung (kein Druck, keine Kontrolle). */}
+      {!zuhause && <Mitarbeit />}
       {/* Netzwerken (02.10.): „… hat dir einen Termin gebucht“ — die Karte erscheint einmal, bis sie gelesen ist. */}
       <NetzwerkenPopup />
       {/* Netzwerken (03.10.): sendet liegengebliebene Erfassungen von JEDER Seite aus (Öffnen, Netz da, sichtbar, alle 30 s) und zählt sie für die Handy-Leiste. */}
@@ -91,7 +92,7 @@ export default async function OsLayout({ children }: { children: React.ReactNode
       {/* Fotos & Videos (09.10.): lädt wartende Stücke von JEDER Seite aus weiter (Öffnen, Netz da, sichtbar) — App offen lassen bei großen Videos. */}
       <MedienSender />
       {/* Einmaliger Gruß beim allerersten Öffnen. */}
-      <Willkommen />
+      <Willkommen zuhause={zuhause} />
       {/* Nach jedem Update einmal „Was ist neu“ je Person (18.10.) — der Server entscheidet, ob es etwas Neues gibt. */}
       <UpdateHinweis />
     </div>

@@ -38,7 +38,8 @@ function ZweiLichter() {
   );
 }
 
-export function Willkommen() {
+/** `zuhause` (private Instanz, 30.11.): eigener Text und Weg nach „Ankommen mit Maki“ statt in die Business-Einrichtung. */
+export function Willkommen({ zuhause = false }: { zuhause?: boolean }) {
   const [vorname, setVorname] = useState<string | null>(null);
   const [nurBusiness, setNurBusiness] = useState(false);
 
@@ -58,25 +59,29 @@ export function Willkommen() {
   if (vorname === null) return null;
 
   return (
-    <div onClick={schliessen} style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'rgba(4,10,12,.88)', display: 'grid', placeItems: 'center', padding: 20, backdropFilter: 'blur(6px)' }}>
+    <div onClick={schliessen} style={{ position: 'fixed', inset: 0, zIndex: 200, background: zuhause ? 'rgba(43,36,32,.45)' : 'rgba(4,10,12,.88)', display: 'grid', placeItems: 'center', padding: 20, backdropFilter: 'blur(6px)' }}>
       <div onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Willkommen" className="gruss-auf" style={{
         width: 'min(460px, 94vw)', background: C.flaeche, borderRadius: 20, padding: '26px 28px 24px', textAlign: 'center', color: C.ink, fontFamily: SCHRIFT.text,
-        boxShadow: `inset 0 1px 0 ${hauch(.06)}, 0 30px 90px rgba(0,0,0,.6)`,
+        boxShadow: zuhause ? '0 30px 90px rgba(43,36,32,.25)' : `inset 0 1px 0 ${hauch(.06)}, 0 30px 90px rgba(0,0,0,.6)`,
       }}>
         <ZweiLichter />
         <div style={{ fontFamily: SCHRIFT.display, fontSize: 22, fontWeight: 700, letterSpacing: '-.02em', color: C.ink, marginTop: 14, lineHeight: 1.3 }}>
           Willkommen{vorname ? `, ${vorname}` : ''}.
         </div>
         <p style={{ fontSize: TYP.body, color: C.inkDim, lineHeight: 1.6, margin: '12px 0 0' }}>
-          Schön, dass du da bist. Hier liegt alles an einem Ort — Heute, Inbox, Kalender, Aufgaben, Planung und Finanzen. Was nur dir
-          gehört, bleibt bei dir; was ihr teilt, seht ihr gemeinsam.
+          {zuhause
+            ? 'Schön, dass du da bist. Hier ist euer gemeinsamer Ort — Wir, Zuhause und Ich. Was nur dir gehört, bleibt bei dir; was ihr teilt, seht ihr gemeinsam.'
+            : <>Schön, dass du da bist. Hier liegt alles an einem Ort — Heute, Inbox, Kalender, Aufgaben, Planung und Finanzen. Was nur dir
+          gehört, bleibt bei dir; was ihr teilt, seht ihr gemeinsam.</>}
         </p>
         <p style={{ fontSize: TYP.body, color: C.inkDim, lineHeight: 1.6, margin: '10px 0 0' }}>
           {/* Konto „nur Business“ (18.10., L4 B5): ohne Privat-Themen — die Business-Sicht zeigt nie Gesundheit. */}
-          Die Einrichtung führt dich Schritt für Schritt — zuerst der zweite Faktor, dann deine eigenen Dinge{nurBusiness ? '' : ' (Ziele, Gesundheit)'}, die Verbindungen kommen danach.
+          {zuhause
+            ? 'Maki nimmt dich in ein paar Minuten mit: Sicherheit, deine Gesundheit, wer was sieht und euer Start zu zweit. Alles in deinem Tempo.'
+            : <>Die Einrichtung führt dich Schritt für Schritt — zuerst der zweite Faktor, dann deine eigenen Dinge{nurBusiness ? '' : ' (Ziele, Gesundheit)'}, die Verbindungen kommen danach.</>}
         </p>
         <div style={{ display: 'grid', gap: 8, marginTop: 20 }}>
-          <Knopf haupt href="/os/onboarding/ich" onClick={schliessen}>Zur Einrichtung</Knopf>
+          <Knopf haupt href={zuhause ? '/os/ankommen' : '/os/onboarding/ich'} onClick={schliessen}>{zuhause ? 'Ankommen mit Maki' : 'Zur Einrichtung'}</Knopf>
           <Knopf leise onClick={schliessen}>Später</Knopf>
         </div>
       </div>
