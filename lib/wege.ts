@@ -86,6 +86,8 @@ export const WEG = {
   familie: (bereich?: 'wir' | 'familie' | 'rahmen') => q('/os/familie', { b: bereich }, bereich === 'rahmen' ? 'business-frei' : undefined),
   /** Raum „Wir“ der privaten App (30.11.) — die Paar-Funktionen liegen dort auf der Startseite, nicht unter /os/familie. */
   wir: () => '/os?raum=wir',
+  /** Raum „Reden“ der privaten App (30.11., KOMMUNIKATION_PLAN.md) — Regeln, Anfragen, Pause, moderierte Runde. */
+  reden: (runde?: string) => (runde ? `/os?raum=reden&runde=${encodeURIComponent(runde)}` : '/os?raum=reden'),
   /** Chat zu zweit (28.11., private Instanz) — Nachrichten im Haushalt. */
   chat: () => '/os/familie/chat',
   /** Ziele & Zukunft zu zweit (29.11., nur die private App): Zielkarten · Träume · Rückblick · Grenzen · Woher wir kommen · Familienrunde. */

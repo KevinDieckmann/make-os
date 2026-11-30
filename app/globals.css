@@ -1665,3 +1665,11 @@ body:has(.agenten-flaeche) .zoe-fab { display: none !important; }
 @keyframes maki-rad-blink { 0%, 100% { background: rgba(255,255,255,.04); } 40% { background: rgba(127,243,238,.22); } }
 .maki-rad-dreht { animation: maki-rad-blink .54s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .maki-rad-dreht { animation: none; } }
+
+/* Raum „Reden“ (30.11., KOMMUNIKATION_PLAN.md): Atemhilfe in der Pause, das „Wort“ in der Runde. Ruhig, keine Signalfarben. */
+.zh-atem { display: flex; justify-content: center; padding: 18px 0; }
+.zh-atem > span { width: 96px; height: 96px; border-radius: 50%; background: radial-gradient(circle, var(--zh-salbei-tief) 0%, #CFE0D4 70%); opacity: .85; animation: zh-atmen 10s ease-in-out infinite; }
+@keyframes zh-atmen { 0%, 100% { transform: scale(.6); } 40% { transform: scale(1); } 50% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .zh-atem > span { animation: none; transform: scale(.8); } }
+.zh-reden-wort { display: grid; justify-items: center; gap: 4px; padding: 14px 0; text-align: center; }
+.zh-reden-wort strong { font-size: 28px; color: var(--zh-tinte); font-weight: 600; }

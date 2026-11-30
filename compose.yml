@@ -167,6 +167,10 @@ services:
       MAKE_OS_EMBEDDINGS: aus
       MAKE_OS_GRABSTEINE_DIR: /grabsteine
       MAKE_OS_BRAIN_INDEX: /brain-index/index/brain-index.sqlite
+      # Raum „Reden“ › „Maki hört zu“ (30.11.): Spracherkennung (whisper.cpp) auf DIESEM Server. Eigener Modell-Ordner der privaten Instanz
+      # (nie der Business-Ordner). Liegt dort kein Modell, zeigt die App „Maki hört zu“ gar nicht. whisper braucht ≈ 1 GB Arbeitsspeicher
+      # (Modell „small“) — vorher MAKE_OS_PRIVAT_MEM anheben (UPDATES.md › Raum „Reden“).
+      MAKE_OS_MODELLE_DIR: /modelle
       NODE_OPTIONS: --max-old-space-size=448
     tmpfs:
       - /brain-index:size=128m,mode=1777,noexec,nosuid,nodev
@@ -175,6 +179,7 @@ services:
       - ${MAKE_OS_PRIVAT_VAULT:-/srv/make-os/privat/vault}:/vault
       - ${MAKE_OS_PRIVAT_SCHLUESSEL:-/srv/make-os/privat/schluessel}:/run/make-os-schluessel:ro
       - ${MAKE_OS_PRIVAT_GRABSTEINE:-/srv/make-os/privat/grabsteine}:/grabsteine
+      - ${MAKE_OS_PRIVAT_MODELLE:-/srv/make-os/privat/modelle}:/modelle:ro
     expose: ["3000"]
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://localhost:3000/anmelden').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]

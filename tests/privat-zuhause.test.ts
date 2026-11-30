@@ -8,8 +8,8 @@ import {
 import { PRIVAT_APP_LEISTE } from '../lib/make-one/spaces';
 
 describe('Räume', () => {
-  it('vier Räume in fester Reihenfolge, alle auf /os', () => {
-    expect(RAEUME.map(r => r.name)).toEqual(['Heute', 'Wir', 'Zuhause', 'Ich']);
+  it('fünf Räume in fester Reihenfolge, alle auf /os (30.11.: „Reden“ neben „Wir“)', () => {
+    expect(RAEUME.map(r => r.name)).toEqual(['Heute', 'Wir', 'Reden', 'Zuhause', 'Ich']);
     for (const r of RAEUME) expect(r.href.startsWith('/os')).toBe(true);
   });
   it('raumAus: Unbekanntes ist Heute', () => {

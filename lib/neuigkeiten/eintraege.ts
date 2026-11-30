@@ -33,6 +33,23 @@ export const NEU_ART_NAME: Record<NeuArt, string> = { neu: 'Neu', besser: 'Besse
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
   {
+    id: 'u-2026-11-30-2',
+    datum: '2026-11-30',
+    titel: 'Reden: ein eigener Raum fürs Miteinander-Reden',
+    kurz: 'Die private App hat einen neuen Raum „Reden“: Gesprächs-Anfragen statt Überfall, eine moderierte Runde, ein Stopp-Knopf für Pausen, eure Gesprächsregeln und Maki als ruhige Begleitung.',
+    kurzBusiness: 'Die private App hat einen neuen Raum für Gespräche zu zweit bekommen. An dieser App ändert sich nichts.',
+    abschnitte: [
+      { art: 'neu', punkte: [
+        { text: '„Wir müssen reden“ als Anfrage: Thema, leicht oder schwer, ein Zeitvorschlag — die andere Person sagt, wann es passt.', bereich: 'privat', weg: WEG.reden() },
+        { text: 'Die moderierte Runde: Eine Person spricht, die andere hört zu und fasst zusammen, dann wechselt ihr. Am Ende haltet ihr fest, was ihr mitnehmt.', bereich: 'privat', weg: WEG.reden() },
+        { text: 'Stopp-Knopf: Wenn es zu viel wird, startet eine Pause von mindestens 20 Minuten mit Atemhilfe — die andere Person bekommt nur einen ruhigen Hinweis.', bereich: 'privat', weg: WEG.reden() },
+        { text: 'Eure Gesprächsregeln und eine feste Redezeit in der Woche — beides gilt erst, wenn ihr beide zustimmt.', bereich: 'privat', weg: WEG.reden() },
+        { text: 'Sanfter Einstieg: Schreib auf, was dich stört, und Maki hilft, es freundlich zu sagen. Nichts davon wird gespeichert.', bereich: 'privat', weg: WEG.reden() },
+        { text: '„Maki hört zu“: Wenn ihr beide in einer Runde zustimmt, schreibt euer eigener Server mit. Der Ton wird sofort gelöscht, niemand liest mit, und am Ende schlägt Maki vor, was ihr festhalten könnt — gültig erst, wenn ihr beide freigebt.', bereich: 'privat', weg: WEG.reden() },
+      ] },
+    ],
+  },
+  {
     id: 'u-2026-11-30',
     datum: '2026-11-30',
     titel: 'Gespräche, Ziele und Träume zu zweit',

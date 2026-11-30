@@ -4,6 +4,21 @@ Kevin 25.09.2026: „Das Ganze hier vorbereiten und später ein Update sauber
 planen — dann müssen wir nicht immer wieder hochladen. Dann haben wir einen
 Stand hier und einen Stand, der online ist.“
 
+## 30.11.2026 abends — Raum „Reden“ (nur lokal, `entwicklung`; Plan KOMMUNIKATION_PLAN.md; Was ist neu `u-2026-11-30-2`)
+Inhalt: eigener Raum „Reden“ in der privaten App (Anfrage, moderierte Runde, Stopp-Knopf mit Pause, Regeln, Redezeit, Vereinbarungen, sanfter
+Einstieg mit Maki) und „Maki hört zu“ (Abschrift auf dem eigenen Server, Ton sofort gelöscht, Abschrift nur bis zu Makis Vorschlägen, höchstens
+6 Stunden). Neue Bestände `paar-reden--<haushalt>`, `paar-reden-abschrift--<haushalt>` (additiv). Neue Routen `/api/familie/reden`, `…/aufnahme`, `…/maki`.
+**Ohne die Server-Schritte unten läuft alles außer „Maki hört zu“** — die Zeile erscheint erst, wenn das Modell im privaten Ordner liegt.
+**Server-Schritte für „Maki hört zu“ (Kevin, vor oder nach dem Upload):**
+1. Arbeitsspeicher: whisper (Modell „small“) braucht im Lauf ≈ 1 GB zusätzlich zur App. Entweder den Hetzner-Server eine Stufe größer machen und dann in
+   `/srv/make-os/app/.env` `MAKE_OS_PRIVAT_MEM=1600m` setzen, oder ohne Vergrößerung das kleinere Modell „base“ nehmen (≈ 300 MB, Deutsch etwas schlechter)
+   und `MAKE_OS_PRIVAT_MEM=1000m`.
+2. Modell in den EIGENEN Ordner der privaten Instanz laden (nie den Business-Ordner einbinden):
+   `ssh -t make@<SERVER> sudo MAKE_OS_MODELLE_ZIEL=/srv/make-os/privat/modelle bash /srv/make-os/app/deploy/whisper-modell.sh` (bzw. `… whisper-modell.sh base`;
+   dann zusätzlich `MAKE_OS_WHISPER_MODELL=/modelle/whisper/ggml-base.bin` in `/srv/make-os/app/.env.privat`).
+3. `cd /srv/make-os/app && docker compose --profile privat up -d privat` — danach zeigt eine Runde „Maki hört zu“.
+Rückweg: Modell-Datei löschen → die Funktion verschwindet; die übrigen Teile von „Reden“ bleiben.
+
 ## Upload 30.11.2026 — private App fertig (vorbereitet; main = entwicklung, Rückweg-Marke `vor-update-3011` = 007ea1c0)
 Inhalt: Paar-Funktionen (Gespräche, Ziele & Zukunft, Traumboard mit eigenen Fotos, Rückblick, Grenzen, Woher, Familienrunde), Ankommen mit Maki,
 Klicktest-Korrekturen (Willkommen, keine Anwesenheitsanzeige zwischen Partnern, Tagesfrage mit Knopf, neutraler Einwilligungstext Fassung

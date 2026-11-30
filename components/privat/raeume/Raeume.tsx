@@ -7,6 +7,7 @@
 // ruhige Listen auf Weiß. Leere Zustände sagen freundlich, was als Nächstes geht. Nichts Persönliches im Code: Namen kommen aus den Konten.
 
 import { MakiFreigaben } from '../MakiFreigaben';
+import { RaumReden } from '../reden/Reden';
 import { ZukunftEinstieg } from '../zukunft/ZukunftEinstieg';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -34,6 +35,7 @@ import { abendOrdnen, gruss, wocheVon, type AbendPunkt, type RaumId } from '@/li
 
 export function ZuhauseRaum({ raum }: { raum: RaumId }) {
   if (raum === 'wir') return <RaumWir />;
+  if (raum === 'reden') return <RaumReden />;
   if (raum === 'zuhause') return <RaumZuhause />;
   if (raum === 'ich') return <RaumIch />;
   return <HeuteZuhause />;
