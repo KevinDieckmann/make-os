@@ -136,7 +136,7 @@ describe('B5: neutrale Begrüßung neuer Personen', () => {
   it('kein Name, keine privaten Sätze im Code — der Vorname kommt vom Server', () => {
     const q = lies('components/os/Willkommen.tsx');
     expect(q).not.toMatch(/\b(kevin|malin|Schatz|liebe dich)\b/i);
-    expect(lies('app/os/layout.tsx')).toContain('<Willkommen />');
+    expect(lies('app/os/layout.tsx')).toMatch(/<Willkommen( zuhause=\{zuhause\})? \/>/); // 30.11.: in der privaten App mit Zuhause-Text
     expect(lies('app/os/layout.tsx')).not.toContain('WillkommenMalin');
   });
 
