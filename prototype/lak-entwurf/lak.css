@@ -476,9 +476,6 @@ mark { background: #fbe7c8; color: var(--tinte); padding: 0 4px; border-radius: 
 .check-schritte li.an { color: #fff; } .check-schritte li.an::before { border-color: var(--gold); color: var(--gold); }
 .check-schritte li.fertig::before { content: "✓"; background: var(--gold); border-color: var(--gold); color: var(--tinte); }
 .check-flaeche { padding: clamp(28px, 4vw, 52px); min-height: 440px; position: relative; }
-.check-frage { display: none; }
-.check-frage.an { display: block; animation: auftauchen .5s var(--weich); }
-.check-frage h3 { font: 400 clamp(1.5rem, 2.6vw, 2.1rem)/1.2 var(--serif); color: var(--tinte); margin: 0 0 28px; }
 .check-wahl { display: grid; grid-template-columns: 1fr; gap: 10px; }
 @media (min-width: 640px) { .check-wahl { grid-template-columns: 1fr 1fr; } }
 .check-wahl button { text-align: left; font: 500 16px/1.35 var(--sans); color: var(--tinte); background: var(--papier); border: 1px solid var(--linie); border-radius: 6px; padding: 18px 20px; cursor: pointer; min-height: 64px; transition: border-color .2s, background .2s, transform .2s var(--weich); }
@@ -609,3 +606,14 @@ figure.bildflaeche { margin: 0; }
 .film-knopf i { width: 10px; height: 12px; border-left: 3px solid currentColor; border-right: 3px solid currentColor; }
 .film-knopf[aria-pressed="false"] i { width: 0; height: 0; border: 0; border-left: 10px solid currentColor; border-top: 6px solid transparent; border-bottom: 6px solid transparent; }
 .film-knopf[hidden] { display: none; }
+.check-schritte li button { background: none; border: 0; padding: 0; font: inherit; color: #c9c5bd; cursor: pointer; text-align: left; text-decoration: underline dotted rgba(255,255,255,.35); text-underline-offset: 4px; }
+.check-schritte li button:hover { color: #fff; }
+.formular [aria-invalid="true"] { border-color: #b3261e; background: #fff7f6; }
+.einwilligung input[aria-invalid="true"] { outline: 2px solid #b3261e; outline-offset: 2px; }
+.check-kontakt label .leise { font-weight: 400; color: var(--leise); }
+@media (max-width: 639px) {
+  .check-flaeche { padding: 24px 18px 28px; }
+  .check-kontakt { padding: 22px 16px; margin-left: -2px; margin-right: -2px; }
+  .check-wahl button { padding: 16px 16px; min-height: 56px; }
+  .check-buehne h3 { font-size: 1.45rem; }
+}
