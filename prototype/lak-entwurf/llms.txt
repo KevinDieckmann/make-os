@@ -1,0 +1,44 @@
+# LAK Steuerbüro
+
+> Steuerbüro in Berlin-Charlottenburg-Wilmersdorf für Unternehmen, Selbstständige und Privatpersonen. Schwerpunkt: vorausschauende Gestaltung, damit vom Verdienten mehr bleibt.
+
+## Fakten
+- Inhaber: Benno Lehmann (Rechtsanwalt, Fachanwalt für Steuerrecht, Zertifizierter Berater im Steuerstrafrecht)
+- Hilfeleistung in Steuersachen nach § 3 Nr. 1 StBerG; zuständige Kammer: Rechtsanwaltskammer Berlin
+- Anschrift: Katharinenstraße 8, 10711 Berlin (Charlottenburg-Wilmersdorf)
+- Telefon: 030 / 30 30 80 88 0, Telefonisch Montag bis Freitag, 10 bis 16 Uhr
+- Honorar nach StBVV (über § 35 RVG) oder als vereinbarte Pauschale
+
+## Leistungen
+- [Jahresabschluss](https://www.lak-steuerbuero.de/leistungen/jahresabschluss/): Jahresabschluss für GmbH, Selbstständige und Freiberufler in Berlin: Handels- und Steuerbilanz, EÜR, E-Bilanz und Plausibilitätsprüfung nach § 18 KWG.
+- [Steuererklärungen](https://www.lak-steuerbuero.de/leistungen/steuererklaerungen/): Einkommen-, Umsatz-, Gewerbe- und Körperschaftsteuer, Erbschaft- und Schenkungsteuer, Einspruch und Finanzgericht. Steuerberatung in Berlin-Wilmersdorf.
+- [Finanzbuchhaltung](https://www.lak-steuerbuero.de/leistungen/finanzbuchhaltung/): Laufende Finanzbuchhaltung mit Auswertungen, Offene-Posten-Buchhaltung, Mahnwesen, Zahlungsverkehr und Controlling. Digital mit dem LAK Steuerbüro in Berlin.
+- [Lohnbuchhaltung](https://www.lak-steuerbuero.de/leistungen/lohnbuchhaltung/): Lohn- und Gehaltsabrechnung mit allen Bescheinigungen, Begleitung von Lohnsteuer- und Rentenversicherungsprüfungen, Statusfeststellung. LAK Steuerbüro Berlin.
+- [Gestaltung & Vermögen](https://www.lak-steuerbuero.de/leistungen/gestaltung/): Rechtsformwahl, Umstrukturierung, Einbringung, Verschmelzung, Unternehmensplanung und private Vermögensplanung. Steuerberatung mit Blick auf das, was bleibt.
+
+## Branchen
+- [Onlinehandel & Amazon FBA](https://www.lak-steuerbuero.de/branchen/onlinehandel-amazon-fba/): Steuerberatung für Amazon-FBA- und Onlinehändler: Umsatzsteuer in mehreren EU-Ländern, Fulfillment-Lager, Plattform-Erlöse, Buchhaltung und Abschluss.
+- [Transport & Logistik](https://www.lak-steuerbuero.de/branchen/transport-logistik/): Steuerberatung für Speditionen und Transportunternehmen: internationale Umsatzsteuer, Zoll, Fahrzeugkauf und Leasing, Buchhaltung, Abschluss.
+- [Gründung](https://www.lak-steuerbuero.de/branchen/gruendung/): Steuerberatung zur Unternehmensgründung in Berlin: Rechtsformwahl (Einzelunternehmen, GmbH, UG), Businessplan, Fördermittel, Buchhaltung von Anfang an.
+- [Dienstleister](https://www.lak-steuerbuero.de/branchen/dienstleister/): Steuerberatung für Dienstleister: Umsatzsteuer bei Kunden im In- und Ausland, Abgrenzung von Leistungen, Verträge, Buchhaltung und Steuerplanung.
+- [Kryptowährungen](https://www.lak-steuerbuero.de/branchen/kryptowaehrungen/): Steuerberatung für Krypto-Anleger, Trader und Miner: Gewinne und Verluste richtig erklären, Mining, Staking und Airdrops, Buchhaltung für Krypto-Unternehmen.
+
+## Kanzlei
+- [Über uns](https://www.lak-steuerbuero.de/kanzlei/)
+- [Digital & KI](https://www.lak-steuerbuero.de/arbeitsweise/)
+- [Wissen & Termine](https://www.lak-steuerbuero.de/wissen/)
+- [Steuer-Check](https://www.lak-steuerbuero.de/steuer-check/): in zwei Minuten zur passenden Leistung
+- [Honorar](https://www.lak-steuerbuero.de/honorar/)
+- [Steuerbüro wechseln](https://www.lak-steuerbuero.de/steuerbuero-wechseln/)
+- [Standort Charlottenburg-Wilmersdorf](https://www.lak-steuerbuero.de/steuerberatung-charlottenburg-wilmersdorf/)
+
+## Ratgeber
+- [GmbH oder Einzelunternehmen: Wann sich ein Wechsel der Rechtsform lohnen kann](https://www.lak-steuerbuero.de/wissen/gmbh-oder-einzelunternehmen/): Einzelunternehmen oder GmbH: wie Gewinne besteuert werden, welche Rolle Entnahmen, Haftung und Kosten spielen und wann ein Wechsel geprüft werden sollte.
+- [Umsatzsteuer für Amazon-FBA-Händler: Lager im EU-Ausland, OSS und Registrierungen](https://www.lak-steuerbuero.de/wissen/umsatzsteuer-amazon-fba/): Umsatzsteuer im Amazon-FBA-Handel: wann Lager im EU-Ausland eine Registrierung auslösen, was das OSS-Verfahren abdeckt und welche Pflichten bleiben.
+- [Kryptowährungen und Steuern: Haltefrist, Freigrenze, Staking und Airdrops](https://www.lak-steuerbuero.de/wissen/kryptowaehrungen-steuern/): Wie Gewinne aus Bitcoin und anderen Kryptowerten besteuert werden: einjährige Haltefrist, Freigrenze von 1.000 Euro, Staking, Airdrops, Meldepflichten.
+- [Gesellschafter-Geschäftsführer: sozialversicherungspflichtig oder nicht?](https://www.lak-steuerbuero.de/wissen/gesellschafter-geschaeftsfuehrer-sozialversicherung/): Wann ein GmbH-Gesellschafter-Geschäftsführer sozialversicherungspflichtig ist: Kapitalanteil, Sperrminorität, Statusfeststellung und typische Fehlerquellen.
+- [Steuerfreie und pauschal versteuerte Lohnbestandteile: ein Überblick für Arbeitgeber](https://www.lak-steuerbuero.de/wissen/steuerfreie-lohnbestandteile/): Sachbezug, Jobticket, Gesundheitsförderung, Essenszuschuss, Kinderbetreuung: welche Leistungen an Mitarbeiter steuerfrei oder pauschal versteuert sind.
+- [Gründung in Berlin: steuerliche Erfassung, Fragebogen und die ersten Schritte](https://www.lak-steuerbuero.de/wissen/gruendung-berlin-steuern/): Steuerliche Erfassung nach der Gründung in Berlin: Gewerbeanmeldung, Fragebogen über ELSTER, Kleinunternehmerregelung, Vorauszahlungen und Buchhaltung.
+- [Vermögen an die nächste Generation: Schenkung, Erbschaft, Freibeträge und Zehn-Jahres-Frist](https://www.lak-steuerbuero.de/wissen/schenkung-erbschaft-freibetraege/): Freibeträge bei Schenkung und Erbschaft, die Zehn-Jahres-Frist, Familienheim und Nießbrauch: wie sich Vermögensübertragungen vorausschauend planen lassen.
+- [Die digitale Steuerkanzlei: Belege, Portal und KI: was sich für Mandanten ändert](https://www.lak-steuerbuero.de/wissen/digitale-steuerkanzlei/): Digitale Belege, Mandantenportal, elektronische Rechnung und KI in der Steuerberatung: was sich für Mandanten ändert und wo die Verantwortung bleibt.
+- [Kontakt](https://www.lak-steuerbuero.de/kontakt/): Katharinenstraße 8, 10711 Berlin, 030 / 30 30 80 88 0

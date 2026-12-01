@@ -126,6 +126,8 @@ services:
       # Arbeitsdateien darin (Generatoren, Notizen, Einstellungen) sperrt die Caddyfile (@intern).
       - ./prototype/make-studios:/srv/makestudios:ro
       - ./prototype/make-revenue:/srv/makerevenue:ro
+      # Entwurf einer Kanzlei-Website zur Abnahme (01.12.): nur die Auslieferung (ohne Quellen und Notizen), nur lesen.
+      - ./prototype/lak-entwurf:/srv/lakentwurf:ro
       - caddy_daten:/data
       - caddy_konfig:/config
     depends_on: [app]

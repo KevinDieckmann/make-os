@@ -392,3 +392,31 @@ makerevenue.de {
 		}
 	}
 }
+
+# ─── Entwurf einer Kanzlei-Website zur Abnahme (01.12.) — neutrale Adresse, kein Bezug zu unseren Marken ───
+# VORSCHAU: nur mit Benutzer „Kanzlei“ und eigenem Kennwort (hier nur der bcrypt-Hash; es ist NICHT das Kennwort unserer Marken-Vorschau),
+# dreifach für Suchmaschinen gesperrt (X-Robots-Tag über marke_koepfe, <meta name="robots"> und robots.txt aus dem Bau).
+# Quelle = Auslieferung: statische Seiten in prototype/lak-entwurf/ (Mount in compose.yml). Entfernen: diesen Block und den Mount löschen.
+lak-entwurf.2-28-108-162.sslip.io {
+	basic_auth bcrypt "Entwurf" {
+		Kanzlei JDJhJDEyJEg0RVNSU3hHcTFYOTVkWEVsTGlTWnU4RWxCQ2VXMVA1eFZSbmVnRXpvbjdveTZ3TVd3YU5l
+	}
+	encode zstd gzip
+	handle {
+		root * /srv/lakentwurf
+		import marke_dateien
+	}
+	handle_errors {
+		@ohne_kennwort expression `{err.status_code} == 401`
+		handle @ohne_kennwort {
+			import marke_koepfe
+			respond "Diese Seite ist noch nicht öffentlich. Bitte mit Benutzername und Kennwort anmelden." 401
+		}
+		handle {
+			root * /srv/lakentwurf
+			import marke_koepfe
+			rewrite * /404.html
+			file_server
+		}
+	}
+}
