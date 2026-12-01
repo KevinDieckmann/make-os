@@ -35,13 +35,17 @@
         var klasse = i < n ? 'fertig' : i === n ? 'an' : '';
         var inhalt = i < n ? '<button type="button" data-zu="' + i + '">' + esc(x.kurz) + '<span class="nur-vorlesen"> (ändern)</span></button>' : esc(x.kurz);
         return '<li class="' + klasse + '"' + (i === n ? ' aria-current="step"' : '') + '>' + inhalt + '</li>';
-      }).join('') + '<li class="' + (n >= s.length ? 'an' : '') + '">Ihr Ergebnis</li>';
+      }).join('') +
+        '<li class="' + (n === s.length ? 'an' : n > s.length ? 'fertig' : '') + '"' + (n === s.length ? ' aria-current="step"' : '') + '>' +
+        (n > s.length ? '<button type="button" data-zu="' + s.length + '">Ihr Ergebnis<span class="nur-vorlesen"> (ansehen)</span></button>' : 'Ihr Ergebnis') + '</li>' +
+        '<li class="' + (n > s.length ? 'an' : '') + '"' + (n > s.length ? ' aria-current="step"' : '') + '>Kontakt</li>';
       liste.querySelectorAll('button[data-zu]').forEach(function (b) {
         b.addEventListener('click', function () { pos = Number(b.getAttribute('data-zu')); merken(); frage(); fokus(); });
       });
     }
+    wurzel.classList.toggle('am-ende', n >= s.length);
     balken.style.transform = 'scaleX(' + Math.min(1, n / s.length).toFixed(3) + ')';
-    zaehler.textContent = n < s.length ? 'Frage ' + (n + 1) + ' von ' + s.length : 'Ihr Ergebnis';
+    zaehler.textContent = n < s.length ? 'Frage ' + (n + 1) + ' von ' + s.length : n === s.length ? 'Ihr Ergebnis' : 'Kontakt';
   }
 
   function fokus() {
@@ -57,7 +61,7 @@
     var s = aktive();
     if (pos >= s.length) {
       for (var i = 0; i < s.length; i++) if (!beantwortet(s[i])) { pos = i; break; }
-      if (pos >= s.length) return ergebnis();
+      if (pos >= s.length) return pos > s.length ? kontakt() : ergebnis();
     }
     var f = s[pos]; var gewaehlt = a[f.id];
     seitenleiste(pos);
@@ -125,28 +129,42 @@
 
   function ergebnis() {
     var e = auswerten(); seitenleiste(aktive().length);
-    var dringend = a.zeit === 'dringend';
+    pos = aktive().length; merken();
     buehne.innerHTML = '<div class="check-frage check-ergebnis">' +
       (satz() ? '<p class="check-satz">' + esc(satz()) + '</p>' : '') +
       '<h3>Das passt zu Ihrer Situation.</h3>' +
       '<div class="empf">' + e.leistungen.map(function (z) { return '<a href="' + esc(z.href) + '"><b>' + esc(z.titel) + '</b><span>' + esc(z.text) + '</span><i aria-hidden="true">→</i></a>'; }).join('') + '</div>' +
       (e.lesen.length ? '<p class="check-lesen">Zum Einlesen: ' + e.lesen.map(function (z) { return '<a href="' + esc(z.href) + '">' + esc(z.titel) + '</a>'; }).join(' · ') + '</p>' : '') +
+      '<div class="check-weiter-box"><div><b>' + (a.zeit === 'dringend' ? 'Es eilt? Wir melden uns kurzfristig.' : 'Lassen Sie uns darüber sprechen.') + '</b>' +
+      '<span>Unverbindliches Erstgespräch. Ihre Antworten gehen mit, Sie müssen nichts doppelt erzählen.</span></div>' +
+      '<button type="button" class="knopf haupt check-zum-kontakt">Rückruf anfordern <span class="pfeil" aria-hidden="true">→</span></button></div>' +
+      '<div class="check-navi"><button type="button" class="check-zurueck">← Antworten ändern</button><button type="button" class="check-neu">Neu beginnen</button></div></div>';
+    buehne.querySelector('.check-zum-kontakt').addEventListener('click', function () { weiterZu(aktive().length + 1); });
+    buehne.querySelector('.check-zurueck').addEventListener('click', function () { weiterZu(aktive().length - 1); });
+    buehne.querySelector('.check-neu').addEventListener('click', function () { a = {}; weiterZu(0); });
+  }
+
+  function kontakt() {
+    var e = auswerten(); seitenleiste(aktive().length + 1);
+    var dringend = a.zeit === 'dringend';
+    buehne.innerHTML = '<div class="check-frage check-ergebnis">' +
       '<form class="check-kontakt formular" novalidate>' +
-      '<h3>' + (dringend ? 'Wir melden uns kurzfristig.' : 'Lassen Sie uns darüber sprechen.') + '</h3>' +
-      '<p class="leise">Hinterlassen Sie Ihre Kontaktdaten. Wir melden uns und vereinbaren ein unverbindliches Erstgespräch. Ihre Antworten aus dem Check senden wir mit, Sie müssen nichts doppelt erzählen.</p>' +
+      '<h3>' + (dringend ? 'Wir melden uns kurzfristig.' : 'Wie erreichen wir Sie?') + '</h3>' +
+      '<p class="leise">Wir melden uns und vereinbaren ein unverbindliches Erstgespräch zu ' + esc(e.leistungen.map(function (z) { return z.titel; }).slice(0, 2).join(' und ')) + '.</p>' +
       '<div class="feldreihe"><label>Name <span class="pflicht">*</span><input name="name" autocomplete="name" maxlength="120" required></label>' +
       '<label>E-Mail <span class="pflicht">*</span><input name="email" type="email" autocomplete="email" maxlength="160" required></label></div>' +
-      '<div class="feldreihe"><label>Wie erreichen wir Sie?<select name="zeitfenster">' + FENSTER.map(function (x) { return '<option>' + esc(x[0]) + '</option>'; }).join('') + '</select></label>' +
+      '<div class="feldreihe"><label>Wann passt es?<select name="zeitfenster">' + FENSTER.map(function (x) { return '<option>' + esc(x[0]) + '</option>'; }).join('') + '</select></label>' +
       '<label class="feld-telefon">Telefon <span class="pflicht">*</span><input name="telefon" type="tel" autocomplete="tel" inputmode="tel" maxlength="40" required></label></div>' +
-      (a.wer && a.wer !== 'privat' ? '<label>Unternehmen <span class="leise">(optional)</span><input name="firma" autocomplete="organization" maxlength="160"></label>' : '') +
-      '<label>Möchten Sie noch etwas ergänzen? <span class="leise">(optional)</span><textarea name="nachricht" rows="3" maxlength="2000"></textarea></label>' +
+      (a.wer && a.wer !== 'privat' ? '<details class="check-mehr"><summary>Unternehmen oder Nachricht ergänzen <span class="leise">(optional)</span></summary>' +
+        '<label>Unternehmen<input name="firma" autocomplete="organization" maxlength="160"></label>' : '<details class="check-mehr"><summary>Nachricht ergänzen <span class="leise">(optional)</span></summary>') +
+      '<label>Möchten Sie noch etwas ergänzen?<textarea name="nachricht" rows="3" maxlength="2000"></textarea></label></details>' +
       '<label class="falle" aria-hidden="true">Bitte leer lassen<input name="webseite" tabindex="-1" autocomplete="off"></label>' +
       '<label class="einwilligung"><input type="checkbox" name="datenschutz" required><span>Ich bin einverstanden, dass das ' + esc(D.kanzlei) + ' meine Angaben zur Bearbeitung meiner Anfrage verwendet. Mehr in der <a href="/datenschutz/">Datenschutzerklärung</a>.</span></label>' +
       '<button class="knopf haupt" type="submit"><span class="knopf-text">Rückruf anfordern</span> <span class="pfeil" aria-hidden="true">→</span></button>' +
       '<p class="rueckmeldung" role="alert" aria-live="assertive"></p>' +
       '<p class="check-vertrauen"><span>Unverbindlich</span><span>Antwort binnen zwei Werktagen</span><span>Anwaltliche Verschwiegenheit</span></p>' +
       '</form>' +
-      '<div class="check-navi"><button type="button" class="check-zurueck">← Antworten ändern</button><button type="button" class="check-neu">Neu beginnen</button></div></div>';
+      '<div class="check-navi"><button type="button" class="check-zurueck">← Zurück zum Ergebnis</button><span></span></div></div>';
     var form = buehne.querySelector('form');
     var auswahl = form.querySelector('select[name="zeitfenster"]');
     function weg() {
@@ -158,8 +176,7 @@
     auswahl.addEventListener('change', weg); weg();
     form.addEventListener('input', function (ev) { if (ev.target.getAttribute('aria-invalid') === 'true') pruefen(form, true); });
     form.addEventListener('change', function (ev) { if (ev.target.getAttribute('aria-invalid') === 'true') pruefen(form, true); });
-    buehne.querySelector('.check-zurueck').addEventListener('click', function () { weiterZu(aktive().length - 1); });
-    buehne.querySelector('.check-neu').addEventListener('click', function () { a = {}; weiterZu(0); });
+    buehne.querySelector('.check-zurueck').addEventListener('click', function () { weiterZu(aktive().length); });
     form.addEventListener('submit', function (ev) { ev.preventDefault(); senden(form, e); });
   }
 

@@ -566,8 +566,20 @@ figure.bildflaeche { margin: 0; }
 .check-navi .knopf { width: auto; }
 .check-navi .knopf:disabled { opacity: .4; cursor: not-allowed; }
 .check-satz { font: italic 400 18px var(--serif); color: var(--bronze); margin: 0 0 6px; }
-.check-ergebnis .empf { margin: 22px 0 14px; }
-.check-lesen { font-size: 14.5px; color: var(--leise); margin: 0 0 30px; }
+.check-ergebnis .empf { margin: 20px 0 12px; gap: 10px; }
+@media (min-width: 640px) { .check-ergebnis .empf { grid-template-columns: 1fr 1fr; } }
+.check-ergebnis .empf a { padding: 14px 16px; align-content: start; }
+.check-ergebnis .empf b { font-size: 18px; line-height: 1.25; }
+.check-ergebnis .empf span { font-size: 13.5px; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.check-ergebnis .empf i { align-self: start; }
+.check-weiter-box { display: flex; align-items: center; justify-content: space-between; gap: 16px 24px; flex-wrap: wrap; padding: 18px 20px; border-radius: 6px; background: var(--papier-2); margin: 4px 0 0; }
+.check-weiter-box b { display: block; font: 400 20px var(--serif); color: var(--tinte); }
+.check-weiter-box span { display: block; font-size: 14px; color: var(--leise); margin-top: 2px; max-width: 34em; }
+.check-weiter-box .knopf { width: auto; }
+.check-mehr { margin: 0 0 14px; }
+.check-mehr summary { cursor: pointer; font: 500 14.5px var(--sans); color: var(--tinte); padding: 10px 0; min-height: 44px; display: flex; align-items: center; gap: 6px; }
+.check-mehr[open] summary { margin-bottom: 8px; }
+.check-lesen { font-size: 14px; color: var(--leise); margin: 0 0 18px; }
 .check-lesen a { color: var(--tinte); }
 .check-kontakt { margin-top: 10px; background: var(--papier); }
 .check-kontakt h3 { font: 400 24px var(--serif); margin: 0 0 8px; color: var(--tinte); }
@@ -622,4 +634,18 @@ figure.bildflaeche { margin: 0; }
   .check-kontakt { padding: 22px 16px; margin-left: -2px; margin-right: -2px; }
   .check-wahl button { padding: 16px 16px; min-height: 56px; }
   .check-buehne h3 { font-size: 1.45rem; }
+}
+.check-mehr summary { list-style: none; }
+.check-mehr summary::-webkit-details-marker { display: none; }
+.check-mehr summary::before { content: "+"; display: grid; place-items: center; width: 20px; height: 20px; border: 1px solid var(--linie); border-radius: 50%; font-size: 14px; color: var(--bronze); }
+.check-mehr[open] summary::before { content: "–"; }
+@media (max-width: 639px) {
+  .am-ende .check-seite { display: none; }
+  .check-ergebnis .empf { margin: 16px 0 10px; gap: 8px; }
+  .check-ergebnis .empf a { padding: 12px 14px; }
+  .check-ergebnis .empf span { display: none; }
+  .check-ergebnis .empf b { font-size: 17px; }
+  .check-weiter-box { padding: 16px; }
+  .check-weiter-box .knopf { width: 100%; justify-content: center; }
+  .check-satz { font-size: 16px; }
 }
