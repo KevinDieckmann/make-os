@@ -444,10 +444,16 @@ mark { background: #fbe7c8; color: var(--tinte); padding: 0 4px; border-radius: 
 .zeilen .kreis { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--linie); display: grid; place-items: center; transition: background .3s, border-color .3s, color .3s; }
 .zeilen a:hover .titel { transform: translateX(12px); color: var(--bronze); }
 .zeilen a:hover .kreis { background: var(--tinte); border-color: var(--tinte); color: #fff; }
-.zeilen .vorschau { position: fixed; z-index: 5; width: 300px; aspect-ratio: 4 / 5; border-radius: 6px; overflow: hidden; pointer-events: none; opacity: 0; transform: translate(-50%, -50%) scale(.9) rotate(-2deg); transition: opacity .3s, transform .4s var(--weich); box-shadow: 0 40px 80px -30px rgba(20,23,28,.5); left: 0; top: 0; }
-.zeilen .vorschau.an { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(-2deg); }
-.zeilen .vorschau img { width: 100%; height: 100%; object-fit: cover; }
-@media (hover: none) { .zeilen .vorschau { display: none; } }
+.zeilen .mini { display: none; }
+@media (min-width: 900px) and (hover: hover) {
+  .zeilen a { grid-template-columns: 136px 1.3fr .9fr 48px; }
+  .zeilen .nr { position: relative; transition: color .3s; }
+  .zeilen .mini { display: block; position: absolute; left: 0; top: 50%; width: 112px; height: 84px; border-radius: 4px; overflow: hidden; opacity: 0; transform: translateY(-50%) scale(.85); transition: opacity .35s, transform .5s var(--weich); pointer-events: none; }
+  .zeilen .mini img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .zeilen a:hover .nr, .zeilen a:focus-visible .nr { color: transparent; }
+  .zeilen a:hover .mini, .zeilen a:focus-visible .mini { opacity: 1; transform: translateY(-50%) scale(1); }
+}
+@media (min-width: 900px) and (hover: hover) and (prefers-reduced-motion: reduce) { .zeilen .mini, .zeilen .mini img { transition: none; } }
 .bildflaeche { position: relative; overflow: hidden; border-radius: 6px; background: linear-gradient(150deg, #2a2f37, #14171c); }
 .bildflaeche img, .bildflaeche video { width: 100%; height: 100%; object-fit: cover; display: block; }
 .bildflaeche.hoch { aspect-ratio: 4 / 5; }

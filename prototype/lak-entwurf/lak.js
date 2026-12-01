@@ -167,14 +167,9 @@
   });
 
   document.querySelectorAll('.zeilen').forEach(function (z) {
-    var v = z.querySelector('.vorschau'); if (!v) return; var img = v.querySelector('img');
-    var x = 0, y = 0, zx = 0, zy = 0, rahmen = 0;
-    function folgen() { x += (zx - x) * .18; y += (zy - y) * .18; v.style.left = x + 'px'; v.style.top = y + 'px'; rahmen = requestAnimationFrame(folgen); }
-    z.querySelectorAll('a[data-bild]').forEach(function (a) {
-      a.addEventListener('mouseenter', function (e) { img.src = a.getAttribute('data-bild'); v.classList.add('an'); x = zx = e.clientX + 160; y = zy = e.clientY; cancelAnimationFrame(rahmen); folgen(); });
-      a.addEventListener('mousemove', function (e) { zx = e.clientX + 160; zy = e.clientY; });
-      a.addEventListener('mouseleave', function () { v.classList.remove('an'); cancelAnimationFrame(rahmen); });
-    });
+    function laden() { z.querySelectorAll('img[data-quelle]').forEach(function (i) { i.src = i.getAttribute('data-quelle'); i.removeAttribute('data-quelle'); }); }
+    z.addEventListener('pointerenter', laden, { once: true });
+    z.addEventListener('focusin', laden, { once: true });
   });
 
   var para = document.querySelectorAll('.parallax');
