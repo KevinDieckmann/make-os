@@ -205,9 +205,11 @@ describe('(b) Schreiben', () => {
     expect((await kartei()).find(x => x.id === 'c-kunde-ug')?.privatNotiz).toBe(GEHEIM.privatNotiz);
 
     const d = s.deals.find((x: { id: string }) => x.id === 'ch-ug');
-    const r2 = await team({ aktion: 'deal-teil', id: 'ch-ug', felder: { naechsterSchritt: { text: 'Angebot vorbereiten', datum: '2026-12-02' } }, stand: d.stand });
+    // Nächster Schritt muss in der Zukunft liegen (Deal-Regel) — Datum relativ zu heute, nie fest (das feste 02.12.2026 ist am 03.12. abgelaufen).
+    const kuenftig = new Date(Date.now() + 14 * 86_400_000).toISOString().slice(0, 10);
+    const r2 = await team({ aktion: 'deal-teil', id: 'ch-ug', felder: { naechsterSchritt: { text: 'Angebot vorbereiten', datum: kuenftig } }, stand: d.stand });
     expect(r2.status, r2.text).toBe(200);
-    expect((await crm()).chancen.find(x => x.id === 'ch-ug')?.naechsterSchritt).toEqual({ text: 'Angebot vorbereiten', datum: '2026-12-02' });
+    expect((await crm()).chancen.find(x => x.id === 'ch-ug')?.naechsterSchritt).toEqual({ text: 'Angebot vorbereiten', datum: kuenftig });
     // Veralteter Stand → 409, nie still überschrieben.
     expect((await team({ aktion: 'deal-teil', id: 'ch-ug', felder: { notiz: 'x' }, stand: d.stand })).status).toBe(409);
 
