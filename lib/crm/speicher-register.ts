@@ -823,6 +823,11 @@ const REGISTER_EINTRAEGE: readonly SpeicherEintrag[] = [
     art15: 'Konto › Meine Daten: Auskunft (HTML), „Meine Daten herunterladen“ (JSON, alle Bestände laut Register — lib/datenschutz/konto-daten.ts); nie Hash, Salz, zweiter Faktor',
     loeschfrist: 'bis die Person „Mein Konto löschen“ wählt (Konto › Meine Daten; Inhaber erst ohne andere Konten) bzw. die Instanz endet (Löschen der Instanz); Grabstein (nur Fingerabdruck der Konto-Kennung) 13 Monate',
   }),
+  mit(H('begruessungen', 'Persönliche Begrüßungs-Links (03.12.): je Link nur der SHA-256-Fingerabdruck des Tokens, Speichername des Kontos, wer ihn erzeugt hat, angelegt/Ablauf (14 Tage)/zuerst benutzt — nie Adresse oder Name. Der Link meldet niemanden an, das Passwort bleibt Pflicht.'), {
+    rechtsgrundlage: 'Art. 6 Abs. 1 lit. b DSGVO (Bereitstellung der Anwendung), lit. f (sichere, persönliche Einladung)',
+    art15: 'nur Kennungen und Zeiten; die Person sieht ihn als Link, den ihr ein Inhaber geschickt hat',
+    loeschfrist: 'abgelaufene Links fallen beim nächsten Schreiben weg (höchstens 14 Tage); Konto löschen nimmt seine Links mit',
+  }),
   H('team--*', 'Team des Haushalts (Rollen/Namen der Mitglieder; `deaktiviertAm` = Beginn der 30-Tage-Frist für die Kapazitätsdaten, setzt nur der Server).'),
   mit(H('kapazitaet--*', 'Kapazität je Haushalt (04.10.): Grundwert und Ausnahmen (Urlaub, feste Blöcke) je Team-Person, Zuweisungen Person × Mandat/Kunde (nur CRM-Kennungen, keine Namen Dritter) — eigene Planung des Haushalts. Gespeichert wird KEIN Gesundheitswert (die Erholung wird beim Rechnen aus vitals--* gelesen, nur mit Einwilligung + Teilen, nur als Team-Faktor); `erholungAm` = Zeitpunkt der Einwilligung (Nachweis).'), {
     rechtsgrundlage: 'Art. 6 Abs. 1 lit. b DSGVO / § 26 BDSG (Planung der Arbeitszeit im Beschäftigungs- bzw. Auftragsverhältnis), lit. f (realistische Planung); Erholung: Art. 9 Abs. 2 lit. a — eigene Einwilligung der Person (`erholungAm`, Schalter in der Kapazität, Vorgabe aus) UND Teilen mit allen Konten (siehe vitals--*)',
@@ -1297,7 +1302,7 @@ const JE_PERSON: readonly string[] = [
   'agenten-skills-privat--*', 'medien-privat--*', 'ki-tiefenbericht--*',
 ];
 const INSTANZ: readonly string[] = [
-  'konten', 'anmeldungen', 'telegram', 'oauth-states', 'google-oauth-zustand', 'google-zusatz-zustand', 'whoop-oauth-zustand', 'zoe-whatsapp-zustand',
+  'konten', 'begruessungen', 'anmeldungen', 'telegram', 'oauth-states', 'google-oauth-zustand', 'google-zusatz-zustand', 'whoop-oauth-zustand', 'zoe-whatsapp-zustand',
   'ki-verbrauch', 'ki-einstellungen', 'ki-protokoll--*', 'ki-auftraege-offen', 'ki-stand', 'demo-instanz', 'backlog', 'bauplan-bilder',
   'protokoll-siegel', 'protokoll-pruefung', 'bauzeit', 'agents-config', 'brain-konsolidierung', 'brain-bruecke--*', 'brain-app-spiegel',
   'crm-loeschfristen', 'dashboard', 'filter', 'fokus-regler', 'labels', 'spaces', 'arbeitsplatz', 'kalender-einstellungen', 'kalender-sicherung',

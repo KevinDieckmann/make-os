@@ -48,6 +48,10 @@ export const EINSTELLUNGEN_KONTO = {
     was: 'Der Inhaber erzeugt einen Einladungslink. Die Person trägt Vorname, E-Mail und Passwort ein — fertig. Der Link gilt begrenzte Zeit und genau einmal.',
     beispiel: 'Du lädst die neue Mitarbeiterin ein, trägst ihre Adresse mit ein und gibst ihr den Link persönlich. Nach dem Einlösen ist der Link tot.',
   },
+  'konto.begruessung': {
+    was: 'Ein persönlicher Link für jemanden, der hier schon ein Konto hat: Er begrüßt die Person mit Vornamen, sie gibt nur noch ihr eigenes Passwort ein. Der Link öffnet nichts ohne Passwort, gilt 14 Tage und nur für dieses eine Konto.',
+    beispiel: 'Du schickst deinem Partner den Link per Nachricht. Er tippt darauf, sieht „Hallo“ mit seinem Namen und meldet sich mit seinem Passwort an. Jemand anderes käme mit dem Link nicht weiter.',
+  },
   'konto.haushalt': {
     was: 'Welche Konten zu einem Haushalt gehören und damit die privaten Finanzen des Haushalts sehen. Nur der Inhaber ordnet zu.',
     beispiel: 'Zwei Personen führen den Haushalt gemeinsam. Beide stehen im selben Haushalt und sehen dieselben Haushaltsbuchungen; ein Konto mit Business-Recht sieht sie nicht.',

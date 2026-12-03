@@ -537,6 +537,7 @@ export const ROUTEN_REGISTER: Record<string, RoutenEintrag> = {
   'konto/ich': r('GET,PUT', 'person', 'Eigenes Konto (Name, Passwort).'),
   'konto/teilen': r('PUT', 'person', 'Wem ich meine Gesundheitsdaten bzw. meine eigenen Ziele (08.10.) zeige — nur die eigene Einstellung.'),
   'konto/zwei-faktor': r('POST', 'person', 'Eigener zweiter Faktor.'),
+  'konto/begruessung': r('POST', 'inhaber', 'Persönlicher Begrüßungs-Link — nur ein Inhaber per Sitzung (Rolle in der Route geprüft; Dienstweg → 401), nur für ein Konto im Haushalt der Inhaber.', 'personDerSitzung'),
   'konto/einladen': r('POST', 'inhaber', 'Einladungscode — nur der Inhaber per Sitzung (Person der Sitzung, Rolle wird in der Route geprüft; Dienstweg → 401).', 'personDerSitzung'),
   'konto/einstellungen': r('GET,PUT', 'inhaber', 'Zugangs-Einstellungen der Instanz — nur der Inhaber per Sitzung (Rolle wird in der Route geprüft).', 'personDerSitzung'),
   'konto/haushalt': r('GET,PUT,POST', 'inhaber', 'Haushalt und finanzRecht der Konten, Inhaber-Rolle ernennen/abgeben (09.10., R9) — jeder Inhaber; POST nur per Sitzung (Dienstweg 403) nach Passwort + zweitem Faktor.'),

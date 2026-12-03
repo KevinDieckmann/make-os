@@ -20,7 +20,8 @@ type Art = 'anmelden' | 'einrichten' | 'beitreten';
 const feld: React.CSSProperties = { ...feldBasis, fontSize: 16, padding: '13px 15px' };
 
 /** `name`: Name der App (privat: der Name der Instanz, sonst „MAKE OS“); `privat`: ruhige Texte ohne Betriebs-Wörter. */
-export function Anmelden({ name = 'MAKE OS', privat = false }: { name?: string; privat?: boolean } = {}) {
+/** `hallo` (03.12.): persönlicher Begrüßungs-Link — Begrüßung mit Vornamen, keine Adresse, nur das eigene Passwort (lib/zugang/begruessung.ts). */
+export function Anmelden({ name = 'MAKE OS', privat = false, hallo }: { name?: string; privat?: boolean; hallo?: { token: string; vorname: string } } = {}) {
   const params = useSearchParams();
   // 24.09.: nach der Anmeldung direkt Heute — ZOE ist ein Eintrag links, kein Vorspann.
   // Nur eigene Pfade — kein Open Redirect, kein javascript: (26.09.).
@@ -75,7 +76,7 @@ export function Anmelden({ name = 'MAKE OS', privat = false }: { name?: string; 
     setFehler(''); setLaeuft(true);
     const pfad = art === 'anmelden' ? '/api/konto/anmelden' : art === 'einrichten' ? '/api/konto/einrichten' : '/api/konto/beitreten';
     try {
-      const body = art === 'anmelden' ? { email: f.email, passwort: f.passwort, ...(zweiter ? { code: f.faktor, merken } : {}) }
+      const body = art === 'anmelden' ? { ...(hallo ? { hallo: hallo.token } : { email: f.email }), passwort: f.passwort, ...(zweiter ? { code: f.faktor, merken } : {}) }
         : art === 'einrichten' ? { code: f.schluessel, email: f.email, name: f.name, passwort: f.passwort } : f;
       const r = await fetch(pfad, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
       const d = await r.json();
@@ -135,8 +136,9 @@ export function Anmelden({ name = 'MAKE OS', privat = false }: { name?: string; 
       <form onSubmit={los} className="karte os-auf" style={{ width: 'min(420px, 100%)', display: 'flex', flexDirection: 'column', gap: A.m, padding: '30px 28px 26px' }}>
         <div style={{ textAlign: 'center', marginBottom: A.l }}>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10, fontFamily: SCHRIFT.display, fontSize: 30, fontWeight: 700, letterSpacing: '-.025em', color: C.ink }}><span className="zeit-puls" style={{ width: 10, height: 10, borderRadius: '50%', background: C.aktiv, boxShadow: `0 0 12px ${C.aktiv}33` }} />{privat ? name.toLocaleLowerCase('de-DE') : name}</div>
+          {hallo && art === 'anmelden' && <div style={{ fontFamily: SCHRIFT.display, fontSize: 22, fontWeight: 700, marginTop: A.m }}>Hallo {hallo.vorname} 💛</div>}
           <div style={{ ...MIKRO, marginTop: 4 }}>
-            {art === 'anmelden' ? 'Anmelden' : art === 'einrichten' ? 'Erstes Konto einrichten' : 'Mit Einladung beitreten'}
+            {hallo && art === 'anmelden' ? 'Nur noch dein Passwort' : art === 'anmelden' ? 'Anmelden' : art === 'einrichten' ? 'Erstes Konto einrichten' : 'Mit Einladung beitreten'}
           </div>
         </div>
 
@@ -163,8 +165,9 @@ export function Anmelden({ name = 'MAKE OS', privat = false }: { name?: string; 
         {art !== 'anmelden' && (
           <input placeholder="Dein Vorname (wird der Name deiner Daten)" value={f.name} onChange={s('name')} style={feld} autoComplete="given-name" />
         )}
-        <input type="email" placeholder="E-Mail" value={f.email} onChange={s('email')} style={feld} autoComplete="email" autoFocus />
-        <input type="password" placeholder={art === 'anmelden' ? 'Passwort' : 'Passwort (mindestens 10 Zeichen)'} value={f.passwort} onChange={s('passwort')} style={feld} autoComplete={art === 'anmelden' ? 'current-password' : 'new-password'} />
+        {hallo && art === 'anmelden' && <p style={{ fontSize: TYP.bedien, color: C.inkDim, lineHeight: 1.5, margin: 0, textAlign: 'center' }}>Dieser Link ist nur für dich. Melde dich mit deinem eigenen Passwort an.</p>}
+        {!(hallo && art === 'anmelden') && <input type="email" placeholder="E-Mail" value={f.email} onChange={s('email')} style={feld} autoComplete="email" autoFocus />}
+        <input type="password" placeholder={art === 'anmelden' ? 'Passwort' : 'Passwort (mindestens 10 Zeichen)'} value={f.passwort} onChange={s('passwort')} style={feld} autoComplete={art === 'anmelden' ? 'current-password' : 'new-password'} autoFocus={!!hallo && art === 'anmelden'} />
 
         {zweiter && (
           <>
@@ -184,7 +187,7 @@ export function Anmelden({ name = 'MAKE OS', privat = false }: { name?: string; 
 
         <div style={{ display: 'flex', justifyContent: 'center', gap: A.l, marginTop: A.s, fontSize: TYP.bedien }}>
           {eingerichtet && art !== 'anmelden' && <button type="button" onClick={() => setArt('anmelden')} style={link}>Ich habe ein Konto</button>}
-          {eingerichtet && art !== 'beitreten' && <button type="button" onClick={() => setArt('beitreten')} style={link}>Ich habe eine Einladung</button>}
+          {eingerichtet && !hallo && art !== 'beitreten' && <button type="button" onClick={() => setArt('beitreten')} style={link}>Ich habe eine Einladung</button>}
         </div>
       </form>
     </div>

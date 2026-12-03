@@ -15,21 +15,27 @@ import { anPersonMelden, botenEingerichtet } from '@/lib/zoe/an-person';
 import { geraetBeiAnmeldung, geraetBenutzt, geraetMerken } from '@/lib/zugang/geraete-server';
 import { geraetCookieSetzen, type CookieEintrag } from '@/lib/zugang/geraete';
 import { melde } from '@/lib/meldungen/melden';
+import { begruessungKonto, begruessungBenutzt } from '@/lib/zugang/begruessung-server';
+import { istHalloToken } from '@/lib/zugang/begruessung';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: Request) {
-  let b: { email?: string; passwort?: string; code?: string; merken?: boolean };
+  let b: { email?: string; passwort?: string; code?: string; merken?: boolean; hallo?: string };
   try { b = await jsonBegrenzt(req); } catch (e) { return jsonZuGross(e) ?? NextResponse.json({ error: 'Kein gültiges JSON.' }, { status: 400 }); }
-  const email = emailSauber(b.email);
+  // Persönlicher Begrüßungs-Link (03.12., lib/zugang/begruessung.ts): statt der Adresse kommt das Token aus dem Link — der Server löst es
+  // zum Konto auf; danach derselbe Weg (Passwort, Bremsen, zweiter Faktor, Protokoll). Ungültiger Link = dieselbe Antwort wie falsche Angaben.
+  const hallo = b.hallo !== undefined && b.hallo !== '' ? (istHalloToken(b.hallo) ? b.hallo : 'ungueltig') : null;
+  const halloKonto = hallo && hallo !== 'ungueltig' ? await begruessungKonto(hallo) : null;
+  const email = hallo ? (halloKonto?.email ?? null) : emailSauber(b.email);
   // Bremse gegen Raten (lib/zugang/drossel.ts): je Adresse (IP) und je Paar IP + KONTO — nicht je E-Mail
   // allein, sonst könnte jemand mit Kevins Adresse dessen Anmeldung dauerhaft sperren (26.09.). Das Paar zählt je Konto
   // (03.10.): wer sich mit der Haupt- und den weiteren Adressen abwechselt, teilt sich EIN Versuchsbudget, der Alias
   // verdoppelt die Versuche nicht. Unbekannte Adressen zählen je eingegebenem Text (sie führen in kein Konto).
   const adr = adresse(req);
   const konto = email ? await kontoZuEmail(email) : undefined;
-  const schluessel = [`ip:${adr}`, `paar:${adr}|${konto ? `konto:${konto.speicher}` : (email ?? '-')}`];
+  const schluessel = [`ip:${adr}`, `paar:${adr}|${konto ? `konto:${konto.speicher}` : hallo ? 'hallo' : (email ?? '-')}`];
   const warte = Math.max(...schluessel.map(s => pruefe(s).warteSek));
   if (warte > 0) return NextResponse.json({ error: `Zu viele Versuche — bitte in ${warte > 90 ? `${Math.ceil(warte / 60)} Minuten` : `${warte} Sekunden`} erneut.` }, { status: 429, headers: { 'Retry-After': String(warte) } });
   // Auch ohne Treffer einmal hashen, damit die Antwortzeit nichts verrät.
@@ -42,7 +48,7 @@ export async function POST(req: Request) {
       // Sicherheit (27.09.): zu viele falsche Passwörter → Telegram an die Person (höchstens alle 30 Minuten).
       void alarmFehlschlaege(konto.speicher);
     }
-    return NextResponse.json({ error: 'E-Mail oder Passwort stimmen nicht.' }, { status: 401 });
+    return NextResponse.json({ error: hallo ? 'Das Passwort stimmt nicht — oder dieser Link gilt nicht mehr.' : 'E-Mail oder Passwort stimmen nicht.' }, { status: 401 });
   }
   schluessel.forEach(erfolg);
 
@@ -88,6 +94,7 @@ export async function POST(req: Request) {
   void alarmNeueAdresse(konto.speicher, adresseGekuerzt(adr));
   await notiere({ speicher: konto.speicher, art: 'anmelden', ok: true, adresse: adresseGekuerzt(adr), ...(ueberGeraet ? { geraet: ueberGeraet } : {}) });
   if (ueberGeraet) await geraetBenutzt(konto, ueberGeraet);
+  if (hallo && hallo !== 'ungueltig') await begruessungBenutzt(hallo).catch(() => {});
   if (neuGemerkt) {
     await notiere({ speicher: konto.speicher, art: 'geraet-gemerkt', ok: true, adresse: adresseGekuerzt(adr), geraet: neuGemerkt });
     // Glocke (16.10.): ein neu gemerktes Gerät fällt dem Konto auf — Titel neutral, ohne Gerät, Adresse oder Zeit.

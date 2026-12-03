@@ -16,6 +16,7 @@ import { Flaeche, Kachel } from './flaeche/Flaeche';
 import { HaushaltZuordnung } from './HaushaltZuordnung';
 import { InhaberVerwaltung } from './InhaberVerwaltung';
 import { ZugangEinstellungen } from './ZugangEinstellungen';
+import { BegruessungsLink } from './BegruessungsLink';
 import { TeamKarte } from './TeamKarte';
 import { AnmeldeAdressen } from './AnmeldeAdressen';
 import { GemerkteGeraete } from './GemerkteGeraete';
@@ -203,6 +204,7 @@ export function KontoView() {
         </Karte>
         </Kachel>
       )}
+      {ich.rolle === 'inhaber' && <Kachel id="begruessung" titel="Begrüßungs-Link" breite={3}><BegruessungsLink andere={andere} /></Kachel>}
       {ich.rolle === 'inhaber' && <Kachel id="haushalt" titel="Haushalt" breite={3}><HaushaltZuordnung /></Kachel>}
       {ich.rolle === 'inhaber' && <Kachel id="inhaber" titel="Inhaber" breite={3}><InhaberVerwaltung ich={ich.speicher} zweiterFaktorAn={!!ich.zweiterFaktorAn} i={5} /></Kachel>}
       {ich.rolle === 'inhaber' && <Kachel id="zugang-instanz" titel="Zugang der Instanz" breite={3}><ZugangEinstellungen /></Kachel>}

@@ -524,6 +524,12 @@ export async function kontoLoeschen(speicher: string, opt: { grabstein?: boolean
     einladungen: s.einladungen.filter(e => e.von !== speicher && e.speicher !== speicher),
   }));
 
+  // 3a. Begrüßungs-Links (03.12.): seine Links und die, die er erzeugt hat, fallen weg.
+  try {
+    const n = await (await import('@/lib/zugang/begruessung-server')).begruessungenOhnePerson(speicher);
+    if (n) zaehl(bericht.eintraege, 'begruessungen', n);
+  } catch (e) { console.error('[konto-loeschen] Begrüßungs-Links:', e instanceof Error ? e.message : e); }
+
   // 4. Bestände je Person: ganz entfernen (mit Tagessicherungen).
   const namen = await bestandsNamen();
   // 4a. Inbox teilen (08.10.) — VOR dem Register der Person (wir brauchen die Kennungen ihrer Team-Postfächer): Übergaben, die sie gegeben

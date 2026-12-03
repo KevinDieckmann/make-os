@@ -48,6 +48,7 @@ export const NEUIGKEITEN: readonly Neuigkeit[] = [
       { art: 'besser', punkte: [
         { text: 'Jede App bekommt nur noch den Teil des Brains, der zu ihr gehört: die Business-App nie die privaten Notizen, die private App ihren eigenen Teil.', bereich: 'alle' },
         { text: 'Archivierte Notizen werden beim Suchen nicht mehr mitgelesen.', bereich: 'alle' },
+        { text: 'Inhaber können unter Konto einen persönlichen Begrüßungs-Link für jemanden erzeugen, der schon ein Konto hat: Er begrüßt mit Vornamen, angemeldet wird nur mit dem eigenen Passwort, und er gilt 14 Tage.', bereich: 'alle', weg: '/os/konto' },
       ] },
     ],
   },
