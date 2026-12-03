@@ -40,7 +40,7 @@ export async function appTagesbericht(tag = localDay()): Promise<BerichtErgebnis
     // Die Inbox nimmt höchstens 8.000 Zeichen — länger wird sichtbar an einer Zeilengrenze gekürzt, nie still.
     const text = roh.length <= BERICHT_MAX ? roh : `${roh.slice(0, roh.lastIndexOf('\n', BERICHT_MAX - 120))}\n\n*(Bericht gekürzt — vollständig in der App und im Wochenrückblick unter _App/Woche.)*`;
     const r = await vorschlagAblegen({
-      titel: berichtTitel(tag), text, ziel: 'neu', zielOrdner: '03. Protokolle/App', vertraulichkeit: 'gemeinsam', erstelltVon: 'zoe',
+      titel: berichtTitel(tag), text, ziel: 'neu', zielOrdner: '90. Protokolle/App', vertraulichkeit: 'gemeinsam', erstelltVon: 'zoe',
       begruendung: 'Tagesmaterial aus der App (Aufgaben, Projekte, Angebote, Deals, Mandate, ZOE-Freigaben, Zeit) — damit das Brain vollständig bleibt.',
       quelle: 'MAKE OS · App-Bestände',
     }, { tag, einmalig: true });

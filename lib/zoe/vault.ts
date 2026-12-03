@@ -6,7 +6,7 @@
 // Regeln stehen in AGENTS.md und 00. Fundament/Vertraulichkeits-
 // regeln.md — diese Datei setzt sie um, wie sie die Cowork-Sitzung vom 06.09.
 // schon einmal gebaut hatte (lib/store/vault.ts in der alten Kopie):
-//   • LESEN nur das Brain, ohne _Archiv, _Vorlagen, Kopien und Exporte —
+//   • LESEN nur das Brain, ohne 99. Archiv (früher _Archiv), _Vorlagen, Kopien und Exporte —
 //     und ohne das, was in Obsidian selbst ausgeblendet ist
 //     (.obsidian/app.json › userIgnoreFilters) — und ohne die eigenen Ordner der
 //     anderen Personen des Haushalts (`istPrivat`, Ordner-Regel aus den Konten).
@@ -87,7 +87,8 @@ const TECHNIK = new Set(['node_modules', '.git', '.next', '_build', 'dist', '.ob
 // _inbox (27.09.): Vorschläge von ZOE sind kein Wissen, bis jemand sie annimmt (lib/brain/inbox.ts).
 // _App (29.09.): der generierte Spiegel der App (lib/brain/app-spiegel.ts) — gesucht wird er über `app_chunks`
 // (lib/brain/app-index.ts, mit Haushalts-Sicht); im Vault-Index stünde er doppelt.
-const AUSGESCHLOSSEN = ['_Archiv', '_Vorlagen', '_to_delete', '_inbox', '_App', 'MakeOS-Blueprint', 'OneDrive_Export', 'KEMA_Brain Kopie'];
+// 99. Archiv (03.12., Ordnerstruktur v4): das frühere _Archiv — keine Quelle. `_Archiv` bleibt für noch nicht umgebaute Vaults.
+const AUSGESCHLOSSEN = ['99. Archiv', '_Archiv', '_Vorlagen', '_to_delete', '_inbox', '_App', 'MakeOS-Blueprint', 'OneDrive_Export', 'KEMA_Brain Kopie'];
 export const istAusgeschlossen = (name: string) => TECHNIK.has(name) || AUSGESCHLOSSEN.some(a => name.startsWith(a));
 
 // ── Personen der Instanz (09.10., Plattform-Regel „nichts Persönliches fest einbauen“) ─────────────────────────────
@@ -260,11 +261,25 @@ export function darfSehen(n: { scope?: string; owner?: string }, s: VaultSicht):
   return scope === 'familie' || scope === 'oeffentlich';
 }
 
+/**
+ * Bereiche der Ordnerstruktur v4 (03.12.2026, 00. Fundament/Brain_Entwicklung/Brain_Zielbild_v4_2026-12-03.md): die Nummer
+ * vorn am obersten Ordner bestimmt den Bereich — nie der Firmenname (09.10.). 20/30/40 (Gesellschaft, Mandate, Holding) = Business.
+ */
+const BEREICH_JE_NUMMER: Readonly<Record<string, string>> = {
+  '00': 'Fundament', '10': 'Lage', '20': 'Business', '30': 'Business', '40': 'Business', '50': 'MAKE OS',
+  '60': 'Wissen', '70': 'Netzwerk', '80': 'Privat', '90': 'Protokolle', '95': 'Quellen',
+};
+/** Alle Bereiche, die `bereichVon` liefern kann — für Filter und die Suche im Brain-Chat. */
+export const BRAIN_BEREICHE = ['Fundament', 'Lage', 'Business', 'MAKE OS', 'Wissen', 'Netzwerk', 'Privat', 'Protokolle', 'Quellen', 'Sonstiges'] as const;
+
 /** Grober Bereich aus dem Ordner — für Filter und Anzeige. */
 export function bereichVon(id: string): string {
   if (id.startsWith('makeos/')) return 'MAKE OS';
   const teil = id.split('/')[2] ?? '';
-  if (/^00\./.test(teil)) return 'Fundament';
+  const nr = teil.match(/^(\d{2})\.\s/)?.[1];
+  if (nr && BEREICH_JE_NUMMER[nr]) return BEREICH_JE_NUMMER[nr];
+  // Ältere Ordnerstruktur (bis 03.12.: 01. …, 02. MAKE Brain privat, 03. Protokolle, 04. Quellen) — so liest ein Vault, der
+  // noch nicht umgebaut ist (Server-Spiegel), weiter richtig.
   // Ordner, die eine Business-Gesellschaft der Instanz nennen (Namen aus lib/einheiten.ts — 09.10.: kein Firmenname im Code).
   if (KERN_EINHEITEN.some(e => BEREICH_JE_EINHEIT[e.id] === 'business' && teil.toLocaleLowerCase('de-DE').includes(e.label.toLocaleLowerCase('de-DE')))) return 'Business';
   if (/privat/i.test(teil)) return 'Privat';
@@ -622,7 +637,9 @@ export async function brainAnweisung(person: string): Promise<string> {
 // kann, ist ein Agent, der sie verlieren kann.
 
 export const SCHREIBBAR = ['Offene_Fragen_Brain', 'Taskmanagement_Brain', 'Zoe_Log'] as const;
-const PROTOKOLL_ORDNER = join('03. Protokolle', 'Protokolle');
+/** Oberster Ordner der Protokolle im Brain (Ordnerstruktur v4, 03.12.; vorher `03. Protokolle`). */
+export const PROTOKOLLE_WURZEL = '90. Protokolle';
+const PROTOKOLL_ORDNER = join(PROTOKOLLE_WURZEL, 'Protokolle');
 
 const zwei = (n: number) => String(n).padStart(2, '0');
 const heuteISO = () => { const d = new Date(); return `${d.getFullYear()}-${zwei(d.getMonth() + 1)}-${zwei(d.getDate())}`; };
@@ -650,7 +667,7 @@ export function anhaengenErlaubt(k: { scope?: string; owner?: string }, s: Vault
 }
 
 /**
- * Neue Notiz = neues Protokoll im Brain: `03. Protokolle/Protokolle/JJJJ-MM-TT Titel.md`
+ * Neue Notiz = neues Protokoll im Brain: `90. Protokolle/Protokolle/JJJJ-MM-TT Titel.md`
  * mit Kopf nach AGENTS.md §3. Gibt es das Protokoll heute schon, wird ein
  * Nachtrag angehängt — nie überschrieben.
  */

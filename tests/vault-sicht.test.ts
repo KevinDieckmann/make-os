@@ -30,7 +30,7 @@ process.env.MAKE_OS_BRAIN_INDEX = 'aus';
 delete process.env.MAKE_OS_DATEN_SCHLUESSEL;
 
 const V = await import('../lib/zoe/vault');
-const { darfSehen, sichtAus, vaultPersonenAus, ordnerRegel, istPrivat, anhaengenErlaubt, leseKopf, obersterBlock, bereichVon, gekuerzt, AGENT } = V;
+const { darfSehen, sichtAus, vaultPersonenAus, ordnerRegel, istPrivat, anhaengenErlaubt, leseKopf, obersterBlock, bereichVon, BRAIN_BEREICHE, istAusgeschlossen, gekuerzt, AGENT } = V;
 const I = await import('../lib/brain/inbox');
 const R = await import('../lib/brain/regeln');
 const K = await import('../lib/brain/konsolidierung');
@@ -241,13 +241,13 @@ describe('Kundeninstanz von Ende zu Ende (Test-Vault + Konten)', () => {
     const privat = (await I.vorschlaegeLesen({ person: 'olaf' })).find(v => v.titel === 'Nur für Olaf')!;
     expect((await I.vorschlagAnnehmen(privat.id, 'pia', { person: 'pia' })).ok).toBe(false);
     expect((await I.vorschlagAnnehmen(privat.id, 'olaf', { person: 'olaf' })).ok).toBe(true);
-    const neu = (await fs.readdir(path.join(VAULT, '03. Protokolle', 'Protokolle'))).find(f => f.includes('Nur für Olaf'))!;
-    const text = await fs.readFile(path.join(VAULT, '03. Protokolle', 'Protokolle', neu), 'utf8');
+    const neu = (await fs.readdir(path.join(VAULT, '90. Protokolle', 'Protokolle'))).find(f => f.includes('Nur für Olaf'))!;
+    const text = await fs.readFile(path.join(VAULT, '90. Protokolle', 'Protokolle', neu), 'utf8');
     expect(text).toContain('scope: privat'); expect(text).toContain('owner: olaf'); expect(text).toContain('freigegeben_von: olaf');
     const gemeinsam = (await I.vorschlaegeLesen({ person: 'pia' })).find(v => v.titel === 'Für alle')!;
     expect((await I.vorschlagAnnehmen(gemeinsam.id, 'olaf', { person: 'olaf' })).ok).toBe(true);
-    const neu2 = (await fs.readdir(path.join(VAULT, '03. Protokolle', 'Protokolle'))).find(f => f.includes('Für alle'))!;
-    expect(await fs.readFile(path.join(VAULT, '03. Protokolle', 'Protokolle', neu2), 'utf8')).toContain('owner: pia'); // gemeinsam = Eigentümer des Vaults
+    const neu2 = (await fs.readdir(path.join(VAULT, '90. Protokolle', 'Protokolle'))).find(f => f.includes('Für alle'))!;
+    expect(await fs.readFile(path.join(VAULT, '90. Protokolle', 'Protokolle', neu2), 'utf8')).toContain('owner: pia'); // gemeinsam = Eigentümer des Vaults
   });
   it('Regeln: „gilt für“ nur Haushalt, ZOE oder eine Person des Haushalts; Anzeige mit dem Vornamen aus dem Konto', async () => {
     expect((await R.regelAnlegen({ titel: 'Für Olaf', text: 'Kurz antworten.', giltFuer: 'olaf', status: 'aktiv' }, 'pia')).ok).toBe(true);
@@ -352,6 +352,29 @@ describe('Kopf und gültiger Stand', () => {
     expect(bereichVon('make/Make.Claude/02. MAKE Brain privat/Z.md')).toBe('Privat');
     expect(bereichVon('make/Make.Claude/03. Protokolle/P.md')).toBe('Protokolle');
     expect(bereichVon('makeos/05 Wissen/A.md')).toBe('MAKE OS');
+  });
+
+  it('ordnet Bereiche nach der Ordnerstruktur v4 (03.12.) — nach der Nummer, nicht nach dem Namen', () => {
+    const v4 = (ordner: string) => bereichVon(`make/Make.Claude/${ordner}/X.md`);
+    expect(v4('00. Fundament')).toBe('Fundament');
+    expect(v4('10. Lage')).toBe('Lage');
+    expect(v4('20. MAKE Innovation')).toBe('Business');
+    expect(v4('30. Mandate')).toBe('Business');
+    expect(v4('40. KD Ventures')).toBe('Business');
+    expect(v4('50. MAKE OS')).toBe('MAKE OS');
+    expect(v4('60. Wissen')).toBe('Wissen');
+    expect(v4('70. Netzwerk')).toBe('Netzwerk');
+    expect(v4('80. Privat')).toBe('Privat');
+    expect(v4('80. Privat/Protokolle')).toBe('Privat');   // private Protokolle bleiben Privat
+    expect(v4('90. Protokolle/Protokolle')).toBe('Protokolle');
+    expect(v4('95. Quellen')).toBe('Quellen');
+    expect(BRAIN_BEREICHE).toContain(v4('99. Sonstwas'));
+  });
+
+  it('liest 99. Archiv nicht (früher _Archiv)', () => {
+    expect(istAusgeschlossen('99. Archiv')).toBe(true);
+    expect(istAusgeschlossen('_Archiv')).toBe(true);
+    expect(istAusgeschlossen('90. Protokolle')).toBe(false);
   });
 });
 

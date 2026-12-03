@@ -13,7 +13,7 @@
 
 import { readFile, writeFile, mkdir, readdir, rename, appendFile, access } from 'node:fs/promises';
 import { join, basename, dirname, relative, sep } from 'node:path';
-import { BRAIN, leseKopf, darfSehen, bestand, bestandVergessen, istSpeichername, sichtAus, vaultPersonen, type Sicht, type VaultSicht } from '@/lib/zoe/vault';
+import { BRAIN, PROTOKOLLE_WURZEL, leseKopf, darfSehen, bestand, bestandVergessen, istSpeichername, sichtAus, vaultPersonen, type Sicht, type VaultSicht } from '@/lib/zoe/vault';
 import { regelAnlegen, giltGueltig, type Prioritaet, type GiltFuer } from './regeln';
 import { localDay } from '@/lib/zeit';
 
@@ -38,7 +38,7 @@ export interface NeuerVorschlag { titel: string; text: string; ziel: Ziel; zielN
 export const INBOX = () => join(BRAIN, '_inbox', 'zoe');
 const ERLEDIGT = () => join(BRAIN, '_inbox', 'erledigt');
 const ABGELEHNT = () => join(BRAIN, '_inbox', 'abgelehnt');
-const PROTOKOLLE = join('03. Protokolle', 'Protokolle');
+const PROTOKOLLE = join(PROTOKOLLE_WURZEL, 'Protokolle');
 
 const s = (f: Record<string, string | string[]>, k: string) => (typeof f[k] === 'string' ? (f[k] as string) : undefined);
 const yaml = (v: string) => (/[:#\[\]{}"']|^\s|\s$/.test(v) ? JSON.stringify(v) : v);
