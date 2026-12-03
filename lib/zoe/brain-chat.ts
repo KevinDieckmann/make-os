@@ -12,7 +12,7 @@
 // Die Antwort geht nur an die Person zurück.
 
 import { askText, fremd, FREMD_REGEL, kiGesperrt, kiSperrText } from '@/lib/anthropic';
-import { suche, notiz, type Sicht, type Treffer } from './vault';
+import { suche, notiz, BRAIN_BEREICHE, type Sicht, type Treffer } from './vault';
 import { regelnFuerPrompt } from '@/lib/brain/regeln';
 import { nameVon } from './raum';
 
@@ -20,7 +20,7 @@ export interface Zug { rolle: 'ich' | 'brain'; text: string }
 export interface Quelle { id: string; titel: string; bereich: string; scope?: string }
 export interface Antwort { ok: boolean; antwort: string; quellen: Quelle[]; fehler?: string }
 
-const BEREICHE = ['Business', 'Fundament', 'Protokolle', 'Quellen', 'Privat', 'MAKE OS'];
+const BEREICHE: string[] = BRAIN_BEREICHE.filter(b => b !== 'Sonstiges');
 const RUNDEN = 5;
 
 const WERKZEUGE = [

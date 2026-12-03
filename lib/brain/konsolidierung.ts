@@ -15,7 +15,7 @@
 import { askText, hasAnthropicKey, guthabenLeer, fremd, FREMD_REGEL, extractJson } from '@/lib/anthropic';
 import { loadJson, updateJson } from '@/lib/store/local-db';
 import { lies as fakten, type Fakt } from '@/lib/zoe/gedaechtnis';
-import { bestand, notiz, obersterBlock, AGENT, vaultPersonen } from '@/lib/zoe/vault';
+import { bestand, notiz, obersterBlock, AGENT, vaultPersonen, PROTOKOLLE_WURZEL } from '@/lib/zoe/vault';
 import { vorschlaegeLesen, vorschlagAblegen, type NeuerVorschlag, type Vertraulichkeit } from './inbox';
 import { GILT_HAUSHALT, GILT_ZOE } from './regeln';
 import { localDay } from '@/lib/zeit';
@@ -45,7 +45,7 @@ export function regelVorschlag(neu: Fakt[], heute: string): NeuerVorschlag | nul
   if (!gemeinsam.length) return null;
   const zeilen = gemeinsam.slice(0, 40).map(f => `- **${f.thema}** (${f.art}): ${f.satz}${f.woher ? ` — _${f.woher}_` : ''}`);
   return { titel: `Fakten vom ${heute}`, text: `ZOE hat sich gestern Folgendes gemerkt. Was davon ins Brain gehört, bitte annehmen (als Protokoll) — oder ablehnen.\n\n${zeilen.join('\n')}`,
-    ziel: 'neu', zielOrdner: '03. Protokolle/Protokolle', begruendung: 'Regelwerk ohne KI: neue Gedächtnis-Einträge des Tages, unverdichtet.', quelle: 'ZOE-Gedächtnis', vertraulichkeit: 'gemeinsam', erstelltVon: 'zoe' };
+    ziel: 'neu', zielOrdner: `${PROTOKOLLE_WURZEL}/Protokolle`, begruendung: 'Regelwerk ohne KI: neue Gedächtnis-Einträge des Tages, unverdichtet.', quelle: 'ZOE-Gedächtnis', vertraulichkeit: 'gemeinsam', erstelltVon: 'zoe' };
 }
 
 /** Die Brücke App → Brain im nächtlichen Lauf: Tagesbericht (Vorschlag) und _App-Spiegel (direkt, falls eingeschaltet). */

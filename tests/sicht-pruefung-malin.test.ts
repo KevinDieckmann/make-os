@@ -155,13 +155,13 @@ describe('Brain: Protokoll-Nachträge nie in eine fremde private Notiz (legeAn)'
     expect(V.anhaengenErlaubt({ scope: 'intern', owner: 'kevin' }, malin)).toBe(true);
     expect(V.anhaengenErlaubt({ scope: 'intern', owner: 'malin' }, malin, 'privat')).toBe(false); // Privates nie an Gemeinsames
     expect(V.anhaengenErlaubt({ scope: 'privat', owner: 'malin' }, malin, 'privat')).toBe(true);
-    await fs.mkdir(path.join(vault, '03. Protokolle', 'Protokolle'), { recursive: true });
+    await fs.mkdir(path.join(vault, '90. Protokolle', 'Protokolle'), { recursive: true });
     const k = await V.legeAn('Abendrunde', GEHEIM, { person: 'kevin', scope: 'privat' });
     expect(k.ok).toBe(true);
     const m = await V.legeAn('Abendrunde', 'Malins Notiz', { person: 'malin' });
     expect(m.ok).toBe(true);
     expect(m.pfad).not.toBe(k.pfad);
-    const ordner = path.join(vault, '03. Protokolle', 'Protokolle');
+    const ordner = path.join(vault, '90. Protokolle', 'Protokolle');
     const dateien = await fs.readdir(ordner);
     const kevinDatei = dateien.find(d => d.endsWith('Abendrunde.md'))!;
     expect(await fs.readFile(path.join(ordner, kevinDatei), 'utf8')).not.toContain('Malins Notiz');

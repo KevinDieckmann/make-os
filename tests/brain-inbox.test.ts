@@ -50,9 +50,9 @@ describe('Brain-Inbox', () => {
     expect((await I.vorschlagAnnehmen(neu.id, 'malin', { person: 'malin' })).ok).toBe(false);
     const r3 = await I.vorschlagAnnehmen(neu.id, 'kevin', { person: 'kevin' });
     expect(r3.ok).toBe(true);
-    const dateien = await fs.readdir(path.join(vault, '03. Protokolle', 'Protokolle'));
+    const dateien = await fs.readdir(path.join(vault, '90. Protokolle', 'Protokolle'));
     expect(dateien.some(f => f.includes('Kevins Geburtstagsidee'))).toBe(true);
-    const notiz = await fs.readFile(path.join(vault, '03. Protokolle', 'Protokolle', dateien.find(f => f.includes('Geburtstag'))!), 'utf8');
+    const notiz = await fs.readFile(path.join(vault, '90. Protokolle', 'Protokolle', dateien.find(f => f.includes('Geburtstag'))!), 'utf8');
     expect(notiz).toContain('scope: privat'); expect(notiz).toContain('erstellt_von: zoe'); expect(notiz).toContain('freigegeben_von: kevin');
     expect(await I.vorschlaegeLesen({ person: 'kevin' })).toHaveLength(0);
     expect((await I.vorschlaegeLesen({ person: 'kevin' }, 'erledigt')).length).toBe(3);

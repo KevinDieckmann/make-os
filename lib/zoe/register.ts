@@ -256,7 +256,7 @@ export const REGISTER: Record<string, Eintrag> = {
   },
   notiz_anlegen: {
     gruppe: 'wissen', risiko: 'frei',
-    vorschau: schlicht('Protokoll im Obsidian-Brain anlegen', i => `„${text(i.titel)}“ in 03. Protokolle`),
+    vorschau: schlicht('Protokoll im Obsidian-Brain anlegen', i => `„${text(i.titel)}“ in 90. Protokolle`),
   },
   notiz_ergaenzen: {
     gruppe: 'wissen', risiko: 'frei',
