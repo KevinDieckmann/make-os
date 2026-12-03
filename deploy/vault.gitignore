@@ -4,5 +4,3 @@
 .trash/
 .DS_Store
 *.icloud
-# 80. Privat (03.12., Ordnerstruktur v4): der Server-Vault ist ein Spiegel OHNE Privates — geht nie ins Repo.
-/80. Privat/
