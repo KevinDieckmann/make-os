@@ -33,6 +33,25 @@ export const NEU_ART_NAME: Record<NeuArt, string> = { neu: 'Neu', besser: 'Besse
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
   {
+    id: 'u-2026-12-03',
+    datum: '2026-12-03',
+    titel: 'Das Brain hat eine neue Ordnung',
+    kurz: 'Das Brain ist neu geordnet: ZOE findet Notizen jetzt nach Lage, Wissen, Netzwerk und den übrigen Bereichen, und neue Protokolle landen im neuen Protokoll-Ordner. Die private App hat außerdem den Raum „Reden“ bekommen.',
+    kurzBusiness: 'Das Brain ist neu geordnet: ZOE findet Notizen jetzt nach Lage, Wissen, Netzwerk und den übrigen Bereichen, und neue Protokolle landen im neuen Protokoll-Ordner.',
+    abschnitte: [
+      { art: 'neu', punkte: [
+        { text: 'Das Brain hat eine neue Ordnung. ZOE findet Notizen jetzt nach ihrer Lage im Brain: Fundament, Lage, Business, Wissen, Netzwerk, Protokolle und Quellen.', bereich: 'business', weg: WEG.wissen() },
+        { text: 'Neue Protokolle von ZOE landen im neuen Protokoll-Ordner des Brains.', bereich: 'business', weg: WEG.wissen() },
+        { text: 'Im Wissen und im Brain-Chat lassen sich die neuen Bereiche auswählen.', bereich: 'business', weg: WEG.wissen() },
+        { text: 'Die private App hat einen eigenen Raum „Reden“ für Gespräche zu zweit.', bereich: 'privat', weg: WEG.reden() },
+      ] },
+      { art: 'besser', punkte: [
+        { text: 'Jede App bekommt nur noch den Teil des Brains, der zu ihr gehört: die Business-App nie die privaten Notizen, die private App ihren eigenen Teil.', bereich: 'alle' },
+        { text: 'Archivierte Notizen werden beim Suchen nicht mehr mitgelesen.', bereich: 'alle' },
+      ] },
+    ],
+  },
+  {
     id: 'u-2026-11-30-2',
     datum: '2026-11-30',
     titel: 'Reden: ein eigener Raum fürs Miteinander-Reden',
