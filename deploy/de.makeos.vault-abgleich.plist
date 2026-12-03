@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Vault-Abgleich am Mac (29.09., VAULT_UMZUG_ANLEITUNG.md): alle 5 Minuten deploy/vault-abgleich.sh auf den Vault
-     unter ~/Vaults/MAKE/Make.Claude (NICHT mehr im iCloud-Schreibtisch). Konflikt oder Push-Fehler → Mitteilung am Mac.
+<!-- Brain-Ausgaben am Mac (seit 03.12.2026; vorher Voll-Vault-Abgleich vom 29.09.): alle 15 Minuten baut
+     deploy/ausgabe-hochladen.sh die Business- und die Privat-Ausgabe aus dem Mac-Vault und lädt jede in ihr eigenes Repo
+     (Business-Server bzw. nurfüruns.de). Der Mac-Vault selbst geht nie mehr ganz hoch. Konflikt oder Push-Fehler → Mitteilung.
+     Vorher die Repos in ~/.make-os/ausgaben.env eintragen (MAKE_AUSGABE_REPO_BUSINESS=…, MAKE_AUSGABE_REPO_PRIVAT=…).
      Kopieren nach ~/Library/LaunchAgents/ und laden mit:
        launchctl load ~/Library/LaunchAgents/de.makeos.vault-abgleich.plist
      Anhalten: launchctl unload ~/Library/LaunchAgents/de.makeos.vault-abgleich.plist -->
@@ -11,12 +13,12 @@
   <key>ProgramArguments</key>
   <array>
     <string>/bin/bash</string>
-    <string>/Users/kevindieckmann/Claude/Projects/MakeOS/deploy/vault-abgleich.sh</string>
-    <string>/Users/kevindieckmann/Vaults/MAKE/Make.Claude</string>
+    <string>-c</string>
+    <string>set -a; . "$HOME/.make-os/ausgaben.env"; set +a; exec /bin/bash "$HOME/Claude/Projects/MakeOS/deploy/ausgabe-hochladen.sh" alle</string>
   </array>
-  <key>StartInterval</key><integer>300</integer>
+  <key>StartInterval</key><integer>900</integer>
   <key>RunAtLoad</key><true/>
-  <key>StandardOutPath</key><string>/Users/kevindieckmann/.make-os/vault-abgleich.log</string>
-  <key>StandardErrorPath</key><string>/Users/kevindieckmann/.make-os/vault-abgleich.log</string>
+  <key>StandardOutPath</key><string>/Users/kevindieckmann/.make-os/ausgaben.log</string>
+  <key>StandardErrorPath</key><string>/Users/kevindieckmann/.make-os/ausgaben.log</string>
 </dict>
 </plist>
