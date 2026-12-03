@@ -4,6 +4,15 @@ Kevin 25.09.2026: „Das Ganze hier vorbereiten und später ein Update sauber
 planen — dann müssen wir nicht immer wieder hochladen. Dann haben wir einen
 Stand hier und einen Stand, der online ist.“
 
+## Upload 03.12.2026 — Reden, Brain v4, Begrüßungs-Link (vorbereitet; geprüfter Code 114c8f52 + dieser Doku-Eintrag, Rückweg-Marke `vor-update-0312` = d99b30db)
+Inhalt: Raum „Reden“ in der privaten App (Abschnitt unten; „Maki hört zu“ erst nach den Server-Schritten dort), Brain v4 (Ordnerstruktur, Server
+bekommen nur ihre Ausgaben), Begrüßungs-Link (Konto › Begrüßungs-Link, nur Inhaber: persönlicher Anmelde-Link je Person, 14 Tage, nur das eigene
+Passwort + zweiter Faktor, Bestand `begruessungen` additiv). Was ist neu: `u-2026-12-03`. compose.yml: nur der Modell-Ordner der privaten Instanz (ro).
+**Gates (03.12., am Mac):** tsc 0 Fehler · Lint ohne Fehler · vitest 1002 Dateien / 13.997 Tests grün (ein Teardown-Wackler in
+zoe-kalender-stapel, einzeln 3× grün) · Update-Probe d99b30db → 114c8f52: **VERLUSTFREI: ja** (0 durch das Update, 0 nicht mehr sichtbar,
+8 bestehend wie heute schon, Rückweg: alte Version liest alles).
+**Schritte für Kevin:** (1) Sicherung beider Instanzen, (2) Push, (3) Lauf abwarten, (4) beide Adressen prüfen — Befehle im Chat vom 03.12.
+
 ## 30.11.2026 abends — Raum „Reden“ (nur lokal, `entwicklung`; Plan KOMMUNIKATION_PLAN.md; Was ist neu `u-2026-11-30-2`)
 Inhalt: eigener Raum „Reden“ in der privaten App (Anfrage, moderierte Runde, Stopp-Knopf mit Pause, Regeln, Redezeit, Vereinbarungen, sanfter
 Einstieg mit Maki) und „Maki hört zu“ (Abschrift auf dem eigenen Server, Ton sofort gelöscht, Abschrift nur bis zu Makis Vorschlägen, höchstens
