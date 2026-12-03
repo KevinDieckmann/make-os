@@ -6,12 +6,14 @@
 
 import { PRIVAT_APP_LEISTE } from './spaces';
 
-export type RaumId = 'heute' | 'wir' | 'zuhause' | 'ich';
+export type RaumId = 'heute' | 'wir' | 'reden' | 'zuhause' | 'ich';
 export interface Raum { id: RaumId; name: string; href: string; /** Pfade, die zu diesem Raum gehören (Hervorhebung der Pille). */ pfade: string[] }
 
 export const RAEUME: readonly Raum[] = [
   { id: 'heute', name: 'Heute', href: '/os', pfade: [] },
   { id: 'wir', name: 'Wir', href: '/os?raum=wir', pfade: ['/os/familie'] },
+  // Raum „Reden“ (30.11., KOMMUNIKATION_PLAN.md): Kommunikation zu zweit groß im Vordergrund — Regeln, Anfrage, Pause, moderierte Runde.
+  { id: 'reden', name: 'Reden', href: '/os?raum=reden', pfade: [] },
   { id: 'zuhause', name: 'Zuhause', href: '/os?raum=zuhause', pfade: ['/os/ernaehrung'] },
   { id: 'ich', name: 'Ich', href: '/os?raum=ich', pfade: ['/os/gesundheit', '/os/sport', '/os/journal', '/os/konto', '/os/ritual', '/os/energie', '/os/tageslauf'] },
 ];

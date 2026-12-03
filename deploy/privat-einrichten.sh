@@ -214,6 +214,17 @@ CRON_ZEILE="35 3 * * * MAKE_OS_BASIS=$PRIVAT MAKE_OS_APP=$APP MAKE_OS_SICHERUNG_
 if crontab -l 2>/dev/null | grep -q '# make-os-privat$'; then echo "  da: Cron-Eintrag make-os-privat"
 else { crontab -l 2>/dev/null || true; echo "$CRON_ZEILE"; } | crontab - && echo "  neu: Cron-Eintrag make-os-privat (03:35)"; fi
 
+# ── 6c · Privater Vault (03.12.2026): gefüllt aus der Privat-Ausgabe des Mac-Vaults (deploy/ausgabe-hochladen.sh privat), als eigenes
+#        Repo nach $PRIVAT/vault geklont. Abgleich alle 10 Minuten wie beim Business-Vault — Maki schreibt ins Log. Ohne Klon kein Eintrag.
+if [ -d "$PRIVAT/vault/.git" ]; then
+  schritt "Abgleich des privaten Vaults (Cron)"
+  VZEILE="*/10 * * * * bash $APP/deploy/vault-abgleich.sh $PRIVAT/vault >> $PRIVAT/vault-abgleich.txt 2>&1 # make-os-privat-vault"
+  if crontab -l 2>/dev/null | grep -q '# make-os-privat-vault$'; then echo "  da: Cron-Eintrag make-os-privat-vault"
+  else { crontab -l 2>/dev/null || true; echo "$VZEILE"; } | crontab - && echo "  neu: Cron-Eintrag make-os-privat-vault (alle 10 Min.)"; fi
+else
+  echo "  Privater Vault noch nicht geklont: als make  git clone <privat-repo> $PRIVAT/vault  und dieses Skript erneut laufen lassen."
+fi
+
 # ── 7 · Erstes Konto: Einmal-Code nur, wenn der Umzug keine Konten gebracht hat ───────────────────────────────────
 if [ -s "$PRIVAT/daten/konten.json" ] && [ "$(wc -c < "$PRIVAT/daten/konten.json" | tr -d ' ')" -gt 2 ]; then
   schritt "Konten übernommen — kein Einmal-Code nötig. Anmelden unter $ADRESSE/anmelden mit dem bisherigen Passwort."

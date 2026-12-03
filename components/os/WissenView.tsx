@@ -44,10 +44,11 @@ const MODI: { id: Modus; label: string }[] = [{ id: 'fragen', label: 'Fragen' },
 const CHAT_MERKER = 'make-os:brain-chat';
 const VORSCHLAEGE = ['Was ist der aktuelle Ist-Stand?', 'Welche offenen Fragen stehen im Brain?', 'Was steht in den letzten Protokollen?', 'Wer ist wer im Team?'];
 
-const BEREICHE = ['Business', 'Fundament', 'Protokolle', 'Quellen', 'Privat', 'MAKE OS', 'Sonstiges'];
+// Wie BRAIN_BEREICHE in lib/zoe/vault.ts (Ordnerstruktur v4, 03.12.) — hier ausgeschrieben, weil die Seite im Browser läuft.
+const BEREICHE = ['Fundament', 'Lage', 'Business', 'MAKE OS', 'Wissen', 'Netzwerk', 'Privat', 'Protokolle', 'Quellen', 'Sonstiges'];
 const FARBE_BEREICH: Record<string, string> = {
   Business: LEUCHT.business, Fundament: LEUCHT.agenten, Protokolle: LEUCHT.puls, Quellen: LEUCHT.geld,
-  Privat: LEUCHT.beziehung, 'MAKE OS': C.aktiv, Sonstiges: C.inkLeise,
+  Privat: LEUCHT.beziehung, 'MAKE OS': C.aktiv, Lage: LEUCHT.gut, Wissen: LEUCHT.schlaf, Netzwerk: LEUCHT.planung, Sonstiges: C.inkLeise,
 };
 const bereichFarbe = (b?: string) => FARBE_BEREICH[b ?? ''] ?? C.inkLeise;
 

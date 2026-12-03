@@ -144,6 +144,8 @@ export const NICHT_PERSOENLICH: Readonly<Record<string, string>> = {
   'paar-start--*': 'Start zu zweit je Haushalt (28.11.) — nur zwei Zeitpunkte, keine Person, kein Inhalt',
   'monats-check--*': 'Monats-Check-up je Haushalt (28.11.) — beim Konto-Löschen fallen die Antworten der Person weg',
   'paar-gespraeche--*': 'Gespräche zu zweit je Haushalt (29.11.) — im Export die eigenen Einträge, beim Konto-Löschen fallen Antworten, Phasen, Wochen-Einträge und Reflexionen der Person weg, gemeinsame Vorhaben bleiben ohne Namen',
+  'paar-reden--*': 'Raum „Reden“ je Haushalt (30.11.) — im Export Regeln, Anfragen, Pausen, Runden und Vereinbarungen der Person; beim Konto-Löschen fallen Anfragen, Pausen und Runden weg, Regeln und Vereinbarungen bleiben ohne Namen',
+  'paar-reden-abschrift--*': 'Raum „Reden“ › „Maki hört zu“ (30.11.) — Abschrift laufender Runden, höchstens 6 Stunden und nur bis zu Makis Vorschlägen; niemand liest sie in der App nach, darum nicht im Export; beim Konto-Löschen ganz entfernt',
   'paar-zukunft--*': 'Ziele & Zukunft je Haushalt (29.11.) — im Export eigene Karten und eigene Zeilen; beim Konto-Löschen fallen persönliche Ziele, Traum-Entwürfe und eigene Fotos weg, Gemeinsames bleibt ohne Namen',
   'familienrunde--*': 'Familienrunde je Haushalt (29.11.) — im Export die mitgeschriebenen Runden; beim Konto-Löschen bleiben die Runden, „mitgeschrieben von“ wird leer',
   'paar-chat--*': 'Chat zu zweit je Haushalt (28.11.) — im Export die eigenen Nachrichten, beim Konto-Löschen fallen die Nachrichten der Person weg',
@@ -379,6 +381,9 @@ export async function kontoExport(speicher: string, jetzt = new Date()): Promise
     // Gespräche zu zweit (29.11.): eigene Antworten, Tageswahlen, Phasen, Wochen-Einträge, Reflexionen.
     const pgRoh = await loadJson<unknown>(`paar-gespraeche--${k.haushalt}`).catch(() => null);
     if (pgRoh) { const pg = await import('@/lib/familie/gespraeche'); const v = pg.gespraecheVonPerson(pg.gespraecheSaeubern(pgRoh), speicher); if (v.length) merke(`paar-gespraeche--${k.haushalt}`, v); }
+    // Raum „Reden“ (30.11.): Regeln, Anfragen, Pausen, Runden, Vereinbarungen, an denen die Person beteiligt war.
+    const prRoh = await loadJson<unknown>(`paar-reden--${k.haushalt}`).catch(() => null);
+    if (prRoh) { const pr = await import('@/lib/familie/reden'); const v = pr.redenVonPerson(pr.redenSaeubern(prRoh), speicher); if (v.length) merke(`paar-reden--${k.haushalt}`, v); }
     // Ziele & Zukunft (29.11., Etappe C): eigene Karten, eigene Zeilen, Zeitleiste, mitgeschriebene Briefe (versiegelt: ohne Text bis zum Datum).
     const zkRoh = await loadJson<unknown>(`paar-zukunft--${k.haushalt}`).catch(() => null);
     if (zkRoh) {
@@ -911,6 +916,23 @@ export async function kontoLoeschen(speicher: string, opt: { grabstein?: boolean
       if (n) await protokolliere(pgn, [{ liste: 'gespraeche', op: 'geaendert', id: 'person', felder: ['von', 'an', 'person'] }], { art: 'system' });
       return n;
     });
+    // Raum „Reden“ (30.11.): Anfragen, Pausen, Runden der Person fallen weg, Regeln/Vereinbarungen bleiben ohne Namen (`redenOhnePerson`).
+    const prn = `paar-reden--${konto.haushalt}`;
+    await nurWenn(prn, async () => {
+      const { redenOhnePerson, redenSaeubern } = await import('@/lib/familie/reden');
+      let n = 0;
+      await updateJson<Obj>(prn, cur => {
+        if (!cur) return cur as unknown as Obj;
+        const r = redenOhnePerson(redenSaeubern(cur), speicher);
+        n = r.anzahl;
+        return n ? (r.reden as unknown as Obj) : cur;
+      });
+      if (n) await protokolliere(prn, [{ liste: 'reden', op: 'geaendert', id: 'person', felder: ['von', 'an', 'personen', 'zustimmung', 'freigabe'] }], { art: 'system' });
+      return n;
+    });
+    // „Maki hört zu“ (30.11.): die Abschriften laufender Runden sind Gesagtes beider — beim Konto-Löschen ganz weg (Datei + Tageskopien).
+    const pan = `paar-reden-abschrift--${konto.haushalt}`;
+    await nurWenn(pan, async () => ((await bestandEntfernen(pan, { tageskopien: true })) ? 1 : 0));
     // Ziele & Zukunft (29.11.): persönliche Ziele, Traum-Entwürfe und eigene Fotos fallen weg, Gemeinsames bleibt ohne Namen
     // (lib/familie/zukunft.ts `zukunftOhnePerson`); die Foto-Dateien entfernt die Bild-Ablage NACH dem Schreiben.
     const zkn = `paar-zukunft--${konto.haushalt}`;

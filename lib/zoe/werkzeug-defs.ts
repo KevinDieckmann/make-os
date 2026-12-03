@@ -91,7 +91,7 @@ function eigeneDefs(o: DefOptionen): WerkzeugDef[] {
     },
     {
       name: 'notiz_anlegen',
-      description: 'Legt ein PROTOKOLL im Obsidian-Brain an (03. Protokolle, Datum vorn, mit Kopf nach Vault-Regel). Nutze das, wenn im Gespräch etwas entsteht, das dauerhaft gehört: ein Gesprächsergebnis, eine Entscheidung, eine Sammlung. Andere Ordner beschreibt die Software nicht. Gibt es das Protokoll heute schon, wird ein Nachtrag angehängt.',
+      description: 'Legt ein PROTOKOLL im Obsidian-Brain an (90. Protokolle, Datum vorn, mit Kopf nach Vault-Regel). Nutze das, wenn im Gespräch etwas entsteht, das dauerhaft gehört: ein Gesprächsergebnis, eine Entscheidung, eine Sammlung. Andere Ordner beschreibt die Software nicht. Gibt es das Protokoll heute schon, wird ein Nachtrag angehängt.',
       input_schema: obj({
         titel: { type: 'string', description: 'Dateiname ohne .md' },
         text: { type: 'string', description: 'Der vollständige Inhalt in Markdown' },

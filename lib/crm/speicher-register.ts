@@ -544,6 +544,20 @@ const REGISTER_EINTRAEGE: readonly SpeicherEintrag[] = [
     loeschfrist: 'solange der Haushalt die Gespräche nutzt; eigene Einträge löschen jederzeit, beim Konto-Löschen fallen die Einträge der Person weg',
     kategorie: ['vertraulich'],
   }),
+  // Raum „Reden“ (30.11., KOMMUNIKATION_PLAN.md): Gesprächsregeln, Redezeit, Gesprächs-Anfragen, Pausen (Stopp-Knopf), moderierte Runden,
+  // Vereinbarungen. Kein Ton, keine Mitschrift; nie an die KI (außer später die Abschrift einer Runde mit Zustimmung beider); Glocke ohne Inhalt.
+  mit(H('paar-reden--*', 'Raum „Reden“ des Paares je Haushalt (Regeln, Redezeit, Anfragen, Pausen, Runden, Vereinbarungen) — eigene Daten des Haushalts.'), {
+    rechtsgrundlage: 'Art. 2 Abs. 2 lit. c DSGVO (persönlich-familiär); im Übrigen Art. 6 Abs. 1 lit. b (Nutzung der eigenen App)',
+    art15: 'Konto-Export (`redenVonPerson`: Regeln, Anfragen, Pausen, Runden, Vereinbarungen der Person); beide sehen sie im Raum „Reden“',
+    loeschfrist: 'solange der Haushalt die Funktion nutzt; Anfragen und Vereinbarungen löschen beide jederzeit; beim Konto-Löschen fallen Anfragen, Pausen und Runden der Person weg (`redenOhnePerson`)',
+    kategorie: ['vertraulich'],
+  }),
+  mit(H('paar-reden-abschrift--*', 'Raum „Reden“ › „Maki hört zu“ (30.11.): Abschrift einer laufenden Runde (auf dem Server erkannt, Ton sofort gelöscht) — nur bis Maki die Vorschläge gemacht hat.'), {
+    rechtsgrundlage: 'Art. 2 Abs. 2 lit. c DSGVO (persönlich-familiär); Einwilligung BEIDER je Runde (auch § 201 StGB), jederzeit widerrufbar — dann sofort gelöscht',
+    art15: 'nicht im Export — niemand liest die Abschrift in der App nach; sie lebt höchstens 6 Stunden',
+    loeschfrist: 'sofort nach Makis Vorschlägen, beim Ende/Abbruch der Runde, beim Zurückziehen der Zustimmung, spätestens 6 Stunden nach dem ersten Stück; beim Konto-Löschen ganz',
+    kategorie: ['vertraulich'],
+  }),
   // Ziele & Zukunft (29.11., Private App Etappe C — lib/familie/zukunft.ts): Zielkarten, Traumkarten (Visionboard), Grenzkarte Geschäft &
   // Familie, „Woher wir kommen“, Briefe an uns. Persönliche Ziele und Traum-Entwürfe sieht nur die Anlegerin (serverseitig, `zukunftFuerPerson`).
   mit(H('paar-zukunft--*', 'Ziele & Zukunft des Paares je Haushalt (Zielkarten, Traumkarten mit Foto-Verweis, Grenzkarte, Zeitleiste, versiegelte Briefe) — eigene Daten des Haushalts.'), {
@@ -1209,7 +1223,7 @@ const REGISTER_EINTRAEGE: readonly SpeicherEintrag[] = [
 const IN_PRIVAT: readonly string[] = [
   // Warteliste der privaten Landingpage (28.11.) — gibt es nur in der privaten Instanz
   'warteliste',
-  'familie--*', 'maki-spiele--*', 'wochen-check--*', 'monats-check--*', 'paar-chat--*', 'paar-gespraeche--*', 'paar-zukunft--*', 'familienrunde--*', 'traumkarten-bilder', 'paar-start--*', 'sparziele--*', 'ernaehrung', 'ernaehrung-vorschlag', 'kompass', 'nordstern--*', 'gesundheit-takt',
+  'familie--*', 'maki-spiele--*', 'wochen-check--*', 'monats-check--*', 'paar-chat--*', 'paar-gespraeche--*', 'paar-reden--*', 'paar-reden-abschrift--*', 'paar-zukunft--*', 'familienrunde--*', 'traumkarten-bilder', 'paar-start--*', 'sparziele--*', 'ernaehrung', 'ernaehrung-vorschlag', 'kompass', 'nordstern--*', 'gesundheit-takt',
   // Lauf-Spur des Privat-Bereichs (10.10., je Bereich ein Bestand — nie gemischt)
   'lauf-spur--privat--*',
   // Fokus · Privat je Haushalt (10.10.), Prioritäten · Privat je Haushalt (10.10., Fokus-Steuerung)
