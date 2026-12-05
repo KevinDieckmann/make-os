@@ -3,7 +3,7 @@
 # NICHT im Bild, sondern als Ordner auf dem Server (siehe compose.yml).
 
 # Festgenagelt am 26.09. (Digest) — Dependabot schlägt neue Stände als PR vor.
-FROM node:22-bookworm-slim@sha256:43ac6c60b8f89723f746e8a92ce91abd5017e627ce1ddfe4238355d3a30b772c AS bau
+FROM node:25-bookworm-slim@sha256:81db02c4b671288a03915da9534dbd54f96d0e7c24d80ccc54f5b36b2e684370 AS bau
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --ignore-scripts
@@ -27,7 +27,7 @@ RUN git init /w && cd /w && git fetch --depth 1 https://github.com/ggml-org/whis
  && cmake -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DGGML_NATIVE=OFF -DGGML_OPENMP=OFF -DWHISPER_BUILD_TESTS=OFF -DWHISPER_BUILD_SERVER=OFF \
  && cmake --build build -j 2 --target whisper-cli && cp build/bin/whisper-cli /usr/local/bin/whisper-cli
 
-FROM node:22-bookworm-slim@sha256:43ac6c60b8f89723f746e8a92ce91abd5017e627ce1ddfe4238355d3a30b772c
+FROM node:25-bookworm-slim@sha256:81db02c4b671288a03915da9534dbd54f96d0e7c24d80ccc54f5b36b2e684370
 ENV NODE_ENV=production TZ=Europe/Berlin PORT=3000 NEXT_TELEMETRY_DISABLED=1
 # ffmpeg (Debian, mit libass für Untertitel) und eine freie Schrift für die eingebrannten Texte (Reel-Werkstatt, 28.10.).
 RUN apt-get update && apt-get install -y --no-install-recommends tzdata ca-certificates ffmpeg fonts-dejavu-core && rm -rf /var/lib/apt/lists/*
