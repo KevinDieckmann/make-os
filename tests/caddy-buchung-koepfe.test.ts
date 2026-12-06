@@ -98,7 +98,9 @@ describe('Caddyfile: Domain makeinnovation.de', () => {
     if (dach && /^root \* \/srv\/fokusinnovation$/m.test(dach)) {
       // Seit 12.11. (Kevin: Dach nach makeinnovation.de): die Hauptdomain liefert die Website von MAKE Innovation aus, als Vorschau mit
       // Kennwort; die Einzelheiten prüft der nächste Test. HSTS weiter ohne includeSubDomains (Mail des Domain-Anbieters).
-      expect(dach).toMatch(/^basic_auth bcrypt "MAKE Innovation" \{$/m);
+      // Seit 06.12. (Meta-Prüfung): nur Startseite, Impressum, Datenschutz und ihre Dateien ohne Kennwort (Einzelheiten: tests/fokus-kennwort.test.ts).
+      expect(dach).toMatch(/^basic_auth @vorschau bcrypt "MAKE Innovation" \{$/m);
+      expect(dach).toMatch(/^@vorschau not path \/ /m);
       expect(aktiv.get('(fokus_koepfe)') ?? '').toMatch(/^Strict-Transport-Security "max-age=31536000"$/m);
       expect(aktiv.get('www.makeinnovation.de')).toMatch(/^redir https:\/\/makeinnovation\.de\{uri\} 301$/m);
     } else if (!freigabeAktiv) {

@@ -33,6 +33,20 @@ export const NEU_ART_NAME: Record<NeuArt, string> = { neu: 'Neu', besser: 'Besse
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
   {
+    id: 'u-2026-12-06',
+    datum: '2026-12-06',
+    titel: 'Website: drei Seiten ohne Kennwort',
+    kurz: 'Auf der Website sind jetzt Startseite, Impressum und Datenschutz ohne Kennwort erreichbar, damit eine Prüfstelle die Firma bestätigen kann. Alles andere bleibt Vorschau mit Kennwort. In dieser App ändert sich nichts.',
+    abschnitte: [
+      { art: 'neu', punkte: [
+        { text: 'Startseite, Impressum und Datenschutz der Website sind ohne Kennwort erreichbar. Alle anderen Seiten und Formulare fragen weiter nach dem Kennwort, und Suchmaschinen bleiben ausgesperrt.', bereich: 'business' },
+      ] },
+      { art: 'besser', punkte: [
+        { text: 'Impressum und Datenschutz nennen die Firma so, wie sie heute im Handelsregister steht, mit dem künftigen Namen in Klammern. Marke und Logo bleiben, wie sie sind.', bereich: 'business' },
+      ] },
+    ],
+  },
+  {
     id: 'u-2026-11-30',
     datum: '2026-11-30',
     titel: 'Gespräche, Ziele und Träume zu zweit',

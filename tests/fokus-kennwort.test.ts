@@ -2,6 +2,7 @@
 // 12.11.: „auf jeder Seite einen kleinen Login, bis wir offiziell rausgehen“). Die GANZE Seite (auch die App-Pfade dort) fragt
 // Benutzer + Kennwort ab; im Repo steht nur der bcrypt-Hash (base64), nie das Kennwort.
 // Seit 12.11. liegt das Dach unter makeinnovation.de (vorher fokusinnovation.de); dazu kommen makestudios.de und makerevenue.de.
+// Seit 06.12. (Meta-Prüfung WhatsApp Business): beim Dach sind NUR Startseite, Impressum, Datenschutz und ihre Dateien ohne Kennwort.
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -18,7 +19,7 @@ describe('makeinnovation.de (das Dach) mit Vorschau-Kennwort', () => {
   const block = blockVon('makeinnovation.de');
 
   it('basic_auth steht vor allen Handlern des Blocks', () => {
-    expect(block).toContain('basic_auth bcrypt "MAKE Innovation" {');
+    expect(block).toContain('basic_auth @vorschau bcrypt "MAKE Innovation" {');
     const auth = block.indexOf('basic_auth');
     expect(auth).toBeGreaterThan(0);
     expect(auth).toBeLessThan(block.indexOf('handle @app'));
@@ -35,6 +36,62 @@ describe('makeinnovation.de (das Dach) mit Vorschau-Kennwort', () => {
   it('ohne Kennwort (401) kommt ein kurzer Text, nicht die 404-Seite', () => {
     expect(block).toMatch(/@ohne_kennwort expression `\{err\.status_code\} == 401`/);
     expect(block).toMatch(/handle @ohne_kennwort \{[^}]*respond "[^"]+" 401/);
+  });
+
+  // Meta-Prüfung (06.12.): genau diese Pfade ohne Kennwort, alles andere bleibt Vorschau.
+  const OFFEN = ['/', '/index.html', '/impressum', '/impressum/', '/impressum/index.html', '/datenschutz', '/datenschutz/', '/datenschutz/index.html',
+    '/css/*', '/js/*', '/assets/bild/*', '/assets/kulisse/*', '/assets/schriften/*', '/assets/team/*', '/assets/zeichen.svg', '/assets/zeichen-papier.svg',
+    '/favicon.ico', '/site.webmanifest', '/robots.txt'];
+  const offenePfade = (): string[] => (block.match(/^\t@vorschau not path (.+)$/m)?.[1] ?? '').trim().split(/\s+/);
+  /** Caddy-Pfadmuster (nur `*` am Ende bzw. exakt), wie der path-Matcher sie hier nutzt. */
+  const offen = (pfad: string): boolean => offenePfade().some((m) => (m.endsWith('*') ? pfad.startsWith(m.slice(0, -1)) : pfad === m));
+
+  it('ohne Kennwort sind genau Startseite, Impressum, Datenschutz und ihre Dateien erreichbar', () => {
+    expect(offenePfade()).toEqual(OFFEN);
+    expect(block.match(/^\s*basic_auth /gm)?.length).toBe(1);
+  });
+
+  it('alles andere fragt weiter nach dem Kennwort (Seiten, Vorlagen, Entwürfe, App-Wege)', () => {
+    for (const pfad of ['/', '/impressum/', '/datenschutz/', '/css/fokus.css', '/js/haus.js', '/assets/bild/logo.png', '/assets/kulisse/dach-1.mp4',
+      '/assets/schriften/schibsted-grotesk-latin.woff2', '/assets/team/kevin-480.webp', '/favicon.ico']) expect(offen(pfad), pfad).toBe(true);
+    for (const pfad of ['/preise/', '/kontakt/', '/ueber-uns/', '/innovation/', '/kostenlos/', '/bausteine/', '/events/', '/fragen/', '/404.html',
+      '/impressum-alt/', '/datenschutzerklaerung/', '/assets/vorlagen/startseiten-check.pdf', '/assets/logo-vorschlaege/a.svg', '/inhalt/seite.json',
+      '/LIESMICH.md', '/sitemap.xml', '/llms.txt', '/check', '/api/check', '/api/anfrage', '/anfrage', '/newsletter', '/api/newsletter', '/erstgespraech',
+      '/buchen/x', '/api/buchung/x', '/api/unterlage', '/api/bestellung', '/api/website/inhalt', '/_next/static/a.js', '/schriften/a.woff2',
+      '/9e808dbefe5dc092174a334135f7d894.txt']) expect(offen(pfad), pfad).toBe(false);
+  });
+
+  it('auch die offenen Seiten bleiben für Suchmaschinen gesperrt (X-Robots-Tag noindex überall, robots.txt sperrt alles)', () => {
+    const koepfe = caddy.slice(caddy.indexOf('\n(fokus_koepfe) {'), caddy.indexOf('\n}', caddy.indexOf('\n(fokus_koepfe) {')) + 2);
+    expect(koepfe).toContain('X-Robots-Tag "noindex, nofollow"');
+    const ausliefern = block.slice(block.indexOf('\thandle {'));
+    expect(ausliefern).toMatch(/root \* \/srv\/fokusinnovation\s+import fokus_koepfe/);
+    for (const wege of block.match(/handle @(app|kontaktformular|bausteine) \{[\s\S]*?reverse_proxy/g) ?? []) expect(wege).toContain('X-Robots-Tag "noindex, nofollow"');
+    const ordner = join(process.cwd(), 'fokusinnovation');
+    expect(readFileSync(join(ordner, 'robots.txt'), 'utf8')).toMatch(/^Disallow: \/\s*$/m);
+    for (const seite of ['index.html', 'impressum/index.html', 'datenschutz/index.html']) {
+      expect(readFileSync(join(ordner, seite), 'utf8'), seite).toContain('<meta name="robots" content="noindex">');
+    }
+  });
+
+  it('Hintergrund-Abfragen der offenen Seiten öffnen kein Anmeldefenster (401 ohne WWW-Authenticate), Seitenaufrufe schon', () => {
+    expect(block).toMatch(/@ohne_kennwort_hintergrund \{\s*expression `\{err\.status_code\} == 401`\s*header Sec-Fetch-Mode cors no-cors same-origin websocket\s*\}/);
+    expect(block).toMatch(/handle @ohne_kennwort_hintergrund \{\s*import fokus_koepfe\s*header -WWW-Authenticate\s*respond 401\s*\}/);
+    expect(block).not.toMatch(/^\s*header Sec-Fetch-Mode[^\n]*navigate/m);
+    expect(block.indexOf('handle @ohne_kennwort_hintergrund')).toBeLessThan(block.indexOf('handle @ohne_kennwort {'));
+  });
+
+  it('Impressum und Datenschutz nennen die Firma, wie sie im Register steht (bis zur Eintragung der Umfirmierung)', () => {
+    const FIRMA = 'KEMARIS Innovation GmbH (künftig MAKE Innovation GmbH)';
+    const ordner = join(process.cwd(), 'fokusinnovation');
+    const impressum = readFileSync(join(ordner, 'impressum/index.html'), 'utf8');
+    expect(impressum).toContain('<h2>Angaben gemäß § 5 DDG</h2><address>' + FIRMA + '<br>');
+    expect(impressum).toContain('Amtsgericht Cottbus, HRB 19873 CB');
+    expect(readFileSync(join(ordner, 'datenschutz/index.html'), 'utf8')).toContain('<h2>Verantwortlich</h2><address>' + FIRMA + '<br>');
+    for (const seite of ['index.html', 'impressum/index.html', 'datenschutz/index.html']) {
+      const html = readFileSync(join(ordner, seite), 'utf8');
+      expect(html.replaceAll('künftig MAKE Innovation GmbH', ''), seite).not.toContain('MAKE Innovation GmbH');
+    }
   });
 
   it('die www-Adresse und die frühere Adresse fokusinnovation.de leiten nur weiter (das Kennwort fragt die Hauptadresse)', () => {

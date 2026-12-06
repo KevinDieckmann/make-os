@@ -183,7 +183,14 @@ makeinnovation.de {
 	# (base64, wie `caddy hash-password` früher ausgab — liest Caddy alt und neu), nie das Kennwort. Ändern: neuen Hash erzeugen
 	# (`caddy hash-password` bzw. `htpasswd -nbBC 12 Besucher '<kennwort>'`, $2y$ → $2a$, base64) und hier ersetzen.
 	# Öffnen für alle: den Block `basic_auth` löschen. Weiterleitungen (redir) laufen vorher und brauchen kein Kennwort.
-	basic_auth bcrypt "MAKE Innovation" {
+	# Meta-Prüfung (06.12., WhatsApp Business: Unternehmensverifizierung, Anzeigename): OHNE Kennwort erreichbar sind NUR die
+	# Startseite, das Impressum und die Datenschutzerklärung samt dem, was diese Seiten zum Anzeigen brauchen (Stile, Skripte,
+	# Schriften, Bilder und Filme der Startseite, Logo, Icons, robots.txt). Alles andere — auch /assets/vorlagen/*, alle übrigen
+	# Seiten und alle Wege an die App — fragt weiter nach dem Kennwort. Suchmaschinen bleiben gesperrt (X-Robots-Tag in
+	# fokus_koepfe, noindex, robots.txt). Neuer Ordner unter /assets/, den die Startseite braucht → hier dazunehmen.
+	# Zurück zur Vorschau für alles: `@vorschau` vor `bcrypt` wieder entfernen. Wächter: tests/fokus-kennwort.test.ts.
+	@vorschau not path / /index.html /impressum /impressum/ /impressum/index.html /datenschutz /datenschutz/ /datenschutz/index.html /css/* /js/* /assets/bild/* /assets/kulisse/* /assets/schriften/* /assets/team/* /assets/zeichen.svg /assets/zeichen-papier.svg /favicon.ico /site.webmanifest /robots.txt
+	basic_auth @vorschau bcrypt "MAKE Innovation" {
 		Besucher JDJhJDEyJDNua3RxUEZYdmo1d0k0SDRnUFBQNC5WblNFaElhc3o3U2lBNE9KSm1OVTVJZHh6Qm15SDZD
 	}
 	encode zstd gzip
@@ -286,6 +293,19 @@ makeinnovation.de {
 		}
 	}
 	handle_errors {
+		# Ohne Kennwort, aber im Hintergrund einer offenen Seite (fetch/HEAD der Skripte, z. B. „ist das Kontaktformular an?“):
+		# 401 OHNE WWW-Authenticate, damit auf Startseite, Impressum und Datenschutz kein Anmeldefenster aufspringt. Die Skripte
+		# zeigen den Link dann einfach nicht (bzw. nehmen die Mail). Seitenaufrufe (Sec-Fetch-Mode navigate) und Clients ohne den
+		# Kopf (curl, alte Browser) bekommen weiter die Anmeldung.
+		@ohne_kennwort_hintergrund {
+			expression `{err.status_code} == 401`
+			header Sec-Fetch-Mode cors no-cors same-origin websocket
+		}
+		handle @ohne_kennwort_hintergrund {
+			import fokus_koepfe
+			header -WWW-Authenticate
+			respond 401
+		}
 		# Ohne Kennwort (401): kurzer Text statt der 404-Seite — der Kopf WWW-Authenticate von basic_auth bleibt, der Browser fragt erneut.
 		@ohne_kennwort expression `{err.status_code} == 401`
 		handle @ohne_kennwort {
