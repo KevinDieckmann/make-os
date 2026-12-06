@@ -232,7 +232,7 @@ describe('(b) Schreiben', () => {
     expect(s.kontakte.find((x: { id: string }) => x.id === id)?.eigen).toBe(true);
     // teamb sieht ihn nicht.
     expect((await rufe('team/crm', 'GET', 'teamb')).text).not.toContain('neue.person@example.invalid');
-    const d = await team({ aktion: 'deal-neu', gesellschaft: 'ug', kontaktIds: [id], titel: 'TC-NEUER-DEAL', schritt: { text: 'Erstgespräch', datum: '2026-12-03' } });
+    const d = await team({ aktion: 'deal-neu', gesellschaft: 'ug', kontaktIds: [id], titel: 'TC-NEUER-DEAL', schritt: { text: 'Erstgespräch', datum: new Date(Date.now() + 14 * 86_400_000).toISOString().slice(0, 10) } });
     expect(d.status, d.text).toBe(200);
     const neu = (await crm()).chancen.find(x => x.id === d.json().id);
     expect(neu?.gesellschaft).toBe('ug');

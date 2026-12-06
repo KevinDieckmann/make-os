@@ -14,6 +14,9 @@ import { promises as fs } from 'fs';
 import os from 'os';
 import path from 'path';
 
+// Künftige Tage relativ zu heute — feste Daten laufen ab (am 06.12.2026 brach der Lauf so).
+const inTagen = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+
 const wurzel = await fs.mkdtemp(path.join(os.tmpdir(), 'make-os-team-sicher-'));
 const daten = path.join(wurzel, 'daten');
 process.env.MAKE_VAULT_DIR = path.join(wurzel, 'vault');
@@ -219,7 +222,7 @@ describe('(8)(7) geteilte Kontakte und Brevo-Stand in der Team-Sicht', () => {
   });
 
   it('Aktivität mit nächstem Schritt am geteilten Kontakt: Kontakt unverändert, stattdessen ein Follow-up des Team-Kontos', async () => {
-    const r = await rufe('team/crm', 'POST', 'team', { aktion: 'aktivitaet', id: 'c-gt', art: 'notiz', text: 'Kurz gesprochen', naechster: { text: 'Unterlagen schicken', datum: '2026-12-05' }, wiedervorlage: '2026-12-06' });
+    const r = await rufe('team/crm', 'POST', 'team', { aktion: 'aktivitaet', id: 'c-gt', art: 'notiz', text: 'Kurz gesprochen', naechster: { text: 'Unterlagen schicken', datum: inTagen(7) }, wiedervorlage: inTagen(8) });
     expect(r.status).toBe(200);
     expect(r.json().hinweis).toMatch(/Follow-up/);
     const k = ((await db.loadJson<{ kontakte: { id: string; naechsterSchritt?: { text: string }; wiedervorlage?: string; aktivitaeten?: { text?: string }[] }[] }>('kontakte'))!.kontakte).find(x => x.id === 'c-gt')!;
@@ -227,12 +230,12 @@ describe('(8)(7) geteilte Kontakte und Brevo-Stand in der Team-Sicht', () => {
     expect(k.wiedervorlage).toBe('2026-12-21');
     expect((k.aktivitaeten ?? []).some(a => a.text === 'Kurz gesprochen')).toBe(true);
     const fu = ((await db.loadJson<{ followups?: { kontaktId?: string; text: string; faellig: string; zustaendig?: string }[] }>('crm'))!.followups ?? []).find(f => f.kontaktId === 'c-gt' && f.text === 'Unterlagen schicken');
-    expect(fu?.faellig).toBe('2026-12-05');
+    expect(fu?.faellig).toBe(inTagen(7));
     expect(fu?.zustaendig).toBe('team');
   });
 
   it('Gegenprobe: an einem nicht geteilten Kontakt setzt die Aktivität den nächsten Schritt wie bisher', async () => {
-    const r = await rufe('team/crm', 'POST', 'team', { aktion: 'aktivitaet', id: 'c-ug', art: 'notiz', text: 'Kurz notiert', naechster: { text: 'TS Rückruf', datum: '2026-12-07' } });
+    const r = await rufe('team/crm', 'POST', 'team', { aktion: 'aktivitaet', id: 'c-ug', art: 'notiz', text: 'Kurz notiert', naechster: { text: 'TS Rückruf', datum: inTagen(9) } });
     expect(r.status).toBe(200);
     const k = ((await db.loadJson<{ kontakte: { id: string; naechsterSchritt?: { text: string } }[] }>('kontakte'))!.kontakte).find(x => x.id === 'c-ug')!;
     expect(k.naechsterSchritt?.text).toBe('TS Rückruf');
@@ -255,7 +258,7 @@ describe('(4)(5) zweiter Deal und weitergereichte Texte', () => {
   });
 
   it('(4) offener Deal nur außerhalb der Sicht: Deal entsteht, Antwort ohne fremden Titel, Glocke an die Inhaber ohne Namen', async () => {
-    const r = await rufe('team/crm', 'POST', 'team', { aktion: 'deal-neu', gesellschaft: 'ug', kontaktIds: ['c-nur'], titel: 'TS Neuer Deal', schritt: { text: 'Termin', datum: '2026-12-10' } });
+    const r = await rufe('team/crm', 'POST', 'team', { aktion: 'deal-neu', gesellschaft: 'ug', kontaktIds: ['c-nur'], titel: 'TS Neuer Deal', schritt: { text: 'Termin', datum: inTagen(10) } });
     expect(r.status).toBe(200);
     expect(r.text).not.toContain(GEHEIM.dealKdv);
     expect(r.text).not.toMatch(/offener Deal/);
@@ -268,7 +271,7 @@ describe('(4)(5) zweiter Deal und weitergereichte Texte', () => {
   });
 
   it('(4) offener Deal IN der Sicht: 409 mit seinem Titel wie bisher (Gegenprobe)', async () => {
-    const r = await rufe('team/crm', 'POST', 'team', { aktion: 'deal-neu', gesellschaft: 'ug', kontaktIds: ['c-ug'], schritt: { text: 'Termin', datum: '2026-12-10' } });
+    const r = await rufe('team/crm', 'POST', 'team', { aktion: 'deal-neu', gesellschaft: 'ug', kontaktIds: ['c-ug'], schritt: { text: 'Termin', datum: inTagen(10) } });
     expect(r.status).toBe(409);
     expect(r.json().offen?.id).toBe('ch-ug');
     expect(r.text).not.toContain(GEHEIM.dealKdv);
