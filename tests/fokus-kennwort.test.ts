@@ -68,7 +68,15 @@ describe('makeinnovation.de (das Dach) mit Vorschau-Kennwort', () => {
     expect(ausliefern).toMatch(/root \* \/srv\/fokusinnovation\s+import fokus_koepfe/);
     for (const wege of block.match(/handle @(app|kontaktformular|bausteine) \{[\s\S]*?reverse_proxy/g) ?? []) expect(wege).toContain('X-Robots-Tag "noindex, nofollow"');
     const ordner = join(process.cwd(), 'fokusinnovation');
-    expect(readFileSync(join(ordner, 'robots.txt'), 'utf8')).toMatch(/^Disallow: \/\s*$/m);
+    const robots = readFileSync(join(ordner, 'robots.txt'), 'utf8');
+    // Alle Abrufer gesperrt; einzige Ausnahme Metas Abrufdienst, und auch der nur für Startseite, Impressum, Datenschutz.
+    const gruppen = robots.split(/\n\s*\n/).map(g => g.split('\n').filter(z => z && !z.startsWith('#')));
+    const alle = gruppen.find(g => g.includes('User-agent: *'));
+    expect(alle).toEqual(['User-agent: *', 'Disallow: /']);
+    for (const g of gruppen.filter(g => g !== alle)) {
+      expect(g[0], g.join(' | ')).toMatch(/^User-agent: (facebookexternalhit|meta-externalagent)$/);
+      expect(g.slice(1).sort()).toEqual(['Allow: /$', 'Allow: /datenschutz/', 'Allow: /impressum/', 'Disallow: /'].sort());
+    }
     for (const seite of ['index.html', 'impressum/index.html', 'datenschutz/index.html']) {
       expect(readFileSync(join(ordner, seite), 'utf8'), seite).toContain('<meta name="robots" content="noindex">');
     }
