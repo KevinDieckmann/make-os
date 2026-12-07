@@ -22,8 +22,8 @@ export const ANMERKUNG_MAX = 1000;
  * Katalog — sie zählen nicht in die Dimensionen.
  */
 export const OFFENE_ZUSATZFRAGEN: readonly FrageMitAbschnitt[] = [
-  { id: 'X1', text: 'Wo verlieren Sie am meisten Zeit?', typ: 'offen', punkte: false, abschnitt: 'X' },
-  { id: 'X2', text: 'Was müsste in 90 Tagen passiert sein, damit Sie sagen: Es hat sich gelohnt?', typ: 'offen', punkte: false, abschnitt: 'X' },
+  { id: 'X1', text: 'Wo verlierst du am meisten Zeit?', typ: 'offen', punkte: false, abschnitt: 'X' },
+  { id: 'X2', text: 'Was müsste in 90 Tagen passiert sein, damit du sagst: Es hat sich gelohnt?', typ: 'offen', punkte: false, abschnitt: 'X' },
 ];
 
 export type KontaktStand = 'offen' | 'erfasst' | 'uebersprungen';
@@ -169,7 +169,7 @@ export function antwortPruefen(f: FrageMitAbschnitt, e: Eingabe): Geprueft {
     return { ok: true, antwort: a };
   }
   const t = typeof e.freitext === 'string' ? e.freitext.trim() : '';
-  if (!t) return nein(f.pflicht ? 'Bitte ein paar Worte schreiben — ein Satz reicht.' : 'Bitte ein paar Worte schreiben — oder die Frage überspringen.');
+  if (!t) return nein(f.pflicht ? 'Bitte ein paar Worte schreiben. Ein Satz reicht.' : 'Bitte ein paar Worte schreiben oder die Frage überspringen.');
   if (t.length > FREITEXT_MAX) return nein(`Das ist zu lang — bitte höchstens ${FREITEXT_MAX} Zeichen.`, 413);
   return { ok: true, antwort: { freitext: t } };
 }

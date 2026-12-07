@@ -2,7 +2,7 @@
  "version": "1.1",
  "stand": "2026-10-30",
  "freigabe": "Inhaber, Prüfseite 24.10.2026; Säulen Sichtbarkeit und Vertrieb auf Wunsch des Inhabers 30.10.2026 (zur Abnahme)",
- "sprache": "de, Sie-Form",
+ "sprache": "de, Du-Form",
  "hinweis": "IDs sind stabil und werden in Datenbank, Scoring und Bericht verwendet. Texte dürfen nur nach Freigabe durch den Inhaber geändert werden. 30.10. abends: Sichtbarkeit und Vertrieb haben eigene Checks und stehen hier nicht mehr. Kurz = die 20 Fragen mit kurzcheck (rund 10 Minuten; seit 31.10. mit einer Pflichtfrage in eigenen Worten), ausführlich = alle Fragen dieser Vorlage in sechs Etappen plus Branchen-Modul (rund 25 Minuten).",
  "abschnitte": [
   {
@@ -14,7 +14,7 @@
    "fragen": [
     {
      "id": "A1",
-     "text": "In welcher Branche ist Ihr Unternehmen tätig?",
+     "text": "In welcher Branche ist dein Unternehmen tätig?",
      "kurzcheck": true,
      "feld": "branche",
      "typ": "einfach",
@@ -64,13 +64,13 @@
      ],
      "zusatz": {
       "feld": "startup",
-      "text": "Sind Sie ein Start-up?",
+      "text": "Bist du ein Start-up?",
       "typ": "ja_nein"
      }
     },
     {
      "id": "A2",
-     "text": "Wie viele Mitarbeitende haben Sie?",
+     "text": "Wie viele Mitarbeitende hast du?",
      "kurzcheck": true,
      "feld": "groesse",
      "typ": "einfach",
@@ -104,7 +104,7 @@
     },
     {
      "id": "A3",
-     "text": "Wie hoch ist Ihr Jahresumsatz ungefähr?",
+     "text": "Wie hoch ist dein Jahresumsatz ungefähr?",
      "kurzcheck": false,
      "feld": "umsatz",
      "typ": "einfach",
@@ -143,7 +143,7 @@
     },
     {
      "id": "A4",
-     "text": "Seit wann gibt es Ihr Unternehmen?",
+     "text": "Seit wann gibt es dein Unternehmen?",
      "kurzcheck": false,
      "feld": "alter",
      "typ": "einfach",
@@ -177,7 +177,7 @@
     },
     {
      "id": "A5",
-     "text": "Welche Rolle haben Sie?",
+     "text": "Welche Rolle hast du?",
      "kurzcheck": false,
      "feld": "rolle",
      "typ": "einfach",
@@ -216,7 +216,7 @@
     },
     {
      "id": "A6",
-     "text": "Was ist Ihr wichtigstes Ziel in den nächsten 12 Monaten?",
+     "text": "Was ist dein wichtigstes Ziel in den nächsten 12 Monaten?",
      "kurzcheck": true,
      "feld": "ziel",
      "typ": "einfach",
@@ -358,7 +358,7 @@
     },
     {
      "id": "B4",
-     "text": "Wie viele neue Produkte oder Leistungen haben Sie in den letzten 24 Monaten eingeführt?",
+     "text": "Wie viele neue Produkte oder Leistungen hast du in den letzten 24 Monaten eingeführt?",
      "kurzcheck": true,
      "typ": "einfach",
      "optionen": [
@@ -391,7 +391,7 @@
     },
     {
      "id": "B5",
-     "text": "Wie oft prüfen Sie neue Technologien für Ihr Geschäft?",
+     "text": "Wie oft prüfst du neue Technologien für dein Geschäft?",
      "kurzcheck": false,
      "typ": "einfach",
      "optionen": [
@@ -424,7 +424,7 @@
     },
     {
      "id": "B6",
-     "text": "Wie gut wissen Sie, was Ihre Wettbewerber mit KI machen?",
+     "text": "Wie gut weißt du, was deine Wettbewerber mit KI machen?",
      "kurzcheck": false,
      "typ": "einfach",
      "optionen": [
@@ -499,7 +499,7 @@
     },
     {
      "id": "C2",
-     "text": "Haben Sie Firmenlizenzen für KI-Tools?",
+     "text": "Hast du Firmenlizenzen für KI-Tools?",
      "kurzcheck": true,
      "typ": "einfach",
      "optionen": [
@@ -565,7 +565,7 @@
     },
     {
      "id": "C4",
-     "text": "Für welche Aufgaben setzen Sie KI ein?",
+     "text": "Für welche Aufgaben setzt du KI ein?",
      "kurzcheck": false,
      "typ": "mehrfach",
      "punkte_regel": {
@@ -619,7 +619,7 @@
     },
     {
      "id": "C5",
-     "text": "Beleg: Beschreiben Sie einen Ablauf, bei dem KI heute fest eingebaut ist.",
+     "text": "Beleg: Beschreibe einen Ablauf, bei dem KI heute fest eingebaut ist.",
      "kurzcheck": true,
      "typ": "beleg",
      "eingabe": [
@@ -657,7 +657,7 @@
     },
     {
      "id": "C6",
-     "text": "Messen Sie den Nutzen von KI, zum Beispiel in gesparten Stunden?",
+     "text": "Misst du den Nutzen von KI, zum Beispiel in gesparten Stunden?",
      "kurzcheck": false,
      "typ": "einfach",
      "optionen": [
@@ -690,7 +690,7 @@
     },
     {
      "id": "C7",
-     "text": "Nutzen Sie KI-Agenten, die Aufgaben selbst ausführen, nicht nur Chat?",
+     "text": "Nutzt du KI-Agenten, die Aufgaben selbst ausführen, nicht nur Chat?",
      "kurzcheck": false,
      "typ": "einfach",
      "optionen": [
@@ -723,7 +723,7 @@
     },
     {
      "id": "C8",
-     "text": "Ist KI Teil Ihres Produkts oder Ihrer Leistung für Kunden?",
+     "text": "Ist KI Teil deines Produkts oder deiner Leistung für Kunden?",
      "kurzcheck": false,
      "typ": "einfach",
      "optionen": [
@@ -897,7 +897,7 @@
     },
     {
      "id": "D5",
-     "text": "Nutzen Sie Tools, die Ihre Systeme automatisch verbinden (z. B. Make, Zapier, n8n)?",
+     "text": "Nutzt du Tools, die deine Systeme automatisch verbinden (z. B. Make, Zapier, n8n)?",
      "kurzcheck": false,
      "typ": "einfach",
      "optionen": [
@@ -930,7 +930,7 @@
     },
     {
      "id": "D6",
-     "text": "Beleg: Welcher Ablauf läuft heute komplett ohne Ihr Zutun?",
+     "text": "Beleg: Welcher Ablauf läuft heute komplett ohne dein Zutun?",
      "kurzcheck": false,
      "typ": "beleg",
      "eingabe": [
@@ -968,7 +968,7 @@
     },
     {
      "id": "D7",
-     "text": "Wie viele Stunden pro Woche verbringen Sie selbst mit Aufgaben, die eine Maschine erledigen könnte?",
+     "text": "Wie viele Stunden pro Woche verbringst du selbst mit Aufgaben, die eine Maschine erledigen könnte?",
      "kurzcheck": true,
      "typ": "einfach",
      "optionen": [
@@ -1001,7 +1001,7 @@
     },
     {
      "id": "D8",
-     "text": "Läuft Ihr Geschäft zwei Wochen ohne Sie weiter?",
+     "text": "Läuft dein Geschäft zwei Wochen ohne dich weiter?",
      "kurzcheck": false,
      "typ": "einfach",
      "optionen": [
@@ -1043,7 +1043,7 @@
    "fragen": [
     {
      "id": "E1",
-     "text": "Haben Sie ein CRM, und wird es wirklich gepflegt?",
+     "text": "Hast du ein CRM, und wird es wirklich gepflegt?",
      "kurzcheck": true,
      "typ": "einfach",
      "optionen": [
@@ -1109,7 +1109,7 @@
     },
     {
      "id": "E3",
-     "text": "Sind Ihre Systeme über Schnittstellen verbunden?",
+     "text": "Sind deine Systeme über Schnittstellen verbunden?",
      "kurzcheck": false,
      "typ": "einfach",
      "optionen": [
@@ -1142,7 +1142,7 @@
     },
     {
      "id": "E4",
-     "text": "Wie oft sehen Sie Ihre wichtigsten Kennzahlen?",
+     "text": "Wie oft siehst du deine wichtigsten Kennzahlen?",
      "kurzcheck": true,
      "typ": "einfach",
      "optionen": [
@@ -1175,7 +1175,7 @@
     },
     {
      "id": "E5",
-     "text": "Arbeiten Sie überwiegend in der Cloud?",
+     "text": "Arbeitest du überwiegend in der Cloud?",
      "kurzcheck": false,
      "typ": "einfach",
      "optionen": [
@@ -1208,7 +1208,7 @@
     },
     {
      "id": "E6",
-     "text": "Wie gut ist Ihr Wissen dokumentiert?",
+     "text": "Wie gut ist dein Wissen dokumentiert?",
      "kurzcheck": true,
      "typ": "einfach",
      "optionen": [
@@ -1250,7 +1250,7 @@
    "fragen": [
     {
      "id": "F1",
-     "text": "Setzen Sie Roboter oder Cobots ein?",
+     "text": "Setzt du Roboter oder Cobots ein?",
      "kurzcheck": false,
      "typ": "einfach",
      "optionen": [
@@ -1283,7 +1283,7 @@
     },
     {
      "id": "F2",
-     "text": "Nutzen Sie automatische Lager, Fahrzeuge oder Drohnen?",
+     "text": "Nutzt du automatische Lager, Fahrzeuge oder Drohnen?",
      "kurzcheck": false,
      "typ": "einfach",
      "optionen": [
@@ -1316,7 +1316,7 @@
     },
     {
      "id": "F3",
-     "text": "Haben Sie Sensoren oder vernetzte Maschinen, deren Daten Sie auswerten?",
+     "text": "Hast du Sensoren oder vernetzte Maschinen, deren Daten du auswertest?",
      "kurzcheck": false,
      "typ": "einfach",
      "optionen": [
@@ -1349,7 +1349,7 @@
     },
     {
      "id": "F4",
-     "text": "Planen Sie Investitionen in Robotik in den nächsten 24 Monaten?",
+     "text": "Planst du Investitionen in Robotik in den nächsten 24 Monaten?",
      "kurzcheck": false,
      "typ": "einfach",
      "optionen": [
@@ -1492,7 +1492,7 @@
     },
     {
      "id": "G4",
-     "text": "Wie reagiert Ihr Team auf neue Technik?",
+     "text": "Wie reagiert dein Team auf neue Technik?",
      "kurzcheck": false,
      "typ": "einfach",
      "optionen": [
@@ -1525,7 +1525,7 @@
     },
     {
      "id": "G5",
-     "text": "Holen Sie sich externe Unterstützung für Innovation?",
+     "text": "Holst du dir externe Unterstützung für Innovation?",
      "kurzcheck": false,
      "typ": "einfach",
      "optionen": [
@@ -1558,7 +1558,7 @@
     },
     {
      "id": "G6",
-     "text": "Wie schnell wird bei Ihnen eine gute Idee umgesetzt?",
+     "text": "Wie schnell wird bei dir eine gute Idee umgesetzt?",
      "kurzcheck": true,
      "typ": "einfach",
      "optionen": [
@@ -1600,7 +1600,7 @@
    "fragen": [
     {
      "id": "H1",
-     "text": "Wie erstellen Sie Angebote und Aufmaße?",
+     "text": "Wie erstellst du Angebote und Aufmaße?",
      "kurzcheck": false,
      "typ": "einfach",
      "optionen": [
@@ -1678,7 +1678,7 @@
     },
     {
      "id": "H3",
-     "text": "Wie dokumentieren Sie auf der Baustelle oder beim Kunden?",
+     "text": "Wie dokumentierst du auf der Baustelle oder beim Kunden?",
      "kurzcheck": false,
      "typ": "einfach",
      "optionen": [
@@ -1717,7 +1717,7 @@
     },
     {
      "id": "H4",
-     "text": "Wie viele Stunden pro Woche gehen bei Ihnen in Büroarbeit?",
+     "text": "Wie viele Stunden pro Woche gehen bei dir in Büroarbeit?",
      "kurzcheck": false,
      "typ": "einfach",
      "optionen": [
@@ -1756,7 +1756,7 @@
     },
     {
      "id": "H5",
-     "text": "Wie finden Sie neue Fachkräfte und Azubis?",
+     "text": "Wie findest du neue Fachkräfte und Azubis?",
      "kurzcheck": false,
      "typ": "einfach",
      "optionen": [
@@ -1795,7 +1795,7 @@
     },
     {
      "id": "H6",
-     "text": "Wie hoch ist Ihr Anteil an Anfragen, die nie zu einem Angebot werden, weil die Zeit fehlt?",
+     "text": "Wie hoch ist dein Anteil an Anfragen, die nie zu einem Angebot werden, weil die Zeit fehlt?",
      "kurzcheck": false,
      "typ": "einfach",
      "optionen": [
@@ -1834,7 +1834,7 @@
     },
     {
      "id": "H7",
-     "text": "Welche Aufgabe würden Sie sofort abgeben, wenn eine Maschine sie könnte?",
+     "text": "Welche Aufgabe würdest du sofort abgeben, wenn eine Maschine sie könnte?",
      "kurzcheck": false,
      "typ": "offen",
      "eingabe": [
@@ -1859,7 +1859,7 @@
    "fragen": [
     {
      "id": "I1",
-     "text": "Wie viel Ihrer Zeit geht in Akquise und Verwaltung statt in Kundenarbeit?",
+     "text": "Wie viel deiner Zeit geht in Akquise und Verwaltung statt in Kundenarbeit?",
      "kurzcheck": false,
      "typ": "einfach",
      "optionen": [
@@ -1937,7 +1937,7 @@
     },
     {
      "id": "I3",
-     "text": "Wie erstellen Sie Angebote und Konzepte?",
+     "text": "Wie erstellst du Angebote und Konzepte?",
      "kurzcheck": false,
      "typ": "einfach",
      "optionen": [
@@ -1976,7 +1976,7 @@
     },
     {
      "id": "I4",
-     "text": "Wo steckt Ihr Fachwissen?",
+     "text": "Wo steckt dein Fachwissen?",
      "kurzcheck": false,
      "typ": "einfach",
      "optionen": [
@@ -2015,7 +2015,7 @@
     },
     {
      "id": "I5",
-     "text": "Wie berichten Sie an Kunden?",
+     "text": "Wie berichtest du an Kunden?",
      "kurzcheck": false,
      "typ": "einfach",
      "optionen": [
@@ -2054,7 +2054,7 @@
     },
     {
      "id": "I6",
-     "text": "Wie rechnen Sie ab?",
+     "text": "Wie rechnest du ab?",
      "kurzcheck": false,
      "typ": "einfach",
      "optionen": [
@@ -2093,7 +2093,7 @@
     },
     {
      "id": "I7",
-     "text": "Welche Aufgabe würden Sie sofort abgeben, wenn eine Maschine sie könnte?",
+     "text": "Welche Aufgabe würdest du sofort abgeben, wenn eine Maschine sie könnte?",
      "kurzcheck": false,
      "typ": "offen",
      "eingabe": [
@@ -2118,7 +2118,7 @@
    "fragen": [
     {
      "id": "J1",
-     "text": "In welcher Phase ist Ihr Unternehmen?",
+     "text": "In welcher Phase ist dein Unternehmen?",
      "kurzcheck": false,
      "typ": "einfach",
      "optionen": [
@@ -2157,7 +2157,7 @@
     },
     {
      "id": "J2",
-     "text": "Wer macht bei Ihnen den Vertrieb?",
+     "text": "Wer macht bei dir den Vertrieb?",
      "kurzcheck": false,
      "typ": "einfach",
      "optionen": [
@@ -2196,7 +2196,7 @@
     },
     {
      "id": "J3",
-     "text": "Kennen Sie Ihre wichtigsten Vertriebszahlen (CAC, Abschlussquote, Zykluslänge)?",
+     "text": "Kennst du deine wichtigsten Vertriebszahlen (CAC, Abschlussquote, Zykluslänge)?",
      "kurzcheck": false,
      "typ": "einfach",
      "optionen": [
@@ -2235,7 +2235,7 @@
     },
     {
      "id": "J4",
-     "text": "Wie viel KI steckt in Ihren eigenen Abläufen, nicht nur im Produkt?",
+     "text": "Wie viel KI steckt in deinen eigenen Abläufen, nicht nur im Produkt?",
      "kurzcheck": false,
      "typ": "einfach",
      "optionen": [
@@ -2308,7 +2308,7 @@
     },
     {
      "id": "J6",
-     "text": "Wie schnell treffen Sie Entscheidungen auf Basis von Daten?",
+     "text": "Wie schnell triffst du Entscheidungen auf Basis von Daten?",
      "kurzcheck": false,
      "typ": "einfach",
      "optionen": [
@@ -2347,7 +2347,7 @@
     },
     {
      "id": "J7",
-     "text": "Was müsste in 90 Tagen passiert sein, damit Sie sagen: Es hat sich gelohnt?",
+     "text": "Was müsste in 90 Tagen passiert sein, damit du sagst: Es hat sich gelohnt?",
      "kurzcheck": false,
      "typ": "offen",
      "eingabe": [
@@ -2366,14 +2366,14 @@
   {
    "id": "W",
    "key": "eigene_worte",
-   "name": "In Ihren Worten",
+   "name": "In deinen Worten",
    "dimension": null,
-   "satz": "Eine Frage in Ihren eigenen Worten.",
+   "satz": "Eine Frage in deinen eigenen Worten.",
    "intro": "Eigene Worte, ohne Punkte. 1 Pflichtfrage am Ende des Kurzchecks (31.10.: Auswahl geben, aber zwischendrin auch selbst schreiben).",
    "fragen": [
     {
      "id": "W1",
-     "text": "Was bremst Sie gerade am meisten, wenn es um KI und neue Werkzeuge geht?",
+     "text": "Was bremst dich gerade am meisten, wenn es um KI und neue Werkzeuge geht?",
      "kurzcheck": true,
      "typ": "offen",
      "pflicht": true,

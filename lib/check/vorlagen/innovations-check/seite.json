@@ -1,6 +1,6 @@
 {
- "titel": "Wie innovativ ist Ihr Unternehmen?",
- "text": "Strategie, KI im Alltag, Abläufe, Daten und Team: Der Check zeigt Ihnen, wo Ihr Unternehmen bei Innovation und KI steht, im Vergleich mit Ihrer Branche, und welcher Schritt jetzt am meisten bringt.",
+ "titel": "Wie innovativ ist dein Unternehmen?",
+ "text": "Strategie, KI im Alltag, Abläufe, Daten und Team: Der Check zeigt dir, wo dein Unternehmen bei Innovation und KI steht, im Vergleich mit deiner Branche, und welcher Schritt jetzt am meisten bringt.",
  "bereiche": [
   {
    "name": "Strategie und Führung",
@@ -8,7 +8,7 @@
   },
   {
    "name": "KI im Alltag",
-   "text": "Nutzt Ihr Team KI wirklich?"
+   "text": "Nutzt dein Team KI wirklich?"
   },
   {
    "name": "Abläufe und Automatisierung",
@@ -16,25 +16,25 @@
   },
   {
    "name": "Daten und Systeme",
-   "text": "Sind Ihre Daten sauber und verbunden?"
+   "text": "Sind deine Daten sauber und verbunden?"
   },
   {
    "name": "Team und Kompetenz",
-   "text": "Treibt Ihr Team Neues voran?"
+   "text": "Treibt dein Team Neues voran?"
   }
  ],
  "minuten": 10,
  "minuten_lang": 25,
  "umfang": {
-  "frage": "Wie ausführlich möchten Sie es?",
+  "frage": "Wie ausführlich möchtest du es?",
   "kurz": {
    "name": "Kurz",
    "text": "19 Fragen, Ergebnis sofort mit Stufe, Vergleich und nächsten Schritten."
   },
   "lang": {
    "name": "Ausführlich",
-   "text": "Rund 50 Fragen in Etappen, dazu Fragen zu Ihrer Branche. Ihre Stufe sehen Sie sofort, den vollständigen Bericht mit Werten je Bereich, Branchenvergleich und nächsten Schritten schicken wir Ihnen per E-Mail."
+   "text": "Rund 50 Fragen in Etappen, dazu Fragen zu deiner Branche. Deine Stufe siehst du sofort, den vollständigen Bericht mit Werten je Bereich, Branchenvergleich und nächsten Schritten schicken wir dir per E-Mail."
   }
  },
- "einleitung": "Ich führe Sie durch den Innovations-Check: Strategie, KI im Alltag, Abläufe, Daten und Team. Sie wählen gleich: kurz mit Ergebnis sofort oder ausführlich mit vollständigem Bericht per E-Mail."
+ "einleitung": "Ich führe dich durch den Innovations-Check: Strategie, KI im Alltag, Abläufe, Daten und Team. Du wählst gleich: kurz mit Ergebnis sofort oder ausführlich mit vollständigem Bericht per E-Mail."
 }

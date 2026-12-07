@@ -2,7 +2,7 @@
  "version": "1.0",
  "stand": "2026-11-13",
  "freigabe": "Zur Abnahme durch den Inhaber (13.11.2026)",
- "sprache": "de, Sie-Form",
+ "sprache": "de, Du-Form",
  "hinweis": "Sichtbarkeit und Vertrieb in einem Check (13.11.2026). Die Fragen stammen wörtlich aus dem Vertriebs-Check und dem Sichtbarkeits-Check vom 30.10., je Bereich zwei. IDs sind stabil und werden in Datenbank, Scoring und Bericht verwendet. Texte dürfen nur nach Freigabe durch den Inhaber geändert werden.",
  "anzahl_fragen": 18,
  "anzahl_kurzcheck": 17,
@@ -16,7 +16,7 @@
    "fragen": [
     {
      "id": "A1",
-     "text": "In welcher Branche ist Ihr Unternehmen tätig?",
+     "text": "In welcher Branche ist dein Unternehmen tätig?",
      "kurzcheck": true,
      "feld": "branche",
      "typ": "einfach",
@@ -66,13 +66,13 @@
      ],
      "zusatz": {
       "feld": "startup",
-      "text": "Sind Sie ein Start-up?",
+      "text": "Bist du ein Start-up?",
       "typ": "ja_nein"
      }
     },
     {
      "id": "A2",
-     "text": "Wie viele Mitarbeitende haben Sie?",
+     "text": "Wie viele Mitarbeitende hast du?",
      "kurzcheck": true,
      "feld": "groesse",
      "typ": "einfach",
@@ -106,7 +106,7 @@
     },
     {
      "id": "A5",
-     "text": "Welche Rolle haben Sie?",
+     "text": "Welche Rolle hast du?",
      "kurzcheck": false,
      "feld": "rolle",
      "typ": "einfach",
@@ -145,7 +145,7 @@
     },
     {
      "id": "A6",
-     "text": "Was ist Ihr wichtigstes Ziel in den nächsten 12 Monaten?",
+     "text": "Was ist dein wichtigstes Ziel in den nächsten 12 Monaten?",
      "kurzcheck": true,
      "feld": "ziel",
      "typ": "einfach",
@@ -185,12 +185,12 @@
    "name": "Botschaft",
    "dimension": null,
    "saeule": "botschaft",
-   "satz": "Zuerst zu Ihrer Sichtbarkeit: Versteht man, was Sie anbieten?",
+   "satz": "Zuerst zu deiner Sichtbarkeit: Versteht man, was du anbietest?",
    "intro": "Bereich Botschaft. 2 Fragen.",
    "fragen": [
     {
      "id": "S1",
-     "text": "Können Sie in einem Satz sagen, für wen Sie welches Problem lösen?",
+     "text": "Kannst du in einem Satz sagen, für wen du welches Problem löst?",
      "kurzcheck": true,
      "typ": "einfach",
      "optionen": [
@@ -223,7 +223,7 @@
     },
     {
      "id": "S6",
-     "text": "Erkennen neue Besucher auf Ihrer Website in fünf Sekunden, was Sie anbieten und für wen?",
+     "text": "Erkennen neue Besucher auf deiner Website in fünf Sekunden, was du anbietest und für wen?",
      "kurzcheck": true,
      "typ": "einfach",
      "optionen": [
@@ -267,7 +267,7 @@
    "fragen": [
     {
      "id": "S2",
-     "text": "Was bringt Ihnen Ihre Website heute?",
+     "text": "Was bringt dir deine Website heute?",
      "kurzcheck": true,
      "typ": "einfach",
      "optionen": [
@@ -300,7 +300,7 @@
     },
     {
      "id": "S4",
-     "text": "Gibt es ein Video, das in unter zwei Minuten erklärt, was Sie anbieten?",
+     "text": "Gibt es ein Video, das in unter zwei Minuten erklärt, was du anbietest?",
      "kurzcheck": true,
      "typ": "einfach",
      "optionen": [
@@ -339,12 +339,12 @@
    "name": "Reichweite",
    "dimension": null,
    "saeule": "reichweite",
-   "satz": "Und wie weit reicht Ihre Sichtbarkeit?",
+   "satz": "Und wie weit reicht deine Sichtbarkeit?",
    "intro": "Bereich Reichweite. 2 Fragen.",
    "fragen": [
     {
      "id": "S3",
-     "text": "Wie oft zeigen Sie sich mit eigenen Inhalten, etwa Beiträgen, Videos oder Vorträgen?",
+     "text": "Wie oft zeigst du dich mit eigenen Inhalten, etwa Beiträgen, Videos oder Vorträgen?",
      "kurzcheck": true,
      "typ": "einfach",
      "optionen": [
@@ -377,7 +377,7 @@
     },
     {
      "id": "S8",
-     "text": "Was sagen Kunden öffentlich über Sie, etwa in Bewertungen, Empfehlungen oder Referenzen?",
+     "text": "Was sagen Kunden öffentlich über dich, etwa in Bewertungen, Empfehlungen oder Referenzen?",
      "kurzcheck": true,
      "typ": "einfach",
      "optionen": [
@@ -416,12 +416,12 @@
    "name": "Organisation",
    "dimension": null,
    "saeule": "organisation",
-   "satz": "Jetzt zum Vertrieb: Wie ist er bei Ihnen organisiert?",
+   "satz": "Jetzt zum Vertrieb: Wie ist er bei dir organisiert?",
    "intro": "Bereich Organisation. 2 Fragen.",
    "fragen": [
     {
      "id": "V1",
-     "text": "Wer kümmert sich bei Ihnen um den Vertrieb?",
+     "text": "Wer kümmert sich bei dir um den Vertrieb?",
      "kurzcheck": true,
      "typ": "einfach",
      "optionen": [
@@ -493,12 +493,12 @@
    "name": "Zahlen",
    "dimension": null,
    "saeule": "zahlen",
-   "satz": "Weiter mit Ihren Zahlen.",
+   "satz": "Weiter mit deinen Zahlen.",
    "intro": "Bereich Zahlen. 2 Fragen.",
    "fragen": [
     {
      "id": "V2",
-     "text": "Wissen Sie, wie viele Angebote Sie im Monat schreiben und wie viele davon Sie gewinnen?",
+     "text": "Weißt du, wie viele Angebote du im Monat schreibst und wie viele davon du gewinnst?",
      "kurzcheck": true,
      "typ": "einfach",
      "optionen": [
@@ -531,7 +531,7 @@
     },
     {
      "id": "V7",
-     "text": "Wo stehen Ihre offenen Chancen und Angebote?",
+     "text": "Wo stehen deine offenen Chancen und Angebote?",
      "kurzcheck": true,
      "typ": "einfach",
      "optionen": [
@@ -570,12 +570,12 @@
    "name": "Neukunden",
    "dimension": null,
    "saeule": "neukunden",
-   "satz": "Und wie kommen neue Kunden zu Ihnen?",
+   "satz": "Und wie kommen neue Kunden zu dir?",
    "intro": "Bereich Neukunden. 2 Fragen.",
    "fragen": [
     {
      "id": "V5",
-     "text": "Woher kommen Ihre neuen Kunden?",
+     "text": "Woher kommen deine neuen Kunden?",
      "kurzcheck": true,
      "typ": "einfach",
      "optionen": [
@@ -608,7 +608,7 @@
     },
     {
      "id": "V9",
-     "text": "Wie oft sprechen Sie neue Kontakte selbst an, etwa per Anruf, Mail, Netzwerk oder auf Veranstaltungen?",
+     "text": "Wie oft sprichst du neue Kontakte selbst an, etwa per Anruf, Mail, Netzwerk oder auf Veranstaltungen?",
      "kurzcheck": true,
      "typ": "einfach",
      "optionen": [
@@ -644,9 +644,9 @@
   {
    "id": "W",
    "key": "eigene_worte",
-   "name": "In Ihren Worten",
+   "name": "In deinen Worten",
    "dimension": null,
-   "satz": "Zum Schluss zwei Fragen in Ihren eigenen Worten.",
+   "satz": "Zum Schluss zwei Fragen in deinen eigenen Worten.",
    "intro": "Eigene Worte, ohne Punkte. 2 Pflichtfragen (31.10.: Auswahl geben, aber zwischendrin auch selbst schreiben).",
    "fragen": [
     {
@@ -662,7 +662,7 @@
     },
     {
      "id": "W2",
-     "text": "Woran würden Sie in 90 Tagen merken, dass es besser geworden ist?",
+     "text": "Woran würdest du in 90 Tagen merken, dass es besser geworden ist?",
      "kurzcheck": true,
      "typ": "offen",
      "pflicht": true,

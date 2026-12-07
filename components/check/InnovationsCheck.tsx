@@ -79,7 +79,7 @@ async function rufe(body: Record<string, unknown>): Promise<{ status: number; d:
   try {
     const r = await fetch('/api/check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store' });
     return { status: r.status, d: await r.json().catch(() => ({})) };
-  } catch { return { status: 0, d: { fehler: 'Keine Verbindung — bitte gleich noch einmal.' } }; }
+  } catch { return { status: 0, d: { fehler: 'Keine Verbindung. Bitte gleich noch einmal.' } }; }
 }
 const bewegungAus = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -179,7 +179,7 @@ export function InnovationsCheck({ marke, claim, seite, katalog, zoe, hinweis, n
     }
     const r = await rufe({ ...body, sitzung: x.id, token: x.token });
     setLaedt(false);
-    if (r.status === 404) { sitzungMerken(katalog.vorlage, null); setSitzung(null); setStrom(null); setFehler(String(r.d.fehler ?? 'Die Sitzung ist abgelaufen — bitte neu starten.')); return false; }
+    if (r.status === 404) { sitzungMerken(katalog.vorlage, null); setSitzung(null); setStrom(null); setFehler(String(r.d.fehler ?? 'Die Sitzung ist abgelaufen. Bitte neu starten.')); return false; }
     if (!r.d.ok) { setFehler(String(r.d.fehler ?? 'Das hat nicht geklappt.')); return false; }
     setStrom(r.d as unknown as Strom);
     return true;
@@ -210,7 +210,7 @@ export function InnovationsCheck({ marke, claim, seite, katalog, zoe, hinweis, n
   };
 
   // Stand im Kopf in zwei Teilen (dieselben Angaben wie bisher): wo bin ich · wie lange noch.
-  const [standWo, standRest]: [string, string?] = ansicht ? ['Ihr Ergebnis'] : kurzGeschafft ? ['Fragen geschafft'] : mitWahl && !umfang ? ['Kurz oder ausführlich: Sie wählen']
+  const [standWo, standRest]: [string, string?] = ansicht ? ['Dein Ergebnis'] : kurzGeschafft ? ['Fragen geschafft'] : mitWahl && !umfang ? ['Kurz oder ausführlich: Du wählst']
     : langFrage ? [`${katalog.abschnittName[fragen.get(langFrage.frageId)?.abschnitt ?? ''] ?? ''} · Frage ${langFrage.nummer} von ${langFrage.von}`, `noch etwa ${Math.max(1, Math.round(((langFrage.von - langFrage.nummer + 1) / Math.max(1, langFrage.von)) * (seite.minuten_lang ?? seite.minuten)))} Min.`]
     : umfang === 'lang' && !strom ? [`${katalog.abschnittName.A ?? ''} · Frage 1`, `noch etwa ${seite.minuten_lang ?? seite.minuten} Min.`]
     : imKurz ? [`Frage ${Math.min(fort.kurz + 1, fort.kurzVon)} von ${fort.kurzVon}`, `noch etwa ${Math.max(1, Math.round(((fort.kurzVon - fort.kurz) / Math.max(1, fort.kurzVon)) * seite.minuten))} Min.`]
@@ -343,13 +343,13 @@ export function InnovationsCheck({ marke, claim, seite, katalog, zoe, hinweis, n
         )}
         {ansicht && kontaktFuerTermin && strom?.kontakt !== 'erfasst' && (
           <div ref={terminRef} className={s.jetzt} style={{ marginTop: 12 }}>
-            <Zoe zeilen={['Damit Sie den Termin buchen können und Ihren Bericht bekommen, brauche ich noch kurz Ihre Angaben.']} />
+            <Zoe zeilen={['Damit du den Termin buchen kannst und deinen Bericht bekommst, brauche ich noch kurz deine Angaben.']} />
             <KontaktKarte rollen={fragen.get('A5')?.optionen ?? []} laedt={laedt} newsletter={newsletter} ohneText="Doch nicht" fokus
               senden={async k => { const ok = await sende({ aktion: 'kontakt', ...k }); if (ok) { setKontaktFuerTermin(false); setAnsicht(null); } return ok; }} ohne={() => setKontaktFuerTermin(false)} />
           </div>
         )}
 
-        {laedt && aktuell.art === 'ergebnis' && !ansicht && <Zoe zeilen={['Ich rechne Ihr Ergebnis aus …']} />}
+        {laedt && aktuell.art === 'ergebnis' && !ansicht && <Zoe zeilen={['Ich rechne dein Ergebnis aus …']} />}
         {ansicht && fehlerZeile}
 
         {!!weitere?.length && (
@@ -468,7 +468,7 @@ function FrageKarte({ f, satz, a, laedt, fokus, ueberspringbar, zurueck, abbrech
         {auswahl && anmerkungOffen && (
           <div className={s.anmerkung}>
             <textarea className={`${s.textfeld} ${s.textfeldKlein}`} value={anmerkung} onChange={e => setAnmerkung(e.target.value)} maxLength={ANMERKUNG_MAX}
-              aria-label="Eigene Antwort, freiwillig" placeholder="Was Sie dazu sagen möchten, in Ihren Worten (freiwillig)." autoFocus={!a?.anmerkung} />
+              aria-label="Eigene Antwort, freiwillig" placeholder="Was du dazu sagen möchtest, in deinen Worten (freiwillig)." autoFocus={!a?.anmerkung} />
             {anmerkung.length > ANMERKUNG_MAX * 0.8 && <div className={s.zaehler}>{anmerkung.length} / {ANMERKUNG_MAX}</div>}
           </div>
         )}
@@ -518,7 +518,7 @@ function KontaktKarte({ rollen, laedt, fokus, senden, ohne, ohneText, knopfText,
   const [emailVerlassen, setEmailVerlassen] = useState(false);
   const emailFalsch = emailVerlassen && !!email.trim() && !emailOk;
   const angefangen = !!(vorname.trim() || email.trim() || firma.trim() || rolle);
-  const offen = [!vorname.trim() && 'Vorname', !emailOk && 'E-Mail', !firma.trim() && 'Firma', !rolle && 'Ihre Rolle'].filter((x): x is string => !!x);
+  const offen = [!vorname.trim() && 'Vorname', !emailOk && 'E-Mail', !firma.trim() && 'Firma', !rolle && 'Deine Rolle'].filter((x): x is string => !!x);
   const karte = useFokus<HTMLFormElement>(fokus);
   return (
     <form ref={karte} tabIndex={-1} className={`${s.karte} ${s.neu2}`} aria-busy={laedt || undefined} onSubmit={async e => {
@@ -534,16 +534,16 @@ function KontaktKarte({ rollen, laedt, fokus, senden, ohne, ohneText, knopfText,
           {emailFalsch && <span id="check-email-hinweis" className={s.feldHinweis}>Bitte eine gültige E-Mail-Adresse angeben.</span>}</label>
         <label><span className={s.feldName}>Firma</span><input className={s.eingabe} value={firma} onChange={e => setFirma(e.target.value)} maxLength={120} autoComplete="organization" required /></label>
         <div>
-          <span className={s.feldName}>Ihre Rolle</span>
-          <div className={s.chips} role="radiogroup" aria-label="Ihre Rolle">
+          <span className={s.feldName}>Deine Rolle</span>
+          <div className={s.chips} role="radiogroup" aria-label="Deine Rolle">
             {rollen.map(o => <button key={o.id} type="button" className={`${s.chip} ${rolle === o.id ? s.optionGewaehlt : ''}`} aria-pressed={rolle === o.id} onClick={() => setRolle(o.id)}>{o.text}</button>)}
           </div>
         </div>
         <label><span className={s.feldName}>Telefon (freiwillig)</span><input className={s.eingabe} type="tel" value={telefon} onChange={e => setTelefon(e.target.value)} maxLength={40} autoComplete="tel" /></label>
       </div>
       <div className={s.falle} aria-hidden><label>Webseite<input tabIndex={-1} autoComplete="off" value={falle} onChange={e => setFalle(e.target.value)} name="webseite" /></label></div>
-      {nl && <label className={s.haken}><input type="checkbox" checked={newsletter} onChange={e => setNewsletter(e.target.checked)} /><span>{nl.wortlaut} Der Newsletter kommt erst, wenn Sie die Anmeldung über den Link in unserer E-Mail bestätigen.</span></label>}
-      <p className={s.hilfe} style={{ marginTop: 10 }}>Ihre Angaben nutzen wir für Ihren Bericht und Ihr Gespräch. Mehr im Datenschutzhinweis unten.</p>
+      {nl && <label className={s.haken}><input type="checkbox" checked={newsletter} onChange={e => setNewsletter(e.target.checked)} /><span>{nl.wortlaut} Der Newsletter kommt erst, wenn du die Anmeldung über den Link in unserer E-Mail bestätigst.</span></label>}
+      <p className={s.hilfe} style={{ marginTop: 10 }}>Deine Angaben nutzen wir für deinen Bericht und dein Gespräch. Mehr im Datenschutzhinweis unten.</p>
       {angefangen && offen.length > 0 && <p className={s.offen} role="status">Noch offen: {offen.join(', ')}</p>}
       <div className={s.zeile}>
         <button type="submit" className={s.knopf} disabled={laedt || !fertig}>{knopfText ?? 'Bericht anfordern'}</button>
@@ -602,7 +602,7 @@ function ErgebnisKarte({ ansicht, gespraech, bericht, kontaktDa, laedt, bezug, f
   const platzMerken = (p: { start: string; ende: string }) => { try { sessionStorage.setItem('make-check-platz', JSON.stringify(p)); } catch { /* ohne Speicher: die Seite zeigt alle Termine */ } };
   return (
     <section ref={bezug} className={`${s.ergebnis} ${s.neu}`} aria-labelledby="ergebnis-titel">
-      <p className={s.ergebnisEtikett}>Ihr Ergebnis</p>
+      <p className={s.ergebnisEtikett}>Dein Ergebnis</p>
       <div className={s.zahlZeile}>
         <span className={s.grosseZahl} aria-hidden>{zahl}</span><span className={s.vonHundert}>von 100</span>
       </div>
@@ -610,7 +610,7 @@ function ErgebnisKarte({ ansicht, gespraech, bericht, kontaktDa, laedt, bezug, f
       <p className={s.stufeKurz}>{ansicht.stufeKurz}</p>
       <Skala stufen={ansicht.stufen} stufe={ansicht.stufe} />
       {/* Nur, wenn wirklich verschickt werden kann (Website-Absender eingerichtet) — sonst verspricht die Seite keine Mail. */}
-      {kontaktDa && bericht?.perMail && <p className={s.berichtUnterwegs} role="status">Ihr Bericht ist unterwegs an {bericht.an}.</p>}
+      {kontaktDa && bericht?.perMail && <p className={s.berichtUnterwegs} role="status">Dein Bericht ist unterwegs an {bericht.an}.</p>}
 
       {/* Zwei Überschriften über den Bereichen (13.11., Sichtbarkeits- und Vertriebs-Check): je Gruppe ihr Wert, darunter ihre Bereiche.
           Gespeicherte Ansichten von vor dem 13.11. haben das Feld nicht — dann die Bereiche wie bisher. */}
@@ -623,7 +623,7 @@ function ErgebnisKarte({ ansicht, gespraech, bericht, kontaktDa, laedt, bezug, f
                 <span className={s.gruppeWert}>{g.wert ?? '—'}<span className={s.gruppeVon}> von 100</span></span>
               </div>
               <div className={s.saeuleBalken} aria-hidden><div className={s.saeuleFuell} style={{ width: `${g.wert ?? 0}%` }} /></div>
-              <div className={s.gruppeBereiche} role="list" aria-label={`${g.name}: Ihre Bereiche`}>
+              <div className={s.gruppeBereiche} role="list" aria-label={`${g.name}: Deine Bereiche`}>
                 {ansicht.saeulen.filter(x => g.saeulen.includes(x.key)).map(x => (
                   <div key={x.key} className={s.gruppeBereich} role="listitem"><span>{x.name}</span><span className={s.gruppeBereichWert}>{x.wert ?? '—'}</span></div>
                 ))}
@@ -634,7 +634,7 @@ function ErgebnisKarte({ ansicht, gespraech, bericht, kontaktDa, laedt, bezug, f
       )}
 
       {!ansicht.gruppen?.length && ansicht.saeulen.length > 1 && (
-        <div className={s.saeulen} role="list" aria-label="Ihre Bereiche">
+        <div className={s.saeulen} role="list" aria-label="Deine Bereiche">
           {ansicht.saeulen.map((x, i) => (
             <div key={x.key} className={s.saeule} role="listitem">
               <div className={s.saeuleKopf}><span className={s.saeuleName}>{x.name}</span><span className={s.saeuleWert}>{x.wert === null ? '—' : <Zaehlt wert={x.wert} spaeter={400 + i * 120} />}</span></div>
@@ -648,7 +648,7 @@ function ErgebnisKarte({ ansicht, gespraech, bericht, kontaktDa, laedt, bezug, f
       {nurInnovation && iv && (
         <>
           <div className={s.profil}>
-          <div className={s.saeulen} role="list" aria-label="Ihre Bereiche">
+          <div className={s.saeulen} role="list" aria-label="Deine Bereiche">
             {iv.achsen.map((x, i) => (
               <div key={x.key} className={s.saeule} role="listitem">
                 <div className={s.saeuleKopf}><span className={s.saeuleName}>{x.name}</span><span className={s.saeuleWert}><Zaehlt wert={x.wert} spaeter={400 + i * 120} /></span></div>
@@ -667,7 +667,7 @@ function ErgebnisKarte({ ansicht, gespraech, bericht, kontaktDa, laedt, bezug, f
 
       {ansicht.schritte.length > 0 && (
         <div className={s.schritte}>
-          <h3 className={s.abschnittTitel}>Ihre nächsten Schritte</h3>
+          <h3 className={s.abschnittTitel}>Deine nächsten Schritte</h3>
           {ansicht.schritte.map((x, i) => (
             <article key={`${x.saeule}-${x.name}`} className={s.schritt}>
               <p className={s.schrittKopf}><span className={s.schrittNr}>{i + 1}</span>{x.name}<span className={s.schrittWert}>{x.wert} von 100</span></p>
@@ -701,7 +701,7 @@ function ErgebnisKarte({ ansicht, gespraech, bericht, kontaktDa, laedt, bezug, f
                 )}
                 <Link className={`${s.knopf} ${s.knopfLink}`} href={gespraech.pfad}>{termine?.length ? 'Alle freien Termine' : 'Termin wählen'}</Link>
               </>
-            ) : <p className={s.hilfe}>Wir melden uns bei Ihnen für einen Termin.</p>
+            ) : <p className={s.hilfe}>Wir melden uns bei dir für einen Termin.</p>
           ) : (
             <button type="button" className={s.knopf} onClick={termin}>Erstgespräch buchen</button>
           )}
@@ -710,7 +710,7 @@ function ErgebnisKarte({ ansicht, gespraech, bericht, kontaktDa, laedt, bezug, f
 
       {ansicht.genauigkeit === 'vorlaeufig' && (
         <div className={s.vorlaeufig}>
-          Mit den Fragen der ausführlichen Fassung wird Ihr Ergebnis genauer, dazu kommen Fragen zu Ihrer Branche. Ihre bisherigen Antworten bleiben gespeichert.
+          Mit den Fragen der ausführlichen Fassung wird dein Ergebnis genauer, dazu kommen Fragen zu deiner Branche. Deine bisherigen Antworten bleiben gespeichert.
           <div className={s.zeile}><button type="button" className={s.zweit} disabled={laedt} onClick={mehr}>Ausführlich weitermachen</button></div>
         </div>
       )}
@@ -738,7 +738,7 @@ function VorschauKarte({ vorschau, bezug, fokus, children }: { vorschau: Ergebni
   const titel = useFokus<HTMLHeadingElement>(fokus);
   return (
     <section ref={bezug} className={`${s.ergebnis} ${s.neu}`} aria-labelledby="ergebnis-titel">
-      <p className={s.ergebnisEtikett}>Ihr Ergebnis</p>
+      <p className={s.ergebnisEtikett}>Dein Ergebnis</p>
       <div className={s.zahlZeile}><span className={s.grosseZahl} aria-hidden>{zahl}</span><span className={s.vonHundert}>von 100</span></div>
       <h2 id="ergebnis-titel" ref={titel} tabIndex={-1} className={s.stufeName}>Stufe {vorschau.stufe}: {vorschau.stufeName}</h2>
       <p className={s.stufeKurz}>{vorschau.stufeKurz}</p>
@@ -746,11 +746,11 @@ function VorschauKarte({ vorschau, bezug, fokus, children }: { vorschau: Ergebni
       <div style={{ marginTop: 18 }}><Zoe zeilen={vorschau.zoe} /></div>
 
       <div className={s.berichtBlock}>
-        <h3 className={s.abschnittTitel}>Ihr vollständiger Bericht</h3>
+        <h3 className={s.abschnittTitel}>Dein vollständiger Bericht</h3>
         <ul className={s.berichtListe}>
-          <li>Je Bereich Ihr Wert und der Vergleich mit Ihrer Branche</li>
-          <li>Ihr Profil als Netzdiagramm</li>
-          <li>Ihre nächsten Schritte mit passenden Angeboten</li>
+          <li>Je Bereich dein Wert und der Vergleich mit deiner Branche</li>
+          <li>Dein Profil als Netzdiagramm</li>
+          <li>Deine nächsten Schritte mit passenden Angeboten</li>
         </ul>
         {vorschau.bereiche.length > 0 && (
           <div className={s.saeulen} aria-label="Bereiche im Bericht">

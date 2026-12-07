@@ -163,25 +163,25 @@
    "name": "Vorreiter",
    "von": 81,
    "bis": 100,
-   "kurz": "Ihr Vertrieb läuft planbar, gemessen und nicht mehr nur über Sie."
+   "kurz": "Dein Vertrieb läuft planbar, gemessen und nicht mehr nur über dich."
   }
  ],
  "naechste_schritte": {
   "regel": "Die zwei schwächsten Bereiche (bei Gleichstand in der Reihenfolge der Bereiche). Band: niedrig bis 40, mittel bis 70, hoch darüber.",
   "organisation": {
-   "niedrig": "Legen Sie zwei feste Vertriebszeiten pro Woche in Ihren Kalender und schreiben Sie auf, was zwischen Anfrage und Angebot passiert, auch wenn es nur fünf Schritte sind.",
-   "mittel": "Machen Sie aus Ihrem Ablauf eine Regel für alle: Wer meldet sich bis wann, wann wird nachgefasst, wer entscheidet. Prüfen Sie ihn einmal im Monat.",
-   "hoch": "Übergeben Sie Teile des Vertriebs: Mit einem aufgeschriebenen Ablauf kann eine weitere Person genauso gut verkaufen wie Sie."
+   "niedrig": "Leg zwei feste Vertriebszeiten pro Woche in deinen Kalender und schreib auf, was zwischen Anfrage und Angebot passiert, auch wenn es nur fünf Schritte sind.",
+   "mittel": "Mach aus deinem Ablauf eine Regel für alle: Wer meldet sich bis wann, wann wird nachgefasst, wer entscheidet. Prüfe ihn einmal im Monat.",
+   "hoch": "Übergib Teile des Vertriebs: Mit einem aufgeschriebenen Ablauf kann eine weitere Person genauso gut verkaufen wie du."
   },
   "zahlen": {
-   "niedrig": "Führen Sie ab heute eine einfache Liste aller offenen Angebote mit Wert und Datum zum Nachfassen. Nach vier Wochen kennen Sie Ihre erste Abschlussquote.",
-   "mittel": "Sehen Sie einmal im Monat drei Zahlen an: Angebote, Abschlussquote und offene Chancen mit Wert. So sehen Sie früh, ob das Quartal reicht.",
-   "hoch": "Rechnen Sie rückwärts: Wie viele Gespräche und Angebote brauchen Sie für Ihr Jahresziel? Steuern Sie die Woche danach."
+   "niedrig": "Führe ab heute eine einfache Liste aller offenen Angebote mit Wert und Datum zum Nachfassen. Nach vier Wochen kennst du deine erste Abschlussquote.",
+   "mittel": "Sieh dir einmal im Monat drei Zahlen an: Angebote, Abschlussquote und offene Chancen mit Wert. So siehst du früh, ob das Quartal reicht.",
+   "hoch": "Rechne rückwärts: Wie viele Gespräche und Angebote brauchst du für dein Jahresziel? Steuere die Woche danach."
   },
   "neukunden": {
-   "niedrig": "Schreiben Sie auf, wer Ihr idealer Kunde ist, und stellen Sie eine Liste mit 20 Wunschkunden zusammen. Sprechen Sie jede Woche fünf davon an.",
-   "mittel": "Bauen Sie neben Empfehlungen einen zweiten festen Weg zu neuen Kunden auf, zum Beispiel Netzwerk-Abende oder gezielte Ansprache, und messen Sie ihn.",
-   "hoch": "Messen Sie, welcher Weg die besten Kunden bringt, und verstärken Sie genau diesen. Lassen Sie Wege fallen, die wenig bringen."
+   "niedrig": "Schreib auf, wer dein idealer Kunde ist, und stell eine Liste mit 20 Wunschkunden zusammen. Sprich jede Woche fünf davon an.",
+   "mittel": "Bau neben Empfehlungen einen zweiten festen Weg zu neuen Kunden auf, zum Beispiel Netzwerk-Abende oder gezielte Ansprache, und miss ihn.",
+   "hoch": "Miss, welcher Weg die besten Kunden bringt, und verstärke genau diesen. Lass Wege fallen, die wenig bringen."
   }
  }
 }

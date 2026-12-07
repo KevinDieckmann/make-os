@@ -10,7 +10,7 @@
  ],
  "begruessung": {
   "name": "Begrüßung",
-  "text": "Schön, dass du hier bist. Bereit, mit Agenten sichtbarer zu werden und planbarer zu verkaufen? Komm, ich zeig dir, wie wir dir helfen können.",
+  "text": "Schön, dass du hier bist. Komm, ich zeig dir, wie deine Akquise läuft, ohne dass alles an dir hängt.",
   "ja": "Zeig es mir",
   "spaeter": "Später",
   "wieder": "Da bist du wieder.",
@@ -320,6 +320,36 @@
     {
      "selektor": "#arbeiten",
      "satz": "Drei Regeln, die du prüfen kannst: Festpreis vorab, im Erstgespräch kein Verkaufsgespräch und ein fester Ansprechpartner."
+    }
+   ],
+   "/ai-akquise/": [
+    {
+     "selektor": "#problem",
+     "satz": "Kennst du das? Akquise läuft nebenbei, und vieles bleibt liegen."
+    },
+    {
+     "selektor": "#fahrt",
+     "satz": "Komm mit auf die Fahrt: sechs Stationen vom ersten Sehen bis zum Auftrag."
+    },
+    {
+     "selektor": "#teile",
+     "satz": "Das hast du davon: mehr Sichtbarkeit, planbarer Verkauf, mehr Zeit."
+    },
+    {
+     "selektor": "#system",
+     "satz": "Kontakte, Nachrichten und Zahlen liegen an einem Ort."
+    },
+    {
+     "selektor": "#kontrolle",
+     "satz": "Ein Mensch gibt frei, bevor etwas rausgeht. Das bleibt so."
+    },
+    {
+     "selektor": "#erfahrung",
+     "satz": "Dahinter stehen zehn Jahre Vertrieb und Marketing."
+    },
+    {
+     "selektor": "#einstieg",
+     "satz": "Der Einstieg ist ein Gespräch von 30 Minuten."
     }
    ]
   }

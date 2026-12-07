@@ -98,7 +98,7 @@
  "genauigkeit": {
   "vorlaeufig": "nur Kurzcheck (17 Fragen) beantwortet",
   "genau": "mindestens 80 % der Fragen aus B bis E und G beantwortet",
-  "anzeige": "Bei 'vorläufig' steht im Ergebnis: 'Vorläufige Stufe. Mit den weiteren Fragen wird Ihr Bericht genauer.'"
+  "anzeige": "Bei 'vorläufig' steht im Ergebnis: 'Vorläufige Stufe. Mit den weiteren Fragen wird dein Bericht genauer.'"
  },
  "siegel": {
   "ab_stufe": 4,
@@ -121,34 +121,34 @@
  "dimension_schritte_regel": "Nächste Schritte im Innovations-Check (30.10. abends): die zwei größten Lücken zum Branchenwert (luecken), je Band niedrig bis 40, mittel bis 70, hoch darüber. Ein Schritt, den man diese Woche beginnen kann.",
  "dimension_schritte": {
   "strategie": {
-   "niedrig": "Legen Sie ein messbares Ziel für KI und Innovation fest, etwa zehn Stunden Handarbeit weniger pro Woche bis zum Quartalsende, und benennen Sie eine Person, die dafür verantwortlich ist.",
-   "mittel": "Machen Sie aus Einzelideen einen Plan: drei Vorhaben für die nächsten 90 Tage, je mit Budget, Verantwortung und einer Zahl, an der Sie den Erfolg messen.",
-   "hoch": "Prüfen Sie Ihre Vorhaben jedes Quartal gegen die Zahlen und streichen Sie, was nicht wirkt. So bleibt Raum für das Nächste."
+   "niedrig": "Lege ein messbares Ziel für KI und Innovation fest, etwa zehn Stunden Handarbeit weniger pro Woche bis zum Quartalsende, und benenne eine Person, die dafür verantwortlich ist.",
+   "mittel": "Mach aus Einzelideen einen Plan: drei Vorhaben für die nächsten 90 Tage, je mit Budget, Verantwortung und einer Zahl, an der du den Erfolg misst.",
+   "hoch": "Prüfe deine Vorhaben jedes Quartal gegen die Zahlen und streiche, was nicht wirkt. So bleibt Raum für das Nächste."
   },
   "ki": {
-   "niedrig": "Starten Sie mit einem Anwendungsfall, der jede Woche Zeit kostet, etwa Angebote oder Protokolle. Eine Firmenlizenz und klare Regeln sind der erste Schritt.",
-   "mittel": "Bauen Sie KI fest in zwei Abläufe ein, statt sie jedem selbst zu überlassen, und messen Sie die gesparten Stunden.",
-   "hoch": "Gehen Sie den nächsten Schritt: KI, die Aufgaben selbst erledigt, mit Ihren Daten und klaren Freigaben."
+   "niedrig": "Starte mit einem Anwendungsfall, der jede Woche Zeit kostet, etwa Angebote oder Protokolle. Eine Firmenlizenz und klare Regeln sind der erste Schritt.",
+   "mittel": "Bau KI fest in zwei Abläufe ein, statt sie jedem selbst zu überlassen, und miss die gesparten Stunden.",
+   "hoch": "Geh den nächsten Schritt: KI, die Aufgaben selbst erledigt, mit deinen Daten und klaren Freigaben."
   },
   "automatisierung": {
-   "niedrig": "Schreiben Sie auf, welche Aufgaben jede Woche gleich ablaufen, und automatisieren Sie die erste, etwa Rechnungen oder Terminabsprachen.",
-   "mittel": "Verbinden Sie Ihre Systeme, damit niemand Daten von Hand überträgt. Beginnen Sie bei Anfrage, Angebot und Rechnung.",
-   "hoch": "Prüfen Sie, welche Abläufe ohne Sie laufen könnten, und übergeben Sie sie mit klaren Regeln an Automatisierung und Team."
+   "niedrig": "Schreib auf, welche Aufgaben jede Woche gleich ablaufen, und automatisiere die erste, etwa Rechnungen oder Terminabsprachen.",
+   "mittel": "Verbinde deine Systeme, damit niemand Daten von Hand überträgt. Beginne bei Anfrage, Angebot und Rechnung.",
+   "hoch": "Prüfe, welche Abläufe ohne dich laufen könnten, und übergib sie mit klaren Regeln an Automatisierung und Team."
   },
   "daten": {
-   "niedrig": "Bringen Sie Kunden- und Vertriebsdaten an einen Ort, in ein gepflegtes CRM. Ohne saubere Daten bringt KI wenig.",
-   "mittel": "Verbinden Sie Ihre wichtigsten Systeme und legen Sie fünf Kennzahlen fest, die Sie jede Woche sehen.",
-   "hoch": "Machen Sie Ihr Wissen für KI nutzbar: Abläufe, Vorlagen und Antworten dokumentiert und an einem Ort."
+   "niedrig": "Bring Kunden- und Vertriebsdaten an einen Ort, in ein gepflegtes CRM. Ohne saubere Daten bringt KI wenig.",
+   "mittel": "Verbinde deine wichtigsten Systeme und lege fünf Kennzahlen fest, die du jede Woche siehst.",
+   "hoch": "Mach dein Wissen für KI nutzbar: Abläufe, Vorlagen und Antworten dokumentiert und an einem Ort."
   },
   "robotik": {
-   "niedrig": "Prüfen Sie, wo körperliche Routine anfällt, etwa im Lager oder in der Fertigung, und holen Sie ein Angebot für einen ersten Pilot ein.",
-   "mittel": "Werten Sie die Daten Ihrer vernetzten Maschinen aus, bevor Sie in weitere Robotik investieren.",
-   "hoch": "Verbinden Sie Robotik und Software, damit Maschinen, Lager und Planung dieselben Daten nutzen."
+   "niedrig": "Prüfe, wo körperliche Routine anfällt, etwa im Lager oder in der Fertigung, und hol ein Angebot für einen ersten Pilot ein.",
+   "mittel": "Werte die Daten deiner vernetzten Maschinen aus, bevor du in weitere Robotik investierst.",
+   "hoch": "Verbinde Robotik und Software, damit Maschinen, Lager und Planung dieselben Daten nutzen."
   },
   "team": {
-   "niedrig": "Schulen Sie Ihr Team in zwei Stunden auf die Grundlagen von KI und geben Sie jede Woche feste Zeit zum Ausprobieren.",
-   "mittel": "Benennen Sie in jedem Bereich eine Person, die Neues vorantreibt, und teilen Sie Erfolge im ganzen Team.",
-   "hoch": "Halten Sie das Tempo: gute Ideen innerhalb von zwei Wochen testen, Ergebnisse teilen, das Beste übernehmen."
+   "niedrig": "Schule dein Team in zwei Stunden auf die Grundlagen von KI und gib jede Woche feste Zeit zum Ausprobieren.",
+   "mittel": "Benenne in jedem Bereich eine Person, die Neues vorantreibt, und teile Erfolge im ganzen Team.",
+   "hoch": "Halte das Tempo: gute Ideen innerhalb von zwei Wochen testen, Ergebnisse teilen, das Beste übernehmen."
   }
  }
 }

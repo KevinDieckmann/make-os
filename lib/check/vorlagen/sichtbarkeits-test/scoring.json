@@ -135,7 +135,7 @@
    "name": "Am Start",
    "von": 0,
    "bis": 20,
-   "kurz": "Kaum jemand weiß, was Sie anbieten. Der größte Hebel ist ein klarer Satz, den man sofort versteht."
+   "kurz": "Kaum jemand weiß, was du anbietest. Der größte Hebel ist ein klarer Satz, den man sofort versteht."
   },
   {
    "stufe": 2,
@@ -149,39 +149,39 @@
    "name": "Auf Kurs",
    "von": 41,
    "bis": 60,
-   "kurz": "Ihre Botschaft steht. Jetzt geht es darum, dass Website und Inhalte Anfragen bringen."
+   "kurz": "Deine Botschaft steht. Jetzt geht es darum, dass Website und Inhalte Anfragen bringen."
   },
   {
    "stufe": 4,
    "name": "Stark aufgestellt",
    "von": 61,
    "bis": 80,
-   "kurz": "Man versteht Sie und findet Sie. Messen und Belege bringen den nächsten Schritt."
+   "kurz": "Man versteht dich und findet dich. Messen und Belege bringen den nächsten Schritt."
   },
   {
    "stufe": 5,
    "name": "Vorreiter",
    "von": 81,
    "bis": 100,
-   "kurz": "Sie sind sichtbar, verstanden und empfohlen. Jetzt zählt, das zu halten."
+   "kurz": "Du bist sichtbar, verstanden und empfohlen. Jetzt zählt, das zu halten."
   }
  ],
  "naechste_schritte": {
   "regel": "Die zwei schwächsten Bereiche (bei Gleichstand in der Reihenfolge der Bereiche). Band: niedrig bis 40, mittel bis 70, hoch darüber.",
   "botschaft": {
-   "niedrig": "Schreiben Sie einen Satz: für wen Sie welches Problem lösen und was dabei anders ist. Testen Sie ihn an drei Menschen, die Sie nicht kennen.",
-   "mittel": "Stellen Sie Ihren Kernsatz ganz oben auf die Website, in Ihre Profile und in jedes Angebot. Überall derselbe Satz.",
-   "hoch": "Sammeln Sie, wie Kunden Sie beschreiben, und übernehmen Sie deren Worte in Ihre Botschaft."
+   "niedrig": "Schreib einen Satz: für wen du welches Problem löst und was dabei anders ist. Teste ihn an drei Menschen, die du nicht kennst.",
+   "mittel": "Stell deinen Kernsatz ganz oben auf die Website, in deine Profile und in jedes Angebot. Überall derselbe Satz.",
+   "hoch": "Sammle, wie Kunden dich beschreiben, und übernimm deren Worte in deine Botschaft."
   },
   "website": {
-   "niedrig": "Bauen Sie die Startseite um: oben Ihr Kernsatz, darunter drei Angebote und ein einziger klarer nächster Schritt, etwa ein Gespräch.",
-   "mittel": "Geben Sie jedem Angebot eine eigene Seite mit Ablauf, Beleg und nächstem Schritt. Ein kurzes Video erklärt mehr als lange Texte.",
-   "hoch": "Messen Sie, welche Seite Anfragen bringt, und bauen Sie die schwachen Seiten nach dem Muster der starken um."
+   "niedrig": "Bau die Startseite um: oben dein Kernsatz, darunter drei Angebote und ein einziger klarer nächster Schritt, etwa ein Gespräch.",
+   "mittel": "Gib jedem Angebot eine eigene Seite mit Ablauf, Beleg und nächstem Schritt. Ein kurzes Video erklärt mehr als lange Texte.",
+   "hoch": "Miss, welche Seite Anfragen bringt, und bau die schwachen Seiten nach dem Muster der starken um."
   },
   "reichweite": {
-   "niedrig": "Zeigen Sie sich jede Woche einmal mit einem Beitrag aus Ihrer Arbeit. Bitten Sie drei zufriedene Kunden um eine Bewertung.",
-   "mittel": "Machen Sie aus Einzelbeiträgen einen Plan: feste Themen, fester Tag, und Referenzen sichtbar auf der Website.",
-   "hoch": "Bauen Sie aus, was wirkt: Vorträge, Partner und Empfehlungen gezielt pflegen und die Wirkung messen."
+   "niedrig": "Zeig dich jede Woche einmal mit einem Beitrag aus deiner Arbeit. Bitte drei zufriedene Kunden um eine Bewertung.",
+   "mittel": "Mach aus Einzelbeiträgen einen Plan: feste Themen, fester Tag, und Referenzen sichtbar auf der Website.",
+   "hoch": "Bau aus, was wirkt: Vorträge, Partner und Empfehlungen gezielt pflegen und die Wirkung messen."
   }
  }
 }

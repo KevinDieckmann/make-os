@@ -158,14 +158,14 @@ describe('ausführlich: ohne E-Mail nur die Vorschau (serverseitig)', () => {
     const mails = an(`lang.probe@${D}`);
     expect(mails).toHaveLength(1);
     const m = mails[0];
-    expect(m.betreff).toBe('Ihr Bericht: Innovations-Check — Probe Marke');
-    expect(m.text).toMatch(/^Guten Tag Testa,/);
+    expect(m.betreff).toBe('Dein Bericht: Innovations-Check | Probe Marke');
+    expect(m.text).toMatch(/^Hallo Testa,/);
     expect(m.text).toContain(`Stufe ${r.d.ansicht.stufe}:`);
     expect(m.text).toContain(`${r.d.ansicht.gesamt} von 100 Punkten`);
-    for (const x of r.d.ansicht.innovation.achsen) expect(m.text).toContain(`· ${x.name}: ${x.wert} von 100 (Ihre Branche: ${x.branche})`);
+    for (const x of r.d.ansicht.innovation.achsen) expect(m.text).toContain(`· ${x.name}: ${x.wert} von 100 (Deine Branche: ${x.branche})`);
     expect(m.text).toContain(r.d.ansicht.innovation.branchenSatz);
-    expect(m.text).toContain('IHRE NÄCHSTEN SCHRITTE');
-    expect(m.text).toContain('Passendes Angebot: KI im Alltag — Ein Satz zum Angebot.');
+    expect(m.text).toContain('DEINE NÄCHSTEN SCHRITTE');
+    expect(m.text).toContain('Passendes Angebot: KI im Alltag: Ein Satz zum Angebot.');
     expect(m.text).toContain(`https://www.${D}/innovation/`);
     expect(m.text).toContain(`Termin wählen: https://www.${D}/buchen/${SLUG}`);
     expect(m.text).toContain('Verantwortlich: Probe GmbH, datenschutz@example.invalid');
@@ -220,7 +220,7 @@ describe('Bericht per Mail für alle Checks', () => {
     await check({ aktion: 'ergebnis', sitzung: S, token: T });
     await W._nachlauf();
     const m = an(`link@${D}`)[0];
-    expect(m.text).toMatch(/^Guten Tag,/);
+    expect(m.text).toMatch(/^Hallo,/);
     expect(m.text).not.toContain('fremd');
     expect(m.name).toBeUndefined();
   });
@@ -249,7 +249,7 @@ describe('Bericht per Mail für alle Checks', () => {
       const v = await check({ aktion: 'ergebnis', sitzung: l.S, token: l.T });
       expect(v.d.ansicht.gesperrt).toBe(true);
       expect(v.d.ansicht.zoe.join(' ')).not.toContain('E-Mail');
-      expect((await check({ aktion: 'stand', sitzung: l.S, token: l.T })).d.zoe.kontaktLang.join(' ')).not.toMatch(/schicke ich Ihnen per E-Mail/);
+      expect((await check({ aktion: 'stand', sitzung: l.S, token: l.T })).d.zoe.kontaktLang.join(' ')).not.toMatch(/schicke ich dir per E-Mail/);
     } finally {
       await db.saveJson('newsletter-einstellungen', { aktiv: false, fassung: 1, absender: { person: 'kevin', postfach: 'pf-probe', gesetztAm: T0.toISOString() } });
     }

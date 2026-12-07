@@ -33,6 +33,22 @@ export const NEU_ART_NAME: Record<NeuArt, string> = { neu: 'Neu', besser: 'Besse
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
   {
+    id: 'u-2026-12-07-3',
+    datum: '2026-12-07',
+    titel: 'Website: neue Startseite, Check mit Du',
+    kurz: 'Die Startseite der Website stellt jetzt Akquise-Systeme mit KI nach vorn und zeigt das Haus als Film. Der Innovations-Check spricht Besucher mit Du an, wie die Website.',
+    abschnitte: [
+      { art: 'neu', punkte: [
+        { text: 'Die Startseite stellt jetzt Akquise-Systeme mit KI nach vorn: Akquise, die nicht mehr an einer Person hängt. Die Fahrt durchs Haus bleibt.', bereich: 'business' },
+        { text: 'Die Fahrt durchs Haus läuft durch fünf Räume im neuen Bildstil. Jeder Raum ist ein kurzer, stummer Film, und die Figur führt mit einem Satz je Raum hindurch.', bereich: 'business' },
+      ] },
+      { art: 'besser', punkte: [
+        { text: 'Die öffentlichen Checks sprechen Besucher jetzt mit Du an, in den Fragen, im Ergebnis und im Bericht per E-Mail. Der Datenschutzhinweis bleibt im Wortlaut.', bereich: 'business' },
+        { text: 'Die Bilder der Räume sind deutlich schärfer, auch auf großen Bildschirmen. Zwischen Bild und Film gibt es keinen sichtbaren Sprung mehr.', bereich: 'business' },
+      ] },
+    ],
+  },
+  {
     id: 'u-2026-12-07-2',
     datum: '2026-12-07',
     titel: 'Schlankere Updates',

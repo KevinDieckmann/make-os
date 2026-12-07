@@ -8,6 +8,8 @@ if (STILL) root.classList.add('still-s');
 const WENIGER = matchMedia('(prefers-reduced-motion: reduce)').matches;
 if (WENIGER && !STILL) root.classList.add('statisch');
 const STATISCH = root.classList.contains('statisch');
+const KULISSE = !STILL && !STATISCH && QUERY.get('stil') !== 'zeichnung';
+if (KULISSE) root.classList.add('mit-kulisse');
 let FEHLER = 0;
 function fehler(m) { FEHLER++; root.dataset.fehler = String(FEHLER); if (!STILL) return; let b = document.querySelector('.fail'); if (!b) { b = document.createElement('div'); b.className = 'fail'; document.body.append(b); } b.textContent = `${FEHLER} Fehler · ${m}`; }
 addEventListener('error', (e) => fehler(e.message || 'Fehler'));
@@ -3989,7 +3991,7 @@ readers.push((now) => {
     else if (o.lage !== sS.v) sS.set(o.lage, { immediate: true });
   }
   const c = o.kreis;
-  star.style.visibility = c > 0 ? 'visible' : 'hidden'; star.style.opacity = c > 0 ? 1 : 0;
+  star.style.visibility = c > 0 ? 'visible' : 'hidden'; star.style.opacity = c > 0 ? Math.min(1, c / 0.06).toFixed(2) : 0;
   star.style.transform = `scale(${0.012 + Math.pow(c, 4) * 3.2})`; starTint.setAttribute('opacity', easeInOutSine(span(c, [0.2, 1])));
   canvasAn = c < 0.98 && bb.bottom > 0 && bb.top < h;
   kopfSetzen(bb.bottom <= (kopf ? kopf.offsetHeight : 0) * 0.6 || c > 0.97 ? 'hell' : o.lage < 0.5 ? 'szene' : 'glas');
@@ -4070,6 +4072,7 @@ function herunterschalten(grund) {
   sizeScene(); buildTextures();
 }
 painters.push((now) => {
+  if (KULISSE) return;
   if (STATISCH || !canvasAn || document.hidden || !sky) { rafAlt = 0; warVoll = false; return; }
   if (STILL) { if (sceneDirty) { drawScene(ansicht(0), 0); sceneDirty = false; snap(cv); place(); } return; }
   const abstand = rafAlt ? now - rafAlt : 0; rafAlt = now;
@@ -4404,6 +4407,224 @@ addEventListener('resize', () => {
     else if (rzAnteil != null && !cssAn) { const y = Math.round(spurTop() + rzAnteil * U); if (Math.abs(scrollY - y) >= 1) setze(y); }
   });
 });
+const KUL = KULISSE ? (() => {
+  const QUELLE = '/assets/kulisse/', BREITEN = [960, 1456, 1920, 2560, 3840], FORMAT = 16 / 9, RAND = 1.05, FUSS = 130;
+  const WARM = '255,186,120', ORANGE = '255,150,70', BLAU = '120,175,255', VIOLETT = '176,132,255', WEISS = '255,246,232';
+  const D = [
+    { id: 'hochhaus', film: 1, deko: [[0.2, 0.61, '255,128,56'], [0.8, 0.445, '110,170,255'], [0.2, 0.28, '176,132,255']], c: [0.5, 0.5], pan: [0.42, 0.58], ziel: [0.5, 0.66], hoch: 0.6, beg: { x: 0.615, y: 0.83, gr: 0.12, schau: [-0.6, 0.2], wink: true },
+      lichter: [[0.5, 0.655, 0.34, ORANGE, 9, 0], [0.5, 0.49, 0.34, BLAU, 9, 3], [0.5, 0.325, 0.34, VIOLETT, 9, 6], [0.5, 0.86, 0.07, WARM, 5, 1], [0.5, 0.115, 0.3, WARM, 7, 2]] },
+    { id: 'studios', raum: 'studios', film: 2, stock: 0.655, farbe: '255,128,56', wege: [[0.3, 0.27], [0.62, 0.34], [0.47, 0.5], [0.7, 0.62]], web: [[76.7, 33.7, 85.8, 41.1], [85.6, 33.3, 93.9, 37.3], [85.5, 37.4, 93.8, 41.5], [76.6, 41.4, 81.9, 46.6], [81.6, 41.6, 87.4, 47.2], [87.3, 41.7, 93.7, 47.6]],
+      buch: [
+        { ort: 'social-video', fig: [0.268, 0.3], sagt: 'Hier wird gedreht. Aus jedem Dreh wird Inhalt, der zeigt, was du kannst.', s: 9 },
+        { ort: [0.47, 0.6], fig: [0.455, 0.4], sagt: 'Am Schnittplatz wird aus dem Dreh ein fertiges Video.', s: 9 },
+        { ort: 'website', fig: [0.7, 0.37], sagt: 'Und hier entsteht deine Website, Abschnitt für Abschnitt.', s: 11, wirk: 'web' },
+        { ort: 'pr-auftritte', fig: [0.655, 0.47], sagt: 'Dazu kommen PR und Auftritte, damit die Richtigen von dir hören.', s: 9 },
+      ],
+      c: [0.5, 0.5], pan: [0.24, 0.78], beg: { x: 0.6, y: 0.41, gr: 0.12, schau: [-0.7, 0.3] },
+      orte: { 'social-video': [0.2, 0.37, 0.17, 0.44], website: [0.855, 0.26, 0.115, 0.3], 'pr-auftritte': [0.775, 0.5, 0.15, 0.34] },
+      lichter: [[0.365, 0.33, 0.13, WEISS, 6, 0], [0.108, 0.47, 0.06, WEISS, 4, 1], [0.47, 0.63, 0.13, VIOLETT, 5, 2], [0.855, 0.42, 0.2, WEISS, 8, 3], [0.15, 0.42, 0.22, ORANGE, 10, 4]] },
+    { id: 'revenue', raum: 'revenue', film: 2, stock: 0.49, farbe: '110,170,255', wege: [[0.3, 0.22], [0.5, 0.26], [0.62, 0.44], [0.8, 0.28]], webFarbe: '44 50 72',
+      web: [[22.2, 44.0, 25.9, 47.5], [26.4, 44.0, 30.2, 47.5], [30.75, 40.3, 34.5, 44.0], [26.4, 47.6, 30.2, 51.2], [35.05, 44.0, 38.8, 47.5]],
+      buch: [
+        { ort: 'vertriebssystem', fig: [0.43, 0.3], sagt: 'Hier siehst du jeden Kontakt und jeden nächsten Schritt auf einen Blick.', s: 11, wirk: 'web' },
+        { ort: [0.5, 0.52], fig: [0.6, 0.36], sagt: 'Niemand bleibt liegen. Der blaue Kollege erinnert, wenn eine Antwort fehlt.', s: 9 },
+        { ort: 'tagesworkshop', fig: [0.735, 0.3], sagt: 'Im Tagesworkshop bauen wir deinen Ablauf vom ersten Kontakt bis zum Abschluss.', s: 9 },
+        { ort: 'vertriebsleitung', fig: [0.6, 0.46], sagt: 'Und am Tisch wird aus Interesse ein Kunde.', s: 9 },
+      ],
+      c: [0.5, 0.5], pan: [0.22, 0.8], beg: { x: 0.615, y: 0.4, gr: 0.12, schau: [0.7, 0.5] },
+      orte: { vertriebssystem: [0.21, 0.31, 0.19, 0.6], vertriebsleitung: [0.74, 0.5, 0.15, 0.45], tagesworkshop: [0.875, 0.36, 0.11, 0.26] },
+      lichter: [[0.105, 0.45, 0.14, BLAU, 6, 0], [0.305, 0.45, 0.16, BLAU, 7, 2], [0.52, 0.37, 0.14, BLAU, 9, 4], [0.875, 0.5, 0.14, WEISS, 8, 1], [0.87, 0.17, 0.2, WEISS, 5, 3]] },
+    { id: 'innovation', raum: 'innovation', film: 1, stock: 0.325, farbe: '176,132,255', wege: [[0.44, 0.64], [0.58, 0.3], [0.7, 0.55], [0.3, 0.22]], webFarbe: '60 51 66',
+      web: [[46.1, 41.9, 48.3, 43.6], [48.2, 40.8, 51.0, 44.6], [51.1, 41.9, 53.3, 43.6], [53.2, 40.8, 56.0, 44.6], [48.3, 46.7, 51.05, 50.4], [48.3, 52.1, 51.05, 56.0]],
+      buch: [
+        { ort: 'crm', fig: [0.345, 0.5], sagt: 'Das ist dein Second Brain. Hier liegt das Wissen deiner Firma an einem Ort.', s: 9 },
+        { ort: 'ki-agenten', fig: [0.6, 0.35], sagt: 'Am Board planen wir, welche Arbeit ein Agent übernimmt.', s: 11, wirk: 'web' },
+        { ort: [0.72, 0.46], fig: [0.665, 0.3], sagt: 'Die Agenten holen sich, was sie brauchen, und erledigen die Aufgabe.', s: 9 },
+        { ort: 'projekt', fig: [0.645, 0.72], sagt: 'Du schaust drauf und gibst frei.', s: 9 },
+      ],
+      c: [0.5, 0.5], pan: [0.2, 0.8], beg: { x: 0.645, y: 0.72, gr: 0.17, schau: [0.9, -0.2] },
+      orte: { crm: [0.2, 0.33, 0.19, 0.55], 'ki-agenten': [0.495, 0.36, 0.11, 0.38], projekt: [0.82, 0.46, 0.17, 0.45] },
+      lichter: [[0.16, 0.42, 0.34, VIOLETT, 7, 0], [0.18, 0.345, 0.07, WEISS, 3.5, 1], [0.495, 0.5, 0.13, VIOLETT, 6, 2], [0.365, 0.29, 0.05, VIOLETT, 3, 0], [0.72, 0.41, 0.05, VIOLETT, 3.4, 1], [0.812, 0.405, 0.05, VIOLETT, 2.8, 2], [0.625, 0.515, 0.05, VIOLETT, 3.2, 0.5], [0.83, 0.57, 0.16, VIOLETT, 8, 3]] },
+    { id: 'dach', raum: 'dach', film: 1, stock: 0.13, farbe: '200,176,255', wege: [[0.4, 0.34], [0.55, 0.3], [0.8, 0.36], [0.28, 0.4]],
+      buch: [
+        { ort: 'abend', fig: [0.235, 0.3], sagt: 'Beim Fokus Abend triffst du Gründer und Entscheider. Ohne Verkaufsvortrag.', s: 9 },
+        { ort: 'abendpartner', fig: [0.555, 0.2], sagt: 'Hier lernst du Leute kennen, die denselben Weg gehen.', s: 9 },
+      ],
+      c: [0.5, 0.5], pan: [0.2, 0.8], beg: { x: 0.6, y: 0.3, gr: 0.12, schau: [0.8, 0.3] },
+      orte: { abend: [0.125, 0.3, 0.12, 0.5], abendpartner: [0.66, 0.38, 0.13, 0.5] },
+      lichter: [[0.3, 0.19, 0.36, WARM, 6, 0], [0.7, 0.13, 0.3, WARM, 7, 2], [0.9, 0.5, 0.12, WARM, 5, 1], [0.13, 0.62, 0.16, WARM, 8, 3], [0.62, 0.4, 0.3, WARM, 11, 4]] },
+  ];
+  D.forEach((d, j) => { if (!SZ[j]) return; if (d.beg) SZ[j].beg = d.beg; if (d.buch) d.buch.unshift({ ort: null, sagt: SZ[j].sagt || '', s: 6.5 }); });
+  const ebene = document.createElement('div'); ebene.className = 'kulisse'; ebene.setAttribute('aria-hidden', 'true');
+  const B = D.map((d) => {
+    const el = document.createElement('div'); el.className = `kul-b kul-${d.id}`;
+    const img = document.createElement('img'); img.className = 'kul-i'; img.alt = ''; img.decoding = 'async'; img.draggable = false; el.append(img);
+    for (const [u, v, r, farbe, dauer, start] of d.lichter) {
+      const l = document.createElement('i'); l.className = 'kul-l';
+      l.style.left = `${u * 100}%`; l.style.top = `${v * 100}%`; l.style.width = `${r * 100}%`;
+      l.style.background = `radial-gradient(closest-side, rgba(${farbe},.5), rgba(${farbe},.16) 55%, transparent)`;
+      l.style.animationDuration = `${dauer}s`; l.style.animationDelay = `${-start}s`; el.append(l);
+    }
+    const spot = document.createElement('i'); spot.className = 'kul-spot'; el.append(spot);
+    let web = null;
+    if (d.web) {
+      web = document.createElement('i'); web.className = 'kul-web'; if (d.webFarbe) web.style.setProperty('--pf', d.webFarbe);
+      for (const [l, o, r, u, pf] of d.web) { const t = document.createElement('i'); t.className = 'kul-web-t'; t.style.left = `${l}%`; t.style.top = `${o}%`; t.style.width = `${r - l}%`; t.style.height = `${u - o}%`; if (pf) t.style.setProperty('--pf', pf); web.append(t); }
+      el.append(web);
+    }
+    const agenten = [];
+    for (const [u, v, fa] of d.deko || []) { const a = document.createElement('i'); a.className = 'kul-agent fest da leer'; a.style.setProperty('--f', fa); a.style.left = `${u * 100}%`; a.style.top = `${v * 100}%`; a.style.animationDelay = `${-u * 7}s`; el.append(a); }
+    if (d.id === 'hochhaus') { const lift = document.createElement('i'); lift.className = 'kul-lift'; el.append(lift); }
+    const ring = document.createElement('i'); ring.className = 'kul-ring'; el.append(ring);
+    if (d.buch) for (let k = 0; k < 2; k++) {
+      const a = document.createElement('i'); a.className = 'kul-agent leer'; a.style.setProperty('--f', d.farbe); a.append(document.createElement('b')); el.append(a);
+      const p = d.wege[k]; agenten.push({ el: a, u: p[0], v: p[1], von: p, nach: p, t0: -1e9, dauer: 1, ph: k * 2.1, traegt: false, liefert: false, tr: '' });
+    }
+    ebene.append(el);
+    return { d, el, img, spot, web, ring, webN: -1, agenten, schritt: -1, zeit: 0, wortNr: 0, runde: 0, sagt0: '', kam: null, begDyn: { x: 0.5, y: 0.5, gr: 0.11, schau: [0, 0] }, geladen: false, da: false, tr: '', op: '', dw: 0, dh: 0, aH: 0, x: 0, y: 0, s: 1, spotL: null, v: null, vOp: '' };
+  });
+  const schirm = document.createElement('i'); schirm.className = 'kul-schirm'; ebene.append(schirm);
+  const fuss = document.createElement('i'); fuss.className = 'kul-fuss'; ebene.append(fuss);
+  const wort = document.createElement('p'); wort.className = 'kul-wort'; ebene.append(wort);
+  let wortBis = 0, wortAn = false, wortY = '';
+  stageEl.insertBefore(ebene, stageEl.firstChild);
+  const laden = (b) => { if (b.geladen) return; b.geladen = true; b.img.srcset = BREITEN.map((w) => `${QUELLE}${b.d.id}-${w}.webp ${w}w`).join(', '); b.img.src = `${QUELLE}${b.d.id}-${BREITEN[BREITEN.length - 1]}.webp`; };
+  laden(B[0]);
+  let W = 0, H = 0, eng = false, gemessen = false;
+  function messen() {
+    const r = stageEl.getBoundingClientRect(); if (!r.width || !r.height) return; W = r.width; H = r.height; eng = schmal.matches; gemessen = true; ebene.classList.toggle('eng', eng);
+    for (const b of B) {
+      let aH = H;
+      if (eng) { const st = b.d.raum ? RAUM[b.d.raum] : null, oben = st && st.blatt ? st.blatt.getBoundingClientRect().top - r.top : 0; aH = oben > H * 0.25 && oben < H * 0.9 ? Math.min(H, oben + 34) : H * (b.d.hoch || 0.58); }
+      let dh = aH * RAND, dw = dh * FORMAT; if (dw < W * RAND) { dw = W * RAND; dh = dw / FORMAT; }
+      b.aH = aH; if (b.dw === dw && b.dh === dh) continue; b.dw = dw; b.dh = dh;
+      b.el.style.width = `${dw.toFixed(1)}px`; b.el.style.height = `${dh.toFixed(1)}px`; b.img.sizes = `${Math.round(dw * 1.15)}px`; b.tr = '';
+    }
+  }
+  addEventListener('resize', () => { gemessen = false; }, { passive: true });
+  if (schmal.addEventListener) schmal.addEventListener('change', () => { gemessen = false; });
+  function legen(b, cu, cv, z, ax, ay, op, dy, frei) {
+    const w = b.dw * z, h = b.dh * z;
+    let x = ax - cu * w, y = ay - cv * h;
+    if (!frei) { x = Math.min(0, Math.max(W - w, x)); y = h >= b.aH ? Math.min(0, Math.max(b.aH - h, y)) : 0; }
+    b.x = x; b.y = y + dy; b.s = z;
+    const tr = `translate3d(${b.x.toFixed(1)}px,${b.y.toFixed(1)}px,0) scale(${z.toFixed(4)})`, o = op >= 0.995 ? '' : op.toFixed(3);
+    if (tr !== b.tr) { b.tr = tr; b.el.style.transform = tr; }
+    if (o !== b.op) { b.op = o; b.el.style.opacity = o; }
+    if (!b.da) { b.da = true; b.el.classList.add('da'); }
+  }
+  const fort = (b) => { if (b.da) { b.da = false; b.el.classList.remove('da'); } };
+  const einwaerts = (t) => t * t * t;
+  const SCHARF = (() => { try { const v = document.createElement('video'); return !!v.canPlayType && v.canPlayType('video/mp4; codecs="hvc1.1.6.L150.B0"') !== ''; } catch (_) { return false; } })();
+  const ENDUNG = ['', '-x', '-xx'], filmQuelle = (b) => `${QUELLE}${b.d.id}-${b.vNr}${ENDUNG[b.vStufe]}.mp4`;
+  const filmStufe = (b) => (!SCHARF ? 0 : !eng && b.dw * 1.07 * (window.devicePixelRatio || 1) > 2700 ? 2 : 1);
+  const SPAR_NETZ = !!(navigator.connection && navigator.connection.saveData), V_EIN = 0.5, V_AUS = 0.35;
+  function filmen(b, an, vor) {
+    if (!b.d.film || reduce || SPAR_NETZ) { if (b.v && !b.v.paused) b.v.pause(); return; }
+    if (!b.v) {
+      if (!an && !vor) return;
+      const v = document.createElement('video'); v.className = 'kul-v'; v.muted = true; v.defaultMuted = true; v.playsInline = true; v.preload = 'auto'; v.disablePictureInPicture = true;
+      v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('aria-hidden', 'true'); v.tabIndex = -1;
+      b.vNr = 1; b.vStufe = filmStufe(b); v.addEventListener('ended', () => { if (b.d.film > 1) { b.vNr = (b.vNr % b.d.film) + 1; v.src = filmQuelle(b); } else v.currentTime = 0; if (b.vAn) v.play().catch(() => {}); });
+      v.addEventListener('error', () => { if (b.vStufe > 0) { b.vStufe -= 1; v.src = filmQuelle(b); if (b.vAn) v.play().catch(() => {}); } });
+      v.src = filmQuelle(b); b.el.insertBefore(v, b.img.nextSibling); b.v = v;
+    }
+    const v = b.v; b.vAn = an;
+    if (an) { if (v.paused && v.readyState >= 2) v.play().catch(() => {}); } else if (!v.paused) v.pause();
+    const d = v.duration || 0, ct = v.currentTime;
+    const o = d > 0 && v.readyState >= 2 && ct > 0 ? Math.max(0, Math.min(1, ct / V_EIN, (d - ct) / V_AUS)) : 0, os = o >= 0.995 ? '1' : o.toFixed(2);
+    if (os !== b.vOp) { b.vOp = os; v.style.opacity = os; }
+  }
+  const mitte = (d, ort) => (!ort ? d.c : typeof ort === 'string' ? [d.orte[ort][0], d.orte[ort][1] + d.orte[ort][3] * 0.5] : ort);
+  const fliege = (a, nach, now, traegt, liefert) => { a.von = [a.u, a.v]; a.nach = nach; a.t0 = now; a.dauer = 1500 + 2600 * Math.hypot(nach[0] - a.u, (nach[1] - a.v) * 0.6); a.traegt = traegt; a.liefert = liefert; a.el.classList.toggle('leer', !traegt); };
+  function impuls(b, p) { const r = b.ring; r.style.left = `${p[0] * 100}%`; r.style.top = `${p[1] * 100}%`; r.classList.remove('los'); void r.offsetWidth; r.classList.add('los'); }
+  function agentSetzen(b, a, now, T) {
+    const e = clamp01((now - a.t0) / a.dauer), w = easeInOutSine(e);
+    a.u = lerp(a.von[0], a.nach[0], w); a.v = lerp(a.von[1], a.nach[1], w);
+    if (e >= 1 && a.traegt && a.liefert) { a.traegt = false; a.el.classList.add('leer'); impuls(b, [a.nach[0] - 0.035, a.nach[1] + 0.045]); }
+    const tr = `translate3d(${(a.u * b.dw).toFixed(1)}px,${((a.v - Math.sin(Math.PI * w) * 0.05 + Math.sin(T * 1.7 + a.ph) * 0.007) * b.dh).toFixed(1)}px,0)`;
+    if (tr !== a.tr) { a.tr = tr; a.el.style.transform = tr; }
+  }
+  function webSetzen(b, n) { if (!b.web || n === b.webN) return; b.webN = n; const k = b.web.children; for (let x = 0; x < k.length; x++) k[x].classList.toggle('an', x < n); }
+  function buchAus(b, j) {
+    if (b.schritt === -1) return; b.schritt = -1; b.runde = 0; b.zeit = 0; SZ[j].sagt = b.sagt0; SZ[j].sagtNr = 0; if (b.d.beg) SZ[j].beg = b.d.beg;
+    for (const a of b.agenten) a.el.classList.remove('da');
+  }
+  function drehbuch(b, j, now, T, halt, dt) {
+    const d = b.d, bu = d.buch;
+    if (b.schritt === -1) { b.sagt0 = bu[0].sagt; b.schritt = 0; b.zeit = 0; b.runde = 0; b.wortNr = 0; SZ[j].sagt = bu[0].sagt; SZ[j].sagtNr = 1; webSetzen(b, 0); for (const a of b.agenten) a.el.classList.add('da'); }
+    if (halt) {
+      b.zeit += dt;
+      if (b.zeit > bu[b.schritt].s * 1000) {
+        b.schritt = (b.schritt + 1) % bu.length; b.zeit = 0; if (b.schritt === 0) { b.runde++; webSetzen(b, 0); }
+        const s = bu[b.schritt]; SZ[j].sagt = b.runde === 0 ? s.sagt : ''; SZ[j].sagtNr = b.runde * 20 + b.schritt + 1;
+        if (s.ort) { const m = mitte(d, s.ort), o = typeof s.ort === 'string' ? d.orte[s.ort] : null; fliege(b.agenten[0], o ? [Math.min(0.96, m[0] + 0.035), Math.max(0.07, o[1] - 0.04)] : [m[0] + 0.04, m[1] - 0.14], now, true, true); }
+      }
+      if (b.wortNr !== SZ[j].sagtNr) { b.wortNr = SZ[j].sagtNr; if (eng && SZ[j].sagt) { wort.textContent = SZ[j].sagt; wortBis = now + 5600; } }
+      const s = bu[b.schritt]; if (s.wirk === 'web') { const zahl = b.web.children.length; webSetzen(b, Math.min(zahl, 1 + Math.floor((b.zeit / (s.s * 1000)) * (zahl + 1.2)))); }
+    }
+    const frei = b.agenten[1];
+    if (now - frei.t0 > frei.dauer + 2600) { const p = d.wege[(Math.random() * d.wege.length) | 0]; if (Math.hypot(p[0] - frei.u, p[1] - frei.v) > 0.08) fliege(frei, p, now, Math.random() < 0.55, false); else frei.t0 = now - frei.dauer; }
+    for (const a of b.agenten) agentSetzen(b, a, now, T);
+    return halt ? bu[b.schritt] : null;
+  }
+  let fokAlt = 0, schirmAlt = '', fussAlt = '';
+  painters.push((now, dt) => {
+    if (document.hidden || !canvasAn) return;
+    if (!gemessen) messen(); if (!gemessen) return;
+    if (!MESS.n && B[0].img.complete) MESS.n = 1;
+    const o = ORT, i = Math.max(0, Math.min(N - 1, o.i)), t = i < N - 1 ? clamp01(o.t) : 0, T = now / 1000;
+    const fokK = FOK.k.v; if ((fokK > 0.5) !== (fokAlt > 0.5)) gemessen = false; fokAlt = fokK;
+    const te = easeInOutSine(t);
+    for (let j = 0; j < N; j++) {
+      const b = B[j], d = b.d, ay = b.aH * (!eng && d.raum ? 0.46 : 0.5);
+      if (j !== i && !(j === i + 1 && t > 0)) { fort(b); filmen(b, false, j === i + 1); if (d.buch) buchAus(b, j); if (j === i + 1) laden(b); continue; }
+      laden(b);
+      const st = d.raum ? RAUM[d.raum] : null, ort = st && FOK.st === st && FOK.l ? d.orte[FOK.l.id] : null, f = ort ? fokK : 0, tj = T + j * 5.3;
+      const schritt = d.buch ? drehbuch(b, j, now, T, j === i && t < 0.02 && f < 0.01 && !(st && st.offen), dt) : null;
+      const m = schritt && schritt.ort ? mitte(d, schritt.ort) : null;
+      if (d.web && f > 0.3 && d.buch.some((x) => x.wirk === 'web' && x.ort === FOK.l.id)) webSetzen(b, b.web.children.length);
+      let zu = d.c[0], zv = d.c[1], zz = eng ? 1.02 : 1.07;
+      if (m) { if (eng) zu = m[0]; else { zu = lerp(zu, m[0], 0.5); zv = lerp(zv, m[1], 0.3); zz = 1.12; } }
+      else if (eng) zu = lerp(d.pan[0], d.pan[1], 0.5 - 0.5 * Math.cos((tj * 2 * Math.PI) / 38));
+      zu += Math.sin(tj / 7) * 0.008; zv += Math.cos(tj / 9) * 0.006; if (!eng) { zu += UM.x.v * 0.05; zv += UM.y.v * 0.025; }
+      if (!b.kam) b.kam = { u: zu, v: zv, z: zz }; else { const kk = 1 - Math.exp(-dt / 900); b.kam.u += (zu - b.kam.u) * kk; b.kam.v += (zv - b.kam.v) * kk; b.kam.z += (zz - b.kam.z) * kk; }
+      let cu = b.kam.u, cv = b.kam.v, z = b.kam.z, op = 1, dy = 0, ax = W / 2, ayj = ay, frei = false;
+      if (f > 0.001) { cu = lerp(cu, ort[0], f); cv = lerp(cv, ort[1] + ort[3] * 0.45, f); z = lerp(z, eng ? 1.2 : 1.26, f); if (!eng) ax = lerp(ax, W * 0.66, f); }
+      if (t > 0) {
+        if (i === 0) {
+          if (j === 0) { if (eng) { const n = easeInOutSine(span(t, [0, 0.8])); cu = lerp(cu, d.ziel[0], n); cv = lerp(cv, d.ziel[1], n); z *= 1 + 1.6 * n; } }
+          else { const n = smooth(span(t, [0.3, 0.74])); z *= 1.08 - 0.08 * n; op = n; }
+        } else { const weg = b.aH * 1.07; dy = j === i ? te * weg : -(1 - te) * weg; }
+      }
+      if (j === 0 && !eng) {
+        const w0 = Math.min(b.aH * 0.99 * FORMAT, W * 1.1), z0 = w0 / b.dw, x0 = W * 0.985 - 0.3 * w0, n = t > 0 ? easeInOutSine(span(t, [0, 0.8])) : 0;
+        z = z0 * Math.pow(2.86 / z0, n); cu = lerp(0.5 + UM.x.v * 0.012 + Math.sin(tj / 7) * 0.003, d.ziel[0], n); cv = lerp(0.5 + UM.y.v * 0.008 + Math.cos(tj / 9) * 0.003, d.ziel[1], n); ax = lerp(x0, W / 2, n); ayj = lerp(ay + 8, ay, n); frei = true;
+        const g = b.begDyn; g.x = (x0 + 0.215 * w0) / W; g.y = (ay + 8 + 0.385 * w0 / FORMAT) / H; g.gr = 0.12; g.schau = [-0.7, -0.5]; g.wink = true; SZ[0].beg = g;
+      }
+      legen(b, cu, cv, z, ax, ayj, op, dy, frei);
+      if (j === 0) { const un = i === 0 && t > 0 ? `blur(${(Math.round(smooth(span(t, [0.34, 0.7])) * 5) / 2).toFixed(1)}px)` : ''; if (un !== b.unscharf) { b.unscharf = un; b.el.style.filter = un === 'blur(0.0px)' ? '' : un; } }
+      filmen(b, j === i ? t < 0.75 : t > 0.15, false);
+      if (m && !eng) { const w = b.dw * b.s, h = b.dh * b.s, g = b.begDyn, p = schritt.fig || [m[0] + 0.09, m[1] - 0.06]; g.x = Math.max(0.07, Math.min(0.93, (b.x + p[0] * w) / W)); g.y = Math.max(0.2, Math.min(0.84, (b.y + p[1] * h) / H)); g.schau = [m[0] > p[0] ? 0.8 : -0.8, m[1] > p[1] ? 0.4 : -0.2]; SZ[j].beg = g; }
+      else if (d.buch && schritt && d.beg) SZ[j].beg = d.beg;
+      const hell = st ? st.offen || st.L.find((l) => l.hovZiel > 0) || null : null, sp = hell ? d.orte[hell.id] : schritt && typeof schritt.ort === 'string' ? d.orte[schritt.ort] : null, sk = sp ? sp.join() : '';
+      if (sk !== b.spotL) { b.spotL = sk; if (sp) { b.spot.style.left = `${sp[0] * 100}%`; b.spot.style.top = `${(sp[1] + sp[3] * 0.5) * 100}%`; b.spot.style.width = `${Math.max(sp[2] * 2.3, (sp[3] * 1.3) / FORMAT) * 100}%`; } b.spot.classList.toggle('an', !!sp); }
+    }
+    const a = t >= 0.5 && i < N - 1 ? i + 1 : i, ba = B[a], F = ba.d.raum ? FLOORS.find((x) => x.key === ba.d.raum) : null;
+    const k = a === i ? 1 - smooth(span(t, [0, 0.3])) : smooth(span(t, [0.7, 1]));
+    AKT = F && k > 0 ? { k, i: a, F } : { k: 0, F: null }; INS = AKT.F && !AKT.F.roof ? AKT : { k: 0, i: -1, F: null };
+    HOT.length = 0;
+    if (AKT.F && ba.da) {
+      const st = RAUM[ba.d.raum], w = ba.dw * ba.s, h = ba.dh * ba.s;
+      for (const l of st.L) { const p = ba.d.orte[l.id]; if (!p) continue; const x = ba.x + p[0] * w, y = ba.y + p[1] * h; if (x < W * 0.09 || x > W * 0.91 || y < 70 || y > ba.aH - 30) continue; HOT.push({ l, neben: false, x0: x - p[2] * w, y0: y, x1: x + p[2] * w, y1: y + p[3] * h, sx: x, sy: y, stiel: 0 }); }
+    }
+    schilderSetzen();
+    const so = i > 0 ? '0' : (1 - smooth(span(t, [0, 0.4]))).toFixed(2); if (so !== schirmAlt) { schirmAlt = so; schirm.style.opacity = so; }
+    if (eng) { const fy = `translate3d(0,${Math.round(lerp(B[i].aH, B[Math.min(N - 1, i + 1)].aH, easeInOutSine(t)) - FUSS)}px,0)`; if (fy !== fussAlt) { fussAlt = fy; fuss.style.transform = fy; } }
+    { const an = eng && t < 0.02 && now < wortBis && !FOK.st?.offen, wy = `translate3d(0,${Math.round(B[i].aH - 46)}px,0) translateY(-100%)`; if (an !== wortAn) { wortAn = an; wort.classList.toggle('an', an); } if (an && wy !== wortY) { wortY = wy; wort.style.transform = wy; } }
+  });
+  return { B, messen: () => { gemessen = false; } };
+})() : null;
 requestAnimationFrame(frame);
 const withTimeout = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(r, ms))]);
 (async () => {
@@ -4437,10 +4658,11 @@ const withTimeout = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(r,
       if (!blaseEl) return;
       const still = root.dataset.nexoBlase === '1' || root.dataset.nexoFuehrt === '1';
       const sagt = SZ[i].sagt, steht = !karte && o.t === 0 && !!sagt && da && fw < 0.12 && pa > 0.5;
+      const si = i + (SZ[i].sagtNr || 0) * 100;
       if (o.t > 0.12 || (karte && o.t > 0)) sagtI = -1;
-      if (steht && sagtI !== i) { sagtI = i; sagtT = still ? -1e9 : now + BLASE.NACH; blaseEl.textContent = sagt; blaseW = blaseH = 0; }
+      if (steht && sagtI !== si) { sagtI = si; sagtT = still ? -1e9 : now + BLASE.NACH; blaseEl.textContent = sagt; blaseW = blaseH = 0; }
       let op = 0; const alter = now - sagtT;
-      if (sagtI === i && !karte && o.t === 0 && alter > 0 && alter < BLASE.DAUER) op = Math.min(1, alter / BLASE.EIN) * (1 - clamp01((alter - (BLASE.DAUER - BLASE.AUS)) / BLASE.AUS));
+      if (sagtI === si && !karte && o.t === 0 && alter > 0 && alter < BLASE.DAUER) op = Math.min(1, alter / BLASE.EIN) * (1 - clamp01((alter - (BLASE.DAUER - BLASE.AUS)) / BLASE.AUS));
       if (still) op = 0;
       if (op > 0 && !blaseW) { blaseW = blaseEl.offsetWidth; blaseH = blaseEl.offsetHeight; }
       let tr = blaseTr;

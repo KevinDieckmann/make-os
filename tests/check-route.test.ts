@@ -332,7 +332,7 @@ describe('Vertriebscheck und Sichtbarkeitstest (30.10.)', () => {
     const p = (await kontakte()).find(x => x.id === s.crm!.kontaktId)!;
     expect(p.aktivitaeten.some(a => /Vertriebs-Check auf der Website/.test(a.text ?? '') && /Organisation 25, Zahlen 75, Neukunden 50/.test(a.text ?? ''))).toBe(true);
     // Die eigenen Worte stehen in der Anfrage (für das Erstgespräch).
-    expect(p.aktivitaeten.some(a => /In eigenen Worten: Wo hakt es in Ihrem Vertrieb gerade am meisten\? „Angebote bleiben nach dem Erstgespräch liegen\.“/.test(a.text ?? ''))).toBe(true);
+    expect(p.aktivitaeten.some(a => /In eigenen Worten: Wo hakt es in deinem Vertrieb gerade am meisten\? „Angebote bleiben nach dem Erstgespräch liegen\.“/.test(a.text ?? ''))).toBe(true);
     const l = await innenLesen();
     const z = l.d.liste.find((x: { id: string }) => x.id === s3);
     expect(z.check).toBe('Vertriebs-Check');
@@ -385,7 +385,7 @@ describe('Vertriebscheck und Sichtbarkeitstest (30.10.)', () => {
     expect(r.d.ansicht.gesamt).toBe(58);
     expect(r.d.ansicht.stufeName).toBe('Auf Kurs');
     expect(r.d.ansicht.innovation).toBeNull();
-    expect(r.d.ansicht.zoe[1]).toBe('Bei Vertrieb erreichen Sie 67 Punkte, bei Sichtbarkeit 50. Der größere Hebel liegt gerade bei Sichtbarkeit.');
+    expect(r.d.ansicht.zoe[1]).toBe('Bei Vertrieb erreichst du 67 Punkte, bei Sichtbarkeit 50. Der größere Hebel liegt gerade bei Sichtbarkeit.');
     // Die zwei schwächsten Bereiche, bei Gleichstand in der Reihenfolge der Bereiche: je einer aus Sichtbarkeit und Vertrieb.
     expect((r.d.ansicht.schritte as { saeule: string }[]).map(x => x.saeule)).toEqual(['botschaft', 'zahlen']);
     const s = (await bestand()).sitzungen.find(x => x.id === s4)!;

@@ -45,7 +45,7 @@ export function gruppenSatz(gruppen: readonly ErgebnisGruppe[]): string | null {
   if (g.length < 2) return null;
   const hoch = g.reduce((m, x) => (x.wert > m.wert ? x : m)), tief = g.reduce((m, x) => (x.wert < m.wert ? x : m));
   if (hoch.wert === tief.wert) return `${g.map(x => x.name).join(' und ')} liegen gleichauf bei ${hoch.wert} Punkten.`;
-  return `Bei ${hoch.name} erreichen Sie ${hoch.wert} Punkte, bei ${tief.name} ${tief.wert}. Der größere Hebel liegt gerade bei ${tief.name}.`;
+  return `Bei ${hoch.name} erreichst du ${hoch.wert} Punkte, bei ${tief.name} ${tief.wert}. Der größere Hebel liegt gerade bei ${tief.name}.`;
 }
 
 export interface ErgebnisAnsicht {
