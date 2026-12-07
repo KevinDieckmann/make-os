@@ -19,4 +19,11 @@ describe('Bau-Heap', () => {
       }
     }
   });
+
+  // 07.12.: .next/cache (~3,5 GB Webpack-Zwischenspeicher) machte das Bild 11,6 GB groß — die Server-Platte lief auf 85 %.
+  it('Dockerfile wirft den Bau-Zwischenspeicher .next/cache nach dem Bauen weg (im selben RUN)', () => {
+    const d = lies('Dockerfile');
+    const run = d.slice(d.indexOf('next/dist/bin/next build'));
+    expect(run.slice(0, run.indexOf('\n\n'))).toMatch(/rm -rf \.next\/cache/);
+  });
 });
