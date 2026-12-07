@@ -33,6 +33,17 @@ export const NEU_ART_NAME: Record<NeuArt, string> = { neu: 'Neu', besser: 'Besse
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
   {
+    id: 'u-2026-12-07-2',
+    datum: '2026-12-07',
+    titel: 'Schlankere Updates',
+    kurz: 'Updates sind deutlich kleiner geworden und kommen schneller an. An der Bedienung ändert sich nichts.',
+    abschnitte: [
+      { art: 'besser', punkte: [
+        { text: 'Ein Update ist jetzt nur noch etwa halb so groß. Es kommt schneller auf dem Server an, und dort bleibt mehr Platz frei.', bereich: 'alle' },
+      ] },
+    ],
+  },
+  {
     id: 'u-2026-12-07',
     datum: '2026-12-07',
     titel: 'Server: Platz für das Vertriebswerkzeug',
