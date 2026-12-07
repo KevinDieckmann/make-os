@@ -413,6 +413,30 @@ makerevenue.de {
 	}
 }
 
+# ─── akquise.makeinnovation.de — AI Akquise, das Vertriebswerkzeug (07.12.) ─────────────────────────────────────────────
+# Eigene Anwendung mit eigenem Compose-Projekt in /srv/ai-akquise (nicht Teil dieses Repos). Ihr Container hängt sich in das
+# Docker-Netz dieses Projekts und heißt dort „ai-akquise“ — Caddy erreicht ihn darüber, ein Port nach außen gibt es nicht.
+# Läuft er nicht, antwortet nur diese Adresse mit 502; MAKE OS bleibt unberührt. Die Läufe (/api/intern/*) gibt es von außen nicht.
+# Entfernen: diesen Block löschen.
+akquise.makeinnovation.de {
+	@packen not header Accept *text/event-stream*
+	encode @packen zstd gzip
+	request_header -x-middleware-subrequest
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		?Referrer-Policy strict-origin-when-cross-origin
+		X-Robots-Tag "noindex, nofollow"
+		-Server
+		-X-Powered-By
+	}
+	request_body {
+		max_size 8MB
+	}
+	respond /api/intern/* 404
+	reverse_proxy ai-akquise:3020
+}
+
 # ─── Entwurf einer Kanzlei-Website zur Abnahme (01.12.) — neutrale Adresse, kein Bezug zu unseren Marken ───
 # VORSCHAU: nur mit Benutzer „Kanzlei“ und eigenem Kennwort (hier nur der bcrypt-Hash; es ist NICHT das Kennwort unserer Marken-Vorschau),
 # dreifach für Suchmaschinen gesperrt (X-Robots-Tag über marke_koepfe, <meta name="robots"> und robots.txt aus dem Bau).

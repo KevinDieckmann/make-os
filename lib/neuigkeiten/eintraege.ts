@@ -33,6 +33,17 @@ export const NEU_ART_NAME: Record<NeuArt, string> = { neu: 'Neu', besser: 'Besse
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
   {
+    id: 'u-2026-12-07',
+    datum: '2026-12-07',
+    titel: 'Server: Platz für das Vertriebswerkzeug',
+    kurz: 'Auf dem Server ist jetzt eine eigene Adresse für das angebundene Vertriebswerkzeug vorbereitet. In dieser App ändert sich nichts.',
+    abschnitte: [
+      { art: 'neu', punkte: [
+        { text: 'Das Vertriebswerkzeug bekommt eine eigene, gesicherte Adresse auf demselben Server. Es läuft getrennt von dieser App.', bereich: 'business' },
+      ] },
+    ],
+  },
+  {
     id: 'u-2026-12-06',
     datum: '2026-12-06',
     titel: 'Website: drei Seiten ohne Kennwort',
