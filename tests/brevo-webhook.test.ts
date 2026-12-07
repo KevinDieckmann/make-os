@@ -28,7 +28,9 @@ let netzNr = 0;
 const netz = () => `10.77.${Math.floor(++netzNr / 200)}.${netzNr % 200}`;
 const post = (body: unknown, kopf: Record<string, string> = { authorization: `Bearer ${TOKEN}` }) =>
   route.POST(new Request('http://localhost/api/brevo/rueckmeldung', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': netz(), ...kopf }, body: typeof body === 'string' ? body : JSON.stringify(body) }));
-const ev = (event: string, email: string, x: Record<string, unknown> = {}) => ({ event, email, 'message-id': '<m1@smtp-relay.example.invalid>', ts_event: 1_794_000_000, ...x });
+// Ereigniszeit relativ zu heute: `gesehen` vergisst nach GESEHEN_TAGE (30) — feste Zeitstempel liefen am 07.12.2026 ab.
+const T0 = Math.floor(Date.now() / 1000) - 3600;
+const ev = (event: string, email: string, x: Record<string, unknown> = {}) => ({ event, email, 'message-id': '<m1@smtp-relay.example.invalid>', ts_event: (T0 + 0), ...x });
 const kontakte = async () => ((await db.loadJson<{ kontakte: import('@/lib/make-one/crm').Kontakt[] }>('kontakte'))?.kontakte ?? []);
 const kontakt = async (id: string) => (await kontakte()).find(k => k.id === id)!;
 const abarbeiten = async () => { await S.rueckmeldungenAbarbeiten(); await S.rueckmeldungenAbarbeiten(); };
@@ -95,7 +97,7 @@ describe('Zugang', () => {
   it('eigener Kopf X-Make-Brevo-Token gilt wie Bearer; kaputter Körper 400, zu viele Ereignisse 413', async () => {
     expect((await post(ev('delivered', MAIL.anna), { 'x-make-brevo-token': TOKEN })).status).toBe(200);
     expect((await post('{kaputt')).status).toBe(400);
-    expect((await post(Array.from({ length: R.EREIGNISSE_JE_AUFRUF + 1 }, (_, i) => ev('delivered', MAIL.anna, { ts_event: 1_794_000_000 + i })))).status).toBe(413);
+    expect((await post(Array.from({ length: R.EREIGNISSE_JE_AUFRUF + 1 }, (_, i) => ev('delivered', MAIL.anna, { ts_event: (T0 + 0) + i })))).status).toBe(413);
   });
 });
 
@@ -115,7 +117,7 @@ describe('Wirkung', () => {
   });
 
   it('Spam-Beschwerde aus einer Kampagne (Marketing-Webhook, „unsubscribe“/„spam“) → Werbesperre', async () => {
-    await post({ event: 'spam', email: MAIL.bert, camp_id: 42, campaign_name: 'Herbst', ts_event: 1_794_000_100 });
+    await post({ event: 'spam', email: MAIL.bert, camp_id: 42, campaign_name: 'Herbst', ts_event: (T0 + 100) });
     await abarbeiten();
     expect((await kontakt('c-bert')).werbesperre?.grund).toMatch(/Spam/);
   });
@@ -130,7 +132,7 @@ describe('Wirkung', () => {
   });
 
   it('Art.-18-Kontakt: nur die Werbesperre — keine Zeile, keine Zähler, kein Rückläufer', async () => {
-    await post([ev('delivered', MAIL.eva), ev('opened', MAIL.eva), ev('hard_bounce', MAIL.eva, { ts_event: 1_794_000_200 }), ev('spam', MAIL.eva, { ts_event: 1_794_000_300 })]);
+    await post([ev('delivered', MAIL.eva), ev('opened', MAIL.eva), ev('hard_bounce', MAIL.eva, { ts_event: (T0 + 200) }), ev('spam', MAIL.eva, { ts_event: (T0 + 300) })]);
     await abarbeiten();
     const e = await kontakt('c-eva');
     expect(e.werbesperre).toBeTruthy();
@@ -141,7 +143,7 @@ describe('Wirkung', () => {
 
   it('unbekannte Adresse und Sammeladresse → kein Kontakt geändert, nur gezählt; Sammeladresse sperrt nur die Firma', async () => {
     const vorher = JSON.stringify(await kontakte());
-    await post([ev('delivered', MAIL.fremd), ev('unsubscribed', MAIL.fremd, { ts_event: 1_794_000_400 }), ev('unsubscribed', MAIL.info, { ts_event: 1_794_000_500 })]);
+    await post([ev('delivered', MAIL.fremd), ev('unsubscribed', MAIL.fremd, { ts_event: (T0 + 400) }), ev('unsubscribed', MAIL.info, { ts_event: (T0 + 500) })]);
     await abarbeiten();
     expect(JSON.stringify(await kontakte())).toBe(vorher);
     expect((await S.rueckmeldungLage()).ohneKontakt).toBe(3);
@@ -150,7 +152,7 @@ describe('Wirkung', () => {
   });
 
   it('zugestellt/geöffnet/geklickt → Stufen an der Mail; Akte liest sie nur mit Kennung, ohne Adresse', async () => {
-    await post([ev('delivered', MAIL.anna), ev('unique_opened', MAIL.anna, { ts_event: 1_794_000_600 }), ev('click', MAIL.anna, { ts_event: 1_794_000_700, link: 'https://example.invalid/x' }), ev('proxy_open', MAIL.anna, { ts_event: 1_794_000_800 })]);
+    await post([ev('delivered', MAIL.anna), ev('unique_opened', MAIL.anna, { ts_event: (T0 + 600) }), ev('click', MAIL.anna, { ts_event: (T0 + 700), link: 'https://example.invalid/x' }), ev('proxy_open', MAIL.anna, { ts_event: (T0 + 800) })]);
     await abarbeiten();
     const r = await akte.GET(new Request('http://localhost/api/brevo/rueckmeldung/kontakt?id=c-anna', { headers: { 'x-make-user': 'kevin' } }));
     expect(r.status).toBe(200);
@@ -170,7 +172,7 @@ describe('Wirkung', () => {
       { art: 'mail', am: '2026-11-01T10:00:00.000Z', text: 'Vorlage A', von: 'kevin', brevo: { messageId: mid, vorlageId: 7 } },
       { art: 'mail', am: '2026-11-02T10:00:00.000Z', text: 'Vorlage B', von: 'kevin', brevo: { messageId: '<anders@smtp-relay.example.invalid>', vorlageId: 8 } },
     ] }) });
-    await post([ev('delivered', MAIL.anna), ev('unique_opened', MAIL.anna, { ts_event: 1_794_000_600 })]);
+    await post([ev('delivered', MAIL.anna), ev('unique_opened', MAIL.anna, { ts_event: (T0 + 600) })]);
     await abarbeiten();
     await post([ev('delivered', MAIL.anna)]);
     await abarbeiten();
@@ -183,7 +185,7 @@ describe('Wirkung', () => {
   it('Hard-Bounce → „Adresse prüfen“ (Kanal-Ampel gelb), wieder zugestellt hebt es auf; Soft-Bounce zählt nur', async () => {
     await post(ev('soft_bounce', MAIL.bert)); await abarbeiten();
     expect((await kontakt('c-bert')).mailUnzustellbar).toBeUndefined();
-    await post(ev('hard_bounce', MAIL.bert, { ts_event: 1_794_001_000 })); await abarbeiten();
+    await post(ev('hard_bounce', MAIL.bert, { ts_event: (T0 + 1000) })); await abarbeiten();
     const b = await kontakt('c-bert');
     expect(b.mailUnzustellbar?.[0]?.adresse).toBe(MAIL.bert);
     expect(b.aktivitaeten.at(-1)?.text).toMatch(/Adresse prüfen/);
@@ -191,7 +193,7 @@ describe('Wirkung', () => {
     const { kanalStatus } = await import('@/lib/crm/recht');
     const mail = kanalStatus(b, 'mail');
     if (mail.farbe !== 'rot') { expect(mail.farbe).toBe('gelb'); expect(mail.grund).toMatch(/unzustellbar/); }
-    await post(ev('delivered', MAIL.bert, { 'message-id': '<m2@smtp-relay.example.invalid>', ts_event: 1_794_002_000 })); await abarbeiten();
+    await post(ev('delivered', MAIL.bert, { 'message-id': '<m2@smtp-relay.example.invalid>', ts_event: (T0 + 2000) })); await abarbeiten();
     expect((await kontakt('c-bert')).mailUnzustellbar ?? []).toHaveLength(0);
   });
 
@@ -205,7 +207,7 @@ describe('Wirkung', () => {
       a('na-3', MAIL.bert, '<m1@smtp-relay.example.invalid>', { bestaetigt: '2026-11-05T10:00:00.000Z' }), // bestätigt → bleibt
     ] });
     const vorher = (await db.loadJson<{ anmeldungen: Record<string, unknown>[] }>(ANMELDUNGEN))!.anmeldungen;
-    await post([ev('hard_bounce', MAIL.fremd), ev('hard_bounce', MAIL.anna, { ts_event: 1_794_000_050 }), ev('hard_bounce', MAIL.bert, { ts_event: 1_794_000_060 })]);
+    await post([ev('hard_bounce', MAIL.fremd), ev('hard_bounce', MAIL.anna, { ts_event: (T0 + 50) }), ev('hard_bounce', MAIL.bert, { ts_event: (T0 + 60) })]);
     await abarbeiten();
     const nach = (await db.loadJson<{ anmeldungen: { id: string; mailZurueck?: { art: string; am: string } }[] }>(ANMELDUNGEN))!.anmeldungen;
     const tag = Object.values((await db.loadJson<{ gesehen: Record<string, string> }>('brevo-rueckmeldungen'))!.gesehen)[0];
@@ -236,7 +238,7 @@ describe('Wirkung', () => {
   it('Kampagnen-Motor (14.11.): Brevo-Hard-Bounce am Kontakt zählt wie „ungültig“ — Senden gesperrt; wieder zugestellt → frei', async () => {
     const M = await import('@/lib/crm/kampagnen-motor');
     const { FUND_SCHRITT } = await import('@/lib/crm/kampagnen-post');
-    await post(ev('hard_bounce', MAIL.bert, { ts_event: 1_794_006_000 })); await abarbeiten();
+    await post(ev('hard_bounce', MAIL.bert, { ts_event: (T0 + 6000) })); await abarbeiten();
     const ziel = { art: 'person', id: 'c-bert' } as const;
     const x = { schrittId: FUND_SCHRITT, ziel, an: { email: MAIL.bert } } as unknown as Parameters<typeof M.sendeSperre>[0];
     const k = { id: 'kp-1', status: 'aktiv' } as unknown as Parameters<typeof M.sendeSperre>[1];
@@ -245,14 +247,14 @@ describe('Wirkung', () => {
     expect(M.sendeSperre(x, k, lage, null, mit)?.text).toBe('Die Adresse ist als unzustellbar vermerkt.');
     // gespeicherte eigene Fingerabdrücke bleiben drin
     expect(M.ungueltigMitRuecklaeufern(['eigener-fingerabdruck'], []).has('eigener-fingerabdruck')).toBe(true);
-    await post(ev('delivered', MAIL.bert, { 'message-id': '<m3@smtp-relay.example.invalid>', ts_event: 1_794_007_000 })); await abarbeiten();
+    await post(ev('delivered', MAIL.bert, { 'message-id': '<m3@smtp-relay.example.invalid>', ts_event: (T0 + 7000) })); await abarbeiten();
     expect(M.sendeSperre(x, k, lage, null, M.ungueltigMitRuecklaeufern([], await kontakte()))).toBeNull();
   });
 });
 
 describe('Datenschutz', () => {
   it('keine Adresse im Änderungsprotokoll, im Zähler-Bestand oder im Log', async () => {
-    await post([ev('delivered', MAIL.anna), ev('hard_bounce', MAIL.bert, { ts_event: 1_794_003_000 }), ev('unsubscribed', MAIL.anna, { ts_event: 1_794_003_100 }), ev('spam', MAIL.fremd), ev('spam', MAIL.eva)]);
+    await post([ev('delivered', MAIL.anna), ev('hard_bounce', MAIL.bert, { ts_event: (T0 + 3000) }), ev('unsubscribed', MAIL.anna, { ts_event: (T0 + 3100) }), ev('spam', MAIL.fremd), ev('spam', MAIL.eva)]);
     await post(ev('delivered', MAIL.anna), { authorization: 'Bearer falsch' });
     await abarbeiten();
     const protokolle = readdirSync(ordner).filter(f => f.startsWith('aenderungsprotokoll--')).map(f => f.replace(/\.json$/, ''));
@@ -268,8 +270,8 @@ describe('Datenschutz', () => {
   });
 
   it('Art. 17: Eintrag der Person im Zähler-Bestand und wartende Ereignisse fallen weg', async () => {
-    await post([ev('delivered', MAIL.anna), ev('opened', MAIL.anna, { ts_event: 1_794_004_000 })]); await abarbeiten();
-    await S.einreihen(R.ereignisseAus([ev('click', MAIL.anna, { ts_event: 1_794_005_000 })], Date.now()).ereignisse);
+    await post([ev('delivered', MAIL.anna), ev('opened', MAIL.anna, { ts_event: (T0 + 4000) })]); await abarbeiten();
+    await S.einreihen(R.ereignisseAus([ev('click', MAIL.anna, { ts_event: (T0 + 5000) })], Date.now()).ereignisse);
     const { WEITERE_SPEICHER } = await import('@/lib/crm/person-weitere');
     const { merkmaleVon } = await import('@/lib/crm/person-weitere');
     const m = merkmaleVon('c-anna', await kontakt('c-anna'));
