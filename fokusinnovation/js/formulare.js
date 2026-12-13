@@ -2,6 +2,7 @@
   const MAIL_OK = /^[^\s@<>"',;:]{1,64}@[a-z0-9.-]{1,190}\.[a-z]{2,24}$/i;
   const formulare = [...document.querySelectorAll('form[data-formular]')];
   if (!formulare.length) return;
+  const geladen = Date.now(), FRUEHESTENS_MS = 3000;
   const suche = new URLSearchParams(location.search);
   const kampagne = suche.get('utm_campaign') || '';
   const melde = (f, text) => { const m = f.querySelector('[data-meldung]'); if (m) m.textContent = text; };
@@ -39,6 +40,10 @@
     if (haken && !haken.checked) return falsch(f, haken, 'Bitte setze das Häkchen: Ohne deine Einwilligung können wir dir den Newsletter nicht schicken.');
     knopf.disabled = true; knopf.setAttribute('aria-busy', 'true'); melde(f, 'Einen Moment …');
     try {
+      const falle = f.elements.namedItem('email_address_check');
+      if (falle && falle.value) { location.assign(f.dataset.danach); return; }
+      const rest = FRUEHESTENS_MS - (Date.now() - geladen);
+      if (rest > 0) await new Promise((weiter) => setTimeout(weiter, rest));
       const daten = new FormData(f);
       for (const [name, wert] of [...daten.entries()]) if (wert === '' && name !== 'email_address_check') daten.delete(name);
       const r = await fetch(`${f.action}?isAjax=1`, { method: 'POST', body: daten, mode: 'cors', credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer' });

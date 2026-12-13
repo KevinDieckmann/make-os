@@ -43,16 +43,26 @@ const zufall = (): string => {
   return Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
 };
 
+/**
+ * Datensparsam (13.12., Härtung): E-Mail, Firma und Telefon bleiben nur im Arbeitsspeicher der offenen Seite. Im Speicher des Browsers
+ * stehen die Antworten und vom Kontakt nur der Vorname (für die Anrede) — wer das Gerät später nutzt, findet dort keine Adresse.
+ */
+const kontakte = new Map<string, NonNullable<Sitzung['kontakt']>>();
+
 function lesen(id: unknown, token: unknown): Sitzung | null {
   if (typeof id !== 'string' || typeof token !== 'string' || !/^[a-z0-9-]{8,60}$/.test(id)) return null;
   try {
     const s = JSON.parse(localStorage.getItem(ort(id)) ?? 'null') as Sitzung | null;
-    return s && s.id === id && s.tokenHash === token ? s : null;
+    if (!s || s.id !== id || s.tokenHash !== token) return null;
+    const k = kontakte.get(id);
+    return k ? { ...s, kontakt: k } : s;
   } catch { return null; }
 }
 function merken(s: Sitzung): Sitzung {
   const neu = { ...s, geaendert: new Date().toISOString() };
-  try { localStorage.setItem(ort(s.id), JSON.stringify(neu)); } catch { /* ohne Speicher: läuft bis zum Neuladen weiter */ }
+  if (neu.kontakt?.email) kontakte.set(neu.id, neu.kontakt);
+  const sparsam: Sitzung = neu.kontakt ? { ...neu, kontakt: { vorname: neu.kontakt.vorname, email: '', firma: '', newsletterWunsch: neu.kontakt.newsletterWunsch, hinweisFassung: neu.kontakt.hinweisFassung, am: neu.kontakt.am } } : neu;
+  try { localStorage.setItem(ort(s.id), JSON.stringify(sparsam)); } catch { /* ohne Speicher: läuft bis zum Neuladen weiter */ }
   return neu;
 }
 
@@ -83,9 +93,10 @@ export function lokalerCheck(e: LokalEinstellungen, suche: string) {
   /** Kontakt + Ergebnis an den Versand-Dienst — nur, wenn beides da ist und sich die Punktzahl seit dem letzten Mal geändert hat. */
   async function versenden(s: Sitzung): Promise<{ s: Sitzung; ok: boolean; feld?: string }> {
     const v = vorlageVon(s.vorlage);
-    if (!v || !s.kontakt || s.kontaktStand !== 'erfasst' || !e.formulare.check) return { s, ok: true };
+    // Ohne Adresse im Arbeitsspeicher (Seite neu geladen) geht nichts hinterher — die erste Sendung ist schon angekommen.
+    if (!v || !s.kontakt?.email || s.kontaktStand !== 'erfasst' || !e.formulare.check) return { s, ok: true };
     const { saeulen } = ergebnisAnsicht(v, s.antworten);
-    const marke = `${saeulen.gesamt}|${saeulen.stufe}|${s.kontakt.email}`;
+    const marke = `${saeulen.gesamt}|${saeulen.stufe}`;
     if (s.gesendet === marke) return { s, ok: true };
     const heute = new Date();
     // Das Formular des Dienstes nimmt das Datum nur als TT-MM-JJJJ an (echte Sendung am 13.12. geprüft: JJJJ-MM-TT wird abgelehnt).

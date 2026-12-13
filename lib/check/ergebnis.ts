@@ -132,7 +132,7 @@ export function ergebnisAnsicht(v: CheckVorlage, antworten: CheckAntworten): { e
           const band = schrittBand(x.wert);
           return { saeule: 'innovation' as SaeuleKey, name: dimensionName(x.dimension), wert: x.wert, band, text: v.regeln.dimension_schritte![x.dimension]![band], ...mehrZu(v.regeln.schritte_mehr?.[x.dimension]?.[band]), ...(i === 0 ? { angebot: 'innovation' as AngebotBereich } : {}) };
         })
-        : naechsteSchritte(v.regeln, saeulen.werte).map(x => {
+        : naechsteSchritte(v.regeln, saeulen.werte, genauigkeit === 'genau' ? v.regeln.schritte_anzahl_genau ?? 2 : 2).map(x => {
           const angebot = defs.find(sa => sa.key === x.saeule)?.angebot;
           return { ...x, name: namen[x.saeule] ?? x.saeule, ...mehrZu(v.regeln.schritte_mehr?.[x.saeule]?.[x.band]), ...(angebot ? { angebot } : {}) };
         }),

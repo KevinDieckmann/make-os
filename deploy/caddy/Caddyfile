@@ -160,10 +160,12 @@ xn--nurfruns-95a.de {
 		X-Robots-Tag "noindex, nofollow"
 		X-Content-Type-Options nosniff
 		Referrer-Policy strict-origin-when-cross-origin
-		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), bluetooth=(), serial=(), hid=(), display-capture=(), browsing-topics=()"
 		# 13.12.: Die Formulare der Website (Newsletter, Nachricht, Check) senden direkt an den Versand-Dienst — nur dorthin (connect-src, form-action).
-		Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self' https://*.sibforms.com; frame-ancestors 'none'; base-uri 'none'; form-action https://*.sibforms.com"
+		# Härtung 13.12. abends: genau der eine Formular-Host statt aller Unteradressen, keine Einbettungen (object-src, frame-src), nur https, weitere Gerätefunktionen gesperrt.
+		Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self' https://0c8dc9d4.sibforms.com; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action https://0c8dc9d4.sibforms.com; upgrade-insecure-requests"
 		X-Frame-Options DENY
+		X-Permitted-Cross-Domain-Policies none
 		Cross-Origin-Opener-Policy same-origin
 		Cross-Origin-Resource-Policy same-origin
 		-Server
@@ -210,6 +212,9 @@ makeinnovation.de {
 	# Wie im App-Block: den internen Next-Kopf nie annehmen, Marke „kam über den Vorbau“ setzen (lib/zugang/intern.ts).
 	request_header -x-middleware-subrequest
 	request_header X-Make-Vorbau "1"
+	# Härtung 13.12. abends: Die Website ist statisch, also ist nur Lesen erlaubt. Jede andere Methode (POST, PUT, DELETE …) wird abgelehnt.
+	@nurlesen not method GET HEAD
+	respond @nurlesen 405
 	# 13.12. (Kevin: „MAKE OS hat damit nichts zu tun, nur die Homepage und der Check“): Von dieser Website geht NICHTS mehr an die App.
 	# Newsletter, Nachricht und Check sind statische Seiten und senden direkt an den Versand-Dienst (prototype/fokus-innovation/inhalt/formulare.json).
 	# Die frühere Durchleitung an die App (drei Blöcke: Check und Newsletter, Kontaktformular, Bausteine) ist entfernt; alte Adressen leiten weiter:

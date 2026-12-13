@@ -1,10 +1,10 @@
 {
- "version": "1.0",
- "stand": "2026-11-13",
- "freigabe": "Zur Abnahme durch den Inhaber (13.11.2026)",
+ "version": "1.1",
+ "stand": "2026-12-13",
+ "freigabe": "Zur Abnahme durch den Inhaber (13.12.2026: ausführliche Fassung)",
  "sprache": "de, Du-Form",
- "hinweis": "Sichtbarkeit und Vertrieb in einem Check (13.11.2026). Die Fragen stammen wörtlich aus dem Vertriebs-Check und dem Sichtbarkeits-Check vom 30.10., je Bereich zwei. IDs sind stabil und werden in Datenbank, Scoring und Bericht verwendet. Texte dürfen nur nach Freigabe durch den Inhaber geändert werden.",
- "anzahl_fragen": 18,
+ "hinweis": "Sichtbarkeit und Vertrieb in einem Check (13.11.2026). Die Fragen stammen wörtlich aus dem Vertriebs-Check und dem Sichtbarkeits-Check vom 30.10., je Bereich zwei. IDs sind stabil und werden in Datenbank, Scoring und Bericht verwendet. Texte dürfen nur nach Freigabe durch den Inhaber geändert werden. 13.12.2026: ausführliche Fassung. Je Bereich fünf Vertiefungsfragen (kurzcheck: false): eine aus den Checks vom 30.10. (S9, S7, S5, V6, V3, V8), vier neue (S10 bis S21, V10 bis V21). Der Kurzcheck ist unverändert.",
+ "anzahl_fragen": 48,
  "anzahl_kurzcheck": 17,
  "abschnitte": [
   {
@@ -186,7 +186,7 @@
    "dimension": null,
    "saeule": "botschaft",
    "satz": "Zuerst zu deiner Sichtbarkeit: Versteht man, was du anbietest?",
-   "intro": "Bereich Botschaft. 2 Fragen.",
+   "intro": "Bereich Botschaft. 2 Fragen im Kurzcheck, 5 in der Vertiefung.",
    "fragen": [
     {
      "id": "S1",
@@ -253,8 +253,174 @@
        "punkte": 4
       }
      ]
+    },
+    {
+     "id": "S9",
+     "text": "Was unterscheidet dich von anderen Anbietern, und sagst du das auch?",
+     "kurzcheck": false,
+     "typ": "einfach",
+     "optionen": [
+      {
+       "id": "S9_0",
+       "text": "Das wissen wir selbst nicht genau",
+       "punkte": 0
+      },
+      {
+       "id": "S9_1",
+       "text": "Wir wissen es, sagen es aber nirgends",
+       "punkte": 1
+      },
+      {
+       "id": "S9_2",
+       "text": "Es steht irgendwo auf der Website",
+       "punkte": 2
+      },
+      {
+       "id": "S9_3",
+       "text": "Es steht oben auf der Website und in Angeboten",
+       "punkte": 3
+      },
+      {
+       "id": "S9_4",
+       "text": "Es steht überall, und Kunden nennen es von selbst",
+       "punkte": 4
+      }
+     ]
+    },
+    {
+     "id": "S10",
+     "text": "Zeigst du mit Beispielen oder Zahlen, was Kunden von deiner Arbeit haben?",
+     "kurzcheck": false,
+     "typ": "einfach",
+     "optionen": [
+      {
+       "id": "S10_0",
+       "text": "Nein, wir beschreiben nur, was wir tun",
+       "punkte": 0
+      },
+      {
+       "id": "S10_1",
+       "text": "Wir nennen den Nutzen, aber ohne Beispiel",
+       "punkte": 1
+      },
+      {
+       "id": "S10_2",
+       "text": "Es gibt ein oder zwei Beispiele, sie sind schwer zu finden",
+       "punkte": 2
+      },
+      {
+       "id": "S10_3",
+       "text": "Beispiele mit Ergebnis stehen bei jedem Angebot",
+       "punkte": 3
+      },
+      {
+       "id": "S10_4",
+       "text": "Beispiele mit Zahlen, von Kunden bestätigt und laufend ergänzt",
+       "punkte": 4
+      }
+     ]
+    },
+    {
+     "id": "S11",
+     "text": "Erklärst du dein Angebot immer mit denselben Worten, auch im Team?",
+     "kurzcheck": false,
+     "typ": "einfach",
+     "optionen": [
+      {
+       "id": "S11_0",
+       "text": "Jedes Mal anders",
+       "punkte": 0
+      },
+      {
+       "id": "S11_1",
+       "text": "Ähnlich, aber ohne feste Sätze",
+       "punkte": 1
+      },
+      {
+       "id": "S11_2",
+       "text": "Es gibt einen Kernsatz, er wird aber selten genutzt",
+       "punkte": 2
+      },
+      {
+       "id": "S11_3",
+       "text": "Kernsatz und Kurzvorstellung sind fest und werden genutzt",
+       "punkte": 3
+      },
+      {
+       "id": "S11_4",
+       "text": "Dieselben Sätze stehen auch in Profilen, Mails und Angeboten",
+       "punkte": 4
+      }
+     ]
+    },
+    {
+     "id": "S12",
+     "text": "Verstehen Interessenten ohne Rückfrage, was dein Angebot umfasst und was es ungefähr kostet?",
+     "kurzcheck": false,
+     "typ": "einfach",
+     "optionen": [
+      {
+       "id": "S12_0",
+       "text": "Nein, das klären wir erst im Gespräch",
+       "punkte": 0
+      },
+      {
+       "id": "S12_1",
+       "text": "Der Umfang ist grob beschrieben, Preise nennen wir nicht",
+       "punkte": 1
+      },
+      {
+       "id": "S12_2",
+       "text": "Der Umfang ist klar, Preise gibt es nur auf Anfrage",
+       "punkte": 2
+      },
+      {
+       "id": "S12_3",
+       "text": "Umfang und ein Preisrahmen stehen bei jedem Angebot",
+       "punkte": 3
+      },
+      {
+       "id": "S12_4",
+       "text": "Umfang, Preisrahmen und Ablauf stehen da, Rückfragen dazu sind selten",
+       "punkte": 4
+      }
+     ]
+    },
+    {
+     "id": "S13",
+     "text": "Woher weißt du, mit welchen Worten deine Kunden ihr Problem beschreiben?",
+     "kurzcheck": false,
+     "typ": "einfach",
+     "optionen": [
+      {
+       "id": "S13_0",
+       "text": "Das wissen wir nicht",
+       "punkte": 0
+      },
+      {
+       "id": "S13_1",
+       "text": "Aus dem Gefühl heraus",
+       "punkte": 1
+      },
+      {
+       "id": "S13_2",
+       "text": "Aus einzelnen Gesprächen, notiert ist nichts",
+       "punkte": 2
+      },
+      {
+       "id": "S13_3",
+       "text": "Wir notieren Formulierungen aus Gesprächen und Anfragen",
+       "punkte": 3
+      },
+      {
+       "id": "S13_4",
+       "text": "Wir sammeln sie laufend und nutzen sie auf der Website, in Beiträgen und Angeboten",
+       "punkte": 4
+      }
+     ]
     }
-   ]
+   ],
+   "satz_tiefer": "Jetzt gehen wir tiefer. Zuerst noch einmal deine Botschaft."
   },
   {
    "id": "SW",
@@ -263,7 +429,7 @@
    "dimension": null,
    "saeule": "website",
    "satz": "Jetzt zu Website und Video.",
-   "intro": "Bereich Website. 2 Fragen.",
+   "intro": "Bereich Website und Video. 2 Fragen im Kurzcheck, 5 in der Vertiefung.",
    "fragen": [
     {
      "id": "S2",
@@ -330,8 +496,174 @@
        "punkte": 4
       }
      ]
+    },
+    {
+     "id": "S7",
+     "text": "Hat jedes deiner Angebote eine eigene Seite mit einem klaren nächsten Schritt?",
+     "kurzcheck": false,
+     "typ": "einfach",
+     "optionen": [
+      {
+       "id": "S7_0",
+       "text": "Nein, eine Seite für alles",
+       "punkte": 0
+      },
+      {
+       "id": "S7_1",
+       "text": "Die Angebote stehen nur als Liste",
+       "punkte": 1
+      },
+      {
+       "id": "S7_2",
+       "text": "Eigene Seiten, aber ohne klaren nächsten Schritt",
+       "punkte": 2
+      },
+      {
+       "id": "S7_3",
+       "text": "Eigene Seiten mit klarem nächsten Schritt",
+       "punkte": 3
+      },
+      {
+       "id": "S7_4",
+       "text": "Eigene Seiten mit nächstem Schritt, Belegen und gemessenen Anfragen",
+       "punkte": 4
+      }
+     ]
+    },
+    {
+     "id": "S14",
+     "text": "Wie leicht kommt jemand auf deiner Website zum nächsten Schritt, etwa zu einem Termin oder einer Anfrage?",
+     "kurzcheck": false,
+     "typ": "einfach",
+     "optionen": [
+      {
+       "id": "S14_0",
+       "text": "Es gibt nur eine E-Mail-Adresse oder Telefonnummer",
+       "punkte": 0
+      },
+      {
+       "id": "S14_1",
+       "text": "Ein Kontaktformular, eher versteckt",
+       "punkte": 1
+      },
+      {
+       "id": "S14_2",
+       "text": "Ein Kontaktweg ist gut sichtbar, aber nur an einer Stelle",
+       "punkte": 2
+      },
+      {
+       "id": "S14_3",
+       "text": "Auf jeder Seite steht ein klarer nächster Schritt",
+       "punkte": 3
+      },
+      {
+       "id": "S14_4",
+       "text": "Termine sind direkt buchbar, auf jeder Seite, und wir messen, wie oft das passiert",
+       "punkte": 4
+      }
+     ]
+    },
+    {
+     "id": "S15",
+     "text": "Findet man dich bei Google oder in einem KI-Assistenten, wenn man nach deinem Thema sucht und deinen Namen nicht kennt?",
+     "kurzcheck": false,
+     "typ": "einfach",
+     "optionen": [
+      {
+       "id": "S15_0",
+       "text": "Das haben wir nie geprüft",
+       "punkte": 0
+      },
+      {
+       "id": "S15_1",
+       "text": "Nein, man findet uns nur mit unserem Namen",
+       "punkte": 1
+      },
+      {
+       "id": "S15_2",
+       "text": "Bei einzelnen Begriffen, eher zufällig",
+       "punkte": 2
+      },
+      {
+       "id": "S15_3",
+       "text": "Bei unseren wichtigsten Begriffen in der Region oder Nische",
+       "punkte": 3
+      },
+      {
+       "id": "S15_4",
+       "text": "Bei vielen Begriffen, und wir prüfen das regelmäßig",
+       "punkte": 4
+      }
+     ]
+    },
+    {
+     "id": "S16",
+     "text": "Wie gut funktioniert deine Website auf dem Handy?",
+     "kurzcheck": false,
+     "typ": "einfach",
+     "optionen": [
+      {
+       "id": "S16_0",
+       "text": "Das haben wir nie geprüft",
+       "punkte": 0
+      },
+      {
+       "id": "S16_1",
+       "text": "Sie ist am Handy schwer zu bedienen",
+       "punkte": 1
+      },
+      {
+       "id": "S16_2",
+       "text": "Sie funktioniert, lädt aber langsam oder wirkt gedrängt",
+       "punkte": 2
+      },
+      {
+       "id": "S16_3",
+       "text": "Sie ist am Handy gut lesbar und schnell",
+       "punkte": 3
+      },
+      {
+       "id": "S16_4",
+       "text": "Gut und schnell, und wir prüfen das nach jeder Änderung",
+       "punkte": 4
+      }
+     ]
+    },
+    {
+     "id": "S17",
+     "text": "Weißt du, wie viele Menschen deine Website besuchen und was sie dort tun?",
+     "kurzcheck": false,
+     "typ": "einfach",
+     "optionen": [
+      {
+       "id": "S17_0",
+       "text": "Nein, wir messen nichts",
+       "punkte": 0
+      },
+      {
+       "id": "S17_1",
+       "text": "Es gibt eine Messung, aber niemand schaut hinein",
+       "punkte": 1
+      },
+      {
+       "id": "S17_2",
+       "text": "Wir kennen die Besucherzahl, mehr nicht",
+       "punkte": 2
+      },
+      {
+       "id": "S17_3",
+       "text": "Wir wissen, woher Besucher kommen und welche Seiten Anfragen bringen",
+       "punkte": 3
+      },
+      {
+       "id": "S17_4",
+       "text": "Wir werten das jeden Monat aus und ändern die Seite danach",
+       "punkte": 4
+      }
+     ]
     }
-   ]
+   ],
+   "satz_tiefer": "Weiter mit deiner Website, diesmal genauer."
   },
   {
    "id": "SR",
@@ -340,7 +672,7 @@
    "dimension": null,
    "saeule": "reichweite",
    "satz": "Und wie weit reicht deine Sichtbarkeit?",
-   "intro": "Bereich Reichweite. 2 Fragen.",
+   "intro": "Bereich Reichweite. 2 Fragen im Kurzcheck, 5 in der Vertiefung.",
    "fragen": [
     {
      "id": "S3",
@@ -407,8 +739,174 @@
        "punkte": 4
       }
      ]
+    },
+    {
+     "id": "S5",
+     "text": "Wie gut kennt deine Zielgruppe dich?",
+     "kurzcheck": false,
+     "typ": "einfach",
+     "optionen": [
+      {
+       "id": "S5_0",
+       "text": "Kaum jemand kennt uns",
+       "punkte": 0
+      },
+      {
+       "id": "S5_1",
+       "text": "Nur unser direktes Umfeld",
+       "punkte": 1
+      },
+      {
+       "id": "S5_2",
+       "text": "In unserer Region oder Nische ein wenig",
+       "punkte": 2
+      },
+      {
+       "id": "S5_3",
+       "text": "Viele in der Zielgruppe haben schon von uns gehört",
+       "punkte": 3
+      },
+      {
+       "id": "S5_4",
+       "text": "Wir werden aktiv empfohlen und eingeladen",
+       "punkte": 4
+      }
+     ]
+    },
+    {
+     "id": "S18",
+     "text": "Hast du einen eigenen Verteiler, über den du Interessenten erreichst, etwa einen Newsletter?",
+     "kurzcheck": false,
+     "typ": "einfach",
+     "optionen": [
+      {
+       "id": "S18_0",
+       "text": "Nein",
+       "punkte": 0
+      },
+      {
+       "id": "S18_1",
+       "text": "Es gibt eine Liste, wir schreiben sie aber nicht an",
+       "punkte": 1
+      },
+      {
+       "id": "S18_2",
+       "text": "Wir schreiben gelegentlich, ohne festen Rhythmus",
+       "punkte": 2
+      },
+      {
+       "id": "S18_3",
+       "text": "Ein Newsletter geht regelmäßig raus",
+       "punkte": 3
+      },
+      {
+       "id": "S18_4",
+       "text": "Regelmäßig, die Liste wächst, und daraus entstehen Anfragen",
+       "punkte": 4
+      }
+     ]
+    },
+    {
+     "id": "S19",
+     "text": "Wie sichtbar bist du persönlich, etwa mit deinem Profil in einem Business-Netzwerk?",
+     "kurzcheck": false,
+     "typ": "einfach",
+     "optionen": [
+      {
+       "id": "S19_0",
+       "text": "Ich habe kein gepflegtes Profil",
+       "punkte": 0
+      },
+      {
+       "id": "S19_1",
+       "text": "Ein Profil ist da, aber ohne Aktivität",
+       "punkte": 1
+      },
+      {
+       "id": "S19_2",
+       "text": "Ich poste oder kommentiere gelegentlich",
+       "punkte": 2
+      },
+      {
+       "id": "S19_3",
+       "text": "Ich bin jede Woche aktiv und werde darauf angesprochen",
+       "punkte": 3
+      },
+      {
+       "id": "S19_4",
+       "text": "Mein Profil bringt regelmäßig Gespräche und Anfragen",
+       "punkte": 4
+      }
+     ]
+    },
+    {
+     "id": "S20",
+     "text": "Wie oft trittst du außerhalb deiner eigenen Kanäle auf, etwa auf Bühnen, in Podcasts, in der Presse oder auf Events?",
+     "kurzcheck": false,
+     "typ": "einfach",
+     "optionen": [
+      {
+       "id": "S20_0",
+       "text": "Nie",
+       "punkte": 0
+      },
+      {
+       "id": "S20_1",
+       "text": "Es kam einmal vor, eher zufällig",
+       "punkte": 1
+      },
+      {
+       "id": "S20_2",
+       "text": "Ein- bis zweimal im Jahr",
+       "punkte": 2
+      },
+      {
+       "id": "S20_3",
+       "text": "Mehrmals im Jahr, wir bemühen uns aktiv darum",
+       "punkte": 3
+      },
+      {
+       "id": "S20_4",
+       "text": "Regelmäßig, wir werden eingeladen und nutzen jeden Auftritt weiter",
+       "punkte": 4
+      }
+     ]
+    },
+    {
+     "id": "S21",
+     "text": "Gibt es einen Plan, zu welchen Themen du in den nächsten Wochen etwas veröffentlichst?",
+     "kurzcheck": false,
+     "typ": "einfach",
+     "optionen": [
+      {
+       "id": "S21_0",
+       "text": "Nein, es entsteht spontan oder gar nicht",
+       "punkte": 0
+      },
+      {
+       "id": "S21_1",
+       "text": "Es gibt Ideen, aber keinen Plan",
+       "punkte": 1
+      },
+      {
+       "id": "S21_2",
+       "text": "Ein grober Plan für den nächsten Monat",
+       "punkte": 2
+      },
+      {
+       "id": "S21_3",
+       "text": "Ein Themenplan für mehrere Wochen, mit festen Terminen",
+       "punkte": 3
+      },
+      {
+       "id": "S21_4",
+       "text": "Ein Themenplan, aus jedem Stück entstehen mehrere Formate, und wir schauen, was wirkt",
+       "punkte": 4
+      }
+     ]
     }
-   ]
+   ],
+   "satz_tiefer": "Und deine Reichweite: Wo und wie erreichst du Menschen?"
   },
   {
    "id": "VO",
@@ -417,7 +915,7 @@
    "dimension": null,
    "saeule": "organisation",
    "satz": "Jetzt zum Vertrieb: Wie ist er bei dir organisiert?",
-   "intro": "Bereich Organisation. 2 Fragen.",
+   "intro": "Bereich Organisation. 2 Fragen im Kurzcheck, 5 in der Vertiefung.",
    "fragen": [
     {
      "id": "V1",
@@ -484,8 +982,174 @@
        "punkte": 4
       }
      ]
+    },
+    {
+     "id": "V6",
+     "text": "Gibt es einen festen Ablauf von der ersten Anfrage bis zum Angebot?",
+     "kurzcheck": false,
+     "typ": "einfach",
+     "optionen": [
+      {
+       "id": "V6_0",
+       "text": "Nein, jede Anfrage läuft anders",
+       "punkte": 0
+      },
+      {
+       "id": "V6_1",
+       "text": "Grob, aber nicht aufgeschrieben",
+       "punkte": 1
+      },
+      {
+       "id": "V6_2",
+       "text": "Ja, aber nicht alle halten sich daran",
+       "punkte": 2
+      },
+      {
+       "id": "V6_3",
+       "text": "Ja, aufgeschrieben und für alle gleich",
+       "punkte": 3
+      },
+      {
+       "id": "V6_4",
+       "text": "Ja, aufgeschrieben, gelebt und regelmäßig verbessert",
+       "punkte": 4
+      }
+     ]
+    },
+    {
+     "id": "V10",
+     "text": "Wie schnell bekommt eine neue Anfrage bei dir eine Antwort?",
+     "kurzcheck": false,
+     "typ": "einfach",
+     "optionen": [
+      {
+       "id": "V10_0",
+       "text": "Das ist Zufall, manche bleiben liegen",
+       "punkte": 0
+      },
+      {
+       "id": "V10_1",
+       "text": "Meist innerhalb einiger Tage",
+       "punkte": 1
+      },
+      {
+       "id": "V10_2",
+       "text": "Meist am nächsten Werktag",
+       "punkte": 2
+      },
+      {
+       "id": "V10_3",
+       "text": "Am selben Tag, das ist bei uns die Regel",
+       "punkte": 3
+      },
+      {
+       "id": "V10_4",
+       "text": "Innerhalb weniger Stunden, mit festem Ablauf und Vertretung",
+       "punkte": 4
+      }
+     ]
+    },
+    {
+     "id": "V11",
+     "text": "Wie läuft ein Erstgespräch mit einem Interessenten bei dir ab?",
+     "kurzcheck": false,
+     "typ": "einfach",
+     "optionen": [
+      {
+       "id": "V11_0",
+       "text": "Jedes Mal anders, wir reden einfach los",
+       "punkte": 0
+      },
+      {
+       "id": "V11_1",
+       "text": "Ungefähr gleich, ohne festen Faden",
+       "punkte": 1
+      },
+      {
+       "id": "V11_2",
+       "text": "Mit festen Fragen im Kopf",
+       "punkte": 2
+      },
+      {
+       "id": "V11_3",
+       "text": "Mit einem aufgeschriebenen Leitfaden",
+       "punkte": 3
+      },
+      {
+       "id": "V11_4",
+       "text": "Mit Leitfaden, klarem nächsten Schritt am Ende und Notizen im System",
+       "punkte": 4
+      }
+     ]
+    },
+    {
+     "id": "V12",
+     "text": "Wie lange dauert es vom Gespräch bis zum fertigen Angebot?",
+     "kurzcheck": false,
+     "typ": "einfach",
+     "optionen": [
+      {
+       "id": "V12_0",
+       "text": "Oft Wochen, manches Angebot geht gar nicht raus",
+       "punkte": 0
+      },
+      {
+       "id": "V12_1",
+       "text": "Meist länger als eine Woche",
+       "punkte": 1
+      },
+      {
+       "id": "V12_2",
+       "text": "Einige Tage, jedes Angebot entsteht neu",
+       "punkte": 2
+      },
+      {
+       "id": "V12_3",
+       "text": "Ein bis zwei Tage, aus einer Vorlage",
+       "punkte": 3
+      },
+      {
+       "id": "V12_4",
+       "text": "Am selben oder nächsten Tag, aus Vorlagen mit festen Bausteinen und Preisen",
+       "punkte": 4
+      }
+     ]
+    },
+    {
+     "id": "V13",
+     "text": "Was passiert mit deinem Vertrieb, wenn du selbst zwei Wochen ausfällst?",
+     "kurzcheck": false,
+     "typ": "einfach",
+     "optionen": [
+      {
+       "id": "V13_0",
+       "text": "Er steht still",
+       "punkte": 0
+      },
+      {
+       "id": "V13_1",
+       "text": "Anfragen werden angenommen, mehr nicht",
+       "punkte": 1
+      },
+      {
+       "id": "V13_2",
+       "text": "Laufende Angebote werden weitergeführt, Neues bleibt liegen",
+       "punkte": 2
+      },
+      {
+       "id": "V13_3",
+       "text": "Jemand übernimmt, alle Vorgänge sind nachvollziehbar",
+       "punkte": 3
+      },
+      {
+       "id": "V13_4",
+       "text": "Er läuft unverändert weiter, weil Abläufe und Zuständigkeiten feststehen",
+       "punkte": 4
+      }
+     ]
     }
-   ]
+   ],
+   "satz_tiefer": "Jetzt genauer zum Vertrieb: Wie laufen Anfragen und Angebote bei dir?"
   },
   {
    "id": "VZ",
@@ -494,7 +1158,7 @@
    "dimension": null,
    "saeule": "zahlen",
    "satz": "Weiter mit deinen Zahlen.",
-   "intro": "Bereich Zahlen. 2 Fragen.",
+   "intro": "Bereich Zahlen. 2 Fragen im Kurzcheck, 5 in der Vertiefung.",
    "fragen": [
     {
      "id": "V2",
@@ -561,8 +1225,174 @@
        "punkte": 4
       }
      ]
+    },
+    {
+     "id": "V3",
+     "text": "Wie sicher weißt du heute, welcher Umsatz in den nächsten drei Monaten kommt?",
+     "kurzcheck": false,
+     "typ": "einfach",
+     "optionen": [
+      {
+       "id": "V3_0",
+       "text": "Gar nicht",
+       "punkte": 0
+      },
+      {
+       "id": "V3_1",
+       "text": "Eher ein Gefühl",
+       "punkte": 1
+      },
+      {
+       "id": "V3_2",
+       "text": "Bei Bestandskunden ja, bei neuen nicht",
+       "punkte": 2
+      },
+      {
+       "id": "V3_3",
+       "text": "Wir haben eine Liste offener Chancen mit Schätzung",
+       "punkte": 3
+      },
+      {
+       "id": "V3_4",
+       "text": "Wir haben eine Pipeline mit Wahrscheinlichkeiten, die meistens stimmt",
+       "punkte": 4
+      }
+     ]
+    },
+    {
+     "id": "V14",
+     "text": "Hast du feste Ziele für den Vertrieb, etwa für Anfragen, Gespräche und Abschlüsse im Monat?",
+     "kurzcheck": false,
+     "typ": "einfach",
+     "optionen": [
+      {
+       "id": "V14_0",
+       "text": "Nein",
+       "punkte": 0
+      },
+      {
+       "id": "V14_1",
+       "text": "Nur ein Umsatzziel für das Jahr",
+       "punkte": 1
+      },
+      {
+       "id": "V14_2",
+       "text": "Ein Umsatzziel je Monat oder Quartal",
+       "punkte": 2
+      },
+      {
+       "id": "V14_3",
+       "text": "Ziele für Gespräche, Angebote und Abschlüsse je Monat",
+       "punkte": 3
+      },
+      {
+       "id": "V14_4",
+       "text": "Diese Ziele gibt es, und wir vergleichen sie jede Woche mit dem Stand",
+       "punkte": 4
+      }
+     ]
+    },
+    {
+     "id": "V15",
+     "text": "Weißt du, wie lange es im Schnitt vom ersten Kontakt bis zum Auftrag dauert?",
+     "kurzcheck": false,
+     "typ": "einfach",
+     "optionen": [
+      {
+       "id": "V15_0",
+       "text": "Nein",
+       "punkte": 0
+      },
+      {
+       "id": "V15_1",
+       "text": "Ich habe ein Gefühl dafür",
+       "punkte": 1
+      },
+      {
+       "id": "V15_2",
+       "text": "Bei einzelnen Kunden weiß ich es",
+       "punkte": 2
+      },
+      {
+       "id": "V15_3",
+       "text": "Ja, wir kennen die übliche Dauer",
+       "punkte": 3
+      },
+      {
+       "id": "V15_4",
+       "text": "Ja, je Angebot, und wir merken, wenn ein Vorgang zu lange liegt",
+       "punkte": 4
+      }
+     ]
+    },
+    {
+     "id": "V16",
+     "text": "Weißt du, warum Angebote nicht zustande kommen?",
+     "kurzcheck": false,
+     "typ": "einfach",
+     "optionen": [
+      {
+       "id": "V16_0",
+       "text": "Nein, wir fragen nicht nach",
+       "punkte": 0
+      },
+      {
+       "id": "V16_1",
+       "text": "Wir vermuten es",
+       "punkte": 1
+      },
+      {
+       "id": "V16_2",
+       "text": "Wir fragen manchmal nach, notieren es aber nicht",
+       "punkte": 2
+      },
+      {
+       "id": "V16_3",
+       "text": "Wir halten den Grund bei jedem verlorenen Angebot fest",
+       "punkte": 3
+      },
+      {
+       "id": "V16_4",
+       "text": "Wir werten die Gründe regelmäßig aus und ändern danach Angebot oder Ansprache",
+       "punkte": 4
+      }
+     ]
+    },
+    {
+     "id": "V17",
+     "text": "Gibt es einen festen Termin, an dem du auf deine Vertriebszahlen schaust?",
+     "kurzcheck": false,
+     "typ": "einfach",
+     "optionen": [
+      {
+       "id": "V17_0",
+       "text": "Nein",
+       "punkte": 0
+      },
+      {
+       "id": "V17_1",
+       "text": "Nur, wenn es eng wird",
+       "punkte": 1
+      },
+      {
+       "id": "V17_2",
+       "text": "Ab und zu, ohne festen Termin",
+       "punkte": 2
+      },
+      {
+       "id": "V17_3",
+       "text": "Jeden Monat",
+       "punkte": 3
+      },
+      {
+       "id": "V17_4",
+       "text": "Jede Woche, mit festen Kennzahlen und einer klaren Entscheidung am Ende",
+       "punkte": 4
+      }
+     ]
     }
-   ]
+   ],
+   "satz_tiefer": "Noch einmal zu deinen Zahlen, etwas tiefer."
   },
   {
    "id": "VN",
@@ -571,7 +1401,7 @@
    "dimension": null,
    "saeule": "neukunden",
    "satz": "Und wie kommen neue Kunden zu dir?",
-   "intro": "Bereich Neukunden. 2 Fragen.",
+   "intro": "Bereich Neukunden. 2 Fragen im Kurzcheck, 5 in der Vertiefung.",
    "fragen": [
     {
      "id": "V5",
@@ -638,15 +1468,181 @@
        "punkte": 4
       }
      ]
+    },
+    {
+     "id": "V8",
+     "text": "Weißt du, wer dein idealer Kunde ist, und sprichst du ihn gezielt an?",
+     "kurzcheck": false,
+     "typ": "einfach",
+     "optionen": [
+      {
+       "id": "V8_0",
+       "text": "Nein",
+       "punkte": 0
+      },
+      {
+       "id": "V8_1",
+       "text": "Grob, aber ohne gezielte Ansprache",
+       "punkte": 1
+      },
+      {
+       "id": "V8_2",
+       "text": "Wir wissen es, sprechen aber nicht gezielt an",
+       "punkte": 2
+      },
+      {
+       "id": "V8_3",
+       "text": "Ja, mit einer Liste von Wunschkunden",
+       "punkte": 3
+      },
+      {
+       "id": "V8_4",
+       "text": "Ja, mit Wunschkunden-Liste, festem Rhythmus und gemessenen Ergebnissen",
+       "punkte": 4
+      }
+     ]
+    },
+    {
+     "id": "V18",
+     "text": "Bittest du zufriedene Kunden aktiv um Empfehlungen?",
+     "kurzcheck": false,
+     "typ": "einfach",
+     "optionen": [
+      {
+       "id": "V18_0",
+       "text": "Nein, Empfehlungen passieren von selbst oder gar nicht",
+       "punkte": 0
+      },
+      {
+       "id": "V18_1",
+       "text": "Selten, wenn es sich ergibt",
+       "punkte": 1
+      },
+      {
+       "id": "V18_2",
+       "text": "Manchmal nach einem guten Projekt",
+       "punkte": 2
+      },
+      {
+       "id": "V18_3",
+       "text": "Nach jedem abgeschlossenen Projekt",
+       "punkte": 3
+      },
+      {
+       "id": "V18_4",
+       "text": "Nach jedem Projekt, mit festem Ablauf, und wir wissen, wie viele Kunden daraus entstehen",
+       "punkte": 4
+      }
+     ]
+    },
+    {
+     "id": "V19",
+     "text": "Prüfst du bei einer neuen Anfrage, ob sie zu dir passt, bevor du Zeit hineinsteckst?",
+     "kurzcheck": false,
+     "typ": "einfach",
+     "optionen": [
+      {
+       "id": "V19_0",
+       "text": "Nein, wir gehen jeder Anfrage nach",
+       "punkte": 0
+      },
+      {
+       "id": "V19_1",
+       "text": "Nach Gefühl",
+       "punkte": 1
+      },
+      {
+       "id": "V19_2",
+       "text": "Mit ein paar Fragen im ersten Gespräch",
+       "punkte": 2
+      },
+      {
+       "id": "V19_3",
+       "text": "Mit festen Kriterien, etwa Bedarf, Budget, Entscheider und Zeitpunkt",
+       "punkte": 3
+      },
+      {
+       "id": "V19_4",
+       "text": "Mit festen Kriterien, und unpassende Anfragen sagen wir früh und freundlich ab",
+       "punkte": 4
+      }
+     ]
+    },
+    {
+     "id": "V20",
+     "text": "Was machst du mit alten Kontakten und verlorenen Angeboten?",
+     "kurzcheck": false,
+     "typ": "einfach",
+     "optionen": [
+      {
+       "id": "V20_0",
+       "text": "Nichts",
+       "punkte": 0
+      },
+      {
+       "id": "V20_1",
+       "text": "Wir melden uns, wenn wir zufällig daran denken",
+       "punkte": 1
+      },
+      {
+       "id": "V20_2",
+       "text": "Gelegentlich eine Rundmail",
+       "punkte": 2
+      },
+      {
+       "id": "V20_3",
+       "text": "Wir sprechen sie in festen Abständen wieder an",
+       "punkte": 3
+      },
+      {
+       "id": "V20_4",
+       "text": "Fester Rhythmus, passender Anlass, und daraus entstehen regelmäßig Aufträge",
+       "punkte": 4
+      }
+     ]
+    },
+    {
+     "id": "V21",
+     "text": "Wie gut bist du auf die häufigsten Einwände vorbereitet, etwa zu Preis, Zeitpunkt oder Vertrauen?",
+     "kurzcheck": false,
+     "typ": "einfach",
+     "optionen": [
+      {
+       "id": "V21_0",
+       "text": "Gar nicht, das kommt jedes Mal überraschend",
+       "punkte": 0
+      },
+      {
+       "id": "V21_1",
+       "text": "Ich reagiere aus dem Bauch",
+       "punkte": 1
+      },
+      {
+       "id": "V21_2",
+       "text": "Die typischen Einwände kenne ich, feste Antworten gibt es nicht",
+       "punkte": 2
+      },
+      {
+       "id": "V21_3",
+       "text": "Zu den häufigsten Einwänden gibt es aufgeschriebene Antworten",
+       "punkte": 3
+      },
+      {
+       "id": "V21_4",
+       "text": "Aufgeschriebene Antworten mit Beispielen, die das ganze Team nutzt und ergänzt",
+       "punkte": 4
+      }
+     ]
     }
-   ]
+   ],
+   "satz_tiefer": "Zum Schluss: Wie gewinnst du neue Kunden, und was machst du mit alten Kontakten?"
   },
   {
    "id": "W",
    "key": "eigene_worte",
    "name": "In deinen Worten",
    "dimension": null,
-   "satz": "Zum Schluss zwei Fragen in deinen eigenen Worten.",
+   "satz": "Jetzt zwei Fragen in deinen eigenen Worten.",
    "intro": "Eigene Worte, ohne Punkte. 2 Pflichtfragen (31.10.: Auswahl geben, aber zwischendrin auch selbst schreiben).",
    "fragen": [
     {

@@ -57,6 +57,8 @@ export interface CheckAbschnitt {
   saeule?: SaeuleKey;
   /** Zoes Satz, wenn der Abschnitt beginnt (für Besucher) — fehlt er, gilt `ABSCHNITT_SATZ` (lib/check/zoe-texte.ts). */
   satz?: string;
+  /** Satz, wenn die Vertiefung dieses Abschnitts beginnt (13.12., ausführliche Fassung des Sichtbarkeits- und Vertriebs-Checks) — fehlt er, gilt `satz`. */
+  satz_tiefer?: string;
   intro: string;
   bedingung?: string;
   fragen: CheckFrage[];
@@ -118,6 +120,8 @@ export interface CheckRegeln {
   gruppen?: CheckGruppe[];
   /** Ein nächster Schritt je Säule und Band (niedrig bis 40, mittel bis 70, hoch darüber). */
   naechste_schritte?: Partial<Record<SaeuleKey, Record<SchrittBand, string>>>;
+  /** So viele nächste Schritte zeigt ein genaues Ergebnis (ausführliche Fassung, 13.12.) — sonst zwei. */
+  schritte_anzahl_genau?: number;
   /** Nächste Schritte je Dimension (Innovations-Check ohne Säulen, 30.10. abends): die größten Lücken zum Branchenwert. */
   dimension_schritte?: Partial<Record<DimKey, Record<SchrittBand, string>>>;
   /** Je Bereich (Dimension bzw. Säule) und Band: „So gehst du vor“ und „Daran merkst du es“ — optional, fehlt es, steht nur der Schritt da. */

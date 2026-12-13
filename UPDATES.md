@@ -10684,6 +10684,16 @@ der Freigabe.“
 **Rückweg:** Es kamen nur optionale Felder dazu: `BrevoEinstellungen.aenderungen` und die Attributnamen. Außerdem ein neuer Bestand `brevo-probelauf` und neue Auftragsarten im Ausgang. Der alte Stand
 ignoriert diese Felder und kennt die neuen Auftragsarten nicht. Vor dem Rückweg also den Ausgang leeren oder die Schalter AUS lassen.
 
+## Upload 14.12.2026 (zweiter) — ausführlicher Sichtbarkeits- und Vertriebs-Check, Härtung der Website (Upload-Zweig `upload-1412c`)
+
+Kevin 13.12. abends: „einen größeren Sichtbarkeits- und Vertriebscheck … viel tiefer“ und „die Homepage härten … Datenschutz extrem hoch“.
+- **Check:** `/check?thema=sichtbarkeit-vertrieb` fragt am Start kurz (17 Fragen) oder ausführlich (47). Je Bereich fünf Vertiefungsfragen (sechs aus den Checks vom 30.10., 24 neu), eigene Überleitungen, im genauen Ergebnis drei Schritte. Daten in `lib/check/vorlagen/sichtbarkeit-vertrieb/` und gleichlautend in der Website-Quelle `check/daten/`.
+- **Härtung:** Kontaktdaten bleiben nicht im Browser-Speicher (nur der Vorname); Formulare senden frühestens nach drei Sekunden und nie mit befülltem Prüffeld; CSP nur auf den einen Formular-Host, `object-src`/`frame-src 'none'`, `upgrade-insecure-requests`; weitere Gerätefunktionen gesperrt; makeinnovation.de nimmt nur GET/HEAD an (405 sonst).
+- **App:** `lib/brevo/lead-quellen.ts` behält für den zweiten Check dessen Kennung als Art; sonst unverändert.
+- **Geprüft (13.12. abends):** `tsc` 0, ganze Testsuite 999 Dateien / 13.977 Tests grün, Update-Probe gegen den Online-Stand d0a30cb3 „VERLUSTFREI: ja“, lokal durchgeklickt (kurz und ausführlich, Versand abgefangen).
+- **Nach dem Ausrollen von Hand (Kevin):** Vorbau prüfen und neu laden (wie unten). Erst danach gelten die neuen Köpfe und „nur Lesen“.
+- **Offen:** Kevin liest die 24 neuen Fragen und den Datenschutz-Text gegen; `security.txt` nur auf sein Wort.
+
 ## Upload 14.12.2026 — Homepage ohne eigene Anwendung (Zweig `homepage-brevo`, Upload-Zweig `upload-1412b`)
 
 Kevin 13.12.: „MAKE OS hat damit nichts zu tun, nur die Homepage und der Check.“ Dieser Stand enthält auch alles aus dem nie hochgeladenen Stand `upload-1412` (Check mit Figur, MAKE ONE, Du-Formulare) und den Online-Stand 422566de (Signatur-Weiterleitungen).

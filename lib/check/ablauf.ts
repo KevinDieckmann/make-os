@@ -71,6 +71,8 @@ export function vertiefungSequenz(v: CheckVorlage, p: CheckProfil): FrageMitAbsc
 }
 
 export function brancheSequenz(v: CheckVorlage, p: CheckProfil): FrageMitAbschnitt[] {
+  // Checks ohne Branchen-Module (Sichtbarkeit und Vertrieb): kein Zusatz — ihre offenen Fragen stehen schon im Kurzcheck (W1, W2).
+  if (!v.katalog.abschnitte.some(a => MODUL_ABSCHNITTE.includes(a.id))) return [];
   const abschnitte = moduleFuer(p);
   if (abschnitte[0] === 'X') return [...OFFENE_ZUSATZFRAGEN];
   return alleFragen(v.katalog).filter(f => abschnitte.includes(f.abschnitt));

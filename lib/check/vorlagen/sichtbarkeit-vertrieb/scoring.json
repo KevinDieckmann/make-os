@@ -209,6 +209,7 @@
    "kurz": "Du bist sichtbar, und dein Vertrieb läuft planbar. Jetzt zählt, das zu halten."
   }
  ],
+ "schritte_anzahl_genau": 3,
  "naechste_schritte": {
   "regel": "Die zwei schwächsten Bereiche (bei Gleichstand in der Reihenfolge der Bereiche). Band: niedrig bis 40, mittel bis 70, hoch darüber.",
   "botschaft": {

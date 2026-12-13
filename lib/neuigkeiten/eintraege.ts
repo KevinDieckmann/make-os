@@ -33,6 +33,22 @@ export const NEU_ART_NAME: Record<NeuArt, string> = { neu: 'Neu', besser: 'Besse
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
   {
+    id: 'u-2026-12-14-4',
+    datum: '2026-12-14',
+    titel: 'Ausführlicher Sichtbarkeits- und Vertriebs-Check, Website gehärtet',
+    kurz: 'Den Sichtbarkeits- und Vertriebs-Check gibt es jetzt auch ausführlich, mit fünf Vertiefungsfragen je Bereich. Die Website ist zusätzlich gegen Missbrauch gehärtet.',
+    abschnitte: [
+      { art: 'neu', punkte: [
+        { text: 'Der Sichtbarkeits- und Vertriebs-Check fragt am Start: kurz mit 17 Fragen oder ausführlich mit 47. Die ausführliche Fassung geht in jedem der sechs Bereiche tiefer und endet mit drei nächsten Schritten statt zwei.', bereich: 'business' },
+      ] },
+      { art: 'besser', punkte: [
+        { text: 'Kontaktdaten aus den Checks bleiben nicht mehr im Speicher des Browsers liegen, nur der Vorname für die Anrede.', bereich: 'business' },
+        { text: 'Die Formulare der Website senden frühestens drei Sekunden nach dem Laden und nie mit befülltem Prüffeld. Das hält automatische Einsendungen ab.', bereich: 'business' },
+        { text: 'Die Website nimmt nur noch Abrufe an und sendet nur an den einen Formular-Dienst. Einbettungen fremder Inhalte sind gesperrt.', bereich: 'business' },
+      ] },
+    ],
+  },
+  {
     id: 'u-2026-12-14-3',
     datum: '2026-12-14',
     titel: 'Website: Formulare und Checks ohne Umweg',

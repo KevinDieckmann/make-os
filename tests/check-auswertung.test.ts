@@ -3,10 +3,11 @@
 // Anleitung wörtlich, dann viele Zufallsfälle gegen die Referenz.
 import { describe, it, expect } from 'vitest';
 import { createRequire } from 'node:module';
-import { VORLAGEN, alleFragen } from '@/lib/check/katalog';
+import { VORLAGEN, alleFragen, vorlageVon } from '@/lib/check/katalog';
 import { auswerten, luecken, leadPunkte, punkteFuer, profilAus, zeitPotenzial, saeulenAuswerten, naechsteSchritte, schrittBand } from '@/lib/check/auswertung';
 import { ergebnisSaetze, saeulenSaetze } from '@/lib/check/zoe-texte';
-import { kurzSequenz } from '@/lib/check/ablauf';
+import { kurzSequenz, langeStrecke } from '@/lib/check/ablauf';
+import { ergebnisAnsicht } from '@/lib/check/ergebnis';
 import type { CheckAntworten, CheckProfil } from '@/lib/check/typen';
 
 const require = createRequire(import.meta.url);
@@ -208,5 +209,48 @@ describe('Check: Schritte mit Handgriffen (schritte_mehr)', () => {
       expect(b.map(x => x.bild)).toEqual(['stufe', 'vergleich', 'schritte']);
       expect(JSON.stringify(b)).not.toMatch(/[—–]|MAKE|Kevin|Malin/);
     }
+  });
+});
+
+// ── Sichtbarkeits- und Vertriebs-Check: ausführliche Fassung (13.12., Kevin: „einen größeren … viel tiefer“) ──
+describe('Sichtbarkeits- und Vertriebs-Check: kurz oder ausführlich', () => {
+  const v = vorlageVon('sichtbarkeit-vertrieb')!;
+  const fragen = alleFragen(v.katalog);
+  const mitPunkten = fragen.filter(f => f.optionen?.some(o => typeof o.punkte === 'number'));
+  const alle = (stufe: number): CheckAntworten => Object.fromEntries(fragen.map(f => [f.id, f.typ === 'offen' ? { freitext: 'x', am: 'jetzt' } : { optionIds: [f.optionen![Math.min(stufe, f.optionen!.length - 1)].id], am: 'jetzt' }]));
+
+  it('der Kurzcheck bleibt, je Bereich kommen fünf Vertiefungsfragen dazu, und jede hat fünf Antworten mit 0 bis 4 Punkten', () => {
+    expect(fragen).toHaveLength(v.katalog.anzahl_fragen);
+    expect(fragen.filter(f => f.kurzcheck)).toHaveLength(17);
+    for (const a of v.katalog.abschnitte.filter(x => !!x.saeule)) {
+      expect(a.fragen.filter(f => f.kurzcheck), a.id).toHaveLength(2);
+      expect(a.fragen.filter(f => !f.kurzcheck), a.id).toHaveLength(5);
+      expect(a.satz_tiefer, a.id).toBeTruthy();
+    }
+    for (const f of mitPunkten) expect(f.optionen!.map(o => o.punkte), f.id).toEqual([0, 1, 2, 3, 4]);
+    expect(v.seite.umfang?.lang.name).toBe('Ausführlich');
+    // Website-Regel: keine Gedankenstriche in Fragen und Antworten.
+    expect(JSON.stringify(v.katalog.abschnitte)).not.toMatch(/[—–]/);
+  });
+
+  it('ausführlich: erst der Kurzcheck, dann die Vertiefung in der Reihenfolge der Bereiche, keine Zusatzfragen am Ende', () => {
+    const strecke = langeStrecke(v, { antworten: alle(2) });
+    expect(strecke.filter(x => x.phase === 'kurzcheck')).toHaveLength(17);
+    expect(strecke.filter(x => x.phase === 'vertiefung')).toHaveLength(30);
+    expect(strecke.filter(x => x.phase === 'branche')).toHaveLength(0);
+    expect(strecke.some(x => x.f.id === 'A5' || x.f.abschnitt === 'X')).toBe(false);
+    expect(strecke.findIndex(x => x.phase === 'vertiefung')).toBe(17);
+  });
+
+  it('Ergebnis: kurz vorläufig mit zwei Schritten, ausführlich genau mit drei Schritten samt Handgriffen', () => {
+    const kurz = Object.fromEntries(Object.entries(alle(1)).filter(([id]) => fragen.find(f => f.id === id)!.kurzcheck));
+    const a = ergebnisAnsicht(v, kurz).ansicht;
+    expect(a.genauigkeit).toBe('vorlaeufig');
+    expect(a.schritte).toHaveLength(2);
+    const b = ergebnisAnsicht(v, alle(1)).ansicht;
+    expect(b.genauigkeit).toBe('genau');
+    expect(b.gesamt).toBe(25);
+    expect(b.schritte).toHaveLength(3);
+    for (const s of b.schritte) expect(s.mehr?.so).toHaveLength(3);
   });
 });

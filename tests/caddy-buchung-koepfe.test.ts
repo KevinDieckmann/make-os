@@ -67,7 +67,7 @@ const aktiv = bloecke(caddy);
 const freigabeAktiv = Array.from(aktiv.values()).some(b => b.includes('root * /srv/website'));
 const LANDING_CSP = "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
 /** Die Website von MAKE Innovation (13.12.): Formulare senden direkt an den Versand-Dienst — nur dorthin. */
-const DACH_CSP = "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self' https://*.sibforms.com; frame-ancestors 'none'; base-uri 'none'; form-action https://*.sibforms.com";
+const DACH_CSP = "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self' https://0c8dc9d4.sibforms.com; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action https://0c8dc9d4.sibforms.com; upgrade-insecure-requests";
 
 describe('Caddyfile: Domain makeinnovation.de', () => {
   it('Software-Block: nur {$MAKE_OS_DOMAIN} (die .env trägt app.makeinnovation.de + sslip) — Köpfe und Buchungsweg unverändert', () => {
@@ -174,7 +174,11 @@ describe('Caddyfile: Domain makeinnovation.de', () => {
     const kopf = aktiv.get('(fokus_koepfe)') ?? '';
     expect(kopf, 'Vorschau ohne noindex').toMatch(/^X-Robots-Tag "noindex, nofollow"$/m);
     expect(/Content-Security-Policy "([^"]+)"/.exec(kopf)?.[1]).toBe(DACH_CSP);
-    expect(/Permissions-Policy "([^"]+)"/.exec(kopf)?.[1]).toBe('camera=(), microphone=(), geolocation=(), payment=(), usb=()');
+    expect(/Permissions-Policy "([^"]+)"/.exec(kopf)?.[1]).toBe('camera=(), microphone=(), geolocation=(), payment=(), usb=(), bluetooth=(), serial=(), hid=(), display-capture=(), browsing-topics=()');
+    // Härtung 13.12.: statische Website — nur Lesen, keine Einbettungen.
+    expect(kopf).toMatch(/^X-Permitted-Cross-Domain-Policies none$/m);
+    expect(seite).toMatch(/^@nurlesen not method GET HEAD$/m);
+    expect(seite).toMatch(/^respond @nurlesen 405$/m);
     expect(kopf).toMatch(/^X-Frame-Options DENY$/m);
     const ordner = join(process.cwd(), 'fokusinnovation');
     expect(readFileSync(join(ordner, 'robots.txt'), 'utf8')).toMatch(/^Disallow: \/$/m);
