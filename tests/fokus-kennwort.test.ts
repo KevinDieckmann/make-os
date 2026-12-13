@@ -51,6 +51,11 @@ describe('makeinnovation.de (das Dach) mit Vorschau-Kennwort', () => {
     expect(block.match(/^\s*basic_auth /gm)?.length).toBe(1);
   });
 
+  it('Signatur-Adressen springen ohne Kennwort zu Brevo (Kevin 13.12.)', () => {
+    expect(block).toMatch(/^\tredir \/erstgespraech https:\/\/meet\.brevo\.com\/\S+ 302$/m);
+    expect(block).toMatch(/^\tredir \/newsletter https:\/\/[a-z0-9]+\.sibforms\.com\/serve\/\S+ 302$/m);
+  });
+
   it('alles andere fragt weiter nach dem Kennwort (Seiten, Vorlagen, Entwürfe, App-Wege)', () => {
     for (const pfad of ['/', '/impressum/', '/datenschutz/', '/css/fokus.css', '/js/haus.js', '/assets/bild/logo.png', '/assets/kulisse/dach-1.mp4',
       '/assets/schriften/schibsted-grotesk-latin.woff2', '/assets/team/kevin-480.webp', '/favicon.ico']) expect(offen(pfad), pfad).toBe(true);

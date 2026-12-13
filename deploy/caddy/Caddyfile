@@ -193,6 +193,13 @@ makeinnovation.de {
 	basic_auth @vorschau bcrypt "MAKE Innovation" {
 		Besucher JDJhJDEyJDNua3RxUEZYdmo1d0k0SDRnUFBQNC5WblNFaElhc3o3U2lBNE9KSm1OVTVJZHh6Qm15SDZD
 	}
+	# Signatur (Kevin 13.12.: „Ja, umleiten“): /erstgespraech und /newsletter führen OHNE Kennwort direkt zu Brevo — Buchung in
+	# Brevo Meetings, Anmeldung über das Brevo-Formular „News & Events (Signatur)“ mit Bestätigungsmail. redir läuft in Caddy vor
+	# basic_auth. 302, damit die neue Homepage die Adressen später übernehmen kann (dann diese vier Zeilen entfernen).
+	redir /erstgespraech https://meet.brevo.com/kevin-dieckmann/erstgespraech-innovation 302
+	redir /erstgespraech/ https://meet.brevo.com/kevin-dieckmann/erstgespraech-innovation 302
+	redir /newsletter https://0c8dc9d4.sibforms.com/serve/MUIFAHanhH5L6zjOjAOUGG2RPPEHGNgjzGLJvcnPQRNXy_szBPuQw89D8BImVPEs-W-FOqj_b5lCUB4XkCG9FhWYIfImIfL2R5qelTcWYFREWSZs29pJ-yvs2Siz1Pb9pN3Jn5hMrNfu3t1kQR6GUSXDoh7-X8ARbJxS4I5fFKge8CVTk4j2CzkX5gKegLXMnoV3pQRomNWHR8aIUw== 302
+	redir /newsletter/ https://0c8dc9d4.sibforms.com/serve/MUIFAHanhH5L6zjOjAOUGG2RPPEHGNgjzGLJvcnPQRNXy_szBPuQw89D8BImVPEs-W-FOqj_b5lCUB4XkCG9FhWYIfImIfL2R5qelTcWYFREWSZs29pJ-yvs2Siz1Pb9pN3Jn5hMrNfu3t1kQR6GUSXDoh7-X8ARbJxS4I5fFKge8CVTk4j2CzkX5gKegLXMnoV3pQRomNWHR8aIUw== 302
 	encode zstd gzip
 	# Wie im App-Block: den internen Next-Kopf nie annehmen, Marke „kam über den Vorbau“ setzen (lib/zugang/intern.ts).
 	request_header -x-middleware-subrequest
