@@ -27,7 +27,7 @@ const KOPF = { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' 
 const antwort = (body: Record<string, unknown>, status = 200, extra: Record<string, string> = {}) => NextResponse.json(body, { status, headers: { ...KOPF, ...extra } });
 const NICHT_DA = { ok: false, fehler: 'Die Anmeldung gibt es hier gerade nicht.' };
 /** Honigtopf und zu schnelles/zu altes/gefälschtes Formular: DERSELBE Text (wie beim Check) — verrät nicht, was auffiel. */
-const NICHT_ANGENOMMEN = { ok: false, fehler: 'Das hat leider nicht geklappt. Bitte laden Sie die Seite neu und versuchen Sie es noch einmal.' };
+const NICHT_ANGENOMMEN = { ok: false, fehler: 'Das hat leider nicht geklappt. Bitte lade die Seite neu und versuche es noch einmal.' };
 /** Anmeldungen je Netz und Viertelstunde frei, danach wächst die Wartezeit. */
 const ANMELDEN_FREI = 8;
 /** Bestätigungen je Netz und Viertelstunde frei (ein falsches Token zählt wie ein Fehlversuch). */
@@ -63,8 +63,8 @@ export async function POST(req: Request) {
     if (typeof b.webseite === 'string' && b.webseite.trim()) return antwort(NICHT_ANGENOMMEN, 400);
     const geladen = stempelZeit(b.stempel);
     if (geladen === null || !ausfuellZeitOk(geladen, Date.now())) return antwort(NICHT_ANGENOMMEN, 400);
-    if (b.einwilligung !== true) return antwort({ ok: false, fehler: 'Bitte setzen Sie das Häkchen — ohne Ihre Einwilligung können wir Ihnen den Newsletter nicht schicken.' }, 400);
-    if (b.fassung !== bereit.fassung) return antwort({ ok: false, fehler: 'Der Text der Einwilligung hat sich geändert. Bitte laden Sie die Seite neu und lesen Sie ihn noch einmal.' }, 409);
+    if (b.einwilligung !== true) return antwort({ ok: false, fehler: 'Bitte setz das Häkchen. Ohne deine Einwilligung können wir dir den Newsletter nicht schicken.' }, 400);
+    if (b.fassung !== bereit.fassung) return antwort({ ok: false, fehler: 'Der Text der Einwilligung hat sich geändert. Bitte lade die Seite neu und lies ihn noch einmal.' }, 409);
     const email = emailSauber(b.email);
     if (!email) return antwort({ ok: false, fehler: 'Bitte eine gültige E-Mail-Adresse angeben.' }, 400);
     const themen = themenSauber(b.themen);
@@ -77,7 +77,7 @@ export async function POST(req: Request) {
     try { id = await eingangFesthalten('newsletter', { email, vorname: vorname ?? '', ...(themen?.length ? { themen } : {}) }); }
     catch (x) {
       if (!(x instanceof EingangVoll)) console.error('[newsletter] Eingang:', x instanceof Error ? x.message.slice(0, 120) : 'Fehler');
-      return antwort({ ok: false, fehler: 'Ihre Anmeldung ließ sich gerade nicht speichern. Bitte versuchen Sie es in ein paar Minuten noch einmal.' }, 503);
+      return antwort({ ok: false, fehler: 'Deine Anmeldung ließ sich gerade nicht speichern. Bitte versuche es in ein paar Minuten noch einmal.' }, 503);
     }
     nachDerAntwort(() => eingangVerarbeiten(id));
     return antwort({ ok: true, text: ANMELDUNG_TEXT });

@@ -27,7 +27,7 @@ interface ZeileDaten {
   belegeOffen: number;
 }
 interface Daten {
-  einstellungen: { aktiv: boolean; buchungSlug?: string; gastgeber?: string; marke?: string; claim?: string; angebote?: Partial<Record<Bereich, Angebot>>; verantwortlich?: string; datenschutzLink?: string; logo?: string; website?: string };
+  einstellungen: { aktiv: boolean; buchungSlug?: string; gastgeber?: string; marke?: string; claim?: string; begleiterName?: string; angebote?: Partial<Record<Bereich, Angebot>>; verantwortlich?: string; datenschutzLink?: string; logo?: string; website?: string };
   verantwortlichDa: boolean;
   buchungsseiten: { slug: string; titel: string }[];
   liste: ZeileDaten[];
@@ -130,6 +130,12 @@ export function Checks({ zuKontakt }: { zuKontakt: (id: string) => void }) {
             Leitsatz unter dem Namen
             <input defaultValue={d.einstellungen.claim ?? ''} placeholder="ohne Angabe: keiner" maxLength={80}
               onBlur={e => { const v = e.target.value.trim(); if (v !== (d.einstellungen.claim ?? '')) void tun({ aktion: 'einstellungen', claim: v || null }); }}
+              style={FELD} />
+          </label>
+          <label style={{ display: 'grid', gap: 4, fontSize: TYP.bedien, color: C.inkDim }}>
+            Name der Figur, die durch den Check führt
+            <input defaultValue={d.einstellungen.begleiterName ?? ''} placeholder="ohne Angabe: Zoe" maxLength={24}
+              onBlur={e => { const v = e.target.value.trim(); if (v !== (d.einstellungen.begleiterName ?? '')) void tun({ aktion: 'einstellungen', begleiterName: v || null }); }}
               style={FELD} />
           </label>
           <label style={{ display: 'grid', gap: 4, fontSize: TYP.bedien, color: C.inkDim }}>

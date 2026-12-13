@@ -422,3 +422,139 @@
   background: radial-gradient(circle at 36% 34%, #FFFFFF 0 20%, #DDD6FE 46%, var(--c-lavendel) 100%); box-shadow: 0 0 0 3px rgba(167, 139, 250, .2), 0 0 14px var(--c-schein); }
 .nichtDaTitel { margin: 0 0 10px; font-size: 24px; line-height: 1.2; font-weight: 600; letter-spacing: -.02em; text-wrap: balance; }
 .nichtDaText { margin: 0; color: var(--c-leise); text-wrap: pretty; }
+
+
+/* ═══════════════ BÜHNE (11.12., Kevin: „dass uns der kleine Bot da richtig durchführt … passend zur Homepage“) ═══════════════
+   Die Figur der Website steht groß neben dem Schritt: am Rechner links in einer eigenen Spalte (sie bleibt beim Rollen stehen), am Handy klein
+   über der Sprechblase. Zu sehen ist immer nur der aktuelle Schritt. Farben und Maße kommen aus den Variablen ganz oben; neu ist nur --c-blase. */
+.seite { --c-blase: #191630; --c-blase-rand: rgba(167, 139, 250, .34); }
+.buehne { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 26px; scroll-margin-top: calc(var(--kopf-h) + 60px); }
+.buehneFigur { display: flex; align-items: center; gap: 10px; }
+.figur { width: 84px; flex: 0 0 84px; margin: -8px 0 -10px -10px; }
+.figurName { margin: 0; display: grid; gap: 2px; line-height: 1.2; }
+.figurName b { font-size: 15px; font-weight: 650; letter-spacing: -.01em; }
+.figurName span { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--c-leise); }
+.buehneInhalt { min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+.buehne .jetzt { scroll-margin: calc(var(--kopf-h) + 150px) 0 40px; }
+.buehne .karte { margin-top: 0; padding: 18px; border-radius: 18px; }
+.buehne .option { min-height: 54px; padding: 12px 16px; border-radius: 12px; font-size: 16.5px; }
+.buehne .ergebnis { margin-top: 0; }
+
+/* Die Sprechblase: was die Figur sagt. Am Handy zeigt die Spitze nach oben zur Figur, am Rechner nach links. */
+.sprech { position: relative; align-self: flex-start; max-width: 780px; padding: 14px 18px; border-radius: 18px; background: var(--c-blase); border: 1px solid var(--c-blase-rand); box-shadow: 0 12px 32px rgba(0, 0, 0, .3), inset 0 1px 0 rgba(255, 255, 255, .06); }
+.sprech::before { content: ""; position: absolute; left: 26px; top: -8px; width: 14px; height: 14px; transform: rotate(45deg); background: var(--c-blase); border-left: 1px solid var(--c-blase-rand); border-top: 1px solid var(--c-blase-rand); border-top-left-radius: 3px; }
+.sprech p { margin: 0; font-size: 16px; line-height: 1.55; text-wrap: pretty; }
+.sprech p + p { margin-top: 8px; }
+.sprech .sprechLeise { color: var(--c-ruhig); font-size: 14.5px; }
+.sprech .sprechFrage { font-size: clamp(21px, 2.4vw, 30px); line-height: 1.18; font-weight: 600; letter-spacing: -.025em; text-wrap: balance; }
+.sprech .sprechLeise + .sprechFrage { margin-top: 12px; }
+.ergebnis .sprech { margin-bottom: 20px; }
+.ergebnis .sprech::before { display: none; }
+
+@media (min-width: 900px) {
+  .buehne { grid-template-columns: 208px minmax(0, 1fr); gap: 30px; align-items: start; margin-top: 34px; }
+  .buehneFigur { position: sticky; top: calc(var(--kopf-h) + 76px); flex-direction: column; gap: 2px; text-align: center; }
+  .figur { width: 208px; flex: none; margin: -22px 0 -26px; }
+  .figurName { justify-items: center; }
+  .sprech { padding: 18px 22px; }
+  .buehneInhalt > .jetzt > .sprech::before, .buehneInhalt > .sprech::before { left: -8px; top: 30px; border-top: 0; border-bottom: 1px solid var(--c-blase-rand); border-top-left-radius: 0; border-bottom-left-radius: 3px; }
+  .buehne .karte { padding: 22px; }
+}
+@media (min-width: 1200px) { .buehne { grid-template-columns: 240px minmax(0, 1fr); gap: 36px; } .figur { width: 240px; } }
+/* Solange nur die Begrüßung steht (vor dem Start), sitzt der Einstieg dichter an der Bühne. */
+.einstieg + .buehne { margin-top: 14px; }
+
+/* Die Etappen des Ergebnisses: wo man steht, und der Sprung zu jedem Teil */
+.etappen { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 18px; }
+.etappe { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px 0 8px; border-radius: 999px; border: 1px solid var(--c-linie); background: none; color: var(--c-leise); font: inherit; font-size: 14px; cursor: pointer; transition: border-color 150ms ease, background 150ms ease, color 150ms ease; }
+.etappeNr { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: rgba(255, 255, 255, .07); font-size: 13px; font-weight: 650; }
+.etappeAn { color: var(--c-text); border-color: rgba(167, 139, 250, .6); background: var(--c-gewaehlt); }
+.etappeAn .etappeNr { background: var(--c-lavendel); color: #0B0C0F; }
+.etappeWar { color: var(--c-ruhig); }
+.etappeWar .etappeNr { background: rgba(167, 139, 250, .28); }
+.etappe:focus-visible { outline: 2px solid var(--c-lavendel); outline-offset: 2px; }
+@media (hover: hover) { .etappe:hover { border-color: rgba(167, 139, 250, .55); color: var(--c-text); } }
+@media (max-width: 560px) { .etappe:not(.etappeAn) { padding: 0 8px; } .etappe:not(.etappeAn) .etappeText { display: none; } }
+.etappenWeiter { margin-top: 22px; }
+.teil h3:focus, .teil h2:focus, .teil h3:focus-visible, .teil h2:focus-visible, .berichtBlock h3:focus, .berichtBlock h3:focus-visible { outline: none; box-shadow: none; }
+.teil > .abschnittTitel:first-child { margin-top: 0; }
+@media (prefers-reduced-motion: no-preference) { .teil { animation: auftauchen 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both; } }
+
+/* Unter der Bühne: die bisherigen Antworten und die Hilfe der Figur, beide aufklappbar */
+.antworten, .hilfeFigur { margin-top: 20px; border-top: 1px solid var(--c-linie); padding-top: 4px; }
+.hilfeFigur { margin-top: 0; }
+.antworten summary, .hilfeFigur summary { min-height: 44px; display: flex; align-items: center; gap: 8px; cursor: pointer; color: var(--c-ruhig); font-size: 14.5px; list-style: none; }
+.antworten summary::-webkit-details-marker, .hilfeFigur summary::-webkit-details-marker { display: none; }
+.antworten summary::before, .hilfeFigur summary::before { content: "+"; display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--c-linie); font-size: 14px; line-height: 1; color: var(--c-leise); }
+.antworten[open] summary::before, .hilfeFigur[open] summary::before { content: "–"; }
+.antworten summary:focus-visible, .hilfeFigur summary:focus-visible { outline: 2px solid var(--c-lavendel); outline-offset: 2px; border-radius: 8px; }
+.antworten ol { list-style: none; margin: 4px 0 10px; padding: 0; }
+.antworten li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--c-linie); }
+.antwortFrage { grid-column: 1; color: var(--c-leise); font-size: 13.5px; line-height: 1.4; }
+.antwortText { grid-column: 1; font-size: 15px; overflow-wrap: anywhere; }
+.antworten .aendern { grid-column: 2; grid-row: 1 / span 2; margin: 0; }
+.hilfeFigur p { margin: 6px 0; color: var(--c-ruhig); font-size: 14.5px; max-width: 70ch; }
+.hilfeFigur .zeile { margin: 10px 0 14px; }
+.hilfeFigur a { text-decoration: none; display: inline-flex; align-items: center; }
+
+/* Startbild: Überschrift, dann gleich die Figur mit der Auswahl; der beschreibende Text und die Bereiche stehen darunter. */
+.einstieg { padding-bottom: 0; }
+.einstieg .einstiegTitel { margin-bottom: 0; font-size: clamp(30px, 4.2vw, 54px); }
+.einstiegMehr { margin-top: 26px; padding-top: 20px; border-top: 1px solid var(--c-linie); }
+.einstiegMehr .einstiegText { margin-top: 0; }
+@media (max-width: 640px) { .einstieg .vorzeile { margin-bottom: 10px; } .einstieg + .buehne { margin-top: 18px; } }
+
+/* ── Ergebnis mit Wucht (13.12.): Ring um die Punktzahl, größter Hebel im ersten Bild, Schritte mit Handgriffen ───────────────────── */
+.wucht { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; margin-bottom: 6px; }
+.wuchtText { flex: 1 1 240px; min-width: 0; }
+.wucht .stufeName { font-size: clamp(24px, 3.2vw, 32px); line-height: 1.12; letter-spacing: -.02em; margin: 4px 0 6px; }
+.ring { position: relative; width: clamp(148px, 30vw, 188px); aspect-ratio: 1; flex: 0 0 auto; }
+.ringBild { width: 100%; height: 100%; display: block; overflow: visible; }
+.ringSpur { fill: none; stroke: rgba(255, 255, 255, .08); stroke-width: 9; }
+.ringFuell { fill: none; stroke-width: 9; stroke-linecap: round; filter: drop-shadow(0 0 10px rgba(167, 139, 250, .45)); }
+.ringZahl { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 2px; }
+.ringZahl .grosseZahl { font-size: clamp(46px, 9vw, 62px); }
+.ringZahl .vonHundert { font-size: 13px; }
+.ringFertig { animation: ringPuls .7s ease-out 1; }
+@keyframes ringPuls { 0% { transform: scale(1); } 40% { transform: scale(1.06); } 100% { transform: scale(1); } }
+.hebel { display: grid; gap: 4px; width: 100%; margin-top: 18px; padding: 16px 18px; text-align: left; font: inherit; color: var(--c-text); cursor: pointer;
+  border-radius: 14px; border: 1px solid rgba(167, 139, 250, .45); background: linear-gradient(150deg, rgba(167, 139, 250, .2) 0%, rgba(167, 139, 250, .06) 55%, rgba(255, 255, 255, .02) 100%); }
+.hebel:hover { border-color: rgba(167, 139, 250, .8); }
+.hebel:focus-visible { outline: 2px solid var(--c-hellgruen); outline-offset: 2px; }
+.hebelEtikett { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--c-leise); }
+.hebelName { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; font-size: 20px; font-weight: 600; letter-spacing: -.01em; }
+.hebelWert { font-size: 13px; font-weight: 400; color: var(--c-leise); }
+.hebelText { font-size: 15px; line-height: 1.5; color: var(--c-text); opacity: .9; }
+.hebelWeiter { margin-top: 4px; font-size: 14px; font-weight: 600; color: #c4b5fd; }
+.hebelWeiter::after { content: ' →'; }
+.schrittMehr { margin: 0 0 10px 32px; padding: 12px 14px; border-radius: 12px; background: rgba(255, 255, 255, .035); border: 1px solid var(--c-linie); }
+.schrittMehrTitel { margin: 0 0 6px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--c-leise); }
+.schrittListe { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 15px; line-height: 1.5; }
+.schrittListe li::marker { color: #c4b5fd; font-weight: 600; }
+.schrittWoran { margin: 10px 0 0; font-size: 14px; line-height: 1.5; color: var(--c-leise); }
+.schrittWoran b { color: var(--c-text); font-weight: 600; }
+@media (max-width: 520px) { .schrittMehr { margin-left: 0; } .wucht { gap: 14px; } }
+@media (prefers-reduced-motion: reduce) { .ringFertig { animation: none; } }
+
+/* ── Stärkerer Einstieg (13.12.): was man am Ende bekommt, als drei Karten mit kleinem Bild; Hinweis zur Nutzung der Antworten unter der Auswahl ── */
+.startHinweis { margin: 12px 2px 0; font-size: 13px; line-height: 1.5; color: var(--c-leise); }
+.bekommstTitel { margin: 0 0 12px; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--c-leise); }
+.bekommst { list-style: none; margin: 0 0 22px; padding: 0; display: grid; gap: 12px; }
+@media (min-width: 760px) { .bekommst { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.bekommstKarte { display: grid; gap: 6px; align-content: start; padding: 16px 18px 18px; border-radius: 16px; border: 1px solid var(--c-linie);
+  background: linear-gradient(160deg, rgba(167, 139, 250, .12) 0%, rgba(255, 255, 255, .025) 60%); }
+.bekommstKarte b { font-size: 17px; font-weight: 600; letter-spacing: -.01em; }
+.bekommstKarte > span:last-child { font-size: 14px; line-height: 1.5; color: var(--c-leise); }
+.bkBild { display: flex; height: 64px; margin-bottom: 8px; }
+.bkStufe { align-items: flex-end; gap: 6px; }
+.bkStufe i { flex: 1; border-radius: 5px 5px 2px 2px; background: rgba(255, 255, 255, .12); }
+.bkStufe i.bkAn { background: linear-gradient(180deg, #c4b5fd, #7c3aed); box-shadow: 0 0 14px rgba(167, 139, 250, .5); }
+.bkVergleich { flex-direction: column; justify-content: center; gap: 9px; }
+.bkVergleich i { position: relative; height: 9px; border-radius: 9px; background: rgba(255, 255, 255, .1); }
+.bkVergleich em { position: absolute; inset: 0 auto 0 0; border-radius: 9px; background: linear-gradient(90deg, #7c3aed, #c4b5fd); }
+.bkVergleich u { position: absolute; top: -4px; width: 2px; height: 17px; border-radius: 2px; background: #fff; opacity: .85; }
+.bkSchritte { flex-direction: column; justify-content: center; gap: 8px; }
+.bkSchritte i { display: flex; align-items: center; gap: 9px; }
+.bkSchritte em { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; font-style: normal; font-size: 10px; font-weight: 600; color: #0b0a14; background: #c4b5fd; }
+.bkSchritte u { flex: 1; height: 7px; border-radius: 7px; background: rgba(255, 255, 255, .12); }
+.bkSchritte i:nth-child(2) u { max-width: 78%; } .bkSchritte i:nth-child(3) u { max-width: 58%; }

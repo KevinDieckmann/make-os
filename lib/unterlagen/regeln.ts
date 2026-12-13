@@ -85,7 +85,7 @@ export function katalogPruefen(roh: unknown): { unterlagen: Unterlage[]; fehler:
 // ── Texte an den Gast (immer dieselben, egal was im Hintergrund geschieht) ──────────────────────────────────────────────────────
 
 /** Die eine Antwort auf jede angenommene Anforderung — bekannt, unbekannt, gesperrt oder über der Grenze sind nicht zu unterscheiden. */
-export const ANFORDERUNG_TEXT = `Danke! Wir schicken Ihnen die Unterlage gerade per E-Mail. Die Links darin gelten ${LINK_TAGE} Tage. Kommt nichts an, schauen Sie bitte auch im Spam-Ordner nach.`;
+export const ANFORDERUNG_TEXT = `Danke! Wir schicken dir die Unterlage gerade per E-Mail. Die Links darin gelten ${LINK_TAGE} Tage. Kommt nichts an, schau bitte auch im Spam-Ordner nach.`;
 export const NICHT_DA_TEXT = 'Diese Unterlage gibt es hier gerade nicht per E-Mail.';
 
 /** Der Datenschutzhinweis unter dem Formular (Art. 13). Verantwortlicher NIE fest im Code — aus den Einstellungen bzw. der Einrichtung. */
@@ -117,23 +117,23 @@ export interface UnterlageMailWerte {
  */
 export function unterlageMail(w: UnterlageMailWerte): { betreff: string; text: string } {
   return {
-    betreff: `Ihre Unterlage: ${w.titel} — ${w.marke}`,
+    betreff: `Deine Unterlage: ${w.titel} — ${w.marke}`,
     text: [
-      w.vorname ? `Guten Tag ${w.vorname},` : 'Guten Tag,',
+      w.vorname ? `Hallo ${w.vorname},` : 'Hallo,',
       '',
-      `hier ist die Unterlage, die Sie auf unserer Website angefordert haben: ${w.titel}.`,
+      `hier ist die Unterlage, die du auf unserer Website angefordert hast: ${w.titel}.`,
       '',
       ...w.links.flatMap(l => [`${l.name} (${ART_NAME[l.art]}):`, l.link, '']),
-      `Die Links gelten ${LINK_TAGE} Tage. Danach fordern Sie die Unterlage einfach neu an: ${w.seite}`,
+      `Die Links gelten ${LINK_TAGE} Tage. Danach forderst du die Unterlage einfach neu an: ${w.seite}`,
       '',
       'Viele Grüße',
       w.marke,
       '',
       '—',
       `Absender: ${w.marke} · Verantwortlich: ${w.verantwortlich}`,
-      `Datenschutz: Wir nutzen Ihre Angaben, um Ihnen die Unterlage zu schicken, und haben Ihre Anfrage in unserem Kundensystem angelegt (Art. 6 Abs. 1 lit. b DSGVO). `
-        + `Den Newsletter bekommen Sie nur, wenn Sie ihn angekreuzt und bestätigt haben.${w.datenschutzLink ? ` Mehr: ${w.datenschutzLink}` : ''}`,
-      'Sie haben die Unterlage nicht angefordert? Dann ignorieren Sie diese Mail und schreiben Sie uns kurz — wir löschen Ihre Angaben.',
+      `Datenschutz: Wir nutzen deine Angaben, um dir die Unterlage zu schicken, und haben deine Anfrage in unserem Kundensystem angelegt (Art. 6 Abs. 1 lit. b DSGVO). `
+        + `Den Newsletter bekommst du nur, wenn du ihn angekreuzt und bestätigt hast.${w.datenschutzLink ? ` Mehr: ${w.datenschutzLink}` : ''}`,
+      'Du hast die Unterlage nicht angefordert? Dann ignoriere diese Mail und schreib uns kurz. Wir löschen deine Angaben.',
     ].join('\n'),
   };
 }
@@ -142,7 +142,7 @@ export function unterlageMail(w: UnterlageMailWerte): { betreff: string; text: s
 export function linkSeite(o: { abgelaufen: boolean; seite: string | null }): string {
   const esc = (x: string) => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const satz = o.abgelaufen ? 'Der Link ist abgelaufen' : 'Dieser Link ist nicht gültig';
-  const weiter = o.seite ? `Fordern Sie die Vorlage einfach neu an: <a href="${esc(o.seite)}">${esc(o.seite)}</a>` : 'Fordern Sie die Vorlage einfach auf der Website neu an.';
+  const weiter = o.seite ? `Fordere die Vorlage einfach neu an: <a href="${esc(o.seite)}">${esc(o.seite)}</a>` : 'Fordere die Vorlage einfach auf der Website neu an.';
   return `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>${esc(satz)}</title>`
     + '<style>body{font:16px/1.5 system-ui,sans-serif;margin:0;padding:48px 16px}main{max-width:560px;margin:0 auto}h1{font-size:20px}</style>'
     + `</head><body><main><h1>${esc(satz)}</h1><p>${weiter}</p></main></body></html>`;

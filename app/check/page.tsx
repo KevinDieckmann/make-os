@@ -17,7 +17,7 @@ import { pruefe, fehlschlag, adresseAusKoepfen, netzVon } from '@/lib/zugang/dro
 import { merken } from '@/lib/store/memo';
 import { vorlageVon, vorlageFuerThema, VORLAGEN, AKTIVE_VORLAGEN, checkPfad } from '@/lib/check/katalog';
 import { oeffentlicherKatalog } from '@/lib/check/oeffentlich';
-import { begruessung, gespraechSatz, kontaktSatz, kontaktSatzLang, WAHL_SATZ } from '@/lib/check/zoe-texte';
+import { begruessung, begruessungStart, gespraechSatz, kontaktSatz, kontaktSatzLang, WAHL_SATZ } from '@/lib/check/zoe-texte';
 import { HINWEIS_FASSUNG } from '@/lib/check/datenschutz';
 import { ladeCheckEinstellungen } from '@/lib/check/speicher';
 import { zoeKontext, hinweisLaden } from '@/lib/check/server';
@@ -55,10 +55,12 @@ async function seitenDaten(vorlageId: string) {
       seite: v.seite,
       // Die anderen Checks der Instanz (30.10. abends: in der Karte über dem Gespräch, „Weitere Checks“).
       weitere: Object.values(VORLAGEN).filter(x => x.id !== v.id && AKTIVE_VORLAGEN.includes(x.id)).map(x => ({ name: x.name, pfad: checkPfad(x.id), text: (x.seite.bereiche ?? []).map(b => b.name).join(' · ') })),
-      zoe: { begruessung: begruessung(k, v.seite.einleitung), kontakt: kontaktSatz(k), kontaktLang: kontaktSatzLang(k, perMail), wahl: WAHL_SATZ, gespraech: gespraechSatz(k) },
+      zoe: { begruessung: begruessung(k, v.seite.einleitung), start: begruessungStart(k, v.seite.einleitung), kontakt: kontaktSatz(k), kontaktLang: kontaktSatzLang(k, perMail), wahl: WAHL_SATZ, gespraech: gespraechSatz(k) },
       hinweis: { zeilen: hinweis.zeilen, link: hinweis.link, fassung: HINWEIS_FASSUNG },
       ...(nl ? { newsletter: { wortlaut: nl.wortlaut, fassung: nl.fassung } } : {}),
-      // Zoe-Begleiterin (31.10., Website-Anbau): feste Texte, Weg zum Kontaktformular nur, wenn es läuft.
+      // Die Figur, die durch den Check führt (11.12.): ihr Name aus den Einstellungen der Instanz.
+      figur: { name: k.name ?? 'Zoe' },
+      // Hilfe der Figur (31.10., Website-Anbau): feste Texte, Weg zum Kontaktformular nur, wenn es läuft.
       begleiter: { gastgeber: k.gastgeber, kontakt: (await (await import('@/lib/kontaktformular/server')).kontaktformularBereit().catch(() => null)) ? '/anfrage' : null },
     };
   });

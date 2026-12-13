@@ -10,7 +10,7 @@
  ],
  "begruessung": {
   "name": "Begrüßung",
-  "text": "Schön, dass du hier bist. Komm, ich zeig dir, wie deine Akquise läuft, ohne dass alles an dir hängt.",
+  "text": "Schön, dass du hier bist. Komm, ich zeig dir, wie dir ein KI-Akquise-System mehr Zeit für deine Kunden verschafft.",
   "ja": "Zeig es mir",
   "spaeter": "Später",
   "wieder": "Da bist du wieder.",
@@ -29,7 +29,7 @@
    "frage": "Ich will sichtbar werden.",
    "antwort": "Dafür gibt es MAKE Studios: Social Media und Video, Websites, PR und Auftritte. Alles aus einer Hand.",
    "mehr": {
-    "text": "Zu MAKE Studios",
+    "text": "Sichtbar werden",
     "href": "https://makestudios.de/"
    }
   },
@@ -37,7 +37,7 @@
    "frage": "Ich will planbar verkaufen.",
    "antwort": "Dafür gibt es MAKE Revenue: Wir bauen mit dir einen festen Ablauf im Vertrieb, vom ersten Kontakt bis zum Abschluss.",
    "mehr": {
-    "text": "Zu MAKE Revenue",
+    "text": "Planbar verkaufen",
     "href": "https://makerevenue.de/"
    }
   },
@@ -195,7 +195,7 @@
     "Hier wirst du sichtbar: Aus jedem Dreh, Projekt und Event wird Inhalt, der zeigt, was du kannst.",
     "Hier wird aus Interesse ein Kunde: ein fester Ablauf vom ersten Kontakt bis zum Abschluss, der nicht mehr an dir hängt.",
     "Hier nehmen dir Agenten Arbeit ab: Wir finden mit dir die Stelle, an der du am meisten Zeit verlierst.",
-    "Und oben triffst du Gründer und Entscheider: jeden Monat beim Fokus Abend."
+    "Und oben triffst du Gründer und CEOs: bei MAKE ONE, unserer Community."
    ]
   },
   "zaehler": "{n} von {m}",

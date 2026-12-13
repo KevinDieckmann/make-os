@@ -72,9 +72,9 @@ const THEMEN = [
   { id: 'zeit', pfad: 'vertrieb-auf-zeit/', titel: 'Vertriebsleitung auf Zeit', art: 'Vertriebsleitung auf Zeit',
     kurz: 'Head of Sales oder Chief Sales Officer auf Zeit, für 6 oder 12 Monate. Wer erst testen will, startet mit dem Tagesworkshop.',
     vorweg: 'Ein Head of Sales auf Zeit übernimmt die Vertriebsleitung für einige Monate. Das lohnt sich, wenn der Vertrieb am Gründer hängt und eine feste Vertriebsleitung zu früh kommt.' },
-  { id: 'netzwerken', pfad: 'netzwerken/', titel: 'Fokus Abend', art: 'Netzwerkabend für Unternehmer',
-    kurz: 'Der monatliche Netzwerkabend für Unternehmer in Berlin: 30 bis 40 Gäste, zwei Impulse, Thementische und offenes Netzwerken. Auf Einladung, für Gäste kostenlos.',
-    vorweg: 'Der Fokus Abend ist der monatliche Netzwerkabend für Unternehmer in Berlin: 30 bis 40 Gründer und Entscheider, zwei Impulse von je 15 Minuten, Thementische in 2 Runden und offenes Netzwerken.' },
+  { id: 'netzwerken', pfad: 'netzwerken/', titel: 'MAKE ONE', art: 'Community für Gründer und CEOs',
+    kurz: 'Die Community für Gründer und CEOs in Berlin: jeden Monat ein Themenabend mit 30 bis 40 Gästen, dazu Sport, Touren und Kultur. Auf Einladung, für Gäste kostenlos.',
+    vorweg: 'MAKE ONE ist die Community für Gründer und CEOs in Berlin: jeden Monat ein Themenabend mit 30 bis 40 Gästen, dazu Sport, Touren und Kultur.' },
   { id: 'check', pfad: 'check/', titel: 'Sichtbarkeits- und Vertriebs-Check', art: 'Analyse von Sichtbarkeit und Vertrieb',
     kurz: 'Fünfzehn Fragen zu Sichtbarkeit und Vertrieb, dazu zwei in Ihren eigenen Worten. Sie sehen sofort, ob es eher an den Anfragen liegt oder am Abschluss.',
     vorweg: 'Der Sichtbarkeits- und Vertriebs-Check ist kostenlos und dauert rund 7 Minuten. Das Ergebnis sehen Sie sofort auf dem Bildschirm.' },
@@ -314,7 +314,7 @@ function buchenFenster() {
             <label class="wahl"><input type="radio" name="thema" value="zeit" data-text="Vertriebsleitung auf Zeit"><span>Vertriebsleitung auf Zeit</span></label>
             <label class="wahl"><input type="radio" name="thema" value="workshop" data-text="Tagesworkshop"><span>Tagesworkshop</span></label>
             <label class="wahl"><input type="radio" name="thema" value="systemvertrieb" data-text="Vertrieb mit System aufbauen"><span>Vertrieb mit System aufbauen</span></label>
-            <label class="wahl"><input type="radio" name="thema" value="netzwerk" data-text="Fokus Abend, Abendpartner"><span>Fokus Abend, Abendpartner</span></label>
+            <label class="wahl"><input type="radio" name="thema" value="netzwerk" data-text="MAKE ONE, Einladung"><span>MAKE ONE, Einladung</span></label>
             <label class="wahl"><input type="radio" name="thema" value="offen" data-text="Noch offen"><span>Noch offen</span></label>
           </div>
           <p class="feld-fehler" hidden></p>
@@ -486,7 +486,7 @@ ${inhalt(W)}
     <div class="fuss-oben">
       <div>
         <a class="marke" href="${start}" aria-label="MAKE Revenue, zur Startseite">${marke()}</a>
-        <p class="fuss-satz">Vertrieb aufbauen, Vertriebsleitung auf Zeit und der Fokus Abend. Für Start-ups und Scale-ups mit innovativen Produkten und Ideen in Deutschland, per Video und vor Ort.</p>
+        <p class="fuss-satz">Vertrieb aufbauen, Vertriebsleitung auf Zeit und die Community MAKE ONE. Für Start-ups und Scale-ups mit innovativen Produkten und Ideen in Deutschland, per Video und vor Ort.</p>
       </div>
       <nav aria-label="Themen">
         <p class="fuss-titel">Themen</p>
@@ -494,7 +494,7 @@ ${inhalt(W)}
           <li><a href="${ziel('#angebot')}">Angebot und Preise</a></li>
           <li><a href="${W}vertrieb-auf-zeit/">Vertriebsleitung auf Zeit</a></li>
           <li><a href="${W}systemvertrieb/">Vertrieb mit System</a></li>
-          <li><a href="${W}netzwerken/">Fokus Abend</a></li>
+          <li><a href="${W}netzwerken/">MAKE ONE</a></li>
           <li><a href="${W}check/">Sichtbarkeits- und Vertriebs-Check</a></li>
           <li><a href="${W}fragen/">Häufige Fragen</a></li>
         </ul>
@@ -683,16 +683,14 @@ const FRAGEN = {
   erstePerson: ['Wann sollte ich die erste Person für den Vertrieb einstellen?', 'Wenn Sie wissen, welche Kunden am besten passen, Ihr Erstgespräch einem aufgeschriebenen Ablauf folgt und genug Kontakte da sind, um eine Person auszulasten. Fehlt eines davon, holen Sie es zuerst nach. Sonst verbringt die neue Person ihre ersten Monate damit, dieses Fundament selbst zu suchen.'],
   rollen: ['Brauche ich gleich getrennte Rollen im Vertrieb?', 'Nein. In kleinen Teams macht jede Person alles. Trennen Sie Rollen erst, wenn eine Aufgabe eine Person gut auslasten kann, und regeln Sie dann die Übergaben zwischen den Rollen.'],
   fuehren: ['Wer soll den Vertrieb führen, wenn ich es nicht mehr mache?', 'Jemand, der führen will und es gelernt hat oder lernen darf. Das ist nicht immer die Person, die am meisten verkauft. Am Anfang verkauft die Vertriebsleitung oft noch mit, braucht aber feste Zeit für die Führung.'],
-  // ─── Fokus Abend ───
-  eventKosten: ['Was kostet der Fokus Abend für Gäste?', 'Nichts. Für Gäste und Kunden ist der Abend immer kostenlos.'],
-  eventEinladung: ['Wie bekomme ich eine Einladung zum Fokus Abend?', `Tragen Sie sich auf die ${fam('innovation', 'Gästeliste', { pfad: 'events/' })} ein, dann bekommen Sie die nächste Einladung. Ort und Thema stehen darin.`],
-  eventGaeste: ['Wer kommt zum Fokus Abend?', 'Gründer und Entscheider, darunter Macher aus KI und Technik. Wir laden selbst ein und mischen bewusst, zum Beispiel Start-ups mit Mittelständlern oder Leute aus der Technik mit Leuten aus dem Vertrieb.'],
-  eventWo: ['Wo findet der Fokus Abend statt?', 'Bei wechselnden Partnern in Berlin. Ort und Thema stehen in der Einladung.'],
-  eventWieOft: ['Wie oft gibt es den Fokus Abend?', 'Jeden Monat, mit 30 bis 40 Gästen. Der erste Abend ist im Januar 2027.'],
-  eventListe: ['Bekomme ich die Teilnehmerliste?', 'Nein. Gästedaten geben wir nicht weiter. Abendpartner sehen im Partnerbericht Zahlen, Branchen und Eindrücke.'],
-  eventFotos: ['Werden am Fokus Abend Fotos gemacht?', 'Nur mit Einwilligung. Darauf weisen wir bei der Anmeldung und am Eingang hin.'],
-  partnerKosten: ['Was kostet es, Abendpartner zu werden?', `Abendpartner zahlen ${preisLang('abendpartner')}, netto zuzüglich Umsatzsteuer. Den genauen Festpreis nennen wir Ihnen vorab.`],
-  partnerVorstellen: ['Darf ich als Abendpartner etwas vorstellen?', 'Sie begrüßen die Gäste 3 Minuten lang und stehen auf der Einladung, auf der Anmeldeseite und im Nachbericht. Einen Verkaufsvortrag gibt es nicht.'],
+  // ─── MAKE ONE ───
+  eventKosten: ['Was kostet MAKE ONE für Gäste?', 'Nichts. Für Gäste und Kunden sind die Themenabende immer kostenlos.'],
+  eventEinladung: ['Wie bekomme ich eine Einladung zu MAKE ONE?', `Tragen Sie sich auf die ${fam('innovation', 'Gästeliste', { pfad: 'events/' })} ein, dann bekommen Sie die nächste Einladung. Ort und Thema stehen darin.`],
+  eventGaeste: ['Wer kommt zu MAKE ONE?', 'Gründer und Entscheider, darunter Macher aus KI und Technik. Wir laden selbst ein und mischen bewusst, zum Beispiel Start-ups mit Mittelständlern oder Leute aus der Technik mit Leuten aus dem Vertrieb.'],
+  eventWo: ['Wo finden die Themenabende statt?', 'Bei wechselnden Partnern in Berlin. Ort und Thema stehen in der Einladung.'],
+  eventWieOft: ['Wie oft trifft sich MAKE ONE?', 'Jeden Monat zu einem Themenabend mit 30 bis 40 Gästen. Der erste ist im Januar 2027. Sport, Touren und Kultur kommen Schritt für Schritt dazu.'],
+  eventListe: ['Bekomme ich die Teilnehmerliste?', 'Nein. Gästedaten geben wir nicht weiter.'],
+  eventFotos: ['Werden bei MAKE ONE Fotos gemacht?', 'Nur mit Einwilligung. Darauf weisen wir bei der Anmeldung und am Eingang hin.'],
   // ─── Check ───
   checkKosten: ['Was kostet der Check?', 'Nichts. Der Sichtbarkeits- und Vertriebs-Check und das Erstgespräch danach sind kostenlos.'],
   checkDauer: ['Wie lange dauert der Check?', 'Rund 7 Minuten. Es sind fünfzehn Fragen zu Sichtbarkeit und Vertrieb, dazu zwei in Ihren eigenen Worten. Das Ergebnis sehen Sie sofort.'],
@@ -943,7 +941,7 @@ ${fr('teuer', 'zeitaufwand', 'berater', 'vertriebsleiter', 'bringtDas').map(([f,
         <div>
           <p class="karte-rolle">Bühne und Netzwerk</p>
           <h3 class="karte-titel">Malin</h3>
-          <p>Malin ist Mitgründerin und Gastgeberin des Fokus Abends. Sie verantwortet Bühne und Netzwerk und überlegt bei jeder Einladung, wer wen kennenlernen sollte.</p>
+          <p>Malin ist Mitgründerin und Gastgeberin von MAKE ONE. Sie verantwortet Bühne und Netzwerk und überlegt bei jeder Einladung, wer wen kennenlernen sollte.</p>
         </div>
       </article>
     </div>
@@ -1309,17 +1307,19 @@ ${fest.map(([k, a, b]) => `        <tr><th scope="row">${k}</th><td data-spalte=
 ${kontakt(W, { thema: 'zeit' })}`;
 }
 
-// ─────────────── Netzwerken: der Fokus Abend ───────────────
-// Alle Angaben aus fokus.json › events.abend (Kevin 18.11.): Name, Ablauf, Rollen, Regeln, Fragen. Der Preis des Abendpartners nur aus preise.json.
+// ─────────────── Netzwerken: MAKE ONE ───────────────
+// Kevin 13.12.: die Community heißt MAKE ONE, der Themenabend ist eines von mehreren Formaten; den Abendpartner gibt es hier nicht mehr.
+// Angaben aus fokus.json › events (Name, Ablauf, Regeln, Formate, Fragen).
 // Angemeldet wird bei MAKE Innovation (events/). Termine gibt es noch keine: erster Abend im Januar 2027.
 function netzwerken(W) {
   const ablauf = [['18:30', 'Ankommen', ''], ['19:00', 'Begrüßung', ''], ['19:10', 'Impuls', 'von einem Unternehmer, der umgesetzt hat'], ['19:30', 'Impuls', 'von einem Experten'], ['19:50', 'Thementische', 'in 2 Runden'], ['20:40', 'Offenes Netzwerken', ''], ['22:00', 'Ende', '']];
-  const rollen = [
-    ['Preis', 'kostenlos, auf Einladung', `${preisLang('abendpartner')}, netto`],
-    ['Sichtbarkeit', 'als Gast dabei', 'Logo und Nennung auf Einladung und Anmeldeseite, Begrüßung 3 Minuten, Beitrag im Nachbericht'],
-    ['Vorstellungen', 'Thementische und offenes Netzwerken', 'Thementische und offenes Netzwerken'],
-    ['Bericht', 'Dankesmail mit 3 Gedanken', 'Partnerbericht in 3 Werktagen, dazu 15 Minuten Feedback-Gespräch'],
-    ['Verkauf am Abend', 'nein', 'nein'],
+  const formate = [
+    ['Themenabende', 'Jeden Monat in Berlin: Speaker, zwei Impulse, Thementische und Zeit für Gespräche.'],
+    ['Innovation', 'Neue Produkte, Technik und KI, gezeigt von Menschen, die es umgesetzt haben.'],
+    ['Sport', 'Gemeinsam trainieren und sich dabei anders kennenlernen als am Tisch.'],
+    ['Touren', 'Zusammen unterwegs, raus aus dem Büro.'],
+    ['Lifestyle und Kultur', 'Gemeinsame Erlebnisse abseits vom Tagesgeschäft.'],
+    ['Gesundheit und Mindset', 'Die Themen, die Unternehmer tragen.'],
   ];
   const merkmale = [
     ['Auf Einladung', 'Wir laden selbst ein und mischen bewusst, zum Beispiel Start-ups mit Mittelständlern oder Leute aus der Technik mit Leuten aus dem Vertrieb.'],
@@ -1329,17 +1329,17 @@ function netzwerken(W) {
   const gaesteliste = (klasse) => fam('innovation', 'Platz auf der Gästeliste sichern', { pfad: 'events/', klasse });
   return `${seitenKopf(W, {
     krume: 'Netzwerken',
-    titel: 'Fokus Abend: der Netzwerkabend für Unternehmer in <em>Berlin.</em>',
-    text: 'Jeden Monat treffen sich 30 bis 40 Gründer und Entscheider: zwei Impulse, Thementische und offenes Netzwerken. Der Abend bringt Gründer mit innovativen Produkten und Ideen und Entscheider zusammen. Auf Einladung, für Gäste kostenlos. Gastgeberin ist Malin.',
-    aktionen: `${gaesteliste('knopf knopf-gross knopf-hell')}<a class="link-pfeil" href="#partner">Abendpartner werden</a>`,
+    titel: 'MAKE ONE: die Community für Gründer und CEOs in <em>Berlin.</em>',
+    text: 'MAKE ONE bringt Gründer, CEOs und Macher zusammen, die an Innovation arbeiten und etwas umsetzen wollen: jeden Monat ein Themenabend mit 30 bis 40 Gästen, dazu Sport, Touren und Kultur. Hier kommen Geschäfte und Projekte voran. Auf Einladung, für Gäste kostenlos. Gastgeberin ist Malin.',
+    aktionen: `${gaesteliste('knopf knopf-gross knopf-hell')}<a class="link-pfeil" href="#formate">Die Formate</a>`,
     vorweg: thema('netzwerken').vorweg,
-    fakten: [['Termin', 'jeden Monat in Berlin, erster Abend im Januar 2027'], ['Gäste', '30 bis 40, auf Einladung'], ['Kosten', 'für Gäste und Kunden kostenlos'], ['Abendpartner', `${preisLang('abendpartner')}, netto`]],
+    fakten: [['Termin', 'jeden Monat in Berlin, erster Themenabend im Januar 2027'], ['Gäste', '30 bis 40, auf Einladung'], ['Kosten', 'für Gäste und Kunden kostenlos'], ['Formate', 'Themenabende, Sport, Touren, Kultur']],
   })}
 
 <section class="abschnitt" id="abend" aria-labelledby="abend-titel">
   <div class="w spalten">
     <div class="spalten-kopf">
-      <p class="ueberzeile">Der Abend</p>
+      <p class="ueberzeile">Der Themenabend</p>
       <h2 class="abschnitt-titel" id="abend-titel">Von 18:30 bis 22:00 Uhr: zwei Impulse, dann <em>Gespräche.</em></h2>
       <p class="abschnitt-text">Zwei kurze Impulse von je 15 Minuten, dann sprechen Sie an Thementischen und im offenen Netzwerken. Dazu stellen wir gezielt Menschen einander vor. Die Kamera läuft mit.</p>
       ${gaesteliste('link-pfeil link-aussen')}
@@ -1365,27 +1365,15 @@ ${merkmale.map(([n, t], i) => `      <article class="karte erscheint${i ? ` ersc
   </div>
 </section>
 
-<section class="abschnitt" id="partner" aria-labelledby="partner-titel">
+<section class="abschnitt" id="formate" aria-labelledby="formate-titel">
   <div class="w">
-    ${abKopf('Gast oder Abendpartner', `Als Gast kostenlos, als Abendpartner ${preisLang('abendpartner')}.`, 'Unternehmen können einen Abend als Partner begleiten: mit Logo und Nennung, einer Begrüßung von 3 Minuten und einem Partnerbericht danach.', 'partner-titel')}
-    <table class="tafel tafel-karten">
-      <caption>Die zwei Rollen am Fokus Abend im Vergleich</caption>
-      <thead><tr><th scope="col">Was</th><th scope="col">Gast</th><th scope="col">Abendpartner</th></tr></thead>
-      <tbody>
-${rollen.map(([k, a, b]) => `        <tr><th scope="row">${k}</th><td data-spalte="Gast">${a}</td><td data-spalte="Abendpartner">${b}</td></tr>`).join('\n')}
-      </tbody>
-    </table>
-    <p class="tafel-fuss">${NETTO}. Den genauen Festpreis nennen wir Ihnen vorab.</p>
-    <div class="kaesten-2 abstand-gross">
-      <div class="kasten kasten-dunkel dunkel">
-        <h3>Ehrlich gesagt</h3>
-        <p>Wir versprechen keine Leads. Wir versprechen einen guten Abend mit den richtigen Menschen und einen Bericht mit Zahlen, Branchen und Eindrücken.</p>
-      </div>
-      <div class="kasten">
-        <h3>Abendpartner werden</h3>
-        <p>Schreiben Sie uns, welchen Abend Sie begleiten möchten. Anfrage und Einzelheiten stehen bei MAKE Innovation.</p>
-        ${fam('innovation', 'Abendpartner anfragen', { pfad: 'events/abendpartner/', klasse: 'link-pfeil link-aussen' })}
-      </div>
+    ${abKopf('Formate', 'Mehr als ein Abend im <em>Monat.</em>', 'Wir starten im Januar 2027 mit den Themenabenden. Die weiteren Formate kommen Schritt für Schritt dazu.', 'formate-titel')}
+    <div class="karten-3">
+${formate.map(([n, t], i) => `      <article class="karte erscheint${i % 3 ? ` erscheint-${(i % 3) + 1}` : ''}"><p class="karte-rolle">0${i + 1}</p><h3 class="karte-titel">${n}</h3><p>${t}</p></article>`).join('\n')}
+    </div>
+    <div class="kasten kasten-dunkel dunkel abstand-gross">
+      <h3>Ehrlich gesagt</h3>
+      <p>Wir versprechen keine Leads. Wir versprechen gute Begegnungen mit den richtigen Menschen. Was daraus wird, entscheidet sich im Gespräch und im Nachfassen.</p>
     </div>
   </div>
 </section>
@@ -1414,7 +1402,7 @@ ${rollen.map(([k, a, b]) => `        <tr><th scope="row">${k}</th><td data-spalt
     <div>
       <p class="ueberzeile">Gastgeberin</p>
       <h2 class="abschnitt-titel" id="gast-titel">Malin bringt Menschen <em>zusammen.</em></h2>
-      <p class="abschnitt-text">Malin ist Mitgründerin und Gastgeberin des Fokus Abends. Sie verantwortet Bühne und Netzwerk und überlegt bei jeder Einladung, wer wen kennenlernen sollte.</p>
+      <p class="abschnitt-text">Malin ist Mitgründerin und Gastgeberin von MAKE ONE. Sie verantwortet Bühne und Netzwerk und überlegt bei jeder Einladung, wer wen kennenlernen sollte.</p>
       <p class="fragen-fuss">${gaesteliste('link-pfeil link-aussen')}</p>
     </div>
   </div>
@@ -1422,12 +1410,12 @@ ${rollen.map(([k, a, b]) => `        <tr><th scope="row">${k}</th><td data-spalt
 
 <section class="abschnitt ton-2" id="fragen" aria-labelledby="fragen-titel">
   <div class="w">
-    ${abKopf('Fragen', 'Häufige Fragen zum Fokus <em>Abend.</em>', '', 'fragen-titel')}
-    ${fragenListe(fr('eventKosten', 'eventEinladung', 'eventGaeste', 'eventWo', 'eventWieOft', 'eventListe', 'eventFotos', 'partnerKosten', 'partnerVorstellen'))}
+    ${abKopf('Fragen', 'Häufige Fragen zu MAKE <em>ONE.</em>', '', 'fragen-titel')}
+    ${fragenListe(fr('eventKosten', 'eventEinladung', 'eventGaeste', 'eventWo', 'eventWieOft', 'eventListe', 'eventFotos'))}
     ${autor()}
   </div>
 </section>
-${kontakt(W, { thema: 'netzwerk', titel: 'Aus Kontakten sollen Kunden <em>werden?</em>', text: 'Der Fokus Abend bringt Begegnungen. Damit daraus Aufträge werden, braucht es einen Ablauf dahinter. Darüber sprechen wir im Erstgespräch: 30 Minuten per Video, kostenlos. Wenn wir nicht helfen können, sagen wir das.' })}`;
+${kontakt(W, { thema: 'netzwerk', titel: 'Aus Kontakten sollen Kunden <em>werden?</em>', text: 'MAKE ONE bringt Begegnungen. Damit daraus Aufträge werden, braucht es einen Ablauf dahinter. Darüber sprechen wir im Erstgespräch: 30 Minuten per Video, kostenlos. Wenn wir nicht helfen können, sagen wir das.' })}`;
 }
 
 // ─────────────── Sichtbarkeits- und Vertriebs-Check ───────────────
@@ -1485,7 +1473,7 @@ const FRAGEN_GRUPPEN = [
   ['Vertrieb aufbauen', fr('vonNull', 'planbar', 'funktioniert', 'umsatzPlanen', 'kontakteJeAbschluss', 'kiImVertrieb', 'crm', 'welchesCrm', 'kennzahlen', 'richtwerte', 'eintragen')],
   ['Vertriebsleitung auf Zeit', fr('wasMacht', 'leiterOderInterim', 'unterschied', 'laufzeit', 'gespraeche', 'playbookTeile', 'playbooks', 'csoZeit', 'einstellen', 'ende', 'nichtPassend', 'workshopKosten', 'workshopNichts', 'workshopFokus')],
   ['Vertriebsteam aufbauen', fr('erstePerson', 'rollen', 'fuehren')],
-  ['Fokus Abend', fr('eventKosten', 'eventEinladung', 'eventGaeste', 'eventWo', 'eventWieOft', 'eventListe', 'eventFotos', 'partnerKosten', 'partnerVorstellen')],
+  ['MAKE ONE', fr('eventKosten', 'eventEinladung', 'eventGaeste', 'eventWo', 'eventWieOft', 'eventListe', 'eventFotos')],
   ['Sichtbarkeits- und Vertriebs-Check', fr('checkKosten', 'checkDauer', 'checkWarum', 'checkDanach')],
 ];
 function fragenSeite(W) {
@@ -1556,11 +1544,11 @@ const SEITEN = [
     beschreibung: `Vertriebsleitung auf Zeit für 6 oder 12 Monate: Head of Sales ${P('head-of-sales').ab}, Chief Sales Officer ${P('cso').ab} im Monat, netto. Einstieg: Tagesworkshop ${P('tagesworkshop').ab}.`,
     leistung: leistung('zeit'), angebote: ['head-of-sales', 'cso', 'tagesworkshop'],
     fragen: fr('preise', 'wasMacht', 'leiterOderInterim', 'gespraeche', 'crm', 'zeitaufwand', 'playbooks', 'laufzeit', 'csoZeit', 'einstellen', 'ende', 'nichtPassend', 'workshopKosten') },
-  { pfad: 'netzwerken/', aktuell: 'netzwerken', klasse: 'seite-unter', inhalt: netzwerken, name: 'Fokus Abend', begriff: 'Netzwerkabend für Unternehmer',
-    titel: 'Netzwerkabend für Unternehmer in Berlin: der Fokus Abend',
-    beschreibung: `Fokus Abend: monatlicher Netzwerkabend für Unternehmer in Berlin. 30 bis 40 Gäste, auf Einladung, für Gäste kostenlos. Abendpartner ${P('abendpartner').ab} je Abend, netto.`,
-    leistung: leistung('netzwerken'), angebote: ['abendpartner'], gratis: 'Teilnahme als Gast',
-    fragen: fr('eventKosten', 'eventEinladung', 'eventGaeste', 'eventWo', 'eventWieOft', 'eventListe', 'eventFotos', 'partnerKosten', 'partnerVorstellen') },
+  { pfad: 'netzwerken/', aktuell: 'netzwerken', klasse: 'seite-unter', inhalt: netzwerken, name: 'MAKE ONE', begriff: 'Community für Gründer und CEOs',
+    titel: 'MAKE ONE: Community für Gründer und CEOs in Berlin',
+    beschreibung: 'MAKE ONE: Community für Gründer und CEOs in Berlin. Jeden Monat ein Themenabend, dazu Sport, Touren und Kultur. Auf Einladung, für Gäste kostenlos.',
+    leistung: leistung('netzwerken'), angebote: [], gratis: 'Teilnahme als Gast',
+    fragen: fr('eventKosten', 'eventEinladung', 'eventGaeste', 'eventWo', 'eventWieOft', 'eventListe', 'eventFotos') },
   { pfad: 'check/', aktuell: 'check', klasse: 'seite-unter', inhalt: vertriebsCheck, name: 'Sichtbarkeits- und Vertriebs-Check', begriff: 'Vertriebs-Check',
     titel: 'Vertriebs-Check: kostenlos in 7 Minuten · MAKE Revenue',
     beschreibung: 'Der kostenlose Vertriebs-Check: fünfzehn Fragen zu Sichtbarkeit und Vertrieb in rund 7 Minuten. Sie sehen sofort, ob es an den Anfragen oder am Abschluss liegt.',
@@ -1568,7 +1556,7 @@ const SEITEN = [
     fragen: fr('checkKosten', 'checkDauer', 'checkWarum', 'checkDanach') },
   { pfad: 'fragen/', aktuell: 'fragen', klasse: 'seite-unter', inhalt: fragenSeite, name: 'Fragen', begriff: 'Vertriebsberatung für Start-ups und Scale-ups',
     titel: 'Vertriebsberatung für Start-ups und Scale-ups: Fragen',
-    beschreibung: 'Vertriebsberatung für Start-ups und Scale-ups: Antworten zu Preisen, Ablauf, Aufwand, Vertriebsleitung auf Zeit, Tagesworkshop und Fokus Abend.',
+    beschreibung: 'Vertriebsberatung für Start-ups und Scale-ups: Antworten zu Preisen, Ablauf, Aufwand, Vertriebsleitung auf Zeit, Tagesworkshop und MAKE ONE.',
     fragen: [...new Map(FRAGEN_GRUPPEN.flatMap(([, l]) => l).map((q) => [q[0], q])).values()] },
 ];
 
@@ -1592,7 +1580,7 @@ writeFileSync(join(ORDNER, 'seiten.json'), JSON.stringify({
   ablauf: ZEITSTRAHL.map(([wann, was, text]) => ({ wann, was, text })),
   zusagen: ['Festpreis schriftlich vor dem Start, keine Abrechnung nach Stunden.', 'Zwischenbilanz in Woche 8 mit Zahlen und Fahrplan.', 'Ab Monat 3 läuft jedes Gespräch nach Prozess im CRM, jeden Freitag kommt der Wochenreport.', 'Vorlagen, Leitfäden und Playbooks dürfen Sie nach Zahlung zeitlich unbegrenzt nutzen.', 'Der Tagesworkshop wird beim Start eines Mandats voll angerechnet.'],
   grenzen: ['Wir schulden die Leistung, nicht den Umsatz.', 'Ihr Team führt die Verkaufsgespräche selbst, wir machen vor.', 'Keine Personalvermittlung, keine Anlage- oder Kapitalvermittlung, keine Arbeits-, Steuer- oder Rechtsberatung.', 'Nicht passend für Firmen ohne fertiges Produkt, Konzerne mit Einkaufsabteilung, reine Kaltakquise-Telefonteams und Network-Marketing.'],
-  abend: { name: 'Fokus Abend', text: klar(thema('netzwerken').vorweg), start: 'Januar 2027' },
+  abend: { name: 'MAKE ONE', text: klar(thema('netzwerken').vorweg), start: 'Januar 2027' },
   zahlen: [ZAHL.ifo, ZAHL.zeit, ZAHL.crm].map((z) => ({ satz: z.satz, quelle: z.quelle, link: z.link })),
   seiten: SEITEN.map((s) => ({ pfad: s.pfad, datei: s.pfad + 'index.html', name: s.name, begriff: s.begriff, titel: s.titel, beschreibung: s.beschreibung, leistung: s.leistung ? { name: s.leistung.name, art: s.leistung.art, text: s.leistung.text, kurz: s.leistung.kurz } : null, leistungen: s.leistungen || [], angebote: s.angebote || [], gratis: s.gratis || '',
     fragen: (s.fragen || []).map(([f, a]) => ({ f, a: nurText(a) })), begriffe: (s.begriffe || []).map(([name, text]) => ({ name, text })) })),

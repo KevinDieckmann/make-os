@@ -167,3 +167,46 @@ describe('Säulen-Checks (Vertriebscheck) — eigene Bereiche, Innovation läuft
     }
   });
 });
+
+// ── 13.12.: mehr Substanz — zu jedem nächsten Schritt drei Handgriffe und ein Wirkungs-Merkmal ───────────────────────────
+describe('Check: Schritte mit Handgriffen (schritte_mehr)', () => {
+  const BAENDER = ['niedrig', 'mittel', 'hoch'] as const;
+  it('beide aktiven Checks: je Bereich und Band drei Handgriffe und ein Satz zur Wirkung, neutral und ohne Gedankenstriche', () => {
+    const inno = VORLAGEN['innovations-check'].regeln, sv = VORLAGEN['sichtbarkeit-vertrieb'].regeln;
+    const paare: [typeof inno, string[]][] = [[inno, Object.keys(inno.dimension_schritte ?? {})], [sv, Object.keys(sv.naechste_schritte ?? {}).filter(k => k !== 'regel')]];
+    for (const [r, bereiche] of paare) {
+      expect(bereiche.length).toBe(6);
+      for (const b of bereiche) for (const band of BAENDER) {
+        const m = r.schritte_mehr?.[b]?.[band];
+        expect(m?.so.length, `${b}/${band}`).toBe(3);
+        expect((m?.woran ?? '').length, `${b}/${band}`).toBeGreaterThan(20);
+      }
+      const texte = JSON.stringify(r.schritte_mehr);
+      expect(texte).not.toMatch(/MAKE|Fokus Innovation|KD Ventures|KEMARIS|Kevin|Malin/i);
+      expect(texte).not.toMatch(/[—–]/);
+      expect(texte).not.toMatch(/\b(Sie|Ihre|Ihnen|Ihr)\b/);
+    }
+  });
+  it('das Ergebnis trägt die Handgriffe am Schritt; ohne Angabe steht der Schritt allein', async () => {
+    const { ergebnisAnsicht } = await import('@/lib/check/ergebnis');
+    const V = VORLAGEN['sichtbarkeit-vertrieb'];
+    const antworten: CheckAntworten = Object.fromEntries(alleFragen(V.katalog).filter(f => f.optionen?.length).map((f, i) => [f.id, { optionIds: [f.optionen![i % 3].id] }]));
+    const { ansicht } = ergebnisAnsicht(V, antworten);
+    expect(ansicht.schritte.length).toBeGreaterThan(0);
+    for (const x of ansicht.schritte) {
+      expect(x.mehr?.so.length, x.name).toBe(3);
+      expect(x.mehr).toEqual(V.regeln.schritte_mehr?.[x.saeule]?.[x.band]);
+    }
+    const ohne = ergebnisAnsicht({ ...V, regeln: { ...V.regeln, schritte_mehr: undefined } }, antworten).ansicht;
+    expect(ohne.schritte.every(x => x.mehr === undefined)).toBe(true);
+    expect(ohne.schritte.map(x => x.text)).toEqual(ansicht.schritte.map(x => x.text));
+  });
+  it('Startbild: höchstens drei Karten „Das bekommst du“ je aktivem Check', () => {
+    for (const id of ['innovations-check', 'sichtbarkeit-vertrieb']) {
+      const b = VORLAGEN[id].seite.bekommst ?? [];
+      expect(b.length, id).toBe(3);
+      expect(b.map(x => x.bild)).toEqual(['stufe', 'vergleich', 'schritte']);
+      expect(JSON.stringify(b)).not.toMatch(/[—–]|MAKE|Kevin|Malin/);
+    }
+  });
+});

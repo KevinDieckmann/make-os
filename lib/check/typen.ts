@@ -82,6 +82,8 @@ export type SaeuleKey = string;
 /** Bereich eines Angebots der Instanz (Einstellung des Checks) — jede Säule einer Vorlage zeigt auf einen davon. */
 export type AngebotBereich = 'sichtbarkeit' | 'vertrieb' | 'innovation';
 export type SchrittBand = 'niedrig' | 'mittel' | 'hoch';
+/** Mehr zu einem nächsten Schritt (13.12.): drei Handgriffe und ein Satz, woran man die Wirkung merkt. */
+export interface SchrittMehr { so: string[]; woran: string }
 export interface CheckSaeule { key: SaeuleKey; name: string; abschnitt: string; gewicht: number; angebot?: AngebotBereich }
 /** Mehrere Säulen unter einer Überschrift (13.11., Sichtbarkeits- und Vertriebs-Check): Wert = Mittel der gemessenen Säulen. */
 export interface CheckGruppe { key: string; name: string; saeulen: SaeuleKey[]; frage?: string }
@@ -96,6 +98,8 @@ export interface CheckSeite {
   minuten_lang?: number;
   umfang?: { frage: string; kurz: { name: string; text: string }; lang: { name: string; text: string } };
   einleitung: string;
+  /** Was man am Ende bekommt (13.12., Startbild): höchstens drei Karten mit kleinem Bild. Optional. */
+  bekommst?: { bild: 'stufe' | 'vergleich' | 'schritte'; titel: string; text: string }[];
 }
 
 export interface CheckStufe { stufe: number; name: string; von: number; bis: number; kurz: string }
@@ -116,6 +120,8 @@ export interface CheckRegeln {
   naechste_schritte?: Partial<Record<SaeuleKey, Record<SchrittBand, string>>>;
   /** Nächste Schritte je Dimension (Innovations-Check ohne Säulen, 30.10. abends): die größten Lücken zum Branchenwert. */
   dimension_schritte?: Partial<Record<DimKey, Record<SchrittBand, string>>>;
+  /** Je Bereich (Dimension bzw. Säule) und Band: „So gehst du vor“ und „Daran merkst du es“ — optional, fehlt es, steht nur der Schritt da. */
+  schritte_mehr?: Partial<Record<string, Partial<Record<SchrittBand, SchrittMehr>>>>;
   /** Reihenfolge bei Gleichstand der schwächsten Säulen — fehlt sie, gilt die Reihenfolge von `saeulen`. */
   schritt_reihe?: SaeuleKey[];
 }

@@ -11,7 +11,7 @@ const nimm = (id) => { const a = d.angebote.find((x) => x.id === id); if (!a) th
 const rhythmus = (z) => (/pro Monat/.test(z) ? 'im Monat' : /je Abend/.test(z) ? 'je Abend' : /einmalig/.test(z) ? 'einmalig' : (() => { throw new Error('Rhythmus unklar: ' + z); })());
 const laufzeit = (a) => { const m = /(\d+ oder \d+ Monate)/.exec(a.preis_zusatz || ''); if (m) return m[1]; if (/^Ein Tag\b/.test((a.enthalten || [])[0] || '')) return 'ein Tag'; if (/je Abend/.test(a.preis_zusatz || '')) return 'ein Abend'; return null; };
 // Schlüssel auf der Seite → Angebot in der Preisliste, Kurzname auf makerevenue.de
-const WAHL = [['tagesworkshop', 'tagesworkshop', 'Tagesworkshop'], ['head-of-sales', 'head-of-sales', 'Head of Sales auf Zeit'], ['cso', 'cso', 'Chief Sales Officer auf Zeit'], ['abendpartner', 'abendpartner', 'Abendpartner beim Fokus Abend']];
+const WAHL = [['tagesworkshop', 'tagesworkshop', 'Tagesworkshop'], ['head-of-sales', 'head-of-sales', 'Head of Sales auf Zeit'], ['cso', 'cso', 'Chief Sales Officer auf Zeit']];
 const eintraege = {};
 for (const [k, id, kurzname] of WAHL) {
   const a = nimm(id), b = betrag(a.preis), z = a.preis_zusatz || '';

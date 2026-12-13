@@ -10,11 +10,12 @@ export type BegleiterOrt = 'check' | 'kontakt';
 /** Schritte des Checks (aus dem Stand der Seite) bzw. des Kontaktformulars. */
 export type BegleiterSchritt = 'start' | 'kurz' | 'vertiefung' | 'kontakt' | 'wahl' | 'ergebnis' | 'formular' | 'gesendet';
 
-export interface BegleiterKontext { marke: string; gastgeber: string }
+/** `name` = Name der Figur aus den Einstellungen der Instanz (ohne Angabe „Zoe“). */
+export interface BegleiterKontext { marke: string; gastgeber: string; name?: string }
 
-/** Erster Satz immer: wer spricht — eine KI-Assistentin mit festen Texten (Art. 50 KI-VO, Transparenz). */
+/** Erster Satz immer: wer spricht — eine KI-Assistenz mit festen Texten (Art. 50 KI-VO, Transparenz). Der Name kommt aus der Instanz. */
 export const vorstellung = (k: BegleiterKontext): string =>
-  `Ich bin Zoe, die KI-Assistentin von ${k.marke}. Von mir kommen feste Hinweise, keine frei erzeugten Antworten.`;
+  `Ich bin ${k.name ?? 'Zoe'}, die KI-Assistenz von ${k.marke}. Von mir kommen feste Hinweise, keine frei erzeugten Antworten.`;
 
 /** Ohne Vornamen des Gastgebers sagt die Instanz „uns“ (lib/check/server.ts `zoeKontext`) — dann in der Wir-Form. */
 const ohneName = (k: BegleiterKontext) => !k.gastgeber || k.gastgeber === 'uns';
@@ -29,8 +30,8 @@ const TEXTE: Readonly<Record<BegleiterOrt, Partial<Record<BegleiterSchritt, (k: 
     ergebnis: k => [`Im kostenlosen Erstgespräch gehst du dein Ergebnis mit ${k.gastgeber} durch: 30 Minuten per Video-Call, kein Verkaufsgespräch.`],
   },
   kontakt: {
-    formular: k => [`Schreiben Sie kurz, worum es geht. ${ohneName(k) ? 'Wir lesen' : `${k.gastgeber} liest`} jede Nachricht selbst und ${ohneName(k) ? 'melden uns' : 'meldet sich'} persönlich.`, 'Lieber direkt einen Termin? Dann nehmen Sie das Erstgespräch.'],
-    gesendet: k => [`Danke! Ihre Nachricht ist angekommen. ${ohneName(k) ? 'Wir melden uns' : `${k.gastgeber} meldet sich`} persönlich bei Ihnen.`],
+    formular: k => [`Schreib kurz, worum es geht. ${ohneName(k) ? 'Wir lesen' : `${k.gastgeber} liest`} jede Nachricht selbst und ${ohneName(k) ? 'melden uns' : 'meldet sich'} persönlich.`, 'Lieber direkt einen Termin? Dann nimm das Erstgespräch.'],
+    gesendet: k => [`Danke! Deine Nachricht ist angekommen. ${ohneName(k) ? 'Wir melden uns' : `${k.gastgeber} meldet sich`} persönlich bei dir.`],
   },
 };
 

@@ -28,7 +28,7 @@ const antwort = (body: Record<string, unknown>, status = 200, extra: Record<stri
 const UNBEKANNT = { ok: false, fehler: 'Diese Unterlage gibt es nicht.' };
 const KAPUTT = { ok: false, fehler: 'Die Unterlagen sind gerade nicht verfügbar — bitte später noch einmal.' };
 /** Honigtopf: derselbe Text wie bei Check und Newsletter — verrät nicht, was auffiel. */
-const NICHT_ANGENOMMEN = { ok: false, fehler: 'Das hat leider nicht geklappt. Bitte laden Sie die Seite neu und versuchen Sie es noch einmal.' };
+const NICHT_ANGENOMMEN = { ok: false, fehler: 'Das hat leider nicht geklappt. Bitte lade die Seite neu und versuche es noch einmal.' };
 /** Lesen je Netz und Viertelstunde frei (jede Seite einer großen Vorlage fragt einmal). */
 const LESEN_FREI = 120;
 /** Anforderungen je Netz und Viertelstunde frei, danach wächst die Wartezeit. */
@@ -79,13 +79,13 @@ export async function POST(req: Request) {
   if (!email) return antwort({ ok: false, fehler: 'Bitte eine gültige E-Mail-Adresse angeben.' }, 400);
   const vorname = vornameSauber(b.vorname);
   if (vorname === null) return antwort({ ok: false, fehler: 'Bitte im Vornamen nur Buchstaben verwenden (höchstens 60).' }, 400);
-  if (!vorname) return antwort({ ok: false, fehler: 'Bitte Ihren Vornamen angeben.' }, 400);
+  if (!vorname) return antwort({ ok: false, fehler: 'Bitte gib deinen Vornamen an.' }, 400);
   const firma = zeileSauber(b.firma, 120);
   if (firma === null) return antwort({ ok: false, fehler: 'Bitte die Firma in einer Zeile, höchstens 120 Zeichen.' }, typeof b.firma === 'string' && b.firma.length > 120 ? 413 : 400);
   // Newsletter (wie im Check): das Häkchen gilt nur mit der Fassung des Wortlauts, die die Seite gezeigt hat — sonst neu laden.
   const { newsletterBereit } = await import('@/lib/newsletter/server');
   const nl = b.newsletter === true ? await newsletterBereit().catch(() => null) : null;
-  if (b.newsletter === true && (!nl || b.newsletterFassung !== nl.fassung)) return antwort({ ok: false, fehler: 'Der Text zum Newsletter hat sich geändert. Bitte laden Sie die Seite neu.' }, 409);
+  if (b.newsletter === true && (!nl || b.newsletterFassung !== nl.fassung)) return antwort({ ok: false, fehler: 'Der Text zum Newsletter hat sich geändert. Bitte lade die Seite neu.' }, 409);
   // Prüfung A (Fund 7): erst die Eingangszeile fest speichern (für JEDE gültige Anforderung — die Antwort bleibt dieselbe), dann die Arbeit nach der
   // Antwort; scheitert sie oder bricht ab, holen Takt und Morgenlauf nach. Ein Speicherfehler sagt es offen (503) — nie geht eine Anforderung still verloren.
   let id: string;
@@ -93,7 +93,7 @@ export async function POST(req: Request) {
   catch (x) {
     if (x instanceof EingangVoll) return antwort({ ok: false, fehler: 'Gerade sind keine Anforderungen möglich — bitte später noch einmal.' }, 503);
     console.error('[unterlagen] Eingang:', x instanceof Error ? x.message.slice(0, 120) : 'Fehler');
-    return antwort({ ok: false, fehler: 'Ihre Anforderung ließ sich gerade nicht speichern. Bitte versuchen Sie es in ein paar Minuten noch einmal.' }, 503);
+    return antwort({ ok: false, fehler: 'Deine Anforderung ließ sich gerade nicht speichern. Bitte versuche es in ein paar Minuten noch einmal.' }, 503);
   }
   nachDerAntwort(() => eingangVerarbeiten(id), 'unterlagen');
   return antwort({ ok: true, text: ANFORDERUNG_TEXT });

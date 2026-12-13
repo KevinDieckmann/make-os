@@ -6,17 +6,35 @@
 
 import type { CheckErgebnis, CheckLuecke, DimKey, SaeuleKey, SaeulenErgebnis } from './typen';
 
-export interface ZoeKontext { marke: string; gastgeber: string }
+/** `name` = Name der Figur aus den Einstellungen der Instanz (ohne Angabe „Zoe“). */
+export interface ZoeKontext { marke: string; gastgeber: string; name?: string }
 
 /**
  * Erste Nachricht (fest): Zoe sagt, dass sie eine KI ist und wofür die Antworten genutzt werden (Art. 50 KI-VO). `einleitung` ist der
  * Satz der Vorlage (welcher Check, wie lange, welche Bereiche — lib/check/vorlagen/<id>/seite.json).
  */
 export const begruessung = (k: ZoeKontext, einleitung: string): string[] => [
-  `Hallo, ich bin Zoe, die KI-Assistentin von ${k.marke}.`,
+  `Hallo, ich bin ${k.name ?? 'Zoe'}, die KI-Assistenz von ${k.marke}.`,
   `${einleitung} Deine Antworten nutzen wir für dein Ergebnis und, wenn du möchtest, für deinen Bericht und dein Gespräch mit ${k.gastgeber}. Mehr dazu im Datenschutzhinweis unten.`,
   'Los geht’s: eine Frage nach der anderen, fast alles per Klick.',
 ];
+
+/**
+ * Dieselbe Begrüßung in Teilen (13.12., Startbild): Gruß und Einleitung stehen in der Sprechblase, der Satz zur Nutzung der Antworten
+ * ruhig unter der Auswahl — er bleibt vor dem Start sichtbar, nur nicht mehr mitten im Gruß.
+ */
+export const begruessungStart = (k: ZoeKontext, einleitung: string): { gruss: string; einleitung: string; daten: string } => ({
+  gruss: `Hallo, ich bin ${k.name ?? 'Zoe'}, die KI-Assistenz von ${k.marke}.`,
+  einleitung,
+  daten: `Deine Antworten nutzen wir für dein Ergebnis und, wenn du möchtest, für deinen Bericht und dein Gespräch mit ${k.gastgeber}. Mehr dazu im Datenschutzhinweis unten.`,
+});
+
+/** Was die Figur zu den Etappen des Ergebnisses sagt, wenn die Auswertung dafür keinen eigenen Satz hat (11.12., Ergebnis Schritt für Schritt). */
+export const ETAPPE_SATZ = {
+  bereiche: 'So stehst du in den einzelnen Bereichen.',
+  schritte: 'Das bringt dich jetzt am meisten voran. Ich habe dir die passenden Schritte herausgesucht.',
+  gespraech: 'Wenn du magst, gehen wir dein Ergebnis gemeinsam durch.',
+} as const;
 
 /** Ein Satz, wenn ein neuer Abschnitt beginnt — für Besucher geschrieben (nicht die internen Intros des Katalogs). */
 export const ABSCHNITT_SATZ: Readonly<Record<string, string>> = {
@@ -47,9 +65,11 @@ export const BELEG_BAUSTEINE: Readonly<Record<string, readonly string[]>> = {
   D6: ['Noch keiner.', 'Teilweise automatisch: ', 'Läuft komplett automatisch: '],
 };
 
-export const kontaktSatz = (k: ZoeKontext): string[] => [
+export const kontaktSatz = (k: ZoeKontext, perMail = true): string[] => [
   'Geschafft, das waren die wichtigsten Fragen.',
-  `Wohin soll ich deinen Bericht schicken? Mit deiner Adresse kannst du danach auch das kostenlose Erstgespräch mit ${k.gastgeber} buchen.`,
+  perMail
+    ? `Wohin soll ich deinen Bericht schicken? Mit deiner Adresse kannst du danach auch das kostenlose Erstgespräch mit ${k.gastgeber} buchen.`
+    : `Magst du mir deine Kontaktdaten dalassen? Dann gehen wir dein Ergebnis im kostenlosen Erstgespräch mit ${k.gastgeber} gemeinsam durch.`,
   'Dein Ergebnis siehst du gleich hier, egal wie du dich entscheidest.',
 ];
 

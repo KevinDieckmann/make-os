@@ -36,5 +36,6 @@
    "text": "Rund 50 Fragen in Etappen, dazu Fragen zu deiner Branche. Deine Stufe siehst du sofort, den vollständigen Bericht mit Werten je Bereich, Branchenvergleich und nächsten Schritten schicken wir dir per E-Mail."
   }
  },
- "einleitung": "Ich führe dich durch den Innovations-Check: Strategie, KI im Alltag, Abläufe, Daten und Team. Du wählst gleich: kurz mit Ergebnis sofort oder ausführlich mit vollständigem Bericht per E-Mail."
+ "einleitung": "Ich führe dich durch den Innovations-Check: Strategie, KI im Alltag, Abläufe, Daten und Team. Du wählst gleich: kurz mit Ergebnis sofort oder ausführlich mit vollständigem Bericht per E-Mail.",
+  "bekommst": [{"bild": "stufe", "titel": "Deine Stufe", "text": "Von Stufe 1 bis 5: Du siehst sofort, wo dein Unternehmen bei KI und Innovation steht."}, {"bild": "vergleich", "titel": "Dein Vergleich", "text": "Je Bereich dein Wert neben dem Wert deiner Branche."}, {"bild": "schritte", "titel": "Deine nächsten Schritte", "text": "Die zwei Schritte mit dem größten Hebel, je mit drei Handgriffen zum Loslegen."}]
 }

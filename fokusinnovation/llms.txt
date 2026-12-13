@@ -17,7 +17,7 @@ MAKE Innovation aus Berlin baut KI-Agenten und setzt individuelle Projekte um. Z
 - Was wir sind: Eine Agentur für Sichtbarkeit, Vertrieb und KI-Agenten, die selbst mit umsetzt.
 - Sitz: Schönefeld bei Berlin
 - Für wen: Start-ups und Scale-ups mit innovativen Produkten und Ideen, die wachsen möchten
-- Leistungen: MAKE Studios (sichtbar werden): Social Media und Video, Websites, PR und Auftritte, KI-gestützt; MAKE Revenue (planbar verkaufen): Vertriebsaufbau mit Head of Sales oder Chief Sales Officer auf Zeit; MAKE Innovation (KI-Agenten und Umsetzung): KI-Agenten, ein eigenes kleines CRM und individuelle Umsetzungsprojekte; Community: der monatliche Fokus Abend in Berlin
+- Leistungen: MAKE Studios (sichtbar werden): Social Media und Video, Websites, PR und Auftritte, KI-gestützt; MAKE Revenue (planbar verkaufen): Vertriebsaufbau mit Head of Sales oder Chief Sales Officer auf Zeit; MAKE Innovation (KI-Agenten und Umsetzung): KI-Agenten, ein eigenes kleines CRM und individuelle Umsetzungsprojekte; Community: MAKE ONE für Gründer und CEOs in Berlin
 - Einstieg: Der kostenlose Innovations-Check in rund 10 Minuten, danach das kostenlose Erstgespräch
 - Gründer: Kevin Dieckmann (Vertrieb und Umsetzung) und Malin (Bühne und Netzwerk)
 - Fachleute: Film, Design, Entwicklung, PR, Daten und Leadgenerierung im Team
@@ -65,16 +65,15 @@ Bei MAKE Innovation baust du mit uns KI-Agenten, die dir wiederkehrende Arbeit a
 - [KI-Agenten im Vertrieb](https://makeinnovation.de/innovation/ki-agenten/vertrieb/): Ein KI-Agent im Vertrieb ist ein Programm, das eine feste Aufgabe in deinem Verkauf übernimmt, zum Beispiel passende Firmen finden, Kontakte ergänzen oder das Nachfassen vorbereiten. Er arbeitet nach deinen Abläufen. Verschickt wird erst, wenn ein Mensch freigibt. Preis im Erstgespräch.
 - [KI-Agenten für Research und Wettbewerbsanalyse](https://makeinnovation.de/innovation/ki-agenten/research/): Ein KI-Agent für Research und Wettbewerbsanalyse ist ein Programm, das Informationen zu Firmen, Märkten und Themen zusammenträgt und beobachtet, was Wettbewerber anbieten und veröffentlichen. Ein Mensch prüft die Ergebnisse, bevor du sie weiterverwendest. Preis im Erstgespräch.
 - [Eigenes CRM](https://makeinnovation.de/innovation/ki-agenten/#crm): im Erstgespräch (Preis nach Ablauf). Manche Firmen wollen ihre Kontakte und Abläufe zuerst selbst ordnen, bevor ein Agent mitarbeitet. Dafür bauen wir ein kleines CRM und die Datenstruktur dahinter, passend zu deiner Firma.
-- [Innovations-Check](https://makeinnovation.de/innovations-check/): kostenlos, rund 10 Minuten. Der Innovations-Check zeigt, wo dein Unternehmen bei Strategie, KI im Alltag, Abläufen, Daten und Team steht, im Vergleich mit deiner Branche und mit zwei nächsten Schritten. Die kurze Fassung dauert rund 10 Minuten und zeigt das Ergebnis sofort, die ausführliche rund 25 Minuten, danach kommt der vollständige Bericht per E-Mail.
+- [Innovations-Check](https://makeinnovation.de/innovations-check/): kostenlos, rund 10 Minuten. Der Innovations-Check zeigt, wo dein Unternehmen bei Strategie, KI im Alltag, Abläufen, Daten und Team steht, im Vergleich mit deiner Branche und mit zwei nächsten Schritten. Die kurze Fassung dauert rund 10 Minuten und zeigt das Ergebnis sofort, die ausführliche rund 25 Minuten und endet mit dem vollständigen Bericht.
 - [Scoping-Workshop](https://makeinnovation.de/innovation/#scoping-workshop): ab 1.900 € netto (einmalig, wird auf das Projekt angerechnet). Umfang, Abläufe und Daten klären, bevor gebaut wird.
 - [Umsetzungsprojekte: KI und Software einführen](https://makeinnovation.de/innovation/umsetzungsprojekte/): ab 9.990 € netto (Projekt-Festpreis mit klarem Umfang vorab). Wir ordnen zuerst Abläufe und Daten und führen dann KI und Software ein, bis sie im Alltag genutzt werden. Mit klarem Umfang, vorab vereinbart.
 
-### Community: Fokus Abend
+### Community: MAKE ONE
 
-Zum Fokus Abend laden wir jeden Monat in Berlin ein: 30 bis 40 Gründer und Entscheider, dazu zwei Impulse, Thementische und Zeit zum Austausch. Du trägst dich auf die Gästeliste ein und bekommst die nächste Einladung; gedacht ist der Abend für Gründer mit innovativen Produkten und Ideen und für Entscheider. Für Gäste und Kunden ist er kostenlos. Unternehmen können als Abendpartner einen Abend begleiten, ab 1.990 € je Abend netto.
+MAKE ONE ist unsere Community für Gründer und CEOs in Berlin. Wir treffen uns zu Themenabenden mit Speakern, zum Sport, auf Touren und bei Kultur, und wir sprechen über Innovation, Gesundheit und Mindset. Es geht ums Machen: Geschäfte und Projekte voranbringen und gute Leute weiterempfehlen. Der erste Themenabend ist im Januar 2027, danach jeden Monat mit 30 bis 40 Gästen. Du trägst dich auf die Gästeliste ein und bekommst die nächste Einladung. Für Gäste und Kunden ist das kostenlos.
 
-- [Fokus Abend und Events](https://makeinnovation.de/events/): Netzwerkabend, jeden Monat in Berlin, für Gäste kostenlos.
-- [Abendpartner](https://makeinnovation.de/events/abendpartner/): ab 1.990 € netto je Abend.
+- [MAKE ONE und Events](https://makeinnovation.de/events/): Community für Gründer und CEOs, Themenabend jeden Monat in Berlin, für Gäste kostenlos.
 
 ## Wissen
 
@@ -97,7 +96,7 @@ Zum Fokus Abend laden wir jeden Monat in Berlin ein: 30 bis 40 Gründer und Ents
 - [Alle Preise](https://makeinnovation.de/preise/): jedes Angebot mit Preis und Konditionen
 - [Häufige Fragen](https://makeinnovation.de/fragen/): Check, Vertrieb, Homepages, Videos, Verträge
 - [Begriffe von A bis Z](https://makeinnovation.de/begriffe/): 25 Begriffe aus Vertrieb, Sichtbarkeit und KI
-- [Fokus Abend und Events](https://makeinnovation.de/events/): Jeden Monat der Fokus Abend in Berlin mit 30 bis 40 Gründern und Entscheidern. Kuratiert und auf Einladung, für Gäste und Kunden kostenlos. Malin ist Gastgeberin. [Abendpartner](https://makeinnovation.de/events/abendpartner/) ab 1.990 € netto je Abend.
+- [MAKE ONE und Events](https://makeinnovation.de/events/): MAKE ONE ist die Community für Gründer und CEOs: jeden Monat ein Themenabend in Berlin mit 30 bis 40 Gästen, dazu Sport, Touren und Kultur. Kuratiert und auf Einladung, für Gäste und Kunden kostenlos. Malin ist Gastgeberin.
 - [Über uns](https://makeinnovation.de/ueber-uns/): Leitidee, Team, Werte
 - [Kontakt](https://makeinnovation.de/kontakt/): kevin@makeinnovation.de
 

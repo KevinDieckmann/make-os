@@ -32,17 +32,17 @@ export interface Anlass { anlass: string; titel: string; vorschlag: string }
 /** Rein: Titel (für das Formular und die Anfrage) und Vorschlag für die Nachricht. `kontakt` und Unbekanntes → null (Formular ohne Anlass). */
 export function anlassVon(roh: unknown, katalog: { baustein?: string | null; vorlage?: string | null } = {}): Anlass | null {
   if (typeof roh !== 'string' || !ANLASS_OK.test(roh)) return null;
-  if (roh === 'events') return { anlass: roh, titel: 'Einladung zu den Events', vorschlag: 'Bitte nehmen Sie mich in die Einladungsliste für Ihre Events auf.' };
+  if (roh === 'events') return { anlass: roh, titel: 'Einladung zu den Events', vorschlag: 'Bitte nehmt mich in die Einladungsliste für eure Events auf.' };
   if (roh === 'podcast-gast') return { anlass: roh, titel: 'Gast für den Podcast vorschlagen', vorschlag: '' };
   if (roh === 'frage') return { anlass: roh, titel: 'Eine Frage', vorschlag: '' };
   if (/^angebot-[a-z0-9-]+$/.test(roh)) return { anlass: roh, titel: 'Anfrage zu einem Angebot', vorschlag: '' };
   if (/^baustein-[a-z0-9-]+$/.test(roh)) return { anlass: roh, titel: katalog.baustein ? `Baustein bestellen: ${katalog.baustein}` : 'Baustein bestellen', vorschlag: 'Ich möchte diesen Baustein bestellen. Firma und Rechnungsanschrift:' };
-  if (/^vorlage-[a-z0-9-]+$/.test(roh)) return { anlass: roh, titel: katalog.vorlage ? `Vorlage anfordern: ${katalog.vorlage}` : 'Vorlage anfordern', vorschlag: 'Bitte schicken Sie mir die Vorlage zu.' };
+  if (/^vorlage-[a-z0-9-]+$/.test(roh)) return { anlass: roh, titel: katalog.vorlage ? `Vorlage anfordern: ${katalog.vorlage}` : 'Vorlage anfordern', vorschlag: 'Bitte schickt mir die Vorlage zu.' };
   return null;
 }
 
-export const NICHT_ANGENOMMEN = 'Das hat leider nicht geklappt. Bitte laden Sie die Seite neu und versuchen Sie es noch einmal.';
-export const DANKE_TEXT = 'Danke für Ihre Nachricht. Wir melden uns persönlich bei Ihnen — in der Regel innerhalb von zwei Werktagen.';
+export const NICHT_ANGENOMMEN = 'Das hat leider nicht geklappt. Bitte lade die Seite neu und versuche es noch einmal.';
+export const DANKE_TEXT = 'Danke für deine Nachricht. Wir melden uns persönlich bei dir, in der Regel innerhalb von zwei Werktagen.';
 
 const EMAIL_OK = /^[^\s@<>"',;:]{1,64}@[a-z0-9.-]{1,190}\.[a-z]{2,24}$/i;
 const TELEFON_OK = /^\+?[\d ()/-]{6,30}$/;
@@ -62,10 +62,10 @@ export function eingabePruefen(b: Record<string, unknown>): Pruefung {
   for (const k of ['vorname', 'nachname', 'firma', 'email', 'telefon', 'nachricht'] as const) {
     if (e[k].length > GRENZEN[k]) return { ok: false, status: 413, fehler: k === 'nachricht' ? `Die Nachricht ist zu lang (höchstens ${GRENZEN.nachricht} Zeichen).` : 'Eine Angabe ist zu lang.' };
   }
-  if (!e.vorname) return { ok: false, status: 400, fehler: 'Bitte geben Sie Ihren Vornamen an.' };
+  if (!e.vorname) return { ok: false, status: 400, fehler: 'Bitte gib deinen Vornamen an.' };
   if (!EMAIL_OK.test(e.email)) return { ok: false, status: 400, fehler: 'Bitte eine gültige E-Mail-Adresse angeben.' };
   if (e.telefon && !TELEFON_OK.test(e.telefon)) return { ok: false, status: 400, fehler: 'Die Telefonnummer sieht nicht richtig aus.' };
-  if (e.nachricht.length < 5) return { ok: false, status: 400, fehler: 'Bitte schreiben Sie kurz, worum es geht.' };
+  if (e.nachricht.length < 5) return { ok: false, status: 400, fehler: 'Bitte schreib kurz, worum es geht.' };
   if ([e.vorname, e.nachname, e.firma, e.telefon].some(x => /[\r\n]/.test(x) || STEUER.test(x)) || STEUER.test(e.nachricht)) return { ok: false, status: 400, fehler: 'Eine Angabe enthält Zeichen, die wir nicht annehmen.' };
   return { ok: true, eingabe: e };
 }

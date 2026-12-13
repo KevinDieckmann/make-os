@@ -128,7 +128,7 @@ describe('die Strecke', () => {
     expect(r.d.zoe.begruessung.join(' ')).toContain('ausführlich mit vollständigem Bericht per E-Mail');
     const text = JSON.stringify(r.d);
     for (const geheim of ['"punkte"', '"stufe":', '"rubrik"', '"code"', 'Gewicht', 'tokenHash']) expect(text).not.toContain(geheim);
-    expect(r.d.zoe.begruessung.join(' ')).toContain('KI-Assistentin');
+    expect(r.d.zoe.begruessung.join(' ')).toContain('KI-Assistenz');
     expect(r.d.hinweis.zeilen[0]).toContain('Probe GmbH');
     const b = await bestand();
     expect(b.sitzungen[0].tokenHash).not.toBe(T);
@@ -177,7 +177,7 @@ describe('die Strecke', () => {
     expect(r.d.schritt).toEqual({ art: 'wahl' });
     expect(r.d.vorname).toBe('Testa');
     const s = (await bestand()).sitzungen.find(x => x.id === S)!;
-    expect(s.kontakt).toMatchObject({ email: 'testa.probe@example.invalid', firma: 'Probe Handwerk GmbH', newsletterWunsch: false, hinweisFassung: 'check-hinweis-2' });
+    expect(s.kontakt).toMatchObject({ email: 'testa.probe@example.invalid', firma: 'Probe Handwerk GmbH', newsletterWunsch: false, hinweisFassung: 'check-hinweis-3' });
     expect(s.antworten.A5?.optionIds).toEqual(['A5_0']);
     expect(s.crm?.status).toBe('ok');
     const p = (await kontakte()).find(x => x.id === s.crm!.kontaktId)!;

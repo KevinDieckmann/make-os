@@ -454,8 +454,8 @@ describe('Middleware, Caddy, Köpfe', () => {
   it('Caddy leitet im Block makeinnovation.de genau /api/bestellung und /api/baustein/laden an die App; strenge Köpfe in next.config', () => {
     const caddy = readFileSync('deploy/caddy/Caddyfile', 'utf8');
     const block = caddy.slice(caddy.indexOf('\nmakeinnovation.de {'));
-    expect(block).toMatch(/^\t@bausteine path \/api\/bestellung \/api\/baustein\/laden$/m);
-    expect(block.indexOf('basic_auth')).toBeLessThan(block.indexOf('@bausteine'));
+    // 13.12.: Die Website leitet nichts mehr an die App (Bausteine laufen dort über das Kontaktformular); die Schnittstelle der App bleibt für ihre eigene Adresse.
+    expect(block.slice(0, block.indexOf('\n}'))).not.toMatch(/@bausteine|reverse_proxy/);
     const cfg = readFileSync('next.config.mjs', 'utf8');
     expect(cfg).toContain("{ source: '/api/bestellung', headers: buchung }");
     expect(cfg).toContain("{ source: '/api/baustein/:pfad*', headers: buchung }");

@@ -219,6 +219,11 @@ export async function zusatzSaen({ muss, lade, versuch }) {
     await muss('POST', '/api/crm/aktivitaet', L, { id: k.id, art: 'notiz', text: merke(L, 'PROBE Notiz zum Kontakt') });
     await muss('POST', '/api/crm/followup', L, { aktion: 'anlegen', kontaktId: k.id, text: 'PROBE Nachfassen', faellig: t(3) });
   });
+  // 14.12.: Einstellungen des öffentlichen Checks — die neue Version bringt das optionale Feld „Name der Figur“ (`begleiterName`); die
+  // vorhandenen Angaben (Marke, Leitsatz, Gastgeber, Verantwortlicher) müssen bleiben. Der Check bleibt AUS (Einschalten hat eigene Bedingungen).
+  await versuch('Zusatz: Einstellungen des Checks (Marke, Leitsatz, Gastgeber)', async () => {
+    await muss('POST', '/api/check/intern', L, { aktion: 'einstellungen', marke: 'PROBE Marke Check', claim: 'PROBE Leitsatz Check', gastgeber: L, verantwortlich: 'Probe GmbH, Probeweg 1, 12345 Probestadt', datenschutzLink: 'https://example.invalid/datenschutz' });
+  });
   return marken;
 }
 

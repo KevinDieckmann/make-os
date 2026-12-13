@@ -58,7 +58,7 @@ export async function POST(req: Request) {
   let r: Awaited<ReturnType<typeof eingangVerarbeiten>>;
   try { r = await eingangVerarbeiten(e.eingabe); } catch (x) {
     console.error('[kontaktformular] Eingang:', x instanceof Error ? x.message.slice(0, 120) : 'Fehler');
-    return antwort({ ok: false, fehler: 'Ihre Nachricht ließ sich gerade nicht speichern. Bitte versuchen Sie es in ein paar Minuten noch einmal.' }, 503);
+    return antwort({ ok: false, fehler: 'Deine Nachricht ließ sich gerade nicht speichern. Bitte versuche es in ein paar Minuten noch einmal.' }, 503);
   }
   if (!r.ok) console.warn('[kontaktformular] Eingang nicht übernommen:', r.grund);
   return antwort({ ok: true, text: DANKE_TEXT });

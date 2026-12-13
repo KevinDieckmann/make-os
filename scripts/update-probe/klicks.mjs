@@ -10,6 +10,7 @@ const L = 'kevin', J = 'malin'; // wie live (scripts/update-probe/saat-zusatz.mj
  * des Klicks. Neuer Klick, der einen vorhandenen Wert ändert → hier eintragen.
  */
 export const KLICK_ERLAUBT = [
+  { bestand: /^check-einstellungen$/, pfad: /^geaendert(Von)?$/, arten: ['wert-geaendert'], grund: 'Klick der Probe: Check-Einstellungen gespeichert — der Server stempelt „geändert“ (lib/check/speicher.ts).' },
   { bestand: /^tasks$/, pfad: /^tasks\[id=t-probe-haupt\]\.priority$/, arten: ['wert-geaendert'], grund: 'Klick der Probe: Priorität der Aufgabe geändert.' },
   { bestand: /^routinen$/, pfad: /^routinen\[id=r-probe-trinken\]\.dauerMin$/, arten: ['wert-geaendert'], grund: 'Klick der Probe: Dauer der eigenen Routine geändert.' },
   { bestand: /^ziele-eigen--malin$/, pfad: /^jahr\[id=z-probe-eigen-malin\]\.fortschritt$/, arten: ['wert-geaendert'], grund: 'Klick der Probe: Fortschritt des eigenen Ziels geändert.' },
@@ -124,5 +125,10 @@ export async function klicks({ rufe, versuch }) {
     const g = (s.gespraeche ?? [])[3];
     if (!g) return 'kein viertes Gespräch';
     ok(await rufe('POST', '/api/inbox', { person: L, body: { aktion: 'gelesen', id: g.id } }), 'POST inbox');
+  });
+  // 14.12.: neues optionales Feld der Check-Einstellungen — die vorhandenen Angaben (Marke, Leitsatz, Gastgeber …) müssen danach noch stehen.
+  await neu('Check-Einstellungen: Name der Figur (Kevin)', async () => {
+    const r = ok(await rufe('POST', '/api/check/intern', { person: L, body: { aktion: 'einstellungen', begleiterName: 'Probefigur' } }), 'POST check/intern');
+    return `Marke bleibt: ${r.einstellungen?.marke ?? '—'}`;
   });
 }

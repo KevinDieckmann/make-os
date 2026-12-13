@@ -22,7 +22,7 @@ describe('makeinnovation.de (das Dach) mit Vorschau-Kennwort', () => {
     expect(block).toContain('basic_auth @vorschau bcrypt "MAKE Innovation" {');
     const auth = block.indexOf('basic_auth');
     expect(auth).toBeGreaterThan(0);
-    expect(auth).toBeLessThan(block.indexOf('handle @app'));
+    expect(block).not.toContain('handle @app'); // 13.12.: von dieser Website geht nichts mehr an die App
     expect(auth).toBeLessThan(block.indexOf('\thandle {'));
   });
 
@@ -41,7 +41,9 @@ describe('makeinnovation.de (das Dach) mit Vorschau-Kennwort', () => {
   // Meta-Prüfung (06.12.): genau diese Pfade ohne Kennwort, alles andere bleibt Vorschau.
   const OFFEN = ['/', '/index.html', '/impressum', '/impressum/', '/impressum/index.html', '/datenschutz', '/datenschutz/', '/datenschutz/index.html',
     '/css/*', '/js/*', '/assets/bild/*', '/assets/kulisse/*', '/assets/schriften/*', '/assets/team/*', '/assets/zeichen.svg', '/assets/zeichen-papier.svg',
-    '/favicon.ico', '/site.webmanifest', '/robots.txt'];
+    '/favicon.ico', '/site.webmanifest', '/robots.txt',
+    // 13.12.: drei Folgeseiten (nach Newsletter-Anmeldung, nach Bestätigung, nach Terminbuchung) — man kommt von der offenen Startseite bzw. aus einer Mail.
+    '/newsletter/bitte-bestaetigen/', '/newsletter/bestaetigt/', '/erstgespraech/gebucht/'];
   const offenePfade = (): string[] => (block.match(/^\t@vorschau not path (.+)$/m)?.[1] ?? '').trim().split(/\s+/);
   /** Caddy-Pfadmuster (nur `*` am Ende bzw. exakt), wie der path-Matcher sie hier nutzt. */
   const offen = (pfad: string): boolean => offenePfade().some((m) => (m.endsWith('*') ? pfad.startsWith(m.slice(0, -1)) : pfad === m));
@@ -58,10 +60,10 @@ describe('makeinnovation.de (das Dach) mit Vorschau-Kennwort', () => {
 
   it('alles andere fragt weiter nach dem Kennwort (Seiten, Vorlagen, Entwürfe, App-Wege)', () => {
     for (const pfad of ['/', '/impressum/', '/datenschutz/', '/css/fokus.css', '/js/haus.js', '/assets/bild/logo.png', '/assets/kulisse/dach-1.mp4',
-      '/assets/schriften/schibsted-grotesk-latin.woff2', '/assets/team/kevin-480.webp', '/favicon.ico']) expect(offen(pfad), pfad).toBe(true);
+      '/assets/schriften/schibsted-grotesk-latin.woff2', '/assets/team/kevin-480.webp', '/favicon.ico', '/newsletter/bitte-bestaetigen/', '/newsletter/bestaetigt/', '/erstgespraech/gebucht/']) expect(offen(pfad), pfad).toBe(true);
     for (const pfad of ['/preise/', '/kontakt/', '/ueber-uns/', '/innovation/', '/kostenlos/', '/bausteine/', '/events/', '/fragen/', '/404.html',
       '/impressum-alt/', '/datenschutzerklaerung/', '/assets/vorlagen/startseiten-check.pdf', '/assets/logo-vorschlaege/a.svg', '/inhalt/seite.json',
-      '/LIESMICH.md', '/sitemap.xml', '/llms.txt', '/check', '/api/check', '/api/anfrage', '/anfrage', '/newsletter', '/api/newsletter', '/erstgespraech',
+      '/LIESMICH.md', '/sitemap.xml', '/llms.txt', '/check', '/check/', '/check/danke/', '/kontakt/danke/', '/newsletter/', '/api/check', '/api/anfrage', '/anfrage', '/newsletter', '/api/newsletter', '/erstgespraech',
       '/buchen/x', '/api/buchung/x', '/api/unterlage', '/api/bestellung', '/api/website/inhalt', '/_next/static/a.js', '/schriften/a.woff2',
       '/9e808dbefe5dc092174a334135f7d894.txt']) expect(offen(pfad), pfad).toBe(false);
   });

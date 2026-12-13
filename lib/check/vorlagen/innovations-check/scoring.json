@@ -150,5 +150,38 @@
    "mittel": "Benenne in jedem Bereich eine Person, die Neues vorantreibt, und teile Erfolge im ganzen Team.",
    "hoch": "Halte das Tempo: gute Ideen innerhalb von zwei Wochen testen, Ergebnisse teilen, das Beste übernehmen."
   }
- }
+ },
+  "schritte_mehr_regel": "Zu jedem nächsten Schritt (je Bereich und Band wie bei den Schritten): drei Handgriffe „So gehst du vor“ und ein Satz, woran man die Wirkung merkt. Nur Anleitung, keine Zahlen über andere Unternehmen.",
+  "schritte_mehr": {
+    "strategie": {
+      "niedrig": {"so": ["Nimm dir 30 Minuten und schreib ein Ziel auf, das man messen kann, zum Beispiel weniger Handarbeit bei Angeboten.", "Bestimme eine Person, die das Ziel verantwortet, und gib ihr feste Zeit dafür.", "Trag einen Termin in vier Wochen ein, an dem ihr gemeinsam auf den Stand schaut."], "woran": "Dein Team kann in einem Satz sagen, was ihr mit KI erreichen wollt und wer es vorantreibt."},
+      "mittel": {"so": ["Sammle alle laufenden Ideen in einer Liste und wähl die drei mit dem größten Nutzen.", "Gib jedem Vorhaben eine verantwortliche Person, ein Budget und eine Zahl für den Erfolg.", "Besprich den Stand alle zwei Wochen in einem festen Termin von 30 Minuten."], "woran": "Nach 90 Tagen kannst du für jedes Vorhaben sagen, ob es sich gelohnt hat."},
+      "hoch": {"so": ["Leg einmal im Quartal für jedes Vorhaben die Zahl neben das Ziel.", "Beende, was zwei Quartale hintereinander nichts gebracht hat.", "Gib die frei gewordene Zeit und das Budget dem Vorhaben mit der besten Wirkung."], "woran": "Du hast weniger Vorhaben als vor einem Jahr, und jedes zahlt sichtbar auf ein Ziel ein."}
+    },
+    "ki": {
+      "niedrig": {"so": ["Frag dein Team, welche Aufgabe jede Woche am meisten Zeit frisst.", "Besorg eine Firmenlizenz für ein KI-Werkzeug und schreib auf einer Seite auf, was hinein darf und was nicht.", "Lass zwei Leute die Aufgabe vier Wochen lang mit KI erledigen und halt fest, wie lange es dauert."], "woran": "Die Aufgabe dauert messbar kürzer, und niemand nutzt dafür mehr ein privates Konto."},
+      "mittel": {"so": ["Wähl zwei Abläufe, in denen heute schon Einzelne mit KI arbeiten.", "Leg für beide eine feste Vorlage an: welche Eingabe, welches Ergebnis, wer prüft.", "Zähl einen Monat lang die gesparten Stunden und zeig sie dem Team."], "woran": "Der Ablauf funktioniert auch, wenn die Person fehlt, die ihn sich ausgedacht hat."},
+      "hoch": {"so": ["Such eine Aufgabe, die heute ein Mensch mit KI-Hilfe erledigt und die immer gleich abläuft.", "Beschreib, welche Daten ein Agent dafür braucht und an welcher Stelle ein Mensch freigibt.", "Lass den Agenten zwei Wochen mitlaufen und vergleich sein Ergebnis mit eurem."], "woran": "Dein Team gibt Ergebnisse nur noch frei, statt sie selbst zu erarbeiten."}
+    },
+    "automatisierung": {
+      "niedrig": {"so": ["Schreib eine Woche lang jede Aufgabe auf, die genauso schon in der Woche davor dran war.", "Wähl die Aufgabe, die am häufigsten vorkommt und am wenigsten Nachdenken braucht.", "Richte dafür eine Automatik in einem Werkzeug ein, das du schon hast, etwa im Rechnungs- oder Kalenderprogramm."], "woran": "Eine Aufgabe, die früher jede Woche auf deiner Liste stand, erledigt sich von selbst."},
+      "mittel": {"so": ["Zeichne den Weg von der Anfrage bis zur Rechnung auf und markiere jede Stelle, an der jemand Daten abtippt.", "Verbinde zuerst die zwei Systeme, zwischen denen am meisten abgetippt wird.", "Prüf nach zwei Wochen, ob die Daten vollständig ankommen, und nimm dann die nächste Stelle."], "woran": "Ein neuer Kunde wird einmal angelegt und taucht überall richtig auf."},
+      "hoch": {"so": ["Liste die Abläufe auf, bei denen heute noch du selbst entscheidest oder freigibst.", "Schreib für jeden die Regel auf, nach der du entscheidest.", "Übergib den ersten Ablauf mit dieser Regel und schau nur noch auf die Ausnahmen."], "woran": "Du kannst zwei Wochen weg sein, ohne dass etwas liegen bleibt."}
+    },
+    "daten": {
+      "niedrig": {"so": ["Entscheide, welches System ab jetzt der eine Ort für Kundendaten ist.", "Übertrag zuerst die aktiven Kunden und die offenen Angebote, den Rest später.", "Vereinbare mit dem Team: Was nicht im System steht, gibt es nicht."], "woran": "Jeder im Team findet zu einem Kunden in einer Minute den letzten Stand."},
+      "mittel": {"so": ["Wähl fünf Kennzahlen, an denen du erkennst, ob die Woche gut läuft.", "Sorg dafür, dass sie von selbst aus deinen Systemen kommen und niemand sie zusammensucht.", "Schau sie jeden Montag zur selben Zeit an und leite daraus eine Aufgabe ab."], "woran": "Du merkst Probleme an den Zahlen, bevor ein Kunde oder Mitarbeiter sie anspricht."},
+      "hoch": {"so": ["Sammle Abläufe, Vorlagen und häufige Antworten an einem Ort, den auch KI lesen kann.", "Bestimme je Bereich eine Person, die die Inhalte aktuell hält.", "Teste mit zehn echten Fragen, ob die KI aus eurem Wissen richtig antwortet."], "woran": "Neue Mitarbeiter und KI finden dieselbe Antwort an derselben Stelle."}
+    },
+    "robotik": {
+      "niedrig": {"so": ["Geh einen Tag durch Lager oder Fertigung und notier jede Tätigkeit, die sich ständig wiederholt.", "Wähl die Tätigkeit mit dem meisten Aufwand und den wenigsten Sonderfällen.", "Hol dafür zwei Angebote für einen Pilot ein und frag nach Referenzen in deiner Größe."], "woran": "Du weißt, was ein erster Pilot kostet und ab wann er sich rechnet."},
+      "mittel": {"so": ["Stell fest, welche Daten deine vernetzten Maschinen schon liefern.", "Werte Stillstand, Ausschuss und Auslastung der letzten drei Monate aus.", "Entscheide erst danach, an welcher Stelle weitere Robotik den größten Engpass löst."], "woran": "Die nächste Investition begründest du mit einer Zahl aus deinen eigenen Maschinen."},
+      "hoch": {"so": ["Prüf, ob Maschinen, Lager und Planung dieselben Stammdaten nutzen.", "Verbinde zuerst die zwei Systeme, zwischen denen heute jemand Listen abgleicht.", "Lass die Planung mit den echten Maschinendaten rechnen statt mit Schätzwerten."], "woran": "Eine Änderung im Auftrag kommt ohne Zuruf in Lager und Fertigung an."}
+    },
+    "team": {
+      "niedrig": {"so": ["Setz einen Termin von zwei Stunden an, in dem alle dieselben Grundlagen hören und selbst ausprobieren.", "Gib jedem eine Stunde pro Woche, um KI an einer eigenen Aufgabe zu testen.", "Frag nach vier Wochen in der Runde, was funktioniert hat."], "woran": "Im Team erzählen Leute von sich aus, wofür sie KI benutzt haben."},
+      "mittel": {"so": ["Frag in jedem Bereich, wer Lust hat, Neues auszuprobieren, und gib dieser Person den Auftrag offiziell.", "Gib ihr feste Zeit dafür und einen kurzen Platz in der Teamrunde.", "Lass gute Lösungen eines Bereichs im nächsten vorstellen."], "woran": "Gute Ideen wandern von einem Bereich in den nächsten, ohne dass du sie tragen musst."},
+      "hoch": {"so": ["Leg eine feste Frist fest: Jede gute Idee wird innerhalb von zwei Wochen ausprobiert.", "Halt das Ergebnis jedes Tests in drei Sätzen fest, auch wenn er gescheitert ist.", "Übernimm, was wirkt, als Standard für alle."], "woran": "Zwischen einer Idee und dem ersten Test vergehen Tage statt Monate."}
+    }
+  }
 }

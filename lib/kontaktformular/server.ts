@@ -38,6 +38,8 @@ export function stempelZeit(stempel: unknown): number | null {
 
 export interface KontaktformularBereit {
   marke: string; gastgeber: string;
+  /** Name der Begleitfigur (Check-Einstellungen). */
+  figurName: string;
   hinweis: { zeilen: string[]; link: string | null };
   /** Pfad der Buchungsseite für das Erstgespräch (Check-Einstellungen) — ohne: kein Termin-Weg. */
   erstgespraech: string | null;
@@ -55,7 +57,7 @@ export async function kontaktformularBereit(): Promise<KontaktformularBereit | n
   if (!h) return null;
   const k = await zoeKontext(c);
   return {
-    marke: k.marke, gastgeber: k.gastgeber,
+    marke: k.marke, gastgeber: k.gastgeber, figurName: k.name ?? 'Zoe',
     hinweis: { zeilen: datenschutzZeilen(c.verantwortlich?.trim() || (await verantwortlicherText()) || '', h.link), link: h.link },
     erstgespraech: c.buchungSlug ? `/buchen/${c.buchungSlug}` : null,
     logo: c.logo ?? null, website: c.website ?? null,

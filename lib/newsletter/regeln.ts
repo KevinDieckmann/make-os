@@ -125,10 +125,10 @@ export const leereEinstellungen = (): NewsletterEinstellungen => ({ aktiv: false
 // ── Texte an den Gast (Seite und Schnittstelle — immer dieselben, egal was im Hintergrund geschieht) ──────────────────────────────
 
 /** Die eine Antwort auf jede angenommene Anmeldung — bekannt, unbekannt, gesperrt oder eingeschränkt sind nicht zu unterscheiden. */
-export const ANMELDUNG_TEXT = 'Fast geschafft: Bitte bestätigen Sie Ihre Anmeldung über den Link in der E-Mail, die wir Ihnen gerade geschickt haben.';
-export const BESTAETIGT_TEXT = 'Angemeldet — danke für Ihre Bestätigung. Sie erhalten unseren Newsletter ab der nächsten Ausgabe.';
+export const ANMELDUNG_TEXT = 'Fast geschafft: Bitte bestätige deine Anmeldung über den Link in der E-Mail, die wir dir gerade geschickt haben.';
+export const BESTAETIGT_TEXT = 'Angemeldet, danke für deine Bestätigung. Du bekommst unseren Newsletter ab der nächsten Ausgabe.';
 /** Unbekannt, schon benutzt, abgelaufen oder kaputt — derselbe Satz. */
-export const LINK_UNGUELTIG = 'Dieser Link ist nicht (mehr) gültig. Haben Sie schon bestätigt, ist alles erledigt — sonst melden Sie sich einfach neu an.';
+export const LINK_UNGUELTIG = 'Dieser Link ist nicht (mehr) gültig. Hast du schon bestätigt, ist alles erledigt. Sonst melde dich einfach neu an.';
 
 // ── Prüfen der Eingaben ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -236,25 +236,25 @@ export interface MailWerte { marke: string; vorname?: string; link: string; vera
  * Der Text kommt nur von hier; der Aufrufer setzt nur die Werte der Instanz und den Link.
  */
 export function bestaetigungsMail(w: MailWerte): { betreff: string; text: string } {
-  const gruss = w.vorname ? `Guten Tag ${w.vorname},` : 'Guten Tag,';
+  const gruss = w.vorname ? `Hallo ${w.vorname},` : 'Hallo,';
   return {
-    betreff: `Bitte bestätigen Sie Ihre Anmeldung — ${w.marke}`,
+    betreff: `Bitte bestätige deine Anmeldung: ${w.marke}`,
     text: [
       gruss,
       '',
-      `Sie haben sich für den Newsletter von ${w.marke} angemeldet. Bitte bestätigen Sie das mit einem Klick auf diesen Link:`,
+      `du hast dich für den Newsletter von ${w.marke} angemeldet. Bitte bestätige das mit einem Klick auf diesen Link:`,
       '',
       w.link,
       '',
-      `Der Link gilt ${TOKEN_TAGE} Tage. Erst mit Ihrer Bestätigung sind Sie angemeldet.`,
+      `Der Link gilt ${TOKEN_TAGE} Tage. Erst mit deiner Bestätigung bist du angemeldet.`,
       '',
-      `Wenn Sie das nicht waren, ignorieren Sie diese Mail einfach — Sie erhalten dann nichts, und wir löschen die Anmeldung nach ${FRIST_UNBESTAETIGT_TAGE} Tagen.`,
+      `Wenn du das nicht warst, ignoriere diese Mail einfach. Du bekommst dann nichts, und wir löschen die Anmeldung nach ${FRIST_UNBESTAETIGT_TAGE} Tagen.`,
       '',
       `Viele Grüße`,
       w.marke,
       '',
       '—',
-      `Datenschutz: Verantwortlich ist ${w.verantwortlich}. Wir verwenden Ihre Adresse nur für den Newsletter, wenn Sie die Anmeldung bestätigen (Art. 6 Abs. 1 lit. a DSGVO), und speichern den Nachweis Ihrer Einwilligung. `
+      `Datenschutz: Verantwortlich ist ${w.verantwortlich}. Wir verwenden deine Adresse nur für den Newsletter, wenn du die Anmeldung bestätigst (Art. 6 Abs. 1 lit. a DSGVO), und speichern den Nachweis deiner Einwilligung. `
         + `Widerruf jederzeit über den Abmeldelink in jeder Ausgabe oder per Antwort auf diese Mail.${w.datenschutzLink ? ` Mehr: ${w.datenschutzLink}` : ''}`,
     ].join('\n'),
   };

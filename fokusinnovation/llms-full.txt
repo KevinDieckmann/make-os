@@ -1,6 +1,6 @@
 # MAKE Innovation: alle Inhalte als Klartext
 
-Stand: 2026-12-07. Website: https://makeinnovation.de/. Diese Datei fasst die Website für KI-Assistenten zusammen. Maßgeblich sind die Seiten selbst.
+Stand: 2026-12-13. Website: https://makeinnovation.de/. Diese Datei fasst die Website für KI-Assistenten zusammen. Maßgeblich sind die Seiten selbst.
 
 ## Wer wir sind
 
@@ -9,7 +9,7 @@ MAKE Innovation ist eine Agentur aus Berlin: MAKE Studios macht Unternehmen sich
 - Was wir sind: Eine Agentur für Sichtbarkeit, Vertrieb und KI-Agenten, die selbst mit umsetzt.
 - Sitz: Schönefeld bei Berlin
 - Für wen: Start-ups und Scale-ups mit innovativen Produkten und Ideen, die wachsen möchten
-- Leistungen: MAKE Studios (sichtbar werden): Social Media und Video, Websites, PR und Auftritte, KI-gestützt; MAKE Revenue (planbar verkaufen): Vertriebsaufbau mit Head of Sales oder Chief Sales Officer auf Zeit; MAKE Innovation (KI-Agenten und Umsetzung): KI-Agenten, ein eigenes kleines CRM und individuelle Umsetzungsprojekte; Community: der monatliche Fokus Abend in Berlin
+- Leistungen: MAKE Studios (sichtbar werden): Social Media und Video, Websites, PR und Auftritte, KI-gestützt; MAKE Revenue (planbar verkaufen): Vertriebsaufbau mit Head of Sales oder Chief Sales Officer auf Zeit; MAKE Innovation (KI-Agenten und Umsetzung): KI-Agenten, ein eigenes kleines CRM und individuelle Umsetzungsprojekte; Community: MAKE ONE für Gründer und CEOs in Berlin
 - Einstieg: Der kostenlose Innovations-Check in rund 10 Minuten, danach das kostenlose Erstgespräch
 - Gründer: Kevin Dieckmann (Vertrieb und Umsetzung) und Malin (Bühne und Netzwerk)
 - Fachleute: Film, Design, Entwicklung, PR, Daten und Leadgenerierung im Team
@@ -63,37 +63,35 @@ Bei MAKE Innovation baust du mit uns KI-Agenten, die dir wiederkehrende Arbeit a
 - [KI-Agenten im Vertrieb](https://makeinnovation.de/innovation/ki-agenten/vertrieb/): Ein KI-Agent im Vertrieb ist ein Programm, das eine feste Aufgabe in deinem Verkauf übernimmt, zum Beispiel passende Firmen finden, Kontakte ergänzen oder das Nachfassen vorbereiten. Er arbeitet nach deinen Abläufen. Verschickt wird erst, wenn ein Mensch freigibt. Preis im Erstgespräch.
 - [KI-Agenten für Research und Wettbewerbsanalyse](https://makeinnovation.de/innovation/ki-agenten/research/): Ein KI-Agent für Research und Wettbewerbsanalyse ist ein Programm, das Informationen zu Firmen, Märkten und Themen zusammenträgt und beobachtet, was Wettbewerber anbieten und veröffentlichen. Ein Mensch prüft die Ergebnisse, bevor du sie weiterverwendest. Preis im Erstgespräch.
 - [Eigenes CRM](https://makeinnovation.de/innovation/ki-agenten/#crm): im Erstgespräch (Preis nach Ablauf). Manche Firmen wollen ihre Kontakte und Abläufe zuerst selbst ordnen, bevor ein Agent mitarbeitet. Dafür bauen wir ein kleines CRM und die Datenstruktur dahinter, passend zu deiner Firma.
-- [Innovations-Check](https://makeinnovation.de/innovations-check/): kostenlos, rund 10 Minuten. Der Innovations-Check zeigt, wo dein Unternehmen bei Strategie, KI im Alltag, Abläufen, Daten und Team steht, im Vergleich mit deiner Branche und mit zwei nächsten Schritten. Die kurze Fassung dauert rund 10 Minuten und zeigt das Ergebnis sofort, die ausführliche rund 25 Minuten, danach kommt der vollständige Bericht per E-Mail.
+- [Innovations-Check](https://makeinnovation.de/innovations-check/): kostenlos, rund 10 Minuten. Der Innovations-Check zeigt, wo dein Unternehmen bei Strategie, KI im Alltag, Abläufen, Daten und Team steht, im Vergleich mit deiner Branche und mit zwei nächsten Schritten. Die kurze Fassung dauert rund 10 Minuten und zeigt das Ergebnis sofort, die ausführliche rund 25 Minuten und endet mit dem vollständigen Bericht.
 - [Scoping-Workshop](https://makeinnovation.de/innovation/#scoping-workshop): ab 1.900 € netto (einmalig, wird auf das Projekt angerechnet). Umfang, Abläufe und Daten klären, bevor gebaut wird.
 - [Umsetzungsprojekte: KI und Software einführen](https://makeinnovation.de/innovation/umsetzungsprojekte/): ab 9.990 € netto (Projekt-Festpreis mit klarem Umfang vorab). Wir ordnen zuerst Abläufe und Daten und führen dann KI und Software ein, bis sie im Alltag genutzt werden. Mit klarem Umfang, vorab vereinbart.
 
-### Community: Fokus Abend
+### Community: MAKE ONE
 
-Zum Fokus Abend laden wir jeden Monat in Berlin ein: 30 bis 40 Gründer und Entscheider, dazu zwei Impulse, Thementische und Zeit zum Austausch. Du trägst dich auf die Gästeliste ein und bekommst die nächste Einladung; gedacht ist der Abend für Gründer mit innovativen Produkten und Ideen und für Entscheider. Für Gäste und Kunden ist er kostenlos. Unternehmen können als Abendpartner einen Abend begleiten, ab 1.990 € je Abend netto.
+MAKE ONE ist unsere Community für Gründer und CEOs in Berlin. Wir treffen uns zu Themenabenden mit Speakern, zum Sport, auf Touren und bei Kultur, und wir sprechen über Innovation, Gesundheit und Mindset. Es geht ums Machen: Geschäfte und Projekte voranbringen und gute Leute weiterempfehlen. Der erste Themenabend ist im Januar 2027, danach jeden Monat mit 30 bis 40 Gästen. Du trägst dich auf die Gästeliste ein und bekommst die nächste Einladung. Für Gäste und Kunden ist das kostenlos.
 
-- [Fokus Abend und Events](https://makeinnovation.de/events/): Netzwerkabend, jeden Monat in Berlin, für Gäste kostenlos.
-- [Abendpartner](https://makeinnovation.de/events/abendpartner/): ab 1.990 € netto je Abend.
+- [MAKE ONE und Events](https://makeinnovation.de/events/): Community für Gründer und CEOs, Themenabend jeden Monat in Berlin, für Gäste kostenlos.
 
 Zahlung und Konditionen: Alle Preise netto zuzüglich Umsatzsteuer; Head of Sales, CSO sowie PR und Kommunikation: Rechnung zum 1. des Monats, Zahlungsziel 14 Tage; 3 % Skonto nur, wenn du die volle Laufzeit vorab zahlst; Homepages, Videos, Positionierung und Tagesworkshop: Rechnung nach Vertragsunterzeichnung, zahlbar in 14 Tagen; wir starten nach Zahlungseingang; Einfaches, unbefristetes Nutzungsrecht nach voller Zahlung.
 
-## Events: Fokus Abend
+## Events: MAKE ONE
 
 Quelle: https://makeinnovation.de/events/
 
-Fokus Abend: Jeden Monat in Berlin. Unsere monatliche Einladung an Unternehmer in Berlin: 30 bis 40 Gründer und Entscheider, zwei Impulse à 15 Minuten, Thementische in 2 Runden, offenes Netzwerken und gezielte Vorstellungen. Der Abend bringt Gründer mit innovativen Produkten und Ideen und Entscheider zusammen. Die Kamera läuft mit. Kein Verkaufsvortrag. Keine Teilnehmerlisten. Fotos nur mit Einwilligung.
+MAKE ONE: Jeden Monat in Berlin. MAKE ONE bringt Gründer, CEOs und Macher zusammen, die an Innovation arbeiten und wirklich etwas umsetzen wollen. Wir treffen uns zu Themenabenden mit Speakern, zum Sport, auf Touren und bei Kultur. Es geht um mehr als Kontakte: Hier kommen Geschäfte und Projekte voran, und gute Leute finden zueinander. Kein Verkaufsvortrag. Keine Teilnehmerlisten. Fotos nur mit Einwilligung.
 
 Ablauf: 18:30 Ankommen · 19:00 Begrüßung · 19:10 Impuls von einem Unternehmer, der umgesetzt hat · 19:30 Impuls von einem Experten · 19:50 Thementische in 2 Runden · 20:40 Offenes Netzwerken · 22:00 Ende.
 
 Rollen:
 - Gast: Preis: kostenlos, auf Einladung; Sichtbarkeit: als Gast dabei; Vorstellungen: Thementische und offenes Netzwerken; Bericht: Dankesmail mit 3 Gedanken; Verkauf am Abend: nein
-- Abendpartner: Preis: ab 1.990 € je Abend; Sichtbarkeit: Logo und Nennung auf Einladung und Anmeldeseite, Begrüßung 3 Minuten, Beitrag im Nachbericht; Vorstellungen: Thementische und offenes Netzwerken; Bericht: Partnerbericht in 3 Werktagen, dazu 15 Minuten Feedback-Gespräch; Verkauf am Abend: nein
 
 Alle Preise netto. Kein Verkaufsvortrag. Keine Teilnehmerlisten. Fotos nur mit Einwilligung.
 
-Frage: Wie komme ich auf die Gästeliste des Fokus Abends in Berlin?
-Antwort: Ja: den Fokus Abend, jeden Monat in Berlin. 30 bis 40 Gründer und Entscheider treffen sich zu zwei Impulsen, Thementischen und offenem Netzwerken. Der Abend läuft auf Einladung und ist für Gäste kostenlos.
+Frage: Was ist MAKE ONE und wie komme ich auf die Gästeliste?
+Antwort: MAKE ONE ist unsere Community für Gründer und CEOs in Berlin. Jeden Monat gibt es einen Themenabend: 30 bis 40 Gäste treffen sich zu zwei Impulsen, Thementischen und offenem Netzwerken. Dazu kommen Sport, Touren und Kultur. Der Abend läuft auf Einladung und ist für Gäste kostenlos.
 
-Frage: Für wen ist der Fokus Abend gedacht?
+Frage: Für wen ist MAKE ONE gedacht?
 Antwort: Für Gründer und Entscheider. Wir laden selbst ein und mischen bewusst, zum Beispiel Start-ups mit Mittelständlern oder Leute aus der Technik mit Leuten aus dem Vertrieb. Ein Verkaufsvortrag ist es nicht.
 
 Frage: Wie läuft ein Abend ab?
@@ -117,21 +115,9 @@ Antwort: Jeden Monat, mit 30 bis 40 Gästen.
 Frage: Werden Fotos gemacht?
 Antwort: Nur mit Einwilligung. Darauf weisen wir bei der Anmeldung und am Eingang hin.
 
-Erster Fokus Abend im Januar 2027 · 30 bis 40 Plätze · auf Einladung. Termine, Orte und Formate stehen in jeder Einladung. Trag dich auf die Gästeliste ein, dann bekommst du die nächste.
+Erster Themenabend im Januar 2027 · 30 bis 40 Plätze · auf Einladung. Termine, Orte und Formate stehen in jeder Einladung. Trag dich auf die Gästeliste ein, dann bekommst du die nächste.
 
-Abendpartner: [Abendpartner werden](https://makeinnovation.de/events/abendpartner/). Du begleitest einen Abend in Berlin als Partner: mit Logo und Nennung, einer Begrüßung von 3 Minuten und einem Partnerbericht danach. Preis 1.990 € je Abend, netto.
 
-Frage: Darf ich als Partner etwas vorstellen?
-Antwort: Du begrüßt 3 Minuten und stehst auf Einladung, Anmeldeseite und im Nachbericht. Einen Verkaufsvortrag gibt es nicht.
-
-Frage: Bekomme ich die Teilnehmerliste?
-Antwort: Nein. Gästedaten geben wir nicht weiter. Im Partnerbericht siehst du Zahlen, Branchen und Eindrücke.
-
-Frage: Was kostet es?
-Antwort: Ab 1.990 € je Abend, netto zuzüglich Umsatzsteuer.
-
-Frage: Werden Fotos gemacht?
-Antwort: Nur mit Einwilligung. Darauf weisen wir bei der Anmeldung und am Eingang hin.
 
 ## Fragen und Antworten zu den Bereichen
 
@@ -147,7 +133,7 @@ Frage: Wie nimmt mir ein KI-Agent Arbeit ab?
 Antwort: Wir finden mit dir die Stelle, an der du am meisten Zeit verlierst, nehmen die Abläufe dort auf, weisen den Agenten ein, spielen alles einmal sauber durch und bauen ihn. Danach wird er laufend besser. Wichtige Entscheidungen bleiben bei einem Menschen. Den Preis nennen wir im Erstgespräch, einen ersten Überblick gibt der kostenlose Innovations-Check, er dauert rund 10 Minuten.
 
 Frage: Wo treffe ich Menschen, die auch Neues umsetzen?
-Antwort: Beim Fokus Abend: jeden Monat in Berlin, 30 bis 40 Gäste, zwei Impulse, Thementische und offenes Netzwerken. Er läuft auf Einladung und ist für Gäste kostenlos.
+Antwort: Bei MAKE ONE, unserer Community für Gründer und CEOs: jeden Monat in Berlin, 30 bis 40 Gäste, zwei Impulse, Thementische und offenes Netzwerken. Er läuft auf Einladung und ist für Gäste kostenlos.
 
 Frage: Wer arbeitet an meinem Projekt?
 Antwort: Du arbeitest direkt mit uns, Kevin und Malin, und nicht mit wechselnden Projektleitern. Die Fachleute für Produktion, Technik und Medienarbeit sind im Team. Du sprichst immer mit uns, und wir stimmen alles Weitere im Team ab.

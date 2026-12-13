@@ -205,10 +205,10 @@ describe('anmelden: Schutz und immer dieselbe Antwort', () => {
   it('die Mail: fester Text ohne Werbung, Link mit Token nur im Fragment, über das gewählte Postfach', async () => {
     const m = fake.gesendet.find(x => x.an === `neu@${D}`)!;
     expect(m.person).toBe('kevin');
-    expect(m.betreff).toBe('Bitte bestätigen Sie Ihre Anmeldung — Probe Marke');
+    expect(m.betreff).toBe('Bitte bestätige deine Anmeldung: Probe Marke');
     expect(m.text).toMatch(new RegExp(`https://www\\.example\\.invalid/newsletter#t=[A-Za-z0-9_-]{43}`));
-    expect(m.text).toContain('Guten Tag Nora,');
-    expect(m.text).toContain('Wenn Sie das nicht waren, ignorieren Sie diese Mail');
+    expect(m.text).toContain('Hallo Nora,');
+    expect(m.text).toContain('Wenn du das nicht warst, ignoriere diese Mail');
     expect(m.text).toContain(`Verantwortlich ist Probe GmbH, datenschutz@${D}`);
     expect(m.text).not.toMatch(/Angebot|Rabatt|kostenlos|gratis/i);
   });
@@ -428,10 +428,9 @@ describe('Caddy und Köpfe: makeinnovation.de (bis 12.11. fokusinnovation.de) le
   it('@app im Block makeinnovation.de trägt /newsletter und /api/newsletter — nie /api/newsletter/*', () => {
     const caddy = readFileSync('deploy/caddy/Caddyfile', 'utf8');
     const block = caddy.slice(caddy.search(/^makeinnovation\.de \{/m));
-    const app = /^\s*@app path (.+)$/m.exec(block)?.[1].split(/\s+/) ?? [];
-    expect(app).toContain('/newsletter');
-    expect(app).toContain('/api/newsletter');
-    expect(app.some(p => p.startsWith('/api/newsletter/') || p === '/newsletter/*')).toBe(false);
+    // 13.12.: Die Website meldet direkt beim Versand-Dienst an — /newsletter ist dort eine statische Seite, nichts geht mehr an die App.
+    expect(block.slice(0, block.indexOf('\n}'))).not.toMatch(/@app\b|reverse_proxy/);
+    expect(block).toMatch(/^\tredir \/newsletter https:\/\/[a-z0-9]+\.sibforms\.com\/serve\/\S+ 302$/m);
   });
   it('next.config.mjs: strenge Köpfe (wie die Buchung) für Seite und Schnittstelle', () => {
     const cfg = readFileSync('next.config.mjs', 'utf8');

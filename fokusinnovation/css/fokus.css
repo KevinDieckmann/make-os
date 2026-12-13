@@ -1661,6 +1661,7 @@ html.fahrt-aus .track { display: none; }
 @media print { .ag-gruppe::after, .ag-pfeil { display: none; } }
 h1.lang { hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere; }
 
+.kurz-text h2.held-titel { font-size: clamp(2rem, 4.3vw, 3.75rem); max-width: 14em; line-height: 1.04; letter-spacing: -.035em; text-wrap: balance; }
 .held-zusatz { margin-top: 18px; font-size: clamp(1.35rem, 2.4vw, 2rem); font-weight: 600; letter-spacing: -.025em; line-height: 1.15; color: var(--cta); }
 .wahl-raster { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--rinne); }
 .wahl-raster li { display: flex; }
@@ -1819,3 +1820,40 @@ h1.lang { hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere; }
 .kontrolle-haken svg { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 @media (max-width: 860px) { .kontrolle { grid-template-columns: minmax(0, 1fr); } }
 @media print { .buehne { break-inside: avoid; } .bu-karte { display: none; } }
+
+.ablauf { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--rinne); counter-reset: none; }
+.ablauf-schritt { display: flex; flex-direction: column; padding: 22px 22px 20px; border: 1px solid var(--haar-mittel); border-radius: 14px; background: var(--papier-hell, #fff); }
+.ablauf-nr { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font-size: .78rem; font-weight: 650; letter-spacing: .12em; text-transform: uppercase; color: var(--tinte-leise); }
+.ablauf-nr span { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--tinte); color: var(--papier-hell); font-size: .82rem; letter-spacing: 0; }
+.ablauf-schritt h3 { margin: 0 0 8px; font-size: clamp(1.15rem, 1.5vw, 1.35rem); line-height: 1.2; letter-spacing: -.02em; }
+.ablauf-text { margin: 0; font-size: .98rem; line-height: 1.55; color: var(--tinte-text); }
+.ablauf-sagt { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--haar-mittel); font-size: .92rem; line-height: 1.45; font-weight: 600; color: var(--tinte); margin-top: auto; }
+.ablauf-text + .ablauf-sagt { margin-top: 14px; }
+.ablauf-herkunft { margin: 28px 0 0; max-width: 46rem; font-size: 1.05rem; line-height: 1.55; color: var(--tinte); font-weight: 600; }
+@media (max-width: 1020px) { .ablauf { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+@media (max-width: 640px) {
+  .ablauf { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .ablauf-schritt { display: grid; grid-template-columns: 56px minmax(0, 1fr); column-gap: 12px; padding: 16px 16px 14px; }
+  .ablauf-schritt .nexo-klein { grid-row: 1 / span 3; width: 56px; height: 56px; margin: -4px 0 0 -4px; }
+  .ablauf-schritt > :not(canvas) { grid-column: 2; }
+  .ablauf-nr { margin-bottom: 6px; }
+  .ablauf-text { display: none; }
+  .ablauf-sagt { margin-top: 8px; padding-top: 8px; }
+}
+
+.events-film { padding: 0 0 clamp(28px, 5vw, 56px); background: var(--sand, transparent); }
+.events-film-rahmen { position: relative; overflow: hidden; border-radius: 18px; aspect-ratio: 16 / 9; max-height: 640px; width: 100%; background: #0b0c16; }
+.events-film-rahmen img, .events-film-rahmen video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+@media (prefers-reduced-motion: reduce) { .events-film-rahmen video { display: none; } }
+@media print { .events-film { display: none; } }
+
+.form-text { display: grid; gap: 6px; }
+.form-text > span, .form-wahl legend { font-size: .8rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--tinte-leise); }
+.form-text textarea { width: 100%; min-height: 9.5rem; padding: 12px 14px; border: 1px solid var(--haar-mittel); border-radius: 6px; background: var(--papier-hell); color: var(--tinte); font: 500 1rem/1.5 var(--schrift); resize: vertical; }
+.form-text textarea:focus-visible { outline: 2px solid var(--akzent-papier); outline-offset: 1px; border-color: transparent; }
+.form-text textarea[aria-invalid="true"] { border-color: #B3261E; }
+.form-wahl { border: 0; padding: 0; margin: 0; display: grid; gap: 10px; }
+.form-wahl legend { padding: 0; margin-bottom: 8px; }
+.anfordern-haken input[aria-invalid="true"] { outline: 2px solid #B3261E; outline-offset: 2px; }
+.held .anfordern-form { margin-top: 28px; max-width: 46rem; }

@@ -66,6 +66,8 @@ function freigabeFassung(): string {
 const aktiv = bloecke(caddy);
 const freigabeAktiv = Array.from(aktiv.values()).some(b => b.includes('root * /srv/website'));
 const LANDING_CSP = "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
+/** Die Website von MAKE Innovation (13.12.): Formulare senden direkt an den Versand-Dienst — nur dorthin. */
+const DACH_CSP = "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self' https://*.sibforms.com; frame-ancestors 'none'; base-uri 'none'; form-action https://*.sibforms.com";
 
 describe('Caddyfile: Domain makeinnovation.de', () => {
   it('Software-Block: nur {$MAKE_OS_DOMAIN} (die .env trägt app.makeinnovation.de + sslip) — Köpfe und Buchungsweg unverändert', () => {
@@ -145,20 +147,21 @@ describe('Caddyfile: Domain makeinnovation.de', () => {
     expect(seite).toMatch(/^respond @intern 404$/m);
     expect(seite).toMatch(/^hide \*\.md$/m);
     expect(seite).not.toMatch(/browse/);
-    // Welle 3 (29.10.): NUR Check, Newsletter-Anmeldung (30.10.) und Buchung (samt ihren Skripten und der Schrift) gehen an die App — nie /os,
-    // nie /api allgemein (auch nicht /api/newsletter/intern — die Pfadliste trägt kein /api/newsletter/*). 31.10.: dazu die Unterlagen per E-Mail
-    // (/api/unterlage und /api/unterlage/* — dort gibt es nur die offene Schnittstelle und den Download-Link, nichts Internes).
-    // 31.10. (Website-Inhalte): dazu GENAU /api/website/inhalt, /api/website/bild/* und /erstgespraech — nie /api/website/intern.
-    expect(seite).toMatch(/^@app path \/check \/api\/check \/newsletter \/api\/newsletter \/api\/unterlage \/api\/unterlage\/\* \/buchen \/buchen\/\* \/api\/buchung \/api\/buchung\/\* \/_next\/\* \/schriften\/\* \/api\/website\/inhalt \/api\/website\/bild\/\* \/erstgespraech$/m);
-    expect(seite).not.toMatch(/\/api\/website\/\*|\/api\/website\/intern/);
-    // Kontaktformular (31.10., Website-Anbau): eigener Block mit genau /anfrage und /api/anfrage — der zweite Weg an die App.
-    // Bausteine bestellen (31.10.): eigener Block mit genau /api/bestellung und /api/baustein/laden — der dritte und letzte.
-    expect(seite.match(/reverse_proxy/g)?.length).toBe(3);
-    expect(seite).toMatch(/^@kontaktformular path \/anfrage \/api\/anfrage$/m);
-    expect(seite).toMatch(/^@bausteine path \/api\/bestellung \/api\/baustein\/laden$/m);
-    expect(seite).toMatch(/handle @bausteine \{[\s\S]*?reverse_proxy app:3000/);
-    expect(seite).toMatch(/handle @kontaktformular \{[\s\S]*?reverse_proxy app:3000/);
-    expect(seite).toMatch(/handle @app \{[\s\S]*?reverse_proxy app:3000/);
+    // 13.12. (Kevin: „MAKE OS hat damit nichts zu tun, nur die Homepage und der Check“): von dieser Website geht NICHTS mehr an die App.
+    // Newsletter, Nachricht und Check sind statische Seiten und senden direkt an den Versand-Dienst; die alten Adressen leiten weiter.
+    expect(seite).not.toMatch(/reverse_proxy/);
+    expect(seite).not.toMatch(/@app\b|@kontaktformular|@bausteine/);
+    expect(seite).toMatch(/^redir \/erstgespraech https:\/\/meet\.brevo\.com\/[a-z0-9/-]+ 302$/m);
+    expect(seite).toMatch(/^redir \/erstgespraech\/ https:\/\/meet\.brevo\.com\/[a-z0-9/-]+ 302$/m);
+    expect(seite).toMatch(/^@altbuchen path \/buchen \/buchen\/\*$/m);
+    expect(seite).toMatch(/^redir @altbuchen \/erstgespraech 302$/m);
+    expect(seite).toMatch(/^redir @altanfrage \/kontakt\/\?\{query\}#nachricht 302$/m);
+    expect(seite).toMatch(/^redir @checkseite \/check\/\?\{query\} 308$/m);
+    // /newsletter bleibt vorerst die Weiterleitung zum Anmeldeformular des Versand-Dienstes (Signatur-Link, ohne Kennwort).
+    expect(seite).toMatch(/^redir \/newsletter https:\/\/[a-z0-9]+\.sibforms\.com\/serve\/\S+ 302$/m);
+    // Nichts unter /api oder /_next wird von dieser Adresse beantwortet (die Software hat ihre eigene Adresse).
+    expect(seite).toMatch(/^@altapi path \/api\/\* \/_next\/\*$/m);
+    expect(seite).toMatch(/^respond @altapi 404$/m);
     expect(seite).toMatch(/^request_header -x-middleware-subrequest$/m);
     expect(seite).toMatch(/^request_header X-Make-Vorbau "1"$/m);
     // Die Köpfe gelten auch für die 404-Seite (eigene Route-Kette).
@@ -170,7 +173,7 @@ describe('Caddyfile: Domain makeinnovation.de', () => {
     expect(seite).toMatch(/^redir @altabend \/events\/ 301$/m);
     const kopf = aktiv.get('(fokus_koepfe)') ?? '';
     expect(kopf, 'Vorschau ohne noindex').toMatch(/^X-Robots-Tag "noindex, nofollow"$/m);
-    expect(/Content-Security-Policy "([^"]+)"/.exec(kopf)?.[1]).toBe(LANDING_CSP);
+    expect(/Content-Security-Policy "([^"]+)"/.exec(kopf)?.[1]).toBe(DACH_CSP);
     expect(/Permissions-Policy "([^"]+)"/.exec(kopf)?.[1]).toBe('camera=(), microphone=(), geolocation=(), payment=(), usb=()');
     expect(kopf).toMatch(/^X-Frame-Options DENY$/m);
     const ordner = join(process.cwd(), 'fokusinnovation');

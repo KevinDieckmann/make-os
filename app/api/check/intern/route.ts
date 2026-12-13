@@ -2,7 +2,7 @@
 // Nur der Haushalt des Inhabers (mit Person, Dienstweg ohne Person 403):
 // GET            → { einstellungen, buchungsseiten, verantwortlichDa, liste } — eingegangene Checks (Stufe, Kontakt, CRM-Stand, offene Belege)
 // GET ?id=ck-…   → { sitzung } mit allen Antworten im Klartext der Fragen (für Kevin: Beleg-Texte lesen und bewerten)
-// POST { aktion: 'einstellungen', aktiv?, buchungSlug?, gastgeber?, marke?, claim?, angebote?, verantwortlich?, datenschutzLink? } → nur der Inhaber; einschalten nur mit
+// POST { aktion: 'einstellungen', aktiv?, buchungSlug?, gastgeber?, marke?, claim?, begleiterName?, angebote?, verantwortlich?, datenschutzLink? } → nur der Inhaber; einschalten nur mit
 //                                                                   Verantwortlichem der Instanz; `angebote` = { sichtbarkeit|vertrieb|innovation:
 //                                                                   { titel, text?, link? } | null } (Link: /… der eigenen Website oder https)
 // POST { aktion: 'beleg', id, frage: C5 | D6, score: 0–4 }            → Bewertung nach Rubrik, Ergebnis-Stand neu gerechnet
@@ -24,7 +24,7 @@ import { vorlageVon } from '@/lib/check/katalog';
 import { frageVon, kurzFertig } from '@/lib/check/ablauf';
 import { ergebnisAnsicht } from '@/lib/check/ergebnis';
 import { leadPunkte } from '@/lib/check/auswertung';
-import { ladeCheckBestand, ladeCheckEinstellungen, speichereCheckEinstellungen, sitzungIntern, angebotLinkOk, SITZUNGEN, ID_OK, type CheckAngebot, type CheckBestand, type CheckSitzung } from '@/lib/check/speicher';
+import { ladeCheckBestand, ladeCheckEinstellungen, speichereCheckEinstellungen, sitzungIntern, angebotLinkOk, SITZUNGEN, ID_OK, FIGUR_NAME_OK, type CheckAngebot, type CheckBestand, type CheckSitzung } from '@/lib/check/speicher';
 import type { AngebotBereich } from '@/lib/check/typen';
 import { ablaufStand, hinweisLaden, leadAnlegen } from '@/lib/check/server';
 import { websiteTeam } from '@/lib/zugang/freigabe-server';
@@ -168,6 +168,13 @@ export async function POST(req: Request) {
       else if (c.length > 80 || /[<>{}\n]/.test(c)) return NextResponse.json({ ok: false, fehler: 'Der Leitsatz darf höchstens 80 Zeichen haben, ohne Sonderzeichen wie < > { }.' }, { status: 400 });
       else claim = c;
     }
+    let begleiterName = alt.begleiterName;
+    if (b.begleiterName !== undefined) {
+      const n = typeof b.begleiterName === 'string' ? b.begleiterName.trim() : '';
+      if (b.begleiterName === null || n === '') begleiterName = undefined;
+      else if (!FIGUR_NAME_OK.test(n)) return NextResponse.json({ ok: false, fehler: 'Der Name der Figur: nur Buchstaben, höchstens 24 Zeichen.' }, { status: 400 });
+      else begleiterName = n;
+    }
     const angebote: Partial<Record<AngebotBereich, CheckAngebot>> = { ...(alt.angebote ?? {}) };
     if (b.angebote !== undefined) {
       if (!b.angebote || typeof b.angebote !== 'object') return NextResponse.json({ ok: false, fehler: 'Angebote: je Bereich Titel, Satz und Link.' }, { status: 400 });
@@ -183,7 +190,7 @@ export async function POST(req: Request) {
         angebote[sk] = { titel, ...(satz ? { text: satz } : {}), ...(link ? { link } : {}) };
       }
     }
-    const e = await speichereCheckEinstellungen({ aktiv, ...(buchungSlug ? { buchungSlug } : {}), ...(gastgeber ? { gastgeber } : {}), ...(marke ? { marke } : {}), ...(claim ? { claim } : {}), ...(Object.keys(angebote).length ? { angebote } : {}), ...(verantwortlich ? { verantwortlich } : {}), ...(datenschutzLink ? { datenschutzLink } : {}), ...(logo ? { logo } : {}), ...(website ? { website } : {}), geaendert: jetzt, geaendertVon: zugang.person });
+    const e = await speichereCheckEinstellungen({ aktiv, ...(buchungSlug ? { buchungSlug } : {}), ...(gastgeber ? { gastgeber } : {}), ...(marke ? { marke } : {}), ...(claim ? { claim } : {}), ...(begleiterName ? { begleiterName } : {}), ...(Object.keys(angebote).length ? { angebote } : {}), ...(verantwortlich ? { verantwortlich } : {}), ...(datenschutzLink ? { datenschutzLink } : {}), ...(logo ? { logo } : {}), ...(website ? { website } : {}), geaendert: jetzt, geaendertVon: zugang.person });
     return NextResponse.json({ ok: true, einstellungen: e });
   }
 

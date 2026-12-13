@@ -13,7 +13,7 @@ export default function CheckNichtDa() {
       <div className={s.nichtDaInnen}>
         <span className={s.nichtDaZeichen} aria-hidden />
         <h1 className={s.nichtDaTitel}>Diese Seite gibt es gerade nicht.</h1>
-        <p className={s.nichtDaText}>Der Check ist im Moment nicht erreichbar. Bitte versuchen Sie es später noch einmal.</p>
+        <p className={s.nichtDaText}>Der Check ist im Moment nicht erreichbar. Bitte versuche es später noch einmal.</p>
       </div>
     </main>
   );

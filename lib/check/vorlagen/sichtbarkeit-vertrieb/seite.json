@@ -12,5 +12,6 @@
   }
  ],
  "minuten": 7,
- "einleitung": "Ich führe dich in rund 7 Minuten durch den Check: zuerst deine Sichtbarkeit, dann dein Vertrieb."
+ "einleitung": "Ich führe dich in rund 7 Minuten durch den Check: zuerst deine Sichtbarkeit, dann dein Vertrieb.",
+  "bekommst": [{"bild": "stufe", "titel": "Deine Stufe", "text": "Ein Wert von 0 bis 100 und deine Stufe für Sichtbarkeit und Vertrieb zusammen."}, {"bild": "vergleich", "titel": "Deine Bereiche", "text": "Sechs Bereiche im Überblick: Du siehst, ob es an der Sichtbarkeit hängt oder am Vertrieb."}, {"bild": "schritte", "titel": "Deine nächsten Schritte", "text": "Zwei Schritte für deine schwächsten Bereiche, je mit drei Handgriffen zum Loslegen."}]
 }

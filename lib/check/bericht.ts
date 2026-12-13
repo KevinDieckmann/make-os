@@ -53,6 +53,7 @@ export function berichtMail(w: BerichtWerte): { betreff: string; text: string } 
     teile.push('', 'DEINE NÄCHSTEN SCHRITTE');
     a.schritte.forEach((x, i) => {
       teile.push(`${i + 1}. ${x.name} (${x.wert} von 100)`, `   ${x.text}`);
+      if (x.mehr) teile.push('   So gehst du vor:', ...x.mehr.so.map((z, n) => `   ${n + 1}) ${z}`), `   Daran merkst du, dass es wirkt: ${x.mehr.woran}`);
       if (x.angebot) teile.push(`   Passendes Angebot: ${x.angebot.titel}${x.angebot.text ? `: ${x.angebot.text}` : ''}`, ...(x.angebot.link ? [`   ${x.angebot.link}`] : []));
     });
   }

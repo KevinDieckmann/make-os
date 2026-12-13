@@ -33,6 +33,61 @@ export const NEU_ART_NAME: Record<NeuArt, string> = { neu: 'Neu', besser: 'Besse
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
   {
+    id: 'u-2026-12-14-3',
+    datum: '2026-12-14',
+    titel: 'Website: Formulare und Checks ohne Umweg',
+    kurz: 'Newsletter, Kontaktformular, Checks und Erstgespräch der Website laufen jetzt direkt über den Versand-Dienst. Anfragen von der Website kommen dort an, nicht mehr in dieser Anwendung.',
+    abschnitte: [
+      { art: 'neu', punkte: [
+        { text: 'Die Checks der Website rechnen direkt im Browser. Erst mit Kontaktdaten gehen Kontakt, Punktzahl, Stufe und Datum an den Versand-Dienst, nie die einzelnen Antworten.', bereich: 'business' },
+        { text: 'Die Website hat ein eigenes Kontaktformular und eine eigene Seite für den Newsletter. Der Knopf zum Erstgespräch führt zur Terminbuchung des Versand-Dienstes.', bereich: 'business' },
+      ] },
+      { art: 'besser', punkte: [
+        { text: 'Wichtig für die tägliche Arbeit: Anfragen, Check-Ergebnisse und Newsletter-Anmeldungen von der Website erscheinen nicht mehr unter Markttraktion. Sie stehen in den Listen des Versand-Dienstes.', bereich: 'business' },
+        { text: 'Der vollständige Bericht des ausführlichen Checks steht mit Kontaktdaten sofort im Bild. Ein Bericht per E-Mail geht von der Website nicht mehr hinaus.', bereich: 'business' },
+        { text: 'Die Bausteine zum Selbermachen sind vorerst von der Website genommen.', bereich: 'business' },
+      ] },
+    ],
+  },
+  {
+    id: 'u-2026-12-14-2',
+    datum: '2026-12-14',
+    titel: 'Checks mit mehr Kraft',
+    kurz: 'Die öffentlichen Checks zeigen schon am Start, was man am Ende bekommt. Das Ergebnis kommt mit Ring und größtem Hebel, und jede Empfehlung hat jetzt drei konkrete Handgriffe.',
+    abschnitte: [
+      { art: 'neu', punkte: [
+        { text: 'Das Startbild der Checks zeigt drei Karten: die Stufe, den Vergleich und die nächsten Schritte. So ist vor der ersten Frage klar, wofür man die Minuten investiert.', bereich: 'business' },
+        { text: 'Zu jeder Empfehlung im Ergebnis stehen jetzt drei Handgriffe „So gehst du vor“ und ein Satz, woran man merkt, dass es wirkt. Dasselbe steht im Bericht per E-Mail.', bereich: 'business' },
+      ] },
+      { art: 'besser', punkte: [
+        { text: 'Die Punktzahl füllt einen Ring, während sie hochzählt. Der größte Hebel steht schon im ersten Bild des Ergebnisses, mit einem Klick zu den Handgriffen.', bereich: 'business' },
+        { text: 'Die Begrüßung am Start ist kürzer. Der Hinweis, wofür die Antworten genutzt werden, steht ruhig unter der Auswahl.', bereich: 'business' },
+        { text: 'Die Seite zur Community auf der Vertriebs-Website trägt denselben Namen und dieselben Formate wie die Hauptseite.', bereich: 'business' },
+      ] },
+    ],
+  },
+  {
+    id: 'u-2026-12-14',
+    datum: '2026-12-14',
+    titel: 'Website: Check mit Figur, neue Community-Seite',
+    kurz: 'Im Innovations-Check führt jetzt eine Figur Schritt für Schritt durch die Fragen und das Ergebnis. Die Website hat eine neue Community-Seite, und alle öffentlichen Formulare sprechen Besucher mit Du an.',
+    abschnitte: [
+      { art: 'neu', punkte: [
+        { text: 'Im Check steht jetzt die Figur der Website groß neben jeder Frage. Sie stellt die Frage in einer Sprechblase, freut sich über Antworten und denkt beim Auswerten nach. Zu sehen ist immer nur eine Frage.', bereich: 'business' },
+        { text: 'Das Ergebnis des Checks kommt in Etappen: erst die Stufe, dann die Bereiche, dann die nächsten Schritte, zuletzt das Erstgespräch. Wer mag, sieht alles auf einen Blick.', bereich: 'business' },
+        { text: 'Die Figur bekommt ihren Namen in den Einstellungen des Checks, im Feld „Name der Figur“. Ohne Eintrag bleibt der bisherige Name.', bereich: 'business', weg: '/os/markttraktion' },
+        { text: 'Die Community-Seite der Website ist neu aufgebaut: mit den Formaten, einem bewegten Bild und dem Weg auf die Gästeliste.', bereich: 'business' },
+      ] },
+      { art: 'besser', punkte: [
+        { text: 'Kontaktformular, Newsletter-Anmeldung und die Mails zu Newsletter und Unterlagen sprechen Besucher jetzt mit Du an, wie die Website. Die Datenschutzhinweise bleiben im Wortlaut.', bereich: 'business' },
+        { text: 'Die Startseite der Website hat eine neue Überschrift, und am Handy steht das Haus jetzt oben im ersten Bild.', bereich: 'business' },
+      ] },
+      { art: 'behoben', punkte: [
+        { text: 'Die Filme in den Räumen der Website laufen ohne Sprung und ohne kurze Pause am Ende einer Runde.', bereich: 'business' },
+      ] },
+    ],
+  },
+  {
     id: 'u-2026-12-07-3',
     datum: '2026-12-07',
     titel: 'Website: neue Startseite, Check mit Du',
