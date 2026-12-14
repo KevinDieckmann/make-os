@@ -40,8 +40,8 @@ const cta = (W, { thema = '', gross = true, mikro = true, href = '' } = {}) => `
 // Ein Satz je Marke, wörtlich gleich auf allen drei Seiten (SEO-GEO-VORGABEN 3.3).
 const SATZ = {
   revenue: 'MAKE Revenue ist eine Marke von MAKE Innovation aus Berlin für Vertrieb mit System, Vertrieb auf Zeit sowie Netzwerken und Events.',
-  studios: 'MAKE Studios ist eine Marke von MAKE Innovation aus Berlin: sichtbar werden mit Social Media und Video, Websites sowie PR und Auftritten, KI-gestützt.',
-  innovation: 'MAKE Innovation aus Berlin baut KI-Agenten und setzt individuelle Projekte um. Zu MAKE Innovation gehören die Marken MAKE Studios (sichtbar werden) und MAKE Revenue (planbar verkaufen).',
+  studios: 'MAKE Visibility ist eine Marke von MAKE Innovation aus Berlin: sichtbar werden mit Social Media und Video, Websites sowie PR und Auftritten, KI-gestützt.',
+  innovation: 'MAKE Innovation aus Berlin baut KI-Agenten und setzt individuelle Projekte um. Zu MAKE Innovation gehören die Marken MAKE Visibility (sichtbar werden) und MAKE Revenue (planbar verkaufen).',
 };
 
 const e = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -503,7 +503,7 @@ ${inhalt(W)}
         <p class="fuss-titel">Auch von uns</p>
         <ul class="fuss-liste">
           <li>${fam('innovation', 'MAKE Innovation', { klasse: '' })}<small>KI, bessere Abläufe und eigene Software</small></li>
-          <li>${fam('studios', 'MAKE Studios', { klasse: '' })}<small>Websites, Google-Profil, Video und Social Media</small></li>
+          <li>${fam('studios', 'MAKE Visibility', { klasse: '' })}<small>Websites, Google-Profil, Video und Social Media</small></li>
         </ul>
       </div>
     </div>
@@ -919,8 +919,8 @@ ${fr('teuer', 'zeitaufwand', 'berater', 'vertriebsleiter', 'bringtDas').map(([f,
 
 <section class="abschnitt abschnitt-eng" id="paar" aria-labelledby="paar-titel">
   <div class="w">
-    ${abKopf('Mit MAKE Studios', 'Sichtbar werden. Planbar <em>verkaufen.</em>', 'MAKE Revenue macht aus Aufmerksamkeit planbar Aufträge. Damit überhaupt Aufmerksamkeit entsteht, sorgt MAKE Studios für den Auftritt: Google-Profil, Foto, Video, Social Media, Website und PR.', 'paar-titel')}
-    <p class="fragen-fuss">${fam('studios', 'Zu MAKE Studios', { klasse: 'link-pfeil link-aussen' })}</p>
+    ${abKopf('Mit MAKE Visibility', 'Sichtbar werden. Planbar <em>verkaufen.</em>', 'MAKE Revenue macht aus Aufmerksamkeit planbar Aufträge. Damit überhaupt Aufmerksamkeit entsteht, sorgt MAKE Visibility für den Auftritt: Google-Profil, Foto, Video, Social Media, Website und PR.', 'paar-titel')}
+    <p class="fragen-fuss">${fam('studios', 'Zu MAKE Visibility', { klasse: 'link-pfeil link-aussen' })}</p>
   </div>
 </section>
 
@@ -969,8 +969,8 @@ ${fr('teuer', 'zeitaufwand', 'berater', 'vertriebsleiter', 'bringtDas').map(([f,
       <article class="karte karte-familie familie-studios erscheint">
         <p class="familie-marke"><i class="familie-punkt" aria-hidden="true"></i><b>MAKE</b> <span>STUDIOS</span></p>
         <h3 class="karte-titel">Es kommen zu wenige Anfragen?</h3>
-        <p>Ein Vertriebssystem braucht Anfragen, die es verfolgen kann. Wenn Sie online kaum gefunden werden, hilft MAKE Studios mit Website, Google-Profil, Video und Social Media.</p>
-        ${fam('studios', 'Website und Video bei MAKE Studios', { klasse: 'link-pfeil link-aussen' })}
+        <p>Ein Vertriebssystem braucht Anfragen, die es verfolgen kann. Wenn Sie online kaum gefunden werden, hilft MAKE Visibility mit Website, Google-Profil, Video und Social Media.</p>
+        ${fam('studios', 'Website und Video bei MAKE Visibility', { klasse: 'link-pfeil link-aussen' })}
       </article>
       <article class="karte karte-familie familie-innovation erscheint erscheint-2">
         <p class="familie-marke"><i class="familie-punkt" aria-hidden="true"></i><b>MAKE</b> <span>INNOVATION</span></p>
@@ -1451,7 +1451,7 @@ function vertriebsCheck(W) {
       <li class="erscheint"><h3>Check</h3><p>Fünfzehn Fragen, fast alles per Klick, dazu zwei in Ihren eigenen Worten. Kostenlos.</p></li>
       <li class="erscheint erscheint-2"><h3>Ergebnis</h3><p>Direkt nach der letzten Frage, auf dem Bildschirm.</p></li>
       <li class="erscheint erscheint-3"><h3>Erstgespräch</h3><p>Wenn Sie möchten: 30 Minuten per Video mit Kevin. Kostenlos und kein Verkaufsgespräch.</p></li>
-      <li class="erscheint erscheint-4"><h3>Ihr Vorschlag</h3><p>Liegt es am Vertrieb: Tagesworkshop ${preis('tagesworkshop')} oder Vertriebsleitung auf Zeit ${preisLang('head-of-sales')}. Liegt es an der Sichtbarkeit: ${fam('studios', 'Website und Video bei MAKE Studios')}.</p></li>
+      <li class="erscheint erscheint-4"><h3>Ihr Vorschlag</h3><p>Liegt es am Vertrieb: Tagesworkshop ${preis('tagesworkshop')} oder Vertriebsleitung auf Zeit ${preisLang('head-of-sales')}. Liegt es an der Sichtbarkeit: ${fam('studios', 'Website und Video bei MAKE Visibility')}.</p></li>
     </ol>
   </div>
 </section>
