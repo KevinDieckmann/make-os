@@ -1,4 +1,4 @@
-// MAKE Studios · Bau und Prüfung für Suche und KI-Suchen (Vorgabe SEO-GEO-VORGABEN.md, Abschnitt 8).
+// MAKE Visibility · Bau und Prüfung für Suche und KI-Suchen (Vorgabe SEO-GEO-VORGABEN.md, Abschnitt 8).
 // Aufruf im Ordner der Seite:   node seo.mjs            baut alles und prüft
 //                               node seo.mjs --pruefen  prüft nur, schreibt nichts
 // EIN Schalter: seo.json › "oeffentlich". false = Vorschau (noindex überall, robots.txt sperrt alles, Marke .vorschau).
@@ -39,7 +39,7 @@ function nexoPruefen(ordner, ich, melde) {
       const d = datei(WURZEL[marke], pfad), hart = marke === ich || marke !== 'innovation'; // die Auslieferung von makeinnovation.de liegt hier nur als Kopie vor: Abweichung ist dort ein Hinweis
       if (!gibt(d)) { melde(hart, `nexo-inhalt.json › Wegweiser ${wo}: Seite ${pfad} bei ${marke} nicht gefunden (${d})`); continue; }
       if (anker) { const html = les(d), id = anker.slice(1), eg = /^erstgespraech-([a-z]+)$/.exec(id);
-        if (eg && marke === 'studios') { if (!new RegExp(`name="interesse" value="${eg[1]}"`).test(les(datei(WURZEL.studios, '/')))) melde(true, `nexo-inhalt.json › Wegweiser ${wo}: Erstgespräch-Thema „${eg[1]}“ gibt es bei MAKE Studios nicht`); }
+        if (eg && marke === 'studios') { if (!new RegExp(`name="interesse" value="${eg[1]}"`).test(les(datei(WURZEL.studios, '/')))) melde(true, `nexo-inhalt.json › Wegweiser ${wo}: Erstgespräch-Thema „${eg[1]}“ gibt es bei MAKE Visibility nicht`); }
         else if (!new RegExp(`\\sid="${id}"`).test(html)) melde(hart, `nexo-inhalt.json › Wegweiser ${wo}: Anker ${anker} fehlt auf ${marke}${pfad}`); } } }
   const texte = [['nexo-inhalt.json', les(join(ordner, 'nexo-inhalt.json'))], ...(gibt(join(ordner, 'nexo-fragen.json')) ? [['nexo-fragen.json', les(join(ordner, 'nexo-fragen.json'))]] : [])];
   for (const [n, t] of texte) { if (/€|\bEuro\b/.test(t.replace(/"hinweis"[^\n]*/, ''))) melde(true, `${n}: Preis (Euro) in den Texten der Figur`); if (/[—–]/.test(t)) melde(true, `${n}: Gedankenstrich in den Texten der Figur`); }
@@ -71,11 +71,11 @@ const preisRhythmus = (k) => { const e = preisEintrag(k); return 'netto' + (e.rh
 const preisText = (k, form = 'voll') => (k === 'stand' ? 'Stand ' + PREISE.standText : form === 'ab' ? preisAb(k) : form === 'rhythmus' ? preisRhythmus(k) : preisAb(k) + ' ' + preisRhythmus(k));
 const preisAngebot = (k, name) => { const e = preisEintrag(k); return { '@type': 'Offer', name: name || e.kurzname, description: preisAb(k).replace(NBSP, ' ') + ' ' + preisRhythmus(k), priceCurrency: 'EUR', priceSpecification: { '@type': 'PriceSpecification', minPrice: e.betrag, priceCurrency: 'EUR', valueAddedTaxIncluded: false }, seller: { '@id': BASIS + '/#organisation' } }; };
 const HEUTE = new Date().toISOString().slice(0, 10);
-const STANDARDSATZ = 'MAKE Studios ist eine Marke von MAKE Innovation aus Berlin: sichtbar werden mit Social Media und Video, Websites sowie PR und Auftritten, KI-gestützt.';
+const STANDARDSATZ = 'MAKE Visibility ist eine Marke von MAKE Innovation aus Berlin: sichtbar werden mit Social Media und Video, Websites sowie PR und Auftritten, KI-gestützt.';
 // Standardsätze der beiden anderen Marken: wörtlich gleich auf allen drei Seiten, aber nur in llms.txt und JSON-LD.
 // Im sichtbaren Text steht die Zugehörigkeit genau einmal: in der Fußzeile (Schreibregeln 12.11., Abschnitt 2).
 const SATZ_REVENUE = 'MAKE Revenue ist eine Marke von MAKE Innovation aus Berlin für Vertrieb mit System, Vertrieb auf Zeit sowie Netzwerken und Events.';
-const SATZ_DACH = 'MAKE Innovation aus Berlin baut KI-Agenten und setzt individuelle Projekte um. Zu MAKE Innovation gehören die Marken MAKE Studios (sichtbar werden) und MAKE Revenue (planbar verkaufen).';
+const SATZ_DACH = 'MAKE Innovation aus Berlin baut KI-Agenten und setzt individuelle Projekte um. Zu MAKE Innovation gehören die Marken MAKE Visibility (sichtbar werden) und MAKE Revenue (planbar verkaufen).';
 const VORSCHAUBILD = '/bild/og-start.png';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -105,13 +105,13 @@ seiten.forEach((s) => { s.offen = !!s.platzhalter || PLATZHALTER.test([s.name, s
 // ── Bausteine für den Kopf ──
 const robotsMeta = (immerNoindex) => (OEFFENTLICH && !immerNoindex ? 'index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1' : 'noindex, nofollow');
 const ORG_ID = BASIS + '/#organisation';
-function seoBlock({ pfad, titel, beschreibung, graph, noindex, typ = 'website', bild = VORSCHAUBILD, bildAlt = 'MAKE Studios: sichtbar auf allen Ebenen mit Google-Profil, Foto, Video, Social Media und Website, für Betriebe in Berlin' }) {
+function seoBlock({ pfad, titel, beschreibung, graph, noindex, typ = 'website', bild = VORSCHAUBILD, bildAlt = 'MAKE Visibility: sichtbar auf allen Ebenen mit Google-Profil, Foto, Video, Social Media und Website, für Betriebe in Berlin' }) {
   const url = BASIS + pfad;
   const z = [
     '<meta name="robots" content="' + robotsMeta(noindex) + '">',
     '<link rel="canonical" href="' + url + '">',
     '<meta property="og:type" content="' + typ + '">',
-    '<meta property="og:site_name" content="MAKE Studios">',
+    '<meta property="og:site_name" content="MAKE Visibility">',
     '<meta property="og:locale" content="de_DE">',
     '<meta property="og:title" content="' + esc(titel) + '">',
     '<meta property="og:description" content="' + esc(beschreibung) + '">',
@@ -163,9 +163,9 @@ const videoObjekt = (id, name, beschr, poster, datei, abschnitt) => { const d = 
     ...(d ? { duration: isoDauer(d) } : {}), inLanguage: 'de-DE', creator: { '@id': ORG_ID }, ...(abschnitt ? { isPartOf: { '@id': BASIS + '/#webseite' }, url: BASIS + abschnitt } : {}) }; };
 const videosStart = [];
 { const ev = /<video[^>]*poster="(medien\/erklaervideo[^"]+)"[^>]*aria-label="([^"]+)"[^>]*><source src="([^"]+\.mp4)"/.exec(start);
-  if (ev) videosStart.push(videoObjekt('video-erklaervideo', 'Beispiel für ein Erklärvideo von MAKE Studios', text(ev[2]), ev[1], ev[3], '/#video'));
+  if (ev) videosStart.push(videoObjekt('video-erklaervideo', 'Beispiel für ein Erklärvideo von MAKE Visibility', text(ev[2]), ev[1], ev[3], '/#video'));
   for (const m of start.matchAll(/data-reel="(reels\/[a-z0-9-]+\.mp4)" data-reel-name="([^"]+)">\s*<img class="reel-poster" src="([^"]+)" alt="([^"]+)"/g))
-    videosStart.push(videoObjekt('video-reel-' + m[1].slice(6, -4), 'Beispiel-Reel ' + text(m[2]) + ' von MAKE Studios', text(m[4]), m[3], m[1], '/#reels')); }
+    videosStart.push(videoObjekt('video-reel-' + m[1].slice(6, -4), 'Beispiel-Reel ' + text(m[2]) + ' von MAKE Visibility', text(m[4]), m[3], m[1], '/#reels')); }
 // Social Media in drei Paketen: Name, Inhalt und Hinweis stehen sichtbar im Abschnitt #social (eine Quelle für die Daten und llms.txt).
 // Preise nennt diese Seite nicht; sie stehen auf dem Preisblatt von MAKE Innovation (Adresse aus familie.js).
 const socialTeil = (/<section\b[^>]*\bid="social"[\s\S]*?<\/section>/.exec(start) || [''])[0];
@@ -185,16 +185,16 @@ const ankerVon = (name) => BASIS + '/' + (ANKER[name] || '#leistungen');
 const f = seo.firma || {};
 // Angaben, die in seo.json noch als {{…}} stehen, fehlen in den Daten für Suchmaschinen ganz (statt als Platzhalter zu erscheinen).
 const echt = (w) => (w && !PLATZHALTER.test(w) ? w : undefined);
-const organisation = { '@type': 'Organization', '@id': ORG_ID, name: 'MAKE Studios', url: BASIS + '/', description: STANDARDSATZ,
+const organisation = { '@type': 'Organization', '@id': ORG_ID, name: 'MAKE Visibility', url: BASIS + '/', description: STANDARDSATZ,
   logo: { '@type': 'ImageObject', url: BASIS + '/bild/logo.png', width: 512, height: 512 }, email: f.email, telephone: echt(f.telefon),
   address: { '@type': 'PostalAddress', streetAddress: echt(f.strasse), postalCode: echt(f.plz), addressLocality: echt(f.ort), addressRegion: echt(f.region), addressCountry: 'DE' },
   areaServed: { '@type': 'City', name: 'Berlin' }, knowsAbout: ['Sichtbarkeit für Unternehmen', 'Webdesign', 'Website erstellen lassen', 'Google-Unternehmensprofil', 'Videoproduktion', 'Erklärvideos', 'Imagefilm', 'Reels', 'Unternehmensfotografie', 'Social Media Betreuung', 'Pressearbeit', 'Positionierung'],
-  brand: { '@type': 'Brand', '@id': BASIS + '/#marke', name: 'MAKE Studios' },
+  brand: { '@type': 'Brand', '@id': BASIS + '/#marke', name: 'MAKE Visibility' },
   ...(f.email ? { contactPoint: { '@type': 'ContactPoint', contactType: 'customer service', email: f.email, availableLanguage: 'de', url: BASIS + '/#erstgespraech' } } : {}),
   parentOrganization: { '@type': 'Organization', '@id': FAMILIE.innovation + '/#organisation', name: 'MAKE Innovation', description: SATZ_DACH, url: FAMILIE.innovation + '/' } };
 if (f.sameAs && f.sameAs.length) organisation.sameAs = f.sameAs;
 const graphStart = [organisation,
-  { '@type': 'WebSite', '@id': BASIS + '/#website', url: BASIS + '/', name: 'MAKE Studios', inLanguage: 'de-DE', publisher: { '@id': ORG_ID } },
+  { '@type': 'WebSite', '@id': BASIS + '/#website', url: BASIS + '/', name: 'MAKE Visibility', inLanguage: 'de-DE', publisher: { '@id': ORG_ID } },
   webseite('/', titelStart, beschrStart),
   ...leistungen.map(([name, beschr], i) => ({ '@type': 'Service', '@id': BASIS + '/#leistung-' + (i + 1), name: name + ' für Betriebe und Dienstleister', serviceType: ART[name] || name, description: beschr,
     provider: { '@id': ORG_ID }, areaServed: { '@type': 'City', name: 'Berlin' }, audience: { '@type': 'BusinessAudience', audienceType: 'Lokale Betriebe und Dienstleister' }, url: ankerVon(name),
@@ -234,7 +234,7 @@ ${block}
 <body class="${klasse}">
 <a class="springen" href="#inhalt">Zum Inhalt</a>
 <header class="kopf">
-  <a class="marke" href="${w || './'}" aria-label="MAKE Studios, zur Startseite"><img src="${w}zeichen.svg" alt="" width="30" height="30"><span class="marke-wort"><b>MAKE</b> <span>STUDIOS</span></span></a>
+  <a class="marke" href="${w || './'}" aria-label="MAKE Visibility, zur Startseite"><img src="${w}zeichen.svg" alt="" width="30" height="30"><span class="marke-wort"><b>MAKE</b> <span>VISIBILITY</span></span></a>
   <nav aria-label="Hauptmenü"><a href="${w}websites/">Beispielseiten</a><a href="${w}#leistungen">Leistungen</a><a href="${w}#fragen">Fragen</a></nav>
   <a class="knopf" href="${w}#erstgespraech">Erstgespräch</a>
 </header>
@@ -242,7 +242,7 @@ ${block}
 ${inhalt}
 </main>
 <footer class="fuss">
-  <p>MAKE Studios · eine Marke von <a data-familie="innovation" href="${FAMILIE.innovation}/">MAKE Innovation</a></p>
+  <p>MAKE Visibility · eine Marke von <a data-familie="innovation" href="${FAMILIE.innovation}/">MAKE Innovation</a></p>
   <nav aria-label="Fußzeile"><a href="${w || './'}">Startseite</a><a href="${w}pakete/social-media/">Pakete und Preise</a><a data-familie="innovation" data-pfad="/impressum/" href="${FAMILIE.innovation}/impressum/">Impressum</a><a data-familie="innovation" data-pfad="/datenschutz/" href="${FAMILIE.innovation}/datenschutz/">Datenschutz</a></nav>
 </footer>
 </body>
@@ -250,8 +250,8 @@ ${inhalt}
 `;
 }
 
-// ── Fallseiten: je Beispiel eine echte Seite von MAKE Studios („Website für <Branche>“; CreativeWork ehrlich als Beispiel benannt) ──
-// Fragen der Fallseite: die Antworten beschreiben nur, wie MAKE Studios eine solche Seite baut (Daten: begriff, kundenfragen, aufgabe, merkmale; Ablauf und Bedarf wie auf der Startseite).
+// ── Fallseiten: je Beispiel eine echte Seite von MAKE Visibility („Website für <Branche>“; CreativeWork ehrlich als Beispiel benannt) ──
+// Fragen der Fallseite: die Antworten beschreiben nur, wie MAKE Visibility eine solche Seite baut (Daten: begriff, kundenfragen, aufgabe, merkmale; Ablauf und Bedarf wie auf der Startseite).
 const fallFragen = (s) => (s.fragen && s.fragen.length ? s.fragen : [
   ['Was gehört auf eine Website für ' + s.begriff + '?', 'Auf eine solche Seite gehört, was Besucher vor der Anfrage suchen, und ein kurzer Weg zur Anfrage. Die Beispielseite ' + s.name + ' setzt dafür auf: ' + s.merkmale.join(', ') + '.'],
   ['Welche Fragen stellen Besucher vor der Anfrage?', 'Typisch sind diese: ' + s.kundenfragen.join(' ') + ' Eine gute Website beantwortet sie, bevor jemand anruft, oder zeigt den Weg zur Antwort. Die fachlichen Antworten kennt Ihr Betrieb; wir bauen den Platz dafür und schreiben die Texte gern aus dem Gespräch.'],
@@ -263,8 +263,9 @@ const gebaut = [];
 for (const s of seiten) {
   const pfad = '/websites/' + s.slug + '/';
   s.begriff = s.begriff || s.thema; s.kundenfragen = s.kundenfragen || [];
-  const titel = 'Website für ' + (s.titelbegriff || s.begriff) + ' erstellen lassen · MAKE Studios';
-  const beschreibung = 'Website für ' + (s.titelbegriff || s.begriff) + ' erstellen lassen: die Beispielseite ' + s.name + ' von MAKE Studios mit Bausteinen, Ablauf und Fragen. Betrieb erfunden.';
+  let titel = 'Website für ' + (s.titelbegriff || s.begriff) + ' erstellen lassen · MAKE Visibility';
+  if (titel.length > 65) titel = 'Website für ' + (s.titelbegriff || s.begriff) + ' erstellen · MAKE Visibility'; // der längere Markenname (seit 14.12.) sprengt sonst die Titellänge
+  const beschreibung = 'Website für ' + (s.titelbegriff || s.begriff) + ' erstellen lassen: die Beispielseite ' + s.name + ' von MAKE Visibility mit Bausteinen, Ablauf und Fragen. Betrieb erfunden.';
   const fq = fallFragen(s);
   const video = videoObjekt('video', 'Bildschirmaufnahme der Beispielseite ' + s.name + ' (Website für ' + s.begriff + ')', 'Die Beispielseite ' + s.name + ' am Rechner, Aufnahme ohne Ton. Ein erfundener Betrieb, die Seite ist vollständig gebaut.', 'referenzen/' + s.slug + '-poster.webp', 'referenzen/' + s.slug + '.mp4');
   video.uploadDate = s.erstellt || video.uploadDate; video['@id'] = BASIS + pfad + '#video';
@@ -306,17 +307,17 @@ for (const s of seiten) {
   <aside aria-labelledby="f-andere"><h2 id="f-andere">Weitere Beispielseiten</h2><ul class="andere">${andere}</ul></aside>
   <p class="stand">Stand: ${esc(seo.stand)}</p>
 </article>`;
-  schreibe('websites/' + s.slug + '/index.html', huelle({ tiefe: 2, titel, beschreibung, inhalt, block: seoBlock({ pfad, titel, beschreibung, graph, noindex: s.offen, typ: 'article', bild: ogBild, bildAlt: 'Beispielseite ' + s.name + ': Website für ' + s.begriff + ' von MAKE Studios' }) }));
+  schreibe('websites/' + s.slug + '/index.html', huelle({ tiefe: 2, titel, beschreibung, inhalt, block: seoBlock({ pfad, titel, beschreibung, graph, noindex: s.offen, typ: 'article', bild: ogBild, bildAlt: 'Beispielseite ' + s.name + ': Website für ' + s.begriff + ' von MAKE Visibility' }) }));
   gebaut.push({ pfad, datei: 'websites/' + s.slug + '/index.html', titel, beschreibung, offen: s.offen, bild: '/referenzen/' + s.slug + '-poster.webp' });
 }
 
 // ── Übersicht der Fallseiten: echte Seite, Filter als Links ──
 {
-  const pfad = '/websites/', titel = 'Website-Beispiele für Bau, Technik, Coaches · MAKE Studios';
-  const beschreibung = ANZAHL + ' Beispielseiten von MAKE Studios: Website für Bau, Handwerk, Technik, Agenturen, Coaches und Kanzleien. Erfundene Betriebe, vollständig gebaut.';
+  const pfad = '/websites/', titel = 'Website-Beispiele für Bau, Technik, Coaches · MAKE Visibility';
+  const beschreibung = ANZAHL + ' Beispielseiten von MAKE Visibility: Website für Bau, Handwerk, Technik, Agenturen, Coaches und Kanzleien. Erfundene Betriebe, vollständig gebaut.';
   const fertig = seiten.filter((s) => !s.offen);
   const graph = [webseite(pfad, titel, beschreibung), krumen(pfad, [['Start', '/'], ['Beispielseiten', pfad]]),
-    { '@type': 'ItemList', '@id': BASIS + pfad + '#liste', name: 'Beispielseiten von MAKE Studios', itemListElement: fertig.map((s, i) => ({ '@type': 'ListItem', position: i + 1, name: 'Website für ' + (s.begriff || s.thema), url: BASIS + '/websites/' + s.slug + '/' })) }];
+    { '@type': 'ItemList', '@id': BASIS + pfad + '#liste', name: 'Beispielseiten von MAKE Visibility', itemListElement: fertig.map((s, i) => ({ '@type': 'ListItem', position: i + 1, name: 'Website für ' + (s.begriff || s.thema), url: BASIS + '/websites/' + s.slug + '/' })) }];
   const gruppen = Object.entries(daten.arten).map(([art, name]) => {
     const anker = 'art-' + art, liste = seiten.filter((s) => s.art === art && !(OEFFENTLICH && s.offen));
     if (!liste.length) return '';
@@ -418,7 +419,7 @@ for (const [slug, p] of alle) {
 // ── 404 ──
 // Die 404-Seite erscheint unter jeder Adresse; ein <base> verbietet die Sicherheitsregel (base-uri 'none'), deshalb stehen hier alle Pfade ab der Wurzel.
 const wurzelPfade = (html) => html.replace(/\b(href|src)="(?!#|\/|https?:|mailto:|data:)(\.\/)?([^"]*)"/g, (m, a, _p, rest) => a + '="/' + rest + '"').replace(/href="#(?!inhalt")/g, 'href="/#');
-schreibe('404.html', wurzelPfade(huelle({ tiefe: 0, titel: 'Seite nicht gefunden · MAKE Studios', beschreibung: 'Diese Adresse gibt es bei MAKE Studios nicht. Zur Startseite, zu den Beispielseiten oder zum Erstgespräch.', klasse: 'nichts',
+schreibe('404.html', wurzelPfade(huelle({ tiefe: 0, titel: 'Seite nicht gefunden · MAKE Visibility', beschreibung: 'Diese Adresse gibt es bei MAKE Visibility nicht. Zur Startseite, zu den Beispielseiten oder zum Erstgespräch.', klasse: 'nichts',
   block: '<meta name="robots" content="noindex, nofollow">',
   inhalt: '<header class="fall-kopf"><p class="ueberzeile">Fehler 404</p><h1>Diese Seite gibt es nicht.</h1><p class="fall-satz">Die Adresse ist falsch oder die Seite ist umgezogen.</p><p class="fall-aktionen"><a class="knopf knopf-signal" href="./">Zur Startseite</a><a class="knopf" href="websites/">Beispielseiten</a><a class="knopf" href="./#erstgespraech">Erstgespräch buchen</a></p></header>' })));
 
@@ -461,7 +462,7 @@ const NEXO_FRAGEN = (() => { const gesehen = new Set(), liste = [];
   for (const [, pf, fq] of PAKETE_FRAGEN) for (const [q, a] of fq) { if (!gesehen.has(q)) { gesehen.add(q); liste.push({ frage: q, antwort: kurzAntwort(a), href: '.' + pf + '#pk-fragen-t' }); } }
   return JSON.stringify({ hinweis: 'Von seo.mjs erzeugt, nicht von Hand ändern. Kurzantworten aus den vorhandenen Fragen der Website; die Figur lädt die Datei erst beim ersten Öffnen des Eingabefelds.', fragen: liste }, null, 1) + '\n'; })();
 schreibe('nexo-fragen.json', NEXO_FRAGEN);
-const llmsKopf = '# MAKE Studios\n\n> ' + STANDARDSATZ + '\n\nMAKE Studios sitzt in Berlin und macht Unternehmen auf allen Ebenen sichtbar, geordnet in drei Themen: Social Media und Video (Reels, Betreuung in drei Paketen, Videos mit und ohne Kamera), Websites sowie PR und Auftritte (Pressearbeit, Fachbeiträge, Bühnen, Positionierung). Dazu gehört das Google-Profil als Grundlage. KI-gestützt und aus einer Hand. Social Media gibt es ' + preisText('social-s', 'ab') + ' im Monat, Videos ' + preisText('erklaervideo', 'ab') + ', Websites ' + preisText('website', 'ab') + ', jeweils netto. Aus jedem Anlass, vom Drehtag bis zur Messe, entstehen Fotos, Videos, Reels und Beiträge für Wochen. Wer eine Website erstellen lassen, Reels oder Videos drehen lassen oder Social Media betreuen lassen will, bekommt alles aus einer Hand oder einzeln. Sichtbar werden mit MAKE Studios, planbar verkaufen mit MAKE Revenue.\n\n## Für wen\n' + FUER_WEN + '\n\n## Leistungen\n'
+const llmsKopf = '# MAKE Visibility\n\n> ' + STANDARDSATZ + '\n\nMAKE Visibility sitzt in Berlin und macht Unternehmen auf allen Ebenen sichtbar, geordnet in drei Themen: Social Media und Video (Reels, Betreuung in drei Paketen, Videos mit und ohne Kamera), Websites sowie PR und Auftritte (Pressearbeit, Fachbeiträge, Bühnen, Positionierung). Dazu gehört das Google-Profil als Grundlage. KI-gestützt und aus einer Hand. Social Media gibt es ' + preisText('social-s', 'ab') + ' im Monat, Videos ' + preisText('erklaervideo', 'ab') + ', Websites ' + preisText('website', 'ab') + ', jeweils netto. Aus jedem Anlass, vom Drehtag bis zur Messe, entstehen Fotos, Videos, Reels und Beiträge für Wochen. Wer eine Website erstellen lassen, Reels oder Videos drehen lassen oder Social Media betreuen lassen will, bekommt alles aus einer Hand oder einzeln. Sichtbar werden mit MAKE Visibility, planbar verkaufen mit MAKE Revenue.\n\n## Für wen\n' + FUER_WEN + '\n\n## Leistungen\n'
   + leistungen.map(([n, b]) => '- [' + n + '](' + ankerVon(n) + '): ' + b).join('\n') + '\n- [Schnelltest Sichtbarkeit](' + BASIS + '/#check): ' + checkText
   + '\n\n## Video\n' + formate.map(([n, b, fr]) => '- ' + n + ': ' + b + ' (' + fr + ')').join('\n')
   + '\n\n## PR & Auftritte\n' + prKarten.map(([n, b]) => '- ' + n + ': ' + b).join('\n') + '\n- ' + prGrenze
@@ -517,7 +518,7 @@ for (const d of dateien) {
   if (OEFFENTLICH && /localhost|127\.0\.0\.1/.test(html)) melde(true, d + ': Vorschau-Adresse (localhost) in öffentlicher Datei');
   if (/—/.test(html)) melde(true, d + ': Gedankenstrich im Text');
   if (/makeinnovation\.de\/sichtbarkeit|data-pfad="\/sichtbarkeit/.test(html)) melde(true, d + ': Verweis auf makeinnovation.de/sichtbarkeit (Pakete und Preise stehen unter /pakete/)');
-  // Vorgabe 11.11.: keine Rechtsform und kein Firmenname auf MAKE Studios, auch nicht in den Daten; das nennt nur das Impressum des Dachs
+  // Vorgabe 11.11.: keine Rechtsform und kein Firmenname auf MAKE Visibility, auch nicht in den Daten; das nennt nur das Impressum des Dachs
   if (/\bGmbH\b|\bUG\b|legalName|Handelsregister|\bHRB\b/.test(html)) melde(true, d + ': Rechtsform oder Firmenname genannt (nur das Impressum des Dachs nennt sie)');
   for (const m of html.matchAll(/<img\b[^>]*>/g)) if (!/\salt="/.test(m[0]) || !/\swidth="/.test(m[0]) || !/\sheight="/.test(m[0])) melde(true, d + ': Bild ohne alt oder feste Maße: ' + m[0].slice(0, 80));
 }
@@ -560,10 +561,10 @@ for (const d of dateien) {
   if (sozial.some((t) => /auf Anfrage/i.test(t))) melde(true, 'index.html: Social Media steht noch „auf Anfrage“ (es gibt drei feste Pakete)');
   // Standardsätze: wörtlich in den Daten für Suchmaschinen (JSON-LD) und in llms.txt. Sichtbar steht die Zugehörigkeit nur in der Fußzeile.
   const ld = (/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html) || [])[1] || '', llms = gibts('llms.txt') ? lies('llms.txt') : '';
-  for (const [n, s] of [['MAKE Studios', STANDARDSATZ], ['MAKE Innovation', SATZ_DACH]]) if (!ld.includes(JSON.stringify(s).slice(1, -1))) melde(true, 'index.html: Standardsatz von ' + n + ' fehlt in den strukturierten Daten');
-  for (const [n, s] of [['MAKE Studios', STANDARDSATZ], ['MAKE Revenue', SATZ_REVENUE], ['MAKE Innovation', SATZ_DACH]]) if (!llms.includes(s)) melde(true, 'llms.txt: Standardsatz von ' + n + ' fehlt');
+  for (const [n, s] of [['MAKE Visibility', STANDARDSATZ], ['MAKE Innovation', SATZ_DACH]]) if (!ld.includes(JSON.stringify(s).slice(1, -1))) melde(true, 'index.html: Standardsatz von ' + n + ' fehlt in den strukturierten Daten');
+  for (const [n, s] of [['MAKE Visibility', STANDARDSATZ], ['MAKE Revenue', SATZ_REVENUE], ['MAKE Innovation', SATZ_DACH]]) if (!llms.includes(s)) melde(true, 'llms.txt: Standardsatz von ' + n + ' fehlt');
   const fuss = text((/<footer class="fuss">([\s\S]*?)<\/footer>/.exec(html) || [])[1] || '');
-  if (!fuss.includes('MAKE Studios · eine Marke von MAKE Innovation')) melde(true, 'index.html: Fußzeile „MAKE Studios · eine Marke von MAKE Innovation“ fehlt'); }
+  if (!fuss.includes('MAKE Visibility · eine Marke von MAKE Innovation')) melde(true, 'index.html: Fußzeile „MAKE Visibility · eine Marke von MAKE Innovation“ fehlt'); }
 // Innensicht: Wörter über unsere Aufteilung und Sätze über die Seite selbst stehen nicht im sichtbaren Text (Schreibregeln 12.11., Abschnitt 2)
 { const INNEN = /Familie|Das Dach|Zuhause|im selben Haus|weitere Adressen|auf dieser Seite|eigene Marke|Platzhalter/;
   for (const d of dateien) { const sicht = text(lies(d).replace(/<script[\s\S]*?<\/script>/g, '').replace(/<head>[\s\S]*?<\/head>/, '')); const m = INNEN.exec(sicht);

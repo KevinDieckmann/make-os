@@ -1,4 +1,4 @@
-/* ─── MAKE Studios · Stile ─────────────────────────────────────────────────────────────────────────────
+/* ─── MAKE Visibility · Stile ─────────────────────────────────────────────────────────────────────────────
    Gestaltung: Blende als Zeichen („gesehen werden“), Papier · Tinte · Signal, Rhythmus hell → dunkel → hell.
    Der Film läuft über EINEN Fortschritt p (studio.js). Diese Datei legt die Bühne für den Film an;
    die Aufnahmen der Beispielseiten (referenzen/*.mp4) steuert seite.js;
@@ -1144,10 +1144,10 @@ html.menue-offen { overflow: hidden; }
 /* Kopf: Navigation wird enger, darunter übernimmt der Menü-Knopf (ohne JavaScript: Seitenlinks im Fuß).
    Grenzen gemessen (sieben Einträge): volle Leiste braucht gut 1180 px, die enge gut 1055 px neben Zeichen und Knopf.
    Darunter bräche die Leiste in zwei Zeilen um und ragte aus dem Kopf. Die untere Grenze steht auch in seite.js (Menü schließen). */
-@media (max-width: 1189px) and (min-width: 1064px) {
+@media (max-width: 1239px) and (min-width: 1112px) {
   .kopf-nav a { padding: 12px 10px; font-size: 14px; }
 }
-@media (max-width: 1063px) {
+@media (max-width: 1111px) {
   .kopf-nav { display: none; }
   .menue-knopf { display: inline-flex; }
 }

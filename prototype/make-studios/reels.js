@@ -1,4 +1,4 @@
-/* ─── MAKE Studios · Reels ─────────────────────────────────────────────────────────────────────────
+/* ─── MAKE Visibility · Reels ─────────────────────────────────────────────────────────────────────────
    Die Beispiel-Reels im Abschnitt „Reels“ (#reels). Im HTML steht nur das Poster; die Datei wird erst geholt,
    wenn ein Handy im Bild ist. Stumm, in Schleife, playsinline. Außerhalb des Bilds ist Pause, am Handy (schmale Fenster) spielt nur das Reel in der Mitte, sonst laufen höchstens drei
    gleichzeitig. Bei „Bewegung reduzieren“, im Datensparmodus oder wenn die Bewegung angehalten ist (MAKE.halt aus seite.js)
