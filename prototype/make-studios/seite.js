@@ -327,7 +327,7 @@
       if (t) zu();
     }, true);
     // Wird das Fenster breit genug für die Leiste, braucht es das Menü nicht mehr.
-    const breit = mq('(min-width: 1000px)');
+    const breit = mq('(min-width: 1064px)');   // dieselbe Grenze wie in studio.css (Kopf: Leiste oder Menü-Knopf)
     if (breit.addEventListener) breit.addEventListener('change', () => { if (breit.matches) zu(); });
   }
 
