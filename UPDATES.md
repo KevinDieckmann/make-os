@@ -12,7 +12,9 @@ Stand hier und einen Stand, der online ist.“
 - **Name:** MAKE Studios heißt MAKE Visibility (Hauptseite, makestudios.de, Verweise auf makerevenue.de). Adressen und Kennungen bleiben; der Kennwort-Bereich im
   Vorbau heißt weiter „MAKE Studios“ (sonst fragt der Browser das Kennwort neu ab).
 - **makestudios.de:** sechs Darstellungsfehler beim Scrollen behoben (Titel im Kapitel „Ergebnis“, Preise Social Media, Kopfleiste, Figur, Zeitleiste am Handy).
-- **Vorbau:** `/assets/events/*` ohne Kennwort (Bilder der offenen Startseite, wie `/assets/team/*`). Nach dem Ausrollen Caddy neu laden.
+- **Vorbau:** Kevin 15.12. „alles hinter das Kennwort“: auch die Startseite fragt wieder nach dem Kennwort (war seit 06.12. für die Meta-Prüfung offen),
+  samt Filmen, Team- und Event-Fotos. Offen bleiben Impressum, Datenschutz und die drei Folgeseiten. Nach dem Ausrollen Caddy neu laden.
+- **Über uns:** Vision, Gründungsgeschichte, sechs Werte, Versprechen, gezeichnete Figuren an den Fotos (aus der Vorlage des Teams, geprüft und gekürzt).
 - **Firmierung:** der Online-Stand vom 15.12. morgens (MAKE Innovation GmbH) ist in der Quelle übernommen.
 - Keine Änderung an Beständen der Anwendung; neu ist nur der Eintrag „Was ist neu“ `u-2026-12-15`.
 
