@@ -96,8 +96,8 @@ describe('makeinnovation.de (das Dach) mit Vorschau-Kennwort', () => {
     expect(block.indexOf('handle @ohne_kennwort_hintergrund')).toBeLessThan(block.indexOf('handle @ohne_kennwort {'));
   });
 
-  it('Impressum und Datenschutz nennen die Firma, wie sie im Register steht (bis zur Eintragung der Umfirmierung)', () => {
-    const FIRMA = 'KEMARIS Innovation GmbH (künftig MAKE Innovation GmbH)';
+  it('Impressum und Datenschutz nennen die Firma, wie sie im Register steht (MAKE Innovation GmbH, eingetragen 14.12.2026)', () => {
+    const FIRMA = 'MAKE Innovation GmbH';
     const ordner = join(process.cwd(), 'fokusinnovation');
     const impressum = readFileSync(join(ordner, 'impressum/index.html'), 'utf8');
     expect(impressum).toContain('<h2>Angaben gemäß § 5 DDG</h2><address>' + FIRMA + '<br>');
@@ -105,7 +105,8 @@ describe('makeinnovation.de (das Dach) mit Vorschau-Kennwort', () => {
     expect(readFileSync(join(ordner, 'datenschutz/index.html'), 'utf8')).toContain('<h2>Verantwortlich</h2><address>' + FIRMA + '<br>');
     for (const seite of ['index.html', 'impressum/index.html', 'datenschutz/index.html']) {
       const html = readFileSync(join(ordner, seite), 'utf8');
-      expect(html.replaceAll('künftig MAKE Innovation GmbH', ''), seite).not.toContain('MAKE Innovation GmbH');
+      expect(html, seite).not.toContain('KEMARIS');
+      expect(html, seite).not.toContain('künftig MAKE');
     }
   });
 
