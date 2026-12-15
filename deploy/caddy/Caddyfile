@@ -195,7 +195,7 @@ makeinnovation.de {
 	# 13.12. (Entwurf, von der Marketing-Sitzung als Kevins Entscheidung „Ja, ohne Kennwort“ übermittelt): Auf drei Folgeseiten kommt man von der offenen
 	# Startseite bzw. aus einer Mail des Versand-Dienstes: nach der Newsletter-Anmeldung, nach deren Bestätigung, nach der Terminbuchung. Sie tragen
 	# nur einen Dank und Knöpfe. Alles andere (Check, Kontakt, alle übrigen Seiten) bleibt hinter dem Kennwort.
-	@vorschau not path / /index.html /impressum /impressum/ /impressum/index.html /datenschutz /datenschutz/ /datenschutz/index.html /css/* /js/* /assets/bild/* /assets/kulisse/* /assets/schriften/* /assets/team/* /assets/zeichen.svg /assets/zeichen-papier.svg /favicon.ico /site.webmanifest /robots.txt /newsletter/bitte-bestaetigen/ /newsletter/bestaetigt/ /erstgespraech/gebucht/
+	@vorschau not path / /index.html /impressum /impressum/ /impressum/index.html /datenschutz /datenschutz/ /datenschutz/index.html /css/* /js/* /assets/bild/* /assets/kulisse/* /assets/schriften/* /assets/team/* /assets/events/* /assets/zeichen.svg /assets/zeichen-papier.svg /favicon.ico /site.webmanifest /robots.txt /newsletter/bitte-bestaetigen/ /newsletter/bestaetigt/ /erstgespraech/gebucht/
 	basic_auth @vorschau bcrypt "MAKE Innovation" {
 		Besucher JDJhJDEyJDNua3RxUEZYdmo1d0k0SDRnUFBQNC5WblNFaElhc3o3U2lBNE9KSm1OVTVJZHh6Qm15SDZD
 	}

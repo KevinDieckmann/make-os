@@ -4,6 +4,18 @@ Kevin 25.09.2026: „Das Ganze hier vorbereiten und später ein Update sauber
 planen — dann müssen wir nicht immer wieder hochladen. Dann haben wir einen
 Stand hier und einen Stand, der online ist.“
 
+## Upload 15.12.2026 — Startseite mit Bausteinen und Bildwand, MAKE Visibility (Zweig `upload-1512`, auf Online-Stand 5f461c68)
+
+- **Hauptseite** (Quelle Worktree `haus-startseite`, Zweig `vorderseite-neu`, ausgeliefert nach `fokusinnovation/`): nach der Fahrt drei neue Abschnitte
+  („Was es dich kostet“, Animation „Dein Weg durchs Haus“, zwei Checks mit Beispiel-Auswertung), Bildwand mit zwölf echten Event-Fotos (`assets/events/`,
+  ohne Aufnahmedaten; Einverständnis der Gäste klärt Kevin). Neue Dateien `css/weg.css`, `js/weg.js`.
+- **Name:** MAKE Studios heißt MAKE Visibility (Hauptseite, makestudios.de, Verweise auf makerevenue.de). Adressen und Kennungen bleiben; der Kennwort-Bereich im
+  Vorbau heißt weiter „MAKE Studios“ (sonst fragt der Browser das Kennwort neu ab).
+- **makestudios.de:** sechs Darstellungsfehler beim Scrollen behoben (Titel im Kapitel „Ergebnis“, Preise Social Media, Kopfleiste, Figur, Zeitleiste am Handy).
+- **Vorbau:** `/assets/events/*` ohne Kennwort (Bilder der offenen Startseite, wie `/assets/team/*`). Nach dem Ausrollen Caddy neu laden.
+- **Firmierung:** der Online-Stand vom 15.12. morgens (MAKE Innovation GmbH) ist in der Quelle übernommen.
+- Keine Änderung an Beständen der Anwendung; neu ist nur der Eintrag „Was ist neu“ `u-2026-12-15`.
+
 ## Upload 14.12.2026 — Website mit MAKE ONE, Check mit Figur (vorbereitet auf Zweig `check-manni`, noch NICHT auf main; online ist 72e0c87d)
 Inhalt: Website (`fokusinnovation/`): neue Überschrift der Startseite, Filme im Haus ohne Sprung, Handy-Einstieg mit Haus oben, Community heißt
 MAKE ONE (Seite `/events/` neu, `/events/abendpartner/` entfällt). App: Innovations-Check mit Figur auf großer Bühne und Ergebnis in Etappen

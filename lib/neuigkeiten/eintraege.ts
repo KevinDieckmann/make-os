@@ -33,6 +33,24 @@ export const NEU_ART_NAME: Record<NeuArt, string> = { neu: 'Neu', besser: 'Besse
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
   {
+    id: 'u-2026-12-15',
+    datum: '2026-12-15',
+    titel: 'Website: Startseite mit Animation, Bildwand und neuem Bereichsnamen',
+    kurz: 'Die Startseite der Website zeigt den Weg durchs Haus jetzt als Animation, dazu echte Fotos aus Events und beide Checks. Der Bereich für Sichtbarkeit trägt überall einen neuen Namen.',
+    abschnitte: [
+      { art: 'neu', punkte: [
+        { text: 'Auf der Startseite gibt es drei neue Abschnitte: was fehlende Sichtbarkeit kostet, eine Animation zum Weg durchs Haus und beide Checks mit einer Beispiel-Auswertung.', bereich: 'business' },
+        { text: 'Eine Bildwand mit echten Fotos aus Events steht im Abschnitt zur Community, am Ende die Gastgeber.', bereich: 'business' },
+      ] },
+      { art: 'besser', punkte: [
+        { text: 'Der Bereich für Sichtbarkeit heißt auf allen drei Websites einheitlich neu. Die Adressen bleiben gleich.', bereich: 'business' },
+      ] },
+      { art: 'behoben', punkte: [
+        { text: 'Auf der Website für Sichtbarkeit überschneiden sich Überschrift, Preise, Kopfleiste und die Figur beim Scrollen nicht mehr.', bereich: 'business' },
+      ] },
+    ],
+  },
+  {
     id: 'u-2026-12-14-4',
     datum: '2026-12-14',
     titel: 'Ausführlicher Sichtbarkeits- und Vertriebs-Check, Website gehärtet',
