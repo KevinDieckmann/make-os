@@ -12,7 +12,7 @@ import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import type { Angebot, AngebotsStatus } from '@/lib/crm/typen';
 import type { Gesellschaftskennung } from '@/lib/einheiten';
 import { anzeigename } from '@/lib/make-one/crm';
-import { FARBE as C, TYP, LEUCHT } from '@/lib/make-one/design';
+import { FARBE as C, TYP, LEUCHT, ECKE } from '@/lib/make-one/design';
 import { Liste as ListeRahmen, Zeile, Leer, Knopf, Chip, Punkt, feld, ZeileAktionen, useRueckgaengig, useRueckfrage, Arbeitsflaeche, FilterKnopf, FilterGruppe } from '../../ui';
 import { PAPIERKORB_TAGE, papierkorbBis } from '@/lib/eintraege/sicher';
 import { WEG } from '@/lib/wege';
@@ -25,6 +25,10 @@ import { angeboteFiltern, angebotSummen, euroCent, ANGEBOT_STATUS_LABEL, gesells
 import { STATUS_FARBE } from './Ansicht';
 import { angebotPost, type AngebotDaten } from './angebot-daten';
 import { NeuerKontakt, kundeAnlegen, type NeuPerson } from './Editor';
+// Vision-Stil (18.12., D2): oben die Antwort — offen · Wert · wartet auf Antwort — und ein laufender Manni-Ablauf an einem Angebot.
+import { VertriebKopf, useVertriebAblauf, ABLAUF_HERVOR, GeradeDran } from '../VertriebKopf';
+import { angeboteKopf } from '@/lib/crm/vertrieb-kopf';
+import { localDay } from '@/lib/zeit';
 
 type Filter = 'alle' | 'entwurf' | 'offen' | 'angenommen' | 'abgelehnt' | 'abgelaufen' | 'archiv' | 'papierkorb';
 const FILTER: { id: Filter; label: string }[] = [{ id: 'alle', label: 'Alle' }, { id: 'entwurf', label: 'Entwürfe' }, { id: 'offen', label: 'Offen' }, { id: 'angenommen', label: 'Angenommen' }, { id: 'abgelehnt', label: 'Abgelehnt' }, { id: 'abgelaufen', label: 'Abgelaufen' }, { id: 'archiv', label: 'Archiv' }, { id: 'papierkorb', label: 'Papierkorb' }];
@@ -59,6 +63,7 @@ export function AngebotListe({ api, daten, onOeffnen, onNeu, kopf, hrefFuer }: {
     [basis, filter, ges, suche, kontakte, firmen]); // eslint-disable-line react-hooks/exhaustive-deps
   const alle = (daten.angebote ?? []).filter(a => !a.archiviertAm);
   const { melden, hinweis } = useRueckgaengig();
+  const ablauf = useVertriebAblauf('angebote');
   const { fragen, dialog } = useRueckfrage();
   /** Archiv/Papierkorb über den Server-Weg — die Antwort ersetzt das Angebot; danach neu laden (Papierkorb wandert). */
   const ablage = async (a: Angebot, art: 'archiv' | 'papierkorb', zurueck = false): Promise<boolean> => {
@@ -110,7 +115,7 @@ export function AngebotListe({ api, daten, onOeffnen, onNeu, kopf, hrefFuer }: {
     <>
       {kundeNeu && <NeuerKontakt start={{ vorname: '', nachname: '', email: '', firma: '' }} onAnlegen={kundeSpeichern} onAbbruch={() => setKundeNeu(false)} />}
       {angelegt && (
-        <div role="status" style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', padding: 12, borderRadius: 12, background: hauch(.03), fontSize: TYP.bedien }}>
+        <div role="status" style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', padding: 12, borderRadius: ECKE.eingabe, background: hauch(.03), fontSize: TYP.bedien }}>
           <span>{angelegt.name || 'Kunde'} ist angelegt.</span>
           <Knopf farbe={LEUCHT.gut} onClick={() => onNeu({ kontaktId: angelegt.kontaktId, ...(angelegt.firmaId ? { firmaId: angelegt.firmaId } : {}) })}>Angebot für {angelegt.name || 'den Kunden'} schreiben</Knopf>
           <Knopf leise onClick={() => setAngelegt(null)}>Fertig</Knopf>
@@ -130,7 +135,9 @@ export function AngebotListe({ api, daten, onOeffnen, onNeu, kopf, hrefFuer }: {
         </>}
         haupt={<Knopf haupt farbe={LEUCHT.gut} onClick={() => onNeu()}>+ Neues Angebot</Knopf>}
         leiste={leiste} hinweise={hinweise}
-        liste={<div style={{ paddingTop: 8 }}>
+        liste={<div style={{ paddingTop: 8, display: 'grid', gap: 12 }}>
+          {daten.angebote !== null && <VertriebKopf i={0} ablauf={ablauf} daten={angeboteKopf(alle, api.crm?.heute ?? localDay())} />}
+          <div>
           {daten.angebote === null ? <Leer>lädt …</Leer> : !liste.length ? <Leer>{filter === 'archiv' ? 'Das Archiv ist leer. Archivierte Angebote sind aus der Liste ausgeblendet und bleiben an Deals und in der Ablage lesbar.' : filter === 'papierkorb' ? `Der Papierkorb ist leer. Gelöschte Entwürfe liegen hier ${PAPIERKORB_TAGE} Tage, bevor sie endgültig gehen.` : alle.length ? 'Kein Angebot passt zum Filter.' : 'Noch kein Angebot — „+ Neues Angebot“.'}</Leer> : (
             <ListeRahmen>
               {liste.map(a => {
@@ -142,21 +149,24 @@ export function AngebotListe({ api, daten, onOeffnen, onNeu, kopf, hrefFuer }: {
                 );
                 const zeile = (
                   <Zeile onClick={() => onOeffnen(a.id)} links={<Punkt farbe={STATUS_FARBE[a.status]} />}
-                    titel={<>{a.nummer ? `${a.nummer} · ` : ''}{a.titel || 'ohne Titel'}</>}
+                    titel={<>{a.nummer ? `${a.nummer} · ` : ''}{a.titel || 'ohne Titel'}{ablauf?.kennung === a.id && <> <GeradeDran /></>}</>}
                     unter={[name(a) || 'ohne Empfänger', gesellschaftLabel(a.gesellschaft), a.gestelltAm ? `gestellt ${a.gestelltAm.slice(8, 10)}.${a.gestelltAm.slice(5, 7)}.` : `geändert ${a.geaendert.slice(8, 10)}.${a.geaendert.slice(5, 7)}.`, `${euroCent(s.gesamt.netto)} netto`].join(' · ')}
                     rechts={<Chip farbe={STATUS_FARBE[a.status]}>{ANGEBOT_STATUS_LABEL[a.status]}</Chip>} />
                 );
                 // Rolle „nur Business“ (13.10.): gestellte Angebote nur lesen — kein Archiv, kein Löschen (Server: 403).
                 if (daten.nurEntwuerfe && a.status !== 'entwurf') return <Fragment key={a.id}>{zeile}</Fragment>;
-                return (
+                // Den Datensatz, den Manni gerade zeigt, rahmt ein ruhiger Akzent (nur dann eine Hülle — die Liste bleibt sonst bit-gleich).
+                const za = (
                   <ZeileAktionen key={a.id} titel={titel(a)} archiviert={!!a.archiviertAm} onArchivieren={() => archivieren(a)} onLoeschen={() => loeschen(a)}
                     loeschenFragt={a.status !== 'entwurf'} href={hrefFuer ? hrefFuer(a.id) : WEG.angebot({ angebotId: a.id })} onOeffnen={() => onOeffnen(a.id)} mehr={[{ id: 'zoe', label: 'Mit Manni besprechen', hinweis: 'Manni öffnet mit diesem Bezug', tun: () => manniFragen({ art: 'angebot', id: a.id }) }]}>
                   {zeile}
                   </ZeileAktionen>
                 );
+                return ablauf?.kennung === a.id ? <div key={a.id} className={ABLAUF_HERVOR}>{za}</div> : za;
               })}
             </ListeRahmen>
           )}
+          </div>
         </div>} />
       {dialog}
       {hinweis}

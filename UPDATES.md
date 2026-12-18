@@ -4,6 +4,15 @@ Kevin 25.09.2026: „Das Ganze hier vorbereiten und später ein Update sauber
 planen — dann müssen wir nicht immer wieder hochladen. Dann haben wir einen
 Stand hier und einen Stand, der online ist.“
 
+## 18./19.12.2026 — Vision Control: alles über Manni steuern (nur lokal, Branch `manni`; Was ist neu `u-2026-12-18`; Auftrag `VISION_CONTROL_BAU.md`, Bestand `VISION_CONTROL_BESTAND.md`)
+- **Neue Hülle:** Manni als Licht vor der echten Erde (NASA-Bilder), gleitet beim Öffnen zur Seite, Lichtstrom zum Ergebnis, Schritt-Leiste; Schalter Business · Privat oben (bewusst, `lib/manni/modus.ts`), Knopf „Brain“ (Netz wie Obsidian oder Kugel, `lib/brain/netz.ts`).
+- **Ablauf-Kern** `lib/ablauf/` (Regeln `lib/ablauf/CLAUDE.md`): 26 Arten — Vertrieb (Power Hour, Follow-up, Pipeline, Qualifizierung), Finanzen (Forderungen, Rechnungen, Monatsabschluss), Kalender/Planung, Heute/Inbox, Lieferung/Mandate/Prozesse, Unternehmen (Fristen, Freigaben), Marketing/Netzwerk/Events, Privat (Tages-Check-in, Wochen-Rückblick). Bestände `ablaeufe--<haushalt>--business|privat` (neu, additiv).
+- **Neue Lese- und Handgriff-Werkzeuge** je Bereich unter `lib/manni/*-werkzeuge.ts` (Verträge in `lib/werkzeuge/einordnung.ts`); Antworten ohne Text Dritter, Wirkung nach außen/Geld/Löschen nur als Karte mit Klick, Werbesperre ebenso.
+- **Morgen-Briefing** `lib/welt-briefing/` + Route `/api/manni/welt-briefing`: öffentliche Feeds (Vorgaben tagesschau, Deutschlandfunk, heise; je Instanz änderbar), Abruf im Morgenlauf bzw. per „Neu holen“, nur Titel/Link/Zeit; neue Bestände `welt-briefing` (Instanz) und `welt-briefing-gesehen--<person>`.
+- **Stil:** Glas/Stimmung über die gemeinsamen Bausteine (`DESIGN_STANDARD.md` › Vision-Stil), Vertriebs-Seiten mit „Antwort zuerst“.
+- **Geprüft:** zwei unabhängige Gegenprüfungen (Sicherheit/Trennung, Korrektheit) — Befunde behoben; tsc 0 Fehler, Lint ohne Fehler, volle Testrunde grün (14 740).
+- **Offen vor dem Upload:** echter Modelllauf (Schlüssel mit Guthaben fehlt), Update-Probe mit Altbestand (neue Bestände/Felder additiv: `ablaeufe--*`, `welt-briefing*`, `letzterZug` am Ablauf), Server-Sicherung, Kevins Wort.
+
 ## 18.12.2026 — Manni statt ZOE · Vision Control · Bank-Audit (nur lokal, Branch `manni`; Was ist neu `u-2026-12-18`)
 Inhalt: Umbenennung ZOE → Manni (auch intern; Bestände `zoe-*` und gespeicherte Werte unverändert, alte Adressen leiten um), Vision Control
 `/os/manni` (Dock mit Verlauf, Bühne, Instrumente, Freigabe-Karten, CEO-Läufe, Stimme über eigenen Whisper), neue Werkzeuge (`rechnungen_lage`,

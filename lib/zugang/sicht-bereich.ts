@@ -56,11 +56,11 @@ export const ROUTEN_BEREICH: Readonly<Record<string, Sicht>> = {
   'netzwerken': 'business',
   'business': 'business',
   'gesellschaften': 'business',
+  // Vision Control in zwei Modi (18.12., lib/manni/modus.ts): `manni/runde`, `manni/ticker`, `manni/laufend`, `manni/instrumente` stehen bewusst
+  // NICHT mehr hier — sie filtern mit `?space=` selbst (Pflicht-Parameter, `modusDerAnfrage`). Nur Business bleiben die Cockpit-Übernahme
+  // (schreibt in Business-Aufgaben) und das Zuhören.
   'manni/cockpit': 'business',
-  'manni/ticker': 'business',
   'manni/hoeren': 'business',
-  'manni/runde': 'business',
-  'manni/laufend': 'business',
   'aufgaben/crm': 'business',
   'prospecting': 'business',
   'controlling': 'business',

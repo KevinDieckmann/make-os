@@ -385,7 +385,8 @@ export async function bestand(frisch = false): Promise<Bestand> {
       ...n, anzeige: notizAnzeigeTitel(n.titel, kopf.felder, rumpf), bereich: bereichVon(n.id), typ: kopf.typ, scope: kopf.scope, owner: kopf.owner, stand: kopf.stand,
       stichworte: kopf.tags,
       ueberschriften: Array.from(rumpf.matchAll(/^#{1,3}\s+(.+)$/gm)).map(m => m[1].trim()).slice(0, 40),
-      verweise: Array.from(rumpf.matchAll(/\[\[([^\]|#]+)/g)).map(m => m[1].trim()).slice(0, 40),
+      // Wikilinks aus Rumpf UND Kopf (18.12.: `related: "[[X]]"` im YAML ist in Obsidian ebenso eine Verbindung) — entdoppelt, höchstens 200.
+      verweise: Array.from(new Set(Array.from(text.matchAll(/\[\[([^\]|#]+)/g)).map(m => m[1].trim()).filter(Boolean))).slice(0, 200),
     });
   }
   const b: Bestand = { notizen, gelesen: roh.length, dubletten, privatUebersprungen: zaehler.privat, dauerMs: Date.now() - start };

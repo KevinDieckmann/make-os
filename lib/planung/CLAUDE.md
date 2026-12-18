@@ -191,3 +191,15 @@ Entscheidung 10.10.: „Fokus und Kompass zusammenlegen und bei Planung rausnehm
   Meilenstein-Fenster: `MsVorgabe.zielId`/`wartetAuf`, Feld „Wartet auf“. Glocke/Kalender: die Frist sagt „wartet noch auf …“ (`lib/kalender/eintraege.ts`).
 - **Rückweg:** af4679a verwirft `wartetAuf`, Ziel-`messlatte` und `zielId` beim nächsten Speichern (GO_LIVE_CHECKLISTE › Rückweg); Wächter-Fixture
   `tests/fixtures/alt-af4679a/meilensteine.ts`/`ziele.ts` (wörtlich alt). Verbindungsprüfung: `meilenstein-ziel-tot`, `meilenstein-wartet-tot`. Tests `tests/ziel-kette-0110.test.ts`.
+
+## Planung im Gespräch mit Manni (18.12., Vision Control, Paket A5a; Wächter `tests/manni-kalender-planung.test.ts`, `tests/ablauf-planung.test.ts`)
+- **Lesen** (`lib/manni/planung-werkzeuge.ts`, beide `lesen`): `planung_lage` (Ziele aller Horizonte mit Kette `oberzielId`, Meilensteine mit Lage frei/wartet/überfällig, Routinen —
+  gelesen über die Routen `/api/state/{ziele,meilensteine,routinen}` im Namen der Person mit `?space=` der Sicht; Text des Haushalts → Fremd-Quelle `aufgaben`) und `kapazitaet_lage`
+  (`kapaStandFuer` mit Sicht; **Erholung nie als Wert** — Business gar nicht, Privat nur „Erholung berücksichtigt“ bei der Person selbst). Team-Konto, fremder Haushalt,
+  ohne Person → `fehlschlag`. Der Bereich kommt nur aus `kontext.sicht`, kein Schema-Feld.
+- **Tun** über die vorhandenen Stapel-Werkzeuge (`setze_ziele`, `setze_meilenstein`, `setze_fokus`) — keine neuen Aktionen.
+- **Bühne:** Arten `ziel`, `meilenstein` (gab es) und neu `kapazitaet` (Kennung = Kapazitäts-Kennung einer Person der Sicht, `WEG.kapazitaet`).
+- **Abläufe:** `woche-planen` (Business) / `woche-privat` (Privat) — Bilanz, je vorgeschlagenem Block (`wochenvorschlagLesen`) eine Kalender-Karte, am Ende Top 3 als
+  `setze_fokus`-Karte; `ziele-review` (Business) / `ziele-review-privat` (Privat) — je offenes Ziel ansehen, neuer Fortschritt NUR als Karte (erst das Ja schreibt mit Stand über
+  `PATCH /api/state/ziele`). **Ein Ziel mit Meilensteinen oder Unterzielen rechnet seinen Fortschritt selbst** (`zielFortschrittAusTeilen`) → 409 statt Karte (`zrHatTeile`).
+  In `daten` nur Kennungen, Tage, Minuten, Zahlen.

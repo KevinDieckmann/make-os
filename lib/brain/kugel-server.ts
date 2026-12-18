@@ -8,7 +8,8 @@
 //   Ziele      `haushaltsZiele` (eigene Ziele tragen ihre Person) · Meilensteine (fremde eigene Ziele → deren Person)
 //   Termine    `termineFuerZoe(person)` — maskierte (fremde private) und Gesundheitstermine fallen weg, M365-Spiegel ohne Link
 //              ebenso (kein Punkt ins Leere)
-//   Notizen    Vault `bestand()` + `darfSehen` (private nur für die Eigentümerin) — nur Titel, nie Text
+//   Notizen    Vault `bestand()` + `darfSehen` (private nur für die Eigentümerin) — nur Titel, Gruppe (Ordner-Bereich), Stichworte, Links
+//              (Wikilinks aus Rumpf und Kopf, über Titel UND Pfad wie Obsidian; seit 18.12. ohne den allgemeinen Deckel), nie Text
 //   Gesellschaften  Register des Haushalts (`ladeRegister`) — nur mit Zugang zur Firmen-Akte, nie eine Privat-Einheit (`einheitenSichtFuer`)
 // Gesundheit wird NIE ein Punkt (Art. 9): keine Gesundheitstermine, keine Gesundheits-Meilensteine/-Ziele, keine Notizen
 // mit Gesundheitsbezug im Pfad/Titel/Stichwort. Keine Personendaten in Logs.
@@ -128,13 +129,39 @@ async function notizen(person: string): Promise<RohPunkt[]> {
   const b = await bestand();
   const sicht = await sichtAufloesen({ person }); // aus den Konten (09.10.)
   const sichtbar = b.notizen.filter(n => darfSehen(n, sicht) && !GESUNDHEIT.test(`${n.id} ${n.titel} ${n.anzeige} ${n.stichworte.join(' ')}`));
-  const nachTitel = new Map(sichtbar.map(n => [n.titel.toLowerCase(), n.id]));
+  const ziel = notizZiele(sichtbar);
   return sichtbar.map(n => ({
     art: 'notiz' as const, kennung: n.id, titel: n.anzeige, datum: n.geaendert,
     privat: n.scope === 'privat' || n.scope === 'familie' || n.bereich === 'Privat',
     ...(n.scope === 'privat' && n.owner ? { gehoert: n.owner } : {}),
-    links: mit(...n.verweise.map(v => { const z = nachTitel.get(v.toLowerCase()); return z && punktId('notiz', z); })),
+    gruppe: n.bereich, tags: n.stichworte,
+    links: mit(...n.verweise.map(v => { const z = ziel(v); return z && punktId('notiz', z); })),
   }));
+}
+
+/**
+ * Wikilink → Notiz-Kennung wie Obsidian (18.12.): `[[Titel]]` über den Dateinamen, `[[Ordner/Titel]]` über den Pfad relativ zur Wurzel,
+ * `[[…/Titel.md]]` ebenso; passt kein Pfad, zählt der letzte Teil als Titel. Nur unter den SICHTBAREN Notizen — ein Link auf eine
+ * Notiz, die der Betrachter nicht sieht, wird keine Kante (und verrät sie nicht). Rein, exportiert für den Wächter.
+ */
+export function notizZiele(notizen: readonly { id: string; wurzel: string; titel: string }[]): (link: string) => string | null {
+  const nachTitel = new Map<string, string>(), nachPfad = new Map<string, string>();
+  for (const n of notizen) {
+    const t = n.titel.toLowerCase();
+    if (!nachTitel.has(t)) nachTitel.set(t, n.id);
+    const rel = n.id.startsWith(`${n.wurzel}/`) ? n.id.slice(n.wurzel.length + 1) : n.id;
+    // Kennung = `<wurzel>/<Pfad relativ zum Obsidian-Vault>` (der Vault ist der Ordner ÜBER dem Brain) — Links tragen den Pfad mit oder ohne
+    // diesen obersten Ordner, je nachdem, wo der Vault in Obsidian geöffnet ist: beides gilt.
+    const voll = rel.replace(/\.md$/i, '').toLowerCase();
+    if (!nachPfad.has(voll)) nachPfad.set(voll, n.id);
+    const ohneOben = voll.slice(voll.indexOf('/') + 1);
+    if (!nachPfad.has(ohneOben)) nachPfad.set(ohneOben, n.id);
+  }
+  return (link: string) => {
+    const k = link.trim().replace(/\\/g, '/').replace(/^\/+/, '').replace(/\.md$/i, '').toLowerCase();
+    if (!k) return null;
+    return nachPfad.get(k) ?? nachTitel.get(k) ?? nachTitel.get(k.slice(k.lastIndexOf('/') + 1)) ?? null;
+  };
 }
 
 async function gesellschaften(person: string): Promise<RohPunkt[]> {
@@ -169,6 +196,26 @@ export async function rohPunkteSammeln(person: string, heute: string): Promise<R
     sicher(() => gesellschaften(person), []),
   ]);
   return teile.flat();
+}
+
+/** Die Quellen des Laders — je eine Lesefunktion mit ihrer Sicht-Regel (für Leser, die nur EINE brauchen, z. B. die Bühne von Vision Control). */
+export type RohQuelle = 'crm' | 'planung' | 'termine' | 'notizen' | 'gesellschaften';
+
+/**
+ * Die Rohpunkte EINER Quelle für diese Person (18.12., lib/manni/buehne-datensatz-server.ts) — dieselben Lader und Merkmale wie `rohPunkteSammeln`,
+ * ohne Deckel. Der Aufrufer entscheidet mit `darfPunktSehen` (lib/brain/kugel.ts); ob die Person zum Haushalt gehört, prüft er selbst.
+ */
+export async function rohPunkteAus(quelle: RohQuelle, person: string, heute: string): Promise<RohPunkt[]> {
+  switch (quelle) {
+    case 'crm': return sicher(crm, []);
+    case 'planung': {
+      const ms = await sicher(async () => (await loadJson<{ meilensteine?: Meilenstein[] }>('meilensteine'))?.meilensteine ?? [], [] as Meilenstein[]);
+      return sicher(() => planung(person, ms), []);
+    }
+    case 'termine': return sicher(() => termine(person, heute), []);
+    case 'notizen': return sicher(() => notizen(person), []);
+    case 'gesellschaften': return sicher(() => gesellschaften(person), []);
+  }
 }
 
 /** Die Kugel für den Betrachter — gemerkt je Person, Sicht und Tag (60 s; jede Schreibung in einen Bestand macht es ungültig). */

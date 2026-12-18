@@ -30,10 +30,22 @@ export function tickerZiel(e: Pick<Ereignis, 'bezug'>): string | undefined {
   return undefined;
 }
 
-/** Die Zeilen des Tickers: nur Business, ohne Ausgelassenes, jüngste zuerst, höchstens `max`. Die Sichtregel ist VORHER angewandt. */
-export function tickerZeilen(sichtbar: readonly Ereignis[], max = 20): TickerZeile[] {
+/**
+ * Gehört das Ereignis in den Ticker dieses Modus (18.12., ./modus.ts)? GENAU der Bereich — ein Ereignis ohne Bereich steht in keinem. Im Modus
+ * Privat zusätzlich nie „Arbeit im Privat-Bereich“ (`arbeit`) und nie eines mit Bezug in die Markttraktion bzw. zu Geld der Firma (Deal, Kontakt,
+ * Firma, Mandat, Rechnung) — dort zählen nur Ereignisse mit Aufgaben-Bezug oder ganz ohne Bezug.
+ */
+export function tickerImModus(e: Pick<Ereignis, 'bereich' | 'bezug'> & { arbeit?: unknown }, modus: 'business' | 'privat'): boolean {
+  if (e.bereich !== modus) return false;
+  if (modus === 'business') return true;
+  const b = e.bezug ?? {};
+  return e.arbeit !== true && !b.rechnungId && !b.dealId && !b.mandatId && !b.firmaId && !b.kontaktId;
+}
+
+/** Die Zeilen des Tickers: nur der Modus (Vorgabe Business), ohne Ausgelassenes, jüngste zuerst, höchstens `max`. Die Sichtregel ist VORHER angewandt. */
+export function tickerZeilen(sichtbar: readonly Ereignis[], max = 20, modus: 'business' | 'privat' = 'business'): TickerZeile[] {
   return sichtbar
-    .filter(e => e.bereich === 'business' && !AUS.has(e.art) && !e.automatisch)
+    .filter(e => tickerImModus(e, modus) && !AUS.has(e.art) && !e.automatisch)
     .sort((a, b) => b.nr - a.nr)
     .slice(0, max)
     .map(e => {
@@ -47,3 +59,9 @@ export function tickerZeilen(sichtbar: readonly Ereignis[], max = 20): TickerZei
       };
     });
 }
+
+/** Der ehrliche Leerzustand je Modus (die Oberfläche zeigt ihn, wenn `zeilen` leer ist). */
+export const TICKER_LEER: Readonly<Record<'business' | 'privat', string>> = {
+  business: 'Seit drei Tagen nichts Neues in der Firma.',
+  privat: 'Seit drei Tagen nichts Neues im Privat-Bereich.',
+};

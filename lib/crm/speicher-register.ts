@@ -316,6 +316,17 @@ const REGISTER_EINTRAEGE: readonly SpeicherEintrag[] = [
     art15: 'Kontakte: personAufzaehlen; Konten: Konto-Export (eigene Einträge)',
     loeschfrist: 'Frist „zoe-arbeitslisten“ (90 Tage, nur dauerhaft Festgehaltenes); Konto löschen entfernt die eigenen',
   }),
+  // Abläufe (18.12., Vision Control F1, lib/ablauf): geführte Abläufe je Haushalt und Bereich — nur Kennungen (Kontakt je Schritt), Zustände, kurze eigene Notizen.
+  mit(T('ablaeufe--*--business', 'Geführte Abläufe (Vision Control) je Haushalt, Bereich Business: Schritte mit Zustand, Kennungen der Datensätze, kurze eigene Notizen — Kennung der Person getilgt.', 'zoe-arbeitslisten'), {
+    rechtsgrundlage: 'Art. 6 Abs. 1 lit. b/f DSGVO (Nutzung der Software: geführte Arbeitsabläufe der Person)',
+    art15: 'Kontakte: personAufzaehlen (Kennung in Schritten); Konten: Konto-Export (eigene Abläufe)',
+    loeschfrist: 'Frist „zoe-arbeitslisten“ (90 Tage nach dem Ende; laufende nie); Konto löschen entfernt die eigenen',
+  }),
+  mit(T('ablaeufe--*--privat', 'Geführte Abläufe (Vision Control) je Haushalt, Bereich Privat: Schritte mit Zustand, Kennungen, kurze eigene Notizen — Kennung der Person getilgt.', 'zoe-arbeitslisten'), {
+    rechtsgrundlage: 'Art. 6 Abs. 1 lit. b/f DSGVO (Nutzung der Software: geführte Abläufe der Person)',
+    art15: 'Kontakte: personAufzaehlen (Kennung in Schritten); Konten: Konto-Export (eigene Abläufe)',
+    loeschfrist: 'Frist „zoe-arbeitslisten“ (90 Tage nach dem Ende; laufende nie); Konto löschen entfernt die eigenen',
+  }),
   mit(T('zoe-auftraege--*--business', 'Warteschlange der Läufe (Aufträge/Ergebnisse getilgt) je Haushalt, Fach Business.'), {
     rechtsgrundlage: 'Art. 6 Abs. 1 lit. b/f DSGVO (Ausführung beauftragter Läufe)',
     art15: 'Konten: Konto-Export (eigene Aufträge, ohne Pacht)',
@@ -1037,6 +1048,12 @@ const REGISTER_EINTRAEGE: readonly SpeicherEintrag[] = [
     art15: 'Konto › Meine Daten exportiert den Bestand; Heute › Top 3 zeigt die Festlegung des Tages',
     loeschfrist: 'rollend 45 Tage (ältere Tage fallen beim Schreiben heraus); Konto löschen entfernt den Bestand samt Tageskopien',
   }),
+  // Vision Control › Morgen-Briefing (18.12., Paket B1): je Person nur der Berliner Tag, an dem das Welt-Briefing zuletzt lief — keine Inhalte.
+  mit(H('welt-briefing-gesehen--*', 'Welt-Briefing je Person: nur der Tag, an dem es zuletzt lief (damit es einmal am Tag von selbst startet) — nur die Person selbst schreibt ihn.'), {
+    rechtsgrundlage: 'Art. 6 Abs. 1 lit. b DSGVO — Nutzung der Software',
+    art15: 'Konto › Meine Daten exportiert den Bestand',
+    loeschfrist: 'wird jeden Tag überschrieben (nur ein Tag); Konto löschen entfernt den Bestand samt Tageskopien',
+  }),
   K('ordnung', 'Sortierung/Ordnung von Listen.'),
   K('performance', 'Wachstums-Score (Zahlen) — Altbestand, wird seit 21.10. nicht mehr geschrieben (nur noch zwei Scores, lib/scores).'),
   K('planung-einheiten--*', 'Einheiten der Planung je Haushalt.'),
@@ -1236,6 +1253,7 @@ const REGISTER_EINTRAEGE: readonly SpeicherEintrag[] = [
   K('hoi-aussen', 'Außenprüfung des Head of IT (Zeiten, Status).'),
   K('hoi-csp', 'CSP-Meldungen des Browsers (Adressen der App, keine Personen).'),
   K('ki-stand', 'Stand der Modell-Anbindung (Guthaben, Fehlerzeit).'),
+  K('welt-briefing', 'Morgen-Briefing über der Welt (18.12., B1): Feed-Adressen der Instanz und die Überschriften des letzten Abrufs öffentlicher Nachrichten (Titel, Link, Zeit, Quelle, Ort) — jeder Abruf ersetzt sie, nur 36 h; kein Personenbezug.'),
   K('brain-bruecke--*', 'Einstellung der App → Brain-Brücke je Haushalt.'),
   K('brain-app-spiegel', 'Riegel des _App-Spiegels (Tag + Stände).'),
   K('business-einstellungen', 'Einstellungen des Business-Index.'),
@@ -1317,6 +1335,8 @@ const IN_PRIVAT: readonly string[] = [
   'lauf-spur--privat--*',
   // Freigabe-Stapel, Fach Privat je Haushalt (18.12., lib/manni/stapel-ablage.ts) — ebenso Gedächtnis, Protokoll, Aufträge, Empfang (lib/manni/ablagen.ts)
   'zoe-stapel--*--privat', 'zoe-gedaechtnis--*--privat', 'zoe-protokoll--*--privat', 'zoe-auftraege--*--privat', 'zoe-empfang--*--privat',
+  // Geführte Abläufe, Bereich Privat je Haushalt (18.12., lib/ablauf)
+  'ablaeufe--*--privat',
   // Fokus · Privat je Haushalt (10.10.), Prioritäten · Privat je Haushalt (10.10., Fokus-Steuerung)
   'fokus-privat--*', 'fokus-steuerung-privat--*',
   // Buchhaltung (02.11.): Regeln privat, der Privat-Einheit und ohne Gesellschaft (getrennt von buchungs-regeln--*)
@@ -1339,6 +1359,8 @@ const IN_BUSINESS: readonly string[] = [
   'lauf-spur--business--*',
   // Freigabe-Stapel, Fach Business je Haushalt (18.12., lib/manni/stapel-ablage.ts) — ebenso Gedächtnis, Protokoll, Aufträge, Empfang (lib/manni/ablagen.ts)
   'zoe-stapel--*--business', 'zoe-gedaechtnis--*--business', 'zoe-protokoll--*--business', 'zoe-auftraege--*--business', 'zoe-empfang--*--business',
+  // Geführte Abläufe, Bereich Business je Haushalt (18.12., lib/ablauf)
+  'ablaeufe--*--business',
   // Fokus-Steuerung · Business (10.10.): Themen je Haushalt, Soll-Zeit je Person
   'fokus-steuerung-business--*', 'fokus-soll-business--*',
   // Business-Postfächer und -Kalender (Google Workspace mit Domain-Prüfung, Microsoft 365, WhatsApp-Nummer nur im Business)
@@ -1385,6 +1407,8 @@ const JE_PERSON: readonly string[] = [
   'wochenvorschlag--*',
   // Was ist neu (18.10.): das zuletzt gesehene Update je Person
   'neuigkeiten--*',
+  // Welt-Briefing (18.12., B1): nur der Tag, an dem es zuletzt lief
+  'welt-briefing-gesehen--*',
   // Web-Push (18.12.): Abos je Person und Gerät — keine Inhalte
   'push-abos--*',
   // Inbox › Aufgaben-Vorschläge (10.10.): Merker je Person (nur Fingerabdrücke), Schalter „automatisch“
@@ -1403,6 +1427,8 @@ const INSTANZ: readonly string[] = [
   'startflaeche', 'umgezogen', 'archiv', 'system',
   // Klärfach des Freigabe-Stapels je Haushalt (18.12.): Vorschläge ohne erkennbaren Bereich, bis „Bereich wählen“ sie ins Fach Privat bzw. Business
   // verschiebt — gehört keiner Seite (Instanz-Art „gemischt“ unten: wandert bei einer Teilung nie automatisch mit).
+  // Morgen-Briefing über der Welt (18.12., B1): Quellen + Überschriften öffentlicher Feeds — keine Seite, kein Personenbezug
+  'welt-briefing',
   'zoe-stapel--*--unklar',
   // ebenso die Fächer ohne Bereich der übrigen Manni-Bestände (18.12., lib/manni/ablagen.ts)
   'zoe-gedaechtnis--*--neutral', 'zoe-protokoll--*--unklar', 'zoe-auftraege--*--unklar', 'zoe-empfang--*--beide',
@@ -1542,7 +1568,7 @@ const INSTANZ_ABWEICHUNG: Readonly<Record<string, InstanzZuordnung>> = {
   'postfaecher--*': 'gemischt', 'postfach-zugang--*': 'gemischt', 'oauth-tokens': 'gemischt', flaeche: 'gemischt', 'flaeche--*': 'gemischt',
   'heute-top3--*': 'gemischt', 'wochenvorschlag--*': 'gemischt', 'ki-tiefenbericht--*': 'gemischt',
   // je Person, flüchtig bzw. je Instanz eigen
-  arbeitsmodus: 'system', 'arbeitsmodus--*': 'system', 'onboarding--*': 'system', 'ankommen--*': 'system', 'fokus-laufend--*': 'system', 'neuigkeiten--*': 'system', 'push-abos--*': 'system',
+  arbeitsmodus: 'system', 'arbeitsmodus--*': 'system', 'onboarding--*': 'system', 'ankommen--*': 'system', 'fokus-laufend--*': 'system', 'neuigkeiten--*': 'system', 'push-abos--*': 'system', 'welt-briefing-gesehen--*': 'system',
 };
 const INSTANZ_AUS_BEREICH: Readonly<Record<SpeicherBereich, InstanzZuordnung>> = {
   privat: 'privat', business: 'business', gemischt: 'gemischt', instanz: 'system', person: 'privat',

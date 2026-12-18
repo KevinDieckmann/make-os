@@ -77,6 +77,8 @@ export const WEG = {
   bedienung: () => '/os/system/bedienung',
   /** Einstellungen › Warteliste (28.11., nur Inhaber, private Instanz mit Landingpage): Anfragen von `/willkommen` lesen und löschen. */
   warteliste: () => '/os/system/warteliste',
+  /** Einstellungen › Erde (18.12., Vision Control F3a): Vorführung der Welt-Ansicht (components/os/welt) — zum Ansehen und Abnehmen. */
+  welt: () => '/os/system/welt',
   /** System › Datenschutz (05.10.): Verantwortlicher, Empfänger/AVV, Selbstprüfung, Verzeichnis-Export — `#abschnitt` springt hin. */
   datenschutz: (abschnitt?: 'verantwortlicher' | 'empfaenger' | 'pruefung' | 'verzeichnis' | 'pannen' | 'dokumente' | 'nachweise' | 'gesundheit' | 'ki' | 'telegram' | 'protokoll') => q('/os/datenschutz', {}, abschnitt),
   /**
@@ -92,7 +94,8 @@ export const WEG = {
   chat: () => '/os/familie/chat',
   /** Ziele & Zukunft zu zweit (29.11., nur die private App): Zielkarten · Träume · Rückblick · Grenzen · Woher wir kommen · Familienrunde. */
   zukunft: (reiter?: 'ziele' | 'traeume' | 'rueckblick' | 'grenzen' | 'woher' | 'runde', k?: string) => q('/os/familie/zukunft', { r: reiter, k }),
-  inbox: () => '/os/inbox',
+  /** Inbox (18.12., A5b: `offen` = ein Gespräch geöffnet — dieselbe Marke wie `useLinkAuswahl('offen')` der Inbox; `g` = die neutrale Kennung `ig-…` der Bühne, die Seite liest sie nicht). */
+  inbox: (offen?: string, g?: string) => q('/os/inbox', { offen, g }),
   /** Netzwerken (02.10.): die Seite für unterwegs (Erfassen, Abendbericht — `bericht` = Event; `event` = „Heute bei“ mit diesem Event vorwählen, 03.10.) · `netzwerkenKarte` = „Meine Visitenkarte“ (QR, vCard). */
   netzwerken: (o: { bericht?: string; event?: string } = {}) => q('/os/netzwerken', { bericht: o.bericht, event: o.event }),
   netzwerkenKarte: () => '/os/netzwerken/karte',
@@ -288,9 +291,11 @@ export const WEG = {
    * die Sicht, in der die Vorschläge stehen (privat · business) — nur, wo ein Link genau dorthin führen soll (Glocke, Heute).
    */
   freigaben: (t?: FreigabenReiter, space?: 'privat' | 'business') => q('/os/stapel', { t: t === 'protokoll' ? t : undefined, space }),
-  /** Vision Control (13.12.) — nur Business. `manniChat` (18.12.): das Gespräch im Vollbild am Handy (Kurzbefehl der installierten App). */
-  manni: () => q('/os/manni', { space: 'business' }),
-  manniChat: () => q('/os/manni', { space: 'business', chat: '1' }),
+  /** Vision Control (13.12.; seit 18.12. in zwei Modi — Vorgabe Business). `manniChat` (18.12.): das Gespräch im Vollbild am Handy (Kurzbefehl der installierten App). */
+  manni: (space: 'privat' | 'business' = 'business') => q('/os/manni', { space }),
+  manniChat: (space: 'privat' | 'business' = 'business') => q('/os/manni', { space, chat: '1' }),
+  /** Brain in Vision Control (18.12., Kevin: „ein Button Brain neben Privat · Business“): KEIN dritter Modus — die Ansicht Brain im gewählten Modus. */
+  manniBrain: (space: 'privat' | 'business' = 'business') => q('/os/manni', { space, ansicht: 'brain' }),
   /** Brain (05.10.): die Seite bzw. eine Notiz im Lesefenster (`?n=` — Kennung relativ zum Vault, wie /api/manni/wissen sie liefert). */
   wissen: () => '/os/wissen',
   notiz: (id: string) => q('/os/wissen', { n: id }),

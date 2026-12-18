@@ -7,7 +7,7 @@
 import { hauch } from '@/lib/make-one/hauch';
 import type { ReactNode } from 'react';
 import { AlertOctagon, AlertTriangle, CheckCircle2, Check, Info } from 'lucide-react';
-import { FARBE as C, TYP, TIEF, SCHRIFT, BEDEUTUNG_FARBE, RAND, type Bedeutung } from '@/lib/make-one/design';
+import { FARBE as C, TYP, TIEF, SCHRIFT, BEDEUTUNG_FARBE, RAND, GLAS, AKZENT, toenung, type Bedeutung } from '@/lib/make-one/design';
 
 const SYMBOL: Record<Bedeutung, ReactNode> = {
   gut: <CheckCircle2 size={18} />, achtung: <AlertTriangle size={18} />, kritisch: <AlertOctagon size={18} />, info: <Info size={18} />, neutral: null,
@@ -24,7 +24,7 @@ export function Hinweis({ art, farbe, titel, children, rolle, aktion }: { art?: 
   const f = art || !farbe || AUS_FARBE[farbe] || farbe === C.inkDim ? BEDEUTUNG_FARBE[b] : farbe;
   const neutral = b === 'neutral' && (!farbe || farbe === C.inkDim);
   return (
-    <div role={rolle ?? (b === 'kritisch' ? 'alert' : undefined)} className="ui-hinweis" style={{ border: `1px solid ${neutral ? RAND.flaeche : TIEF.rand(f)}`, background: neutral ? hauch(.03) : TIEF.flaeche(f) }}>
+    <div role={rolle ?? (b === 'kritisch' ? 'alert' : undefined)} className="ui-hinweis" style={{ border: `1px solid ${neutral ? RAND.flaeche : TIEF.rand(f)}`, ...(GLAS.an ? GLAS.hinweis : null), background: neutral ? hauch(.03) : GLAS.an ? `linear-gradient(${TIEF.flaeche(f)}, ${TIEF.flaeche(f)}), ${GLAS.hinweis.background}` : TIEF.flaeche(f) }}>
       {SYMBOL[b] && <span aria-hidden className="ui-hinweis-symbol" style={{ color: f }}>{SYMBOL[b]}</span>}
       <div style={{ minWidth: 0, flex: 1 }}>
         {titel && <div style={{ fontWeight: 700, marginBottom: children ? 2 : 0 }}>{titel}</div>}
@@ -36,10 +36,12 @@ export function Hinweis({ art, farbe, titel, children, rolle, aktion }: { art?: 
 }
 
 /** Freundlicher leerer Zustand: Symbol, ein Satz, was jetzt zu tun ist — und ein Weg dorthin. */
-export function Leerzustand({ symbol, titel, children, aktion, ton = C.aktiv }: { symbol: ReactNode; titel: string; children?: ReactNode; aktion?: ReactNode; ton?: string }) {
+export function Leerzustand({ symbol, titel, children, aktion, ton }: { symbol: ReactNode; titel: string; children?: ReactNode; aktion?: ReactNode; ton?: string }) {
+  // Vision-Stil (18.12., D1): ohne eigenen Ton die Stimmung des Modus (AKZENT), Glas statt grauem Hauch.
+  const f = ton ?? AKZENT;
   return (
-    <section className="ui-leerzustand">
-      <span aria-hidden className="ui-leerzustand-symbol" style={{ color: ton, background: `${ton}24`, border: `1px solid ${TIEF.rand(ton)}` }}>{symbol}</span>
+    <section className="ui-leerzustand" style={GLAS.leer}>
+      <span aria-hidden className="ui-leerzustand-symbol" style={{ color: f, background: toenung(f, 14), border: `1px solid ${toenung(f, 55)}` }}>{symbol}</span>
       <h2 style={{ fontFamily: SCHRIFT.display, fontSize: TYP.titel, fontWeight: 700, letterSpacing: '-.02em', lineHeight: 1.2, margin: 0, color: C.ink }}>{titel}</h2>
       {children && <div style={{ fontSize: TYP.body, color: C.inkDim, lineHeight: 1.5, maxWidth: 360 }}>{children}</div>}
       {aktion && <div style={{ width: '100%', maxWidth: 360, marginTop: 4 }}>{aktion}</div>}

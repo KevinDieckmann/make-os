@@ -218,8 +218,9 @@ describe('Upload über die Aufgaben-Ablage, Prüfung und Lesen', () => {
       const p = await frag('inhaberin', { anhaenge: [{ art: 'datei', id: privat }] });
       expect(p.status).toBe(404);
       expect(p.d.fehler).toMatch(/Nichts gesendet/);
-      // Vision Control ist Business — auch wenn der Browser „privat“ schickt, wird die Privat-Datei nicht angenommen.
-      expect((await frag('inhaberin', { anhaenge: [{ art: 'datei', id: privat }], space: 'privat' })).status).toBe(404);
+      // 18.12. (zwei Modi, lib/manni/modus.ts): Vision Control gibt es jetzt auch im Modus Privat — die Trennung gilt in BEIDE Richtungen:
+      // im Modus Privat wird eine Business-Datei nicht angenommen (vorher: mit Bühne immer Business, also die Privat-Datei nie).
+      expect((await frag('inhaberin', { anhaenge: [{ art: 'datei', id: beleg }], space: 'privat' })).status).toBe(404);
       expect((await frag('fremd', { anhaenge: [{ art: 'datei', id: beleg }] })).status).toBe(403);
       expect(modell).toBe(0);
       // Nichts davon hat einen Thread angelegt oder eine Nachricht gespeichert.

@@ -263,7 +263,58 @@ export const AKTIONEN: readonly AktionDef[] = [
     anfrage: (f, _kennung, stand) => ({ aktion: 'ablehnen', id: f.id, ...(f.grund ? { grund: f.grund } : {}), ...(f.wiedervorlage ? { wiedervorlage: f.wiedervorlage } : {}), ...(stand ? { stand } : {}) }),
     vorschau: f => `Angebot ${t(f.id, 40)} abgelehnt${f.grund ? ` · ${t(f.grund, 80)}` : ''}${f.wiedervorlage ? ` · wieder ab ${t(f.wiedervorlage, 10)}` : ''}`,
   },
+  // ── 18.12. (A4, Vision Control): Lieferung im Fulfillment — dieselben Wege wie die Knöpfe im Fall (POST/PATCH /api/fulfillment/fall). Die Route schreibt
+  // nur per Sitzung (Dienstweg 403): ein Ja über Telegram/WhatsApp läuft deshalb nie durch — die Karte bleibt offen. Onboarding-Schritte (fk-ob-*) und
+  // Schritte mit Bestätigung lehnt die Route ab (die werden abgeleitet bzw. über „Bestätigung vermerken“ gesetzt).
+  {
+    id: 'fall_starten', bereich: 'prozesse', titel: 'Lieferung starten (Fall)',
+    beschreibung: 'Startet den Fall eines Mandats im Fulfillment mit einer Vorlage (fp-… bzw. Werkstatt-Prozess pz-…) — wie „Fall starten“. Kennungen aus lieferung_lage. Der Start ist wiederholbar (es entsteht nie ein zweiter Fall).',
+    route: '/api/fulfillment/fall', methode: 'POST', wirkung: 'intern',
+    felder: {
+      mandat: { typ: 'text', max: 100, beschreibung: 'Kennung des Mandats' },
+      vorlage: { typ: 'text', max: 100, beschreibung: 'Kennung der Vorlage (fp-…) oder des Prozesses (pz-…)' },
+      start: { typ: 'datum', beschreibung: 'Optional: Starttag JJJJ-MM-TT (Vorgabe heute)' },
+    },
+    pflicht: ['mandat', 'vorlage'],
+    anfrage: (f, kennung) => ({ aktion: 'starten', mandatId: f.mandat, vorlageId: f.vorlage, anfrageId: kennung, ...mitWert({ start: f.start }) }),
+    vorschau: f => `Lieferung für Mandat ${t(f.mandat, 60)} startet mit ${t(f.vorlage, 60)}${f.start ? ` ab ${t(f.start, 10)}` : ''}`,
+    zeigen: f => WEG.fall(String(f.mandat)),
+  },
+  {
+    id: 'fall_schritt', bereich: 'prozesse', titel: 'Lieferschritt abhaken',
+    beschreibung: 'Hakt einen Schritt im Fall eines Mandats ab (samt seiner offenen Bausteine) — wie „abhaken“ in der Lieferung. Kennungen des Schritts aus lieferung_lage (mandat); mehrere mit Komma. Keine Onboarding-Schritte und keine Bestätigungen.',
+    route: '/api/fulfillment/fall', methode: 'PATCH', wirkung: 'intern',
+    felder: {
+      mandat: { typ: 'text', max: 100, beschreibung: 'Kennung des Mandats' },
+      knoten: { typ: 'text', max: 800, beschreibung: 'Kennung(en) der Schritte, mit Komma getrennt' },
+    },
+    pflicht: ['mandat', 'knoten'],
+    anfrage: f => ({ mandatId: f.mandat, ops: knotenListe(f.knoten).map(id => ({ op: 'knoten-status', id, status: 'erledigt' })) }),
+    vorschau: f => `Im Fall ${t(f.mandat, 60)} erledigt: ${knotenListe(f.knoten).length} Schritt(e) (${t(f.knoten, 120)})`,
+    zeigen: f => WEG.fall(String(f.mandat)),
+  },
+  {
+    id: 'fall_notiz', bereich: 'prozesse', titel: 'Mitschrift zum Mandat',
+    beschreibung: 'Hält eine Mitschrift im Fall eines Mandats fest (Anlass · Ergebnis · nächster Schritt, optional Frist) — wie „Mitschrift“ im Reiter Menschen & Termine. Nur die Worte der Person, kein Text aus Mails oder Akten.',
+    route: '/api/fulfillment/fall', methode: 'PATCH', wirkung: 'intern',
+    felder: {
+      mandat: { typ: 'text', max: 100, beschreibung: 'Kennung des Mandats' },
+      anlass: { typ: 'text', max: 300, beschreibung: 'Anlass (z. B. Abstimmung, Telefonat)' },
+      ergebnis: { typ: 'text', max: 1000, beschreibung: 'Was herauskam' },
+      naechster: { typ: 'text', max: 300, beschreibung: 'Nächster Schritt' },
+      frist: { typ: 'datum', beschreibung: 'Optional: bis wann JJJJ-MM-TT' },
+    },
+    pflicht: ['mandat', 'anlass', 'ergebnis', 'naechster'],
+    anfrage: f => ({ mandatId: f.mandat, ops: [{ op: 'mitschrift', eintrag: { anlass: f.anlass, ergebnis: f.ergebnis, naechster: f.naechster, ...mitWert({ frist: f.frist }) } }] }),
+    vorschau: f => `Mitschrift im Fall ${t(f.mandat, 60)}: ${t(f.anlass, 60)} → ${t(f.naechster, 80)}`,
+    zeigen: f => WEG.fall(String(f.mandat), 'menschen'),
+  },
 ];
+
+/** Kennungen aus „a, b“ — leere fallen weg, doppelte auch (Reihenfolge bleibt). */
+export function knotenListe(v: unknown): string[] {
+  return [...new Set(String(v ?? '').split(',').map(x => x.trim()).filter(Boolean))];
+}
 
 export const AKTION = new Map(AKTIONEN.map(a => [a.id, a]));
 /** Aktionen, die nie über den Dienstweg laufen — nur mit einem Ja aus der eigenen Sitzung. */

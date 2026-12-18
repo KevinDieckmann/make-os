@@ -333,3 +333,14 @@ Kevin 31.10.: Firmen fürs Sales-Profil finden (Deutschland, nur öffentliche ko
   - **Marketing:** Segmente (`lib/crm/segmente.ts`), Redaktionsplan, Newsletter (nur Double-Opt-in), Positionierung.
   - **Events:** Vorlagen, Gästemischung, Checkliste → Aufgaben, Budget, Check-in, Nachfassen, Kalenderdatei.
   - **Grenze:** MAKE OS versendet nichts.
+
+## Vertrieb im Gespräch mit Manni (18.12., Vision Control Paket A1; Wächter `tests/ablauf-{power-hour,followup-runde,pipeline-review,qualifizierung-runde}.test.ts`)
+- **Führen = Ablauf-Arten** (`lib/ablauf/arten/`): Power Hour · Follow-up-Runde (`followup-runde`: erledigen · verschieben · entwurf) · Pipeline-Review
+  (`pipeline-review`: naechster · stufe · parken) · Qualifizierungsrunde (`qualifizierung-runde`: setze · uebernehmen · parken · raus). Listen aus denselben
+  Rechnungen wie die Seiten (`faellige`, `gesundheit`/`OFFENE_STUFEN`, `leads`+`zuQualifizieren`), gelesen nur über `crmSicht`.
+- **Tun nur über die offiziellen Routen** (`innen()`): `/api/crm/followup`, `PATCH /api/crm/bestand` (teil chancen mit `stand`, Deal-Regeln: verloren → Grund,
+  offene Stufe → nächster Schritt), `/api/crm/lead` (setze/uebernehmen). Lead parken/raus sind `VON_HAND` → im Ablauf IMMER Karte, beim Ja `leadParkenOderRaus`.
+  Werbesperre, Nachfass-Entwurf (Karte `crm_vorschlag` nachricht_entwurf, nie versendet) und alles nach fremdem Text nur als Karte (`lib/ablauf/zug-karte.ts`).
+- **Lesen:** `ablauf_lage` liefert nur selbst gerechnete Angaben (Kennungen, Stufen, Farben, Zähler) — kein Text Dritter, der Kern lehnt `<fremde_daten` in einer
+  Lage ab. Inhalte einer Karte (Gründe, Leitfaden, Telefon, Mail) liest Manni über `sales_lage` mit `kontakt` (gekapselt → danach nur noch Karten);
+  `sales_lage` trägt zusätzlich Verlustgründe 180 Tage und Wert gewonnen/verloren.

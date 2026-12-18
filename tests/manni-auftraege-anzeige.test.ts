@@ -108,6 +108,7 @@ describe('Der Plan in Schritten (rein)', () => {
   });
 });
 
+const route_ = () => readFileSync('app/api/manni/laufend/route.ts', 'utf8');
 describe('Route GET /api/manni/laufend: serverseitig gefiltert', () => {
   type H = (r: Request) => Promise<Response>;
   let GET: H;
@@ -173,8 +174,10 @@ describe('Route GET /api/manni/laufend: serverseitig gefiltert', () => {
     expect(fremd.status).toBe(404);
   });
 
-  it('Verdrahtung: nur Business (Middleware), im Routen-Register, in der rechten Spalte nur in der Sicht Business, keine Farb-Literale', () => {
-    expect(ROUTEN_BEREICH['manni/laufend']).toBe('business');
+  // 18.12. (zwei Modi): nicht mehr „nur Business (Middleware)“ — die Route filtert je Modus selbst, die Spalte reicht den Modus durch.
+  it('Verdrahtung: filtert je Modus selbst, im Routen-Register, die rechte Spalte reicht den Modus durch, keine Farb-Literale', () => {
+    expect(ROUTEN_BEREICH['manni/laufend']).toBeUndefined();
+    expect(route_()).toContain('modusDerAnfrage(req, zugang.person)');
     expect(readFileSync('lib/zugang/routen-register.ts', 'utf8')).toContain("'manni/laufend': r('GET', 'haushalt'");
     const route = readFileSync('app/api/manni/laufend/route.ts', 'utf8');
     expect(route).toContain("export const dynamic = 'force-dynamic'");
@@ -183,9 +186,9 @@ describe('Route GET /api/manni/laufend: serverseitig gefiltert', () => {
     const server = readFileSync('lib/manni/auftraege-anzeige-server.ts', 'utf8');
     expect(server).toContain('fadenSichtbar'); // die EINE Filterstelle
     expect(server).not.toMatch(/updateJson|saveJson/); // Lesen schreibt nicht
-    expect(readFileSync('components/os/manni/MissionRechts.tsx', 'utf8')).toContain("{space === 'business' && <Auftraege />}");
+    expect(readFileSync('components/os/manni/MissionRechts.tsx', 'utf8')).toContain('<Auftraege space={space} />');
     const ui = readFileSync('components/os/manni/Auftraege.tsx', 'utf8');
-    expect(ui).toContain('/api/manni/laufend?space=business');
+    expect(ui).toContain('`/api/manni/laufend?space=${space}`');
     expect(ui).toContain("aktion: 'neu-starten'");
     expect(ui).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(/);
     expect(ui).toContain('erklaerung="manni.laufendeAuftraege"');

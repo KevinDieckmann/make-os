@@ -28,6 +28,8 @@ const ROUTEN = {
   '/api/crm/import': () => import('@/app/api/crm/import/route'),
   // Kundengewinnung (22.10., Vorschlags-Arten kampagnen_ergebnis und anfrage_anlegen — lib/manni/crm-vorschlag.ts).
   '/api/crm/kampagnen': () => import('@/app/api/crm/kampagnen/route'),
+  // 18.12. (A3): Event-Abläufe — Checklisten-Punkt abhaken, Gast nachfassen (dieselben Regeln wie die Knöpfe der Event-Seite).
+  '/api/crm/events': () => import('@/app/api/crm/events/route'),
   '/api/crm/anfrage': () => import('@/app/api/crm/anfrage/route'),
   '/api/tasks/create': () => import('@/app/api/tasks/create/route'),
   '/api/heads/[head]': () => import('@/app/api/heads/[head]/route'),
@@ -41,6 +43,15 @@ const ROUTEN = {
   '/api/state/meilensteine': () => import('@/app/api/state/meilensteine/route'),
   '/api/state/ziele': () => import('@/app/api/state/ziele/route'),
   '/api/planung/fokus': () => import('@/app/api/planung/fokus/route'),
+  // 18.12. (A7 „Privat komplett“, lib/manni/privat-werkzeuge.ts + Ablauf-Arten Privat): Routine abhaken, Journal, Training, Essensplan, Familie —
+  // dieselben Prüfungen wie ein Klick (Einwilligung (a) über `gesundheitSchreibSperre`, „nur ich“, Grenzen/413).
+  '/api/state/health': () => import('@/app/api/state/health/route'),
+  '/api/state/journal': () => import('@/app/api/state/journal/route'),
+  '/api/sport': () => import('@/app/api/sport/route'),
+  '/api/state/ernaehrung': () => import('@/app/api/state/ernaehrung/route'),
+  '/api/familie': () => import('@/app/api/familie/route'),
+  // 18.12. (A6, Ablauf „fristen-durchgang“): eine Pflicht als erledigt vermerken — die EINE Schreibstelle des Schilds (Stand/409).
+  '/api/gesellschaften/schild': () => import('@/app/api/gesellschaften/schild/route'),
 } as const;
 
 export type InnenPfad = keyof typeof ROUTEN;

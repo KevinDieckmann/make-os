@@ -2,7 +2,7 @@
 // EIN Ort für das, was Netzwerken edel macht (DESIGN_STANDARD.md). Seiten importieren von hier, nicht aus netzwerken/ oder schlank.tsx.
 // Was kein Standard-Baustein ist (Ring, Balken, Haken, Punkt, Raster/Spalten), wird aus schlank.tsx unverändert weitergereicht — Importe laufen so über EINE Stelle.
 
-export { Seite, Karte, Ueberschrift, Abschnitt, Titel, Beschriftung, Kennzahl, Zahl, Raster, Liste, Zeile, Eigenschaft, Initialen, Fortschritt, SEITE_BREIT } from './flaechen';
+export { Seite, Karte, Ueberschrift, Abschnitt, Titel, Beschriftung, Kennzahl, Zahl, Raster, Liste, Zeile, Eigenschaft, Initialen, Fortschritt, SEITE_BREIT, EineZahl, type EineZahlTrend } from './flaechen';
 export { Knopf, Gross, Wahl, Pillen, MehrfachPillen, Chip, Segmente, Reiter, Schalter, Aktionsleiste, HakenZiel, SymbolKnopf, type KnopfProps, type KnopfTon, type ReiterEintrag } from './knoepfe';
 export { Hinweis, Leerzustand, Leer, Erfolg, Schritte } from './rueckmeldung';
 // Lage (11.10., „Antwort zuerst“): höchstens fünf Kacheln oben in einer Ansicht — wo wir stehen, was als Nächstes kommt, was hängt.

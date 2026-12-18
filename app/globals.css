@@ -1700,7 +1700,7 @@ body:has(.agenten-flaeche) .zoe-fab { display: none !important; }
 /* Instrumente oben und Raster aus bis zu vier echten Seiten (13.12., B1/B2; components/os/manni/MissionInstrumente.tsx, MissionRaster.tsx). */
 .mission-instrumente, .mission-raster { display: none; }
 @media (min-width: 1024px) {
-  html[data-mission='an'] .mission-instrumente { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; padding: 8px 16px; position: sticky; top: 0; z-index: 5; background: var(--bg, #0B1012); }
+  html[data-mission='an'] .mission-instrumente { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; padding: 8px 16px; position: sticky; top: 0; z-index: 5; background: var(--bg, #0B1012); }
   html[data-mission='an'] .mission-instrumente-hinweis { grid-template-columns: 1fr; }
   html[data-mission='an'] .mission-raster { display: grid; gap: 8px; padding: 8px 16px 16px; height: calc(100vh - 150px); box-sizing: border-box; }
   html[data-mission='an'] .mission-raster ~ * { display: none !important; }
@@ -1757,9 +1757,112 @@ body:has(.agenten-flaeche) .zoe-fab { display: none !important; }
   html[data-mission='an'][data-mission-chat='an'] .os-mitarbeit { display: none !important; }
   html[data-mission='an'][data-mission-chat='an'] { --os-ablage: 0px; }
 }
-/* Eingebettet als Fenster der Bühne: nur die Seite — ohne Leiste, Kopf, Manni, Kugel und Anwesenheit. */
-html[data-fenster='an'] .leiste-desktop, html[data-fenster='an'] .leiste-mobil, html[data-fenster='an'] .wachstum-kopf,
-html[data-fenster='an'] .zoe-fab, html[data-fenster='an'] .zoe-fenster, html[data-fenster='an'] .os-mitarbeit,
-html[data-fenster='an'] .mission-dock, html[data-fenster='an'] .mission-rechts, html[data-fenster='an'] .mission-instrumente,
-html[data-fenster='an'] .mission-raster { display: none !important; }
-html[data-fenster='an'] { --os-ablage: 0px; --os-leiste-handy: 0px; }
+/* Bühnen-Fassung einer Seite (`?fenster=1`, 18.12. F2): nur der Inhalt — ohne Leiste, Kopf, Manni, Kugel, Instrumente und Anwesenheit. Das Merkmal
+   `data-fenster="an"` steht schon im HTML vom Server an der Hülle `.os-shell` (components/os/BuehnenFassung.tsx) und zusätzlich am <html>; die
+   Rahmen-Teile werden dann gar nicht gebaut — diese Regeln sind das zweite Netz (z. B. nach einem Seitenwechsel im Browser) und nehmen den Platz
+   der Ablage unten zurück. `data-fenster-titel="aus"`: der einbettende Rahmen zeigt den Titel schon → kein zweiter Titel-Block im Baustein `Seite`
+   (Aktionen rechts im Kopf bleiben). */
+[data-fenster='an'] .leiste-desktop, [data-fenster='an'] .leiste-mobil, [data-fenster='an'] .leiste-mobil-blatt, [data-fenster='an'] .wachstum-kopf,
+[data-fenster='an'] .zoe-fab, [data-fenster='an'] .zoe-fenster, [data-fenster='an'] .os-mitarbeit,
+[data-fenster='an'] .mission-dock, [data-fenster='an'] .mission-rechts, [data-fenster='an'] .mission-instrumente,
+[data-fenster='an'] .mission-raster, [data-fenster='an'] .mission-handy, [data-fenster='an'] .mission-handy-leiste { display: none !important; }
+html[data-fenster='an'], .os-shell[data-fenster='an'] { --os-ablage: 0px; --os-leiste-handy: 0px; --os-ablage-linie: transparent; }
+[data-fenster-titel='aus'] .ui-seite > .ui-kopf > .ui-kopf-text { display: none; }
+[data-fenster-titel='aus'] .ui-seite > .ui-kopf:not(:has(.ui-kopf-aktion)) { display: none; }
+
+/* ─── Vision Control · die neue Hülle (18.12., Paket F3b — components/os/manni/VisionHuelle.tsx, SchrittLeiste.tsx, LichtManni.tsx) ─────────
+   Merkmale am <html> (VisionHuelle): `data-vision-modus` (business|privat → Stimmung; die Werte stehen als Variablen --vision-* aus den Token VISION)
+   und `data-vision-lage` (ruhe: Manni groß in der Mitte · offen: die Bühne). Die Erde liegt in der Hülle UNTER allem (z-index −1 im eigenen Stapel). */
+.vision-himmel { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; transition: background .9s ease; }
+.vision-himmel-schleier { position: absolute; inset: 0; background: radial-gradient(130% 100% at 50% 40%, transparent 45%, rgba(3,5,8,.55) 100%); transition: background .8s ease; }
+html[data-vision-lage='offen'] .vision-himmel-schleier { background: linear-gradient(90deg, rgba(3,5,8,.05) 0%, rgba(3,5,8,.35) 45%, rgba(3,5,8,.6) 100%); }
+.vision-strom { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 40; pointer-events: none; transition: opacity .6s ease; overflow: visible; }
+.vision-strom-funke { stroke-dasharray: 10 480; animation: vision-funke 3.6s linear infinite; filter: drop-shadow(0 0 3px var(--vision-akzent, #21B5AA)); }
+@keyframes vision-funke { from { stroke-dashoffset: 490; } to { stroke-dashoffset: 0; } }
+.vision-welle { position: fixed; inset: 0; z-index: 41; pointer-events: none; animation: vision-welle 1.1s ease-out forwards; }
+@keyframes vision-welle { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }
+.vision-hervor { outline: 2px solid var(--vision-akzent, #21B5AA); outline-offset: 3px; animation: vision-hervor 1.2s ease-in-out 2; }
+@keyframes vision-hervor { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--vision-akzent, #21B5AA) 25%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .vision-strom-funke, .vision-welle, .vision-hervor { animation: none; } .vision-welle { display: none; } }
+[data-licht-anker='dock'] { transition: opacity .5s ease; }
+
+/* Ruhe: die Startseite von Vision Control — Manni groß, Gruß, die eine Zahl (Halo-Anleihe: Ruhe und EINE große Schrift). */
+.vision-start-seite { min-height: 100%; display: flex; flex-direction: column; }
+.vision-ruhe { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 6px; padding: 6vh 24px 24px; min-height: min(78vh, 820px); }
+.vision-ruhe [data-licht-anker='gross'] { margin-bottom: 18px; }
+.vision-gruss { font-size: clamp(40px, 5.2vw, 84px); font-weight: 300; letter-spacing: -.02em; line-height: 1.05; color: var(--ink, #E8ECEA); margin: 0; }
+.vision-datum { font-size: clamp(15px, 1.1vw, 19px); color: var(--ink-dim, #A2ADB0); margin: 4px 0 18px; }
+.vision-zahl { display: grid; justify-items: center; gap: 2px; margin-top: 6px; }
+.vision-zahl-titel { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-dim, #A2ADB0); }
+.vision-zahl-wert { font-size: clamp(56px, 6.4vw, 112px); font-weight: 250; letter-spacing: -.03em; line-height: 1; text-decoration: none; font-variant-numeric: tabular-nums; min-height: 44px; }
+.vision-zahl-wert:focus-visible { outline: 2px solid var(--vision-akzent, #21B5AA); outline-offset: 6px; border-radius: 12px; }
+.vision-zahl-warum { font-size: 14px; color: var(--ink-dim, #A2ADB0); }
+.vision-hinweis { font-size: 15px; color: var(--ink-dim, #A2ADB0); margin: 22px 0 0; max-width: 520px; }
+.vision-mehr { margin: 8px auto 32px; width: min(1100px, calc(100% - 32px)); }
+.vision-mehr > summary { cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; font-size: 14px; color: var(--ink-dim, #A2ADB0); list-style: none; }
+.vision-mehr > summary::before { content: '›'; display: inline-block; margin-right: 8px; transition: transform .2s ease; }
+.vision-mehr[open] > summary::before { transform: rotate(90deg); }
+
+/* Schritt-Leiste unter der Bühne. */
+.vision-schritte { display: none; }
+.vision-schritte-reihe { list-style: none; margin: 0; padding: 0 0 4px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(140px, 1fr); gap: 0; overflow-x: auto; }
+.vision-schritt { position: relative; min-width: 0; }
+.vision-schritt-linie { position: absolute; top: 21px; left: 44px; right: 0; height: 2px; border-radius: 1px; transition: background .5s ease; }
+.vision-schritt-knopf { display: grid; justify-items: start; gap: 8px; width: 100%; min-height: 44px; padding: 0 12px 0 0; background: none; border: none; color: inherit; font: inherit; text-align: left; }
+button.vision-schritt-knopf { cursor: pointer; border-radius: 12px; }
+button.vision-schritt-knopf:focus-visible { outline: 2px solid var(--vision-akzent, #21B5AA); outline-offset: 2px; }
+.vision-schritt-kreis { position: relative; z-index: 1; width: 44px; height: 44px; border-radius: 50%; border: 2px solid; display: inline-flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 650; background-clip: padding-box; transition: background .4s ease, border-color .4s ease, color .4s ease; }
+.vision-schritt-kreis[data-ton='aktiv'], .vision-schritt-kreis[data-ton='ja'] { box-shadow: 0 0 0 0 var(--vision-ton); animation: vision-schritt-puls 2.2s ease-out infinite; }
+@keyframes vision-schritt-puls { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--vision-ton) 55%, transparent); } 100% { box-shadow: 0 0 0 12px transparent; } }
+@media (prefers-reduced-motion: reduce) { .vision-schritt-kreis { animation: none !important; } }
+
+@media (min-width: 1024px) {
+  html[data-mission='an'] .os-shell { position: relative; z-index: 0; isolation: isolate; }
+  html[data-mission='an'] .mission-dock { background: var(--vision-glas, rgba(8,13,16,.72)); -webkit-backdrop-filter: blur(16px) saturate(1.15); backdrop-filter: blur(16px) saturate(1.15); border-right-color: rgba(255,255,255,.06); }
+  html[data-mission='an'] .mission-rechts { background: var(--vision-glas, rgba(8,13,16,.72)); -webkit-backdrop-filter: blur(16px) saturate(1.15); backdrop-filter: blur(16px) saturate(1.15); border-left-color: rgba(255,255,255,.06); overflow-y: auto; }
+  html[data-mission='an'][data-vision-lage='offen'] .os-shell > main { background: var(--vision-buehne, rgba(10,14,17,.9)); }
+  html[data-mission='an'] .mission-instrumente { background: transparent; }
+  html[data-vision-lage='ruhe'] .mission-instrumente { display: none !important; }
+  html[data-mission='an'][data-vision-lage='ruhe'] .mission-dock [data-licht-anker='dock'] { opacity: 0; }
+  html[data-mission='an'] .vision-schritte, html[data-mission='an'] .mission-raster ~ .vision-schritte {
+    display: block !important; position: sticky; bottom: 0; z-index: 6; margin: 12px 16px 16px; padding: 14px 18px 12px; border-radius: 20px;
+    background: var(--vision-glas, rgba(8,13,16,.72)); border: 1px solid rgba(255,255,255,.08); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+    box-shadow: 0 24px 60px -30px rgba(0,0,0,.8);
+  }
+}
+/* Handy (Vollbild-Gespräch): Manni klein im Kopf, die Erde gedimmt dahinter, die Bühne als Blatt von unten. */
+@media (max-width: 720px) {
+  html[data-mission='an'][data-mission-chat='an'] .mission-dock,
+  html[data-mission='an'][data-mission-chat='an'] .mission-handy-leiste { background: var(--vision-glas, rgba(8,13,16,.8)); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+  html[data-mission='an'][data-mission-chat='an'] .mission-dock [data-licht-anker='dock'] { display: none; }
+  html[data-mission='an'][data-mission-chat='an'] .os-shell { position: relative; z-index: 0; isolation: isolate; }
+  .vision-gruss { font-size: 40px; }
+}
+.vision-blatt { position: fixed; left: 0; right: 0; bottom: 0; height: 88dvh; z-index: 90; display: flex; flex-direction: column; overflow: hidden;
+  border-radius: 20px 20px 0 0; border-top: 1px solid rgba(255,255,255,.1); background: var(--bg, #0B1012); box-shadow: 0 -24px 60px -20px rgba(0,0,0,.7);
+  padding-bottom: env(safe-area-inset-bottom, 0px); animation: vision-blatt-auf .32s cubic-bezier(.2,.8,.2,1); }
+.vision-blatt-griff { position: absolute; top: 6px; left: 50%; width: 40px; height: 4px; margin-left: -20px; border-radius: 2px; background: rgba(255,255,255,.2); }
+@keyframes vision-blatt-auf { from { transform: translateY(100%); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .vision-blatt { animation: none; } }
+
+/* ─── Vision-Stil für die ganze Software (18.12., Paket D1 — DESIGN_STANDARD.md › Vision-Stil; Token GLAS · STUFE · BEWEGUNG · AKZENT in
+   lib/make-one/design.ts). Gilt über die Bausteine (Karte, Kennzahl, Zahl, Knopf, Hinweis, Seite-Kopf, Leerzustand, EineZahl), nie je Seite.
+   Die Stimmung (`--ui-akzent`, `--ui-glas`, `data-ui-stimmung` am <html>) setzt components/os/ui/stimmung.tsx — nur bei Vision Control an
+   oder in der Bühne. Die helle Zuhause-Instanz (`data-make-instanz="privat"`) bleibt unberührt. ─────────────────────────────────────────── */
+:root:not([data-make-instanz='privat']) .ui-karte.ui-glas { transition: background .9s cubic-bezier(.22,1,.36,1), border-color .45s ease, box-shadow .9s ease; }
+:root:not([data-make-instanz='privat']) .ui-karte-klick.ui-glas:hover { border-color: color-mix(in srgb, var(--ui-akzent, #58D9CD) 30%, transparent); }
+/* Unschärfe hinter dem Glas nur über der Erde (Stimmung an) — auf dem ruhigen Grund kostet sie nur Rechenzeit. */
+html[data-ui-stimmung] .ui-karte.ui-glas, html[data-ui-stimmung] .ui-kennzahl, html[data-ui-stimmung] .ui-hinweis { -webkit-backdrop-filter: blur(14px) saturate(1.12); backdrop-filter: blur(14px) saturate(1.12); }
+/* Seite-Kopf: ruhiger Titel, der Bereichspunkt leuchtet leise; in einer Stimmung trägt der Kopf eine feine Lichtlinie in ihrem Akzent. */
+:root:not([data-make-instanz='privat']) .ui-kopf-titel { font-weight: 600; letter-spacing: -.022em; }
+html[data-ui-stimmung] .ui-seite > .ui-kopf { position: relative; padding-bottom: 14px; }
+html[data-ui-stimmung] .ui-seite > .ui-kopf::after { content: ''; position: absolute; left: 0; bottom: 0; width: min(220px, 40%); height: 1px; pointer-events: none;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--ui-akzent) 70%, transparent), transparent); }
+/* Hauptaktion: ein weicher Schein in der Stimmung (kein Leuchtkranz, Rezept TIEF). */
+:root:not([data-make-instanz='privat']) .ui-knopf-schein { box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 10px 28px -16px color-mix(in srgb, var(--ui-akzent, #58D9CD) 80%, transparent); transition: box-shadow .45s ease, background .9s ease, border-color .9s ease, color .9s ease; }
+:root:not([data-make-instanz='privat']) .ui-hinweis { border-radius: 16px; }
+:root:not([data-make-instanz='privat']) .ui-kennzahl { transition: background .9s ease, border-color .45s ease; }
+.ui-eine-zahl-wert { margin: 2px 0; }
+@media (prefers-reduced-motion: reduce) {
+  .ui-karte.ui-glas, .ui-knopf-schein, .ui-kennzahl { transition: none !important; }
+}

@@ -1,27 +1,37 @@
 'use client';
 
-// ─── /os/manni — Vision Control: der digitale CEO (13.12., MANNI_PLAN.md › E5 + 8) ──────────────────────────────────────────────────
-// Kevin 13.12.: „MAKE OS wird dann zum digitalen CEO … nichts reinnehmen, was privat ist … die Sales-Zahlen kommen über das Akquise-System.“
-// Die Seite gehört zum Business: im Privat-Bereich bietet sie nur den Wechsel an (Vision Control ist dort aus, useMission). Am Rechner schaltet
-// sie Vision Control ein; darunter die festen CEO-Läufe (CeoLaeufe) und die Zonen kurz erklärt. Am Handy: der bekannte Chat unten rechts.
+// ─── /os/manni — Vision Control: der Start (13.12., MANNI_PLAN.md › E5 + 8; seit 18.12. die neue Hülle, Paket F3b) ─────────────────────
+// Ruhe (VISION_CONTROL_BAU.md › 1.4, Entwurf prototype/vision-control): die Erde als ruhiger Hintergrund, Manni als Licht groß in der Mitte,
+// darunter der Gruß und die EINE Zahl, die heute zählt (Antwort zuerst) — alles andere eingeklappt. Sobald etwas geöffnet wird (eine Seite, ein
+// Raster), gleitet Manni nach links ins Gespräch (`lichtGleiten`). Zwei Modi (lib/manni/modus.ts): feste CEO-Läufe und Cockpit-Übernahme gibt es
+// nur im Business — privat läuft nichts von selbst. Am Handy: das Gespräch im Vollbild (`?chat=1`), Manni klein im Kopf.
 
-import { useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Seite, Karte, Knopf } from '../ui';
+import { Seite, Karte, Knopf, Erklaert, useMedien } from '../ui';
 import { ManniFigur } from './Figur';
+import { LichtManni, lichtGleiten } from './LichtManni';
 import { useMission } from './useMission';
+import { useFenster } from './fenster';
 import { CeoLaeufe } from './CeoLaeufe';
 import { CockpitUebernahme } from './CockpitUebernahme';
+import { VisionBrain } from './VisionBrain';
+import { MorgenBriefing } from './MorgenBriefing';
 import { assistentName } from '@/lib/make-one/assistent';
-import { FARBE } from '@/lib/make-one/design';
+import { BEDEUTUNG_FARBE, FARBE, VISION } from '@/lib/make-one/design';
 import { WEG } from '@/lib/wege';
+import { berlinerStunde, datumZeile, grussFuer, istBrainAnsicht, wichtigeZahl, type WichtigeZahl } from '@/lib/manni/huelle';
+import { instrumenteAus } from '@/lib/manni/instrumente';
+import type { PrivatInstrument } from '@/lib/manni/instrumente-privat';
+import type { MissionModus } from '@/lib/manni/modus';
 
 const ASSISTENT_NAME = assistentName();
 
 const ZONEN: { titel: string; text: string; beispiel: string }[] = [
-  { titel: `Links: ${ASSISTENT_NAME}`, text: 'Sprich oder schreib, was zu tun ist. Er kennt Brain, Aufgaben, Termine, Markttraktion, Mandate und Finanzen des Business und gibt Fachaufträge an die Heads weiter.', beispiel: '„Was brennt diese Woche, und was ist die eine Sache für heute?“' },
-  { titel: 'Mitte: die Bühne', text: `Hier öffnet ${ASSISTENT_NAME} die Ansicht, über die ihr sprecht — echte Seiten von MAKE OS, in denen du direkt weiterarbeiten kannst.`, beispiel: '„Zeig mir die offenen Rechnungen.“' },
-  { titel: 'Rechts: Plan & Freigaben', text: `Was heute wichtig ist und alles, was ${ASSISTENT_NAME} vorbereitet hat — Aufgaben, Entscheidungen, Entwürfe. Nichts verlässt das System ohne deinen Klick.`, beispiel: 'Die Top 3 der Woche warten auf deine Bestätigung.' },
+  { titel: `Links: ${ASSISTENT_NAME}`, text: 'Sprich oder schreib, was zu tun ist. Er kennt Brain, Aufgaben, Termine und die Bereiche des gewählten Modus und gibt Fachaufträge an die Heads weiter.', beispiel: '„Was brennt diese Woche, und was ist die eine Sache für heute?“' },
+  { titel: 'Mitte: die Bühne', text: `Hier öffnet ${ASSISTENT_NAME} die Ansicht, über die ihr sprecht — echte Seiten von MAKE OS, in denen du direkt weiterarbeiten kannst. Darunter zeigt die Schritt-Leiste jeden Schritt eines Ablaufs.`, beispiel: '„Zeig mir die offenen Rechnungen.“' },
+  { titel: 'Rechts: Wartet auf dich · Läuft', text: `Alles, was ${ASSISTENT_NAME} vorbereitet hat und dein Ja braucht, und was gerade läuft. Nichts verlässt das System ohne deinen Klick.`, beispiel: 'Die Top 3 der Woche warten auf deine Bestätigung.' },
 ];
 
 /** `?chat=1` in der Adresse — das Gespräch im Vollbild (nur am Handy wirksam). */
@@ -30,18 +40,30 @@ function useSearchParamsChat(): boolean {
 }
 
 export function MissionStart() {
-  const { an, moeglich, setzen } = useMission();
+  const { an, moeglich, modus, setzen } = useMission();
+  const privat = modus === 'privat';
   const router = useRouter();
+  const fenster = useFenster();
   useEffect(() => { if (moeglich) setzen(true); }, [moeglich, setzen]);
   // Vision Control als Handy-App (18.12.): mit `?chat=1` füllt das Gespräch am Handy (≤ 720 px) den Bildschirm — dasselbe Dock wie am Rechner,
   // nur per CSS groß gezogen (app/globals.css › „Vision Control am Handy“). Der Kurzbefehl der installierten App führt direkt hierher.
   const chatWunsch = useSearchParamsChat();
+  // Ansicht Brain (18.12., `?ansicht=brain`): kein Modus — das Brain des gewählten Modus groß auf der Bühne (auch in der Bühnen-Fassung am Handy).
+  const brain = istBrainAnsicht(useSearchParams()?.get('ansicht'));
   const chat = moeglich && chatWunsch;
   useEffect(() => {
     if (!chat) return;
     document.documentElement.dataset.missionChat = 'an';
     return () => { delete document.documentElement.dataset.missionChat; };
   }, [chat]);
+
+  // Gleiten: kommt man in die Ruhe, schwebt Manni aus dem Gespräch in die Mitte; geht etwas auf, gleitet er zurück nach links.
+  const ruhe = an && fenster.length < 2 && !brain;
+  useEffect(() => {
+    if (!ruhe) return;
+    lichtGleiten('dock', 'gross');
+    return () => lichtGleiten('gross', 'dock');
+  }, [ruhe]);
 
   if (!moeglich) {
     return (
@@ -50,7 +72,7 @@ export function MissionStart() {
           <div style={{ display: 'flex', gap: 20, alignItems: 'center', flexWrap: 'wrap' }}>
             <ManniFigur zustand="ruhig" groesse={96} />
             <div style={{ flex: '1 1 260px', fontSize: 15, lineHeight: 1.55, color: FARBE.ink }}>
-              Vision Control ist dein digitaler CEO und arbeitet nur im Business. Privates bleibt draußen.
+              Vision Control gibt es in zwei Modi — Business und Privat. Wähle oben den Bereich.
             </div>
           </div>
           <div style={{ marginTop: 14 }}><Knopf haupt onClick={() => router.push('/os/manni?space=business')}>Zum Business wechseln</Knopf></div>
@@ -59,44 +81,105 @@ export function MissionStart() {
     );
   }
 
+  if (brain) return <VisionBrain modus={modus} />;
+
   return (
-    <Seite titel="Vision Control" unter={`Dein digitaler CEO: mit ${ASSISTENT_NAME} die Vision weiterbauen und die Firma im Gespräch führen.`}
-      rechts={<Knopf leise onClick={() => setzen(!an)}>{an ? 'Vision Control verlassen' : 'Vision Control einschalten'}</Knopf>}>
-      <Karte>
-        <div style={{ display: 'flex', gap: 20, alignItems: 'center', flexWrap: 'wrap' }}>
-          <ManniFigur zustand="freut" groesse={120} />
-          <div style={{ flex: '1 1 280px', fontSize: 16, lineHeight: 1.55, color: FARBE.ink }}>
-            Hallo, ich bin {ASSISTENT_NAME}, dein digitaler CEO. Sag mir links, woran wir arbeiten — ich hole die passende Ansicht in die Mitte,
-            warne früh, wenn etwas brennt, und lege alles, was deine Zustimmung braucht, rechts bereit.
-          </div>
-        </div>
-      </Karte>
-      {/* Nur am Handy: das Gespräch im Vollbild öffnen; oben eine schmale Leiste führt zurück zur Übersicht. */}
-      <div className="mission-handy"><Knopf haupt voll onClick={() => router.push(WEG.manniChat())}>Mit {ASSISTENT_NAME} sprechen</Knopf></div>
+    <div className="vision-start-seite">
+      {/* Ruhe: Manni groß, Gruß, die eine Zahl. Ausgeschaltet (Vision Control verlassen) bleibt die Seite schlicht mit dem Knopf zum Einschalten. */}
+      {an ? <Ruhe modus={modus} /> : (
+        <Seite titel="Vision Control" rechts={<Knopf haupt onClick={() => setzen(true)}>Vision Control einschalten</Knopf>}>
+          <Karte><p style={{ margin: 0, fontSize: 15, lineHeight: 1.55, color: FARBE.ink }}>Vision Control ist auf diesem Gerät aus. Schalte es ein, um mit {ASSISTENT_NAME} zu steuern.</p></Karte>
+        </Seite>
+      )}
+      {/* Nur am Handy: das Gespräch im Vollbild öffnen; oben eine schmale Leiste führt zurück zur Übersicht — mit Manni klein im Kopf. */}
+      <div className="mission-handy"><Knopf haupt voll onClick={() => router.push(WEG.manniChat(modus))}>Mit {ASSISTENT_NAME} sprechen</Knopf></div>
       {chat && (
         <div className="mission-handy-leiste">
-          <Knopf leise onClick={() => router.push(WEG.manni())}>‹ Übersicht</Knopf>
-          <span style={{ fontSize: 15, fontWeight: 650, color: FARBE.ink }}>Vision Control</span>
+          <Knopf leise onClick={() => router.push(WEG.manni(modus))}>‹ Übersicht</Knopf>
+          <LichtManni zustand="ruhig" groesse={28} modus={modus} anker="kopf" />
+          <span style={{ fontSize: 15, fontWeight: 650, color: FARBE.ink }}>{ASSISTENT_NAME}</span>
         </div>
       )}
-      <CeoLaeufe />
-      <CockpitUebernahme />
-      {/* Die Zonen gibt es nur am Rechner (Vision Control ab 1024 px) — am Handy erklären sie nichts, was man sieht (Audit 18.12., app/globals.css). */}
-      <div className="mission-zonen">
-        {ZONEN.map((z, i) => (
-          <Karte key={z.titel} i={i + 2}>
-            <div style={{ fontSize: 16, fontWeight: 650, color: FARBE.ink }}>{z.titel}</div>
-            <p style={{ fontSize: 14, lineHeight: 1.55, color: FARBE.inkDim, margin: '6px 0 0' }}>{z.text}</p>
-            <p style={{ fontSize: 13, color: FARBE.inkLeise, margin: '8px 0 0' }}>Zum Beispiel: {z.beispiel}</p>
-          </Karte>
-        ))}
-        <Karte i={5}>
-          <div style={{ fontSize: 16, fontWeight: 650, color: FARBE.ink }}>Tastatur</div>
-          <p style={{ fontSize: 14, lineHeight: 1.7, color: FARBE.inkDim, margin: '6px 0 0' }}>
-            ⌘J ins Eingabefeld · ⌘⇧M Vision Control an/aus · Esc hält eine Antwort an · / zeigt Befehle · ↑ holt die letzte Frage · Leertaste halten (Feld leer) = sprechen · ⌘↵ gibt die markierte Karte frei · ⌘K „{ASSISTENT_NAME} fragen“.
-          </p>
-        </Karte>
-      </div>
-    </Seite>
+      {/* Einzelheiten eingeklappt (Antwort zuerst): die festen Läufe, die Cockpit-Übernahme und wie Vision Control aufgebaut ist. */}
+      <details className="vision-mehr">
+        <summary>Mehr zu Vision Control</summary>
+        <div style={{ display: 'grid', gap: 16, marginTop: 12 }}>
+          {!privat && <CeoLaeufe />}
+          {!privat && <CockpitUebernahme />}
+          <div className="mission-zonen">
+            {ZONEN.map((z, i) => (
+              <Karte key={z.titel} i={i + 2}>
+                <div style={{ fontSize: 16, fontWeight: 650, color: FARBE.ink }}>{z.titel}</div>
+                <p style={{ fontSize: 14, lineHeight: 1.55, color: FARBE.inkDim, margin: '6px 0 0' }}>{z.text}</p>
+                <p style={{ fontSize: 13, color: FARBE.inkLeise, margin: '8px 0 0' }}>Zum Beispiel: {z.beispiel}</p>
+              </Karte>
+            ))}
+            <Karte i={5}>
+              <div style={{ fontSize: 16, fontWeight: 650, color: FARBE.ink }}>Tastatur</div>
+              <p style={{ fontSize: 14, lineHeight: 1.7, color: FARBE.inkDim, margin: '6px 0 0' }}>
+                ⌘J ins Eingabefeld · ⌘⇧M Vision Control an/aus · Esc hält eine Antwort an · / zeigt Befehle · ↑ holt die letzte Frage · Leertaste halten (Feld leer) = sprechen · ⌘↵ gibt die markierte Karte frei · ⌘K „{ASSISTENT_NAME} fragen“.
+              </p>
+            </Karte>
+          </div>
+          <div><Knopf leise onClick={() => setzen(false)}>Vision Control verlassen</Knopf></div>
+        </div>
+      </details>
+    </div>
+  );
+}
+
+/** Die Ruhe: Manni groß in der Mitte, Gruß, Datum und die eine Zahl. */
+function Ruhe({ modus }: { modus: MissionModus }) {
+  const gross = useMedien('(min-width: 1800px)');
+  const [jetzt, setJetzt] = useState<Date | null>(null);
+  useEffect(() => { setJetzt(new Date()); const iv = window.setInterval(() => setJetzt(new Date()), 60_000); return () => window.clearInterval(iv); }, []);
+  // Morgen-Briefing (18.12., B1): läuft es, steht nur die Meldung links und die Erde rechts — Gruß und Zahl warten (feste Stelle, damit es nicht neu startet).
+  const [briefing, setBriefing] = useState(false);
+  return (
+    <section className="vision-ruhe" aria-label="Vision Control" style={briefing ? { alignItems: 'flex-start' } : undefined}>
+      {!briefing && <LichtManni zustand="ruhig" groesse={gross ? 300 : 220} modus={modus} anker="gross" />}
+      {!briefing && <h1 className="vision-gruss">{jetzt ? grussFuer(berlinerStunde(jetzt)) : ' '}</h1>}
+      {!briefing && <p className="vision-datum">{jetzt ? datumZeile(jetzt) : ' '}</p>}
+      {!briefing && <EineZahl modus={modus} />}
+      <MorgenBriefing modus={modus} beiLauf={setBriefing} />
+      {!briefing && <p className="vision-hinweis">{modus === 'privat' ? `Sag ${ASSISTENT_NAME} links, worum es geht — Gesundheit, Routinen, Familie oder Haushalt.` : `Sag ${ASSISTENT_NAME} links, was zu tun ist — er holt die Ansicht in die Mitte und zeigt jeden Schritt.`}</p>}
+    </section>
+  );
+}
+
+/** JSON einer Quelle oder `undefined`, wenn sie scheitert — „nicht geladen“ ist nicht „leer“. */
+const holen = (url: string) => fetch(url).then(r => (r.ok ? r.json() : undefined)).catch(() => undefined);
+
+/** Die eine Zahl (Halo-Anleihe): aus den Instrumenten, die es schon gibt — rechnet nichts neu. Fehlt alles, steht nichts (kein Platzhalter). */
+function EineZahl({ modus }: { modus: MissionModus }) {
+  const [zahl, setZahl] = useState<WichtigeZahl | null | undefined>(undefined);
+  const laden = useCallback(() => {
+    if (document.visibilityState !== 'visible') return;
+    if (modus === 'privat') {
+      void holen('/api/manni/instrumente?space=privat').then(d => setZahl(wichtigeZahl('privat', Array.isArray(d?.instrumente) ? d.instrumente as PrivatInstrument[] : [])));
+      return;
+    }
+    const jahr = new Date().getFullYear();
+    void Promise.all([holen('/api/business?space=business'), holen('/api/state/ziele?space=business')]).then(([b, z]) =>
+      setZahl(wichtigeZahl('business', instrumenteAus({ bi: b?.bi ?? null, mrr: typeof b?.modell?.mrr === 'number' ? b.modell.mrr : null, jahresziele: Array.isArray(z?.jahr) ? z.jahr : [], jahr, nichtGeladen: { index: b === undefined, ziele: z === undefined } }))));
+  }, [modus]);
+  useEffect(() => {
+    setZahl(undefined);
+    laden();
+    const iv = window.setInterval(laden, 300_000);
+    window.addEventListener('make-mission-neu', laden);
+    return () => { window.clearInterval(iv); window.removeEventListener('make-mission-neu', laden); };
+  }, [laden]);
+  if (zahl === undefined) return <div className="manni-skelett" style={{ width: 220, height: 88, margin: '8px auto 0' }} aria-hidden />;
+  if (zahl === null) return null;
+  const farbe = zahl.ton === 'rot' ? BEDEUTUNG_FARBE.kritisch : zahl.ton === 'gelb' ? BEDEUTUNG_FARBE.achtung : VISION[modus].akzent;
+  return (
+    <div className="vision-zahl">
+      <Erklaert erklaerung="manni.eineZahl" name={zahl.titel}>
+        <span className="vision-zahl-titel">{zahl.titel}</span>
+      </Erklaert>
+      <Link href={zahl.href} className="vision-zahl-wert" style={{ color: zahl.ton === 'grau' ? FARBE.ink : farbe }} aria-label={`${zahl.titel}: ${zahl.anzeige} — öffnen`}>{zahl.anzeige}</Link>
+      {zahl.warum && <span className="vision-zahl-warum">{zahl.warum}</span>}
+    </div>
   );
 }

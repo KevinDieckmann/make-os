@@ -7,6 +7,7 @@
 // Kopf und Manni aus (`imFenster`, app/globals.css › Fenster).
 
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 
 export interface Fenster { titel: string; href: string }
 export const FENSTER_MAX = 4;
@@ -48,14 +49,63 @@ export function useFenster(): Fenster[] {
   return liste;
 }
 
-/** Die Adresse für die Einbettung. */
-export const fensterAdresse = (href: string) => {
+// ── Bühnen-Fassung einer Seite (18.12., VISION_CONTROL_BAU.md › 1.2, Paket F2) ────────────────────────────────────────────────────────────────
+// `?fenster=1` = die Seite zeigt NUR ihren Inhalt: ohne Leiste, Kopf, Manni (Dock, Kugel, Panel), Instrumente, Anwesenheit, Glocke, Update-Hinweis.
+// Gilt eingebettet (iframe der Bühne) UND direkt geöffnet. Entschieden wird schon beim Bauen der Seite auf dem Server (`useBuehnenFassung` liest die
+// Adresse — die Rahmen-Teile stehen gar nicht erst im HTML, also kein Aufblitzen), app/os/layout.tsx hängt daran (components/os/BuehnenFassung.tsx).
+// `&rahmen=1` = der einbettende Rahmen trägt den Titel schon → der Titel-Block des Bausteins `Seite` fällt weg (app/globals.css › Fenster).
+// Reine Darstellung: die Marke ändert KEIN Recht — jede Seite und jede Route prüft weiter serverseitig (Wächter tests/manni-fenster-fassung.test.ts).
+
+export const FENSTER_PARAMETER = 'fenster';
+export const RAHMEN_PARAMETER = 'rahmen';
+
+type Abfrage = { get(name: string): string | null } | null | undefined;
+/** Trägt die Adresse die Marke der Bühnen-Fassung? (rein) */
+export const fensterMarke = (q: Abfrage): boolean => q?.get(FENSTER_PARAMETER) === '1';
+/** Trägt der Rahmen den Titel schon? Nur zusammen mit der Bühnen-Fassung. (rein) */
+export const rahmenTraegtTitel = (q: Abfrage): boolean => fensterMarke(q) && q?.get(RAHMEN_PARAMETER) === '1';
+
+/**
+ * Die Adresse für die Einbettung (rein): `fenster=1`, und — wenn der Rahmen den Titel zeigt (Vorgabe, so macht es das Raster) — `rahmen=1`.
+ * Schon gesetzte Marken werden nicht verdoppelt; der Anker bleibt am Ende.
+ */
+export const fensterAdresse = (href: string, o: { titelImRahmen?: boolean } = {}) => {
   const [pfad, anker = ''] = href.split('#');
-  return `${pfad}${pfad.includes('?') ? '&' : '?'}fenster=1${anker ? `#${anker}` : ''}`;
+  const [weg, abfrage = ''] = pfad.split('?');
+  const q = new URLSearchParams(abfrage);
+  q.set(FENSTER_PARAMETER, '1');
+  if (o.titelImRahmen === false) q.delete(RAHMEN_PARAMETER); else q.set(RAHMEN_PARAMETER, '1');
+  return `${weg}?${q.toString()}${anker ? `#${anker}` : ''}`;
 };
 
-/** Läuft diese Seite eingebettet in einem Fenster der Bühne? */
+const eingebettet = (): boolean => { try { return typeof window !== 'undefined' && window.self !== window.top; } catch { return true; } };
+/** Eingebettet bleibt die Fassung bestehen, auch wenn ein Link in der Seite die Marke nicht weiterträgt (je Dokument, nie auf dem Server gesetzt). */
+let eingebettetGemerkt: { titelImRahmen: boolean } | null = null;
+
+/** Läuft diese Seite gerade in der Bühnen-Fassung? Die Marke in der Adresse genügt — eingebettet oder direkt geöffnet. */
 export function imFenster(): boolean {
   if (typeof window === 'undefined') return false;
-  try { return window.self !== window.top && new URLSearchParams(window.location.search).get('fenster') === '1'; } catch { return true; }
+  try { return fensterMarke(new URLSearchParams(window.location.search)) || (eingebettet() && !!eingebettetGemerkt); } catch { return true; }
+}
+
+/**
+ * Die Bühnen-Fassung als Hook — auf dem Server aus der Adresse der Anfrage, im Browser dieselbe Antwort beim ersten Bild (kein Aufblitzen, kein
+ * Hydrations-Unterschied). `fassung` = nur Inhalt; `titelImRahmen` = der Rahmen zeigt den Titel schon.
+ */
+export function useBuehnenFassung(): { fassung: boolean; titelImRahmen: boolean } {
+  const q = useSearchParams();
+  const marke = fensterMarke(q);
+  const titel = rahmenTraegtTitel(q);
+  const [gemerkt, setGemerkt] = useState<{ titelImRahmen: boolean } | null>(null);
+  useEffect(() => {
+    if (marke && eingebettet()) eingebettetGemerkt = { titelImRahmen: titel };
+    setGemerkt(eingebettet() ? eingebettetGemerkt : null);
+  }, [marke, titel]);
+  const fassung = marke || !!gemerkt;
+  // Dasselbe Merkmal am <html> (useMission setzt es ebenso): für alles, was außerhalb des Rahmens hängt.
+  useEffect(() => {
+    const h = document.documentElement;
+    if (fassung) h.dataset.fenster = 'an'; else delete h.dataset.fenster;
+  }, [fassung]);
+  return { fassung, titelImRahmen: marke ? titel : !!gemerkt?.titelImRahmen };
 }

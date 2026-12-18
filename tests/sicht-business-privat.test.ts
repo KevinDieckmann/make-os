@@ -344,8 +344,9 @@ describe('Alle lesenden Routen: Sicht Business ohne Privat, Sicht Privat ohne Bu
     await db.saveJson('agenten-faeden--person-a', { v: 1, faeden: [
       { ...fd('fd-00000000-0000-4000-8000-0000000000b1', { art: 'zoe' }, 'privat', PRIVAT.zoe), kette: ['zoe'] },
       { ...fd('fd-00000000-0000-4000-8000-0000000000b2', { art: 'zoe' }, 'business', BUSINESS.zoe), kette: ['zoe'] },
-      fd('fd-00000000-0000-4000-8000-0000000000b3', { art: 'head', headId: 'assistenz' }, 'privat', PRIVAT.head),
-      fd('fd-00000000-0000-4000-8000-0000000000b4', { art: 'head', headId: 'sales' }, 'business', BUSINESS.head),
+      // Über Manni gegeben (Kette beginnt mit „zoe“) — so stehen sie auch unter Vision Control › Laufende Aufträge, je Modus (18.12.).
+      { ...fd('fd-00000000-0000-4000-8000-0000000000b3', { art: 'head', headId: 'assistenz' }, 'privat', PRIVAT.head), kette: ['zoe', 'head:assistenz'] },
+      { ...fd('fd-00000000-0000-4000-8000-0000000000b4', { art: 'head', headId: 'sales' }, 'business', BUSINESS.head), kette: ['zoe', 'head:sales'] },
     ] });
 
     // Postfächer je Bereich + je ein Mail-Kopf.
@@ -422,6 +423,36 @@ describe('Alle lesenden Routen: Sicht Business ohne Privat, Sicht Privat ohne Bu
     const w = await manniFadenFuer('person-a', PRIV, 'Weiter ohne Sicht', { bereich: 'privat' });
     expect('faden' in w && w.faden.id).toBe(PRIV);
   });
+
+  // Vision Control in zwei Modi (18.12., lib/manni/modus.ts): `manni/runde`, `manni/ticker`, `manni/laufend`, `manni/instrumente` stehen bewusst
+  // nicht mehr in ROUTEN_BEREICH — sie filtern mit `?space=` SELBST und laufen damit oben in BEIDEN Sichten durch die Marken-Prüfung. Hier die
+  // Gegenprobe: jede liefert in ihrem Modus das Eigene und nie das Andere; ohne `?space=` gibt es keine Antwort mit Inhalt (400).
+  it('Vision Control: die Routen filtern selbst — Business ohne Privat-Marke, Privat ohne Business-Marke, das Eigene kommt an', async () => {
+    const { routenBereich } = await import('@/lib/zugang/sicht-bereich');
+    const VC = ['manni/runde', 'manni/ticker', 'manni/laufend', 'manni/instrumente'];
+    for (const pfad of VC) {
+      expect(routen, pfad).toContain(pfad);
+      expect(routenBereich(pfad), pfad).toBeNull();
+      const b = await rufeGet(pfad, 'business'), p = await rufeGet(pfad, 'privat');
+      if (b === 'frist' || 'fehler' in b || p === 'frist' || 'fehler' in p) throw new Error(`${pfad}: keine Antwort`);
+      expect([b.status, p.status], pfad).toEqual([200, 200]);
+      for (const [name, marke] of Object.entries(PRIVAT)) expect(b.text.includes(marke), `${pfad}?space=business → ${name}`).toBe(false);
+      for (const [name, marke] of Object.entries(BUSINESS)) expect(p.text.includes(marke), `${pfad}?space=privat → ${name}`).toBe(false);
+      const m = (await import(`@/app/api/${pfad}/route`)) as { GET: Handler };
+      const ohne = await m.GET(new Request(`http://test/api/${pfad}`, { headers: sitzung('person-a') }));
+      expect(ohne.status, `${pfad} ohne ?space=`).toBe(400);
+      expect(await ohne.text(), pfad).not.toMatch(/MARKE/);
+    }
+    const rb = await rufeGet('manni/runde', 'business'), rp = await rufeGet('manni/runde', 'privat');
+    if (rb === 'frist' || 'fehler' in rb || rp === 'frist' || 'fehler' in rp) throw new Error('manni/runde: keine Antwort');
+    expect(rb.text).toContain(BUSINESS.aufgabe);
+    expect(rb.text).toContain(BUSINESS.crm);
+    expect(rp.text).toContain(PRIVAT.aufgabe);
+    const lb = await rufeGet('manni/laufend', 'business'), lp = await rufeGet('manni/laufend', 'privat');
+    if (lb === 'frist' || 'fehler' in lb || lp === 'frist' || 'fehler' in lp) throw new Error('manni/laufend: keine Antwort');
+    expect(lp.text).toContain(PRIVAT.head);
+    expect(lb.text).toContain(BUSINESS.head);
+  }, 120_000);
 
   it('Gegenprobe: jede Marke kommt in ihrer eigenen Sicht an (die Saat ist lesbar, die Filter lassen das Eigene durch)', async () => {
     const gefunden = { privat: new Set<string>(), business: new Set<string>() };

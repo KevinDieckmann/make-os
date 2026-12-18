@@ -19,7 +19,8 @@ import { WEG, eventLink } from '@/lib/wege';
 import { manniFragen } from './ManniFragen';
 import Link from 'next/link';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { FARBE as C, TYP } from '@/lib/make-one/design';
+import { FARBE as C, TYP, RAND, ECKE } from '@/lib/make-one/design';
+import { hauch } from '@/lib/make-one/hauch';
 import { suchPasst } from '@/lib/text/such-norm';
 import { Karte, Ueberschrift, Liste, Zeile, Leer, Knopf, Punkt, Zahl, Raster, useBreit, LEUCHT, FadenLinie, ZeileAktionen, useRueckgaengig, useRueckfrage, Arbeitsflaeche, FilterKnopf, FilterGruppe, ListenAbschnitt, Klappbar, feld, type ZeilenMehr } from '../ui';
 import { monatBeschriftung } from '@/lib/lichtfaeden/reihen';
@@ -44,6 +45,9 @@ import type { DealsAnsicht } from '@/lib/crm/adresse';
 import { ausgenommen } from '@/lib/crm/einschraenkung';
 import { sqlRegelText, standardZumRechnen } from '@/lib/crm/scoring';
 import { leadZeileFuer } from '@/lib/crm/leads';
+// Vision-Stil (18.12., D2): oben die Antwort — gewichteter Wert · nächste Schritte fällig · verloren 30 T. — und der laufende Pipeline-Review.
+import { VertriebKopf, useVertriebAblauf, ABLAUF_HERVOR, GeradeDran } from './VertriebKopf';
+import { pipelineKopf } from '@/lib/crm/vertrieb-kopf';
 
 import { tagVon } from '@/lib/zeit';
 const AMPEL = { gruen: LEUCHT.gut, gelb: LEUCHT.achtung, rot: LEUCHT.kritisch } as const;
@@ -79,6 +83,7 @@ export function Pipeline({ api, ansicht = 'board', zuKontakt, zuLeads, zuAkte, z
   const [stufeFilter, setStufeFilter] = useState<ChancenStufe | 'alle'>('alle');
   // In EINER Spalte (schmal, Handy) stehen Prognose und Head zugeklappt über der Liste — sonst schiebt die große Karte die Deals aus dem Bild.
   const [prognoseOffen, setPrognoseOffen] = useState(false);
+  const ablauf = useVertriebAblauf('pipeline');
   const crm = api.crm;
   if (!crm) return <Karte i={0}><Leer>Lädt …</Leer></Karte>;
   const ich = api.ich;
@@ -91,6 +96,8 @@ export function Pipeline({ api, ansicht = 'board', zuKontakt, zuLeads, zuAkte, z
   const p = wahl === 'alle' ? crm.prognose : prognose(chancen, crm.heute, crm.stand.wahrscheinlichkeiten);
   const jePerson = prognoseJePerson(crm.stand.chancen, crm.heute, crm.stand.wahrscheinlichkeiten);
   const ohneWert = dealsOhneWert(chancen);
+  // Antwort zuerst: dieselbe Prognose wie darunter, die fälligen Schritte und Verlorenes der letzten 30 Tage — für die Auswahl (Alle · Meins · …).
+  const antwort = <VertriebKopf i={0} ablauf={ablauf} daten={pipelineKopf({ gewichtet: p.gewichtet, offen: p.offen, ohneSchritt: p.ohneSchritt, chancen, offeneStufen: offen.map(s => s.id), heute: crm.heute })} />;
   // Eine Definition für die Win Rate überall (Auswertung, Kennzahl, hier): Fenster, Mindestzahl und Texte aus `WIN_RATE` (2.14).
   const wl = winLoss(crm.stand.chancen, crm.heute);
   const meine = ich ? jePerson.find(x => x.person === ich) : undefined;
@@ -236,7 +243,7 @@ export function Pipeline({ api, ansicht = 'board', zuKontakt, zuLeads, zuAkte, z
     const filterZahl = (stufeFilter !== 'alle' ? 1 : 0) + (geschlossen ? 1 : 0);
     const filterWeg = () => { setStufeFilter('alle'); setGeschlossen(false); };
     // Ein Klick öffnet die Deal-Akte als eigene Seite (30.10., Kevin: „sauber in die Akte gehen“) — ohne `zuAkte` (eingebettet) wie bisher unter der Zeile.
-    const zeileVon = (c: Chance) => <ChancenZeile key={c.id} c={c} api={api} offen={!zuAkte && auswahl === c.id} inline onKlick={() => (zuAkte ? zuAkte(c.id) : setAuswahl(auswahl === c.id ? null : c.id))} zuKontakt={zuKontakt} deal={deal} wunsch={wunsch?.id === c.id ? wunsch.ziel : undefined} wunschWeg={() => setWunsch(null)} />;
+    const zeileVon = (c: Chance) => <ChancenZeile key={c.id} c={c} api={api} dran={ablauf?.kennung === c.id} offen={!zuAkte && auswahl === c.id} inline onKlick={() => (zuAkte ? zuAkte(c.id) : setAuswahl(auswahl === c.id ? null : c.id))} zuKontakt={zuKontakt} deal={deal} wunsch={wunsch?.id === c.id ? wunsch.ziel : undefined} wunschWeg={() => setWunsch(null)} />;
     const leiste = (
       <>
         {ansichtWahl}
@@ -290,7 +297,7 @@ export function Pipeline({ api, ansicht = 'board', zuKontakt, zuLeads, zuAkte, z
           zaehler={<span title={`${kurzEuro(p.offen)} offen · ${kurzEuro(p.gewichtet)} gewichtet`}><b style={{ color: C.ink, fontWeight: 600 }}>{offenGesamt}</b> offen · {kurzEuro(p.gewichtet)} gewichtet{p.ohneSchritt ? ` · ${p.ohneSchritt} ohne nächsten Schritt` : ''}</span>}
           neben={kopf?.neben} mehr={kopf?.mehr} haupt={neuKnopf}
           leiste={leiste} hinweise={anlegenFeld || undefined}
-          liste={() => liste()}
+          liste={() => <>{antwort}{liste()}</>}
           // Rechts nur die Prognose mit dem Head of Sales — der Deal öffnet als Akte (30.10.).
           detail={null}
           leer={st => {
@@ -305,7 +312,8 @@ export function Pipeline({ api, ansicht = 'board', zuKontakt, zuLeads, zuAkte, z
 
   return (
     <>
-      <HeadPanel head="sales" standardModus="deal_review" zuKontakt={zuKontakt} i={0} nachEntscheid={() => void api.laden()} />
+      {antwort}
+      <HeadPanel head="sales" standardModus="deal_review" zuKontakt={zuKontakt} i={1} nachEntscheid={() => void api.laden()} />
       {anlegenFeld}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
         <WerFilter wahl={wahl} onWahl={setWahl} ich={ich} zahlen={zahlen} />
@@ -323,7 +331,7 @@ export function Pipeline({ api, ansicht = 'board', zuKontakt, zuLeads, zuAkte, z
                 const l = chancen.filter(c => c.stufe === s.id);
                 const js = p.jeStufe.find(x => x.stufe === s.id);
                 return (
-                  <div key={s.id} onDragOver={e => e.preventDefault()} onDrop={e => zieh(e, s.id)} style={{ background: 'rgba(255,255,255,.025)', borderRadius: 14, padding: 10, minHeight: 160 }}>
+                  <div key={s.id} onDragOver={e => e.preventDefault()} onDrop={e => zieh(e, s.id)} style={{ background: hauch(.025), borderRadius: ECKE.knopf, padding: 10, minHeight: 160 }}>
                     <div title={`Weiter, wenn: ${s.weiterWenn}`} style={{ padding: '2px 4px 10px' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6, fontSize: 12, fontWeight: 700, letterSpacing: '.06em', textTransform: 'uppercase', color: C.inkDim }}><span>{s.label}</span><span style={{ color: C.inkLeise }}>{s.p} %</span></div>
                       <div style={{ fontSize: TYP.bedien, color: C.inkLeise, marginTop: 2 }}>{l.length} · {kurzEuro(js?.wert ?? 0)}{dealsOhneWert(l) ? <span style={{ color: LEUCHT.achtung }}> · {dealsOhneWert(l)} ohne Wert</span> : null}{js?.haengt ? <span style={{ color: LEUCHT.kritisch }}> · {js.haengt} hängt</span> : null}</div>
@@ -334,11 +342,12 @@ export function Pipeline({ api, ansicht = 'board', zuKontakt, zuLeads, zuAkte, z
                         return (
                           <ZeileAktionen key={c.id} titel={c.titel} onArchivieren={() => deal.archivieren(c)} onLoeschen={() => deal.loeschen(c)}
                             loeschenFragt href={WEG.deal(c.id)} onOeffnen={() => (zuAkte ? zuAkte(c.id) : setAuswahl(c.id))} mehr={deal.mehr(c)}>
-                          <button draggable onDragStart={e => { e.dataTransfer.setData('text/plain', c.id); e.dataTransfer.effectAllowed = 'move'; }} title={zuAkte ? 'Klick: Deal-Akte · Ziehen: Stufe wechseln' : 'Klick: Details · Ziehen: Stufe wechseln'} onClick={() => (zuAkte ? zuAkte(c.id) : setAuswahl(auswahl === c.id ? null : c.id))} className="fassbar" style={{ textAlign: 'left', cursor: 'grab', border: `1px solid ${auswahl === c.id ? LEUCHT.business : 'rgba(255,255,255,.06)'}`, borderLeft: `3px solid ${a ? AMPEL[a.ampel] : C.inkLeise}`, background: 'rgba(255,255,255,.04)', borderRadius: 10, padding: '9px 10px', color: C.ink, display: 'grid', gap: 3 }}>
+                          <button draggable onDragStart={e => { e.dataTransfer.setData('text/plain', c.id); e.dataTransfer.effectAllowed = 'move'; }} title={zuAkte ? 'Klick: Deal-Akte · Ziehen: Stufe wechseln' : 'Klick: Details · Ziehen: Stufe wechseln'} onClick={() => (zuAkte ? zuAkte(c.id) : setAuswahl(auswahl === c.id ? null : c.id))} className={`fassbar${ablauf?.kennung === c.id ? ` ${ABLAUF_HERVOR}` : ''}`} style={{ textAlign: 'left', cursor: 'grab', border: `1px solid ${auswahl === c.id ? LEUCHT.business : RAND.flaeche}`, borderLeft: `3px solid ${a ? AMPEL[a.ampel] : C.inkLeise}`, background: hauch(.04), borderRadius: ECKE.eingabe, padding: '9px 10px', color: C.ink, display: 'grid', gap: 3 }}>
                             <span style={{ display: 'flex', justifyContent: 'space-between', gap: 6, alignItems: 'flex-start' }}>
                               <span style={{ fontSize: TYP.bedien, fontWeight: 600, lineHeight: 1.3 }}>{c.titel}</span>
                               <Person id={zustaendig(c.besitzer, 'sales')} groesse={16} />
                             </span>
+                            {ablauf?.kennung === c.id && <GeradeDran />}
                             {firmenName(c, crm.stand.firmen) && firmenName(c, crm.stand.firmen) !== c.titel && <span style={{ fontSize: TYP.bedien, color: C.inkLeise }}>{firmenName(c, crm.stand.firmen)}</span>}
                             <span style={{ fontSize: TYP.bedien, color: C.inkDim, fontVariantNumeric: 'tabular-nums' }}>{wertText(c)}</span>
                             <span style={{ fontSize: 12, color: c.naechsterSchritt && c.naechsterSchritt.datum < crm.heute ? LEUCHT.kritisch : C.inkLeise }}>{c.naechsterSchritt ? `→ ${datum(c.naechsterSchritt.datum, crm.heute)}` : 'kein nächster Schritt'}</span>
@@ -354,7 +363,7 @@ export function Pipeline({ api, ansicht = 'board', zuKontakt, zuLeads, zuAkte, z
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 12 }}>
               {(['gewonnen', 'verloren', 'geparkt'] as ChancenStufe[]).map(z => (
-                <div key={z} onDragOver={e => e.preventDefault()} onDrop={e => zieh(e, z)} style={{ border: `1px dashed ${z === 'gewonnen' ? LEUCHT.gut : z === 'verloren' ? LEUCHT.kritisch : 'rgba(255,255,255,.2)'}55`, borderRadius: 12, padding: '8px 12px', fontSize: TYP.bedien, color: C.inkLeise, textAlign: 'center' }}>hierher ziehen: {crm.stufen.find(s => s.id === z)?.label}</div>
+                <div key={z} onDragOver={e => e.preventDefault()} onDrop={e => zieh(e, z)} style={{ border: `1px dashed ${z === 'gewonnen' ? `${LEUCHT.gut}55` : z === 'verloren' ? `${LEUCHT.kritisch}55` : RAND.stark}`, borderRadius: ECKE.eingabe, padding: '8px 12px', fontSize: TYP.bedien, color: C.inkLeise, textAlign: 'center' }}>hierher ziehen: {crm.stufen.find(s => s.id === z)?.label}</div>
               ))}
             </div>
             {sel && offen.some(s => s.id === sel.stufe) && (
@@ -376,7 +385,7 @@ export function Pipeline({ api, ansicht = 'board', zuKontakt, zuLeads, zuAkte, z
             <Ueberschrift rechts={`${s.p} % · ${l.length} · ${kurzEuro(js?.wert ?? 0)}${dealsOhneWert(l) ? ` · ${dealsOhneWert(l)} ohne Wert` : ''}${js?.haengt ? ` · ${js.haengt} hängt` : ''}`}>{s.label}</Ueberschrift>
             <div style={{ fontSize: TYP.bedien, color: C.inkLeise, marginBottom: 6 }}>Weiter, wenn: {s.weiterWenn}</div>
             <Liste>
-              {l.map(c => <ChancenZeile key={c.id} c={c} api={api} offen={auswahl === c.id} onKlick={() => (zuAkte ? zuAkte(c.id) : setAuswahl(auswahl === c.id ? null : c.id))} zuKontakt={zuKontakt} deal={deal} wunsch={wunsch?.id === c.id ? wunsch.ziel : undefined} wunschWeg={() => setWunsch(null)} />)}
+              {l.map(c => <ChancenZeile key={c.id} c={c} api={api} dran={ablauf?.kennung === c.id} offen={auswahl === c.id} onKlick={() => (zuAkte ? zuAkte(c.id) : setAuswahl(auswahl === c.id ? null : c.id))} zuKontakt={zuKontakt} deal={deal} wunsch={wunsch?.id === c.id ? wunsch.ziel : undefined} wunschWeg={() => setWunsch(null)} />)}
             </Liste>
             {!l.length && <div style={{ fontSize: TYP.bedien, color: C.inkLeise, padding: '6px 0' }}>Kein Deal in dieser Stufe.</div>}
           </Karte>
@@ -407,17 +416,17 @@ export function Pipeline({ api, ansicht = 'board', zuKontakt, zuLeads, zuAkte, z
 /** Zeilen-Aktionen eines Deals (Pipeline) — Archiv = parken/verloren, Zurückholen = wieder offen, Löschen = nur Fehlanlage. */
 interface DealAktionen { archivieren: (c: Chance) => void; zurueckholen: (c: Chance) => void; loeschen: (c: Chance) => void; istOffen: (c: Chance) => boolean; mehr: (c: Chance) => ZeilenMehr[] }
 
-function ChancenZeile({ c, api, offen, inline = true, onKlick, zuKontakt, deal, wunsch, wunschWeg }: { c: Chance; api: CrmApi; offen: boolean; /** Detail unter der Zeile (schmal); in der Arbeitsfläche mit zwei Spalten steht es rechts. */ inline?: boolean; onKlick: () => void; zuKontakt: (id: string) => void; deal: DealAktionen; wunsch?: ChancenStufe; wunschWeg?: () => void }) {
+function ChancenZeile({ c, api, offen, inline = true, onKlick, zuKontakt, deal, wunsch, wunschWeg, dran }: { c: Chance; api: CrmApi; offen: boolean; /** Diesen Deal zeigt gerade der laufende Pipeline-Review (Manni). */ dran?: boolean; /** Detail unter der Zeile (schmal); in der Arbeitsfläche mit zwei Spalten steht es rechts. */ inline?: boolean; onKlick: () => void; zuKontakt: (id: string) => void; deal: DealAktionen; wunsch?: ChancenStufe; wunschWeg?: () => void }) {
   const crm = api.crm!;
   const a = crm.ampel[c.id];
   const kontakte = api.kontakte ?? [];
   const personen = c.kontaktIds.map(id => kontakte.find(k => k.id === id)).filter(Boolean);
   return (
-    <div>
+    <div className={dran ? ABLAUF_HERVOR : undefined}>
       <ZeileAktionen titel={c.titel} archiviert={!deal.istOffen(c)} onArchivieren={() => (deal.istOffen(c) ? deal.archivieren(c) : deal.zurueckholen(c))} onLoeschen={() => deal.loeschen(c)}
         loeschenFragt href={WEG.deal(c.id)} onOeffnen={onKlick} mehr={deal.mehr(c)}>
       <Zeile onClick={onKlick} aktiv={offen} links={<Punkt farbe={a ? AMPEL[a.ampel] : C.inkLeise} />}
-        titel={<>{c.titel}{firmenName(c, crm.stand.firmen) && <span style={{ color: C.inkLeise }}> · {firmenName(c, crm.stand.firmen)}</span>}</>}
+        titel={<>{c.titel}{firmenName(c, crm.stand.firmen) && <span style={{ color: C.inkLeise }}> · {firmenName(c, crm.stand.firmen)}</span>}{dran && <> <GeradeDran /></>}</>}
         unter={[c.naechsterSchritt ? `→ ${c.naechsterSchritt.text} · ${datum(c.naechsterSchritt.datum, crm.heute)}` : 'kein nächster Schritt', a?.gruende[0]].filter(Boolean).join(' · ')}
         rechts={<span style={{ display: 'flex', gap: 10, alignItems: 'center' }}><span style={{ fontVariantNumeric: 'tabular-nums', fontSize: TYP.bedien, color: C.inkDim }}>{gesamtwert(c) > 0 ? wertText(c) : '—'}</span><Person id={zustaendig(c.besitzer, 'sales')} groesse={18} /></span>} />
       </ZeileAktionen>
@@ -467,7 +476,7 @@ export function ChancenDetail({ c, api, personen, zuKontakt, wunsch, wunschWeg }
   const leadFragen = (leadZ?.score.scoring?.sales.teile.flatMap(t => t.kriterien) ?? []).filter(x => x.quelle === 'frage');
 
   return (
-    <div className="quali-seite" style={{ padding: '10px 2px 18px', display: 'grid', gap: 12, borderBottom: '1px solid rgba(255,255,255,.06)' }}>
+    <div className="quali-seite" style={{ padding: '10px 2px 18px', display: 'grid', gap: 12, borderBottom: `1px solid ${RAND.haar}` }}>
       <Feldzeile label="Führt">
         <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
           <ZustaendigWahl wert={c.besitzer} welt="sales" onWahl={besitzer => void api.teil('chancen', c.id, { besitzer })} />
@@ -484,11 +493,11 @@ export function ChancenDetail({ c, api, personen, zuKontakt, wunsch, wunschWeg }
               ? <><Wahl label="Verlustgrund" leer="+ Verlustgrund wählen" liste={verlustgruende(crm.stand.wertelisten).map(g => ({ id: g, label: g }))} wert={wechsel.grund || null} onWahl={grund => { const wv = verlustWiedervorlage(grund, crm.heute); if (wv) setWechsel({ ziel: 'verloren', grund, wiedervorlage: wv }); else wechsle('verloren', { grund }); }} farbe={LEUCHT.kritisch} />
                 {wechsel.grund && verlustWiedervorlage(wechsel.grund, crm.heute) && <>
                   <span style={{ fontSize: TYP.bedien, color: C.inkLeise }}>Wiedervorlage am Lead</span>
-                  <input type="date" value={wechsel.wiedervorlage} onChange={e => setWechsel({ ...wechsel, wiedervorlage: e.target.value })} aria-label="Wiedervorlage am Lead" style={{ background: 'rgba(255,255,255,.05)', border: '1px solid rgba(255,255,255,.06)', borderRadius: 10, padding: '7px 10px', color: C.ink }} />
+                  <input type="date" value={wechsel.wiedervorlage} onChange={e => setWechsel({ ...wechsel, wiedervorlage: e.target.value })} aria-label="Wiedervorlage am Lead" style={{ ...feld, width: 'auto' }} />
                   <Knopf onClick={() => { void setze({ stufe: 'verloren', grund: wechsel.grund, wiedervorlage: wechsel.wiedervorlage, letzteAktivitaet: tagVon(new Date().toISOString()) }); setWechsel(null); }}>Verloren — wieder vorlegen</Knopf>
                   <Knopf leise onClick={() => { void setze({ stufe: 'verloren', grund: wechsel.grund, wiedervorlage: '', letzteAktivitaet: tagVon(new Date().toISOString()) }); setWechsel(null); }}>Ohne Wiedervorlage</Knopf>
                 </>}</>
-              : <><input type="date" value={wechsel.wiedervorlage} onChange={e => setWechsel({ ...wechsel, wiedervorlage: e.target.value })} aria-label="Wiedervorlage" style={{ background: 'rgba(255,255,255,.05)', border: '1px solid rgba(255,255,255,.06)', borderRadius: 10, padding: '7px 10px', color: C.ink }} /><Knopf onClick={() => wechsle('geparkt', { wiedervorlage: wechsel.wiedervorlage })}>Parken bis dahin</Knopf></>}
+              : <><input type="date" value={wechsel.wiedervorlage} onChange={e => setWechsel({ ...wechsel, wiedervorlage: e.target.value })} aria-label="Wiedervorlage" style={{ ...feld, width: 'auto' }} /><Knopf onClick={() => wechsle('geparkt', { wiedervorlage: wechsel.wiedervorlage })}>Parken bis dahin</Knopf></>}
             <Knopf leise onClick={() => setWechsel(null)}>Abbrechen</Knopf>
           </div>
         )}
@@ -582,9 +591,9 @@ export function ChancenDetail({ c, api, personen, zuKontakt, wunsch, wunschWeg }
       <Feldzeile label="Personen">
         <div style={{ display: 'grid', gap: 6 }}>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-            {personen.map(k => <span key={k.id} style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}><button onClick={() => zuKontakt(k.id)} style={{ background: 'rgba(255,255,255,.06)', border: 'none', borderRadius: 999, padding: '5px 10px', color: C.ink, cursor: 'pointer', fontSize: TYP.bedien }}>{anzeigename(k)}</button><button onClick={() => setze({ kontaktIds: c.kontaktIds.filter(x => x !== k.id) })} aria-label="Person entfernen" style={{ background: 'none', border: 'none', color: C.inkLeise, cursor: 'pointer' }}>×</button></span>)}
+            {personen.map(k => <span key={k.id} style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}><button onClick={() => zuKontakt(k.id)} style={{ background: hauch(.06), border: 'none', borderRadius: 999, minHeight: 44, padding: '5px 10px', color: C.ink, cursor: 'pointer', fontSize: TYP.bedien }}>{anzeigename(k)}</button><button onClick={() => setze({ kontaktIds: c.kontaktIds.filter(x => x !== k.id) })} aria-label="Person entfernen" style={{ background: 'none', border: 'none', color: C.inkLeise, cursor: 'pointer' }}>×</button></span>)}
           </div>
-          <input value={suche} onChange={e => setSuche(e.target.value)} placeholder="Person hinzufügen …" aria-label="Person hinzufügen" style={{ background: 'rgba(255,255,255,.05)', border: '1px solid rgba(255,255,255,.06)', borderRadius: 10, padding: '7px 10px', color: C.ink, fontSize: TYP.bedien }} />
+          <input value={suche} onChange={e => setSuche(e.target.value)} placeholder="Person hinzufügen …" aria-label="Person hinzufügen" style={{ ...feld, width: 'auto', fontSize: TYP.bedien }} />
           {treffer.map(k => <button key={k.id} onClick={() => { void setze({ kontaktIds: Array.from(new Set([...c.kontaktIds, k.id])), ...(c.firma ? {} : k.firma ? { firma: k.firma } : {}) }); setSuche(''); }} style={{ textAlign: 'left', background: 'none', border: 'none', color: C.inkDim, cursor: 'pointer', fontSize: TYP.bedien, padding: '3px 0' }}>+ {anzeigename(k)}{k.firma ? ` · ${k.firma}` : ''}</button>)}
         </div>
       </Feldzeile>

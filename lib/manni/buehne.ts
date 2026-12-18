@@ -12,7 +12,7 @@ export interface BuehnenZiel { id: string; titel: string; href: string; warum: s
 export const BUEHNEN_KENNUNGEN: readonly string[] = Array.from(new Set(SEITEN_SUCHE.map(s => s.id)));
 
 /** Die Adresse mit dem Bereich der Sicht (`?space=`), damit die Seite im richtigen Bereich aufgeht. */
-function mitSicht(href: string, sicht: 'privat' | 'business' | null): string {
+export function mitSicht(href: string, sicht: 'privat' | 'business' | null): string {
   if (!sicht || /[?&]space=/.test(href)) return href;
   return `${href}${href.includes('?') ? '&' : '?'}space=${sicht}`;
 }

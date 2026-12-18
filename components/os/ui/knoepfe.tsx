@@ -11,7 +11,7 @@ import Link from 'next/link';
 import { klickSperren, type KlickSperre } from '@/lib/make-one/klick-sperre';
 import { useHandy } from './medien';
 import { Erklaert, useAnZeileMelden, type ErklaerungsQuelle } from './erklaerung';
-import { FARBE as C, SCHRIFT, TIEF, TYP, LEUCHT, RAND, ECKE } from '@/lib/make-one/design';
+import { FARBE as C, SCHRIFT, TIEF, TYP, LEUCHT, RAND, ECKE, AKZENT, GLAS, toenung } from '@/lib/make-one/design';
 import { useBereichFarbe, anRing } from './bereich-farbe';
 
 export type KnopfTon = 'haupt' | 'leise' | 'gut' | 'warn';
@@ -21,6 +21,9 @@ function knopfFarbe(ton: KnopfTon, farbe: string | undefined, leise: boolean | u
   const f = farbe ?? (ton === 'gut' ? LEUCHT.gut : ton === 'warn' ? LEUCHT.achtung : C.aktiv);
   if (aus) return { border: '1px solid transparent', background: hauch(.08), color: C.inkLeise };
   if (leise || ton === 'leise') return { border: `1px solid ${RAND.stark}`, background: hauch(.05), color: C.ink };
+  // Vision-Stil (18.12., D1): ohne eigene Farbe trägt die Hauptaktion die Stimmung des Modus (AKZENT = `var(--ui-akzent, aktiv)`) — dasselbe
+  // TIEF-Rezept, nur über color-mix (Hex-Alpha geht an einer Variable nicht). Ohne Stimmung sieht er aus wie vorher.
+  if (GLAS.an && !farbe && ton === 'haupt') return { background: toenung(AKZENT, 14), border: `1px solid ${toenung(AKZENT, 50)}`, color: AKZENT };
   return TIEF.knopf(f);
 }
 
@@ -56,7 +59,7 @@ export function Knopf({ children, onClick, leise, aus, farbe, haupt, voll, ton =
   const lebt = useRef(true);
   useEffect(() => { lebt.current = true; return () => { lebt.current = false; }; }, []);
   const klick = () => { void klickSperren(sperre.current, onClick, l => { if (lebt.current) setLaeuft(l); }); };
-  const klasse = `ui-knopf fassbar${haupt ? ' ui-knopf-haupt' : ''}${voll ? ' ui-knopf-voll' : ''}`;
+  const klasse = `ui-knopf fassbar${haupt ? ' ui-knopf-haupt' : ''}${haupt && !leise && !aus && ton === 'haupt' ? ' ui-knopf-schein' : ''}${voll ? ' ui-knopf-voll' : ''}`;
   const stil: CSSProperties = { ...knopfFarbe(ton, farbe, leise, aus), cursor: aus ? 'default' : laeuft ? 'progress' : 'pointer', ...(laeuft ? { opacity: 0.6 } : {}), ...style };
   if (href && !aus) {
     const extern = /^(https?:|mailto:|tel:)/.test(href);

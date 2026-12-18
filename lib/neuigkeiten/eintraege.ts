@@ -36,7 +36,8 @@ export const NEUIGKEITEN: readonly Neuigkeit[] = [
     id: 'u-2026-12-18',
     datum: '2026-12-18',
     titel: 'Manni: euer digitaler CEO in Vision Control',
-    kurz: 'Der Assistent heißt jetzt Manni. In Vision Control führt ihr das Business im Gespräch mit ihm: Er holt die passende Ansicht, warnt früh und legt alles, was eure Zustimmung braucht, als klare Karte bereit. Geld und Wirkung nach außen gehen nur noch per Klick.',
+    kurz: 'Der Assistent heißt jetzt Manni. In Vision Control führt ihr Business und Privat im Gespräch mit ihm — oben bewusst umgeschaltet: Er öffnet, was ihr braucht, geht Abläufe Schritt für Schritt mit euch durch und legt alles, was eure Zustimmung braucht, als klare Karte bereit. Geld und Wirkung nach außen gehen nur per Klick.',
+    kurzBusiness: 'Der Assistent heißt jetzt Manni. In Vision Control führt ihr das Business im Gespräch mit ihm: Er öffnet, was ihr braucht, geht Abläufe wie die Power Hour Schritt für Schritt mit euch durch und legt alles, was eure Zustimmung braucht, als klare Karte bereit. Geld und Wirkung nach außen gehen nur per Klick.',
     abschnitte: [
       { art: 'neu', punkte: [
         { text: 'Der Assistent heißt jetzt Manni und hat eine eigene Figur. Eure bisherigen Gespräche, Vorschläge und Merksätze sind alle noch da.', bereich: 'alle' },
@@ -50,6 +51,14 @@ export const NEUIGKEITEN: readonly Neuigkeit[] = [
         { text: 'Größere Aufträge zeigt Vision Control rechts als „Laufende Aufträge“ mit ihren Schritten. Nach einer Unterbrechung geht es mit „Weitermachen“ weiter.', bereich: 'business', weg: '/os/manni' },
         { text: 'Eigene Regeln in Worten: „Wenn …, dann bereite … vor.“ Manni legt daraus nach eurem Ja eine wiederkehrende Aufgabe an, die wieder nur Karten vorbereitet.', bereich: 'business', weg: '/os/manni' },
         { text: 'Manni erinnert sich an frühere Gespräche der letzten zwei Wochen und kann dort nachlesen.', bereich: 'business', weg: '/os/manni' },
+        { text: 'Vision Control hat ein neues Gesicht: Manni ist ein lebendiges Licht vor einer echten Erde. Öffnet er etwas, gleitet er zur Seite, und rechts erscheint das Ergebnis — eine feine Lichtlinie zeigt, worüber er gerade spricht.', bereich: 'alle', weg: '/os/manni' },
+        { text: 'Oben schaltet ihr bewusst zwischen Business und Privat um. Im Privat-Modus sieht Manni nur Privates, im Business-Modus nur das Business — nie beides gemischt.', bereich: 'alle', weg: '/os/manni' },
+        { text: 'Morgen-Briefing: Beim ersten Öffnen des Tages erzählt Manni kurz, was an der Börse, in Deutschland, in der Welt, in den USA und bei Innovation & Tech los ist — die Erde dreht sich jeweils zum Ort. Die Meldungen kommen aus öffentlichen Nachrichten-Quellen, die ihr selbst festlegt.', bereich: 'alle', weg: '/os/manni' },
+        { text: 'Geführte Abläufe: Manni geht Power Hour, Follow-up-Runde, Pipeline-Review und Qualifizierung Schritt für Schritt mit euch durch. Jeder Schritt steht sichtbar in einer Leiste, ein Klick öffnet den Eintrag.', bereich: 'business', weg: '/os/manni' },
+        { text: 'Auch Forderungen, Rechnungen, Monatsabschluss, Lieferung je Mandat, Prozesse, Fristen der Gesellschaften, Freigaben, Netzwerk und Events lassen sich im Gespräch durchgehen.', bereich: 'business', weg: '/os/manni' },
+        { text: 'Tag starten, Inbox durchgehen, Woche planen, Ziele ansehen und Termine vorbereiten — in beiden Bereichen, jeweils nur mit den Einträgen dieses Bereichs.', bereich: 'alle', weg: '/os/manni' },
+        { text: 'Im Privat-Modus begleitet Manni Routinen, Training, Essen und Einkauf sowie den Wochen-Rückblick. Gesundheitswerte nutzt er nur, wenn ihr das selbst erlaubt habt.', bereich: 'privat', weg: '/os/manni' },
+        { text: 'Der Knopf „Brain“ neben Business und Privat öffnet euer Wissen groß: als Netz wie in Obsidian oder als Kugel. Fahrt über einen Punkt, und seine Verbindungen leuchten; ein Klick öffnet die Notiz.', bereich: 'alle', weg: '/os/manni' },
         { text: 'Hinweise aufs Handy: Wer möchte, schaltet je Gerät Push ein und erfährt so, dass eine Freigabe oder ein Bericht wartet — ohne Namen, Beträge oder Inhalte.', bereich: 'alle', weg: '/os/system/bedienung' },
       ] },
       { art: 'besser', punkte: [
@@ -60,6 +69,8 @@ export const NEUIGKEITEN: readonly Neuigkeit[] = [
         { text: 'Jede Antwort zeigt auf „Warum?“, woher sie kommt, was sie gekostet hat und ob etwas geändert wurde. Steht eine Zahl nicht in den abgerufenen Daten, weist Manni darauf hin.', bereich: 'business', weg: '/os/manni' },
         { text: 'Daumen hoch oder runter an jeder Antwort — mit einem kurzen Grund, wenn etwas nicht gepasst hat.', bereich: 'business', weg: '/os/manni' },
         { text: 'Was Manni sich gemerkt hat, lässt sich jetzt korrigieren und nicht nur vergessen.', bereich: 'alle', weg: WEG.freigaben('protokoll') },
+        { text: 'Die ganze Software wirkt ruhiger und gläserner. Power Hour, Deals, Kontakt-Akte und Angebote zeigen oben die eine wichtige Zahl zuerst.', bereich: 'business', weg: '/os/markttraktion' },
+        { text: 'Eine Werbesperre setzt nur noch ein Klick — kein gesprochenes „ok“ und keine Nachricht von unterwegs.', bereich: 'business', weg: WEG.freigaben() },
         { text: 'Fällt der KI-Anbieter aus oder ist das Guthaben leer, sagt Manni das klar und wechselt — wenn eingerichtet — auf einen gleich gut geschützten zweiten Zugang. Die Inhaber werden früh gewarnt.', bereich: 'alle', weg: '/os/manni' },
       ] },
     ],

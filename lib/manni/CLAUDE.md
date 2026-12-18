@@ -281,7 +281,7 @@ desselben Abends: „Firma und Privat liegen getrennt — auch in der Datenhaltu
 ## Mehrschritt-Aufträge sichtbar · Vorgangs-Gedächtnis · eigene Regeln (18.12.; Wächter `tests/manni-auftraege-anzeige.test.ts`, `tests/manni-vorgaenge.test.ts`, `tests/manni-regeln.test.ts`)
 - **Laufende Aufträge (Vision Control, rechts):** kein neuer Bestand — die Anzeige liest den Head-Thread, den `an_head` anlegt (Kette beginnt mit „zoe“), seine
   Plan-Freigaben und Bretter. Regeln rein `lib/manni/auftraege-anzeige.ts` (`istManniAuftrag`, `auftragKoepfe`, `auftragAnzeige`), gelesen an EINER Stelle
-  `auftraegeFuer` (auftraege-anzeige-server.ts, Sicht über `fadenSichtbar`), Route `GET /api/manni/laufend` (nur Business, `ROUTEN_BEREICH`), Oberfläche
+  `auftraegeFuer` (auftraege-anzeige-server.ts, Sicht über `fadenSichtbar`), Route `GET /api/manni/laufend` (nur Business, `ROUTEN_BEREICH` — **überholt seit 18.12. abends: je Modus, siehe „Vision Control in zwei Modi“**), Oberfläche
   `components/os/manni/Auftraege.tsx`. „Weitermachen“ = die vorhandene Aktion `neu-starten` (`fd:<thread>`) — nie ein zweiter Fortsetzungs-Weg. Manni bekommt den
   Stand flüchtig (`auftraegeBlock`, gekapselt) und nennt ihn von dort.
 - **Frühere Gespräche:** `lib/manni/vorgaenge.ts` (rein) rechnet NUR aus Köpfen des eigenen Index: Manni-Threads der Person, GENAU der Bereich (ohne Bereich:
@@ -292,3 +292,80 @@ desselben Abends: „Firma und Privat liegen getrennt — auch in der Datenhaltu
   keine zweite Verwaltung (Agenten › Geplant › Zeitpläne). `regel_anlegen` (Vertrag `vorschlag`) legt im Gespräch nur die Karte; angelegt wird über `planen` erst,
   wenn `fuehreAus` mit `erzwingen` `kontext.freigegebenVon` setzt. Grenze `REGELN.jePerson` (beim Vorschlagen UND beim Ja, mit Text). Der Auftragstext der Regel
   (`regelAuftrag`) hält fest: jeder Fall nur als Karte. Sperren (Not-Aus, Budget, Head aus, Hintergrund-KI) sind die der Hintergrundaufgaben.
+
+## Vision Control in zwei Modi (18.12. abends; VISION_CONTROL_BAU.md › 1.3, Wächter `tests/manni-modus.test.ts`)
+Entscheidung des Inhabers 18.12.: oben ein Schalter Privat · Business; im Modus Privat spricht die Person mit Manni über Privates (Gesundheit, Routinen,
+Familie, Haushalt). „Das muss aber immer bewusst gewechselt werden.“ **Damit sind überholt (stehen gelassen, gelten nicht mehr):** „Vision Control ist nur
+Business / der digitale CEO sieht nie Privates“ (13.12.), „mit Bühne gilt auf dem Server IMMER Business“ (Rechte-Prüfung 13.12.) und „`/api/manni/{runde,ticker,
+laufend}` nur Business über `ROUTEN_BEREICH`“. Geblieben ist: die festen CEO-Läufe, eigene Regeln, Cockpit-Übernahme und Zuhören sind nur Business.
+- **EINE Regel** rein in `lib/manni/modus.ts`: `MissionModus`, `modusAus(space)` (es gibt keinen dritten Modus), `modusErlaubt`/`modiFuer` (Privat nie für ein
+  Konto „nur Business“ und nie außerhalb des Haushalts), `gespraechModus` (Server-Entscheid des Gesprächs), `MODUS_INHALT` (je Modus: Instrumente, Arten der
+  Runde, feste Läufe/Regeln/Cockpit, Bereiche der Werkzeug-Wahl), `andererModusSatz`, `modusRegelSatz`, `rollePrivatSatz`, `buehnePrivatSatz`. Neuer Baustein von
+  Vision Control → dort eintragen, was er je Modus darf; neuer Bereich in `MANNI_BEREICHE` → in `werkzeugBereiche` mindestens eines Modus (Wächter).
+- **Der Modus ist der Bereich des Kopf-Schalters** (`useSpace().wahl` → `useMission().modus` → `?space=`). Kein Baustein schickt einen festen Bereich. Ein Konto
+  „nur Business“ hat im Browser immer Business (`wahlVon`) UND bekommt auf dem Server nie Privat.
+- **Manni wechselt den Modus NIE:** `MODUS_WECHSEL_WERKZEUGE` ist leer und bleibt es; kein Werkzeug-Schema trägt ein Feld für den Modus; `/api/kimmi` legt
+  `buehnenModus` einmal aus Konto + `payload.space` fest und liest ihn nie aus einer Werkzeug-Eingabe. Fragt jemand im einen Modus nach etwas aus dem anderen,
+  sagt Manni wörtlich `andererModusSatz(modus)` (steht über `modusRegelSatz` im STABILEN Teil des Prompts) — ohne Inhalte.
+- **Routen filtern selbst:** `manni/runde`, `manni/ticker`, `manni/laufend`, `manni/instrumente` stehen NICHT in `ROUTEN_BEREICH`; nach dem Tor ruft jede
+  `modusDerAnfrage(req, person)` (lib/manni/modus-server.ts): ohne `?space=` 400, Privat für „nur Business“ 403 (`KEIN_PRIVAT_MODUS`). Neue Route von Vision
+  Control genauso + Gegenprobe in `tests/sicht-business-privat.test.ts` („Vision Control: die Routen filtern selbst“).
+- **Privat-Inhalte — nichts neu gerechnet:** Instrumente `lib/manni/instrumente-privat.ts` (rein, immer fünf; was fehlt, trägt den Satz aus `PRIVAT_LUECKE`) +
+  `instrumente-privat-server.ts` (Privat-Score `privatScoreKurz` nach `scoreRechteFuer` · Routinen heute `heuteFaellig`, Haken-Stand nur mit Einwilligung (a) ·
+  Erholung = Säule „Erholung & Schlaf“ des EIGENEN Gesundheits-Index, NUR mit eigener Einwilligung (a), sonst wird nichts gelesen · Haushalt = Kennzahl „Luft pro
+  Monat“ des Privat-Index, nur mit `privatFinanzZugangFuer` · Familie über `familieFuerPerson`). Runde `rundePunktePrivat` (Routinen nur als Zahl; die FRAGE trägt
+  nie einen Routinen-Namen oder den Text einer Vereinbarung — Gesundheit/Familie gehen nur über Mannis Werkzeuge mit deren Schranken ans Modell). Einstiege
+  `MANNI_EINSTIEGE_PRIVAT`/`einstiegeFuer`. Ticker `tickerZeilen(…, modus)`: GENAU der Bereich, privat nie `arbeit` und nie mit Bezug in die Markttraktion.
+  Aufträge `istManniAuftrag(k, person, bereich)`/`auftraegeFuer(person, jetzt, bereich)`.
+- **Gespräch:** mit Bühne sind `werkzeugSicht`, `gespraechBereich`, Thread-Bereich, Gedächtnis, Heads, Fach-Agenten, Live-Zustand (`lageFuerSicht`) und
+  `ansicht_zeigen` der Modus; die Werkzeug-Wahl bekommt `modus` (im Privat-Modus nie Lagebild/Vertrieb/Firmenfinanzen). Gesundheitswerte weiter nur über die
+  Art.-9-Wege (`gatherBrain`, Einwilligung (b)); die festen Privat-Sätze nennen keine Namen und keine Gesundheitsangaben.
+- **Keine automatischen Läufe im Privat-Modus** (`MODUS_INHALT.privat.festeLaeufe === false`): der Morgenlauf-Schritt der Runde bleibt Business; privat arbeitet
+  Manni nur auf Zuruf (Gesundheit/Familie sollen nie ungefragt im Hintergrund an ein Modell oder in eine Glocke).
+- **Offen (andere Pakete):** Schalter, Stimmungswechsel und neues Layout (F3b); Erklär-Texte („i“) der fünf Privat-Instrumente; Abläufe je Bereich (F1).
+
+## Bühne mit Kennung und Bühnen-Fassung der Seiten (18.12., Paket F2; Wächter `tests/manni-buehne-datensatz.test.ts`, `tests/manni-fenster-fassung.test.ts`)
+- **Datensatz auf die Bühne:** `ansicht_zeigen` nimmt statt `seite` auch `art` + `kennung`. Der Katalog `BUEHNEN_DATENSATZ` (lib/manni/buehne-datensatz.ts, rein: Art → Modus →
+  Adresse NUR über `WEG`) kennt die Form; OB es den Datensatz gibt und die Person ihn in der Sicht sehen darf, entscheidet allein
+  lib/manni/buehne-datensatz-server.ts (`LESER` je Art mit dem vorhandenen Leser des Bereichs: `crmSicht` + `crmFuerNurBusiness`, die Lader der Brain-Kugel
+  `rohPunkteAus` + `darfPunktSehen`, `ladeAufgabenSicht`, `rechnungsStand`, `landkarteLesen`). Kein Konto im Haushalt, Team-Konto, andere Sicht, „nur ich“ einer
+  anderen Person, Art.-18-Kontakt, unbekannte Kennung → immer dasselbe `null` und derselbe Satz `DATENSATZ_NICHT_DA`.
+- **Titel sind fremder Text:** ans Modell und in den gespeicherten Verlauf geht nur die Art (`GeprueftesZiel.neutral`, „Kontakt“); der Titel steht allein an
+  `buehne` (Kopfzeile des Fensters) und nie mit dem Namen eines Art.-18-Kontakts (`titelOhneGesperrte`, Datensätze an einem eingeschränkten Kontakt tragen nur die Art).
+- **Neue Art** = Zeile in `BUEHNEN_DATENSATZ` (mit `worte`) + Leser in `LESER` + Fall in `eigene()` des Wächters. Nur Arten mit echter Adresse samt Kennung in `lib/wege.ts`
+  (Routinen und Haushalts-Rechnungen haben keine — nicht aufnehmen, bevor es die Adresse gibt). Privat-Arten (`bereich: 'privat'`) gibt es nie im Modus Business und umgekehrt.
+- **Ablauf-Schritte** (`ziel: { seite, kennung? }`, lib/ablauf): `buehnenAdresseFuer(ziel, { person, sicht })` — ohne `kennung` eine feste Seite, mit `kennung` ist `seite` die Art.
+- **„öffne <Art> <Name>“ ohne Modell:** `oeffnenWunsch` (lib/manni/oeffnen.ts, rein) zerlegt nur; gesucht wird auf dem Server (`oeffnenAufloesen` in `/api/kimmi`, nur mit
+  Bühne) über dieselben Leser — nur Eindeutiges, sonst antwortet Manni wie bisher. Reine Seiten-Befehle löst weiter die Oberfläche (`oeffnenBefehl`).
+- **Bühnen-Fassung `?fenster=1`:** nur der Inhalt — eingebettet UND direkt geöffnet. Entschieden beim Bauen der Seite (`useBuehnenFassung`, components/os/manni/fenster.ts,
+  liest die Adresse schon auf dem Server): `OsHuelle` trägt `data-fenster="an"`, alles in `NurMitRahmen` (components/os/BuehnenFassung.tsx; Leiste, Kopf, Manni, Instrumente,
+  Anwesenheit, Hinweise, Taktgeber) wird gar nicht gebaut. Neues Rahmen-Teil in app/os/layout.tsx → in einen `NurMitRahmen`-Block. `&rahmen=1` (setzt `fensterAdresse`) =
+  der Rahmen zeigt den Titel schon → der Titel-Block von `Seite` fällt weg. Die Marke ist reine Darstellung: Middleware, lib/zugang und Routen lesen sie nie.
+
+## Modus Privat komplett (18.12., Paket A7; Wächter `tests/manni-privat-a7.test.ts`)
+- **Werkzeuge** `lib/manni/privat-werkzeuge.ts` (Gruppen `gesundheit`/`familie` → Bereich Privat; jedes lehnt die Sicht Business auch selbst ab): `routinen_lage`
+  (eigene + gemeinsame Privat-Routinen von heute, nur mit Einwilligung (b)), `einkauf_lage` (Liste, Essensplan, Gerichte mit Kennung — nie Profile), `familie_lage`
+  (`familieFuerPerson`, Personen nur „du/gemeinsam/die andere Person“), Handgriffe `training_eintragen` (PUT /api/sport), `essen_planen` (PATCH /api/state/ernaehrung),
+  `familie_eintrag` (PATCH /api/familie) — nur über `innen()`. Werkzeug-Wahl: Bereich `familie` neu (nur Modus Privat), `routinen_lage`/`training_eintragen`/`einkauf_lage`/
+  `essen_planen` in gesundheit/ernaehrung.
+- **Abläufe Privat** `lib/ablauf/arten/tages-check-in.ts` (Routinen abhaken über /api/state/health, Stimmung/Energie, Dankbar → eigenes Journal; Start nur mit (b)) und
+  `wochen-rueckblick-privat.ts` (Routinen-/Familien-Zahlen, Finanz-Schritt nur mit `privatFinanzZugangFuer`, „gut“ → Journal, Vorsatz → private Aufgabe „nur ich“).
+  Gespeichert nur Kennungen, Zahlen, die kurzen eigenen Sätze; nach fremdem Text Karte (Gruppe `gesundheit`, `{ gespraech: 'privat' }`).
+- **Offen:** keine neuen Bühnen-Datensätze (Routinen, Training, Vereinbarungen haben keine Adresse mit Kennung — erst die Adresse in `lib/wege.ts`, dann `BUEHNEN_DATENSATZ`).
+
+## Vision Control — die neue Hülle (18.12., Paket F3b; Wächter `tests/vision-huelle.test.ts`)
+- **Reine Darstellung, kein Bestand:** `components/os/manni/VisionHuelle.tsx` (Erde dahinter, Stimmung `data-vision-modus` + Variablen `--vision-*` aus dem
+  Token `VISION` in lib/make-one/design.ts, Lichtstrom zur Fläche mit `data-licht-ziel="an"`, am Handy die Bühne als Blatt), `LichtManni.tsx` + `licht-motor.ts`
+  (eigenes WebGL, Rückfall `ManniFigur`, Pause bei verborgenem Tab/außer Sicht, Standbild bei „weniger Bewegung“), `SchrittLeiste.tsx` (zeichnet nur `useAblauf`),
+  `VisionModusSchalter.tsx` (oben im Dock). Regeln rein in `lib/manni/huelle.ts` (Lage ruhe/offen, Gruß, die eine Zahl, Schritt-Bilder, Licht-Regler, Erd-Blick).
+- **Modus nur per Klick** im Schalter (bzw. Kopf) — kein anderer Baustein ruft `setzen`. Neue Farben der Hülle nur in `VISION`, nie als Literal im Baustein.
+- **Bühne öffnen** nur über `buehneOeffnen` (Handy → Blatt, sonst Seite); ein Schritt mit `ziel` fragt den Server (`GET /api/manni/ablauf?space=&id=&schritt=` →
+  `{ ziel: { href, titel } }` über `buehnenAdresseFuer`, sonst 404 `DATENSATZ_NICHT_DA`); `wartet_ja` zeigt auf die Karte (`freigabeZeigen`, `data-karte`).
+- Abfragen: Abläufe alle 30 s nur, solange einer läuft (`ABLAUF_TAKT_MS`), sonst bei `make-mission-neu`/Sichtbarkeit; die eine Zahl alle 5 Min.
+
+## Heute, Aufgaben/Projekte, Inbox im Gespräch (18.12., Paket A5b)
+- Werkzeuge in beiden Modi, Bereich nur aus `kontext.sicht`: `heute_lage` · `top3_festlegen` (lib/manni/heute-werkzeuge.ts), `projekt_struktur` ·
+  `aufgabe_verschieben` · `projekt_anlegen` (projekt-werkzeuge.ts; nur eigene Aufgaben, Teilbaum folgt, idempotent nach Titel), `inbox_lage` ·
+  `inbox_aktion` (inbox-werkzeuge.ts). Unteraufgabe = `create_task` mit `unter`, Status/zuweisen/fällig = `aufgabe_aendern`.
+- **Inbox an das Modell nie mit Text Dritter:** je Gespräch nur die neutrale Kennung `ig-…` (`gespraechHandle`), Fach, Zähler — Inhalte nur über
+  `lies_postfach`; `mail_antwort_vorbereiten` nimmt auch `ig-…`. Bühne: Art `gespraech` (Adresse `?offen=` nur bei Mail, `g=` neutrale Kennung).

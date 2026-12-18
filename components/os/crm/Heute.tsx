@@ -23,7 +23,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { FARBE as C, TYP, TIEF, SCHRIFT } from '@/lib/make-one/design';
-import { Karte, Ueberschrift, Knopf, Chip, Leer, LEUCHT, FadenLinie, Segmentbalken, useRueckfrage } from '../ui';
+import { Karte, Ueberschrift, Knopf, Chip, Leer, LEUCHT, FadenLinie, Segmentbalken, useRueckfrage, feld } from '../ui';
 import { tagBeschriftung } from '@/lib/lichtfaeden/reihen';
 import { useFaelligReihe } from './fokus-reihen';
 import type { Ergebnis, Aktivitaet } from '@/lib/make-one/crm';
@@ -38,6 +38,11 @@ import { type CrmApi, neueId, datum } from './daten';
 import { KanalAmpel, Grund, NotizFormular, Verlauf, festhalten, hatMailEinwilligung, ERGEBNIS_KNOEPFE, type NotizErgebnis } from './teile';
 import { Person, Uebergeben } from './team';
 import { HeadPanel } from './HeadPanel';
+// Vision-Stil (18.12., D2): oben die Antwort — wer ist dran · erledigt heute · Restzeit — und der laufende Manni-Ablauf.
+import { VertriebKopf, useVertriebAblauf, ABLAUF_HERVOR, GeradeDran } from './VertriebKopf';
+import { powerHourKopf, erledigtHeute } from '@/lib/crm/vertrieb-kopf';
+import { hauch } from '@/lib/make-one/hauch';
+import { ECKE, RAND } from '@/lib/make-one/design';
 
 interface HeuteKarte {
   id: string; name: string; firma?: string; position?: string; kategorie: string; punkte: number; gruende: string[];
@@ -83,7 +88,7 @@ function Uhr({ bis }: { bis: number }) {
 /** Team-Zeile: Power Hours und echte Gespräche je Person, heute · sieben Tage. */
 function TeamZeile({ team }: { team: TeamTag[] }) {
   return (
-    <div style={{ display: 'grid', gap: 6, padding: '10px 12px', borderRadius: 12, background: 'rgba(255,255,255,.03)' }}>
+    <div style={{ display: 'grid', gap: 6, padding: '10px 12px', borderRadius: ECKE.eingabe, background: hauch(.03) }}>
       <div style={{ fontSize: TYP.mikro, letterSpacing: '.1em', textTransform: 'uppercase', color: C.inkLeise, fontWeight: 600 }}>Team · heute / 7 Tage</div>
       {team.map(t => (
         <div key={t.person} style={{ display: 'flex', gap: 14, alignItems: 'center', flexWrap: 'wrap', fontSize: TYP.bedien, color: C.inkDim }}>
@@ -111,6 +116,12 @@ export function Heute({ api, name, zuKontakt }: { api: CrmApi; name: (p: string)
   /** Die Liste der anderen Person ansehen (nur lesen) — null = die eigene. */
   const [fuer, setFuer] = useState<string | null>(null);
   const zug = useRef(0);
+  // Läuft die Power Hour über Manni (/api/manni/ablauf), zeigt der Kopf seine Karte; die Seite hebt sie hervor.
+  const ablauf = useVertriebAblauf('powerhour');
+  // Restzeit im Kopf: nur während der eigenen Power Hour sekündlich neu.
+  const [jetzt, setJetzt] = useState(() => Date.now());
+  const fokusLaeuft = !!fokus;
+  useEffect(() => { if (!fokusLaeuft) return; const t = setInterval(() => setJetzt(Date.now()), 1000); return () => clearInterval(t); }, [fokusLaeuft]);
 
   const laden = useCallback(async () => {
     const nr = ++zug.current;
@@ -229,16 +240,28 @@ export function Heute({ api, name, zuKontakt }: { api: CrmApi; name: (p: string)
     </Karte>
   );
 
+  // Antwort zuerst (18.12., D2): wer ist dran · erledigt heute · Restzeit — Zahlen aus der Liste und den Sitzungen dieser Antwort.
+  const katLabel = (id: string) => d.kategorien.find(c => c.id === id)?.label;
+  const antwort = (
+    <VertriebKopf i={0} ablauf={ablauf}
+      daten={powerHourKopf({
+        karten: d.karten.map(k => ({ id: k.id, name: k.name, kategorie: katLabel(k.kategorie) })), nurLesen: lesen, minuten: 60,
+        erledigt: erledigtHeute(lesen ? [] : d.sitzungen, d.heute, gezaehlt.length),
+        fokus: fokus ? { index: fokus.index, restMs: fokus.bis - jetzt } : null, ablaufKennung: ablauf?.kennung,
+      })} />
+  );
+
   if (fokus && (ende || fokus.index >= d.karten.length)) {
     return (
       <>
+        {antwort}
         {kopf}
         <Karte i={1} akzent={LEUCHT.gut}>
           <Ueberschrift farbe={LEUCHT.gut}>Protokoll</Ueberschrift>
           <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap', fontSize: TYP.body, marginBottom: 14 }}>
             <span>Versuche <b>{gezaehlt.length}</b></span><span>Gespräche <b>{zaehl('gespraech') + zaehl('termin')}</b></span><span>Termine <b>{zaehl('termin')}</b></span><span>Rückrufe <b>{zaehl('rueckruf')}</b></span>
           </div>
-          <textarea rows={2} value={gelernt} onChange={e => setGelernt(e.target.value)} placeholder="Ein Satz: Was habe ich gelernt?" aria-label="Was habe ich gelernt" style={{ width: '100%', background: 'rgba(255,255,255,.05)', border: '1px solid rgba(255,255,255,.06)', borderRadius: 12, padding: '11px 14px', color: C.ink, fontSize: TYP.body }} />
+          <textarea rows={2} value={gelernt} onChange={e => setGelernt(e.target.value)} placeholder="Ein Satz: Was habe ich gelernt?" aria-label="Was habe ich gelernt" style={{ ...feld, width: '100%' }} />
           <div style={{ marginTop: 12, display: 'flex', gap: 8 }}><Knopf farbe={LEUCHT.gut} onClick={sitzungSpeichern}>Power Hour abschließen</Knopf><Knopf leise onClick={() => setEnde(false)}>Zurück</Knopf></div>
         </Karte>
       </>
@@ -247,6 +270,7 @@ export function Heute({ api, name, zuKontakt }: { api: CrmApi; name: (p: string)
 
   return (
     <>
+      {antwort}
       {kopf}
       {!fokus && !lesen && <Nachbereiten liste={nachbereiten} api={api} heute={d.heute} zuKontakt={zuKontakt} />}
       {!fokus && !lesen && <HeadPanel head="sales" standardModus="power_hour" zuKontakt={zuKontakt} i={1} nachEntscheid={() => { void laden(); void api.laden(); }} />}
@@ -263,7 +287,7 @@ export function Heute({ api, name, zuKontakt }: { api: CrmApi; name: (p: string)
         const anruf = tel ? kanalLink(tel, { telefon: k.telefon }) : null;
         const kk = api.kontakte?.find(x => x.id === k.id);
         return (
-          <Karte key={k.id} i={i + 1} akzent={fokus ? f : undefined}>
+          <Karte key={k.id} i={i + 1} akzent={fokus ? f : undefined} className={ablauf?.kennung === k.id ? ABLAUF_HERVOR : undefined}>
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'flex-start', flexWrap: 'wrap' }}>
               <div style={{ minWidth: 0 }}>
                 <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -271,6 +295,7 @@ export function Heute({ api, name, zuKontakt }: { api: CrmApi; name: (p: string)
                   <Chip farbe={f}>{d.kategorien.find(c => c.id === k.kategorie)?.label}</Chip>
                   {k.kreis && <Chip farbe={C.inkDim}>Kreis {k.kreis}</Chip>}
                   {k.anrede && <Chip farbe={C.inkDim}>{k.anrede}</Chip>}
+                  {ablauf?.kennung === k.id && <GeradeDran />}
                 </div>
                 <div style={{ fontSize: fokus ? 24 : 18, fontWeight: 700, marginTop: 8, letterSpacing: '-.01em' }}>{k.name}</div>
                 <div style={{ fontSize: TYP.bedien, color: C.inkDim }}>{[k.position, k.firma].filter(Boolean).join(' · ')}</div>
@@ -448,7 +473,7 @@ function Nachbereiten({ liste, api, heute, zuKontakt }: { liste: Nachbereitung[]
           const kk = api.kontakte?.find(x => x.id === n.kontaktId);
           const uhr = /T\d{2}:\d{2}/.test(n.am) ? ` · ${n.am.slice(11, 16)}` : '';
           return (
-            <div key={n.kontaktId} style={{ display: 'grid', gap: 8, paddingBottom: 12, borderBottom: '1px solid rgba(255,255,255,.05)' }}>
+            <div key={n.kontaktId} style={{ display: 'grid', gap: 8, paddingBottom: 12, borderBottom: `1px solid ${RAND.haar}` }}>
               <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
                 <span title={n.fuer === BEIDE ? 'bei euch beiden' : `bei ${nameVon(n.fuer)}`} style={{ display: 'inline-flex' }}><Person id={n.fuer} groesse={20} /></span>
                 <button onClick={() => zuKontakt(n.kontaktId)} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: C.ink, fontSize: TYP.body, fontWeight: 700, textAlign: 'left' }}>{n.name}</button>

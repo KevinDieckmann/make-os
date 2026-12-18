@@ -10,6 +10,9 @@ import { ManniDock } from '@/components/os/manni/ManniDock';
 import { MissionRechts } from '@/components/os/manni/MissionRechts';
 import { MissionInstrumente } from '@/components/os/manni/MissionInstrumente';
 import { MissionRaster } from '@/components/os/manni/MissionRaster';
+import { VisionHuelle } from '@/components/os/manni/VisionHuelle';
+import { Stimmung } from '@/components/os/ui/stimmung';
+import { SchrittLeiste } from '@/components/os/manni/SchrittLeiste';
 import { ManniPanelAusserMission } from '@/components/os/manni/PanelWahl';
 import { FehlerMelder } from '@/components/os/FehlerMelder';
 import { NutzungsMelder } from '@/components/os/NutzungsMelder';
@@ -31,6 +34,7 @@ import { kontoSichtAus } from '@/lib/zugang/konto-sicht';
 import { KontoVorab } from '@/components/os/useInhaber';
 import { instanzArt } from '@/lib/instanz/art';
 import { PrivatHuelle } from '@/components/privat/Huelle';
+import { OsHuelle, NurMitRahmen } from '@/components/os/BuehnenFassung';
 
 // Alles hinter der Anmeldung wird je Anfrage gebaut (25.09., schneller Modus): Die Wache liest das
 // Sitzungs-Cookie — beim Vorab-Erzeugen während `next build` gibt es keins.
@@ -51,7 +55,9 @@ export default async function OsLayout({ children }: { children: React.ReactNode
     <KontoVorab wert={vorab}>
     {/* Bereichsfarbe (31.10.): aktive Wahl und Fokusring in der Farbe von Privat bzw. Business — components/os/ui/bereich-farbe.tsx. */}
     <BereichFarbeQuelle>
-    <div className="os-shell" style={{ display: 'flex', minHeight: '100vh', alignItems: 'stretch' }}>
+    {/* Bühnen-Fassung (18.12., `?fenster=1`): die Hülle trägt das Merkmal, alles in `NurMitRahmen` (Leiste, Kopf, Manni, Instrumente, Anwesenheit,
+        Hinweise) wird dann gar nicht gebaut — schon auf dem Server, ohne Aufblitzen (components/os/BuehnenFassung.tsx). Rechte ändert das nicht. */}
+    <OsHuelle style={{ display: 'flex', minHeight: '100vh', alignItems: 'stretch' }}>
       <TeamQuelle team={team} />
       {/* Tempo (27.09.): gleiche GET-Abfragen an /api werden geteilt statt dreifach gestellt. */}
       <AnfrageBuendel />
@@ -70,22 +76,33 @@ export default async function OsLayout({ children }: { children: React.ReactNode
           {children}
         </PrivatHuelle>
       ) : (<>
+      {/* Vision-Stil (18.12., D1): die Stimmung des Modus für alle Bausteine — auch in der Bühne (darum außerhalb von NurMitRahmen). */}
+      <Stimmung />
       {/* Vision Control (13.12.): links Manni statt der Leiste — nur, wenn eingeschaltet (app/globals.css › Vision Control). */}
+      <NurMitRahmen>
+      {/* Neue Hülle (18.12., F3b): die Erde dahinter, Stimmung des Modus, Lichtstrom zur Bühne, am Handy die Bühne als Blatt. */}
+      <VisionHuelle />
       <ManniDock />
       <Leiste />
+      </NurMitRahmen>
       {/* Höhe aus app/globals.css (18.10.): Fensterhöhe minus der Ablage unten (Manni-Kugel, Anwesenheit; am Handy plus Leiste) — der Inhalt rollt
           nur dort, wo nichts Festes liegt. */}
       <main style={{ flex: 1, minWidth: 0, overflowY: 'auto', overflowX: 'hidden' }}>
         {/* Der Kopf (26.09.): Suche im Space · Idee · Heute · Inbox · Kalender · Index des Space. */}
+        <NurMitRahmen>
         <Kopf />
         {/* Vision Control (13.12., B1/B2): Instrumente oben; ab zwei Ansichten das Raster über dem Inhalt der Bühne. */}
         <MissionInstrumente />
         <MissionRaster />
         <Taktgeber />
+        </NurMitRahmen>
         {children}
+        {/* Unter der Bühne (F3b): jeder Schritt des laufenden Ablaufs — nur, was der Server sagt. */}
+        <NurMitRahmen><SchrittLeiste /></NurMitRahmen>
       </main>
-      <MissionRechts />
+      <NurMitRahmen><MissionRechts /></NurMitRahmen>
       </>)}
+      <NurMitRahmen>
       {/* Manni läuft rechts auf JEDER /os-Seite mit — in Stufen aufziehbar. In sichtbarer Vision Control gar nicht gebaut (Manni sitzt im Dock, Audit 18.12.). */}
       <ManniPanelAusserMission />
       {/* ⌘K von überall: Kontakte, Firmen, Chancen, Mandate, Bereiche (24.09.). */}
@@ -105,7 +122,8 @@ export default async function OsLayout({ children }: { children: React.ReactNode
       <Willkommen zuhause={zuhause} />
       {/* Nach jedem Update einmal „Was ist neu“ je Person (18.10.) — der Server entscheidet, ob es etwas Neues gibt. */}
       <UpdateHinweis />
-    </div>
+      </NurMitRahmen>
+    </OsHuelle>
     </BereichFarbeQuelle>
     </KontoVorab>
   );

@@ -61,6 +61,7 @@ import { useCrmQuelle } from '../brevo/useCrmQuelle';
 import { BrevoKennzahlen } from '../brevo/BrevoKennzahlen';
 import { TeamVorschlaege } from '../team/TeamVorschlaege';
 import { BREVO_HINWEIS_PARAM, BREVO_HINWEIS_WERT } from '@/lib/brevo/sicht';
+import { NurMitRahmen } from '../BuehnenFassung';
 
 // Die dritte Ebene (Reiter in der Seite): Deals und Follow-up hier, Events als EINE Zeile (Adressen in `EVENTS_REITER`); Qualifizierung, Marketing,
 // Planung und Stammdaten tragen ihre Reiter selbst.
@@ -179,7 +180,8 @@ export function MarkttraktionSeite() {
 
   // „Manni fragen“ (28.09., C7): mit dem, was gerade offen ist (Kontakt, Firma, Deal, Angebot) oder dem Bereich — Manni liest selbst nach, schlägt nur vor.
   // Seit 10.10. (Chat je Bereich): „Mit <Head> sprechen“ — der Head des Bereichs (Sales, Marketing, Event) im Chat unten; „↔ Manni“ wechselt dort.
-  const manniKnopf = <ManniFragenKnopf bezug={manniBezugFuer(bereich, ansicht, kParam)} headId={markttraktionHead(`?s=${bereich}`)} />;
+  // Bühnen-Fassung (`?fenster=1`, 18.12. D2): Manni hat die Seite geöffnet — „Manni fragen“ wäre dort doppelt (Rahmen-Teil).
+  const manniKnopf = <NurMitRahmen><ManniFragenKnopf bezug={manniBezugFuer(bereich, ansicht, kParam)} headId={markttraktionHead(`?s=${bereich}`)} /></NurMitRahmen>;
   // „+ Angebot“ (solange eine Akte offen ist) und „+ Aktivität hinzufügen“ — im Kopf der Seite; in der Kartei (Arbeitsfläche) im „⋯“ neben „+ Person“.
   const kopfAktionen = <>
     {angebotBezug && <Knopf onClick={neuesAngebot} ariaLabel="Angebot für diese Akte anlegen" style={{ whiteSpace: 'nowrap' }}>+ Angebot</Knopf>}

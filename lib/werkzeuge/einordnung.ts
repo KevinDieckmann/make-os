@@ -63,6 +63,20 @@ export const EINORDNUNG: Readonly<Record<string, Einordnung>> = {
   // verschieben · absagen) — die Karte trägt die Rechteklasse der Wirkung (mit Gästen `aussen`, Absagen `loeschen`), lib/manni/termin-werkzeug.ts.
   termine_lesen: z('lesen', { fremd: 'kalender' }),
   termin_vorbereiten: z('vorschlag'),
+  // A5a (18.12., lib/manni/planung-werkzeuge.ts): Planung lesen — Ziel-/Meilenstein-Titel sind Text des Haushalts (wie aufgaben_lage); Kapazität trägt
+  // nur Kennungen und Stunden (nie Erholungswerte), Kategorie über die Gruppe `planer` (kalender).
+  planung_lage: z('lesen', { fremd: 'aufgaben' }),
+  kapazitaet_lage: z('lesen'),
+  // A5b (18.12.): Heute (Top 3 + Briefing: Aufgaben-/Termintitel = Text des Haushalts), Projekt-Struktur (Titel wie aufgaben_lage), Inbox-Lage OHNE
+  // Text Dritter (nur neutrale Kennungen, Fach, Zähler — Betreff/Absender nie) und die internen Handgriffe (eigene Top 3, eigene Aufgaben umhängen,
+  // Projekt/Listen anlegen, Inbox: erledigen · gelesen · später · zurück · in Aufgabe) — nach fremdem Text macht die Hülle sie zur Karte.
+  heute_lage: z('lesen', { fremd: 'aufgaben' }),
+  top3_festlegen: z('intern'),
+  projekt_struktur: z('lesen', { fremd: 'aufgaben' }),
+  aufgabe_verschieben: z('intern'),
+  projekt_anlegen: z('intern'),
+  inbox_lage: z('lesen'),
+  inbox_aktion: z('intern'),
   starte_auftraege: z('intern'),
   // ── Wissen, Gedächtnis, Bauplan ─────────────────────────────────────────────────────────────────────────────────────────
   suche_wissen: z('lesen', { fremd: 'notizen' }),
@@ -105,8 +119,14 @@ export const EINORDNUNG: Readonly<Record<string, Einordnung>> = {
   gesellschaften_lesen: z('lesen'),
   // 13.12. Nacht: Prozesse (Titel, Status, Zahlen) — keine Finanzwerte, darum Kategorie Aufgaben statt der Gruppe „business“ (= finanzen).
   prozesse_lage: z('lesen', { kategorie: 'aufgaben' }),
+  // 18.12. (Vision Control A4, lib/manni/lieferung-werkzeuge.ts): Lieferstand der Mandate (nur Kennungen, Zahlen, Titel der EIGENEN Vorlage) und Prozess-Schritte
+  // mit Auslösern (eigene Bezeichnungen der Werkstatt) — kein Text Dritter, darum ohne Fremd-Quelle.
+  lieferung_lage: z('lesen', { kategorie: 'crm' }),
+  prozess_ansehen: z('lesen', { kategorie: 'aufgaben' }),
   // 18.12.: Rechnungen einzeln mit Kennung (Gruppe business = Finanzen) — Kunden-/Firmennamen aus der Kartei, keine Texte Dritter.
   rechnungen_lage: z('lesen'),
+  // 18.12. (Vision Control A2): Finanzen Business auf einen Blick — nur gerechnete Zahlen, Daten, Kennungen, eigene Bezeichnungen; kein Text Dritter.
+  finanzen_lage: z('lesen'),
   // 18.12.: die Runde „Was hängt“ — Aufgaben-/Deal-Titel und Follow-up-Namen können Text Dritter tragen (wie aufgaben_lage).
   was_haengt: z('lesen', { fremd: 'aufgaben' }),
   // 18.12.: Wochenbericht des Akquise-Systems aus dem Vault — Text eines anderen Systems, kapselt selbst; Kategorie wie im CEO-Kontext (brain).
@@ -143,6 +163,14 @@ export const EINORDNUNG: Readonly<Record<string, Einordnung>> = {
   // 18.12.: eigene Regel in Worten — legt im Gespräch NUR eine Karte in den Stapel; die Hintergrundaufgabe entsteht erst auf das Ja. Die Regel
   // selbst ist keine Finanzangabe (Gruppe „business“ nur für das Business-Fach des Stapels) → keine Kategorie.
   regel_anlegen: z('vorschlag', { kategorie: null }),
+  // 18.12. (Vision Control F1, lib/manni/ablauf-werkzeuge.ts): geführte Abläufe. Starten und Weiter sind interne Handgriffe im eigenen Gespräch (nach
+  // fremdem Text nur als Karte — Hülle; Werbesperre immer als Karte — Art). Die Lage kapselt selbst und trägt Text aus dem Bestand der Art
+  // (Power Hour: Markttraktion). Keine feste Kategorie: die Art prüft den KI-Schalter ihres Bereichs selbst, kimmi etikettiert über `ablaufKategorien`.
+  ablauf_starten: z('intern', { kategorie: null }),
+  ablauf_weiter: z('intern', { kategorie: null }),
+  // A1 (18.12.): die Lage trägt NUR selbst gerechnete Angaben (Kennungen, Zustände, Zahlen) — keine Fremd-Quelle mehr; der Kern weist eine Art ab, die
+  // doch einen gekapselten Block liefert (`ablaufLageText`). Inhalte liest Manni über das Lese-Werkzeug des Bereichs (z. B. sales_lage).
+  ablauf_lage: z('lesen', { kategorie: null }),
   // ── Heads (Paket 4a, 09.10.) ────────────────────────────────────────────────────────────────────────────────────────────
   // an_head reiht nur ein (Thread + Warteschlange) — keine feste Kategorie: der Head läuft mit SEINEN aktiven Kategorien durch das KI-Tor.
   an_head: z('intern', { kategorie: null }),
@@ -197,6 +225,25 @@ export const EINORDNUNG: Readonly<Record<string, Einordnung>> = {
   // 10.10.: Manni liest Fulfillment eines Mandats (Fall, Onboarding, Wert-Konto, Dossier-Unternehmensteil; Personenteil nur mit `mitPersonen` und
   // Zugang; den Leseteil nie) — kapselt selbst (Kopfzeile + eigener Rahmen).
   fulfillment_lage: z('lesen', { fremd: 'fulfillment', gekapselt: true }),
+  // 18.12. (A7 „Privat komplett“, lib/manni/privat-werkzeuge.ts): Bereich Privat aus den Gruppen gesundheit/familie. Routinen/Training = Gesundheit
+  // (Einwilligung (a)+(b)); Einkauf/Essensplan ohne Kategorie (wie einkauf_setzen); Familie = schaltbarer KI-Bereich `familie`. Eigene Einträge des
+  // Haushalts, kein Text Dritter.
+  routinen_lage: z('lesen'),
+  einkauf_lage: z('lesen', { kategorie: null }),
+  essen_planen: z('intern', { kategorie: null }),
+  training_eintragen: z('intern'),
+  familie_lage: z('lesen', { kategorie: 'familie' }),
+  familie_eintrag: z('intern', { kategorie: 'familie' }),
+  // 18.12. (A6, lib/manni/unternehmen-werkzeuge.ts): Unternehmens-Lage (Gruppe business, Pflicht-Titel aus dem festen Katalog, Risiko-/Beschluss-Titel
+  // bleiben draußen) und Freigaben-Lage (nur Kennungen, Wirkung, Alter — nie Kartentitel). Kein Text Dritter.
+  unternehmen_lage: z('lesen'),
+  freigaben_lage: z('lesen', { kategorie: null }),
+  // 18.12. (A3 „Marketing, Netzwerken, Events“, lib/manni/marketing-werkzeuge.ts): Gruppe markttraktion → Business. netzwerk_lage liefert NUR Kennungen,
+  // Zahlen, Zustände (kein Text Dritter, deshalb ohne Fremd-Quelle); die Handgriffe gehen über die offiziellen Routen.
+  netzwerk_lage: z('lesen'),
+  event_notiz: z('intern'),
+  kampagne_zuordnen: z('intern'),
+  netzwerk_erinnerung: z('intern'),
 };
 
 /**

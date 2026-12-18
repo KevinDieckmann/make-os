@@ -13,6 +13,7 @@ import { WEG } from '@/lib/wege';
 import { assistentName } from '@/lib/make-one/assistent';
 import { FreigabeKarte } from './FreigabeKarte';
 import { karteEntscheiden } from './entscheiden';
+import type { EinstellungsSchluessel } from '@/lib/erklaerungen';
 import { karteAus, KARTE_RUECKNAHME_MS, type Karte, type Per, type StapelZeile } from './karte';
 
 const ASSISTENT_NAME = assistentName();
@@ -39,7 +40,10 @@ export function Skelett({ zeilen = 2, hoehe = 72 }: { zeilen?: number; hoehe?: n
   );
 }
 
-export function FreigabenListe({ space, onZahl, ueberschrift = true }: { space: 'privat' | 'business'; onZahl?: (n: number) => void; ueberschrift?: boolean }) {
+/** Überschrift der Liste, wenn nichts anderes gesagt ist (rechts in Vision Control heißt sie „Wartet auf dich“). */
+const LISTE_STANDARD = { titel: 'Freigaben', erklaerung: 'manni.freigaben' } as const;
+
+export function FreigabenListe({ space, onZahl, ueberschrift = true, titel = LISTE_STANDARD.titel, erklaerung = LISTE_STANDARD.erklaerung }: { space: 'privat' | 'business'; onZahl?: (n: number) => void; ueberschrift?: boolean; /** Neue Hülle (F3b): rechts heißt der Abschnitt „Wartet auf dich“. */ titel?: string; erklaerung?: EinstellungsSchluessel }) {
   const [karten, setKarten] = useState<Karte[] | null>(null);
   const [fehler, setFehler] = useState(false);
   const entschieden = useRef(new Map<string, Karte>());
@@ -78,7 +82,7 @@ export function FreigabenListe({ space, onZahl, ueberschrift = true }: { space: 
     <div aria-busy={karten === null && !fehler} style={{ display: 'grid', gap: 10 }}>
       {ueberschrift && (
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-          <Erklaert erklaerung="manni.freigaben" name="Freigaben"><h2 style={titelStil}>Freigaben{offen ? ` · ${offen}` : ''}</h2></Erklaert>
+          <Erklaert erklaerung={erklaerung} name={titel}><h2 style={titelStil}>{titel}{offen ? ` · ${offen}` : ''}</h2></Erklaert>
           <Link href={WEG.freigaben(undefined, space)} style={{ fontSize: 13, color: FARBE.aktiv, minHeight: 44, display: 'inline-flex', alignItems: 'center' }}>Alle</Link>
         </div>
       )}

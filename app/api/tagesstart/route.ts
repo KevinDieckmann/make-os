@@ -228,6 +228,16 @@ export async function POST(req: Request) {
     schritte.push({ name: 'Gesellschaften-Papierkorb', ok: false, info: err instanceof Error ? err.message : 'Fehler' });
   }
 
+  // 0e1) Morgen-Briefing über der Welt (18.12., Vision Control B1): öffentliche Feeds holen (nur Titel/Link/Zeit/Quelle, 8 s je Feed),
+  //      höchstens alle 3 h; optional Kurzsätze über das KI-Tor (Hintergrund-KI aus → keine). Gemeinsamer Lauf beider Instanz-Arten.
+  try {
+    const { briefingMorgenlauf } = await import('@/lib/welt-briefing/server');
+    const w = await briefingMorgenlauf();
+    schritte.push({ name: 'Welt-Briefing', ok: true, info: 'uebersprungen' in w ? w.uebersprungen : `${w.meldungen} Meldungen in ${w.kapitel} Kapiteln${w.fehler ? ` · ${w.fehler} Quelle${w.fehler === 1 ? '' : 'n'} nicht erreichbar` : ''}${w.ki ? ' · Sätze mit KI' : ''}` });
+  } catch (err) {
+    schritte.push({ name: 'Welt-Briefing', ok: false, info: err instanceof Error ? err.message : 'Fehler' });
+  }
+
   // 0f0) Manni von selbst (14.12., MANNI_PLAN.md): die Runde „Was hängt“ als EINE Glocke je Person im Haushalt — nur Business, ohne KI,
   //      neutral (keine Titel/Namen), eine ungelesene je Person (Bezug `manni-runde`). Hängt nichts, meldet er nichts.
   if (laufInArt('manni-runde')) try {

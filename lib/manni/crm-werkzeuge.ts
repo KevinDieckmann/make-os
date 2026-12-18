@@ -588,16 +588,57 @@ async function salesLage(i: Eingabe, s: CrmSicht): Promise<WerkzeugRueckgabe> {
   const { kampagnenZahlen } = await import('@/lib/crm/kampagnen');
   const { kontakte, crm, heute, person } = s;
   const wer = text(i.fuer, 40) || person;
-  const a = werIstDran(kontakte, crm, heute, wer, anzahl(i.anzahl, 12, 30));
+  // A1 (18.12.): dieselbe Rechnung wie die Seite bzw. die Power Hour — mit den fälligen Aufgaben (Kennung an der Karte); eine Nebenquelle wirft nie.
+  const aufgaben = await (async () => {
+    try {
+      const [{ ladeAufgabenSicht }, { aufgabenFuerPowerHour }] = await Promise.all([import('@/lib/aufgaben/sicht'), import('@/lib/crm/followup-aufgabe')]);
+      return aufgabenFuerPowerHour((await ladeAufgabenSicht(person)).tasks, heute);
+    } catch { return []; }
+  })();
+  const a = werIstDran(kontakte, crm, heute, wer, anzahl(i.anzahl, 12, 30), aufgaben);
   const wl = winLoss(crm.chancen, heute);
   const zy = zyklus(crm.chancen);
+  // Eine Karte ausführlich (A1): Gründe, Leitfaden, Ampel je Kanal, Telefon/Mail, Aufhänger, letzte Aktivitäten — die Lese-Ergänzung zu ablauf_lage.
+  const kid = text(i.kontakt, 80);
+  if (kid) {
+    if (s.eingeschraenkt.has(kid)) return fehlschlag('sperre', 'Nicht gelesen: Die Verarbeitung dieser Person ist eingeschränkt (Art. 18 DSGVO).');
+    const kontakt = s.kontakt(kid);
+    if (!kontakt) return fehlschlag('nicht_gefunden', 'Kein Kontakt zu dieser Kennung.');
+    const { ampel } = await import('@/lib/crm/recht');
+    const { karteGehoert } = await import('@/lib/crm/heute');
+    const { haeltBeziehung } = await import('@/lib/crm/team');
+    const c = a.karten.find(x => x.kontakt.id === kid) ?? werIstDran(kontakte, crm, heute, wer, 30, aufgaben).karten.find(x => x.kontakt.id === kid);
+    const ampelListe = ampel(kontakt, { hatMandat: crm.mandate.some(m => m.status === 'aktiv' && m.kontaktIds.includes(kontakt.id)), hatChance: !!c?.chance });
+    const letzte = (kontakt.aktivitaeten ?? []).slice(-3).reverse();
+    const zeilen = [
+      `Name: ${anzeigename(kontakt)}${kontakt.anrede ? ` (Anrede: ${kontakt.anrede})` : ''}`,
+      kontakt.firma ? `Firma: ${kontakt.firma}${kontakt.position ?? kontakt.jobtitel ? ` · ${kontakt.position ?? kontakt.jobtitel}` : ''}` : '',
+      `Kategorie: ${c ? `${c.kategorie} · ${c.punkte} Punkte` : 'steht heute nicht in der Power Hour'}${kontakt.kreis ? ` · Kreis ${kontakt.kreis}` : ''} · Stufe ${kontakt.stufe}`,
+      c?.gruende.length ? `Warum jetzt:\n${c.gruende.map(g => `- ${g}`).join('\n')}` : '',
+      c?.kanal ? `Bester Kanal: ${c.kanal.kanal} (${c.kanal.farbe}) — ${c.kanal.grund}` : 'Bester Kanal: keiner zulässig',
+      ampelListe.length ? `Kanal-Ampel:\n${ampelListe.map(x => `- ${x.kanal}: ${x.farbe} — ${x.grund}${x.grundlage ? ` (${x.grundlage})` : ''}`).join('\n')}` : '',
+      kontakt.telefon ?? kontakt.sms ? `Telefon: ${kontakt.telefon ?? kontakt.sms}` : '',
+      kontakt.email ? `E-Mail: ${kontakt.email}` : '',
+      kontakt.linkedin ? `LinkedIn: ${kontakt.linkedin}` : '',
+      kontakt.aufhaenger ? `Aufhänger: ${kontakt.aufhaenger}` : '',
+      kontakt.naechsterSchritt ? `Nächster Schritt (bisher): ${kontakt.naechsterSchritt.text} — ${kontakt.naechsterSchritt.datum}` : '',
+      kontakt.letzterKontakt ? `Letzter Kontakt: ${kontakt.letzterKontakt}` : '',
+      c?.chance ? `Deal: ${c.chance.titel} · Stufe ${c.chance.stufe} (${c.chance.id})` : '',
+      c?.followupId ? `Follow-up: ${c.followupId}` : '', c?.aufgabe ? `Aufgabe: ${c.aufgabe.id} (zuständig ${c.aufgabe.zustaendig})` : '',
+      c?.leitfaden ? `Leitfaden:\n${c.leitfaden}` : '',
+      c ? `Karte gehört: ${karteGehoert(c, crm)} · Beziehung hält: ${haeltBeziehung(kontakt)}` : '',
+      letzte.length ? `Letzte Aktivitäten:\n${letzte.map(x => `- ${(x.wann ?? x.am).slice(0, 10)} · ${x.art}${x.ergebnis ? ` (${x.ergebnis})` : ''} · von ${x.von}${x.text ? `: ${x.text}` : ''}`).join('\n')}` : 'Letzte Aktivitäten: keine',
+    ].filter(Boolean).join('\n');
+    return crmAntwort(`SALES-KARTE ${kontakt.id}${c ? ` · Kategorie ${c.kategorie}${c.followupId ? ` · Follow-up ${c.followupId}` : ''}${c.aufgabe ? ` · Aufgabe ${c.aufgabe.id}` : ''}` : ''}`, zeilen, i.teil, t => `sales_lage mit kontakt: ${kontakt.id}, teil: ${t}`);
+  }
   const koerper = [
-    block(`Power Hour — wer heute dran ist (für ${nameVon(wer)})`, a.karten.map(c => `- ${c.kontakt.id} ${c.name}${c.kontakt.firma ? ` · ${c.kontakt.firma}` : ''} · ${c.kategorie} · ${c.gruende.join('; ')}${c.kanal ? ` · Kanal ${c.kanal.kanal} ${c.kanal.farbe} (${c.kanal.grund})` : ' · kein zulässiger Kanal'}${c.chance ? ` · Deal ${c.chance.id}` : ''}`)),
+    block(`Power Hour — wer heute dran ist (für ${nameVon(wer)}; ganze Karte: sales_lage mit kontakt)`, a.karten.map(c => `- ${c.kontakt.id} ${c.name}${c.kontakt.firma ? ` · ${c.kontakt.firma}` : ''} · ${c.kategorie} · ${c.punkte} Punkte · ${c.gruende.join('; ')}${c.kanal ? ` · Kanal ${c.kanal.kanal} ${c.kanal.farbe} (${c.kanal.grund})` : ' · kein zulässiger Kanal'}${c.kontakt.telefon ?? c.kontakt.sms ? ` · Tel ${c.kontakt.telefon ?? c.kontakt.sms}` : ''}${c.kontakt.email ? ` · Mail ${c.kontakt.email}` : ''}${c.chance ? ` · Deal ${c.chance.id}` : ''}${c.followupId ? ` · Follow-up ${c.followupId}` : ''}${c.aufgabe ? ` · Aufgabe ${c.aufgabe.id}` : ''}${c.leitfaden ? ' · mit Leitfaden' : ''}`)),
     `Ausgefiltert: Sperre ${a.ausgefiltert.sperre} · ohne Kanal ${a.ausgefiltert.ohneKanal} · kürzlich ${a.ausgefiltert.kuerzlich} · bei anderen ${a.ausgefiltert.beiAnderen}`,
     block(`Für ${nameVon(person)}`, fuerDich(person, kontakte, crm, heute).map(f => `- ${f.titel} ${f.anzahl}: ${f.text}`)),
     block('Team heute/Woche', teamZahlen(kontakte, crm.sitzungen, heute).map(t => `- ${t.person}: Power Hours ${t.powerHours.heute}/${t.powerHours.woche} · Gespräche ${t.gespraeche.heute}/${t.gespraeche.woche}`)),
     block('Zuletzt im Team', teamFeed(kontakte, crm, new Date(Date.now() - 7 * 864e5).toISOString(), 12).map(e => `- ${nameVon(e.person)}: ${e.text}`)),
-    `Auswertung: Win/Loss 180 Tage ${wl.gewonnen}/${wl.verloren}${wl.quote !== null ? ` (${wl.quote} %)` : ''} · Zyklus Median ${zy.median ?? '—'} Tage · Ø Deal ${zy.dealGroesse !== null ? eur(zy.dealGroesse) : '—'}`,
+    `Auswertung: Win/Loss 180 Tage ${wl.gewonnen}/${wl.verloren}${wl.quote !== null ? ` (${wl.quote} %)` : ''} · Wert gewonnen ${eur(wl.wertGewonnen)} / verloren ${eur(wl.wertVerloren)} · Zyklus Median ${zy.median ?? '—'} Tage · Ø Deal ${zy.dealGroesse !== null ? eur(zy.dealGroesse) : '—'}`,
+    block('Verlustgründe (180 Tage)', wl.gruende.map(g => `- ${g.grund}: ${g.anzahl} · ${eur(g.wert)}`)),
     block('Verweildauer je Stufe', verweildauerJeStufe(crm.chancen, heute).map(v => `- ${v.label}: Ø ${v.schnitt ?? '—'} Tage (n ${v.n}, längste ${v.laengste})`)),
     block('Aktive Kampagnen', crm.kampagnen.filter(k => k.status === 'aktiv').map(k => { const z = kampagnenZahlen(k, heute); return `- ${k.id} · ${k.name} · offen ${z.offen} · Gespräche ${z.gespraeche} · fällige Schritte ${z.schritteFaellig}`; })),
   ].join('\n\n');

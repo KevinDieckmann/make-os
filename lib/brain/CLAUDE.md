@@ -63,3 +63,13 @@ Ausgelagert aus der Projekt-`CLAUDE.md` (21.11.2026, Text unverändert). Die Ker
   Wunschliste. **Vor größeren Umbauten dort nachlesen** — die Begründungen
   stehen nirgends sonst. Manni findet die Notizen über `suche_wissen`.
   Achtung: der Vault liegt in iCloud — dort niemals Schlüssel ablegen.
+
+## Brain in Vision Control (18.12., Paket B2; Wächter `tests/brain-kugel.test.ts`, `tests/vision-brain.test.ts`)
+- **Knopf „Brain“** neben Business · Privat (`components/os/manni/VisionModusSchalter.tsx`) ist KEIN dritter Modus: `WEG.manniBrain(space)` = `/os/manni?ansicht=brain`,
+  `istBrainAnsicht`/`VISION_ANSICHT_BRAIN` (lib/manni/huelle.ts; die Hülle ist dort „offen“). Ansicht `components/os/manni/VisionBrain.tsx` liest NUR
+  `GET /api/brain/punkte?space=<Modus>`; Klick öffnet über `buehneOeffnen`, „Manni fragen“ legt die Frage über `MANNI_FRAGEN_EREIGNIS` ins Gespräch (nie gesendet).
+- **Zwei Darstellungen derselben Punkte:** „Netz“ wie Obsidians Graph (`components/os/kugel/BrainNetz.tsx`, Canvas 2D, Rechnung rein in `lib/brain/netz.ts`:
+  Raster-Abstoßung, Federn, Zug zur Gruppe; Stichworte optional als Knoten `tag:<name>`) und „Kugel“ (`BrainKugel` mit `oeffnen`/`space`/`hoehe`).
+- **Alle Obsidian-Infos:** Notizen haben einen EIGENEN Deckel (`NOTIZ_DECKEL`, zählt nicht gegen `PUNKTE_DECKEL`), Links bis `NOTIZ_LINKS_MAX`; Wikilinks aus Rumpf UND
+  YAML-Kopf (`verweise` in lib/manni/vault.ts, ≤ 200), aufgelöst über Titel und Pfad (`notizZiele` in kugel-server.ts, nur unter SICHTBAREN Notizen). Notiz-Punkte tragen
+  zusätzlich `gruppe` (Ordner-Bereich `bereichVon`) und `tags` (`tagsSaeubern`) — nie Text. Sicht-Regel unverändert an der einen Filterstelle `kugelPunkteFuer`.

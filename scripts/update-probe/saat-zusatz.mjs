@@ -262,6 +262,39 @@ export async function altformenSchreiben({ lade, versuch }) {
     ] }));
     return '2 Merksätze, 1 Protokolleintrag im Altbestand';
   });
+  // 18.12. (Vision Control F1, lib/ablauf): geführte Abläufe sind ein NEUER Bestand je Haushalt und Bereich — die alte Version kennt ihn nicht.
+  // Hier in der Form, die die neue Version schreibt: ein laufender und ein beendeter Ablauf in Business, einer in Privat. Nach dem Update müssen
+  // alle drei unverändert daliegen (die Löschfrist nimmt nur beendete nach 90 Tagen, laufende nie; Privat und Business bleiben getrennt).
+  await versuch('Neuer Bestand: geführte Abläufe (ablaeufe--<haushalt>--business|privat)', async () => {
+    const jetzt = new Date().toISOString();
+    const schritt = (id, titel, zustand, ziel) => ({ id, titel, zustand, ...(ziel ? { ziel } : {}) });
+    await db.updateJson('ablaeufe--demo--business', cur => ({ ...(cur ?? {}), ablaeufe: [
+      { id: 'ab-probe-laufend-0001', art: 'power-hour', bereich: 'business', person: L, titel: 'Power Hour', zustand: 'laeuft', stelle: 0,
+        schritte: [schritt('k1', 'Karte 1', 'laeuft', { seite: 'kontakt', kennung: 'c-probe-ablauf' }), schritt('abschluss', 'Abschluss', 'offen')],
+        daten: { datum: jetzt.slice(0, 10), start: jetzt, minuten: 60, ziel: { gespraeche: 4, termine: 1 }, karten: [{ kontaktId: 'c-probe-ablauf', kategorie: 'pflege' }] }, start: jetzt, geaendert: jetzt },
+      { id: 'ab-probe-beendet-0001', art: 'power-hour', bereich: 'business', person: L, titel: 'Power Hour', zustand: 'fertig', stelle: 2,
+        schritte: [schritt('k1', 'Karte 1', 'fertig', { seite: 'kontakt', kennung: 'c-probe-ablauf' }), schritt('abschluss', 'Abschluss', 'fertig')],
+        daten: { datum: jetzt.slice(0, 10), start: jetzt, minuten: 60, ziel: { gespraeche: 4, termine: 1 }, karten: [{ kontaktId: 'c-probe-ablauf', kategorie: 'pflege', ergebnis: 'gespraech', notiz: 'PROBE Notiz Ablauf' }] }, start: jetzt, geaendert: jetzt, ende: jetzt },
+      ...(Array.isArray(cur?.ablaeufe) ? cur.ablaeufe : []),
+    ] }));
+    await db.updateJson('ablaeufe--demo--privat', cur => ({ ...(cur ?? {}), ablaeufe: [
+      { id: 'ab-probe-privat-0001', art: 'probe-privat', bereich: 'privat', person: L, titel: 'PROBE Privat-Ablauf', zustand: 'laeuft', stelle: 0,
+        schritte: [schritt('s1', 'Schritt 1', 'laeuft')], daten: {}, start: jetzt, geaendert: jetzt },
+      ...(Array.isArray(cur?.ablaeufe) ? cur.ablaeufe : []),
+    ] }));
+    return '2 Abläufe Business (laufend, beendet), 1 Privat';
+  });
+  // 18.12. (Vision Control B1, lib/welt-briefing): Morgen-Briefing — zwei NEUE Bestände (Instanz + je Person). Eigene Quellen der Instanz und der
+  // „gesehen“-Tag müssen das Update unverändert überstehen (Lesen schreibt nie, ein Abruf ersetzt nur `kapitel`/`geholt`/`fehler`).
+  await versuch('Neue Bestände: Morgen-Briefing (welt-briefing, welt-briefing-gesehen--<person>)', async () => {
+    const jetzt = new Date().toISOString();
+    await db.updateJson('welt-briefing', cur => ({ ...(cur ?? {}),
+      quellen: cur?.quellen ?? [{ kapitel: 'innovation', name: 'PROBE Quelle', url: 'https://example.invalid/feed.xml' }],
+      kapitel: cur?.kapitel ?? [{ id: 'innovation', titel: 'Innovation & Tech', meldungen: [{ titel: 'PROBE Meldung', link: 'https://example.invalid/a', zeit: jetzt, quelle: 'PROBE Quelle' }] }],
+      geholt: cur?.geholt ?? jetzt }));
+    await db.updateJson(`welt-briefing-gesehen--${L}`, cur => ({ ...(cur ?? {}), tag: cur?.tag ?? jetzt.slice(0, 10) }));
+    return '1 eigene Quelle, 1 Meldung, gesehen-Tag';
+  });
   // Marken (Sichtprobe): die Mandatsakte zeigt die Ziele — als Texte, wie sie im Bestand stehen; der Stapel zeigt die alten Vorschläge.
   return { [L]: ['PROBE Ziel als reiner Text', 'PROBE Ziel ohne Kennung', 'PROBE Ziel mit Soll und Ist', 'PROBE Gemischt: Text in Objektliste', 'PROBE Alter Stapel-Vorschlag Business', 'PROBE Alter Stapel-Vorschlag ohne Bereich'] };
 }

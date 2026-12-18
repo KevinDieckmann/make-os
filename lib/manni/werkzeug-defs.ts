@@ -14,14 +14,24 @@
 //     lib/manni/werkzeug-wahl.ts (Kern, Bereich oder nur über einen Head).
 
 import { BUEHNEN_KENNUNGEN } from '@/lib/manni/buehne';
+import { BUEHNEN_ARTEN, KENNUNG_MAX } from '@/lib/manni/buehne-datensatz';
 import { crmWerkzeugDefs } from './crm-werkzeug-defs';
 import { AUFGABEN_WERKZEUG_DEFS } from './aufgaben-werkzeuge';
 import { AKTION_WERKZEUG_DEFS } from '@/lib/manni/aktion-werkzeug';
 import { VORGANG_WERKZEUG_DEFS } from '@/lib/manni/vorgang-werkzeuge';
+import { ABLAUF_WERKZEUG_DEFS } from '@/lib/manni/ablauf-werkzeuge';
 import { ARBEIT_WERKZEUG_DEFS } from './arbeit-werkzeug';
 import { MAIL_WERKZEUG_DEFS } from './mail-entwurf';
 import { TERMIN_WERKZEUG_DEFS } from './termin-werkzeug';
+import { PLANUNG_WERKZEUG_DEFS } from './planung-werkzeuge';
+import { HEUTE_WERKZEUG_DEFS } from './heute-werkzeuge';
+import { PROJEKT_WERKZEUG_DEFS } from './projekt-werkzeuge';
+import { INBOX_WERKZEUG_DEFS } from './inbox-werkzeuge';
+import { LIEFERUNG_WERKZEUG_DEFS } from './lieferung-werkzeuge';
 import { SPORT_WERKZEUG_DEFS } from './sport-werkzeuge';
+import { PRIVAT_A7_WERKZEUG_DEFS } from './privat-werkzeuge';
+import { MARKETING_A3_WERKZEUG_DEFS } from './marketing-werkzeuge';
+import { A6_WERKZEUG_DEFS } from './unternehmen-werkzeuge';
 import { AGENT_ZWECK } from './agenten';
 import { AUFGABEN_EBENEN_MAX } from '@/lib/aufgaben/ebenen';
 import { BUSINESS_EINHEITEN_NAMEN, PRIVAT_EINHEITEN_NAMEN, BUSINESS_GESELLSCHAFTEN, finanzOrtName } from '@/lib/einheiten';
@@ -154,6 +164,12 @@ function eigeneDefs(o: DefOptionen): WerkzeugDef[] {
       name: 'gesellschaften_lesen',
       description: `Liest das Gesellschafts-Register (/os/unternehmen): eigene Gesellschaften mit Status (geplant · in Gründung · eingetragen · ruhend · aufgelöst), Rechtsform, Sitz, Register, Stammkapital, Gesellschaftern mit Anteil, „hervorgegangen aus“, wer wen hält, laufende Verträge mit Fristen, den gültigen Gegenstand und die jüngsten Beschlüsse aus dem Beschluss-Buch (Nummer, Datum, Art, Status; Beschlüsse ohne Anmeldung bzw. Eintragung). Nutze das bei „Wem gehört …?“, „Wie ist der Stand der Gründung?“, „Welche Verträge laufen aus?“, „Was haben wir zuletzt beschlossen?“. Nur lesen; Zahlen genau so nennen, wie sie kommen; keine Rechtsberatung. ${DATEN}`,
       input_schema: obj({ name: { type: 'string', description: 'Optional: Teil des Namens einer Gesellschaft — ohne Angabe alle.' } }),
+    },
+    {
+      // 18.12. (Vision Control A2, lib/manni/finanz-lage.ts): Finanzen Business auf einen Blick — alles vom Code gerechnet, kein Text Dritter.
+      name: 'finanzen_lage',
+      description: `Liest die Finanzen des Business (nur Gesellschaften, nie Privat) in EINEM Aufruf: Kasse (Kontostände, ältester Stand), Runway, Umsatz gegen Jahresziel, Liquidität der nächsten 12 Wochen (Tiefpunkt, Engpass, Ein-/Ausgänge), offene und überfällige Forderungen, Fälligkeiten der nächsten 14 Tage, eigene offene Zahlungen, Stand des laufenden Monats (gestellt · eingegangen · Entwürfe), fehlende Monatsabschlüsse des Vormonats und Steuer-Fristen. Nutze das bei „Wie stehen die Finanzen?“, „Wie ist die Liquidität?“, „Was ist offen?“, „Was wird fällig?“, „Wie läuft der Monat?“. Alle Summen kommen fertig gerechnet — nenne sie genau so, rechne nichts selbst nach und schätze nichts. Einzelne Rechnungen mit Kennung: rechnungen_lage. Nur lesen. ${DATEN}`,
+      input_schema: obj({}),
     },
     {
       // 18.12. (lib/manni/lage-werkzeuge.ts): einzelne Rechnungen MIT Kennung — die Aktionen rechnung_stellen/_mahnen/_bezahlt brauchen sie.
@@ -513,15 +529,19 @@ export function openAgentDef(): WerkzeugDef | null {
  * Vision Control (13.12., MANNI_PLAN.md › E5): Manni öffnet eine Ansicht von MAKE OS in der Mitte des Bildschirms (der Bühne). Nur ein Verweis —
  * kein Lauf, keine Wirkung; Kennungen nur aus der Seitenliste der Schnellsuche (lib/manni/buehne.ts prüft Sicht und Konto). Angeboten nur, wenn die
  * Oberfläche eine Bühne hat (`buehne: true` an /api/kimmi).
+ * Seit 18.12. (Bühne mit Kennung): statt `seite` auch EIN Datensatz über `art` + `kennung` — geprüft in lib/manni/buehne-datensatz-server.ts (gibt es ihn,
+ * darf die Person ihn in dieser Sicht sehen). Genau eines von beidem: die Route lehnt alles andere ab.
  */
 export function ansichtZeigenDef(): WerkzeugDef {
   return {
     name: 'ansicht_zeigen',
-    description: 'Öffnet eine Ansicht von MAKE OS auf der Bühne (Mitte des Bildschirms), damit die Person sieht, worüber ihr sprecht — z. B. Aufgaben, Kalender, Markttraktion, Finanzen, Planung, Freigaben. Nimm das, wenn eine Ansicht die Antwort zeigt oder die Person dort weiterarbeiten will; antworte trotzdem selbst in ein, zwei Sätzen. Höchstens eine Ansicht je Antwort.',
+    description: 'Öffnet eine Ansicht von MAKE OS auf der Bühne (Mitte des Bildschirms), damit die Person sieht, worüber ihr sprecht. Entweder eine feste Ansicht (`seite`, z. B. Aufgaben, Kalender, Markttraktion, Finanzen, Planung, Freigaben) ODER einen einzelnen Datensatz (`art` + `kennung`, z. B. die Akte eines Kontakts, einen Deal, ein Angebot, eine Aufgabe) — die Kennung immer aus einem Lese-Werkzeug, nie erfunden. Nimm das, wenn eine Ansicht die Antwort zeigt oder die Person dort weiterarbeiten will; antworte trotzdem selbst in ein, zwei Sätzen.',
     input_schema: obj({
-      seite: { type: 'string', enum: [...BUEHNEN_KENNUNGEN], description: 'Kennung der Ansicht (aus der Liste)' },
+      seite: { type: 'string', enum: [...BUEHNEN_KENNUNGEN], description: 'Kennung einer festen Ansicht (aus der Liste) — nicht zusammen mit art/kennung' },
+      art: { type: 'string', enum: [...BUEHNEN_ARTEN], description: 'Art des Datensatzes — nur zusammen mit kennung' },
+      kennung: { type: 'string', minLength: 1, maxLength: KENNUNG_MAX, description: 'Kennung des Datensatzes, wie sie das Lese-Werkzeug des Bereichs geliefert hat' },
       warum: { type: 'string', maxLength: 200, description: 'Ein kurzer Satz, was dort zu sehen ist' },
-    }, ['seite']),
+    }, []),
   };
 }
 
@@ -536,11 +556,19 @@ export function werkzeugDefs(o: DefOptionen = {}): ReadonlyMap<string, WerkzeugD
     ...(AUFGABEN_WERKZEUG_DEFS as unknown as WerkzeugDef[]),
     ...(AKTION_WERKZEUG_DEFS as unknown as WerkzeugDef[]),
     ...(VORGANG_WERKZEUG_DEFS as unknown as WerkzeugDef[]),
+    ...(ABLAUF_WERKZEUG_DEFS as unknown as WerkzeugDef[]),
     ...(ARBEIT_WERKZEUG_DEFS as unknown as WerkzeugDef[]),
     // 18.12.: Mail-Antwort als Entwurf und Termine (anlegen · verschieben · absagen) — jeweils nur als Karte im Stapel.
     ...(MAIL_WERKZEUG_DEFS as unknown as WerkzeugDef[]),
     ...(TERMIN_WERKZEUG_DEFS as unknown as WerkzeugDef[]),
+    ...(PLANUNG_WERKZEUG_DEFS as unknown as WerkzeugDef[]),
+    // A5b (18.12.): Heute, Projekt-Struktur, Inbox
+    ...(HEUTE_WERKZEUG_DEFS as unknown as WerkzeugDef[]), ...(PROJEKT_WERKZEUG_DEFS as unknown as WerkzeugDef[]), ...(INBOX_WERKZEUG_DEFS as unknown as WerkzeugDef[]),
+    ...(LIEFERUNG_WERKZEUG_DEFS as unknown as WerkzeugDef[]),
     ...(SPORT_WERKZEUG_DEFS as unknown as WerkzeugDef[]),
+    ...(PRIVAT_A7_WERKZEUG_DEFS as unknown as WerkzeugDef[]),
+    ...(MARKETING_A3_WERKZEUG_DEFS as unknown as WerkzeugDef[]),
+    ...(A6_WERKZEUG_DEFS as unknown as WerkzeugDef[]),
     ...(crmWerkzeugDefs() as unknown as WerkzeugDef[]),
   ];
   return new Map(alle.map(d => [d.name, d]));

@@ -26,6 +26,7 @@ import { useMandate } from './zeit/useMandate';
 import { fokusTitel } from '@/lib/zeitmessung/fokus-regeln';
 import { Glocke } from './Glocke';
 import { MissionKnopf } from './manni/MissionKnopf';
+import { useMissionSichtbar } from './manni/useMission';
 import { UpdateHinweis } from './UpdateHinweis';
 import { useNurBusiness, useOperativ } from './useInhaber';
 import { WEG } from '@/lib/wege';
@@ -200,6 +201,7 @@ const rund = (an: boolean) => ({ border: `2px solid ${an ? C.aktiv : 'rgba(255,2
 
 export function Kopf() {
   const pfad = usePathname() ?? '';
+  const visionSichtbar = useMissionSichtbar();
   const { space, wahl, setzen } = useSpace();
   const sp = spaceVon(wahl);
   const suchen = () => window.dispatchEvent(new CustomEvent('make-suche', { detail: { space } }));
@@ -211,7 +213,8 @@ export function Kopf() {
       <div className="wachstum-kopf-innen">
         {/* Links der Schalter Privat · Business, dann die Suche ausgeglichen in der Mitte (gibt zuerst nach, flex-shrink 1000), rechts Glocke und Fokus. */}
         {/* Instanz mit nur einem Bereich (27.11., lib/instanz/art.ts): kein Schalter. */}
-        {SPACE_SCHALTER && <SpaceSchalter wahl={wahl} setzen={setzen} />}
+        {/* Ist Vision Control sichtbar an, wählt der Schalter im Dock den Modus — nie zwei Schalter (Prüf-Schleife 18.12.); am Handy bleibt dieser. */}
+        {SPACE_SCHALTER && !visionSichtbar && <SpaceSchalter wahl={wahl} setzen={setzen} />}
         <button onClick={suchen} title="Suchen (⌘K)" aria-label="Suchen" className="wachstum-kopf-suche fassbar" style={{ display: 'flex', alignItems: 'center', gap: 10, flex: '1 1000 520px', minWidth: 150, maxWidth: 960, margin: '0 auto', padding: '9px 14px', minHeight: 44, borderRadius: 12, cursor: 'text', border: '1px solid rgba(255,255,255,.08)', background: 'rgba(255,255,255,.04)', color: C.inkLeise, fontFamily: SCHRIFT.text, fontSize: TYP.bedien, textAlign: 'left' }}>
           <Search size={15} strokeWidth={1.9} style={{ flex: '0 0 auto' }} />
           <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1 }}>{sp.suche}</span>

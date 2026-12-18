@@ -5,6 +5,7 @@
 
 import { SEITEN_SUCHE } from '@/lib/make-one/seiten';
 import { buehnenZiel, type BuehnenZiel } from './buehne';
+import { BUEHNEN_ARTEN, BUEHNEN_DATENSATZ, type BuehnenArt } from './buehne-datensatz';
 
 /** Höchstens so viele Fenster auf einmal (wie das Raster). */
 export const OEFFNEN_MAX = 4;
@@ -40,6 +41,42 @@ function zielZu(name: string, sicht: 'privat' | 'business', nurBusiness: boolean
     if (hrefs.size > 1) return null; // mehrdeutig → Manni fragt bzw. entscheidet
   }
   return null;
+}
+
+/** Die Seite zu EINEM genannten Namen (für den Server, der gemischte Befehle auflöst) — dieselbe Regel wie `oeffnenBefehl`: nur eindeutig. */
+export const seitenZielZu = (name: string, sicht: 'privat' | 'business', nurBusiness: boolean | null = null): BuehnenZiel | null => zielZu(name, sicht, nurBusiness);
+
+// ── „öffne <Art> <Name>“ (18.12., Bühne mit Kennung) ─────────────────────────────────────────────────────────────────────────────────────
+// Die Oberfläche kann nur Seiten selbst auflösen. Nennt der Befehl einen DATENSATZ („öffne Kontakt Erika Beispiel“, „zeig mir den Deal Retainer“),
+// zerlegt `oeffnenWunsch` ihn nur — gesucht und geprüft wird auf dem Server (lib/manni/buehne-datensatz-server.ts `oeffnenAufloesen`), mit
+// denselben Prüfern wie `ansicht_zeigen`. Ein Teil ohne Art-Wort bleibt ein Seitenname.
+
+/** Art-Wort (normalisiert) → Art, aus dem Katalog. */
+const ART_WORT = new Map<string, BuehnenArt>(BUEHNEN_ARTEN.flatMap(a => BUEHNEN_DATENSATZ[a].worte.map(w => [norm(w), a] as [string, BuehnenArt])));
+const FUELLWORT = /^(?:von|zu|zum|zur|mit|namens|fuer|ueber|nummer|nr)\s+/;
+
+export interface OeffnenTeil { art?: BuehnenArt; name: string }
+
+/**
+ * Den Befehl zerlegen: je Ziel die Art (wenn ein Art-Wort davorsteht) und der Name. `null` = kein reiner Öffnen-Befehl. Der Name bleibt, wie er
+ * getippt wurde (Groß-/Kleinschreibung, Umlaute, Kennungen) — verglichen wird erst beim Suchen.
+ */
+export function oeffnenWunsch(text: string): OeffnenTeil[] | null {
+  const roh = text.replace(/[.!?]+\s*$/, '').replace(/\s+/g, ' ').trim();
+  const m = /^(?:bitte\s+)?(?:öffne|oeffne|zeige?(?:\s+mir)?|gehe?\s+(?:zu[rm]?|in|auf)|bring\s+mich\s+(?:zu[rm]?|in))\s+(?:mir\s+)?(.+?)(?:\s+bitte)?$/i.exec(roh);
+  if (!m) return null;
+  const teile = m[1].split(/\s+(?:und|sowie|plus)\s+/i).map(t => t.trim()).filter(Boolean);
+  if (!teile.length) return null;
+  return teile.map(t => {
+    const ohne = t.replace(/^(?:die|den|das|dem|der|meine[nm]?|unsere[nm]?)\s+/i, '');
+    const leer = ohne.indexOf(' ');
+    const art = leer > 0 ? ART_WORT.get(norm(ohne.slice(0, leer))) : undefined;
+    if (!art) return { name: ohne };
+    let name = ohne.slice(leer + 1).trim();
+    const f = FUELLWORT.exec(norm(name));
+    if (f) name = name.split(' ').slice(1).join(' ').trim();
+    return name ? { art, name: name.replace(/^[„"'“]+|[“"'”]+$/g, '') } : { name: ohne };
+  });
 }
 
 /**

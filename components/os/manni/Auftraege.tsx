@@ -75,16 +75,16 @@ function Auftrag({ a, offen, neuLaden }: { a: Zeile; offen: boolean; neuLaden: (
   );
 }
 
-/** Abschnitt der rechten Spalte — nur Business; lädt beim Öffnen, beim Zurückkommen und jede Minute (nur im sichtbaren Tab). */
-export function Auftraege() {
+/** Abschnitt der rechten Spalte — je Modus (18.12.: `space` = Modus von Vision Control, der Server filtert); lädt beim Öffnen, beim Zurückkommen und jede Minute (nur im sichtbaren Tab). */
+export function Auftraege({ space = 'business' }: { space?: 'privat' | 'business' }) {
   const [daten, setDaten] = useState<AuftraegeAntwort | null>(null);
   const [fehler, setFehler] = useState(false);
   const laden = useCallback(() => {
-    fetch('/api/manni/laufend?space=business')
+    fetch(`/api/manni/laufend?space=${space}`)
       .then(r => { if (!r.ok) throw new Error(String(r.status)); return r.json() as Promise<AuftraegeAntwort>; })
       .then(d => { setDaten({ auftraege: Array.isArray(d.auftraege) ? d.auftraege : [], weitere: Number(d.weitere) || 0, regeln: d.regeln ?? { anzahl: 0, aktiv: 0, grenze: 0 } }); setFehler(false); })
       .catch(() => setFehler(true));
-  }, []);
+  }, [space]);
   useSichtbarLaden(laden, 60_000);
 
   // Ruhig: ohne Aufträge und ohne Regeln kein Abschnitt; ein Ladefehler zeigt sich nur, wenn vorher etwas da war.

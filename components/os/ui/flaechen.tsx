@@ -6,7 +6,7 @@
 
 import { hauch } from '@/lib/make-one/hauch';
 import { useCallback, useState, type CSSProperties, type ReactNode } from 'react';
-import { FARBE as C, SCHRIFT, TYP, TIEF, FLAECHE_STIL, ECKE, LEUCHT, FOKUS_LICHT, FOKUS_STIL } from '@/lib/make-one/design';
+import { FARBE as C, SCHRIFT, TYP, TIEF, FLAECHE_STIL, ECKE, LEUCHT, FOKUS_LICHT, FOKUS_STIL, GLAS, STUFE } from '@/lib/make-one/design';
 import { abschnitteVon, type ErklaerungsQuelle } from '@/lib/erklaerungen';
 import { useHochzaehlen } from '../schlank';
 import { FokusKante, NetzMotiv } from './fokus';
@@ -25,7 +25,7 @@ export function Seite({ titel, unter, rechts, children, breit = SEITE_BREIT, ton
     <div className={`ui-seite${className ? ` ${className}` : ''}`} style={{ ['--ui-breit' as string]: `${breit}px`, color: C.ink, fontFamily: SCHRIFT.text }}>
       <header className="ui-kopf os-auf">
         <div className="ui-kopf-text">
-          <h1 className="ui-kopf-titel" style={{ fontFamily: SCHRIFT.display }}>{ton && <span aria-hidden className="ui-kopf-punkt" style={{ background: ton }} />}{titel}</h1>
+          <h1 className="ui-kopf-titel" style={{ fontFamily: SCHRIFT.display }}>{ton && <span aria-hidden className="ui-kopf-punkt" style={{ background: ton, ...(GLAS.an ? { boxShadow: `0 0 12px -2px ${ton}` } : null) }} />}{titel}</h1>
           {unter && <div className="ui-kopf-unter">{unter}</div>}
         </div>
         {rechts && <div className="ui-kopf-aktion">{rechts}</div>}
@@ -47,9 +47,11 @@ export function Karte({ children, i = 0, akzent, ton, licht, netz, flach, dicht,
 }) {
   const fokus = ton === 'fokus';
   const lichtFarbe = licht ?? FOKUS_LICHT;
-  const stufe = fokus ? FOKUS_STIL.karte(lichtFarbe) : ton ? FLAECHE_STIL.getoent(ton) : akzent ? { ...FLAECHE_STIL.gehoben, boxShadow: `${FLAECHE_STIL.gehoben.boxShadow}, inset 0 0 0 1px ${akzent}1F, 0 0 44px -18px ${akzent}40` } : flach ? FLAECHE_STIL.flach : FLAECHE_STIL.gehoben;
+  // Vision-Stil (18.12., D1): gehoben und flach sind Glas (GLAS, Schein in der Stimmung des Modus); getönt und Fokus bleiben ihr eigenes Rezept.
+  const stufe = fokus ? FOKUS_STIL.karte(lichtFarbe) : ton ? FLAECHE_STIL.getoent(ton) : akzent ? { ...GLAS.karte, boxShadow: `${GLAS.karte.boxShadow}, inset 0 0 0 1px ${akzent}1F, 0 0 44px -18px ${akzent}40` } : flach ? GLAS.flach : GLAS.karte;
+  const glas = !fokus && !ton;
   return (
-    <section id={id} role={rolle} aria-label={ariaLabel} onClick={onClick} className={`ui-karte${flach && !ton ? ' ui-karte-flach' : ''}${fokus ? ' ui-karte-fokus' : ''}${dicht ? ' ui-karte-dicht' : ''}${onClick ? ' ui-karte-klick' : ''} os-auf${className ? ` ${className}` : ''}`}
+    <section id={id} role={rolle} aria-label={ariaLabel} onClick={onClick} className={`ui-karte${glas ? ' ui-glas' : ''}${flach && !ton ? ' ui-karte-flach' : ''}${fokus ? ' ui-karte-fokus' : ''}${dicht ? ' ui-karte-dicht' : ''}${onClick ? ' ui-karte-klick' : ''} os-auf${className ? ` ${className}` : ''}`}
       style={{ ['--i' as string]: i, ...stufe, ...style }}>
       {fokus && <FokusKante farbe={lichtFarbe} />}
       {fokus && netz && <NetzMotiv farbe={lichtFarbe} />}
@@ -119,12 +121,12 @@ export function Kennzahl({ wert, label, ton, unter, onClick, klein, erklaerung }
   const abschnitte = erklaerung ? abschnitteVon(erklaerung) : [];
   const inhalt = (
     <>
-      <span className="ui-kennzahl-wert" style={{ fontFamily: SCHRIFT.display, fontSize: klein ? 'clamp(18px,2.4vw,22px)' : 'clamp(22px,2.8vw,28px)', color: wert == null ? C.inkLeise : ton ?? C.ink }}>{z ?? '—'}</span>
+      <span className="ui-kennzahl-wert" style={{ fontFamily: SCHRIFT.display, fontSize: klein ? 'clamp(18px,2.4vw,22px)' : STUFE.zahl.fontSize, ...(GLAS.an ? { fontWeight: STUFE.zahl.fontWeight } : null), color: wert == null ? C.inkLeise : ton ?? C.ink }}>{z ?? '—'}</span>
       <span className="ui-kennzahl-label">{label}</span>
       {unter && <span className="ui-kennzahl-unter">{unter}</span>}
     </>
   );
-  const stil: CSSProperties = { ...FLAECHE_STIL.flach, borderRadius: ECKE.flach };
+  const stil: CSSProperties = { ...GLAS.flach, borderRadius: ECKE.flach };
   if (abschnitte.length) {
     const name = typeof label === 'string' ? label : undefined;
     const huelle: CSSProperties = { ...stil, position: 'relative', ...(e.offen ? { gridColumn: '1 / -1' } : null) };
@@ -152,7 +154,7 @@ export function Zahl({ wert, label, farbe, gross, erklaerung }: { wert?: string;
   const abschnitte = erklaerung ? abschnitteVon(erklaerung) : [];
   const koerper = (
     <>
-      <div style={{ fontFamily: SCHRIFT.display, fontWeight: 700, fontSize: gross ? 'clamp(38px,5.5vw,52px)' : 'clamp(20px,2.6vw,24px)', letterSpacing: '-.03em', lineHeight: 1.05, fontVariantNumeric: 'tabular-nums', color: wert == null ? C.inkLeise : farbe ?? C.ink }}>{z ?? '—'}</div>
+      <div style={{ fontFamily: SCHRIFT.display, fontWeight: !GLAS.an ? 700 : gross ? STUFE.gross.fontWeight : STUFE.zahl.fontWeight, fontSize: gross ? (GLAS.an ? STUFE.gross.fontSize : 'clamp(38px,5.5vw,52px)') : 'clamp(20px,2.6vw,24px)', letterSpacing: gross && GLAS.an ? STUFE.gross.letterSpacing : '-.03em', lineHeight: 1.05, fontVariantNumeric: 'tabular-nums', color: wert == null ? C.inkLeise : farbe ?? C.ink }}>{z ?? '—'}</div>
       <div style={{ fontSize: TYP.bedien, color: C.inkDim, marginTop: 4 }}>{label}{abschnitte.length > 0 && <ErklaerZeichen offen={e.offen} />}</div>
     </>
   );
@@ -246,4 +248,31 @@ export function Raster({ children, min = 360 }: { children: ReactNode; min?: num
   const kacheln = min <= 180;
   const m = kacheln ? Math.round(min * 0.8) : min;
   return <div className={`raster${kacheln ? ' ui-raster-kacheln' : ''}`} style={{ gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${m}px), 1fr))` }}>{children}</div>;
+}
+
+/** Richtung und Bedeutung eines Trends unter der großen Zahl. `gut` färbt grün, `achtung` gelb — sonst bleibt der Trend leise (Farbe = Zustand). */
+export interface EineZahlTrend { richtung: 'auf' | 'ab' | 'gleich'; text: ReactNode; bedeutung?: 'gut' | 'achtung' | 'neutral' }
+const TREND_ZEICHEN = { auf: '↗', ab: '↘', gleich: '→' } as const;
+
+/**
+ * Die eine Zahl (18.12., Vision-Stil — „Antwort zuerst“): oben in einer Ansicht die EINE wichtige Zahl groß und dünn (Stufe Halo), darüber das
+ * Wort in Großbuchstaben, darunter ein Satz bzw. der Trend. `ton` färbt die Zahl nur bei einem Zustand (Rot nur bei echter Dringlichkeit, sonst weiß).
+ * Mit `erklaerung` ein „i“ hinter dem Wort. Höchstens eine je Ansicht; Seiten setzen sie selbst ein.
+ */
+export function EineZahl({ wert, wort, unter, trend, ton, erklaerung, mitte }: { wert?: string; wort: ReactNode; unter?: ReactNode; trend?: EineZahlTrend; ton?: string; erklaerung?: ErklaerungsQuelle; /** Mittig (Ruhe-Ansicht), sonst links bündig. */ mitte?: boolean }) {
+  const z = useHochzaehlen(wert);
+  const e = useErklaerung();
+  const abschnitte = erklaerung ? abschnitteVon(erklaerung) : [];
+  const trendFarbe = trend?.bedeutung === 'gut' ? LEUCHT.gut : trend?.bedeutung === 'achtung' ? LEUCHT.achtung : C.inkDim;
+  return (
+    <div className={`ui-eine-zahl${mitte ? ' ui-eine-zahl-mitte' : ''}`} style={{ display: 'grid', gap: 4, justifyItems: mitte ? 'center' : 'start', textAlign: mitte ? 'center' : 'left', minWidth: 0 }}>
+      <div style={{ ...STUFE.wort, color: C.inkDim, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+        {wort}{abschnitte.length > 0 && <ErklaerKnopf offen={e.offen} onClick={e.umschalten} id={e.id} name={typeof wort === 'string' ? wort : undefined} />}
+      </div>
+      <div className="ui-eine-zahl-wert" style={{ fontFamily: SCHRIFT.display, ...STUFE.halo, fontVariantNumeric: 'tabular-nums', color: wert == null ? C.inkLeise : ton ?? C.ink }}>{z ?? '—'}</div>
+      {trend && <div style={{ fontSize: TYP.body, color: trendFarbe, display: 'inline-flex', gap: 6, alignItems: 'baseline' }}><span aria-hidden>{TREND_ZEICHEN[trend.richtung]}</span><span>{trend.text}</span></div>}
+      {unter && <div style={{ fontSize: TYP.body, color: C.inkDim, lineHeight: 1.45, maxWidth: 560 }}>{unter}</div>}
+      {e.offen && abschnitte.length > 0 && <ErklaerPanel id={e.id} abschnitte={abschnitte} style={{ marginTop: 8, width: '100%' }} />}
+    </div>
+  );
 }

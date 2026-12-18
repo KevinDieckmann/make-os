@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Licht · Test</title>
+<style>
+  html, body { margin: 0; background: #02050A; overflow: hidden; }
+  #buehne { position: relative; width: 1600px; height: 900px; background: #02050A; overflow: hidden; }
+  /* Stellvertreter für die Erde: blau-weisser Verlauf mit „Wolken“ */
+  #erde { position: absolute; left: 860px; top: 60px; width: 680px; height: 780px; border-radius: 40px;
+    background:
+      radial-gradient(ellipse 240px 120px at 30% 28%, rgba(255,255,255,.95), rgba(255,255,255,0) 70%),
+      radial-gradient(ellipse 300px 160px at 70% 72%, rgba(255,255,255,.85), rgba(255,255,255,0) 70%),
+      radial-gradient(ellipse 160px 90px at 62% 22%, rgba(255,255,255,.7), rgba(255,255,255,0) 70%),
+      linear-gradient(160deg, #0b2a66 0%, #1b62c4 30%, #4aa3ea 58%, #cfe9fb 82%, #ffffff 100%); }
+  canvas { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="buehne">
+  <div id="erde"></div>
+  <canvas id="c1"></canvas><canvas id="c2"></canvas><canvas id="c3"></canvas>
+</div>
+<script type="module">
+  import { erzeugeLicht } from './licht.js';
+  const q = new URLSearchParams(location.search);
+  const zahl = (n, v, lo, hi) => { const x = parseFloat(q.get(n)); return Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : v; };
+  const skala = zahl('skala', 1, 1, 2.4);
+  let sprech = zahl('sprech', 0, 0, 1), denkt = zahl('denkt', 0, 0, 1);
+  const fest = q.has('t');
+  const figuren = [
+    { id: 'c1', x: 480, y: 450, r: 132 },
+    { id: 'c2', x: 1200, y: 300, r: 60 },
+    { id: 'c3', x: 1200, y: 620, r: 112 },
+  ].map(f => {
+    const c = document.getElementById(f.id);
+    c.width = Math.round(1600 * skala); c.height = Math.round(900 * skala);
+    return { ...f, licht: erzeugeLicht(c) };
+  });
+  const male = t => { for (const f of figuren) f.licht.zeichne({ x: f.x, y: f.y, r: f.r, zeit: t, sprech, denkt, alpha: 1 }); };
+  window.__seek = t => male(+t);
+  window.__setze = (s, d) => { sprech = +s; denkt = +d; };
+  window.__webgl = figuren.every(f => f.licht.bereit) || (figuren[0].licht.grund || 'kein WebGL');
+  if (fest) { male(zahl('t', 0, 0, 1e6)); window.__bereit = true; }
+  else {
+    const start = performance.now();
+    const lauf = () => { male((performance.now() - start) / 1000); window.__bereit = true; requestAnimationFrame(lauf); };
+    requestAnimationFrame(lauf);
+  }
+</script>
+</body>
+</html>

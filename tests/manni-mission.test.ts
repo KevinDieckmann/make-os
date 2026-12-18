@@ -47,11 +47,18 @@ describe('Bühne — welche Ansicht Manni öffnen darf', () => {
   });
 });
 
-describe('Rechte-Prüfung 13.12.: Vision Control ist auf dem SERVER nur Business', () => {
-  it('mit Bühne gelten Werkzeug-Sicht und Gesprächsbereich Business — unabhängig vom Space des Browsers', async () => {
+// 18.12. (zwei Modi, lib/manni/modus.ts): die Regel „mit Bühne IMMER Business“ vom 13.12. ist überholt — mit Bühne gilt der MODUS, den der Server
+// aus Konto und Kopf-Schalter entscheidet. Geblieben ist der Kern der Rechte-Prüfung: ein Konto „nur Business“ ist unabhängig vom Browser Business.
+describe('Rechte-Prüfung 13.12./18.12.: der Modus von Vision Control wird auf dem SERVER entschieden', () => {
+  it('mit Bühne gelten Werkzeug-Sicht und Gesprächsbereich des Modus — „nur Business“ bleibt Business, egal was der Browser schickt', async () => {
     const { readFileSync } = await import('node:fs');
+    const { gespraechModus } = await import('@/lib/manni/modus');
     const route = readFileSync('app/api/kimmi/route.ts', 'utf8');
-    expect(route).toContain("const werkzeugSicht = nurBusiness || buehne ? 'business'");
-    expect(route).toContain("const gespraechBereich = buehne ? 'business'");
+    expect(route).toContain('const buehnenModus = buehne ? gespraechModus(payload.space, { nurBusiness }) : null;');
+    expect(route).toContain("const werkzeugSicht = nurBusiness ? 'business' : buehnenModus ?? bereichAus(payload.space);");
+    expect(route).toContain('const gespraechBereich = buehnenModus ??');
+    expect(gespraechModus('privat', { nurBusiness: true })).toBe('business');
+    expect(gespraechModus('quatsch', { nurBusiness: false })).toBe('business');
+    expect(gespraechModus('privat', { nurBusiness: false })).toBe('privat');
   });
 });

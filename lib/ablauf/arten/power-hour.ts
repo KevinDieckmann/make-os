@@ -1,0 +1,315 @@
+// ─── Ablauf-Art „Power Hour“ (18.12., Vision Control, Paket F1) — Bereich Business ──────────────────────────────────────────────────────────
+// Die Power Hour der Markttraktion als geführter Ablauf — auf dem VORHANDENEN Bestand, ohne zweiten Schreibweg:
+//   starten       friert die Karten des Tages ein (dieselbe Rechnung wie GET /api/crm/heute: `werIstDran`) — in `daten` stehen NUR Kennungen
+//                 und die Kategorie je Karte; Ziel 4 Gespräche / 1 Termin; 60 Minuten. Je Karte ein Schritt mit `ziel { seite: 'kontakt', kennung }`,
+//                 am Ende der Schritt „Abschluss“.
+//   ergebnis      hält das Ergebnis der aktuellen Karte fest — über die Aktivitäts-Route (`innen()` → POST /api/crm/aktivitaet, im Namen der
+//                 Person; dieselben Prüfungen wie ein Klick: Art. 18, Anlass-Pflicht, Follow-up, Aufgabe). Ein interner Handgriff im eigenen
+//                 Gespräch wirkt direkt — AUSSER: Ergebnis „sperre“ (Werbesperre) und alles nach fremdem Text im Gespräch → nur eine Karte im
+//                 Freigabe-Stapel (der Schritt steht auf `wartet_ja`); der Klick der Person in ihrer eigenen Sitzung (Route) wirkt wie der Knopf
+//                 der Seite. Erst das Ja führt aus (dann mit `vorschlagId` — die Aktivitäts-Route legt nichts doppelt an).
+//   ueberspringen die Karte bleibt ohne Ergebnis.
+//   abschliessen  schreibt die `PowerHourSitzung` (mit Ergebnis und eigener Notiz je Karte) über PATCH /api/crm/bestand, Liste `sitzungen`.
+// Gelesen wird NUR über `crmSicht` (lib/manni/crm-sicht.ts): Art.-18-Kontakte fehlen ganz, private Notizen nur die eigenen, IBAN maskiert;
+// Text Dritter steht in `fremd()` (`crmAntwort`). Namen stehen nie im Bestand der Abläufe — die Anzeige entsteht bei jedem Lesen neu.
+// Team-Konten haben keine `crmSicht` (nicht im Haushalt der Inhaber) → kein Ablauf; die Rolle „nur Business“ arbeitet wie auf der Seite.
+
+import { ERGEBNISSE, anzeigename, type Ergebnis, type Kontakt } from '@/lib/make-one/crm';
+import { KATEGORIEN, werIstDran, type Karte } from '@/lib/crm/heute';
+import { ampel } from '@/lib/crm/recht';
+import type { PowerHourSitzung } from '@/lib/crm/typen';
+import type { Ablauf, AblaufAnfang, AblaufArt, AblaufEingabe, AblaufErgebnis, AblaufKontext, AblaufSchritt, AblaufStart, AblaufZug } from '../typen';
+
+export const POWER_HOUR_ART = 'power-hour';
+export const PH = {
+  minuten: 60,
+  ziel: { gespraeche: 4, termine: 1 },
+  /** Karten je Power Hour: Vorgabe wie die Seite (12), höchstens 30. */
+  karten: 12, kartenMin: 3, kartenMax: 30,
+  /** Eigene Notiz je Karte — so viel trägt die Sitzung je Karte (lib/crm/speicher.ts `sitzung`); darüber wird abgelehnt, nie gekürzt. */
+  notizZeichen: 600,
+  naechsterZeichen: 300,
+  anlassZeichen: 300,
+  gelerntZeichen: 600,
+  abschluss: 'abschluss',
+} as const;
+/** Ergebnisse, die ein Gespräch waren — sie brauchen einen nächsten Schritt (wie die Notizvorlage der Seite). */
+export const MIT_NAECHSTEM: readonly Ergebnis[] = ['gespraech', 'termin', 'rueckruf'];
+const KONTAKT_ARTEN = ['anruf', 'gespraech', 'termin'] as const;
+const TAG = /^\d{4}-\d{2}-\d{2}$/;
+const KENNUNG = /^[a-z0-9][a-z0-9-]{1,79}$/;
+
+/** Eine eingefrorene Karte: nur Kennungen + Kategorie; Ergebnis und eigene Notiz kommen im Lauf dazu. */
+export interface PhKarte { kontaktId: string; kategorie: string; bezug?: string; followupId?: string; aufgabeId?: string; ergebnis?: string; notiz?: string }
+export interface PhDaten { datum: string; start: string; minuten: number; ziel: { gespraeche: number; termine: number }; karten: PhKarte[] }
+
+const nein = (status: number, fehler: string) => ({ ok: false as const, status, fehler });
+const KAT_LABEL: Readonly<Record<string, string>> = Object.fromEntries(KATEGORIEN.map(k => [k.id, k.label]));
+const text = (v: unknown): string => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : '');
+
+/** `daten` eines Ablaufs als Power-Hour-Daten lesen (tolerant: unbekannte Felder bleiben außen vor). */
+export function phDaten(a: Pick<Ablauf, 'daten'>): PhDaten {
+  const d = a.daten as Partial<PhDaten>;
+  const z = (d.ziel ?? {}) as Partial<PhDaten['ziel']>;
+  return {
+    datum: typeof d.datum === 'string' ? d.datum : '', start: typeof d.start === 'string' ? d.start : '', minuten: Number(d.minuten) || PH.minuten,
+    ziel: { gespraeche: Number(z.gespraeche) || 0, termine: Number(z.termine) || 0 },
+    karten: Array.isArray(d.karten) ? (d.karten as PhKarte[]).filter(k => k && typeof k.kontaktId === 'string') : [],
+  };
+}
+
+/** Kennung der Sitzung zum Ablauf — fest, damit ein wiederholtes Abschließen nichts doppelt anlegt. */
+export const sitzungId = (ablaufId: string): string => `ph-${ablaufId}`.slice(0, 64);
+
+/** Die Sitzung, wie sie beim Abschluss in den CRM-Bestand geht (rein). */
+export function sitzungAus(a: Pick<Ablauf, 'id' | 'person' | 'daten'>, jetzt: string, gelernt?: string): PowerHourSitzung {
+  const d = phDaten(a);
+  return {
+    id: sitzungId(a.id), person: a.person, datum: d.datum, start: d.start, ende: jetzt, ziel: d.ziel,
+    karten: d.karten.map(k => ({ kontaktId: k.kontaktId, kategorie: k.kategorie, ...(k.ergebnis ? { ergebnis: k.ergebnis } : {}), ...(k.notiz ? { notiz: k.notiz } : {}) })),
+    ...(gelernt ? { gelernt } : {}),
+  };
+}
+
+/** Welche Aktivitäts-Art zu Ergebnis und Kanal gehört — dieselbe Regel wie die Seite (components/os/crm/Heute.tsx `erfassen`). */
+export function aktivitaetArt(ergebnis: Ergebnis, kanal: string | null | undefined, wunsch?: string): 'anruf' | 'gespraech' | 'termin' {
+  if (ergebnis === 'termin') return 'termin';
+  if (wunsch && (KONTAKT_ARTEN as readonly string[]).includes(wunsch) && wunsch !== 'termin') return wunsch as 'anruf' | 'gespraech';
+  return ergebnis === 'gespraech' ? (kanal === 'telefon' || !kanal ? 'anruf' : 'gespraech') : 'anruf';
+}
+
+// ── Lesen über die EINE Sicht ───────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** Eine Nebenquelle darf die Power Hour nie umwerfen (wie die Route). */
+async function sicher<T>(f: () => Promise<T>, ersatz: T): Promise<T> { try { return await f(); } catch { return ersatz; } }
+
+/** Die Karten der Person — dieselbe Rechnung wie GET /api/crm/heute, aber auf der Sicht von Manni (Art. 18, private Notizen, IBAN). */
+async function kartenFuer(person: string, heute: string, n: number): Promise<{ ok: true; karten: Karte[]; sicht: import('@/lib/manni/crm-sicht').CrmSicht } | { ok: false; status: number; fehler: string }> {
+  const { crmSicht } = await import('@/lib/manni/crm-sicht');
+  const sicht = await crmSicht(person);
+  if (!sicht) return nein(403, 'Die Power Hour gehört zur Markttraktion im Haushalt des Inhabers — für dieses Konto nicht verfügbar.');
+  const aufgaben = await sicher(async () => {
+    const [{ ladeAufgabenSicht }, { aufgabenFuerPowerHour }] = await Promise.all([import('@/lib/aufgaben/sicht'), import('@/lib/crm/followup-aufgabe')]);
+    return aufgabenFuerPowerHour((await ladeAufgabenSicht(person)).tasks, heute);
+  }, []);
+  const geradeGeschrieben = await sicher(async () => (await import('@/lib/ereignisse/server')).geradeGeschrieben(person), new Set<string>());
+  const firmaGesperrt = await sicher(async () => (await import('@/lib/crm/betrieb-sperre')).betriebSperrPrueferLaden(sicht.crm.firmen), undefined);
+  const a = werIstDran(sicht.kontakte, sicht.crm, heute, person, n, aufgaben, { geradeGeschrieben, ...(firmaGesperrt ? { firmaGesperrt } : {}) });
+  return { ok: true, karten: a.karten, sicht };
+}
+
+// ── Art ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+async function schritteFuer(start: AblaufStart): Promise<AblaufErgebnis<AblaufAnfang>> {
+  const roh = start.eingabe.anzahl;
+  if (roh !== undefined && roh !== null && (!Number.isInteger(roh) || Number(roh) < PH.kartenMin || Number(roh) > PH.kartenMax)) {
+    return nein(400, `anzahl ist eine ganze Zahl von ${PH.kartenMin} bis ${PH.kartenMax}.`);
+  }
+  const n = typeof roh === 'number' ? roh : PH.karten;
+  const r = await kartenFuer(start.person, start.heute, n);
+  if (!r.ok) return r;
+  if (!r.karten.length) return nein(409, 'Heute steht niemand in der Power Hour — nichts gestartet.');
+  const karten: PhKarte[] = r.karten.map(c => ({
+    kontaktId: c.kontakt.id, kategorie: c.kategorie,
+    ...(c.chance?.id ?? c.bezug ? { bezug: c.chance?.id ?? c.bezug } : {}),
+    ...(c.followupId ? { followupId: c.followupId } : {}), ...(c.aufgabe ? { aufgabeId: c.aufgabe.id } : {}),
+  }));
+  const daten: PhDaten = { datum: start.heute, start: start.jetzt, minuten: PH.minuten, ziel: { ...PH.ziel }, karten };
+  return {
+    ok: true,
+    // Gespeichert wird neutral (keine Namen) — die Anzeige mit Namen entsteht beim Lesen (`anzeige`).
+    schritte: [
+      ...karten.map((k, i) => ({ id: `k${i + 1}`, titel: `Karte ${i + 1}`, zusatz: KAT_LABEL[k.kategorie] ?? k.kategorie, ziel: { seite: 'kontakt', kennung: k.kontaktId } })),
+      { id: PH.abschluss, titel: 'Abschluss', zusatz: 'Power Hour abschließen' },
+    ],
+    daten: daten as unknown as Record<string, unknown>,
+  };
+}
+
+/** Anzeige: Name der Person je Karte aus der Sicht — „eingeschränkter Kontakt“ bzw. die neutrale Karte, wenn es sie nicht mehr gibt. */
+async function anzeige(a: Ablauf, k: Pick<AblaufKontext, 'person' | 'haushalt'>): Promise<AblaufSchritt[]> {
+  const { crmSicht } = await import('@/lib/manni/crm-sicht');
+  const sicht = await crmSicht(k.person);
+  if (!sicht) return a.schritte;
+  const d = phDaten(a);
+  return a.schritte.map((s, i) => {
+    const karte = d.karten[i];
+    if (!karte || s.id === PH.abschluss) return s;
+    const kontakt = sicht.kontakt(karte.kontaktId);
+    const kat = KAT_LABEL[karte.kategorie] ?? karte.kategorie;
+    if (!kontakt) return { ...s, titel: sicht.eingeschraenkt.has(karte.kontaktId) ? 'Eingeschränkter Kontakt' : s.titel, zusatz: kat };
+    return { ...s, titel: anzeigename(kontakt).slice(0, 120), zusatz: [kat, kontakt.firma].filter(Boolean).join(' · ').slice(0, 200) };
+  });
+}
+
+/** Die frische Karte zu einer Kennung (Gründe, Kanal) — aus derselben Rechnung; steht die Person heute nicht mehr an, nur der Kontakt. */
+async function frischeKarte(person: string, heute: string, kontaktId: string): Promise<{ ok: true; sicht: import('@/lib/manni/crm-sicht').CrmSicht; kontakt: Kontakt | null; karte: Karte | null } | { ok: false; status: number; fehler: string }> {
+  const r = await kartenFuer(person, heute, PH.kartenMax);
+  if (!r.ok) return r;
+  return { ok: true, sicht: r.sicht, kontakt: r.sicht.kontakt(kontaktId) ?? null, karte: r.karten.find(c => c.kontakt.id === kontaktId) ?? null };
+}
+
+async function weiter(a: Ablauf, e: AblaufEingabe, k: AblaufKontext): Promise<AblaufErgebnis<AblaufZug>> {
+  const d = phDaten(a);
+  const i = a.stelle;
+  const karte = d.karten[i];
+  const rest = Math.max(0, d.karten.length - i - 1);
+
+  if (e.aktion === 'abschliessen') {
+    const gelernt = text(e.gelernt);
+    if (gelernt.length > PH.gelerntZeichen) return nein(413, `„gelernt“ ist zu lang (höchstens ${PH.gelerntZeichen} Zeichen) — nichts gespeichert.`);
+    const sitzung = sitzungAus(a, k.jetzt, gelernt || undefined);
+    const { innen, innenFehler, innenNein } = await import('@/lib/manni/innen');
+    const { ladeCrm } = await import('@/lib/crm/speicher');
+    // Wiederholtes Abschließen (Abbruch zwischen Sitzung und Ablauf): steht die Sitzung schon, wird sie nicht noch einmal geschrieben.
+    const schon = (await ladeCrm()).sitzungen.some(s => s.id === sitzung.id);
+    if (!schon) {
+      const r = await innen('/api/crm/bestand', 'PATCH', { ops: [{ liste: 'sitzungen', op: 'upsert', eintrag: sitzung }] }, k.person);
+      if (innenNein(r)) return nein(r.status >= 400 ? r.status : 400, `Sitzung nicht gespeichert: ${innenFehler(r)}`);
+    }
+    const mit = d.karten.filter(x => x.ergebnis);
+    const zaehl = (x: string) => mit.filter(c => c.ergebnis === x).length;
+    return {
+      ok: true, fertig: true, abschlussSchritt: PH.abschluss,
+      meldung: `Power Hour abgeschlossen: ${mit.length} von ${d.karten.length} Karten mit Ergebnis — ${zaehl('gespraech')} Gespräche (Ziel ${d.ziel.gespraeche}), ${zaehl('termin')} Termine (Ziel ${d.ziel.termine}). Die Sitzung steht in der Markttraktion.`,
+    };
+  }
+
+  if (!karte) return nein(409, 'Alle Karten sind durch — jetzt nur noch „abschliessen“.');
+  if (e.kontakt !== undefined && e.kontakt !== null && e.kontakt !== karte.kontaktId) return nein(409, `Die aktuelle Karte ist ${karte.kontaktId} (Schritt ${i + 1}) — das Ergebnis gehört zu einer anderen Person. Nichts festgehalten.`);
+
+  if (e.aktion === 'ueberspringen') {
+    return { ok: true, schritt: 'uebersprungen', zusatz: 'übersprungen', meldung: `Karte ${i + 1} übersprungen — noch ${rest} offen.` };
+  }
+
+  if (e.aktion !== 'ergebnis') return nein(400, 'Aktion unbekannt.');
+  const ergebnis = e.ergebnis as Ergebnis;
+  if (!ERGEBNISSE.includes(ergebnis)) return nein(400, `ergebnis ist eines von: ${ERGEBNISSE.join(' · ')}.`);
+  const notiz = text(e.notiz);
+  if (notiz.length > PH.notizZeichen) return nein(413, `Die Notiz ist zu lang (${notiz.length} Zeichen, höchstens ${PH.notizZeichen}) — nichts festgehalten. Kürzer fassen oder die ausführliche Notiz in der Akte schreiben.`);
+  const nRoh = (e.naechster && typeof e.naechster === 'object' ? e.naechster : null) as { text?: unknown; datum?: unknown } | null;
+  const naechster = nRoh ? { text: text(nRoh.text), datum: String(nRoh.datum ?? '') } : null;
+  if (naechster && (!naechster.text || !TAG.test(naechster.datum))) return nein(400, 'naechster braucht text und datum (JJJJ-MM-TT).');
+  if (naechster && naechster.text.length > PH.naechsterZeichen) return nein(413, `Der nächste Schritt ist zu lang (höchstens ${PH.naechsterZeichen} Zeichen) — nichts festgehalten.`);
+  if (MIT_NAECHSTEM.includes(ergebnis) && !naechster) return nein(400, 'Nach einem Gespräch, Termin oder Rückruf gehört der nächste Schritt dazu (naechster: text und datum) — frag die Person danach. Nichts festgehalten.');
+  const anlassEigen = text(e.anlass);
+  if (anlassEigen.length > PH.anlassZeichen) return nein(413, `Der Anlass ist zu lang (höchstens ${PH.anlassZeichen} Zeichen) — nichts festgehalten.`);
+
+  const f = await frischeKarte(k.person, k.heute, karte.kontaktId);
+  if (!f.ok) return f;
+  if (!f.kontakt) {
+    // Art. 18 (inzwischen eingeschränkt) bzw. gelöscht: nichts festhalten, die Karte fällt heraus — ohne Namen.
+    const grund = f.sicht.eingeschraenkt.has(karte.kontaktId) ? 'Verarbeitung eingeschränkt (Art. 18)' : 'Kontakt gibt es nicht mehr';
+    return { ok: true, schritt: 'uebersprungen', zusatz: grund, meldung: `Karte ${i + 1} übersprungen: ${grund} — nichts festgehalten.` };
+  }
+  const kanal = f.karte?.kanal?.kanal ?? null;
+  const art = aktivitaetArt(ergebnis, kanal, typeof e.art === 'string' ? e.art : undefined);
+  const anlass = anlassEigen || `Power Hour: ${KAT_LABEL[karte.kategorie] ?? karte.kategorie}`;
+  const nachher = (): Record<string, unknown> => ({ ...d, karten: d.karten.map((x, j) => (j === i ? { ...x, ergebnis, ...(notiz ? { notiz } : {}) } : x)) });
+
+  // Nur als Karte: Werbesperre immer; nach fremdem Text im Gespräch jedes Ergebnis. Ausnahmen: die Freigabe aus dem Stapel (ein Ja) und der
+  // Klick der Person in ihrer eigenen Sitzung (wie der Knopf der Seite, dort mit Rückfrage der Oberfläche).
+  const direkt = !!k.freigegebenVon || !!k.sitzung || (ergebnis !== 'sperre' && !k.fremdGelesen);
+  if (!direkt) {
+    const { lege } = await import('@/lib/manni/stapel');
+    const name = anzeigename(f.kontakt);
+    const sperre = ergebnis === 'sperre';
+    const v = await lege({
+      werkzeug: 'ablauf_weiter', gruppe: 'markttraktion',
+      titel: `${k.fremdGelesen ? 'Prüfen · ' : ''}Power Hour · ${sperre ? 'Werbesperre setzen' : 'Ergebnis festhalten'}`,
+      nachher: sperre
+        ? `${name}: Ergebnis „Sperre“ — die Werbesperre wird gesetzt, offene werbliche Follow-ups werden abgesagt, die Person verlässt Kampagnen. Das lässt sich nur unter Datenschutz wieder aufheben.`
+        : `${name}: Ergebnis „${ergebnis}“${naechster ? ` · nächster Schritt am ${naechster.datum}` : ''}${notiz ? ' · mit Notiz' : ''}.`,
+      eingabe: { ablauf: a.id, ...(k.schritt ? { schritt: k.schritt } : {}), aktion: 'ergebnis', kontakt: karte.kontaktId, ergebnis, ...(notiz ? { notiz } : {}), ...(naechster ? { naechster } : {}), ...(anlassEigen ? { anlass: anlassEigen } : {}), ...(typeof e.art === 'string' ? { art: e.art } : {}) },
+      // Werbesperre ist kaum umkehrbar: Rechteklasse `loeschen` — nur der Klick aus der eigenen Sitzung mit Stand gibt sie frei (Gegenprüfung 18.12., Befund 1).
+      person: k.person, quelle: 'gespraech', rechte: sperre ? 'loeschen' : 'intern',
+      ...(k.fremdGelesen ? { fremdGelesen: true as const } : {}),
+    }, { gespraech: 'business' });
+    return {
+      ok: true, schritt: 'wartet_ja', vorschlagId: v.id, zusatz: sperre ? 'Werbesperre wartet auf dein Ja' : 'Ergebnis wartet auf dein Ja',
+      meldung: `VORGESCHLAGEN, NICHT FESTGEHALTEN — Karte ${i + 1} (${karte.kontaktId}): Ergebnis „${ergebnis}“ liegt als Karte ${v.id} im Freigabe-Stapel und wartet auf das Ja der Person${sperre ? ' (eine Werbesperre setzt nur ein Klick)' : ''}. Sag das knapp — behaupte NICHT, es sei festgehalten.`,
+    };
+  }
+
+  // Gegenprüfung 18.12., Befund 4: steht dieses Ergebnis seit dem Start der Power Hour schon am Kontakt (Wiederholung nach einem Abbruch zwischen
+  // Wirkung und Festschreiben), wird nichts doppelt angelegt. Der Weg über das Ja trägt die Karte (`vorschlagId`) — die Route prüft dort selbst.
+  const schonDa = !k.freigegebenVon && d.start !== '' && (f.kontakt.aktivitaeten ?? []).some(x => x.von === k.person && x.ergebnis === ergebnis && typeof x.am === 'string' && x.am >= d.start);
+  if (schonDa) return { ok: true, schritt: 'fertig', zusatz: ergebnis, daten: nachher(), meldung: `Karte ${i + 1} (${karte.kontaktId}): Ergebnis „${ergebnis}“ stand schon am Kontakt — nichts doppelt festgehalten. Noch ${rest} Karten offen.` };
+
+  const { innen, innenFehler, innenNein } = await import('@/lib/manni/innen');
+  const r = await innen('/api/crm/aktivitaet', 'POST', {
+    id: karte.kontaktId, art, ergebnis,
+    ...(karte.bezug && KENNUNG.test(karte.bezug) ? { bezug: karte.bezug } : {}),
+    ...(notiz ? { text: notiz } : {}),
+    ...(naechster ? { naechster } : {}),
+    anlass,
+    ...(karte.followupId ? { followupId: karte.followupId } : {}), ...(karte.aufgabeId ? { aufgabeId: karte.aufgabeId } : {}),
+    // Aus dem Stapel freigegeben: die Aktivität trägt die Karte (nichts doppelt, Herkunft „über Manni, freigegeben von“).
+    ...(k.freigegebenVon && k.vorschlagId ? { vorschlagId: k.vorschlagId } : {}),
+  }, k.person);
+  if (innenNein(r)) return nein(r.status >= 400 ? r.status : 400, `Nicht festgehalten: ${innenFehler(r)}`);
+  const hinweis = typeof r.json.hinweis === 'string' ? ` ${r.json.hinweis}` : '';
+  return {
+    ok: true, schritt: 'fertig', zusatz: ergebnis, daten: nachher(), wirkt: true,
+    meldung: `Festgehalten — Karte ${i + 1} (${karte.kontaktId}): Ergebnis „${ergebnis}“ als ${art}.${hinweis} Noch ${rest} Karten offen.`,
+  };
+}
+
+/** Restzeit der Power Hour in Minuten (rein; nie negativ). */
+export function phRestMinuten(d: Pick<PhDaten, 'start' | 'minuten'>, jetzt: string): number {
+  const ab = Date.parse(d.start);
+  if (!Number.isFinite(ab)) return d.minuten;
+  return Math.max(0, Math.round(d.minuten - (Date.parse(jetzt) - ab) / 60_000));
+}
+/** Zähler der Runde (rein): Karten mit Ergebnis, Gespräche, Termine. */
+export function phZaehler(d: Pick<PhDaten, 'karten'>): { mitErgebnis: number; gespraeche: number; termine: number } {
+  return { mitErgebnis: d.karten.filter(x => x.ergebnis).length, gespraeche: d.karten.filter(x => x.ergebnis === 'gespraech').length, termine: d.karten.filter(x => x.ergebnis === 'termin').length };
+}
+
+/**
+ * Die aktuelle Karte für Manni — NUR selbst gerechnete Angaben (A1, VISION_CONTROL_BAU.md › 4): Kennungen, Kategorie, Punkte, Kanal + Farbe, die Ampel
+ * je Kanal (nur Farben), Deal-Stufe, Fälligkeit, „Karte n von m“, Zähler, Restzeit. KEIN Text Dritter (kein Name, keine Notiz, kein Aufhänger, kein
+ * Leitfaden, keine Telefonnummer) — das Gespräch gilt danach nicht als „fremd gelesen“, Ergebnisse wirken direkt. Namen und Inhalte sieht die Person
+ * auf der Bühne; will Manni sie lesen, nimmt er `sales_lage` mit `kontakt` (dann werden Ergebnisse zu Karten — gewollt).
+ */
+async function lage(a: Ablauf, k: Pick<AblaufKontext, 'person' | 'haushalt' | 'heute'>): Promise<AblaufErgebnis<{ text: string }>> {
+  const d = phDaten(a);
+  const z = phZaehler(d);
+  const stand = `Zähler: ${z.mitErgebnis} von ${d.karten.length} Karten mit Ergebnis · ${z.gespraeche} Gespräche (Ziel ${d.ziel.gespraeche}) · ${z.termine} Termine (Ziel ${d.ziel.termine}) · Restzeit ${phRestMinuten(d, new Date().toISOString())} Minuten`;
+  const karte = d.karten[a.stelle];
+  if (!karte) return { ok: true, text: `Alle Karten sind durch — es fehlt nur noch „abschliessen“. ${stand}` };
+  // KI-Schalter (Einstellungen › Datenschutz): ist die Markttraktion für Manni ausgeschaltet, geht nichts davon an das Modell.
+  const { werkzeugSperreFuer } = await import('@/lib/datenschutz/ki-werkzeuge');
+  const sperre = await werkzeugSperreFuer('crm', k.person);
+  if (sperre) return nein(403, sperre);
+  const f = await frischeKarte(k.person, k.heute, karte.kontaktId);
+  if (!f.ok) return f;
+  const nr = a.stelle + 1;
+  if (!f.kontakt) {
+    return { ok: true, text: `Aktuelle Karte ${nr} von ${d.karten.length}: ${f.sicht.eingeschraenkt.has(karte.kontaktId) ? 'eingeschränkter Kontakt (Art. 18) — keine Angaben, nichts festhalten' : 'den Kontakt gibt es nicht mehr'}; mit aktion „ueberspringen“ weiter. ${stand}` };
+  }
+  const kontakt = f.kontakt, c = f.karte;
+  const mandatJe = f.sicht.crm.mandate.some(m => m.status === 'aktiv' && m.kontaktIds.includes(kontakt.id));
+  const ampelListe = ampel(kontakt, { hatMandat: mandatJe, hatChance: !!c?.chance });
+  const zeilen = [
+    `Aktuelle Karte ${nr} von ${d.karten.length} · Kontakt ${kontakt.id} · Kategorie ${karte.kategorie} (${KAT_LABEL[karte.kategorie] ?? karte.kategorie})${c ? ` · ${c.punkte} Punkte` : ' · steht heute nicht mehr in der Liste'} · Stufe ${kontakt.stufe}${kontakt.kreis ? ` · Kreis ${kontakt.kreis}` : ''}`,
+    `Bester Kanal: ${c?.kanal ? `${c.kanal.kanal} (${c.kanal.farbe})` : 'keiner zulässig'}${ampelListe.length ? ` · Ampel: ${ampelListe.map(s => `${s.kanal} ${s.farbe}`).join(' · ')}` : ''}`,
+    [karte.followupId && `Follow-up ${karte.followupId}`, karte.aufgabeId && `Aufgabe ${karte.aufgabeId}`, karte.bezug && `Bezug ${karte.bezug}`, c?.chance && `Deal ${c.chance.id} · Stufe ${c.chance.stufe}`,
+      kontakt.naechsterSchritt?.datum && `fällig ${kontakt.naechsterSchritt.datum}`, kontakt.letzterKontakt && `letzter Kontakt ${kontakt.letzterKontakt}`, c?.leitfaden && 'mit Leitfaden'].filter(Boolean).join(' · '),
+    stand,
+    'Name, Gründe, Leitfaden, Telefon und Mail sieht die Person auf der Bühne. Liest du sie selbst (sales_lage mit kontakt), wird danach jedes Ergebnis nur als Karte vorgeschlagen.',
+  ].filter(Boolean).join('\n');
+  return { ok: true, text: zeilen };
+}
+
+export const POWER_HOUR_AKTIONEN = ['ergebnis', 'ueberspringen', 'abschliessen'] as const;
+
+export const POWER_HOUR: AblaufArt = {
+  art: POWER_HOUR_ART,
+  bereich: 'business',
+  titel: 'Power Hour',
+  beschreibung: 'Die Karten von heute nacheinander: je Person anrufen oder schreiben, Ergebnis und nächsten Schritt festhalten, am Ende die Sitzung abschließen.',
+  aktionen: POWER_HOUR_AKTIONEN,
+  kategorien: ['crm'],
+  schritteFuer, weiter, anzeige, lage,
+};

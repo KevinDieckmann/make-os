@@ -12,8 +12,11 @@ export interface AuftraegeAntwort {
   regeln: { anzahl: number; aktiv: number; grenze: number };
 }
 
-/** Die laufenden Aufträge der Person für Vision Control (nur Business). */
-export async function auftraegeFuer(person: string, jetzt = new Date()): Promise<AuftraegeAntwort> {
+/**
+ * Die laufenden Aufträge der Person für Vision Control — GENAU ein Bereich (Vorgabe Business; seit 18.12. je Modus, lib/manni/modus.ts).
+ * Im Modus Privat: nur Aufträge an Privat-Heads, die das Konto sieht; eigene Regeln gibt es dort nicht (sie liegen bei Business-Heads).
+ */
+export async function auftraegeFuer(person: string, jetzt = new Date(), bereich: 'business' | 'privat' = 'business'): Promise<AuftraegeAntwort> {
   const [{ sichtLaden }, { indexLesen, fadenLesen }, { fadenSichtbar, planImBereich }, { headDef }, { WEG }, { planLesen }] = await Promise.all([
     import('@/lib/agenten/faeden-server'), import('@/lib/agenten/faeden-ablage'), import('@/lib/agenten/sicht'), import('@/lib/agenten/katalog'), import('@/lib/wege'), import('@/lib/agenten/plan-server'),
   ]);
@@ -22,7 +25,7 @@ export async function auftraegeFuer(person: string, jetzt = new Date()): Promise
   if (!sicht.imHaushalt) return leer;
   const index = await indexLesen(person);
   const sichtbar = index.faeden.filter(k => fadenSichtbar(k, sicht));
-  const { koepfe, weitere } = auftragKoepfe(sichtbar, { person, jetzt: jetzt.toISOString() });
+  const { koepfe, weitere } = auftragKoepfe(sichtbar, { person, jetzt: jetzt.toISOString(), bereich });
   const auftraege: AuftraegeAntwort['auftraege'] = [];
   for (const k of koepfe) {
     const f = await fadenLesen(person, k.id).catch(() => null);
@@ -31,6 +34,7 @@ export async function auftraegeFuer(person: string, jetzt = new Date()): Promise
     const a = auftragAnzeige(f, sichtbar.filter(x => x.elternId === k.id), head?.name ?? 'Head');
     auftraege.push({ ...a, head: head?.name ?? 'Head', link: WEG.agenten({ f: k.id }) });
   }
+  if (bereich === 'privat') return { ...leer, auftraege, weitere };
   // Eigene Regeln (Punkt 14): nur die Zahl — verwaltet werden sie im Agenten-Bereich. Nur Business-Heads, die das Konto sieht.
   const regeln = regelnVon((await planLesen(person).catch(() => ({ aufgaben: [] }))).aufgaben).filter(a => planImBereich(a, 'business') && a.agent.art !== 'zoe' && !!headDef(a.agent.headId));
   return { auftraege, weitere, regeln: { anzahl: regeln.length, aktiv: regeln.filter(r => r.aktiv).length, grenze: REGELN.jePerson } };
@@ -40,9 +44,9 @@ export async function auftraegeFuer(person: string, jetzt = new Date()): Promise
  * Der Stand der Aufträge für den FLÜCHTIGEN Teil des Manni-Prompts — nur aus Köpfen und den höchstens fünf Head-Threads, gekapselt als Daten.
  * So nennt Manni den Stand, statt ihn zu erfinden. Wirft nie; ohne Aufträge ''.
  */
-export async function auftraegeBlock(person: string): Promise<string> {
+export async function auftraegeBlock(person: string, bereich: 'business' | 'privat' = 'business'): Promise<string> {
   try {
-    const { auftraege, weitere } = await auftraegeFuer(person);
+    const { auftraege, weitere } = await auftraegeFuer(person, new Date(), bereich);
     const offen = auftraege.filter(a => a.status !== 'fertig');
     if (!offen.length) return '';
     const { fremd } = await import('@/lib/anthropic');

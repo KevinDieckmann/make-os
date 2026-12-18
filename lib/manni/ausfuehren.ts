@@ -151,9 +151,11 @@ export async function fuehreAus(
   const wirkung = wirkungsEntscheid({ rechteklasse: pruefung.vertrag.rechteklasse, risiko }, { erzwingen: opt.erzwingen, vorschlagen: opt.vorschlagen, fremdGelesen: !!(opt.fremdGelesen || opt.zoe?.fremdGelesen) });
   if (wirkung === 'vorschlag') {
     const gespraech = bereichAus(opt.bereich);
+    // Gegenprüfung 18.12. (Befund 2): ein Ablauf-Zug als Karte trägt Ablauf + Gegenprobe des aktuellen Schritts (lib/manni/ablauf-werkzeuge.ts).
+    const kartenEingabe = name === 'ablauf_weiter' ? await (await import('./ablauf-werkzeuge')).ablaufKarteGegenprobe(input, opt.person, sicht ?? gespraech) : input;
     const v = await lege({
       werkzeug: name, gruppe, titel: vs.titel, vorher: vs.vorher, nachher: vs.nachher,
-      eingabe: input,
+      eingabe: kartenEingabe,
       ...(opt.anlass ? { anlass: opt.anlass } : {}),
       ...(opt.person ? { person: opt.person } : {}),
       // Ohne Angabe: aus dem Gespräch. Die Läufe sagen es ausdrücklich.

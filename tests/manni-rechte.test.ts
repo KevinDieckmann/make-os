@@ -19,10 +19,24 @@ const FREI = [
     'qualifizierung_lage', 'sales_lage', 'setze_vitalwerte', 'stammdaten_lage', 'starte_auftraege', 'streak_eintrag', 'suche_arbeit',
     'suche_kontakt', 'suche_wissen', 'trainingsplan_lesen',
     // 18.12.: nur lesen (lib/manni/lage-werkzeuge.ts).
-    'rechnungen_lage', 'was_haengt', 'vertrieb_woche', 'brevo_lage',
+    'rechnungen_lage', 'finanzen_lage', 'was_haengt', 'vertrieb_woche', 'brevo_lage',
     // 18.12.: Mail-Antwort als Entwurf und Termine — lesen bzw. legen NUR eine Karte (die Karte selbst trägt aussen/loeschen: nur per Klick).
     'mail_antwort_vorbereiten', 'termine_lesen', 'termin_vorbereiten',
     'fruehere_gespraeche', 'regel_anlegen',
+    // 18.12. Vision Control F1: geführte Abläufe — lesen bzw. interne Handgriffe; Werbesperre und alles nach fremdem Text nur als Karte.
+    'ablauf_starten', 'ablauf_weiter', 'ablauf_lage',
+    // 18.12. A5a: Planung und Kapazität lesen.
+    'planung_lage', 'kapazitaet_lage',
+    // 18.12. A4: Lieferung und Prozesse lesen (Wirkungen nur über aktion_vorbereiten bzw. die Abläufe).
+    'lieferung_lage', 'prozess_ansehen',
+    // 18.12. A7 „Privat komplett“: lesen bzw. interne Handgriffe im Modus Privat (über die offiziellen Routen).
+    'routinen_lage', 'einkauf_lage', 'essen_planen', 'training_eintragen', 'familie_lage', 'familie_eintrag',
+    // 18.12. A6: Unternehmen und Freigaben lesen.
+    'unternehmen_lage', 'freigaben_lage',
+    // 18.12. A3: Netzwerk/Events/Redaktion lesen (nur Kennungen) und interne Handgriffe über die offiziellen Routen.
+    'netzwerk_lage', 'event_notiz', 'kampagne_zuordnen', 'netzwerk_erinnerung',
+    // 18.12. A5b: Heute, Projekt-Struktur, Inbox — lesen (Inbox ohne Text Dritter) bzw. interne Handgriffe der eigenen Arbeit.
+    'heute_lage', 'top3_festlegen', 'projekt_struktur', 'aufgabe_verschieben', 'projekt_anlegen', 'inbox_lage', 'inbox_aktion',
 ];
 /** Wirken erst nach dem Klick der Person im Stapel. */
 const FREIGABE = [
@@ -62,7 +76,7 @@ describe('Stufe je Aufruf: Wirkung auf andere wird freigabepflichtig', () => {
 describe('Aktionen von Manni: alle erst auf ein Ja, außen/Geld nur aus der eigenen Sitzung', () => {
   it('Katalog festgeschrieben', () => {
     expect(AKTIONEN.map(a => `${a.id}:${a.wirkung}`).sort()).toEqual([
-      'angebot_ablehnen:intern', 'angebot_annehmen:geld', 'angebot_gmail_entwurf:aussen', 'angebot_stellen:aussen', 'deal_stufe:intern', 'kampagne_status:aussen', 'meilenstein_anlegen:intern',
+      'angebot_ablehnen:intern', 'angebot_annehmen:geld', 'angebot_gmail_entwurf:aussen', 'angebot_stellen:aussen', 'deal_stufe:intern', 'fall_notiz:intern', 'fall_schritt:intern', 'fall_starten:intern', 'kampagne_status:aussen', 'meilenstein_anlegen:intern',
       'prozess_starten:intern', 'rechnung_bezahlt:geld', 'rechnung_entwurf:intern', 'rechnung_mahnen:aussen', 'rechnung_stellen:geld', 'ziel_anlegen:intern',
     ].sort());
   });

@@ -17,7 +17,11 @@ import { WEG } from '@/lib/wege';
 import { useMission } from './useMission';
 import { FreigabenListe, Skelett, titelStil, useSichtbarLaden } from './Freigaben';
 import { Auftraege } from './Auftraege';
-import type { TickerZeile } from '@/lib/manni/ticker';
+import { TICKER_LEER, type TickerZeile } from '@/lib/manni/ticker';
+import { useAblauf } from './useAblauf';
+import { fortschritt } from '@/lib/manni/huelle';
+import { VISION } from '@/lib/make-one/design';
+import type { MissionModus } from '@/lib/manni/modus';
 
 interface TopZeile { id: string; titel: string; kritisch?: boolean; erledigt?: boolean; faellig?: string }
 interface TopBlock { vorschlag?: TopZeile[]; festgelegt?: { zeilen?: TopZeile[] } | null }
@@ -49,6 +53,7 @@ function MissionRechtsInhalt() {
   const { space } = useSpace();
   const [top, setTop] = useState<Laden<TopZeile[]>>({ wert: null, fehler: false });
   const [ticker, setTicker] = useState<Laden<TickerZeile[]>>({ wert: null, fehler: false });
+  const [tickerLeer, setTickerLeer] = useState<string>(TICKER_LEER[space]);
   const [laeuft, setLaeuft] = useState(0);
 
   const laden = useCallback(() => {
@@ -56,8 +61,8 @@ function MissionRechtsInhalt() {
       const b = d.bereiche?.[space];
       setTop({ wert: (b?.festgelegt?.zeilen ?? b?.vorschlag ?? []).slice(0, 3), fehler: false });
     }).catch(() => setTop(t => ({ ...t, fehler: true })));
-    // Der Ticker gehört zum Business (die Route sperrt die Sicht Privat) — in Privat bleibt der Abschnitt weg.
-    if (space === 'business') json<{ zeilen?: TickerZeile[] }>('/api/manni/ticker?space=business').then(d => setTicker({ wert: Array.isArray(d.zeilen) ? d.zeilen : [], fehler: false })).catch(() => setTicker(t => ({ ...t, fehler: true })));
+    // Der Ticker je Modus (18.12.): die Route filtert selbst — im Modus Privat nur private Ereignisse, sonst der ehrliche Leerzustand (`leer`).
+    json<{ zeilen?: TickerZeile[]; leer?: string }>(`/api/manni/ticker?space=${space}`).then(d => { setTicker({ wert: Array.isArray(d.zeilen) ? d.zeilen : [], fehler: false }); setTickerLeer(typeof d.leer === 'string' ? d.leer : TICKER_LEER[space]); }).catch(() => setTicker(t => ({ ...t, fehler: true })));
     json<{ stand?: { laeuft?: number; offen?: number } }>('/api/manni/auftraege').then(d => setLaeuft(Number(d?.stand?.laeuft ?? 0) + Number(d?.stand?.offen ?? 0))).catch(() => undefined);
   }, [space]);
   useSichtbarLaden(laden, 60_000);
@@ -65,7 +70,13 @@ function MissionRechtsInhalt() {
   const neuLaden = <Knopf leise onClick={laden}>Neu laden</Knopf>;
 
   return (
-    <aside className="mission-rechts" aria-label="Plan und Freigaben">
+    <aside className="mission-rechts" aria-label="Wartet auf dich und Läuft">
+      {/* Neue Hülle (18.12., F3b): oben „Wartet auf dich“ (die Freigaben) und „Läuft“ (Abläufe des Modus + Aufträge an die Heads) — Antwort zuerst. */}
+      <section style={{ ...abschnitt, maxHeight: '46vh', overflowY: 'auto' }}>
+        <FreigabenListe space={space} titel="Wartet auf dich" erklaerung="manni.wartetAufDich" />
+      </section>
+      <LaeuftAbschnitt space={space} />
+      <Auftraege space={space} />
       <section style={abschnitt} aria-busy={top.wert === null && !top.fehler}>
         <Erklaert erklaerung="manni.heuteWichtig" name="Heute wichtig"><h2 style={titelStil}>Heute wichtig</h2></Erklaert>
         <div style={{ marginTop: 8 }}>
@@ -83,13 +94,13 @@ function MissionRechtsInhalt() {
         {laeuft > 0 && <p style={{ fontSize: 13, color: FARBE.inkDim, margin: '10px 0 0' }}>{laeuft === 1 ? 'Ein Auftrag läuft' : `${laeuft} Aufträge laufen`} im Hintergrund.</p>}
       </section>
 
-      {space === 'business' && (
+      {(
         <section style={{ ...abschnitt, maxHeight: '32vh', overflowY: 'auto' }} aria-busy={ticker.wert === null && !ticker.fehler}>
           <Erklaert erklaerung="manni.geradePassiert" name="Gerade passiert"><h2 style={titelStil}>Gerade passiert</h2></Erklaert>
           <div style={{ marginTop: 8 }}>
             {ticker.fehler && ticker.wert === null ? <Hinweis art="kritisch" aktion={neuLaden}>Der Ticker ist gerade nicht erreichbar.</Hinweis>
               : ticker.wert === null ? <Skelett zeilen={3} hoehe={18} />
-                : ticker.wert.length === 0 ? <p style={{ fontSize: 13, color: FARBE.inkDim, margin: 0 }}>Seit drei Tagen nichts Neues in der Firma.</p>
+                : ticker.wert.length === 0 ? <p style={{ fontSize: 13, color: FARBE.inkDim, margin: 0 }}>{tickerLeer}</p>
                   : <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
                       {ticker.wert.map(z => {
                         const farbe = z.ton === 'gut' ? BEDEUTUNG_FARBE.gut : z.ton === 'achtung' ? BEDEUTUNG_FARBE.achtung : FARBE.inkLeise;
@@ -106,11 +117,38 @@ function MissionRechtsInhalt() {
         </section>
       )}
 
-      {space === 'business' && <Auftraege />}
-
-      <section style={{ padding: 16, flex: 1, minHeight: 0, overflowY: 'auto' }}>
-        <FreigabenListe space={space} />
-      </section>
     </aside>
+  );
+}
+
+/** „Läuft“: die geführten Abläufe dieses Modus mit Fortschritt — nur, was der Server sagt (`useAblauf`). Ohne laufende bleibt der Abschnitt weg. */
+function LaeuftAbschnitt({ space }: { space: MissionModus }) {
+  const { laufend, fehler, laden } = useAblauf(space);
+  if (fehler && laufend === null) return <section style={abschnitt}><Hinweis art="kritisch" aktion={<Knopf leise onClick={laden}>Neu laden</Knopf>}>Die Abläufe sind gerade nicht erreichbar.</Hinweis></section>;
+  const liste = (laufend ?? []).filter(a => a.zustand === 'laeuft' || a.zustand === 'wartet');
+  if (!liste.length) return null;
+  const akzent = VISION[space].akzent;
+  return (
+    <section style={abschnitt} aria-label="Läuft">
+      <Erklaert erklaerung="manni.laeuft" name="Läuft"><h2 style={titelStil}>Läuft · {liste.length}</h2></Erklaert>
+      <ul style={{ listStyle: 'none', margin: '10px 0 0', padding: 0, display: 'grid', gap: 12 }}>
+        {liste.map(a => {
+          const f = fortschritt(a);
+          const wartet = a.schritte.some(x => x.zustand === 'wartet_ja');
+          return (
+            <li key={a.id}>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'baseline' }}>
+                <span style={{ flex: 1, minWidth: 0, fontSize: 14, color: FARBE.ink, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{a.titel}</span>
+                <span style={{ fontSize: 13, color: wartet ? VISION.ja : FARBE.inkDim, whiteSpace: 'nowrap' }}>{wartet ? 'wartet auf dein Ja' : `${f.fertig} von ${f.gesamt}`}</span>
+              </div>
+              <div role="progressbar" aria-label={`${a.titel}: ${f.fertig} von ${f.gesamt} Schritten`} aria-valuemin={0} aria-valuemax={f.gesamt} aria-valuenow={f.fertig}
+                style={{ marginTop: 6, height: 3, borderRadius: 2, background: VISION.rand, overflow: 'hidden' }}>
+                <div style={{ width: `${Math.round(f.anteil * 100)}%`, height: '100%', background: akzent, transition: 'width .6s ease' }} />
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }

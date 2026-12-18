@@ -138,8 +138,17 @@ export function schilderLegen(schilder: readonly Schild[], u: Umgebung, luft = 1
   });
 }
 
-export function BrainKugel() {
+/**
+ * `oeffnen` (18.12., Brain in Vision Control): statt des Seitenwechsels auf die Bühne (`buehneOeffnen`); `hoehe`: Höhe der Fläche am Rechner;
+ * `space`: der Modus von Vision Control (sonst der Kopf-Schalter — beides ist dieselbe Wahl, der Server filtert).
+ */
+export interface BrainKugelProps { oeffnen?: (href: string, titel: string) => void; hoehe?: string; space?: 'business' | 'privat' }
+
+export function BrainKugel({ oeffnen, hoehe, space: spaceVon }: BrainKugelProps = {}) {
   const router = useRouter();
+  const geheZu = useCallback((p: BrainPunkt) => { if (oeffnen) oeffnen(wegFuer(p), p.titel); else router.push(wegFuer(p)); }, [oeffnen, router]);
+  /** Links (Karte, Liste): mit `oeffnen` übernimmt die Bühne den Klick. */
+  const klickBuehne = (p: BrainPunkt) => (oeffnen ? (e: React.MouseEvent) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); oeffnen(wegFuer(p), p.titel); } : undefined);
   const handy = useHandy();
   const [antwort, setAntwort] = useState<Antwort | null>(null);
   const [hover, setHover] = useState<string | null>(null);
@@ -166,7 +175,8 @@ export function BrainKugel() {
   const gesamtKnopf = useRef<HTMLButtonElement>(null);
 
   // Sicht Privat · Business (10.10.): nur die Punkte des Bereichs im Kopf — der Server filtert (`?space=`).
-  const { space, bereit } = useSpace();
+  const kopf = useSpace();
+  const space = spaceVon ?? kopf.space, bereit = kopf.bereit;
   useEffect(() => {
     if (!bereit) return;
     let weg = false;
@@ -340,7 +350,7 @@ export function BrainKugel() {
     if (!id) { setAuswahl(null); zeige(null); return; }
     const p = nachId.get(id);
     // Maus: Klick öffnet. Finger: erst zeigen (Titel + Bögen + „Öffnen“), ein zweites Tippen öffnet.
-    if (p && (e.pointerType === 'mouse' || auswahl === id)) router.push(wegFuer(p));
+    if (p && (e.pointerType === 'mouse' || auswahl === id)) geheZu(p);
     else { setAuswahl(id); zeige(id); }
   };
   const fliege = (b: KugelBereich | null) => {
@@ -379,7 +389,7 @@ export function BrainKugel() {
           onPointerLeave={zeigerWeg}
           onPointerUp={tippen}
           // Hineingezoomt gehört der Finger der Kugel (drehen in alle Richtungen); sonst bleibt senkrecht die Seite.
-          style={{ position: 'relative', width: '100%', height: handy ? undefined : 'min(640px, 72vh)', aspectRatio: handy ? '1 / 1' : undefined, cursor: hover ? 'pointer' : 'grab', touchAction: gezoomt ? 'none' : 'pan-y', overflow: 'hidden', userSelect: 'none', WebkitUserSelect: 'none' }}
+          style={{ position: 'relative', width: '100%', height: handy ? undefined : (hoehe ?? 'min(640px, 72vh)'), aspectRatio: handy ? '1 / 1' : undefined, cursor: hover ? 'pointer' : 'grab', touchAction: gezoomt ? 'none' : 'pan-y', overflow: 'hidden', userSelect: 'none', WebkitUserSelect: 'none' }}
         >
           <Kugel
             name="brain"
@@ -439,7 +449,7 @@ export function BrainKugel() {
                 <span style={{ color: KUGEL_BEREICH_FARBE[aktivPunkt.bereich] }}>{ART_NAME[aktivPunkt.art].ein}</span> · {datumText(aktivPunkt.datum)}{aktivNachbarn.length ? ` · ${aktivNachbarn.length} ${aktivNachbarn.length === 1 ? 'Verbindung' : 'Verbindungen'}` : ''}
               </div>
               {auswahl === aktivPunkt.id && (
-                <Link href={wegFuer(aktivPunkt)} style={{ display: 'inline-flex', alignItems: 'center', minHeight: 36, fontSize: TYP.bedien, color: KUGEL_BEREICH_FARBE[aktivPunkt.bereich], textDecoration: 'none', fontWeight: 600 }}>Öffnen ›</Link>
+                <Link href={wegFuer(aktivPunkt)} onClick={klickBuehne(aktivPunkt)} style={{ display: 'inline-flex', alignItems: 'center', minHeight: 36, fontSize: TYP.bedien, color: KUGEL_BEREICH_FARBE[aktivPunkt.bereich], textDecoration: 'none', fontWeight: 600 }}>Öffnen ›</Link>
               )}
             </>}
           </div>
@@ -475,7 +485,7 @@ export function BrainKugel() {
             const n = netz.get(p.id)?.length ?? 0;
             return (
               <li key={p.id}>
-                <Link href={wegFuer(p)} className="zeile-klick"
+                <Link href={wegFuer(p)} onClick={klickBuehne(p)} className="zeile-klick"
                   onFocus={() => zeige(p.id)} onBlur={() => zeige(null)} onMouseEnter={() => zeige(p.id)} onMouseLeave={() => zeige(null)}
                   aria-label={`${ART_NAME[p.art].ein}: ${p.titel}, ${datumText(p.datum)}${n ? `, ${n} ${n === 1 ? 'Verbindung' : 'Verbindungen'}` : ''}`}
                   style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 44, padding: '4px 6px', borderRadius: 8, color: C.ink, textDecoration: 'none', fontSize: TYP.bedien }}>

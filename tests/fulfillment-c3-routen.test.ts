@@ -443,7 +443,7 @@ describe('Wächter im Code', () => {
   });
   it('kein Lauf ohne Klick: Morgenlauf, Fristen und Takt kennen den Start nicht', () => {
     for (const f of ['lib/fulfillment/analyse/server.ts', 'lib/fulfillment/morgenlauf.ts', 'lib/fulfillment/fristen-server.ts']) expect(readFileSync(path.join(WURZEL, f), 'utf8'), f).not.toMatch(/laufStarten|tiefenberichtStarten|kiTiefenberichtStarten/);
-    const starter = [...dateien('lib'), ...dateien('app')].filter(f => /laufStarten\(/.test(readFileSync(path.join(WURZEL, f), 'utf8')));
+    const starter = [...dateien('lib'), ...dateien('app')].filter(f => /\blaufStarten\(/.test(readFileSync(path.join(WURZEL, f), 'utf8')));
     expect(starter.sort()).toEqual(['app/api/fulfillment/analyse/route.ts', 'lib/fulfillment/analyse/lauf.ts']);
   });
   it('die Analyse-Werkzeuge bietet nur der Analyse-Handler an — nie Manni, nie die Heads', async () => {

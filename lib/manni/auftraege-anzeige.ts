@@ -66,21 +66,22 @@ const laeuftNoch = (k: AuftragKopf): boolean =>
   k.status === 'laeuft' || k.status === 'wartet' || k.lauf?.status === 'laeuft' || k.lauf?.status === 'wartet' || (k.zaehler?.plaeneOffen ?? 0) > 0 || (k.zaehler?.fragenOffen ?? 0) > 0;
 
 /** Ist das ein Auftrag, den Manni für DIESE Person an einen Business-Head gegeben hat? (rein — die EINE Auswahlregel.) */
-export function istManniAuftrag(k: AuftragKopf, person: string): boolean {
+export function istManniAuftrag(k: AuftragKopf, person: string, bereich: 'business' | 'privat' = 'business'): boolean {
   if (!k || k.agent?.art !== 'head' || k.besitzer !== person) return false;
   if (k.kette?.[0] !== 'zoe') return false; // nur, was über Manni kam (an_head) — eigene Head-Chats stehen im Agenten-Bereich
-  // Nur Business: der Head UND der Thread (ein Thread ohne Bereich gilt über seinen Head).
-  return headImBereich(k.agent.headId, 'business') && k.bereich !== 'privat' && fadenImBereich({ bereich: k.bereich, agent: k.agent }, 'business');
+  // GENAU der Bereich (Vorgabe Business; seit 18.12. je Modus von Vision Control): der Head UND der Thread (ein Thread ohne Bereich gilt über seinen Head).
+  const anderer = bereich === 'business' ? 'privat' : 'business';
+  return headImBereich(k.agent.headId, bereich) && k.bereich !== anderer && fadenImBereich({ bereich: k.bereich, agent: k.agent }, bereich);
 }
 
 /**
  * Die Aufträge für die Spalte (rein, nur Köpfe): laufende und wartende immer, abgeschlossene/unterbrochene `fertigStunden` lang; laufende zuerst,
  * dann die jüngsten. Höchstens `hoechstens` — `weitere` nennt den Rest.
  */
-export function auftragKoepfe<K extends AuftragKopf>(koepfe: readonly K[], o: { person: string; jetzt: string }): { koepfe: K[]; weitere: number } {
+export function auftragKoepfe<K extends AuftragKopf>(koepfe: readonly K[], o: { person: string; jetzt: string; bereich?: 'business' | 'privat' }): { koepfe: K[]; weitere: number } {
   const ab = new Date(Date.parse(o.jetzt) - AUFTRAEGE_ANZEIGE.fertigStunden * 3_600_000).toISOString();
   const alle = koepfe
-    .filter(k => istManniAuftrag(k, o.person) && (laeuftNoch(k) || k.aktualisiert >= ab))
+    .filter(k => istManniAuftrag(k, o.person, o.bereich ?? 'business') && (laeuftNoch(k) || k.aktualisiert >= ab))
     .sort((a, b) => Number(laeuftNoch(b)) - Number(laeuftNoch(a)) || b.aktualisiert.localeCompare(a.aktualisiert));
   return { koepfe: alle.slice(0, AUFTRAEGE_ANZEIGE.hoechstens), weitere: Math.max(0, alle.length - AUFTRAEGE_ANZEIGE.hoechstens) };
 }

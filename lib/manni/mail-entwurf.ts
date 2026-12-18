@@ -72,7 +72,9 @@ async function vorbereiten(input: Record<string, unknown>, _origin: string, pers
   const kennung = typeof input.gespraech === 'string' ? input.gespraech.trim() : '';
   const suche = typeof input.suche === 'string' ? input.suche.trim().slice(0, 60) : '';
   if (!kennung && !suche) return fehlschlag('eingabe', 'Nenne gespraech (Kennung) oder suche (Name, Adresse oder Betreff).');
-  if (kennung && !istGespraechId(kennung)) return fehlschlag('eingabe', 'gespraech ist keine gültige Kennung — such mit suche.');
+  // 18.12. (A5b): auch die neutrale Kennung aus inbox_lage (ig-…) — aufgelöst nur hier, in der Sicht der Person.
+  const neutral = /^ig-[0-9a-f]{16}$/.test(kennung);
+  if (kennung && !neutral && !istGespraechId(kennung)) return fehlschlag('eingabe', 'gespraech ist keine gültige Kennung — such mit suche.');
 
   // Nur die eigenen Postfächer — in einer Sicht nur deren Bereich (EINE Filterstelle der Inbox; „Sicht X bekommt nichts aus Y“).
   let liste: Gespraech[];
@@ -85,7 +87,8 @@ async function vorbereiten(input: Record<string, unknown>, _origin: string, pers
 
   let g: Gespraech | undefined;
   if (kennung) {
-    g = liste.find(x => x.id === kennung);
+    const { gespraechHandle } = await import('./inbox-werkzeuge');
+    g = liste.find(x => (neutral ? gespraechHandle(x.id) === kennung : x.id === kennung));
     if (!g) return fehlschlag('nicht_gefunden', 'Dieses Gespräch gibt es in den Postfächern dieser Sicht nicht.');
     if (!mailGespraech(g)) return fehlschlag('rechte', 'Antworten bereitet Manni nur in eigenen Mail-Gesprächen vor (kein Team-Postfach, kein WhatsApp).');
   } else {
@@ -207,7 +210,7 @@ export const MAIL_WERKZEUG_DEFS = [
       type: 'object',
       properties: {
         suche: { type: 'string', maxLength: 60, description: 'Name, Adresse oder Betreff, um das Gespräch zu finden (wenn du keine Kennung hast)' },
-        gespraech: { type: 'string', maxLength: 200, description: 'Kennung des Gesprächs aus einer früheren Auswahl (gm~… bzw. im~…)' },
+        gespraech: { type: 'string', maxLength: 200, description: 'Kennung des Gesprächs aus einer früheren Auswahl (gm~… bzw. im~…) oder aus inbox_lage (ig-…)' },
         hinweis: { type: 'string', minLength: 1, maxLength: MAIL_HINWEIS_MAX, description: 'Was die Antwort sagen soll — in den Worten der Person, ein bis drei Sätze' },
       },
       required: ['hinweis'],

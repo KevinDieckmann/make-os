@@ -46,6 +46,10 @@ export interface BrainPunkt {
   datum: string | null;
   /** Kennungen verknüpfter Punkte (nur solche, die der Betrachter auch bekommt). */
   links: string[];
+  /** Nur Notizen (18.12., Brain in Vision Control): Bereich des Vault-Ordners (`bereichVon`, z. B. „Wissen“) — Gruppe und Farbe im Netz. */
+  gruppe?: string;
+  /** Nur Notizen: Stichworte (`tags:` aus dem Kopf der Notiz), höchstens `TAGS_MAX`, je höchstens `TAG_MAX` Zeichen. */
+  tags?: string[];
 }
 
 /** Was der Lader liefert: dazu die Merkmale der Sicht-Regel — sie verlassen den Server nie. */
@@ -60,6 +64,9 @@ export interface RohPunkt {
   privat?: boolean;
   /** Gehört einer Person allein („nur ich“, eigenes Ziel, private Notiz): Speichername oder `beide`. */
   gehoert?: string;
+  /** Nur Notizen: Gruppe (Bereich des Vault-Ordners) und Stichworte — gehen gesäubert mit hinaus. */
+  gruppe?: string;
+  tags?: string[];
 }
 
 /**
@@ -71,9 +78,18 @@ export interface Betrachter { person: string; privat: boolean; nurPrivat?: boole
 
 /** Höchstzahl der Punkte: darüber fallen die ÄLTESTEN weg (sie tragen am wenigsten zur Lage bei) — gemeldet als `gekuerzt`. */
 export const PUNKTE_DECKEL = 3000;
+/**
+ * Eigener Deckel der Notizen (18.12., Kevin: „Schau, dass da alle Infos aus dem Obsidian-Brain auch drin sind“): Notizen zählen NICHT gegen
+ * `PUNKTE_DECKEL` — sonst verdrängten viele Aufgaben und Kontakte den Vault. Darüber fallen auch hier die ältesten weg (gezählt in `gekuerzt`).
+ */
+export const NOTIZ_DECKEL = 8000;
 export const TITEL_MAX = 80;
 /** Höchstens so viele Verknüpfungen je Punkt (ein Kontakt mit 400 Aufgaben würde sonst die Kugel überziehen). */
 export const LINKS_MAX = 24;
+/** Notizen verlinken wie in Obsidian frei (Karten-Notizen mit 100+ Links) — eigener, großzügiger Deckel. */
+export const NOTIZ_LINKS_MAX = 200;
+export const TAGS_MAX = 12;
+export const TAG_MAX = 40;
 
 export const punktId = (art: KugelArt, kennung: string) => `${art}:${kennung}`;
 export const kennungVon = (id: string) => id.slice(id.indexOf(':') + 1);
@@ -99,14 +115,30 @@ export interface KugelAntwort {
   /** Wie viele Punkte wegen des Deckels nicht mitkamen (älteste zuerst). 0 = vollständig. */
   gekuerzt: number;
   deckel: number;
+  /** Deckel der Notizen (`NOTIZ_DECKEL`). */
+  notizDeckel: number;
   jeArt: Record<KugelArt, number>;
+}
+
+const GRUPPE = /^[\p{L}\p{N} &._-]{1,40}$/u;
+/** Stichworte säubern: nur kurze Wörter (keine Steuerzeichen, kein HTML), entdoppelt, höchstens `TAGS_MAX`. */
+export function tagsSaeubern(t: unknown): string[] {
+  if (!Array.isArray(t)) return [];
+  const aus = new Set<string>();
+  for (const x of t) {
+    if (typeof x !== 'string') continue;
+    const s = x.replace(/^#/, '').replace(/[\u0000-\u001f<>{}`"\\]/g, '').trim();
+    if (s && s.length <= TAG_MAX) aus.add(s);
+    if (aus.size >= TAGS_MAX) break;
+  }
+  return [...aus];
 }
 
 /**
  * Die Sicht des Betrachters + Deckel: filtern → entdoppeln → nach Aktualität (neueste zuerst) → deckeln → Verknüpfungen
  * nur innerhalb der ausgelieferten Menge. Gibt nur die erlaubten Felder heraus.
  */
-export function kugelPunkteFuer(roh: readonly RohPunkt[], b: Betrachter, deckel = PUNKTE_DECKEL): KugelAntwort {
+export function kugelPunkteFuer(roh: readonly RohPunkt[], b: Betrachter, deckel = PUNKTE_DECKEL, notizDeckel = NOTIZ_DECKEL): KugelAntwort {
   const gesehen = new Set<string>();
   const sichtbar: { p: BrainPunkt; roh: RohPunkt }[] = [];
   for (const r of roh) {
@@ -114,19 +146,27 @@ export function kugelPunkteFuer(roh: readonly RohPunkt[], b: Betrachter, deckel 
     const id = punktId(r.art, r.kennung);
     if (gesehen.has(id)) continue;
     gesehen.add(id);
-    sichtbar.push({ roh: r, p: { id, art: r.art, bereich: ART_BEREICH[r.art], titel: titelKurz(r.titel), datum: tagAus(r.datum), links: [] } });
+    const p: BrainPunkt = { id, art: r.art, bereich: ART_BEREICH[r.art], titel: titelKurz(r.titel), datum: tagAus(r.datum), links: [] };
+    if (r.art === 'notiz') {
+      if (typeof r.gruppe === 'string' && GRUPPE.test(r.gruppe)) p.gruppe = r.gruppe;
+      const tags = tagsSaeubern(r.tags);
+      if (tags.length) p.tags = tags;
+    }
+    sichtbar.push({ roh: r, p });
   }
   // Neueste zuerst; ohne Datum ans Ende; bei Gleichstand fest nach Kennung (stabil zwischen zwei Abrufen).
   sichtbar.sort((x, y) => (y.p.datum ?? '').localeCompare(x.p.datum ?? '') || x.p.id.localeCompare(y.p.id));
-  const behalten = sichtbar.slice(0, Math.max(0, deckel));
+  // Zwei Deckel (18.12.): Notizen und alle übrigen Arten getrennt — je Gruppe fallen die ältesten weg, beides zählt in `gekuerzt`.
+  let nNotiz = 0, nSonst = 0;
+  const behalten = sichtbar.filter(x => (x.p.art === 'notiz' ? nNotiz++ < Math.max(0, notizDeckel) : nSonst++ < Math.max(0, deckel)));
   const da = new Set(behalten.map(x => x.p.id));
   const jeArt = Object.fromEntries(KUGEL_ARTEN.map(a => [a, 0])) as Record<KugelArt, number>;
   const punkte = behalten.map(({ p, roh: r }) => {
     jeArt[p.art]++;
-    const links = Array.from(new Set((r.links ?? []).filter(l => l !== p.id && da.has(l)))).slice(0, LINKS_MAX);
+    const links = Array.from(new Set((r.links ?? []).filter(l => l !== p.id && da.has(l)))).slice(0, p.art === 'notiz' ? NOTIZ_LINKS_MAX : LINKS_MAX);
     return { ...p, links };
   });
-  return { punkte, gekuerzt: sichtbar.length - behalten.length, deckel, jeArt };
+  return { punkte, gekuerzt: sichtbar.length - behalten.length, deckel, notizDeckel, jeArt };
 }
 
 /** Wohin ein Punkt führt — NUR über die WEG-Funktionen (lib/wege.ts), damit kein Punkt ins Leere zeigt. */

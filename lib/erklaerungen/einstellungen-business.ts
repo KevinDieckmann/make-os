@@ -446,4 +446,44 @@ export const EINSTELLUNGEN_BUSINESS = {
     was: 'Alles, was Manni oder die Heads vorbereitet haben und deine Zustimmung braucht. Jede Karte sagt, was passiert, wofür und ob es nach außen geht oder Geld betrifft. Nichts verlässt das System ohne deinen Klick.',
     beispiel: 'Eine Karte „Zahlungserinnerung an die Beispiel GmbH“ mit dem Hinweis „geht nach außen“: Erst dein Klick auf „Freigeben“ verschickt sie.',
   },
+  // ── Vision Control · die neue Hülle (18.12., Paket F3b) ──────────────────────────────────────────────────────────
+  'manni.modus': {
+    was: 'Vision Control gibt es zweimal: Business für die Firma, Privat für Gesundheit, Routinen, Familie und Haushalt. Jeder Modus hat seine eigenen Gespräche, Zahlen und Freigaben — nichts mischt sich. Gewechselt wird nur, wenn du hier klickst; Manni wechselt nie von selbst.',
+    beispiel: 'Du sprichst im Business über die Pipeline und klickst dann auf „Privat“: Die Farbe wird wärmer, Manni begrüßt dich neu, und die Liste zeigt nur deine privaten Gespräche.',
+  },
+  'manni.schritte': {
+    was: 'Der Ablauf, den Manni gerade mit dir führt — jeder Schritt mit seinem Stand: erledigt, läuft, wartet auf dein Ja, übersprungen oder ging nicht. Was hier steht, sagt der Server; ein Klick auf einen Schritt öffnet den passenden Eintrag auf der Bühne.',
+    beispiel: 'Eine Power Hour mit sechs Schritten: zwei sind abgehakt, der dritte leuchtet. Steht bei einem Schritt „Dein Ja“, führt der Klick zur Karte unter „Wartet auf dich“.',
+  },
+  'manni.laeuft': {
+    was: 'Was gerade für dich läuft: die geführten Abläufe dieses Modus mit ihrem Fortschritt und darunter die Aufträge, die Manni an die Heads gegeben hat.',
+    beispiel: '„Follow-up-Runde · 3 von 5“ mit einem Balken: drei Schritte sind erledigt, zwei kommen noch. Der zuletzt bewegte Ablauf steht unten in der Schritt-Leiste.',
+  },
+  'manni.wartetAufDich': {
+    was: 'Alles, was Manni vorbereitet hat und erst mit deinem Ja wirkt — Mails, Termine mit Einladung, Rechnungen, Löschungen. Jede Karte sagt, was passiert und ob es nach außen geht oder Geld betrifft.',
+    beispiel: 'Eine Karte „Angebot stellen“ mit dem Hinweis „geht nach außen“: Erst dein Klick auf „Ja, freigeben“ verschickt es.',
+  },
+  'manni.eineZahl': {
+    was: 'Die eine Zahl, die heute zählt: Brennt etwas (rot), steht das hier. Sonst die Leitzahl des Modus — im Business der Nordstern des Jahres, privat der Privat-Score. Gerechnet wird sie dort, wo sie herkommt; ein Klick öffnet sie.',
+    beispiel: 'Sind zwei Rechnungen überfällig, steht morgens „Überfällig · 2“ groß unter dem Gruß — nicht der Umsatz.',
+  },
+  // ── Vision Control · Morgen-Briefing über der Welt (18.12., Paket B1) ─────────────────────────────────────────────────
+  'manni.weltBriefing': {
+    was: 'Beim ersten Öffnen am Tag erzählt Manni zuerst, was in der Welt los ist — Börse, Deutschland, Weltlage, USA, Innovation & Tech —, und die Erde dreht dabei zum Ort der Meldung. Die Überschriften kommen aus öffentlichen Nachrichten-Feeds, geholt im Morgenlauf; jede Meldung öffnet ihre Quelle. Im Business folgt danach „Dein Tag“. Mit „Briefing“ startet es jederzeit neu.',
+    beispiel: 'Um sieben Uhr öffnest du Vision Control: Die Erde dreht nach Frankfurt, darunter drei Überschriften zur Börse. „Weiter“ führt nach Berlin, dann in die Welt — am Ende stehen deine Termine und Top 3 des Tages.',
+    daten: 'Abgerufen werden nur öffentliche Feeds; gespeichert nur Überschrift, Link, Zeit und Quelle für 36 Stunden. Ein Modell schreibt die Kurzsätze nur, wenn die Hintergrund-KI an ist — sonst stehen die Überschriften selbst da.',
+  },
+  'manni.weltQuellen': {
+    was: 'Aus welchen öffentlichen Nachrichten-Feeds das Briefing liest — je Kapitel bis zu vier Adressen (nur https). Ab Werk stehen große öffentlich-rechtliche und Fach-Redaktionen drin; der Inhaber kann sie ersetzen. Leer heißt: zurück zur Vorgabe.',
+    beispiel: 'Für „Innovation & Tech“ trägst du zusätzlich den Feed eines Fachmagazins ein. Ab dem nächsten Abruf stehen dessen Überschriften mit im Kapitel.',
+  },
+  // ── Vision Control · Brain (18.12.) ──────────────────────────────────────────────────────────────────────────
+  'manni.brain': {
+    was: 'Das Brain auf der Bühne: alle Notizen aus Obsidian und die Einträge von MAKE OS (Kontakte, Aufgaben, Ziele, Termine …) als Punkte, die Verlinkungen als Linien. Es ist kein dritter Modus — du siehst immer das Brain des gewählten Modus, im Business nichts Privates, im Privat nichts aus der Firma. Ein zweiter Klick oder Esc führt zurück.',
+    beispiel: 'Du öffnest im Business das Brain und zeigst auf die Notiz „Preisstrategie“: Sie leuchtet mit allen Notizen und Deals auf, die auf sie verweisen. Ein Klick öffnet sie auf der Bühne, „Manni fragen“ legt die Frage ins Gespräch.',
+  },
+  'manni.brainDarstellung': {
+    was: 'Zwei Bilder derselben Punkte. „Netz“ zeigt die Verknüpfungen wie die Graph-Ansicht von Obsidian: Gruppen nach Ordner und Bereich, Stichworte auf Wunsch als eigene Knoten, frei ziehen und zoomen. „Kugel“ zeigt alles als Sternenkugel, sortiert nach Bereich.',
+    beispiel: 'Im Netz ziehst du einen Knoten an den Rand — die verlinkten Notizen folgen ihm wie an Fäden, und du siehst sofort, was zusammengehört.',
+  },
 } as const satisfies Record<string, EinstellungsText>;

@@ -510,6 +510,9 @@ export const WEITERE_SPEICHER: readonly WeitererSpeicher[] = [
   { name: 'zoe-auftraege--*--business', muster: /^zoe-auftraege--[a-z0-9-]+--business$/, behandlung: 'tilgen', wirkung: tilgen },
   { name: 'zoe-auftraege--*--privat', muster: /^zoe-auftraege--[a-z0-9-]+--privat$/, behandlung: 'tilgen', wirkung: tilgen },
   { name: 'zoe-auftraege--*--unklar', muster: /^zoe-auftraege--[a-z0-9-]+--unklar$/, behandlung: 'tilgen', wirkung: tilgen },
+  // Geführte Abläufe (18.12., lib/ablauf): die Kennung der Person in Schritten/Daten wird getilgt — der Ablauf der Nutzerin bleibt.
+  { name: 'ablaeufe--*--business', muster: /^ablaeufe--[a-z0-9-]+--business$/, behandlung: 'tilgen', wirkung: tilgen },
+  { name: 'ablaeufe--*--privat', muster: /^ablaeufe--[a-z0-9-]+--privat$/, behandlung: 'tilgen', wirkung: tilgen },
   { name: 'zoe-empfang', muster: /^zoe-empfang$/, behandlung: 'tilgen', wirkung: tilgen },
   { name: 'zoe-empfang--*--business', muster: /^zoe-empfang--[a-z0-9-]+--business$/, behandlung: 'tilgen', wirkung: tilgen },
   { name: 'zoe-empfang--*--privat', muster: /^zoe-empfang--[a-z0-9-]+--privat$/, behandlung: 'tilgen', wirkung: tilgen },

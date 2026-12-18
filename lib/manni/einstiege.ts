@@ -24,3 +24,29 @@ export const MANNI_EINSTIEGE: readonly Einstieg[] = [
     frage: 'Zeig mir die offenen Freigaben und sag zu jeder in einem Satz, was passiert, wenn ich Ja sage.',
   },
 ];
+
+/**
+ * Einstiege im Modus Privat (18.12., ./modus.ts) — neutral formuliert: keine Namen, keine Gesundheitsangaben, keine Beträge. Der Assistent nutzt
+ * seine vorhandenen Werkzeuge des Privat-Bereichs; Gesundheitswerte bekommt er nur über die Einwilligungs-Wege.
+ */
+export const MANNI_EINSTIEGE_PRIVAT: readonly Einstieg[] = [
+  {
+    etikett: 'Wie war meine Woche?',
+    frage: 'Wie war meine Woche? Schau auf meine privaten Aufgaben, Routinen und Termine der letzten sieben Tage: was lief, was blieb liegen, und was ist die eine Sache, die ich mir für die nächste Woche vornehme.',
+  },
+  {
+    etikett: 'Was steht privat an?',
+    frage: 'Was steht privat an? Termine heute und morgen, fällige Aufgaben, Fristen und was auf mein Ja wartet — das Wichtigste zuerst.',
+  },
+  {
+    etikett: 'Routinen heute',
+    frage: 'Welche Routinen sind heute dran, welche habe ich schon erledigt, und wann passen die offenen in den Rest des Tages?',
+  },
+  {
+    etikett: 'Haushalt diesen Monat',
+    frage: 'Wie steht der Haushalt in diesem Monat? Was ist noch frei verfügbar, welche Rechnungen sind offen oder fällig, und was sollte ich diese Woche erledigen.',
+  },
+];
+
+/** Die Einstiege des Modus — ohne Modus (ältere Aufrufer) die des Business. */
+export const einstiegeFuer = (modus: 'business' | 'privat' | null | undefined): readonly Einstieg[] => (modus === 'privat' ? MANNI_EINSTIEGE_PRIVAT : MANNI_EINSTIEGE);

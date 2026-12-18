@@ -33,6 +33,8 @@ export const AKTION_ROUTEN: Record<string, () => Promise<Record<string, unknown>
   '/api/crm/bestand': () => import('@/app/api/crm/bestand/route'),
   // 18.12.: Prozess von Hand starten (Aktion prozess_starten).
   '/api/prozesse/laeufe': () => import('@/app/api/prozesse/laeufe/route'),
+  // 18.12. (A4): Lieferung im Fulfillment (fall_starten · fall_schritt · fall_notiz) — die Route schreibt nur per Sitzung.
+  '/api/fulfillment/fall': () => import('@/app/api/fulfillment/fall/route'),
 };
 
 /** Eine Route im Prozess aufrufen — wie ein Klick der Person (Kopf `x-make-user`, kein Dienstschlüssel). */

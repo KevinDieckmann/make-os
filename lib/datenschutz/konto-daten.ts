@@ -37,6 +37,8 @@ import { STAPEL_MUSTER } from '@/lib/manni/stapel-ablage';
 export const GEDAECHTNIS_MUSTER = /^zoe-gedaechtnis(--[a-z0-9-]+--(business|privat|neutral))?$/;
 export const PROTOKOLL_MUSTER = /^zoe-protokoll(--[a-z0-9-]+--(business|privat|unklar))?$/;
 export const AUFTRAEGE_MUSTER = /^zoe-auftraege(--[a-z0-9-]+--(business|privat|unklar))?$/;
+// Geführte Abläufe (18.12., lib/ablauf/typen.ts `ABLAEUFE_MUSTER` — gleich gebaut, ohne Import wie oben).
+export const ABLAEUFE_MUSTER = /^ablaeufe--[a-z0-9-]+--(business|privat)$/;
 
 export const GELOESCHT = '[gelöscht]';
 
@@ -95,6 +97,8 @@ export const PERSON_BESTAENDE: readonly { basis: string; export?: false; grund?:
   { basis: 'push-abos', nurMitSuffix: true },
   // Heute › Top 3 (10.10.): die eigene Festlegung der drei wichtigsten Aufgaben je Tag und Bereich — IMMER mit Suffix (lib/heute/top3-server.ts `top3Name`).
   { basis: 'heute-top3', nurMitSuffix: true },
+  // Welt-Briefing (18.12., B1): nur der Tag, an dem es zuletzt lief — IMMER mit Suffix (lib/welt-briefing/server.ts `gesehenBestand`).
+  { basis: 'welt-briefing-gesehen', nurMitSuffix: true },
   { basis: 'wochenvorschlag', nurMitSuffix: true },
   // Mein Fokus (09.10.): Privat und Business getrennt, IMMER mit Suffix (lib/planung/fokus.ts `fokusBestand`).
   { basis: 'fokus-eigen', nurMitSuffix: true }, { basis: 'fokus-eigen-business', nurMitSuffix: true },
@@ -144,6 +148,8 @@ export const NICHT_PERSOENLICH: Readonly<Record<string, string>> = {
   'zoe-protokoll--*--business': 'Manni-Protokoll je Haushalt, Fach business (18.12.)',
   'zoe-protokoll--*--privat': 'Manni-Protokoll je Haushalt, Fach privat (18.12.)',
   'zoe-protokoll--*--unklar': 'Manni-Protokoll je Haushalt, Fach unklar (18.12.)',
+  'ablaeufe--*--business': 'Geführte Abläufe je Haushalt, Bereich Business (18.12.) — im Export die eigenen Abläufe, beim Löschen fallen sie weg',
+  'ablaeufe--*--privat': 'Geführte Abläufe je Haushalt, Bereich Privat (18.12.) — im Export die eigenen Abläufe, beim Löschen fallen sie weg',
   'zoe-auftraege--*--business': 'Warteschlange je Haushalt, Fach business (18.12.)',
   'zoe-auftraege--*--privat': 'Warteschlange je Haushalt, Fach privat (18.12.)',
   'zoe-auftraege--*--unklar': 'Warteschlange je Haushalt, Fach unklar (18.12.)',
@@ -362,6 +368,11 @@ export async function kontoExport(speicher: string, jetzt = new Date()): Promise
   for (const an of namen.filter(n => AUFTRAEGE_MUSTER.test(n))) {
     const za = await loadJson<Obj>(an).catch(() => null);
     merke(an, liste(za, 'auftraege').filter(a => (a as Obj).person === speicher).map(a => { const { pachtToken: _t, pachtBis: _b, ...r } = a as Obj; return r; }));
+  }
+  // Geführte Abläufe (18.12., lib/ablauf): die eigenen Abläufe der Person, je Haushalt und Bereich.
+  for (const ab of namen.filter(n => ABLAEUFE_MUSTER.test(n))) {
+    const za = await loadJson<Obj>(ab).catch(() => null);
+    merke(ab, liste(za, 'ablaeufe').filter(a => (a as Obj).person === speicher));
   }
   // Onboarding (08.10. spät): gemeinsame Häkchen, die die Person gesetzt hat (Schritt, Zeitpunkt).
   const ob = await loadJson<{ erledigt?: Record<string, { at?: string; von?: string }> }>('onboarding').catch(() => null);
@@ -652,6 +663,8 @@ export async function kontoLoeschen(speicher: string, opt: { grabstein?: boolean
     }); return n; });
   }
   for (const an of namen.filter(n => AUFTRAEGE_MUSTER.test(n))) await ohneEintraege(an, 'auftraege', a => a.person === speicher);
+  // Geführte Abläufe (18.12., lib/ablauf): sah nur die Person — sie fallen ganz weg.
+  for (const ab of namen.filter(n => ABLAEUFE_MUSTER.test(n))) await ohneEintraege(ab, 'ablaeufe', a => a.person === speicher);
   await nurWenn('anfragen-ergebnis', async () => (await import('@/lib/store/anfragen')).anfragenOhnePerson(speicher));
   // WhatsApp (07.10.): gesendete Nachrichten bleiben (Geschäftskorrespondenz der Instanz), „wer gesendet hat“ wird „[gelöscht]“.
   await nurWenn('whatsapp-spiegel', async () => { let n = 0; await updateJson<Obj>('whatsapp-spiegel', cur => {

@@ -24,10 +24,19 @@ import { projektUnterlagen, dateiLesen } from './aufgaben-unterlagen';
 import { AUFGABEN_WERKZEUGE } from './aufgaben-werkzeuge';
 import { AKTION_WERKZEUGE } from '@/lib/manni/aktion-werkzeug';
 import { VORGANG_WERKZEUGE } from '@/lib/manni/vorgang-werkzeuge';
+import { ABLAUF_WERKZEUGE } from '@/lib/manni/ablauf-werkzeuge';
 import { MAIL_WERKZEUGE } from '@/lib/manni/mail-entwurf';
 import { TERMIN_WERKZEUGE } from '@/lib/manni/termin-werkzeug';
+import { PLANUNG_WERKZEUGE } from '@/lib/manni/planung-werkzeuge';
+import { HEUTE_WERKZEUGE } from '@/lib/manni/heute-werkzeuge';
+import { PROJEKT_WERKZEUGE } from '@/lib/manni/projekt-werkzeuge';
+import { INBOX_WERKZEUGE } from '@/lib/manni/inbox-werkzeuge';
+import { LIEFERUNG_WERKZEUGE } from '@/lib/manni/lieferung-werkzeuge';
 import { ARBEIT_WERKZEUGE } from './arbeit-werkzeug';
 import { SPORT_WERKZEUGE } from './sport-werkzeuge';
+import { PRIVAT_A7_WERKZEUGE } from './privat-werkzeuge';
+import { MARKETING_A3_WERKZEUGE } from './marketing-werkzeuge';
+import { A6_WERKZEUGE } from './unternehmen-werkzeuge';
 import { CRM_LESE_LAEUFE, suche_kontakt as sucheKontaktSicht, crm_lage as crmLageSicht } from './crm-werkzeuge';
 import { CRM_VORSCHLAG_LAUF, ausVorschlag } from './crm-vorschlag';
 import { innen, innenFehler, innenKlasse, innenNein } from './innen';
@@ -1136,6 +1145,7 @@ export const WERKZEUGE: Record<string, { gruppe: string; lauf: Lauf }> = {
   prozesse_lage: { gruppe: 'business', lauf: async (i, o, p) => (await import('@/lib/manni/prozesse-lage')).prozesseLage(i, o, p) },
   // 18.12. (lib/manni/lage-werkzeuge.ts): Rechnungen einzeln (über GET /api/rechnung), die Runde „Was hängt“, der Vertriebs-Wochenbericht — prüfen den Haushalt selbst.
   brevo_lage: { gruppe: 'markttraktion', lauf: async (i, o, p) => (await import('@/lib/manni/lage-werkzeuge')).brevoLageWerkzeug(i, o, p) },
+  finanzen_lage: { gruppe: 'business', lauf: async (i, o, p, k) => (await import('@/lib/manni/finanz-lage')).finanzenLage(i, o, p, { sicht: k?.sicht ?? null }) },
   rechnungen_lage: { gruppe: 'business', lauf: async (i, o, p) => (await import('@/lib/manni/lage-werkzeuge')).rechnungenLage(i, o, p) },
   was_haengt: { gruppe: 'crm', lauf: async (i, o, p) => (await import('@/lib/manni/lage-werkzeuge')).wasHaengt(i, o, p) },
   vertrieb_woche: { gruppe: 'crm', lauf: async (i, o, p) => (await import('@/lib/manni/lage-werkzeuge')).vertriebWoche(i, o, p) },
@@ -1187,13 +1197,25 @@ export const WERKZEUGE: Record<string, { gruppe: string; lauf: Lauf }> = {
   ...AKTION_WERKZEUGE,
   // 18.12.: fruehere_gespraeche (nur eigene Manni-Threads im Bereich der Sicht), regel_anlegen (Karte; angelegt erst auf das Ja) — prüfen Person und Haushalt selbst.
   ...VORGANG_WERKZEUGE,
+  // 18.12. (Vision Control F1): geführte Abläufe (lib/ablauf) — starten, weiter, Lage; prüfen Person, Haushalt und Bereich selbst.
+  ...ABLAUF_WERKZEUGE,
   // 18.12.: Mail-Antwort als Entwurf (lib/manni/mail-entwurf.ts), Termine lesen/vorbereiten (lib/manni/termin-werkzeug.ts).
   ...MAIL_WERKZEUGE,
   ...TERMIN_WERKZEUGE,
+  ...PLANUNG_WERKZEUGE,
+  ...HEUTE_WERKZEUGE, ...PROJEKT_WERKZEUGE, ...INBOX_WERKZEUGE, // A5b (18.12.)
+  // 18.12. (A4): Lieferung und Prozesse lesen (lib/manni/lieferung-werkzeuge.ts).
+  ...LIEFERUNG_WERKZEUGE,
   // Eine Suche über Brain und App (29.09., B3): suche_arbeit — prüft den Haushalt selbst (lib/manni/arbeit-werkzeug.ts).
   ...ARBEIT_WERKZEUGE,
   // Trainingsplan lesen/vorschlagen (09.10., lib/manni/sport-werkzeuge.ts): nur die eigene Person, Gruppe „gesundheit“ (Einwilligung (a)+(b)).
   ...SPORT_WERKZEUGE,
+  // Modus Privat (18.12., A7, lib/manni/privat-werkzeuge.ts): Routinen/Einkauf/Familie lesen, Training/Mahlzeit/Familien-Eintrag über die Routen.
+  ...PRIVAT_A7_WERKZEUGE,
+  // 18.12. (A3, lib/manni/marketing-werkzeuge.ts): Netzwerk/Events/Redaktion lesen (nur Kennungen), Event-Notiz, Kampagne zuordnen, Netzwerk-Erinnerung — prüfen Haushalt und Sicht selbst.
+  ...MARKETING_A3_WERKZEUGE,
+  // 18.12. (A6, lib/manni/unternehmen-werkzeuge.ts): Unternehmens-Lage (nur Business) und Freigaben-Lage (je Sicht) — nur lesen, ohne Text Dritter.
+  ...A6_WERKZEUGE,
   // Manni steuert die Heads (09.10., Paket 4a, lib/agenten/zoe-heads.ts): Auftrag in einen Thread des Heads bzw. eine kurze Frage —
   // nur Heads, die die AUSLÖSENDE Person sieht (lib/agenten/sicht.ts). Dynamisch geladen (der Agenten-Kern liest dieses Register).
   // Fulfillment eines Mandats lesen (10.10., C3, lib/fulfillment/analyse/zoe-werkzeug.ts) — prüft Haushalt und Personenteil-Zugang selbst.

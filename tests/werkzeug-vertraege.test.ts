@@ -51,11 +51,25 @@ const NEU_SEIT_V3: ReadonlySet<string> = new Set(['aktion_vorbereiten',
   // 13.12. Nacht (Vision Control V3): Prozesse lesen.
   'prozesse_lage',
   // 18.12.: Rechnungen einzeln mit Kennung, die Runde „Was hängt“, der Vertriebs-Wochenbericht (lib/manni/lage-werkzeuge.ts).
-  'rechnungen_lage', 'was_haengt', 'vertrieb_woche',
+  'rechnungen_lage', 'finanzen_lage', 'was_haengt', 'vertrieb_woche',
   // 18.12. (Bank-Härtung): Zustand der Brevo-Anbindung lesen (nur Zahlen).
   'brevo_lage',
   // 18.12.: Mail-Antwort als Entwurf (Karte), Termine lesen und als Karte vorbereiten (anlegen · verschieben · absagen).
-  'mail_antwort_vorbereiten', 'termine_lesen', 'termin_vorbereiten']);
+  'mail_antwort_vorbereiten', 'termine_lesen', 'termin_vorbereiten',
+  // 18.12. Vision Control F1: geführte Abläufe (lib/ablauf).
+  'ablauf_starten', 'ablauf_weiter', 'ablauf_lage',
+  // 18.12. A5a: Planung und Kapazität lesen.
+  'planung_lage', 'kapazitaet_lage',
+  // 18.12. A4: Lieferung der Mandate und Prozesse mit Auslösern lesen.
+  'lieferung_lage', 'prozess_ansehen',
+  // 18.12. A7 „Privat komplett“ (lib/manni/privat-werkzeuge.ts): nur im Modus Privat.
+  'routinen_lage', 'einkauf_lage', 'essen_planen', 'training_eintragen', 'familie_lage', 'familie_eintrag',
+  // 18.12. A6: Unternehmen und Freigaben lesen (lib/manni/unternehmen-werkzeuge.ts).
+  'unternehmen_lage', 'freigaben_lage',
+  // 18.12. A3 „Marketing, Netzwerken, Events“ (lib/manni/marketing-werkzeuge.ts): nur Business.
+  'netzwerk_lage', 'event_notiz', 'kampagne_zuordnen', 'netzwerk_erinnerung',
+  // 18.12. A5b „Heute, Aufgaben und Projekte, Inbox“ (lib/manni/heute-werkzeuge.ts · projekt-werkzeuge.ts · inbox-werkzeuge.ts).
+  'heute_lage', 'top3_festlegen', 'projekt_struktur', 'aufgabe_verschieben', 'projekt_anlegen', 'inbox_lage', 'inbox_aktion']);
 
 const konto = (id: string, speicher: string, rolle: 'inhaber' | 'mitglied', extra: Record<string, unknown> = {}) =>
   ({ id, speicher, email: `${speicher}@example.invalid`, name: speicher, rolle, hash: 'x', salz: 'y', angelegt: '2026-01-01', teilt: { gesundheit: [] }, haushalt: 'haus', ...extra });

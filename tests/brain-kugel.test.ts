@@ -13,7 +13,7 @@ import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { mkdtempSync, rmSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { kugelPunkteFuer, wegFuer, nachbarn, KUGEL_ARTEN, ART_BEREICH, PUNKTE_DECKEL, TITEL_MAX, punktId, type BrainPunkt, type RohPunkt } from '@/lib/brain/kugel';
+import { kugelPunkteFuer, wegFuer, nachbarn, KUGEL_ARTEN, ART_BEREICH, PUNKTE_DECKEL, NOTIZ_DECKEL, TITEL_MAX, TAGS_MAX, punktId, tagsSaeubern, type BrainPunkt, type RohPunkt } from '@/lib/brain/kugel';
 
 const ordner = mkdtempSync(path.join(tmpdir(), 'make-os-brain-kugel-'));
 const vault = path.join(ordner, 'vault', 'Make.Claude');
@@ -93,6 +93,9 @@ beforeAll(async () => {
   notiz('02. Privat/Urlaub.md', '---\nscope: intern\n---\n# Urlaub\nPlanung.\n');
   notiz('01. Business/Tagebuch.md', '---\nscope: privat\nowner: malin\n---\n# Tagebuch\nINHALT-PRIVAT-MALIN\n');
   notiz('01. Business/Gesundheit Werte.md', '# Werte\nBlutdruck.\n');
+  // 18.12. (Brain in Vision Control): Links wie in Obsidian — über den Pfad, aus dem Kopf (YAML), auf eine unsichtbare Notiz; Stichworte.
+  notiz('03. Wissen/Karte.md', '---\ntags: [strategie, wissen]\nrelated: "[[Zielbild]]"\n---\n# Karte\nSiehe [[01. Business/Strategie]] und [[Make.Claude/03. Wissen/Methode.md]] und [[Tagebuch]] und [[Gibt es nicht]].\n');
+  notiz('03. Wissen/Methode.md', '# Methode\nKurz.\n');
   route = (await import('@/app/api/brain/punkte/route')) as unknown as typeof route;
 });
 afterAll(() => { rmSync(ordner, { recursive: true, force: true }); vi.restoreAllMocks(); });
@@ -169,9 +172,12 @@ describe('Route: nur Kennungen, keine Inhalte', () => {
   it('jeder Punkt trägt genau Kennung, Art, Bereich, Titel, Datum, Verknüpfungen — die Antwort keine Inhalte und keine Sicht-Merkmale', async () => {
     for (const wer of ['kevin', 'malin', 'team1']) {
       const { d, text } = await hole({ 'x-make-user': wer });
-      expect(Object.keys(d).sort()).toEqual(['deckel', 'gekuerzt', 'jeArt', 'ok', 'punkte', 'sicht']);
+      expect(Object.keys(d).sort()).toEqual(['deckel', 'gekuerzt', 'jeArt', 'notizDeckel', 'ok', 'punkte', 'sicht']);
       for (const p of d.punkte!) {
-        expect(Object.keys(p).sort()).toEqual(['art', 'bereich', 'datum', 'id', 'links', 'titel']);
+        // Notizen tragen zusätzlich höchstens Gruppe (Ordner-Bereich) und Stichworte (18.12.) — nie Text.
+        const erlaubt = ['art', 'bereich', 'datum', 'id', 'links', 'titel', ...(p.art === 'notiz' ? ['gruppe', 'tags'] : [])];
+        expect(Object.keys(p).filter(k => !erlaubt.includes(k))).toEqual([]);
+        for (const k of ['art', 'bereich', 'datum', 'id', 'links', 'titel']) expect(p).toHaveProperty(k);
         expect(KUGEL_ARTEN).toContain(p.art); expect(p.bereich).toBe(ART_BEREICH[p.art]);
         expect(p.titel.length).toBeLessThanOrEqual(TITEL_MAX);
         expect(p.datum === null || /^\d{4}-\d{2}-\d{2}$/.test(p.datum)).toBe(true);
@@ -225,5 +231,57 @@ describe('Filterstelle und Deckel (rein)', () => {
   it('Nachbarn gelten in beide Richtungen', () => {
     const n = nachbarn([{ id: 'a:1', links: ['b:2'] }, { id: 'b:2', links: [] }, { id: 'c:3', links: ['x:9'] }]);
     expect(n.get('a:1')).toEqual(['b:2']); expect(n.get('b:2')).toEqual(['a:1']); expect(n.has('c:3')).toBe(false);
+  });
+});
+
+describe('Alle Obsidian-Infos (18.12., Brain in Vision Control)', () => {
+  const notiz = (d: Antwort, titel: string) => d.punkte!.find(p => p.art === 'notiz' && p.titel === titel);
+  it('Wikilinks über Titel, Pfad (mit und ohne obersten Ordner) und aus dem YAML-Kopf werden Kanten; Gruppe und Stichworte kommen mit', async () => {
+    const { d } = await hole({ 'x-make-user': 'kevin' });
+    const karte = notiz(d, 'Karte')!;
+    expect(karte).toBeTruthy();
+    const ziele = new Set(karte.links.map(l => d.punkte!.find(p => p.id === l)?.titel));
+    expect(ziele).toEqual(new Set(['Zielbild', 'Strategie', 'Methode']));
+    expect(karte.gruppe).toBe('Sonstiges');
+    expect(karte.tags).toEqual(['strategie', 'wissen']);
+    expect(notiz(d, 'Strategie')!.links.map(l => d.punkte!.find(p => p.id === l)?.titel)).toEqual(['Zielbild']);
+  });
+  it('ein Link auf eine Notiz, die der Betrachter nicht sieht (private Notiz der anderen Person), wird keine Kante und verrät sie nicht', async () => {
+    const { d, text } = await hole({ 'x-make-user': 'kevin' });
+    expect(notiz(d, 'Karte')!.links.some(l => l.includes('Tagebuch'))).toBe(false);
+    expect(text).not.toContain('Tagebuch');
+    // Die Eigentümerin sieht ihre Notiz, aber im Modus Business nie (privat) — und dann auch keine Kante dorthin.
+    const malinBiz = await hole({ 'x-make-user': 'malin' }).then(() => route.GET(new Request('http://test/api/brain/punkte?space=business', { headers: { 'x-make-user': 'malin' } }))).then(r => r.json() as Promise<Antwort>);
+    expect(JSON.stringify(malinBiz)).not.toContain('Tagebuch');
+  });
+  it('Sicht Business bekommt nichts aus Privat, Sicht Privat nichts aus Business — auch im Brain', async () => {
+    const lies = async (space: string) => route.GET(new Request(`http://test/api/brain/punkte?space=${space}`, { headers: { 'x-make-user': 'kevin' } })).then(r => r.json() as Promise<Antwort>);
+    const biz = await lies('business'), priv = await lies('privat');
+    expect(biz.sicht).toBe('business'); expect(priv.sicht).toBe('privat');
+    expect(biz.punkte!.some(p => p.gruppe === 'Privat')).toBe(false);
+    expect(ids(biz).has('aufgabe:t-priv')).toBe(false); expect(ids(biz).has('ziel:z-priv')).toBe(false); expect(ids(biz).has('termin:u-kino')).toBe(false);
+    expect(priv.punkte!.some(p => p.bereich === 'markttraktion' || p.bereich === 'unternehmen')).toBe(false);
+    expect(ids(priv).has('aufgabe:t-biz')).toBe(false); expect(priv.punkte!.some(p => p.titel === 'Strategie' || p.titel === 'Karte')).toBe(false);
+    expect(ids(priv).has('aufgabe:t-priv')).toBe(true);
+    // Kanten bleiben in der Sicht: kein Link zeigt auf einen Punkt außerhalb der Antwort.
+    for (const a of [biz, priv]) { const da = ids(a); for (const p of a.punkte!) for (const l of p.links) expect(da.has(l)).toBe(true); }
+  });
+  it('Notizen haben einen eigenen Deckel — viele Aufgaben verdrängen den Vault nicht, und weggelassene Notizen zählen sichtbar in „gekuerzt“', () => {
+    const viele: RohPunkt[] = Array.from({ length: PUNKTE_DECKEL + 50 }, (_, i) => ({ art: 'aufgabe', kennung: `a${i}`, titel: `A${i}`, datum: '2026-12-01' }));
+    const alteNotizen: RohPunkt[] = Array.from({ length: 30 }, (_, i) => ({ art: 'notiz', kennung: `n${i}`, titel: `N${i}`, datum: '2019-01-01', gruppe: 'Wissen', tags: ['#a', 'b'] }));
+    const k = kugelPunkteFuer([...viele, ...alteNotizen], { person: 'kevin', privat: true });
+    expect(k.jeArt.notiz).toBe(30); expect(k.jeArt.aufgabe).toBe(PUNKTE_DECKEL); expect(k.gekuerzt).toBe(50);
+    expect(k.notizDeckel).toBe(NOTIZ_DECKEL);
+    expect(k.punkte.find(p => p.id === 'notiz:n0')).toMatchObject({ gruppe: 'Wissen', tags: ['a', 'b'] });
+    const k2 = kugelPunkteFuer(alteNotizen, { person: 'kevin', privat: true }, PUNKTE_DECKEL, 10);
+    expect(k2.jeArt.notiz).toBe(10); expect(k2.gekuerzt).toBe(20);
+  });
+  it('Stichworte und Gruppe werden gesäubert; Datensätze tragen keine', () => {
+    expect(tagsSaeubern(['#ok', '<b>x</b>', 'x'.repeat(80), 5, 'ok'])).toEqual(['ok', 'bx/b']);
+    expect(tagsSaeubern(Array.from({ length: 40 }, (_, i) => `t${i}`))).toHaveLength(TAGS_MAX);
+    const k = kugelPunkteFuer([{ art: 'aufgabe', kennung: 'a', titel: 'A', gruppe: 'X', tags: ['y'] }, { art: 'notiz', kennung: 'n', titel: 'N', gruppe: '<script>' }], { person: 'kevin', privat: true });
+    expect(k.punkte.find(p => p.art === 'aufgabe')).not.toHaveProperty('gruppe');
+    expect(k.punkte.find(p => p.art === 'aufgabe')).not.toHaveProperty('tags');
+    expect(k.punkte.find(p => p.art === 'notiz')).not.toHaveProperty('gruppe');
   });
 });

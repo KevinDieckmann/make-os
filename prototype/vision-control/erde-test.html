@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Erde — Sichtprüfung des Motors (components/os/welt)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Sichtprüfung (18.12.2026, Vision Control F3a): diese Seite nutzt den ECHTEN Motor der Software (components/os/welt/erde-motor.ts,
+     gebündelt nach erde-motor.bundle.js) und die Bilder aus public/welt (Verweis `welt`). Keine fremden Dateien, keine Netz-Aufrufe.
+     Adresse: ?g=europa|dach|nordamerika|asien|welt … · &licht=nacht · &q=auto|2k|4k|8k · &ruhig=1 (Standbild) · &dpr=2.4 · &fuell=0.86
+     Neu bündeln: siehe Kommentar in erde-test.html unten. -->
+<style>
+  html,body { margin:0; height:100%; background:radial-gradient(1300px 800px at 60% 45%, #050B14 0%, #02050A 55%, #000103 100%); overflow:hidden; font-family:-apple-system,"Inter",Arial,sans-serif; color:#EAF2F0; }
+  #flaeche { position:fixed; inset:0; }
+  canvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
+  #leiste { position:fixed; left:16px; bottom:14px; display:flex; gap:8px; flex-wrap:wrap; font-size:13px; }
+  #leiste a { color:#EAF2F0; text-decoration:none; padding:6px 10px; border:1px solid rgba(255,255,255,.14); border-radius:10px; background:rgba(14,22,26,.6); }
+  #mess { position:fixed; right:16px; bottom:18px; font-size:12px; color:#9FB0AE; }
+  .name { position:absolute; left:0; top:0; font-size:13px; white-space:nowrap; pointer-events:none; text-shadow:0 1px 6px #000; }
+</style>
+</head>
+<body>
+<div id="flaeche"><canvas id="erde"></canvas><canvas id="ebene"></canvas></div>
+<div id="leiste"></div><div id="mess"></div>
+<script type="module">
+// Bündeln (im Worktree, Node 22): npx rolldown <einstieg.ts mit export * aus erde-motor, geo, orte> --file prototype/vision-control/erde-motor.bundle.js --format esm
+import { starteErde, blickAuf, weltGegend, weltOrt, ortKoordinate, weltNetzKoordinaten, WELT_GEGENDEN } from './erde-motor.bundle.js';
+const q = new URLSearchParams(location.search), gid = q.get('g') || 'europa', g = weltGegend(gid) || WELT_GEGENDEN[0];
+const BILD = {
+  welt: { orte: ['frankfurt', 'new-york', 'tokio', 'sao-paulo', 'nairobi', 'sydney'], boegen: [['frankfurt', 'new-york'], ['frankfurt', 'tokio']] },
+  europa: { orte: ['berlin', 'frankfurt', 'london', 'paris', 'madrid', 'stockholm', 'istanbul'], boegen: [['berlin', 'london'], ['frankfurt', 'istanbul']] },
+  dach: { orte: ['berlin', 'hamburg', 'frankfurt', 'muenchen', 'wien', 'zuerich'], boegen: [['berlin', 'muenchen'], ['frankfurt', 'wien']] },
+  nordamerika: { orte: ['new-york', 'washington', 'chicago', 'san-francisco', 'austin', 'toronto'], boegen: [['washington', 'san-francisco'], ['new-york', 'austin']] },
+  asien: { orte: ['shenzhen', 'seoul', 'tokio', 'singapur', 'delhi', 'dubai'], boegen: [['shenzhen', 'seoul'], ['singapur', 'delhi', 'achtung']] },
+}[gid] || { orte: [], boegen: [] };
+const flaeche = () => ({ breite: innerWidth, hoehe: innerHeight });
+const blick = () => blickAuf([+(q.get('lat') ?? g.lat), +(q.get('lon') ?? g.lon)], flaeche(), +(q.get('weite') ?? g.weite), +(q.get('fuell') ?? 0.86));
+const orte = BILD.orte.map(id => ({ id, lat: weltOrt(id).lat, lon: weltOrt(id).lon, puls: true }));
+const boegen = BILD.boegen.map(([a, b, ton]) => ({ von: ortKoordinate(a), nach: ortKoordinate(b), ton }));
+const namen = new Map(orte.map(o => { const el = document.createElement('span'); el.className = 'name'; el.textContent = weltOrt(o.id).name; if (q.get('namen') !== '0') document.getElementById('flaeche').append(el); return [o.id, el]; }));
+const leinwand = document.getElementById('erde');
+leinwand.setAttribute('data-messen', '');
+// Farben wie die Token WELT (lib/make-one/design.ts) — hier nur für die Prüfseite ausgeschrieben.
+const motor = starteErde(leinwand, document.getElementById('ebene'), {
+  fps: 60, ruhig: q.get('ruhig') === '1', dprMax: +(q.get('dpr') || 2.4), qualitaet: q.get('q') || 'auto', bild: (art, stufe) => `welt/${art}-${stufe}.jpg`,
+  farben: { ruhig: '#8AE0D8', achtung: '#FF8787', netz: '#A7E3DD', kern: '#E8ECEA', grund: '#0B0E10' }, netz: q.get('netz') === '0' ? [] : weltNetzKoordinaten(),
+  sonne: q.get('licht') === 'nacht' ? [0.55, 0.25, -0.8] : q.get('sonne') ? q.get('sonne').split(',').map(Number) : undefined,
+  wolken: q.get('wolken') !== '0',
+  beiOrt: o => namen.forEach((el, id) => { const p = o[id]; el.style.opacity = p && p.vorne ? 1 : 0; if (p) el.style.transform = `translate(${Math.round(p.x + 10)}px, ${Math.round(p.y - 9)}px)`; }),
+}, { blick: blick(), orte, boegen });
+window.__motor = motor; window.__fehler = motor ? '' : 'kein WebGL';
+addEventListener('resize', () => motor && motor.setzeBlick(blick()));
+const leiste = document.getElementById('leiste');
+for (const x of WELT_GEGENDEN) { const a = document.createElement('a'); a.textContent = x.name; a.href = '#'; a.onclick = e => { e.preventDefault(); motor.setzeBlick(blickAuf([x.lat, x.lon], flaeche(), x.weite, 0.86)); }; leiste.append(a); }
+if (q.get('leiste') === '0') { leiste.remove(); }
+const ziel = q.get('warte');
+setInterval(() => { const m = motor && motor.messung(); if (!m) return; if (q.get('leiste') !== '0') document.getElementById('mess').textContent = `Stufe ${m.stufe ?? '…'} · ${m.puffer} · WebGL ${m.webgl} · ${m.mittelMs.toFixed(2)} ms`; if (m.stufe && (!ziel || m.stufe === ziel)) window.__bereit = true; }, 200);
+</script>
+</body>
+</html>

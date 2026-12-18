@@ -1,0 +1,128 @@
+// ─── Ablauf-Art „Termine vorbereiten“ (18.12., Vision Control, Paket A5a) — Bereich Business ───────────────────────────────────────────────
+// Die nächsten Business-Termine der Person, die an einem Kontakt, einer Firma, einem Deal oder Mandat hängen, nacheinander vorbereiten:
+//   starten      liest die eigenen Termine der nächsten Tage über dieselbe Sicht wie `termine_lesen` (`termineFuerManni` + Kalender des Bereichs —
+//                „Belegt“ und Termine anderer fallen weg) und friert NUR Schlüssel, Tag, Uhrzeit und Bezugs-Kennungen ein — nie Titel, Ort oder Gäste.
+//   ergebnis     legt die Aufgabe „Termin vorbereiten: <Tag> <Uhrzeit>“ mit dem Bezug des Termins an (POST /api/tasks/create im Namen der Person — die
+//                Route legt eine gleichnamige offene Aufgabe nicht doppelt an). Interner Handgriff: im eigenen Gespräch direkt, nach fremdem Text nur
+//                als Karte (`ablauf_weiter`). Die Vorbereitung selbst liest Manni über die Lese-Werkzeuge des Bezugs (kontakt_akte, firma_akte,
+//                pipeline) — ab dann wird jeder weitere Schritt zur Karte (gewollt).
+//   ueberspringen · abschliessen (zählt, schreibt nichts).
+// Den Termin selbst ändert dieser Ablauf nie (verschieben/absagen nur über termin_vorbereiten als Karte).
+
+import type { Ablauf, AblaufAnfang, AblaufArt, AblaufEingabe, AblaufErgebnis, AblaufKontext, AblaufStart, AblaufZug } from '../typen';
+
+export const TERMIN_VORBEREITEN_ART = 'termin-vorbereiten';
+export const TV = { tage: 7, max: 10, abschluss: 'abschluss' } as const;
+const KENNUNG = /^[A-Za-z0-9_.:-]{1,80}$/;
+
+export interface TvTermin { schluessel: string; tag: string; uhr: string; kontaktId?: string; firmaId?: string; dealId?: string; mandatId?: string; aufgabe?: string }
+export interface TvDaten { von: string; termine: TvTermin[] }
+type TerminRoh = { id: string; start: string; ganztags?: boolean; kalender: string; maskiert?: true; bezug?: Partial<Record<string, string>> };
+
+const nein = (status: number, fehler: string) => ({ ok: false as const, status, fehler });
+
+export function tvDaten(a: Pick<Ablauf, 'daten'>): TvDaten {
+  const d = a.daten as Partial<TvDaten>;
+  return { von: typeof d.von === 'string' ? d.von : '', termine: Array.isArray(d.termine) ? (d.termine as TvTermin[]).filter(t => t && typeof t.schluessel === 'string') : [] };
+}
+
+/** Rein (getestet): welche Termine der Ablauf einfriert — eigene, nicht ganztägig, ab jetzt, mit Bezug; nur Kennungen. */
+export function tvTermineAus(liste: readonly TerminRoh[], jetztWand: string): TvTermin[] {
+  return liste.filter(t => !t.maskiert && !t.ganztags && t.start >= jetztWand)
+    .map(t => {
+      const b = t.bezug ?? {};
+      const k = (f: string) => (typeof b[f] === 'string' && KENNUNG.test(b[f]!) ? { [f]: b[f] } : {});
+      return { schluessel: t.id, tag: t.start.slice(0, 10), uhr: t.start.slice(11, 16), ...k('kontaktId'), ...k('firmaId'), ...k('dealId'), ...k('mandatId') } as TvTermin;
+    })
+    .filter(t => t.kontaktId || t.firmaId || t.dealId || t.mandatId)
+    .sort((a, b) => `${a.tag}${a.uhr}`.localeCompare(`${b.tag}${b.uhr}`)).slice(0, TV.max);
+}
+
+const bezugText = (t: TvTermin) => [t.kontaktId && `kontakt=${t.kontaktId}`, t.firmaId && `firma=${t.firmaId}`, t.dealId && `deal=${t.dealId}`, t.mandatId && `mandat=${t.mandatId}`].filter(Boolean).join(' ');
+export const tvAufgabenTitel = (t: Pick<TvTermin, 'tag' | 'uhr'>) => `Termin vorbereiten: ${t.tag} ${t.uhr}`;
+
+async function schritteFuer(start: AblaufStart): Promise<AblaufErgebnis<AblaufAnfang>> {
+  const { kontoSicht } = await import('@/lib/zugang/konto-sicht-server');
+  const k = await kontoSicht(start.person).catch(() => null);
+  if (!k?.imHaushalt || k.operativ || !k.business) return nein(403, 'Termine vorbereiten gibt es nur im Business des Haushalts.');
+  const [{ termineFuerManni }, { spaceVonKalender }, { tagePlus }] = await Promise.all([import('@/lib/kalender/manni-sicht-server'), import('@/lib/kalender/space'), import('@/lib/zeit')]);
+  const r = await termineFuerManni(start.person, start.heute, tagePlus(start.heute, TV.tage));
+  const einst = r.einstellungen;
+  const eigene = (r.termine as unknown as TerminRoh[]).filter(t => (einst ? spaceVonKalender(einst, t.kalender) : 'privat') === 'business');
+  // Ab heute (Berliner Tag) — ein heute schon vergangener Termin lässt sich überspringen.
+  const termine = tvTermineAus(eigene, `${start.heute}T00:00:00`);
+  if (!termine.length) return nein(409, `In den nächsten ${TV.tage} Tagen hängt kein Business-Termin an einem Kontakt, einer Firma, einem Deal oder Mandat — nichts gestartet. Verknüpfen geht im Kalender (Termin öffnen › Bezug).`);
+  const daten: TvDaten = { von: start.heute, termine };
+  return {
+    ok: true, titel: `Termine vorbereiten · ${termine.length}`,
+    schritte: [...termine.map((t, i) => ({ id: `t${i + 1}`, titel: `Termin ${i + 1}`, zusatz: `${t.tag} ${t.uhr}`, ziel: { seite: 'kalender-tag', kennung: t.tag } })), { id: TV.abschluss, titel: 'Abschluss', zusatz: 'Vorbereitung abschließen' }],
+    daten: daten as unknown as Record<string, unknown>,
+  };
+}
+
+async function weiter(a: Ablauf, e: AblaufEingabe, k: AblaufKontext): Promise<AblaufErgebnis<AblaufZug>> {
+  const d = tvDaten(a);
+  if (e.aktion === 'abschliessen') {
+    const n = d.termine.filter(t => t.aufgabe).length;
+    return { ok: true, fertig: true, abschlussSchritt: TV.abschluss, meldung: `Vorbereitung abgeschlossen: ${n} von ${d.termine.length} Terminen mit Aufgabe „vorbereiten“.` };
+  }
+  const t = d.termine[a.stelle];
+  if (!t) return nein(409, 'Alle Termine sind durch — jetzt nur noch „abschliessen“.');
+  if (e.aktion === 'ueberspringen') return { ok: true, schritt: 'uebersprungen', zusatz: 'übersprungen', meldung: `Termin ${a.stelle + 1} übersprungen.` };
+  if (e.aktion !== 'ergebnis') return nein(400, 'Aktion unbekannt (ergebnis · ueberspringen · abschliessen · abbrechen).');
+  if (t.aufgabe) return { ok: true, schritt: 'fertig', zusatz: 'Aufgabe steht', meldung: `Termin ${a.stelle + 1}: die Aufgabe ${t.aufgabe} steht schon.` };
+
+  const direkt = !!k.freigegebenVon || !!k.sitzung || !k.fremdGelesen;
+  if (!direkt) {
+    const { lege } = await import('@/lib/manni/stapel');
+    const v = await lege({
+      werkzeug: 'ablauf_weiter', gruppe: 'aufgaben', titel: 'Prüfen · Aufgabe „Termin vorbereiten“ anlegen', nachher: `${tvAufgabenTitel(t)} · ${bezugText(t)}`,
+      eingabe: { ablauf: a.id, ...(k.schritt ? { schritt: k.schritt } : {}), aktion: 'ergebnis' }, person: k.person, quelle: 'gespraech', rechte: 'intern', fremdGelesen: true,
+    }, { gespraech: 'business' });
+    return { ok: true, schritt: 'wartet_ja', vorschlagId: v.id, zusatz: 'Aufgabe wartet auf dein Ja', meldung: `VORGESCHLAGEN, NICHT ANGELEGT — die Aufgabe zu Termin ${a.stelle + 1} liegt als Karte ${v.id} im Freigabe-Stapel.` };
+  }
+  // Gegenprüfung 18.12., Befund 4: steht die Aufgabe zu diesem Termin schon (Wiederholung nach einem Abbruch zwischen Anlegen und Festschreiben,
+  // auch schon erledigt), wird nichts doppelt angelegt — der Schritt nimmt ihre Kennung.
+  const schon = await (async () => {
+    try {
+      const { ladeAufgabenSicht } = await import('@/lib/aufgaben/sicht');
+      return (await ladeAufgabenSicht(k.person)).tasks.find(x => x.title === tvAufgabenTitel(t) && x.dueDate === t.tag && x.status !== 'cancelled') ?? null;
+    } catch { return null; }
+  })();
+  if (schon) {
+    return {
+      ok: true, schritt: 'fertig', zusatz: 'Aufgabe steht',
+      daten: { ...d, termine: d.termine.map((x, i) => (i === a.stelle ? { ...x, aufgabe: schon.id } : x)) } as unknown as Record<string, unknown>,
+      meldung: `Termin ${a.stelle + 1}: die Aufgabe ${schon.id} steht schon — nichts doppelt angelegt. Noch ${d.termine.length - a.stelle - 1} Termine.`,
+    };
+  }
+  const { innen, innenFehler, innenNein } = await import('@/lib/manni/innen');
+  const bezug = { ...(t.kontaktId ? { kontaktId: t.kontaktId } : {}), ...(t.firmaId ? { firmaId: t.firmaId } : {}), ...(t.dealId ? { dealId: t.dealId } : {}), ...(t.mandatId ? { mandatId: t.mandatId } : {}) };
+  const r = await innen('/api/tasks/create', 'POST', {
+    title: tvAufgabenTitel(t), description: 'Vorbereitung auf den Termin (Manni, Ablauf „Termine vorbereiten“).', dueDate: t.tag, priority: 'high',
+    owner: k.person, space: 'business', bezug,
+  }, k.person);
+  if (innenNein(r)) return nein(r.status >= 400 ? r.status : 400, `Nicht angelegt: ${innenFehler(r)}`);
+  const id = typeof r.json.id === 'string' ? r.json.id : (r.json.task && typeof (r.json.task as { id?: unknown }).id === 'string' ? String((r.json.task as { id: string }).id) : 'angelegt');
+  return {
+    ok: true, schritt: 'fertig', zusatz: 'Aufgabe angelegt', wirkt: true,
+    daten: { ...d, termine: d.termine.map((x, i) => (i === a.stelle ? { ...x, aufgabe: id } : x)) } as unknown as Record<string, unknown>,
+    meldung: `Angelegt — Aufgabe ${id} „${tvAufgabenTitel(t)}“ (fällig ${t.tag}, Bezug ${bezugText(t)}). Noch ${d.termine.length - a.stelle - 1} Termine.`,
+  };
+}
+
+async function lage(a: Ablauf): Promise<AblaufErgebnis<{ text: string }>> {
+  const d = tvDaten(a);
+  const t = d.termine[a.stelle];
+  if (!t) return { ok: true, text: `Alle ${d.termine.length} Termine durch — es fehlt nur noch „abschliessen“.` };
+  return { ok: true, text: [
+    `Termin ${a.stelle + 1} von ${d.termine.length} · ${t.tag} ${t.uhr} · Bezug ${bezugText(t)}${t.aufgabe ? ` · Aufgabe ${t.aufgabe}` : ''}`,
+    '„ergebnis“ legt die Aufgabe „Termin vorbereiten“ mit diesem Bezug an. Zur Vorbereitung liest du den Bezug mit kontakt_akte, firma_akte bzw. pipeline (deal) — danach wird jeder Schritt nur noch als Karte vorgeschlagen. Titel, Ort und Gäste sieht die Person auf der Bühne.',
+  ].join('\n') };
+}
+
+export const TERMIN_VORBEREITEN: AblaufArt = {
+  art: TERMIN_VORBEREITEN_ART, bereich: 'business', titel: 'Termine vorbereiten',
+  beschreibung: 'Die nächsten Business-Termine mit Bezug zu Kontakt, Firma, Deal oder Mandat nacheinander: je Termin eine Aufgabe „vorbereiten“ mit dem Bezug.',
+  aktionen: ['ergebnis', 'ueberspringen', 'abschliessen'], kategorien: ['kalender', 'aufgaben'], schritteFuer, weiter, lage,
+};

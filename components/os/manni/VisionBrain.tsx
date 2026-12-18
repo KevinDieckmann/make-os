@@ -1,0 +1,114 @@
+'use client';
+
+// ─── Vision Control › Ansicht Brain (18.12.; Kevin: „Baue bitte auch einen Button Brain ein, neben Privat · Business … da haben wir schon eine
+// geile Visualisierung. Schau, dass da alle Infos aus dem Obsidian-Brain auch drin sind.“ · Nachtrag: „interaktiv sehen, welche Infos miteinander
+// verknüpft sind … ist halt am Ende ein Brain“) ────────────────────────────────────────────────────────────────────────────────────────────
+// KEIN dritter Modus: die Bühne zeigt das Brain des GEWÄHLTEN Modus (`?space=` — der Server filtert, lib/brain/kugel.ts `kugelPunkteFuer`).
+// Zwei Darstellungen derselben Punkte: „Netz“ (wie Obsidians Graph: Knoten, Verlinkungen, Gruppen, ziehen/zoomen — components/os/kugel/BrainNetz)
+// und „Kugel“ (die vorhandene Brain-Kugel). Zeigen hebt die Verbindungen hervor, Klick holt den Datensatz auf die Bühne (`buehneOeffnen`),
+// „Manni fragen“ legt die Frage ins Gespräch links (gesendet wird erst per Enter). Esc bzw. ✕ führt zurück in die Ruhe.
+// Die Antwort trägt nur Kennung, Art, Bereich, Titel, Datum, Verknüpfungen (+ Gruppe/Stichworte an Notizen) — keine Notiztexte.
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { FARBE, VISION } from '@/lib/make-one/design';
+import { WEG } from '@/lib/wege';
+import { nachbarn, type BrainPunkt, type KugelArt } from '@/lib/brain/kugel';
+import { MANNI_FRAGEN_EREIGNIS } from '@/lib/manni/crm-bezug';
+import { assistentName } from '@/lib/make-one/assistent';
+import type { MissionModus } from '@/lib/manni/modus';
+import { BrainNetz } from '../kugel/BrainNetz';
+import { BrainKugel } from '../kugel/BrainKugel';
+import { buehneOeffnen } from './buehne-oeffnen';
+import { Erklaert, Leer } from '../ui';
+
+const ASSISTENT_NAME = assistentName();
+const MERKER = 'make-vision-brain-darstellung';
+type Darstellung = 'netz' | 'kugel';
+
+interface Antwort { ok: boolean; punkte?: BrainPunkt[]; gekuerzt?: number; deckel?: number; notizDeckel?: number; jeArt?: Record<KugelArt, number>; fehler?: string }
+
+const zahl = (n: number) => n.toLocaleString('de-DE');
+
+export function VisionBrain({ modus }: { modus: MissionModus }) {
+  const router = useRouter();
+  const [antwort, setAntwort] = useState<Antwort | null>(null);
+  const [darstellung, setDarstellung] = useState<Darstellung>('netz');
+  useEffect(() => { try { const d = localStorage.getItem(MERKER); if (d === 'kugel' || d === 'netz') setDarstellung(d); } catch { /* egal */ } }, []);
+  const waehle = (d: Darstellung) => { setDarstellung(d); try { localStorage.setItem(MERKER, d); } catch { /* egal */ } };
+
+  useEffect(() => {
+    let weg = false;
+    setAntwort(null);
+    fetch(`/api/brain/punkte?space=${modus}`).then(r => r.json()).then((d: Antwort) => { if (!weg) setAntwort(d); })
+      .catch(() => { if (!weg) setAntwort({ ok: false, fehler: 'Das Brain ist gerade nicht erreichbar.' }); });
+    return () => { weg = true; };
+  }, [modus]);
+
+  const zurueck = useCallback(() => router.push(WEG.manni(modus)), [router, modus]);
+  // Esc schließt das Brain — nur, wenn kein Eingabefeld (Gespräch, Suche) den Fokus hat; dort gehört Esc dem Feld.
+  useEffect(() => {
+    const taste = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      const el = document.activeElement as HTMLElement | null;
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return;
+      zurueck();
+    };
+    window.addEventListener('keydown', taste);
+    return () => window.removeEventListener('keydown', taste);
+  }, [zurueck]);
+
+  const oeffnen = useCallback((href: string, titel: string) => { buehneOeffnen(router, href, titel); }, [router]);
+  const fragen = useCallback((p: BrainPunkt) => {
+    window.dispatchEvent(new CustomEvent(MANNI_FRAGEN_EREIGNIS, { detail: { ziel: 'zoe', text: `Was steht im Brain zu „${p.titel}“, und womit hängt es zusammen?` } }));
+  }, []);
+
+  const punkte = useMemo(() => antwort?.punkte ?? [], [antwort]);
+  const lage = useMemo(() => {
+    const notizen = punkte.filter(p => p.art === 'notiz').length;
+    let verbindungen = 0;
+    for (const l of nachbarn(punkte).values()) verbindungen += l.length;
+    return { notizen, datensaetze: punkte.length - notizen, verbindungen: verbindungen / 2 };
+  }, [punkte]);
+  const akzent = VISION[modus].akzent;
+  const knopf = { minHeight: 44, minWidth: 44, padding: '0 16px', borderRadius: 999, fontFamily: 'inherit', fontSize: 14, fontWeight: 650, cursor: 'pointer' } as const;
+
+  return (
+    <section className="vision-brain" aria-label="Brain" data-licht-ziel="an" style={{ display: 'grid', gap: 12, padding: '8px 4px 24px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+        <Erklaert erklaerung="manni.brain" name="Brain">
+          <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, color: FARBE.ink }}>Brain</h1>
+        </Erklaert>
+        {/* Antwort zuerst: was drin ist, in Zahlen — und was der Deckel weglässt, sichtbar. */}
+        <div role="status" style={{ flex: '1 1 260px', fontSize: 14, color: FARBE.inkDim }}>
+          {antwort?.ok ? <>
+            {zahl(lage.notizen)} {lage.notizen === 1 ? 'Notiz' : 'Notizen'} aus Obsidian · {zahl(lage.datensaetze)} Datensätze · {zahl(lage.verbindungen)} Verbindungen
+            {antwort.gekuerzt ? <span style={{ color: FARBE.achtung }}> · +{zahl(antwort.gekuerzt)} ältere nicht gezeigt</span> : null}
+          </> : antwort ? null : 'Lädt …'}
+        </div>
+        <Erklaert erklaerung="manni.brainDarstellung" name="Darstellung">
+          <span role="group" aria-label="Darstellung" style={{ display: 'inline-flex', gap: 2, padding: 3, borderRadius: 999, border: `1px solid ${VISION.rand}`, background: VISION.hauch }}>
+            {(['netz', 'kugel'] as const).map(d => (
+              <button key={d} type="button" aria-pressed={darstellung === d} onClick={() => waehle(d)}
+                style={{ ...knopf, border: `1px solid ${darstellung === d ? `${akzent}80` : 'transparent'}`, background: darstellung === d ? `${akzent}24` : 'transparent', color: darstellung === d ? akzent : FARBE.inkDim }}>
+                {d === 'netz' ? 'Netz' : 'Kugel'}
+              </button>
+            ))}
+          </span>
+        </Erklaert>
+        <button type="button" onClick={zurueck} aria-label="Brain schließen (Esc)" title="Zurück zu Vision Control (Esc)"
+          style={{ ...knopf, padding: 0, border: `1px solid ${VISION.rand}`, background: VISION.hauch, color: FARBE.ink }}>✕</button>
+      </div>
+
+      {antwort && !antwort.ok ? <Leer symbol="◌">{antwort.fehler ?? 'Das Brain konnte nicht geladen werden.'}</Leer>
+        : antwort && punkte.length === 0 ? <Leer symbol="◌">{modus === 'privat' ? 'Im Modus Privat liegen noch keine Notizen oder Einträge.' : 'Im Brain liegen noch keine Notizen oder Einträge.'}</Leer>
+        : darstellung === 'netz'
+          ? (antwort ? <BrainNetz punkte={punkte} modus={modus} oeffnen={oeffnen} fragen={fragen} /> : <div className="manni-skelett" style={{ height: 'min(720px, calc(100vh - 220px))', borderRadius: 18 }} aria-hidden />)
+          : <BrainKugel oeffnen={oeffnen} space={modus} hoehe="min(720px, calc(100vh - 220px))" />}
+
+      <p style={{ margin: 0, fontSize: 13, color: FARBE.inkLeise }}>
+        Zeigen hebt die Verbindungen hervor · Klick öffnet auf der Bühne · Ziehen verschiebt, Mausrad zoomt · Frag {ASSISTENT_NAME} links, was womit zusammenhängt.
+      </p>
+    </section>
+  );
+}

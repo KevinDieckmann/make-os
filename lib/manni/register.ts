@@ -23,9 +23,18 @@ import { businessFirmaAus, finanzOrtName, istGesellschaft, kontoName } from '@/l
 import { AUFGABEN_REGISTER } from './aufgaben-werkzeuge';
 import { AKTION_REGISTER } from '@/lib/manni/aktion-werkzeug';
 import { VORGANG_REGISTER } from '@/lib/manni/vorgang-werkzeuge';
+import { ABLAUF_REGISTER } from '@/lib/manni/ablauf-werkzeuge';
 import { MAIL_REGISTER } from '@/lib/manni/mail-entwurf';
 import { TERMIN_REGISTER } from '@/lib/manni/termin-werkzeug';
+import { PLANUNG_REGISTER } from '@/lib/manni/planung-werkzeuge';
+import { HEUTE_REGISTER } from '@/lib/manni/heute-werkzeuge';
+import { PROJEKT_REGISTER } from '@/lib/manni/projekt-werkzeuge';
+import { INBOX_REGISTER } from '@/lib/manni/inbox-werkzeuge';
+import { LIEFERUNG_REGISTER } from '@/lib/manni/lieferung-werkzeuge';
 import { SPORT_REGISTER } from './sport-werkzeuge';
+import { PRIVAT_A7_REGISTER } from './privat-werkzeuge';
+import { MARKETING_A3_REGISTER } from './marketing-werkzeuge';
+import { A6_REGISTER } from './unternehmen-werkzeuge';
 import { ARBEIT_REGISTER } from './arbeit-werkzeug';
 import { planZugangFuer } from '@/lib/finanzen/haushalt/zugriff';
 import { istFokusHorizont } from '@/lib/planung/fokus';
@@ -293,6 +302,7 @@ export const REGISTER: Record<string, Eintrag> = {
   prozesse_lage: { gruppe: 'business', risiko: 'frei', vorschau: schlicht('Prozesse lesen', () => 'alle') },
   // 18.12. (lib/manni/lage-werkzeuge.ts): nur lesen — Rechnungen einzeln mit Kennung, die Runde „Was hängt“, der Vertriebs-Wochenbericht.
   brevo_lage: { gruppe: 'markttraktion', risiko: 'frei', vorschau: schlicht('Brevo-Lage lesen', () => 'nur Zahlen') },
+  finanzen_lage: { gruppe: 'business', risiko: 'frei', vorschau: schlicht('Finanzen lesen', () => 'Business') },
   rechnungen_lage: { gruppe: 'business', risiko: 'frei', vorschau: schlicht('Rechnungen lesen', i => text(i.filter) || 'offen') },
   was_haengt: { gruppe: 'crm', risiko: 'frei', vorschau: schlicht('Was hängt lesen', () => 'Business') },
   vertrieb_woche: { gruppe: 'crm', risiko: 'frei', vorschau: schlicht('Vertriebs-Wochenbericht lesen', () => 'jüngste Woche') },
@@ -425,11 +435,22 @@ export const REGISTER: Record<string, Eintrag> = {
   ...AKTION_REGISTER,
   // 18.12.: frühere eigene Gespräche nachlesen, eigene Regel als Karte vorschlagen (lib/manni/vorgang-werkzeuge.ts).
   ...VORGANG_REGISTER,
+  // 18.12. (Vision Control F1): geführte Abläufe — frei (lesen bzw. interne Handgriffe); Werbesperre und alles nach fremdem Text wird Karte.
+  ...ABLAUF_REGISTER,
   // 18.12.: Mail-Antwort als Entwurf, Termine lesen und als Karte vorbereiten — legen nur in den Stapel bzw. lesen nur.
   ...MAIL_REGISTER,
   ...TERMIN_REGISTER,
+  ...PLANUNG_REGISTER,
+  ...HEUTE_REGISTER, ...PROJEKT_REGISTER, ...INBOX_REGISTER, // A5b (18.12.)
+  ...LIEFERUNG_REGISTER,
   // Trainingsplan (09.10.): lesen frei, VORSCHLAGEN nur über den Stapel — gespeichert wird erst nach Freigabe der Person.
   ...SPORT_REGISTER,
+  // Modus Privat (18.12., A7): lesen und interne Handgriffe, frei (wie journal_eintrag/einkauf_setzen).
+  ...PRIVAT_A7_REGISTER,
+  // 18.12. (A3): Marketing, Netzwerken, Events — lesen und interne Handgriffe, frei (Versand/Einladung/Post nur über crm_vorschlag).
+  ...MARKETING_A3_REGISTER,
+  // 18.12. (A6): Unternehmen und Freigaben lesen — frei.
+  ...A6_REGISTER,
   // Eine Suche über Brain und App (29.09., B3, lib/manni/arbeit-werkzeug.ts) — nur lesen.
   ...ARBEIT_REGISTER,
   // Manni steuert die Heads (09.10., Paket 4a, lib/agenten/manni-heads.ts). an_head ist frei, weil es NUR einreiht (Thread + Warteschlange):

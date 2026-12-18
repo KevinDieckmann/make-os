@@ -698,3 +698,28 @@ trägt den Ring des Tastaturfokus: Kontur 2 px + weicher Schein (Klasse `ui-an` 
 Farbe einer Seite gilt die Farbe des Bereichs (`useBereichFarbe`, components/os/ui/bereich-farbe.tsx; Business Lila `#A78BFA`, Privat Terrakotta
 `#E8835F`, EINE Stelle `SPACE_FARBE` in lib/make-one/space-regeln.ts). Auch der Fokusring der Tastatur folgt dem Bereich (`--fokus`). Eine Seite,
 die eine Bedeutungsfarbe braucht (z. B. Ampel), gibt sie weiter ausdrücklich mit.
+
+## Vision-Stil (18.12.) — die ganze Software in der Formensprache von Vision Control
+
+Kevin 18.12.: „Denk dran, dass wir die Software mit angleichen.“ Vision Control ist das Gesicht (Licht, echte Erde, Glas, Ruhe, eine große Zahl);
+die Seiten dahinter tragen denselben Stil — **über die gemeinsamen Bausteine, nie Seite für Seite** (VISION_CONTROL_PLAN.md › Etappe 6).
+
+- **Token** (lib/make-one/design.ts, Abschnitt „Vision-Stil“): `GLAS` (`karte` · `flach` · `hinweis` · `leer`: halbtransparent, feiner Rand
+  `VISION.rand`, Lichtkante oben, sanfter Schein in der Stimmung), `STUFE` (`halo` = die große Zahl, dünn ab 40 px · `gross` · `zahl` · `wort` in
+  Großbuchstaben), `BEWEGUNG` (ruhig; ein Stimmungswechsel gleitet .9 s), `AKZENT` (= `var(--ui-akzent, aktiv)`) und `toenung(farbe, anteil)` — das
+  TIEF-Rezept für Variablen (color-mix statt Hex-Alpha). Radien und Abstände bleiben `ECKE`/`ABSTAND`. Keine neuen Farben: alles aus `VISION`/`FARBE`.
+- **Stimmung des Modus:** `Stimmung` (components/os/ui/stimmung.tsx, im Rahmen app/os/layout.tsx, außerhalb von `NurMitRahmen`) setzt am <html>
+  `--ui-akzent`, `--ui-glas`, `--ui-schein` und `data-ui-stimmung` (business | privat) aus `stimmungWerte(modus)` — **nur** wenn Vision Control an ist
+  oder die Seite in der Bühne steht (`?fenster=1`). Business = Petrol, Privat = warm; nie gemischt, der Modus ist die Wahl des Kopf-Schalters.
+  Ohne Stimmung fallen die Bausteine auf ihre Vorgaben zurück (unser Akzent, dunkles Glas). Eigene Variablennamen — die Hülle (`--vision-*`) bleibt unberührt.
+- **Bausteine, die den Stil tragen (gleiche Namen, gleiche Props):** `Karte` (gehoben/flach = Glas, Klasse `ui-glas`; `ton`/`fokus` bleiben ihr Rezept) ·
+  `Kennzahl` (Glas, Zahl in `STUFE.zahl`) · `Zahl gross` (`STUFE.gross`) · `Knopf` (ohne `farbe` trägt die Hauptaktion die Stimmung, `haupt` mit weichem
+  Schein `ui-knopf-schein`; mit `farbe` wie bisher TIEF) · `Hinweis` (Tönung nach Bedeutung über Glas) · `Seite`-Kopf (ruhiger Titel, in einer Stimmung
+  eine feine Lichtlinie im Akzent) · `Leerzustand` (Glas, Symbol in der Stimmung).
+- **Neu: `EineZahl`** (Antwort zuerst): Wort in Großbuchstaben, die eine Zahl in `STUFE.halo`, darunter Trend (`richtung` auf/ab/gleich, `bedeutung`
+  gut/achtung/neutral — Rot gibt es hier nicht) und ein Satz. Höchstens eine je Ansicht. Nur angeboten — Seiten setzen sie selbst ein (Vertrieb: Paket D2).
+- **Lesbarkeit:** Der Akzent jeder Stimmung als Schrift auf ihrem Glas ≥ 4,5:1, Text ≥ 7:1 (Wächter rechnet es nach). Dünne Schnitte nur ab 40 px.
+  Rot nur für echte Dringlichkeit (unverändert `BEDEUTUNG_FARBE`).
+- **Leistung und Bewegung:** Unschärfe hinter dem Glas (`backdrop-filter`) nur mit Stimmung (über der Erde); „weniger Bewegung“ schaltet die Übergänge ab.
+- **Zuhause** (private Instanz, hell): `GLAS.an === false` — die Bausteine bleiben dort bit-gleich, die CSS-Regeln sind auf `:root:not([data-make-instanz='privat'])` bzw. `data-ui-stimmung` begrenzt.
+- Wächter: `tests/design-vision-stil.test.ts`.

@@ -338,3 +338,13 @@ hat genau EIN externes Zuhause (kein Termin in zwei Quellen).
   `GET /api/kalender/google/zusatz?start&ende` (NeuerTermin fragt vor dem Speichern, „Trotzdem speichern“), Termin-Route liefert `ueberschneidungen` mit — nie blockieren.
   Recht: Register (mit Angaben), `PERSON_BESTAENDE`, Art. 17 zählt (`inZusatzZaehlen`), Konto löschen widerruft (`zusatzAlleTrennen`), VVT `vv-kalender-google` ergänzt
   (alte Fassung über `ALTE_FASSUNGEN`). Oberfläche `components/os/kalender/GoogleZusatzKonten.tsx`. Tests `tests/google-zusatz-{verbindung,kalender}.test.ts`.
+
+## Kalender im Gespräch mit Manni (18.12., Vision Control, Paket A5a; Wächter `tests/manni-kalender-planung.test.ts`, `tests/ablauf-planung.test.ts`)
+- **Lesen:** `termine_lesen` trägt zusätzlich den Bezug eines eigenen Termins NUR als Kennungen (`kontakt=` · `firma=` · `deal=` · `mandat=` · `aufgabe=` · `event=`) und die
+  Antworten der Gäste NUR als Zahl (`terminZusatz`, lib/manni/termin-werkzeug.ts) — nie Namen oder Adressen der Gäste. Ein Termin des anderen Bereichs bleibt „Belegt“.
+- **Schreiben** weiter NUR als Karte (Eiserne Regel 3): `termin_vorbereiten`, `plan_block`, und im Ablauf „Woche planen“ je Block über `legeKalenderVorschlaege`
+  (Kalender = der eigene des Bereichs nach `spaceVonKalender`, sonst 409).
+- **Bühne:** Arten `kalender-tag` (Kennung JJJJ-MM-TT, Fenster heute −60 … +366 Tage, `tageFenster`) und `woche` (Kennung = Montag) in BEIDEN Modi — die Seite filtert selbst.
+- **Ablauf „Termine vorbereiten“** (`lib/ablauf/arten/termin-vorbereiten.ts`, Business): eigene Business-Termine der nächsten 7 Tage MIT Bezug (`termineFuerManni` +
+  `spaceVonKalender`, ohne `maskiert`/ganztägig), gespeichert nur Schlüssel · Tag · Uhrzeit · Bezugs-Kennungen; je Termin Aufgabe „Termin vorbereiten: <Tag> <Uhrzeit>“ über
+  `POST /api/tasks/create` (nach fremdem Text als Karte). Den Termin selbst ändert der Ablauf nie.

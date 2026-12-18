@@ -289,3 +289,114 @@ export const KUGEL_BEREICH_FARBE = {
   unternehmen: mischHex(KUGEL.granat, FARBE.ink, 0.5),
   wissen: FARBE.inkDim,
 } as const;
+
+// ─── Welt (18.12., Vision Control F3a — components/os/welt) ─────────────────────────────────────────────────────
+/**
+ * Was ÜBER der Erde liegt (Orte, Bögen, Grundnetz) — abgeleitet aus den vorhandenen Farben, keine neuen: `ruhig` ist unser Akzent,
+ * zum Licht aufgehellt (auf dem dunklen Meer und über hellen Wolken lesbar); `achtung` der Warnton, ebenso aufgehellt; das Netz
+ * bleibt leise; der Kern eines Punkts ist unser Weiß. Das Bild der Erde selbst trägt Naturfarben (im Shader), keine Token.
+ * `rueckfall*`: die ruhige Scheibe ohne WebGL.
+ */
+/** Die Erde steht immer im Dunkeln (Weltraum) — aufgehellt wird deshalb mit dem Weiß der dunklen Oberfläche, auch im hellen Zuhause-Stil. */
+const WELT_LICHT = FARBE_KLAR.ink;
+export const WELT = {
+  ruhig: mischHex(FARBE.aktiv, WELT_LICHT, 0.35),
+  achtung: mischHex(LEUCHT.kritisch, WELT_LICHT, 0.3),
+  netz: mischHex(FARBE.aktiv, WELT_LICHT, 0.55),
+  kern: WELT_LICHT,
+  rueckfallMitte: mischHex(FARBE_KLAR.flaecheHoch, FARBE.aktiv, 0.22),
+  rueckfallRand: FARBE_KLAR.grund,
+  rueckfallSchein: `${FARBE.aktiv}33`,
+} as const;
+
+// ─── Vision Control · die Hülle (18.12., Paket F3b — components/os/manni/VisionHuelle.tsx, LichtManni.tsx) ───────────────────────────
+/**
+ * Die Stimmung je Modus: Business = unser Petrol (kühl, klar), Privat = warm und ruhig (Bernstein, Rosé, Gold). `licht` sind die fünf Farben
+ * des Licht-Manni (Shader): Grund · Mitte · Gegenton · Glanz · Tiefe — das Violett ist bewusst tiefer als Lavendel (wirkt vor der Erde nicht milchig).
+ * `glas` = Flächen über der Erde (Gespräch, rechte Spalte, Bühne), `himmel` = der Verlauf über dem Weltraum, `strom` = Lichtstrom zur Bühne.
+ */
+export const VISION = {
+  business: {
+    akzent: '#21B5AA',
+    licht: ['#21B5AA', '#4FE0C8', '#6A4DFF', '#F2C879', '#2F6FF0'] as const,
+    glas: 'rgba(8,13,16,.72)',
+    buehne: 'rgba(10,14,17,.9)',
+    himmel: 'radial-gradient(120% 90% at 50% 38%, rgba(33,181,170,.10) 0%, rgba(6,10,14,0) 55%), linear-gradient(180deg, #05080C 0%, #070B10 100%)',
+    strom: '#4FE0C8',
+  },
+  privat: {
+    akzent: '#E8835F',
+    licht: ['#E8835F', '#F6C08A', '#D9668F', '#FFE2A8', '#7FC8B8'] as const,
+    glas: 'rgba(16,11,10,.72)',
+    buehne: 'rgba(17,13,12,.9)',
+    himmel: 'radial-gradient(120% 90% at 50% 38%, rgba(232,131,95,.12) 0%, rgba(12,8,8,0) 55%), linear-gradient(180deg, #0B0807 0%, #0D0A09 100%)',
+    strom: '#F6C08A',
+  },
+  /** Rand der Glasflächen und der Ton „wartet auf dein Ja“ bzw. „ging nicht“ der Schritt-Leiste (Zustandsfarben, nicht neu). */
+  rand: 'rgba(255,255,255,.08)',
+  /** Grund eines Schalters auf Glas und die noch nicht gegangene Linie der Schritt-Leiste. */
+  hauch: 'rgba(255,255,255,.04)',
+  linie: 'rgba(255,255,255,.12)',
+  ja: LEUCHT.achtung,
+  fehler: LEUCHT.kritisch,
+} as const;
+
+// ─── Vision-Stil für die ganze Software (18.12., Paket D1 — DESIGN_STANDARD.md › Vision-Stil) ─────────────────────────────────────
+// Kevin 18.12.: „Denk dran, dass wir die Software mit angleichen.“ Die Formensprache von Vision Control (Glas, Ruhe, eine große Zahl, die Stimmung
+// des Modus) gilt über die gemeinsamen Bausteine (components/os/ui: Karte, Kennzahl, Zahl, Knopf, Hinweis, Seite-Kopf, Leerzustand, EineZahl) —
+// nie Seite für Seite. Die Stimmung kommt als CSS-Variable (`--ui-akzent`, `--ui-glas`), gesetzt von `Stimmung` (components/os/ui/stimmung.tsx) aus
+// VISION, sobald Vision Control an ist oder eine Seite in der Bühne steht. Ohne Stimmung gelten die Vorgaben unten (unser Akzent, dunkles Glas) —
+// eine Seite sieht dann aus wie vorher, nur ruhiger. Zuhause (private Instanz, hell) bleibt bit-gleich bei FLAECHE_STIL.
+
+/** Die Variablen der Stimmung (gesetzt am <html> von `Stimmung`, gelesen über `var(…)` in den Bausteinen). */
+export const STIMMUNG_VARIABLEN = { akzent: '--ui-akzent', glas: '--ui-glas', schein: '--ui-schein' } as const;
+/** Die Werte der Stimmung je Modus — NUR aus VISION (keine neuen Farben). */
+export function stimmungWerte(modus: 'business' | 'privat'): Record<string, string> {
+  const v = VISION[modus];
+  return { [STIMMUNG_VARIABLEN.akzent]: v.akzent, [STIMMUNG_VARIABLEN.glas]: v.glas, [STIMMUNG_VARIABLEN.schein]: v.licht[1] };
+}
+/** Der Akzent der Bausteine: die Stimmung des Modus, sonst unser Akzent wie bisher (Zuhause: Terrakotta). */
+export const AKZENT = `var(${STIMMUNG_VARIABLEN.akzent}, ${FARBE.aktiv})`;
+/** Eine Farbe (auch `var(…)`) als Anteil über durchsichtig — das TIEF-Rezept für Variablen (Hex-Alpha anhängen geht dort nicht). */
+export function toenung(f: string, anteil: number): string {
+  return `color-mix(in srgb, ${f} ${Math.max(0, Math.min(100, Math.round(anteil)))}%, transparent)`;
+}
+
+/**
+ * Glasflächen: halbtransparent, feiner Rand, Lichtkante oben, ein sanfter Schein in der Stimmung darunter. `karte` ersetzt in `Karte` die
+ * gehobene Stufe, `flach` die flache (Kennzahl, Karte in der Karte), `hinweis` ist der Grund unter der Tönung eines Hinweises.
+ * Die Unschärfe hinter dem Glas (backdrop-filter) setzt globals.css nur, wenn eine Stimmung gilt (über der Erde) — auf dem ruhigen Grund kostet
+ * sie nur Rechenzeit.
+ */
+export const GLAS = ZUHAUSE
+  ? { an: false, karte: FLAECHE_STIL.gehoben, flach: FLAECHE_STIL.flach, hinweis: { background: hauch(0.03) }, leer: {} }
+  : {
+    /** Gilt der Vision-Stil? (Zuhause nicht — dort bleiben die Bausteine bit-gleich.) */
+    an: true,
+    karte: {
+      background: `linear-gradient(165deg, rgba(255,255,255,.06) 0%, rgba(255,255,255,.022) 48%, rgba(255,255,255,.012) 100%), var(${STIMMUNG_VARIABLEN.glas}, rgba(15,20,23,.86))`,
+      border: `1px solid ${VISION.rand}`,
+      boxShadow: `inset 0 1px 0 rgba(255,255,255,.07), 0 18px 44px -22px rgba(0,0,0,.65), 0 30px 64px -48px ${toenung(AKZENT, 70)}`,
+    },
+    flach: {
+      background: 'linear-gradient(165deg, rgba(255,255,255,.05) 0%, rgba(255,255,255,.025) 100%)',
+      border: `1px solid ${VISION.rand}`,
+      boxShadow: 'inset 0 1px 0 rgba(255,255,255,.05)',
+    },
+    hinweis: { background: 'rgba(255,255,255,.03)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.05)' },
+    leer: { background: 'linear-gradient(165deg, rgba(255,255,255,.035) 0%, rgba(255,255,255,.015) 100%)' },
+  } as const;
+
+/**
+ * Schrift-Stufen des Vision-Stils (ergänzt TYP, ersetzt es nicht): die große Zahl „Halo“ (dünn, groß, gleiche Ziffernbreite) als Antwort zuerst,
+ * die Zahl einer Kachel, die Beschriftung in Großbuchstaben. Leichte Schnitte nur ab 40 px — darunter bleibt die Zahl kräftig (Lesbarkeit).
+ */
+export const STUFE = {
+  halo: { fontSize: 'clamp(48px, 6vw, 96px)', fontWeight: 300, letterSpacing: '-.035em', lineHeight: 1 },
+  gross: { fontSize: 'clamp(40px, 5.2vw, 56px)', fontWeight: 400, letterSpacing: '-.03em', lineHeight: 1.02 },
+  zahl: { fontSize: 'clamp(22px, 2.8vw, 28px)', fontWeight: 600, letterSpacing: '-.025em', lineHeight: 1.05 },
+  wort: { fontSize: 12, fontWeight: 600, letterSpacing: '.14em', textTransform: 'uppercase' as const },
+} as const;
+
+/** Bewegung: ruhig. Ein Wechsel der Stimmung gleitet (Farbe, Glas), alles andere ist kurz; „weniger Bewegung“ schaltet beides ab (globals.css). */
+export const BEWEGUNG = { kurve: 'cubic-bezier(.22,1,.36,1)', kurz: '.2s', ruhig: '.45s', stimmung: '.9s' } as const;

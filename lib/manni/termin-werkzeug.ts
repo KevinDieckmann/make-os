@@ -59,7 +59,7 @@ export function terminZeit(date: unknown, startMin: unknown, dauerMin: unknown, 
   return { ok: true, start: wandzeitAus(date, s), ende: wandzeitAus(date, s + d) };
 }
 
-type EigenTermin = { id: string; uid: string; titel: string; start: string; ende: string; ganztags: boolean; kalender: string; serie: boolean; bearbeitbar: boolean; mitTeilnehmern: boolean; stand?: string; ort?: string; maskiert?: true; von?: string; wer?: string; persoenlich?: string; teilnehmer?: { email: string; name?: string }[] };
+type EigenTermin = { id: string; uid: string; titel: string; start: string; ende: string; ganztags: boolean; kalender: string; serie: boolean; bearbeitbar: boolean; mitTeilnehmern: boolean; stand?: string; ort?: string; maskiert?: true; von?: string; wer?: string; persoenlich?: string; teilnehmer?: { email: string; name?: string; status?: string }[]; bezug?: Partial<Record<string, string>> };
 
 /**
  * Gehört der Termin der Person (rein)? Angelegt von ihr, aus ihrer eigenen Verbindung, oder er liegt in ihrem Kalender (Fach bzw.
@@ -109,9 +109,19 @@ async function lesen(input: Record<string, unknown>, _origin: string, person?: s
     const eigen = terminIstEigen(t, person, r.fach, r.google);
     const sperre = !eigen ? 'nicht dein Termin' : terminNichtAenderbar(t) ? 'nur im Kalender änderbar' : null;
     const zeit = t.ganztags ? `${t.start.slice(0, 10)} ganztags` : zeitText(t.start, t.ende);
-    return `${sperre ? `(${sperre})` : `termin=${t.id}`} · ${zeit} · ${kurz(t.titel, 120)}${t.ort ? ` · ${kurz(t.ort, 80)}` : ''}${t.mitTeilnehmern ? ` · mit ${t.teilnehmer?.length ?? 'mehreren'} Gästen` : ''}`;
+    // A5a (18.12.): Bezug nur als Kennungen und Antworten der Gäste nur als Zahl (`terminZusatz`) — nie Namen oder Adressen der Gäste.
+    return `${sperre ? `(${sperre})` : `termin=${t.id}`} · ${zeit} · ${kurz(t.titel, 120)}${t.ort ? ` · ${kurz(t.ort, 80)}` : ''}${t.mitTeilnehmern ? ` · mit ${t.teilnehmer?.length ?? 'mehreren'} Gästen` : ''}${terminZusatz(t)}`;
   });
   return `${liste.length} Termine von ${von} über ${tage} Tage${liste.length > zeilen.length ? ` (die ersten ${zeilen.length})` : ''}${belegt ? `, dazu ${belegt} nur „Belegt“` : ''} — Zeilen mit termin=… kann termin_vorbereiten verschieben oder absagen:\n${zeilen.join('\n')}`;
+}
+
+/** A5a (18.12., rein): Bezug als Kennungen (Kontakt, Firma, Deal, Mandat, Aufgabe, Event) und Antworten der Gäste als Zahl — für die Zeile von termine_lesen. */
+export function terminZusatz(t: { bezug?: Partial<Record<string, string>>; teilnehmer?: readonly { status?: string }[] }): string {
+  const FELD: Readonly<Record<string, string>> = { kontaktId: 'kontakt', firmaId: 'firma', dealId: 'deal', mandatId: 'mandat', aufgabeId: 'aufgabe', eventId: 'event' };
+  const bezug = Object.entries(FELD).flatMap(([f, n]) => { const v = t.bezug?.[f]; return typeof v === 'string' && /^[A-Za-z0-9_.:-]{1,80}$/.test(v) ? [`${n}=${v}`] : []; });
+  const zahl = (s: string) => (t.teilnehmer ?? []).filter(x => (x.status ?? 'offen') === s).length;
+  const antworten = t.teilnehmer?.length ? (['zugesagt', 'vielleicht', 'abgesagt', 'offen'] as const).filter(s => zahl(s)).map(s => `${zahl(s)} ${s}`).join(', ') : '';
+  return `${bezug.length ? ` · Bezug ${bezug.join(' ')}` : ''}${antworten ? ` · Antworten: ${antworten}` : ''}`;
 }
 
 /** Teilnehmer auflösen: Kontakt-Kennung der Kartei bzw. Person des Haushalts → Adresse. Nie eine frei genannte Adresse. */

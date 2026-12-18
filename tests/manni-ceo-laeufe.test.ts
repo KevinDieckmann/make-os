@@ -48,8 +48,13 @@ describe('CEO-Läufe', () => {
     for (const verboten of [/kevin/i, /malin/i, /vincenzo/i, /KD Ventures/, /MAKE Innovation/, /\d+[.,]?\d*\s?€/]) expect(quelle).not.toMatch(verboten);
   });
 
-  it('Vision Control nur im Business', () => {
+  // 18.12. (zwei Modi, lib/manni/modus.ts): Vision Control gibt es in Business UND Privat — die festen CEO-Läufe aber NUR im Business.
+  it('Vision Control in beiden Modi; feste Läufe nur im Business', async () => {
+    const { MODUS_INHALT } = await import('@/lib/manni/modus');
     expect(missionMoeglich('business')).toBe(true);
-    expect(missionMoeglich('privat')).toBe(false);
+    expect(missionMoeglich('privat')).toBe(true);
+    expect(missionMoeglich('alles')).toBe(false);
+    expect(MODUS_INHALT.business.festeLaeufe).toBe(true);
+    expect(MODUS_INHALT.privat.festeLaeufe).toBe(false);
   });
 });

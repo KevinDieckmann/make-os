@@ -48,7 +48,7 @@ import { eventName } from '@/lib/crm/marke';
 import { vollstaendigkeit, verbindungen, takt, verlaufZahlen, TEILNAHME_LABEL, KAMPAGNEN_ERGEBNIS_LABEL } from '@/lib/crm/akte';
 import { haeltBeziehung, nameVon } from '@/lib/crm/team';
 import { AKTE_REITER, akteReiter, akteUnter, type AkteReiter } from '@/lib/crm/adresse';
-import { type CrmApi, datum, euro } from './daten';
+import { type CrmApi, datum } from './daten';
 import { KanalAmpel, Grund, Pillen } from './teile';
 import { Person, AuchHier } from './team';
 import { phaseFarbe, phaseLabel, Hinweise, BeziehungTeil, RechtTeil, LinkedInTeil, MatrixTeilInhalt, MatrixZahl, MatrixZeile, MATRIX_TEIL_LABEL, type MatrixTeil } from './kontakt-teile';
@@ -62,6 +62,12 @@ import { SchnellLeiste } from './kontakt/SchnellLeiste';
 import { typenVon, kategorienVon, labelsVon } from '@/lib/crm/mehrfach';
 import { personenDerFirma } from '@/lib/crm/stationen';
 import { useNaechsterTermin } from '../kalender/TermineAkte';
+// Vision-Stil (18.12., D2): oben die Antwort — nächster Schritt · letzte Berührung · Deal-Stand — und der laufende Manni-Ablauf an DIESER Person.
+import { VertriebKopf, useVertriebAblauf } from './VertriebKopf';
+import { NurMitRahmen } from '../BuehnenFassung';
+import { akteKopf } from '@/lib/crm/vertrieb-kopf';
+import { hauch } from '@/lib/make-one/hauch';
+import { ECKE, RAND } from '@/lib/make-one/design';
 
 /** Drei Spalten ab SPALTEN_AB, sonst untereinander (der EINE Hook, ui/medien.ts). */
 const useDrei = useBreit;
@@ -170,9 +176,11 @@ export function KontaktAkte({ api, id, name, zurueck, zuFirma, zuAkte, t, u, set
   const personen = useMemo(() => (k ? (k.firmaId ? personenDerFirma(api.kontakte ?? [k], k.firmaId) : [k]) : []), [k, api.kontakte]);
   // Nächster Termin (F3, 29.09.): derselbe Kalender-Leser wie Termine/Zusammenfassung — über den Bezug, abgesagte nie.
   const termin = useNaechsterTermin(k?.id);
+  // Führt Manni gerade einen Ablauf an dieser Person (Power Hour, Follow-up-Runde …), steht er oben.
+  const ablauf = useVertriebAblauf('akte', id);
 
   const zurueckKnopf = (
-    <button onClick={zurueck} className="fassbar" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '7px 12px 7px 10px', borderRadius: 11, border: '1px solid rgba(255,255,255,.1)', background: 'rgba(255,255,255,.04)', color: C.ink, cursor: 'pointer', fontFamily: SCHRIFT.text, fontSize: TYP.bedien, fontWeight: 700 }}>
+    <button onClick={zurueck} className="fassbar" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '7px 12px 7px 10px', minHeight: 44, borderRadius: ECKE.eingabe, border: `1px solid ${RAND.stark}`, background: hauch(.04), color: C.ink, cursor: 'pointer', fontFamily: SCHRIFT.text, fontSize: TYP.bedien, fontWeight: 700 }}>
       <span aria-hidden style={{ fontSize: 16, lineHeight: 1 }}>‹</span> Zurück zu Kontakte
     </button>
   );
@@ -205,7 +213,6 @@ export function KontaktAkte({ api, id, name, zurueck, zuFirma, zuAkte, t, u, set
   const dealWert = offeneDeals.reduce((s, d) => s + (d.wert.betrag || 0) * (d.wert.basis === 'monat' ? 12 : 1), 0);
   // Nächster Schritt (08.10., Woche 2 · 4.17): eine verschobene Zusage ist ein echtes Follow-up — es zählt hier mit (frühestes offenes).
   const naechster = naechsterSchrittVon(k, crm?.stand.followups);
-  const schrittUeberfaellig = !!naechster && naechster.datum < heute;
   const vollFarbe = voll.anteil >= 0.7 ? LEUCHT.gut : voll.anteil >= 0.4 ? LEUCHT.achtung : LEUCHT.kritisch;
 
   /** Typ und Kategorie als Chips im Kopf (Malin 27.09.; mehrfach seit 28.09. — mit „ · “ verbunden) — ein Tipp springt in die Stammdaten. */
@@ -218,17 +225,20 @@ export function KontaktAkte({ api, id, name, zurueck, zuFirma, zuAkte, t, u, set
 
   const kopf = (
     <Karte i={0} ton={pf}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 14 }}>
-        {zurueckKnopf}
-        <span style={{ fontSize: TYP.bedien, color: C.inkLeise }}>Kontakt · geändert {datum(k.geaendertAm, heute)}{drei ? ' · Esc schließt' : ''}</span>
-      </div>
+      {/* In der Bühne (`?fenster=1`) führt Manni — kein eigener Zurück-Knopf, keine „geändert“-Zeile (Rahmen, `NurMitRahmen`). */}
+      <NurMitRahmen>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 14 }}>
+          {zurueckKnopf}
+          <span style={{ fontSize: TYP.bedien, color: C.inkLeise }}>Kontakt · geändert {datum(k.geaendertAm, heute)}{drei ? ' · Esc schließt' : ''}</span>
+        </div>
+      </NurMitRahmen>
       <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start', flexWrap: 'wrap' }}>
         <div aria-hidden style={{ width: 46, height: 46, borderRadius: '50%', flex: '0 0 auto', display: 'grid', placeItems: 'center', fontFamily: SCHRIFT.display, fontSize: 17, fontWeight: 700, color: pf, background: `${pf}18`, border: `2px solid ${pf}88`, boxShadow: `0 0 24px -6px ${pf}` }}>{initialen}</div>
         <div style={{ flex: '1 1 320px', minWidth: 0 }}>
           <h2 style={{ fontFamily: SCHRIFT.display, fontSize: 'clamp(20px, 2.2vw, 25px)', fontWeight: 700, letterSpacing: '-.02em', margin: 0, lineHeight: 1.15 }}>{anzeigename(k)}</h2>
           <div style={{ fontSize: TYP.body, color: C.inkDim, marginTop: 3 }}>
             {k.position ?? k.jobtitel ?? ''}{(k.position ?? k.jobtitel) && (firma || k.firma) ? ' · ' : ''}
-            {firma ? <button onClick={() => zuFirma(firma.id)} style={{ background: 'none', border: 'none', padding: 0, color: C.ink, cursor: 'pointer', textDecoration: 'underline', textDecorationColor: 'rgba(255,255,255,.2)', fontSize: TYP.body, fontFamily: SCHRIFT.text }}>{firma.name}</button> : k.firma}
+            {firma ? <button onClick={() => zuFirma(firma.id)} style={{ background: 'none', border: 'none', padding: 0, color: C.ink, cursor: 'pointer', textDecoration: 'underline', textDecorationColor: RAND.stark, fontSize: TYP.body, fontFamily: SCHRIFT.text }}>{firma.name}</button> : k.firma}
           </div>
           <div style={{ display: 'flex', gap: 6, marginTop: 8, flexWrap: 'wrap', alignItems: 'center' }}>
             {/* Lifecycle (28.09.) ersetzt hier die abgeleitete Phase — die Beziehungs-Lebensphase steht unter Stammdaten › Beziehung. */}
@@ -250,13 +260,11 @@ export function KontaktAkte({ api, id, name, zurueck, zuFirma, zuAkte, t, u, set
           <Grund ampel={ampel} />
         </div>
       </div>
-      {termin && <div style={{ marginTop: 12, padding: '8px 12px', borderRadius: 10, background: `${LEUCHT.puls}14`, fontSize: TYP.bedien }}>Nächster Termin: <b style={{ fontWeight: 600 }}>{termin.titel}</b> · {datum(termin.start.slice(0, 10), heute)}{termin.ganztags ? '' : ` ${termin.start.slice(11, 16)}`}</div>}
-      <div style={{ display: 'flex', gap: '8px 22px', flexWrap: 'wrap', alignItems: 'baseline', marginTop: 14, paddingTop: 12, borderTop: '1px solid rgba(255,255,255,.06)' }}>
-        <Kurz label="Letzter Kontakt" wert={zuletzt ? datum(zuletzt, heute) : 'noch keiner'} farbe={zuletzt ? undefined : C.inkLeise} title={vz.eintraege ? `${vz.eintraege} Einträge im Verlauf` : 'Verlauf leer'} />
-        <Kurz label="Nächster" wert={naechster ? datum(naechster.datum, heute) : 'keiner'} zusatz={naechster?.text} farbe={!naechster ? LEUCHT.achtung : schrittUeberfaellig ? LEUCHT.kritisch : undefined} title={naechster?.text ?? 'Ohne Schritt verliert sich die Person'} />
+      {termin && <div style={{ marginTop: 12, padding: '8px 12px', borderRadius: ECKE.eingabe, background: `${LEUCHT.puls}14`, fontSize: TYP.bedien }}>Nächster Termin: <b style={{ fontWeight: 600 }}>{termin.titel}</b> · {datum(termin.start.slice(0, 10), heute)}{termin.ganztags ? '' : ` ${termin.start.slice(11, 16)}`}</div>}
+      <div style={{ display: 'flex', gap: '8px 22px', flexWrap: 'wrap', alignItems: 'baseline', marginTop: 14, paddingTop: 12, borderTop: `1px solid ${RAND.haar}` }}>
+        {/* Letzter Kontakt, nächster Schritt und Deals stehen seit 18.12. (D2) oben im Kopf „Antwort zuerst“ (`akteKopf`). */}
         <Kurz label="Takt" wert={tk ? (tk.ueberfaellig ? 'jetzt melden' : `fällig ${datum(tk.faelligAm, heute)}`) : 'kein Kreis'} farbe={tk?.ueberfaellig ? LEUCHT.achtung : tk ? undefined : C.inkLeise} title={tk ? `alle ${tk.tage} Tage${tk.seit !== null ? ` · seit ${tk.seit} T still` : ''}` : 'Kreis A–D setzt den Takt'} />
         <Kurz label="Gespräche" wert={vz.gespraeche} title="echte Gespräche und Termine" />
-        <Kurz label="Deals" wert={offeneDeals.length ? `${offeneDeals.length} offen` : aktivesMandat ? 'Mandat aktiv' : 'kein Deal'} zusatz={offeneDeals.length && dealWert ? `${euro(dealWert)} im Jahr` : undefined} farbe={offeneDeals.length || aktivesMandat ? LEUCHT.gut : C.inkLeise} title={`${v.mandate.length} Mandat${v.mandate.length === 1 ? '' : 'e'}`} />
         <Kurz label="Vollständig" wert={`${Math.round(voll.anteil * 100)} %`} zusatz={`${voll.gefuellt}/${voll.gesamt}`} farbe={vollFarbe} title={`${voll.gefuellt} von ${voll.gesamt} Feldern der Matrix gefüllt`} />
       </div>
     </Karte>
@@ -351,8 +359,11 @@ export function KontaktAkte({ api, id, name, zurueck, zuFirma, zuAkte, t, u, set
   const links = <KontaktLinks k={k} api={api} heute={heute} ampel={ampel} setze={setze} klappen={klappen} lifecycle={lcVorschlag} bean={beanErgebnis} schnellaktionen={drei} />;
   const rechts = <KontaktRechts k={k} api={api} heute={heute} setze={setze} klappen={klappen} zuFirma={zuFirma} zuAufgabe={anker => waehleReiter('aktivitaeten', 'aufgaben', anker)} />;
 
+  const antwort = <VertriebKopf i={0} ablauf={ablauf} daten={akteKopf({ heute, naechster, zuletzt, eintraege: vz.eintraege, offeneDeals: offeneDeals.length, dealWertJahr: dealWert, aktivesMandat })} />;
+
   return (
     <>
+      {antwort}
       {kopf}
       {/* Am Handy (unter 1180 px): die Schnellaktionen als mitlaufende Leiste oben (02.10., Paket B) — am Rechner bleiben sie links. */}
       {!drei && <SchnellLeiste k={k} api={api} heute={heute} ampel={ampel} />}

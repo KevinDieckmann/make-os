@@ -221,6 +221,8 @@ export async function loeschfristenLauf(jetzt = new Date(), erzwingen = false): 
     const { stapelFrist } = await import('@/lib/manni/stapel');
     zaehle('zoe-protokoll', await protokollFrist(grenze));
     zaehle('zoe-stapel', await stapelFrist(grenze));
+    // Geführte Abläufe (18.12., lib/ablauf): BEENDETE Abläufe nach derselben Frist — laufende nie.
+    zaehle('ablaeufe', await (await import('@/lib/ablauf/server')).ablaeufeFrist(grenze));
   });
 
   // 10 · Manni-Entscheidungen (36 Monate): Monatsdateien vor der Frist leeren (Vermerk bleibt)

@@ -43,13 +43,15 @@ describe('Live-Ticker', () => {
     expect(tickerZeilen(Array.from({ length: 40 }, () => e({ art: 'neuer-lead' }))).length).toBe(20);
   });
 
-  it('Route: im Register, Business-Route, Sichtregel der Ereignisstelle', () => {
-    expect(ROUTEN_BEREICH['manni/ticker']).toBe('business');
+  // 18.12. (zwei Modi): die Route steht nicht mehr in ROUTEN_BEREICH — sie filtert mit `?space=` selbst, GENAU der Bereich des Modus.
+  it('Route: im Register, filtert je Modus selbst, Sichtregel der Ereignisstelle', () => {
+    expect(ROUTEN_BEREICH['manni/ticker']).toBeUndefined();
     expect(readFileSync('lib/zugang/routen-register.ts', 'utf8')).toContain("'manni/ticker': r('GET', 'haushalt'");
     const route = readFileSync('app/api/manni/ticker/route.ts', 'utf8');
     expect(route).toContain('imHaushaltDesInhabers');
     expect(route).toContain('ereignisseFuer');
-    expect(route).toContain("bereich: 'business'");
+    expect(route).toContain('modusDerAnfrage(req, zugang.person)');
+    expect(route).toContain('tickerZeilen(ereignisseFuer(bestand.eintraege, b, { seit, bereich: m.modus }), 20, m.modus)');
   });
 });
 

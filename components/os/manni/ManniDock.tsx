@@ -18,7 +18,9 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { ManniFigur } from './Figur';
+import { LichtManni } from './LichtManni';
+import { VisionModusSchalter } from './VisionModusSchalter';
+import { buehneOeffnen } from './buehne-oeffnen';
 import type { FigurZustand } from '@/lib/manni/figur-zeichnung';
 import { assistentName } from '@/lib/make-one/assistent';
 import { useSpace } from '@/hooks/useSpace';
@@ -29,7 +31,7 @@ import { zufallsUuid } from '@/lib/kennung';
 import { BEDEUTUNG_FARBE, FARBE, ECKE } from '@/lib/make-one/design';
 import { missionSetzen, missionSichtbar, useMission } from './useMission';
 import { fensterSetzen, type Fenster } from './fenster';
-import { MANNI_EINSTIEGE } from '@/lib/manni/einstiege';
+import { einstiegeFuer } from '@/lib/manni/einstiege';
 import { jaNein, kartenFuer } from '@/lib/manni/ja';
 import { MANNI_FRAGEN_EREIGNIS, CRM_BEZUG_LABEL, crmBezugAus, type CrmBezug } from '@/lib/manni/crm-bezug';
 import { oeffnenBefehl } from '@/lib/manni/oeffnen';
@@ -59,24 +61,32 @@ const fuerStimme = (t: string) => ohneMarkdownFuerStimme(t.replace(/\(([^)]*\/os
 
 /** Ein Befehl hinter „/“: eine Einstiegsfrage oder eine Ansicht zum Öffnen. */
 interface Befehl { id: string; text: string; art: 'frage' | 'oeffnen'; wert: string }
-const BEFEHLE_EINSTIEG: Befehl[] = MANNI_EINSTIEGE.map((e, i) => ({ id: `e${i}`, text: e.etikett, art: 'frage', wert: e.frage }));
-const BEFEHLE_SEITEN: Befehl[] = SEITEN_SUCHE
-  .map(s => buehnenZiel(s.id, '', { sicht: 'business', nurBusiness: null }))
-  .filter((z): z is NonNullable<typeof z> => !!z)
-  .filter((z, i, a) => a.findIndex(x => x.href === z.href) === i)
-  .map(z => ({ id: `s-${z.id}`, text: `Öffnen: ${z.titel}`, art: 'oeffnen', wert: z.href }));
-/** Nachsehen und zurücknehmen (18.12.): was Manni getan hat (mit Rückgängig) und was er sich gemerkt hat (korrigieren, vergessen). */
-const BEFEHLE_NACHSEHEN: Befehl[] = [
-  { id: 'n-aktionen', text: 'Letzte Aktionen · zurücknehmen', art: 'oeffnen', wert: WEG.freigaben('protokoll', 'business') },
-  { id: 'n-wissen', text: `Was ${ASSISTENT_NAME} weiß · korrigieren`, art: 'oeffnen', wert: WEG.freigaben('protokoll', 'business') },
-  // Den Freitags-Rückblick gibt es als festen Lauf (lib/manni/ceo-laeufe.ts › weekly) — hier jederzeit auf Zuruf.
-  { id: 'n-woche', text: 'Wochenrückblick jetzt', art: 'frage', wert: 'Mach den Wochenrückblick: Was war diese Woche geplant, was ist erledigt (mit Beleg), was hängt und warum? Dazu die Kennzahlen mit Quelle und dein Vorschlag für die Top 3 der nächsten Woche als Karten zum Ja.' },
-];
-function befehleFuer(eingabe: string): Befehl[] {
+type Modus = 'privat' | 'business';
+/** Befehle je Modus (18.12., lib/manni/modus.ts): Einstiege, Ansichten und „Nachsehen“ nur aus dem Bereich des Kopf-Schalters — nie fest Business. */
+const befehleBauen = (modus: Modus): { einstieg: Befehl[]; seiten: Befehl[]; nachsehen: Befehl[] } => ({
+  einstieg: einstiegeFuer(modus).map((e, i) => ({ id: `e${i}`, text: e.etikett, art: 'frage', wert: e.frage })),
+  seiten: SEITEN_SUCHE
+    .map(s => buehnenZiel(s.id, '', { sicht: modus, nurBusiness: null }))
+    .filter((z): z is NonNullable<typeof z> => !!z)
+    .filter((z, i, a) => a.findIndex(x => x.href === z.href) === i)
+    .map(z => ({ id: `s-${z.id}`, text: `Öffnen: ${z.titel}`, art: 'oeffnen', wert: z.href })),
+  /** Nachsehen und zurücknehmen (18.12.): was Manni getan hat (mit Rückgängig) und was er sich gemerkt hat (korrigieren, vergessen). */
+  nachsehen: [
+    { id: 'n-aktionen', text: 'Letzte Aktionen · zurücknehmen', art: 'oeffnen', wert: WEG.freigaben('protokoll', modus) },
+    { id: 'n-wissen', text: `Was ${ASSISTENT_NAME} weiß · korrigieren`, art: 'oeffnen', wert: WEG.freigaben('protokoll', modus) },
+    // Den Freitags-Rückblick gibt es als festen Lauf nur im Business (lib/manni/ceo-laeufe.ts › weekly) — dort jederzeit auf Zuruf.
+    ...(modus === 'business' ? [
+      { id: 'n-woche', text: 'Wochenrückblick jetzt', art: 'frage', wert: 'Mach den Wochenrückblick: Was war diese Woche geplant, was ist erledigt (mit Beleg), was hängt und warum? Dazu die Kennzahlen mit Quelle und dein Vorschlag für die Top 3 der nächsten Woche als Karten zum Ja.' } as Befehl,
+    ] : []),
+  ],
+});
+const BEFEHLE: Record<Modus, ReturnType<typeof befehleBauen>> = { business: befehleBauen('business'), privat: befehleBauen('privat') };
+function befehleFuer(eingabe: string, modus: Modus): Befehl[] {
   if (!eingabe.startsWith('/')) return [];
+  const b = BEFEHLE[modus];
   const q = eingabe.slice(1).trim();
-  if (!q) return [...BEFEHLE_EINSTIEG, ...BEFEHLE_NACHSEHEN, ...BEFEHLE_SEITEN.slice(0, 4)];
-  return [...BEFEHLE_EINSTIEG, ...BEFEHLE_NACHSEHEN, ...BEFEHLE_SEITEN].filter(b => suchPasst([b.text], q)).slice(0, 8);
+  if (!q) return [...b.einstieg, ...b.nachsehen, ...b.seiten.slice(0, 4)];
+  return [...b.einstieg, ...b.nachsehen, ...b.seiten].filter(x => suchPasst([x.text], q)).slice(0, 8);
 }
 
 /** Karten-Entscheidungen für die Karten unter einer Antwort — aus dem Dock, ohne die gemerkten Züge neu zu zeichnen. */
@@ -154,10 +164,11 @@ function ManniDockInhalt() {
   const [runde, setRunde] = useState<{ satz: string; punkte: RundePunkt[] } | null>(null);
   useEffect(() => {
     let ab = false;
-    fetch('/api/manni/runde?space=business', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null))
+    setRunde(null);
+    fetch(`/api/manni/runde?space=${space}`, { cache: 'no-store' }).then(r => (r.ok ? r.json() : null))
       .then(j => { if (!ab && j?.ok && Array.isArray(j.punkte)) setRunde({ satz: String(j.satz ?? ''), punkte: j.punkte as RundePunkt[] }); }).catch(() => undefined);
     return () => { ab = true; };
-  }, []);
+  }, [space]);
   // Barge-in (Audit 18.12.): spricht die Person, während Manni vorliest, hört er auf.
   const stimmeRef = useRef(stimme); stimmeRef.current = stimme;
   const ohr = useManniOhr({ onSatz: t => { setGerufen(false); fragRef.current(t); }, onGeweckt: () => setGerufen(true), onUnterbrechen: () => { if (stimmeRef.current.spricht) stimmeRef.current.schweig(); }, pausiert: stimme.spricht || denkt });
@@ -328,9 +339,9 @@ function ManniDockInhalt() {
       return;
     }
     // „öffne …“ ohne Modell (13.12., T1): eindeutige Seiten gehen SOFORT auf — kein Warten, keine KI-Kosten. Sonst antwortet Manni wie bisher.
-    const direkt = space === 'business' ? oeffnenBefehl(q, 'business') : null;
+    const direkt = oeffnenBefehl(q, space);
     if (direkt?.length) {
-      if (direkt.length === 1) { fensterSetzen([]); router.push(direkt[0].href); } else fensterSetzen(direkt.map(d => ({ titel: d.titel, href: d.href })));
+      if (direkt.length === 1) buehneOeffnen(router, direkt[0].href, direkt[0].titel); else fensterSetzen(direkt.map(d => ({ titel: d.titel, href: d.href })));
       setZuege(z => [...z, ich, { id: neuId(), wer: 'manni', text: `Geöffnet: ${direkt.map(d => d.titel).join(', ')}.` }]);
       return;
     }
@@ -346,7 +357,7 @@ function ManniDockInhalt() {
     const oeffnen = (f: Fenster) => {
       if (geoeffnet.some(x => x.href === f.href)) return;
       geoeffnet.push(f);
-      if (geoeffnet.length === 1) { fensterSetzen([]); router.push(f.href); } else fensterSetzen(geoeffnet);
+      if (geoeffnet.length === 1) buehneOeffnen(router, f.href, f.titel); else fensterSetzen(geoeffnet);
     };
     let schritte: Schritt[] = [];
     try {
@@ -429,12 +440,12 @@ function ManniDockInhalt() {
   }, [anhalten]);
 
   // ── „/“-Befehle und ↑ ──
-  const befehle = useMemo(() => befehleFuer(eingabe), [eingabe]);
+  const befehle = useMemo(() => befehleFuer(eingabe, space), [eingabe, space]);
   const [befehlWahl, setBefehlWahl] = useState(0);
   const befehlAusfuehren = (b: Befehl) => {
     setEingabe(''); setBefehlWahl(0);
     if (b.art === 'frage') { void frag(b.wert); return; }
-    fensterSetzen([]); router.push(b.wert);
+    buehneOeffnen(router, b.wert, b.text.replace(/^Öffnen: /, ''));
     setZuege(z => [...z, { id: neuId(), wer: 'manni', text: `Geöffnet: ${b.text.replace(/^Öffnen: /, '')}.` }]);
   };
   const letzteFrage = () => [...zuege].reverse().find(z => z.wer === 'ich')?.text ?? '';
@@ -513,8 +524,11 @@ function ManniDockInhalt() {
 
   return (
     <aside className="mission-dock" aria-label={`Vision Control — ${ASSISTENT_NAME}`}>
+      {/* Neue Hülle (18.12., F3b): oben der Schalter Privat · Business — gewechselt wird nur per Klick (Manni wechselt nie). */}
+      <VisionModusSchalter />
       <div style={{ display: 'flex', alignItems: 'center', gap: schmal ? 6 : 10, padding: schmal ? '10px 8px 6px 10px' : '14px 12px 8px 16px' }}>
-        <ManniFigur zustand={zustand} groesse={schmal ? 44 : 64} huepfer={freut} />
+        {/* Manni als Licht (F3b); ohne WebGL die bekannte Figur. In Ruhe steht er groß in der Mitte — hier ist sein Platz dann leer (app/globals.css). */}
+        <LichtManni zustand={zustand} groesse={schmal ? 44 : 64} huepfer={freut} modus={space} anker="dock" />
         <div style={{ minWidth: 0, flex: 1 }}>
           <div style={{ fontSize: schmal ? 17 : 20, fontWeight: 650, color: FARBE.ink, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{ASSISTENT_NAME}</div>
           <div role="status" title={offline ? 'Freigaben, „Was hängt“ und alle Seiten gehen weiter.' : undefined} style={{ fontSize: 13, color: offline && !denkt ? BEDEUTUNG_FARBE.achtung : FARBE.inkDim, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{offline && !denkt ? offline : zeile}</div>
@@ -563,7 +577,7 @@ function ManniDockInhalt() {
               </div>
             )}
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 12 }}>
-              {MANNI_EINSTIEGE.map(e => (
+              {einstiegeFuer(space).map(e => (
                 <button key={e.etikett} type="button" onClick={() => void frag(e.frage)} title={e.frage} style={{ ...knopf, borderRadius: 22 }}>{e.etikett}</button>
               ))}
             </div>

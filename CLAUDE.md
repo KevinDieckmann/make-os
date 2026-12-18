@@ -156,6 +156,7 @@ Kevin 08.10. (R9): „Malin wird gleichwertige zweite Inhaberin · Server-Zugang
 Die Regeln einzelner Bereiche stehen in `CLAUDE.md`-Dateien in ihrem Ordner. Sie laden automatisch, sobald in diesem Ordner gelesen
 oder geschrieben wird. **Vor Arbeit an einem Bereich, auch an seinen Routen unter `app/api/…` und Oberflächen unter `components/os/…`,
 die passende Datei lesen.** Neue Bereichsregeln gehören in die Datei ihres Bereichs; in diese Datei kommen nur Regeln, die überall gelten.
+- `lib/ablauf/CLAUDE.md` — Ablauf-Kern (Manni führt Schritt für Schritt) · Arten je Bereich · Gegenproben & Freigabe-Härtung
 - `lib/aufgaben/CLAUDE.md` — Aufgaben wie Monday/ClickUp
 - `lib/brain/CLAUDE.md` — Brain · Obsidian ist Wissensbank Nummer eins · Das Gedächtnis liegt im Vault
 - `lib/brevo/CLAUDE.md` — Brevo: nur Versand, CRM bleibt in MAKE OS · Team-Konten · Homepage-Leads an Brevo

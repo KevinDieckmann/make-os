@@ -52,13 +52,18 @@ describe('Runde „Was hängt“', () => {
     expect(rundeSatz([...p, ...p], 7)).toContain('(insgesamt 7)');
   });
 
-  it('nur lesend, ohne KI, nur Business', () => {
+  // 18.12. (zwei Modi): die Route filtert je Modus selbst (nicht mehr ROUTEN_BEREICH); die Business-Runde liest weiter nur Business-Quellen,
+  // die Privat-Runde nur private (Gegenprobe je Route in tests/manni-modus.test.ts).
+  it('nur lesend, ohne KI, je Modus nur dessen Quellen', () => {
     // Route und Morgenlauf lesen an EINER Stelle (lib/manni/runde-server.ts) — beide ohne Modell, ohne Schreiben (außer der Glocke über melde()).
     const route = readFileSync('app/api/manni/runde/route.ts', 'utf8') + readFileSync('lib/manni/runde-server.ts', 'utf8');
     expect(route).not.toMatch(/askText|askJson|askStream|updateJson|saveJson|aufgabenAendern/);
     expect(route).toContain("anstehendFuerSpace(a, 'business')");
     expect(route).toContain("=== 'business'");
-    expect(readFileSync('lib/zugang/sicht-bereich.ts', 'utf8')).toContain("'manni/runde': 'business'");
+    expect(route).toContain("anstehendFuerSpace(a, 'privat')");
+    expect(route).toContain("=== 'privat'");
+    expect(route).toContain('modusDerAnfrage(req, zugang.person)');
+    expect(readFileSync('lib/zugang/sicht-bereich.ts', 'utf8')).not.toContain("'manni/runde': 'business'");
   });
 });
 
