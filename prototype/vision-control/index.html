@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Vision Control — Entwurf „Lumen über der Welt“</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Klick-Entwurf (18.12.2026): Licht-Manni vor einer Welt aus Lichtpunkten. Alles in dieser einen Datei, keine fremden Dateien, keine
+     Netz-Aufrufe. Alle Inhalte sind erfundene Beispiele. Der Ablauf ist rein zeitgesteuert (render(T)) — dadurch lässt er sich Bild für
+     Bild aufnehmen (window.__seek) und im Browser frei vor- und zurückspulen. -->
+<style>
+  :root { --ink:#EAF2F0; --dim:#9FB0AE; --leise:#6F807E; --teal:#4FE0C8; --teal2:#21B5AA; --gold:#F2C879; --rot:#FF6B7A; --glas:rgba(14,22,26,.62); --linie:rgba(255,255,255,.10); }
+  html,body { margin:0; height:100%; background:#03070A; overflow:hidden; font-family:-apple-system,"SF Pro Display","Inter","Helvetica Neue",Arial,sans-serif; color:var(--ink); -webkit-font-smoothing:antialiased; }
+  #rahmen { position:fixed; inset:0; display:grid; place-items:center; }
+  #buehne { position:relative; width:1600px; height:900px; transform-origin:center; overflow:hidden; background:radial-gradient(1200px 700px at 60% 45%, #07141A 0%, #040A0E 55%, #020507 100%); }
+  canvas { position:absolute; inset:0; width:1600px; height:900px; }
+  .abs { position:absolute; will-change:opacity,transform; }
+  .glas { background:var(--glas); border:1px solid var(--linie); border-radius:22px; backdrop-filter:blur(18px) saturate(140%); -webkit-backdrop-filter:blur(18px) saturate(140%); box-shadow:0 30px 80px -30px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.06); }
+  .klein { font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--leise); }
+  #marke { left:40px; top:30px; font-size:15px; font-weight:600; letter-spacing:.02em; }
+  #marke i { display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--teal); margin-right:10px; box-shadow:0 0 12px var(--teal); vertical-align:middle; }
+  #kapitel { left:0; right:0; top:28px; display:flex; justify-content:center; gap:26px; font-size:13px; color:var(--leise); }
+  #kapitel span { padding-bottom:8px; border-bottom:2px solid transparent; }
+  #instr { left:0; right:0; top:22px; display:flex; justify-content:center; gap:34px; }
+  #instr div { text-align:left; } #instr b { display:block; font-size:17px; font-weight:600; font-variant-numeric:tabular-nums; margin-top:3px; }
+  #gruss { left:0; right:0; top:560px; text-align:center; font-size:54px; font-weight:300; letter-spacing:-.02em; }
+  #unter { left:0; right:0; top:640px; text-align:center; font-size:20px; color:var(--dim); font-weight:400; }
+  #news { left:84px; top:430px; width:560px; }
+  #newsKat { font-size:13px; letter-spacing:.2em; text-transform:uppercase; color:var(--teal); }
+  #newsTitel { font-size:44px; line-height:1.08; font-weight:300; letter-spacing:-.02em; margin:12px 0 18px; }
+  .punkt { display:flex; gap:12px; align-items:baseline; font-size:17px; line-height:1.45; color:var(--dim); margin:8px 0; }
+  .punkt i { flex:none; width:6px; height:6px; border-radius:50%; background:var(--teal); transform:translateY(-3px); }
+  .punkt b { color:var(--ink); font-weight:600; font-variant-numeric:tabular-nums; }
+  #newsFuss { margin-top:18px; font-size:12px; color:var(--leise); }
+  #name { left:210px; top:118px; font-size:20px; font-weight:600; } #name small { display:block; font-size:13px; color:var(--dim); font-weight:400; margin-top:4px; }
+  #gespraech { left:40px; top:250px; width:372px; }
+  #frage { margin-left:auto; width:max-content; max-width:330px; padding:10px 16px; border-radius:16px 16px 4px 16px; background:rgba(255,255,255,.08); border:1px solid var(--linie); font-size:16px; }
+  .schritt { font-size:14px; color:var(--dim); margin:7px 0; display:flex; gap:9px; } .schritt i { color:var(--teal); font-style:normal; }
+  #antwort { font-size:19px; line-height:1.5; font-weight:400; margin-top:16px; }
+  #links { margin-top:12px; display:flex; gap:10px; font-size:13px; } #links span { padding:5px 12px; border-radius:999px; border:1px solid var(--linie); color:var(--dim); }
+  #befehl { left:40px; top:812px; width:372px; height:56px; display:flex; align-items:center; gap:12px; padding:0 18px; box-sizing:border-box; border-radius:18px; }
+  #befehlText { flex:1; font-size:15px; color:var(--dim); white-space:nowrap; overflow:hidden; }
+  #welle { display:flex; gap:3px; align-items:center; height:26px; } #welle i { width:3px; border-radius:2px; background:linear-gradient(var(--teal),#9B8CFF); }
+  #mitte { left:450px; top:104px; width:690px; height:768px; padding:30px 34px; box-sizing:border-box; }
+  #mTitel { font-size:15px; color:var(--dim); } #mTitel b { color:var(--ink); font-weight:600; }
+  #mZahl { font-size:76px; font-weight:300; letter-spacing:-.03em; color:var(--gold); margin-top:6px; font-variant-numeric:tabular-nums; }
+  #mLabel { font-size:14px; color:var(--leise); margin-top:-4px; }
+  #chart { margin-top:14px; display:block; }
+  #pipe { display:grid; grid-template-columns:repeat(4,1fr); margin-top:18px; border-top:1px solid var(--linie); padding-top:18px; }
+  #pipe div { padding-left:16px; border-left:1px solid var(--linie); } #pipe div:first-child { border-left:0; padding-left:0; }
+  #pipe b { display:block; font-size:24px; font-weight:400; color:var(--ink); margin-top:5px; font-variant-numeric:tabular-nums; }
+  #pipe u { display:block; height:3px; border-radius:2px; background:rgba(255,255,255,.08); margin-top:10px; text-decoration:none; overflow:hidden; } #pipe u s { display:block; height:100%; background:var(--teal); border-radius:2px; }
+  #rail { left:1170px; top:104px; width:392px; }
+  .rTitel { font-size:15px; font-weight:600; margin:0 0 12px; } .rTitel span { color:var(--leise); font-weight:400; }
+  .karte { padding:16px 18px; margin-bottom:10px; border-radius:18px; }
+  .karte h4 { margin:0; font-size:16px; font-weight:600; } .karte p { margin:4px 0 0; font-size:14px; color:var(--dim); }
+  .chip { display:inline-block; margin-top:10px; padding:3px 10px; border-radius:999px; font-size:12px; color:var(--gold); border:1px solid rgba(242,200,121,.35); background:rgba(242,200,121,.08); }
+  .knoepfe { display:flex; gap:10px; margin-top:14px; }
+  .ja { flex:1; height:44px; border-radius:12px; border:0; background:linear-gradient(180deg,#5BE7CF,#21B5AA); color:#03211E; font-size:15px; font-weight:650; display:grid; place-items:center; box-shadow:0 10px 30px -10px rgba(79,224,200,.7); }
+  .nein { width:96px; height:44px; border-radius:12px; border:1px solid var(--linie); color:var(--dim); font-size:15px; display:grid; place-items:center; }
+  .lauf { margin:0 0 14px; } .lauf h5 { margin:0; font-size:14px; font-weight:500; display:flex; justify-content:space-between; } .lauf h5 span { color:var(--leise); font-weight:400; }
+  .lauf u { display:block; height:3px; border-radius:2px; background:rgba(255,255,255,.08); margin-top:8px; overflow:hidden; } .lauf u s { display:block; height:100%; background:linear-gradient(90deg,var(--teal2),var(--teal)); }
+  #freigabe { left:560px; top:262px; width:480px; padding:30px 32px; box-sizing:border-box; border-radius:26px; background:rgba(12,20,24,.86); border:1px solid rgba(79,224,200,.35); box-shadow:0 60px 140px -30px rgba(0,0,0,.95), 0 0 80px -30px rgba(79,224,200,.45), inset 0 1px 0 rgba(255,255,255,.08); }
+  #freigabe h3 { margin:0; font-size:28px; font-weight:500; letter-spacing:-.01em; } #freigabe .zeile { font-size:16px; color:var(--dim); margin-top:8px; }
+  #freigabe .betrag { font-size:40px; font-weight:300; color:var(--gold); margin-top:14px; font-variant-numeric:tabular-nums; } #freigabe .betrag small { font-size:15px; color:var(--dim); margin-left:10px; }
+  #freigabe .ja { height:54px; font-size:17px; border-radius:14px; } #freigabe .nein { height:54px; width:120px; border-radius:14px; }
+  #warum { margin-top:14px; font-size:13px; color:var(--leise); display:flex; justify-content:space-between; }
+  #erledigt { left:560px; top:330px; width:480px; text-align:center; }
+  #erledigt b { display:block; font-size:34px; font-weight:400; color:var(--teal); } #erledigt span { font-size:15px; color:var(--dim); }
+  #zeiger { width:22px; height:22px; margin:-2px 0 0 -2px; pointer-events:none; }
+  #steuer { position:fixed; left:50%; bottom:14px; transform:translateX(-50%); display:flex; gap:8px; align-items:center; padding:8px 12px; border-radius:999px; background:rgba(10,16,20,.8); border:1px solid var(--linie); font-size:13px; color:var(--dim); z-index:9; }
+  #steuer button { height:32px; padding:0 12px; border-radius:999px; border:1px solid var(--linie); background:transparent; color:var(--ink); font:inherit; cursor:pointer; }
+  #steuer button:hover { border-color:var(--teal); } #steuer input { width:260px; accent-color:#4FE0C8; }
+  body.aufnahme #steuer { display:none; }
+</style>
+</head>
+<body>
+<div id="rahmen"><div id="buehne">
+  <canvas id="welt" width="1600" height="900"></canvas>
+  <canvas id="licht" width="1600" height="900"></canvas>
+
+  <div id="marke" class="abs"><i></i>Vision Control</div>
+  <div id="kapitel" class="abs"><span>Börse</span><span>Deutschland</span><span>Weltlage</span><span>USA</span><span>Innovation &amp; Tech</span></div>
+  <div id="instr" class="abs">
+    <div><span class="klein">Nordstern</span><b>92 %</b></div><div><span class="klein">MRR</span><b style="color:var(--gold)">42.500 €</b></div>
+    <div><span class="klein">Runway</span><b>7 Mon.</b></div><div><span class="klein">Pipeline</span><b style="color:var(--gold)">120.000 €</b></div>
+    <div><span class="klein">Überfällig</span><b style="color:var(--rot)">2</b></div>
+  </div>
+
+  <div id="gruss" class="abs"></div>
+  <div id="unter" class="abs"></div>
+
+  <div id="news" class="abs">
+    <div id="newsKat"></div><div id="newsTitel"></div><div id="newsPunkte"></div>
+    <div id="newsFuss">Beispieldaten · Quellen auf Klick</div>
+  </div>
+
+  <div id="name" class="abs">Manni<small id="status">Bereit</small></div>
+  <div id="gespraech" class="abs">
+    <div id="frage">Wie stehen wir diese Woche?</div>
+    <div style="margin-top:18px">
+      <div class="schritt"><i>✓</i>liest Rechnungen</div><div class="schritt"><i>✓</i>liest Pipeline</div><div class="schritt"><i>✓</i>rechnet Liquidität</div>
+    </div>
+    <div id="antwort"></div>
+    <div id="links"><span>Warum?</span><span>Quellen 3</span></div>
+  </div>
+  <div id="befehl" class="abs glas"><div id="befehlText"></div><div id="welle"></div></div>
+
+  <div id="mitte" class="abs glas">
+    <div id="mTitel"><b>Liquidität</b> · 13 Wochen</div>
+    <div id="mZahl">48.300 €</div><div id="mLabel">Kontostand heute</div>
+    <svg id="chart" width="622" height="300" viewBox="0 0 622 300">
+      <defs>
+        <linearGradient id="fl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4FE0C8" stop-opacity=".28"/><stop offset="1" stop-color="#4FE0C8" stop-opacity="0"/></linearGradient>
+        <linearGradient id="st" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#EAF2F0"/><stop offset="1" stop-color="#4FE0C8"/></linearGradient>
+        <clipPath id="auf"><rect id="aufR" x="0" y="0" width="0" height="300"/></clipPath>
+      </defs>
+      <g stroke="rgba(255,255,255,.06)"><line x1="0" y1="60" x2="622" y2="60"/><line x1="0" y1="140" x2="622" y2="140"/><line x1="0" y1="220" x2="622" y2="220"/></g>
+      <g clip-path="url(#auf)">
+        <path d="M0,210 C50,196 80,176 118,182 C160,190 176,232 214,222 C258,210 280,150 330,138 C372,128 396,160 430,148 L430,300 L0,300 Z" fill="url(#fl)"/>
+        <path d="M0,210 C50,196 80,176 118,182 C160,190 176,232 214,222 C258,210 280,150 330,138 C372,128 396,160 430,148" fill="none" stroke="url(#st)" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M430,148 C470,134 496,150 530,122 C566,92 590,84 622,58" fill="none" stroke="#F2C879" stroke-width="2.5" stroke-dasharray="2 9" stroke-linecap="round"/>
+        <circle cx="430" cy="148" r="5" fill="#4FE0C8"/>
+      </g>
+      <g id="anm"><line x1="214" y1="222" x2="214" y2="262" stroke="rgba(255,255,255,.3)"/><circle cx="214" cy="222" r="5" fill="#EAF2F0"/>
+        <text x="226" y="262" fill="#9FB0AE" font-size="13">KW 4: Steuerzahlung</text><text x="226" y="282" fill="#F2C879" font-size="15">3.610 €</text></g>
+      <g fill="#6F807E" font-size="12"><text x="0" y="298">KW 48</text><text x="205" y="298">KW 4</text><text x="412" y="298">heute</text><text x="578" y="298">KW 9</text></g>
+    </svg>
+    <div id="pipe">
+      <div><span class="klein">Lead</span><b>24.000 €</b><u><s style="width:38%"></s></u></div><div><span class="klein">Qualifiziert</span><b>38.000 €</b><u><s style="width:62%"></s></u></div>
+      <div><span class="klein">Angebot</span><b>43.000 €</b><u><s style="width:74%"></s></u></div><div><span class="klein">Gewonnen</span><b>15.000 €</b><u><s style="width:26%"></s></u></div>
+    </div>
+  </div>
+
+  <div id="rail" class="abs">
+    <p class="rTitel">Wartet auf dich <span id="wartet">· 3</span></p>
+    <div class="karte glas" id="k1"><h4>Mahnung senden</h4><p>Grünfeld Bau · 4.200 €</p><span class="chip">geht nach außen</span><div class="knoepfe"><div class="ja">Ja, freigeben</div><div class="nein">Nein</div></div></div>
+    <div class="karte glas"><h4>Angebot stellen</h4><p>Atelier Lindqvist · 12.750 €</p></div>
+    <div class="karte glas"><h4>Termin mit Einladung</h4><p>Nordwerk GmbH · Donnerstag</p></div>
+    <p class="rTitel" style="margin-top:26px">Läuft <span>· 5</span></p>
+    <div class="lauf"><h5>Gespräch Nordwerk GmbH vorbereiten <span>3 von 5</span></h5><u><s id="l1" style="width:60%"></s></u></div>
+    <div class="lauf"><h5>Wochenbericht Vertrieb <span>4 von 5</span></h5><u><s style="width:82%"></s></u></div>
+    <div class="lauf"><h5>Angebot Atelier Lindqvist <span>1 von 4</span></h5><u><s style="width:24%"></s></u></div>
+  </div>
+
+  <div id="freigabe" class="abs">
+    <span class="chip" style="margin:0 0 14px">geht nach außen</span>
+    <h3>Mahnung senden</h3><div class="zeile">Rechnung 2026-0142 · Grünfeld Bau</div>
+    <div class="betrag">4.200 €<small>12 Tage überfällig · Stufe 1 → 2</small></div>
+    <div class="knoepfe" style="margin-top:24px"><div class="ja" id="jaGross">Ja, freigeben</div><div class="nein">Nein</div></div>
+    <div id="warum"><span>Warum?</span><span>Freigabe nur per Klick</span></div>
+  </div>
+  <div id="erledigt" class="abs"><b>Freigegeben</b><span>Mahnung ist unterwegs · Rückgängig 12 s</span></div>
+
+  <svg id="zeiger" class="abs" viewBox="0 0 22 22"><path d="M3 2l14 8-6 1.6L8.5 18z" fill="#fff" stroke="#000" stroke-width="1.2" stroke-linejoin="round"/></svg>
+</div></div>
+
+<div id="steuer">
+  <button id="bSpiel">Pause</button>
+  <button data-t="0">Start</button><button data-t="5000">Briefing</button><button data-t="26500">Arbeit</button><button data-t="36500">Freigabe</button>
+  <input id="regler" type="range" min="0" max="45000" value="0">
+</div>
+
+<script>
+'use strict';
+// ── Helfer ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+const kl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const weich = x => { x = kl(x); return x * x * (3 - 2 * x); };
+const aus = x => 1 - Math.pow(1 - kl(x), 3);
+const st = (t, a, b) => kl((t - a) / (b - a));                 // 0…1 zwischen a und b
+const fenster = (t, a, b, ein = 500, weg = 400) => Math.min(weich(st(t, a, a + ein)), 1 - weich(st(t, b - weg, b)));
+const mix = (a, b, p) => a + (b - a) * p;
+/** Stützstellen [[t, wert], …] weich verbinden. */
+function spur(t, ks) {
+  if (t <= ks[0][0]) return ks[0][1];
+  for (let i = 1; i < ks.length; i++) if (t <= ks[i][0]) return mix(ks[i - 1][1], ks[i][1], weich(st(t, ks[i - 1][0], ks[i][0])));
+  return ks[ks.length - 1][1];
+}
+function zufall(saat) { let s = saat >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+const RAD = Math.PI / 180, DAUER = 45000;
+
+// ── Die Welt: Land als grobe Karte (5°-Streifen von Nord nach Süd, je Streifen Längen-Bereiche) ──────────────────────────────────────
+const LAND = [
+  [], [[-90,-20],[10,30],[95,105]], [[-120,-75],[-72,-18],[10,28],[55,68],[90,110]], [[-162,-142],[-125,-70],[-58,-20],[18,30],[55,60],[66,160]],
+  [[-180,-170],[-168,-62],[-54,-22],[-24,-14],[12,180]], [[-166,-95],[-78,-64],[-52,-40],[-23,-14],[5,178]], [[-162,-153],[-135,-94],[-78,-60],[-7,-2],[8,18],[21,160]],
+  [[-130,-56],[-10,-6],[-5,1],[4,140],[141,144],[155,160]], [[-125,-60],[-59,-53],[-4,135],[141,145]], [[-124,-70],[-9,3],[8,29],[38,49],[51,130],[139,145]],
+  [[-123,-75],[-9,0],[8,17],[20,49],[54,122],[125,129],[136,141]], [[-120,-78],[-9,11],[12,25],[25,34],[35,122],[130,137]], [[-115,-97],[-83,-80],[-14,34],[35,50],[51,121]],
+  [[-110,-97],[-84,-75],[-17,37],[38,59],[69,117],[120,122]], [[-105,-88],[-74,-68],[-17,39],[42,55],[73,86],[94,109],[120,122]], [[-92,-83],[-17,51],[75,80],[98,109],[121,125]],
+  [[-85,-52],[-13,48],[80,82],[99,104],[115,119],[122,126]], [[-79,-50],[-8,-2],[9,46],[96,104],[109,118],[120,128]], [[-81,-36],[9,42],[100,105],[110,117],[119,123],[131,141]],
+  [[-80,-35],[13,40],[106,114],[138,150]], [[-77,-37],[13,40],[48,50],[130,137],[142,145]], [[-73,-39],[12,40],[44,50],[122,146]], [[-70,-41],[14,35],[43,48],[114,150]],
+  [[-71,-48],[15,33],[114,153]], [[-72,-52],[18,30],[115,152]], [[-73,-57],[140,150],[173,178]], [[-74,-63],[145,148],[168,174]], [[-75,-66],[167,170]], [[-74,-67]], [],
+  [[-62,-56]], [[-65,-60],[45,150]], [[-100,-62],[-20,170]], [[-150,180]], [[-180,180]], [[-180,180]],
+];
+const istLand = (lat, lon) => (LAND[kl(Math.floor((90 - lat) / 5), 0, 35)] || []).some(([a, b]) => lon >= a && lon <= b);
+const PUNKTE = (() => {
+  const z = zufall(7), ps = [];
+  for (let lat = 88.5; lat > -89; lat -= 1.12) {
+    const n = Math.max(1, Math.round(360 * Math.cos(lat * RAD) / 1.12));
+    for (let k = 0; k < n; k++) {
+      const lon = -180 + (k + z() * 0.6) * 360 / n, la = lat + (z() - 0.5) * 0.7, land = istLand(la, lon);
+      if (!land && (z() > 0.03)) continue;                                           // Meer nur als dünnes Gitter
+      ps.push({ c: Math.cos(la * RAD), s: Math.sin(la * RAD), l: lon * RAD, land, hell: land && z() < 0.03, g: 0.9 + z() * 0.7 });
+    }
+  }
+  return ps;
+})();
+const STERNE = (() => { const z = zufall(3); return Array.from({ length: 260 }, () => ({ x: z() * 1600, y: z() * 900, r: 0.4 + z() * 1.1, p: z() * 6.28, a: 0.15 + z() * 0.55 })); })();
+
+/** Orte der Meldungen (Breite, Länge). */
+const ORT = { fra: [50.1, 8.7], lon: [51.5, -0.1], nyc: [40.7, -74], ber: [52.5, 13.4], muc: [48.1, 11.6], ost: [49.5, 31], nah: [31.5, 35], was: [38.9, -77], sfo: [37.8, -122.4], aus: [30.3, -97.7], szx: [22.5, 114], sel: [37.5, 127], tyo: [35.7, 139.7] };
+
+const NETZ = [[[50.1,8.7],[40.7,-74]],[[40.7,-74],[-23.5,-46.6]],[[51.5,-0.1],[6.5,3.4]],[[50.1,8.7],[25.2,55.3]],[[25.2,55.3],[19.1,72.9]],[[19.1,72.9],[1.3,103.8]],[[1.3,103.8],[-33.9,151.2]],[[35.7,139.7],[37.8,-122.4]],[[37.8,-122.4],[19.4,-99.1]],[[6.5,3.4],[-26.2,28]],[[55.7,37.6],[39.9,116.4]],[[39.9,116.4],[1.3,103.8]],[[52.5,13.4],[55.7,37.6]],[[40.7,-74],[51.5,-0.1]]];
+
+// ── Das Morgen-Briefing: fünf Kapitel, jedes dreht die Welt an seinen Ort (alles erfundene Beispiele) ─────────────────────────────────
+const KAPITEL = [
+  { von: 5200, bis: 9400, kat: 'Börse', titel: 'Ruhiger Start in die Woche', blick: [-32, 42, 330], orte: ['fra', 'lon', 'nyc'], boegen: [['fra', 'nyc'], ['lon', 'nyc'], ['fra', 'lon']], haupt: 'fra',
+    punkte: ['<b>DAX +0,4 %</b> · Industrie zieht an', '<b>S&amp;P 500 −0,2 %</b> · Tech gibt leicht nach', '<b>Euro 1,08 $</b> · kaum bewegt'] },
+  { von: 9400, bis: 13600, kat: 'Deutschland', titel: 'Entlastung für kleine Firmen im Gespräch', blick: [10, 49, 470], orte: ['ber', 'fra', 'muc'], boegen: [['ber', 'fra'], ['ber', 'muc']], haupt: 'ber',
+    punkte: ['Bürokratie-Abbau: Entwurf geht in die Beratung', 'Geschäftsklima leicht gestiegen', '<b>Für euch:</b> Fristen bleiben, wie sie sind'] },
+  { von: 13600, bis: 17800, kat: 'Weltlage', titel: 'Angespannt, aber ohne neue Wendung', blick: [33, 40, 380], orte: ['ost', 'nah'], boegen: [], haupt: 'ost', warn: true,
+    punkte: ['Osteuropa: Lage unverändert', 'Nahost: Gespräche laufen weiter', '<b>Für euch:</b> keine Lieferkette betroffen'] },
+  { von: 17800, bis: 22000, kat: 'USA', titel: 'Zinsen bleiben, wo sie sind', blick: [-96, 38, 400], orte: ['was', 'nyc', 'sfo', 'aus'], boegen: [['was', 'sfo'], ['nyc', 'aus']], haupt: 'was',
+    punkte: ['Notenbank lässt den Leitzins unverändert', 'Arbeitsmarkt robust', '<b>Für euch:</b> Dollar-Preise stabil'] },
+  { von: 22000, bis: 26200, kat: 'Innovation & Tech', titel: 'Sprach-Agenten werden alltagstauglich', blick: [-238, 30, 390], orte: ['szx', 'sel', 'tyo'], boegen: [['szx', 'sel'], ['sel', 'tyo']], haupt: 'sel',
+    punkte: ['Neues Modell versteht Zwischenrufe', 'Chip-Hersteller meldet Rekordauftrag', '<b>Für euch:</b> passt zu eurem Angebot'] },
+];
+// Blick der Welt über die ganze Zeit: Länge, Breite, Radius, Mittelpunkt, Helligkeit.
+const BLICK = {
+  lon: [[0, -80], [2600, -20], [5200, -32], [9400, -32], [10400, 10], [13600, 10], [14600, 33], [17800, 33], [19000, -96], [22000, -96], [23300, -238], [26200, -238], [28600, -250], [DAUER, -278]],
+  lat: [[0, 22], [5200, 42], [9400, 42], [10400, 49], [13600, 49], [14600, 40], [17800, 40], [19000, 38], [22000, 38], [23300, 30], [26200, 30], [28600, 18], [DAUER, 18]],
+  r:   [[0, 250], [2600, 250], [5200, 330], [9400, 330], [10400, 470], [13600, 470], [14600, 380], [17800, 380], [19000, 400], [22000, 400], [23300, 390], [26200, 390], [28600, 820], [DAUER, 820]],
+  x:   [[0, 800], [2600, 800], [5200, 1060], [26200, 1060], [28600, 800], [DAUER, 800]],
+  y:   [[0, 1250], [2400, 300], [2600, 300], [5200, 470], [26200, 470], [28600, 1130], [DAUER, 1130]],
+  a:   [[0, 0], [1500, 1], [26200, 1], [28600, 0.42], [DAUER, 0.42]],
+};
+// Manni: Mittelpunkt und Radius.
+const MANNI = {
+  x: [[0, 800], [3600, 800], [5200, 300], [26200, 300], [28400, 118], [DAUER, 118]],
+  y: [[0, 300], [3600, 300], [5200, 280], [26200, 280], [28400, 146], [DAUER, 146]],
+  r: [[0, 0], [900, 0], [2400, 132], [3600, 132], [5200, 112], [26200, 112], [28400, 60], [DAUER, 60]],
+};
+
+const welt = $('welt').getContext('2d'), licht = $('licht').getContext('2d');
+let dreh = { lon: 0, lat: 0 };                                                        // Zusatz-Drehung von Hand
+
+function projektion(T) {
+  const lon0 = (spur(T, BLICK.lon) + dreh.lon) * RAD, lat0 = kl(spur(T, BLICK.lat) + dreh.lat, -80, 80) * RAD;
+  return { lon0, sl: Math.sin(lat0), cl: Math.cos(lat0), R: spur(T, BLICK.r), gx: spur(T, BLICK.x), gy: spur(T, BLICK.y), a: spur(T, BLICK.a) };
+}
+function aufSchirm(P, breite, laenge, hoch = 1) {
+  const c = Math.cos(breite * RAD), s = Math.sin(breite * RAD), d = laenge * RAD - P.lon0;
+  const x = c * Math.sin(d), y0 = s, z0 = c * Math.cos(d);
+  const y = y0 * P.cl - z0 * P.sl, z = y0 * P.sl + z0 * P.cl;
+  return { x: P.gx + x * P.R * hoch, y: P.gy - y * P.R * hoch, z };
+}
+
+function weltZeichnen(T) {
+  const c = welt, P = projektion(T);
+  c.clearRect(0, 0, 1600, 900);
+  c.globalCompositeOperation = 'source-over';
+  for (const s of STERNE) { c.globalAlpha = s.a * (0.6 + 0.4 * Math.sin(T / 900 + s.p)); c.fillStyle = '#CFE4FF'; c.beginPath(); c.arc(s.x, s.y, s.r, 0, 6.283); c.fill(); }
+  if (P.a <= 0.01) { c.globalAlpha = 1; return P; }
+  // Lufthülle
+  c.globalAlpha = P.a;
+  let g = c.createRadialGradient(P.gx, P.gy, P.R * 0.86, P.gx, P.gy, P.R * 1.22);
+  g.addColorStop(0, 'rgba(40,150,150,0)'); g.addColorStop(0.42, 'rgba(60,200,190,0.20)'); g.addColorStop(0.6, 'rgba(70,120,255,0.10)'); g.addColorStop(1, 'rgba(40,90,220,0)');
+  c.fillStyle = g; c.beginPath(); c.arc(P.gx, P.gy, P.R * 1.22, 0, 6.283); c.fill();
+  g = c.createRadialGradient(P.gx - P.R * 0.35, P.gy - P.R * 0.3, P.R * 0.1, P.gx, P.gy, P.R);
+  g.addColorStop(0, 'rgba(18,48,56,0.95)'); g.addColorStop(1, 'rgba(3,10,14,0.96)');
+  c.fillStyle = g; c.beginPath(); c.arc(P.gx, P.gy, P.R, 0, 6.283); c.fill();
+  // Punkte, nach Helligkeit gebündelt
+  const eimer = [[], [], [], [], []], helle = [], gr = kl(P.R / 330, 0.8, 1.45);
+  for (const p of PUNKTE) {
+    const d = p.l - P.lon0, x = p.c * Math.sin(d), z0 = p.c * Math.cos(d), y = p.s * P.cl - z0 * P.sl, z = p.s * P.sl + z0 * P.cl;
+    if (z < 0.02) continue;
+    const sx = P.gx + x * P.R, sy = P.gy - y * P.R;
+    if (sx < -4 || sx > 1604 || sy < -4 || sy > 904) continue;
+    const tag = kl(0.58 + 0.6 * (-0.55 * x + 0.25 * y + 0.75 * z)), h = (p.land ? 1 : 0.22) * (0.35 + 0.65 * z) * tag;
+    eimer[Math.min(4, Math.floor(h * 5))].push(sx, sy, p.g * gr * (0.95 + 0.85 * z));
+    if (p.hell) helle.push(sx, sy, z);
+  }
+  c.globalCompositeOperation = 'lighter';
+  const FARBE = ['rgba(40,140,130,', 'rgba(52,180,160,', 'rgba(64,214,184,', 'rgba(96,236,206,', 'rgba(150,250,228,'];
+  eimer.forEach((e, i) => { c.fillStyle = FARBE[i] + (0.30 + i * 0.17) + ')'; c.beginPath(); for (let k = 0; k < e.length; k += 3) { const s = e[k + 2]; c.rect(e[k] - s / 2, e[k + 1] - s / 2, s, s); } c.fill(); });
+  for (let k = 0; k < helle.length; k += 3) { const f = 0.55 + 0.45 * Math.sin(T / 500 + k); c.fillStyle = `rgba(230,255,248,${0.55 * f * helle[k + 2]})`; c.beginPath(); c.arc(helle[k], helle[k + 1], 2.3 * gr, 0, 6.283); c.fill(); }
+  // Ruhiges Netz zwischen Orten der Welt (immer da, sehr leise)
+  c.lineWidth = 1;
+  NETZ.forEach(([a, b], n) => { c.strokeStyle = `rgba(120,240,215,${0.13 + 0.05 * Math.sin(T / 1700 + n)})`; c.beginPath(); let erst = true; for (let i = 0; i <= 40; i++) { const s = i / 40, q = aufSchirm(P, mix(a[0], b[0], s), mix(a[1], b[1], s), 1 + 0.10 * Math.sin(Math.PI * s)); if (q.z < 0.02) { erst = true; continue; } erst ? c.moveTo(q.x, q.y) : c.lineTo(q.x, q.y); erst = false; } c.stroke(); });
+  // Bögen und Orte des laufenden Kapitels
+  for (const K of KAPITEL) {
+    const sicht = fenster(T, K.von + 300, K.bis, 700, 500); if (sicht <= 0.01) continue;
+    const farbe = K.warn ? '255,120,130' : '120,255,225';
+    K.boegen.forEach(([a, b], n) => {
+      const A = ORT[a], B = ORT[b], fort = aus(st(T, K.von + 900 + n * 350, K.von + 2300 + n * 350));
+      c.lineWidth = 1.6; c.strokeStyle = `rgba(${farbe},${0.55 * sicht})`; c.beginPath(); let erst = true, kopf = null;
+      for (let i = 0; i <= 48; i++) { const s = i / 48; if (s > fort) break; const q = aufSchirm(P, mix(A[0], B[0], s), mix(A[1], B[1], s), 1 + 0.16 * Math.sin(Math.PI * s)); if (q.z < 0) { erst = true; continue; } erst ? c.moveTo(q.x, q.y) : c.lineTo(q.x, q.y); erst = false; kopf = q; }
+      c.stroke();
+      if (kopf && fort < 1) { c.fillStyle = `rgba(255,255,255,${sicht})`; c.beginPath(); c.arc(kopf.x, kopf.y, 3, 0, 6.283); c.fill(); }
+    });
+    K.orte.forEach((o, n) => {
+      const q = aufSchirm(P, ORT[o][0], ORT[o][1], 1.012); if (q.z < 0.05) return;
+      const an = weich(st(T, K.von + 500 + n * 200, K.von + 1000 + n * 200)) * sicht, ph = ((T / 1400) + n * 0.37) % 1;
+      c.strokeStyle = `rgba(${farbe},${(1 - ph) * 0.9 * an})`; c.lineWidth = 1.5; c.beginPath(); c.arc(q.x, q.y, 5 + ph * 26, 0, 6.283); c.stroke();
+      c.fillStyle = `rgba(${farbe},${an})`; c.beginPath(); c.arc(q.x, q.y, 4.2, 0, 6.283); c.fill();
+      c.fillStyle = `rgba(255,255,255,${an})`; c.beginPath(); c.arc(q.x, q.y, 1.8, 0, 6.283); c.fill();
+    });
+  }
+  c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+  return P;
+}
+
+// ── Manni: lebendiges Licht in Glas ───────────────────────────────────────────────────────────────────────────────────────────────
+const BAENDER = [[172, 0.0, 1], [265, 1.1, -1], [42, 2.3, 1], [190, 3.4, -1], [285, 4.4, 1], [160, 5.3, -1]];
+function manniZeichnen(T, x, y, r, sprech) {
+  const c = licht; if (r < 2) return;
+  const t = T / 1000, puls = 0.5 + 0.5 * Math.sin(t * 1.5), rede = sprech * (0.5 + 0.5 * Math.sin(t * 9.5) * Math.sin(t * 3.1));
+  const R = r * (1 + 0.035 * puls + 0.05 * rede);
+  const rand = th => R * (1 + 0.035 * Math.sin(3 * th + t * 0.9) + 0.025 * Math.sin(5 * th - t * 1.3) + 0.025 * rede * Math.sin(9 * th + t * 7));
+  const pfad = () => { c.beginPath(); for (let i = 0; i <= 72; i++) { const th = i / 72 * 6.2832, q = rand(th); i ? c.lineTo(x + Math.cos(th) * q, y + Math.sin(th) * q) : c.moveTo(x + q, y); } c.closePath(); };
+  c.globalCompositeOperation = 'lighter';
+  let g = c.createRadialGradient(x, y, R * 0.3, x, y, R * 2.5);
+  g.addColorStop(0, `rgba(90,220,205,${0.12 + 0.07 * puls + 0.12 * rede})`); g.addColorStop(0.45, 'rgba(110,100,255,0.05)'); g.addColorStop(1, 'rgba(60,80,220,0)');
+  c.fillStyle = g; c.beginPath(); c.arc(x, y, R * 2.5, 0, 6.283); c.fill();
+  c.save(); pfad(); c.clip();
+  g = c.createRadialGradient(x - R * 0.3, y - R * 0.35, R * 0.1, x, y, R * 1.1);
+  g.addColorStop(0, 'rgba(120,210,220,0.16)'); g.addColorStop(1, 'rgba(20,40,70,0.10)'); c.fillStyle = g; c.fillRect(x - R * 1.2, y - R * 1.2, R * 2.4, R * 2.4);
+  c.filter = `blur(${Math.max(0.6, R * 0.012)}px)`;
+  for (const [farbe, phase, richt] of BAENDER) {
+    const w = phase + t * 0.22 * richt;
+    c.beginPath();
+    for (let i = 0; i <= 90; i++) {
+      const th = i / 90 * 6.2832, rr = R * 0.93 * (0.52 + 0.44 * Math.sin(2 * th + phase * 1.7 + t * 0.55 * richt) * Math.cos(th * 1 + t * 0.3));
+      const px = x + Math.cos(th + w) * rr, py = y + Math.sin(th + w) * rr * 0.92; i ? c.lineTo(px, py) : c.moveTo(px, py);
+    }
+    c.closePath();
+    c.fillStyle = `hsla(${farbe},90%,62%,${0.05 + 0.025 * rede})`; c.fill();
+    c.strokeStyle = `hsla(${farbe},95%,72%,${0.5 + 0.25 * rede})`; c.lineWidth = Math.max(1, R * 0.016); c.stroke();
+  }
+  c.filter = 'none';
+  const kern = R * (0.2 + 0.04 * puls + 0.09 * rede);
+  g = c.createRadialGradient(x, y, 0, x, y, kern * 1.9);
+  g.addColorStop(0, 'rgba(255,252,238,0.95)'); g.addColorStop(0.25, 'rgba(255,226,160,0.5)'); g.addColorStop(0.6, 'rgba(120,230,210,0.12)'); g.addColorStop(1, 'rgba(120,230,210,0)');
+  c.fillStyle = g; c.beginPath(); c.arc(x, y, kern * 1.9, 0, 6.283); c.fill();
+  c.restore();
+  c.globalCompositeOperation = 'source-over';
+  pfad(); c.lineWidth = 1.2; c.strokeStyle = 'rgba(255,255,255,0.34)'; c.stroke();
+  c.beginPath(); c.ellipse(x - R * 0.34, y - R * 0.44, R * 0.26, R * 0.1, -0.6, 0, 6.283); c.fillStyle = 'rgba(255,255,255,0.10)'; c.fill();
+}
+/** Lichtfaden von Manni zu einem Punkt — mit Fortschritt und wanderndem Lichtkopf. */
+function faden(x0, y0, x1, y1, fort, alpha, farbe = '120,255,225') {
+  if (fort <= 0 || alpha <= 0.01) return;
+  const c = licht, cx = mix(x0, x1, 0.5), cy = Math.min(y0, y1) - 70 + (y1 - y0) * 0.1;
+  const pt = s => ({ x: (1 - s) * (1 - s) * x0 + 2 * s * (1 - s) * cx + s * s * x1, y: (1 - s) * (1 - s) * y0 + 2 * s * (1 - s) * cy + s * s * y1 });
+  c.globalCompositeOperation = 'lighter'; c.lineWidth = 1.4; c.strokeStyle = `rgba(${farbe},${0.6 * alpha})`; c.shadowColor = `rgba(${farbe},0.9)`; c.shadowBlur = 10;
+  c.beginPath(); for (let i = 0; i <= 40; i++) { const s = i / 40 * fort, q = pt(s); i ? c.lineTo(q.x, q.y) : c.moveTo(q.x, q.y); } c.stroke();
+  const k = pt(fort); c.fillStyle = `rgba(255,255,255,${alpha})`; c.beginPath(); c.arc(k.x, k.y, 3, 0, 6.283); c.fill();
+  c.shadowBlur = 0; c.globalCompositeOperation = 'source-over';
+}
+
+// ── Oberfläche ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+const zeig = (id, a, dy = 0, extra = '') => { const e = typeof id === 'string' ? $(id) : id; e.style.opacity = kl(a).toFixed(3); e.style.transform = `translateY(${dy.toFixed(1)}px) ${extra}`; e.style.pointerEvents = a > 0.5 ? 'auto' : 'none'; };
+const tippen = (text, p) => text.slice(0, Math.round(text.length * kl(p)));
+$('welle').innerHTML = '<i></i>'.repeat(14);
+const WELLE = [...$('welle').children], KAP = [...$('kapitel').children], SCHRITTE = [...document.querySelectorAll('.schritt')], KARTEN = [...document.querySelectorAll('#rail .karte, #rail .lauf, #rail .rTitel')];
+const ANTWORT = 'Drei Dinge zuerst: zwei Rechnungen sind überfällig, ein Angebot wartet auf Antwort, der Termin am Donnerstag ist noch nicht bestätigt.';
+const FRAGE = 'Wie stehen wir diese Woche?';
+let letztesKapitel = -1;
+
+function render(T) {
+  T = kl(T, 0, DAUER);
+  const P = weltZeichnen(T);
+  licht.clearRect(0, 0, 1600, 900);
+  const mx = spur(T, MANNI.x), my = spur(T, MANNI.y), mr = spur(T, MANNI.r);
+
+  // Wer spricht gerade? (lässt Manni pulsieren und die Welle laufen)
+  const k = KAPITEL.findIndex(K => T >= K.von && T < K.bis), K = KAPITEL[k];
+  const spricht = Math.max(fenster(T, 2400, 5000, 300, 300), K ? fenster(T, K.von + 500, K.bis - 500, 300, 300) : 0, fenster(T, 26300, 27900, 300, 300), fenster(T, 32200, 35600, 300, 300), fenster(T, 36600, 38000, 300, 300), fenster(T, 40600, 43000, 300, 300));
+
+  // Lichtfäden: im Briefing zum Ort der Meldung, bei der Arbeit zum Diagramm, bei der Freigabe zur Karte
+  if (K) { const o = aufSchirm(P, ORT[K.haupt][0], ORT[K.haupt][1], 1.012); if (o.z > 0) faden(mx + mr * 0.9, my - mr * 0.1, o.x, o.y, aus(st(T, K.von + 500, K.von + 1500)), fenster(T, K.von + 400, K.bis, 500, 500), K.warn ? '255,130,140' : '120,255,225'); }
+  faden(mx + mr * 0.95, my + 6, 452, 330, aus(st(T, 30200, 31400)), fenster(T, 30200, 36300, 400, 500));
+  faden(mx + mr * 0.95, my + 6, 562, 400, aus(st(T, 36700, 37500)), fenster(T, 36700, 39900, 400, 400), '242,200,121');
+  manniZeichnen(T, mx, my, mr, spricht);
+
+  // Begrüßung
+  zeig('gruss', fenster(T, 1700, 5000, 800, 500), mix(16, 0, aus(st(T, 1700, 2600))));
+  $('gruss').textContent = T < 3300 ? 'Guten Morgen.' : 'Erst die Welt, dann die Firma.';
+  zeig('unter', fenster(T, 2600, 5000, 700, 500)); $('unter').textContent = 'Montag, 18. Dezember · 07:15 Uhr · fünf Meldungen, sechzig Sekunden';
+  $('marke').style.opacity = weich(st(T, 600, 1600));
+
+  // Kapitelleiste (Briefing) und Instrumente (Arbeit)
+  const brief = fenster(T, 4800, 26600, 600, 500);
+  zeig('kapitel', brief); KAP.forEach((e, i) => { const an = i === k; e.style.color = an ? '#EAF2F0' : i < k ? '#9FB0AE' : '#6F807E'; e.style.borderBottomColor = an ? '#4FE0C8' : 'transparent'; });
+  zeig('instr', weich(st(T, 27600, 28800)), mix(-10, 0, aus(st(T, 27600, 28800))));
+
+  // Meldung
+  if (K) {
+    if (k !== letztesKapitel) { $('newsKat').textContent = K.kat; $('newsKat').style.color = K.warn ? '#FF8A96' : '#4FE0C8'; $('newsTitel').textContent = K.titel; $('newsPunkte').innerHTML = K.punkte.map(p => `<div class="punkt"><i></i><span>${p}</span></div>`).join(''); letztesKapitel = k; }
+    zeig('news', fenster(T, K.von + 300, K.bis, 600, 450), mix(18, 0, aus(st(T, K.von + 300, K.von + 1000))));
+    [...$('newsPunkte').children].forEach((e, i) => { const a = weich(st(T, K.von + 1300 + i * 550, K.von + 1800 + i * 550)); e.style.opacity = a; e.style.transform = `translateX(${mix(-10, 0, a)}px)`; });
+  } else { zeig('news', 0); if (T < 5000 || T > 26400) letztesKapitel = -1; }
+
+  // Übergang „Und jetzt zu uns.“
+  if (T >= 26200 && T < 28800) { zeig('gruss', fenster(T, 26300, 28300, 500, 500)); $('gruss').textContent = 'Und jetzt zu uns.'; $('gruss').style.top = '470px'; } else $('gruss').style.top = '560px';
+
+  // Arbeit: Name, Befehlszeile, Gespräch, Bühne, Leiste rechts
+  const arbeit = weich(st(T, 28000, 29000));
+  zeig('name', arbeit); $('status').textContent = spricht > 0.4 ? 'spricht' : T > 30000 && T < 32200 ? 'arbeitet …' : T > 36600 && T < 39400 ? 'wartet auf dein Ja' : 'Bereit';
+  zeig('befehl', arbeit, mix(14, 0, arbeit));
+  const tipp = st(T, 28700, 29900), gesendet = T >= 30000;
+  $('befehlText').textContent = gesendet ? 'Sag oder tippe, was zu tun ist …' : tipp > 0 ? tippen(FRAGE, tipp) + (Math.floor(T / 260) % 2 ? '▍' : '') : 'Sag oder tippe, was zu tun ist …';
+  $('befehlText').style.color = !gesendet && tipp > 0 ? '#EAF2F0' : '#9FB0AE';
+  WELLE.forEach((e, i) => { const h = 3 + (spricht > 0.05 || (!gesendet && tipp > 0) ? (0.5 + 0.5 * Math.sin(T / 90 + i * 0.9)) * (0.5 + 0.5 * Math.sin(T / 310 + i * 0.35)) * 22 * Math.max(spricht, tipp > 0 && !gesendet ? 0.6 : 0) : 0); e.style.height = h.toFixed(1) + 'px'; e.style.opacity = 0.35 + 0.65 * kl(h / 14); });
+  zeig('gespraech', weich(st(T, 30000, 30300)));
+  zeig('frage', weich(st(T, 30000, 30400)), mix(20, 0, aus(st(T, 30000, 30500))));
+  SCHRITTE.forEach((e, i) => { const a = weich(st(T, 30500 + i * 550, 30800 + i * 550)); e.style.opacity = a; e.firstChild.textContent = T > 30950 + i * 550 ? '✓' : '·'; });
+  $('antwort').textContent = tippen(ANTWORT, st(T, 32300, 35000)); zeig('links', weich(st(T, 35000, 35500)));
+  const mitteA = weich(st(T, 28400, 29400)), dunkel = fenster(T, 36500, 39900, 500, 500);
+  zeig('mitte', mitteA * (1 - 0.55 * dunkel), mix(28, 0, aus(st(T, 28400, 29500))), `scale(${(1 - 0.02 * dunkel).toFixed(4)})`);
+  $('aufR').setAttribute('width', (622 * aus(st(T, 30700, 33200))).toFixed(1)); $('anm').style.opacity = weich(st(T, 32300, 32900));
+  $('mZahl').textContent = Math.round(48300 * aus(st(T, 29000, 30400))).toLocaleString('de-DE') + ' €';
+  zeig('rail', 1); KARTEN.forEach((e, i) => { const a = weich(st(T, 28900 + i * 130, 29500 + i * 130)); e.style.opacity = (a * (1 - 0.5 * dunkel)).toFixed(3); e.style.transform = `translateX(${mix(40, 0, a).toFixed(1)}px)`; });
+  $('l1').style.width = mix(60, 80, st(T, 30000, 44000)).toFixed(1) + '%';
+
+  // Freigabe
+  const frei = fenster(T, 36600, 39700, 500, 350), klick = T >= 39100;
+  zeig('freigabe', frei, mix(40, 0, aus(st(T, 36600, 37300))), `scale(${mix(0.94, 1, aus(st(T, 36600, 37300))).toFixed(4)})`);
+  $('jaGross').style.transform = `scale(${T >= 39100 && T < 39300 ? 0.96 : 1})`; $('jaGross').style.filter = klick ? 'brightness(1.25)' : 'none';
+  zeig('erledigt', fenster(T, 39700, 42600, 400, 500), mix(12, 0, aus(st(T, 39700, 40300))));
+  $('wartet').textContent = T >= 39400 ? '· 2' : '· 3';
+  $('k1').style.display = T >= 40300 ? 'none' : ''; if (T >= 39400 && T < 40300) $('k1').style.opacity = (1 - st(T, 39400, 40300)).toFixed(3);
+  // Abschluss
+  if (T >= 40700) { zeig('unter', fenster(T, 40800, 44600, 500, 600)); $('unter').textContent = 'Erledigt. Was als Nächstes?'; $('unter').style.top = '836px'; $('unter').style.left = '450px'; $('unter').style.right = '460px'; } else { $('unter').style.top = '640px'; $('unter').style.left = '0'; $('unter').style.right = '0'; }
+
+  // Mauszeiger (zeigt in der Aufnahme das Tippen und den Klick)
+  const zx = spur(T, [[28200, 760], [28700, 230], [30000, 230], [31000, 420], [36800, 420], [38800, 730], [39600, 730], [41000, 980]]), zy = spur(T, [[28200, 700], [28700, 842], [30000, 842], [31000, 760], [36800, 760], [38800, 520], [39600, 520], [41000, 700]]);
+  $('zeiger').style.left = zx + 'px'; $('zeiger').style.top = zy + 'px'; $('zeiger').style.opacity = fenster(T, 28200, 41400, 300, 400);
+}
+
+// ── Ablauf: live spielen, spulen, Bild für Bild (Aufnahme) ──────────────────────────────────────────────────────────────────────────
+let T = 0, laeuft = true, zuletzt = performance.now();
+function takt(jetzt) { if (laeuft) { T += Math.min(60, jetzt - zuletzt); if (T > DAUER + 1800) T = 0; $('regler').value = Math.min(T, DAUER); } zuletzt = jetzt; render(T); requestAnimationFrame(takt); }
+window.__seek = t => { laeuft = false; T = t; render(T); return true; };
+$('bSpiel').onclick = () => { laeuft = !laeuft; $('bSpiel').textContent = laeuft ? 'Pause' : 'Weiter'; };
+document.querySelectorAll('#steuer button[data-t]').forEach(b => b.onclick = () => { T = +b.dataset.t; dreh = { lon: 0, lat: 0 }; });
+$('regler').oninput = e => { T = +e.target.value; laeuft = false; $('bSpiel').textContent = 'Weiter'; };
+addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); $('bSpiel').click(); } if (e.code === 'ArrowRight') T = Math.min(DAUER, T + 1000); if (e.code === 'ArrowLeft') T = Math.max(0, T - 1000); });
+// Die Welt von Hand drehen
+let zieh = null;
+$('buehne').addEventListener('pointerdown', e => { if (e.target.closest('.glas,#freigabe')) return; zieh = { x: e.clientX, y: e.clientY, lon: dreh.lon, lat: dreh.lat }; });
+addEventListener('pointermove', e => { if (zieh) { dreh.lon = zieh.lon - (e.clientX - zieh.x) * 0.3; dreh.lat = zieh.lat + (e.clientY - zieh.y) * 0.3; } });
+addEventListener('pointerup', () => { zieh = null; });
+function passen() { const s = Math.min(innerWidth / 1600, innerHeight / 900); $('buehne').style.transform = `scale(${s})`; }
+addEventListener('resize', passen); passen();
+if (new URLSearchParams(location.search).has('aufnahme')) { document.body.classList.add('aufnahme'); laeuft = false; render(0); } else requestAnimationFrame(takt);
+</script>
+</body>
+</html>
