@@ -15,7 +15,7 @@ import { localDay } from '@/lib/zeit';
 import { loadJson } from '@/lib/store/local-db';
 import { FREMD_AGENTEN, FREMD_WERKZEUGE } from '@/lib/manni/fremd';
 import { verlaufFremd, verlaufVertraulich } from '@/lib/manni/gespraech-schutz';
-import { GRENZEN, type AgentRef, type Bereich } from './typen';
+import { GRENZEN, type AgentRef, type Anhang, type Bereich } from './typen';
 import { anhaengen, fehler, fuerPrompt, inTeilen, istFadenId, textAbdruck, titelAus, zugLaeuft, ZUG_LAEUFT, type Fehler, type FadenKern, type FadenKopfKern, type NachrichtKern, type PromptNachricht } from './faeden';
 import { ablageAendernFuer, bestandLesen, fadenAendern, fadenAnlegen } from './faeden-server';
 
@@ -24,14 +24,16 @@ const iso = () => new Date().toISOString();
 const quelleVon = (n: string) => FREMD_WERKZEUGE[n] ?? FREMD_AGENTEN[n] ?? null;
 
 /** Eine Nachricht der Person bzw. von Manni (Thread-Form). */
-const personNachricht = (person: string, text: string, zeit: string): NachrichtKern => ({ id: neueKennung('nr'), rolle: 'person', von: person, text, zeit });
+// `anhaenge` (18.12., Dateien im Chat): nur vom Server geprüfte Einträge der Aufgaben-Ablage (Art, Kennung, Name) — nie Inhalt, nie aus dem Browser übernommen.
+const personNachricht = (person: string, text: string, zeit: string, anhaenge?: readonly Anhang[]): NachrichtKern => ({ id: neueKennung('nr'), rolle: 'person', von: person, text, zeit, ...(anhaenge?.length ? { anhaenge: [...anhaenge] } : {}) });
 /**
  * Eine Antwort von Manni im Thread. `kostenCent` (09.10. „Agenten live“): gemessene Kosten des Zugs in US-Cent (wie `ki-verbrauch`) — die Oberfläche
  * zeigt sie in Euro an der Antwort, wie bei Heads und Mitarbeitern (vorher stand an Mannis Antworten keine Zahl).
  */
-const manniNachricht = (text: string, zeit: string, o: { ki?: boolean; werkzeuge?: NachrichtKern['werkzeuge']; kostenCent?: number } = {}): NachrichtKern => ({
+const manniNachricht = (text: string, zeit: string, o: { ki?: boolean; werkzeuge?: NachrichtKern['werkzeuge']; kostenCent?: number; ohneBeleg?: string[] } = {}): NachrichtKern => ({
   id: neueKennung('nr'), rolle: 'agent', von: 'zoe', text, zeit, ...(o.ki ? { ki: true as const } : {}), ...(o.werkzeuge?.length ? { werkzeuge: o.werkzeuge } : {}),
   ...(o.kostenCent && o.kostenCent > 0 ? { kosten: { cent: Math.round(o.kostenCent * 100) / 100 } } : {}),
+  ...(o.ohneBeleg?.length ? { ohneBeleg: o.ohneBeleg } : {}),
 });
 
 /** Text auf die Thread-Grenze — darüber 413 im Schreibweg (nie gekürzt); hier nur für Altbestand/Kanal, der schon begrenzt war. */
@@ -54,9 +56,9 @@ export interface ManniZug {
  * wird zuerst angehängt (was Manni im Zug an den Thread schreibt — „An Head … gesendet“ — steht dann dahinter). Ist der Thread voll
  * (400 Nachrichten), entsteht eine Fortsetzung — nie gekürzt.
  */
-export async function manniFadenFuer(person: string, wunsch: unknown, text: string, o: { bereich: Bereich; sicht?: Bereich }): Promise<ManniZug | Fehler> {
+export async function manniFadenFuer(person: string, wunsch: unknown, text: string, o: { bereich: Bereich; sicht?: Bereich; anhaenge?: readonly Anhang[] }): Promise<ManniZug | Fehler> {
   const jetzt = iso();
-  const n = personNachricht(person, text, jetzt);
+  const n = personNachricht(person, text, jetzt, o.anhaenge);
   const neu = async (titel: string): Promise<ManniZug | Fehler> => {
     const f0: FadenKern = { id: neueKennung('fd'), besitzer: person, agent: MANNI, bereich: o.bereich, titel: titelAus(titel), status: 'offen', fremdGelesen: false, vertraulich: false, nachrichten: [], erstellt: jetzt, aktualisiert: jetzt, gelesenAm: jetzt, kette: ['zoe'] };
     const x = anhaengen(f0, [n], jetzt);
@@ -88,7 +90,7 @@ export async function manniFadenFuer(person: string, wunsch: unknown, text: stri
 }
 
 /** Die Antwort von Manni anhängen und die Marken des Zugs („fremd gelesen“, „vertraulich“) am Thread festhalten — nur ODER, nie zurück. */
-export async function manniAntwortAnhaengen(person: string, fadenId: string, text: string, o: { ki: boolean; werkzeuge?: NachrichtKern['werkzeuge']; fremdGelesen: boolean; vertraulich: boolean; kostenCent?: number }): Promise<FadenKern | null> {
+export async function manniAntwortAnhaengen(person: string, fadenId: string, text: string, o: { ki: boolean; werkzeuge?: NachrichtKern['werkzeuge']; fremdGelesen: boolean; vertraulich: boolean; kostenCent?: number; ohneBeleg?: string[] }): Promise<FadenKern | null> {
   const jetzt = iso();
   // Nie still kürzen (10.10., Paket V1 — vorher `grenze(text)`): eine lange Antwort in Teilen „Teil x von n“; Werkzeuge und Kosten am letzten Teil.
   const teile = inTeilen(text);

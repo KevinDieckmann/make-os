@@ -99,7 +99,7 @@ describe('Prüfung 18.12.: Karten dieses Zugs per Kennung (kimmi `vorschlagIds`)
     const q = readFileSync('app/api/kimmi/route.ts', 'utf8');
     expect(q).toContain('const vorschlagIds = [...new Set(werkzeuge.map(w => w.vorschlagId)');
     expect(q).toContain('body: { reply, handoffs, vorschlagIds,');
-    expect(q).toMatch(/body: \{ reply, fehler: satz, error: roh, ran: [^\n]*vorschlagIds,/);
+    expect(q).toMatch(/body: \{ reply, fehler: satz, error: roh, [^\n]*ran: [^\n]*vorschlagIds,/);
     const dock = readFileSync('components/os/manni/ManniDock.tsx', 'utf8');
     expect(dock).toContain('Array.isArray(d.vorschlagIds)');
   });

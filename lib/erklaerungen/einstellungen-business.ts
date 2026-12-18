@@ -438,6 +438,10 @@ export const EINSTELLUNGEN_BUSINESS = {
     was: 'Was gerade in der Firma geschieht — neue Leads, Zahlungseingänge, abgelaufene Angebote. Nur die Art des Ereignisses, nie Namen oder Beträge; der Klick öffnet den Eintrag.',
     beispiel: 'Steht dort „Zahlungseingang“ in Grün, ist eine Rechnung bezahlt worden. Ein Klick öffnet sie.',
   },
+  'manni.laufendeAuftraege': {
+    was: 'Größere Aufträge gibt Manni an den zuständigen Head. Hier siehst du je Auftrag den Plan in Schritten: was fertig ist, was gerade läuft und was auf dein Ja wartet. Wurde ein Auftrag unterbrochen, geht er mit „Weitermachen“ an derselben Stelle weiter. Darunter steht, wie viele eigene Regeln du hast.',
+    beispiel: 'Du bittest Manni, ein Kundengespräch vorzubereiten: Der Auftrag steht hier mit vier Schritten, der zweite läuft. Steht dort „wartet auf dein Ja“, liegt der Plan als Karte unter Freigaben.',
+  },
   'manni.freigaben': {
     was: 'Alles, was Manni oder die Heads vorbereitet haben und deine Zustimmung braucht. Jede Karte sagt, was passiert, wofür und ob es nach außen geht oder Geld betrifft. Nichts verlässt das System ohne deinen Klick.',
     beispiel: 'Eine Karte „Zahlungserinnerung an die Beispiel GmbH“ mit dem Hinweis „geht nach außen“: Erst dein Klick auf „Freigeben“ verschickt sie.',

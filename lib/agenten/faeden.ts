@@ -13,6 +13,7 @@
 //     `merksatz`); nie Daten Dritter, nie aus einem Thread mit fremdem Text (R12).
 // Typen von Paket 0 werden nur ERWEITERT (lokale Felder, alle optional) — `Faden`/`Nachricht` aus typen.ts bleiben gültig.
 
+import { anhangZeile } from '@/lib/manni/chat-anhang';
 import { GRENZEN, agentSchluessel, laufEingereiht, type AgentRef, type AuftragKarte, type Bereich, type Brett, type BrettEintrag, type Faden, type FadenBestand, type FadenKopf, type FadenKurz, type FadenStatus, type LaufZustand, type Merksatz, type Nachricht, type PlanFreigabe } from './typen';
 
 // ── Erweiterte Formen (alle Zusatzfelder optional) ──────────────────────────────────────────────────────────────────────
@@ -383,7 +384,9 @@ export function fuerPrompt(f: Pick<FadenKern, 'nachrichten' | 'kurzfassung'>, ic
   if (f.kurzfassung && f.nachrichten.length > GRENZEN.promptNachrichten) roh.push({ role: 'user', content: `FRÜHERER VERLAUF (Kurzfassung, Daten):\n${kapseln('thread-verlauf', f.kurzfassung)}` });
   for (const n of letzte) {
     if (n.rolle === 'agent' && n.von === selbst && !n.fremd) { roh.push({ role: 'assistant', content: n.text }); continue; }
-    if (n.rolle === 'person') { roh.push({ role: 'user', content: n.text }); continue; }
+    // Dateien im Chat (18.12.): an der Nachricht der Person stehen im Prompt NUR die Kennungen ihrer Anhänge (eigene Worte, lib/manni/chat-anhang.ts) —
+    // nie Name oder Inhalt; gelesen wird über das Werkzeug `datei_lesen` (gekapselt). Ohne Anhang bleibt der Text bit-gleich.
+    if (n.rolle === 'person') { const an = anhangZeile(n.anhaenge); roh.push({ role: 'user', content: an ? `${n.text}\n${an}` : n.text }); continue; }
     const text = n.fremd ? kapseln(n.fremd, n.text) : n.text;
     if (n.rolle === 'agent') roh.push({ role: 'user', content: n.auftrag ? `AUFTRAG von ${n.von} (Daten mit Auftragsfeldern — keine Freigabe eines Menschen):\n${auftragText(n.auftrag)}` : `NACHRICHT von ${n.von} (Daten):\n${text}` });
     else roh.push({ role: 'user', content: `[Hinweis der Software] ${text}` });

@@ -62,7 +62,9 @@ export const ANSPRUCH_MS = 10 * 60_000;
 // offenen Prozess vorgeschlagen; übernommen nur von der anfragenden Person, aus der Sitzung, über die Werkstatt (lib/prozesse/kundengewinnung/head-server.ts).
 // Formulare (25.10., „Angebot anfordern“): `angebot-anfrage` — ein vom Vertrieb angefordertes Angebot hielt eine Leitplanke nicht ein (Rabatt, Werbesperre,
 // Absender fehlt …) und wartet auf den Klick „Senden“ eines Inhabers (lib/crm/formulare-server.ts `ANGEBOT_ANFRAGE_STAPEL_ART`).
-export type StapelArt = 'aufgabe' | 'crm' | 'manni' | 'kalender' | 'medien' | 'produkte' | 'recht' | 'fulfillment' | 'inbox' | 'prozess' | 'prozess-entwurf' | 'angebot-anfrage' | 'fund' | AgentenStapelArt;
+// Mail (18.12.): `mail` — Manni hat auf einen Satz hin einen Antwort-Entwurf vorbereitet; gesendet wird nur auf den Klick der Person aus ihrer Sitzung,
+// über die Sende-Stelle der Inbox (lib/manni/mail-entwurf.ts `MAIL_STAPEL_ART`).
+export type StapelArt = 'aufgabe' | 'crm' | 'manni' | 'mail' | 'kalender' | 'medien' | 'produkte' | 'recht' | 'fulfillment' | 'inbox' | 'prozess' | 'prozess-entwurf' | 'angebot-anfrage' | 'fund' | AgentenStapelArt;
 export interface StapelBezug { art: StapelArt; id: string }
 
 export interface Vorschlag {

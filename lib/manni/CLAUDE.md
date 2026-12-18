@@ -34,6 +34,33 @@ Kevin: „im Sales der Head of Sales, im Marketing der Head of Marketing usw. �
 - Ein Ja über einen Kanal geht durch `freigabeWegPruefen(v, { …, kanal })` (zählt wie Dienstweg: Geld/Außen/Löschen nie) und steht über
   `vorabFesthalten(…, { kanal })` VOR der Wirkung im Protokoll. Ohne Schlüssel Übergang mit `MAKE_OS_KEY` (HOI gelb `kanal-schluessel`).
 
+## Mail-Antwort und Termine per Satz — nur als Karte (18.12.; Wächter `tests/manni-mail-entwurf.test.ts`, `tests/manni-termine.test.ts`)
+- **Mail:** `mail_antwort_vorbereiten` (lib/manni/mail-entwurf.ts, Vertrag `vorschlag` + `fremd: 'postfach'`, kapselt selbst) sucht das Gespräch in den
+  EIGENEN Postfächern (`stromFuer` mit der Sicht), lässt den Entwurf vom Entwurfs-Weg der Inbox schreiben (`inboxEntwurf` — nie ein zweiter Entwurfs-Prompt)
+  und legt eine Karte der Stapel-Art `mail` (`rechte: 'aussen'`, `fremdGelesen`). Gesendet wird NUR auf den Klick aus der eigenen Sitzung über `inboxSenden`
+  (`einmalig` je Karte); „Ändern & freigeben“ liest nur `text`, alles mit `_` bleibt. Neue Nachricht/anderer Empfänger seit dem Vorbereiten → 409. Titel ohne
+  Namen/Betreff. Nur Antworten in bestehenden eigenen Mail-Gesprächen (kein Team-Postfach, kein WhatsApp, keine neue Mail).
+- **Termine:** `termine_lesen` (lesen, `fremd: 'kalender'`) und `termin_vorbereiten` (`vorschlag`; anlegen · verschieben · absagen) in lib/manni/termin-werkzeug.ts —
+  Karten der vorhandenen Art `kalender` (Verteilung in `KALENDER_STAPEL_ART` nach Werkzeugname). Die Karte trägt die Rechteklasse der WIRKUNG (`terminRechte`:
+  Gäste `aussen`, Absagen `loeschen`, sonst `intern`). Auf das Ja läuft `/api/kalender/termin` — aus der Sitzung wie ein Klick (ohne Dienstschlüssel, mit
+  `einladungBestaetigt` nur bei Gästen), sonst `innen()` (nur `intern`). Anlegen ohne Kalendername (`bereich` → die Route wählt den eigenen Kalender); ändern
+  nur eigene Einzeltermine (`terminIstEigen`, `terminNichtAenderbar`) mit dem Stand vom Vorbereiten. Teilnehmer nur als Kontakt-Kennung bzw. Person des Haushalts.
+- Neue Karte mit Außenwirkung aus einem `vorschlag`-Werkzeug: `rechte` an der Karte setzen (sonst greift `freigabeWegPruefen` nicht) UND in der Art selbst
+  `opt.sitzung` prüfen.
+
+## Dateien im Chat und Push aufs Handy (18.12.; Wächter `tests/manni-chat-dateien.test.ts`, `tests/manni-push.test.ts`)
+- **Dateien/Fotos im Manni-Chat = Dateien der Aufgaben-Ablage** — kein neuer Bestand, kein zweiter Upload-Weg: das Dock (`components/os/manni/DockAnhang.tsx`)
+  lädt über `POST /api/aufgaben/dateien` an den Eingangs-Ort „Sonstige“ des Bereichs (`manniEingang`, lib/manni/chat-eingang.ts). `/api/kimmi` nimmt
+  `anhaenge: [{ art: 'datei', id }]` (≤ `MAX_CHAT_ANHAENGE`, nur mit Thread) und prüft jede Kennung VOR dem Zug (`chatAnhaengePruefen`: Sicht der Person UND
+  Bereich des Gesprächs, sonst 404). An der Nachricht stehen Art · Kennung · Name aus dem Eintrag des Servers; im Prompt NUR Kennung und Typ-Gruppe
+  (`anhangZeile` in `fuerPrompt`, `anhangHinweis` im flüchtigen Teil) — nie Name oder Inhalt. Gelesen wird über `datei_lesen` (mit Anhang immer im Angebot,
+  `WahlEingabe.anhang`); zuordnen (Kontakt, Beleg, Aufgabe) nur als Karte. Bilder: keine Texterkennung, das sagt der Hinweis.
+- **Push** (`lib/push/*`, Route `/api/push`, Worker `app/push-sw.js/route.ts`): Versand NUR `pushAnPerson` aus `pushHaken` der Meldestelle
+  (lib/meldungen/speicher.ts) bzw. der eigene Test-Push; Text und Ziel FEST je Art (`pushFuerMeldung`, nie Titel/Link einer Meldung, nie Privat-Arten);
+  Abo je Person und Gerät in `push-abos--<person>`, Adresse nur bekannter Push-Dienste (`endpunktErlaubt`); Schlüssel nur `MAKE_OS_PUSH_PUBLIC`/`_PRIVATE`
+  (ohne: Push aus). Neue Push-Art = Zeile in `PUSH_ARTEN` + fester Satz, der `pushInhalteFinden` besteht. Der Worker bekommt nie einen `fetch`-Handler.
+  Vision Control am Handy: `/os/manni?chat=1` (`WEG.manniChat`) zieht das Dock ≤ 720 px auf Vollbild (app/globals.css).
+
 ## Freigabe-Stapel getrennt nach Haushalt und Bereich (18.12., Bank-Audit „Firma und Privat getrennt — auch in der Datenhaltung“)
 - **Ablage** NUR über `lib/manni/stapel-ablage.ts`: neue Vorschläge liegen in `zoe-stapel--<haushalt>--business|privat|unklar` (`stapelName`, Fach =
   `fachVon(v)` = Bereich, ohne Bereich das **Klärfach** `unklar`, Register INSTANZ/„gemischt“). Der Altbestand `zoe-stapel` wird NUR noch gelesen (Übergang,
@@ -239,3 +266,29 @@ desselben Abends: „Firma und Privat liegen getrennt — auch in der Datenhaltu
 - **Nachholen aus dem Archiv** `scripts/neustart-nachholen.mjs` (lib/neustart/nachholen(-lauf).mjs): NUR `head-sales`/`-marketing`/`-event` (gefiltert: Merksätze,
   entschiedene Vorschläge, Autonomie), Ziel gewinnt beim Zusammenführen, Sicherung der bisherigen Datei, dieselbe Krypto wie der Umzug (`textOeffnen` exportiert).
   Nie Bestände, die Business und Privat mischen (`agents-config`, `agenten-skills--*`, `agenten-einstellung--*`), nie Gesundheit/Finanzen/Konten/Verläufe.
+
+## Angebot, Rechnung, Mahnung per Satz (18.12., Punkte 9/10; Wächter `tests/manni-angebot-satz.test.ts`, `tests/manni-rechnung-satz.test.ts`)
+- **Kein neues Werkzeug, keine neue Stapel-Art:** „Mach ein Angebot für … über …“ = `crm_vorschlag` Art `angebot_entwurf`; „Stell die Rechnung …“/„Mahne …“ =
+  `aktion_vorbereiten` (`rechnung_entwurf` · `rechnung_stellen` · `rechnung_mahnen`). Beim Ja laufen die bestehenden Routen (`/api/crm/angebot` `speichern`, `/api/rechnung`).
+- **Preise nur aus der Produktliste** (`lib/manni/angebot-satz.ts`, rein): Position = `produkt` (Name/Kennung) → Titel, Text, Preis-Teile, Listenpreis über
+  `angebotPositionenAusProdukt`. Eigener Preis, Rabatt, freie Position nur mit `abweichung` (ausdrückliche Angabe der Person, steht als „ABWEICHEND …“ an der Karte),
+  nach fremdem Text nie. Fehlt Produkt/Preis/Empfänger/Gesellschaft → Rückfrage, keine Karte. Beim Ja `listenpreiseGelten` gegen die heutige Liste (409). Nie `stellen` in crm-vorschlag.ts.
+- **Bezüge auflösen** (`lib/manni/geld-satz.ts`, rein; gelesen wird über `geldLesen` in aktion-werkzeug.ts wie ein Klick der Person): Name/Nummer → Kennung, nächste
+  Mahnstufe (nur gestellt + überfällig, nie überspringen), „stellen“ ohne Entwurf → erst `rechnung_entwurf` mit `stellen: true`; nach dessen Ja legt die Stapel-Art
+  die Karte „Rechnung stellen“ (geld, mit Stand) dazu — gestellt wird nur per eigenem Klick. Beträge an der Karte kommen aus Mandat/Angebot/Rechnung, nie aus der Eingabe.
+  Neue Geld-Aktion mit Namens-Bezug → in `GELD_SATZ_AKTIONEN` + Zweig in `geldAufloesen`. In Sicht Privat bereitet Manni keine davon vor (`GELD_NUR_BUSINESS`).
+
+## Mehrschritt-Aufträge sichtbar · Vorgangs-Gedächtnis · eigene Regeln (18.12.; Wächter `tests/manni-auftraege-anzeige.test.ts`, `tests/manni-vorgaenge.test.ts`, `tests/manni-regeln.test.ts`)
+- **Laufende Aufträge (Vision Control, rechts):** kein neuer Bestand — die Anzeige liest den Head-Thread, den `an_head` anlegt (Kette beginnt mit „zoe“), seine
+  Plan-Freigaben und Bretter. Regeln rein `lib/manni/auftraege-anzeige.ts` (`istManniAuftrag`, `auftragKoepfe`, `auftragAnzeige`), gelesen an EINER Stelle
+  `auftraegeFuer` (auftraege-anzeige-server.ts, Sicht über `fadenSichtbar`), Route `GET /api/manni/laufend` (nur Business, `ROUTEN_BEREICH`), Oberfläche
+  `components/os/manni/Auftraege.tsx`. „Weitermachen“ = die vorhandene Aktion `neu-starten` (`fd:<thread>`) — nie ein zweiter Fortsetzungs-Weg. Manni bekommt den
+  Stand flüchtig (`auftraegeBlock`, gekapselt) und nennt ihn von dort.
+- **Frühere Gespräche:** `lib/manni/vorgaenge.ts` (rein) rechnet NUR aus Köpfen des eigenen Index: Manni-Threads der Person, GENAU der Bereich (ohne Bereich:
+  nirgends), ≤ 5, ≤ 14 Tage. „Worum es ging“ = die letzte EIGENE Frage, nur ohne die Marken „fremd gelesen“/„vertraulich“ (sonst nur der Titel; solche Threads
+  werden dafür nie geladen). Der Block steht im FLÜCHTIGEN Teil des Prompts (`vorgaengeBlock`, `fremd()`), nie im stabilen. Werkzeug `fruehere_gespraeche`
+  (lesen, selbst gekapselt, Fremd-Quelle `gespraech` = vertraulich): nach dem Nachlesen ist das Gespräch IMMER „fremd gelesen“ und „vertraulich“.
+- **Eigene Regeln:** eine Regel IST eine wiederkehrende Hintergrundaufgabe bei einem Business-Head (Titel-Präfix `REGELN.praefix`, `istRegel`) — kein eigener Bestand,
+  keine zweite Verwaltung (Agenten › Geplant › Zeitpläne). `regel_anlegen` (Vertrag `vorschlag`) legt im Gespräch nur die Karte; angelegt wird über `planen` erst,
+  wenn `fuehreAus` mit `erzwingen` `kontext.freigegebenVon` setzt. Grenze `REGELN.jePerson` (beim Vorschlagen UND beim Ja, mit Text). Der Auftragstext der Regel
+  (`regelAuftrag`) hält fest: jeder Fall nur als Karte. Sperren (Not-Aus, Budget, Head aus, Hintergrund-KI) sind die der Hintergrundaufgaben.

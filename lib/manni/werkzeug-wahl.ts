@@ -58,12 +58,13 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
     werkzeuge: ['rechnungen_lage', 'business_index', 'mandate_lage', 'setze_kontostand', 'erfasse_rechnung', 'erfasse_zahlung', 'erfasse_planposten', 'monatsabschluss_erfassen', 'setze_ziele', 'gesellschaften_lesen'] },
   { id: 'haushalt', muster: W('haushalt', 'privat', 'buchung', 'ausgaben', 'sparquote', 'lebensmittel', 'lieferdienst', 'einkommen', 'fixkosten', 'budget'),
     werkzeuge: ['haushalt_stand', 'haushalt_buchungen', 'haushalt_zuordnen', 'haushalt_rechnung_bezahlt', 'haushalt_rechnung_erfassen'] },
-  { id: 'gesundheit', muster: W('gesundheit', 'schlaf', 'geschlafen', 'recovery', `hrv${E}`, 'ruhepuls', `puls${E}`, 'training', `sport${E}`, 'routine', 'journal', `haut${E}`, 'juck', `schub${E}`, 'streak', 'sauber', 'rückfall', 'verlangen', 'vital', 'tagesform', 'dankbar', 'stimmung', 'energie', 'müde', 'trainingsplan', 'wettkampf', 'marathon', 'hyrox', 'taper', 'laufen', 'gym'),
+  { id: 'gesundheit', muster: W('gesundheit', 'schlaf', 'geschlafen', 'recovery', `hrv${E}`, 'ruhepuls', `puls${E}`, 'training', `sport${E}`, 'routine', 'journal', `haut${E}`, 'juck', `schub${E}`, 'streak', 'sauber', 'rückfall', 'verlangen', 'vital', 'tagesform', 'dankbar', 'stimmung', 'energie', 'müde', 'trainingsplan', 'wettkampf', 'marathon', 'hyrox', 'taper', 'laufen gehen', 'war laufen', 'gehe laufen', 'lauftraining', 'joggen', 'gym'),
     werkzeuge: ['gesundheits_index', 'trainingsplan_lesen', 'trainingsplan_vorschlagen', 'setze_vitalwerte', 'hake_routine', 'journal_eintrag', 'haut_eintrag', 'streak_eintrag'] },
   { id: 'ernaehrung', muster: W('einkauf', `essen${E}`, 'ernährung', 'rezept', 'kochen', 'auf die liste', 'wir brauchen'),
     werkzeuge: ['einkauf_setzen'] },
-  { id: 'kalender', muster: W('termin', 'kalender', `block${E}`, 'blöcke', 'einplan', `plane?n?${E}`, 'fokuszeit', 'zeitfenster', `uhr${E}`, 'übermorgen', 'nachmittag', 'vormittag'),
-    werkzeuge: ['plan_block'] },
+  { id: 'kalender', muster: W('termin', 'kalender', `block${E}`, 'blöcke', 'einplan', `plane?n?${E}`, 'fokuszeit', 'zeitfenster', `uhr${E}`, 'übermorgen', 'nachmittag', 'vormittag', 'absag', 'einlad', 'meeting', 'treffen'),
+    // 18.12.: Termine lesen und als Karte vorbereiten (anlegen · verschieben · absagen); Wörter absag, einlad, meeting, treffen dazu.
+    werkzeuge: ['termin_vorbereiten', 'termine_lesen', 'plan_block'] },
   { id: 'aufgaben', muster: W('aufgabe', 'todo', 'to-do', 'erledig', 'projekt', 'unterlage', 'datei', 'dokument', 'überfällig', 'ueberfaellig', 'verschieb', 'priorit', 'zuweis', 'zuständig', 'was steht an', 'abhak', `hak${E}`),
     werkzeuge: ['aufgaben_lage', 'aufgabe_aendern', 'was_haengt', 'aufgabe_an_zoe', 'projekt_unterlagen', 'datei_lesen'] },
   { id: 'planung', muster: W('ziel', 'meilenstein', `fokus${E}`, `okr${E}`, 'quartal'),
@@ -71,8 +72,9 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
   // 18.12.: das Gedächtnis (fakt_merken, frag_gedaechtnis) wohnt hier statt im Kern.
   { id: 'wissen', muster: W('notiz', `brain${E}`, 'vault', 'obsidian', 'protokoll', 'wissen', 'offene frage', 'merk', 'gedächtnis', 'gedaechtnis', 'erinner'),
     werkzeuge: ['suche_wissen', 'fakt_merken', 'frag_gedaechtnis', 'notiz_anlegen', 'notiz_ergaenzen'] },
-  { id: 'inbox', muster: W('e-?mails?', `mails?${E}`, 'postfach', 'inbox', 'posteingang', 'nachricht', 'geschrieben'),
-    werkzeuge: ['lies_postfach'] },
+  { id: 'inbox', muster: W('e-?mails?', `mails?${E}`, 'postfach', 'inbox', 'posteingang', 'nachricht', 'geschrieben', 'antwort', 'zurückschreib', 'zurueckschreib'),
+    // 18.12.: Antwort als Entwurf per Satz (Karte im Stapel); Wörter antwort, zurückschreib dazu.
+    werkzeuge: ['lies_postfach', 'mail_antwort_vorbereiten'] },
   // 10.10. (Fulfillment C3): Lieferung je Mandat — Fall, Onboarding, Wert-Konto, Dossier der Analyse.
   { id: 'fulfillment', muster: W('fulfillment', 'dossier', 'onboarding', 'wert-?konto', 'quick ?wins?', 'kick-?off', 'diagnose', 'lieferung', 'kund', 'mandat'),
     werkzeuge: ['fulfillment_lage', 'mandate_lage'] },
@@ -84,6 +86,9 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
     werkzeuge: ['bauplan_notieren'] },
   { id: 'agenten', muster: W('agent', `lauf${E}`, 'läufe', 'starte', 'recherch', `board${E}`, 'wochenlage', 'parallel', 'hintergrund', 'lage über alles', 'transkript', 'zielliste', 'prospect', 'outreach', 'öffne'),
     werkzeuge: ['run_agent', 'starte_auftraege', 'open_agent', 'heads_lage'] },
+  // 18.12.: Vorgangs-Gedächtnis (ein früheres eigenes Gespräch nachlesen) und eigene Regeln in Worten (Karte zum Ja, lib/manni/vorgang-werkzeuge.ts).
+  { id: 'vorgaenge', muster: W('frühere[snr]? gespräch', 'fruehere[snr]? gespraech', 'letztes mal', 'neulich', 'wie besprochen', 'schon besprochen', `regeln?${E}`, 'immer wenn', 'jedes ?mal,? wenn', 'sobald ein', 'wenn ein(e|er)? .{2,60} (ist|sind|liegt|bleibt|wird),? (dann )?(bereite|erinner|leg|schlag|mach|schreib)'),
+    werkzeuge: ['fruehere_gespraeche', 'regel_anlegen'] },
 ];
 
 export interface WahlEingabe {
@@ -101,6 +106,8 @@ export interface WahlEingabe {
    * `textNenntCrm`, 09.10. spät): der Vertrieb kommt dazu, damit Manni einen Fakt dort vorschlagen kann (crm_vorschlag) statt nur zu merken.
    */
   crmGenannt?: boolean;
+  /** Die Nachricht trägt eine Datei aus der Aufgaben-Ablage (18.12., Dateien im Chat): `datei_lesen` kommt sicher mit — direkt nach dem Kern. */
+  anhang?: boolean;
 }
 
 /** Bezug → das Werkzeug, mit dem Manni zuerst nachsieht (wie crmBezugHinweis). */
@@ -115,6 +122,8 @@ const BEZUG_WERKZEUG: Readonly<Record<string, string>> = {
  */
 const VERTRIEB_VORNE: readonly { muster: RegExp; werkzeug: string }[] = [
   { muster: W('angebot'), werkzeug: 'angebote_lage' },
+  // 18.12. („Mach ein Angebot für … über …“): der Weg zum Entwurf als Karte steht dann sicher mit im Zug (Produkte löst crm_vorschlag selbst auf).
+  { muster: W('angebot'), werkzeug: 'crm_vorschlag' },
   { muster: W('firm'), werkzeug: 'firma_akte' },
   { muster: W('mandat'), werkzeug: 'mandate_lage' },
   { muster: W('qualifizier', `sql${E}`, `mql${E}`), werkzeug: 'qualifizierung_lage' },
@@ -138,6 +147,7 @@ export function manniWerkzeugWahl(e: WahlEingabe): { namen: string[]; bereiche: 
   const namen: string[] = [];
   const nimm = (n: string) => { if (namen.length < grenze && e.verfuegbar.has(n) && !namen.includes(n)) namen.push(n); };
   for (const k of MANNI_KERN) nimm(k);
+  if (e.anhang) nimm('datei_lesen');
   const getroffen = bereicheFuer(e.text, e.frueher ?? [], e.bezug);
   const bereiche = e.crmGenannt && !getroffen.includes('vertrieb') ? [...getroffen, 'vertrieb'] : getroffen;
   const listen = bereiche.map(id => {

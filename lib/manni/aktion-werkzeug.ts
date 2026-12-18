@@ -16,6 +16,8 @@ import { brauchtFreigabe, fehlschlag } from '@/lib/werkzeuge/vertrag';
 import { neueKennung } from '@/lib/kennung';
 import { AKTION, aktionPruefen, katalogText, nurMitSitzung, type AktionDef } from './aktionen';
 import { brauchtGeldZeile, geldZeile, GELD_ROUTEN } from './aktion-geld';
+import { GELD_NUR_BUSINESS, GELD_SATZ_AKTIONEN, geldAufloesen, type GeldLesen } from './geld-satz';
+import { localDay } from '@/lib/zeit';
 
 export const AKTION_WERKZEUG = 'aktion_vorbereiten';
 const KEINE_PERSON = 'Keine Person — Aktionen bereitet Manni nur für eine angemeldete Person vor.';
@@ -71,13 +73,46 @@ async function standLesen(def: AktionDef, felder: Record<string, unknown>, perso
   return typeof s === 'string' && s ? { ok: true, stand: s, ...(titel ? { titel } : {}), eintrag: e } : { ok: false, fehler: 'Eintrag ohne Stand.' };
 }
 
+/**
+ * 18.12. („per Satz“, lib/manni/geld-satz.ts): die Listen zum Nachschlagen von Mandat, Angebot und Rechnung — gelesen wie ein Klick der Person über
+ * die Route (ihre Rechte, ihre Sicht: ein Konto „nur Business“ sieht keine Privat-Einheit, ein fremder Haushalt nichts).
+ */
+function geldLesen(person: string): GeldLesen {
+  const liste = async <T>(route: string, pfad: string, abfrage?: string): Promise<{ ok: true; liste: T[] } | { ok: false; fehler: string }> => {
+    const r = await wieKlick(route, 'GET', person, undefined, abfrage);
+    if (r.status >= 400) return { ok: false, fehler: `Nicht lesbar (${r.status}): ${String(r.json.fehler ?? r.json.error ?? 'für dieses Konto nicht freigegeben')}`.slice(0, 300) };
+    let knoten: unknown = r.json;
+    for (const teil of pfad.split('.')) knoten = knoten && typeof knoten === 'object' ? (knoten as Record<string, unknown>)[teil] : undefined;
+    return { ok: true, liste: (Array.isArray(knoten) ? knoten : []).filter((x): x is T => !!x && typeof (x as { id?: unknown }).id === 'string') };
+  };
+  return {
+    rechnungen: () => liste('/api/rechnung', 'rechnungen', 'bereich=business'),
+    mandate: () => liste('/api/crm/bestand', 'stand.mandate', 'space=business'),
+    angebote: () => liste('/api/crm/angebot', 'angebote'),
+  };
+}
+
 const praefix = (id: string) => (id === 'ziel_anlegen' ? 'z' : id === 'meilenstein_anlegen' ? 'ms' : 'mk');
 
-async function vorbereiten(input: Record<string, unknown>, _origin: string, person?: string, kontext?: { zoe?: { fremdGelesen?: boolean } }): Promise<WerkzeugRueckgabe> {
+async function vorbereiten(input: Record<string, unknown>, _origin: string, person?: string, kontext?: { zoe?: { fremdGelesen?: boolean }; sicht?: 'privat' | 'business' }): Promise<WerkzeugRueckgabe> {
   if (!person) return fehlschlag('rechte', KEINE_PERSON);
   const { personImHaushaltDesInhabers } = await import('@/lib/zugang/haushalt-inhaber');
   if (!(await personImHaushaltDesInhabers(person))) return fehlschlag('rechte', 'Nur im Haushalt des Inhabers.');
-  const p = aktionPruefen(input.aktion, input.felder);
+  // 18.12. („per Satz“): Angebot/Rechnung/Mahnung — Name bzw. Nummer → Kennung, nächste Mahnstufe, „Wofür · Betrag aus dem Bestand“ für die Karte.
+  // In Sicht Privat gar nicht (kein Name, keine Nummer, kein Betrag aus dem Business in einem Privat-Gespräch).
+  let aktionEin: unknown = input.aktion;
+  let felderEin: unknown = input.felder;
+  let wofuer = '';
+  let wechsel = '';
+  if (typeof input.aktion === 'string' && GELD_SATZ_AKTIONEN.has(input.aktion)) {
+    if (kontext?.sicht === 'privat') return fehlschlag('rechte', GELD_NUR_BUSINESS);
+    let a: Awaited<ReturnType<typeof geldAufloesen>>;
+    try { a = await geldAufloesen(input.aktion, input.felder, geldLesen(person), localDay()); }
+    catch { return fehlschlag('voruebergehend', 'Fehlgeschlagen: Die Aktion konnte gerade nicht vorbereitet werden.'); }
+    if (!a.ok) return fehlschlag(a.klasse, a.fehler);
+    aktionEin = a.aktion; felderEin = a.felder; wofuer = a.zusatz ?? ''; wechsel = a.hinweis ?? '';
+  }
+  const p = aktionPruefen(aktionEin, felderEin);
   if (!p.ok) return fehlschlag('eingabe', p.fehler);
   const kennung = neueKennung(praefix(p.def.id));
   // Stand JETZT festhalten: geändert bis zum Ja → die Route antwortet 409, nie wird ein anderer Stand freigegeben.
@@ -105,7 +140,9 @@ async function vorbereiten(input: Record<string, unknown>, _origin: string, pers
     geld = ` — ${z.zeile}`;
   }
   const { lege } = await import('@/lib/manni/stapel');
-  const nachher = `${eintragTitel ? `„${eintragTitel}“: ` : ''}${p.def.vorschau(p.felder)}${geld}`;
+  // Karte: Was (Titel) · Wofür · Betrag aus dem Bestand · Link (nur über WEG).
+  const ziel = p.def.zeigen?.(p.felder, kennung);
+  const nachher = `${eintragTitel ? `„${eintragTitel}“: ` : ''}${p.def.vorschau(p.felder)}${geld}${wofuer ? ` — ${wofuer}` : ''}${ziel && GELD_SATZ_AKTIONEN.has(p.def.id) ? ` · ${ziel}` : ''}`;
   const anlass = typeof input.begruendung === 'string' && input.begruendung.trim() ? input.begruendung.trim().slice(0, 400) : undefined;
   // Rechte-Prüfung 13.12.: im Gespräch stand schon Text Dritter (Mail, Web, Notiz …) — die Karte sagt es sichtbar, und eine Aktion nach außen
   // bzw. mit Geld nimmt dann kein Ja per Wort an (`jaPerWort`), nur den Klick auf genau diese Karte.
@@ -117,7 +154,7 @@ async function vorbereiten(input: Record<string, unknown>, _origin: string, pers
     ...(anlass ? { anlass } : {}),
   });
   const wie = nurMitSitzung(p.def) ? 'Das geht nach außen bzw. betrifft Geld: ausgeführt wird nur auf das Ja der Person in ihrer eigenen Sitzung (Vision Control oder Stapel).' : 'Ausgeführt wird auf das Ja der Person.';
-  return brauchtFreigabe(`VORBEREITET, NICHT AUSGEFÜHRT — ${p.def.titel}: ${nachher}. Karte ${v.id} wartet im Freigabe-Stapel. ${wie} Sag knapp, was du vorbereitet hast, und frag nach dem Ja — behaupte NICHT, es sei erledigt oder versendet.`, v.id);
+  return brauchtFreigabe(`VORBEREITET, NICHT AUSGEFÜHRT — ${p.def.titel}: ${nachher}. Karte ${v.id} wartet im Freigabe-Stapel. ${wechsel ? `${wechsel} ` : ''}${wie} Sag knapp, was du vorbereitet hast, und frag nach dem Ja — behaupte NICHT, es sei erledigt oder versendet.`, v.id);
 }
 
 export type AktionAntwort = { status: number; json: Record<string, unknown> };
@@ -173,7 +210,17 @@ export const MANNI_STAPEL_ART: StapelArtFreigabe = {
     catch (e) { await loslassen(v.id); throw e; }
     if (abgelehnt(r)) { await loslassen(v.id); return { ok: false, status: statusAus(r.status >= 400 ? r.status : 409), fehler: fehlerText(r) }; }
     const ziel = p.def.zeigen?.(p.felder, kennung);
-    const text = `Erledigt: ${p.def.titel} — ${p.def.vorschau(p.felder)}${ziel ? ` (${ziel})` : ''}`;
+    // 18.12. („per Satz“): „Stell die Rechnung für Mandat X“ ohne Entwurf — der Entwurf steht jetzt; die Karte „Rechnung stellen“ (Klasse geld, mit
+    // Stand, Betrag und Empfänger aus dem Entwurf) kommt dazu. Sie ist ein EIGENES Ja per Klick — hier wird nichts gestellt.
+    let folge = '';
+    if (p.def.id === 'rechnung_entwurf' && p.felder.stellen === true) {
+      const rid = (r.json.rechnung as { id?: unknown } | undefined)?.id;
+      try {
+        const f = typeof rid === 'string' ? await vorbereiten({ aktion: 'rechnung_stellen', felder: { id: rid }, begruendung: 'Folgt auf den eben angelegten Rechnungsentwurf.' }, '', person, v.eingabe.fremd === true ? { zoe: { fremdGelesen: true } } : undefined) : null;
+        folge = f && typeof f !== 'string' && f.art === 'braucht_freigabe' ? ' · Die Karte „Rechnung stellen“ liegt jetzt bereit (eigenes Ja).' : ` · Die Karte zum Stellen konnte nicht vorbereitet werden${f && typeof f !== 'string' ? `: ${f.meldung.slice(0, 200)}` : ''} — bitte den Entwurf prüfen.`;
+      } catch { folge = ' · Die Karte zum Stellen konnte nicht vorbereitet werden — bitte den Entwurf prüfen.'; }
+    }
+    const text = `Erledigt: ${p.def.titel} — ${p.def.vorschau(p.felder)}${ziel ? ` (${ziel})` : ''}${folge}`;
     await entscheide(v.id, 'freigegeben', { ergebnis: text, von: person, ausArbeit: true });
     const { notiere } = await import('@/lib/manni/protokoll');
     await notiere({ werkzeug: AKTION_WERKZEUG, gruppe: 'manni', risiko: 'freigabe', eingabe: { aktion: p.def.id }, ergebnis: text, ok: true, quelle: 'stapel', person, ruecknahme: null });

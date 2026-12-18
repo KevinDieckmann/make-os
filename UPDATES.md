@@ -14,6 +14,22 @@ die Altbestände ohne Suffix werden weiter gelesen, nie umgeschrieben (Warteschl
 Altbestände wie bisher, Neues seit dem Update läge dann nur in den Fächern. Offene `rechnung_mahnen`-Karten von vor dem Update → 409 „neu vorbereiten“.
 **Gates vor dem Upload:** Update-Probe mit Altbestand (Saat-Zusatz enthält alten Stapel, Gedächtnis, Protokoll) + Server-Sicherung, dann Kevins Wort.
 
+## 18.12.2026 abends — Manni-Ausbau „20 Punkte“ (nur lokal, Branch `manni`; Was ist neu `u-2026-12-18`)
+- **Inhalt:** ausfallsicherer Modellzugang + Vorwarnung (lib/ki/ausfall.ts, `GET /api/manni/bereit`), Prüfgespräche und Angriffs-Prüfsatz
+  (lib/manni/pruefung/, `scripts/manni-pruefung.mjs`), Belegpflicht für Zahlen (lib/manni/beleg.ts), Daumen · „Warum?“ · Kosten im Gespräch,
+  Merksatz korrigieren (`PATCH /api/manni/gedaechtnis`), Mail-Antwort und Termine per Satz (Stapel-Art `mail`, `termin_vorbereiten`), Angebot ·
+  Rechnung · Mahnung per Satz (Listenpreise nur aus der Produktliste), laufende Aufträge (`GET /api/manni/laufend`), frühere Gespräche, eigene
+  Regeln (`regel_anlegen`), Dateien im Gespräch, Push (lib/push/, `app/push-sw.js`). `fremd()` entschärft jetzt auch nahe Varianten des Rahmen-Tags.
+- **Daten:** nur additiv. Neuer Bestand je Person `push-abos--<person>` (entsteht erst beim Einschalten), neue optionale Felder an Nachrichten
+  (`ohneBeleg`), an Karten (`rechte`, `fremdGelesen`), in `ki-stand` (`guthabenGemeldetAm`), neue Stapel-Art `mail`. Nichts wird umgeschrieben.
+- **Einmal-Schritte nach dem Upload (Server, nur Kevin):** (1) optional Push: `node scripts/push-schluessel.mjs` → `MAKE_OS_PUSH_PUBLIC` /
+  `MAKE_OS_PUSH_PRIVATE` in `.env`, `docker compose up -d`; ohne Schlüssel bleibt Push aus und die Oberfläche sagt es. (2) optional Ersatz-Zugang
+  für die KI (Vertex EU, AVV im Empfänger-Register bestätigen) — ohne ihn bleibt alles wie bisher, nur mit klarem Offline-Satz. (3) Empfänger
+  „Push-Dienste“ in Einstellungen › Datenschutz prüfen.
+- **Mit KI-Guthaben nachholen:** `node scripts/manni-pruefung.mjs` und `--angriffe` gegen die Demo-Instanz (Note je Ebene; nur lokal, gibt nie frei).
+- **Nicht erprobt (ehrlich):** echte Modellläufe, echter Push an ein Gerät, Vollbild am Handy, Durchstich mit echtem Postfach/Kalender.
+- **Gates wie immer:** Update-Probe mit Altbestand, Server-Sicherung, dann erst `main`.
+
 ## 18.12.2026 — Kanal-Schlüssel für Telegram/WhatsApp (nur lokal, Branch `manni`; Bank-Audit)
 - **Was:** Telegram und die Manni-Nummer auf WhatsApp rufen Manni (`POST /api/kimmi`) nicht mehr mit dem Dienstschlüssel, sondern mit dem
   eingeschränkten `MAKE_OS_KANAL_KEY` (Kopf `x-make-kanal` + `x-make-kanal-art` + Person). Die Middleware nimmt ihn nur von innen und nur für

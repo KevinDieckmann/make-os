@@ -113,15 +113,43 @@ async function schonImKalender(t: { titel: string; start: string }): Promise<boo
   return !!g?.termine.some(x => x.titel.trim().toLowerCase() === titel && x.start.slice(0, 16) === t.start.slice(0, 16));
 }
 
+/** Werkzeugname der Termin-Karten (lib/manni/termin-werkzeug.ts `TERMIN_WERKZEUG`) — hier als Text, damit kein Import-Kreis entsteht. */
+const TERMIN_KARTE_WERKZEUG = 'termin_vorbereiten';
+
+/**
+ * Eine Termin-Karte freigeben (18.12.): beanspruchen (nur die Person, für die Manni sie vorbereitet hat), ausführen über die Termin-Route
+ * (`terminKarteAusfuehren`), entscheiden. Scheitert es, bleibt die Karte offen — mit Grund.
+ */
+async function terminKarteFreigeben(vIn: Vorschlag, person: string, sitzung: boolean): Promise<Awaited<ReturnType<StapelArtFreigabe['freigeben']>>> {
+  const a = await beanspruche(vIn.id, person, v => {
+    if (v.bezug?.art !== 'kalender' || v.werkzeug !== TERMIN_KARTE_WERKZEUG) return { status: 404, fehler: 'Karte nicht gefunden.' };
+    if (v.person !== person) return { status: 403, fehler: 'Nur die Person, für die Manni den Termin vorbereitet hat, gibt ihn frei.' };
+    return null;
+  });
+  if (!a.ok) return { ok: false, status: a.status, fehler: a.fehler };
+  const v = a.v;
+  let r: Awaited<ReturnType<StapelArtFreigabe['freigeben']>>;
+  try { r = await (await import('./termin-werkzeug')).terminKarteAusfuehren(v, person, sitzung); }
+  catch (e) { await loslassen(v.id); throw e; }
+  if (!r.ok) { await loslassen(v.id); return r; }
+  await entscheide(v.id, 'freigegeben', { ergebnis: r.text, von: person, ausArbeit: true });
+  // Protokoll: nur Kennung der Karte und Feldnamen — nie Titel, Ort oder Adressen.
+  await notiere({ werkzeug: TERMIN_KARTE_WERKZEUG, gruppe: KALENDER_GRUPPE, risiko: 'freigabe', eingabe: { vorschlagId: v.id }, felder: [String(v.eingabe.aktion ?? '').slice(0, 20)], ergebnis: 'Termin-Karte ausgeführt (Freigabe)', ok: true, quelle: 'stapel', person, ruecknahme: null });
+  return r;
+}
+
 /**
  * Stapel-Art „kalender“: Freigabe per Klick — beanspruchen (in der Sperre), anlegen über den Termin-Schreibweg,
  * entscheiden (mit Person, dauerhaft). Scheitert es, bleibt der Vorschlag offen. „Ändern & freigeben“ gibt es hier
  * nicht: angelegt wird genau, was vorgeschlagen und gezeigt wurde (Zeit ändern → danach im Kalender verschieben).
  */
 export const KALENDER_STAPEL_ART: StapelArtFreigabe = {
-  freigeben: async (vIn, person) => {
+  freigeben: async (vIn, person, opt) => {
     const { personImHaushaltDesInhabers } = await import('@/lib/zugang/haushalt-inhaber');
     if (!person || !(await personImHaushaltDesInhabers(person))) return { ok: false, status: 403, fehler: 'Nur im Haushalt des Inhabers.' };
+    // 18.12.: Termin-Karten aus dem Gespräch (anlegen · verschieben · absagen — lib/manni/termin-werkzeug.ts) laufen in derselben Art, über
+    // dieselbe Termin-Route; mit Gästen bzw. beim Absagen nur aus der eigenen Sitzung.
+    if (vIn.werkzeug === TERMIN_KARTE_WERKZEUG) return terminKarteFreigeben(vIn, person, opt?.sitzung === true);
     const a = await beanspruche(vIn.id, person, v => {
       if (v.bezug?.art !== 'kalender' || v.werkzeug !== KALENDER_VORSCHLAG_WERKZEUG) return { status: 404, fehler: 'Vorschlag nicht gefunden.' };
       if (v.person && v.person !== person) return { status: 403, fehler: 'Nur die Person, für die Manni ihn vorbereitet hat, gibt ihn frei.' };

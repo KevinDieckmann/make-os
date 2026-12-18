@@ -20,6 +20,9 @@ const FREI = [
     'suche_kontakt', 'suche_wissen', 'trainingsplan_lesen',
     // 18.12.: nur lesen (lib/manni/lage-werkzeuge.ts).
     'rechnungen_lage', 'was_haengt', 'vertrieb_woche', 'brevo_lage',
+    // 18.12.: Mail-Antwort als Entwurf und Termine — lesen bzw. legen NUR eine Karte (die Karte selbst trägt aussen/loeschen: nur per Klick).
+    'mail_antwort_vorbereiten', 'termine_lesen', 'termin_vorbereiten',
+    'fruehere_gespraeche', 'regel_anlegen',
 ];
 /** Wirken erst nach dem Klick der Person im Stapel. */
 const FREIGABE = [

@@ -238,7 +238,8 @@ export async function POST(req: Request) {
       if (wert === undefined || !nachrichtId) return nein(400, 'Bewertung: Nachricht und Daumen (hoch | runter | null) fehlen.');
       const { ABLEHNGRUENDE } = await import('@/lib/heads/lernen');
       const grund = body.grund === undefined || body.grund === null ? undefined : String(body.grund);
-      if (grund !== undefined && (wert !== 'runter' || !ABLEHNGRUENDE.some(g => g.id === grund))) return nein(400, 'Grund nur beim Daumen runter und nur aus der Liste.');
+      const { istAntwortGrund } = await import('@/lib/manni/antwort-gruende');
+      if (grund !== undefined && (wert !== 'runter' || !(ABLEHNGRUENDE.some(g => g.id === grund) || istAntwortGrund(grund)))) return nein(400, 'Grund nur beim Daumen runter und nur aus der Liste.');
       const { daumenSetzen } = await import('@/lib/agenten/leistung');
       return ergebnis(await fadenAendern(person, fadenId, f => {
         const i = f.nachrichten.findIndex(n => n.id === nachrichtId);

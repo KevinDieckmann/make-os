@@ -153,6 +153,17 @@ async function kettenLage(): Promise<KettenLage | null> {
   return p ? { zeit: p.zeit, ok: p.ok, dateien: p.dateien, eintraege: p.eintraege, fehler: p.fehler, warnungen: p.warnungen, getilgt: p.getilgt, namen: p.befunde.filter(b => b.stand === 'fehler').map(b => b.name) } : null;
 }
 
+/** KI-Ersatz-Zugang und Budget-Stufe (18.12.) — nur ja/nein und Stufe, nie Beträge oder Schlüssel; Fehler → ohne Angabe. Lesen schreibt nichts. */
+async function kiZusatz(): Promise<{ ersatz?: boolean; budgetStufe?: number }> {
+  try {
+    const tor = await import('@/lib/ki/tor');
+    const ersatz = !!(await tor.textErsatz(['allgemein'], ['anthropic']));
+    const g = await tor.budgetGrenzen().catch(() => null);
+    const budgetStufe = g && (g.monatGrenzeCent !== null || g.gesamtGrenze) ? tor.budgetStufe(await tor.budgetStand()) : 0;
+    return { ersatz, budgetStufe };
+  } catch { return {}; }
+}
+
 export async function innenLage(jetzt = new Date().toISOString()): Promise<InnenLage> {
   const [auftraege, warte, anmeldungen, takt, best, fehlerDatei, csp, ds, sl, dk] = await Promise.all([
     lies().catch(() => []), stand().catch(() => ({ offen: 0, laeuft: 0, fertig: 0, fehler: 0 })), alle().catch(() => []), letzterTakt(jetzt), bestaende(),
@@ -172,7 +183,7 @@ export async function innenLage(jetzt = new Date().toISOString()): Promise<Innen
     anmeldungen: { fehl24h: fehlanmeldungen24h(anmeldungen, jetzt), neueNetze7d: neueNetze7d(anmeldungen, jetzt) },
     csp: cspBild(csp?.meldungen ?? [], jetzt),
     verschluesselt: datenSchluessel() !== null,
-    ki: { schluessel: hasAnthropicKey(), guthabenLeerSeit: guthabenStand().leerSeit, pruef: (p => ({ gesetzt: p.gesetzt, aktiv: p.gesetzt && p.aktiv, produktion: process.env.NODE_ENV === 'production' && (process.env.MAKE_OS_DEMO ?? '').trim() !== '1' }))(pruefEndpunkt()) },
+    ki: { schluessel: hasAnthropicKey(), guthabenLeerSeit: guthabenStand().leerSeit, ...(await kiZusatz()), pruef: (p => ({ gesetzt: p.gesetzt, aktiv: p.gesetzt && p.aktiv, produktion: process.env.NODE_ENV === 'production' && (process.env.MAKE_OS_DEMO ?? '').trim() !== '1' }))(pruefEndpunkt()) },
     datenschicht: ds, sicherungLauf: sl, durchsicht: dk,
     datenschutz: { pepper: pepperGesetzt(), grabsteinOrdner: grabsteinOrdnerKonfiguriert(), produktion: process.env.NODE_ENV === 'production' },
     absichten: await absichtenLage(new Date(jetzt), MINDEST_ALTER_MS),

@@ -111,6 +111,13 @@ export const EINSTELLUNGEN_KONTO = {
     aus: 'Kein Vibrieren — leiser, spart Akku.',
   },
 
+  'bedienung.push': {
+    was: 'Ein kurzer Hinweis auf diesem Gerät, auch wenn die App zu ist: dass eine Freigabe wartet oder ein Bericht bereitliegt. Der Hinweis ist immer neutral — ohne Namen, Zahlen oder Inhalte; die stehen nur in der App. Gilt je Person und je Gerät. Am iPhone geht es nur in der installierten App (zum Home-Bildschirm hinzugefügt).',
+    beispiel: 'Du bist unterwegs, und ein vorbereiteter Entwurf braucht deine Zustimmung. Auf dem Handy erscheint „Eine Freigabe wartet.“ — ein Tipp öffnet die Freigaben, dort siehst du, worum es geht.',
+    an: 'Dieses Gerät bekommt neutrale Hinweise. Zugestellt werden sie über den Push-Dienst des Browser-Herstellers; er sieht den Inhalt nicht.',
+    aus: 'Kein Hinweis auf diesem Gerät — die Glocke oben rechts zeigt weiter alles.',
+  },
+
   // ── Verbindungen, Postfächer, Manni auf WhatsApp ─────────────────────────────────────────────────────────────────────────
   'postfach.teilen': {
     was: 'Ein Business-Postfach mit dem Team teilen: Alle im Haushalt mit Zugang zu diesem Bereich sehen die Gespräche, antworten als dieses Postfach und tragen ein, wer sich kümmert. Dein Passwort, der Abgleich und das Senden bleiben bei dir.',

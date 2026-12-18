@@ -22,6 +22,9 @@ import { WERKZEUGE } from './werkzeuge';
 import { businessFirmaAus, finanzOrtName, istGesellschaft, kontoName } from '@/lib/einheiten';
 import { AUFGABEN_REGISTER } from './aufgaben-werkzeuge';
 import { AKTION_REGISTER } from '@/lib/manni/aktion-werkzeug';
+import { VORGANG_REGISTER } from '@/lib/manni/vorgang-werkzeuge';
+import { MAIL_REGISTER } from '@/lib/manni/mail-entwurf';
+import { TERMIN_REGISTER } from '@/lib/manni/termin-werkzeug';
 import { SPORT_REGISTER } from './sport-werkzeuge';
 import { ARBEIT_REGISTER } from './arbeit-werkzeug';
 import { planZugangFuer } from '@/lib/finanzen/haushalt/zugriff';
@@ -420,6 +423,11 @@ export const REGISTER: Record<string, Eintrag> = {
   ...AUFGABEN_REGISTER,
   // Manni handelt (13.12., F1): frei, weil es nur eine Karte in den Stapel legt — ausgeführt wird erst auf das Ja.
   ...AKTION_REGISTER,
+  // 18.12.: frühere eigene Gespräche nachlesen, eigene Regel als Karte vorschlagen (lib/manni/vorgang-werkzeuge.ts).
+  ...VORGANG_REGISTER,
+  // 18.12.: Mail-Antwort als Entwurf, Termine lesen und als Karte vorbereiten — legen nur in den Stapel bzw. lesen nur.
+  ...MAIL_REGISTER,
+  ...TERMIN_REGISTER,
   // Trainingsplan (09.10.): lesen frei, VORSCHLAGEN nur über den Stapel — gespeichert wird erst nach Freigabe der Person.
   ...SPORT_REGISTER,
   // Eine Suche über Brain und App (29.09., B3, lib/manni/arbeit-werkzeug.ts) — nur lesen.

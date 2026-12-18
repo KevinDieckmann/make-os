@@ -23,6 +23,9 @@ import type { FaktArt } from './gedaechtnis';
 import { projektUnterlagen, dateiLesen } from './aufgaben-unterlagen';
 import { AUFGABEN_WERKZEUGE } from './aufgaben-werkzeuge';
 import { AKTION_WERKZEUGE } from '@/lib/manni/aktion-werkzeug';
+import { VORGANG_WERKZEUGE } from '@/lib/manni/vorgang-werkzeuge';
+import { MAIL_WERKZEUGE } from '@/lib/manni/mail-entwurf';
+import { TERMIN_WERKZEUGE } from '@/lib/manni/termin-werkzeug';
 import { ARBEIT_WERKZEUGE } from './arbeit-werkzeug';
 import { SPORT_WERKZEUGE } from './sport-werkzeuge';
 import { CRM_LESE_LAEUFE, suche_kontakt as sucheKontaktSicht, crm_lage as crmLageSicht } from './crm-werkzeuge';
@@ -1182,6 +1185,11 @@ export const WERKZEUGE: Record<string, { gruppe: string; lauf: Lauf }> = {
   ...AUFGABEN_WERKZEUGE,
   // Manni handelt (13.12., F1): aktion_vorbereiten legt nur eine Karte in den Stapel (Art „manni“) — prüft den Haushalt selbst.
   ...AKTION_WERKZEUGE,
+  // 18.12.: fruehere_gespraeche (nur eigene Manni-Threads im Bereich der Sicht), regel_anlegen (Karte; angelegt erst auf das Ja) — prüfen Person und Haushalt selbst.
+  ...VORGANG_WERKZEUGE,
+  // 18.12.: Mail-Antwort als Entwurf (lib/manni/mail-entwurf.ts), Termine lesen/vorbereiten (lib/manni/termin-werkzeug.ts).
+  ...MAIL_WERKZEUGE,
+  ...TERMIN_WERKZEUGE,
   // Eine Suche über Brain und App (29.09., B3): suche_arbeit — prüft den Haushalt selbst (lib/manni/arbeit-werkzeug.ts).
   ...ARBEIT_WERKZEUGE,
   // Trainingsplan lesen/vorschlagen (09.10., lib/manni/sport-werkzeuge.ts): nur die eigene Person, Gruppe „gesundheit“ (Einwilligung (a)+(b)).

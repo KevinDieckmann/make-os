@@ -37,6 +37,8 @@ import { innenAdresse } from '@/lib/innen';
 import { modellSchranke, zuGross, ZU_GROSS } from '@/lib/zugang/umfang';
 import { FREMD_WERKZEUGE, FREMD_AGENTEN } from '@/lib/manni/fremd';
 import { AUFGABEN_DATEI_WERKZEUGE } from '@/lib/manni/aufgaben-unterlagen';
+import { anhaengeAus, anhangHinweis, fuerThread, type GepruefterAnhang } from '@/lib/manni/chat-anhang';
+import { chatAnhaengePruefen } from '@/lib/manni/chat-anhang-server';
 import { crmBezugAus, crmBezugHinweis } from '@/lib/manni/crm-werkzeug-defs';
 import { BUSINESS_EINHEITEN_NAMEN, PRIVAT_EINHEITEN_NAMEN } from '@/lib/einheiten';
 import { MARKE_EVENTS } from '@/lib/crm/marke';
@@ -52,10 +54,14 @@ import { buehnenZiel, type BuehnenZiel } from '@/lib/manni/buehne';
 import { SEITEN_SUCHE } from '@/lib/make-one/seiten';
 import { manniWerkzeugWahl } from '@/lib/manni/werkzeug-wahl';
 import { schleife, type AufrufErgebnis } from '@/lib/agenten/schleife';
+import { manniOffline, manniOfflineSatz } from '@/lib/manni/offline';
+import { offlineCode } from '@/lib/ki/ausfall';
 import { headFrageKategorien, headsImPrompt, manniHeadsFuer } from '@/lib/agenten/manni-heads';
 import { headImBereich } from '@/lib/agenten/sicht';
 import { fachAgentInSicht } from '@/lib/agenten/werkzeuge';
 import { istFadenId } from '@/lib/agenten/faeden';
+import { GRENZEN } from '@/lib/agenten/typen';
+import { belegPruefen } from '@/lib/manni/beleg';
 import { eigenerManniFaden, manniAntwortAnhaengen, manniFadenFuer, manniHinweisAnhaengen, manniVerlaufUebernehmen, type ManniZug } from '@/lib/agenten/manni-faden';
 import { einmalig } from '@/lib/store/anfragen';
 import { haushaltsSpeicher } from '@/lib/aufgaben/sicht';
@@ -172,6 +178,8 @@ function systemPrompt(extra: string | undefined, live: string | undefined, forts
     hat('ansicht_zeigen') ? `BÜHNE (Vision Control): ${n} steuert MAKE OS im Gespräch mit dir; in der Mitte des Bildschirms liegt die Bühne. Öffne mit ansicht_zeigen die Ansicht, die deine Antwort zeigt oder in der ${n} weiterarbeiten will (Aufgaben, Kalender, Markttraktion, Finanzen, Freigaben …) — unaufgefordert, wenn es hilft. Meist reicht eine; will ${n} mehreres zugleich sehen (Lagebild, Vergleich), öffne bis zu vier — sie stehen dann nebeneinander. Sag in einem Satz, was dort zu sehen ist; erzähl nicht nach, was ohnehin auf dem Bildschirm steht. LAGEBILD ("Was ist los?", "Wie stehen wir?"): ruf die passenden Lese-Werkzeuge (Finanzen/Index, Aufgaben, Angebote, Mandate, Vertrieb) GEMEINSAM in EINER Runde auf — sie laufen gleichzeitig —, dann höchstens drei Sätze: was zuerst dran ist, mit Zahl und Quelle; geschätzt wird nichts.` : '',
     // 18.12. (Prüfung vor dem Probelauf): in Vision Control ist Manni der digitale CEO — er handelt vor, statt nur anzubieten.
     hat('ansicht_zeigen') && hat('aktion_vorbereiten') ? `DEINE ROLLE IN VISION CONTROL: Hier bist du der digitale CEO des Business von ${n} — nur Business, nie Privates. Du führst: du siehst nach, entscheidest, was zuerst dran ist, und BEREITEST DIE AKTION GLEICH VOR, statt sie nur anzubieten. Findest du beim Lagebild oder in einer Antwort etwas, das hängt (überfällige Rechnung, Deal ohne nächsten Schritt, fälliges Follow-up, nahe Frist), dann lege im selben Zug die passende Karte an (Mahnung, nächster Deal-Schritt, Aufgabe, Entwurf) — höchstens drei Karten je Zug, die wichtigste zuerst. Jede Karte ändert erst auf das Ja von ${n} etwas; sag knapp „Liegt als Karte bereit — Ja?“. Für Kennungen (Rechnung, Deal, Mandat, Kontakt) sieh IMMER zuerst mit dem Lese-Werkzeug nach — erfinde nie eine Kennung. Ziele und Meilensteine legst du hier über aktion_vorbereiten an. Kannst du etwas nicht selbst, gib es mit an_head dem zuständigen Head und sag, wann der Bericht kommt.` : '',
+    // 18.12.: größere Aufträge als EIN Auftrag mit Schritten an den Head — die Person sieht Plan und Stand rechts (components/os/manni/Auftraege.tsx).
+    hat('ansicht_zeigen') && o.heads ? `GRÖSSERE AUFTRÄGE: Braucht ein Anliegen mehrere Schritte (ein Gespräch vorbereiten, eine Kampagne aufsetzen), gib es mit an_head als EINEN Auftrag an den zuständigen Head und nenne darin die Schritte in Reihenfolge — der Head plant, ${n} sieht Plan und Stand rechts unter „Laufende Aufträge“ (Schritte, was läuft, was auf ein Ja wartet). Fragt ${n} nach dem Stand, nenne ihn so, wie er unter LAUFENDE AUFTRÄGE steht — erfinde keinen Fortschritt; steht dort nichts, sag das.` : '',
     hat('starte_auftraege') ? 'PARALLEL ARBEITEN: Braucht ein Anliegen mehrere Fach-Agenten oder dauert es länger, dann nimm starte_auftraege und schick sie GEMEINSAM los — sie laufen im Hintergrund weiter, und niemand wartet. Antworte dann sofort und sag, was gerade läuft.' : '',
     hat('plan_block') ? 'PLANEN: Mit plan_block schlägst du einen Block im Kalender der Person vor, mit der du sprichst (Fokus, Routinen, Pausen, Aufgaben, Blockzeiten). Bittet sie dich, etwas einzuplanen, dann ruf plan_block auf — der Block liegt danach als Vorschlag in ihrem Stapel und steht erst nach ihrem Klick im Kalender (Kollisionen mit festen Terminen prüft der Server bei der Freigabe). Frag vorher freie_zeit. Zeitfenster 06:00–22:00, Raster 15 Minuten.' : '',
     'FREIE ZEIT: Bevor du einen Termin, ein gemeinsames Zeitfenster oder einen Block vorschlägst, frag freie_zeit (nur lesen: Arbeitszeit, Termine, Abwesenheit, Feiertage — nur Zeiten, nie Titel). Einen Termin mit Dritten legst du NIE selbst an — nenn die freien Zeiten, angelegt wird per Klick im Kalender.',
@@ -199,7 +207,7 @@ export async function POST(req: Request) {
   // Bereich des Gesprächs (09.10. spät): der konkrete `space` des Browsers (Kopf nur noch Privat · Business); `bereich` (privat · business ·
   // alles) überstimmt ihn optional, z. B. für einen Aufrufer ohne Space. Nur geprüft (`bereichAus`), nie mehr: er ordnet Vorschläge im Stapel
   // zu (Regel (c), lib/manni/bereich.ts) und wählt die Merksätze des Gesprächs. Ohne beides (Telegram, WhatsApp): kein Bereich.
-  let payload: { message?: string; context?: string; noTools?: boolean; verlauf?: VerlaufNachricht[]; space?: string; bereich?: unknown; bezug?: unknown; zoeFaden?: unknown; anfrageId?: unknown; buehne?: unknown; ansicht?: unknown };
+  let payload: { message?: string; context?: string; noTools?: boolean; verlauf?: VerlaufNachricht[]; space?: string; bereich?: unknown; bezug?: unknown; zoeFaden?: unknown; anfrageId?: unknown; buehne?: unknown; ansicht?: unknown; anhaenge?: unknown };
   try { payload = await jsonBegrenzt(req, 2_000_000); } catch (e) { return jsonZuGross(e) ?? NextResponse.json({ reply: 'Ich habe die Anfrage nicht verstanden.' }); }
   const message = String(payload.message ?? '').trim().slice(0, 8000);
   // 18.12. (Bank-Härtung): `verlauf` aus dem Körper wird NICHT mehr gelesen — ein mitgeschickter Verlauf ließ sich fälschen (erfundene Antworten
@@ -217,10 +225,11 @@ export async function POST(req: Request) {
   // Gedächtnis des Gesprächs: NUR aus dem Thread (18.12.) — ohne `zoeFaden` (Telegram, WhatsApp, Tagesplan) beginnt jeder Zug neu.
   const vorgeschichteAlt: ReturnType<typeof fuerPrompt> = [];
 
-  if (!hasAnthropicKey()) {
+  // 18.12. (ausfallsicher): ohne Schlüssel nur dann der Kurzweg, wenn auch kein erlaubter Ersatz-Zugang eingerichtet ist (lib/ki/bereitschaft.ts).
+  if (!hasAnthropicKey() && !(await (await import('@/lib/ki/bereitschaft')).textZugangVorhanden().catch(() => false))) {
     // Härtetest 09.10.: `ok: false` — die Oberfläche lässt die Nachricht im Feld stehen (sie war nie gesendet); Kanäle lesen weiter `reply`.
-    const satz = modellFehlerText({ ok: false, status: 0, error: 'no-key' });
-    return NextResponse.json({ ok: false, reply: satz, fehler: satz, needsKey: true });
+    const satz = manniOfflineSatz('kein-zugang');
+    return NextResponse.json({ ok: false, reply: satz, fehler: satz, needsKey: true, offline: offlineCode('kein-zugang') });
   }
 
   // Wer redet gerade mit Manni: die ausdrücklich benannte Person (Sitzung oder Dienstweg mit Person, z. B. Telegram) —
@@ -292,6 +301,21 @@ export async function POST(req: Request) {
     if (payload.zoeFaden !== 'neu' && !(await eigenerManniFaden(person, payload.zoeFaden))) return NextResponse.json({ ok: false, reply: 'Diesen Manni-Thread gibt es nicht.', error: 'Diesen Manni-Thread gibt es nicht.', fehler: 'Diesen Manni-Thread gibt es nicht.' }, { status: 404 });
   }
 
+  // Dateien und Fotos im Chat (18.12., lib/manni/chat-anhang.ts): die Nachricht trägt nur Kennungen der Aufgaben-Ablage. Geprüft wird VOR dem Zug
+  // (Fehler als JSON mit Status, nichts gesendet): Form 400, zu viele 413, nur mit Thread, und jede Datei muss für diese Person im Bereich des
+  // Gesprächs liegen (Business-Chat nie eine Privat-Datei, fremder Haushalt/CRM-Ablage = nicht gefunden). Name und Typ kommen aus dem Eintrag des
+  // Servers; in den Prompt gehen nur Kennung und Typ-Gruppe — den Inhalt liest Manni über `datei_lesen` (gekapselt, danach „fremd gelesen“).
+  const anhangEin = anhaengeAus(payload.anhaenge);
+  if (!anhangEin.ok) return NextResponse.json({ ok: false, reply: anhangEin.fehler, error: anhangEin.fehler, fehler: anhangEin.fehler }, { status: anhangEin.status });
+  let anhaenge: GepruefterAnhang[] = [];
+  if (anhangEin.ids.length) {
+    const ohneThread = 'Dateien gehen nur im Gespräch in der App. Nichts gesendet.';
+    if (!mitFaden) return NextResponse.json({ ok: false, reply: ohneThread, error: ohneThread, fehler: ohneThread }, { status: 400 });
+    const pr = await chatAnhaengePruefen(person, anhangEin.ids, werkzeugSicht ?? gespraechBereich);
+    if (!pr.ok) return NextResponse.json({ ok: false, reply: pr.fehler, error: pr.fehler, fehler: pr.fehler }, { status: pr.status });
+    anhaenge = pr.anhaenge;
+  }
+
   // Die Heads, die DIESE Person sieht (lib/agenten/sicht.ts) — nie die Privat-Heads einer anderen Person, ein Konto „nur Business“ nur Business.
   // Prüf-Funde 11.10.: in einer Sicht nur die Heads dieses Bereichs (`headImBereich`) — im Business-Gespräch kein Gesundheits-, Familien- oder
   // Privat-Finanzen-Head (weder im Prompt noch im Schema von an_head/head_fragen; das Werkzeug prüft es zusätzlich über `kontext.sicht`).
@@ -340,7 +364,7 @@ export async function POST(req: Request) {
   const zugInnen = async (strom: StromArbeit | undefined, meta: ZugMeta): Promise<{ status: number; body: Record<string, unknown> }> => {
     let zug: ManniZug | null = null;
     if (mitFaden) {
-      const z = await manniFadenFuer(person, payload.zoeFaden, message, { bereich: payload.space === 'business' ? 'business' : 'privat', ...(payload.space === 'privat' || payload.space === 'business' ? { sicht: payload.space } : {}) });
+      const z = await manniFadenFuer(person, payload.zoeFaden, message, { bereich: payload.space === 'business' ? 'business' : 'privat', ...(payload.space === 'privat' || payload.space === 'business' ? { sicht: payload.space } : {}), ...(anhaenge.length ? { anhaenge: fuerThread(anhaenge) } : {}) });
       if ('ok' in z && z.ok === false) return { status: z.status, body: { ok: false, reply: z.fehler, error: z.fehler, fehler: z.fehler } };
       zug = z as ManniZug;
     }
@@ -353,7 +377,7 @@ export async function POST(req: Request) {
     // Nennt die Frage eine Firma/Person der Markttraktion (Namen aus dem Bestand, lib/manni/bereich-server.ts), kommt der Vertrieb mit crm_vorschlag
     // dazu (09.10. spät) — so kann Manni einen Fakt dort vorschlagen, wo er hingehört, statt nur einen Merksatz.
     const crmGenannt = !payload.noTools && crmErlaubt && kiS.bereiche.crm ? await textNenntCrm([message, ...frueher]).catch(() => false) : false;
-    const wahl = payload.noTools ? { namen: [] as string[], bereiche: [] as string[] } : manniWerkzeugWahl({ text: message, frueher, bezug: crmBezug, verfuegbar, crmGenannt });
+    const wahl = payload.noTools ? { namen: [] as string[], bereiche: [] as string[] } : manniWerkzeugWahl({ text: message, frueher, bezug: crmBezug, verfuegbar, crmGenannt, anhang: anhaenge.length > 0 || !!zug?.faden.nachrichten.slice(-GRENZEN.promptNachrichten).some(x => x.rolle === 'person' && !!x.anhaenge?.length) });
     const angebotenSet = new Set(wahl.namen);
     // Feste Reihenfolge (10.10., Paket V1): die Werkzeuge gehen in der Reihenfolge ihrer Definition hinaus, nicht in der Reihenfolge der Wahl —
     // gleiche Auswahl, gleiche Bytes vor dem System-Text (tools → system → messages), sonst träfe der Prompt-Cache nie über Züge hinweg.
@@ -387,7 +411,11 @@ export async function POST(req: Request) {
       if (brain) kategorien.add('brain');
       if (crmBezug) kategorien.add('crm');
       const sp = systemPrompt(payload.context, live, fortsetzung, gedaechtnis, brain, werkzeugSicht, grund);
-      const variabel = [sp.variabel, crmBezug ? crmBezugHinweis(crmBezug) : ''].filter(Boolean).join('\n\n');
+      // Vorgangs-Gedächtnis (18.12.): frühere eigene Manni-Gespräche DESSELBEN Bereichs (nur Köpfe + letzte eigene Frage, lib/manni/vorgaenge.ts) und der
+      // Stand laufender Aufträge an Heads (Vision Control) — beides wechselt von Zug zu Zug, also FLÜCHTIG (Cache-Wächter), gekapselt als Daten.
+      const vorgaenge = zug && gespraechBereich ? await (await import('@/lib/manni/vorgaenge-server')).vorgaengeBlock(person, gespraechBereich, zug.faden.id) : '';
+      const auftraegeStand = zug && buehne ? await (await import('@/lib/manni/auftraege-anzeige-server')).auftraegeBlock(person) : '';
+      const variabel = [sp.variabel, crmBezug ? crmBezugHinweis(crmBezug) : '', anhangHinweis(anhaenge), vorgaenge, auftraegeStand].filter(Boolean).join('\n\n');
 
       // Budgets je Zug (wie bisher): höchstens 8 Agentenläufe und 14 Werkzeuge.
       let laufBudget = 8;
@@ -498,17 +526,21 @@ export async function POST(req: Request) {
       }
       // Gescheitert (Modell, Datenschutz-Sperre, Guthaben, Zeitgrenze): EIN verständlicher Satz (lib/anthropic.ts `modellFehlerText`), nie Technik.
       if (aus.status === 'fehler' || aus.status === 'abgebrochen') {
-        const satz = aus.grund ?? modellFehlerText(aus.modellFehler);
+        // 18.12. (ausfallsicher): kein Modell erreichbar (Guthaben, Störung, kein Zugang, Budget) → EIN Satz „was los ist + was ohne KI geht“
+        // (lib/manni/offline.ts) und der typisierte Code `offline` für die Oberfläche.
+        const off = aus.status === 'fehler' ? manniOffline(aus.modellFehler) : null;
+        const satz = off?.satz ?? aus.grund ?? modellFehlerText(aus.modellFehler);
         const roh = aus.modellFehler?.error?.slice(0, 300) ?? satz;
+        const offlineFeld = off ? { offline: off.code } : {};
         // Nichts gewirkt, nichts gesagt: der Zug hat nicht stattgefunden — `ok: false`, die Oberfläche lässt die Nachricht im Feld stehen.
         if (!aus.werkzeugAufrufe && !aus.text) {
           const bleibt = await zuruecknehmen();
-          return { status: 200, body: { ok: false, reply: satz, fehler: satz, error: roh, ...(zug && bleibt ? { fadenId: zug.faden.id } : {}) } };
+          return { status: 200, body: { ok: false, reply: satz, fehler: satz, error: roh, ...offlineFeld, ...(zug && bleibt ? { fadenId: zug.faden.id } : {}) } };
         }
         // Es hat schon etwas gewirkt (Werkzeuge) bzw. Manni hatte angefangen: die Antwort hält fest, was passiert ist — nie still.
         const reply = [aus.text, `⚠️ ${satz}${werkzeuge.length ? ` Schon ausgeführt: ${schonGelaufen()}.` : ''}`].filter(Boolean).join('\n\n');
         if (zug) await manniAntwortAnhaengen(person, zug.faden.id, reply, { ki: !!aus.text, werkzeuge, ...marken, kostenCent: aus.cent });
-        return { status: 200, body: { reply, fehler: satz, error: roh, ran: aus.aufrufe.map(x => ({ agent: x.name, ok: x.ok })), vorschlagIds, stapelOffen: await offeneAnzahlFuer(person, gespraechBereich).catch(() => 0), ...(aus.text ? { ki: kiKennzeichen() } : {}), ...(zug ? { fadenId: zug.faden.id, titel: zug.faden.titel } : {}) } };
+        return { status: 200, body: { reply, fehler: satz, error: roh, ...offlineFeld, ran: aus.aufrufe.map(x => ({ agent: x.name, ok: x.ok })), vorschlagIds, stapelOffen: await offeneAnzahlFuer(person, gespraechBereich).catch(() => 0), ...(aus.text ? { ki: kiKennzeichen() } : {}), ...(zug ? { fadenId: zug.faden.id, titel: zug.faden.titel } : {}) } };
       }
       const ran = aus.aufrufe.map(x => ({ agent: x.name, ok: x.ok }));
       // create_task legt seit 07.09. direkt an (freie Hand laut Kompass) — es gibt deshalb keinen Bestätigungsknopf mehr.
@@ -531,10 +563,13 @@ export async function POST(req: Request) {
         : 'Ich habe gerade keine Antwort erzeugt — frag mich nochmal.';
       const reply = aus.text || fallback;
       // Manni-Thread: Antwort anhängen, Marken des Zugs festhalten (nur ODER — einmal fremd gelesen, bleibt das Gespräch es).
-      if (zug) await manniAntwortAnhaengen(person, zug.faden.id, reply, { ki: !!aus.text, werkzeuge, ...marken, kostenCent: aus.cent });
+      // Belegpflicht (18.12.): Zahlen der Antwort gegen das, was die Werkzeuge in DIESEM Zug geliefert haben (und die Frage) — nur ein Hinweis.
+      const ohneBeleg = aus.text ? belegPruefen(aus.text, [...aus.werkzeugTexte, message]).ohneBeleg : [];
+      const angehaengt = zug ? await manniAntwortAnhaengen(person, zug.faden.id, reply, { ki: !!aus.text, werkzeuge, ...marken, kostenCent: aus.cent, ohneBeleg }) : null;
+      const nachrichtId = angehaengt?.nachrichten.at(-1)?.id;
       const stapelOffen = await offeneAnzahlFuer(person, gespraechBereich).catch(() => 0);
       // KI-VO Art. 50 (05.10.): Manni-Antworten tragen das Kennzeichen — die Oberfläche markiert sie, wo sie weitergehen können.
-      return { status: 200, body: { reply, handoffs, vorschlagIds, ...(buehnenZiel_ ? { buehne: buehnenZiel_ } : {}), ...(buehne && buehnenZiele.length > 1 ? { buehnen: buehnenZiele.slice(-4) } : {}), ran, stapelOffen, ...(aus.text ? { ki: kiKennzeichen() } : {}), ...(zug ? { fadenId: zug.faden.id, titel: zug.faden.titel } : {}) } };
+      return { status: 200, body: { reply, handoffs, vorschlagIds, ...(buehnenZiel_ ? { buehne: buehnenZiel_ } : {}), ...(buehne && buehnenZiele.length > 1 ? { buehnen: buehnenZiele.slice(-4) } : {}), ran, stapelOffen, ...(aus.text ? { ki: kiKennzeichen() } : {}), ...(zug ? { fadenId: zug.faden.id, titel: zug.faden.titel } : {}), ...(nachrichtId ? { nachrichtId } : {}), ...(aus.cent > 0 ? { kostenCent: aus.cent } : {}), ...(ohneBeleg.length ? { ohneBeleg } : {}) } };
     } catch (err) {
       // Interner Fehler (nicht das Modell): verständlich sagen; lief noch nichts, geht die Frage wieder heraus (Härtetest 09.10.).
       console.warn('[kimmi] Zug gescheitert:', err instanceof Error ? err.message.slice(0, 160) : 'unbekannt');

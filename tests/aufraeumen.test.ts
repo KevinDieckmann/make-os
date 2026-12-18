@@ -26,7 +26,9 @@ const NUR_WEITERLEITUNG = ['app/page.tsx', 'app/jarvis/page.tsx'];
 // `willkommen` (28.11.): Landingpage der privaten App mit Warteliste — ohne Sitzung (middleware.ts landingOffen), kommt ausgeschaltet (MAKE_OS_LANDING).
 const ERLAUBT = ['willkommen', 'os', 'manni', 'anmelden', 'buchen', 'abmelden', 'kunde', 'angebot', 'check', 'newsletter', 'anfrage', 'vorschau', 'erstgespraech', 'api', 'jarvis', 'schriften',
   // 30.11.: Manifest der privaten Instanz (Name + Creme, nur in privat, sonst 404) — keine Seite.
-  'zuhause.webmanifest'];
+  'zuhause.webmanifest',
+  // 18.12.: Service Worker für Web-Push (nur push + Klick, kein Cache, kein fetch) — keine Seite, hinter der Sitzung.
+  'push-sw.js'];
 
 describe('Routen: ein Weg statt zwei', () => {
   it('app/ hat nur die erlaubten Bereiche — keine Routengruppe, kein Alt-Dashboard', () => {

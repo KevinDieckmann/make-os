@@ -6,6 +6,7 @@
 // Nachricht ist gemerkt (`memo`), der wachsende Text lebt in einem eigenen kleinen Speicher (`stromSpeicher`) — nur seine Komponente zeichnet je
 // Stück neu, nicht das ganze Dock. Threads kommen über DIESELBEN Wege wie das Chat-Fenster (`/api/agenten/faden`, Sicht serverseitig).
 
+import { AnhangAnNachricht } from './DockAnhang';
 import { memo, useEffect, useState, useSyncExternalStore, type ComponentType } from 'react';
 import { Rich } from '../Rich';
 import { KiMarke } from '../KiMarke';
@@ -13,6 +14,9 @@ import { Chip } from '../ui';
 import { BEDEUTUNG_FARBE, FARBE, ECKE } from '@/lib/make-one/design';
 import type { FadenKurz, Nachricht } from '@/lib/agenten/typen';
 import type { Karte } from './karte';
+import { belegHinweis } from '@/lib/manni/beleg';
+import { ANTWORT_GRUENDE } from '@/lib/manni/antwort-gruende';
+import { euroText, inEuroCent, USD_EUR_VORGABE } from '@/lib/ki/kosten';
 
 // ── Werkzeuge in Worten ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -43,18 +47,36 @@ export interface Zug {
   schritte?: Schritt[];
   /** Die Frage, auf die das die Antwort ist („nochmal fragen“). */
   frage?: string;
+  /** Kennung der Nachricht im Thread (Server) — nur damit lässt sich die Antwort bewerten. */
+  nachrichtId?: string;
+  /** Gemessene Kosten dieser Antwort in US-Cent. */
+  kostenCent?: number;
+  /** Zahlen, die nicht in den abgerufenen Daten standen (Belegpflicht). */
+  ohneBeleg?: string[];
+  daumen?: { wert: 'hoch' | 'runter'; grund?: string };
+  /** Dateien an der eigenen Nachricht (18.12.): nur Kennung und Name aus der Ablage — nie Inhalt. */
+  anhaenge?: { id: string; name?: string }[];
 }
+
+/** Kosten als Text in Euro („ca. 0,03 €“) — die Messung läuft in US-Cent. */
+export const kostenText = (usdCent: number): string => euroText(inEuroCent(usdCent, USD_EUR_VORGABE), true);
+/** Summe der gemessenen Kosten eines Gesprächs in US-Cent. */
+export const gespraechKosten = (zuege: readonly Zug[]): number => zuege.reduce((s, z) => s + (z.kostenCent ?? 0), 0);
 
 /** Ein Thread (Server) als Züge — Person rechts, Manni und Hinweise links. */
 export function zuegeAusFaden(ns: readonly Nachricht[]): Zug[] {
   let frage = '';
   return ns.map(n => {
-    if (n.rolle === 'person') { frage = n.text; return { id: n.id, wer: 'ich' as const, text: n.text }; }
+    if (n.rolle === 'person') { frage = n.text; return { id: n.id, wer: 'ich' as const, text: n.text, ...(n.anhaenge?.length ? { anhaenge: n.anhaenge.filter(a => a.art === 'datei').map(a => ({ id: a.id, ...(a.name ? { name: a.name } : {}) })) } : {}) }; }
     return {
       id: n.id, wer: 'manni' as const, text: n.text,
       ...(n.rolle === 'agent' ? { ki: true as const } : {}),
       ...(n.werkzeuge?.length ? { ran: n.werkzeuge.map(w => ({ agent: w.name, ok: w.ok, ...(w.gestapelt ? { gestapelt: true } : {}) })) } : {}),
       ...(frage ? { frage } : {}),
+      ...(n.rolle === 'agent' ? { nachrichtId: n.id } : {}),
+      ...(n.kosten?.cent ? { kostenCent: n.kosten.cent } : {}),
+      ...(n.ohneBeleg?.length ? { ohneBeleg: n.ohneBeleg } : {}),
+      ...(n.daumen ? { daumen: { wert: n.daumen.wert, ...(n.daumen.grund ? { grund: n.daumen.grund } : {}) } } : {}),
     };
   });
 }
@@ -136,16 +158,21 @@ export interface ZugAktionen {
   vorlesen: (text: string) => void;
   kannVorlesen: boolean;
   oeffnen: (href: string) => void;
+  /** Daumen an einer Antwort setzen bzw. zurücknehmen (`null`) — nur Metadaten, optional ein Grund aus der festen Liste. */
+  bewerten: (z: Zug, wert: 'hoch' | 'runter' | null, grund?: string) => void;
 }
 
 /** `KartenTeil`: die Karten zum Ja unter einer Antwort — eine feste Komponente (liest ihre Entscheidungen aus dem Kontext des Docks), damit `memo` hält. */
 function ZugAnsichtRoh({ z, aktionen, KartenTeil }: { z: Zug; aktionen: ZugAktionen; KartenTeil: ComponentType<{ z: Zug }> }) {
   const [schritteOffen, setSchritteOffen] = useState(false);
   const [kopiert, setKopiert] = useState(false);
+  const [warum, setWarum] = useState(false);
+  const [gruende, setGruende] = useState(false);
   if (z.wer === 'ich') {
     return (
       <div className="manni-zug" style={{ alignSelf: 'flex-end', maxWidth: '88%', background: FARBE.flaecheHoch, border: `1px solid ${FARBE.linieWeich}`, borderRadius: ECKE.flach, padding: '8px 12px', fontSize: 15, lineHeight: 1.5, color: FARBE.ink, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
         {z.text}
+        {z.anhaenge && z.anhaenge.length > 0 && <AnhangAnNachricht anhaenge={z.anhaenge} />}
       </div>
     );
   }
@@ -167,6 +194,9 @@ function ZugAnsichtRoh({ z, aktionen, KartenTeil }: { z: Zug; aktionen: ZugAktio
           ))}
         </div>
       )}
+      {z.ohneBeleg && z.ohneBeleg.length > 0 && (
+        <div role="note" style={{ marginTop: 6, fontSize: 13, lineHeight: 1.45, color: BEDEUTUNG_FARBE.achtung }}>⚠ {belegHinweis(z.ohneBeleg)}</div>
+      )}
       {z.ansicht && (
         <button type="button" onClick={() => aktionen.oeffnen(z.ansicht!.href)} style={{ ...klein, display: 'inline-flex', alignItems: 'center', minHeight: 36, marginTop: 6, color: FARBE.aktiv, border: `1px solid ${FARBE.linie}`, fontSize: 13, padding: '0 12px' }}>↗ {z.ansicht.titel}</button>
       )}
@@ -178,8 +208,31 @@ function ZugAnsichtRoh({ z, aktionen, KartenTeil }: { z: Zug; aktionen: ZugAktio
         <button type="button" style={klein} aria-label="Antwort kopieren" title="Kopieren" onClick={() => { aktionen.kopieren(z.text); setKopiert(true); setTimeout(() => setKopiert(false), 1500); }}>{kopiert ? '✓ kopiert' : '⧉'}</button>
         {z.frage && <button type="button" style={klein} aria-label="Nochmal fragen" title="Nochmal fragen" onClick={() => aktionen.nochmal(z.frage!)}>↻</button>}
         {aktionen.kannVorlesen && <button type="button" style={klein} aria-label="Vorlesen" title="Vorlesen" onClick={() => aktionen.vorlesen(z.text)}>▶</button>}
+        {z.nachrichtId && <>
+          <button type="button" style={{ ...klein, color: z.daumen?.wert === 'hoch' ? BEDEUTUNG_FARBE.gut : klein.color }} aria-label="Antwort war gut" aria-pressed={z.daumen?.wert === 'hoch'} title="Gut" onClick={() => { setGruende(false); aktionen.bewerten(z, z.daumen?.wert === 'hoch' ? null : 'hoch'); }}>▲</button>
+          <button type="button" style={{ ...klein, color: z.daumen?.wert === 'runter' ? BEDEUTUNG_FARBE.kritisch : klein.color }} aria-label="Antwort war nicht gut" aria-pressed={z.daumen?.wert === 'runter'} title="Nicht gut" onClick={() => { if (z.daumen?.wert === 'runter') { setGruende(false); aktionen.bewerten(z, null); } else { setGruende(true); aktionen.bewerten(z, 'runter'); } }}>▼</button>
+        </>}
         </span>
+        {(z.ki || z.ran?.length) && <button type="button" style={{ ...klein, marginLeft: 'auto' }} aria-expanded={warum} onClick={() => setWarum(o => !o)}>Warum?{z.kostenCent ? ` · ${kostenText(z.kostenCent)}` : ''}</button>}
       </div>
+      {gruende && z.daumen?.wert === 'runter' && (
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 4 }} role="group" aria-label="Was hat nicht gepasst?">
+          {ANTWORT_GRUENDE.map(g => (
+            <button key={g.id} type="button" onClick={() => { aktionen.bewerten(z, 'runter', g.id); setGruende(false); }}
+              style={{ ...klein, minHeight: 36, border: `1px solid ${z.daumen?.grund === g.id ? BEDEUTUNG_FARBE.kritisch : FARBE.linie}`, color: FARBE.inkDim, fontSize: 13, padding: '0 10px' }}>{g.label}</button>
+          ))}
+        </div>
+      )}
+      {warum && (
+        <div style={{ marginTop: 6, padding: '8px 10px', border: `1px solid ${FARBE.linieWeich}`, borderRadius: ECKE.flach, fontSize: 13, lineHeight: 1.5, color: FARBE.inkDim, display: 'grid', gap: 4 }}>
+          <div><b style={{ color: FARBE.ink }}>Woher:</b> {z.ran?.length
+            ? z.ran.map(x => `${werkzeugText(x.agent)}${x.gestapelt ? ' (als Karte vorbereitet)' : x.ok ? '' : ' (fehlgeschlagen)'}`).join(' · ')
+            : 'Ohne Abruf aus den Daten — aus dem Gespräch und dem, was er sich gemerkt hat.'}</div>
+          <div><b style={{ color: FARBE.ink }}>Zahlen:</b> {z.ohneBeleg?.length ? `${z.ohneBeleg.join(' · ')} ohne Beleg in den abgerufenen Daten.` : z.ran?.length ? 'Alle geprüften Zahlen stehen in den abgerufenen Daten.' : 'Keine Daten abgerufen — Zahlen bitte nachfragen.'}</div>
+          <div><b style={{ color: FARBE.ink }}>Kosten:</b> {z.kostenCent ? `${kostenText(z.kostenCent)} für diese Antwort.` : 'Für diese Antwort nicht gemessen.'}</div>
+          <div><b style={{ color: FARBE.ink }}>Wirkung:</b> {z.karten?.length || z.ran?.some(x => x.gestapelt) ? 'Geändert wird erst nach deinem Ja an der Karte.' : 'Nichts geändert, nur gelesen.'}</div>
+        </div>
+      )}
     </div>
   );
 }

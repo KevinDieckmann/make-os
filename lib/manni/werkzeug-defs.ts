@@ -17,7 +17,10 @@ import { BUEHNEN_KENNUNGEN } from '@/lib/manni/buehne';
 import { crmWerkzeugDefs } from './crm-werkzeug-defs';
 import { AUFGABEN_WERKZEUG_DEFS } from './aufgaben-werkzeuge';
 import { AKTION_WERKZEUG_DEFS } from '@/lib/manni/aktion-werkzeug';
+import { VORGANG_WERKZEUG_DEFS } from '@/lib/manni/vorgang-werkzeuge';
 import { ARBEIT_WERKZEUG_DEFS } from './arbeit-werkzeug';
+import { MAIL_WERKZEUG_DEFS } from './mail-entwurf';
+import { TERMIN_WERKZEUG_DEFS } from './termin-werkzeug';
 import { SPORT_WERKZEUG_DEFS } from './sport-werkzeuge';
 import { AGENT_ZWECK } from './agenten';
 import { AUFGABEN_EBENEN_MAX } from '@/lib/aufgaben/ebenen';
@@ -532,7 +535,11 @@ export function werkzeugDefs(o: DefOptionen = {}): ReadonlyMap<string, WerkzeugD
     ...headDefs(o.heads ?? []),
     ...(AUFGABEN_WERKZEUG_DEFS as unknown as WerkzeugDef[]),
     ...(AKTION_WERKZEUG_DEFS as unknown as WerkzeugDef[]),
+    ...(VORGANG_WERKZEUG_DEFS as unknown as WerkzeugDef[]),
     ...(ARBEIT_WERKZEUG_DEFS as unknown as WerkzeugDef[]),
+    // 18.12.: Mail-Antwort als Entwurf und Termine (anlegen · verschieben · absagen) — jeweils nur als Karte im Stapel.
+    ...(MAIL_WERKZEUG_DEFS as unknown as WerkzeugDef[]),
+    ...(TERMIN_WERKZEUG_DEFS as unknown as WerkzeugDef[]),
     ...(SPORT_WERKZEUG_DEFS as unknown as WerkzeugDef[]),
     ...(crmWerkzeugDefs() as unknown as WerkzeugDef[]),
   ];

@@ -262,7 +262,7 @@ describe('Vorschläge ändern nichts bis zur Freigabe', () => {
     await entscheiden(v.id, 'kevin', 'ablehnen');
   });
   it('Angebot: nur Entwurf — nie gestellt, keine Nummer', async () => {
-    await lauf('crm_vorschlag', { art: 'angebot_entwurf', kontakt: 'c-anna-1', gesellschaft: 'kdc', titel: 'Diagnose', positionen: [{ titel: 'Diagnose', text: 'Zwei Tage Analyse', menge: 1, einheit: 'pauschal', einzelpreis: 3000, ust_satz: 19, basis: 'einmalig' }] }, 'kevin');
+    await lauf('crm_vorschlag', { art: 'angebot_entwurf', kontakt: 'c-anna-1', gesellschaft: 'kdc', titel: 'Diagnose', positionen: [{ titel: 'Diagnose', text: 'Zwei Tage Analyse', menge: 1, einheit: 'pauschal', einzelpreis: 3000, ust_satz: 19, basis: 'einmalig', abweichung: 'Preis ausdrücklich so genannt' }] }, 'kevin');
     expect((await speicher.ladeCrm()).angebote).toHaveLength(0);
     const [v] = await offeneCrm();
     expect((await entscheiden(v.id, 'kevin', 'freigeben')).status).toBe(200);

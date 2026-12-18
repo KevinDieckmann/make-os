@@ -60,6 +60,7 @@ export const ROUTEN_BEREICH: Readonly<Record<string, Sicht>> = {
   'manni/ticker': 'business',
   'manni/hoeren': 'business',
   'manni/runde': 'business',
+  'manni/laufend': 'business',
   'aufgaben/crm': 'business',
   'prospecting': 'business',
   'controlling': 'business',

@@ -224,8 +224,12 @@ export function StapelView() {
                   return (
                   <label key={f.schluessel} style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
                     <span style={{ fontSize: TYP.mikro, fontWeight: 600, letterSpacing: '.08em', textTransform: 'uppercase', color: C.inkLeise }}>{f.schluessel}</span>
-                    <input value={aendern[v.id][f.schluessel] ?? f.wert} inputMode={f.zahl ? 'decimal' : undefined} aria-invalid={fehler ? true : undefined}
-                      onChange={e => { const wert = e.target.value; setAendern(a => ({ ...a, [v.id]: { ...a[v.id], [f.schluessel]: wert } })); }} style={feld} />
+                    {/* Mehrzeiliger Text (18.12., Mail-Antwort): ein Textfeld mit Zeilen — ein einzeiliges Feld würde die Umbrüche verschlucken. */}
+                    {!f.zahl && f.wert.includes('\n')
+                      ? <textarea value={aendern[v.id][f.schluessel] ?? f.wert} rows={Math.min(14, Math.max(4, f.wert.split('\n').length + 1))}
+                          onChange={e => { const wert = e.target.value; setAendern(a => ({ ...a, [v.id]: { ...a[v.id], [f.schluessel]: wert } })); }} style={{ ...feld, minHeight: 120, resize: 'vertical' }} />
+                      : <input value={aendern[v.id][f.schluessel] ?? f.wert} inputMode={f.zahl ? 'decimal' : undefined} aria-invalid={fehler ? true : undefined}
+                      onChange={e => { const wert = e.target.value; setAendern(a => ({ ...a, [v.id]: { ...a[v.id], [f.schluessel]: wert } })); }} style={feld} />}
                     {lage && (fehler
                       ? <span role="alert" style={{ fontSize: TYP.bedien, color: LEUCHT.kritisch }}>{fehler}</span>
                       : 'wert' in lage && typeof lage.wert === 'number' && <span style={{ fontSize: TYP.bedien, color: C.inkLeise }}>= {zahlAnzeige(lage.wert)}</span>)}
@@ -247,6 +251,13 @@ export function StapelView() {
           {/* Art „crm“ (28.09., C7): Text zum Kopieren, Mail-Programm, Sprung in die Markttraktion. */}
           {v.bezug?.art === 'crm' && <CrmStapelDetail v={v} wahl={crmWahl(v)} gewaehlt={crmHaken[v.id]} onWahl={f => setCrmHaken(h => ({ ...h, [v.id]: f }))} />}
           {v.bezug?.art === 'inbox' && <InboxStapelDetail v={v} />}
+          {/* Art „mail“ (18.12.): Antwort-Entwurf von Manni — der ganze Text mit Zeilen; Freigeben sendet über das eigene Postfach, „Felder ändern“ ändert nur den Text. */}
+          {v.bezug?.art === 'mail' && typeof v.eingabe?.text === 'string' && (
+            <div style={{ marginTop: 10 }}>
+              <div style={{ whiteSpace: 'pre-wrap', fontSize: TYP.bedien, color: C.ink, border: `1px solid ${hauch(.08)}`, borderRadius: 10, padding: 12 }}>{v.eingabe.text}</div>
+              <div style={{ marginTop: 8, fontSize: TYP.bedien, color: C.inkLeise }}>Freigeben sendet diese Antwort über dein Postfach{Array.isArray(v.eingabe._an) ? ` an ${(v.eingabe._an as unknown[]).map(String).join(', ')}` : ''} — der Entwurf stammt von Manni, bitte vorher lesen.</div>
+            </div>
+          )}
           {/* Art „recht“ (10.10., Head of Recht): Checkliste, Aufgabentext bzw. Fundstelle zum Lesen — keine Rechtsberatung. */}
           {v.bezug?.art === 'recht' && <RechtStapelDetail v={v} />}
           {/* Art „inbox“ (10.10.): Aufgabe aus einer Mail/WhatsApp — der Sprung zurück ins Gespräch (nur die eigene Inbox sieht es). */}

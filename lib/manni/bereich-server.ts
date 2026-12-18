@@ -9,7 +9,7 @@
 import { bereichFuerVorschlag, bereichAus, namensSchluessel, textSchluessel, genannteNamen, type Bereich, type BereichErgebnis, type BekannterName, type BereichKontext, type BereichOrt } from './bereich';
 import type { Vorschlag } from './stapel';
 
-type VorschlagRoh = Pick<Vorschlag, 'werkzeug' | 'gruppe' | 'titel' | 'nachher' | 'eingabe'> & Partial<Pick<Vorschlag, 'vorher' | 'anlass' | 'bezug'>>;
+type VorschlagRoh = Pick<Vorschlag, 'werkzeug' | 'gruppe' | 'titel' | 'nachher' | 'eingabe'> & Partial<Pick<Vorschlag, 'vorher' | 'anlass' | 'bezug' | 'person'>>;
 
 const sicher = async <T>(p: () => Promise<T>, sonst: T): Promise<T> => { try { return await p(); } catch { return sonst; } };
 
@@ -78,6 +78,13 @@ async function bezugAufloesen(v: VorschlagRoh): Promise<BereichKontext['bezug']>
     return { bereich: spaceVonKalender(await ladeEinstellungen(), e.kalender) };
   }
   if (b?.art === 'crm') return (await import('./crm-sicht')).crmBezugBereich(b.id);
+  // Mail-Antwort (18.12., lib/manni/mail-entwurf.ts): der Bereich des POSTFACHS, in dem das Gespräch liegt — dieselbe Regel wie die Inbox
+  // (`postfachRaum`: ohne Bereich streng Privat). Gelesen nur aus den eigenen Postfächern der Person; nicht lesbar → kein Bezug.
+  if (b?.art === 'mail' && typeof v.person === 'string' && v.person) {
+    const [{ stromFuer }, { postfachRaum }] = await Promise.all([import('@/lib/inbox/strom-server'), import('@/lib/postfach/bereich')]);
+    const g = (await stromFuer(v.person)).gespraeche.find(x => x.id === b.id);
+    return g ? { bereich: postfachRaum(g.bereich) } : null;
+  }
   // Manni handelt (13.12., F1): der Aktions-Katalog ist nur Business (der digitale CEO bekommt nichts Privates — lib/manni/aktionen.ts).
   if (b?.art === 'manni') return { bereich: 'business' };
   // Fulfillment und Leistungstreppe am Mandat (25.10., Fulfillment für die Selbstständigkeit): ein Mandat der Privat-Arbeits-Einheit → Privat (ein Konto „nur

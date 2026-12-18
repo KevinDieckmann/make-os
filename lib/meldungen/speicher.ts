@@ -64,6 +64,23 @@ export async function telegramHaken(_person: string, _meldung: Meldung): Promise
 }
 
 /**
+ * Haken für Web-Push aufs Handy (18.12., Vision Control als Handy-App) — der EINE Ort, an dem eine Meldung einen Push auslöst.
+ * Nur Arten aus `PUSH_ARTEN` (Freigabe wartet, Bericht liegt bereit, Prozess braucht dich), immer der feste neutrale Satz aus
+ * lib/push/regeln.ts (nie Titel, Link oder Absender der Meldung), nur an Geräte, auf denen die Person Push selbst eingeschaltet hat.
+ * Ohne VAPID-Schlüssel in der Umgebung geschieht nichts (kein Modul geladen, kein Bestand gelesen). Wirft nie.
+ */
+export async function pushHaken(person: string, meldung: Pick<Meldung, 'art' | 'bezug' | 'freiBis' | 'ruheBis'>): Promise<void> {
+  if (!process.env.MAKE_OS_PUSH_PUBLIC || !process.env.MAKE_OS_PUSH_PRIVATE) return;
+  try {
+    const { pushFuerMeldung } = await import('@/lib/push/regeln');
+    const n = pushFuerMeldung(meldung);
+    if (!n) return;
+    const { pushAnPerson } = await import('@/lib/push/senden');
+    await pushAnPerson(person, n);
+  } catch { /* ein Push darf nie einen Schreibweg stören */ }
+}
+
+/**
  * Der Text für Telegram (Datenschutz, 03.10., netz-recht): ein Messenger-Dienst bekommt keine Namen von Veranstaltungs-Kontakten. Für die
  * Arten `netzwerken` („X hat dir <Person> zugeteilt …“, „Termin mit <Person> …“) und `danke` nur der neutrale Satz — Namen, Firmen, Events und
  * Termin-Einzelheiten stehen dann nur in MAKE OS. Alle anderen Arten: der Titel wie bisher (er trägt nie vertrauliche Werte).
@@ -151,6 +168,8 @@ export async function meldungAblegen(m: MeldungEingabe, jetzt: Date = new Date()
   });
   // Telegram (heute aus) stellt in der freien Zeit und in der Ruhezeit nichts zu — auch später nicht ungefragt.
   if (next.einstellungen.telegram && !neu.freiBis && !neu.ruheBis) await telegramHaken(m.an, neu).catch(() => {});
+  // Web-Push (18.12.): nie im Schreibweg warten — der Versand läuft nebenher (höchstens 5 s je Gerät) und stört bei einem Fehler nichts.
+  void pushHaken(m.an, neu).catch(() => {});
   return { ok: true };
 }
 

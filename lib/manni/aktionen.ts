@@ -116,40 +116,50 @@ export const AKTIONEN: readonly AktionDef[] = [
   },
   {
     id: 'rechnung_entwurf', bereich: 'finanzen', titel: 'Rechnungsentwurf anlegen',
-    beschreibung: 'Legt einen Rechnungsentwurf an — aus einem Mandat (Monat JJJJ-MM), einem angenommenen Angebot oder für eine Firma. Nur ein Entwurf: gestellt und verschickt wird erst mit eigenem Ja.',
+    beschreibung: 'Legt einen Rechnungsentwurf an — aus einem Mandat (Monat JJJJ-MM), einem angenommenen Angebot oder für eine Firma. Mandat und Angebot darfst du mit Namen bzw. Nummer nennen (wird nachgeschlagen; mehrdeutig → nachfragen). Betrag und Empfänger kommen aus Mandat bzw. Angebot, nie von dir. Nur ein Entwurf: gestellt wird erst mit eigenem Ja — mit stellen=true liegt danach die Karte „Rechnung stellen“ bereit.',
     route: '/api/rechnung', methode: 'POST', wirkung: 'intern',
     felder: {
-      mandatId: { typ: 'text', max: 80, beschreibung: 'Kennung des Mandats (optional)' },
+      mandatId: { typ: 'text', max: 80, beschreibung: 'Mandat: Kennung oder Name (optional)' },
       monat: { typ: 'text', max: 7, beschreibung: 'Leistungsmonat JJJJ-MM beim Mandat (optional)' },
-      angebotId: { typ: 'text', max: 80, beschreibung: 'Kennung eines angenommenen Angebots (optional)' },
+      angebotId: { typ: 'text', max: 80, beschreibung: 'Angenommenes Angebot: Kennung oder Nummer (optional)' },
       firmaId: { typ: 'text', max: 80, beschreibung: 'Kennung der Firma (optional)' },
+      // 18.12. („per Satz“): „Stell die Rechnung für Mandat X“ ohne vorhandenen Entwurf — nach dem Ja legt Manni die Karte „Rechnung stellen“ dazu.
+      stellen: { typ: 'bool', beschreibung: 'true: nach dem Ja liegt die Karte „Rechnung stellen“ bereit (optional)' },
     },
     pflicht: [],
-    anfrage: (f, kennung) => ({ aktion: 'neu', anfrageId: kennung, ...mitWert({ mandatId: f.mandatId, monat: f.monat, angebotId: f.angebotId, firmaId: f.firmaId }) }),
+    // 18.12.: `quelle` mitgeben — ohne sie legte die Route einen LEEREN freien Entwurf an statt der Rechnung aus Mandat bzw. Angebot.
+    anfrage: (f, kennung) => ({ aktion: 'neu', anfrageId: kennung, quelle: f.angebotId ? 'angebot' : f.mandatId ? 'mandat' : 'frei', ...mitWert({ mandatId: f.mandatId, monat: f.monat, angebotId: f.angebotId, firmaId: f.firmaId }) }),
     vorschau: f => [f.mandatId && `Mandat ${t(f.mandatId, 40)}`, f.monat && `Monat ${f.monat}`, f.angebotId && `Angebot ${t(f.angebotId, 40)}`, f.firmaId && `Firma ${t(f.firmaId, 40)}`].filter(Boolean).join(' · ') || 'neuer Entwurf',
     zeigen: () => WEG.rechnungen(),
   },
   {
     id: 'rechnung_mahnen', bereich: 'finanzen', titel: 'Mahnung vermerken',
-    beschreibung: 'Vermerkt an einer gestellten, überfälligen Rechnung die Mahnstufe 1, 2 oder 3 und liefert den Mahntext zum Versenden. Nur auf ausdrückliches Ja aus der eigenen Sitzung.',
+    beschreibung: 'Vermerkt an einer gestellten, überfälligen Rechnung die nächste Mahnstufe (1, 2 oder 3 — der Reihe nach) und liefert den Mahntext zum Versenden. Die Rechnung darfst du mit Kennung oder Nummer nennen; stufe weglassen = die nächste. Nur auf ausdrückliches Ja aus der eigenen Sitzung.',
     route: '/api/rechnung', methode: 'POST', wirkung: 'aussen',
     felder: {
-      id: { typ: 'text', max: 40, beschreibung: 'Kennung der Rechnung' },
-      stufe: { typ: 'wahl', werte: ['1', '2', '3'], beschreibung: 'Mahnstufe' },
+      id: { typ: 'text', max: 40, beschreibung: 'Rechnung: Kennung oder Nummer' },
+      stufe: { typ: 'wahl', werte: ['1', '2', '3'], beschreibung: 'Mahnstufe (ohne Angabe: die nächste)' },
     },
-    pflicht: ['id', 'stufe'],
+    // 18.12.: `stufe` ist nicht mehr Pflicht der Eingabe — das Vorbereiten setzt die nächste Stufe aus dem Bestand (lib/manni/geld-satz.ts).
+    pflicht: ['id'],
     // 18.12. (Bank-Härtung): Stand der Rechnung festhalten — die Karte zeigt Betrag/Empfänger/Nummer genau dieses Stands. Die Route nimmt ihn
     // (noch) nicht; doppelt wirkt trotzdem nichts: `einmalig` je Karte (`anfrageId`) und dieselbe oder eine niedrigere Stufe bleibt unverändert.
     stand: { liste: 'rechnungen', feld: 'fassung', idFeld: 'id' },
     anfrage: (f, kennung) => ({ aktion: 'mahnung', id: f.id, stufe: Number(f.stufe), anfrageId: kennung }),
-    vorschau: f => `Rechnung ${t(f.id, 40)} · Mahnstufe ${t(f.stufe, 1)}`,
+    vorschau: f => `Rechnung ${t(f.id, 40)} · Mahnstufe ${f.stufe ? t(f.stufe, 1) : '— (fehlt)'}`,
     zeigen: f => WEG.rechnung(String(f.id)),
   },
   {
     id: 'rechnung_stellen', bereich: 'finanzen', titel: 'Rechnung stellen',
-    beschreibung: 'Stellt einen Rechnungsentwurf: feste Nummer, PDF, Buchung im Finanzplan — danach unveränderlich (nur Storno). Verschickt wird damit noch nichts.',
+    beschreibung: 'Stellt einen Rechnungsentwurf: feste Nummer, PDF, Buchung im Finanzplan — danach unveränderlich (nur Storno). Verschickt wird damit noch nichts. „Stell die Rechnung für Mandat X / Angebot Y“: statt id einfach mandatId (Kennung oder Name, optional monat) bzw. angebotId (Kennung oder Nummer) angeben — der Entwurf wird nachgeschlagen bzw. zuerst als Entwurf vorbereitet.',
     route: '/api/rechnung', methode: 'POST', wirkung: 'geld',
-    felder: { id: { typ: 'text', max: 40, beschreibung: 'Kennung des Rechnungsentwurfs' } },
+    felder: {
+      id: { typ: 'text', max: 40, beschreibung: 'Rechnungsentwurf: Kennung (oder statt dessen mandatId/angebotId)' },
+      // 18.12. („per Satz“): nur zum Nachschlagen des Entwurfs beim Vorbereiten — in die Anfrage an die Route geht allein die Kennung.
+      mandatId: { typ: 'text', max: 80, beschreibung: 'Mandat: Kennung oder Name (statt id)' },
+      monat: { typ: 'text', max: 7, beschreibung: 'Leistungsmonat JJJJ-MM beim Mandat (optional)' },
+      angebotId: { typ: 'text', max: 80, beschreibung: 'Angenommenes Angebot: Kennung oder Nummer (statt id)' },
+    },
     pflicht: ['id'],
     stand: { liste: 'rechnungen', feld: 'fassung', idFeld: 'id' },
     anfrage: (f, kennung, stand) => ({ aktion: 'stellen', id: f.id, anfrageId: kennung, ...(stand ? { stand } : {}) }),

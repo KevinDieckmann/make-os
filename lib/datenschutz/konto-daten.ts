@@ -91,6 +91,8 @@ export const PERSON_BESTAENDE: readonly { basis: string; export?: false; grund?:
   { basis: 'arbeitsrahmen', nurMitSuffix: true },
   // Was ist neu (18.10.): das zuletzt gesehene Update — IMMER mit Suffix (lib/neuigkeiten/server.ts `neuigkeitenName`).
   { basis: 'neuigkeiten', nurMitSuffix: true },
+  // Web-Push (18.12.): die eigenen Geräte-Abos — IMMER mit Suffix (lib/push/regeln.ts `pushAbosName`).
+  { basis: 'push-abos', nurMitSuffix: true },
   // Heute › Top 3 (10.10.): die eigene Festlegung der drei wichtigsten Aufgaben je Tag und Bereich — IMMER mit Suffix (lib/heute/top3-server.ts `top3Name`).
   { basis: 'heute-top3', nurMitSuffix: true },
   { basis: 'wochenvorschlag', nurMitSuffix: true },

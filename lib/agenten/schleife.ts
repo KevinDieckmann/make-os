@@ -145,6 +145,8 @@ export interface SchleifenAusgang {
   dauerMs: number;
   schritte: LaufSchritt[];
   zustand: { fremdGelesen: boolean; vertraulich: boolean; kategorien: KiKategorie[] };
+  /** Texte der Werkzeug-Ergebnisse dieses Laufs — nur für die Beleg-Prüfung der Antwort (lib/manni/beleg.ts), nie gespeichert, nie in eine Antwort. */
+  werkzeugTexte: string[];
 }
 
 function stabil(v: unknown): string {
@@ -204,6 +206,7 @@ export async function schleife(e: SchleifenEingabe): Promise<SchleifenAusgang> {
   const messages = e.messages;
   const token = { ein: 0, aus: 0, cache_lesen: 0, cache_schreiben: 0 };
   const aufrufe: SchleifenAusgang['aufrufe'] = [];
+  const werkzeugTexte: string[] = [];
   const schritte: LaufSchritt[] = [];
   const blocks: Block[] = [];
   const frueher = new Map<string, string>();
@@ -360,6 +363,7 @@ export async function schleife(e: SchleifenEingabe): Promise<SchleifenAusgang> {
     }
     schritt.ende = new Date(jetzt()).toISOString();
     schritte.push(schritt);
+    for (const e of ergebnisse) { const c = (e as { content?: unknown }).content; if (typeof c === 'string') werkzeugTexte.push(c); }
     messages.push({ role: 'user', content: ergebnisse });
     if (browserWeg()) { status = 'abgebrochen'; grund = ABBRUCH_BROWSER; break; }
     if (wartet) { status = 'wartet'; grund = wartet; break; }
@@ -371,5 +375,6 @@ export async function schleife(e: SchleifenEingabe): Promise<SchleifenAusgang> {
     status, ...(grund ? { grund } : {}), text, ki, ...(modellFehler ? { modellFehler } : {}), blocks, aufrufe, runden, werkzeugAufrufe, token,
     cent: Math.round(cent * 100) / 100, modell, dauerMs: jetzt() - start, schritte,
     zustand: { fremdGelesen: z.fremdGelesen, vertraulich: z.vertraulich, kategorien: Array.from(z.kategorien) },
+    werkzeugTexte,
   };
 }

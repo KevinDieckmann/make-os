@@ -59,6 +59,10 @@ export const EINORDNUNG: Readonly<Record<string, Einordnung>> = {
   // F2 M8 (29.09.): ein Block ist ein Termin — nur über den Stapel. #K1: bei einer Kollision nennt die Antwort den Titel des festen Termins —
   // Titel können aus Einladungen Dritter stammen.
   plan_block: z('intern', { fremd: 'kalender' }),
+  // 18.12.: Termine der Person lesen (Titel und Orte können aus Einladungen Dritter stammen) und EINEN Termin als Karte vorbereiten (anlegen ·
+  // verschieben · absagen) — die Karte trägt die Rechteklasse der Wirkung (mit Gästen `aussen`, Absagen `loeschen`), lib/manni/termin-werkzeug.ts.
+  termine_lesen: z('lesen', { fremd: 'kalender' }),
+  termin_vorbereiten: z('vorschlag'),
   starte_auftraege: z('intern'),
   // ── Wissen, Gedächtnis, Bauplan ─────────────────────────────────────────────────────────────────────────────────────────
   suche_wissen: z('lesen', { fremd: 'notizen' }),
@@ -70,6 +74,9 @@ export const EINORDNUNG: Readonly<Record<string, Einordnung>> = {
   bauplan_notieren: z('intern'),
   // ── Postfach ────────────────────────────────────────────────────────────────────────────────────────────────────────────
   lies_postfach: z('lesen', { fremd: 'postfach' }),
+  // 18.12.: Antwort-Entwurf auf eine Mail — legt NUR eine Karte in den Stapel (Art „mail“, Karte mit Rechteklasse `aussen`: gesendet wird allein
+  // auf den Klick aus der eigenen Sitzung). Der Entwurf entsteht aus Text Dritter → das Gespräch gilt danach als „fremd gelesen“; kapselt selbst.
+  mail_antwort_vorbereiten: z('vorschlag', { fremd: 'postfach', gekapselt: true }),
   // ── Gesundheit, Einkauf (Privat) ────────────────────────────────────────────────────────────────────────────────────────
   gesundheits_index: z('lesen'),
   trainingsplan_lesen: z('lesen'),
@@ -130,6 +137,12 @@ export const EINORDNUNG: Readonly<Record<string, Einordnung>> = {
   crm_vorschlag: z('vorschlag'),
   // Manni handelt (13.12., F1): legt nur eine Karte in den Stapel — die Wirkung (intern/außen/Geld) steht je Aktion im Katalog.
   aktion_vorbereiten: z('vorschlag'),
+  // 18.12. (lib/manni/vorgang-werkzeuge.ts): ein früheres eigenes Manni-Gespräch nachlesen — kapselt selbst; der Verlauf kann Daten Dritter tragen
+  // (Antworten aus CRM, Postfach …), deshalb Fremd-Quelle `gespraech` (vertraulich, lib/manni/gespraech-schutz.ts). Keine feste Kategorie.
+  fruehere_gespraeche: z('lesen', { fremd: 'gespraech', gekapselt: true, kategorie: null }),
+  // 18.12.: eigene Regel in Worten — legt im Gespräch NUR eine Karte in den Stapel; die Hintergrundaufgabe entsteht erst auf das Ja. Die Regel
+  // selbst ist keine Finanzangabe (Gruppe „business“ nur für das Business-Fach des Stapels) → keine Kategorie.
+  regel_anlegen: z('vorschlag', { kategorie: null }),
   // ── Heads (Paket 4a, 09.10.) ────────────────────────────────────────────────────────────────────────────────────────────
   // an_head reiht nur ein (Thread + Warteschlange) — keine feste Kategorie: der Head läuft mit SEINEN aktiven Kategorien durch das KI-Tor.
   an_head: z('intern', { kategorie: null }),

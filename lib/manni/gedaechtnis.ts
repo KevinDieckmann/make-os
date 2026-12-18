@@ -183,6 +183,33 @@ export async function vergiss(id: string): Promise<boolean> {
   return gefunden;
 }
 
+/** Höchstlänge eines korrigierten Merksatzes — darüber lehnt die Route ab (413), nie gekürzt. */
+export const SATZ_MAX = 400;
+
+/**
+ * Korrigieren (18.12., „Was Manni weiß“): der alte Satz wird vergessen (nur der Nachweis bleibt), der neue steht an seiner Stelle — im SELBEN
+ * Bestand, in EINER Schreibung, mit Art, Thema, Raum, Bereich und Frist des alten. Der neue Satz stammt von der Person selbst (nie `fremd`).
+ * Gibt den neuen Merksatz zurück oder null, wenn es den alten (nicht vergessenen) nicht gibt.
+ */
+export async function korrigiere(id: string, satz: string): Promise<Fakt | null> {
+  const text = satz.trim();
+  if (!text || text.length > SATZ_MAX) return null;
+  for (const n of [...(await ablagenAlle(GEDAECHTNIS)), GEDAECHTNIS.basis]) {
+    if (!((await loadJson<Stand>(n))?.fakten ?? []).some(f => f.id === id && !f.geloeschtAm)) continue;
+    let neu: Fakt | null = null;
+    await updateJson<Stand>(n, current => {
+      const liste = ohneVergessenenText(current?.fakten ?? []);
+      const alt = liste.find(f => f.id === id && !f.geloeschtAm);
+      if (!alt) return { ...(current ?? {}), fakten: liste };
+      const { fremd: _fremd, woher: _woher, ...kern } = alt;
+      neu = { ...kern, id: neueKennung('f'), zeit: new Date().toISOString(), tag: localDay(), satz: text, woher: 'von Hand korrigiert' };
+      return { ...(current ?? {}), fakten: [neu, ...liste.map(f => (f.id === id ? vergessenerFakt({ ...f, geloeschtAm: new Date().toISOString() }) : f))] };
+    });
+    if (neu) return neu;
+  }
+  return null;
+}
+
 async function vergissIn(name: string, id: string, treffer: () => void): Promise<void> {
   await updateJson<Stand>(name, current => {
     const liste = ohneVergessenenText(current?.fakten ?? []);

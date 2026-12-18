@@ -10,6 +10,7 @@ import { useEffect, useState } from 'react';
 import { FARBE as C, TYP } from '@/lib/make-one/design';
 import { BEDIENUNG_VORGABE, DICHTEN, WISCH_WAHLEN, type WischWahl } from '@/lib/make-one/bedienung';
 import { DarstellungFelder } from './kalender/darstellung';
+import { PushSchalter } from './PushSchalter';
 
 const text = { fontSize: TYP.bedien, color: C.inkDim, lineHeight: 1.5, margin: '8px 0 0' } as const;
 
@@ -75,6 +76,9 @@ export function BedienungView() {
         <Ueberschrift>Kalender</Ueberschrift>
         <DarstellungFelder />
       </Karte>
+
+      {/* Push aufs Handy (18.12.): je Person und Gerät, neutrale Hinweise — eigener Baustein, der Rest der Seite bleibt je Gerät im Browser. */}
+      <PushSchalter i={6} />
 
       <Karte i={6}>
         <Ueberschrift>Ausprobieren</Ueberschrift>

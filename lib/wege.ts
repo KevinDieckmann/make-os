@@ -288,6 +288,9 @@ export const WEG = {
    * die Sicht, in der die Vorschläge stehen (privat · business) — nur, wo ein Link genau dorthin führen soll (Glocke, Heute).
    */
   freigaben: (t?: FreigabenReiter, space?: 'privat' | 'business') => q('/os/stapel', { t: t === 'protokoll' ? t : undefined, space }),
+  /** Vision Control (13.12.) — nur Business. `manniChat` (18.12.): das Gespräch im Vollbild am Handy (Kurzbefehl der installierten App). */
+  manni: () => q('/os/manni', { space: 'business' }),
+  manniChat: () => q('/os/manni', { space: 'business', chat: '1' }),
   /** Brain (05.10.): die Seite bzw. eine Notiz im Lesefenster (`?n=` — Kennung relativ zum Vault, wie /api/manni/wissen sie liefert). */
   wissen: () => '/os/wissen',
   notiz: (id: string) => q('/os/wissen', { n: id }),

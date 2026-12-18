@@ -39,7 +39,9 @@ import { EINORDNUNG, ALT_NAMEN } from '@/lib/werkzeuge/einordnung';
 import { LESEND_VOR_V3, FREMD_VOR_V3, GEKAPSELT_VOR_V3, KATEGORIE_VOR_V3 } from './fixtures/werkzeug-listen-vor-v3';
 
 /** Werkzeuge, die nach V3 dazukamen — ihre Einordnung steht in lib/werkzeuge/einordnung.ts; der Altbestand bleibt bit-gleich (Abschnitt b). */
-const NEU_SEIT_V3: ReadonlySet<string> = new Set(['aktion_vorbereiten', 'recht_lage', 'vertrag_checkliste', 'recht_vorschlag',
+const NEU_SEIT_V3: ReadonlySet<string> = new Set(['aktion_vorbereiten',
+  // 18.12.: Vorgangs-Gedächtnis (frühere Gespräche nachlesen) und eigene Regeln in Worten (Karte zum Ja).
+  'fruehere_gespraeche', 'regel_anlegen', 'recht_lage', 'vertrag_checkliste', 'recht_vorschlag',
   // 13.12. Vision Control: Manni öffnet eine Ansicht auf der Bühne (nur Navigation).
   'ansicht_zeigen',
   // 13.12. Vision Control A2: Manni liest die Aufgaben-Lage und ändert eine Aufgabe.
@@ -51,7 +53,9 @@ const NEU_SEIT_V3: ReadonlySet<string> = new Set(['aktion_vorbereiten', 'recht_l
   // 18.12.: Rechnungen einzeln mit Kennung, die Runde „Was hängt“, der Vertriebs-Wochenbericht (lib/manni/lage-werkzeuge.ts).
   'rechnungen_lage', 'was_haengt', 'vertrieb_woche',
   // 18.12. (Bank-Härtung): Zustand der Brevo-Anbindung lesen (nur Zahlen).
-  'brevo_lage']);
+  'brevo_lage',
+  // 18.12.: Mail-Antwort als Entwurf (Karte), Termine lesen und als Karte vorbereiten (anlegen · verschieben · absagen).
+  'mail_antwort_vorbereiten', 'termine_lesen', 'termin_vorbereiten']);
 
 const konto = (id: string, speicher: string, rolle: 'inhaber' | 'mitglied', extra: Record<string, unknown> = {}) =>
   ({ id, speicher, email: `${speicher}@example.invalid`, name: speicher, rolle, hash: 'x', salz: 'y', angelegt: '2026-01-01', teilt: { gesundheit: [] }, haushalt: 'haus', ...extra });

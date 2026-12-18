@@ -65,8 +65,12 @@ export function aenderbareFelder(eingabe: Record<string, unknown> | null | undef
 export function darfAendern(v: { eingabe?: Record<string, unknown> | null; bezug?: unknown }): boolean {
   // Prozesse (21.10., C1, Punkt 61 „Ändern & freigeben“): die Art `prozess` liest aus der geänderten Eingabe NUR Betreff und Text einer Mail/WhatsApp —
   // Empfänger und alles mit „_“ bleiben, wie der Lauf sie vorbereitet hat (lib/prozesse/lauf-stapel.ts).
-  const prozess = !!v.bezug && typeof v.bezug === 'object' && (v.bezug as { art?: unknown }).art === 'prozess';
-  return (!v.bezug || prozess) && aenderbareFelder(v.eingabe).length > 0;
+  const art = !!v.bezug && typeof v.bezug === 'object' ? (v.bezug as { art?: unknown }).art : undefined;
+  const prozess = art === 'prozess';
+  // Mail (18.12.): die Art `mail` liest aus der geänderten Eingabe NUR den Text der Antwort — Empfänger, Gespräch und Betreff tragen „_“ und
+  // bleiben, wie Manni sie vorbereitet hat (lib/manni/mail-entwurf.ts).
+  const mail = art === 'mail';
+  return (!v.bezug || prozess || mail) && aenderbareFelder(v.eingabe).length > 0;
 }
 
 const eigen = (o: Record<string, string>, s: string) => Object.prototype.hasOwnProperty.call(o, s);

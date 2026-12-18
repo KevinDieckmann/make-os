@@ -7,7 +7,44 @@
   "background_color": "#0B0E10",
   "theme_color": "#0B0E10",
   "icons": [
-    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ],
+  "id": "/os",
+  "scope": "/",
+  "shortcuts": [
+    {
+      "name": "Vision Control",
+      "short_name": "Vision Control",
+      "description": "Mit dem Assistenten sprechen",
+      "url": "/os/manni?space=business&chat=1",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Freigaben",
+      "short_name": "Freigaben",
+      "url": "/os/stapel",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
   ]
 }

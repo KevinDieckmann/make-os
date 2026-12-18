@@ -16,6 +16,7 @@ import { BEDEUTUNG_FARBE, FARBE } from '@/lib/make-one/design';
 import { WEG } from '@/lib/wege';
 import { useMission } from './useMission';
 import { FreigabenListe, Skelett, titelStil, useSichtbarLaden } from './Freigaben';
+import { Auftraege } from './Auftraege';
 import type { TickerZeile } from '@/lib/manni/ticker';
 
 interface TopZeile { id: string; titel: string; kritisch?: boolean; erledigt?: boolean; faellig?: string }
@@ -104,6 +105,8 @@ function MissionRechtsInhalt() {
           </div>
         </section>
       )}
+
+      {space === 'business' && <Auftraege />}
 
       <section style={{ padding: 16, flex: 1, minHeight: 0, overflowY: 'auto' }}>
         <FreigabenListe space={space} />

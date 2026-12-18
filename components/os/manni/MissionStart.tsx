@@ -6,7 +6,7 @@
 // sie Vision Control ein; darunter die festen CEO-Läufe (CeoLaeufe) und die Zonen kurz erklärt. Am Handy: der bekannte Chat unten rechts.
 
 import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Seite, Karte, Knopf } from '../ui';
 import { ManniFigur } from './Figur';
 import { useMission } from './useMission';
@@ -14,6 +14,7 @@ import { CeoLaeufe } from './CeoLaeufe';
 import { CockpitUebernahme } from './CockpitUebernahme';
 import { assistentName } from '@/lib/make-one/assistent';
 import { FARBE } from '@/lib/make-one/design';
+import { WEG } from '@/lib/wege';
 
 const ASSISTENT_NAME = assistentName();
 
@@ -23,10 +24,24 @@ const ZONEN: { titel: string; text: string; beispiel: string }[] = [
   { titel: 'Rechts: Plan & Freigaben', text: `Was heute wichtig ist und alles, was ${ASSISTENT_NAME} vorbereitet hat — Aufgaben, Entscheidungen, Entwürfe. Nichts verlässt das System ohne deinen Klick.`, beispiel: 'Die Top 3 der Woche warten auf deine Bestätigung.' },
 ];
 
+/** `?chat=1` in der Adresse — das Gespräch im Vollbild (nur am Handy wirksam). */
+function useSearchParamsChat(): boolean {
+  return useSearchParams()?.get('chat') === '1';
+}
+
 export function MissionStart() {
   const { an, moeglich, setzen } = useMission();
   const router = useRouter();
   useEffect(() => { if (moeglich) setzen(true); }, [moeglich, setzen]);
+  // Vision Control als Handy-App (18.12.): mit `?chat=1` füllt das Gespräch am Handy (≤ 720 px) den Bildschirm — dasselbe Dock wie am Rechner,
+  // nur per CSS groß gezogen (app/globals.css › „Vision Control am Handy“). Der Kurzbefehl der installierten App führt direkt hierher.
+  const chatWunsch = useSearchParamsChat();
+  const chat = moeglich && chatWunsch;
+  useEffect(() => {
+    if (!chat) return;
+    document.documentElement.dataset.missionChat = 'an';
+    return () => { delete document.documentElement.dataset.missionChat; };
+  }, [chat]);
 
   if (!moeglich) {
     return (
@@ -56,6 +71,14 @@ export function MissionStart() {
           </div>
         </div>
       </Karte>
+      {/* Nur am Handy: das Gespräch im Vollbild öffnen; oben eine schmale Leiste führt zurück zur Übersicht. */}
+      <div className="mission-handy"><Knopf haupt voll onClick={() => router.push(WEG.manniChat())}>Mit {ASSISTENT_NAME} sprechen</Knopf></div>
+      {chat && (
+        <div className="mission-handy-leiste">
+          <Knopf leise onClick={() => router.push(WEG.manni())}>‹ Übersicht</Knopf>
+          <span style={{ fontSize: 15, fontWeight: 650, color: FARBE.ink }}>Vision Control</span>
+        </div>
+      )}
       <CeoLaeufe />
       <CockpitUebernahme />
       {/* Die Zonen gibt es nur am Rechner (Vision Control ab 1024 px) — am Handy erklären sie nichts, was man sieht (Audit 18.12., app/globals.css). */}

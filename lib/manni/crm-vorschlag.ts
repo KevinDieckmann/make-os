@@ -147,7 +147,7 @@ async function kanalPruefen(s: CrmSicht, k: Kontakt, kanal: 'mail' | 'linkedin' 
 
 // ── Planen je Art (liest, prüft, ändert nichts) ───────────────────────────
 
-async function planen(art: VorschlagArt, i: Eingabe, s: CrmSicht): Promise<Geplant> {
+async function planen(art: VorschlagArt, i: Eingabe, s: CrmSicht, opt: { fremd?: boolean } = {}): Promise<Geplant> {
   const { heute, crm } = s;
   switch (art) {
     case 'aktivitaet': {
@@ -372,36 +372,91 @@ async function planen(art: VorschlagArt, i: Eingabe, s: CrmSicht): Promise<Gepla
       if (k?.werbesperre) return WERBESPERRE(k);
       const fi = firmaAus(s, i.firma); if (istFehler(fi)) return fi;
       const d = dealAus(s, i.deal); if (istFehler(d)) return d;
-      const g = text(i.gesellschaft, 3) || alt?.gesellschaft;
-      if (!A.istGesellschaft(g)) return fehlschlag('eingabe', `Fehlgeschlagen: gesellschaft ist ${GESELLSCHAFTEN.join(', ')}.`);
-      let pos = Array.isArray(i.positionen) ? (i.positionen as Eingabe[]).slice(0, A.ANGEBOT_GRENZEN.positionen).map((p, n) => ({
-        id: `p${n + 1}`, titel: text(p.titel, A.ANGEBOT_GRENZEN.titel), text: text(p.text, A.ANGEBOT_GRENZEN.text), menge: Number(p.menge) > 0 ? Number(p.menge) : 1, einheit: text(p.einheit, 30) || 'pauschal',
-        einzelpreisCent: Math.round((Number(p.einzelpreis) || 0) * 100), ustSatz: [19, 7, 0].includes(Number(p.ust_satz)) ? Number(p.ust_satz) : 19,
-        basis: ['einmalig', 'monat', 'jahr'].includes(String(p.basis)) ? String(p.basis) : 'einmalig', ...(Number(p.laufzeit_monate) > 0 ? { laufzeitMonate: Math.round(Number(p.laufzeit_monate)) } : {}),
-        ...(text(p.leistung, 80) && crm.leistungen.some(l => l.id === text(p.leistung, 80)) ? { leistungId: text(p.leistung, 80) } : {}),
-      })).filter(p => p.titel) : [];
+      // 18.12. („per Satz“, lib/manni/angebot-satz.ts): Positionen kommen aus der PRODUKTLISTE — Produkt nach Name oder Kennung, Listenpreis, Preis-Teile,
+      // Optionen. Ein Preis aus der Eingabe gilt nur, wenn er dem Listenpreis entspricht; eigener Preis, Rabatt und freie Position nur mit der
+      // ausdrücklichen Angabe der Person (`abweichung`, steht sichtbar an der Karte), nie nach fremdem Text. Fehlt etwas → Rückfrage statt Raten.
+      const S = await import('./angebot-satz');
+      const { imBusiness } = await import('@/lib/crm/treppe');
+      // Konto „nur Business“ (lib/crm/nur-business.ts): Produkte und Absender einer Privat-Einheit gibt es für es nicht — schon beim Vorbereiten.
+      const nurBusiness = await (await import('@/lib/zugang/konto-sicht-server')).privatAusgeblendetFuer(s.person).catch(() => true);
+      const leistungen = nurBusiness ? crm.leistungen.filter(l => imBusiness({ gesellschaft: l.gesellschaft ?? 'offen' })) : crm.leistungen;
+      const absender = s.haushalt ? (await import('@/lib/crm/gesellschaften')).alleGesellschaften(await loadJson((await import('@/lib/crm/gesellschaften')).gesellschaftenName(s.haushalt))) : [];
+      const kuVon = (x: string | undefined) => !!absender.find(a => a.id === x)?.kleinunternehmer;
+      const hatPositionen = Array.isArray(i.positionen) && i.positionen.length > 0;
+      // Gesellschaft: genannt → Entwurf → die EINE der gewählten Produkte → die des Deals → die Vorgabe des Haushalts. Sonst Rückfrage.
+      // Eine ausdrücklich genannte, aber unbekannte Gesellschaft wird nie still durch eine andere ersetzt.
+      if (text(i.gesellschaft, 3) && !A.istGesellschaft(text(i.gesellschaft, 3))) return fehlschlag('eingabe', `Fehlgeschlagen: gesellschaft ist ${GESELLSCHAFTEN.join(', ')}.`);
+      let g: string | undefined = text(i.gesellschaft, 3) || alt?.gesellschaft;
+      let gHerkunft = '';
+      if (!A.istGesellschaft(g) && hatPositionen) {
+        const vorab = S.positionenAusSatz(i.positionen, leistungen, { fremd: opt.fremd });
+        if (!vorab.ok) return fehlschlag(vorab.klasse, vorab.fehler);
+        if (vorab.gesellschaften.length > 1) return fehlschlag('eingabe', `Rückfrage nötig: Die Produkte gehören zu verschiedenen Gesellschaften (${vorab.gesellschaften.join(', ')}) — ein Angebot hat EINEN Absender. Frag, welche Gesellschaft anbietet (gesellschaft), oder teile es in zwei Angebote.`);
+        if (vorab.gesellschaften.length === 1) { g = vorab.gesellschaften[0]; gHerkunft = 'aus dem Produkt'; }
+      }
+      if (!A.istGesellschaft(g) && d && A.istGesellschaft(d.gesellschaft)) { g = d.gesellschaft; gHerkunft = 'aus dem Deal'; }
+      if (!A.istGesellschaft(g) && s.haushalt) {
+        const vg = await (await import('@/lib/gesellschaften/server')).absenderVorgabe(s.haushalt).catch(() => null);
+        if (vg) { g = vg; gHerkunft = 'Vorgabe'; }
+      }
+      if (!A.istGesellschaft(g)) return fehlschlag('eingabe', `Rückfrage nötig: Welche Gesellschaft bietet an? gesellschaft ist ${GESELLSCHAFTEN.join(', ')} — frag die Person, statt zu raten.`);
+      if (nurBusiness && !imBusiness({ gesellschaft: g })) return fehlschlag('rechte', (await import('@/lib/crm/nur-business')).NUR_BUSINESS_SICHT);
+      // Für wen? Ein neues Angebot braucht einen Empfänger aus dem Bestand (Kontakt, Firma oder Deal) — nie einen erfundenen.
+      // Ausnahme wie bis 18.12.: der Prozess-Schritt (`positionen_aus: 'fall'`) an einem Fall, der nur ein Mandat trägt — Positionen und Bezug kommen aus dem Mandat.
+      if (!alt && !k && !fi && !d && !(i.positionen_aus === 'fall' && text(i.mandat, 80))) return fehlschlag('eingabe', 'Rückfrage nötig: Für wen ist das Angebot? kontakt, firma oder deal fehlt — erst mit crm_suche nachsehen, sonst die Person fragen.');
+      let pos: Eingabe[] = [];
+      let zeilen: string[] = [];
+      let abweichungen: string[] = [];
+      let merker: unknown[] = [];
       // 29.10. (Kreislauf W-B1): ein Prozess-Schritt schickt keine Positionen, sondern `positionen_aus: 'fall'` — dann die des jüngsten Angebots am Deal bzw.
-      // Mandat, sonst die des Produkts (dieselbe Regel wie „Angebot erstellen“ am Deal, lib/prozesse/geld-positionen.ts). Manni gibt Positionen wie bisher selbst an.
+      // Mandat, sonst die des Produkts (dieselbe Regel wie „Angebot erstellen“ am Deal, lib/prozesse/geld-positionen.ts) — aus dem Bestand, nie aus dem Modell.
       let posHerkunft = '';
-      if (!pos.length && !alt && i.positionen_aus === 'fall') {
+      if (hatPositionen) {
+        const r = S.positionenAusSatz(i.positionen, leistungen.filter(l => !l.gesellschaft || l.gesellschaft === 'offen' || l.gesellschaft === g), { kleinunternehmer: kuVon(g), fremd: opt.fremd });
+        if (!r.ok) {
+          // Ein Produkt einer ANDEREN Gesellschaft klar benennen (statt „kein Produkt“).
+          const sonst = S.positionenAusSatz(i.positionen, leistungen, { fremd: opt.fremd });
+          return fehlschlag(sonst.ok ? 'eingabe' : r.klasse, sonst.ok ? `Rückfrage nötig: Mindestens ein Produkt gehört nicht zur Gesellschaft ${g} (${sonst.gesellschaften.join(', ') || 'andere'}) — frag, welche Gesellschaft anbietet.` : r.fehler);
+        }
+        pos = r.positionen as unknown as Eingabe[]; zeilen = r.zeilen; abweichungen = r.abweichungen; merker = r.merker;
+      } else if (!alt && i.positionen_aus === 'fall') {
         const { angebotPositionenFuerFall } = await import('@/lib/prozesse/geld-positionen');
         const mid = text(i.mandat, 80);
         const v = angebotPositionenFuerFall(crm, { ...(d ? { dealId: d.id } : {}), ...(mid ? { mandatId: mid } : {}) });
-        if (v) { pos = v.positionen as unknown as typeof pos; posHerkunft = v.quelle === 'vorgaenger' ? 'Positionen aus dem letzten Angebot' : 'Positionen aus dem Produkt'; }
+        if (v) { pos = v.positionen as unknown as Eingabe[]; posHerkunft = v.quelle === 'vorgaenger' ? 'Positionen aus dem letzten Angebot' : 'Positionen aus dem Produkt'; }
       }
-      if (!pos.length && !alt) return fehlschlag('eingabe', i.positionen_aus === 'fall' ? 'Fehlgeschlagen: kein Angebot und kein Produkt am Deal bzw. Mandat — Positionen bitte im Angebots-Tool wählen.' : 'Fehlgeschlagen: positionen fehlen (titel, text, menge, einheit, einzelpreis in €, ust_satz, basis).');
+      if (!pos.length && !alt) return fehlschlag('eingabe', i.positionen_aus === 'fall' ? 'Fehlgeschlagen: kein Angebot und kein Produkt am Deal bzw. Mandat — Positionen bitte im Angebots-Tool wählen.' : `Fehlgeschlagen: positionen fehlen — je Position ein produkt (Name oder Kennung), optional menge, laufzeit_monate, optionen. ${S.PRODUKTLISTE_HINWEIS}`);
+      for (const [feld, max] of [['titel', A.ANGEBOT_GRENZEN.titel], ['einleitung', A.ANGEBOT_GRENZEN.einleitung], ['schluss', A.ANGEBOT_GRENZEN.schluss]] as const) {
+        if (typeof i[feld] === 'string' && (i[feld] as string).length > max) return fehlschlag('eingabe', `Fehlgeschlagen: ${feld} ist länger als ${max} Zeichen — nichts gekürzt, bitte kürzen.`);
+      }
       const felder: Eingabe = {
         gesellschaft: g, ...(k ? { kontaktId: k.id } : {}), ...(fi ? { firmaId: fi.id } : k?.firmaId ? { firmaId: k.firmaId } : {}), ...(d ? { dealId: d.id } : {}),
         ...(text(i.titel, 200) ? { titel: text(i.titel, 200) } : {}), ...(pos.length ? { positionen: pos } : {}),
         ...(text(i.einleitung, 6000) ? { einleitung: text(i.einleitung, 6000) } : {}), ...(text(i.schluss, 6000) ? { schluss: text(i.schluss, 6000) } : {}),
         ...(tagOk(i.gueltig_bis) ? { gueltigBis: i.gueltig_bis } : {}),
       };
-      const summe = pos.length ? A.angebotSummen({ positionen: pos as never }) : null;
+      const ku = kuVon(g);
+      const summe = pos.length ? A.angebotSummen({ positionen: pos as never }, { kleinunternehmer: ku }) : null;
       const rohA = alt ? (await rohCrm()).angebote.find(a => a.id === alt.id) : undefined;
+      // Karte: Was · Wofür · Betrag aus dem Bestand · Link. Vorher (nur beim Ändern): der bisherige Entwurf.
+      const { finanzOrtName } = await import('@/lib/einheiten');
+      const firmaName = fi?.name ?? (k?.firmaId ? crm.firmen.find(f => f.id === k.firmaId)?.name : undefined) ?? d?.firma;
+      const fuer = [k && anzeigename(k), firmaName].filter(Boolean).join(' · ') || (d ? `Deal „${kurz(d.titel, 60)}“` : alt?.empfaenger?.name) || 'Empfänger des Entwurfs';
+      const { WEG } = await import('@/lib/wege');
+      const link = WEG.angebot(alt ? { angebotId: alt.id } : { ...(k ? { kontaktId: k.id } : {}), ...(fi ? { firmaId: fi.id } : {}), ...(d ? { dealId: d.id } : {}) });
+      const altSumme = alt?.positionen.length ? A.angebotSummen(alt, { kleinunternehmer: kuVon(alt.gesellschaft) }) : null;
       return {
-        titel: `${ART_TITEL.angebot_entwurf}${alt ? ' (ändern)' : ''}: ${text(i.titel, 80) || alt?.titel || 'neues Angebot'}`, bezugId: k ? `kontakt:${k.id}` : alt ? `angebot:${alt.id}` : fi ? `firma:${fi.id}` : d ? `deal:${d.id}` : 'markttraktion',
-        nachher: [`Entwurf ${g}`, summe && `netto ${A.euroCent(summe.gesamt.netto)}`, `${pos.length} Positionen`, posHerkunft, 'bleibt Entwurf — stellen nur im Angebots-Tool'].filter(Boolean).join(' · '),
-        eingabe: { art, ...(alt ? { angebotId: alt.id, _stand: stand(rohA) } : {}), felder, ...(felder.firmaId ? { firmaId: felder.firmaId } : {}) },
+        titel: `${ART_TITEL.angebot_entwurf}${alt ? ' (ändern)' : ''}: ${text(i.titel, 80) || alt?.titel || kurz(String((pos[0] as { titel?: string } | undefined)?.titel ?? 'neues Angebot'), 80)}`, bezugId: k ? `kontakt:${k.id}` : alt ? `angebot:${alt.id}` : fi ? `firma:${fi.id}` : d ? `deal:${d.id}` : 'markttraktion',
+        ...(alt ? { vorher: [`bisher ${alt.positionen.length} Positionen`, altSumme && `netto ${A.euroCent(altSumme.gesamt.netto)}`].filter(Boolean).join(' · ') } : {}),
+        nachher: [
+          `Entwurf für ${fuer}`, `Absender ${finanzOrtName(g)}${gHerkunft ? ` (${gHerkunft})` : ''}`,
+          zeilen.length ? zeilen.join('; ') : `${pos.length} Positionen`,
+          summe && `netto ${A.euroCent(summe.gesamt.netto)} · brutto ${A.euroCent(summe.gesamt.brutto)}`,
+          posHerkunft, zeilen.length && !abweichungen.length ? 'alle Preise aus der Produktliste' : '',
+          abweichungen.length ? `ABWEICHEND vom Listenpreis — ${abweichungen.join('; ')}` : '',
+          'bleibt Entwurf — stellen und versenden sind eigene Klicks', link,
+        ].filter(Boolean).join(' · '),
+        eingabe: { art, ...(alt ? { angebotId: alt.id, _stand: stand(rohA) } : {}), felder, ...(felder.firmaId ? { firmaId: felder.firmaId } : {}), ...(merker.length ? { _listenpreise: merker, ...(ku ? { _ku: true } : {}) } : {}), ...(abweichungen.length ? { _abweichungen: abweichungen } : {}) },
       };
     }
     case 'nachricht_entwurf': case 'anruf_leitfaden': case 'einladung_entwurf': case 'danke_entwurf': {
@@ -627,7 +682,7 @@ export const PRIVAT_VORGESCHLAGEN = 'VORGESCHLAGEN, NICHT AUSGEFÜHRT — Der Vo
 export const PRIVAT_NICHT_VORGESCHLAGEN = 'Nicht vorgeschlagen: Die Prüfung in der Markttraktion hat nicht gepasst. Details gehören zu Business — sag der Person, dass sie es oben unter „Business“ fragen kann.';
 
 /** Das Werkzeug `crm_vorschlag`: prüfen, Vorher/Nachher rechnen, als Stapel-Art „crm“ ablegen — ändert nichts. */
-export async function crmVorschlag(input: Eingabe, _origin: string, person?: string, kontext?: { herkunft?: string; sicht?: 'privat' | 'business'; uebernahme?: 'je-feld' | 'sammel' }): Promise<WerkzeugRueckgabe> {
+export async function crmVorschlag(input: Eingabe, _origin: string, person?: string, kontext?: { herkunft?: string; sicht?: 'privat' | 'business'; uebernahme?: 'je-feld' | 'sammel'; zoe?: { fremdGelesen?: boolean }; vorschlagFremd?: boolean }): Promise<WerkzeugRueckgabe> {
   try {
     const s = await crmSicht(person);
     if (!s || !person) return fehlschlag('rechte', NICHT_IM_HINTERGRUND);
@@ -636,7 +691,8 @@ export async function crmVorschlag(input: Eingabe, _origin: string, person?: str
     // Sicht Privat (Prüf-Funde 11.10.): crm_vorschlag darf dort nur ABLEGEN — Titel, Vorher/Nachher und Prüf-Sätze nennen Namen und Stände aus der
     // Markttraktion und gehören nicht ins Modell bzw. in den Privat-Thread. Die Antwort sagt nur, dass (bzw. dass nicht) etwas unter Business liegt.
     const privatSicht = kontext?.sicht === 'privat';
-    const p = await planen(art, input, s);
+    // 18.12.: stand im Gespräch Text Dritter, bereitet Manni ein Angebot nur zu Listenpreisen vor (lib/manni/angebot-satz.ts).
+    const p = await planen(art, input, s, { fremd: kontext?.zoe?.fremdGelesen === true || kontext?.vorschlagFremd === true });
     if (istWerkzeugErgebnis(p)) return privatSicht && !p.ok ? fehlschlag(p.klasse ?? 'eingabe', PRIVAT_NICHT_VORGESCHLAGEN) : p;
     const v = await lege({
       werkzeug: CRM_VORSCHLAG_WERKZEUG, gruppe: 'crm', titel: p.titel, ...(p.vorher ? { vorher: p.vorher } : {}), nachher: p.nachher,
@@ -739,10 +795,17 @@ async function ausfuehren(e: Eingabe, person: string, vid: string): Promise<Erge
     case 'import_konflikt':
       return aus(await innen('/api/crm/import', 'POST', { aktion: 'konflikt', kontaktId: e.kontaktId, feld: e.feld, wahl: e.wahl, firmaWechsel: e.firmaWechsel }, person), 'Konflikt entschieden.');
     case 'angebot_entwurf': {
+      // 18.12.: Listenpreise der Karte gegen die HEUTIGE Produktliste — geändert seit dem Vorbereiten → 409 (lib/manni/angebot-satz.ts).
+      if (Array.isArray(e._listenpreise)) {
+        const { listenpreiseGelten } = await import('./angebot-satz');
+        const anders = listenpreiseGelten(e._listenpreise, (e.felder as Eingabe | undefined)?.positionen, (await rohCrm()).leistungen, { kleinunternehmer: e._ku === true });
+        if (anders) return { ok: false, status: 409, fehler: anders };
+      }
       // Nur `speichern` — nie `stellen`: die Nummer, das PDF und die Festschreibung macht ein Mensch im Angebots-Tool.
       const r = await innen('/api/crm/angebot', 'POST', { aktion: 'speichern', ...(e.angebotId ? { id: e.angebotId, stand: e._stand } : {}), felder: e.felder }, person);
       const id = (r.json.angebot as { id?: string } | undefined)?.id;
-      return aus(r, `Angebots-Entwurf gespeichert${id ? ` (${id})` : ''} — gestellt wird nur im Angebots-Tool.`);
+      const { WEG } = await import('@/lib/wege');
+      return aus(r, `Angebots-Entwurf gespeichert${id ? ` (${id}) · ${WEG.angebot({ angebotId: id })}` : ''} — gestellt und versendet wird mit eigenem Klick.`);
     }
     case 'beitrag_entwurf': {
       const id = ausVorschlag('b', vid);

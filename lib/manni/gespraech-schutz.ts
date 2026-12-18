@@ -57,7 +57,9 @@ export const VERTRAULICHE_QUELLEN = new Set(['postfach', 'kontakte', 'crm', 'ban
   // 09.10.: Gesundheits-Unterlagen der Person (Arztbriefe, Laborwerte — Art. 9), nur der Gesundheits-Head liest sie.
   'gesundheit-unterlagen',
   // 10.10. (Fulfillment C3): Dossier eines Mandats, freigegebene Unterlagen/Playbook-Antworten des Kunden, Fulfillment-Lage (Manni) — Geschäftswissen Dritter.
-  'dossier', 'mandat-unterlagen', 'fulfillment']);
+  'dossier', 'mandat-unterlagen', 'fulfillment',
+  // 18.12.: ein früheres eigenes Manni-Gespräch (fruehere_gespraeche) — seine Antworten können Kartei, Postfach, Finanzen tragen.
+  'gespraech']);
 
 /** Soll dieser Agent nur als Vorschlag (Stapel) gestartet werden statt zu laufen? */
 export function agentNurVorschlag(agent: string, fremdGelesen: boolean, vertraulich: boolean): boolean {

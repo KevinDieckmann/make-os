@@ -61,6 +61,10 @@ export interface InnenLage {
   verschluesselt: boolean;
   /** KI-Schlüssel da? Guthaben leer (seit)? — aus lib/anthropic.ts, dem einen Weg für alle Modellaufrufe. */
   ki: { schluessel: boolean; guthabenLeerSeit: string | null;
+    /** Ein erlaubter Ersatz-Zugang für Text ist eingerichtet (18.12., lib/ki/tor.ts `textErsatz`) — übernimmt bei leerem Guthaben/Störung. */
+    ersatz?: boolean;
+    /** Erreichte Warnstufe des Instanz-Budgets (Monat oder gesamt, die strengere): 0 · 80 · 95 · 100 — nur mit gesetztem Budget. */
+    budgetStufe?: number;
     /** KI-Prüfendpunkt (09.10., lib/ki/pruefendpunkt.ts): gesetzt? wirksam? Produktion ohne Demo? — nur Zustände, nie die Adresse. */
     pruef?: { gesetzt: boolean; aktiv: boolean; produktion: boolean } };
   /** Datenschicht (29.09., Paket D-A): Messwerte, Sicherungsfehler, Klartext, .tmp-Reste, zweiter Schreiber, Schlüsselquelle. */
@@ -365,6 +369,24 @@ export function zugangBefunde(z: ZugangLage | undefined, jetzt: string): Befund[
  * KI-Prüfendpunkt (09.10., lib/ki/pruefendpunkt.ts): in Produktion ohne Demo gesetzt → ROT (wird ignoriert, gehört nicht in die .env); wirksam
  * (Demo/Entwicklung, loopback) → gelb „Antworten sind erfunden“; gesetzt, aber ignoriert (kein loopback) → gelb. Nicht gesetzt → kein Befund.
  */
+/**
+ * KI-Guthaben und -Budget (18.12., „ausfallsicher“; rein): Guthaben leer OHNE Ersatz-Zugang → rot, MIT Ersatz → gelb (ein anderer Zugang
+ * antwortet); kein Schlüssel ohne Ersatz → grau. Budget ≥ 80 % → gelb, erreicht (100 %) → rot (es geht kein Modellaufruf mehr hinaus).
+ */
+export function kiBefunde(ki: InnenLage['ki']): Befund[] {
+  const ersatz = !!ki.ersatz;
+  const b: Befund[] = [];
+  if (!ki.schluessel && !ersatz) b.push({ id: 'ki', bereich: 'app', label: 'KI-Guthaben', ampel: 'grau', wert: 'kein Schlüssel', satz: 'ANTHROPIC_API_KEY fehlt und kein Ersatz-Zugang eingerichtet — Agenten mit KI stehen, Regel-Läufe laufen' });
+  else if (!ki.schluessel) b.push({ id: 'ki', bereich: 'app', label: 'KI-Guthaben', ampel: 'gruen', wert: 'über den Ersatz-Zugang', satz: 'kein Schlüssel für die erste Wahl — der eingerichtete Ersatz-Zugang (mindestens gleich geschützt) antwortet' });
+  else if (ki.guthabenLeerSeit) b.push({ id: 'ki', bereich: 'app', label: 'KI-Guthaben', ampel: ersatz ? 'gelb' : 'rot', wert: `leer seit ${ki.guthabenLeerSeit.slice(11, 16)} Uhr${ersatz ? ' · Ersatz übernimmt' : ''}`,
+    satz: ersatz ? 'beim Anbieter aufladen — bis dahin antwortet der Ersatz-Zugang (mindestens gleich geschützt)' : 'console.anthropic.com aufladen — bis dahin pausieren alle KI-Aufrufe (halbstündlich ein Versuch), Regel-Läufe laufen weiter; ein Ersatz-Zugang ist nicht eingerichtet' });
+  else b.push({ id: 'ki', bereich: 'app', label: 'KI-Guthaben', ampel: 'gruen', wert: 'verfügbar', satz: 'Modellaufrufe gehen durch' });
+  const st = ki.budgetStufe ?? 0;
+  if (st >= 80) b.push({ id: 'ki-budget', bereich: 'app', label: 'KI-Budget', ampel: st >= 100 ? 'rot' : 'gelb', wert: st >= 100 ? 'erreicht' : `über ${st} %`,
+    satz: st >= 100 ? 'kein Modellaufruf mehr — automatische Läufe nutzen ihr Regelwerk; Budget unter Einstellungen › Datenschutz › KI anheben' : 'bald erreicht — Budget unter Einstellungen › Datenschutz › KI prüfen' });
+  return b;
+}
+
 export function kiPruefBefunde(p: { gesetzt: boolean; aktiv: boolean; produktion: boolean } | undefined): Befund[] {
   if (!p?.gesetzt) return [];
   if (p.produktion && !p.aktiv) return [{ id: 'ki-pruefendpunkt', bereich: 'sicherheit', label: 'KI-Prüfendpunkt', ampel: 'rot', wert: 'gesetzt in Produktion', satz: 'MAKE_OS_KI_PRUEFENDPUNKT ist nur für lokale Prüfungen — wird hier ignoriert; die Zeile aus der .env nehmen und neu starten' }];
@@ -978,7 +1000,7 @@ export function befundeAus(innen: InnenLage, host: HostLage | null, aussen: Auss
   }
   const ki = innen.ki;
   b.push(...kiPruefBefunde(innen.ki.pruef));
-  b.push({ id: 'ki', bereich: 'app', label: 'KI-Guthaben', ampel: !ki.schluessel ? 'grau' : ki.guthabenLeerSeit ? 'rot' : 'gruen', wert: !ki.schluessel ? 'kein Schlüssel' : ki.guthabenLeerSeit ? `leer seit ${ki.guthabenLeerSeit.slice(11, 16)} Uhr` : 'verfügbar', satz: !ki.schluessel ? 'ANTHROPIC_API_KEY fehlt — Agenten mit KI stehen, Regel-Läufe laufen' : ki.guthabenLeerSeit ? 'console.anthropic.com aufladen — bis dahin pausieren alle KI-Aufrufe (halbstündlich ein Versuch), Regel-Läufe laufen weiter' : 'Modellaufrufe gehen durch' });
+  b.push(...kiBefunde(ki));
   const t = innen.takt;
   b.push({ id: 'takt', bereich: 'app', label: 'Arbeiter (Takt)', ampel: t.letzterLaufMinuten === null ? 'grau' : t.letzterLaufMinuten <= 5 ? 'gruen' : t.letzterLaufMinuten <= 30 ? 'gelb' : 'rot', wert: t.letzterLaufMinuten === null ? 'noch kein Lauf' : `vor ${t.letzterLaufMinuten} min · ${t.laufend} laufend · ${t.wartend} wartend`, satz: t.letzterLaufMinuten === null ? 'Arbeiter hat noch nichts gemeldet' : t.letzterLaufMinuten <= 5 ? 'holt fällige Läufe' : 'holt nichts mehr — Container arbeiter prüfen' });
   if (t.fehlerquote24h !== null) b.push({ id: 'fehlerquote', bereich: 'app', label: 'Fehlerquote der Läufe · 24 h', ampel: t.fehlerquote24h < 10 ? 'gruen' : t.fehlerquote24h < 30 ? 'gelb' : 'rot', wert: `${t.fehlerquote24h} %`, satz: t.fehlerquote24h < 10 ? 'Läufe laufen durch' : 'viele Fehlschläge — Guthaben, Schlüssel oder eine defekte Route' });

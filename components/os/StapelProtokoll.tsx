@@ -64,6 +64,18 @@ export function StapelProtokoll() {
     setBusy(null);
     void laden();
   }
+  async function korrigieren(f: Fakt) {
+    const satz = window.prompt('So stimmt es:', f.satz)?.trim();
+    if (!satz || satz === f.satz) return;
+    setBusy(f.id);
+    try {
+      const r = await fetch('/api/manni/gedaechtnis', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: f.id, satz }) });
+      const d = await r.json().catch(() => ({}));
+      setMeldung(r.ok && d.ok ? { text: 'Korrigiert.', gut: true } : { text: d.error ?? 'Ging nicht — dein Text ist nicht gespeichert.', gut: false });
+    } catch { setMeldung({ text: 'Nicht erreichbar — dein Text ist nicht gespeichert.', gut: false }); }
+    setBusy(null);
+    void laden();
+  }
   async function vergiss(id: string) {
     setBusy(id);
     try {
@@ -112,6 +124,7 @@ export function StapelProtokoll() {
                     <Zeile titel={f.satz} unter={`${f.art} · ${f.thema} · ${f.tag}`}
                       rechts={<span style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
                         {f.bis && <Chip farbe={LEUCHT.achtung}>bis {f.bis}</Chip>}
+                        <button onClick={() => korrigieren(f)} disabled={busy !== null} title="Den Satz richtigstellen" style={textKnopf}>korrigieren</button>
                         <button onClick={() => vergiss(f.id)} disabled={busy !== null} title="Stimmt nicht — vergessen" style={textKnopf}>vergessen</button>
                       </span>} />
                   </div>

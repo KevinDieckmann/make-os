@@ -16,7 +16,7 @@
 import type { KiKontext } from '@/lib/datenschutz/ki-tor';
 import type { KiLauf } from '@/lib/datenschutz/ki-lauf';
 import type { KiKategorie } from '@/lib/datenschutz/ki-einstellungen';
-import { anbieterVon, anbieterWaehlen, KI_ANBIETER, type AnbieterId, type AnbieterZustand, type DatenschutzStufe, type Faehigkeit } from './anbieter';
+import { anbieterVon, anbieterWaehlen, KI_ANBIETER, ROUTEN, type AnbieterId, type AnbieterZustand, type DatenschutzStufe, type Faehigkeit } from './anbieter';
 import { anbieterEingerichtet, torModus, zdrBestaetigt } from './konfig';
 import { NUR_MIT_KLICK, usdEurKurs, inEuroCent, euroText, type Schaetzung } from './kosten';
 import type { Empfaenger } from '@/lib/datenschutz/einrichtung';
@@ -215,6 +215,29 @@ export async function kategorienMoeglich(kategorien: readonly KiKategorie[]): Pr
   const modus = torModus();
   if (modus === 'aus') return true;
   return anbieterWaehlen({ faehigkeit: 'text', kategorien, zustand: await anbieterZustaende(), streng: modus === 'streng' }).ok;
+}
+
+/**
+ * Ersatz-Zugang für Text (18.12., „ausfallsicher“): die nächste Wahl in `ROUTEN.text`, wenn die Zugänge in `ausgefallen` gerade nicht nutzbar
+ * sind (Guthaben leer, Störung, kein Schlüssel). DIESELBE Regel wie das Tor (`anbieterWaehlen`): Mindeststufe der Kategorien (Gesundheit nur
+ * EU + ZDR), nie schwächer als die erste Wahl, eingerichtet, im Empfänger-Register mit bestätigtem AVV. Ohne einen per Umgebung eingerichteten
+ * anderen Zugang wird nichts gelesen (null) — eine Instanz ohne Ersatz verhält sich wie vorher. Wirft nie.
+ */
+export async function textErsatz(kategorien: readonly KiKategorie[], ausgefallen: readonly AnbieterId[]): Promise<{ anbieter: AnbieterId; stufe: DatenschutzStufe; region: string } | null> {
+  try {
+    if (!ROUTEN.text.some(id => !ausgefallen.includes(id) && anbieterEingerichtet(id))) return null;
+    const w = anbieterWaehlen({ faehigkeit: 'text', kategorien: kategorien.length ? kategorien : ['allgemein'], zustand: await anbieterZustaende(), streng: torModus() === 'streng', ausgefallen });
+    if (!w.ok || ausgefallen.includes(w.anbieter)) return null;
+    return { anbieter: w.anbieter, stufe: w.stufe, region: anbieterVon(w.anbieter).region };
+  } catch { return null; }
+}
+
+/** Ist das Instanz-Budget (Monat oder gesamt) erreicht? Nur lesen — ohne Glocke (für Statusanzeigen; die Glocke läutet der Aufruf selbst). */
+export async function budgetErreicht(): Promise<boolean> {
+  const g = await budgetGrenzen().catch(() => null);
+  if (!g || (g.monatGrenzeCent === null && !g.gesamtGrenze)) return false;
+  const b = await budgetStand().catch(() => null);
+  return !!b && budgetStufe(b) === 100;
 }
 
 /**

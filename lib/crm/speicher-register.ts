@@ -1016,6 +1016,13 @@ const REGISTER_EINTRAEGE: readonly SpeicherEintrag[] = [
     art15: 'Konto › Meine Daten exportiert den Bestand',
     loeschfrist: 'mit dem Konto (Konto löschen entfernt den Bestand samt Tageskopien)',
   }),
+  // Web-Push aufs Handy (18.12.): je Gerät die Adresse beim Push-Dienst des Browser-Herstellers, der Schlüssel des Geräts und sein Geheimnis —
+  // keine Inhalte, keine Dritten. Immer mit Suffix, nur die Person selbst (GET/POST /api/push); der Versand liest ihn nur für die Empfängerin.
+  mit(H('push-abos--*', 'Push-Abos je Person und Gerät (Adresse beim Push-Dienst, Geräte-Schlüssel, grobe Geräte-Art, Zeitpunkt) — nur die Person selbst schaltet sie ein und aus.'), {
+    rechtsgrundlage: 'Art. 6 Abs. 1 lit. a DSGVO — die Person schaltet Push je Gerät selbst ein (Widerruf: ausschalten)',
+    art15: 'Konto › Meine Daten exportiert den Bestand; Einstellungen › Bedienung zeigt die eigenen Geräte',
+    loeschfrist: 'bis zum Ausschalten bzw. bis der Push-Dienst das Abo als erloschen meldet; sonst mit dem Konto (Konto löschen entfernt den Bestand samt Tageskopien)',
+  }),
   // Heute › Top 3 (10.10., Branch `heute-top3`): die eigene Auswahl der drei wichtigsten Aufgaben je Tag und Bereich — nur Aufgaben-Kennungen und der
   // Zeitpunkt, keine Titel, keine Dritten. Immer mit Suffix, nur die Person selbst (GET/PUT /api/heute/top3 liefern nur die eigenen).
   // Planung mit Manni (31.10.): der bereitgelegte Wochenvorschlag je Woche und Bereich — Blöcke mit Zeiten, Kennungen und Titeln der EIGENEN Aufgaben/
@@ -1378,6 +1385,8 @@ const JE_PERSON: readonly string[] = [
   'wochenvorschlag--*',
   // Was ist neu (18.10.): das zuletzt gesehene Update je Person
   'neuigkeiten--*',
+  // Web-Push (18.12.): Abos je Person und Gerät — keine Inhalte
+  'push-abos--*',
   // Inbox › Aufgaben-Vorschläge (10.10.): Merker je Person (nur Fingerabdrücke), Schalter „automatisch“
   'inbox-vorschlaege--*',
   'agenten-skills-privat--*', 'medien-privat--*', 'ki-tiefenbericht--*',
@@ -1533,7 +1542,7 @@ const INSTANZ_ABWEICHUNG: Readonly<Record<string, InstanzZuordnung>> = {
   'postfaecher--*': 'gemischt', 'postfach-zugang--*': 'gemischt', 'oauth-tokens': 'gemischt', flaeche: 'gemischt', 'flaeche--*': 'gemischt',
   'heute-top3--*': 'gemischt', 'wochenvorschlag--*': 'gemischt', 'ki-tiefenbericht--*': 'gemischt',
   // je Person, flüchtig bzw. je Instanz eigen
-  arbeitsmodus: 'system', 'arbeitsmodus--*': 'system', 'onboarding--*': 'system', 'ankommen--*': 'system', 'fokus-laufend--*': 'system', 'neuigkeiten--*': 'system',
+  arbeitsmodus: 'system', 'arbeitsmodus--*': 'system', 'onboarding--*': 'system', 'ankommen--*': 'system', 'fokus-laufend--*': 'system', 'neuigkeiten--*': 'system', 'push-abos--*': 'system',
 };
 const INSTANZ_AUS_BEREICH: Readonly<Record<SpeicherBereich, InstanzZuordnung>> = {
   privat: 'privat', business: 'business', gemischt: 'gemischt', instanz: 'system', person: 'privat',
