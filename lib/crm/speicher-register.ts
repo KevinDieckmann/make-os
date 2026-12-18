@@ -265,10 +265,87 @@ const REGISTER_EINTRAEGE: readonly SpeicherEintrag[] = [
   T('zoe-verlauf', 'Gespräche mit Manni — bleiben, die Person getilgt.', 'zoe-verlauf'),
   E('zoe-gedaechtnis', 'Fakten, die die Person nennen, raus.', 'zoe-gedaechtnis'),
   E('zoe-protokoll', 'Einträge, die die Person nennen, raus (seit 29.09. ohnehin nur Kennungen + Feldnamen).', 'zoe-arbeitslisten'),
-  E('zoe-stapel', 'Vorschläge, die die Person nennen, raus (offene und entschiedene).', 'zoe-arbeitslisten'),
+  E('zoe-stapel', 'Vorschläge, die die Person nennen, raus (offene und entschiedene). Seit 18.12. nur noch Altbestand (gelesen, nicht mehr neu beschrieben) — neue Vorschläge liegen je Haushalt und Bereich in zoe-stapel--*--business|privat|unklar.', 'zoe-arbeitslisten'),
+  // Freigabe-Stapel getrennt nach Haushalt und Bereich (18.12., Audit „Firma und Privat getrennt — auch in der Datenhaltung“; lib/manni/stapel-ablage.ts).
+  mit(E('zoe-stapel--*--business', 'Freigabe-Stapel je Haushalt, Fach Business: Vorschläge von Manni, Heads und Läufen mit Bereich Business (offen und entschieden) — Vorschläge, die die Person nennen, raus.', 'zoe-arbeitslisten'), {
+    rechtsgrundlage: 'Art. 6 Abs. 1 lit. b/f DSGVO (Nutzung der Software; Freigabe vor jeder Wirkung, Human-in-the-Loop)',
+    art15: 'Kontakte: personAufzaehlen (Zeit, Werkzeug, Status, Titel); Konten: Konto-Export (eigene Vorschläge)',
+    loeschfrist: 'Frist „zoe-arbeitslisten“ (90 Tage nach der Entscheidung, nur dauerhaft Festgehaltenes); offene nie; Konto löschen entfernt die eigenen',
+  }),
+  mit(E('zoe-stapel--*--privat', 'Freigabe-Stapel je Haushalt, Fach Privat: Vorschläge mit Bereich Privat (offen und entschieden) — Vorschläge, die die Person nennen, raus.', 'zoe-arbeitslisten'), {
+    rechtsgrundlage: 'Art. 6 Abs. 1 lit. b DSGVO (Nutzung der Software durch den Haushalt; Freigabe vor jeder Wirkung)',
+    art15: 'Kontakte: personAufzaehlen (Zeit, Werkzeug, Status, Titel); Konten: Konto-Export (eigene Vorschläge)',
+    loeschfrist: 'Frist „zoe-arbeitslisten“ (90 Tage nach der Entscheidung, nur dauerhaft Festgehaltenes); offene nie; Konto löschen entfernt die eigenen',
+  }),
+  mit(E('zoe-stapel--*--unklar', 'Freigabe-Stapel je Haushalt, Klärfach: Vorschläge, deren Bereich Manni nicht sicher erkannt hat — bis „Bereich wählen“ sie nach --privat bzw. --business verschiebt (in der Sperre beider Fächer). Freigeben geht erst danach; Ablehnen jederzeit.', 'zoe-arbeitslisten'), {
+    rechtsgrundlage: 'Art. 6 Abs. 1 lit. b/f DSGVO (Nutzung der Software; Freigabe vor jeder Wirkung)',
+    art15: 'Kontakte: personAufzaehlen (Zeit, Werkzeug, Status, Titel); Konten: Konto-Export (eigene Vorschläge)',
+    loeschfrist: 'Frist „zoe-arbeitslisten“ (90 Tage nach der Entscheidung — abgelehnte); offene nie; Konto löschen entfernt die eigenen',
+  }),
   T('zoe-entscheidungen--*', 'Dauerhafte Entscheidungen — bleiben (Rechenschaft), Fingerabdruck → c#geloescht, Name getilgt.', 'zoe-entscheidungen'),
   T('zoe-auftraege', 'Warteschlange der Läufe — Aufträge/Ergebnisse getilgt.'),
   T('zoe-empfang', 'Begrüßungstext der Stunde — getilgt.'),
+  // Weitere Manni-Bestände getrennt nach Haushalt und Bereich (18.12., lib/manni/ablagen.ts) — der Altbestand ohne Suffix wird nur noch gelesen.
+  mit(E('zoe-gedaechtnis--*--business', 'Manni-Gedächtnis (Merksätze, Fakten, die die Person nennen, raus) je Haushalt, Fach Business.', 'zoe-gedaechtnis'), {
+    rechtsgrundlage: 'Art. 6 Abs. 1 lit. b/f DSGVO (Nutzung der Software; sichtbar und jederzeit löschbar)',
+    art15: 'Kontakte: personAufzaehlen; Konten: Konto-Export (eigener Raum)',
+    loeschfrist: 'Frist „zoe-gedaechtnis“ (Monate seit dem Merken); Vergessen löscht den Text sofort; Konto löschen entfernt den eigenen Raum',
+  }),
+  mit(E('zoe-gedaechtnis--*--privat', 'Manni-Gedächtnis (Merksätze, Fakten, die die Person nennen, raus) je Haushalt, Fach Privat.', 'zoe-gedaechtnis'), {
+    rechtsgrundlage: 'Art. 6 Abs. 1 lit. b/f DSGVO (Nutzung der Software; sichtbar und jederzeit löschbar)',
+    art15: 'Kontakte: personAufzaehlen; Konten: Konto-Export (eigener Raum)',
+    loeschfrist: 'Frist „zoe-gedaechtnis“ (Monate seit dem Merken); Vergessen löscht den Text sofort; Konto löschen entfernt den eigenen Raum',
+  }),
+  mit(E('zoe-gedaechtnis--*--neutral', 'Manni-Gedächtnis (Merksätze, Fakten, die die Person nennen, raus) je Haushalt, Fach neutral (Merksätze ohne Bereich — gelten in beiden Sichten).', 'zoe-gedaechtnis'), {
+    rechtsgrundlage: 'Art. 6 Abs. 1 lit. b/f DSGVO (Nutzung der Software; sichtbar und jederzeit löschbar)',
+    art15: 'Kontakte: personAufzaehlen; Konten: Konto-Export (eigener Raum)',
+    loeschfrist: 'Frist „zoe-gedaechtnis“ (Monate seit dem Merken); Vergessen löscht den Text sofort; Konto löschen entfernt den eigenen Raum',
+  }),
+  mit(E('zoe-protokoll--*--business', 'Manni-Protokoll (nur Kennungen und Feldnamen; Einträge, die die Person nennen, raus) je Haushalt, Fach Business.', 'zoe-arbeitslisten'), {
+    rechtsgrundlage: 'Art. 6 Abs. 1 lit. c/f i. V. m. Art. 5 Abs. 2 DSGVO (Nachweis, was Manni getan hat; Rücknahme)',
+    art15: 'Kontakte: personAufzaehlen; Konten: Konto-Export (eigene Einträge)',
+    loeschfrist: 'Frist „zoe-arbeitslisten“ (90 Tage, nur dauerhaft Festgehaltenes); Konto löschen entfernt die eigenen',
+  }),
+  mit(E('zoe-protokoll--*--privat', 'Manni-Protokoll (nur Kennungen und Feldnamen; Einträge, die die Person nennen, raus) je Haushalt, Fach Privat.', 'zoe-arbeitslisten'), {
+    rechtsgrundlage: 'Art. 6 Abs. 1 lit. c/f i. V. m. Art. 5 Abs. 2 DSGVO (Nachweis, was Manni getan hat; Rücknahme)',
+    art15: 'Kontakte: personAufzaehlen; Konten: Konto-Export (eigene Einträge)',
+    loeschfrist: 'Frist „zoe-arbeitslisten“ (90 Tage, nur dauerhaft Festgehaltenes); Konto löschen entfernt die eigenen',
+  }),
+  mit(E('zoe-protokoll--*--unklar', 'Manni-Protokoll (nur Kennungen und Feldnamen; Einträge, die die Person nennen, raus) je Haushalt, Fach unklar (Werkzeug-Gruppen ohne festen Bereich).', 'zoe-arbeitslisten'), {
+    rechtsgrundlage: 'Art. 6 Abs. 1 lit. c/f i. V. m. Art. 5 Abs. 2 DSGVO (Nachweis, was Manni getan hat; Rücknahme)',
+    art15: 'Kontakte: personAufzaehlen; Konten: Konto-Export (eigene Einträge)',
+    loeschfrist: 'Frist „zoe-arbeitslisten“ (90 Tage, nur dauerhaft Festgehaltenes); Konto löschen entfernt die eigenen',
+  }),
+  mit(T('zoe-auftraege--*--business', 'Warteschlange der Läufe (Aufträge/Ergebnisse getilgt) je Haushalt, Fach Business.'), {
+    rechtsgrundlage: 'Art. 6 Abs. 1 lit. b/f DSGVO (Ausführung beauftragter Läufe)',
+    art15: 'Konten: Konto-Export (eigene Aufträge, ohne Pacht)',
+    loeschfrist: 'erledigte nach 7 Tagen (aufraeumen); Konto löschen tilgt die Person',
+  }),
+  mit(T('zoe-auftraege--*--privat', 'Warteschlange der Läufe (Aufträge/Ergebnisse getilgt) je Haushalt, Fach Privat.'), {
+    rechtsgrundlage: 'Art. 6 Abs. 1 lit. b/f DSGVO (Ausführung beauftragter Läufe)',
+    art15: 'Konten: Konto-Export (eigene Aufträge, ohne Pacht)',
+    loeschfrist: 'erledigte nach 7 Tagen (aufraeumen); Konto löschen tilgt die Person',
+  }),
+  mit(T('zoe-auftraege--*--unklar', 'Warteschlange der Läufe (Aufträge/Ergebnisse getilgt) je Haushalt, Fach unklar (Systemläufe beider Bereiche, z. B. Morgenlauf).'), {
+    rechtsgrundlage: 'Art. 6 Abs. 1 lit. b/f DSGVO (Ausführung beauftragter Läufe)',
+    art15: 'Konten: Konto-Export (eigene Aufträge, ohne Pacht)',
+    loeschfrist: 'erledigte nach 7 Tagen (aufraeumen); Konto löschen tilgt die Person',
+  }),
+  mit(T('zoe-empfang--*--business', 'Begrüßungstext der Stunde (getilgt) je Haushalt, Fach Business.'), {
+    rechtsgrundlage: 'Art. 6 Abs. 1 lit. b DSGVO (Begrüßung im Empfang)',
+    art15: 'keine (nur Zwischenspeicher der laufenden Stunde)',
+    loeschfrist: 'nur die laufende Stunde bleibt (jedes Schreiben verwirft ältere)',
+  }),
+  mit(T('zoe-empfang--*--privat', 'Begrüßungstext der Stunde (getilgt) je Haushalt, Fach Privat.'), {
+    rechtsgrundlage: 'Art. 6 Abs. 1 lit. b DSGVO (Begrüßung im Empfang)',
+    art15: 'keine (nur Zwischenspeicher der laufenden Stunde)',
+    loeschfrist: 'nur die laufende Stunde bleibt (jedes Schreiben verwirft ältere)',
+  }),
+  mit(T('zoe-empfang--*--beide', 'Begrüßungstext der Stunde (getilgt) je Haushalt, Fach beide (Begrüßung ohne Sicht).'), {
+    rechtsgrundlage: 'Art. 6 Abs. 1 lit. b DSGVO (Begrüßung im Empfang)',
+    art15: 'keine (nur Zwischenspeicher der laufenden Stunde)',
+    loeschfrist: 'nur die laufende Stunde bleibt (jedes Schreiben verwirft ältere)',
+  }),
   T('aenderungsprotokoll--*', 'Änderungsprotokoll — bleibt (nur Feldnamen), Fingerabdruck der Person → c#geloescht. Seit 05.10. mit Hash-Kette und Siegel (lib/store/protokoll-kette.ts).', 'aenderungsprotokoll'),
   // Lese-Protokoll (05.10., lib/store/leseprotokoll.ts): wer Gesundheit/Erholung, Finanzen, Kontakt-/Firmenakten und das
   // Gesellschafts-Register gelesen hat — nur Metadaten, Kennungen als Fingerabdruck, mit Hash-Kette.
@@ -1231,6 +1308,8 @@ const IN_PRIVAT: readonly string[] = [
   'familie--*', 'maki-spiele--*', 'wochen-check--*', 'monats-check--*', 'paar-chat--*', 'paar-gespraeche--*', 'paar-reden--*', 'paar-reden-abschrift--*', 'paar-zukunft--*', 'familienrunde--*', 'traumkarten-bilder', 'paar-start--*', 'sparziele--*', 'ernaehrung', 'ernaehrung-vorschlag', 'kompass', 'nordstern--*', 'gesundheit-takt',
   // Lauf-Spur des Privat-Bereichs (10.10., je Bereich ein Bestand — nie gemischt)
   'lauf-spur--privat--*',
+  // Freigabe-Stapel, Fach Privat je Haushalt (18.12., lib/manni/stapel-ablage.ts) — ebenso Gedächtnis, Protokoll, Aufträge, Empfang (lib/manni/ablagen.ts)
+  'zoe-stapel--*--privat', 'zoe-gedaechtnis--*--privat', 'zoe-protokoll--*--privat', 'zoe-auftraege--*--privat', 'zoe-empfang--*--privat',
   // Fokus · Privat je Haushalt (10.10.), Prioritäten · Privat je Haushalt (10.10., Fokus-Steuerung)
   'fokus-privat--*', 'fokus-steuerung-privat--*',
   // Buchhaltung (02.11.): Regeln privat, der Privat-Einheit und ohne Gesellschaft (getrennt von buchungs-regeln--*)
@@ -1251,6 +1330,8 @@ const IN_BUSINESS: readonly string[] = [
   'agenten-wissen--*', 'fokus-business--*', 'fokus-eigen-business--*',
   // Lauf-Spur des Business-Bereichs (10.10., je Bereich ein Bestand — nie gemischt)
   'lauf-spur--business--*',
+  // Freigabe-Stapel, Fach Business je Haushalt (18.12., lib/manni/stapel-ablage.ts) — ebenso Gedächtnis, Protokoll, Aufträge, Empfang (lib/manni/ablagen.ts)
+  'zoe-stapel--*--business', 'zoe-gedaechtnis--*--business', 'zoe-protokoll--*--business', 'zoe-auftraege--*--business', 'zoe-empfang--*--business',
   // Fokus-Steuerung · Business (10.10.): Themen je Haushalt, Soll-Zeit je Person
   'fokus-steuerung-business--*', 'fokus-soll-business--*',
   // Business-Postfächer und -Kalender (Google Workspace mit Domain-Prüfung, Microsoft 365, WhatsApp-Nummer nur im Business)
@@ -1311,6 +1392,11 @@ const INSTANZ: readonly string[] = [
   'datenschutz-einrichtung', 'datenschutz-pannen', 'datenschutz-grabsteine',
   // Lücken der Bestandsaufnahme (27.11.)
   'startflaeche', 'umgezogen', 'archiv', 'system',
+  // Klärfach des Freigabe-Stapels je Haushalt (18.12.): Vorschläge ohne erkennbaren Bereich, bis „Bereich wählen“ sie ins Fach Privat bzw. Business
+  // verschiebt — gehört keiner Seite (Instanz-Art „gemischt“ unten: wandert bei einer Teilung nie automatisch mit).
+  'zoe-stapel--*--unklar',
+  // ebenso die Fächer ohne Bereich der übrigen Manni-Bestände (18.12., lib/manni/ablagen.ts)
+  'zoe-gedaechtnis--*--neutral', 'zoe-protokoll--*--unklar', 'zoe-auftraege--*--unklar', 'zoe-empfang--*--beide',
 ];
 /** Gemischte Bestände (Stand 09.10.) → was heute trennt. Nur kürzer werden lassen (tests/trennung-bereiche.test.ts). */
 export const GEMISCHT: Readonly<Record<string, string>> = {
@@ -1378,12 +1464,12 @@ export const GEMISCHT: Readonly<Record<string, string>> = {
   'kontoauszug-laeufe--*': 'je Lauf das Konto → Gesellschaft bzw. privat',
   // ── Manni, Agenten, KI, Medien ──
   'zoe-verlauf': 'kein Feld — Gespräche mit Manni über beide Bereiche',
-  'zoe-gedaechtnis': 'kein Feld — Merksätze aus beiden Bereichen',
-  'zoe-protokoll': 'Werkzeug-Aufrufe beider Bereiche (Bereich über das Werkzeug)',
-  'zoe-stapel': 'Vorschläge beider Bereiche (Bereich je Vorschlag abgeleitet, lib/manni/bereich-server.ts)',
+  'zoe-gedaechtnis': 'Altbestand (seit 18.12. nur gelesen): Merksätze beider Bereiche (Fakt.bereich) — neue in zoe-gedaechtnis--<haushalt>--business|privat|neutral',
+  'zoe-protokoll': 'Altbestand (seit 18.12. nur gelesen): Werkzeug-Aufrufe beider Bereiche — neue in zoe-protokoll--<haushalt>--business|privat|unklar',
+  'zoe-stapel': 'Altbestand (seit 18.12. nur gelesen): Vorschläge beider Bereiche (Bereich je Vorschlag) — neue liegen in zoe-stapel--<haushalt>--business|privat|unklar',
   'zoe-entscheidungen--*': 'Entscheidungen zu Vorschlägen beider Bereiche (Bereich des Vorschlags)',
-  'zoe-auftraege': 'Warteschlange der Läufe beider Bereiche (Auftrags- und Ergebnistexte)',
-  'zoe-empfang': 'Begrüßungstext aus beiden Bereichen (Zwischenspeicher)',
+  'zoe-auftraege': 'Altbestand (seit 18.12. nur gelesen/abgearbeitet): Warteschlange beider Bereiche — neue in zoe-auftraege--<haushalt>--business|privat|unklar',
+  'zoe-empfang': 'Altbestand (seit 18.12. nur gelesen): Begrüßung — neue in zoe-empfang--<haushalt>--business|privat|beide',
   'agenten-faeden--*': 'Threads je Person mit Manni, Business-Heads und Privat-Heads (Agent → Bereich)',
   'agenten-faden--*': 'ein Thread je Datei — Agent → Bereich (Manni, Business-Head oder Privat-Head)',
   'agenten-skills--*': 'Werkstatt je Haushalt: Business-Heads und Familie-Head (Head → Bereich)',
@@ -1440,6 +1526,9 @@ const INSTANZ_ABWEICHUNG: Readonly<Record<string, InstanzZuordnung>> = {
   // je Person: Zugänge und Kanäle des Business (Google Workspace, Manni über die WhatsApp-Business-Nummer, Inbox-Vorschläge)
   'google-verbindung--*': 'business', 'google-zusatz--*': 'business', 'kalender-google-zusatz--*': 'business', 'kalender-belegt-spiegel--*': 'business',
   'zoe-kanal--*': 'business', 'zoe-whatsapp-medien': 'business', 'inbox-vorschlaege--*': 'business',
+  // Klärfach des Freigabe-Stapels (18.12.): Bereich noch offen — entscheidet sich je Eintrag, nie automatisch einer Instanz zugeschlagen
+  'zoe-stapel--*--unklar': 'gemischt',
+  'zoe-gedaechtnis--*--neutral': 'gemischt', 'zoe-protokoll--*--unklar': 'gemischt', 'zoe-auftraege--*--unklar': 'gemischt', 'zoe-empfang--*--beide': 'gemischt',
   // je Person, aber Privat und Business in einem Bestand
   'postfaecher--*': 'gemischt', 'postfach-zugang--*': 'gemischt', 'oauth-tokens': 'gemischt', flaeche: 'gemischt', 'flaeche--*': 'gemischt',
   'heute-top3--*': 'gemischt', 'wochenvorschlag--*': 'gemischt', 'ki-tiefenbericht--*': 'gemischt',

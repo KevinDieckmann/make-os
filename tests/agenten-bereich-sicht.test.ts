@@ -21,6 +21,7 @@ afterAll(() => { globalThis.fetch = echtesFetch; rmSync(ordner, { recursive: tru
 
 import { fadenBestand, planBestand, LAUF_AGENT, type Faden } from '@/lib/agenten/typen';
 import { imBereichDerSicht, fadenImBereich, laufImBereich, naechstesImBereich, planImBereich, headImBereich, sichtBereichAus } from '@/lib/agenten/sicht';
+import { ablageLeeren } from './stapel-hilfe';
 
 type H = (r: Request) => Promise<Response>;
 const sitzung = (p: string) => ({ 'content-type': 'application/json', 'x-make-user': p });
@@ -45,7 +46,7 @@ beforeAll(async () => {
   await db.saveJson('konten', { konten: [konto('k1', 'person-a', 'inhaber')], einladungen: [] });
   // Business-frei leer (sonst ruhen Business-Läufe am Abend — uhrzeitunabhängig, wie agenten-durchstich).
   await db.saveJson('familie--haus-a', { businessFrei: [] });
-  await db.saveJson('zoe-auftraege', { auftraege: [
+  await ablageLeeren('zoe-auftraege'); await db.saveJson('zoe-auftraege', { auftraege: [
     { id: 'a-b', zeit: VOR(5), tag: tag(), art: 'agent', name: LAUF_AGENT, eingabe: { art: 'faden', fadenId: 'fd-head-business' }, auftrag: '{"art":"faden","fadenId":"fd-head-business"}', schluessel: 'sb', status: 'offen', versuche: 0, person: 'person-a' },
     { id: 'a-p', zeit: VOR(5), tag: tag(), art: 'agent', name: LAUF_AGENT, eingabe: { art: 'faden', fadenId: 'fd-head-privat' }, auftrag: '{"art":"faden","fadenId":"fd-head-privat"}', schluessel: 'sp', status: 'offen', versuche: 0, person: 'person-a' },
   ] });

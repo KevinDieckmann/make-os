@@ -22,6 +22,7 @@ import { fremd } from '@/lib/anthropic';
 import { appLink } from '@/lib/datenschutz/telegram-text';
 import { aussenAdresse, innenAdresse } from '@/lib/innen';
 import { WEG } from '@/lib/wege';
+import { kanalKoepfe } from '@/lib/zugang/kanal';
 import { manniWhatsappKonfig } from './konfig';
 import { codeAus, deuten, KANAL_GRENZEN, KANAL_TEXTE, notizTitel, type EingangEintrag, type ManniKanal } from './kanal';
 import { aendereKanal, aendereManniZustand, ladeKanal } from './speicher';
@@ -221,8 +222,9 @@ async function entscheiden(person: string, k: ManniKanal, art: 'ja' | 'nein', ke
   }
   // 18.12. (Bank-Härtung): ein WhatsApp-Ja ist ein Ja per Wort über den Dienstweg — Geld/Außenwirkung/Löschen, Vorschläge einer Art (`bezug`)
   // und alles nach fremdem Text nur per Klick in MAKE OS (lib/manni/freigabe-schutz.ts). Der Vorschlag bleibt offen.
-  const { freigabeWegPruefen } = await import('@/lib/manni/freigabe-schutz');
-  if (v.bezug || freigabeWegPruefen(v, { dienst: true, per: 'wort', stand: 'kanal' })) { await antworte(KANAL_TEXTE.nurPerKlick(kennung, link(WEG.freigaben()))); return; }
+  const { freigabeWegPruefen, kanalVon, rechteVon } = await import('@/lib/manni/freigabe-schutz');
+  const freigabeWeg = { dienst: true, per: 'wort' as const, stand: 'kanal', kanal: 'whatsapp' as const };
+  if (v.bezug || freigabeWegPruefen(v, freigabeWeg)) { await antworte(KANAL_TEXTE.nurPerKlick(kennung, link(WEG.freigaben()))); return; }
   // „ja <Kennung> privat|business“ (09.10. spät): erst den Bereich setzen (wie „Bereich wählen“ in MAKE OS), dann freigeben.
   if (bereich) {
     const b = await bereichSetzen(v.id, bereich, { von: person, pruefe: x => (x.person === person ? null : { status: 404, fehler: 'Vorschlag nicht gefunden.' }) });
@@ -230,6 +232,12 @@ async function entscheiden(person: string, k: ManniKanal, art: 'ja' | 'nein', ke
   }
   const a = await beanspruche(v.id, person, x => (x.person === person ? null : { status: 404, fehler: 'Vorschlag nicht gefunden.' }));
   if (!a.ok) { await antworte(a.code === 'bereich-fehlt' ? KANAL_TEXTE.bereichFehlt(kennung, link(WEG.freigaben())) : KANAL_TEXTE.schonEntschieden(kennung)); return; }
+  // 18.12. (Kanal-Schlüssel): das Ja steht VOR der Wirkung mit Kanal „whatsapp“ in der Kette (lib/manni/entscheidungen.ts) — gelingt das nicht,
+  // wird nichts ausgeführt (der Vorschlag bleibt offen).
+  try {
+    const [{ vorabFesthalten }, { vorschlagStand }] = await Promise.all([import('@/lib/manni/entscheidungen'), import('@/lib/manni/stapel')]);
+    await vorabFesthalten(a.v, { von: person, stand: vorschlagStand(a.v), kanal: kanalVon(freigabeWeg), rechte: rechteVon(a.v) ?? 'intern', eingabe: a.v.eingabe });
+  } catch { await loslassen(v.id); await antworte(KANAL_TEXTE.fehlgeschlagen(kennung, link(WEG.freigaben()))); return; }
   const { fuehreAus } = await import('@/lib/manni/ausfuehren');
   let erg: Awaited<ReturnType<typeof fuehreAus>>;
   try { erg = await fuehreAus(a.v.werkzeug, a.v.eingabe, innenAdresse(), { erzwingen: true, person, freigegebenVon: person, vorschlagId: a.v.id, bereich: a.v.bereich ?? null }); }
@@ -247,7 +255,8 @@ async function fragen(person: string, text: string, antworte: (t: string) => Pro
   try {
     const r = await fetch(`${innenAdresse()}/api/kimmi`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-make-key': process.env.MAKE_OS_KEY ?? '', 'x-make-person': person },
+      // 18.12. (Bank-Audit): Kanal-Schlüssel statt Dienstschlüssel (lib/zugang/kanal.ts); ohne MAKE_OS_KANAL_KEY übergangsweise wie bisher (HOI gelb).
+      headers: kanalKoepfe(person, 'whatsapp'),
       body: JSON.stringify({ message: frageFuerManni(text), context: 'whatsapp' }),
       signal: AbortSignal.timeout(170_000),
     });

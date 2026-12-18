@@ -406,6 +406,11 @@ Die Schritte in Reihenfolge stehen in `UPDATES.md` › „Update 12.10. — was 
   beide stehen in `BILD_ORDNER` (Schlüssel-Rotation, Umschlüsseln und Sicherungsprüfung nehmen sie mit). Neue Bestände sind nur additiv; der alte Stand ignoriert sie (Rückweg: `UPDATES.md`).
 - **Nach dem Ausrollen einmal von Hand:** Caddy neu laden (oben), `bash deploy/sicherung.sh` (letzte Zeile `: ok`), danach die Klickliste. Ein Gmail ohne Bereichs-Eintrag einem Bereich zuordnen (Inbox › Postfächer).
 
+## Kanal-Schlüssel Telegram/WhatsApp (18.12.)
+`MAKE_OS_KANAL_KEY` (≥ 32 Zeichen, `openssl rand -hex 32`) in die Server-`.env`, dann `docker compose up -d`. Er öffnet nur `POST /api/kimmi`
+von innen (lib/zugang/kanal.ts); ohne ihn rufen Telegram/WhatsApp Manni übergangsweise mit `MAKE_OS_KEY` (HOI gelb). Im strengen Start-Riegel
+ist ein gesetzter, zu kurzer Schlüssel ein harter Mangel. Ablauf und Rückweg: UPDATES.md 18.12.
+
 ## Ausrollen seit 26.09. abends: Bild kommt fertig von GitHub
 Die Action baut das Docker-Image auf dem GitHub-Rechner (`docker build`) und schickt es per SSH-Stdin an den Server
 (`docker save | gzip | ssh make@… bild`). `deploy/ausrollen.sh` (Forced Command) unterscheidet über

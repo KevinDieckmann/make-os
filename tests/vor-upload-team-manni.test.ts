@@ -9,6 +9,7 @@
 //        (Dienstweg UND Sitzung), fuehreAus (auch Freigabe aus dem Stapel), Takt-Personen, Power Hour; Konto nicht lesbar → gesperrt (fail-closed).
 // Eigener Datenordner, erfundene Werte, kein Netz.
 import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from 'vitest';
+import { stapelRoh } from './stapel-hilfe';
 import { promises as fs } from 'fs';
 import os from 'os';
 import path from 'path';
@@ -228,7 +229,7 @@ describe('(A3) Manni/KI für Team-Konten gesperrt — auch über den Dienstweg',
     }
     expect(netz).toBe(0);
     expect(await db.loadJson('tasks')).toBeNull();
-    expect(((await db.loadJson<{ vorschlaege?: unknown[] }>('zoe-stapel'))?.vorschlaege ?? []).length).toBe(0);
+    expect(((await stapelRoh<{ vorschlaege?: unknown[] }>())?.vorschlaege ?? []).length).toBe(0);
   });
 
   it('Takt-Personen und Power Hour lassen Team-Konten aus; Inhaberin/Partner bleiben', async () => {

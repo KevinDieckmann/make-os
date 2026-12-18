@@ -30,6 +30,7 @@ afterAll(() => { globalThis.fetch = echtesFetch; rmSync(ordner, { recursive: tru
 
 import { einstellungBestand, fadenBestand, planBestand, LAUF_AGENT, type AgentenEinstellung, type Faden, type HeadKarte } from '@/lib/agenten/typen';
 import { wandzeit, tagVon } from '@/lib/kalender/zeit';
+import { ablageRoh, ablageLeeren } from './stapel-hilfe';
 
 type H = (r: Request) => Promise<Response>;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -198,7 +199,7 @@ describe('Not-Aus stoppt Lauf und Takt', () => {
       fd('fd-p4b-sales-0001', 'person-b', { agent: { art: 'head', headId: 'sales' }, status: 'offen' }),
       fd('fd-p4b-mark-0002', 'person-b', { agent: { art: 'head', headId: 'marketing' }, status: 'offen' }),
     ] });
-    await db.saveJson('zoe-auftraege', { auftraege: [
+    await ablageLeeren('zoe-auftraege'); await db.saveJson('zoe-auftraege', { auftraege: [
       { id: 'a-p4b-1', zeit: VOR(3), tag: HEUTE, art: 'agent', name: LAUF_AGENT, eingabe: { art: 'faden', fadenId: 'fd-p4b-laeuft-0001' }, auftrag: '{}', schluessel: 'p1', status: 'offen', versuche: 0, person: 'person-b' },
       { id: 'a-p4b-2', zeit: VOR(2), tag: HEUTE, art: 'agent', name: 'head-marketing', eingabe: {}, auftrag: 'modus:wochenplan', schluessel: 'p2', status: 'offen', versuche: 0 },
       { id: 'a-p4b-3', zeit: VOR(2), tag: HEUTE, art: 'agent', name: 'head-sales', eingabe: {}, auftrag: 'modus:wochenreview', schluessel: 'p3', status: 'offen', versuche: 0 },
@@ -212,7 +213,7 @@ describe('Not-Aus stoppt Lauf und Takt', () => {
     const f = (await (await import('@/lib/agenten/faeden-ablage')).alleFaedenLesen('person-b')).find(x => x.id === 'fd-p4b-laeuft-0001')!;
     expect(f.status).toBe('abgebrochen');
     expect(f.lauf?.status).toBe('abgebrochen');
-    const a = (await db.loadJson<{ auftraege: J[] }>('zoe-auftraege'))!.auftraege;
+    const a = (await ablageRoh<{ auftraege: J[] }>('zoe-auftraege'))!.auftraege;
     expect(a.find(x => x.id === 'a-p4b-1')!.status).toBe('fehler');
     expect(a.find(x => x.id === 'a-p4b-2')!.fehler).toBe('Angehalten (Not-Aus).');
     expect(a.find(x => x.id === 'a-p4b-3')!.status).toBe('offen');

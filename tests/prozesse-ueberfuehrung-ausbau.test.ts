@@ -7,6 +7,7 @@
 //   Übergabe: der Kern (Onboarding-Vorschlag) wie in Paket Ü; neu nach „Deal gewonnen“: Mandat-Vorschlag (nur ohne Mandat) bzw. die Aufgabe „Übergabe
 //     vervollständigen“ — im Schatten nichts geschrieben, scharf genau einmal
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
+import { stapelRoh } from './stapel-hilfe';
 import { mkdtempSync, rmSync, chmodSync, utimesSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -159,7 +160,7 @@ describe('Event-Nachfassen: Kern (abgeleitete Glocke) im Vergleich, neu die Foll
 describe('Übergabe: Kern (Onboarding-Vorschlag) im Vergleich, neu nach „Deal gewonnen“', () => {
   let pz = '';
   interface V { id: string; werkzeug: string; eingabe: Record<string, unknown>; status?: string }
-  const stapel = async (): Promise<V[]> => ((await db.loadJson<{ vorschlaege: V[] }>('zoe-stapel'))?.vorschlaege ?? []);
+  const stapel = async (): Promise<V[]> => ((await stapelRoh<{ vorschlaege: V[] }>())?.vorschlaege ?? []);
   const aufgaben = async (): Promise<{ id: string; title: string }[]> => ((await db.loadJson<{ tasks: { id: string; title: string }[] }>('tasks'))?.tasks ?? []);
   beforeAll(async () => {
     um(T(10), '12:00');

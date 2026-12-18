@@ -24,6 +24,7 @@ import { nachrichtFuer } from '@/lib/gesundheit/lauf';
 import { faelligeSlots, type TaktStand } from '@/lib/gesundheit/takt';
 import { loadJson } from '@/lib/store/local-db';
 import { istDienst } from '@/lib/zugang/dienst';
+import { kanalKoepfe } from '@/lib/zugang/kanal';
 import { localDay } from '@/lib/zeit';
 import { innenAdresse, aussenAdresse } from '@/lib/innen';
 import { telegramVollFuer } from '@/lib/datenschutz/ki-einstellungen';
@@ -140,7 +141,9 @@ export async function POST(req: Request) {
   try {
     const r = await fetch(`${origin}/api/kimmi`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-make-key': process.env.MAKE_OS_KEY ?? '', 'x-make-person': person },
+      // 18.12. (Bank-Audit): eingeschränkter Kanal-Schlüssel statt Dienstschlüssel — öffnet nur POST /api/kimmi (lib/zugang/kanal.ts);
+      // ohne MAKE_OS_KANAL_KEY übergangsweise wie bisher (HOI gelb).
+      headers: kanalKoepfe(person, 'telegram'),
       body: JSON.stringify({ message: text, context: 'telegram' }),
       signal: AbortSignal.timeout(170_000),
     });

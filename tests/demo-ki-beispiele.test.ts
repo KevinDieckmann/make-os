@@ -3,6 +3,7 @@
 // (2) eine Live-Instanz ohne Demo-Marke bzw. ohne MAKE_OS_DEMO=1 bekommt NIE Beispiele (der Riegel sitzt in der Saat-Funktion selbst);
 // (3) die Oberfläche zeigt die Marke an jedem dieser Orte (Chip „Beispiel“). Eigener Datenordner, erfundene Daten.
 import { describe, it, expect, afterAll, vi } from 'vitest';
+import { stapelRoh } from './stapel-hilfe';
 import { readFileSync, rmSync } from 'node:fs';
 import path from 'node:path';
 
@@ -72,7 +73,7 @@ describe('Demo zeigt KI-Beispiele — jedes als Beispiel markiert', () => {
       expect(st!.vorschlaege.length, b).toBe(2);
       expect(st!.vorschlaege.every(istBeispiel), b).toBe(true);
     }
-    const stapel = await db.loadJson<{ vorschlaege: { beispiel?: true; titel: string; nachher: string; anlass?: string }[] }>('zoe-stapel');
+    const stapel = await stapelRoh<{ vorschlaege: { beispiel?: true; titel: string; nachher: string; anlass?: string }[] }>();
     const v = stapel!.vorschlaege[0];
     expect(istBeispiel(v)).toBe(true);
     const a = vorschlagAnzeige(v);

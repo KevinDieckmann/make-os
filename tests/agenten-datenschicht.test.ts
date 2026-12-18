@@ -13,6 +13,7 @@
 //  (11) HOI-Befund für große/langsame Agenten-Bestände
 // Echte Routen und Bestände in einem eigenen Datenordner; Modell = tests/fixtures/ki-fake.ts (kein Netz). Erfundene Konten (`@example.invalid`).
 import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vitest';
+import { stapelRoh, stapelLeeren, ablageRoh, ablageLeeren } from './stapel-hilfe';
 import { rmSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 
@@ -75,7 +76,7 @@ describe('(1) RAUSCHEN: Agenten-Bestände machen gemerkte Indizes nicht ungülti
   it('Modellaufruf (ki-verbrauch, ki-protokoll), Threads, Werkstatt, Pläne, Einstellungen, Heads, Replay, Finanzchef, Empfang sind Rauschen — `verbrauch` nicht mehr', async () => {
     const { istRauschen } = await import('@/lib/store/memo');
     for (const n of ['ki-verbrauch', 'ki-protokoll--2026-10', 'agenten-faeden--person-a', 'agenten-skills--haus-a', 'agenten-skills-privat--person-a', 'agenten-plan--person-a',
-      'agenten-einstellung--haus-a', 'head-sales', 'head-marketing', 'head-event', 'heads-replay-sales', 'zoe-auftraege', 'agent-log', 'finanzchef', 'haushalt-chef--haus-a', 'zoe-empfang']) {
+      'agenten-einstellung--haus-a', 'head-sales', 'head-marketing', 'head-event', 'heads-replay-sales', 'zoe-auftraege', 'zoe-auftraege--haus-a--business', 'agent-log', 'finanzchef', 'haushalt-chef--haus-a', 'zoe-empfang', 'zoe-empfang--haus-a--beide']) {
       expect(istRauschen(n), n).toBe(true);
     }
     expect(istRauschen('verbrauch')).toBe(false); // gibt es nicht mehr
@@ -228,7 +229,7 @@ describe('(5) D7: Stapel-Entscheidungen zu Vorschlägen eines Skill-Laufs zähle
     const kind = { id: 'fd-skill-2', besitzer: 'person-a', agent: { art: 'mitarbeiter', headId: 'sales', mitarbeiterId: 'sales-nachfassen' }, bereich: 'business', elternId: 'fd-skill-1', titel: 'Nachfassen', status: 'fertig', fremdGelesen: false, vertraulich: false, nachrichten: [nachricht('nr-2', 'v-skill-2')], erstellt: T(0), aktualisiert: T(0) };
     await db.saveJson('agenten-faeden--person-a', { v: 1, faeden: [kopf, kind] });
     const { lege, entscheide } = await import('@/lib/manni/stapel');
-    await db.saveJson('zoe-stapel', { vorschlaege: [] });
+    await stapelLeeren();
     const v1 = await lege({ werkzeug: 'crm_vorschlag', gruppe: 'crm', titel: 'Entwurf 1', nachher: 'x', eingabe: { n: 1 }, person: 'person-a', anlass: 'Head of Sales: Skill „angebot-nachfassen“' });
     const v2 = await lege({ werkzeug: 'crm_vorschlag', gruppe: 'crm', titel: 'Entwurf 2', nachher: 'x', eingabe: { n: 2 }, person: 'person-a', anlass: 'Head of Sales · Nachfassen: Nachfassen' });
     const v3 = await lege({ werkzeug: 'crm_vorschlag', gruppe: 'crm', titel: 'Ohne Skill', nachher: 'x', eingabe: { n: 3 }, person: 'person-a', anlass: 'Head of Sales: Pipeline' });
@@ -312,21 +313,23 @@ describe('(7) Chat-Züge schreiben nicht mehr in den Ring `agent-log`', () => {
 // ── (8) nie kürzen ───────────────────────────────────────────────────────────────────────────────────────────────────────────
 describe('(8) Über der Grenze ablehnen statt still kürzen', () => {
   const fakt = (i: number, x: Record<string, unknown> = {}) => ({ id: `f-${i}`, zeit: T(i), tag: T(i).slice(0, 10), art: 'sonstiges', thema: `Thema ${i}`, satz: `Satz ${i}`, raum: 'person-a', ...x });
+  // 18.12.: Merksätze liegen je Haushalt und Bereich — voll ist das Fach, in das `merke` schreibt (ohne Bereich: neutral); der Altbestand wächst nie.
+  const fachA = async () => { const ab = await import('@/lib/manni/ablagen'); return ab.ablageName(ab.GEDAECHTNIS, await (await import('@/lib/manni/entscheidungen')).haushaltFuer('person-a'), 'neutral'); };
   it('Manni-Gedächtnis voll mit aktiven Fakten → GedaechtnisVoll, kein Fakt geht verloren', async () => {
     const g = await import('@/lib/manni/gedaechtnis');
     const alle = Array.from({ length: g.GRENZE }, (_, i) => fakt(i));
-    await db.saveJson('zoe-gedaechtnis', { fakten: alle });
+    await ablageLeeren('zoe-gedaechtnis'); await db.saveJson(await fachA(), { fakten: alle });
     await expect(g.merke({ art: 'sonstiges', thema: 'Neu', satz: 'Ganz neu', raum: 'person-a' })).rejects.toBeInstanceOf(g.GedaechtnisVoll);
-    const nachher = (await db.loadJson<{ fakten: { id: string }[] }>('zoe-gedaechtnis'))!.fakten;
+    const nachher = (await ablageRoh<{ fakten: { id: string }[] }>('zoe-gedaechtnis'))!.fakten;
     expect(nachher.length).toBe(g.GRENZE);
     expect(nachher.some(f => f.id === `f-${g.GRENZE - 1}`)).toBe(true); // der älteste aktive bleibt
   });
   it('… mit vergessenen Nachweisen bzw. abgelaufenen Fakten macht der neue Fakt Platz — nur diese fallen weg (älteste zuerst)', async () => {
     const g = await import('@/lib/manni/gedaechtnis');
     const alle = Array.from({ length: g.GRENZE }, (_, i) => fakt(i, i === 10 ? { thema: '', satz: '', geloeschtAm: T(1) } : i === 20 ? { bis: '2020-01-01' } : {}));
-    await db.saveJson('zoe-gedaechtnis', { fakten: alle });
+    await ablageLeeren('zoe-gedaechtnis'); await db.saveJson(await fachA(), { fakten: alle });
     expect((await g.merke({ art: 'sonstiges', thema: 'Neu', satz: 'Ganz neu', raum: 'person-a' })).neu).toBe(true);
-    const ids = (await db.loadJson<{ fakten: { id: string }[] }>('zoe-gedaechtnis'))!.fakten.map(f => f.id);
+    const ids = (await ablageRoh<{ fakten: { id: string }[] }>('zoe-gedaechtnis'))!.fakten.map(f => f.id);
     expect(ids.length).toBe(g.GRENZE);
     expect(ids).not.toContain('f-10');
     expect(ids).toContain('f-20');
@@ -360,12 +363,15 @@ describe('(8) Über der Grenze ablehnen statt still kürzen', () => {
 describe('(9) zoe-empfang: je Person ändern, der Gruß der anderen Person bleibt', () => {
   it('person-a holt ihren Gruß — der von person-b in derselben Stunde bleibt stehen; ältere Stunden fallen weg', async () => {
     const stunde = new Date().toISOString().slice(0, 13);
-    await db.saveJson('zoe-empfang', { je: { [`person-b:${stunde}`]: { stunde, text: 'GRUSS-B' }, 'person-b:2020-01-01T00': { stunde: '2020-01-01T00', text: 'ALT' } } });
+    // 18.12.: der Gruß liegt je Haushalt und Sicht (ohne Sicht: Fach „beide“) — der Altbestand wird nur gelesen.
+    const fach = `zoe-empfang--${HAUS}--beide`;
+    await ablageLeeren('zoe-empfang'); await db.saveJson(fach, { je: { [`person-b:${stunde}`]: { stunde, text: 'GRUSS-B' }, 'person-b:2020-01-01T00': { stunde: '2020-01-01T00', text: 'ALT' } } });
     ki.folge.push(text('Hallo, schön dass du da bist.'));
     const route = (await import('@/app/api/manni/empfang/route')) as unknown as { GET: (r: Request) => Promise<Response> };
     const r = await route.GET(new Request('http://test/api/manni/empfang', { headers: sitzung('person-a') }));
     expect(r.status).toBe(200);
-    const je = (await db.loadJson<{ je: Record<string, { text: string }> }>('zoe-empfang'))!.je;
+    const je = (await db.loadJson<{ je: Record<string, { text: string }> }>(fach))!.je;
+    expect(await db.loadJson('zoe-empfang')).toBeNull();
     expect(je[`person-b:${stunde}`]?.text).toBe('GRUSS-B');
     expect(je[`person-a:${stunde}`]?.text).toBeTruthy();
     expect(je['person-b:2020-01-01T00']).toBeUndefined();
@@ -376,14 +382,14 @@ describe('(9) zoe-empfang: je Person ändern, der Gruß der anderen Person bleib
 describe('(10) Stapel: dieselbe Wirkung zweier Personen sind zwei Vorschläge', () => {
   it('person-b verliert ihren Vorschlag nicht an den gleichen offenen von person-a — und bekommt nie dessen Kennung zurück', async () => {
     const { lege } = await import('@/lib/manni/stapel');
-    await db.saveJson('zoe-stapel', { vorschlaege: [] });
+    await stapelLeeren();
     const a = await lege({ werkzeug: 'create_task', gruppe: 'aufgaben', titel: 'Aufgabe', nachher: 'x', eingabe: { titel: 'Gleich' }, person: 'person-a' });
     const b = await lege({ werkzeug: 'create_task', gruppe: 'aufgaben', titel: 'Aufgabe', nachher: 'x', eingabe: { titel: 'Gleich' }, person: 'person-b' });
     const a2 = await lege({ werkzeug: 'create_task', gruppe: 'aufgaben', titel: 'Aufgabe', nachher: 'x', eingabe: { titel: 'Gleich' }, person: 'person-a' });
     expect(b.id).not.toBe(a.id);
     expect(b.person).toBe('person-b');
     expect(a2.id).toBe(a.id); // dieselbe Person: weiter nur einmal
-    expect((await db.loadJson<{ vorschlaege: unknown[] }>('zoe-stapel'))!.vorschlaege.length).toBe(2);
+    expect((await stapelRoh<{ vorschlaege: unknown[] }>())!.vorschlaege.length).toBe(2);
   });
 });
 

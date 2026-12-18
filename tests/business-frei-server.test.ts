@@ -5,6 +5,7 @@
 // freien Zeit trägt `freiBis` und ruht, danach kommt sie gesammelt. Manni im Hintergrund legt in der freien Zeit keine
 // Business-Vorschläge an. Temp-Ordner, erfundene Konten (@example.invalid), keine echten Daten.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { stapelRoh } from './stapel-hilfe';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -155,7 +156,7 @@ describe('Manni im Hintergrund: keine Business-Vorschläge in der freien Zeit', 
     const r = await fuehreAus('setze_kontostand', { betrag: 1234, firma: 'kdv' }, 'http://test', { person: 'person-b', quelle: 'lauf' });
     expect(r.gestapelt).toBe(false);
     expect(r.text).toMatch(/^ZURÜCKGEHALTEN/);
-    expect(((await db.loadJson<{ vorschlaege?: unknown[] }>('zoe-stapel'))?.vorschlaege ?? [])).toHaveLength(0);
+    expect(((await stapelRoh<{ vorschlaege?: unknown[] }>())?.vorschlaege ?? [])).toHaveLength(0);
     // Dasselbe aus dem Gespräch: wird (wie immer) nur vorgeschlagen.
     const g = await fuehreAus('setze_kontostand', { betrag: 1234, firma: 'kdv' }, 'http://test', { person: 'person-b', quelle: 'gespraech' });
     expect(g.gestapelt).toBe(true);

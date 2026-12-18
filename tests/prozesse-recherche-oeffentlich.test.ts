@@ -7,6 +7,7 @@
 //     (die Karte bleibt unverändert), kein Warten auf eine Freigabe; ohne Firma kein Modellaufruf; ohne Modus wie bisher (Akte, Schloss)
 // Eigener Datenordner, erfundene Konten (@example.invalid), kein Netz; das Modell ist nachgebaut (es merkt sich, was es bekommt).
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
+import { stapelRoh } from './stapel-hilfe';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -178,7 +179,7 @@ async function start(prozessId: string, fall: ProzessLauf['fall']): Promise<Proz
 }
 const schrittVon = (l: ProzessLauf, knoten: string) => [...l.schritte].reverse().find(s => s.knoten === knoten);
 async function stapel(): Promise<{ id: string; person?: string; anlass?: string; bezug?: { art: string; id: string }; eingabe: Record<string, unknown> }[]> {
-  return ((await db.loadJson<{ vorschlaege: never[] }>('zoe-stapel'))?.vorschlaege ?? []);
+  return ((await stapelRoh<{ vorschlaege: never[] }>())?.vorschlaege ?? []);
 }
 
 beforeAll(async () => {

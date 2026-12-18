@@ -32,7 +32,7 @@
 
 import { jsonBegrenzt, jsonZuGross, JSON_GROSS } from '@/lib/zugang/json-grenze';
 import { NextResponse } from 'next/server';
-import { lies, hole, entscheide, beanspruche, loslassen, vorschlagSichtbar, vorschlagStand, bereichSetzen, BEREICH_FEHLT, BEREICH_FEHLT_CODE, type Vorschlag } from '@/lib/manni/stapel';
+import { liesFuer, hole, entscheide, beanspruche, loslassen, vorschlagSichtbar, vorschlagStand, bereichSetzen, BEREICH_FEHLT, BEREICH_FEHLT_CODE, type Vorschlag } from '@/lib/manni/stapel';
 import { bereichAus, passtZurSicht, genauImBereich, type Bereich } from '@/lib/manni/bereich';
 import { fuehreAus } from '@/lib/manni/ausfuehren';
 import { stapelArtVon, UNBEKANNTE_ART } from '@/lib/manni/stapel-arten';
@@ -120,7 +120,7 @@ export async function GET(req: Request) {
   const privat = !(await privatAusgeblendetFuer(person));
   const recht = await rechtZugang(person);
   // Sicht Privat/Business serverseitig (09.10. spät): unter Privat kein Business-Vorschlag und umgekehrt; „unklar“ in beiden.
-  const liste = (await lies(alle ? undefined : 'offen')).filter(v => meiner(v, person, privatFinanzen, privat, recht) && passtZurSicht(v, space));
+  const liste = (await liesFuer(person, alle ? undefined : 'offen', { space, privat })).filter(v => meiner(v, person, privatFinanzen, privat, recht) && passtZurSicht(v, space));
   const offen = liste.filter(v => v.status === 'offen');
   return NextResponse.json({ ok: true, space: space ?? 'alles', vorschlaege: liste.map(mitStand), offen: offen.length, unklar: offen.filter(v => !bereichAus(v.bereich)).length });
 }
@@ -198,7 +198,7 @@ export async function POST(req: Request) {
   if (body.alle) {
     const space = sichtAus(body.space);
     if (space === undefined) return SICHT_FALSCH();
-    const alleOffen = (await lies('offen')).filter(v => (!body.gruppe || v.gruppe === body.gruppe) && meiner(v, wer, privatFinanzen, privat, recht) && genauImBereich(v, space) && !!bereichAus(v.bereich));
+    const alleOffen = (await liesFuer(wer, 'offen', { space, privat })).filter(v => (!body.gruppe || v.gruppe === body.gruppe) && meiner(v, wer, privatFinanzen, privat, recht) && genauImBereich(v, space) && !!bereichAus(v.bereich));
     // 18.12.: Geld/Außenwirkung/Löschen nie in einer Sammelfreigabe; ein Ja per Wort nimmt nur, was ein Wort freigeben darf.
     const offen = alleOffen.filter(v => sammelTauglich(v) && !brauchtSitzungsKlick(v) && (per !== 'wort' || wortErlaubt(v)));
     const einzeln = alleOffen.length - offen.length;

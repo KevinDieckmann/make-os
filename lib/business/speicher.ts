@@ -183,7 +183,7 @@ async function ladeRohFrisch(heute: string) {
     loadJson<{ events?: { startDate?: string; endDate?: string; allDay?: boolean; owner?: string }[]; quelle?: string }>('calendar-cache'),
     // Fokus-Blöcke (K5: Kalender-Termine der Art Fokus/Block + Archiv) — der Plan des Inhabers (Rolle, keine feste Person im Code).
     inhaberSpeicher().then(p => (p ? planBloeckeLesen({ person: p, von: tagPlus(heute, -42), bis: tagPlus(heute, 1) }) : [])).catch(() => []),
-    loadJson<{ auftraege?: { status: string; beendet?: string; zeit?: string; anlass?: string; name?: string; auftrag?: string }[] }>('zoe-auftraege'),
+    import('@/lib/manni/auftraege').then(m => m.lies()).then(auftraege => ({ auftraege })),
     loadJson<{ meilensteine?: { id?: string; titel?: string; bereich: string; space?: string; einheit?: string; faellig?: string; fortschritt: number; erledigt: boolean; zielId?: string; abgeleitetVon?: string }[] }>('meilensteine'),
     ladeEinstellungen(),
     loadJson<BusinessVerlauf>(VERLAUF),

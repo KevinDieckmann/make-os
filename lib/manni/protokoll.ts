@@ -27,6 +27,13 @@ import { ausfuehrungEintrag, haltFest } from './entscheidungen';
 import type { Risiko } from './register';
 import type { Person } from './raum';
 import { neueKennung } from '@/lib/kennung';
+import { PROTOKOLL, ablageName, ablagenAlle, ablageFaecherFuerSicht, fachAus } from './ablagen';
+import type { Bereich } from './bereich';
+
+// 18.12. (Audit „Firma und Privat getrennt — auch in der Datenhaltung“): neue Einträge liegen je Haushalt (der Person, ohne Person der des
+// Inhabers) und Bereich der Werkzeug-Gruppe (`bereichAusGruppe`, die EINE Regel der Verträge) in `zoe-protokoll--<haushalt>--business|privat|unklar`
+// (lib/manni/ablagen.ts). Der Altbestand `zoe-protokoll` wird nur noch gelesen; „zurückgenommen“ und die Frist ändern einen Eintrag dort, wo er liegt.
+// Die Grenze gilt je Fach.
 
 /** Wie man eine Wirkung wieder aufhebt — als erneuter Werkzeug-Aufruf. */
 export interface Ruecknahme {
@@ -95,7 +102,11 @@ export async function notiere(e: Omit<Eintrag, 'id' | 'zeit' | 'tag'>): Promise<
     zeit: new Date().toISOString(),
     tag: localDay(),
   };
-  await updateJsonAsync<Stand>('zoe-protokoll', async current => {
+  const { haushaltFuer } = await import('./entscheidungen');
+  const { bereichAusGruppe } = await import('@/lib/werkzeuge/register');
+  const b = bereichAusGruppe(eintrag.gruppe);
+  const ziel = ablageName(PROTOKOLL, await haushaltFuer(eintrag.person), fachAus(PROTOKOLL, b === 'beide' ? null : b));
+  await updateJsonAsync<Stand>(ziel, async current => {
     try { await haltFest([ausfuehrungEintrag(eintrag)]); eintrag.dauerhaft = true; }
     catch (err) { console.error('[zoe-protokoll] nicht dauerhaft festgehalten (wird vor dem Kürzen nachgetragen):', err instanceof Error ? err.message : err); }
     const liste = [eintrag, ...(current?.eintraege ?? [])];
@@ -114,24 +125,46 @@ export async function notiere(e: Omit<Eintrag, 'id' | 'zeit' | 'tag'>): Promise<
   return eintrag;
 }
 
-/** Neueste zuerst. */
-export async function lies(anzahl = 60): Promise<Eintrag[]> {
-  const s = await loadJson<Stand>('zoe-protokoll');
-  return (s?.eintraege ?? []).slice(0, Math.max(1, Math.min(GRENZE, anzahl)));
+/** Alle Bestände (Fächer + Altbestand) — Systemsicht, Fristen, Art. 15/17. */
+async function alleBestaende(): Promise<string[]> {
+  return [...(await ablagenAlle(PROTOKOLL)), PROTOKOLL.basis];
+}
+
+/** Bestände, die ein Leser öffnet: mit Person nur die Fächer ihres Haushalts in ihrer Sicht (+ Altbestand), ohne Person alle. */
+async function bestaendeFuer(opt: { person?: string | null; space?: Bereich | null }): Promise<string[]> {
+  if (!opt.person) return alleBestaende();
+  const { haushaltFuer } = await import('./entscheidungen');
+  const { kontoSicht } = await import('@/lib/zugang/konto-sicht-server');
+  const k = await kontoSicht(opt.person).catch(() => null);
+  const h = await haushaltFuer(opt.person);
+  return [...ablageFaecherFuerSicht(PROTOKOLL, opt.space ?? null, !k?.nurBusiness).map(f => ablageName(PROTOKOLL, h, f)), PROTOKOLL.basis];
+}
+
+async function liesBestaende(namen: readonly string[]): Promise<Eintrag[]> {
+  const l: Eintrag[] = [];
+  for (const n of namen) l.push(...((await loadJson<Stand>(n))?.eintraege ?? []));
+  return l.sort((a, b) => (a.zeit < b.zeit ? 1 : a.zeit > b.zeit ? -1 : 0));
+}
+
+/** Neueste zuerst. Mit `person` nur die Fächer ihres Haushalts und ihrer Sicht (`space`) — nie das Fach des anderen Bereichs. */
+export async function lies(anzahl = 60, opt: { person?: string | null; space?: Bereich | null } = {}): Promise<Eintrag[]> {
+  return (await liesBestaende(await bestaendeFuer(opt))).slice(0, Math.max(1, Math.min(GRENZE, anzahl)));
 }
 
 export async function eintrag(id: string): Promise<Eintrag | null> {
-  const s = await loadJson<Stand>('zoe-protokoll');
-  return (s?.eintraege ?? []).find(x => x.id === id) ?? null;
+  return (await liesBestaende(await alleBestaende())).find(x => x.id === id) ?? null;
 }
 
 /** Nach erfolgreicher Rücknahme: den Eintrag stempeln, damit es kein zweites
  *  Mal geht. Zweimal zurücknehmen würde sonst den alten Wert erneut setzen. */
 export async function stempleZurueckgenommen(id: string): Promise<void> {
-  await updateJson<Stand>('zoe-protokoll', current => {
-    const liste = current?.eintraege ?? [];
-    return { eintraege: liste.map(x => x.id === id ? { ...x, zurueckgenommenAm: new Date().toISOString() } : x) };
-  });
+  for (const n of await alleBestaende()) {
+    if (!((await loadJson<Stand>(n))?.eintraege ?? []).some(x => x.id === id)) continue;
+    await updateJson<Stand>(n, current => {
+      const liste = current?.eintraege ?? [];
+      return { eintraege: liste.map(x => x.id === id ? { ...x, zurueckgenommenAm: new Date().toISOString() } : x) };
+    });
+  }
 }
 
 /**
@@ -139,9 +172,15 @@ export async function stempleZurueckgenommen(id: string): Promise<void> {
  * in zoe-entscheidungen steht; Altbestand wird vorher nachgetragen, scheitert das, bleibt er stehen. Liefert die Zahl.
  */
 export async function protokollFrist(grenze: string): Promise<number> {
-  if ((await loadJson<Stand>('zoe-protokoll')) === null) return 0;
   let n = 0;
-  await updateJsonAsync<Stand>('zoe-protokoll', async current => {
+  for (const name of await alleBestaende()) n += await fristIn(name, grenze);
+  return n;
+}
+
+async function fristIn(name: string, grenze: string): Promise<number> {
+  if ((await loadJson<Stand>(name)) === null) return 0;
+  let n = 0;
+  await updateJsonAsync<Stand>(name, async current => {
     const liste = current?.eintraege ?? [];
     const alt = liste.filter(x => (x.tag || x.zeit?.slice(0, 10) || '') < grenze);
     if (!alt.length) return current as Stand;

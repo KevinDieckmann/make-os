@@ -1,6 +1,7 @@
 // ─── Manni-Freigabe (29.09., Paket T2 #94–#97): Stand + Diff, Häkchen, Datumsprüfung, Charge rückgängig ──
 // Eigener Datenordner, erfundene Konten und Aufgaben; das Modell ist gemockt (kein echter Aufruf).
 import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from 'vitest';
+import { stapelLeeren, ablageLeeren } from './stapel-hilfe';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -52,8 +53,8 @@ beforeAll(async () => {
 });
 beforeEach(async () => {
   modell.antworten.length = 0; modell.aufrufe.length = 0;
-  await db.saveJson('zoe-stapel', { vorschlaege: [] });
-  await db.saveJson('zoe-protokoll', { eintraege: [] });
+  await stapelLeeren();
+  await ablageLeeren('zoe-protokoll');
   await db.saveJson('tasks', {
     projects: [{ id: 'proj-a', title: 'Beispielprojekt', category: 'business', owner: 'both', color: '#DE9E63', tags: [], archived: false, createdAt: T0, updatedAt: T0, spaceId: 'kdv' }],
     tasks: [aufgabe('a1', { dueDate: '2026-12-01' }), aufgabe('a2'), aufgabe('a3')], listen: [], statusEigen: [], gruppen: [], vorlagen: [],

@@ -3,6 +3,7 @@
 // Willkommensmail, rund 25 Bausteine (zwei „rechtlich prüfen“, einer „nur intern“) und drei Abläufe (Trichter, Fluss, Zeitachse) — über die
 // Routen gesät, erfunden. Eigener Datenordner (vi.hoisted), wie tests/demo.test.ts.
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
+import { stapelRoh } from './stapel-hilfe';
 import { rmSync } from 'node:fs';
 
 const { wurzel } = await vi.hoisted(async () => {
@@ -148,7 +149,7 @@ describe('Demo: Fulfillment', () => {
     expect(ab.knoten[kn('Konzept freigegeben?').id]).toMatchObject({ art: 'entscheidung', neinLaeuft: true });
     // Der Mail-Entwurf: als Vorschlag im Stapel (für die Zuständige), gefüllt aus dem Baustein — gesendet wurde nichts.
     const db = await import('@/lib/store/local-db');
-    const st = await db.loadJson<{ vorschlaege: { status: string; werkzeug: string; person?: string; bezug?: { id: string } }[] }>('zoe-stapel');
+    const st = await stapelRoh<{ vorschlaege: { status: string; werkzeug: string; person?: string; bezug?: { id: string } }[] }>();
     expect((st?.vorschlaege ?? []).filter(v => v.status === 'offen' && v.werkzeug === 'fulfillment_nachricht' && v.bezug?.id.startsWith(`p:nachricht:${ABLAUF_DEMO_MANDAT}:`))).toHaveLength(1);
     const n = await lese('fulfillment/fall', `?m=${ABLAUF_DEMO_MANDAT}&nachricht=${kn('Nach einer Woche nachfassen').id}`);
     expect(n.entwurf).toMatchObject({ betreff: 'Kurze Rückfrage zum Konzept — Hafenkontor Beispiel GmbH', an: { email: 'mara@example.invalid' } });

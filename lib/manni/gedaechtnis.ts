@@ -15,6 +15,11 @@ import { loadJson, updateJson } from '@/lib/store/local-db';
 import { localDay } from '@/lib/zeit';
 import { neueKennung } from '@/lib/kennung';
 import { faktPasstZuBereich, type Bereich } from './bereich';
+import { GEDAECHTNIS, ablageName, ablagenAlle, ablageFaecherFuerSicht, fachAus } from './ablagen';
+
+// 18.12. (Audit „Firma und Privat getrennt — auch in der Datenhaltung“): neue Merksätze liegen je Haushalt und Bereich in
+// `zoe-gedaechtnis--<haushalt>--business|privat|neutral` (lib/manni/ablagen.ts; neutral = ohne Bereich, INSTANZ „gemischt“). Der Altbestand
+// `zoe-gedaechtnis` wird nur noch gelesen; Vergessen ändert einen Eintrag dort, wo er liegt. Grenze je Fach.
 
 /** Wozu ein Fakt gehört. Grob genug, dass Manni nicht rätselt. */
 export type FaktArt = 'person' | 'firma' | 'vorliebe' | 'entscheidung' | 'termin' | 'zahl' | 'sonstiges';
@@ -95,25 +100,54 @@ export function ohneVergessenenText(liste: readonly Fakt[]): Fakt[] {
 const kennung = (thema: string, satz: string) =>
   `${thema.toLowerCase().trim()}|${satz.toLowerCase().replace(/\s+/g, ' ').trim()}`;
 
-/** Einen Fakt ablegen — der Raum ist Pflicht (Person oder „gemeinsam“): nie ein Rückfall auf eine feste Person (09.10.). */
-export async function merke(neu: Omit<Fakt, 'id' | 'zeit' | 'tag'>): Promise<{ fakt: Fakt; neu: boolean }> {
+/** Haushalt eines Merksatzes: der der Person (Raum bzw. schreibende Person), ohne Person der des Inhabers. */
+async function haushaltVonRaum(raum: string | undefined, person?: string): Promise<string> {
+  const { haushaltFuer } = await import('./entscheidungen');
+  return haushaltFuer(person ?? (raum && raum !== 'gemeinsam' ? raum : null));
+}
+
+/**
+ * Einen Fakt ablegen — der Raum ist Pflicht (Person oder „gemeinsam“): nie ein Rückfall auf eine feste Person (09.10.). `person` = wer schreibt
+ * (bestimmt bei „gemeinsam“ den Haushalt). Seit 18.12. ins Fach seines Haushalts und Bereichs; „schon da?“ über alle Fächer des Haushalts + Altbestand.
+ */
+export async function merke(neu: Omit<Fakt, 'id' | 'zeit' | 'tag'>, opt: { person?: string } = {}): Promise<{ fakt: Fakt; neu: boolean }> {
   const fakt: Fakt = {
     ...neu,
     id: neueKennung('f'),
     zeit: new Date().toISOString(),
     tag: localDay(),
   };
+  const haushalt = await haushaltVonRaum(neu.raum, opt.person);
+  const ziel = ablageName(GEDAECHTNIS, haushalt, fachAus(GEDAECHTNIS, neu.bereich));
+  const gleich = (f: Fakt) => !f.geloeschtAm && kennung(f.thema, f.satz) === kennung(fakt.thema, fakt.satz);
+  for (const n of [...(await ablagenAlle(GEDAECHTNIS, haushalt)), GEDAECHTNIS.basis]) {
+    if (n === ziel) continue;
+    if (((await loadJson<Stand>(n))?.fakten ?? []).some(gleich)) return { fakt, neu: false };
+  }
   let warNeu = true;
-  await updateJson<Stand>('zoe-gedaechtnis', current => {
+  await updateJson<Stand>(ziel, current => {
     const alle = ohneVergessenenText(current?.fakten ?? []);
-    const liste = alle.filter(f => !f.geloeschtAm);
-    const da = liste.find(f => kennung(f.thema, f.satz) === kennung(fakt.thema, fakt.satz));
-    if (da) { warNeu = false; return { fakten: alle }; }
+    if (alle.some(gleich)) { warNeu = false; return { fakten: alle }; }
     const mitNeu = platzMachen([fakt, ...alle], fakt.tag);
     if (!mitNeu) throw new GedaechtnisVoll();
     return { fakten: mitNeu };
   });
+  // Datenschutz-Säuberung des Altbestands (wie vor der Teilung „beim nächsten Schreiben“): NUR vergessene Fakten, die noch Text tragen, auf den
+  // Nachweis kürzen — sonst bleibt er unberührt (kein Umzug, keine Migration; `updateJson` schreibt nicht, wenn sich nichts ändert).
+  if (((await loadJson<Stand>(GEDAECHTNIS.basis))?.fakten ?? []).some(f => f.geloeschtAm && (f.thema || f.satz || f.woher || f.bis))) {
+    await updateJson<Stand>(GEDAECHTNIS.basis, cur => ({ ...(cur ?? {}), fakten: ohneVergessenenText(cur?.fakten ?? []) }));
+  }
   return { fakt, neu: warNeu };
+}
+
+/** Welche Bestände ein Leser öffnet: mit Raum (= Person) nur die Fächer ihres Haushalts in der Sicht (+ Altbestand), ohne Raum alle. */
+async function bestaendeFuer(raum: string | undefined, bereich: Bereich | null | undefined): Promise<{ namen: string[]; privat: boolean }> {
+  if (!raum || raum === 'gemeinsam') return { namen: [...(await ablagenAlle(GEDAECHTNIS)), GEDAECHTNIS.basis], privat: true };
+  const { kontoSicht } = await import('@/lib/zugang/konto-sicht-server');
+  const k = await kontoSicht(raum).catch(() => null);
+  const privat = !k?.nurBusiness;
+  const haushalt = await haushaltVonRaum(raum);
+  return { namen: [...ablageFaecherFuerSicht(GEDAECHTNIS, bereich ?? null, privat).map(f => ablageName(GEDAECHTNIS, haushalt, f)), GEDAECHTNIS.basis], privat };
 }
 
 /**
@@ -121,9 +155,12 @@ export async function merke(neu: Omit<Fakt, 'id' | 'zeit' | 'tag'>): Promise<{ f
  * des Gesprächs: nur Merksätze dieses Bereichs und die neutralen (ohne Bereich); ohne Angabe (Gespräch ohne Space, z. B. ein Kanal) alle.
  */
 export async function lies(opt: { thema?: string; art?: FaktArt; raum?: Fakt['raum']; anzahl?: number; bereich?: Bereich | null } = {}): Promise<Fakt[]> {
-  const s = await loadJson<Stand>('zoe-gedaechtnis');
+  const { namen, privat } = await bestaendeFuer(opt.raum, opt.bereich);
   const heute = localDay();
-  let liste = (s?.fakten ?? []).filter(f => !f.geloeschtAm && (!f.bis || f.bis >= heute) && faktPasstZuBereich(f, opt.bereich));
+  const roh: Fakt[] = [];
+  for (const n of namen) roh.push(...((await loadJson<Stand>(n))?.fakten ?? []));
+  roh.sort((a, b) => (a.zeit < b.zeit ? 1 : a.zeit > b.zeit ? -1 : 0));
+  let liste = roh.filter(f => !f.geloeschtAm && (!f.bis || f.bis >= heute) && faktPasstZuBereich(f, opt.bereich) && (privat || f.bereich !== 'privat'));
   if (opt.raum) liste = liste.filter(f => f.raum === opt.raum || f.raum === 'gemeinsam');
   if (opt.art) liste = liste.filter(f => f.art === opt.art);
   if (opt.thema) {
@@ -139,17 +176,24 @@ export async function lies(opt: { thema?: string; art?: FaktArt; raum?: Fakt['ra
  */
 export async function vergiss(id: string): Promise<boolean> {
   let gefunden = false;
-  await updateJson<Stand>('zoe-gedaechtnis', current => {
+  for (const n of [...(await ablagenAlle(GEDAECHTNIS)), GEDAECHTNIS.basis]) {
+    if (!((await loadJson<Stand>(n))?.fakten ?? []).some(f => f.id === id && !f.geloeschtAm)) continue;
+    await vergissIn(n, id, () => { gefunden = true; });
+  }
+  return gefunden;
+}
+
+async function vergissIn(name: string, id: string, treffer: () => void): Promise<void> {
+  await updateJson<Stand>(name, current => {
     const liste = ohneVergessenenText(current?.fakten ?? []);
     return {
       fakten: liste.map(f => {
         if (f.id !== id || f.geloeschtAm) return f;
-        gefunden = true;
+        treffer();
         return vergessenerFakt({ ...f, geloeschtAm: new Date().toISOString() });
       }),
     };
   });
-  return gefunden;
 }
 
 /**

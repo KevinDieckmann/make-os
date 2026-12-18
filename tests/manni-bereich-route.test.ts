@@ -7,6 +7,7 @@
 //   • der freigegebene Merksatz trägt den Bereich, das Gespräch bekommt nur Merksätze seines Bereichs und neutrale.
 // Eigener Datenordner, erfundene Konten, Firmen und Personen; das Modell ist gemockt.
 import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from 'vitest';
+import { stapelRoh, stapelLeeren, ablageRoh, ablageLeeren } from './stapel-hilfe';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -77,8 +78,8 @@ beforeAll(async () => {
   ausfuehren = await import('@/lib/manni/ausfuehren');
 });
 beforeEach(async () => {
-  await db.saveJson('zoe-stapel', { vorschlaege: [] });
-  await db.saveJson('zoe-gedaechtnis', { fakten: [] });
+  await stapelLeeren();
+  await ablageLeeren('zoe-gedaechtnis');
   modell.antworten.length = 0; modell.aufrufe.length = 0;
 });
 afterAll(() => rmSync(ordner, { recursive: true, force: true }));
@@ -138,7 +139,7 @@ describe('GET /api/manni/stapel — Trennung serverseitig', () => {
     await merke('nein pelikanwerk gibts nicht mehr', 'Pelikanwerk', 'privat'); // business
     await merke('keine Termine vor 10', 'Termine', 'privat'); // privat
     // Altbestand ohne Bereich (wie vor dem Update)
-    const s = (await db.loadJson<{ vorschlaege: Record<string, unknown>[] }>('zoe-stapel'))!;
+    const s = (await db.loadJson<{ vorschlaege: Record<string, unknown>[] }>('zoe-stapel')) ?? { vorschlaege: [] };
     await db.saveJson('zoe-stapel', { vorschlaege: [...s.vorschlaege, { id: 'v-alt', zeit: T, tag: '2026-09-01', werkzeug: 'fakt_merken', gruppe: 'gedaechtnis', titel: 'Fakt merken', nachher: 'Alt: alt', eingabe: { thema: 'Alt', satz: 'alt' }, person: 'kevin', quelle: 'gespraech', status: 'offen' }] });
   });
   it('Wächter: Sicht Privat bekommt keinen Business-Vorschlag — und umgekehrt; unklare (Altbestand) sehen beide', async () => {
@@ -194,12 +195,12 @@ describe('Bereich wählen (POST aktion „bereich“) und Freigeben mit Stand', 
     // Freigeben mit dem ALTEN Stand → 409, nichts gemerkt.
     const alt = await senden('kevin', { id: v.id, entscheidung: 'freigeben', stand: v.stand });
     expect(alt.status).toBe(409);
-    expect((await db.loadJson<{ fakten: unknown[] }>('zoe-gedaechtnis'))?.fakten ?? []).toEqual([]);
+    expect((await ablageRoh<{ fakten: unknown[] }>('zoe-gedaechtnis'))?.fakten ?? []).toEqual([]);
     // Mit dem neuen Stand → freigegeben, der Merksatz liegt im Bereich Business.
     const ok = await senden('kevin', { id: v.id, entscheidung: 'freigeben', stand: r.d.vorschlag!.stand });
     expect(ok.status).toBe(200);
     expect(ok.d.ergebnis).toMatch(/Gemerkt/);
-    const f = (await db.loadJson<{ fakten: { thema: string; bereich?: string }[] }>('zoe-gedaechtnis'))!.fakten;
+    const f = (await ablageRoh<{ fakten: { thema: string; bereich?: string }[] }>('zoe-gedaechtnis'))!.fakten;
     expect(f).toEqual([expect.objectContaining({ thema: 'Teamrunde', bereich: 'business' })]);
     // Ein entschiedener Vorschlag bekommt keinen Bereich mehr.
     expect((await senden('kevin', { aktion: 'bereich', id: v.id, bereich: 'privat' })).status).toBe(409);
@@ -211,7 +212,7 @@ describe('Bereich wählen (POST aktion „bereich“) und Freigeben mit Stand', 
     expect(nein.status).toBe(409);
     expect(nein.d.code).toBe('bereich-fehlt');
     expect(nein.d.error).toMatch(/Erst den Bereich wählen/);
-    expect((await db.loadJson<{ fakten: unknown[] }>('zoe-gedaechtnis'))?.fakten ?? []).toEqual([]);
+    expect((await ablageRoh<{ fakten: unknown[] }>('zoe-gedaechtnis'))?.fakten ?? []).toEqual([]);
     // Auch an der Route vorbei (jede Art beansprucht): beanspruche lehnt ab.
     const a = await stapel.beanspruche(v.id, 'kevin');
     expect(a).toMatchObject({ ok: false, status: 409, code: 'bereich-fehlt' });
@@ -219,7 +220,7 @@ describe('Bereich wählen (POST aktion „bereich“) und Freigeben mit Stand', 
     // Bereich wählen → Freigabe ohne Stand geht wie bisher.
     expect((await senden('kevin', { aktion: 'bereich', id: v.id, bereich: 'privat' })).status).toBe(200);
     expect((await senden('kevin', { id: v.id, entscheidung: 'freigeben' })).status).toBe(200);
-    expect((await db.loadJson<{ fakten: { bereich?: string }[] }>('zoe-gedaechtnis'))!.fakten[0].bereich).toBe('privat');
+    expect((await ablageRoh<{ fakten: { bereich?: string }[] }>('zoe-gedaechtnis'))!.fakten[0].bereich).toBe('privat');
     // Ablehnen geht auch ohne Bereich.
     await merke('Freitags kein Sport', 'Sport', null);
     const [u] = (await holen('kevin')).d.vorschlaege;
@@ -260,7 +261,7 @@ describe('Bereich wählen (POST aktion „bereich“) und Freigeben mit Stand', 
 
 describe('Gedächtnis je Bereich — EINE Stelle (lies) für Prompt, frag_gedaechtnis und Route', () => {
   beforeEach(async () => {
-    await db.saveJson('zoe-gedaechtnis', { fakten: [
+    await ablageLeeren('zoe-gedaechtnis'); await db.saveJson('zoe-gedaechtnis', { fakten: [
       { id: 'f-p', zeit: T, tag: '2026-09-01', art: 'vorliebe', thema: 'Urlaub', satz: 'PRIVAT-MERKSATZ', raum: 'gemeinsam', bereich: 'privat' },
       { id: 'f-b', zeit: T, tag: '2026-09-01', art: 'firma', thema: 'Pelikanwerk', satz: 'BUSINESS-MERKSATZ', raum: 'gemeinsam', bereich: 'business' },
       { id: 'f-n', zeit: T, tag: '2026-09-01', art: 'sonstiges', thema: 'Allgemein', satz: 'NEUTRAL-MERKSATZ', raum: 'gemeinsam' },
@@ -321,7 +322,7 @@ describe('Konto löschen: wer entschieden bzw. den Bereich gewählt hat, wird �
     ] });
     const kd = await import('@/lib/datenschutz/konto-daten');
     await kd.kontoLoeschen('malin');
-    const l = (await db.loadJson<{ vorschlaege: Record<string, unknown>[] }>('zoe-stapel'))!.vorschlaege;
+    const l = (await stapelRoh<{ vorschlaege: Record<string, unknown>[] }>())!.vorschlaege;
     expect(l.map(v => v.id)).toEqual(['v-sys']);
     expect(l[0]).toMatchObject({ entschiedenVon: '[gelöscht]', bereichVon: '[gelöscht]', bereich: 'business' });
     expect(JSON.stringify(l)).not.toContain('malin');

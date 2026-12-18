@@ -41,7 +41,8 @@ export async function GET(req: Request) {
   // Sicht Privat · Business (10.10., Entscheidung: „Business-Themen sind Business-Themen und Privat Privat“): mit `?space=` ohne die Werkzeug-Gruppen
   // des anderen Bereichs (Business: keine Gesundheit/Haushaltsfinanzen; Privat: keine Markttraktion/Business-Finanzen) — `gruppeInSicht`.
   const sicht = sichtDerAnfrage(req);
-  const eintraege = (await lies(anzahl)).filter(e => (z || e.gruppe !== 'haushalt') && (!e.person || e.person === person) && gruppeInSicht(e.gruppe, sicht));
+  // 18.12.: nur die Fächer des eigenen Haushalts und der Sicht (lib/manni/ablagen.ts) — das Fach des anderen Bereichs wird gar nicht geöffnet.
+  const eintraege = (await lies(anzahl, { person, space: sicht })).filter(e => (z || e.gruppe !== 'haushalt') && (!e.person || e.person === person) && gruppeInSicht(e.gruppe, sicht));
   return NextResponse.json({ ok: true, eintraege, werkzeuge: uebersicht() });
 }
 

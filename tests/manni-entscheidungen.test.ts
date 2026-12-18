@@ -5,6 +5,7 @@
 // Eigener Datenordner, erfundene Konten und Daten, kein Modellaufruf.
 import { meldungVon } from '@/lib/werkzeuge/vertrag';
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
+import { stapelEintragAendern, ablageRoh, ablageLeeren } from './stapel-hilfe';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -87,12 +88,16 @@ describe('Entscheidungen dauerhaft, mit Person', () => {
 });
 
 describe('Kürzen nur nach dauerhaftem Festhalten', () => {
-  it('Stapel: Altbestand über der Grenze wird nachgetragen, dann gekürzt — nichts geht verloren', async () => {
-    const alt = Array.from({ length: 205 }, (_, i) => ({ id: `v-alt-${String(i).padStart(4, '0')}`, zeit: T, tag: '2026-09-01', werkzeug: 'plan_block', gruppe: 'planer', titel: `Alt ${i}`, nachher: 'x', eingabe: {}, status: 'freigegeben', entschiedenAm: T }));
-    const jetzt = (await db.loadJson<{ vorschlaege: unknown[] }>('zoe-stapel'))!.vorschlaege;
-    await db.saveJson('zoe-stapel', { vorschlaege: [...jetzt, ...alt] });
-    await stapel.lege({ werkzeug: 'plan_block', gruppe: 'planer', titel: 'Neu', nachher: 'x', eingabe: { tag: '2026-10-03' }, person: 'kevin' }, MIT_BEREICH);
-    const liste = (await db.loadJson<{ vorschlaege: { id: string }[] }>('zoe-stapel'))!.vorschlaege;
+  it('Stapel: über der Grenze (je Fach) wird Nicht-Festgehaltenes nachgetragen, dann gekürzt — nichts geht verloren', async () => {
+    // Seit 18.12. gilt die Grenze je Fach (zoe-stapel--<haushalt>--<bereich>): das Fach, in das der neue Vorschlag fällt (Gespräch „privat“).
+    const { stapelName } = await import('@/lib/manni/stapel-ablage');
+    const fach = stapelName('haus', 'privat');
+    const alt = Array.from({ length: 205 }, (_, i) => ({ id: `v-alt-${String(i).padStart(4, '0')}`, zeit: T, tag: '2026-09-01', werkzeug: 'plan_block', gruppe: 'planer', titel: `Alt ${i}`, nachher: 'x', eingabe: {}, status: 'freigegeben', entschiedenAm: T, bereich: 'privat' }));
+    const jetzt = (await db.loadJson<{ vorschlaege: unknown[] }>(fach))?.vorschlaege ?? [];
+    await db.saveJson(fach, { vorschlaege: [...jetzt, ...alt] });
+    const neu = await stapel.lege({ werkzeug: 'plan_block', gruppe: 'planer', titel: 'Neu', nachher: 'x', eingabe: { tag: '2026-10-03' }, person: 'kevin' }, MIT_BEREICH);
+    expect(neu.bereich).toBe('privat');
+    const liste = (await db.loadJson<{ vorschlaege: { id: string }[] }>(fach))!.vorschlaege;
     expect(liste.length).toBeLessThanOrEqual(200);
     const weg = alt.filter(a => !liste.some(x => x.id === a.id));
     expect(weg.length).toBeGreaterThan(0);
@@ -103,9 +108,14 @@ describe('Kürzen nur nach dauerhaftem Festhalten', () => {
   it('Protokoll: jede Ausführung dauerhaft (nur Feldnamen); Altbestand über 500 wird vor dem Kürzen nachgetragen', async () => {
     const P = await import('@/lib/manni/protokoll');
     const alt = Array.from({ length: 500 }, (_, i) => ({ id: `p-alt-${i}`, zeit: T, tag: '2026-09-01', werkzeug: 'plan_block', gruppe: 'planer', risiko: 'frei', eingabe: { geheim: 'WERT' }, ergebnis: 'ok', ok: true, quelle: 'zoe', person: 'kevin' }));
-    await db.saveJson('zoe-protokoll', { eintraege: alt });
+    // 18.12.: das Protokoll liegt je Haushalt und Bereich — der volle Bestand ist das Fach, in das `notiere` schreibt (Gruppe → Bereich).
+    const ab = await import('@/lib/manni/ablagen');
+    const gb = (await import('@/lib/werkzeuge/register')).bereichAusGruppe('planer');
+    const fach = ab.ablageName(ab.PROTOKOLL, 'haus', ab.fachAus(ab.PROTOKOLL, gb === 'beide' ? null : gb));
+    await ablageLeeren('zoe-protokoll'); await db.saveJson(fach, { eintraege: alt });
     const e = await P.notiere({ werkzeug: 'plan_block', gruppe: 'planer', risiko: 'frei', eingabe: { tag: 'GEHEIMER-WERT' }, ergebnis: 'Block gesetzt.', ok: true, quelle: 'zoe', person: 'kevin' });
-    expect((await db.loadJson<{ eintraege: unknown[] }>('zoe-protokoll'))!.eintraege).toHaveLength(500);
+    expect((await db.loadJson<{ eintraege: unknown[] }>(fach))!.eintraege).toHaveLength(500);
+    expect((await ablageRoh<{ eintraege: unknown[] }>('zoe-protokoll'))!.eintraege).toHaveLength(500);
     const neu = (await dauer()).find(x => x.quelleId === e.id)!;
     expect(neu).toMatchObject({ typ: 'ausfuehrung', felder: ['tag'], person: 'kevin' });
     expect(JSON.stringify(await dauer())).not.toContain('GEHEIMER-WERT');
@@ -160,7 +170,7 @@ describe('Keine Doppel-Ausführung', () => {
     expect((await stapel.beanspruche(v.id, 'kevin')).ok).toBe(true);
     const { innen } = C;
     await innen('/api/crm/aktivitaet', 'POST', { id: 'c-anna-1', art: 'notiz', text: 'Nach Absturz', vorschlagId: v.id }, 'kevin');
-    await db.updateJson<{ vorschlaege: { id: string; inArbeit?: { seit: string } }[] }>('zoe-stapel', c => ({ vorschlaege: c!.vorschlaege.map(x => (x.id === v.id ? { ...x, inArbeit: { seit: '2026-01-01T00:00:00.000Z', von: 'kevin' } } : x)) }));
+    await stapelEintragAendern(v.id, x => ({ ...x, inArbeit: { seit: '2026-01-01T00:00:00.000Z', von: 'kevin' } }));
     expect((await stapel.hole(v.id))!.status).toBe('offen');
     const r = await entscheiden(v.id, 'kevin', 'freigeben');
     expect(r.status).toBe(200);

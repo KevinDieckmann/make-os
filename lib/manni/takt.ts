@@ -65,7 +65,7 @@ export async function morgenlaufDurch(jetzt = new Date()): Promise<boolean> {
   const h = Number(wandzeit(jetzt).slice(11, 13));
   if (h < VON || h >= BIS) return false;
   const heute = localDay(jetzt);
-  const [start, auftraege] = await Promise.all([loadJson<TagesstartStand>('tagesstart'), loadJson<{ auftraege?: AuftragSpur[] }>('zoe-auftraege')]);
+  const [start, auftraege] = await Promise.all([loadJson<TagesstartStand>('tagesstart'), import('./auftraege').then(m => m.lies()).then(auftraege => ({ auftraege: auftraege as AuftragSpur[] }))]);
   return nachMorgenlaufOffen(start, auftraege?.auftraege ?? [], heute, h, jetzt);
 }
 
@@ -160,7 +160,7 @@ export async function sperrenFiltern(roh0: Faellig[], jetzt = new Date()): Promi
   // Fail-closed (09.10., Takt robust): ist die Sperre nicht prüfbar, laufen nur Wartungsläufe — nie alles, „weil nichts gelesen werden konnte“.
   const roh = await import('@/lib/agenten/einstellung').then(m => m.taktSperreFiltern(roh1, jetzt)).catch(() => nurWartung(roh1));
   if (!roh.length) return roh;
-  const auftraege = (await loadJson<{ auftraege?: AuftragSpur[] }>('zoe-auftraege'))?.auftraege ?? [];
+  const auftraege = (await import('./auftraege').then(m => m.lies()).then(auftraege => ({ auftraege: auftraege as AuftragSpur[] })))?.auftraege ?? [];
   const heute = localDay(jetzt);
   return roh.filter(f => wartenNachFehler(auftraege, f.auftrag.name, heute, jetzt, pausenZiel(f.auftrag.name, f.auftrag.eingabe)) === 0);
 }
@@ -279,7 +279,7 @@ async function faelligOhnePause(jetzt: Date): Promise<Faellig[]> {
 
   // 1) Der Morgenlauf — einmal am Tag, ab 7 Uhr.
   const start = await loadJson<TagesstartStand>('tagesstart');
-  const auftraege = await loadJson<{ auftraege?: AuftragSpur[] }>('zoe-auftraege');
+  const auftraege = await import('./auftraege').then(m => m.lies()).then(auftraege => ({ auftraege: auftraege as AuftragSpur[] }));
   if (start?.lastRun !== heute) {
     // Läuft er gerade (Riegel `laeuft`, 09.10.), nicht noch einmal einreihen — vorher reihte der Takt ihn nach einer Zeitüberschreitung
     // neu ein, während der erste Lauf auf dem Server noch arbeitete.

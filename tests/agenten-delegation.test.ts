@@ -19,6 +19,7 @@ const ordner = await vi.hoisted(async () => {
 
 import type { FadenKern, NachrichtKern } from '@/lib/agenten/faeden';
 import { kontenSaeen, modellFake, rufe, sitzung, dienst, text, werkzeug, werkzeugNamen, type ModellFake } from './fixtures/agenten-kern';
+import { ablageRoh } from './stapel-hilfe';
 
 type H = (r: Request) => Promise<Response>;
 let faden: { GET: H; POST: H };
@@ -65,7 +66,7 @@ describe('an_mitarbeiter', () => {
     const brett = head.bretter!.find(b => b.id === kind.brettId)!;
     expect(brett.schreiber).toBe(kindId);
     expect(brett.eintraege[0]).toMatchObject({ art: 'aufgabe', von: 'head:sales', fadenId: headId });
-    const a = (await db.loadJson<{ auftraege: { id: string; name: string; art: string; eingabe: unknown; auftrag: string; person: string }[] }>('zoe-auftraege'))!.auftraege;
+    const a = (await ablageRoh<{ auftraege: { id: string; name: string; art: string; eingabe: unknown; auftrag: string; person: string }[] }>('zoe-auftraege'))!.auftraege;
     const job = a.find(x => x.id === kind.lauf!.auftragId)!;
     expect(job).toMatchObject({ art: 'agent', name: 'faden', eingabe: { art: 'faden', fadenId: kindId }, person: 'person-a' });
     expect(JSON.parse(job.auftrag)).toEqual({ art: 'faden', fadenId: kindId });
@@ -171,7 +172,7 @@ describe('Hilfe über den Head (Brett)', () => {
     const frage = head.bretter!.find(b => b.id === kind.brettId)!.eintraege.find(e => e.art === 'frage')!;
     expect(frage).toMatchObject({ status: 'offen', von: 'mitarbeiter:sales:sales-angebote', fadenId: a });
     expect(head.lauf).toMatchObject({ status: 'wartet' });
-    const jobs = (await db.loadJson<{ auftraege: { id: string; eingabe: { fadenId?: string } }[] }>('zoe-auftraege'))!.auftraege;
+    const jobs = (await ablageRoh<{ auftraege: { id: string; eingabe: { fadenId?: string } }[] }>('zoe-auftraege'))!.auftraege;
     expect(jobs.some(j => j.id === head.lauf!.auftragId && j.eingabe.fadenId === headId)).toBe(true);
   });
   it('der Head vermittelt (brett_antworten) → Antwort im Brett, der Mitarbeiter bekommt sie und wird neu eingereiht', async () => {

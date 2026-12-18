@@ -208,7 +208,7 @@ export const ROUTEN_REGISTER: Record<string, RoutenEintrag> = {
   'meldungen': r('GET,POST', 'haushalt', 'Glocke je Person im Haushalt.'),
 
   // ── Manni, Agenten, Brain ────────────────────────────────────────────────────────────────────────────────────
-  'kimmi': r('POST', 'haushalt', 'Manni-Gespräch: liest Brain und Bestände des Haushalts — nur Personen im Haushalt (400 ohne Person, S1).'),
+  'kimmi': r('POST', 'haushalt', 'Manni-Gespräch: liest Brain und Bestände des Haushalts — nur Personen im Haushalt (400 ohne Person, S1). Telegram/WhatsApp kommen seit 18.12. mit dem eingeschränkten Kanal-Schlüssel (lib/zugang/kanal.ts: nur POST hierher, nur von innen, Person Pflicht — nie Dienstweg).'),
   'manni/stapel': r('GET,POST', 'haushalt', 'Vorschlags-Stapel des Haushalts (S1).'),
   'manni/takt': r('GET,POST', 'haushalt', 'Takt: Dienstweg oder Haushalt (S1).'),
   'manni/auftraege': r('GET,POST', 'haushalt', 'Auftrags-Warteschlange des Haushalts; lesen und einreihen auch als Systemlauf.'),

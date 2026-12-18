@@ -78,8 +78,12 @@ export async function GET(req: Request) {
   const stunde = stundeJetzt();
   const schluessel = `${person}:${stunde}${space ? `:${space}` : ''}`;
 
-  const gehalten = await loadJson<Stand>('zoe-empfang');
-  const da = gehalten?.je?.[schluessel];
+  // 18.12. (Audit „Firma und Privat getrennt — auch in der Datenhaltung“): je Haushalt und Sicht ein eigener Bestand
+  // `zoe-empfang--<haushalt>--business|privat|beide` (lib/manni/ablagen.ts); der Altbestand `zoe-empfang` wird nur noch gelesen (er hält nur die Stunde).
+  const { EMPFANG, ablageName } = await import('@/lib/manni/ablagen');
+  const { haushaltFuer } = await import('@/lib/manni/entscheidungen');
+  const ablage = ablageName(EMPFANG, await haushaltFuer(person), space ?? 'beide');
+  const da = (await loadJson<Stand>(ablage))?.je?.[schluessel] ?? (await loadJson<Stand>(EMPFANG.basis))?.je?.[schluessel];
   if (da?.text) return NextResponse.json({ text: da.text, gehalten: true });
 
   if (!hasAnthropicKey()) {
@@ -112,7 +116,7 @@ export async function GET(req: Request) {
   // Je Person ändern (09.10., Agenten-Datenschicht): vorher ersetzte `saveJson` die ganze Datei mit nur diesem Schlüssel — der Gruß der
   // anderen Person derselben Stunde war weg (und kostete beim nächsten Öffnen einen zweiten Modellaufruf). Jetzt ein Teil-Merge in der
   // Sperre: der eigene Eintrag kommt dazu, behalten werden nur Einträge der laufenden Stunde (die Datei wächst nicht mit jeder Stunde).
-  await updateJson<Stand>('zoe-empfang', cur => ({
+  await updateJson<Stand>(ablage, cur => ({
     je: { ...Object.fromEntries(Object.entries(cur?.je ?? {}).filter(([k, v]) => k !== schluessel && v?.stunde === stunde)), [schluessel]: { stunde, text } },
   }));
   return NextResponse.json({ text, gehalten: false });

@@ -186,7 +186,7 @@ export const ERLAUBT: readonly ErlaubtRegel[] = [
     grund: 'Riegel „Morgenlauf läuft“ — der Lauf löscht ihn am Ende selbst (app/api/tagesstart/route.ts).',
   },
   {
-    bestand: /^zoe-auftraege$|^zoe-warteschlange$/,
+    bestand: /^zoe-auftraege(--[a-z0-9-]+--(business|privat|unklar))?$|^zoe-warteschlange$/,
     grund: 'Arbeitswarteschlange: erledigte Aufträge verlassen die Schlange, Pacht/Versuche zählt der Arbeiter (lib/manni/auftraege.ts).',
   },
   {
@@ -249,7 +249,7 @@ export const ERLAUBT: readonly ErlaubtRegel[] = [
   {
     // 19.10. (dasselbe): der Mail-Vorschlag dieser Erinnerung im Manni-Stapel wird abgelehnt („Der Schritt entfällt im Fall — die Nachricht ist nicht
     // mehr nötig.“, `stapelAufraeumen`). Nur offen → abgelehnt — nie freigegeben, nie entfernt; der Vorschlag bleibt mit Grund im Stapel.
-    bestand: /^zoe-stapel$/, pfad: /^vorschlaege\[id=[^\]]+\]\.status$/, arten: ['wert-geaendert'],
+    bestand: /^zoe-stapel(--[a-z0-9-]+--(business|privat|unklar))?$/, pfad: /^vorschlaege\[id=[^\]]+\]\.status$/, arten: ['wert-geaendert'],
     wenn: a => String(a.vorher ?? '').replace(/^"|"$/g, '') === 'offen' && String(a.nachher ?? '').replace(/^"|"$/g, '') === 'abgelehnt',
     grund: 'Manni-Stapel: der Vorschlag eines entfallenen Fulfillment-Schritts wird mit Grund abgelehnt — er bleibt sichtbar im Stapel.',
   },

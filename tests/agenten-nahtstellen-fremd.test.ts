@@ -7,6 +7,7 @@
 //   (9) Inhaber-Wahl nur über die zentrale Regel lib/zugang/inhaber.ts (`hauptInhaber`/`kontenImHaushaltDerInhaber`), nie `find(rolle === 'inhaber')`.
 // Eigener Datenordner, erfundene Konten (`@example.invalid`), nachgebaute Messages-API (kein Netz).
 import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vitest';
+import { stapelRoh } from './stapel-hilfe';
 import { readFileSync, rmSync } from 'node:fs';
 
 vi.setConfig({ testTimeout: 30_000, hookTimeout: 60_000 });
@@ -55,7 +56,7 @@ const letzteErgebnisse = (b: Record<string, unknown>): string[] => {
   return Array.isArray(letzte?.content) ? (letzte!.content as { content?: unknown }[]).map(x => String(x.content ?? '')) : [];
 };
 const systemVon = (b: Record<string, unknown>) => JSON.stringify(b.system ?? '');
-const offen = async () => ((await db.loadJson<{ vorschlaege?: { id: string; status: string; werkzeug: string; titel: string; eingabe: Record<string, unknown> }[] }>('zoe-stapel'))?.vorschlaege ?? []).filter(v => v.status === 'offen');
+const offen = async () => ((await stapelRoh<{ vorschlaege?: { id: string; status: string; werkzeug: string; titel: string; eingabe: Record<string, unknown> }[] }>())?.vorschlaege ?? []).filter(v => v.status === 'offen');
 const werkstatt = async () => db.loadJson<{ skills?: { id: string; name: string; ausFremdemText?: boolean }[]; mitarbeiter?: { id: string; name: string; ausFremdemText?: boolean }[] }>('agenten-skills--haus-a');
 
 beforeAll(async () => {

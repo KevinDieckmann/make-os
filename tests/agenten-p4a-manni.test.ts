@@ -24,6 +24,7 @@ vi.mock('@/lib/brain', async orig => ({ ...(await orig<typeof import('@/lib/brai
 vi.mock('@/lib/manni/vault', async orig => ({ ...(await orig<typeof import('@/lib/manni/vault')>()), brainAnweisung: async () => '' }));
 
 import { kontenSaeen, modellFake, rufe, sitzung, text, werkzeug, werkzeugNamen, type ModellFake } from './fixtures/agenten-kern';
+import { ablageRoh } from './stapel-hilfe';
 
 type H = (r: Request) => Promise<Response>;
 let kimmi: { POST: H };
@@ -131,7 +132,7 @@ describe('Manni steuert die Heads (C3)', () => {
     expect(zoe.nachrichten.find(n => n.verweis?.art === 'gesendet')).toMatchObject({ rolle: 'system', verweis: { fadenId: head.id } });
     // Reihenfolge: Frage → „gesendet“ → Antwort von Manni
     expect(zoe.nachrichten.slice(-3).map(n => n.rolle)).toEqual(['person', 'system', 'agent']);
-    const q = await db.loadJson<{ auftraege: { name: string; person: string; eingabe: { fadenId?: string } }[] }>('zoe-auftraege');
+    const q = await ablageRoh<{ auftraege: { name: string; person: string; eingabe: { fadenId?: string } }[] }>('zoe-auftraege');
     expect(q!.auftraege.find(a => a.name === 'faden' && a.eingabe.fadenId === head.id)).toMatchObject({ person: 'person-a' });
   });
   it('der Lauf des Heads schreibt den Bericht als Verweis in den Manni-Thread (gekapselt) — und eine neutrale Glocke', async () => {

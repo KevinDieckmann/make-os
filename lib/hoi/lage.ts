@@ -259,7 +259,7 @@ export function ereignisBefunde(e: EreignisLageHoi | null | undefined): Befund[]
  * Nur Zahlen, nie Bestandsnamen (sie tragen den Speichernamen einer Person). Muster an EINER Stelle (innen.ts zählt, hier wird bewertet).
  */
 export interface AgentenBestandLage { anzahl: number; groesstesMb: number; ueberGrenze: number; schreibenMaxMs: number | null }
-export const AGENTEN_BESTAND = /^(agenten-(faeden|faden|skills|skills-privat|plan|einstellung)--[a-z0-9-]+|ki-protokoll--\d{4}-\d{2}(-\d{2})?|ki-verbrauch|head-(sales|marketing|event)|heads-replay-[a-z]+|finanzchef|haushalt-chef--[a-z0-9-]+|zoe-auftraege|zoe-stapel|zoe-gedaechtnis|agent-log)$/;
+export const AGENTEN_BESTAND = /^(agenten-(faeden|faden|skills|skills-privat|plan|einstellung)--[a-z0-9-]+|ki-protokoll--\d{4}-\d{2}(-\d{2})?|ki-verbrauch|head-(sales|marketing|event)|heads-replay-[a-z]+|finanzchef|haushalt-chef--[a-z0-9-]+|zoe-auftraege(--[a-z0-9-]+--(business|privat|unklar))?|zoe-stapel(--[a-z0-9-]+--(business|privat|unklar))?|zoe-gedaechtnis(--[a-z0-9-]+--(business|privat|neutral))?|agent-log)$/;
 export const AGENTEN_BESTAND_MB = 5;
 export const AGENTEN_SCHREIBEN_MS = 200;
 export function agentenBestandBefunde(a: AgentenBestandLage | null | undefined): Befund[] {
@@ -320,6 +320,11 @@ export interface ZugangLage {
    * einen Zulieferer (Altbestand, Übernahme), steht er grau „abgeschaltet“ da, sonst gar nicht.
    */
   zulieferer?: { aktiv: boolean; altbestand: boolean; uebernommen: boolean };
+  /**
+   * Kanal-Schlüssel (18.12., lib/zugang/kanal.ts): `schluessel` = MAKE_OS_KANAL_KEY gesetzt, `aktiv` = Telegram oder die Manni-Nummer auf
+   * WhatsApp ist eingerichtet. Aktiv ohne Schlüssel → gelb (die Kanäle rufen Manni noch mit dem Dienstschlüssel).
+   */
+  kanal?: { schluessel: boolean; aktiv: boolean };
   /** Start-Riegel (lib/zugang/start-riegel.ts): Modus und Mängel (nur Namen, nie Werte). */
   riegel?: { modus: 'entwicklung' | 'aus' | 'lokal' | 'scharf' | 'streng'; maengel: { was: string; art: 'fehlt' | 'zu-kurz' | 'gesetzt' | 'abweichend'; satz?: string; hart: boolean }[] };
 }
@@ -337,6 +342,9 @@ export function zugangBefunde(z: ZugangLage | undefined, jetzt: string): Befund[
     if (zl.altbestand || zl.uebernommen || z.zuliefererAltZuletzt) b.push({ id: 'zulieferer', bereich: 'sicherheit', label: 'Mac-Zulieferer', ampel: 'grau', wert: 'abgeschaltet', satz: zl.uebernommen ? 'Erinnerungen sind als Aufgaben übernommen — alles läuft auf dem Server; am Mac den Dienst entfernen (scripts/mac-zulieferer-entfernen.sh)' : 'alles läuft auf dem Server; am Mac den Dienst entfernen (scripts/mac-zulieferer-entfernen.sh)' });
   } else if (z.zuliefererSchluessel) b.push({ id: 'zulieferer', bereich: 'sicherheit', label: 'Mac-Zulieferer', ampel: 'gruen', wert: 'eigener Schlüssel', satz: 'öffnet nur die Zulieferung — der Dienstschlüssel gilt nur noch von innen' });
   else if (altTage !== null && altTage <= 7) b.push({ id: 'zulieferer', bereich: 'sicherheit', label: 'Mac-Zulieferer', ampel: 'gelb', wert: 'liefert noch mit dem Dienstschlüssel', satz: 'Übergang: MAKE_OS_KEY reist noch übers Internet — Apple-Erinnerungen übernehmen und den Zulieferer ausschalten (Einstellungen › Verbindungen › Mac-Zulieferer, UPDATES.md 08.10. „Zulieferer aus“)' });
+  const kn = z.kanal;
+  if (kn?.aktiv && !kn.schluessel) b.push({ id: 'kanal-schluessel', bereich: 'sicherheit', label: 'Telegram/WhatsApp an Manni', ampel: 'gelb', wert: 'noch mit dem Dienstschlüssel', satz: 'Übergang: Telegram/WhatsApp sprechen Manni noch über den Dienstweg an — MAKE_OS_KANAL_KEY (≥ 32 Zeichen, openssl rand -hex 32) in die .env setzen und neu starten (UPDATES.md 18.12. „Kanal-Schlüssel“)' });
+  else if (kn?.aktiv) b.push({ id: 'kanal-schluessel', bereich: 'sicherheit', label: 'Telegram/WhatsApp an Manni', ampel: 'gruen', wert: 'eigener Schlüssel', satz: 'öffnet nur das Manni-Gespräch — Geld, Außenwirkung und Löschen gibt nur der Klick in der Sitzung frei' });
   const zf = z.zweiFaktor;
   if (zf && zf.konten > 0) {
     if (zf.pflicht) b.push({ id: 'zwei-faktor', bereich: 'sicherheit', label: 'Zweiter Faktor', ampel: zf.ohne ? 'gelb' : 'gruen', wert: zf.ohne ? `Pflicht an · ${zf.ohne} noch ohne` : 'Pflicht an · alle Konten', satz: zf.ohne ? 'wer noch keinen hat, richtet ihn beim nächsten Anmelden ein' : 'jedes Konto meldet sich mit Passwort und Code an' });

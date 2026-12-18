@@ -40,6 +40,7 @@ vi.mock('@/lib/medien/heads', async orig => ({ ...(await orig<typeof import('@/l
 import type { FadenKern } from '@/lib/agenten/faeden';
 import { kontenSaeen, rufe, sitzung, dienst, text, werkzeug } from './fixtures/agenten-kern';
 import { kiFake, type KiFake } from './fixtures/ki-fake';
+import { ablageRoh, ablageLeeren } from './stapel-hilfe';
 
 type H = (r: Request) => Promise<Response>;
 let kimmi: { POST: H };
@@ -57,7 +58,7 @@ const INTERN: Record<string, () => { POST?: H; GET?: H }> = { '/api/agenten/fade
 
 const bestand = async (p: string) => (await (await import('@/lib/agenten/faeden-ablage')).alleFaedenLesen(p)); // E3: Index + je Thread
 const fadenVon = async (p: string, id: unknown) => (await bestand(p)).find(f => f.id === id);
-const auftraege = async () => (await db.loadJson<{ auftraege: { id: string; name: string; status: string; person?: string; eingabe: Record<string, unknown>; anlass?: string }[] }>('zoe-auftraege'))?.auftraege ?? [];
+const auftraege = async () => (await ablageRoh<{ auftraege: { id: string; name: string; status: string; person?: string; eingabe: Record<string, unknown>; anlass?: string }[] }>('zoe-auftraege'))?.auftraege ?? [];
 const glocken = async (p: string) => ((await db.loadJson<{ eintraege?: { art: string; titel: string; link?: string }[] }>(`meldungen--${p}`))?.eintraege ?? []).filter(g => g.art === 'agenten');
 
 async function arbeiterRunde(): Promise<{ id: string; name: string; status: number; d: Record<string, unknown> }[]> {
@@ -109,7 +110,7 @@ beforeEach(async () => {
   ki.folge.length = 0; ki.anfragen.length = 0;
   anthropic._guthabenSetzen(0);
   (await import('@/lib/zugang/modell-drossel')).modellDrosselZuruecksetzen();
-  await db.saveJson('zoe-auftraege', { auftraege: [] });
+  await ablageLeeren('zoe-auftraege');
   // Jeder Fall beginnt ohne offene Läufe (Grenze „≤ 3 offene Läufe“) und ohne Glocken.
   for (const p of ['person-a', 'person-b']) { await db.saveJson(`meldungen--${p}`, { eintraege: [] }); await db.saveJson(`agenten-faeden--${p}`, { v: 1, faeden: [] }); }
 });
@@ -369,10 +370,10 @@ describe('(6) Manni-Fakt „vergessen“ vergisst wirklich', () => {
     const g = await import('@/lib/manni/gedaechtnis');
     const { fakt } = await g.merke({ raum: 'person-a', art: 'person', thema: 'Anna Vergessen', satz: 'FAKT-VERGESSEN-MARKE trinkt keinen Kaffee' });
     expect(await g.vergiss(fakt.id)).toBe(true);
-    const roh = JSON.stringify(await db.loadJson('zoe-gedaechtnis'));
+    const roh = JSON.stringify(await ablageRoh('zoe-gedaechtnis'));
     expect(roh).not.toContain('FAKT-VERGESSEN-MARKE');
     expect(roh).not.toContain('Anna Vergessen');
-    const eintrag = ((await db.loadJson<{ fakten: { id: string; geloeschtAm?: string }[] }>('zoe-gedaechtnis'))?.fakten ?? []).find(f => f.id === fakt.id);
+    const eintrag = ((await ablageRoh<{ fakten: { id: string; geloeschtAm?: string }[] }>('zoe-gedaechtnis'))?.fakten ?? []).find(f => f.id === fakt.id);
     expect(eintrag?.geloeschtAm).toBeTruthy();
     expect((await g.lies({ raum: 'person-a' })).some(f => f.id === fakt.id)).toBe(false);
     // Derselbe Satz darf danach neu gemerkt werden (er war ja vergessen).
@@ -381,7 +382,7 @@ describe('(6) Manni-Fakt „vergessen“ vergisst wirklich', () => {
 
   it('Altbestand (vergessen, Satz noch da) wird beim nächsten Schreiben gesäubert; Art. 15 zeigt Vergessenes nie', async () => {
     const jetzt = new Date().toISOString();
-    await db.saveJson('zoe-gedaechtnis', { fakten: [
+    await ablageLeeren('zoe-gedaechtnis'); await db.saveJson('zoe-gedaechtnis', { fakten: [
       { id: 'f-alt-0001', zeit: jetzt, tag: jetzt.slice(0, 10), art: 'person', thema: 'Bea Altbestand', satz: 'ALT-VERGESSEN-MARKE Bea Altbestand mag Tee', raum: 'person-a', geloeschtAm: jetzt },
     ] });
     const { weitereAufzaehlen, merkmaleVon } = await import('@/lib/crm/person-weitere');
@@ -389,7 +390,7 @@ describe('(6) Manni-Fakt „vergessen“ vergisst wirklich', () => {
     expect((await weitereAufzaehlen(bea))['zoe-gedaechtnis'] ?? 0).toBe(0);
     const g = await import('@/lib/manni/gedaechtnis');
     await g.merke({ raum: 'person-a', art: 'sonstiges', thema: 'Neu', satz: 'ein neuer Fakt' });
-    const roh = JSON.stringify(await db.loadJson('zoe-gedaechtnis'));
+    const roh = JSON.stringify(await ablageRoh('zoe-gedaechtnis'));
     expect(roh).not.toContain('ALT-VERGESSEN-MARKE');
     expect(roh).toContain('f-alt-0001');
   });
@@ -438,7 +439,7 @@ describe('(7) „Head an“: Läufe, die nur wegen „Head aus“ warteten, lauf
     const jetzt = new Date().toISOString();
     const { fadenAendern } = await import('@/lib/agenten/faeden-server');
     await fadenAendern('person-a', fadenId, f => ({ ...f, status: 'wartet', lauf: { ...(f.lauf ?? { schritte: [], start: jetzt, kostenCent: 0 }), status: 'wartet', fehler: 'Das Monatsbudget von Event ist erreicht — der Head pausiert bis zum Monatsende (oder das Budget anheben).' } }));
-    await db.saveJson('zoe-auftraege', { auftraege: [] });
+    await ablageLeeren('zoe-auftraege');
     expect((await einstellung('person-a', 'event', { aktiv: false })).status).toBe(200);
     expect((await einstellung('person-a', 'event', { aktiv: true })).status).toBe(200);
     expect((await auftraege()).filter(a => a.eingabe.fadenId === fadenId)).toEqual([]);

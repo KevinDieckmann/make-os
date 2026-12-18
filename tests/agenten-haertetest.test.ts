@@ -6,6 +6,7 @@
 // Budget und Not-Aus greifen. Gruppen = die Fälle des Auftrags (1 Modellfehler · 2 Antwort-Formen · 3 Schleifen & Kosten · 4 Gleichzeitigkeit ·
 // 5 Fremder Text · 6 Ohne Konfiguration · 7 Oberfläche · 8 Erste Schritte live). Eigener Datenordner, erfundene Konten (`@example.invalid`).
 import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vitest';
+import { stapelRoh, ablageRoh } from './stapel-hilfe';
 import { rmSync } from 'node:fs';
 
 // Wiederholungen warten wirklich (0,7 s · Versuch) — ein Fall mit zwei Wiederholungen in JSON und Strom braucht ein paar Sekunden.
@@ -70,7 +71,7 @@ const letzteErgebnisse = (b: Record<string, unknown>): string[] => {
   return Array.isArray(letzte?.content) ? (letzte!.content as { content?: unknown }[]).map(x => String(x.content ?? '')) : [];
 };
 async function bis(f: () => Promise<boolean>, n = 120): Promise<boolean> { for (let i = 0; i < n; i++) { if (await f()) return true; await new Promise(r => setTimeout(r, 25)); } return false; }
-const stapelOffen = async () => ((await db.loadJson<{ vorschlaege?: { status: string; werkzeug: string; person?: string }[] }>('zoe-stapel'))?.vorschlaege ?? []).filter(v => v.status === 'offen');
+const stapelOffen = async () => ((await stapelRoh<{ vorschlaege?: { status: string; werkzeug: string; person?: string }[] }>())?.vorschlaege ?? []).filter(v => v.status === 'offen');
 const verbrauchSumme = async () => ((await db.loadJson<{ tage?: { posten: { cent: number }[] }[] }>('ki-verbrauch'))?.tage ?? []).flatMap(t => t.posten).reduce((a, p) => a + p.cent, 0);
 /** Ein Fehler-Fall: n Mal derselbe Fehler. */
 const mal = (n: number, v: Vorlage): Vorlage[] => Array.from({ length: n }, () => v);
@@ -301,7 +302,7 @@ describe('(2) Antwort-Formen: abgeschnitten, abgelehnt, leer, unbekannte/kaputte
     expect((await headFaeden('person-a')).length).toBe(vorher + 1);
     expect(letzteErgebnisse(ki.anfragen[1])[1]).toMatch(/^\(Gleicher Aufruf/);
     expect(letzteErgebnisse(ki.anfragen[2])[0]).toMatch(/^\(Gleicher Aufruf/);
-    const jobs = ((await db.loadJson<{ auftraege: { eingabe?: { fadenId?: string } }[] }>('zoe-auftraege'))?.auftraege ?? []).filter(a => a.eingabe?.fadenId === neu[0].id);
+    const jobs = ((await ablageRoh<{ auftraege: { eingabe?: { fadenId?: string } }[] }>('zoe-auftraege'))?.auftraege ?? []).filter(a => a.eingabe?.fadenId === neu[0].id);
     expect(jobs).toHaveLength(1);
   });
 
@@ -384,7 +385,7 @@ describe('(3) Schleifen & Kosten: Stillstand, Delegations-Kreise, Grenzen, Budge
 
   it('Systemläufe sind kein Werkzeug: Manni startet weder Morgenlauf noch Löschfristen noch einen Agenten-Lauf (`faden`) auf Zuruf', async () => {
     ki.folge.push(werkzeug(['run_agent', { agent: 'tagesstart' }], ['starte_auftraege', { auftraege: [{ agent: 'loeschfristen', auftrag: 'jetzt' }, { agent: 'faden', auftrag: '{"art":"plan","planId":"hg-00000000-0000-4000-8000-000000000000"}' }] }]), text('Das starte ich nicht.'));
-    const vorher = ((await db.loadJson<{ auftraege?: unknown[] }>('zoe-auftraege'))?.auftraege ?? []).length;
+    const vorher = ((await ablageRoh<{ auftraege?: unknown[] }>('zoe-auftraege'))?.auftraege ?? []).length;
     const r = await zoe('person-a', { message: 'Starte den Morgenlauf und die Löschfristen im Hintergrund', zoeFaden: 'neu' });
     expect(r.d.reply).toBe('Das starte ich nicht.');
     const runAgent = (ki.anfragen[0].tools as { name: string; input_schema: { properties: { agent: { enum?: string[] } } } }[]).find(t => t.name === 'run_agent');
@@ -393,7 +394,7 @@ describe('(3) Schleifen & Kosten: Stillstand, Delegations-Kreise, Grenzen, Budge
     const erg = letzteErgebnisse(ki.anfragen[1]);
     expect(erg[0]).toMatch(/Nicht ausgeführt/);
     expect(erg[1]).toMatch(/Nicht eingereiht: loeschfristen, faden ist kein Fach-Agent/);
-    expect(((await db.loadJson<{ auftraege?: unknown[] }>('zoe-auftraege'))?.auftraege ?? []).length).toBe(vorher);
+    expect(((await ablageRoh<{ auftraege?: unknown[] }>('zoe-auftraege'))?.auftraege ?? []).length).toBe(vorher);
   });
 
   it('Kostengrenze je Lauf: Euro-Cent der Person ↔ US-Cent der Messung korrekt; erreicht → Werkzeuge der Runde laufen nicht mehr', async () => {

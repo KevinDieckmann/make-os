@@ -4,6 +4,7 @@
 // Vorschlag und „ja“ nur für den eigenen, Sprachnachricht abgelegt ohne Transkription, Frage → Manni (fremd, Kontext whatsapp) mit Antwort
 // in MAKE OS, Kanalwahl WhatsApp → Telegram → Glocke, Rechte (Sicht X bekommt nichts aus Y), Art. 15/17, Middleware, Head of IT.
 import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from 'vitest';
+import { stapelEintragAendern, stapelRoh } from './stapel-hilfe';
 import { mkdtempSync, rmSync, readdirSync, readFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -351,7 +352,7 @@ describe('Eingang: Aufgabe/Notiz nur als Vorschlag, „ja“ nur für den eigene
     const k = kennungAus(gesendet(KEVIN_NR).at(-1)!);
     const id = (await S.ladeKanal('kevin')).vorschlaege![k].stapelId;
     // Ein alter Vorschlag aus der Zeit vor den Verträgen: ein Feld, das das Schema nicht kennt.
-    await db.updateJson<{ vorschlaege: { id: string; eingabe: Record<string, unknown> }[] }>('zoe-stapel', c => ({ ...c!, vorschlaege: c!.vorschlaege.map(v => (v.id === id ? { ...v, eingabe: { ...v.eingabe, altesFeld: 1 } } : v)) }));
+    await stapelEintragAendern(id, v => ({ ...v, eingabe: { ...(v.eingabe as Record<string, unknown>), altesFeld: 1 } }));
     await schreibt('kevin', KEVIN_NR, `ja ${k} privat`);
     const { hole } = await import('@/lib/manni/stapel');
     expect((await hole(id))?.status).toBe('offen');
@@ -415,7 +416,7 @@ describe('Eingang: Frage → Manni, Sprachnachricht abgelegt', () => {
     await schreibt('malin', MALIN_NR, 'Aufgabe: Angebot nachfassen');
     expect(hops.filter(h => h.url.endsWith('/api/kimmi') || h.url.endsWith('/api/tasks/create'))).toEqual([]);
     expect(gesendet(MALIN_NR).slice(-2)).toEqual([(await import('@/lib/zugang/operativ')).NUR_OHNE_MANNI, (await import('@/lib/zugang/operativ')).NUR_OHNE_MANNI]);
-    expect(((await db.loadJson<{ vorschlaege?: unknown[] }>('zoe-stapel'))?.vorschlaege ?? []).length).toBe(0);
+    expect(((await stapelRoh<{ vorschlaege?: unknown[] }>())?.vorschlaege ?? []).length).toBe(0);
     await schreibt('malin', MALIN_NR, 'STOP');
     expect((await S.ladeKanal('malin')).status).not.toBe('verbunden');
   });

@@ -270,7 +270,8 @@ export async function loeschfristenLauf(jetzt = new Date(), erzwingen = false): 
       if (r.faeden || r.merksaetze) await protokolliere(d.slice(0, -5), [{ op: 'geloescht', id: 'loeschfrist', felder: [...(r.faeden ? ['faeden'] : []), ...(r.merksaetze ? ['gedaechtnis'] : [])] }], SYSTEM);
     }
   });
-  await kuerzen<{ tag?: string; zeit?: string }>('zoe-gedaechtnis', 'fakten', 'zoe-gedaechtnis', x => x.tag ?? x.zeit);
+  // Gedächtnis (18.12.): Altbestand UND die Fächer je Haushalt/Bereich (lib/manni/ablagen.ts).
+  { const ab = await import('@/lib/manni/ablagen'); for (const n of await ab.ablagenMitAlt(ab.GEDAECHTNIS)) await kuerzen<{ tag?: string; zeit?: string }>(n, 'fakten', 'zoe-gedaechtnis', x => x.tag ?? x.zeit); }
   await kuerzen<{ receivedAt?: string }>('m365-postfach', 'mails', 'postfach-caches', x => x.receivedAt);
   await kuerzen<{ receivedAt?: string }>('microsoft-inbox', 'emails', 'postfach-caches', x => x.receivedAt);
   await kuerzen<{ receivedAt?: string }>('apple-mail-cache', 'daten', 'postfach-caches', x => x.receivedAt);

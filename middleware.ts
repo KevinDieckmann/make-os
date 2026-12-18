@@ -20,6 +20,7 @@ import { crossSiteVerboten } from '@/lib/zugang/cross-site';
 import { sitzungsGeheimnisFehlt } from '@/lib/zugang/start-riegel';
 import { anfrageIntern, zuliefererSchluessel, zuliefererUmgebung, ZULIEFERUNG, ZULIEFERER_AUS_ANTWORT, EINGESCHRAENKT_MIN } from '@/lib/zugang/intern';
 import { BRUECKE_PFAD, BRUECKE_KOPF, BRUECKE_MARKE, brueckeSchluessel, brueckeKopfGueltig } from '@/lib/zugang/bruecke';
+import { KANAL_KOPF, KANAL_ART_KOPF, KANAL_MARKE, kanalKopfGueltig, kanalWegErlaubt, kanalArtAus, kanalPersonGueltig } from '@/lib/zugang/kanal';
 import { sichtAus, sichtFremd, sichtFremdText } from '@/lib/zugang/sicht-bereich';
 import { instanzArt } from '@/lib/instanz/art';
 import { landingAn, landingOffen, LANDING_PFAD } from '@/lib/instanz/landing';
@@ -215,6 +216,13 @@ export async function middleware(req: NextRequest) {
   const brueckeKopfWert = req.headers.get(BRUECKE_KOPF);
   kopf.delete(BRUECKE_MARKE);
   kopf.delete(BRUECKE_KOPF);
+  // Kanal-Schlüssel Telegram/WhatsApp (18.12., lib/zugang/kanal.ts): Marke nur von hier, Schlüssel und Art reisen nie bis zur Route.
+  const kanalKopfWert = req.headers.get(KANAL_KOPF);
+  const kanalArtWert = req.headers.get(KANAL_ART_KOPF);
+  const kanalPersonWert = req.headers.get('x-make-person');
+  kopf.delete(KANAL_MARKE);
+  kopf.delete(KANAL_KOPF);
+  kopf.delete(KANAL_ART_KOPF);
 
   // Instanz-Art (27.11., Private App — lib/instanz/art.ts): eine Schnittstelle oder Seite, die es in dieser Art nicht gibt (Business in der
   // privaten App, Privates in der Business-App), antwortet 404 — für jeden Weg, vor jeder Anmeldung. EINE Stelle; die Zuordnung steht im
@@ -281,6 +289,15 @@ export async function middleware(req: NextRequest) {
   if (brueckeKopfWert) {
     if (!brueckeKopfGueltig(brueckeKopfWert) || req.method !== 'GET' || !BRUECKE_PFAD.test(pfad)) return verweigertApi();
     kopf.set(BRUECKE_MARKE, '1');
+    return NextResponse.next({ request: { headers: kopf } });
+  }
+  // Eigener Schlüssel der Kanäle Telegram/WhatsApp (18.12., Vorbild Brücke): öffnet NUR POST /api/kimmi, NUR von innen, NUR mit gültiger Art
+  // und Person — nie den Dienstweg (`istDienst` bleibt falsch), nie eine andere Route (dort und bei jedem Fehler: 401).
+  if (kanalKopfWert) {
+    const kanalArt = kanalArtAus(kanalArtWert);
+    if (!kanalKopfGueltig(kanalKopfWert) || !anfrageIntern(req.headers) || !kanalWegErlaubt(req.method, pfad) || !kanalArt || !kanalPersonGueltig(kanalPersonWert)) return verweigertApi();
+    kopf.set('x-make-person', kanalPersonWert);
+    kopf.set(KANAL_MARKE, kanalArt);
     return NextResponse.next({ request: { headers: kopf } });
   }
   if (CSP_MELDEWEG.test(pfad) && req.method === 'POST') return NextResponse.next({ request: { headers: kopf } });

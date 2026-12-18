@@ -24,6 +24,37 @@ import { neueKennung } from '@/lib/kennung';
 import { spurBezugJetzt } from '@/lib/ki/spur-kontext';
 import type { SpurBezug } from '@/lib/agenten/spur';
 import { arbeiterWecken } from './wecker';
+import { AUFTRAEGE, ablageName, ablagenAlle, fachAus } from './ablagen';
+
+// 18.12. (Audit „Firma und Privat getrennt — auch in der Datenhaltung“): neue Aufträge liegen je Haushalt (der Person, ohne Person der des
+// Inhabers) und Bereich in `zoe-auftraege--<haushalt>--business|privat|unklar` (lib/manni/ablagen.ts). Bereich: ausdrücklich in der Eingabe
+// (`bereich`/`space`) → Bereich der Lauf-Spur → Bereich der Werkzeug-Gruppe → unklar (Systemläufe beider Bereiche, z. B. Morgenlauf).
+// Der Altbestand `zoe-auftraege` wird weiter abgearbeitet (nimm/melde ändern einen Auftrag dort, wo er liegt), aber nie neu beschrieben.
+// Der Idempotenz-Schlüssel gilt über alle Bestände (dieselbe Wirkung nie doppelt), Grenzen und Aufräumen je Bestand.
+
+/** Alle Bestände der Warteschlange: Fächer, dann der Altbestand. */
+async function alleBestaende(): Promise<string[]> {
+  return [...(await ablagenAlle(AUFTRAEGE)), AUFTRAEGE.basis];
+}
+
+/** Das Fach eines neuen Auftrags (siehe oben). */
+async function zielFuer(n: NeuerAuftrag, spur: SpurBezug | null): Promise<string> {
+  const e = n.eingabe ?? {};
+  let bereich: unknown = e.bereich === 'privat' || e.bereich === 'business' ? e.bereich : e.space === 'privat' || e.space === 'business' ? e.space : spur?.bereich;
+  if (bereich !== 'privat' && bereich !== 'business' && n.art === 'werkzeug') {
+    const [{ gruppeVon }, { bereichAusGruppe }] = await Promise.all([import('./register'), import('@/lib/werkzeuge/register')]);
+    const b = bereichAusGruppe(gruppeVon(n.name));
+    bereich = b === 'beide' ? null : b;
+  }
+  const { haushaltFuer } = await import('./entscheidungen');
+  return ablageName(AUFTRAEGE, await haushaltFuer(n.person), fachAus(AUFTRAEGE, bereich));
+}
+
+/** Den Bestand finden, in dem ein Auftrag liegt (oder null). */
+async function bestandMit(id: string): Promise<string | null> {
+  for (const n of await alleBestaende()) if (((await loadJson<Stand>(n))?.auftraege ?? []).some(a => a.id === id)) return n;
+  return null;
+}
 
 export type AuftragStatus = 'offen' | 'laeuft' | 'fertig' | 'fehler';
 export type AuftragArt = 'werkzeug' | 'agent';
@@ -142,36 +173,49 @@ export async function reihe(neue: NeuerAuftrag[], jetzt = new Date()): Promise<{
   let schonDa = 0, abgelehnt = 0;
   const spurJetzt = spurBezugJetzt();
   const spurVon = (n: NeuerAuftrag): SpurBezug | null => (n.spur === undefined ? spurJetzt : n.spur);
-  await updateJson<Stand>('zoe-auftraege', current => {
-    angelegt.length = 0; schonDa = 0; abgelehnt = 0;
-    const liste = aufraeumen(current?.auftraege ?? [], jetzt);
-    const laufend = new Set(liste.filter(a => !erledigt(a)).map(a => a.schluessel));
-    let platz = HARTE_GRENZE - liste.length;
-    for (const n of neue) {
-      const eingabe = n.eingabe ?? {};
-      const schluessel = schluesselFuer(n.art, n.name, eingabe, n.auftrag);
-      if (laufend.has(schluessel)) { schonDa++; continue; }
-      if (platz <= 0) { abgelehnt++; continue; }
-      platz--;
-      laufend.add(schluessel);
-      angelegt.push({
-        id: neueKennung('a'),
-        zeit: jetzt.toISOString(), tag: localDay(jetzt),
-        art: n.art, name: n.name, eingabe,
-        ...(n.auftrag ? { auftrag: n.auftrag } : {}),
-        ...(n.anlass ? { anlass: n.anlass } : {}),
-        ...(n.person ? { person: n.person } : {}),
-        ...(spurVon(n) ? { spur: spurVon(n)! } : {}),
-        schluessel, status: 'offen', versuche: 0,
-      });
-    }
-    const heute = localDay(jetzt);
-    const vorher = current?.abgelehnt?.tag === heute ? current.abgelehnt.anzahl : 0;
-    return {
-      auftraege: [...angelegt, ...liste.filter(a => !erledigt(a)), ...liste.filter(erledigt)],
-      ...(abgelehnt || vorher ? { abgelehnt: { tag: heute, anzahl: vorher + abgelehnt } } : {}),
-    };
-  });
+  // Je Ziel-Bestand eine Gruppe (Reihenfolge bleibt); laufende Schlüssel der ANDEREN Bestände zählen mit (dieselbe Wirkung nie doppelt).
+  const gruppen = new Map<string, NeuerAuftrag[]>();
+  for (const n of neue) { const z = await zielFuer(n, spurVon(n)); gruppen.set(z, [...(gruppen.get(z) ?? []), n]); }
+  const alle = await alleBestaende();
+  for (const [ziel, teil] of Array.from(gruppen.entries())) {
+    // Die harte Grenze gilt für die ganze Warteschlange (alle Bestände zusammen) — wie vor der Teilung.
+    const anderswo = new Set<string>();
+    let anderswoAnzahl = 0;
+    for (const n of alle) if (n !== ziel) for (const a of (await loadJson<Stand>(n))?.auftraege ?? []) { anderswoAnzahl++; if (!erledigt(a)) anderswo.add(a.schluessel); }
+    const hier: Auftrag[] = [];
+    let da = 0, ab = 0;
+    await updateJson<Stand>(ziel, current => {
+      hier.length = 0; da = 0; ab = 0;
+      const liste = aufraeumen(current?.auftraege ?? [], jetzt);
+      const laufend = new Set([...liste.filter(a => !erledigt(a)).map(a => a.schluessel), ...Array.from(anderswo)]);
+      let platz = HARTE_GRENZE - liste.length - anderswoAnzahl;
+      for (const n of teil) {
+        const eingabe = n.eingabe ?? {};
+        const schluessel = schluesselFuer(n.art, n.name, eingabe, n.auftrag);
+        if (laufend.has(schluessel)) { da++; continue; }
+        if (platz <= 0) { ab++; continue; }
+        platz--;
+        laufend.add(schluessel);
+        hier.push({
+          id: neueKennung('a'),
+          zeit: jetzt.toISOString(), tag: localDay(jetzt),
+          art: n.art, name: n.name, eingabe,
+          ...(n.auftrag ? { auftrag: n.auftrag } : {}),
+          ...(n.anlass ? { anlass: n.anlass } : {}),
+          ...(n.person ? { person: n.person } : {}),
+          ...(spurVon(n) ? { spur: spurVon(n)! } : {}),
+          schluessel, status: 'offen', versuche: 0,
+        });
+      }
+      const heute = localDay(jetzt);
+      const vorher = current?.abgelehnt?.tag === heute ? current.abgelehnt.anzahl : 0;
+      return {
+        auftraege: [...hier, ...liste.filter(a => !erledigt(a)), ...liste.filter(erledigt)],
+        ...(ab || vorher ? { abgelehnt: { tag: heute, anzahl: vorher + ab } } : {}),
+      };
+    });
+    angelegt.push(...hier); schonDa += da; abgelehnt += ab;
+  }
   if (abgelehnt) console.error(`[Aufträge] Warteschlange voll (${HARTE_GRENZE}) — ${abgelehnt} neue Aufträge abgelehnt, nichts gekürzt.`);
   // Arbeiter-Wecker (10.10., Paket V1): ein wartender Arbeiter (lange Abfrage an /api/manni/auftraege/nimm) holt den Auftrag sofort — vorher bis
   // zu 30 s Pause je Sprung (Manni → Head → Mitarbeiter = zwei Sprünge).
@@ -187,7 +231,19 @@ export async function reihe(neue: NeuerAuftrag[], jetzt = new Date()): Promise<{
 export async function nimm(anzahl: number, pachtSekunden = 300): Promise<Auftrag[]> {
   const genommen: Auftrag[] = [];
   const jetzt = Date.now();
-  await updateJson<Stand>('zoe-auftraege', current => {
+  // Je Bestand eine Sperre (Altbestand zuerst — er wird nur noch abgearbeitet), bis `anzahl` erreicht ist.
+  for (const name of [AUFTRAEGE.basis, ...(await ablagenAlle(AUFTRAEGE))]) {
+    if (genommen.length >= anzahl) break;
+    if ((await loadJson<Stand>(name)) === null) continue;
+    await nimmAus(name, anzahl, genommen, jetzt, pachtSekunden);
+  }
+  return genommen;
+}
+
+async function nimmAus(name: string, anzahl: number, genommen: Auftrag[], jetzt: number, pachtSekunden: number): Promise<void> {
+  const start = genommen.length;
+  await updateJson<Stand>(name, current => {
+    genommen.length = start;
     const liste = current?.auftraege ?? [];
     const naechste = liste.map(a => {
       // Abgelaufene Pacht: der Arbeiter ist weg, der Auftrag ist wieder frei.
@@ -212,7 +268,6 @@ export async function nimm(anzahl: number, pachtSekunden = 300): Promise<Auftrag
     }
     return { ...(current ?? {}), auftraege: naechste };
   });
-  return genommen;
 }
 
 /**
@@ -226,7 +281,8 @@ export async function nimm(anzahl: number, pachtSekunden = 300): Promise<Auftrag
  */
 export async function melde(id: string, pachtToken: string, status: 'fertig' | 'fehler', text: string, endgueltig = false, jetzt = new Date()): Promise<boolean> {
   let angenommen = false;
-  await updateJson<Stand>('zoe-auftraege', current => {
+  const bestand = await bestandMit(id);
+  if (bestand) await updateJson<Stand>(bestand, current => {
     const liste = current?.auftraege ?? [];
     return {
       ...(current ?? {}),
@@ -258,7 +314,8 @@ export async function melde(id: string, pachtToken: string, status: 'fertig' | '
  */
 export async function abbrechen(id: string, o: { text: string; pruefe?: (a: Auftrag) => string | null }): Promise<{ ok: true; auftrag: Auftrag } | { ok: false; grund: 'fehlt' | 'beendet' | 'abgelehnt'; text?: string }> {
   let raus: { ok: true; auftrag: Auftrag } | { ok: false; grund: 'fehlt' | 'beendet' | 'abgelehnt'; text?: string } = { ok: false, grund: 'fehlt' };
-  await updateJson<Stand>('zoe-auftraege', current => {
+  const bestand = await bestandMit(id);
+  if (bestand) await updateJson<Stand>(bestand, current => {
     const liste = current?.auftraege ?? [];
     const i = liste.findIndex(a => a.id === id);
     if (i < 0) { raus = { ok: false, grund: 'fehlt' }; return current as Stand; }
@@ -277,8 +334,13 @@ export async function abbrechen(id: string, o: { text: string; pruefe?: (a: Auft
 /** Alle Aufträge, auf die `passt` zutrifft (nur offene bzw. laufende), abbrechen — z. B. beim Not-Aus. Liefert die Kennungen. */
 export async function abbrechenWo(passt: (a: Auftrag) => boolean, text: string): Promise<string[]> {
   const ids: string[] = [];
-  if ((await loadJson<Stand>('zoe-auftraege')) === null) return ids;
-  await updateJson<Stand>('zoe-auftraege', current => {
+  for (const name of await alleBestaende()) await abbrechenIn(name, passt, text, ids);
+  return ids;
+}
+
+async function abbrechenIn(name: string, passt: (a: Auftrag) => boolean, text: string, ids: string[]): Promise<void> {
+  if ((await loadJson<Stand>(name)) === null) return;
+  await updateJson<Stand>(name, current => {
     const liste = current?.auftraege ?? [];
     const jetzt = new Date().toISOString();
     let n = 0;
@@ -290,7 +352,6 @@ export async function abbrechenWo(passt: (a: Auftrag) => boolean, text: string):
     });
     return n ? { ...(current as Stand), auftraege: neu } : (current as Stand);
   });
-  return ids;
 }
 
 /** Hält der Aufrufer die aktuelle Pacht dieses Auftrags? (vor dem Ausführen prüfen) */
@@ -308,7 +369,8 @@ export async function pachtGueltig(id: string, pachtToken: unknown): Promise<Auf
  */
 export async function pachtVerlaengern(id: string, pachtToken: string, pachtSekunden = 300, jetzt = new Date()): Promise<boolean> {
   let ok = false;
-  await updateJson<Stand>('zoe-auftraege', current => {
+  const bestand = await bestandMit(id);
+  if (bestand) await updateJson<Stand>(bestand, current => {
     ok = false;
     const liste = current?.auftraege ?? [];
     const i = liste.findIndex(a => a.id === id && a.status === 'laeuft' && a.pachtToken === pachtToken);
@@ -330,16 +392,24 @@ export function pachtHalten(id: string, pachtToken: string, alleMs = 60_000): { 
   return { stop: () => clearInterval(t) };
 }
 
+/** Die ganze Warteschlange (Systemsicht): alle Fächer und der Altbestand. Leser an eine Person filtern mit `auftraegeFuerBetrachter`. */
 export async function lies(): Promise<Auftrag[]> {
-  const s = await loadJson<Stand>('zoe-auftraege');
-  return s?.auftraege ?? [];
+  const l: Auftrag[] = [];
+  for (const n of await alleBestaende()) l.push(...((await loadJson<Stand>(n))?.auftraege ?? []));
+  return l;
 }
 
 /** Für das Lagebild (Head of IT): Größe der Warteschlange und heute abgelehnte Aufträge — nur Zahlen. */
 export async function warteschlangeLage(jetzt = new Date()): Promise<{ gesamt: number; aktiv: number; grenze: number; abgelehntHeute: number }> {
-  const s = await loadJson<Stand>('zoe-auftraege');
-  const liste = s?.auftraege ?? [];
-  return { gesamt: liste.length, aktiv: liste.filter(a => !erledigt(a)).length, grenze: HARTE_GRENZE, abgelehntHeute: s?.abgelehnt?.tag === localDay(jetzt) ? s.abgelehnt.anzahl : 0 };
+  let gesamt = 0, aktiv = 0, abgelehntHeute = 0;
+  for (const n of await alleBestaende()) {
+    const s = await loadJson<Stand>(n);
+    const liste = s?.auftraege ?? [];
+    gesamt += liste.length; aktiv += liste.filter(a => !erledigt(a)).length;
+    if (s?.abgelehnt?.tag === localDay(jetzt)) abgelehntHeute += s.abgelehnt.anzahl;
+  }
+  // Grenze je Bestand (Fach) — das Lagebild zeigt die Summe gegen die Grenze eines Bestands (vorsichtig: lieber früher gelb).
+  return { gesamt, aktiv, grenze: HARTE_GRENZE, abgelehntHeute };
 }
 
 /** Systemläufe, deren Ergebnis nur Zahlen trägt — bleiben für alle lesbar (der Taktgeber liest „n Vorschläge“ des Verbesserungs-Loops). */

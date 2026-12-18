@@ -4,6 +4,25 @@ Kevin 25.09.2026: „Das Ganze hier vorbereiten und später ein Update sauber
 planen — dann müssen wir nicht immer wieder hochladen. Dann haben wir einen
 Stand hier und einen Stand, der online ist.“
 
+## 18.12.2026 — Manni statt ZOE · Vision Control · Bank-Audit (nur lokal, Branch `manni`; Was ist neu `u-2026-12-18`)
+Inhalt: Umbenennung ZOE → Manni (auch intern; Bestände `zoe-*` und gespeicherte Werte unverändert, alte Adressen leiten um), Vision Control
+`/os/manni` (Dock mit Verlauf, Bühne, Instrumente, Freigabe-Karten, CEO-Läufe, Stimme über eigenen Whisper), neue Werkzeuge (`rechnungen_lage`,
+`was_haengt`, `vertrieb_woche`, `brevo_lage`, Aktion `prozess_starten`). Bank-Audit: Geld/Außen/Löschen nur per Klick aus der Sitzung, Stand
+Pflicht, Ja vorab in der Hash-Kette (`zoe-entscheidungen` jetzt in MONATS_FAMILIEN; alte Monatsdateien bis zur nächtlichen Versiegelung gelb),
+Gedächtnis gekapselt, Drossel für Ton-Routen. **Daten additiv:** neue Fächer `zoe-stapel|gedaechtnis|protokoll|auftraege|empfang--<haushalt>--<fach>`;
+die Altbestände ohne Suffix werden weiter gelesen, nie umgeschrieben (Warteschlange arbeitet alte Aufträge ab) — Rückweg: alte Version liest die
+Altbestände wie bisher, Neues seit dem Update läge dann nur in den Fächern. Offene `rechnung_mahnen`-Karten von vor dem Update → 409 „neu vorbereiten“.
+**Gates vor dem Upload:** Update-Probe mit Altbestand (Saat-Zusatz enthält alten Stapel, Gedächtnis, Protokoll) + Server-Sicherung, dann Kevins Wort.
+
+## 18.12.2026 — Kanal-Schlüssel für Telegram/WhatsApp (nur lokal, Branch `manni`; Bank-Audit)
+- **Was:** Telegram und die Manni-Nummer auf WhatsApp rufen Manni (`POST /api/kimmi`) nicht mehr mit dem Dienstschlüssel, sondern mit dem
+  eingeschränkten `MAKE_OS_KANAL_KEY` (Kopf `x-make-kanal` + `x-make-kanal-art` + Person). Die Middleware nimmt ihn nur von innen und nur für
+  diese eine Route an, setzt die Marke `x-make-kanal-ok` — nie der Dienstweg. Ein WhatsApp-„ja“ steht mit Kanal `whatsapp` VOR der Wirkung im
+  Entscheidungsprotokoll; Geld/Außenwirkung/Löschen gibt weiter nur der Klick in der Sitzung frei.
+- **Einmal-Schritt am Server (erst auf Kevins Wort):** `openssl rand -hex 32` → Zeile `MAKE_OS_KANAL_KEY=<wert>` in `/srv/make-os/app/.env`
+  (Vorlage deploy/env.server.beispiel), dann `docker compose up -d`. Prüfen: HOI › Sicherheit „Telegram/WhatsApp an Manni“ grün.
+- **Ohne die Zeile:** alles wie bisher (Übergang mit MAKE_OS_KEY), HOI gelb. Rückweg: Zeile entfernen + `docker compose up -d`.
+
 ## Upload 03.12.2026 — Reden, Brain v4, Begrüßungs-Link (vorbereitet; geprüfter Code 114c8f52 + dieser Doku-Eintrag, Rückweg-Marke `vor-update-0312` = d99b30db)
 Inhalt: Raum „Reden“ in der privaten App (Abschnitt unten; „Maki hört zu“ erst nach den Server-Schritten dort), Brain v4 (Ordnerstruktur, Server
 bekommen nur ihre Ausgaben), Begrüßungs-Link (Konto › Begrüßungs-Link, nur Inhaber: persönlicher Anmelde-Link je Person, 14 Tage, nur das eigene

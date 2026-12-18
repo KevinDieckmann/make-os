@@ -8,6 +8,7 @@
 //   · GOLD: ein Mandat mit Fulfillment-Paket verhält sich wie vorher — kein Lauf, alle Fulfillment-Bestände bit-gleich, dieselben Ereignisse
 //   · bestehende Fälle beim Scharfschalten zählen die Mandate des Produkts; Landkarte/Werkstatt zeigen „gehört zu Produkt …“; Verbindungsprüfung
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { stapelRoh } from './stapel-hilfe';
 import { mkdtempSync, rmSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -262,7 +263,7 @@ describe('Fulfillment: ein Mandat, dessen Ablauf ein laufender Werkstatt-Prozess
     const { localDay } = await import('@/lib/zeit');
     await prozesseMorgenlauf(H, localDay()); // erster Lauf: merkt sich nur den Stichtag
     await prozesseMorgenlauf(H, localDay());
-    const stapel = ((await db.loadJson<{ vorschlaege: { eingabe: { mandatId?: string }; bezug?: { art: string; id: string } }[] }>('zoe-stapel'))?.vorschlaege ?? [])
+    const stapel = ((await stapelRoh<{ vorschlaege: { eingabe: { mandatId?: string }; bezug?: { art: string; id: string } }[] }>())?.vorschlaege ?? [])
       .filter(v => v.bezug?.id.startsWith('p:onboarding:')).map(v => v.eingabe.mandatId).sort();
     expect(stapel).toEqual(OHNE);
   });

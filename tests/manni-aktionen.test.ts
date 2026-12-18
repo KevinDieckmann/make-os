@@ -5,6 +5,7 @@
 //   · Ablauf: vorbereiten legt NUR eine Karte (nichts geschrieben) → Ja aus der eigenen Sitzung schreibt über die Route → Ziel im Bestand.
 //   · Grenzen: andere Person gibt nicht frei · fremder Haushalt bereitet nichts vor · außen/Geld nie über den Dienstweg.
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
+import { stapelRoh } from './stapel-hilfe';
 import { rmSync, readFileSync } from 'node:fs';
 
 vi.setConfig({ testTimeout: 120_000, hookTimeout: 120_000 });
@@ -80,7 +81,7 @@ describe('Ablauf: vorbereiten → Ja → über die Route', () => {
   });
 
   const vorbereiten = (eingabe: Record<string, unknown>, person?: string) => AKTION_WERKZEUGE[AKTION_WERKZEUG].lauf(eingabe, 'http://test', person);
-  const offeneKarte = async () => ((await db.loadJson<{ vorschlaege: import('@/lib/manni/stapel').Vorschlag[] }>('zoe-stapel'))?.vorschlaege ?? []).filter(v => v.bezug?.art === 'manni' && v.status === 'offen');
+  const offeneKarte = async () => ((await stapelRoh<{ vorschlaege: import('@/lib/manni/stapel').Vorschlag[] }>())?.vorschlaege ?? []).filter(v => v.bezug?.art === 'manni' && v.status === 'offen');
 
   it('fremder Haushalt und ohne Person: keine Karte', async () => {
     expect(JSON.stringify(await vorbereiten({ aktion: 'ziel_anlegen', felder: { horizont: 'jahr', titel: 'Z' } }, 'gast'))).toMatch(/Haushalt/);
@@ -103,7 +104,7 @@ describe('Ablauf: vorbereiten → Ja → über die Route', () => {
     const ja = await MANNI_STAPEL_ART.freigeben(karte, 'person-a', { sitzung: true });
     expect(ja, JSON.stringify(ja)).toMatchObject({ ok: true });
     expect(JSON.stringify(await db.loadJson('ziele'))).toContain(kennung);
-    const nachher = ((await db.loadJson<{ vorschlaege: import('@/lib/manni/stapel').Vorschlag[] }>('zoe-stapel'))?.vorschlaege ?? []).find(v => v.id === karte.id);
+    const nachher = ((await stapelRoh<{ vorschlaege: import('@/lib/manni/stapel').Vorschlag[] }>())?.vorschlaege ?? []).find(v => v.id === karte.id);
     expect(nachher?.status).toBe('freigegeben');
 
     // Rechte-Prüfung 13.12. (R6): ein zweites Ja auf dieselbe Karte führt nichts noch einmal aus.

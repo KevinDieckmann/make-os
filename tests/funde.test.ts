@@ -4,6 +4,7 @@
 // in der Kartei, nichts gesendet); Freigabe OHNE „eigenes Risiko“ übernimmt nur (keine Mail); MIT Risiko geht genau eine Mail mit Vorschau-Link,
 // Abmeldelink und Datenschutzhinweis; öffentliche Vorschau nur mit gültigem Token; Löschfrist; Art. 17 der Funde.
 import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from 'vitest';
+import { stapelRoh } from './stapel-hilfe';
 import { mkdtempSync, rmSync, readdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -81,7 +82,7 @@ async function laufen() {
   const { fundeLauf } = await import('@/lib/funde/lauf');
   return fundeLauf({ person: null, holen });
 }
-const offeneFundVorschlaege = async () => ((await db.loadJson<{ vorschlaege: { id: string; status: string; bezug?: { art: string; id: string } }[] }>('zoe-stapel'))?.vorschlaege ?? []).filter(v => v.bezug?.art === 'fund' && v.status === 'offen');
+const offeneFundVorschlaege = async () => ((await stapelRoh<{ vorschlaege: { id: string; status: string; bezug?: { art: string; id: string } }[] }>())?.vorschlaege ?? []).filter(v => v.bezug?.art === 'fund' && v.status === 'offen');
 
 // ── Rein ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 describe('Regeln (rein)', () => {

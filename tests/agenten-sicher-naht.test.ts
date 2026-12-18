@@ -7,6 +7,7 @@
 //       Marke aus den privaten Beständen der ANDEREN Person (zweite Person, zweite Inhaberin, Partner „nur Business“).
 //   (B) Funde der Prüfung (je erst rot, dann grün) — siehe die einzelnen `describe`.
 import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vitest';
+import { stapelRoh, ablageRoh, ablageLeeren } from './stapel-hilfe';
 import { rmSync } from 'node:fs';
 
 vi.setConfig({ testTimeout: 600_000, hookTimeout: 120_000 });
@@ -385,7 +386,7 @@ describe('(B4) Konto löschen und Konto-Export: auch das Manni-Gedächtnis, offe
     expect(ex).not.toContain('NAHT-A-FAKT-BLEIBT');
 
     await kontoLoeschen('person-d');
-    const rest = JSON.stringify([await db.loadJson('zoe-gedaechtnis'), await db.loadJson('zoe-stapel'), await db.loadJson('zoe-auftraege'), await db.loadJson('anfragen-ergebnis')]);
+    const rest = JSON.stringify([await ablageRoh('zoe-gedaechtnis'), await stapelRoh(), await ablageRoh('zoe-auftraege'), await db.loadJson('anfragen-ergebnis')]);
     for (const m of ['NAHT-D-FAKT', 'NAHT-D-STAPEL', 'NAHT-D-AUFTRAG', 'NAHT-D-GEMERKT']) expect(rest, m).not.toContain(m);
     expect(rest).toContain('NAHT-A-FAKT-BLEIBT');
     expect(rest).toContain(A.stapel);
@@ -413,8 +414,8 @@ describe('(B6) Läufe in der Warteschlange: Systemläufe, die für die Inhaberin
     const J = new Date().toISOString();
     const { localDay } = await import('@/lib/zeit');
     const basis = { zeit: J, tag: localDay(), art: 'agent', eingabe: {}, versuche: 1, begonnen: J, beendet: J };
-    const vorher = await db.loadJson<{ auftraege: unknown[] }>('zoe-auftraege');
-    await db.saveJson('zoe-auftraege', { auftraege: [...(vorher?.auftraege ?? []),
+    const vorher = await ablageRoh<{ auftraege: unknown[] }>('zoe-auftraege');
+    await ablageLeeren('zoe-auftraege'); await db.saveJson('zoe-auftraege', { auftraege: [...(vorher?.auftraege ?? []),
       // Der Morgenlauf des Takts läuft ohne Person — gerechnet aber für die Inhaberin (`laufPerson`): ihr Bericht steht im Ergebnis.
       { ...basis, id: 'au-naht-morgen', name: 'morgen', schluessel: 'naht-morgen', status: 'fertig', anlass: 'Takt: Morgenlauf', ergebnis: 'MORGENLAUF: NAHT-A-MORGENBERICHT' },
       { ...basis, id: 'au-naht-gesund', name: 'gesundheit', schluessel: 'naht-gesund', status: 'fertig', anlass: 'Takt: Gesundheit', ergebnis: 'NAHT-A-GESUNDHEITSTAKT' },

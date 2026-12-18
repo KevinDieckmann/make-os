@@ -7,6 +7,7 @@ import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { ablageRoh } from './stapel-hilfe';
 
 const ordner = mkdtempSync(path.join(tmpdir(), 'make-os-zoe-stapel-'));
 process.env.MAKE_OS_DATEN_DIR = ordner;
@@ -77,7 +78,7 @@ describe('notiere_kontakt geht nur über den Stapel (#90/#94)', () => {
     expect(r.text).toMatch(/VORGESCHLAGEN/);
     const k = (await db.loadJson<{ kontakte: { aktivitaeten: unknown[] }[] }>('kontakte'))!.kontakte[0];
     expect(k.aktivitaeten).toHaveLength(0);
-    expect(JSON.stringify(await db.loadJson('zoe-protokoll'))).not.toContain('Pelikan');
+    expect(JSON.stringify(await ablageRoh('zoe-protokoll'))).not.toContain('Pelikan');
   });
   it('Freigabe per Klick: Aktivität trägt quelle „zoe“ und freigegebenVon', async () => {
     const stapel = await import('@/lib/manni/stapel');

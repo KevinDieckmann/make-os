@@ -11,6 +11,7 @@
 //   · Termin mit Einladung: freie Zeit + Kalender der Person, Rückfrage „Einladung an 1 Person“, Freigabe → Termin-Schreibweg mit `einladungBestaetigt` als die Person
 //   · Text-Entwurf ohne Text → Gerüst als CRM-Vorschlag (nur Text); Karte ergänzen ohne Agent → Aufgabe nur für die fehlenden Felder
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
+import { stapelRoh } from './stapel-hilfe';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -73,7 +74,7 @@ const mit = { laeuftAls: 'pia', eigner: 'konto-pia' } as const;
 
 async function lauf(id: string): Promise<ProzessLauf> { return (await S.laeufeLesen(H)).laeufe.find(l => l.id === id)!; }
 async function stapel(): Promise<{ id: string; status: string; person?: string; einmalig?: string; titel: string; nachher: string; bezug?: { art: string; id: string }; eingabe: Record<string, unknown> }[]> {
-  return ((await db.loadJson<{ vorschlaege: never[] }>('zoe-stapel'))?.vorschlaege ?? []);
+  return ((await stapelRoh<{ vorschlaege: never[] }>())?.vorschlaege ?? []);
 }
 async function crm(): Promise<import('@/lib/crm/typen').CrmBestand> { return (await import('@/lib/crm/speicher')).ladeCrm(); }
 async function start(prozessId: string, periode: string, fall: ProzessLauf['fall'], o: { jetzt?: string; daten?: Record<string, string>; fremd?: true } = {}): Promise<string> {

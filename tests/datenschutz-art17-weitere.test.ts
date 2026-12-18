@@ -2,6 +2,7 @@
 // Eigener Datenordner (im Test liegen die Grabsteine in <daten>/.grabsteine-test), Dienstschlüssel + Person, gesetzter Daten-Schlüssel und Pepper.
 // Alle Namen, Adressen und Kennungen erfunden — nie der echte Bestand.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { stapelRoh, ablageRoh, ablageLeeren } from './stapel-hilfe';
 import { mkdtempSync, rmSync, readdirSync, existsSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -107,8 +108,8 @@ describe('Art. 17 über alle weiteren Speicher (#69/#30/#93)', () => {
     await db.saveJson('calendar-cache', { events: [{ id: 'e1', title: `Kaffee mit ${NAME}`, startDate: '2026-09-30T10:00:00' }, { id: 'e2', title: 'Zahnarzt', startDate: '2026-09-30T12:00:00' }] });
     await db.saveJson('meetings', { meetings: [{ id: 'mt1', datum: '2026-09-20', titel: 'Kennenlernen', notizen: `${NAME} will ein Angebot` }] });
     await db.saveJson('zoe-verlauf', { gespraeche: [{ id: 'g1', begonnen: '2026-09-28T10:00:00Z', zuletzt: '2026-09-28T10:01:00Z', titel: 'CRM', nachrichten: [{ rolle: 'kevin', text: `Notiere für ${NAME}: Anruf`, zeit: '2026-09-28T10:00:00Z' }] }] });
-    await db.saveJson('zoe-gedaechtnis', { fakten: [{ id: 'f1', zeit: '2026-09-28T10:00:00Z', tag: '2026-09-28', art: 'person', thema: NAME, satz: 'mag Tee', raum: 'kevin' }, { id: 'f2', zeit: '2026-09-28T10:00:00Z', tag: '2026-09-28', art: 'vorliebe', thema: 'Kevin', satz: 'mag Kaffee', raum: 'kevin' }] });
-    await db.saveJson('zoe-protokoll', { eintraege: [{ id: 'p-1', zeit: '2026-09-28T10:00:00Z', tag: '2026-09-28', werkzeug: 'notiere_kontakt', gruppe: 'kontakte', risiko: 'freigabe', eingabe: { kontakt_id: fp[0] }, ergebnis: `Notiert: ${NAME}`, ok: true, quelle: 'stapel', dauerhaft: true }, { id: 'p-2', zeit: '2026-09-28T10:00:00Z', tag: '2026-09-28', werkzeug: 'plan_block', gruppe: 'planer', risiko: 'frei', eingabe: {}, ergebnis: 'ok', ok: true, quelle: 'zoe', dauerhaft: true }] });
+    await ablageLeeren('zoe-gedaechtnis'); await db.saveJson('zoe-gedaechtnis', { fakten: [{ id: 'f1', zeit: '2026-09-28T10:00:00Z', tag: '2026-09-28', art: 'person', thema: NAME, satz: 'mag Tee', raum: 'kevin' }, { id: 'f2', zeit: '2026-09-28T10:00:00Z', tag: '2026-09-28', art: 'vorliebe', thema: 'Kevin', satz: 'mag Kaffee', raum: 'kevin' }] });
+    await ablageLeeren('zoe-protokoll'); await db.saveJson('zoe-protokoll', { eintraege: [{ id: 'p-1', zeit: '2026-09-28T10:00:00Z', tag: '2026-09-28', werkzeug: 'notiere_kontakt', gruppe: 'kontakte', risiko: 'freigabe', eingabe: { kontakt_id: fp[0] }, ergebnis: `Notiert: ${NAME}`, ok: true, quelle: 'stapel', dauerhaft: true }, { id: 'p-2', zeit: '2026-09-28T10:00:00Z', tag: '2026-09-28', werkzeug: 'plan_block', gruppe: 'planer', risiko: 'frei', eingabe: {}, ergebnis: 'ok', ok: true, quelle: 'zoe', dauerhaft: true }] });
     await db.saveJson('zoe-stapel', { vorschlaege: [{ id: 'v-abcd-1', zeit: '2026-09-28T10:00:00Z', tag: '2026-09-28', werkzeug: 'notiere_kontakt', gruppe: 'kontakte', titel: 'Aktivität am Kontakt notieren', nachher: NAME, eingabe: { kontakt: ID, text: 'Anruf' }, status: 'offen' }] });
     await db.saveJson(`zoe-entscheidungen--${HAUS}--2026-09`, { eintraege: [{ at: '2026-09-28T10:00:00Z', typ: 'entscheidung', quelleId: 'v-x', werkzeug: 'crm_vorschlag', gruppe: 'crm', entscheidung: 'freigegeben', bezug: { art: 'crm', id: `aktivitaet:${fp[0]}` }, titel: `Aktivität: anruf · ${NAME}`, person: 'kevin' }] });
     await db.saveJson(`aenderungsprotokoll--${HAUS}--2026-09`, { eintraege: [{ at: '2026-09-28T10:00:00Z', wer: 'person', person: 'kevin', bestand: 'kontakte', op: 'geaendert', id: fp[0], felder: ['notiz'] }, { at: '2026-09-28T10:00:00Z', wer: 'person', person: 'kevin', bestand: 'kontakte', op: 'geaendert', id: fp[1], felder: ['stufe'] }] });
@@ -207,7 +208,7 @@ describe('Art. 17 über alle weiteren Speicher (#69/#30/#93)', () => {
 
 describe('Löschklassen (#73/#93)', () => {
   it('Manni-Arbeitslisten, Postfach, Kalender, Umzugs-Kopien — nur Altes, nur Festgehaltenes', async () => {
-    await db.saveJson('zoe-protokoll', { eintraege: [
+    await ablageLeeren('zoe-protokoll'); await db.saveJson('zoe-protokoll', { eintraege: [
       { id: 'p-alt', zeit: '2026-05-01T10:00:00Z', tag: '2026-05-01', werkzeug: 'plan_block', gruppe: 'planer', risiko: 'frei', eingabe: {}, ergebnis: 'ok', ok: true, quelle: 'zoe', dauerhaft: true },
       { id: 'p-alt-nicht-fest', zeit: '2026-05-01T10:00:00Z', tag: '2026-05-01', werkzeug: 'plan_block', gruppe: 'planer', risiko: 'frei', eingabe: { titel: 'x' }, ergebnis: 'ok', ok: true, quelle: 'zoe' },
       { id: 'p-neu', zeit: '2026-09-28T10:00:00Z', tag: '2026-09-28', werkzeug: 'plan_block', gruppe: 'planer', risiko: 'frei', eingabe: {}, ergebnis: 'ok', ok: true, quelle: 'zoe', dauerhaft: true },
@@ -224,11 +225,11 @@ describe('Löschklassen (#73/#93)', () => {
     const { loeschfristenLauf } = await import('@/lib/crm/loeschfristen-lauf');
     const r = await loeschfristenLauf(new Date('2026-09-29T08:00:00.000Z'), true);
     expect(r.ok).toBe(true);
-    const prot = (await db.loadJson<{ eintraege: { id: string }[] }>('zoe-protokoll'))!.eintraege.map(e => e.id);
+    const prot = (await ablageRoh<{ eintraege: { id: string }[] }>('zoe-protokoll'))!.eintraege.map(e => e.id);
     expect(prot).toEqual(['p-neu']); // nicht Festgehaltenes wurde vorher nachgetragen, dann gekürzt
     const ent = (await db.loadJson<{ eintraege: { quelleId: string; nachgetragen?: boolean }[] }>(`zoe-entscheidungen--${HAUS}--2026-05`))!.eintraege;
     expect(ent.some(e => e.quelleId === 'p-alt-nicht-fest' && e.nachgetragen)).toBe(true);
-    expect((await db.loadJson<{ vorschlaege: { id: string }[] }>('zoe-stapel'))!.vorschlaege.map(v => v.id)).toEqual(['v-alt-offen']);
+    expect((await stapelRoh<{ vorschlaege: { id: string }[] }>())!.vorschlaege.map(v => v.id)).toEqual(['v-alt-offen']);
     expect((await db.loadJson<{ mails: { id: string }[] }>('m365-postfach'))!.mails.map(m => m.id)).toEqual(['m-neu']);
     expect((await db.loadJson<{ events: { id: string }[] }>('calendar-cache'))!.events.map(e => e.id)).toEqual(['e-neu']);
     expect(readdirSync(path.join(ordner, 'archiv')).sort()).toEqual(['crm-vor-brain-umzug-2026-09-25T10-00-00-000Z.json', 'sonstiges-bleibt.json']);

@@ -4,6 +4,7 @@
 // ohne Eltern · Widerruf sperrt sofort · Heads nur, was ausdrücklich „an Head gegeben“ ist · Rohmaterial mit Personen → Prüf-Aufgabe nach
 // 12 Monaten · Papierkorb 30 Tage · Art. 17 → sperren + Prüfung. Erfundene Konten/Kontakte, eigene Ordner, kein Netz, kein Modell.
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
+import { stapelRoh } from './stapel-hilfe';
 import { readdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { KONTEN, jpeg, png, rufe, routen, hochladen, type Routen } from './fixtures/medien-hilfen';
@@ -155,7 +156,7 @@ describe('Heads: nur, was ausdrücklich „an Head gegeben“ ist', () => {
     const v = await medienVorschlagAblegen({ person: 'person-b', headId: 'marketing', auftragId, titel: 'Auswahl für den Post', auswahl: [{ mediumId: String(a.medium.id), begruendung: 'scharf, gutes Licht' }, { mediumId: String(privat.medium.id), begruendung: 'x' }], zuschnitte: [{ mediumId: String(a.medium.id), format: '4:5', rechteck: { x: 0.1, y: 0, b: 0.8, h: 1 } }], texte: [{ mediumId: String(a.medium.id), alt: 'Bühne mit Publikum', post: 'Danke für den Abend!' }] });
     expect(v.ok).toBe(true);
     const { loadJson } = await import('@/lib/store/local-db');
-    const vorschlag = ((await loadJson<{ vorschlaege: { id: string; bezug?: { art: string }; eingabe: { auswahl: { mediumId: string }[] } }[] }>('zoe-stapel'))?.vorschlaege ?? []).find(x => x.id === (v as { vorschlagId: string }).vorschlagId)!;
+    const vorschlag = ((await stapelRoh<{ vorschlaege: { id: string; bezug?: { art: string }; eingabe: { auswahl: { mediumId: string }[] } }[] }>())?.vorschlaege ?? []).find(x => x.id === (v as { vorschlagId: string }).vorschlagId)!;
     expect(vorschlag.bezug?.art).toBe('medien');
     expect(vorschlag.eingabe.auswahl.map(x => x.mediumId)).toEqual([a.medium.id]); // Privates fällt heraus
     // Bis zum Klick ändert sich nichts.

@@ -176,6 +176,6 @@ export async function anstehendStand(jetzt: Date = new Date()): Promise<string> 
   // 08.10.: Meilensteine an eigenen Zielen hängen an Konten (teilen) und Zielen — beide zählen mit.
   // 02.11. (Prüfung D): Mail-Stapel und Homepage-Funde (Steht an › Kundengewinnung).
   const motor = await sicher((await import('@/lib/crm/motor-dran-server')).motorDranBestaende(), [] as string[]);
-  const namen = ['kalender-icloud', 'calendar-cache', 'kalender-bezug', 'kalender-einstellungen', 'crm', 'kontakte', 'tasks', 'finanzplan', 'meilensteine', 'ziele', 'konten', 'backlog', 'steuern', 'zoe-stapel', ...(h ? [`buchung--${h}`, familieName(h), `vertraege--${h}`] : []), ...motor];
+  const namen = ['kalender-icloud', 'calendar-cache', 'kalender-bezug', 'kalender-einstellungen', 'crm', 'kontakte', 'tasks', 'finanzplan', 'meilensteine', 'ziele', 'konten', 'backlog', 'steuern', 'zoe-stapel', ...(await sicher((await import('@/lib/manni/stapel-ablage')).stapelFaecherAlle(), [] as string[])), ...(h ? [`buchung--${h}`, familieName(h), `vertraege--${h}`] : []), ...motor];
   return `${wandzeit(jetzt).slice(0, 15)}:${await sicher(speicherStand(namen), '0')}`;
 }

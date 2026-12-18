@@ -7,6 +7,7 @@
 //   · Platzhalter: Eigner-Rolle aufgelöst bzw. klarer Halt, Postfach des Laufs (ohne Business-Postfach Halt, mit einem: im Sende-Auftrag), Gesellschaft des Falls
 //   · V01 (Nächtlicher Prospecting-Lauf) und sein Teilprozess laufen im Probelauf mit dem Beispiel-Fall ganz durch
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
+import { stapelRoh } from './stapel-hilfe';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -63,7 +64,7 @@ async function laeufe(): Promise<ProzessLauf[]> { return (await S.laeufeLesen(H)
 async function lauf(id: string): Promise<ProzessLauf> { return (await laeufe()).find(l => l.id === id)!; }
 const kinder = async (von: string) => (await laeufe()).filter(l => l.herkunft?.laufId === von);
 async function stapel(): Promise<{ id: string; status: string; person?: string; anlass?: string; einmalig?: string; bezug?: { art: string; id: string }; eingabe: Record<string, unknown>; titel: string }[]> {
-  return ((await db.loadJson<{ vorschlaege: never[] }>('zoe-stapel'))?.vorschlaege ?? []);
+  return ((await stapelRoh<{ vorschlaege: never[] }>())?.vorschlaege ?? []);
 }
 async function start(prozessId: string, periode: string, jetzt: string, fall: ProzessLauf['fall'] = { art: 'keiner' }): Promise<string> {
   const { prozesseLesen } = await import('@/lib/prozesse/werkstatt-server');

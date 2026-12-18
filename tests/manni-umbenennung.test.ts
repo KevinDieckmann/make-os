@@ -34,7 +34,7 @@ describe('Alte Adressen bleiben gültig', () => {
 
 describe('Gespeichertes behält seinen Namen', () => {
   it('Bestände heißen auf der Platte weiter zoe-…', () => {
-    const quellen = ['lib/manni/stapel.ts', 'lib/manni/protokoll.ts'].filter(existsSync).map(f => readFileSync(f, 'utf8')).join('\n');
+    const quellen = ['lib/manni/stapel.ts', 'lib/manni/protokoll.ts', 'lib/manni/stapel-ablage.ts', 'lib/manni/ablagen.ts'].filter(existsSync).map(f => readFileSync(f, 'utf8')).join('\n');
     expect(quellen).toMatch(/'zoe-(stapel|protokoll)/);
   });
   it('WhatsApp-Code: neuer Link „Manni CODE“ und alter „ZOE CODE“ werden beide erkannt', () => {

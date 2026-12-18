@@ -7,6 +7,7 @@
 //   · von Ende zu Ende (eigener Datenordner, erfundene Konten @example.invalid): Vorschau des Fensters = Manni-Freigabe (dieselben Zusatzmodule), Start aus dem
 //     Vorschlag bzw. die Vorgabe; „+ Mandat“ (mandatEntwurf) trägt dieselben Zusatzmodule wie der Deal-Weg und nimmt den gewählten Start
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { stapelRoh } from './stapel-hilfe';
 import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -111,7 +112,7 @@ async function manniVorschlag(eingabe: Json): Promise<{ id: string; nachher: str
   const id = /(v-[a-z0-9-]+)/.exec(text)?.[1];
   if (!id) return text;
   const db = await import('@/lib/store/local-db');
-  const v = ((await db.loadJson<{ vorschlaege: { id: string; nachher: string }[] }>('zoe-stapel'))?.vorschlaege ?? []).find(x => x.id === id);
+  const v = ((await stapelRoh<{ vorschlaege: { id: string; nachher: string }[] }>())?.vorschlaege ?? []).find(x => x.id === id);
   return v ?? text;
 }
 

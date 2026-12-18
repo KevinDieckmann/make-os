@@ -8,6 +8,7 @@
 //   · hin und zurück umschalten (anhalten, wieder aktiv, zurück in den Schatten): nichts doppelt (Kennungs-Brücke), nichts verloren (jede fällige Stufe hat ihre Aufgabe)
 //   · Weiche nicht lesbar (Werkstatt-Bestand gesperrt) → der alte Weg arbeitet, der neue nicht — nie keiner, nie beide
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
+import { stapelRoh } from './stapel-hilfe';
 // 25.10. (Fulfillment für die Selbstständigkeit): dieser Test prüft die Grenze „Privat bekommt kein Fulfillment“ wie bisher — mit einer Privat-Einheit OHNE
 // Arbeit (Instanz `{"kdc":{"arbeit":false}}`). Die Selbstständigkeit als Arbeit (Vorgabe) prüft tests/fulfillment-selbst.test.ts.
 vi.hoisted(() => { process.env.NEXT_PUBLIC_MAKE_OS_EINHEITEN = JSON.stringify({ kdc: { arbeit: false } }); });
@@ -233,9 +234,9 @@ describe('Mahnaufgaben: Schatten → Umschalten → Gold → hin und zurück', (
 // ══ Fortschritts-Report (sp-treppe) ══════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
 describe('Fortschritts-Report: Schatten → Umschalten → Gold', () => {
-  const BESTAENDE = ['zoe-stapel', 'meldungen--pia', 'meldungen--olaf', `produkt-treppe--${H}`];
+  const BESTAENDE = ['zoe-stapel', `zoe-stapel--${H}--business`, `zoe-stapel--${H}--privat`, `zoe-stapel--${H}--unklar`, 'meldungen--pia', 'meldungen--olaf', `produkt-treppe--${H}`];
   interface V { id: string; werkzeug: string; titel: string; eingabe: Record<string, unknown>; person?: string; bezug?: unknown; zeit: string; tag: string; [k: string]: unknown }
-  const vorschlaege = async (): Promise<V[]> => ((await db.loadJson<{ vorschlaege: V[] }>('zoe-stapel'))?.vorschlaege ?? []).filter(v => v.werkzeug === 'fortschritt_report' || v.werkzeug === 'naechste_stufe');
+  const vorschlaege = async (): Promise<V[]> => ((await stapelRoh<{ vorschlaege: V[] }>())?.vorschlaege ?? []).filter(v => v.werkzeug === 'fortschritt_report' || v.werkzeug === 'naechste_stufe');
   const ohneId = <T extends { id?: unknown }>(l: readonly T[]) => l.map(({ id: _i, ...r }) => r).sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
   const glocken = async () => ({
     pia: ohneId((await db.loadJson<{ eintraege: { id: string }[] }>('meldungen--pia'))?.eintraege ?? []),
@@ -288,9 +289,9 @@ describe('Fortschritts-Report: Schatten → Umschalten → Gold', () => {
 // ══ Onboarding-Vorschlag „Fall starten“ (sp-uebergabe) ═══════════════════════════════════════════════════════════════════════════════════════════
 
 describe('Onboarding-Vorschlag: Schatten → Umschalten → Gold', () => {
-  const BESTAENDE = ['zoe-stapel', 'meldungen--pia', 'meldungen--olaf', `fulfillment--${H}`];
+  const BESTAENDE = ['zoe-stapel', `zoe-stapel--${H}--business`, `zoe-stapel--${H}--privat`, `zoe-stapel--${H}--unklar`, 'meldungen--pia', 'meldungen--olaf', `fulfillment--${H}`];
   interface V { id: string; werkzeug: string; eingabe: Record<string, unknown>; [k: string]: unknown }
-  const vorschlaege = async (): Promise<V[]> => ((await db.loadJson<{ vorschlaege: V[] }>('zoe-stapel'))?.vorschlaege ?? []).filter(v => v.werkzeug === 'fulfillment_onboarding');
+  const vorschlaege = async (): Promise<V[]> => ((await stapelRoh<{ vorschlaege: V[] }>())?.vorschlaege ?? []).filter(v => v.werkzeug === 'fulfillment_onboarding');
   const ohneId = <T extends { id?: unknown }>(l: readonly T[]) => l.map(({ id: _i, ...r }) => r).sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
   const glocken = async () => ({
     pia: ohneId(((await db.loadJson<{ eintraege: { id: string; titel: string }[] }>('meldungen--pia'))?.eintraege ?? []).filter(m => m.titel.includes('Onboarding'))),

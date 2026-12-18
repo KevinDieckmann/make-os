@@ -59,7 +59,7 @@ describe('Auftragswarteschlange: Pacht-Token', () => {
     expect(await q.melde(a.id, 'falscher-token', 'fertig', 'x')).toBe(false);
     expect((await q.pachtGueltig(a.id, a.pachtToken))?.id).toBe(a.id);
     // Pacht abgelaufen → neu vergeben
-    await db.updateJson<{ auftraege: import('@/lib/manni/auftraege').Auftrag[] }>('zoe-auftraege', c => ({ auftraege: c!.auftraege.map(x => (x.id === a.id ? { ...x, pachtBis: new Date(Date.now() - 1000).toISOString() } : x)) }));
+    await (await import('./stapel-hilfe')).ablageAendern<import('@/lib/manni/auftraege').Auftrag>('zoe-auftraege', l => l.map(x => (x.id === a.id ? { ...x, pachtBis: new Date(Date.now() - 1000).toISOString() } : x)));
     const [b] = await q.nimm(1, 60);
     expect(b.id).toBe(a.id);
     expect(b.pachtToken).not.toBe(a.pachtToken);

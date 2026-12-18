@@ -33,6 +33,28 @@ export const NEU_ART_NAME: Record<NeuArt, string> = { neu: 'Neu', besser: 'Besse
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
   {
+    id: 'u-2026-12-18',
+    datum: '2026-12-18',
+    titel: 'Manni: euer digitaler CEO in Vision Control',
+    kurz: 'Der Assistent heißt jetzt Manni. In Vision Control führt ihr das Business im Gespräch mit ihm: Er holt die passende Ansicht, warnt früh und legt alles, was eure Zustimmung braucht, als klare Karte bereit. Geld und Wirkung nach außen gehen nur noch per Klick.',
+    abschnitte: [
+      { art: 'neu', punkte: [
+        { text: 'Der Assistent heißt jetzt Manni und hat eine eigene Figur. Eure bisherigen Gespräche, Vorschläge und Merksätze sind alle noch da.', bereich: 'alle' },
+        { text: 'Vision Control: links das Gespräch mit Manni, in der Mitte die Ansicht, über die ihr sprecht, rechts was heute wichtig ist und was auf euer Ja wartet.', bereich: 'business', weg: '/os/manni' },
+        { text: 'Manni kennt jetzt offene und überfällige Rechnungen, was gerade hängt, den Vertriebs-Wochenbericht und den Stand der Newsletter und Mailings.', bereich: 'business', weg: '/os/manni' },
+        { text: 'Gespräche wie in einem Chat-Programm: Verlauf, „Neu“, eine Liste früherer Gespräche, und jede Antwort lässt sich kopieren, noch einmal stellen oder vorlesen.', bereich: 'business', weg: '/os/manni' },
+        { text: 'Tastatur: ⌘J springt zu Manni, ⌘⇧M schaltet Vision Control um, Esc hält eine Antwort an, „/“ zeigt Befehle. In der Suche (⌘K) gibt es „Manni fragen“.', bereich: 'business', weg: '/os/manni' },
+        { text: 'Sprechen statt tippen: Leertaste gedrückt halten. Sprecht ihr dazwischen, hört Manni auf vorzulesen. Die Sprache wird auf dem eigenen Server erkannt.', bereich: 'business', weg: '/os/manni' },
+      ] },
+      { art: 'besser', punkte: [
+        { text: 'Jede Karte sagt, was passiert, wofür, und ob es nach außen geht oder Geld betrifft. Bei Rechnungen stehen Betrag, Empfänger und Fälligkeit direkt darauf.', bereich: 'business', weg: WEG.freigaben() },
+        { text: 'Geld, Wirkung nach außen und Löschen gibt nur noch ein Klick frei — nicht ein gesprochenes „ok“ und keine Nachricht von unterwegs.', bereich: 'alle', weg: WEG.freigaben() },
+        { text: 'Jede Freigabe wird fälschungssicher festgehalten, bevor etwas passiert.', bereich: 'alle', weg: WEG.freigaben('protokoll') },
+        { text: 'Kann eine Zahl nicht geladen werden, sagt Vision Control das ehrlich und bietet „Neu laden“ an.', bereich: 'business', weg: '/os/manni' },
+      ] },
+    ],
+  },
+  {
     id: 'u-2026-12-03',
     datum: '2026-12-03',
     titel: 'Das Brain hat eine neue Ordnung',

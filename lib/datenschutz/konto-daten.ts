@@ -30,6 +30,13 @@ import { ladePostfaecher } from '@/lib/postfach/register';
 import { uebergabenName } from '@/lib/inbox/uebergaben-speicher';
 import { geteiltName, teamHaushalt, teamOhnePerson } from '@/lib/inbox/teilen-server';
 import { einstellungenLesen, einstellungenOhneKonto } from '@/lib/brevo/einstellungen';
+import { STAPEL_MUSTER } from '@/lib/manni/stapel-ablage';
+
+// Manni-Ablagen (18.12., lib/manni/ablagen.ts): Altbestand UND Fächer je Haushalt/Bereich. Feste Muster (gleich gebaut wie `ablageMuster`) —
+// bewusst ohne Import, weil lib/manni über einen Import-Kreis hierher zurückführt; Wächter in tests/manni-ablagen-trennung.test.ts.
+export const GEDAECHTNIS_MUSTER = /^zoe-gedaechtnis(--[a-z0-9-]+--(business|privat|neutral))?$/;
+export const PROTOKOLL_MUSTER = /^zoe-protokoll(--[a-z0-9-]+--(business|privat|unklar))?$/;
+export const AUFTRAEGE_MUSTER = /^zoe-auftraege(--[a-z0-9-]+--(business|privat|unklar))?$/;
 
 export const GELOESCHT = '[gelöscht]';
 
@@ -126,6 +133,21 @@ export const NICHT_PERSOENLICH: Readonly<Record<string, string>> = {
   'lauf-spur--privat--*': 'Lauf-Spur des Privat-Bereichs je Monat (10.10., nur Metadaten) — im Export die eigenen Abschnitte, beim Löschen Kennung „[gelöscht]“',
   'lauf-spur--business--*': 'Lauf-Spur des Business-Bereichs je Monat (10.10., nur Metadaten) — im Export die eigenen Abschnitte, beim Löschen Kennung „[gelöscht]“',
   'zoe-entscheidungen--*': 'Entscheidungen je Haushalt und Monat (Rechenschaft)',
+  'zoe-stapel--*--business': 'Freigabe-Stapel je Haushalt, Fach Business (18.12.) — im Export die eigenen Vorschläge, beim Löschen fallen sie weg, „wer entschieden hat“ wird „[gelöscht]“',
+  'zoe-stapel--*--privat': 'Freigabe-Stapel je Haushalt, Fach Privat (18.12.) — im Export die eigenen Vorschläge, beim Löschen fallen sie weg, „wer entschieden hat“ wird „[gelöscht]“',
+  'zoe-stapel--*--unklar': 'Freigabe-Stapel je Haushalt, Klärfach (18.12., Bereich noch nicht gewählt) — im Export die eigenen Vorschläge, beim Löschen fallen sie weg',
+  'zoe-gedaechtnis--*--business': 'Manni-Gedächtnis je Haushalt, Fach business (18.12.)',
+  'zoe-gedaechtnis--*--privat': 'Manni-Gedächtnis je Haushalt, Fach privat (18.12.)',
+  'zoe-gedaechtnis--*--neutral': 'Manni-Gedächtnis je Haushalt, Fach neutral (18.12.)',
+  'zoe-protokoll--*--business': 'Manni-Protokoll je Haushalt, Fach business (18.12.)',
+  'zoe-protokoll--*--privat': 'Manni-Protokoll je Haushalt, Fach privat (18.12.)',
+  'zoe-protokoll--*--unklar': 'Manni-Protokoll je Haushalt, Fach unklar (18.12.)',
+  'zoe-auftraege--*--business': 'Warteschlange je Haushalt, Fach business (18.12.)',
+  'zoe-auftraege--*--privat': 'Warteschlange je Haushalt, Fach privat (18.12.)',
+  'zoe-auftraege--*--unklar': 'Warteschlange je Haushalt, Fach unklar (18.12.)',
+  'zoe-empfang--*--business': 'Begrüßung der Stunde je Haushalt (Zwischenspeicher, kein Bestand eines Kontos), Fach business (18.12.)',
+  'zoe-empfang--*--privat': 'Begrüßung der Stunde je Haushalt (Zwischenspeicher, kein Bestand eines Kontos), Fach privat (18.12.)',
+  'zoe-empfang--*--beide': 'Begrüßung der Stunde je Haushalt (Zwischenspeicher, kein Bestand eines Kontos), Fach beide (18.12.)',
   'aufgaben-dateien--*': 'Dateien zu Aufgaben je Haushalt',
   'ki-medien--*': 'Von der KI erzeugte Medien je Haushalt (Marketing-Material des Haushalts; „nur ich“-Medien sieht nur die auslösende Person) — seit Paket 4c nur Auftragsbuch laufender Videos und Altbestand; fertige KI-Medien liegen in medien--*/medien-privat--*',
   'brain-bruecke--*': 'Einstellung je Haushalt',
@@ -321,12 +343,24 @@ export async function kontoExport(speicher: string, jetzt = new Date()): Promise
   merke('agent-log', liste(al, 'entries').filter(e => (e as Obj).person === speicher));
   // Manni (Sicherheitsprüfung 09.10.): das Langzeit-Gedächtnis im Raum der Person, ihre Vorschläge im Freigabe-Stapel (auch die der Agenten:
   // Merksatz, Skill, Plan, KI-Bild …) und ihre Läufe in der Warteschlange — bisher weder im Export noch beim Löschen.
-  const zg = await loadJson<Obj>('zoe-gedaechtnis').catch(() => null);
-  merke('zoe-gedaechtnis', liste(zg, 'fakten').filter(f => (f as Obj).raum === speicher && !(f as Obj).geloeschtAm));
-  const zs = await loadJson<Obj>('zoe-stapel').catch(() => null);
-  merke('zoe-stapel', liste(zs, 'vorschlaege').filter(v => (v as Obj).person === speicher));
-  const za = await loadJson<Obj>('zoe-auftraege').catch(() => null);
-  merke('zoe-auftraege', liste(za, 'auftraege').filter(a => (a as Obj).person === speicher).map(a => { const { pachtToken: _t, pachtBis: _b, ...r } = a as Obj; return r; }));
+  // Gedächtnis, Protokoll, Aufträge (18.12.): Altbestand UND die Fächer je Haushalt/Bereich (lib/manni/ablagen.ts).
+  for (const gn of namen.filter(n => GEDAECHTNIS_MUSTER.test(n))) {
+    const zg = await loadJson<Obj>(gn).catch(() => null);
+    merke(gn, liste(zg, 'fakten').filter(f => (f as Obj).raum === speicher && !(f as Obj).geloeschtAm));
+  }
+  for (const pn of namen.filter(n => PROTOKOLL_MUSTER.test(n))) {
+    const zp = await loadJson<Obj>(pn).catch(() => null);
+    merke(pn, liste(zp, 'eintraege').filter(e => (e as Obj).person === speicher));
+  }
+  // Stapel (18.12.): Altbestand `zoe-stapel` UND die Fächer je Haushalt/Bereich (`zoe-stapel--<haushalt>--business|privat|unklar`).
+  for (const sn of namen.filter(n => STAPEL_MUSTER.test(n))) {
+    const zs = await loadJson<Obj>(sn).catch(() => null);
+    merke(sn, liste(zs, 'vorschlaege').filter(v => (v as Obj).person === speicher));
+  }
+  for (const an of namen.filter(n => AUFTRAEGE_MUSTER.test(n))) {
+    const za = await loadJson<Obj>(an).catch(() => null);
+    merke(an, liste(za, 'auftraege').filter(a => (a as Obj).person === speicher).map(a => { const { pachtToken: _t, pachtBis: _b, ...r } = a as Obj; return r; }));
+  }
   // Onboarding (08.10. spät): gemeinsame Häkchen, die die Person gesetzt hat (Schritt, Zeitpunkt).
   const ob = await loadJson<{ erledigt?: Record<string, { at?: string; von?: string }> }>('onboarding').catch(() => null);
   merke('onboarding', Object.entries(ob?.erledigt ?? {}).filter(([, h]) => h?.von === speicher).map(([schritt, h]) => ({ schritt, at: h.at })));
@@ -596,16 +630,26 @@ export async function kontoLoeschen(speicher: string, opt: { grabstein?: boolean
   // zoe-entscheidungen--*), ihre Läufe in der Warteschlange und gemerkte Antworten (anfrageId) fallen weg. Vorher blieben sie stehen — und ein neues
   // Konto mit demselben Speichernamen (lib/zugang/konten.ts `speicherName` vergibt frei gewordene Namen neu) hätte sie im Manni-Prompt bzw. im Stapel gesehen.
   const ohneEintraege = (name: string, feld: string, gehoert: (x: Obj) => boolean) => nurWenn(name, async () => { let n = 0; await updateJson<Obj>(name, cur => { const l = liste(cur, feld); const r = l.filter(x => !gehoert(x as Obj)); n = l.length - r.length; return n ? { ...(cur ?? {}), [feld]: r } : (cur as Obj); }); return n; });
-  await ohneEintraege('zoe-gedaechtnis', 'fakten', f => f.raum === speicher);
-  await ohneEintraege('zoe-stapel', 'vorschlaege', v => v.person === speicher);
-  // Vorschläge des Systems, die die Person entschieden bzw. deren Bereich sie gewählt hat (09.10. spät), bleiben (Arbeit des Haushalts) —
-  // „wer“ wird „[gelöscht]“ (die Rechenschaft steht getilgt in zoe-entscheidungen--*).
-  await nurWenn('zoe-stapel', async () => { let n = 0; await updateJson<Obj>('zoe-stapel', cur => {
-    const l = liste(cur, 'vorschlaege');
-    const r = l.map(x => { const v = x as Obj; if (v.entschiedenVon !== speicher && v.bereichVon !== speicher) return x; n++; return { ...v, ...(v.entschiedenVon === speicher ? { entschiedenVon: GELOESCHT } : {}), ...(v.bereichVon === speicher ? { bereichVon: GELOESCHT } : {}) }; });
-    return n ? { ...(cur ?? {}), vorschlaege: r } : (cur as Obj);
-  }); return n; });
-  await ohneEintraege('zoe-auftraege', 'auftraege', a => a.person === speicher);
+  for (const gn of namen.filter(n => GEDAECHTNIS_MUSTER.test(n))) await ohneEintraege(gn, 'fakten', f => f.raum === speicher);
+  // Manni-Protokoll (18.12.): Nachweis, was Manni getan hat (Rücknahme, Frist 90 Tage) — bleibt, „wer“ wird „[gelöscht]“ (Altbestand und Fächer).
+  for (const pn of namen.filter(n => PROTOKOLL_MUSTER.test(n))) {
+    await nurWenn(pn, async () => { let n = 0; await updateJson<Obj>(pn, cur => {
+      const r = liste(cur, 'eintraege').map(x => { const e = x as Obj; if (e.person !== speicher) return x; n++; return { ...e, person: GELOESCHT }; });
+      return n ? { ...(cur ?? {}), eintraege: r } : (cur as Obj);
+    }); return n; });
+  }
+  // Stapel (18.12.): Altbestand und jedes Fach je Haushalt/Bereich gleich behandelt.
+  for (const sn of namen.filter(n => STAPEL_MUSTER.test(n))) {
+    await ohneEintraege(sn, 'vorschlaege', v => v.person === speicher);
+    // Vorschläge des Systems, die die Person entschieden bzw. deren Bereich sie gewählt hat (09.10. spät), bleiben (Arbeit des Haushalts) —
+    // „wer“ wird „[gelöscht]“ (die Rechenschaft steht getilgt in zoe-entscheidungen--*).
+    await nurWenn(sn, async () => { let n = 0; await updateJson<Obj>(sn, cur => {
+      const l = liste(cur, 'vorschlaege');
+      const r = l.map(x => { const v = x as Obj; if (v.entschiedenVon !== speicher && v.bereichVon !== speicher) return x; n++; return { ...v, ...(v.entschiedenVon === speicher ? { entschiedenVon: GELOESCHT } : {}), ...(v.bereichVon === speicher ? { bereichVon: GELOESCHT } : {}) }; });
+      return n ? { ...(cur ?? {}), vorschlaege: r } : (cur as Obj);
+    }); return n; });
+  }
+  for (const an of namen.filter(n => AUFTRAEGE_MUSTER.test(n))) await ohneEintraege(an, 'auftraege', a => a.person === speicher);
   await nurWenn('anfragen-ergebnis', async () => (await import('@/lib/store/anfragen')).anfragenOhnePerson(speicher));
   // WhatsApp (07.10.): gesendete Nachrichten bleiben (Geschäftskorrespondenz der Instanz), „wer gesendet hat“ wird „[gelöscht]“.
   await nurWenn('whatsapp-spiegel', async () => { let n = 0; await updateJson<Obj>('whatsapp-spiegel', cur => {

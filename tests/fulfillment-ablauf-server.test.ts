@@ -6,6 +6,7 @@
 //   · Art. 18: kein Entwurf, kein Vorschlag. Morgenlauf idempotent. Dienstweg schreibt nie. Ein Fall ohne Formen (Altbestand) bleibt Byte für Byte.
 // Eigener Datenordner, erfundene Konten (@example.invalid), kein Netz.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { stapelRoh } from './stapel-hilfe';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -38,7 +39,7 @@ interface KnotenJ { id: string; elternId?: string; titel: string; status?: strin
 const db = () => import('@/lib/store/local-db');
 const tasks = async () => ((await (await db()).loadJson<{ tasks: { id: string; status: string; title: string; assignee: string; dueDate?: string; bezug?: { mandatId?: string }; spaceId?: string; tags?: string[] }[] }>('tasks'))?.tasks ?? []);
 const ablaufTasks = async () => (await tasks()).filter(t => t.id.startsWith('ff-ab-'));
-const stapel = async () => ((await (await db()).loadJson<{ vorschlaege: { id: string; status: string; werkzeug: string; person?: string; bezug?: { art: string; id: string }; ergebnis?: string }[] }>('zoe-stapel'))?.vorschlaege ?? []);
+const stapel = async () => ((await stapelRoh<{ vorschlaege: { id: string; status: string; werkzeug: string; person?: string; bezug?: { art: string; id: string }; ergebnis?: string }[] }>())?.vorschlaege ?? []);
 const fallRoh = async (m: string) => (await (await import('@/lib/fulfillment/speicher')).fulfillmentLesen('faelle')).faelle[m];
 const knoten = async (m: string, titel: string) => (await fallRoh(m)).knoten.find(k => k.titel === titel)!;
 let localDayFn: () => string = () => '';

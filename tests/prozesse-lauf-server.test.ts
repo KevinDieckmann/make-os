@@ -7,6 +7,7 @@
 //     Empfänger bleibt der aus dem Fall (geänderte Eingabe ändert ihn nie); danach geht der Lauf weiter
 //   · Budget-Pause (Prozess pausiert sich, Glocke); Ereignis startet, eigene Wirkung nicht (Schleifenschutz), privates nie
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
+import { stapelRoh } from './stapel-hilfe';
 import { mkdtempSync, rmSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -59,7 +60,7 @@ async function aufgaben(): Promise<{ id: string; status: string; assignee?: stri
   return ((await db.loadJson<{ tasks: never[] }>('tasks'))?.tasks ?? []);
 }
 async function stapel(): Promise<{ id: string; status: string; person?: string; einmalig?: string; bezug?: { art: string; id: string }; eingabe: Record<string, unknown>; bereich?: string; nachher: string }[]> {
-  return ((await db.loadJson<{ vorschlaege: never[] }>('zoe-stapel'))?.vorschlaege ?? []);
+  return ((await stapelRoh<{ vorschlaege: never[] }>())?.vorschlaege ?? []);
 }
 async function stapelPost(kopf: Record<string, string>, body: Record<string, unknown>): Promise<{ status: number; j: Record<string, unknown> }> {
   const { POST } = await import('@/app/api/manni/stapel/route');

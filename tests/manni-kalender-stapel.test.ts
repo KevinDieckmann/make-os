@@ -7,6 +7,7 @@ import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { ablageRoh } from './stapel-hilfe';
 
 const ordner = mkdtempSync(path.join(tmpdir(), 'make-os-zoe-kal-stapel-'));
 process.env.MAKE_OS_DATEN_DIR = ordner;
@@ -96,7 +97,7 @@ describe('#K2 — Kalender-Agent auf „autonom“ schreibt nicht', () => {
       expect((await post()).status).toBe(409);
       expect(anlegen).toHaveBeenCalledTimes(1);
       // Protokoll ohne Titel.
-      expect(JSON.stringify(await db.loadJson('zoe-protokoll'))).not.toContain('Fokus POINCAP');
+      expect(JSON.stringify(await ablageRoh('zoe-protokoll'))).not.toContain('Fokus POINCAP');
     } finally { verbunden.mockReturnValue(false); }
   });
   it('eine andere Person darf den Vorschlag nicht freigeben', async () => {

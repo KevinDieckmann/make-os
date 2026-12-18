@@ -3,6 +3,7 @@
 // mitgeschnitten, `fetch` beobachtet (Manni schickt nichts nach außen).
 import { meldungVon } from '@/lib/werkzeuge/vertrag';
 import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from 'vitest';
+import { stapelLeeren, ablageLeeren } from './stapel-hilfe';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -63,8 +64,8 @@ beforeEach(async () => {
   gemeldet.length = 0; modell.antworten.length = 0; modell.aufrufe.length = 0; modell.schluessel = true;
   fetchSpy?.mockRestore();
   fetchSpy = vi.spyOn(globalThis, 'fetch');
-  await db.saveJson('zoe-stapel', { vorschlaege: [] });
-  await db.saveJson('zoe-protokoll', { eintraege: [] });
+  await stapelLeeren();
+  await ablageLeeren('zoe-protokoll');
   await db.saveJson('kontakte', { kontakte: [
     { id: 'c-offen', vorname: 'Erika', nachname: 'Muster', position: 'CFO', firma: 'Beispiel GmbH', stufe: 'warm', notiz: 'TEAMNOTIZ-GEHEIM', privatNotiz: 'PRIVAT-GEHEIM', email: 'erika@beispiel.invalid' },
     { id: 'c-gesperrt', vorname: 'Gesperrt', nachname: 'Person', werbesperre: true, stufe: 'kalt' },

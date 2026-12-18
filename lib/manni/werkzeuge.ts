@@ -688,7 +688,7 @@ async function faktMerken(input: Record<string, unknown>, _origin: string, perso
       ...(kontext?.bereich === 'privat' || kontext?.bereich === 'business' ? { bereich: kontext.bereich } : {}),
       // 18.12.: nach fremdem Text vorgeschlagen (Freigabe aus dem Stapel) → Marke `fremd` (nur vom Server, nie aus der Eingabe des Modells).
       ...(kontext?.vorschlagFremd === true ? { fremd: true as const } : {}),
-    }));
+    }, { person }));
   } catch (e) {
     // Gedächtnis voll (09.10., Agenten-Datenschicht): nie still kürzen — der 413-Satz geht an das Modell („Fehlgeschlagen: …“, nichts gemerkt).
     if (e instanceof GedaechtnisVoll) return fehlschlag('grenze', e.message);

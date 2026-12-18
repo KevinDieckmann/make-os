@@ -15,6 +15,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { ProzessEintrag } from '@/lib/prozesse/definition';
 import { konto } from './fixtures/prozess-bau';
+import { ablageRoh, ablageLeeren, ablageAendern } from './stapel-hilfe';
 
 const ordner = mkdtempSync(path.join(tmpdir(), 'make-os-ue-powerhour-'));
 process.env.MAKE_OS_DATEN_DIR = ordner;
@@ -38,7 +39,7 @@ let W: typeof import('@/lib/prozesse/werkstatt-server');
 let HT: typeof import('@/lib/heads/takt');
 
 interface Auftrag { id: string; name: string; auftrag?: string; tag: string; status: string; zeit: string }
-const auftraege = async (): Promise<Auftrag[]> => ((await db.loadJson<{ auftraege: Auftrag[] }>('zoe-auftraege'))?.auftraege ?? []);
+const auftraege = async (): Promise<Auftrag[]> => ((await ablageRoh<{ auftraege: Auftrag[] }>('zoe-auftraege'))?.auftraege ?? []);
 /** Die Power-Hour-Aufträge als „Tag|Person“ (sortiert) — das, was der Gold-Vergleich vergleicht. */
 const powerHour = async (): Promise<string[]> => (await auftraege()).filter(a => a.name === 'head-sales' && /^modus:power_hour person:/.test(a.auftrag ?? ''))
   .map(a => `${a.tag}|${a.auftrag!.split('person:')[1]}`).sort();
@@ -47,7 +48,7 @@ async function sichern(namen: readonly string[]): Promise<Record<string, unknown
   return Object.fromEntries(await Promise.all(namen.map(async n => [n, await db.loadJson<unknown>(n)] as const)));
 }
 async function zurueck(s: Record<string, unknown>): Promise<void> {
-  for (const [n, v] of Object.entries(s)) { if (v === null) await db.bestandEntfernen(n); else await db.saveJson(n, v); }
+  for (const [n, v] of Object.entries(s)) { if (n === 'zoe-auftraege') await ablageLeeren(n); if (v === null) await db.bestandEntfernen(n); else await db.saveJson(n, v); }
 }
 
 /** Der „Arbeiter“: erledigt eingereihte Power-Hour-Aufträge und setzt den Riegel des Head of Sales (wie `headLauf` am Ende). */
@@ -55,7 +56,7 @@ async function arbeiter(): Promise<void> {
   const offen = (await auftraege()).filter(a => a.status === 'offen' && a.name === 'head-sales');
   if (!offen.length) return;
   const jetzt = new Date().toISOString();
-  await db.updateJson<{ auftraege: Auftrag[] }>('zoe-auftraege', s => ({ ...s!, auftraege: s!.auftraege.map(a => (offen.some(o => o.id === a.id) ? { ...a, status: 'fertig', beendet: jetzt } : a)) }));
+  await ablageAendern<Auftrag>('zoe-auftraege', l => l.map(a => (offen.some(o => o.id === a.id) ? { ...a, status: 'fertig', beendet: jetzt } : a)));
   await db.updateJson<{ letzte?: Record<string, string> }>('head-sales', s => ({ berichte: [], vorschlaege: [], versuche: {}, ...(s ?? {}), letzte: { ...(s?.letzte ?? {}), ...Object.fromEntries(offen.map(o => [`power_hour:${o.auftrag!.split('person:')[1]}`, jetzt])) } }));
 }
 

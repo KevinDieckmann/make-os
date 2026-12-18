@@ -29,6 +29,7 @@ vi.mock('@/lib/manni/vault', async orig => ({ ...(await orig<typeof import('@/li
 
 import type { FadenKern } from '@/lib/agenten/faeden';
 import { HAUS, kontenSaeen, modellFake, rufe, sitzung, dienst, text, werkzeug, type ModellFake } from './fixtures/agenten-kern';
+import { ablageRoh, ablageLeeren } from './stapel-hilfe';
 
 type H = (r: Request) => Promise<Response>;
 let kimmi: { POST: H };
@@ -203,12 +204,12 @@ describe('6 · „+ Hintergrundaufgabe jetzt“ hält ≤ 3 offene Läufe je Per
   it('drei offene Läufe → der vierte wird abgelehnt (409), nichts eingereiht', async () => {
     const ids = [1, 2, 3].map(n => `fd-00000000-0000-4000-8000-0000000ge10${n}`);
     await db.saveJson('agenten-faeden--team-c', { v: 1, faeden: ids.map(id => fadenRoh(id, 'team-c', 'research')) });
-    const vorher = ((await db.loadJson<{ auftraege: unknown[] }>('zoe-auftraege'))?.auftraege ?? []).length;
+    const vorher = ((await ablageRoh<{ auftraege: unknown[] }>('zoe-auftraege'))?.auftraege ?? []).length;
     const r = await rufe(faden.POST, '/api/agenten/faden', sitzung('team-c'), { aktion: 'senden', agent: { art: 'head', headId: 'research' }, text: 'Recherchier den Markt.', hintergrund: true });
     expect(r.status).toBe(409);
     expect(String(r.d.fehler)).toMatch(/Höchstens 3 offene Läufe/);
     expect((await bestand('team-c')).faeden).toHaveLength(3);
-    expect(((await db.loadJson<{ auftraege: unknown[] }>('zoe-auftraege'))?.auftraege ?? []).length).toBe(vorher);
+    expect(((await ablageRoh<{ auftraege: unknown[] }>('zoe-auftraege'))?.auftraege ?? []).length).toBe(vorher);
   });
 });
 
@@ -246,8 +247,8 @@ describe('8 · Konto „nur Business“ (team-c) bekommt nichts aus Privat', () 
       id: 'md-00000000-0000-4000-8000-0000000ge0aa', art: 'bild', bereich: 'privat', von: 'person-a', album: 'al-gegen', hochgeladen: J, typ: 'image/jpeg', groesse: 10, name: MARKE.medium,
       ortsdatenEntfernt: true, schluessel: { kid: null, dek: Buffer.alloc(32).toString('base64') }, varianten: {}, personen: [], urheber: { art: 'team' }, marketing: { status: 'intern', verlauf: [] }, heads: [], geaendert: J,
     }] });
-    const alt = await db.loadJson<{ auftraege: unknown[] }>('zoe-auftraege');
-    await db.saveJson('zoe-auftraege', { auftraege: [...(alt?.auftraege ?? []), {
+    const alt = await ablageRoh<{ auftraege: unknown[] }>('zoe-auftraege');
+    await ablageLeeren('zoe-auftraege'); await db.saveJson('zoe-auftraege', { auftraege: [...(alt?.auftraege ?? []), {
       id: 'auf-gegen-gesundheit', zeit: J, tag: J.slice(0, 10), art: 'agent', name: 'gesundheit', eingabe: {}, schluessel: 'gesundheit-gegen', status: 'fertig', versuche: 1, begonnen: J, beendet: J, anlass: 'Takt: Gesundheit',
     }] });
   });

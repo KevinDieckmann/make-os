@@ -27,6 +27,35 @@ Kevin: „im Sales der Head of Sales, im Marketing der Head of Marketing usw. �
   Wächter `tests/manni-umbenennung.test.ts`.
 - **Manni ist „er“** (Pronomen in Texten). Den Verlauf der Neuigkeiten (`lib/neuigkeiten/eintraege.ts`) nie umschreiben.
 
+## Kanäle Telegram/WhatsApp ohne Dienstschlüssel (18.12., Bank-Audit; UPDATES.md 18.12.)
+- Telegram (`app/api/telegram/eingang`) und die Manni-Nummer (`lib/manni-whatsapp/eingang.ts`) rufen Manni NUR mit `kanalKoepfe(person, art)`
+  (lib/zugang/kanal.ts): `MAKE_OS_KANAL_KEY` öffnet nur `POST /api/kimmi`, nur von innen, Person + Art Pflicht, Marke `x-make-kanal-ok` (nie
+  Dienstweg). Neuer Kanal-Aufruf an eine andere Route → Eintrag in `KANAL_WEGE` + Test in `tests/manni-kanal-schluessel.test.ts`, nie `x-make-key`.
+- Ein Ja über einen Kanal geht durch `freigabeWegPruefen(v, { …, kanal })` (zählt wie Dienstweg: Geld/Außen/Löschen nie) und steht über
+  `vorabFesthalten(…, { kanal })` VOR der Wirkung im Protokoll. Ohne Schlüssel Übergang mit `MAKE_OS_KEY` (HOI gelb `kanal-schluessel`).
+
+## Freigabe-Stapel getrennt nach Haushalt und Bereich (18.12., Bank-Audit „Firma und Privat getrennt — auch in der Datenhaltung“)
+- **Ablage** NUR über `lib/manni/stapel-ablage.ts`: neue Vorschläge liegen in `zoe-stapel--<haushalt>--business|privat|unklar` (`stapelName`, Fach =
+  `fachVon(v)` = Bereich, ohne Bereich das **Klärfach** `unklar`, Register INSTANZ/„gemischt“). Der Altbestand `zoe-stapel` wird NUR noch gelesen (Übergang,
+  steht weiter in `GEMISCHT`) und nur durch ausdrückliche Handlungen geändert (entscheiden, Bereich wählen → wandert ins Fach); keine automatische Migration.
+- **Lesen:** an eine Person NUR `liesFuer(person, nur, { space, privat })` bzw. `vorschlaegeFuer` — öffnet nur die Fächer ihres Haushalts und ihrer Sicht
+  (`faecherFuerSicht`: Privat nie das Business-Fach, „nur Business“ nie das Privat-Fach) + Altbestand. `lies()`/`hole()` = Systemsicht über alle.
+  Vereint wird über `stapelVereinen` (je Kennung einer; der mit jüngerem `verschobenAm` gewinnt).
+- **Schreiben:** `lege` (Dublettenprüfung über alle Fächer des Haushalts + Altbestand, Grenze 200 JE Fach), Änderungen über `mitEintrag` (Sperre des Bestands,
+  in dem der Eintrag liegt). `bereichSetzen` verschiebt: äußere Sperre Quelle, innen `updateJson` Ziel (erst Ziel schreiben, dann aus der Quelle nehmen).
+- Wer den Stapel aufzählt (Art. 15/17, Konto-Export/-Löschen, Löschfrist, HOI, ETags, Update-Probe): `STAPEL_MUSTER`/`stapelFaecherAlle()`. Tests lesen roh nur
+  über `tests/stapel-hilfe.ts`. Wächter `tests/manni-ablagen-trennung.test.ts`.
+- **Gedächtnis, Protokoll, Warteschlange, Empfang ebenso** (`lib/manni/ablagen.ts`: `GEDAECHTNIS`/`PROTOKOLL`/`AUFTRAEGE`/`EMPFANG`, `ablageName`,
+  `fachAus`, `ablageFaecherFuerSicht`, `ablagenAlle`/`ablagenMitAlt`, `ablageMuster`): `zoe-gedaechtnis--<h>--business|privat|neutral` (Fakt.bereich; neutral =
+  ohne Bereich), `zoe-protokoll--<h>--business|privat|unklar` (Bereich der Werkzeug-Gruppe), `zoe-auftraege--<h>--business|privat|unklar` (Bereich aus Eingabe
+  `bereich`/`space` → Lauf-Spur → Werkzeug-Gruppe → unklar; Idempotenz-Schlüssel und harte Grenze über ALLE Bestände, nimm/melde ändern einen Auftrag dort, wo er
+  liegt), `zoe-empfang--<h>--business|privat|beide` (Sicht). Altbestände ohne Suffix nur gelesen (Warteschlange: weiter abgearbeitet; Gedächtnis: vergessene
+  Sätze werden beim nächsten Merken weiter gesäubert), keine Migration. Leser an eine Person nur mit Person/Sicht (`lies({ raum, bereich })`,
+  `protokoll.lies(n, { person, space })`). Systemsicht: `auftraege.lies()` (Takt, Business-Index). Tests lesen roh nur über `ablageRoh`/`ablageLeeren`/`ablageAendern`
+  (tests/stapel-hilfe.ts). Konto löschen: Protokoll bleibt als Nachweis, „wer“ → „[gelöscht]“.
+- **Noch gemischt (offen):** `zoe-entscheidungen--<h>--<monat>` ist je Haushalt, aber nicht je Bereich (Hash-Kette — ein Bereichs-Segment wäre eine neue Kette);
+  `zoe-verlauf` (seit Paket 4a nur noch Altbestand).
+
 ## Manni (27.09.)
 - Der Assistent heißt **Manni** (immer groß in Texten). Code: `lib/manni`, `app/manni`, `/api/manni/*`, Bestände `zoe-*`. Alte `jarvis-*`-Dateien werden beim ersten Lesen übernommen (local-db); `/jarvis` und `/api/jarvis/*` leiten um — beides nicht entfernen, solange alte Arbeiter, Boten oder Lesezeichen leben.
 

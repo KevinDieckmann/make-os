@@ -21,6 +21,7 @@ process.env.MAKE_OS_DATEN_SCHLUESSEL = 'pruef-datenschluessel-aufgaben-nur-fuer-
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: () => {}, replace: () => {}, back: () => {} }), useSearchParams: () => new URLSearchParams(), usePathname: () => '/os/aufgaben' }));
 
 import { aufgabenTypErkennen, abschnittWaehlen, aufgabenDateienFuer, officeArt, MANNI_ZEICHEN } from '@/lib/dateien/aufgaben-regeln';
+import { ablageRoh } from './stapel-hilfe';
 
 // ── Hilfen ─────────────────────────────────────────────────────────────────
 
@@ -343,7 +344,7 @@ describe('Manni liest Projekt-/Aufgaben-Unterlagen — gekapselt, begrenzt, nur 
     const lauf = await fuehreAus('datei_lesen', { datei: pdfId }, 'http://test', { person: 'kevin' });
     expect(lauf.text).toContain('Budget freigegeben');
     const db = await import('@/lib/store/local-db');
-    const prot = (await db.loadJson<{ eintraege: { werkzeug: string; ergebnis: string }[] }>('zoe-protokoll'))!.eintraege.find(e => e.werkzeug === 'datei_lesen' && e.ergebnis.startsWith('DATEI'))!;
+    const prot = (await ablageRoh<{ eintraege: { werkzeug: string; ergebnis: string }[] }>('zoe-protokoll'))!.eintraege.find(e => e.werkzeug === 'datei_lesen' && e.ergebnis.startsWith('DATEI'))!;
     expect(prot.ergebnis).toMatch(/^DATEI d-[a-z0-9-]+ · PDF/);
     expect(prot.ergebnis).not.toContain('Budget');
     expect(prot.ergebnis).not.toContain('Kickoff');

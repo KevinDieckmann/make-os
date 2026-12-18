@@ -23,6 +23,7 @@ import { fadenBestand, planBestand, skillsHaushaltBestand, LAUF_AGENT, type Fade
 import { laeufeBauen, ABGEBROCHEN, laeufeLesen } from '@/lib/agenten/laeufe';
 import { zeitplaeneFaelligRein, AUTO_LAEUFE_JE_TAG, skillKandidat, type ZeitplanKandidat, type ZeitplanLage } from '@/lib/agenten/zeitplan';
 import { wandzeit, ausWandzeit, tagVon, tagPlus } from '@/lib/kalender/zeit';
+import { ablageRoh, ablageLeeren } from './stapel-hilfe';
 
 type H = (r: Request) => Promise<Response>;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -61,7 +62,7 @@ beforeAll(async () => {
     konto('k4', 'nur-business', 'mitglied', { haushalt: 'haus-a', finanzRecht: 'business' }),
   ], einladungen: [] });
   const T = localTag();
-  await db.saveJson('zoe-auftraege', { auftraege: [
+  await ablageLeeren('zoe-auftraege'); await db.saveJson('zoe-auftraege', { auftraege: [
     { id: 'a-eigen-offen', zeit: VOR(5), tag: T, art: 'agent', name: LAUF_AGENT, eingabe: { art: 'faden', fadenId: 'fd-b1' }, auftrag: '{"art":"faden","fadenId":"fd-b1"}', schluessel: 's1', status: 'offen', versuche: 0, person: 'person-b' },
     { id: 'a-eigen-fertig', zeit: VOR(90), tag: T, art: 'agent', name: LAUF_AGENT, eingabe: { art: 'faden', fadenId: 'fd-b2' }, auftrag: '{"art":"faden","fadenId":"fd-b2"}', schluessel: 's2', status: 'fertig', versuche: 1, begonnen: VOR(80), beendet: VOR(70), person: 'person-b' },
     { id: 'a-fremd', zeit: VOR(5), tag: T, art: 'agent', name: LAUF_AGENT, eingabe: { art: 'faden', fadenId: 'fd-a1' }, auftrag: FREMD, anlass: FREMD, schluessel: 's3', status: 'laeuft', versuche: 1, person: 'person-a' },
@@ -123,7 +124,7 @@ describe('Aktionen: abbrechen, neu starten — nur eigene', () => {
     const r = await post('person-b', { aktion: 'abbrechen', laufId: 'a-eigen-offen' });
     expect(r.status, JSON.stringify(r.j)).toBe(200);
     const db = await import('@/lib/store/local-db');
-    const a = (await db.loadJson<{ auftraege: { id: string; status: string; fehler?: string; versuche: number }[] }>('zoe-auftraege'))!.auftraege.find(x => x.id === 'a-eigen-offen')!;
+    const a = (await ablageRoh<{ auftraege: { id: string; status: string; fehler?: string; versuche: number }[] }>('zoe-auftraege'))!.auftraege.find(x => x.id === 'a-eigen-offen')!;
     expect(a).toMatchObject({ status: 'fehler', fehler: ABGEBROCHEN, versuche: 3 });
     expect((await laeufeLesen('person-b', JETZT)).find(x => x.id === 'a-eigen-offen')).toMatchObject({ status: 'abgebrochen', aktionen: ['neu-starten'] });
     expect((await post('person-b', { aktion: 'abbrechen', laufId: 'a-eigen-offen' })).status).toBe(409);

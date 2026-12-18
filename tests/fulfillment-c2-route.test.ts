@@ -8,6 +8,7 @@
 //   · Business only (Privat-Mandat 404, ?space=privat 403, fremder Haushalt 403), Lesen schreibt nie, Fristen (Ende + verwaiste Dateien, Beleg bleibt),
 //     Art. 15, Report-Zusatz (ohne Fall null), „So sieht der Kunde es“ = dieselbe Sicht
 import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vitest';
+import { stapelRoh } from './stapel-hilfe';
 // 25.10. (Fulfillment für die Selbstständigkeit): dieser Test prüft die Grenze „Privat bekommt kein Fulfillment“ wie bisher — mit einer Privat-Einheit OHNE
 // Arbeit (Instanz `{"kdc":{"arbeit":false}}`). Die Selbstständigkeit als Arbeit (Vorgabe) prüft tests/fulfillment-selbst.test.ts.
 vi.hoisted(() => { process.env.NEXT_PUBLIC_MAKE_OS_EINHEITEN = JSON.stringify({ kdc: { arbeit: false } }); });
@@ -345,7 +346,7 @@ describe('Kunden-Puls', () => {
     const glocke = JSON.stringify(await db.loadJson('meldungen--olaf'));
     expect(glocke).toContain('Kunden-Puls zu „Mandat m-a“ braucht Aufmerksamkeit');
     expect(glocke).not.toMatch(/\b4\b.*Puls|Puls.*\b4\b/);
-    const stapel = (await db.loadJson<{ vorschlaege: J[] }>('zoe-stapel'))!.vorschlaege.filter(v => v.bezug?.art === 'fulfillment' && String(v.bezug.id).startsWith('k:puls:'));
+    const stapel = (await stapelRoh<{ vorschlaege: J[] }>())!.vorschlaege.filter(v => v.bezug?.art === 'fulfillment' && String(v.bezug.id).startsWith('k:puls:'));
     expect(stapel).toHaveLength(1);
     expect(stapel[0].person).toBe('olaf');
     expect(JSON.stringify([stapel[0].titel, stapel[0].nachher, stapel[0].anlass])).not.toContain('4');

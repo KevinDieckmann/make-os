@@ -1,6 +1,7 @@
 // ─── Demo-Instanz (05.10.): Schutzregeln, Saat über die Schreibwege, Zurücksetzen nur in der Demo (Wächter) ─────────────
 // Eigener Datenordner (vi.hoisted — vor allen Imports), erfundene Daten. Nie der echte Bestand.
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
+import { stapelRoh } from './stapel-hilfe';
 import { readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import path from 'node:path';
 
@@ -144,7 +145,7 @@ describe('Saat', () => {
     expect(heuteTag?.business?.ids.length).toBeGreaterThanOrEqual(2);
     expect(heuteTag?.business?.von).toBe('vorschlag');
     expect(heuteTag?.privat).toBeUndefined();
-    const stapel = await db.loadJson<{ vorschlaege: { person?: string; status: string; nachher?: string }[] }>('zoe-stapel');
+    const stapel = await stapelRoh<{ vorschlaege: { person?: string; status: string; nachher?: string }[] }>();
     const offenLena = (stapel?.vorschlaege ?? []).filter(v => v.person === 'lena' && v.status === 'offen');
     expect(offenLena.length).toBeGreaterThanOrEqual(2);
     expect(offenLena.some(v => v.nachher?.includes('Angebot Grünfeld Bau nachfassen'))).toBe(true);

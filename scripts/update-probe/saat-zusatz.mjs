@@ -236,6 +236,32 @@ export async function altformenSchreiben({ lade, versuch }) {
     });
     return 'Nordwerk: 2 Texte · Lumen: ohne Kennung, voll, gemischt';
   });
-  // Marken (Sichtprobe): die Mandatsakte zeigt die Ziele — als Texte, wie sie im Bestand stehen.
-  return { [L]: ['PROBE Ziel als reiner Text', 'PROBE Ziel ohne Kennung', 'PROBE Ziel mit Soll und Ist', 'PROBE Gemischt: Text in Objektliste'] };
+  // 18.12. (Stapel je Haushalt und Bereich, lib/manni/stapel-ablage.ts): live liegt der Stapel als EINE Datei `zoe-stapel` — die neue Version
+  // liest ihn weiter (Übergang) und schreibt neue Vorschläge in `zoe-stapel--<haushalt>--…`. Hier ein offener Vorschlag mit Bereich und einer
+  // ohne (Altbestand „unklar“), wie die alte Version sie ablegt — beide müssen nachher in Kevins Stapel stehen.
+  await versuch('Altform: Freigabe-Stapel als eine Datei (zoe-stapel)', async () => {
+    const jetzt = new Date().toISOString();
+    await db.updateJson('zoe-stapel', cur => ({ ...(cur ?? {}), vorschlaege: [
+      { id: 'v-probe-alt-business', zeit: jetzt, tag: jetzt.slice(0, 10), werkzeug: 'fakt_merken', gruppe: 'gedaechtnis', titel: 'PROBE Alter Stapel-Vorschlag Business', nachher: 'Probe', eingabe: { thema: 'Probe', satz: 'Probe Business' }, person: L, quelle: 'gespraech', status: 'offen', bereich: 'business', bereichQuelle: 'gespraech' },
+      { id: 'v-probe-alt-unklar', zeit: jetzt, tag: jetzt.slice(0, 10), werkzeug: 'fakt_merken', gruppe: 'gedaechtnis', titel: 'PROBE Alter Stapel-Vorschlag ohne Bereich', nachher: 'Probe', eingabe: { thema: 'Probe', satz: 'Probe unklar' }, person: L, quelle: 'gespraech', status: 'offen' },
+      ...(Array.isArray(cur?.vorschlaege) ? cur.vorschlaege : []),
+    ] }));
+    return '2 offene Vorschläge im Altbestand';
+  });
+  // 18.12. (lib/manni/ablagen.ts): Gedächtnis und Protokoll lagen ebenfalls als EINE Datei — die neue Version liest sie weiter (Übergang).
+  await versuch('Altform: Manni-Gedächtnis und -Protokoll als eine Datei', async () => {
+    const jetzt = new Date().toISOString();
+    await db.updateJson('zoe-gedaechtnis', cur => ({ ...(cur ?? {}), fakten: [
+      { id: 'f-probe-alt-business', zeit: jetzt, tag: jetzt.slice(0, 10), art: 'sonstiges', thema: 'PROBE Alter Merksatz', satz: 'PROBE Alter Merksatz Business', raum: L, bereich: 'business' },
+      { id: 'f-probe-alt-neutral', zeit: jetzt, tag: jetzt.slice(0, 10), art: 'sonstiges', thema: 'PROBE Alter Merksatz', satz: 'PROBE Alter Merksatz neutral', raum: L },
+      ...(Array.isArray(cur?.fakten) ? cur.fakten : []),
+    ] }));
+    await db.updateJson('zoe-protokoll', cur => ({ ...(cur ?? {}), eintraege: [
+      { id: 'p-probe-alt', zeit: jetzt, tag: jetzt.slice(0, 10), werkzeug: 'fakt_merken', gruppe: 'gedaechtnis', risiko: 'frei', eingabe: {}, felder: ['thema'], ergebnis: 'PROBE Alter Protokolleintrag', ok: true, quelle: 'zoe', person: L },
+      ...(Array.isArray(cur?.eintraege) ? cur.eintraege : []),
+    ] }));
+    return '2 Merksätze, 1 Protokolleintrag im Altbestand';
+  });
+  // Marken (Sichtprobe): die Mandatsakte zeigt die Ziele — als Texte, wie sie im Bestand stehen; der Stapel zeigt die alten Vorschläge.
+  return { [L]: ['PROBE Ziel als reiner Text', 'PROBE Ziel ohne Kennung', 'PROBE Ziel mit Soll und Ist', 'PROBE Gemischt: Text in Objektliste', 'PROBE Alter Stapel-Vorschlag Business', 'PROBE Alter Stapel-Vorschlag ohne Bereich'] };
 }

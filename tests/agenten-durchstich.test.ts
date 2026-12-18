@@ -35,6 +35,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push: () => {}, replace:
 
 import { kontenSaeen, rufe, sitzung, dienst, text, werkzeug, HAUS } from './fixtures/agenten-kern';
 import { kiFake, type KiFake } from './fixtures/ki-fake';
+import { ablageRoh, ablageLeeren } from './stapel-hilfe';
 
 type H = (r: Request) => Promise<Response>;
 let kimmi: { POST: H };
@@ -57,7 +58,7 @@ const interneAufrufe: string[] = [];
 
 const bestand = async (p: string) => (await (await import('@/lib/agenten/faeden-ablage')).alleFaedenLesen(p)); // E3: Index + je Thread
 const fadenVon = async (p: string, id: unknown) => (await bestand(p)).find(f => f.id === id);
-const auftraege = async () => (await db.loadJson<{ auftraege: { id: string; name: string; status: string; person?: string; eingabe: Record<string, unknown>; anlass?: string; fehler?: string; zeit: string }[] }>('zoe-auftraege'))?.auftraege ?? [];
+const auftraege = async () => (await ablageRoh<{ auftraege: { id: string; name: string; status: string; person?: string; eingabe: Record<string, unknown>; anlass?: string; fehler?: string; zeit: string }[] }>('zoe-auftraege'))?.auftraege ?? [];
 const glocke = async (p: string) => (await db.loadJson<{ eintraege?: { art: string; titel: string; link?: string; gelesen?: boolean }[] }>(`meldungen--${p}`))?.eintraege ?? [];
 
 /** Eine Runde des Arbeiters (worker.mjs `runde` ohne Takt): Aufträge übernehmen und je Auftrag `/api/manni/auftraege/lauf` rufen. */
@@ -183,7 +184,7 @@ describe('(1) Manni → Head → Mitarbeiter → zurück — über die echte War
 
 describe('(1c) Hilfe-Kette über die echte Warteschlange', () => {
   it('Mitarbeiter fragt (hilfe_anfragen) → Head-Lauf beantwortet (brett_antworten) → Mitarbeiter läuft weiter und berichtet', async () => {
-    await db.saveJson('zoe-auftraege', { auftraege: [] });
+    await ablageLeeren('zoe-auftraege');
     const r = await rufe(faden.POST, '/api/agenten/faden', sitzung('person-a'), { aktion: 'senden', agent: { art: 'head', headId: 'sales' }, text: 'Lass die Angebote nachfassen.', hintergrund: true });
     const kopfId = String((r.d.faden as { id: string }).id);
     ki.folge.push(werkzeug(['an_mitarbeiter', { mitarbeiter: 'sales-nachfassen', auftrag: AUFTRAG }]), text('Nachfassen beauftragt.'));
@@ -328,7 +329,7 @@ describe('(3) Skills und Hintergrundaufgaben über Takt, Arbeiter und „Als Nä
     skills = (await import('@/app/api/agenten/skills/route')) as unknown as typeof skills;
     const { ausWandzeit } = await import('@/lib/kalender/zeit');
     wann = (tag, hhmm) => ausWandzeit(`${tag}T${hhmm}:00`);
-    await db.saveJson('zoe-auftraege', { auftraege: [] });
+    await ablageLeeren('zoe-auftraege');
   });
   afterAll(() => { vi.useRealTimers(); });
 
@@ -399,7 +400,7 @@ describe('(3) Skills und Hintergrundaufgaben über Takt, Arbeiter und „Als Nä
       expect(await taktAgenten(new Date())).toEqual([]);
     } finally { vi.useRealTimers(); }
     // Die Schlange für die nächsten Fälle leeren (nicht ausführen).
-    await db.saveJson('zoe-auftraege', { auftraege: [] });
+    await ablageLeeren('zoe-auftraege');
   });
 
   it('Not-Aus, Hintergrund-KI aus und Budget 100 % halten den Zeitplan an — und lösen sauber wieder', async () => {
@@ -530,7 +531,7 @@ async function imHintergrund(person: string, headId: string, text: string): Prom
 const laeufe = async (person: string) => ((await rufe(laeufeRoute.GET, '/api/agenten/laeufe', sitzung(person))).d.laeufe as { id: string; fadenId?: string; status: string; hinweis?: string; aktionen: string[]; kosten?: { cent: number } }[]);
 
 describe('(6) Einen Schritt weiter', () => {
-  beforeEach(async () => { await db.saveJson('zoe-auftraege', { auftraege: [] }); });
+  beforeEach(async () => { await ablageLeeren('zoe-auftraege'); });
 
   it('Abbrechen → „Neu starten“ läuft wirklich (vorher blieb der Thread „abgebrochen“ und der Arbeiter übersprang ihn)', async () => {
     const { fadenId, auftragId } = await imHintergrund('person-a', 'sales', 'Prüf die offenen Deals.');

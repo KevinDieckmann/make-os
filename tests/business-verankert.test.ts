@@ -13,6 +13,9 @@ vi.mock('@/lib/store/local-db', () => ({
   loadJson: async (n: string) => (speicher.has(n) ? structuredClone(speicher.get(n)) : null),
   saveJson: async (n: string, d: unknown) => { speicher.set(n, structuredClone(d)); },
   updateJson: async (n: string, f: (x: unknown) => unknown) => { const neu = f(speicher.has(n) ? structuredClone(speicher.get(n)) : null); speicher.set(n, structuredClone(neu)); return neu; },
+
+  // 18.12.: Manni-Ablagen suchen ihre Fächer im Datenordner — im Speicher-Mock gibt es keinen.
+  datenOrdner: () => '/nicht-vorhanden-make-os-test',
 }));
 vi.mock('@/lib/zugang/konten', () => ({
   ladeKonten: async () => ({ konten: [

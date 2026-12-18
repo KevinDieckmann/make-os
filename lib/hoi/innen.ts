@@ -197,6 +197,11 @@ export async function innenLage(jetzt = new Date().toISOString()): Promise<Innen
       // Lücke 10 (08.10.): an/aus aus EINER Regel (lib/zulieferer/schalter.ts) — nur Zustände, nie Inhalte.
       zulieferer: await (await import('@/lib/zulieferer/server')).zuliefererLage().then(l => ({ aktiv: l.aktiv, altbestand: l.altbestand, uebernommen: !!l.uebernahmeAm })).catch(() => undefined),
       riegel: (({ modus, maengel }) => ({ modus, maengel }))(riegelBild()),
+      // Kanal-Schlüssel (18.12.): nur Zustände — gesetzt? Telegram bzw. Manni-Nummer eingerichtet?
+      kanal: await (async () => {
+        const [{ kanalSchluessel }, { telegramKonfiguriert }, z] = await Promise.all([import('@/lib/zugang/kanal'), import('@/lib/telegram'), import('@/lib/manni-whatsapp/konfig')]);
+        return { schluessel: kanalSchluessel() !== null, aktiv: telegramKonfiguriert() || z.manniWhatsappEingerichtet() };
+      })().catch(() => undefined),
       zweiFaktor: await ladeKonten().then(st => ({ pflicht: !!st.einstellungen?.zweiFaktorPflicht, ohne: st.konten.filter(k => !k.zweiterFaktor).length, konten: st.konten.length })).catch(() => undefined),
     },
     brainIndex: await brainIndexLage(),

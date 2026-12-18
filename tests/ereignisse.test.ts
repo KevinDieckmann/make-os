@@ -23,6 +23,7 @@ import type { Ereignis, EreignisBestand, Konsument, AuswertungsLage } from '@/li
 import type { Skill, WerkstattBestand } from '@/lib/agenten/typen';
 import { GmailFake } from './fixtures/gmail-fake';
 import { umgebung } from './fixtures/gmail-setup';
+import { ablageLeeren } from './stapel-hilfe';
 
 const HAUS = 'haus-a';
 const konto = (id: string, speicher: string, rolle: 'inhaber' | 'mitglied', extra: Record<string, unknown> = {}) =>
@@ -67,7 +68,8 @@ beforeAll(async () => {
   A = await import('@/lib/manni/auftraege');
 });
 beforeEach(async () => {
-  for (const n of [BESTAND, 'zoe-auftraege', `agenten-skills--${HAUS}`, 'crm', 'tasks', 'finanzplan', 'buchungen', 'kalender-bezug']) await db.bestandEntfernen(n).catch(() => false);
+  await ablageLeeren('zoe-auftraege');
+  for (const n of [BESTAND, `agenten-skills--${HAUS}`, 'crm', 'tasks', 'finanzplan', 'buchungen', 'kalender-bezug']) await db.bestandEntfernen(n).catch(() => false);
   db.leseCacheLeeren();
   await db.saveJson('konten', { konten: [konto('k1', 'person-a', 'inhaber'), konto('k2', 'person-b', 'mitglied'), konto('k3', 'team-c', 'mitglied', { finanzRecht: 'business' })], einladungen: [] });
   await db.saveJson('kontakte', { kontakte: KARTEI });
@@ -360,7 +362,7 @@ describe('Takt: Ereignis-Skill läuft genau einmal, Sichtregel, „An Manni gebe
     expect((await A.lies()).filter(a => a.name === 'faden')).toHaveLength(1);
     expect((await bestand()).cursor['skill:sk-ereignis-00000001'].nr).toBe(2);
     // Die Ereignis-Zeile im Takt (lib/manni/takt.ts `faellig`) liefert ihn ebenso — ein Weg.
-    await db.bestandEntfernen('zoe-auftraege');
+    await ablageLeeren('zoe-auftraege');
     await db.saveJson(BESTAND, { ...(await bestand()), cursor: {} });
     const { faellig } = await import('@/lib/manni/takt');
     expect((await faellig(plus(TAG, 4))).filter(x => x.id.startsWith('ereignis-'))).toHaveLength(1);
@@ -399,7 +401,7 @@ describe('Takt: Ereignis-Skill läuft genau einmal, Sichtregel, „An Manni gebe
     expect(zoe).toHaveLength(1);
     expect(zoe[0]).toMatchObject({ person: 'person-a', status: 'offen', anlass: 'Takt: An Manni gegeben', eingabe: { ereignisId: expect.stringMatching(/^aufgabe:a1:zoe:/) } });
     // Nachts: Ereignis entsteht, eingereiht wird erst ab 7 Uhr (Takt-Fenster).
-    await db.bestandEntfernen('zoe-auftraege');
+    await ablageLeeren('zoe-auftraege');
     vi.setSystemTime(new Date('2026-10-09T21:30:00.000Z')); // 23:30 Berlin
     expect((await anManniGeben('a2', 'person-a')).ok).toBe(true);
     expect((await A.lies()).filter(a => a.name === 'zoe-aufgaben')).toHaveLength(0);

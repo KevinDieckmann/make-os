@@ -1069,10 +1069,20 @@ export async function personAufzaehlen(id: string) {
   const kontakt = ((await loadJson<{ kontakte: Kontakt[] }>('kontakte'))?.kontakte ?? []).find(k => k.id === id);
   const m = merkmaleVon(id, kontakt);
   const { nenntPerson } = await import('./person-weitere');
-  const zoeProtokoll = ((await loadJson<{ eintraege?: { zeit: string; werkzeug: string; ok: boolean; quelle: string }[] }>('zoe-protokoll'))?.eintraege ?? [])
-    .filter(e => nenntPerson(e, m)).map(e => ({ zeit: e.zeit, werkzeug: e.werkzeug, ok: e.ok, quelle: e.quelle }));
-  const zoeStapel = ((await loadJson<{ vorschlaege?: { zeit: string; werkzeug: string; status: string; titel: string }[] }>('zoe-stapel'))?.vorschlaege ?? [])
-    .filter(v => nenntPerson(v, m)).map(v => ({ zeit: v.zeit, werkzeug: v.werkzeug, status: v.status, titel: v.titel }));
+  // Protokoll (18.12.): Altbestand UND die Fächer je Haushalt/Bereich (lib/manni/ablagen.ts).
+  const ablagen = await import('@/lib/manni/ablagen');
+  const zoeProtokoll: { zeit: string; werkzeug: string; ok: boolean; quelle: string }[] = [];
+  for (const pn of await ablagen.ablagenMitAlt(ablagen.PROTOKOLL)) {
+    zoeProtokoll.push(...((await loadJson<{ eintraege?: { zeit: string; werkzeug: string; ok: boolean; quelle: string }[] }>(pn))?.eintraege ?? [])
+      .filter(e => nenntPerson(e, m)).map(e => ({ zeit: e.zeit, werkzeug: e.werkzeug, ok: e.ok, quelle: e.quelle })));
+  }
+  // Stapel (18.12.): Altbestand UND die Fächer je Haushalt/Bereich (lib/manni/stapel-ablage.ts).
+  const { STAPEL_ALT, stapelFaecherAlle } = await import('@/lib/manni/stapel-ablage');
+  const zoeStapel: { zeit: string; werkzeug: string; status: string; titel: string }[] = [];
+  for (const sn of [STAPEL_ALT, ...(await stapelFaecherAlle())]) {
+    zoeStapel.push(...((await loadJson<{ vorschlaege?: { zeit: string; werkzeug: string; status: string; titel: string }[] }>(sn))?.vorschlaege ?? [])
+      .filter(v => nenntPerson(v, m)).map(v => ({ zeit: v.zeit, werkzeug: v.werkzeug, status: v.status, titel: v.titel })));
+  }
   const aenderungsprotokoll = await protokollDerPerson(m.fingerabdruecke);
   const weitereSpeicher = await weitereAufzaehlen(m);
   const teamVorschlaege = await (await import('./team-vorschlaege')).teamVorschlaegeVon(id, m.emails).catch(() => []);

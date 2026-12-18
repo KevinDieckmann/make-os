@@ -20,10 +20,16 @@
 //     ausgeführt; so führt ein Doppelklick, ein zweites Fenster oder „alle freigeben“ nichts doppelt aus. Schlägt
 //     die Ausführung fehl, `loslassen` → wieder „offen“. Ein Anspruch, der älter als ANSPRUCH_MS ist (abgestürzter
 //     Lauf), gilt als offen.
+//
+// 18.12. (Audit „Firma und Privat getrennt — auch in der Datenhaltung“): der Stapel liegt nicht mehr als EINE Datei je Instanz, sondern je
+// Haushalt und Bereich in Fächern `zoe-stapel--<haushalt>--business|privat|unklar` (lib/manni/stapel-ablage.ts). Der Altbestand `zoe-stapel`
+// wird weiter gelesen (Übergang) und nur durch ausdrückliche Handlungen geändert (entscheiden wie bisher an Ort und Stelle, „Bereich wählen“
+// verschiebt ins Fach). Grenze und Kürzen je Fach. Leser an eine Person: `vorschlaegeFuer`/`liesFuer` (nur die Fächer ihrer Sicht).
 
-import { loadJson, updateJsonAsync } from '@/lib/store/local-db';
+import { loadJson, updateJson, updateJsonAsync } from '@/lib/store/local-db';
 import { localDay } from '@/lib/zeit';
-import { entscheidungEintrag, haltFest, type EntscheidungArt } from './entscheidungen';
+import { entscheidungEintrag, haltFest, haushaltFuer, type EntscheidungArt } from './entscheidungen';
+import { STAPEL_ALT, STAPEL_FAECHER, faecherFuerSicht, fachVon, stapelFaecherAlle, stapelName } from './stapel-ablage';
 import type { Person } from './raum';
 import { neueKennung } from '@/lib/kennung';
 import type { AgentenStapelArt } from '@/lib/agenten/typen';
@@ -125,6 +131,11 @@ export interface Vorschlag {
    */
   fremdGelesen?: true;
   rechte?: string;
+  /**
+   * 18.12. (Ablage je Haushalt und Bereich, lib/manni/stapel-ablage.ts): wann „Bereich wählen“ den Eintrag in ein anderes Fach verschoben hat. Bricht
+   * der Prozess zwischen den beiden Schreibungen ab, steht er kurz in beiden Fächern — Leser nehmen dann den mit dem jüngeren Stempel.
+   */
+  verschobenAm?: string;
 }
 
 /** Die Bereichs-Felder eines Vorschlags — `lege` setzt sie selbst, eine Angabe des Aufrufers zählt nicht. */
@@ -172,8 +183,19 @@ export async function lege(v: Omit<Vorschlag, 'id' | 'zeit' | 'tag' | 'status'>,
     ...(b.bereich !== 'unklar' ? { bereich: b.bereich, ...(b.quelle ? { bereichQuelle: b.quelle } : {}), ...(b.ort ? { bereichOrt: b.ort } : {}) } : {}),
     ...(b.nennt?.length ? { bereichNennt: b.nennt } : {}),
   };
+  // Ablage je Haushalt und Bereich (18.12., lib/manni/stapel-ablage.ts): Fach des Bereichs im Haushalt der Person (ohne Person: des Inhabers).
+  const haushalt = await haushaltFuer(vorschlag.person);
+  const ziel = stapelName(haushalt, fachVon(vorschlag));
+  // Dieselbe Wirkung kann schon in einem anderen Fach liegen (von Hand verschoben, Altbestand) — vor der Sperre gelesen; im Zielfach prüft
+  // die Sperre selbst. Fächer desselben Haushalts plus Altbestand.
+  const gleich = (x: Vorschlag) => (vorschlag.einmalig ? x.einmalig === vorschlag.einmalig : false)
+    || (AKTIV.has(x.status) && (x.person ?? null) === (vorschlag.person ?? null) && kennung(x.werkzeug, x.eingabe) === kennung(vorschlag.werkzeug, vorschlag.eingabe));
+  for (const name of [...STAPEL_FAECHER.map(f => stapelName(haushalt, f)).filter(n => n !== ziel), STAPEL_ALT]) {
+    const da = ((await loadJson<Stand>(name))?.vorschlaege ?? []).find(gleich);
+    if (da) return da;
+  }
   let schonDa: Vorschlag | undefined;
-  await updateJsonAsync<Stand>('zoe-stapel', async current => {
+  await updateJsonAsync<Stand>(ziel, async current => {
     const liste = current?.vorschlaege ?? [];
     const offen = liste.filter(x => AKTIV.has(x.status));
     // Liegt dieselbe Wirkung schon offen da, kommt nichts Zweites dazu — aber nur für DIESELBE Person (09.10., Agenten-Datenschicht):
@@ -182,6 +204,7 @@ export async function lege(v: Omit<Vorschlag, 'id' | 'zeit' | 'tag' | 'status'>,
     schonDa = (vorschlag.einmalig ? liste.find(x => x.einmalig === vorschlag.einmalig) : undefined)
       ?? offen.find(x => (x.person ?? null) === (vorschlag.person ?? null) && kennung(x.werkzeug, x.eingabe) === kennung(vorschlag.werkzeug, vorschlag.eingabe));
     if (schonDa) return { vorschlaege: liste };
+    // Grenze je Fach (18.12.): GRENZE gilt für jedes Fach einzeln; gekürzt wird nur dauerhaft Festgehaltenes (nie still).
     const erledigt = liste.filter(x => !AKTIV.has(x.status));
     const platz = Math.max(0, GRENZE - offen.length - 1);
     return { vorschlaege: [vorschlag, ...offen, ...erledigt.slice(0, platz), ...(await nichtKuerzbar(erledigt.slice(platz)))] };
@@ -268,9 +291,46 @@ export const vorschlagSichtbar = (v: { person?: string; gruppe: string; eingabe?
   return imHaushalt && (privat || !vorschlagPrivat(v));
 };
 
+/**
+ * Einträge aus den genannten Beständen zusammenführen (rein): je Kennung EIN Eintrag (nach einem abgebrochenen Verschieben der mit dem jüngeren
+ * `verschobenAm`), Reihenfolge wie bisher — offene/laufende zuerst, dann die übrigen, je neueste zuerst.
+ */
+export function stapelVereinen(listen: readonly (readonly Vorschlag[])[]): Vorschlag[] {
+  const je = new Map<string, Vorschlag>();
+  for (const l of listen) for (const v of l) {
+    const da = je.get(v.id);
+    if (!da || (v.verschobenAm ?? '') > (da.verschobenAm ?? '')) je.set(v.id, v);
+  }
+  const rang = (v: Vorschlag) => (AKTIV.has(v.status) ? 0 : 1);
+  return Array.from(je.values()).sort((x, y) => rang(x) - rang(y) || (y.zeit ?? '').localeCompare(x.zeit ?? ''));
+}
+
+async function liesBestaende(namen: readonly string[]): Promise<Vorschlag[]> {
+  const listen: Vorschlag[][] = [];
+  for (const n of namen) listen.push((await loadJson<Stand>(n))?.vorschlaege ?? []);
+  return stapelVereinen(listen);
+}
+
+/** Alle Bestände des Stapels: Fächer aller Haushalte + Altbestand (Takt, Fristen — Leser an eine Person nehmen `vorschlaegeFuer`/`liesFuer`). */
+async function alleBestaende(): Promise<string[]> {
+  return [...(await stapelFaecherAlle()), STAPEL_ALT];
+}
+
+/** ALLE Vorschläge der Instanz (Systemläufe ohne Person). Ein Leser an eine Person nimmt `liesFuer` bzw. `vorschlaegeFuer`. */
 export async function lies(nur?: VorschlagStatus): Promise<Vorschlag[]> {
-  const s = await loadJson<Stand>('zoe-stapel');
-  const liste = (s?.vorschlaege ?? []).map(sicht);
+  const liste = (await liesBestaende(await alleBestaende())).map(sicht);
+  return nur ? liste.filter(x => x.status === nur) : liste;
+}
+
+/**
+ * Nur die Fächer, die eine Person in einer Sicht lesen darf (18.12.): Haushalt der Person, Privat-Fach nur mit Privat-Zugang und nie in der Sicht
+ * Business, Business-Fach nie in der Sicht Privat, Klärfach und Altbestand in beiden. Die Sicht-Regeln (`vorschlagSichtbar`, `passtZurSicht`)
+ * filtern danach weiter — das hier ist die Trennung in der Datenhaltung, nicht der Ersatz für die Filter.
+ */
+export async function liesFuer(person: string, nur?: VorschlagStatus, o: { space?: Bereich | null; privat?: boolean } = {}): Promise<Vorschlag[]> {
+  const haushalt = await haushaltFuer(person);
+  const namen = [...faecherFuerSicht(o.space ?? null, o.privat ?? true).map(f => stapelName(haushalt, f)), STAPEL_ALT];
+  const liste = (await liesBestaende(namen)).map(sicht);
   return nur ? liste.filter(x => x.status === nur) : liste;
 }
 
@@ -298,13 +358,44 @@ export async function vorschlaegeFuer(person: string | null, nur?: VorschlagStat
   if (!k) return [];
   // Sicht Privat/Business (09.10. spät): nur Vorschläge dieses Bereichs und die unklaren (in beiden), lib/manni/bereich.ts `passtZurSicht`.
   // Firmen-Akte (Prüf-Funde 11.10.): dieselbe Regel wie `rechtZugangFuer` — volles Mitglied (Haushalt am Konto, nicht „nur Business“) im Haushalt der Inhaber.
-  return (await lies(nur)).filter(v => vorschlagSichtbar(v, person, k.imHaushalt, k.privat, k.vollesMitglied) && passtZurSicht(v, space));
+  return (await liesFuer(person, nur, { space, privat: k.privat })).filter(v => vorschlagSichtbar(v, person, k.imHaushalt, k.privat, k.vollesMitglied) && passtZurSicht(v, space));
 }
 
 export async function hole(id: string): Promise<Vorschlag | null> {
-  const s = await loadJson<Stand>('zoe-stapel');
-  const v = (s?.vorschlaege ?? []).find(x => x.id === id);
+  const v = (await liesBestaende(await alleBestaende())).find(x => x.id === id);
   return v ? sicht(v) : null;
+}
+
+/** In welchem Bestand liegt der Eintrag (Fach oder Altbestand)? — nach einem abgebrochenen Verschieben der mit dem jüngeren Stempel. */
+async function bestandMit(id: string): Promise<string | null> {
+  let treffer: { name: string; v: Vorschlag } | null = null;
+  for (const name of await alleBestaende()) {
+    const v = ((await loadJson<Stand>(name))?.vorschlaege ?? []).find(x => x.id === id);
+    if (v && (!treffer || (v.verschobenAm ?? '') > (treffer.v.verschobenAm ?? ''))) treffer = { name, v };
+  }
+  return treffer?.name ?? null;
+}
+
+/**
+ * Einen Eintrag IN der Sperre seines Bestands ändern (18.12.). `tu` bekommt Liste und Index und gibt die neue Liste zurück (oder null = nichts
+ * schreiben). Wurde der Eintrag zwischen Suchen und Sperren verschoben, sucht es erneut (höchstens dreimal). Liefert, ob er gefunden wurde.
+ */
+async function mitEintrag(id: string, tu: (liste: Vorschlag[], i: number, bestand: string) => Promise<Vorschlag[] | null> | Vorschlag[] | null): Promise<boolean> {
+  for (let versuch = 0; versuch < 3; versuch++) {
+    const name = await bestandMit(id);
+    if (!name) return false;
+    let da = false;
+    await updateJsonAsync<Stand>(name, async current => {
+      const liste = current?.vorschlaege ?? [];
+      const i = liste.findIndex(x => x.id === id);
+      if (i < 0) return current as Stand;
+      da = true;
+      const neu = await tu(liste, i, name);
+      return neu ? { vorschlaege: neu } : (current as Stand);
+    });
+    if (da) return true;
+  }
+  return false;
 }
 
 /**
@@ -323,20 +414,24 @@ export type BereichSetzen = { ok: true; v: Vorschlag } | { ok: false; status: 40
  */
 export async function bereichSetzen(id: string, bereich: Bereich, o: { von: string; stand?: string | null; pruefe?: (v: Vorschlag) => { status: 403 | 404 | 409; fehler: string } | null }): Promise<BereichSetzen> {
   let raus: BereichSetzen = { ok: false, status: 404, fehler: 'Vorschlag nicht gefunden.' };
-  await updateJsonAsync<Stand>('zoe-stapel', async current => {
-    const liste = current?.vorschlaege ?? [];
-    const i = liste.findIndex(x => x.id === id);
-    if (i < 0) return current as Stand;
+  // Ablage je Bereich (18.12.): der Eintrag wandert in das Fach seines neuen Bereichs — IN der Sperre der Quelle (außen) und des Ziels (innen,
+  // ein ANDERER Bestand): erst steht er im Ziel, dann fällt er aus der Quelle (bricht es dazwischen ab, liegt er kurz doppelt, nie gar nicht;
+  // Leser nehmen den mit dem jüngeren `verschobenAm`). Auch ein Eintrag des Altbestands wandert so — „Bereich wählen“ ist eine ausdrückliche Handlung.
+  await mitEintrag(id, async (liste, i, quelle) => {
     const v = sicht(liste[i]);
     const nein = o.pruefe?.(v) ?? null;
-    if (nein) { raus = { ok: false, ...nein }; return current as Stand; }
-    if (v.status !== 'offen') { raus = { ok: false, status: 409, fehler: v.status === 'in_arbeit' ? 'Wird gerade übernommen — Bereich nicht geändert.' : `Schon entschieden (${v.status}) — Bereich nicht geändert.`, v }; return current as Stand; }
-    if (o.stand && o.stand !== vorschlagStand(v)) { raus = { ok: false, status: 409, fehler: 'Inzwischen geändert — bitte neu ansehen. Bereich nicht geändert.', v }; return current as Stand; }
+    if (nein) { raus = { ok: false, ...nein }; return null; }
+    if (v.status !== 'offen') { raus = { ok: false, status: 409, fehler: v.status === 'in_arbeit' ? 'Wird gerade übernommen — Bereich nicht geändert.' : `Schon entschieden (${v.status}) — Bereich nicht geändert.`, v }; return null; }
+    if (o.stand && o.stand !== vorschlagStand(v)) { raus = { ok: false, status: 409, fehler: 'Inzwischen geändert — bitte neu ansehen. Bereich nicht geändert.', v }; return null; }
     const ortPasst = v.bereichOrt && v.bereich === bereich;
     const { bereichOrt: _o, ...ohneOrt } = v;
     const neu: Vorschlag = { ...(ortPasst ? v : ohneOrt), bereich, bereichQuelle: 'hand', bereichVon: String(o.von || 'system').slice(0, 40) };
-    raus = { ok: true, v: neu };
-    return { vorschlaege: liste.map((x, j) => (j === i ? neu : x)) };
+    const ziel = stapelName(await haushaltFuer(neu.person), fachVon(neu));
+    if (ziel === quelle) { raus = { ok: true, v: neu }; return liste.map((x, j) => (j === i ? neu : x)); }
+    const verschoben: Vorschlag = { ...neu, verschobenAm: new Date().toISOString() };
+    await updateJson<Stand>(ziel, cur => ({ vorschlaege: [verschoben, ...(cur?.vorschlaege ?? []).filter(x => x.id !== id)] }));
+    raus = { ok: true, v: verschoben };
+    return liste.filter((_, j) => j !== i);
   });
   return raus;
 }
@@ -358,32 +453,27 @@ export const BEREICH_FEHLT = 'Erst den Bereich wählen (Privat oder Business), d
 export async function beanspruche(id: string, von: string, pruefe?: (v: Vorschlag) => { status: 403 | 404 | 409; fehler: string } | null): Promise<Anspruch> {
   let raus: Anspruch = { ok: false, status: 404, fehler: 'Vorschlag nicht gefunden.' };
   const jetzt = new Date().toISOString();
-  await updateJsonAsync<Stand>('zoe-stapel', async current => {
-    const liste = current?.vorschlaege ?? [];
-    const i = liste.findIndex(x => x.id === id);
-    if (i < 0) return { vorschlaege: liste };
+  await mitEintrag(id, (liste, i) => {
     const v = sicht(liste[i]);
-    if (v.status === 'in_arbeit') { raus = { ok: false, status: 409, fehler: 'Wird gerade übernommen — nichts doppelt ausgeführt.' }; return { vorschlaege: liste }; }
-    if (v.status !== 'offen') { raus = { ok: false, status: 409, fehler: `Schon entschieden (${v.status}).` }; return { vorschlaege: liste }; }
+    if (v.status === 'in_arbeit') { raus = { ok: false, status: 409, fehler: 'Wird gerade übernommen — nichts doppelt ausgeführt.' }; return null; }
+    if (v.status !== 'offen') { raus = { ok: false, status: 409, fehler: `Schon entschieden (${v.status}).` }; return null; }
     const nein = pruefe?.(v) ?? null;
-    if (nein) { raus = { ok: false, ...nein }; return { vorschlaege: liste }; }
-    if (!bereichAus(v.bereich)) { raus = { ok: false, status: 409, fehler: BEREICH_FEHLT, code: BEREICH_FEHLT_CODE }; return { vorschlaege: liste }; }
+    if (nein) { raus = { ok: false, ...nein }; return null; }
+    if (!bereichAus(v.bereich)) { raus = { ok: false, status: 409, fehler: BEREICH_FEHLT, code: BEREICH_FEHLT_CODE }; return null; }
     const neu: Vorschlag = { ...v, status: 'in_arbeit', inArbeit: { seit: jetzt, von: String(von || 'system').slice(0, 40) } };
     raus = { ok: true, v: neu };
-    return { vorschlaege: liste.map((x, j) => (j === i ? neu : x)) };
+    return liste.map((x, j) => (j === i ? neu : x));
   });
   return raus;
 }
 
 /** Ausführung gescheitert: der Anspruch fällt weg, der Vorschlag ist wieder offen. */
 export async function loslassen(id: string): Promise<void> {
-  await updateJsonAsync<Stand>('zoe-stapel', async current => {
-    const liste = current?.vorschlaege ?? [];
-    return { vorschlaege: liste.map(x => {
-      if (x.id !== id || x.status !== 'in_arbeit') return x;
-      const { inArbeit: _a, ...rest } = x;
-      return { ...rest, status: 'offen' as const };
-    }) };
+  await mitEintrag(id, (liste, i) => {
+    const x = liste[i];
+    if (x.status !== 'in_arbeit') return null;
+    const { inArbeit: _a, ...rest } = x;
+    return liste.map((y, j) => (j === i ? { ...rest, status: 'offen' as const } : y));
   });
 }
 
@@ -401,12 +491,9 @@ export async function entscheide(
   extra?: { grund?: string; ergebnis?: string; eingabe?: Record<string, unknown>; von?: string | null; ausArbeit?: boolean; zurueck?: boolean },
 ): Promise<Vorschlag | null> {
   let raus: Vorschlag | null = null;
-  await updateJsonAsync<Stand>('zoe-stapel', async current => {
-    const liste = current?.vorschlaege ?? [];
-    const i = liste.findIndex(x => x.id === id);
-    if (i < 0) return { vorschlaege: liste };
+  await mitEintrag(id, async (liste, i) => {
     const x = sicht(liste[i]);
-    if (!(x.status === 'offen' || (x.status === 'in_arbeit' && extra?.ausArbeit))) return { vorschlaege: liste };
+    if (!(x.status === 'offen' || (x.status === 'in_arbeit' && extra?.ausArbeit))) return null;
     const { inArbeit: _a, ...ohneAnspruch } = x;
     const von = extra?.von && /^[a-z0-9-]{1,40}$/.test(extra.von) ? extra.von : undefined;
     const neu: Vorschlag = {
@@ -428,7 +515,7 @@ export async function entscheide(
       console.error('[zoe-stapel] Entscheidung nicht dauerhaft festgehalten (wird vor dem Kürzen nachgetragen):', e instanceof Error ? e.message : e);
     }
     raus = neu;
-    return { vorschlaege: liste.map((y, j) => (j === i ? neu : y)) };
+    return liste.map((y, j) => (j === i ? neu : y));
   });
   // Wichtiges Ereignis fürs Brain: den _App-Spiegel gebündelt nachziehen (nur wenn eingeschaltet, nie blockierend).
   if (raus && process.env.MAKE_OS_APP_SPIEGEL?.trim() === 'an') void import('@/lib/brain/app-spiegel').then(m => m.spiegelAnstossen()).catch(() => {});
@@ -449,16 +536,19 @@ export async function entscheide(
  * scheitert das, bleibt es stehen (nie still). Liefert die Zahl.
  */
 export async function stapelFrist(grenze: string): Promise<number> {
-  if ((await loadJson<Stand>('zoe-stapel')) === null) return 0;
   let n = 0;
-  await updateJsonAsync<Stand>('zoe-stapel', async current => {
-    const liste = current?.vorschlaege ?? [];
-    const alt = liste.filter(x => !AKTIV.has(x.status) && (x.entschiedenAm ?? x.zeit ?? '').slice(0, 10) < grenze);
-    if (!alt.length) return current as Stand;
-    const bleibt = new Set((await nichtKuerzbar(alt)).map(x => x.id));
-    const weg = new Set(alt.filter(x => !bleibt.has(x.id)).map(x => x.id));
-    n = weg.size;
-    return n ? { vorschlaege: liste.filter(x => !weg.has(x.id)) } : (current as Stand);
-  });
+  // Jedes Fach und der Altbestand je für sich, in der eigenen Sperre (18.12.).
+  for (const name of await alleBestaende()) {
+    if ((await loadJson<Stand>(name)) === null) continue;
+    await updateJsonAsync<Stand>(name, async current => {
+      const liste = current?.vorschlaege ?? [];
+      const alt = liste.filter(x => !AKTIV.has(x.status) && (x.entschiedenAm ?? x.zeit ?? '').slice(0, 10) < grenze);
+      if (!alt.length) return current as Stand;
+      const bleibt = new Set((await nichtKuerzbar(alt)).map(x => x.id));
+      const weg = new Set(alt.filter(x => !bleibt.has(x.id)).map(x => x.id));
+      n += weg.size;
+      return weg.size ? { vorschlaege: liste.filter(x => !weg.has(x.id)) } : (current as Stand);
+    });
+  }
   return n;
 }

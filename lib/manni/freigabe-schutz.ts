@@ -56,7 +56,11 @@ export function wortErlaubt(v: VorschlagFuerSchutz): boolean {
   return jaPerWortVorschlag({ eingabe: v.eingabe as { fremd?: unknown; wirkung?: unknown } | null, fremdGelesen: v.fremdGelesen, rechte: v.rechte });
 }
 
-export type FreigabeWeg = { dienst: boolean; per: 'wort' | 'klick'; stand: string | null };
+/**
+ * `kanal` (18.12., lib/zugang/kanal.ts): das Ja kam über Telegram/WhatsApp — zählt wie der Dienstweg (nie Geld/Außen/Löschen, nie aus der
+ * Sitzung) und steht als dieser Kanal im Protokoll.
+ */
+export type FreigabeWeg = { dienst: boolean; per: 'wort' | 'klick'; stand: string | null; kanal?: 'telegram' | 'whatsapp' | null };
 export type FreigabeNein = { status: 403 | 409; code: 'nur-sitzung' | 'nur-klick' | 'stand-fehlt'; fehler: string };
 
 /** `per` aus dem Körper: nur 'wort' oder 'klick' — fehlt/anderes = 'klick' (Altbestand der Oberflächen). */
@@ -65,11 +69,11 @@ export const perAus = (x: unknown): 'wort' | 'klick' => (x === 'wort' ? 'wort' :
 /** Darf dieser Weg den Vorschlag freigeben? null = ja. Reihenfolge: Dienstweg → Wort → Stand. */
 export function freigabeWegPruefen(v: VorschlagFuerSchutz, w: FreigabeWeg): FreigabeNein | null {
   const streng = brauchtSitzungsKlick(v);
-  if (streng && w.dienst) return { status: 403, code: 'nur-sitzung', fehler: NUR_SITZUNG_TEXT };
+  if (streng && (w.dienst || !!w.kanal)) return { status: 403, code: 'nur-sitzung', fehler: NUR_SITZUNG_TEXT };
   if (w.per === 'wort' && !wortErlaubt(v)) return { status: 409, code: 'nur-klick', fehler: NUR_KLICK_TEXT };
   if (streng && !w.stand) return { status: 409, code: 'stand-fehlt', fehler: STAND_FEHLT_TEXT };
   return null;
 }
 
 /** Kanal fürs Protokoll (rein). */
-export const kanalVon = (w: { dienst: boolean; per: 'wort' | 'klick' }): FreigabeKanal => (w.dienst ? 'dienst' : w.per === 'wort' ? 'stimme' : 'sitzung');
+export const kanalVon = (w: { dienst: boolean; per: 'wort' | 'klick'; kanal?: 'telegram' | 'whatsapp' | null }): FreigabeKanal => (w.kanal ? w.kanal : w.dienst ? 'dienst' : w.per === 'wort' ? 'stimme' : 'sitzung');

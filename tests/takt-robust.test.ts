@@ -7,6 +7,7 @@ import { describe, it, expect, beforeAll, afterAll, afterEach, vi } from 'vitest
 import { mkdtempSync, rmSync, writeFileSync, readdirSync, unlinkSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { ablageLeeren } from './stapel-hilfe';
 
 const ordner = mkdtempSync(path.join(tmpdir(), 'make-os-takt-robust-'));
 process.env.MAKE_OS_DATEN_DIR = ordner;
@@ -42,7 +43,7 @@ describe('Warteschlange: aufräumen statt abschneiden', () => {
       ...Array.from({ length: 450 }, (_, i) => auftrag({ id: `a-puls-${i}`, name: 'tageslauf', tag: '2026-10-09', status: 'fertig' })),
       auftrag({ id: 'a-morgen', name: 'morgen', tag: '2026-10-09', status: 'fertig' }),
     ];
-    await db.saveJson('zoe-auftraege', { auftraege: liste });
+    await ablageLeeren('zoe-auftraege'); await db.saveJson('zoe-auftraege', { auftraege: liste });
     const r = await q.reihe([{ art: 'agent', name: 'probe-neu' }], jetzt);
     expect(r.angelegt).toHaveLength(1);
     const danach = await q.lies();
@@ -69,14 +70,14 @@ describe('Warteschlange: aufräumen statt abschneiden', () => {
     const q = await import('@/lib/manni/auftraege');
     const jetzt = new Date('2026-10-09T10:00:00Z');
     const voll = Array.from({ length: q.HARTE_GRENZE }, (_, i) => auftrag({ id: `a-o-${i}`, name: 'research', tag: '2026-10-09', status: 'offen' }));
-    await db.saveJson('zoe-auftraege', { auftraege: voll });
+    await ablageLeeren('zoe-auftraege'); await db.saveJson('zoe-auftraege', { auftraege: voll });
     const r = await q.reihe([{ art: 'agent', name: 'tagesstart' }, { art: 'agent', name: 'morgen' }], jetzt);
     expect(r).toMatchObject({ angelegt: [], abgelehnt: 2 });
     expect(await q.lies()).toHaveLength(q.HARTE_GRENZE);
     expect(await q.warteschlangeLage(jetzt)).toMatchObject({ gesamt: q.HARTE_GRENZE, abgelehntHeute: 2 });
     const { taktRobustBefunde } = await import('@/lib/hoi/lage');
     expect(taktRobustBefunde({ warteschlange: await q.warteschlangeLage(jetzt), sperreLesbar: true, tagesstart: null, headsVoll: [] })[0]).toMatchObject({ id: 'warteschlange', ampel: 'rot' });
-    await db.saveJson('zoe-auftraege', { auftraege: [] });
+    await ablageLeeren('zoe-auftraege');
   });
 
   it('POST /api/manni/auftraege: mehr als 40 auf einmal → 413 statt still gekürzt', async () => {
@@ -138,7 +139,7 @@ describe('Not-Aus fail-closed: unlesbare Einstellungen = angehalten', () => {
 describe('Überlappende Läufe', () => {
   it('ein Fehlschlag steht nicht sofort wieder zur Übernahme bereit (Pause 5 · 3^(n−1) Min.)', async () => {
     const q = await import('@/lib/manni/auftraege');
-    await db.saveJson('zoe-auftraege', { auftraege: [] });
+    await ablageLeeren('zoe-auftraege');
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-10-09T08:00:00Z'));
     await q.reihe([{ art: 'agent', name: 'probe-pause' }]);
@@ -156,7 +157,7 @@ describe('Überlappende Läufe', () => {
 
   it('Herzschlag hält die Pacht eines lebenden Laufs frisch — nur der Halter, höchstens 15 Min. nach Beginn', async () => {
     const q = await import('@/lib/manni/auftraege');
-    await db.saveJson('zoe-auftraege', { auftraege: [] });
+    await ablageLeeren('zoe-auftraege');
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-10-09T09:00:00Z'));
     await q.reihe([{ art: 'agent', name: 'probe-herz' }]);
@@ -201,7 +202,7 @@ describe('Takt: hakt der Morgenlauf, laufen die übrigen Läufe; der Tageslauf t
     const { faellig } = await import('@/lib/manni/takt');
     const jetzt = new Date('2026-10-09T08:30:00Z'); // 10:30 Berlin
     await db.saveJson('tagesstart', { lastRun: '2026-10-08' });
-    await db.saveJson('zoe-auftraege', { auftraege: [auftrag({ id: 'a-ts', name: 'tagesstart', tag: '2026-10-09', status: 'fehler', versuche: 3, beendet: '2026-10-09T05:00:00.000Z' })] });
+    await ablageLeeren('zoe-auftraege'); await db.saveJson('zoe-auftraege', { auftraege: [auftrag({ id: 'a-ts', name: 'tagesstart', tag: '2026-10-09', status: 'fehler', versuche: 3, beendet: '2026-10-09T05:00:00.000Z' })] });
     const ids = (await faellig(jetzt)).map(f => f.id);
     expect(ids).toContain('morgen');
     expect(ids).toContain('tagesstart'); // er selbst wird weiter versucht
@@ -213,7 +214,7 @@ describe('Takt: hakt der Morgenlauf, laufen die übrigen Läufe; der Tageslauf t
     const { faellig } = await import('@/lib/manni/takt');
     const jetzt = new Date('2026-10-09T08:30:00Z');
     await db.saveJson('tagesstart', { lastRun: '2026-10-08' });
-    await db.saveJson('zoe-auftraege', { auftraege: [auftrag({ id: 'a-ts', name: 'tagesstart', tag: '2026-10-09', status: 'fehler', versuche: 3, beendet: '2026-10-09T05:00:00.000Z' })] });
+    await ablageLeeren('zoe-auftraege'); await db.saveJson('zoe-auftraege', { auftraege: [auftrag({ id: 'a-ts', name: 'tagesstart', tag: '2026-10-09', status: 'fehler', versuche: 3, beendet: '2026-10-09T05:00:00.000Z' })] });
     await db.saveJson('agenten-einstellung--probe-haus', { v: 1, heads: {}, notAus: { seit: '2026-10-09T05:00:00.000Z', von: 'person-a' } });
     try {
       const ids = (await faellig(jetzt)).map(f => f.id);
@@ -229,7 +230,7 @@ describe('Takt: hakt der Morgenlauf, laufen die übrigen Läufe; der Tageslauf t
     const { faellig } = await import('@/lib/manni/takt');
     const jetzt = new Date('2026-10-09T05:30:00Z'); // 07:30 Berlin
     await db.saveJson('tagesstart', { lastRun: '2026-10-08', laeuft: { tag: '2026-10-09', seit: '2026-10-09T05:25:00Z' } });
-    await db.saveJson('zoe-auftraege', { auftraege: [] });
+    await ablageLeeren('zoe-auftraege');
     expect((await faellig(jetzt)).map(f => f.id)).not.toContain('tagesstart');
   });
 
@@ -237,7 +238,7 @@ describe('Takt: hakt der Morgenlauf, laufen die übrigen Läufe; der Tageslauf t
     const { faellig } = await import('@/lib/manni/takt');
     const jetzt = new Date('2026-10-09T09:30:00Z'); // 11:30 Berlin
     await db.saveJson('tagesstart', { lastRun: '2026-10-09' });
-    await db.saveJson('zoe-auftraege', { auftraege: [] });
+    await ablageLeeren('zoe-auftraege');
     const tl = (await faellig(jetzt)).find(f => f.auftrag.name === 'tageslauf');
     expect(tl?.auftrag.person).toBe('person-a');
   });
