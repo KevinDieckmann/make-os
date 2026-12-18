@@ -69,7 +69,9 @@ const NEU_SEIT_V3: ReadonlySet<string> = new Set(['aktion_vorbereiten',
   // 18.12. A3 „Marketing, Netzwerken, Events“ (lib/manni/marketing-werkzeuge.ts): nur Business.
   'netzwerk_lage', 'event_notiz', 'kampagne_zuordnen', 'netzwerk_erinnerung',
   // 18.12. A5b „Heute, Aufgaben und Projekte, Inbox“ (lib/manni/heute-werkzeuge.ts · projekt-werkzeuge.ts · inbox-werkzeuge.ts).
-  'heute_lage', 'top3_festlegen', 'projekt_struktur', 'aufgabe_verschieben', 'projekt_anlegen', 'inbox_lage', 'inbox_aktion']);
+  'heute_lage', 'top3_festlegen', 'projekt_struktur', 'aufgabe_verschieben', 'projekt_anlegen', 'inbox_lage', 'inbox_aktion',
+  // 18.12. Gegenprüfung (Punkt 4): Termin mit Kontakt verknüpfen — immer Karte (lib/manni/termin-verknuepfen.ts).
+  'termin_verknuepfen']);
 
 const konto = (id: string, speicher: string, rolle: 'inhaber' | 'mitglied', extra: Record<string, unknown> = {}) =>
   ({ id, speicher, email: `${speicher}@example.invalid`, name: speicher, rolle, hash: 'x', salz: 'y', angelegt: '2026-01-01', teilt: { gesundheit: [] }, haushalt: 'haus', ...extra });

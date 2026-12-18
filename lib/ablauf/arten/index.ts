@@ -20,6 +20,7 @@ import { ZIELE_REVIEW_PRIVAT } from './ziele-review-privat';
 import { TERMIN_VORBEREITEN } from './termin-vorbereiten';
 import { FRISTEN_DURCHGANG } from './fristen-durchgang';
 import { FREIGABEN_DURCHGANG } from './freigaben-durchgang';
+import { FREIGABEN_DURCHGANG_PRIVAT } from './freigaben-durchgang-privat';
 // 18.12. (A4): Lieferung und Prozesse.
 import { LIEFERWOCHE } from './lieferwoche';
 import { MANDAT_START } from './mandat-start';
@@ -49,6 +50,7 @@ export const ABLAUF_ARTEN: readonly AblaufArt[] = [
   WOCHEN_RUECKBLICK_PRIVAT,
   FRISTEN_DURCHGANG,
   FREIGABEN_DURCHGANG,
+  FREIGABEN_DURCHGANG_PRIVAT, // Gegenprüfung 18.12. (Punkt 3)
   LIEFERWOCHE,
   MANDAT_START,
   PROZESS_VORBEREITEN,

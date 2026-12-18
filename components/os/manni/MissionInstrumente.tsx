@@ -7,7 +7,7 @@
 // Audit 18.12.: jede Antwort wird geprüft — eine gescheiterte Quelle heißt „nicht geladen“ (nie eine falsche Lücke); scheitern beide, steht ein
 // Hinweis mit „Neu laden“ da. Skelett-Kacheln statt „…“, aria-busy; jedes Instrument trägt sein „i“ (Wie gerechnet · Beispiel · Was tun).
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type MouseEvent } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useMission } from './useMission';
 import { fensterDazu, fensterSetzen } from './fenster';
@@ -16,7 +16,8 @@ import type { PrivatInstrument } from '@/lib/manni/instrumente-privat';
 import { FARBE, ECKE } from '@/lib/make-one/design';
 import { SEITEN_SUCHE } from '@/lib/make-one/seiten';
 import { kennzahlTextVon } from '@/lib/erklaerungen/kennzahlen';
-import { Erklaert, Hinweis, Knopf } from '../ui';
+import { Hinweis, Knopf } from '../ui';
+import { ErklaerKnopf, ErklaerPanel, type ErklaerAbschnitt } from '../ui/erklaerung';
 
 const TON: Record<InstrumentTon, string> = { gruen: FARBE.aktiv, gelb: FARBE.achtung, rot: FARBE.kritisch, grau: FARBE.inkLeise };
 const ERKLAERUNG: Record<Instrument['id'], ReturnType<typeof kennzahlTextVon>> = {
@@ -26,6 +27,69 @@ const ERKLAERUNG: Record<Instrument['id'], ReturnType<typeof kennzahlTextVon>> =
   pipeline: kennzahlTextVon('manni.pipeline'),
   ueberfaellig: kennzahlTextVon('manni.ueberfaellig'),
 };
+const ERKLAERUNG_PRIVAT: Record<PrivatInstrument['id'], ErklaerAbschnitt[]> = {
+  'privat-score': kennzahlTextVon('manni.privat-score'),
+  routinen: kennzahlTextVon('manni.routinen'),
+  erholung: kennzahlTextVon('manni.erholung'),
+  haushalt: kennzahlTextVon('manni.haushalt'),
+  familie: kennzahlTextVon('manni.familie'),
+};
+
+/**
+ * Die Zahl eines Segments (Prüf-Schleife 19.12.): „7.750 € / 20.000 €“ steht als große Zahl + kleines „von 20.000 €“ darunter; ein Satz statt
+ * einer Zahl („kein Verbrauch“) wird kleiner und darf zwei Zeilen nehmen — nie abgeschnitten mitten im Wort.
+ */
+function SegmentZahl({ anzeige }: { anzeige: string | null }) {
+  if (!anzeige) return <span className="vision-segment-zahl" style={{ color: FARBE.inkLeise }}>fehlt</span>;
+  const [haupt, ziel] = anzeige.split(' / ');
+  const satz = !/\d/.test(haupt) || haupt.length > 11;
+  return (
+    <>
+      <span className={`vision-segment-zahl${satz ? ' vision-segment-zahl-satz' : ''}`} style={{ color: FARBE.ink }}>{haupt}</span>
+      {ziel && <span className="vision-segment-von">von {ziel}</span>}
+    </>
+  );
+}
+
+/** Was die Leiste je Segment braucht — Business und Privat liefern dieselbe Form. */
+interface Segment { id: string; titel: string; anzeige: string | null; luecke?: string; ton: InstrumentTon; anteil?: number | null; erklaerung: ErklaerAbschnitt[] }
+
+/**
+ * Die Instrumenten-Leiste (Prüf-Schleife 19.12.): EINE gläserne Leiste mit fünf gleich breiten Segmenten, feine Trennlinien statt fünf Kacheln —
+ * bricht nie um. Je Segment: Ring bzw. Punkt in der Zustandsfarbe, Wort (eine Zeile), Zahl (eine Zeile, voller Wert im Titel) und das „i“ in der
+ * Ecke (44 × 44 Tippfläche über dem Rand). Die geöffnete Erklärung steht unter der Leiste, volle Breite. Rechnet nichts.
+ */
+function InstrumentLeiste({ segmente, oeffnen }: { segmente: Segment[] | null; oeffnen: (id: string, e: MouseEvent) => void }) {
+  const [offen, setOffen] = useState<string | null>(null);
+  const offenesSegment = segmente?.find(s => s.id === offen);
+  return (
+    <div className="mission-instrumente" role="group" aria-label="Instrumente" aria-busy={segmente === null}>
+      <div className="vision-instrumentleiste">
+        {segmente === null
+          ? Array.from({ length: 5 }, (_, n) => <div key={n} className="vision-segment"><div className="manni-skelett" style={{ height: 40, borderRadius: ECKE.flach }} aria-hidden /></div>)
+          : segmente.map(i => (
+            <div key={i.id} className="vision-segment" data-ton={i.ton}>
+              <button type="button" onClick={e => oeffnen(i.id, e)} className="vision-segment-knopf"
+                title={i.luecke ? `${i.titel}: ${i.luecke}` : `${i.titel}: ${i.anzeige ?? 'fehlt'} — öffnen`}
+                aria-label={`${i.titel}: ${i.anzeige ?? i.luecke ?? 'fehlt'} — öffnen`}>
+                {typeof i.anteil === 'number' ? <Ring anteil={i.anteil} farbe={TON[i.ton]} /> : <span aria-hidden className="vision-segment-punkt" style={{ background: TON[i.ton], boxShadow: `0 0 10px ${TON[i.ton]}66` }} />}
+                <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  <span className="vision-segment-wort">{i.titel}</span>
+                  <SegmentZahl anzeige={i.anzeige} />
+                </span>
+              </button>
+              {i.erklaerung.length > 0 && (
+                <span className="vision-segment-i">
+                  <ErklaerKnopf offen={offen === i.id} onClick={() => setOffen(o => (o === i.id ? null : i.id))} id={`erkl-instrument-${i.id}`} name={i.titel} />
+                </span>
+              )}
+            </div>
+          ))}
+      </div>
+      {offenesSegment && <ErklaerPanel id={`erkl-instrument-${offenesSegment.id}`} abschnitte={offenesSegment.erklaerung} style={{ marginTop: 8 }} />}
+    </div>
+  );
+}
 
 function Ring({ anteil, farbe }: { anteil: number; farbe: string }) {
   const r = 15, u = 2 * Math.PI * r;
@@ -68,22 +132,9 @@ function InstrumentePrivat() {
     );
   }
   return (
-    <div className="mission-instrumente" role="group" aria-label="Instrumente" aria-busy={liste === null}>
-      {liste === null
-        ? Array.from({ length: 5 }, (_, n) => <div key={n} className="manni-skelett" style={{ minHeight: 56, borderRadius: ECKE.flach }} aria-hidden />)
-        : liste.map(i => (
-          <button key={i.id} type="button" onClick={() => { fensterSetzen([]); router.push(i.href); }}
-            title={i.luecke ? `${i.titel}: ${i.luecke}` : `${i.titel} öffnen`}
-            aria-label={`${i.titel}: ${i.anzeige ?? i.luecke ?? 'fehlt'} — öffnen`}
-            style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', minWidth: 0, minHeight: 56, padding: '8px 12px', borderRadius: ECKE.flach, border: `1px solid ${FARBE.linieWeich}`, background: FARBE.flaeche, color: FARBE.ink, cursor: 'pointer', textAlign: 'left', font: 'inherit' }}>
-            {typeof i.anteil === 'number' ? <Ring anteil={i.anteil} farbe={TON[i.ton]} /> : <span aria-hidden style={{ width: 8, height: 8, borderRadius: 4, flex: '0 0 auto', background: TON[i.ton] }} />}
-            <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-              <span style={{ fontSize: 11, letterSpacing: '.06em', textTransform: 'uppercase', color: FARBE.inkLeise, lineHeight: 1.25, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{i.titel}</span>
-              <span style={{ fontSize: 16, fontWeight: 650, lineHeight: 1.25, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: i.anzeige ? FARBE.ink : FARBE.inkLeise }}>{i.anzeige ?? 'fehlt'}</span>
-            </span>
-          </button>
-        ))}
-    </div>
+    <InstrumentLeiste
+      segmente={liste?.map(i => ({ id: i.id, titel: i.titel, anzeige: i.anzeige, luecke: i.luecke, ton: i.ton, anteil: i.anteil, erklaerung: ERKLAERUNG_PRIVAT[i.id] ?? [] })) ?? null}
+      oeffnen={id => { const i = liste?.find(x => x.id === id); if (i) { fensterSetzen([]); router.push(i.href); } }} />
   );
 }
 
@@ -131,23 +182,8 @@ function InstrumenteInhalt() {
   }
 
   return (
-    <div className="mission-instrumente" role="group" aria-label="Instrumente" aria-busy={liste === null}>
-      {liste === null
-        ? Array.from({ length: 5 }, (_, n) => <div key={n} className="manni-skelett" style={{ minHeight: 56, borderRadius: ECKE.flach }} aria-hidden />)
-        : liste.map(i => (
-          <Erklaert key={i.id} erklaerung={ERKLAERUNG[i.id]} name={i.titel} breit>
-            <button type="button" onClick={e => oeffnen(i, e.metaKey || e.ctrlKey)}
-              title={i.luecke ? `${i.titel}: ${i.luecke}` : `${i.titel} öffnen (⌘-Klick: daneben)`}
-              aria-label={`${i.titel}: ${i.anzeige ?? i.luecke ?? 'fehlt'} — öffnen`}
-              style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', minWidth: 0, minHeight: 56, padding: '8px 12px', borderRadius: ECKE.flach, border: `1px solid ${FARBE.linieWeich}`, background: FARBE.flaeche, color: FARBE.ink, cursor: 'pointer', textAlign: 'left', font: 'inherit' }}>
-              {i.id === 'nordstern' && typeof i.anteil === 'number' ? <Ring anteil={i.anteil} farbe={TON[i.ton]} /> : <span aria-hidden style={{ width: 8, height: 8, borderRadius: 4, flex: '0 0 auto', background: TON[i.ton] }} />}
-              <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-                <span style={{ fontSize: 11, letterSpacing: '.06em', textTransform: 'uppercase', color: FARBE.inkLeise, lineHeight: 1.25, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{i.titel}</span>
-                <span style={{ fontSize: 16, fontWeight: 650, lineHeight: 1.25, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: i.anzeige ? FARBE.ink : FARBE.inkLeise }}>{i.anzeige ?? 'fehlt'}</span>
-              </span>
-            </button>
-          </Erklaert>
-        ))}
-    </div>
+    <InstrumentLeiste
+      segmente={liste?.map(i => ({ id: i.id, titel: i.titel, anzeige: i.anzeige, luecke: i.luecke, ton: i.ton, anteil: i.id === 'nordstern' ? i.anteil : undefined, erklaerung: ERKLAERUNG[i.id] ?? [] })) ?? null}
+      oeffnen={(id, e) => { const i = liste?.find(x => x.id === id); if (i) oeffnen(i, e.metaKey || e.ctrlKey); }} />
   );
 }

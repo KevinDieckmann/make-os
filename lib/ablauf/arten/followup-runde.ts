@@ -11,6 +11,7 @@
 // Antworten an Manni tragen nur Kennungen, Zahlen und Zustände — kein Follow-up-Text, kein Name.
 
 import { ERGEBNISSE, anzeigename, type Ergebnis } from '@/lib/make-one/crm';
+import { MIT_NAECHSTEM } from './power-hour';
 import type { Faellig } from '@/lib/crm/followup';
 import type { Ablauf, AblaufAnfang, AblaufArt, AblaufEingabe, AblaufErgebnis, AblaufKontext, AblaufSchritt, AblaufStart, AblaufZug } from '../typen';
 import { brauchtKarte, zugAlsKarte } from '../zug-karte';
@@ -21,7 +22,7 @@ export const FOLLOWUP_RUNDE_AKTIONEN = ['erledigen', 'verschieben', 'entwurf', '
 const TAG = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Ein eingefrorenes Follow-up: nur Kennungen, Art, Fälligkeit, Gruppe — und im Lauf, was damit geschah. */
-export interface FrEintrag { id: string; kontaktId?: string; art: string; faellig: string; gruppe: string; bezugArt?: string; bezugId?: string; ergebnis?: 'erledigt' | 'verschoben'; entwurf?: number }
+export interface FrEintrag { id: string; kontaktId?: string; art: string; faellig: string; gruppe: string; bezugArt?: string; bezugId?: string; ergebnis?: 'erledigt' | 'verschoben'; entwurf?: number; /** Fiel weg (gelöscht, abgesagt, Art. 18) — steht nicht mehr für morgen an. */ entfallen?: boolean }
 export interface FrDaten { datum: string; eintraege: FrEintrag[] }
 
 const nein = (status: number, fehler: string) => ({ ok: false as const, status, fehler });
@@ -32,12 +33,30 @@ export function frDaten(a: Pick<Ablauf, 'daten'>): FrDaten {
   return { datum: typeof d.datum === 'string' ? d.datum : '', eintraege: Array.isArray(d.eintraege) ? (d.eintraege as FrEintrag[]).filter(x => x && typeof x.id === 'string') : [] };
 }
 
-/** Welche Follow-ups in die Runde gehören (rein): der Person zugeordnet, heute oder überfällig, nie ein eingeschränkter Kontakt; Überfälliges zuerst. */
+/**
+ * Welche Follow-ups in die Runde gehören (rein): der Person zugeordnet, heute oder überfällig, nie ein eingeschränkter Kontakt.
+ * Reihenfolge wie ein Vertriebsleiter sie will: am längsten überfällig zuerst; bei gleichem Verzug die am Deal (dort hängt Umsatz) vor den übrigen.
+ */
 export function rundeAus(liste: readonly Faellig[], person: string, eingeschraenkt: ReadonlySet<string>, n: number): Faellig[] {
+  const amDeal = (f: Faellig) => (f.bezug?.art === 'chance' ? 0 : 1);
   return liste
     .filter(f => (f.zustaendig === person || f.zustaendig === 'beide') && (f.gruppe === 'ueberfaellig' || f.gruppe === 'heute') && !(f.kontaktId && eingeschraenkt.has(f.kontaktId)))
-    .sort((a, b) => b.tageUeber - a.tageUeber || a.faellig.localeCompare(b.faellig) || a.id.localeCompare(b.id))
+    .sort((a, b) => b.tageUeber - a.tageUeber || amDeal(a) - amDeal(b) || a.faellig.localeCompare(b.faellig) || a.id.localeCompare(b.id))
+    // Je Person nur EIN Eintrag (der dringendste): niemand wird in einer Runde zweimal angerufen — z. B. Follow-up UND überfälliger nächster Schritt.
+    .filter((f, _, alle) => !f.kontaktId || alle.find(x => x.kontaktId === f.kontaktId) === f)
     .slice(0, n);
+}
+
+/** Bilanz der Runde (rein; nur Zahlen und Follow-up-Kennungen) — mit dem, was für morgen bleibt. */
+export interface FrBilanz { followups: number; erledigt: number; verschoben: number; offen: number; entwuerfe: number; morgen: { zuerst: string[]; nochUeberfaellig: number } }
+export function frBilanz(d: Pick<FrDaten, 'eintraege'>, nochUeberfaellig: number): FrBilanz {
+  const n = (x: string) => d.eintraege.filter(y => y.ergebnis === x).length;
+  const offen = d.eintraege.filter(y => !y.ergebnis && !y.entfallen).map(y => y.id);
+  return { followups: d.eintraege.length, erledigt: n('erledigt'), verschoben: n('verschoben'), offen: offen.length, entwuerfe: d.eintraege.reduce((s, y) => s + (y.entwurf ?? 0), 0), morgen: { zuerst: offen, nochUeberfaellig } };
+}
+export function frBilanzText(b: FrBilanz): string {
+  const morgen = [b.morgen.zuerst.length && `zuerst die ${b.morgen.zuerst.length} offen gebliebenen (${b.morgen.zuerst.join(', ')})`, b.morgen.nochUeberfaellig && `danach noch ${b.morgen.nochUeberfaellig} weitere überfällige außerhalb dieser Runde`].filter(Boolean);
+  return `Bilanz: ${b.followups} Follow-ups — ${b.erledigt} erledigt, ${b.verschoben} verschoben, ${b.offen} offen geblieben; ${b.entwuerfe} Entwürfe als Karte.${morgen.length ? ` Für morgen: ${morgen.join('; ')}.` : ' Für morgen: nichts Überfälliges mehr.'}`;
 }
 
 /** Wohin die Bühne je Schritt geht: Deal, wenn das Follow-up an einem Deal hängt, sonst der Kontakt, sonst die Firma. */
@@ -101,9 +120,11 @@ async function weiter(a: Ablauf, e: AblaufEingabe, k: AblaufKontext): Promise<Ab
   const rest = Math.max(0, d.eintraege.length - i - 1);
 
   if (e.aktion === 'abschliessen') {
-    const n = (x: string) => d.eintraege.filter(y => y.ergebnis === x).length;
-    const entwuerfe = d.eintraege.reduce((s, y) => s + (y.entwurf ?? 0), 0);
-    return { ok: true, fertig: true, abschlussSchritt: FR.abschluss, meldung: `Follow-up-Runde abgeschlossen: ${d.eintraege.length} Follow-ups — ${n('erledigt')} erledigt, ${n('verschoben')} verschoben, ${d.eintraege.length - n('erledigt') - n('verschoben')} offen geblieben; ${entwuerfe} Entwürfe als Karte.` };
+    // Was außerhalb dieser Runde noch überfällig ist (frisch gerechnet) — eine Nebenquelle, die den Abschluss nie umwirft.
+    const inRunde = new Set(d.eintraege.map(y => y.id));
+    const noch = await (async () => { try { const s = await sicht(k.person); return s ? rundeAus(await faelligeFuer(s), k.person, s.eingeschraenkt, FR.anzahlMax * 5).filter(y => y.gruppe === 'ueberfaellig' && !inRunde.has(y.id)).length : 0; } catch { return 0; } })();
+    const b = frBilanz(d, noch);
+    return { ok: true, fertig: true, abschlussSchritt: FR.abschluss, daten: { ...a.daten, bilanz: b } as Record<string, unknown>, meldung: `Follow-up-Runde abgeschlossen. ${frBilanzText(b)}` };
   }
   if (!f) return nein(409, 'Alle Follow-ups sind durch — jetzt nur noch „abschliessen“.');
   if (e.followup !== undefined && e.followup !== null && e.followup !== f.id) return nein(409, `Das aktuelle Follow-up ist ${f.id} (Schritt ${i + 1}) — nichts geändert.`);
@@ -112,7 +133,12 @@ async function weiter(a: Ablauf, e: AblaufEingabe, k: AblaufKontext): Promise<Ab
   // Frisch prüfen: eingeschränkt (Art. 18) bzw. steht nicht mehr an → nichts tun, Schritt fällt heraus (ohne Namen).
   const s = await sicht(k.person);
   if (!s) return nein(403, KEIN_CRM);
-  if (f.kontaktId && s.eingeschraenkt.has(f.kontaktId)) return { ok: true, schritt: 'uebersprungen', zusatz: 'Verarbeitung eingeschränkt (Art. 18)', meldung: `Follow-up ${i + 1} übersprungen: Verarbeitung eingeschränkt (Art. 18) — nichts geändert.` };
+  const entfallen = { ...d, eintraege: d.eintraege.map((x, j) => (j === i ? { ...x, entfallen: true } : x)) } as unknown as Record<string, unknown>;
+  if (f.kontaktId && s.eingeschraenkt.has(f.kontaktId)) return { ok: true, schritt: 'uebersprungen', zusatz: 'Verarbeitung eingeschränkt (Art. 18)', daten: entfallen, meldung: `Follow-up ${i + 1} übersprungen: Verarbeitung eingeschränkt (Art. 18) — nichts geändert.` };
+  // Inzwischen gelöscht (Kontakt bzw. Follow-up) oder abgesagt (z. B. Werbesperre): nichts tun, der Schritt fällt ohne Namen heraus — sonst hinge die Runde.
+  const echt = f.id.startsWith('v:') ? undefined : s.crm.followups?.find(x => x.id === f.id);
+  const weg = f.kontaktId && !s.kontakt(f.kontaktId) ? 'Kontakt gibt es nicht mehr' : !f.id.startsWith('v:') && !echt ? 'Follow-up gibt es nicht mehr' : echt?.status === 'abgesagt' ? 'Follow-up wurde abgesagt' : '';
+  if (weg && e.aktion !== 'entwurf') return { ok: true, schritt: 'uebersprungen', zusatz: weg, daten: entfallen, meldung: `Follow-up ${i + 1} übersprungen: ${weg} — nichts geändert. Noch ${rest} offen.` };
   const { innen, innenFehler, innenNein } = await import('@/lib/manni/innen');
 
   if (e.aktion === 'entwurf') {
@@ -156,6 +182,8 @@ async function weiter(a: Ablauf, e: AblaufEingabe, k: AblaufKontext): Promise<Ab
   if (naechster && (!naechster.text || !TAG.test(naechster.datum))) return nein(400, 'naechster braucht text und datum (JJJJ-MM-TT).');
   if (naechster && naechster.text.length > FR.naechsterZeichen) return nein(413, `Der nächste Schritt ist zu lang (höchstens ${FR.naechsterZeichen} Zeichen) — nichts festgehalten.`);
   if (naechster && naechster.datum < k.heute) return nein(400, 'Der nächste Schritt liegt in der Vergangenheit.');
+  // Wie in der Power Hour (Notizvorlage): nach einem echten Gespräch, Termin oder Rückruf gehört der nächste Schritt dazu — sonst verläuft der Kontakt.
+  if (ergebnis && MIT_NAECHSTEM.includes(ergebnis) && !naechster) return nein(400, 'Nach einem Gespräch, Termin oder Rückruf gehört der nächste Schritt dazu (naechster: text und datum) — frag die Person danach. Nichts erledigt.');
   // Werbesperre nur als Karte (wie die Power Hour); nach fremdem Text jedes Ergebnis.
   if (brauchtKarte(k, ergebnis === 'sperre')) return zugAlsKarte(k, {
     ablaufId: a.id, titel: `Follow-up-Runde · ${ergebnis === 'sperre' ? 'Werbesperre setzen' : 'erledigen'}`,
@@ -169,7 +197,6 @@ async function weiter(a: Ablauf, e: AblaufEingabe, k: AblaufKontext): Promise<Ab
     meldung: v => `VORGESCHLAGEN, NICHT ERLEDIGT — Follow-up ${f.id} liegt als Karte ${v} im Freigabe-Stapel und wartet auf das Ja der Person.`,
   });
   // Schon erledigt (Wiederholung nach einem Abbruch, inzwischen von Hand)? Dann nichts doppelt.
-  const echt = s.crm.followups?.find(x => x.id === f.id);
   if (echt && echt.status === 'erledigt') {
     const daten = { ...d, eintraege: d.eintraege.map((x, j) => (j === i ? { ...x, ergebnis: 'erledigt' as const } : x)) };
     return { ok: true, schritt: 'fertig', zusatz: 'war schon erledigt', daten: daten as unknown as Record<string, unknown>, meldung: `Follow-up ${f.id} war schon erledigt — nichts doppelt. Noch ${rest} offen.` };

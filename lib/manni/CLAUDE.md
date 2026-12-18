@@ -333,7 +333,7 @@ laufend}` nur Business über `ROUTEN_BEREICH`“. Geblieben ist: die festen CEO-
 - **Titel sind fremder Text:** ans Modell und in den gespeicherten Verlauf geht nur die Art (`GeprueftesZiel.neutral`, „Kontakt“); der Titel steht allein an
   `buehne` (Kopfzeile des Fensters) und nie mit dem Namen eines Art.-18-Kontakts (`titelOhneGesperrte`, Datensätze an einem eingeschränkten Kontakt tragen nur die Art).
 - **Neue Art** = Zeile in `BUEHNEN_DATENSATZ` (mit `worte`) + Leser in `LESER` + Fall in `eigene()` des Wächters. Nur Arten mit echter Adresse samt Kennung in `lib/wege.ts`
-  (Routinen und Haushalts-Rechnungen haben keine — nicht aufnehmen, bevor es die Adresse gibt). Privat-Arten (`bereich: 'privat'`) gibt es nie im Modus Business und umgekehrt.
+  (Haushalts-Rechnungen haben keine — nicht aufnehmen, bevor es die Adresse gibt; Routinen seit 18.12. über `WEG.routine`, nur Privat). Privat-Arten (`bereich: 'privat'`) gibt es nie im Modus Business und umgekehrt.
 - **Ablauf-Schritte** (`ziel: { seite, kennung? }`, lib/ablauf): `buehnenAdresseFuer(ziel, { person, sicht })` — ohne `kennung` eine feste Seite, mit `kennung` ist `seite` die Art.
 - **„öffne <Art> <Name>“ ohne Modell:** `oeffnenWunsch` (lib/manni/oeffnen.ts, rein) zerlegt nur; gesucht wird auf dem Server (`oeffnenAufloesen` in `/api/kimmi`, nur mit
   Bühne) über dieselben Leser — nur Eindeutiges, sonst antwortet Manni wie bisher. Reine Seiten-Befehle löst weiter die Oberfläche (`oeffnenBefehl`).
@@ -369,3 +369,12 @@ laufend}` nur Business über `ROUTEN_BEREICH`“. Geblieben ist: die festen CEO-
   `inbox_aktion` (inbox-werkzeuge.ts). Unteraufgabe = `create_task` mit `unter`, Status/zuweisen/fällig = `aufgabe_aendern`.
 - **Inbox an das Modell nie mit Text Dritter:** je Gespräch nur die neutrale Kennung `ig-…` (`gespraechHandle`), Fach, Zähler — Inhalte nur über
   `lies_postfach`; `mail_antwort_vorbereiten` nimmt auch `ig-…`. Bühne: Art `gespraech` (Adresse `?offen=` nur bei Mail, `g=` neutrale Kennung).
+
+## Gegenprüfung, Restpunkte (18.12.; Wächter `tests/ablauf-gegenpruefung-2.test.ts`, `tests/manni-buehne-datensatz.test.ts`)
+- **Selbst gekapselt:** `lieferung_lage`/`prozess_ansehen` (Quellen `fulfillment`/`prozesse`, `gekapselt()` in lieferung-werkzeuge.ts: Kopfzeile nur Kennungen/Zahlen,
+  Titel im Block) und `finanzen_lage` (Hinweise zur Datenlage im Block `finanzbild`). Danach wirkt im Gespräch nur noch `lesen`/`vorschlag` ohne Klick.
+- **`termin_verknuepfen`** (lib/manni/termin-verknuepfen.ts): Termin (Kennung aus `termine_lesen`) ↔ Kontakt `c-…` (optional Deal) — Register `freigabe` (immer Karte),
+  Vertrag `intern`, Gruppe `kontakte` (nur Business, nur Business-Kalender); auf das Ja `PATCH /api/kalender/termin` mit `bezug` über `innen()` (Meeting-Aktivität macht
+  die Route). Art. 18 nie, schon verknüpft → nichts doppelt, Antworten nur Kennungen.
+- **Bühne `routine`** (nur Privat): Leser `routinenSichtbarFuer` + `spaceVonRoutine === 'privat'`, Adresse `WEG.routine(id)` (`?space=privat&r=`). Offen: die Routinen-Seite
+  wertet `r` noch nicht aus (öffnet die Liste) — Hervorheben/Öffnen gehört in `components/os/RoutinenPlanerView.tsx`.

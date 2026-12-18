@@ -113,11 +113,13 @@ function Lichtstrom({ lage, modus }: { lage: 'ruhe' | 'offen'; modus: 'business'
     const zielEl = Array.from(document.querySelectorAll('[data-licht-ziel="an"]')).find(el => el.getClientRects().length > 0) ?? document.querySelector('main');
     const nach = zielEl?.getBoundingClientRect();
     if (!von || !nach || !von.width || !nach.width || lage === 'ruhe') { setDa(false); return; }
-    const x1 = von.right - 4, y1 = von.top + von.height / 2;
+    // Der Strom tritt am rechten Rand des Gesprächs auf Höhe des Lichts aus (Prüf-Schleife 19.12.) — er läuft nie über Knöpfe oder Text im Gespräch.
+    const dock = document.querySelector('.mission-dock')?.getBoundingClientRect();
+    const x1 = dock && dock.width ? dock.right : von.right, y1 = von.top + von.height / 2;
     const istSchritt = zielEl?.hasAttribute('data-licht-ziel');
     const x2 = istSchritt ? nach.left + 22 : nach.left + 2, y2 = istSchritt ? nach.top + 22 : Math.min(window.innerHeight * 0.4, nach.top + 140);
-    const dx = Math.max(60, (x2 - x1) * 0.55);
-    const d = `M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${(x1 + dx).toFixed(1)} ${y1.toFixed(1)}, ${(x2 - dx * 0.4).toFixed(1)} ${(y2 - 40).toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+    const dx = Math.max(40, (x2 - x1) * 0.55);
+    const d = `M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${(x1 + dx).toFixed(1)} ${y1.toFixed(1)}, ${(x2 - dx).toFixed(1)} ${y2.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}`;
     pfad.current?.setAttribute('d', d); funke.current?.setAttribute('d', d);
     setDa(true);
   }, [lage]);

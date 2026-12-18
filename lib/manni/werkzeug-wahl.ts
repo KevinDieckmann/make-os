@@ -74,7 +74,7 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
     werkzeuge: ['familie_lage', 'familie_eintrag'] },
   { id: 'kalender', muster: W('termin', 'kalender', `block${E}`, 'blöcke', 'einplan', `plane?n?${E}`, 'fokuszeit', 'zeitfenster', `uhr${E}`, 'übermorgen', 'nachmittag', 'vormittag', 'absag', 'einlad', 'meeting', 'treffen'),
     // 18.12.: Termine lesen und als Karte vorbereiten (anlegen · verschieben · absagen); Wörter absag, einlad, meeting, treffen dazu.
-    werkzeuge: ['termin_vorbereiten', 'termine_lesen', 'plan_block', 'kapazitaet_lage'] },
+    werkzeuge: ['termin_vorbereiten', 'termine_lesen', 'plan_block', 'kapazitaet_lage', 'termin_verknuepfen'] },
   { id: 'aufgaben', muster: W('aufgabe', 'todo', 'to-do', 'erledig', 'projekt', 'unterlage', 'datei', 'dokument', 'überfällig', 'ueberfaellig', 'verschieb', 'priorit', 'zuweis', 'zuständig', 'was steht an', 'abhak', `hak${E}`, 'umhäng', 'umhaeng'),
     // A5b (18.12.): Projekt-Struktur lesen, umhängen, Projekt/Listen anlegen.
     werkzeuge: ['aufgaben_lage', 'aufgabe_aendern', 'projekt_struktur', 'aufgabe_verschieben', 'was_haengt', 'projekt_anlegen', 'aufgabe_an_zoe', 'projekt_unterlagen', 'datei_lesen'] },

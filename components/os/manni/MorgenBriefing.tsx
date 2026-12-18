@@ -164,11 +164,11 @@ export function MorgenBriefing({ modus, beiLauf }: { modus: MissionModus; beiLau
 
 function Kopf({ modus, geholt }: { modus: MissionModus; geholt: string | null }) {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+    <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', columnGap: 8, rowGap: 0 }}>
       <Erklaert erklaerung="manni.weltBriefing" name="Morgen-Briefing">
-        <span style={{ fontSize: 12, letterSpacing: '.14em', textTransform: 'uppercase', color: VISION[modus].akzent }}>Erst die Welt, dann der Tag</span>
+        <span style={{ fontSize: 12, letterSpacing: '.14em', textTransform: 'uppercase', whiteSpace: 'nowrap', color: VISION[modus].akzent }}>Erst die Welt, dann der Tag</span>
       </Erklaert>
-      {geholt && <span style={{ fontSize: 12, color: FARBE.inkLeise }}>· Stand {tagUndZeit(geholt)} Uhr</span>}
+      {geholt && <span style={{ fontSize: 12, color: FARBE.inkLeise, whiteSpace: 'nowrap' }}>Stand {tagUndZeit(geholt)} Uhr</span>}
     </div>
   );
 }

@@ -27,6 +27,7 @@ import { VORGANG_WERKZEUGE } from '@/lib/manni/vorgang-werkzeuge';
 import { ABLAUF_WERKZEUGE } from '@/lib/manni/ablauf-werkzeuge';
 import { MAIL_WERKZEUGE } from '@/lib/manni/mail-entwurf';
 import { TERMIN_WERKZEUGE } from '@/lib/manni/termin-werkzeug';
+import { TERMIN_VERKNUEPFEN_WERKZEUGE } from '@/lib/manni/termin-verknuepfen';
 import { PLANUNG_WERKZEUGE } from '@/lib/manni/planung-werkzeuge';
 import { HEUTE_WERKZEUGE } from '@/lib/manni/heute-werkzeuge';
 import { PROJEKT_WERKZEUGE } from '@/lib/manni/projekt-werkzeuge';
@@ -1202,6 +1203,7 @@ export const WERKZEUGE: Record<string, { gruppe: string; lauf: Lauf }> = {
   // 18.12.: Mail-Antwort als Entwurf (lib/manni/mail-entwurf.ts), Termine lesen/vorbereiten (lib/manni/termin-werkzeug.ts).
   ...MAIL_WERKZEUGE,
   ...TERMIN_WERKZEUGE,
+  ...TERMIN_VERKNUEPFEN_WERKZEUGE, // Gegenprüfung 18.12. (Punkt 4)
   ...PLANUNG_WERKZEUGE,
   ...HEUTE_WERKZEUGE, ...PROJEKT_WERKZEUGE, ...INBOX_WERKZEUGE, // A5b (18.12.)
   // 18.12. (A4): Lieferung und Prozesse lesen (lib/manni/lieferung-werkzeuge.ts).

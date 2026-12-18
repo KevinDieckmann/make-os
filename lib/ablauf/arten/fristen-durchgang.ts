@@ -122,7 +122,7 @@ async function weiter(a: Ablauf, e: AblaufEingabe, k: AblaufKontext): Promise<Ab
   // Nach fremdem Text im Gespräch: nur als Karte (das Ja führt genau diesen Zug aus).
   if (brauchtKarte(k)) {
     return zugAlsKarte(k, {
-      ablaufId: a.id, titel: 'Pflicht als erledigt vermerken', nachher: `Fristen-Durchgang: Pflicht ${i + 1} wird als erledigt${am ? ` am ${am}` : ''} vermerkt (Unternehmen › Pflichten).`,
+      ablaufId: a.id, gruppe: 'business', titel: 'Pflicht als erledigt vermerken', nachher: `Fristen-Durchgang: Pflicht ${i + 1} wird als erledigt${am ? ` am ${am}` : ''} vermerkt (Unternehmen › Pflichten).`,
       eingabe: { aktion: 'erledigt', ...(am ? { am } : {}) }, zusatz: 'Vermerk wartet auf dein Ja',
       meldung: v => `VORGESCHLAGEN, NICHT VERMERKT — Pflicht ${i + 1} (${p.regel}|${p.periode}): der Vermerk liegt als Karte ${v} im Freigabe-Stapel. Behaupte NICHT, er sei gesetzt.`,
     });

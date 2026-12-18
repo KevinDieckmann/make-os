@@ -41,6 +41,43 @@ export function dealsDerRunde(chancen: readonly Chance[], person: string, ampelV
     .slice(0, n);
 }
 
+/** Bilanz des Reviews (rein; nur Zahlen und Deal-Kennungen) — und was morgen zuerst dran ist. */
+export interface PrBilanz {
+  deals: number; naechster: number; stufe: number; geparkt: number; verloren: number; gewonnen: number; offen: number;
+  pipeline?: { offen: number; gewichtet: number; ohneSchritt: number };
+  morgen: { ohneSchritt: string[]; ueberfaellig: string[]; offen: string[] };
+}
+export function prBilanz(d: Pick<PrDaten, 'eintraege'>, jetzt: { offeneDeals: readonly Chance[]; heute: string; pipeline?: PrBilanz['pipeline'] }): PrBilanz {
+  const n = (y: string) => d.eintraege.filter(z => z.ergebnis === y).length;
+  return {
+    deals: d.eintraege.length, naechster: n('naechster'), stufe: n('stufe'), geparkt: n('geparkt'), verloren: n('verloren'), gewonnen: n('gewonnen'),
+    offen: d.eintraege.filter(z => !z.ergebnis).length, ...(jetzt.pipeline ? { pipeline: jetzt.pipeline } : {}),
+    morgen: {
+      ohneSchritt: jetzt.offeneDeals.filter(c => !c.naechsterSchritt?.datum).map(c => c.id),
+      ueberfaellig: jetzt.offeneDeals.filter(c => !!c.naechsterSchritt?.datum && c.naechsterSchritt.datum < jetzt.heute).map(c => c.id),
+      offen: d.eintraege.filter(z => !z.ergebnis).map(z => z.dealId),
+    },
+  };
+}
+export function prBilanzText(b: PrBilanz): string {
+  const p = b.pipeline ? ` Pipeline der Person jetzt: ${euroText(Math.round(b.pipeline.offen * 100) / 100)} offen, ${euroText(Math.round(b.pipeline.gewichtet * 100) / 100)} gewichtet, ${b.pipeline.ohneSchritt} Deals ohne nächsten Schritt.` : '';
+  const morgen = [
+    b.morgen.ohneSchritt.length && `${b.morgen.ohneSchritt.length} Deals ohne nächsten Schritt festlegen (${b.morgen.ohneSchritt.join(', ')})`,
+    b.morgen.ueberfaellig.length && `${b.morgen.ueberfaellig.length} überfällige Schritte klären (${b.morgen.ueberfaellig.join(', ')})`,
+    b.morgen.offen.length && `${b.morgen.offen.length} heute nicht bearbeitete Deals (${b.morgen.offen.join(', ')})`,
+  ].filter(Boolean);
+  return `Bilanz: ${b.deals} Deals — ${b.naechster} mit neuem nächsten Schritt, ${b.stufe} Stufe geändert, ${b.geparkt} geparkt, ${b.verloren} verloren, ${b.gewonnen} gewonnen, ${b.offen} ohne Änderung.${p}${morgen.length ? ` Für morgen: ${morgen.join('; ')}.` : ' Für morgen: jeder offene Deal hat einen nächsten Schritt.'}`;
+}
+
+/** Ziel des Gesprächs über den Deal (rein, eigene Worte + Ausstiegskriterium der Stufe aus der eigenen Pipeline) — was am Schritt zu tun ist. */
+export function dealZiel(c: Pick<Chance, 'stufe' | 'naechsterSchritt' | 'erwartetAm'>, heute: string, weiterWenn: string): string {
+  const was = !c.naechsterSchritt?.datum ? 'Es fehlt der nächste Schritt — mit Datum festlegen'
+    : c.naechsterSchritt.datum < heute ? 'Der nächste Schritt ist überfällig — klären: neues Datum, Stufe weiter oder parken/verloren'
+      : c.erwartetAm && c.erwartetAm < heute ? 'Das Entscheidungsdatum ist vorbei — Entscheidung einholen oder neu terminieren'
+        : 'Läuft — prüfen, ob die Stufe noch stimmt';
+  return `${was}${weiterWenn ? ` · weiter in die nächste Stufe, wenn: ${weiterWenn}` : ''}`;
+}
+
 async function sicht(person: string) {
   const { crmSicht } = await import('@/lib/manni/crm-sicht');
   return crmSicht(person);
@@ -86,14 +123,14 @@ async function weiter(a: Ablauf, e: AblaufEingabe, k: AblaufKontext): Promise<Ab
 
   if (e.aktion === 'abschliessen') {
     const s = await sicht(k.person);
-    const n = (y: string) => d.eintraege.filter(z => z.ergebnis === y).length;
-    let zahlen = '';
+    let b = prBilanz(d, { offeneDeals: [], heute: k.heute });
     if (s) {
-      const { prognose } = await import('@/lib/crm/pipeline');
-      const p = prognose(s.crm.chancen.filter(c => c.besitzer === k.person || c.besitzer === 'beide'), k.heute, s.crm.wahrscheinlichkeiten);
-      zahlen = ` Pipeline der Person jetzt: ${euroText(Math.round(p.offen * 100) / 100)} offen, ${euroText(Math.round(p.gewichtet * 100) / 100)} gewichtet, ${p.ohneSchritt} Deals ohne nächsten Schritt.`;
+      const { prognose, OFFENE_STUFEN } = await import('@/lib/crm/pipeline');
+      const eigene = s.crm.chancen.filter(c => c.besitzer === k.person || c.besitzer === 'beide');
+      const p = prognose(eigene, k.heute, s.crm.wahrscheinlichkeiten);
+      b = prBilanz(d, { offeneDeals: eigene.filter(c => (OFFENE_STUFEN as readonly string[]).includes(c.stufe)), heute: k.heute, pipeline: { offen: p.offen, gewichtet: p.gewichtet, ohneSchritt: p.ohneSchritt } });
     }
-    return { ok: true, fertig: true, abschlussSchritt: PR.abschluss, meldung: `Pipeline-Review abgeschlossen: ${d.eintraege.length} Deals — ${n('naechster')} mit neuem nächsten Schritt, ${n('stufe')} Stufe geändert, ${n('geparkt')} geparkt, ${n('verloren')} verloren, ${n('gewonnen')} gewonnen.${zahlen}` };
+    return { ok: true, fertig: true, abschlussSchritt: PR.abschluss, daten: { ...a.daten, bilanz: b } as Record<string, unknown>, meldung: `Pipeline-Review abgeschlossen. ${prBilanzText(b)}` };
   }
   if (!x) return nein(409, 'Alle Deals sind durch — jetzt nur noch „abschliessen“.');
   if (e.deal !== undefined && e.deal !== null && e.deal !== x.dealId) return nein(409, `Der aktuelle Deal ist ${x.dealId} (Schritt ${i + 1}) — nichts geändert.`);
@@ -150,6 +187,8 @@ async function weiter(a: Ablauf, e: AblaufEingabe, k: AblaufKontext): Promise<Ab
   }
   const daten = { ...d, eintraege: d.eintraege.map((y, j) => (j === i ? { ...y, ergebnis, ...(neueStufe ? { neueStufe } : {}) } : y)) };
   return { ok: true, schritt: 'fertig', zusatz: neueStufe ? `→ ${neueStufe}` : `nächster Schritt ${naechster?.datum}`, daten: daten as unknown as Record<string, unknown>,
+    // Direkt gewirkt → der Kern merkt sich den Zug (dieselbe Eingabe gleich noch einmal trifft nie den nächsten Deal).
+    ...(schon ? {} : { wirkt: true as const }),
     meldung: `${schon ? 'Stand schon so — nichts doppelt' : 'Geändert'} — Deal ${x.dealId}${neueStufe ? `: Stufe ${neueStufe}` : ''}${naechster ? `, nächster Schritt am ${naechster.datum}` : ''}. Noch ${rest} offen.` };
 }
 
@@ -166,10 +205,12 @@ async function lage(a: Ablauf, k: Pick<AblaufKontext, 'person' | 'haushalt' | 'h
   const s = await sicht(k.person);
   const c = s?.crm.chancen.find(y => y.id === x.dealId);
   if (!s || !c) return { ok: true, text: `Aktueller Deal ${a.stelle + 1} von ${d.eintraege.length}: den Deal gibt es nicht mehr — mit „ueberspringen“ weiter. ${stand}` };
-  const { gesundheit, gesamtwert } = await import('@/lib/crm/pipeline');
+  const { gesundheit, gesamtwert, STUFEN } = await import('@/lib/crm/pipeline');
   const g = gesundheit(c, k.heute, s.crm.wertelisten);
+  const ziel = dealZiel(c, k.heute, STUFEN.find(st => st.id === c.stufe)?.weiterWenn ?? '');
   return { ok: true, text: [
     `Aktueller Deal ${a.stelle + 1} von ${d.eintraege.length} · ${c.id} · Stufe ${c.stufe} · Ampel ${g.ampel} (${g.gruende.length} Gründe, auf der Bühne) · Wert ${euroText(Math.round(gesamtwert(c) * 100) / 100)}${c.naechsterSchritt ? ` · nächster Schritt fällig ${c.naechsterSchritt.datum}${c.naechsterSchritt.datum < k.heute ? ' (überfällig)' : ''}` : ' · KEIN nächster Schritt'}${c.erwartetAm ? ` · Entscheidung bis ${c.erwartetAm}` : ''}${c.wiedervorlage ? ` · Wiedervorlage ${c.wiedervorlage}` : ''} · ${c.kontaktIds.length} Personen`,
+    `Ziel: ${ziel}`,
     stand,
     'Titel, Firma und Text des Schritts sieht die Person auf der Bühne. Aktionen: naechster (naechster) · stufe (stufe, naechster bei offener Stufe, grund bei verloren) · parken (grund, wiedervorlage) · ueberspringen.',
   ].join('\n') };

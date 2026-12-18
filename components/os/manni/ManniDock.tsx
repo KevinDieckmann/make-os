@@ -531,7 +531,7 @@ function ManniDockInhalt() {
         <LichtManni zustand={zustand} groesse={schmal ? 44 : 64} huepfer={freut} modus={space} anker="dock" />
         <div style={{ minWidth: 0, flex: 1 }}>
           <div style={{ fontSize: schmal ? 17 : 20, fontWeight: 650, color: FARBE.ink, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{ASSISTENT_NAME}</div>
-          <div role="status" title={offline ? 'Freigaben, „Was hängt“ und alle Seiten gehen weiter.' : undefined} style={{ fontSize: 13, color: offline && !denkt ? BEDEUTUNG_FARBE.achtung : FARBE.inkDim, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{offline && !denkt ? offline : zeile}</div>
+          <div role="status" title={offline ? 'Freigaben, „Was hängt“ und alle Seiten gehen weiter.' : undefined} style={{ fontSize: 13, lineHeight: 1.3, color: offline && !denkt ? BEDEUTUNG_FARBE.achtung : FARBE.inkDim, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{offline && !denkt ? offline : zeile}</div>
         </div>
         {schmal && freigabenZahl > 0 && (
           <button type="button" className="mission-freigaben-pille" onClick={() => setBlatt(true)} aria-haspopup="dialog" aria-label={`${freigabenZahl} Freigaben öffnen`}

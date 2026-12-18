@@ -18,6 +18,7 @@ import { ERGEBNISSE, anzeigename, type Ergebnis, type Kontakt } from '@/lib/make
 import { KATEGORIEN, werIstDran, type Karte } from '@/lib/crm/heute';
 import { ampel } from '@/lib/crm/recht';
 import type { PowerHourSitzung } from '@/lib/crm/typen';
+import { STUFEN } from '@/lib/crm/pipeline';
 import type { Ablauf, AblaufAnfang, AblaufArt, AblaufEingabe, AblaufErgebnis, AblaufKontext, AblaufSchritt, AblaufStart, AblaufZug } from '../typen';
 
 export const POWER_HOUR_ART = 'power-hour';
@@ -40,11 +41,13 @@ const TAG = /^\d{4}-\d{2}-\d{2}$/;
 const KENNUNG = /^[a-z0-9][a-z0-9-]{1,79}$/;
 
 /** Eine eingefrorene Karte: nur Kennungen + Kategorie; Ergebnis und eigene Notiz kommen im Lauf dazu. */
-export interface PhKarte { kontaktId: string; kategorie: string; bezug?: string; followupId?: string; aufgabeId?: string; ergebnis?: string; notiz?: string }
+export interface PhKarte { kontaktId: string; kategorie: string; bezug?: string; followupId?: string; aufgabeId?: string; ergebnis?: string; notiz?: string; /** Fiel weg (gelöscht, Art. 18) — steht nicht für morgen an. */ entfallen?: boolean }
 export interface PhDaten { datum: string; start: string; minuten: number; ziel: { gespraeche: number; termine: number }; karten: PhKarte[] }
 
 const nein = (status: number, fehler: string) => ({ ok: false as const, status, fehler });
 const KAT_LABEL: Readonly<Record<string, string>> = Object.fromEntries(KATEGORIEN.map(k => [k.id, k.label]));
+/** Ausstiegskriterium der Deal-Stufe (eigene Konfiguration der Pipeline, kein Text Dritter). */
+const stufeWeiterWenn = (stufe: string): string => STUFEN.find(x => x.id === stufe)?.weiterWenn ?? '';
 const text = (v: unknown): string => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : '');
 
 /** `daten` eines Ablaufs als Power-Hour-Daten lesen (tolerant: unbekannte Felder bleiben außen vor). */
@@ -167,11 +170,12 @@ async function weiter(a: Ablauf, e: AblaufEingabe, k: AblaufKontext): Promise<Ab
       const r = await innen('/api/crm/bestand', 'PATCH', { ops: [{ liste: 'sitzungen', op: 'upsert', eintrag: sitzung }] }, k.person);
       if (innenNein(r)) return nein(r.status >= 400 ? r.status : 400, `Sitzung nicht gespeichert: ${innenFehler(r)}`);
     }
-    const mit = d.karten.filter(x => x.ergebnis);
-    const zaehl = (x: string) => mit.filter(c => c.ergebnis === x).length;
+    const b = phBilanz(d);
     return {
       ok: true, fertig: true, abschlussSchritt: PH.abschluss,
-      meldung: `Power Hour abgeschlossen: ${mit.length} von ${d.karten.length} Karten mit Ergebnis — ${zaehl('gespraech')} Gespräche (Ziel ${d.ziel.gespraeche}), ${zaehl('termin')} Termine (Ziel ${d.ziel.termine}). Die Sitzung steht in der Markttraktion.`,
+      // Die Bilanz (nur Zahlen und Kennungen) bleibt am Ablauf — die Oberfläche zeigt sie unter „beendet“, ohne noch einmal zu rechnen.
+      daten: { ...a.daten, bilanz: b } as Record<string, unknown>,
+      meldung: `Power Hour abgeschlossen. Die Sitzung steht in der Markttraktion. ${phBilanzText(b)}`,
     };
   }
 
@@ -200,7 +204,8 @@ async function weiter(a: Ablauf, e: AblaufEingabe, k: AblaufKontext): Promise<Ab
   if (!f.kontakt) {
     // Art. 18 (inzwischen eingeschränkt) bzw. gelöscht: nichts festhalten, die Karte fällt heraus — ohne Namen.
     const grund = f.sicht.eingeschraenkt.has(karte.kontaktId) ? 'Verarbeitung eingeschränkt (Art. 18)' : 'Kontakt gibt es nicht mehr';
-    return { ok: true, schritt: 'uebersprungen', zusatz: grund, meldung: `Karte ${i + 1} übersprungen: ${grund} — nichts festgehalten.` };
+    const daten = { ...d, karten: d.karten.map((x, j) => (j === i ? { ...x, entfallen: true } : x)) } as unknown as Record<string, unknown>;
+    return { ok: true, schritt: 'uebersprungen', zusatz: grund, daten, meldung: `Karte ${i + 1} übersprungen: ${grund} — nichts festgehalten.` };
   }
   const kanal = f.karte?.kanal?.kanal ?? null;
   const art = aktivitaetArt(ergebnis, kanal, typeof e.art === 'string' ? e.art : undefined);
@@ -261,10 +266,52 @@ export function phRestMinuten(d: Pick<PhDaten, 'start' | 'minuten'>, jetzt: stri
   if (!Number.isFinite(ab)) return d.minuten;
   return Math.max(0, Math.round(d.minuten - (Date.parse(jetzt) - ab) / 60_000));
 }
-/** Zähler der Runde (rein): Karten mit Ergebnis, Gespräche, Termine. */
-export function phZaehler(d: Pick<PhDaten, 'karten'>): { mitErgebnis: number; gespraeche: number; termine: number } {
-  return { mitErgebnis: d.karten.filter(x => x.ergebnis).length, gespraeche: d.karten.filter(x => x.ergebnis === 'gespraech').length, termine: d.karten.filter(x => x.ergebnis === 'termin').length };
+/**
+ * Zähler der Runde (rein) — dieselbe Zählung wie die Seite (components/os/crm/Heute.tsx): ein Termin ist auch ein Gespräch
+ * (Gespräche = gespraech + termin), Versuche = Karten mit Ergebnis.
+ */
+export function phZaehler(d: Pick<PhDaten, 'karten'>): { mitErgebnis: number; gespraeche: number; termine: number; rueckrufe: number } {
+  const n = (...e: string[]) => d.karten.filter(x => !!x.ergebnis && e.includes(x.ergebnis)).length;
+  return { mitErgebnis: d.karten.filter(x => x.ergebnis).length, gespraeche: n('gespraech', 'termin'), termine: n('termin'), rueckrufe: n('rueckruf') };
 }
+
+/** Die Bilanz einer Power Hour (rein; nur Zahlen und Kontakt-Kennungen) — ehrlich gegen das Ziel, mit Vorschlägen für morgen. */
+export interface PhBilanz {
+  karten: number; versuche: number; gespraeche: number; termine: number; rueckrufe: number; absagen: number; ohneErgebnis: number;
+  ziel: { gespraeche: number; termine: number }; gespraecheErreicht: boolean; termineErreicht: boolean;
+  /** Für morgen: nicht erreicht/Mailbox → noch einmal versuchen; ohne Ergebnis/übersprungen → zuerst dran; Rückrufe → zum vereinbarten Tag. */
+  morgen: { nochmal: string[]; offen: string[]; rueckrufe: string[] };
+}
+export function phBilanz(d: Pick<PhDaten, 'karten' | 'ziel'>): PhBilanz {
+  const z = phZaehler(d);
+  const je = (...e: string[]) => d.karten.filter(x => !!x.ergebnis && e.includes(x.ergebnis)).map(x => x.kontaktId);
+  return {
+    karten: d.karten.length, versuche: z.mitErgebnis, gespraeche: z.gespraeche, termine: z.termine, rueckrufe: z.rueckrufe,
+    absagen: je('kein_bedarf', 'sperre').length, ohneErgebnis: d.karten.filter(x => !x.ergebnis && !x.entfallen).length,
+    ziel: { ...d.ziel }, gespraecheErreicht: z.gespraeche >= d.ziel.gespraeche, termineErreicht: z.termine >= d.ziel.termine,
+    morgen: { nochmal: je('nicht_erreicht', 'mailbox'), offen: d.karten.filter(x => !x.ergebnis && !x.entfallen).map(x => x.kontaktId), rueckrufe: je('rueckruf') },
+  };
+}
+/** Die Bilanz als Satz für Manni (nur Zahlen und Kennungen). */
+export function phBilanzText(b: PhBilanz): string {
+  const ziel = b.gespraecheErreicht && b.termineErreicht ? 'Ziel erreicht' : `Ziel nicht erreicht (${[!b.gespraecheErreicht && `es fehlen ${b.ziel.gespraeche - b.gespraeche} Gespräche`, !b.termineErreicht && `${b.ziel.termine - b.termine} Termine`].filter(Boolean).join(', ')})`;
+  const morgen = [
+    b.morgen.offen.length && `${b.morgen.offen.length} ohne Ergebnis zuerst (${b.morgen.offen.join(', ')})`,
+    b.morgen.nochmal.length && `${b.morgen.nochmal.length} nicht erreicht noch einmal versuchen, zu anderer Uhrzeit (${b.morgen.nochmal.join(', ')})`,
+    b.morgen.rueckrufe.length && `${b.morgen.rueckrufe.length} Rückrufe zum vereinbarten Tag (${b.morgen.rueckrufe.join(', ')})`,
+  ].filter(Boolean);
+  return `Bilanz: ${b.versuche} von ${b.karten} Karten mit Ergebnis · ${b.gespraeche} Gespräche (Ziel ${b.ziel.gespraeche}) · ${b.termine} Termine (Ziel ${b.ziel.termine}) · ${b.rueckrufe} Rückrufe · ${b.absagen} Absagen — ${ziel}.${morgen.length ? ` Für morgen: ${morgen.join('; ')}.` : ' Für morgen: nichts offen aus dieser Runde.'}`;
+}
+
+/** Gesprächsziel je Kategorie (eigene Worte, keine Angaben Dritter) — damit jeder Schritt sagt, was zu erreichen ist. */
+export const GESPRAECHSZIEL: Readonly<Record<string, string>> = {
+  versprechen: 'Zusage einlösen und den nächsten Schritt mit Datum vereinbaren',
+  signale: 'auf das Signal eingehen, Bedarf klären, Termin anbieten',
+  chancen: 'den Deal bewegen: nächsten Schritt mit dem Entscheider fest vereinbaren',
+  kunden: 'Zufriedenheit prüfen, Ausbau oder Empfehlung ansprechen',
+  pflege: 'Beziehung halten: kurz melden, Anlass nennen, nach dem Stand fragen',
+  neu: 'Erstkontakt: Bedarf klären und einen Termin vereinbaren',
+};
 
 /**
  * Die aktuelle Karte für Manni — NUR selbst gerechnete Angaben (A1, VISION_CONTROL_BAU.md › 4): Kennungen, Kategorie, Punkte, Kanal + Farbe, die Ampel
@@ -275,7 +322,7 @@ export function phZaehler(d: Pick<PhDaten, 'karten'>): { mitErgebnis: number; ge
 async function lage(a: Ablauf, k: Pick<AblaufKontext, 'person' | 'haushalt' | 'heute'>): Promise<AblaufErgebnis<{ text: string }>> {
   const d = phDaten(a);
   const z = phZaehler(d);
-  const stand = `Zähler: ${z.mitErgebnis} von ${d.karten.length} Karten mit Ergebnis · ${z.gespraeche} Gespräche (Ziel ${d.ziel.gespraeche}) · ${z.termine} Termine (Ziel ${d.ziel.termine}) · Restzeit ${phRestMinuten(d, new Date().toISOString())} Minuten`;
+  const stand = `Zähler: ${z.mitErgebnis} von ${d.karten.length} Karten mit Ergebnis · ${z.gespraeche} Gespräche (Ziel ${d.ziel.gespraeche}, Termine zählen mit) · ${z.termine} Termine (Ziel ${d.ziel.termine}) · Restzeit ${phRestMinuten(d, new Date().toISOString())} Minuten`;
   const karte = d.karten[a.stelle];
   if (!karte) return { ok: true, text: `Alle Karten sind durch — es fehlt nur noch „abschliessen“. ${stand}` };
   // KI-Schalter (Einstellungen › Datenschutz): ist die Markttraktion für Manni ausgeschaltet, geht nichts davon an das Modell.
@@ -293,6 +340,7 @@ async function lage(a: Ablauf, k: Pick<AblaufKontext, 'person' | 'haushalt' | 'h
   const ampelListe = ampel(kontakt, { hatMandat: mandatJe, hatChance: !!c?.chance });
   const zeilen = [
     `Aktuelle Karte ${nr} von ${d.karten.length} · Kontakt ${kontakt.id} · Kategorie ${karte.kategorie} (${KAT_LABEL[karte.kategorie] ?? karte.kategorie})${c ? ` · ${c.punkte} Punkte` : ' · steht heute nicht mehr in der Liste'} · Stufe ${kontakt.stufe}${kontakt.kreis ? ` · Kreis ${kontakt.kreis}` : ''}`,
+    `Gesprächsziel: ${GESPRAECHSZIEL[karte.kategorie] ?? 'nächsten Schritt mit Datum vereinbaren'}${c?.chance ? ` · Deal-Stufe ${c.chance.stufe} — weiter, wenn: ${stufeWeiterWenn(c.chance.stufe) || 'nächster Schritt steht'}` : ''}`,
     `Bester Kanal: ${c?.kanal ? `${c.kanal.kanal} (${c.kanal.farbe})` : 'keiner zulässig'}${ampelListe.length ? ` · Ampel: ${ampelListe.map(s => `${s.kanal} ${s.farbe}`).join(' · ')}` : ''}`,
     [karte.followupId && `Follow-up ${karte.followupId}`, karte.aufgabeId && `Aufgabe ${karte.aufgabeId}`, karte.bezug && `Bezug ${karte.bezug}`, c?.chance && `Deal ${c.chance.id} · Stufe ${c.chance.stufe}`,
       kontakt.naechsterSchritt?.datum && `fällig ${kontakt.naechsterSchritt.datum}`, kontakt.letzterKontakt && `letzter Kontakt ${kontakt.letzterKontakt}`, c?.leitfaden && 'mit Leitfaden'].filter(Boolean).join(' · '),

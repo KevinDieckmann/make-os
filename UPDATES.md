@@ -4,6 +4,18 @@ Kevin 25.09.2026: „Das Ganze hier vorbereiten und später ein Update sauber
 planen — dann müssen wir nicht immer wieder hochladen. Dann haben wir einen
 Stand hier und einen Stand, der online ist.“
 
+## 19.12.2026 — Vision Control, zweite Runde (nur lokal, Branch `manni`; Was ist neu `u-2026-12-18` ergänzt)
+- **Offene Punkte:** Prozess-/Fall-/Vorlagen-Titel und Hinweise der Finanzlage gehen nur gekapselt an Manni; Wochen-Rückblick Privat zählt Familie nur über
+  `familieFuerPerson` mit KI-Bereich; `freigaben-durchgang-privat` (eigene Art, Bestand `ablaeufe--<h>--privat`); Werkzeug `termin_verknuepfen` (nur als Karte);
+  Routinen öffnen über `WEG.routine(id)`. Wächter `tests/ablauf-gegenpruefung-2.test.ts`.
+- **Vertrieb:** ein Vertriebstag durchgespielt (`tests/ablauf-vertrieb-tag.test.ts`, 32): Bilanz am Ende jeder Vertriebs-Art (`daten.bilanz`, nur Zahlen/Kennungen),
+  Termin zählt als Gespräch, je Person ein Eintrag in der Follow-up-Runde, „inzwischen weg“ fällt ohne Namen heraus, jede direkte Wirkung meldet `wirkt`.
+  Die Schritt-Leiste zeigt die Bilanz des zuletzt beendeten Ablaufs (`bilanzBild`, `tests/vision-bilanz.test.ts`).
+- **Antwort zuerst** auf Finanzen, Kalender, Aufgaben, Unternehmen, Gesundheit (`components/os/ui/antwort-kopf.tsx`, Rechenteile je Bereich, `tests/antwort-kopf.test.ts`).
+- **Grafik:** Instrumenten-Leiste einreihig als Glas mit „i“ je Kennzahl (auch Privat, `manni.privat-score` … in `lib/erklaerungen/kennzahlen.ts`), Werte nie
+  abgeschnitten („von …“ darunter), Ruhe-Schrift lesbar über der Erde, Lichtstrom tritt am Rand des Gesprächs aus, „Noch kein Wert“ statt riesigem Strich (`EineZahl`).
+- Prüfung: tsc 0 Fehler, alle Tests grün (14 810 + neue), Lint ohne Fehler. Offen bleibt: Kopf für die Planungs-Woche; `termin_verknuepfen` prüft nicht, wer den Termin angelegt hat.
+
 ## 18./19.12.2026 — Vision Control: alles über Manni steuern (nur lokal, Branch `manni`; Was ist neu `u-2026-12-18`; Auftrag `VISION_CONTROL_BAU.md`, Bestand `VISION_CONTROL_BESTAND.md`)
 - **Neue Hülle:** Manni als Licht vor der echten Erde (NASA-Bilder), gleitet beim Öffnen zur Seite, Lichtstrom zum Ergebnis, Schritt-Leiste; Schalter Business · Privat oben (bewusst, `lib/manni/modus.ts`), Knopf „Brain“ (Netz wie Obsidian oder Kugel, `lib/brain/netz.ts`).
 - **Ablauf-Kern** `lib/ablauf/` (Regeln `lib/ablauf/CLAUDE.md`): 26 Arten — Vertrieb (Power Hour, Follow-up, Pipeline, Qualifizierung), Finanzen (Forderungen, Rechnungen, Monatsabschluss), Kalender/Planung, Heute/Inbox, Lieferung/Mandate/Prozesse, Unternehmen (Fristen, Freigaben), Marketing/Netzwerk/Events, Privat (Tages-Check-in, Wochen-Rückblick). Bestände `ablaeufe--<haushalt>--business|privat` (neu, additiv).

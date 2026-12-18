@@ -46,6 +46,7 @@ import { useHaushaltZugang } from './useInhaber';
 import { ALTBESTAND_BEREICH, FINANZ_MENUE, finanzOrt, finanzAdresse, finanzMenueId, finanzMenueErlaubt, kontenUnter, type FinanzMenueId, type FinanzOrt, type KontenUnter } from '@/lib/finanzen/navigation';
 import { FINANZEN_WERKZEUG } from '@/lib/make-one/werkzeuge';
 import { BereichAutomationen } from './werkzeug/BereichAutomationen';
+import { FinanzKopf } from './finanzen/FinanzKopf';
 
 /** Ein Satz je Ort (eine Zeile, Design-Standard) — aus dem Menü (`FINANZ_MENUE`), der Head of Finance eigens. */
 const CHEF_SATZ = 'Automationen & Head · Abläufe, Lage, Fristen, Vorschläge zur Freigabe';
@@ -104,6 +105,8 @@ export function FinanzenView() {
   return (
     <Seite titel="Finanzen" breit={breit} unter={ohneHead ? unterSatz : `${bereich === 'privat' ? 'Privat' : 'Business'} · ${unterSatz}`} rechts={chefKnopf || undefined}>
       {ebene2 && <nav aria-label="Unterbereiche" style={{ minWidth: 0 }}>{ebene2}</nav>}
+      {/* Antwort zuerst (18.12., Vision-Stil): oben auf dem Überblick EINE Zahl, höchstens drei Handgriffe — lib/finanzen/antwort-kopf.ts. */}
+      {zugang !== null && (punkt === 'business' || punkt === 'privat') && <FinanzKopf bereich={bereich} />}
       {zugang === null ? null : <Inhalt ort={ort} punkt={punkt} zugang={zugang} inhaber={inhaber} planZugang={planZugang} altbestand={p.get('alt')} u={p.get('u')} t={p.get('t')} />}
     </Seite>
   );

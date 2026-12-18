@@ -84,3 +84,22 @@ Ein Ablauf ist eine Liste von Schritten mit Zustand AUF DEM SERVER — die Oberf
 - **Abgelehnte/verfallene Karte:** wartet der gespeicherte Schritt auf eine Karte, die nicht mehr lebt, läuft er für den nächsten Zug wieder (`wartendLoesen`,
   festgeschrieben mit dem Zug, Stand/409 bleibt). Die Karte wird dafür nie geändert.
 - **Kaum umkehrbare Wirkungen (Werbesperre)** legen die Karte mit `rechte: 'loeschen'` (`KartenZug.rechte`) — Freigabe nur per Klick aus der eigenen Sitzung mit Stand.
+
+## Gegenprüfung, Restpunkte (18.12.; Wächter `tests/ablauf-gegenpruefung-2.test.ts`)
+- **`freigaben-durchgang-privat`** (`arten/freigaben-durchgang-privat.ts`): dieselbe Fabrik `freigabenDurchgangArt(bereich)` wie Business, eigene Kennung, Bestand
+  `ablaeufe--<h>--privat`; friert NUR Karten GENAU des Bereichs Privat ein (`fgKartePasst` + `genauImBereich`), unklare brauchen erst ihren Bereich. Business bit-gleich.
+- **Karten-Gruppe:** `zugAlsKarte` nimmt optional `KartenZug.gruppe` (`kartenGruppe`: ohne Angabe `markttraktion`, Privat-Gruppen → Fach Privat); Vertriebs-Arten
+  geben keine an. Fristen-Durchgang legt unter `business` ab.
+- **`lage` ohne Titel** gilt auch für Prozess-/Schritt-Titel (prozess-vorbereiten): Titel und Phase liest Manni über `prozess_ansehen` (gekapselt).
+- **Wochen-Rückblick Privat:** Familien-Zahlen nur mit KI-Bereich „Familie“ und über `familieFuerPerson` (`wrFamilieZahlen`, ohne Archiviertes) — nie roh.
+
+## Vertriebstag durchgespielt (18.12., Sales zuerst; Wächter `tests/ablauf-vertrieb-tag.test.ts`)
+- **Bilanz am Ende jeder Vertriebs-Art** (`phBilanz` · `frBilanz` · `prBilanz` · `qrBilanz`, rein, nur Zahlen und Kennungen): steht additiv in `daten.bilanz` und als
+  Satz in der Abschluss-Meldung — gegen das Ziel („Ziel erreicht“ / „es fehlen …“) und „Für morgen“ (ohne Ergebnis, nicht erreicht, Rückrufe, Deals ohne bzw. mit
+  überfälligem Schritt, SQL-bereite Leads). Ehrlich: nie schönrechnen.
+- **Zählung wie die Seite:** ein Termin ist auch ein Gespräch (`phZaehler`). Nach gespraech · termin · rueckruf ist `naechster` Pflicht — auch in der Follow-up-Runde.
+- **Ziel je Schritt in `lage`:** Power Hour `Gesprächsziel` je Kategorie + Ausstiegskriterium der Deal-Stufe (`STUFEN.weiterWenn`), Pipeline-Review `dealZiel`.
+- **Je Person nur ein Eintrag** in der Follow-up-Runde (der dringendste; Follow-up und überfälliger nächster Schritt derselben Person zählen einmal).
+- **Inzwischen weg** (Kontakt/Lead/Follow-up gelöscht, abgesagt, Art. 18): der Schritt fällt ohne Namen heraus und trägt `entfallen` — er steht nie „für morgen“.
+- **Jede direkte Wirkung meldet `wirkt: true`** (auch Pipeline-Review und Qualifizierung parken/raus/setze), damit „zweimal derselbe Zug“ nie den nächsten Datensatz trifft.
+- Qualifizierung: nur `geprueft` ist „qualifiziert“, Teil-Antworten heißen `beantwortet`; SQL-bereit → Hinweis auf `crm_vorschlag` `deal_anlegen` (Karte).

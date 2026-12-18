@@ -102,12 +102,13 @@ describe('Bausteine im Vision-Stil — gleiche Namen, gleiche Props', () => {
     expect(renderToStaticMarkup(h(Hinweis, { art: 'achtung' }, 'Bitte prüfen'))).toContain('inset 0 1px 0');
     expect(renderToStaticMarkup(h(Leerzustand, { symbol: '·', titel: 'Noch nichts da' }))).toContain('--ui-akzent');
   });
-  it('EineZahl: Wort, große Zahl, Trend in Worten; ohne Wert ein Strich', () => {
+  it('EineZahl: Wort, große Zahl, Trend in Worten; ohne Wert ein ruhiges „Noch kein Wert“ statt eines riesigen Strichs', () => {
     const z = renderToStaticMarkup(h(EineZahl, { wert: '42', wort: 'Offene Angebote', trend: { richtung: 'auf', text: '3 mehr als letzte Woche', bedeutung: 'gut' } }));
     expect(z).toContain('Offene Angebote');
     expect(z).toContain('ui-eine-zahl-wert');
     expect(z).toContain('3 mehr als letzte Woche');
-    expect(renderToStaticMarkup(h(EineZahl, { wort: 'Pipeline' }))).toContain('—');
+    expect(renderToStaticMarkup(h(EineZahl, { wort: 'Pipeline' }))).toContain('Noch kein Wert');
+    expect(renderToStaticMarkup(h(EineZahl, { wort: 'Schlaf', wert: '—' }))).toContain('Noch kein Wert');
   });
 });
 

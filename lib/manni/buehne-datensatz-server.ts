@@ -12,6 +12,7 @@
 //   Rechnung     `planZugangFuer` + Haushalt des Inhabers + `rechnungsStand` im Bereich der Sicht (Selbstständigkeit = Privat)
 //   Prozess      `landkarteLesen` (nur Business)
 //   Rezept       der Ernährungs-Bestand des Haushalts (nur Privat)
+//   Routine      `routinenSichtbarFuer` + `spaceVonRoutine` (nur Privat, eigene + gemeinsame; Gegenprüfung 18.12.)
 // Titel: fremder Text — er geht nur an die Oberfläche (Kopfzeile des Fensters), nie an das Modell (`neutral`). Steht darin der Name eines
 // Art.-18-Kontakts (oder hängt der Datensatz an einem), bleibt nur die Art („Deal“).
 
@@ -144,6 +145,19 @@ const LESER: Record<BuehnenArt, Leser> = {
   rezept: async () => {
     const [{ loadJson }, { sauberDatei }] = await Promise.all([import('@/lib/store/local-db'), import('@/lib/ernaehrung/modell')]);
     return sauberDatei(await loadJson('ernaehrung')).gerichte.map(g => ({ kennung: g.id, titel: g.name }));
+  },
+  // Gegenprüfung 18.12. (Punkt 5): Routinen der Person — eigene + gemeinsame im Umfang (`routinenSichtbarFuer`, dieselbe Stelle wie Abhaken und
+  // routinen_lage), NUR Bereich Privat (`spaceVonRoutine`), aktiv; die einer anderen Person „nur ich“ fehlen. Der Name geht nur an die Kopfzeile.
+  routine: async k => {
+    if (k.sicht !== 'privat') return [];
+    const [{ loadJson }, { routinenSichtbarFuer }, { spaceVonRoutine }] = await Promise.all([
+      import('@/lib/store/local-db'), import('@/lib/planung/bereich-sicht-server'), import('@/lib/planung/routinen'),
+    ]);
+    const f = await loadJson<{ routinen?: unknown }>('routinen');
+    const alle = (Array.isArray(f?.routinen) ? f!.routinen : []) as { id: string; label: string; aktiv?: boolean; owner?: string; space?: string; einheit?: string }[];
+    const sichtbar = await routinenSichtbarFuer(alle, k.person);
+    return sichtbar.filter(r => r.aktiv !== false && spaceVonRoutine(r as Parameters<typeof spaceVonRoutine>[0]) === 'privat')
+      .map(r => ({ kennung: r.id, titel: String(r.label ?? 'Routine'), bereich: 'privat' as const }));
   },
   aufgabe: ausKugel('aufgabe'), ziel: ausKugel('ziel'), meilenstein: ausKugel('meilenstein'),
   termin: ausKugel('termin'), notiz: ausKugel('notiz'), gesellschaft: ausKugel('gesellschaft'),

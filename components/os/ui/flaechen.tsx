@@ -269,7 +269,10 @@ export function EineZahl({ wert, wort, unter, trend, ton, erklaerung, mitte }: {
       <div style={{ ...STUFE.wort, color: C.inkDim, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
         {wort}{abschnitte.length > 0 && <ErklaerKnopf offen={e.offen} onClick={e.umschalten} id={e.id} name={typeof wort === 'string' ? wort : undefined} />}
       </div>
-      <div className="ui-eine-zahl-wert" style={{ fontFamily: SCHRIFT.display, ...STUFE.halo, fontVariantNumeric: 'tabular-nums', color: wert == null ? C.inkLeise : ton ?? C.ink }}>{z ?? '—'}</div>
+      {/* Ohne Wert kein riesiger Strich (Prüf-Schleife 19.12.): ein ruhiges „Noch kein Wert“ in Textgröße. */}
+      {wert == null || /^[—–-]+$/.test(wert.trim())
+        ? <div className="ui-eine-zahl-wert ui-eine-zahl-leer" style={{ fontSize: 22, fontWeight: 550, color: C.inkLeise, padding: '10px 0' }}>Noch kein Wert</div>
+        : <div className="ui-eine-zahl-wert" style={{ fontFamily: SCHRIFT.display, ...STUFE.halo, fontVariantNumeric: 'tabular-nums', color: ton ?? C.ink }}>{z ?? wert}</div>}
       {trend && <div style={{ fontSize: TYP.body, color: trendFarbe, display: 'inline-flex', gap: 6, alignItems: 'baseline' }}><span aria-hidden>{TREND_ZEICHEN[trend.richtung]}</span><span>{trend.text}</span></div>}
       {unter && <div style={{ fontSize: TYP.body, color: C.inkDim, lineHeight: 1.45, maxWidth: 560 }}>{unter}</div>}
       {e.offen && abschnitte.length > 0 && <ErklaerPanel id={e.id} abschnitte={abschnitte} style={{ marginTop: 8, width: '100%' }} />}

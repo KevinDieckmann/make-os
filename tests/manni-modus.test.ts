@@ -138,9 +138,9 @@ describe('Bewusster Wechsel — nur der Mensch über den Schalter', () => {
       expect(s).toMatch(/schalte oben/);
       expect(s).not.toMatch(/Gesundheit|Familie|Haushalt|Kunde|Umsatz|Rechnung|Deal|€|\d/);
       // Der Prompt-Satz gibt ihn wörtlich vor und sagt, dass nur der Mensch wechselt.
-      const regel = modusRegelSatz(m, 'Alex');
+      const regel = modusRegelSatz(m, 'Person A');
       expect(regel).toContain(s);
-      expect(regel).toMatch(/wechselt NUR Alex selbst/);
+      expect(regel).toMatch(/wechselt NUR Person A selbst/);
       expect(regel).toMatch(/du nie/);
       expect(regel).toMatch(/kein Werkzeug/);
     }
@@ -148,7 +148,7 @@ describe('Bewusster Wechsel — nur der Mensch über den Schalter', () => {
   });
 
   it('Rolle im Privat-Modus: Begleiter statt CEO, nie Geschäftliches, ohne Namen und ohne Gesundheitsangaben einer Person im festen Text', () => {
-    const t = rollePrivatSatz('Alex') + buehnePrivatSatz('Alex');
+    const t = rollePrivatSatz('Person A') + buehnePrivatSatz('Person A');
     expect(t).toMatch(/persönliche Begleiter/);
     expect(t).toMatch(/Nie Geschäftliches/);
     expect(t).toMatch(/nur auf Zuruf/);

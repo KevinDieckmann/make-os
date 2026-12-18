@@ -1,7 +1,8 @@
 // ─── Ablauf-Art „Wochen-Rückblick Privat“ (18.12., Vision Control, Paket A7 „Privat komplett“) — Bereich Privat ─────────────────────────────
 // Einmal die Woche zurückschauen, in fünf Schritten — je Schritt die passende Seite auf der Bühne:
 //   routinen   wie oft die eigenen Privat-Routinen in den letzten 7 Tagen abgehakt wurden (nur mit Einwilligung (b), sonst ohne Zahl)
-//   familie    offene Vereinbarungen, Dates der letzten und der nächsten 7 Tage (Sicht der Person, „nur ich“ der anderen nie) — nur Zahlen
+//   familie    offene Vereinbarungen, Dates der letzten und der nächsten 7 Tage (Sicht der Person über `familieFuerPerson`, „nur ich“ der anderen nie,
+//              Archiviertes nie) — nur Zahlen, nur mit KI-Bereich „Familie“ der Person (`wrFamilieZahlen`)
 //   finanzen   nur mit Zugang zu den Privat-Finanzen (`privatFinanzZugangFuer`), sonst gibt es den Schritt nicht — ein Blick, keine Zahl
 //   gut        was gut lief (ein Satz in eigenen Worten) → beim Abschluss ins eigene Journal (Feld `gut`)
 //   vorsatz    ein Vorsatz für die nächste Woche (ein Satz) → beim Abschluss eine private Aufgabe „nur ich“, fällig in 7 Tagen (POST /api/tasks/create)
@@ -23,7 +24,7 @@ export interface WrDaten { tag: string; gut?: string; vorsatz?: string }
 export function wrSchritte(z: WrZahlen): AblaufAnfang['schritte'] {
   return [
     { id: 'routinen', titel: 'Routinen der Woche', zusatz: z.haken === null ? 'Zahl nur mit Einwilligung „An die KI geben“' : z.routinen ? `${z.haken} Haken über ${z.routinen} Routinen in ${WR.tage} Tagen` : 'keine Privat-Routinen', ziel: { seite: 'routinen' } },
-    { id: 'familie', titel: 'Familie & Partnerschaft', zusatz: z.vereinbarungen === null ? 'Stand unbekannt' : `${z.vereinbarungen} offene Vereinbarungen · ${z.datesWar} Dates zuletzt · ${z.datesKommt} geplant`, ziel: { seite: 'familie' } },
+    { id: 'familie', titel: 'Familie & Partnerschaft', zusatz: z.vereinbarungen === null ? 'Zahl nur mit KI-Bereich „Familie“ — auf der Seite ansehen' : `${z.vereinbarungen} offene Vereinbarungen · ${z.datesWar} Dates zuletzt · ${z.datesKommt} geplant`, ziel: { seite: 'familie' } },
     ...(z.finanzen ? [{ id: 'finanzen', titel: 'Haushalt & Konten', zusatz: 'Ausgaben und Konten der Woche ansehen', ziel: { seite: 'konten-privat' } }] : []),
     { id: 'gut', titel: 'Was lief gut?', zusatz: 'ein Satz — geht ins Journal', ziel: { seite: 'journal' } },
     { id: 'vorsatz', titel: 'Vorsatz für nächste Woche', zusatz: 'ein Satz — wird eine private Aufgabe' },
@@ -32,6 +33,24 @@ export function wrSchritte(z: WrZahlen): AblaufAnfang['schritte'] {
 }
 
 const tagMinus = (tag: string, n: number): string => { const d = new Date(`${tag}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - n); return d.toISOString().slice(0, 10); };
+
+/**
+ * Rein (getestet; Gegenprüfung 18.12., Punkt 2): die Familien-Zahlen NUR aus der Sicht der auslösenden Person — über die EINE Filterstelle
+ * `familieFuerPerson` (lib/familie/logik.ts: „nur ich“-Einträge der anderen Person fallen weg, Reveal der Paar-Listen). Archiviertes zählt nie.
+ * Gezählt wird nie roh über den Bestand.
+ */
+export function wrFamilieZahlen(roh: import('@/lib/familie/typen').Familie, person: string, heute: string,
+  sicht: (f: import('@/lib/familie/typen').Familie, p: string) => import('@/lib/familie/typen').Familie): Pick<WrZahlen, 'vereinbarungen' | 'datesWar' | 'datesKommt'> {
+  const s = sicht(roh, person);
+  const von = tagMinus(heute, WR.tage - 1);
+  const bis = tagMinus(heute, -WR.tage);
+  const dates = (s.dates ?? []).filter(d => !d.archiviertAm);
+  return {
+    vereinbarungen: (s.vereinbarungen ?? []).filter(v => !v.archiviertAm && v.status === 'offen').length,
+    datesWar: dates.filter(d => d.status === 'stattgefunden' && d.datum >= von && d.datum <= heute).length,
+    datesKommt: dates.filter(d => d.status === 'geplant' && d.datum >= heute && d.datum <= bis).length,
+  };
+}
 
 async function zahlen(person: string, heute: string): Promise<WrZahlen> {
   const z: WrZahlen = { haken: null, routinen: null, vereinbarungen: null, datesWar: null, datesKommt: null, finanzen: false };
@@ -50,21 +69,19 @@ async function zahlen(person: string, heute: string): Promise<WrZahlen> {
     }
   } catch { z.haken = null; z.routinen = null; }
   try {
-    const [{ haushaltFuer }, { loadJson }, { familieName }, { familieFuerPerson }] = await Promise.all([
+    // Gegenprüfung 18.12. (Punkt 2): die Zahlen stehen am Schritt und gehen über `lage` an Manni — darum nur mit eingeschaltetem KI-Bereich
+    // „Familie“ der Person (die Art prüft den Schalter ihrer Kategorie selbst), nur im Haushalt der Person, nur aus ihrer Sicht.
+    const [{ haushaltFuer }, { loadJson }, { familieName }, { familieFuerPerson }, { kiSchalterFuer }] = await Promise.all([
       import('@/lib/finanzen/haushalt/zugriff'), import('@/lib/store/local-db'), import('@/lib/familie/speicher'), import('@/lib/familie/logik'),
+      import('@/lib/datenschutz/ki-einstellungen'),
     ]);
-    const h = await haushaltFuer(person);
+    const h = (await kiSchalterFuer(person)).bereiche.familie ? await haushaltFuer(person) : null;
     if (h) {
       const roh = await loadJson<import('@/lib/familie/typen').Familie>(familieName(h.haushalt));
-      if (roh) {
-        const s = familieFuerPerson(roh, person);
-        const bis = tagMinus(heute, -WR.tage);
-        z.vereinbarungen = (s.vereinbarungen ?? []).filter(v => !v.archiviertAm && v.status === 'offen').length;
-        z.datesWar = (s.dates ?? []).filter(d => d.status === 'stattgefunden' && d.datum >= von && d.datum <= heute).length;
-        z.datesKommt = (s.dates ?? []).filter(d => d.status === 'geplant' && d.datum >= heute && d.datum <= bis).length;
-      } else { z.vereinbarungen = 0; z.datesWar = 0; z.datesKommt = 0; }
+      if (roh) Object.assign(z, wrFamilieZahlen(roh, person, heute, familieFuerPerson));
+      else { z.vereinbarungen = 0; z.datesWar = 0; z.datesKommt = 0; }
     }
-  } catch { z.vereinbarungen = null; }
+  } catch { z.vereinbarungen = null; z.datesWar = null; z.datesKommt = null; }
   try {
     const { privatFinanzZugangFuer } = await import('@/lib/finanzen/haushalt/zugriff');
     z.finanzen = !!(await privatFinanzZugangFuer(person));

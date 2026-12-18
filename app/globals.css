@@ -1700,7 +1700,7 @@ body:has(.agenten-flaeche) .zoe-fab { display: none !important; }
 /* Instrumente oben und Raster aus bis zu vier echten Seiten (13.12., B1/B2; components/os/manni/MissionInstrumente.tsx, MissionRaster.tsx). */
 .mission-instrumente, .mission-raster { display: none; }
 @media (min-width: 1024px) {
-  html[data-mission='an'] .mission-instrumente { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; padding: 8px 16px; position: sticky; top: 0; z-index: 5; background: var(--bg, #0B1012); }
+  html[data-mission='an'] .mission-instrumente { display: block; padding: 10px 16px 6px; position: sticky; top: 0; z-index: 5; background: var(--bg, #0B1012); }
   html[data-mission='an'] .mission-instrumente-hinweis { grid-template-columns: 1fr; }
   html[data-mission='an'] .mission-raster { display: grid; gap: 8px; padding: 8px 16px 16px; height: calc(100vh - 150px); box-sizing: border-box; }
   html[data-mission='an'] .mission-raster ~ * { display: none !important; }
@@ -1866,3 +1866,48 @@ html[data-ui-stimmung] .ui-seite > .ui-kopf::after { content: ''; position: abso
 @media (prefers-reduced-motion: reduce) {
   .ui-karte.ui-glas, .ui-knopf-schein, .ui-kennzahl { transition: none !important; }
 }
+
+/* ── Vision Control › Instrumenten-Leiste (Prüf-Schleife 19.12., components/os/manni/MissionInstrumente.tsx) ─────────────────────────
+   EINE gläserne Leiste, fünf gleich breite Segmente mit feinen Trennlinien, bricht nie um. Akzent über die Stimmung (--ui-akzent). */
+.vision-instrumentleiste { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-radius: 18px; overflow: hidden;
+  background: linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,.015)); border: 1px solid rgba(255,255,255,.07);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.05), 0 18px 40px -28px rgba(0,0,0,.8);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2); backdrop-filter: blur(18px) saturate(1.2); }
+.vision-segment { position: relative; min-width: 0; padding: 6px; }
+.vision-segment + .vision-segment::before { content: ''; position: absolute; left: 0; top: 14px; bottom: 14px; width: 1px; background: rgba(255,255,255,.07); }
+.vision-segment-knopf { display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; min-height: 56px; padding: 6px 30px 6px 10px; border: 0; border-radius: 13px;
+  background: transparent; color: inherit; cursor: pointer; text-align: left; font: inherit; transition: background .35s ease; }
+.vision-segment-knopf:hover, .vision-segment-knopf:focus-visible { background: color-mix(in srgb, var(--ui-akzent, #58D9CD) 9%, transparent); }
+.vision-segment-punkt { width: 9px; height: 9px; border-radius: 50%; flex: 0 0 auto; }
+.vision-segment-wort { font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: rgba(236,242,244,.52); line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: break-word; hyphens: auto; }
+.vision-segment-zahl-satz { font-size: 14px; font-weight: 550; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; }
+.vision-segment-von { font-size: 12px; color: rgba(236,242,244,.5); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.vision-segment-zahl { font-size: 18px; font-weight: 600; letter-spacing: -.01em; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.vision-segment-i { position: absolute; top: 2px; right: 0; opacity: .55; transition: opacity .3s ease; }
+.vision-segment:hover .vision-segment-i, .vision-segment-i:focus-within { opacity: 1; }
+.vision-segment[data-ton='rot'] .vision-segment-zahl { color: #FF8A7A; }
+@media (prefers-reduced-motion: reduce) { .vision-segment-knopf, .vision-segment-i { transition: none; } }
+
+/* ── Vision Control › Ruhe lesbar über der Erde, Dock ohne Lücke (Prüf-Schleife 19.12.) ─────────────────────────────────────────────
+   Die Schrift der Ruhe steht auf der hellen Tagseite: weicher Schatten + eine dunkle Linse hinter Zahl und Hinweis (kein Kasten). */
+.vision-gruss, .vision-datum, .vision-zahl-titel, .vision-zahl-warum, .vision-hinweis { text-shadow: 0 1px 2px rgba(0,0,0,.55), 0 0 24px rgba(0,0,0,.55); }
+.vision-zahl { position: relative; isolation: isolate; }
+.vision-zahl::before { content: ''; position: absolute; inset: -18px -48px; z-index: -1; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(4,8,11,.62), rgba(4,8,11,.34) 60%, transparent); pointer-events: none; }
+.vision-zahl-wert { text-shadow: 0 2px 30px rgba(0,0,0,.45); }
+@media (min-width: 1024px) {
+  html[data-mission='an'] .mission-dock [data-licht-anker='dock'] { transition: opacity .5s ease, width .6s cubic-bezier(.2,.8,.2,1), margin .6s cubic-bezier(.2,.8,.2,1); }
+  html[data-mission='an'][data-vision-lage='ruhe']:has([data-licht-anker='gross']) .mission-dock [data-licht-anker='dock'] { width: 0 !important; min-width: 0 !important; margin-right: -10px; overflow: hidden; }
+  html[data-mission='an'][data-vision-lage='ruhe']:not(:has([data-licht-anker='gross'])) .mission-dock [data-licht-anker='dock'] { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) { html[data-mission='an'] .mission-dock [data-licht-anker='dock'] { transition: opacity .2s linear; } }
+
+/* Antwort-Kopf › Handgriffe (Prüf-Schleife 19.12., components/os/ui/antwort-kopf.tsx): Akzent der Stimmung beim Überfahren, sichtbarer Fokus. */
+.ui-handgriff { transition: background .25s ease; }
+.ui-handgriff:hover { background: color-mix(in srgb, var(--ui-akzent, #58D9CD) 12%, transparent); }
+.ui-handgriff:focus-visible { outline: 2px solid color-mix(in srgb, var(--ui-akzent, #58D9CD) 70%, transparent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .ui-handgriff { transition: none; } }
+.vision-bilanz-zahlen { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-top: 12px; }
+.vision-bilanz-zahl { display: grid; gap: 4px; padding: 10px 12px; border-radius: 13px; background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.06); }
+/* Austritt des Lichtstroms am Rand des Gesprächs: ein kleiner Lichtpunkt auf der Kante (Prüf-Schleife 19.12.). */
+html[data-mission='an'][data-vision-lage='arbeit'] .mission-dock, html[data-mission='an'][data-vision-lage='entscheidung'] .mission-dock { box-shadow: inset -1px 0 0 color-mix(in srgb, var(--vision-akzent, #21B5AA) 22%, transparent); }

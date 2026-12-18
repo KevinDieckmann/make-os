@@ -49,6 +49,7 @@ import { EnergieView } from './EnergieView';
 import { GesundheitIndex, GesundheitIndexKurz } from './gesundheit/GesundheitIndex';
 import { SportKurz } from './sport/SportKurz';
 import { HeuteZuerst } from './gesundheit/HeuteZuerst';
+import { GesundheitKopf } from './gesundheit/GesundheitKopf';
 import { SchlafHilfeKarte } from './gesundheit/SchlafHilfeKarte';
 import { TagesCheckKarte } from './gesundheit/TagesCheckKarte';
 import { ErnaehrungHeuteKarte } from './gesundheit/ErnaehrungHeuteKarte';
@@ -309,6 +310,8 @@ export function GesundheitView() {
 
       {segment === 'heute' && (
         <>
+          {/* Antwort zuerst (18.12., Vision-Stil): EINE Zahl „Tagesform“, höchstens drei Handgriffe — NUR die eigene Ansicht (Art. 9), lib/gesundheit/antwort-kopf.ts. */}
+          {eigeneSicher && <GesundheitKopf rec={rec} schlaf={schlaf} vonGestern={!!v && !v.heute} routinen={heuteListe} />}
           <Flaeche seite="gesundheit-heute">
           {/* „Zuerst“ (09.10.): was morgens oben steht — Tagesform · Schlaf · Training heute · Countdown, je Person einstellbar; nur die EIGENE
               Ansicht (der Sport-Bestand ist persönlich). Darunter (10.10.) Schlaf-Hilfe und Ernährung heute — nur die EIGENE Ansicht, ohne

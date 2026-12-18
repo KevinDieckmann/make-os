@@ -43,6 +43,7 @@ const FREIGABE = [
     'chance_anlegen', 'erfasse_planposten', 'erfasse_rechnung', 'erfasse_zahlung', 'haushalt_rechnung_bezahlt',
     'haushalt_rechnung_erfassen', 'haushalt_zuordnen', 'monatsabschluss_erfassen', 'notiere_kontakt', 'plan_block', 'setze_fokus',
     'setze_kontostand', 'setze_kunde', 'setze_meilenstein', 'setze_ziele', 'trainingsplan_vorschlagen', 'uebergeben',
+    'termin_verknuepfen', // 18.12. Gegenprüfung (Punkt 4): wirkt auf das CRM — immer Karte
 ];
 
 describe('Rechte-Matrix: jede Stufe festgeschrieben', () => {

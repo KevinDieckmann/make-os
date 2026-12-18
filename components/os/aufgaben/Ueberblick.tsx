@@ -26,6 +26,7 @@ import { useHandlung } from './Handlung';
 import { NurIchZeichen, PrioZeichen } from './Zeichen';
 import { Flaeche, Kachel } from '../flaeche/Flaeche';
 import { assistentName } from '@/lib/make-one/assistent';
+import { AufgabenKopf } from './AufgabenKopf';
 
 type Gehe = (z: Partial<AufgabenAdresse>) => void;
 const KACHELN: { id: KachelArt; label: string; farbe: string; leer: string }[] = [
@@ -123,6 +124,9 @@ export function AufgabenUeberblick({ state, dispatch, spaces, ich, heute, gehe, 
     );
   };
   return (
+    <>
+    {/* Antwort zuerst (18.12., Vision-Stil): EINE Zahl „Heute dran“, höchstens drei Handgriffe — lib/aufgaben/antwort-kopf.ts. */}
+    <div style={{ marginBottom: 16 }}><AufgabenKopf tasks={tasks} ich={ich} heute={heute} bereich={nur} /></div>
     <Flaeche seite={nur ? `aufgaben-ueberblick-${nur}` : 'aufgaben-ueberblick'}>
       {/* Überblick „Für dich“ (04.10. abends): Ist der letzten 3 Monate → heute → Prognose aus echten Daten; serverseitig gefiltert (FlussKarte, /api/fluss). */}
       {flussInInstanz() && <Kachel id="fluss" titel="Für dich" breite={6}><FlussKarte bereich="aufgaben" space={nur ?? null} farbe={LEUCHT.planung} /></Kachel>}
@@ -153,6 +157,7 @@ export function AufgabenUeberblick({ state, dispatch, spaces, ich, heute, gehe, 
       <Kachel id="firmen" titel="Firmen" breite={6}>{gruppeInhalt('firma')}</Kachel>
       <Kachel id="mandanten" titel="Mandanten" breite={6}>{gruppeInhalt('mandant')}</Kachel>
     </Flaeche>
+    </>
   );
 }
 

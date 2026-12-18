@@ -2,6 +2,7 @@
 // Dasselbe Muster wie die Power Hour (arten/power-hour.ts): ein Zug, der ein Ja braucht (Werbesperre, Lead parken/raus, alles nach fremdem Text), wird
 // als Karte `ablauf_weiter` mit der GENAUEN Eingabe des Zugs abgelegt; der Schritt steht dann auf `wartet_ja`. Erst das Ja führt den Zug aus (dann mit
 // `freigegebenVon`/`vorschlagId`). Der Kern kennt keine Art beim Namen — die Arten rufen diese Hilfe. Titel und „nachher“ kommen von der Art (ohne Text Dritter).
+// Die Gruppe nennt die Art (`KartenZug.gruppe`), ohne Angabe `markttraktion` (Gegenprüfung 18.12., Punkt 6).
 
 import type { AblaufErgebnis, AblaufKontext, AblaufZug } from './typen';
 
@@ -20,6 +21,21 @@ export interface KartenZug {
    * tragen `loeschen` — dann gibt nur der Klick aus der eigenen Sitzung mit Stand frei, nie Kanal (Telegram/WhatsApp) oder Wort (`freigabeWegPruefen`).
    */
   rechte?: KartenRechte;
+  /**
+   * Gruppe der Karte (Gegenprüfung 18.12., Punkt 6): fehlt sie, gilt `markttraktion` (Vertriebs-Arten, Netzwerk, Events — unverändert). Arten anderer
+   * Fachbereiche nennen ihre Gruppe (Unternehmen: `business`); der Bereich des Stapel-Fachs folgt aus ihr (`kartenBereich`).
+   */
+  gruppe?: string;
+}
+
+/** Vorgabe-Gruppe, wenn eine Art keine nennt — die Vertriebs-Arten bleiben, wie sie waren. */
+export const KARTEN_GRUPPE_VORGABE = 'markttraktion';
+/** Privat-Gruppen (wie lib/manni/bereich.ts PRIVAT_GRUPPEN + Abläufe Privat) — alles andere ist Business; `zugAlsKarte` ist der Weg der Business-Arten. */
+const PRIVAT_KARTEN_GRUPPEN: ReadonlySet<string> = new Set(['gesundheit', 'haushalt', 'familie']);
+/** Rein (getestet): Gruppe und Bereich einer Karte aus dem Zug. */
+export function kartenGruppe(z: Pick<KartenZug, 'gruppe'>): { gruppe: string; bereich: 'business' | 'privat' } {
+  const gruppe = typeof z.gruppe === 'string' && z.gruppe.trim() ? z.gruppe.trim() : KARTEN_GRUPPE_VORGABE;
+  return { gruppe, bereich: PRIVAT_KARTEN_GRUPPEN.has(gruppe) ? 'privat' : 'business' };
 }
 
 export type KartenRechte = 'intern' | 'aussen' | 'geld' | 'loeschen';
@@ -34,13 +50,14 @@ export const brauchtKarte = (k: Pick<AblaufKontext, 'freigegebenVon' | 'sitzung'
 
 export async function zugAlsKarte(k: AblaufKontext, z: KartenZug): Promise<AblaufErgebnis<AblaufZug>> {
   const { lege } = await import('@/lib/manni/stapel');
+  const { gruppe, bereich } = kartenGruppe(z);
   const v = await lege({
-    werkzeug: 'ablauf_weiter', gruppe: 'markttraktion',
+    werkzeug: 'ablauf_weiter', gruppe,
     titel: `${k.fremdGelesen ? 'Prüfen · ' : ''}${z.titel}`.slice(0, 160),
     nachher: z.nachher,
     eingabe: kartenEingabe(k, z),
     person: k.person, quelle: 'gespraech', rechte: z.rechte ?? 'intern',
     ...(k.fremdGelesen ? { fremdGelesen: true as const } : {}),
-  }, { gespraech: 'business' });
+  }, { gespraech: bereich });
   return { ok: true, schritt: 'wartet_ja', vorschlagId: v.id, zusatz: z.zusatz, meldung: z.meldung(v.id) };
 }

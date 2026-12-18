@@ -163,6 +163,32 @@ export const KENNZAHL_TEXTE: Readonly<Record<string, KennzahlText>> = {
     beispiel: 'Zwei Rechnungen sind seit einer Woche über dem Ziel: Das Instrument zeigt sie, bis sie bezahlt sind.',
     tun: 'Manni bereitet eine Zahlungserinnerung als Karte vor; raus geht sie erst nach deinem Klick. Ein Klick öffnet die Rechnungen.',
   },
+  // Vision Control, Modus Privat (Prüf-Schleife 19.12.): die fünf Privat-Instrumente (lib/manni/instrumente-privat.ts) — jede Zahl trägt ihr „i“.
+  'manni.privat-score': {
+    wie: 'Der Privat-Score aus dem Privat-Index, 0 bis 100 — wie gut es gerade um euch steht. Er erscheint nur, wenn dein Konto den Privat-Bereich sieht.',
+    beispiel: 'Routinen gut, Haushalt im Plan, Erholung knapp: Score 72. Holst du den Schlaf nach, steigt er.',
+    tun: 'Ein Klick öffnet Heute im Privat-Bereich; dort steht, welche Säule zieht und welche bremst.',
+  },
+  'manni.routinen': {
+    wie: 'Wie viele deiner heute fälligen Routinen (eigene und gemeinsame im Privat-Bereich) schon erledigt sind. Der Ring füllt sich mit jedem Haken.',
+    beispiel: 'Fünf Routinen heute fällig, drei erledigt: 3 von 5.',
+    tun: 'Ein Klick öffnet die Routinen; abhaken geht auch im Gespräch mit Manni.',
+  },
+  'manni.erholung': {
+    wie: 'Die Punkte der Säule „Erholung & Schlaf“ deines EIGENEN Gesundheits-Index. Nur mit deiner Einwilligung — niemand sonst sieht den Wert.',
+    beispiel: 'Gut geschlafen, Ruhepuls normal: 80 von 100. Nach zwei kurzen Nächten sinkt der Wert sichtbar.',
+    tun: 'Fehlt der Wert, unter Einstellungen › Datenschutz die Einwilligung prüfen. Ein Klick öffnet Gesundheit.',
+  },
+  'manni.haushalt': {
+    wie: 'Die Kennzahl „Luft pro Monat“ des Privat-Index: was nach den festen Ausgaben übrig bleibt, mit seiner Ampel. Nur mit privatem Finanzzugang.',
+    beispiel: 'Einnahmen 4.000 €, feste Ausgaben 3.200 €: 800 € Luft im Monat.',
+    tun: 'Wird es knapp, im Haushalt die größten Posten ansehen. Ein Klick öffnet die Finanzen im Privat-Bereich.',
+  },
+  'manni.familie': {
+    wie: 'Offene Vereinbarungen in Familie & Partnerschaft und der nächste gemeinsame Termin. Gezählt wird nur, was du sehen darfst.',
+    beispiel: 'Zwei Vereinbarungen offen, nächster gemeinsamer Abend am Samstag.',
+    tun: 'Ein Klick öffnet Familie & Partnerschaft; Manni kann eine Vereinbarung als Karte vorbereiten.',
+  },
   'routinen.quote': {
     wie: 'Erfüllte Termine geteilt durch fällige Termine im Fenster: vier Wochen bei täglich und festen Tagen, die letzten vier Wochen (plus die laufende, sobald sie erfüllt ist) bei „x-mal pro Woche“, die letzten sechs Termine bei „monatlich“. Gemessen wird ab dem Anlegen der Routine bzw. ab dem ersten Haken.',
     beispiel: 'Feste Tage Montag und Donnerstag, in vier Wochen acht Termine, sieben erledigt: 88 %.',

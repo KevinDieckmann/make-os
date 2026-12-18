@@ -10,7 +10,7 @@ import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { ShieldCheck } from 'lucide-react';
 import { FARBE as C, TYP } from '@/lib/make-one/design';
-import { Karte, Ueberschrift, Knopf, Leerzustand, Raster, Klappbar } from '../../ui';
+import { Karte, Ueberschrift, Knopf, Leerzustand, Raster, Klappbar, AntwortKopf } from '../../ui';
 import { WEG } from '@/lib/wege';
 import { lageBlick, TON_SATZ, type Blick } from '@/lib/gesellschaften/schild/blick';
 import type { Lage } from '@/lib/gesellschaften/schild/ampel';
@@ -24,6 +24,8 @@ import { DokumenteRing } from './DokumenteRing';
 import { KanzleiBereitKarte } from './KanzleiBereit';
 import { LebenslaufKarte } from './Lebenslauf';
 import { VerlaufStreifen, useVerlauf } from './Verlauf';
+import { unternehmenKopf } from '@/lib/gesellschaften/schild/antwort-kopf';
+import { antwortKopfErklaerung } from '@/lib/erklaerungen/antwort-kopf';
 
 /** Die Karte einer Gesellschaft — klein (im Überblick aller) oder groß (gewählt: alle Punkte aufklappbar, Verlauf). */
 export function GesellschaftKarte({ b, gross, verlauf, heute }: { b: Blick; gross?: boolean; verlauf?: VerlaufPunkt[] | null; heute: string }) {
@@ -84,6 +86,8 @@ export function BlickUeberblick({ lage, schild, daten, gewaehlt, heute }: { lage
   }
   return (
     <>
+      {/* Antwort zuerst (18.12., Vision-Stil): EINE Zahl „Offene Handgriffe“ im Ton des Schilds, höchstens drei Handgriffe — lib/gesellschaften/schild/antwort-kopf.ts. */}
+      <AntwortKopf daten={unternehmenKopf(lb)} erklaerung={antwortKopfErklaerung} label="Unternehmen — Antwort zuerst" />
       <Karte>
         <Ueberschrift erklaerung="unternehmen.blick.schild">Das Schild in einem Blick</Ueberschrift>
         <div style={{ display: 'flex', gap: 14, alignItems: 'center', flexWrap: 'wrap' }}>

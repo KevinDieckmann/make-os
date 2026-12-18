@@ -63,6 +63,8 @@ export const EINORDNUNG: Readonly<Record<string, Einordnung>> = {
   // verschieben · absagen) — die Karte trägt die Rechteklasse der Wirkung (mit Gästen `aussen`, Absagen `loeschen`), lib/manni/termin-werkzeug.ts.
   termine_lesen: z('lesen', { fremd: 'kalender' }),
   termin_vorbereiten: z('vorschlag'),
+  // Gegenprüfung 18.12. (Punkt 4): Termin ↔ Kontakt — wirkt auf das CRM über PATCH /api/kalender/termin (Register: freigabe, immer Karte).
+  termin_verknuepfen: z('intern'),
   // A5a (18.12., lib/manni/planung-werkzeuge.ts): Planung lesen — Ziel-/Meilenstein-Titel sind Text des Haushalts (wie aufgaben_lage); Kapazität trägt
   // nur Kennungen und Stunden (nie Erholungswerte), Kategorie über die Gruppe `planer` (kalender).
   planung_lage: z('lesen', { fremd: 'aufgaben' }),
@@ -120,13 +122,17 @@ export const EINORDNUNG: Readonly<Record<string, Einordnung>> = {
   // 13.12. Nacht: Prozesse (Titel, Status, Zahlen) — keine Finanzwerte, darum Kategorie Aufgaben statt der Gruppe „business“ (= finanzen).
   prozesse_lage: z('lesen', { kategorie: 'aufgaben' }),
   // 18.12. (Vision Control A4, lib/manni/lieferung-werkzeuge.ts): Lieferstand der Mandate (nur Kennungen, Zahlen, Titel der EIGENEN Vorlage) und Prozess-Schritte
-  // mit Auslösern (eigene Bezeichnungen der Werkstatt) — kein Text Dritter, darum ohne Fremd-Quelle.
-  lieferung_lage: z('lesen', { kategorie: 'crm' }),
-  prozess_ansehen: z('lesen', { kategorie: 'aufgaben' }),
+  // mit Auslösern (eigene Bezeichnungen der Werkstatt).
+  // Gegenprüfung 18.12. (Punkt 1a): Titel aus Prozess, Fall-Schritten und Vorlagen können importiert bzw. aus einer Analyse übernommen sein — die
+  // Antwort kapselt sich deshalb selbst (Kopfzeile nur Kennungen/Zahlen + `fremd()`-Block); danach wirkt Schreibendes nur als Vorschlag.
+  lieferung_lage: z('lesen', { kategorie: 'crm', fremd: 'fulfillment', gekapselt: true }),
+  prozess_ansehen: z('lesen', { kategorie: 'aufgaben', fremd: 'prozesse', gekapselt: true }),
   // 18.12.: Rechnungen einzeln mit Kennung (Gruppe business = Finanzen) — Kunden-/Firmennamen aus der Kartei, keine Texte Dritter.
   rechnungen_lage: z('lesen'),
   // 18.12. (Vision Control A2): Finanzen Business auf einen Blick — nur gerechnete Zahlen, Daten, Kennungen, eigene Bezeichnungen; kein Text Dritter.
-  finanzen_lage: z('lesen'),
+  // Gegenprüfung 18.12. (Punkt 1b): die Hinweise zur Datenlage sind Text aus dem Finanzbild (Konten-/Import-Bezeichnungen) — gekapselt im eigenen
+  // `fremd()`-Block hinter der Kopfzeile; danach wirkt Schreibendes nur als Vorschlag.
+  finanzen_lage: z('lesen', { fremd: 'finanzbild', gekapselt: true }),
   // 18.12.: die Runde „Was hängt“ — Aufgaben-/Deal-Titel und Follow-up-Namen können Text Dritter tragen (wie aufgaben_lage).
   was_haengt: z('lesen', { fremd: 'aufgaben' }),
   // 18.12.: Wochenbericht des Akquise-Systems aus dem Vault — Text eines anderen Systems, kapselt selbst; Kategorie wie im CEO-Kontext (brain).

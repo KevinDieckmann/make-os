@@ -91,6 +91,7 @@ import { useWerkzeugSpalte, spalteBelegen } from '../werkzeug/spalte';
 import { BereichAutomationen } from '../werkzeug/BereichAutomationen';
 import { Buchungsseiten } from './Buchungsseiten';
 import { KALENDER_WERKZEUG } from '@/lib/make-one/werkzeuge';
+import { KalenderKopf } from './KalenderKopf';
 
 type Ansicht = KalenderAnsicht;
 /** Ansichten mit Zeitraster — nur dort lässt sich planen. */
@@ -321,6 +322,9 @@ export function Kalender() {
   const ichFach = useMemo(() => fachDerPerson(ich, kontoPersonen.map(p => ({ id: p.speicher, name: p.name }))), [ich, kontoPersonen]);
   const aufgabenImZeitraum = useMemo<KalenderAufgabe[]>(() => (ebenen.aufgaben ? aufgabenFuerKalender(aufgabenStand.tasks, von, bis, { sicht, bereich, suche: such, ich }) : []), [aufgabenStand.tasks, ebenen.aufgaben, von, bis, such, sicht, bereich, ich]);
   const ohne = useMemo(() => (ebenen.aufgaben ? ohneTermin(aufgabenStand.tasks, { sicht, bereich, suche: such, ich }) : []), [aufgabenStand.tasks, ebenen.aufgaben, such, sicht, bereich, ich]);
+  // Antwort zuerst (18.12., Vision-Stil): oben in der linken Spalte, nur solange der Zeitraum heute enthält — lib/kalender/antwort-kopf.ts.
+  const kopfFilter = useMemo(() => ({ sicht, bereich, ich }), [sicht, bereich, ich]);
+  const kopfZeigen = modus === 'kalender' && heute >= von && heute < bis;
   const ka = useAufgabenImKalender();
   useTerminAusAdresse(daten?.termine, setAnker, setOffen);
   const neuVon = (art: TerminArt, tag = ansicht === 'tag' ? anker : heute): Vorgabe => ({ tag, art, ...(art === 'abwesend' || art === 'arbeitsort' ? { ganztags: true } : { von: '09:00' }), ...(istFach(sicht) || sicht === 'beide' ? { wer: sicht } : ichFach ? { wer: ichFach } : {}), ...(bereich === 'business' ? { spaceId: BUSINESS_GESELLSCHAFTEN[0] ?? 'kdv' } : {}) });
@@ -426,6 +430,7 @@ export function Kalender() {
           <SymbolKnopf ariaLabel={`Spalte zuklappen (${LINKS_TASTE})`} offen steuert={LINKS_ID} onClick={() => linksUmschalten(false)}><PanelLeftClose size={18} /></SymbolKnopf>
         </div>
       )}
+      {kopfZeigen && <KalenderKopf termine={termine} tasks={aufgabenStand.tasks} filter={kopfFilter} heute={heute} />}
       {planen.leiste}
       <Karte i={1}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>

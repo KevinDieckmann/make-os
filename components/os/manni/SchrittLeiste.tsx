@@ -13,7 +13,8 @@ import { useRouter } from 'next/navigation';
 import { useMission } from './useMission';
 import { useAblauf, ablaufAdresse } from './useAblauf';
 import { buehneOeffnen, freigabeZeigen } from './buehne-oeffnen';
-import { fortschritt, schrittBilder, schrittImFokus, type SchrittBild } from '@/lib/manni/huelle';
+import { bilanzBild, fortschritt, schrittBilder, schrittImFokus, type SchrittBild } from '@/lib/manni/huelle';
+import type { AblaufMitStand } from '@/lib/ablauf/typen';
 import { FARBE, VISION } from '@/lib/make-one/design';
 import { WEG } from '@/lib/wege';
 import { Erklaert } from '../ui';
@@ -25,9 +26,14 @@ export function SchrittLeiste() {
 
 function SchrittLeisteInhalt({ modus }: { modus: 'business' | 'privat' }) {
   const router = useRouter();
-  const { aktiv } = useAblauf(modus);
+  const { aktiv, beendet } = useAblauf(modus);
   const [meldung, setMeldung] = useState('');
-  if (!aktiv) return null;
+  const [weg, setWeg] = useState<string | null>(null);
+  // Kein Ablauf läuft: der zuletzt beendete zeigt seine Bilanz (nur wenn er eine hat und höchstens 12 Stunden alt) — bis die Person sie schließt.
+  if (!aktiv) {
+    const letzter = beendet.find(b => b.id !== weg && b.ende && Date.now() - Date.parse(b.ende) < 12 * 3600_000 && bilanzBild(b));
+    return letzter ? <BilanzKarte ablauf={letzter} modus={modus} schliessen={() => setWeg(letzter.id)} /> : null;
+  }
   const bilder = schrittBilder(aktiv);
   const f = fortschritt(aktiv);
   const fokus = schrittImFokus(aktiv);
@@ -76,6 +82,35 @@ function SchrittLeisteInhalt({ modus }: { modus: 'business' | 'privat' }) {
         })}
       </ol>
       {meldung && <p role="status" style={{ margin: '8px 0 0', fontSize: 13, color: FARBE.inkDim }}>{meldung}</p>}
+    </section>
+  );
+}
+
+/** Die Bilanz des zuletzt beendeten Ablaufs: Ziel-Zeile, höchstens vier Zahlen, „für morgen“. Zeichnet nur, was der Server abgelegt hat. */
+function BilanzKarte({ ablauf, modus, schliessen }: { ablauf: AblaufMitStand; modus: 'business' | 'privat'; schliessen: () => void }) {
+  const b = bilanzBild(ablauf);
+  if (!b) return null;
+  const farbe = b.zielErreicht === true ? VISION[modus].akzent : b.zielErreicht === false ? VISION.ja : FARBE.inkDim;
+  return (
+    <section className="vision-schritte vision-bilanz" aria-label={`Bilanz: ${ablauf.titel}`}>
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
+        <h2 style={{ margin: 0, fontSize: 15, fontWeight: 650, color: FARBE.ink }}>{ablauf.titel} · Bilanz</h2>
+        <span style={{ fontSize: 14, fontWeight: 600, color: farbe }}>{b.satz}</span>
+        <button type="button" onClick={schliessen} className="fassbar" aria-label="Bilanz schließen"
+          style={{ marginLeft: 'auto', minHeight: 44, padding: '0 12px', border: 0, background: 'transparent', color: FARBE.inkLeise, cursor: 'pointer', font: 'inherit', fontSize: 13 }}>Schließen</button>
+      </div>
+      <div className="vision-bilanz-zahlen">
+        {b.zahlen.map(z => (
+          <div key={z.wort} className="vision-bilanz-zahl">
+            <span className="vision-segment-wort">{z.wort}</span>
+            <span style={{ fontSize: 22, fontWeight: 600, color: FARBE.ink, fontVariantNumeric: 'tabular-nums' }}>{z.wert}</span>
+          </div>
+        ))}
+        <div className="vision-bilanz-zahl">
+          <span className="vision-segment-wort">Für morgen</span>
+          <span style={{ fontSize: 22, fontWeight: 600, color: b.morgen ? VISION.ja : FARBE.inkDim, fontVariantNumeric: 'tabular-nums' }}>{b.morgen}</span>
+        </div>
+      </div>
     </section>
   );
 }

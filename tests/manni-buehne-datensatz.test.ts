@@ -102,6 +102,12 @@ beforeAll(async () => {
     { id: 're-biz', firmaId: 'kdv', kunde: 'Beispiel GmbH', titel: 'Sprint Oktober', betrag: 1190, status: 'gestellt', nummer: 'RE-2026-007', datum: '2026-10-01', faellig: '2026-10-15' },
     { id: 're-priv', firmaId: 'kdc', kunde: 'Beispiel GmbH', titel: 'Beratung', betrag: 595, status: 'gestellt', nummer: 'S-2026-003', datum: '2026-10-01', faellig: '2026-10-15' },
   ] });
+  // Gegenprüfung 18.12. (Punkt 5): Routinen — eigene Privat-Routine, die „nur ich“ der anderen Person, eine Business-Routine.
+  await db.saveJson('routinen', { routinen: [
+    { id: 'ro-1', label: 'Abendspaziergang', wann: 'abend', kategorie: 'leben', dauerMin: 20, aktiv: true, owner: 'anna', space: 'privat' },
+    { id: 'ro-ben', label: 'Eigene Übung', wann: 'morgen', kategorie: 'leben', dauerMin: 10, aktiv: true, owner: 'ben', space: 'privat' },
+    { id: 'ro-biz', label: 'Wochenplanung Firma', wann: 'morgen', kategorie: 'business', dauerMin: 30, aktiv: true, owner: 'anna', space: 'business' },
+  ] });
   await db.saveJson('ernaehrung', { gerichte: [{ id: 'ge-1', name: 'Linsensuppe', zutaten: [], zubereitung: ['Kochen'], dauerMin: 30, portionen: 2, fuer: ['alle'], tags: [], quelle: 'hand', angelegt: '2026-09-01', favorit: false }] });
   const notiz = (rel: string, text: string) => { const q = path.join(vault, rel); mkdirSync(path.dirname(q), { recursive: true }); writeFileSync(q, text); };
   notiz('01. Business/Strategie.md', '# Strategie\nText.\n');
@@ -122,6 +128,8 @@ const eigene = (): [BuehnenArt, string, BuehnenSicht][] => [
   ['aufgabe', 't-biz', 'business'], ['aufgabe', 't-priv', 'privat'], ['projekt', 'p-biz', 'business'], ['projekt', 'p-priv', 'privat'],
   ['termin', 'u-kunde', 'business'], ['termin', 'u-kino', 'privat'], ['notiz', 'make/Make.Claude/01. Business/Strategie.md', 'business'], ['notiz', 'make/Make.Claude/02. Privat/Urlaub.md', 'privat'],
   ['ziel', 'z-biz', 'business'], ['ziel', 'z-priv', 'privat'], ['meilenstein', 'm-biz', 'business'], ['rezept', 'ge-1', 'privat'],
+  // Gegenprüfung 18.12. (Punkt 5): die eigene Privat-Routine.
+  ['routine', 'ro-1', 'privat'],
   // A5a (18.12.): Tag, Woche und Kapazität gibt es in BEIDEN Modi (die Seite filtert nach der Sicht) — siehe IN_BEIDEN.
   ['kalender-tag', '2026-10-07', 'business'], ['woche', '2026-10-12', 'privat'], ['kapazitaet', 'konto-anna', 'business'],
   // A5b (18.12.): ein Gespräch der Inbox je Sicht — Kennung neutral (`ig-…`).
@@ -242,10 +250,17 @@ describe('Prüfer: kein Ziel — immer dasselbe null', () => {
     expect(await S.datensatzFund('deal', 'd-1', wer('partner', 'business'))).not.toBeNull();
   });
   it('„nur ich“, eigene Ziele, private Notiz und maskierter Termin einer ANDEREN Person', async () => {
-    for (const [art, kennung] of [['aufgabe', 't-geheim'], ['ziel', 'z-ben'], ['meilenstein', 'm-ben'], ['notiz', 'make/Make.Claude/01. Business/Tagebuch.md'], ['termin', 'u-ben']] as const) {
+    for (const [art, kennung] of [['aufgabe', 't-geheim'], ['ziel', 'z-ben'], ['meilenstein', 'm-ben'], ['notiz', 'make/Make.Claude/01. Business/Tagebuch.md'], ['termin', 'u-ben'], ['routine', 'ro-ben']] as const) {
       await kein(art, kennung, 'anna', 'privat', 'gehört der anderen Person');
       await kein(art, kennung, 'anna', 'business', 'gehört der anderen Person');
     }
+  });
+  it('Gegenprüfung 18.12.: Routinen nur Privat — eine Business-Routine gibt es auf der Bühne in keinem Modus', async () => {
+    expect(BUEHNEN_DATENSATZ.routine.bereich).toBe('privat');
+    await kein('routine', 'ro-biz', 'anna', 'privat', 'Business-Routine');
+    await kein('routine', 'ro-biz', 'anna', 'business', 'Business-Routine');
+    expect((await S.buehnenAdresseFuer({ seite: 'routine', kennung: 'ro-1' }, wer('anna', 'privat')))!.href).toContain('r=ro-1');
+    expect(await S.datensatzFund('routine', 'ro-ben', wer('ben', 'privat'))).not.toBeNull();
   });
   it('Art.-18-Kontakt: nicht als Akte, nicht über die Suche', async () => {
     await kein('kontakt', 'k-2', 'anna', 'business', 'Art. 18');

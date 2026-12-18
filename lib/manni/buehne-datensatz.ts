@@ -84,6 +84,8 @@ export const BUEHNEN_DATENSATZ = {
   gespraech: { name: 'Gespräch', bereich: 'beide', weg: f => WEG.inbox(f.offen, f.kennung), worte: ['gespräch', 'gespraech', 'mail', 'nachricht'] },
   // Privat — nie im Modus Business.
   rezept: { name: 'Rezept', bereich: 'privat', weg: f => WEG.gericht(f.kennung), worte: ['rezept', 'gericht'] },
+  // Gegenprüfung 18.12. (Punkt 5): eine Routine — NUR Privat (Business-Routinen gibt es auf der Bühne nicht; der Leser liefert nur Privat-Routinen).
+  routine: { name: 'Routine', bereich: 'privat', weg: f => WEG.routine(f.kennung), worte: ['routine', 'gewohnheit'] },
 } as const satisfies Record<string, BuehnenArtDef>;
 
 export type BuehnenArt = keyof typeof BUEHNEN_DATENSATZ;

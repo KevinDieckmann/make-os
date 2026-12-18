@@ -10,7 +10,7 @@
 //   starten           letzter Schritt: startet den Prozess von Hand — aus der eigenen Sitzung (Schritt-Leiste) direkt über POST /api/prozesse/laeufe, sonst
 //                     als Karte `prozess_starten` (Katalog; auf das Ja über dieselbe Route). Danach „erledigt“ prüft, ob seit dem Start des Ablaufs ein Lauf entstand.
 //   abschliessen      zählt (vorbereitet · übersprungen · gestartet ja/nein) — schreibt nichts.
-// Antworten an Manni: Kennungen, Zahlen, feste Sätze und die eigenen Schritt-Titel der Werkstatt (kein Text Dritter).
+// Antworten an Manni: Kennungen, Zahlen und feste Sätze — Schritt-Titel nur in `anzeige` (Schritt-Leiste) bzw. gekapselt über prozess_ansehen.
 
 import { ABLAUF_GRENZEN, type Ablauf, type AblaufAnfang, type AblaufArt, type AblaufEingabe, type AblaufErgebnis, type AblaufKontext, type AblaufSchritt, type AblaufStart, type AblaufZug } from '../typen';
 
@@ -137,12 +137,14 @@ async function lage(a: Ablauf, k: Pick<AblaufKontext, 'person' | 'haushalt'>): P
   const s = a.schritte[a.stelle];
   if (!s) return { ok: true, text: 'Alle Schritte sind durch — es fehlt nur noch „abschliessen“.' };
   if (s.id === PV.start) return { ok: true, text: `Prozess ${d.prozess}: alle Schritte durchgegangen. Jetzt „starten“ (aus dem Gespräch als Karte zum Ja) oder „ueberspringen“.` };
+  // Gegenprüfung 18.12. (Punkt 1a): Schritt- und Phasen-Titel können importiert sein — die Lage nennt sie NICHT (ablauf_lage ist ein Leser ohne
+  // Fremd-Quelle, der Kern weist gekapselte Lagen ab). Titel liest Manni gekapselt über prozess_ansehen, die Person sieht sie in der Schritt-Leiste.
   const p = await definitionLesen(k.person, d.prozess).catch(() => null);
   const kn = d.knoten[a.stelle];
-  const x = p && p.ok && kn ? p.schritte.find(y => y.schritt.id === kn.id) : undefined;
+  const da = !!(p && p.ok && kn && p.schritte.some(y => y.schritt.id === kn.id));
   return {
     ok: true,
-    text: `Prozess ${d.prozess}${d.version ? ` (Version ${d.version})` : ' (Entwurf)'} · Schritt ${a.stelle + 1} von ${d.knoten.length}: [${kn?.id ?? '—'}] ${x ? `„${String(x.schritt.titel).slice(0, 80)}“ in Phase „${String(x.phase.titel).slice(0, 40)}“` : 'nicht mehr im Prozess'} · Form ${kn?.form ?? '—'}. Einzelheiten: prozess_ansehen mit prozess. Möglich: erledigt · ergebnis (notiz) · ueberspringen · abschliessen.`,
+    text: `Prozess ${d.prozess}${d.version ? ` (Version ${d.version})` : ' (Entwurf)'} · Schritt ${a.stelle + 1} von ${d.knoten.length}: [${kn?.id ?? '—'}]${da ? '' : ' nicht mehr im Prozess'} · Form ${kn?.form ?? '—'}. Titel und Phase: prozess_ansehen mit prozess (gekapselt). Möglich: erledigt · ergebnis (notiz) · ueberspringen · abschliessen.`,
   };
 }
 

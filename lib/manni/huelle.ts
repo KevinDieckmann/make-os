@@ -148,3 +148,50 @@ export function erdBlick(lage: HuellenLage, modus: MissionModus, f: { breite: nu
   if (lage === 'ruhe') return { lon, lat, radius: Math.min(b, h) * 0.3, x: f.mitteX, y: h * 0.38, alpha: 1 };
   return { lon: lon + 18, lat: lat + 6, radius: h * 0.95, x: b * 0.3, y: h * 1.22, alpha: 0.85 };
 }
+
+// ─── Bilanz eines beendeten Vertriebs-Ablaufs (Prüf-Schleife 19.12.) ──────────────────────────────────────────────────────────────────
+// Die Arten legen beim Abschluss `daten.bilanz` ab (nur Zahlen und Kennungen, lib/ablauf/arten/*). Hier wird daraus EIN Bild: eine Zeile
+// „Ziel erreicht / nicht erreicht“, höchstens vier Zahlen mit Wort und die Zahl „für morgen“ — ohne Kennungen, ohne Namen. Rechnet nicht neu.
+
+export interface BilanzBild {
+  /** null = die Art hat kein Ziel (z. B. Follow-up-Runde). */
+  zielErreicht: boolean | null;
+  satz: string;
+  zahlen: { wort: string; wert: string }[];
+  /** Wie viele Einträge morgen wieder dran sind (Summe der Listen unter `morgen`). */
+  morgen: number;
+}
+
+const zahl = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+const liste = (v: unknown): number => (Array.isArray(v) ? v.length : zahl(v) ?? 0);
+
+export function bilanzBild(a: Pick<Ablauf, 'art' | 'daten'>): BilanzBild | null {
+  const b = a.daten?.bilanz;
+  if (!b || typeof b !== 'object') return null;
+  const r = b as Record<string, unknown>;
+  const morgenRoh = r.morgen && typeof r.morgen === 'object' ? (r.morgen as Record<string, unknown>) : {};
+  const morgen = Object.values(morgenRoh).reduce<number>((s, v) => s + liste(v), 0);
+  const z = (wort: string, v: unknown, ziel?: unknown) => { const n = zahl(v); if (n === null) return null; const zz = zahl(ziel); return { wort, wert: zz !== null ? `${n} / ${zz}` : String(n) }; };
+  const nicht = <T,>(x: T | null): x is T => x !== null;
+
+  if (a.art === 'power-hour') {
+    const ziel = (r.ziel ?? {}) as Record<string, unknown>;
+    const erreicht = r.gespraecheErreicht === true && r.termineErreicht === true;
+    return { zielErreicht: erreicht, satz: erreicht ? 'Ziel erreicht' : 'Ziel nicht erreicht', morgen,
+      zahlen: [z('Gespräche', r.gespraeche, ziel.gespraeche), z('Termine', r.termine, ziel.termine), z('Rückrufe', r.rueckrufe), z('Absagen', r.absagen)].filter(nicht) };
+  }
+  if (a.art === 'followup-runde') {
+    return { zielErreicht: null, satz: `${zahl(r.erledigt) ?? 0} von ${zahl(r.followups) ?? 0} erledigt`, morgen,
+      zahlen: [z('Erledigt', r.erledigt), z('Verschoben', r.verschoben), z('Entwürfe', r.entwuerfe), z('Offen', r.offen)].filter(nicht) };
+  }
+  if (a.art === 'pipeline-review') {
+    const offen = zahl(r.offen) ?? 0;
+    return { zielErreicht: offen === 0, satz: offen === 0 ? 'Alle Deals durchgesehen' : `${offen} Deals nicht durchgesehen`, morgen,
+      zahlen: [z('Deals', r.deals), z('Nächster Schritt', r.naechster), z('Stufe', r.stufe), z('Gewonnen', r.gewonnen)].filter(nicht) };
+  }
+  if (a.art === 'qualifizierung-runde') {
+    return { zielErreicht: null, satz: `${zahl(r.qualifiziert) ?? 0} von ${zahl(r.leads) ?? 0} qualifiziert`, morgen,
+      zahlen: [z('Qualifiziert', r.qualifiziert), z('Beantwortet', r.beantwortet), z('Geparkt', r.geparkt), z('Raus', r.raus)].filter(nicht) };
+  }
+  return { zielErreicht: null, satz: 'Abgeschlossen', morgen, zahlen: [] };
+}

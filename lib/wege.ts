@@ -222,6 +222,8 @@ export const WEG = {
   woche: (tag?: string) => q('/os/kalender', { modus: 'planen', tag }),
   tag: (tag?: string) => q('/os/planung', { tag }),
   routinen: () => '/os/planung/routinen',
+  /** Eine Privat-Routine (18.12., Gegenprüfung Punkt 5): Routinen-Seite im Bereich Privat, `r` = Kennung der Routine (Bühne von Vision Control). */
+  routine: (id: string) => q('/os/planung/routinen', { space: 'privat', r: id }),
 
   // Gesundheit — persönlich; `fuer` zeigt die andere Person, wenn sie teilt.
   gesundheit: (abschnitt?: 'morgen' | 'routinen' | 'haut' | 'streak' | 'index', fuer?: string) => q('/os/gesundheit', { fuer }, abschnitt),

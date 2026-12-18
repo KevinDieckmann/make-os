@@ -3,6 +3,7 @@
 import { hauch } from '@/lib/make-one/hauch';
 import { useSpace } from '@/hooks/useSpace';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 // ─── MAKE OS — Routine-Planer ───────────────────────────────────────────────
 // Positive Routinen für Gesundheit, Leben und Business — HIER werden sie
 // geplant. Alles andere greift darauf zu: der Wochenplaner (Leiste + Manni),
@@ -127,6 +128,9 @@ export function RoutinenPlanerView() {
   const [werFilter, setWerFilter] = useState<string>('alle');
   const [neuName, setNeuName] = useState('');
   const [editor, setEditor] = useState<Editor | null>(null);
+  // Bühne (19.12., WEG.routine): `?r=<id>` öffnet genau diese Routine einmal zum Einstellen — nur eine eigene/gemeinsame, nie eine „Belegt“-Zeile.
+  const routineAusLink = useSearchParams()?.get('r') ?? null;
+  const linkGeoeffnet = useRef<string | null>(null);
   // Routinen 2 (10.10.): eigener Log + Zähler (Streak, Quote, „heute 5 von 8“) und die eigene Einstellung „aufs Handy“.
   const [log, setLog] = useState<Record<string, string[]> | null>(null);
   const [zaehler, setZaehler] = useState<ZaehlerLog | null>(null);
@@ -153,6 +157,12 @@ export function RoutinenPlanerView() {
   const [hinweis, setHinweis] = useState<string | null>(null);
   const zeigeRoutinen = (l: Routine[]) => { routinenRef.current = l; setRoutinen(l); };
   const zeigeBloecke = (l: Block[]) => { bloeckeRef.current = l; setBloecke(l); };
+  useEffect(() => {
+    if (!geladen || !routineAusLink || linkGeoeffnet.current === routineAusLink) return;
+    const r = routinen.find(x => x.id === routineAusLink && !x.belegt);
+    linkGeoeffnet.current = routineAusLink;
+    if (r) setEditor({ routine: r });
+  }, [geladen, routineAusLink, routinen]);
   const nachSenden = (e: SchreibErgebnis<unknown>) => setHinweis(e.ok ? null : e.status === 409 ? 'Jemand hat inzwischen geändert — der aktuelle Stand ist geladen, bitte noch einmal.' : e.fehler ?? 'Nicht gespeichert.');
 
   useEffect(() => {

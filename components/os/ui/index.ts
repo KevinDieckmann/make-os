@@ -34,3 +34,5 @@ export { EinfuegeTabelle, type EinfuegeTabelleProps, type EinfuegeErgebnis } fro
 // Arbeitsfläche (29.10., DESIGN_STANDARD.md › Arbeitsfläche): Listen-/Detail-Seiten — Kopf in einer Zeile, Suche + Filter in einer Zeile, Liste und Detail
 // füllen die Höhe und rollen je für sich; „⋯“ für Nebenaktionen, „Filter ▾“ als Popover, Abschnittsköpfe in der Liste.
 export { Arbeitsflaeche, MehrMenue, FilterKnopf, FilterGruppe, ListenAbschnitt, useArbeitsflaeche, useBreite, ZWEI_AB } from './arbeitsflaeche';
+// Antwort zuerst (18.12., Vision-Stil): EINE große Zahl, höchstens zwei daneben, höchstens drei Handgriffe — Daten rein in lib/make-one/antwort-kopf.ts.
+export { AntwortKopf } from './antwort-kopf';

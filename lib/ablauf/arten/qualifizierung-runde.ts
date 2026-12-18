@@ -18,7 +18,8 @@ export const QUALIFIZIERUNG_RUNDE_AKTIONEN = ['setze', 'uebernehmen', 'parken', 
 const TAG = /^\d{4}-\d{2}-\d{2}$/;
 const KENNUNG = /^[a-z0-9][a-z0-9_-]{0,79}$/i;
 
-export interface QrEintrag { id: string; art: 'firma' | 'person'; ergebnis?: 'qualifiziert' | 'uebernommen' | 'geparkt' | 'raus' }
+/** `qualifiziert` = fertig geprüft; `beantwortet` = Antworten festgehalten, noch nicht geprüft (additiv seit dem Durchspielen 18.12.). `sql` = danach SQL-bereit. */
+export interface QrEintrag { id: string; art: 'firma' | 'person'; ergebnis?: 'qualifiziert' | 'beantwortet' | 'uebernommen' | 'geparkt' | 'raus'; sql?: boolean; /** Fiel weg (gelöscht, Art. 18) — steht nicht für morgen an. */ entfallen?: boolean }
 export interface QrDaten { datum: string; eintraege: QrEintrag[] }
 
 const nein = (status: number, fehler: string) => ({ ok: false as const, status, fehler });
@@ -29,6 +30,24 @@ export function qrDaten(a: Pick<Ablauf, 'daten'>): QrDaten {
   return { datum: typeof d.datum === 'string' ? d.datum : '', eintraege: Array.isArray(d.eintraege) ? (d.eintraege as QrEintrag[]).filter(x => x && typeof x.id === 'string') : [] };
 }
 export const qrZiel = (e: Pick<QrEintrag, 'id' | 'art'>): AblaufSchritt['ziel'] => ({ seite: e.art === 'firma' ? 'firma' : 'kontakt', kennung: e.id });
+
+/** Bilanz der Runde (rein; nur Zahlen und Lead-Kennungen) — und was morgen dran ist: SQL-bereite Leads brauchen einen Deal bzw. ein Erstgespräch. */
+export interface QrBilanz { leads: number; qualifiziert: number; beantwortet: number; uebernommen: number; geparkt: number; raus: number; offen: number; morgen: { sql: string[]; offen: string[] } }
+export function qrBilanz(d: Pick<QrDaten, 'eintraege'>): QrBilanz {
+  const n = (y: string) => d.eintraege.filter(z => z.ergebnis === y).length;
+  return {
+    leads: d.eintraege.length, qualifiziert: n('qualifiziert'), beantwortet: n('beantwortet'), uebernommen: n('uebernommen'), geparkt: n('geparkt'), raus: n('raus'),
+    offen: d.eintraege.filter(z => !z.entfallen && (!z.ergebnis || z.ergebnis === 'uebernommen')).length,
+    morgen: { sql: d.eintraege.filter(z => z.sql && !z.entfallen).map(z => z.id), offen: d.eintraege.filter(z => !z.entfallen && (!z.ergebnis || z.ergebnis === 'uebernommen' || z.ergebnis === 'beantwortet')).map(z => z.id) },
+  };
+}
+export function qrBilanzText(b: QrBilanz): string {
+  const morgen = [
+    b.morgen.sql.length && `${b.morgen.sql.length} SQL-bereit — Erstgespräch vereinbaren bzw. Deal anlegen (crm_vorschlag deal_anlegen, Karte) (${b.morgen.sql.join(', ')})`,
+    b.morgen.offen.length && `${b.morgen.offen.length} noch nicht fertig geprüft (${b.morgen.offen.join(', ')})`,
+  ].filter(Boolean);
+  return `Bilanz: ${b.leads} Leads — ${b.qualifiziert} geprüft, ${b.beantwortet} mit Antworten (noch nicht geprüft), ${b.uebernommen} übernommen, ${b.geparkt} geparkt, ${b.raus} raus.${morgen.length ? ` Für morgen: ${morgen.join('; ')}.` : ' Für morgen: nichts offen aus dieser Runde.'}`;
+}
 
 async function sicht(person: string) {
   const { crmSicht } = await import('@/lib/manni/crm-sicht');
@@ -91,8 +110,8 @@ async function weiter(a: Ablauf, e: AblaufEingabe, k: AblaufKontext): Promise<Ab
   const mit = (ergebnis: QrEintrag['ergebnis']) => ({ ...d, eintraege: d.eintraege.map((y, j) => (j === i ? { ...y, ergebnis } : y)) }) as unknown as Record<string, unknown>;
 
   if (e.aktion === 'abschliessen') {
-    const n = (y: string) => d.eintraege.filter(z => z.ergebnis === y).length;
-    return { ok: true, fertig: true, abschlussSchritt: QR.abschluss, meldung: `Qualifizierungsrunde abgeschlossen: ${d.eintraege.length} Leads — ${n('qualifiziert')} qualifiziert, ${n('uebernommen')} übernommen, ${n('geparkt')} geparkt, ${n('raus')} raus.` };
+    const b = qrBilanz(d);
+    return { ok: true, fertig: true, abschlussSchritt: QR.abschluss, daten: { ...a.daten, bilanz: b } as Record<string, unknown>, meldung: `Qualifizierungsrunde abgeschlossen. ${qrBilanzText(b)}` };
   }
   if (!x) return nein(409, 'Alle Leads sind durch — jetzt nur noch „abschliessen“.');
   if (e.lead !== undefined && e.lead !== null && e.lead !== x.id) return nein(409, `Der aktuelle Lead ist ${x.id} (Schritt ${i + 1}) — nichts geändert.`);
@@ -100,7 +119,11 @@ async function weiter(a: Ablauf, e: AblaufEingabe, k: AblaufKontext): Promise<Ab
 
   const s = await sicht(k.person);
   if (!s) return nein(403, KEIN_CRM);
-  if (x.art === 'person' && s.eingeschraenkt.has(x.id)) return { ok: true, schritt: 'uebersprungen', zusatz: 'Verarbeitung eingeschränkt (Art. 18)', meldung: `Lead ${i + 1} übersprungen: Verarbeitung eingeschränkt (Art. 18) — nichts geändert.` };
+  const entfallen = { ...d, eintraege: d.eintraege.map((y, j) => (j === i ? { ...y, entfallen: true } : y)) } as unknown as Record<string, unknown>;
+  if (x.art === 'person' && s.eingeschraenkt.has(x.id)) return { ok: true, schritt: 'uebersprungen', zusatz: 'Verarbeitung eingeschränkt (Art. 18)', daten: entfallen, meldung: `Lead ${i + 1} übersprungen: Verarbeitung eingeschränkt (Art. 18) — nichts geändert.` };
+  // Inzwischen gelöscht (Kontakt bzw. Firma): nichts tun, der Schritt fällt ohne Namen heraus — sonst hinge die Runde an einem 404.
+  const da = x.art === 'person' ? !!s.kontakt(x.id) : s.crm.firmen.some(f => f.id === x.id);
+  if (!da) return { ok: true, schritt: 'uebersprungen', zusatz: 'Lead gibt es nicht mehr', daten: entfallen, meldung: `Lead ${i + 1} übersprungen: den Lead gibt es nicht mehr — nichts geändert. Noch ${rest} offen.` };
 
   if (e.aktion === 'parken' || e.aktion === 'raus') {
     const parken = e.aktion === 'parken';
@@ -122,7 +145,7 @@ async function weiter(a: Ablauf, e: AblaufEingabe, k: AblaufKontext): Promise<Ab
     const { leadParkenOderRaus } = await import('@/lib/crm/lead-parken-server');
     const r = await leadParkenOderRaus({ aktion: parken ? 'parken' : 'raus', id: x.id, ...(parken ? { bis } : {}), ...(grundArt ? { grundArt } : {}), ...(grund ? { grund } : {}) }, k.person, { art: 'zoe', person: k.person });
     if (!r.ok) return nein(r.status, `Nicht geändert: ${r.status === 404 ? 'Lead nicht gefunden.' : r.status === 409 ? 'Der Lead ist gesperrt (offener Deal, SQL oder eingeschränkt).' : 'Eingabe passt nicht.'}`);
-    return { ok: true, schritt: 'fertig', zusatz: parken ? `ruht bis ${bis}` : 'raus (Kein Fit)', daten: mit(parken ? 'geparkt' : 'raus'), meldung: `${parken ? `Geparkt bis ${bis}` : 'Raus (Kein Fit)'} — Lead ${x.id}. Noch ${rest} offen.` };
+    return { ok: true, schritt: 'fertig', wirkt: true, zusatz: parken ? `ruht bis ${bis}` : 'raus (Kein Fit)', daten: mit(parken ? 'geparkt' : 'raus'), meldung: `${parken ? `Geparkt bis ${bis}` : 'Raus (Kein Fit)'} — Lead ${x.id}. Noch ${rest} offen.` };
   }
 
   const { innen, innenFehler, innenNein } = await import('@/lib/manni/innen');
@@ -163,9 +186,11 @@ async function weiter(a: Ablauf, e: AblaufEingabe, k: AblaufKontext): Promise<Ab
   const neu = await sicht(k.person);
   const z = neu ? leads(neu.kontakte, neu.crm, neu.heute).find(y => y.id === x.id) : undefined;
   const fehlt = z ? fehltBisSqlZeile(z) : [];
+  const sql = !!z && !fehlt.length;
+  const daten = { ...d, eintraege: d.eintraege.map((y, j) => (j === i ? { ...y, ergebnis: geprueft ? 'qualifiziert' as const : 'beantwortet' as const, ...(sql ? { sql: true } : {}) } : y)) } as unknown as Record<string, unknown>;
   return {
-    ok: true, ...(geprueft ? { schritt: 'fertig' as const } : {}), zusatz: geprueft ? 'geprüft' : `${Object.keys(stufen).length} Antworten`, daten: mit('qualifiziert'),
-    meldung: `Festgehalten — Lead ${x.id}: ${Object.keys(stufen).length} Antworten${geprueft ? ', geprüft' : ''}.${z ? ` Score ${z.score.punkte} (${z.score.temperatur}) · ${fehlt.length ? `fehlt bis SQL: ${fehlt.length} Kriterien` : 'SQL-Kriterien erfüllt'}.` : ''}${geprueft ? ` Noch ${rest} offen.` : ' Der Schritt läuft weiter (weitere Antworten, „geprueft: true“ oder überspringen).'}`,
+    ok: true, ...(geprueft ? { schritt: 'fertig' as const, wirkt: true as const } : {}), zusatz: geprueft ? (sql ? 'geprüft · SQL-bereit' : 'geprüft') : `${Object.keys(stufen).length} Antworten`, daten,
+    meldung: `Festgehalten — Lead ${x.id}: ${Object.keys(stufen).length} Antworten${geprueft ? ', geprüft' : ''}.${z ? ` Score ${z.score.punkte} (${z.score.temperatur}) · ${fehlt.length ? `fehlt bis SQL: ${fehlt.length} Kriterien` : 'SQL-Kriterien erfüllt — nächster Schritt: Erstgespräch vereinbaren bzw. Deal anlegen (crm_vorschlag deal_anlegen, als Karte)'}.` : ''}${geprueft ? ` Noch ${rest} offen.` : ' Der Schritt läuft weiter (weitere Antworten, „geprueft: true“ oder überspringen).'}`,
   };
 }
 
@@ -173,7 +198,7 @@ async function weiter(a: Ablauf, e: AblaufEingabe, k: AblaufKontext): Promise<Ab
 async function lage(a: Ablauf, k: Pick<AblaufKontext, 'person' | 'haushalt' | 'heute'>): Promise<AblaufErgebnis<{ text: string }>> {
   const d = qrDaten(a);
   const n = (y: string) => d.eintraege.filter(z => z.ergebnis === y).length;
-  const stand = `Zähler: ${n('qualifiziert')} qualifiziert · ${n('uebernommen')} übernommen · ${n('geparkt')} geparkt · ${n('raus')} raus · ${d.eintraege.length} in der Runde`;
+  const stand = `Zähler: ${n('qualifiziert')} geprüft · ${n('beantwortet')} mit Antworten · ${n('uebernommen')} übernommen · ${n('geparkt')} geparkt · ${n('raus')} raus · ${d.eintraege.length} in der Runde`;
   const x = d.eintraege[a.stelle];
   if (!x) return { ok: true, text: `Alle Leads sind durch — es fehlt nur noch „abschliessen“. ${stand}` };
   const { werkzeugSperreFuer } = await import('@/lib/datenschutz/ki-werkzeuge');
