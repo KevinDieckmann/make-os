@@ -11,7 +11,7 @@
 //        (unsichtbar → 403, nie still ignoriert) und schreibt dann über den VORHANDENEN Weg (personAnlegen, Kartei-PATCH, dealAnlegen,
 //        wendeCrmAn, Aktivitäts- und Follow-up-Route) — dieselben Regeln (Stand/409, Art. 18, Werbesperre, Grenzen) wie ein Klick in der
 //        Markttraktion. Antworten tragen nie Daten außerhalb der Sicht (der Browser lädt danach neu). Löschen gibt es hier nicht (403).
-// Nur per Sitzung — der Dienstweg (ZOE, Takt, Skripte) bekommt 403.
+// Nur per Sitzung — der Dienstweg (Manni, Takt, Skripte) bekommt 403.
 
 import { NextResponse } from 'next/server';
 import { imHaushaltDesInhabers } from '@/lib/zugang/haushalt-inhaber';

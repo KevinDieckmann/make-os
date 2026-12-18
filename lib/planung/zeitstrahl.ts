@@ -220,7 +220,7 @@ export function planJahre(laufend: number, belegt: readonly (number | null | und
   return Array.from(s).sort((a, b) => a - b);
 }
 /**
- * Ein Plan-Datum prüfen (ZOE, Anlegen): echter Kalendertag YYYY-MM-DD, höchstens 10 Jahre um heute — ausdrücklich
+ * Ein Plan-Datum prüfen (Manni, Anlegen): echter Kalendertag YYYY-MM-DD, höchstens 10 Jahre um heute — ausdrücklich
  * auch im nächsten Jahr (30.09.). Sonst null.
  */
 export function planTag(v: unknown, heute: string): string | null {

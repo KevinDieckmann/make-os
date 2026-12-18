@@ -49,7 +49,7 @@ describe('Abschnitt „Stellschrauben“', () => {
     expect(html).not.toContain('Speichern');
     expect(html).toContain('Ändern dürfen volle Mitglieder des Haushalts.');
     expect(html).toContain('ab 16 Uhr');
-    expect(html).toContain('ZOE › Agenten');
+    expect(html).toContain('Manni › Agenten');
   });
   it('mit Recht: Uhrzeit und Wochentag als Auswahl, an/aus als Schalter mit Erklärung', () => {
     const html = karte(mit('sp-head-takt'), { prozesse: true });

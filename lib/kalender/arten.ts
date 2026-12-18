@@ -50,7 +50,7 @@ export const istBlockArt = (v: unknown): v is BlockArt => typeof v === 'string' 
 
 /**
  * Erholung (10.10., Kevin: „Erholung überall einstellbar“): die Unterart `erholung` — und der Altbestand `reha`, der genauso zählt (bleibt
- * gültig, wird gelesen und von ZOE weiter angenommen). EINE Frage für alle Leser: Gesundheits-Index, Reha-Schild, Tagesplanung,
+ * gültig, wird gelesen und von Manni weiter angenommen). EINE Frage für alle Leser: Gesundheits-Index, Reha-Schild, Tagesplanung,
  * Kapazität (zieht geplante Erholung von der Arbeitszeit ab), Erholung des Tages. Ein älterer Stand liest `erholung` als „Block“.
  */
 export const ERHOLUNG_BLOCK_ARTEN: readonly BlockArt[] = ['erholung', 'reha'];

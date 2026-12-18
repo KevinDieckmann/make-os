@@ -58,7 +58,7 @@ export interface AgentenWert {
   starteEntwurf: (e: { headId: string; mitarbeiterId: string } | null) => void;
   /** „Jetzt“ für Zeitangaben (Tests setzen es fest). */
   jetzt: Date;
-  /** Konkreter Space für den ZOE-Chat (Kopf-Schalter; bei „Alles“ der zuletzt gewählte). */
+  /** Konkreter Space für den Manni-Chat (Kopf-Schalter; bei „Alles“ der zuletzt gewählte). */
   space: 'privat' | 'business';
   /** Die Wahl im Kopf: was die Team-Liste zeigt. Gefiltert hat schon der Server — hier nur, welcher Bereich sichtbar ist. */
   bereich: 'alle' | 'privat' | 'business';

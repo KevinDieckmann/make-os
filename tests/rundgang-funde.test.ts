@@ -1,6 +1,6 @@
 // ─── Wächter: Funde aus dem Demo-Rundgang 09.10. morgens (Branch rundgang-funde) ──────────────────────────────────────────────
-// 1. Handy 390 px, Agenten › ZOE: die Überblick-Karte lief rechts über den Rand (ein langer Zieltitel als einzeiliger Knopf schob Prozent und
-//    Balken hinaus; jedes Grid ohne Spaltenangabe wuchs mit). Jetzt: jedes Grid der Karte, der ZOE-Mitte und der Handy-Fläche hat EINE Spalte
+// 1. Handy 390 px, Agenten › Manni: die Überblick-Karte lief rechts über den Rand (ein langer Zieltitel als einzeiliger Knopf schob Prozent und
+//    Balken hinaus; jedes Grid ohne Spaltenangabe wuchs mit). Jetzt: jedes Grid der Karte, der Manni-Mitte und der Handy-Fläche hat EINE Spalte
 //    `minmax(0, 1fr)`, der Zieltitel bricht um, Prozent und Zeit bleiben stehen.
 // 3. „Als Nächstes“: je wiederkehrendem Lauf nur das nächste Vorkommen („täglich bis …“, „werktags bis …“, „+n weitere“); die Rechnung bleibt
 //    die des Takts (`naechstesLesen` liefert jedes Vorkommen — Gold in tests/agenten-naechstes.test.ts).
@@ -42,7 +42,7 @@ describe('1. Handy: die Überblick-Karte bleibt in ihrer Breite', () => {
   const agenten = { zustand: 'da' as const, daten: { ...FIX.AGENTEN, ueberblick: { ...FIX.AGENTEN.ueberblick, ziele: [{ id: 'z-lang', titel: LANG, fortschritt: 33, link: '/os/planung/ziel/z-lang' }] } } };
 
   it('jedes Grid in der Karte hat genau eine Spalte minmax(0, 1fr)', async () => {
-    const { Ueberblick } = await import('@/components/os/agenten/ZoeMitte');
+    const { Ueberblick } = await import('@/components/os/agenten/ManniMitte');
     const html = await rendere(h(Ueberblick, {}), { agenten });
     expect(html).toContain('aria-label="Überblick"');
     const grids = stile(html).filter(s => /(^|;)display:grid/.test(s));
@@ -51,7 +51,7 @@ describe('1. Handy: die Überblick-Karte bleibt in ihrer Breite', () => {
   });
 
   it('der lange Zieltitel bricht um, „33 %“ bleibt stehen, der Balken liegt in derselben Spalte', async () => {
-    const { Ueberblick } = await import('@/components/os/agenten/ZoeMitte');
+    const { Ueberblick } = await import('@/components/os/agenten/ManniMitte');
     const html = await rendere(h(Ueberblick, {}), { agenten });
     const knopf = new RegExp(`<a[^>]*style="([^"]*)"[^>]*>${LANG} ›</a>`).exec(html);
     expect(knopf, 'Zieltitel als Knopf').not.toBeNull();
@@ -65,7 +65,7 @@ describe('1. Handy: die Überblick-Karte bleibt in ihrer Breite', () => {
   });
 
   it('Zeiten bei „Seit deinem letzten Besuch“ stehen fest, der Text bricht um (die nächsten Tage stehen seit dem Aufräumen 09.10. rechts)', async () => {
-    const { Ueberblick } = await import('@/components/os/agenten/ZoeMitte');
+    const { Ueberblick } = await import('@/components/os/agenten/ManniMitte');
     const html = await rendere(h(Ueberblick, {}));
     expect(html).toContain('Seit deinem letzten Besuch');
     expect(html).not.toContain('Die nächsten Tage');
@@ -75,9 +75,9 @@ describe('1. Handy: die Überblick-Karte bleibt in ihrer Breite', () => {
     expect(stile(html).some(s => s.includes('flex:1') && s.includes('overflow-wrap:anywhere'))).toBe(true);
   });
 
-  it('die ZOE-Mitte und die Handy-Fläche selbst wachsen nicht über ihren Platz', async () => {
-    const { ZoeMitte } = await import('@/components/os/agenten/ZoeMitte');
-    const mitte = await rendere(h(ZoeMitte, {}), { agenten });
+  it('die Manni-Mitte und die Handy-Fläche selbst wachsen nicht über ihren Platz', async () => {
+    const { ManniMitte } = await import('@/components/os/agenten/ManniMitte');
+    const mitte = await rendere(h(ManniMitte, {}), { agenten });
     expect(stile(mitte)[0]).toContain(EINS);
     // Seit dem Aufräumen 09.10. steht über dem leeren Gespräch die Begrüßung (im Verlauf) — JEDES Grid der Mitte hat eine Spalte, auch Verlauf und Feld.
     const grids = stile(mitte).filter(x => /(^|;)display:grid/.test(x));
@@ -87,8 +87,8 @@ describe('1. Handy: die Überblick-Karte bleibt in ihrer Breite', () => {
     const flaeche = await rendere(h(AgentenFlaeche, { handyReiter: 'gespraech' }), { agenten });
     expect(stile(flaeche)[0]).toContain('--agenten-feld-unten');
     expect(stile(flaeche)[0]).toContain(EINS);
-    // Die Maße stehen an EINER Stelle (masse.ts), nie verstreut in der ZOE-Mitte.
-    expect(lies('components/os/agenten/ZoeMitte.tsx')).not.toMatch(/display: 'grid'/);
+    // Die Maße stehen an EINER Stelle (masse.ts), nie verstreut in der Manni-Mitte.
+    expect(lies('components/os/agenten/ManniMitte.tsx')).not.toMatch(/display: 'grid'/);
   });
 });
 
@@ -147,7 +147,7 @@ describe('3. „Als Nächstes“: je wiederkehrendem Lauf nur das nächste Vorko
     const html = await rendere(h(AlsNaechstes, {}), { laeufe: { zustand: 'da', daten: verdichtet } });
     expect(html).toContain('Power Hour vorbereiten');
     expect(html).toContain('werktags bis Mi');
-    const { Ueberblick } = await import('@/components/os/agenten/ZoeMitte');
+    const { Ueberblick } = await import('@/components/os/agenten/ManniMitte');
     expect(await rendere(h(Ueberblick, {}), { laeufe: { zustand: 'da', daten: verdichtet } })).not.toContain('Power Hour vorbereiten');
   });
 });

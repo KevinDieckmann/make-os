@@ -57,7 +57,7 @@ describe('Lese-Protokoll ohne Inhalte', () => {
     expect(t).not.toMatch(/GEHEIME-NOTIZ|73\.0412|Anna|suche/);
   });
 
-  it('gedrosselt: derselbe Zugriff innerhalb von 10 Minuten nur einmal; ZOE im Auftrag zählt eigen', async () => {
+  it('gedrosselt: derselbe Zugriff innerhalb von 10 Minuten nur einmal; Manni im Auftrag zählt eigen', async () => {
     await vitals.GET!(anfrage('/api/state/vitals?fuer=malin', sitzung('kevin')));
     await vitals.GET!(anfrage('/api/state/vitals?fuer=malin', dienst('kevin')));
     const e = await eintraege();

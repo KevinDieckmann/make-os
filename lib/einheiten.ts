@@ -9,7 +9,7 @@
 // MAKE Innovation GmbH.“): Die Gesellschaft mit der Kennung `ug` heißt jetzt
 // „MAKE Innovation GmbH“, kurz „MAKE“. Die KENNUNG `ug` bleibt überall (Daten,
 // Spaces, FinanzOrt, Adressen) — nur der Anzeigename ist neu. Der Name steht NUR
-// hier (UG_NAME/UG_KURZ); alle Oberflächen, ZOE-Texte und Hinweise beziehen ihn
+// hier (UG_NAME/UG_KURZ); alle Oberflächen, Manni-Texte und Hinweise beziehen ihn
 // von hier. Alte Namen („MAKE OS UG“, „MAKE UG“, „Neue UG“, „UG“) werden beim
 // Lesen als `ug` erkannt (UG_ALTNAMEN) und mit dem neuen Namen angezeigt;
 // gespeichert wird der neue Name beim nächsten Schreiben. NICHT gemeint: die
@@ -219,7 +219,7 @@ export function einheitName(name: string | null | undefined): string | undefined
 // ─── Finanzen: EINE Einheitenliste (28.09.) ──────────────────────────────────
 // Kevin: „Finanzen: eine Einheitenliste.“ Vorher hatte jeder Finanz-Bereich seine
 // eigene Liste (Cockpit kdc/kdv, Steuern kdc/kdv/privat, Finanzplanung ug/privat/kdv,
-// Privat-Finanzen privat/selbststaendigkeit/ug, Buchungen privat/kdv/kdc, ZOE kdv/kdc).
+// Privat-Finanzen privat/selbststaendigkeit/ug, Buchungen privat/kdv/kdc, Manni kdv/kdc).
 // Seitdem gilt überall: Privat + die drei Gesellschaften oben — die Selbstständigkeit
 // als eigene Achse, die MAKE Innovation GmbH (ug) überall vorhanden. Alte Werte werden NUR beim Lesen
 // übersetzt (finanzOrtAus), nie still verworfen; gespeichert wird beim nächsten Schreiben.
@@ -351,7 +351,7 @@ export function finanzOrtAus(roh: unknown): FinanzOrt | undefined {
 }
 
 /**
- * Die Firma aus einer freien Angabe (ZOE, Zuruf): „Ventures“/„KDV“ → kdv,
+ * Die Firma aus einer freien Angabe (Manni, Zuruf): „Ventures“/„KDV“ → kdv,
  * „MAKE“/„MAKE Innovation“/„UG“ → ug, sonst kdc (Selbstständigkeit) — wie bisher „bei Unklarheit kdc“.
  * „KD Ventures UG“ bleibt kdv (Ventures zuerst).
  */
@@ -370,7 +370,7 @@ export function firmaErkennen(roh: unknown): Gesellschaftskennung | undefined {
 }
 
 /**
- * Die Business-Gesellschaft aus einer freien Angabe (ZOE-Werkzeuge und Heads, 09.10. — Funde der Abdeckungs-Analyse #3): OHNE den
+ * Die Business-Gesellschaft aus einer freien Angabe (Manni-Werkzeuge und Heads, 09.10. — Funde der Abdeckungs-Analyse #3): OHNE den
  * stillen Rückfall von `firmaAusAngabe` auf die Selbstständigkeit. Ohne Angabe gilt nur die EINZIGE Business-Gesellschaft der Instanz
  * (sonst „welche?“); eine Angabe muss eine Gesellschaft eindeutig nennen; eine Privat-Einheit (`BUSINESS_GESELLSCHAFTEN` entscheidet,
  * je Instanz umstellbar) wird abgelehnt — sie gehört zu Privat. Rein.

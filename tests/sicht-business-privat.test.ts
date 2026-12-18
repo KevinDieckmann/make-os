@@ -47,7 +47,7 @@ const PRIVAT = {
   meilenstein: 'MARKE-PRIVAT-MEILENSTEIN',
   routine: 'MARKE-PRIVAT-ROUTINE',
   termin: 'MARKE-PRIVAT-TERMIN',
-  zoe: 'MARKE-PRIVAT-ZOE',
+  zoe: 'MARKE-PRIVAT-Manni',
   head: 'MARKE-PRIVAT-HEAD',
   mail: 'MARKE-PRIVAT-MAIL',
   ernaehrung: 'MARKE-PRIVAT-ERNAEHRUNG',
@@ -64,7 +64,7 @@ const BUSINESS = {
   meilenstein: 'MARKE-BUSINESS-MEILENSTEIN',
   routine: 'MARKE-BUSINESS-ROUTINE',
   termin: 'MARKE-BUSINESS-TERMIN',
-  zoe: 'MARKE-BUSINESS-ZOE',
+  zoe: 'MARKE-BUSINESS-Manni',
   head: 'MARKE-BUSINESS-HEAD',
   mail: 'MARKE-BUSINESS-MAIL',
   zeit: 'MARKE-BUSINESS-ZEIT',
@@ -91,7 +91,7 @@ const schreiben = (h: Handler, methode: string, pfad: string, person: string, bo
 const konto = (id: string, sp: string, rolle: 'inhaber' | 'mitglied') =>
   ({ id, speicher: sp, email: `${sp}@example.invalid`, name: sp, rolle, hash: 'x', salz: 'y', angelegt: '2026-01-01', teilt: { gesundheit: [] }, haushalt: 'haus-sicht' });
 
-const UEBERSPRUNGEN: Record<string, string> = { 'jarvis/[...pfad]': 'nur 308-Weiterleitung auf /api/zoe/* — die Ziele werden selbst geprüft' };
+const UEBERSPRUNGEN: Record<string, string> = { 'jarvis/[...pfad]': 'nur 308-Weiterleitung auf /api/manni/* — die Ziele werden selbst geprüft' };
 /** Zusätze je Route (Pflicht-Parameter) — je Sicht. */
 const zusatz = (pfad: string, sicht: Sicht): string | undefined => ({
   'state/flaeche': `seite=uebersicht-${sicht}`,
@@ -207,8 +207,8 @@ describe('Regeln (rein)', () => {
 
 describe('Oberfläche schickt die Sicht des Kopf-Schalters mit', () => {
   const lies = (f: string) => readFileSync(path.join(__dirname, '..', f), 'utf8');
-  it('ZOE-Chat, Glocke, Inbox, Tagesplanung, Kalender, Brain-Kugel, Heute-Widgets', () => {
-    const zoe = lies('components/os/ZoePanel.tsx');
+  it('Manni-Chat, Glocke, Inbox, Tagesplanung, Kalender, Brain-Kugel, Heute-Widgets', () => {
+    const zoe = lies('components/os/ManniPanel.tsx');
     expect(zoe).toContain('/api/agenten/faden?agent=zoe&space=${space}');
     expect(zoe).toContain('/api/agenten/faden?id=${encodeURIComponent(id)}&space=${space}');
     expect(zoe).not.toMatch(/fetch\('\/api\/agenten\/faden\?agent=zoe'\)/);
@@ -258,7 +258,7 @@ describe('Alle lesenden Routen: Sicht Business ohne Privat, Sicht Privat ohne Bu
     await fs.mkdir(daten, { recursive: true });
     const db = await import('@/lib/store/local-db');
     const { localDay, tagePlus } = await import('@/lib/zeit');
-    const { speicherFuer } = await import('@/lib/zoe/raum');
+    const { speicherFuer } = await import('@/lib/manni/raum');
     const H = localDay();
     const J = new Date().toISOString();
     await db.saveJson('konten', { konten: [konto('k1', 'person-a', 'inhaber'), konto('k2', 'person-b', 'mitglied')], einladungen: [] });
@@ -338,7 +338,7 @@ describe('Alle lesenden Routen: Sicht Business ohne Privat, Sicht Privat ohne Bu
       { id: 'e-business', title: BUSINESS.termin, startDate: inStunde(1), endDate: inStunde(2), allDay: false, calendarName: 'Arbeit' },
     ] });
 
-    // ZOE- und Head-Threads je Bereich.
+    // Manni- und Head-Threads je Bereich.
     const fd = (id: string, agent: Record<string, unknown>, bereich: Sicht, titel: string) => ({ id, besitzer: 'person-a', agent, bereich, titel, status: 'offen', fremdGelesen: false, vertraulich: false, erstellt: J, aktualisiert: J,
       nachrichten: [{ id: `nr-${id}`, rolle: 'person', von: 'person-a', text: titel, zeit: J }, { id: `nr-${id}-a`, rolle: 'agent', von: agent.art === 'zoe' ? 'zoe' : `head:${String(agent.headId)}`, text: 'Erledigt.', zeit: J }] });
     await db.saveJson('agenten-faeden--person-a', { v: 1, faeden: [
@@ -410,16 +410,16 @@ describe('Alle lesenden Routen: Sicht Business ohne Privat, Sicht Privat ohne Bu
     expect(lecks).toEqual([]);
   }, 900_000);
 
-  it('ZOE: ein Thread des anderen Bereichs wird nie fortgesetzt — es beginnt ein neuer in der Sicht; ohne Sicht (Telegram) wie bisher', async () => {
-    const { zoeFadenFuer } = await import('@/lib/agenten/zoe-faden');
+  it('Manni: ein Thread des anderen Bereichs wird nie fortgesetzt — es beginnt ein neuer in der Sicht; ohne Sicht (Telegram) wie bisher', async () => {
+    const { manniFadenFuer } = await import('@/lib/agenten/manni-faden');
     const PRIV = 'fd-00000000-0000-4000-8000-0000000000b1';
-    const z = await zoeFadenFuer('person-a', PRIV, 'Frage aus der Sicht Business', { bereich: 'business', sicht: 'business' });
+    const z = await manniFadenFuer('person-a', PRIV, 'Frage aus der Sicht Business', { bereich: 'business', sicht: 'business' });
     expect('faden' in z).toBe(true);
     if (!('faden' in z)) return;
     expect(z.faden.id).not.toBe(PRIV);
     expect(z.faden.bereich).toBe('business');
     expect(JSON.stringify(z.prompt)).not.toContain(PRIVAT.zoe);
-    const w = await zoeFadenFuer('person-a', PRIV, 'Weiter ohne Sicht', { bereich: 'privat' });
+    const w = await manniFadenFuer('person-a', PRIV, 'Weiter ohne Sicht', { bereich: 'privat' });
     expect('faden' in w && w.faden.id).toBe(PRIV);
   });
 

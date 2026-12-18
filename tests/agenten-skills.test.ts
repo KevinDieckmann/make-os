@@ -244,15 +244,15 @@ describe('Vorschläge von Agenten nur über den Stapel — wirksam erst nach Kli
     expect(await SK.vorschlagSkillLegen(h, 'sales', { ...ENTWURF, name: 'x', werkzeuge: ['erfasse_rechnung'] })).toMatchObject({ ok: false, status: 400 });
     const v = await SK.vorschlagSkillLegen(h, 'sales', { ...ENTWURF, name: 'vom-agenten' });
     expect(v.ok).toBe(true);
-    const vorschlag = (v as { vorschlag: import('@/lib/zoe/stapel').Vorschlag }).vorschlag;
+    const vorschlag = (v as { vorschlag: import('@/lib/manni/stapel').Vorschlag }).vorschlag;
     expect(vorschlag.bezug).toEqual({ art: 'skill', id: 'sales' });
-    const { stapelArtVon } = await import('@/lib/zoe/stapel-arten');
+    const { stapelArtVon } = await import('@/lib/manni/stapel-arten');
     const art = await stapelArtVon(vorschlag);
     expect(art).not.toBeNull();
     expect(await art!.freigeben(vorschlag, 'person-a', {})).toMatchObject({ ok: false, status: 403 });
     const r = await art!.freigeben(vorschlag, 'person-b', {});
     expect(r.ok, JSON.stringify(r)).toBe(true);
-    const { hole } = await import('@/lib/zoe/stapel');
+    const { hole } = await import('@/lib/manni/stapel');
     expect(await hole(vorschlag.id)).toMatchObject({ status: 'freigegeben', entschiedenVon: 'person-b' });
     const s = (await SK.werkstattSicht('person-b', 'sales'));
     const neu = s.ok ? s.skills.find(x => x.name === 'vom-agenten') : undefined;
@@ -263,9 +263,9 @@ describe('Vorschläge von Agenten nur über den Stapel — wirksam erst nach Kli
     const h = { person: 'person-b', agent: { art: 'head' as const, headId: 'marketing' } };
     const m = await SK.vorschlagMitarbeiterLegen(h, 'marketing', { name: 'Fallstudien', rolle: 'Sammelt Fallstudien.', werkzeuge: ['marketing_lage'] });
     const ms = await SK.vorschlagMerksatzLegen(h, { art: 'head', headId: 'marketing' }, 'Beiträge nie am Wochenende planen.');
-    const { stapelArtVon } = await import('@/lib/zoe/stapel-arten');
+    const { stapelArtVon } = await import('@/lib/manni/stapel-arten');
     for (const v of [m, ms]) {
-      const vor = (v as { vorschlag: import('@/lib/zoe/stapel').Vorschlag }).vorschlag;
+      const vor = (v as { vorschlag: import('@/lib/manni/stapel').Vorschlag }).vorschlag;
       expect((await (await stapelArtVon(vor))!.freigeben(vor, 'person-b', {})).ok).toBe(true);
     }
     const s = await SK.werkstattSicht('person-b', 'marketing');

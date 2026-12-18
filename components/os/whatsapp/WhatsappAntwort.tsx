@@ -4,7 +4,7 @@
 // Zum Einhängen in der Inbox statt des Mail-Editors, wenn `gespraech.quelle === 'whatsapp'`:
 //   <WhatsappAntwort gespraech={g.id} fenster={g.whatsapp!.fenster} entwurf={zoeText} onGesendet={() => neuLaden()} />
 // Fenster offen → Textfeld + „Senden“ (Einzelklick; die Vorlage bleibt als Wahl). Fenster zu → nur der Vorlagen-Wähler.
-// Ein ZOE-Entwurf (`entwurf`) steht nur VORGESCHLAGEN im Feld — gesendet wird erst, wenn die Person klickt. Text bleibt bei Fehler stehen.
+// Ein Manni-Entwurf (`entwurf`) steht nur VORGESCHLAGEN im Feld — gesendet wird erst, wenn die Person klickt. Text bleibt bei Fehler stehen.
 
 import { useEffect, useState } from 'react';
 import { FARBE as C, TYP } from '@/lib/make-one/design';

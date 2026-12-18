@@ -106,7 +106,7 @@ describe('Erholung: Sicht X bekommt nichts aus Y', () => {
     expect((await rufe('GET', '/api/gesundheit/erholung?fuer=ben', sitzung('anna'))).status).toBe(403);
   });
 
-  it('Dienstweg (ZOE, Takt, Skripte) und ohne Person: nie', async () => {
+  it('Dienstweg (Manni, Takt, Skripte) und ohne Person: nie', async () => {
     for (const k of [dienst(), dienst('anna')]) {
       const r = await rufe('GET', '/api/gesundheit/erholung', k);
       expect(r.status).toBe(403);

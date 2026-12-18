@@ -26,6 +26,8 @@ import { SEITEN_SUCHE, seitenFuer, type SeitenTreffer } from '@/lib/make-one/sei
 import { useCrmQuelle } from './brevo/useCrmQuelle';
 import type { Task } from '@/types/tasks';
 import { MARKE_EVENTS } from '@/lib/crm/marke';
+import { MANNI_FRAGEN_EREIGNIS } from '@/lib/manni/crm-bezug';
+import { assistentName } from '@/lib/make-one/assistent';
 
 interface Treffer { art: string; id: string; titel: string; unter?: string; href: string; space?: 'privat' | 'business'; /** Treffer aus dem anderen Bereich (Knopf „Auch in … suchen“). */ anders?: SpaceId }
 // Alle Seiten (08.10., Aufräumen Etappe 1): EINE Liste in lib/make-one/seiten.ts — auch Seiten, die nicht mehr im Menü stehen.
@@ -34,6 +36,8 @@ const ART: Record<string, { label: string; farbe: string }> = {
   kontakt: { label: 'Person', farbe: LEUCHT.business }, firma: { label: 'Firma', farbe: LEUCHT.puls }, chance: { label: 'Deal', farbe: LEUCHT.achtung },
   mandat: { label: 'Mandat', farbe: LEUCHT.geld }, kampagne: { label: 'Kampagne', farbe: LEUCHT.beziehung }, seite: { label: 'Bereich', farbe: C.inkDim }, mensch: { label: 'Mensch', farbe: LEUCHT.beziehung },
   aufgabe: { label: 'Aufgabe', farbe: LEUCHT.achtung },
+  // „Manni fragen: …“ (Audit 18.12.): der getippte Text geht als Frage an Manni (Dock in Vision Control, sonst das Chat-Fenster).
+  manni: { label: assistentName(), farbe: LEUCHT.agenten },
   // Events (M4): besuchte Veranstaltungen (Reiter „Events“) und unsere eigenen Abende (Make.One) getrennt gekennzeichnet — der Link kommt vom Server (`eventLink`).
   besuch: { label: 'Event', farbe: LEUCHT.beziehung }, event: { label: MARKE_EVENTS, farbe: LEUCHT.beziehung },
   // Gesellschafts-Register (04.10.): Treffer kommen vom Server (/api/gesellschaften?suche=register, nur Haushalt des Inhabers).
@@ -124,7 +128,14 @@ export function Schnellsuche() {
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `team` steckt in teamSchluessel
   }, [q, offen, space, anderer, beide, nurBusiness, crmBrevo, teamSchluessel]);
 
-  const oeffne = (t: Treffer) => { schliessen(); router.push(t.href); };
+  // Immer zuletzt (wie „Ask AI“): „Manni fragen: <Text>“ — nicht für Teammitglieder mit eingeschränkten Modulen.
+  const frage = q.trim();
+  const liste: Treffer[] = frage && !team ? [...treffer, { art: 'manni', id: 'manni-fragen', titel: `${assistentName()} fragen: ${frage}`, href: '' }] : treffer;
+  const oeffne = (t: Treffer) => {
+    schliessen();
+    if (t.art === 'manni') { window.dispatchEvent(new CustomEvent(MANNI_FRAGEN_EREIGNIS, { detail: { ziel: 'zoe', text: frage.slice(0, 2000), senden: true } })); return; }
+    router.push(t.href);
+  };
   if (!offen) return null;
   return (
     <div onClick={schliessen} style={{ position: 'fixed', inset: 0, zIndex: 80, background: 'rgba(5,7,8,.62)', backdropFilter: 'blur(4px)', display: 'flex', justifyContent: 'center', alignItems: 'flex-start', paddingTop: '12vh', paddingInline: 16 }}>
@@ -132,13 +143,14 @@ export function Schnellsuche() {
         <input ref={feldRef} value={q} onChange={e => setQ(e.target.value)} placeholder={beide ? 'Privat und Business: Person, Firma, Familie, Aufgabe oder Seite …' : space === 'business' ? 'Business: Person, Firma, Deal, Mandat, Gesellschaft, Vertrag, Aufgabe oder Seite …' : 'Privat: Familie, Aufgabe, Gesundheit, Finanzen oder Seite …'} aria-label="Suchen"
           onKeyDown={e => {
             if (e.key === 'Escape') schliessen();
-            else if (e.key === 'ArrowDown') { e.preventDefault(); setI(x => Math.min(treffer.length - 1, x + 1)); }
+            else if (e.key === 'ArrowDown') { e.preventDefault(); setI(x => Math.min(liste.length - 1, x + 1)); }
             else if (e.key === 'ArrowUp') { e.preventDefault(); setI(x => Math.max(0, x - 1)); }
-            else if (e.key === 'Enter' && treffer[i]) oeffne(treffer[i]);
+            else if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && frage && !team) { e.preventDefault(); oeffne(liste[liste.length - 1]); }
+            else if (e.key === 'Enter' && liste[i]) oeffne(liste[i]);
           }}
           style={{ width: '100%', background: 'transparent', border: 'none', borderBottom: `1px solid ${hauch(.07)}`, padding: '18px 20px', color: C.ink, fontFamily: SCHRIFT.text, fontSize: 17, outline: 'none' }} />
         <div style={{ maxHeight: '52vh', overflowY: 'auto', padding: 6 }}>
-          {treffer.map((t, j) => (
+          {liste.map((t, j) => (
             <button key={`${t.art}-${t.id}`} onMouseEnter={() => setI(j)} onClick={() => oeffne(t)}
               style={{ display: 'flex', width: '100%', alignItems: 'center', gap: 12, padding: '10px 14px', border: 'none', borderRadius: 10, cursor: 'pointer', textAlign: 'left', background: j === i ? hauch(.07) : 'transparent', color: C.ink }}>
               <span style={{ fontSize: TYP.mikro, fontWeight: 700, letterSpacing: '.06em', textTransform: 'uppercase', color: ART[t.art]?.farbe ?? C.inkDim, width: 66, flex: '0 0 auto' }}>{ART[t.art]?.label ?? t.art}</span>
@@ -149,10 +161,10 @@ export function Schnellsuche() {
               {t.anders && <span style={{ flex: '0 0 auto', fontSize: TYP.bedien, fontWeight: 600, color: SPACE_FARBE[t.anders] }}>{SPACE_LABEL[t.anders]}</span>}
             </button>
           ))}
-          {!treffer.length && q.trim().length >= 2 && <div style={{ padding: '14px 16px', color: C.inkLeise, fontSize: TYP.bedien }}>Nichts gefunden.</div>}
+          {!treffer.length && q.trim().length >= 2 && team && <div style={{ padding: '14px 16px', color: C.inkLeise, fontSize: TYP.bedien }}>Nichts gefunden.</div>}
         </div>
         <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, padding: '4px 16px', borderTop: `1px solid ${hauch(.06)}`, fontSize: TYP.bedien, color: C.inkLeise }}>
-          <span style={{ flex: '1 1 220px' }}>↑↓ wählen · Enter öffnen · Esc schließen · ⌘K von überall</span>
+          <span style={{ flex: '1 1 220px' }}>↑↓ wählen · Enter öffnen · ⌘↵ {assistentName()} fragen · Esc schließen · ⌘K von überall</span>
           {nurBusiness === false && (
             <button type="button" aria-pressed={auchAnders} onClick={() => { setAuchAnders(a => !a); feldRef.current?.focus(); }} className="fassbar"
               style={{ minHeight: 44, padding: '0 12px', borderRadius: 999, cursor: 'pointer', fontFamily: SCHRIFT.text, fontSize: TYP.bedien, fontWeight: 600,

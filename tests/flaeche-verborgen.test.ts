@@ -15,14 +15,14 @@ delete process.env.MAKE_OS_DATEN_SCHLUESSEL;
 type Handler = (r: Request) => Promise<Response>;
 let route: { GET: Handler; PUT: Handler };
 let db: typeof import('@/lib/store/local-db');
-let speicherFuer: typeof import('@/lib/zoe/raum').speicherFuer;
+let speicherFuer: typeof import('@/lib/manni/raum').speicherFuer;
 const J = '2026-10-11T08:00:00.000Z';
 const kopf = { 'content-type': 'application/json', 'x-make-user': 'pia' };
 const SEITE = 'uebersicht-business';
 
 beforeAll(async () => {
   db = await import('@/lib/store/local-db');
-  ({ speicherFuer } = await import('@/lib/zoe/raum'));
+  ({ speicherFuer } = await import('@/lib/manni/raum'));
   route = (await import('@/app/api/state/flaeche/route')) as unknown as typeof route;
 });
 afterAll(() => rmSync(ordner, { recursive: true, force: true }));

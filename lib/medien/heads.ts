@@ -93,7 +93,7 @@ export async function medienVorschlagAblegen(e: MedienVorschlagEingabe): Promise
   }));
   if (!auswahl.length && !zuschnitte.length && !texte.length) return { ok: false, status: 400, fehler: 'Der Vorschlag enthält nichts, was der Auftrag erlaubt.' };
   if (auswahl.length + zuschnitte.length + texte.length > GRENZEN.ops) return { ok: false, status: 413, fehler: `Höchstens ${GRENZEN.ops} Punkte je Vorschlag.` };
-  const { lege } = await import('@/lib/zoe/stapel');
+  const { lege } = await import('@/lib/manni/stapel');
   const v = await lege({
     werkzeug: MEDIEN_WERKZEUG, gruppe: MEDIEN_GRUPPE, titel,
     nachher: [auswahl.length && `${auswahl.length} ausgewählt`, zuschnitte.length && `${zuschnitte.length} Zuschnitt(e)`, texte.length && `${texte.length} Text(e)`].filter(Boolean).join(' · '),
@@ -105,12 +105,12 @@ export async function medienVorschlagAblegen(e: MedienVorschlagEingabe): Promise
 
 type Eingabe = { head?: unknown; auftragId?: unknown; auswahl?: unknown; zuschnitte?: unknown; texte?: unknown; begruendung?: unknown };
 
-/** Freigabe der Stapel-Art `medien` (lib/zoe/stapel-arten.ts). Erneut gegen die Sicht geprüft — ein inzwischen gesperrtes Medium fällt heraus. */
-export const MEDIEN_STAPEL_ART: import('@/lib/zoe/stapel-arten').StapelArtFreigabe = {
+/** Freigabe der Stapel-Art `medien` (lib/manni/stapel-arten.ts). Erneut gegen die Sicht geprüft — ein inzwischen gesperrtes Medium fällt heraus. */
+export const MEDIEN_STAPEL_ART: import('@/lib/manni/stapel-arten').StapelArtFreigabe = {
   freigeben: async (vIn, person, opt) => {
     // Paket 4c: KI-Vorschläge (erzeugtes Bild übernehmen; Video bzw. Bild erst per Klick erzeugen) haben eigene Regeln.
     if (vIn.werkzeug !== MEDIEN_WERKZEUG) return (await import('./ki-stapel')).KI_STAPEL.freigeben(vIn, person, opt ?? {});
-    const { beanspruche, entscheide, loslassen } = await import('@/lib/zoe/stapel');
+    const { beanspruche, entscheide, loslassen } = await import('@/lib/manni/stapel');
     const b = await betrachterFuer(person);
     if (!b) return { ok: false, status: 403, fehler: 'Nur im Haushalt des Inhabers.' };
     const a = await beanspruche(vIn.id, person, v => {

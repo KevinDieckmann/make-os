@@ -75,7 +75,7 @@ Morgenlauf legt den Rechnungs-ENTWURF an + Aufgabe ‚Rechnung prüfen & stellen
 
 ## Finanzplanung jetzt (27.09., nur lokal)
 - **Speicher:** EIN Dokument je Haushalt `finanzen-plan--<haushalt>` (Kevin + Malin = ein Haushalt), Zugang nur über `haushaltVon`; Startbestand kommt per Upload (`POST /api/finanzplan/import`, ersetzen nur ausdrücklich) — echte Zahlen nie im Repo, nie in Tests.
-- **Routen:** `GET /api/finanzplan` (ETag, `dokument: null` ohne Startbestand) · `?nur=kennzahlen` (verdichtet, für ZOE/Startfläche) · `PATCH { basisStand, ops }` — Operationen mit Pfaden (`/plan/<zeile>:<monat>`, Listen `id=…`, `/-` anhängen, fehlendes `neu` entfernt), Prüfung und Schreiben in EINER Sperre, 409 mit aktuellem Dokument bei fremdem Stand (`lib/finanzen/plan/{operationen,speicher}.ts`).
+- **Routen:** `GET /api/finanzplan` (ETag, `dokument: null` ohne Startbestand) · `?nur=kennzahlen` (verdichtet, für Manni/Startfläche) · `PATCH { basisStand, ops }` — Operationen mit Pfaden (`/plan/<zeile>:<monat>`, Listen `id=…`, `/-` anhängen, fehlendes `neu` entfernt), Prüfung und Schreiben in EINER Sperre, 409 mit aktuellem Dokument bei fremdem Stand (`lib/finanzen/plan/{operationen,speicher}.ts`).
 - **Rechenkern:** `lib/finanzen/rechenkern.ts` (Kevins v3, **geändert am 02.10. auf Kevins ausdrückliches Wort — siehe „Kern-Umbau 02.10.“ unten**) ist DIE eine Wahrheit der Rechnung — nie daneben rechnen; Steuern/Netto sind Näherungen (im UI „Hinweis, keine Steuerberatung“). Monat 1 = Okt 26, Historie Jan–Sep 26.
 - **Oberfläche:** `/os/finanzplan` (`components/os/finanzplan/`, Eintrag in `EIGEN` unter Agenten): Blatt mit Excel-Bedienung, Wer-Strich aus den CRM-Teamfarben, Rückgängig lokal als Gegenoperation, Verbergen, Meldung nach jedem Speichern. Regel „merken“ (`/regeln/<empfänger>`) wirkt rückwirkend und ist nicht rückgängig-fähig. **Mehrere Blatt-Tabellen auf einer Seite (08.10. abends):** die Tastatur gehört nur der aktiven Tabelle — Regel NUR in `components/os/finanzplan/tastatur.ts` (`blattAnmelden`/`blattAktivieren`/`tasteGilt`/`blattTaste`, Wächter `tests/finanzplan-tastatur.test.ts`); neue Tastatur-Hörer im Finanzplan nie am Fenster ohne diese Prüfung.
 - **Regeln:** Änderungen nur als Operationen (nie das Dokument zurückschreiben), Protokoll und Zellen-Meta schreibt der Server, `wer` = Speichername des Kontos. Plan/Stand/Abweichungen: `FINANZPLANUNG_JETZT.md`.
@@ -151,7 +151,7 @@ Kevin 31.10.: „Haushalt → Finanzplan — heute fertig“ (ROADMAP_Q4 Lücke 
   `new Date(...).toISOString()` für Monate). Zugriff nur über
   `haushaltVon(req)` (Konto.haushalt, setzt nur der Inhaber; kein Rückfall
   auf „kevin“). Privat zählt in keiner Business-Rechnung
-  (`istPrivatPosten`/`nurBusiness` in `liquiditaet.ts`). ZOE: Haushalt NUR
+  (`istPrivatPosten`/`nurBusiness` in `liquiditaet.ts`). Manni: Haushalt NUR
   über `blockHaushalt` in Gespräch/Morgen/Empfang, nie in `gatherBrain`.
   Test-Haushalt „test“ für Fotos, echte Prüfdaten nur in `.data/pruefdaten/`.
   Umzug: `app/api/haushalt/umzug`, Einfrieren: `docs/make-orga/`.

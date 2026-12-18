@@ -148,15 +148,15 @@ async function alleGets(personen, marken) {
 
 /** Takt + Arbeiter wie auf dem Server: einreihen, dann nacheinander abarbeiten (höchstens `max` Aufträge bzw. `budget` ms). */
 async function taktUndArbeiter(max = 40, budget = 8 * 60_000) {
-  const t = await rufe('POST', '/api/zoe/takt', { dienst: true, frist: 120_000 });
+  const t = await rufe('POST', '/api/manni/takt', { dienst: true, frist: 120_000 });
   schritt('Takt (Systemlauf)', t.status === 200, `${t.status} · eingereiht ${t.json?.eingereiht ?? '?'}${t.json?.was ? ` — ${t.json.was.join(', ').slice(0, 220)}` : ''}`);
   const start = Date.now();
   const erledigt = [];
   for (let n = 0; n < max && Date.now() - start < budget; n++) {
-    const r = await rufe('POST', '/api/zoe/auftraege/nimm', { dienst: true, body: { anzahl: 1, pacht: 300, wartenMs: 0 } });
+    const r = await rufe('POST', '/api/manni/auftraege/nimm', { dienst: true, body: { anzahl: 1, pacht: 300, wartenMs: 0 } });
     const a = r.json?.auftraege?.[0];
     if (!a) break;
-    const l = await rufe('POST', '/api/zoe/auftraege/lauf', { dienst: true, body: { id: a.id, token: a.pachtToken }, frist: 4 * 60_000 });
+    const l = await rufe('POST', '/api/manni/auftraege/lauf', { dienst: true, body: { id: a.id, token: a.pachtToken }, frist: 4 * 60_000 });
     erledigt.push(`${a.art}/${a.name}: ${l.status}${l.json?.ok === false ? ' (ok:false)' : ''}`);
   }
   schritt('Arbeiter (Aufträge der Warteschlange)', true, `${erledigt.length}: ${erledigt.join(' · ').slice(0, 280)}`);
@@ -166,7 +166,7 @@ async function startHaken() {
   await versuch('Start-Riegel', () => { lade('@/lib/zugang/start-riegel-lauf').startRiegel(); return 'geprüft'; });
   await versuch('Betrieb starten (Lockfile, Herzschlag)', async () => { await lade('@/lib/store/betrieb').betriebStarten(); return 'ok'; });
   await versuch('iCloud-Hauptzugang laden', async () => { const m = lade('@/lib/kalender/icloud-person'); if (m.hauptZugangAuffrischen) await m.hauptZugangAuffrischen(); return m.hauptZugangAuffrischen ? 'ok' : 'gibt es nicht'; });
-  await versuch('ZOE-WhatsApp-Prüfung', () => { try { lade('@/lib/zoe-whatsapp/konfig').zoeWhatsappStartPruefung(); return 'ok'; } catch (e) { if (/Cannot find module/.test(String(e))) return 'gibt es nicht'; throw e; } });
+  await versuch('Manni-WhatsApp-Prüfung', () => { try { lade('@/lib/manni-whatsapp/konfig').manniWhatsappStartPruefung(); return 'ok'; } catch (e) { if (/Cannot find module/.test(String(e))) return 'gibt es nicht'; throw e; } });
   await versuch('Absichten fortsetzen (+5 s)', async () => JSON.stringify(await lade('@/lib/store/absichten-fortsetzen').offeneFertigstellen()));
   await versuch('Brain-Index nach dem Start (+20 s)', async () => { const m = lade('@/lib/brain/index'); if (m.indexNachStart) { await m.indexNachStart(); return 'ok'; } return 'gibt es nicht'; });
 }

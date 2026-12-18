@@ -12,7 +12,7 @@ import { archivSchreiben, archivZeit } from '@/lib/store/archiv';
 import { loadJson } from '@/lib/store/local-db';
 import { aendereKontakte } from '@/lib/crm/kartei-schreiben';
 import { werAus } from '@/lib/store/aenderungsprotokoll';
-import { personAus } from '@/lib/zoe/raum';
+import { personAus } from '@/lib/manni/raum';
 import { localDay } from '@/lib/zeit';
 import type { Kontakt } from '@/lib/make-one/crm';
 import { ladeCrm, aendereCrm, leererBestand } from '@/lib/crm/speicher';

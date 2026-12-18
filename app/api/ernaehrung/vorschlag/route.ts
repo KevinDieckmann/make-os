@@ -1,4 +1,4 @@
-// ─── MAKE OS — ZOE plant die Essens-Woche für den Haushalt ───────────────
+// ─── MAKE OS — Manni plant die Essens-Woche für den Haushalt ───────────────
 // POST { hinweis?, gaeste?: string[] } → Vorschlag: 7 Tage × 3 Mahlzeiten, je
 // Gericht ein Rezept (Zutaten, Zubereitung, Dauer, Portionen, für wen) und die
 // Einkaufsliste mit Menge und Kategorie. Seit 26.09. für ALLE Profile des
@@ -142,9 +142,9 @@ export async function POST(req: Request) {
   const neueGerichte = gerichte.filter(g => !f.gerichte.some(x => x.name.toLowerCase() === g.name.toLowerCase()));
   await logRun('health', 'Essens-Woche vorgeschlagen', { posten: einkauf.length, gerichte: neueGerichte.length, personen: namen.length }, { person: z.person });
   const antwort = { begruendung: begruendungNeutral(String(r.data.begruendung ?? '').slice(0, 400), verboten), plan, planGerichte, gerichte: neueGerichte, einkauf, hinweis: CARE };
-  // Hintergrundlauf (ZOE, Takt): der Vorschlag wartet auf der Ernährungs-Seite, bis ihn jemand übernimmt oder ein neuer kommt (27.09.).
+  // Hintergrundlauf (Manni, Takt): der Vorschlag wartet auf der Ernährungs-Seite, bis ihn jemand übernimmt oder ein neuer kommt (27.09.).
   if (ablegen) await updateJson<{ zeit: string; vorschlag: typeof antwort }>(VORSCHLAG, () => ({ zeit: jetzt, vorschlag: antwort })).catch(() => { /* nur im Lauf-Text */ });
-  // `gesundheit` (09.10., KI-Etiketten): standen Gesundheitsangaben der Profile im Prompt? Wer den Text weitergibt (ZOE `run_agent`), trägt
+  // `gesundheit` (09.10., KI-Etiketten): standen Gesundheitsangaben der Profile im Prompt? Wer den Text weitergibt (Manni `run_agent`), trägt
   // dann das Etikett — nur in der Antwort, nie im abgelegten Vorschlag.
   return NextResponse.json({ ...antwort, abgelegt: ablegen, gesundheit: mitGesundheit });
 }

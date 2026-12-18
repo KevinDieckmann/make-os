@@ -61,7 +61,7 @@ const FIRMEN = BUSINESS_GESELLSCHAFTEN;
 const nurBusinessWerte = <T>(o: Partial<Record<Gesellschaftskennung, T>> | undefined): Partial<Record<Gesellschaftskennung, T>> =>
   Object.fromEntries(Object.entries(o ?? {}).filter(([k]) => istBusinessGesellschaft(k))) as Partial<Record<Gesellschaftskennung, T>>;
 
-/** Zählt eigene Schreibvorgänge — Zwischenspeicher (ZOE, Head of Finance) wissen so, wann sie neu rechnen müssen. */
+/** Zählt eigene Schreibvorgänge — Zwischenspeicher (Manni, Head of Finance) wissen so, wann sie neu rechnen müssen. */
 let schreibStand = 0;
 export const businessSchreibStand = () => schreibStand;
 /** Eine Schreibung außerhalb dieses Moduls (Eröffnung, 05.10.) — Zwischenspeicher rechnen neu. */
@@ -241,7 +241,7 @@ async function ladeRohFrisch(heute: string) {
   }, eroeffnung);
   // Controlling (Gesamt-Ist ohne Firma): Monate vor dem 0-Punkt zählen nur dann nicht mehr, wenn JEDE Business-Gesellschaft eröffnet ist.
   const gesamtAb = gesamtAbMonat(eroeffnung);
-  // EINE Stelle (17.10., L2 R2): `nullpunktMonate` — dieselbe, die `mitAbschluessen` für Controlling, ZOE und Head of Finance nimmt.
+  // EINE Stelle (17.10., L2 R2): `nullpunktMonate` — dieselbe, die `mitAbschluessen` für Controlling, Manni und Head of Finance nimmt.
   const finance = fin ? nullpunktMonate(fin, gesamtAb) : fin;
   return {
     heute,
@@ -267,7 +267,7 @@ async function ladeRohFrisch(heute: string) {
     auftraege: (auftraege?.auftraege ?? []).map(a => ({ status: a.status, beendet: a.beendet, zeit: a.zeit, anlass: a.anlass, name: a.name, auftrag: typeof a.auftrag === 'string' ? a.auftrag.slice(0, 120) : undefined })),
     // Meilensteine einer Privat-Einheit (05.10. abends: gespeichert Business + Einheit „Selbstständigkeit“) gehören zu Privat — serverseitig
     // heraus (`meilensteinSpace`, abgeleitet). Das Altfeld `bereich` bleibt im Speicher „business“ (für den alten Stand).
-    // Eigene Ziele nur geteilt (08.10., Gegenprüfung): der Index geht an alle im Haushalt (und an ZOE) — ein Meilenstein an einem eigenen
+    // Eigene Ziele nur geteilt (08.10., Gegenprüfung): der Index geht an alle im Haushalt (und an Manni) — ein Meilenstein an einem eigenen
     // Ziel (Altbestand) zählt im Kurs mit, aber ohne Titel und Kennung (Systemsicht `verborgeneMeilensteineFuer(null)`).
     meilensteine: (ms?.meilensteine ?? []).filter(m => !(m.bereich === 'business' && meilensteinSpace(m) === 'privat'))
       .map(m => (m.id && msOhneTitel.has(m.id) ? { bereich: m.bereich, ...(m.space ? { space: m.space } : {}), ...(m.einheit ? { einheit: m.einheit } : {}), ...(m.faellig ? { faellig: m.faellig } : {}), fortschritt: m.fortschritt, erledigt: m.erledigt } : m)),

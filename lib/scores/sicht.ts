@@ -39,7 +39,7 @@ export function scoresFuer(anfrage: ScoreAnfrage, r: ScoreRechte): ScoreSicht[] 
   return r[anfrage] ? [anfrage] : null;
 }
 
-/** Kurzform eines Scores für Heute, Fokus › Wirkung und ZOE — nur Zahlen und Namen, nie die Punkte hinter den Kennzahlen. */
+/** Kurzform eines Scores für Heute, Fokus › Wirkung und Manni — nur Zahlen und Namen, nie die Punkte hinter den Kennzahlen. */
 export interface ScoreKurz {
   sicht: ScoreSicht;
   name: string;

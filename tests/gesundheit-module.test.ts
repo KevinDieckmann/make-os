@@ -31,12 +31,12 @@ const HEUTE_TAGE = (n: number) => { const d = new Date(); d.setDate(d.getDate() 
 const MARKE = 'MODUL-WAECHTER-AUSLOESER';
 
 let db: typeof import('@/lib/store/local-db');
-let raum: typeof import('@/lib/zoe/raum');
+let raum: typeof import('@/lib/manni/raum');
 let koerperRoute: Route, hautRoute: Route, streakRoute: Route, standRoute: Route;
 
 beforeAll(async () => {
   db = await import('@/lib/store/local-db');
-  raum = await import('@/lib/zoe/raum');
+  raum = await import('@/lib/manni/raum');
   const ein = await import('@/lib/datenschutz/gesundheit-einwilligung');
   koerperRoute = (await import('@/app/api/gesundheit/koerper/route')) as unknown as Route;
   hautRoute = (await import('@/app/api/state/haut/route')) as unknown as Route;

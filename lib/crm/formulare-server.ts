@@ -315,7 +315,7 @@ async function anfrageAusfuehren(h: string, absicht: import('@/lib/store/absicht
         await inhaberMelden(`Angebot ${x.nummer ?? ''} an ${firma} verschickt — ausgelöst von ${D.vertrieblerName}`.replace('  ', ' '), WEG.angebot({ angebotId: d('angebotId') as string }), D.quelle === 'intern' ? D.von : undefined);
         return {};
       }
-      const { lege } = await import('@/lib/zoe/stapel');
+      const { lege } = await import('@/lib/manni/stapel');
       const gruende = (d('gruende') as string[] | undefined) ?? x.gruende ?? [];
       const vo = await lege({
         werkzeug: 'angebot_anfrage', gruppe: 'markttraktion', titel: `Angebot an ${firma} senden?`.slice(0, 160),
@@ -485,7 +485,7 @@ async function inhaberMelden(titel: string, link: string, von?: string): Promise
 
 // ── Freigabe im Stapel (Art „angebot-anfrage“) ───────────────────────────────────────────────────────────────────────────────────
 
-type ArtErgebnis = import('@/lib/zoe/stapel-arten').ArtErgebnis;
+type ArtErgebnis = import('@/lib/manni/stapel-arten').ArtErgebnis;
 const artNein = (status: 400 | 403 | 404 | 409 | 413, fehler: string): ArtErgebnis => ({ ok: false, status, fehler });
 
 /**
@@ -493,9 +493,9 @@ const artNein = (status: 400 | 403 | 404 | 409 | 413, fehler: string): ArtErgebn
  * und verschickt ihn über die EINE Versand-Funktion — dieselben Prüfungen wie automatisch. Ablehnen: am Eingang vermerkt, der Entwurf bleibt im
  * Angebots-Tool (nichts geht verloren).
  */
-export const ANGEBOT_ANFRAGE_STAPEL_ART: import('@/lib/zoe/stapel-arten').StapelArtFreigabe = {
+export const ANGEBOT_ANFRAGE_STAPEL_ART: import('@/lib/manni/stapel-arten').StapelArtFreigabe = {
   freigeben: async (vIn, person, opt) => {
-    const [{ darfSteuern }, { beanspruche, loslassen, entscheide }] = await Promise.all([import('@/lib/zugang/steuern'), import('@/lib/zoe/stapel')]);
+    const [{ darfSteuern }, { beanspruche, loslassen, entscheide }] = await Promise.all([import('@/lib/zugang/steuern'), import('@/lib/manni/stapel')]);
     if (!(await darfSteuern(person))) return artNein(403, 'Angebote aus dem Formular geben nur Inhaber und volle Mitglieder des Haushalts frei.');
     if (!opt.sitzung) return artNein(403, 'Senden nur aus der eigenen Sitzung — über den Dienstweg wird nichts gesendet.');
     const a = await beanspruche(vIn.id, person, v => (v.bezug?.art !== 'angebot-anfrage' ? { status: 404, fehler: 'Vorschlag nicht gefunden.' } : null));

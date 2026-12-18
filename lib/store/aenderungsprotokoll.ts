@@ -4,7 +4,7 @@
 // und gekürzt auf 400 Einträge. Jetzt schreiben die Schreibwege selbst:
 //   · lib/store/patch-liste.ts `listePatchen` (Kartei, Kunden, Ziele, Meilensteine, Routinen …)
 //   · lib/crm/speicher.ts `aendereCrm` (der ganze CRM-Bestand — jede Route, jedes Werkzeug)
-// Eintrag: WER (Person · ZOE im Auftrag einer Person · Import · System), WAS (Bestand, Liste,
+// Eintrag: WER (Person · Manni im Auftrag einer Person · Import · System), WAS (Bestand, Liste,
 // Kennung, Namen der geänderten Felder) und WANN — bewusst KEINE Inhalte und keine Werte; Kontakt-
 // Kennungen (tragen die E-Mail) nur als Fingerabdruck (`protokollKennung`).
 // Speicher: `aenderungsprotokoll--<haushalt>--<JJJJ-MM>` (Monatsdateien, Berliner Monat) —
@@ -57,7 +57,7 @@ export function werAusKoepfen(h: { get(n: string): string | null }): Wer {
   const dienst = !!schluessel && !!kopf && gleich(kopf, schluessel);
   if (dienst) {
     const p = h.get('x-make-person');
-    // Dienstweg im Auftrag einer Person = ZOE, Heads, Arbeiter; ohne Person = Systemlauf des Takts (Regel 7).
+    // Dienstweg im Auftrag einer Person = Manni, Heads, Arbeiter; ohne Person = Systemlauf des Takts (Regel 7).
     return p && PERSON.test(p) ? { art: 'zoe', person: p } : { art: 'system' };
   }
   return { art: 'system' };

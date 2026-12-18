@@ -2,7 +2,7 @@
 // GET  → Fäden der Kanäle, die diese Person sieht (Kommentare je Beitrag, DMs je Gegenüber), mit Stand des letzten Abholens.
 // POST { aktion } — nur eine angemeldete Person (Dienstweg 403), Bau-Kennung:
 //   abholen { kanalId } · antworten { kanalId, faden, text, antwortAuf? } (per Klick; Not-Aus, Tageslimits, Personenmarke nur die Person,
-//   DM nur im 24-h-Fenster) · vorschlag { kanalId, faden } (ZOE, `modellSchranke`, Text Dritter gekapselt) · gelesen/erledigt { kanalId, faden }
+//   DM nur im 24-h-Fenster) · vorschlag { kanalId, faden } (Manni, `modellSchranke`, Text Dritter gekapselt) · gelesen/erledigt { kanalId, faden }
 //   · fremd-entwurf { kanalId, link, text? } (Kommentar-Entwurf für den Beitrag eines ANDEREN Accounts — gepostet wird von Hand) · fremd-erledigt/-weg { kanalId, id }.
 // Automatische Antworten schickt nur der Takt (lib/social/community-agent.ts, Modus „auto“ am Kanal).
 // Nichts geht automatisch raus.
@@ -52,7 +52,7 @@ export async function POST(req: Request) {
   if (await inhalteGesperrt(req)) return nurOhneInhalte();
   const z = await imHaushaltDesInhabers(req);
   if (!z) return nurHaushalt();
-  if (z.dienst) return fehler(403, 'Antworten gibt nur eine angemeldete Person — nicht ZOE, nicht der Takt.');
+  if (z.dienst) return fehler(403, 'Antworten gibt nur eine angemeldete Person — nicht Manni, nicht der Takt.');
   const bau = bauPruefen(req); if (bau) return bau;
   let b: Record<string, unknown>;
   try { b = await jsonBegrenzt(req, 64_000); } catch (e) { return jsonZuGross(e) ?? fehler(400, 'Kein JSON.'); }

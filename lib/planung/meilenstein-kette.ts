@@ -7,7 +7,7 @@
 //     (lib/planung/meilenstein-aufgaben.ts).
 //   · Abhängigkeit: `Meilenstein.wartetAuf: string[]` — Kennungen anderer Meilensteine (typischerweise desselben Ziels).
 //     „B wartet auf A“ = A muss erledigt sein, bevor B dran ist. Höchstens `KETTE_MAX` Vorgänger, keine Kreise, nur
-//     existierende Meilensteine — geprüft im Schreibweg (/api/state/meilensteine, ZOE `setze_meilenstein`). Die Kreisprüfung
+//     existierende Meilensteine — geprüft im Schreibweg (/api/state/meilensteine, Manni `setze_meilenstein`). Die Kreisprüfung
 //     ist DIESELBE wie bei den Aufgaben (`kreisBei`, lib/aufgaben/abhaengig.ts) — nur auf `wartetAuf` abgebildet.
 //   · „wartet“ ist ein ANZEIGE-Status (nie gespeichert): offen + mindestens ein Vorgänger nicht erledigt.
 //   · Datum-Prüfung: liegt das Datum vor dem eines Vorgängers → Warnung (nie Blockieren).

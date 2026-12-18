@@ -35,7 +35,7 @@ export interface SchlafEinstellung {
   erinnerung: boolean;
   /** Vorlauf der Erinnerung (Minuten, 0–180). */
   vorlaufMin: number;
-  /** Auch aufs Handy über den ZOE-Kanal (WhatsApp/Telegram) — immer neutral, Vorgabe aus. */
+  /** Auch aufs Handy über den Manni-Kanal (WhatsApp/Telegram) — immer neutral, Vorgabe aus. */
   handy: boolean;
 }
 

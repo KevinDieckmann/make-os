@@ -6,7 +6,7 @@
 // zu den Schritten hängt der Server aus den Einstellungen der Instanz an (nie in der Vorlage). Rein.
 
 import { auswerten, luecken, naechsteSchritte, profilAus, saeulenAuswerten, saeulenGenauigkeit, schrittBand } from './auswertung';
-import { dimensionName, ergebnisSaetze, saeulenSaetze } from './zoe-texte';
+import { dimensionName, ergebnisSaetze, saeulenSaetze } from './manni-texte';
 import type { AngebotBereich, CheckAntworten, CheckBenchmarks, CheckErgebnis, CheckLuecke, CheckProfil, CheckVorlage, DimKey, SaeuleKey, SaeulenErgebnis, SchrittBand } from './typen';
 
 export interface ErgebnisAchse { key: DimKey; name: string; wert: number; branche: number }

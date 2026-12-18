@@ -53,7 +53,7 @@ export async function verborgeneMeilensteineFuer(betrachter: string | null | und
  * Nur die Meilensteine, die `betrachter` sehen darf (ohne Person: keiner an einem eigenen Ziel). Seit 09.10. (E4-Rest, EINE Konto-Sicht)
  * zuerst der Umfang der Person (./bereich-sicht-server.ts `planungsUmfangFuer`): Konto „nur Business“ ohne den Privat-Bereich (Privat,
  * Gesundheit, die Selbstständigkeit), eine Person außerhalb des Haushalts gar keinen — damit gilt das in jedem Leser, der hier durchgeht
- * (Detail-Route, Kalender-Fristen/Glocke/Heute, Schilde, Loop, Gesundheits-Index, ZOE-Kontext und -Werkzeuge, Aufgabe am Meilenstein anlegen).
+ * (Detail-Route, Kalender-Fristen/Glocke/Heute, Schilde, Loop, Gesundheits-Index, Manni-Kontext und -Werkzeuge, Aufgabe am Meilenstein anlegen).
  */
 export async function meilensteineSichtbarFuer<M extends { zielId?: string; abgeleitetVon?: string }>(liste: readonly M[] | null | undefined, betrachter: string | null | undefined): Promise<M[]> {
   const l = await meilensteineImUmfang(Array.isArray(liste) ? liste : [], betrachter);

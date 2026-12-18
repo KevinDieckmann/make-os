@@ -1,10 +1,10 @@
 'use client';
 
-// ─── Agenten-Seite: links die Liste — ZOE, Heads, Threads (09.10., Paket 2; Aufräumen 09.10. abends nach dem Claude-Muster) ──────
-// Fragerunde 1: „Heads sind links sozusagen die Ordner — da kann ich mit ZOE sprechen, und sie kann die Heads mit Threads erreichen.
+// ─── Agenten-Seite: links die Liste — Manni, Heads, Threads (09.10., Paket 2; Aufräumen 09.10. abends nach dem Claude-Muster) ──────
+// Fragerunde 1: „Heads sind links sozusagen die Ordner — da kann ich mit Manni sprechen, und sie kann die Heads mit Threads erreichen.
 // Ich kann aber auch auf die Heads gehen und habe dann die Threads zu den Mitarbeitern.“
 // Aufräumen 09.10. (Auftrag: „bei Claude sieht das aufgeräumter aus“): eine ruhige Liste wie in der Claude-App —
-//   oben „Neu ▾“ und das Suchfeld (filtert Heads und Threads nach Namen), dann ZOE, dann Business/Privat (nach dem Kopf-Schalter);
+//   oben „Neu ▾“ und das Suchfeld (filtert Heads und Threads nach Namen), dann Manni, dann Business/Privat (nach dem Kopf-Schalter);
 //   Heads NUR mit Namen (keine Untertitel — Design-Regel „Namen stehen allein“), ein kleiner Punkt nur bei Zustand (läuft · wartet ·
 //   Freigabe, kritisch pulsiert); aufgeklappt die Threads des Heads und seiner Mitarbeiter (nur Titel, Punkt bei läuft/wartet/Fehler),
 //   ab sechs „+ n weitere“ (nichts unerreichbar); „+ Mitarbeiter“ unauffällig unten.
@@ -17,7 +17,7 @@ import { FARBE as C, ABSTAND, ECKE, LEUCHT, MIKRO, RADIUS, SCHRIFT, TIEF, TYP, Z
 import type { FadenKurz, HeadKarte } from '@/lib/agenten/typen';
 import { suchPasst } from '@/lib/text/such-norm';
 import { Hinweis, Knopf, Leer, SymbolKnopf, feld } from '../ui';
-import { KuerzelKugel, ZoeStandbild, bereichFarbe, fotoVon, headFarbe } from './Avatar';
+import { KuerzelKugel, ManniStandbild, bereichFarbe, fotoVon, headFarbe } from './Avatar';
 import { felderVon, sichtbareHeads, useAgenten } from './kontext';
 import { meldeNeu } from './daten';
 import { NeuMenue } from './Kopfleiste';
@@ -61,7 +61,7 @@ function headPunkt(h: HeadKarte, threads: readonly FadenKurz[]): { farbe: string
   return null;
 }
 
-/** Die Threads unter einem Ordner (ZOE oder Head): nur Titel, Punkt bei Zustand, ab `LISTE_THREADS` „+ n weitere“. */
+/** Die Threads unter einem Ordner (Manni oder Head): nur Titel, Punkt bei Zustand, ab `LISTE_THREADS` „+ n weitere“. */
 function ThreadListe({ threads, wer, aktivId, oeffnen, alle, ariaLabel }: {
   threads: readonly FadenKurz[]; wer: (f: FadenKurz) => string; aktivId?: string; oeffnen: (f: FadenKurz) => void; alle?: boolean; ariaLabel: string;
 }) {
@@ -130,12 +130,12 @@ export function Team() {
   const umschalten = (id: string) => setOffen(o => ({ ...o, [id]: !o[id] }));
 
   // Threads je Ordner (neueste zuerst): aus der Thread-Liste der Person, sonst die letzten aus der Head-Karte.
-  const zoeThreads = alleFaeden.filter(f => f.agent.art === 'zoe').sort(neuesteZuerst);
+  const manniThreads = alleFaeden.filter(f => f.agent.art === 'zoe').sort(neuesteZuerst);
   const threadsVon = (h: HeadKarte) => (alleFaeden.length ? alleFaeden : h.letzteFaeden)
     .filter(f => f.agent.art !== 'zoe' && (f.agent as { headId: string }).headId === h.id).sort(neuesteZuerst);
   // Suche: ein Head passt mit Namen (dann alle seine Threads) oder mit einem Thread-Titel (dann nur diese Threads, aufgeklappt).
-  const zoePasst = !sucht || suchPasst(['ZOE'], suche);
-  const zoeTreffer = sucht ? zoeThreads.filter(f => suchPasst([f.titel], suche)) : zoeThreads;
+  const manniPasst = !sucht || suchPasst(['Manni'], suche);
+  const manniTreffer = sucht ? manniThreads.filter(f => suchPasst([f.titel], suche)) : manniThreads;
   const zeilen = heads.map(h => {
     const alle = threadsVon(h);
     if (!sucht) return { h, threads: alle };
@@ -144,9 +144,9 @@ export function Team() {
     return t.length ? { h, threads: t } : null;
   }).filter((x): x is { h: HeadKarte; threads: FadenKurz[] } => !!x);
   const gruppen = (['business', 'privat'] as const).map(b => ({ b, zeilen: zeilen.filter(z => z.h.bereich === b) })).filter(g => g.zeilen.length);
-  const zoeAktiv = auswahl.art === 'zoe';
-  const zoeOffen = sucht ? zoeTreffer.length > 0 : !!offen.zoe;
-  const keinTreffer = sucht && !zoePasst && !zoeTreffer.length && !zeilen.length;
+  const manniAktiv = auswahl.art === 'zoe';
+  const manniOffen = sucht ? manniTreffer.length > 0 : !!offen.zoe;
+  const keinTreffer = sucht && !manniPasst && !manniTreffer.length && !zeilen.length;
 
   return (
     <nav aria-label="Team" style={{ display: 'grid', gridTemplateColumns: SPALTE_EINS, gap: ABSTAND.m, alignContent: 'start', minWidth: 0 }}>
@@ -165,21 +165,21 @@ export function Team() {
         )}
       </div>
 
-      {(zoePasst || zoeTreffer.length > 0) && (
+      {(manniPasst || manniTreffer.length > 0) && (
         <div style={{ display: 'grid', gridTemplateColumns: SPALTE_EINS, gap: 2, minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 2, minWidth: 0 }}>
-            <SymbolKnopf ariaLabel={zoeOffen ? 'ZOE-Gespräche zuklappen' : 'ZOE-Gespräche aufklappen'} offen={zoeOffen} onClick={() => umschalten('zoe')}>
-              {zoeOffen ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+            <SymbolKnopf ariaLabel={manniOffen ? 'Manni-Gespräche zuklappen' : 'Manni-Gespräche aufklappen'} offen={manniOffen} onClick={() => umschalten('zoe')}>
+              {manniOffen ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
             </SymbolKnopf>
-            <ListenZeile aktiv={zoeAktiv && !auswahl.fadenId} onClick={() => oeffne({})} ariaLabel="ZOE öffnen"
-              links={<ZoeStandbild groesse={KUGEL_GROESSE.klein} />} titel="ZOE" />
+            <ListenZeile aktiv={manniAktiv && !auswahl.fadenId} onClick={() => oeffne({})} ariaLabel="Manni öffnen"
+              links={<ManniStandbild groesse={KUGEL_GROESSE.klein} />} titel="Manni" />
           </div>
-          {zoeOffen && <ThreadListe threads={zoeTreffer} wer={() => 'ZOE'} aktivId={zoeAktiv ? auswahl.fadenId : undefined} alle={sucht} ariaLabel="Gespräche mit ZOE" oeffnen={f => oeffne({ f: f.id })} />}
+          {manniOffen && <ThreadListe threads={manniTreffer} wer={() => 'Manni'} aktivId={manniAktiv ? auswahl.fadenId : undefined} alle={sucht} ariaLabel="Gespräche mit Manni" oeffnen={f => oeffne({ f: f.id })} />}
         </div>
       )}
 
       {agenten.zustand === 'laedt' && <Leer>Das Team wird geladen …</Leer>}
-      {agenten.zustand === 'kommt' && <Leer>Die Heads erscheinen hier, sobald der Agenten-Kern läuft. ZOE ist schon da.</Leer>}
+      {agenten.zustand === 'kommt' && <Leer>Die Heads erscheinen hier, sobald der Agenten-Kern läuft. Manni ist schon da.</Leer>}
       {agenten.zustand === 'gesperrt' && <Hinweis art="info">{agenten.text}</Hinweis>}
       {agenten.zustand === 'fehler' && <Hinweis art="kritisch" aktion={<Knopf leise onClick={meldeNeu}>Noch einmal versuchen</Knopf>}>{agenten.text}</Hinweis>}
       {agenten.zustand === 'da' && !heads.length && <Leer>In diesem Bereich gibt es keine Heads für dich.</Leer>}

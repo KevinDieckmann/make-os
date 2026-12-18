@@ -1,6 +1,6 @@
 // ─── MAKE OS — „Neu anfangen“: Ziele und Meilensteine herausnehmen und zurückholen (rein, 29.09.) ─────
 // Kevin 29.09.: „Morgen alle Ziele und Aufgaben rausnehmen und neu planen.“ Ziele und Meilensteine lesen viele Stellen
-// (Wachstum, Indizes, Kalender, Brain, ZOE) — deshalb wandern sie beim Neustart aus ihren Beständen in das Archiv des
+// (Wachstum, Indizes, Kalender, Brain, Manni) — deshalb wandern sie beim Neustart aus ihren Beständen in das Archiv des
 // Laufs (lib/aufgaben/neustart-server.ts, Bestand `planung-neustart--<haushalt>`), statt nur markiert zu werden: kein
 // Leser muss etwas lernen. Zurückholen legt sie unverändert wieder hinein (ganz oder einzeln, eine schon vorhandene
 // Kennung wird nie überschrieben). Routinen und Wochen-Blöcke bleiben (Kevin: „nur Ziele, keine Routinen“).

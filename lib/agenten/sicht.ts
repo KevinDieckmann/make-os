@@ -28,7 +28,7 @@ export type KontoSicht = Pick<ZentraleKontoSicht, 'person' | 'imHaushalt' | 'vol
 /** Ein Thread mit den Feldern, die nur der Kern kennt (geteilt) — siehe faeden.ts. */
 type FadenSicht = Pick<Faden, 'besitzer' | 'agent' | 'bereich'> & { geteilt?: { am: string; von: string } | null };
 
-/** Head-Kennung eines Agenten (ZOE hat keinen). */
+/** Head-Kennung eines Agenten (Manni hat keinen). */
 export const headVon = (a: AgentRef): string | null => (a.art === 'zoe' ? null : a.headId);
 
 /** Erfüllt das Konto die Voraussetzung des Heads? */
@@ -93,9 +93,9 @@ export const fadenSchreibbar = (f: Pick<Faden, 'besitzer'>, person: string): boo
 // ── Bereich der Sicht (09.10. spät: „Agenten-Seite und Empfang auch trennen“) ─────────────────────────────────────────────
 // Der Kopf kennt Privat · Business. Die Routen des Agenten-Bereichs (`/api/agenten`, `/api/agenten/faden`, `/api/agenten/laeufe`) und der
 // Empfang nehmen `?space=` und liefern NUR, was in diese Sicht gehört — gefiltert HIER, nie bloß in der Oberfläche. Regeln:
-//   Head → sein Bereich aus dem Katalog · Thread → `bereich` des Threads (Head-Threads = Bereich des Heads, ZOE-Threads = Bereich, in dem sie
+//   Head → sein Bereich aus dem Katalog · Thread → `bereich` des Threads (Head-Threads = Bereich des Heads, Manni-Threads = Bereich, in dem sie
 //   begonnen wurden) · Lauf → sein Thread, sonst sein Head · Hintergrundaufgabe → ihr Head · „Als Nächstes“ → eigener Bereich (Frist, Aufgabe),
-//   sonst der Head. Ohne erkennbaren Bereich (ZOE-Aufgabe ohne Head, Systemlauf) → in BEIDEN Sichten (wie unklare Vorschläge im Stapel).
+//   sonst der Head. Ohne erkennbaren Bereich (Manni-Aufgabe ohne Head, Systemlauf) → in BEIDEN Sichten (wie unklare Vorschläge im Stapel).
 // Ohne `space` (ältere Aufrufer) wie bisher alles. Die bestehenden Bestände bleiben, wie sie sind (Feld `bereich` ist dort Übergang).
 
 export type SichtBereich = 'privat' | 'business';
@@ -118,7 +118,7 @@ export const headBereichVon = (headId: string | null | undefined): SichtBereich 
 /** Head in der Sicht? */
 export const headImBereich = (headId: string, space: SichtBereich | null | undefined): boolean => imBereichDerSicht(headBereichVon(headId), space);
 
-/** Thread in der Sicht? (`bereich` des Threads; fehlt er, der Bereich seines Heads; ZOE ohne Bereich → beide.) */
+/** Thread in der Sicht? (`bereich` des Threads; fehlt er, der Bereich seines Heads; Manni ohne Bereich → beide.) */
 export function fadenImBereich(f: { bereich?: unknown; agent?: AgentRef }, space: SichtBereich | null | undefined): boolean {
   const b = f.bereich === 'privat' || f.bereich === 'business' ? f.bereich : f.agent ? headBereichVon(headVon(f.agent)) : undefined;
   return imBereichDerSicht(b, space);
@@ -130,7 +130,7 @@ export function laufImBereich(l: { fadenId?: string; headId?: string }, space: S
   return imBereichDerSicht(b, space);
 }
 
-/** Hintergrundaufgabe in der Sicht? (ihr Head; ZOE → beide.) */
+/** Hintergrundaufgabe in der Sicht? (ihr Head; Manni → beide.) */
 export const planImBereich = (p: { agent: AgentRef }, space: SichtBereich | null | undefined): boolean => imBereichDerSicht(headBereichVon(headVon(p.agent)), space);
 
 /** „Als Nächstes“ in der Sicht? Eigener Bereich (Frist, Aufgabe) vor dem Head. */

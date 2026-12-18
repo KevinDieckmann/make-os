@@ -1,6 +1,6 @@
 // „Adresse geprüft, wieder freigeben“ (14.11.2026, Kevins Entscheidung) — POST /api/crm/datenschutz { aktion: 'adresse-freigeben', id }.
 // Wächter: danach ist die Kanal-Ampel nicht mehr wegen des Rückläufers gelb, der Kampagnen-Motor nimmt die Adresse wieder (eigene „ungültig“-Liste
-// UND Brevo-Vermerk), der Vermerk in der Akte nennt wer/wann (nie die Adresse), das Änderungsprotokoll nur Feldnamen; Dienstweg/ZOE → 403,
+// UND Brevo-Vermerk), der Vermerk in der Akte nennt wer/wann (nie die Adresse), das Änderungsprotokoll nur Feldnamen; Dienstweg/Manni → 403,
 // Team-Konto ohne den Kontakt in seiner Freigabe → 403, Art. 18 → 409; Werbesperre bleibt. Eigener Datenordner, nur erfundene Daten.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { mkdtempSync, rmSync, readdirSync, readFileSync } from 'node:fs';
@@ -50,7 +50,7 @@ beforeAll(async () => {
 afterAll(() => rmSync(ordner, { recursive: true, force: true }));
 
 describe('Adresse geprüft, wieder freigeben', () => {
-  it('Dienstweg/ZOE (auch mit Person) → 403, nichts geändert', async () => {
+  it('Dienstweg/Manni (auch mit Person) → 403, nichts geändert', async () => {
     const r = await ds({ aktion: 'adresse-freigeben', id: 'c-eins' }, dienst('inhaberin'));
     expect(r.status).toBe(403);
     expect((await gespeichert('c-eins')).mailUnzustellbar).toHaveLength(1);

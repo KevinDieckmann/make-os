@@ -9,7 +9,7 @@ import { loadJson, updateJson } from '@/lib/store/local-db';
 import { bauPruefen } from '@/lib/bau/pruefen';
 import { logZusammenfuehren } from '@/lib/gesundheit/zusammenfuehren';
 import { localDay } from '@/lib/zeit';
-import { personAus, ansichtPerson, darfGesundheitSehen, speicherFuer } from '@/lib/zoe/raum';
+import { personAus, ansichtPerson, darfGesundheitSehen, speicherFuer } from '@/lib/manni/raum';
 import { leseZugriff } from '@/lib/store/leseprotokoll';
 import { gesundheitSchreibSperre } from '@/lib/datenschutz/gesundheit-einwilligung';
 import { routineHaken, zaehlerVon } from '@/lib/planung/routinen-haken-server';

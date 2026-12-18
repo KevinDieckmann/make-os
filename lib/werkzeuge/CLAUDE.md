@@ -6,7 +6,7 @@ Ausgelagert aus der Projekt-`CLAUDE.md` (21.11.2026, Text unverändert). Die Ker
 Kevin 22.10.: „Wenn ich Prozesse aufmache, kommt im Grunde ein neues Tool — wie bei Miro. Genauso bei Markttraktion wie bei HubSpot … dann bekommt jeder Bereich
 mehr Power“ — „Innerhalb der Maske auf jeden Fall einen Pfeil oben rechts, der diesen Bereich einfach als Ganzes macht.“ Prozesse ist das erste Werkzeug (Miro-Art),
 Markttraktion das zweite (HubSpot-Art, Gruppen-Überschriften im Menü); seit 22.10. abends auch Produkte & Mandate, Unternehmen, Finanzen und Planung (Gruppe A)
-sowie Kalender, Inbox, Aufgaben, Gesundheit, Familie und ZOE (Gruppe B) — zwölf Werkzeuge in `WERKZEUGE`.
+sowie Kalender, Inbox, Aufgaben, Gesundheit, Familie und Manni (Gruppe B) — zwölf Werkzeuge in `WERKZEUGE`.
 - **EINE Konfiguration je Werkzeug als Daten** in `lib/make-one/werkzeuge.ts` (`WERKZEUGE`, rein, client-sicher): Kennung, Name, Symbol, Spaces, `pfade` (Muster wie
   `passtZu` — eine Adresse gehört höchstens EINEM Werkzeug), `leistenPunkt` (der Punkt der Space-Leiste, der es öffnet — das Werkzeug ersetzt keinen Punkt),
   Unterpunkte (Ziel NUR über `WEG`/vorhandene Adressen — alte Links gelten weiter — oder eine Aktion der Seite über das Ereignis `make-werkzeug`; `aktiv`,
@@ -65,5 +65,5 @@ sowie Kalender, Inbox, Aufgaben, Gesundheit, Familie und ZOE (Gruppe B) — zwö
   Verlauf · Automationen (`?s=automationen`); `/os/sport?s=erholung` leuchtet unter Erholung; „Körper“ nie mit `?fuer=` (der Personen-Schalter schreibt `?fuer=`).
 - **Familie** (`FAMILIE_WERKZEUG`, nur Privat): Wir zwei · Familie · Rahmen (`?b=`, jetzt aus der Adresse) · Kontakte (`/os/menschen` — kein eigener Leistenpunkt mehr,
   `passt` unter Familie, Zeit weiter `privat:kontakte` über `FEST` in lib/zeitmessung/bereich.ts) · Automationen (`?b=automationen`, Head Familie).
-- **ZOE** (`ZOE_WERKZEUG`, Privat + Business): Freigaben · Agenten · Agenten-Werkzeuge (Research · Content · Meeting · Board · Prospecting) · Loops · Brain · Fuß Empfang
+- **Manni** (`ZOE_WERKZEUG`, Privat + Business): Freigaben · Agenten · Agenten-Werkzeuge (Research · Content · Meeting · Board · Prospecting) · Loops · Brain · Fuß Empfang
   (`/zoe`); ersetzt die Reiterzeile `ZoeReiter` (gelöscht), `ZOE_BEREICH` bleibt als Liste für die Wächter. Kein „Automationen & Head“.

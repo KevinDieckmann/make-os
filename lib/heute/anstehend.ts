@@ -12,7 +12,7 @@
 //                 verknüpfter Aufgabe (die Aufgabe führt und meldet sich selbst — „Follow-up = Aufgabe“)
 //   buchungen     offene Buchungsanfragen der eigenen Buchungsseiten (die Glocke hat dafür schon die gespeicherte
 //                 Meldung „Terminanfrage“ — hier nur für Heute)
-//   vorschlaege   Kalender-Vorschläge im ZOE-Stapel (Zahl, Link in den Stapel)
+//   vorschlaege   Kalender-Vorschläge im Manni-Stapel (Zahl, Link in den Stapel)
 //   geburtstage   Geburtstage ab heute (14 Tage, Familie mit längerem Vorlauf ab dessen Beginn) — auf Heute NUR hier (die
 //                 Anlässe-Zeile zeigt dort nur Feiertage, F2 M2). Geschenk: Familie → der „Wichtige Tag“ (Vorlauf, Aktion,
 //                 erledigt je Jahr, lib/familie/logik.ts) ist die Quelle; CRM → Aufgabe mit `bezug.kontaktId` + `anlass`
@@ -76,7 +76,7 @@ export interface Anstehend {
   nachbereitZeiten: Record<string, TerminZeit>;
 }
 
-/** Offene ZOE-Vorschläge (Zahlen). `jeBereich` (09.10. spät, lib/zoe/bereich.ts): dieselben Zahlen je Bereich — „unklar“ zählt nur gesamt. */
+/** Offene Manni-Vorschläge (Zahlen). `jeBereich` (09.10. spät, lib/manni/bereich.ts): dieselben Zahlen je Bereich — „unklar“ zählt nur gesamt. */
 export interface AVorschlaegeZahl { kalender: number; gesamt: number }
 export interface AVorschlaege extends AVorschlaegeZahl { jeBereich?: { privat: AVorschlaegeZahl; business: AVorschlaegeZahl } }
 
@@ -94,8 +94,8 @@ export function vorschlagOrt(v: AVorschlaege | undefined): 'privat' | 'business'
 /**
  * „Steht an“ für EINE Sicht (08.10., Markttraktion Woche 2 · 4.10 — serverseitig, die Route filtert): Heute › Privat zeigte CRM-Follow-ups
  * und Business-Fristen. Privat: keine Follow-ups und Nachbereitungen (CRM = Business), keine Danke-Mails (Netzwerken), nur Privat-Fristen,
- * nur Geburtstage aus der Familie. Business: nur Business-Fristen, Geburtstage aus dem CRM. ZOE-Vorschläge seit 09.10. spät nur die des
- * Bereichs und die unklaren (lib/zoe/bereich.ts `passtZurSicht`). Seit 10.10. (Entscheidung 10.10.: „Business-Themen sind Business-Themen und Privat
+ * nur Geburtstage aus der Familie. Business: nur Business-Fristen, Geburtstage aus dem CRM. Manni-Vorschläge seit 09.10. spät nur die des
+ * Bereichs und die unklaren (lib/manni/bereich.ts `passtZurSicht`). Seit 10.10. (Entscheidung 10.10.: „Business-Themen sind Business-Themen und Privat
  * Privat“) auch Termine nur aus Kalendern des Bereichs (`bereich`, ohne Angabe in beiden) und Buchungsanfragen nur im Business — vorher
  * blieben beide in jeder Sicht. Ohne Sicht (ältere Aufrufer) unverändert.
  */

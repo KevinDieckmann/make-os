@@ -1,12 +1,12 @@
 // Inbox 2 (06.10.): die reinen Teile — Rohnachricht lesen (IMAP → dieselbe Kopf-Form wie Gmail), Fächer (Antworten/Warten/Neu/Info/
-// Termine/Geld), Fristen im Text, Gespräche über Message-ID-Bezüge (stabile Schlüssel), Lagebild, ZOE-Satz, Bereichs-Filter, Übernahme-
+// Termine/Geld), Fristen im Text, Gespräche über Message-ID-Bezüge (stabile Schlüssel), Lagebild, Manni-Satz, Bereichs-Filter, Übernahme-
 // Regel aus dem alten Bau, Anbieter-Voreinstellungen, Ziel-Prüfung (kein eigenes Netz). Alles erfunden (@example.invalid).
 import { describe, it, expect } from 'vitest';
 import { kopfAusAbruf, labelsAus, fehlerZustand, imapFaellig } from '@/lib/postfach/abgleich';
 import { anhaengeAusStruktur, parameter, kurzHash, istAutomatisch, kopfzeilen } from '@/lib/postfach/rfc822';
 import { rohNachricht, PostSpeicher } from '@/lib/postfach/post-speicher';
 import { fachVon, fristAus, istRundschreiben, type FachNachricht } from '@/lib/inbox/faecher';
-import { gespraecheBauen, imapFaeden, lageBauen, zoeSatz, gespraechTeile, istGespraechId, type StromKopf } from '@/lib/inbox/strom';
+import { gespraecheBauen, imapFaeden, lageBauen, manniSatz, gespraechTeile, istGespraechId, type StromKopf } from '@/lib/inbox/strom';
 import { imBereich } from '@/lib/inbox/strom-server';
 import { uebernahme } from '@/lib/inbox/zustand';
 import { VOREINSTELLUNGEN, hostOk, anbieterRaten } from '@/lib/postfach/anbieter';
@@ -121,7 +121,7 @@ describe('Gespräche — Message-ID-Bezüge, stabile Schlüssel', () => {
     expect(istGespraechId(`wa~${PF}~491701234567`)).toBe(true);
     expect(istGespraechId('im~../../etc~x')).toBe(false);
   });
-  it('gespraecheBauen: Fächer, Gegenseite, Wiedervorlage (ruht / fällig / neue Nachricht holt zurück), erledigt bis Nachricht X, Lagebild, ZOE-Satz', () => {
+  it('gespraecheBauen: Fächer, Gegenseite, Wiedervorlage (ruht / fällig / neue Nachricht holt zurück), erledigt bis Nachricht X, Lagebild, Manni-Satz', () => {
     const p = [{ id: PF, quelle: 'imap' as const, bereich: 'kdv', anzeigename: 'KDV', eigene: [`ich@${D}`] }];
     const koepfe = [
       kopf('k1', { messageId: `<k1@${D}>`, wurzel: `<k1@${D}>`, von: { email: `anna@${D}`, name: 'Anna' }, betreff: 'Angebot bis Freitag', ausschnitt: 'bitte bis Freitag', am: '2026-10-04T10:00:00Z' }),
@@ -140,13 +140,13 @@ describe('Gespräche — Message-ID-Bezüge, stabile Schlüssel', () => {
     expect(von('k4')).toMatchObject({ wiedervorlage: '2026-10-10', inArbeit: false });
     const lage = lageBauen(g);
     expect(lage).toEqual([{ bereich: 'kdv', antworten: 1, warten: 1, nachfassen: 1, termine: 0, geld: 0, neu: 1, info: 0, wiedervorlage: 0 }]);
-    expect(zoeSatz(g)).toEqual({ text: 'Anna Beispiel braucht „Angebot bis Freitag“ bis Freitag — am besten heute antworten.', gespraech: gid('k1') });
+    expect(manniSatz(g)).toEqual({ text: 'Anna Beispiel braucht „Angebot bis Freitag“ bis Freitag — am besten heute antworten.', gespraech: gid('k1') });
     // fällig und „erledigt bis“
     const g2 = gespraecheBauen({ postfaecher: p, koepfe: { [PF]: koepfe }, zuordnung: {}, absender: {}, heute: '2026-10-10', hash: kurzHash,
       zustand: { [gid('k4')]: { spaeter: { bis: '2026-10-10', seit: '2026-10-04T00:00:00Z' } }, [gid('k2')]: { erledigt: { bis: 'k2', am: '2026-10-06T00:00:00Z' } } } });
     expect(g2.find(x => x.id === gid('k4'))).toMatchObject({ wiedervorlage: 'faellig', inArbeit: true });
     expect(g2.find(x => x.id === gid('k2'))!.inArbeit).toBe(false);
-    expect(zoeSatz(g2).text).toMatch(/^Heute wieder dran/);
+    expect(manniSatz(g2).text).toMatch(/^Heute wieder dran/);
   });
 });
 

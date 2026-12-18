@@ -1,11 +1,11 @@
 // ─── MAKE OS — Umsetzungs-Einschätzung ──────────────────────────────────────
 // Unser eigener Beitrag zum Taskmanagement: Andere Werkzeuge verwalten
 // Aufgaben — wir schätzen ein, WIE sie erledigt werden. Zu jeder Aufgabe:
-// Kann ZOE das übernehmen, braucht es einen Menschen, wie lange dauert es,
+// Kann Manni das übernehmen, braucht es einen Menschen, wie lange dauert es,
 // und was ist der erste Schritt.
 //
 // Bewusst deterministisch (Regeln, keine KI): läuft ohne Netz, ist erklärbar
-// und immer gleich. ZOE verfeinert auf Knopfdruck.
+// und immer gleich. Manni verfeinert auf Knopfdruck.
 //
 // Client-safe: keine Server-Importe.
 
@@ -15,15 +15,15 @@ export interface Einschaetzung {
   wer: Wer;
   /** Geschätzte Dauer in Minuten (Median-Fall). */
   dauer: number;
-  /** Was ZOE konkret beitragen kann — leer, wenn nichts. */
+  /** Was Manni konkret beitragen kann — leer, wenn nichts. */
   beitrag?: string;
   /** Warum die Einschätzung so ausfällt. */
   warum: string;
 }
 
 export const WER_LABEL: Record<Wer, string> = {
-  zoe: 'ZOE kann das',
-  gemeinsam: 'ZOE bereitet vor',
+  zoe: 'Manni kann das',
+  gemeinsam: 'Manni bereitet vor',
   mensch: 'nur persönlich',
 };
 export const WER_FARBE: Record<Wer, string> = {
@@ -44,8 +44,8 @@ const NUR_MENSCH: { muster: RegExp; warum: string; beitrag?: string }[] = [
   { muster: /arzt|behandlung|physio|reha/i, warum: 'Gesundheit persönlich', beitrag: 'Termine und Fragen vorbereiten' },
 ];
 
-/** Arbeit, die ZOE allein zu Ende bringen kann. */
-const ZOE_KANN: { muster: RegExp; warum: string; beitrag: string }[] = [
+/** Arbeit, die Manni allein zu Ende bringen kann. */
+const MANNI_KANN: { muster: RegExp; warum: string; beitrag: string }[] = [
   { muster: /recherch|analys|\bpr[üu]fen\b|vergleich|markt.?analyse|einsch[äa]tzung|kl[äa]ren\b|herausfinden/i, warum: 'Recherche und Analyse', beitrag: 'Recherche fahren und Ergebnis vorlegen' },
   { muster: /entwurf|texten|schreiben|formulier|vorlage|skript|agenda|konzept/i, warum: 'Text und Entwurf', beitrag: 'Entwurf schreiben — du gibst frei' },
   { muster: /liste|zusammenstell|sammeln|sortier|aufr[äa]umen im system|erfassen|[üu]bersicht/i, warum: 'Zusammenstellen', beitrag: 'Liste bauen und im System ablegen' },
@@ -68,7 +68,7 @@ export function einschaetzen(t: { title: string; description?: string; priority?
   const text = `${t.title} ${t.description ?? ''}`;
 
   const mensch = NUR_MENSCH.find(r => r.muster.test(text));
-  const zoe = ZOE_KANN.find(r => r.muster.test(text));
+  const zoe = MANNI_KANN.find(r => r.muster.test(text));
 
   // Dauer: die längste zutreffende Regel gewinnt — lieber zu groß schätzen
   // als den Tag zu sprengen. Ohne Treffer: eine halbe Stunde.

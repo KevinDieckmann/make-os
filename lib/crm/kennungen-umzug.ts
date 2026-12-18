@@ -56,7 +56,7 @@ export interface UmzugVorschau {
   schonNeu: number;
   /** Vorkommen alter Kennungen je Bestand (Kartei eingeschlossen). */
   speicher: Record<string, number>;
-  /** Vorkommen alter Protokoll-Fingerabdrücke je Bestand (Änderungsprotokoll, ZOE-Entscheidungen). */
+  /** Vorkommen alter Protokoll-Fingerabdrücke je Bestand (Änderungsprotokoll, Manni-Entscheidungen). */
   fingerabdruecke: Record<string, number>;
   /** Je Kontakt: Kennung, Anzeigename und die Bestände, in denen die Kennung vorkommt (Anzahl). */
   jeKennung: { id: string; name: string; speicher: Record<string, number> }[];

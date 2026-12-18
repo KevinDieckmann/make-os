@@ -1,6 +1,6 @@
 // ─── Öffentliche Website-Vorschau eines Betriebs (30.10.2026, KAMPAGNE_HOMEPAGE_PLAN.md › 5) ───────────────────────────────────
 // GET /vorschau/v1-<32 hex> — ohne Anmeldung (middleware.ts `VORSCHAU_OFFEN`, nur diese Token-Form, nur GET/HEAD). Es gibt den Link erst nach der
-// Freigabe im ZOE-Stapel; im Bestand liegt nur sein Fingerabdruck. Abgelaufen, unbekannt oder Fund gesperrt → 404 (verrät nichts).
+// Freigabe im Manni-Stapel; im Bestand liegt nur sein Fingerabdruck. Abgelaufen, unbekannt oder Fund gesperrt → 404 (verrät nichts).
 // Handelt für niemanden, liefert nur diese eine Seite: keine Skripte, keine fremden Quellen (eigene CSP), noindex, kein Referrer, gedrosselt
 // je Netz. Der erste Aufruf vermerkt nur „angesehen am“ am Fund (kein Tracking, keine Adresse) — begründetes Schreiben beim Lesen.
 

@@ -21,7 +21,7 @@
 //                        den Inhabern (409 `inhaber`, EINE Glocke). Art. 18 → 409 gesperrt; Werbesperre → Rückfrage (409 `werbesperre`).
 //   multipart { aktion: vertrag-unterschrift, id, stand, am?, datei (PDF ≤ 15 MB) } → unterschriebenen Vertrag hochladen (nur in der Sicht)
 // Freigaben ENTSCHEIDEN gibt es hier nicht — nur /api/crm/angebot `freigabe-entscheiden` (Inhaber bzw. volles Mitglied per Sitzung).
-// Nur per Sitzung — der Dienstweg (ZOE, Takt, Skripte) bekommt 403. Unsichtbares → 403/404 ohne Namen.
+// Nur per Sitzung — der Dienstweg (Manni, Takt, Skripte) bekommt 403. Unsichtbares → 403/404 ohne Namen.
 
 import { randomUUID } from 'node:crypto';
 import { NextResponse } from 'next/server';

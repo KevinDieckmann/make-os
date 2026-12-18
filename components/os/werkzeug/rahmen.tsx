@@ -6,7 +6,7 @@
 //   · Kopf der Schale und Leiste weichen (ein Overlay über allem, Portal in den Body); links die schmale Symbol-Leiste des Werkzeugs (./menue.tsx `schiene`).
 //   · Oben schwebt die Kopfzeile „← MAKE OS · <Werkzeug> · <Titel>“, rechts Aktionen und „Vollbild verlassen“ (⤡); Esc verlässt (abschaltbar, wenn die Seite
 //     Esc selbst führt).
-//   · Orte für schwebende Leisten (`WerkzeugSlot`): `titel` (hinter dem Titel), `aktionen` (oben rechts), `links` (Werkzeugleiste), `unten-links` (ZOE/Head
+//   · Orte für schwebende Leisten (`WerkzeugSlot`): `titel` (hinter dem Titel), `aktionen` (oben rechts), `links` (Werkzeugleiste), `unten-links` (Manni/Head
 //     fragen), `unten-rechts` (Zoom). Leer = unsichtbar. Außerhalb des Rahmens zeichnet ein Slot nichts — die Seite legt ihre Leisten dann selbst hin.
 //   · `WerkzeugFeld`: das Seitenfeld (Steckbrief, Maske) schwebt rechts und klappt ein/aus (gemerkt je Werkzeug, öffnet sich bei neuer Auswahl).
 //   · `GanzerBildschirmKnopf`: der Pfeil ⤢ oben rechts IN jeder Fläche (außerhalb des Werkzeugmodus).

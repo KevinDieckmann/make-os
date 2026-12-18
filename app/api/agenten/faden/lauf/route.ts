@@ -1,5 +1,5 @@
 // ─── Agenten-Bereich: ein Thread-Lauf im Hintergrund (09.10., Paket 1 „Kern“) ─────────────────────────────────────────────────
-// Der Arbeiter (worker.mjs → Warteschlange `zoe-auftraege`, Name `LAUF_AGENT` = 'faden' → lib/zoe/agenten.ts) ruft diese Route mit
+// Der Arbeiter (worker.mjs → Warteschlange `zoe-auftraege`, Name `LAUF_AGENT` = 'faden' → lib/manni/agenten.ts) ruft diese Route mit
 // dem `LaufAuftrag` eines Auftrags (Mitarbeiter-Thread, Skill-Lauf, geplante Hintergrundaufgabe). NUR der Dienstweg MIT Person aus
 // dem Haushalt des Inhabers — der Lauf rechnet immer für die AUSLÖSENDE Person (CLAUDE.md Regel 5/7), nie als Systemlauf. Ein freier
 // Text ist kein Lauf (400); Thread, Skill und Hintergrundaufgabe müssen der Person gehören (lib/agenten/delegation.ts `fadenLauf`).
@@ -91,7 +91,7 @@ export async function POST(req: Request) {
   if (sperre) return NextResponse.json({ ok: true, ...(sperre.fadenId ? { fadenId: sperre.fadenId } : {}), laufStatus: sperre.status, ergebnis: sperre.text });
   const hintergrund = kiLaufAus(req, 'aufruf') === 'hintergrund';
   const { fadenLauf } = await import('@/lib/agenten/delegation');
-  // Lauf-Spur (10.10., Paket V1): kam der Lauf aus einer Kette (ZOE → Head → Mitarbeiter über die Warteschlange), trägt der Sprung sie im Kopf
+  // Lauf-Spur (10.10., Paket V1): kam der Lauf aus einer Kette (Manni → Head → Mitarbeiter über die Warteschlange), trägt der Sprung sie im Kopf
   // `x-make-spur` (nur Dienstweg — `spurAusAnfrage`); der Head-/Mitarbeiter-Lauf hängt sich dort als Abschnitt an.
   const { mitSpurBezug, spurAusAnfrage } = await import('@/lib/agenten/spur-server');
   const lauf = () => mitSpurBezug(spurAusAnfrage(req), person, () => fadenLauf(person, auftrag, { origin: innenAdresse(req), hintergrund }));

@@ -9,7 +9,7 @@
 //      { aktion: 'kuemmert', id, wer|null, stand } → „wer kümmert sich“ (Team-Postfach, WhatsApp; 08.10.) — veralteter Stand → 409 + aktueller
 //      { aktion: 'alle-erledigen', ids }         → am Stück (Info & Rundschreiben), höchstens 200 (sonst 413)
 //      { aktion: 'abgleichen' }                  → jetzt mit allen eigenen Postfächern abgleichen
-// NUR die eigene Person aus der Sitzung (`eigenePerson`): der Dienstweg (ZOE, Takt, Skripte) bekommt 403, ein anderes Konto sieht nie
+// NUR die eigene Person aus der Sitzung (`eigenePerson`): der Dienstweg (Manni, Takt, Skripte) bekommt 403, ein anderes Konto sieht nie
 // fremde Postfächer (es gibt keinen Personen-Parameter). Nichts wird automatisch zugeordnet, abgelegt oder beantwortet.
 import { jsonBegrenzt, jsonZuGross } from '@/lib/zugang/json-grenze';
 import { NextResponse } from 'next/server';

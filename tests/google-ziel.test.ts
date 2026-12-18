@@ -157,7 +157,7 @@ describe('Einstellungen und Rückweg', () => {
     expect(roh!.kalender.map(k => k.id)).not.toContain('google:kalender/google-kevin');
     expect(roh!.kalender.every(k => !k.quelle && !k.person && !k.ich)).toBe(true);
     expect(Object.keys(roh!.objekte).some(k => k.startsWith('google'))).toBe(false);
-    // Der calendar-cache für ZOE & Co. enthält beide Quellen.
+    // Der calendar-cache für Manni & Co. enthält beide Quellen.
     const cache = await db.loadJson<{ events: { title: string; calendarName: string }[] }>('calendar-cache');
     expect(cache!.events.map(e => e.calendarName)).toContain('MAKE Kevin (Google)');
   });

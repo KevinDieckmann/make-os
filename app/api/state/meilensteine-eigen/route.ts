@@ -43,7 +43,7 @@ export async function GET(req: Request) {
 export async function PATCH(req: Request) {
   const z = await imHaushaltDesInhabers(req);
   if (!z) return nurHaushalt();
-  // Eigene Meilensteine schreibt nur die Person selbst am eigenen Gerät — kein Dienstweg (ZOE, Takt, Skripte).
+  // Eigene Meilensteine schreibt nur die Person selbst am eigenen Gerät — kein Dienstweg (Manni, Takt, Skripte).
   if (z.dienst) return fehler('Eigene Meilensteine ändert nur die Person selbst.', 403);
   const bau = bauPruefen(req); if (bau) return bau;
   let body: { ops?: unknown; fuer?: unknown };

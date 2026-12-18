@@ -1,5 +1,5 @@
 // ─── Planen — Blöcke lesen und anlegen (Server, 29.09., Paket K5) ────────────
-// EINE Lesefunktion für alle Leser der Blöcke (Gesundheit, Business-Index, Risiko-Schilde, Loops, ZOE-Vorschlag,
+// EINE Lesefunktion für alle Leser der Blöcke (Gesundheit, Business-Index, Risiko-Schilde, Loops, Manni-Vorschlag,
 // GET /api/planung/bloecke für Ritual/Energie/Tagesplan): Blöcke = iCloud-Termine der Art Fokus/Block
 // (lib/planung/bloecke.ts), gelesen ohne Netz über `termineLesen` (K2), dazu die nicht übernommenen Blöcke des
 // alten Wochenplans (Archiv, nur lesen — lib/planung/wochenplan-uebernahme-server.ts). Anlegen nur über
@@ -39,7 +39,7 @@ export async function planBloeckeLesen(o: BloeckeLesen): Promise<PlanBlockSicht[
   return [...ausKalender, ...archiv].sort((a, b) => a.date.localeCompare(b.date) || a.startMin - b.startMin);
 }
 
-/** Einen Block anlegen (ZOE `plan_block`, Kalender-Agent) — im Kalender der Person. */
+/** Einen Block anlegen (Manni `plan_block`, Kalender-Agent) — im Kalender der Person. */
 export async function blockAnlegen(person: string, b: BlockNeu, wer: ProtokollWer): Promise<{ uid: string }> {
   // Regel 5: kein Rückfall auf eine feste Person — nur, wer einen eigenen Kalender hat: einen Platz in den Kalender-Einstellungen ODER (iCloud je
   // Person, 06.10.; Nachschliff 09.10.) eine eigene Verbindung mit schreibbarem Kalender. Vorher standen hier zwei feste Speichernamen — eine weitere

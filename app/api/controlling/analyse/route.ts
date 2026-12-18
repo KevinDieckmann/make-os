@@ -30,8 +30,8 @@ export async function POST(req: Request) {
   if (await firmenFinanzenGesperrt(req)) return nurOperativ(); // operative Konten: keine Firmenfinanzen/kein Management (05.11.)
   if (!(await imHaushaltDesInhabers(req))) return NextResponse.json(KEIN_HAUSHALT, { status: 403 });
   const schranke = modellSchranke(req); if (schranke) return schranke;
-  // Der Körper ist optional (ZOE und der Agent rufen ohne ihn) — er wird nur geprüft, sein `state` zählt nicht mehr (17.10., L2 C2):
-  // die Analyse liest DIESELBEN Monate wie Controlling, Cockpit, ZOE und Head of Finance (`ladeControlling`: Monatsabschlüsse + 0-Punkt)
+  // Der Körper ist optional (Manni und der Agent rufen ohne ihn) — er wird nur geprüft, sein `state` zählt nicht mehr (17.10., L2 C2):
+  // die Analyse liest DIESELBEN Monate wie Controlling, Cockpit, Manni und Head of Finance (`ladeControlling`: Monatsabschlüsse + 0-Punkt)
   // und DIESELBE Runway (`runwayDesIndex`) — vorher rechnete sie ohne Körper mit den rohen gepflegten Monaten eine eigene Zahl.
   try { await jsonBegrenzt(req, JSON_GROSS); } catch (e) { return jsonZuGross(e) ?? NextResponse.json({ error: 'Kein gültiges JSON.' }, { status: 400 }); }
   const geltende = await geltendeLaden();

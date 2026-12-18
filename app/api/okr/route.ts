@@ -32,7 +32,7 @@ export async function POST(req: Request) {
   try { payload = await jsonBegrenzt(req, JSON_GROSS); } catch (e) { return jsonZuGross(e) ?? NextResponse.json({ error: 'Kein gültiges JSON.' }, { status: 400 }); }
   // Server-seitig aus dem Brain; Body bleibt optionaler Override.
   // Sicht-Prüfung 08.10.: das Brain der auslösenden Person (Sitzung bzw. `x-make-person` des Agentenlaufs) — vorher ohne
-  // Person = Rückfall auf den Inhaber, und Malins ZOE bekam dessen „nur ich“-Aufgaben in den Zielbaum. Nur der Systemlauf
+  // Person = Rückfall auf den Inhaber, und Malins Manni bekam dessen „nur ich“-Aufgaben in den Zielbaum. Nur der Systemlauf
   // ohne Person rechnet für den Inhaber (Regel 5: kein fester Name).
   const person = personStreng(req) ?? await inhaberSpeicher();
   if (!person) return NextResponse.json({ ok: false, error: 'Keine Person.' }, { status: 401 });

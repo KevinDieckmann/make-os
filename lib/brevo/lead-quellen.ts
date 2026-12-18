@@ -14,7 +14,7 @@ import type { CheckSitzung } from '@/lib/check/speicher';
 import type { CheckVorlage } from '@/lib/check/typen';
 import { profilAus } from '@/lib/check/auswertung';
 import { gruppenWerte } from '@/lib/check/ergebnis';
-import { dimensionName } from '@/lib/check/zoe-texte';
+import { dimensionName } from '@/lib/check/manni-texte';
 import { localDay } from '@/lib/zeit';
 
 async function vormerken(kontaktId: string, kennung: string, fakten: LeadFakten): Promise<void> {

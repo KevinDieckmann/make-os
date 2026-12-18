@@ -12,7 +12,7 @@
 // Ausgeschlossen: Papierkorb (`geloeschtAm`, tolerant — das Feld kommt mit einem parallelen Paket), Aufgaben „nur ich“
 // (tolerant, `nurIch` in lib/brain/app-material.ts) und alles, was an einem eingeschränkten Kontakt hängt (Art. 18).
 // Keine Dateiinhalte, keine Kontakt-Notizen, keine IBAN. Der Vault selbst steht in `chunks` (lib/brain/index.ts) —
-// `suche_arbeit` (lib/zoe/arbeit-werkzeug.ts) fragt beide Tabellen: eine Suche über Brain und App.
+// `suche_arbeit` (lib/manni/arbeit-werkzeug.ts) fragt beide Tabellen: eine Suche über Brain und App.
 // Embeddings: bewusst nicht (optional) — die Volltextsuche reicht für Titel und Notizen.
 
 import { createHash } from 'node:crypto';

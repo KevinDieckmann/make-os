@@ -14,7 +14,7 @@ import { NextResponse } from 'next/server';
 import { bauPruefen } from '@/lib/bau/pruefen';
 import { loadJson, updateJson, speicherStand } from '@/lib/store/local-db';
 import { jsonAntwort, unveraendert, etagAus } from '@/lib/http/json-antwort';
-import { speicherFuer, darfGesundheitSehen } from '@/lib/zoe/raum';
+import { speicherFuer, darfGesundheitSehen } from '@/lib/manni/raum';
 import { personStreng } from '@/lib/finanzen/haushalt/zugriff';
 import { zuGross, ZU_GROSS } from '@/lib/zugang/umfang';
 import { localDay } from '@/lib/zeit';

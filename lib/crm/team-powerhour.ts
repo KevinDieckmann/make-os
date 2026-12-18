@@ -10,7 +10,7 @@
 //     derselben Person; „beide“ meint die Personen der Instanz, nicht das Team-Konto.
 //   · Ausgabe nur sichere Felder (Kennung, Name, Kategorie, Gründe, Kanal-Ampel, sichtbarer Deal, Follow-up) — keine Punkte (sie tragen den
 //     Deal-Wert), keine Betriebs-Karten.
-// Kein Modell, kein ZOE, kein Netz — die Funktion ist rein; geladen wird in app/api/team/crm (GET, Feld `powerHour`).
+// Kein Modell, kein Manni, kein Netz — die Funktion ist rein; geladen wird in app/api/team/crm (GET, Feld `powerHour`).
 
 import type { CrmBestand } from './typen';
 import type { Kontakt } from '@/lib/make-one/crm';

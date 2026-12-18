@@ -1,4 +1,4 @@
-// ─── Inbox 2 — ZOE-Entwurf für eine Antwort, jede Quelle (06.10.2026; vorher /api/gmail/entwurf) ───────────────────
+// ─── Inbox 2 — Manni-Entwurf für eine Antwort, jede Quelle (06.10.2026; vorher /api/gmail/entwurf) ───────────────────
 // POST { gespraech | uebergabe, hinweis? } → { ok, draft, quellen, ki }  (uebergabe = `ub-…`, 10.10.: Entwurf zur Kopie einer Übergabe) — nur ein VORSCHLAG; gesendet wird nur auf den Einzelklick (/api/inbox/senden).
 // Nur die eigene Person (Sitzung), nur ein Gespräch aus den eigenen Spiegeln; eingeschränkte Personen (Art. 18) → 409; Modell-Drossel
 // (`modellSchranke`). Brain-Kontext: die Sicht der Person ohne private Notizen. KI-VO Art. 50: `ki` kennzeichnet den Text.
@@ -31,6 +31,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true, ...r, ki: kiKennzeichen({ anbieter: r.anbieter }) });
   } catch (e) {
     if (e instanceof EntwurfFehler) return NextResponse.json({ ok: false, fehler: e.message, ...(e.needsKey ? { needsKey: true } : {}) }, { status: e.status });
-    return NextResponse.json({ ok: false, fehler: 'ZOE konnte gerade keinen Entwurf schreiben.' }, { status: 502 });
+    return NextResponse.json({ ok: false, fehler: 'Manni konnte gerade keinen Entwurf schreiben.' }, { status: 502 });
   }
 }

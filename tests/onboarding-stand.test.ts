@@ -50,7 +50,7 @@ let db: typeof import('@/lib/store/local-db');
 beforeAll(async () => {
   await fs.mkdir(DATEN, { recursive: true });
   db = await import('@/lib/store/local-db');
-  // Erste Person (Inhaber): zweiter Faktor an, Postfach, Gesundheit erklärt, iCloud verbunden, ein ZOE-Gespräch. Zweite: nichts davon.
+  // Erste Person (Inhaber): zweiter Faktor an, Postfach, Gesundheit erklärt, iCloud verbunden, ein Manni-Gespräch. Zweite: nichts davon.
   await db.saveJson('konten', KONTEN);
   await db.saveJson('postfaecher--erste', { v: 1, postfaecher: [{ id: 'pf-1', quelle: 'imap', bereich: 'privat', anzeigename: 'Test', adresse: 'erste@test.invalid', angelegtAm: '2026-10-01' }] });
   await db.saveJson('gesundheit-einwilligungen', { ereignisse: [{ zeit: '2026-10-01T08:00:00Z', person: 'erste', zweck: 'verarbeiten', an: true, fassung: 'x', wortlaut: 'y', von: 'erste' }] });
@@ -124,7 +124,7 @@ describe('Onboarding-Daten', () => {
     expect(lies('components/os/kalender/Buchungsseiten.tsx')).toContain("get('buchungen') === '1'");
     expect(schritt('datenschutz').wo!.href).toBe('/os/datenschutz#verantwortlicher');
     expect(lies('components/os/datenschutz/Verantwortlicher.tsx')).toContain('id="verantwortlicher"');
-    expect(schritt('ich-zoe').wo!.href).toBe('/zoe');
+    expect(schritt('ich-zoe').wo!.href).toBe('/manni');
   });
 
   it('alle Etappen 0–8; Telegram- und Zulieferer-Schritt raus; Hinweise in den Etappen', () => {

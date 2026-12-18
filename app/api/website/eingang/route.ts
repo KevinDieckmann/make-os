@@ -3,7 +3,7 @@
 // Versuchen nicht schafft, stand bis heute nirgends und verfiel nach 30 Tagen still. Jetzt hier (Marketing › Anfragen):
 // GET  → { ok, eingaenge: EingangOffen[] } — offene bzw. gescheiterte Zeilen (Vorname, Adresse, Firma, Art, Versuche, technischer Grund) — Business-Sicht im
 //        Haushalt des Inhabers wie die übrigen Anfragen (Lese-Protokoll „kontakte“).
-// POST { aktion: 'erneut' | 'uebernehmen' | 'verwerfen', id } — nur eine Person per Sitzung (Dienstweg/ZOE 403), Bau-Kennung.
+// POST { aktion: 'erneut' | 'uebernehmen' | 'verwerfen', id } — nur eine Person per Sitzung (Dienstweg/Manni 403), Bau-Kennung.
 //        erneut      = Versuche zurück, sofort noch einmal (Mail, CRM, Newsletter — abgehakte Schritte bleiben abgehakt)
 //        uebernehmen = als Anfrage über den EINEN Anfrage-Weg (feste Kennungen, ohne automatische Mail), Zeile fertig
 //        verwerfen   = Zeile fertig, Daten sofort geleert

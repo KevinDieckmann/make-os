@@ -7,7 +7,7 @@
 // Umsetzung seit Paket „Glocke“ (B2): Speicher je Person `lib/meldungen/speicher.ts`, reine Regeln
 // `lib/meldungen/regeln.ts`, Route `/api/meldungen`, Glocke `components/os/Glocke.tsx` im Kopf.
 
-/** `zoe` (Paket C4): ZOE hat eine Aufgabe vorbereitet — an die Auftraggeberin, `von: 'zoe'`.
+/** `zoe` (Paket C4): Manni hat eine Aufgabe vorbereitet — an die Auftraggeberin, `von: 'zoe'`.
  *  `buchung` (29.09., K4): neue Terminanfrage über eine Buchungsseite — an die Person der Seite.
  *  `kalender` (29.09., F1 #5): ein Kalender-Spiegel (Event, Date, Paar-Gespräch) ließ sich nicht nachziehen — an die
  *  Person, die die Änderung ausgelöst hat (lib/kalender/spiegel-server.ts `spiegelHinweiseMelden`). */

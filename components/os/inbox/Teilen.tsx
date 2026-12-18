@@ -8,7 +8,7 @@
 //                        Anhänge als verschlüsselte Kopie, 10.10.) → Kopie; bestehende Übergaben „Kopie aktualisieren“ / „Zurückziehen“
 //   · `KuemmertWahl`     im Gespräch eines Team-Postfachs bzw. bei WhatsApp: wer kümmert sich (mit Stand → 409 zeigt die neue Fassung)
 //   · `UebergabeAnsicht` die Kopie: „von <Vorname>, Kopie vom <Datum>“, Notiz, Kennzeichen der Gegenseite (Werbesperre/Art. 18), Nachrichten
-//                        (mitgegebene Anhänge zum Herunterladen, die übrigen nur als Liste), Antworten aus einem EIGENEN Postfach (mit ZOE-Entwurf
+//                        (mitgegebene Anhänge zum Herunterladen, die übrigen nur als Liste), Antworten aus einem EIGENEN Postfach (mit Manni-Entwurf
 //                        als Vorschlag), „zurück an …“, Erledigt (für beide), „Kopie aktualisieren“, „Erneut übergeben“ und „Zurückziehen“
 //                        (nur die übergebende Person)
 //   · `UebergabenKarte`  das Fach „Übergeben“ in der Inbox
@@ -214,7 +214,7 @@ export function UebergabeAnsicht({ id, person, meldung, onGeaendert, onZurueck }
           {u.status !== 'erledigt' && <Chip farbe={C.inkDim}>{u.kuemmert === person ? 'du kümmerst dich' : `${z.kuemmertName} kümmert sich`}</Chip>}
         </div>
       </div>
-      {u.sperre === 'eingeschraenkt' && <Hinweis art="kritisch" titel="Verarbeitung eingeschränkt (Art. 18)">Die Gegenseite ist in der Kartei eingeschränkt: nichts weiterverarbeiten, kein ZOE-Entwurf. Antworte nur, wenn es wirklich nötig ist — und dann selbst.</Hinweis>}
+      {u.sperre === 'eingeschraenkt' && <Hinweis art="kritisch" titel="Verarbeitung eingeschränkt (Art. 18)">Die Gegenseite ist in der Kartei eingeschränkt: nichts weiterverarbeiten, kein Manni-Entwurf. Antworte nur, wenn es wirklich nötig ist — und dann selbst.</Hinweis>}
       {u.sperre === 'werbesperre' && <Hinweis art="achtung" titel="Werbesperre">Für die Gegenseite gilt eine Werbesperre: nur persönliche 1:1-Antworten, keine Angebote oder Einladungen.</Hinweis>}
       {u.notiz && <Hinweis art="info" titel={`Notiz von ${z.vonName}`}><span style={{ whiteSpace: 'pre-wrap' }}>{u.notiz}</span></Hinweis>}
       {u.zurueckNotiz && u.status === 'zurueck' && <Hinweis art="achtung" titel={`Zurück von ${z.anName}`}><span style={{ whiteSpace: 'pre-wrap' }}>{u.zurueckNotiz}</span></Hinweis>}

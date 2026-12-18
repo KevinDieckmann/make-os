@@ -110,7 +110,7 @@ export interface Arbeit {
   hinzu(f: FadenKern): Fehler | null;
   /** Threads entfernen (Kopf sofort, Datei nach dem Schreiben des Index). */
   entferne(ids: Iterable<string>): void;
-  /** Gedächtnis bzw. Marke der ZOE-Übernahme ändern (nie die Köpfe). */
+  /** Gedächtnis bzw. Marke der Manni-Übernahme ändern (nie die Köpfe). */
   indexFelder(fn: (i: Omit<FadenIndexKern, 'v' | 'faeden'>) => Omit<FadenIndexKern, 'v' | 'faeden'>): void;
 }
 

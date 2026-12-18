@@ -1,9 +1,9 @@
 'use client';
 
 // ─── Heute: Top 3 des Tages (10.10., Branch `heute-top3`) ───────────────────────────────────────────────────────────────────────
-// Kevin 08.10. (Fragebogen): „Top-3 Prioritäten, von ZOE vorgeschlagen“ · „Täglich Top-3 festlegen; Prioritäten (Eisenhower) sichtbarer“.
+// Kevin 08.10. (Fragebogen): „Top-3 Prioritäten, von Manni vorgeschlagen“ · „Täglich Top-3 festlegen; Prioritäten (Eisenhower) sichtbarer“.
 // Drei Zustände in EINER Karte:
-//   Vorschlag    ZOE schlägt die drei wichtigsten Aufgaben vor (Regelwerk auf dem Server, mit Grund und Eisenhower-Zeichen) — „Übernehmen“
+//   Vorschlag    Manni schlägt die drei wichtigsten Aufgaben vor (Regelwerk auf dem Server, mit Grund und Eisenhower-Zeichen) — „Übernehmen“
 //                oder „Anpassen“ (tauschen, weglassen, selbst wählen).
 //   Festgelegt   die drei des Tages mit Haken; abgehakt wird über den vorhandenen Aufgaben-Schreibweg (TOGGLE_TASK, mit Rückgängig dort).
 //   Anpassen     eine Aufgabe tauschen oder hinzufügen aus den besten Aufgaben dieses Bereichs; Festlegen speichert (Stand/409).

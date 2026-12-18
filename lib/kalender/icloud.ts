@@ -7,7 +7,7 @@
 //   Lesen     Kalenderliste mit ctag (eine Anfrage); nur geänderte Kalender
 //             werden neu geholt (-90 … +400 Tage). Roh-Objekte liegen in
 //             „kalender-icloud“, aufgefaltet für alle bisherigen Leser in
-//             „calendar-cache“ (Heute, Planer, ZOE, Morgenlauf …).
+//             „calendar-cache“ (Heute, Planer, Manni, Morgenlauf …).
 //   Schreiben Anlegen, verschieben, umbenennen, löschen — immer mit ETag
 //             (If-Match / If-None-Match): Wer gleichzeitig am iPhone ändert,
 //             wird nicht überschrieben (409 statt still weg).
@@ -438,7 +438,7 @@ async function einordnungLaden(): Promise<Einordnung> {
 
 /**
  * Für alle bisherigen Leser: aufgefaltet im alten Format (Mac-Kalender). Seit 29.09. (K1) mit Art, frei/beschäftigt
- * und „privat“ (+ `von`, wer ihn angelegt hat) — die Leser (Heute, ZOE, Signale) müssen private Termine anderer
+ * und „privat“ (+ `von`, wer ihn angelegt hat) — die Leser (Heute, Manni, Signale) müssen private Termine anderer
  * Personen selbst als „Belegt“ zeigen (Verbindungsrunde K6).
  */
 function cacheFormat(t: Termin, bezuege: BezugBestand | null, einordnung: Einordnung) {
@@ -561,7 +561,7 @@ export function fehlerStand(alt: IcloudStand, e: unknown, jetzt = Date.now()): I
 }
 
 /**
- * Den `calendar-cache` (für ZOE, Morgenlauf und alle Server-Leser) aus dem ganzen Stand neu schreiben — iCloud + Google.
+ * Den `calendar-cache` (für Manni, Morgenlauf und alle Server-Leser) aus dem ganzen Stand neu schreiben — iCloud + Google.
  * Der iCloud-Abgleich tut das nach jedem Lauf selbst; der Google-Abgleich und jede Google-Schreibung rufen es hier auf,
  * damit die Leser nicht bis zum nächsten iCloud-Lauf (5 Min.) auf neue Google-Termine warten. Fehler stören nie.
  */

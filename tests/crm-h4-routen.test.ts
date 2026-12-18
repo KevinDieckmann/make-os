@@ -116,7 +116,7 @@ describe('Eigene Notizen ändern und löschen (POST /api/crm/aktivitaet, aktion)
     expect(k.geloeschteAktivitaeten).toHaveLength(2);
   });
 
-  it('keine Wiederauferstehung: ganzer Eintrag ohne Stand (altes Fenster, ZOE) holt nichts zurück und verdoppelt nichts', async () => {
+  it('keine Wiederauferstehung: ganzer Eintrag ohne Stand (altes Fenster, Manni) holt nichts zurück und verdoppelt nichts', async () => {
     // `vorher` ist der Stand von VOR Ändern und Löschen — genau das, was ein altes Fenster noch hat.
     const { stand: _s, ...alt } = vorher;
     const r = await kontakte.PATCH!(req('/api/state/kontakte', { ops: [{ op: 'upsert', eintrag: { ...alt, notiz: 'Team-Notiz aus altem Fenster' } }] }, 'PATCH'));

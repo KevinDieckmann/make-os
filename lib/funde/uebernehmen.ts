@@ -1,5 +1,5 @@
 // ─── Funde — Vorschlag im Stapel, Übernahme in die Markttraktion und Versand (nur Server) ───────────────────────────────────
-// Freigabe = EIN Klick im ZOE-Stapel (Art `fund`, nur aus der Sitzung einer Person im Haushalt):
+// Freigabe = EIN Klick im Manni-Stapel (Art `fund`, nur aus der Sitzung einer Person im Haushalt):
 //   1 · Seit 01.11. (Welle A „Firmen als Ziel“): der Betrieb wird eine FIRMA (Anschrift, Bezirk, OSM-ID, Handy, Instagram, Inhaber, Quellen,
 //       Bewertung, Analyse als Felder; Herkunft Recherche, Art.-14-Uhr, Label `homepage-funnel`, Lead, Ziel der Kampagne über `firmaIds`).
 //       Sperrliste (Betriebs-Merkmale) → 409 gesperrt; Dublette über OSM-ID/Domain/Name + Adresse (nie nur der Name) → 409. Ein KONTAKT
@@ -27,7 +27,7 @@ import { betriebDomain, betriebBekannt, betriebFirmenId, inhaberAusImpressum } f
 import { unterNiveau } from './analyse';
 import { instanzAdresse } from '@/lib/datenschutz/abmelden';
 import type { Kontakt } from '@/lib/make-one/crm';
-import type { StapelArtFreigabe, ArtErgebnis } from '@/lib/zoe/stapel-arten';
+import type { StapelArtFreigabe, ArtErgebnis } from '@/lib/manni/stapel-arten';
 import { aendereFunde, fundeHaushalt, ladeFunde, vorschauTokenHash, FundeFehler } from './speicher';
 import { EINSTIEG, ZIELGRUPPE_NAME, LINK_PLATZHALTER, ABMELDE_PLATZHALTER } from './entwurf';
 import { firmaIcpSaeubern } from '@/lib/crm/icp-firma';
@@ -38,7 +38,7 @@ const tagPlus = (tag: string, n: number) => new Date(Date.parse(`${tag}T12:00:00
 
 /** Einen vorbereiteten Fund in den Stapel legen (neutraler Titel — Name und Gründe zeigt der Stapel aus dem Fund, nie im Prompt). */
 export async function fundVorschlagLegen(f: Fund, person: string | null): Promise<void> {
-  const { lege } = await import('@/lib/zoe/stapel');
+  const { lege } = await import('@/lib/manni/stapel');
   const branche = FUND_BRANCHEN.find(b => b.id === f.branche)?.name ?? 'Betrieb';
   const v = await lege({
     werkzeug: FUND_WERKZEUG, gruppe: 'markttraktion', titel: `Homepage-Fund (${branche}) übernehmen`,
@@ -142,7 +142,7 @@ async function betriebUebernehmen(f: Fund, person: string, wer: Wer, jetzt: stri
 /** `gesendet` = die Mail ist raus bzw. liegt freigegeben im Mail-Stapel der Kampagne (`imStapel`), der sie gedrosselt sendet. */
 export type UebernahmeErgebnis = { ok: true; text: string; gesendet: boolean; imStapel?: boolean; fund: Fund } | { ok: false; status: 400 | 403 | 404 | 409 | 413; fehler: string };
 
-/** Übernehmen (+ ggf. senden). `sitzung` = die Person hat selbst geklickt (nie Dienstweg/ZOE). */
+/** Übernehmen (+ ggf. senden). `sitzung` = die Person hat selbst geklickt (nie Dienstweg/Manni). */
 export async function fundUebernehmen(fundId: string, person: string, o: { sitzung: boolean }): Promise<UebernahmeErgebnis> {
   const h = await fundeHaushalt();
   const wer: Wer = { art: 'person', person };
@@ -235,7 +235,7 @@ export async function fundNachsenden(fundId: string, person: string): Promise<Ue
   const h = await fundeHaushalt();
   const b = await ladeFunde(h);
   const f = b.funde.find(x => x.id === fundId);
-  if (!f || !(f.firmaId || f.kontaktId)) return { ok: false, status: 404, fehler: 'Erst übernehmen (ZOE-Stapel).' };
+  if (!f || !(f.firmaId || f.kontaktId)) return { ok: false, status: 404, fehler: 'Erst übernehmen (Manni-Stapel).' };
   if (f.status !== 'uebernommen') return { ok: false, status: 409, fehler: f.status === 'gesendet' ? 'Schon gesendet.' : 'Nicht im Zustand „übernommen“.' };
   if (f.post) return { ok: false, status: 409, fehler: 'Die Mail liegt schon im Mail-Stapel der Kampagne — dort steht, ob sie gesendet ist (bei einem Fehler: „Erneut vorbereiten“).' };
   // Neuer Link (das alte Token kennt niemand mehr).
@@ -249,7 +249,7 @@ export const FUND_STAPEL_ART: StapelArtFreigabe = {
   freigeben: async (vIn, person, opt) => {
     const { personImHaushaltDesInhabers } = await import('@/lib/zugang/haushalt-inhaber');
     if (!person || !(await personImHaushaltDesInhabers(person))) return nein(403, 'Nur im Haushalt des Inhabers.');
-    const { beanspruche, entscheide, loslassen } = await import('@/lib/zoe/stapel');
+    const { beanspruche, entscheide, loslassen } = await import('@/lib/manni/stapel');
     const a = await beanspruche(vIn.id, person, v => (v.bezug?.art !== 'fund' || v.werkzeug !== FUND_WERKZEUG ? { status: 404, fehler: 'Vorschlag nicht gefunden.' } : null));
     if (!a.ok) return nein(a.status, a.fehler);
     let r: UebernahmeErgebnis;

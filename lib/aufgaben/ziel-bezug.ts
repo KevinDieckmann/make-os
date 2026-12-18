@@ -3,7 +3,7 @@
 // es ruhig als Chip in der Ziel-Farbe. Die Farbe rechnet hier niemand: sie kommt fertig vom Server (`farbe` je Ziel,
 // lib/planung/ziel-farben-server.ts) — dieselbe wie in den Lichtfäden.
 //
-// Das WIRKSAME Ziel einer Aufgabe — EINE Regel (`zielVonAufgabe`), alle Leser nur darüber (Chip, Seil, Detail, ZOE):
+// Das WIRKSAME Ziel einer Aufgabe — EINE Regel (`zielVonAufgabe`), alle Leser nur darüber (Chip, Seil, Detail, Manni):
 //   1. Die Aufgabe liegt in der Liste eines Meilensteins (`meilensteinListeId`) → das Ziel des Meilensteins (`zielVonMeilenstein`).
 //   2. Ihr eigenes `zielId` (07.10., „zahlt ein auf …“, von Hand gewählt).
 //   3. Der nächste Vorfahre mit eigenem `zielId` (Unteraufgaben erben).

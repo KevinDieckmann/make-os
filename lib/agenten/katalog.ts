@@ -8,7 +8,7 @@
 //             Angebote, Nachfassen & Power Hour, CRM-Pflege) · Finance (Rechnungen & Mahnungen, Liquidität & Planung).
 //
 // Reine Daten (client-sicher): keine Namen, keine Firmen, kein fester Speichername, keine Farbwerte (nur Token-Namen aus
-// `LEUCHT`). Werkzeuge = Namen aus lib/zoe/register.ts — die Stufe (frei/freigabe) kommt IMMER aus dem Register, nie von hier.
+// `LEUCHT`). Werkzeuge = Namen aus lib/manni/register.ts — die Stufe (frei/freigabe) kommt IMMER aus dem Register, nie von hier.
 // Wächter: tests/agenten-vertrag.test.ts (Werkzeuge ⊆ Register und ≤ 20, KI-Kategorien passen, Business nie Gesundheit,
 // Vorlagen ⊆ Head, `auchFuer` nur im selben Bereich, Kennzahlen gibt es, Modi gibt es, keine Namen/Firmen).
 // Neuer Head / neue Vorlage = Eintrag hier (additiv) — Kennungen nie ändern (Threads, Skills und Einstellungen hängen daran).
@@ -62,7 +62,7 @@ export const KATALOG: readonly HeadDef[] = [
       { id: 'marketing-design', name: 'Design', rolle: 'Schreibt Briefings, pflegt Vorlagen und prüft Beiträge, Einladungen und Kampagnen gegen das eigene Erscheinungsbild.',
         werkzeuge: ['marketing_lage', 'kampagnen_lage', 'suche_wissen', 'lies_notiz', 'crm_vorschlag'], stufe: 'ausgewogen', auchFuer: ['event'] },
       // Paket 4c (09.10.): Bilder und Videos erzeugt bzw. bearbeitet „Bild & Video“ über das Anbieter-Tor — seine Medien-Werkzeuge sind Agenten-
-      // Werkzeuge (nicht im ZOE-Register): lib/agenten/medien-werkzeuge.ts `MEDIEN_AGENTEN`. Hier stehen nur seine Register-Werkzeuge.
+      // Werkzeuge (nicht im Manni-Register): lib/agenten/medien-werkzeuge.ts `MEDIEN_AGENTEN`. Hier stehen nur seine Register-Werkzeuge.
       { id: 'marketing-bild-video', name: 'Bild & Video', rolle: 'Wählt aus gegebenen Fotos und Videos aus, schlägt Zuschnitte und Texte vor, erzeugt und bearbeitet Bilder mit der Bild-KI und schlägt kurze Videos vor — mit Kostenschätzung, KI-Kennzeichnung und nur als Vorschlag; ein Video startet erst ein Klick.',
         werkzeuge: ['marketing_lage', 'kampagnen_lage', 'events_lage', 'crm_suche', 'suche_wissen', 'lies_notiz'], stufe: 'schnell', auchFuer: ['event', 'sales'] },
       { id: 'marketing-kampagnen', name: 'Kampagnen', rolle: 'Plant Kampagnen nach den Playbooks: Segment, Kanal mit Rechts-Ampel, Texte und Nachfassen.',
@@ -159,9 +159,11 @@ export const KATALOG: readonly HeadDef[] = [
   {
     id: 'strategie', name: 'CEO-Office', kurz: 'Strategie', bereich: 'business', ebene: 'haushalt', ton: 'sachlich', farbe: 'agenten',
     auftrag: 'Hält Ziele, Board-Bericht und OKR zusammen und zeigt, wo der Kurs zum Jahresziel wackelt.',
-    kategorien: ['finanzen', 'crm', 'aufgaben', 'brain'],
-    werkzeugGruppen: ['business', 'markttraktion', 'meilensteine', 'fokus', 'finanzen', 'wissen', 'aufgaben'],
-    werkzeuge: ['business_index', 'gesellschaften_lesen', 'kennzahlen', 'setze_meilenstein', 'setze_fokus', 'setze_ziele', 'suche_wissen', 'lies_notiz', 'suche_arbeit', 'create_task'],
+    // 13.12. (Entscheidung: der digitale CEO bekommt nichts Privates): die CEO-Läufe (lib/manni/ceo-laeufe.ts) lesen dazu Kalender,
+    // Business-Postfach und die Vertriebslage — nur lesen; Aufgaben/Karten weiter nur über den Stapel.
+    kategorien: ['finanzen', 'crm', 'aufgaben', 'brain', 'kalender', 'postfach'],
+    werkzeugGruppen: ['business', 'markttraktion', 'meilensteine', 'fokus', 'finanzen', 'wissen', 'aufgaben', 'kalender', 'inbox'],
+    werkzeuge: ['business_index', 'gesellschaften_lesen', 'kennzahlen', 'sales_lage', 'mandate_lage', 'setze_meilenstein', 'setze_fokus', 'setze_ziele', 'suche_wissen', 'lies_notiz', 'suche_arbeit', 'create_task', 'freie_zeit', 'lies_postfach'],
     kontext: 'brain',
     kennzahlen: [{ index: 'business', id: 'run_rate' }, { index: 'business', id: 'meilensteine' }, { index: 'business', id: 'break_even' }],
     stufe: 'ausgewogen', aufwand: 'high',
@@ -281,7 +283,7 @@ export const KATALOG: readonly HeadDef[] = [
     kontext: 'finanzchef', eingebaut: { quelle: 'finanzchef', modi: FINANZCHEF_MODI }, voraussetzung: 'privat-finanzen',
     kennzahlen: [{ index: 'privat', id: 'luft' }, { index: 'privat', id: 'budget' }, { index: 'privat', id: 'rechnungen' }],
     stufe: 'ausgewogen', aufwand: 'medium', hinweis: 'Hinweis, keine Steuer- oder Anlageberatung.',
-    offen: 'Die Finanzplanung einer Privat-Einheit (`bereichVon`) hat keine eigenen ZOE-Werkzeuge — der Kontext des Heads liest sie (Paket 1).',
+    offen: 'Die Finanzplanung einer Privat-Einheit (`bereichVon`) hat keine eigenen Manni-Werkzeuge — der Kontext des Heads liest sie (Paket 1).',
     mitarbeiter: [
       { id: 'finanzen-privat-budget', name: 'Budget & Fixkosten', rolle: 'Ordnet Buchungen zu, prüft Budget und Fixkosten und meldet Auffälliges.',
         werkzeuge: ['haushalt_stand', 'haushalt_buchungen', 'haushalt_zuordnen'], stufe: 'schnell' },
@@ -318,7 +320,7 @@ export const headsIm = (b: Bereich): readonly HeadDef[] => KATALOG.filter(h => h
 /**
  * Von welchem Head stammt ein Stapel-Vorschlag? (Durchstich 09.10.: EINE Regel für den Freigaben-Zähler am Head, „Als Nächstes“ und die
  * Annahmequote.) Werkstatt-Vorschläge tragen den Head als `bezug` (skill · mitarbeiter · merksatz), Werkzeug-Vorschläge aus dem Agenten-
- * Bereich als Anlass „<Head-Name>: …“ bzw. „<Head-Name> · <Mitarbeiter>: …“ (lib/agenten/gespraech.ts `anlassVon`). Sonst null (ZOE/System).
+ * Bereich als Anlass „<Head-Name>: …“ bzw. „<Head-Name> · <Mitarbeiter>: …“ (lib/agenten/gespraech.ts `anlassVon`). Sonst null (Manni/System).
  */
 export function headVonVorschlag(v: { bezug?: { art: string; id: string }; anlass?: string }): string | null {
   if (v.bezug && ['skill', 'mitarbeiter', 'merksatz'].includes(v.bezug.art) && headDef(v.bezug.id)) return v.bezug.id;

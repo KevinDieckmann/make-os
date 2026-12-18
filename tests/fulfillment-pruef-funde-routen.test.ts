@@ -73,7 +73,7 @@ afterAll(async () => {
   rmSync(ordner, { recursive: true, force: true });
 });
 
-const stapelFulfillment = async () => (await (await import('@/lib/zoe/stapel')).lies('offen')).filter(v => v.bezug?.art === 'fulfillment');
+const stapelFulfillment = async () => (await (await import('@/lib/manni/stapel')).lies('offen')).filter(v => v.bezug?.art === 'fulfillment');
 
 describe('Funktion 2: Update auf Live-Bestand — keine Flut', () => {
   it('erster Morgenlauf merkt nur den Stichtag; Bestandsmandate bleiben ruhig; ein NEU unterschriebenes bekommt den Vorschlag', async () => {
@@ -193,7 +193,7 @@ describe('Fund 5: Personenteil — Start, eigene Frage, Entwürfe', () => {
 describe('Funktion 4: Art.-14-Vorschlag je Karte und Frist nur einmal', () => {
   it('abgelehnt → am nächsten Morgen nicht wieder', async () => {
     const { analyseMorgenlauf } = await import('@/lib/fulfillment/analyse/server');
-    const stapel = await import('@/lib/zoe/stapel');
+    const stapel = await import('@/lib/manni/stapel');
     expect((await analyseMorgenlauf(h, heute)).vorschlaege).toBe(1);
     const v = (await stapelFulfillment()).find(x => x.bezug!.id === 'a:art14:pp-probe-1')!;
     await stapel.entscheide(v.id, 'abgelehnt', { von: 'pia', grund: 'später' });

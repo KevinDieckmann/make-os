@@ -2,8 +2,8 @@
 
 // ─── MAKE OS — Einstellungen (bis 08.10. „System“, Adresse bleibt /os/system) ─
 // Aufräumen Etappe 1 (Kevin 08.10.: „ich weiß gar nicht mehr wo alles ist“): vier klare Gruppen, jede Seite genau einmal —
-// Konto & Sicherheit · Verbindungen · Daten & Datenschutz · Betrieb (Liste in lib/make-one/einstellungen.ts). ZOE, Agenten,
-// Freigaben, Loops und Brain liegen unter ZOE in der Leiste; Research, Content, Meeting, Board und Prospecting über ZOE › Agenten.
+// Konto & Sicherheit · Verbindungen · Daten & Datenschutz · Betrieb (Liste in lib/make-one/einstellungen.ts). Manni, Agenten,
+// Freigaben, Loops und Brain liegen unter Manni in der Leiste; Research, Content, Meeting, Board und Prospecting über Manni › Agenten.
 
 import { hauch } from '@/lib/make-one/hauch';
 import Link from 'next/link';

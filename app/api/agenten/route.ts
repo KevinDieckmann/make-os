@@ -1,6 +1,6 @@
 // ─── Agenten-Bereich: Heads und Überblick der Person (09.10., Paket 1 „Kern“) ──────────────────────────────────────────────────
-// GET → `AgentenAntwort` (lib/agenten/typen.ts): ZOE, die Heads, die die Person sehen darf (serverseitig gefiltert:
-// lib/agenten/sicht.ts), Überblick über dem ZOE-Chat (Antwort 1: passiert seit dem letzten Besuch, in Arbeit je Head, Freigaben als
+// GET → `AgentenAntwort` (lib/agenten/typen.ts): Manni, die Heads, die die Person sehen darf (serverseitig gefiltert:
+// lib/agenten/sicht.ts), Überblick über dem Manni-Chat (Antwort 1: passiert seit dem letzten Besuch, in Arbeit je Head, Freigaben als
 // Zahl, Jahresziele, Kurz-Briefing regelbasiert). `?seit=<ISO>` = letzter Besuch (der Browser merkt ihn sich; Lesen schreibt nie),
 // ohne Angabe die letzten 24 Stunden. Seit Paket 4b je Head die Einstellungen (wirksam, Kosten, Rechte, Stand), das Instanz-Budget und
 // die wählbaren zuständigen Personen — Privat-Heads nur mit dem EIGENEN Abschnitt (lib/agenten/einstellung.ts `mitPerson`).

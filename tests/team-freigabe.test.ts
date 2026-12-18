@@ -1,7 +1,7 @@
 // ─── Wächter „Team-Konto bekommt nur Freigegebenes“ (13.11., Team-Freigaben) ─────────────────────────────────────────────────────────
 // Kevin: Teammitglieder melden sich an und sehen NUR, was für sie freigegeben ist — z. B. nur MAKE Innovation (`ug`), dort Aufgaben der
 // freigegebenen Projekte, Ziele/Meilensteine, Fulfillment ohne Beträge, Websites. Keine Finanzen, kein CRM, keine Kartei, kein Kalender,
-// keine Inbox, kein ZOE. Regeln: lib/zugang/freigabe.ts (Whitelist, „Standard = verboten“), Filter je Route (freigabe-server.ts).
+// keine Inbox, kein Manni. Regeln: lib/zugang/freigabe.ts (Whitelist, „Standard = verboten“), Filter je Route (freigabe-server.ts).
 //   (a) Messlatte: jede erlaubte lesende Route mit der Sitzung des Team-Kontos trägt keine Marke aus Fremdem (Gegenprobe: Freigegebenes kommt an)
 //   (b) Module: ohne Modul 403 (Middleware) bzw. 403 in der Route; Seiten leiten um
 //   (c) Schreiben auf Fremdes → 403/404, nichts gespeichert
@@ -241,7 +241,7 @@ describe('(b) Module und Seiten', () => {
     expect(operativApiErlaubt('/api/konto/ich', 'GET', [])).toBe(true);
     expect(operativApiErlaubt('/api/brevo/gewonnen', 'GET', ['fulfillment'])).toBe(true);
     expect(operativApiErlaubt('/api/brevo/gewonnen', 'GET', ['aufgaben'])).toBe(false);
-    for (const p of ['/api/brevo/kpi', '/api/brevo/status', '/api/crm/bestand', '/api/state/kontakte', '/api/finanzplan', '/api/kalender', '/api/inbox', '/api/zoe/stapel', '/api/planung/nordstern', '/api/kapazitaet']) {
+    for (const p of ['/api/brevo/kpi', '/api/brevo/status', '/api/crm/bestand', '/api/state/kontakte', '/api/finanzplan', '/api/kalender', '/api/inbox', '/api/manni/stapel', '/api/planung/nordstern', '/api/kapazitaet']) {
       expect(operativApiErlaubt(p, 'GET', TEAM_FREIGABE.module), p).toBe(false);
     }
     const q = (s = '') => new URLSearchParams(s);
@@ -403,7 +403,7 @@ describe('(f) Whitelist: jede andere Route ist gesperrt — auch eine neue', () 
       } finally { vi.unstubAllGlobals(); }
     };
     const durch = (r: Response) => r.headers.get('x-middleware-next') === '1';
-    for (const p of ['/api/crm/bestand', '/api/state/kontakte', '/api/finanzplan', '/api/kalender', '/api/inbox', '/api/zoe/stapel', '/api/brevo/kpi', '/api/neu-gebaut']) {
+    for (const p of ['/api/crm/bestand', '/api/state/kontakte', '/api/finanzplan', '/api/kalender', '/api/inbox', '/api/manni/stapel', '/api/brevo/kpi', '/api/neu-gebaut']) {
       const r = await lauf(p);
       expect(r.status, p).toBe(403);
       expect((await r.json()).nichtFreigegeben).toBe(true);
@@ -415,7 +415,7 @@ describe('(f) Whitelist: jede andere Route ist gesperrt — auch eine neue', () 
     const seite = await lauf('/os/finanzen');
     expect(seite.status).toBe(307);
     expect(seite.headers.get('location')).toContain('/os/aufgaben');
-    expect((await lauf('/zoe')).status).toBe(307);
+    expect((await lauf('/manni')).status).toBe(307);
     expect(durch(await lauf('/os/aufgaben'))).toBe(true);
     // Gegenprobe: ein nicht operatives Konto (Partner) läuft durch die Whitelist nicht.
     expect(durch(await lauf('/api/crm/bestand', 'GET', [], false))).toBe(true);

@@ -4,7 +4,7 @@
 // die Werbesperre, nur weiter: gespeichert und aufbewahrt wird weiter, VERARBEITET nicht.
 //
 //   Kanal-Ampel         alles rot (lib/crm/recht.ts)
-//   Heads/ZOE-Pakete    raus (lib/heads/*, zusammenfassung, ansprache)
+//   Heads/Manni-Pakete    raus (lib/heads/*, zusammenfassung, ansprache)
 //   Segmente, Kampagnen raus (lib/crm/segmente.ts, Kampagnen-Route)
 //   Qualifizierung      raus (lib/crm/leads.ts, runden.ts)
 //   Power Hour          raus (lib/crm/followup.ts, heute.ts)
@@ -46,7 +46,7 @@ export const istEingeschraenkt = (k: Pick<Kontakt, 'eingeschraenkt'> | null | un
  */
 export const ausgenommen = (k: Pick<Kontakt, 'werbesperre' | 'eingeschraenkt'> | null | undefined): boolean => !!k?.werbesperre || !!k?.eingeschraenkt;
 
-/** Kurztext für Suche, Kartei, ZOE. */
+/** Kurztext für Suche, Kartei, Manni. */
 export const einschraenkungText = (e: Einschraenkung) => `Verarbeitung eingeschränkt (Art. 18) seit ${e.seit}`;
 
 /** Der Satz, mit dem die Kartei-Route ein Bearbeiten ablehnt (409). */

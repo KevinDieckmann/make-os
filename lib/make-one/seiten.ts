@@ -6,6 +6,7 @@
 
 import { seiteUnterBrevo } from '@/lib/brevo/sicht';
 import { WEG } from '@/lib/wege';
+import { ASSISTENT_NAME } from '@/lib/manni/name';
 import { MARKE_EVENTS } from '@/lib/crm/marke';
 import { automationenLink, mandateLink } from '@/lib/crm/adresse';
 import { instanzArt, bereichErlaubt } from '@/lib/instanz/art';
@@ -131,24 +132,26 @@ export const SEITEN_SUCHE: SeitenTreffer[] = [
   s('netzwerken', 'Netzwerken · Person erfassen, Abendbericht', WEG.netzwerken()),
   s('netzwerken-karte', 'Netzwerken · Meine Visitenkarten', WEG.netzwerkenKarte()),
   s('medien', 'Fotos & Videos · aufnehmen, ordnen, freigeben', WEG.medien()),
-  // ZOE
-  s('zoe', 'ZOE · Empfang', '/zoe'),
-  s('stapel', 'ZOE · Freigaben (Aufträge & Freigaben)', WEG.freigaben()),
-  s('stapel-protokoll', 'ZOE · Freigaben › Protokoll, Rückgängig und Gedächtnis', WEG.freigaben('protokoll')),
-  s('agenten', 'ZOE · Agenten', WEG.agenten()),
-  s('loop', 'ZOE · Loops', '/os/loop'),
+  // Manni
+  // Vision Control (13.12.): Manni links, Bühne in der Mitte, Plan & Freigaben rechts.
+  s('manni', `${ASSISTENT_NAME} · Vision Control`, '/os/manni'),
+  s('zoe', 'Manni · Empfang', '/manni'),
+  s('stapel', 'Manni · Freigaben (Aufträge & Freigaben)', WEG.freigaben()),
+  s('stapel-protokoll', 'Manni · Freigaben › Protokoll, Rückgängig und Gedächtnis', WEG.freigaben('protokoll')),
+  s('agenten', 'Manni · Agenten', WEG.agenten()),
+  s('loop', 'Manni · Loops', '/os/loop'),
   s('wissen', 'Brain · Notizen und Wissen', WEG.wissen()),
-  s('research', 'ZOE › Agenten · Research', '/os/research'),
-  s('content', 'ZOE › Agenten · Content', '/os/content'),
-  s('meeting', 'ZOE › Agenten · Meeting → Aufgaben', '/os/meeting'),
-  s('board', 'ZOE › Agenten · Reporting & Board', '/os/board'),
-  s('prospecting', 'ZOE › Agenten · Prospecting', '/os/prospecting'),
+  s('research', 'Manni › Agenten · Research', '/os/research'),
+  s('content', 'Manni › Agenten · Content', '/os/content'),
+  s('meeting', 'Manni › Agenten · Meeting → Aufgaben', '/os/meeting'),
+  s('board', 'Manni › Agenten · Reporting & Board', '/os/board'),
+  s('prospecting', 'Manni › Agenten · Prospecting', '/os/prospecting'),
   // Einstellungen
   s('einstellungen', 'Einstellungen', '/os/system'),
   s('konto', 'Einstellungen · Konto', WEG.konto()),
   s('bedienung', 'Einstellungen · Bedienung (Wischen, Menü ⋯, Löschen, Dichte)', WEG.bedienung()),
   s('warteliste', 'Einstellungen · Warteliste (Anfragen der Landingpage)', WEG.warteliste()),
-  s('verbindungen', 'Einstellungen · Verbindungen (WhatsApp, ZOE auf WhatsApp, Telegram …)', WEG.verbindungen()),
+  s('verbindungen', 'Einstellungen · Verbindungen (WhatsApp, Manni auf WhatsApp, Telegram …)', WEG.verbindungen()),
   s('datenschutz', 'Einstellungen · Datenschutz', WEG.datenschutz()),
   s('stammdaten', 'Einstellungen · Stammdaten', '/os/stammdaten'),
   s('datenbasis', 'Einstellungen · Datenbasis', '/os/datenbasis'),

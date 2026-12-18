@@ -7,7 +7,7 @@
 //   3. Prompt (nachgebaute Messages-API, kein Netz): Auftrag im System-Text von Head UND Mitarbeiter, klar gerahmt; der Auftrag eines Heads mit
 //      Gesundheitsbezug nur mit Einwilligung (b) — ohne (b) gar nicht im Prompt, mit Hinweis; Speichern nur mit (a).
 //   4. Unterlagen: nur die Person selbst (andere 404, Dienstweg 403, ohne Person 401), ohne (a) kein Speichern, Typ am Inhalt (415), verschlüsselt auf
-//      der Platte, Text nur an den Gesundheits-Head und nur mit (b) — gekapselt, „Teil x von y“; Business-Heads und ZOE nie.
+//      der Platte, Text nur an den Gesundheits-Head und nur mit (b) — gekapselt, „Teil x von y“; Business-Heads und Manni nie.
 //   5. Einrichtung: Prüfung `gesundheit-agent` (nur ja/nein). 6. Konto löschen/Export: Unterlagen samt Dateien weg, Liste im Export.
 // Erfundene Konten (`@example.invalid`), eigener Datenordner mit Datenschlüssel (Format v2).
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
@@ -330,7 +330,7 @@ describe('4 · Unterlagen: nur die Person selbst, (a) zum Speichern, (b) für de
     expect((await liste('person-a')).d.unterlagen?.length).toBe(1);
   });
 
-  it('Text nur an den Gesundheits-Head (mit (b)) — gekapselt, Kategorie gesundheit; Business-Heads und ZOE bekommen das Werkzeug nie', async () => {
+  it('Text nur an den Gesundheits-Head (mit (b)) — gekapselt, Kategorie gesundheit; Business-Heads und Manni bekommen das Werkzeug nie', async () => {
     const r = await chat('person-b', { art: 'head', headId: 'gesundheit' },
       werkzeug(['gesundheit_unterlagen', {}]), werkzeug(['gesundheit_unterlagen', { id: idB }]), text('Gelesen.'));
     expect(r.status, JSON.stringify(r.d)).toBe(200);
@@ -342,12 +342,12 @@ describe('4 · Unterlagen: nur die Person selbst, (a) zum Speichern, (b) für de
     expect(letzte).toContain(MARKE.unterlageB);
     expect(letzte).toContain('Teil 1 von 1');
     expect(g.at(-1)!.ki!.kategorien).toContain('gesundheit');
-    // Kein Business-Head, kein Privat-Head ohne Gesundheit und kein ZOE-Werkzeug.
+    // Kein Business-Head, kein Privat-Head ohne Gesundheit und kein Manni-Werkzeug.
     for (const id of ['marketing', 'assistenz']) {
       await chat('person-b', { art: 'head', headId: id });
       for (const a of aufrufe) expect((a.tools ?? []).map(t => t.name), id).not.toContain('gesundheit_unterlagen');
     }
-    const { REGISTER } = await import('@/lib/zoe/register');
+    const { REGISTER } = await import('@/lib/manni/register');
     expect((REGISTER as Record<string, unknown>).gesundheit_unterlagen).toBeUndefined();
   });
 

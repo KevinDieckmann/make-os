@@ -10,7 +10,7 @@ import { jsonBegrenzt, jsonZuGross, JSON_GROSS } from '@/lib/zugang/json-grenze'
 import { imHaushaltDesInhabers, nurHaushalt } from '@/lib/zugang/tor';
 import { NextResponse } from 'next/server';
 import { loadJson, updateJson } from '@/lib/store/local-db';
-import { personAus } from '@/lib/zoe/raum';
+import { personAus } from '@/lib/manni/raum';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';

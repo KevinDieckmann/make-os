@@ -1,9 +1,9 @@
-// ─── ZOE-Kugel + Brain-Kugel — Mathematik, Zustände, CI, Leistung, Rückfall (05.10.2026) ─
-// Kevin (04.10., UMBAU_ABEND_0410.md 1/3): ZOE tritt als Lichtkugel auf (Vorlage „Solaris“ — die Wirkung, nicht der Code),
+// ─── Manni-Kugel + Brain-Kugel — Mathematik, Zustände, CI, Leistung, Rückfall (05.10.2026) ─
+// Kevin (04.10., UMBAU_ABEND_0410.md 1/3): Manni tritt als Lichtkugel auf (Vorlage „Solaris“ — die Wirkung, nicht der Code),
 // groß im Empfang und klein als Symbol; das Brain wird eine Kugel aus allen Datensätzen. Der Test hält fest: die reine
-// Rechnung (Kugel, Zeiger, Projektion, Einstieg), die Zustände über Tempo/Farbgewicht (wie das ZoeHirn), NUR unsere Farben
+// Rechnung (Kugel, Zeiger, Projektion, Einstieg), die Zustände über Tempo/Farbgewicht (wie das ManniHirn), NUR unsere Farben
 // (Granat/Smaragd + abgeleitete Töne aus design.ts — kein Farb-Literal in components/os/kugel), die Leistungsregeln
-// (Deckel, Pause, dpr ≤ 2, Kontext freigeben) und die Rückfälle (ZoeHirn, Symbol, Liste).
+// (Deckel, Pause, dpr ≤ 2, Kontext freigeben) und die Rückfälle (ManniHirn, Symbol, Liste).
 import { describe, it, expect, vi } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
@@ -11,9 +11,9 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import {
   fibonacciKugel, zeigerAufKugel, aufBildschirm, drehung, perspektive, kameraAbstand, laenge, einstieg, EINSTIEG_MS,
-  zoeParameter, ZOE_ZUSTAND, nachziehen, alsRgb, verlaufT, norm, type Vec3,
+  manniParameter, MANNI_ZUSTAND, nachziehen, alsRgb, verlaufT, norm, type Vec3,
 } from '@/components/os/kugel/geometrie';
-import { zoeWolke, ZOE_PUNKTE } from '@/components/os/kugel/wolke';
+import { manniWolke, MANNI_PUNKTE } from '@/components/os/kugel/wolke';
 import { brainLayout, BEREICH_MITTE, frische, HUELLE_PUNKTE } from '@/components/os/kugel/brain-layout';
 import { UNIFORMS, ECKEN_SHADER, FLAECHEN_SHADER, WEICH_SHADER, MISCH_SHADER } from '@/components/os/kugel/shader';
 import { KUGEL, KUGEL_BEREICH_FARBE, FARBE, mischHex } from '@/lib/make-one/design';
@@ -72,27 +72,27 @@ describe('Kugel-Mathematik (rein)', () => {
   });
 });
 
-describe('ZOE-Zustände: Atem-Tempo und Farbgewicht, kein Feuerwerk', () => {
-  it('dieselben Takte wie das ZoeHirn (TON) — ruht 5,4 · hört 4,2 · denkt 4,8 · spricht 3,2 s', async () => {
-    const { TON } = await import('@/components/os/ZoeHirn');
-    for (const z of ['ruht', 'hoert', 'denkt', 'spricht'] as const) expect(nah(ZOE_ZUSTAND[z].tempo, 5.4 / TON[z].takt)).toBe(true);
+describe('Manni-Zustände: Atem-Tempo und Farbgewicht, kein Feuerwerk', () => {
+  it('dieselben Takte wie das ManniHirn (TON) — ruht 5,4 · hört 4,2 · denkt 4,8 · spricht 3,2 s', async () => {
+    const { TON } = await import('@/components/os/ManniHirn');
+    for (const z of ['ruht', 'hoert', 'denkt', 'spricht'] as const) expect(nah(MANNI_ZUSTAND[z].tempo, 5.4 / TON[z].takt)).toBe(true);
   });
   it('zuhören zieht nach innen und wird kühler (Smaragd), sprechen dehnt sich, denken wird wärmer (Granat)', () => {
-    expect(ZOE_ZUSTAND.hoert.weite).toBeLessThan(0); expect(ZOE_ZUSTAND.hoert.verschiebung).toBeLessThan(0);
-    expect(ZOE_ZUSTAND.spricht.weite).toBeGreaterThan(0); expect(ZOE_ZUSTAND.spricht.hell).toBeGreaterThan(ZOE_ZUSTAND.ruht.hell);
-    expect(ZOE_ZUSTAND.denkt.verschiebung).toBeGreaterThan(0);
+    expect(MANNI_ZUSTAND.hoert.weite).toBeLessThan(0); expect(MANNI_ZUSTAND.hoert.verschiebung).toBeLessThan(0);
+    expect(MANNI_ZUSTAND.spricht.weite).toBeGreaterThan(0); expect(MANNI_ZUSTAND.spricht.hell).toBeGreaterThan(MANNI_ZUSTAND.ruht.hell);
+    expect(MANNI_ZUSTAND.denkt.verschiebung).toBeGreaterThan(0);
     // Der Pegel verstärkt in Richtung des Zustands: zuhören weiter nach innen, sprechen weiter nach außen.
-    expect(zoeParameter('hoert', 1).weite).toBeLessThan(zoeParameter('hoert', 0).weite);
-    expect(zoeParameter('spricht', 1).weite).toBeGreaterThan(zoeParameter('spricht', 0).weite);
+    expect(manniParameter('hoert', 1).weite).toBeLessThan(manniParameter('hoert', 0).weite);
+    expect(manniParameter('spricht', 1).weite).toBeGreaterThan(manniParameter('spricht', 0).weite);
   });
   it('dezent: Atem höchstens 11 % des Radius, Tempo nie über das Doppelte (auch mit vielen Aufträgen)', () => {
     for (const z of ['ruht', 'hoert', 'denkt', 'spricht'] as const) {
-      const p = zoeParameter(z, 1, 50);
+      const p = manniParameter(z, 1, 50);
       expect(p.atem).toBeLessThanOrEqual(0.11); expect(p.tempo).toBeLessThanOrEqual(2); expect(Math.abs(p.weite)).toBeLessThanOrEqual(0.12); expect(p.puls).toBeLessThanOrEqual(0.05); expect(p.wirbel).toBeLessThanOrEqual(0.6);
     }
   });
   it('Zustandswechsel werden nachgezogen, nicht geschaltet — unabhängig von der Bildrate', () => {
-    const a = zoeParameter('ruht'), b = zoeParameter('spricht', 0.5);
+    const a = manniParameter('ruht'), b = manniParameter('spricht', 0.5);
     const schritt60 = nachziehen(a, b, 1 / 60);
     let schritt30 = a; schritt30 = nachziehen(schritt30, b, 1 / 120); schritt30 = nachziehen(schritt30, b, 1 / 120);
     expect(schritt60.weite).toBeGreaterThan(a.weite); expect(schritt60.weite).toBeLessThan(b.weite);
@@ -121,10 +121,10 @@ describe('CI: nur Granat und Smaragd (und daraus abgeleitete Töne) — keine fr
       expect(code, f).not.toMatch(/\brgba?\s*\(|\bhsla?\s*\(/);
     }
   });
-  it('die ZOE-Töne im Empfang kommen aus dem Kugel-Paar', async () => {
-    const { ZOE_KUGEL_TON } = await import('@/components/os/kugel/ZoeKugel');
-    expect(ZOE_KUGEL_TON.ruht).toBe(KUGEL.smaragd); expect(ZOE_KUGEL_TON.denkt).toBe(KUGEL.granat);
-    expect(lies('components/os/ZoeStart.tsx')).toContain('farbe: ZOE_KUGEL_TON[zustand]');
+  it('die Manni-Töne im Empfang kommen aus dem Kugel-Paar', async () => {
+    const { MANNI_KUGEL_TON } = await import('@/components/os/kugel/ManniKugel');
+    expect(MANNI_KUGEL_TON.ruht).toBe(KUGEL.smaragd); expect(MANNI_KUGEL_TON.denkt).toBe(KUGEL.granat);
+    expect(lies('components/os/ManniStart.tsx')).toContain('farbe: MANNI_KUGEL_TON[zustand]');
   });
 });
 
@@ -164,12 +164,12 @@ describe('Shader und Motor: Vorlage nachgebaut, Leistung im Griff', () => {
   });
   it('Symbol: wenige Punkte, 24–30 Bilder je Sekunde, kein Zeiger; groß am Handy weniger Punkte', async () => {
     const { KUGEL_VORGABEN } = await import('@/components/os/kugel/Kugel');
-    expect(ZOE_PUNKTE.symbol).toBeLessThanOrEqual(1500);
+    expect(MANNI_PUNKTE.symbol).toBeLessThanOrEqual(1500);
     expect(KUGEL_VORGABEN.symbol.fps).toBeGreaterThanOrEqual(24); expect(KUGEL_VORGABEN.symbol.fps).toBeLessThanOrEqual(30);
     expect(KUGEL_VORGABEN.symbol.zeigerRadius).toBe(0);
-    expect(ZOE_PUNKTE.handy).toBeLessThan(ZOE_PUNKTE.gross);
-    const w = zoeWolke(ZOE_PUNKTE.symbol);
-    expect(w.pos.length).toBe(ZOE_PUNKTE.symbol * 3); expect(w.wert.length).toBe(ZOE_PUNKTE.symbol * 4); expect(w.pickbar).toBe(0);
+    expect(MANNI_PUNKTE.handy).toBeLessThan(MANNI_PUNKTE.gross);
+    const w = manniWolke(MANNI_PUNKTE.symbol);
+    expect(w.pos.length).toBe(MANNI_PUNKTE.symbol * 3); expect(w.wert.length).toBe(MANNI_PUNKTE.symbol * 4); expect(w.pickbar).toBe(0);
     // Verlauf: unten Smaragd (0), oben Granat (1).
     expect(verlaufT([0, -1, 0])).toBeLessThan(0.2); expect(verlaufT([0, 1, 0])).toBeGreaterThan(0.8);
     expect(alsRgb(KUGEL.smaragd)[1]).toBeGreaterThan(alsRgb(KUGEL.smaragd)[0]);
@@ -177,28 +177,28 @@ describe('Shader und Motor: Vorlage nachgebaut, Leistung im Griff', () => {
 });
 
 describe('Einbau und Rückfall', () => {
-  it('Empfang: groß die Kugel, ohne WebGL das bisherige ZoeHirn — keine Verwandlung in einen Weg', () => {
-    const s = lies('components/os/ZoeStart.tsx');
-    expect(s).toMatch(/<ZoeKugel\s+groesse="gross"/); expect(s).toMatch(/rueckfall=\{\s*<ZoeHirn/);
+  it('Empfang: groß die Kugel, ohne WebGL das bisherige ManniHirn — keine Verwandlung in einen Weg', () => {
+    const s = lies('components/os/ManniStart.tsx');
+    expect(s).toMatch(/<ManniKugel\s+groesse="gross"/); expect(s).toMatch(/rueckfall=\{\s*<ManniHirn/);
     expect(s).toContain("aspectRatio: '1 / 1'");
     // Einzige Ausnahme (16.10., Zoom der Brain-Kugel): der Hinweistext „⌘/Strg + Scrollen“ — verboten bleibt jede an die Seite
     // gekoppelte Bewegung (tests/kugel-steuerung.test.ts prüft zusätzlich: Lauscher nur an der Fläche, nie an Fenster/Dokument).
     for (const f of readdirSync(path.join(wurzel, 'components/os/kugel'))) expect(readFileSync(path.join(wurzel, 'components/os/kugel', f), 'utf8').replace(/(⌘|Strg) \+ Scrollen/g, ''), f).not.toMatch(/pfad\(|formation|scroll/i);
   });
-  it('ZoePanel: unten das Symbol (auch im Kopf), ohne WebGL das bisherige Orb', () => {
-    const s = lies('components/os/ZoePanel.tsx');
-    expect(s).toContain('<ZoeKugel groesse="symbol"'); expect(s).toContain('rueckfall={<Orb size={size} puls={puls} />}');
-    expect((s.match(/<ZoeSymbol size=/g) ?? []).length).toBe(2);
+  it('ManniPanel: unten das Symbol (auch im Kopf), ohne WebGL das bisherige Orb', () => {
+    const s = lies('components/os/ManniPanel.tsx');
+    expect(s).toContain('<ManniKugel groesse="symbol"'); expect(s).toContain('rueckfall={<Orb size={size} puls={puls} />}');
+    expect((s.match(/<ManniSymbol size=/g) ?? []).length).toBe(2);
   });
   it('die Leinwand rendert serverseitig dekorativ (aria-hidden) und ohne Hydrationsfalle', async () => {
     const { Kugel } = await import('@/components/os/kugel/Kugel');
-    const html = renderToStaticMarkup(createElement(Kugel, { name: 'probe', art: 'symbol', daten: zoeWolke(10), zustand: zoeParameter('ruht'), rueckfall: createElement('span', null, 'R') }));
+    const html = renderToStaticMarkup(createElement(Kugel, { name: 'probe', art: 'symbol', daten: manniWolke(10), zustand: manniParameter('ruht'), rueckfall: createElement('span', null, 'R') }));
     expect(html).toContain('<canvas'); expect(html).toContain('aria-hidden="true"'); expect(html).toContain('data-kugel="probe"');
     expect(html).not.toContain('R</span>');
   });
   it('Brain-Seite: die Kugel steht in der Brain-Übersicht, darunter die Liste als Rückfall (Tastatur, Vorleser)', () => {
     expect(lies('components/os/WissenView.tsx')).toContain('<BrainKugel />');
-    expect(lies('components/os/ZoeStart.tsx')).toContain('<Aurora />');
+    expect(lies('components/os/ManniStart.tsx')).toContain('<Aurora />');
     const b = lies('components/os/kugel/BrainKugel.tsx');
     // Seit 10.10. mit der Sicht des Kopf-Schalters (`?space=`, Server filtert — tests/sicht-business-privat.test.ts).
     expect(b).toContain('fetch(`/api/brain/punkte?space=${space}`)'); expect(b).toContain('Alle Punkte als Liste');

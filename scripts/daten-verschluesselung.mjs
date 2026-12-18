@@ -50,7 +50,7 @@ if (laufend.length) console.warn(`WARNUNG: Auf Port ${laufend.join(', ')} läuft
 if (modus === '--verschluesseln') console.log(`Schreibformat: ${formatModus() === 'v2' ? 'v2 (Schlüssel-ID + AAD, „MKOSDAT2“)' : 'kompatibel (v1, „MKOSDAT1“ — alter Stand aeb4964 kann lesen)'} — MAKE_OS_FORMAT`);
 
 let getan = 0, gelassen = 0, fehler = 0;
-// ZOE hieß bis 27.09. Jarvis (Go-Live-Prüfung 29.09.): die App übernimmt `jarvis-X.json` beim ersten Lesen als `zoe-X.json`.
+// Manni hieß bis 27.09. Jarvis (Go-Live-Prüfung 29.09.): die App übernimmt `jarvis-X.json` beim ersten Lesen als `zoe-X.json`.
 // Die v2-Hülle bindet den Bestandsnamen als AAD — darum hier VOR dem Verschlüsseln umbenennen (wenn noch kein `zoe-X`
 // liegt) und sonst als AAD immer den Zielnamen `zoe-…` nehmen. Lesen bleibt tolerant (huelle.mjs `aadAlternativen`).
 const zielName = name => name.replace(/^jarvis(?=-|$)/, 'zoe');

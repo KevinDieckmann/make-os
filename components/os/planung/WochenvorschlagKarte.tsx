@@ -1,7 +1,7 @@
 'use client';
 
-// ─── Planung mit ZOE — Wochenvorschlag (31.10.) ─────────────────────────────────────────────────────────────────────────────────
-// Kevin 31.10.: „Planung mit ZOE.“ ZOE schlägt für die Woche Fokus-Blöcke für die wichtigsten Aufgaben und Meilensteine in freie Zeit vor (Regelwerk,
+// ─── Planung mit Manni — Wochenvorschlag (31.10.) ─────────────────────────────────────────────────────────────────────────────────
+// Kevin 31.10.: „Planung mit Manni.“ Manni schlägt für die Woche Fokus-Blöcke für die wichtigsten Aufgaben und Meilensteine in freie Zeit vor (Regelwerk,
 // lib/planung/wochenvorschlag.ts), dazu die Top 3 der Woche und den Hinweis „nicht machbar“ aus der Kapazität. Angelegt wird NICHTS ohne Klick:
 // „Alles übernehmen“, einzeln abwählen oder verschieben — die Blöcke entstehen über den einen Schreibweg (`blockAnlegen`), mit festen Kennungen
 // (ein zweiter Klick legt nichts doppelt an). Daten nur über GET/POST /api/planung/wochenvorschlag (nur die eigene Person).

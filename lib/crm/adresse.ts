@@ -26,7 +26,7 @@
 //   „Kontakt öffnen“: t = ueber (Start, ohne t) · aktivitaeten · umsatz · daten; u = Unter-Reiter der Aktivitäten; Anker #akt-… springt.
 // Alte Adressen bleiben gültig (nie brechen): /os/crm leitet um (next.config.mjs); `aufloesen` übersetzt die alten Bereiche
 // (heute/pipeline/kunden/events/kartei), den früheren Reiter „Sales“ (head/powerhour/kampagnen/auswertung und vom 25./26.09.
-// heute/leads/pipeline/kunden), Firmen › Leads und Deals › Kunden — so funktionieren Suche, Befunde, ZOE und Telegram weiter.
+// heute/leads/pipeline/kunden), Firmen › Leads und Deals › Kunden — so funktionieren Suche, Befunde, Manni und Telegram weiter.
 
 export type Bereich = 'ueberblick' | 'kontakte' | 'firmen' | 'deals' | 'followup' | 'qualifizierung' | 'angebot' | 'planung' | 'marketing' | 'website' | 'besuche' | 'event' | 'stammdaten' | 'auswertung' | 'automationen' | 'formulare';
 /** Events › Besuchte Events (03.10.): Kalender · Wirkung · Im Kundenauftrag — die Event-Akte steht in `k`. Die Kennung heißt `besuche`, weil `events` als alter Name von Make.One gültig bleibt. */
@@ -75,7 +75,7 @@ export const AKTE_REITER: { id: AkteReiter; label: string }[] = [
 ];
 /** Die Reiter vom 27.09. — alte Links, Lesezeichen und gemerkte Reiter landen am neuen Ort. */
 const ALTE_REITER: Record<string, AkteReiter> = { ueberblick: 'ueber', verlauf: 'aktivitaeten', stammdaten: 'daten', beziehung: 'daten', datenschutz: 'daten' };
-/** Reiter aus `t` — leer oder unbekannt heißt „Über“, alte Werte werden übersetzt (rückwärtskompatibel für Suche, Befunde, ZOE). */
+/** Reiter aus `t` — leer oder unbekannt heißt „Über“, alte Werte werden übersetzt (rückwärtskompatibel für Suche, Befunde, Manni). */
 export function akteReiter(t?: string | null): AkteReiter {
   if (!t) return 'ueber';
   if (AKTE_REITER.some(r => r.id === t)) return t as AkteReiter;
@@ -145,7 +145,7 @@ export function mitAkte(z: { s: Bereich; a?: string }, k?: string | null): { s: 
   return z;
 }
 
-/** Link in die Markttraktion — für Suche, Startseite, Befunde, ZOE. `t` zählt nur bei „Kontakt öffnen“ (Reiter außer „Über“), `u` nur im Reiter Aktivitäten. */
+/** Link in die Markttraktion — für Suche, Startseite, Befunde, Manni. `t` zählt nur bei „Kontakt öffnen“ (Reiter außer „Über“), `u` nur im Reiter Aktivitäten. */
 export function markttraktion(s?: string, a?: string, k?: string, t?: string | null, u?: string | null): string {
   const z = mitAkte(aufloesen(s, a), k);
   const q = new URLSearchParams();

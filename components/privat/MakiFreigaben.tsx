@@ -3,12 +3,12 @@
 // ─── Private App — Makis Freigaben an Ort und Stelle (29.11., Go-live privat) ─────────────────────────────────────────────────────────
 // In der privaten Instanz gibt es die Seite `/os/stapel` nicht (SEITEN_NICHT_PRIVAT) — der Chip „✋ n“ im Maki-Fenster führte ins Leere.
 // Hier werden Makis offene Vorschläge deshalb dort entschieden, wo man sie sieht: im Maki-Fenster und im Raum „Heute“. KEIN neuer
-// Schreibweg: dieselbe Route `/api/zoe/stapel` wie ZOE › Freigaben (GET mit `?space=privat`, POST `{ id, entscheidung, stand }`).
-// Ohne Bereich (409 `bereich-fehlt`) setzt der Knopf zuerst `privat` (POST `{ aktion: 'bereich' }`, wie in ZOE › Freigaben) und gibt dann
+// Schreibweg: dieselbe Route `/api/manni/stapel` wie Manni › Freigaben (GET mit `?space=privat`, POST `{ id, entscheidung, stand }`).
+// Ohne Bereich (409 `bereich-fehlt`) setzt der Knopf zuerst `privat` (POST `{ aktion: 'bereich' }`, wie in Manni › Freigaben) und gibt dann
 // frei — in der privaten App gibt es nur diesen einen Bereich. Veraltet (409) → neu laden, nie still übernehmen.
 
 import { useCallback, useEffect, useState } from 'react';
-import { vorschlagAnzeige, type VorschlagFuerAnzeige } from '@/lib/zoe/vorschlag-anzeige';
+import { vorschlagAnzeige, type VorschlagFuerAnzeige } from '@/lib/manni/vorschlag-anzeige';
 
 interface Offen extends VorschlagFuerAnzeige { id: string; status?: string; stand?: string }
 
@@ -19,7 +19,7 @@ export function MakiFreigaben({ zuhause, onGeaendert, titel }: { zuhause?: boole
 
   const laden = useCallback(async () => {
     try {
-      const r = await fetch('/api/zoe/stapel?space=privat', { cache: 'no-store' });
+      const r = await fetch('/api/manni/stapel?space=privat', { cache: 'no-store' });
       const d = (await r.json()) as { vorschlaege?: Offen[] };
       setListe((d.vorschlaege ?? []).filter(v => v.status === 'offen'));
     } catch { setListe([]); }
@@ -27,7 +27,7 @@ export function MakiFreigaben({ zuhause, onGeaendert, titel }: { zuhause?: boole
   useEffect(() => { void laden(); }, [laden]);
 
   const post = async (body: Record<string, unknown>) => {
-    const r = await fetch('/api/zoe/stapel', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const r = await fetch('/api/manni/stapel', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const d = (await r.json().catch(() => ({}))) as { ok?: boolean; error?: string; code?: string; text?: string; vorschlag?: { stand?: string } };
     return { status: r.status, ...d };
   };

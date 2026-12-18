@@ -1,4 +1,4 @@
-// ─── Welches Mandat meint ZOE? (rein, getestet, 28.09.) ─────────────────────
+// ─── Welches Mandat meint Manni? (rein, getestet, 28.09.) ─────────────────────
 // Integritätsprüfung 28.09.: `setze_kunde` suchte per Teilstring („Beispiel“ traf
 // „Beispiel AG“ UND „Beispielbau GmbH“) und schrieb in den ersten Treffer. Jetzt
 // zählt nur ein EXAKTER Name — Groß/Klein, Leerzeichen, Umlaute und Rechtsform

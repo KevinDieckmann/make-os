@@ -1,13 +1,13 @@
 'use client';
 
-// ─── MAKE OS — ZOE › Freigaben › Protokoll (08.10., Phase 0) ────────────────
+// ─── MAKE OS — Manni › Freigaben › Protokoll (08.10., Phase 0) ────────────────
 // Bis 08.10. die eigene Seite /os/stapel/voll („Aufträge & Freigaben · voll“, Baustein 2 vom 07.09.). Kevin 08.10.: die
 // Vollansicht wird ein Reiter der Freigaben (`WEG.freigaben('protokoll')`, alte Adresse leitet in next.config.mjs hierher).
 // Was hier steht, gab es nur dort:
-//   - Was ZOE von allein (oder nach Freigabe) getan hat — mit dem Knopf, es zurückzunehmen,
-//   - alles, was ZOE sich gemerkt hat (mit „bis“), jeweils „vergessen“,
-//   - woraus ZOE sein Wissen zieht (Notizen, übersprungene Kopien, private Pfade).
-// „Ändern & freigeben“ steht seitdem direkt an den offenen Vorschlägen (Reiter „Offen“, lib/zoe/stapel-aendern.ts);
+//   - Was Manni von allein (oder nach Freigabe) getan hat — mit dem Knopf, es zurückzunehmen,
+//   - alles, was Manni sich gemerkt hat (mit „bis“), jeweils „vergessen“,
+//   - woraus Manni sein Wissen zieht (Notizen, übersprungene Kopien, private Pfade).
+// „Ändern & freigeben“ steht seitdem direkt an den offenen Vorschlägen (Reiter „Offen“, lib/manni/stapel-aendern.ts);
 // Freigeben, Ablehnen mit Grund, „alle durcharbeiten“, Selbst machen, der Arbeiter und der Verbrauch ebenfalls dort.
 
 import { useSpace } from '@/hooks/useSpace';
@@ -43,8 +43,8 @@ export function StapelProtokoll() {
   const laden = useCallback(async () => {
     try {
       const [p, g] = await Promise.all([
-        fetch(`/api/zoe/protokoll?anzahl=40&space=${space}`).then(r => r.json()),
-        fetch(`/api/zoe/gedaechtnis?space=${space}`).then(r => r.json()),
+        fetch(`/api/manni/protokoll?anzahl=40&space=${space}`).then(r => r.json()),
+        fetch(`/api/manni/gedaechtnis?space=${space}`).then(r => r.json()),
       ]) as [Record<string, unknown>, Record<string, unknown>];
       setProtokoll(Array.isArray(p.eintraege) ? (p.eintraege as Eintrag[]) : []);
       setFakten(Array.isArray(g.fakten) ? (g.fakten as Fakt[]) : []);
@@ -53,12 +53,12 @@ export function StapelProtokoll() {
   }, [space]);
   useEffect(() => { void laden(); }, [laden]);
   // Der Stand des Gehirns — einmal beim Öffnen, er ändert sich selten.
-  useEffect(() => { fetch('/api/zoe/wissen').then(r => r.json()).then(d => { if (d.ok) setGehirn(d); }).catch(() => {}); }, []);
+  useEffect(() => { fetch('/api/manni/wissen').then(r => r.json()).then(d => { if (d.ok) setGehirn(d); }).catch(() => {}); }, []);
 
   async function zurueck(id: string) {
     setBusy(id);
     try {
-      const d = await fetch('/api/zoe/protokoll', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) }).then(r => r.json());
+      const d = await fetch('/api/manni/protokoll', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) }).then(r => r.json());
       setMeldung(d.ok ? { text: 'Zurückgenommen.', gut: true } : { text: d.error ?? 'Ging nicht.', gut: false });
     } catch { setMeldung({ text: 'Nicht erreichbar.', gut: false }); }
     setBusy(null);
@@ -67,7 +67,7 @@ export function StapelProtokoll() {
   async function vergiss(id: string) {
     setBusy(id);
     try {
-      const d = await fetch(`/api/zoe/gedaechtnis?id=${encodeURIComponent(id)}`, { method: 'DELETE' }).then(r => r.json());
+      const d = await fetch(`/api/manni/gedaechtnis?id=${encodeURIComponent(id)}`, { method: 'DELETE' }).then(r => r.json());
       setMeldung(d.ok ? { text: 'Vergessen.', gut: true } : { text: d.error ?? 'Ging nicht.', gut: false });
     } catch { setMeldung({ text: 'Nicht erreichbar.', gut: false }); }
     setBusy(null);
@@ -81,7 +81,7 @@ export function StapelProtokoll() {
         <Spalte>
           {/* ── Was ZOE getan hat — mit Rückgängig ── */}
           <Karte i={0}>
-            <Ueberschrift farbe={protokoll.length ? LEUCHT.schlaf : C.inkLeise} rechts={protokoll.length ? `${protokoll.length}` : undefined}>Was ZOE getan hat</Ueberschrift>
+            <Ueberschrift farbe={protokoll.length ? LEUCHT.schlaf : C.inkLeise} rechts={protokoll.length ? `${protokoll.length}` : undefined}>Was Manni getan hat</Ueberschrift>
             {!laedt && !protokoll.length ? <Leer>Noch nichts protokolliert.</Leer> : (
               <Liste>
                 {protokoll.map(e => (
@@ -104,8 +104,8 @@ export function StapelProtokoll() {
         <Spalte>
           {/* ── Was ZOE sich gemerkt hat — Kevins Bedingung: sofort merken, dafür sichtbar und löschbar. ── */}
           <Karte i={1}>
-            <Ueberschrift farbe={LEUCHT.agenten} rechts={fakten.length ? `${fakten.length}` : undefined}>Was ZOE sich gemerkt hat</Ueberschrift>
-            {!laedt && !fakten.length ? <Leer>ZOE hat sich noch nichts gemerkt. Sag ihm „merk dir …“.</Leer> : (
+            <Ueberschrift farbe={LEUCHT.agenten} rechts={fakten.length ? `${fakten.length}` : undefined}>Was Manni sich gemerkt hat</Ueberschrift>
+            {!laedt && !fakten.length ? <Leer>Manni hat sich noch nichts gemerkt. Sag ihm „merk dir …“.</Leer> : (
               <Liste>
                 {fakten.slice(0, 40).map(f => (
                   <div key={f.id} title={f.satz}>
@@ -122,7 +122,7 @@ export function StapelProtokoll() {
           {/* ── Das Gehirn: woraus ZOE sein Wissen zieht ── */}
           {gehirn && (
             <Karte i={2}>
-              <Ueberschrift farbe={LEUCHT.agenten}>Woraus ZOE weiß</Ueberschrift>
+              <Ueberschrift farbe={LEUCHT.agenten}>Woraus Manni weiß</Ueberschrift>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 12 }}>
                 <Zahl wert={gehirn.notizen ? String(gehirn.notizen) : undefined} label="Notizen durchsuchbar" farbe={LEUCHT.agenten} />
                 <Zahl wert={gehirn.dubletten ? String(gehirn.dubletten) : undefined} label="Kopien übersprungen" />

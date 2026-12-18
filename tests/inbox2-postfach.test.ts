@@ -271,7 +271,7 @@ describe('Abgelehnte Anmeldung (Apple: App-Passwort nach Passwortwechsel ungült
   });
 });
 
-describe('Zuordnen nur per Klick (Kevin 06.10.: „ZOE macht alles nur als Vorschlag“)', () => {
+describe('Zuordnen nur per Klick (Kevin 06.10.: „Manni macht alles nur als Vorschlag“)', () => {
   it('„gehört zu“ wird angezeigt, der Verlauf der Akte bleibt leer — erst „zuordnen“ schreibt; neue Nachrichten im Gespräch kommen dann mit', async () => {
     const { kdv } = await verbinden();
     const g = ((await GET(inbox, '/api/inbox?bereich=kdv')).d.gespraeche as { id: string; betreff: string; zuordnung?: { kontaktId: string } }[]).find(x => x.betreff === 'Angebot')!;

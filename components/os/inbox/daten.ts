@@ -4,7 +4,7 @@
 // EIN Ort für die Wege der Oberfläche zu /api/inbox/*. Der Browser kennt nur Gesprächs-Kennungen (keine Nachrichten-Kennungen beim
 // Schreiben) und nie ein Passwort. `cache: 'no-cache'` lässt den Browser mit ETag nachfragen (304 beim 60-s-Abgleich).
 
-import type { Gespraech, LageZeile, ZoeSatz } from '@/lib/inbox/strom';
+import type { Gespraech, LageZeile, ManniSatz } from '@/lib/inbox/strom';
 import type { PostfachOeffentlich } from '@/lib/postfach/typen';
 import type { GespraechAnsicht } from '@/lib/inbox/gespraech-server';
 import type { Uebergabe, UebergabeZeile } from '@/lib/inbox/teilen';
@@ -15,7 +15,7 @@ export type { UebergabeZeile, Uebergabe, SuchTreffer };
 
 export type GespraechZeile = Omit<Gespraech, 'nachrichten'>;
 export interface StromAntwort {
-  ok: boolean; postfaecher: PostfachOeffentlich[]; gespraeche: GespraechZeile[]; lage: LageZeile[]; zoe: ZoeSatz;
+  ok: boolean; postfaecher: PostfachOeffentlich[]; gespraeche: GespraechZeile[]; lage: LageZeile[]; zoe: ManniSatz;
   bereiche: { id: string; name: string }[]; google: { konfiguriert: boolean; verbunden: boolean; bereit: boolean; konto?: string; getrennt?: boolean }; heute: string; fehler?: string;
   /** Übergaben an bzw. von mir (08.10., ohne Texte). */
   uebergaben: UebergabeZeile[];

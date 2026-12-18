@@ -1,5 +1,5 @@
 // Gmail-Oberfläche (serverseitig gerendert, ohne Browser): Fremdtext wird nie als HTML eingefügt, Links nur http(s) mit rel=noopener,
-// die Verbinden-Karte kennt ihre drei Zustände, die Inbox kennt Gmail als Quelle ohne die gemeinsame ZOE-Einstufung.
+// die Verbinden-Karte kennt ihre drei Zustände, die Inbox kennt Gmail als Quelle ohne die gemeinsame Manni-Einstufung.
 import { describe, it, expect } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createElement } from 'react';

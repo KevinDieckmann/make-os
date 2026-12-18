@@ -23,7 +23,7 @@ import { fixkostenDer } from '@/lib/business/messen';
 import { geschaeftsmodell } from '@/lib/business/modell';
 import { SCOPES, HOLDING_VORGABE, type Scope } from '@/lib/business/register';
 import { GEHOERT_ZU_PRIVAT, istBusinessGesellschaft, istGesellschaft } from '@/lib/einheiten';
-import { personAus } from '@/lib/zoe/raum';
+import { personAus } from '@/lib/manni/raum';
 import { zeitBildFuer } from '@/lib/zeitmessung/speicher';
 import { abschlussLaeufe, abschlussTabelleAktion } from '@/lib/business/abschluss-tabelle-server';
 import { bauPruefen } from '@/lib/bau/pruefen';
@@ -88,7 +88,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true });
   }
   if (typeof b.aktion === 'string' && b.aktion.startsWith('tabelle_')) {
-    // Viele Monate auf einmal: nur ein Mensch in der App (Human-in-the-Loop), nie ZOE oder ein Hintergrundlauf.
+    // Viele Monate auf einmal: nur ein Mensch in der App (Human-in-the-Loop), nie Manni oder ein Hintergrundlauf.
     if (wer.dienst) return NextResponse.json({ ok: false, fehler: 'Einfügen aus Excel/BWA geht nur von Hand, nicht über den Dienstweg.' }, { status: 403 });
     const alterBau = bauPruefen(req);
     if (alterBau) return alterBau;

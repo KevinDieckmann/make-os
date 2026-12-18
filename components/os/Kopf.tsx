@@ -25,6 +25,7 @@ import { ZuordnungWahl, type Zuordnung } from './zeit/Zuordnung';
 import { useMandate } from './zeit/useMandate';
 import { fokusTitel } from '@/lib/zeitmessung/fokus-regeln';
 import { Glocke } from './Glocke';
+import { MissionKnopf } from './manni/MissionKnopf';
 import { UpdateHinweis } from './UpdateHinweis';
 import { useNurBusiness, useOperativ } from './useInhaber';
 import { WEG } from '@/lib/wege';
@@ -220,6 +221,8 @@ export function Kopf() {
           <button className="wachstum-kopf-lupe kopf-knopf" onClick={suchen} title="Suchen (⌘K)" aria-label="Suchen" style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'inherit' }}>
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 }}><div className="kopf-rund" style={rund(false)}><Search size={15} strokeWidth={1.9} /></div><span className="wachstum-kopf-label" style={{ fontSize: TYP.mikro, color: C.inkLeise }}>Suche</span></div>
           </button>
+          {/* Vision Control (13.12.): Manni links, Bühne in der Mitte, Freigaben rechts — ein Klick an, ein Klick aus (nur am Rechner sichtbar). */}
+          <MissionKnopf />
           {/* Glocke (28.09. abends): Zuweisungen, Kommentare/Erwähnungen, fällig/überfällig — rot bei Ungelesenem */}
           <Glocke />
           {/* Team-Freigaben (13.11.): Fokus/Zeit ist für operative Konten nicht freigegeben — der Knopf fehlt (der Server sperrt ohnehin). */}

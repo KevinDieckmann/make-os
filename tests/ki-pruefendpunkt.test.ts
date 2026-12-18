@@ -2,7 +2,7 @@
 // Wächter: die Umlenkung der Messages-API (MAKE_OS_KI_PRUEFENDPUNKT, lib/ki/pruefendpunkt.ts) greift NIE in Produktion (außer Demo-Instanz),
 // NIE zu fremden Hosts, und es reist NIE der echte Schlüssel dorthin. Start-Riegel „scharf“ startet mit gesetzter Variable nicht; der Head of IT
 // zeigt sie in Produktion rot. Dazu das nachgebaute Modell (scripts/ki-pruefmodell.mjs) von Ende zu Ende: askText/askStream über loopback,
-// ZOE ruft head_fragen, ein Head delegiert an einen Mitarbeiter, JSON-Antworten, Fehler-Modus.
+// Manni ruft head_fragen, ein Head delegiert an einen Mitarbeiter, JSON-Antworten, Fehler-Modus.
 import { describe, it, expect, beforeAll, afterAll, afterEach, vi } from 'vitest';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { rmSync } from 'node:fs';
@@ -145,11 +145,11 @@ describe('askText/askStream mit Prüfendpunkt', () => {
     const { askText, askStream } = await import('@/lib/anthropic');
     process.env[PRUEF_VARIABLE] = basis;
     aufrufe.length = 0;
-    const r = await askText({ system: 'Du bist ZOE', user: 'Was steht heute an?', zweck: 'test-pruef', ki });
+    const r = await askText({ system: 'Du bist Manni', user: 'Was steht heute an?', zweck: 'test-pruef', ki });
     expect(r.ok).toBe(true);
     expect(r.text).toMatch(/heute/i);
     const stuecke: string[] = [];
-    const s = await askStream({ system: 'Du bist ZOE', user: 'Was steht heute an?', zweck: 'test-pruef-strom', ki }, { onText: t => stuecke.push(t) });
+    const s = await askStream({ system: 'Du bist Manni', user: 'Was steht heute an?', zweck: 'test-pruef-strom', ki }, { onText: t => stuecke.push(t) });
     expect(s.ok).toBe(true);
     expect(stuecke.length).toBeGreaterThan(3);
     expect(stuecke.join('')).toBe(s.text);
@@ -198,18 +198,18 @@ describe('askText/askStream mit Prüfendpunkt', () => {
 // ── (3) das Prüfmodell selbst: Werkzeug-Aufrufe, JSON, Fehler-Modus ─────────────────────────────────────────────────────────
 
 const frage = async (body: Record<string, unknown>) => (await fetchAlt(`${basis}/v1/messages`, { method: 'POST', body: JSON.stringify({ model: 'm', max_tokens: 100, ...body }) })).json() as Promise<{ content: { type: string; name?: string; input?: Record<string, unknown>; text?: string }[]; stop_reason: string; usage: { input_tokens: number } }>;
-const ZOE = 'Du bist ZOE — die zentrale Intelligenz.\nHEADS:\n- sales · Head of Sales (Business) — Vertrieb\n- marketing · Head of Marketing (Business) — Marketing';
+const MANNI = 'Du bist Manni — die zentrale Intelligenz.\nHEADS:\n- sales · Head of Sales (Business) — Vertrieb\n- marketing · Head of Marketing (Business) — Marketing';
 
 describe('Prüfmodell (scripts/ki-pruefmodell.mjs)', () => {
-  it('ZOE: „Frag Sales …“ → head_fragen; „Gib … an Marketing“ → an_head; nach dem Ergebnis ein Text, der den Head nennt', async () => {
+  it('Manni: „Frag Sales …“ → head_fragen; „Gib … an Marketing“ → an_head; nach dem Ergebnis ein Text, der den Head nennt', async () => {
     const tools = [{ name: 'head_fragen', input_schema: {} }, { name: 'an_head', input_schema: {} }];
-    const a = await frage({ system: ZOE, messages: [{ role: 'user', content: 'Frag Sales, wie die Pipeline steht' }], tools });
+    const a = await frage({ system: MANNI, messages: [{ role: 'user', content: 'Frag Sales, wie die Pipeline steht' }], tools });
     expect(a.stop_reason).toBe('tool_use');
     const tu = a.content.find(c => c.type === 'tool_use')!;
     expect(tu).toMatchObject({ name: 'head_fragen', input: { head: 'sales' } });
-    const b = await frage({ system: ZOE, messages: [{ role: 'user', content: 'Gib das bitte an Marketing: Beitrag zur Messe vorbereiten' }], tools });
+    const b = await frage({ system: MANNI, messages: [{ role: 'user', content: 'Gib das bitte an Marketing: Beitrag zur Messe vorbereiten' }], tools });
     expect(b.content.find(c => c.type === 'tool_use')).toMatchObject({ name: 'an_head', input: { head: 'marketing' } });
-    const c = await frage({ system: ZOE, tools, messages: [
+    const c = await frage({ system: MANNI, tools, messages: [
       { role: 'user', content: 'Frag Sales, wie die Pipeline steht' },
       { role: 'assistant', content: a.content },
       { role: 'user', content: [{ type: 'tool_result', tool_use_id: (tu as { id?: string }).id, content: 'ANTWORT von Head of Sales (Daten aus seinem Bereich):\n3 offene Deals, 1 überfällig.' }] },

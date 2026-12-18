@@ -5,10 +5,7 @@
 //   • Die Abschrift liegt verschlüsselt im eigenen Bestand `paar-reden-abschrift--<haushalt>` (je Runde) und NUR so lange, bis Maki die
 //     Vorschläge gemacht hat — oder die Runde endet, jemand zurückzieht, oder 6 Stunden vergangen sind. Niemand liest sie in der Oberfläche
 //     nach (kein Beweismittel, kein „wer hat was gesagt“), sie geht nur pseudonymisiert an das Modell.
-import { promises as fs } from 'node:fs';
-import path from 'node:path';
 import { loadJson, updateJson } from '@/lib/store/local-db';
-import { ausfuehren, ffmpegPfad, imArbeitsordner, werkstattThreads, werkzeugStand, whisperModell, whisperPfad } from '@/lib/social/werkstatt/werkzeuge';
 
 export const abschriftName = (haushalt: string) => `paar-reden-abschrift--${haushalt}`;
 
@@ -65,24 +62,5 @@ export async function abschriftLoeschen(haushalt: string, runde: string | null, 
   });
 }
 
-/** Ist Zuhören auf dieser Instanz möglich (ffmpeg, whisper.cpp und Modell da)? */
-export async function zuhoerenMoeglich(): Promise<boolean> {
-  const w = await werkzeugStand();
-  return w.ffmpeg && w.whisper;
-}
-
-/** Ein Stück Ton → Text. Der Ton liegt nur im Arbeitsordner, der danach gelöscht wird. */
-export async function tonAbschreiben(ton: Uint8Array): Promise<{ ok: true; text: string } | { ok: false; fehler: string }> {
-  return imArbeitsordner(async ordner => {
-    const ein = path.join(ordner, 'ton.bin'), wav = path.join(ordner, 'ton.wav'), aus = path.join(ordner, 'text');
-    await fs.writeFile(ein, ton, { mode: 0o600 });
-    const x = await ausfuehren(ffmpegPfad(), ['-hide_banner', '-loglevel', 'error', '-y', '-i', ein, '-ar', '16000', '-ac', '1', '-c:a', 'pcm_s16le', wav], { zeitMs: 60_000, ordner });
-    await fs.rm(ein, { force: true });
-    if (!x.ok) return { ok: false as const, fehler: 'Der Ton ließ sich nicht lesen.' };
-    const y = await ausfuehren(whisperPfad(), ['-m', whisperModell(), '-f', wav, '-l', 'de', '-otxt', '-of', aus, '-t', String(werkstattThreads()), '-np'], { zeitMs: 5 * 60_000, ordner });
-    await fs.rm(wav, { force: true });
-    if (!y.ok) return { ok: false as const, fehler: y.zeitUeber ? 'Die Spracherkennung brauchte zu lange.' : 'Die Spracherkennung brach ab.' };
-    const text = (await fs.readFile(`${aus}.txt`, 'utf8').catch(() => '')).replace(/\[[^\]]*\]/g, ' ').replace(/\s+/g, ' ').trim();
-    return { ok: true as const, text };
-  });
-}
+// Spracherkennung (14.12.): liegt jetzt neutral in lib/sprache/abschrift.ts — auch Manni hört darüber zu. Gleiche Funktionen, gleiche Leitplanken.
+export { tonAbschreiben, zuhoerenMoeglich } from '@/lib/sprache/abschrift';

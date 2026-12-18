@@ -10,7 +10,7 @@ export const SCHRITT_BEISPIELE: Readonly<Record<string, string>> = {
   pepper: 'Du erzeugst am Mac einen langen Zufallswert, legst ihn in zwei Passwort-Manager und trägst ihn am Server ein. Löscht jemand später eine Person, bleibt ihr Fingerabdruck nicht erratbar.',
   sicherung: 'Nachts um 3:15 packt der Server alle Daten verschlüsselt in ein Archiv. Fällt der Server aus, spielt ihr die letzte Nachtsicherung zurück und verliert höchstens einen Tag.',
   'sicherung-mac': 'Montags holt der Mac die neueste Sicherung ab. Einmal im Quartal spielt ihr eine Sicherung in einen Testordner zurück, um zu sehen, dass sie wirklich funktioniert.',
-  vault: 'Eure Notizen liegen bisher auf einem Laptop. Nach dem Umzug liegen sie auf dem Server; ZOE findet sie dort und legt ihre Vorschläge im Eingangsordner ab.',
+  vault: 'Eure Notizen liegen bisher auf einem Laptop. Nach dem Umzug liegen sie auf dem Server; Manni findet sie dort und legt seine Vorschläge im Eingangsordner ab.',
   adresse: 'Ihr tragt die Adresse eurer Instanz ein. Einladungslinks, Buchungsseiten und Mails zeigen danach auf diese Adresse statt auf eine Test-Adresse.',
   'whoop-app': 'Ihr legt bei WHOOP einmal eine Anwendung für die Instanz an. Danach verbindet jede Person ihr eigenes WHOOP-Konto mit einem Klick.',
   'google-app': 'In der Google-Konsole erlaubt ihr den Zugriff auf Kalender und Mail für eure Domain. Danach kann jede Person ihr Google-Konto verbinden.',
@@ -41,7 +41,7 @@ export const SCHRITT_BEISPIELE: Readonly<Record<string, string>> = {
   'ich-woanders': 'Dienstags und donnerstags bist du beim Kunden vor Ort. Du trägst die Zeit als „woanders belegt“ ein; die Kapazität rechnet sie ab.',
   'ich-whoop': 'Du verbindest WHOOP. Am Morgen stehen Schlaf und Recovery ohne Handeintrag in deinem Gesundheits-Index.',
   'mail-umzug': 'Ihr zieht die Mails eurer Domain von einem alten Anbieter zu Google um — in einem eigenen Termin, nicht nebenbei. Danach laufen alle Postfächer an einem Ort.',
-  whatsapp: 'Ihr richtet eine Business-Nummer bei Meta ein. Kunden schreiben dorthin; die Nachrichten erscheinen in der Inbox, und ZOE schlägt Antworten vor — gesendet wird erst mit Klick.',
+  whatsapp: 'Ihr richtet eine Business-Nummer bei Meta ein. Kunden schreiben dorthin; die Nachrichten erscheinen in der Inbox, und Manni schlägt Antworten vor — gesendet wird erst mit Klick.',
 
   // ── Etappe 3 · Zahlen und Gesellschaften ───────────────────────────────────────────────────────────────────────────────
   stichtag: 'Ihr legt einen Monatsersten fest, ab dem die Zahlen neu zählen. Alles davor bleibt gespeichert und sichtbar, zählt aber nicht mehr mit.',
@@ -89,10 +89,10 @@ export const SCHRITT_BEISPIELE: Readonly<Record<string, string>> = {
   'familie-rahmen': 'Ihr legt fest, an welchen Abenden ihr frei halten wollt. Die Planung vermeidet dort Business-Termine.',
   'familie-menschen': 'Du trägst den Geburtstag deiner Schwester ein. Am Vortag bekommst du eine Erinnerung und einen Vorschlag für ein Geschenk.',
 
-  // ── Etappe 7 · Agenten, ZOE, Brain ─────────────────────────────────────────────────────────────────────────────────────
+  // ── Etappe 7 · Agenten, Manni, Brain ─────────────────────────────────────────────────────────────────────────────────────
   agenten: 'Ihr stellt den Head of Sales auf „Nur Vorschlag“ und den Head of Operations auf „Risikoarm selbst“. Der erste fragt immer, der zweite füllt leere nächste Schritte selbst.',
-  'ich-zoe': 'Du fragst ZOE: „Was ist heute wichtig?“ Sie antwortet mit drei Dingen und schlägt vor, einen Termin zu verschieben — du klickst, oder nicht.',
-  brain: 'Ihr schreibt eine Regel „Kunden werden geduzt“ und gebt sie frei. Von da an halten sich ZOE und die Agenten daran.',
+  'ich-zoe': 'Du fragst Manni: „Was ist heute wichtig?“ Sie antwortet mit drei Dingen und schlägt vor, einen Termin zu verschieben — du klickst, oder nicht.',
+  brain: 'Ihr schreibt eine Regel „Kunden werden geduzt“ und gebt sie frei. Von da an halten sich Manni und die Agenten daran.',
   'uebergabe-probe': 'Du übergibst einen Testkontakt an die zweite Person. Sie sieht den nächsten Schritt und die Aufgabe — der Probelauf zeigt, dass die Übergabe klappt.',
 
   // ── Etappe 8 · Abschluss ───────────────────────────────────────────────────────────────────────────────────────────────

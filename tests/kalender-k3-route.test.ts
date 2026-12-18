@@ -132,7 +132,7 @@ describe('Termin-Route (K3) — Einladung nur nach Klick', () => {
     expect(akte.kommend[0].antworten).toEqual([{ status: 'offen', name: 'Anna Beispiel' }, { status: 'offen', name: 'Gast Frei' }]);
   });
 
-  it('Dienstweg (ZOE, Skripte) darf nie einladen, bestätigen oder antworten → 403, kein PUT', async () => {
+  it('Dienstweg (Manni, Skripte) darf nie einladen, bestätigen oder antworten → 403, kein PUT', async () => {
     const dienst = { 'x-make-key': 'dienst-test-schluessel' };
     expect((await POST(anfrage('POST', neuMitGast({ einladungBestaetigt: true }), dienst))).status).toBe(403);
     expect((await PATCH(anfrage('PATCH', { uid: 'fremd', antwort: 'zugesagt', einladungBestaetigt: true }, dienst))).status).toBe(403);

@@ -356,7 +356,7 @@ export async function angebotStellen(p: { id: string; stand?: unknown; person: s
   }
 
   // 3. Stellen in drei Schritten (29.09., Paket D-A #13) — die PDF-Erzeugung (pdf-lib, Logo, SHA-256, Datei-E/A)
-  //    läuft NICHT mehr in der CRM-Sperre; auf 1 vCPU blockierte sie sonst jede CRM-Schreibung (Deals, Follow-ups, ZOE).
+  //    läuft NICHT mehr in der CRM-Sperre; auf 1 vCPU blockierte sie sonst jede CRM-Schreibung (Deals, Follow-ups, Manni).
   //    a) In der Sperre: erneut prüfen und die laufende Nummer RESERVIEREN (`lauf` am Entwurf — naechsteLaufnummer zählt
   //       sie mit, nie doppelt vergeben; ein Wiederholungsversuch nach einem Abbruch nimmt dieselbe Nummer, keine Lücke).
   //    b) Außerhalb: PDF erzeugen, Prüfsumme.

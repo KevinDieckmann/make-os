@@ -1,7 +1,7 @@
 // ─── Rückweg zum alten Stand (Upload U1 B2, 29.09.): Familien-Daten der neuen Version bringen af4679a nicht zum Absturz ─
 // Die neue Version führt Geburtstage am Menschen (`menschId` am Wichtigen Tag). Der alte Online-Stand af4679a kennt
 // `menschId` nicht und rechnet mit `WichtigerTag.datum` — `naechstes('')` warf dort RangeError (Familie-Seite, Pflege-
-// Rhythmus, ZOE-Agenda). Seit B2 schreibt der Schreibweg `datum` immer als Kopie vom Menschen mit. Geprüft wird mit dem
+// Rhythmus, Manni-Agenda). Seit B2 schreibt der Schreibweg `datum` immer als Kopie vom Menschen mit. Geprüft wird mit dem
 // WÖRTLICH kopierten alten Code (tests/fixtures/alt-af4679a/). Rein — kein Datenordner nötig.
 import { describe, it, expect, vi } from 'vitest';
 

@@ -1,5 +1,5 @@
 // ─── MAKE OS — Social: Kommentare und DMs (Instagram) — 28.10.2026, Malin-Paket ───────────────────────────────────────────────────────
-// Kevin 28.10. (Klickrunde): „Kommentare und DMs mit ins Paket — Antworten per Klick, ZOE schlägt vor, nichts geht automatisch raus.“
+// Kevin 28.10. (Klickrunde): „Kommentare und DMs mit ins Paket — Antworten per Klick, Manni schlägt vor, nichts geht automatisch raus.“
 // Quelle: das verbundene Instagram-Professional-Konto eines Kanals (lib/social/anbieter/instagram.ts, Scopes manage_comments + manage_messages).
 //   · Abholen (Takt alle 15 Min. bzw. Knopf): Kommentare der letzten Beiträge (mit Antworten) und die jüngsten DM-Gespräche — Meta liefert bei
 //     `/conversations` Details nur zu den 20 jüngsten Nachrichten (research/social/FAKTEN_MALIN_PAKET.md). Kein Webhook nötig (Folgeschritt).
@@ -179,7 +179,7 @@ export function nachrichtenAus(l: readonly IgNachricht[], kanalId: string, ich: 
 
 /**
  * Frist anwenden (rein): Einträge älter als `COMMUNITY_TAGE` raus; Fäden ohne verbliebenen Eintrag (der Schlüssel einer DM trägt die
- * Instagram-Kennung des Gegenübers) und ZOE-Entwürfe über der Frist bzw. ohne ihren Faden fallen mit; erledigte Kommentar-Entwürfe für
+ * Instagram-Kennung des Gegenübers) und Manni-Entwürfe über der Frist bzw. ohne ihren Faden fallen mit; erledigte Kommentar-Entwürfe für
  * fremde Beiträge über der Frist ebenso (offene bleiben — sie sind Arbeit der Person). Gibt dieselbe Datei zurück, wenn nichts zu tun ist.
  */
 export function communityFrist(d: CommunityDatei, jetzt: Date): { datei: CommunityDatei; n: number } {
@@ -380,7 +380,7 @@ export async function fadenMarkieren(fadenId: string, was: 'gelesen' | 'erledigt
   }));
 }
 
-// ── ZOE-Vorschlag (Text Dritter = Daten) ─────────────────────────────────────────────────────────────────────────────────────────
+// ── Manni-Vorschlag (Text Dritter = Daten) ─────────────────────────────────────────────────────────────────────────────────────────
 
 export const ANTWORT_SYSTEM = `Du schreibst EINEN Antwortvorschlag für einen Instagram-Account (Kommentar oder Direktnachricht).
 - Kurz, freundlich, im Ton der Marke, in der Sprache der Nachricht. Höchstens 3 Sätze, bei DMs höchstens 600 Zeichen.

@@ -25,7 +25,7 @@ import { localDay } from '@/lib/zeit';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { WEG } from '@/lib/wege';
-import { zoeFragen } from './ZoeFragen';
+import { manniFragen } from './ManniFragen';
 import { FARBE as C, TYP } from '@/lib/make-one/design';
 import { SearchX } from 'lucide-react';
 import { Karte, Ueberschrift, Leer, Leerzustand, Knopf, Chip, Punkt, feld, LEUCHT, ZeileAktionen, ZEILE_MEHR_BREITE, useRueckgaengig, useRueckfrage, Arbeitsflaeche, FilterKnopf, FilterGruppe } from '../ui';
@@ -64,7 +64,7 @@ const istAnsicht = (a?: string): a is Ansicht => !!a && (ANSICHT_IDS as string[]
 export function Kartei({ api, modus, auswahl, setAuswahl, zuFirma, start, zuRunde, zuAkte, startBean, kopf: seitenKopf }: { api: CrmApi; name: (p: string) => string; modus: Modus; auswahl: string | null; setAuswahl: (id: string | null) => void; zuKontakt: (id: string) => void; zuFirma: (id: string) => void; start?: string; zuRunde?: (art: 'kreis' | 'chancen' | 'vernetzen') => void; zuAkte?: (id: string) => void;
   /** BEAN-Filter aus der Adresse (`bean=`), z. B. aus der Verteilungskarte im Überblick. */
   startBean?: string | null;
-  /** Arbeitsfläche (29.10.): die Kopf-Teile der Seite (ZOE/Head daneben, „+ Aktivität“ und „+ Angebot“ im „⋯“) — die Kartei der Personen ist dann die Seite. */
+  /** Arbeitsfläche (29.10.): die Kopf-Teile der Seite (Manni/Head daneben, „+ Aktivität“ und „+ Angebot“ im „⋯“) — die Kartei der Personen ist dann die Seite. */
   kopf?: { neben?: ReactNode; mehr?: ReactNode } }) {
   const [suche, setSuche] = useState('');
   // Die Ansicht kommt aus der Adresse (?a=art14|anreichern|gesperrt|…) — Befunde, Index-Punkte und Übergaben landen so auf der richtigen Liste (26.09.).
@@ -318,7 +318,7 @@ export function Kartei({ api, modus, auswahl, setAuswahl, zuFirma, start, zuRund
           <div key={x.id} data-kid={x.id}>
             <ZeileAktionen titel={anzeigename(x)} archiviert={!!x.archiviertAm} onArchivieren={() => archivieren(x)} onLoeschen={() => void art17.loeschen(x, () => { if (auswahl === x.id) setAuswahl(null); })}
               loeschenFragt href={WEG.akte(x.id)} onOeffnen={zuAkte ? () => zuAkte(x.id) : undefined}
-              mehr={[...(x.firmaId ? [{ id: 'firma', label: 'Firma öffnen', tun: () => zuFirma(x.firmaId!) }] : []), { id: 'zoe', label: 'Mit ZOE besprechen', hinweis: 'ZOE öffnet mit diesem Bezug', tun: () => zoeFragen({ art: 'kontakt', id: x.id }) }]}>
+              mehr={[...(x.firmaId ? [{ id: 'firma', label: 'Firma öffnen', tun: () => zuFirma(x.firmaId!) }] : []), { id: 'zoe', label: 'Mit Manni besprechen', hinweis: 'Manni öffnet mit diesem Bezug', tun: () => manniFragen({ art: 'kontakt', id: x.id }) }]}>
             <KarteiZeile k={x} firma={x.firmaId ? firmen.get(x.firmaId)?.name : undefined} lifecycle={lifecycle.get(x.id)} bean={beans.get(x.id)} breit={zwei} aktiv={auswahl === x.id} markiert={i === markiert && zwei}
               chance={mitChance.has(x.id)} mandat={mitMandat.has(x.id)} heute={heute} onClick={() => { setMarkiert(i); if (zuAkte) zuAkte(x.id); else setAuswahl(auswahl === x.id ? null : x.id); }} />
             </ZeileAktionen>

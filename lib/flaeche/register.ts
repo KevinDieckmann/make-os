@@ -53,8 +53,8 @@ export const FLAECHEN: readonly FlaecheEintrag[] = [
   { seite: 'markttraktion-ueberblick', name: 'Markttraktion › Überblick' },
   { seite: 'markttraktion-marketing', name: 'Markttraktion › Marketing' },
   { seite: 'markttraktion-event', name: `Markttraktion › ${MARKE_EVENTS}` },
-  // ZOE & System
-  { seite: 'loops', name: 'ZOE › Loops' },
+  // Manni & System
+  { seite: 'loops', name: 'Manni › Loops' },
   { seite: 'konto', name: 'Konto' },
   { seite: 'system', name: 'Einstellungen' },
 ];

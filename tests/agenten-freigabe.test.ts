@@ -1,5 +1,5 @@
 // ─── Wächter: Freigabe im Agenten-Bereich (09.10., Paket 1 „Kern“; AGENTEN_KONZEPT.md C5, ARCHITEKTUR.md R4/R9/R12) ─────────────
-// Schreiben → Stapel (auch Werkzeuge, die im ZOE-Gespräch „frei“ wären — Antwort 10: „nur als Vorschlag“), nach Fremdtext nur
+// Schreiben → Stapel (auch Werkzeuge, die im Manni-Gespräch „frei“ wären — Antwort 10: „nur als Vorschlag“), nach Fremdtext nur
 // Vorschlag, Agenten-Nachrichten sind nie eine Freigabe, Plan-Freigabe und Haushalt-Merksätze nur per Klick einer Person.
 // Wirkung nur über `fuehreAus`. Eigener Datenordner, erfundene Konten, Modell als Fake (kein Netz).
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
@@ -23,12 +23,12 @@ type H = (r: Request) => Promise<Response>;
 let faden: { GET: H; POST: H };
 let m: ModellFake;
 let db: typeof import('@/lib/store/local-db');
-let stapel: typeof import('@/lib/zoe/stapel');
+let stapel: typeof import('@/lib/manni/stapel');
 
 beforeAll(async () => {
   await kontenSaeen();
   db = await import('@/lib/store/local-db');
-  stapel = await import('@/lib/zoe/stapel');
+  stapel = await import('@/lib/manni/stapel');
   faden = (await import('@/app/api/agenten/faden/route')) as unknown as typeof faden;
   m = modellFake();
 });
@@ -38,7 +38,7 @@ const senden = (person: string, agent: Record<string, unknown>, t: string, faden
   rufe(faden.POST, '/api/agenten/faden', sitzung(person), { aktion: 'senden', agent, text: t, ...(fadenId ? { fadenId } : {}) });
 
 describe('Schreiben → Stapel', () => {
-  it('create_task (im ZOE-Gespräch frei) wird im Head-Chat nur ein Vorschlag — Bereich fest, keine Zuweisung an andere', async () => {
+  it('create_task (im Manni-Gespräch frei) wird im Head-Chat nur ein Vorschlag — Bereich fest, keine Zuweisung an andere', async () => {
     m.antworten.push(werkzeug(['create_task', { title: 'Angebot nachfassen', wer: 'person-b', space: 'privat' }]), text('Liegt im Stapel.'));
     const r = await senden('person-a', { art: 'head', headId: 'sales' }, 'Leg eine Aufgabe an: Angebot nachfassen.');
     expect(r.status).toBe(200);

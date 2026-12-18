@@ -8,7 +8,7 @@ import { NextResponse } from 'next/server';
 import { loadJson, updateJson } from '@/lib/store/local-db';
 import { bauPruefen } from '@/lib/bau/pruefen';
 import { journalZusammenfuehren } from '@/lib/gesundheit/zusammenfuehren';
-import { personAus, ansichtPerson, darfGesundheitSehen, speicherFuer } from '@/lib/zoe/raum';
+import { personAus, ansichtPerson, darfGesundheitSehen, speicherFuer } from '@/lib/manni/raum';
 
 import { localDay } from '@/lib/zeit';
 import { gesundheitSchreibSperre } from '@/lib/datenschutz/gesundheit-einwilligung';

@@ -3,7 +3,7 @@
 // den Platzhaltern des Falls (Anrede der Akte, Name, Firma, Deal, nächster Schritt, offene Kernfragen, Event, Kampagne) und dem Anlass der Vorlage — nach
 // dem Muster des Inbox-Entwurfs (lib/inbox/entwurf.ts `entwurfSystem`: Anrede Du/Sie aus der Akte, kurz, keine Werbung über das Verabredete hinaus,
 // § 7 UWG), aber OHNE Modell (Regelwerk zuerst: kein Budget, kein fremder Text, immer gleich). Der Text geht als Vorschlag „nur Text zum Kopieren“
-// (lib/zoe/crm-vorschlag.ts NUR_TEXT) in den Stapel — dort prüfen Kanal-Ampel, Werbesperre und Art. 18; versendet wird nichts. Rein und client-sicher.
+// (lib/manni/crm-vorschlag.ts NUR_TEXT) in den Stapel — dort prüfen Kanal-Ampel, Werbesperre und Art. 18; versendet wird nichts. Rein und client-sicher.
 // Keine Namen im Code: alles Persönliche kommt aus den Platzhaltern; ohne Wert fällt der Satzteil weg (nie „undefined“, nie ein erfundener Name).
 
 /** Die Arten, für die es ein Gerüst gibt (dieselben wie die Maske von crm.entwurf-text). */

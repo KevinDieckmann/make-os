@@ -350,7 +350,7 @@ export function zielMachbarkeit(stand: Pick<KapaStand, 'posten'>, zielId: string
 /**
  * Was eine Person sehen darf (Plattform-Regel, serverseitig): den eigenen Erholungswert und die Titel der eigenen
  * Ausnahmen nur sie selbst — andere sehen nur den Team-Faktor und „Urlaub“/„Block“. `betrachter` null = niemand
- * (Business-Index, ZOE-Summen).
+ * (Business-Index, Manni-Summen).
  */
 export function fuerBetrachter(stand: KapaStand, betrachter: string | null): KapaStand {
   return {
@@ -373,7 +373,7 @@ export const postenSchluessel = (p: { art: 'meilenstein' | 'ziel'; id: string })
 /**
  * Posten aus dem Privat-Bereich (05.10. abends: die Selbstständigkeit — zählt als Arbeit, gehört aber zu Privat) für Konten ohne Privatzugang
  * (`finanzRecht: 'business'`) und den Business-Index: die Stunden bleiben in Last und Machbarkeit (die Zeit ist belegt), Titel und Ziel-Bezug
- * nicht; in der Liste „kritisch“ (geht an den Business-Index, ZOE, Berichte) fehlen sie ganz. Rein; `privat` = `postenSchluessel`.
+ * nicht; in der Liste „kritisch“ (geht an den Business-Index, Manni, Berichte) fehlen sie ganz. Rein; `privat` = `postenSchluessel`.
  */
 export function ohnePrivatePosten(stand: KapaStand, privat: ReadonlySet<string>, titel: string = PRIVAT_BELEGT): KapaStand {
   if (!privat.size) return stand;
@@ -411,7 +411,7 @@ export function ohnePrivateKennzahlen(k: KapaKennzahlen, privat: ReadonlySet<str
 
 /**
  * Kennzahlen ohne Gesundheits-Ableitung (DSGVO-Prüfung 04.10., Art. 9): `erholung`/`erholungPersonen` fallen weg, bevor die
- * Summen den Kapazitäts-Bereich verlassen (Business-Index → ZOE, Verlauf, Berichte). Bei einer einzigen teilenden Person
+ * Summen den Kapazitäts-Bereich verlassen (Business-Index → Manni, Verlauf, Berichte). Bei einer einzigen teilenden Person
  * wäre der Team-Faktor sonst ihr Einzelwert.
  */
 export function ohneGesundheit(k: KapaKennzahlen): KapaKennzahlen {

@@ -1,7 +1,7 @@
 // ─── MAKE OS — Team-Speicher je Haushalt (28.09., U4) ───────────────────────
 // Bestand `team--<haushalt>` = { team: TeamEintrag[] } über local-db (also
 // verschlüsselt wie alles). Nur Server. Leser (Delegation, Inbox-Triage, Loop,
-// Brain → ZOE) holen das Team über `teamVon`/`teamFuerPerson`/`teamFuerAnfrage`;
+// Brain → Manni) holen das Team über `teamVon`/`teamFuerPerson`/`teamFuerAnfrage`;
 // die Oberfläche über GET /api/team (ETag). Namen stehen nur hier in den Daten.
 
 import { loadJson } from '@/lib/store/local-db';

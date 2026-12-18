@@ -11,7 +11,7 @@ import { jsonBegrenzt, jsonZuGross, JSON_GROSS } from '@/lib/zugang/json-grenze'
 import { personStreng, ohnePerson } from '@/lib/zugang/tor';
 import { NextResponse } from 'next/server';
 import { loadJson, updateJson } from '@/lib/store/local-db';
-import { personAus, ansichtPerson, darfGesundheitSehen, speicherFuer } from '@/lib/zoe/raum';
+import { personAus, ansichtPerson, darfGesundheitSehen, speicherFuer } from '@/lib/manni/raum';
 import { saeubereHaut, hautTrend, type HautLog } from '@/lib/gesundheit/eintraege';
 import { localDay } from '@/lib/zeit';
 import { leseZugriff } from '@/lib/store/leseprotokoll';

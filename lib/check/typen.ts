@@ -55,7 +55,7 @@ export interface CheckAbschnitt {
   /** Säule bzw. Bereich, auf den der Abschnitt einzahlt (30.10.: S Sichtbarkeit, V Vertrieb; in Vertriebscheck und Sichtbarkeitstest
    *  ihre eigenen Bereiche) — die Innovation rechnet aus den Dimensionen. */
   saeule?: SaeuleKey;
-  /** Zoes Satz, wenn der Abschnitt beginnt (für Besucher) — fehlt er, gilt `ABSCHNITT_SATZ` (lib/check/zoe-texte.ts). */
+  /** Zoes Satz, wenn der Abschnitt beginnt (für Besucher) — fehlt er, gilt `ABSCHNITT_SATZ` (lib/check/manni-texte.ts). */
   satz?: string;
   intro: string;
   bedingung?: string;

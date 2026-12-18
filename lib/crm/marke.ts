@@ -24,7 +24,7 @@ export const MARKE_MAX = 40;
 /** Die Marke eines Events: gesetzt, sonst Make.One — abgeleitet, nie in den Bestand zurückgeschrieben. */
 export const markeVon = (e: Pick<Event, 'marke'>): string => e.marke?.trim() || MARKE_EVENTS;
 /**
- * Wie ein Event nach außen heißt: „Make.One · Stammtisch Maschinenbau“ — für Nachfass-Texte, Export, Herkunft und ZOE.
+ * Wie ein Event nach außen heißt: „Make.One · Stammtisch Maschinenbau“ — für Nachfass-Texte, Export, Herkunft und Manni.
  * Läuft es in einer Reihe (03.10., z. B. Fokus Innovation), steht die Reihe vor dem Titel: „Make.One · Fokus Innovation · Dinner“;
  * nennt der Titel sie schon („Fokus Innovation Hamburg“), nicht doppelt: „Make.One · Fokus Innovation Hamburg“.
  * Ein besuchtes Event (Netzwerken, fremde Veranstaltung) trägt nicht unsere Marke — es heißt, wie es heißt (der Titel).

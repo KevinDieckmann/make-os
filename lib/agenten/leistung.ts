@@ -4,10 +4,10 @@
 //      hoch per Klick · Höchstzahl Auto-Läufe.“
 //   16 Kosten: „erster Monat nur messen · Grenze je Lauf · Schätzung vor großen Aufträgen mit Klick · Euro · bei 100 % Regelwerk +
 //      Glocke · Budget-Balken.“
-//   17 Leistung: „Daumen · Annahmequote · Erfolgsquote je Skill · Kosten je Ergebnis · monatlicher Review von ZOE · Tests vor jeder Änderung.“
+//   17 Leistung: „Daumen · Annahmequote · Erfolgsquote je Skill · Kosten je Ergebnis · monatlicher Review von Manni · Tests vor jeder Änderung.“
 //
 // Oben rein (Server UND Browser), unten der Server-Teil (Imports nur dynamisch, damit die Oberfläche die reinen Teile nutzen kann).
-// Nur ZAHLEN — nie Inhalte, Namen oder Texte Dritter (auch nicht im Review-Bericht für ZOE).
+// Nur ZAHLEN — nie Inhalte, Namen oder Texte Dritter (auch nicht im Review-Bericht für Manni).
 //
 // Kosten (seit Paket 4b): `kostenCent` rechnet über das Anbieter-Tor (lib/ki/kosten.ts — Katalogpreise aus lib/ki/modelle.ts, Kurs der
 // Instanz `MAKE_OS_KI_USD_EUR`) mit dem Modell hinter der Stufe (`stufenModelle`, Vorgabe bzw. Umgebung) — keine zweite Preisrechnung.
@@ -263,14 +263,14 @@ export function autonomieZurueckstufen(einst: AgentenEinstellung, heads: readonl
   return { einst: geaendert.length ? { ...neu, geaendertAm: jetzt, geaendertVon: 'system' } : einst, heads: geaendert };
 }
 
-// ── Monatlicher Review von ZOE (nur Zahlen) ──────────────────────────────────────────────────────────────────────────────
+// ── Monatlicher Review von Manni (nur Zahlen) ──────────────────────────────────────────────────────────────────────────────
 
 export interface ReviewDaten {
   monat: string;
   heads: (Omit<HeadLeistung, 'skills'> & { skills: { laeufe: number; quote: number | null }[]; autonomie: AutonomieStufe })[];
 }
 
-/** Die Daten für ZOEs Monatsreview (rein): keine Namen, keine Texte — Skill-Namen fallen weg, nur Zahlen bleiben. */
+/** Die Daten für Mannis Monatsreview (rein): keine Namen, keine Texte — Skill-Namen fallen weg, nur Zahlen bleiben. */
 export function reviewDatenAus(monat: string, liste: readonly (HeadLeistung & { autonomie: AutonomieStufe })[]): ReviewDaten {
   return { monat, heads: liste.map(l => ({ ...l, skills: l.skills.map(s => ({ laeufe: s.laeufe, quote: s.quote })) })) };
 }
@@ -299,7 +299,7 @@ export async function annahmeFuerHead(head: HeadDef, haushalt: string | null, je
       teile.push(annahmeAusListe(s?.vorschlaege ?? [], vonIso, bisIso));
     }
     if (haushalt) {
-      const { entscheidungenMonat } = await import('@/lib/zoe/entscheidungen');
+      const { entscheidungenMonat } = await import('@/lib/manni/entscheidungen');
       const { monatBerlin } = await import('@/lib/store/aenderungsprotokoll');
       const monate = new Set<string>();
       for (let t = Date.parse(vonIso); t <= jetzt.getTime(); t += 28 * 864e5) monate.add(monatBerlin(new Date(t)));
@@ -437,7 +437,7 @@ export async function autonomieWirksam(headId: string, jetzt = new Date()): Prom
   }
 }
 
-/** Daten für ZOEs Monatsreview (Paket 4 holt sie): Business-Heads des Haushalts + eigene Privat-Heads — nur Zahlen. */
+/** Daten für Mannis Monatsreview (Paket 4 holt sie): Business-Heads des Haushalts + eigene Privat-Heads — nur Zahlen. */
 export async function reviewDaten(person: string, monat?: string): Promise<ReviewDaten> {
   const { sichtbareHeads } = await import('./skills-server');
   const { monatBerlin } = await import('@/lib/store/aenderungsprotokoll');

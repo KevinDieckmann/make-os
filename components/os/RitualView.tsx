@@ -169,7 +169,7 @@ export function RitualView({ startModus }: { startModus?: 'morgen' | 'abend' }) 
   }
 
   // Prüf-Fund 11.10.: nur die geänderten Felder des Tages (PATCH, wie Journal und Gesundheit) — das frühere PUT des ganzen Journals
-  // überschrieb die Antworten des Tages-Checks und alles, was ZOE oder ein anderes Gerät inzwischen eingetragen hatte.
+  // überschrieb die Antworten des Tages-Checks und alles, was Manni oder ein anderes Gerät inzwischen eingetragen hatte.
   const journalOffen = useRef<Partial<JournalEintrag>>({});
   const journalSpaeter = useNachspeichern<{ datum: string; eintrag: Partial<JournalEintrag> }>(({ datum, eintrag }) => {
     journalOffen.current = {};

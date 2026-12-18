@@ -1,6 +1,6 @@
 'use client';
 // ─── Aufgaben-Überblick (Kevin 28.09. ~22:30) ───────────────────────────────
-// Oben vier Kacheln: meine offenen · heute fällig · überfällig · wartet auf Freigabe (Platz für ZOEs Stapel, Paket C4).
+// Oben vier Kacheln: meine offenen · heute fällig · überfällig · wartet auf Freigabe (Platz für Mannis Stapel, Paket C4).
 // Ein Klick auf eine Kachel zeigt ihre Aufgaben darunter. Dann je Bereich eine Karte — Privat, die Firmen
 // (Selbstständigkeit · KD Ventures · MAKE Innovation GmbH), die Mandanten — mit offenen/fälligen Aufgaben und den Projekten.
 // Jede Karte öffnet ihren Space, jedes Projekt seine Projektseite. Rechnung rein in lib/aufgaben/uebersicht.ts.
@@ -11,7 +11,7 @@ import { useMemo, useState, type CSSProperties } from 'react';
 import { FARBE as C, SCHRIFT, TYP, LEUCHT, TIEF } from '@/lib/make-one/design';
 import { Karte, Leer, Punkt, prioFarbe, HakenZiel, FlussKarte, flussInInstanz } from '../ui';
 import { kachelAufgaben, spaceStaende, wartetNoch, type KachelArt, type SpaceStand } from '@/lib/aufgaben/uebersicht';
-import { zoeAufgaben } from '@/lib/aufgaben/zoe';
+import { manniAufgaben } from '@/lib/aufgaben/manni';
 import type { AufgabenSpace } from '@/lib/aufgaben/struktur';
 import type { AufgabenAdresse } from '@/lib/aufgaben/adresse';
 import type { Task, TasksState } from '@/types/tasks';
@@ -87,8 +87,8 @@ export function AufgabenUeberblick({ state, dispatch, spaces, ich, heute, gehe, 
   const ids = new Set(aktiveSpaces.map(s => s.id));
   const tasks = useMemo(() => state.tasks.filter(t => ids.has(t.spaceId ?? '')), [state.tasks, ids.size]); // eslint-disable-line react-hooks/exhaustive-deps
   const staende = useMemo(() => spaceStaende(state, aktiveSpaces, heute), [state, aktiveSpaces.length, heute]); // eslint-disable-line react-hooks/exhaustive-deps
-  // „Wartet auf Freigabe“ = ZOEs Stapel (Paket C4, `zoeAufgaben(state).wartet`) — ein Klick öffnet die Sicht „ZOE“.
-  const zahl = (k: KachelArt) => (k === 'freigabe' ? zoeAufgaben({ tasks }).wartet.length : kachelAufgaben(tasks, k, ich, heute).length);
+  // „Wartet auf Freigabe“ = Mannis Stapel (Paket C4, `manniAufgaben(state).wartet`) — ein Klick öffnet die Sicht „Manni“.
+  const zahl = (k: KachelArt) => (k === 'freigabe' ? manniAufgaben({ tasks }).wartet.length : kachelAufgaben(tasks, k, ich, heute).length);
   const liste = kachel ? kachelAufgaben(tasks, kachel, ich, heute) : [];
   const gruppe = (art: AufgabenSpace['art']) => staende.filter(s => s.space.art === art);
   const handlung = useHandlung(dispatch, state.statusEigen);

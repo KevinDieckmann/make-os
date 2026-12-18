@@ -38,16 +38,16 @@ const eur = (n: number) => new Intl.NumberFormat('de-DE', { style: 'currency', c
 
 /**
  * `person` = wessen Planungsblöcke heute zählen (05.10.: die anfragende Person aus dem Haushalts-Tor). Ohne Angabe
- * (Brain/ZOE) der Inhaber der Instanz — aus den Konten, nie ein fester Name (Plattform-Regel).
+ * (Brain/Manni) der Inhaber der Instanz — aus den Konten, nie ein fester Name (Plattform-Regel).
  */
 export async function computeShields(today = localDay(), person?: string | null): Promise<Shield[]> {
   const fuer = person ?? await inhaberSpeicher();
   // EINE Konto-Sicht (09.10., E4): für ein Konto „nur Business“ nennen die Schilde nichts aus dem Privat-Bereich (Aufgaben-, Meilenstein-
-  // Titel) — sie gehen über `gatherBrain` an ZOE. Unlesbare Konten → wie „nur Business“ (nie auf Verdacht zeigen).
+  // Titel) — sie gehen über `gatherBrain` an Manni. Unlesbare Konten → wie „nur Business“ (nie auf Verdacht zeigen).
   const ohnePrivat = await privatAusgeblendetFuer(person).catch(() => true);
   const [fplanRoh, runway, tasksRoh, msRoh, wplanF] = await Promise.all([
     loadJson<{ firmen?: { id: string; kontostand?: number | null; stand?: string | null }[]; rechnungen: { status: string; betrag: number; faellig?: string; firmaId?: string }[]; zahlungen: { status: string; betrag: number; faellig?: string; an: string }[]; uhrwerk?: { letztesMeeting: string | null } }>('finanzplan'),
-    // EINE Runway (17.10., L2 R1): die des Business-Index (Cockpit, Controlling, Head of Finance, ZOE) — nie eine zweite Rechnung über die
+    // EINE Runway (17.10., L2 R1): die des Business-Index (Cockpit, Controlling, Head of Finance, Manni) — nie eine zweite Rechnung über die
     // Controlling-Monate. Unlesbar → kein Schild (nie ein falscher Alarm).
     runwayDesIndex(today).catch(() => null),
     ladeAufgabenSicht(null), // Systemsicht: ohne „nur ich“ (29.09.)

@@ -1,8 +1,8 @@
 // ─── Telegram minimieren (05.10., DSGVO-Paket „KI, Gesundheit, Telegram“) ───────────────────────────────────────────
 // Telegram-Bot-Chats sind NICHT Ende-zu-Ende-verschlüsselt, der Anbieter sitzt außerhalb der EU (Drittland). Deshalb gehen
 // per Telegram nur noch neutrale Hinweise („Neue Nachricht in MAKE OS“ mit Link) — keine Gesundheitswerte, keine
-// CRM-/Vertrags-Inhalte, keine ZOE-Antworttexte. Ausnahme je Person, ausdrücklich einzuschalten (System › Datenschutz,
-// Vorgabe aus): „ZOE-Antworten vollständig über Telegram“ — dann kommen ZOE-Antworten und die Fragen des
+// CRM-/Vertrags-Inhalte, keine Manni-Antworttexte. Ausnahme je Person, ausdrücklich einzuschalten (System › Datenschutz,
+// Vorgabe aus): „Manni-Antworten vollständig über Telegram“ — dann kommen Manni-Antworten und die Fragen des
 // Gesundheits-Takts wie früher im Wortlaut (mit Hinweis, Zeitpunkt und Fassung als Nachweis).
 // Rein, ohne Abhängigkeiten — geprüft im Wächter tests/ki-datenschutz.test.ts („Telegram-Text ohne Inhalte“).
 
@@ -15,7 +15,7 @@ export function appLink(adresse: string | null | undefined, pfad: string): strin
   return `${basis}${pfad.startsWith('/') ? pfad : `/${pfad}`}`;
 }
 
-/** Neutraler Hinweis: eine neue Nachricht von ZOE liegt in MAKE OS. */
+/** Neutraler Hinweis: eine neue Nachricht von Manni liegt in MAKE OS. */
 export const hinweisNeueNachricht = (link: string) => `Neue Nachricht in MAKE OS — ${link}`;
 
 /** Neutraler Hinweis für die Takt-Slots des Gesundheitsbereichs (ohne Werte, ohne Fragen zu Beschwerden). */

@@ -7,7 +7,7 @@
 //      | { aktion: 'aufgabe', id, titel, wer, datum?, monat? } → legt über den EINEN Aufgaben-Schreibweg (/api/tasks/create, im Prozess mit
 //        derselben Sitzung) eine private Aufgabe an und vermerkt sie an der Nachricht.
 // Dringend (`dringend: true` beim Senden): eigene Glocke je Nachricht (wird nicht von der nächsten ersetzt), Bestätigen meldet zurück.
-// Nur Haushaltsmitglieder (haushaltVon), ohne Sitzung 401, Dienstweg/ZOE nie (keine Person aus dem Kopf ohne Sitzung).
+// Nur Haushaltsmitglieder (haushaltVon), ohne Sitzung 401, Dienstweg/Manni nie (keine Person aus dem Kopf ohne Sitzung).
 // Nach dem Senden: Glocke an die anderen — Titel ohne Inhalt, Telegram neutral über die Art „familie“.
 
 import { NextResponse } from 'next/server';

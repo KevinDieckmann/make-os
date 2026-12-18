@@ -28,7 +28,7 @@
 //     true`, sonst 409 { einladung, anzahl, adressen } und NICHTS wird geschrieben. Art. 18: eingeschränkte Personen
 //     nie (auch nicht per frei eingegebener Adresse); Werbesperre erlaubt (1:1), die Antwort nennt die Zahl.
 //   · Protokoll der Einladungen: Liste „einladungen“/„antworten“, UID + Anzahl der Gäste — NIE Adressen.
-//   · Nur von Hand (KALENDER_FEHLER_PRUEFLISTE #K2/#59): Der Dienstweg (ZOE, Takt, Skripte) darf weder Gäste schreiben
+//   · Nur von Hand (KALENDER_FEHLER_PRUEFLISTE #K2/#59): Der Dienstweg (Manni, Takt, Skripte) darf weder Gäste schreiben
 //     noch bestätigen noch antworten → 403. Ohne Bestätigung lehnt schon lib/kalender/icloud.ts jede Schreibaktion an
 //     einem Termin mit Gästen ab (Teilnehmer-Sperre für alle anderen Schreibwege).
 //   · CRM: Kontakt + Gäste aus dem CRM am Termin → je Kontakt EINE Aktivität „Meeting“ mit `terminUid` (Zeit liest die
@@ -160,8 +160,8 @@ function gaesteVereint(crm: readonly { email: string; name?: string }[], haushal
   return raus;
 }
 
-/** Einladungen, Post an Gäste und Antworten nur von Hand — nie über den Dienstweg (ZOE, Takt, Skripte). */
-const nurVonHand = () => NextResponse.json({ ok: false, fehler: 'Einladungen, Änderungen an Gäste und Antworten nur von Hand — nie über ZOE oder Skripte.' }, { status: 403 });
+/** Einladungen, Post an Gäste und Antworten nur von Hand — nie über den Dienstweg (Manni, Takt, Skripte). */
+const nurVonHand = () => NextResponse.json({ ok: false, fehler: 'Einladungen, Änderungen an Gäste und Antworten nur von Hand — nie über Manni oder Skripte.' }, { status: 403 });
 
 async function json(req: Request): Promise<Record<string, unknown> | null> {
   try { const b = await jsonBegrenzt(req); return b && typeof b === 'object' ? b as Record<string, unknown> : null; } catch { return null; }
@@ -229,7 +229,7 @@ export async function POST(req: Request) {
   // iCloud je Person (06.10.): in den Kalender aus der eigenen Verbindung einer anderen Person schreibt niemand sonst.
   if (persoenlichFremd(await kalenderEintrag(kalender), z.person)) return NextResponse.json({ ok: false, fehler: 'Dieser Kalender gehört zur iCloud-Verbindung einer anderen Person — nur sie kann dort Termine anlegen.' }, { status: 403 });
   // Business-frei (Lücke 7): Rückfrage statt still anlegen — die Antwort sagt nur ja/nein, nie wann oder warum.
-  if (e.businessFreiBestaetigt && istDienst(req)) return NextResponse.json({ ok: false, fehler: 'Einen Termin in einer Business-freien Zeit bestätigt nur ein Mensch — nie ZOE oder ein Skript.' }, { status: 403 });
+  if (e.businessFreiBestaetigt && istDienst(req)) return NextResponse.json({ ok: false, fehler: 'Einen Termin in einer Business-freien Zeit bestätigt nur ein Mensch — nie Manni oder ein Skript.' }, { status: 403 });
   if (!e.businessFreiBestaetigt && terminIstBusiness({ art: e.art, bereich: e.bereich, kalenderBusiness: spaceVonKalender(einst, kalender) === 'business' })
     && await inBusinessFreierZeit(e, kalender, z.person, einst)) {
     return NextResponse.json({ ok: false, businessFrei: true, fehler: BUSINESS_FREI_FEHLER }, { status: 409 });

@@ -1,7 +1,7 @@
 // ─── Wächter: der Vertrag des Agenten-Bereichs (08.10. spät, Paket 0; AGENTEN_KONZEPT.md C11) ────────────────────────────
 // Hält fest, worauf die Pakete 1 (Kern), 2 (Oberfläche), 3 (Skills/Läufe) und 5 (Medien) parallel bauen:
 //   • Katalog neutral (keine Namen, keine Firmen, keine Farbwerte), Kennungen eindeutig, Kevins Auswahl vollständig;
-//   • Werkzeuge ⊆ ZOE-Register und ≤ 20 je Head, KI-Kategorien passen zu den Werkzeugen, Business nie Gesundheit;
+//   • Werkzeuge ⊆ Manni-Register und ≤ 20 je Head, KI-Kategorien passen zu den Werkzeugen, Business nie Gesundheit;
 //   • Mitarbeiter-Vorlagen ⊆ Werkzeuge ihres Heads, Aushilfe nur im selben Bereich, Fach-Agenten gibt es;
 //   • eingebaute Skills = vorhandene Modi, Kennzahlen gibt es in den Index-Registern;
 //   • Bestände im Speicher-Register (mit Angaben), für Konto-Export/-Löschen eingeordnet, Art. 17 umgesetzt;
@@ -30,11 +30,11 @@ import {
   medienBestand, medienPrivatBestand, planBestand, skillsHaushaltBestand, skillsPersonBestand, werkstattBestandFuer,
 } from '@/lib/agenten/typen';
 import { skillsFuerHead, skillLesen, mitarbeiterFuerHead, gedaechtnisFuer, einstellungFuer } from '@/lib/agenten/skills-lesen';
-import { REGISTER, gruppeVon } from '@/lib/zoe/register';
-import { WERKZEUGE } from '@/lib/zoe/werkzeuge';
+import { REGISTER, gruppeVon } from '@/lib/manni/register';
+import { WERKZEUGE } from '@/lib/manni/werkzeuge';
 import { kategorieVonWerkzeug } from '@/lib/datenschutz/ki-werkzeuge';
 import { KI_KATEGORIEN } from '@/lib/datenschutz/ki-einstellungen';
-import { AUSFUEHRBAR, SYSTEM_LAEUFE } from '@/lib/zoe/agenten';
+import { AUSFUEHRBAR, SYSTEM_LAEUFE } from '@/lib/manni/agenten';
 import { MODI as HEADS_MODI, HEADS as LIB_HEADS } from '@/lib/heads/prompt';
 import { MODI as FINANZCHEF_MODI } from '@/lib/finanzen/chef/prompt';
 import { RECHT_MODI } from '@/lib/recht/typen';
@@ -49,7 +49,7 @@ import { SPEICHER_REGISTER, registerEintrag } from '@/lib/crm/speicher-register'
 import { WEITERE_SPEICHER } from '@/lib/crm/person-weitere';
 import { PERSON_BESTAENDE, NICHT_PERSOENLICH } from '@/lib/datenschutz/konto-daten';
 import { ROUTEN_REGISTER } from '@/lib/zugang/routen-register';
-import type { StapelArt } from '@/lib/zoe/stapel';
+import type { StapelArt } from '@/lib/manni/stapel';
 import * as FIX from './fixtures/agenten-api';
 
 const WURZEL = path.resolve(__dirname, '..');
@@ -106,7 +106,7 @@ describe('Katalog: Kennungen und Auswahl', () => {
 });
 
 describe('Katalog: Werkzeuge und KI-Kategorien', () => {
-  it('die Agenten-Werkzeuge kollidieren nicht mit dem ZOE-Register; Mitarbeiter-Werkzeuge ⊆ Head-Werkzeuge', () => {
+  it('die Agenten-Werkzeuge kollidieren nicht mit dem Manni-Register; Mitarbeiter-Werkzeuge ⊆ Head-Werkzeuge', () => {
     for (const w of HEAD_WERKZEUGE) { expect(REGISTER[w], w).toBeUndefined(); expect(WERKZEUGE[w], w).toBeUndefined(); }
     for (const w of MITARBEITER_WERKZEUGE) expect((HEAD_WERKZEUGE as readonly string[]).includes(w), w).toBe(true);
     expect(MITARBEITER_WERKZEUGE).not.toContain('an_mitarbeiter'); // Tiefe ≤ 2: Mitarbeiter delegieren nicht weiter

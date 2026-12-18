@@ -24,7 +24,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const MAX_BYTES = 256_000;
-/** 403 für den Dienstweg (ZOE, Takt, Skripte): das Körper-Profil liest und schreibt nur die Person selbst. */
+/** 403 für den Dienstweg (Manni, Takt, Skripte): das Körper-Profil liest und schreibt nur die Person selbst. */
 const NUR_SELBST = () => NextResponse.json({ ok: false, error: 'Das Körper-Profil sieht und ändert nur die Person selbst — angemeldet, nie über den Dienstweg.' }, { status: 403 });
 
 export async function GET(req: Request) {

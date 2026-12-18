@@ -2,7 +2,7 @@
 
 // ─── Markttraktion › Kampagne › Sequenz & Mail-Stapel (31.10., Welle A · Kampagnen-Motor) ──────────────────────────────────────────────
 // Kevin 31.10.: „Freigabe = ein Klick je Stapel mit Einzel-Häkchen.“ Hier: die Sequenz der Kampagne (Schritte mit Tag-Abstand und Kanal, Vorlage mit
-// Platzhaltern), die Kennzahlen je Schritt, der Mail-Stapel (Häkchen, Bearbeiten, Vorschau, ZOE-Feinschliff, „Ausgewählte freigeben“), der Versand-
+// Platzhaltern), die Kennzahlen je Schritt, der Mail-Stapel (Häkchen, Bearbeiten, Vorschau, Manni-Feinschliff, „Ausgewählte freigeben“), der Versand-
 // Stand (gedrosselt im Takt) und die Druckliste der Briefe. Rechnen und prüfen tut der Server (/api/crm/kampagnen/motor) — hier nur zeigen und klicken.
 
 import { useCallback, useEffect, useState } from 'react';
@@ -156,7 +156,7 @@ export function KampagneSequenz({ kampagneId }: { kampagneId: string }) {
                 <span style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}>
                   <Knopf leise onClick={() => setOffen(offen === x.id ? null : x.id)}>{offen === x.id ? 'Zu' : 'Vorschau'}</Knopf>
                   <Knopf leise onClick={() => setBearbeiten({ id: x.id, betreff: x.betreff, text: x.text })}>Bearbeiten</Knopf>
-                  {x.status === 'entwurf' && <Knopf leise onClick={() => tun({ aktion: 'feinschliff', id: x.id }, 'ZOE hat den Entwurf überarbeitet — bitte lesen.')}>Mit ZOE schärfen</Knopf>}
+                  {x.status === 'entwurf' && <Knopf leise onClick={() => tun({ aktion: 'feinschliff', id: x.id }, 'Manni hat den Entwurf überarbeitet — bitte lesen.')}>Mit Manni schärfen</Knopf>}
                   {x.gelb && freigebbar.includes(x) && <Knopf leise aus={!postfach} titel={!postfach ? 'Erst ein Absender-Postfach wählen.' : undefined} onClick={() => tun({ aktion: 'freigeben', ids: [x.id], postfach })}>Einzeln freigeben</Knopf>}
                   <Knopf leise onClick={() => tun({ aktion: 'verwerfen', ids: [x.id] }, 'Verworfen — das Ziel läuft in dieser Kampagne nicht weiter.')}>Verwerfen</Knopf>
                 </span>

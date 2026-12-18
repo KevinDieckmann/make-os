@@ -203,7 +203,7 @@ export function berechnePrivatScore(b: PrivatScoreBestand): PrivatScore {
   });
 }
 
-/** Die Gewichte als Text („Gesundheit 50 % · …“) — EINE Quelle für Seite, ZOE und Erklärungen. */
+/** Die Gewichte als Text („Gesundheit 50 % · …“) — EINE Quelle für Seite, Manni und Erklärungen. */
 export function privatScoreGewichteText(eigen?: Partial<Record<PrivatScoreSaeule, number>>): string {
   const g = privatScoreGewichte(eigen);
   return PRIVAT_SCORE_SAEULEN_IDS.map(id => `${SAEULE_TEXT[id].label} ${Math.round(g[id] * 100)} %`).join(' · ');

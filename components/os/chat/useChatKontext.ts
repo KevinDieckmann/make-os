@@ -3,19 +3,19 @@
 // ─── Chat je Bereich: der Kontext der Seite für den Chat unten (10.10.) ────────────────────────────────────────────────────────────────
 // Liest Pfad, Parameter und die Sicht des Kopfs und schlägt den passenden Head vor (rein: lib/agenten/kontext-head.ts). Welche Heads die
 // Person nutzen DARF, sagt allein der Server (GET /api/agenten/chat?space=…, EINE Filterstelle lib/agenten/sicht.ts) — der Browser blendet
-// nichts selbst aus, er fragt nur nach. Die Wahl „passender Head“/„immer ZOE“ liegt beim Server je Person (POST /api/agenten/chat).
+// nichts selbst aus, er fragt nur nach. Die Wahl „passender Head“/„immer Manni“ liegt beim Server je Person (POST /api/agenten/chat).
 // Geladen wird erst, wenn der Chat einmal offen war (`aktiv`) — vorher kostet der schwebende Knopf keine Anfrage.
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useSpace } from '@/hooks/useSpace';
 import { CHAT_WAHL_VORGABE, kontextHeadFuer, seitenBezug, type ChatFehlt, type ChatHead, type ChatKontextAntwort, type ChatWahl } from '@/lib/agenten/kontext-head';
-import type { CrmBezug } from '@/lib/zoe/crm-bezug';
+import type { CrmBezug } from '@/lib/manni/crm-bezug';
 import type { Bereich } from '@/lib/agenten/typen';
 
 export interface ChatKontext {
   space: Bereich;
-  /** Der Head, der zur Seite passt (Vorschlag) — oder null (ZOE). */
+  /** Der Head, der zur Seite passt (Vorschlag) — oder null (Manni). */
   vorschlag: string | null;
   /** Kontext der Seite (offener Kontakt, Firma, Deal, Angebot, Mandat) — nur Art + Kennung. */
   bezug: CrmBezug | null;
@@ -46,7 +46,7 @@ export function useChatKontext(aktiv: boolean): ChatKontext {
       .then(r => (r.ok ? r.json() : null))
       .then((d: ChatKontextAntwort | null) => {
         if (!lebt) return;
-        // Ohne Antwort (Netz, kein Agenten-Bereich für dieses Konto): keine Heads — dann antwortet ZOE, ohne Hinweis.
+        // Ohne Antwort (Netz, kein Agenten-Bereich für dieses Konto): keine Heads — dann antwortet Manni, ohne Hinweis.
         setDaten({ space, antwort: d && d.ok ? d : { ok: true, heads: [], wahl: CHAT_WAHL_VORGABE, fehlt: {} } });
       })
       .catch(() => { if (lebt) setDaten({ space, antwort: { ok: true, heads: [], wahl: CHAT_WAHL_VORGABE, fehlt: {} } }); });

@@ -126,7 +126,7 @@ export interface Uebergabe {
   gegenueber: Adr;
   /**
    * Kennzeichen der Gegenseite aus der Kartei, mitgeführt bei Übergabe und „Kopie aktualisieren“ (10.10.): Werbesperre bzw. Einschränkung
-   * (Art. 18) — die Empfängerin sieht es sofort; kein ZOE-Entwurf bei Art. 18, Senden prüft der Server ohnehin (`pruefeEmpfaenger`).
+   * (Art. 18) — die Empfängerin sieht es sofort; kein Manni-Entwurf bei Art. 18, Senden prüft der Server ohnehin (`pruefeEmpfaenger`).
    */
   sperre?: 'werbesperre' | 'eingeschraenkt';
   /** Notiz der übergebenden Person. */

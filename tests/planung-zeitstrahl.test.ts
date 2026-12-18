@@ -143,7 +143,7 @@ describe('Planungsjahr: Ableitung und Filter', () => {
     expect(jahrAus('2040', 2026)).toBeNull();
     expect(jahrAus('27', 2026)).toBeNull();
   });
-  it('Plan-Datum (ZOE): echte Tage, ausdrücklich im nächsten Jahr, höchstens 10 Jahre', () => {
+  it('Plan-Datum (Manni): echte Tage, ausdrücklich im nächsten Jahr, höchstens 10 Jahre', () => {
     expect(planTag('2027-03-15', HEUTE)).toBe('2027-03-15');
     expect(planTag('2028-02-29', HEUTE)).toBe('2028-02-29');
     expect(planTag('2027-02-29', HEUTE)).toBeNull();

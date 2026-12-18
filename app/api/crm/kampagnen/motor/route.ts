@@ -5,7 +5,7 @@
 // POST { aktion: 'sequenz', kampagneId, sequenz, neuJeTag? }    → Sequenz speichern (geprüft: Platzhalter 400, Grenzen 413)
 //      { aktion: 'vorbereiten', kampagneId }                     → jetzt fortschreiben (Ziele starten, Entwürfe/Follow-ups erzeugen) — wie der Takt
 //      { aktion: 'entwurf', id, betreff, text }                   → einen Entwurf bearbeiten (danach erneut geprüft)
-//      { aktion: 'feinschliff', id }                              → ZOE überarbeitet EINEN Entwurf (KI-Tor, Kategorie crm) — nur auf Klick, kein Versand
+//      { aktion: 'feinschliff', id }                              → Manni überarbeitet EINEN Entwurf (KI-Tor, Kategorie crm) — nur auf Klick, kein Versand
 //      { aktion: 'freigeben', kampagneId, ids, postfach }         → EIN Klick je Stapel (Einzel-Häkchen); gesendet wird danach gedrosselt im Takt
 //      { aktion: 'verwerfen' | 'gedruckt' | 'erneut', kampagneId, ids }
 //      { aktion: 'stoppen', kampagneId, ziel: { art, id } }       → Sequenz für ein Ziel von Hand beenden (offene Entwürfe verworfen, Follow-ups abgesagt)
@@ -16,7 +16,7 @@
 // laufende Stände vorher auf die Schritt-Kennung (`standMitKennung`) und nennt, wie viele Ziele gerade laufen.
 //      { aktion: 'einstellungen', tagesgrenze?, fusszeile?, art14Text?, willkommen?: boolean, willkommenStufen? } → wer steuern darf (darfSteuern)
 //      { aktion: 'willkommen-entscheiden', kontaktId, stufe, wahl: 'erneut' | 'ueberspringen' } → nach einer gescheiterten Willkommens-Mail (R2-4 Fund 5)
-// Zugang: Haushalt des Inhabers (Modul Markttraktion). Schreiben nur per Sitzung (Dienstweg/ZOE 403) mit Bau-Kennung — die Freigabe ist der Klick
+// Zugang: Haushalt des Inhabers (Modul Markttraktion). Schreiben nur per Sitzung (Dienstweg/Manni 403) mit Bau-Kennung — die Freigabe ist der Klick
 // nach Eiserner Regel 3; senden tut der Takt im Namen der freigebenden Person und ihres Postfachs.
 
 import { NextResponse } from 'next/server';
@@ -75,7 +75,7 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   const z = await imHaushaltDesInhabers(req);
   if (!z) return nurHaushalt();
-  // Eiserne Regel 3: freigeben, bearbeiten, verwerfen nur per Klick einer Person — ZOE, Takt und Skripte nie.
+  // Eiserne Regel 3: freigeben, bearbeiten, verwerfen nur per Klick einer Person — Manni, Takt und Skripte nie.
   if (istDienst(req)) return fehler('Nur per Klick einer Person — nicht über den Dienstweg.', 403);
   const alterBau = bauPruefen(req);
   if (alterBau) return alterBau;
@@ -157,7 +157,7 @@ export async function POST(req: Request) {
         });
         if (!r.ok) return fehler((await import('@/lib/anthropic')).modellFehlerText(r), 502);
         const j = extractJson<{ betreff?: unknown; text?: unknown }>(r.text);
-        if (typeof j?.betreff !== 'string' || typeof j?.text !== 'string' || !j.betreff.trim() || !j.text.trim()) return fehler('Die Antwort von ZOE war nicht lesbar — der Entwurf bleibt, wie er ist.', 502);
+        if (typeof j?.betreff !== 'string' || typeof j?.text !== 'string' || !j.betreff.trim() || !j.text.trim()) return fehler('Die Antwort von Manni war nicht lesbar — der Entwurf bleibt, wie er ist.', 502);
         const neu = await entwurfAendern({ person: z.person, id: x.id, betreff: j.betreff.slice(0, 200), text: j.text.slice(0, 4000), zoe: true, wer });
         return NextResponse.json({ ok: true, eintrag: neu, ki: kiKennzeichen() });
       }

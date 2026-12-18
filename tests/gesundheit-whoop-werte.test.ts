@@ -178,7 +178,7 @@ const konto = (id: string, sp: string, rolle: 'inhaber' | 'mitglied', teilt: str
 describe('Gesundheitsseite (/api/gesundheit/stand): die WHOOP-Zusatzwerte sieht nur, wer die Gesundheit sehen darf', () => {
   beforeAll(async () => {
     const db = await import('@/lib/store/local-db');
-    const { speicherFuer } = await import('@/lib/zoe/raum');
+    const { speicherFuer } = await import('@/lib/manni/raum');
     await db.saveJson('konten', { konten: [konto('k1', 'eins', 'inhaber'), konto('k2', 'zwei', 'mitglied')], einladungen: [] });
     const { localDay } = await import('@/lib/zeit');
     const heute = localDay();

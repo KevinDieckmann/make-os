@@ -1,6 +1,6 @@
 'use client';
 
-// ─── Inbox 2 — ein Gespräch: Nachrichten, „ZOE schlägt vor“, Kontext, Antworten (06.10.2026; vorher GmailDetail) ────────
+// ─── Inbox 2 — ein Gespräch: Nachrichten, „Manni schlägt vor“, Kontext, Antworten (06.10.2026; vorher GmailDetail) ────────
 // Front-Muster: das Gespräch und daneben (bzw. am Handy darunter, eingeklappt) der Kontext — Person/Firma mit Link in die Akte, offene
 // Deals, offene Aufgaben zur Person (Aufgaben-Stand im Browser), letzter/nächster Termin (/api/kalender/bezug). Alle Vorschläge sind
 // Knöpfe — nichts passiert ohne Klick, und jeder Klick nutzt den bestehenden Schreibweg des Moduls (Aufgaben, Kalender, CRM-Follow-up,
@@ -95,7 +95,7 @@ export function GespraechAnsicht({ id, person, meldung, onGeaendert, onZurueck, 
   const space = spaceVon(g);
   const wa = g.quelle === 'whatsapp' && g.whatsapp ? g.whatsapp : null;
   const kandidaten = a.kontext.kandidaten ?? [];
-  // „Kontakt anlegen“ steht in der Zeile oben (ohne Person in der Kartei) — dann nicht noch einmal unter „ZOE schlägt vor“.
+  // „Kontakt anlegen“ steht in der Zeile oben (ohne Person in der Kartei) — dann nicht noch einmal unter „Manni schlägt vor“.
   const kontaktKnopfOben = !a.kontext.kontakt && g.fach !== 'info' && !g.zuordnung && kandidaten.length < 2 && kontaktAnlegenErlaubt(g.bereich);
   const vorschlaege = a.vorschlaege.filter(v => !(kontaktKnopfOben && v.art === 'kontakt'));
   const tu = async (was: string, extra: Record<string, unknown> = {}, rueck?: string) => {
@@ -222,8 +222,8 @@ export function GespraechAnsicht({ id, person, meldung, onGeaendert, onZurueck, 
       )}
 
       {vorschlaege.length > 0 && (
-        <div role="group" aria-label="ZOE schlägt vor" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 8, padding: 12, borderRadius: 16, background: 'rgba(255,255,255,.03)', border: `1px solid ${C.linie}` }}>
-          <div style={{ fontSize: TYP.mikro, letterSpacing: '.08em', textTransform: 'uppercase', color: C.inkLeise }}>ZOE schlägt vor · nur auf Klick</div>
+        <div role="group" aria-label="Manni schlägt vor" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 8, padding: 12, borderRadius: 16, background: 'rgba(255,255,255,.03)', border: `1px solid ${C.linie}` }}>
+          <div style={{ fontSize: TYP.mikro, letterSpacing: '.08em', textTransform: 'uppercase', color: C.inkLeise }}>Manni schlägt vor · nur auf Klick</div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>{vorschlaege.map(v => <Knopf key={v.art + v.text} leise onClick={() => vorschlag(v)} style={{ whiteSpace: 'normal', overflowWrap: 'anywhere', maxWidth: '100%', textAlign: 'left' }}>{v.text}</Knopf>)}</div>
         </div>
       )}

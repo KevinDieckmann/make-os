@@ -19,7 +19,7 @@
 import { loadJson } from '@/lib/store/local-db';
 import { istNetzwerkenEvent } from '@/lib/crm/marke';
 import { resolveAgent } from '@/lib/agent-config';
-import type { Faellig } from '@/lib/zoe/takt';
+import type { Faellig } from '@/lib/manni/takt';
 import { ladeCrm } from '@/lib/crm/speicher';
 import { AGENT_ID, HEAD_NAME, type HeadId } from './prompt';
 import { TEAM } from '@/lib/crm/team';
@@ -159,7 +159,7 @@ async function headsRahmen(jetzt: Date, personen: readonly string[]): Promise<He
  */
 export function powerHourPersonen(team: readonly { id: string }[], konten: readonly { speicher: string; rolle?: string; haushalt?: string; finanzRecht?: string; operativ?: boolean }[], einstellungen?: InhaberStand['einstellungen']): string[] {
   // Team-Konten (operativ, 14.11., Prüfung vor dem Upload): keine Power Hour — sie fasst Karten aus der GANZEN Markttraktion zusammen (an der
-  // Team-Freigabe vorbei), und ZOE/KI arbeiten nie im Namen eines Team-Kontos (lib/zugang/operativ.ts). Dieselbe Regel wie `kontoSichtAus`.
+  // Team-Freigabe vorbei), und Manni/KI arbeiten nie im Namen eines Team-Kontos (lib/zugang/operativ.ts). Dieselbe Regel wie `kontoSichtAus`.
   konten = konten.filter(k => !(k.finanzRecht === 'business' && k.operativ === true));
   const mitKonto = new Set(konten.map(k => k.speicher));
   const ausTeam = team.map(t => t.id).filter(id => mitKonto.has(id));
@@ -240,10 +240,10 @@ export async function powerHourKern(person: string, jetzt: Date, o: { schreiben:
   const dran = faelligeModi('sales', jetzt, s, [], [person], rahmen, { altRiegelPerson, modi }).some(m => m.modus === 'power_hour' && m.person === person);
   if (!dran) return { status: o.schreiben && schonHeute ? 'schon' : 'nicht-dran', bild: o.schreiben && schonHeute ? [await powerHourBild(person, tag)] : [] };
   const f = powerHourFaellig(person);
-  const { sperrenFiltern } = await import('@/lib/zoe/takt');
+  const { sperrenFiltern } = await import('@/lib/manni/takt');
   if (!(await sperrenFiltern([f], jetzt)).length) return { status: 'gesperrt', bild: [] };
   if (!o.schreiben) return { status: 'eingereiht', bild: [await powerHourBild(person, tag)] };
-  const r = await (await import('@/lib/zoe/auftraege')).reihe([f.auftrag], jetzt);
+  const r = await (await import('@/lib/manni/auftraege')).reihe([f.auftrag], jetzt);
   if (r.abgelehnt) return { status: 'voll', bild: [] };
   return { status: r.angelegt.length ? 'eingereiht' : 'schon', bild: [await powerHourBild(person, tag)], ...(r.angelegt[0] ? { auftragId: r.angelegt[0].id } : {}) };
 }

@@ -1,6 +1,6 @@
 // ─── MAKE OS — Zwei Spaces: Privat und Business (26.09., Malins Vorschlag) ──
 // „Links zwei Spaces, jeweils in eigener Farbe. Tippt man einen an, klappt
-// darunter sein Untermenü auf. Unten links gesondert ZOE und Brain, darunter
+// darunter sein Untermenü auf. Unten links gesondert Manni und Brain, darunter
 // System. Oben ein Suchfeld, das im aktiven Space sucht, daneben der Index des
 // Space.“ Kevin: Markttraktion und Mandate unter Business; privat ein eigenes
 // Kontaktbuch (Menschen); Gesundheit ist persönlich → Privat; Aufgaben in
@@ -9,14 +9,14 @@
 // Inbox und Kalender liegen im Kopf oben und folgen dem aktiven Space.
 //
 // Ein Space ist eine Sicht: Aufgaben, Ziele, Termine, Postfächer tragen ihren
-// Space (lib/make-one/space-regeln.ts); Heute und ZOE sehen beides.
+// Space (lib/make-one/space-regeln.ts); Heute und Manni sehen beides.
 
 //
 // Aufräumen Etappe 1 (08.10., Kevin: „Die Software wirkt unaufgeräumt und überladen, ich weiß gar nicht mehr wo alles ist“):
 // EINE Leiste je Space mit höchstens zwölf Punkten — Heute · Inbox · Kalender · Aufgaben · Planung · Finanzen · zwei Bereiche
-// des Space · Kontakte · ZOE. Der Space wird oben im Kopf gewählt (Privat | Business), die Leiste zeigt nur seine Punkte.
+// des Space · Kontakte · Manni. Der Space wird oben im Kopf gewählt (Privat | Business), die Leiste zeigt nur seine Punkte.
 // `passt` legt den Space fest (Muster mit Parametern), `auch` hebt nur hervor (gemeinsame Seiten ohne Space — Inbox, Kalender,
-// Heute, ZOE …). Unten: Einstellungen (/os/system), „Problem oder Idee melden“, Konto.
+// Heute, Manni …). Unten: Einstellungen (/os/system), „Problem oder Idee melden“, Konto.
 //
 // Nur noch zwei Bereiche (09.10., Kevin: „Oben der Knopf ‚Alles‘ kann raus — es gibt nur Business oder Privat. Und die Zeit wird
 // jedes Mal im Hintergrund gemessen, und dann sehen wir das Ganze.“): Die Wahl im Kopf ist IMMER Privat oder Business — die
@@ -77,24 +77,25 @@ const vorn = (s: SpaceId): SpaceEintrag[] => [
   { href: `/os/planung/jahr?space=${s}`, label: 'Planung', icon: Target, zeitId: 'ziele-planung', passt: [`/os/planung?space=${s}`], auch: ['/os/planung'] },
 ];
 
-/** ZOE — gemeinsam für beide Spaces: Freigaben, Agenten (mit Research, Content, Meeting, Board, Prospecting), Loops, Brain. */
-export const ZOE_EINTRAG: SpaceEintrag = {
-  // Name aus lib/make-one/assistent.ts: private Instanz „Maki“ (28.11.), sonst „ZOE“.
+/** Manni — gemeinsam für beide Spaces: Freigaben, Agenten (mit Research, Content, Meeting, Board, Prospecting), Loops, Brain. */
+export const MANNI_EINTRAG: SpaceEintrag = {
+  // Name aus lib/make-one/assistent.ts: private Instanz „Maki“ (28.11.), sonst „Manni“.
   // Getter: die Art kann im Browser erst am Dokument stehen (data-make-instanz) — gelesen bei jedem Zugriff.
-  href: '/os/stapel', get label() { return assistentName(); }, icon: Sparkles, passt: [],
-  auch: ['/zoe', '/os/stapel', '/os/agenten', '/os/loop', '/os/wissen', '/os/research', '/os/content', '/os/meeting', '/os/board', '/os/prospecting'],
+  // Seit 13.12. öffnet der Punkt Vision Control (/os/manni) — die Freigaben sind dort rechts und im Menü.
+  href: '/os/manni', get label() { return assistentName(); }, icon: Sparkles, passt: [],
+  auch: ['/os/manni', '/manni', '/os/stapel', '/os/agenten', '/os/loop', '/os/wissen', '/os/research', '/os/content', '/os/meeting', '/os/board', '/os/prospecting'],
 };
 
 /**
- * Die Bereiche unter ZOE — Brain ist der Name des Wissens, die Adresse bleibt /os/wissen. Seit 22.10. abends zeigt sie das Werkzeug-Menü ZOE
+ * Die Bereiche unter Manni — Brain ist der Name des Wissens, die Adresse bleibt /os/wissen. Seit 22.10. abends zeigt sie das Werkzeug-Menü Manni
  * (lib/make-one/werkzeuge.ts `ZOE_WERKZEUG`, die frühere Reiterzeile `ZoeReiter` ist weg); die Liste bleibt die Grundlage für Wächter und Einstellungen.
  */
-export const ZOE_BEREICH: { href: string; label: string; passt: string[] }[] = [
+export const MANNI_BEREICH: { href: string; label: string; passt: string[] }[] = [
   { href: '/os/stapel', label: 'Freigaben', passt: ['/os/stapel'] },
   { href: '/os/agenten', label: 'Agenten', passt: ['/os/agenten', '/os/research', '/os/content', '/os/meeting', '/os/board', '/os/prospecting'] },
   { href: '/os/loop', label: 'Loops', passt: ['/os/loop'] },
   { href: '/os/wissen', label: 'Brain', passt: ['/os/wissen'] },
-  { href: '/zoe', label: 'Empfang', passt: ['/zoe'] },
+  { href: '/manni', label: 'Empfang', passt: ['/manni'] },
 ];
 
 export const SPACES: Space[] = [
@@ -130,18 +131,18 @@ export const SPACES: Space[] = [
 ];
 
 /**
- * Die Leiste eines Space: seine Punkte, dann ZOE (gemeinsam für beide). `nurBusiness`: ohne Punkte `nurVolleMitglieder`; `operativ` (05.11.):
+ * Die Leiste eines Space: seine Punkte, dann Manni (gemeinsam für beide). `nurBusiness`: ohne Punkte `nurVolleMitglieder`; `operativ` (05.11.):
  * zusätzlich ohne Punkte `firmenFinanzen` (Finanzen).
  */
 export const leisteFuer = (id: SpaceWahl, nurBusiness = false, operativ = false): SpaceEintrag[] => {
   if (EIN_BEREICH === 'privat') return PRIVAT_APP_LEISTE;
   const s = EIN_BEREICH ?? id;
-  return [...spaceVon(s).eintraege.filter(e => !(nurBusiness && e.nurVolleMitglieder) && !(operativ && e.firmenFinanzen)), ZOE_EINTRAG];
+  return [...spaceVon(s).eintraege.filter(e => !(nurBusiness && e.nurVolleMitglieder) && !(operativ && e.firmenFinanzen)), MANNI_EINTRAG];
 };
 
 /**
  * Leiste der privaten App (27.11., Kevin: Beziehung und Sport nach vorne; keine Inbox — „iCloud-Mail komplett raus“). Ohne Schalter, ohne Business.
- * Reihenfolge: Heute · Chat (28.11., Kevin: „Hauptbestandteil“) · Familie · Gesundheit · Kalender · Aufgaben · Planung (Ziele, Routinen) · Finanzen · Kontakte · Unternehmen · ZOE.
+ * Reihenfolge: Heute · Chat (28.11., Kevin: „Hauptbestandteil“) · Familie · Gesundheit · Kalender · Aufgaben · Planung (Ziele, Routinen) · Finanzen · Kontakte · Unternehmen · Manni.
  * „Unternehmen“ ist der kleine Bereich der Selbstständigkeit (Rechnungen, Angebote, Belege, Eingenommen, Steuern) — Seite folgt in Etappe 4b.
  */
 export const PRIVAT_APP_LEISTE: SpaceEintrag[] = [
@@ -160,7 +161,7 @@ export const PRIVAT_APP_LEISTE: SpaceEintrag[] = [
 
 /**
  * Team-Freigaben (13.11.): die Leiste eines OPERATIVEN Kontos — nur Heute und die freigegebenen Module (Aufgaben, Planung, Fulfillment, Website, Kontakte & Deals),
- * immer im Business-Bereich, ohne Inbox, Kalender, ZOE, Kontakte, Finanzen. Gesperrt wird auf dem Server (Middleware-Whitelist
+ * immer im Business-Bereich, ohne Inbox, Kalender, Manni, Kontakte, Finanzen. Gesperrt wird auf dem Server (Middleware-Whitelist
  * lib/zugang/freigabe.ts); diese Liste zeigt nur, was dort erlaubt ist.
  */
 export function teamLeiste(module: readonly string[]): SpaceEintrag[] {
@@ -193,7 +194,7 @@ export function passtZu(pfad: string, suche: string, muster: string): boolean {
 }
 
 /**
- * Welcher Eintrag ist „aktiv“ — das genaueste Muster über alle Spaces und ZOE. `passt` legt den Space fest, `auch` nur den
+ * Welcher Eintrag ist „aktiv“ — das genaueste Muster über alle Spaces und Manni. `passt` legt den Space fest, `auch` nur den
  * Eintrag (Space null); bei gleicher Länge gewinnt `passt`.
  */
 export function aktiverSpaceEintrag(pfad: string, suche = ''): { space: SpaceId | null; eintrag: SpaceEintrag | null } {
@@ -203,7 +204,7 @@ export function aktiverSpaceEintrag(pfad: string, suche = ''): { space: SpaceId 
     for (const m of e.auch ?? []) if (passtZu(pfad, suche, m)) treffer.push({ space: null, eintrag: e, l: m.length });
   };
   for (const s of SPACES) for (const e of s.eintraege) pruefe(s.id, e);
-  pruefe(null, ZOE_EINTRAG);
+  pruefe(null, MANNI_EINTRAG);
   treffer.sort((x, y) => y.l - x.l);
   return treffer.length ? { space: treffer[0].space, eintrag: treffer[0].eintrag } : { space: null, eintrag: null };
 }
@@ -280,7 +281,7 @@ export const SPACE_EREIGNIS = 'make-space-gewechselt';
  * Wohin der Schalter im Kopf führt (08.10.): steht man auf einem Punkt der Leiste, der im anderen Space ein Gegenstück gleichen
  * Namens hat (Heute, Inbox, Kalender, Aufgaben, Planung, Finanzen, Kontakte), geht es dorthin; trifft die Seite den Punkt des
  * neuen Space schon (z. B. Finanzen › Gesamt unter Privat), bleibt man stehen (null). Eine Seite eines Space ohne Gegenstück
- * führt zu Heute des neuen Space. Gemeinsame Seiten (Konto, Einstellungen, ZOE …) bleiben stehen (null).
+ * führt zu Heute des neuen Space. Gemeinsame Seiten (Konto, Einstellungen, Manni …) bleiben stehen (null).
  */
 /**
  * Seiten, die der Kopf öffnet und die dem Schalter folgen, ohne Punkt der Leiste (10.10.: die Fokus-Seite). Der Schalter bleibt dort stehen;
@@ -300,7 +301,7 @@ export function wechselZiel(pfad: string, suche: string, nach: SpaceWahl): strin
   let punkt: SpaceEintrag | null = null;
   for (const w of reihe) { punkt = aktiverLeistenPunkt(w, pfad, suche); if (punkt) break; }
   const start = spaceVon(nach).start;
-  if (!punkt || punkt === ZOE_EINTRAG) return spaceVonAdresse(pfad, suche) ? start : null;
+  if (!punkt || punkt === MANNI_EINTRAG) return spaceVonAdresse(pfad, suche) ? start : null;
   const ziel = leisteFuer(nach).find(e => e.label === punkt!.label);
   if (!ziel) return start;
   // Schon da (die Seite trifft den Punkt der neuen Wahl) und kein widersprechender ?space= → stehen bleiben, nur die Wahl wechselt.

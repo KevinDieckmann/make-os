@@ -1,7 +1,7 @@
 // ─── MAKE OS — Fokus-Regler (lokal) ─────────────────────────────────────────
 // Der MENSCH entscheidet, wohin die Energie fließt — je Säule ein Regler 0–100.
 // Der Score LIEFERT die Datenlage, die Regler sind Kevins Antwort darauf.
-// Wirkung: Aufgaben-Vorsortierung (Wochenplaner-Leiste) und ZOE' Wochen-
+// Wirkung: Aufgaben-Vorsortierung (Wochenplaner-Leiste) und Manni' Wochen-
 // vorschlag gewichten danach.
 
 import { jsonBegrenzt, jsonZuGross, JSON_GROSS } from '@/lib/zugang/json-grenze';

@@ -109,7 +109,7 @@ export interface Aktivitaet {
    */
   firmaId?: string;
   /**
-   * Kennung des ZOE-Vorschlags (`v-…`, 29.09.), aus dem die Aktivität übernommen wurde — eine zweite Freigabe
+   * Kennung des Manni-Vorschlags (`v-…`, 29.09.), aus dem die Aktivität übernommen wurde — eine zweite Freigabe
    * desselben Vorschlags legt nichts doppelt an (app/api/crm/aktivitaet `vorschlagId`).
    */
   vorschlagId?: string;
@@ -119,8 +119,8 @@ export interface Aktivitaet {
    */
   aufgabeId?: string;
   /**
-   * Herkunft (29.09., Paket D-B #94): `zoe` = ZOE hat den Eintrag vorbereitet, eine Person hat ihn im Stapel freigegeben
-   * (`freigegebenVon`). `von` bleibt die Person, in deren Auftrag gearbeitet wurde — so sieht niemand eine ZOE-Notiz
+   * Herkunft (29.09., Paket D-B #94): `zoe` = Manni hat den Eintrag vorbereitet, eine Person hat ihn im Stapel freigegeben
+   * (`freigegebenVon`). `von` bleibt die Person, in deren Auftrag gearbeitet wurde — so sieht niemand eine Manni-Notiz
    * für Kevins eigene Eingabe an. Fehlt = von Hand.
    */
   quelle?: 'zoe';
@@ -347,7 +347,7 @@ export interface Kontakt {
   stand?: string;
   /**
    * Herkunft je Feld (27.09., „Online gewinnt“): Namen der Stammdaten-Felder, die online von Hand
-   * gesetzt wurden (Kartei, Akte, ZOE). Ein Import füllt solche Felder nur, wenn sie leer sind — weicht
+   * gesetzt wurden (Kartei, Akte, Manni). Ein Import füllt solche Felder nur, wenn sie leer sind — weicht
    * die Liste ab, wird das ein Konflikt, nie ein Überschreiben. Fehlt die Liste (Bestand vor dem 27.09.),
    * gilt die Faustregel in `istVonHand`.
    */
@@ -696,7 +696,7 @@ export function zusammenfuehren(alt: Kontakt, neu: Kontakt, heute: string): { ko
 }
 
 /**
- * Herkunft je Feld beim Schreiben von Hand (Kartei, Akte, ZOE): jedes Stammdaten-Feld, das sich gegenüber
+ * Herkunft je Feld beim Schreiben von Hand (Kartei, Akte, Manni): jedes Stammdaten-Feld, das sich gegenüber
  * dem gespeicherten Stand ändert (auch Leeren), kommt in `vonHand`. Ohne Altstand (neu angelegt) zählt
  * jedes gefüllte Feld. Was schon drinsteht, bleibt — ein älterer Browser-Stand ohne `vonHand` löscht nichts.
  */
@@ -956,7 +956,7 @@ export function massenStufe(alt: Kontakt[], neu: Kontakt[]): number {
   return neu.filter(k => vorher.has(k.id) && vorher.get(k.id) !== k.stufe).length;
 }
 
-/** Zusammenfassung für ZOE und die Kopfzeile. */
+/** Zusammenfassung für Manni und die Kopfzeile. */
 export function pipelineStand(kontakte: Kontakt[]): Record<Stufe, number> & { gesamt: number; ansprechbar: number } {
   const r = Object.fromEntries(STUFEN.map(st => [st, 0])) as Record<Stufe, number>;
   for (const k of kontakte) r[k.stufe] = (r[k.stufe] ?? 0) + 1;
@@ -1250,11 +1250,11 @@ export interface AktivitaetEingabe {
   ort?: string;
   /** Anlass eines Anrufs (U2 #58) — Pflicht bei gelber Telefon-Ampel (prüft die Route). */
   anlass?: string;
-  /** Kennung des ZOE-Vorschlags, aus dem die Aktivität stammt (29.09., idempotente Freigabe). */
+  /** Kennung des Manni-Vorschlags, aus dem die Aktivität stammt (29.09., idempotente Freigabe). */
   vorschlagId?: string;
   /** Die Aufgabe, aus der die Aktivität stammt (08.10., 4.7, idempotent). */
   aufgabeId?: string;
-  /** Aus einem ZOE-Vorschlag, freigegeben von … (29.09., #94). */
+  /** Aus einem Manni-Vorschlag, freigegeben von … (29.09., #94). */
   quelle?: 'zoe';
   freigegebenVon?: string;
   /** Spur eines Versands über eine Brevo-Vorlage (nur lib/brevo/senden-server.ts). */
@@ -1267,9 +1267,9 @@ export interface AktivitaetEingabe {
 /**
  * Eine Aktivität auf einen Kontakt anwenden — die eine Stelle, an der die
  * Regeln zusammenkommen: protokollieren, letzter Kontakt, Stufe vorwärts,
- * Wiedervorlage. Route und ZOE-Werkzeug rufen beide genau das hier.
+ * Wiedervorlage. Route und Manni-Werkzeug rufen beide genau das hier.
  */
-/** Form einer ZOE-Vorschlags-Kennung (lib/zoe/stapel.ts: `v-<zeit>-<zufall>`). */
+/** Form einer Manni-Vorschlags-Kennung (lib/manni/stapel.ts: `v-<zeit>-<zufall>`). */
 export const VORSCHLAG_KENNUNG = /^v-[a-z0-9-]{4,40}$/;
 /** Form einer Aufgaben-Kennung am Verlauf (4.7) — alle Kennungsformen der Aufgaben (Unteraufgaben mit „--“ eingeschlossen). */
 export const AUFGABE_KENNUNG = /^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$/;
@@ -1426,7 +1426,7 @@ export function sperreAufhebenVermerk(alt: Kontakt, neu: Kontakt, person: string
   return { ...neu, aktivitaeten: [...(neu.aktivitaeten ?? []), { am: jetztIso, art: 'system', text, von: person }] };
 }
 
-/** Ein ganzer Eintrag ohne Sperre (älteres Fenster, ZOE) hebt eine gespeicherte Sperre nie auf — Sperre gewinnt. */
+/** Ein ganzer Eintrag ohne Sperre (älteres Fenster, Manni) hebt eine gespeicherte Sperre nie auf — Sperre gewinnt. */
 export function sperreBehalten(neu: Kontakt, alt: Kontakt): Kontakt {
   return alt.werbesperre && !neu.werbesperre ? { ...neu, werbesperre: alt.werbesperre } : neu;
 }
@@ -1461,7 +1461,7 @@ export function fuerPerson(k: Kontakt, person: string, opts: { ibanVoll?: boolea
   return rest;
 }
 
-/** Kontakt nach Name, Firma, Mail oder Branche finden — für ZOE und die Suche. */
+/** Kontakt nach Name, Firma, Mail oder Branche finden — für Manni und die Suche. */
 export function findeKontakte(kontakte: Kontakt[], frage: string, n = 5): Kontakt[] {
   const w = frage.toLowerCase().split(/\s+/).filter(Boolean);
   if (!w.length) return [];

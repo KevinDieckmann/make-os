@@ -138,7 +138,7 @@ export interface TerminZeit { start: string; ende?: string; ganztags?: boolean; 
 export type TerminZeiten = Readonly<Record<string, TerminZeit>>;
 
 // ── Termin-Zeiten überall aus dem Termin (K6a, 29.09.) ───────────────────────
-// EINE Abbildung Termin → Zeit für alle Leser: die Akte (GET /api/kalender/bezug), ZOE (lib/zoe/crm-werkzeuge.ts), die
+// EINE Abbildung Termin → Zeit für alle Leser: die Akte (GET /api/kalender/bezug), Manni (lib/manni/crm-werkzeuge.ts), die
 // Heads (lib/heads/lauf.ts), Glocke/Heute (lib/heute/anstehend-server.ts). Server lesen über
 // lib/crm/termin-zeiten-server.ts `terminZeitenLesen` (ohne iCloud-Abgleich, fremd-private Termine fallen heraus).
 // `mitTerminZeit` setzt `wann`/`ort` NUR für die Anzeige bzw. für Datenpakete — nie zurückschreiben: ein Meeting mit

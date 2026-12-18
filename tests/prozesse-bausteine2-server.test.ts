@@ -94,8 +94,8 @@ async function wartetAuf(id: string) {
   return (await stapel()).find(v => v.einmalig === l.wartet!.wirkung)!;
 }
 async function stapelPost(body: Record<string, unknown>): Promise<{ status: number; j: Record<string, unknown> }> {
-  const { POST } = await import('@/app/api/zoe/stapel/route');
-  const r = await POST(new Request('http://test/api/zoe/stapel', { method: 'POST', headers: sitzung('pia'), body: JSON.stringify(body) }));
+  const { POST } = await import('@/app/api/manni/stapel/route');
+  const r = await POST(new Request('http://test/api/manni/stapel', { method: 'POST', headers: sitzung('pia'), body: JSON.stringify(body) }));
   return { status: r.status, j: await r.json() as Record<string, unknown> };
 }
 
@@ -161,7 +161,7 @@ describe('Mandat anlegen — ein Klick (Klasse geld)', () => {
   it('Dienstweg → 403, nichts angelegt, der Vorschlag bleibt offen; aus der Sitzung → Mandat über den CRM-Schreibweg, der Lauf geht weiter', async () => {
     const v = await wartetAuf(id);
     const { PROZESS_STAPEL_ART } = await import('@/lib/prozesse/lauf-stapel');
-    const { lies } = await import('@/lib/zoe/stapel');
+    const { lies } = await import('@/lib/manni/stapel');
     expect(await PROZESS_STAPEL_ART.freigeben((await lies()).find(x => x.id === v.id)!, 'pia', { sitzung: false })).toMatchObject({ ok: false, status: 403 });
     expect((await crm()).mandate.some(m => m.chanceId === 'ch-g')).toBe(false);
     expect((await stapel()).find(x => x.id === v.id)!.status).toBe('offen');

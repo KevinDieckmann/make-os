@@ -36,7 +36,7 @@ export interface AngebotStartProps {
   zuDeal?: (id: string) => void;
   /**
    * Arbeitsfläche (31.10.): die Liste ist die Seite selbst (Kopf „Angebote“); alles andere (Editor, Ansicht, Laden) steht im Rahmen der Seite.
-   * `huelle(inhalt, liste)` legt den Rahmen an — ohne gilt der Inhalt allein. `kopf` = die Kopf-Teile der Seite für die Liste (ZOE daneben, „⋯“).
+   * `huelle(inhalt, liste)` legt den Rahmen an — ohne gilt der Inhalt allein. `kopf` = die Kopf-Teile der Seite für die Liste (Manni daneben, „⋯“).
    */
   huelle?: (inhalt: ReactNode, liste: boolean) => ReactNode;
   kopf?: { neben?: ReactNode; mehr?: ReactNode };

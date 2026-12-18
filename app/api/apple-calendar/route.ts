@@ -6,7 +6,7 @@ import { kalenderBereich } from '@/lib/kalender/konto-bereich';
 import { verbunden, ladeStand, abgleichen, naechsterVersuchFaellig } from '@/lib/kalender/icloud';
 import { spawn } from 'child_process';
 import { loadJson, saveJson } from '@/lib/store/local-db';
-import { cacheFuerPerson, cacheMitBezug, type CacheEreignis } from '@/lib/kalender/zoe-sicht';
+import { cacheFuerPerson, cacheMitBezug, type CacheEreignis } from '@/lib/kalender/manni-sicht';
 import { ladeBezuege } from '@/lib/kalender/bezug-server';
 import type { BezugBestand } from '@/lib/kalender/bezug';
 import { EINSTELLUNGEN_LEER, fachKonten, ladeEinstellungen, wemGehoert } from '@/lib/kalender/einstellungen';
@@ -99,7 +99,7 @@ async function sichtFuer(person: string | null, bereich: 'privat' | 'business' |
   // Sicht Privat · Business (10.10.): mit `?space=` nur Termine aus Kalendern dieses Bereichs (wie GET /api/kalender, `spaceVonKalender`).
   const imBereich = (e: CacheEreignis) => !bereich || spaceVonKalender(einst, e.calendarName ?? '') === bereich;
   if (person === null) return events => (events as CacheEreignis[]).filter(imBereich).map(e => (e.persoenlich ? cacheFuerPerson(e, '', undefined) : e));
-  // 08.10. (Sicht-Prüfung Malin): „privat“/Anleger auch aus der Sicherung in `kalender-bezug` — wie GET /api/kalender und ZOE.
+  // 08.10. (Sicht-Prüfung Malin): „privat“/Anleger auch aus der Sicherung in `kalender-bezug` — wie GET /api/kalender und Manni.
   // Fehlt der Neben-Bestand (Lesefehler), gilt jeder Eintrag mit Eigentümer als privat: lieber „Belegt“ als ein Titel zu viel.
   let bezuege: BezugBestand | null = null, bezugFehlt = false;
   try { bezuege = await ladeBezuege(); } catch { bezugFehlt = true; }

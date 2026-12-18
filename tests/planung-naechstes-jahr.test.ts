@@ -1,7 +1,7 @@
 // ─── Planen im nächsten Jahr — durch die echten Schreibwege (30.09.) ────────
 // Kevin: „bis Ende nächsten Jahres planen“. Jahresziele mit `jahr`, Meilensteine
-// mit Datum im nächsten Jahr, „Fokus des Jahres“ je Jahr, ZOE verschiebt ins
-// nächste Jahr. Geprüft über die Routen (wie im Browser) und das ZOE-Werkzeug.
+// mit Datum im nächsten Jahr, „Fokus des Jahres“ je Jahr, Manni verschiebt ins
+// nächste Jahr. Geprüft über die Routen (wie im Browser) und das Manni-Werkzeug.
 // Eigener Datenordner, erfundene Einträge.
 import { meldungVon } from '@/lib/werkzeuge/vertrag';
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
@@ -77,8 +77,8 @@ describe('Meilensteine im nächsten Jahr — über den vorhandenen Schreibweg', 
     expect((await meilensteine.PATCH(req('/api/state/meilensteine', 'PATCH', { ops: [{ op: 'upsert', eintrag: ohne }] }))).status).toBe(200);
     expect((await ladeMs()).find(x => x.id === 'ms-n1')).toMatchObject({ faellig: `${N}-09-01` });
   });
-  it('ZOE verschiebt ins nächste Jahr; ein abgeleiteter Meilenstein bleibt dann „angepasst“', async () => {
-    const { WERKZEUGE } = await import('@/lib/zoe/werkzeuge');
+  it('Manni verschiebt ins nächste Jahr; ein abgeleiteter Meilenstein bleibt dann „angepasst“', async () => {
+    const { WERKZEUGE } = await import('@/lib/manni/werkzeuge');
     expect(meldungVon(await WERKZEUGE.setze_meilenstein.lauf({ titel: 'Launch nächstes', faellig: `${N}-04-20`, fortschritt: 20 }, 'http://test', 'kevin'))).toMatch(/verschoben.*20%/);
     const m = (await ladeMs()).find(x => x.abgeleitetVon === 'z-launch')!;
     expect(m).toMatchObject({ faellig: `${N}-04-20`, fortschritt: 20, angepasst: true });
@@ -104,10 +104,10 @@ describe('Fokus des Jahres je Jahr', () => {
     expect((await ziele.PUT(req('/api/state/ziele', 'PUT', { horizont: `jahr:${J + 40}`, fokus: 'x' }))).status).toBe(400);
     expect((await ziele.PUT(req('/api/state/ziele', 'PUT', { horizont: 'prio:jahresabschluss', fokus: 'x' }))).status).toBe(200);
   });
-  it('ZOE setzt den Fokus fürs nächste Jahr', async () => {
+  it('Manni setzt den Fokus fürs nächste Jahr', async () => {
     // Seit 09.10. in den getrennten Fokus-Beständen (Privat ≠ Business, lib/planung/fokus.ts) — der gemischte Bestand `ziele` bleibt unberührt.
     const vorher = (await db.loadJson<{ fokus: Record<string, string> }>('ziele'))!.fokus;
-    const { WERKZEUGE } = await import('@/lib/zoe/werkzeuge');
+    const { WERKZEUGE } = await import('@/lib/manni/werkzeuge');
     expect(meldungVon(await WERKZEUGE.setze_fokus.lauf({ horizont: 'jahr', space: 'privat', jahr: N, text: 'Gesund bleiben' }, 'http://test', 'kevin'))).toMatch(/Gilt ab Januar/);
     expect((await db.loadJson<{ fokus: Record<string, string> }>('ziele'))!.fokus).toEqual(vorher);
     const neu = (await db.loadJson<{ fokus: Record<string, string> }>('fokus-privat--test-haus'))!.fokus;

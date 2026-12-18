@@ -12,7 +12,7 @@ import type {
 
 export const ICH = 'person-a';
 const T = (stunde: number, minute = 0) => `2026-10-08T${String(stunde).padStart(2, '0')}:${String(minute).padStart(2, '0')}:00.000Z`;
-const KI = { erzeugt: true as const, durch: 'ZOE (KI-Modell)', hinweis: 'Von einer KI erzeugt — bitte prüfen.', zeit: T(7, 30) };
+const KI = { erzeugt: true as const, durch: 'Manni (KI-Modell)', hinweis: 'Von einer KI erzeugt — bitte prüfen.', zeit: T(7, 30) };
 
 // ── Threads ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -59,10 +59,10 @@ export const FADEN_MITARBEITER: Faden = {
 
 const kurz = (f: Faden): FadenKurz => ({ id: f.id, titel: f.titel, agent: f.agent, status: f.status, aktualisiert: f.aktualisiert, ...(f.elternId ? { elternId: f.elternId } : {}) });
 
-export const FADEN_ZOE_KURZ: FadenKurz = { id: 'fd-00000000-0000-4000-8000-000000000004', titel: 'Tages-Briefing', agent: { art: 'zoe' }, status: 'offen', aktualisiert: T(7, 0) };
+export const FADEN_MANNI_KURZ: FadenKurz = { id: 'fd-00000000-0000-4000-8000-000000000004', titel: 'Tages-Briefing', agent: { art: 'zoe' }, status: 'offen', aktualisiert: T(7, 0) };
 
 export const FADEN_ANTWORT = { ok: true, faden: FADEN_HEAD, stand: 'stand-beispiel-1', kinder: [kurz(FADEN_MITARBEITER)] } satisfies FadenAntwort;
-export const FADEN_LISTE = { ok: true, faeden: [FADEN_ZOE_KURZ, kurz(FADEN_HEAD), kurz(FADEN_MITARBEITER)] } satisfies FadenListeAntwort;
+export const FADEN_LISTE = { ok: true, faeden: [FADEN_MANNI_KURZ, kurz(FADEN_HEAD), kurz(FADEN_MITARBEITER)] } satisfies FadenListeAntwort;
 export const FADEN_SENDEN = {
   ok: true, faden: FADEN_HEAD, stand: 'stand-beispiel-2', antwort: nachrichtenHead[1], stapelOffen: 2, ki: KI,
 } satisfies FadenSendenAntwort;
@@ -143,7 +143,7 @@ export const HEADS: HeadKarte[] = [
 
 export const AGENTEN = {
   ok: true,
-  zoe: { letzteFaeden: [FADEN_ZOE_KURZ] },
+  zoe: { letzteFaeden: [FADEN_MANNI_KURZ] },
   heads: HEADS,
   ueberblick: {
     briefing: 'Ruhiger Tag: zwei Entwürfe warten auf Freigabe, die Monatsabschluss-Frist läuft Freitag ab.',

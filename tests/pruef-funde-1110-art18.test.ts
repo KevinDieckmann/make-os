@@ -1,4 +1,4 @@
-// ─── Prüf-Funde 11.10. — Art. 18 LIVE gegen die Kartei: ZOE-Entwurf (M7) und Freigabe der Inbox-Vorschläge (N8) ────────────
+// ─── Prüf-Funde 11.10. — Art. 18 LIVE gegen die Kartei: Manni-Entwurf (M7) und Freigabe der Inbox-Vorschläge (N8) ────────────
 // Die Zuordnung im Strom bzw. ein liegender Vorschlag kann älter sein als die Einschränkung. Postfach-Spiegel und interner Aufgaben-Weg sind
 // nachgebaut (kein Netz, kein Modell); die Kartei liegt in einem eigenen Datenordner mit erfundenen Personen.
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
@@ -20,7 +20,7 @@ vi.mock('@/lib/inbox/gespraech-server', () => ({
   }),
 }));
 vi.mock('@/lib/inbox/strom-server', () => ({ stromRoh: async () => ({ gespraeche: [{ id: 'gm~1' }] }) }));
-vi.mock('@/lib/zoe/innen', () => ({ innen: async (pfad: string, _m: string, body: Record<string, unknown>) => { innenAufrufe.push({ pfad, body }); return { status: 200, json: { ok: true } }; } }));
+vi.mock('@/lib/manni/innen', () => ({ innen: async (pfad: string, _m: string, body: Record<string, unknown>) => { innenAufrufe.push({ pfad, body }); return { status: 200, json: { ok: true } }; } }));
 
 const D = 'example.invalid';
 let db: typeof import('@/lib/store/local-db');
@@ -33,7 +33,7 @@ beforeAll(async () => {
 });
 afterAll(() => rmSync(ordner, { recursive: true, force: true }));
 
-describe('M7 — ZOE-Entwurf: Art. 18 live (die Zuordnung im Strom trägt noch keine Sperre)', () => {
+describe('M7 — Manni-Entwurf: Art. 18 live (die Zuordnung im Strom trägt noch keine Sperre)', () => {
   it('409 vor jedem Modellaufruf', async () => {
     const { inboxEntwurf } = await import('@/lib/inbox/entwurf');
     await expect(inboxEntwurf('pa', 'gm~1')).rejects.toMatchObject({ status: 409 });
@@ -42,7 +42,7 @@ describe('M7 — ZOE-Entwurf: Art. 18 live (die Zuordnung im Strom trägt noch k
 
 describe('N8 — Freigabe eines Inbox-Vorschlags: Art. 18 live gegen die Kartei', () => {
   const vorschlag = async (id: string, kontaktId: string) => {
-    const { lege } = await import('@/lib/zoe/stapel');
+    const { lege } = await import('@/lib/manni/stapel');
     return lege({
       werkzeug: 'inbox_aufgabe', gruppe: 'inbox', titel: 'Aufgabe aus der Inbox — eine Frage an dich', nachher: 'Aufgabe aus einer Nachricht — Einzelheiten in der Inbox',
       eingabe: { gespraech: 'gm~1', space: 'business', aufgabe: { title: 'Frage beantworten', description: 'Aus der Inbox', priority: 'medium', space: 'business', bezug: { kontaktId, firmaId: 'f-a' } } },

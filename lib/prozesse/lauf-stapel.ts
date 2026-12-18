@@ -1,5 +1,5 @@
 // ─── Prozesse · Lauf-Motor — die Stapel-Art `prozess` (Etappe C1, 21.10.; ANALYSE_100.md Punkte 61, 64; VORLAGEN_KUNDENGEWINNUNG.md 5.2 N12) ────────────────
-// Der Freigabe-Baustein IST der ZOE-Stapel (Punkt 61) — kein zweites Postfach. Ein Lauf legt Vorschläge mit Bezug `{ art: 'prozess', id: <lauf>-<schritt> }`
+// Der Freigabe-Baustein IST der Manni-Stapel (Punkt 61) — kein zweites Postfach. Ein Lauf legt Vorschläge mit Bezug `{ art: 'prozess', id: <lauf>-<schritt> }`
 // (lib/prozesse/lauf-server.ts) — die Ausgänge sind Äste des Laufs:
 //   freigegeben   → „ja“: Mail bzw. WhatsApp geht SOFORT raus (N12, Entscheidung 21.10.) — über das eigene Postfach (dieselbe Stelle wie die Inbox,
 //                   lib/inbox/senden-server.ts) bzw. die Business-Nummer (lib/whatsapp/senden.ts), ALS die freigebende Person aus der SITZUNG (nie der Dienstweg,
@@ -15,8 +15,8 @@
 // Vor der Wirkung wird neu geprüft (Punkt 64): der Lauf wartet noch auf GENAU diesen Vorschlag, auf derselben Version, der Prozess läuft — sonst 409 statt
 // still weiter. Agenten-Ergebnisse (Sorte `agent`): freigeben = übernommen (der Lauf ging schon weiter, er wartet nicht darauf).
 
-import type { StapelArtFreigabe } from '@/lib/zoe/stapel-arten';
-import type { Vorschlag } from '@/lib/zoe/stapel';
+import type { StapelArtFreigabe } from '@/lib/manni/stapel-arten';
+import type { Vorschlag } from '@/lib/manni/stapel';
 import type { SendeAuftrag, VorschlagWirkung } from './lauf-regeln';
 
 type Fehler = { ok: false; status: 400 | 403 | 404 | 409 | 413; fehler: string };
@@ -87,7 +87,7 @@ async function laufZumVorschlag(v: Vorschlag) {
 
 export const PROZESS_STAPEL_ART: StapelArtFreigabe = {
   freigeben: async (vIn, person, opt) => {
-    const [{ personImHaushaltDesInhabers }, { beanspruche, loslassen, entscheide }] = await Promise.all([import('@/lib/zugang/haushalt-inhaber'), import('@/lib/zoe/stapel')]);
+    const [{ personImHaushaltDesInhabers }, { beanspruche, loslassen, entscheide }] = await Promise.all([import('@/lib/zugang/haushalt-inhaber'), import('@/lib/manni/stapel')]);
     if (!person || !(await personImHaushaltDesInhabers(person))) return nein(403, 'Nur im Haushalt des Inhabers.');
     const a = await beanspruche(vIn.id, person, v => {
       if (v.bezug?.art !== 'prozess') return { status: 404, fehler: 'Vorschlag nicht gefunden.' };
@@ -117,7 +117,7 @@ export const PROZESS_STAPEL_ART: StapelArtFreigabe = {
       let danachAufgabe: string | undefined;
       const sende = v.eingabe._sende as SendeAuftrag | undefined;
       if (sende) {
-        // N12: nur aus der eigenen Sitzung — der Dienstweg (ZOE, Takt, Skripte) sendet nie, auch nicht mit Person.
+        // N12: nur aus der eigenen Sitzung — der Dienstweg (Manni, Takt, Skripte) sendet nie, auch nicht mit Person.
         if (!opt.sitzung) { await loslassen(v.id); return nein(403, 'Senden nur aus der eigenen Sitzung — über den Dienstweg wird nichts gesendet.'); }
         const s = geaendert(sende, opt.eingabe);
         if ('ok' in s) { await loslassen(v.id); return s; }
@@ -127,7 +127,7 @@ export const PROZESS_STAPEL_ART: StapelArtFreigabe = {
       }
       const wirkung = v.eingabe._wirkung as VorschlagWirkung | undefined;
       if (wirkung) {
-        // Wie N12: nur aus der eigenen Sitzung — der Dienstweg (ZOE, Takt, Skripte) legt kein Mandat an, startet keinen Fall und lädt nie ein.
+        // Wie N12: nur aus der eigenen Sitzung — der Dienstweg (Manni, Takt, Skripte) legt kein Mandat an, startet keinen Fall und lädt nie ein.
         if (!opt.sitzung) { await loslassen(v.id); return nein(403, 'Nur aus der eigenen Sitzung — über den Dienstweg wird nichts übernommen.'); }
         const [{ einmalig }, { wirkungUebernehmen }] = await Promise.all([import('@/lib/store/anfragen'), import('./bausteine-server')]);
         let r: Awaited<ReturnType<typeof wirkungUebernehmen>>;

@@ -1,5 +1,5 @@
-// ─── Planung mit ZOE — der Wochenvorschlag als Regelwerk (rein, getestet, 31.10.) ─────────────────────────────────────────────────
-// Kevin 31.10.: „Planung mit ZOE — heute fertig.“ ZOE schlägt je Person für eine Woche Fokus-Blöcke für die wichtigsten Aufgaben und Meilensteine
+// ─── Planung mit Manni — der Wochenvorschlag als Regelwerk (rein, getestet, 31.10.) ─────────────────────────────────────────────────
+// Kevin 31.10.: „Planung mit Manni — heute fertig.“ Manni schlägt je Person für eine Woche Fokus-Blöcke für die wichtigsten Aufgaben und Meilensteine
 // vor — in FREIE Zeit, nie über Termine, Abwesenheit oder Business-frei, mit Puffer — dazu die Top 3 der Woche und den Hinweis „nicht machbar“, wenn der
 // Bedarf die freie Zeit übersteigt. Übernommen wird erst per Klick (Server: ./wochenvorschlag-server.ts → `blockAnlegen`, Regel 3).
 //
@@ -341,11 +341,11 @@ export function wochenvorschlagRechnen(e: WvEingabe): Wochenvorschlag {
   }
   if (ohnePlatz.length) hinweise.push({ art: 'kein-platz', text: `Kein Platz mehr diese Woche für: ${ohnePlatz.slice(0, 4).map(t => `„${t}“`).join(', ')}${ohnePlatz.length > 4 ? ` und ${ohnePlatz.length - 4} weitere` : ''}.` });
   for (const m of (e.machbarkeit ?? []).slice(0, 4)) hinweise.push({ art: m.status, text: `„${m.titel}“: ${m.text}` });
-  if (!kandidaten.length) hinweise.push({ art: 'woche', text: 'Nichts Dringendes oder Wichtiges offen — ZOE schlägt keine Blöcke „zur Auffüllung“ vor.' });
+  if (!kandidaten.length) hinweise.push({ art: 'woche', text: 'Nichts Dringendes oder Wichtiges offen — Manni schlägt keine Blöcke „zur Auffüllung“ vor.' });
 
   const neu = bloecke.length - fest.length;
   const begruendung = !bloecke.length
-    ? (kandidaten.length ? `Für diese Woche ist keine freie Zeit mehr da (${e.bereich === 'business' ? 'Arbeitszeit' : 'Privat-Fenster'} voll mit Terminen, Abwesenheit oder Business-frei).` : 'Diese Woche gibt es nichts, wofür ZOE Zeit freihalten müsste.')
+    ? (kandidaten.length ? `Für diese Woche ist keine freie Zeit mehr da (${e.bereich === 'business' ? 'Arbeitszeit' : 'Privat-Fenster'} voll mit Terminen, Abwesenheit oder Business-frei).` : 'Diese Woche gibt es nichts, wofür Manni Zeit freihalten müsste.')
     : `${neu ? `${neu} Fokus-Block${neu === 1 ? '' : 'e'}` : 'Keine neuen Blöcke'} für die wichtigsten Punkte der Woche — in ${e.bereich === 'business' ? 'deiner freien Arbeitszeit' : 'deinem Privat-Fenster'}, um alle Termine herum, mit ${WV.PUFFER_MIN} Minuten Puffer, höchstens ${WV.MAX_JE_TAG} am Tag. Frei: ${std(freiMin)} h · eingeplant: ${std(geplantMin)} h.`;
 
   return {

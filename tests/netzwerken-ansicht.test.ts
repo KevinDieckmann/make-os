@@ -21,7 +21,7 @@ function enthaeltMake(html: string): string[] {
   const funde: string[] = [];
   if (/make/i.test(html)) funde.push('Text „make“');
   for (const [name, wert] of Object.entries(FARBE)) if (typeof wert === 'string' && wert.startsWith('#') && html.toLowerCase().includes(wert.toLowerCase())) funde.push(`App-Farbe ${name} ${wert}`);
-  for (const t of ['MAKE OS', 'MAKE Innovation', 'KD Ventures', 'ZOE', 'Markttraktion', 'var(--schrift-']) if (html.includes(t)) funde.push(t);
+  for (const t of ['MAKE OS', 'MAKE Innovation', 'KD Ventures', 'Manni', 'Markttraktion', 'var(--schrift-']) if (html.includes(t)) funde.push(t);
   return funde;
 }
 

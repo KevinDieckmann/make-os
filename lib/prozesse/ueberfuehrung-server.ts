@@ -4,7 +4,7 @@
 //     läuft der alte Weg (nie keiner). Schreibt nie.
 //   · `vergleichMeldenServer` — ein Weg meldet sein Wirkungsbild (alt: der Einstiegspunkt im Schatten; neu: der feste Schritt im Schatten des Motors). Schreibt NUR
 //     `ueberfuehrung.vergleich` des ersetzenden Prozesses (Zähler, Kennungen) — als System, ohne Werte im Protokoll. Wirft nie.
-//   · `ueberfuehren` / `umschalten` / `zurueckInDenSchattenServer` — nur volle Mitglieder per Sitzung (die Route prüft: Dienstweg 403, ZOE und Takt schalten nie um).
+//   · `ueberfuehren` / `umschalten` / `zurueckInDenSchattenServer` — nur volle Mitglieder per Sitzung (die Route prüft: Dienstweg 403, Manni und Takt schalten nie um).
 //     Umschalten = erst „scharf schalten“ im Motor (Status aktiv, Budget 0, nur neue Fälle — vorhandener Weg), DANN die Phase: dazwischen arbeitet der alte Weg
 //     (die Weiche verlangt beides), so gibt es keinen Moment mit beiden bzw. keinem.
 

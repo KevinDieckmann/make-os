@@ -2,8 +2,8 @@
 
 // ─── Agenten-Seite: „Kosten je Auftrag“ aus der Lauf-Spur (10.10., Paket V1 „Messen & sparen“, AGENTEN_KONZEPT_V2.md C9, Teil F) ──────────
 // Erreichbar über „⋯“ unten im Hintergrund-Feld. Zeigt nur, was der Server für dieses Konto liefert (GET /api/agenten/kosten — eigene Ketten,
-// Sicht Privat/Business serverseitig): je Auftrag (Kette ZOE → Head → Mitarbeiter) wann, wer, Dauer, Kosten, Werkzeuge, Cache-Anteil; oben
-// Summen 7/30 Tage und die „Zeit bis zum ersten Wort“ von ZOE. Ein Inhaber sieht darunter die Summen der Instanz — nur Zahlen, nie fremde
+// Sicht Privat/Business serverseitig): je Auftrag (Kette Manni → Head → Mitarbeiter) wann, wer, Dauer, Kosten, Werkzeuge, Cache-Anteil; oben
+// Summen 7/30 Tage und die „Zeit bis zum ersten Wort“ von Manni. Ein Inhaber sieht darunter die Summen der Instanz — nur Zahlen, nie fremde
 // Einzelheiten. Nur Messwerte, keine Inhalte.
 
 import { useEffect, useState } from 'react';
@@ -37,7 +37,7 @@ export function KostenFenster({ onZu }: { onZu: () => void }) {
   // Namen der Agenten aus dem, was die Seite ohnehin zeigt (die Spur trägt nur Kennungen).
   const heads = agenten.zustand === 'da' ? agenten.daten.heads : [];
   const name = (schluessel: string): string => {
-    if (schluessel === 'zoe') return 'ZOE';
+    if (schluessel === 'zoe') return 'Manni';
     const [art, headId, mId] = schluessel.split(':');
     const h = heads.find(x => x.id === headId);
     if (art === 'head') return h?.kurz ?? 'Head';
@@ -50,7 +50,7 @@ export function KostenFenster({ onZu }: { onZu: () => void }) {
       {abruf.zustand === 'laedt' && <Leer>Wird geladen …</Leer>}
       {(abruf.zustand === 'gesperrt' || abruf.zustand === 'fehler' || abruf.zustand === 'kommt') && <Hinweis art={abruf.zustand === 'fehler' ? 'kritisch' : 'info'}>{abruf.text}</Hinweis>}
       {abruf.zustand === 'da' && <Inhalt d={abruf.daten} name={name} jetzt={jetzt} />}
-      <Hinweis art="info">Nur Messwerte, keine Inhalte: wann, welche Agenten, wie lange, welches Modell, wie viele Werkzeuge — Kosten sind Schätzungen nach Preisliste. Ein Auftrag umfasst alles, was er angestoßen hat (ZOE → Head → Mitarbeiter).</Hinweis>
+      <Hinweis art="info">Nur Messwerte, keine Inhalte: wann, welche Agenten, wie lange, welches Modell, wie viele Werkzeuge — Kosten sind Schätzungen nach Preisliste. Ein Auftrag umfasst alles, was er angestoßen hat (Manni → Head → Mitarbeiter).</Hinweis>
     </Fenster>
   );
 }
@@ -63,14 +63,14 @@ function Inhalt({ d, name, jetzt }: { d: KostenAntwort; name: (s: string) => str
       <Raster min={150}>
         <Kennzahl klein wert={euroText(e.tage7.euroCent)} label="Letzte 7 Tage" unter={`${e.tage7.ketten} Aufträge`} />
         <Kennzahl klein wert={euroText(e.tage30.euroCent)} label="Letzte 30 Tage" unter={`${e.tage30.ketten} Aufträge`} />
-        <Kennzahl klein wert={e.zoe.ttftP50 != null ? sekunden(e.zoe.ttftP50) : undefined} label="Zeit bis zum ersten Wort (ZOE)" unter={e.zoe.ttftP95 != null ? `95 % unter ${sekunden(e.zoe.ttftP95)}` : 'noch nicht gemessen'} />
+        <Kennzahl klein wert={e.zoe.ttftP50 != null ? sekunden(e.zoe.ttftP50) : undefined} label="Zeit bis zum ersten Wort (Manni)" unter={e.zoe.ttftP95 != null ? `95 % unter ${sekunden(e.zoe.ttftP95)}` : 'noch nicht gemessen'} />
         <Kennzahl klein wert={e.tage30.cacheQuote != null ? prozent(e.tage30.cacheQuote) : undefined} label="Aus dem Zwischenspeicher" unter="Anteil der Eingabe" />
       </Raster>
       <div style={{ display: 'grid', gap: ABSTAND.s }}>
         <span style={{ ...MIKRO }}>Aufträge der letzten 30 Tage</span>
         {e.ketten.length
           ? <Liste>{e.ketten.map(k => <KetteZeileAnzeige key={k.kette} k={k} name={name} jetzt={jetzt} />)}</Liste>
-          : <Leer symbol="◷">Noch keine gemessenen Aufträge — sobald ZOE oder ein Head arbeitet, steht hier, was es gekostet hat.</Leer>}
+          : <Leer symbol="◷">Noch keine gemessenen Aufträge — sobald Manni oder ein Head arbeitet, steht hier, was es gekostet hat.</Leer>}
       </div>
       {d.instanz && <Instanz d={d} />}
     </div>
@@ -111,7 +111,7 @@ function Instanz({ d }: { d: KostenAntwort }) {
       <span style={{ ...MIKRO }}>Ganze Instanz (nur Summen)</span>
       {d.bereiche.map(b => <SummeZeile key={`30-${b}`} titel={`${BEREICH_NAME[b]} · 30 Tage`} s={i.tage30[b]} />)}
       {d.bereiche.map(b => <SummeZeile key={`7-${b}`} titel={`${BEREICH_NAME[b]} · 7 Tage`} s={i.tage7[b]} />)}
-      <Eigenschaft label="Erstes Wort von ZOE (alle, 30 Tage)">{i.zoe30.zuege ? `${sekunden(i.zoe30.ttftP50)} im Mittel · 95 % unter ${sekunden(i.zoe30.ttftP95)}` : 'noch nicht gemessen'}</Eigenschaft>
+      <Eigenschaft label="Erstes Wort von Manni (alle, 30 Tage)">{i.zoe30.zuege ? `${sekunden(i.zoe30.ttftP50)} im Mittel · 95 % unter ${sekunden(i.zoe30.ttftP95)}` : 'noch nicht gemessen'}</Eigenschaft>
     </div>
   );
 }

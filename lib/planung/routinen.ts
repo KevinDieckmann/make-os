@@ -180,7 +180,7 @@ export function routineBelegt(r: Routine): Routine {
 
 /**
  * DIE Filterstelle für Antworten an eine Person (08.10.): eigene und gemeinsame Routinen voll, fremde nur als „Belegt“
- * (`routineBelegt`). `betrachter` null = Systemlauf ohne Person (Takt, ZOE-Hintergrund) → unverändert wie bisher.
+ * (`routineBelegt`). `betrachter` null = Systemlauf ohne Person (Takt, Manni-Hintergrund) → unverändert wie bisher.
  * Rein; genutzt von GET/PATCH/PUT `/api/state/routinen`. Tests: tests/routinen-belegt.test.ts.
  */
 export function routinenFuerBetrachter(routinen: readonly Routine[], betrachter: string | null): Routine[] {

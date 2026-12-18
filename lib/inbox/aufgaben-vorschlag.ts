@@ -122,7 +122,7 @@ export function handlungAus(n: HandlungsNachricht, heute: string): Handlung | nu
 /** „TT.MM.“ aus „JJJJ-MM-TT“. */
 export const tagKurz = (d: string): string => `${d.slice(8, 10)}.${d.slice(5, 7)}.`;
 
-/** Der Titel des Stapel-Eintrags — OHNE Betreff, Namen oder Mailtext (er steht dauerhaft in den ZOE-Entscheidungen). Rein. */
+/** Der Titel des Stapel-Eintrags — OHNE Betreff, Namen oder Mailtext (er steht dauerhaft in den Manni-Entscheidungen). Rein. */
 export function stapelTitel(h: Handlung): string {
   const was = h.grund === 'frist' ? `Frist ${h.datum ? tagKurz(h.datum) : ''}`.trim() : h.grund === 'dokument' ? `${h.dokument ?? 'Dokument'} prüfen` : h.grund === 'bitte' ? 'eine Bitte an dich' : 'eine Frage an dich';
   return `Aufgabe aus der Inbox — ${was}`;

@@ -1,4 +1,4 @@
-// ─── Die zwei Scores (21.10.) — Route, Trennung, ZOE, Heute, Finanzen ─────────────────────────────────────────────────────────────────
+// ─── Die zwei Scores (21.10.) — Route, Trennung, Manni, Heute, Finanzen ─────────────────────────────────────────────────────────────────
 // Wächter „Sicht X bekommt nichts aus Y“ mit erfundenen Personen (Temp-Datenordner, nie .data/):
 //   person-a  Inhaber, Haushalt haus-t, Einwilligung (a) Gesundheit, Körperwerte, teilt Gesundheit mit person-b
 //   person-b  Mitglied haus-t (die zweite Person) — bekommt NIE den Gesundheitsteil von person-a, auch nicht geteilt
@@ -133,7 +133,7 @@ describe('GET /api/scores — nur die eigenen, je Sicht nur ihr Score', () => {
   }, 60_000);
 });
 
-describe('ZOE: der Brain-Block — je Sicht nur ihr Score, ohne Einwilligung (b) ohne Gesundheit, nie gemischt', () => {
+describe('Manni: der Brain-Block — je Sicht nur ihr Score, ohne Einwilligung (b) ohne Gesundheit, nie gemischt', () => {
   it('promptBrain mit Sicht trägt nur den Score dieser Sicht; „nur Business“ nie einen Privat-Score', async () => {
     const { gatherBrain, promptBrain, blockIndex } = await import('@/lib/brain');
     const b = await gatherBrain(heute, 'person-a');

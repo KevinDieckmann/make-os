@@ -18,7 +18,7 @@ const tzVorher = process.env.TZ;
 afterEach(() => { process.env.TZ = tzVorher; vi.useRealTimers(); });
 
 let db: typeof import('@/lib/store/local-db');
-type Auftrag = import('@/lib/zoe/auftraege').Auftrag;
+type Auftrag = import('@/lib/manni/auftraege').Auftrag;
 
 const konto = (id: string, speicher: string, rolle: 'inhaber' | 'mitglied') =>
   ({ id, speicher, email: `${speicher}@example.invalid`, name: `${speicher} Probe`, rolle, hash: 'x', salz: 'y', angelegt: '2026-01-01', teilt: { gesundheit: [] as string[] }, haushalt: 'probe-haus' });
@@ -35,7 +35,7 @@ const auftrag = (x: Partial<Auftrag> & { id: string; name: string; tag: string; 
 // ── 1. Warteschlange nie still kürzen ──────────────────────────────────────────────────────────────────────────────────
 describe('Warteschlange: aufräumen statt abschneiden', () => {
   it('heutige Riegel-Einträge bleiben, auch wenn es mehr als 400 sind — der Morgenlauf läuft nicht doppelt', async () => {
-    const q = await import('@/lib/zoe/auftraege');
+    const q = await import('@/lib/manni/auftraege');
     const jetzt = new Date('2026-10-09T10:00:00Z');
     // Der Morgenlauf steht ganz hinten (ältester des Tages), davor 450 erledigte Tageslauf-Pulse von heute.
     const liste = [
@@ -51,7 +51,7 @@ describe('Warteschlange: aufräumen statt abschneiden', () => {
   });
 
   it('ältere erledigte nach 7 Tagen weg, davon höchstens 400 — offene nie', async () => {
-    const { aufraeumen, GRENZE } = await import('@/lib/zoe/auftraege');
+    const { aufraeumen, GRENZE } = await import('@/lib/manni/auftraege');
     const jetzt = new Date('2026-10-09T10:00:00Z');
     const alt = Array.from({ length: 500 }, (_, i) => auftrag({ id: `a-alt-${i}`, name: 'hoi', tag: '2026-10-05', status: 'fertig', zeit: new Date(Date.parse('2026-10-05T06:00:00Z') + i * 1000).toISOString() }));
     const uralt = auftrag({ id: 'a-uralt', name: 'hoi', tag: '2026-09-20', status: 'fehler' });
@@ -66,7 +66,7 @@ describe('Warteschlange: aufräumen statt abschneiden', () => {
   });
 
   it('über der harten Grenze werden NEUE abgelehnt (gezählt) — nichts Vorhandenes fällt weg', async () => {
-    const q = await import('@/lib/zoe/auftraege');
+    const q = await import('@/lib/manni/auftraege');
     const jetzt = new Date('2026-10-09T10:00:00Z');
     const voll = Array.from({ length: q.HARTE_GRENZE }, (_, i) => auftrag({ id: `a-o-${i}`, name: 'research', tag: '2026-10-09', status: 'offen' }));
     await db.saveJson('zoe-auftraege', { auftraege: voll });
@@ -79,12 +79,12 @@ describe('Warteschlange: aufräumen statt abschneiden', () => {
     await db.saveJson('zoe-auftraege', { auftraege: [] });
   });
 
-  it('POST /api/zoe/auftraege: mehr als 40 auf einmal → 413 statt still gekürzt', async () => {
-    const route = await import('@/app/api/zoe/auftraege/route');
+  it('POST /api/manni/auftraege: mehr als 40 auf einmal → 413 statt still gekürzt', async () => {
+    const route = await import('@/app/api/manni/auftraege/route');
     const auftraege = Array.from({ length: 41 }, (_, i) => ({ art: 'agent', name: 'research', auftrag: `Thema ${i}` }));
-    const r = await route.POST(new Request('http://t/api/zoe/auftraege', { method: 'POST', headers: { 'content-type': 'application/json', 'x-make-key': process.env.MAKE_OS_KEY!, 'x-make-person': 'person-a' }, body: JSON.stringify({ auftraege }) }));
+    const r = await route.POST(new Request('http://t/api/manni/auftraege', { method: 'POST', headers: { 'content-type': 'application/json', 'x-make-key': process.env.MAKE_OS_KEY!, 'x-make-person': 'person-a' }, body: JSON.stringify({ auftraege }) }));
     expect(r.status).toBe(413);
-    expect(await (await import('@/lib/zoe/auftraege')).lies()).toHaveLength(0);
+    expect(await (await import('@/lib/manni/auftraege')).lies()).toHaveLength(0);
   });
 });
 
@@ -137,7 +137,7 @@ describe('Not-Aus fail-closed: unlesbare Einstellungen = angehalten', () => {
 // ── 3. Überlappende Läufe: Herzschlag, Pause nach Fehlschlag, Riegel des Morgenlaufs ──────────────────────────────────────
 describe('Überlappende Läufe', () => {
   it('ein Fehlschlag steht nicht sofort wieder zur Übernahme bereit (Pause 5 · 3^(n−1) Min.)', async () => {
-    const q = await import('@/lib/zoe/auftraege');
+    const q = await import('@/lib/manni/auftraege');
     await db.saveJson('zoe-auftraege', { auftraege: [] });
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-10-09T08:00:00Z'));
@@ -155,7 +155,7 @@ describe('Überlappende Läufe', () => {
   });
 
   it('Herzschlag hält die Pacht eines lebenden Laufs frisch — nur der Halter, höchstens 15 Min. nach Beginn', async () => {
-    const q = await import('@/lib/zoe/auftraege');
+    const q = await import('@/lib/manni/auftraege');
     await db.saveJson('zoe-auftraege', { auftraege: [] });
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-10-09T09:00:00Z'));
@@ -181,7 +181,7 @@ describe('Überlappende Läufe', () => {
   });
 
   it('Riegel und Engpass rein: läuft = kein zweiter Start; 3 Fehlversuche bzw. ab Mittag einer → übrige laufen', async () => {
-    const t = await import('@/lib/zoe/takt');
+    const t = await import('@/lib/manni/takt');
     const heute = '2026-10-09';
     const jetzt = new Date('2026-10-09T08:00:00Z');
     expect(t.tagesstartLaeuft({ laeuft: { tag: heute, seit: '2026-10-09T07:50:00Z' } }, heute, jetzt)).toBe(true);
@@ -198,7 +198,7 @@ describe('Überlappende Läufe', () => {
 // ── 4. + 8. Der Takt selbst: Engpass umgehen, Tageslauf mit Person ────────────────────────────────────────────────────
 describe('Takt: hakt der Morgenlauf, laufen die übrigen Läufe; der Tageslauf trägt die Person', () => {
   it('drei Fehlversuche heute → Morgen-Lauf wird trotzdem eingereiht (vorher: den ganzen Tag nichts)', async () => {
-    const { faellig } = await import('@/lib/zoe/takt');
+    const { faellig } = await import('@/lib/manni/takt');
     const jetzt = new Date('2026-10-09T08:30:00Z'); // 10:30 Berlin
     await db.saveJson('tagesstart', { lastRun: '2026-10-08' });
     await db.saveJson('zoe-auftraege', { auftraege: [auftrag({ id: 'a-ts', name: 'tagesstart', tag: '2026-10-09', status: 'fehler', versuche: 3, beendet: '2026-10-09T05:00:00.000Z' })] });
@@ -210,7 +210,7 @@ describe('Takt: hakt der Morgenlauf, laufen die übrigen Läufe; der Tageslauf t
   });
 
   it('auch beim Umgehen gilt der Not-Aus: nur Wartung (Morgenlauf selbst) wird eingereiht', async () => {
-    const { faellig } = await import('@/lib/zoe/takt');
+    const { faellig } = await import('@/lib/manni/takt');
     const jetzt = new Date('2026-10-09T08:30:00Z');
     await db.saveJson('tagesstart', { lastRun: '2026-10-08' });
     await db.saveJson('zoe-auftraege', { auftraege: [auftrag({ id: 'a-ts', name: 'tagesstart', tag: '2026-10-09', status: 'fehler', versuche: 3, beendet: '2026-10-09T05:00:00.000Z' })] });
@@ -226,7 +226,7 @@ describe('Takt: hakt der Morgenlauf, laufen die übrigen Läufe; der Tageslauf t
   });
 
   it('läuft der Morgenlauf gerade (Riegel), wird er nicht noch einmal eingereiht', async () => {
-    const { faellig } = await import('@/lib/zoe/takt');
+    const { faellig } = await import('@/lib/manni/takt');
     const jetzt = new Date('2026-10-09T05:30:00Z'); // 07:30 Berlin
     await db.saveJson('tagesstart', { lastRun: '2026-10-08', laeuft: { tag: '2026-10-09', seit: '2026-10-09T05:25:00Z' } });
     await db.saveJson('zoe-auftraege', { auftraege: [] });
@@ -234,7 +234,7 @@ describe('Takt: hakt der Morgenlauf, laufen die übrigen Läufe; der Tageslauf t
   });
 
   it('der Tageslauf des Takts läuft für den Inhaber (aus den Konten) — sonst übersprang er die Post', async () => {
-    const { faellig } = await import('@/lib/zoe/takt');
+    const { faellig } = await import('@/lib/manni/takt');
     const jetzt = new Date('2026-10-09T09:30:00Z'); // 11:30 Berlin
     await db.saveJson('tagesstart', { lastRun: '2026-10-09' });
     await db.saveJson('zoe-auftraege', { auftraege: [] });
@@ -261,7 +261,7 @@ describe('CRM-Signale laufen im Takt (Systemlauf), gestaffelt und idempotent', (
     expect(r).toMatchObject({ neu: 0 });
   });
   it('der Takt (Route) stößt den Lauf an — und die Route der Oberfläche nimmt DENSELBEN Lauf', () => {
-    const takt = readFileSync(path.resolve(__dirname, '..', 'app/api/zoe/takt/route.ts'), 'utf8');
+    const takt = readFileSync(path.resolve(__dirname, '..', 'app/api/manni/takt/route.ts'), 'utf8');
     expect(takt).toMatch(/crmSignaleImTakt\(kalenderJob\)/);
     const route = readFileSync(path.resolve(__dirname, '..', 'app/api/crm/signale/route.ts'), 'utf8');
     expect(route).toMatch(/signaleLauf\(/);

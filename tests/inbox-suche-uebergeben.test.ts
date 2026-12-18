@@ -1,5 +1,5 @@
 // Inbox — Lücken aus ROADMAP_Q4.md (Lücke 6 + Phase 1, 10.10.): Suche auch über Anhang-NAMEN, Übergabe mit ausdrücklich angehakten Anhängen
-// (verschlüsselte Kopie), „Zurückziehen“, Kennzeichen Werbesperre/Art. 18 in der Kopie, ZOE-Entwurf zur Übergabe, Aufgaben-Vorschläge aus
+// (verschlüsselte Kopie), „Zurückziehen“, Kennzeichen Werbesperre/Art. 18 in der Kopie, Manni-Entwurf zur Übergabe, Aufgaben-Vorschläge aus
 // Mails/WhatsApp (Regelwerk ohne Modell → eigener Freigabe-Stapel → Aufgabe erst per Klick).
 // Wächter: Person B bekommt nichts aus As Spiegel außer der übergebenen Kopie (Suche, Übergaben, Anhänge, Vorschläge); die Business-Sicht zeigt
 // keine Treffer/Kopien aus Privat-Postfächern; Dienstweg/fremder Haushalt 403. Nachgebauter Anbieter (PostSpeicher), erfundene Daten.
@@ -266,7 +266,7 @@ describe('Übergabe: angehakte Anhänge als verschlüsselte Kopie, Zurückziehen
     expect((await POST(uebergaben, '/api/inbox/uebergaben', { aktion: 'uebergeben', gespraech: g.id, an: 'malin', anhaenge: [{ nachricht: pdf.nachricht, teil: '99' }] })).status).toBe(404);
   });
 
-  it('Kennzeichen der Gegenseite wandern mit: Art. 18 → Hinweis + kein ZOE-Entwurf (409); Werbesperre gekennzeichnet', async () => {
+  it('Kennzeichen der Gegenseite wandern mit: Art. 18 → Hinweis + kein Manni-Entwurf (409); Werbesperre gekennzeichnet', async () => {
     await db.saveJson('kontakte', { kontakte: [
       k('c-anna', 'Anna', 'Schmidt', { email: `anna@kunde.${D}`, eingeschraenkt: { seit: '2026-10-01', grund: 'Antrag', von: 'kevin' } } as Partial<Kontakt>),
       k('c-paul', 'Paul', 'Kern', { email: `paul@lieferant.${D}`, werbesperre: { seit: '2026-10-01', grund: 'Widerspruch' } }),
@@ -303,7 +303,7 @@ describe('Aufgaben-Vorschläge aus Mails: Regelwerk → eigener Stapel → Aufga
     expect(r.status, r.text).toBe(200);
     expect(r.d.gelegt).toBe(3); // Frist (Angebot), Bitte (Vollmacht), Frage (Privat — die Kartei kennt die Absenderin)
     expect((await POST(vorschlaege, '/api/inbox/vorschlaege', { aktion: 'holen' })).d.gelegt).toBe(0);
-    const { lies } = await import('@/lib/zoe/stapel');
+    const { lies } = await import('@/lib/manni/stapel');
     const offen = (await lies('offen')).filter(v => v.bezug?.art === 'inbox');
     expect(offen).toHaveLength(3);
     expect(offen.every(v => v.person === 'kevin')).toBe(true);
@@ -313,7 +313,7 @@ describe('Aufgaben-Vorschläge aus Mails: Regelwerk → eigener Stapel → Aufga
     const angebot = offen.find(v => /Frist/.test(v.titel))!;
     expect(angebot.bereich).toBe('business');
     // Malin sieht nichts davon, gibt nichts frei; ihr eigener Lauf findet nichts aus Kevins Spiegel.
-    const { vorschlaegeFuer } = await import('@/lib/zoe/stapel');
+    const { vorschlaegeFuer } = await import('@/lib/manni/stapel');
     expect((await vorschlaegeFuer('malin', 'offen')).filter(v => v.bezug?.art === 'inbox')).toHaveLength(0);
     const { INBOX_STAPEL_ART } = await import('@/lib/inbox/aufgaben-vorschlag-server');
     expect(await INBOX_STAPEL_ART.freigeben(angebot, 'malin', {})).toMatchObject({ ok: false, status: 403 });
@@ -332,7 +332,7 @@ describe('Aufgaben-Vorschläge aus Mails: Regelwerk → eigener Stapel → Aufga
       const inhalt = JSON.stringify(await db.loadJson(n.replace(/\.json$/, '')));
       expect(inhalt, n).not.toMatch(/Müller|Freitag ein Angebot|Anna Schmidt/);
     }
-    expect((await (await import('@/lib/zoe/stapel')).hole(angebot.id))?.status).toBe('freigegeben');
+    expect((await (await import('@/lib/manni/stapel')).hole(angebot.id))?.status).toBe('freigegeben');
   });
 
   it('Schalter „automatisch“ nur für sich selbst; Takt respektiert ihn; Dienstweg und fremder Haushalt 403', async () => {

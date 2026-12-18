@@ -10,7 +10,7 @@ import type { CockpitZeile } from './cockpit';
 // ── Titel und Abstimmungspunkte in der Anzeige (14.10., Abnahme B19/B20) ─────────────────────────────────────────────────────────────
 // Die Daten bleiben, wie sie sind (Kennungen F0–F7, gespeicherte Titel) — nur die ANZEIGE ist einheitlich: interne Klammer-Zusätze („(nur Prozess)“)
 // stehen nie im Titel, sondern als Erklärung daneben; Freigabe-Punkte heißen im Fulfillment „Abstimmungspunkt n“ (lückenlos in der Reihenfolge des
-// Ablaufs — „Freigabe“ meint in MAKE OS die Vorschläge von ZOE). Rein, client-sicher.
+// Ablaufs — „Freigabe“ meint in MAKE OS die Vorschläge von Manni). Rein, client-sicher.
 
 /** Interne Zusätze in Klammern: „(nur Prozess)“, „(intern)“, „(nur intern …)“. */
 const INTERN_ZUSATZ = /\s*\((?:nur\b[^)]*|intern[^)]*)\)/gi;

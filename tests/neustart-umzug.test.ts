@@ -298,7 +298,7 @@ describe('Ausführen (Format v2) — der Hauptfall', () => {
     expect(bericht.geschrieben?.bestaende).toBe(bericht.bestaende.length);
   });
 
-  it('bleibt draußen: Konten, Finanzen, Gesundheit, ZOE, Heads, Kalender, Register, Team, Glocke, Absichten, Sicherungen, system/', () => {
+  it('bleibt draußen: Konten, Finanzen, Gesundheit, Manni, Heads, Kalender, Register, Team, Glocke, Absichten, Sicherungen, system/', () => {
     for (const n of ['konten', 'finanzplan', 'vitals--lena', 'zoe-stapel', 'head-sales', 'kalender-bezug', `gesellschaften--${H}`, `team--${H}`, 'meldungen--lena', `absichten--${H}`, 'datenschutz-grabsteine']) {
       expect(existsSync(path.join(neuHaupt, `${n}.json`)), n).toBe(false);
     }
@@ -312,7 +312,7 @@ describe('Ausführen (Format v2) — der Hauptfall', () => {
     const ids = st.tasks.map((t: { id: string }) => t.id).sort();
     expect(ids).toEqual(['ev-e-1-p1', 'kp-k1-s1', 'nw-e1', 't-eigen', 't-enkel', 't-follow', 't-hand', 't-liste-archiv', 't-ms', 't-ms-unter', 't-serie', 't-unter', 'ueb-1', 'w-abc-20261001'].sort());
     const nach = new Map(st.tasks.map((t: { id: string }) => [t.id, t])) as Map<string, any>;
-    // Ziel weg, ZOE-Auftrag wieder offen (sein Vorschlag lag im Stapel), Abhängigkeit auf die Steuer-Aufgabe gelöst, „nur ich“ bleibt.
+    // Ziel weg, Manni-Auftrag wieder offen (sein Vorschlag lag im Stapel), Abhängigkeit auf die Steuer-Aufgabe gelöst, „nur ich“ bleibt.
     expect(nach.get('t-eigen')).toMatchObject({ zoe: { status: 'offen', von: 'lena' }, abhaengigVon: ['t-unter'], dependencies: [{ blockedByTaskId: 't-unter' }], sichtbarkeit: 'nur-ich', bezug: { kontaktId: 'c-1', firmaId: 'f-1' } });
     expect(nach.get('t-eigen').zielId).toBeUndefined();
     expect(nach.get('t-eigen').zoe.stapelId).toBeUndefined();

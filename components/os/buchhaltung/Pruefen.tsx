@@ -3,7 +3,7 @@
 // ─── „Zu prüfen“ — der Prüfmodus der Buchhaltung (02.11.) ──────────────────────────────────────────────────────────────────────
 // Gruppiert nach Gegenseite (lib/finanzen/buchhaltung/pruefung.ts `pruefGruppen`). Je Buchung: Vorschlag + „Passt“, „Ändern“ (öffnet das
 // Bearbeiten), Frage mit Antwort-Chips, Bewirtung mit Anlass/Teilnehmer, Beleg-Hinweis. Oben „Alle ohne Frage bestätigen“ — nur, was keine offene
-// Frage und keine fehlende Bewirtungs-Angabe hat. Bestätigt von/am stempelt der Server; nichts geht an ZOE.
+// Frage und keine fehlende Bewirtungs-Angabe hat. Bestätigt von/am stempelt der Server; nichts geht an Manni.
 
 import { useState } from 'react';
 import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';

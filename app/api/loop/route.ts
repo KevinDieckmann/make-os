@@ -9,13 +9,14 @@
 // benannte Person (nie der Rückfall auf „kevin“). Kein fester Gesundheitskontext mehr im Prompt — optional aus dem
 // eigenen Profil der Person (lib/gesundheit/kontext.ts); das Journal ist das der Person (`speicherFuer`).
 
+import { assistentName } from '@/lib/make-one/assistent';
 import { jsonBegrenzt, jsonZuGross } from '@/lib/zugang/json-grenze';
 import { NextResponse } from 'next/server';
 import { sperren } from '@/lib/lauf-sperre';
 import { logRun, recentRuns } from '@/lib/agent-log';
 import { askJson } from '@/lib/anthropic';
-import { speicherFuer } from '@/lib/zoe/raum';
-import { vornameVon } from '@/lib/zoe/grundauftrag';
+import { speicherFuer } from '@/lib/manni/raum';
+import { vornameVon } from '@/lib/manni/grundauftrag';
 import { absenderLaden, absenderZeilen } from '@/lib/crm/absender';
 import { imHaushaltDesInhabers, KARTEI_GESPERRT } from '@/lib/zugang/haushalt-inhaber';
 import { eigenerGesundheitsKontext, KONTEXT_REGEL } from '@/lib/gesundheit/kontext';
@@ -117,7 +118,7 @@ export async function POST(req: Request) {
   if (loop === 'morgen') {
     const vit = g.vitals;
     const system = [
-      `Du bist ZOE, die zentrale Intelligenz und Chief of Staff von ${name}. Erzeuge den MORGEN-LOOP: eine ruhige, konkrete Tagesausrichtung.`,
+      `Du bist ${assistentName()}, die zentrale Intelligenz und Chief of Staff von ${name}. Erzeuge den MORGEN-LOOP: eine ruhige, konkrete Tagesausrichtung.`,
       `Die Person heute: ${name}. ${nordsternSatz(g.nordstern)}`,
       KONTEXT_REGEL,
       'Regeln: max 3 echte Prioritäten für heute (nicht mehr — Überladung ist das Problem). Berücksichtige Recovery UND die echten Termine (freie Zeit realistisch einschätzen). Wenn Recovery niedrig oder der Tag voll ist: weniger vornehmen, das offen sagen.',
@@ -168,7 +169,7 @@ export async function POST(req: Request) {
     const letzteSache = (letzte?.payload as { eineSache?: string } | undefined)?.eineSache;
 
     const system = [
-      `Du bist ZOE, die zentrale Intelligenz und Chief of Staff von ${name}. Erzeuge den WOCHEN-LOOP: Rückblick + Ausrichtung für die kommende Woche.`,
+      `Du bist ${assistentName()}, die zentrale Intelligenz und Chief of Staff von ${name}. Erzeuge den WOCHEN-LOOP: Rückblick + Ausrichtung für die kommende Woche.`,
       nordsternSatz(g.nordstern),
       'Du bekommst FERTIGE Kennzahlen — rechne nicht neu, erfinde nichts. Sei ehrlich, auch wenn der Kurs nicht reicht.',
       'Verknüpfe die Bereiche: Was bedeutet die Pipeline für den Umsatz? Was blockiert die Ausführung? Wo ist der eine Hebel?',
@@ -213,7 +214,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ loop, hinweis: 'Noch zu wenig Historie — lass Morgen-/Wochen-Loop erst ein paar Mal laufen, dann kann ich Muster erkennen.', anzahl: g.loopLog.length });
     }
     const system = [
-      `Du bist ZOE im Selbst-Rückblick. Du siehst die Historie deiner eigenen Loop-Ergebnisse für ${name}.`,
+      `Du bist ${assistentName()} im Selbst-Rückblick. Du siehst die Historie deiner eigenen Loop-Ergebnisse für ${name}.`,
       'Frage dich ehrlich: Welche Empfehlungen wiederholen sich (= wurden nie umgesetzt)? Wo hat das System danebengelegen? Was fehlt dir an Daten, um besser zu werden?',
       `Kritisiere DICH und das System, nicht ${name}. Konkret, keine Floskeln.`,
       'Antworte NUR als JSON: {"muster":["<wiederkehrendes Muster in den Empfehlungen>"],"blindeFlecken":["<was dem System an Daten/Fähigkeit fehlt>"],"verbesserungen":[{"was":"<konkrete Verbesserung am System>","warum":"<1 Satz>"}]}',
@@ -247,7 +248,7 @@ export async function POST(req: Request) {
     const msBiz = (msF?.meilensteine ?? []).filter(x => x.bereich === 'business' && meilensteinSpace(x) === 'business' && !x.erledigt);
     const msGes = (msF?.meilensteine ?? []).filter(x => x.bereich === 'gesundheit' && !x.erledigt);
     const formatJson = 'Antworte NUR als JSON: {"lage":"<2-3 Sätze ehrliche Lage>","punkte":[{"titel":"<konkret>","warum":"<1 Satz>"}],"eineSache":"<DIE eine Handlung — klein genug, dass sie wirklich passiert>","warnung":"<optional, sonst leer>"} — maximal 4 punkte.';
-    const kopf = `Du bist ZOE, Chief of Staff von ${name}. Du bekommst FERTIGE Zahlen aus echten Stores — rechne nicht neu, erfinde nichts, sei ehrlich auch wenn es unbequem ist. Deutsch, knapp, kein Startup-Sprech.`;
+    const kopf = `Du bist ${assistentName()}, Chief of Staff von ${name}. Du bekommst FERTIGE Zahlen aus echten Stores — rechne nicht neu, erfinde nichts, sei ehrlich auch wenn es unbequem ist. Deutsch, knapp, kein Startup-Sprech.`;
 
     // Gesundheits-Loop nur mit Einwilligung (b) — sonst geht kein Wert an die KI (Art. 9, 05.10.).
     if (loop === 'gesundheit' && !g.gesundheitFrei) return NextResponse.json({ error: 'Der Gesundheits-Loop braucht deine Einwilligung „An die KI geben“ (Einstellungen › Datenschutz).', loop, einwilligung: 'gesundheit' });

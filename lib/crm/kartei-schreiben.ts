@@ -1,6 +1,6 @@
 // ─── Kartei schreiben — eine Sperre, ein Protokoll (28.09., W7) ─────────────────
 // Vorher schrieben ein Dutzend Wege (Aktivität, Follow-up, Lead, Kampagnen, Netzwerk, Anfrage, Dubletten, Stammdaten,
-// Umzug, Verbindungen, Import, Deal anlegen, Übergabe, Lead heben, Heads, ZOE `notiere_kontakt` …) direkt über
+// Umzug, Verbindungen, Import, Deal anlegen, Übergabe, Lead heben, Heads, Manni `notiere_kontakt` …) direkt über
 // `updateJson('kontakte')` — ohne Eintrag im Änderungsprotokoll (Regel 10). Jetzt gehen sie über `aendereKontakte`:
 //
 //  · EINE Sperre über `updateJson('kontakte')` — dieselbe wie bisher, das Verhalten der Wege bleibt gleich;

@@ -93,10 +93,10 @@ describe('N1 — Fluss „Für dich“ im Kalender: Sicht X bekommt nichts aus Y
   it('der EINE Lesepfad für Modelle (`termineFuerZoe`): „nur Business“ ohne Privat-Kalender — auch nicht als „Belegt“', async () => {
     const H = await saat();
     const { tagePlus } = await import('@/lib/zeit');
-    const { termineFuerZoe } = await import('@/lib/kalender/zoe-sicht-server');
-    const ben = await termineFuerZoe('ben', H, tagePlus(H, 1));
+    const { termineFuerManni } = await import('@/lib/kalender/manni-sicht-server');
+    const ben = await termineFuerManni('ben', H, tagePlus(H, 1));
     expect(ben.termine.map(t => t.kalender)).toEqual(['Arbeit']);
-    const lena = await termineFuerZoe('lena', H, tagePlus(H, 1));
+    const lena = await termineFuerManni('lena', H, tagePlus(H, 1));
     expect(lena.termine.map(t => t.titel).sort()).toEqual([MARKE.arbeit, 'Belegt', MARKE.privat].sort());
   }, 60_000);
 });
@@ -272,7 +272,7 @@ describe('N17 — Einrichtung für ein Konto „nur Business“: der Erklärtext
   });
 });
 
-describe('N20 — ZOE-Kugel und Anwesenheits-Plakette sind immer sichtbar und liegen nie auf einem Knopf (Kevin 18.10.: „Immer sichtbar“)', () => {
+describe('N20 — Manni-Kugel und Anwesenheits-Plakette sind immer sichtbar und liegen nie auf einem Knopf (Kevin 18.10.: „Immer sichtbar“)', () => {
   // Vorher (18.10.) glitten beide beim Lesen weg. Jetzt reserviert die Shell unter dem Inhalt einen Streifen (Ablage): `<main>` rollt nur darüber,
   // Kugel und Plakette stehen darin — am Handy direkt über der unteren Leiste.
   const lies = async (pfad: string) => (await import('node:fs')).readFileSync(pfad, 'utf8');
@@ -288,7 +288,7 @@ describe('N20 — ZOE-Kugel und Anwesenheits-Plakette sind immer sichtbar und li
   it('kein Wegleiten mehr: der Haken ist weg, Kugel und Plakette tragen nur ihre Klasse, die Lage steht nicht inline', async () => {
     const { existsSync } = await import('node:fs');
     expect(existsSync('components/os/ui/schwebend.ts')).toBe(false);
-    const zoe = await lies('components/os/ZoePanel.tsx');
+    const zoe = await lies('components/os/ManniPanel.tsx');
     const mit = await lies('components/os/Mitarbeit.tsx');
     for (const q of [zoe, mit, await lies('components/os/ui/index.ts'), await lies('app/globals.css')]) expect(q).not.toMatch(/schwebend-weg|useSchwebendWeicht/);
     expect(zoe).toContain('className="zoe-fab"');

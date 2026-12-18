@@ -40,7 +40,7 @@ interface Daten {
   verlauf: VerlaufTag[];
   scoreboard: ScoreboardDaten;
   telegram?: { konfiguriert: boolean; gekoppelt: boolean };
-  /** 7.3: der Kanal des Boten für diese Person (ZOE auf WhatsApp bzw. Telegram) und ob überhaupt einer eingerichtet ist. */
+  /** 7.3: der Kanal des Boten für diese Person (Manni auf WhatsApp bzw. Telegram) und ob überhaupt einer eingerichtet ist. */
   bote?: { kanal: 'whatsapp' | 'telegram' | null; eingerichtet: boolean };
   /** 10.10.: die Wochenziele aus der Markttraktion-Planung (null ohne Plan) — die Zeilen mit `plan` tragen sie. */
   planWoche?: { quelle: string } | null;
@@ -239,7 +239,7 @@ export function Scoreboard(_: { api: CrmApi }) {
         {/* 7.3 (08.10.): EIN Sendeweg (ZOE auf WhatsApp, sonst Telegram) — ohne Ausnahme der Person nur ein neutraler Hinweis mit Link. */}
         <Punkt farbe={bote?.kanal ? LEUCHT.gut : bote?.eingerichtet || tg?.konfiguriert ? LEUCHT.achtung : C.inkLeise} groesse={7} />
         {bote?.kanal
-          ? <span>Per {bote.kanal === 'whatsapp' ? 'ZOE auf WhatsApp' : 'Telegram'}: werktags ab 7:30 der Hinweis auf deine Markttraktion, freitags ab 15 Uhr auf dieses Scoreboard — ohne Zahlen, Details hier.</span>
+          ? <span>Per {bote.kanal === 'whatsapp' ? 'Manni auf WhatsApp' : 'Telegram'}: werktags ab 7:30 der Hinweis auf deine Markttraktion, freitags ab 15 Uhr auf dieses Scoreboard — ohne Zahlen, Details hier.</span>
           : bote?.eingerichtet || tg?.konfiguriert
             ? <span>Hinweis aufs Handy: <Link href="/os/konto" style={{ color: C.ink }}>Boten verbinden (Konto)</Link></span>
             : <span>Hinweis aufs Handy: <Link href="/os/konto" style={{ color: C.ink }}>Boten einrichten (Konto)</Link></span>}

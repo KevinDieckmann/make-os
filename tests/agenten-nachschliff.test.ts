@@ -4,7 +4,7 @@
 //   (2) Jahresziele + Nordstern im Datenpaket der eingebauten Heads (Sales/Marketing/Event) und des Head of Finance — Business nie Privat
 //   (4) `medien_suchen` kapselt Dateinamen/Album-Titel/Notizen (fremder Text) — danach gilt der Lauf als „fremd gelesen“
 //   (5) `einmalig` überall mit Person: eine fremde Sitzung mit derselben anfrageId bekommt 409 ohne Inhalt
-//   (6) ZOE-Fakt „vergessen“ entfernt den Text (Kennung + Zeitpunkt bleiben), Altbestand wird beim nächsten Schreiben gesäubert, Art. 15 zeigt nichts
+//   (6) Manni-Fakt „vergessen“ entfernt den Text (Kennung + Zeitpunkt bleiben), Altbestand wird beim nächsten Schreiben gesäubert, Art. 15 zeigt nichts
 //   (7) Läufe, die NUR wegen „Head aus“ warteten, laufen beim Wiedereinschalten genau einmal weiter (Budget-wartende nicht)
 // Über die echten Routen und die echte Warteschlange (wie tests/agenten-durchstich.test.ts); Modell = tests/fixtures/ki-fake.ts (kein Netz).
 // Eigener Datenordner, erfundene Konten (`@example.invalid`).
@@ -32,7 +32,7 @@ vi.mock('@/lib/brain', async orig => {
   const o = await orig<typeof import('@/lib/brain')>();
   return { ...o, gatherBrain: vi.fn(async () => ({})), promptBrain: () => '' };
 });
-vi.mock('@/lib/zoe/vault', async orig => ({ ...(await orig<typeof import('@/lib/zoe/vault')>()), brainAnweisung: async () => '' }));
+vi.mock('@/lib/manni/vault', async orig => ({ ...(await orig<typeof import('@/lib/manni/vault')>()), brainAnweisung: async () => '' }));
 // (4) Die Medien eines Heads: erfunden, mit Text, den Dritte geschrieben haben könnten (Dateiname, Album, Notiz).
 const medien = vi.hoisted(() => ({ liste: [] as unknown[] }));
 vi.mock('@/lib/medien/heads', async orig => ({ ...(await orig<typeof import('@/lib/medien/heads')>()), medienAuftraegeFuerHead: vi.fn(async () => medien.liste) }));
@@ -61,11 +61,11 @@ const auftraege = async () => (await db.loadJson<{ auftraege: { id: string; name
 const glocken = async (p: string) => ((await db.loadJson<{ eintraege?: { art: string; titel: string; link?: string }[] }>(`meldungen--${p}`))?.eintraege ?? []).filter(g => g.art === 'agenten');
 
 async function arbeiterRunde(): Promise<{ id: string; name: string; status: number; d: Record<string, unknown> }[]> {
-  const n = await rufe(nimmRoute.POST, '/api/zoe/auftraege/nimm', dienst(), { anzahl: 16, pacht: 300 });
+  const n = await rufe(nimmRoute.POST, '/api/manni/auftraege/nimm', dienst(), { anzahl: 16, pacht: 300 });
   const liste = (n.d.auftraege as { id: string; name: string; pachtToken: string }[] | undefined) ?? [];
   const raus: { id: string; name: string; status: number; d: Record<string, unknown> }[] = [];
   for (const a of liste) {
-    const r = await rufe(auftragLaufRoute.POST, '/api/zoe/auftraege/lauf', dienst(), { id: a.id, token: a.pachtToken });
+    const r = await rufe(auftragLaufRoute.POST, '/api/manni/auftraege/lauf', dienst(), { id: a.id, token: a.pachtToken });
     raus.push({ id: a.id, name: a.name, status: r.status, d: r.d });
   }
   return raus;
@@ -86,8 +86,8 @@ beforeAll(async () => {
   kimmi = (await import('@/app/api/kimmi/route')) as unknown as typeof kimmi;
   faden = (await import('@/app/api/agenten/faden/route')) as unknown as typeof faden;
   agentenRoute = (await import('@/app/api/agenten/route')) as unknown as typeof agentenRoute;
-  nimmRoute = (await import('@/app/api/zoe/auftraege/nimm/route')) as unknown as typeof nimmRoute;
-  auftragLaufRoute = (await import('@/app/api/zoe/auftraege/lauf/route')) as unknown as typeof auftragLaufRoute;
+  nimmRoute = (await import('@/app/api/manni/auftraege/nimm/route')) as unknown as typeof nimmRoute;
+  auftragLaufRoute = (await import('@/app/api/manni/auftraege/lauf/route')) as unknown as typeof auftragLaufRoute;
   fadenLaufRoute = (await import('@/app/api/agenten/faden/lauf/route')) as unknown as typeof fadenLaufRoute;
   ki = kiFake();
   const kiFetch = globalThis.fetch;
@@ -117,10 +117,10 @@ beforeEach(async () => {
 // ── (1) Eine Glocke je Auftrag — erst mit dem Ergebnis ────────────────────────────────────────────────────────────────────
 
 describe('(1) Eine Glocke je Auftrag, erst wenn das Ergebnis da ist', () => {
-  it('ZOE → Head → Mitarbeiter: der Head, der nur delegiert hat, meldet nichts; mit dem Bericht des Mitarbeiters genau EINE Glocke (Link in den ZOE-Thread)', async () => {
+  it('Manni → Head → Mitarbeiter: der Head, der nur delegiert hat, meldet nichts; mit dem Bericht des Mitarbeiters genau EINE Glocke (Link in den Manni-Thread)', async () => {
     ki.folge.push(werkzeug(['an_head', { head: 'sales', auftrag: 'Bereite das Nachfassen der offenen Angebote vor.' }]), text('Ist bei Sales.'));
     const z = await zoe('person-a', { message: 'Gib das Nachfassen der Angebote an Sales.', zoeFaden: 'neu' });
-    const zoeId = String(z.d.fadenId);
+    const manniId = String(z.d.fadenId);
     ki.folge.push(werkzeug(['an_mitarbeiter', { mitarbeiter: 'sales-nachfassen', auftrag: AUFTRAG }]), text('Ich habe Nachfassen beauftragt.'));
     await arbeiterRunde();
     expect(await glocken('person-a')).toEqual([]);
@@ -129,7 +129,7 @@ describe('(1) Eine Glocke je Auftrag, erst wenn das Ergebnis da ist', () => {
     const g = await glocken('person-a');
     expect(g).toHaveLength(1);
     expect(g[0].titel).toBe('Ein Agenten-Ergebnis liegt bereit');
-    expect(g[0].link).toContain(`f=${zoeId}`);
+    expect(g[0].link).toContain(`f=${manniId}`);
     expect(await glocken('person-b')).toEqual([]);
   });
 
@@ -362,11 +362,11 @@ describe('(5) `einmalig` überall mit Person', () => {
   });
 });
 
-// ── (6) ZOE-Fakt vergessen ────────────────────────────────────────────────────────────────────────────────────────────
+// ── (6) Manni-Fakt vergessen ────────────────────────────────────────────────────────────────────────────────────────────
 
-describe('(6) ZOE-Fakt „vergessen“ vergisst wirklich', () => {
+describe('(6) Manni-Fakt „vergessen“ vergisst wirklich', () => {
   it('Vergessen entfernt Thema und Satz — Kennung und Zeitpunkt bleiben als Nachweis', async () => {
-    const g = await import('@/lib/zoe/gedaechtnis');
+    const g = await import('@/lib/manni/gedaechtnis');
     const { fakt } = await g.merke({ raum: 'person-a', art: 'person', thema: 'Anna Vergessen', satz: 'FAKT-VERGESSEN-MARKE trinkt keinen Kaffee' });
     expect(await g.vergiss(fakt.id)).toBe(true);
     const roh = JSON.stringify(await db.loadJson('zoe-gedaechtnis'));
@@ -387,7 +387,7 @@ describe('(6) ZOE-Fakt „vergessen“ vergisst wirklich', () => {
     const { weitereAufzaehlen, merkmaleVon } = await import('@/lib/crm/person-weitere');
     const bea = merkmaleVon('c-00000000-0000-4000-8000-0000000000b1', { vorname: 'Bea', nachname: 'Altbestand' });
     expect((await weitereAufzaehlen(bea))['zoe-gedaechtnis'] ?? 0).toBe(0);
-    const g = await import('@/lib/zoe/gedaechtnis');
+    const g = await import('@/lib/manni/gedaechtnis');
     await g.merke({ raum: 'person-a', art: 'sonstiges', thema: 'Neu', satz: 'ein neuer Fakt' });
     const roh = JSON.stringify(await db.loadJson('zoe-gedaechtnis'));
     expect(roh).not.toContain('ALT-VERGESSEN-MARKE');

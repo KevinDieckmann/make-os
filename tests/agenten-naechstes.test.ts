@@ -22,7 +22,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { LAUF_AGENT, skillsPersonBestand, type Naechstes } from '@/lib/agenten/typen';
 import { TAKT_BIS, TAKT_VON, zeitplaeneFaelligRein, type ZeitRegel, type ZeitplanKandidat, type AuftragSpurAgent } from '@/lib/agenten/zeitplan';
-import { zeitplanEintraege, modusZeiten, ausserhalbTakt, naechstesSortieren, eintrag, fristEintraege, freigabeEintraege, zoeAufgabeEintraege, headFuerFrist, naechstesLesen, type ZeitplanPosten } from '@/lib/agenten/naechstes';
+import { zeitplanEintraege, modusZeiten, ausserhalbTakt, naechstesSortieren, eintrag, fristEintraege, freigabeEintraege, manniAufgabeEintraege, headFuerFrist, naechstesLesen, type ZeitplanPosten } from '@/lib/agenten/naechstes';
 import { ausWandzeit, wandzeit } from '@/lib/kalender/zeit';
 import { faelligeModi } from '@/lib/heads/takt';
 import { leererStand } from '@/lib/heads/stand';
@@ -95,8 +95,8 @@ describe('Gold: „Als Nächstes“ sagt genau die Minuten an, in denen der Takt
       if (name === 'Zeitumstellung') expect(t('taeglich-0800')).toContain('2026-10-25T08:00:00');
     });
   }
-  it('Takt-Fenster = VON/BIS in lib/zoe/takt.ts (eine Regel)', () => {
-    const t = readFileSync(path.resolve(__dirname, '..', 'lib/zoe/takt.ts'), 'utf8');
+  it('Takt-Fenster = VON/BIS in lib/manni/takt.ts (eine Regel)', () => {
+    const t = readFileSync(path.resolve(__dirname, '..', 'lib/manni/takt.ts'), 'utf8');
     expect(t).toMatch(new RegExp(`const VON = ${TAKT_VON};`));
     expect(t).toMatch(new RegExp(`const BIS = ${TAKT_BIS};`));
     expect(t).toMatch(/import\('@\/lib\/agenten\/zeitplan'\)\.then\(m => m\.zeitplaeneFaellig\(jetzt\)\)/);
@@ -160,8 +160,8 @@ describe('Eisenhower und Einträge (rein)', () => {
     expect(fr[2]).toMatchObject({ kritisch: true, headId: 'kundenerfolg' });
     expect(headFuerFrist({ art: 'meilenstein', bereich: 'privat' })).toBe('assistenz');
   });
-  it('ZOE-Aufgaben: nur offen/in Arbeit; wichtig nach Priorität, dringend nach Deadline', () => {
-    const z = zoeAufgabeEintraege([
+  it('Manni-Aufgaben: nur offen/in Arbeit; wichtig nach Priorität, dringend nach Deadline', () => {
+    const z = manniAufgabeEintraege([
       { id: 't1', title: 'Angebot vorbereiten', priority: 'critical', dueDate: '2026-10-10', zoe: { status: 'offen' } },
       { id: 't2', title: 'Recherche', priority: 'low', zoe: { status: 'in_arbeit' } },
       { id: 't3', title: 'Fertig', priority: 'high', zoe: { status: 'freigegeben' } },
@@ -181,7 +181,7 @@ describe('Server: nur, was die Person sehen darf', () => {
       id: 'sk-privat-a', headId: 'assistenz', name: 'privat-marke-a', beschreibung: 'x', anleitung: 'x', werkzeuge: [], ausloeser: { art: 'zeitplan', rhythmus: 'taeglich', uhrzeit: '08:00' },
       eingabeFelder: [], freigabePflicht: false, ergebnis: 'faden', stufe: 'schnell', tests: [], erfolg: { laeufe: 0, angenommen: 0, abgelehnt: 0, fehler: 0 }, aktiv: true, version: 1, quelle: 'hand', angelegtVon: 'person-a',
     }] });
-    const { lege } = await import('@/lib/zoe/stapel');
+    const { lege } = await import('@/lib/manni/stapel');
     await lege({ werkzeug: 'create_task', gruppe: 'aufgaben', titel: 'A', nachher: 'A', eingabe: { title: 'A' }, person: 'person-a', quelle: 'gespraech' });
     await lege({ werkzeug: 'create_task', gruppe: 'aufgaben', titel: 'B', nachher: 'B', eingabe: { title: 'B' }, person: 'person-b', quelle: 'gespraech' });
     await lege({ werkzeug: 'create_task', gruppe: 'aufgaben', titel: 'B2', nachher: 'B2', eingabe: { title: 'B2' }, person: 'person-b', quelle: 'gespraech' });

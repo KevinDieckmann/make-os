@@ -7,7 +7,7 @@
 // Regeln rein in lib/bau/update.ts, Server GET /api/system/update. Gefragt wird nur bei sichtbarer Seite, höchstens alle 60 s,
 // und sofort, wenn ein Schreibversuch mit „bitte neu laden“ (409) zurückkam (Ereignis der Bau-Wache). Zeigt die Bau-Wache
 // schon ihren eigenen Hinweis (mit dem Satz zur nicht gespeicherten Eingabe), steht „Neue Version da“ hier nicht doppelt.
-// Eingehängt im Kopf (alles unter /os) und im ZOE-Empfang /zoe (liegt außerhalb von /os, ohne Kopf — components/os/ZoeStart.tsx).
+// Eingehängt im Kopf (alles unter /os) und im Manni-Empfang /zoe (liegt außerhalb von /os, ohne Kopf — components/os/ManniStart.tsx).
 // Folge einer Antwort (`abfrageFolge`) und „nicht doppelt“ (`hinweisZeigen`) sind rein und getestet.
 
 import { useCallback, useEffect, useRef, useState } from 'react';

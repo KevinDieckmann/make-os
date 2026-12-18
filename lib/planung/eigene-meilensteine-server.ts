@@ -8,7 +8,7 @@ import { listePatchen, type ListenOp, type Konflikt } from '@/lib/store/patch-li
 import type { Wer } from '@/lib/store/aenderungsprotokoll';
 import { ladeKonten } from '@/lib/zugang/konten';
 import { kontoSichtAus } from '@/lib/zugang/konto-sicht';
-import { speicherFuer } from '@/lib/zoe/raum';
+import { speicherFuer } from '@/lib/manni/raum';
 import type { ZieleDatei } from './typen';
 import { eigeneMeilensteineFuerBetrachter, eigeneMeilensteineSicht, type EigeneZieleSicht } from './eigene-ziele-sicht';
 import {

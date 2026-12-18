@@ -2,7 +2,7 @@
 // EINE Stelle für „wann ist jemand da?“ (Datenregel KALENDER_VERBINDUNGEN.md 4g): aus
 // Abwesend-Terminen, Arbeitsort, der Wochenvorlage (lib/planung/typen.ts `Block`: wann
 // Privat, wann Arbeit) und den Feiertagen NRW (lib/zeit/kalender-kern.ts). Genutzt von
-// der freien-Zeit-Suche und der Buchungsseite (K4), Heute, Glocke und ZOE (K6).
+// der freien-Zeit-Suche und der Buchungsseite (K4), Heute, Glocke und Manni (K6).
 // Der Server-Lader ist lib/kalender/verfuegbarkeit.ts `verfuegbarkeitFuer(person, von, bis)`.
 //
 // Welche Termine betreffen die Person? Die aus ihrem Kalender (`wer`), dazu die aus dem

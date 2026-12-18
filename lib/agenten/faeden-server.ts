@@ -32,7 +32,7 @@ export async function sichtLaden(person: string): Promise<KontoSicht> {
 
 /**
  * Wirksame Löschfrist der Threads in Monaten (09.10., Agenten-Datenschicht D8): aus der EINEN Fristen-Tabelle (lib/crm/loeschfristen.ts,
- * Frist „zoe-verlauf“ — Gespräche mit ZOE und den Agenten), unter Stammdaten › Datenschutz einstellbar. Vorher fest 12 Monate im Code.
+ * Frist „zoe-verlauf“ — Gespräche mit Manni und den Agenten), unter Stammdaten › Datenschutz einstellbar. Vorher fest 12 Monate im Code.
  * Unlesbar → die Vorgabe (`FRISTEN.fadenMonate`).
  */
 export async function fadenFristMonate(): Promise<number> {
@@ -100,7 +100,7 @@ export async function fadenAnlegen(person: string, f: FadenKern, jetzt?: string)
   return r.ok ? { ok: true, faden: r.e } : r;
 }
 
-/** Persönliches Gedächtnis (bzw. die Marke der ZOE-Übernahme) ändern — nur der Index wird geschrieben. */
+/** Persönliches Gedächtnis (bzw. die Marke der Manni-Übernahme) ändern — nur der Index wird geschrieben. */
 export async function indexAendern<E>(person: string, fn: (i: FadenIndexKern) => { e: E; neu?: Partial<Pick<FadenIndexKern, 'gedaechtnis' | 'zoeUebernahme' | 'chat'>> } | Fehler): Promise<{ ok: true; e: E; index: FadenIndexKern } | Fehler> {
   return ablageAendernFuer<E>(person, t => {
     const r = fn(t.index());
@@ -214,7 +214,7 @@ const ZEILEN_MAX = 20;
 const SEIT_MAX = 200;
 
 /**
- * Was die Person sieht: ZOE, ihre Heads (serverseitig gefiltert: `headsFuer`), Überblick über dem ZOE-Chat — was seit dem letzten
+ * Was die Person sieht: Manni, ihre Heads (serverseitig gefiltert: `headsFuer`), Überblick über dem Manni-Chat — was seit dem letzten
  * Besuch passiert ist (Berichte, fertige Läufe aus IHREN bzw. geteilten Threads), woran gearbeitet wird (je Head), offene
  * Freigaben als Zahl, Bezug zu den Jahreszielen (Bestand `ziele`, Bereich nach Konto) und ein Kurz-Briefing — vorerst regelbasiert
  * ohne Modell. Lesen schreibt nie (`seit` kommt vom Browser — nur ein Filter über eigene Daten).
@@ -266,10 +266,10 @@ export async function agentenAntwort(person: string, seit: string, space: SichtB
     });
   }
 
-  const name = (f: FadenKopfKern) => (f.agent.art === 'zoe' ? 'ZOE' : headDef(f.agent.headId)?.kurz ?? f.agent.headId);
+  const name = (f: FadenKopfKern) => (f.agent.art === 'zoe' ? 'Manni' : headDef(f.agent.headId)?.kurz ?? f.agent.headId);
   const link = (f: FadenKopfKern) => WEG.agenten({ ...(f.agent.art !== 'zoe' ? { h: f.agent.headId } : {}), f: f.id });
-  // Je Lauf EINE Zeile (Durchstich 09.10.): derselbe Bericht steht im Head-Thread UND — wenn ZOE beauftragt hat — im ZOE-Thread; der Lauf eines
-  // Heads steht als Antwort in seinem Thread und als Bericht bei ZOE. Schlüssel = der Thread, der lief; die Zeile beim Head gewinnt.
+  // Je Lauf EINE Zeile (Durchstich 09.10.): derselbe Bericht steht im Head-Thread UND — wenn Manni beauftragt hat — im Manni-Thread; der Lauf eines
+  // Heads steht als Antwort in seinem Thread und als Bericht bei Manni. Schlüssel = der Thread, der lief; die Zeile beim Head gewinnt.
   // E3 (09.10.): ganz geladen werden nur Threads, die seit dem letzten Besuch geschrieben wurden (höchstens `SEIT_MAX`, die jüngsten zuerst).
   const roh: { z: UeberblickZeile; lauf: string; zoe: boolean }[] = [];
   const frisch = neueste(faeden.filter(f => (f.geschrieben ?? f.aktualisiert) > seit)).slice(0, SEIT_MAX);
@@ -287,7 +287,7 @@ export async function agentenAntwort(person: string, seit: string, space: SichtB
   const inArbeit: UeberblickZeile[] = neueste(faeden.filter(laufend)).map(f => ({ id: f.id, text: `${name(f)}: „${f.titel}“ ${f.lauf?.status === 'laeuft' ? 'läuft' : 'wartet'}`, zeit: f.aktualisiert, ...(f.agent.art !== 'zoe' ? { headId: f.agent.headId } : {}), link: link(f) }));
   const anzahl = Array.from(freigaben.values()).reduce((n, g) => n + g.anzahl, 0);
 
-  // Jahresziele über die EINE Lesestelle — dieselbe, aus der ZOE und die Heads sie im Kontext bekommen (Durchstich 09.10.).
+  // Jahresziele über die EINE Lesestelle — dieselbe, aus der Manni und die Heads sie im Kontext bekommen (Durchstich 09.10.).
   const { jahreszieleFuer } = await import('@/lib/planung/jahresziele-sicht');
   const ziele: Ueberblick['ziele'] = (await jahreszieleFuer({ privat: sicht.vollesMitglied, person })).filter(z => !space || z.bereich === space).map(z => ({ id: z.id, titel: z.titel, fortschritt: z.fortschritt, link: WEG.ziel(z.id) }));
 

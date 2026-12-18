@@ -1,7 +1,7 @@
 // ─── Lauf-Spur: der Zusammenhang im Prozess (10.10., Paket V1 „Messen & sparen“, AGENTEN_KONZEPT_V2.md C9) — nur Server ──────────────
-// Wie die Lauf-Art (lib/datenschutz/ki-lauf.ts) wandert die Spur im selben Prozess über AsyncLocalStorage: ein ZOE-Zug, ein Head- oder
+// Wie die Lauf-Art (lib/datenschutz/ki-lauf.ts) wandert die Spur im selben Prozess über AsyncLocalStorage: ein Manni-Zug, ein Head- oder
 // Mitarbeiter-Lauf öffnet einen Abschnitt (`mitSpur`, lib/agenten/spur-server.ts); jeder Modellaufruf darin (`askText`/`askStream` →
-// `kiAufruf`) zählt in den Sammler dieses Abschnitts — Token, Cache, Kosten, Zahl der Aufrufe. Ein Kind-Abschnitt (ZOE fragt einen Head,
+// `kiAufruf`) zählt in den Sammler dieses Abschnitts — Token, Cache, Kosten, Zahl der Aufrufe. Ein Kind-Abschnitt (Manni fragt einen Head,
 // ein Head-Lauf) bekommt seinen EIGENEN Sammler, damit nichts doppelt zählt. Über die Warteschlange wandert die Spur im Auftrag
 // (`Auftrag.spur`), über interne Sprünge im Kopf `x-make-spur` (nur Dienstweg). Nie Inhalte — nur Kennungen und Zahlen.
 
@@ -51,13 +51,13 @@ export function spurBezugJetzt(): SpurBezug | null {
   return k ? { kette: k.kette, eltern: k.lauf, bereich: k.bereich } : null;
 }
 
-/** Kopf für interne Sprünge (`runAgent`, `lib/zoe/innen.ts`) — leer ohne Spur. Nur der Dienstweg glaubt ihn (`kiAus`, Lauf-Routen). */
+/** Kopf für interne Sprünge (`runAgent`, `lib/manni/innen.ts`) — leer ohne Spur. Nur der Dienstweg glaubt ihn (`kiAus`, Lauf-Routen). */
 export function spurKopfFuerSprung(): Record<string, string> {
   const b = spurBezugJetzt();
   return b ? { [SPUR_KOPF]: spurKopfWert(b) } : {};
 }
 
-/** Erstes Wort vermerken (nur das erste zählt) — der ZOE-Zug ruft das beim ersten Text-Stück im Strom. */
+/** Erstes Wort vermerken (nur das erste zählt) — der Manni-Zug ruft das beim ersten Text-Stück im Strom. */
 export function erstesWortVermerken(jetzt = Date.now()): void {
   const k = spurJetzt();
   if (k?.sammler && k.sammler.ersteWortMs === undefined) k.sammler.ersteWortMs = Math.max(0, jetzt - k.beginn);

@@ -3,7 +3,7 @@
 //   { aktion: 'anlegen', titel, text, prioritaet, giltFuer, status, quelle, scope }
 //   { aktion: 'aendern', id, felder }  ·  { aktion: 'archivieren', id }
 //   { aktion: 'konstitution', text }
-// Menschen schreiben hier — ZOE nur über die Inbox (Vorschlag mit Freigabe).
+// Menschen schreiben hier — Manni nur über die Inbox (Vorschlag mit Freigabe).
 // 09.10.: Person nur aus dem Tor (kein Rückfall auf eine feste Person); GET liefert dazu die Personen des Haushalts
 // (`personen`: Speichername + Vorname aus dem Konto) für die Auswahl „gilt für“ — keine Namen im Code der Oberfläche.
 
@@ -11,7 +11,7 @@ import { jsonBegrenzt, jsonZuGross, JSON_GROSS } from '@/lib/zugang/json-grenze'
 import { NextResponse } from 'next/server';
 import { imHaushaltDesInhabers } from '@/lib/zugang/haushalt-inhaber';
 import { regelnLesen, konstitutionLesen, konstitutionSchreiben, regelAnlegen, regelAendern, regelArchivieren, KONSTITUTION_MAX_ZEILEN, type NeueRegel } from '@/lib/brain/regeln';
-import { vaultPersonen } from '@/lib/zoe/vault';
+import { vaultPersonen } from '@/lib/manni/vault';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';

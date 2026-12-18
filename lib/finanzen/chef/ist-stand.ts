@@ -85,7 +85,7 @@ export function istStand(e: IstStandEingaben): Schritt[] {
     detail: gAlt === null ? 'kein Export geladen' : gAlt <= 14 ? `Stand vor ${gAlt} Tagen` : `Stand vor ${gAlt} Tagen — neuen Export laden` });
   s.push({ id: 'planung', bereich: 'business', titel: 'Liquiditätsplanung geklärt', erledigt: e.planposten > 0 && e.zuKlaeren === 0, ...alle, link: WEG.liquiditaet(),
     detail: !e.planposten ? 'keine Planposten' : e.zuKlaeren ? `${e.zuKlaeren} Posten „zu klären“ — bestätigen (sicher) oder streichen` : `${e.planposten} Posten, alle geklärt` });
-  // Namen der Gesellschaften aus lib/einheiten.ts (je Instanz) — nie fest im Code. Business-Sicht (09.10., ZOE-Schreibwege): ohne die Rechtsform einer
+  // Namen der Gesellschaften aus lib/einheiten.ts (je Instanz) — nie fest im Code. Business-Sicht (09.10., Manni-Schreibwege): ohne die Rechtsform einer
   // Privat-Einheit (`einstellungFuerBusiness`) — fehlt ein Schlüssel, wird er nicht verlangt.
   const rf = ['kdv' in e.rechtsform && !e.rechtsform.kdv ? finanzOrtName('kdv') : null, 'kdc' in e.rechtsform && !e.rechtsform.kdc ? finanzOrtName('kdc') : null].filter(Boolean);
   // Gepflegt wird beides im Steuer-Profil je Gesellschaft (17.10., L2 S1) — der Link führt dorthin, nicht mehr zum Head of Finance.

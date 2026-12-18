@@ -1,6 +1,6 @@
 'use client';
 
-// ─── MAKE OS — Aurora im ZOE-Empfang (05.10.2026, Vorlage „Solaris“) ─────────
+// ─── MAKE OS — Aurora im Manni-Empfang (05.10.2026, Vorlage „Solaris“) ─────────
 // Ein ruhiger Schleier aus Rauschen (fBm) in Granat und Smaragd NUR in den Ecken — die Mitte bleibt frei für die Kugel.
 // Gerechnet in sehr kleiner Auflösung (⅙ der Kantenlänge, weich hochgezogen), 20 Bilder je Sekunde, pausiert außer Sicht
 // und im Hintergrund; „Bewegung reduzieren“ = ein Standbild; ohne WebGL einfach nichts (der Hof aus CSS bleibt).

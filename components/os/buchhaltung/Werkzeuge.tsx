@@ -3,7 +3,7 @@
 // ─── Werkzeuge der Buchhaltung (02.11.) ─────────────────────────────────────────────────────────────────────────────────────────
 // Regel lernen (mit Vorschau „rückwirkend“, erst der Klick wendet an), Regeln je Gesellschaft, Vorschläge Entnahme/Einlage/Verrechnung für
 // GESPEICHERTE Umbuchungen (per Klick), Zahlung ↔ Rechnung (Vorschlag, „bezahlt“ nur per Klick über /api/rechnung), Paket einlesen (Vorschau →
-// Übernehmen), Export als CSV. Alles über die Schreibwege in ./daten.ts — nichts automatisch, nichts an ZOE.
+// Übernehmen), Export als CSV. Alles über die Schreibwege in ./daten.ts — nichts automatisch, nichts an Manni.
 
 import { useState } from 'react';
 import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';

@@ -5,7 +5,7 @@ import { describe, it, expect } from 'vitest';
 import { createRequire } from 'node:module';
 import { VORLAGEN, alleFragen } from '@/lib/check/katalog';
 import { auswerten, luecken, leadPunkte, punkteFuer, profilAus, zeitPotenzial, saeulenAuswerten, naechsteSchritte, schrittBand } from '@/lib/check/auswertung';
-import { ergebnisSaetze, saeulenSaetze } from '@/lib/check/zoe-texte';
+import { ergebnisSaetze, saeulenSaetze } from '@/lib/check/manni-texte';
 import { kurzSequenz } from '@/lib/check/ablauf';
 import type { CheckAntworten, CheckProfil } from '@/lib/check/typen';
 

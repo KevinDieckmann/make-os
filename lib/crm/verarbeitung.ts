@@ -1,7 +1,7 @@
 // ─── Art. 18 an EINER Stelle: die Kartei für die Verarbeitung (29.09., Paket D-B #72) ─
 // Bis 29.09. galt die Einschränkung (Art. 18) an 27 Aufrufstellen von `ausgenommen()` — ein neuer Leser (Kampagne,
 // Head, Export) konnte sie vergessen. Ab jetzt liest, wer VERARBEITET (Ansprache, Power Hour, Pakete an ein Modell,
-// Exporte, ZOE), die Kartei nur hierüber: eingeschränkte Personen sind dann gar nicht erst da.
+// Exporte, Manni), die Kartei nur hierüber: eingeschränkte Personen sind dann gar nicht erst da.
 // Wer die GANZE Kartei braucht (sie verwaltet, schützt, auskunftet oder selbst mit Kennzeichnung filtert), steht mit
 // Grund in `KONTAKTE_LESER_ERLAUBT` — der Wächtertest `tests/datenschutz-register.test.ts` wird rot bei jeder anderen
 // Stelle mit `loadJson('kontakte')`.
@@ -61,7 +61,7 @@ export const KONTAKTE_LESER_ERLAUBT: Readonly<Record<string, string>> = {
   'lib/crm/angebot-server.ts': 'Angebote — sperrt eingeschränkte Empfänger selbst (Art. 18).',
   'lib/crm/absichten-crm.ts': 'Absichtsprotokoll (Paket D-C) — prüft nach einem Abbruch nur, ob Import/Zusammenführung gewirkt hat (Kennungen, Fingerabdrücke).',
   'lib/crm/kennungen-umzug.ts': 'Kennungs-Umzug (Paket D-C #35) — stellt die Kennung JEDER Person um, auch eingeschränkter (keine Verarbeitung zur Ansprache).',
-  'lib/zoe/crm-sicht.ts': 'ZOE-Sicht — blendet eingeschränkte Personen selbst aus (nur „n ausgeblendet“).',
+  'lib/manni/crm-sicht.ts': 'Manni-Sicht — blendet eingeschränkte Personen selbst aus (nur „n ausgeblendet“).',
   'lib/brain/app-index.ts': 'Such-Index — liest nur die Kennungen eingeschränkter Personen, um ihren Bezug auszuschließen.',
   'lib/brain/app-material.ts': 'App → Brain — liest nur die Kennungen eingeschränkter Personen, um sie auszublenden.',
   'lib/dateien/ablage.ts': 'Dateiablage — Einwilligungs-Belege sind nicht löschbar (auch bei eingeschränkten Personen).',

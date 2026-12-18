@@ -4,7 +4,7 @@
 // mit angezeigt werden; Ergebnisse nur der fragenden Person zeigen; nicht „cache, … analyze, train on“; speichern nur eng. Daraus — technisch:
 //   · Bestand je Person `ki-tiefenbericht--<person>` — keine andere Person, kein Haushalt, kein Dienstweg liest ihn (`tiefenberichtFuer`
 //     prüft die Person der Sitzung; der Takt schreibt nur das Ergebnis hinein).
-//   · NIE ins Brain, NIE an ZOE/Agenten, NIE in `fremd()`-Pakete, keine Suche darüber (der Bestand steht in keinem Index; Wächter
+//   · NIE ins Brain, NIE an Manni/Agenten, NIE in `fremd()`-Pakete, keine Suche darüber (der Bestand steht in keinem Index; Wächter
 //     tests/ki-anbieter-tor.test.ts: kein Modul außerhalb von lib/ki liest ihn).
 //   · Anzeige nur mit den Suchvorschlägen (`suchvorschlaegeHtml` — die Oberfläche zeigt es in einem abgeschotteten iframe ohne Skripte,
 //     `sandbox=""`) und den Quellen.

@@ -10,7 +10,7 @@
 //      { aktion: 'import', datei: { format: 'make-os-funde', funde: [...] } } → Funde aus einer Recherche-Datei (≤ 200), nur wer steuern darf; Körper ≤ 1 MB
 //      { aktion: 'senden', id }                                  → übernommenen Fund nachsenden (gleiche Bedingungen wie die Freigabe)
 // Zugang: Haushalt des Inhabers (Modul Markttraktion). Schreiben nur per Sitzung (Dienstweg 403) mit Bau-Kennung. Übernommen wird über den
-// ZOE-Stapel (Art `fund`) — nicht hier.
+// Manni-Stapel (Art `fund`) — nicht hier.
 
 import { NextResponse, after } from 'next/server';
 import { jsonBegrenzt, jsonZuGross } from '@/lib/zugang/json-grenze';
@@ -112,7 +112,7 @@ export async function POST(req: Request) {
       case 'einrichten': return NextResponse.json({ ok: true, ...(await kampagneEinrichten(z.person, wer)) });
       case 'import': {
         const r = await fundeImportieren(b.datei, z.person, wer);
-        return NextResponse.json({ ok: true, ...r, text: `${r.neu} Funde übernommen${r.uebersprungen.length ? `, ${r.uebersprungen.length} übersprungen` : ''} — sie warten im ZOE-Stapel auf Freigabe.` });
+        return NextResponse.json({ ok: true, ...r, text: `${r.neu} Funde übernommen${r.uebersprungen.length ? `, ${r.uebersprungen.length} übersprungen` : ''} — sie warten im Manni-Stapel auf Freigabe.` });
       }
       case 'risiko': {
         if (typeof b.an !== 'boolean') return fehler('an: true oder false.', 400);
@@ -148,7 +148,7 @@ export async function POST(req: Request) {
           const { fundeLauf } = await import('@/lib/funde/lauf');
           await fundeLauf({ person }).catch(err => console.error('[funde] Lauf:', err instanceof Error ? err.message.slice(0, 160) : err));
         });
-        return NextResponse.json({ ok: true, text: 'Lauf gestartet — die Funde erscheinen in einigen Minuten hier und im ZOE-Stapel.' });
+        return NextResponse.json({ ok: true, text: 'Lauf gestartet — die Funde erscheinen in einigen Minuten hier und im Manni-Stapel.' });
       }
       default: return fehler('aktion: einrichten, einstellungen, risiko, hand, import, verwerfen, lauf oder senden.', 400);
     }

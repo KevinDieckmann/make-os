@@ -38,7 +38,7 @@ export async function GET(req: Request) {
   const gelesen = await termineLesen(await ladeEinstellungen(), tagPlus(heute, -180), tagPlus(heute, 181)).catch(() => ({ quelle: 'leer' as const, termine: [], kalender: [] }));
   const sicht = gelesen.termine.map(t => maskieren(t, z.person));
   const r = termineZu(sicht, frage, wandzeit(new Date()));
-  // Zeiten je Schlüssel (neue und alte Form, R-K1 #46) — EINE Abbildung mit ZOE/Heads/Heute (K6a: `zeitenAus`).
+  // Zeiten je Schlüssel (neue und alte Form, R-K1 #46) — EINE Abbildung mit Manni/Heads/Heute (K6a: `zeitenAus`).
   const zeiten: Record<string, TerminZeit> = zeitenAus([...r.kommend, ...r.vergangen]);
   return NextResponse.json({ ok: true, quelle: gelesen.quelle, ...r, zeiten });
 }

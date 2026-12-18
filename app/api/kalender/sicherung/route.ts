@@ -4,7 +4,7 @@
 // POST { aktion: 'wiederherstellen', kalender, datei?, bestaetigt: true }
 //                                              → legt NUR fehlende Termine ohne Gäste neu an (nie überschreiben,
 //                                                Teilnehmer-Sperre); ohne `bestaetigt: true` → 409 mit dem Probelauf.
-// Nur für den Haushalt des Inhabers und nur von Hand: der Dienstweg (ZOE, Takt, Skripte) bekommt 403. Build-Kennung wie
+// Nur für den Haushalt des Inhabers und nur von Hand: der Dienstweg (Manni, Takt, Skripte) bekommt 403. Build-Kennung wie
 // jede Schreibaktion im Kalender (F1 #10, `bauPruefen`).
 // Die tägliche Sicherung selbst läuft im Takt (lib/kalender/sicherung-server.ts). Regeln: lib/kalender/sicherung.ts.
 
@@ -30,7 +30,7 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   if (!(await kalenderZugang(req))) return NextResponse.json(KEIN_KALENDER, { status: 403 });
-  if (istDienst(req)) return NextResponse.json({ ok: false, fehler: 'Zurückspielen nur von Hand — nie über ZOE oder Skripte.' }, { status: 403 });
+  if (istDienst(req)) return NextResponse.json({ ok: false, fehler: 'Zurückspielen nur von Hand — nie über Manni oder Skripte.' }, { status: 403 });
   // F1 #10: ein Fenster mit altem Bau (vor einem Update) spielt nichts zurück — erst neu laden (409 `neuLaden`).
   const alt = bauPruefen(req); if (alt) return alt;
   let b: Record<string, unknown>;

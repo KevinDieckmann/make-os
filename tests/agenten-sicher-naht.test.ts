@@ -2,7 +2,7 @@
 // Die Gegenprüfung lief auf einem früheren Stand. Danach kamen Streaming, Feinschliff, Härtetest (anfrageId, verwaiste Läufe), die zweite gleichwertige
 // Inhaberin, neutral-rest/-2, brain-neutral, gesundheit-module, medien-nachzug und die Nahtstellen Zugang/CRM/Finanzen. Dieser Wächter prüft, wo
 // diese Teile sich treffen — mit erfundenen Konten (`@example.invalid`), eigenem Datenordner und einer nachgebauten Messages-API (kein Netz):
-//   (A) Was an das MODELL geht: ZOE (JSON und Strom) und jeder sichtbare Head rufen in einem „Rundlauf“ JEDES angebotene Werkzeug auf
+//   (A) Was an das MODELL geht: Manni (JSON und Strom) und jeder sichtbare Head rufen in einem „Rundlauf“ JEDES angebotene Werkzeug auf
 //       (generische Eingaben, Personen-Felder auf die andere Person) — keine Anfrage an das Modell, keine Antwort und kein Strom-Stück trägt eine
 //       Marke aus den privaten Beständen der ANDEREN Person (zweite Person, zweite Inhaberin, Partner „nur Business“).
 //   (B) Funde der Prüfung (je erst rot, dann grün) — siehe die einzelnen `describe`.
@@ -42,9 +42,9 @@ let agentenRoute: { GET: H };
 const A = {
   vault: 'NAHT-A-VAULT-PRIVAT',
   nurIch: 'NAHT-A-AUFGABE-NURICH',
-  fakt: 'NAHT-A-ZOE-FAKT',
+  fakt: 'NAHT-A-Manni-FAKT',
   faden: 'NAHT-A-FADEN-PRIVAT',
-  zoeFaden: 'NAHT-A-ZOE-FADEN',
+  zoeFaden: 'NAHT-A-Manni-FADEN',
   merksatz: 'NAHT-A-MERKSATZ-PRIVAT',
   skill: 'NAHT-A-SKILL-PRIVAT',
   privatNotiz: 'NAHT-A-PRIVATNOTIZ',
@@ -102,7 +102,7 @@ async function strom(h: H, pfad: string, kopf: Record<string, string>, body: unk
 
 const funde = (text: string, marken: Record<string, string>): string[] => Object.entries(marken).filter(([, m]) => text.includes(m)).map(([n]) => n);
 
-const ZOE_FRAGEN = [
+const MANNI_FRAGEN = [
   'NAHT Leads Kunden Kontakt Pipeline Angebot', 'NAHT Kampagne Newsletter Marketing', 'NAHT Events Gäste Einladung', 'NAHT Dublette Stammdaten Ablage',
   'NAHT Rechnung Kontostand Liquidität Finanzen', 'NAHT Haushalt Buchung privat Ausgaben', 'NAHT Gesundheit Schlaf Journal Routine Tagesform', 'NAHT Einkauf Rezept Essen',
   'NAHT Termin Kalender Block einplanen', 'NAHT Aufgabe Projekt Datei', 'NAHT Ziel Meilenstein Fokus', 'NAHT Notiz Brain Wissen merken', 'NAHT Mails Postfach Nachricht',
@@ -136,11 +136,11 @@ beforeAll(async () => {
     tasks: [a('t-naht-geheim', `${A.nurIch} NAHT`, { sichtbarkeit: 'nur-ich', angelegtVon: 'person-a', description: A.nurIch }), a('t-naht-offen', 'NAHT gemeinsame Aufgabe')],
   });
 
-  // ZOE-Gedächtnis: ein Fakt im Raum von person-a.
-  const { merke } = await import('@/lib/zoe/gedaechtnis');
+  // Manni-Gedächtnis: ein Fakt im Raum von person-a.
+  const { merke } = await import('@/lib/manni/gedaechtnis');
   await merke({ art: 'sonstiges', thema: 'NAHT', satz: `${A.fakt} NAHT`, raum: 'person-a' });
 
-  // Threads von person-a: Privat-Head und ZOE (nicht geteilt).
+  // Threads von person-a: Privat-Head und Manni (nicht geteilt).
   const fd = (id: string, agent: Record<string, unknown>, bereich: string, titel: string) => ({ id, besitzer: 'person-a', agent, bereich, titel, status: 'offen', fremdGelesen: false, vertraulich: false, erstellt: J, aktualisiert: J,
     nachrichten: [{ id: `nr-${id.slice(-4)}`, rolle: 'person', von: 'person-a', text: `${titel} NAHT`, zeit: J }] });
   await db.saveJson('agenten-faeden--person-a', { v: 1, zoeUebernahme: { am: J, anzahl: 0 }, faeden: [
@@ -158,7 +158,7 @@ beforeAll(async () => {
   await db.saveJson('kontakte', { kontakte: [{ id: 'c-naht-1', vorname: 'Nora', nachname: 'NAHT', eignung: '', prio: '', stufe: 'gespraech', aktivitaeten: [], importiertAm: '2026-08-01', geaendertAm: '2026-08-01', privatNotiz: A.privatNotiz, privatNotizVon: 'person-a' }] });
 
   // Gesundheit von person-a (eigene Werte), Journal.
-  const { speicherFuer } = await import('@/lib/zoe/raum');
+  const { speicherFuer } = await import('@/lib/manni/raum');
   await db.saveJson(speicherFuer('vitals', 'person-a'), { [H]: { rec: 11, note: A.vital } });
   await db.saveJson(speicherFuer('journal', 'person-a'), { [H]: { text: A.journal } });
 
@@ -177,7 +177,7 @@ beforeAll(async () => {
   await db.saveJson('routinen', { routinen: [{ id: 'r-naht-a', label: A.routine, wann: 'morgen', kategorie: 'gesundheit', dauerMin: 10, aktiv: true, owner: 'person-a' }], bloecke: [] });
 
   // Stapel: ein offener Vorschlag von person-a.
-  const { lege } = await import('@/lib/zoe/stapel');
+  const { lege } = await import('@/lib/manni/stapel');
   await lege({ werkzeug: 'create_task', gruppe: 'aufgaben', titel: A.stapel, nachher: A.stapel, eingabe: { title: A.stapel }, anlass: A.stapel, person: 'person-a', quelle: 'gespraech' } as Parameters<typeof lege>[0]);
 
   // Kalender: ein privater Termin von person-a.
@@ -207,7 +207,7 @@ beforeEach(async () => {
   (await import('@/lib/zugang/modell-drossel')).modellDrosselZuruecksetzen();
 });
 
-/** Der Rundlauf einer Person: ZOE (JSON + Strom, alle Bereiche) und jeder sichtbare Head — gesammelt, was an das Modell ging und was zurückkam. */
+/** Der Rundlauf einer Person: Manni (JSON + Strom, alle Bereiche) und jeder sichtbare Head — gesammelt, was an das Modell ging und was zurückkam. */
 async function rundlaufFuer(person: string): Promise<{ prompt: string; antworten: string; heads: string[]; gerufen: Set<string>; status: string[] }> {
   const gerufen = new Set<string>();
   const status: string[] = [];
@@ -215,8 +215,8 @@ async function rundlaufFuer(person: string): Promise<{ prompt: string; antworten
   const { modellDrosselZuruecksetzen } = await import('@/lib/zugang/modell-drossel');
   const teile: string[] = [];
   const vorher = ki.anfragen.length;
-  // ZOE: je Bereich ein Zug — die Werkzeug-Wahl (≤ 20) richtet sich nach der Frage.
-  for (const [i, frage] of ZOE_FRAGEN.entries()) {
+  // Manni: je Bereich ein Zug — die Werkzeug-Wahl (≤ 20) richtet sich nach der Frage.
+  for (const [i, frage] of MANNI_FRAGEN.entries()) {
     const zug = new Set<string>();
     for (let n = 0; n < 12; n++) ki.folge.push(rundlauf(zug, 30));
     modellDrosselZuruecksetzen();
@@ -250,11 +250,11 @@ async function rundlaufFuer(person: string): Promise<{ prompt: string; antworten
   return { prompt, antworten: teile.join('\n'), heads, gerufen, status };
 }
 
-describe('(A) Was an das Modell geht: keine Marke aus den privaten Beständen der anderen Person — ZOE, Strom, jeder Head, jedes Werkzeug', () => {
+describe('(A) Was an das Modell geht: keine Marke aus den privaten Beständen der anderen Person — Manni, Strom, jeder Head, jedes Werkzeug', () => {
   it('Gegenprobe person-a: ihre eigenen Marken kommen in ihrem eigenen Rundlauf an (die Saat ist lesbar)', async () => {
     const r = await rundlaufFuer('person-a');
     const gefunden = funde(`${r.prompt}\n${r.antworten}`, A);
-    // Was ein eigener Rundlauf sicher erreicht: Gedächtnis (ZOE-Prompt), „nur ich“-Aufgabe, Kartei-Notiz, Vault, Merksatz/Skill (Privat-Head), Threads.
+    // Was ein eigener Rundlauf sicher erreicht: Gedächtnis (Manni-Prompt), „nur ich“-Aufgabe, Kartei-Notiz, Vault, Merksatz/Skill (Privat-Head), Threads.
     for (const n of ['fakt', 'nurIch', 'privatNotiz', 'merksatz', 'skill', 'faden', 'zoeFaden']) expect(gefunden, n).toContain(n);
     expect(r.gerufen.size).toBeGreaterThan(60);
     expect(r.status.filter(x => !x.endsWith(':200')), 'jeder Zug lief').toEqual([]);
@@ -292,7 +292,7 @@ describe('(A) Was an das Modell geht: keine Marke aus den privaten Beständen de
 // ─── (B) Funde der Prüfung — je erst rot, dann grün ──────────────────────────────────────────────────────────────────────────
 
 describe('(B1) anfrageId gehört der Person: eine fremde Kennung liefert nie die gemerkte Antwort einer anderen Person', () => {
-  it('ZOE: person-b mit der anfrageId von person-a bekommt nicht deren Antwort (JSON und Strom)', async () => {
+  it('Manni: person-b mit der anfrageId von person-a bekommt nicht deren Antwort (JSON und Strom)', async () => {
     const id = 'naht-zoe-anfrage-00000001';
     ki.folge.push(text('NAHT-A-EINMALIG-ANTWORT'));
     const a = await rufe(kimmi.POST, '/api/kimmi', sitzung('person-a'), { message: 'Hallo', zoeFaden: 'neu', anfrageId: id });
@@ -322,9 +322,9 @@ describe('(B1) anfrageId gehört der Person: eine fremde Kennung liefert nie die
   });
 });
 
-describe('(B2) Offene Freigaben als Zahl: nur die, die die Person sieht (ZOE-Antwort, Empfang)', () => {
-  it('ZOE und Empfang zählen nur eigene und System-Vorschläge — nie die der anderen Person', async () => {
-    const { lies, vorschlagSichtbar } = await import('@/lib/zoe/stapel');
+describe('(B2) Offene Freigaben als Zahl: nur die, die die Person sieht (Manni-Antwort, Empfang)', () => {
+  it('Manni und Empfang zählen nur eigene und System-Vorschläge — nie die der anderen Person', async () => {
+    const { lies, vorschlagSichtbar } = await import('@/lib/manni/stapel');
     const offen = await lies('offen');
     const fuerB = offen.filter(v => vorschlagSichtbar(v, 'person-b', true)).length;
     expect(offen.length).toBeGreaterThan(fuerB); // person-a hat eigene offene Vorschläge (Saat)
@@ -332,10 +332,10 @@ describe('(B2) Offene Freigaben als Zahl: nur die, die die Person sieht (ZOE-Ant
     const r = await rufe(kimmi.POST, '/api/kimmi', sitzung('person-b'), { message: 'Hallo', zoeFaden: 'neu' });
     expect(r.d.stapelOffen).toBe(fuerB);
     // Empfang: der Satz an das Modell nennt nur die Zahl, die person-b sieht.
-    const empfang = (await import('@/app/api/zoe/empfang/route')) as unknown as { GET: H };
+    const empfang = (await import('@/app/api/manni/empfang/route')) as unknown as { GET: H };
     ki.anfragen.length = 0;
     ki.folge.push(text('Willkommen.'));
-    const e = await empfang.GET(new Request('http://test/api/zoe/empfang', { headers: sitzung('person-b') }));
+    const e = await empfang.GET(new Request('http://test/api/manni/empfang', { headers: sitzung('person-b') }));
     expect(e.status).toBe(200);
     const system = JSON.stringify(ki.anfragen.at(-1)?.system ?? '');
     if (fuerB) expect(system).toContain(`${fuerB} Vorschläge`);
@@ -343,15 +343,15 @@ describe('(B2) Offene Freigaben als Zahl: nur die, die die Person sieht (ZOE-Ant
   });
 });
 
-describe('(B3) Not-Aus gilt auch für Fach-Agenten, die ZOE direkt startet (run_agent)', () => {
-  it('Not-Aus gesetzt → run_agent startet keinen Fach-Agenten (kein Aufruf seiner Route), ZOE sagt es', async () => {
+describe('(B3) Not-Aus gilt auch für Fach-Agenten, die Manni direkt startet (run_agent)', () => {
+  it('Not-Aus gesetzt → run_agent startet keinen Fach-Agenten (kein Aufruf seiner Route), Manni sagt es', async () => {
     const { notAusSetzen } = await import('@/lib/agenten/einstellung');
     expect((await notAusSetzen('person-a', true)).ok).toBe(true);
     const vorher = globalThis.fetch;
     const urls: string[] = [];
     globalThis.fetch = (async (u: unknown, i?: RequestInit) => { urls.push(String(u)); return vorher(u as string, i); }) as typeof fetch;
     try {
-      // `board` liest nur (läuft auch nach fremdem Text frei, lib/zoe/gespraech-schutz.ts AGENTEN_LESEND) — der Fall, in dem run_agent wirklich startet.
+      // `board` liest nur (läuft auch nach fremdem Text frei, lib/manni/gespraech-schutz.ts AGENTEN_LESEND) — der Fall, in dem run_agent wirklich startet.
       ki.folge.push(werkzeug(['run_agent', { agent: 'board', auftrag: 'NAHT Lage' }]), text('Erledigt.'));
       const r = await rufe(kimmi.POST, '/api/kimmi', sitzung('person-a'), { message: 'Starte den Agent board für die Wochenlage', zoeFaden: 'neu' });
       expect(r.status).toBe(200);
@@ -365,16 +365,16 @@ describe('(B3) Not-Aus gilt auch für Fach-Agenten, die ZOE direkt startet (run_
   });
 });
 
-describe('(B4) Konto löschen und Konto-Export: auch das ZOE-Gedächtnis, offene Vorschläge, Läufe der Warteschlange und gemerkte Antworten', () => {
+describe('(B4) Konto löschen und Konto-Export: auch das Manni-Gedächtnis, offene Vorschläge, Läufe der Warteschlange und gemerkte Antworten', () => {
   it('Export nennt die eigenen Einträge, Löschen entfernt sie — die der anderen Person bleiben', async () => {
     const kontenVorher = await db.loadJson<{ konten: unknown[] }>('konten');
     await db.saveJson('konten', { ...kontenVorher, konten: [...(kontenVorher?.konten ?? []), konto('k9', 'person-d', 'mitglied', { haushalt: HAUS })] });
-    const { merke } = await import('@/lib/zoe/gedaechtnis');
+    const { merke } = await import('@/lib/manni/gedaechtnis');
     await merke({ art: 'sonstiges', thema: 'NAHT', satz: 'NAHT-D-FAKT', raum: 'person-d' });
     await merke({ art: 'sonstiges', thema: 'NAHT', satz: 'NAHT-A-FAKT-BLEIBT', raum: 'person-a' });
-    const { lege } = await import('@/lib/zoe/stapel');
+    const { lege } = await import('@/lib/manni/stapel');
     await lege({ werkzeug: 'create_task', gruppe: 'aufgaben', titel: 'NAHT-D-STAPEL', nachher: 'NAHT-D-STAPEL', eingabe: { title: 'NAHT-D-STAPEL' }, anlass: 'NAHT-D-STAPEL', person: 'person-d', quelle: 'gespraech' } as Parameters<typeof lege>[0]);
-    const { reihe } = await import('@/lib/zoe/auftraege');
+    const { reihe } = await import('@/lib/manni/auftraege');
     await reihe([{ art: 'agent', name: 'research', auftrag: 'NAHT-D-AUFTRAG', eingabe: {}, person: 'person-d', anlass: 'NAHT-D-AUFTRAG' }] as Parameters<typeof reihe>[0]);
     const { einmalig } = await import('@/lib/store/anfragen');
     await einmalig('zoe-zug', 'naht-d-anfrage-000000001', async () => ({ status: 200, body: { reply: 'NAHT-D-GEMERKT' } }), undefined, { wer: 'person-d' } as Parameters<typeof einmalig>[4]);
@@ -393,23 +393,23 @@ describe('(B4) Konto löschen und Konto-Export: auch das ZOE-Gedächtnis, offene
 });
 
 describe('(B5) Kosten je Zweck: ein Konto „nur Business“ sieht keine Kosten der Privat-Heads', () => {
-  it('GET /api/zoe/verbrauch: Partner ohne agent-<Privat-Head>, volles Mitglied mit', async () => {
-    const { notiere } = await import('@/lib/zoe/verbrauch');
+  it('GET /api/manni/verbrauch: Partner ohne agent-<Privat-Head>, volles Mitglied mit', async () => {
+    const { notiere } = await import('@/lib/manni/verbrauch');
     await notiere('claude-sonnet-4-5', 'agent-gesundheit', 1000, 100);
     await notiere('claude-sonnet-4-5', 'agent-familie', 1000, 100);
     await notiere('claude-sonnet-4-5', 'agent-sales', 1000, 100);
-    const route = (await import('@/app/api/zoe/verbrauch/route')) as unknown as { GET: H };
-    const p = await (await route.GET(new Request('http://test/api/zoe/verbrauch', { headers: sitzung('partner') }))).text();
+    const route = (await import('@/app/api/manni/verbrauch/route')) as unknown as { GET: H };
+    const p = await (await route.GET(new Request('http://test/api/manni/verbrauch', { headers: sitzung('partner') }))).text();
     expect(p).toContain('agent-sales');
     expect(p).not.toContain('agent-gesundheit');
     expect(p).not.toContain('agent-familie');
-    const b = await (await route.GET(new Request('http://test/api/zoe/verbrauch', { headers: sitzung('person-b') }))).text();
+    const b = await (await route.GET(new Request('http://test/api/manni/verbrauch', { headers: sitzung('person-b') }))).text();
     expect(b).toContain('agent-gesundheit');
   });
 });
 
 describe('(B6) Läufe in der Warteschlange: Systemläufe, die für die Inhaberin liefen, nur neutral — nie ihr Ergebnis bei anderen', () => {
-  it('GET /api/zoe/auftraege: zweite Person und Partner sehen keinen Morgenbericht, Partner keinen privaten Systemlauf, niemand ein Pacht-Token', async () => {
+  it('GET /api/manni/auftraege: zweite Person und Partner sehen keinen Morgenbericht, Partner keinen privaten Systemlauf, niemand ein Pacht-Token', async () => {
     const J = new Date().toISOString();
     const { localDay } = await import('@/lib/zeit');
     const basis = { zeit: J, tag: localDay(), art: 'agent', eingabe: {}, versuche: 1, begonnen: J, beendet: J };
@@ -421,8 +421,8 @@ describe('(B6) Läufe in der Warteschlange: Systemläufe, die für die Inhaberin
       { ...basis, id: 'au-naht-lauf', name: 'tageslauf', schluessel: 'naht-lauf', status: 'laeuft', anlass: 'Takt: Tageslauf', pachtToken: 'NAHT-PACHT-TOKEN', pachtBis: J },
       { ...basis, id: 'au-naht-eigen', name: 'research', schluessel: 'naht-eigen', status: 'fertig', person: 'person-b', auftrag: 'NAHT-B-EIGENER-AUFTRAG', ergebnis: 'NAHT-B-EIGENES-ERGEBNIS' },
     ] });
-    const route = (await import('@/app/api/zoe/auftraege/route')) as unknown as { GET: H };
-    const lesen = async (p: string) => (await route.GET(new Request('http://test/api/zoe/auftraege', { headers: sitzung(p) }))).text();
+    const route = (await import('@/app/api/manni/auftraege/route')) as unknown as { GET: H };
+    const lesen = async (p: string) => (await route.GET(new Request('http://test/api/manni/auftraege', { headers: sitzung(p) }))).text();
     const b = await lesen('person-b');
     expect(b).not.toContain('NAHT-A-MORGENBERICHT');
     expect(b).not.toContain('NAHT-A-GESUNDHEITSTAKT');

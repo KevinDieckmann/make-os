@@ -1,5 +1,5 @@
 // ─── Brevo — Job im Takt (Server, 13.11.2026, Paket A + C) ───────────────────────────────────────────────────────────────
-// Der Takt (app/api/zoe/takt, jede Minute) hält die Kennzahlen frisch: höchstens stündlich ein Abgleich, nur wenn Brevo eingerichtet ist,
+// Der Takt (app/api/manni/takt, jede Minute) hält die Kennzahlen frisch: höchstens stündlich ein Abgleich, nur wenn Brevo eingerichtet ist,
 // nie in einer Pause nach Fehler/429, nie bei abgelehntem Schlüssel (bis er sich ändert). Nie blockierend: im Hintergrund gestartet;
 // Fehler als EINE Zeile `[brevo] …` ohne Werte. Nichts im Seitenpfad. Vorbild: lib/whoop/takt.ts.
 // Paket C: dazu alle 15 Min. „Deal gewonnen?“ (Rückfall ohne Webhook, `gewonnenAbgleich`) — nur mit Schalter „CRM in Brevo“ und einer

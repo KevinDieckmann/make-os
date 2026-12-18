@@ -75,7 +75,7 @@ function aufgabeText(a: AusfuehrungSoll['aufgaben'][number], vorlage: string | u
   const ablauf = vorlage ? ` im Ablauf „${vorlage}“` : '';
   if (a.art === 'erinnerung') {
     return [`Erinnerung${ablauf}: ${entscheidung ? `„${entscheidung}“ ist noch offen. ` : ''}Nachfassen, dann abhaken — danach fragt der Fall wieder nach.`,
-      mitMail ? 'Den Mail-Entwurf öffnest du im Fall (bzw. unter ZOE › Freigaben) — gesendet wird nur per Klick.' : ''].filter(Boolean).join(' ');
+      mitMail ? 'Den Mail-Entwurf öffnest du im Fall (bzw. unter Manni › Freigaben) — gesendet wird nur per Klick.' : ''].filter(Boolean).join(' ');
   }
   return [`Schritt${ablauf}. Erledigt ihr die Aufgabe, rückt der Fall weiter — hakt ihr den Schritt im Fall ab, schließt sich die Aufgabe.`,
     a.kunde ? 'Den Schritt macht der Kunde — die Aufgabe hält nach, bis es da ist.' : '',
@@ -97,7 +97,7 @@ async function abgeschlosseneAufraeumen(mandate: readonly string[], person: stri
     n = teile.length;
     return { neu: [], teile };
   }, { person, ...(wer ? { wer } : {}), jetzt: iso });
-  const { lies, entscheide } = await import('@/lib/zoe/stapel');
+  const { lies, entscheide } = await import('@/lib/manni/stapel');
   for (const v of await lies('offen')) {
     const m = /^p:nachricht:([^:]+):/.exec(v.bezug?.art === 'fulfillment' ? v.bezug.id : '');
     if (m && zu.has(m[1])) await entscheide(v.id, 'abgelehnt', { grund: 'Der Fall ist abgeschlossen — die Nachricht ist nicht mehr nötig.', von: null });
@@ -108,7 +108,7 @@ async function abgeschlosseneAufraeumen(mandate: readonly string[], person: stri
 /** Vorschläge für Nachrichten, die nicht mehr dran sind, aus dem Stapel nehmen (gesendet bzw. Schritt entfällt) — idempotent. */
 async function stapelAufraeumen(laufend: ReadonlyMap<string, { aktiv: Set<string>; fall: Fall }>): Promise<void> {
   if (!laufend.size) return;
-  const { lies, entscheide } = await import('@/lib/zoe/stapel');
+  const { lies, entscheide } = await import('@/lib/manni/stapel');
   for (const v of await lies('offen')) {
     const m = /^p:nachricht:([^:]+):([^:]+):(\d+)$/.exec(v.bezug?.art === 'fulfillment' ? v.bezug.id : '');
     if (!m) continue;
@@ -192,7 +192,7 @@ export async function ablaufNachziehen(o: { mandatId?: string; person?: string |
     if (mitNachricht.length) {
       const { kontakteFuerVerarbeitung } = await import('@/lib/crm/verarbeitung');
       const kontakte = await kontakteFuerVerarbeitung({ mitEingeschraenkten: true });
-      const { lege } = await import('@/lib/zoe/stapel');
+      const { lege } = await import('@/lib/manni/stapel');
       for (const a of mitNachricht) {
         const em = nachrichtEmpfaenger(a.w, a.m, kontakte);
         if (em.gesperrt) continue;
@@ -339,7 +339,7 @@ export async function nachrichtGrundlage(u: Umfeld, w: Fall, m: Mandat, knotenId
   if (em.gesperrt) return { ok: true, entwurf: null, gesperrt: em.gesperrt };
   const { naechsterFallTermin } = await import('./rituale');
   const t = naechsterFallTermin({ fallRituale: w.rituale, terminTage: u.termine[m.id] ?? [], heute, rituale: u.vorlagen.rituale });
-  const { vornameVon } = await import('@/lib/zoe/grundauftrag');
+  const { vornameVon } = await import('@/lib/manni/grundauftrag');
   const kk = em.kontakt;
   // 25.10. (Produkt-Übernahme): `{{absender.name}}` = Firmierung der Gesellschaft des Mandats (EINE Stelle), dazu Mandat und heute für die Werkstatt-Form.
   const { absenderFirmierungLaden } = await import('@/lib/gesellschaften/server');

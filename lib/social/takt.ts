@@ -1,5 +1,5 @@
 // ─── MAKE OS — Social: Jobs im Takt (Server) — 27.10.2026 ────────────────────────────────────────────────────────────────────────────
-// Der Takt (app/api/zoe/takt, jede Minute) hält den automatischen Ablauf am Laufen — nie blockierend, Fehler als EINE Zeile `[social] …`:
+// Der Takt (app/api/manni/takt, jede Minute) hält den automatischen Ablauf am Laufen — nie blockierend, Fehler als EINE Zeile `[social] …`:
 //   · Veröffentlichen: jeden Takt, aber nur mit mindestens einer aktiven Verbindung (sonst kostet es nichts).
 //   · Redaktion: höchstens alle `REDAKTION_ABSTAND_STD` Stunden zwischen 6 und 22 Uhr, nur wenn ein Kanal den Agenten eingeschaltet hat —
 //     Systemlauf (Hintergrund-KI-Schalter, Not-Aus und Budget des Head of Marketing gelten dort).

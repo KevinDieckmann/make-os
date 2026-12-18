@@ -2,7 +2,7 @@
 // Befund M8: „+ Person“ eines Team-Kontos traf eine vorhandene Person, die es nicht sieht — bisher kam nur „bitte fragen“ zurück, die Eingabe war
 // weg und die Inhaber erfuhren nichts. Jetzt: die Eingabe wird als VORSCHLAG abgelegt (Bestand `team-vorschlaege--<haushalt>`, Haushalt des
 // Inhabers), die Inhaber bekommen EINE Glocke ohne Namen (lib/crm/team-inhaber.ts), das Team-Konto liest „an Inhaber weitergegeben“ — nie den
-// Namen oder die Kennung der vorhandenen Person. Kein ZOE-Stapel. Entscheiden nur Inhaber (Route /api/team/vorschlaege):
+// Namen oder die Kennung der vorhandenen Person. Kein Manni-Stapel. Entscheiden nur Inhaber (Route /api/team/vorschlaege):
 //   anhaengen  — leere Kontaktfelder der vorhandenen Person mit der Eingabe füllen (nie überschreiben), Vorschlag erledigt;
 //   freigeben  — die vorhandene Person dem Team-Konto zuordnen (Zuständig = Team-Konto → sie steht in seiner Sicht, `teamUmfang` › eigene);
 //   verwerfen  — nichts an der Kartei.

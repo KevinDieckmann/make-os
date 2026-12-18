@@ -1,13 +1,13 @@
 'use client';
 
 // ─── Agenten-Seite: der Chat — Verlauf, Verweise, Vorschläge, Feld (09.10., Paket 2) ───────────────────────────────────
-// EIN Chat für ZOE, Heads und Mitarbeiter (AGENTEN_KONZEPT.md C2/C3, Recherche 3.3/3.4):
+// EIN Chat für Manni, Heads und Mitarbeiter (AGENTEN_KONZEPT.md C2/C3, Recherche 3.3/3.4):
 //   • Nachrichten der Person rechts, Agenten links mit Kürzel-Kugel, KI-Antworten mit <KiMarke /> (KI-VO Art. 50);
 //   • „An Thread … gesendet ›“ als aufklappbare Delegations-Karte (Ziel · Format · Grenzen · Quellen — erst beim Aufklappen
 //     geladen), „◂ Bericht aus Thread …“ als Verweis;
 //   • Vorschläge, die ein Werkzeug in den Stapel gelegt hat, als Karte — dieselbe Entscheidung wie im Stapel, kein zweiter Weg;
 //   • Daumen je Antwort (seit Paket 4b auf dem Server — Aktion `bewerten`, zählt in die Leistung des Heads; ohne Thread, z. B. im
-//     ZOE-Chat über /api/kimmi, nur auf diesem Gerät), Vorlesen per Gerätestimme,
+//     Manni-Chat über /api/kimmi, nur auf diesem Gerät), Vorlesen per Gerätestimme,
 //     „Als Skill speichern“;
 //   • das Feld: 16 px (kein Zoom am iPhone), Enter sendet, @Name spricht an (Chips), Mikro zum Diktieren (useStimme).
 
@@ -19,7 +19,7 @@ import { useStimme } from '@/hooks/useStimme';
 import { KiMarke } from '../KiMarke';
 import { BeispielMarke } from '../BeispielMarke';
 import { Chip, Knopf, Leer, SymbolKnopf, Wahl, eingabe, Eigenschaft, Schalter } from '../ui';
-import { KuerzelKugel, ZoeStandbild, headFarbe } from './Avatar';
+import { KuerzelKugel, ManniStandbild, headFarbe } from './Avatar';
 import { bewerten, ladeFaden, stapelBereich, stapelEntscheiden, type StapelAntwort } from './daten';
 import {
   absenderVon, agentAusSchluessel, delegationTeile, euroAusUsd, fadenStatusFarbe, fadenStatusName, risikoVon, RISIKO_NAME, zeitKurz,
@@ -175,7 +175,7 @@ export function VerweisKarte({ n, kind, startOffen }: { n: Nachricht; kind?: Fad
 
 export function ChatVerlauf({ nachrichten, kinder = [], stapel, leer, ichName = 'Du', onAlsSkill, unten, fadenId }: {
   nachrichten: readonly Nachricht[];
-  /** Eigener Thread (Paket 4b): Daumen gehen an den Server (`bewerten`); ohne (ZOE über /api/kimmi, geteilte Threads) nur auf dem Gerät. */
+  /** Eigener Thread (Paket 4b): Daumen gehen an den Server (`bewerten`); ohne (Manni über /api/kimmi, geteilte Threads) nur auf dem Gerät. */
   fadenId?: string;
   /** Kinder-Threads (Status an der Delegations-Karte). */
   kinder?: readonly FadenKurz[];
@@ -214,7 +214,7 @@ export function ChatVerlauf({ nachrichten, kinder = [], stapel, leer, ichName = 
         const gestapelt = (n.werkzeuge ?? []).filter(w => w.gestapelt);
         return (
           <li key={n.id} style={{ display: 'grid', gridTemplateColumns: 'auto minmax(0, 1fr)', gap: ABSTAND.m, alignItems: 'start' }}>
-            {ab?.art === 'zoe' ? <ZoeStandbild groesse={KUGEL_GROESSE.klein} /> : <KuerzelKugel name={ab?.name ?? '?'} farbe={farbe} bereich={ab?.bereich} groesse={KUGEL_GROESSE.klein} />}
+            {ab?.art === 'zoe' ? <ManniStandbild groesse={KUGEL_GROESSE.klein} /> : <KuerzelKugel name={ab?.name ?? '?'} farbe={farbe} bereich={ab?.bereich} groesse={KUGEL_GROESSE.klein} />}
             <div style={{ display: 'grid', gap: ABSTAND.s, minWidth: 0, maxWidth: NACHRICHT_MAX }}>
               <span style={{ fontSize: TYP.bedien, color: C.inkLeise }}><b style={{ color: C.inkDim }}>{ab?.name ?? 'Agent'}</b> · {zeitKurz(n.zeit, jetzt)}{n.kosten ? ` · ${euroAusUsd(n.kosten.cent, kurs)}` : ''}</span>
               <div style={{ fontSize: TYP.body, lineHeight: 1.55, color: C.ink, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{n.text}</div>
@@ -280,7 +280,7 @@ function useZurNeuesten(zugLaeuft: boolean) {
 
 
 /**
- * „ZOE schreibt …“ während einer Antwort — mit Streaming (09.10.) der Text, während er entsteht, und „ruft … auf“, solange ein Werkzeug
+ * „Manni schreibt …“ während einer Antwort — mit Streaming (09.10.) der Text, während er entsteht, und „ruft … auf“, solange ein Werkzeug
  * läuft. Kein Tipp-Effekt (auch nicht bei reduzierter Bewegung nötig): der Text wird nur angehängt; vorgelesen wird nur die Statuszeile.
  */
 export function Schreibt({ name, entsteht }: { name: string; entsteht?: { text: string; werkzeug: string | null } }) {

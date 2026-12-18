@@ -35,7 +35,7 @@ describe('Wächter: keine Millisekunden-Kennungen im Code', () => {
   const AUSNAHMEN: Record<string, string> = {
     'lib/zugang/konten.ts': 'Speichername-Zusatz bei Namensgleichheit, keine Datensatz-Kennung',
     // Pakete, die parallel an diesen Dateien arbeiten (29.09.) — übernehmen neueKennung selbst:
-    'lib/zoe/crm-vorschlag.ts': 'Paket S2',
+    'lib/manni/crm-vorschlag.ts': 'Paket S2',
     'components/os/aufgaben/hilfe.ts': 'Paket Aufgaben',
   };
   it('Date.now().toString(36) als Kennung nur in den Ausnahmen', () => {

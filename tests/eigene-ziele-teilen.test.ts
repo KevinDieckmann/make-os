@@ -11,15 +11,15 @@ import path from 'node:path';
 
 const ordner = mkdtempSync(path.join(tmpdir(), 'make-os-eigene-ziele-'));
 process.env.MAKE_OS_DATEN_DIR = ordner;
-// Nie Kevins echten Vault/Index berühren (gatherBrain, ZOE-Werkzeuge).
+// Nie Kevins echten Vault/Index berühren (gatherBrain, Manni-Werkzeuge).
 process.env.MAKE_VAULT_DIR = path.join(ordner, 'vault');
 process.env.MAKE_OS_DOKU_WURZEL = 'aus';
 process.env.MAKE_OS_BRAIN_INDEX = 'aus';
 process.env.MAKE_OS_KEY = 'pruef-schluessel-eigene-ziele';
 delete process.env.MAKE_OS_DATEN_SCHLUESSEL;
 
-vi.mock('@/lib/kalender/zoe-sicht-server', () => ({
-  termineFuerZoe: async () => ({ stand: null, quelle: 'icloud', kemaris: [], kemarisStand: null, einstellungen: {}, termine: [] }),
+vi.mock('@/lib/kalender/manni-sicht-server', () => ({
+  termineFuerManni: async () => ({ stand: null, quelle: 'icloud', kemaris: [], kemarisStand: null, einstellungen: {}, termine: [] }),
 }));
 
 const GEHEIM = ['GEHEIM-ZIEL-B', 'GEHEIM-FOKUS-B', 'GEHEIM-MS-B', 'GEHEIM-MS-BIZ', 'zb-geheim', 'm-alt', 'm-alt-biz'];
@@ -207,16 +207,16 @@ describe('nicht geteilt (Vorgabe) — person-a bekommt nichts aus den eigenen Zi
     expect(JSON.stringify(await fristenLesen('2026-10-01', '2027-01-31', '2026-10-08', 'person-b'))).toContain('GEHEIM-MS-B');
   });
 
-  it('ZOE: Kontext (gatherBrain), setze_meilenstein + Vorschau finden ihn für person-a nicht und nennen ihn nicht', async () => {
+  it('Manni: Kontext (gatherBrain), setze_meilenstein + Vorschau finden ihn für person-a nicht und nennen ihn nicht', async () => {
     const { gatherBrain } = await import('@/lib/brain');
     ohneGeheim(JSON.stringify((await gatherBrain('2026-10-08', 'person-a')).meilensteine), 'brain person-a');
     expect(JSON.stringify((await gatherBrain('2026-10-08', 'person-b')).meilensteine)).toContain('GEHEIM-MS-BIZ');
-    const { WERKZEUGE } = await import('@/lib/zoe/werkzeuge');
+    const { WERKZEUGE } = await import('@/lib/manni/werkzeuge');
     const t = meldungVon(await WERKZEUGE.setze_meilenstein.lauf({ titel: 'GEHEIM', fortschritt: 50 }, 'http://test', 'person-a'));
     expect(t).toMatch(/Kein Meilenstein/);
     ohneGeheim(t, 'setze_meilenstein');
     expect((await db.loadJson<{ meilensteine: { id: string; fortschritt: number }[] }>('meilensteine'))!.meilensteine.find(m => m.id === 'm-alt')?.fortschritt).toBe(0);
-    const { vorschauVon } = await import('@/lib/zoe/register');
+    const { vorschauVon } = await import('@/lib/manni/register');
     ohneGeheim(JSON.stringify(await vorschauVon('setze_meilenstein', { titel: 'GEHEIM' }, 'person-a')), 'vorschau person-a');
     expect(JSON.stringify(await vorschauVon('setze_meilenstein', { titel: 'GEHEIM-MS-B' }, 'person-b'))).toContain('GEHEIM-MS-B');
   });

@@ -1,7 +1,7 @@
 // ─── Fulfillment — Leseteil „Tiefenbericht — nur für dich“ (C3, 10.10.; FULFILLMENT_KONZEPT.md 4.7) ─────────────────────────────────────────
 // GET `?m=` → der Tiefenbericht des Dossiers NUR für die Person der SITZUNG, die ihn ausgelöst hat — jede andere Person bekommt 404, der Dienstweg 401.
 // Mit Suchvorschlägen (HTML nur für ein abgeschottetes iframe `sandbox=""`) und Quellen. Er geht nie an Agenten, Synthese, Prüfer, Brain, Suche oder
-// ZOE: gelesen wird ausschließlich über lib/ki/leseteil.ts (in lib/ki, die Google-Regeln bleiben dort unverändert) — und nur HIER.
+// Manni: gelesen wird ausschließlich über lib/ki/leseteil.ts (in lib/ki, die Google-Regeln bleiben dort unverändert) — und nur HIER.
 // Klasse `person`, Tor `personDerSitzung`; seit 18.10. (Gesamtprüfung L3 C9) zusätzlich nur im Haushalt des Inhabers — wer den Haushalt verlässt, liest
 // den Bericht über die Kundenfirma nicht weiter. Kein Lese-Protokoll: es sind die eigenen Daten der Person (ein Bericht über eine Firma).
 

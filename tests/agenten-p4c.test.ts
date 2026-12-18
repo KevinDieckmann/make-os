@@ -38,7 +38,7 @@ let server: typeof import('@/lib/medien/server');
 let upload: typeof import('@/lib/medien/upload-server');
 let wz: typeof import('@/lib/agenten/medien-werkzeuge');
 let katalog: typeof import('@/lib/agenten/katalog');
-let stapel: typeof import('@/lib/zoe/stapel');
+let stapel: typeof import('@/lib/manni/stapel');
 let demoPng: typeof import('@/lib/demo/saat-agenten').demoPng;
 
 /** Nachgebauter Google (Token, Gemini-Bild, Video). Das Bild trägt erkennbare Kennzeichnungs-Marken (bleiben unverändert). */
@@ -98,7 +98,7 @@ beforeAll(async () => {
   upload = await import('@/lib/medien/upload-server');
   wz = await import('@/lib/agenten/medien-werkzeuge');
   katalog = await import('@/lib/agenten/katalog');
-  stapel = await import('@/lib/zoe/stapel');
+  stapel = await import('@/lib/manni/stapel');
   demoPng = (await import('@/lib/demo/saat-agenten')).demoPng;
   await db.saveJson('konten', { konten: [
     { id: '1', speicher: 'lena', email: 'lena@example.invalid', name: 'Lena Prüf', rolle: 'inhaber', hash: 'x', salz: 'x', angelegt: '2026-09-01T08:00:00.000Z', teilt: { gesundheit: [] }, haushalt: 'h-test' },
@@ -305,7 +305,7 @@ describe('Bild & Video: Kosten, Klick, Stapel', () => {
     expect(m.urheber.ki?.vorschlag).toBe('offen');
     // Offen: nicht freigebbar, nicht an Heads.
     expect(await aktion('lena', { aktion: 'freigabe', id: m.id, schritt: 'freigeben', kanaele: ['social'], bis: '2099-01-01', kiZeichenBestaetigt: true })).toMatchObject({ ok: false, fehler: expect.stringMatching(/Freigabe-Stapel/) });
-    const { stapelArtVon } = await import('@/lib/zoe/stapel-arten');
+    const { stapelArtVon } = await import('@/lib/manni/stapel-arten');
     const art = (await stapelArtVon(v))!;
     expect(await art.freigeben(v, 'jonas', {})).toMatchObject({ ok: false, status: 403 });
     expect(await art.freigeben(v, 'lena', {})).toMatchObject({ ok: true });
@@ -325,7 +325,7 @@ describe('Bild & Video: Kosten, Klick, Stapel', () => {
     expect(anGoogle(':predictLongRunning')).toEqual([]);
     const [v] = await offeneVorschlaege('ki_auftrag');
     expect(v.eingabe).toMatchObject({ art: 'video', sekunden: 10, schaetzungCent: expect.any(Number) });
-    const { stapelArtVon } = await import('@/lib/zoe/stapel-arten');
+    const { stapelArtVon } = await import('@/lib/manni/stapel-arten');
     const art = (await stapelArtVon(v))!;
     expect(await art.freigeben(v, 'lena', { sammel: 'ch-x' })).toMatchObject({ ok: false, status: 409 });
     expect(await art.freigeben(v, 'lena', {})).toMatchObject({ ok: true });
@@ -365,9 +365,9 @@ describe('Angebot und Einhängen', () => {
     expect(angebot.tools.map(t => (t as { name: string }).name)).toEqual(['medien_suchen']);
     const h = wz.mitMedien({ ausfuehren: async n => ({ text: `durch:${n}`, ok: true }) }, { person: 'lena', head: katalog.headDef('marketing')!, agent: { art: 'head', headId: 'marketing' }, hintergrund: false });
     expect((await h.ausfuehren('skill_laden', {}, { fremdGelesen: false } as never)).text).toBe('durch:skill_laden');
-    // Agenten-Werkzeuge: nie im ZOE-Register (keine Namensgleichheit), nie mit den übrigen Agenten-Werkzeugen.
-    const { REGISTER } = await import('@/lib/zoe/register');
-    const { WERKZEUGE } = await import('@/lib/zoe/werkzeuge');
+    // Agenten-Werkzeuge: nie im Manni-Register (keine Namensgleichheit), nie mit den übrigen Agenten-Werkzeugen.
+    const { REGISTER } = await import('@/lib/manni/register');
+    const { WERKZEUGE } = await import('@/lib/manni/werkzeuge');
     const { AGENTEN_WERKZEUG_NAMEN } = await import('@/lib/agenten/werkzeuge');
     for (const w of wz.MEDIEN_WERKZEUG_NAMEN) { expect((REGISTER as Record<string, unknown>)[w], w).toBeUndefined(); expect(WERKZEUGE[w], w).toBeUndefined(); expect(AGENTEN_WERKZEUG_NAMEN.has(w), w).toBe(false); }
     // Werkzeug-Limit je Head (20, Vertrag) inkl. Medien-Werkzeuge.

@@ -22,10 +22,10 @@ import { antwortPruefen, frageVon, kurzFertig, phaseVon, ueberspringbar } from '
 import { leadPunkte } from '@/lib/check/auswertung';
 import { ergebnisAnsicht, ergebnisVorschau, berichtGesperrt } from '@/lib/check/ergebnis';
 import { oeffentlicherKatalog } from '@/lib/check/oeffentlich';
-import { begruessung, gespraechSatz, kontaktSatz, kontaktSatzLang, vorschauSaetze, WAHL_SATZ } from '@/lib/check/zoe-texte';
+import { begruessung, gespraechSatz, kontaktSatz, kontaktSatzLang, vorschauSaetze, WAHL_SATZ } from '@/lib/check/manni-texte';
 import { HINWEIS_FASSUNG } from '@/lib/check/datenschutz';
 import { ladeCheckEinstellungen, sitzungAnlegen, sitzungLesen, sitzungAendern, sitzungIntern, type CheckSitzung } from '@/lib/check/speicher';
-import { zoeKontext, hinweisLaden, stromFuerBrowser, ablaufStand, leadAnlegen, kurzcheckText, schritteMitAngeboten } from '@/lib/check/server';
+import { manniKontext, hinweisLaden, stromFuerBrowser, ablaufStand, leadAnlegen, kurzcheckText, schritteMitAngeboten } from '@/lib/check/server';
 import { berichtAnstossen } from '@/lib/check/bericht-server';
 import { adresseMaskiert } from '@/lib/zugang/konten';
 import { neueKennung } from '@/lib/kennung';
@@ -198,7 +198,7 @@ export async function POST(req: Request) {
     const perMail = !!(await websiteLage());
     // Ausführlich ohne Kontakt: NUR die Vorschau — Werte je Bereich, Branchenvergleich, Netzdiagramm, Schritte und Angebote verlassen den Server nicht.
     if (berichtGesperrt(r, { umfangWahl: !!v.seite.umfang, genauigkeit: ansicht.genauigkeit })) return antwort({ ok: true, ...stromFuerBrowser(v, r), ansicht: ergebnisVorschau(ansicht, vorschauSaetze(ansicht, perMail)) });
-    const k = await zoeKontext(e);
+    const k = await manniKontext(e);
     // Ergebnis UND Kontakt da: der Bericht geht per Mail (genau einmal je Sitzung, nach der Antwort).
     const kontaktDa = r.kontaktStand === 'erfasst' && !!r.kontakt;
     if (kontaktDa) await berichtAnstossen(r.id);
@@ -217,7 +217,7 @@ export async function POST(req: Request) {
 
 /** Start und Weitermachen: Katalog (ohne Punkte), Zoes feste Sätze, Datenschutzhinweis, Stand. */
 async function nutzlast(v: NonNullable<ReturnType<typeof vorlageVon>>, s: CheckSitzung, e: Awaited<ReturnType<typeof ladeCheckEinstellungen>>, hinweis: { zeilen: string[]; link: string | null }) {
-  const k = await zoeKontext(e);
+  const k = await manniKontext(e);
   const { websiteLage } = await import('@/lib/oeffentlich/website-post');
   const perMail = !!(await websiteLage());
   return {

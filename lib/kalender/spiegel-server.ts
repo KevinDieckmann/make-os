@@ -268,7 +268,7 @@ let taktZuletzt = 0;
 export const SPIEGEL_TAKT_MS = 30 * 60_000;
 
 /**
- * Events im vorhandenen Takt nachziehen (K6a, 29.09.): Änderungen am Event, die NICHT über den Bestand-PATCH kamen (ZOE,
+ * Events im vorhandenen Takt nachziehen (K6a, 29.09.): Änderungen am Event, die NICHT über den Bestand-PATCH kamen (Manni,
  * Heads, Import), ziehen den Termin trotzdem nach — höchstens alle 30 Min., nie blockierend, nur mit iCloud. Schreibt
  * wie jeder Spiegel über `terminAendernServer` (Änderungsprotokoll). Liefert die Zahl der geprüften Events (0 = übersprungen).
  */

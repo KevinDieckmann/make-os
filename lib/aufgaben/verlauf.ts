@@ -13,7 +13,7 @@ export const VERLAUF_MAX = 200;
 export interface VerlaufWer { person: string; durch?: 'zoe' | 'system' }
 const gleichJson = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 const PRIO_LABEL: Record<string, string> = { critical: 'Kritisch', high: 'Hoch', medium: 'Normal', low: 'Niedrig' };
-const ZOE_LABEL: Record<string, string> = { offen: 'offen', in_arbeit: 'in Arbeit', wartet_freigabe: 'wartet auf Freigabe', freigegeben: 'freigegeben', abgelehnt: 'abgelehnt' };
+const MANNI_LABEL: Record<string, string> = { offen: 'offen', in_arbeit: 'in Arbeit', wartet_freigabe: 'wartet auf Freigabe', freigegeben: 'freigegeben', abgelehnt: 'abgelehnt' };
 
 /** Die Einträge für eine Änderung (ohne `alt` = angelegt). */
 export function verlaufFuer(alt: Task | undefined, neu: Task, wer: VerlaufWer, jetzt: string, eigene: readonly AufgabenStatus[] = []): VerlaufEintrag[] {
@@ -49,7 +49,7 @@ export function verlaufFuer(alt: Task | undefined, neu: Task, wer: VerlaufWer, j
   // Seit 29.09.: Beteiligte (Personen = Kurzwerte) und Sichtbarkeit.
   if (!gleichJson(alt.beteiligte ?? [], neu.beteiligte ?? [])) raus.push(e('beteiligte', { ...(alt.beteiligte?.length ? { vorher: alt.beteiligte.join(', ') } : {}), ...(neu.beteiligte?.length ? { nachher: neu.beteiligte.join(', ') } : {}) }));
   if ((alt.sichtbarkeit ?? 'haushalt') !== (neu.sichtbarkeit ?? 'haushalt')) raus.push(e('sichtbarkeit', { vorher: alt.sichtbarkeit === 'nur-ich' ? 'nur ich' : 'Haushalt', nachher: neu.sichtbarkeit === 'nur-ich' ? 'nur ich' : 'Haushalt' }));
-  if ((alt.zoe?.status ?? '') !== (neu.zoe?.status ?? '')) raus.push(e('zoe', { ...(alt.zoe ? { vorher: ZOE_LABEL[alt.zoe.status] } : {}), ...(neu.zoe ? { nachher: ZOE_LABEL[neu.zoe.status] } : {}) }));
+  if ((alt.zoe?.status ?? '') !== (neu.zoe?.status ?? '')) raus.push(e('zoe', { ...(alt.zoe ? { vorher: MANNI_LABEL[alt.zoe.status] } : {}), ...(neu.zoe ? { nachher: MANNI_LABEL[neu.zoe.status] } : {}) }));
   return raus;
 }
 
@@ -91,7 +91,7 @@ export function verlaufText(v: VerlaufEintrag, feldName: (id: string) => string 
     case 'wiederholung': return 'Wiederholung geändert';
     case 'beteiligte': return `Beteiligte: ${v.vorher ? v.vorher.split(', ').map(person).join(', ') : '—'} → ${v.nachher ? v.nachher.split(', ').map(person).join(', ') : '—'}`;
     case 'sichtbarkeit': return `Sichtbar${pfeil}`;
-    case 'zoe': return `ZOE${pfeil}`;
+    case 'zoe': return `Manni${pfeil}`;
     case 'zusammengefasst': return `+${v.anzahl ?? 0} ältere Änderungen`;
     default: return 'geändert';
   }

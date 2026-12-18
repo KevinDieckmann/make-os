@@ -182,7 +182,7 @@ describe('Middleware, Caddy, Köpfe, Register', () => {
     expect(cfg).toContain("{ source: '/api/anfrage', headers: buchung }");
   });
   it('öffentliche Dateien nennen nie den Namen der Software', () => {
-    for (const datei of ['app/anfrage/page.tsx', 'app/anfrage/not-found.tsx', 'components/kontaktformular/Kontaktformular.tsx', 'lib/kontaktformular/regeln.ts', 'components/oeffentlich/ZoeBegleiterin.tsx', 'lib/oeffentlich/zoe-begleiterin-texte.ts']) {
+    for (const datei of ['app/anfrage/page.tsx', 'app/anfrage/not-found.tsx', 'components/kontaktformular/Kontaktformular.tsx', 'lib/kontaktformular/regeln.ts', 'components/oeffentlich/ManniBegleiterin.tsx', 'lib/oeffentlich/manni-begleiterin-texte.ts']) {
       const q = readFileSync(datei, 'utf8').replace(/^\s*\/\/.*$/gm, '');
       expect(q, datei).not.toMatch(/MAKE OS|make os|Life & Business OS/i);
     }

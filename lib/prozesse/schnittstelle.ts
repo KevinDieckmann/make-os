@@ -19,7 +19,7 @@ export {
   type KatalogEintrag, type KatalogKategorie, type KatalogFeld, type MaskenFeld, type MaskenTyp, type MaskenKontext, type AuswahlQuelle, type FormatiererId,
 } from './baustein-katalog';
 export {
-  MODELL_STUFEN, FACH_AGENTEN, ZOE_WERKZEUGE, WARUM_MIN, VERTRAG_KENNUNG, VERTRAG_LISTE_MAX, erlaubteWerkzeuge, headVonAgent, vertragAus, vertragPruefen, agentAus,
+  MODELL_STUFEN, FACH_AGENTEN, MANNI_WERKZEUGE, WARUM_MIN, VERTRAG_KENNUNG, VERTRAG_LISTE_MAX, erlaubteWerkzeuge, headVonAgent, vertragAus, vertragPruefen, agentAus,
   ergebnisMussVorschlag, rechteProfil, agentSchlossGrund, agentText, istWebRecherche, oeffentlichModus, gedaechtnisWirksam, OEFFENTLICH_KATEGORIEN,
   type AgentKontext, type RechteProfil,
 } from './agent-schritt';

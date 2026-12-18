@@ -1,5 +1,5 @@
 // ─── Konto-Sicht laden (Server, 09.10., E4) — die Regel steht rein in ./konto-sicht.ts ───────────────────────────────────────
-// `kontoSicht(person)` liest nur den Konten-Bestand (für die Aufgaben-Sicht, den ZOE-Kontext, den Stapel — oft gerufen, darum ohne
+// `kontoSicht(person)` liest nur den Konten-Bestand (für die Aufgaben-Sicht, den Manni-Kontext, den Stapel — oft gerufen, darum ohne
 // weitere Bestände). `kontoSichtLaden(person)` nimmt die Gesundheits-Einwilligung der Person dazu (Agenten-Bereich, `sichtLaden`).
 // Unbekannte/ungültige Person → die leere Sicht (nichts im Haushalt). Ohne Person (Systemlauf) gibt es keine Sicht: `null`.
 

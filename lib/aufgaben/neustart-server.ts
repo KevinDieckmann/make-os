@@ -21,7 +21,7 @@ import { protokolliere, type Aenderung, type Wer } from '@/lib/store/aenderungsp
 import { ladeKonten } from '@/lib/zugang/konten';
 import { kontenImHaushaltDerInhaber } from '@/lib/zugang/inhaber';
 import { kontoSicht } from '@/lib/zugang/konto-sicht-server';
-import { speicherFuer } from '@/lib/zoe/raum';
+import { speicherFuer } from '@/lib/manni/raum';
 import { karteiHaushalt } from '@/lib/crm/sperrliste';
 import { meldungenSicht, meldungenGelesen } from '@/lib/meldungen/speicher';
 import type { TasksState } from '@/types/tasks';

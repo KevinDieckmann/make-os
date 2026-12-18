@@ -2,21 +2,21 @@
 // Welche Daten dürfen überhaupt an das Modell (Anthropic, USA) — und wann? Drei Schalter, zwei Ebenen:
 //
 //   hintergrund  automatische Läufe ohne aktuellen Anlass (Takt: Morgen-/Abend-/Tageslauf, Heads, Head of Finance,
-//                ZOE-Aufgaben, Verbesserungs-Loop, Brain-Konsolidierung mit KI)
+//                Manni-Aufgaben, Verbesserungs-Loop, Brain-Konsolidierung mit KI)
 //   websuche     das Web-Suche-Werkzeug des Modells (Research, Tageslauf) — Suchbegriffe gehen an einen Suchdienst
-//   bereiche     je Bereich (CRM, Kalender, Aufgaben, Finanzen, Brain/Vault): darf ZOE ihn lesen/an das Modell geben
+//   bereiche     je Bereich (CRM, Kalender, Aufgaben, Finanzen, Brain/Vault): darf Manni ihn lesen/an das Modell geben
 //
 // Ebene Instanz (setzt nur der Inhaber) UND Ebene Person (setzt nur die Person selbst): wirksam ist „an“ nur, wenn
 // BEIDE an sind — eine Person kann für sich nur einschränken, nie über die Instanz hinaus öffnen.
 //
 // Vorgabe (datensparsam, Plattform-Regel): eine NEUE Instanz startet „sparsam“ — Hintergrund-KI und Web-Suche aus,
-// Bereiche an (ZOE antwortet nur, wenn jemand fragt). Eine Instanz, die vor diesem Paket schon lief (Kevins Instanz:
+// Bereiche an (Manni antwortet nur, wenn jemand fragt). Eine Instanz, die vor diesem Paket schon lief (Kevins Instanz:
 // es gibt den Verbrauchs-Bestand `ki-verbrauch` oder Konten von vor der Einführung), bekommt „kompatibel“ — alles an
 // wie bisher. Die Entscheidung wird beim ersten Lesen EINMAL festgeschrieben (`vorgabe`, `festgelegtAm`) und kippt
 // danach nie von selbst. `MAKE_OS_KI_VORGABE=sparsam|kompatibel` erzwingt die Vorgabe beim ersten Lesen (Tests, Einrichtung).
 //
 // Erzwungen wird serverseitig an EINER Stelle: `askText` in lib/anthropic.ts (über lib/datenschutz/ki-tor.ts) und für
-// ZOEs Werkzeuge in `fuehreAus` (lib/zoe/ausfuehren.ts). Die Oberfläche (System › Datenschutz) stellt nur ein.
+// Mannis Werkzeuge in `fuehreAus` (lib/manni/ausfuehren.ts). Die Oberfläche (System › Datenschutz) stellt nur ein.
 
 import { loadJson, updateJson } from '@/lib/store/local-db';
 
@@ -55,7 +55,7 @@ export interface KiPersonSchalter {
   hintergrund?: boolean;
   websuche?: boolean;
   bereiche?: Partial<Record<KiBereich, boolean>>;
-  /** Ausnahme „ZOE-Antworten vollständig über Telegram“ (unverschlüsselt, Drittland) — Zeitpunkt + Fassung des Hinweises. */
+  /** Ausnahme „Manni-Antworten vollständig über Telegram“ (unverschlüsselt, Drittland) — Zeitpunkt + Fassung des Hinweises. */
   telegramVoll?: { seit: string; fassung: string };
   /** Paket 4c: „Bilder an die KI“ (Fotos aus der Medien-Ablage an einen KI-Anbieter, z. B. zum Bearbeiten) — nur die Person selbst, Vorgabe aus. */
   bilderAnKi?: boolean;
@@ -74,7 +74,7 @@ export interface KiEinstellungenDatei {
     /**
      * Budget in Euro-Cent (09.10.): Monat (fehlt = nur messen) und Grenze je Auftrag (fehlt = Vorgabe/Umgebung). Seit Paket 4b zusätzlich
      * eine Gesamt-Grenze (z. B. ein Test-Budget) ab `gesamtAb`: gezählt wird der Verbrauch seit dem Setzen (`gesamtBasisUsdCent` = Stand
-     * des fortlaufenden Zählers in lib/zoe/verbrauch.ts beim Setzen). Beides setzbar, Vorgabe in der Oberfläche: Monat.
+     * des fortlaufenden Zählers in lib/manni/verbrauch.ts beim Setzen). Beides setzbar, Vorgabe in der Oberfläche: Monat.
      */
     budget?: { monatEuroCent?: number; auftragEuroCent?: number; gesamtEuroCent?: number; gesamtAb?: string; gesamtBasisUsdCent?: number };
     /** Modellstufen (09.10., lib/ki/modelle.ts): „bisher“ oder „neu“ — die Umgebung MAKE_OS_KI_STUFEN schlägt diese Einstellung. */
@@ -224,7 +224,7 @@ export async function aendereKiEinstellungen(mut: (d: KiEinstellungenDatei) => K
 export async function kiSchalterFuer(person: string | null | undefined): Promise<KiSchalter> {
   const p = person && PERSON.test(person) ? person : null;
   const s = wirksameSchalter(await ladeKiEinstellungen(), p);
-  // Rolle „operativ“ (05.11.): keine Firmenfinanzen — der Bereich „Finanzen“ ist für ZOE dieser Person immer aus. Damit bietet kimmi keine
+  // Rolle „operativ“ (05.11.): keine Firmenfinanzen — der Bereich „Finanzen“ ist für Manni dieser Person immer aus. Damit bietet kimmi keine
   // Finanz-Werkzeuge an, `fuehreAus` führt sie nicht aus und das KI-Tor lässt die Kategorie nicht ans Modell (EINE Stelle für alle drei).
   if (p && s.bereiche.finanzen) {
     const { firmenFinanzenGesperrtFuer } = await import('@/lib/zugang/operativ');

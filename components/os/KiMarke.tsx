@@ -1,7 +1,7 @@
 'use client';
 
 // ─── Dezente Marke „KI-Entwurf“ (KI-VO Art. 50, 05.10.) ─────────────────────────────────────────────────────────────
-// Steht überall, wo ein ZOE-Text an Dritte gehen kann (Mail-Antworten, Ansprachen, Content). Klein, ruhig, ohne Alarm.
+// Steht überall, wo ein Manni-Text an Dritte gehen kann (Mail-Antworten, Ansprachen, Content). Klein, ruhig, ohne Alarm.
 
 import { FARBE as C, TYP } from '@/lib/make-one/design';
 import { KI_HINWEIS } from '@/lib/datenschutz/ki-kennzeichnung';

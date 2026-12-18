@@ -1,6 +1,6 @@
 // ─── Phase 0 (08.10.) — Freigaben › Protokoll und der Update-Hinweis ─────────────────────────────────────────────
 // 1. Die Vollansicht /os/stapel/voll ist der Reiter „Protokoll“ der Freigaben (WEG.freigaben, Weiterleitung in next.config.mjs);
-//    „Ändern & freigeben“ steht am offenen Vorschlag (lib/zoe/stapel-aendern.ts) — nichts an Funktion verloren.
+//    „Ändern & freigeben“ steht am offenen Vorschlag (lib/manni/stapel-aendern.ts) — nichts an Funktion verloren.
 // 2. Update-Hinweis: deploy/ausrollen.sh setzt/entfernt die Marke, die App liest sie (lib/bau/update.ts), GET /api/system/update
 //    nur mit Sitzung und nur { laeuft, seit, bau }, die Zeile im Kopf fragt höchstens alle 60 s.
 // Gegenprüfung 08.10.: Zahl-Felder nur als EINDEUTIGE Zahl („1.500“, „1500,50“), Herkunft des Anlasses, die drei Modi von
@@ -13,7 +13,7 @@ import { gzipSync } from 'node:zlib';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { markeLesen, updateLage, updateAnzeige, antwortLesen, abfrageFaellig, abfrageFolge, hinweisZeigen, UPDATE_HOECHSTENS_MS, UPDATE_ABFRAGE_MS, UPDATE_MARKE } from '@/lib/bau/update';
-import { aenderbareFelder, aenderungFehler, anlassText, darfAendern, eingabeMitAenderung, feldNachAenderung, hatAenderung, zahlAlsText, zahlAnzeige, zahlAusText, ZAHL_FEHLT, ZAHL_UNKLAR } from '@/lib/zoe/stapel-aendern';
+import { aenderbareFelder, aenderungFehler, anlassText, darfAendern, eingabeMitAenderung, feldNachAenderung, hatAenderung, zahlAlsText, zahlAnzeige, zahlAusText, ZAHL_FEHLT, ZAHL_UNKLAR } from '@/lib/manni/stapel-aendern';
 import { WEG, freigabenReiterAus } from '@/lib/wege';
 import { SEITEN_SUCHE } from '@/lib/make-one/seiten';
 import { ROUTEN_REGISTER } from '@/lib/zugang/routen-register';
@@ -375,10 +375,10 @@ describe('Update-Hinweis — die Zeile im Kopf', () => {
     expect(h).not.toMatch(/#[0-9A-Fa-f]{3,8}\b/);
     expect(lies('app/globals.css')).toMatch(/\.update-hinweis-text \{[^}]*text-overflow: ellipsis; white-space: nowrap;/);
   });
-  it('steht auch im ZOE-Empfang /zoe (außerhalb von /os, ohne Kopf)', () => {
-    expect(lies('app/zoe/page.tsx')).toContain('<ZoeStart />');
-    expect(lies('app/os/layout.tsx')).not.toContain('ZoeStart');
-    expect(lies('components/os/ZoeStart.tsx')).toContain('<UpdateHinweis />');
+  it('steht auch im Manni-Empfang /zoe (außerhalb von /os, ohne Kopf)', () => {
+    expect(lies('app/manni/page.tsx')).toContain('<ManniStart />');
+    expect(lies('app/os/layout.tsx')).not.toContain('ManniStart');
+    expect(lies('components/os/ManniStart.tsx')).toContain('<UpdateHinweis />');
   });
 });
 
@@ -404,10 +404,10 @@ describe('Freigaben › Protokoll (vorher /os/stapel/voll)', () => {
     expect(v).toContain("router.push(WEG.freigaben(t), { scroll: false })");
     expect(v).not.toMatch(/['"`]\/os\/stapel\/voll/); // kein Link mehr (die Kommentare nennen die alte Adresse)
     const p = lies('components/os/StapelProtokoll.tsx');
-    expect(p).toContain('fetch(`/api/zoe/protokoll?anzahl=40&space=${space}`)'); // seit ZOE-Bereich je Sicht
-    expect(p).toContain("fetch('/api/zoe/protokoll', { method: 'POST'"); // Rückgängig
-    expect(p).toContain('/api/zoe/gedaechtnis?id='); // vergessen
-    expect(p).toContain("fetch('/api/zoe/wissen')");
+    expect(p).toContain('fetch(`/api/manni/protokoll?anzahl=40&space=${space}`)'); // seit Manni-Bereich je Sicht
+    expect(p).toContain("fetch('/api/manni/protokoll', { method: 'POST'"); // Rückgängig
+    expect(p).toContain('/api/manni/gedaechtnis?id='); // vergessen
+    expect(p).toContain("fetch('/api/manni/wissen')");
     expect(p).toContain('{f.bis &&');
     expect(p).not.toMatch(/<Seite[ >]/); // ein Reiter, keine eigene Seite
     expect(lies('app/os/stapel/page.tsx')).toContain('<Suspense><StapelView /></Suspense>');
@@ -424,7 +424,7 @@ describe('Freigaben › Protokoll (vorher /os/stapel/voll)', () => {
     expect(v).toContain('= {zahlAnzeige(lage.wert)}');
     // Der Anlass (mit Herkunft) steht seit B10 (14.10.) als „Wofür“ — aus EINER Stelle, die anlassText nutzt.
     expect(v).toContain('unter={`${a.was} · ${a.wofuer}`}');
-    expect(lies('lib/zoe/vorschlag-anzeige.ts')).toContain('anlassText(');
+    expect(lies('lib/manni/vorschlag-anzeige.ts')).toContain('anlassText(');
   });
   it('„Offen“ lädt nur im eigenen Reiter (kein 5-s-Takt, keine Head-Abfragen hinter dem Protokoll)', () => {
     const v = lies('components/os/StapelView.tsx');
@@ -490,12 +490,12 @@ describe('„Ändern & freigeben“ — die Eingabe (rein)', () => {
     expect(darfAendern({ eingabe, bezug: { art: 'crm', id: 'x' } })).toBe(false);
     expect(darfAendern({ eingabe: { objekt: { a: 1 } } })).toBe(false);
   });
-  it('Herkunft des Anlasses: „weil du gesagt hast“ nur für einen Satz aus dem Gespräch, sonst „ZOE: …“', () => {
+  it('Herkunft des Anlasses: „weil du gesagt hast“ nur für einen Satz aus dem Gespräch, sonst „Manni: …“', () => {
     expect(anlassText({ anlass: 'Trag den Block ein', quelle: 'gespraech' })).toBe('weil du gesagt hast: „Trag den Block ein“');
     expect(anlassText({ anlass: 'Trag den Block ein' })).toBe('weil du gesagt hast: „Trag den Block ein“'); // ohne Angabe = Gespräch (ausfuehren.ts)
-    expect(anlassText({ anlass: 'Lücke am Dienstag', quelle: 'lauf' })).toBe('ZOE: Lücke am Dienstag');
-    expect(anlassText({ anlass: 'Kunde wartet seit zwei Wochen', quelle: 'gespraech', bezug: { art: 'crm', id: 'x' } })).toBe('ZOE: Kunde wartet seit zwei Wochen');
-    expect(anlassText({ anlass: 'Takt: Durchsicht' })).toBe('ZOE: Takt: Durchsicht');
+    expect(anlassText({ anlass: 'Lücke am Dienstag', quelle: 'lauf' })).toBe('Manni: Lücke am Dienstag');
+    expect(anlassText({ anlass: 'Kunde wartet seit zwei Wochen', quelle: 'gespraech', bezug: { art: 'crm', id: 'x' } })).toBe('Manni: Kunde wartet seit zwei Wochen');
+    expect(anlassText({ anlass: 'Takt: Durchsicht' })).toBe('Manni: Takt: Durchsicht');
     expect(anlassText({ anlass: '  ' })).toBeNull();
     expect(anlassText({})).toBeNull();
   });

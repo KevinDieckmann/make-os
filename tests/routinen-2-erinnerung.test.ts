@@ -13,7 +13,7 @@ delete process.env.MAKE_OS_DATEN_SCHLUESSEL;
 delete process.env.MAKE_OS_ALTBESTAND_PERSON;
 
 const bote = vi.hoisted(() => ({ gesendet: [] as { person: string; art: string; text: string }[] }));
-vi.mock('@/lib/zoe/an-person', () => ({ anPersonMelden: async (person: string, art: string, text: string) => { bote.gesendet.push({ person, art, text }); return { kanal: 'telegram', erreicht: 1 }; } }));
+vi.mock('@/lib/manni/an-person', () => ({ anPersonMelden: async (person: string, art: string, text: string) => { bote.gesendet.push({ person, art, text }); return { kanal: 'telegram', erreicht: 1 }; } }));
 const kal = vi.hoisted(() => ({ angelegt: [] as { person: string; uid?: string; date: string; startMin: number; titel: string; art: string; privat?: boolean }[], geloescht: [] as string[], fehler: null as string | null }));
 vi.mock('@/lib/planung/bloecke-server', () => ({
   blockAnlegen: async (person: string, b: { uid?: string; date: string; startMin: number; titel: string; art: string; privat?: boolean }) => {

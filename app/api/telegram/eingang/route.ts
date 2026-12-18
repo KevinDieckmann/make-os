@@ -1,13 +1,13 @@
 // ─── MAKE OS — Telegram: eine Nachricht kommt an ────────────────────────────
 // Der Bote (bote.mjs) reicht jedes Update hierher. Diese Route entscheidet:
 //   · /start CODE     → Chat mit einer Person koppeln
-//   · unbekannter Chat → ein Satz, sonst nichts. Keine Daten, kein ZOE.
-//   · gekoppelt        → die Nachricht geht an ZOE (/api/kimmi) — mit der
+//   · unbekannter Chat → ein Satz, sonst nichts. Keine Daten, kein Manni.
+//   · gekoppelt        → die Nachricht geht an Manni (/api/kimmi) — mit der
 //                        Person im Kopf, damit Werkzeuge in den richtigen
 //                        Raum schreiben. Die Antwort landet seit 05.10. (DSGVO)
-//                        im ZOE-Verlauf der Person in MAKE OS; in den Chat geht nur
+//                        im Manni-Verlauf der Person in MAKE OS; in den Chat geht nur
 //                        „Neue Nachricht in MAKE OS“ mit Link — außer die Person hat
-//                        die Ausnahme „ZOE-Antworten vollständig über Telegram“ an.
+//                        die Ausnahme „Manni-Antworten vollständig über Telegram“ an.
 //
 // GET liefert dem Boten, wo er weitermachen soll (letzte update_id).
 //
@@ -19,7 +19,7 @@ import { jsonBegrenzt, jsonZuGross } from '@/lib/zugang/json-grenze';
 import { nurDienstweg } from '@/lib/zugang/tor';
 import { NextResponse } from 'next/server';
 import { ladeStand, aendereStand, loeseCode, personFuerChat, sendeAnChat } from '@/lib/telegram';
-import { nameVon } from '@/lib/zoe/raum';
+import { nameVon } from '@/lib/manni/raum';
 import { nachrichtFuer } from '@/lib/gesundheit/lauf';
 import { faelligeSlots, type TaktStand } from '@/lib/gesundheit/takt';
 import { loadJson } from '@/lib/store/local-db';
@@ -47,12 +47,12 @@ interface Update {
 const FREMD = TELEGRAM_FREMD;
 
 /**
- * Frage und Antwort aus Telegram in den ZOE-Thread der Person (ein Thread je Tag, Paket 4a — vorher `zoe-verlauf`) — dort liest sie die
- * Antwort; ZoePanel, Empfang und Agenten-Seite zeigen denselben Thread (lib/agenten/zoe-faden.ts).
+ * Frage und Antwort aus Telegram in den Manni-Thread der Person (ein Thread je Tag, Paket 4a — vorher `zoe-verlauf`) — dort liest sie die
+ * Antwort; ZoePanel, Empfang und Agenten-Seite zeigen denselben Thread (lib/agenten/manni-faden.ts).
  */
 async function inDenVerlauf(person: string, frage: string, antwort: string, jetzt: Date): Promise<string> {
-  const { zoeKanalZug } = await import('@/lib/agenten/zoe-faden');
-  return zoeKanalZug(person, 'telegram', frage, antwort, jetzt);
+  const { manniKanalZug } = await import('@/lib/agenten/manni-faden');
+  return manniKanalZug(person, 'telegram', frage, antwort, jetzt);
 }
 
 export async function GET(req: Request) {
@@ -102,7 +102,7 @@ export async function POST(req: Request) {
     try {
       const st = (await loadJson<TaktStand>('gesundheit-takt')) ?? {};
       const slot = faelligeSlots(st, person, jetzt, localDay(jetzt))[0];
-      // Direkt in den Telegram-Chat → es zählt die Telegram-Ausnahme (nicht die des ZOE-Kanals auf WhatsApp, 08.10.).
+      // Direkt in den Telegram-Chat → es zählt die Telegram-Ausnahme (nicht die des Manni-Kanals auf WhatsApp, 08.10.).
       if (slot) gruss += '\n\n' + await nachrichtFuer(person, slot, innenAdresse(req), { voll: await telegramVollFuer(person).catch(() => false) });
     } catch { /* der Gruß reicht */ }
     await sendeAnChat(chatId, gruss);
@@ -124,15 +124,15 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true, person, was: 'kein text' });
   }
 
-  // Team-Konto (14.11., Prüfung vor dem Upload): eine Kopplung von früher öffnet nie ZOE — kein /api/kimmi (sperrt dort zusätzlich), kein
-  // Eintrag im ZOE-Verlauf, kein Link auf eine Seite, die das Konto nicht öffnen darf. Fail-closed (lib/zugang/operativ.ts).
-  const { zoeGesperrtFuer, NUR_OHNE_ZOE } = await import('@/lib/zugang/operativ');
-  if (await zoeGesperrtFuer(person)) {
-    await sendeAnChat(chatId, NUR_OHNE_ZOE);
+  // Team-Konto (14.11., Prüfung vor dem Upload): eine Kopplung von früher öffnet nie Manni — kein /api/kimmi (sperrt dort zusätzlich), kein
+  // Eintrag im Manni-Verlauf, kein Link auf eine Seite, die das Konto nicht öffnen darf. Fail-closed (lib/zugang/operativ.ts).
+  const { manniGesperrtFuer, NUR_OHNE_MANNI } = await import('@/lib/zugang/operativ');
+  if (await manniGesperrtFuer(person)) {
+    await sendeAnChat(chatId, NUR_OHNE_MANNI);
     return NextResponse.json({ ok: true, person, was: 'team-konto' });
   }
 
-  // ── An ZOE ──
+  // ── An Manni ──
   // Derselbe Weg wie im Browser: /api/kimmi mit der Person im Kopf. Kein
   // zweiter Gesprächspfad, kein zweites Werkzeug-Register.
   const origin = innenAdresse(req);
@@ -149,8 +149,8 @@ export async function POST(req: Request) {
   } catch {
     antwort = 'Ich bin gerade nicht erreichbar. Versuch es gleich nochmal.';
   }
-  // Datenschutz (05.10.): die Antwort bleibt in MAKE OS (ZOE-Verlauf); über Telegram nur der Hinweis mit Link — außer die
-  // Person hat die Ausnahme „ZOE-Antworten vollständig über Telegram“ ausdrücklich eingeschaltet (System › Datenschutz).
+  // Datenschutz (05.10.): die Antwort bleibt in MAKE OS (Manni-Verlauf); über Telegram nur der Hinweis mit Link — außer die
+  // Person hat die Ausnahme „Manni-Antworten vollständig über Telegram“ ausdrücklich eingeschaltet (System › Datenschutz).
   const voll = await telegramVollFuer(person).catch(() => false);
   await inDenVerlauf(person, text, antwort, jetzt).catch(() => undefined);
   const s = await sendeAnChat(chatId, voll ? antwort : hinweisNeueNachricht(appLink(aussenAdresse(), '/os')));

@@ -4,7 +4,7 @@
 // Kennzeichnung nie entfernen, sichtbar bei realistischen Personen/Orten (KI-VO Art. 50). Fragerunde Teil 2 Nr. 11/12: Heads sehen nur, was ihnen
 // ausdrücklich gegeben wurde (Business, mit Auftrag), und schlagen nur vor.
 //
-// Agenten-Werkzeuge wie `brett_eintragen` — NICHT im ZOE-Register (lib/zoe/register.ts), deshalb hier mit eigener Angebots- und Ausführungsstelle:
+// Agenten-Werkzeuge wie `brett_eintragen` — NICHT im Manni-Register (lib/manni/register.ts), deshalb hier mit eigener Angebots- und Ausführungsstelle:
 //   medien_suchen       Medien, die diesem Head gegeben wurden (`medienAuftraegeFuerHead` → `medienFuerHead`), nur Angaben, nie Pixel
 //   medien_vorschlagen  Auswahl, Zuschnitte, Texte zu diesen Medien → Stapel (`medienVorschlagAblegen`, Art `medien`) — ein Mensch übernimmt
 //   bild_erzeugen       Bild aus Text über das Anbieter-Tor (`kiBild`): Schätzung in Euro vorher, Budget/Grenze prüft das Tor VOR dem Aufruf;

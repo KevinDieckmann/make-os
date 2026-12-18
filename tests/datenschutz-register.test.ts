@@ -1,4 +1,4 @@
-// ─── Wächter (29.09., Paket D-B #74/#72/#92): Register aller Bestände, Art.-18-Leser, ZOE liest die Kartei nur über crm-sicht ─
+// ─── Wächter (29.09., Paket D-B #74/#72/#92): Register aller Bestände, Art.-18-Leser, Manni liest die Kartei nur über crm-sicht ─
 // Scannt den Code (app, lib, components, context, hooks, scripts, worker.mjs …) nach Aufrufen von
 // loadJson/updateJson/saveJson/updateJsonAsync/updateGeschuetzt mit Literal als erstem Argument.
 import { describe, it, expect } from 'vitest';
@@ -209,8 +209,8 @@ describe('Art. 18 zentral (#72): loadJson(\'kontakte\') nur in der Erlaubnislist
       expect(grund.length).toBeGreaterThan(10);
     }
   });
-  it('in lib/zoe liest nur crm-sicht die Kartei direkt (#92)', () => {
-    const zoe = stellen.filter(s => s.datei.startsWith('lib/zoe/')).map(s => s.datei);
-    expect(Array.from(new Set(zoe))).toEqual(['lib/zoe/crm-sicht.ts']);
+  it('in lib/manni liest nur crm-sicht die Kartei direkt (#92)', () => {
+    const zoe = stellen.filter(s => s.datei.startsWith('lib/manni/')).map(s => s.datei);
+    expect(Array.from(new Set(zoe))).toEqual(['lib/manni/crm-sicht.ts']);
   });
 });

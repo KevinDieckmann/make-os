@@ -26,7 +26,7 @@ async function antwort(req: Request, c: WochenCheck, person: string, haushalt: s
   const konten = (await ladeKonten()).konten;
   const mit = konten.filter(k => k.haushalt === haushalt).map(k => ({ person: k.speicher, name: k.name.split(' ')[0] || k.speicher }));
   const name = (p: string) => mit.find(m => m.person === p)?.name ?? 'Dein Gegenüber';
-  // Teilt p seine Gesundheit mit mir? (gleiche Regel wie `darfGesundheitSehen`, lib/zoe/raum.ts)
+  // Teilt p seine Gesundheit mit mir? (gleiche Regel wie `darfGesundheitSehen`, lib/manni/raum.ts)
   const teilt = (p: string) => { const k = konten.find(x => x.speicher === p); return !!k && k.teilt.gesundheit.includes(person) && teilenErlaubt(konten, p, person, 'gesundheit'); };
   const woche = wocheVon(heuteBerlin());
   const wochen = checkFuerPerson(c, person, teilt);

@@ -39,7 +39,7 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  if (istDienst(req)) return nein('Nur von Hand — nie über ZOE oder Skripte.', 403);
+  if (istDienst(req)) return nein('Nur von Hand — nie über Manni oder Skripte.', 403);
   const von = await nurInhaberPerson(req);
   if (!von) return nein('Nur der Inhaber pflegt das Pannen-Register.', 403);
   const alterBau = bauPruefen(req); if (alterBau) return alterBau;

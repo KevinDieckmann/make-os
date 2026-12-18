@@ -1,5 +1,5 @@
 // ─── MAKE OS — Welche Hintergrund-Läufe in welcher Instanz-Art laufen (27.11., Private App Etappe 1) ───────────────────────────────
-// Rein, ohne Abhängigkeiten. Der Takt (app/api/zoe/takt, lib/zoe/takt.ts `sperrenFiltern`, lib/kalender/takt-jobs.ts) fragt NUR hier:
+// Rein, ohne Abhängigkeiten. Der Takt (app/api/manni/takt, lib/manni/takt.ts `sperrenFiltern`, lib/kalender/takt-jobs.ts) fragt NUR hier:
 //   privat   — keine Heads, keine Markttraktion/CRM-Signale, keine Postfächer (Gmail, IMAP), kein WhatsApp, kein Google, kein Brevo, kein Social,
 //              keine Prozesse/Website-Eingänge, kein Business-Tagesstand.
 //   business — kein Gesundheits-Takt, keine Schlaf-Hilfe, kein WHOOP, keine iCloud-Verbindungen je Person.
@@ -16,7 +16,7 @@ export const LAEUFE_NUR_BUSINESS: readonly string[] = [
   'crm-signale', 'gmail', 'postfach', 'whatsapp', 'kampagnen-motor', 'brevo', 'social', 'inbox-vorschlaege', 'prozesse', 'website-eingaenge',
   'business-tagesstand', 'kalender-google',
   // Schritte des Morgenlaufs (app/api/tagesstart, 29.11. Go-live privat) — Angebote, Mahnungen, Rechnungen, Mandate-Laufzeit bleiben (Selbstständigkeit)
-  'produkte-papierkorb', 'produkte-fortschritt', 'event-nachfassen', 'fulfillment', 'crm-papierkorb', 'gesellschaften', 'head-recht',
+  'produkte-papierkorb', 'produkte-fortschritt', 'event-nachfassen', 'fulfillment', 'crm-papierkorb', 'gesellschaften', 'head-recht', 'manni-runde',
   'kapazitaet-aufraeumen', 'wochenplan-festhalten',
 ];
 /** … und die nur ins Private gehören. */

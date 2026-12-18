@@ -9,7 +9,7 @@
 
 import { ladeAufgaben } from '@/lib/aufgaben/sicht';
 import { loadJson, updateJson } from '@/lib/store/local-db';
-import { speicherFuer, type Person } from '@/lib/zoe/raum';
+import { speicherFuer, type Person } from '@/lib/manni/raum';
 import { localDay } from '@/lib/zeit';
 import { LEER_ZEIT, verbuchen, fokusVerbuchen, blockZuordnen, blockUmbuchen, aufraeumen, bild, type ZeitDatei, type ZeitBild, type BlockZuordnung } from './modell';
 import { aufgabeKurz, type AufgabeKurz } from './einheiten';

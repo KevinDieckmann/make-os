@@ -4,7 +4,7 @@
 //   · Monate: `ladeControlling()` = gepflegtes Controlling + Monatsabschlüsse + 0-Punkt (`mitAbschluessen` mit `controllingNullpunkt`) —
 //     dieselben Monate wie der Business-Index (`ladeRoh` → `istMonate`).
 //   · Runway: NUR `runwayDesIndex()` (lib/business/fuer-chef.ts) — die Zahl des Cockpits, gerechnet in lib/finanzen/runway.ts.
-// Leser: /api/state/finance, Head of Finance (`ladeFinanzbild`), Brain/ZOE, Schilde, Controlling-Analyse; Board, Loop und OKR über das Brain.
+// Leser: /api/state/finance, Head of Finance (`ladeFinanzbild`), Brain/Manni, Schilde, Controlling-Analyse; Board, Loop und OKR über das Brain.
 
 import { loadJson } from '@/lib/store/local-db';
 import { geltendeLaden } from '@/lib/business/eroeffnung-server';

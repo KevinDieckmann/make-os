@@ -132,7 +132,7 @@ describe('Takt nach dem Upload', () => {
     await takt(60);
     expect(ics(uid)).toContain('SUMMARY:Stammtisch (Tisch 4)');
     expect(ic.schreib).toBe(nachAnlegen);
-    // Das Event ändert sich (z. B. über ZOE, ohne Bestand-PATCH) → der Takt zieht nach.
+    // Das Event ändert sich (z. B. über Manni, ohne Bestand-PATCH) → der Takt zieht nach.
     await setze('ev-1', { datum: '2026-10-17' });
     await takt(90);
     expect(ics(uid)).toMatch(/DTSTART;TZID=Europe\/Berlin:20261017T183000/);

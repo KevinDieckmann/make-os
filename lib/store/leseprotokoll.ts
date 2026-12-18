@@ -4,7 +4,7 @@
 //   gesundheit · erholung (Art. 9) · finanzplan · haushalt · rechnungen · kontakte · firmen · gesellschaften · export (05.10.) · konten (08.10.)
 //   · inbox (08.10., Lücke 6: Suche, Übergaben, Team-Postfächer — nur Bereich, Anzahl und wessen Post; nie der Suchbegriff)
 //   · social (31.10., Nachtprüfung: Kommentare und DMs Dritter aus dem Social-Postfach — nur Anzahl und Kanal-Fingerabdrücke)
-// Eintrag: Zeit, wer (Person · ZOE im Auftrag · System), Bereich, wessen Daten (`betroffen`, Konto-Speicher — nur bei
+// Eintrag: Zeit, wer (Person · Manni im Auftrag · System), Bereich, wessen Daten (`betroffen`, Konto-Speicher — nur bei
 // personenbezogenen Bereichen wie Gesundheit), Umfang (`anzahl`) und Kennungen nur als Fingerabdruck (Kontakte `c2#…`,
 // sonst `k2#…`, Gesellschafts-/Vertrags-Kennungen bleiben lesbar), dazu der Weg (Pfad OHNE Abfrage — Suchbegriffe können
 // Namen tragen). NIE Inhalte, nie Werte.
@@ -109,7 +109,7 @@ export async function protokolliereLesen(req: Request, bereich: LeseBereich, opt
 }
 
 /**
- * Dasselbe ohne Anfrage — für Leser, die KEINE Route sind, aber im Namen einer Person lesen (ZOE-Werkzeuge, Agenten-Läufe; 11.10.,
+ * Dasselbe ohne Anfrage — für Leser, die KEINE Route sind, aber im Namen einer Person lesen (Manni-Werkzeuge, Agenten-Läufe; 11.10.,
  * erstmals `fulfillment_lage` mit Personenteil). `weg` ist eine feste Kennung des Lesers (z. B. `zoe:fulfillment_lage`), nie ein Inhalt.
  */
 export function leseZugriffLauf(wer: Wer, weg: string, bereich: LeseBereich, opt: LeseOpt = {}): void {

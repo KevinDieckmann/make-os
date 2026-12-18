@@ -52,7 +52,7 @@ describe('Reine Teile', () => {
     const d = prot.listenDiff([{ id: 'a', x: 1 } as { id: string }, { id: 'b' }], [{ id: 'a', x: 2 } as { id: string }, { id: 'c' }]);
     expect(d).toEqual([{ op: 'geaendert', id: 'a', felder: ['x'] }, { op: 'neu', id: 'c' }, { op: 'geloescht', id: 'b' }]);
   });
-  it('wer: Sitzung = Person · Dienstweg mit Person = ZOE · ohne = System', () => {
+  it('wer: Sitzung = Person · Dienstweg mit Person = Manni · ohne = System', () => {
     expect(prot.werAus(anfrage('/', sitzung('malin')))).toEqual({ art: 'person', person: 'malin' });
     expect(prot.werAus(anfrage('/', dienst('kevin')))).toEqual({ art: 'zoe', person: 'kevin' });
     expect(prot.werAus(anfrage('/', dienst()))).toEqual({ art: 'system' });
@@ -72,8 +72,8 @@ describe('Schreibwege protokollieren selbst', () => {
     expect(e.at(-1)!.felder).toContain('notiz');
     expect(JSON.stringify(await protokoll())).not.toContain('Geheimer Inhalt');
   });
-  it('ZOE im Auftrag (Dienstweg + Person) steht als zoe mit Person', async () => {
-    await kontakte.PATCH!(anfrage('/api/state/kontakte', dienst('kevin'), 'PATCH', { ops: [{ op: 'teil', id: 'c-bert', felder: { notiz: 'von ZOE' } }] }));
+  it('Manni im Auftrag (Dienstweg + Person) steht als zoe mit Person', async () => {
+    await kontakte.PATCH!(anfrage('/api/state/kontakte', dienst('kevin'), 'PATCH', { ops: [{ op: 'teil', id: 'c-bert', felder: { notiz: 'von Manni' } }] }));
     expect((await protokoll()).at(-1)).toMatchObject({ wer: 'zoe', person: 'kevin', id: prot.protokollKennung('c-bert') });
   });
   it('CRM über aendereCrm (jede Route): Liste, Kennung, Felder', async () => {
@@ -117,7 +117,7 @@ describe('Nur anhängend, nie gekürzt; Browser-POST aus', () => {
     const r = await aenderungen.GET!(anfrage('/api/state/aenderungen?bestand=kontakte', sitzung('malin')));
     expect(r.status).toBe(200);
     const d = await r.json() as { eintraege: { person: string; bestand: string; id: string }[]; anzahl: number };
-    expect(d.eintraege[0]).toMatchObject({ bestand: 'kontakte', id: 'c-bert', person: 'ZOE für Kevin' });
+    expect(d.eintraege[0]).toMatchObject({ bestand: 'kontakte', id: 'c-bert', person: 'Manni für Kevin' });
     expect(d.anzahl).toBeGreaterThanOrEqual(2);
   });
 });

@@ -1,4 +1,4 @@
-// ─── Planung mit ZOE — Wochenvorschlag (31.10.) ─────────────────────────────────────────────────────────────────────────────────
+// ─── Planung mit Manni — Wochenvorschlag (31.10.) ─────────────────────────────────────────────────────────────────────────────────
 // Regelwerk (rein): freie Zeit nur in der Arbeitszeit bzw. im Privat-Fenster, nie über Termine/Abwesenheit/Business-frei/Feiertag, Puffer, nie in der
 // Vergangenheit, Frist beachtet, Top 3, „nicht machbar“, deterministisch, feste UIDs. Server: Trennung je Person/Bereich, Freigabe idempotent,
 // Montag-Rhythmus legt nur bereit (nichts im Kalender) und meldet einmal. Eigener Datenordner, erfundene Personen; Kalender, Aufgaben, Kapazität gemockt.

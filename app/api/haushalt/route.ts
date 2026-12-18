@@ -14,7 +14,7 @@ import { speicherStand } from '@/lib/store/local-db';
 import { haushaltVon, KEIN_ZUGANG } from '@/lib/finanzen/haushalt/zugriff';
 import { ladeHaushalt, patchen, type Op, speicherName } from '@/lib/finanzen/haushalt/speicher';
 import { belegAufgabenAbgleichen } from '@/lib/finanzen/haushalt/aufgaben';
-import { faelligeZeilen } from '@/lib/finanzen/haushalt/zoe';
+import { faelligeZeilen } from '@/lib/finanzen/haushalt/manni';
 import { leseZugriff } from '@/lib/store/leseprotokoll';
 import { ladeKonten } from '@/lib/zugang/konten';
 import { altsystemFuer } from '@/lib/finanzen/haushalt/altsystem';

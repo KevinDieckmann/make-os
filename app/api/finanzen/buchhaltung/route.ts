@@ -3,7 +3,7 @@
 // POST → `aktion`: regel-lernen · regel-weg · kategorie-dazu · rueckwirkend-vorschau · rueckwirkend-anwenden · paket-vorschau · paket-uebernehmen.
 // Zugang wie die Buchungen (Konto mit Haushalt UND Haushalt des Inhabers; Business-Konto sieht/ändert nur Business-Gesellschaften), nie der
 // Dienstweg (403). Schreibt nur mit Build-Kennung (`bauPruefen`), Stand je Bestand (409), Protokoll ohne Werte. Verwendungszwecke sind fremder
-// Text — sie gehen nirgends an ZOE.
+// Text — sie gehen nirgends an Manni.
 
 import { NextResponse } from 'next/server';
 import { jsonBegrenzt, jsonZuGross, JSON_GROSS } from '@/lib/zugang/json-grenze';

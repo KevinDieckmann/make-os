@@ -53,7 +53,7 @@ export function Menue({ knopf, eintraege, ariaLabel, rechts, oben, voll }: { kno
 }
 
 const NEU: { label: string; satz: string; art: (headId?: string) => DialogArt }[] = [
-  { label: 'Auftrag', satz: 'Jetzt an ZOE, einen Head oder einen Mitarbeiter', art: () => ({ art: 'auftrag' }) },
+  { label: 'Auftrag', satz: 'Jetzt an Manni, einen Head oder einen Mitarbeiter', art: () => ({ art: 'auftrag' }) },
   { label: 'An mehrere Heads', satz: 'Ein Auftrag, je Head ein Thread', art: () => ({ art: 'mehrere' }) },
   { label: 'Hintergrundaufgabe', satz: 'Jetzt, einmal geplant oder wiederkehrend', art: () => ({ art: 'hintergrund' }) },
   { label: 'Mitarbeiter', satz: 'Aus Vorlage oder beschreiben', art: headId => ({ art: 'mitarbeiter', headId }) },
@@ -61,7 +61,7 @@ const NEU: { label: string; satz: string; art: (headId?: string) => DialogArt }[
 ];
 
 /**
- * „Neu ▾“: zuerst „Thread“ (ein neues Gespräch dort, wo man gerade ist — mit ZOE, dem gewählten Head bzw. dem Mitarbeiter des offenen
+ * „Neu ▾“: zuerst „Thread“ (ein neues Gespräch dort, wo man gerade ist — mit Manni, dem gewählten Head bzw. dem Mitarbeiter des offenen
  * Threads), dann die Fenster wie bisher. `symbol` = nur „+“ (Kopfzeile des Gesprächs, wenn die Liste zu ist; Handy).
  */
 export function NeuMenue({ symbol }: { symbol?: boolean }) {
@@ -73,7 +73,7 @@ export function NeuMenue({ symbol }: { symbol?: boolean }) {
   const maName = mitarbeiter ? head?.mitarbeiter.find(m => m.id === mitarbeiter.mitarbeiterId)?.name : undefined;
   const thread: MenueEintrag = mitarbeiter
     ? { label: 'Thread', satz: `Neuer Thread mit ${maName ?? 'diesem Mitarbeiter'}`, tun: () => starteEntwurf({ headId: mitarbeiter.headId, mitarbeiterId: mitarbeiter.mitarbeiterId }) }
-    : { label: 'Thread', satz: head ? `Neuer Thread mit ${head.kurz}` : 'Neues Gespräch mit ZOE', tun: () => starteNeu?.(head ? head.id : 'zoe') };
+    : { label: 'Thread', satz: head ? `Neuer Thread mit ${head.kurz}` : 'Neues Gespräch mit Manni', tun: () => starteNeu?.(head ? head.id : 'zoe') };
   const eintraege: MenueEintrag[] = [thread, ...NEU.map(n => ({ label: n.label, satz: n.satz, tun: () => dialog(n.art(headId)) }))];
   return (
     <Menue ariaLabel="Neu anlegen" eintraege={eintraege} voll={!symbol}
@@ -115,7 +115,7 @@ export function useNotAus(): { an: boolean; fragen: () => Promise<void> } {
     if (!darf) { melde('Den Not-Aus für alle setzen und lösen volle Mitglieder des Haushalts — einen einzelnen Head hältst du in seinen Einstellungen an.', 'info'); return; }
     const ja = await bestaetigen({
       titel: an ? 'Not-Aus lösen?' : 'Not-Aus: alle Agenten anhalten?',
-      text: an ? 'Zeitpläne laufen danach wieder. Angehaltene Läufe startest du von Hand neu.' : 'Alle Agenten halten sofort an: laufende Hintergrundläufe werden abgebrochen, Zeitpläne und neue Aufträge an Heads ruhen. Mit ZOE sprechen geht weiter.',
+      text: an ? 'Zeitpläne laufen danach wieder. Angehaltene Läufe startest du von Hand neu.' : 'Alle Agenten halten sofort an: laufende Hintergrundläufe werden abgebrochen, Zeitpläne und neue Aufträge an Heads ruhen. Mit Manni sprechen geht weiter.',
       ja: an ? 'Lösen' : 'Alle anhalten', gefahr: !an,
     });
     if (!ja) return;
@@ -144,7 +144,7 @@ export function MehrMenue() {
     ...(inhaber ? [{ label: 'Aus dem Brain übernehmen', satz: 'Heads, Mitarbeiter und Wissen aus den Agenten-Notizen eures Brains', tun: () => dialog({ art: 'brain' }) }] : []),
     { label: 'Leitplanken', satz: 'Was Agenten dürfen — und was nie', tun: () => dialog({ art: 'leitplanken' }) },
     { label: 'Budget und Kosten', satz: 'Grenze je Monat oder gesamt, Kosten je Head', tun: () => dialog({ art: 'budget' }) },
-    { label: 'Kosten je Auftrag', satz: 'Was jede Kette ZOE → Head → Mitarbeiter gekostet hat, wie lange sie lief', tun: () => dialog({ art: 'kosten' }) },
+    { label: 'Kosten je Auftrag', satz: 'Was jede Kette Manni → Head → Mitarbeiter gekostet hat, wie lange sie lief', tun: () => dialog({ art: 'kosten' }) },
     { label: 'Zeitpläne', satz: 'Wiederkehrende und geplante Aufgaben', tun: () => dialog({ art: 'geplant' }) },
     { label: 'Bisherige Übersicht', satz: 'Alle Agenten mit Schaltern, Modell und Autonomie', tun: () => dialog({ art: 'uebersicht' }) },
   ];

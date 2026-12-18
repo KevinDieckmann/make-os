@@ -96,7 +96,7 @@ export interface HautTrend {
 }
 
 /**
- * Was das Symptom-Tagebuch über einen Monat erzählt — für die Person selbst und für ZOE, die Zusammenhänge
+ * Was das Symptom-Tagebuch über einen Monat erzählt — für die Person selbst und für Manni, die Zusammenhänge
  * (z. B. Stress → Schub) sichtbar machen soll.
  */
 export function hautTrend(log: HautLog, heute: string): HautTrend {

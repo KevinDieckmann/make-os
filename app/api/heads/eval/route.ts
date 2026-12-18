@@ -31,7 +31,7 @@ import { modellSchranke } from '@/lib/zugang/umfang';
 import { kiAus } from '@/lib/datenschutz/ki-lauf';
 import { STUFEN_SAETZE, type StufenSatz } from '@/lib/ki/modelle';
 import { stufenVergleichen, type StufenSeite } from '@/lib/ki/stufen-vergleich';
-import { kosten } from '@/lib/zoe/verbrauch';
+import { kosten } from '@/lib/manni/verbrauch';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';

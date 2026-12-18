@@ -1,4 +1,4 @@
-// Alte Schnittstelle /api/jarvis/* → /api/zoe/* (Umbenennung 27.09.). 308 behält Methode und Körper —
+// Alte Schnittstelle /api/jarvis/* → /api/manni/* (Umbenennung 27.09.). 308 behält Methode und Körper —
 // ein noch laufender alter Arbeiter oder Bote landet damit weiter an der richtigen Stelle.
 import { NextResponse } from 'next/server';
 

@@ -597,7 +597,7 @@ describe('Antwort-Agent (rein)', () => {
 });
 
 describe('Antwort-Agent (Server, Probe)', () => {
-  it('Auto: Frage beantwortet ZOE selbst (mit Zeichen), Kritik und DM werden Entwürfe; gleiche Antwort nie zweimal; Personenmarke-Auto nur die Person', async () => {
+  it('Auto: Frage beantwortet Manni selbst (mit Zeichen), Kritik und DM werden Entwürfe; gleiche Antwort nie zweimal; Personenmarke-Auto nur die Person', async () => {
     const { socialSchreiben, eintragStand } = await import('@/lib/social/server');
     let r = await socialSchreiben([{ op: 'kanal', eintrag: { name: 'Antwort-Kanal', plattformen: ['instagram'], community: { modus: 'auto', zeichen: ' · KI' } } }], 'pa');
     if (!r.ok) throw new Error(r.fehler);

@@ -13,7 +13,7 @@
 //                       Automationen & Head (Standard-Punkt des Werkzeug-Musters)
 //   Fuß                 Formulare (25.10.: „Angebot anfordern“, externe Links, Eingänge, Einstellungen) · Stammdaten (Qualität, Wertelisten, Datenschutz, Import & Export)
 // Die dritte Ebene bleibt als Reiter IN der Seite. „+ Angebot“ steht im Kopf, sobald eine Kontakt-, Firmen- oder Deal-Akte offen ist, und nimmt sie
-// mit (`angebotVonHier`); „+ Aktivität“ und „ZOE fragen“ bleiben im Kopf. Alte Adressen (Reiter „Sales“, Firmen › Leads, Deals › Kunden …)
+// mit (`angebotVonHier`); „+ Aktivität“ und „Manni fragen“ bleiben im Kopf. Alte Adressen (Reiter „Sales“, Firmen › Leads, Deals › Kunden …)
 // übersetzt `aufloesen` und die Seite schreibt sie still auf den neuen Ort um.
 // Das Menü ist die linke Leiste: Markttraktion ist ein Werkzeug (lib/make-one/werkzeuge.ts `MARKTTRAKTION_WERKZEUG`) — beim Öffnen klappt die Leiste
 // auf die Punkte um (am Handy oben im Blatt „Menü“); die Seite rendert nur den Inhalt. „Automationen & Head“ = der Baustein des Werkzeug-Musters.
@@ -48,8 +48,8 @@ import { IndexStreifen, STREIFEN } from '../business/IndexStreifen';
 import { AngebotStart } from './angebot/AngebotStart';
 import { VertraegeStart } from '../vertraege/VertraegeStart';
 import { MtPlanung } from './planung/Planung';
-import { ZoeFragenKnopf } from './ZoeFragen';
-import { zoeBezugFuer } from '@/lib/zoe/crm-bezug';
+import { ManniFragenKnopf } from './ManniFragen';
+import { manniBezugFuer } from '@/lib/manni/crm-bezug';
 import { markttraktionHead } from '@/lib/agenten/kontext-head';
 import { MARKE_EVENTS } from '@/lib/crm/marke';
 import { Auswertung } from './Auswertung';
@@ -144,7 +144,7 @@ export function MarkttraktionSeite() {
   const name = (p: string) => (p ? p.charAt(0).toUpperCase() + p.slice(1) : '—');
   const dealsAnsicht = (bereich === 'deals' ? (ansicht ?? 'board') : 'board') as DealsAnsicht;
   const followupAnsicht = (bereich === 'followup' ? (ansicht ?? 'faellig') : 'faellig') as FollowupAnsicht;
-  // Links auf ein BESUCHTES Event (Make.One-Adresse s=event&k=…, z. B. aus Kontaktakte, Deal, Verbindungsprüfung, ZOE) landen in der
+  // Links auf ein BESUCHTES Event (Make.One-Adresse s=event&k=…, z. B. aus Kontaktakte, Deal, Verbindungsprüfung, Manni) landen in der
   // Event-Akte unter „Events“ — der alte Weg bleibt gültig, nur der Ort ist der richtige (03.10.).
   const besuchsId = bereich === 'event' && kParam && api.crm?.stand.events.some(e => e.id === kParam && istBesuch(e)) ? kParam : null;
   // Der Parameter `r` (Reiter in der Event-Akte) geht bei der Umleitung mit — sonst landete ein Link „…&r=nachfassen“ auf dem Start der Akte.
@@ -177,9 +177,9 @@ export function MarkttraktionSeite() {
     if (anker) setTimeout(() => window.dispatchEvent(new HashChangeEvent('hashchange')), 60);
   };
 
-  // „ZOE fragen“ (28.09., C7): mit dem, was gerade offen ist (Kontakt, Firma, Deal, Angebot) oder dem Bereich — ZOE liest selbst nach, schlägt nur vor.
-  // Seit 10.10. (Chat je Bereich): „Mit <Head> sprechen“ — der Head des Bereichs (Sales, Marketing, Event) im Chat unten; „↔ ZOE“ wechselt dort.
-  const zoeKnopf = <ZoeFragenKnopf bezug={zoeBezugFuer(bereich, ansicht, kParam)} headId={markttraktionHead(`?s=${bereich}`)} />;
+  // „Manni fragen“ (28.09., C7): mit dem, was gerade offen ist (Kontakt, Firma, Deal, Angebot) oder dem Bereich — Manni liest selbst nach, schlägt nur vor.
+  // Seit 10.10. (Chat je Bereich): „Mit <Head> sprechen“ — der Head des Bereichs (Sales, Marketing, Event) im Chat unten; „↔ Manni“ wechselt dort.
+  const manniKnopf = <ManniFragenKnopf bezug={manniBezugFuer(bereich, ansicht, kParam)} headId={markttraktionHead(`?s=${bereich}`)} />;
   // „+ Angebot“ (solange eine Akte offen ist) und „+ Aktivität hinzufügen“ — im Kopf der Seite; in der Kartei (Arbeitsfläche) im „⋯“ neben „+ Person“.
   const kopfAktionen = <>
     {angebotBezug && <Knopf onClick={neuesAngebot} ariaLabel="Angebot für diese Akte anlegen" style={{ whiteSpace: 'nowrap' }}>+ Angebot</Knopf>}
@@ -199,7 +199,7 @@ export function MarkttraktionSeite() {
     return (
       <>
         {mitlaeufer}
-        <Kartei {...karteiProps} modus="personen" kopf={{ neben: zoeKnopf, mehr: kopfAktionen }} />
+        <Kartei {...karteiProps} modus="personen" kopf={{ neben: manniKnopf, mehr: kopfAktionen }} />
       </>
     );
   }
@@ -209,7 +209,7 @@ export function MarkttraktionSeite() {
     return (
       <>
         {mitlaeufer}
-        <Kartei {...karteiProps} modus="firmen" kopf={{ neben: zoeKnopf, mehr: kopfAktionen }} />
+        <Kartei {...karteiProps} modus="firmen" kopf={{ neben: manniKnopf, mehr: kopfAktionen }} />
       </>
     );
   }
@@ -219,11 +219,11 @@ export function MarkttraktionSeite() {
     const vertraegeOffen = ansicht === 'vertraege';
     const reiterAV = <div role="group" aria-label="Angebote oder Verträge"><Pillen liste={[{ id: 'angebote', label: 'Angebote' }, { id: 'vertraege', label: 'Verträge' }]} aktiv={vertraegeOffen ? 'vertraege' : 'angebote'} onWahl={x => router.push(x === 'vertraege' ? vertragLink() : angebotLink())} /></div>;
     if (vertraegeOffen) {
-      return <Seite titel="Markttraktion" unter={UNTER[bereich]} rechts={<>{zoeKnopf}{kopfAktionen}</>}>{mitlaeufer}<VertraegeStart api={api} {...vertragAusAdresse(params)} reiter={reiterAV} /></Seite>;
+      return <Seite titel="Markttraktion" unter={UNTER[bereich]} rechts={<>{manniKnopf}{kopfAktionen}</>}>{mitlaeufer}<VertraegeStart api={api} {...vertragAusAdresse(params)} reiter={reiterAV} /></Seite>;
     }
     return (
-      <AngebotStart api={api} {...angebotAusAdresse(params)} zuKontakt={zuKontakt} zuDeal={zuDeal} kopf={{ neben: zoeKnopf, mehr: kopfAktionen }}
-        huelle={(inhalt, liste) => (liste ? <>{mitlaeufer}{reiterAV}{inhalt}</> : <Seite titel="Markttraktion" unter={UNTER[bereich]} rechts={<>{zoeKnopf}{kopfAktionen}</>}>{mitlaeufer}{inhalt}</Seite>)} />
+      <AngebotStart api={api} {...angebotAusAdresse(params)} zuKontakt={zuKontakt} zuDeal={zuDeal} kopf={{ neben: manniKnopf, mehr: kopfAktionen }}
+        huelle={(inhalt, liste) => (liste ? <>{mitlaeufer}{reiterAV}{inhalt}</> : <Seite titel="Markttraktion" unter={UNTER[bereich]} rechts={<>{manniKnopf}{kopfAktionen}</>}>{mitlaeufer}{inhalt}</Seite>)} />
     );
   }
   // Deals › Liste (31.10.): die Stufen als Abschnitte EINER Liste, rechts der Deal bzw. die Prognose; Board · Liste steht in der Filterzeile.
@@ -233,7 +233,7 @@ export function MarkttraktionSeite() {
       <>
         {mitlaeufer}
         <Pipeline api={api} ansicht="liste" zuKontakt={zuKontakt} zuLeads={() => gehe('qualifizierung', 'leads')} zuAkte={zuDeal} zurueck={() => zurueckWie(markttraktion('deals'))} zuOffen={params.get('zu') === '1'}
-          kopf={{ neben: zoeKnopf, mehr: kopfAktionen }} ansichtWahl={dealsWahl} />
+          kopf={{ neben: manniKnopf, mehr: kopfAktionen }} ansichtWahl={dealsWahl} />
       </>
     );
   }
@@ -241,7 +241,7 @@ export function MarkttraktionSeite() {
   return (
     // „+ Aktivität hinzufügen“ steht neben dem Titel — so ist er auch am Handy immer sichtbar.
     // Eine offene Akte (Kontakt, Firma, Deal) nutzt die ganze Breite des Inhaltsbereichs (30.10.) — wie die Arbeitsflächen.
-    <Seite titel="Markttraktion" unter={UNTER[bereich]} rechts={<>{zoeKnopf}{kopfAktionen}</>} {...(akteId || firmaAkteId || (bereich === 'deals' && ansicht === 'akte') ? { breit: AKTE_BREIT } : {})}>
+    <Seite titel="Markttraktion" unter={UNTER[bereich]} rechts={<>{manniKnopf}{kopfAktionen}</>} {...(akteId || firmaAkteId || (bereich === 'deals' && ansicht === 'akte') ? { breit: AKTE_BREIT } : {})}>
       {mitlaeufer}
 
       {/* Antwort zuerst (11.10.): „Für dich“ und was zu tun ist oben — die Index-Kennzahlen (oft noch „fehlt“) als Hintergrund darunter. */}

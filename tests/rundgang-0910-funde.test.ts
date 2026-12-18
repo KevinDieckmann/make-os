@@ -1,5 +1,5 @@
 // Funde aus dem Rundgang der Endprüfung 09.10. (Demo-Instanz, Bilder): deutsche Zahlform, „Als Nächstes“ verdrängt den Titel nicht,
-// die ZOE-Kugel verdeckt am Handy die Reiter der Agenten-Seite nicht.
+// die Manni-Kugel verdeckt am Handy die Reiter der Agenten-Seite nicht.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { restzeitText } from '@/lib/make-one/onboarding-data';
@@ -36,7 +36,7 @@ describe('Rundgang 09.10. — Funde', () => {
     expect(zeile.indexOf('{n.titel}')).toBeLessThan(zeile.indexOf('wiederholText(n, jetzt)'));
   });
 
-  it('ZOE-Kugel am Handy auf der Agenten-Seite ausgeblendet (Reiter bleiben frei)', () => {
+  it('Manni-Kugel am Handy auf der Agenten-Seite ausgeblendet (Reiter bleiben frei)', () => {
     expect(lies('components/os/agenten/AgentenSeite.tsx')).toContain('className="agenten-reiter-handy"');
     expect(lies('app/globals.css')).toMatch(/body:has\(\.agenten-reiter-handy\) \.zoe-fab \{ display: none !important; \}/);
     expect(lies('app/globals.css')).toMatch(/body:has\(\.agenten-flaeche\) \.zoe-fab \{ display: none !important; \}/);

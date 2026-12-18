@@ -109,7 +109,7 @@ const bedingungen = (v: unknown): Bedingung[] => liste<Bedingung>(v).filter(b =>
 const verkn = (v: unknown) => (v === 'oder' ? 'oder' as const : v === 'und' ? 'und' as const : undefined);
 const sauber = <T>(o: O): T => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T;
 
-/** Wer arbeitet am Agenten-Knoten — fest aus dem Baustein (ZOE, Research) bzw. aus der Maske (Head, Skill). */
+/** Wer arbeitet am Agenten-Knoten — fest aus dem Baustein (Manni, Research) bzw. aus der Maske (Head, Skill). */
 function agentWer(e: KatalogEintrag, w: W, alt?: AgentWer): AgentWer {
   if (e.agentFest) return e.agentFest.wer;
   if (e.id === 'agent.head') return { art: 'head', headId: text(w.headId) || (alt?.art === 'head' ? alt.headId : '') };
@@ -327,7 +327,7 @@ export function formauswahl(katalog: readonly KatalogEintrag[], o: { suche?: str
  */
 export const DATEN_BAUSTEINE: readonly string[] = ['crm.abfragen', 'crm.firma-akte', 'schleife.je-eintrag', 'entscheidung.regel', 'entscheidung.score'];
 /** Reihenfolge der Anbindungs-Gruppen (was fehlt, kommt danach in Katalog-Reihenfolge). */
-export const ANBINDUNG_REIHE: readonly string[] = ['Ablauf', 'Aufgabe', 'CRM', 'Inbox', 'Brevo', 'WhatsApp', 'Kalender', 'Angebot', 'Rechnung', 'Fulfillment', 'Events', 'Glocke', 'Telegram', 'ZOE', 'Heads', 'Skills', 'Fach-Agenten', 'Webhook'];
+export const ANBINDUNG_REIHE: readonly string[] = ['Ablauf', 'Aufgabe', 'CRM', 'Inbox', 'Brevo', 'WhatsApp', 'Kalender', 'Angebot', 'Rechnung', 'Fulfillment', 'Events', 'Glocke', 'Telegram', 'Manni', 'Heads', 'Skills', 'Fach-Agenten', 'Webhook'];
 /** So viele Bausteine merkt „Zuletzt benutzt“ (im Browser, je Person — nie im Bestand). */
 export const ZULETZT_MAX = 6;
 export const ZULETZT_MERKER = 'make-werkstatt-zuletzt';
@@ -378,7 +378,7 @@ export const formWort = (f: ProzessForm | undefined) => FORM_WORT[f ?? 'schritt'
 
 /**
  * Was unter dem Namen eines Knotens steht (rein): der Baustein bzw. die Regel dahinter, „· Stapel“, wenn hinter ihm ein Freigabe-Schloss steht (die Wirkung
- * geschieht erst nach dem Klick). `agentName` = wie der Agent heißt (ZOE, Head …) — vom Aufrufer, weil die Namen der Heads im Katalog der Agenten stehen.
+ * geschieht erst nach dem Klick). `agentName` = wie der Agent heißt (Manni, Head …) — vom Aufrufer, weil die Namen der Heads im Katalog der Agenten stehen.
  */
 /** Kurzzeile bzw. Satz des Starts eines Prozesses, der zu einem Produkt gehört (Fläche, Panel). */
 export const AM_MANDAT_KURZ = 'am Mandat · neues Mandat';

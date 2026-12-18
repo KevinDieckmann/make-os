@@ -4,7 +4,7 @@ Ausgelagert aus der Projekt-`CLAUDE.md` (21.11.2026, Text unverändert). Die Ker
 
 ## Die zwei Scores — Privat-Score und Business-Score (21.10., Branch `zwei-scores`, nur lokal)
 Kevin 21.10.: „Am Ende müssen wir Privat wie auch im Business einen Score haben, der alles zusammenbringt, dann haben wir es sauber.“ **Den Wachstums-Score
-(Privat + Business gemischt) gibt es nicht mehr** — nie wieder eine gemischte Zahl zeigen (auch nicht an ZOE).
+(Privat + Business gemischt) gibt es nicht mehr** — nie wieder eine gemischte Zahl zeigen (auch nicht an Manni).
 - **Business-Score = der Business-Index (Gesamtsicht)**, keine neue Rechnung (lib/business). Säule `ff` heißt sichtbar „Prozesse“ (Kennung bleibt, nur mit
   Messung; Prozess-Kennzahlen kommen als weitere `FF_KENNZAHLEN` dazu — Kommentar in lib/fulfillment/prozesse/kennzahlen.ts).
 - **Privat-Score je Person** rein in `lib/scores/privat-score.ts` (nur über `berechneModell`): Gesundheit (EIGENER Gesundheits-Index, nur mit Einwilligung (a)) ·
@@ -14,7 +14,7 @@ Kevin 21.10.: „Am Ende müssen wir Privat wie auch im Business einen Score hab
 - **EINE Filterstelle** `lib/scores/sicht.ts` (`scoreRechte`, `scoresFuer`, `scoresAusliefern`): Privat-Score NUR die Person selbst (kein Parameter für andere,
   auch „Teilen“ öffnet ihn nicht), nie für `finanzRecht: 'business'`; Business-Score wer den Business-Index sehen darf. Route `GET/POST /api/scores` (Klasse
   `person`, `eigenePerson`, Dienstweg 403, `?space=` schränkt ein, `leseZugriff` Gesundheit). Server-Lesen nur `lib/scores/server.ts`.
-- **ZOE/Agenten** lesen die Scores nur über `Brain.scores` (gatherBrain → `scoreFuerKi`: ohne Einwilligung (b) ohne Gesundheits-Säule und ohne Gesamtzahl) und
+- **Manni/Agenten** lesen die Scores nur über `Brain.scores` (gatherBrain → `scoreFuerKi`: ohne Einwilligung (b) ohne Gesundheits-Säule und ohne Gesamtzahl) und
   `scoresSatz` (lib/scores/text.ts); `brainNurBereich` lässt den Score des anderen Bereichs weg. `/api/performance` = nur noch Score-Agent + Tagespunkt (POST),
   kein GET. `lib/performance.ts` trägt nur noch `personDatei`; die Verläufe `performance`/`performance--*` bleiben liegen.
 - **Oberfläche:** oben auf Heute `BereichScores` (components/os/scores, vor der Fläche, folgt dem Kopf-Schalter; `beide` = nebeneinander), antippen → `/os/score`

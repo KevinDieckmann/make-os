@@ -16,11 +16,11 @@ const quelle = (p: string) => readFileSync(join(__dirname, '..', p), 'utf8');
 
 describe('Freigaben in der privaten App', () => {
   it('ZoePanel verlinkt /os/stapel nur außerhalb von Maki, Maki entscheidet im Fenster', () => {
-    const z = quelle('components/os/ZoePanel.tsx');
+    const z = quelle('components/os/ManniPanel.tsx');
     expect(z).toMatch(/stapelOffen > 0 && !istMaki\(\) && \(\s*<Link href="\/os\/stapel"/);
     expect(z).toContain('<MakiFreigaben');
     const m = quelle('components/privat/MakiFreigaben.tsx');
-    expect(m).toContain("/api/zoe/stapel?space=privat");
+    expect(m).toContain("/api/manni/stapel?space=privat");
     expect(m).not.toMatch(/href=\{?["'`]\/os\/stapel/);
     expect(quelle('components/privat/raeume/Raeume.tsx')).toContain('<MakiFreigaben zuhause');
   });

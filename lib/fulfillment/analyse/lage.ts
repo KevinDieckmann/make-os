@@ -8,7 +8,7 @@ import { fulfillmentLesen } from '../speicher';
 import { AGENTEN, AGENT_IDS, MINIMALSET, GLEICHZEITIG_MAX, LAEUFE_JE_AGENT, sperrGruende, hinweise, laufZahl, laufStatusAnzeige, laufVerwaist, letzterLauf } from './agenten';
 import { schaetzen } from './schaetzen';
 import { kiLage, KI_SAETZE, laufDaten, messungenAus, modelleJeStufe, tiefenberichtFrage, PERSONEN_AGENTEN } from './lauf';
-import { personenteilErlaubt } from './zoe-werkzeug';
+import { personenteilErlaubt } from './manni-werkzeug';
 import { PERSONENTEIL_GESPERRT } from '../zugang';
 import { laufFuerAntwort } from './sicht';
 

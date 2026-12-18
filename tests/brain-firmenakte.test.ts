@@ -115,7 +115,7 @@ describe('Firmen-Akte im Brain: nur Zahlen', () => {
     expect(B.berichtText(ohne, H)).not.toContain('Firmen-Akte');
   });
 
-  it('ZOE-Entscheidungen zu Recht-Vorschlägen: ohne Titel (er nennt Vertrag und Gesellschaft), Art und Werkzeug bleiben', () => {
+  it('Manni-Entscheidungen zu Recht-Vorschlägen: ohne Titel (er nennt Vertrag und Gesellschaft), Art und Werkzeug bleiben', () => {
     const e = { at: J, typ: 'entscheidung' as const, quelleId: 'v-1', werkzeug: 'recht_checkliste', gruppe: 'business', entscheidung: 'freigegeben' as const, bezug: { art: 'recht', id: 'checkliste-abc' }, titel: 'Checkliste zum Vertrag „AKTE-VERTRAG-GEHEIM“', person: 'kevin' };
     const zeile = M.entscheidungZeile(e);
     expect(zeile).toContain('Recht-Vorschlag (recht_checkliste)');

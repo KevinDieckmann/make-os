@@ -1,6 +1,6 @@
 // ─── Brevo als Versand — Newsletter per Klick versenden (Server, 14.11.2026) ─────────────────────────────────────────────────────
 // Kevin 13.11. spät: „CRM bleibt in MAKE OS, Brevo nur noch als Versand.“ Drei Wege, alle nur per Klick eines vollen Haushaltsmitglieds (die Route
-// prüft Sitzung, Dienstweg 403 — nie aus Takt, ZOE oder Werkstatt), alle nur mit dem Schalter „Newsletter über Brevo versenden“ (Vorgabe aus;
+// prüft Sitzung, Dienstweg 403 — nie aus Takt, Manni oder Werkstatt), alle nur mit dem Schalter „Newsletter über Brevo versenden“ (Vorgabe aus;
 // aus = wie bisher nur Entwurf):
 //   · `newsletterTestMail`     Test-Mail NUR an die eigene Konto-Adresse der klickenden Person (nie eine andere, nie aus dem Körper).
 //   · `newsletterVersandLage`  Was ein Versand jetzt täte: Zahl der Empfänger der Liste in Brevo, ob die Liste frisch abgeglichen ist — nur Zahlen.

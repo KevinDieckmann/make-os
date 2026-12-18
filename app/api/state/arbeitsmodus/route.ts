@@ -11,7 +11,7 @@ import { imHaushaltDesInhabers, nurHaushalt } from '@/lib/zugang/tor';
 import { NextResponse } from 'next/server';
 import { loadJson, updateJson } from '@/lib/store/local-db';
 import { localDay } from '@/lib/zeit';
-import { eigenerSpeicher } from '@/lib/zoe/raum';
+import { eigenerSpeicher } from '@/lib/manni/raum';
 import { inhaberSpeicher } from '@/lib/zugang/haushalt-inhaber';
 
 export const runtime = 'nodejs';

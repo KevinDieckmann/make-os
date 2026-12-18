@@ -193,7 +193,7 @@ describe('Stand je Eintrag: zwei Schreiber (#107)', () => {
     expect((await lade()).firmen[0].bank).toBe('Neue Bank');
   });
 
-  it('ohne Stand (ZOE, Importe, alte Fenster) wie bisher', async () => {
+  it('ohne Stand (Manni, Importe, alte Fenster) wie bisher', async () => {
     const { fassung: _f, ...ohne } = await rechnung('r-zwei');
     expect((await upsert({ ...ohne, titel: 'ohne Stand' })).status).toBe(200);
   });

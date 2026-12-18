@@ -64,7 +64,7 @@ describe('Altnamen → ug → neuer Anzeigename', () => {
     expect(einheitName('Pilot GmbH')).toBe('Pilot GmbH');
     expect(firmaAusAngabe('Pilot GmbH')).toBe('kdc');
   });
-  it('ZOE-Zuruf: „MAKE“, „MAKE Innovation“, „die UG“ → ug', () => {
+  it('Manni-Zuruf: „MAKE“, „MAKE Innovation“, „die UG“ → ug', () => {
     expect(['MAKE', 'MAKE Innovation', 'für die MAKE Innovation GmbH', 'die UG', 'MAKE OS UG'].map(firmaAusAngabe)).toEqual(['ug', 'ug', 'ug', 'ug', 'ug']);
   });
   it('Werteliste des Haushalts: ein gespeicherter Altname verschwindet in der Kerneinheit (keine Doppelte)', () => {

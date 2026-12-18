@@ -117,7 +117,7 @@ describe('Route — nur Haushalt sieht, nur Inhaber ändert, nie über den Diens
     expect(j.wirksam.v).toBeNull();
     expect((await route.POST(post('pb', { aktion: 'verantwortlicher', verantwortlicher: BEISPIEL }))).status).toBe(403);
   });
-  it('Dienstweg (ZOE/Skript) ändert nie', async () => {
+  it('Dienstweg (Manni/Skript) ändert nie', async () => {
     const r = await route.POST(post('pa', { aktion: 'verantwortlicher', verantwortlicher: BEISPIEL }, { 'x-make-key': 'pruef-schluessel-dsgvo-einr', 'x-make-person': 'pa' }));
     expect(r.status).toBe(403);
   });

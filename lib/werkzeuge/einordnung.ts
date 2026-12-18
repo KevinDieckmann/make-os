@@ -1,16 +1,16 @@
 // ─── Werkzeug-Verträge: die EINE Einordnung je Werkzeug (10.10., Paket V3, AGENTEN_KONZEPT_V2.md C3) — rein, Server UND Browser ─────────────
-// Was ein Werkzeug darf und was es zurückbringt, stand bis V3 in vier Listen an vier Orten (LESEND in lib/zoe/gespraech-schutz.ts,
-// FREMD_WERKZEUGE und SELBST_GEKAPSELT in lib/zoe/fremd.ts, WERKZEUG_KATEGORIE in lib/datenschutz/ki-werkzeuge.ts) — und die Rechteklasse
+// Was ein Werkzeug darf und was es zurückbringt, stand bis V3 in vier Listen an vier Orten (LESEND in lib/manni/gespraech-schutz.ts,
+// FREMD_WERKZEUGE und SELBST_GEKAPSELT in lib/manni/fremd.ts, WERKZEUG_KATEGORIE in lib/datenschutz/ki-werkzeuge.ts) — und die Rechteklasse
 // stand nirgends. Jetzt steht JE WERKZEUG EINE Zeile hier; die alten Listen werden daraus ABGELEITET (gleiche Namen, gleicher Inhalt —
 // Wächter tests/werkzeug-vertraege.test.ts › „abgeleitete Listen“). Was es schon an anderer Stelle gab, bleibt dort und wird nur gelesen:
-// Gruppe und Stufe (frei/Freigabe, `risikoFuer`) im Register lib/zoe/register.ts, das Eingabe-Schema in lib/zoe/werkzeug-defs.ts (bzw. den
+// Gruppe und Stufe (frei/Freigabe, `risikoFuer`) im Register lib/manni/register.ts, das Eingabe-Schema in lib/manni/werkzeug-defs.ts (bzw. den
 // Teil-Quellen), die KI-Kategorie einer Gruppe in lib/datenschutz/ki-werkzeuge.ts (`GRUPPE_KATEGORIE`).
 //
 // Felder:
 //   rechte     lesen · vorschlag · intern · aussen · geld · loeschen (lib/werkzeuge/vertrag.ts) — `lesen`/`vorschlag` laufen auch nach fremdem
 //              Text (daraus: LESEND), `aussen`/`geld`/`loeschen` wirken NIE ohne Klick.
 //   bereich    nur, wo die Gruppe ihn nicht schon sagt (Agenten-Werkzeuge ohne Gruppe) — sonst leitet das Register ihn aus der Gruppe ab
-//              (lib/zoe/bereich.ts BUSINESS_GRUPPEN/PRIVAT_GRUPPEN, lib/arbeitsrahmen/regel.ts ZOE_BUSINESS_GRUPPEN).
+//              (lib/manni/bereich.ts BUSINESS_GRUPPEN/PRIVAT_GRUPPEN, lib/arbeitsrahmen/regel.ts ZOE_BUSINESS_GRUPPEN).
 //   fremd      trägt Text Dritter → Quelle im <fremde_daten>-Rahmen (daraus: FREMD_WERKZEUGE; danach wirkt Schreibendes nur als Vorschlag).
 //   gekapselt  kapselt die Antwort selbst (Kopfzeile + eigener Rahmen; ins Protokoll nur die Kopfzeile) (daraus: SELBST_GEKAPSELT).
 //   kategorie  Ausnahme zur KI-Kategorie der Gruppe (auch `null` = keine) (daraus: WERKZEUG_KATEGORIE).
@@ -22,7 +22,7 @@ import type { Rechteklasse, WerkzeugBereich } from './vertrag';
 
 export interface Einordnung {
   rechte: Rechteklasse;
-  /** zoe = Register-Werkzeug · steuerung = run_agent/open_agent im ZOE-Gespräch · agent = nur Heads/Mitarbeiter. */
+  /** zoe = Register-Werkzeug · steuerung = run_agent/open_agent im Manni-Gespräch · agent = nur Heads/Mitarbeiter. */
   herkunft: 'zoe' | 'steuerung' | 'agent';
   bereich?: WerkzeugBereich;
   fremd?: string;
@@ -34,15 +34,19 @@ export interface Einordnung {
 const z = (rechte: Rechteklasse, x: Omit<Einordnung, 'rechte' | 'herkunft'> = {}): Einordnung => ({ rechte, herkunft: 'zoe', ...x });
 const a = (rechte: Rechteklasse, x: Omit<Einordnung, 'rechte' | 'herkunft'> = {}): Einordnung => ({ rechte, herkunft: 'agent', ...x });
 const s = (rechte: Rechteklasse, x: Omit<Einordnung, 'rechte' | 'herkunft'> = {}): Einordnung => ({ rechte, herkunft: 'steuerung', ...x });
-// Markttraktion lesen (28.09., C7): alle kapseln selbst (Kopfzeile + fremd(), lib/zoe/crm-werkzeuge.ts).
+// Markttraktion lesen (28.09., C7): alle kapseln selbst (Kopfzeile + fremd(), lib/manni/crm-werkzeuge.ts).
 const MT = { fremd: 'markttraktion', gekapselt: true } as const;
 
 export const EINORDNUNG: Readonly<Record<string, Einordnung>> = {
   // ── Aufgaben, Planung, Kalender ─────────────────────────────────────────────────────────────────────────────────────────
   create_task: z('intern'),
   aufgabe_an_zoe: z('intern'),
-  // 28.09. (C4): Titel der eigenen ZOE-Aufgaben.
+  // 28.09. (C4): Titel der eigenen Manni-Aufgaben.
   meine_aufgaben: z('lesen', { fremd: 'aufgaben' }),
+  // 13.12. (Vision Control A2): Manni liest die Aufgaben-Lage (Titel können Text Dritter tragen) und ändert EINE Aufgabe über den
+  // Schreibweg — eigene direkt, fremde nur mit `fremd: true` (Register: Freigabe).
+  aufgaben_lage: z('lesen', { fremd: 'aufgaben' }),
+  aufgabe_aendern: z('intern'),
   // 28.09. (C2): Projekt-/Aufgaben-Dateien und Notizen — kapseln selbst.
   projekt_unterlagen: z('lesen', { fremd: 'projekt-unterlagen', gekapselt: true }),
   datei_lesen: z('lesen', { fremd: 'projekt-unterlagen', gekapselt: true }),
@@ -73,7 +77,7 @@ export const EINORDNUNG: Readonly<Record<string, Einordnung>> = {
   trainingsplan_vorschlagen: z('intern'),
   setze_vitalwerte: z('intern'),
   // Routinen abhaken (09.10., Funde klein): neutral statt „Gesundheit“ — eine Business-Routine braucht keine Gesundheits-Einwilligung. Das Werkzeug
-  // prüft je Routine selbst (lib/zoe/werkzeuge.ts `hakeRoutine`): Einwilligung (a) zum Schreiben (`health-log` ist Art. 9, wie in der Oberfläche),
+  // prüft je Routine selbst (lib/manni/werkzeuge.ts `hakeRoutine`): Einwilligung (a) zum Schreiben (`health-log` ist Art. 9, wie in der Oberfläche),
   // Business-Routinen nur mit eingeschaltetem Bereich „Aufgaben & Ziele“, Privat-Routinen nur mit (b) „an die KI“ (ihre Namen gehen an das Modell).
   // Neutral, damit der Gesundheits-Head (Kategorie Gesundheit) das Werkzeug behält; kimmi nennt die Kategorien im Protokoll.
   // Bereich „beide“ (nicht der der Gruppe „gesundheit“): es gibt Business-Routinen — welche Routine es trifft, entscheidet das Werkzeug je Routine.
@@ -92,6 +96,16 @@ export const EINORDNUNG: Readonly<Record<string, Einordnung>> = {
   // ── Finanzen, Business, Gesellschaften ──────────────────────────────────────────────────────────────────────────────────
   business_index: z('lesen'),
   gesellschaften_lesen: z('lesen'),
+  // 13.12. Nacht: Prozesse (Titel, Status, Zahlen) — keine Finanzwerte, darum Kategorie Aufgaben statt der Gruppe „business“ (= finanzen).
+  prozesse_lage: z('lesen', { kategorie: 'aufgaben' }),
+  // 18.12.: Rechnungen einzeln mit Kennung (Gruppe business = Finanzen) — Kunden-/Firmennamen aus der Kartei, keine Texte Dritter.
+  rechnungen_lage: z('lesen'),
+  // 18.12.: die Runde „Was hängt“ — Aufgaben-/Deal-Titel und Follow-up-Namen können Text Dritter tragen (wie aufgaben_lage).
+  was_haengt: z('lesen', { fremd: 'aufgaben' }),
+  // 18.12.: Wochenbericht des Akquise-Systems aus dem Vault — Text eines anderen Systems, kapselt selbst; Kategorie wie im CEO-Kontext (brain).
+  vertrieb_woche: z('lesen', { fremd: 'akquise-bericht', gekapselt: true, kategorie: 'brain' }),
+  // 18.12. (Bank-Härtung): Zustand der Brevo-Anbindung — nur Zahlen/Zustände (lib/brevo/lage.ts), kein Text Dritter; Gruppe markttraktion = Business, Kategorie crm.
+  brevo_lage: z('lesen'),
   monatsabschluss_erfassen: z('geld'),
   setze_kontostand: z('geld'),
   erfasse_rechnung: z('geld'),
@@ -114,20 +128,24 @@ export const EINORDNUNG: Readonly<Record<string, Einordnung>> = {
   crm_datei_lesen: z('lesen', { fremd: 'crm-ablage', gekapselt: true }), heads_lage: z('lesen', MT),
   // Legt NUR in den Stapel (Art „crm“) — übernommen wird erst per Klick.
   crm_vorschlag: z('vorschlag'),
+  // Manni handelt (13.12., F1): legt nur eine Karte in den Stapel — die Wirkung (intern/außen/Geld) steht je Aktion im Katalog.
+  aktion_vorbereiten: z('vorschlag'),
   // ── Heads (Paket 4a, 09.10.) ────────────────────────────────────────────────────────────────────────────────────────────
   // an_head reiht nur ein (Thread + Warteschlange) — keine feste Kategorie: der Head läuft mit SEINEN aktiven Kategorien durch das KI-Tor.
   an_head: z('intern', { kategorie: null }),
   // head_fragen liest nur (der Head bekommt nur lesende Werkzeuge); die Antwort ist Text eines anderen Agenten (er liest Kartei, Postfach,
-  // Notizen seines Bereichs) und trägt die Kategorien, mit denen der Head lief (lib/agenten/zoe-heads.ts `headFrageKategorien`).
+  // Notizen seines Bereichs) und trägt die Kategorien, mit denen der Head lief (lib/agenten/manni-heads.ts `headFrageKategorien`).
   head_fragen: z('lesen', { fremd: 'agent', kategorie: null }),
 
-  // ── ZOE-Steuerung im Gespräch (nicht im Register; app/api/kimmi) ────────────────────────────────────────────────────────
+  // ── Manni-Steuerung im Gespräch (nicht im Register; app/api/kimmi) ────────────────────────────────────────────────────────
   // Ein Fach-Agent läuft und liefert sein Ergebnis — nach fremdem Text bzw. vertraulichem Lesen nur als Auftrag im Stapel (`agentNurVorschlag`).
   run_agent: s('intern', { bereich: 'beide' }),
   // Nur ein Verweis in die Oberfläche (Antwort `handoffs`) — kein Lauf.
   open_agent: s('lesen', { bereich: 'beide' }),
+  // Vision Control (13.12.): Manni öffnet eine Ansicht auf der Bühne — nur Navigation (Antwort `buehne`), kein Lauf, keine Wirkung.
+  ansicht_zeigen: s('lesen', { bereich: 'beide' }),
 
-  // ── Agenten-Werkzeuge (nur Heads/Mitarbeiter, lib/agenten/werkzeuge.ts `agentenDefs`, nie im ZOE-Register) ──────────────
+  // ── Agenten-Werkzeuge (nur Heads/Mitarbeiter, lib/agenten/werkzeuge.ts `agentenDefs`, nie im Manni-Register) ──────────────
   an_mitarbeiter: a('intern', { bereich: 'beide' }),
   skill_laden: a('lesen', { bereich: 'beide' }),
   // Persönlich legt der Agent selbst ab (sichtbar, löschbar), für den Haushalt nur als Vorschlag — beides schreibt eigene Bestände.
@@ -157,13 +175,13 @@ export const EINORDNUNG: Readonly<Record<string, Einordnung>> = {
   recht_lage: a('lesen', { bereich: 'business', kategorie: 'finanzen' }),
   vertrag_checkliste: a('lesen', { bereich: 'business', kategorie: 'finanzen', fremd: 'crm-ablage', gekapselt: true }),
   recht_vorschlag: a('vorschlag', { bereich: 'business', kategorie: 'finanzen' }),
-  // 10.10.: Fulfillment · Analyse (lib/fulfillment/analyse/werkzeuge.ts) — NUR der Analyse-Handler bietet sie an (nie ZOE, nie die Heads), jeder
+  // 10.10.: Fulfillment · Analyse (lib/fulfillment/analyse/werkzeuge.ts) — NUR der Analyse-Handler bietet sie an (nie Manni, nie die Heads), jeder
   // Lauf nach dem Klick auf genau diesen Lauf. `web_lesen` liest öffentliche Seiten (Text Dritter, eigener Rahmen); `fall_unterlagen` freigegebene
   // Unterlagen und Playbook-Antworten DIESES Mandats; `dossier_teile` fertige Abschnitte DIESES Dossiers (Personenteil nur für A11–A13, nie der Leseteil).
   web_lesen: a('lesen', { bereich: 'business', fremd: 'web', gekapselt: true, kategorie: 'web' }),
   fall_unterlagen: a('lesen', { bereich: 'business', fremd: 'mandat-unterlagen', gekapselt: true, kategorie: 'crm' }),
   dossier_teile: a('lesen', { bereich: 'business', fremd: 'dossier', gekapselt: true, kategorie: 'crm' }),
-  // 10.10.: ZOE liest Fulfillment eines Mandats (Fall, Onboarding, Wert-Konto, Dossier-Unternehmensteil; Personenteil nur mit `mitPersonen` und
+  // 10.10.: Manni liest Fulfillment eines Mandats (Fall, Onboarding, Wert-Konto, Dossier-Unternehmensteil; Personenteil nur mit `mitPersonen` und
   // Zugang; den Leseteil nie) — kapselt selbst (Kopfzeile + eigener Rahmen).
   fulfillment_lage: z('lesen', { fremd: 'fulfillment', gekapselt: true }),
 };
@@ -179,11 +197,11 @@ export const ALT_NAMEN: Readonly<Record<string, Einordnung>> = {
 
 const ALLE: readonly [string, Einordnung][] = [...Object.entries(EINORDNUNG), ...Object.entries(ALT_NAMEN)];
 
-/** Register-Werkzeuge, die nur lesen bzw. nur vorschlagen — sie laufen auch nach Fremdtext frei (→ lib/zoe/gespraech-schutz.ts `LESEND`). */
+/** Register-Werkzeuge, die nur lesen bzw. nur vorschlagen — sie laufen auch nach Fremdtext frei (→ lib/manni/gespraech-schutz.ts `LESEND`). */
 export const LESEND_ABGELEITET: ReadonlySet<string> = new Set(ALLE.filter(([, e]) => e.herkunft === 'zoe' && (e.rechte === 'lesen' || e.rechte === 'vorschlag')).map(([n]) => n));
-/** Register-Werkzeug → Fremd-Quelle (→ lib/zoe/fremd.ts `FREMD_WERKZEUGE`). */
+/** Register-Werkzeug → Fremd-Quelle (→ lib/manni/fremd.ts `FREMD_WERKZEUGE`). */
 export const FREMD_ABGELEITET: Readonly<Record<string, string>> = Object.fromEntries(ALLE.filter(([, e]) => e.herkunft === 'zoe' && e.fremd).map(([n, e]) => [n, e.fremd!]));
-/** Werkzeuge, die ihre Antwort selbst kapseln (→ lib/zoe/fremd.ts `SELBST_GEKAPSELT`). */
+/** Werkzeuge, die ihre Antwort selbst kapseln (→ lib/manni/fremd.ts `SELBST_GEKAPSELT`). */
 export const GEKAPSELT_ABGELEITET: ReadonlySet<string> = new Set(ALLE.filter(([, e]) => e.gekapselt).map(([n]) => n));
 /** Ausnahmen zur Kategorie der Gruppe (→ lib/datenschutz/ki-werkzeuge.ts `WERKZEUG_KATEGORIE`). */
 export const KATEGORIE_ABGELEITET: Readonly<Record<string, KiKategorie | null>> = Object.fromEntries(ALLE.filter(([, e]) => 'kategorie' in e).map(([n, e]) => [n, e.kategorie ?? null]));

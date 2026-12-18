@@ -1,5 +1,5 @@
 // ─── Inbox 2 — Gespräch im Verlauf der Kontaktakte, NUR nach „Zuordnen“ (Server, 06.10.2026) ───────────────────────
-// Kevin 06.10.: „ZOE macht alles nur als Vorschlag — jede Übernahme (Zuordnung, Beleg, Aufgabe, Termin, Antwort) braucht einen Klick.“
+// Kevin 06.10.: „Manni macht alles nur als Vorschlag — jede Übernahme (Zuordnung, Beleg, Aufgabe, Termin, Antwort) braucht einen Klick.“
 // Die Inbox ZEIGT „gehört zu …“, sobald eine Adresse in der Kartei steht. In den Verlauf der Akte kommt ein Gespräch erst, wenn die
 // Person „Zuordnen“ klickt (`inbox-zustand--<person>.gespraeche[id].zuordnung`) — danach auch jede neue Nachricht dieses Gesprächs
 // (die Entscheidung gilt für das Gespräch). Gilt für ALLE Quellen; Gmail schrieb bis 06.10. automatisch (UPDATES.md).

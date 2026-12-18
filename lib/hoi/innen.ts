@@ -12,7 +12,7 @@ import { messBild, schreibMaxFuer } from '@/lib/store/messwerte';
 import { schluesselQuelle, formatModus, formatModusUnbekannt } from '@/lib/store/huelle.mjs';
 import { fremderSchreiber } from '@/lib/store/betrieb';
 import { tmpResteZaehlen, DURCHSICHT_SPEICHER, type DurchsichtErgebnis } from '@/lib/store/durchsicht';
-import { lies, stand } from '@/lib/zoe/auftraege';
+import { lies, stand } from '@/lib/manni/auftraege';
 import { alle } from '@/lib/zugang/anmeldungen';
 import { befundeAus, befundeFuerInstanz, gesamt, kurzbericht, nachRang, AGENTEN_BESTAND, AGENTEN_BESTAND_MB, type AgentenBestandLage, type InnenLage, type HostLage, type AussenLage, type Befund, type DatenschichtLage, type SicherungLauf, type DurchsichtKurz, type KalenderLage, type GoogleKalenderLage, type GmailLage, type IcloudPersonenLage } from './lage';
 import { verbunden as kalenderVerbunden, ladeStand as kalenderStand, abgleichAlter, tzVersion } from '@/lib/kalender/icloud';
@@ -184,13 +184,13 @@ export async function innenLage(jetzt = new Date().toISOString()): Promise<Innen
     whatsapp: await import('@/lib/whatsapp/lage').then(m => m.whatsappLage(Date.parse(jetzt))).catch(() => null),
     bruecke: await import('@/lib/bruecke/leser').then(m => m.brueckeLage()).catch(() => null),
     kampagnenMotor: await import('@/lib/crm/kampagnen-motor').then(m => m.kampagnenMotorLage(Date.parse(jetzt))).catch(() => null),
-    zoeWhatsapp: await import('@/lib/zoe-whatsapp/lage').then(m => m.zoeWhatsappLage(Date.parse(jetzt))).catch(() => null),
+    zoeWhatsapp: await import('@/lib/manni-whatsapp/lage').then(m => m.manniWhatsappLage(Date.parse(jetzt))).catch(() => null),
     whoop: await import('@/lib/whoop/lage').then(m => m.whoopLage(Date.parse(jetzt))).catch(() => null),
     brevo: await import('@/lib/brevo/lage').then(m => m.brevoLage(Date.parse(jetzt))).catch(() => null),
     medien: await import('@/lib/medien/hoi').then(m => m.medienLage()).catch(() => null),
     einrichtung: await (async () => {
-      const [g, w, h, z] = await Promise.all([import('@/lib/google/verbindung'), import('@/lib/whatsapp/konfig'), import('@/lib/whoop/konfig'), import('@/lib/zoe-whatsapp/konfig')]);
-      return { google: !!g.googleKonfig(), whatsapp: !!w.whatsappKonfig(), whoop: h.whoopFehlt().length === 0, zoeWhatsapp: z.zoeWhatsappEingerichtet() || z.zoeWhatsappKonflikt() };
+      const [g, w, h, z] = await Promise.all([import('@/lib/google/verbindung'), import('@/lib/whatsapp/konfig'), import('@/lib/whoop/konfig'), import('@/lib/manni-whatsapp/konfig')]);
+      return { google: !!g.googleKonfig(), whatsapp: !!w.whatsappKonfig(), whoop: h.whoopFehlt().length === 0, zoeWhatsapp: z.manniWhatsappEingerichtet() || z.manniWhatsappKonflikt() };
     })().catch(() => null),
     zugang: {
       zuliefererSchluessel: zuliefererSchluessel() !== null, zuliefererAltZuletzt: await altSchluesselZuletzt(),
@@ -205,7 +205,7 @@ export async function innenLage(jetzt = new Date().toISOString()): Promise<Innen
     taktRobust: await taktRobustLage(new Date(jetzt)).catch(() => null),
     // Ereignisse (09.10., E1): nur Zahlen aus dem Bestand des Haushalts (lib/ereignisse/server.ts).
     ereignisse: await import('@/lib/ereignisse/server').then(m => m.ereignisLage(new Date(jetzt))).catch(() => null),
-    // Lauf-Spur (10.10., Paket V1): Läufe der letzten 7 Tage beider Bereiche — nur Zahlen (Fehlerquote, Tempo und Zwischenspeicher von ZOE).
+    // Lauf-Spur (10.10., Paket V1): Läufe der letzten 7 Tage beider Bereiche — nur Zahlen (Fehlerquote, Tempo und Zwischenspeicher von Manni).
     laufSpur: await laufSpurLage(new Date(jetzt)).catch(() => null),
     // Prozesse (21.10., C1, Punkt 88): nur Zähler aus dem Bestand der Läufe (lib/prozesse/lauf-server.ts) — nie Kennungen.
     prozesse: await import('@/lib/prozesse/lauf-server').then(m => m.prozesseLage(new Date(jetzt))).catch(() => null),
@@ -218,22 +218,22 @@ export async function innenLage(jetzt = new Date().toISOString()): Promise<Innen
 
 /** Lauf-Spur der letzten 7 Tage (beide Bereiche) als Zahlen für den Head of IT — nie Personen, Agenten oder Kennungen. */
 export async function laufSpurLage(jetzt: Date): Promise<import('./lage').LaufSpurLage> {
-  const [{ spurLesen }, { summeVon, zoeTempo }] = await Promise.all([import('@/lib/agenten/spur-server'), import('@/lib/agenten/spur')]);
+  const [{ spurLesen }, { summeVon, manniTempo }] = await Promise.all([import('@/lib/agenten/spur-server'), import('@/lib/agenten/spur')]);
   const ab = new Date(jetzt.getTime() - 7 * 86_400_000).toISOString();
   const l = (await spurLesen({ bereiche: ['privat', 'business'], monate: 2, jetzt })).filter(e => e.zeit >= ab);
   const s = summeVon(l, 1);
-  const z = zoeTempo(l);
+  const z = manniTempo(l);
   const { klassen: _k, ...wz } = s.wz;
   return { laeufe7d: s.laeufe, fehlerQuote7d: s.fehlerQuote, zoeZuege7d: z.zuege, zoeTtftP95Ms: z.ttftP95, zoeDauerP95Ms: z.dauerP95, zoeCacheQuote: z.cacheQuote, werkzeuge7d: wz };
 }
 
 /**
  * Takt robust (09.10.): Warteschlange (voll?), Agenten-Sperre (lesbar?), Morgenlauf (hakt?), Freigabe-Listen der Heads (voll?) — nur Zahlen.
- * Dieselben Regeln wie der Takt selbst (`tagesstartLage`, `tagesstartLaeuft` in lib/zoe/takt.ts).
+ * Dieselben Regeln wie der Takt selbst (`tagesstartLage`, `tagesstartLaeuft` in lib/manni/takt.ts).
  */
 export async function taktRobustLage(jetzt: Date): Promise<TaktRobustLage> {
   const [{ warteschlangeLage }, { agentenEinstellungLesbar }, takt, { wandzeit }] = await Promise.all([
-    import('@/lib/zoe/auftraege'), import('@/lib/agenten/einstellung'), import('@/lib/zoe/takt'), import('@/lib/kalender/zeit'),
+    import('@/lib/manni/auftraege'), import('@/lib/agenten/einstellung'), import('@/lib/manni/takt'), import('@/lib/kalender/zeit'),
   ]);
   const heute = localDay(jetzt), h = Number(wandzeit(jetzt).slice(11, 13));
   const [warteschlange, sperreLesbar, start, auftraege] = await Promise.all([

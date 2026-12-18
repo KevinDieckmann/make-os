@@ -39,9 +39,10 @@ const GOOGLE_MELDEWEG = /^\/api\/(kalender\/google|google\/gmail)\/meldung$/;
 // WhatsApp (07.10.): der Webhook der Cloud API (lib/whatsapp/webhook.ts) — Meta ruft ohne Sitzung und ohne Origin: GET zur
 // Verifizierung (prüft das Verify-Token selbst), POST mit Meldungen (prüft X-Hub-Signature-256 über den Rohkörper selbst). Liefert nie Daten.
 const WHATSAPP_WEBHOOK = /^\/api\/whatsapp\/webhook$/;
-// ZOE auf WhatsApp (08.10.): der Webhook der ZOE-Nummer (lib/zoe-whatsapp/webhook.ts) — eigene Konfiguration, sonst wie oben: GET prüft das
+// Manni auf WhatsApp (08.10.): der Webhook der Manni-Nummer (lib/manni-whatsapp/webhook.ts) — eigene Konfiguration, sonst wie oben: GET prüft das
 // Verify-Token, POST die Signatur über den Rohkörper selbst; Nachrichten fremder Nummern werden nur gezählt. Liefert nie Daten.
-const ZOE_WHATSAPP_WEBHOOK = /^\/api\/zoe\/whatsapp\/webhook$/;
+// 14.12. (ZOE → Manni): die alte Adresse /api/zoe/… bleibt gültig (bei Meta eingetragen; next.config.mjs leitet sie intern auf /api/manni/… um).
+const ZOE_WHATSAPP_WEBHOOK = /^\/api\/(zoe|manni)\/whatsapp\/webhook$/;
 // WHOOP (08.10.): der Webhook (lib/whoop/webhook.ts) — WHOOP ruft ohne Sitzung und ohne Origin, NUR POST; die Route prüft die Signatur
 // `X-WHOOP-Signature` (HMAC-SHA256 über Zeitstempel + Rohkörper, Client Secret) selbst, ordnet nur bekannte WHOOP-Kennungen zu, liefert nie Daten.
 const WHOOP_WEBHOOK = /^\/api\/whoop\/webhook$/;
@@ -286,7 +287,7 @@ export async function middleware(req: NextRequest) {
   if (GOOGLE_MELDEWEG.test(pfad) && req.method === 'POST') return NextResponse.next({ request: { headers: kopf } });
   // WhatsApp-Webhook: nie als jemand (Köpfe oben gelöscht) — die Route handelt für niemanden.
   if (WHATSAPP_WEBHOOK.test(pfad) && (req.method === 'GET' || req.method === 'POST')) return NextResponse.next({ request: { headers: kopf } });
-  // Webhook der ZOE-Nummer: ebenso nie als jemand — die Route ordnet den Absender selbst einer Person zu (nur bestätigte Nummern).
+  // Webhook der Manni-Nummer: ebenso nie als jemand — die Route ordnet den Absender selbst einer Person zu (nur bestätigte Nummern).
   if (ZOE_WHATSAPP_WEBHOOK.test(pfad) && (req.method === 'GET' || req.method === 'POST')) return NextResponse.next({ request: { headers: kopf } });
   // WHOOP-Webhook: nie als jemand (Köpfe oben gelöscht), nur POST — die Route handelt für niemanden aus dem Körper.
   if (WHOOP_WEBHOOK.test(pfad) && req.method === 'POST') return NextResponse.next({ request: { headers: kopf } });
@@ -368,7 +369,7 @@ export async function middleware(req: NextRequest) {
           ziel.search = q ? `?${q}` : '';
           return NextResponse.redirect(ziel);
         }
-      } else if (pfad.startsWith('/zoe') || pfad.startsWith('/jarvis')) {
+      } else if (pfad.startsWith('/zoe') || pfad.startsWith('/manni') || pfad.startsWith('/jarvis')) {
         const ziel = req.nextUrl.clone();
         const [p, q] = operativZiel(freigabeModule).split('?');
         ziel.pathname = p;

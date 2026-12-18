@@ -5,7 +5,7 @@ import { useSpace } from '@/hooks/useSpace';
 import Link from 'next/link';
 // ─── MAKE OS — Routine-Planer ───────────────────────────────────────────────
 // Positive Routinen für Gesundheit, Leben und Business — HIER werden sie
-// geplant. Alles andere greift darauf zu: der Wochenplaner (Leiste + ZOE),
+// geplant. Alles andere greift darauf zu: der Wochenplaner (Leiste + Manni),
 // die Tagesplanung, das Gesundheits-Cockpit (Häkchen), das Home-Widget
 // „Routinen heute“ und der MAKE Score.
 // 27.09. (Malins Rückmeldung): Trennung Privat / Business, Blöcke je Wochentag

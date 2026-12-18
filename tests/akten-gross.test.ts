@@ -103,7 +103,7 @@ describe('Oberfläche — die Listen öffnen die Akte, kein schmales Detail rech
     expect(f).toContain('umsatzBezug(');
     expect(f).toContain('<TermineAkte');
     expect(f).toContain('<AufgabenAkte');
-    expect(f).toContain('<ZoeVorschlaege');
+    expect(f).toContain('<ManniVorschlaege');
   });
   it('Firmenakte › Dateien: ablegen direkt an der Firma (Bezug firmaId) über denselben Weg wie die Kontakt-Akte', () => {
     expect(f).toContain("import { DateiWahl, hochladen } from './kontakt/UmsatzReiter';");

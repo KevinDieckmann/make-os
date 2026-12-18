@@ -1,6 +1,6 @@
 // ─── Werkzeug-Verträge: die Hülle um jeden Aufruf (10.10., Paket V3, AGENTEN_KONZEPT_V2.md C3/T1–T3) — nur Server ───────────────────────────
-// Die Bausteine, die JEDER Werkzeug-Aufruf durchläuft — Register-Werkzeuge in `fuehreAus` (lib/zoe/ausfuehren.ts, die EINE Stelle zur Wirkung),
-// Agenten-Werkzeuge im Agenten-Kern (lib/agenten/gespraech.ts), die ZOE-Steuerung (run_agent, open_agent) im Gespräch (app/api/kimmi):
+// Die Bausteine, die JEDER Werkzeug-Aufruf durchläuft — Register-Werkzeuge in `fuehreAus` (lib/manni/ausfuehren.ts, die EINE Stelle zur Wirkung),
+// Agenten-Werkzeuge im Agenten-Kern (lib/agenten/gespraech.ts), die Manni-Steuerung (run_agent, open_agent) im Gespräch (app/api/kimmi):
 //   1. `vertragsPruefung`  Vertrag vorhanden? Bereich passt zur Sicht? Eingabe passt zum Schema? → sonst ein typisiertes Nein (nichts läuft).
 //   2. das Werkzeug läuft (bzw. landet nach `wirkungsEntscheid` im Stapel — das entscheidet `fuehreAus`).
 //   3. `ausgangVermerken`  das Ergebnis in die feste Form (`ergebnisAus`: typisiert, bloßer Text = Erfolg, Rückfall `ausAltText` mit Zähler),

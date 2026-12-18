@@ -230,7 +230,7 @@ export function ProspectingView() {
         {!loaded ? (
           <Leer>lade Zielliste …</Leer>
         ) : rows.length === 0 ? (
-          <Leerzustand symbol={<Building2 size={26} />} ton={LEUCHT.business} titel="Noch keine Firmen in der Zielliste">Oben eine Firma hinzufügen — oder ZOE im Chat sagen „bau die Zielliste aus“, dann zieht sie echte Mittelstands-Firmen (Explorium) rein.</Leerzustand>
+          <Leerzustand symbol={<Building2 size={26} />} ton={LEUCHT.business} titel="Noch keine Firmen in der Zielliste">Oben eine Firma hinzufügen — oder Manni im Chat sagen „bau die Zielliste aus“, dann zieht sie echte Mittelstands-Firmen (Explorium) rein.</Leerzustand>
         ) : (
           <Liste>
             {sorted.map(p => {
@@ -259,7 +259,7 @@ export function ProspectingView() {
                       {p.score != null && (
                         <div>
                           <Knopf leise onClick={() => ansprache(p)} aus={entwurfBusy === p.id}>
-                            {entwurfBusy === p.id ? 'ZOE schreibt …' : entwurf?.fuer === p.id ? '↻ Neu entwerfen' : '✍ Ansprache entwerfen'}
+                            {entwurfBusy === p.id ? 'Manni schreibt …' : entwurf?.fuer === p.id ? '↻ Neu entwerfen' : '✍ Ansprache entwerfen'}
                           </Knopf>
                         </div>
                       )}

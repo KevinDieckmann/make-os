@@ -82,7 +82,7 @@ describe('1. Nichts geht verloren — jede Aktion hat einen (ruhigeren) Ort', ()
     const mehr = quelle.slice(quelle.indexOf('export function MehrMenue'));
     for (const art of ['leitplanken', 'budget', 'geplant', 'uebersicht']) expect(mehr).toContain(`dialog({ art: '${art}' })`);
     expect(lies('components/os/agenten/Hintergrund.tsx')).toContain("dialog({ art: 'geplant' })");
-    // Freigaben-Seite über das Werkzeug-Menü ZOE (22.10. abends: Freigaben · Agenten · Agenten-Werkzeuge · Loops · Brain · Empfang) — die frühere Reiterzeile
+    // Freigaben-Seite über das Werkzeug-Menü Manni (22.10. abends: Freigaben · Agenten · Agenten-Werkzeuge · Loops · Brain · Empfang) — die frühere Reiterzeile
     // `ZoeReiter` ist weg (keine doppelte Navigation; Wächter in tests/werkzeuge.test.ts).
     expect(lies('components/os/agenten/AgentenSeite.tsx')).not.toContain('ZoeReiter');
   });
@@ -113,7 +113,7 @@ describe('1. Nichts geht verloren — jede Aktion hat einen (ruhigeren) Ort', ()
     expect(ak).toContain('Pipeline diese Woche');
   });
 
-  it('Thread wechseln (Liste), neu (Kopfzeile, ⋯, „Neu ▾ › Thread“), löschen (⋯ — über EINEN Weg `fadenLoeschen`) bei ZOE, Head und Mitarbeiter', async () => {
+  it('Thread wechseln (Liste), neu (Kopfzeile, ⋯, „Neu ▾ › Thread“), löschen (⋯ — über EINEN Weg `fadenLoeschen`) bei Manni, Head und Mitarbeiter', async () => {
     const { Team } = await import('@/components/os/agenten/Team');
     const liste = await rendere(h(Team, {}), { auswahl: { art: 'head', headId: 'sales', fadenId: FIX.FADEN_HEAD_ID } });
     expect(liste).toContain('Thread „Pipeline diese Woche“ öffnen');
@@ -122,12 +122,12 @@ describe('1. Nichts geht verloren — jede Aktion hat einen (ruhigeren) Ort', ()
     const head = await rendere(h(HeadMitte, { headId: 'sales', fadenId: FIX.FADEN_HEAD_ID }), { auswahl: { art: 'head', headId: 'sales', fadenId: FIX.FADEN_HEAD_ID } });
     expect(head).toContain('aria-label="Neuer Thread"');
     expect(head).toContain('aria-label="Mehr zu diesem Gespräch"');
-    for (const d of ['HeadMitte.tsx', 'FadenMitte.tsx', 'ZoeMitte.tsx']) {
+    for (const d of ['HeadMitte.tsx', 'FadenMitte.tsx', 'ManniMitte.tsx']) {
       const q = lies(`components/os/agenten/${d}`);
       expect(q, d).toMatch(/label: '(Thread|Gespräch) löschen'/);
       expect(q, d).toMatch(/fadenLoeschen\(/);
     }
-    expect(lies('components/os/agenten/ZoeMitte.tsx')).toMatch(/label: 'Neues Gespräch'/);
+    expect(lies('components/os/agenten/ManniMitte.tsx')).toMatch(/label: 'Neues Gespräch'/);
     expect(lies('components/os/agenten/HeadMitte.tsx')).toMatch(/label: 'Neuer Thread'/);
   });
 });
@@ -245,11 +245,11 @@ describe('3. Links und rechts einklappen — gemerkt je Browser, Tasten ⌘B und
 });
 
 describe('4. Über dem Gespräch nur die Kopfzeile', () => {
-  it('ZOE: über dem LEEREN Gespräch Begrüßung (höchstens 3 Zeilen „Seit deinem letzten Besuch“), sonst nur der Verlauf; Info über ⓘ', async () => {
-    const { ZoeMitte } = await import('@/components/os/agenten/ZoeMitte');
+  it('Manni: über dem LEEREN Gespräch Begrüßung (höchstens 3 Zeilen „Seit deinem letzten Besuch“), sonst nur der Verlauf; Info über ⓘ', async () => {
+    const { ManniMitte } = await import('@/components/os/agenten/ManniMitte');
     const viele = Array.from({ length: 5 }, (_, i) => ({ id: `p${i}`, text: `Ereignis ${i + 1}`, zeit: '2026-10-08T07:00:00.000Z' }));
     const agenten = { zustand: 'da' as const, daten: { ...FIX.AGENTEN, ueberblick: { ...FIX.AGENTEN.ueberblick, passiert: viele } } };
-    const leer = await rendere(h(ZoeMitte, {}), { agenten });
+    const leer = await rendere(h(ManniMitte, {}), { agenten });
     expect(leer).toContain('Ereignis 3');
     expect(leer).not.toContain('Ereignis 4');
     expect(leer).toContain('+ 2 weitere');
@@ -257,7 +257,7 @@ describe('4. Über dem Gespräch nur die Kopfzeile', () => {
     expect(leer).toContain('aria-label="Info: Überblick und Jahresziele"');
     // Mit Verlauf: keine Begrüßung, keine Vorschläge — nur das Gespräch.
     const zoe = FIX.FADEN_LISTE.faeden.find(f => f.agent.art === 'zoe')!;
-    const mitVerlauf = await rendere(h(ZoeMitte, {}), {
+    const mitVerlauf = await rendere(h(ManniMitte, {}), {
       agenten, vorlage: { faeden: { [zoe.id]: { ok: true, faden: { ...FIX.FADEN_HEAD, id: zoe.id, agent: { art: 'zoe' }, titel: 'Tages-Briefing' }, stand: 's', kinder: [] } } },
     });
     expect(mitVerlauf).toContain('aria-label="Verlauf"');
@@ -277,11 +277,11 @@ describe('4. Über dem Gespräch nur die Kopfzeile', () => {
   });
 
   it('Hintergrund zu → die Kopfzeile zeigt „⚑ n warten“ und öffnet ihn; offen → kein Zähler', async () => {
-    const { ZoeMitte } = await import('@/components/os/agenten/ZoeMitte');
-    const zu = await rendere(h(ZoeMitte, {}), { felder: felder(true, false) });
+    const { ManniMitte } = await import('@/components/os/agenten/ManniMitte');
+    const zu = await rendere(h(ManniMitte, {}), { felder: felder(true, false) });
     expect(zu).toContain('⚑ 2 warten');
     expect(zu).toContain('2 warten auf dich — Hintergrund öffnen');
-    const offen = await rendere(h(ZoeMitte, {}), { felder: felder(true, true) });
+    const offen = await rendere(h(ManniMitte, {}), { felder: felder(true, true) });
     expect(offen).not.toContain('⚑ 2 warten');
   });
 });

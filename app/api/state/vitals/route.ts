@@ -7,7 +7,7 @@ import { jsonBegrenzt, jsonZuGross, JSON_GROSS } from '@/lib/zugang/json-grenze'
 import { personStreng, ohnePerson } from '@/lib/zugang/tor';
 import { NextResponse } from 'next/server';
 import { loadJson, updateJson } from '@/lib/store/local-db';
-import { ansichtPerson, darfGesundheitSehen, speicherFuer } from '@/lib/zoe/raum';
+import { ansichtPerson, darfGesundheitSehen, speicherFuer } from '@/lib/manni/raum';
 import { resolveVitals, localDay, VITAL_FELDER, type VitalsLog, type DayVitals } from '@/lib/vitals';
 import { leseZugriff } from '@/lib/store/leseprotokoll';
 import { gesundheitSchreibSperre } from '@/lib/datenschutz/gesundheit-einwilligung';

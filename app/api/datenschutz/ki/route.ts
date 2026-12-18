@@ -2,7 +2,7 @@
 // GET → Vorgabe der Instanz, Instanz-Schalter, eigene Schalter, wirksame Schalter, Telegram-Ausnahme (eigene)
 // PUT { ebene: 'instanz', schalter }          → nur der Inhaber (Sitzung; Dienstweg 403)
 // PUT { ebene: 'person', schalter }           → nur die Person selbst (Sitzung) — schränkt nur ein, öffnet nie über die Instanz
-// PUT { ebene: 'person', telegramVoll, fassung } → Ausnahme „ZOE-Antworten vollständig über Telegram“ (nur selbst, mit Fassung)
+// PUT { ebene: 'person', telegramVoll, fassung } → Ausnahme „Manni-Antworten vollständig über Telegram“ (nur selbst, mit Fassung)
 // PUT { ebene: 'person', bilderAnKi }          → „Bilder an die KI“ (Paket 4c, KI-Kategorie `medien`, Vorgabe aus) — nur die Person selbst
 // PUT { ebene: 'instanz', anbieter: { medien, budget, modellStufen } } → Anbieter-Tor (09.10., nur der Inhaber): neue KI-Fähigkeiten an/aus,
 //   Budget (Euro-Cent; null = nur messen), Modellstufen „bisher“/„neu“. GET zeigt dazu die Zugänge (nur ja/nein, Stufe, Region — nie Schlüssel).
@@ -87,7 +87,7 @@ export async function PUT(req: Request) {
     const an = anbieterEinstellungSaeubern(b.anbieter);
     if ('fehler' in an) return NextResponse.json({ ok: false, error: an.fehler }, { status: 400 });
     // Stand des fortlaufenden Kosten-Zählers — der Beginn einer neuen Gesamt-Grenze (Paket 4b).
-    const basisUsdCent = an.budget?.gesamtEuroCent != null ? await (await import('@/lib/zoe/verbrauch')).gesamtUsdCent().catch(() => 0) : 0;
+    const basisUsdCent = an.budget?.gesamtEuroCent != null ? await (await import('@/lib/manni/verbrauch')).gesamtUsdCent().catch(() => 0) : 0;
     await aendereKiEinstellungen(d => {
       const alt = d.instanz ?? {};
       const instanz = { ...alt, ...neu, ...(neu.bereiche ? { bereiche: { ...(alt.bereiche ?? {}), ...neu.bereiche } } : {}),

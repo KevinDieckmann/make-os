@@ -19,8 +19,8 @@ process.env.MAKE_OS_BRAIN_INDEX = 'aus';
 process.env.MAKE_OS_KEY = 'pruef-schluessel-ziele-unsere';
 delete process.env.MAKE_OS_DATEN_SCHLUESSEL;
 
-vi.mock('@/lib/kalender/zoe-sicht-server', () => ({
-  termineFuerZoe: async () => ({ stand: null, quelle: 'icloud', kemaris: [], kemarisStand: null, einstellungen: {}, termine: [] }),
+vi.mock('@/lib/kalender/manni-sicht-server', () => ({
+  termineFuerManni: async () => ({ stand: null, quelle: 'icloud', kemaris: [], kemarisStand: null, einstellungen: {}, termine: [] }),
 }));
 
 const UNGETEILT = ['UNGETEILT-B-JAHR', 'UNGETEILT-B-QUARTAL', 'zb-ungeteilt', 'zb-q-ungeteilt', 'GEHEIM-FOKUS-B'];

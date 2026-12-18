@@ -43,7 +43,7 @@ import { useFirmaWechselFrage } from './kontakt/FirmaWechselFrage';
 import { firmenGruppe, muetter, toechter as toechterVon } from '@/lib/crm/konzern';
 import { beanGruppe, BEAN_LABEL } from '@/lib/crm/bean';
 import { AufgabenAkte } from '../aufgaben/AufgabenAkte';
-import { ZoeVorschlaege, ZoeFragenKnopf, zoeFragen } from './ZoeFragen';
+import { ManniVorschlaege, ManniFragenKnopf, manniFragen } from './ManniFragen';
 import { NeuePersonKurz } from './PersonAnlegen';
 import { anzahl } from '@/lib/text/zahlwort';
 
@@ -78,7 +78,7 @@ const FIRMEN_SPALTEN = '10px minmax(0,1.5fr) minmax(0,1fr) minmax(0,1.3fr) minma
 
 export function Firmen({ api, zuAkte, suche, suchfeld, kopf }: { api: CrmApi; /** Firmenakte öffnen (30.10.): ein Klick auf eine Zeile öffnet die ganze Firma als eigene Seite. */ zuAkte: (id: string) => void; suche: string;
   /** Arbeitsfläche (31.10.): das Suchfeld der Kartei (Zustand bleibt dort) — steht vorn in der Zeile „Suche + Filter“. */ suchfeld?: ReactNode;
-  /** Kopf-Teile der Seite: EINE Hauptaktion („+ Firma“), ZOE/Head daneben, Nebenaktionen im „⋯“. */ kopf?: { haupt?: ReactNode; neben?: ReactNode; mehr?: ReactNode } }) {
+  /** Kopf-Teile der Seite: EINE Hauptaktion („+ Firma“), Manni/Head daneben, Nebenaktionen im „⋯“. */ kopf?: { haupt?: ReactNode; neben?: ReactNode; mehr?: ReactNode } }) {
   const [ansicht, setAnsicht] = useState<Ansicht>('alle');
   const [mehr, setMehr] = useState(80);
   const alleFirmen = api.crm?.stand.firmen;
@@ -113,7 +113,7 @@ export function Firmen({ api, zuAkte, suche, suchfeld, kopf }: { api: CrmApi; /*
   // Breit: dichte Tabelle wie in einer guten Adressverwaltung (Firma · Domain · Branche · Ort · Personen · Rolle).
   const aktionen = (x: Firma, inhalt: ReactNode) => (
     <ZeileAktionen key={x.id} titel={x.name} archiviert={!!x.archiviertAm} onArchivieren={() => archivieren(x)} onLoeschen={() => loeschen(x)}
-      href={WEG.firma(x.id)} onOeffnen={() => zuAkte(x.id)} mehr={[{ id: 'zoe', label: 'Mit ZOE besprechen', hinweis: 'ZOE öffnet mit diesem Bezug', tun: () => zoeFragen({ art: 'firma', id: x.id }) }]}>{inhalt}</ZeileAktionen>
+      href={WEG.firma(x.id)} onOeffnen={() => zuAkte(x.id)} mehr={[{ id: 'zoe', label: 'Mit Manni besprechen', hinweis: 'Manni öffnet mit diesem Bezug', tun: () => manniFragen({ art: 'firma', id: x.id }) }]}>{inhalt}</ZeileAktionen>
   );
   // `breit` = die dichte Tabelle (Arbeitsfläche, gemessen an der Fläche); sonst Zeilen. Ein Klick öffnet die Firmenakte als eigene Seite (30.10.).
   const zeile = (x: Firma, breit: boolean) => breit ? aktionen(x,
@@ -338,11 +338,11 @@ function useFirmenTeile({ f, api, zuPerson, zuFirma, onLoeschen }: FirmenTeilePr
         <AufgabenAkte firmaId={f.id} mandatIds={mandate.map(m => m.id)} dealIds={chancen.map(c => c.id)} mandantFirmaId={mandate.some(m => m.status === 'aktiv' && m.firmaId === f.id) ? f.id : undefined} />
       </div>
     ),
-    // ZOE (28.09., C7): fragen mit dieser Firma als Bezug; offene Vorschläge zur Firma und ihren Personen/Deals.
+    // Manni (28.09., C7): fragen mit dieser Firma als Bezug; offene Vorschläge zur Firma und ihren Personen/Deals.
     zoe: (
       <div style={{ display: 'grid', gap: 10 }}>
-        <div><ZoeFragenKnopf bezug={{ art: 'firma', id: f.id }} headId="sales" /></div>
-        <ZoeVorschlaege art="firma" id={f.id} onUebernommen={() => void api.laden(true)} />
+        <div><ManniFragenKnopf bezug={{ art: 'firma', id: f.id }} headId="sales" /></div>
+        <ManniVorschlaege art="firma" id={f.id} onUebernommen={() => void api.laden(true)} />
       </div>
     ),
     stammdaten: (
@@ -414,7 +414,7 @@ function KopfZahl({ label, wert, farbe, title }: { label: string; wert: ReactNod
  * Die Firmenakte (30.10., Kevin: „wenn ich in Firmen bin … die Akte wirklich groß öffnen … sauber in die Akte gehen und alles sauber anpassen“):
  * die ganze Firma als eigene, breite Seite — Kopf (Name, Rolle, BEAN, Branche · Ort · Domain, Kennzahlen Personen · offene Deals · aktive Mandate ·
  * Umsatz), darunter drei Spalten ab `SPALTEN_AB` (Einordnung & Stammdaten · Personen, Verlauf, Termine, Aufgaben · Deals & Mandate, Umsatz,
- * Dateien, Events, ZOE), schmaler zwei bzw. eine. Adresse: `?s=firmen&a=akte&k=<Firma>` (`WEG.firma(id)`); „‹ Zurück“ führt in die Liste.
+ * Dateien, Events, Manni), schmaler zwei bzw. eine. Adresse: `?s=firmen&a=akte&k=<Firma>` (`WEG.firma(id)`); „‹ Zurück“ führt in die Liste.
  */
 export function FirmenAkte({ api, id, zurueck, zuPerson, zuFirma }: { api: CrmApi; id: string; zurueck: () => void; zuPerson: (id: string) => void; zuFirma: (id: string) => void }) {
   const f = api.crm?.stand.firmen.find(x => x.id === id) ?? null;

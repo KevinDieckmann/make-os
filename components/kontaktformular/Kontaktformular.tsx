@@ -9,7 +9,7 @@ import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { C, seite, seiteKlasse, rahmen, karte, titel, leise, klein, feld, label, knopf } from '@/components/buchen/hell';
 import { GRENZEN, type Anlass } from '@/lib/kontaktformular/regeln';
-import { ZoeBegleiterin } from '@/components/oeffentlich/ZoeBegleiterin';
+import { ManniBegleiterin } from '@/components/oeffentlich/ManniBegleiterin';
 
 interface Props {
   marke: string; gastgeber: string;
@@ -94,7 +94,7 @@ export function Kontaktformular({ marke, gastgeber, hinweis, erstgespraech, webs
           </section>
         )}
       </div>
-      <ZoeBegleiterin ort="kontakt" schritt={danke === null ? 'formular' : 'gesendet'} marke={marke} gastgeber={gastgeber} erstgespraech={erstgespraech} />
+      <ManniBegleiterin ort="kontakt" schritt={danke === null ? 'formular' : 'gesendet'} marke={marke} gastgeber={gastgeber} erstgespraech={erstgespraech} />
     </main>
   );
 }

@@ -1,7 +1,7 @@
 'use client';
 
 // ─── Fokus › Tagesform (nur Privat, 10.10.) ─────────────────────────────────────────────────────────────────────────────────────
-// Die echte Recovery von heute, auf Wunsch mit KI-Einordnung („Tag mit ZOE ausrichten“, /api/fokus). Gesundheit ist ein Privat-Thema —
+// Die echte Recovery von heute, auf Wunsch mit KI-Einordnung („Tag mit Manni ausrichten“, /api/fokus). Gesundheit ist ein Privat-Thema —
 // die Fokus-Seite rendert diesen Abschnitt nur in der Privat-Sicht (die Business-Sicht lädt ihn gar nicht erst).
 
 import Link from 'next/link';

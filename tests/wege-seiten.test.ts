@@ -30,7 +30,7 @@ describe('WEG: jeder Link führt auf eine echte Seite', () => {
           const r = (f as (...a: unknown[]) => unknown)(...args);
           if (typeof r === 'string' && r.startsWith('/')) {
             geprueft.push(`${name}${JSON.stringify(args)} -> ${r}`);
-            if (!seiteDa(r) && r !== '/zoe' && !r.startsWith('/zoe')) tot.push(`${name}${JSON.stringify(args)} -> ${r}`);
+            if (!seiteDa(r) && r !== '/manni' && !r.startsWith('/manni')) tot.push(`${name}${JSON.stringify(args)} -> ${r}`);
             ok = true;
             break;
           }

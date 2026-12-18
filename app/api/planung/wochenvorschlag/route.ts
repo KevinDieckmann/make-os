@@ -1,11 +1,11 @@
-// ─── Planung mit ZOE — Wochenvorschlag (31.10.) ──────────────────────────────────────────────────────────────────────────────────
+// ─── Planung mit Manni — Wochenvorschlag (31.10.) ──────────────────────────────────────────────────────────────────────────────────
 // GET  ?woche=YYYY-MM-DD&space=privat|business → { ok, vorschlag, uebernommen, bereitgelegt } — der bereitgelegte Vorschlag, sonst frisch gerechnet
 //      (Regelwerk, schreibt nichts).
 // POST { aktion: 'planen', woche, space, formulieren? } → neu rechnen (übernommene Blöcke bleiben) und bereitlegen; `formulieren: true` lässt die KI
 //      NUR die Sätze umformulieren (KI-Tor, Kategorien aufgaben + kalender; ohne KI bleibt das Regelwerk).
 // POST { aktion: 'uebernehmen', woche, space, stand, ids?, verschoben? } → die gewählten Blöcke über `blockAnlegen` anlegen (feste UIDs, nichts doppelt;
 //      belegte Zeit wird nicht angelegt). `stand` veraltet → 409.
-// Nur die Person selbst (Sitzung, Haushalt des Inhabers): kein Personen-Parameter, der Dienstweg (ZOE, Takt) bekommt 403 — ZOE legt hier nichts an.
+// Nur die Person selbst (Sitzung, Haushalt des Inhabers): kein Personen-Parameter, der Dienstweg (Manni, Takt) bekommt 403 — Manni legt hier nichts an.
 
 import { NextResponse } from 'next/server';
 import { eigenePerson } from '@/lib/zugang/tor';

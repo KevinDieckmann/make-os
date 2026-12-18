@@ -1,8 +1,8 @@
 // ─── Agenten-Bereich: Wissen je Head — das Werkzeug `wissen_suchen` (09.10.; Server) ───────────────────────────────────────────────────
 // Auftrag 09.10.: „Das Sales Brain kannst du auch direkt dem Head of Sales zur Verfügung stellen.“ Ein Agenten-Werkzeug wie
-// `gesundheit_unterlagen` (lib/agenten/unterlagen-werkzeug.ts) — NICHT im ZOE-Register; angeboten nur, wenn dem Head Wissen zugeordnet ist
+// `gesundheit_unterlagen` (lib/agenten/unterlagen-werkzeug.ts) — NICHT im Manni-Register; angeboten nur, wenn dem Head Wissen zugeordnet ist
 // (`HeadEinstellung.wissen`, Regeln rein in ./wissen.ts) und die KI-Kategorie `brain` für die Person offen ist (KI-Schalter):
-//   wissen_suchen  mit `frage`: Suche NUR in den Ordnern/Notizen des Heads (lib/zoe/vault.ts `suche` mit Pfad-Präfixen — Sicht VOR dem
+//   wissen_suchen  mit `frage`: Suche NUR in den Ordnern/Notizen des Heads (lib/manni/vault.ts `suche` mit Pfad-Präfixen — Sicht VOR dem
 //                  Ranking, im Index schon in der Abfrage); mit `notiz`: eine Notiz daraus ganz (nur in diesen Pfaden).
 // Sicht: Business-Heads lesen in der Agenten-Sicht (nie `privat`, auch nicht die eigenen privaten Notizen der Person — der Thread kann
 // geteilt werden), Privat-Heads mit der Sicht der Person. Die Antwort kapselt selbst: Kopfzeile (nur Zahlen) + `fremd('notizen', …)` —
@@ -19,7 +19,7 @@ import { istNotizPfad, pfadName, wissenSatz } from './wissen';
 
 export const WISSEN_WERKZEUG = 'wissen_suchen' as const;
 export const istWissenWerkzeug = (n: string): boolean => n === WISSEN_WERKZEUG;
-/** Quelle im `<fremde_daten>`-Rahmen — dieselbe wie `suche_wissen` (lib/zoe/fremd.ts), vertraulich (lib/zoe/gespraech-schutz.ts). */
+/** Quelle im `<fremde_daten>`-Rahmen — dieselbe wie `suche_wissen` (lib/manni/fremd.ts), vertraulich (lib/manni/gespraech-schutz.ts). */
 export const WISSEN_QUELLE = 'notizen';
 
 export const WISSEN_DEF: WerkzeugDef = {
@@ -31,15 +31,15 @@ export const WISSEN_DEF: WerkzeugDef = {
 /** Sicht ins Brain für diesen Head: Business = Agenten-Sicht (nie `privat`), Privat = die Person selbst. */
 export const wissenSicht = (head: Pick<HeadDef, 'bereich'>, person: string): { person: string; agent?: boolean } => (head.bereich === 'business' ? { person, agent: true } : { person });
 
-/** Die Kennungs-Präfixe zu den Pfaden des Heads (lib/zoe/vault.ts `brainPraefix`). */
+/** Die Kennungs-Präfixe zu den Pfaden des Heads (lib/manni/vault.ts `brainPraefix`). */
 export async function wissenPraefixe(w: HeadWissen): Promise<string[]> {
-  const { brainPraefix } = await import('@/lib/zoe/vault');
+  const { brainPraefix } = await import('@/lib/manni/vault');
   return w.pfade.map(brainPraefix);
 }
 
 /**
  * Das Angebot eines Laufs um `wissen_suchen` ergänzen — nur mit zugeordnetem Wissen, nur wenn `brain` für die Person offen ist (KI-Schalter),
- * nie bei „nur lesen“ (ZOE fragt den Head — dort gibt es keine Agenten-Werkzeuge) und nie für einen Recherche-Mitarbeiter mit Web-Agent
+ * nie bei „nur lesen“ (Manni fragt den Head — dort gibt es keine Agenten-Werkzeuge) und nie für einen Recherche-Mitarbeiter mit Web-Agent
  * (R9: nie Web und Bestände im selben Lauf). Ändert `angebot`. Rein.
  */
 export function wissenAngebotErgaenzen(angebot: Angebot, o: { wissen: HeadWissen | null | undefined; schalter: KiSchalter; gesundheitKi: boolean; nurLesen?: boolean; webMitarbeiter?: boolean }): Angebot {
@@ -62,7 +62,7 @@ const nein = (text: string): WerkzeugAntwort => ({ text: `Nicht ausgeführt: ${t
  */
 export async function wissenAusfuehren(input: Record<string, unknown>, c: { person: string; head: Pick<HeadDef, 'bereich' | 'kurz'>; wissen: HeadWissen | null | undefined }): Promise<WerkzeugAntwort> {
   if (!c.wissen?.pfade.length) return nein('diesem Head ist im Brain kein Wissen zugeordnet.');
-  const v = await import('@/lib/zoe/vault');
+  const v = await import('@/lib/manni/vault');
   const praefixe = await wissenPraefixe(c.wissen);
   const sicht = wissenSicht(c.head, c.person);
   const id = typeof input.notiz === 'string' ? input.notiz.trim() : '';
@@ -98,7 +98,7 @@ export async function wissenBeschraenkt(werkzeug: 'suche_wissen' | 'lies_notiz',
  */
 export async function wissenPfadeAufloesen(head: Pick<HeadDef, 'bereich'>, person: string, pfade: readonly string[]): Promise<{ pfade: string[]; fehlen: string[] }> {
   if (!pfade.length) return { pfade: [], fehlen: [] };
-  const { brainNotizen } = await import('@/lib/zoe/vault');
+  const { brainNotizen } = await import('@/lib/manni/vault');
   const notizen = await brainNotizen(wissenSicht(head, person));
   const klein = (t: string) => t.normalize('NFC').toLocaleLowerCase('de-DE');
   const raus: string[] = [], fehlen: string[] = [];

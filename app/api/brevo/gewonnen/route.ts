@@ -3,7 +3,7 @@
 //                                                               volle Mitglieder alle, ein Konto „nur Business“ nur die, für die es zuständig ist.
 //   POST { aktion: 'starten', id, stand, gesellschaft?, firma? } Projekt starten (Firma, Kontakt, Mandat, Liquiplan, Fall, Projekt) — Absicht `brevo-gewonnen`.
 //   POST { aktion: 'verwerfen', id, stand }                     Karte verwerfen (nichts wird angelegt).
-// Nur eine Person im Haushalt des Inhabers mit eigener Sitzung — Dienstweg 403 (ZOE, Takt, Skripte starten nie ein Projekt). Fremde Karte → 404.
+// Nur eine Person im Haushalt des Inhabers mit eigener Sitzung — Dienstweg 403 (Manni, Takt, Skripte starten nie ein Projekt). Fremde Karte → 404.
 import { NextResponse } from 'next/server';
 import { jsonBegrenzt, jsonZuGross } from '@/lib/zugang/json-grenze';
 import { imHaushaltDesInhabers, nurHaushalt } from '@/lib/zugang/tor';

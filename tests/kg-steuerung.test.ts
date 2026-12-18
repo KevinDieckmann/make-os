@@ -114,7 +114,7 @@ describe('Fund 2 · Mail-Stapel, Druckliste, Funde melden sich im Tagesgeschäft
 
 describe('Fund 3 · Homepage-Funde ohne Hintergrund-KI', () => {
   it('der Takt reiht sie ein (Regelwerk), nicht mehr als reiner KI-Lauf', async () => {
-    const { KI_LAEUFE } = await import('../lib/zoe/takt');
+    const { KI_LAEUFE } = await import('../lib/manni/takt');
     expect(KI_LAEUFE.has('funde')).toBe(false);
     const { OHNE_HINTERGRUND_KI } = await import('../lib/funde/lauf');
     expect(OHNE_HINTERGRUND_KI).toMatch(/Regelwerk/);
@@ -231,11 +231,11 @@ describe('Fund 9 · Laufzeit: volles Mitglied darf, Konto „nur Business“ / f
     expect(await rufe(pfad, m, sitzung('gast'), body), 'fremder Haushalt').toBe(403);
     expect(await rufe(pfad, m, sitzung('kunde'), body), 'Testkunde').toBe(403);
   });
-  it('Dienstweg (ZOE) setzt die Versand-Einstellungen nie', async () => {
+  it('Dienstweg (Manni) setzt die Versand-Einstellungen nie', async () => {
     expect(await rufe('crm/kampagnen/motor', 'POST', dienst('malin'), { aktion: 'einstellungen', tagesgrenze: 20 })).toBe(403);
   });
   it('Selbstbild schreiben: Konto „nur Business“ → 403', async () => {
-    expect(await rufe('zoe/selbstbild', 'POST', sitzung('partner'), {})).toBe(403);
+    expect(await rufe('manni/selbstbild', 'POST', sitzung('partner'), {})).toBe(403);
   });
 });
 

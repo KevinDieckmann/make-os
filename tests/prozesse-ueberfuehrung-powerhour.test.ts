@@ -63,10 +63,10 @@ async function arbeiter(): Promise<void> {
 async function takt(tag: string, uhr: string): Promise<void> {
   um(tag, uhr);
   await db.saveJson('tagesstart', { lastRun: tag });
-  const { sperrenFiltern, morgenlaufDurch } = await import('@/lib/zoe/takt');
+  const { sperrenFiltern, morgenlaufDurch } = await import('@/lib/manni/takt');
   if (await morgenlaufDurch()) {
     const f = await sperrenFiltern(await HT.headsFaellig(new Date()));
-    const r = await (await import('@/lib/zoe/auftraege')).reihe(f.map(x => x.auftrag));
+    const r = await (await import('@/lib/manni/auftraege')).reihe(f.map(x => x.auftrag));
     await HT.powerHourEingereihtMelden(r.angelegt);
   }
   await L.prozesseImTakt();

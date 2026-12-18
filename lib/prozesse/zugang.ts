@@ -4,7 +4,7 @@
 // ohne); bis es Modul-Lizenzen gibt, gilt das Haushalts-Tor. Regeln (serverseitig, nie nur versteckt):
 //   · fremder Haushalt, Testkunde ohne Haushalt, Dienstweg ohne bzw. mit fremder Person → 403 (`nurHaushalt`)
 //   · `?space=privat` → 403: Prozesse gehören zum Business (die Middleware sperrt es über ROUTEN_BEREICH schon vorher; hier nochmals)
-//   · `schreiben`: nur eine angemeldete Person (Dienstweg → 403 — ZOE, Takt und Skripte bauen keine Prozesse), Bau-Kennung (`bauPruefen`, fremd → 409)
+//   · `schreiben`: nur eine angemeldete Person (Dienstweg → 403 — Manni, Takt und Skripte bauen keine Prozesse), Bau-Kennung (`bauPruefen`, fremd → 409)
 //   · ein Konto „nur Business“ (`finanzRecht: 'business'`) liest und baut Entwürfe; veröffentlichen, Status, Webhook nur volle Mitglieder (lib/prozesse/rollen.ts)
 // Bis 21.10. gab es zwei Tore mit fast gleicher Aufgabe (`prozesseZugang` für die Landkarte, `werkstattZugang` für Werkstatt und Katalog) — jetzt EINE Stelle.
 

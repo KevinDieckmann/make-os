@@ -1,5 +1,5 @@
 // ─── WhatsApp — Senden per Einzelklick (Server, 07.10.2026) ────────────────────────────────────────────────────────────
-// Kevin 06.10.: „ZOE macht alles nur als Vorschlag“ — gesendet wird nur, wenn eine Person in der Inbox klickt (Route mit Sitzung,
+// Kevin 06.10.: „Manni macht alles nur als Vorschlag“ — gesendet wird nur, wenn eine Person in der Inbox klickt (Route mit Sitzung,
 // Dienstweg 403), immer an EIN bestehendes Gespräch, nie an Listen, nie automatisch.
 //   frei     nur bei offenem 24-h-Fenster (lib/whatsapp/typen.ts `fensterBerechnen`) — sonst 409 mit klarer Meldung
 //   vorlage  jederzeit, aber nur eine bei Meta GENEHMIGTE Vorlage (Name + Sprache, Platzhalter vollständig)

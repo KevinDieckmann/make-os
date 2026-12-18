@@ -1,6 +1,6 @@
 // ─── Zeit & Fokus — Zeit je Mandat für Server-Leser (29.09., B2/B4) ──────────
 // Dieselbe Rechnung wie GET /api/state/zeit/mandate (lib/zeitmessung/mandate.ts), für Leser ohne Anfrage:
-// ZOE (`mandate_lage`) und den App-Tagesbericht fürs Brain (lib/brain/app-bericht.ts). Ausgewertet wird der
+// Manni (`mandate_lage`) und den App-Tagesbericht fürs Brain (lib/brain/app-bericht.ts). Ausgewertet wird der
 // Haushalt der Person (alle Konten mit demselben Haushalt, `zeitPersonenVon`) — nur bewusste Business-Blöcke.
 
 import { ladeZeit } from './speicher';

@@ -4,7 +4,7 @@
 // (kein Endpunkt, kein Scope, kein Datentyp — research/whoop/FAKTEN_WHOOP.md › 9), also fragt MAKE OS selbst.
 //
 // Kein Weg daneben: die Antworten stehen im vorhandenen Journal der Person (`journal--<person>`, Feld `check` am Tag — das Journal
-// trägt schon den „Tages-Check“ Stimmung/Energie/Stress), geschrieben über PATCH /api/state/journal bzw. ZOE `journal_eintrag`.
+// trägt schon den „Tages-Check“ Stimmung/Energie/Stress), geschrieben über PATCH /api/state/journal bzw. Manni `journal_eintrag`.
 // Welche Fragen eine Person sieht, ist IHRE Einstellung (lib/gesundheit/alltag.ts › check) — ohne Einstellung die Vorgabe unten.
 //
 // Auswertung (nur eigene Daten, ab einer Mindestmenge): eine Antwort für Tag D wirkt auf die Nacht D → D+1; WHOOP und der
@@ -60,7 +60,7 @@ export const istCheckFrage = (id: unknown): boolean => typeof id === 'string' &&
  */
 export const CHECK_ABGELOEST: readonly string[] = ['stress'];
 export const istAbgeloest = (id: unknown): boolean => typeof id === 'string' && CHECK_ABGELOEST.includes(id);
-/** Warum eine abgelöste Frage nicht mehr geht (Fehlertext für Journal, ZOE und Einstellungen). */
+/** Warum eine abgelöste Frage nicht mehr geht (Fehlertext für Journal, Manni und Einstellungen). */
 export const abgeloestText = (id: string): string => `„${id.slice(0, 40)}“ fragt der Check nicht mehr — Stress kommt aus der Anspannung 1–5 im Morgen-Check.`;
 
 // ── Stress aus der Anspannung (10.10.) ─────────────────────────────────────────────────────────────────────────────────
@@ -93,7 +93,7 @@ export function aktiveFragen(einstellung?: { fragen?: readonly string[] } | null
 export type CheckAntworten = Record<string, boolean>;
 
 /**
- * Eingang säubern (Route und ZOE): nur Kennungen aus dem Katalog, Werte `true`/`false` oder `null` (= Antwort entfernen).
+ * Eingang säubern (Route und Manni): nur Kennungen aus dem Katalog, Werte `true`/`false` oder `null` (= Antwort entfernen).
  * Unbekannte Kennung oder anderer Wert → Fehler (400), nichts wird still verworfen.
  */
 export function checkEingangSaeubern(roh: unknown): { ok: true; werte: Record<string, boolean | null> } | { ok: false; fehler: string } {

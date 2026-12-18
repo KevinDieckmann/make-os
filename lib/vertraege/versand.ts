@@ -1,5 +1,5 @@
 // ─── Verträge · „Vertrag senden“ aus dem eigenen Postfach (nur Server, 02.11.) ───────────────────────────────────────────────────────
-// Kevin 02.11.: Verträge gehen per Mail aus dem Postfach hinaus — NUR per Klick einer Person (Route /api/vertraege `senden`, Sitzung; Dienstweg/ZOE
+// Kevin 02.11.: Verträge gehen per Mail aus dem Postfach hinaus — NUR per Klick einer Person (Route /api/vertraege `senden`, Sitzung; Dienstweg/Manni
 // und Konten „nur Business“ → 403). Gesendet wird über den EINEN Inbox-Weg (`inboxSenden`: § 7 UWG, Art. 18, Absender = Postfach, Spiegel), mit dem
 // Beleg `{ art: 'vertrag' }` — dort wird VOR dem Senden geprüft, dass der einzige Anhang GENAU das PDF dieses Vertrags ist (lib/inbox/beleg-versand.ts).
 // Hier zusätzlich, bevor etwas gesendet wird:

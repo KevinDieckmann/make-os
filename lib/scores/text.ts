@@ -1,4 +1,4 @@
-// ─── Die zwei Scores als Text für ZOE und Agenten (21.10.) — rein ──────────────────────────────────────────────────────────────────
+// ─── Die zwei Scores als Text für Manni und Agenten (21.10.) — rein ──────────────────────────────────────────────────────────────────
 // EINE Stelle, an der Prompts (Brain-Block, Loops, Score-Agent) die Scores lesen: je Score eine Zeile, nie eine gemischte Zahl. Was an die KI
 // geht, entscheidet vorher `scoreFuerKi` (lib/datenschutz/gesundheit-ki.ts): ohne Einwilligung (b) fehlen Gesundheits-Säule und Gesamtzahl des
 // Privat-Scores. Der Business-Score erscheint nur, wenn die Person ihn sehen darf (lib/scores/sicht.ts) — und nie in einer Privat-Sicht.

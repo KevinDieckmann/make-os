@@ -24,7 +24,7 @@ export const dynamic = 'force-dynamic';
 /** Umschlag für multipart (Grenzen, Feldnamen, Notiz) — großzügig, aber begrenzt. */
 const UMSCHLAG = 64 * 1024;
 const fehler = (text: string, status: number, extra: Record<string, unknown> = {}) => NextResponse.json({ ok: false, fehler: text, error: text, ...extra }, { status });
-/** 403 für den Dienstweg (ZOE, Takt, Skripte): Gesundheits-Unterlagen sieht und ändert nur die Person selbst. */
+/** 403 für den Dienstweg (Manni, Takt, Skripte): Gesundheits-Unterlagen sieht und ändert nur die Person selbst. */
 const NUR_SELBST = () => fehler('Gesundheits-Unterlagen sieht und ändert nur die Person selbst — angemeldet, nie über den Dienstweg.', 403);
 const ZU_GROSS = () => fehler(`Datei zu groß (höchstens ${MAX_UNTERLAGE_BYTES / 1024 / 1024} MB). Nichts gespeichert.`, 413);
 const FALSCHER_TYP = () => fehler('Nur PDF, Bilder (PNG, JPG, HEIC), TXT oder Markdown — und der Inhalt muss zur Endung passen. Nichts gespeichert.', 415);

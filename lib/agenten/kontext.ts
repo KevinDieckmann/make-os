@@ -118,6 +118,26 @@ async function brainKontext(head: HeadDef, person: string, kats: Set<KiKategorie
   if (head.bereich === 'business' && kats.has('finanzen')) { teile.push(daten('zahlen', blockZahlen(b))); genutzt.add('finanzen'); vertraulich = true; }
   if (head.bereich === 'business' && kats.has('crm')) { teile.push(blockPipeline(b)); genutzt.add('crm'); vertraulich = true; }
   if (head.bereich === 'privat' && kats.has('kalender')) { teile.push(blockTermine(b)); genutzt.add('kalender'); vertraulich = true; fremd = kalenderImPrompt(b); }
+  // 13.12. (digitaler CEO): ein Business-Head mit Kalender-Recht (heute das CEO-Office) sieht NUR die Termine aus Business-Kalendern —
+  // dieselbe Filterstelle wie Manni in der Business-Sicht (`brainNurBereich`); private Termine, Familien-Geburtstage, Körper-Schild nie.
+  if (head.bereich === 'business' && kats.has('kalender')) {
+    const { brainNurBereich } = await import('@/lib/brain');
+    const nurBusiness = brainNurBereich(b, 'business');
+    teile.push(blockTermine(nurBusiness)); genutzt.add('kalender'); vertraulich = true; fremd = fremd || kalenderImPrompt(nurBusiness);
+  }
+  // 13.12. (digitaler CEO): die Vertriebszahlen kommen NUR aus dem Wochenbericht des Akquise-Systems (`_App/AI Akquise/…/Vertrieb`,
+  // lib/manni/vertrieb-woche*.ts). Text eines anderen Systems → fremd(); fehlt er oder ist er alt, steht das als Lücke da — nie schätzen.
+  if (head.id === 'strategie' && head.bereich === 'business' && kats.has('brain')) {
+    const { vertriebsBerichtLesen } = await import('@/lib/manni/vertrieb-woche-server');
+    const { fremd: kapseln } = await import('@/lib/anthropic');
+    const v = await vertriebsBerichtLesen(heute).catch(() => null);
+    if (!v) teile.push('VERTRIEB: kein Wochenbericht des Akquise-Systems im Vault gefunden — als Lücke melden, keine Zahlen schätzen.');
+    else {
+      const alter = v.wochenAlt === 0 ? 'diese Woche' : v.wochenAlt === 1 ? 'Vorwoche' : `vor ${v.wochenAlt} Wochen`;
+      teile.push(`VERTRIEB (Wochenbericht des Akquise-Systems, ${v.woche}, ${alter}; nur diese Zahlen verwenden):\n${kapseln('akquise-bericht', v.texte.join('\n\n'))}`);
+      genutzt.add('brain'); fremd = true;
+    }
+  }
   // Gesundheit: nur der Head mit der Kategorie und nur mit Einwilligung (b) — gatherBrain liefert dann die EIGENEN Werte.
   if (kats.has('gesundheit') && b.gesundheitFrei === true) { teile.push(daten('koerper', blockVitals(b))); genutzt.add('gesundheit'); }
   // 09.10.: Gesundheits-Unterlagen der Person — hier nur die ZAHL (nie Namen oder Inhalte); lesen nur über das Werkzeug `gesundheit_unterlagen`.
@@ -128,7 +148,7 @@ async function brainKontext(head: HeadDef, person: string, kats: Set<KiKategorie
   }
   if (kats.has('postfach')) {
     const { stromFuer } = await import('@/lib/inbox/strom-server');
-    const { lageText } = await import('@/lib/inbox/zoe-sicht');
+    const { lageText } = await import('@/lib/inbox/manni-sicht');
     const s = await stromFuer(person, { space: head.bereich });
     const namen = Object.fromEntries(s.bereiche.map(x => [x.id, x.name]));
     teile.push(`POSTFÄCHER IM BEREICH (nur Zähler):\n${s.lage.map(l => lageText(l, l.bereich ? namen[l.bereich] ?? l.bereich : 'Ohne Bereich')).join('\n') || 'keins verbunden'}`);
@@ -200,8 +220,8 @@ export async function ernaehrungTeil(person: string, kats: ReadonlySet<KiKategor
   for (const p of sichtbar) {
     let frei = false;
     if (p.konto && kats.has('gesundheit')) {
-      const { gesundheitFuerZoe } = await import('@/lib/datenschutz/gesundheit-einwilligung');
-      frei = await gesundheitFuerZoe(p.person, person).catch(() => false);
+      const { gesundheitFuerManni } = await import('@/lib/datenschutz/gesundheit-einwilligung');
+      frei = await gesundheitFuerManni(p.person, person).catch(() => false);
     }
     const x = profilFuerKi(p, frei);
     if (frei && (x.bedarf || x.ziel || x.unvertraeglich.length)) gesundheit = true;

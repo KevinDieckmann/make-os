@@ -1,6 +1,6 @@
 // ─── Deal anlegen — EIN Weg (Server, 27.09.) ────────────────────────────────
 // Bis 26.09. entstanden Deals auf sechs Wegen (Leads › SQL, „+ Gespräch“, Pipeline
-// „+ Deal“, „Im Gespräch“, Karteikarte, ZOE) — vier davon an der Lead-Ebene
+// „+ Deal“, „Im Gespräch“, Karteikarte, Manni) — vier davon an der Lead-Ebene
 // vorbei. Jetzt läuft alles hier durch: Firma per Kennung, Personen, Kernfragen
 // aus dem Lead, Pflicht zum nächsten Schritt, kein zweiter offener Deal an
 // derselben Firma ohne Absicht, und der Lead wird SQL mit Verweis auf den Deal.
@@ -16,7 +16,7 @@
 // Woche 1 (08.10., MARKTTRAKTION_BEFUND 2.3/2.5):
 //  · EIN Regelwerk für SQL: der Lead wird nur SQL, wenn er nach den Scoring-Einstellungen SQL-bereit ist (`salesBereit`). Sonst
 //    entsteht der Deal trotzdem, der Lead bleibt aber vor dem SQL stehen und trägt den Vermerk „direkt angelegt“ (`direktAm`,
-//    `direktOffen` = was bis zum SQL fehlte). Gilt für jeden Anlageweg (Pipeline, Leads, Gesprächsmodus, ZOE, Netzwerken-„Vermittlung“,
+//    `direktOffen` = was bis zum SQL fehlte). Gilt für jeden Anlageweg (Pipeline, Leads, Gesprächsmodus, Manni, Netzwerken-„Vermittlung“,
 //    Angebot stellen) — SQL-Zahl und Trichter zählen nur echte SQLs.
 //  · Quelle: ohne Angabe aus der Herkunft des Leads (`quelleAusLead`: Marketing-Herkunft, sonst Herkunftskanal) — nie fest vorbelegt.
 
@@ -55,7 +55,7 @@ export interface DealEingabe {
   besitzer?: string;
   /** Zweiten offenen Deal an derselben Firma bewusst anlegen. */
   trotzdem?: boolean;
-  /** Direkt in einer späteren Stufe anlegen (nur offene Stufen; ZOE). */
+  /** Direkt in einer späteren Stufe anlegen (nur offene Stufen; Manni). */
   stufe?: Chance['stufe'];
 }
 
@@ -185,7 +185,7 @@ export async function dealAnlegen(e: DealEingabe, person: string, jetzt = new Da
   const kontakte = (await loadJson<{ kontakte: Kontakt[] }>('kontakte'))?.kontakte ?? [];
   // Die Scoring-Einstellungen hängt `ladeCrm` beim Lesen an — der rohe Bestand in der Sperre kennt sie nicht (2.3: SQL nach DENSELBEN Regeln).
   const scoring = await ladeScoring();
-  // Prüfen (Dublette!) und Schreiben in EINER Schreibsperre — zwei gleichzeitige Anlagen (ZOE + Browser) ergeben sonst zwei offene Deals (Prüfbericht 27.09., Punkt 18).
+  // Prüfen (Dublette!) und Schreiben in EINER Schreibsperre — zwei gleichzeitige Anlagen (Manni + Browser) ergeben sonst zwei offene Deals (Prüfbericht 27.09., Punkt 18).
   let r: DealErgebnis | null = null;
   await aendereCrm(x => {
     r = dealBauen(e, { kontakte, firmen: x.firmen, chancen: x.chancen, leadZeilen: leads(kontakte, { ...x, scoring }, tagVon(jetzt)), person, jetzt, teilnahmen: x.teilnahmen, events: x.events, ...(e.id && idOk(e.id) ? { id: e.id } : {}) });

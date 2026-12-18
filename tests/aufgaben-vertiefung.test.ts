@@ -1,11 +1,11 @@
-// ─── Aufgaben-Vertiefung (28.09. spät): Gruppen, Notizen, eigene Felder, Abhängigkeiten, Wiederholung, ZOE, Vorlagen, Verlauf ──
+// ─── Aufgaben-Vertiefung (28.09. spät): Gruppen, Notizen, eigene Felder, Abhängigkeiten, Wiederholung, Manni, Vorlagen, Verlauf ──
 // Reine Regeln + Route mit eigenem Datenordner und erfundenen Konten/Aufgaben.
 import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from 'vitest';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { Task, TasksState } from '@/types/tasks';
-import { taskSauber, projektSauber, listeSauber, gruppeSauber, vorlageSauber, feldWerteTypisieren, wiederholungSauber, zoeSauber, ZuGross, AUFGABEN_GRENZEN } from '@/lib/aufgaben/saeubern';
+import { taskSauber, projektSauber, listeSauber, gruppeSauber, vorlageSauber, feldWerteTypisieren, wiederholungSauber, manniSauber, ZuGross, AUFGABEN_GRENZEN } from '@/lib/aufgaben/saeubern';
 import { uebernehmen } from '@/lib/aufgaben/struktur';
 import { abhaengigAngleichen, kreisBei, wuerdeKreisen, wartetAuf } from '@/lib/aufgaben/abhaengig';
 import { verlaufFuer, verlaufAnhaengen, verlaufText, VERLAUF_MAX } from '@/lib/aufgaben/verlauf';
@@ -20,7 +20,7 @@ const T0 = '2026-09-01T08:00:00.000Z';
 const aufgabe = (id: string, extra: Record<string, unknown> = {}) => ({ id, projectId: 'p-launch', title: `Aufgabe ${id}`, status: 'todo', priority: 'medium', assignee: 'kevin', tags: [], subTasks: [], dependencies: [], sortOrder: 0, createdAt: T0, updatedAt: T0, spaceId: 'kdv', ...extra }) as unknown as Task;
 
 describe('Säuberung der neuen Felder', () => {
-  it('Aufgabe: Notiz, Felder, wartet auf, Wiederholung, Vorlage, ZOE — Verlauf vom Browser fällt weg', () => {
+  it('Aufgabe: Notiz, Felder, wartet auf, Wiederholung, Vorlage, Manni — Verlauf vom Browser fällt weg', () => {
     const t = taskSauber({ ...aufgabe('a'), notiz: '# Plan\n- [ ] eins', felder: { budget: 12345, kanal: 'Messe', 'bö se': 'x' }, abhaengigVon: ['b', 'b', 'a', '<x>'], wiederholung: { regel: 'monatlich', monatstag: 1, intervall: 0 }, vorlageId: 'v-1', zoe: { status: 'wartet_freigabe', stapelId: 's-1' }, verlauf: [{ am: T0, von: 'kevin', was: 'angelegt' }] })!;
     expect(t.notiz).toBe('# Plan\n- [ ] eins');
     expect(t.felder).toEqual({ budget: 12345, kanal: 'Messe' });
@@ -52,15 +52,15 @@ describe('Säuberung der neuen Felder', () => {
     expect(feldWerteTypisieren({ z: '3,5', b: 1999.6, d: '2026-10-01', a: 'Ja', l: 'https://beispiel.invalid/x', p: 'malin', frei: 'bleibt' }, defs)).toEqual({ z: 3.5, b: 2000, d: '2026-10-01', a: 'Ja', l: 'https://beispiel.invalid/x', p: 'malin', frei: 'bleibt' });
     expect(feldWerteTypisieren({ z: 'abc', d: '1.10.', a: 'Nein', l: 'javascript:alert(1)', p: 'Mal In' }, defs)).toBeUndefined();
   });
-  it('Liste mit Gruppe/Wiederholung, Gruppe, Wiederholung, ZOE, Vorlage', () => {
+  it('Liste mit Gruppe/Wiederholung, Gruppe, Wiederholung, Manni, Vorlage', () => {
     expect(listeSauber({ id: 'l', projektId: 'p', titel: 'Januar', sortOrder: 0, gruppeId: 'g-1', wiederholung: { regel: 'monatlich' } })).toMatchObject({ gruppeId: 'g-1', wiederholung: { regel: 'monatlich' } });
     expect(gruppeSauber({ id: 'g', projektId: 'p', titel: 'Marketing', farbe: 'rot', sortOrder: 2 })).toEqual({ id: 'g', projektId: 'p', titel: 'Marketing', farbe: '#6E7A7D', sortOrder: 2 });
     expect(wiederholungSauber({ regel: 'woechentlich', wochentage: [5, 1, 1, 9], bis: '2026-12-31' })).toEqual({ regel: 'woechentlich', wochentage: [1, 5], bis: '2026-12-31' });
     expect(wiederholungSauber({ regel: 'stuendlich' })).toBeUndefined();
-    expect(zoeSauber({ status: 'fertig' })).toBeUndefined();
-    expect(zoeSauber({ status: 'offen', von: 'malin', hinweis: '  kurz  ' })).toEqual({ status: 'offen', von: 'malin', hinweis: 'kurz' });
-    expect(zoeSauber({ status: 'offen', von: 'Mal In' })).toEqual({ status: 'offen' });
-    expect(() => zoeSauber({ status: 'offen', hinweis: 'x'.repeat(AUFGABEN_GRENZEN.zoeHinweis + 1) })).toThrow(ZuGross);
+    expect(manniSauber({ status: 'fertig' })).toBeUndefined();
+    expect(manniSauber({ status: 'offen', von: 'malin', hinweis: '  kurz  ' })).toEqual({ status: 'offen', von: 'malin', hinweis: 'kurz' });
+    expect(manniSauber({ status: 'offen', von: 'Mal In' })).toEqual({ status: 'offen' });
+    expect(() => manniSauber({ status: 'offen', hinweis: 'x'.repeat(AUFGABEN_GRENZEN.zoeHinweis + 1) })).toThrow(ZuGross);
     const v = vorlageSauber({ id: 'v', art: 'projekt', titel: 'Launch', inhalt: { gruppen: [{ titel: 'Marketing' }], listen: [{ titel: 'Woche 1', gruppe: 'Marketing', aufgaben: [{ titel: 'Pressetext', versatzTage: 3, unter: [{ titel: 'Entwurf', unter: [{ titel: 'E3', unter: [{ titel: 'E4', unter: [{ titel: 'E5', unter: [{ titel: 'zu tief (Ebene 6)' }] }] }] }] }] }] }] } })!;
     // Mehrstufig (01.10.): Hauptaufgabe + 4 Unterebenen = 5 Ebenen bleiben, die sechste fällt weg.
     expect(v.inhalt.listen![0].aufgaben[0]).toEqual({ titel: 'Pressetext', versatzTage: 3, unter: [{ titel: 'Entwurf', unter: [{ titel: 'E3', unter: [{ titel: 'E4', unter: [{ titel: 'E5' }] }] }] }] });
@@ -264,15 +264,15 @@ describe('Route: Gruppen, Felder, Verlauf, Kreise', () => {
     const a1 = d.state.tasks.find(x => x.id === 'a1')!;
     await route.PATCH(anfrage(sitzung('malin'), 'PATCH', { ops: [{ op: 'upsert', task: { ...a1, zoe: { status: 'offen', von: 'kevin' } }, stand: a1.stand }] }));
     expect((await gespeichert()).tasks.find(x => x.id === 'a1')!.zoe).toBeUndefined();
-    // Liegt die Aufgabe schon bei ZOE (Status unverändert), gilt der Rest — die Auftraggeberin ist, wer sie ändert.
+    // Liegt die Aufgabe schon bei Manni (Status unverändert), gilt der Rest — die Auftraggeberin ist, wer sie ändert.
     const roh = await gespeichert();
     await db.saveJson('tasks', { ...roh, tasks: roh.tasks.map(t => (t.id === 'a1' ? { ...t, zoe: { status: 'offen', von: 'kevin' } } : t)) });
     const a1b = (await lesen()).state.tasks.find(x => x.id === 'a1')!;
     await route.PATCH(anfrage(sitzung('malin'), 'PATCH', { ops: [{ op: 'upsert', task: { ...a1b, zoe: { status: 'offen', von: 'malin', hinweis: 'bitte kurz' } }, stand: a1b.stand }] }));
     expect((await gespeichert()).tasks.find(x => x.id === 'a1')!.zoe).toEqual({ status: 'offen', von: 'malin', hinweis: 'bitte kurz' });
   });
-  it('/api/tasks/create: Verlauf „angelegt“ (ZOE im Auftrag)', async () => {
-    const r = await (await anlegen.POST(anfrage(dienst('malin'), 'POST', { title: 'Von ZOE vorbereitet' }, '/api/tasks/create'))).json() as { id: string };
+  it('/api/tasks/create: Verlauf „angelegt“ (Manni im Auftrag)', async () => {
+    const r = await (await anlegen.POST(anfrage(dienst('malin'), 'POST', { title: 'Von Manni vorbereitet' }, '/api/tasks/create'))).json() as { id: string };
     const t = (await gespeichert()).tasks.find(x => x.id === r.id)!;
     expect(t.verlauf).toEqual([expect.objectContaining({ von: 'malin', durch: 'zoe', was: 'angelegt' })]);
   });

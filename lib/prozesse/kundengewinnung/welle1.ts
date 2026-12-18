@@ -121,7 +121,7 @@ const V13: KgVorlage = {
   teile: [],
   definition: prozess({
     id: 'kg-v13', titel: 'Verloren / keine Entscheidung → Auswertung + Wiedervorlage', bereich: 'sales', fallArt: 'deal',
-    beschreibung: 'Kurz auswerten (drei Fragen), ZOE fasst zusammen, die Erkenntnis steht am Deal — und je nach Grund kommt der Lead in 90 bzw. 180 Tagen wieder (V08).',
+    beschreibung: 'Kurz auswerten (drei Fragen), Manni fasst zusammen, die Erkenntnis steht am Deal — und je nach Grund kommt der Lead in 90 bzw. 180 Tagen wieder (V08).',
     startKriterium: 'Ein Deal wechselt auf „verloren“ oder „geparkt“ (Grund ist Pflicht).', endKriterium: 'Die Auswertung ist notiert und die Wiedervorlage gesetzt oder bewusst „keine“.',
     zettel: STANDARD_ABBRUCH,
     phasen: [

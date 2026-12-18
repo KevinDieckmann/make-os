@@ -1,7 +1,7 @@
 // ─── Prozesse · Lauf-Motor — der VERTRAG der Läufe (Etappe C1 „Laufen intern“, 21.10.; research/prozesse/ANALYSE_100.md Punkte 29, 35–50, 59, 61, 64,
 // 67, 69, 88, 98) ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 // Entscheidung 21.10. („Laufen, aber nur intern“): ein veröffentlichter Prozess läuft im eigenen Motor (kein n8n/Temporal) — Menschen-Schritte werden
-// Aufgaben (Bezug zum Lauf, Abhaken treibt weiter), alles Äußere geht als Vorschlag in den ZOE-Stapel (Stapel-Art `prozess`; Ausgänge freigegeben,
+// Aufgaben (Bezug zum Lauf, Abhaken treibt weiter), alles Äußere geht als Vorschlag in den Manni-Stapel (Stapel-Art `prozess`; Ausgänge freigegeben,
 // abgelehnt, abgelaufen als Äste), Agenten-Schritte nur auf Stufe „Vorschlag“, keine Raute, über die ein Modell entscheidet. Jeder Prozess startet im
 // Probelauf (Schatten: rechnen und „würde …“ zeigen, nichts schreiben) — erst ein Klick schaltet ihn scharf (mit Rückfrage „Gilt das für n bestehende
 // Fälle?“ und Budget).
@@ -447,7 +447,7 @@ export const GRUND_TEXT: Readonly<Record<LaufGrund, string>> = {
   'liste-fehlt': 'die Liste der Schleife fehlt (Abfrage nicht gelaufen bzw. unbekannte Liste)',
   gedrosselt: 'Agenten-Schritte laufen gedrosselt — weiter im nächsten Takt',
   'recherche-frisch': 'diese Firma wurde vor Kurzem recherchiert (Recherche-Frische) — übersprungen, ohne Kosten',
-  'agent-aus': 'der Agent ist unter ZOE › Agenten ausgeschaltet',
+  'agent-aus': 'der Agent ist unter Manni › Agenten ausgeschaltet',
   'oeffentlich-leer': 'nur öffentliche Angaben: am Fall steht keine Firma mit Namen — nichts recherchiert, ohne Kosten',
   'schon-erledigt': 'schon erledigt (steht so im CRM) — nichts vorzuschlagen',
   'nichts-vorzuschlagen': 'nichts vorzuschlagen (niemand passt bzw. alle sind schon dabei)',

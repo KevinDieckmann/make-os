@@ -1,6 +1,6 @@
 // Der Chat mit dem Brain: Verlauf und Quellen sind reine Regeln — hier fest.
 import { describe, it, expect } from 'vitest';
-import { verlaufNachrichten, quellenAuswahl, systemText, type Quelle } from '../lib/zoe/brain-chat';
+import { verlaufNachrichten, quellenAuswahl, systemText, type Quelle } from '../lib/manni/brain-chat';
 
 describe('Chat mit dem Brain', () => {
   it('baut den Verlauf abwechselnd, beginnend mit einer Frage und endend mit einer Antwort', () => {

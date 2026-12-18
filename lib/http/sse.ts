@@ -1,4 +1,4 @@
-// ─── Streaming für ZOE und den Agenten-Chat: das Format auf der Leitung (09.10., AGENTEN_KONZEPT.md C8 Risiko 8) ──────────────
+// ─── Streaming für Manni und den Agenten-Chat: das Format auf der Leitung (09.10., AGENTEN_KONZEPT.md C8 Risiko 8) ──────────────
 // Kevin: „wie Claude“ — der Text erscheint, während er entsteht. Server-Sent Events (text/event-stream), nur wenn der Browser
 // `Accept: text/event-stream` schickt; sonst antworten die Routen wie bisher mit JSON. Rein, ohne Abhängigkeiten — Server
 // (lib/http/sse-antwort.ts), Browser (lib/http/strom-client.ts) und Tests nehmen DIESE Stelle.
@@ -16,7 +16,9 @@ export type WerkzeugStand = 'laeuft' | 'fertig' | 'fehler' | 'vorgeschlagen';
 /** Was während eines Laufs an die Oberfläche geht (nie Inhalte von Werkzeugen, nie Eingaben). */
 export type StromEreignis =
   | { art: 'text'; text: string }
-  | { art: 'werkzeug'; name: string; status: WerkzeugStand };
+  | { art: 'werkzeug'; name: string; status: WerkzeugStand }
+  /** Vision Control (13.12.): Manni hat eine Ansicht gewählt — die Oberfläche öffnet sie sofort, nicht erst am Ende der Antwort. */
+  | { art: 'buehne'; titel: string; href: string };
 
 /** Das letzte Ereignis: dieselbe Antwort wie ohne Streaming. */
 export interface StromEnde { status: number; body: unknown }
@@ -33,7 +35,9 @@ export function sseZeile(name: string, daten: unknown): string {
 
 /** Ein Stück-Ereignis aus der Schleife in die Leitung. */
 export function ereignisZeile(e: StromEreignis): string {
-  return e.art === 'text' ? sseZeile('text', { text: e.text }) : sseZeile('werkzeug', { name: e.name, status: e.status });
+  if (e.art === 'text') return sseZeile('text', { text: e.text });
+  if (e.art === 'buehne') return sseZeile('buehne', { titel: e.titel, href: e.href });
+  return sseZeile('werkzeug', { name: e.name, status: e.status });
 }
 
 export interface Roh { name: string; daten: unknown }
@@ -71,6 +75,8 @@ export function ereignisAus(r: Roh): StromEreignis | { art: 'ende'; ende: StromE
   if (r.name === 'werkzeug' && typeof d.name === 'string' && (d.status === 'laeuft' || d.status === 'fertig' || d.status === 'fehler' || d.status === 'vorgeschlagen')) {
     return { art: 'werkzeug', name: d.name.slice(0, 80), status: d.status };
   }
+  // Nur eigene Seiten (`/os…`, kein `//`) — die Oberfläche öffnet nie eine Adresse, die nicht zu MAKE OS gehört.
+  if (r.name === 'buehne' && typeof d.href === 'string' && /^\/os(?:[/?#]|$)/.test(d.href) && typeof d.titel === 'string') return { art: 'buehne', titel: d.titel.slice(0, 120), href: d.href.slice(0, 400) };
   if (r.name === 'ende' && typeof d.status === 'number') return { art: 'ende', ende: { status: d.status, body: d.body ?? null } };
   return null;
 }
@@ -83,6 +89,7 @@ export interface Entstehend { text: string; werkzeug: string | null; laufend: nu
 export const ENTSTEHEND_LEER: Entstehend = { text: '', werkzeug: null, laufend: 0 };
 export function entstehendNach(s: Entstehend, e: StromEreignis): Entstehend {
   if (e.art === 'text') return { ...s, text: s.text + e.text };
+  if (e.art === 'buehne') return s;
   if (e.status === 'laeuft') return { ...s, werkzeug: e.name, laufend: s.laufend + 1 };
   const laufend = Math.max(0, s.laufend - 1);
   return { ...s, laufend, werkzeug: laufend ? s.werkzeug : null };

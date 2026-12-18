@@ -5,7 +5,7 @@
 // POST { aktion: 'abgleichen' | 'voll' }                     → jetzt abgleichen
 //      { aktion: 'markieren', id, was: 'gelesen' | 'ungelesen' | 'archivieren' | 'posteingang' } → an Gmail zurück, Spiegel zieht nach
 //      { aktion: 'ausschalten' }                             → nur Gmail aus (Kalender bleibt): Spiegel weg, Überwachung beendet
-// NUR die eigene Person (Sitzung) — Dienstweg und andere Konten 403 (lib/google/zugang.ts): kein Mail-Inhalt für ZOE, Takt oder
+// NUR die eigene Person (Sitzung) — Dienstweg und andere Konten 403 (lib/google/zugang.ts): kein Mail-Inhalt für Manni, Takt oder
 // das andere Konto. Nie Tokens in Antworten.
 import { jsonBegrenzt, jsonZuGross, JSON_GROSS } from '@/lib/zugang/json-grenze';
 import { NextResponse } from 'next/server';

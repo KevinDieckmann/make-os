@@ -1,6 +1,6 @@
 // ─── Prozesse — Positionen eines Angebots-Entwurfs aus dem Fall (29.10., Kreislauf W-B1; rein) ─────────────────────────────────────────────────────────
 // Eigene Datei, damit die Regeln der Geld-Bausteine (./geld-bausteine.ts, im Motor und in der Werkstatt) das Angebots-Modul nicht mitziehen — geladen nur vom
-// Server (lib/zoe/crm-vorschlag.ts, Art `angebot_entwurf` mit `positionen_aus: 'fall'`). Regel siehe ./geld-bausteine.ts (Kopf).
+// Server (lib/manni/crm-vorschlag.ts, Art `angebot_entwurf` mit `positionen_aus: 'fall'`). Regel siehe ./geld-bausteine.ts (Kopf).
 
 import type { Angebot, AngebotPosition, CrmBestand } from '@/lib/crm/typen';
 import { positionenAusDeal } from '@/lib/crm/angebote';

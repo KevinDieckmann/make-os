@@ -285,10 +285,10 @@ describe('Nachtlauf, Research mit Feldern, Frische', () => {
   it('Häkchen je Feld: freigegeben wird nur das angehakte Feld — erst dann steht es in der Karte', async () => {
     const f1 = (await kinder(haupt)).find(x => schrittVon(x, fk(30))?.status === 'erledigt')!.fall.id!;
     const v = (await stapel()).find(x => x.bezug?.art === 'crm' && x.eingabe.art === 'firma_felder' && x.eingabe.firmaId === f1)!;
-    const { POST } = await import('@/app/api/zoe/stapel/route');
-    const nichts = await POST(new Request('http://test/api/zoe/stapel', { method: 'POST', headers: sitzung('pia'), body: JSON.stringify({ id: v.id, entscheidung: 'freigeben', eingabe: { _felder: [] } }) }));
+    const { POST } = await import('@/app/api/manni/stapel/route');
+    const nichts = await POST(new Request('http://test/api/manni/stapel', { method: 'POST', headers: sitzung('pia'), body: JSON.stringify({ id: v.id, entscheidung: 'freigeben', eingabe: { _felder: [] } }) }));
     expect(nichts.status).toBe(400);
-    const r = await POST(new Request('http://test/api/zoe/stapel', { method: 'POST', headers: sitzung('pia'), body: JSON.stringify({ id: v.id, entscheidung: 'freigeben', eingabe: { _felder: ['branche'] } }) }));
+    const r = await POST(new Request('http://test/api/manni/stapel', { method: 'POST', headers: sitzung('pia'), body: JSON.stringify({ id: v.id, entscheidung: 'freigeben', eingabe: { _felder: ['branche'] } }) }));
     expect(r.status).toBe(200);
     const crm = await db.loadJson<{ firmen: { id: string; branche?: string; webseite?: string }[] }>('crm');
     const f = crm!.firmen.find(x => x.id === f1)!;

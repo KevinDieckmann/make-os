@@ -319,8 +319,8 @@ describe('Server: Rechte, Kompatibilität, Kalender', () => {
     expect((await endg.json()).fehler).toMatch(/Nachfolger/);
   });
 
-  it('ZOE liest das Register nur für den Haushalt des Inhabers (Testkunde/Partner: kein Zugang)', async () => {
-    const { WERKZEUGE } = await import('@/lib/zoe/werkzeuge');
+  it('Manni liest das Register nur für den Haushalt des Inhabers (Testkunde/Partner: kein Zugang)', async () => {
+    const { WERKZEUGE } = await import('@/lib/manni/werkzeuge');
     // Seit V3 (Werkzeug-Verträge) liefert das Werkzeug ein typisiertes Ergebnis — der Satz steht in `meldung`.
     const roh = WERKZEUGE.gesellschaften_lesen.lauf;
     const lauf = async (...a: Parameters<typeof roh>): Promise<string> => { const r = await roh(...a); return typeof r === 'string' ? r : r.meldung; };

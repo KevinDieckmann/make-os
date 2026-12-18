@@ -4,7 +4,7 @@
 
 import type { Rhythmus } from './typen';
 
-/** Agenten-Läufe des Takts nur in diesem Fenster (Berliner Stunden) — dieselben Werte wie VON/BIS in lib/zoe/takt.ts (Wächter). */
+/** Agenten-Läufe des Takts nur in diesem Fenster (Berliner Stunden) — dieselben Werte wie VON/BIS in lib/manni/takt.ts (Wächter). */
 export const TAKT_VON = 7;
 export const TAKT_BIS = 22;
 export const UHRZEIT = /^([01]\d|2[0-3]):([0-5]\d)$/;

@@ -4,7 +4,7 @@
 // POST { art, stand, op: 'speichern' (id, vorlage) | 'kopieren' (id, name?) | 'standard' (id) | 'loeschen' (id) } → Stand/409 mit dem aktuellen Stand,
 //      unbekannt 404, ungültig 400 (Rechtshinweis, Filter, Zuständigkeit sind nie bearbeitbar), zu groß/zu viele 413 — nie gekürzt; nur eine angemeldete Person
 //      des Haushalts, die volles Mitglied ist (Rolle „nur Business“ liest nur — Kevin 13.10. „Nur lesen + Entwürfe“; Dienstweg 403), Bau-Kennung. Bestände `kampagnen-vorlagen--<h>` / `event-vorlagen--<h>` (lib/crm/vorlagen-anpassung-server.ts).
-// Wirkung: Kampagnen planen, Heads/ZOE `kampagne`, Event anlegen und die Stellschrauben im Steckbrief der Prozesse lesen sofort die neuen Vorlagen.
+// Wirkung: Kampagnen planen, Heads/Manni `kampagne`, Event anlegen und die Stellschrauben im Steckbrief der Prozesse lesen sofort die neuen Vorlagen.
 
 import { NextResponse } from 'next/server';
 import { imHaushaltDesInhabers } from '@/lib/zugang/haushalt-inhaber';

@@ -1,7 +1,7 @@
 // ─── EINE Konto-Sicht (09.10., E4 — Kevin: „Ja, Privates bleibt privat“) ──────────────────────────────────────────────────────
 // Wächter „Sicht Business bekommt nichts aus Privat“: ein Konto mit `finanzRecht: 'business'` (Partner) sieht den Privat-Bereich des
 // Haushalts nirgends — Aufgaben-Route (Lesen und Schreiben), Anlegen, Export, Dateien, Glocke, Lichtfäden, Seil, Kapazität, Delegation,
-// ZOE-Kontext (der Prompt an das Modell, nachgebaut über tests/fixtures/ki-fake.ts), `meine_aufgaben`, `projekt_unterlagen`, Suche
+// Manni-Kontext (der Prompt an das Modell, nachgebaut über tests/fixtures/ki-fake.ts), `meine_aufgaben`, `projekt_unterlagen`, Suche
 // (`suche_arbeit`), Stapel. Volle Mitglieder sehen unverändert alles (Gegenprobe). Dazu die reine Regel (lib/zugang/konto-sicht.ts) und
 // die Agenten-Sicht (`sichtLaden`), die jetzt dieselbe Stelle nimmt — mit denselben Werten wie vorher.
 // Eigener Datenordner, erfundene Konten (`@example.invalid`) und Marken, kein Netz, kein echter KI-Aufruf.
@@ -98,7 +98,7 @@ beforeAll(async () => {
     { taskId: 't-privat', titel: PRIVAT.aufgabe, empfehlung: 'bleibt', warum: 'x' },
     { taskId: 't-biz', titel: BUSINESS.aufgabe, empfehlung: 'bleibt', warum: 'x' },
   ] });
-  const { lege } = await import('@/lib/zoe/stapel');
+  const { lege } = await import('@/lib/manni/stapel');
   // Vorschläge des Systems (ohne Person): einer im Privat-Bereich, einer sicher geschäftlich (Markttraktion).
   await lege({ werkzeug: 'create_task', gruppe: 'aufgaben', titel: PRIVAT.vorschlag, nachher: PRIVAT.vorschlag, eingabe: { title: PRIVAT.vorschlag, space: 'privat' }, quelle: 'lauf' });
   await lege({ werkzeug: 'create_task', gruppe: 'aufgaben', titel: `${PRIVAT.vorschlag}-ohne-angabe`, nachher: PRIVAT.vorschlag, eingabe: { title: PRIVAT.vorschlag }, quelle: 'lauf' });
@@ -159,7 +159,7 @@ describe('Die reine Regel (lib/zugang/konto-sicht.ts)', () => {
   });
 
   it('Stapel (rein): Vorschläge des Systems sieht ein Konto „nur Business“ nur, wenn sie sicher geschäftlich sind', async () => {
-    const { vorschlagPrivat, vorschlagSichtbar } = await import('@/lib/zoe/stapel');
+    const { vorschlagPrivat, vorschlagSichtbar } = await import('@/lib/manni/stapel');
     expect(vorschlagPrivat({ gruppe: 'markttraktion' })).toBe(false);
     expect(vorschlagPrivat({ gruppe: 'aufgaben', bezug: { art: 'crm' } })).toBe(false);
     expect(vorschlagPrivat({ gruppe: 'gesundheit' })).toBe(true);
@@ -237,7 +237,7 @@ describe('Aufgaben-Route: lesen', () => {
     expect(((d.d.runde as { vorschlaege: { taskId: string }[] }).vorschlaege).map(v => v.taskId)).toEqual(['t-biz']);
   });
 
-  it('Aufgaben-Dateien: der Partner sieht die des Business (vorher gar keine), Privat nie — Liste, Download, Export, ZOE-Unterlagen', async () => {
+  it('Aufgaben-Dateien: der Partner sieht die des Business (vorher gar keine), Privat nie — Liste, Download, Export, Manni-Unterlagen', async () => {
     const R = (await import('@/app/api/aufgaben/dateien/route')) as unknown as { GET: H };
     const biz = await rufe(R.GET, '/api/aufgaben/dateien?projektId=p-biz', 'partner');
     expect(biz.status).toBe(200);
@@ -250,7 +250,7 @@ describe('Aufgaben-Route: lesen', () => {
     const ex = await rufe(E.GET, '/api/aufgaben/export', 'partner');
     expect(ex.text).toContain(BUSINESS.datei);
     expect(lecks(ex.text)).toEqual([]);
-    const W = await import('@/lib/zoe/werkzeuge');
+    const W = await import('@/lib/manni/werkzeuge');
     const u = (input: Record<string, unknown>, p: string) => W.WERKZEUGE.projekt_unterlagen.lauf(input, 'http://test', p).then(meldungVon);
     expect(await u({ projekt: 'p-biz' }, 'partner')).toContain(BUSINESS.datei);
     const pu = await u({ projekt: 'p-privat' }, 'partner');
@@ -302,7 +302,7 @@ describe('Aufgaben-Route: schreiben', () => {
     expect(beteiligt.status, beteiligt.text).toBe(400);
   });
 
-  it('Anlegen (/api/tasks/create, ZOE, Meeting): Privat-Elternteil 404, kein Duplikat-Verrat, ohne Ort im Business', async () => {
+  it('Anlegen (/api/tasks/create, Manni, Meeting): Privat-Elternteil 404, kein Duplikat-Verrat, ohne Ort im Business', async () => {
     const C = (await import('@/app/api/tasks/create/route')) as unknown as { POST: H };
     const unter = await rufe(C.POST, '/api/tasks/create', 'partner', 'POST', { title: 'Unter Privat', parentId: 't-privat' });
     expect(unter.status).toBe(404);
@@ -323,7 +323,7 @@ describe('Aufgaben-Route: schreiben', () => {
   });
 });
 
-describe('ZOE-Kern', () => {
+describe('Manni-Kern', () => {
   it('gatherBrain und Schilde des Partners tragen nichts aus Privat; die des vollen Mitglieds schon', async () => {
     const { gatherBrain, blockAufgaben } = await import('@/lib/brain');
     const p = await gatherBrain(H0, 'partner');
@@ -334,23 +334,23 @@ describe('ZOE-Kern', () => {
   });
 
   it('Stapel: Vorschläge des Systems aus dem Privat-Bereich sieht und entscheidet der Partner nicht', async () => {
-    const S = (await import('@/app/api/zoe/stapel/route')) as unknown as { GET: H; POST: H };
-    const p = await rufe(S.GET, '/api/zoe/stapel', 'partner');
+    const S = (await import('@/app/api/manni/stapel/route')) as unknown as { GET: H; POST: H };
+    const p = await rufe(S.GET, '/api/manni/stapel', 'partner');
     expect(p.status).toBe(200);
     expect(lecks(p.text)).toEqual([]);
     expect(p.text).toContain(BUSINESS.vorschlag);
-    const z = await rufe(S.GET, '/api/zoe/stapel', 'zweite');
+    const z = await rufe(S.GET, '/api/manni/stapel', 'zweite');
     expect(z.text).toContain(PRIVAT.vorschlag);
     const privatId = (z.d.vorschlaege as { id: string; titel: string }[]).find(v => v.titel === PRIVAT.vorschlag)!.id;
-    expect((await rufe(S.POST, '/api/zoe/stapel', 'partner', 'POST', { id: privatId, entscheidung: 'ablehnen', grund: 'x' })).status).toBe(404);
-    const { offeneAnzahlFuer, vorschlaegeFuer } = await import('@/lib/zoe/stapel');
+    expect((await rufe(S.POST, '/api/manni/stapel', 'partner', 'POST', { id: privatId, entscheidung: 'ablehnen', grund: 'x' })).status).toBe(404);
+    const { offeneAnzahlFuer, vorschlaegeFuer } = await import('@/lib/manni/stapel');
     expect(await offeneAnzahlFuer('partner')).toBe(1);
     expect(lecks(JSON.stringify(await vorschlaegeFuer('partner', 'offen')))).toEqual([]);
     expect(await offeneAnzahlFuer('zweite')).toBe(3);
   });
 
   it('Suche (`suche_arbeit`) und `meine_aufgaben`: der Partner findet nichts aus Privat', async () => {
-    const W = await import('@/lib/zoe/werkzeuge');
+    const W = await import('@/lib/manni/werkzeuge');
     const such = (p: string) => W.WERKZEUGE.suche_arbeit.lauf({ frage: 'KONTOSICHT', nur: 'app' }, 'http://test', p).then(meldungVon);
     const p = await such('partner');
     expect(lecks(p)).toEqual([]);
@@ -359,7 +359,7 @@ describe('ZOE-Kern', () => {
     expect(lecks(meldungVon(await W.WERKZEUGE.meine_aufgaben.lauf({}, 'http://test', 'partner')))).toEqual([]);
   });
 
-  it('ZOE-Gespräch (/api/kimmi): der Prompt an das Modell trägt beim Partner nichts aus Privat, beim vollen Mitglied schon; kein Privat-Agent im Angebot', async () => {
+  it('Manni-Gespräch (/api/kimmi): der Prompt an das Modell trägt beim Partner nichts aus Privat, beim vollen Mitglied schon; kein Privat-Agent im Angebot', async () => {
     const { kiFake } = await import('./fixtures/ki-fake');
     const ki = kiFake();
     try {
@@ -374,11 +374,11 @@ describe('ZOE-Kern', () => {
       await rufe(K.POST, '/api/kimmi', 'zweite', 'POST', { message: 'Was steht heute an?' });
       expect(JSON.stringify(ki.anfragen)).toContain(PRIVAT.aufgabe);
     } finally { ki.zurueck(); }
-    const { agentFuerKonto } = await import('@/lib/zoe/agent-kategorien');
+    const { agentFuerKonto } = await import('@/lib/manni/agent-kategorien');
     expect(agentFuerKonto('ernaehrung', true)).toBe(false);
     expect(agentFuerKonto('ernaehrung', false)).toBe(true);
     expect(agentFuerKonto('board', true)).toBe(true);
-    const { runAgent } = await import('@/lib/zoe/agenten');
+    const { runAgent } = await import('@/lib/manni/agenten');
     const l = await runAgent('ernaehrung', '', 'http://test', 'partner');
     expect(l.ok).toBe(false);
   });

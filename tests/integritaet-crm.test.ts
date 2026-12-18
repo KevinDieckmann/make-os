@@ -261,7 +261,7 @@ describe('W10 — Datei als Beleg einer Einwilligung', () => {
   });
 });
 
-// ── Kleines: ZOE setze_kunde, Kampagne ohne 40er-Grenze, Lead-Notiz, Dateiliste ─
+// ── Kleines: Manni setze_kunde, Kampagne ohne 40er-Grenze, Lead-Notiz, Dateiliste ─
 describe('Kleines — nie abschneiden, kein Teilstring-Treffer', () => {
   it('mandatTreffer: exakt (Rechtsform egal) oder Kennung; mehrere/ähnliche → Rückfrage', async () => {
     const { mandatTreffer } = await import('../lib/crm/mandat-treffer');
@@ -272,8 +272,8 @@ describe('Kleines — nie abschneiden, kein Teilstring-Treffer', () => {
     expect(mandatTreffer(l, { name: 'Alt' })).toEqual({ art: 'keiner' });
     expect(mandatTreffer(l, { id: 'm-2' })).toMatchObject({ art: 'treffer', mandat: { id: 'm-2' } });
   });
-  it('ZOE setze_kunde: Teilstring schreibt nicht; exakter Name ändert über den Mandat-Weg; neu nur ohne Treffer', async () => {
-    const { WERKZEUGE } = await import('../lib/zoe/werkzeuge');
+  it('Manni setze_kunde: Teilstring schreibt nicht; exakter Name ändert über den Mandat-Weg; neu nur ohne Treffer', async () => {
+    const { WERKZEUGE } = await import('../lib/manni/werkzeuge');
     await db.saveJson('crm', { ...speicher.leererBestand(), mandate: [mandat('m-1', { kunde: 'Beispiel AG' }), mandat('m-2', { kunde: 'Beispielbau GmbH' })] });
     const r1 = meldungVon(await WERKZEUGE.setze_kunde.lauf({ name: 'Beisp', cashflow: 999 }, 'http://test', 'kevin'));
     expect(r1).toMatch(/^Nicht ausgeführt: Kein Mandat heißt genau/);

@@ -69,14 +69,14 @@ describe('Finanzplan kürzt nie still', () => {
     expect(a.status).toBe(413);
   });
 
-  it('ZOE erfasse_zahlung: hängt an; an der Grenze Ablehnung mit Text, nichts gekürzt', async () => {
-    const { WERKZEUGE } = await import('@/lib/zoe/werkzeuge');
+  it('Manni erfasse_zahlung: hängt an; an der Grenze Ablehnung mit Text, nichts gekürzt', async () => {
+    const { WERKZEUGE } = await import('@/lib/manni/werkzeuge');
     const { GRENZEN, ueberGrenze } = await import('@/lib/finanzen/finanzplan-bestand');
     const vorher = await lade();
-    // Seit 09.10. (ZOE-Schreibwege): über die Route mit der auslösenden Person, nur eine Business-Gesellschaft (die Selbstständigkeit gehört zu Privat).
+    // Seit 09.10. (Manni-Schreibwege): über die Route mit der auslösenden Person, nur eine Business-Gesellschaft (die Selbstständigkeit gehört zu Privat).
     expect(meldungVon(await WERKZEUGE.erfasse_zahlung.lauf({ an: 'Testempfänger', betrag: 12, firma: 'kdv' }, 'http://test', 'kevin'))).toMatch(/^Erfasst/);
     expect((await lade()).zahlungen.length).toBe(vorher.zahlungen.length + 1);
-    // Bestand auf die Grenze füllen (Rohschreiben wie ein Altbestand) — ZOE lehnt ab, statt den PATCH später kürzen zu lassen.
+    // Bestand auf die Grenze füllen (Rohschreiben wie ein Altbestand) — Manni lehnt ab, statt den PATCH später kürzen zu lassen.
     const roh = (await db.loadJson<Record<string, unknown> & { zahlungen: unknown[] }>('finanzplan'))!;
     const voll = Array.from({ length: GRENZEN.zahlungen }, (_, i) => ({ id: `z-v${i}`, firmaId: 'kdc', an: `E${i}`, titel: '', betrag: 1, status: 'offen' }));
     await db.saveJson('finanzplan', { ...roh, zahlungen: voll });

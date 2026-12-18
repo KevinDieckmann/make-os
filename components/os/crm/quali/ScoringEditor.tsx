@@ -277,7 +277,7 @@ function UebernehmenDialog({ api, art, daten, aktuell, onZu, onJa, laeuft }: { a
       )}
       <Unterschiede a={aktuell} b={ziel} />
       <VorschauKarte api={api} alt={api.crm?.stand.scoring} neu={ziel} titel="So würden deine aktuellen Leads dann eingestuft" />
-      <div style={klein}>Es gilt sofort für Leads, Akte, Runde und ZOE. „Letzte Änderung zurücknehmen“ bringt die jetzige Fassung zurück.</div>
+      <div style={klein}>Es gilt sofort für Leads, Akte, Runde und Manni. „Letzte Änderung zurücknehmen“ bringt die jetzige Fassung zurück.</div>
       <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', flexWrap: 'wrap' }}><Knopf leise onClick={onZu}>Abbrechen</Knopf><Knopf aus={laeuft} onClick={onJa}>{art === 'bisherig' ? 'Bisherige Rechnung übernehmen' : 'Auf Standard zurück'}</Knopf></div>
     </Fenster>
   );

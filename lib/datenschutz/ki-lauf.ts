@@ -1,5 +1,5 @@
 // ─── Welcher Art ist ein KI-Aufruf? (05.10., DSGVO-Paket „KI, Gesundheit, Telegram“) ──────────────────────────────────
-//   gespraech    ZOE im Gespräch (jemand fragt gerade)
+//   gespraech    Manni im Gespräch (jemand fragt gerade)
 //   aufruf       ein Knopf, eine Seite, ein Auftrag aus dem Gespräch (jemand hat es gerade ausgelöst)
 //   hintergrund  automatischer Lauf des Takts (niemand hat gerade gefragt) — dafür gilt der Schalter „Hintergrund-KI“
 //
@@ -45,7 +45,7 @@ export function kiAus(req: Request, kategorien: import('./ki-einstellungen').KiK
   const p = req.headers.get('x-make-user') || req.headers.get('x-make-person');
   const person = extra.person !== undefined ? extra.person : (p && /^[a-z0-9-]{1,40}$/.test(p) ? p : null);
   const lauf = laufImKontext() === 'hintergrund' ? 'hintergrund' : (extra.lauf ?? kiLaufAus(req));
-  // Lauf-Spur (10.10., Paket V1): ein interner Sprung (Fach-Agent aus einem ZOE-Zug, Lauf aus der Warteschlange) trägt `x-make-spur` — nur
+  // Lauf-Spur (10.10., Paket V1): ein interner Sprung (Fach-Agent aus einem Manni-Zug, Lauf aus der Warteschlange) trägt `x-make-spur` — nur
   // auf dem Dienstweg geglaubt; der Modellaufruf zählt dann in die Kette, die ihn ausgelöst hat.
   const spur = istDienst(req) ? spurKopfLesen(req.headers.get(SPUR_KOPF)) : null;
   return { lauf, person, kategorien, ...(extra.anzahl !== undefined ? { anzahl: extra.anzahl } : {}), ...(extra.pseudonym !== undefined ? { pseudonym: extra.pseudonym } : {}), ...(spur ? { spur } : {}) };

@@ -8,11 +8,11 @@
 // jede Minute denselben Auftrag einreihen, solange niemand gekoppelt ist.
 
 import { loadJson, updateJson } from '@/lib/store/local-db';
-import { speicherFuer, nameVon, type Person } from '@/lib/zoe/raum';
+import { speicherFuer, nameVon, type Person } from '@/lib/manni/raum';
 import { alleSpeicher, namenVon } from '@/lib/zugang/konten';
 import { resolveVitals } from '@/lib/vitals';
 import { localDay } from '@/lib/zeit';
-import { anPersonMelden, botenEingerichtet, botenKanalFuer, inhalteErlaubtFuer } from '@/lib/zoe/an-person';
+import { anPersonMelden, botenEingerichtet, botenKanalFuer, inhalteErlaubtFuer } from '@/lib/manni/an-person';
 import { faelligeSlots, markiere, morgenText, mittagText, abendText, wochenText, type Slot, type TaktStand } from './takt';
 import { hautTrend, streakStand, rhythmusQuote, type HautLog, type StreakLog, type RoutinenLog } from './eintraege';
 import { routinenSichtbarFuer } from '@/lib/planung/bereich-sicht-server';
@@ -80,7 +80,7 @@ async function haushaltZeilen(person: Person): Promise<string> {
     const z = await haushaltFuer(person);
     if (!z) return '';
     const { ladeHaushalt } = await import('@/lib/finanzen/haushalt/speicher');
-    const { faelligeZeilen } = await import('@/lib/finanzen/haushalt/zoe');
+    const { faelligeZeilen } = await import('@/lib/finanzen/haushalt/manni');
     const zeilen = faelligeZeilen(await ladeHaushalt(z.haushalt)).slice(0, 4);
     return zeilen.length ? `\n\n💶 Finanzen\n${zeilen.map(t => `• ${t}`).join('\n')}` : '';
   } catch { return ''; }
@@ -89,7 +89,7 @@ async function haushaltZeilen(person: Person): Promise<string> {
 /**
  * Die Nachricht eines Slots aufs Handy. Seit 05.10. (DSGVO, Telegram ist nicht Ende-zu-Ende-verschlüsselt, Drittland):
  * ohne die Ausnahme der Person NUR ein neutraler Hinweis mit Link — keine Werte (Recovery, Schlaf), keine Fragen zu
- * Beschwerden, keine Beträge. Mit der Ausnahme wie früher. Seit 08.10. (ZOE auf WhatsApp) zählt die Ausnahme DES Kanals,
+ * Beschwerden, keine Beträge. Mit der Ausnahme wie früher. Seit 08.10. (Manni auf WhatsApp) zählt die Ausnahme DES Kanals,
  * der genutzt wird (`inhalteErlaubtFuer`: WhatsApp „Inhalte senden“, sonst wie bisher Telegram).
  */
 export async function nachrichtFuer(person: Person, slot: Slot, _origin: string, o: { voll?: boolean } = {}): Promise<string> {
@@ -153,7 +153,7 @@ export async function nachrichtFuer(person: Person, slot: Slot, _origin: string,
 export interface LaufErgebnis { ok: boolean; text: string; gesendet: number; uebersprungen: number }
 
 export async function gesundheitsLauf(origin: string, nur?: Slot, jetzt = new Date()): Promise<LaufErgebnis> {
-  if (!(await botenEingerichtet())) return { ok: false, text: 'Kein Bote eingerichtet (ZOE auf WhatsApp oder Telegram) — der Gesundheits-Takt hat keinen Weg aufs Handy.', gesendet: 0, uebersprungen: 0 };
+  if (!(await botenEingerichtet())) return { ok: false, text: 'Kein Bote eingerichtet (Manni auf WhatsApp oder Telegram) — der Gesundheits-Takt hat keinen Weg aufs Handy.', gesendet: 0, uebersprungen: 0 };
   const heute = localDay(jetzt);
   let stand = (await loadJson<TaktStand>('gesundheit-takt')) ?? {};
   const zeilen: string[] = [];
@@ -163,7 +163,7 @@ export async function gesundheitsLauf(origin: string, nur?: Slot, jetzt = new Da
   for (const person of await alleSpeicher()) {
     const slots = faelligeSlots(stand, person, jetzt, heute).filter(s => !nur || s === nur);
     if (!slots.length) continue;
-    // ZOE auf WhatsApp (verbunden) oder Telegram (gekoppelt) — sonst übersprungen wie bisher (08.10.: EIN Sendeweg, lib/zoe/an-person.ts).
+    // Manni auf WhatsApp (verbunden) oder Telegram (gekoppelt) — sonst übersprungen wie bisher (08.10.: EIN Sendeweg, lib/manni/an-person.ts).
     const gekoppelt = (await botenKanalFuer(person)) !== null;
     for (const slot of slots) {
       if (!gekoppelt) {

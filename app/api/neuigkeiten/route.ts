@@ -2,7 +2,7 @@
 // GET  → { ok, eintraege, ungelesen, gesehen } — die Updates, die das Konto sehen darf (ein Konto „nur Business“ bekommt keine Privat-Punkte —
 //        serverseitig, `neuigkeitenFuer`), und welche davon für die Person neu sind. Lesen schreibt nie.
 // POST { gesehen: <Kennung> } → { ok } — merkt sich das zuletzt gesehene Update im eigenen Bestand `neuigkeiten--<person>`.
-// Nur die Person selbst (Sitzung, Haushalt des Inhabers): kein Personen-Parameter, der Dienstweg (ZOE, Takt) bekommt 403.
+// Nur die Person selbst (Sitzung, Haushalt des Inhabers): kein Personen-Parameter, der Dienstweg (Manni, Takt) bekommt 403.
 
 import { NextResponse } from 'next/server';
 import { eigenePerson } from '@/lib/zugang/tor';

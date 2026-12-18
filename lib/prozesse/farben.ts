@@ -44,13 +44,13 @@ export const landkarteTonWert = (id: string | undefined): string | null => LANDK
 /** Welcher Ton der Palette einem Farbwert entspricht (die Vorgabe eines Bereichs als Kennung). */
 export const landkarteTonVon = (wert: string): LandkarteTon | null => LANDKARTE_TOENE.find(t => t.ton === wert)?.id ?? null;
 
-// ── Werkstatt (Etappe B2, 21.10.) — die Formen im Miro-Stil, dazu Agent (Ton der ZOE-Kugel) und Auslöser; Farbe nie allein (Symbol + Text) ──────────────
-/** Schritt grün, Nachricht gelb, Raute ruhig, Erinnerung orange (Miro-Stil wie die Fläche des Fulfillments) — Agent im Granat der ZOE-Kugel, Auslöser im Akzent. */
+// ── Werkstatt (Etappe B2, 21.10.) — die Formen im Miro-Stil, dazu Agent (Ton der Manni-Kugel) und Auslöser; Farbe nie allein (Symbol + Text) ──────────────
+/** Schritt grün, Nachricht gelb, Raute ruhig, Erinnerung orange (Miro-Stil wie die Fläche des Fulfillments) — Agent im Granat der Manni-Kugel, Auslöser im Akzent. */
 export const WERKSTATT_FORM_FARBE: Readonly<Record<ProzessForm, string>> = {
   schritt: LEUCHT.gut, nachricht: LEUCHT.achtung, entscheidung: C.inkDim, erinnerung: LEUCHT.business, termin: C.ink, abstimmung: C.inkDim,
   ausloeser: C.aktiv, agent: KUGEL.granat, warten: LEUCHT.schlaf, schleife: LEUCHT.planung, teilprozess: LEUCHT.planung, freigabe: C.ink, ende: C.inkDim,
 };
-/** Der zweite Ton des Agenten (Verlauf wie die ZOE-Kugel: Granat → Smaragd). */
+/** Der zweite Ton des Agenten (Verlauf wie die Manni-Kugel: Granat → Smaragd). */
 export const AGENT_TON_ZWEI = KUGEL.smaragd;
 /** Notiz-Zettel: Farbe als Name im Bestand, hier ihr Token. */
 export const ZETTEL_TON: Readonly<Record<ZettelFarbe, string>> = { gelb: LEUCHT.achtung, gruen: LEUCHT.gut, blau: LEUCHT.planung, rosa: LEUCHT.beziehung, grau: C.inkDim };

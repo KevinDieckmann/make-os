@@ -1,5 +1,5 @@
 // ─── Lichtfäden-Quelle: Kalender-Termine (iCloud + Google, schon für die Person maskiert) — rein ─
-// Eingang sind die Termine aus `termineFuerZoe(person, …)` (lib/kalender/zoe-sicht-server.ts): private und Gesundheits-
+// Eingang sind die Termine aus `termineFuerZoe(person, …)` (lib/kalender/manni-sicht-server.ts): private und Gesundheits-
 // Termine der ANDEREN Person kommen dort schon als „Belegt“ (`maskiert`). Hier gilt dieselbe Regel noch einmal über
 // `privat` + Person — der Baum macht daraus ein anonymes „belegt“-Gewicht (modell.ts `fuerBetrachter`).
 // Zuordnung: Space aus dem Kalender (Einstellungen, vom Server mitgegeben). Thema: Gesundheits-Termin → Gesundheit;
@@ -17,7 +17,7 @@ export interface KalenderTermin {
   wer?: string;
   /** Vom Server aus dem Kalender bestimmt. */
   space: SpaceId;
-  /** Vom Server erkannt (lib/kalender/zoe-sicht.ts `istGesundheitsTermin`). */
+  /** Vom Server erkannt (lib/kalender/manni-sicht.ts `istGesundheitsTermin`). */
   gesundheit?: boolean;
   maskiert?: boolean;
   abgesagt?: boolean;

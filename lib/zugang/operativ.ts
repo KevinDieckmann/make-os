@@ -19,7 +19,7 @@ export async function firmenFinanzenGesperrt(req: Request): Promise<boolean> {
   return firmenFinanzenGesperrtFuer(personStreng(req));
 }
 
-/** Dieselbe Regel für eine Person (Speichername) — für Leser außerhalb einer Route (ZOE-Werkzeuge, Kalender-Fristen, Heute). */
+/** Dieselbe Regel für eine Person (Speichername) — für Leser außerhalb einer Route (Manni-Werkzeuge, Kalender-Fristen, Heute). */
 export async function firmenFinanzenGesperrtFuer(person: string | null | undefined): Promise<boolean> {
   if (!person) return false;
   return firmenFinanzenAus(await kontoSicht(person));
@@ -53,19 +53,19 @@ export async function inhalteGesperrtFuer(person: string | null | undefined): Pr
 /** 403 für operative Konten auf Inhalts-Routen. */
 export const nurOhneInhalte = () => NextResponse.json({ ok: false, fehler: NUR_OHNE_INHALTE, error: NUR_OHNE_INHALTE, operativ: true }, { status: 403 });
 
-// ─── ZOE und KI: nie im Namen eines Team-Kontos (14.11., Prüfung vor dem Upload) ─────────────────────────────────────────────────
-// Kevin: „Nichts darf schief gehen — auch ZOE.“ Die Middleware sperrt ZOE für die SITZUNG eines operativen Kontos (Whitelist), aber ZOE läuft
-// auch über den Dienstweg MIT Person: Telegram und ZOE auf WhatsApp (`/api/kimmi` mit `x-make-person`), Takt-Läufe je Person (Markttraktion-
-// Nachricht), Agenten-Threads, ZOE-Aufträge, die Freigabe aus dem Stapel. Eine Kopplung von früher (bevor das Konto operativ wurde) hätte dort
-// ZOE mit allen Werkzeugen im Namen des Team-Kontos geöffnet — an der Freigabe vorbei. Regel (fail-closed): ein operatives Konto bekommt
-// KEINE ZOE und KEINE KI — weder Gespräch noch Werkzeug noch Modellaufruf. Durchgesetzt an den EINEN Stellen: `/api/kimmi` (Gespräch),
+// ─── Manni und KI: nie im Namen eines Team-Kontos (14.11., Prüfung vor dem Upload) ─────────────────────────────────────────────────
+// Kevin: „Nichts darf schief gehen — auch Manni.“ Die Middleware sperrt Manni für die SITZUNG eines operativen Kontos (Whitelist), aber Manni läuft
+// auch über den Dienstweg MIT Person: Telegram und Manni auf WhatsApp (`/api/kimmi` mit `x-make-person`), Takt-Läufe je Person (Markttraktion-
+// Nachricht), Agenten-Threads, Manni-Aufträge, die Freigabe aus dem Stapel. Eine Kopplung von früher (bevor das Konto operativ wurde) hätte dort
+// Manni mit allen Werkzeugen im Namen des Team-Kontos geöffnet — an der Freigabe vorbei. Regel (fail-closed): ein operatives Konto bekommt
+// KEINE Manni und KEINE KI — weder Gespräch noch Werkzeug noch Modellaufruf. Durchgesetzt an den EINEN Stellen: `/api/kimmi` (Gespräch),
 // `fuehreAus` (jedes Werkzeug), `kiTor` (jeder Modellaufruf, Grund `team-konto`) und der Markttraktion-Takt (`ohneTeamKonten`).
 // Kann die Konto-Sicht nicht gelesen werden, gilt die Person als gesperrt. Systemlauf ohne Person: nicht betroffen.
 
-export const NUR_OHNE_ZOE = 'ZOE und KI sind für dein Konto nicht freigegeben. Nichts gelesen, nichts gespeichert.';
+export const NUR_OHNE_MANNI = 'Manni und KI sind für dein Konto nicht freigegeben. Nichts gelesen, nichts gespeichert.';
 
-/** Darf ZOE/KI für diese Person arbeiten? Nein für operative Konten; Lesefehler → nein (fail-closed). Ohne Person: kein Team-Konto. */
-export async function zoeGesperrtFuer(person: string | null | undefined): Promise<boolean> {
+/** Darf Manni/KI für diese Person arbeiten? Nein für operative Konten; Lesefehler → nein (fail-closed). Ohne Person: kein Team-Konto. */
+export async function manniGesperrtFuer(person: string | null | undefined): Promise<boolean> {
   if (!person) return false;
   try { return !!(await kontoSicht(person))?.operativ; } catch { return true; }
 }
@@ -73,9 +73,9 @@ export async function zoeGesperrtFuer(person: string | null | undefined): Promis
 /** Die Personen ohne Team-Konten (Takt-Läufe je Person, die Inhalte über alle Gesellschaften bauen). */
 export async function ohneTeamKonten(personen: readonly string[]): Promise<string[]> {
   const aus: string[] = [];
-  for (const p of personen) if (!(await zoeGesperrtFuer(p))) aus.push(p);
+  for (const p of personen) if (!(await manniGesperrtFuer(p))) aus.push(p);
   return aus;
 }
 
-/** 403 für operative Konten an ZOE (Gespräch, Kanäle). `reply` für Telegram/WhatsApp, die nur diesen Satz weitergeben. */
-export const nurOhneZoe = () => NextResponse.json({ ok: false, reply: NUR_OHNE_ZOE, fehler: NUR_OHNE_ZOE, error: NUR_OHNE_ZOE, operativ: true }, { status: 403 });
+/** 403 für operative Konten an Manni (Gespräch, Kanäle). `reply` für Telegram/WhatsApp, die nur diesen Satz weitergeben. */
+export const nurOhneManni = () => NextResponse.json({ ok: false, reply: NUR_OHNE_MANNI, fehler: NUR_OHNE_MANNI, error: NUR_OHNE_MANNI, operativ: true }, { status: 403 });

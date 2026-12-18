@@ -182,7 +182,7 @@ export function ControllingView() {
   async function analyse() {
     setBusy(true);
     try {
-      // Der Server liest die Monate selbst (17.10., L2 C2: dieselben wie Cockpit und ZOE) — die Seite schickt keinen Stand mehr mit.
+      // Der Server liest die Monate selbst (17.10., L2 C2: dieselben wie Cockpit und Manni) — die Seite schickt keinen Stand mehr mit.
       const r = await fetch('/api/controlling/analyse', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}) });
       const d = await r.json();
       setA({ briefing: d.briefing ?? '', fokus: d.fokus ?? [], risiken: d.risiken ?? [] });

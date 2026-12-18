@@ -1,11 +1,11 @@
 // ─── Prozesse — der Baustein-Katalog als Daten (Etappe B1, 21.10.; ANALYSE_100.md Punkte 22, 45, 51, 62; Entscheidung 21.10.) ──────────────────────────
 // Entscheidung 21.10.: „Jede vorhandene Anbindung wird ein Baustein mit eigener Einstellungs-Maske“ — Inbox (Gmail/IMAP), WhatsApp, Kalender, CRM (Kontakt, Firma,
-// Deal, Lead, Follow-up), Angebot, Rechnung, Aufgabe, Glocke, Telegram-Hinweis, ZOE, Heads, Fach-Agenten/Skills — und der Baukasten: Aktion, Raute,
+// Deal, Lead, Follow-up), Angebot, Rechnung, Aufgabe, Glocke, Telegram-Hinweis, Manni, Heads, Fach-Agenten/Skills — und der Baukasten: Aktion, Raute,
 // Warten, Schleife, Teilprozess, Fehlerkante (die Fehlerkante ist ein Ausgang jedes Knotens, `zweige.fehler`), Freigabe, Ende.
 //
 // Je Eintrag: Kennung, Name, Form, Kategorie (Auslöser · Aktion · Entscheidung · Warten · Agent · Teilprozess · Ende), Bahn, die Maske (Felder mit Typ,
 // Pflicht, Vorgabe, Auswahlquelle) und WOHER die Werkzeugklasse kommt — nie doppelt gepflegt:
-//   werkzeug   ein ZOE-Werkzeug: Klasse aus lib/werkzeuge/einordnung.ts (`EINORDNUNG`), KI-Kategorie aus dessen Gruppe (der Server löst sie auf:
+//   werkzeug   ein Manni-Werkzeug: Klasse aus lib/werkzeuge/einordnung.ts (`EINORDNUNG`), KI-Kategorie aus dessen Gruppe (der Server löst sie auf:
 //              lib/prozesse/werkstatt-server.ts `katalogAufgeloest`) — hier steht beides NICHT noch einmal;
 //   rechte     nur, wo es (bewusst) kein Werkzeug gibt — z. B. Mail-/WhatsApp-Entwurf, Angebot stellen, Löschen (`aussen`/`loeschen` sind heute bewusst
 //              kein Werkzeug) — dann auch `ki` (welche Bereichsdaten der Baustein nutzt);
@@ -49,7 +49,7 @@ export type AuswahlQuelle =
   | 'datumsfeld'       // Datumsfelder am Fall (lib/prozesse/ausloeser.ts DATUMS_FELDER)
   | 'fall-feld'        // Felder des Falls bzw. des Laufs (Empfänger = Kontakt des Falls …)
   | 'modell'           // angebundene Modelle der Instanz (lib/prozesse/modell-wahl.ts `modellOptionen`) — nie fest in der Maske
-  | 'werkzeug'         // ZOE-Werkzeuge des Business-Bereichs
+  | 'werkzeug'         // Manni-Werkzeuge des Business-Bereichs
   | 'schritt'          // Schritte DIESES Prozesses (die Werkstatt kennt sie selbst)
   | 'liste'            // Listen im Lauf: Ergebnis einer CRM-Abfrage dieses Prozesses (`abfrage:<Knoten>`) bzw. eine Liste am Fall
   // Feinschliff 24.10. (Werte für „nur wenn …“, lib/prozesse/feld-werte.ts): Kennungen aus dem Bestand des Haushalts — nur Business, nur Kennung + Name.
@@ -86,7 +86,7 @@ export interface KatalogEintrag {
   /** Welche Anbindung (Gruppe der Palette). */
   anbindung: string;
   form: ProzessForm; kategorie: KatalogKategorie; bahn: Bahn;
-  /** ZOE-Werkzeug — Klasse und KI-Kategorie kommen von dort. */
+  /** Manni-Werkzeug — Klasse und KI-Kategorie kommen von dort. */
   werkzeug?: string;
   /** Nur ohne Werkzeug: die Klasse (bewusst kein Werkzeug, z. B. Außenwirkung). */
   rechte?: Rechteklasse;
@@ -197,7 +197,7 @@ const LEAD_STATUS: readonly { id: string; label: string }[] = [
   { id: 'neu', label: 'neu' }, { id: 'kontaktiert', label: 'kontaktiert' }, { id: 'im_gespraech', label: 'im Gespräch' }, { id: 'qualifizierung', label: 'Qualifizierung' },
   { id: 'sql', label: 'SQL' }, { id: 'kein_fit', label: 'kein Fit' }, { id: 'ruht', label: 'ruht' }, { id: 'kunde', label: 'Kunde' },
 ];
-/** Felder der Akte, die „Karte ergänzen“ vorschlagen darf (N4 — dieselbe Whitelist wie lib/zoe/crm-vorschlag.ts `KARTE_KONTAKT_FELDER`/`KARTE_FIRMA_FELDER`). */
+/** Felder der Akte, die „Karte ergänzen“ vorschlagen darf (N4 — dieselbe Whitelist wie lib/manni/crm-vorschlag.ts `KARTE_KONTAKT_FELDER`/`KARTE_FIRMA_FELDER`). */
 export const KARTE_FELDER: readonly { id: string; label: string }[] = [
   { id: 'aufhaenger', label: 'Aufhänger (Kontakt)' }, { id: 'signale', label: 'Signale (Kontakt)' }, { id: 'marktinfo', label: 'Marktinfo (Kontakt)' },
   { id: 'recherche', label: 'Stand der Recherche (Kontakt)' }, { id: 'steckbrief', label: 'Steckbrief (Kontakt)' }, { id: 'vorgestelltDurch', label: 'Vorgestellt durch (Kontakt)' },
@@ -223,7 +223,7 @@ export const BAUSTEIN_KATALOG: readonly KatalogEintrag[] = [
     maske: [{ id: 'feld', label: 'Datum', typ: 'auswahl', quelle: 'datumsfeld', pflicht: true }, { id: 'versatzTage', label: 'Tage (negativ = vorher)', typ: 'zahl', min: -365, max: 365, pflicht: true, vorgabe: -14 },
       { id: 'werktage', label: 'Werktage zählen (Mo–Fr ohne Feiertage NRW)', typ: 'ja-nein', vorgabe: false }, { id: 'uhrzeit', label: 'Uhrzeit (ohne: 08:00)', typ: 'uhrzeit' }, BEDINGUNGEN(), VERKNUEPFUNG] },
   { id: 'ausloeser.hand', name: 'Von Hand', satz: 'Startet, wenn jemand auf „Starten“ klickt.', anbindung: 'Ablauf', form: 'ausloeser', kategorie: 'ausloeser', bahn: 'mensch', rechte: 'lesen', ki: [], feld: 'ausloeser', maske: [] },
-  { id: 'ausloeser.loop', name: 'Nach einem Loop', satz: 'Startet nach dem Morgen-Loop, dem Wochen-Loop oder dem Rückblick.', anbindung: 'ZOE', form: 'ausloeser', kategorie: 'ausloeser', bahn: 'system', rechte: 'lesen', ki: [], feld: 'ausloeser',
+  { id: 'ausloeser.loop', name: 'Nach einem Loop', satz: 'Startet nach dem Morgen-Loop, dem Wochen-Loop oder dem Rückblick.', anbindung: 'Manni', form: 'ausloeser', kategorie: 'ausloeser', bahn: 'system', rechte: 'lesen', ki: [], feld: 'ausloeser',
     maske: [{ id: 'loop', label: 'Loop', typ: 'auswahl', pflicht: true, optionen: LOOP_ARTEN.map(id => ({ id, label: { morgen: 'Morgen-Loop', woche: 'Wochen-Loop', rueckblick: 'Rückblick' }[id] })) }] },
   // 24.10. (Paket Ü 2): je Person ab Uhrzeit — einmal am Tag je Person des Teams mit Konto, Business-frei ruht er und kommt danach am selben Tag.
   { id: 'ausloeser.person', name: 'Je Person ab Uhrzeit', satz: 'Startet für jede Person des Teams einmal am Tag ab einer Uhrzeit — Business-frei ruht er und kommt danach am selben Tag.', anbindung: 'Ablauf', form: 'ausloeser', kategorie: 'ausloeser', bahn: 'system', rechte: 'lesen', ki: [], feld: 'ausloeser',
@@ -236,8 +236,8 @@ export const BAUSTEIN_KATALOG: readonly KatalogEintrag[] = [
   // ── Aufgabe ──
   { id: 'aufgabe.anlegen', name: 'Aufgabe anlegen', satz: 'Legt eine Aufgabe für eine Person an — Abhaken treibt den Lauf weiter.', anbindung: 'Aufgabe', form: 'schritt', kategorie: 'aktion', bahn: 'mensch', werkzeug: 'create_task',
     maske: [TV('titel', 'Titel'), WER('Verantwortlich', true), TAGE('fristTage', 'Fällig in (Tagen)'), PRIO, TV('beschreibung', 'Beschreibung', false)] },
-  { id: 'aufgabe.an-zoe', name: 'An ZOE geben', satz: 'Gibt eine Aufgabe an ZOE — sie bereitet einen Vorschlag vor, übernommen wird per Klick.', anbindung: 'ZOE', form: 'schritt', kategorie: 'aktion', bahn: 'agent', werkzeug: 'aufgabe_an_zoe',
-    maske: [TV('hinweis', 'Hinweis an ZOE', false)] },
+  { id: 'aufgabe.an-zoe', name: 'An Manni geben', satz: 'Gibt eine Aufgabe an Manni — sie bereitet einen Vorschlag vor, übernommen wird per Klick.', anbindung: 'Manni', form: 'schritt', kategorie: 'aktion', bahn: 'agent', werkzeug: 'aufgabe_an_zoe',
+    maske: [TV('hinweis', 'Hinweis an Manni', false)] },
   // ── Inbox, WhatsApp (nur Entwürfe — gesendet wird erst nach der Freigabe) ──
   { id: 'inbox.mail-entwurf', name: 'Mail-Entwurf', satz: 'Bereitet eine Mail im Postfach vor — gesendet wird erst nach der Freigabe.', anbindung: 'Inbox', form: 'nachricht', kategorie: 'aktion', bahn: 'system', rechte: 'aussen', ki: ['postfach', 'crm'], ansprache: { kanal: 'mail' },
     maske: [{ id: 'postfach', label: 'Postfach', typ: 'auswahl', quelle: 'postfach', pflicht: true }, AN_FALL, TV('betreff', 'Betreff'), TV('text', 'Text')] },
@@ -328,9 +328,9 @@ export const BAUSTEIN_KATALOG: readonly KatalogEintrag[] = [
     maske: [{ id: 'pruefung', label: 'Prüfung', typ: 'auswahl', pflicht: true, optionen: SCORE_PRUEFUNGEN.map(id => ({ id, label: { score: 'Lead-Score ≥ Schwelle', temperatur: 'Temperatur ist …', 'sql-bereit': 'SQL-bereit', mql: 'MQL erreicht' }[id] })) },
       { id: 'schwelle', label: 'Schwelle (0–100)', typ: 'zahl', min: 0, max: 100 },
       { id: 'temperatur', label: 'Temperatur', typ: 'mehrfach', optionen: TEMPERATUREN.map(id => ({ id, label: id === 'heiss' ? 'heiß' : id })) }] },
-  { id: 'entscheidung.modell', name: 'Entscheidung (Modell)', satz: 'Ein Modell ordnet ein — eigens markiert, mit Budget und Pflichtsatz.', anbindung: 'ZOE', form: 'entscheidung', kategorie: 'entscheidung', bahn: 'agent', rechte: 'lesen', ki: ['allgemein'], modellRaute: true, feld: 'raute',
+  { id: 'entscheidung.modell', name: 'Entscheidung (Modell)', satz: 'Ein Modell ordnet ein — eigens markiert, mit Budget und Pflichtsatz.', anbindung: 'Manni', form: 'entscheidung', kategorie: 'entscheidung', bahn: 'agent', rechte: 'lesen', ki: ['allgemein'], modellRaute: true, feld: 'raute',
     maske: [{ id: 'frage', label: 'Frage an das Modell', typ: 'langtext', pflicht: true, max: PROZESS_TEXT.frage }, WARUM, STUFE(), MODELL, BUDGET] },
-  { id: 'freigabe.stapel', name: 'Freigabe', satz: 'Wartet auf die Freigabe einer Person im Stapel: freigegeben, abgelehnt, abgelaufen.', anbindung: 'ZOE', form: 'freigabe', kategorie: 'entscheidung', bahn: 'mensch', rechte: 'vorschlag', ki: [],
+  { id: 'freigabe.stapel', name: 'Freigabe', satz: 'Wartet auf die Freigabe einer Person im Stapel: freigegeben, abgelehnt, abgelaufen.', anbindung: 'Manni', form: 'freigabe', kategorie: 'entscheidung', bahn: 'mensch', rechte: 'vorschlag', ki: [],
     maske: [WER('Wer gibt frei'), TAGE('fristTage', 'Frist (Tage)', 30)] },
 
   // ── Warten ──
@@ -348,8 +348,8 @@ export const BAUSTEIN_KATALOG: readonly KatalogEintrag[] = [
       { id: 'hoechstensStunden', label: 'Höchstens (Stunden)', typ: 'zahl', min: 1, max: PROZESS_GRENZEN.wartenStundenMax, hilfe: 'Statt Tagen — z. B. „Antwort binnen 4 Stunden“.' },
       { id: 'arbeitszeit', label: 'Arbeitszeit zählen (Werktage, 9–18 Uhr)', typ: 'ja-nein', vorgabe: false }] },
 
-  // ── Agenten (ZOE, Heads, Skills) ──
-  { id: 'agent.zoe', name: 'ZOE', satz: 'ZOE arbeitet einen Schritt ab — mit Vertrag, Budget und Rechte-Profil.', anbindung: 'ZOE', form: 'agent', kategorie: 'agent', bahn: 'agent', agent: true, feld: 'agent',
+  // ── Agenten (Manni, Heads, Skills) ──
+  { id: 'agent.zoe', name: 'Manni', satz: 'Manni arbeitet einen Schritt ab — mit Vertrag, Budget und Rechte-Profil.', anbindung: 'Manni', form: 'agent', kategorie: 'agent', bahn: 'agent', agent: true, feld: 'agent',
     maske: [{ id: 'auftrag', label: 'Auftrag', typ: 'langtext', pflicht: true, max: PROZESS_TEXT.auftrag }, STUFE(), MODELL, BUDGET, WARUM,
       { id: 'werkzeuge', label: 'Werkzeuge', typ: 'mehrfach', quelle: 'werkzeug' }, { id: 'brain', label: 'Gedächtnis: Brain', typ: 'ja-nein', vorgabe: false }, { id: 'akte', label: 'Gedächtnis: Akte des Falls', typ: 'ja-nein', vorgabe: true },
       { id: 'eingabe', label: 'Eingabe (Vertrag)', typ: 'vertrag' }, { id: 'ausgabe', label: 'Ausgabe (Vertrag)', typ: 'vertrag' }] },
@@ -383,9 +383,9 @@ export const BAUSTEIN_KATALOG: readonly KatalogEintrag[] = [
       { id: 'hoechstens', label: 'Höchstens je Lauf', typ: 'zahl', min: 1, max: PROZESS_GRENZEN.schleifeHoechstens, pflicht: true, vorgabe: 50, hilfe: 'Der Rest wird nie still gekürzt — er bleibt mit Hinweis für den nächsten Lauf.' }] },
 
   // ── Kundengewinnung (22.10., N3–N10 aus research/prozesse/VORLAGEN_KUNDENGEWINNUNG.md › 5.2) — nur über VORHANDENE Schreibwege; alles, was eine Person
-  //    anspricht, prüft die Kanal-Ampel (`ansprache`), Art. 18 und Werbesperre prüft der Vorschlag (lib/zoe/crm-vorschlag.ts). Nichts geht nach außen. ──
+  //    anspricht, prüft die Kanal-Ampel (`ansprache`), Art. 18 und Werbesperre prüft der Vorschlag (lib/manni/crm-vorschlag.ts). Nichts geht nach außen. ──
   { id: 'crm.entwurf-text', name: 'Text-Entwurf', satz: 'Bereitet einen Text zum Kopieren vor — LinkedIn-Nachricht, Anruf-Leitfaden, Intro, Danke, Einladung. Versendet wird nichts.', anbindung: 'CRM', form: 'schritt', kategorie: 'aktion', bahn: 'system', werkzeug: 'crm_vorschlag',
-    ansprache: { kanalFeld: 'kanal' }, schreibweg: 'crm_vorschlag (Arten nachricht_entwurf · anruf_leitfaden · einladung_entwurf · danke_entwurf — NUR_TEXT, lib/zoe/crm-vorschlag.ts)',
+    ansprache: { kanalFeld: 'kanal' }, schreibweg: 'crm_vorschlag (Arten nachricht_entwurf · anruf_leitfaden · einladung_entwurf · danke_entwurf — NUR_TEXT, lib/manni/crm-vorschlag.ts)',
     maske: [{ id: 'art', label: 'Was', typ: 'auswahl', pflicht: true, optionen: [{ id: 'nachricht_entwurf', label: 'Nachricht (LinkedIn bzw. Mail)' }, { id: 'anruf_leitfaden', label: 'Anruf-Leitfaden' }, { id: 'einladung_entwurf', label: 'Einladung' }, { id: 'danke_entwurf', label: 'Danke-Nachricht' }] },
       { id: 'kanal', label: 'Kanal', typ: 'auswahl', pflicht: true, optionen: [{ id: 'linkedin', label: 'LinkedIn' }, { id: 'mail', label: 'Mail' }, { id: 'telefon', label: 'Telefon' }, { id: 'einladung', label: 'Einladung' }] },
       TV('text', 'Text bzw. Gerüst', false, 'Ohne Text baut der Lauf ein Gerüst aus dem Fall (Anrede, Anlass, nächster Schritt, offene Kernfragen) — immer nur als Vorschlag.'), { id: 'anlass', label: 'Anlass (Pflicht bei gelbem Telefon)', typ: 'text', max: PROZESS_TEXT.feldText }] },

@@ -16,7 +16,7 @@ import { FARBE as C, TYP, LEUCHT } from '@/lib/make-one/design';
 import { Liste as ListeRahmen, Zeile, Leer, Knopf, Chip, Punkt, feld, ZeileAktionen, useRueckgaengig, useRueckfrage, Arbeitsflaeche, FilterKnopf, FilterGruppe } from '../../ui';
 import { PAPIERKORB_TAGE, papierkorbBis } from '@/lib/eintraege/sicher';
 import { WEG } from '@/lib/wege';
-import { zoeFragen } from '../ZoeFragen';
+import { manniFragen } from '../ManniFragen';
 import { Pillen } from '../teile';
 import type { CrmApi } from '../daten';
 import { suchPasst } from '@/lib/text/such-norm';
@@ -31,7 +31,7 @@ const FILTER: { id: Filter; label: string }[] = [{ id: 'alle', label: 'Alle' }, 
 const GES: { id: Gesellschaftskennung | 'alle'; label: string }[] = [{ id: 'alle', label: 'Alle Gesellschaften' }, ...KERN_EINHEITEN.map(e => ({ id: e.id, label: e.label }))];
 
 export function AngebotListe({ api, daten, onOeffnen, onNeu, kopf, hrefFuer }: { api: CrmApi; daten: AngebotDaten; onOeffnen: (id: string) => void; hrefFuer?: (id: string) => string; onNeu: (fuer?: { kontaktId: string; firmaId?: string }) => void;
-  /** Arbeitsfläche (31.10.): Kopf-Teile der Seite — ZOE/Head daneben, „+ Aktivität“ im „⋯“. */ kopf?: { neben?: ReactNode; mehr?: ReactNode } }) {
+  /** Arbeitsfläche (31.10.): Kopf-Teile der Seite — Manni/Head daneben, „+ Aktivität“ im „⋯“. */ kopf?: { neben?: ReactNode; mehr?: ReactNode } }) {
   // Neuer Kunde zum „+ Neues Angebot“ (26.10., Kevin; seit 31.10. im „⋯“ des Kopfs): wer noch nicht im System ist, wird hier angelegt — derselbe Weg wie die Kartei
   // (`kundeAnlegen`); danach „Angebot für … schreiben“ öffnet den Entwurf mit dem Kunden vorbelegt.
   const [kundeNeu, setKundeNeu] = useState(false);
@@ -150,7 +150,7 @@ export function AngebotListe({ api, daten, onOeffnen, onNeu, kopf, hrefFuer }: {
                 if (daten.nurEntwuerfe && a.status !== 'entwurf') return <Fragment key={a.id}>{zeile}</Fragment>;
                 return (
                   <ZeileAktionen key={a.id} titel={titel(a)} archiviert={!!a.archiviertAm} onArchivieren={() => archivieren(a)} onLoeschen={() => loeschen(a)}
-                    loeschenFragt={a.status !== 'entwurf'} href={hrefFuer ? hrefFuer(a.id) : WEG.angebot({ angebotId: a.id })} onOeffnen={() => onOeffnen(a.id)} mehr={[{ id: 'zoe', label: 'Mit ZOE besprechen', hinweis: 'ZOE öffnet mit diesem Bezug', tun: () => zoeFragen({ art: 'angebot', id: a.id }) }]}>
+                    loeschenFragt={a.status !== 'entwurf'} href={hrefFuer ? hrefFuer(a.id) : WEG.angebot({ angebotId: a.id })} onOeffnen={() => onOeffnen(a.id)} mehr={[{ id: 'zoe', label: 'Mit Manni besprechen', hinweis: 'Manni öffnet mit diesem Bezug', tun: () => manniFragen({ art: 'angebot', id: a.id }) }]}>
                   {zeile}
                   </ZeileAktionen>
                 );

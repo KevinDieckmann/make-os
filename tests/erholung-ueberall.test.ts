@@ -2,7 +2,7 @@
 // Wächter je Andock-Stelle, rein bzw. über den Quelltext: Block-Unterart `erholung` (Altbestand `reha` zählt gleich), andere sehen
 // Erholungs-Blöcke nur „Belegt“ (ohne Unterart); Routine-Kategorie „Erholung“ (fremde Routinen bleiben „Belegt“, ohne Kategorie);
 // Aufgaben-Marke nur Privat; Kapazität zieht geplante Erholung nur als Stunden ab (kein Termin, keine Art, kein Titel); Zeit-Bereich
-// „Erholung“; Heute-Widget nur in der Privat-Sicht; Register, Konto-Bestände, Routen-Register; ZOE nur mit Einwilligung (b).
+// „Erholung“; Heute-Widget nur in der Privat-Sicht; Register, Konto-Bestände, Routen-Register; Manni nur mit Einwilligung (b).
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -132,9 +132,9 @@ describe('(c) Ziele, Fokus & Heute', () => {
     expect(SEITEN_SUCHE.some(x => x.href === WEG.erholung())).toBe(true);
   });
 
-  it('ZOE bekommt die Erholung nur mit Einwilligung (b) über gatherBrain', () => {
+  it('Manni bekommt die Erholung nur mit Einwilligung (b) über gatherBrain', () => {
     const b = lies('lib/brain.ts');
-    expect(b).toContain("const erholung = gesundheitFrei ? await erholungZoeFuer(person, heute).catch(() => '') : '';");
+    expect(b).toContain("const erholung = gesundheitFrei ? await erholungManniFuer(person, heute).catch(() => '') : '';");
     expect(b).toMatch(/b\.erholung \? `\$\{koerper\}\\n\$\{daten\('erholung', b\.erholung\)\}` : koerper/);
   });
 });
@@ -176,7 +176,7 @@ describe('Daten & Recht', () => {
 
   it('keine persönlichen Inhalte im Code der Erholung (Wortliste der Gesundheits-Module)', () => {
     const KONKRET = /chronisch|entzündlich|kortison|salbe|tablette|medikament|infusion|spritze|dermatolog|neurolog|orthopäd|hautarzt|nikotin|tabak|rücken|ruecken|nacken|hüfte|gelenk/i;
-    for (const f of ['lib/gesundheit/erholung.ts', 'lib/gesundheit/erholung-lage.ts', 'lib/gesundheit/erholung-server.ts', 'lib/gesundheit/erholung-zoe.ts', 'components/os/gesundheit/Erholung.tsx', 'components/os/gesundheit/ErholungHeute.tsx', 'components/os/gesundheit/erholung-daten.ts', 'app/api/gesundheit/erholung/route.ts']) {
+    for (const f of ['lib/gesundheit/erholung.ts', 'lib/gesundheit/erholung-lage.ts', 'lib/gesundheit/erholung-server.ts', 'lib/gesundheit/erholung-manni.ts', 'components/os/gesundheit/Erholung.tsx', 'components/os/gesundheit/ErholungHeute.tsx', 'components/os/gesundheit/erholung-daten.ts', 'app/api/gesundheit/erholung/route.ts']) {
       expect(lies(f), f).not.toMatch(KONKRET);
       expect(lies(f), f).not.toMatch(/\bkevin\b|\bmalin\b/i);
     }

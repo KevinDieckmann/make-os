@@ -121,7 +121,7 @@ export interface PfeilText { weiter?: string; ja?: string; nein?: string; fehler
  */
 export type KnotenForm = 'schritt' | 'nachricht' | 'entscheidung' | 'erinnerung' | 'termin' | 'abstimmung';
 /**
- * Formen allgemeiner Prozesse (B1, Punkte 22 und 45): die des Fulfillments und dazu Auslöser (Startmarke mit Ereignis), Agent (Ton der ZOE-Kugel, Kopf mit
+ * Formen allgemeiner Prozesse (B1, Punkte 22 und 45): die des Fulfillments und dazu Auslöser (Startmarke mit Ereignis), Agent (Ton der Manni-Kugel, Kopf mit
  * Rolle), Warten, Schleife, Teilprozess, Freigabe (Menschen-Bahn, mit Schloss hinter jeder Außenwirkung) und Ende. Sonst keine neuen Formen.
  */
 export type ProzessForm = KnotenForm | 'ausloeser' | 'agent' | 'warten' | 'schleife' | 'teilprozess' | 'freigabe' | 'ende';
@@ -368,7 +368,7 @@ export interface SchlossMarke { fuer: string; grund: Extract<Rechteklasse, 'auss
 // ══ Agenten-Schritt (Punkte 51, 53, 54, 55) ═══════════════════════════════════════════════════════════════════════════════════════════════════════
 
 /**
- * Wer arbeitet: ZOE, ein Head (lib/agenten/katalog.ts, nur Business), ein Skill (er gehört einem Head) oder ein vorhandener Fach-Agent (lib/zoe/agenten.ts
+ * Wer arbeitet: Manni, ein Head (lib/agenten/katalog.ts, nur Business), ein Skill (er gehört einem Head) oder ein vorhandener Fach-Agent (lib/manni/agenten.ts
  * `AUSFUEHRBAR`, z. B. Research). Keine zweite Agentenwelt.
  */
 export type AgentWer = { art: 'zoe' } | { art: 'head'; headId: string } | { art: 'skill'; skillId: string } | { art: 'fach'; agentId: string };
@@ -381,7 +381,7 @@ export const KENNUNG_ARTEN = ['kontakt', 'firma', 'lead', 'deal', 'mandat', 'eve
 export interface VertragFeld { id: string; art: 'kennung' | 'zahl' | 'datum' | 'ja-nein' | 'auswahl'; kennung?: KennungArt; optionen?: string[]; pflicht?: boolean; liste?: boolean }
 /**
  * Der Agenten-Baustein (Entscheidung 21.10.: „wie ein n8n-AI-Agent-Knoten, aber mit unseren Dingen“): drei Andockpunkte — Modell (nur über das KI-Tor, Budget je Schritt),
- * Gedächtnis (Brain, Akte), Werkzeuge (ZOE-Werkzeuge mit ihrer Rechte-Klasse). Vertrag: Ein- und Ausgabe nur Kennungen. Pflichtsatz „Warum reicht keine Regel?“.
+ * Gedächtnis (Brain, Akte), Werkzeuge (Manni-Werkzeuge mit ihrer Rechte-Klasse). Vertrag: Ein- und Ausgabe nur Kennungen. Pflichtsatz „Warum reicht keine Regel?“.
  */
 export interface AgentSchritt {
   wer: AgentWer;
@@ -397,7 +397,7 @@ export interface AgentSchritt {
   /** Budget je Schritt in Cent (Pflicht, > 0). */
   budgetCent: number;
   gedaechtnis: AgentGedaechtnis;
-  /** ZOE-Werkzeuge (Namen aus lib/werkzeuge/einordnung.ts) — Teilmenge dessen, was ZOE, der Head bzw. der Skill hat. */
+  /** Manni-Werkzeuge (Namen aus lib/werkzeuge/einordnung.ts) — Teilmenge dessen, was Manni, der Head bzw. der Skill hat. */
   werkzeuge: string[];
   eingabe: VertragFeld[];
   ausgabe: VertragFeld[];

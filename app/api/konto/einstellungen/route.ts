@@ -14,7 +14,7 @@ import { istWirksamerInhaber } from '@/lib/zugang/inhaber';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-/** Nur mit Sitzung (x-make-user) — nie über den Dienstweg (ZOE, Skripte), auch nicht „im Auftrag“. */
+/** Nur mit Sitzung (x-make-user) — nie über den Dienstweg (Manni, Skripte), auch nicht „im Auftrag“. */
 async function inhaber(req: Request) {
   const p = personDerSitzung(req);
   const st = await ladeKonten();

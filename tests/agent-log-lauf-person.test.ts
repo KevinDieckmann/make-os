@@ -24,8 +24,8 @@ vi.mock('@/lib/anthropic', async orig => ({
   guthabenLeer: () => false,
   askText: async (o: { system?: string; user?: string }) => { prompts.push(`${o.system ?? ''}\n${o.user ?? ''}`); return { ok: true, text: 'Plan für heute' }; },
 }));
-vi.mock('@/lib/kalender/zoe-sicht-server', () => ({
-  termineFuerZoe: async () => ({ stand: null, quelle: 'icloud', einstellungen: {}, termine: [] }),
+vi.mock('@/lib/kalender/manni-sicht-server', () => ({
+  termineFuerManni: async () => ({ stand: null, quelle: 'icloud', einstellungen: {}, termine: [] }),
 }));
 
 const NUR_ICH = 'LAUF-NUR-ICH-AUFGABE-A';

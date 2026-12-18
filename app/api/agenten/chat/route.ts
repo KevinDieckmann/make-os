@@ -1,11 +1,11 @@
 // ─── Chat je Bereich: mit wem der Chat unten sprechen darf (10.10., Auftrag: „im Sales der Head of Sales, im Marketing der Head of Marketing
-// — und dann können wir immer zu ZOE umschalten“; lib/agenten/kontext-head.ts) ──────────────────────────────────────────────────────────
+// — und dann können wir immer zu Manni umschalten“; lib/agenten/kontext-head.ts) ──────────────────────────────────────────────────────────
 // GET `?space=privat|business` → `ChatKontextAntwort`: die Heads DIESER Sicht, die die Person sehen darf (EINE Filterstelle
 // lib/agenten/sicht.ts — Business-Heads nie in der Privat-Sicht, Privat-Heads nur volle Mitglieder, Gesundheit nur mit Einwilligung (a)+(b)
 // der Person selbst), je Head ob er gerade gesperrt ist (Not-Aus, aus), `fehlt` (nur, was die Person selbst ändern kann: die eigene
-// Gesundheits-Einwilligung) und die eigene Wahl „passender Head“ / „immer ZOE“. Leicht: keine Kennzahlen, keine Threads, kein Modell.
+// Gesundheits-Einwilligung) und die eigene Wahl „passender Head“ / „immer Manni“. Leicht: keine Kennzahlen, keine Threads, kein Modell.
 // POST `{ wahl: 'seite' | 'zoe' }` → die Wahl im Index der Threads der Person (`agenten-faeden--<person>` › `chat`, kein neuer Bestand).
-// Gesprochen wird über die vorhandenen Wege (Head: POST /api/agenten/faden `senden`, ZOE: /api/kimmi) — hier nie.
+// Gesprochen wird über die vorhandenen Wege (Head: POST /api/agenten/faden `senden`, Manni: /api/kimmi) — hier nie.
 // Nur die Person selbst (`eigenePerson`, Dienstweg 403), keine Personen-Parameter, Körper ≤ 2 KB, Bau-Kennung beim Schreiben.
 import { NextResponse } from 'next/server';
 import { eigenePerson } from '@/lib/zugang/tor';
@@ -49,7 +49,7 @@ export async function POST(req: Request) {
   if (z instanceof NextResponse) return z;
   let b: Record<string, unknown>;
   try { b = await jsonBegrenzt(req, 2_000); } catch (e) { return jsonZuGross(e) ?? nein(400, 'Kein gültiges JSON.'); }
-  if (!b || typeof b !== 'object' || !istChatWahl(b.wahl)) return nein(400, 'wahl ist „seite“ (passender Head) oder „zoe“ (immer ZOE).');
+  if (!b || typeof b !== 'object' || !istChatWahl(b.wahl)) return nein(400, 'wahl ist „seite“ (passender Head) oder „zoe“ (immer Manni).');
   const wahl = b.wahl;
   const r = await indexAendern(z.person, () => ({ e: wahl, neu: { chat: { wahl, am: new Date().toISOString() } } }));
   return r.ok ? NextResponse.json({ ok: true, wahl: r.e }) : nein(r.status, r.fehler);

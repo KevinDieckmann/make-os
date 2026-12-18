@@ -73,7 +73,7 @@ export interface KiProtokollEintrag {
   kostenCent?: number;
   /**
    * Lauf-Spur (10.10., Paket V1): Kennung des Abschnitts (`spur`) und der Kette (`kette`), zu denen dieser Aufruf gehört — nur Kennungen
-   * `lauf-<uuid>` (lib/agenten/spur.ts). Damit lässt sich jeder Aufruf einer Kette ZOE → Head → Mitarbeiter zuordnen.
+   * `lauf-<uuid>` (lib/agenten/spur.ts). Damit lässt sich jeder Aufruf einer Kette Manni → Head → Mitarbeiter zuordnen.
    */
   spur?: string;
   kette?: string;

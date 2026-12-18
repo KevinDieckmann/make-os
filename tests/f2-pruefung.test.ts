@@ -15,8 +15,8 @@ import { familieQuellen, geburtstageAus } from '@/lib/kalender/quellen-geburtsta
 import { geburtstagFuer, type Geburtstag } from '@/lib/kalender/geburtstag';
 import { aufgabenAnonymisieren } from '@/lib/crm/person-bestaende';
 import { blockKollision } from '@/lib/planung/bloecke';
-import { vorschlagSichtbar } from '@/lib/zoe/stapel';
-import { risikoVon, gruppeVon } from '@/lib/zoe/register';
+import { vorschlagSichtbar } from '@/lib/manni/stapel';
+import { risikoVon, gruppeVon } from '@/lib/manni/register';
 import { familieTageTot, familieTageBereinigen, familieReparieren } from '@/lib/crm/verbindungen-familie';
 import { wendeFamilieAn, startBestand } from '@/lib/familie/speicher';
 import { anlassSauber } from '@/lib/aufgaben/saeubern';
@@ -169,7 +169,7 @@ describe('M5 · plan_block-Kollision', () => {
   });
 });
 
-describe('M6 · ZOE-Vorschläge nur der Person (Heute = Stapel)', () => {
+describe('M6 · Manni-Vorschläge nur der Person (Heute = Stapel)', () => {
   it('eigene und die des Systems; Haushalt nur für Mitglieder', () => {
     expect(vorschlagSichtbar({ person: 'kevin', gruppe: 'kalender' }, 'kevin', true)).toBe(true);
     expect(vorschlagSichtbar({ person: 'malin', gruppe: 'kalender' }, 'kevin', true)).toBe(false);

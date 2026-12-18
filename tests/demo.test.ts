@@ -137,7 +137,7 @@ describe('Saat', () => {
     expect(eh?.behandlungen[0].termine.filter(t => t.erledigt)).toHaveLength(2);
     expect(eh?.einheiten).toHaveLength(4);
     expect(eh?.ziele).toHaveLength(1);
-    // Heute (10.10.): zwei Freigaben von ZOE im Stapel und die Top 3 von Lena im Business (ZOEs Vorschlag übernommen) — Privat bleibt im Zustand „Vorschlag“.
+    // Heute (10.10.): zwei Freigaben von Manni im Stapel und die Top 3 von Lena im Business (Mannis Vorschlag übernommen) — Privat bleibt im Zustand „Vorschlag“.
     expect(n['Heute: Top 3 und Freigaben']).toBeGreaterThanOrEqual(4);
     const t3 = await db.loadJson<{ tage: Record<string, { business?: { ids: string[]; von: string }; privat?: unknown }> }>('heute-top3--lena');
     const heuteTag = Object.values(t3?.tage ?? {})[0];
@@ -435,14 +435,14 @@ describe('Zurücksetzen (MAKE_OS_DEMO=1)', () => {
     const ub = await db.loadJson<{ uebergaben: { an: string; nachrichten: { anhaenge: { ablage?: string }[] }[] }[] }>('inbox-uebergaben--demo');
     expect(ub?.uebergaben.filter(u => u.an === 'jonas')).toHaveLength(2);
     expect(ub?.uebergaben.some(u => u.nachrichten.some(n => n.anhaenge.some(a => a.ablage)))).toBe(true);
-    const { lies } = await import('@/lib/zoe/stapel');
+    const { lies } = await import('@/lib/manni/stapel');
     expect((await lies('offen')).filter(v => v.bezug?.art === 'inbox' && v.person === 'lena').length).toBeGreaterThan(0);
     const suche = (await import('@/app/api/inbox/suche/route')) as unknown as { GET: Handler };
     const treffer = async (q: string, p: string) => ((await (await suche.GET(new Request(`http://test/api/inbox/suche?q=${q}`, { headers: sitzung(p) }))).json()).treffer ?? []) as { art: string }[];
     expect((await treffer('Rechnung-2026', 'jonas')).map(t => t.art)).toEqual(['uebergabe']);
     expect(await treffer('Kooperationsanfrage', 'jonas')).toEqual([]);
     expect((await treffer('Kooperationsanfrage', 'lena')).length).toBe(1);
-    // KI-Beispiele (15.10., B13): mit MAKE_OS_DEMO=1 zeigt die Demo Ergebnisse der Heads, des Head of Finance, von ZOE und der Analyse —
+    // KI-Beispiele (15.10., B13): mit MAKE_OS_DEMO=1 zeigt die Demo Ergebnisse der Heads, des Head of Finance, von Manni und der Analyse —
     // jedes als Beispiel markiert (Riegel und Einzelheiten: tests/demo-ki-beispiele.test.ts).
     const { istBeispiel } = await import('@/lib/demo/beispiel');
     for (const h of ['head-sales', 'head-marketing', 'head-event', 'haushalt-chef--demo']) {

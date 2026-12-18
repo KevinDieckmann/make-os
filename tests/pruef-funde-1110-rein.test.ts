@@ -305,7 +305,7 @@ describe('M6 — Art. 18: keine Anhang-Kopien bei der Übergabe', () => {
   });
 });
 
-describe('M7 — ZOE-Entwurf prüft Art. 18 live gegen die Kartei', () => {
+describe('M7 — Manni-Entwurf prüft Art. 18 live gegen die Kartei', () => {
   const kartei = [k('frei', { email: 'frei@example.invalid' }), k('art18', { email: 'gesperrt@example.invalid', eingeschraenkt: { seit: HEUTE, grund: 'x', von: A } as Kontakt['eingeschraenkt'] })];
   it('über die Kennung oder die Adresse (auch weitere Adressen) erkannt', () => {
     expect(gegenueberEingeschraenkt('c-art18', undefined, kartei)).toBe(true);

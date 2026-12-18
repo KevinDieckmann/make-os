@@ -27,13 +27,13 @@ import { befunde } from '@/lib/crm/befunde';
 import { HEADS, HEAD_NAME } from '@/lib/heads/prompt';
 import { leererStand, standName, type HeadStand } from '@/lib/heads/stand';
 import { localDay } from '@/lib/zeit';
-import { personAus } from '@/lib/zoe/raum';
+import { personAus } from '@/lib/manni/raum';
 import { fuerDich, teamFeed, verantwortlich, TEAM } from '@/lib/crm/team';
 import { flussAusCrm } from '@/lib/fluss/server';
 import { istNetzwerkenEvent } from '@/lib/crm/marke';
 import { wochenScoreboard, verlaufEintrag, verlaufFortschreiben, verlaufSeit, gleicherStand, jePersonSieben, VERLAUF_SPEICHER, type TraktionVerlauf, type VerlaufTag } from '@/lib/crm/scoreboard';
 import { ladeStand as ladeTelegram, chatsFuerPerson, telegramKonfiguriert } from '@/lib/telegram';
-import { botenKanalFuer, botenEingerichtet } from '@/lib/zoe/an-person';
+import { botenKanalFuer, botenEingerichtet } from '@/lib/manni/an-person';
 import { planWochenziele } from '@/lib/crm/planung-server';
 import { brevoVerlaufMischen, BREVO_LINK } from '@/lib/brevo/traktion';
 import { massnahmenFuer } from '@/lib/brevo/massnahmen-server';
@@ -93,7 +93,7 @@ export async function GET(req: Request) {
     schnappschuss(verlaufEintrag(t, heute, jePersonSieben(kontakte, crm, heute)), heute),
     ladeTelegram().catch(() => null),
     fortschreiben('traktion-index', datei, index, heute, kontakte.length > 0 || !!quellen.brevo?.tage.length),
-    // 7.3 (08.10.): der EINE Sendeweg (`anPersonMelden`: ZOE auf WhatsApp, sonst Telegram) — die Karte nennt den Kanal der Person.
+    // 7.3 (08.10.): der EINE Sendeweg (`anPersonMelden`: Manni auf WhatsApp, sonst Telegram) — die Karte nennt den Kanal der Person.
     botenKanalFuer(ich).catch(() => null),
     botenEingerichtet().catch(() => false),
     // 10.10. (Schnellknopf „Planung“): die Wochenziele aus der Planung — ohne Plan null, das Scoreboard bleibt wie bisher.

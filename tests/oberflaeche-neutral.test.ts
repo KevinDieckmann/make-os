@@ -48,14 +48,14 @@ const ERLAUBT: { datei: string; regel: string; text: string; grund: string }[] =
 
 /** Weitere Dateien mit Texten an die Oberfläche (außerhalb von components/ und app/os). */
 const WEITERE = ['lib/make-one/seiten.ts', 'lib/make-one/einstellungen.ts', 'lib/datenschutz/nachweise.ts', 'lib/crm/netzwerken.ts', 'lib/crm/besuche.ts',
-  'lib/crm/planung.ts', 'lib/zoe/crm-bezug.ts', 'lib/steuern/rechnen.ts', 'lib/oauth.ts', 'lib/zoe-whatsapp/meta.ts', 'lib/make-one/backlog-data.ts',
+  'lib/crm/planung.ts', 'lib/manni/crm-bezug.ts', 'lib/steuern/rechnen.ts', 'lib/oauth.ts', 'lib/manni-whatsapp/meta.ts', 'lib/make-one/backlog-data.ts',
   'lib/crm/scoring.ts', 'lib/crm/person-anlegen.ts', 'lib/crm/netzwerken-server.ts', 'lib/finanzen/handwerte.ts', 'lib/finanzen/annahmen-felder.ts',
-  'lib/business/register.ts', 'lib/zoe/crm-werkzeuge.ts', 'lib/zoe/crm-werkzeug-defs.ts', 'lib/crm/speicher-register.ts', 'lib/datenschutz/einrichtung.ts',
+  'lib/business/register.ts', 'lib/manni/crm-werkzeuge.ts', 'lib/manni/crm-werkzeug-defs.ts', 'lib/crm/speicher-register.ts', 'lib/datenschutz/einrichtung.ts',
   'lib/crm/loeschfristen.ts', 'lib/brain/vault-ziel.ts', 'lib/betrieb/betreiber.ts', 'lib/make-one/fach-namen.ts',
   // 14.10. (Kevins Entscheidungen): Vorgaben, die vorher feste Vornamen bzw. Firmen trugen — jetzt aus Konten, Einheiten oder Instanz-Daten.
   'lib/crm/team-liste.ts', 'lib/kalender/einstellungen.ts', 'lib/finanzen/haushalt/einordnung.ts', 'lib/finanzen/haushalt/kategorien.ts',
   'lib/finanzen/haushalt/gesamt.ts', 'lib/crm/marke.ts', 'lib/crm/reihen-server.ts', 'lib/crm/wertelisten.ts',
-  'lib/zoe/vorschlag-anzeige.ts', 'lib/make-one/liquiditaet.ts',
+  'lib/manni/vorschlag-anzeige.ts', 'lib/make-one/liquiditaet.ts',
   // 14.10. (Abnahme-Reste 2): Zeilennamen des Rechenkerns (Zahlungskalender) und die Kalender-Dateien mit Namen (Altweg, Zuordnung, Schnelleingabe).
   'lib/finanzen/rechenkern.ts', 'lib/kalender/apple-altweg.ts', 'lib/kalender/belegt.ts', 'lib/kalender/schnell.ts', 'app/api/apple-calendar/route.ts',
   // 21.10. (Prozesse): Titel, Steckbriefe und Schritte des Prozess-Registers stehen auf der Landkarte (u. a. die Veranstaltungsmarke — nur über MARKE_EVENTS).
@@ -70,7 +70,7 @@ const WEITERE = ['lib/make-one/seiten.ts', 'lib/make-one/einstellungen.ts', 'lib
 const BETREIBER_TEXT = new RegExp(`${BETREIBER_WISSEN.source}|Claude baut|baut Claude`);
 /** Weitere Dateien, deren Texte die Oberfläche erreichen (Head of IT, Selbstprüfung, Verzeichnis, Verbindungen, Fehlermeldungen). */
 const WEITERE_BETREIBER = ['lib/hoi/lage.ts', 'lib/medien/hoi.ts', 'lib/crm/datenschutz.ts', 'lib/onboarding-status.ts', 'lib/google/verbindung.ts',
-  'lib/medien/speicher-ordner.ts', 'lib/medien/upload-server.ts', 'lib/medien/export.ts', 'lib/whatsapp/konfig.ts', 'lib/zoe-whatsapp/konfig.ts',
+  'lib/medien/speicher-ordner.ts', 'lib/medien/upload-server.ts', 'lib/medien/export.ts', 'lib/whatsapp/konfig.ts', 'lib/manni-whatsapp/konfig.ts',
   'lib/whoop/konfig.ts', 'lib/make-one/agents-data.ts', 'lib/store/protokoll-kette.ts', 'app/api/konto/einrichten/route.ts'];
 interface HinterBetreiber { datei: string; text: string; tor: string; torIn?: string; grund: string }
 const HINTER_BETREIBER: HinterBetreiber[] = [
@@ -78,7 +78,7 @@ const HINTER_BETREIBER: HinterBetreiber[] = [
   { datei: 'lib/hoi/lage.ts', text: '*', tor: 'befundeFuerInstanz', torIn: 'lib/hoi/innen.ts', grund: 'Befunde gehen nur über lage() raus — außerhalb der Betreiber-Instanz `befundeFuerInstanz` (Test „Head of IT“)' },
   { datei: 'lib/medien/hoi.ts', text: '*', tor: 'medienBefunde', torIn: 'lib/hoi/lage.ts', grund: 'Medien-Befunde des Head of IT — fließen in befundeAus und damit durch `befundeFuerInstanz`' },
   { datei: 'lib/whatsapp/konfig.ts', text: '*', tor: 'istBetreiberInstanz()) ? whatsappFehlend()', torIn: 'lib/whatsapp/server.ts', grund: 'Namen der Umgebungswerte — der Status nennt sie nur der Betreiber-Instanz' },
-  { datei: 'lib/zoe-whatsapp/konfig.ts', text: '*', tor: 'istBetreiberInstanz()) ? zoeWhatsappFehlend()', torIn: 'lib/zoe-whatsapp/verwalten.ts', grund: 'Namen der Umgebungswerte (und Log beim Start) — der Status nennt sie nur der Betreiber-Instanz' },
+  { datei: 'lib/manni-whatsapp/konfig.ts', text: '*', tor: 'istBetreiberInstanz()) ? manniWhatsappFehlend()', torIn: 'lib/manni-whatsapp/verwalten.ts', grund: 'Namen der Umgebungswerte (und Log beim Start) — der Status nennt sie nur der Betreiber-Instanz' },
   { datei: 'lib/whoop/konfig.ts', text: '*', tor: '(await istBetreiberInstanz()) ? fehlt : []', torIn: 'lib/whoop/verbindung.ts', grund: 'Namen der Umgebungswerte — der Status nennt sie nur der Betreiber-Instanz' },
   // Einzelne Stellen.
   { datei: 'lib/datenschutz/nachweise.ts', text: 'MAKE_OS_', tor: 'v2FuerInstanz', torIn: 'app/api/datenschutz/nachweise/route.ts', grund: 'Bereitschaft v2 — außerhalb der Betreiber-Instanz `v2FuerInstanz`' },
@@ -110,7 +110,7 @@ const HINTER_BETREIBER: HinterBetreiber[] = [
   { datei: 'components/os/inbox/GmailVerbinden.tsx', text: 'GOOGLE_GMAIL_EINRICHTEN.md', tor: 'useBetreiber() === true', grund: 'Anleitung nur in der Betreiber-Instanz' },
   { datei: 'components/os/kalender/google-verbinden.ts', text: 'GOOGLE_CLIENT_ID', tor: 'betreiber === true ? GOOGLE_NICHT_EINGERICHTET', grund: 'Umgebungswerte nur in der Betreiber-Instanz (`googleNichtEingerichtet`; die Karte zeigt sie nur mit `betreiber`)' },
   { datei: 'components/os/whatsapp/WhatsappKarte.tsx', text: '*', tor: 'useBetreiber', grund: 'Skript und Umgebungswerte nur in der Betreiber-Instanz (Anleitung, Freigabe, Schlüssel erneuern)' },
-  { datei: 'components/os/zoe-whatsapp/ZoeWhatsappKarte.tsx', text: 'deploy/zoe-whatsapp-verbinden.sh', tor: 'useBetreiber() === true', grund: 'Skript nur in der Betreiber-Instanz' },
+  { datei: 'components/os/manni-whatsapp/ManniWhatsappKarte.tsx', text: 'deploy/zoe-whatsapp-verbinden.sh', tor: 'useBetreiber() === true', grund: 'Skript nur in der Betreiber-Instanz' },
   { datei: 'components/os/brevo/BrevoKarte.tsx', text: 'deploy/brevo-verbinden.sh', tor: 'useBetreiber() === true', grund: 'Skript nur in der Betreiber-Instanz (einrichten, Schlüssel erneuern) — sonst `BETREIBER_RICHTET_EIN`' },
 ];
 /** Treffer, die kein Betreiber-Wissen sind (Adresse ohne Anzeige, Dateiformat, die Regel selbst) — nur mit Grund. */

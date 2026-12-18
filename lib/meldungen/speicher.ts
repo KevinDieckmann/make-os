@@ -36,7 +36,7 @@ import { spaceVonAufgabe } from '@/lib/make-one/space-regeln';
 import { businessFreiIdsAufloesen, businessFreiSammeln, istBusinessMeldung, meldungBereich, type BusinessFreiLage } from './regeln';
 import { aufgabenNurBereich } from '@/lib/aufgaben/bereich-sicht';
 import { anstehendFuerSpace, type Anstehend } from '@/lib/heute/anstehend';
-import { speicherFuer } from '@/lib/zoe/raum';
+import { speicherFuer } from '@/lib/manni/raum';
 import { personStandSaeubern, routinenPersonName } from '@/lib/planung/routinen-person';
 import type { Routine } from '@/lib/planung/typen';
 
@@ -90,6 +90,8 @@ export function telegramText(m: Pick<Meldung, 'art' | 'titel'> & Partial<Pick<Me
   if (m.art === 'produkte' && /^Ein Deal in Brevo ist gewonnen/.test(m.titel)) return 'Ein neuer Kunde wartet auf „Projekt starten“ — Details in MAKE OS';
   if (m.art === 'produkte') return 'Bei Produkte & Mandate wartet ein Vorschlag — Details in MAKE OS';
   // Prozesse (21.10., C1): nie Prozess-, Kunden- oder Personennamen auf einen Messenger.
+  // Manni von selbst (14.12.): die Morgen-Runde „Was hängt“ — nie Titel, Kunden oder Zahlen auf einen Messenger.
+  if (m.art === 'prozess' && m.bezug?.id === 'manni-runde') return 'Manni hat etwas für dich bereit — Details in MAKE OS';
   if (m.art === 'prozess') return 'Ein Prozess braucht dich — Details in MAKE OS';
   // Formulare (25.10.): nie Firma, Nummer oder Vertriebler auf einen Messenger.
   // Bausteine (31.10.): eine Bestellung der Website wartet — nie Firma, Baustein oder Betrag auf einen Messenger (Glocke mit der vorhandenen Art „angebot“).

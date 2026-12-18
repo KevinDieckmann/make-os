@@ -1,7 +1,7 @@
 // ─── Gmail — Antworten und Senden (Server, 03.10.2026) ───────────────────────
 // Kevin 03.10.: „Bei uns in der Inbox bekommen wir die Antworten und formulieren das Ganze.“ Formuliert wird in MAKE OS
-// (optional mit dem Entwurf von ZOE) — GESENDET wird nur auf den Einzelklick der Person (die Route lehnt den Dienstweg ab:
-// ZOE, Takt und Arbeiter können nie senden; Versand-Regel „jede Mail erst Entwurf + Einzelklick“).
+// (optional mit dem Entwurf von Manni) — GESENDET wird nur auf den Einzelklick der Person (die Route lehnt den Dienstweg ab:
+// Manni, Takt und Arbeiter können nie senden; Versand-Regel „jede Mail erst Entwurf + Einzelklick“).
 //   · Antwort im Thread: `threadId`, `In-Reply-To` (Message-ID der beantworteten Mail), `References` (bisherige + diese), `Re:`
 //   · Absender: die eigene Adresse der Person oder ein verifizierter „Senden als“-Alias aus Gmail (`sendAs.list`) — nie eine
 //     andere Adresse (Absender-Fälschung); bei einer Antwort der Alias, an den die Mail ging

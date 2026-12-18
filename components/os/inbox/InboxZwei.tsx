@@ -1,7 +1,7 @@
 'use client';
 
 // ─── MAKE OS — Inbox 2: das Lagebild aller Kommunikation (06.10.2026; ersetzt InboxSchlank + /os/inbox/voll) ─────────
-// INBOX_KONZEPT.md (Abschnitte 4, 5, 12): oben das LAGEBILD je Bereich (Zahlen anklickbar = Filter) + der ZOE-Satz (nur Vorschlag),
+// INBOX_KONZEPT.md (Abschnitte 4, 5, 12): oben das LAGEBILD je Bereich (Zahlen anklickbar = Filter) + der Manni-Satz (nur Vorschlag),
 // darunter die Postfach-Leiste (Punkt je Postfach: Smaragd aktuell · gelb verzögert · Granat Anmeldung abgelehnt) und die
 // ARBEITSLISTE in fester Reihenfolge: Wiedervorlage fällig → Antworten → Nachfassen fällig → Termine → Geld & Papier → Neue Absender
 // (Zulassen · Blocken in der Zeile) → Info & Rundschreiben (eingeklappt, am Stück wegräumen). Rechner: Liste links, Gespräch rechts
@@ -13,7 +13,7 @@
 // Teilen (08.10., Lücke 6 „Business Couple“): Fach „Übergeben“ (Kopien an bzw. von mir, `offen=ub-…` öffnet sie), „wer kümmert sich“ an
 // Gesprächen der Team-Postfächer und bei WhatsApp, Suchfeld oben (am Handy hinter der Lupe, Taste „/“) — Suche auf dem Server über das,
 // was die Person sieht (/api/inbox/suche), Ergebnisse mit Hervorhebung statt der Arbeitsliste (seit 10.10. auch Anhang-Namen).
-// Aufgaben-Vorschläge (10.10., Roadmap Phase 1): unter dem ZOE-Satz „Vorschläge holen“ + Schalter „automatisch“ (`AufgabenVorschlaege`) — das
+// Aufgaben-Vorschläge (10.10., Roadmap Phase 1): unter dem Manni-Satz „Vorschläge holen“ + Schalter „automatisch“ (`AufgabenVorschlaege`) — das
 // Regelwerk legt Vorschläge in die EIGENEN Freigaben, angelegt wird dort per Klick.
 // Ansicht & Ordnung (09.10., Kevin: „ansehen können — sortiert … auf das Postfach klicken, z. B. MAKE Innovation oder KD Ventures“):
 //   · BEREICHS-LEISTE oben (wischbare Reiter): „Alle“ + je Bereich mit Postfächern der Person, mit Ungelesen-Zähler — Klick = nur dessen
@@ -407,7 +407,7 @@ export function InboxZwei() {
 
   // ── Arbeitsfläche (29.10., Kevin: „die Aufteilung in der Inbox schlecht von der Darstellung her … das Scrolling macht keinen Sinn“) ──────────
   // Kopf in EINER Zeile (Titel · „n brauchen Antwort“ · ⋯), darunter Suche + Ordnung + „Filter ▾“ in EINER Zeile; die Liste links und das Gespräch rechts
-  // füllen die Höhe und rollen je für sich. Ohne offenes Gespräch steht rechts das Lagebild (ZOE-Satz, Vorschläge, Postfächer, Fluss); in einer Spalte
+  // füllen die Höhe und rollen je für sich. Ohne offenes Gespräch steht rechts das Lagebild (Manni-Satz, Vorschläge, Postfächer, Fluss); in einer Spalte
   // (schmal, Handy) steht es kurz über der Liste. Die Fächer sind Abschnitte EINER Liste (keine Karten in Karten).
   const liste = sucht ? (
     <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 14, minWidth: 0, paddingTop: 12 }}>
@@ -478,7 +478,7 @@ export function InboxZwei() {
       v={{ betreff: neueMail.betreff ?? '', von: [], postfaecher: s.postfaecher.filter(p => p.quelle !== 'whatsapp' && p.zustand.stufe !== 'anmeldung').map(p => ({ id: p.id, name: `${p.anzeigename} · ${p.bereichName}` })), start: { an: neueMail.an, text: neueMail.text, betreff: neueMail.betreff }, ...(neueMail.anhaenge?.length ? { anhaenge: neueMail.anhaenge } : {}), ...(neueMail.beleg ? { beleg: neueMail.beleg } : {}) }} />
   ) : null;
 
-  /** Das Lagebild: rechts, solange kein Gespräch offen ist (zwei Spalten); in einer Spalte kurz über der Liste — nur die Zahlen und der ZOE-Satz
+  /** Das Lagebild: rechts, solange kein Gespräch offen ist (zwei Spalten); in einer Spalte kurz über der Liste — nur die Zahlen und der Manni-Satz
    *  (Postfächer im „⋯“, Vorschläge, Fluss und Tastenhilfe nur in der Spalte rechts), damit die Liste oben bleibt. */
   const lagebild = (voll: boolean) => (s && s.postfaecher.length > 0 && !sucht ? (
     <div style={{ display: 'grid', gap: 16, minWidth: 0 }} data-inbox="lagebild">
@@ -496,7 +496,7 @@ export function InboxZwei() {
         ))}
         <button type="button" disabled={!s.zoe.gespraech} onClick={() => s.zoe.gespraech && setOffenId(s.zoe.gespraech)} data-inbox="zoe-satz"
           style={{ textAlign: 'left', background: 'none', border: 'none', padding: '6px 0 0', minHeight: 44, color: C.ink, fontFamily: SCHRIFT.text, fontSize: TYP.body, lineHeight: 1.45, cursor: s.zoe.gespraech ? 'pointer' : 'default' }}>
-          <span style={{ fontSize: TYP.mikro, letterSpacing: '.08em', textTransform: 'uppercase', color: C.inkLeise, display: 'block' }}>ZOE schlägt vor</span>
+          <span style={{ fontSize: TYP.mikro, letterSpacing: '.08em', textTransform: 'uppercase', color: C.inkLeise, display: 'block' }}>Manni schlägt vor</span>
           {s.zoe.text}{s.zoe.gespraech ? ' ›' : ''}
         </button>
         {voll && <AufgabenVorschlaege meldung={t => melden(t)} space={space} />}

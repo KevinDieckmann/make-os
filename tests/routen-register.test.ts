@@ -66,8 +66,8 @@ const OFFEN_ERLAUBT: Record<string, Methode[]> = {
   'brevo/webhook': ['POST'], // Brevo Paket C (13.11.): Bearer-Token (zeitkonstant), nur Deal-Kennung, Pull-Back — prüft die Route selbst (tests/brevo-gewonnen-route.test.ts)
   'whoop/webhook': ['POST'], // WHOOP: X-WHOOP-Signature über Zeitstempel + Rohkörper — prüft die Route selbst (tests/whoop-webhook.test.ts)
   'whatsapp/webhook': ['GET', 'POST'], // Meta: Verify-Token bzw. X-Hub-Signature-256 — prüft die Route selbst (tests/whatsapp-webhook.test.ts)
-  'zoe/whatsapp/webhook': ['GET', 'POST'], // ZOE-Nummer (08.10.): Verify-Token bzw. X-Hub-Signature-256 der ZOE-Nummer — prüft die Route selbst (tests/zoe-whatsapp-route.test.ts)
-  'jarvis/[...pfad]': ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'], // nur 308 → /api/zoe/*
+  'manni/whatsapp/webhook': ['GET', 'POST'], // Manni-Nummer (08.10.): Verify-Token bzw. X-Hub-Signature-256 der Manni-Nummer — prüft die Route selbst (tests/manni-whatsapp-route.test.ts)
+  'jarvis/[...pfad]': ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'], // nur 308 → /api/manni/*
   'state/aenderungen': ['POST'], // nur 405
 };
 
@@ -118,7 +118,7 @@ describe('Routen-Register (statisch)', () => {
 
   it('öffentliche Wege der Middleware sind im Register „offen“ (und nur die)', () => {
     const mw = readFileSync(path.join(WURZEL, 'middleware.ts'), 'utf8');
-    for (const p of ['konto\\/(status|anmelden|einrichten|beitreten)', 'hoi\\/csp', '(kalender\\/google|google\\/gmail)\\/meldung', 'whatsapp\\/webhook', 'zoe\\/whatsapp\\/webhook', 'brevo\\/webhook', 'brevo\\/rueckmeldung']) expect(mw).toContain(p);
+    for (const p of ['konto\\/(status|anmelden|einrichten|beitreten)', 'hoi\\/csp', '(kalender\\/google|google\\/gmail)\\/meldung', 'whatsapp\\/webhook', '(zoe|manni)\\/whatsapp\\/webhook', 'brevo\\/webhook', 'brevo\\/rueckmeldung']) expect(mw).toContain(p);
     // Ansehen nur volle Mitglieder im Haushalt (15.10., Abnahme 2 B8 — `hoiSehen`: nie ein Konto „nur Business“).
     expect(ROUTEN_REGISTER['hoi/csp'].methoden.GET).toBe('haushalt');
     expect(ROUTEN_REGISTER['hoi/csp'].tor).toBe('hoiSehen');
@@ -213,18 +213,18 @@ afterAll(() => { rmSync(ordner, { recursive: true, force: true }); });
 
 describe('Laufzeit: Haushalt des Inhabers (fremder Haushalt, Testkunde, Dienstweg ohne Person → 403)', () => {
   const STICHPROBE: [string, Methode, unknown?][] = [
-    ['state/meetings', 'GET'], ['state/ziele', 'GET'], ['state/labels', 'GET'], ['state/backlog', 'GET'], ['zoe/protokoll', 'GET'],
-    ['zoe/gedaechtnis', 'GET'], ['zoe/verbrauch', 'GET'], ['delegation', 'GET'], ['onboarding', 'GET'], ['risk', 'GET'],
+    ['state/meetings', 'GET'], ['state/ziele', 'GET'], ['state/labels', 'GET'], ['state/backlog', 'GET'], ['manni/protokoll', 'GET'],
+    ['manni/gedaechtnis', 'GET'], ['manni/verbrauch', 'GET'], ['delegation', 'GET'], ['onboarding', 'GET'], ['risk', 'GET'],
     ['bauplan', 'GET'], ['state/routinen', 'GET'], ['state/meilensteine', 'GET'],
-    ['zoe/selbstbild', 'GET'], ['state/agent-log', 'GET'],
+    ['manni/selbstbild', 'GET'], ['state/agent-log', 'GET'],
     ['state/meetings', 'POST', { titel: 'Fremd', zusammenfassung: 'x' }], ['state/backlog', 'POST', { titel: 'Fremd' }],
-    ['zoe/protokoll', 'POST', { id: 'x' }],
+    ['manni/protokoll', 'POST', { id: 'x' }],
   ];
   it.each(STICHPROBE)('%s %s', async (pfad, m, body) => {
     expect(await status(pfad, sitzung('gast'), m, body), 'fremder Haushalt').toBe(403);
     expect(await status(pfad, sitzung('kunde'), m, body), 'Testkunde ohne Haushalt').toBe(403);
   });
-  it('ZOE-Gespräch (kimmi): fremder Haushalt und Testkunde → 403 (Schlüssel nur gesetzt, um bis zur Prüfung zu kommen)', async () => {
+  it('Manni-Gespräch (kimmi): fremder Haushalt und Testkunde → 403 (Schlüssel nur gesetzt, um bis zur Prüfung zu kommen)', async () => {
     process.env.ANTHROPIC_API_KEY = 'nur-bis-zur-personen-pruefung';
     try {
       expect(await status('kimmi', sitzung('gast'), 'POST', { message: 'Hallo' })).toBe(403);
@@ -233,7 +233,7 @@ describe('Laufzeit: Haushalt des Inhabers (fremder Haushalt, Testkunde, Dienstwe
     } finally { delete process.env.ANTHROPIC_API_KEY; }
   });
   it('Dienstweg ohne Person kommt an Haushalts-Bestände nicht heran (nur wo der Systemlauf getragen ist)', async () => {
-    for (const p of ['state/meetings', 'state/ziele', 'zoe/protokoll', 'bauplan', 'onboarding']) expect(await status(p, dienst()), p).toBe(403);
+    for (const p of ['state/meetings', 'state/ziele', 'manni/protokoll', 'bauplan', 'onboarding']) expect(await status(p, dienst()), p).toBe(403);
     expect(await status('state/labels', dienst('gast')), 'Dienstweg im Auftrag einer fremden Person').toBe(403);
   });
   it('im Haushalt geht es — und der lesende GET des Bauplan-Altbestands schreibt nichts', async () => {
@@ -303,13 +303,13 @@ describe('Laufzeit: nur der Inhaber', () => {
     expect(await status('konto/einladen', sitzung('malin'), 'POST', {})).toBe(403);
   });
   it('Selbstbild in den Vault schreiben: Konto „nur Business“ und fremder Haushalt → 403 (volles Mitglied steuert seit 02.11. wie ein Inhaber)', async () => {
-    expect(await status('zoe/selbstbild', sitzung('partner'), 'POST')).toBe(403);
-    expect(await status('zoe/selbstbild', sitzung('gast'), 'POST')).toBe(403);
+    expect(await status('manni/selbstbild', sitzung('partner'), 'POST')).toBe(403);
+    expect(await status('manni/selbstbild', sitzung('gast'), 'POST')).toBe(403);
   });
 });
 
 describe('Laufzeit: eigene Daten der Person (kein Rückfall auf „kevin“)', () => {
-  it.each([['state/flaeche', 'GET'], ['state/rituale', 'GET'], ['state/zoe-verlauf', 'GET'], ['telegram/koppeln', 'GET'], ['konto/ich', 'GET']] as [string, Methode][])('%s %s: Dienstweg ohne Person → 401', async (pfad, m) => {
+  it.each([['state/flaeche', 'GET'], ['state/rituale', 'GET'], ['state/manni-verlauf', 'GET'], ['telegram/koppeln', 'GET'], ['konto/ich', 'GET']] as [string, Methode][])('%s %s: Dienstweg ohne Person → 401', async (pfad, m) => {
     const p = pfad === 'state/flaeche' ? `${pfad}?seite=heute` : pfad;
     const mod = await route(pfad);
     expect((await mod[m]!(new Request(`http://test/api/${p}`, { headers: dienst() }))).status).toBe(401);

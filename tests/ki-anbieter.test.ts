@@ -205,9 +205,9 @@ describe('Vertex-Adapter (rein)', () => {
 
 describe('Kennzeichnung (KI-VO Art. 50)', () => {
   it('kiKennzeichen nennt den tatsächlichen Anbieter; ohne Angabe Anthropic; alte Aufrufform bleibt gültig', () => {
-    expect(kiKennzeichen().durch).toBe('ZOE (KI-Modell von Anthropic)');
+    expect(kiKennzeichen().durch).toBe('Manni (KI-Modell von Anthropic)');
     expect(kiKennzeichen(new Date('2026-10-09T10:00:00Z')).zeit).toBe('2026-10-09T10:00:00.000Z');
-    expect(kiKennzeichen({ anbieter: 'anthropic-vertex-eu', modell: 'claude-sonnet-5-5' })).toMatchObject({ durch: 'ZOE (KI-Modell von Anthropic über Google Vertex (EU))', anbieter: 'anthropic-vertex-eu', modell: 'claude-sonnet-5-5' });
+    expect(kiKennzeichen({ anbieter: 'anthropic-vertex-eu', modell: 'claude-sonnet-5-5' })).toMatchObject({ durch: 'Manni (KI-Modell von Anthropic über Google Vertex (EU))', anbieter: 'anthropic-vertex-eu', modell: 'claude-sonnet-5-5' });
     expect(kiKennzeichen({ anbieter: 'quatsch' }).anbieter).toBe('anthropic');
   });
   it('sichtbares Zeichen nur bei realistischen Personen/Orten; Herkunftsangabe als zweite Schicht', () => {
@@ -243,7 +243,7 @@ describe('Protokoll und Auskunft je Anbieter', () => {
 });
 
 describe('Register: SCC statt DPF, Hebung nur unveränderter Altfassungen', () => {
-  const ALT_ANTHROPIC: Empfaenger = { id: 'anthropic', name: 'Anthropic (KI, ZOE)', rolle: 'auftragsverarbeiter', zweck: 'KI-Auswertung und Entwürfe (ZOE, Heads, automatische Läufe) — nur gekapselte Arbeitsfelder', daten: 'Ausschnitte', drittland: 'USA', garantie: 'dpf-scc', dritte: true, avv: { status: 'offen' }, notiz: 'Data Processing Addendum der kommerziellen Bedingungen (API) — Annahme mit Tag und Unterlage hier bestätigen.', start: true };
+  const ALT_ANTHROPIC: Empfaenger = { id: 'anthropic', name: 'Anthropic (KI, Manni)', rolle: 'auftragsverarbeiter', zweck: 'KI-Auswertung und Entwürfe (Manni, Heads, automatische Läufe) — nur gekapselte Arbeitsfelder', daten: 'Ausschnitte', drittland: 'USA', garantie: 'dpf-scc', dritte: true, avv: { status: 'offen' }, notiz: 'Data Processing Addendum der kommerziellen Bedingungen (API) — Annahme mit Tag und Unterlage hier bestätigen.', start: true };
   it('Vorgabe: Anthropic mit SCC; neue Anbieter archiviert und gültig', () => {
     const a = EMPFAENGER_START.find(e => e.id === 'anthropic')!;
     expect(a.garantie).toBe('scc');
@@ -288,7 +288,7 @@ describe('Register: SCC statt DPF, Hebung nur unveränderter Altfassungen', () =
     const mit = verarbeitungKiNachtragen(fertig, J, ['anthropic', 'mistral']);
     expect(mit.find(v => v.id === VV_KI_ANBIETER)?.empfaenger).toMatch(/Mistral/);
     expect(mit.find(v => v.id === VV_KI)).toBeTruthy();
-    // Startbestand und ZOE (lib/crm/datenschutz.ts): unverändert gehoben, idempotent
+    // Startbestand und Manni (lib/crm/datenschutz.ts): unverändert gehoben, idempotent
     const start = verarbeitungenStart(J).map(v => ({ ...v, drittland: 'Anthropic (USA) nur für KI-Auswertung: Standardvertragsklauseln / Data Privacy Framework — prüfen' }));
     expect(alteFassungenHeben(start).every(v => /nicht im EU-US Data Privacy Framework/.test(v.drittland))).toBe(true);
     const voll = verzeichnisVervollstaendigen([], J).liste;

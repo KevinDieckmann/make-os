@@ -44,7 +44,7 @@
 import { jsonBegrenzt, jsonZuGross, JSON_GROSS } from '@/lib/zugang/json-grenze';
 import { NextResponse } from 'next/server';
 import { loadJson, updateJson } from '@/lib/store/local-db';
-import { personAus } from '@/lib/zoe/raum';
+import { personAus } from '@/lib/manni/raum';
 import { imHaushaltDesInhabers } from '@/lib/zugang/haushalt-inhaber';
 import { localDay } from '@/lib/zeit';
 import type { Planposten } from '@/lib/make-one/liquiditaet';
@@ -203,7 +203,7 @@ export async function POST(req: Request) {
   }
 
   if (b.aktion === 'kunden-vorschau' || b.aktion === 'kunden-uebergabe') {
-    // Personendaten gehen nur an Menschen am Gerät — der Dienstweg (ZOE, Arbeiter) übergibt nie.
+    // Personendaten gehen nur an Menschen am Gerät — der Dienstweg (Manni, Arbeiter) übergibt nie.
     if (istDienst(req)) return NextResponse.json({ ok: false, fehler: 'Kontakte übergibt nur eine angemeldete Person.' }, { status: 403 });
     if (!istBesuch(e) || e.fuer?.art !== 'kunde') return NextResponse.json({ ok: false, fehler: 'Übergeben wird nur bei einem besuchten Event, das für einen Kunden läuft.' }, { status: 400 });
     // Mit den eingeschränkten: `kundenVorschau`/`kundenExport` markieren bzw. lassen sie selbst aus und zählen sie (Hinweis „bewusst nicht dabei“) — nie still.

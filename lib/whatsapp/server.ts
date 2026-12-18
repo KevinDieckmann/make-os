@@ -1,7 +1,7 @@
 // ─── WhatsApp — wer darf, Zustand der Verbindung, Glocke bei ungültigem Schlüssel (Server, 07.10.2026) ──────────────────
 // Zugang (Plattform-Regel „Trennung serverseitig“): Die Business-Nummer hat EINEN Bereich (immer Business, `WHATSAPP_BEREICH`).
 // Sehen und schreiben dürfen nur Konten im Haushalt des Inhabers — und, wenn `WHATSAPP_PERSONEN` gesetzt ist, nur diese. Der Strom
-// (lib/inbox/strom-server.ts) filtert dazu nach Bereich: die Sicht „Privat“ bekommt die Business-Nummer nie. Der Dienstweg (ZOE, Takt,
+// (lib/inbox/strom-server.ts) filtert dazu nach Bereich: die Sicht „Privat“ bekommt die Business-Nummer nie. Der Dienstweg (Manni, Takt,
 // Skripte) liest und sendet nie (die Routen nehmen `eigenePerson`).
 
 import { istBetreiberInstanz } from '@/lib/betrieb/betreiber-server';

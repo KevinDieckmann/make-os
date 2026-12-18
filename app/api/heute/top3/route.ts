@@ -1,10 +1,10 @@
 // ─── Heute: die Top 3 des Tages (10.10., Branch `heute-top3`) ─────────────────────────────────────────────────────────────────
-// GET [?space=privat|business]  → { ok, tag, space, bereiche: { privat?: Block, business?: Block } } — ZOEs Vorschlag (Regelwerk, kein Modell), die
+// GET [?space=privat|business]  → { ok, tag, space, bereiche: { privat?: Block, business?: Block } } — Mannis Vorschlag (Regelwerk, kein Modell), die
 //        eigene Festlegung dieses Tages und die Auswahl zum Tauschen. Ohne `space` beide Bereiche der Person; mit `space` NUR dieser — der Server
 //        liefert nie den anderen (Heute › Business bekommt nichts aus Privat). Ein Konto „nur Business“ bekommt Privat nie.
 // PUT { aktion: 'festlegen', space, ids: [1–3 Aufgaben], stand? } | { aktion: 'zuruecksetzen', space, stand? } → { ok, block } — schreibt NUR den
 //        eigenen Bestand `heute-top3--<person>`; `stand` veraltet → 409 mit dem aktuellen Block. Abhaken geht über den Aufgaben-Schreibweg.
-// Nur die Person selbst (Sitzung, Haushalt des Inhabers): kein Personen-Parameter, der Dienstweg (ZOE, Takt) bekommt 403.
+// Nur die Person selbst (Sitzung, Haushalt des Inhabers): kein Personen-Parameter, der Dienstweg (Manni, Takt) bekommt 403.
 
 import { NextResponse } from 'next/server';
 import { eigenePerson } from '@/lib/zugang/tor';

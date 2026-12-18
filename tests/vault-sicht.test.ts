@@ -29,7 +29,7 @@ process.env.MAKE_OS_DOKU_WURZEL = 'aus';
 process.env.MAKE_OS_BRAIN_INDEX = 'aus';
 delete process.env.MAKE_OS_DATEN_SCHLUESSEL;
 
-const V = await import('../lib/zoe/vault');
+const V = await import('../lib/manni/vault');
 const { darfSehen, sichtAus, vaultPersonenAus, ordnerRegel, istPrivat, anhaengenErlaubt, leseKopf, obersterBlock, bereichVon, BRAIN_BEREICHE, istAusgeschlossen, gekuerzt, AGENT } = V;
 const I = await import('../lib/brain/inbox');
 const R = await import('../lib/brain/regeln');
@@ -249,14 +249,14 @@ describe('Kundeninstanz von Ende zu Ende (Test-Vault + Konten)', () => {
     const neu2 = (await fs.readdir(path.join(VAULT, '90. Protokolle', 'Protokolle'))).find(f => f.includes('Für alle'))!;
     expect(await fs.readFile(path.join(VAULT, '90. Protokolle', 'Protokolle', neu2), 'utf8')).toContain('owner: pia'); // gemeinsam = Eigentümer des Vaults
   });
-  it('Regeln: „gilt für“ nur Haushalt, ZOE oder eine Person des Haushalts; Anzeige mit dem Vornamen aus dem Konto', async () => {
+  it('Regeln: „gilt für“ nur Haushalt, Manni oder eine Person des Haushalts; Anzeige mit dem Vornamen aus dem Konto', async () => {
     expect((await R.regelAnlegen({ titel: 'Für Olaf', text: 'Kurz antworten.', giltFuer: 'olaf', status: 'aktiv' }, 'pia')).ok).toBe(true);
     expect((await R.regelAnlegen({ titel: 'Für Fremde', text: 'x', giltFuer: 'gast', status: 'aktiv' }, 'pia')).ok).toBe(false);
     expect((await R.regelAnlegen({ titel: 'Ohne Person', text: 'x' }, '')).ok).toBe(false);
     expect(await R.regelnFuerPrompt('olaf')).toContain('[P2 · Olaf · freigegeben von pia] Für Olaf');
     expect(await R.regelnFuerPrompt('pia')).not.toContain('Für Olaf');
     expect(R.giltLabel('beide')).toBe('Haushalt');
-    expect(R.giltLabel('zoe')).toBe('ZOE');
+    expect(R.giltLabel('zoe')).toBe('Manni');
     // Eine private Regel ohne owner gehört dem Vault-Eigentümer.
     await fs.writeFile(path.join(VAULT, '00. Fundament', 'Regeln', 'ohne-owner.md'), '---\ntype: regel\ntitel: Ohne Owner\nprioritaet: 2\ngilt_fuer: beide\nstatus: entwurf\nscope: privat\n---\n\n# Ohne Owner\n\nText.\n');
     expect((await R.regelnLesen({ person: 'pia' })).map(r => r.titel)).toContain('Ohne Owner');
@@ -329,7 +329,7 @@ describe('(b) Altbestand über die echten Lesewege — Gold gegen den alten Code
 describe('Kopf und gültiger Stand', () => {
   const text = [
     '---', 'type: steckbrief', 'scope: Privat', 'owner: kevin', 'stand: 2026-09-21', 'tags: [firma, "kemaris"]', '---',
-    '# Titel', '', '## 🔴 UPDATE 21.09.2026 · ZOE für kevin — Neu', 'gilt jetzt', '', '## Alt', 'veraltet',
+    '# Titel', '', '## 🔴 UPDATE 21.09.2026 · Manni für kevin — Neu', 'gilt jetzt', '', '## Alt', 'veraltet',
   ].join('\n');
 
   it('liest den YAML-Kopf ohne Zusatzpaket', () => {
@@ -342,7 +342,7 @@ describe('Kopf und gültiger Stand', () => {
 
   it('der oberste 🔴-Block ist der gültige Stand', () => {
     const { rumpf } = leseKopf(text);
-    expect(obersterBlock(rumpf)).toBe('## 🔴 UPDATE 21.09.2026 · ZOE für kevin — Neu\ngilt jetzt');
+    expect(obersterBlock(rumpf)).toBe('## 🔴 UPDATE 21.09.2026 · Manni für kevin — Neu\ngilt jetzt');
     expect(obersterBlock('# ohne Update')).toBe('');
   });
 

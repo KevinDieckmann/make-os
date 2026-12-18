@@ -1,6 +1,6 @@
 // Brevo als Versand (14.11.) — Newsletter per Klick: Test-Mail NUR an die eigene Konto-Adresse, „Jetzt versenden“ nur mit Schalter, nur Entwurf,
 // nur mit Abgleich ≤ 24 h und bestätigter Empfängerzahl, doppelklick-sicher (anfrageId → genau EIN sendNow); Team, „nur Business“, Dienstweg → 403
-// (Takt/ZOE/Werkstatt laufen über den Dienstweg); danach liest der Takt sparsam die Kennzahlen. Nachgebautes Brevo, kein Netz, erfundene Daten.
+// (Takt/Manni/Werkstatt laufen über den Dienstweg); danach liest der Takt sparsam die Kennzahlen. Nachgebautes Brevo, kein Netz, erfundene Daten.
 import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from 'vitest';
 import { rmSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -164,7 +164,7 @@ describe('Jetzt versenden', () => {
     expect((await ausgabe()).status).toBe('bereit');
   });
 
-  it('Team-Konto, „nur Business“, fremder Haushalt, ohne Haushalt und der Dienstweg (Takt, ZOE, Werkstatt) → 401/403, nie ein Aufruf', async () => {
+  it('Team-Konto, „nur Business“, fremder Haushalt, ohne Haushalt und der Dienstweg (Takt, Manni, Werkstatt) → 401/403, nie ein Aufruf', async () => {
     await abgeglichen();
     for (const kopf of [ich('team1'), ich('partner'), ich('fremd'), ich('testkunde'), dienst('kevin'), dienst('malin'), { 'content-type': 'application/json' }]) {
       for (const aktion of ['senden', 'test', 'versand-lage']) {
@@ -176,7 +176,7 @@ describe('Jetzt versenden', () => {
     expect(fake.testMails).toHaveLength(0);
   });
 
-  it('`sendNow`/`sendTest` stehen nur im Versand-Modul (kein Takt, kein ZOE-Werkzeug, keine Werkstatt)', () => {
+  it('`sendNow`/`sendTest` stehen nur im Versand-Modul (kein Takt, kein Manni-Werkzeug, keine Werkstatt)', () => {
     const wurzel = path.resolve(__dirname, '..');
     const treffer = execSync('grep -rlE "/sendNow|/sendTest" lib app components || true', { cwd: wurzel }).toString().trim().split('\n').filter(Boolean).sort();
     expect(treffer).toEqual(['lib/brevo/newsletter-versand-server.ts']);

@@ -333,7 +333,7 @@ export function Werkstatt({ prozessId, nurAnsehen, onLandkarte, onGanzerBildschi
   const zwischenOk = useMemo(() => new Set(d && lage ? lage.kanten.filter(k => !k.von.startsWith('zu:') && !k.nach?.startsWith('zu:') && zwischenGrund(d, k) === null).map(k => k.id) : []), [d, lage]);
   const probeMap = useMemo(() => (probe ? new Map(probe.schritte.map(s => [s.knotenId, s.status])) : null), [probe]);
   const probeSaetze = useMemo(() => (probe ? new Map<string, ProbeSchritt>(probe.schritte.map(s => [s.knotenId, s])) : null), [probe]);
-  const agentName = useCallback((wer: AgentWer) => (wer.art === 'zoe' ? 'ZOE' : wer.art === 'head' ? headDef(wer.headId)?.kurz ?? 'Head' : wer.art === 'skill' ? 'Skill' : FACH_AGENTEN.find(f => f.id === wer.agentId)?.titel.split(' ')[0] ?? 'Agent'), []);
+  const agentName = useCallback((wer: AgentWer) => (wer.art === 'zoe' ? 'Manni' : wer.art === 'head' ? headDef(wer.headId)?.kurz ?? 'Head' : wer.art === 'skill' ? 'Skill' : FACH_AGENTEN.find(f => f.id === wer.agentId)?.titel.split(' ')[0] ?? 'Agent'), []);
   // Kern-Bau-Test 24.10.: gehört der Prozess zu einem Produkt, startet er am Mandat — die Kurzzeile des Starts sagt das (statt „von Hand“).
   const amMandat = !!daten?.produkte?.length;
   const unterzeile = useCallback((k: K) => knotenUnterzeile(k, { mitSchloss: mitSchloss.has(k.id), amMandat, ...(k.agent ? { agentName: agentName(k.agent.wer) } : {}) }), [mitSchloss, agentName, amMandat]);

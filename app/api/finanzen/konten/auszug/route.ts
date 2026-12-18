@@ -4,7 +4,7 @@
 //      { aktion: 'uebernehmen', kontoId, datei, spalten?, basis, trotzAbweichung?, anfrageId? } → nur mit der `basis` dieser Vorschau (sonst 409)
 //      { aktion: 'zuruecknehmen', laufId }                                                  → nur seitdem Unverändertes, sonst Konflikt-Liste
 // Zugang wie das Konten-Register (Klasse finanz-business): die Sicht entscheidet der Server (`wirksameSicht`) — Business-Bereich und Konten mit
-// Finanzrecht „nur Business“ lesen nur Konten der Business-Gesellschaften ein (sonst 403); der Dienstweg (ZOE, Takt) nie (403).
+// Finanzrecht „nur Business“ lesen nur Konten der Business-Gesellschaften ein (sonst 403); der Dienstweg (Manni, Takt) nie (403).
 // Die Datei wird NICHT gespeichert (Auszüge tragen Namen Dritter): sie kommt zur Vorschau und zum Übernehmen je einmal, höchstens 5 MB.
 // Regeln: lib/finanzen/kontoauszug/{lesen,camt,csv,plan}.ts · Server: lib/finanzen/kontoauszug/server.ts · Doku: KONTEN_REGISTER.md › 8.
 
@@ -25,7 +25,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const KEIN_ZUGANG = { ok: false, fehler: 'Kein Zugang zu den Konten. Der Inhaber trägt den Haushalt unter Einstellungen › Konto ein.' };
-const NICHT_DIENSTWEG = { ok: false, fehler: 'Kontoauszüge liest ein Mensch in der App ein — nicht ZOE oder ein Hintergrundlauf.' };
+const NICHT_DIENSTWEG = { ok: false, fehler: 'Kontoauszüge liest ein Mensch in der App ein — nicht Manni oder ein Hintergrundlauf.' };
 /** base64 einer 5-MB-Datei (≈ 6,7 MB) + Spaltenzuordnung. */
 const MAX_BODY = Math.ceil(AUSZUG_GRENZEN.bytes * 4 / 3) + 64_000;
 

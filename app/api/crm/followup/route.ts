@@ -1,7 +1,7 @@
 // ─── Markttraktion — Follow-up-Ebene (27.09.) ───────────────────────────────
 // GET  → alle fälligen und bald fälligen Follow-ups (echte + virtuelle aus den alten
 //        Feldern), Zahlen je Gruppe, Pünktlichkeit
-// POST { aktion: 'anlegen', bezug, kontaktId?, art?, text, faellig, uhrzeit?, zustaendig?, notiz?, id? (nur `fu-v-…` aus einem ZOE-Vorschlag, idempotent) }
+// POST { aktion: 'anlegen', bezug, kontaktId?, art?, text, faellig, uhrzeit?, zustaendig?, notiz?, id? (nur `fu-v-…` aus einem Manni-Vorschlag, idempotent) }
 //      (+ terminUid? — Termin-Schlüssel `kalender|uid(::RID)`, z. B. „Nachbereiten“ aus der Akte, F2 M4: kein Titel im Text)
 //      { aktion: 'erledigen', id, ergebnis?, notiz?, naechster?: { text, faellig, art? } }
 //      { aktion: 'verschieben', id, tage | faellig }     (nie in die Vergangenheit; Zusage/Wiedervorlage/Kadenz/Nachfassen → echtes
@@ -136,7 +136,7 @@ export async function POST(req: Request) {
     if (faellig < heute) return NextResponse.json({ ok: false, fehler: 'Das Datum liegt in der Vergangenheit.' }, { status: 400 });
     // Art. 18 (28.09., W8): an einer eingeschränkten Person wird nichts Neues festgehalten.
     if (kontakt(kontaktId ?? (bezug.art === 'kontakt' ? bezug.id : undefined))?.eingeschraenkt) return EINGESCHRAENKT();
-    // Aus einem ZOE-Vorschlag (29.09.): feste Kennung `fu-<vorschlag>` — eine zweite Freigabe legt nichts doppelt an.
+    // Aus einem Manni-Vorschlag (29.09.): feste Kennung `fu-<vorschlag>` — eine zweite Freigabe legt nichts doppelt an.
     const wunschId = typeof b.id === 'string' && /^fu-v-[a-z0-9-]{4,40}$/.test(b.id) ? b.id : undefined;
     const f = neuesFollowUp({
       id: wunschId ?? neueId('fu'), bezug, kontaktId: kontaktId ?? (bezug.art === 'kontakt' ? bezug.id : undefined), art: ARTEN.includes(b.art as FollowUpArt) ? (b.art as FollowUpArt) : undefined, text, faellig,

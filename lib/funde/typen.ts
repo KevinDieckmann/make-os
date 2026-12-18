@@ -1,7 +1,7 @@
 // ─── Funde — Kampagne „Homepage“ (30.10.2026, KAMPAGNE_HOMEPAGE_PLAN.md) — Typen ────────────────────────────────────────────
 // Ein Fund = ein Betrieb (Gastro, Handwerk, Einzelhandel) aus einer öffentlichen Quelle (OpenStreetMap) oder von Hand eingetragen, dessen
 // Website fehlt oder schlecht ist. Funde sind KEINE Kontakte: sie liegen kurz im eigenen Bestand `kampagne-funde--<haushalt>` und kommen erst
-// mit der Freigabe im ZOE-Stapel in die Kartei (Firma + Kontakt + Lead, lib/funde/uebernehmen.ts). Nicht übernommene Funde löscht die Frist.
+// mit der Freigabe im Manni-Stapel in die Kartei (Firma + Kontakt + Lead, lib/funde/uebernehmen.ts). Nicht übernommene Funde löscht die Frist.
 
 export type FundBranche = 'gastro' | 'handwerk' | 'einzelhandel' | 'startup' | 'unternehmer' | 'scaleup';
 export const FUND_BRANCHEN: { id: FundBranche; name: string }[] = [

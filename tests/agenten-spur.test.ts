@@ -1,5 +1,5 @@
 // ─── Lauf-Spur (10.10., Paket V1 „Messen & sparen“, AGENTEN_KONZEPT_V2.md C9; Entscheidung 10.10.: eigene Spur im Server, nur Metadaten) ──
-// Wächter: (a) EINE Kette über ZOE → Head → Mitarbeiter — im Prozess, über die Warteschlange (`Auftrag.spur`) und über einen Sprung
+// Wächter: (a) EINE Kette über Manni → Head → Mitarbeiter — im Prozess, über die Warteschlange (`Auftrag.spur`) und über einen Sprung
 // (`x-make-spur`, nur Dienstweg); (b) nur Metadaten, nie Inhalte; (c) je Bereich ein Bestand, Hash-Kette, Löschfrist; (d) jeder Modellaufruf
 // (`askText`) trägt die Spur ins KI-Protokoll und zählt in den Abschnitt; (e) Route „Sicht X bekommt nichts aus Y“; (f) HOI-Befunde;
 // (g) Arbeiter-Wecker; (h) nie still kürzen (`inTeilen`). Eigener Datenordner, erfundene Konten, kein Netz (fetch gestellt).
@@ -14,7 +14,7 @@ delete process.env.MAKE_OS_DATEN_SCHLUESSEL;
 delete process.env.MAKE_OS_KI_ANBIETER_TOR;
 
 import {
-  cacheQuote, kettenAus, kostenSicht, perzentil, spurBestand, spurKopfLesen, spurKopfWert, spurMonat, spurSaeubern, summeVon, zoeTempo,
+  cacheQuote, kettenAus, kostenSicht, perzentil, spurBestand, spurKopfLesen, spurKopfWert, spurMonat, spurSaeubern, summeVon, manniTempo,
   type SpurEintrag,
 } from '@/lib/agenten/spur';
 import { inTeilen } from '@/lib/agenten/faeden';
@@ -98,7 +98,7 @@ describe('(b) nur Metadaten — Säubern, Kopf, Rechnen (rein)', () => {
     expect(perzentil([5, 1, 3, 2, 4], 50)).toBe(3);
     expect(perzentil([5, 1, 3, 2, 4], 95)).toBe(5);
     expect(perzentil([], 50)).toBeNull();
-    expect(zoeTempo(l)).toMatchObject({ zuege: 1, ttftP50: 900, cacheQuote: 0.8 });
+    expect(manniTempo(l)).toMatchObject({ zuege: 1, ttftP50: 900, cacheQuote: 0.8 });
   });
   it('kostenSicht: eigene Abschnitte; der Inhaber zusätzlich NUR Summen der Instanz (keine fremden Kennungen, Personen, Agenten)', () => {
     const l = [
@@ -184,7 +184,7 @@ describe('(a)(c) EINE Kette — im Prozess, über die Warteschlange und über ei
 
   it('Warteschlange: `reihe()` im Abschnitt merkt sich die Kette (nicht in der Eingabe/im Schlüssel); der Lauf stellt sie wieder her', async () => {
     const s = await import('@/lib/agenten/spur-server');
-    const { reihe, lies } = await import('@/lib/zoe/auftraege');
+    const { reihe, lies } = await import('@/lib/manni/auftraege');
     let zug = '';
     let auftragId = '';
     await s.mitSpur({ art: 'zug', agent: 'zoe', person: 'kevin', bereich: 'business' }, async o => {
@@ -199,7 +199,7 @@ describe('(a)(c) EINE Kette — im Prozess, über die Warteschlange und über ei
     // Ohne Abschnitt: kein Bezug (Takt).
     const ohne = await reihe([{ art: 'agent', name: 'faden', auftrag: '{"art":"faden","fadenId":"fd-y"}', eingabe: { art: 'faden', fadenId: 'fd-y' }, person: 'kevin' }]);
     expect(ohne.angelegt[0].spur).toBeUndefined();
-    // Der Lauf aus der Warteschlange: Head-Lauf hängt sich an den ZOE-Zug.
+    // Der Lauf aus der Warteschlange: Head-Lauf hängt sich an den Manni-Zug.
     let head = { kette: '', eltern: '' as string | undefined };
     await s.mitSpurBezug(a.spur, 'kevin', () => s.mitSpur({ art: 'invoke_agent', agent: 'head:sales', person: 'kevin', bereich: 'business' }, async o => { head = { kette: o.kette, eltern: o.eltern }; }, () => ({ ergebnis: 'ok' })));
     expect(head).toEqual({ kette: zug, eltern: zug });
@@ -360,10 +360,10 @@ describe('(f) Head of IT: Befunde aus der Lauf-Spur (nur Zahlen, nur gelb)', () 
 
 describe('(g) Arbeiter-Wecker: lange Abfrage statt bis zu 30 s Pause', () => {
   it('`reihe()` weckt eine wartende Abfrage sofort; ohne Auftrag endet sie nach der Wartezeit', async () => {
-    const { POST } = await import('@/app/api/zoe/auftraege/nimm/route');
-    const { reihe, nimm } = await import('@/lib/zoe/auftraege');
+    const { POST } = await import('@/app/api/manni/auftraege/nimm/route');
+    const { reihe, nimm } = await import('@/lib/manni/auftraege');
     await nimm(16, 60); // alles Offene aus den Tests oben weg
-    const nimmLang = (ms: number) => POST(new Request('http://innen/api/zoe/auftraege/nimm', { method: 'POST', headers: dienst('kevin'), body: JSON.stringify({ anzahl: 2, pacht: 60, wartenMs: ms }) }));
+    const nimmLang = (ms: number) => POST(new Request('http://innen/api/manni/auftraege/nimm', { method: 'POST', headers: dienst('kevin'), body: JSON.stringify({ anzahl: 2, pacht: 60, wartenMs: ms }) }));
     const t0 = Date.now();
     const leer = await (await nimmLang(150)).json() as { auftraege: unknown[]; gewartet?: boolean };
     expect(leer).toMatchObject({ auftraege: [], gewartet: true });
@@ -376,11 +376,11 @@ describe('(g) Arbeiter-Wecker: lange Abfrage statt bis zu 30 s Pause', () => {
     expect(Date.now() - t1).toBeLessThan(5_000);
   });
   it('ohne `wartenMs` wie bisher (sofort, ohne `gewartet`); der Wecker liegt am globalThis', async () => {
-    const { POST } = await import('@/app/api/zoe/auftraege/nimm/route');
-    const r = await (await POST(new Request('http://innen/api/zoe/auftraege/nimm', { method: 'POST', headers: dienst('kevin'), body: JSON.stringify({ anzahl: 1 }) }))).json() as { gewartet?: boolean };
+    const { POST } = await import('@/app/api/manni/auftraege/nimm/route');
+    const r = await (await POST(new Request('http://innen/api/manni/auftraege/nimm', { method: 'POST', headers: dienst('kevin'), body: JSON.stringify({ anzahl: 1 }) }))).json() as { gewartet?: boolean };
     expect(r.gewartet).toBeUndefined();
     expect((globalThis as { __makeosArbeiterWecker?: unknown }).__makeosArbeiterWecker).toBeTruthy();
-    expect((await POST(new Request('http://innen/api/zoe/auftraege/nimm', { method: 'POST', headers: sitzung('kevin'), body: '{}' }))).status).toBe(403);
+    expect((await POST(new Request('http://innen/api/manni/auftraege/nimm', { method: 'POST', headers: sitzung('kevin'), body: '{}' }))).status).toBe(403);
   });
 });
 

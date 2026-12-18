@@ -2,9 +2,9 @@
 
 // ─── Prozesse · Werkstatt — „Head fragen“ (22.10.; Kundengewinnung „Heads setzen Prozesse mit auf“) ─────────────────────────────────────────────────────
 // Ein Head schlägt vor: Bausteine für den offenen Prozess bzw. einen ganzen Entwurf aus Ziel und Steckbrief. Vor dem Klick: ob die KI da ist und was es ungefähr
-// kostet (ohne KI: Regelwerk aus der passenden Vorlage, kostenlos). Das Ergebnis liegt IMMER als Vorschlag im ZOE-Stapel (Freigaben) — hier sichtbar mit dem
+// kostet (ohne KI: Regelwerk aus der passenden Vorlage, kostenlos). Das Ergebnis liegt IMMER als Vorschlag im Manni-Stapel (Freigaben) — hier sichtbar mit dem
 // Unterschied zum Entwurf; „Übernehmen“ legt einen neuen Prozess an bzw. fügt die Schritte hinzu (bestehende bleiben, wie sie sind), „Ablehnen“ verwirft.
-// Daten nur über /api/prozesse/head (bzw. /api/zoe/stapel zum Ablehnen) — rein darstellend.
+// Daten nur über /api/prozesse/head (bzw. /api/manni/stapel zum Ablehnen) — rein darstellend.
 
 import { useCallback, useEffect, useState } from 'react';
 import { Sparkles, Check, X } from 'lucide-react';
@@ -98,7 +98,7 @@ export function HeadFragenFenster({ prozess, onZu, onUebernommen, gesperrt, bere
   };
   const ablehnen = async (v: Offen) => {
     setFehler(null);
-    const r = await senden('/api/zoe/stapel', { id: v.id, entscheidung: 'ablehnen' });
+    const r = await senden('/api/manni/stapel', { id: v.id, entscheidung: 'ablehnen' });
     if (r.status === 200 && r.j?.ok) { await laden(); return; }
     setFehler(String(r.j?.error ?? r.j?.fehler ?? 'Nicht abgelehnt.'));
   };

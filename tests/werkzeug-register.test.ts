@@ -9,8 +9,8 @@
 
 import { meldungVon } from '@/lib/werkzeuge/vertrag';
 import { describe, it, expect } from 'vitest';
-import { WERKZEUGE } from '../lib/zoe/werkzeuge';
-import { REGISTER, risikoVon, fehlendeStufen } from '../lib/zoe/register';
+import { WERKZEUGE } from '../lib/manni/werkzeuge';
+import { REGISTER, risikoVon, fehlendeStufen } from '../lib/manni/register';
 
 describe('Werkzeug-Register', () => {
   it('kennt jedes Werkzeug, das es gibt', () => {
@@ -21,7 +21,7 @@ describe('Werkzeug-Register', () => {
     for (const name of [
       'setze_kontostand', 'erfasse_rechnung', 'erfasse_zahlung', 'erfasse_planposten',
       'setze_ziele', 'setze_meilenstein', 'setze_fokus',
-      // F2 M8 (29.09., Kevin): ZOE schreibt in den Kalender nur über den Stapel — auch Blöcke im eigenen Kalender.
+      // F2 M8 (29.09., Kevin): Manni schreibt in den Kalender nur über den Stapel — auch Blöcke im eigenen Kalender.
       'plan_block',
     ]) {
       expect(risikoVon(name), name).toBe('freigabe');

@@ -1,6 +1,6 @@
 // ─── Nordstern des Haushalts (08.10. abends, Fragebogen Teil 3, Paket A2) — erfundene Daten, Temp-Ordner ─────────────────────
 // Wächter: (1) gemeinsames Ziel je Haushalt — alle im Haushalt lesen (auch Business-Konten), schreiben nur volle Mitglieder per
-// Sitzung mit Stand/409; „Sicht anderer Haushalt bekommt nichts“ (auch ein Business-Konto eines ANDEREN Haushalts); (2) ZOE liest ihn
+// Sitzung mit Stand/409; „Sicht anderer Haushalt bekommt nichts“ (auch ein Business-Konto eines ANDEREN Haushalts); (2) Manni liest ihn
 // aus den Daten, ohne Eintrag „kein Nordstern hinterlegt“, ohne Meilensteine nichts Erfundenes; (3) die Konstanten NORDSTERN/MILESTONES
 // sind aus dem Code verschwunden; (4) leere Instanz startet ohne Routinen (der GET schreibt nicht mehr).
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
@@ -93,7 +93,7 @@ describe('Route /api/planung/nordstern', () => {
     const d = await get(dienst('person-b'));
     expect(d.status).toBe(200);
     expect(JSON.parse(d.text)).toMatchObject({ text: TEXT_A, darfSchreiben: false });
-    const w = await put(dienst('person-b'), { text: 'Von ZOE', stand: await standVon('person-b') });
+    const w = await put(dienst('person-b'), { text: 'Von Manni', stand: await standVon('person-b') });
     expect(w.status).toBe(403);
     expect((await put(sitzung('kunde'), { text: 'x', stand: 'y' })).status).toBe(403);
   });
@@ -120,7 +120,7 @@ describe('Route /api/planung/nordstern', () => {
   });
 });
 
-describe('ZOE liest den Nordstern aus den Daten', () => {
+describe('Manni liest den Nordstern aus den Daten', () => {
   it('nordsternFuerPerson: eigener Haushalt, auch Business-Konto; ohne Haushalt null', async () => {
     const { nordsternFuerPerson, nordsternSatzFuer } = await import('@/lib/planung/nordstern-server');
     expect(await nordsternFuerPerson('person-b')).toBe(TEXT_A);

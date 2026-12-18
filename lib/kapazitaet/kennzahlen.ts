@@ -33,7 +33,7 @@ export const KP_KENNZAHLEN: KennzahlDefBasis[] = [
     formel: 'Ø (belastbare − verplante Stunden) je Woche, nächste 4 Wochen — Team gesamt',
     quelle: 'Kapazität', luecke: 'Noch nichts verplant', pflegen: PFLEGEN },
   // „Kopf & Energie“ steht bewusst NICHT im Business-Index (DSGVO-Prüfung 04.10.): der Team-Faktor kommt aus Erholungswerten
-  // (Gesundheitsdaten, Art. 9) — bei einer einzigen teilenden Person wäre er ihr Einzelwert, und der Index geht an ZOE, in den
+  // (Gesundheitsdaten, Art. 9) — bei einer einzigen teilenden Person wäre er ihr Einzelwert, und der Index geht an Manni, in den
   // Verlauf und in Berichte. Der Faktor wirkt nur IN der Kapazität (belastbare Zeit) und ist nur dort zu sehen.
 ];
 

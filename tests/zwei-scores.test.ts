@@ -3,7 +3,7 @@
 //   (a) Privat-Score: Gewichte als Daten (50 · 21 · 14 · 14), Säulen tragen GENAU die Zahl ihres Index, Lücke statt Null, Säulen, die es für die
 //       Person nicht geben kann (keine Einwilligung, kein Haushalt, Ausnahmezeit), fallen ganz heraus — ohne sie ist der Score exakt der der übrigen.
 //   (b) die EINE Filterstelle: Privat nie für „nur Business“ und nie ohne Haushalt, Business nur mit Zugang; Auslieferung nur der erlaubten.
-//   (c) Kurzform, KI-Sicht (ohne Einwilligung (b) ohne Gesundheit und ohne Gesamtzahl), Text für ZOE (nie gemischt).
+//   (c) Kurzform, KI-Sicht (ohne Einwilligung (b) ohne Gesundheit und ohne Gesamtzahl), Text für Manni (nie gemischt).
 //   (d) Business-Score: Säule „Prozesse“ (Kennung `ff`), ohne Messung bit-gleich wie bisher.
 import { describe, it, expect } from 'vitest';
 import { berechneModell, type IndexErgebnis } from '@/lib/kennzahlen/kern';
@@ -156,7 +156,7 @@ describe('(c) Kurzform, KI-Sicht, Text', () => {
     const b: ScoreKurz = { ...kurz, sicht: 'business', name: 'Business-Score' };
     expect(scoreFuerKi(b, false)).toBe(b);
   });
-  it('Text für ZOE: je Score eine Zeile, nie eine gemischte Zahl; fehlt einer, steht er nicht da', () => {
+  it('Text für Manni: je Score eine Zeile, nie eine gemischte Zahl; fehlt einer, steht er nicht da', () => {
     const b: ScoreKurz = { ...kurz, sicht: 'business', name: 'Business-Score', index: 75, label: 'Solide' };
     const t = scoresSatz({ privat: kurz, business: b });
     expect(t).toContain(`PRIVAT-SCORE: ${kurz.index}`);

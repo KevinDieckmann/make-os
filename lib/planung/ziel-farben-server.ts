@@ -9,7 +9,7 @@
 
 import { loadJson } from '@/lib/store/local-db';
 import { merken } from '@/lib/store/memo';
-import { speicherFuer } from '@/lib/zoe/raum';
+import { speicherFuer } from '@/lib/manni/raum';
 import { haushaltDesInhabers } from '@/lib/zugang/haushalt-inhaber';
 import { kontenDesHaushalts } from '@/lib/make-one/team-speicher';
 import { BEIDE, OHNE_FARBE, zielFarben } from '@/lib/lichtfaeden/modell';

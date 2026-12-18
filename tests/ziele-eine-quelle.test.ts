@@ -17,8 +17,8 @@ process.env.MAKE_OS_DATEN_DIR = ordner;
 process.env.MAKE_OS_KEY = 'pruef-schluessel-ziele-quelle';
 delete process.env.MAKE_OS_DATEN_SCHLUESSEL;
 
-vi.mock('@/lib/kalender/zoe-sicht-server', () => ({
-  termineFuerZoe: async () => ({ stand: null, quelle: 'icloud', kemaris: [], kemarisStand: null, einstellungen: {}, termine: [] }),
+vi.mock('@/lib/kalender/manni-sicht-server', () => ({
+  termineFuerManni: async () => ({ stand: null, quelle: 'icloud', kemaris: [], kemarisStand: null, einstellungen: {}, termine: [] }),
 }));
 
 const wurzel = path.resolve(__dirname, '..');

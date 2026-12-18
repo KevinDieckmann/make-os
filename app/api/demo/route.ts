@@ -30,7 +30,7 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   if (!istDemoInstanz()) return NICHT_DA();
-  // Nur mit Sitzung: der Dienstweg (Takt, ZOE) setzt nie zurück.
+  // Nur mit Sitzung: der Dienstweg (Takt, Manni) setzt nie zurück.
   if (istDienst(req)) return NextResponse.json(KEIN_ZUGANG, { status: 403 });
   const wer = await imHaushaltDesInhabers(req);
   if (!wer || !(await istInhaber(wer.person))) return NextResponse.json(KEIN_ZUGANG, { status: 403 });

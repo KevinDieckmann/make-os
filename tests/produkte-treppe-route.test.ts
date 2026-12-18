@@ -46,7 +46,7 @@ const MANDAT = {
 beforeAll(async () => {
   db = await import('@/lib/store/local-db');
   treppe = await import('@/app/api/crm/treppe/route') as Mod; report = await import('@/app/api/crm/treppe/report/route') as Mod; dokument = await import('@/app/api/crm/treppe/dokument/route') as Mod;
-  stapel = await import('@/app/api/zoe/stapel/route') as Mod; senden = await import('@/app/api/inbox/senden/route') as Mod; postfaecher = await import('@/app/api/inbox/postfaecher/route') as Mod;
+  stapel = await import('@/app/api/manni/stapel/route') as Mod; senden = await import('@/app/api/inbox/senden/route') as Mod; postfaecher = await import('@/app/api/inbox/postfaecher/route') as Mod;
   planung = await import('@/app/api/crm/planung/route') as Mod;
   await db.saveJson('konten', { konten: [
     { id: '1', speicher: 'pa', email: `pa@${D}`, name: 'Anna Prüf', rolle: 'inhaber', hash: 'x', salz: 'x', angelegt: '2026-09-01', haushalt: 'h-pruef', teilt: { gesundheit: [] } },
@@ -191,14 +191,14 @@ describe('Morgenlauf und Freigabe-Stapel', () => {
     const { treppeMorgenlauf } = await import('@/lib/crm/treppe-server');
     expect(await treppeMorgenlauf()).toMatchObject({ reports: 1 });
     expect(await treppeMorgenlauf()).toMatchObject({ reports: 0 });
-    const { lies } = await import('@/lib/zoe/stapel');
+    const { lies } = await import('@/lib/manni/stapel');
     const v = (await lies('offen')).find(x => x.bezug?.art === 'produkte' && x.werkzeug === 'fortschritt_report')!;
     expect(v).toMatchObject({ person: 'pa', gruppe: 'kunden', bereich: 'business' });
     const glocke = await db.loadJson<{ eintraege: { art: string; titel: string }[] }>('meldungen--pa');
     expect(glocke?.eintraege.some(m => m.art === 'produkte' && !m.titel.includes('Beispiel'))).toBe(true);
     // Eine andere Person gibt den Vorschlag einer Person nicht frei.
-    expect((await POST(stapel, '/api/zoe/stapel', { id: v.id, entscheidung: 'freigeben' }, 'pb')).status).not.toBe(200);
-    const f = await POST(stapel, '/api/zoe/stapel', { id: v.id, entscheidung: 'freigeben' }, 'pa');
+    expect((await POST(stapel, '/api/manni/stapel', { id: v.id, entscheidung: 'freigeben' }, 'pb')).status).not.toBe(200);
+    const f = await POST(stapel, '/api/manni/stapel', { id: v.id, entscheidung: 'freigeben' }, 'pa');
     expect(f.status, JSON.stringify(f.d)).toBe(200);
     const lage = (await GET(treppe, '/api/crm/treppe', 'pa')).d;
     expect(lage.kunden[0].report.erstelltAm).toBe(heute());
@@ -211,10 +211,10 @@ describe('Morgenlauf und Freigabe-Stapel', () => {
     const { treppeMorgenlauf } = await import('@/lib/crm/treppe-server');
     expect(await treppeMorgenlauf()).toMatchObject({ stufen: 1 });
     expect(await treppeMorgenlauf()).toMatchObject({ stufen: 0 });
-    const { lies } = await import('@/lib/zoe/stapel');
+    const { lies } = await import('@/lib/manni/stapel');
     const v = (await lies('offen')).find(x => x.bezug?.art === 'produkte' && x.werkzeug === 'naechste_stufe')!;
     expect(v.anlass).toMatch(/^Head of Sales: /);
-    expect((await POST(stapel, '/api/zoe/stapel', { id: v.id, entscheidung: 'freigeben' }, 'pa')).status).toBe(200);
+    expect((await POST(stapel, '/api/manni/stapel', { id: v.id, entscheidung: 'freigeben' }, 'pa')).status).toBe(200);
     const crm = await db.loadJson<{ followups: { id: string; bezug: { art: string; id: string }; text: string; kontaktId?: string }[] }>('crm');
     const fu = crm!.followups.filter(x => x.id.startsWith('fu-ts-'));
     expect(fu).toHaveLength(1);
@@ -232,8 +232,8 @@ describe('Morgenlauf und Freigabe-Stapel', () => {
     const vv = lage.vorschlaege.find((x: { id: string }) => x.id === v.id);
     expect(vv.vorschlag.stufen).toHaveLength(2);
     expect((await GET(treppe, '/api/crm/treppe', 'pb')).d.vorschlaege).toEqual([]);
-    expect((await POST(stapel, '/api/zoe/stapel', { id: v.id, entscheidung: 'freigeben', eingabe: { auswahl: ['stufe:1', 'pos:versprechen'] } }, 'pb')).status).not.toBe(200);
-    const f = await POST(stapel, '/api/zoe/stapel', { id: v.id, entscheidung: 'freigeben', stand: vv.stand, eingabe: { auswahl: ['stufe:1', 'pos:versprechen'] } }, 'pa');
+    expect((await POST(stapel, '/api/manni/stapel', { id: v.id, entscheidung: 'freigeben', eingabe: { auswahl: ['stufe:1', 'pos:versprechen'] } }, 'pb')).status).not.toBe(200);
+    const f = await POST(stapel, '/api/manni/stapel', { id: v.id, entscheidung: 'freigeben', stand: vv.stand, eingabe: { auswahl: ['stufe:1', 'pos:versprechen'] } }, 'pa');
     expect(f.status, JSON.stringify(f.d)).toBe(200);
     const nach = (await GET(treppe, '/api/crm/treppe', 'pa')).d;
     expect(nach.datei.stufen.map((s: { name: string }) => s.name)).toEqual(['Erstgespräch', 'Analyse', 'Begleitung', 'Erfundenes Paket']);
@@ -373,13 +373,13 @@ describe('Prüf-Funde 11.10. — Treppe, Report, Anhänge, Firma zuordnen', () =
     await expect(anhaengeLaden('pa', [{ datei: privat.id }])).rejects.toMatchObject({ status: 403 });
   });
   it('Fund 7: „nächste Stufe“ nicht bei Werbesperre bzw. Art. 18 — Freigabe → 409, kein Follow-up', async () => {
-    const { lege, lies } = await import('@/lib/zoe/stapel');
+    const { lege, lies } = await import('@/lib/manni/stapel');
     await db.updateJson<{ kontakte: Record<string, unknown>[] }>('kontakte', cur => ({ ...cur!, kontakte: cur!.kontakte.map(x => (x.id === 'c-erika' ? { ...x, werbesperre: { seit: '2026-10-11', grund: 'Widerspruch (Prüfung)' } } : x)) }));
     try {
       await lege({ werkzeug: 'naechste_stufe', gruppe: 'kunden', titel: 'Test nächste Stufe', nachher: 'Follow-up', eingabe: { mandatId: 'm-pruef', stufen: ['ts-pruef-drei'] }, anlass: 'Test', quelle: 'lauf', bezug: { art: 'produkte', id: 'stufe-pruef-sperre' }, person: 'pa' });
       const v = (await lies('offen')).find(x => x.bezug?.id === 'stufe-pruef-sperre')!;
       const vorher = ((await db.loadJson<{ followups: unknown[] }>('crm'))!.followups ?? []).length;
-      const f = await POST(stapel, '/api/zoe/stapel', { id: v.id, entscheidung: 'freigeben' }, 'pa');
+      const f = await POST(stapel, '/api/manni/stapel', { id: v.id, entscheidung: 'freigeben' }, 'pa');
       expect(f.status, JSON.stringify(f.d)).toBe(409);
       expect(((await db.loadJson<{ followups: unknown[] }>('crm'))!.followups ?? []).length).toBe(vorher);
       // Der Morgenlauf legt für ein Mandat, dessen Ansprechpersonen alle gesperrt sind, keinen neuen Upsell-Vorschlag an.

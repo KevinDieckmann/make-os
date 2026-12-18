@@ -20,7 +20,7 @@ export const SCOPES: { id: Scope; label: string }[] = [
   { id: 'gesamt', label: 'Gesamt' },
   ...KERN_EINHEITEN.filter(e => istBusinessGesellschaft(e.id)).map(e => ({ id: e.id, label: e.label })),
 ];
-/** Sicht aus einem Wert (URL, ZOE) — Unbekanntes ist die Gesamtsicht. */
+/** Sicht aus einem Wert (URL, Manni) — Unbekanntes ist die Gesamtsicht. */
 export const scopeAus = (v: unknown): Scope => SCOPES.find(s => s.id === v)?.id ?? 'gesamt';
 
 // 26.09. spät: vierte Säule „Fokus & Zeit“ (10 %, Kevin). Die drei KSI-Säulen behalten ihr
@@ -51,7 +51,7 @@ export const SAEULEN: { id: SaeuleId; label: string; gewicht: number; satz: stri
  * für jede Stelle, an der beide nebeneinander stehen (Abnahme 14.10., B2).
  */
 export const TRAKTION_IM_BUSINESS_INDEX = `Im Business-Index ist der Traktions-Score eine Kennzahl der Säule „${SAEULEN.find(s => s.id === 'mt')!.label}“ — dort zusammen mit Umsatz-Kurs, Pipeline und Kundenkennzahlen, darum eine andere Zahl.`;
-/** Säulen mit ihrem echten Gewicht als Text — EINE Quelle für Cockpit, ZOE und Erklärungen (z. B. „Finanzielle Gesundheit 45 % · …“). */
+/** Säulen mit ihrem echten Gewicht als Text — EINE Quelle für Cockpit, Manni und Erklärungen (z. B. „Finanzielle Gesundheit 45 % · …“). */
 export const SAEULEN_TEXT = SAEULEN.map(s => `${s.label} ${Math.round(s.gewicht * 100)} %`).join(' · ');
 
 import type { KennzahlDefBasis, Schwelle as KernSchwelle } from '@/lib/kennzahlen/kern';
@@ -146,7 +146,7 @@ export const KENNZAHLEN: KennzahlDef[] = [
     formel: 'Termin-Stunden je Woche in den Kalendern der Personen und den gemeinsamen (Ø 4 Wochen)', quelle: 'Apple Kalender (iCloud)',
     luecke: 'Kalender-Stand fehlt', pflegen: { text: 'Kalender öffnen', href: WEG.woche() } },
   { id: 'delegation', label: 'Delegation an Agenten', saeule: 'ud', gruppe: 'Arbeitsweise', einheit: 'anzahl', richtung: 'hoch', gruen: 10, rot: 3, nurGesamt: true,
-    formel: 'erledigte Agenten-Aufträge je Woche, die ihr angestoßen habt (ohne Routine-Takt, Ø 4 Wochen)', quelle: 'ZOE-Aufträge',
+    formel: 'erledigte Agenten-Aufträge je Woche, die ihr angestoßen habt (ohne Routine-Takt, Ø 4 Wochen)', quelle: 'Manni-Aufträge',
     luecke: 'Noch keine Agenten-Aufträge', pflegen: { text: 'Agenten öffnen', href: WEG.agenten() } },
   { id: 'meilensteine', label: 'Meilenstein-Kurs', saeule: 'ud', gruppe: 'Arbeitsweise', einheit: 'prozent', richtung: 'hoch', gruen: 70, rot: 40, nurGesamt: true,
     formel: 'Ø Fortschritt offener Business-Meilensteine (überfällige zählen 0)', quelle: 'Meilensteine (Bereich Business)',

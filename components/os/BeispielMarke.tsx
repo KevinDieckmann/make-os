@@ -2,7 +2,7 @@
 
 // ─── Kleine Marke „Beispiel“ (Demo-Instanz, 15.10.) ─────────────────────────────────────────────────────────────────
 // Steht an jedem Ergebnis, das die Demo als Beispiel gesät hat (`beispiel: true` an den Daten, lib/demo/beispiel.ts) — Heads, Head of Finance,
-// ZOE-Vorschläge, ZOE-Gespräch, Analyse. Ruhig wie die KI-Marke: kein Alarm, nur ehrlich.
+// Manni-Vorschläge, Manni-Gespräch, Analyse. Ruhig wie die KI-Marke: kein Alarm, nur ehrlich.
 
 import { FARBE as C, TYP } from '@/lib/make-one/design';
 import { BEISPIEL_HINWEIS } from '@/lib/demo/beispiel';

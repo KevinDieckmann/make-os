@@ -113,11 +113,11 @@ describe('POST /api/sport/kalender — nur die Person, nur über blockAnlegen', 
   const post = (body: unknown, kopf: Record<string, string>) => route.POST(new Request('http://test/api/sport/kalender', { method: 'POST', headers: { 'content-type': 'application/json', ...kopf }, body: JSON.stringify(body) }));
   beforeAll(async () => {
     const db = await import('@/lib/store/local-db');
-    const { speicherFuer } = await import('@/lib/zoe/raum');
+    const { speicherFuer } = await import('@/lib/manni/raum');
     await db.saveJson(speicherFuer('sport', 'pia'), STAND);
     route = (await import('@/app/api/sport/kalender/route')) as unknown as Mod;
   });
-  it('ohne Person 401, Dienstweg 403 (ZOE/Takt legen nie Trainings-Blöcke an)', async () => {
+  it('ohne Person 401, Dienstweg 403 (Manni/Takt legen nie Trainings-Blöcke an)', async () => {
     expect((await post({ datum: HEUTE, einheitId: 'h-1', startMin: 420 }, {})).status).toBe(401);
     expect((await post({ datum: HEUTE, einheitId: 'h-1', startMin: 420 }, { 'x-make-key': process.env.MAKE_OS_KEY!, 'x-make-person': 'pia' })).status).toBe(403);
     expect(kal.angelegt).toHaveLength(0);

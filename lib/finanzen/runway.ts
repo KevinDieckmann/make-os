@@ -6,7 +6,7 @@
 //   Runway = Business-Kasse ÷ Ø Netto-Verbrauch (Kosten minus Umsatz) der letzten drei abgeschlossenen Ist-Monate.
 //   Deckt der Umsatz die Kosten, gibt es keinen Verbrauch — dann „kein Verbrauch“ statt einer Zahl.
 //
-// Rechnen tut das NUR diese Datei, gelesen NUR über den Business-Index (`runway`; Server `runwayDesIndex()` für Controlling, ZOE, Schilde,
+// Rechnen tut das NUR diese Datei, gelesen NUR über den Business-Index (`runway`; Server `runwayDesIndex()` für Controlling, Manni, Schilde,
 // Board, Loop, OKR, Controlling-Analyse und Head of Finance — seit 17.10., L2 R1, hat `computeMetrics` keine eigene Runway mehr).
 // Die Finanzplanung zeigt daneben eine ANDERE, benannte Größe: „Runway laut Plan“ (Monate ab jetzt, bis frei verfügbar im Plan unter
 // null fällt) — sie kommt aus dem Rechenkern und bleibt dort (Regel „Formeln unverändert bis Kevins Wort“). Rein, Server und Browser.
@@ -56,7 +56,7 @@ export function runwayAnzeige(r: Pick<RunwayIst, 'monate' | 'keinVerbrauch'>, ku
 }
 
 /**
- * Die Runway des Business-Index als Satzteil für Prompts und Lageberichte (17.10., L2 R1): ZOE, Board, Loop, OKR, Schilde und die
+ * Die Runway des Business-Index als Satzteil für Prompts und Lageberichte (17.10., L2 R1): Manni, Board, Loop, OKR, Schilde und die
  * Controlling-Analyse schreiben damit denselben Text wie das Cockpit — nie eine zweite Zahl. Ohne Messung sagt er, was fehlt.
  */
 export function runwaySatz(r: { anzeige: string; monate: number | null; keinVerbrauch: boolean; gemessen: boolean } | null | undefined): string {

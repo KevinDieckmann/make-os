@@ -3,37 +3,18 @@
 // ─── MAKE OS — Stimme ───────────────────────────────────────────────────────
 // Kevins Ansage: „und gleichzeitig auch mit ihm sprechen."
 //
-// Beides läuft im Browser, ohne fremden Dienst: die Spracherkennung (Web Speech
-// API) und die Ausgabe (SpeechSynthesis). Kein Audio verlässt das System außer
-// zur Erkennung durch den Browser selbst — nichts wird bei uns gespeichert.
+// Zuhören (14.12.): NICHT mehr über die Spracherkennung des Browsers (Chrome schickte den Ton an Google), sondern über unseren Server —
+// das Gerät nimmt auf, `/api/sprache/hoeren` schreibt mit whisper.cpp ab, der Ton wird sofort gelöscht (hooks/useManniOhr.ts, reines Diktat
+// ohne Weckwort). Vorlesen bleibt im Browser (SpeechSynthesis), nur mit Stimmen auf dem Gerät. Bei uns wird nichts gespeichert.
 //
 // Regeln, die hier drinstecken:
-//   · Beim Vorlesen wird das Mikrofon abgeschaltet — sonst hört ZOE sich
-//     selbst zu und antwortet auf die eigene Stimme.
-//   · Diktat endet von selbst, wenn Kevin aufhört zu reden (continuous=false).
-//     Der fertige Satz geht dann als Nachricht raus.
+//   · Beim Vorlesen wird nichts geschickt — sonst hört Manni sich selbst zu.
+//   · Diktat endet von selbst nach einer kurzen Stille; der fertige Satz geht dann als Nachricht raus.
 //   · Deutsche Stimme wird gezielt gewählt, nicht dem Zufall überlassen.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-
-// Die Web-Speech-Typen fehlen in lib.dom — wir deklarieren das Nötigste selbst.
-interface ErkennungsErgebnis { isFinal: boolean; 0: { transcript: string }; length: number }
-interface ErkennungsEvent { resultIndex: number; results: { length: number; [i: number]: ErkennungsErgebnis } }
-interface Erkennung {
-  lang: string; continuous: boolean; interimResults: boolean; maxAlternatives: number;
-  start(): void; stop(): void; abort(): void;
-  onresult: ((e: ErkennungsEvent) => void) | null;
-  onend: (() => void) | null;
-  onerror: ((e: { error?: string }) => void) | null;
-  onstart: (() => void) | null;
-}
-type ErkennungsKlasse = new () => Erkennung;
-
-function erkennungsKlasse(): ErkennungsKlasse | null {
-  if (typeof window === 'undefined') return null;
-  const w = window as unknown as { SpeechRecognition?: ErkennungsKlasse; webkitSpeechRecognition?: ErkennungsKlasse };
-  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
-}
+import { nurGeraeteStimmen } from '@/lib/manni/stimme';
+import { useManniOhr } from './useManniOhr';
 
 /**
  * Deutsche Stimmen in der Reihenfolge, in der sie sich am wenigsten nach
@@ -44,7 +25,8 @@ function erkennungsKlasse(): ErkennungsKlasse | null {
 const LIEBLINGE = ['reed', 'sandy', 'shelley', 'flo', 'rocko', 'eddy', 'google deutsch', 'petra', 'markus', 'anna'];
 
 export function deutscheStimmen(alle: SpeechSynthesisVoice[]): SpeechSynthesisVoice[] {
-  const de = alle.filter(v => v.lang?.toLowerCase().startsWith('de'));
+  // 14.12. (Manni-Stimme): nur Stimmen auf dem Gerät — eine Netz-Stimme (z. B. „Google Deutsch“) schickte den vorgelesenen Text an einen Dritten.
+  const de = nurGeraeteStimmen(alle).filter(v => v.lang?.toLowerCase().startsWith('de'));
   const rang = (v: SpeechSynthesisVoice) => {
     const i = LIEBLINGE.findIndex(n => v.name.toLowerCase().includes(n));
     return i === -1 ? LIEBLINGE.length : i;
@@ -66,7 +48,7 @@ function besteStimme(alle: SpeechSynthesisVoice[], wunsch?: string): SpeechSynth
 export const stimmKurz = (name: string) => name.split('(')[0].trim();
 
 export interface Stimme {
-  /** Erkennung im Browser vorhanden? */
+  /** Kann unser Server zuhören (und das Gerät aufnehmen)? */
   kannHoeren: boolean;
   /** Ausgabe im Browser vorhanden? */
   kannSprechen: boolean;
@@ -89,63 +71,22 @@ export interface Stimme {
 const MERKER_STIMME = 'make-os-zoe-stimmname';
 
 export function useStimme(onSatz: (text: string) => void): Stimme {
-  const [kannHoeren, setKannHoeren] = useState(false);
   const [kannSprechen, setKannSprechen] = useState(false);
-  const [hoert, setHoert] = useState(false);
   const [spricht, setSpricht] = useState(false);
-  const [teil, setTeil] = useState('');
-  const [fehler, setFehler] = useState('');
   const [stimmName, setStimmName] = useState('');
 
-  const erk = useRef<Erkennung | null>(null);
-  const fertig = useRef('');
   const stimme = useRef<SpeechSynthesisVoice | null>(null);
   const danachRef = useRef<(() => void) | null>(null);
-  // onSatz kommt aus dem Panel und ändert sich bei jedem Render — über den Ref
-  // bleibt der einmal gebaute Erkenner trotzdem aktuell.
+  // onSatz kommt aus dem Panel und ändert sich bei jedem Render — über den Ref bleibt das Ohr trotzdem aktuell.
   const satzRef = useRef(onSatz);
   satzRef.current = onSatz;
 
-  // ── Erkennung einmal aufbauen ──
-  useEffect(() => {
-    const K = erkennungsKlasse();
-    if (!K) return;
-    setKannHoeren(true);
-    const r = new K();
-    r.lang = 'de-DE';
-    r.continuous = false;   // hört von selbst auf, wenn Kevin fertig ist
-    r.interimResults = true;
-    r.maxAlternatives = 1;
-    r.onstart = () => { setHoert(true); setFehler(''); };
-    r.onresult = e => {
-      let offen = '';
-      for (let i = e.resultIndex; i < e.results.length; i++) {
-        const t = e.results[i][0].transcript;
-        if (e.results[i].isFinal) fertig.current = `${fertig.current} ${t}`.trim();
-        else offen += t;
-      }
-      setTeil(offen);
-    };
-    r.onerror = e => {
-      const c = e.error ?? '';
-      setFehler(
-        c === 'not-allowed' || c === 'service-not-allowed' ? 'Mikrofon nicht erlaubt — im Browser freigeben.'
-        : c === 'no-speech' ? '' // still geblieben, kein echter Fehler
-        : c === 'audio-capture' ? 'Kein Mikrofon gefunden.'
-        : c === 'network' ? 'Erkennung offline nicht erreichbar.'
-        : c ? `Erkennung: ${c}` : '',
-      );
-    };
-    r.onend = () => {
-      setHoert(false);
-      setTeil('');
-      const t = fertig.current.trim();
-      fertig.current = '';
-      if (t) satzRef.current(t);
-    };
-    erk.current = r;
-    return () => { try { r.onend = null; r.abort(); } catch { /* egal */ } };
-  }, []);
+  // ── Zuhören über unseren Server (reines Diktat, kein Weckwort) ──
+  const ohr = useManniOhr({ adresse: '/api/sprache/hoeren', weckwort: false, onSatz: t => satzRef.current(t), pausiert: spricht });
+  const kannHoeren = ohr.moeglich === true;
+  const hoert = ohr.hoert;
+  const teil = ohr.schreibt ? 'Ich schreibe mit …' : '';
+  const fehler = ohr.fehler;
 
   // ── Stimme wählen (Liste kommt bei manchen Browsern verzögert) ──
   const [stimmen, setStimmen] = useState<{ name: string; kurz: string }[]>([]);
@@ -177,7 +118,8 @@ export function useStimme(onSatz: (text: string) => void): Stimme {
     if (v) { stimme.current = v; setStimmName(v.name); }
   }, []);
 
-  const hoerAuf = useCallback(() => { try { erk.current?.stop(); } catch { /* egal */ } }, []);
+  const ohrStopp = ohr.stopp, ohrEinmal = ohr.einmal;
+  const hoerAuf = useCallback(() => { ohrStopp(); }, [ohrStopp]);
 
   const schweig = useCallback(() => {
     danachRef.current = null;
@@ -186,13 +128,10 @@ export function useStimme(onSatz: (text: string) => void): Stimme {
   }, []);
 
   const hoerZu = useCallback(() => {
-    if (!erk.current) return;
-    // Nie gleichzeitig reden und hören — sonst diktiert ZOE sich selbst.
+    // Nie gleichzeitig reden und hören — sonst diktiert Manni sich selbst.
     schweig();
-    fertig.current = '';
-    setTeil('');
-    try { erk.current.start(); } catch { /* läuft schon */ }
-  }, [schweig]);
+    ohrEinmal();
+  }, [schweig, ohrEinmal]);
 
   const lies = useCallback((text: string, danach?: () => void) => {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) { danach?.(); return; }

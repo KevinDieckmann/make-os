@@ -4,14 +4,14 @@
 // Wiederkehrende AUFGABE (`Task.wiederholung`):
 //   · Beim Erledigen entsteht im Schreibweg (lib/aufgaben/speicher.ts) die nächste Instanz: neue Deadline nach der
 //     Regel, Unteraufgaben zurückgesetzt (Deadlines mitverschoben), Notiz/Beschreibung/Felder/Zuständig/Bezug/Ort
-//     übernommen — Kommentare, Verlauf, ZOE, Abhängigkeiten, eigener Status NICHT.
+//     übernommen — Kommentare, Verlauf, Manni, Abhängigkeiten, eigener Status NICHT.
 //   · Serie = `serieId` (Kennung der ersten Aufgabe; die erste trägt keine — ihre Kennung ist der Anker). Intern heißt
 //     die Serie „serie:<Anker>“ (stabil für die Instanz-Kennungen); Altbestand mit `vorlageId` „serie:…“ übersetzt die
 //     Übernahme (lib/aufgaben/struktur.ts). `vorlageId` bleibt die Herkunftsvorlage.
 //     Instanz-Kennung `w-<fnv(serie)>-<JJJJMMTT>` → idempotent; höchstens EINE offene Instanz je Serie.
 //   · Lange weg gewesen: die nächste Deadline springt auf den ersten Termin am oder nach heute (keine Lawine).
 //   · Morgenlauf (/api/tagesstart, Schritt „Aufgaben-Serien“) holt nur nach, was ein anderer Schreiber beim Erledigen
-//     nicht angelegt hat (Heads, ZOE, alte Fenster): letzte Instanz erledigt, keine offene, nächster Termin ≤ morgen.
+//     nicht angelegt hat (Heads, Manni, alte Fenster): letzte Instanz erledigt, keine offene, nächster Termin ≤ morgen.
 //   · Seit 29.09. (Kevin, Paket T1):
 //     – Die JÜNGSTE Instanz entscheidet — auch ohne `wiederholung` (dann ist die Serie beendet) bzw. mit `serieBeendet`.
 //     – „abgebrochen“ (`cancelled`) löst keine Folgeinstanz aus (auch nicht im Morgenlauf).

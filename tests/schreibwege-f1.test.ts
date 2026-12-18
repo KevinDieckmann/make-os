@@ -286,7 +286,7 @@ describe('11 · Kein Rückfall auf „kevin“ (401 ohne Person)', () => {
   it('Zeit je Einheit', async () => {
     expect((await zeitEinheiten.GET!(req('/api/state/zeit/einheiten?zeitraum=woche', undefined, 'GET', null))).status).toBe(401);
   });
-  it('Kontakt-Frage an ZOE', async () => {
+  it('Kontakt-Frage an Manni', async () => {
     expect((await kontaktFrage.GET!(req('/api/crm/kontakt-frage', undefined, 'GET', null))).status).toBe(401);
     expect((await kontaktFrage.POST!(req('/api/crm/kontakt-frage', { id: 'c-privat' }, 'POST', null))).status).toBe(401);
   });

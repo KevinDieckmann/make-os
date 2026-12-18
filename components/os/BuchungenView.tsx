@@ -309,7 +309,7 @@ export function BuchungenView({ bereich = 'business' }: { bereich?: 'business' |
             </div>
           )}
           <div style={{ fontSize: TYP.bedien, color: C.inkLeise, marginTop: 14, lineHeight: 1.6 }}>
-            Buchungen kommen aus dem Beleg-Werkzeug (ZOE), aus bezahlten <Link href={WEG.rechnungen()} style={{ color: C.inkDim }}>Rechnungen</Link>{betreiber ? ' und aus dem Altbestand des Finanz-Dashboards.' : ' und aus euren Importen.'}
+            Buchungen kommen aus dem Beleg-Werkzeug (Manni), aus bezahlten <Link href={WEG.rechnungen()} style={{ color: C.inkDim }}>Rechnungen</Link>{betreiber ? ' und aus dem Altbestand des Finanz-Dashboards.' : ' und aus euren Importen.'}
           </div>
         </Karte>
 

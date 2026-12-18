@@ -8,7 +8,7 @@
 // (Protokollant) jede Änderung per POST — ohne Haushaltsprüfung, mit einer Person, die er
 // selbst behauptete, gekürzt auf 400. Dieser POST ist abgeschaltet (405).
 //
-// Bewusst schmal: wann, wer (Person · ZOE im Auftrag · Import · System), welcher Bestand,
+// Bewusst schmal: wann, wer (Person · Manni im Auftrag · Import · System), welcher Bestand,
 // welche Kennung, welche Felder. KEINE Inhalte, keine Werte.
 //
 // GET ?bestand=kontakte&monat=JJJJ-MM → { eintraege (neueste zuerst, höchstens 120), anzahl, monate }
@@ -19,7 +19,7 @@ import { NextResponse } from 'next/server';
 import { loadJson } from '@/lib/store/local-db';
 import { karteiZugang, KARTEI_GESPERRT, haushaltDesInhabers } from '@/lib/zugang/haushalt-inhaber';
 import { monatBerlin, vormonat, protokollMonat, protokollKennungen, type ProtokollEintrag } from '@/lib/store/aenderungsprotokoll';
-import { nameVon } from '@/lib/zoe/raum';
+import { nameVon } from '@/lib/manni/raum';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -32,7 +32,7 @@ const ANZEIGE = 120;
 
 function wen(e: ProtokollEintrag): string {
   if (e.wer === 'person' && e.person) return nameVon(e.person);
-  if (e.wer === 'zoe') return e.person ? `ZOE für ${nameVon(e.person)}` : 'ZOE';
+  if (e.wer === 'zoe') return e.person ? `Manni für ${nameVon(e.person)}` : 'Manni';
   return e.wer === 'import' ? 'Import' : 'System';
 }
 const ART: Record<ProtokollEintrag['op'], string> = { neu: 'POST', geaendert: 'PATCH', geloescht: 'DELETE' };

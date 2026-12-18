@@ -4,7 +4,7 @@
 //   POST { aktion: 'ignorieren', h }             ausblenden (bleibt bis zur Frist liegen, damit es nicht sofort wieder auftaucht)
 //   POST { aktion: 'zuordnen', h, kontaktId }    die Adresse an einen vorhandenen Kontakt hängen (weitere Adresse; Art. 18 → 409)
 //   POST { aktion: 'anlegen', h, vorname?, nachname?, firma? }                neuer Kontakt nur mit der Adresse über den EINEN Anlege-Weg (Dubletten, Art. 18, Sperrliste)
-// POST nur ein volles Mitglied im Haushalt des Inhabers per Sitzung (Dienstweg 403 — ZOE, Takt, Skripte ordnen nie zu), bauPruefen.
+// POST nur ein volles Mitglied im Haushalt des Inhabers per Sitzung (Dienstweg 403 — Manni, Takt, Skripte ordnen nie zu), bauPruefen.
 // Server: lib/brevo/unzugeordnet-server.ts. Lese-Protokoll Bereich „kontakte“ (nur Anzahl).
 import { NextResponse } from 'next/server';
 import { jsonBegrenzt, jsonZuGross } from '@/lib/zugang/json-grenze';

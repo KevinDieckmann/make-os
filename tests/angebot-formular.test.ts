@@ -73,7 +73,7 @@ beforeAll(async () => {
   db = await import('@/lib/store/local-db'); T = await import('@/lib/postfach/transport'); P = await import('@/lib/postfach/post-speicher'); A = await import('@/lib/store/absichten');
   formulare = await import('../app/api/crm/formulare/route') as R;
   postfaecher = await import('../app/api/inbox/postfaecher/route') as R;
-  stapel = await import('../app/api/zoe/stapel/route') as R;
+  stapel = await import('../app/api/manni/stapel/route') as R;
 });
 afterAll(() => { T.transportSetzen(null); rmSync(ordner, { recursive: true, force: true }); });
 afterEach(() => { A.absichtTest.vorAbhaken = null; A.absichtTest.nachAbhaken = null; A.absichtTest.vorSchritt = null; });
@@ -205,8 +205,8 @@ describe('Angebot anfordern — von Ende zu Ende', () => {
     const e = (await formular()).eingaenge[0];
     expect(e.status).toBe('freigabe');
     // Ein Konto „nur Business“ gibt nicht frei; Inhaber (und volle Mitglieder, 02.11.) per Sitzung schon.
-    expect((await POST(stapel, '/api/zoe/stapel', { id: e.vorschlagId }, sitzung('partner'))).status).toBe(403);
-    const f = await POST(stapel, '/api/zoe/stapel', { id: e.vorschlagId }, sitzung('kevin'));
+    expect((await POST(stapel, '/api/manni/stapel', { id: e.vorschlagId }, sitzung('partner'))).status).toBe(403);
+    const f = await POST(stapel, '/api/manni/stapel', { id: e.vorschlagId }, sitzung('kevin'));
     expect(f.status, f.text).toBe(200);
     expect(server.gesendet).toHaveLength(1);
     expect((await crm()).angebote.find(x => x.id === a.id)!.status).toBe('gestellt');
@@ -432,7 +432,7 @@ describe('Formular-Weg über Brevo (wenn eingerichtet), sonst Inbox wie bisher',
     expect(e.status).toBe('freigabe');
     expect(e.vorschlagId).toBeTruthy();
     smtpStatus = 201;
-    const f = await POST(stapel, '/api/zoe/stapel', { id: e.vorschlagId }, sitzung('kevin'));
+    const f = await POST(stapel, '/api/manni/stapel', { id: e.vorschlagId }, sitzung('kevin'));
     expect(f.status, f.text).toBe(200);
     expect(smtp).toHaveLength(2);
     expect(smtp[1].koerper.headers.IdempotencyKey).toBe(smtp[0].koerper.headers.IdempotencyKey);

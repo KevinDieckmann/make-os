@@ -7,7 +7,7 @@ import { jsonBegrenzt, jsonZuGross, JSON_GROSS } from '@/lib/zugang/json-grenze'
 import { personStreng, ohnePerson } from '@/lib/zugang/tor';
 import { NextResponse } from 'next/server';
 import { loadJson, updateJson } from '@/lib/store/local-db';
-import { personAus, speicherFuer } from '@/lib/zoe/raum';
+import { personAus, speicherFuer } from '@/lib/manni/raum';
 import { sauberDatei, sauberLayout, seiteOk, type FlaecheDatei } from '@/lib/flaeche/modell';
 import { fremdePlaetze, layoutFuerSeite, mitVerborgenenPlaetzen } from '@/lib/flaeche/sicht';
 import { freigabeAus, nichtFreigegeben } from '@/lib/zugang/freigabe-server';

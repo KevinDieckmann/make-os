@@ -1,6 +1,6 @@
 // ─── Kalender — freie Zeit (Server-Lesefunktion, 29.09., Paket K4) ───────────
 // EINE Lesefunktion für alle, die freie Zeit brauchen: „Mit … planen“ im Kalender (/api/kalender/frei),
-// die öffentliche Buchungsseite (/api/buchung/[slug]), ZOE (Werkzeug „freie_zeit“, nur lesen) und das
+// die öffentliche Buchungsseite (/api/buchung/[slug]), Manni (Werkzeug „freie_zeit“, nur lesen) und das
 // Angebots-Tool („Termin zum Besprechen vorschlagen“). Nur lesen, nie schreiben, liefert nur Zeiten.
 //
 // Aufbau (KALENDER_VERBINDUNGEN.md › „eine Stelle für Kalenderrechnung“, keine zweite Logik):
@@ -22,7 +22,7 @@ import { freieTageIm, type FreierTag } from './freie-tage';
 
 /**
  * Belegt aus K1: alles Beschäftigte je Tag (Abwesend als „abwesend“, ohne Puffer), ganz abwesende Tage ganz. Business-freie
- * Zeit (08.10., Lücke 7) belegt wie eine Abwesenheit (ohne Puffer) — freie Zeit, Buchungsseite, ZOE `freie_zeit` und das
+ * Zeit (08.10., Lücke 7) belegt wie eine Abwesenheit (ohne Puffer) — freie Zeit, Buchungsseite, Manni `freie_zeit` und das
  * Angebot bieten dort nichts an. Nach außen gehen nur Zeiten, nie der Grund.
  */
 export function belegungenAus(v: Verfuegbarkeit): Belegung[] {

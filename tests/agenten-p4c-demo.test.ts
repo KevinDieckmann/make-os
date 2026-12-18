@@ -95,7 +95,7 @@ describe('Demo-Saat: Fotos & Videos', () => {
     expect(k?.medien.every(m => m.album === k.alben[0].id && m.erkennbarePersonen === 'nein' && m.typ === 'image/png')).toBe(true);
     expect(k?.medien.map(m => m.marketing.status).sort()).toEqual(['angefragt', 'freigegeben', 'intern']);
     expect(k?.medien.find(m => m.marketing.status === 'intern')?.heads.map(h => h.head)).toEqual(['marketing']);
-    const { lies } = await import('@/lib/zoe/stapel');
+    const { lies } = await import('@/lib/manni/stapel');
     expect((await lies('offen')).some(v => v.bezug?.art === 'medien' && v.person === 'lena')).toBe(true);
     // Die Liste der Person (dieselbe Filterstelle wie die Oberfläche).
     const { medienListe } = await import('@/lib/medien/server');

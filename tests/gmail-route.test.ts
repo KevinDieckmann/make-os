@@ -1,6 +1,6 @@
 // Gmail-Routen (+ seit 06.10. die Inbox-2-Wege für Gespräch/Senden/Entwurf, die Gmail als Quelle bedienen): nur die eigene Person (Dienstweg 403, Malin sieht nie Kevins Mails), Liste/Thread/Anhang (nur Download, nosniff,
 // Größengrenze), Markieren/Archivieren geht an Gmail zurück, Antwort im Thread mit richtigen Köpfen und Absender-Alias, Senden NUR per
-// Einzelklick (ZOE/Takt/Skripte 403), § 7 UWG-Rückfrage, Art. 18, Idempotenz, kein Header-Injection, ZOE-Entwurf (Fremdtext als
+// Einzelklick (Manni/Takt/Skripte 403), § 7 UWG-Rückfrage, Art. 18, Idempotenz, kein Header-Injection, Manni-Entwurf (Fremdtext als
 // Daten, Du/Sie, Art. 18). Echter Datenspeicher (Temp, verschlüsselt), Google/Gmail und die KI nachgebaut.
 import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from 'vitest';
 import { mkdtempSync, rmSync, readdirSync } from 'node:fs';
@@ -68,7 +68,7 @@ beforeEach(async () => {
 });
 
 describe('Zugang: nur die eigene Person — nie der Dienstweg, nie das andere Konto', () => {
-  it('Dienstweg (ZOE, Takt, Skripte) bekommt auf JEDEM Gmail-Weg 403 — auch mit Person im Kopf', async () => {
+  it('Dienstweg (Manni, Takt, Skripte) bekommt auf JEDEM Gmail-Weg 403 — auch mit Person im Kopf', async () => {
     for (const [r, u] of [[liste, '/api/gmail'], [nachricht, '/api/inbox/gespraech?id=gm~mail01'], [anhang, '/api/gmail/anhang?id=mail01&teil=0.1']] as const) expect((await GET(r, u, dienst())).status, u).toBe(403);
     for (const [r, u, b] of [[liste, '/api/gmail', { aktion: 'abgleichen' }], [senden, '/api/inbox/senden', { gespraech: 'gm~mail01', text: 'x' }], [entwurf, '/api/inbox/entwurf', { gespraech: 'gm~mail01' }]] as const) expect((await POST(r, u, b, dienst())).status, u).toBe(403);
     expect(g.gesendet).toHaveLength(0);
@@ -269,7 +269,7 @@ describe('Antwort im Thread und Senden NUR per Einzelklick', () => {
   });
 });
 
-describe('ZOE-Entwurf — nur ein Vorschlag', () => {
+describe('Manni-Entwurf — nur ein Vorschlag', () => {
   it('ohne Key: 503 needsKey; mit Key: der Entwurf; die fremde Mail geht als DATEN (fremde_daten), Anrede aus der Karte, nichts wird gesendet', async () => {
     expect((await POST(entwurf, '/api/inbox/entwurf', { gespraech: 'gm~mail01' })).d).toMatchObject({ ok: false, needsKey: true });
     vi.stubEnv('ANTHROPIC_API_KEY', 'sk-test-nur-im-test');

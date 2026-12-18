@@ -5,7 +5,7 @@
 // Oben die Konstitution (kurz, immer geladen), darunter die Regeln mit Priorität,
 // Geltung und Status. Aktiv = freigegeben durch die Person, die den Schalter drückt.
 // Alles landet als Markdown im Vault (00. Fundament/Regeln) — Obsidian bleibt Editor.
-// 09.10. (Plattform-Regel): „gilt für“ = Haushalt, eine Person aus den Konten des Haushalts (vom Server, `personen`) oder ZOE;
+// 09.10. (Plattform-Regel): „gilt für“ = Haushalt, eine Person aus den Konten des Haushalts (vom Server, `personen`) oder Manni;
 // gespeichert wird der Speichername, angezeigt der Vorname aus dem Konto — keine Namen im Code.
 
 import { hauch } from '@/lib/make-one/hauch';
@@ -23,8 +23,8 @@ interface Konstitution { text: string; stand?: string; geaendertVon?: string; ge
 
 const PRIO: { id: Prio; label: string; farbe: string }[] = [{ id: 0, label: 'hart', farbe: LEUCHT.kritisch }, { id: 1, label: 'Sicherheit', farbe: LEUCHT.achtung }, { id: 2, label: 'Haus-Regel', farbe: LEUCHT.agenten }, { id: 3, label: 'Vorliebe', farbe: C.inkLeise }];
 const HAUSHALT: Gilt = 'beide';
-/** Auswahl „gilt für“: der Haushalt, jede Person des Haushalts (aus den Konten), ZOE. */
-const giltListe = (personen: Person[]): { id: Gilt; label: string }[] => [{ id: HAUSHALT, label: 'Haushalt' }, ...personen.map(p => ({ id: p.id, label: p.name })), { id: 'zoe', label: 'ZOE' }];
+/** Auswahl „gilt für“: der Haushalt, jede Person des Haushalts (aus den Konten), Manni. */
+const giltListe = (personen: Person[]): { id: Gilt; label: string }[] => [{ id: HAUSHALT, label: 'Haushalt' }, ...personen.map(p => ({ id: p.id, label: p.name })), { id: 'zoe', label: 'Manni' }];
 const STATUS_FARBE: Record<Status, string> = { entwurf: LEUCHT.achtung, aktiv: LEUCHT.gut, abgeloest: C.inkLeise };
 const prioFarbe = (p: Prio) => PRIO.find(x => x.id === p)?.farbe ?? C.inkLeise;
 
@@ -71,9 +71,9 @@ export function Regeln({ ich }: { ich: string }) {
     <>
       <Karte i={1} ton={LEUCHT.agenten}>
         <Ueberschrift rechts={konst ? <span style={{ fontSize: TYP.bedien, color: C.inkLeise }}>Stand {konst.stand ?? '—'}{konst.geaendertVon ? ` · ${name(konst.geaendertVon)}` : ''} · {konst.zeilen} Zeilen</span> : undefined}>Konstitution</Ueberschrift>
-        <div style={{ fontSize: TYP.bedien, color: C.inkDim, marginBottom: 10 }}>Werte, Rangfolge, harte Grenzen — höchstens {maxZeilen} Zeilen, denn sie ist in JEDEM ZOE-Gespräch geladen. Details gehören in Regeln.</div>
+        <div style={{ fontSize: TYP.bedien, color: C.inkDim, marginBottom: 10 }}>Werte, Rangfolge, harte Grenzen — höchstens {maxZeilen} Zeilen, denn sie ist in JEDEM Manni-Gespräch geladen. Details gehören in Regeln.</div>
         {fehler && <div style={{ marginBottom: 10 }}><Hinweis art="kritisch" titel="Die Regeln konnten nicht gelesen werden">{fehler}</Hinweis></div>}
-        {!konstOffen && (konst?.text ? <pre style={{ margin: 0, whiteSpace: 'pre-wrap', fontFamily: 'inherit', fontSize: TYP.bedien, lineHeight: 1.55, color: C.ink }}>{konst.text}</pre> : <Leer>Noch keine Konstitution. Schreib in wenigen Sätzen, was für ZOE immer gilt.</Leer>)}
+        {!konstOffen && (konst?.text ? <pre style={{ margin: 0, whiteSpace: 'pre-wrap', fontFamily: 'inherit', fontSize: TYP.bedien, lineHeight: 1.55, color: C.ink }}>{konst.text}</pre> : <Leer>Noch keine Konstitution. Schreib in wenigen Sätzen, was für Manni immer gilt.</Leer>)}
         {konstOffen && (
           <div style={{ display: 'grid', gap: 8 }}>
             <textarea value={konstText} onChange={e => setKonstText(e.target.value)} rows={12} aria-label="Konstitution" style={{ ...feld, resize: 'vertical', lineHeight: 1.5, fontSize: TYP.bedien }} />
@@ -88,12 +88,12 @@ export function Regeln({ ich }: { ich: string }) {
 
       <Karte i={2}>
         <Ueberschrift rechts={<Knopf leise onClick={() => setNeu(neu ? null : { titel: '', text: '', prioritaet: 2, giltFuer: HAUSHALT, quelle: '', privat: false })}>{neu ? 'Abbrechen' : '+ Regel'}</Knopf>}>Regelregister</Ueberschrift>
-        <div style={{ fontSize: TYP.bedien, color: C.inkDim, marginBottom: 10 }}>Priorität: hart › Sicherheit & Privatsphäre › Haus-Regel › Vorliebe. Nur <b style={{ color: C.ink }}>aktive</b> Regeln liest ZOE — aktiv schalten heißt freigeben, mit deinem Namen dran.</div>
+        <div style={{ fontSize: TYP.bedien, color: C.inkDim, marginBottom: 10 }}>Priorität: hart › Sicherheit & Privatsphäre › Haus-Regel › Vorliebe. Nur <b style={{ color: C.ink }}>aktive</b> Regeln liest Manni — aktiv schalten heißt freigeben, mit deinem Namen dran.</div>
         {meldung && <div style={{ marginBottom: 10 }}><Hinweis art="achtung">{meldung}</Hinweis></div>}
         {neu && (
           <div style={{ display: 'grid', gap: 8, padding: 12, borderRadius: 12, background: hauch(.03), marginBottom: 12 }}>
             <input value={neu.titel} onChange={e => setNeu({ ...neu, titel: e.target.value })} placeholder="Titel — kurz, wie eine Überschrift" aria-label="Titel der Regel" style={{ ...feld }} />
-            <textarea value={neu.text} onChange={e => setNeu({ ...neu, text: e.target.value })} rows={4} placeholder="Die Regel selbst — konkret genug, dass ZOE danach handeln kann." aria-label="Text der Regel" style={{ ...feld, resize: 'vertical', lineHeight: 1.5 }} />
+            <textarea value={neu.text} onChange={e => setNeu({ ...neu, text: e.target.value })} rows={4} placeholder="Die Regel selbst — konkret genug, dass Manni danach handeln kann." aria-label="Text der Regel" style={{ ...feld, resize: 'vertical', lineHeight: 1.5 }} />
             <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'center' }}>
               <span style={{ fontSize: TYP.bedien, color: C.inkLeise }}>Priorität</span><Segmente liste={PRIO.map(p => ({ id: String(p.id), label: p.label }))} aktiv={String(neu.prioritaet)} onWahl={id => setNeu({ ...neu, prioritaet: Number(id) as Prio })} />
             </div>
@@ -112,7 +112,7 @@ export function Regeln({ ich }: { ich: string }) {
         )}
         <div style={{ marginBottom: 10 }}><Segmente liste={[{ id: 'alle', label: `Alle ${regeln?.length ?? 0}` }, { id: 'aktiv', label: `Aktiv ${(regeln ?? []).filter(r => r.status === 'aktiv').length}` }, { id: 'entwurf', label: `Entwürfe ${(regeln ?? []).filter(r => r.status === 'entwurf').length}` }]} aktiv={filter} onWahl={f => setFilter(f as typeof filter)} /></div>
         {regeln === null && <Leer>Lese Regeln …</Leer>}
-        {regeln && !sichtbar.length && <Leer>{regeln.length ? 'Nichts in dieser Auswahl.' : 'Noch keine Regel. Die erste: was ZOE nie tun darf.'}</Leer>}
+        {regeln && !sichtbar.length && <Leer>{regeln.length ? 'Nichts in dieser Auswahl.' : 'Noch keine Regel. Die erste: was Manni nie tun darf.'}</Leer>}
         <Liste>
           {sichtbar.map(r => (
             <div key={r.id}>

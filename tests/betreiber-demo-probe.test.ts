@@ -1,7 +1,7 @@
 // ─── Laufzeit-Probe: kein Betreiber-Wissen in einer Demo-Instanz (15.10., Abnahme 2 A2/C22 — Wächter zu tests/oberflaeche-neutral.test.ts) ─
 // Kevin: „Betreiber-Inhalte nur in der eigenen Instanz.“ Eine frisch gesäte Demo (MAKE_OS_DEMO=1 — der Demo-Riegel macht sie nie zur
 // Betreiber-Instanz, auch nicht mit MAKE_OS_BETREIBER=an) wird über die echten Routen gelesen: Head of IT, Selbstprüfung, Empfänger-Register,
-// Verzeichnis, Nachweise, Einrichtung (Schritte, Etappen, Zonen), Verbindungen (WhatsApp, ZOE-WhatsApp, WHOOP, Google, OAuth) und das
+// Verzeichnis, Nachweise, Einrichtung (Schritte, Etappen, Zonen), Verbindungen (WhatsApp, Manni-WhatsApp, WHOOP, Google, OAuth) und das
 // Bauplan-Board. In keiner Antwort und in keinem Text, den die Oberfläche daraus zeigt, steht Betreiber-Wissen (`BETREIBER_WISSEN` +
 // Hersteller-Sätze des Bauplans). Eigener Datenordner (vi.hoisted — vor allen Imports), erfundene Daten.
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
@@ -93,7 +93,7 @@ describe('Demo-Instanz: kein Betreiber-Wissen in Antworten und Texten (Abnahme 2
     }
   }, 120_000);
 
-  it('Verbindungen: Status von WhatsApp, ZOE-WhatsApp, WHOOP, Google und OAuth ohne Namen von Umgebungswerten', async () => {
+  it('Verbindungen: Status von WhatsApp, Manni-WhatsApp, WHOOP, Google und OAuth ohne Namen von Umgebungswerten', async () => {
     const funde: (string | null)[] = [];
     const lesen = async (mod: unknown, pfad: string, wer = 'lena') => {
       const r = await (mod as { GET: Handler }).GET(new Request(`http://test${pfad}`, { headers: sitzung(wer) }));
@@ -101,7 +101,7 @@ describe('Demo-Instanz: kein Betreiber-Wissen in Antworten und Texten (Abnahme 2
     };
     for (const wer of ['lena', 'jonas']) {
       await lesen(await import('@/app/api/whatsapp/status/route'), '/api/whatsapp/status', wer);
-      await lesen(await import('@/app/api/zoe/whatsapp/route'), '/api/zoe/whatsapp', wer);
+      await lesen(await import('@/app/api/manni/whatsapp/route'), '/api/manni/whatsapp', wer);
       await lesen(await import('@/app/api/whoop/status/route'), '/api/whoop/status', wer);
       await lesen(await import('@/app/api/kalender/google/route'), '/api/kalender/google', wer);
     }

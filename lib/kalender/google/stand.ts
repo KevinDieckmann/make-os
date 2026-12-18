@@ -6,7 +6,7 @@
 //
 // Überlagerung: `ladeStand()` (lib/kalender/icloud.ts) legt diese Kalender über den iCloud-Stand — jeder Google-Kalender
 // wird ein `KalenderEintrag` (`quelle: 'google'`, `person`, `ich` = die Adresse des Kontos) mit seinen Objekten (ICS aus
-// `objekteAus`). Alle Leser, die über den Stand laufen (Kalender, Heute, Wochenplan, ZOE, Verfügbarkeit, Spiegel,
+// `objekteAus`). Alle Leser, die über den Stand laufen (Kalender, Heute, Wochenplan, Manni, Verfügbarkeit, Spiegel,
 // Verbindungsprüfung, Signale), sehen die Google-Termine so ohne eigene Sonderbehandlung.
 
 import { loadJson, updateJson } from '@/lib/store/local-db';

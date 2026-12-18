@@ -12,7 +12,7 @@
 // ausdrücklich benannt sein und einen Haushalt am Konto tragen (`personStreng`); Dienstweg nur mit Person im
 // Haushalt. Seit 09.10. (E4, EINE Konto-Sicht): ein Konto „nur Business“ sieht und schreibt die Dateien des Business-Bereichs
 // (`aufgabenDateienZugang`, `aufgabenDateiSichtbar`) — Privat gibt es für es nicht (404). Die Dateien liegen verschlüsselt je Haushalt (lib/dateien/aufgaben-ablage.ts) in einem EIGENEN Bestand
-// — getrennt von der CRM-Ablage, die ZOE nie liest. Diese hier liest ZOE (gekapselt, lib/zoe/aufgaben-unterlagen.ts).
+// — getrennt von der CRM-Ablage, die Manni nie liest. Diese hier liest Manni (gekapselt, lib/manni/aufgaben-unterlagen.ts).
 
 import { NextResponse } from 'next/server';
 import { bauPruefen } from '@/lib/bau/pruefen';

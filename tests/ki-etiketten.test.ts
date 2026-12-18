@@ -47,7 +47,7 @@ let board: { POST: H };
 let finanzchef: { POST: H };
 
 const dienst = (person?: string) => ({ 'content-type': 'application/json', 'x-make-key': process.env.MAKE_OS_KEY!, ...(person ? { 'x-make-person': person } : {}) });
-const istZoe = (b: Record<string, unknown>) => JSON.stringify(b.system ?? '').includes('Du bist ZOE');
+const istManni = (b: Record<string, unknown>) => JSON.stringify(b.system ?? '').includes('Du bist Manni');
 const ohneB = 'person-a';  // volles Mitglied ohne Einwilligung (b)
 const mitB = 'person-b';   // Inhaberin mit (a)+(b)
 
@@ -67,7 +67,7 @@ beforeAll(async () => {
   expect(await E.gesundheitErklaeren(mitB, 'verarbeiten', true, E.GESUNDHEIT_FASSUNG)).toMatchObject({ ok: true });
   expect(await E.gesundheitErklaeren(mitB, 'ki', true, E.GESUNDHEIT_FASSUNG)).toMatchObject({ ok: true });
   const { localDay } = await import('@/lib/zeit');
-  const { speicherFuer } = await import('@/lib/zoe/raum');
+  const { speicherFuer } = await import('@/lib/manni/raum');
   for (const p of [ohneB, mitB]) await db.saveJson(speicherFuer('vitals', p), { [localDay()]: { rec: HEUTE_REC, sleep: 5.9, hrv: 41, rhr: 58 } });
   kimmi = (await import('@/app/api/kimmi/route')) as unknown as typeof kimmi;
   fokus = (await import('@/app/api/fokus/route')) as unknown as typeof fokus;
@@ -85,9 +85,9 @@ beforeAll(async () => {
 afterAll(() => { m.zurueck(); rmSync(ordner, { recursive: true, force: true }); });
 
 describe('K1 — Fach-Agenten-Ergebnisse tragen ihre KI-Kategorien', () => {
-  it('jeder Fach-Agent, den ZOE starten kann, hat Kategorien; Gesundheit nur, wenn der Lauf sie hatte', async () => {
-    const { AUSFUEHRBAR, SYSTEM_LAEUFE } = await import('@/lib/zoe/agenten');
-    const { AGENT_KATEGORIEN, AGENT_MIT_GESUNDHEIT, agentKategorien } = await import('@/lib/zoe/agent-kategorien');
+  it('jeder Fach-Agent, den Manni starten kann, hat Kategorien; Gesundheit nur, wenn der Lauf sie hatte', async () => {
+    const { AUSFUEHRBAR, SYSTEM_LAEUFE } = await import('@/lib/manni/agenten');
+    const { AGENT_KATEGORIEN, AGENT_MIT_GESUNDHEIT, agentKategorien } = await import('@/lib/manni/agent-kategorien');
     const fach = AUSFUEHRBAR.filter(a => !(SYSTEM_LAEUFE as readonly string[]).includes(a));
     expect(fach.filter(a => !AGENT_KATEGORIEN[a])).toEqual([]);
     for (const a of ['fokus', 'performance', 'ernaehrung']) expect(AGENT_MIT_GESUNDHEIT.has(a)).toBe(true);
@@ -114,7 +114,7 @@ describe('K1 — Fach-Agenten-Ergebnisse tragen ihre KI-Kategorien', () => {
     m.antworten.push(werkzeug(['run_agent', { agent: 'fokus' }]), text('Heute zuerst: Angebot fertig machen.'), text('Dein Tag steht.'));
     const r = await rufe(kimmi.POST, '/api/kimmi', sitzung(ohneB), { message: 'Starte den Fokus-Agent für meine Tagesform.' });
     expect(r.status).toBe(200);
-    const zoe = m.anfragen.filter(istZoe);
+    const zoe = m.anfragen.filter(istManni);
     expect(zoe.length).toBe(2);
     const naechste = JSON.stringify(zoe[1].messages);
     expect(naechste).toContain('TAGESFORM');                         // das Ergebnis kam zurück …
@@ -127,13 +127,13 @@ describe('K1 — Fach-Agenten-Ergebnisse tragen ihre KI-Kategorien', () => {
     m.antworten.push(werkzeug(['run_agent', { agent: 'fokus' }]), text('Heute zuerst: Angebot fertig machen.'), text('Dein Tag steht.'));
     const r = await rufe(kimmi.POST, '/api/kimmi', sitzung(mitB), { message: 'Starte den Fokus-Agent für meine Tagesform.' });
     expect(r.status).toBe(200);
-    expect(JSON.stringify(m.anfragen.filter(istZoe)[1].messages)).toMatch(new RegExp(`Recovery ${HEUTE_REC}%`));
+    expect(JSON.stringify(m.anfragen.filter(istManni)[1].messages)).toMatch(new RegExp(`Recovery ${HEUTE_REC}%`));
     const zeilen = await warteAuf(async () => { const z = (await kiProtokollLesen({ person: mitB, monate: 1 })).filter(x => x.zweck === 'zoe-gespraech'); return z.length >= 2 ? z : null; });
     expect(zeilen.filter(z => z.kategorien.includes('gesundheit'))).toHaveLength(1);
     expect(zeilen.filter(z => !z.kategorien.includes('gesundheit'))).toHaveLength(1);
   });
 
-  it('Agentenliste: ein für ZOE ausgeschalteter Bereich bietet seine Fach-Agenten nicht an', async () => {
+  it('Agentenliste: ein für Manni ausgeschalteter Bereich bietet seine Fach-Agenten nicht an', async () => {
     const { aendereKiEinstellungen, kiEinstellungenVergessen } = await import('@/lib/datenschutz/ki-einstellungen');
     await aendereKiEinstellungen(d => ({ ...d, personen: { ...(d.personen ?? {}), [ohneB]: { bereiche: { finanzen: false } } } }));
     kiEinstellungenVergessen();
@@ -141,7 +141,7 @@ describe('K1 — Fach-Agenten-Ergebnisse tragen ihre KI-Kategorien', () => {
       m.anfragen.length = 0;
       m.antworten.push(text('Gern.'));
       await rufe(kimmi.POST, '/api/kimmi', sitzung(ohneB), { message: 'Welche Agenten kann ich starten?' });
-      const tools = (m.anfragen.filter(istZoe)[0].tools as { name: string; input_schema: { properties: { agent?: { enum?: string[] } } } }[]);
+      const tools = (m.anfragen.filter(istManni)[0].tools as { name: string; input_schema: { properties: { agent?: { enum?: string[] } } } }[]);
       const angebot = tools.find(t => t.name === 'run_agent')?.input_schema.properties.agent?.enum ?? [];
       expect(angebot).toContain('fokus');
       for (const a of ['controlling', 'board', 'okr', 'finanzchef', 'performance']) expect(angebot).not.toContain(a);
@@ -174,7 +174,7 @@ describe('K5 — Person im KI-Tor bei Systemläufen', () => {
   });
 });
 
-describe('K3 — Bereich je Einheit im ZOE-/Agentenpfad', () => {
+describe('K3 — Bereich je Einheit im Manni-/Agentenpfad', () => {
   const WIE_VORHER = JSON.stringify({ kdc: { bereich: 'business' } });
   async function mit<T>(vorher: boolean, laden: () => Promise<T>): Promise<T> {
     vi.resetModules();
@@ -277,7 +277,7 @@ describe('K4 — Personen aus den Konten statt fester Namen', () => {
   });
 
   it('Kalender-Vorschlag: eigener Kalender aus Zuordnung/eigener iCloud — ohne beides nur der gemeinsame, nie ein fremder', async () => {
-    const { vorschlagsKalender } = await import('@/lib/zoe/kalender-vorschlag');
+    const { vorschlagsKalender } = await import('@/lib/manni/kalender-vorschlag');
     const einst = { kalender: { kevin: 'Kalender A', malin: 'Kalender B', beide: 'Gemeinsam' } };
     expect(vorschlagsKalender(einst, ohneB)).toMatchObject({ eigen: null, gemeinsam: 'Gemeinsam' });
     expect([...vorschlagsKalender(einst, ohneB).erlaubt]).toEqual(['Gemeinsam']);
@@ -287,8 +287,8 @@ describe('K4 — Personen aus den Konten statt fester Namen', () => {
   });
 
   it('Kalender-Vorschlag freigeben: ein Block im Kalender einer anderen Person wird nicht angelegt (403)', async () => {
-    const { legeKalenderVorschlaege, KALENDER_STAPEL_ART } = await import('@/lib/zoe/kalender-vorschlag');
-    const stapel = await import('@/lib/zoe/stapel');
+    const { legeKalenderVorschlaege, KALENDER_STAPEL_ART } = await import('@/lib/manni/kalender-vorschlag');
+    const stapel = await import('@/lib/manni/stapel');
     const { localDay, tagePlus } = await import('@/lib/zeit');
     // Ein (alter) Vorschlag zielt auf den Standard-Kalender einer festen Person — person-a hat keinen eigenen Kalender zugeordnet.
     const [id] = await legeKalenderVorschlaege([{ title: 'Fokus', date: tagePlus(localDay(), 1), startHour: 9, durationMin: 60, calendar: 'Privat Kevin' }], ohneB);
@@ -298,7 +298,7 @@ describe('K4 — Personen aus den Konten statt fester Namen', () => {
   });
 
   it('keine festen Personen mehr in den angefassten Agentenpfaden', () => {
-    for (const f of ['lib/finanzen/chef/prompt.ts', 'lib/finanzen/chef/pruefer.ts', 'lib/finanzen/chef/ist-stand.ts', 'app/api/finanzchef/route.ts', 'lib/zoe/kalender-vorschlag.ts', 'lib/aufgaben/serie.ts', 'lib/business/messen.ts', 'lib/performance.ts']) {
+    for (const f of ['lib/finanzen/chef/prompt.ts', 'lib/finanzen/chef/pruefer.ts', 'lib/finanzen/chef/ist-stand.ts', 'app/api/finanzchef/route.ts', 'lib/manni/kalender-vorschlag.ts', 'lib/aufgaben/serie.ts', 'lib/business/messen.ts', 'lib/performance.ts']) {
       const t = readFileSync(f, 'utf8');
       expect(t, f).not.toMatch(/['"](kevin|malin)['"]/);
     }

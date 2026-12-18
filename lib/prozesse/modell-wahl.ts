@@ -26,7 +26,7 @@ export interface ModellOption extends ModellWahl {
 
 export const modellSchluessel = (w: Pick<ModellWahl, 'anbieter' | 'modell'>): string => `${w.anbieter}:${w.modell}`;
 
-/** Die Vorgabe-Stufe eines Agenten-Schritts (Rollen des Anbieter-Tors): Head und ZOE ausgewogen, Skills und Fach-Agenten wie Mitarbeiter (schnell). */
+/** Die Vorgabe-Stufe eines Agenten-Schritts (Rollen des Anbieter-Tors): Head und Manni ausgewogen, Skills und Fach-Agenten wie Mitarbeiter (schnell). */
 export function stufeVorgabe(wer: AgentWer | null | undefined): ModelTier {
   return wer?.art === 'skill' || wer?.art === 'fach' ? STUFE_JE_ROLLE.mitarbeiter : STUFE_JE_ROLLE.head;
 }

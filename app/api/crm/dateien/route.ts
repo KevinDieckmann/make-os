@@ -10,7 +10,7 @@
 // Person muss ausdrücklich benannt sein und einen Haushalt am Konto tragen; die
 // Dateien liegen je Haushalt (lib/dateien/ablage.ts, verschlüsselt). Ein
 // Dienstaufruf ohne Person bekommt 403, mit Person sieht er nur deren Haushalt.
-// Kein ZOE-Werkzeug, kein Agent liest hier. Dateien an Projekten/Aufgaben: app/api/aufgaben/dateien (eigener Bestand).
+// Kein Manni-Werkzeug, kein Agent liest hier. Dateien an Projekten/Aufgaben: app/api/aufgaben/dateien (eigener Bestand).
 // Rolle „nur Business“ (13.10., Kevin: „Nur lesen + Entwürfe“; Regel lib/crm/nur-business.ts `dateiFuerNurBusiness`): liest Liste und
 // Download nur an Business-Bezügen (Kontakt/Firma, Angebot/Mandat/Deal einer Business-Gesellschaft) — nie Firmen-Akte (Gesellschafts-
 // Unterlagen), nie Rechnungen; das Logo eines Business-Absenders per Kennung (Angebots-Vorschau). Hochladen nur an Business-Bezügen;

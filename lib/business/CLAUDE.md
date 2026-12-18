@@ -35,7 +35,7 @@ Instanz über `NEXT_PUBLIC_MAKE_OS_EINHEITEN` `{"kdc":{"bereich":"business"}}` u
     kennt; nichts geht beim Rückweg verloren), `zaehltAlsArbeit` (Kapazität). `meilensteinSpace` ist jetzt der abgeleitete Bereich; `meilensteinSpeicherSpace`
     nur für Schreibweg, Mandat-Bezug und den Aufgaben-Space der Meilenstein-Liste (die Liste zieht NIE um). `spaceVonZiel`/`spaceVonRoutine` ebenso abgeleitet.
     Ansichten lesen nur darüber (Horizont, Ziele/Meilensteine, Ziel-/Meilenstein-Detail, Fenster, Routinen, Lichtfäden, Kalender-Fristen, Fluss, Brain-Kugel,
-    Brain/ZOE-Kontext, Loop, Säulen-Ansicht); der Business-Index filtert Meilensteine der Privat-Einheit serverseitig (`ladeRoh`). Einheiten-Chip einer
+    Brain/Manni-Kontext, Loop, Säulen-Ansicht); der Business-Index filtert Meilensteine der Privat-Einheit serverseitig (`ladeRoh`). Einheiten-Chip einer
     Privat-Einheit in Privat-Farbe; im Privat-Filter ist die Privat-Einheit beim Anlegen wählbar. Neu nie `z.space === …` für den Bereich lesen.
   - **Fokus:** Privat-Blöcke behalten eine Zuordnung nur, wenn sie zu einer Privat-Arbeits-Einheit führt (Aufgabe im Space der Selbstständigkeit, Einheit, Mandat;
     `zuordnungSaeubern` → `arbeitImPrivat`); `arbeitsPruefer(aufgaben, mandate)` → `bloeckeImZeitraum(…, istArbeit)` (ohne Prüfer wie bisher nur Business);
@@ -55,7 +55,7 @@ Instanz über `NEXT_PUBLIC_MAKE_OS_EINHEITEN` `{"kdc":{"bereich":"business"}}` u
   Einheit. **EINE Regel** in lib/fulfillment/regeln.ts: `istFulfillmentMandat` = Business wie bisher (`istBusinessMandat`, auch „offen“/`g-…`) ODER
   `istPrivatArbeitsMandat` (Gesellschaft = `privatArbeitsEinheit`); eine Privat-Einheit ohne Arbeit (`{"kdc":{"arbeit":false}}`) → 400 „gehört zu Privat“ wie bisher.
   Der BEREICH bleibt Privat: Finanzen, Liquidität, Steuern, Business-Index unverändert — Säule `ff` nur Business (`ffKennzahlenFuerIndex` filtert `istBusinessMandat`),
-  Zielbild/Kreislauf der Planung bleiben `imBusiness`, ZOE `fulfillment_lage` und Heads-Pakete nur Business. Gilt für Fall (starten/Reise/Ops), Kandidaten, Cockpit,
+  Zielbild/Kreislauf der Planung bleiben `imBusiness`, Manni `fulfillment_lage` und Heads-Pakete nur Business. Gilt für Fall (starten/Reise/Ops), Kandidaten, Cockpit,
   „Heute im Fulfillment“, Deal-/Mandat-Einhänger, Onboarding, Kunden-Link (`fulfillmentMandat`), Wirkungsbericht, Analyse/Dossier, Leistungstreppe (`kundenZeilen(…,
   { mitArbeit })`, `imFulfillment`; Katalog-Stufen `katalogTreppe`/`katalogAnsicht` auch für Produkte der Einheit, das Head-Paket `treppeFuerHead` ohne sie) und
   Report (Morgenlauf + fester Schritt mit DEMSELBEN Kreis).
@@ -64,7 +64,7 @@ Instanz über `NEXT_PUBLIC_MAKE_OS_EINHEITEN` `{"kdc":{"bereich":"business"}}` u
     `mandatVonEintrag`). Prozesse: `ProzesseTor.privat` (nur das Konto — die Prozess-Oberfläche schickt `space=business` als Modul-Angabe), Läufe zu solchen Mandaten
     über `verborgeneMandate` (Läufe-Route, Landkarten-Zahlen `landkarteLesen(…, { privat })`, Paket-Kunden `paketFuerWerkstatt(…, { privat })`, Produkt-Werte der Masken).
     Leistungstreppe `treppeLage(person, heute, { nurBusiness })` (Kontosicht; `?space=business`), Treppen-Schritte/Report → 403. Stapel: Vorschläge mit Bezug
-    `fulfillment`/`produkte` am Mandat der Einheit bekommen den Bereich Privat (lib/zoe/bereich-server.ts — ein Konto „nur Business“ sieht sie nie); Vorschläge/Glocken/
+    `fulfillment`/`produkte` am Mandat der Einheit bekommen den Bereich Privat (lib/manni/bereich-server.ts — ein Konto „nur Business“ sieht sie nie); Vorschläge/Glocken/
     Aufgaben nie an ein Konto „nur Business“ (`personenFuer`/`vorschlagPerson`, `verantwortung`, Puls-`empfaenger`). Heute › Business: `HeuteImFulfillment sicht="business"`.
   - **Kennzeichen:** `bereichsKennzeichen(g)` → `{ bereich: 'privat', einheit }` an Cockpit-Zeile, Fällen, Mandaten, Kandidaten, Deals, Treppen-Zeile; Oberfläche
     `BereichMarke` (components/os/fulfillment/reise/teile.tsx, Privat-Farbe `SPACE_FARBE.privat` wie der Einheiten-Chip) — Fall-Seite, Heute-Liste, Onboarding.
@@ -99,13 +99,13 @@ sichtbar („vor dem 0-Punkt (archiviert)“), zählt aber nicht. Nichts wird ge
   setzt `zurueckgenommenAm` am jüngsten → der vorige gilt. Geltend = jüngster nicht zurückgenommener je Gesellschaft (`geltendeEroeffnungen`). Rein:
   `lib/business/eroeffnung.ts` (Server UND Browser), Server: `lib/business/eroeffnung-server.ts`, Route `/api/business/eroeffnung` (GET/POST `setzen` |
   `zuruecknehmen`, optional `basis` = Kennung der gesehenen Eröffnung → 409). Rechte: Haushalt des Inhabers lesen; schreiben Inhaber oder Konto mit Haushalt
-  (volles oder `finanzRecht: 'business'`), nie Dienstweg/ZOE; Privat-Einheit/`privat` → 400 (`GEHOERT_ZU_PRIVAT`). Protokoll über `protokolliere`, Lesen `leseZugriff`.
+  (volles oder `finanzRecht: 'business'`), nie Dienstweg/Manni; Privat-Einheit/`privat` → 400 (`GEHOERT_ZU_PRIVAT`). Protokoll über `protokolliere`, Lesen `leseZugriff`.
 - **EINE Wirkungsstelle:** `abEroeffnung(bundle, geltende)` (Server: `mitEroeffnung(bundle)`) — Konten: Anfangsbestand, außer Kontostand-Datum NACH dem Stichtag
   (`kontoQuelle`), fehlendes Konto entsteht; Rechnungen (Datum → Fälligkeit → bezahlt am), Zahlungen (Fälligkeit), Planposten (einmalig `ab` / `bis` vor dem
   Stichtag) davor → `archiv`; offene Posten der Eröffnung als Rechnung „gestellt“/Zahlung „offen“ mit Kennung `er-…` und `eroeffnung: true` (Links `WEG.rechnung/
   zahlung` führen dann zu `WEG.eroeffnung()`). Abschlüsse (`abschlussVor`, Monat < Stichtag-Monat), Buchungen (`buchungVor`, Firma aus `ort`), Controlling-Monate nur
   wenn JEDE Business-Gesellschaft eröffnet ist (`gesamtAbMonat`). Ohne Eröffnung: dieselben Listen (bit-gleich). **Neue Stelle, die Firmen-Konten oder Business-
-  Posten summiert → durch `abEroeffnung`/`mitEroeffnung` ziehen, nie eigene Stichtag-Sonderfälle.** Heute: `ladeRoh` (Business-Index/Cockpit, ZOE, HoF-Index,
+  Posten summiert → durch `abEroeffnung`/`mitEroeffnung` ziehen, nie eigene Stichtag-Sonderfälle.** Heute: `ladeRoh` (Business-Index/Cockpit, Manni, HoF-Index,
   Wachstums-Score), Fluss „Für dich“ Business, Head of Finance (`ladeFinanzbild`, Checkliste), Schilde (`risk.ts`), Brain-Kontext, Startfläche, `state/finance`
   (Kasse), Controlling-Analyse; Browser: Zahlen › Business, Liquidität (+ Kennzeichen an Planposten/Kontoständen), Controlling, Rechnungen & Zahlungen (Summen +
   Kennzeichen). Bewusst nicht: Steuern, CRM-Umsatz je Kunde, Lichtfäden/Kalender-Fristen, Privat.
@@ -131,7 +131,7 @@ sichtbar („vor dem 0-Punkt (archiviert)“), zählt aber nicht. Nichts wird ge
   Sicht mehr (`?scope=kdc` → 400; Abschnitt „Bereich je Einheit“, je Instanz umstellbar). Die Kredite im V1-Export (`grundlage.schulden`) sind PRIVAT — nie in Business-Kennzahlen.
 - Zugang: Haushalt des Inhabers (`lib/zugang/haushalt-inhaber.ts`, auch für den Kalender).
 - Verankert: Fachseiten zeigen ihre Kennzahlen (`IndexStreifen`: Zahlen, Markttraktion,
-  Mandate); ZOE `business_index` (frei) und `monatsabschluss_erfassen` (Freigabe); der
+  Mandate); Manni `business_index` (frei) und `monatsabschluss_erfassen` (Freigabe); der
   Head of Finance bekommt `business_index` im Datenpaket und Hinweise bei Rot/fehlendem
   Monatsabschluss (`lib/business/fuer-chef.ts`); Feinjustierung: eigene Schwellen je
   Kennzahl (alle Sichten oder eine Firma), Jahresziele je Firma, Verlauf 90 Tage.

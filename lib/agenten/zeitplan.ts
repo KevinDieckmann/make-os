@@ -3,11 +3,11 @@
 // Uhrzeit — und KEIN zweiter Hintergrund-Mechanismus (C7): fällige Läufe werden Aufträge `LAUF_AGENT` (= 'faden') in der einen
 // Warteschlange (`zoe-auftraege`); ausgeführt wird nur über /api/agenten/faden/lauf (Paket 1).
 //
-// EINE Regel für „wann“ — Takt (`zeitplaeneFaellig`, eine Zeile in lib/zoe/takt.ts) und „Als Nächstes“ (lib/agenten/naechstes.ts)
+// EINE Regel für „wann“ — Takt (`zeitplaeneFaellig`, eine Zeile in lib/manni/takt.ts) und „Als Nächstes“ (lib/agenten/naechstes.ts)
 // rechnen beide mit `slotsAmTag` + `wirksamAb` (Gold-Fälle: tests/agenten-naechstes.test.ts). Regeln:
 //   • Rhythmus: täglich · werktags (Mo–Fr ohne Feiertage NRW, wie die Aufgaben-Serien) · wöchentlich (`tage` = ISO-Wochentage 1–7,
 //     Vorgabe Montag) · monatlich (`tage` = Monatstage 1–31, über das Monatsende hinaus = letzter Tag, Vorgabe der 1.) · einmalig.
-//   • Der Takt arbeitet für Agenten nur zwischen `TAKT_VON` und `TAKT_BIS` Uhr (= VON/BIS in lib/zoe/takt.ts — Wächter): ein Slot
+//   • Der Takt arbeitet für Agenten nur zwischen `TAKT_VON` und `TAKT_BIS` Uhr (= VON/BIS in lib/manni/takt.ts — Wächter): ein Slot
 //     davor läuft ab `TAKT_VON`, einer danach an diesem Tag gar nicht.
 //   • Business-frei (lib/arbeitsrahmen): Läufe von BUSINESS-Heads ruhen in den Business-freien Zeiten der Person, für die sie laufen,
 //     und kommen danach von selbst — am selben Tag. Verpasstes wird nicht über den Tag hinaus nachgeholt (wie die täglichen Head-Läufe).
@@ -27,15 +27,15 @@ import { LAUF_AGENT, einstellungBestand, planBestand, fadenBestand, skillsHausha
 import { ausWandzeit, tagPlus, tagVon, wandAus, wandzeit } from '@/lib/kalender/zeit';
 import { istWerktag, wochentag } from '@/lib/zeit/kalender-kern';
 import { istBusinessFrei, type Spanne } from '@/lib/arbeitsrahmen/regel';
-import type { Faellig } from '@/lib/zoe/takt';
+import type { Faellig } from '@/lib/manni/takt';
 // Reine Zeitplan-Regeln liegen in ./zeitplan-regeln (auch im Browser nutzbar, z. B. Werkstatt der Prozesse) — hier nur weitergereicht.
 import { TAKT_VON, TAKT_BIS, UHRZEIT, FENSTER_FEHLER, wiederkehrendPruefen, type Pruefung } from './zeitplan-regeln';
 export { TAKT_VON, TAKT_BIS, FENSTER_FEHLER, wiederkehrendPruefen, type Pruefung };
 
 /** Höchstzahl automatischer Läufe je Head und Berliner Tag (Fragerunde 15: „Höchstzahl Auto-Läufe“). */
 export const AUTO_LAEUFE_JE_TAG = 12;
-/** Kennung im Bestand für ZOE-Pläne (kein Head) — zählt in die Tageshöchstzahl wie ein Head. */
-export const ZOE_SCHLUESSEL = 'zoe';
+/** Kennung im Bestand für Manni-Pläne (kein Head) — zählt in die Tageshöchstzahl wie ein Head. */
+export const MANNI_SCHLUESSEL = 'zoe';
 
 const WAND = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/;
 
@@ -272,9 +272,9 @@ export function laufPersonFuerSkill(s: Pick<Skill, 'angelegtVon' | 'freigegebenV
   return null;
 }
 
-/** Bereich und Head-Schlüssel eines Agenten (ZOE: Privat, Schlüssel `zoe`). */
+/** Bereich und Head-Schlüssel eines Agenten (Manni: Privat, Schlüssel `zoe`). */
 export function agentHead(a: AgentRef): { headId: string; bereich: Bereich } | null {
-  if (a.art === 'zoe') return { headId: ZOE_SCHLUESSEL, bereich: 'privat' };
+  if (a.art === 'zoe') return { headId: MANNI_SCHLUESSEL, bereich: 'privat' };
   const h = headDef(a.headId);
   return h ? { headId: h.id, bereich: h.bereich } : null;
 }
@@ -289,7 +289,7 @@ export function skillKandidat(s: Skill, person: string | null): ZeitplanKandidat
 }
 
 /**
- * Hintergrundaufgabe → Kandidat (nur aktiv). Rein. Eine (alte) Aufgabe bei ZOE wird nie eingereiht — ein ZOE-Thread läuft nicht im Hintergrund
+ * Hintergrundaufgabe → Kandidat (nur aktiv). Rein. Eine (alte) Aufgabe bei Manni wird nie eingereiht — ein Manni-Thread läuft nicht im Hintergrund
  * (Planen lehnt sie seit dem Feinschliff 09.10. ab, lib/agenten/plan-server.ts `ZOE_NICHT_GEPLANT`); sonst stünde sie jeden Tag neu in der Schlange.
  */
 export function planKandidat(p: Hintergrundaufgabe): ZeitplanKandidat | null {
@@ -329,7 +329,7 @@ export async function kandidatenLaden(sicht?: HeadSichtPruefer): Promise<Kandida
   const kandidaten: ZeitplanKandidat[] = [];
   const { headEinstellungVon } = await import('./einstellung');
   const darf = async (k: ZeitplanKandidat): Promise<boolean> => {
-    if (k.headId === ZOE_SCHLUESSEL) return true;
+    if (k.headId === MANNI_SCHLUESSEL) return true;
     const h = headDef(k.headId);
     // Paket 4b: ausgeschaltet oder Not-Aus des Heads (Privat-Heads: der Abschnitt der Person) → kein Zeitplan-Lauf.
     const e = einst && h ? headEinstellungVon(einst, h, k.person) : null;
@@ -362,7 +362,7 @@ export async function kandidatenLaden(sicht?: HeadSichtPruefer): Promise<Kandida
 /** Die Lage für den Riegel: Warteschlange, Threads der betroffenen Personen, Business-frei, Hintergrund-KI. */
 export async function zeitplanLage(jetzt: Date, personen: readonly string[], business: ReadonlySet<string>): Promise<ZeitplanLage> {
   const { loadJson } = await import('@/lib/store/local-db');
-  const { lies } = await import('@/lib/zoe/auftraege');
+  const { lies } = await import('@/lib/manni/auftraege');
   const { kiSchalterFuer } = await import('@/lib/datenschutz/ki-einstellungen');
   const { businessFreiFensterFuer } = await import('@/lib/arbeitsrahmen/server');
   const heute = tagVon(wandzeit(jetzt));
@@ -417,8 +417,8 @@ export function businessFreiNachholenRein(faeden: readonly { person: string; fad
 }
 
 /**
- * Die EINE Zeile im Takt (lib/zoe/takt.ts): Skill- und Plan-Zeitpläne als Aufträge `faden` — dazu (Paket 4b) Läufe, die wegen Business-frei
- * warteten und deren Rahmen vorbei ist. Liest nur — eingereiht wird vom Takt (POST /api/zoe/takt), die Vorschau (GET ?in=) bleibt ohne
+ * Die EINE Zeile im Takt (lib/manni/takt.ts): Skill- und Plan-Zeitpläne als Aufträge `faden` — dazu (Paket 4b) Läufe, die wegen Business-frei
+ * warteten und deren Rahmen vorbei ist. Liest nur — eingereiht wird vom Takt (POST /api/manni/takt), die Vorschau (GET ?in=) bleibt ohne
  * Wirkung. Fehler → nichts (der Takt läuft weiter).
  */
 export async function zeitplaeneFaellig(jetzt: Date = new Date()): Promise<Faellig[]> {
@@ -445,4 +445,4 @@ export async function zeitplaeneFaellig(jetzt: Date = new Date()): Promise<Faell
 }
 
 /** Für Wächter und Oberfläche: alle Head-Kennungen, für die Zeitpläne gelten können. */
-export const ZEITPLAN_HEADS: readonly string[] = [...HEAD_IDS, ZOE_SCHLUESSEL];
+export const ZEITPLAN_HEADS: readonly string[] = [...HEAD_IDS, MANNI_SCHLUESSEL];

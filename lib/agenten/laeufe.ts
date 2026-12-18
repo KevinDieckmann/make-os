@@ -3,7 +3,7 @@
 // Fortschritt in Schritten · Kostengrenze je Aufgabe · auch Takt-Läufe.“
 //
 // Nie gespeichert — gebaut aus den vorhandenen Quellen (kein zweiter Hintergrund-Mechanismus, C7):
-//   Warteschlange `zoe-auftraege` (lib/zoe/auftraege.ts) · Threads der Person (`agenten-faeden--<person>`, nur lesend — Paket 1 schreibt
+//   Warteschlange `zoe-auftraege` (lib/manni/auftraege.ts) · Threads der Person (`agenten-faeden--<person>`, nur lesend — Paket 1 schreibt
 //   den Lauf-Zustand) · Berichte der Heads (`head-<id>`) und des Finanzchefs (`finanzchef`, `haushalt-chef--<h>`) · Agenten-Log.
 // Trennung SERVERSEITIG (Plattform-Regel), EINE Filterstelle `laeufeBauen`:
 //   • eigene Läufe voll (Titel, Schritte, Kosten, Aktionen);
@@ -28,7 +28,7 @@ export const LAEUFE_MAX = 60;
 export const NEUTRAL: Readonly<Record<string, string>> = {
   tagesstart: 'Morgenlauf vorbereiten', morgen: 'Vorschläge für heute', abend: 'Tagesabschluss', tageslauf: 'Tageslauf',
   selbstbild: 'Selbstbild', verbesserung: 'Verbesserungs-Loop', gesundheit: 'Gesundheits-Takt', markttraktion: 'Markttraktion-Nachricht',
-  hoi: 'Head of IT', konsolidierung: 'Brain verdichten', loeschfristen: 'Löschfristen', 'zoe-aufgaben': 'ZOE-Aufgaben', durchsicht: 'Durchsicht der Bestände',
+  hoi: 'Head of IT', konsolidierung: 'Brain verdichten', loeschfristen: 'Löschfristen', 'zoe-aufgaben': 'Manni-Aufgaben', durchsicht: 'Durchsicht der Bestände',
   absichten: 'Abgebrochene Vorgänge fertigstellen', 'ki-medien': 'KI-Medien abholen', funde: 'Homepage-Funde',
   'head-sales': 'Head of Sales', 'head-marketing': 'Head of Marketing', 'head-event': 'Head of Event', finanzchef: 'Head of Finance',
   research: 'Research', board: 'Board-Bericht', okr: 'Ziele (OKR)', controlling: 'Controlling', fokus: 'Fokus', kalender: 'Kalender',
@@ -235,7 +235,7 @@ export function laeufeBauen(q: LaufQuellen, person: string, jetzt: Date = new Da
 /** Läufe der Person (nur Heads, die sie sieht). */
 export async function laeufeLesen(person: string, jetzt: Date = new Date()): Promise<Lauf[]> {
   const { loadJson } = await import('@/lib/store/local-db');
-  const { lies } = await import('@/lib/zoe/auftraege');
+  const { lies } = await import('@/lib/manni/auftraege');
   const { laeufeFuer } = await import('@/lib/agent-log');
   const { planBestand } = await import('./typen');
   const { indexLesen } = await import('./faeden-ablage');
@@ -306,7 +306,7 @@ export function abbruchVerdrahten(f: FadenAbbruch): void { fadenAbbruchImpl = f;
 
 /**
  * Abbrechen — nur eigene Läufe. Ein wartender Auftrag wird nie mehr ausgeführt; ein laufender Agenten-Lauf verliert seine Pacht (sein
- * Ergebnis zählt nicht mehr) und bekommt `abgebrochen` am Thread. Geschrieben wird die Warteschlange NUR über lib/zoe/auftraege.ts
+ * Ergebnis zählt nicht mehr) und bekommt `abgebrochen` am Thread. Geschrieben wird die Warteschlange NUR über lib/manni/auftraege.ts
  * (`abbrechen`, seit Paket 4b).
  */
 export async function laufAbbrechen(person: string, laufId: unknown): Promise<LaufAktionErgebnis> {
@@ -315,7 +315,7 @@ export async function laufAbbrechen(person: string, laufId: unknown): Promise<La
     const fadenId = laufId.slice(3);
     return (await fadenAbbruchImpl(person, fadenId)) ? { ok: true, text: 'Angehalten.' } : { ok: false, status: 404, fehler: 'Lauf nicht gefunden.' };
   }
-  const { abbrechen } = await import('@/lib/zoe/auftraege');
+  const { abbrechen } = await import('@/lib/manni/auftraege');
   const r = await abbrechen(laufId, {
     text: ABGEBROCHEN,
     pruefe: a => {
@@ -341,7 +341,7 @@ export async function laufAbbrechen(person: string, laufId: unknown): Promise<La
  */
 export async function laufNeuStarten(person: string, laufId: unknown, opt: { trotzdem?: boolean; kostenBestaetigt?: boolean } = {}): Promise<LaufAktionErgebnis> {
   if (typeof laufId !== 'string' || !laufId) return { ok: false, status: 400, fehler: 'Lauf fehlt.' };
-  const { lies, reihe } = await import('@/lib/zoe/auftraege');
+  const { lies, reihe } = await import('@/lib/manni/auftraege');
   const { indexLesen } = await import('./faeden-ablage');
   let eingabe: Record<string, unknown> | null = null;
   if (laufId.startsWith('fd:')) {

@@ -2,7 +2,7 @@
 // Setzt um, was die reinen Regeln (lib/prozesse/lauf-regeln.ts) verlangen — immer nur über die VORHANDENEN Schreibwege:
 //   · Bestand `prozess-laeufe--<haushalt>` NUR über `laeufeAendern` (EINE Sperre; darin wird nichts anderes gesperrt — Wirkungen laufen außerhalb).
 //   · Aufgaben NUR über `systemAufgabenAendern` (Kennung `<lauf>-<schritt>`, Eindeutigkeit IN der Sperre der Aufgaben, Verlauf „durch System“).
-//   · Freigaben/Entscheidungen NUR als Vorschlag im ZOE-Stapel (`lege` mit `einmalig` = Kennung, Stapel-Art `prozess`); CRM-Änderungen NUR über
+//   · Freigaben/Entscheidungen NUR als Vorschlag im Manni-Stapel (`lege` mit `einmalig` = Kennung, Stapel-Art `prozess`); CRM-Änderungen NUR über
 //     `crm_vorschlag` (Stapel-Art `crm`); Glocke NUR über `melde()`; Modell NUR über das KI-Tor `askText` (Agenten-Schritte → Vorschlag).
 //   · Jede Wirkung läuft im Zusammenhang des Laufs (`mitLaufHerkunft`) — Ereignisse daraus tragen seine Herkunft (Schleifenschutz, Punkt 49).
 // Ein Lauf kommt voran: im Takt (Ereignisse, Zeitpläne, Wecker), nach dem Abhaken einer Aufgabe (Haken in lib/aufgaben/speicher.ts), nach einer
@@ -494,7 +494,7 @@ export function agentSchritteHeute(d: LaeufeDatei, kopf: string, heute: string):
   for (const l of d.laeufe) if (l.modus === 'scharf') for (const s of l.schritte) if (s.kopf === kopf && s.bis && tagVonIso(s.bis) === heute) n++;
   return n;
 }
-/** Der Kopf (Head bzw. ZOE) hinter einem Agenten-Schritt — Skill → sein Head. */
+/** Der Kopf (Head bzw. Manni) hinter einem Agenten-Schritt — Skill → sein Head. */
 async function kopfVon(a: AgentSchritt, kx: MotorKontext): Promise<string> {
   if (a.wer.art === 'head') return a.wer.headId;
   if (a.wer.art === 'skill') {
@@ -539,7 +539,7 @@ function agentErlaubt(a: AgentSchritt, knoten: string, l: ProzessLauf, st: Proze
   const kopf = a.wer.art === 'head' ? a.wer.headId : a.wer.art === 'skill' ? kx.cache.skills?.get(a.wer.skillId) ?? 'zoe' : 'zoe';
   const heute = localDay(kx.jetzt);
   const heuteLaeufe = (kx.cache.auftraege ?? []).filter(x => x.name === 'faden' && x.tag === heute && /^Takt:/.test(x.anlass ?? '') && x.eingabe?.headId === kopf).length;
-  // E-V6: die 12 Läufe am Tag gelten für Heads (und ZOE) — ein Fach-Agent (Research) ist durch Budget, Drossel und Recherche-Frische begrenzt.
+  // E-V6: die 12 Läufe am Tag gelten für Heads (und Manni) — ein Fach-Agent (Research) ist durch Budget, Drossel und Recherche-Frische begrenzt.
   if (a.wer.art !== 'fach' && heuteLaeufe + (d ? agentSchritteHeute(d, kopf, heute) : 0) >= 12) return { ok: false, grund: 'hoechstzahl', bis: naechster7(tagPlus(wand.slice(0, 10), 1)) };
   if (!budgetReicht(st, kosten, kx.jetzt.toISOString())) return { ok: false, grund: 'budget', pause: true, kostenCent: kosten };
   kx.cache.agenten = (kx.cache.agenten ?? 0) + 1;
@@ -595,7 +595,7 @@ async function wirkungAusfuehren(l: ProzessLauf, e: ProzessEintrag, a: Aktion, k
           return { ok: true, wirkung: [{ art: 'aufgabe', id: a.kennung }] };
         }
         case 'vorschlag': {
-          const { lege, lies } = await import('@/lib/zoe/stapel');
+          const { lege, lies } = await import('@/lib/manni/stapel');
           // Eigener Weg (22.10. spät, lib/prozesse/bausteine-server.ts): beim Vorlegen ergänzen und prüfen — nichts zu tun → weiter, kein Weg → „von Hand“.
           let x = a;
           if (a.wirkung) {
@@ -624,10 +624,10 @@ async function wirkungAusfuehren(l: ProzessLauf, e: ProzessEintrag, a: Aktion, k
         case 'crm-vorschlag': {
           if (!l.person) return fehlt('person-fehlt');
           // Schon da (Wiederholung nach einem Abbruch)? Die Kennung steht im Anlass des Vorschlags.
-          const { lies } = await import('@/lib/zoe/stapel');
+          const { lies } = await import('@/lib/manni/stapel');
           const da = (await lies()).find(v => v.bezug?.art === 'crm' && (v.anlass ?? '').includes(a.kennung));
           if (da) return { ok: true, wirkung: [{ art: 'vorschlag', id: da.id }] };
-          const [{ crmVorschlag }, { innenAdresse }, { istWerkzeugErgebnis }] = await Promise.all([import('@/lib/zoe/crm-vorschlag'), import('@/lib/innen'), import('@/lib/werkzeuge/vertrag')]);
+          const [{ crmVorschlag }, { innenAdresse }, { istWerkzeugErgebnis }] = await Promise.all([import('@/lib/manni/crm-vorschlag'), import('@/lib/innen'), import('@/lib/werkzeuge/vertrag')]);
           const r = await crmVorschlag(a.eingabe as never, innenAdresse(), l.person, { herkunft: `Prozess „${e.entwurf.titel}“ · ${a.kennung}`, sicht: 'business' });
           if (istWerkzeugErgebnis(r) && r.ok && r.vorschlagId) return { ok: true, wirkung: [{ art: 'vorschlag', id: r.vorschlagId }] };
           if (istWerkzeugErgebnis(r) && r.klasse === 'voruebergehend') return fehlt('voruebergehend', 'voruebergehend');
@@ -764,7 +764,7 @@ async function schleifeAusfuehren(l: ProzessLauf, a: Extract<Aktion, { art: 'sch
   };
 }
 
-/** Werkzeug-Name der Prozess-Vorschläge im Stapel (kein ZOE-Werkzeug — Vorschläge mit Bezug laufen nie über `fuehreAus`). */
+/** Werkzeug-Name der Prozess-Vorschläge im Stapel (kein Manni-Werkzeug — Vorschläge mit Bezug laufen nie über `fuehreAus`). */
 export const PROZESS_WERKZEUG = 'prozess_schritt';
 
 /** Glocke (Punkt 69: nur Freigaben, Endgültiges, Zurückgehaltenes) — eine je Prozess und Art (neuere ersetzt). Titel ohne Inhalte. */
@@ -785,7 +785,7 @@ const websuchenVon = (raw: unknown): number => {
 /**
  * Agenten-Schritt (Entscheidung 21.10.: nur „Vorschlag“): EIN Aufruf über das KI-Tor, Ergebnis gegen den Vertrag geprüft (eine Korrekturrunde). Danach:
  *   · die Werte des Vertrags (nur Kennungen, Zahlen, Tage, ja/nein, Auswahl) gehen als `agent.<feld>` an die nächsten Rauten — nie Text;
- *   · Felder der Akte (M6, `vorschlagFelder`: Firma, Kernfragen) gehen NUR als CRM-Vorschlag in den Stapel (lib/zoe/crm-vorschlag.ts, Whitelist N4) — Häkchen je Feld
+ *   · Felder der Akte (M6, `vorschlagFelder`: Firma, Kernfragen) gehen NUR als CRM-Vorschlag in den Stapel (lib/manni/crm-vorschlag.ts, Whitelist N4) — Häkchen je Feld
  *     bzw. Sammelfreigabe, Quellen als Beleg; ohne Felder ein Vorschlag mit dem Ergebnis (wie bisher).
  * Research (Web): Web-Suche nur, wenn die KI-Schalter es erlauben (`askWithSearch` fragt das KI-Tor), höchstens n Suchen je Lead; der Inhalt ist fremder Text —
  * der Lauf gilt danach als „fremd gelesen“ (nur Vorschläge), er bestimmt nie Weg, Empfänger oder Betrag. Kosten (Tokens + Suchen) ins Budget des Prozesses.
@@ -862,7 +862,7 @@ async function agentFragen(l: ProzessLauf, prozessTitel: string, s: AgentSchritt
 
 async function agentAusfuehren(l: ProzessLauf, e: ProzessEintrag, a: Extract<Aktion, { art: 'agent' }>, kx: MotorKontext): Promise<AktionErgebnis & { kopf?: string }> {
   if (!l.person) return fehlt('person-fehlt');
-  const { lies, lege } = await import('@/lib/zoe/stapel');
+  const { lies, lege } = await import('@/lib/manni/stapel');
   const kopf = await kopfVon(a.schritt, kx);
   const s = a.schritt;
   const web = istWebRecherche(s);
@@ -874,7 +874,7 @@ async function agentAusfuehren(l: ProzessLauf, e: ProzessEintrag, a: Extract<Akt
     const { agentDaten } = await import('./agent-felder');
     return { ok: true, wirkung: da.map(v => ({ art: 'vorschlag' as const, id: v.id })), kopf, daten: { ...(w && typeof w === 'object' ? agentDaten(w as Record<string, string | number | boolean>) : {}), 'agent.felder': String(felder) }, ...(web ? { recherche: true as const, fremd: true as const } : {}) };
   }
-  // Der Agenten-Schalter (ZOE › Agenten) gilt auch hier — ein ausgeschalteter Fach-Agent arbeitet keinen Schritt ab.
+  // Der Agenten-Schalter (Manni › Agenten) gilt auch hier — ein ausgeschalteter Fach-Agent arbeitet keinen Schritt ab.
   if (s.wer.art === 'fach') {
     const { resolveAgent } = await import('@/lib/agent-config');
     const ag = await resolveAgent(s.wer.agentId as never).catch(() => null);
@@ -892,7 +892,7 @@ async function agentAusfuehren(l: ProzessLauf, e: ProzessEintrag, a: Extract<Akt
   let anzahlFelder = 0;
   // Felder der Akte NUR als CRM-Vorschlag (Häkchen je Feld bzw. Sammelfreigabe) — über die vorhandene Stelle mit Art. 18, Werbesperre und Stand.
   if (Object.keys(felder.firma).length || Object.keys(felder.antworten).length) {
-    const [{ crmVorschlag }, { innenAdresse }, { istWerkzeugErgebnis }] = await Promise.all([import('@/lib/zoe/crm-vorschlag'), import('@/lib/innen'), import('@/lib/werkzeuge/vertrag')]);
+    const [{ crmVorschlag }, { innenAdresse }, { istWerkzeugErgebnis }] = await Promise.all([import('@/lib/manni/crm-vorschlag'), import('@/lib/innen'), import('@/lib/werkzeuge/vertrag')]);
     const herkunft = `Prozess „${e.entwurf.titel}“ · ${a.kennung}`;
     const uebernahme = s.uebernahme === 'sammel' ? 'sammel' as const : 'je-feld' as const;
     const begruendung = ergebnisText.slice(0, 380);
@@ -1018,7 +1018,7 @@ export async function laufVoran(laufId: string, kxEin?: MotorKontext): Promise<P
         break;
       }
       await agentKostenVorladen(def, kx);
-      if (alleSchritte(def).some(x => x.schritt.form === 'agent') && !kx.cache.auftraege) kx.cache.auftraege = await (await import('@/lib/zoe/auftraege')).lies().catch(() => []);
+      if (alleSchritte(def).some(x => x.schritt.form === 'agent') && !kx.cache.auftraege) kx.cache.auftraege = await (await import('@/lib/manni/auftraege')).lies().catch(() => []);
       const st = standVon(d, l0.prozessId);
       const u0 = await umfeldFuer(l0, def, kx, { st, laeufe: d });
       // Überführung (Paket Ü): im Schatten merkt sich der Lauf, welche festen Schritte er erreicht hätte — danach rechnet der Schritt sein Wirkungsbild (schreibt
@@ -1201,7 +1201,7 @@ export interface MotorHerz {
 let taktZaehler = { ereignisFehler: 0, laufFehler: 0, verworfen: 0 };
 
 /**
- * Der Motor im Takt (eine Zeile in app/api/zoe/takt/route.ts): Status der Prozesse nachziehen (pausiert → anhalten, aktiv → fortsetzen, archiviert →
+ * Der Motor im Takt (eine Zeile in app/api/manni/takt/route.ts): Status der Prozesse nachziehen (pausiert → anhalten, aktiv → fortsetzen, archiviert →
  * abbrechen), Ereignisse ab dem eigenen Cursor (Starts + Warten auf Ereignis), Zeitpläne des Tages, Wecker (Zeit, Datum, Obergrenzen, Fenster, Pause nach
  * Fehler, Frist einer Freigabe), Art. 18/Werbesperre/Ziel/Abbruch bei geänderter Kartei bzw. CRM, dann die bereiten Läufe voran. Wirft nie.
  */
@@ -1545,7 +1545,7 @@ async function personLageLaden(kx: MotorKontext, personen: readonly string[], mi
   const [hf, frei, morgen] = await Promise.all([
     arbeit.haushaltBusinessFreiJetzt(kx.jetzt).then(x => x.frei).catch(() => false),
     Promise.all(personen.map(async p => ((await arbeit.businessFreiJetzt(p, kx.jetzt).catch(() => ({ frei: false }))).frei ? p : null))),
-    mitMorgenlauf ? import('@/lib/zoe/takt').then(m => m.morgenlaufDurch(kx.jetzt)).catch(() => false) : Promise.resolve(true),
+    mitMorgenlauf ? import('@/lib/manni/takt').then(m => m.morgenlaufDurch(kx.jetzt)).catch(() => false) : Promise.resolve(true),
   ]);
   const { wert } = await import('./stellschrauben-werte');
   const stunden: Record<string, number> = {};
@@ -1817,7 +1817,7 @@ async function weckerPruefen(kx: MotorKontext): Promise<number> {
   }, kx.h);
   // Frist einer Freigabe abgelaufen → Vorschlag ablehnen (Grund), Lauf über „abgelaufen“.
   for (const l of warten.filter(x => x.wartet!.art === 'freigabe' && x.wartet!.bis && x.wartet!.bis <= iso)) {
-    const { lies, entscheide } = await import('@/lib/zoe/stapel');
+    const { lies, entscheide } = await import('@/lib/manni/stapel');
     const v = (await lies()).find(x => x.einmalig === l.wartet!.wirkung && (x.status === 'offen' || x.status === 'in_arbeit'));
     if (v) await entscheide(v.id, 'abgelehnt', { grund: 'Frist abgelaufen — der Prozess geht über „abgelaufen“ weiter.', von: null });
     const def = defVon(eintragVon(kx, l.prozessId), l.version);
@@ -1873,7 +1873,7 @@ async function wachePruefen(kx: MotorKontext): Promise<number> {
 
 /** Vorschläge, deren Lauf nicht mehr darauf wartet (beendet, abgebrochen), werden abgelehnt — mit Grund, nie „freigegeben“. */
 async function vorschlaegeAufraeumen(kx: MotorKontext): Promise<void> {
-  const { lies, entscheide } = await import('@/lib/zoe/stapel');
+  const { lies, entscheide } = await import('@/lib/manni/stapel');
   const offen = (await lies('offen')).filter(v => v.bezug?.art === 'prozess' && v.eingabe?._sorte !== 'agent');
   if (!offen.length) return;
   const d = await laeufeLesen(kx.h);
@@ -2496,7 +2496,7 @@ export interface LaufInhalte { fall: InhaltZeile | null; wirkungen: Record<strin
 /**
  * Inhalte eines Laufs mit den Rechten der Person — über die vorhandenen Lese-Wege und ihre Filter (EINE Regel je Bestand):
  *   Aufgaben `ladeAufgabenSicht(person)` (wie GET /api/state/tasks: „nur ich“ anderer, Papierkorb, Privat-Bereich eines Kontos „nur Business“ fehlen),
- *   Vorschläge `vorschlagSichtbar` (wie GET /api/zoe/stapel — Agenten-Texte bleiben im Stapel, hier nur Titel und der Link dorthin),
+ *   Vorschläge `vorschlagSichtbar` (wie GET /api/manni/stapel — Agenten-Texte bleiben im Stapel, hier nur Titel und der Link dorthin),
  *   der Fall über `crmSicht(person)` (Art. 18: eingeschränkte Kontakte fehlen — nur „eingeschränkter Kontakt“). Teil-Läufe nur Status. Meldungen ohne Inhalt.
  */
 export async function laufInhalte(id: string, person: string): Promise<LaufInhalte | null> {
@@ -2516,7 +2516,7 @@ export async function laufInhalte(id: string, person: string): Promise<LaufInhal
     }
   }
   if (wirk.some(w => w.art === 'vorschlag')) {
-    const [{ lies, vorschlagSichtbar }, { privatAusgeblendetFuer }] = await Promise.all([import('@/lib/zoe/stapel'), import('@/lib/zugang/konto-sicht-server')]);
+    const [{ lies, vorschlagSichtbar }, { privatAusgeblendetFuer }] = await Promise.all([import('@/lib/manni/stapel'), import('@/lib/zugang/konto-sicht-server')]);
     const privat = !(await privatAusgeblendetFuer(person));
     const alle = new Map((await lies()).map(v => [v.id, v]));
     for (const w of wirk.filter(x => x.art === 'vorschlag')) {
@@ -2540,7 +2540,7 @@ export async function laufInhalte(id: string, person: string): Promise<LaufInhal
 /** Der Fall eines Laufs in der Sicht der Person (Art. 18 ausgeblendet, IBAN nie). */
 async function fallZeile(f: LaufFall, person: string): Promise<InhaltZeile | null> {
   if (f.art === 'keiner' || !f.id) return null;
-  const { crmSicht } = await import('@/lib/zoe/crm-sicht');
+  const { crmSicht } = await import('@/lib/manni/crm-sicht');
   const s = await crmSicht(person);
   if (!s) return { art: 'fall', id: f.id, sichtbar: false, grund: 'nicht-fuer-dich' };
   const { WEG } = await import('@/lib/wege');

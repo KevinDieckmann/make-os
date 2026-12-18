@@ -2,7 +2,7 @@
 // Kevin 31.10.: „maximal automatisiert und klug — und sauber“. Der Motor taktet die Sequenz je Ziel (lib/crm/sequenz.ts) und erzeugt, was der Schritt
 // braucht — ohne je etwas ohne Klick nach außen zu geben (Eiserne Regel 3):
 //   · Mail     → Entwurf je Ziel im Mail-Stapel (Bestand `kampagnen-post--<haushalt>`), freigegeben mit EINEM Klick je Stapel (Einzel-Häkchen) per
-//                Sitzung (`stapelFreigeben`; ZOE/Dienstweg nie). Danach sendet der Takt gedrosselt (werktags 8–18 Uhr, ≤ Tagesgrenze je Postfach) über
+//                Sitzung (`stapelFreigeben`; Manni/Dienstweg nie). Danach sendet der Takt gedrosselt (werktags 8–18 Uhr, ≤ Tagesgrenze je Postfach) über
 //                dieselbe Sendestelle wie die Inbox (`inboxSenden`) — im Namen der freigebenden Person und ihres Postfachs, mit Abmeldelink im Text,
 //                `List-Unsubscribe` + `List-Unsubscribe-Post` (RFC 8058), Absender-/Impressumszeile und Art.-14-Hinweis bei Fremddaten.
 //   · Anruf · LinkedIn · Besuch → ein ECHTES Follow-up (`fu-ks-…`, Quelle „kampagne“, Leitfaden in der Notiz) — so stehen sie in der einen Fälligkeitsliste
@@ -437,7 +437,7 @@ export async function sequenzenFortschreiben(jetzt = new Date(), o: { kampagneId
 // ── Freigabe (EIN Klick je Stapel, nur per Sitzung) ─────────────────────────────────────────────────────────────────────────────────
 
 /**
- * Die ausgewählten Entwürfe einer Kampagne freigeben — die Person der SITZUNG (der Aufrufer schließt Dienstweg/ZOE aus, 403) über eines IHRER
+ * Die ausgewählten Entwürfe einer Kampagne freigeben — die Person der SITZUNG (der Aufrufer schließt Dienstweg/Manni aus, 403) über eines IHRER
  * Postfächer im Business-Bereich. Geprüft: Einträge gehören zur Kampagne, sind Mail-Entwürfe ohne Fehler; mit roter Ampel nur im Playbook „eigenes
  * Risiko“ UND eingeschaltetem Schalter — dann trägt die Freigabe sichtbar „auf eigenes Risiko freigegeben von … am …“. Alles oder nichts.
  */
@@ -490,8 +490,8 @@ export async function stapelFreigeben(e: { person: string; kampagneId: string; i
       return { ...rest, ...(l.risiko ? { risiko: true as const } : {}), ...(l.gelb ? { gelb: l.gelb } : {}), status: 'freigegeben' as const, freigabe: { von: e.person, am, postfach: p.id, ...(l.risiko && risiko ? { eigenesRisiko: risiko } : {}) }, geaendert: am };
     }) };
   }, { wer: e.wer, felder: () => ids.map(id => ({ id, felder: ['status', 'freigabe', ...(mitRisiko ? ['eigenes-risiko'] : [])] })) });
-  // Die Sammelfreigabe zusätzlich als ZOE-Entscheidung festhalten (dauerhaft, nur Kennung + Anzahl, nie Texte/Adressen).
-  await import('@/lib/zoe/entscheidungen').then(m => m.haltFest([m.entscheidungEintrag(
+  // Die Sammelfreigabe zusätzlich als Manni-Entscheidung festhalten (dauerhaft, nur Kennung + Anzahl, nie Texte/Adressen).
+  await import('@/lib/manni/entscheidungen').then(m => m.haltFest([m.entscheidungEintrag(
     { id: `ks-${k.id}-${jetzt.getTime()}`, werkzeug: 'kampagnen_stapel', gruppe: 'markttraktion', titel: `Mail-Stapel freigegeben (${n})`, person: e.person, bezug: { art: 'kampagne', id: k.id } },
     { entscheidung: 'freigegeben', von: e.person, ergebnis: `${n} ${n === 1 ? 'Mail' : 'Mails'}${mitRisiko && risiko ? ` · auf eigenes Risiko (Schalter seit ${risiko.seit.slice(0, 10)})` : ''}`, at: am },
   )])).catch(() => { /* das Änderungsprotokoll trägt die Freigabe schon */ });
@@ -500,7 +500,7 @@ export async function stapelFreigeben(e: { person: string; kampagneId: string; i
 
 /**
  * Die Mail eines Homepage-Funds in den Stapel der Funde-Kampagne legen (M1, 01.11.) — EIN Versandweg: Drossel, Zeitfenster, Fußzeile, Abmeldelink,
- * `List-Unsubscribe` und Rückfluss wie jede Kampagnen-Mail. Die Freigabe ist der Klick im ZOE-Stapel (lib/funde/uebernehmen.ts) „auf eigenes Risiko“
+ * `List-Unsubscribe` und Rückfluss wie jede Kampagnen-Mail. Die Freigabe ist der Klick im Manni-Stapel (lib/funde/uebernehmen.ts) „auf eigenes Risiko“
  * — sie steht hier sichtbar am Eintrag: gesendet wird im Namen und Postfach des Absenders der Funde, `durch` = wer geklickt hat. Idempotent über die
  * feste Kennung (Kampagne + Ziel + Schritt `fund`): ein zweiter Aufruf legt nichts doppelt an.
  */
@@ -611,7 +611,7 @@ export function sendeSperre(x: PostEintrag, k: Kampagne | undefined, lage: ZielL
   if (!lage.email || lage.email !== x.an.email) return { art: 'vorlaeufig', text: 'Die Mail-Adresse des Ziels hat sich geändert — bitte prüfen und erneut freigeben.' };
   const a = lage.ampel('mail');
   if (a.farbe === 'rot' && a.grund !== 'keine Adresse') {
-    // Die Mail eines Homepage-Funds trägt ihre Freigabe „auf eigenes Risiko“ aus dem ZOE-Stapel (wie bis 01.11. der direkte Weg) — für jedes Funde-Profil.
+    // Die Mail eines Homepage-Funds trägt ihre Freigabe „auf eigenes Risiko“ aus dem Manni-Stapel (wie bis 01.11. der direkte Weg) — für jedes Funde-Profil.
     if (!risikoPlaybook(k) && !x.fundId) return { art: 'vorlaeufig', text: `Nicht gesendet: Kanal-Ampel inzwischen rot (${a.grund}) — erst klären, dann erneut freigeben.` };
     if (!risiko) return { art: 'vorlaeufig', text: 'Nicht gesendet: „eigenes Risiko“ ist inzwischen ausgeschaltet — erst wieder einschalten, dann erneut freigeben.' };
     if (!x.freigabe?.eigenesRisiko) return { art: 'vorlaeufig', text: 'Nicht gesendet: Kanal-Ampel rot, die Freigabe war nicht auf eigenes Risiko — bitte erneut freigeben.' };
@@ -1067,7 +1067,7 @@ export async function kampagnenMotorLage(jetzt = Date.now()): Promise<KampagnenM
 let laeuft = false;
 let zuletzt = 0;
 /**
- * Alle 2 Minuten aus dem Takt (/api/zoe/takt) — ein Lauf je Prozess. Seit 02.11. (Fund 5) läuft JEDER Teil für sich: ein Fehler im Rückfluss hält den
+ * Alle 2 Minuten aus dem Takt (/api/manni/takt) — ein Lauf je Prozess. Seit 02.11. (Fund 5) läuft JEDER Teil für sich: ein Fehler im Rückfluss hält den
  * Versand nicht an; Herzschlag und Fehler in Folge stehen im Bestand `kampagnen-motor-lauf` (HOI-Befund).
  */
 export async function motorImTakt(jetzt = new Date(), o: { sofort?: boolean } = {}): Promise<void> {

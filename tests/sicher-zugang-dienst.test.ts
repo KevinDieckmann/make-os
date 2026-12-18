@@ -63,18 +63,18 @@ describe('istDienst / istZulieferer', () => {
 
 describe('Middleware: Dienstschlüssel nur von innen', () => {
   it('von innen (Docker-Netz, Loopback) öffnet er alles — mit Person im Kopf', async () => {
-    const r = await lauf('/api/zoe/takt', { method: 'POST', headers: { 'x-make-key': DIENST, 'x-make-person': 'person-a', ...DOCKER } });
+    const r = await lauf('/api/manni/takt', { method: 'POST', headers: { 'x-make-key': DIENST, 'x-make-person': 'person-a', ...DOCKER } });
     expect(offen(r)).toBe(true);
     expect(r.headers.get('x-middleware-request-x-make-person')).toBe('person-a');
     expect(offen(await lauf('/api/konto/stand?speicher=a', { headers: { 'x-make-key': DIENST, 'x-forwarded-for': '127.0.0.1' } }))).toBe(true);
   });
   it('von außen (über Caddy) ist er wertlos: 401 überall außer der Zulieferung im Übergang', async () => {
-    for (const p of ['/api/zoe/takt', '/api/konto/stand?speicher=a', '/api/intern/schreibpause', '/os']) {
+    for (const p of ['/api/manni/takt', '/api/konto/stand?speicher=a', '/api/intern/schreibpause', '/os']) {
       const r = await lauf(p, { method: p === '/os' ? 'GET' : 'POST', headers: { 'x-make-key': DIENST, ...AUSSEN } });
       expect(offen(r), p).toBe(false);
       expect(r.status, p).toBe(401);
     }
-    const vorbau = await lauf('/api/zoe/takt', { method: 'POST', headers: { 'x-make-key': DIENST, 'x-make-vorbau': '1' } });
+    const vorbau = await lauf('/api/manni/takt', { method: 'POST', headers: { 'x-make-key': DIENST, 'x-make-vorbau': '1' } });
     expect(vorbau.status).toBe(401);
   });
   it('Übergang: ohne Zulieferer-Schlüssel darf MAKE_OS_KEY von außen NUR POST /api/zulieferung — als „alt“, ohne Schlüssel im Kopf', async () => {
@@ -95,7 +95,7 @@ describe('Middleware: Dienstschlüssel nur von innen', () => {
   });
   it('der Zulieferer-Schlüssel öffnet nichts anderes — auch nicht von innen', async () => {
     process.env.MAKE_OS_ZULIEFERER_KEY = ZULIEFERER;
-    for (const [p, m] of [['/api/zoe/takt', 'POST'], ['/api/zulieferung', 'GET'], ['/api/state/tasks', 'GET'], ['/api/hoi/aussen', 'POST']] as const) {
+    for (const [p, m] of [['/api/manni/takt', 'POST'], ['/api/zulieferung', 'GET'], ['/api/state/tasks', 'GET'], ['/api/hoi/aussen', 'POST']] as const) {
       expect((await lauf(p, { method: m, headers: { 'x-make-key': ZULIEFERER, ...AUSSEN } })).status, `${m} ${p}`).toBe(401);
       expect((await lauf(p, { method: m, headers: { 'x-make-key': ZULIEFERER, ...DOCKER } })).status, `innen ${m} ${p}`).toBe(401);
     }

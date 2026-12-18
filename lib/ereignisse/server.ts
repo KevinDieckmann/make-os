@@ -135,7 +135,7 @@ export async function ereignisseSeit(person: string | null, seit: string, jetzt 
   try {
     const eintraege = (await ereignisseLaden()).eintraege;
     const ab = seit || new Date(jetzt.getTime() - EREIGNIS_GRENZEN.hoechstalterStunden * 3_600_000).toISOString();
-    // Interne Arten („An ZOE gegeben“, Webhook eines Prozesses — 21.10.) stoßen nur ihren Lauf an, sie gehören nicht ins Heads-Paket.
+    // Interne Arten („An Manni gegeben“, Webhook eines Prozesses — 21.10.) stoßen nur ihren Lauf an, sie gehören nicht ins Heads-Paket.
     const extern = (e: Ereignis) => !EREIGNISSE_INTERN.includes(e.art);
     if (!person) return eintraege.filter(e => !e.person && !e.personen && e.bereich === 'business' && e.am > ab && extern(e)).sort((a, x) => a.nr - x.nr);
     const b = await betrachterFuer(person);

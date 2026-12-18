@@ -1,7 +1,7 @@
 // ─── Wächter „Datenschutz vor dem Upload“ (08.10. spät) ─────────────────────────────────────────────────────────────
 // Eiserne Regel 1 (keine echten Daten im Code), Plattform-Regel (keine festen Namen/Firmen), Trennung serverseitig, Art. 9:
 //   1. Altbestände mit privatem Inhalt sind aus dem Repo (erstes Finanz-Cockpit, tote Daten-Dateien); öffentliche Texte neutral.
-//   2. Feste Prompt-Texte von ZOE (Gespräch, Empfang, Morgen-/Abendlauf, Tageslauf, Grundauftrag) ohne Namen, ohne
+//   2. Feste Prompt-Texte von Manni (Gespräch, Empfang, Morgen-/Abendlauf, Tageslauf, Grundauftrag) ohne Namen, ohne
 //      Gesundheitsangaben einer Person, ohne Lebenspläne und ohne feste Firmen — Name aus dem Konto, Firmen aus den Einheiten.
 //   3. Tageslauf, Arbeits- und Gesundheits-Schalter je Person: „Sicht Malin bekommt nichts aus Kevins Beständen“ (und umgekehrt).
 //   4. Stammdaten: Steuer-ID, SV-Nummer, IBAN nur für die Person selbst — auf dem Server; Schreiben nur mit Stand, 403/413.
@@ -64,7 +64,7 @@ describe('1. Altbestände mit privatem Inhalt sind raus, öffentliche Texte neut
   });
 });
 
-describe('2. ZOE-Grundauftrag ohne Persönliches', () => {
+describe('2. Manni-Grundauftrag ohne Persönliches', () => {
   const VERBOTEN_IM_PROMPT = /\b(Kevin|Malin|Kevins|Malins)\b|\bSir\b|Rücken|Bandscheib|Psoria|Cannabis|\bReha\b|ASTARNA|POINCAP|CapOS|KD Management|KEMARIS|Ma\+Ke|Familien-KI|Roboter/;
   it('blockAuftrag (steht vor jedem Agenten-Prompt) nennt keine Person, keine Beschwerde, keine Lebenspläne', async () => {
     const { blockAuftrag } = await import('@/lib/brain');
@@ -75,7 +75,7 @@ describe('2. ZOE-Grundauftrag ohne Persönliches', () => {
   });
   it('feste Prompt-Texte in Gespräch, Empfang, Morgen-/Abendlauf und Tageslauf: keine Namen, keine Gesundheit, keine festen Firmen', () => {
     // + Beleg lesen (09.10., Nahtstellen Finanzen: dort standen ein Personenname und feste Firmen im Prompt).
-    for (const d of ['app/api/kimmi/route.ts', 'app/api/zoe/empfang/route.ts', 'app/api/zoe/morgen/route.ts', 'app/api/tageslauf/route.ts', 'app/api/fokus/route.ts', 'lib/zoe/grundauftrag.ts', 'app/api/beleg/route.ts']) {
+    for (const d of ['app/api/kimmi/route.ts', 'app/api/manni/empfang/route.ts', 'app/api/manni/morgen/route.ts', 'app/api/tageslauf/route.ts', 'app/api/fokus/route.ts', 'lib/manni/grundauftrag.ts', 'app/api/beleg/route.ts']) {
       const t = ohneKommentare(lies(d));
       const fund = t.split('\n').filter(z => VERBOTEN_IM_PROMPT.test(z));
       expect(fund, d).toEqual([]);
@@ -88,17 +88,17 @@ describe('2. ZOE-Grundauftrag ohne Persönliches', () => {
     expect(liste.length).toBeGreaterThan(40);
     for (const d of liste) expect(ohneKommentare(lies(d)).split('\n').filter(z => VERBOTEN_IM_PROMPT.test(z)), d).toEqual([]);
   });
-  it('die Agenten-Liste im ZOE-Prompt (agentRoster) nennt keine Person und keine Beschwerde', async () => {
+  it('die Agenten-Liste im Manni-Prompt (agentRoster) nennt keine Person und keine Beschwerde', async () => {
     const { agentRoster } = await import('@/lib/make-one/agents-data');
     expect(agentRoster().split('\n').filter(z => VERBOTEN_IM_PROMPT.test(z) || /\bHaut\b/.test(z))).toEqual([]);
   });
   it('keine Personen-Weiche „wer nicht X ist, heißt Y“ mehr in Gespräch, Empfang, Morgenlauf, Haushalts-Werkzeugen', () => {
-    for (const d of ['app/api/kimmi/route.ts', 'app/api/zoe/empfang/route.ts', 'app/api/zoe/morgen/route.ts', 'app/api/tageslauf/route.ts', 'lib/zoe/werkzeuge.ts']) {
+    for (const d of ['app/api/kimmi/route.ts', 'app/api/manni/empfang/route.ts', 'app/api/manni/morgen/route.ts', 'app/api/tageslauf/route.ts', 'lib/manni/werkzeuge.ts']) {
       expect(ohneKommentare(lies(d)), d).not.toMatch(/=== 'malin' \? '(Malin|MALIN)'|=== 'malin' \? .*'Kevin'/);
     }
   });
   it('Name aus dem Konto, Gesellschaften aus den Einheiten (Register als Daten gerahmt)', async () => {
-    const g = await import('@/lib/zoe/grundauftrag');
+    const g = await import('@/lib/manni/grundauftrag');
     const { KERN_EINHEITEN } = await import('@/lib/einheiten');
     expect(await g.vornameVon('malin')).toBe('Malin');
     expect(await g.vornameVon('unbekannt-x')).toBe('Unbekannt-x');
@@ -123,7 +123,7 @@ describe('3. Tageslauf, Arbeits- und Gesundheits-Schalter je Person', () => {
   });
 
   it('eigenerSpeicher: Altbestand ohne Suffix nur beim Inhaber, sonst immer mit Suffix', async () => {
-    const { eigenerSpeicher } = await import('@/lib/zoe/raum');
+    const { eigenerSpeicher } = await import('@/lib/manni/raum');
     expect(eigenerSpeicher('tageslauf', 'kevin', 'kevin')).toBe('tageslauf');
     expect(eigenerSpeicher('tageslauf', 'malin', 'kevin')).toBe('tageslauf--malin');
     expect(eigenerSpeicher('tageslauf', 'kevin', 'lena')).toBe('tageslauf--kevin');

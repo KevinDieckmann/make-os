@@ -144,7 +144,7 @@ export async function importieren(haushalt: string, dokument: FinanzDaten, erset
 }
 
 /**
- * Verdichtete Zahlen des Arbeitsplans des Bereichs (sonst des aktiven Treibers) — für ZOE und die Startfläche, ohne Zeilen und Buchungen.
+ * Verdichtete Zahlen des Arbeitsplans des Bereichs (sonst des aktiven Treibers) — für Manni und die Startfläche, ohne Zeilen und Buchungen.
  * `sicht: 'business'` (05.10.): „frei jetzt“ und „Steuerrücklage“ nur der Gesellschaften (MAKE + KD Ventures) — Privat und die
  * Selbstständigkeit (seit 05.10. Teil von Privat) zählen dort nicht; die übrigen privaten Schlüssel filtert `kennzahlenFuerSicht`.
  */

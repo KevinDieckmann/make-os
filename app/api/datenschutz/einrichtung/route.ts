@@ -9,7 +9,7 @@
 // POST { aktion: 'empfaenger-archiv', id, archiviert } → nicht (mehr) in Gebrauch bzw. zurückholen
 // POST { aktion: 'empfaenger-weg', id }            → entfernen (die Oberfläche fragt vorher; Archivieren ist meist besser)
 // POST { aktion: 'art14-vorlage', vorlage: { betreff, text } } / { aktion: 'art14-vorlage-leeren' } → Vorlage der Information nach Art. 14 (05.10.)
-// Schreiben: NUR der Inhaber (Rolle), NUR von Hand (Dienstweg/ZOE → 403), nur aus dem aktuellen Bau (bauPruefen);
+// Schreiben: NUR der Inhaber (Rolle), NUR von Hand (Dienstweg/Manni → 403), nur aus dem aktuellen Bau (bauPruefen);
 // Protokoll nur mit Feldnamen (nie Werte). Lib: lib/datenschutz/einrichtung.ts (rein) + einrichtung-server.ts.
 
 import { NextResponse } from 'next/server';
@@ -43,7 +43,7 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  if (istDienst(req)) return nein('Nur von Hand — nie über ZOE oder Skripte.', 403);
+  if (istDienst(req)) return nein('Nur von Hand — nie über Manni oder Skripte.', 403);
   const w = await imHaushaltDesInhabers(req);
   if (!w) return nein('Nur im Haushalt des Inhabers.', 403);
   const alterBau = bauPruefen(req); if (alterBau) return alterBau;

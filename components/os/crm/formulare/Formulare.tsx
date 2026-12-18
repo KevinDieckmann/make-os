@@ -120,7 +120,7 @@ function EingaengeKarte({ d, neu }: { d: Daten; neu: () => void }) {
   const [meldung, setMeldung] = useState<{ art: 'gut' | 'kritisch'; text: string } | null>(null);
   const entscheiden = async (e: EingangSicht, ablehnen: boolean) => {
     if (!e.vorschlagId) return;
-    const r = await fetch('/api/zoe/stapel', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: e.vorschlagId, ...(ablehnen ? { entscheidung: 'ablehnen' } : {}) }) }).catch(() => null);
+    const r = await fetch('/api/manni/stapel', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: e.vorschlagId, ...(ablehnen ? { entscheidung: 'ablehnen' } : {}) }) }).catch(() => null);
     const j = r ? await r.json().catch(() => ({})) : {};
     setMeldung(r?.ok && j.ok ? { art: 'gut', text: ablehnen ? 'Abgelehnt — der Entwurf bleibt im Angebots-Tool.' : String(j.ergebnis ?? 'Verschickt.') } : { art: 'kritisch', text: String(j.error ?? j.fehler ?? 'Nicht entschieden.') });
     neu();

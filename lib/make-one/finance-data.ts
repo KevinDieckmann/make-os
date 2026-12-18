@@ -150,7 +150,7 @@ export function gesamtFirmen(abschluesse: readonly { firma: string }[]): Gesells
 
 /** Woher ein Ist-Monat der Gesamtsicht kommt: alle Firmen mit Abschluss · sonst das gepflegte Controlling · sonst die Firmen, die es gibt. */
 export type IstWahl = 'firmen' | 'controlling' | 'teil' | 'keine';
-/** EINE Regel „Ist-Monat Gesamt“ (17.10., L2 R1) — Business-Index und Controlling/ZOE/Head of Finance lesen dieselben Monate. */
+/** EINE Regel „Ist-Monat Gesamt“ (17.10., L2 R1) — Business-Index und Controlling/Manni/Head of Finance lesen dieselben Monate. */
 export function istWahlGesamt(firmenMitZahl: number, pflicht: number, controlling: { umsatz?: number; kosten?: number } | null | undefined): IstWahl {
   if (firmenMitZahl > 0 && firmenMitZahl === pflicht) return 'firmen';
   if (controlling && ((controlling.umsatz || 0) > 0 || (controlling.kosten || 0) > 0)) return 'controlling';
@@ -159,7 +159,7 @@ export function istWahlGesamt(firmenMitZahl: number, pflicht: number, controllin
 
 /**
  * Eine Wahrheit (26.09.; seit 17.10. an EINER Stelle, Abnahme 3 · B2): liegt für einen Monat ein Monatsabschluss vor, gilt er — die im
- * Controlling gepflegten Monate sind nur Rückfall. Controlling (`/api/state/finance`), Head of Finance, ZOE, Schilde lesen darüber dieselben
+ * Controlling gepflegten Monate sind nur Rückfall. Controlling (`/api/state/finance`), Head of Finance, Manni, Schilde lesen darüber dieselben
  * Monate. Nur Abschlüsse der Business-Gesellschaften (die Selbstständigkeit gehört zu Privat, C3) — wie die Gesamtsicht des Business-Index.
  * Seit 17.10. (L2 R1/R2) mit derselben Regel wie der Index (`istWahlGesamt`: fehlt einer Gesellschaft der Abschluss, gilt das gepflegte
  * Controlling, sonst die Firmen, die es gibt) und mit dem 0-Punkt (`nullpunkt`: Abschlüsse vor dem Stichtag zählen nicht, Controlling-Monate
@@ -186,7 +186,7 @@ export function mitAbschluessen(
   };
 }
 
-/** Ziel als Satzteil — ohne eingetragenes Ziel „kein Ziel eingetragen“ statt „0 €“ (ZOE-Kontext, Lageberichte). */
+/** Ziel als Satzteil — ohne eingetragenes Ziel „kein Ziel eingetragen“ statt „0 €“ (Manni-Kontext, Lageberichte). */
 export function zielAngabe(s: Pick<FinanceState, 'zielUmsatz' | 'zielGewinn'>): string {
   return (s.zielUmsatz || 0) > 0 || (s.zielGewinn || 0) > 0
     ? `Ziel ${eur(s.zielUmsatz || 0)} Umsatz / ${eur(s.zielGewinn || 0)} Gewinn`

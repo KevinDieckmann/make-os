@@ -13,7 +13,7 @@
 //     nie Texte, nie Werte, nie Namen. Ein Tag zählt, sobald er vorbei ist: gleich, anders, nur alt bzw. nur neu. Gespeichert werden nur Zähler und die letzte
 //     Abweichung (Kennungen und Feldnamen) am Prozess (`ProzessEintrag.ueberfuehrung`, schreibt NUR der Server).
 //   · Umschalten erst ab N Läufen und M Tagen ohne Abweichung (Stellschrauben `ueberfuehrung.laeufe` / `ueberfuehrung.tage`, Vorgabe 5 / 3) — und nur per Klick
-//     einer Person (nie automatisch, nie Dienstweg/ZOE).
+//     einer Person (nie automatisch, nie Dienstweg/Manni).
 // Ohne `ersetzt`/`ueberfuehrung` rechnet alles bit-gleich wie vorher (Säuberer lässt die Felder weg, die Weiche sagt „alt“, der Motor ändert nichts).
 
 import type { ProzessEintrag } from './definition';

@@ -112,14 +112,14 @@ export const PLAYBOOKS: Playbook[] = [
   },
   {
     // Kampagne „Homepage“ (30.10., KAMPAGNE_HOMEPAGE_PLAN.md): Betriebe ohne bzw. mit schlechter Website — der Abendlauf findet sie (lib/funde/lauf.ts),
-    // die Freigabe im ZOE-Stapel übernimmt sie in die Kartei (Label `homepage-funnel`). Mail/Anruf nur auf eigenes Risiko des Inhabers (Ampel bleibt rot).
+    // die Freigabe im Manni-Stapel übernimmt sie in die Kartei (Label `homepage-funnel`). Mail/Anruf nur auf eigenes Risiko des Inhabers (Ampel bleibt rot).
     id: 'homepage-funde', name: 'Homepage-Funde', kurz: 'Betriebe ohne oder mit schlechter Website — Vorschau ihrer neuen Seite',
     warum: 'Ein konkreter, sichtbarer Mangel (keine Seite, nicht mobil, unsicher) und ein fertiger Entwurf machen den Nutzen sofort greifbar — der Betrieb muss sich nichts vorstellen.',
     // Kanal „mix“ (Mail nur auf eigenes Risiko, Anruf, Brief, Besuch): die Personen-Schranke werblicher Kampagnen (rote Mail-Ampel → nicht hinein)
     // gilt für Mail-Kampagnen; hier bleibt die Ampel rot und der Versand hängt allein am Schalter „eigenes Risiko“ (lib/funde/uebernehmen.ts).
     zielgruppe: { herkunft: ['recherche'], label: ['homepage-funnel'] }, kanal: 'mix',
     schritte: [
-      { text: 'Funde des Abends im ZOE-Stapel prüfen und freigeben', tag: 0 },
+      { text: 'Funde des Abends im Manni-Stapel prüfen und freigeben', tag: 0 },
       { text: 'Ohne Antwort nach 72 h: einmal anrufen (Leitfaden am Fund)', tag: 3 },
       { text: 'Bei Interesse: Angebot „Website“ aus dem Katalog stellen', tag: 5 },
     ],
@@ -130,13 +130,13 @@ export const PLAYBOOKS: Playbook[] = [
   },
   {
     // ICP Start-ups (31.10., lib/funde/icp.ts): innovative Start-ups und Unternehmer aus öffentlichen Förder-/Portfolio-Listen — Import als Funde (Profil
-    // `startup`), Freigabe im ZOE-Stapel übernimmt die Firma (Label `icp-startups`). Eigene Kampagne/Segment, nie mit dem Homepage-Funnel gemischt.
+    // `startup`), Freigabe im Manni-Stapel übernimmt die Firma (Label `icp-startups`). Eigene Kampagne/Segment, nie mit dem Homepage-Funnel gemischt.
     id: 'icp-startups', name: 'ICP Start-ups', kurz: 'Innovative Start-ups und Unternehmer — Vertrieb und Sichtbarkeit',
     warum: 'Wer ein Produkt am Markt hat, scheitert oft am Vertrieb; ein konkreter Anlass (Stelle im Vertrieb, Förderung, schwache Seite) und eine Einladung zum Abend öffnen das Gespräch.',
     // Kanal „mix“: Vernetzen ohne Werbebotschaft und Brief/Einladung sind zulässig; Mail und Anruf nur nach Reaktion bzw. Einwilligung (Ampel bleibt rot).
     zielgruppe: { herkunft: ['recherche'], label: ['icp-startups'] }, kanal: 'mix',
     schritte: [
-      { text: 'Funde im ZOE-Stapel prüfen und freigeben (Stufe A zuerst)', tag: 0 },
+      { text: 'Funde im Manni-Stapel prüfen und freigeben (Stufe A zuerst)', tag: 0 },
       { text: 'Geschäftsführung bei LinkedIn vernetzen — ohne Nachricht', tag: 1 },
       { text: 'Brief mit Einladung zu unserem nächsten Abend', tag: 3 },
       { text: 'Nach Reaktion: Gespräch (Leitfaden am Fund)', tag: 10 },
@@ -151,7 +151,7 @@ export const PLAYBOOKS: Playbook[] = [
     warum: 'Wachsende Teams verlieren im Vertrieb an Tempo, wenn Abläufe, Pipeline und Einarbeitung nicht mitwachsen — ein konkreter Anlass (Stellen im Vertrieb, Finanzierungsrunde) öffnet das Gespräch.',
     zielgruppe: { herkunft: ['recherche'], label: ['icp-scaleups'] }, kanal: 'mix',
     schritte: [
-      { text: 'Funde im ZOE-Stapel prüfen und freigeben (Stufe A zuerst)', tag: 0 },
+      { text: 'Funde im Manni-Stapel prüfen und freigeben (Stufe A zuerst)', tag: 0 },
       { text: 'Geschäftsführung bzw. Vertriebsleitung bei LinkedIn vernetzen — ohne Nachricht', tag: 1 },
       { text: 'Brief: Struktur im wachsenden Vertrieb + Einladung zu unserem nächsten Abend', tag: 3 },
       { text: 'Nach Reaktion: Gespräch (Leitfaden am Fund)', tag: 10 },
@@ -166,7 +166,7 @@ export const PLAYBOOKS: Playbook[] = [
     warum: 'Ein gutes Produkt verkauft sich oft über Empfehlung, aber nicht planbar; eine Auszeichnung oder Förderung ist ein belegter Anlass, und der Inhaber entscheidet selbst.',
     zielgruppe: { herkunft: ['recherche'], label: ['icp-unternehmer'] }, kanal: 'mix',
     schritte: [
-      { text: 'Funde im ZOE-Stapel prüfen und freigeben (Stufe A zuerst)', tag: 0 },
+      { text: 'Funde im Manni-Stapel prüfen und freigeben (Stufe A zuerst)', tag: 0 },
       { text: 'Inhaber bzw. Geschäftsführung bei LinkedIn vernetzen — ohne Nachricht', tag: 1 },
       { text: 'Brief: planbares Neugeschäft + Einladung zu unserem nächsten Abend', tag: 3 },
       { text: 'Nach Reaktion: Gespräch (Leitfaden am Fund)', tag: 10 },

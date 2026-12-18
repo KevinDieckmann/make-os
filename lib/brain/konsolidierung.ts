@@ -1,12 +1,12 @@
 // ─── Brain: nächtliche Konsolidierung (Server, 27.09.) ──────────────────────
 // Entscheidung 27.09.: nächtlich, Vorschläge morgens in der Brain-Inbox.
 // Der Lauf liest, was der Tag hinterlassen hat — neue Fakten im Gedächtnis,
-// das ZOE-Log, heute geänderte Protokolle — und verdichtet es zu höchstens
+// das Manni-Log, heute geänderte Protokolle — und verdichtet es zu höchstens
 // fünf Vorschlägen (neue Notiz, Ergänzung einer bestehenden, Regel), jeder mit
 // Begründung und Quelle. Er schreibt NUR in die Inbox (lib/brain/inbox.ts);
 // annehmen tun Menschen. Ohne KI-Guthaben läuft er als Regelwerk: ein Vorschlag
 // „Fakten vom <Tag>“ mit allem Neuen. Riegel: Bestand brain-konsolidierung
-// (letzter Tag), der Takt fragt ihn (lib/zoe/takt.ts).
+// (letzter Tag), der Takt fragt ihn (lib/manni/takt.ts).
 // 29.09. (B2): zuerst die Brücke App → Brain — ein Vorschlag „App-Tagesbericht“ (lib/brain/app-bericht.ts) und der
 // _App-Spiegel im Server-Vault (lib/brain/app-spiegel.ts). Beide schreiben nur in einen konfigurierten Server-Vault.
 // 09.10. (Plattform-Regel): die Personen für „gilt für“ und „privat-<…>“ kommen zur Laufzeit aus den Konten des Haushalts
@@ -14,10 +14,10 @@
 
 import { askText, hasAnthropicKey, guthabenLeer, fremd, FREMD_REGEL, extractJson } from '@/lib/anthropic';
 import { loadJson, updateJson } from '@/lib/store/local-db';
-import { lies as fakten, type Fakt } from '@/lib/zoe/gedaechtnis';
-import { bestand, notiz, obersterBlock, AGENT, vaultPersonen, PROTOKOLLE_WURZEL } from '@/lib/zoe/vault';
+import { lies as fakten, type Fakt } from '@/lib/manni/gedaechtnis';
+import { bestand, notiz, obersterBlock, AGENT, vaultPersonen, PROTOKOLLE_WURZEL } from '@/lib/manni/vault';
 import { vorschlaegeLesen, vorschlagAblegen, type NeuerVorschlag, type Vertraulichkeit } from './inbox';
-import { GILT_HAUSHALT, GILT_ZOE } from './regeln';
+import { GILT_HAUSHALT, GILT_MANNI } from './regeln';
 import { localDay } from '@/lib/zeit';
 
 export const RIEGEL = 'brain-konsolidierung';
@@ -44,8 +44,8 @@ export function regelVorschlag(neu: Fakt[], heute: string): NeuerVorschlag | nul
   const gemeinsam = nurGemeinsam(neu);
   if (!gemeinsam.length) return null;
   const zeilen = gemeinsam.slice(0, 40).map(f => `- **${f.thema}** (${f.art}): ${f.satz}${f.woher ? ` — _${f.woher}_` : ''}`);
-  return { titel: `Fakten vom ${heute}`, text: `ZOE hat sich gestern Folgendes gemerkt. Was davon ins Brain gehört, bitte annehmen (als Protokoll) — oder ablehnen.\n\n${zeilen.join('\n')}`,
-    ziel: 'neu', zielOrdner: `${PROTOKOLLE_WURZEL}/Protokolle`, begruendung: 'Regelwerk ohne KI: neue Gedächtnis-Einträge des Tages, unverdichtet.', quelle: 'ZOE-Gedächtnis', vertraulichkeit: 'gemeinsam', erstelltVon: 'zoe' };
+  return { titel: `Fakten vom ${heute}`, text: `Manni hat sich gestern Folgendes gemerkt. Was davon ins Brain gehört, bitte annehmen (als Protokoll) — oder ablehnen.\n\n${zeilen.join('\n')}`,
+    ziel: 'neu', zielOrdner: `${PROTOKOLLE_WURZEL}/Protokolle`, begruendung: 'Regelwerk ohne KI: neue Gedächtnis-Einträge des Tages, unverdichtet.', quelle: 'Manni-Gedächtnis', vertraulichkeit: 'gemeinsam', erstelltVon: 'zoe' };
 }
 
 /** Die Brücke App → Brain im nächtlichen Lauf: Tagesbericht (Vorschlag) und _App-Spiegel (direkt, falls eingeschaltet). */
@@ -63,10 +63,10 @@ export function modellVertraulichkeit(v: unknown, haushalt: readonly string[]): 
   const s = String(v ?? '');
   return s.startsWith('privat-') && haushalt.includes(s.slice('privat-'.length)) ? (s as Vertraulichkeit) : 'gemeinsam';
 }
-/** „gilt für“ aus der Antwort des Modells: Haushalt, ZOE oder eine Person des Haushalts — sonst keine Angabe (rein). */
+/** „gilt für“ aus der Antwort des Modells: Haushalt, Manni oder eine Person des Haushalts — sonst keine Angabe (rein). */
 export function modellGiltFuer(v: unknown, haushalt: readonly string[]): string | undefined {
   const s = String(v ?? '');
-  return s === GILT_HAUSHALT || s === GILT_ZOE || haushalt.includes(s) ? s : undefined;
+  return s === GILT_HAUSHALT || s === GILT_MANNI || haushalt.includes(s) ? s : undefined;
 }
 /** Die Personen-Zeile des Prompts: Speichernamen aus den Konten, als Daten gerahmt (nie feste Namen im Prompt). Rein. */
 export function personenZeile(haushalt: readonly string[]): string {
@@ -103,7 +103,7 @@ export async function konsolidieren(jetzt = new Date().toISOString(), erzwingen 
   for (const p of protokolle) { const d = await notiz(p.id, 3000, AGENT).catch(() => null); if (d?.ok && d.text) protokollTexte.push(`PROTOKOLL ${d.titel}\n${(d.oben || obersterBlock(d.text) || d.text).slice(0, 2500)}`); }
   const material = [
     neu.length ? `NEUE FAKTEN (${neu.length}):\n` + neu.slice(0, 60).map(f => `- [${f.art}] ${f.thema}: ${f.satz}${f.woher ? ` (${f.woher})` : ''}`).join('\n') : 'NEUE FAKTEN: keine',
-    log?.ok && log.text ? `ZOE-LOG (Ende):\n${log.text.slice(-3500)}` : '',
+    log?.ok && log.text ? `Manni-LOG (Ende):\n${log.text.slice(-3500)}` : '',
     protokollTexte.join('\n\n'),
     offen.length ? `SCHON OFFEN IN DER INBOX (nicht noch einmal vorschlagen):\n` + offen.map(v => `- ${v.titel}`).join('\n') : '',
   ].filter(Boolean).join('\n\n');

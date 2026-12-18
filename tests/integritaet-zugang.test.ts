@@ -1,5 +1,5 @@
 // ─── Integritätsprüfung 28.09. abends — K1 und Regel 5 ──────────────────────
-// ZOE und Dienstweg umgehen die Haushaltsprüfung nicht mehr: `imHaushaltDesInhabers`
+// Manni und Dienstweg umgehen die Haushaltsprüfung nicht mehr: `imHaushaltDesInhabers`
 // ist beim Dienstweg so streng wie `karteiZugang` (ohne Person → null, fremde Person →
 // null), die CRM-Werkzeuge prüfen selbst, kimmi bietet sie nur im Haushalt an, die
 // Heads-Routen sind geschützt. Eigener Datenordner, erfundene Konten und Daten.
@@ -25,7 +25,7 @@ vi.mock('@/lib/anthropic', async importOriginal => {
   };
 });
 vi.mock('@/lib/brain', async importOriginal => ({ ...(await importOriginal<typeof import('@/lib/brain')>()), gatherBrain: vi.fn(async () => ({})), promptBrain: () => '' }));
-vi.mock('@/lib/zoe/vault', async importOriginal => ({ ...(await importOriginal<typeof import('@/lib/zoe/vault')>()), brainAnweisung: async () => '' }));
+vi.mock('@/lib/manni/vault', async importOriginal => ({ ...(await importOriginal<typeof import('@/lib/manni/vault')>()), brainAnweisung: async () => '' }));
 
 const KEY = process.env.MAKE_OS_KEY!;
 const sitzung = (p: string) => ({ 'content-type': 'application/json', 'x-make-user': p });
@@ -35,7 +35,7 @@ const konto = (id: string, speicher: string, rolle: 'inhaber' | 'mitglied', haus
 
 let db: typeof import('@/lib/store/local-db');
 let zugang: typeof import('@/lib/zugang/haushalt-inhaber');
-let W: typeof import('@/lib/zoe/werkzeuge');
+let W: typeof import('@/lib/manni/werkzeuge');
 
 beforeAll(async () => {
   db = await import('@/lib/store/local-db');
@@ -44,7 +44,7 @@ beforeAll(async () => {
   const speicher = await import('@/lib/crm/speicher');
   await db.saveJson('crm', speicher.leererBestand());
   zugang = await import('@/lib/zugang/haushalt-inhaber');
-  W = await import('@/lib/zoe/werkzeuge');
+  W = await import('@/lib/manni/werkzeuge');
 });
 afterAll(() => { rmSync(ordner, { recursive: true, force: true }); });
 
@@ -73,7 +73,7 @@ describe('imHaushaltDesInhabers: Dienstweg so streng wie karteiZugang (Regel 5)'
   });
 });
 
-describe('ZOE-Werkzeuge der Markttraktion prüfen selbst (K1)', () => {
+describe('Manni-Werkzeuge der Markttraktion prüfen selbst (K1)', () => {
   it('jedes CRM-Werkzeug: fremdes Konto → KEIN_CRM, ohne Person → KEINE_PERSON, nichts gelesen oder geschrieben', async () => {
     const vorher = JSON.stringify([await db.loadJson('kontakte'), await db.loadJson('crm')]);
     for (const name of W.CRM_WERKZEUGE) {
@@ -88,7 +88,7 @@ describe('ZOE-Werkzeuge der Markttraktion prüfen selbst (K1)', () => {
     expect(meldungVon(await W.WERKZEUGE.suche_kontakt.lauf({ frage: 'Anna' }, 'http://test', 'malin'))).toContain('c-anna');
   });
   it('auch über fuehreAus (Stapel-Freigabe, Aufträge) — fremde Person bekommt nichts', async () => {
-    const { fuehreAus } = await import('@/lib/zoe/ausfuehren');
+    const { fuehreAus } = await import('@/lib/manni/ausfuehren');
     const r = await fuehreAus('suche_kontakt', { frage: 'Anna' }, 'http://test', { person: 'fremd', erzwingen: true });
     expect(r.ok).toBe(false);
     expect(r.text).not.toContain('c-anna');
@@ -128,18 +128,20 @@ describe('kimmi bietet CRM-Werkzeuge und -Agenten nur im Haushalt des Inhabers a
     expect(r.status).toBe(400);
     expect(mitschnitt.length).toBe(0);
   });
-  // Begründete Änderung (09.10., Paket 4a — Kevin: „ZOE ≤ 20 Werkzeuge, Rest zu den Heads“): ZOE bekommt je Zug höchstens 20 Werkzeuge —
+  // Begründete Änderung (09.10., Paket 4a — Kevin: „Manni ≤ 20 Werkzeuge, Rest zu den Heads“): Manni bekommt je Zug höchstens 20 Werkzeuge —
   // die des Vertriebs direkt, alle übrigen CRM-Werkzeuge über die Heads (Sales, Marketing, Event, Kundenerfolg). Geprüft wird jetzt:
   // im Haushalt ist jedes CRM-Werkzeug ERREICHBAR (direkt im Zug, als Bereich oder über einen Head), und die CRM-Agenten stehen bei run_agent.
   it('Kevin/Malin: CRM-Werkzeuge sind erreichbar (Vertrieb direkt, ≤ 20 je Zug, Rest über die Heads), CRM-Agenten bei run_agent', async () => {
     const z = await zug(sitzung('malin'));
-    expect(z.namen.length).toBeLessThanOrEqual(20);
+    // Begründete Änderung (14.12., Vision Control): `ZOE_BUEHNE` (Seite öffnen, Aktion vorbereiten) zählt nicht gegen die 20 Fachwerkzeuge.
+    const { MANNI_BUEHNE } = await import('@/lib/manni/werkzeug-wahl');
+    expect(z.namen.filter(n => !(MANNI_BUEHNE as readonly string[]).includes(n)).length).toBeLessThanOrEqual(20);
     for (const n of ['crm_lage', 'crm_suche', 'kontakt_akte', 'pipeline', 'notiere_kontakt', 'an_head', 'head_fragen']) expect(z.namen, n).toContain(n);
     const { KATALOG } = await import('@/lib/agenten/katalog');
-    const { ZOE_DIREKT } = await import('@/lib/zoe/werkzeug-wahl');
-    for (const n of W.CRM_WERKZEUGE) expect(z.namen.includes(n) || ZOE_DIREKT.has(n) || KATALOG.some(h => h.werkzeuge.includes(n)), n).toBe(true);
+    const { MANNI_DIREKT } = await import('@/lib/manni/werkzeug-wahl');
+    for (const n of W.CRM_WERKZEUGE) expect(z.namen.includes(n) || MANNI_DIREKT.has(n) || KATALOG.some(h => h.werkzeuge.includes(n)), n).toBe(true);
     const a = await zug(sitzung('malin'), 'Starte den Agenten für die Markttraktion: wen soll ich heute anrufen?');
-    expect(a.namen.length).toBeLessThanOrEqual(20);
+    expect(a.namen.filter(n => !(MANNI_BUEHNE as readonly string[]).includes(n)).length).toBeLessThanOrEqual(20);
     expect(a.agenten).toContain('crm');
   });
 });

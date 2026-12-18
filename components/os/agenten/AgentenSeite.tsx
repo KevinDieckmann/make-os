@@ -1,17 +1,17 @@
 'use client';
 
-// ─── Agenten: ZOE, Heads, Mitarbeiter, Threads (09.10., Paket 2 „Oberfläche“; AGENTEN_KONZEPT.md C2 + C11) ─────
+// ─── Agenten: Manni, Heads, Mitarbeiter, Threads (09.10., Paket 2 „Oberfläche“; AGENTEN_KONZEPT.md C2 + C11) ─────
 // Auftrag 08.10. spät: „Den ganzen Agent-Bereich im Business wie im Privaten aufs nächste Level bringen … direkt und
 // systematisch mit den Agenten chatten.“
 // Aufräumen 09.10. abends (Auftrag: „Bei Claude sieht das aufgeräumter und sauberer aus — ist das gleiche Prinzip“; „es reicht, wenn wir links
 // und rechts beides zuklappen können, damit der Chat größer und übersichtlicher wird“; Klickrunde: „Zuklappen + aufräumen“):
-//   Breit (alles passt nebeneinander): links die Liste (Neu ▾, Suche, ZOE, Heads nur mit Namen, aufgeklappt ihre Threads) · Mitte NUR das
+//   Breit (alles passt nebeneinander): links die Liste (Neu ▾, Suche, Manni, Heads nur mit Namen, aufgeklappt ihre Threads) · Mitte NUR das
 //   Gespräch (eine Kopfzeile, Verlauf, Feld — höchstens `SPALTE.lese` breit und mittig) · rechts der Hintergrund (Wartet auf dich · Läuft ·
 //   Geplant · Fertig/Fehler, unten Budget, Not-Aus, ⋯). Links und rechts klappen ein (Knöpfe, ⌘B bzw. ⌘.), je Browser gemerkt.
 //   Mittel: die Liste daneben (zuklappbar), der Hintergrund als Schublade über dem Gespräch (startet zu) — ist auch für die Liste zu wenig
 //   Platz, wird sie ebenfalls zur Schublade. Welche Lage gilt, misst die Seite (klappen.ts `lageAus`).
 //   Handy (< 720 px): unten die Reiter Gespräch · Team · Läuft; ein Head oder Thread öffnet ganzflächig mit Zurück.
-// Der Seitenkopf ist schlank: Titel und die ZOE-Reiter. Freigaben, Geplant, Budget und Not-Aus stehen rechts im Hintergrund — nichts ist weg.
+// Der Seitenkopf ist schlank: Titel und die Manni-Reiter. Freigaben, Geplant, Budget und Not-Aus stehen rechts im Hintergrund — nichts ist weg.
 // Adresse NUR über `WEG.agenten({ h, f })`; Ort wechseln = push (Verlauf-Regel), ein neuer Thread am selben Ort = replace.
 // Daten: components/os/agenten/daten.ts (ein Client). Welche Heads, Threads und Läufe die Person sieht, entscheidet der Server —
 // die Seite blendet nichts aus, sie gruppiert nur nach dem Kopf-Schalter (Alles · Privat · Business).
@@ -24,7 +24,7 @@ import { useSpace } from '@/hooks/useSpace';
 import { AgentenView } from '../AgentenView';
 import { Chip, Hinweis, Karte, Knopf, Seite, useBreit, useHandy, useRueckfrage } from '../ui';
 import { Team } from './Team';
-import { ZoeMitte } from './ZoeMitte';
+import { ManniMitte } from './ManniMitte';
 import { HeadMitte, istHeadReiter } from './HeadMitte';
 import { FadenMitte } from './FadenMitte';
 import { Hintergrund } from './Hintergrund';
@@ -38,7 +38,7 @@ import { HANDY_LEISTE, HANDY_REITER, SPALTE, SPALTE_ABSTAND, SPALTE_EINS } from 
 
 export type HandyReiter = 'gespraech' | 'team' | 'laeuft';
 
-/** Die Mitte: ZOE, ein Head, ein Mitarbeiter-Thread oder ein neuer Thread (Entwurf). */
+/** Die Mitte: Manni, ein Head, ein Mitarbeiter-Thread oder ein neuer Thread (Entwurf). */
 export function Mitte() {
   const { auswahl, entwurf, neu } = useAgenten();
   // `?r=` (09.10.): beim Head gleich ein Reiter bzw. Info-Abschnitt — z. B. „Dein Auftrag“ aus der Einrichtung (WEG.agenten({ h, r: 'auftrag' })).
@@ -46,9 +46,9 @@ export function Mitte() {
   if (entwurf) return <FadenMitte />;
   if (auswahl.art === 'head') return <HeadMitte key={`${auswahl.headId}|${r ?? ''}`} headId={auswahl.headId} fadenId={auswahl.fadenId} {...(istHeadReiter(r) ? { startReiter: r } : {})} />;
   if (auswahl.art === 'faden') return <FadenMitte key={auswahl.fadenId} fadenId={auswahl.fadenId} />;
-  // Ein anderer ZOE-Thread oder „Neues Gespräch“ fängt die Mitte frisch an (kein alter Verlauf unter neuer Auswahl).
-  const zoeNeu = neu?.ziel === 'zoe' ? neu : null;
-  return <ZoeMitte key={`${auswahl.fadenId ?? ''}|${zoeNeu?.nr ?? 0}`} neu={!!zoeNeu} />;
+  // Ein anderer Manni-Thread oder „Neues Gespräch“ fängt die Mitte frisch an (kein alter Verlauf unter neuer Auswahl).
+  const manniNeu = neu?.ziel === 'zoe' ? neu : null;
+  return <ManniMitte key={`${auswahl.fadenId ?? ''}|${manniNeu?.nr ?? 0}`} neu={!!manniNeu} />;
 }
 
 /** Ein Seitenfeld NEBEN dem Gespräch: klappt weich auf Breite 0 (reduzierte Bewegung: sofort, globals.css), bleibt beim Scrollen stehen. */
@@ -129,7 +129,7 @@ export function AgentenFlaeche({ handyReiter = 'gespraech', setHandyReiter }: { 
     <div className="agenten-flaeche" style={{ display: 'flex', alignItems: 'flex-start', minWidth: 0 }}>
       {f.art.links === 'neben'
         ? <Nebenfeld id={FELD_ID.links} seite="links" offen={f.links} breite={SPALTE.team}><Team /></Nebenfeld>
-        : <Schublade id={FELD_ID.links} seite="links" offen={f.links} onZu={zuLinks} label="Liste: ZOE, Heads, Threads"><Team /></Schublade>}
+        : <Schublade id={FELD_ID.links} seite="links" offen={f.links} onZu={zuLinks} label="Liste: Manni, Heads, Threads"><Team /></Schublade>}
       <section aria-label="Gespräch" style={{ flex: '1 1 0', minWidth: 0 }}>
         <div style={{ maxWidth: SPALTE.lese, margin: '0 auto', minWidth: 0 }}><Mitte /></div>
       </section>
@@ -245,7 +245,7 @@ export function AgentenSeite() {
     setEntwurf(e);
     if (e) { setNeu(null); setHandyReiter('gespraech'); setSchublade(x => (x.links || x.rechts ? { links: false, rechts: false } : x)); }
   }, []);
-  // „Neuer Thread“: an den Ort gehen (ZOE bzw. Head ohne Thread in der Adresse), dann leer anfangen (`oeffne` hebt `neu` auf — darum danach).
+  // „Neuer Thread“: an den Ort gehen (Manni bzw. Head ohne Thread in der Adresse), dann leer anfangen (`oeffne` hebt `neu` auf — darum danach).
   const starteNeu = useCallback((ziel: string) => {
     oeffne(ziel === 'zoe' ? {} : { h: ziel });
     setNeu(n => ({ ziel, nr: (n?.nr ?? 0) + 1 }));
@@ -280,7 +280,7 @@ export function AgentenSeite() {
   return (
     <AgentenKontext wert={wert}>
       <Seite titel="Agenten">
-        {notAus && <Hinweis art="achtung" titel="Not-Aus ist an">Alle Agenten halten an: Hintergrundläufe, Zeitpläne und Aufträge an Heads ruhen. Mit ZOE sprechen geht weiter.</Hinweis>}
+        {notAus && <Hinweis art="achtung" titel="Not-Aus ist an">Alle Agenten halten an: Hintergrundläufe, Zeitpläne und Aufträge an Heads ruhen. Mit Manni sprechen geht weiter.</Hinweis>}
         {meldung && <Hinweis art={meldung.art} rolle={meldung.art === 'kritisch' ? 'alert' : 'status'} aktion={meldung.art === 'kritisch' ? <Knopf leise onClick={() => setMeldung(null)}>Schließen</Knopf> : undefined}>{meldung.text}</Hinweis>}
         {form === 'handy' && offenRisikoarm > 0 && handyReiter !== 'laeuft' && (
           <Hinweis art="info" aktion={<Knopf leise onClick={() => setHandyReiter('laeuft')}>Ansehen</Knopf>}>{offenRisikoarm} risikoarme Freigabe{offenRisikoarm === 1 ? '' : 'n'} — mit dem Daumen wischen.</Hinweis>

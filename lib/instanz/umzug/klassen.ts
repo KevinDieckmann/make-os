@@ -57,7 +57,7 @@ const ZEILEN: Zeile[] = [
   [/^meldungen--/, 'gemischt', 'Meldungen nach Ziel', 'meldungen'],
   [/^flaeche(--.*)?$/, 'gemischt', 'Layouts je Seite', 'flaeche'],
   [/^agenten-einstellung--/, 'gemischt', 'Privat-Heads je Person privat, Business-Heads bleiben', 'agenten-einstellung'],
-  [/^(zoe-|jarvis-)/, 'business', 'die private ZOE startet leer (Gespräche, Gedächtnis, Stapel bleiben im Business)'],
+  [/^(zoe-|jarvis-)/, 'business', 'die private Manni startet leer (Gespräche, Gedächtnis, Stapel bleiben im Business)'],
   [/^planung-neustart--/, 'business', 'Archiv-Läufe „Neu anfangen“ bleiben als Nachweis im Business'],
 ];
 

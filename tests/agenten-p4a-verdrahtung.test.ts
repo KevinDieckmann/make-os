@@ -59,7 +59,7 @@ describe('Probelauf: die echte Schleife im Trockenlauf', () => {
     });
     expect(neu.ok).toBe(true);
     skillId = (neu as { skill: { id: string } }).skill.id;
-    const { lies } = await import('@/lib/zoe/stapel');
+    const { lies } = await import('@/lib/manni/stapel');
     const vorher = (await lies('offen')).length;
     m.anfragen.length = 0;
     for (let i = 0; i < 3; i++) m.antworten.push(werkzeug(['crm_vorschlag', { art: 'nachricht_entwurf', kontakt: 'c-00000000-0000-4000-8000-000000000009', kanal: 'mail', text: 'Hallo, kurze Frage zum Angebot.' }]), text('Ein Entwurf liegt bereit.'), text('{"erfuellt":[true],"notiz":"passt"}'));
@@ -91,7 +91,7 @@ describe('Vorschläge der Agenten über die Werkstatt (Stapel-Arten skill · mit
     expect(r.status).toBe(200);
     const w = (r.d.faden as Faden).nachrichten.at(-1)!.werkzeuge!;
     expect(w.map(x => [x.name, x.ok, !!x.gestapelt])).toEqual([['skill_vorschlagen', true, true], ['skill_vorschlagen', false, false], ['mitarbeiter_vorschlagen', true, true]]);
-    const { lies } = await import('@/lib/zoe/stapel');
+    const { lies } = await import('@/lib/manni/stapel');
     const offen = await lies('offen');
     const sk = offen.find(v => v.bezug?.art === 'skill')!;
     expect(sk).toMatchObject({ werkzeug: 'skill_vorschlagen', person: 'person-a', bezug: { art: 'skill', id: 'sales' }, eingabe: { headId: 'sales', von: 'head:sales', entwurf: { name: 'lead-check', werkzeuge: ['crm_suche'] } } });

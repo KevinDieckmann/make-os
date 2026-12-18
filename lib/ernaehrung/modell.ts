@@ -9,7 +9,7 @@ import { neueKennung } from '@/lib/kennung';
 // Eine Datei (`ernaehrung`, Haushalt des Inhabers):
 //   profile      — je Person (Konto oder Gast): Bedürfnisse, Unverträgliches, nie, gern, Ziel
 //   lebensmittel — die Stammliste: was ihr bevorzugt nehmt („Haferflocken · Bio, grob“)
-//   vorrat       — was gerade zuhause ist (ZOE plant damit, die Liste lässt es weg)
+//   vorrat       — was gerade zuhause ist (Manni plant damit, die Liste lässt es weg)
 //   gerichte     — Rezepte: Zutaten, Zubereitung, Dauer, Portionen, für wen
 //   plan         — 7 Tage × 3 Mahlzeiten (Text) + planGerichte (Verweis aufs Rezept)
 //   einkauf      — die Liste: Menge, Kategorie, für wen, von wem, Quelle
@@ -57,7 +57,7 @@ export interface Zutat { name: string; menge: string }
 export interface Gericht {
   id: string; name: string; zutaten: Zutat[]; zubereitung: string[]; dauerMin: number | null; portionen: number;
   fuer: string[]; tags: string[]; quelle: 'zoe' | 'hand'; angelegt: string;
-  /** Lieblingsgericht — ZOE plant es gern wieder ein, steht oben in „Unsere Gerichte“. */
+  /** Lieblingsgericht — Manni plant es gern wieder ein, steht oben in „Unsere Gerichte“. */
   favorit: boolean;
   /** Eigene Notiz („Malin mag es ohne Feta“, „Reste am nächsten Tag“). */
   notiz: string;
@@ -247,7 +247,7 @@ const STICHWORTE: [Kategorie, RegExp][] = [
   ['obst-gemuese', /\b(tomate|gurke|paprika|zucchini|aubergine|brokkoli|blumenkohl|spinat|salat|rucola|karotte|möhre|moehre|zwiebel|knoblauch|kartoffel|süßkartoffel|suesskartoffel|avocado|apfel|äpfel|aepfel|banane|beere|zitrone|limette|orange|ingwer|kräuter|kraeuter|petersilie|basilikum|pilz|champignon|lauch|sellerie|kohl|kürbis|kuerbis|mango|birne|trauben|obst|gemüse|gemuese)/i],
   ['vorrat', /\b(reis|quinoa|hafer|haferflocken|nudel|pasta|linsen|kichererbsen|bohnen|mehl|öl|oel|olivenöl|olivenoel|essig|nüsse|nuesse|mandel|walnuss|samen|leinsamen|chia|honig|gewürz|gewuerz|salz|pfeffer|kurkuma|zimt|brühe|bruehe|tomatenmark|passata|kokosmilch|konserve|dose|müsli|muesli|brot|knäcke|knaecke|dattel|rosine|kakao|schokolade)/i],
 ];
-/** Kategorie aus dem Namen raten — für ZOE-Listen und Handeingaben ohne Wahl. */
+/** Kategorie aus dem Namen raten — für Manni-Listen und Handeingaben ohne Wahl. */
 export function kategorieRaten(name: string): Kategorie {
   for (const [k, re] of STICHWORTE) if (re.test(name)) return k;
   return 'sonst';

@@ -57,7 +57,7 @@ beforeAll(async () => {
   db = await import('@/lib/store/local-db'); T = await import('@/lib/postfach/transport'); P = await import('@/lib/postfach/post-speicher');
   formulare = await import('../app/api/crm/formulare/route') as R;
   postfaecher = await import('../app/api/inbox/postfaecher/route') as R;
-  stapel = await import('../app/api/zoe/stapel/route') as R;
+  stapel = await import('../app/api/manni/stapel/route') as R;
   followup = await import('../app/api/crm/followup/route') as R;
 });
 afterAll(() => { T.transportSetzen(null); rmSync(ordner, { recursive: true, force: true }); });
@@ -193,7 +193,7 @@ describe('Angebots-Formular über einen externen Link — vorhandene Person', ()
     // „Anfrage übernehmen“ am Follow-up gilt hier nicht — die Freigabe übernimmt.
     expect((await POST(followup, '/api/crm/followup', { aktion: 'anfrage-uebernehmen', id: fu.id })).status).toBe(409);
     // Senden (Inhaber, Sitzung) = Übernahme von Hand: gestellt, verschickt, jetzt mit Einwilligung und Deal, Follow-up erledigt.
-    const f = await POST(stapel, '/api/zoe/stapel', { id: e.vorschlagId }, sitzung('kevin'));
+    const f = await POST(stapel, '/api/manni/stapel', { id: e.vorschlagId }, sitzung('kevin'));
     expect(f.status, f.text).toBe(200);
     expect(server.gesendet).toHaveLength(1);
     const c2 = await crm();
@@ -208,7 +208,7 @@ describe('Angebots-Formular über einen externen Link — vorhandene Person', ()
     const l = await link();
     const { anfrageId } = await perLink(l, `bert@kunde.${D}`);
     const e = (await formular()).eingaenge[0];
-    const r = await POST(stapel, '/api/zoe/stapel', { id: e.vorschlagId, entscheidung: 'ablehnen', grund: 'Nicht von Bert' }, sitzung('kevin'));
+    const r = await POST(stapel, '/api/manni/stapel', { id: e.vorschlagId, entscheidung: 'ablehnen', grund: 'Nicht von Bert' }, sitzung('kevin'));
     expect(r.status, r.text).toBe(200);
     const c = await crm();
     expect(c.followups.find(f => f.id === `fu-af-${anfrageId}`)!.status).toBe('abgesagt');

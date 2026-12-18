@@ -7,7 +7,7 @@
 // Stand (an/aus) — nie die Einstellung oder Inhalte des Profils.
 
 import { loadJson } from '@/lib/store/local-db';
-import { speicherFuer } from '@/lib/zoe/raum';
+import { speicherFuer } from '@/lib/manni/raum';
 import { koerperLaden } from './koerper-server';
 import type { KoerperStand } from './koerper';
 import { hatEintraege, moduleWirksam, modulAusText, type GesundheitModul, type ModulStand } from './module';

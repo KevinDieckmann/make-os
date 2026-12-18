@@ -1,6 +1,6 @@
 // ─── Heute: die Top 3 des Tages — reine Regeln (10.10., Branch `heute-top3`) ────────────────────────────────────────────────────
-// Kevin 08.10. (Fragebogen): „Top-3 Prioritäten, von ZOE vorgeschlagen“ und „Täglich Top-3 festlegen; Prioritäten (Eisenhower) sichtbarer“.
-// ZOE schlägt drei Aufgaben vor — als REGELWERK, ohne Modell (nichts geht an die KI, kein Aufruf je Seitenaufruf); die Person übernimmt, tauscht
+// Kevin 08.10. (Fragebogen): „Top-3 Prioritäten, von Manni vorgeschlagen“ und „Täglich Top-3 festlegen; Prioritäten (Eisenhower) sichtbarer“.
+// Manni schlägt drei Aufgaben vor — als REGELWERK, ohne Modell (nichts geht an die KI, kein Aufruf je Seitenaufruf); die Person übernimmt, tauscht
 // oder legt selbst fest. Festgelegt wird je Person, Tag und Bereich (Privat · Business getrennt) im Bestand `heute-top3--<person>`.
 //
 // Rein und client-sicher: die Rangfolge, die Gründe, die Prüfung der Wahl, die Datei-Form. Laden und Schreiben: ./top3-server.ts.
@@ -11,7 +11,7 @@
 //   kritisch 30 · hoch 14
 //   Meilenstein-Frist: überschritten/heute 26 · ≤ 3 Tage 22 · ≤ 7 Tage 16 · ≤ 14 Tage 8        (macht die Aufgabe „wichtig“ bis 7 Tage)
 //   blockiert andere: 8 + 4 je wartender Aufgabe, höchstens 24                                     (macht die Aufgabe „wichtig“)
-// Nie vorgeschlagen: erledigt/abgebrochen, wartend, wartet auf eine andere Aufgabe, bei ZOE in Arbeit, fremde Zuständigkeit, Archiv/Papierkorb.
+// Nie vorgeschlagen: erledigt/abgebrochen, wartend, wartet auf eine andere Aufgabe, bei Manni in Arbeit, fremde Zuständigkeit, Archiv/Papierkorb.
 // Eine Unteraufgabe nur, wenn sie selbst fällig (heute/überfällig) oder kritisch ist.
 
 import type { Task } from '@/types/tasks';
@@ -51,7 +51,7 @@ export interface Top3Zeile {
 export interface Top3Festlegung { zeilen: Top3Zeile[]; am: string; von: 'vorschlag' | 'hand' }
 export interface Top3Block {
   bereich: TopBereich;
-  /** ZOEs Vorschlag — nur Offenes, höchstens drei, kann leer sein. */
+  /** Mannis Vorschlag — nur Offenes, höchstens drei, kann leer sein. */
   vorschlag: Top3Zeile[];
   festgelegt: Top3Festlegung | null;
   /** Aufgaben zum Auswählen/Tauschen, die beste zuerst. */
@@ -144,7 +144,7 @@ export function top3Kandidaten(tasks: readonly Task[], bereich: TopBereich, k: T
   for (const t of tasks) {
     if (!istOffen(t) || t.assignee !== k.person || spaceVonAufgabe(t, k.orgs ?? {}) !== bereich) continue;
     if (t.status === 'blocked' || wartetAuf(t, tasks).length) continue; // Wartendes kann man heute nicht tun
-    if (t.zoe && (t.zoe.status === 'offen' || t.zoe.status === 'in_arbeit')) continue; // liegt bei ZOE
+    if (t.zoe && (t.zoe.status === 'offen' || t.zoe.status === 'in_arbeit')) continue; // liegt bei Manni
     const b = bewerten(t, k);
     // Eine Unteraufgabe nur, wenn sie selbst drängt.
     if (t.parentId) {
@@ -163,7 +163,7 @@ export function top3Kandidaten(tasks: readonly Task[], bereich: TopBereich, k: T
   return aus.sort((a, b) => quadrantRang(a.quadrant) - quadrantRang(b.quadrant) || b.punkte - a.punkte || (a.faellig ?? '9').localeCompare(b.faellig ?? '9') || a.titel.localeCompare(b.titel, 'de') || a.id.localeCompare(b.id));
 }
 
-/** ZOEs Vorschlag: die besten drei ab `VORSCHLAG_AB`. */
+/** Mannis Vorschlag: die besten drei ab `VORSCHLAG_AB`. */
 export const top3Vorschlag = (kandidaten: readonly Top3Kandidat[]): Top3Kandidat[] => kandidaten.filter(k => k.punkte >= VORSCHLAG_AB).slice(0, TOP3_MAX);
 
 /** Ein Kandidat als Zeile für den Browser (höchstens zwei Gründe). */

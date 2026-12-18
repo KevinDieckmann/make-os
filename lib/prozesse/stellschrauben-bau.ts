@@ -55,7 +55,7 @@ export interface StellschraubenQuellen {
 
 /** Wo die neuen Stellschrauben einer Gruppe eine Maske in der Fachseite haben (sonst nur hier). */
 const WERT_LINK: Readonly<Record<string, { href: string; text: string }>> = {
-  'sp-head-takt': { href: WEG.agenten(), text: 'ZOE › Agenten' },
+  'sp-head-takt': { href: WEG.agenten(), text: 'Manni › Agenten' },
   'sp-monatsabschluss': { href: WEG.abschluss(), text: 'Finanzen › Business › Monatsabschluss' },
   'sp-buchung': { href: WEG.kalender(), text: 'Kalender › Buchungsseiten' },
   'sp-meilensteine': { href: WEG.kapazitaet(), text: 'Planung › Kapazität' },
@@ -87,11 +87,11 @@ export const HEAD_BUDGET_MAX_EURO = 100_000;
 const STUFEN_WAHL = ['schnell', 'ausgewogen', 'stark'] as const;
 
 /**
- * Die Einstellungen eines Business-Heads. Mit `stand` (Restpunkte 24.10.) als Felder — geändert über denselben Schreibweg wie ZOE › Agenten (`einstellungAendern`:
- * Stand/409, Autonomie nur verschärfen); ohne `stand` nur zu sehen. Not-Aus, Auftrag, Wissen, Mitarbeiter bleiben in ZOE › Agenten (Link).
+ * Die Einstellungen eines Business-Heads. Mit `stand` (Restpunkte 24.10.) als Felder — geändert über denselben Schreibweg wie Manni › Agenten (`einstellungAendern`:
+ * Stand/409, Autonomie nur verschärfen); ohne `stand` nur zu sehen. Not-Aus, Auftrag, Wissen, Mitarbeiter bleiben in Manni › Agenten (Link).
  */
 function headZeilen(id: string, name: string, h: HeadKurz | undefined): Stellschraube[] {
-  const link = { href: WEG.agenten({ h: id }), text: `${name} in ZOE › Agenten einstellen` };
+  const link = { href: WEG.agenten({ h: id }), text: `${name} in Manni › Agenten einstellen` };
   const wo = 'heads' as const;
   if (h?.stand) {
     const stand = h.stand;
@@ -101,7 +101,7 @@ function headZeilen(id: string, name: string, h: HeadKurz | undefined): Stellsch
     return [
       feld('aktiv', { name: 'An / aus', art: 'schalter', wert: h.aktiv !== false, vorgabe: true, weg: { art: 'head', head: id, feld: 'aktiv', stand },
         erklaerung: 'Ausgeschaltet schlägt der Head im Takt nichts vor; Läufe, die deshalb warteten, laufen beim Einschalten weiter.' }),
-      ...(h.notAus ? [feld('notaus', { name: 'Not-Aus', art: 'info', wert: 'angehalten', erklaerung: 'Der Not-Aus hält alle Läufe des Heads an — aufheben in ZOE › Agenten.' })] : []),
+      ...(h.notAus ? [feld('notaus', { name: 'Not-Aus', art: 'info', wert: 'angehalten', erklaerung: 'Der Not-Aus hält alle Läufe des Heads an — aufheben in Manni › Agenten.' })] : []),
       feld('stufe', { name: 'Modell', art: 'auswahl', optionen: STUFEN_WAHL.map(x => ({ wert: x, text: STUFE_TEXT[x] })), wert: h.stufe ?? h.stufeVorgabe ?? null,
         ...(h.stufeVorgabe ? { vorgabe: h.stufeVorgabe } : {}), weg: { art: 'head', head: id, feld: 'stufe', stand },
         erklaerung: 'Welche Modellstufe der Head nimmt — schnell ist günstig, stark für schwierige Fälle.' }),
@@ -273,7 +273,7 @@ export function stellschraubenBauen(q: StellschraubenQuellen): Record<string, St
     ]);
   }
 
-  // ── Heads: Einstellungen je Business-Head (lib/agenten/typen.ts HeadEinstellung) — nur zu sehen, die Maske ist ZOE › Agenten ──
+  // ── Heads: Einstellungen je Business-Head (lib/agenten/typen.ts HeadEinstellung) — nur zu sehen, die Maske ist Manni › Agenten ──
   if (q.heads) {
     dazu('sp-head-takt', HEADS.flatMap(h => headZeilen(h.id, h.name, q.heads![h.id])));
     dazu('sp-monatsabschluss', headZeilen('finanzen', 'Head of Finance', q.heads.finanzen));

@@ -19,7 +19,7 @@ import { promises as fs } from 'fs';
 import { datenOrdner, loadJson, updateJson, bestandEntfernen } from '@/lib/store/local-db';
 import { aendereKonten, ladeKonten, oeffentlich, type Konto, type ZugangEinstellungen } from '@/lib/zugang/konten';
 import { istHauptInhaber } from '@/lib/zugang/inhaber';
-import { speicherFuer } from '@/lib/zoe/raum';
+import { speicherFuer } from '@/lib/manni/raum';
 import { teamSpeicherName } from '@/lib/make-one/team-speicher';
 import { KONTO_PRAEFIX } from '@/lib/make-one/team-typen';
 import { protokolliere } from '@/lib/store/aenderungsprotokoll';
@@ -94,7 +94,7 @@ export const PERSON_BESTAENDE: readonly { basis: string; export?: false; grund?:
   // Eigene Meilensteine an eigenen Zielen (10.10.): gehören allein der Person — IMMER mit Suffix (lib/planung/eigene-meilensteine.ts).
   { basis: 'meilensteine-eigen', nurMitSuffix: true },
 
-  // ZOE auf WhatsApp (08.10.): der Kanal der Person (Nummer, Nachweise, Sprachnachrichten-Liste) — IMMER mit Suffix; die Dateien der
+  // Manni auf WhatsApp (08.10.): der Kanal der Person (Nummer, Nachweise, Sprachnachrichten-Liste) — IMMER mit Suffix; die Dateien der
   // Sprachnachrichten entfernt `kontoLoeschen` vorher (Schritt 2c).
   { basis: 'zoe-kanal', nurMitSuffix: true },
 
@@ -201,8 +201,8 @@ export const NICHT_PERSOENLICH: Readonly<Record<string, string>> = {
   'team--*': 'Team je Haushalt — der Eintrag des Kontos fällt beim Löschen weg',
   'uebergabe-journal--*': 'Übergaben an Kunden (Kartei)',
   'team-vorschlaege--*': 'Vorschläge von Team-Konten je Haushalt (Eingabe „+ Person“ zu einer vorhandenen Person der Kartei) — Art. 15/17 der Kontakte über person-bestaende, kein Bestand eines Kontos',
-  'zoe-chargen--*': 'ZOE-Chargen je Haushalt (nur Kennungen)',
-  'ereignisse--*': 'Ereignisse für die Agenten je Haushalt (09.10., E1) — nur Kennungen, rollend 30 Tage; nicht im Export (keine Inhalte der Person), beim Konto-Löschen fallen die Ereignisse NUR dieser Person weg (Mail, „An ZOE gegeben“), aus Personen-Listen wird sie gestrichen',
+  'zoe-chargen--*': 'Manni-Chargen je Haushalt (nur Kennungen)',
+  'ereignisse--*': 'Ereignisse für die Agenten je Haushalt (09.10., E1) — nur Kennungen, rollend 30 Tage; nicht im Export (keine Inhalte der Person), beim Konto-Löschen fallen die Ereignisse NUR dieser Person weg (Mail, „An Manni gegeben“), aus Personen-Listen wird sie gestrichen',
   // Agenten-Bereich (08.10. spät, Paket 0 „Vertrag“): Bestände je HAUSHALT — Export/Löschen der eigenen Einträge baut das jeweilige Paket.
   'agenten-skills--*': 'Werkstatt der Heads je Haushalt (Skills, eigene Mitarbeiter, Gedächtnis) — im Export die selbst angelegten/freigegebenen, beim Löschen Speichername „[gelöscht]“ (Paket 3)',
   'agenten-wissen--*': 'Wissen der Business-Heads im Brain je Haushalt (09.10., nur Business, nur Pfade) — im Export die selbst gesetzten Einträge, beim Löschen bleibt das Wissen, der Speichername wird „[gelöscht]“',
@@ -319,7 +319,7 @@ export async function kontoExport(speicher: string, jetzt = new Date()): Promise
   // Agenten-Läufe je Person (08.10.): die von der Person ausgelösten Läufe (Ergebnisse) — Systemläufe ohne Person nicht.
   const al = await loadJson<Obj>('agent-log').catch(() => null);
   merke('agent-log', liste(al, 'entries').filter(e => (e as Obj).person === speicher));
-  // ZOE (Sicherheitsprüfung 09.10.): das Langzeit-Gedächtnis im Raum der Person, ihre Vorschläge im Freigabe-Stapel (auch die der Agenten:
+  // Manni (Sicherheitsprüfung 09.10.): das Langzeit-Gedächtnis im Raum der Person, ihre Vorschläge im Freigabe-Stapel (auch die der Agenten:
   // Merksatz, Skill, Plan, KI-Bild …) und ihre Läufe in der Warteschlange — bisher weder im Export noch beim Löschen.
   const zg = await loadJson<Obj>('zoe-gedaechtnis').catch(() => null);
   merke('zoe-gedaechtnis', liste(zg, 'fakten').filter(f => (f as Obj).raum === speicher && !(f as Obj).geloeschtAm));
@@ -493,11 +493,11 @@ export async function kontoLoeschen(speicher: string, opt: { grabstein?: boolean
     bericht.whoop = r.war ? (r.widerrufen ? 'widerrufen' : 'entfernt') : 'keine';
   } catch (e) { console.error('[konto-loeschen] WHOOP:', e instanceof Error ? e.message : e); }
 
-  // 2c. ZOE auf WhatsApp (08.10.): Sprachnachrichten-Dateien weg, bevor der Kanal-Bestand (Schritt 4) entfernt wird.
+  // 2c. Manni auf WhatsApp (08.10.): Sprachnachrichten-Dateien weg, bevor der Kanal-Bestand (Schritt 4) entfernt wird.
   try {
-    const { sprachnachrichtenEntfernen } = await import('@/lib/zoe-whatsapp/medien');
+    const { sprachnachrichtenEntfernen } = await import('@/lib/manni-whatsapp/medien');
     await sprachnachrichtenEntfernen(speicher);
-  } catch (e) { console.error('[konto-loeschen] ZOE-WhatsApp:', e instanceof Error ? e.message : e); }
+  } catch (e) { console.error('[konto-loeschen] Manni-WhatsApp:', e instanceof Error ? e.message : e); }
 
   // 2d. Medien unterwegs (09.10., Paket 5): private Medien samt Dateien im Medienspeicher, offene Uploads; im Business bleiben die Medien,
   //     die Stempel der Person werden „[gelöscht]“ — vor Schritt 4, der den Bestand `medien-privat--<person>` entfernt.
@@ -592,9 +592,9 @@ export async function kontoLoeschen(speicher: string, opt: { grabstein?: boolean
   }); return n; });
   // Agenten-Läufe (08.10.): die Läufe der Person sind ihre Ergebnisse (sieht sonst niemand) — sie fallen ganz weg, kein Nachweis nötig.
   await nurWenn('agent-log', async () => { let n = 0; await updateJson<Obj>('agent-log', cur => { const l = liste(cur, 'entries'); const r = l.filter(e => (e as Obj).person !== speicher); n = l.length - r.length; return n ? { ...(cur ?? {}), entries: r } : (cur as Obj); }); return n; });
-  // ZOE (Sicherheitsprüfung 09.10.): Gedächtnis im Raum der Person, ihre Vorschläge im Stapel (offen und entschieden — die Rechenschaft steht in
+  // Manni (Sicherheitsprüfung 09.10.): Gedächtnis im Raum der Person, ihre Vorschläge im Stapel (offen und entschieden — die Rechenschaft steht in
   // zoe-entscheidungen--*), ihre Läufe in der Warteschlange und gemerkte Antworten (anfrageId) fallen weg. Vorher blieben sie stehen — und ein neues
-  // Konto mit demselben Speichernamen (lib/zugang/konten.ts `speicherName` vergibt frei gewordene Namen neu) hätte sie im ZOE-Prompt bzw. im Stapel gesehen.
+  // Konto mit demselben Speichernamen (lib/zugang/konten.ts `speicherName` vergibt frei gewordene Namen neu) hätte sie im Manni-Prompt bzw. im Stapel gesehen.
   const ohneEintraege = (name: string, feld: string, gehoert: (x: Obj) => boolean) => nurWenn(name, async () => { let n = 0; await updateJson<Obj>(name, cur => { const l = liste(cur, feld); const r = l.filter(x => !gehoert(x as Obj)); n = l.length - r.length; return n ? { ...(cur ?? {}), [feld]: r } : (cur as Obj); }); return n; });
   await ohneEintraege('zoe-gedaechtnis', 'fakten', f => f.raum === speicher);
   await ohneEintraege('zoe-stapel', 'vorschlaege', v => v.person === speicher);
@@ -800,7 +800,7 @@ export async function kontoLoeschen(speicher: string, opt: { grabstein?: boolean
       await updateJson<Obj>('bausteine-einstellungen', cur => (cur?.geaendertVon === speicher ? (n++, { ...cur, geaendertVon: GELOESCHT }) : cur as Obj));
       return n;
     });
-    // Ereignisse (09.10., E1): Ereignisse NUR dieser Person (ihre Mail, „An ZOE gegeben“) fallen weg, aus `personen` wird sie gestrichen.
+    // Ereignisse (09.10., E1): Ereignisse NUR dieser Person (ihre Mail, „An Manni gegeben“) fallen weg, aus `personen` wird sie gestrichen.
     const ev = `ereignisse--${konto.haushalt}`;
     await nurWenn(ev, async () => {
       const { ereignisseOhnePerson } = await import('@/lib/ereignisse/server');

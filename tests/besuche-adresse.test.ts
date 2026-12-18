@@ -3,7 +3,7 @@
 import { describe, it, expect } from 'vitest';
 import { aufloesen, markttraktion, HUB_MENUE, punktVon, eventsReiterVon, EVENTS_REITER, BESUCHE_ANSICHTEN } from '../lib/crm/adresse';
 import { WEG } from '../lib/wege';
-import { zoeBezugFuer } from '../lib/zoe/crm-bezug';
+import { manniBezugFuer } from '../lib/manni/crm-bezug';
 
 describe('Reiter „Events“ (besuche) neben Make.One (event)', () => {
   it('alte Links bleiben Make.One: s=event, s=events (alter CRM-Bereich), mit und ohne Ansicht', () => {
@@ -49,8 +49,8 @@ describe('Reiter „Events“ (besuche) neben Make.One (event)', () => {
     expect(eventsReiterVon(aufloesen('deals'))).toBeNull();
   });
 
-  it('ZOE fragen: der Reiter Events hat denselben Bezug wie die Event-Welt', () => {
-    expect(zoeBezugFuer('besuche', undefined, null)).toEqual({ art: 'event-welt' });
-    expect(zoeBezugFuer('event', undefined, null)).toEqual({ art: 'event-welt' });
+  it('Manni fragen: der Reiter Events hat denselben Bezug wie die Event-Welt', () => {
+    expect(manniBezugFuer('besuche', undefined, null)).toEqual({ art: 'event-welt' });
+    expect(manniBezugFuer('event', undefined, null)).toEqual({ art: 'event-welt' });
   });
 });

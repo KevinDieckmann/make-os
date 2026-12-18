@@ -12,7 +12,7 @@
 //   Je Person           Jede andere Person verbindet ihr EIGENES Konto. Spiegel `kalender-icloud--<person>` (nur die
 //                       gezeigten Kalender), über den Stand gelegt wie Google (`ladeStand` → `persoenlicheUeberlagerung`).
 //                       Termine daraus tragen `persoenlich` — für alle anderen nur „Belegt“ (Zeit ja, kein Titel, Ort,
-//                       Kalendername), überall dort, wo heute schon maskiert wird (Kalender, Jahr, Heute, ZOE, Zwischen-
+//                       Kalendername), überall dort, wo heute schon maskiert wird (Kalender, Jahr, Heute, Manni, Zwischen-
 //                       speicher, Auswertung, Blöcke). Schreiben in diese Kalender darf nur die Person selbst.
 //
 // Zugangsdaten: Bestand `icloud-verbindung--<person>` (verschlüsselt wie jeder Bestand — mit Datenschlüssel nur als Hülle auf
@@ -58,7 +58,7 @@ export interface IcloudVerbindung {
   /** Kalender (Kennung wie `kalenderKennung`), die NICHT gezeigt werden — Standard: alle zeigen. Nur Verbindungen je Person. */
   ausgeblendet?: string[];
   /**
-   * Kevin 07.10.: Blöcke aus Planen und ZOE für diese Person landen im EIGENEN iCloud-Konto (dann auch auf ihrem iPhone).
+   * Kevin 07.10.: Blöcke aus Planen und Manni für diese Person landen im EIGENEN iCloud-Konto (dann auch auf ihrem iPhone).
    * Kennung des Zielkalenders; ohne Angabe der erste gezeigte, schreibbare Kalender des Kontos. Nur Verbindungen je Person.
    */
   blockKalender?: string;
@@ -259,7 +259,7 @@ export function blockZielKennung(kalender: readonly { kennung: string; schreibba
 }
 
 /**
- * Kevin 07.10.: wohin ein Block (Planen, ZOE `plan_block`, Wochenplan-Übernahme) einer Person geschrieben wird — der Name des
+ * Kevin 07.10.: wohin ein Block (Planen, Manni `plan_block`, Wochenplan-Übernahme) einer Person geschrieben wird — der Name des
  * Kalenders aus ihrer EIGENEN iCloud-Verbindung (wie im Stand, „<Kalender> · <Vorname>“). `undefined` = wie bisher (Haushalts-
  * Kalender aus den Einstellungen): die Haupt-Person, keine eigene Verbindung, Anmeldung abgelehnt oder kein schreibbarer Kalender.
  */
@@ -422,7 +422,7 @@ export interface IcloudStatus {
   anmeldung?: true;
   /** Nur je Person: die Kalender des Kontos zum Zeigen/Ausblenden (Kennung, Name, gezeigt, schreibbar, Termine im Spiegel). */
   kalender?: { kennung: string; name: string; gezeigt: boolean; schreibbar: boolean; termine: number }[];
-  /** Nur je Person (07.10.): Kennung des Kalenders, in den Blöcke aus Planen/ZOE geschrieben werden. */
+  /** Nur je Person (07.10.): Kennung des Kalenders, in den Blöcke aus Planen/Manni geschrieben werden. */
   blockKalender?: string;
 }
 

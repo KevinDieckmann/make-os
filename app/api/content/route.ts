@@ -68,7 +68,7 @@ export async function POST(req: Request) {
   if (!r.ok || !r.text) return NextResponse.json({ reply: r.error ?? 'Konnte gerade keinen Entwurf erzeugen — nochmal versuchen.' });
 
   await logRun('content', `${fmt.label}: ${thema.slice(0, 80)}`, { format: fmt.label, thema, entwurf: r.text.slice(0, 2000) }, { person });
-  // Ein Platz für den Entwurf (27.09.): läuft der Agent im Hintergrund (ZOE, Takt), legt er den Text hier ab —
+  // Ein Platz für den Entwurf (27.09.): läuft der Agent im Hintergrund (Manni, Takt), legt er den Text hier ab —
   // sonst stünde er nur in der Warteschlange. Höchstens 30 Entwürfe, älteste fallen raus.
   let abgelegt = false;
   if (payload.ablegen) {
@@ -80,7 +80,7 @@ export async function POST(req: Request) {
   return NextResponse.json({ reply: r.text, format: fmt.label, abgelegt, ki: kiKennzeichen({ anbieter: r.anbieter, modell: agent.model }) }); // KI-VO Art. 50 (05.10.; Anbieter seit 09.10.)
 }
 
-/** Die abgelegten Entwürfe (Content › Entwürfe von ZOE). */
+/** Die abgelegten Entwürfe (Content › Entwürfe von Manni). */
 export async function GET(req: Request) {
   if (!(await imHaushaltDesInhabers(req))) return nurHaushalt();
   const s = await loadJson<{ entwuerfe: ContentEntwurf[] }>(ENTWUERFE);

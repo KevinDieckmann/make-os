@@ -192,7 +192,7 @@ describe('Grenzen', () => {
     expect(g.events.size).toBe(0);
     expect(objekteIn('kevin-dieckmann')).toHaveLength(7);
   });
-  it('der Dienstweg (ZOE, Takt, Skripte) zieht nie um: 403', async () => {
+  it('der Dienstweg (Manni, Takt, Skripte) zieht nie um: 403', async () => {
     const r = await route.POST(new Request('http://localhost/api/kalender/google/umzug', { method: 'POST', headers: { 'content-type': 'application/json', 'x-make-key': process.env.MAKE_OS_KEY!, 'x-make-person': 'kevin' }, body: JSON.stringify({ kalender: [KAL], bestaetigt: true }) }));
     expect(r.status).toBe(403);
     expect(g.events.size).toBe(0);

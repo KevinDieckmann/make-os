@@ -1,5 +1,5 @@
 // ─── MAKE OS — Routinen abhaken: EINE Schreibstelle (Server, 10.10., Routinen 2) ─────────────────────────────────────────────
-// Vorher schrieben drei Stellen den `health-log` je für sich (Oberfläche per PUT des ganzen Logs, PATCH einer Routine, ZOE `hake_routine`).
+// Vorher schrieben drei Stellen den `health-log` je für sich (Oberfläche per PUT des ganzen Logs, PATCH einer Routine, Manni `hake_routine`).
 // Mit Zählern („5 von 8 Gläsern“) und „mehrmals täglich“ gehören zwei Bestände zusammen: der Zähler (`routinen-person--<person>`) und der
 // Haken im `health-log`, der steht, sobald das Tagesziel erreicht ist. Beide schreibt nur `routineHaken` — in EINER Sperre (Zähler außen,
 // Log innen, lib/store/local-db.ts `updateJsonAsync`). Eine Routine mit Tagesziel 1 schreibt wie bisher nur den Log.
@@ -7,7 +7,7 @@
 // Die Einwilligung (a) prüfen die Aufrufer (Route `gesundheitSchreibSperre`, Werkzeug `gesundheitStandFuer`), wie bisher.
 
 import { loadJson, updateJson, updateJsonAsync } from '@/lib/store/local-db';
-import { speicherFuer } from '@/lib/zoe/raum';
+import { speicherFuer } from '@/lib/manni/raum';
 import type { Routine, RoutinenDatei } from './typen';
 import { tagesZielVon } from './rhythmus';
 import { routinenSichtbarFuer } from './bereich-sicht-server';

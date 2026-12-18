@@ -15,7 +15,7 @@
 
 import { createHash } from 'crypto';
 import { loadJson, updateJson } from '@/lib/store/local-db';
-import { speicherFuer } from '@/lib/zoe/raum';
+import { speicherFuer } from '@/lib/manni/raum';
 import { tagVon } from '@/lib/zeit';
 import { tagPlus } from '@/lib/zeit/kalender-kern';
 import { erholungAnwenden, erholungSaeubern, erholungName, ErholungFehler, type ErholungStand } from './erholung';
@@ -206,7 +206,7 @@ export async function erholungSicht(person: string, betrachter: string, s: Erhol
   };
 }
 
-/** Kurz für Heute-Widget und ZOE: fällig, Tag, Streak, Vorschlag — ohne Verlauf und Beschwerde. */
+/** Kurz für Heute-Widget und Manni: fällig, Tag, Streak, Vorschlag — ohne Verlauf und Beschwerde. */
 export async function erholungKurz(person: string, heute: string): Promise<{ s: ErholungStand; sicht: Pick<ErholungSicht, 'faellig' | 'tag' | 'streak' | 'ziele' | 'vorschlag'> } | null> {
   const { erholung } = await erholungLaden(person);
   if (!erholung) return null;

@@ -1,7 +1,7 @@
 // ─── Brevo als Versand — Newsletter-Empfänger abgleichen (14.11.2026) ─────────────────────────────────────────────────────────────
 //   GET                          Vorschau: nur Zahlen (wer dazukäme, wer herunter müsste, warum andere fehlen, letzter Abgleich) — nie Adressen
 //   POST { aktion: 'abgleichen' } Aufträge im Ausgang ablegen (hinzu/herunter, gesendet im Takt) und den Abgleich festhalten
-// Nur ein VOLLES Mitglied im Haushalt des Inhabers mit eigener Sitzung — Dienstweg 403 (ZOE, Takt, Skripte gleichen nie ab), operative Konten
+// Nur ein VOLLES Mitglied im Haushalt des Inhabers mit eigener Sitzung — Dienstweg 403 (Manni, Takt, Skripte gleichen nie ab), operative Konten
 // 403 (Middleware + `inhalteGesperrt`). Regeln: lib/brevo/newsletter-liste.ts, Server: lib/brevo/newsletter-liste-server.ts.
 import { inhalteGesperrt, nurOhneInhalte } from '@/lib/zugang/operativ';
 import { NextResponse } from 'next/server';

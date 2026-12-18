@@ -1,5 +1,5 @@
 // ─── WHOOP — Jobs im Takt (Server, 08.10.2026) ───────────────────────────────────────────────────────────────────────────
-// Der Takt (app/api/zoe/takt, jede Minute) hält die Werte frisch: je Person mit aktiver WHOOP-Verbindung ein Abgleich, wenn fällig —
+// Der Takt (app/api/manni/takt, jede Minute) hält die Werte frisch: je Person mit aktiver WHOOP-Verbindung ein Abgleich, wenn fällig —
 // jede Stunde, mit kürzlich eingegangenem Webhook alle 6 Stunden (Strain hat keinen Webhook). Nie während einer Pause nach Fehler/429.
 // Nie blockierend: im Hintergrund gestartet; Fehler als EINE Zeile `[whoop] …` ohne Werte. Nichts im Seitenpfad.
 

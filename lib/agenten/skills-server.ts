@@ -6,7 +6,7 @@
 //     (`angelegtVon` vermerkt), Privat-Skills der Person (eigener Bestand).
 //   • Einzeländerungen mit Stand (409 + aktueller Eintrag), Grenzen 413, Änderungsprotokoll nur Kennung + Feldnamen.
 //   • Vorschläge von Agenten (Skill, Mitarbeiter, Merksatz) kommen NUR über den Stapel (`vorschlagSkillLegen` …, Arten in
-//     lib/zoe/stapel-arten.ts) — der Klick der Person übernimmt; ein Skill ist danach ein Entwurf, aktiv erst nach Testlauf + Klick.
+//     lib/manni/stapel-arten.ts) — der Klick der Person übernimmt; ein Skill ist danach ein Entwurf, aktiv erst nach Testlauf + Klick.
 //   • Testlauf: ohne Wirkung. Seit Paket 4a läuft er durch die echte Schleife im Trockenlauf (lib/agenten/probelauf.ts); Tests tauschen
 //     ihn über `probelaeuferVerdrahten` aus. Sicht: die EINE Filterstelle lib/agenten/sicht.ts (`headSichtbarKern`).
 
@@ -30,8 +30,8 @@ import { kontoSicht } from '@/lib/zugang/konto-sicht-server';
 import { haushaltDesInhabers, personImHaushaltDesInhabers } from '@/lib/zugang/haushalt-inhaber';
 import { HAUSHALT_OK, haushaltFuer } from '@/lib/finanzen/haushalt/zugriff';
 import { gesundheitStandFuer } from '@/lib/datenschutz/gesundheit-einwilligung';
-import { beanspruche, entscheide, lege, loslassen, type Vorschlag } from '@/lib/zoe/stapel';
-import type { StapelArtFreigabe, ArtErgebnis } from '@/lib/zoe/stapel-arten';
+import { beanspruche, entscheide, lege, loslassen, type Vorschlag } from '@/lib/manni/stapel';
+import type { StapelArtFreigabe, ArtErgebnis } from '@/lib/manni/stapel-arten';
 
 const PERSON = /^[a-z0-9-]{1,40}$/;
 
@@ -515,7 +515,7 @@ export async function skillErfolgZaehlen(umfang: Umfang, skillId: string, was: '
  * Agenten-Datenschicht D7). Vorher zählte nur der Lauf (und der Fehler) — „angenommen“/„abgelehnt“ nie, die Quote stand damit bei jedem
  * gescheiterten Lauf auf 0 %. Gefunden wird der Skill über den Thread der Person, dessen Nachricht den Vorschlag trägt (`werkzeuge[].vorschlagId`),
  * und dessen Vorfahren (ein Skill-Lauf kann an Mitarbeiter delegieren). Nur die Threads der Person, für die vorgeschlagen wurde — nie fremde.
- * `zurueck` an ZOE zählt wie abgelehnt (wie die Annahmequote der Heads). Liefert die Skill-Kennung oder null (kein Skill-Vorschlag). Wirft nie.
+ * `zurueck` an Manni zählt wie abgelehnt (wie die Annahmequote der Heads). Liefert die Skill-Kennung oder null (kein Skill-Vorschlag). Wirft nie.
  */
 export async function skillEntscheidungZaehlen(v: { id: string; person?: string }, entscheidung: 'angenommen' | 'abgelehnt', jetzt = new Date()): Promise<string | null> {
   try {
@@ -550,14 +550,14 @@ export async function skillEntscheidungZaehlen(v: { id: string; person?: string 
 /**
  * Eigenen Mitarbeiter anlegen (Antwort 4: „selbst anlegen“). `quelle` vorschlag nur über den Stapel.
  * NUR Server (09.10., „Aus dem Brain übernehmen“, lib/agenten/brain-agenten-server.ts): `opt.agentId` = ein früherer Fach-Agent der Software,
- * den der Mitarbeiter über `fach_agent` nutzt — nur ausführbare (lib/zoe/agenten.ts `AUSFUEHRBAR`, keine Systemläufe/Heads) und unter einem
+ * den der Mitarbeiter über `fach_agent` nutzt — nur ausführbare (lib/manni/agenten.ts `AUSFUEHRBAR`, keine Systemläufe/Heads) und unter einem
  * Business-Head nur die ohne private Daten (`fachAgentErlaubt`); `opt.herkunft` = die Notiz im Brain (damit nichts doppelt entsteht).
  */
 export async function mitarbeiterAnlegen(person: string, headId: unknown, roh: unknown, quelle: 'hand' | 'vorschlag' = 'hand', opt: { ausFremdemText?: boolean; agentId?: string; herkunft?: NonNullable<Mitarbeiter['herkunft']> } = {}): Promise<Ergebnis<{ mitarbeiter: Mitarbeiter; stand: string }>> {
   const hk = await headKontext(person, headId);
   if (!hk.ok) return hk;
   if (opt.agentId !== undefined) {
-    const [{ AUSFUEHRBAR, SYSTEM_LAEUFE }, { fachAgentErlaubt }] = await Promise.all([import('@/lib/zoe/agenten'), import('./werkzeuge')]);
+    const [{ AUSFUEHRBAR, SYSTEM_LAEUFE }, { fachAgentErlaubt }] = await Promise.all([import('@/lib/manni/agenten'), import('./werkzeuge')]);
     const ok = (AUSFUEHRBAR as readonly string[]).includes(opt.agentId) && !(SYSTEM_LAEUFE as readonly string[]).includes(opt.agentId)
       && !/^head-/.test(opt.agentId) && opt.agentId !== 'finanzchef' && fachAgentErlaubt(opt.agentId, hk.head.bereich);
     if (!ok) return fehler(400, 'Diesen Fach-Agenten kann ein Mitarbeiter dieses Heads nicht nutzen.');

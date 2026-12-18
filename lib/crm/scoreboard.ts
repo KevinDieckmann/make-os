@@ -285,14 +285,14 @@ export function wochenScoreboard(kontakte: Kontakt[], crm0: CrmBestand, heute: s
   return { heute, wochen: W, zeilen };
 }
 
-// ── Texte für den Boten (ZOE auf WhatsApp, sonst Telegram — `anPersonMelden`) ─────────────────────────
+// ── Texte für den Boten (Manni auf WhatsApp, sonst Telegram — `anPersonMelden`) ─────────────────────────
 
 export const MARKTTRAKTION_PFAD = '/os/markttraktion';
 export interface TextOptionen {
   /** Adresse, unter der MAKE OS geöffnet wird (MAKE_OS_ADRESSE) — damit der Link im Handy klickbar ist. */ adresse?: string | null;
   /**
    * Darf der Bote Inhalte tragen (08.10., Woche 2 · 7.3 — Regel Telegram/WhatsApp: neutrale Texte ohne Werte, Beträge, Namen)? Nur mit der
-   * Ausnahme der Person (`inhalteErlaubtFuer`, lib/zoe/an-person.ts) die Zahlen; ohne — die Vorgabe — ein neutraler Hinweis mit Link.
+   * Ausnahme der Person (`inhalteErlaubtFuer`, lib/manni/an-person.ts) die Zahlen; ohne — die Vorgabe — ein neutraler Hinweis mit Link.
    */
   inhalte?: boolean;
 }

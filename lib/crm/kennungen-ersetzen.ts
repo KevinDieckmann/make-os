@@ -25,7 +25,7 @@ export function kennungenErsetzen<T>(wert: T, paare: ReadonlyMap<string, string>
   return n ? { wert: JSON.parse(neu) as T, n } : { wert, n: 0 };
 }
 
-/** Protokoll-Fingerabdrücke (`c2#…` v2, `c#…` v1) über eine Tabelle alt → neu ersetzen (Änderungsprotokoll, ZOE-Entscheidungen). */
+/** Protokoll-Fingerabdrücke (`c2#…` v2, `c#…` v1) über eine Tabelle alt → neu ersetzen (Änderungsprotokoll, Manni-Entscheidungen). */
 export function fingerabdrueckeErsetzen<T>(wert: T, tabelle: ReadonlyMap<string, string>): { wert: T; n: number } {
   if (!tabelle.size) return { wert, n: 0 };
   const text = JSON.stringify(wert ?? null);

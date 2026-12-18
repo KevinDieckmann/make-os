@@ -1,6 +1,6 @@
 // ─── Kalender — Termine, die MAKE OS SELBST schreibt (Server, 29.09., Paket K5) ─
 // Derselbe Weg wie die Termin-Route (/api/kalender/termin), aber ohne Browser: für Vorgänge, die auf dem Server
-// laufen — Blöcke von ZOE (`plan_block`) und vom Kalender-Agenten, die Übernahme der Wochenplan-Blöcke, die Spiegel
+// laufen — Blöcke von Manni (`plan_block`) und vom Kalender-Agenten, die Übernahme der Wochenplan-Blöcke, die Spiegel
 // von Make.One-Events und Familien-Terminen (lib/kalender/spiegel-server.ts). Reihenfolge wie in der Route:
 //   1. iCloud (anlegen/ändern/löschen, mit ETag)  2. `kalender-bezug` (Kennungen + Sicherung von Art/privat, `von`)
 //   3. Änderungsprotokoll (`kalender`/`termine`: UID + Feldnamen, nie Titel) — das ist das Audit-Log jeder
@@ -40,7 +40,7 @@ export interface ServerTermin {
   /** Feste, echte UID für idempotente Vorgänge (siehe icloud.ts `anlegen`). */
   uid?: string;
   /**
-   * Kevin 07.10.: Blöcke (Planen, ZOE, Wochenplan) einer Person mit EIGENER iCloud-Verbindung gehen in deren eigenes Konto
+   * Kevin 07.10.: Blöcke (Planen, Manni, Wochenplan) einer Person mit EIGENER iCloud-Verbindung gehen in deren eigenes Konto
    * (`eigenesBlockZiel`) statt in den Haushalts-Kalender. Nur ohne `kalender` und im Bereich privat; sonst wie bisher.
    */
   eigenesIcloud?: boolean;

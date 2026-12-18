@@ -217,7 +217,7 @@ export function auftragAblegen(b: AusgangBestand, a: Auftrag): { bestand: Ausgan
   return { bestand: { ...b, auftraege: { ...b.auftraege, [a.id]: a } }, neu: true };
 }
 
-/** Pause nach dem n-ten vorläufigen Fehler: 5 · 3^(n−1) Minuten, höchstens 3 h (wie der Takt, lib/zoe/takt.ts). */
+/** Pause nach dem n-ten vorläufigen Fehler: 5 · 3^(n−1) Minuten, höchstens 3 h (wie der Takt, lib/manni/takt.ts). */
 export const backoffMs = (n: number): number => Math.min(3 * 3600_000, 5 * 60_000 * 3 ** Math.max(0, n - 1));
 
 /** Fällig: offen und kein Backoff mehr. Älteste zuerst; ein Ereignis wartet, solange der Eingang desselben Kontakts noch offen ist. */

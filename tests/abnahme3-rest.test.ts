@@ -9,7 +9,7 @@ import { passtLeadFilter, imDeal, qualiStand, type LeadZeile } from '@/lib/crm/l
 import { wegKlartext, personKlartext } from '@/lib/datenschutz/lese-klartext';
 import { adresseLesbar } from '@/lib/zugang/adresse-anzeige';
 import { v2FuerInstanz, v2Bereitschaft } from '@/lib/datenschutz/nachweise';
-import { zoeSatz } from '@/lib/inbox/strom';
+import { manniSatz } from '@/lib/inbox/strom';
 import { bereichName } from '@/lib/bauplan/form';
 
 const lies = (d: string) => readFileSync(path.resolve(__dirname, '..', d), 'utf8');
@@ -126,7 +126,7 @@ describe('C4/C5 · Technik und fremde Systeme nur in der Betreiber-Instanz', () 
   it('Lese-Protokoll in Klartext: kein Pfad, kein Speichername', () => {
     expect(wegKlartext('/api/gesundheit/koerper')).toBe('Gesundheit · Körper-Profil');
     expect(wegKlartext('/api/neu/etwas')).toBe('Neu · Etwas');
-    expect(wegKlartext('zoe:fulfillment_lage')).toBe('ZOE · fulfillment lage');
+    expect(wegKlartext('zoe:fulfillment_lage')).toBe('Manni · fulfillment lage');
     expect(wegKlartext(undefined)).toBeNull();
     expect(personKlartext('lena', { lena: 'Lena' })).toBe('Lena');
     expect(personKlartext('unbekannt', {})).toBe('ein Konto ohne Namen');
@@ -149,7 +149,7 @@ describe('C4/C5 · Technik und fremde Systeme nur in der Betreiber-Instanz', () 
     expect(sichtbar('components/os/ControllingView.tsx')).not.toMatch(/eine Eingabe, eine Wahrheit|Altbestand pflegen/);
     expect(lies('components/os/BuchungenView.tsx')).toContain("betreiber ? ' und aus dem Altbestand des Finanz-Dashboards.'");
     expect(lies('lib/make-one/einstellungen.ts')).not.toContain('Mac-Zulieferer');
-    expect(lies('components/os/zoe-whatsapp/ZoeWhatsappKarte.tsx')).toContain('{betreiber && s.inhaber && <div style={{ color: C.inkLeise }}>Webhook bei Meta');
+    expect(lies('components/os/manni-whatsapp/ManniWhatsappKarte.tsx')).toContain('{betreiber && s.inhaber && <div style={{ color: C.inkLeise }}>Webhook bei Meta');
     expect(sichtbar('components/os/business/BusinessCockpit.tsx')).not.toMatch(/KSI|50\/30\/20/);
     expect(lies('components/os/business/BusinessCockpit.tsx')).toContain('Säulen und Gewichte: {SAEULEN_TEXT}');
   });
@@ -201,13 +201,13 @@ describe('C9–C15 · Kleinkram', () => {
     expect(lies('components/os/ContentView.tsx')).not.toMatch(/CFO|Kalt-E-Mail/);
   });
   it('C13: eine verstrichene Frist in der Inbox heißt so', () => {
-    const g = [{ id: 'g1', inArbeit: true, betreff: 'Vertragsentwurf', fach: 'antworten', frist: { datum: '2026-10-15', text: 'bis 15.10.' }, gegenueber: { name: 'Beispiel', email: 'b@example.invalid' }, am: '2026-10-14' }] as unknown as Parameters<typeof zoeSatz>[0];
-    expect(zoeSatz(g, '2026-10-17').text).toMatch(/^Frist verstrichen: .*bis 15\.10\./);
-    expect(zoeSatz(g, '2026-10-14').text).toMatch(/am besten heute antworten/);
+    const g = [{ id: 'g1', inArbeit: true, betreff: 'Vertragsentwurf', fach: 'antworten', frist: { datum: '2026-10-15', text: 'bis 15.10.' }, gegenueber: { name: 'Beispiel', email: 'b@example.invalid' }, am: '2026-10-14' }] as unknown as Parameters<typeof manniSatz>[0];
+    expect(manniSatz(g, '2026-10-17').text).toMatch(/^Frist verstrichen: .*bis 15\.10\./);
+    expect(manniSatz(g, '2026-10-14').text).toMatch(/am besten heute antworten/);
   });
   it('C14: Bauplan mit den heutigen Namen', () => {
     expect(bereichName('Zahlen')).toBe('Finanzen');
-    expect(bereichName('Agenten')).toBe('ZOE-Agenten');
+    expect(bereichName('Agenten')).toBe('Manni-Agenten');
     expect(lies('components/os/bauplan/BauplanBoard.tsx')).toContain('„Problem oder Idee melden“ unten links');
   });
   it('C11: die Karten der Einrichtung zählen die eigenen Schritte (wie der Kopf)', () => {

@@ -168,7 +168,7 @@ export function BeziehungTeil({ k, api, setze, ohneTitel }: { k: Kontakt; api: C
 
 /**
  * Geburtstag (29.09., K2) — optional, mit Zweck (Datensparsamkeit): nur zum Gratulieren/Beziehungspflege. Erscheint im
- * Kalender „Geburtstage“ (Business), in der Glocke am Vortag (für die, die die Beziehung hält) und bei ZOE. Ist die
+ * Kalender „Geburtstage“ (Business), in der Glocke am Vortag (für die, die die Beziehung hält) und bei Manni. Ist die
  * Person auch in der Familie, führt dort der Tag der Familie. „Gratulieren“ ist nur ein Vorschlag für den nächsten
  * Schritt — nichts wird automatisch gesetzt oder verschickt.
  */
@@ -266,9 +266,9 @@ export function EntwurfTeil({ k, mailOk, ohneTitel }: { k: Kontakt; mailOk: bool
   return (
     <div>
       {!ohneTitel && <Ueberschrift>Entwurf</Ueberschrift>}
-      {!entwurf && <Knopf leise onClick={entwerfen}>ZOE entwerfen lassen</Knopf>}
+      {!entwurf && <Knopf leise onClick={entwerfen}>Manni entwerfen lassen</Knopf>}
       {fehler && <div style={{ fontSize: TYP.bedien, color: LEUCHT.kritisch, marginTop: 6 }}>{fehler}</div>}
-      {entwurf === 'laedt' && <span style={{ fontSize: TYP.bedien, color: C.inkLeise }}>ZOE schreibt …</span>}
+      {entwurf === 'laedt' && <span style={{ fontSize: TYP.bedien, color: C.inkLeise }}>Manni schreibt …</span>}
       {entwurf && entwurf !== 'laedt' && (
         <div style={{ display: 'grid', gap: 8 }}>
           <KiMarke />

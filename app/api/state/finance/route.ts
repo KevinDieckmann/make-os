@@ -28,7 +28,7 @@ export async function GET(req: Request) {
   const [state, plan, grenzen] = await Promise.all([
     // Eine Wahrheit (26.09.): liegt ein Monatsabschluss (je Firma, Business-Index) vor, gilt er — die hier gepflegten Monate sind nur noch
     // Rückfall. So zählt derselbe Umsatz nicht doppelt. Seit 17.10. an EINER Stelle (`ladeControlling` → `mitAbschluessen`, auch für Head of
-    // Finance, ZOE und Schilde) und nur Abschlüsse der Business-Gesellschaften (die Selbstständigkeit gehört zu Privat).
+    // Finance, Manni und Schilde) und nur Abschlüsse der Business-Gesellschaften (die Selbstständigkeit gehört zu Privat).
     ladeControlling(geltende),
     loadJson<{ firmen?: { id: string; kontostand?: number | null; stand?: string | null }[] }>('finanzplan').then(f => (f ? mitEroeffnung(f, geltende) : f)),
     schwellen(),
@@ -113,7 +113,7 @@ export async function PATCH(req: Request) {
     if ('startMonat' in fe && zahl(fe.startMonat) !== undefined && zahl(fe.startMonat)! >= 0 && zahl(fe.startMonat)! <= 11) { neu.startMonat = zahl(fe.startMonat); angewandt++; }
     return neu;
   });
-  // Änderungsprotokoll (09.10., „ZOE-Schreibwege“ — `setze_ziele` schreibt seither über diesen Weg): Feldnamen, nie Werte.
+  // Änderungsprotokoll (09.10., „Manni-Schreibwege“ — `setze_ziele` schreibt seither über diesen Weg): Feldnamen, nie Werte.
   if (angewandt) await protokolliereBestand('finance', vorher, next, werAus(req));
   return NextResponse.json({ ok: true, angewandt, stand: next });
 }

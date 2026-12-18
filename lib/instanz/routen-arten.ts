@@ -3,7 +3,7 @@
 //   · Eintrag `arten` im Routen-Register gewinnt (lib/zugang/routen-register.ts) — sonst abgeleitet:
 //   · Klasse `modul:markttraktion` / `modul:fulfillment` → nur voll + business,
 //   · Pfad unter einem Präfix aus `NUR_BUSINESS` → nur voll + business, aus `NUR_PRIVAT` → nur voll + privat (der längste Treffer gewinnt),
-//   · alles andere → alle Arten (Aufgaben, Planung, Kalender, Konto, ZOE, Brain … filtern ihren Bereich selbst).
+//   · alles andere → alle Arten (Aufgaben, Planung, Kalender, Konto, Manni, Brain … filtern ihren Bereich selbst).
 //   · Ausnahme `UNTERNEHMEN_ROUTEN`: der kleine Bereich „Unternehmen“ der Selbstständigkeit in der privaten App (Rechnungen, Angebote, Belege,
 //     Einnahmen, Steuern) — diese Business-Routen antworten AUCH in `privat` (Kevin 27.11.: „nur das Nötigste“). Die Oberfläche baut ein
 //     eigener Schritt (Etappe 4b); hier sind sie nur markiert und erlaubt.

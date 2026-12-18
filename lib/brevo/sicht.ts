@@ -58,7 +58,7 @@ export function brevoUmleitung(q: { s?: string | null; a?: string | null; k?: st
 }
 
 /** Die Handy-Leiste unten unter `brevo` — Netzwerken weicht den Aufgaben (höchstens fünf, Wächter wie `HANDY_LEISTE`). */
-export const HANDY_LEISTE_BREVO = ['Heute', 'Inbox', 'Menü', 'ZOE', 'Aufgaben'] as const;
+export const HANDY_LEISTE_BREVO = ['Heute', 'Inbox', 'Menü', 'Manni', 'Aufgaben'] as const;
 
 /**
  * Seiten der Schnellsuche, die unter `brevo` fehlen (Kennungen aus lib/make-one/seiten.ts). „Meine Visitenkarten“ (QR) bleibt — die eigene Karte ist

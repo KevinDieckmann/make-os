@@ -5,7 +5,7 @@
 // nie Werte (lib/ernaehrung/orientierung.ts `belastungsZeile`).
 
 import { loadJson } from '@/lib/store/local-db';
-import { speicherFuer } from '@/lib/zoe/raum';
+import { speicherFuer } from '@/lib/manni/raum';
 import type { VitalsLog } from '@/lib/vitals';
 import { belastungsTage, belastungsTageHaushalt, planBelastung, strainJeWochentag, W_TAGE, type Belastung, type WTag } from './orientierung';
 

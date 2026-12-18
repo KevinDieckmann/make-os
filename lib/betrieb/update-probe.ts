@@ -187,7 +187,7 @@ export const ERLAUBT: readonly ErlaubtRegel[] = [
   },
   {
     bestand: /^zoe-auftraege$|^zoe-warteschlange$/,
-    grund: 'Arbeitswarteschlange: erledigte Aufträge verlassen die Schlange, Pacht/Versuche zählt der Arbeiter (lib/zoe/auftraege.ts).',
+    grund: 'Arbeitswarteschlange: erledigte Aufträge verlassen die Schlange, Pacht/Versuche zählt der Arbeiter (lib/manni/auftraege.ts).',
   },
   {
     bestand: /^performance(--[a-z0-9-]+)?$/, pfad: /^snapshots\[date=\d{4}-\d{2}-\d{2}\]\./, arten: ['wert-geaendert', 'wert-fehlt'],
@@ -247,11 +247,11 @@ export const ERLAUBT: readonly ErlaubtRegel[] = [
     grund: 'Fulfillment: ein Schritt entfällt (bei aktivem Mandat ist „Angebot angenommen?“ erledigt) — die Ausführung schließt ihre eigene Aufgabe als abgebrochen; nichts wird gelöscht.',
   },
   {
-    // 19.10. (dasselbe): der Mail-Vorschlag dieser Erinnerung im ZOE-Stapel wird abgelehnt („Der Schritt entfällt im Fall — die Nachricht ist nicht
+    // 19.10. (dasselbe): der Mail-Vorschlag dieser Erinnerung im Manni-Stapel wird abgelehnt („Der Schritt entfällt im Fall — die Nachricht ist nicht
     // mehr nötig.“, `stapelAufraeumen`). Nur offen → abgelehnt — nie freigegeben, nie entfernt; der Vorschlag bleibt mit Grund im Stapel.
     bestand: /^zoe-stapel$/, pfad: /^vorschlaege\[id=[^\]]+\]\.status$/, arten: ['wert-geaendert'],
     wenn: a => String(a.vorher ?? '').replace(/^"|"$/g, '') === 'offen' && String(a.nachher ?? '').replace(/^"|"$/g, '') === 'abgelehnt',
-    grund: 'ZOE-Stapel: der Vorschlag eines entfallenen Fulfillment-Schritts wird mit Grund abgelehnt — er bleibt sichtbar im Stapel.',
+    grund: 'Manni-Stapel: der Vorschlag eines entfallenen Fulfillment-Schritts wird mit Grund abgelehnt — er bleibt sichtbar im Stapel.',
   },
 ];
 

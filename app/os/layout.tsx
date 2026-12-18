@@ -1,12 +1,16 @@
 // MAKE OS — Software-Rahmen. Seit 23.09. verschlankt: die Leiste (eine Ebene),
-// der Inhalt, das ZOE-Panel, der Taktgeber, der Fehlermelder. Weg sind
+// der Inhalt, das Manni-Panel, der Taktgeber, der Fehlermelder. Weg sind
 // Bereichs-Cockpit, Bauzeit-Hinweis, Onboarding-Erinnerung und Zurufe. Was
 // mitläuft, muss etwas tun, nicht nur da sein.
 import { Taktgeber } from '@/components/os/Taktgeber';
 import { AnfrageBuendel } from '@/components/os/AnfrageBuendel';
 import { Kopf } from '@/components/os/Kopf';
 import { Leiste } from '@/components/os/Leiste';
-import { ZoePanel } from '@/components/os/ZoePanel';
+import { ManniDock } from '@/components/os/manni/ManniDock';
+import { MissionRechts } from '@/components/os/manni/MissionRechts';
+import { MissionInstrumente } from '@/components/os/manni/MissionInstrumente';
+import { MissionRaster } from '@/components/os/manni/MissionRaster';
+import { ManniPanelAusserMission } from '@/components/os/manni/PanelWahl';
 import { FehlerMelder } from '@/components/os/FehlerMelder';
 import { NutzungsMelder } from '@/components/os/NutzungsMelder';
 import { Mitarbeit } from '@/components/os/Mitarbeit';
@@ -58,7 +62,7 @@ export default async function OsLayout({ children }: { children: React.ReactNode
       {/* Wer welchen Bestand geändert hat, schreibt seit 28.09. der Server selbst (lib/store/aenderungsprotokoll.ts). */}
       {/* Schreibt leise mit, welche Seiten benutzt werden — Grundlage der Verbesserungs-Vorschläge. */}
       <NutzungsMelder />
-      {/* Die Leiste (26.09.): Home · Wachstum · Privat · Business · Agenten, unten ZOE · Brain · System. */}
+      {/* Die Leiste (26.09.): Home · Wachstum · Privat · Business · Agenten, unten Manni · Brain · System. */}
       {zuhause ? (
         // Private Instanz (28.11., „Unser Zuhause“): Räume oben, Maki-Pille unten statt Leiste und Kopf — components/privat/Huelle.tsx.
         <PrivatHuelle personen={(team ?? []).map(m => ({ id: m.id, name: m.name }))}>
@@ -66,18 +70,24 @@ export default async function OsLayout({ children }: { children: React.ReactNode
           {children}
         </PrivatHuelle>
       ) : (<>
+      {/* Vision Control (13.12.): links Manni statt der Leiste — nur, wenn eingeschaltet (app/globals.css › Vision Control). */}
+      <ManniDock />
       <Leiste />
-      {/* Höhe aus app/globals.css (18.10.): Fensterhöhe minus der Ablage unten (ZOE-Kugel, Anwesenheit; am Handy plus Leiste) — der Inhalt rollt
+      {/* Höhe aus app/globals.css (18.10.): Fensterhöhe minus der Ablage unten (Manni-Kugel, Anwesenheit; am Handy plus Leiste) — der Inhalt rollt
           nur dort, wo nichts Festes liegt. */}
       <main style={{ flex: 1, minWidth: 0, overflowY: 'auto', overflowX: 'hidden' }}>
         {/* Der Kopf (26.09.): Suche im Space · Idee · Heute · Inbox · Kalender · Index des Space. */}
         <Kopf />
+        {/* Vision Control (13.12., B1/B2): Instrumente oben; ab zwei Ansichten das Raster über dem Inhalt der Bühne. */}
+        <MissionInstrumente />
+        <MissionRaster />
         <Taktgeber />
         {children}
       </main>
+      <MissionRechts />
       </>)}
-      {/* ZOE läuft rechts auf JEDER /os-Seite mit — in Stufen aufziehbar. */}
-      <ZoePanel />
+      {/* Manni läuft rechts auf JEDER /os-Seite mit — in Stufen aufziehbar. In sichtbarer Vision Control gar nicht gebaut (Manni sitzt im Dock, Audit 18.12.). */}
+      <ManniPanelAusserMission />
       {/* ⌘K von überall: Kontakte, Firmen, Chancen, Mandate, Bereiche (24.09.). */}
       <Schnellsuche />
       {/* „Idee“ von jeder Seite → Bauplan (25.09.). */}

@@ -1,6 +1,6 @@
 // ─── Kennungen für neue Datensätze (29.09., Paket D-A #34) ─────────────────────
 // Vorher: `r-` + Date.now().toString(36) & Co. an ≈ 60 Stellen. Zwei Rechnungen in derselben
-// Millisekunde (ZOE-Schleife, Doppelklick, Netz-Wiederholung) bekamen dieselbe Kennung — „bezahlt“
+// Millisekunde (Manni-Schleife, Doppelklick, Netz-Wiederholung) bekamen dieselbe Kennung — „bezahlt“
 // traf dann die falsche, die Buchung `bu-re-<id>` kollidierte. Jetzt: Präfix + zufällige UUID (v4,
 // 122 Bit Zufall), z. B. `r-3f2b9c1e-…`. Präfixe bleiben, wie sie waren (Lesbarkeit, Säuberer).
 //

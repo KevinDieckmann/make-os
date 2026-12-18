@@ -2,7 +2,7 @@
 //   GET                                 die gemerkten Angaben (Name, Kürzel/Gruppe, Betreff, aktiv, Platzhalter, Stand) — nie Text
 //   POST { aktion: 'abholen' }          „Aus Brevo holen“ (GET /v3/smtp/templates) → Bestand `brevo-vorlagen` (lib/brevo/vorlagen-server.ts)
 //   POST { aktion: 'vorschau', id, params? }  Vorschau als reiner Text (POST /v3/smtp/template/preview), nie gespeichert, keine Adresse an Brevo
-// Ein VOLLES Mitglied im Haushalt des Inhabers per Sitzung — Dienstweg 403 (ZOE, Takt, Skripte holen nie).
+// Ein VOLLES Mitglied im Haushalt des Inhabers per Sitzung — Dienstweg 403 (Manni, Takt, Skripte holen nie).
 // Team-Konten (14.11., Kevin): operativ mit Modul `crm` dürfen NUR lesen (GET — die Liste für den Knopf „Aus Brevo-Vorlage senden“);
 // Abholen und Vorschau (POST) bleiben bei vollen Mitgliedern.
 //   POST { aktion: 'gesellschaften', id, gesellschaften: ('kdc'|'kdv'|'ug')[], stand? }  (14.11.) für welche Gesellschaften gilt die Vorlage —

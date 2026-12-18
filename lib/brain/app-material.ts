@@ -11,7 +11,7 @@
 //   · Privat-Space nur, wenn der Haushalt es zulässt (`brain-bruecke--<haushalt>`, Standard „anzahl“: nur Zahlen)
 //   · Aufgaben der Firmen-Akte (12.10., lib/aufgaben/firmenakte-sicht.ts: Schild, Vertrags-Erinnerung, Recht-Check, Beschluss-Folge) NUR als Zahl —
 //     das Brain liest jedes Konto des Haushalts, auch eines „nur Business“ ohne Zugang zur Firmen-Akte; Titel wie „Jahresabschluss feststellen —
-//     <Gesellschaft>“ gehören dort nicht hin. Anders als Privat gibt es dafür keine Stufe „voll“. Ebenso ZOE-Entscheidungen zu Recht-Vorschlägen: ohne Titel.
+//     <Gesellschaft>“ gehören dort nicht hin. Anders als Privat gibt es dafür keine Stufe „voll“. Ebenso Manni-Entscheidungen zu Recht-Vorschlägen: ohne Titel.
 //   · Zeit-Auswertung einer Person (`_App/Woche`) nur mit IHRER ausdrücklichen Einwilligung (`zeitFreigabe`, Standard: niemand)
 // Alles hier ist rein bis auf `appDatenLaden` und die Einstellung.
 
@@ -23,10 +23,10 @@ import type { Task, Project, TasksState } from '@/types/tasks';
 import { istNurIch } from '@/lib/aufgaben/sicht';
 import { aufgabeInFirmenAkte, hatFirmenAkte } from '@/lib/aufgaben/firmenakte-sicht';
 import type { CrmBestand, ChancenStufe } from '@/lib/crm/typen';
-import type { DauerEintrag } from '@/lib/zoe/entscheidungen';
+import type { DauerEintrag } from '@/lib/manni/entscheidungen';
 import type { ZeitJeMandat } from '@/lib/zeitmessung/mandate';
 import { appLink } from './vault-ziel';
-import { speicherFuer } from '@/lib/zoe/raum';
+import { speicherFuer } from '@/lib/manni/raum';
 
 // ── Einstellung des Haushalts ──────────────────────────────────────────────
 
@@ -88,7 +88,7 @@ export interface AppDaten {
   crm: CrmBestand;
   /** Kennungen eingeschränkter Kontakte (Art. 18) — nur zum Ausblenden. */
   eingeschraenkt: ReadonlySet<string>;
-  /** Dauerhafte ZOE-Entscheidungen der geladenen Monate (lib/zoe/entscheidungen.ts). */
+  /** Dauerhafte Manni-Entscheidungen der geladenen Monate (lib/manni/entscheidungen.ts). */
   entscheidungen: DauerEintrag[];
   zeitWoche: ZeitJeMandat | null;
   zeitMonat: ZeitJeMandat | null;
@@ -121,7 +121,7 @@ export async function appDatenLaden(heute: string, opt: { mitZeit?: boolean } = 
   if (!inhaber || !haushalt) return null;
   const { ladeAufgabenSicht } = await import('@/lib/aufgaben/sicht'); // ohne Papierkorb, ohne Archiv („Neu anfangen“), ohne „nur ich“
   const { ladeCrm } = await import('@/lib/crm/speicher');
-  const { entscheidungenMonat } = await import('@/lib/zoe/entscheidungen');
+  const { entscheidungenMonat } = await import('@/lib/manni/entscheidungen');
   const zeit = async (zeitraum: 'woche' | 'monat', stichtag: string) => {
     try { const { zeitJeMandatFuer } = await import('@/lib/zeitmessung/mandate-server'); return await zeitJeMandatFuer(inhaber.speicher, zeitraum, stichtag); } catch { return null; }
   };
@@ -320,7 +320,7 @@ export function material(d: AppDaten, von: string, bis: string, zeit: ZeitJeMand
 export const materialLeer = (m: Material) => !m.erledigt.length && !m.privatErledigt && !m.akteErledigt && !m.projekte.length && !m.privatProjekte && !m.angebote.length && !m.deals.length
   && !m.mandateNeu.length && !m.mandateBeendet.length && !m.entscheidungen.length && !m.zeit.length;
 
-const ENTSCHEIDUNG_LABEL: Record<string, string> = { freigegeben: 'freigegeben', abgelehnt: 'abgelehnt', fehlgeschlagen: 'fehlgeschlagen', zurueck: 'zurück an ZOE' };
+const ENTSCHEIDUNG_LABEL: Record<string, string> = { freigegeben: 'freigegeben', abgelehnt: 'abgelehnt', fehlgeschlagen: 'fehlgeschlagen', zurueck: 'zurück an Manni' };
 /** Eine Entscheidung als Zeile — bei CRM-Vorschlägen ohne Titel (er kann Namen tragen), nur die Art. */
 export function entscheidungZeile(e: DauerEintrag): string {
   // Recht-Vorschläge (Firmen-Akte, 12.10.): der Titel nennt Vertrag und Gesellschaft — im Brain nur die Art (wie bei CRM), Konten ohne Zugang lesen es mit.
@@ -344,7 +344,7 @@ export function materialMarkdown(m: Material): string {
   liste('Angebote', m.angebote.map(a => `- ${a.was}: ${link(a.titel, a.link)}${a.firma ? ` · ${md(a.firma, 80)}` : ''}`));
   liste('Deal-Stufen', m.deals.map(x => `- ${link(x.titel, x.link)}: ${x.von ? `${x.von} → ` : ''}${x.nach}`));
   liste('Mandate', [...m.mandateNeu.map(x => `- neu: ${link(x.titel, x.link)}`), ...m.mandateBeendet.map(x => `- beendet: ${link(x.titel, x.link)}`)]);
-  liste('ZOE-Entscheidungen', m.entscheidungen.map(e => `- ${entscheidungZeile(e)}`));
+  liste('Manni-Entscheidungen', m.entscheidungen.map(e => `- ${entscheidungZeile(e)}`));
   if (m.zeitLabel && (m.zeit.length || m.zeitOhneSek)) liste(`Zeit je Mandat · ${m.zeitLabel}`, [...m.zeit.map(z => `- ${link(z.label, z.link)}: ${stunden(z.sek)}`), ...(m.zeitOhneSek ? [`- ohne Mandat: ${stunden(m.zeitOhneSek)}`] : [])]);
   if (m.ausgeblendet) teile.push(`*${m.ausgeblendet} Einträge ausgeblendet (eingeschränkte Verarbeitung nach Art. 18 bzw. „nur ich“).*`);
   return teile.join('\n\n');

@@ -3,7 +3,7 @@
 // ─── Kontakt öffnen · Reiter „Über“ (28.09., HubSpot-Vorbild) ───────────────
 //   Datensatz-Zusammenfassung   2–4 Sätze aus echten Daten (lib/crm/zusammenfassung.ts),
 //                               Quellen-Nummern ①② springen in Aktivitäten (Anker), Deal oder Mandat;
-//                               „Frage stellen“ und „Mit ZOE formulieren“ über /api/crm/kontakt-frage
+//                               „Frage stellen“ und „Mit Manni formulieren“ über /api/crm/kontakt-frage
 //                               (nur mit KI — ohne Guthaben ein freundlicher Hinweis, der Knopf fehlt)
 //   Nächster Schritt · Lead-Qualifizierung kurz (Score, Kernfragen) · Beziehung kurz ·
 //   die letzten drei Aktivitäten mit „alle ›“.
@@ -76,7 +76,7 @@ export function KontaktUeber({ k, api, heute, name, setze, klappen, breit, zuRei
     const r = await fetch('/api/crm/kontakt-frage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: k.id, ...(mitFrage ? { frage: f } : {}) }) })
       .then(x => x.json()).catch(() => null) as { ok?: boolean; text?: string; fehler?: string; error?: string } | null;
     if (r?.ok && r.text) setAntwort({ text: r.text, art: 'ok' });
-    else setAntwort({ text: r?.text ?? r?.fehler ?? r?.error ?? 'ZOE ist gerade nicht erreichbar — die Zusammenfassung oben gilt weiter.', art: 'hinweis' });
+    else setAntwort({ text: r?.text ?? r?.fehler ?? r?.error ?? 'Manni ist gerade nicht erreichbar — die Zusammenfassung oben gilt weiter.', art: 'hinweis' });
   };
   const zurQuelle = (q: ZfQuelle) => {
     if (q.art === 'aktivitaet') zuReiter('aktivitaeten', 'alle', q.anker);
@@ -116,16 +116,16 @@ export function KontaktUeber({ k, api, heute, name, setze, klappen, breit, zuRei
       </div>
       <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid rgba(255,255,255,.06)', display: 'grid', gap: 8 }}>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <input value={frage} onChange={e => setFrage(e.target.value)} maxLength={500} placeholder="Frage stellen — z. B. „Was hat sie zuletzt gebraucht?“" aria-label="Frage an ZOE zu dieser Person"
+          <input value={frage} onChange={e => setFrage(e.target.value)} maxLength={500} placeholder="Frage stellen — z. B. „Was hat sie zuletzt gebraucht?“" aria-label="Frage an Manni zu dieser Person"
             onKeyDown={e => { if (e.key === 'Enter') void fragen(true); }} style={{ ...feld, flex: '1 1 220px', minWidth: 0, fontSize: TYP.bedien, padding: '8px 11px' }} />
           <Knopf leise aus={!frage.trim() || antwort === 'laedt'} onClick={() => void fragen(true)}>Fragen</Knopf>
-          {ki?.ki && <Knopf leise aus={antwort === 'laedt'} onClick={() => void fragen(false)}>Mit ZOE formulieren</Knopf>}
+          {ki?.ki && <Knopf leise aus={antwort === 'laedt'} onClick={() => void fragen(false)}>Mit Manni formulieren</Knopf>}
         </div>
-        {antwort === 'laedt' && <div style={{ fontSize: TYP.bedien, color: C.inkLeise }}>ZOE liest die Daten …</div>}
+        {antwort === 'laedt' && <div style={{ fontSize: TYP.bedien, color: C.inkLeise }}>Manni liest die Daten …</div>}
         {antwort && antwort !== 'laedt' && (
           <div role="status" style={{ padding: '10px 12px', borderRadius: 10, background: antwort.art === 'ok' ? `${LEUCHT.agenten}12` : 'rgba(255,255,255,.04)', fontSize: TYP.bedien, lineHeight: 1.55, color: antwort.art === 'ok' ? C.ink : C.inkDim, whiteSpace: 'pre-wrap' }}>
             {antwort.text}
-            {antwort.art === 'ok' && <div style={{ fontSize: 12, color: C.inkLeise, marginTop: 6 }}>ZOE · nur aus den Daten dieser Person, ohne private Notiz · nichts gespeichert</div>}
+            {antwort.art === 'ok' && <div style={{ fontSize: 12, color: C.inkLeise, marginTop: 6 }}>Manni · nur aus den Daten dieser Person, ohne private Notiz · nichts gespeichert</div>}
           </div>
         )}
       </div>

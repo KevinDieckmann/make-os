@@ -35,7 +35,7 @@ const q = (basis: string, p: Record<string, string | undefined | null>, hash?: s
 
 export type ZahlenReiter = 'privat' | 'business' | 'steuern' | 'gesamt' | 'chef';
 
-/** ZOE › Freigaben (08.10., Phase 0): „Offen“ (Standard, ohne Parameter) und „Protokoll“ (`?t=protokoll`, bis 08.10. /os/stapel/voll). */
+/** Manni › Freigaben (08.10., Phase 0): „Offen“ (Standard, ohne Parameter) und „Protokoll“ (`?t=protokoll`, bis 08.10. /os/stapel/voll). */
 export type FreigabenReiter = 'offen' | 'protokoll';
 /** Der Reiter aus der Adresse — alles Unbekannte ist „Offen“. */
 export const freigabenReiterAus = (t: string | null | undefined): FreigabenReiter => (t === 'protokoll' ? 'protokoll' : 'offen');
@@ -96,7 +96,7 @@ export const WEG = {
   /** Netzwerken (02.10.): die Seite für unterwegs (Erfassen, Abendbericht — `bericht` = Event; `event` = „Heute bei“ mit diesem Event vorwählen, 03.10.) · `netzwerkenKarte` = „Meine Visitenkarte“ (QR, vCard). */
   netzwerken: (o: { bericht?: string; event?: string } = {}) => q('/os/netzwerken', { bericht: o.bericht, event: o.event }),
   netzwerkenKarte: () => '/os/netzwerken/karte',
-  /** Zielliste (Prospecting) — unter ZOE › Agenten, seit 09.10. auch aus Markttraktion › Firmen verlinkt (Woche 2 · 1.14). */
+  /** Zielliste (Prospecting) — unter Manni › Agenten, seit 09.10. auch aus Markttraktion › Firmen verlinkt (Woche 2 · 1.14). */
   prospecting: () => '/os/prospecting',
   zahlen: (s?: ZahlenReiter) => q('/os/finanzen', { s }),
   /** Business-Cockpit: Sicht (gesamt weglassen), Kennzahl, Abschnitt. */
@@ -276,7 +276,7 @@ export const WEG = {
    */
   ziel: (id: string) => `/os/planung/ziel/${encodeURIComponent(id)}`,
   /**
-   * Agenten-Bereich (08.10. spät, Paket 0 „Vertrag“, AGENTEN_KONZEPT.md C2): ohne Angabe ZOE mit Überblick; `h` = Head (Katalog-Kennung),
+   * Agenten-Bereich (08.10. spät, Paket 0 „Vertrag“, AGENTEN_KONZEPT.md C2): ohne Angabe Manni mit Überblick; `h` = Head (Katalog-Kennung),
    * `f` = Thread (`fd-…`). Links auf Heads/Threads/Läufe NUR hierüber (Pakete 1–3); die Seite liest beides (Paket 2).
    * `r` (09.10.) = beim Head gleich ein Reiter bzw. ein Abschnitt unter „Info“ (z. B. `auftrag` = „Dein Auftrag“, `unterlagen`, `einstellungen`).
    */
@@ -284,11 +284,11 @@ export const WEG = {
   /** Fotos & Videos (09.10., Paket 5): `album` = Album vorwählen, `id` = Medium öffnen, `filter` = gesperrt|roh|favoriten|freigegeben|papierkorb, `aufnehmen` = Aufnehmen-Blatt offen. */
   medien: (o: { album?: string; id?: string; filter?: string; aufnehmen?: boolean } = {}) => q('/os/medien', { album: o.album, id: o.id, filter: o.filter, aufnehmen: o.aufnehmen ? '1' : undefined }),
   /**
-   * ZOE › Freigaben (08.10.): ohne Angabe „Offen“; `protokoll` = was ZOE getan hat (Rückgängig), Gedächtnis, Wissen. `space` (09.10. spät) =
+   * Manni › Freigaben (08.10.): ohne Angabe „Offen“; `protokoll` = was Manni getan hat (Rückgängig), Gedächtnis, Wissen. `space` (09.10. spät) =
    * die Sicht, in der die Vorschläge stehen (privat · business) — nur, wo ein Link genau dorthin führen soll (Glocke, Heute).
    */
   freigaben: (t?: FreigabenReiter, space?: 'privat' | 'business') => q('/os/stapel', { t: t === 'protokoll' ? t : undefined, space }),
-  /** Brain (05.10.): die Seite bzw. eine Notiz im Lesefenster (`?n=` — Kennung relativ zum Vault, wie /api/zoe/wissen sie liefert). */
+  /** Brain (05.10.): die Seite bzw. eine Notiz im Lesefenster (`?n=` — Kennung relativ zum Vault, wie /api/manni/wissen sie liefert). */
   wissen: () => '/os/wissen',
   notiz: (id: string) => q('/os/wissen', { n: id }),
   aufgabe: (id: string) => q('/os/aufgaben', { offen: id }),

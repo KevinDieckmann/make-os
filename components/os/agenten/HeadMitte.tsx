@@ -597,7 +597,7 @@ export function HeadMitte({ headId, fadenId: ausAdresse, startReiter = 'chat' }:
             // 09.10.: der Gesundheits-Head erscheint erst mit (a) „verarbeiten“ UND (b) „An die KI geben“ (lib/agenten/sicht.ts) — sagen, wie.
             ? <Hinweis art="info" titel={`${def.name} braucht deine Einwilligung`}>Dieser Agent arbeitet mit deinen Gesundheitsdaten — er erscheint, sobald du unter Einstellungen › Datenschutz › Gesundheit (a) „Verarbeiten“ und (b) „An die KI geben“ erklärt hast. Unterlagen kannst du schon mit (a) unter Gesundheit hochladen.</Hinweis>
             : <Hinweis art="info">Diesen Head gibt es für dich nicht — welche Heads du siehst, entscheidet der Server.</Hinweis>
-          : <Leerzustand symbol="✦" titel={def ? `${def.kurz} kommt` : 'Head'}>{w.agenten.zustand === 'laedt' ? 'Wird geladen …' : 'Der Chat mit den Heads kommt mit dem Agenten-Kern. ZOE ist schon da.'}</Leerzustand>}
+          : <Leerzustand symbol="✦" titel={def ? `${def.kurz} kommt` : 'Head'}>{w.agenten.zustand === 'laedt' ? 'Wird geladen …' : 'Der Chat mit den Heads kommt mit dem Agenten-Kern. Manni ist schon da.'}</Leerzustand>}
       </div>
     );
   }

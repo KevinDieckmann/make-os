@@ -43,7 +43,7 @@ const V = 'https://ai.google.dev/gemini-api/docs/veo und …/omni (MODELLE.md V1
 const M2 = 'https://docs.mistral.ai/inference/pricing (MODELLE.md M2/S1, abgerufen 08.10.2026)';
 
 /**
- * Der Katalog. Cache-Schreiben = 1,25 × Eingabe (5-Minuten-Cache, wie bisher in lib/zoe/verbrauch.ts); Cache-Lesen laut Preisseite
+ * Der Katalog. Cache-Schreiben = 1,25 × Eingabe (5-Minuten-Cache, wie bisher in lib/manni/verbrauch.ts); Cache-Lesen laut Preisseite
  * (Opus/Sonnet 5.5: 0,20 $), sonst 0,1 × Eingabe wie bisher. Die alten Zeilen (Stand 07.09.) bleiben, damit vorhandene Posten gleich rechnen.
  */
 export const MODELLE: readonly ModellEintrag[] = [

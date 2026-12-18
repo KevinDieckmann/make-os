@@ -2,7 +2,7 @@
 // Kevin (30.09.): „Wir müssen dort Informationen teilen können … ein Chat mit Kommentarfunktion für mich und Malin.“
 // Bestand `meilenstein-raum--<haushalt>` (lib/planung/meilenstein-raum-server.ts): je Meilenstein ein Raum mit
 //   · nachrichten — dieselbe Form wie die Kommentare der Aufgaben (`AufgabeKommentar`: id, von, text, am, erwaehnt,
-//     weich `entfernt`) plus `antwortAuf` (Antwort auf eine Nachricht), `bearbeitetAm` und `zoe` (von ZOE, gekennzeichnet).
+//     weich `entfernt`) plus `antwortAuf` (Antwort auf eine Nachricht), `bearbeitetAm` und `zoe` (von Manni, gekennzeichnet).
 //     Regeln wie bei den Kommentaren: neue tragen Person + Serverzeit, fremde sind unveränderlich, eigene dürfen
 //     bearbeitet und nur WEICH entfernt werden (die Absprache bleibt belegbar). Erwähnungen rechnet der Server aus dem Text.
 //   · notiz — Ziel, Hintergrund, Entscheidungen (beide bearbeiten; `stand` = Zeitpunkt der letzten Änderung → 409),
@@ -37,7 +37,7 @@ export interface RaumNachricht extends AufgabeKommentar {
   antwortAuf?: string;
   /** Zuletzt bearbeitet (nur die Verfasserin). */
   bearbeitetAm?: string;
-  /** Von ZOE (vorgesehen für „ZOE: zusammenfassen“, noch nicht gebaut) — `von` wäre die auslösende Person; unveränderlich. */
+  /** Von Manni (vorgesehen für „Manni: zusammenfassen“, noch nicht gebaut) — `von` wäre die auslösende Person; unveränderlich. */
   zoe?: true;
 }
 export interface RaumLink { id: string; url: string; titel: string; von: string; am: string }
@@ -116,7 +116,7 @@ export function anwenden(raum: Raum, a: RaumAktion, person: string, jetzt: strin
     const i = r.nachrichten.findIndex(n => n.id === a.id);
     if (i < 0) return { ok: false, status: 404, fehler: 'Diese Nachricht gibt es nicht (mehr).' };
     const alt = r.nachrichten[i];
-    // Fremde Nachrichten (und ZOE-Nachrichten) sind unveränderlich — wie die Kommentare der Aufgaben.
+    // Fremde Nachrichten (und Manni-Nachrichten) sind unveränderlich — wie die Kommentare der Aufgaben.
     if (alt.von !== person || alt.zoe) return { ok: false, status: 403, fehler: 'Nur eigene Nachrichten lassen sich bearbeiten.' };
     if (alt.entfernt) return { ok: false, status: 409, fehler: 'Diese Nachricht ist entfernt.' };
     const neuErwaehnt = erwaehnt.filter(p => !(alt.erwaehnt ?? []).includes(p));
@@ -129,7 +129,7 @@ export function anwenden(raum: Raum, a: RaumAktion, person: string, jetzt: strin
     const i = r.nachrichten.findIndex(n => n.id === a.id);
     if (i < 0) return { ok: false, status: 404, fehler: 'Diese Nachricht gibt es nicht (mehr).' };
     const alt = r.nachrichten[i];
-    // ZOE-Nachrichten darf die auslösende Person entfernen; sonst nur eigene. Immer weich.
+    // Manni-Nachrichten darf die auslösende Person entfernen; sonst nur eigene. Immer weich.
     if (alt.von !== person) return { ok: false, status: 403, fehler: 'Nur eigene Nachrichten lassen sich entfernen.' };
     if (!alt.entfernt) r.nachrichten[i] = { ...alt, entfernt: { am: jetzt, von: person } };
     return { ok: true, raum: r, erwaehnt: [] };

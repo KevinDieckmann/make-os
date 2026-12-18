@@ -158,7 +158,7 @@ describe('Einheit — Schreibweg /api/state/tasks und /api/tasks/create', () => 
     expect('einheit' in (l.find(t => t.id === 'p-2') ?? {})).toBe(false);
   });
 
-  it('/api/tasks/create (ZOE, Meeting) nimmt die Einheit nur im Business', async () => {
+  it('/api/tasks/create (Manni, Meeting) nimmt die Einheit nur im Business', async () => {
     const a = await (await anlegen.POST(req('/api/tasks/create', { title: 'Vertrag UG prüfen', space: 'business', einheit: 'ug' }, 'POST'))).json();
     const b = await (await anlegen.POST(req('/api/tasks/create', { title: 'Geschenk kaufen', space: 'privat', einheit: 'KD Ventures' }, 'POST'))).json();
     const l = await lies();

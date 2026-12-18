@@ -1,9 +1,9 @@
-// ─── EINE Gesprächsschleife für ZOE, Heads und Mitarbeiter (09.10., Paket 4a; AGENTEN_KONZEPT.md C7 „Gesprächsschleife“, C9 Risiko 5) ──
-// Bis 09.10. gab es zwei Schleifen: die Werkzeug-Schleife im ZOE-Gespräch (app/api/kimmi) und die der Heads/Mitarbeiter
+// ─── EINE Gesprächsschleife für Manni, Heads und Mitarbeiter (09.10., Paket 4a; AGENTEN_KONZEPT.md C7 „Gesprächsschleife“, C9 Risiko 5) ──
+// Bis 09.10. gab es zwei Schleifen: die Werkzeug-Schleife im Manni-Gespräch (app/api/kimmi) und die der Heads/Mitarbeiter
 // (lib/agenten/gespraech.ts `agentLauf`). Sie liefen auseinander (wann gilt „fremd gelesen“, wann wird gekapselt, was zählt ins
 // Budget). Jetzt ist es EINE Schleife — die Aufrufer geben nur die Unterschiede als Parameter:
 //
-//                          ZOE (kimmi)                    Head/Mitarbeiter (Chat · Lauf)
+//                          Manni (kimmi)                    Head/Mitarbeiter (Chat · Lauf)
 //   Runden                 3                              3 · 6 (GRENZEN.headRunden / mitarbeiterRunden)
 //   letzte Runde           mit Werkzeugen                 ohne Werkzeuge (Antwort erzwingen)
 //   Ausführung je Runde    parallel (Promise.all)         nacheinander, gleiche Aufrufe nur einmal
@@ -13,10 +13,10 @@
 // Was die Schleife IMMER tut (die gemeinsamen Regeln — sie stehen nur hier):
 //   • Modell nur über `askText` mit `ki: { lauf, person, kategorien }` — die Kategorien wachsen mit dem, was Werkzeuge
 //     zurückbringen (KI-Tor und KI-Protokoll sehen, was wirklich im Prompt steht).
-//   • Text Dritter: liefert ein Werkzeug eine Fremd-Quelle (lib/zoe/fremd.ts), wird sein Ergebnis mit `fremd()` gekapselt (außer
+//   • Text Dritter: liefert ein Werkzeug eine Fremd-Quelle (lib/manni/fremd.ts), wird sein Ergebnis mit `fremd()` gekapselt (außer
 //     es kapselt selbst, `SELBST_GEKAPSELT`), und „fremd gelesen“ gilt ab da fürs GANZE Gespräch; vertrauliche Quellen setzen
 //     „vertraulich“ (Web-Agenten danach nur als Vorschlag). Wer den Zustand speichert (Thread), entscheidet der Aufrufer.
-//   • Jede Wirkung läuft im Handler über `fuehreAus` (lib/zoe/ausfuehren.ts) — die Schleife selbst wirkt nie.
+//   • Jede Wirkung läuft im Handler über `fuehreAus` (lib/manni/ausfuehren.ts) — die Schleife selbst wirkt nie.
 //   • Protokoll nur Metadaten (Runden, Aufrufe, Token, Cent, Dauer) — nie Inhalte.
 //   • Härtetest (09.10., tests/agenten-haertetest.test.ts): jeder Modellfehler wird EIN Satz (`modellFehlerText`); ein Werkzeug, das wirft,
 //     beendet nie das Gespräch; gleiche Aufrufe einer Runde laufen einmal; Ergebnisse über `ERGEBNIS_ZEICHEN_MAX` sichtbar gekürzt;
@@ -27,9 +27,9 @@
 
 import { askStream, askText, fremd, MODEL, modellFehlerText, type AskResult } from '@/lib/anthropic';
 import type { StromEreignis, WerkzeugStand } from '@/lib/http/sse';
-import { kosten } from '@/lib/zoe/verbrauch';
-import { SELBST_GEKAPSELT } from '@/lib/zoe/fremd';
-import { VERTRAULICHE_QUELLEN } from '@/lib/zoe/gespraech-schutz';
+import { kosten } from '@/lib/manni/verbrauch';
+import { SELBST_GEKAPSELT } from '@/lib/manni/fremd';
+import { VERTRAULICHE_QUELLEN } from '@/lib/manni/gespraech-schutz';
 import type { KiKategorie, LaufSchritt } from './typen';
 
 export interface Block { type: string; id?: string; name?: string; text?: string; input?: Record<string, unknown> }
@@ -49,7 +49,7 @@ export interface AufrufErgebnis {
   /** Der Text für das Modell (noch nicht gekapselt). */
   inhalt: string;
   ok: boolean;
-  /** Fremd-Quelle (lib/zoe/fremd.ts) — gesetzt nur, wenn das Ergebnis wirklich Text Dritter tragen kann. */
+  /** Fremd-Quelle (lib/manni/fremd.ts) — gesetzt nur, wenn das Ergebnis wirklich Text Dritter tragen kann. */
   quelle?: string | null;
   /** Kategorien, die mit diesem Ergebnis in den nächsten Prompt gehen. */
   kategorien?: readonly KiKategorie[];
@@ -80,16 +80,16 @@ export interface SchleifenEingabe {
   runden: number;
   /** Letzte Runde ohne Werkzeuge — erzwingt eine Antwort (Heads/Mitarbeiter). */
   letzteRundeOhneWerkzeuge?: boolean;
-  /** Aufrufe einer Runde nebeneinander (ZOE) statt nacheinander (Heads). */
+  /** Aufrufe einer Runde nebeneinander (Manni) statt nacheinander (Heads). */
   parallel?: boolean;
   /**
-   * Derselbe Aufruf (Name + Eingabe) läuft je Lauf nur einmal (Heads: alle; ZOE: alles außer reinem Lesen — Härtetest 09.10., sonst legte ein
+   * Derselbe Aufruf (Name + Eingabe) läuft je Lauf nur einmal (Heads: alle; Manni: alles außer reinem Lesen — Härtetest 09.10., sonst legte ein
    * Modell, das in Runde 2 denselben `create_task` noch einmal ruft, die Aufgabe doppelt an). Innerhalb EINER Runde gilt es immer.
    */
   doppeltErkennen?: boolean | ((name: string) => boolean);
   /** Höchstens so viele Werkzeug-Aufrufe je Lauf (darüber „Budget erschöpft“, nichts ausgeführt). */
   werkzeugBudget?: number;
-  /** Nur weitermachen, wenn mindestens ein Aufruf einer Runde hiervon erfasst ist (ZOE: Register-Werkzeuge und run_agent). */
+  /** Nur weitermachen, wenn mindestens ein Aufruf einer Runde hiervon erfasst ist (Manni: Register-Werkzeuge und run_agent). */
   weiterBei?: (name: string) => boolean;
   /** Ein Aufruf → Ergebnis. Wirkung NUR über `fuehreAus`. */
   ausfuehren: (a: Aufruf, z: SchleifenZustand) => Promise<AufrufErgebnis>;
@@ -134,7 +134,7 @@ export interface SchleifenAusgang {
   ki: boolean;
   /** Das Modell hat abgelehnt bzw. war nicht erreichbar (Rohergebnis des letzten Aufrufs). */
   modellFehler?: AskResult;
-  /** Alle Blöcke aller Runden (ZOE liest daraus die Verweise `open_agent`). */
+  /** Alle Blöcke aller Runden (Manni liest daraus die Verweise `open_agent`). */
   blocks: Block[];
   aufrufe: { name: string; ok: boolean; gestapelt?: boolean; vorschlagId?: string }[];
   runden: number;
@@ -208,7 +208,7 @@ export async function schleife(e: SchleifenEingabe): Promise<SchleifenAusgang> {
   const blocks: Block[] = [];
   const frueher = new Map<string, string>();
   // Ohne eigenes Modell rechnet die Schleife mit dem Modell, das askText wirklich ruft (Härtetest 09.10.: vorher „standard“ → als
-  // unbekanntes Modell mit dem teuersten Preis gerechnet — ZOE-Züge erschienen zu teuer).
+  // unbekanntes Modell mit dem teuersten Preis gerechnet — Manni-Züge erschienen zu teuer).
   const modell = e.ask.model ?? MODEL;
   const doppelt = (name: string): boolean => (typeof e.doppeltErkennen === 'function' ? e.doppeltErkennen(name) : !!e.doppeltErkennen);
   let cent = 0, runden = 0, werkzeugAufrufe = 0, still = 0;
@@ -326,7 +326,7 @@ export async function schleife(e: SchleifenEingabe): Promise<SchleifenAusgang> {
     // Browser weg: kein neues Werkzeug mehr (was schon lief, ist über `fuehreAus` vollständig gewirkt oder gar nicht).
     if (browserWeg()) { status = 'abgebrochen'; grund = ABBRUCH_BROWSER; break; }
     if (e.parallel) {
-      // Budget VOR dem Start ziehen (wie bisher im ZOE-Gespräch): alle Aufrufe einer Runde sehen den Zustand vom Rundenbeginn.
+      // Budget VOR dem Start ziehen (wie bisher im Manni-Gespräch): alle Aufrufe einer Runde sehen den Zustand vom Rundenbeginn.
       const geplant = uses.map(u => {
         const v = vorab(u);
         if (v) { if (v.gestapelt) werkzeugStand(u, 'vorgeschlagen'); return { u, v }; }

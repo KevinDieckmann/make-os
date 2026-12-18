@@ -11,7 +11,7 @@ lokal, Route `/os`, Port 3001.
 - Diktat-Falle: „Berlin" oder „Marlene" im Diktat meint meist **Malin**.
 
 ## Leitbild & Terminologie (Kevin & Malin, 01.08.2026)
-- **ZOE-Mentalität, immer:** Wir arbeiten dauerhaft an unserer eigenen
+- **Manni-Mentalität, immer:** Wir arbeiten dauerhaft an unserer eigenen
   Software weiter. Ziel ist EINE zentrale Intelligenz mit allen Daten über
   alle Beteiligungen, die auch Familie & Alltag mitsteuert — Fernziel ein
   Sprach-Assistent zu Hause. Immer nach ethisch/moralisch sauberen Maßstäben.
@@ -36,7 +36,7 @@ lokal, Route `/os`, Port 3001.
   (`GesellschaftWahl`, `gesellschaftWahl`, `registerEinheitenNamen`); Rechnungen nur über `finanzFirmaFuer` (g-… → null + `NUR_GRUNDDATEN`,
   nie still kdc). EINE Schreibstelle `lib/gesellschaften/server.ts` (Register- und Absender-Route), Stand/409, `bauPruefen`; Zugang nur
   Haushalt des Inhabers (Wächter „Sicht X bekommt nichts aus Y“ in `tests/gesellschaften-register.test.ts`); Cap-Table/Verträge nie in
-  der Absender-Antwort. Vertragsfristen → Kalender (`vertragsFristenLesen`, Art `vertrag`), ZOE `gesellschaften_lesen` (frei, nur lesen).
+  der Absender-Antwort. Vertragsfristen → Kalender (`vertragsFristenLesen`, Art `vertrag`), Manni `gesellschaften_lesen` (frei, nur lesen).
   Keine Namen/Beträge/HRB im Code — der Haushalt trägt sie ein. Archiv = ruhend/aufgelöst bzw. ausgeschieden/beendet, Löschen = Papierkorb
   (ZeileAktionen), endgültig nur ohne Verweise; Morgenlauf-Schritt „Gesellschaften-Papierkorb“.
   Nachtrag 04.10. (Kevins Antworten): Rolle `operativ | holding` im Steckbrief — Holding-Sichten liest der Business-Index aus dem
@@ -103,7 +103,7 @@ mitdenken und bauen.“ Für jede neue oder geänderte Stelle gilt daher:
   (Personen über die vorhandenen Listen, Firmen über `lib/einheiten.ts`/Gesellschaften). Bestehende Sonderfälle beim
   Anfassen neutralisieren, wenn es klein geht; sonst im Bericht nennen.
 - **Modular:** Markttraktion (CRM, Kampagnen, Events, Angebote, Kennzahlen) darf nur über klare Schnittstellen an andere
-  Bereiche (Kalender, Aufgaben, Finanzen, ZOE) andocken — so, dass eine Instanz „nur Markttraktion“ zeigen kann.
+  Bereiche (Kalender, Aufgaben, Finanzen, Manni) andocken — so, dass eine Instanz „nur Markttraktion“ zeigen kann.
 - **Instanz-fähig:** Adressen, Domains, Namen, Schlüssel kommen aus der Umgebung/Einrichtung, nie fest im Code.
 - **Zeigbar:** Alles muss mit erfundenen Beispieldaten (Demo-Instanz) vorführbar sein, ohne echte Daten.
 - **Trennung serverseitig, nie nur versteckt (Kevin 04.10.: „absolut wichtig, immer wieder mit reinnehmen — wir müssen
@@ -113,7 +113,7 @@ mitdenken und bauen.“ Für jede neue oder geänderte Stelle gilt daher:
   nie bloß aus. Jedes neue Feature mit Wächtertest „Sicht X bekommt nichts aus Y“.
   Jede lesende Route läuft automatisch durch die Messlatte (`tests/messlatte-malin.test.ts`, 08.10.: alle GET aus dem Routen-Register
   mit Malins Sitzung und `fuer/person/…=kevin`) — neuer privater Bestand → Marke in die Saat. Ketten (Papierkorb) nehmen fremde „nur
-  ich“-Aufgaben nie mit (`fremdeNurIchLoesen`), Bestände mit `aufgabeId` filtern über `verborgeneAufgabenFuer`; Agenten-/ZOE-Läufe
+  ich“-Aufgaben nie mit (`fremdeNurIchLoesen`), Bestände mit `aufgabeId` filtern über `verborgeneAufgabenFuer`; Agenten-/Manni-Läufe
   rechnen mit der AUSLÖSENDEN Person (`gatherBrain(…, person)`, nie Rückfall auf den Inhaber).
 - **Firma und Privat liegen getrennt — auch in der Datenhaltung (Kevin 09.10. spät: „Höchster Datenschutz, Firma und Privat müssen
   immer getrennt liegen, auch von den Daten, sonst kriegen wir es nachher nicht in Firmen implementiert“):** Serverseitiges Filtern
@@ -144,10 +144,10 @@ Kevin 08.10. (R9): „Malin wird gleichwertige zweite Inhaberin · Server-Zugang
 
 ## Datenschutz vor dem Upload (08.10. spät, Branch `vor-upload-datenschutz`; UPDATES.md)
 - **Feste Prompt-Texte ohne Persönliches:** keine Namen, keine Gesundheitsangaben einer Person, keine Lebenspläne, keine festen Firmen/Produkte —
-  Name aus dem Konto der auslösenden Person (`vornameVon`), Gesellschaften über `gesellschaftenSatz`/`firmenKennungen` (lib/zoe/grundauftrag.ts),
+  Name aus dem Konto der auslösenden Person (`vornameVon`), Gesellschaften über `gesellschaftenSatz`/`firmenKennungen` (lib/manni/grundauftrag.ts),
   EINE Anrede für alle (`anredeSatz`). Gesundheit an das Modell nur über die Art.-9-Wege mit Einwilligung (b). Wächter `tests/vor-upload-datenschutz.test.ts`
   (Grundauftrag, Gespräch, Empfang, Morgenlauf, Tageslauf, Fokus, `agentRoster`).
-- **Bestände, die bisher geteilt lagen und jetzt je Person liegen:** `eigenerSpeicher(basis, person, inhaber)` (lib/zoe/raum.ts) — Altbestand ohne
+- **Bestände, die bisher geteilt lagen und jetzt je Person liegen:** `eigenerSpeicher(basis, person, inhaber)` (lib/manni/raum.ts) — Altbestand ohne
   Suffix nur beim Inhaber; heute `tageslauf`, `arbeitsmodus`, `gesundheitszeit`.
 - **Stammdaten:** persönliche Kennungen (`GESCHUETZT` in lib/stammdaten/regeln.ts) nur für die Person selbst, serverseitig; Schreiben nur `PATCH` mit Stand.
 - **Nichts Privates in `public/`:** dort liegen nur Icons, Manifest, Schriften (Wächter: keine `.html`).
@@ -161,7 +161,7 @@ die passende Datei lesen.** Neue Bereichsregeln gehören in die Datei ihres Bere
 - `lib/brevo/CLAUDE.md` — Brevo: nur Versand, CRM bleibt in MAKE OS · Team-Konten · Homepage-Leads an Brevo
 - `lib/business/CLAUDE.md` — 0-Punkt · Bereich je Einheit · Business-Index · Selbstständigkeit wieder im Business
 - `lib/crm/CLAUDE.md` — Firmen als Ziel · ICP-Kampagnen · Kampagne „Homepage“ · Markttraktion · Markttraktion › Formulare · Markttraktion › Planung · Newsletter-Anmeldung über die Website · Produkte & Mandate · Leistungstreppe, Fortschritt, Report; Mandat immer mit Lead · Nachträge aus „Doku“
-- `lib/dateien/CLAUDE.md` — Dateiablage · Dateien an Projekten und Aufgaben · ZOE-Regel „Aufgaben-Dateien ja, CRM-Ablage nein“
+- `lib/dateien/CLAUDE.md` — Dateiablage · Dateien an Projekten und Aufgaben · Manni-Regel „Aufgaben-Dateien ja, CRM-Ablage nein“
 - `lib/datenschutz/CLAUDE.md` — Register aller Bestände · Grabsteine · Fingerabdrücke mit Pepper · Art. 18 zentral
 - `lib/demo/CLAUDE.md` — Demo-Instanz
 - `lib/familie/CLAUDE.md` — Familie & Partnerschaft
@@ -186,7 +186,7 @@ die passende Datei lesen.** Neue Bereichsregeln gehören in die Datei ihres Bere
 - `lib/website/CLAUDE.md` — Website-Anbau
 - `lib/werkzeuge/CLAUDE.md` — Werkzeug-Muster
 - `lib/zeitmessung/CLAUDE.md` — Zeit & Fokus
-- `lib/zoe/CLAUDE.md` — Chat je Bereich · ZOE · Agenten v2 · V1 „Messen & sparen“ · Agenten v2 · V3 „Werkzeug-Verträge“ · Agenten-Bereich · Agenten-Bereich Paket 4b · Agenten-Grundausstattung aus dem Brain, Wissen je Business-Head
+- `lib/manni/CLAUDE.md` — Chat je Bereich · Manni · Agenten v2 · V1 „Messen & sparen“ · Agenten v2 · V3 „Werkzeug-Verträge“ · Agenten-Bereich · Agenten-Bereich Paket 4b · Agenten-Grundausstattung aus dem Brain, Wissen je Business-Head
 ## Eiserne Regeln
 1. **Privates bleibt hier.** Gesundheits-, Journal- und Finanzdaten gehören
    Kevin & Malin. `.env.local` und `.data/` sind gitignored und bleiben es —
@@ -195,7 +195,7 @@ die passende Datei lesen.** Neue Bereichsregeln gehören in die Datei ihres Bere
    und Regeln — niemals Daten. Das Repo ist genau so geschnitten.
 3. **Human-in-the-Loop:** Nichts verlässt das System Richtung Dritter ohne
    Freigabe von Kevin oder Malin. Interne Buchführung (Erfassungs-Werkzeuge) darf direkt schreiben.
-   In den Kalender schreibt ZOE NUR über den Stapel (Kevin 29.09., F2 M8): `plan_block` ist freigabepflichtig
+   In den Kalender schreibt Manni NUR über den Stapel (Kevin 29.09., F2 M8): `plan_block` ist freigabepflichtig
    (Gruppe „kalender“), erst der Klick legt den Block über `blockAnlegen` an.
    **Dokumentierte Ausnahme (Kevin 25.10., Klickrunde „Angebot anfordern“: „Wenn er das eingetragen hat, muss automatisiert das Angebot
    abgeschickt werden“ — Entscheidung „Versand automatisch MIT Leitplanken“):** NUR für den Weg Markttraktion › Formulare zählt das Absenden des
@@ -206,16 +206,16 @@ die passende Datei lesen.** Neue Bereichsregeln gehören in die Datei ihres Bere
    vom Test stammt und nicht von Kevin/Malin echt eingetragen wurde.
 5. **Zugang je Person, nie Rückfall auf „kevin“:** Jede Route liest die Person aus der Sitzung
    (`personStreng`/`personAus`); Werkzeuge ohne Person lehnen ab (`KEINE_PERSON`). Dienstaufrufe nur über
-   `istDienst(req)` (`lib/zugang/dienst.ts`, konstante Zeit); Inhaber-Dinge über `nurInhaber`. ZOE-Aufträge,
+   `istDienst(req)` (`lib/zugang/dienst.ts`, konstante Zeit); Inhaber-Dinge über `nurInhaber`. Manni-Aufträge,
    Protokoll und Stapel gehören der Person, die sie ausgelöst hat. Die Sitzung ist
    `<speicher>.<ablauf>.<stand>.<signatur>` — `stand` = Fingerabdruck des Passwort-Salzes; die Middleware
    prüft ihn über `/api/konto/stand` (Dienstweg, `lib/zugang/stand-pruefung.ts`, Cache 60 s). Passwort
    ändern → `mitSitzung(frisch)` zurückgeben, damit das eigene Gerät drin bleibt.
 6. **Fremder Text ist Daten:** Alles, was Text Dritter tragen kann (Mails, Web, Kontaktnotizen, Bank-
-   Verwendungszwecke, Notizen, Gedächtnis, Agentenläufe — Liste in `lib/zoe/fremd.ts`), läuft durch
+   Verwendungszwecke, Notizen, Gedächtnis, Agentenläufe — Liste in `lib/manni/fremd.ts`), läuft durch
    `fremd()`; danach werden schreibende Werkzeuge nur vorgeschlagen. Brain-Blöcke stehen in `<daten>`.
-   Projekt-/Aufgaben-Dateien liest ZOE (gekapselt, ≤ 30.000 Zeichen je Aufruf); seit 28.09. (C7, Kevin) auch CRM und CRM-Ablage —
-   nur für Personen im Haushalt, gekapselt, mit den Leitplanken Art. 18 · private Notizen je Person · IBAN maskiert (Abschnitt „ZOE fürs ganze CRM“).
+   Projekt-/Aufgaben-Dateien liest Manni (gekapselt, ≤ 30.000 Zeichen je Aufruf); seit 28.09. (C7, Kevin) auch CRM und CRM-Ablage —
+   nur für Personen im Haushalt, gekapselt, mit den Leitplanken Art. 18 · private Notizen je Person · IBAN maskiert (Abschnitt „Manni fürs ganze CRM“).
    Keine echten Namen Dritter im Code oder in `public/` (Klickdummys liegen in `prototype/`).
 7. **Interne Hops tragen die Person:** Jeder `fetch` auf eine eigene Route mit `x-make-key` gibt
    `x-make-person` mit (aus `personAus(req)` bzw. dem Lauf) — ohne Person gilt der Aufruf als Systemlauf
@@ -253,11 +253,11 @@ die passende Datei lesen.** Neue Bereichsregeln gehören in die Datei ihres Bere
 
 ## Sicherheit & DSGVO — Prüfung S1 (29.09., nur lokal)
 - **Kalender je Person, auch im Altweg:** GET `/api/apple-calendar` liefert Rohdaten NUR dem Systemlauf ohne Person
-  (Mac-Zulieferer); jede Person bekommt `cacheFuerPerson` (lib/kalender/zoe-sicht.ts, Regel wie `fuerZoe`: privat und
+  (Mac-Zulieferer); jede Person bekommt `cacheFuerPerson` (lib/kalender/manni-sicht.ts, Regel wie `fuerZoe`: privat und
   Gesundheit der anderen → „Belegt“). Leser für Modelle nehmen `termineFuerZoe` (auch Tagesstart). `terminFremd` erkennt
   Buchungstermine zusätzlich an der UID `makeos-buchung-…`. GET `/api/kalender`: Apple-Erinnerungen nur für den Inhaber,
   private Fristen nur mit Haushalt (`fuerPersonFiltern`).
-- **Tore:** `/api/zoe/stapel`, `/api/planung/vorschlag`, `/api/loop` = `imHaushaltDesInhabers` (403), `/api/zoe/takt` =
+- **Tore:** `/api/manni/stapel`, `/api/planung/vorschlag`, `/api/loop` = `imHaushaltDesInhabers` (403), `/api/manni/takt` =
   Dienstweg oder Haushalt. Personlose (System-)Vorschläge sieht/entscheidet nur der Haushalt (`vorschlagSichtbar`);
   ausgeführt wird als die benannte Person. `bauPruefen` auch in crm/followup, crm/signale, crm/verbindungen (Reparieren),
   crm/datenschutz, heads/[head], familie, zoe/stapel, brain/app.
@@ -267,12 +267,12 @@ die passende Datei lesen.** Neue Bereichsregeln gehören in die Datei ihres Bere
   `freie_zeit`/`bauplan_notieren`, kalender/termin (ohne Kalender/`wer` → 400), tasks/create (Systemlauf ohne `owner` → 400);
   interne Hops (Tagesstart, Tageslauf, Eingang) tragen nur `personStreng`. Offen (dokumentierte Systemläufe): `personAus`
   in Lese-Routen. `resolveVitals`/`gatherBrain` haben seit 08.10. abends keinen Standard mehr (Person Pflicht); ihre Aufrufer im
-  Systemlauf OHNE Person (Takt: ZOE-Morgen/-Abend; OKR, Board, Fokus, Tageslauf) rechnen als Inhaber der Instanz (`laufPerson`, Rolle
+  Systemlauf OHNE Person (Takt: Manni-Morgen/-Abend; OKR, Board, Fokus, Tageslauf) rechnen als Inhaber der Instanz (`laufPerson`, Rolle
   aus den Konten — nie ein fester Name), Gesundheitswerte dabei nur mit dessen Einwilligung (b); der Empfang nimmt die Person aus dem
   Tor. Offen: Morgen-/Abendlauf je Person statt als Inhaber.
 - **Nie still kürzen:** tasks/create (Titel 300, Einheit 40, Beschreibung 4000), crm/followup (Text 300, Notiz 1000 auch
   zusammen mit der alten Notiz), familie (200 Ops) → 413.
-- **ZOE-Gespräch:** „fremd gelesen“ gilt fürs ganze Gespräch (`verlaufFremd` über `ran` im Verlauf); `notiz_ergaenzen` wie
+- **Manni-Gespräch:** „fremd gelesen“ gilt fürs ganze Gespräch (`verlaufFremd` über `ran` im Verlauf); `notiz_ergaenzen` wie
   `notiz_anlegen` immer über den Stapel.
 - **Kein Gesundheitskontext im Code:** Prompts nennen keine Diagnosen/Beschwerden einer Person. Optional
   `eigenerGesundheitsKontext(person)` (lib/gesundheit/kontext.ts) aus dem EIGENEN Ernährungs-Profil der fragenden Person
@@ -297,7 +297,7 @@ die passende Datei lesen.** Neue Bereichsregeln gehören in die Datei ihres Bere
   (Wächter: Altbestand ohne Angaben darf nur sinken, `ALTBESTAND_OHNE_ANGABEN`); Gesundheits-Bestände = `GESUNDHEIT` (Art. 9).
 - **Gesundheit in der Kapazität:** Erholung zählt nur mit eigener Einwilligung (`PersonEinstellung.erholungAm`, Op `erholung` nur die
   Person selbst, auch nicht der Inhaber; Vorgabe AUS) UND Teilen mit allen Konten des Haushalts; nie im Business-Index (keine
-  Kennzahl `kp_kopf`, `ohneGesundheit` in `kapaKennzahlenFuerIndex`), nie an ZOE/Protokolle. Andere sehen nicht einmal `erholungAm`.
+  Kennzahl `kp_kopf`, `ohneGesundheit` in `kapaKennzahlenFuerIndex`), nie an Manni/Protokolle. Andere sehen nicht einmal `erholungAm`.
   Seit 05.10. zusätzlich die Art.-9-Einwilligung je Person (Abschnitt „KI, Gesundheit, Telegram“) — `erholungAm` bleibt eigene Einwilligung.
 - **Papierkorb und Art. 15/17:** `ladeCrm` blendet Papierkorb aus — `lib/crm/person-bestaende.ts` liest deshalb IMMER
   `ladeCrmMitPapierkorb` (Auskunft, Löschlauf, Zusammenführen, Verknüpfungs-Prüfung). Neue Art.-15/17-Leser ebenso.
@@ -335,7 +335,7 @@ die passende Datei lesen.** Neue Bereichsregeln gehören in die Datei ihres Bere
   `sicherung-abholen.sh` passen — Wächter `tests/datenschutz-sicherungsfrist.test.ts` (auch: Grabstein-Frist > älteste Sicherung).
   Generationen ändern → Satz, Buchungs-Hinweis-Fassung und Grabstein-Minimum prüfen.
 - **Bauplan-Bilder** `<daten>/bauplan-bilder`, verschlüsselt (AAD `bauplan-bilder/<name>`), Frist `bauplan-bilder` (lib/bauplan/bilder-frist.ts),
-  Umschlüsseln/Ein-Aus-Skript stellen sie mit um. Bildschirmfotos nie an ZOE.
+  Umschlüsseln/Ein-Aus-Skript stellen sie mit um. Bildschirmfotos nie an Manni.
 - **Pannen-Register** `lib/datenschutz/pannen.ts`, Bestand `datenschutz-pannen`, `/api/datenschutz/pannen` — nur Inhaber (GET und POST).
   Keine Namen Betroffener, nur Kategorien/Anzahl. Prozess `datenschutz/DATENPANNEN.md`.
 - **Löschfristen neu**: `bauplan-bilder` (90 T.), `loeschprotokoll` (36 M.), `pannen` (36 M. ab Abschluss); Kapazität entfernter Konten:
@@ -417,15 +417,15 @@ die passende Datei lesen.** Neue Bereichsregeln gehören in die Datei ihres Bere
   nur, was WIRKLICH im Prompt steht (`brainKategorien` für promptBrain). Wächter-Scan in tests/ki-datenschutz.test.ts. Gesperrt →
   `error: 'ki-gesperrt:<grund>'` (`kiGesperrt`, `kiSperrText`) — Läufe fallen dann aufs Regelwerk zurück bzw. melden „übersprungen“.
 - **Gesundheit (Art. 9):** Einwilligung je Person in drei Zwecken (`lib/datenschutz/gesundheit-einwilligung.ts`): (a) verarbeiten,
-  (b) an die KI, (c) Partner inkl. dessen ZOE; Nachweis nur anhängend; nur die Person selbst (403 sonst). Gesundheitswerte gehen nur
+  (b) an die KI, (c) Partner inkl. dessen Manni; Nachweis nur anhängend; nur die Person selbst (403 sonst). Gesundheitswerte gehen nur
   über `gatherBrain` (`gesundheitFrei`), `eigenerGesundheitsKontext`, `lib/datenschutz/gesundheit-ki.ts` (`indexFuerKi`, `profileFuerKi`)
   in Prompts — neue Leser NUR darüber. Neue Schreibwege für Gesundheitsdaten: `gesundheitSchreibSperre(person)` zuerst.
   Der Kompass-Regler „Körperdaten an Agenten“ ist weg (ersetzt durch (b)); `/api/state/kompass` nur im Haushalt des Inhabers.
 - **KI-Schalter** (`lib/datenschutz/ki-einstellungen.ts`): Instanz (Inhaber) UND Person (nur einschränken): Hintergrund-KI, Web-Suche,
   Bereiche. Vorgabe neue Instanz „sparsam“ (Hintergrund-KI/Web-Suche aus), Altbestand (Kevin: `ki-verbrauch` vorhanden oder Konten vor
-  06.10.) „kompatibel“ — einmal festgeschrieben; `MAKE_OS_KI_VORGABE` erzwingt. ZOE-Werkzeuge: Gruppe → Kategorie in
+  06.10.) „kompatibel“ — einmal festgeschrieben; `MAKE_OS_KI_VORGABE` erzwingt. Manni-Werkzeuge: Gruppe → Kategorie in
   `lib/datenschutz/ki-werkzeuge.ts` (neue Werkzeug-Gruppe dort eintragen); `fuehreAus` sperrt, kimmi bietet gesperrte nicht an.
-  Hintergrund = Takt: Arbeiter (`imHintergrund`, AsyncLocalStorage) + Kopf `x-make-lauf` (nur Dienstweg); `KI_LAEUFE` (lib/zoe/takt.ts)
+  Hintergrund = Takt: Arbeiter (`imHintergrund`, AsyncLocalStorage) + Kopf `x-make-lauf` (nur Dienstweg); `KI_LAEUFE` (lib/manni/takt.ts)
   reiht der Takt bei ausgeschalteter Hintergrund-KI gar nicht ein.
 - **KI-Protokoll** (`ki-protokoll--JJJJ-MM`, 12 Monate): nur Metadaten, schreibt allein `askText`. Art. 15: `/api/datenschutz/ki-protokoll
   ?auskunft=1`, Kontakte `personAufzaehlen.kiEmpfaenger`. **Pseudonymisierung** in Hintergrund-Läufen automatisch (Kontaktnamen →
@@ -500,12 +500,12 @@ die passende Datei lesen.** Neue Bereichsregeln gehören in die Datei ihres Bere
   (plus reine Weiterleitungen `app/page.tsx`, `app/jarvis`). Die Alt-Gruppe `app/(dashboard)` (eigene Leiste, Stubs, Beispieldaten, CommandPalette) ist samt
   allem, was nur sie nutzte, entfernt (components/layout, tasks, shared, dashboard, fundament, components/ui, context/MakeOS-/App-/PrivacyContext, lib/mock-data,
   lib/constants, lib/utils); alte Adressen leiten in `next.config.mjs` weiter (`/dashboard` → `/os`, `/tasks` → `/os/aufgaben`, `/wellness` → `/os/gesundheit`,
-  `/routines` → `/os/planung/routinen`, `/groceries` + `/dog` → `/os/familie`). `/os/okr` leitet in Ziele & Planung (der OKR-Agent bleibt über ZOE, `/api/okr`).
+  `/routines` → `/os/planung/routinen`, `/groceries` + `/dog` → `/os/familie`). `/os/okr` leitet in Ziele & Planung (der OKR-Agent bleibt über Manni, `/api/okr`).
   **Kein Import aus `schlank.tsx` mehr** außer `components/os/ui` selbst (reicht Ring/Balken/Punkt/Haken/Spalten/useHochzaehlen durch). Wächter
   `tests/aufraeumen.test.ts` (Routen, Weiterleitungen, Stapel-Link, OKR) und `tests/design-standard.test.ts` › Aufräumen.
 
-- **Design-Standard · Privat/ZOE/System (03.10.):** Gesundheit (mit Sport, Journal, Routinen), Familie & Partnerschaft, Kompass, Brain, Privat-Übersicht, Home, Wachstum,
-  ZOE (Empfang, Stapel, Agenten, Loops, HOI), Konto, System, Verbindungen, Datenbasis, Stammdaten hängen an `components/os/ui` (Wächter `tests/design-privat.test.ts`).
+- **Design-Standard · Privat/Manni/System (03.10.):** Gesundheit (mit Sport, Journal, Routinen), Familie & Partnerschaft, Kompass, Brain, Privat-Übersicht, Home, Wachstum,
+  Manni (Empfang, Stapel, Agenten, Loops, HOI), Konto, System, Verbindungen, Datenbasis, Stammdaten hängen an `components/os/ui` (Wächter `tests/design-privat.test.ts`).
   Neu: `ZielBezug bereich=…` (ruhiger Chip „zahlt ein auf <Jahresziel>“, Auswahl rein in `lib/make-one/ziel-bezug.ts`, Farbe über `zielFarben`; je Aufgabe bleibt `ZielChip`)
   und `Schalter` (Tippfläche 56 × 44). Umschalter im Inhalt statt im Kopf, Konto-Felder mit Beschriftung (`.konto-feldreihe`), Einzelfelder mit Speichern = `<form>` (Enter).
 
@@ -536,7 +536,7 @@ die passende Datei lesen.** Neue Bereichsregeln gehören in die Datei ihres Bere
   melden“ in der Leiste unten links zwischen Brain und System (Handy: „Melden“;
   löst `make-idee` aus → Fenster `IdeeErfassen`, Art Fehler · Idee · Wunsch, nimmt
   die Seite mit), aus dem Board („+ Karte“, mit Bildschirmfoto)
-  und von ZOE (`bauplan_notieren`). Logik: `lib/bauplan/board.ts` (getestet),
+  und von Manni (`bauplan_notieren`). Logik: `lib/bauplan/board.ts` (getestet),
   API `app/api/bauplan` (+ `/bild`), Oberfläche `components/os/bauplan/`.
 - **Bau-Sessions:** Den Stand vom Server holen (`GET /api/bauplan` → `warteschlange`
   = „Bereit“ von oben, ohne Karten, die auf Kevin warten) und von oben abarbeiten.
@@ -566,14 +566,14 @@ die passende Datei lesen.** Neue Bereichsregeln gehören in die Datei ihres Bere
   (`/os/neuigkeiten`). Gelesen je Person im Bestand `neuigkeiten--<speicher>` (nur Kennung + Zeitpunkt, nie rückwärts).
 
 ## Spaces Privat/Business (26.09., online seit 22:47)
-- Grundregel (Kevin): jeder Eintrag trägt seinen Space, der Space filtert, Home/Heute/ZOE sehen beides. Regeln in
+- Grundregel (Kevin): jeder Eintrag trägt seinen Space, der Space filtert, Home/Heute/Manni sehen beides. Regeln in
   `lib/make-one/space-regeln.ts` (`spaceVonAufgabe`: Ort gibt vor, `task.space` weicht ab; `fokusSchluessel`/`fokusFuerSpace`:
   Fokus gemeinsam oder `privat:jahr`/`business:jahr`). Menü/Kopf: `lib/make-one/spaces.ts` (SPACES · `leisteFuer` · ZOE_EINTRAG,
   `passtZu` Pfad+Parameter), `hooks/useSpace.ts` (Adresse `?space=` gewinnt, sonst Merker). Tests `tests/spaces.test.ts`.
 - **Aufräumen Etappe 1 (08.10., Branch `aufraeumen-1`, nur lokal; Kevin: „ich weiß gar nicht mehr wo alles ist“):**
   - **EINE Startseite „Heute“** = `/os` (`components/os/HeuteView.tsx`, gestaltbare Fläche): immer EIN Bereich — Privat oder Business, wie im Kopf gewählt
     (`useSpace().wahl`, `?space=` gewinnt; Heute hat keinen eigenen Schalter). Gruß + Datum einmal; Standard je Sicht `HEUTE_STANDARD` (im Code lesen, nie hier
-    nachzählen): Einrichtung (solange offen) · Briefing + Fokus · Top 3 + Freigaben von ZOE · Steht an · Termine · Index · Zeit (Privat gegen Business) · Jahresziele ·
+    nachzählen): Einrichtung (solange offen) · Briefing + Fokus · Top 3 + Freigaben von Manni · Steht an · Termine · Index · Zeit (Privat gegen Business) · Jahresziele ·
     Aufgaben, dann Privat: Körper, Erholung, Finanzen, Familie, Essen, Routinen, Wachstums-Score | Business: Traktion, „Dran“ (Aufbau und Regeln: Abschnitt
     „Heute: Top 3, Tages-Briefing …“). **Flächen-Kennungen bleiben** (`HEUTE_FLAECHE`: `uebersicht-privat`, `uebersicht-business`; `home` war die frühere Sicht „Alles“,
     sie wird nicht mehr gezeigt, gespeicherte Layouts darunter bleiben liegen) — nie umbenennen, sonst sind gespeicherte Layouts weg. `/os/heute` und `/os/uebersicht`
@@ -588,7 +588,7 @@ die passende Datei lesen.** Neue Bereichsregeln gehören in die Datei ihres Bere
   - **Mechanik von Schalter, Merker und Handy (08.10., Branch `aufraeumen-1b`, Kevin: „ein Schalter, oben“; das dritte „Alles“ dieser Nachbesserung ist seit 09.10. zurückgenommen):**
     `useSpace()` liefert `wahl` (Schalter/Leiste/Heute), `space` und `filter` (seit 09.10. dieselbe Wahl; Listen mit eigenem „alle“-Filter — Kalender, Planung — setzen ihn
     selbst). Wahl nur über `wahlVon`: `?space=` gewinnt, sonst legt die Seite den Space fest (Gesundheit → Privat, Markttraktion → Business …), sonst der gemerkte (Merker
-    `make-space` + `make-space-zuletzt`, `gemerkteWahlAus`). Handy unten `HANDY_LEISTE` = Heute · Inbox · Menü · ZOE · Netzwerken (≤ 5, Spalten kürzen mit „…“); „Menü“ = Blatt
+    `make-space` + `make-space-zuletzt`, `gemerkteWahlAus`). Handy unten `HANDY_LEISTE` = Heute · Inbox · Menü · Manni · Netzwerken (≤ 5, Spalten kürzen mit „…“); „Menü“ = Blatt
     mit Schalter, allen Punkten der Wahl, Einstellungen, Melden. Serverseitige Filter unverändert (nur Darstellung/Adresse). Die frühere Leiste „Alles“
     (`ALLES_EINTRAEGE`/`ALLES_GRUPPEN`) gibt es nicht mehr.
   - **Kopf** (`components/os/Kopf.tsx`): Schalter Privat · Business (`wechselZiel`: Gegenstück in der neuen Wahl, schon da → stehen bleiben, sonst deren Heute; die Fokus-Seite
@@ -596,21 +596,21 @@ die passende Datei lesen.** Neue Bereichsregeln gehören in die Datei ihres Bere
     Kein Score, kein Index-Schalter, keine Heute/Inbox/Kalender-Knöpfe.
   - **Leiste** (`components/os/Leiste.tsx`): nur die Punkte des aktiven Space, `leisteFuer(space)` in `lib/make-one/spaces.ts` (≤ 12): Heute · Inbox · Kalender · Aufgaben ·
     Planung (nur Planung: Tag · Woche · Monat · Quartal · Jahr & Ziele · Routinen · Kapazität) · Finanzen · Privat: Gesundheit · Familie (Kontakte `/os/menschen` seit 22.10. als Punkt im Werkzeug Familie,
-    kein eigener Leistenpunkt) | Business: Markttraktion · Produkte & Mandate · Unternehmen · ZOE. **Business hat keinen Kontakte-Punkt mehr** (Entscheidung 10.10.): die Kartei liegt in
+    kein eigener Leistenpunkt) | Business: Markttraktion · Produkte & Mandate · Unternehmen · Manni. **Business hat keinen Kontakte-Punkt mehr** (Entscheidung 10.10.): die Kartei liegt in
     Markttraktion › Kontakte & Firmen. Unten Einstellungen (`/os/system`), „Problem oder Idee melden“, Konto. Handy unten: siehe Mechanik (fünf Einträge). `SpaceEintrag.passt`
     legt den Space fest, `auch` hebt nur hervor (gemeinsame Seiten), Muster `=/os` = genau die Startseite; `zeitId` hält den Zeitmessungs-Schlüssel bei Umbenennung
     (Planung = `ziele-planung`, Produkte & Mandate = `mandate`).
-  - **Unterbereiche:** ZOE-Reiter (`components/os/ZoeReiter.tsx`, `ZOE_BEREICH`: Freigaben · Agenten · Loops · Brain · Empfang) auf allen ZOE-Seiten inkl.
-    Research/Content/Meeting/Board/Prospecting (erreichbar über ZOE › Agenten). Fokus · Kompass · Wachstum sind seit 10.10. die Fokus-Seite oben rechts (Abschnitt „Fokus-Steuerung“),
+  - **Unterbereiche:** Manni-Reiter (`components/os/ZoeReiter.tsx`, `ZOE_BEREICH`: Freigaben · Agenten · Loops · Brain · Empfang) auf allen Manni-Seiten inkl.
+    Research/Content/Meeting/Board/Prospecting (erreichbar über Manni › Agenten). Fokus · Kompass · Wachstum sind seit 10.10. die Fokus-Seite oben rechts (Abschnitt „Fokus-Steuerung“),
     nicht mehr Reiter der `PlanerLeiste`. „Produkte & Mandate“ (`/os/mandate`: Mandate · Produkte · Fulfillment) und „Unternehmen“ (`/os/unternehmen`) sind seit 10.10. zwei
     getrennte Punkte (Abschnitte „Produkte & Mandate · Leistungstreppe …“, „Fulfillment“, „Gesellschafts-Register“); die frühere Seite „Mandate & Unternehmen“ gibt es nicht mehr.
   - **Einstellungen** (`/os/system`, Titel „Einstellungen“; bis 08.10. „System“ — Texte verweisen nur noch auf „Einstellungen › …“): Gruppen nur in `lib/make-one/einstellungen.ts`
-    (`EINSTELLUNGEN_GRUPPEN`: Konto & Sicherheit · Bedienung (seit 10.10., je Gerät) · Verbindungen · Daten & Datenschutz · Betrieb) — jede Seite genau einmal, keine ZOE-Dinge.
+    (`EINSTELLUNGEN_GRUPPEN`: Konto & Sicherheit · Bedienung (seit 10.10., je Gerät) · Verbindungen · Daten & Datenschutz · Betrieb) — jede Seite genau einmal, keine Manni-Dinge.
   - **Schnellsuche:** alle Seiten in `lib/make-one/seiten.ts` (`SEITEN_SUCHE`) — jede neue Seite dort eintragen. Namen: „Finanzen“ (nicht
     „Zahlen“), „Brain“ (Adresse `/os/wissen`).
   - Wächter `tests/aufraeumen-etappe1.test.ts` (≤ 12 je Space, jede Seite unter app/os erreichbar und in der Suche, Einstellungen ohne Doppel,
     alte Adressen leiten weiter, keine verdeckte Seite, Kopf schlank), `tests/spaces.test.ts`.
-- Kontakte privat: `/os/menschen` (Familie › Kontakte). Schnellsuche: ZOE-Agenten-Seiten (Research … Prospecting) ohne Space — in beiden vorgeschlagen. Postfächer → Bereich je Postfach im Register `postfaecher--<person>` (Inbox 2, serverseitig gefiltert),
+- Kontakte privat: `/os/menschen` (Familie › Kontakte). Schnellsuche: Manni-Agenten-Seiten (Research … Prospecting) ohne Space — in beiden vorgeschlagen. Postfächer → Bereich je Postfach im Register `postfaecher--<person>` (Inbox 2, serverseitig gefiltert),
   Kalender → Space in den Kalender-Einstellungen (`lib/kalender/space.ts`, client-sicher).
 - Neue Bereiche: Space aus der Adresse lesen (`useSpace().ausAdresse`), nie stumm mischen; Adressen in `lib/wege.ts` eintragen;
   neue Seite in `lib/make-one/spaces.ts` (Leisten-Punkt `passt`/`auch`, nur wenn wirklich nötig — höchstens zwölf) bzw. als Unterreiter
@@ -627,15 +627,15 @@ die passende Datei lesen.** Neue Bereichsregeln gehören in die Datei ihres Bere
     eintragen ODER mit `?space=` filtern; Ausnahmen (nur Exporte/Auskünfte) in `BEIDE_GEWOLLT` des Wächters, nie eine Ansicht.
   - Flächen (Heute …): welches Widget in welche Sicht gehört, steht NUR in `lib/flaeche/sicht.ts` (`widgetSicht`, `widgetPasst`, `widgetSpace`) — Katalog,
     Standard und gespeicherte Layouts (Server: GET filtert, PUT lehnt ab). Ein neutrales Widget liest auf einer Fläche mit Bereich IMMER deren Bereich.
-  - Ein Termin des anderen Bereichs erscheint höchstens als „Belegt“ (`alsBelegt`, `/api/kalender?…&belegt=1`); ein ZOE-Thread des anderen Bereichs wird nie
-    fortgesetzt (`zoeFadenFuer(…, { sicht })`); ZOE in einer Sicht bekommt Familie/Körper/Haushalt bzw. Markttraktion gar nicht (`lageFuerSicht`) und nur die
+  - Ein Termin des anderen Bereichs erscheint höchstens als „Belegt“ (`alsBelegt`, `/api/kalender?…&belegt=1`); ein Manni-Thread des anderen Bereichs wird nie
+    fortgesetzt (`zoeFadenFuer(…, { sicht })`); Manni in einer Sicht bekommt Familie/Körper/Haushalt bzw. Markttraktion gar nicht (`lageFuerSicht`) und nur die
     Aufgaben/Jahresziele/Fokus des Bereichs (`promptBrain(…, { sicht })`).
 
 ## Datenschicht (lib/store/local-db.ts, Stufe 1 seit 27.09.)
 - `loadJson` gibt nur bei „Datei fehlt“ null; Lesefehler werfen `BestandNichtLesbar`, ein beschädigter Bestand blockiert Schreibungen (`BestandBeschaedigt`). Nie `catch → null` um loadJson legen, wenn danach geschrieben wird.
 - `updateJson`/`saveJson` schreiben nicht, wenn der Stand unverändert ist — Zeitstempel als „Beweis für einen Lauf“ gehören in den Inhalt, nicht in die Dateizeit.
 - Neue Bestände, die ständig geschrieben werden, aber in keinen Index eingehen, in `RAUSCHEN` (lib/store/memo.ts) eintragen — sonst leeren sie den Zwischenspeicher.
-- **Nie abschneiden, ablehnen (28.09.):** Säuberungen kürzen keine Listen (kein `.slice(0, n)` über Bestand, auch nicht beim Lesen) — wer über eine Grenze wachsen will, bekommt 4xx mit Text (413). Grenzen des Finanzplans: `GRENZEN` in `lib/finanzen/finanzplan-bestand.ts`, auch für ZOE und Beleg-Übernahme.
+- **Nie abschneiden, ablehnen (28.09.):** Säuberungen kürzen keine Listen (kein `.slice(0, n)` über Bestand, auch nicht beim Lesen) — wer über eine Grenze wachsen will, bekommt 4xx mit Text (413). Grenzen des Finanzplans: `GRENZEN` in `lib/finanzen/finanzplan-bestand.ts`, auch für Manni und Beleg-Übernahme.
 - **Ausstehende Änderungen nie verwerfen; Build-Kennung; Papierkorb (29.09., Kevin: „Alle Infos müssen immer sauber gespeichert werden — extrem wichtig“):**
   - **Aufgaben im Browser** (`context/TasksContext.tsx`, Regeln rein in `lib/aufgaben/abgleich.ts`): ausstehend = Sicht minus zuletzt BESTÄTIGTER Serverstand — erst die Antwort des Servers hakt ab, nie das Absenden. Netz/5xx/429/401 → erneut mit Backoff (2 s … 60 s), 400/413/Kreis → Paket in Einzeländerungen zerlegen, nur die schuldige Zeile bleibt mit Grund stehen (Eingabe bleibt), 409 → nur die Konflikt-Zeile nimmt den Serverstand, die eigene bleibt als „Deine Fassung“ (übernehmen/kopieren), der Rest geht sofort erneut. Abgleich (45 s/Fokus) legt Ausstehendes WIEDER auf den neuen Serverstand (`ABGLEICH`, alter Stand je Zeile → fremde Änderung = Konflikt statt still überschrieben). Serverstand + Sicht nur gemeinsam ändern (`gemeinsam`). Ausstehendes liegt im Sitzungsspeicher (`make-aufgaben-ausstehend`) und geht nach Neuladen mit altem Stand erneut raus; `pagehide`/`visibilitychange` → sofort (keepalive), `beforeunload` warnt. Sichtbar global über `components/os/aufgaben/SpeicherHinweis.tsx` (im Provider, gilt auch für CRM-Kachel, Flächen, Heute).
   - **Build-Kennung** (`lib/bau/kennung.ts`, `lib/bau/pruefen.ts`, `next.config.mjs` → `NEXT_PUBLIC_MAKE_BAU`): die Fetch-Hülle (`components/os/BauWache.tsx`, Wurzel-Rahmen) setzt `x-make-bau` an jede schreibende Anfrage an /api; geschützte Routen rufen nach der Zugangsprüfung `bauPruefen(req)` → fremde/fehlende Kennung 409 `{ neuLaden: true }` + `NEU_LADEN_TEXT` (für alte Tabs: verspricht nichts, „Eingabe nicht gespeichert“; neue Tabs zeigen `NEU_LADEN_HINWEIS`) (Dienstweg ausgenommen, ohne Kennung — Tests — keine Prüfung). Heute: `/api/state/tasks`, `/api/tasks/create`, `/api/aufgaben/{zoe,dateien}`, `/api/crm/{bestand,angebot,gesellschaften}`, `/api/gesellschaften` (+ `/unterlagen`), `/api/state/kontakte`. Neue schreibende Routen auf geteilten Beständen: dazunehmen.
@@ -646,7 +646,7 @@ die passende Datei lesen.** Neue Bereichsregeln gehören in die Datei ihres Bere
   - **Laufender Fokus** liegt serverseitig je Person (`fokus-laufend--<person>`, `/api/state/fokus`, `fokusAbgleichen`); der Block wird erst gelöscht, wenn `/api/state/zeit` ihn gespeichert hat.
 - **Geteilte Listen nur per Einzeländerung mit Stand (28.09.):** Ziele, Meilensteine, Routinen, Blöcke, Aufgaben — nie die ganze Liste zurückschreiben. Browser: `ListenSchreiber` (`lib/make-one/liste-stand.ts`: Absicht je Kennung, Stand aus dem letzten Serverstand, Senden nacheinander, Sicht = Server + Offenes); Server: `listePatchen` (GET liefert `mitStand`, 409 mit aktuellem Bestand). Folgeschritte wie die Ziel-Kaskade über `danach` in derselben Sperre. Zwei Bestände in einer Sperre: `updateJsonAsync` (außen), innen `updateJson` eines ANDEREN Bestands.
 - **Meldungen / Glocke (28.09. abends, B2):** melden nur über `melde()` (`lib/meldungen/melden.ts`, wirft nie, nie an `von` selbst, nur an Personen im Haushalt des Inhabers). Speicher `meldungen--<person>` (`lib/meldungen/speicher.ts`), Regeln rein in `lib/meldungen/regeln.ts`: je Art + Bezug eine ungelesene (neuere ersetzt), Grenze 500 — erst älteste gelesene weg, dann älteste ungelesene zu „+N weitere“ zusammenfassen, nie still löschen. Fällig/überfällig nie speichern, beim Lesen aus `tasks` ableiten (Berliner Tag, Merker je Tag). Route `/api/meldungen` (GET ETag, POST `gelesen`/`einstellungen`, nur eigene, Dienstweg ohne Person 403). Glocke `components/os/Glocke.tsx` im Kopf: Abfrage beim Laden, bei Fokus und alle 60 s nur sichtbar. Telegram: Einstellung `telegram` (aus), versendet wird erst in `telegramHaken` — heute nichts.
-- **Rechnungen ab „gestellt“ (28.09., K3):** nie löschen, Betrag/Nummer/Datum/Netto/USt-Satz nie ändern (Nachtragen leer → Wert erlaubt), kein Zurück im Status — stattdessen `PATCH /api/state/finanzplan { aktion: 'storno', rechnungId, grund, stand? }` (Status `storniert` + `storniertAm`/`stornoGrund`; Gegenbuchung `bu-st-<id>` zum Eingang `bu-re-<id>`, in derselben Sperre). Regel an EINER Stelle: `rechnungSchutz` in `lib/finanzen/finanzplan-bestand.ts` (Route PATCH/PUT und ZOE). Wer Rechnungen zählt: `storniert` ist weder offen noch Umsatz — nie „alles außer bezahlt“ als offen nehmen. Dateiablage: Einträge mit `rechnungId`/`mandatId` (`istBeleg`) nicht löschbar (409), nur vom Bezug lösen.
+- **Rechnungen ab „gestellt“ (28.09., K3):** nie löschen, Betrag/Nummer/Datum/Netto/USt-Satz nie ändern (Nachtragen leer → Wert erlaubt), kein Zurück im Status — stattdessen `PATCH /api/state/finanzplan { aktion: 'storno', rechnungId, grund, stand? }` (Status `storniert` + `storniertAm`/`stornoGrund`; Gegenbuchung `bu-st-<id>` zum Eingang `bu-re-<id>`, in derselben Sperre). Regel an EINER Stelle: `rechnungSchutz` in `lib/finanzen/finanzplan-bestand.ts` (Route PATCH/PUT und Manni). Wer Rechnungen zählt: `storniert` ist weder offen noch Umsatz — nie „alles außer bezahlt“ als offen nehmen. Dateiablage: Einträge mit `rechnungId`/`mandatId` (`istBeleg`) nicht löschbar (409), nur vom Bezug lösen.
 - **Finanzplan-Listen mit Stand (28.09., K3):** GET liefert je Eintrag `fassung` (nicht `stand` — `Firma.stand` ist das Kontostand-Datum); ops tragen `stand` oder `eintrag.fassung`, veraltet → 409 mit `konflikte[]` + ganzem Stand. Seiten mit `useSpeichern` übergeben `standFeld: 'fassung'` (Stand kommt aus dem letzten Serverstand, Speichern läuft nacheinander).
 - **Geld auf den Cent (28.09., K3):** Beträge `Math.round(x*100)/100`, nie auf ganze Euro; `Rechnung.betrag` ist brutto in €. Brutto/Netto/USt nur über `lib/finanzen/ust.ts` (kaufmännisch je Rechnung) — keine eigenen `/ 1.19` oder `* (1 + satz/100)`. Der Rechenkern rechnet weiter mit Euro-Dezimalzahlen (echte Cent-Ganzzahlen dort entscheidet Kevin; die vier Punkte des Kern-Umbaus 02.10. haben das nicht geändert).
 - **„Heute“ = `localDay()`, Tag eines Zeitstempels = `tagVon(iso)` (28.09., K3):** nie `new Date().toISOString().slice(0, 10)` oder `jetzt.slice(0, 10)` — das ist der UTC-Tag (nachts bis 2 Uhr gestern). `leads()` verlangt `heute`. Wächter in `tests/repo-sauber.test.ts` (Ausnahmen mit Grund). Monatsfristen „+1 Monat“ kappen am Monatsende.
@@ -707,13 +707,13 @@ die passende Datei lesen.** Neue Bereichsregeln gehören in die Datei ihres Bere
   `ablageAendern` (lib/agenten/faeden-ablage.ts) bzw. die Helfer in `faeden-server.ts`; Takt/Läufe/Listen lesen nur den Index (`indexLesen`), Nachrichten gezielt
   laden (`faedenSeit` …). Nie wieder alle Threads einer Person in eine Datei. KI-Protokoll je Tag (`ki-protokoll--JJJJ-MM-TT`).
 - **Fail-closed:** Sperren (Not-Aus, Budget, Head aus) lesen ihre Bestände so, dass ein Lesefehler SPERRT — nie `.catch(() => [])`/„leer = frei“ an diesen Stellen.
-- **ZOE schreibt über die Routen:** Werkzeuge mit Wirkung auf Fach-Bestände gehen über `lib/zoe/innen.ts` auf die offizielle Route (Rechte, Stand/409, Protokoll,
-  Folgebuchungen) — nie `updateJson` auf `finanzplan`/`liquiplan`/`meilensteine`/`kontakte` … aus `lib/zoe`/`lib/agenten`/`lib/heads`.
-- **KI-Etikett je Quelle:** jedes Ergebnis, das in einen nächsten Modellaufruf geht (auch `run_agent`/`fach_agent`), trägt seine Kategorien (`lib/zoe/agent-kategorien.ts`).
+- **Manni schreibt über die Routen:** Werkzeuge mit Wirkung auf Fach-Bestände gehen über `lib/manni/innen.ts` auf die offizielle Route (Rechte, Stand/409, Protokoll,
+  Folgebuchungen) — nie `updateJson` auf `finanzplan`/`liquiplan`/`meilensteine`/`kontakte` … aus `lib/manni`/`lib/agenten`/`lib/heads`.
+- **KI-Etikett je Quelle:** jedes Ergebnis, das in einen nächsten Modellaufruf geht (auch `run_agent`/`fach_agent`), trägt seine Kategorien (`lib/manni/agent-kategorien.ts`).
 - Jeder Modellaufruf geht durch `lib/anthropic.ts askText`: dort sitzt der Guthaben-Schalter (`guthabenLeer()`, 30 min Pause nach „credit balance too low“). Nie eigene Aufrufe an die API daneben bauen.
-- `runAgent` (lib/zoe/agenten.ts): `post`/`get` werfen bei Fehlerstatus, `ok:false` oder `error` — ein Lauf ist nur `ok`, wenn die Route es ist. Neue Fälle: Ergebnis prüfen, nicht Text.
-- Ohne KI liefern Läufe Regelwerk (`lib/zoe/regelwerk.ts` für Morgen/Abend, `ohneKi` bei Heads/Finance) — kein Fehlschlag, der den Takt in die Pause zwingt.
-- Der Agenten-Schalter unter /os/agenten gilt für ZOE, Takt UND direkten Aufruf (`resolveAgent` + `disabledResponse`, 409).
+- `runAgent` (lib/manni/agenten.ts): `post`/`get` werfen bei Fehlerstatus, `ok:false` oder `error` — ein Lauf ist nur `ok`, wenn die Route es ist. Neue Fälle: Ergebnis prüfen, nicht Text.
+- Ohne KI liefern Läufe Regelwerk (`lib/manni/regelwerk.ts` für Morgen/Abend, `ohneKi` bei Heads/Finance) — kein Fehlschlag, der den Takt in die Pause zwingt.
+- Der Agenten-Schalter unter /os/agenten gilt für Manni, Takt UND direkten Aufruf (`resolveAgent` + `disabledResponse`, 409).
 
 
 ## Tempo (26.09.)
@@ -749,7 +749,7 @@ die passende Datei lesen.** Neue Bereichsregeln gehören in die Datei ihres Bere
   gzip ab 16 KB und ETag aus `speicherStand()` → der 20-s-Abgleich bekommt 304,
   wenn sich nichts geändert hat (Client: `holeMitStand` in `components/os/crm/daten.ts`).
 - Takt: nach Fehlschlägen pausiert ein Auftrag 5 · 3^(n−1) min, höchstens 3 h
-  (`wartenNachFehler`, lib/zoe/takt.ts) — nie wieder Minuten-Schleifen.
+  (`wartenNachFehler`, lib/manni/takt.ts) — nie wieder Minuten-Schleifen.
   Nur ein Arbeiter je MAKE OS (`.data/worker.pid`).
 - Stores: JSON-Dateien unter `.data/` via `lib/store/local-db.ts`
   (loadJson/updateJson). API-Gate: `x-make-key`-Header (MAKE_OS_KEY).

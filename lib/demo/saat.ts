@@ -14,7 +14,7 @@
 // 15.10. (Abnahme 2 B10/B12/B13): stimmige Finanzen (Retainer im Liquiditätsplan über den Vorschlagsweg „Mandat → Liquiplan“, Ausgaben, 0-Punkt zum
 // Jahresbeginn, Monatsabschlüsse, Jahresziel, Gehälter in der Finanzplanung, Steuern der Hauptgesellschaft), ein Unternehmen ohne Schieflage (Pflichten
 // der Vorjahre erledigt, höchstens EINE offene Frist, Risiken unter der Tragfähigkeit, vergangene Steuerfristen abgehakt) — alles über die Routen.
-// KI-Beispiele (nur mit MAKE_OS_DEMO=1): lib/demo/saat-ki.ts — Heads, Head of Finance, ZOE-Stapel und -Gespräch als „Beispiel“ markiert; dort steht
+// KI-Beispiele (nur mit MAKE_OS_DEMO=1): lib/demo/saat-ki.ts — Heads, Head of Finance, Manni-Stapel und -Gespräch als „Beispiel“ markiert; dort steht
 // begründet, warum Berichte und Vorschläge direkt in die Bestände der Läufe gehen (im Browser entstehen sie nur über einen Modellaufruf).
 // Kreislauf Geld & Lieferung + große Firmenakte (30.10.): lib/demo/saat-kreislauf.ts — dort begründet: ein Termin-Bezug über `bezugSetzen` (kein Kalender-Weg).
 
@@ -637,7 +637,7 @@ export async function demoSaen(o: { passwort?: string; zugang?: Record<string, Z
     produkte: [{ id: diagnose.id }], notiz: 'Erstgespräch auf der Messe (Beispiel).',
   } });
   schritt('Formulare (Link + Anfrage zur Freigabe)', 2);
-  // Kampagne „Homepage“ (30.10., lib/funde): eingerichtet, Gebiete aus der Vorlage, drei erfundene Funde von Hand — sie liegen im ZOE-Stapel zur Freigabe.
+  // Kampagne „Homepage“ (30.10., lib/funde): eingerichtet, Gebiete aus der Vorlage, drei erfundene Funde von Hand — sie liegen im Manni-Stapel zur Freigabe.
   // „Eigenes Risiko“ bleibt AUS (die Demo verschickt nie etwas); der Abendlauf fragt OpenStreetMap nur in einer echten Instanz mit aktivem Agenten.
   await rufe(R.funde(), 'POST', '/api/crm/funde', LENA, { aktion: 'einrichten' });
   await rufe(R.funde(), 'POST', '/api/crm/funde', LENA, { aktion: 'einstellungen', stadt: 'Beispielstadt', gebiete: ['Altstadt', 'Neustadt'], produktId: diagnose.id });
@@ -751,16 +751,16 @@ export async function demoSaen(o: { passwort?: string; zugang?: Record<string, Z
   });
   schritt('Seil (Bezüge)', 1 + msSeil.length + 3 + karten.length);
 
-  // 7c) Heute (10.10., Branch `heute-top3`): zwei Freigaben von ZOE im Stapel (Ausnahme zur Regel „nur über Routen“: der Stapel hat keinen Schreibweg im
-  //     Browser — Vorschläge legt nur ZOE selbst ab, hier `lege` wie im Lauf) und die Top 3 des Tages von Lena im Business — über die Route:
-  //     genau ZOEs Vorschlag übernommen. Privat bleibt im Zustand „Vorschlag“ (Übernehmen/Anpassen), so sind beide Zustände vorführbar.
-  const { lege } = await import('@/lib/zoe/stapel');
+  // 7c) Heute (10.10., Branch `heute-top3`): zwei Freigaben von Manni im Stapel (Ausnahme zur Regel „nur über Routen“: der Stapel hat keinen Schreibweg im
+  //     Browser — Vorschläge legt nur Manni selbst ab, hier `lege` wie im Lauf) und die Top 3 des Tages von Lena im Business — über die Route:
+  //     genau Mannis Vorschlag übernommen. Privat bleibt im Zustand „Vorschlag“ (Übernehmen/Anpassen), so sind beide Zustände vorführbar.
+  const { lege } = await import('@/lib/manni/stapel');
   const vorschlaege = [
     { titel: 'Angebot Grünfeld Bau nachfassen', anlass: 'Das Angebot liegt seit acht Tagen ohne Antwort (Beispiel).', eingabe: { title: 'Angebot Grünfeld Bau nachfassen', priority: 'high', faellig: tagPlus(heute, 1) } },
     { titel: 'Monatsabschluss vorbereiten', anlass: 'Der Monat endet in einer Woche, die Belege sind noch nicht vollständig (Beispiel).', eingabe: { title: 'Belege für den Monatsabschluss sammeln', priority: 'medium', faellig: tagPlus(heute, 5) } },
   ];
   for (const v of vorschlaege) {
-    // Erfundene Vorschläge von ZOE — als „Beispiel“ markiert (15.10., Abnahme 2 B13; lib/demo/beispiel.ts).
+    // Erfundene Vorschläge von Manni — als „Beispiel“ markiert (15.10., Abnahme 2 B13; lib/demo/beispiel.ts).
     await lege({ werkzeug: 'create_task', gruppe: 'aufgaben', titel: 'Aufgabe anlegen', nachher: `Aufgabe „${v.titel}“ anlegen`, eingabe: v.eingabe, anlass: v.anlass, person: LENA, quelle: 'lauf', beispiel: true } as Parameters<typeof lege>[0]);
   }
   const t3 = await rufe(R.top3(), 'GET', '/api/heute/top3?space=business', LENA);
@@ -1066,7 +1066,7 @@ export async function demoSaen(o: { passwort?: string; zugang?: Record<string, Z
   //      MAKE_OS_DEMO=1 (sonst gibt es den Anbieter „demo“ nicht). lib/demo/saat-inbox.ts.
   const { inboxSaen } = await import('./saat-inbox');
   for (const s of await inboxSaen({ lena: LENA, jonas: JONAS })) schritt(s.name, s.anzahl);
-  // 14e) KI-Beispiele (15.10., Abnahme 2 B13): Heads, Head of Finance, ZOE-Stapel und -Gespräch als „Beispiel“ markiert — nur mit MAKE_OS_DEMO=1
+  // 14e) KI-Beispiele (15.10., Abnahme 2 B13): Heads, Head of Finance, Manni-Stapel und -Gespräch als „Beispiel“ markiert — nur mit MAKE_OS_DEMO=1
   //      und Demo-Marke (Riegel in lib/demo/saat-ki.ts). Die Analyse-Läufe (14c) tragen die Marke schon.
   const { kiBeispieleSaen } = await import('./saat-ki');
   for (const s of await kiBeispieleSaen({ lena: LENA, jonas: JONAS, haushalt: DEMO_HAUSHALT, heute, jetzt, kontaktId })) schritt(s.name, s.anzahl);

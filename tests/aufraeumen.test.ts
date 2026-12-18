@@ -24,7 +24,7 @@ const NUR_WEITERLEITUNG = ['app/page.tsx', 'app/jarvis/page.tsx'];
 // `newsletter` (30.10.): öffentliche Newsletter-Anmeldung mit Double-Opt-in — wie `check` ohne Sitzung (middleware.ts NEWSLETTER_OFFEN), kommt ausgeschaltet.
 // `anfrage` (31.10., Website-Anbau): öffentliches Kontaktformular der Website — wie `newsletter` ohne Sitzung (middleware.ts KONTAKTFORMULAR_OFFEN), kommt ausgeschaltet.
 // `willkommen` (28.11.): Landingpage der privaten App mit Warteliste — ohne Sitzung (middleware.ts landingOffen), kommt ausgeschaltet (MAKE_OS_LANDING).
-const ERLAUBT = ['willkommen', 'os', 'zoe', 'anmelden', 'buchen', 'abmelden', 'kunde', 'angebot', 'check', 'newsletter', 'anfrage', 'vorschau', 'erstgespraech', 'api', 'jarvis', 'schriften',
+const ERLAUBT = ['willkommen', 'os', 'manni', 'anmelden', 'buchen', 'abmelden', 'kunde', 'angebot', 'check', 'newsletter', 'anfrage', 'vorschau', 'erstgespraech', 'api', 'jarvis', 'schriften',
   // 30.11.: Manifest der privaten Instanz (Name + Creme, nur in privat, sonst 404) — keine Seite.
   'zuhause.webmanifest'];
 
@@ -36,7 +36,7 @@ describe('Routen: ein Weg statt zwei', () => {
   });
 
   it('Seiten außerhalb von /os, /zoe, /anmelden, /buchen, /abmelden, /kunde, /angebot, /check, /newsletter leiten nur weiter', () => {
-    const seiten = dateien('app', /^page\.tsx$/).filter(p => !/^app\/(os|zoe|anmelden|buchen|abmelden|kunde|angebot|check|newsletter|anfrage|willkommen|api)\//.test(p));
+    const seiten = dateien('app', /^page\.tsx$/).filter(p => !/^app\/(os|manni|anmelden|buchen|abmelden|kunde|angebot|check|newsletter|anfrage|willkommen|api)\//.test(p));
     expect(seiten.sort()).toEqual([...NUR_WEITERLEITUNG].sort());
     for (const p of NUR_WEITERLEITUNG) expect(lies(p)).toMatch(/redirect\(/);
   });
@@ -73,7 +73,7 @@ describe('Routen: ein Weg statt zwei', () => {
 });
 
 describe('Stapel: Meilensteine führen in die Planung', () => {
-  // ZOE setzt Meilensteine im Bestand „meilensteine“ (Planung, Lichtfäden) — die Bau-Roadmap ist etwas anderes.
+  // Manni setzt Meilensteine im Bestand „meilensteine“ (Planung, Lichtfäden) — die Bau-Roadmap ist etwas anderes.
   // 08.10. (Phase 0): die Vollansicht StapelVoll ist der Reiter „Protokoll“ (StapelProtokoll, ohne eigene Gruppen-Links).
   it('StapelView verlinkt über WEG.jahr(), nicht /os/roadmap', () => {
     for (const p of ['components/os/StapelView.tsx']) {
@@ -91,7 +91,7 @@ describe('OKR: ein Ort für Ziele', () => {
     const { default: konfig } = await import('../next.config.mjs');
     const regeln = await (konfig as { redirects: () => Promise<{ source: string; destination: string }[]> }).redirects();
     expect(regeln.find(r => r.source === '/os/okr')?.destination).toBe('/os/planung/jahr?space=business');
-    // Der Agent selbst bleibt (ZOE ruft /api/okr) — nur sein Verweis zeigt in die Planung.
+    // Der Agent selbst bleibt (Manni ruft /api/okr) — nur sein Verweis zeigt in die Planung.
     expect(existsSync(path.join(wurzel, 'app/api/okr/route.ts'))).toBe(true);
     expect(lies('lib/make-one/agents-data.ts')).not.toMatch(/href: '\/os\/okr'/);
   });

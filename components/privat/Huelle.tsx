@@ -11,7 +11,7 @@ import Link from 'next/link';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { RAEUME, MEHR_EINTRAEGE, aktiverRaum, kuerzel } from '@/lib/make-one/zuhause-raeume';
-import { ZOE_FRAGEN_EREIGNIS } from '@/lib/zoe/crm-bezug';
+import { MANNI_FRAGEN_EREIGNIS } from '@/lib/manni/crm-bezug';
 import { assistentName } from '@/lib/make-one/assistent';
 import { Glocke } from '@/components/os/Glocke';
 
@@ -87,7 +87,7 @@ function MakiPille() {
   const [text, setText] = useState('');
   const name = assistentName();
   const oeffnen = (frage?: string) => {
-    window.dispatchEvent(new CustomEvent(ZOE_FRAGEN_EREIGNIS, { detail: { ziel: 'zoe', ...(frage ? { text: frage } : {}) } }));
+    window.dispatchEvent(new CustomEvent(MANNI_FRAGEN_EREIGNIS, { detail: { ziel: 'zoe', ...(frage ? { text: frage } : {}) } }));
   };
   return (
     <form className="zh-maki" role="search" aria-label={`${name} fragen`}

@@ -29,7 +29,7 @@ import { definitionPruefen, laufFremd, sperrtSpeichern, sperrtVeroeffentlichen, 
 import { kantenVon, alleSchritte, schloesser, phasen, schritteDer, flussPruefen, startKnoten } from '@/lib/prozesse/fluss';
 import { schlossFehlt } from '@/lib/prozesse/schloss';
 import { ROLLEN_WERTE, POSTFACH_WERTE, GESELLSCHAFT_DES_FALLS, type AuswahlQuelle } from '@/lib/prozesse/baustein-katalog';
-import { VORSCHLAG_ARTEN } from '@/lib/zoe/crm-vorschlag';
+import { VORSCHLAG_ARTEN } from '@/lib/manni/crm-vorschlag';
 import { STUFEN } from '@/lib/crm/pipeline';
 import { BUSINESS_GESELLSCHAFTEN } from '@/lib/einheiten';
 import { PROZESS_EREIGNISSE, DATUMS_FELDER, FALL_FELDER } from '@/lib/prozesse/ausloeser';
@@ -292,7 +292,7 @@ describe('Motor mit echtem Fall', () => {
     const f = (await faelleFuerProzesse(heute))['m-b2'];
     expect(f).toMatchObject({ status: 'laeuft', phase: 'Start', bestaetigungOffen: expect.any(Boolean), willkommenOffen: false, reportFaellig: expect.any(Boolean), pulsKritisch: false, pulsGespraechOffen: false });
     expect(f.wartetKunde).toBeGreaterThan(0);
-    const { lege } = await import('@/lib/zoe/stapel');
+    const { lege } = await import('@/lib/manni/stapel');
     await lege({ werkzeug: 'fulfillment_puls_gespraech', gruppe: 'fulfillment', titel: 'Gespräch anbieten', nachher: 'Follow-up', eingabe: { mandatId: 'm-b2', pulsId: 'pu-probe' }, quelle: 'lauf', bezug: { art: 'fulfillment', id: 'k:puls:pu-probe' } });
     expect((await faelleFuerProzesse(heute))['m-b2'].pulsGespraechOffen).toBe(true);
   });

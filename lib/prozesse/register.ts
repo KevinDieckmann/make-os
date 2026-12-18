@@ -53,7 +53,7 @@ export const SYSTEM_PROZESSE: readonly ProzessDef[] = [
   {
     // lib/heads/lauf.ts, lib/heads/takt.ts, lib/heads/autonomie.ts
     id: 'sp-head-takt', titel: 'Head-Takt (Vorschläge der Heads)', quelle: 'system', band: 'fuehrung',
-    steckbrief: { ausloeser: 'Takt werktags 7–22 Uhr, höchstens 12 Läufe je Head und Tag', eingang: 'Datenpaket des Bereichs, Lernstand, Gedächtnis', ergebnis: 'Geprüfte Vorschläge im Freigabe-Stapel', empfaenger: 'Die zuständige Person', eigner: 'ZOE (Agenten)' },
+    steckbrief: { ausloeser: 'Takt werktags 7–22 Uhr, höchstens 12 Läufe je Head und Tag', eingang: 'Datenpaket des Bereichs, Lernstand, Gedächtnis', ergebnis: 'Geprüfte Vorschläge im Freigabe-Stapel', empfaenger: 'Die zuständige Person', eigner: 'Manni (Agenten)' },
     phasen: [
       phase('paket', 'Datenpaket', [schritt('pa-1', 'Fachdaten zusammentragen', 'Nie private Notizen, nie gesperrte Personen im Paket.'), schritt('pa-2', 'Grundlauf (Regelwerk)', 'Ohne Modell — bei leerem Guthaben IST er das Ergebnis.')]),
       phase('modell', 'Modell & Prüfer', [
@@ -68,7 +68,7 @@ export const SYSTEM_PROZESSE: readonly ProzessDef[] = [
         schritt('fr-4', 'Aufgabe bzw. nächster Schritt'),
       ]),
     ],
-    link: { href: WEG.agenten(), text: 'ZOE › Agenten' },
+    link: { href: WEG.agenten(), text: 'Manni › Agenten' },
   },
   {
     // lib/planung/kaskade.ts, lib/planung/meilenstein-kette.ts, lib/kapazitaet/modell.ts
@@ -136,7 +136,7 @@ export const SYSTEM_PROZESSE: readonly ProzessDef[] = [
         schritt('ei-3', 'Kontakt anlegen', 'Herkunft „Anfrage über …“, Dublette über die Adresse bzw. Nummer.'),
         schritt('ei-4', 'Zuordnen per Klick', 'Erst „Zuordnen“ schreibt den Verlauf der Akte — nie automatisch.'),
       ]),
-      phase('antwort', 'Antwort', [nachricht('aw-1', 'Antwort als Entwurf', 'ZOE schlägt vor, gesendet wird nur per Klick.')]),
+      phase('antwort', 'Antwort', [nachricht('aw-1', 'Antwort als Entwurf', 'Manni schlägt vor, gesendet wird nur per Klick.')]),
       // 30.10. (Kreislauf sehen): die übrigen Vorschläge, die die Inbox im Gespräch macht (lib/inbox/gespraech-server.ts `vorschlaegeFuer`) — nichts davon
       // passiert von selbst; je Gespräch höchstens drei, jeder erst per Klick.
       phase('vorschlaege', 'Vorschläge im Gespräch', [
@@ -392,7 +392,7 @@ export const SYSTEM_PROZESSE: readonly ProzessDef[] = [
     uebergaben: [{ nach: 'sp-monatsabschluss', text: 'bezahlt' }],
   },
   {
-    // lib/zoe/takt.ts, app/api/tagesstart (Morgenlauf: Serien, Fristen, Fulfillment-Ausführung, Wochenplan, Aufräumen)
+    // lib/manni/takt.ts, app/api/tagesstart (Morgenlauf: Serien, Fristen, Fulfillment-Ausführung, Wochenplan, Aufräumen)
     id: 'sp-morgenlauf', titel: 'Morgenlauf & System-Takt', quelle: 'system', band: 'unterstuetzung',
     steckbrief: { ausloeser: 'Takt alle fünf Minuten, Morgenlauf einmal am Tag', eingang: 'Bestände der Instanz', ergebnis: 'Abgeglichen, fällige Läufe erledigt, aufgeräumt', empfaenger: 'Alle Bereiche', eigner: 'Head of IT' },
     phasen: [

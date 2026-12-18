@@ -28,7 +28,7 @@ freigegeben … an die Head ofs, wenn gewollt.“ Antworten: ENTSCHEIDUNGEN_FRAG
   Abholen, nie beim Lesen; Altbestand bleibt liegen). Freigabe eines KI-Mediums nur mit bestätigter Kennzeichnung (`kiZeichenBestaetigt` → `marketing.kiKennzeichnung`);
   Inhalt mit `X-KI-Generiert`, `?herkunft=1` = Herkunftsangabe. Ein Foto geht als Vorlage an eine Bild-KI NUR über `kiVorlageLaden` (`anKiGruende`: Business,
   Personen nur mit Einwilligung „KI“, nie Unbekannte/Minderjährige/fremde Fotografen) und mit KI-Kategorie `medien` (Schalter je Person „Bilder an die KI“,
-  `KiPersonSchalter.bilderAnKi`, Vorgabe aus → `KiSchalter.bilder`, Tor-Grund `medien-aus`). Agenten-Werkzeuge der Medien (nicht im ZOE-Register):
+  `KiPersonSchalter.bilderAnKi`, Vorgabe aus → `KiSchalter.bilder`, Tor-Grund `medien-aus`). Agenten-Werkzeuge der Medien (nicht im Manni-Register):
   lib/agenten/medien-werkzeuge.ts (`MEDIEN_AGENTEN`: Heads Marketing/Event lesen, Mitarbeiter `marketing-bild-video` erzeugt) — Bilder als Vorschlag (Stapel
   `ki_bild`), Video und alles nach Fremdtext nur als Auftrag (`ki_auftrag`, lib/medien/ki-stapel.ts, nie Sammelfreigabe). „An Head geben“ nur an `MEDIEN_HEADS`
   (Thread über POST /api/agenten/faden); Glocke Art `medien` (neutral). Einhängen in die Schleife: `medienAngebotErgaenzen` + `mitMedien` (Kopf der Datei).

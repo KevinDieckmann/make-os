@@ -1,6 +1,6 @@
 // ─── Arbeitsrahmen je Person — Business-freie Zeiten (rein, client-sicher, 08.10., Lücke 7) ─────────────────────────
 // Kevin (ROADMAP_Q4 › Lücken, 08.10.): „Business-freie Zeiten wirken nicht → ein Arbeitsrahmen je Person; Business-frei sperrt
-// Kalender, Kapazität, ZOE, Heads und Glocke.“ Fragebogen Teil 3: „Business-freie Zeiten durchsetzen.“
+// Kalender, Kapazität, Manni, Heads und Glocke.“ Fragebogen Teil 3: „Business-freie Zeiten durchsetzen.“
 //
 // EINE Regel für alle Stellen, die fragen „ist diese Person gerade (oder dann) Business-frei?“:
 //   Grundlage  die gemeinsamen Zeiten der Familie (Familie › Rahmen, `Einstellungen.businessFrei` im Bestand
@@ -13,7 +13,7 @@
 //   · „von“ = „bis“ heißt 24 Stunden ab „von“ (00:00–00:00 = der ganze Tag).
 // Gerechnet wird in Berliner Wandzeit („YYYY-MM-DDTHH:mm:ss“, lib/zeit/kalender-kern.ts) — die Zeitumstellung ändert nichts an
 // einem Fenster (22:00–06:00 bleibt 22:00–06:00, in der Nacht der doppelten Stunde dauert es eine Stunde länger). Die Zeichenketten
-// sind gleich lang und vergleichen sich daher wie Zeiten. Alle anderen Stellen (Kalender, Kapazität, ZOE, Heads, Glocke) lesen NUR
+// sind gleich lang und vergleichen sich daher wie Zeiten. Alle anderen Stellen (Kalender, Kapazität, Manni, Heads, Glocke) lesen NUR
 // hierüber — der Server-Lader ist lib/arbeitsrahmen/server.ts.
 
 import { tagPlus, wandAus, wochentag as isoWochentag } from '@/lib/zeit/kalender-kern';
@@ -173,17 +173,17 @@ export function terminIstBusiness(t: { art: string; bereich?: string | null; kal
 }
 
 /**
- * ZOE-Werkzeug-Gruppen, die Business sind (lib/zoe/register.ts): Markttraktion/CRM, Kontakte der Kartei, Kunden, Business-Index,
- * Firmen-Finanzen. Im Hintergrund (Takt, Läufe) legt ZOE in einer Business-freien Zeit damit nichts an (lib/zoe/ausfuehren.ts).
+ * Manni-Werkzeug-Gruppen, die Business sind (lib/manni/register.ts): Markttraktion/CRM, Kontakte der Kartei, Kunden, Business-Index,
+ * Firmen-Finanzen. Im Hintergrund (Takt, Läufe) legt Manni in einer Business-freien Zeit damit nichts an (lib/manni/ausfuehren.ts).
  * Privates („haushalt“, „gesundheit“, „aufgaben“ …) bleibt frei.
  */
-export const ZOE_BUSINESS_GRUPPEN: ReadonlySet<string> = new Set(['markttraktion', 'kontakte', 'kunden', 'business', 'finanzen']);
-/** Der Satz für ZOE, wenn ein Hintergrundlauf in der freien Zeit etwas Business-mäßiges anlegen wollte. */
-export const ZOE_ZURUECKGEHALTEN = 'ZURÜCKGEHALTEN — gerade Business-freie Zeit: Business-Vorschläge legt ZOE erst danach an. Nichts gespeichert, nichts im Stapel.';
+export const MANNI_BUSINESS_GRUPPEN: ReadonlySet<string> = new Set(['markttraktion', 'kontakte', 'kunden', 'business', 'finanzen']);
+/** Der Satz für Manni, wenn ein Hintergrundlauf in der freien Zeit etwas Business-mäßiges anlegen wollte. */
+export const MANNI_ZURUECKGEHALTEN = 'ZURÜCKGEHALTEN — gerade Business-freie Zeit: Business-Vorschläge legt Manni erst danach an. Nichts gespeichert, nichts im Stapel.';
 
 /**
- * Neutraler Hinweis im ZOE-Gespräch (lib … app/api/kimmi): ZOE stößt keine Business-Themen an und plant keine Arbeit hinein;
- * fragt die Person selbst, hilft ZOE ganz normal. Keine Familieninhalte, kein Grund — nur „gerade“ und „bis wann“ (`bisText`).
+ * Neutraler Hinweis im Manni-Gespräch (lib … app/api/kimmi): Manni stößt keine Business-Themen an und plant keine Arbeit hinein;
+ * fragt die Person selbst, hilft Manni ganz normal. Keine Familieninhalte, kein Grund — nur „gerade“ und „bis wann“ (`bisText`).
  */
 export function businessFreiSatz(name: string, bis: string): string {
   return `GERADE BUSINESS-FREI (${bis}): Für ${name} ist jetzt Business-freie Zeit. Stoß von dir aus keine Business-Themen an (Markttraktion, Deals, Firmen-Finanzen, Arbeitsaufgaben), schlage keine Arbeit in dieser Zeit vor und lege keine Business-Vorschläge an. Fragt ${name} selbst nach etwas Geschäftlichem, hilf ganz normal.`;

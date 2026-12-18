@@ -31,4 +31,4 @@ Ausgelagert aus der Projekt-`CLAUDE.md` (21.11.2026, Text unverändert). Die Ker
   erfundene IDs, Sperren und unzulässige Kanäle, Vollzug/unbelegte Zahlen →
   Korrekturrunde; Freigabe-Liste `head-<id>`; angenommen = nächster Schritt an
   der Person oder Aufgabe). Nie `privatNotiz`, nie gesperrte Personen ins Paket.
-  Takt in `lib/heads/takt.ts`, eingehängt in `lib/zoe/takt.ts`.
+  Takt in `lib/heads/takt.ts`, eingehängt in `lib/manni/takt.ts`.

@@ -1,13 +1,13 @@
 // ─── Art. 17 / Art. 15 über die WEITEREN Speicher mit Personenbezug (29.09., Paket D-B #69/#74/#30/#48/#93) ─
 // `lib/crm/person-bestaende.ts` kannte neun Speicher (Kartei, CRM, Ablage, Konflikte, Heads, Replay, Signale,
 // Aufgaben, Import-Läufe). Eine gelöschte Person stand aber weiter im Altbestand `netzwerk` (Startfläche), in den
-// Postfach- und Kalender-Zwischenspeichern, in ZOE-Verlauf, -Gedächtnis, -Protokoll und -Stapel, in den dauerhaften
-// ZOE-Entscheidungen, im Änderungsprotokoll (Fingerabdruck), im Agenten-Log, in Meldungen und in der Umzugs-Kopie
+// Postfach- und Kalender-Zwischenspeichern, in Manni-Verlauf, -Gedächtnis, -Protokoll und -Stapel, in den dauerhaften
+// Manni-Entscheidungen, im Änderungsprotokoll (Fingerabdruck), im Agenten-Log, in Meldungen und in der Umzugs-Kopie
 // „CRM vor Brain-Umzug“ im Archiv. Diese Datei räumt genau diese Speicher — `personEntfernen` ruft sie am Ende.
 //
 // Zwei Behandlungen (Register: lib/crm/speicher-register.ts):
 //   entfernen  Einträge, die die Person IDENTIFIZIEREN oder nennen, fallen ganz weg (Altbestände mit eigener Person,
-//              Mail-Zwischenspeicher, ZOE-Gedächtnis/-Protokoll/-Stapel). Der Rest wird zusätzlich getilgt.
+//              Mail-Zwischenspeicher, Manni-Gedächtnis/-Protokoll/-Stapel). Der Rest wird zusätzlich getilgt.
 //   tilgen     der Eintrag bleibt (eure Arbeit, Kalender, Gespräche, Entscheidungen), aber Kennung, E-Mail-Adressen,
 //              voller Name und Protokoll-Fingerabdrücke der Person werden „[gelöscht]“ bzw. `c#geloescht`;
 //              Schlüssel eines Objekts, die genau die Kennung oder eine Adresse sind, fallen weg.
@@ -492,7 +492,7 @@ export const WEITERE_SPEICHER: readonly WeitererSpeicher[] = [
   { name: 'kalender-bezug', muster: /^kalender-bezug$/, behandlung: 'entfernen', wirkung: kalenderBezugOhne },
   { name: 'meetings', muster: /^meetings$/, behandlung: 'tilgen', wirkung: tilgen },
   { name: 'zoe-verlauf', muster: /^zoe-verlauf$/, behandlung: 'tilgen', wirkung: tilgen },
-  // Art. 15 zählt nur, was ZOE noch weiß — vergessene Fakten (Altbestand trägt dort noch den Satz, bis zum nächsten Schreiben) nie (Nachschliff 09.10.).
+  // Art. 15 zählt nur, was Manni noch weiß — vergessene Fakten (Altbestand trägt dort noch den Satz, bis zum nächsten Schreiben) nie (Nachschliff 09.10.).
   { name: 'zoe-gedaechtnis', muster: /^zoe-gedaechtnis$/, behandlung: 'entfernen', wirkung: eintraegeRaus('fakten'), zaehlen: (cur, m) => tilgeTief({ ...cur, fakten: liste(cur, 'fakten').filter(f => !(f as Obj)?.geloeschtAm) }, m).n },
   { name: 'zoe-protokoll', muster: /^zoe-protokoll$/, behandlung: 'entfernen', wirkung: eintraegeRaus('eintraege') },
   { name: 'zoe-stapel', muster: /^zoe-stapel$/, behandlung: 'entfernen', wirkung: eintraegeRaus('vorschlaege') },

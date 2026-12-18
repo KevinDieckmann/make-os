@@ -1,5 +1,5 @@
 // ─── Wächter: Körper-Profil nur für die Person selbst (08.10. abends, Fragebogen Teil 3, Frage 2) ────────────────────
-// Kevin: „Körper-Reiter sieht nur die Person selbst“ · „ZOE nutzt Gesundheitsinhalte nur mit Einwilligung ‚an die KI‘“.
+// Kevin: „Körper-Reiter sieht nur die Person selbst“ · „Manni nutzt Gesundheitsinhalte nur mit Einwilligung ‚an die KI‘“.
 // Sicht B bekommt nichts aus A — auch wenn A seine Gesundheit mit B teilt, auch mit ?fuer=, nie über den Dienstweg.
 // Eigener Datenordner, erfundene Personen und Inhalte — nie der echte Bestand. Neue Instanz (Vorgabe „sparsam“): ohne
 // Einwilligung (a) kein Schreiben.

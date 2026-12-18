@@ -4,7 +4,7 @@
 
 import { alleFragen, type FrageMitAbschnitt } from './katalog';
 import { OFFENE_ZUSATZFRAGEN } from './ablauf';
-import { ABSCHNITT_SATZ, BELEG_BAUSTEINE, belegHilfe } from './zoe-texte';
+import { ABSCHNITT_SATZ, BELEG_BAUSTEINE, belegHilfe } from './manni-texte';
 import type { CheckVorlage, FrageTyp } from './typen';
 
 export interface OeffentlicheFrage {

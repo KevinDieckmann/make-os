@@ -17,7 +17,7 @@ const ablage = new Map<string, { v: number; t: number; wert: unknown; laeuft?: P
 // 27.09. (Tempo-Prüfung): dazu Zeit & Fokus (`zeit`, schreibt alle zwei Minuten je Person), Tageslauf, CRM-Signale,
 // die Kalender-Stände von iCloud, Verläufe (Traktion, Business, Performance) und die Flächen-Gestaltung — keiner dieser
 // Bestände ist Eingang eines Index, aber jeder machte bis dahin ALLES Gemerkte ungültig; der Speicher war nie warm.
-// 29.09.: dazu das Änderungsprotokoll (Monatsdateien), ZOE-Stapel/-Protokoll/-Entscheidungen, der Brain-Spiegel der App
+// 29.09.: dazu das Änderungsprotokoll (Monatsdateien), Manni-Stapel/-Protokoll/-Entscheidungen, der Brain-Spiegel der App
 // und der laufende Fokus je Person — viel geschrieben, Eingang höchstens mit TTL (wie agent-log/zoe-auftraege).
 // 29.09. (Paket D-C): dazu die Idempotenz-Ablage (`anfragen-ergebnis`, jede wiederholbare Wirkung schreibt zweimal), das
 // Absichtsprotokoll (`absichten--*`, je Schritt eines Mehr-Bestand-Vorgangs) und die Weiterleitungstabelle des

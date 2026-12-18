@@ -1,5 +1,5 @@
 // ─── Markttraktion — Übergabe an Kevin oder Malin (Server) ──────────────────
-// Genutzt von /api/crm/uebergabe und ZOE (Werkzeug uebergeben). Wirkung:
+// Genutzt von /api/crm/uebergabe und Manni (Werkzeug uebergeben). Wirkung:
 // Zuständigkeit wechselt (Kontakt: „Hält die Beziehung“, Chance: besitzer,
 // sonst zustaendig), am Kontakt steht die Übergabe im Verlauf, mit Notiz und
 // Frist wird sie dort zum nächsten Schritt (→ Power Hour der anderen Person),
@@ -34,7 +34,7 @@ const tagOk = (v: unknown) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.te
 export interface UebergabeEingabe { art?: string; id?: string; ids?: string[]; an?: string; notiz?: string; frist?: string }
 export type UebergabeErgebnis = { ok: true; anzahl: number; an: string; aufgabe: boolean; text: string } | { ok: false; fehler: string; status: number };
 
-/** `protokollWer` fürs Änderungsprotokoll (Route: `werAus(req)`, ZOE: `{ art: 'zoe', person }`); fehlt es, gilt die laufende Anfrage. */
+/** `protokollWer` fürs Änderungsprotokoll (Route: `werAus(req)`, Manni: `{ art: 'zoe', person }`); fehlt es, gilt die laufende Anfrage. */
 export async function uebergeben(b: UebergabeEingabe, person: string, protokollWer?: Wer, herkunft?: { quelle: 'zoe'; freigegebenVon?: string }): Promise<UebergabeErgebnis> {
   const art = UEBERGABE_ARTEN.includes(b.art as Art) ? (b.art as Art) : null;
   const an = wer(b.an);

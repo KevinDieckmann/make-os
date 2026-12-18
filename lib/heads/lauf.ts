@@ -164,7 +164,7 @@ export async function headLauf(a: HeadAuftrag): Promise<HeadErgebnis> {
     // Zwei Cache-Punkte: System (stabil) und das Datenpaket — so trifft die Korrekturrunde den Cache.
     const erste = [{ role: 'user', content: [{ type: 'text', text: daten_, cache_control: { type: 'ephemeral' } }, { type: 'text', text: aufg }] }];
     const ruf = (messages: unknown[], zweck: string) => askText({ system: SYSTEM[a.head], user: '', messages, model: modell, effort: review ? 'high' : 'medium', schema: SCHEMA as unknown as Record<string, unknown>, cacheSystem: true, maxTokens: review ? 16000 : 10000, timeoutMs: 200_000, zweck,
-      // Datenschutz (05.10.): der Takt läuft als Hintergrund (Schalter, Pseudonymisierung der Kontaktnamen), von Hand/ZOE als Aufruf.
+      // Datenschutz (05.10.): der Takt läuft als Hintergrund (Schalter, Pseudonymisierung der Kontaktnamen), von Hand/Manni als Aufruf.
       ki: { lauf: a.ausgeloest === 'takt' ? 'hintergrund' : 'aufruf', person: a.person, kategorien: Array.from(new Set<KiKategorie>([...(mitKalender ? ['crm', 'kalender'] as const : ['crm'] as const), ...ereignisKategorien])) } });
     const r1 = await ruf(erste, `${AGENT_ID[a.head]}-${a.modus}`);
     zaehle(r1);
@@ -220,7 +220,7 @@ export async function headLauf(a: HeadAuftrag): Promise<HeadErgebnis> {
   // Fall für Evals ablegen (nur .data, nie im Repo): Datenpaket + erste, ungeprüfte Antwort.
   if (art.roh && a.modus !== 'frage') await updateJson<ReplayStand>(`heads-replay-${a.head}`, s => ({ faelle: [...(s?.faelle ?? []), { zeit: jetzt, modus: a.modus, person: a.person ?? 'system', heute, quelle: art.quelle, modell: bericht.modell, daten, roh: art.roh! }].slice(-25) }));
 
-  // Interne Kleinigkeiten selbst (Kevin 25.09.) — nie bei ZOE-Fragen, nie wenn ausgeschaltet.
+  // Interne Kleinigkeiten selbst (Kevin 25.09.) — nie bei Manni-Fragen, nie wenn ausgeschaltet.
   const auto = a.ausgeloest === 'zoe' || OHNE_AUTO_MODI.has(a.modus) ? 0 : await autoUebernehmen(a.head, bericht.id, a.person, jetzt);
   // Je Person (08.10.): ausgelöst von einer Person → ihr Lauf; der Takt ist ein Systemlauf (ohne Person).
   await logRun(AGENT_ID[a.head], `${MODI[a.head].find(m => m.id === a.modus)?.label} · ${antwort.status}${art.quelle === 'regelwerk' ? ' · Regelwerk' : ''}`, { vorschlaege: antwort.vorschlaege.map(v => v.titel), gestrichen: pruefung!.gestrichen.length, unbelegt: pruefung!.unbelegt.length, quelle: art.quelle }, { person: a.ausgeloest === 'takt' ? null : a.person });

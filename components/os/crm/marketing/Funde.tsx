@@ -6,7 +6,7 @@ import { WEG } from '@/lib/wege';
 // ─── Markttraktion · Marketing › Homepage-Funde (30.10.2026, KAMPAGNE_HOMEPAGE_PLAN.md) ──────────────────────────────────────
 // Die eine Stelle der Kampagne „Homepage“: einrichten (Kampagne + Segment), Gebiete/Branchen/Menge, Absender, Angebot, „eigenes Risiko“
 // (nur Inhaber, Hinweis bleibt sichtbar), Lauf jetzt, Fund von Hand (z. B. auf Google Maps gesehen), die Funde mit Bewertung, Vorschau,
-// Mail-Entwurf und Anruf-Leitfaden. Übernehmen/Senden = Freigabe im ZOE-Stapel (hier als Knopf, derselbe Weg). Zahlen nur vom Server.
+// Mail-Entwurf und Anruf-Leitfaden. Übernehmen/Senden = Freigabe im Manni-Stapel (hier als Knopf, derselbe Weg). Zahlen nur vom Server.
 
 import { useCallback, useEffect, useState } from 'react';
 import { FARBE as C, TYP } from '@/lib/make-one/design';
@@ -79,7 +79,7 @@ export function Funde({ zuKontakt }: { zuKontakt: (id: string) => void }) {
       <Karte>
         <Ueberschrift>Kampagne „Homepage“</Ueberschrift>
         <p style={{ margin: '0 0 10px', fontSize: TYP.bedien, color: C.inkDim }}>
-          Jeden Abend sucht der Agent Betriebe ohne oder mit schlechter Website, prüft sie und bereitet eine Vorschau der neuen Seite, eine Mail und einen Anruf-Leitfaden vor. Nichts geht raus, bevor jemand im ZOE-Stapel freigibt.
+          Jeden Abend sucht der Agent Betriebe ohne oder mit schlechter Website, prüft sie und bereitet eine Vorschau der neuen Seite, eine Mail und einen Anruf-Leitfaden vor. Nichts geht raus, bevor jemand im Manni-Stapel freigibt.
         </p>
         <Hinweis art={e.eigenesRisiko ? 'kritisch' : 'achtung'} titel={e.eigenesRisiko ? `Mail + Anruf auf eigenes Risiko — eingeschaltet von ${e.eigenesRisiko.von} am ${datum(e.eigenesRisiko.seit.slice(0, 10))}` : 'Kanal-Ampel rot: Kaltmail und Kaltanruf'}>
           {d.risikoHinweis}
@@ -222,7 +222,7 @@ export function Funde({ zuKontakt }: { zuKontakt: (id: string) => void }) {
                     {f.grund && <Hinweis art="info" titel="Grund">{f.grund}</Hinweis>}
                     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                       <Knopf leise onClick={() => { window.open(`/api/crm/funde/vorschau?id=${encodeURIComponent(f.id)}`, '_blank', 'noopener'); }}>Vorschau ansehen</Knopf>
-                      {f.vorschlagId && f.status === 'vorbereitet' && <Knopf haupt onClick={async () => { await tun({ id: f.vorschlagId, entscheidung: 'freigeben' }, '/api/zoe/stapel'); }}>{e.eigenesRisiko && f.email ? 'Freigeben und Mail senden' : 'Freigeben (übernehmen)'}</Knopf>}
+                      {f.vorschlagId && f.status === 'vorbereitet' && <Knopf haupt onClick={async () => { await tun({ id: f.vorschlagId, entscheidung: 'freigeben' }, '/api/manni/stapel'); }}>{e.eigenesRisiko && f.email ? 'Freigeben und Mail senden' : 'Freigeben (übernehmen)'}</Knopf>}
                       {(f.status === 'vorbereitet' || f.status === 'neu') && <Knopf leise onClick={async () => { if (await bestaetigen({ titel: 'Diesen Fund verwerfen?', text: 'Er kommt nicht wieder.', ja: 'Verwerfen' })) await tun({ aktion: 'verwerfen', id: f.id }); }}>Verwerfen</Knopf>}
                       {f.status === 'uebernommen' && !f.post && e.eigenesRisiko && f.email && <Knopf leise onClick={async () => { await tun({ aktion: 'senden', id: f.id }); }}>Mail senden</Knopf>}
                       {f.kontaktId && f.status !== 'vorbereitet' && <Knopf leise onClick={() => zuKontakt(f.kontaktId!)}>Zur Person</Knopf>}

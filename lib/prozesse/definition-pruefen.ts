@@ -34,7 +34,7 @@ export interface PruefKontext extends AgentKontext {
   prozess?: (id: string) => { titel: string; veroeffentlicht: boolean; schnittstelle?: ProzessSchnittstelle } | null;
   /** Gültige Werte einer Auswahlquelle (Masken). */
   auswahl?: (q: AuswahlQuelle) => readonly string[] | null;
-  /** Arten eines CRM-Vorschlags (lib/zoe/crm-vorschlag.ts `VORSCHLAG_ARTEN`) — feste Werte der CRM-Bausteine. */
+  /** Arten eines CRM-Vorschlags (lib/manni/crm-vorschlag.ts `VORSCHLAG_ARTEN`) — feste Werte der CRM-Bausteine. */
   vorschlagArten?: readonly string[];
 }
 
@@ -83,7 +83,7 @@ export function knotenBefunde(k: K, d: ProzessDefinition, kx: PruefKontext = {})
       }
       break;
     case 'agent': {
-      if (!k.agent) { raus.push(b('offen', `${titel}: wähle ZOE, einen Head, einen Skill oder einen Fach-Agenten.`, k.id)); break; }
+      if (!k.agent) { raus.push(b('offen', `${titel}: wähle Manni, einen Head, einen Skill oder einen Fach-Agenten.`, k.id)); break; }
       raus.push(...agentAus(k.agent, kx, k.id).befunde);
       if (e?.agentFest) {
         const w = e.agentFest.wer;

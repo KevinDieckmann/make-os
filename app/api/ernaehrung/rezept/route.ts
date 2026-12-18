@@ -1,5 +1,5 @@
 // ─── MAKE OS — Ein Rezept zu einem Gericht (26.09.) ─────────────────────────
-// POST { name, beschreibung?, text?, tag?, mahlzeit? } → ZOE schreibt Zutaten,
+// POST { name, beschreibung?, text?, tag?, mahlzeit? } → Manni schreibt Zutaten,
 // Zubereitung, Dauer, Portionen für die Profile des Haushalts — oder bringt ein
 // eingefügtes Rezept (`text`, z. B. aus einer Webseite kopiert) in diese Form.
 // Das Rezept wird gespeichert und, wenn Tag/Mahlzeit dabei sind, dem Plan-Feld zugeordnet.

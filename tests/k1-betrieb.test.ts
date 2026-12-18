@@ -12,9 +12,9 @@ process.env.MAKE_OS_DATEN_DIR = ordner;
 delete process.env.MAKE_OS_DATEN_SCHLUESSEL;
 afterAll(() => { rmSync(ordner, { recursive: true, force: true }); });
 
-describe('ZOE: Browser-Kontext zählt als Fremdtext, Gedächtnis/Notiz nur als Vorschlag (#98)', () => {
-  let s: typeof import('@/lib/zoe/gespraech-schutz');
-  beforeAll(async () => { s = await import('@/lib/zoe/gespraech-schutz'); });
+describe('Manni: Browser-Kontext zählt als Fremdtext, Gedächtnis/Notiz nur als Vorschlag (#98)', () => {
+  let s: typeof import('@/lib/manni/gespraech-schutz');
+  beforeAll(async () => { s = await import('@/lib/manni/gespraech-schutz'); });
 
   it('nicht leerer Kontext → fremd gelesen; leer/fehlend → nicht', () => {
     expect(s.kontextIstFremd('Kontaktkarte: Anna Beispiel, Notiz …')).toBe(true);
@@ -35,9 +35,9 @@ describe('ZOE: Browser-Kontext zählt als Fremdtext, Gedächtnis/Notiz nur als V
     const route = readFileSync('app/api/kimmi/route.ts', 'utf8');
     expect(route).toMatch(/const kontextFremd = kontextIstFremd\(payload\.context\);/);
     // 29.09. (#K1): Termintitel im Prompt zählen ebenfalls als Fremdtext.
-    // Seit Paket 4a (09.10.) steht die Marke am ZOE-Thread (Server); ohne Thread wie bisher aus dem Verlauf. Die Schleife ist EINE
-    // (lib/agenten/schleife.ts) — sie reicht den laufenden Zustand `z` an den Handler der Route.
-    expect(route).toMatch(/const fremdGelesen = kontextFremd \|\| lage\.kalenderFremd \|\| \(zug \? zug\.faden\.fremdGelesen : verlaufFremd\(payload\.verlauf, quelleVon\)\);/);
+    // Seit Paket 4a (09.10.) steht die Marke am Manni-Thread (Server). Seit 18.12. (Bank-Härtung) zählt ein mitgeschickter Verlauf nicht mehr;
+    // ein Merksatz aus fremdem Text im Prompt macht das Gespräch „fremd gelesen“. Die Schleife ist EINE (lib/agenten/schleife.ts).
+    expect(route).toMatch(/const fremdGelesen = kontextFremd \|\| lage\.kalenderFremd \|\| gedaechtnisFremd \|\| \(zug \? zug\.faden\.fremdGelesen : false\);/);
     expect(route).toMatch(/const vorschlagen = nurVorschlag\(name, a\.input, z\.fremdGelesen\)( \|\| webAuftrag)?;/);
     // 29.09. (D-B #90): run_agent geht durch denselben Schutz (agentNurVorschlag) statt daran vorbei.
     expect(route).toMatch(/agentNurVorschlag\(agentId, z\.fremdGelesen, z\.vertraulich\)/);

@@ -3,7 +3,7 @@
 //      anderen Person nie, nie Gefühle; Ernährung: Profile nur über `profileFuerBetrachter`, Gesundheit nur mit Einwilligung.
 //   2. Kennzahlen im Kopf: Traktion, Privat (nur mit privatem Finanzzugang), Gesundheit (nur eigene, nur mit (a)) — Fehler → Wert fehlt.
 //   3. (a) voller Thread endet sichtbar · (b) Thread-Kosten (US-Cent) gegen Budget (Euro-Cent) über EINE Umrechnung · (c) Hintergrundaufgabe
-//      bei ZOE → 400 · (d) meine_aufgaben / projekt_unterlagen / datei_lesen nur im Bereich des Heads.
+//      bei Manni → 400 · (d) meine_aufgaben / projekt_unterlagen / datei_lesen nur im Bereich des Heads.
 //   4. Markttraktion-Takt mit Inhalte-Ausnahme bzw. Glocke; Prospect-Agent schreibt per PATCH mit Stand.
 // Eigener Datenordner, erfundene Konten (`@example.invalid`), kein Netz, kein Modell.
 import { meldungVon } from '@/lib/werkzeuge/vertrag';
@@ -31,8 +31,8 @@ vi.mock('@/lib/crm/traktion-index', async orig => ({ ...(await orig<typeof impor
 vi.mock('@/lib/privat/speicher', async orig => ({ ...(await orig<typeof import('@/lib/privat/speicher')>()), privatIndexFuer: vi.fn(async () => ({ pi: idx('luft', '1.200 €'), frisch: true })) }));
 vi.mock('@/lib/gesundheit/speicher', async orig => ({ ...(await orig<typeof import('@/lib/gesundheit/speicher')>()), gesundheitsIndexFuer: vi.fn(async () => idx('recovery', '72 %')) }));
 // Der EINE Sendeweg bleibt echt (Glocke) — nur mitgeschrieben; die Inhalte-Ausnahme hat im Test nur person-a.
-vi.mock('@/lib/zoe/an-person', async orig => {
-  const o = await orig<typeof import('@/lib/zoe/an-person')>();
+vi.mock('@/lib/manni/an-person', async orig => {
+  const o = await orig<typeof import('@/lib/manni/an-person')>();
   return {
     ...o,
     inhalteErlaubtFuer: async (p: string) => p === 'person-a',
@@ -306,12 +306,12 @@ describe('3b · Kosten: US-Cent der Threads gegen Euro-Cent der Budgets — EINE
   });
 });
 
-describe('3c · Hintergrundaufgabe bei ZOE wird beim Planen abgelehnt', () => {
-  it('planen → 400 mit Grund; eine alte ZOE-Aufgabe wird nie eingereiht', async () => {
+describe('3c · Hintergrundaufgabe bei Manni wird beim Planen abgelehnt', () => {
+  it('planen → 400 mit Grund; eine alte Manni-Aufgabe wird nie eingereiht', async () => {
     const P = await import('@/lib/agenten/plan-server');
     const r = await P.planen('person-a', { agent: { art: 'zoe' }, titel: 'Wochenrückblick', auftrag: 'Fass die Woche zusammen.', zeitplan: { art: 'einmalig', wann: `${tagPlus(1)}T09:30:00` } });
     expect(r).toMatchObject({ ok: false, status: 400 });
-    expect((r as { fehler: string }).fehler).toBe(P.ZOE_NICHT_GEPLANT);
+    expect((r as { fehler: string }).fehler).toBe(P.MANNI_NICHT_GEPLANT);
     const { planKandidat } = await import('@/lib/agenten/zeitplan');
     expect(planKandidat({ id: 'hg-alt', besitzer: 'person-a', agent: { art: 'zoe' }, titel: 'x', auftrag: 'y', zeitplan: { art: 'wiederkehrend', rhythmus: 'taeglich', uhrzeit: '09:00' }, aktiv: true, erstellt: J })).toBeNull();
     expect(planKandidat({ id: 'hg-neu', besitzer: 'person-a', agent: { art: 'head', headId: 'sales' }, titel: 'x', auftrag: 'y', zeitplan: { art: 'wiederkehrend', rhythmus: 'taeglich', uhrzeit: '09:00' }, aktiv: true, erstellt: J })).not.toBeNull();
@@ -339,7 +339,7 @@ describe('3d · Aufgaben-Leser nur im Bereich des Heads', () => {
   });
 
   it('meine_aufgaben und projekt_unterlagen mit space=business finden nichts aus Privat', async () => {
-    const { WERKZEUGE } = await import('@/lib/zoe/werkzeuge');
+    const { WERKZEUGE } = await import('@/lib/manni/werkzeuge');
     const nurB = meldungVon(await WERKZEUGE.meine_aufgaben.lauf({ space: 'business' }, 'http://intern', 'person-a'));
     expect(nurB).toContain('Business-Auftrag');
     expect(nurB).not.toContain('PRIVATMARKE');
@@ -355,7 +355,7 @@ describe('3d · Aufgaben-Leser nur im Bereich des Heads', () => {
 
 describe('4 · Markttraktion-Takt: Inhalte nur mit Ausnahme, ohne Boten die Glocke', () => {
   it('mit Ausnahme die Zahlen-Nachricht, ohne Ausnahme neutral — beide über den EINEN Sendeweg mit Glocke', async () => {
-    const { runAgent } = await import('@/lib/zoe/agenten');
+    const { runAgent } = await import('@/lib/manni/agenten');
     gesendet.length = 0;
     const a = await runAgent('markttraktion', 'morgen', 'http://intern', 'person-a');
     const b = await runAgent('markttraktion', 'morgen', 'http://intern', 'person-b');
@@ -380,7 +380,7 @@ describe('4 · Prospect-Agent schreibt per PATCH mit Stand', () => {
       { id: 'p-beispiel-1', company: 'Beispiel AG', status: 'neu', addedAt: J },
       { id: 'p-beispiel-2', company: 'Muster GmbH', status: 'neu', addedAt: J, score: 50 },
     ] });
-    const { runAgent } = await import('@/lib/zoe/agenten');
+    const { runAgent } = await import('@/lib/manni/agenten');
     const r = await runAgent('prospect', '', 'http://intern', 'person-a');
     expect(r.ok, r.text).toBe(true);
     expect(r.text).toMatch(/1 Werte in der Zielliste gespeichert/);
@@ -398,6 +398,6 @@ describe('4 · Prospect-Agent schreibt per PATCH mit Stand', () => {
     expect(roh[0]).toMatchObject({ status: 'verworfen' });
     expect(roh[0].score).toBeUndefined();
     const { readFileSync } = await import('node:fs');
-    expect(readFileSync('lib/zoe/agenten.ts', 'utf8')).not.toMatch(/api\/state\/prospects`, \{ method: 'PUT'/);
+    expect(readFileSync('lib/manni/agenten.ts', 'utf8')).not.toMatch(/api\/state\/prospects`, \{ method: 'PUT'/);
   });
 });

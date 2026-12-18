@@ -137,7 +137,7 @@ describe('Einladungen nur nach Klick', () => {
     expect(p.query.get('sendUpdates')).toBe('all');
     expect((p.body as { attendees: { email: string }[] }).attendees).toEqual([{ email: 'anna@example.invalid', displayName: 'Anna' }]);
   });
-  it('der Dienstweg (ZOE, Takt) darf nie einladen: 403, nichts bei Google', async () => {
+  it('der Dienstweg (Manni, Takt) darf nie einladen: 403, nichts bei Google', async () => {
     const vorher = g.aufrufe.length;
     const r = await termin.POST!(new Request('http://localhost/api/kalender/termin', { method: 'POST', headers: dienst('kevin'), body: JSON.stringify(mitGast({ einladungBestaetigt: true })) })).then(j);
     expect(r.status).toBe(403);
@@ -291,7 +291,7 @@ describe('Grenzen zwischen den Personen', () => {
     expect((await V.googleStatus('kevin')).verbunden).toBe(true);
     expect(await S.ladeGoogleStand('kevin')).toBeTruthy();
   });
-  it('der Dienstweg (ZOE, Takt, Skripte) verwaltet keine Verbindung: 403 — auch nicht mit Person im Kopf', async () => {
+  it('der Dienstweg (Manni, Takt, Skripte) verwaltet keine Verbindung: 403 — auch nicht mit Person im Kopf', async () => {
     for (const [route, methode, url] of [[status, 'GET', '/api/google/status'], [trennen, 'POST', '/api/google/trennen'], [verbinden, 'POST', '/api/google/verbinden'], [googleRoute, 'POST', '/api/kalender/google']] as const) {
       const r = await (route[methode] as (r: Request) => Promise<Response>)(new Request(`http://localhost${url}`, { method: methode, headers: dienst('kevin'), ...(methode === 'POST' ? { body: JSON.stringify({ aktion: 'abgleichen' }) } : {}) }));
       expect(r.status, url).toBe(403);

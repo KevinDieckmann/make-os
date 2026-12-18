@@ -171,7 +171,7 @@ export function istMonate(b: Bestand): IstMonat[] {
     // Eine Firma, oder alle Firmen vollständig: deren Zahlen.
     if (da.length && da.length === firmen.length) { raus.push(ausFirmen()); continue; }
     // Gesamtsicht mit Lücken: erst das Controlling (euer Gesamt-Ist), sonst die Firmen, die es gibt — EINE Regel mit `mitAbschluessen`
-    // (Controlling, ZOE, Head of Finance: `istWahlGesamt`, 17.10., L2 R1).
+    // (Controlling, Manni, Head of Finance: `istWahlGesamt`, 17.10., L2 R1).
     if (b.scope === 'gesamt') {
       const r = b.finance && Number(m.slice(0, 4)) === b.finance.jahr ? b.finance.months?.[Number(m.slice(5, 7)) - 1] : undefined;
       const wahl = istWahlGesamt(da.length, firmen.length, r);
@@ -388,13 +388,13 @@ export const MESSEN: Record<string, (b: Bestand) => Messung> = {
     if (!k) return { luecke: 'Kontostände der Geschäftskonten fehlen', details: kontenDetails(b) };
     const ist = istMonate(b).slice(-3);
     if (!ist.length) return { luecke: 'Ist-Monate fehlen', details: [{ titel: 'Monatsabschluss eintragen', href: WEG.abschluss(b.scope) }] };
-    // EINE Runway-Rechnung (17.10., Abnahme 3 · B1): lib/finanzen/runway.ts — dieselbe für Controlling, Head of Finance und ZOE.
+    // EINE Runway-Rechnung (17.10., Abnahme 3 · B1): lib/finanzen/runway.ts — dieselbe für Controlling, Head of Finance und Manni.
     const r = runwayRechnen(k.betrag, ist);
     const netto = r.nettoVerbrauch ?? 0;
     const details = [...kontenDetails(b), ...ist.slice().reverse().map(m => monatDetail(b, m, undefined, m.umsatz - m.kosten < 0 ? 'rot' : 'gruen'))];
     if (r.keinVerbrauch) return { wert: 99, anzeige: 'kein Verbrauch', quelle: `Umsatz deckt die Kosten (Ø ${euro(-netto)} Überschuss/Monat, ${quellenText(ist)})`, details };
     const w = r.monate ?? 0;
-    // EIN Anzeigeformat (17.10., L2 C): `runwayAnzeige` — dasselbe in Cockpit, Controlling, ZOE, Board und Head of Finance („3,0 Monate“).
+    // EIN Anzeigeformat (17.10., L2 C): `runwayAnzeige` — dasselbe in Cockpit, Controlling, Manni, Board und Head of Finance („3,0 Monate“).
     return { wert: w, anzeige: runwayAnzeige(r), quelle: `${euro(k.betrag)} ÷ ${euro(netto)} Netto-Verbrauch/Monat (${quellenText(ist)})`, details };
   },
   deckung13(b) {

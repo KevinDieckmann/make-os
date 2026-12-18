@@ -8,7 +8,7 @@
 // Person (PERSON_BESTAENDE, z. B. Gesundheit, Zeit, eigene Ziele) liest und übernimmt kein Inhaber über diesen Weg (403); das bleibt
 // dem Skript am Server (Systemlauf) mit dem Einverständnis der Person.
 // Nahtstellen-Prüfung 09.10.: auch GEMEINSAME Bestände tragen Persönliches und Geheimnisse — „nur ich“-Aufgaben und -Familienthemen,
-// ungeteilte Reflexionen, private Kontakt-Notizen, ZOE-Gespräche je Person, Routinen der anderen, und `konten` (Passwort-Hash, Geheimnis
+// ungeteilte Reflexionen, private Kontakt-Notizen, Manni-Gespräche je Person, Routinen der anderen, und `konten` (Passwort-Hash, Geheimnis
 // des zweiten Faktors). Die Tageskopie kennt keine Sicht. Darum per SITZUNG: Tage und Vorschau (nur Kennungen, Stände, Feldnamen) für
 // jeden nicht fremden Bestand; Inhalte (`liste`) und Übernahme NUR für die eigenen persönlichen Bestände (ohne Zugangsschlüssel). Alles
 // andere holt das Skript am Server (Systemlauf, scripts/einzel-wiederherstellen.mjs) — eine Oberfläche dafür gibt es nicht.

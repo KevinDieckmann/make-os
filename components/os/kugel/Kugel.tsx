@@ -1,8 +1,8 @@
 'use client';
 
 // ─── MAKE OS — Kugel (React-Hülle um den Motor, 05.10.2026) ─────────────────
-// Der wiederverwendbare Kern für ZOE (ZoeKugel) und das Brain (BrainKugel): eine Leinwand, ein Motor, ein Rückfall.
-//   · Ohne WebGL zeigt sie `rueckfall` (ZOE: das bisherige ZoeHirn-SVG bzw. das Symbol; Brain: nur die Liste).
+// Der wiederverwendbare Kern für Manni (ZoeKugel) und das Brain (BrainKugel): eine Leinwand, ein Motor, ein Rückfall.
+//   · Ohne WebGL zeigt sie `rueckfall` (Manni: das bisherige ZoeHirn-SVG bzw. das Symbol; Brain: nur die Liste).
 //   · „Bewegung reduzieren“ (System) → ruhiges Standbild, ohne Einstieg, ohne Schleife.
 //   · Die Leinwand ist dekorativ (aria-hidden) — was sie zeigt, steht immer zusätzlich als Text daneben.
 // Farben kommen nur aus den Token (KUGEL in lib/make-one/design.ts) — Wächter tests/kugeln.test.ts.
@@ -12,8 +12,8 @@ import { KUGEL } from '@/lib/make-one/design';
 import { alsRgb, type KugelZustand } from './geometrie';
 import { starteMotor, type KameraStand, type KugelDaten, type Motor, type MotorOptionen } from './motor';
 
-/** Voreinstellungen: groß (ZOE-Empfang), Symbol (unten im ZoePanel), Brain (Datenpunkte in der Partikel-Hülle). */
-// Ohne `bedienbar`: Zoom, Drehen und Verschieben schaltet nur eine Ansicht ein (Brain) — Vorgabe aus, die ZOE-Kugel bleibt, wie sie ist.
+/** Voreinstellungen: groß (Manni-Empfang), Symbol (unten im ZoePanel), Brain (Datenpunkte in der Partikel-Hülle). */
+// Ohne `bedienbar`: Zoom, Drehen und Verschieben schaltet nur eine Ansicht ein (Brain) — Vorgabe aus, die Manni-Kugel bleibt, wie sie ist.
 export const KUGEL_VORGABEN: Record<'gross' | 'symbol' | 'brain', Omit<MotorOptionen, 'ruhig' | 'farben' | 'nachBild' | 'beiKamera'>> = {
   gross: { fps: 60, punktPx: 1.5, verlauf: true, drehTempo: 0.06, neigung: 0.3, fuellung: 0.74, einstieg: true, zeigerRadius: 0.4, flare: 0.34, grund: 0.06, tiefe: 0.6, bloom: 1.15, bloomAuto: true, bloomNurSterne: false },
   symbol: { fps: 24, punktPx: 1.15, verlauf: true, drehTempo: 0.14, neigung: 0.3, fuellung: 0.9, einstieg: true, zeigerRadius: 0, flare: 0, grund: 0.05, tiefe: 0.55, bloom: 0, bloomAuto: false, bloomNurSterne: false },
@@ -45,7 +45,7 @@ export interface KugelProps {
   nachBild?: () => void;
   /** Ohne WebGL (und solange es geprüft wird, nichts). */
   rueckfall: ReactNode;
-  /** Zeiger-Ausbruch an der Stelle des Zeigers (ZOE groß). Die Brain-Kugel steuert den Zeiger selbst über `onMotor`. */
+  /** Zeiger-Ausbruch an der Stelle des Zeigers (Manni groß). Die Brain-Kugel steuert den Zeiger selbst über `onMotor`. */
   zeiger?: boolean;
   onMotor?: (m: Motor | null) => void;
   /** Zoom, Drehen, Verschieben (Brain, 16.10.) — die Eingabe hängt die Ansicht selbst an ihre Fläche (eingabe.ts). Vorgabe aus. */

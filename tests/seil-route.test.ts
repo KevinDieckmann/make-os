@@ -17,8 +17,8 @@ process.env.MAKE_OS_DATEN_DIR = ordner;
 process.env.MAKE_OS_KEY = 'pruef-schluessel-seil-route';
 delete process.env.MAKE_OS_DATEN_SCHLUESSEL;
 
-vi.mock('@/lib/kalender/zoe-sicht-server', () => ({
-  termineFuerZoe: async () => ({
+vi.mock('@/lib/kalender/manni-sicht-server', () => ({
+  termineFuerManni: async () => ({
     stand: null, quelle: 'icloud', kemaris: [], kemarisStand: null, einstellungen: {},
     termine: [
       { id: 'Arbeit|t1', titel: 'Workshop Website', start: '2026-11-18T10:00:00', ende: '2026-11-18T12:00:00', ganztags: false, kalender: 'Arbeit', art: 'termin', sichtbarkeit: 'standard', wer: 'kevin', bezug: { aufgabeId: 'a-texte' } },

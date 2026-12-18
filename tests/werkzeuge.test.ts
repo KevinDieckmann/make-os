@@ -27,7 +27,7 @@ import {
 } from '@/lib/make-one/werkzeuge';
 import { HUB_MENUE, HUB_PUNKTE, hubGruppenAnzeige, hubOrtFuer, markttraktion } from '@/lib/crm/adresse';
 import { HUB_SYMBOLE } from '@/lib/crm/hub-symbole';
-import { SPACES, leisteFuer, passtZu, ZOE_BEREICH } from '@/lib/make-one/spaces';
+import { SPACES, leisteFuer, passtZu, MANNI_BEREICH } from '@/lib/make-one/spaces';
 import { prozesseAusAdresse } from '@/lib/prozesse/adresse';
 import { WEG } from '@/lib/wege';
 import { BEREICH_IDS } from '@/lib/prozesse/definition';
@@ -236,7 +236,7 @@ describe('Leiste: das Werkzeug-Menü nur auf Werkzeug-Adressen', () => {
     expect(desktop).toContain('title="Problem oder Idee melden"');
     expect(desktop).toContain('href="/os/konto"');
     // Handy: die untere Leiste bleibt, wie sie ist.
-    for (const t of ['>Heute<', '>Inbox<', '>Menü<', '>ZOE<', '>Netzwerken<']) expect(mobil, t).toContain(t);
+    for (const t of ['>Heute<', '>Inbox<', '>Menü<', '>Manni<', '>Netzwerken<']) expect(mobil, t).toContain(t);
     expect(mobil).not.toContain('data-werkzeug');
   });
   it('mit offenem Prozess der Werkstatt: Bauen · Läufe · Tests unter „Werkstatt“', async () => {
@@ -482,7 +482,7 @@ describe('Markttraktion als Werkzeug (HubSpot-Art, Punkte aus HUB_MENUE)', () =>
     expect((desktop.match(/aria-current="page"/g) ?? []).length).toBe(1);
     expect(desktop).not.toContain('title="Prozesse"'); // die Punkte des Space stehen erst nach „← MAKE OS“
     expect(desktop).toContain('title="Einstellungen"');
-    for (const t of ['>Heute<', '>Inbox<', '>Menü<', '>ZOE<', '>Netzwerken<']) expect(mobil, t).toContain(t);
+    for (const t of ['>Heute<', '>Inbox<', '>Menü<', '>Manni<', '>Netzwerken<']) expect(mobil, t).toContain(t);
     expect(mobil).not.toContain('data-werkzeug');
   });
   it('Leiste auf /os/netzwerken: dasselbe Menü, „Netzwerken“ leuchtet', async () => {
@@ -816,8 +816,8 @@ describe('Gruppe A · Netzwerken gehört fest zu Business (Teil der Markttraktio
   });
 });
 
-// ── Gruppe B (22.10. abends — „Ja, alle Empfehlungen“): Kalender, Inbox, Aufgaben, Gesundheit, Familie, ZOE ──────────────────────────────────────────────
-describe('Gruppe B: Kalender, Inbox, Aufgaben, Gesundheit, Familie, ZOE als Werkzeuge', () => {
+// ── Gruppe B (22.10. abends — „Ja, alle Empfehlungen“): Kalender, Inbox, Aufgaben, Gesundheit, Familie, Manni ──────────────────────────────────────────────
+describe('Gruppe B: Kalender, Inbox, Aufgaben, Gesundheit, Familie, Manni als Werkzeuge', () => {
   const W = (id: string) => WERKZEUGE.find(w => w.id === id)!;
   type Liste = Parameters<typeof werkzeugKontext>[3];
   /** Alle sichtbaren Punkte (samt Fuß und Kindern) an einer Adresse — mit Space und Listen der Seite. */
@@ -847,7 +847,7 @@ describe('Gruppe B: Kalender, Inbox, Aufgaben, Gesundheit, Familie, ZOE als Werk
     for (const [pfad, suche, id] of [
       ['/os/kalender', '?modus=planen', 'kalender'], ['/os/inbox', '?postfaecher=1', 'inbox'], ['/os/aufgaben', '?s=privat', 'aufgaben'], ['/os/sport', '?s=lauf', 'gesundheit'],
       ['/os/ritual', '?modus=abend', 'gesundheit'], ['/os/journal', '', 'gesundheit'], ['/os/menschen', '', 'familie'], ['/os/familie', '?b=rahmen', 'familie'],
-      ['/os/research', '', 'zoe'], ['/os/wissen', '?n=a.md', 'zoe'], ['/zoe', '', 'zoe'], ['/os/stapel', '?t=protokoll', 'zoe'],
+      ['/os/research', '', 'zoe'], ['/os/wissen', '?n=a.md', 'zoe'], ['/manni', '', 'zoe'], ['/os/stapel', '?t=protokoll', 'zoe'],
     ] as const) expect(werkzeugFuer(pfad, suche)?.id, `${pfad}${suche}`).toBe(id);
     for (const pfad of ['/os/tageslauf', '/os/system', '/os/konto', '/os/fokus', '/os']) expect(werkzeugFuer(pfad), pfad).toBeNull();
   });
@@ -881,10 +881,10 @@ describe('Gruppe B: Kalender, Inbox, Aufgaben, Gesundheit, Familie, ZOE als Werk
       // Familie
       ['familie', '/os/familie', '', {}, 'wir'], ['familie', '/os/familie', '?b=wir', {}, 'wir'], ['familie', '/os/familie', '?b=familie', {}, 'familie'],
       ['familie', '/os/familie', '?b=rahmen', {}, 'rahmen'], ['familie', '/os/menschen', '', {}, 'kontakte'], ['familie', '/os/familie', '?b=automationen', {}, 'automationen'],
-      // ZOE
+      // Manni
       ['zoe', '/os/stapel', '?t=protokoll', { space: 'privat' }, 'freigaben'], ['zoe', '/os/agenten', '?h=sales&r=einstellungen', { space: 'business' }, 'agenten'],
       ['zoe', '/os/research', '', {}, 'research'], ['zoe', '/os/content', '', {}, 'content'], ['zoe', '/os/meeting', '', {}, 'meeting'], ['zoe', '/os/board', '', {}, 'board'],
-      ['zoe', '/os/prospecting', '', { space: 'privat' }, 'prospecting'], ['zoe', '/os/loop', '', {}, 'loops'], ['zoe', '/os/wissen', '?n=x.md', {}, 'brain'], ['zoe', '/zoe', '', {}, 'empfang'],
+      ['zoe', '/os/prospecting', '', { space: 'privat' }, 'prospecting'], ['zoe', '/os/loop', '', {}, 'loops'], ['zoe', '/os/wissen', '?n=x.md', {}, 'brain'], ['zoe', '/manni', '', {}, 'empfang'],
     ];
     for (const [id, pfad, suche, o, erwartet] of faelle) {
       if (!erwartet) continue; // /os/planung/woche leitet um (next.config.mjs) — der Browser steht dann auf /os/kalender?modus=planen
@@ -901,7 +901,7 @@ describe('Gruppe B: Kalender, Inbox, Aufgaben, Gesundheit, Familie, ZOE als Werk
         expect(p.href, `${w.id}:${p.id}`).toBeTruthy();
         const ziel = p.href!.split('#')[0];
         const [pfad, suche = ''] = ziel.split('?');
-        expect(seiteDa(pfad) || pfad === '/zoe', `${w.id}:${p.id} → ${ziel}`).toBe(true);
+        expect(seiteDa(pfad) || pfad === '/manni', `${w.id}:${p.id} → ${ziel}`).toBe(true);
         expect(werkzeugVonHref(ziel)?.id, `${w.id}:${p.id} → ${ziel}`).toBe(w.id);
         expect(an(w, pfad, suche ? `?${suche}` : '', { space, listen }), `${w.id}:${p.id} → ${ziel} (${space})`).toEqual([p.id]);
       }
@@ -912,7 +912,7 @@ describe('Gruppe B: Kalender, Inbox, Aufgaben, Gesundheit, Familie, ZOE als Werk
     const listen = { ...INBOX_LISTE, ...AUFG_LISTE };
     for (const id of ['kalender', 'inbox', 'aufgaben', 'zoe']) for (const space of ['privat', 'business'] as const) {
       for (const p of punkte(W(id), W(id).pfade[0], '', { space, listen })) {
-        if (p.href === '/zoe') continue; // Empfang: eine ganze Fläche außerhalb von /os, ohne Space
+        if (p.href === '/manni') continue; // Empfang: eine ganze Fläche außerhalb von /os, ohne Space
         const q = new URLSearchParams(p.href!.split('?')[1] ?? '');
         // Ein Space der Aufgaben trägt seinen eigenen Bereich (der Space des Spaces gewinnt — aufgabenLink).
         if (p.id.startsWith('space:')) { expect(q.get('space'), `${id}:${p.id}`).toBe(AUFG_LISTE['aufgaben-spaces'].find(e => `space:${e.id}` === p.id)!.bereich); continue; }
@@ -921,7 +921,7 @@ describe('Gruppe B: Kalender, Inbox, Aufgaben, Gesundheit, Familie, ZOE als Werk
     }
   });
 
-  it('Menüs: Punkte in fester Reihenfolge; Automationen nur Business (Kalender, Inbox) bzw. nur mit Head (Privat); ZOE ohne', () => {
+  it('Menüs: Punkte in fester Reihenfolge; Automationen nur Business (Kalender, Inbox) bzw. nur mit Head (Privat); Manni ohne', () => {
     const ids = (id: string, space: 'privat' | 'business', suche = '', o: Liste = {}) => punkte(W(id), W(id).pfade[0], suche, { space, ...o }).filter(p => !p.unter.length || true).map(p => p.id);
     expect(ids('kalender', 'business')).toEqual(['kalender', 'planen', 'aufgaben', 'automationen', 'einstellungen']);
     expect(ids('kalender', 'privat')).toEqual(['kalender', 'planen', 'aufgaben', 'einstellungen']);
@@ -931,9 +931,9 @@ describe('Gruppe B: Kalender, Inbox, Aufgaben, Gesundheit, Familie, ZOE als Werk
     expect(ids('aufgaben', 'privat', '', { listen: AUFG_LISTE })).toEqual(['ueberblick', 'space:privat', 'space:kdc', 'zeitstrahl', 'automationen', 'archiv']);
     expect(ids('gesundheit', 'privat')).toEqual(['heute', 'ritual', 'journal', 'sport', 'erholung', 'koerper', 'ernaehrung', 'index', 'verlauf', 'automationen']);
     expect(ids('familie', 'privat')).toEqual(['wir', 'familie', 'rahmen', 'kontakte', 'automationen']);
-    expect(ids('zoe', 'privat')).toEqual(['freigaben', 'agenten', 'research', 'content', 'meeting', 'board', 'prospecting', 'loops', 'brain', 'empfang']);
+    expect(ids('zoe', 'privat')).toEqual(['mission', 'freigaben', 'agenten', 'research', 'content', 'meeting', 'board', 'prospecting', 'loops', 'brain', 'empfang']);
     expect(automationPunkt(W('zoe'))).toBeNull();
-    // Erholung steht EINMAL im Menü; Gruppen der Gesundheit, Agenten-Werkzeuge der ZOE, Bereiche der Inbox, Spaces der Aufgaben.
+    // Erholung steht EINMAL im Menü; Gruppen der Gesundheit, Agenten-Werkzeuge der Manni, Bereiche der Inbox, Spaces der Aufgaben.
     expect(punkte(W('gesundheit'), '/os/sport', '?s=erholung').filter(p => p.label === 'Erholung')).toHaveLength(1);
     const k = werkzeugKontext('/os/gesundheit');
     expect([...new Set(werkzeugPunkte(W('gesundheit'), k).map(p => p.gruppe ?? null))]).toEqual(['Heute', 'Körper & Training', 'Auswertung', null]);
@@ -1032,7 +1032,7 @@ describe('Gruppe B: Kalender, Inbox, Aufgaben, Gesundheit, Familie, ZOE als Werk
       expect(desktop, pfad).toContain(`data-werkzeug="${id}"`);
       expect((desktop.match(/aria-current="page"/g) ?? []).length, `${pfad}${suche}`).toBe(1);
       expect(desktop.match(/<a [^>]*aria-current="page"[^>]*>/)?.[0] ?? '', `${pfad}${suche}`).toContain(`data-werkzeug-punkt="${punkt}"`);
-      for (const t of ['>Heute<', '>Inbox<', '>Menü<', '>ZOE<', '>Netzwerken<']) expect(mobil, t).toContain(t);
+      for (const t of ['>Heute<', '>Inbox<', '>Menü<', '>Manni<', '>Netzwerken<']) expect(mobil, t).toContain(t);
     }
     // Kalender bringt seine Spalte mit: der Ort steht in der Leiste (ausgeklappt) — sonst nirgends.
     expect((await render('/os/kalender', '?space=business')).desktop).toContain('data-werkzeug-spalte=""');
@@ -1071,10 +1071,10 @@ describe('Gruppe B: Kalender, Inbox, Aufgaben, Gesundheit, Familie, ZOE als Werk
     expect(f).toContain("const b = params?.get('b') ?? null;");
     expect(f).not.toContain("new URLSearchParams(window.location.search).get('b')");
     expect(existsSync(path.join(wurzel, 'components/os/ZoeReiter.tsx'))).toBe(false);
-    const zoeSeiten = ['StapelView', 'AgentenView', 'BoardView', 'ContentView', 'LoopView', 'MeetingView', 'ProspectingView', 'ResearchView', 'WissenView', 'agenten/AgentenSeite'];
-    for (const s of zoeSeiten) expect(lies(`components/os/${s}.tsx`), s).not.toContain('ZoeReiter');
-    // Jede frühere ZOE-Reiterseite ist ein Punkt des Menüs.
-    for (const b of ZOE_BEREICH) expect(werkzeugVonHref(b.href)?.id, b.href).toBe('zoe');
+    const manniSeiten = ['StapelView', 'AgentenView', 'BoardView', 'ContentView', 'LoopView', 'MeetingView', 'ProspectingView', 'ResearchView', 'WissenView', 'agenten/AgentenSeite'];
+    for (const s of manniSeiten) expect(lies(`components/os/${s}.tsx`), s).not.toContain('ZoeReiter');
+    // Jede frühere Manni-Reiterseite ist ein Punkt des Menüs.
+    for (const b of MANNI_BEREICH) expect(werkzeugVonHref(b.href)?.id, b.href).toBe('zoe');
   });
 
   it('Listen und Spalte: nur Kennung, Name, Merkmale — kein Browser-Speicher; die Spalte nur breit und nie neben einer zweiten', () => {

@@ -6,7 +6,7 @@
 // `altformenSchreiben` (zuletzt, nach dem Grundlauf): Formen, die die Schreibwege heute nicht mehr erzeugen, die ein Bestand aber tragen
 // kann (z. B. Mandats-Ziele als reine Texte) — direkt in den Bestand, über die Datenschicht der alten Version.
 
-// Die Personen heißen wie live: `kevin` (Inhaber, Erstkonto — seine persönlichen Bestände liegen OHNE Suffix, lib/zoe/raum.ts `speicherFuer`)
+// Die Personen heißen wie live: `kevin` (Inhaber, Erstkonto — seine persönlichen Bestände liegen OHNE Suffix, lib/manni/raum.ts `speicherFuer`)
 // und `malin` (Mitglied). Die Demo-Personen (lena, jonas, ben) bleiben als weiterer Bestand des Haushalts liegen.
 export const L = 'kevin', J = 'malin';
 

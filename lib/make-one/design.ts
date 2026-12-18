@@ -258,7 +258,7 @@ export const FOKUS_STIL = {
   segmentLeer: ZUHAUSE ? hauch(0.1) : 'rgba(255,255,255,.09)',
 } as const;
 
-// ─── Kugeln (05.10., ZOE-Kugel + Brain-Kugel, DESIGN_STANDARD.md › Kugeln) ─────
+// ─── Kugeln (05.10., Manni-Kugel + Brain-Kugel, DESIGN_STANDARD.md › Kugeln) ─────
 // Vorlage „Solaris“ (UMBAU_ABEND_0410.md 1 + 3) — übernommen wird die Wirkung, nicht der Code: eine Punktwolken-Kugel in
 // UNSERER CI (Granat und Smaragd auf dem dunklen Grund). 80/20: die Kugel ist der eine Akzent, alles andere bleibt ruhig.
 /** Das Kugel-Paar (= die Logo-Farben der Website, website/css/seite.css): Verlauf kühl → warm über die Kugel. */

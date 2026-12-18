@@ -2,7 +2,7 @@
 
 // ─── Inbox — Flows aus einem Gespräch: Aufgabe mit Zuordnung · Ablegen (09.10.2026) ─────────────────────────────────────
 // Kevin 09.10.: „Entweder antworten, Dokumente wegsortieren in unsere Ablage oder Aufgabe erstellen — da müssen saubere Flows rein.“
-// Antworten bleibt der vorhandene Editor (Antwort.tsx, ZOE-Entwurf nur als Vorschlag). Hier die zwei anderen Wege — beide nur auf Klick,
+// Antworten bleibt der vorhandene Editor (Antwort.tsx, Manni-Entwurf nur als Vorschlag). Hier die zwei anderen Wege — beide nur auf Klick,
 // beide mit vorgeschlagenem Ziel (lib/inbox/flows.ts: Kontakt → Firma → aktives Mandat → Mandanten-Space/Kundenprojekt), alles änderbar:
 //   · FlowAufgabe: Titel, Wohin (Bereich › Projekt › Liste), Fällig (Frist aus der Mail), Zuständig, Bezug — angelegt über `aufgabeAnlegen`.
 //   · FlowAblegen: Anhänge (oder die Mail als Text) → Firma/Kontakt (CRM-Ablage) · Projekt/Aufgabe (Projekt-Dateien) · Beleg (vorhandener Weg).

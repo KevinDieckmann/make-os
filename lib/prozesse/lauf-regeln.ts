@@ -4,7 +4,7 @@
 //   weiter   reine Regel (Auslöser, Raute nach Regel/Score, Ende, Lesen) — sofort weiter über einen Ausgang
 //   warten   Dauer, Datum, Ereignis — mit Obergrenze und Ausgang „abgelaufen“ (Punkt 46); M1: auch in Stunden und in Arbeitszeit
 //   aktion   eine Wirkung mit fester Kennung `<lauf>-<schritt>` (Punkt 42): Aufgabe (Menschen-Schritt, wartet aufs Abhaken — Punkt 67), Vorschlag im
-//            ZOE-Stapel (Freigabe/Entscheidung — Punkt 61, wartet auf freigegeben · abgelehnt · abgelaufen), CRM-Vorschlag, Glocke, Agent (nur
+//            Manni-Stapel (Freigabe/Entscheidung — Punkt 61, wartet auf freigegeben · abgelehnt · abgelaufen), CRM-Vorschlag, Glocke, Agent (nur
 //            Vorschlag), Teilprozess
 //   fehler   dauerhaft: Fehlerkante, sonst angehalten (Punkt 47)
 // Im SCHATTEN wird keine Aktion ausgeführt: der Schritt steht als „würde …“ (bzw. „Freigabe“, „wartet“) im Lauf, und es geht über den positiven Ausgang
@@ -227,7 +227,7 @@ export interface AufgabeBezug { kontaktId?: string; firmaId?: string; dealId?: s
 /**
  * Was ein Vorschlag nach der Freigabe selbst bewirkt (22.10. spät, „Bausteine mit eigenem Weg“) — immer über den VORHANDENEN Schreibweg, als die freigebende
  * Person aus ihrer Sitzung (lib/prozesse/lauf-stapel.ts → lib/prozesse/bausteine-server.ts):
- *   crm          eine Art von `crm_vorschlag` (lib/zoe/crm-vorschlag.ts: geprüft beim Vorlegen, übernommen bei der Freigabe — Mandat aus dem Deal, Gästeliste,
+ *   crm          eine Art von `crm_vorschlag` (lib/manni/crm-vorschlag.ts: geprüft beim Vorlegen, übernommen bei der Freigabe — Mandat aus dem Deal, Gästeliste,
  *                Kampagnen-Ergebnis, Anfrage aus dem Webhook). `gaeste`/`webhook`: was der Server beim Vorlegen ergänzt (Gäste aus `gaesteVorschlag`, Felder des
  *                Webhook-Eingangs — fremder Text, darum nur als Vorschlag).
  *   fulfillment  den Fulfillment-Fall des Mandats starten (lib/fulfillment/prozesse/fall-server.ts `fallStartenServer`, Ablauf aus der Produkt-Karte).
@@ -543,7 +543,7 @@ function crmVorschlagEingabe(l: ProzessLauf, k: K, e: KatalogEintrag, u: LaufUmf
       // `crm_vorschlag` lehnte jeden Entwurf ab.
       return { art: 'angebot_entwurf', gesellschaft: g, positionen_aus: 'fall', ...(b.kontaktId ? { kontakt: b.kontaktId } : {}), ...(b.firmaId ? { firma: b.firmaId } : {}), ...(b.dealId ? { deal: b.dealId } : {}), ...(b.mandatId ? { mandat: b.mandatId } : {}) };
     }
-    // Seit 22.10. spät (Vorlagen der Kundengewinnung): dieselben Vorschlags-Arten wie ZOE — übernommen erst per Klick.
+    // Seit 22.10. spät (Vorlagen der Kundengewinnung): dieselben Vorschlags-Arten wie Manni — übernommen erst per Klick.
     case 'crm.deal-vorschlagen': return b.kontaktId ? { art: 'deal_anlegen', kontakt: b.kontaktId, titel: fuellen(w.titel, u) || k.titel, naechster_schritt: fuellen(w.naechsterSchritt, u) || k.titel, faellig: in_(w.inTagen) } : null;
     case 'crm.deal-schritt': return b.dealId ? { art: 'deal_aendern', deal: b.dealId, naechster_schritt: fuellen(w.naechsterSchritt, u) || k.titel, faellig: in_(agentTage !== undefined && agentTage >= 0 && agentTage <= 365 ? agentTage : w.inTagen) } : null;
     case 'crm.lead-parken': return leadId ? { art: 'lead_parken', lead: leadId, park_tage: Math.max(1, Math.min(365, Math.round(zahl(w.parkTage) ?? 90))), ...(typeof w.grundArt === 'string' ? { grund_art: w.grundArt } : {}) } : null;
@@ -819,7 +819,7 @@ function planFuer(l: ProzessLauf, k: K, def: ProzessDefinition, u: LaufUmfeld, k
     if (e.id === 'crm.uebergeben') return aufgabePlan(l, k, kennung, u, { titel: `Übernehmen: ${k.titel}`, wer: werte.wer, beschreibung: fuellen(werte.notiz, u) });
     if (e.id === 'crm.kontakt-pflegen') return aufgabePlan(l, k, kennung, u, { titel: `Kontakt pflegen: ${k.titel}`, beschreibung: Array.isArray(werte.felder) ? `Felder: ${(werte.felder as string[]).join(', ')}` : '' });
     if (e.id === 'kalender.block') return aufgabePlan(l, k, kennung, u, { titel: `Block einplanen: ${fuellen(werte.titel, u) || k.titel}`, wer: werte.wer });
-    if (e.id === 'aufgabe.an-zoe') return aufgabePlan(l, k, kennung, u, { titel: k.titel, beschreibung: [fuellen(werte.hinweis, u), 'Diese Aufgabe kann an ZOE gegeben werden — ZOE bereitet einen Vorschlag vor.'].filter(Boolean).join('\n\n') });
+    if (e.id === 'aufgabe.an-zoe') return aufgabePlan(l, k, kennung, u, { titel: k.titel, beschreibung: [fuellen(werte.hinweis, u), 'Diese Aufgabe kann an Manni gegeben werden — Manni bereitet einen Vorschlag vor.'].filter(Boolean).join('\n\n') });
     return aufgabePlan(l, k, kennung, u, { titel: fuellen(werte.titel, u), beschreibung: fuellen(werte.beschreibung, u), wer: werte.wer, fristTage: werte.fristTage, prioritaet: werte.prioritaet });
   }
   // Außenwirkung (Mail, WhatsApp, Einladung, Angebot stellen, Rechnung, Papierkorb) bzw. ein Knoten ohne Baustein, dessen Form nach außen wirkt.
@@ -1482,7 +1482,7 @@ export function probeZeilen(l: ProzessLauf, def: ProzessDefinition, o: ProbeWiss
       : s.status === 'uebersprungen' ? `übersprungen: ${GRUND_TEXT[s.grund ?? 'kein-weg']}`
         : s.status === 'freigabe' ? `würde zur Freigabe vorlegen: ${titel}`
           : s.status === 'wartet' ? `würde warten: ${titel}`
-            : k?.form === 'agent' ? `würde ${k.agent?.wer.art === 'zoe' ? 'ZOE' : 'den Agenten'} fragen${s.kostenCent ? `, ca. ${Math.max(1, Math.round(s.kostenCent))} ct` : ''}`
+            : k?.form === 'agent' ? `würde ${k.agent?.wer.art === 'zoe' ? 'Manni' : 'den Agenten'} fragen${s.kostenCent ? `, ca. ${Math.max(1, Math.round(s.kostenCent))} ct` : ''}`
               : k?.form === 'schleife' ? schleife(k, titel)
               : k?.abfrage ? `würde im CRM abfragen: ${titel} (höchstens ${k.abfrage.hoechstens})`
               : k?.katalog?.id === 'system.fest' ? `würde den festen Schritt ausführen: ${titel}`

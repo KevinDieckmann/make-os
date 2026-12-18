@@ -9,8 +9,8 @@
 //     dass der Plan noch offen ist). Entscheiden im Thread → der Stapel-Eintrag wird mit erledigt (`planStapelErledigen`).
 //   • Der Eintrag nennt nur die Ziele der Aufträge (Text des Heads, gekürzt) und die Schätzung — keine Daten Dritter aus dem Thread.
 
-import type { StapelArtFreigabe } from '@/lib/zoe/stapel-arten';
-import type { Vorschlag } from '@/lib/zoe/stapel';
+import type { StapelArtFreigabe } from '@/lib/manni/stapel-arten';
+import type { Vorschlag } from '@/lib/manni/stapel';
 import type { FadenKern } from './faeden';
 import { istFadenId } from './faeden';
 import { headDef } from './katalog';
@@ -54,7 +54,7 @@ export async function planStapeln(person: string, fadenId: string): Promise<numb
   if (!f || f.besitzer !== person) return 0;
   const eintraege = planEintraege(f);
   if (!eintraege.length) return 0;
-  const { lege, lies } = await import('@/lib/zoe/stapel');
+  const { lege, lies } = await import('@/lib/manni/stapel');
   const schon = new Set((await lies()).filter(v => v.bezug?.art === 'plan').map(v => v.bezug!.id));
   let n = 0;
   for (const e of eintraege) {
@@ -68,7 +68,7 @@ export async function planStapeln(person: string, fadenId: string): Promise<numb
 /** Im Thread entschieden → den offenen Stapel-Eintrag mit erledigen (gleiche Entscheidung). Wirft nie. */
 export async function planStapelErledigen(person: string, fadenId: string, planId: string, entscheidung: 'freigeben' | 'ablehnen'): Promise<void> {
   try {
-    const { lies, entscheide } = await import('@/lib/zoe/stapel');
+    const { lies, entscheide } = await import('@/lib/manni/stapel');
     const id = planBezug(fadenId, planId).id;
     for (const v of await lies('offen')) {
       if (v.bezug?.art !== 'plan' || v.bezug.id !== id || v.person !== person) continue;
@@ -79,10 +79,10 @@ export async function planStapelErledigen(person: string, fadenId: string, planI
 
 const NUR_DIE_PERSON_TEXT = 'Diesen Plan entscheidet nur die Person, für die der Head plante.';
 
-/** Freigabe der Stapel-Art `plan` (lib/zoe/stapel-arten.ts): über `planEntscheiden` — dieselbe Schreibstelle wie im Thread. */
+/** Freigabe der Stapel-Art `plan` (lib/manni/stapel-arten.ts): über `planEntscheiden` — dieselbe Schreibstelle wie im Thread. */
 export const PLAN_STAPEL_ART: StapelArtFreigabe = {
   freigeben: async (v, person) => {
-    const { beanspruche, entscheide, loslassen } = await import('@/lib/zoe/stapel');
+    const { beanspruche, entscheide, loslassen } = await import('@/lib/manni/stapel');
     const { personImHaushaltDesInhabers } = await import('@/lib/zugang/haushalt-inhaber');
     if (!person || !(await personImHaushaltDesInhabers(person))) return { ok: false, status: 403, fehler: 'Nur im Haushalt des Inhabers.' };
     const a = await beanspruche(v.id, person, x => {

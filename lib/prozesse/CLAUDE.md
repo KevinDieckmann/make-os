@@ -12,7 +12,7 @@ Fulfillment und Marketing“ — „gesteuert wird intern über MAKE OS“ — �
   Landkarte = Fliege (Bowtie) mit Bändern Führung/Unterstützung (`lib/prozesse/landkarte.ts`, `lage.ts`; das Hochhaus bleibt Drill-down im Fulfillment);
   lange Übergaben nur beim Überfahren (`pfeileImBild`); Umbruch nur an Wortgrenzen (`lib/text/umbruch.ts`). Vollbild `components/os/ui/flaeche/vollbild.ts`.
 - **Baustein-Katalog als Daten** (`BAUSTEIN_KATALOG`, Masken-Schema je Baustein): jede Anbindung (Inbox, WhatsApp, Kalender, CRM, Angebot, Rechnung,
-  Aufgabe, Glocke, Telegram, ZOE, Heads, Agenten/Skills) = ein Eintrag; Werkzeugklasse aus `lib/werkzeuge/vertrag.ts` (nie doppelt). Neue Anbindung = neuer
+  Aufgabe, Glocke, Telegram, Manni, Heads, Agenten/Skills) = ein Eintrag; Werkzeugklasse aus `lib/werkzeuge/vertrag.ts` (nie doppelt). Neue Anbindung = neuer
   Eintrag. **Agent-Knoten**: Andockpunkte Modell (Stufe aus `lib/ki/modelle.ts`/`anbieterWaehlen`, nie feste Modell-Kennung) · Gedächtnis · Werkzeuge;
   Vertrag (Ein-/Ausgabe-Schema, nur Kennungen), Rechte-Ampel „tödliches Dreieck“, Pflichtsatz „Warum reicht keine Regel?“. **Web-Recherche „nur öffentliche
   Angaben“** (Kevin 22.10., `AgentSchritt.nurOeffentlich`, nur Web-Recherche-Fach-Agenten — `oeffentlichModus`; Vorgabe an neuen Research-Knoten und in den Vorlagen):
@@ -52,7 +52,7 @@ Fulfillment und Marketing“ — „gesteuert wird intern über MAKE OS“ — �
   (`data-ws-plus-phase`). Tests `tests/kern-fall-{ablauf,werkstatt,kunde}.test.ts`.
   **Kern-Reste (25.10., Branch `kern-rest`):** ein Mandat aus Deal/Angebot/Produkt entsteht NUR über `lib/crm/mandat-aus-deal.ts` (Route `/api/crm/lead` aktion
   „mandat“; Vorschau liefert `namen` für Produkt/Zusatzmodule) — wo ein Mensch klickt, öffnet `useMandatAnlegen` (auch Fulfillment › Heute, ohne CRM im Browser:
-  `useMandatAnlegen(null)`); ZOE `mandat_anlegen` nimmt `start` aus dem Vorschlag, sonst `startVorschlag` beim Klick; „+ Mandat“ (`mandatEntwurf`) hat ein Feld
+  `useMandatAnlegen(null)`); Manni `mandat_anlegen` nimmt `start` aus dem Vorschlag, sonst `startVorschlag` beim Klick; „+ Mandat“ (`mandatEntwurf`) hat ein Feld
   Start (Vorgabe Folgemonat, ohne Angabe heute). Wächter `tests/mandat-ein-aufbau.test.ts` (neue Anlege-Stelle → dort mit Grund). Ein PAKET-Fall stößt die
   Produkt-Läufe auf Klick ebenso an (`fallStartenOderAnhaengen(…, { laeufeAnstossen: true })`, nur aus der Route — nie im Motor). Ist-Basis der Planung
   (`istBasisVorschlaege`) je Zusatzmodul und Einmal-Anteil ein Eintrag (`teil`, `name`; eigene Preis-Teile ohne `produktId`); CSV-Export Deals `WERT_EINMALIG`,
@@ -233,7 +233,7 @@ Fulfillment und Marketing“ — „gesteuert wird intern über MAKE OS“ — �
   bauen“):** (1) **Auslöser „je Person ab Uhrzeit“** (`{ art: 'person', uhrzeit, bis?, tage: mo-fr | werktage | taeglich, nachMorgenlauf?, stundeAus? }`, Regel rein
   `personenFaellig` in lib/prozesse/ausloeser.ts, Takt `personenStarten`): je Person des Teams mit Konto (`personenDesTeams` = dieselbe Liste wie die Power Hour) EIN
   Lauf am Tag (Periode Knoten + Fingerabdruck + Tag, der Lauf schreibt als diese Person); Business-frei (Haushalt bzw. Person) ruht er und kommt danach am selben Tag;
-  „Mo–Fr“ zählt Feiertage mit wie der Takt der Heads; `nachMorgenlauf` = `nachMorgenlaufOffen` (lib/zoe/takt.ts, EINE Regel mit dem Takt); `stundeAus` = die Stunde
+  „Mo–Fr“ zählt Feiertage mit wie der Takt der Heads; `nachMorgenlauf` = `nachMorgenlaufOffen` (lib/manni/takt.ts, EINE Regel mit dem Takt); `stundeAus` = die Stunde
   einer Stellschraube (gewinnt); erster Takt merkt nur; im Stand nur Fingerabdrücke (Art. 17 nimmt sie heraus). (2) **Power-Hour-Vorbereitung** (`sp-followup`, fester
   Schritt `power-hour`, Kern `powerHourKern` = `faelligeModi` für genau diese Person + `sperrenFiltern` + `powerHourFaellig` — derselbe Auftrag/Schlüssel der
   Warteschlange und der Riegel `power_hour:<person>` sind die Kennungs-Brücke); Weiche in `headsFaellig` (lässt bei scharfem neuen Weg nur die Power Hour aus); der alte

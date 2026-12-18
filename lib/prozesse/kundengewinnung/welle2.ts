@@ -1,5 +1,5 @@
 // ─── Prozesse · Kundengewinnung — Welle 2: vorhandene Quellen + Agenten (V03, V02, V10, V01, V05, V14) ─────────────────────────────────────────────────
-// research/prozesse/VORLAGEN_KUNDENGEWINNUNG.md › 2: hier kommen ZOE, die Heads und Research als Schritte hinzu (Vorschlag, Budget je Schritt, Pflichtsatz
+// research/prozesse/VORLAGEN_KUNDENGEWINNUNG.md › 2: hier kommen Manni, die Heads und Research als Schritte hinzu (Vorschlag, Budget je Schritt, Pflichtsatz
 // „Warum reicht keine Regel?“). Fremder Text (Mail, Web, Webhook) führt nur in harmlose Äste oder in eine Freigabe (R5). Rein und client-sicher.
 
 import {
@@ -22,7 +22,7 @@ const V03: KgVorlage = {
   teile: [],
   definition: prozess({
     id: 'kg-v03', titel: 'Mail eines Leads in der Inbox', bereich: 'sales', fallArt: 'lead',
-    beschreibung: 'Zuordnen, Wärme lesen, Antwort und nächsten Schritt entwerfen (ZOE), Antwort bereitlegen (Schloss) — dann Termin oder Follow-up, mit Uhr bis zur Antwort.',
+    beschreibung: 'Zuordnen, Wärme lesen, Antwort und nächsten Schritt entwerfen (Manni), Antwort bereitlegen (Schloss) — dann Termin oder Follow-up, mit Uhr bis zur Antwort.',
     startKriterium: 'Eine neue eingehende Mail eines Kontakts mit aktivem Lead bzw. offenem Deal (Business-Postfach).', endKriterium: 'Die Antwort ist gesendet, oder ein Follow-up bzw. Termin ist angelegt.',
     zettel: STANDARD_ABBRUCH,
     phasen: [

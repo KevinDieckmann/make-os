@@ -7,7 +7,7 @@
 // Vor jedem Zusammenführen legt der Server die Sicherung selbst an (lib/crm/firma-umhaengen-server.ts, Schritt „archiv“): verschlüsselt
 // wie die Bestände, `archiv/crm-vor-firmen-zusammenfuehren-<zeit>.json`, nach 30 Tagen weg (Löschfrist „archiv-umzug“). Art. 17 nimmt
 // eine gelöschte Person auch daraus heraus — sie kommt beim Wiederherstellen nicht zurück.
-// Zugang: angemeldete Person mit Rolle Inhaber (Dienstweg/ZOE → 403: wiederhergestellt wird nur von Hand, mit Person im Protokoll).
+// Zugang: angemeldete Person mit Rolle Inhaber (Dienstweg/Manni → 403: wiederhergestellt wird nur von Hand, mit Person im Protokoll).
 
 import { jsonBegrenzt, jsonZuGross, JSON_GROSS } from '@/lib/zugang/json-grenze';
 import { NextResponse } from 'next/server';

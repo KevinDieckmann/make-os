@@ -49,7 +49,7 @@ export const ortImBusiness = (o: unknown): boolean => istBusinessGesellschaft(o)
 /** Privat-Bereich der Finanzplanung: privat + gemeinsam (der Haushalt). */
 export const istPrivatOrt = (o: unknown): boolean => o === 'privat' || o === 'gemeinsam';
 
-/** Woher ein Stand kommt: von Hand (Formular, ZOE nach Freigabe) oder später aus der Bank-Anbindung. */
+/** Woher ein Stand kommt: von Hand (Formular, Manni nach Freigabe) oder später aus der Bank-Anbindung. */
 export type StandQuelle = 'hand' | 'bank';
 /** Über welchen Weg er kam — für Verlauf und Rückweg (z. B. den 0-Punkt zurücknehmen). */
 /** `auszug` (09.10.): Saldo aus einem eingelesenen Kontoauszug (CAMT/CSV, lib/finanzen/kontoauszug) — `id` = Kennung des Laufs. */
@@ -481,7 +481,7 @@ export function registerAnwenden(alt: KontenRegister, ops: readonly KontoOp[], c
 // ── Andockstellen: bisherige Schreibwege und später die Bank ─────────────────────────────────────────────────────────────────────
 
 /**
- * Das Konto einer Gesellschaft, in das ein bisheriger Schreibweg (Liquidität-Kontostand, 0-Punkt, ZOE) schreibt: das verknüpfte
+ * Das Konto einer Gesellschaft, in das ein bisheriger Schreibweg (Liquidität-Kontostand, 0-Punkt, Manni) schreibt: das verknüpfte
  * (`alt.liquiditaet`), sonst das einzige aktive Kassen-Konto dieser Gesellschaft — sonst keins (mehrdeutig → der Aufrufer schreibt nicht).
  */
 export function zielKontoFuer(r: KontenRegister, g: Gesellschaftskennung): RegisterKonto | null {

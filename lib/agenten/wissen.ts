@@ -2,7 +2,7 @@
 // Sales zur Verfügung stellen.“) ─────────────────────────────────────────────────────────────────────────────────────────────────────
 // Ein Head bekommt einen oder mehrere Ordner (bzw. einzelne Notizen) des Vaults als sein Wissen (`HeadEinstellung.wissen`, geschrieben NUR
 // über lib/agenten/einstellung.ts — Stand/409, Rechte wie jede Einstellung). Gesucht wird darin mit dem Agenten-Werkzeug `wissen_suchen`
-// (Server: lib/agenten/wissen-werkzeug.ts) über `suche()`/`notiz()` aus lib/zoe/vault.ts mit Pfad-Filter — Sicht (`darfSehen`) wie immer
+// (Server: lib/agenten/wissen-werkzeug.ts) über `suche()`/`notiz()` aus lib/manni/vault.ts mit Pfad-Filter — Sicht (`darfSehen`) wie immer
 // VOR dem Ranking, Business-Heads nie `privat`. Modus `nur`: auch `suche_wissen`/`lies_notiz` des Heads nur in diesen Pfaden.
 //
 // Hier (rein, Server UND Browser): Pfade säubern (relativ zum Brain, nie `..`, nie absolut, keine versteckten Ordner), die Einstellung prüfen

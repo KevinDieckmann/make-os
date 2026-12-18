@@ -23,14 +23,16 @@ const nextConfig = {
     const basis = [
       { key: 'X-Content-Type-Options', value: 'nosniff' },
       { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-      { key: 'X-Frame-Options', value: 'DENY' },
+      // 13.12. (Vision Control, Manni zeigt bis zu vier echte Seiten nebeneinander): einbetten nur von DERSELBEN Herkunft — fremde Seiten
+      // bleiben ausgesperrt (Clickjacking-Schutz bleibt), die Buchung behält unten ihre eigenen, strengeren Köpfe.
+      { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
       { key: 'Permissions-Policy', value: 'camera=(self), microphone=(self), geolocation=(), payment=(), usb=()' },
     ];
     const csp = process.env.NODE_ENV === 'production'
       ? [{ key: 'Content-Security-Policy', value: [
           "default-src 'self'", "script-src 'self' 'unsafe-inline'", "style-src 'self' 'unsafe-inline'",
           "img-src 'self' data: blob:", "font-src 'self' data:", "connect-src 'self'", "worker-src 'self' blob:",
-          "media-src 'self' blob:", "frame-src 'self'", "frame-ancestors 'none'", "base-uri 'self'", "form-action 'self'", "object-src 'none'",
+          "media-src 'self' blob:", "frame-src 'self'", "frame-ancestors 'self'", "base-uri 'self'", "form-action 'self'", "object-src 'none'",
           // Verstöße gehen an den Head of IT (27.09.): alter Weg (report-uri) und neuer (report-to) — der Browser nimmt, was er kann.
           'report-uri /api/hoi/csp', 'report-to csp',
         ].join('; ') }, { key: 'Reporting-Endpoints', value: 'csp="/api/hoi/csp"' }]
@@ -102,9 +104,20 @@ const nextConfig = {
     ];
   },
   // Gesundheit ist seit 23.09. EINE Seite mit vier Segmenten. Die alten
-  // Adressen bleiben gültig — Lesezeichen und ZOE-Verweise landen richtig.
+  // Adressen bleiben gültig — Lesezeichen und Manni-Verweise landen richtig.
+  // 14.12. (ZOE heißt Manni, auch intern): die Routen liegen unter /api/manni/… — die alten Adressen bleiben gültig, ohne Umweg für den
+  // Aufrufer (offene Tabs beim Update, der bei Meta eingetragene WhatsApp-Webhook, ältere Arbeiter). Rewrite statt Redirect: POST bleibt POST.
+  async rewrites() {
+    return [
+      { source: '/api/zoe/:pfad*', destination: '/api/manni/:pfad*' },
+      { source: '/api/aufgaben/zoe', destination: '/api/aufgaben/manni' },
+      { source: '/api/state/zoe-verlauf', destination: '/api/state/manni-verlauf' },
+    ];
+  },
   async redirects() {
     return [
+      // 14.12.: die Empfangsseite heißt /manni (vorher /zoe); Parameter wandern mit.
+      { source: '/zoe', destination: '/manni', permanent: false },
       // 10.10. (Entscheidung: Fokus und Kompass zusammen, oben rechts; „Planung soll nur Planung sein“): der Kompass ist der Abschnitt Prioritäten
       // der Fokus-Seite. Next reicht die Parameter weiter, der Anker öffnet den Abschnitt.
       // 21.10. (Kevin: nur noch zwei Scores — der Wachstums-Score ist weg): alte Adressen des Wachstums-Scores führen auf Heute, wo oben der Score
@@ -144,7 +157,7 @@ const nextConfig = {
       { source: '/routines', destination: '/os/planung/routinen', permanent: false },
       { source: '/groceries', destination: '/os/familie', permanent: false },
       { source: '/dog', destination: '/os/familie', permanent: false },
-      // 04.10. (Aufräumen): /os/okr lief neben „Ziele & Planung“ — ein Ort für Ziele. Der OKR-Agent bleibt (ZOE, /api/okr).
+      // 04.10. (Aufräumen): /os/okr lief neben „Ziele & Planung“ — ein Ort für Ziele. Der OKR-Agent bleibt (Manni, /api/okr).
       { source: '/os/okr', destination: '/os/planung/jahr?space=business', permanent: false },
       // 06.10. (Inbox 2): die volle alte Inbox (Fächer/Screener/Zero) ist in der einen Inbox aufgegangen.
       { source: '/os/inbox/voll', destination: '/os/inbox', permanent: false },

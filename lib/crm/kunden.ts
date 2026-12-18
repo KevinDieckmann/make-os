@@ -26,7 +26,7 @@ export const HEALTH_GEWICHTE = { beteiligung: 25, umsetzung: 25, wirkung: 30, za
 export const HEALTH_LABEL: Record<keyof typeof HEALTH_GEWICHTE, string> = { beteiligung: 'Beteiligung', umsetzung: 'Umsetzung', wirkung: 'Wirkung', zahlung: 'Zahlung', stimmung: 'Stimmung' };
 /** Ab so viel Gewicht (von 100) der bewerteten Faktoren trägt die Gesundheit eines Mandats — darunter ist sie „vorläufig“ (25.10.). */
 export const HEALTH_TRAGFAEHIG = 50;
-/** Die Gesundheit in Worten — EINE Darstellung für Mandat, Liste und ZOE: „78“, „100 · vorläufig (1 von 5 Faktoren)“ bzw. „noch nicht bewertet“. */
+/** Die Gesundheit in Worten — EINE Darstellung für Mandat, Liste und Manni: „78“, „100 · vorläufig (1 von 5 Faktoren)“ bzw. „noch nicht bewertet“. */
 export const healthText = (l: Pick<MandatLage, 'health' | 'healthVorlaeufig'>): string =>
   l.health === null ? 'noch nicht bewertet' : l.healthVorlaeufig ? `${l.health} · vorläufig (${l.healthVorlaeufig.faktoren} von ${l.healthVorlaeufig.von} Faktoren)` : String(l.health);
 

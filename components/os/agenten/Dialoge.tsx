@@ -170,7 +170,7 @@ export function AuftragDialog({ art, start, onZu }: { art: 'auftrag' | 'mehrere'
   const titelText = art === 'mehrere' ? 'Auftrag an mehrere Heads' : art === 'hintergrund' ? 'Neue Hintergrundaufgabe' : 'Neuer Auftrag';
   return (
     <Fenster titel={titelText} onZu={onZu} breit={640}>
-      {!heads.length && <Hinweis art="info">Heads erscheinen, sobald der Agenten-Kern läuft. An ZOE schreibst du direkt unten im Chat.</Hinweis>}
+      {!heads.length && <Hinweis art="info">Heads erscheinen, sobald der Agenten-Kern läuft. An Manni schreibst du direkt unten im Chat.</Hinweis>}
       {art === 'mehrere'
         ? <Feldzeile label="An welche Heads"><MehrfachPillen liste={heads.map(h => ({ id: h.id, label: h.kurz }))} aktiv={mehrere} onWahl={setMehrere} /></Feldzeile>
         : <AgentWahl wert={agent} onWahl={setAgent} heads={heads} />}
@@ -323,7 +323,7 @@ export function MitarbeiterDialog({ headId, vorlage, onZu }: { headId?: string; 
             <Eigenschaft label="Werkzeuge">{e.werkzeuge.length ? e.werkzeuge.join(', ') : 'keine — nur lesen, was im Auftrag steht'}</Eigenschaft>
             <Eigenschaft label="Hilft auch">{e.auchFuer.length ? e.auchFuer.map(id => heads.find(h => h.id === id)?.kurz ?? id).join(', ') : '—'}</Eigenschaft>
             <Eigenschaft label="Modell">{MODEL_LABEL[e.stufe]}</Eigenschaft>
-            <Eigenschaft label="Delegiert">nie weiter (ZOE → Head → Mitarbeiter)</Eigenschaft>
+            <Eigenschaft label="Delegiert">nie weiter (Manni → Head → Mitarbeiter)</Eigenschaft>
           </div>
           <Rueckmeldung r={meldung} />
           <div style={{ display: 'flex', gap: ABSTAND.s, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
@@ -347,7 +347,7 @@ export function MitarbeiterDialog({ headId, vorlage, onZu }: { headId?: string; 
 
 // ── Skill-Editor ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-// Die Arten aus EINER Liste (lib/ereignisse/arten.ts): angebundene zuerst, interne (z. B. „an ZOE gegeben“) nie.
+// Die Arten aus EINER Liste (lib/ereignisse/arten.ts): angebundene zuerst, interne (z. B. „an Manni gegeben“) nie.
 const EREIGNISSE = EREIGNISSE_ANZEIGE.map(x => ({ id: x, label: EREIGNIS_NAME[x] }));
 const FELD_ARTEN: { id: SkillEingabeFeld['art']; label: string }[] = [
   { id: 'text', label: 'Text' }, { id: 'zahl', label: 'Zahl' }, { id: 'datum', label: 'Datum' }, { id: 'auswahl', label: 'Auswahl' }, { id: 'kontakt', label: 'Kontakt' }, { id: 'firma', label: 'Firma' },
@@ -603,9 +603,9 @@ export function LeitplankenFenster({ onZu }: { onZu: () => void }) {
     ['Freigaben', 'Die Stufe kommt vom Werkzeug. Ein Head oder Skill kann sie nur verschärfen, nie lockern. Eine Nachricht eines Agenten ist nie eine Zustimmung.'],
     ['Daten', 'Jeder Head sieht nur die Daten seines Bereichs. Privat-Heads gehören dir; wer nur Business sieht, bekommt keine Privat-Heads. Gesundheit nur mit Einwilligung.'],
     ['Fremder Text', 'Liest ein Thread Web, Mails oder Notizen, gilt er ab dann als „nur Vorschlag“.'],
-    ['Tiefe', `ZOE → Head → Mitarbeiter. Mitarbeiter delegieren nie weiter; höchstens ${GRENZEN.offeneLaeufeJePerson} Mitarbeiter-Läufe gleichzeitig, je Lauf höchstens ${GRENZEN.mitarbeiterRunden} Runden und ${GRENZEN.mitarbeiterWerkzeugAufrufe} Werkzeuge.`],
+    ['Tiefe', `Manni → Head → Mitarbeiter. Mitarbeiter delegieren nie weiter; höchstens ${GRENZEN.offeneLaeufeJePerson} Mitarbeiter-Läufe gleichzeitig, je Lauf höchstens ${GRENZEN.mitarbeiterRunden} Runden und ${GRENZEN.mitarbeiterWerkzeugAufrufe} Werkzeuge.`],
     ['Kosten', 'Euro statt Credits. Ohne Grenze wird nur gemessen. Grenze für alles je Monat oder gesamt (der Inhaber) und je Head; Glocke bei 80 % und 95 %, bei 100 % arbeiten die Läufe mit dem Regelwerk weiter bzw. der Head pausiert.'],
-    ['Not-Aus', 'Für alle oder je Head: hält laufende Hintergrundläufe sofort an, Zeitpläne und Aufträge an Heads ruhen. Mit ZOE sprechen geht weiter.'],
+    ['Not-Aus', 'Für alle oder je Head: hält laufende Hintergrundläufe sofort an, Zeitpläne und Aufträge an Heads ruhen. Mit Manni sprechen geht weiter.'],
     ['Business-frei', 'In Business-freien Zeiten ruhen alle Business-Agenten im Hintergrund.'],
   ];
   return (
@@ -632,7 +632,7 @@ export function GeplantFenster({ onZu }: { onZu: () => void }) {
   const heads = agenten.zustand === 'da' ? agenten.daten.heads : [];
   const plan = laeufe.zustand === 'da' ? laeufe.daten.plan : [];
   const zeitplaene = laeufe.zustand === 'da' ? laeufe.daten.naechstes.filter(n => n.art === 'zeitplan' || n.art === 'skill' || n.art === 'plan') : [];
-  const wer = (a: AgentRef) => (a.art === 'zoe' ? 'ZOE' : heads.find(h => h.id === a.headId)?.kurz ?? a.headId);
+  const wer = (a: AgentRef) => (a.art === 'zoe' ? 'Manni' : heads.find(h => h.id === a.headId)?.kurz ?? a.headId);
   const zeitText = (z: Zeitplan) => (z.art === 'einmalig' ? `einmal am ${z.wann.slice(8, 10)}.${z.wann.slice(5, 7)}. ${z.wann.slice(11, 16)}` : ausloeserText({ art: 'zeitplan', rhythmus: z.rhythmus, uhrzeit: z.uhrzeit, tage: z.tage }));
   return (
     <Fenster titel="Geplant" onZu={onZu} breit={640}>
@@ -651,7 +651,7 @@ export function GeplantFenster({ onZu }: { onZu: () => void }) {
       {zeitplaene.length > 0 && (
         <div style={{ display: 'grid', gap: ABSTAND.s }}>
           <span style={{ ...MIKRO }}>Zeitpläne der Heads und Skills</span>
-          <Liste>{zeitplaene.map(n => <Zeile key={n.id} titel={n.titel} unter={`${n.headId ? heads.find(h => h.id === n.headId)?.kurz ?? n.headId : 'ZOE'} · ${new Date(n.wann).toLocaleString('de-DE', { timeZone: 'Europe/Berlin', weekday: 'short', hour: '2-digit', minute: '2-digit' })}`} />)}</Liste>
+          <Liste>{zeitplaene.map(n => <Zeile key={n.id} titel={n.titel} unter={`${n.headId ? heads.find(h => h.id === n.headId)?.kurz ?? n.headId : 'Manni'} · ${new Date(n.wann).toLocaleString('de-DE', { timeZone: 'Europe/Berlin', weekday: 'short', hour: '2-digit', minute: '2-digit' })}`} />)}</Liste>
         </div>
       )}
       {laeufe.zustand === 'da' && !plan.length && !zeitplaene.length && <Leer>Noch nichts geplant.</Leer>}

@@ -185,7 +185,7 @@ export async function entsperren(k: Person): Promise<number> {
 }
 
 /**
- * Nachtragen: jede Person mit Werbesperre gehört auf die Liste — auch wenn ein Schreibweg (ZOE, ältere Wege)
+ * Nachtragen: jede Person mit Werbesperre gehört auf die Liste — auch wenn ein Schreibweg (Manni, ältere Wege)
  * die Liste nicht selbst gepflegt hat. Läuft vor jedem Import; idempotent.
  */
 export async function sperrlisteNachtragen(kontakte: Kontakt[]): Promise<number> {

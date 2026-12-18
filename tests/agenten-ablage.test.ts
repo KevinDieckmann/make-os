@@ -32,7 +32,7 @@ vi.mock('@/lib/brain', async orig => {
   const o = await orig<typeof import('@/lib/brain')>();
   return { ...o, gatherBrain: vi.fn(async () => ({})), promptBrain: () => '' };
 });
-vi.mock('@/lib/zoe/vault', async orig => ({ ...(await orig<typeof import('@/lib/zoe/vault')>()), brainAnweisung: async () => '' }));
+vi.mock('@/lib/manni/vault', async orig => ({ ...(await orig<typeof import('@/lib/manni/vault')>()), brainAnweisung: async () => '' }));
 
 import { kontenSaeen, rufe, sitzung, text, HAUS } from './fixtures/agenten-kern';
 import { kiFake, type KiFake } from './fixtures/ki-fake';
@@ -101,7 +101,7 @@ describe('(1) Kopf und Teilen (rein)', () => {
     expect(abgelaufen(kopfVon(alt, J), J)).toBe(true);
     expect(abgelaufen(alt, J)).toBe(true);
   });
-  it('Teilen verliert nichts: alle Nachrichten in den Threads, Gedächtnis und ZOE-Marke im Index, Reihenfolge bleibt', () => {
+  it('Teilen verliert nichts: alle Nachrichten in den Threads, Gedächtnis und Manni-Marke im Index, Reihenfolge bleibt', () => {
     const a = faden('fd-teil-00001'), b = { ...faden('fd-teil-00002'), elternId: 'fd-teil-00001' };
     const t = teilen({ v: 1, faeden: [a, b], gedaechtnis: { 'head:sales': [{ id: 'ms-1', text: 'Merk', am: J, von: 'head:sales', quelle: 'vorschlag' }] }, zoeUebernahme: { am: J, anzahl: 0 } }, J);
     expect(t.faeden).toEqual([a, b]);

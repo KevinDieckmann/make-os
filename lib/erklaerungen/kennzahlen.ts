@@ -137,6 +137,32 @@ export const KENNZAHL_TEXTE: Readonly<Record<string, KennzahlText>> = {
     beispiel: '3× pro Woche, die letzten vier Wochen jeweils dreimal geschafft: Streak 4 Wochen. Eine Woche Urlaub als Pause dazwischen reißt ihn nicht.',
     tun: 'Reißt der Streak oft, ist der Rhythmus zu ehrgeizig — lieber 2× statt 3× pro Woche, oder Pausen eintragen, wenn du weg bist.',
   },
+  // Vision Control (Audit 18.12.): die fünf Instrumente über der Bühne — Werte aus Business-Index und Jahresziel (lib/manni/instrumente.ts).
+  'manni.nordstern': {
+    wie: 'Der wiederkehrende Monatsumsatz (MRR) geteilt durch den Zielwert des Jahresziels mit der Messgröße „wiederkehrender Umsatz“. Grün ab 75 %, sonst gelb — der Nordstern ist ein Weg, nie ein Alarm.',
+    beispiel: 'Ziel 20.000 € MRR, heute 5.000 €: Der Ring steht bei 25 %. Kommt ein Mandat mit 2.000 € im Monat dazu, steht er bei 35 %.',
+    tun: 'Fehlt der Ring, ein Jahresziel mit Messgröße „wiederkehrender Umsatz“ und Zielwert anlegen. Ein Klick öffnet Jahr & Ziele.',
+  },
+  'manni.mrr': {
+    wie: 'Die Summe der Monatshonorare aller aktiven Mandate, wie im Geschäftsmodell gerechnet. Steht ein Nordstern-Ziel, kommt sein Zielwert dahinter.',
+    beispiel: 'Drei aktive Mandate mit 1.500 €, 2.000 € und 2.500 € im Monat: MRR 6.000 €.',
+    tun: 'Fehlt der Wert, an den Mandaten ein Monatshonorar eintragen. Ein Klick öffnet das Geschäftsmodell.',
+  },
+  'manni.runway': {
+    wie: 'Wie viele Monate das Geld auf den Konten bei den laufenden Ausgaben reicht — dieselbe Kennzahl wie im Business-Index, mit seiner Ampel.',
+    beispiel: '45.000 € auf dem Konto und 6.000 € Ausgaben im Monat: Runway 7,5 Monate.',
+    tun: 'Wird sie knapp, offene Rechnungen eintreiben oder Ausgaben prüfen. Ein Klick öffnet die Liquidität.',
+  },
+  'manni.pipeline': {
+    wie: 'Der gewichtete Wert der offenen Deals geteilt durch das Umsatzziel des Zeitraums — dieselbe Kennzahl wie im Business-Index, mit seiner Ampel.',
+    beispiel: 'Gewichtete Deals über 36.000 € bei einem Ziel von 30.000 €: Deckung 1,2×.',
+    tun: 'Unter 1× fehlen Deals: neue Gespräche anstoßen oder Deals mit überfälligem nächsten Schritt angehen. Ein Klick öffnet die Deals.',
+  },
+  'manni.ueberfaellig': {
+    wie: 'Gestellte Rechnungen, deren Zahlungsziel verstrichen ist — dieselbe Kennzahl wie im Business-Index, mit seiner Ampel. Stornierte zählen nicht.',
+    beispiel: 'Zwei Rechnungen sind seit einer Woche über dem Ziel: Das Instrument zeigt sie, bis sie bezahlt sind.',
+    tun: 'Manni bereitet eine Zahlungserinnerung als Karte vor; raus geht sie erst nach deinem Klick. Ein Klick öffnet die Rechnungen.',
+  },
   'routinen.quote': {
     wie: 'Erfüllte Termine geteilt durch fällige Termine im Fenster: vier Wochen bei täglich und festen Tagen, die letzten vier Wochen (plus die laufende, sobald sie erfüllt ist) bei „x-mal pro Woche“, die letzten sechs Termine bei „monatlich“. Gemessen wird ab dem Anlegen der Routine bzw. ab dem ersten Haken.',
     beispiel: 'Feste Tage Montag und Donnerstag, in vier Wochen acht Termine, sieben erledigt: 88 %.',

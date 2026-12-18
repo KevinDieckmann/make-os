@@ -160,14 +160,14 @@ export async function auswahlListen(h: string, person: string, datei?: ProzesseD
 /** Der Prüf-Kontext für einen Haushalt (alles nur lesend; Fehler einer Quelle → diese Prüfung nur nach Form). */
 export async function pruefKontextFuer(h: string, person: string, datei?: ProzesseDatei): Promise<PruefKontext> {
   const d = datei ?? await prozesseLesen(h);
-  const [{ team, konten }, skills, listen, vertraegeMod, vorschlag, kiw, zoeReg] = await Promise.all([
+  const [{ team, konten }, skills, listen, vertraegeMod, vorschlag, kiw, manniReg] = await Promise.all([
     teamUndKonten(h).catch(() => ({ team: undefined, konten: undefined })),
     businessSkills(h).catch(() => null),
     auswahlListen(h, person, d).catch(() => ({} as Partial<Record<AuswahlQuelle, { id: string; label: string }[]>>)),
     import('@/lib/werkzeuge/register').catch(() => null),
-    import('@/lib/zoe/crm-vorschlag').then(m => m.VORSCHLAG_ARTEN as readonly string[]).catch(() => undefined),
+    import('@/lib/manni/crm-vorschlag').then(m => m.VORSCHLAG_ARTEN as readonly string[]).catch(() => undefined),
     import('@/lib/datenschutz/ki-werkzeuge'),
-    import('@/lib/zoe/register'),
+    import('@/lib/manni/register'),
   ]);
   const modelle = await modellOptionenInstanz().catch(() => null);
   const vertrag = (name: string) => { try { return vertraegeMod?.vertragVon(name) ?? null; } catch { return null; } };
@@ -175,7 +175,7 @@ export async function pruefKontextFuer(h: string, person: string, datei?: Prozes
     ...(team ? { team } : {}), ...(konten ? { konten } : {}),
     ...(skills ? { skill: (id: string) => skills.get(id) ?? null } : {}),
     werkzeugBereich: (name: string) => vertrag(name)?.bereich ?? null,
-    werkzeugKategorie: (name: string) => kiw.kategorieVonWerkzeug(name, zoeReg.gruppeVon(name)),
+    werkzeugKategorie: (name: string) => kiw.kategorieVonWerkzeug(name, manniReg.gruppeVon(name)),
     prozess: (id: string) => {
       const p = d.prozesse.find(x => x.id === id);
       if (!p) return null;
@@ -192,8 +192,8 @@ export async function pruefKontextFuer(h: string, person: string, datei?: Prozes
 
 export type KatalogAufgeloest = KatalogEintrag & { klasse: string | null; kategorien: KiKategorie[] };
 export async function katalogAufgeloest(): Promise<KatalogAufgeloest[]> {
-  const [kiw, zoeReg] = await Promise.all([import('@/lib/datenschutz/ki-werkzeuge'), import('@/lib/zoe/register')]);
-  const kat = (name: string) => kiw.kategorieVonWerkzeug(name, zoeReg.gruppeVon(name));
+  const [kiw, manniReg] = await Promise.all([import('@/lib/datenschutz/ki-werkzeuge'), import('@/lib/manni/register')]);
+  const kat = (name: string) => kiw.kategorieVonWerkzeug(name, manniReg.gruppeVon(name));
   return BAUSTEIN_KATALOG.map(e => ({ ...e, klasse: klasseVonEintrag(e), kategorien: kategorienVonEintrag(e, kat) }));
 }
 

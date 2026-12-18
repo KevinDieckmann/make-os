@@ -159,7 +159,7 @@ export async function POST(req: Request) {
   }
 
   if (body.aktion === 'einstellungen' || body.aktion === 'probelauf-leeren') {
-    // P5: die Schalter (und das Leeren des Probelaufs) nie über den Dienstweg — ZOE, Takt, Skripte bekommen 403.
+    // P5: die Schalter (und das Leeren des Probelaufs) nie über den Dienstweg — Manni, Takt, Skripte bekommen 403.
     if (istDienst(req)) return NextResponse.json({ ok: false, fehler: 'Brevo-Schalter nur aus einer eigenen Sitzung.' }, { status: 403 });
   }
 

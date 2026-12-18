@@ -103,7 +103,7 @@ describe('Wiederkehrende Aufgabe: Instanz beim Erledigen', () => {
   });
   const unter = aufgabe('a1-sub', { parentId: 'a1', status: 'done', dueDate: '2026-09-28', title: 'Beleg', listeId: 'l1' });
 
-  it('neue Deadline, Unteraufgaben zurückgesetzt und mitverschoben, Kommentare/Verlauf/ZOE nicht kopiert', () => {
+  it('neue Deadline, Unteraufgaben zurückgesetzt und mitverschoben, Kommentare/Verlauf/Manni nicht kopiert', () => {
     const [inst, u, ...rest] = naechsteInstanz(erledigt(), [erledigt(), unter], '2026-09-30', JETZT);
     expect(rest).toEqual([]);
     expect(inst.id).toBe(instanzId('serie:a1', '2026-10-31'));
@@ -222,7 +222,7 @@ describe('Vorlagen speichern und anlegen', () => {
     ],
   });
 
-  it('Projekt → Vorlage: Struktur vollständig, ohne CRM-Bezug, Kommentare, Feldwerte, ZOE; übersteht die Säuberung', () => {
+  it('Projekt → Vorlage: Struktur vollständig, ohne CRM-Bezug, Kommentare, Feldwerte, Manni; übersteht die Säuberung', () => {
     const v = vorlageAusProjekt(stand(), 'p-launch', { id: 'v-1', jetzt: JETZT })!;
     expect(v).toEqual({
       id: 'v-1', art: 'projekt', titel: 'Launch', angelegt: JETZT, version: 1,

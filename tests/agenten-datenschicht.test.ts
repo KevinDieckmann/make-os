@@ -7,7 +7,7 @@
 //   (5) D7 Skill-Erfolgsquote zählt angenommen/abgelehnt aus dem Stapel
 //   (6) D8 Löschfrist der Threads aus der EINEN Fristen-Tabelle + Schritt im Löschfristen-Lauf
 //   (7) Chat-Züge/Thread-Läufe schreiben nicht mehr in den Ring `agent-log`
-//   (8) nie kürzen: ZOE-Gedächtnis (ablehnen statt aktive Fakten wegschneiden), Head of Finance (offene nie weg)
+//   (8) nie kürzen: Manni-Gedächtnis (ablehnen statt aktive Fakten wegschneiden), Head of Finance (offene nie weg)
 //   (9) `zoe-empfang`: der Gruß der anderen Person bleibt stehen
 //  (10) Stapel: gleiche Wirkung zweier Personen = zwei Vorschläge
 //  (11) HOI-Befund für große/langsame Agenten-Bestände
@@ -36,7 +36,7 @@ vi.mock('@/lib/brain', async orig => {
   const o = await orig<typeof import('@/lib/brain')>();
   return { ...o, gatherBrain: vi.fn(async () => ({})), promptBrain: () => '' };
 });
-vi.mock('@/lib/zoe/vault', async orig => ({ ...(await orig<typeof import('@/lib/zoe/vault')>()), brainAnweisung: async () => '' }));
+vi.mock('@/lib/manni/vault', async orig => ({ ...(await orig<typeof import('@/lib/manni/vault')>()), brainAnweisung: async () => '' }));
 
 import { kontenSaeen, rufe, sitzung, text, HAUS } from './fixtures/agenten-kern';
 import { kiFake, type KiFake } from './fixtures/ki-fake';
@@ -227,7 +227,7 @@ describe('(5) D7: Stapel-Entscheidungen zu Vorschlägen eines Skill-Laufs zähle
     const kopf = { id: 'fd-skill-1', besitzer: 'person-a', agent: { art: 'head', headId: 'sales' }, bereich: 'business', titel: 'Skill „angebot-nachfassen“', status: 'fertig', fremdGelesen: false, vertraulich: false, skillId: SK, nachrichten: [nachricht('nr-1', 'v-skill-1')], erstellt: T(0), aktualisiert: T(0) };
     const kind = { id: 'fd-skill-2', besitzer: 'person-a', agent: { art: 'mitarbeiter', headId: 'sales', mitarbeiterId: 'sales-nachfassen' }, bereich: 'business', elternId: 'fd-skill-1', titel: 'Nachfassen', status: 'fertig', fremdGelesen: false, vertraulich: false, nachrichten: [nachricht('nr-2', 'v-skill-2')], erstellt: T(0), aktualisiert: T(0) };
     await db.saveJson('agenten-faeden--person-a', { v: 1, faeden: [kopf, kind] });
-    const { lege, entscheide } = await import('@/lib/zoe/stapel');
+    const { lege, entscheide } = await import('@/lib/manni/stapel');
     await db.saveJson('zoe-stapel', { vorschlaege: [] });
     const v1 = await lege({ werkzeug: 'crm_vorschlag', gruppe: 'crm', titel: 'Entwurf 1', nachher: 'x', eingabe: { n: 1 }, person: 'person-a', anlass: 'Head of Sales: Skill „angebot-nachfassen“' });
     const v2 = await lege({ werkzeug: 'crm_vorschlag', gruppe: 'crm', titel: 'Entwurf 2', nachher: 'x', eingabe: { n: 2 }, person: 'person-a', anlass: 'Head of Sales · Nachfassen: Nachfassen' });
@@ -305,15 +305,15 @@ describe('(7) Chat-Züge schreiben nicht mehr in den Ring `agent-log`', () => {
     expect(log.map(e => e.agent)).toEqual(['loop-morgen']);
     const f = (await (await import('@/lib/agenten/faeden-ablage')).alleFaedenLesen('person-a'))[0]; // E3: der Thread liegt in seiner Datei
     expect(f.nachrichten.some(n => (n as { lauf?: { operation?: string } }).lauf?.operation === 'chat')).toBe(true);
-    for (const d of ['lib/agenten/gespraech.ts', 'lib/agenten/delegation.ts', 'lib/agenten/zoe-heads.ts']) expect(quelle(d), d).not.toMatch(/logRun\(`faden:/);
+    for (const d of ['lib/agenten/gespraech.ts', 'lib/agenten/delegation.ts', 'lib/agenten/manni-heads.ts']) expect(quelle(d), d).not.toMatch(/logRun\(`faden:/);
   });
 });
 
 // ── (8) nie kürzen ───────────────────────────────────────────────────────────────────────────────────────────────────────────
 describe('(8) Über der Grenze ablehnen statt still kürzen', () => {
   const fakt = (i: number, x: Record<string, unknown> = {}) => ({ id: `f-${i}`, zeit: T(i), tag: T(i).slice(0, 10), art: 'sonstiges', thema: `Thema ${i}`, satz: `Satz ${i}`, raum: 'person-a', ...x });
-  it('ZOE-Gedächtnis voll mit aktiven Fakten → GedaechtnisVoll, kein Fakt geht verloren', async () => {
-    const g = await import('@/lib/zoe/gedaechtnis');
+  it('Manni-Gedächtnis voll mit aktiven Fakten → GedaechtnisVoll, kein Fakt geht verloren', async () => {
+    const g = await import('@/lib/manni/gedaechtnis');
     const alle = Array.from({ length: g.GRENZE }, (_, i) => fakt(i));
     await db.saveJson('zoe-gedaechtnis', { fakten: alle });
     await expect(g.merke({ art: 'sonstiges', thema: 'Neu', satz: 'Ganz neu', raum: 'person-a' })).rejects.toBeInstanceOf(g.GedaechtnisVoll);
@@ -322,7 +322,7 @@ describe('(8) Über der Grenze ablehnen statt still kürzen', () => {
     expect(nachher.some(f => f.id === `f-${g.GRENZE - 1}`)).toBe(true); // der älteste aktive bleibt
   });
   it('… mit vergessenen Nachweisen bzw. abgelaufenen Fakten macht der neue Fakt Platz — nur diese fallen weg (älteste zuerst)', async () => {
-    const g = await import('@/lib/zoe/gedaechtnis');
+    const g = await import('@/lib/manni/gedaechtnis');
     const alle = Array.from({ length: g.GRENZE }, (_, i) => fakt(i, i === 10 ? { thema: '', satz: '', geloeschtAm: T(1) } : i === 20 ? { bis: '2020-01-01' } : {}));
     await db.saveJson('zoe-gedaechtnis', { fakten: alle });
     expect((await g.merke({ art: 'sonstiges', thema: 'Neu', satz: 'Ganz neu', raum: 'person-a' })).neu).toBe(true);
@@ -362,8 +362,8 @@ describe('(9) zoe-empfang: je Person ändern, der Gruß der anderen Person bleib
     const stunde = new Date().toISOString().slice(0, 13);
     await db.saveJson('zoe-empfang', { je: { [`person-b:${stunde}`]: { stunde, text: 'GRUSS-B' }, 'person-b:2020-01-01T00': { stunde: '2020-01-01T00', text: 'ALT' } } });
     ki.folge.push(text('Hallo, schön dass du da bist.'));
-    const route = (await import('@/app/api/zoe/empfang/route')) as unknown as { GET: (r: Request) => Promise<Response> };
-    const r = await route.GET(new Request('http://test/api/zoe/empfang', { headers: sitzung('person-a') }));
+    const route = (await import('@/app/api/manni/empfang/route')) as unknown as { GET: (r: Request) => Promise<Response> };
+    const r = await route.GET(new Request('http://test/api/manni/empfang', { headers: sitzung('person-a') }));
     expect(r.status).toBe(200);
     const je = (await db.loadJson<{ je: Record<string, { text: string }> }>('zoe-empfang'))!.je;
     expect(je[`person-b:${stunde}`]?.text).toBe('GRUSS-B');
@@ -375,7 +375,7 @@ describe('(9) zoe-empfang: je Person ändern, der Gruß der anderen Person bleib
 // ── (10) Stapel je Person ────────────────────────────────────────────────────────────────────────────────────────────────────
 describe('(10) Stapel: dieselbe Wirkung zweier Personen sind zwei Vorschläge', () => {
   it('person-b verliert ihren Vorschlag nicht an den gleichen offenen von person-a — und bekommt nie dessen Kennung zurück', async () => {
-    const { lege } = await import('@/lib/zoe/stapel');
+    const { lege } = await import('@/lib/manni/stapel');
     await db.saveJson('zoe-stapel', { vorschlaege: [] });
     const a = await lege({ werkzeug: 'create_task', gruppe: 'aufgaben', titel: 'Aufgabe', nachher: 'x', eingabe: { titel: 'Gleich' }, person: 'person-a' });
     const b = await lege({ werkzeug: 'create_task', gruppe: 'aufgaben', titel: 'Aufgabe', nachher: 'x', eingabe: { titel: 'Gleich' }, person: 'person-b' });

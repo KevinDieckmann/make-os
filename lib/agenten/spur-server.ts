@@ -1,7 +1,7 @@
 // ─── Lauf-Spur: schreiben, lesen, aufräumen (10.10., Paket V1 „Messen & sparen“, AGENTEN_KONZEPT_V2.md C9) — nur Server ──────────────
 // Regeln und Form: lib/agenten/spur.ts (rein). Zusammenhang im Prozess: lib/ki/spur-kontext.ts (AsyncLocalStorage).
 //
-//   mitSpur            öffnet einen Abschnitt (ZOE-Zug, Head-/Mitarbeiter-Lauf): Kette und Eltern aus dem laufenden Zusammenhang, eigener
+//   mitSpur            öffnet einen Abschnitt (Manni-Zug, Head-/Mitarbeiter-Lauf): Kette und Eltern aus dem laufenden Zusammenhang, eigener
 //                      Sammler; am Ende EIN Eintrag (Token/Kosten aus dem Sammler, Ausgang vom Aufrufer). Wirft der Abschnitt, wird er als
 //                      „fehler“ vermerkt und der Fehler weitergereicht.
 //   mitSpurBezug       stellt den Zusammenhang aus Auftrag bzw. Kopf wieder her (ohne Sammler — Kind-Abschnitte öffnen ihren eigenen).
@@ -132,7 +132,7 @@ export async function modellAufruf(a: {
   try {
     const k = spurJetzt();
     const u = a.usage ?? { ein: 0, aus: 0, cacheLesen: 0, cacheSchreiben: 0 };
-    const { kosten } = await import('@/lib/zoe/verbrauch');
+    const { kosten } = await import('@/lib/manni/verbrauch');
     const c = a.usage ? kosten(a.modell, u.ein, u.aus, u.cacheLesen, u.cacheSchreiben, a.anbieter && a.anbieter !== 'anthropic' ? a.anbieter : undefined) : 0;
     if (k?.sammler) {
       const s = k.sammler;

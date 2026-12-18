@@ -14,7 +14,7 @@
 //     Name wie ein Mensch → der Mensch (fehlt dort der Tag, gilt der des Eintrags); sonst ein eigener Eintrag.
 // Datenschutz: eingeschränkte Kontakte (Art. 18) kommen hier gar nicht an — der Server liest die Kartei nur über
 // `kontakteFuerVerarbeitung()`; „nur ich“-Einträge der Familie sieht nur, wer sie angelegt hat (`sichtFuer`).
-// Wer liest: `geburtstageIm` (quellen-geburtstage-server.ts) — Kalender, Glocke, Heute, Familie, Kontaktakte, ZOE.
+// Wer liest: `geburtstageIm` (quellen-geburtstage-server.ts) — Kalender, Glocke, Heute, Familie, Kontaktakte, Manni.
 
 import { geburtstagLesen, geburtstagImJahr, type GeburtstagTeile, type GeburtstagHerkunft, type Geburtstag, type AnlassAktion } from './geburtstag';
 import { normName } from '@/lib/make-one/crm';

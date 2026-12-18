@@ -52,7 +52,7 @@ export const leererBestand = (): CrmBestand => ({ firmen: [], chancen: [], manda
 
 /**
  * Der Bestand, wie alle Leser ihn sehen (04.10.): ohne Papierkorb der Firmen, Mandate, Events, Segmente, Beiträge, Ausgaben und
- * Kampagnen (lib/crm/ablage.ts `crmSicht`) — so taucht ein gelöschter Eintrag nirgends mehr auf (Zahlen, Suche, ZOE, Kalender).
+ * Kampagnen (lib/crm/ablage.ts `crmSicht`) — so taucht ein gelöschter Eintrag nirgends mehr auf (Zahlen, Suche, Manni, Kalender).
  * Wer den Papierkorb braucht (Papierkorb-Liste, endgültig löschen, Morgenlauf), nimmt `ladeCrmMitPapierkorb`.
  */
 export async function ladeCrm(): Promise<CrmBestand> {
@@ -1145,9 +1145,9 @@ export async function aendereCrmAsync(mut: (b: CrmBestand) => Promise<CrmBestand
 }
 
 /**
- * Kunden-Sicht aus den Mandaten — für Score, ZOE-Kontext und Loops (vorher eigener Speicher „kunden“).
+ * Kunden-Sicht aus den Mandaten — für Score, Manni-Kontext und Loops (vorher eigener Speicher „kunden“).
  * Bereich je Einheit (09.10., K3): nur Mandate einer Business-Gesellschaft (`bereichVonGesellschaft`, wie `ladeRoh`) — die Zahl geht als
- * Business-Kennzahl in ZOE und die Business-Heads; Mandate einer Privat-Einheit (Selbstständigkeit unter Privat) zählen hier nicht.
+ * Business-Kennzahl in Manni und die Business-Heads; Mandate einer Privat-Einheit (Selbstständigkeit unter Privat) zählen hier nicht.
  */
 export function kundenAusMandaten(b: CrmBestand): { kunden: { name: string; status: 'aktiv' | 'gespraech' | 'ruht'; cashflow?: number }[] } {
   const je = new Map<string, { name: string; status: 'aktiv' | 'gespraech' | 'ruht'; cashflow: number }>();

@@ -1,6 +1,6 @@
-// ─── MAKE OS — ZOE belegt die Woche ──────────────────────────────────────
+// ─── MAKE OS — Manni belegt die Woche ──────────────────────────────────────
 // POST { woche: 'YYYY-MM-DD' (Montag), hinweis? }
-// ZOE plant eine komplette Wochenbelegung: Gesundheits-Routinen, Fokus
+// Manni plant eine komplette Wochenbelegung: Gesundheits-Routinen, Fokus
 // vormittags, Routinen morgens/abends, Aufgaben nach Priorität — um die
 // festen Termine HERUM. Das Ergebnis ist ein VORSCHLAG: die Person übernimmt ihn im
 // Planer per Klick und schiebt dann zurecht. Nichts wird hier gespeichert.
@@ -8,6 +8,7 @@
 // benannte Person (nie der Rückfall auf „kevin“). Kein Gesundheitskontext mehr im Code — optional aus dem eigenen
 // Profil der fragenden Person (lib/gesundheit/kontext.ts), nie aus dem der anderen.
 
+import { assistentName } from '@/lib/make-one/assistent';
 import { jsonBegrenzt, jsonZuGross } from '@/lib/zugang/json-grenze';
 import { resolveAgent, disabledResponse } from '@/lib/agent-config';
 import { NextResponse } from 'next/server';
@@ -16,13 +17,13 @@ import { askJson, hasAnthropicKey, fremd, FREMD_REGEL } from '@/lib/anthropic';
 import { resolveVitals, vitalsHint, vitalsKurz } from '@/lib/vitals';
 import { gesundheitAnKi } from '@/lib/datenschutz/gesundheit-einwilligung';
 import { kiAus } from '@/lib/datenschutz/ki-lauf';
-import { nameVon } from '@/lib/zoe/raum';
+import { nameVon } from '@/lib/manni/raum';
 import { imHaushaltDesInhabers, KARTEI_GESPERRT } from '@/lib/zugang/haushalt-inhaber';
 import { eigenerGesundheitsKontext, KONTEXT_REGEL } from '@/lib/gesundheit/kontext';
 import { localDay, tagePlus } from '@/lib/zeit';
-import { termineFuerZoe } from '@/lib/kalender/zoe-sicht-server';
+import { termineFuerManni } from '@/lib/kalender/manni-sicht-server';
 import { ausWandzeit, minutenVon } from '@/lib/kalender/zeit';
-import { KALENDER_QUELLE } from '@/lib/zoe/fremd';
+import { KALENDER_QUELLE } from '@/lib/manni/fremd';
 import { SAEULE_VON_PROJEKT, SAEULE_LABEL } from '@/lib/make-one/fokus-data';
 import { modellSchranke } from '@/lib/zugang/umfang';
 import { neueKennung } from '@/lib/kennung';
@@ -63,10 +64,10 @@ export async function POST(req: Request) {
   const tagSet = new Set(tage);
 
   // Feste Termine (iCloud-Stand, auch die Blöcke — K5) für genau diese Woche (dedupliziert). Seit 29.09. (Paket R-Z, #K4) über denselben
-  // Lesepfad wie ZOE (`termineFuerZoe`): für die Person gefiltert — private/Gesundheitstermine der anderen nur „Belegt“
+  // Lesepfad wie Manni (`termineFuerZoe`): für die Person gefiltert — private/Gesundheitstermine der anderen nur „Belegt“
   // (die Zeit blockiert weiter), fremder Haushalt bekommt keine Termine; fremde Titel gekapselt (#K1).
   const [kal, tasksState, ziele, vitals, routinenF, reglerF, eigeneAngaben, fokus] = await Promise.all([
-    termineFuerZoe(person, tage[0], tagePlus(tage[6], 1)),
+    termineFuerManni(person, tage[0], tagePlus(tage[6], 1)),
     ladeAufgabenSicht(person), // Sichtfilter „nur ich“ (29.09.)
     loadJson<Record<string, { titel: string; fortschritt: number; erledigt?: boolean; space?: 'privat' | 'business'; einheit?: string }[]>>('ziele'),
     // Art. 9 (05.10.): Vitalwerte nur mit Einwilligung (b) der Person an die KI — sonst gar nicht erst lesen.
@@ -119,7 +120,7 @@ export async function POST(req: Request) {
   const system = [
     FREMD_REGEL,
     '„Belegt“ bei einem festen Termin ist ein privater Termin der anderen Person: die Zeit ist blockiert, sonst nichts.',
-    `Du bist ZOE und belegst die Woche von ${name} im Wochenplaner — ein VORSCHLAG, der danach frei zurechtgeschoben wird.`,
+    `Du bist ${assistentName()} und belegst die Woche von ${name} im Wochenplaner — ein VORSCHLAG, der danach frei zurechtgeschoben wird.`,
     KONTEXT_REGEL,
     'HARTE REGELN:',
     '- Plane NIE über feste Termine (Liste unten). Zeitfenster 06:00–22:00, Raster 15 Minuten.',
@@ -187,6 +188,6 @@ export async function POST(req: Request) {
     })
     .slice(0, 60);
 
-  // `gesundheit` (09.10., KI-Etiketten): standen Vitalwerte/eigene Angaben im Prompt? Wer den Text weitergibt (ZOE `run_agent`), trägt das Etikett.
+  // `gesundheit` (09.10., KI-Etiketten): standen Vitalwerte/eigene Angaben im Prompt? Wer den Text weitergibt (Manni `run_agent`), trägt das Etikett.
   return NextResponse.json({ begruendung: r.data.begruendung ?? '', bloecke, verworfen, gesundheit: !!(vitals || eigeneAngaben) });
 }

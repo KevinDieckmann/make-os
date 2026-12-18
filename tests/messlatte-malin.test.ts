@@ -61,7 +61,7 @@ beforeAll(async () => {
     `${kopf('type: notiz\nscope: privat\nowner: malin')}\n# Eigenes der Zweiten\n\n${MALIN_PRIVAT} Messlatte\n`);
 
   const db = await import('@/lib/store/local-db');
-  const { speicherFuer } = await import('@/lib/zoe/raum');
+  const { speicherFuer } = await import('@/lib/manni/raum');
   const { personDatei } = await import('@/lib/performance');
   await db.saveJson('konten', { konten: [konto('k1', 'kevin', 'inhaber'), konto('k2', 'malin', 'mitglied')], einladungen: [] });
   await db.saveJson(speicherFuer('health-log', 'kevin'), { '2026-10-01': [GEHEIM.health] });
@@ -78,13 +78,13 @@ const enthaeltGeheimes = (text: string) => Object.values(GEHEIM).filter(m => tex
 
 describe('Messlatte M3: Malin sieht keine scope:privat-Notiz von Kevin', () => {
   it('Wissen-Route: Bestand, Suche, Neueste und Direktaufruf zeigen nichts Privates — nicht einmal den Dateinamen', async () => {
-    const { GET } = await import('@/app/api/zoe/wissen/route');
+    const { GET } = await import('@/app/api/manni/wissen/route');
     const wege = [
-      '/api/zoe/wissen?frisch=1',
-      '/api/zoe/wissen?frage=Messlatte',
-      `/api/zoe/wissen?frage=${encodeURIComponent(GEHEIM.notizText)}`,
-      `/api/zoe/wissen?frage=${encodeURIComponent(GEHEIM.notizName)}`,
-      '/api/zoe/wissen?neueste=1&anzahl=80',
+      '/api/manni/wissen?frisch=1',
+      '/api/manni/wissen?frage=Messlatte',
+      `/api/manni/wissen?frage=${encodeURIComponent(GEHEIM.notizText)}`,
+      `/api/manni/wissen?frage=${encodeURIComponent(GEHEIM.notizName)}`,
+      '/api/manni/wissen?neueste=1&anzahl=80',
     ];
     for (const w of wege) {
       const r = await holen(GET, w, 'malin');
@@ -92,23 +92,23 @@ describe('Messlatte M3: Malin sieht keine scope:privat-Notiz von Kevin', () => {
     }
     // Direktaufruf: 404, und die Antwort ist dieselbe wie für eine Notiz, die es nicht gibt — kein Hinweis, dass sie
     // existiert (die Meldung wiederholt nur, was Malin selbst eingegeben hat).
-    const fehlt = (await holen(GET, '/api/zoe/wissen?notiz=Gibt-es-nicht', 'malin')).text.replace('Gibt-es-nicht', '#');
+    const fehlt = (await holen(GET, '/api/manni/wissen?notiz=Gibt-es-nicht', 'malin')).text.replace('Gibt-es-nicht', '#');
     for (const id of [GEHEIM.notizName, '[[Privat-im-Business]]']) {
-      const r = await holen(GET, `/api/zoe/wissen?notiz=${encodeURIComponent(id)}`, 'malin');
+      const r = await holen(GET, `/api/manni/wissen?notiz=${encodeURIComponent(id)}`, 'malin');
       expect(r.status, id).toBe(404);
       expect(r.text.replace(id, '#'), id).toBe(fehlt);
       expect(r.text).not.toContain(GEHEIM.notizText);
       expect(r.text).not.toContain(GEHEIM.businessPrivat);
     }
     // Gegenprobe: der Test-Vault wird tatsächlich gelesen, und Malin sieht ihr Eigenes und das Gemeinsame.
-    const suche = await holen(GET, '/api/zoe/wissen?frage=Messlatte', 'malin');
+    const suche = await holen(GET, '/api/manni/wissen?frage=Messlatte', 'malin');
     expect(suche.status).toBe(200);
     expect(suche.text).toContain(MALIN_PRIVAT);
   });
 
   it('symmetrisch: Kevin sieht Malins Privates ebenso wenig — und sein eigenes schon (Beweis, dass es da ist)', async () => {
-    const { GET } = await import('@/app/api/zoe/wissen/route');
-    const r = await holen(GET, '/api/zoe/wissen?frage=Messlatte', 'kevin');
+    const { GET } = await import('@/app/api/manni/wissen/route');
+    const r = await holen(GET, '/api/manni/wissen?frage=Messlatte', 'kevin');
     expect(r.text).not.toContain(MALIN_PRIVAT);
     expect(r.text).toContain(GEHEIM.businessPrivat);
   });
@@ -286,9 +286,9 @@ const SYS = {
   thema: 'MESSLATTE-SYS-FAMILIE-NURICH',
   reflexion: 'MESSLATTE-SYS-FAMILIE-REFLEXION',
   meldung: 'MESSLATTE-SYS-MELDUNG',
-  verlauf: 'MESSLATTE-SYS-ZOE-VERLAUF',
-  stapel: 'MESSLATTE-SYS-ZOE-STAPEL',
-  protokoll: 'MESSLATTE-SYS-ZOE-PROTOKOLL',
+  verlauf: 'MESSLATTE-SYS-Manni-VERLAUF',
+  stapel: 'MESSLATTE-SYS-Manni-STAPEL',
+  protokoll: 'MESSLATTE-SYS-Manni-PROTOKOLL',
   kapa: 'MESSLATTE-SYS-KAPA-URLAUB',
   karte: 'MESSLATTE-SYS-VISITENKARTE',
   mail: 'MESSLATTE-SYS-MAIL-BETREFF',
@@ -311,14 +311,14 @@ const SYS = {
   uebergabeAnhang: 'MESSLATTE-SYS-UEBERGABE-ANHANG',
   inboxVorschlag: 'MESSLATTE-SYS-INBOX-VORSCHLAG',
 
-  // ZOE auf WhatsApp (08.10.): der Kanal je Person — die Marke steckt im Zeitpunkt „verbunden seit“ (nur der geht maskiert-frei hinaus).
+  // Manni auf WhatsApp (08.10.): der Kanal je Person — die Marke steckt im Zeitpunkt „verbunden seit“ (nur der geht maskiert-frei hinaus).
   zoeKanal: '2002-03-04T05:06:07.891Z',
 
   // Agenten-Bereich Paket 1 (09.10.): Threads je Person (`agenten-faeden--<person>`) — ein Business- und ein Privat-Thread von Kevin
   // (nicht geteilt); die zweite Person sieht keinen davon.
   agentenFaden: 'MESSLATTE-SYS-AGENTEN-FADEN',
-  // Gegenprüfung 09.10.: auch Kevins ZOE-Thread (Agent `zoe`, Paket 4a — ZoePanel, Empfang und Agenten-Seite schreiben dorthin).
-  zoeFaden: 'MESSLATTE-SYS-ZOE-FADEN',
+  // Gegenprüfung 09.10.: auch Kevins Manni-Thread (Agent `zoe`, Paket 4a — ZoePanel, Empfang und Agenten-Seite schreiben dorthin).
+  zoeFaden: 'MESSLATTE-SYS-Manni-FADEN',
 
   // Medien unterwegs (09.10., Paket 5): ein privates Medium „nur ich“ von Kevin samt Album „nur ich“ — Malin sieht nicht einmal das Album.
   medium: 'MESSLATTE-SYS-MEDIUM-NURICH',
@@ -403,7 +403,7 @@ const ERLAUBT: { route: string; marke: string; warum: string }[] = [];
 
 /** Übersprungen (mit Grund). Alles andere wird aufgerufen. */
 const UEBERSPRUNGEN: Record<string, string> = {
-  'jarvis/[...pfad]': 'nur 308-Weiterleitung auf /api/zoe/* — die Ziele werden selbst geprüft',
+  'jarvis/[...pfad]': 'nur 308-Weiterleitung auf /api/manni/* — die Ziele werden selbst geprüft',
 };
 
 const VARIANTEN = [
@@ -529,13 +529,13 @@ describe('Messlatte Sicht-Prüfung 08.10.: alle lesenden Routen mit Malins Sitzu
     ] });
     expect(fa.status, await fa.clone().text()).toBe(200);
 
-    // Glocke, ZOE-Verlauf, Stapel, Protokoll — alles Kevin.
+    // Glocke, Manni-Verlauf, Stapel, Protokoll — alles Kevin.
     const { meldungAblegen } = await import('@/lib/meldungen/speicher');
     await meldungAblegen({ an: 'kevin', art: 'kommentar', titel: SYS.meldung, link: '/os', von: 'malin' } as Parameters<typeof meldungAblegen>[0]);
     await db.saveJson('zoe-verlauf', { gespraeche: [{ id: 'g-messlatte', person: 'kevin', begonnen: J, zuletzt: J, titel: SYS.verlauf, nachrichten: [{ rolle: 'kevin', text: SYS.verlauf, zeit: J }] }] });
-    const { lege } = await import('@/lib/zoe/stapel');
+    const { lege } = await import('@/lib/manni/stapel');
     await lege({ werkzeug: 'create_task', gruppe: 'aufgaben', titel: SYS.stapel, nachher: SYS.stapel, eingabe: { title: SYS.stapel }, anlass: SYS.stapel, person: 'kevin', quelle: 'gespraech' } as Parameters<typeof lege>[0]);
-    const { notiere } = await import('@/lib/zoe/protokoll');
+    const { notiere } = await import('@/lib/manni/protokoll');
     await notiere({ werkzeug: 'create_task', gruppe: 'aufgaben', risiko: 'frei', eingabe: {}, ergebnis: SYS.protokoll, ok: true, quelle: 'zoe', person: 'kevin' } as Parameters<typeof notiere>[0]);
 
     // Kapazität: Urlaub mit Titel (der Titel gehört nur der Person selbst).
@@ -566,7 +566,7 @@ describe('Messlatte Sicht-Prüfung 08.10.: alle lesenden Routen mit Malins Sitzu
       eingabe: { gespraech: `im~${PF}~0123456789abcdef0123`, space: 'privat', aufgabe: { title: SYS.inboxVorschlag, description: SYS.inboxVorschlag, priority: 'medium', space: 'privat' } },
       person: 'kevin', quelle: 'lauf', bezug: { art: 'inbox', id: '0123456789abcdef0123' } } as Parameters<typeof lege>[0]);
     await db.saveJson('haut', { [H]: { juckreiz: 3, schub: false, ausloeser: SYS.haut, am: J } });
-    const { speicherFuer: sf } = await import('@/lib/zoe/raum');
+    const { speicherFuer: sf } = await import('@/lib/manni/raum');
     await db.saveJson(sf('gesundheit-alltag', 'kevin'), { v: 1, schlaf: { aufstehen: '07:30', aufstehenZiel: '06:45', schrittMin: 15, schrittTage: 3, ab: H, erinnerung: true, vorlaufMin: 30, handy: false }, essen: { orientierung: true }, ergaenzungen: { [SYS.alltag]: 'kreatin' } });
     await db.saveJson(sf('gesundheit-koerper', 'kevin'), { v: 1, leitsatz: SYS.koerper, beschwerden: [{ id: 'kb-messlatte', name: SYS.koerper, status: '', notiz: SYS.koerper, ton: 'achtung' }], hebel: [], stufen: [], zusammenhaenge: [], hinweis: SYS.koerper, symptom: { name: SYS.koerper }, sauberZaehler: true, routinenHinweise: [] });
     // Onboarding: Kevins persönliches Häkchen (die Marke steckt im Zeitstempel) und alte Häkchen seiner früheren Spur im gemeinsamen

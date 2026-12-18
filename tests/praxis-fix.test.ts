@@ -383,7 +383,7 @@ describe('Kleinigkeiten', () => {
     expect(b(ev(), true)).toBe('besucht');
     expect(b(ev({ marke: undefined }), false)).toBe('Make.One');
   });
-  it('CSS-Wächter: Tippziele ≥ 44 px und 16-px-Eingaben nur für die geprüften Bereiche am Handy; Platz neben dem ZOE-Knopf', () => {
+  it('CSS-Wächter: Tippziele ≥ 44 px und 16-px-Eingaben nur für die geprüften Bereiche am Handy; Platz neben dem Manni-Knopf', () => {
     const css = readFileSync(path.join(__dirname, '..', 'app', 'globals.css'), 'utf8');
     for (const regel of ['.quali-flaeche button', '.quali-seite button', '.os-fenster button', '.os-fenster .os-fenster-zu', '.deal-anlegen input', '.quali-seite input', '.quali-aktionen { padding-right: 76px', '.quali-nav { margin-left: 0']) expect(css, regel).toContain(regel);
   });

@@ -204,7 +204,7 @@ describe('Lesen: Konto „nur Business“ bekommt keine Firmen-Akte-Aufgabe', ()
   });
 
   it('Suche (`suche_arbeit`): Partner findet nichts aus der Firmen-Akte (in der Abfrage), Inhaberin schon', async () => {
-    const W = await import('@/lib/zoe/werkzeuge');
+    const W = await import('@/lib/manni/werkzeuge');
     const such = (p: string) => W.WERKZEUGE.suche_arbeit.lauf({ frage: 'FIRMENAKTE', nur: 'app', anzahl: 20 }, 'http://test', p).then(meldungVon);
     const p = await such('partner');
     expect(lecks(p)).toEqual([]);
@@ -242,7 +242,7 @@ describe('Schreiben: Konto „nur Business“ → 404, wie „nur ich“', () =>
       expect(lecks(r.text), name).toEqual([]);
     }
     expect(await stand()).toBe(vorher);
-    // Anlegen per Route (ZOE, Meeting): Elternteil aus der Firmen-Akte gibt es nicht; kein „gibt es schon“ mit ihrer Kennung.
+    // Anlegen per Route (Manni, Meeting): Elternteil aus der Firmen-Akte gibt es nicht; kein „gibt es schon“ mit ihrer Kennung.
     const C = (await import('@/app/api/tasks/create/route')) as unknown as { POST: H };
     const unter = await rufe(C.POST, '/api/tasks/create', 'partner', 'POST', { title: 'Unter der Pflicht', parentId: 'usp-fa0001' });
     expect(unter.status, unter.text).toBe(404);
@@ -344,7 +344,7 @@ describe('Planung: Ziel und Meilensteine des Gründungsfahrplans nur mit Zugang 
     expect(planLecks((await rufe(kugel, '/api/brain/punkte', 'inhaberin')).text).length).toBeGreaterThan(0);
   });
 
-  it('ZOE und Heads (Jahresziele im Kontext) und die Lesestelle der Meilensteine: Partner nichts', async () => {
+  it('Manni und Heads (Jahresziele im Kontext) und die Lesestelle der Meilensteine: Partner nichts', async () => {
     const { jahreszieleFuer, zieleFuerHead } = await import('@/lib/planung/jahresziele-sicht');
     expect(planLecks(JSON.stringify(await jahreszieleFuer({ privat: false, person: 'partner' })))).toEqual([]);
     expect(JSON.stringify(await jahreszieleFuer({ privat: false, person: 'partner' }))).toContain(BIZ_ZIEL);

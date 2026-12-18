@@ -9,7 +9,7 @@ import { imHaushaltDesInhabers, nurHaushalt, personDerSitzung } from '@/lib/zuga
 import { NextResponse } from 'next/server';
 import { istInhaber } from '@/lib/zugang/haushalt-inhaber';
 import { loadJson, updateJson } from '@/lib/store/local-db';
-import { personAus } from '@/lib/zoe/raum';
+import { personAus } from '@/lib/manni/raum';
 import { ladeKonten } from '@/lib/zugang/konten';
 import { hauptInhaber } from '@/lib/zugang/inhaber';
 

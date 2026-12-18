@@ -1,5 +1,5 @@
 // ─── Gmail — Jobs im Takt (Server, 03.10.2026) ───────────────────────────────
-// Der Takt (app/api/zoe/takt, jede Minute, vom Arbeiter) hält die Spiegel frisch:
+// Der Takt (app/api/manni/takt, jede Minute, vom Arbeiter) hält die Spiegel frisch:
 //   · Abgleich je Person mit Gmail: alle 2 Minuten (ohne Push) bzw. alle 15 Minuten, solange `users.watch` läuft (der Webhook stößt
 //     Änderungen ohnehin sofort an) — nie während einer Pause nach Fehler (`gmailFaellig`)
 //   · `users.watch` anlegen/erneuern (nur mit Pub/Sub-Einrichtung, sonst still aus), „Senden als“-Aliase alle 6 Stunden

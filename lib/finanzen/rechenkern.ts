@@ -18,7 +18,7 @@
 //      (`annahmen.darlehenKevin`, Vorgabe 0) hat seit der Gegenprüfung 05.10. den Geber „außerhalb des Plans“ (wie vor finanzplan-5).
 //   Ohne Gehalt, ohne Abschluss-Gewinn, ohne Darlehen rechnet der Kern bit-genau wie vorher (tests/finanzplan-umzug-selbst.test.ts).
 // Deterministisch und client-safe (keine Server-Importe), damit Seite, Routen
-// und ZOE dieselben Zahlen sehen. Gleiche Logik wie Finanzplan v4 (Excel),
+// und Manni dieselben Zahlen sehen. Gleiche Logik wie Finanzplan v4 (Excel),
 // dort gegengerechnet. Monat 1 = Okt 26 … 27 = Dez 28.
 //
 // Übernommen am 27.09.2026 aus Kevins Einbaupaket (Modul_Finanzen/

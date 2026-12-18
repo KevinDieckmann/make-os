@@ -75,7 +75,7 @@ export const EINSTELLUNGEN_PRIVAT = {
     aus: 'Keine Erinnerung; dein Schlafziel gilt weiter für die Auswertung.',
   },
   'gesundheit.schlaf.handy': {
-    was: 'Sendet die Abend-Erinnerung zusätzlich auf dein Handy — über deinen ZOE-Kanal (WhatsApp oder Telegram). Es steht nur „Zeit, den Tag ausklingen zu lassen“ mit Link darin.',
+    was: 'Sendet die Abend-Erinnerung zusätzlich auf dein Handy — über deinen Manni-Kanal (WhatsApp oder Telegram). Es steht nur „Zeit, den Tag ausklingen zu lassen“ mit Link darin.',
     beispiel: 'Du legst das Laptop früher weg. Um 22:30 meldet sich dein Handy mit dem neutralen Satz und einem Link zur Schlaf-Seite.',
     an: 'Die Erinnerung kommt auch aufs Handy — ohne Werte.',
     aus: 'Nur die Glocke in MAKE OS.',
@@ -138,9 +138,9 @@ export const EINSTELLUNGEN_PRIVAT = {
     daten: 'Gemessen wird deine Zeit in den Seiten und bewusste Fokus-Blöcke. Das Soll siehst nur du.',
   },
   'fokus.tagesform': {
-    was: 'Deine Recovery von heute. Grün: tiefe Arbeit zuerst. Gelb: eine tiefe Einheit, dann Routine. Rot: nur das Nötige, Termine schieben. Auf Wunsch richtet ZOE den Tag danach aus.',
-    beispiel: 'Recovery 38 (Rot): ZOE schlägt vor, zwei Termine zu verschieben und eine Erholungs-Einheit einzuplanen — eingetragen wird erst mit deinem Klick.',
-    daten: '„Tag mit ZOE ausrichten“ nutzt die KI und braucht deine Einwilligung (b).',
+    was: 'Deine Recovery von heute. Grün: tiefe Arbeit zuerst. Gelb: eine tiefe Einheit, dann Routine. Rot: nur das Nötige, Termine schieben. Auf Wunsch richtet Manni den Tag danach aus.',
+    beispiel: 'Recovery 38 (Rot): Manni schlägt vor, zwei Termine zu verschieben und eine Erholungs-Einheit einzuplanen — eingetragen wird erst mit deinem Klick.',
+    daten: '„Tag mit Manni ausrichten“ nutzt die KI und braucht deine Einwilligung (b).',
   },
   'fokus.wirkung': {
     was: 'Der Score deines Bereichs aus mehreren Säulen. Jede Säule besteht aus Faktoren, die entweder echt gemessen sind oder noch fehlen. „% echt gemessen“ sagt, wie belastbar die Zahl ist.',
@@ -244,18 +244,18 @@ export const EINSTELLUNGEN_PRIVAT = {
   },
   // ── Heute: Top 3, Briefing, Freigaben, Jahresziele, Eisenhower (10.10., Branch `heute-top3`) ───────────────────────────────────
   'heute.top3': {
-    was: 'Die drei Aufgaben, auf die es heute am meisten ankommt. ZOE schlägt sie nach einer festen Regel vor, ohne KI: überfällig und heute fällig zuerst, dann kritisch und hohe Priorität, dann Meilensteine mit naher Frist und Aufgaben, auf die andere warten. Du übernimmst den Vorschlag, tauschst eine Aufgabe oder wählst selbst.',
-    beispiel: 'Du hast eine überfällige Rechnung, eine kritische Aufgabe und einen Meilenstein, der in drei Tagen fällig ist. ZOE schlägt genau diese drei vor. Du tauschst den Meilenstein gegen einen Anruf, den du heute führen willst, und legst fest — den Rest des Tages sind das deine drei.',
+    was: 'Die drei Aufgaben, auf die es heute am meisten ankommt. Manni schlägt sie nach einer festen Regel vor, ohne KI: überfällig und heute fällig zuerst, dann kritisch und hohe Priorität, dann Meilensteine mit naher Frist und Aufgaben, auf die andere warten. Du übernimmst den Vorschlag, tauschst eine Aufgabe oder wählst selbst.',
+    beispiel: 'Du hast eine überfällige Rechnung, eine kritische Aufgabe und einen Meilenstein, der in drei Tagen fällig ist. Manni schlägt genau diese drei vor. Du tauschst den Meilenstein gegen einen Anruf, den du heute führen willst, und legst fest — den Rest des Tages sind das deine drei.',
     daten: 'Gerechnet auf dem Server aus deinen eigenen Aufgaben, ohne KI und ohne Kosten. Gespeichert werden nur die Kennungen der drei Aufgaben des Tages in deinem eigenen Bestand; Privat und Business sind getrennt, und niemand sonst sieht deine Auswahl.',
   },
   'heute.briefing': {
     was: 'Ein kurzer Text zum Tag in drei bis fünf Sätzen: was ansteht, was brennt, was auf deine Freigabe wartet, deine Top 3 und ein Hinweis zum Fokus. Er stammt nur aus dem Bereich, in dem du gerade bist — in Business steht nichts aus Privat.',
-    beispiel: 'Dort steht etwa: „Heute stehen 3 Termine an, der erste um 09:30. Bei den Aufgaben: 1 überfällig, 2 heute fällig. 2 Vorschläge von ZOE warten auf deine Freigabe.“ So weißt du in zehn Sekunden, wo du stehst.',
+    beispiel: 'Dort steht etwa: „Heute stehen 3 Termine an, der erste um 09:30. Bei den Aufgaben: 1 überfällig, 2 heute fällig. 2 Vorschläge von Manni warten auf deine Freigabe.“ So weißt du in zehn Sekunden, wo du stehst.',
     daten: 'Aus den Zahlen auf dem Server zusammengesetzt, ohne KI und ohne Kosten; es wird nichts an Dritte gesendet.',
   },
   'heute.freigaben': {
-    was: 'Vorschläge von ZOE, die erst wirken, wenn du sie freigibst — ZOE legt nichts allein an, schreibt nichts nach außen und ändert nichts ohne dein Ja. Hier siehst du die Zahl und die ersten drei; der Link führt in die Freigaben, wo du prüfst, änderst oder ablehnst.',
-    beispiel: 'ZOE schlägt vor, für die überfällige Rechnung die Aufgabe „Zahlung nachfassen“ anzulegen. Sie steht hier unter den ersten drei. Du öffnest die Freigaben, liest Begründung und Wirkung und gibst frei — erst dann gibt es die Aufgabe.',
+    was: 'Vorschläge von Manni, die erst wirken, wenn du sie freigibst — Manni legt nichts allein an, schreibt nichts nach außen und ändert nichts ohne dein Ja. Hier siehst du die Zahl und die ersten drei; der Link führt in die Freigaben, wo du prüfst, änderst oder ablehnst.',
+    beispiel: 'Manni schlägt vor, für die überfällige Rechnung die Aufgabe „Zahlung nachfassen“ anzulegen. Sie steht hier unter den ersten drei. Du öffnest die Freigaben, liest Begründung und Wirkung und gibst frei — erst dann gibt es die Aufgabe.',
   },
   'heute.jahresziele': {
     was: 'Der Fortschritt der Ziele dieses Jahres im aktuellen Bereich: gemeinsame Ziele, deine eigenen und was dein Gegenüber mit dir teilt. Die Zahl ist der wirksame Fortschritt — er wird aus den Meilensteinen und ihren Aufgaben berechnet, nicht von Hand geschätzt. Ein Klick auf ein Ziel öffnet es.',

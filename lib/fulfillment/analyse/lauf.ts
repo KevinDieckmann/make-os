@@ -16,7 +16,7 @@
 import { after } from 'next/server';
 import { askWithSearch, extractJson, FREMD_REGEL, fremd } from '@/lib/anthropic';
 import { schleife } from '@/lib/agenten/schleife';
-import { kosten } from '@/lib/zoe/verbrauch';
+import { kosten } from '@/lib/manni/verbrauch';
 import { inEuroCent, inUsdCent } from '@/lib/ki/kosten';
 import { neueKennung } from '@/lib/kennung';
 import { localDay } from '@/lib/zeit';
@@ -29,7 +29,7 @@ import { dossierAnwenden, type DossierOp } from './dossier-anwenden';
 import { personenAnwenden } from './personen-anwenden';
 import { art14FaelligAm, loeschAmFuer, negativTreffer } from './dsgvo';
 import { namenErsetzen } from './pruefen';
-import { personenteilErlaubt } from './zoe-werkzeug';
+import { personenteilErlaubt } from './manni-werkzeug';
 import { PERSONENTEIL_GESPERRT } from '../zugang';
 import { istGesperrt, urlNormal } from './quellen';
 import { neuerWebLauf } from './web-lesen';

@@ -2,7 +2,7 @@
 // Dieselbe Regel wie bei Mail (lib/gmail/zuordnung.ts `zuordnen`), nur mit der Telefonnummer statt der Adresse:
 //   ANZEIGE  „gehört zu …“, sobald die Nummer (Telefon oder SMS/Mobil der Akte, normalisiert mit `normTelefon`) in der Kartei steht —
 //            auch für eingeschränkte Personen (Auffinden ist keine Verarbeitung), dann mit `sperre`.
-//   VERLAUF  erst nach dem Klick „Zuordnen“ (lib/inbox/verlauf.ts) — ZOE schlägt nur vor (Kevin 06.10.).
+//   VERLAUF  erst nach dem Klick „Zuordnen“ (lib/inbox/verlauf.ts) — Manni schlägt nur vor (Kevin 06.10.).
 // Eine Nummer, die mehrere Akten tragen, wird NICHT zugeordnet (mehrdeutig — lieber kein Vorschlag als ein falscher).
 
 import { anzeigename, normTelefon, type Kontakt } from '@/lib/make-one/crm';

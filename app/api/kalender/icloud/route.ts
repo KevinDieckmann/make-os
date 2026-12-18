@@ -6,7 +6,7 @@
 //      { aktion: 'trennen' }                       → Zugang und Spiegel dieser Person weg
 //      { aktion: 'abgleichen' }                    → jetzt abgleichen
 //      { aktion: 'kalender', kennung, zeigen }     → einen Kalender des eigenen Kontos zeigen/ausblenden
-//      { aktion: 'blockkalender', kennung }        → (07.10.) Zielkalender für Blöcke aus Planen/ZOE im eigenen Konto
+//      { aktion: 'blockkalender', kennung }        → (07.10.) Zielkalender für Blöcke aus Planen/Manni im eigenen Konto
 // Nur die eigene Person (Sitzung, Haushalt des Inhabers) — Dienstweg und andere Konten 403 (`eigenePerson`). Die Antwort
 // trägt nie das Passwort und nie die volle Apple-ID; das Protokoll nur Feldnamen. Fehlversuche beim Verbinden gedrosselt
 // (Apple sperrt Konten nach wiederholt falschen Anmeldungen). Logik: lib/kalender/icloud-person.ts.

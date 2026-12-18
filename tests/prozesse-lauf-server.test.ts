@@ -1,7 +1,7 @@
 // ─── Prozesse C1 · Lauf-Motor — Server von Ende zu Ende (lib/prozesse/lauf-server.ts, lauf-stapel.ts; Punkte 35–50, 59, 61, 64, 67, N12) ─────────────
 // Eigener Datenordner, erfundene Konten (@example.invalid), kein Netz, kein Modell. Geprüft:
 //   · von Hand starten → Aufgabe mit fester Kennung `<lauf>-<schritt>` (Systemlauf); Abbruch nach der Wirkung bzw. vor ihr → derselbe Schritt, nichts doppelt
-//   · Abhaken über den Aufgaben-Schreibweg treibt weiter → Entscheidung als Vorschlag im ZOE-Stapel (Stapel-Art `prozess`), Glocke; Ablehnen → „nein“
+//   · Abhaken über den Aufgaben-Schreibweg treibt weiter → Entscheidung als Vorschlag im Manni-Stapel (Stapel-Art `prozess`), Glocke; Ablehnen → „nein“
 //   · Version bleibt am Lauf; Art. 18 beendet; Probelauf schreibt NICHTS (jede Datei bit-gleich)
 //   · Versand nach der Freigabe (N12): nur aus der eigenen Sitzung (Dienstweg 403), nur die Person, für die vorgelegt; Fehler → bleibt offen mit Grund;
 //     Empfänger bleibt der aus dem Fall (geänderte Eingabe ändert ihn nie); danach geht der Lauf weiter
@@ -62,8 +62,8 @@ async function stapel(): Promise<{ id: string; status: string; person?: string; 
   return ((await db.loadJson<{ vorschlaege: never[] }>('zoe-stapel'))?.vorschlaege ?? []);
 }
 async function stapelPost(kopf: Record<string, string>, body: Record<string, unknown>): Promise<{ status: number; j: Record<string, unknown> }> {
-  const { POST } = await import('@/app/api/zoe/stapel/route');
-  const r = await POST(new Request('http://test/api/zoe/stapel', { method: 'POST', headers: kopf, body: JSON.stringify(body) }));
+  const { POST } = await import('@/app/api/manni/stapel/route');
+  const r = await POST(new Request('http://test/api/manni/stapel', { method: 'POST', headers: kopf, body: JSON.stringify(body) }));
   return { status: r.status, j: await r.json() as Record<string, unknown> };
 }
 function alleDateien(): Record<string, string> {
@@ -248,7 +248,7 @@ describe('Versand nach der Freigabe (N12) — nur als die freigebende Person aus
     expect(await lauf(laufId)).toMatchObject({ status: 'fertig', ergebnis: 'erfolg' });
   });
   it('ein Vorschlag, auf den der Lauf nicht mehr wartet, wird nicht ausgeführt (Punkt 64)', async () => {
-    const { lege } = await import('@/lib/zoe/stapel');
+    const { lege } = await import('@/lib/manni/stapel');
     const alt = await lege({ werkzeug: 'prozess_schritt', gruppe: 'business', titel: 'Alt', nachher: 'Alt', eingabe: { _lauf: laufId, _version: 1, _sorte: 'freigabe' }, person: 'pia', quelle: 'lauf', bezug: { art: 'prozess', id: `${laufId}-0000000000000000` }, einmalig: `${laufId}-0000000000000000` });
     const r = await stapelPost(sitzung('pia'), { id: alt.id, entscheidung: 'freigeben' });
     expect(r.status).toBe(409);

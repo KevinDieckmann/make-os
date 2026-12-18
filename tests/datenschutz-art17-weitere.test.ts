@@ -117,7 +117,7 @@ describe('Art. 17 über alle weiteren Speicher (#69/#30/#93)', () => {
     await archivSchreiben('crm-vor-brain-umzug-2026-09-25T10-00-00-000Z.json', { crm: {}, kontakte: { kontakte: [k(ID, 'Testa', 'Wegmann', { email: MAIL }), k('c-bleibt', 'Testo', 'Bleiber')] } });
   });
 
-  it('Auskunft (Art. 15) nennt ZOE-Protokoll, -Stapel, Änderungsprotokoll und die weiteren Speicher — ohne Inhalte', async () => {
+  it('Auskunft (Art. 15) nennt Manni-Protokoll, -Stapel, Änderungsprotokoll und die weiteren Speicher — ohne Inhalte', async () => {
     const r = await datenschutz.GET!(new Request(`http://test/api/crm/datenschutz?id=${ID}`, { headers: kopf() }));
     expect(r.status).toBe(200);
     const a = await r.json();
@@ -206,7 +206,7 @@ describe('Art. 17 über alle weiteren Speicher (#69/#30/#93)', () => {
 });
 
 describe('Löschklassen (#73/#93)', () => {
-  it('ZOE-Arbeitslisten, Postfach, Kalender, Umzugs-Kopien — nur Altes, nur Festgehaltenes', async () => {
+  it('Manni-Arbeitslisten, Postfach, Kalender, Umzugs-Kopien — nur Altes, nur Festgehaltenes', async () => {
     await db.saveJson('zoe-protokoll', { eintraege: [
       { id: 'p-alt', zeit: '2026-05-01T10:00:00Z', tag: '2026-05-01', werkzeug: 'plan_block', gruppe: 'planer', risiko: 'frei', eingabe: {}, ergebnis: 'ok', ok: true, quelle: 'zoe', dauerhaft: true },
       { id: 'p-alt-nicht-fest', zeit: '2026-05-01T10:00:00Z', tag: '2026-05-01', werkzeug: 'plan_block', gruppe: 'planer', risiko: 'frei', eingabe: { titel: 'x' }, ergebnis: 'ok', ok: true, quelle: 'zoe' },

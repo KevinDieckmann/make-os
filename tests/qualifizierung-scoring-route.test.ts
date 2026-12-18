@@ -64,7 +64,7 @@ describe('Scoring-Einstellungen — Route mit Stand/409', () => {
     expect((await scGet('fremd')).status).toBe(403);
   });
 
-  it('Dienstweg (ZOE) darf lesen, nie schreiben', async () => {
+  it('Dienstweg (Manni) darf lesen, nie schreiben', async () => {
     expect((await scGet(null)).status).toBe(200);
     const { d } = await scGet();
     expect((await scPatch({ aktion: 'bisherig', stand: d.stand }, null)).status).toBe(403);

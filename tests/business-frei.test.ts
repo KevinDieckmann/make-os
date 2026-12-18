@@ -1,6 +1,6 @@
 // ─── Business-frei durchsetzen (08.10., Lücke 7) — reine Regeln ───────────────────────────────────────────────────────
 // Kevin (ROADMAP_Q4 › Lücken): „Business-freie Zeiten wirken nicht → ein Arbeitsrahmen je Person; Business-frei sperrt Kalender,
-// Kapazität, ZOE, Heads und Glocke.“ Geprüft: die EINE Regel (Fenster, Mitternacht, Zeitumstellung), K1 (Arbeitszeit, istFrei),
+// Kapazität, Manni, Heads und Glocke.“ Geprüft: die EINE Regel (Fenster, Mitternacht, Zeitumstellung), K1 (Arbeitszeit, istFrei),
 // freie Zeit und Buchungsseite ohne Plätze, Kapazität vorher → nachher (ohne Eintrag bit-gleich), Glocke gesammelt und danach als
 // EINE Meldung, Heads verschoben und nachgeholt. Alles erfunden, keine Platte.
 import { describe, it, expect } from 'vitest';
@@ -104,7 +104,7 @@ describe('Regel: Fenster in Berliner Wandzeit', () => {
     expect(bisText('2026-10-19T00:00:00', '2026-10-16')).toBe('bis So 18.10. 23:59');
   });
 
-  it('Was ist Business? Termine im Business-Bereich/-Kalender (nie Abwesend/Arbeitsort), Arbeits-Blöcke; ZOE-Satz ohne Inhalte', () => {
+  it('Was ist Business? Termine im Business-Bereich/-Kalender (nie Abwesend/Arbeitsort), Arbeits-Blöcke; Manni-Satz ohne Inhalte', () => {
     expect(terminIstBusiness({ art: 'termin', bereich: 'business', kalenderBusiness: false })).toBe(true);
     expect(terminIstBusiness({ art: 'termin', kalenderBusiness: true })).toBe(true);
     expect(terminIstBusiness({ art: 'termin', bereich: 'privat', kalenderBusiness: false })).toBe(false);

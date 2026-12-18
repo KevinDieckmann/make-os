@@ -31,7 +31,7 @@ export function GespraechKopf({ avatar, vor, titel, chip, zusatz, reiter, info, 
   zusatz?: ReactNode;
   /** Reiter des Heads (Chat · Aktivität · Info) — klein in derselben Zeile. */
   reiter?: ReactNode;
-  /** Info-Ansicht an/aus (ZOE). */
+  /** Info-Ansicht an/aus (Manni). */
   info?: { an: boolean; umschalten: () => void };
   /** „Neuer Thread“ bzw. „Neues Gespräch“. */
   neu?: { label: string; tun: () => void };

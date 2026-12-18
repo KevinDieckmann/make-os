@@ -6,7 +6,7 @@
 //
 // Rein: `absenderZeilen` (Prompt-Zeilen aus fertigen Angaben, getestet). Server: `absenderLaden` (Konto + Katalog).
 
-import { nameSauber } from '@/lib/zoe/grundauftrag';
+import { nameSauber } from '@/lib/manni/grundauftrag';
 
 export interface AbsenderAngaben {
   /** Voller Name aus dem Konto der auslösenden Person — leer, wenn unbekannt (Systemlauf). */

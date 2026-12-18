@@ -51,7 +51,7 @@ export function tagVon(iso: string): string {
 
 // ── Datum im Prompt (29.09., Paket R-Z #K3) ──────────────────────────────────
 // Ohne Datum rechnet ein Modell „bis Freitag“ oder „morgen früh“ um 00:30 auf den falschen Tag. Der Satz stand erst nur
-// im Aufgabenlauf (lib/aufgaben/zoe.ts); jetzt hier, damit ZOE-Gespräch und Läufe denselben benutzen.
+// im Aufgabenlauf (lib/aufgaben/zoe.ts); jetzt hier, damit Manni-Gespräch und Läufe denselben benutzen.
 
 const WOCHENTAG_LANG = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
 const UHR_FORMAT = new Intl.DateTimeFormat('de-DE', { timeZone: ZONE, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });

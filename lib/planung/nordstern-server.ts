@@ -2,7 +2,7 @@
 // EINE Stelle für den Bestand `nordstern--<haushalt>` (Regeln rein in lib/planung/nordstern.ts). Wer zum Haushalt gehört, liest
 // ihn — auch Konten mit `finanzRecht: 'business'`, denn der Nordstern ist das gemeinsame (Business-)Ziel (`planZugangFuer`).
 // Schreiben nur Mitglieder mit vollem Zugang (Sicht „privat“) und nur mit dem Stand, den sie gesehen haben (sonst Konflikt).
-// ZOE und die Agenten-Prompts lesen ihn NUR über `nordsternFuerPerson`/`nordsternSatzFuer` — nie wieder als Konstante im Code.
+// Manni und die Agenten-Prompts lesen ihn NUR über `nordsternFuerPerson`/`nordsternSatzFuer` — nie wieder als Konstante im Code.
 
 import { loadJson, updateJson } from '@/lib/store/local-db';
 import { fingerabdruck } from '@/lib/store/fingerabdruck';
@@ -57,7 +57,7 @@ export async function nordsternSchreiben(haushalt: string, text: string, basis: 
 }
 
 /**
- * Der Nordstern des Haushalts einer Person — für ZOE/Agenten. Ohne Haushalt am Konto: null (kein Rückfall auf einen anderen
+ * Der Nordstern des Haushalts einer Person — für Manni/Agenten. Ohne Haushalt am Konto: null (kein Rückfall auf einen anderen
  * Haushalt, keine feste Person). Wirft nie.
  */
 export async function nordsternFuerPerson(person: string | null | undefined): Promise<string | null> {

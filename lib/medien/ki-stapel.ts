@@ -1,5 +1,5 @@
 // ─── Medien — KI-Vorschläge im Freigabe-Stapel (09.10., Paket 4c) — Server ──────────────────────────────────────────────────────
-// Stapel-Art `medien` (lib/zoe/stapel-arten.ts → lib/medien/heads.ts `MEDIEN_STAPEL_ART`) kennt seit Paket 4c drei Werkzeuge:
+// Stapel-Art `medien` (lib/manni/stapel-arten.ts → lib/medien/heads.ts `MEDIEN_STAPEL_ART`) kennt seit Paket 4c drei Werkzeuge:
 //   medien_vorschlag  (Paket 5)  Auswahl, Zuschnitte, Texte eines Heads zu Medien eines Auftrags — lib/medien/heads.ts
 //   ki_bild           (4c)       ein Agent hat ein Bild ERZEUGT (es liegt als Medium mit `ki.vorschlag = 'offen'` in der Ablage): Freigeben =
 //                                übernehmen (ab dann freigebbar wie jedes Medium), Ablehnen = Papierkorb (30 Tage)
@@ -9,8 +9,8 @@
 // Nur die Person, für die der Agent vorbereitet hat, entscheidet; nie als Sammelfreigabe; der Dienstweg kommt hier nie an (Stapel-Route).
 
 import { neueKennung } from '@/lib/kennung';
-import type { Vorschlag } from '@/lib/zoe/stapel';
-import type { ArtErgebnis, StapelArtFreigabe } from '@/lib/zoe/stapel-arten';
+import type { Vorschlag } from '@/lib/manni/stapel';
+import type { ArtErgebnis, StapelArtFreigabe } from '@/lib/manni/stapel-arten';
 import type { SichtbarAngabe } from '@/lib/ki/kennzeichnung';
 import type { KiMediumErgebnis } from '@/lib/ki/aufruf';
 import { euroText } from '@/lib/ki/kosten';
@@ -45,7 +45,7 @@ const nein = (status: 400 | 403 | 404 | 409 | 413, fehler: string): ArtErgebnis 
 
 /** Ein erzeugtes Bild als Vorschlag in den Stapel (Bezug = das Medium). */
 export async function kiBildVorschlagAblegen(o: { person: string; medium: KiMediumErgebnis; agent: string; head: string; anlass: string; begruendung?: string }): Promise<{ vorschlagId: string }> {
-  const { lege } = await import('@/lib/zoe/stapel');
+  const { lege } = await import('@/lib/manni/stapel');
   const v = await lege({
     werkzeug: KI_BILD_WERKZEUG, gruppe: KI_GRUPPE, titel: `Bild übernehmen (KI-generiert, ${euroText(o.medium.kosten.euroCent, o.medium.kosten.geschaetzt)})`,
     nachher: `Neues Bild in „Fotos & Videos“${o.medium.zeichenNoetig ? ' · beim Veröffentlichen sichtbar „KI-generiert“' : ''}`,
@@ -57,7 +57,7 @@ export async function kiBildVorschlagAblegen(o: { person: string; medium: KiMedi
 
 /** Einen Auftrag (Video bzw. Bild aus einem Thread mit fremdem Text) als Vorschlag mit Kostenschätzung — ausgeführt erst per Klick. */
 export async function kiAuftragVorschlagAblegen(o: { person: string; eingabe: KiAuftragEingabe; anlass: string }): Promise<{ vorschlagId: string }> {
-  const { lege } = await import('@/lib/zoe/stapel');
+  const { lege } = await import('@/lib/manni/stapel');
   const e = o.eingabe;
   const was = e.art === 'video' ? `Video erzeugen (${e.sekunden ?? '?'} s)` : e.vorlage ? 'Foto mit KI bearbeiten' : 'Bild erzeugen';
   const v = await lege({
@@ -76,7 +76,7 @@ const pruefeVon = (person: string, werkzeug: string) => (v: Vorschlag) => {
 };
 
 async function bildUebernehmen(vIn: Vorschlag, person: string): Promise<ArtErgebnis> {
-  const { beanspruche, entscheide, loslassen } = await import('@/lib/zoe/stapel');
+  const { beanspruche, entscheide, loslassen } = await import('@/lib/manni/stapel');
   const a = await beanspruche(vIn.id, person, pruefeVon(person, KI_BILD_WERKZEUG));
   if (!a.ok) return nein(a.status, a.fehler);
   try {
@@ -90,7 +90,7 @@ async function bildUebernehmen(vIn: Vorschlag, person: string): Promise<ArtErgeb
 }
 
 async function auftragAusfuehren(vIn: Vorschlag, person: string, opt: { eingabe?: Record<string, unknown> | null }): Promise<ArtErgebnis> {
-  const { beanspruche, entscheide, loslassen } = await import('@/lib/zoe/stapel');
+  const { beanspruche, entscheide, loslassen } = await import('@/lib/manni/stapel');
   const a = await beanspruche(vIn.id, person, pruefeVon(person, KI_AUFTRAG_WERKZEUG));
   if (!a.ok) return nein(a.status, a.fehler);
   const e = a.v.eingabe as unknown as KiAuftragEingabe;

@@ -15,7 +15,7 @@ import { jsonBegrenzt, jsonZuGross, JSON_GROSS } from '@/lib/zugang/json-grenze'
 import { imHaushaltDesInhabers, nurHaushalt } from '@/lib/zugang/tor';
 import { NextResponse } from 'next/server';
 import { merken } from '@/lib/store/memo';
-import { personAus } from '@/lib/zoe/raum';
+import { personAus } from '@/lib/manni/raum';
 import { ladeBauplan, aendereBauplan, karteAnlegen } from '@/lib/bauplan/speicher';
 import { verschieben, felderSaeubern, statusAus, warteschlange, SPALTEN, type Spalte, type Etappe } from '@/lib/bauplan/board';
 import { neueKennung } from '@/lib/kennung';

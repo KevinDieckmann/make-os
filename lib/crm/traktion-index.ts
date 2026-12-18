@@ -356,7 +356,7 @@ function messung(b: TraktionBestand, def: KennzahlDefBasis, k: Kpi | undefined):
 }
 const TRAKTION_KENNZAHLEN_SKALA: Record<string, number> = { marketing_anteil: 100, abmeldequote: 100, nachfassen_48h: 100, erscheinen: 100, ansprechbar: 100 };
 
-/** Der Traktions-Index — dieselbe Zahl im Überblick, im Business-Index und bei ZOE. */
+/** Der Traktions-Index — dieselbe Zahl im Überblick, im Business-Index und bei Manni. */
 export function traktionsIndex(b0: TraktionBestand): TraktionsIndex {
   // Nur Business (17.10., L2 B2): EINMAL am Eingang — Kennzahlen, Details und der Marketing-Trichter sehen dann denselben Bestand. Der
   // Business-Index (`ladeRoh`) übergibt das volle CRM; ohne diese Zeile zählte seine Säule Markttraktion die Selbstständigkeit mit.

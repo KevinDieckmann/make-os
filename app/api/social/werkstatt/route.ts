@@ -47,7 +47,7 @@ export async function POST(req: Request) {
   if (await inhalteGesperrt(req)) return nurOhneInhalte();
   const z = await imHaushaltDesInhabers(req);
   if (!z) return nurHaushalt();
-  if (z.dienst) return fehler(403, 'Die Werkstatt bedient nur eine angemeldete Person — nicht ZOE, nicht der Takt.');
+  if (z.dienst) return fehler(403, 'Die Werkstatt bedient nur eine angemeldete Person — nicht Manni, nicht der Takt.');
   const bau = bauPruefen(req); if (bau) return bau;
   let b: Record<string, unknown>;
   try { b = await jsonBegrenzt(req, 600_000); } catch (e) { return jsonZuGross(e) ?? fehler(400, 'Kein JSON.'); }

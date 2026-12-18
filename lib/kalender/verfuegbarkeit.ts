@@ -1,6 +1,6 @@
 // ─── Kalender — Verfügbarkeit laden (Server, 29.09., K1) ────────────────────
 // `verfuegbarkeitFuer(person, von, bis)`: die EINE Lesefunktion für „wann ist jemand da?“
-// — freie-Zeit-Suche und Buchungsseite (K4), Heute, Glocke, ZOE (K6). Rechnung rein in
+// — freie-Zeit-Suche und Buchungsseite (K4), Heute, Glocke, Manni (K6). Rechnung rein in
 // lib/kalender/verfuegbarkeit-regeln.ts (Abwesend, Arbeitsort, Wochenvorlage, Feiertage NRW).
 // Termine aus iCloud (frischer Stand, sonst der letzte), Bezüge/Sicherung aus `kalender-bezug`,
 // Wochenvorlage aus `routinen.bloecke`. Nur lesen. Ohne iCloud und ohne Google: der zuletzt vom Mac gelieferte Stand (`calendar-cache`,

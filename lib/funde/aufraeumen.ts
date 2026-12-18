@@ -27,7 +27,7 @@ export async function fundeAufraeumen(heute: string, tage: number): Promise<numb
     const ids = new Set(weg.map(f => f.id));
     return { ...b, funde: b.funde.filter(f => !ids.has(f.id)), bekannt: [...new Set([...b.bekannt, ...weg.map(f => f.osmId).filter((x): x is string => !!x)])] };
   }, { wer: { art: 'system' } });
-  const { entscheide } = await import('@/lib/zoe/stapel');
+  const { entscheide } = await import('@/lib/manni/stapel');
   for (const f of weg) if (f.vorschlagId && f.status === 'vorbereitet') await entscheide(f.vorschlagId, 'abgelehnt', { grund: 'Löschfrist (nicht übernommen)', von: null }).catch(() => null);
   return weg.length;
 }

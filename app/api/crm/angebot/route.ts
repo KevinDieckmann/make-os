@@ -176,7 +176,7 @@ export async function POST(req: Request) {
         } });
       }
       case 'gmail-entwurf': {
-        // 26.10.: Mail + PDF als Entwurf im EIGENEN Gmail — nur per Klick der Person (Dienstweg/ZOE nie), gesendet wird in Gmail.
+        // 26.10.: Mail + PDF als Entwurf im EIGENEN Gmail — nur per Klick der Person (Dienstweg/Manni nie), gesendet wird in Gmail.
         if (istDienst(req)) return fehler('Den Gmail-Entwurf legt nur ein Mensch per Klick an — nicht der Dienstweg.', 403);
         if (!h || h.nurBusiness) return fehler('Gmail-Entwurf nur mit angemeldeter Person und Haushalt.', 403);
         const m = b as { an?: unknown; betreff?: unknown; text?: unknown };

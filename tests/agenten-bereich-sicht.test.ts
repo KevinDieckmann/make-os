@@ -1,7 +1,7 @@
 // ─── Wächter: Agenten-Seite und Empfang je Sicht (09.10. spät, Kevin: „Agenten-Seite und Empfang auch trennen“) ─────────────
 // Der Kopf kennt Privat · Business. Heads, Threads, Läufe, Hintergrundaufgaben und „Als Nächstes“ kommen nur aus dem Bereich der Sicht —
 // gefiltert auf dem SERVER an EINER Stelle (lib/agenten/sicht.ts), nie bloß in der Oberfläche: „Sicht Privat bekommt keinen Business-Thread/-Lauf“
-// (und umgekehrt). Ohne erkennbaren Bereich (Systemlauf, ZOE-Plan) → in beiden. Eigener Datenordner, erfundene Konten — Netz gesperrt, Modell aus.
+// (und umgekehrt). Ohne erkennbaren Bereich (Systemlauf, Manni-Plan) → in beiden. Eigener Datenordner, erfundene Konten — Netz gesperrt, Modell aus.
 import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest';
 import { rmSync } from 'node:fs';
 
@@ -53,8 +53,8 @@ beforeAll(async () => {
   await db.saveJson(fadenBestand('person-a'), { v: 1, faeden: [
     faden('fd-head-business', { agent: { art: 'head', headId: 'marketing' }, bereich: 'business', titel: `${B}-HEAD`, status: 'laeuft', lauf: lauf('a-b') }),
     faden('fd-head-privat', { agent: { art: 'head', headId: 'assistenz' }, bereich: 'privat', titel: `${P}-HEAD`, status: 'laeuft', lauf: lauf('a-p') }),
-    faden('fd-zoe-business', { bereich: 'business', titel: `${B}-ZOE` }),
-    faden('fd-zoe-privat', { bereich: 'privat', titel: `${P}-ZOE` }),
+    faden('fd-zoe-business', { bereich: 'business', titel: `${B}-Manni` }),
+    faden('fd-zoe-privat', { bereich: 'privat', titel: `${P}-Manni` }),
   ] });
   await db.saveJson(planBestand('person-a'), { v: 1, aufgaben: [
     { id: 'hg-b', besitzer: 'person-a', agent: { art: 'head', headId: 'operations' }, titel: `${B}-PLAN`, auftrag: 'Ziel: x', zeitplan: { art: 'wiederkehrend', rhythmus: 'woechentlich', uhrzeit: '08:00', tage: [1] }, aktiv: true, erstellt: VOR(100) },
@@ -89,15 +89,15 @@ describe('Wächter: Sicht Privat bekommt keinen Business-Thread/-Lauf — und um
     const p = await hole(routen.faden, '/api/agenten/faden?space=privat');
     expect(p.status).toBe(200);
     expect(p.text).toContain(`${P}-HEAD`);
-    expect(p.text).toContain(`${P}-ZOE`);
+    expect(p.text).toContain(`${P}-Manni`);
     expect(p.text).not.toContain(B);
     const b = await hole(routen.faden, '/api/agenten/faden?space=business');
-    expect(b.text).toContain(`${B}-ZOE`);
+    expect(b.text).toContain(`${B}-Manni`);
     expect(b.text).not.toContain(P);
     expect((await hole(routen.faden, '/api/agenten/faden?space=privat&id=fd-zoe-business')).status).toBe(404);
     expect((await hole(routen.faden, '/api/agenten/faden?id=fd-zoe-business')).status).toBe(200); // ohne Sicht wie bisher
     expect((await hole(routen.faden, '/api/agenten/faden?space=quatsch')).status).toBe(400);
-    // ZOE-Empfang: der jüngste ZOE-Thread dieses Bereichs.
+    // Manni-Empfang: der jüngste Manni-Thread dieses Bereichs.
     const z = await hole(routen.faden, '/api/agenten/faden?agent=zoe&space=business');
     expect(JSON.parse(z.text).faeden.map((f: { id: string }) => f.id)).toEqual(['fd-zoe-business']);
   });

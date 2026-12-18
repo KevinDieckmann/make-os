@@ -24,7 +24,7 @@ import { merken } from '@/lib/store/memo';
 import type { Termin } from './steuertermine';
 import type { Planposten } from '@/lib/make-one/liquiditaet';
 import { ladeHaushalt } from '../haushalt/speicher';
-import { buchungenSuchen } from '../haushalt/zoe';
+import { buchungenSuchen } from '../haushalt/manni';
 import { heuteBerlin, tagPlus, tageZwischen } from '../haushalt/monat';
 import { baueFinanzbild, type Finanzbild, type FinanzplanStand } from './finanzbild';
 import { mitEroeffnung } from '@/lib/business/eroeffnung-server';
@@ -56,7 +56,7 @@ export async function ladeEinstellung(): Promise<ChefEinstellung> {
  */
 export async function ladeFinanzbild(haushalt: string | null, heute = heuteBerlin(), opt: { businessIndex?: boolean } = {}): Promise<{ bild: Finanzbild; einstellung: ChefEinstellung; business: Record<string, unknown> | null }> {
   const [finance, plan, liqui, grund, einstellung] = await Promise.all([
-    // Dieselben Controlling-Monate wie Controlling, ZOE, Schilde und der Business-Index (17.10., L2 R1/R2): MIT den Monatsabschlüssen
+    // Dieselben Controlling-Monate wie Controlling, Manni, Schilde und der Business-Index (17.10., L2 R1/R2): MIT den Monatsabschlüssen
     // und dem 0-Punkt — EINE Lesestelle (lib/finanzen/controlling-server.ts).
     ladeControlling(),
     loadJson<FinanzplanStand>('finanzplan'),
@@ -318,8 +318,8 @@ export async function chefLauf(a: LaufAuftrag): Promise<LaufErgebnis> {
   let neu = 0, aktualisiert = 0;
   await updateJson<ChefStand>(name, s => {
     const st = { ...leererStand(), ...(s ?? {}) };
-    // Fragen über ZOE (nur Business, ohne Person) füllen die Freigabe-Liste nicht —
-    // die sieht dort niemand; ZOE gibt die Vorschläge im Gespräch weiter.
+    // Fragen über Manni (nur Business, ohne Person) füllen die Freigabe-Liste nicht —
+    // die sieht dort niemand; Manni gibt die Vorschläge im Gespräch weiter.
     const m = a.ausgeloest === 'zoe' ? { liste: st.vorschlaege, neu: 0, aktualisiert: 0 } : vorschlaegeMischen(st.vorschlaege, antwort.vorschlaege, bericht.id, jetzt);
     neu = m.neu; aktualisiert = m.aktualisiert;
     const t = a.modus === 'tagescheck' ? tagesSchluessel(bild, st).schluessel : st.tagesSchluessel;

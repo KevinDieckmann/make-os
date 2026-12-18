@@ -56,7 +56,7 @@ describe('1. Quelltext: Prompts, Vorgaben und public/ ohne feste Personen, Firme
     'app/api/board/route.ts', 'app/api/performance/route.ts', 'app/api/research/route.ts', 'app/api/loop/route.ts', 'app/api/loop/verbesserung/route.ts',
     'app/api/delegation/route.ts', 'app/api/meeting/route.ts', 'app/api/outreach/route.ts', 'app/api/content/route.ts', 'app/api/prospecting/score/route.ts',
     'app/api/crm/kontakt-frage/route.ts', 'lib/ansprache.ts', 'lib/heads/prompt.ts', 'lib/finanzen/chef/prompt.ts', 'lib/brain/konsolidierung.ts',
-    'lib/zoe/brain-chat.ts', 'lib/zoe/ausfuehren.ts', 'lib/zoe/selbstbild.ts', 'lib/finanzen/haushalt/zoe.ts', 'lib/crm/absender.ts',
+    'lib/manni/brain-chat.ts', 'lib/manni/ausfuehren.ts', 'lib/manni/selbstbild.ts', 'lib/finanzen/haushalt/manni.ts', 'lib/crm/absender.ts',
   ];
   it('Prompts (B): keine Vornamen, keine fremden Firmen oder Produkte, keine Diagnosen', () => {
     expect(PROMPTS.flatMap(d => funde(d, ALLES))).toEqual([]);
@@ -67,7 +67,7 @@ describe('1. Quelltext: Prompts, Vorgaben und public/ ohne feste Personen, Firme
     'lib/make-one/team-typen.ts', 'lib/make-one/team-speicher.ts', 'lib/make-one/orte.ts', 'lib/make-one/stichworte-data.ts', 'lib/make-one/fokus-data.ts',
     'lib/make-one/ordnung-data.ts', 'lib/make-one/agents-data.ts', 'lib/make-one/prospecting-data.ts', 'lib/make-one/backlog-data.ts', 'lib/make-one/schnell-anlegen.ts',
     'lib/finanzen/finanzplan-bestand.ts', 'lib/finanzen/haushalt/entflechtung.ts', 'lib/crm/netzwerken-recht.ts', 'lib/gmail/mime.ts', 'lib/crm/aktivitaeten.ts',
-    'lib/kalender/zoe-sicht-server.ts', 'lib/performance.ts', 'lib/zoe/vault.ts', 'lib/crm/datenschutz.ts', 'lib/steuern/rechnen.ts', 'lib/mac.ts',
+    'lib/kalender/manni-sicht-server.ts', 'lib/performance.ts', 'lib/manni/vault.ts', 'lib/crm/datenschutz.ts', 'lib/steuern/rechnen.ts', 'lib/mac.ts',
     'app/api/state/liquiplan/route.ts', 'app/api/state/ordnung/route.ts', 'app/api/crm/import/route.ts', 'app/api/state/backlog/route.ts',
     'components/os/TagesplanView.tsx', 'components/os/MeetingView.tsx', 'components/os/ResearchView.tsx',
     'components/os/JournalView.tsx', 'components/os/fokus/WieWirArbeiten.tsx', 'components/os/TeamKarte.tsx', 'components/os/bauplan/BauplanBoard.tsx',
@@ -80,7 +80,7 @@ describe('1. Quelltext: Prompts, Vorgaben und public/ ohne feste Personen, Firme
     // Teilweise offen (Kalendermodell bzw. Finanzkern-Felder): hier nur die Bausteine/Beschriftungen, die dieses Paket neutral gemacht hat.
     expect(funde('components/os/kalender/Planen.tsx', /Rücken|Termin mit /)).toEqual([]);
     expect(funde('components/os/finanzplan/Planen.tsx', FIRMEN)).toEqual([]);
-    expect(lies('lib/zoe/vault.ts')).not.toMatch(/Make Privat|❤/);
+    expect(lies('lib/manni/vault.ts')).not.toMatch(/Make Privat|❤/);
   });
 
   // Dateien, deren feste Personen-Logik dieses Paket vollständig neutralisiert hat — hier darf keine Speicher-Kennung mehr stehen.
@@ -92,8 +92,8 @@ describe('1. Quelltext: Prompts, Vorgaben und public/ ohne feste Personen, Firme
     'components/os/crm/kontakt-teile.tsx', 'components/os/crm/SchnellErfassen.tsx', 'components/os/crm/Kartei.tsx', 'components/os/MeetingView.tsx',
     'components/os/bauplan/BauplanBoard.tsx', 'components/os/bauplan/KarteDetail.tsx', 'components/os/bauplan/Phasen.tsx', 'components/os/bauplan/gemeinsam.tsx',
     // Vault- und Brain-Sicht (09.10., Paket 5): Personen aus den Konten, Eigentümer = Haupt-Inhaber.
-    'lib/zoe/vault.ts', 'lib/brain/inbox.ts', 'lib/brain/regeln.ts', 'lib/brain/konsolidierung.ts', 'lib/brain/kugel-server.ts', 'components/os/wissen/Regeln.tsx',
-    'components/os/wissen/Inbox.tsx', 'app/api/brain/regeln/route.ts', 'app/api/brain/inbox/route.ts', 'app/api/zoe/wissen/route.ts',
+    'lib/manni/vault.ts', 'lib/brain/inbox.ts', 'lib/brain/regeln.ts', 'lib/brain/konsolidierung.ts', 'lib/brain/kugel-server.ts', 'components/os/wissen/Regeln.tsx',
+    'components/os/wissen/Inbox.tsx', 'app/api/brain/regeln/route.ts', 'app/api/brain/inbox/route.ts', 'app/api/manni/wissen/route.ts',
   ];
   it('keine festen Personen-Kennungen als Rückfall oder Sonderfall in den neutralisierten Dateien', () => {
     const FEST = /'(kevin|malin)'/;
@@ -276,42 +276,42 @@ describe('3. Altbestand: frühere feste Kennungen bleiben stehen und werden beim
   });
 });
 
-// ─── Rest 2 (09.10., Branch neutral-rest-2): die ZOE-Dateien, die der erste Durchgang nicht anfassen durfte ─────────────────────
+// ─── Rest 2 (09.10., Branch neutral-rest-2): die Manni-Dateien, die der erste Durchgang nicht anfassen durfte ─────────────────────
 // Personen kommen aus den Konten (Haushalt) bzw. dem CRM-Team der Instanz, Firmen aus lib/einheiten.ts/dem Register, keine feste
 // Anrede. Hier gilt „auch Kommentare neutral“: geprüft wird der GANZE Quelltext. Gespeicherte Altwerte werden gelesen, nie umgeschrieben.
-describe('4. ZOE-Dateien (Rest 2): keine festen Personen, Firmen oder Anreden — auch nicht in Kommentaren', () => {
+describe('4. Manni-Dateien (Rest 2): keine festen Personen, Firmen oder Anreden — auch nicht in Kommentaren', () => {
   const quellenIn = (d: string): string[] => readdirSync(path.join(WURZEL, d)).flatMap(n => {
     const rel = `${d}/${n}`;
     return statSync(path.join(WURZEL, rel)).isDirectory() ? quellenIn(rel) : /\.(ts|tsx)$/.test(n) ? [rel] : [];
   });
-  const ZOE = [
-    ...quellenIn('lib/zoe'), ...quellenIn('app/api/zoe'), 'app/api/kimmi/route.ts', 'lib/heads/takt.ts', 'lib/make-one/zoe-verlauf.ts',
-    'app/api/state/zoe-verlauf/route.ts', 'components/os/ZoePanel.tsx', 'components/os/ZoeStart.tsx', 'components/os/ZoeHirn.tsx',
+  const MANNI = [
+    ...quellenIn('lib/manni'), ...quellenIn('app/api/manni'), 'app/api/kimmi/route.ts', 'lib/heads/takt.ts', 'lib/make-one/manni-verlauf.ts',
+    'app/api/state/manni-verlauf/route.ts', 'components/os/ManniPanel.tsx', 'components/os/ManniStart.tsx', 'components/os/ManniHirn.tsx',
   ];
 
   it('keine Vornamen, fremden Firmen oder Diagnosen — der ganze Quelltext samt Kommentaren', () => {
-    expect(ZOE.length).toBeGreaterThan(40);
-    expect(ZOE.flatMap(d => lies(d).split('\n').filter(z => ALLES.test(z)).map(z => `${d}: ${z.trim().slice(0, 140)}`))).toEqual([]);
+    expect(MANNI.length).toBeGreaterThan(40);
+    expect(MANNI.flatMap(d => lies(d).split('\n').filter(z => ALLES.test(z)).map(z => `${d}: ${z.trim().slice(0, 140)}`))).toEqual([]);
   });
 
   it('keine feste Anrede (Empfang, schwebendes Fenster)', () => {
-    expect(ZOE.filter(d => /\bSir\b/.test(lies(d)))).toEqual([]);
+    expect(MANNI.filter(d => /\bSir\b/.test(lies(d)))).toEqual([]);
   });
 
   /** Lesecode mit Grund — jede weitere Speicher-Kennung im Code macht den Wächter rot. */
   const AUSNAHMEN_KENNUNG: Record<string, { zeilen: number; grund: string }> = {
-    'lib/zoe/raum.ts': { zeilen: 1, grund: '`ERSTKONTO`: wie die Bestände der gewachsenen Instanz liegen (ohne Suffix) — nie Anzeige oder Rolle (Plattform-Schuld, UPDATES.md)' },
-    // lib/zoe/kalender-vorschlag.ts: seit 09.10. (KI-Etiketten K4) ohne feste Person — der eigene Kalender kommt aus Zuordnung/eigener iCloud.
+    'lib/manni/raum.ts': { zeilen: 1, grund: '`ERSTKONTO`: wie die Bestände der gewachsenen Instanz liegen (ohne Suffix) — nie Anzeige oder Rolle (Plattform-Schuld, UPDATES.md)' },
+    // lib/manni/kalender-vorschlag.ts: seit 09.10. (KI-Etiketten K4) ohne feste Person — der eigene Kalender kommt aus Zuordnung/eigener iCloud.
   };
   it('keine Personen-Kennung als Rückfall oder Sonderfall — Ausnahmen nur mit Grund', () => {
     const FEST = /'(kevin|malin)'/;
-    const ist = Object.fromEntries(ZOE.map(d => [d, funde(d, FEST).length] as const).filter(([, n]) => n > 0));
+    const ist = Object.fromEntries(MANNI.map(d => [d, funde(d, FEST).length] as const).filter(([, n]) => n > 0));
     expect(ist).toEqual(Object.fromEntries(Object.entries(AUSNAHMEN_KENNUNG).map(([d, a]) => [d, a.zeilen])));
     for (const a of Object.values(AUSNAHMEN_KENNUNG)) expect(a.grund.length).toBeGreaterThan(20);
   });
 
   it('create_task: „für wen“ nur aus den Konten des Haushalts — Unbekanntes bleibt ohne Angabe (die anlegende Person, wie vorher)', async () => {
-    const { WERKZEUGE } = await import('@/lib/zoe/werkzeuge');
+    const { WERKZEUGE } = await import('@/lib/manni/werkzeuge');
     const koerper: Record<string, unknown>[] = [];
     const gesperrt = globalThis.fetch;
     globalThis.fetch = (async (_u: unknown, init?: RequestInit) => {
@@ -327,7 +327,7 @@ describe('4. ZOE-Dateien (Rest 2): keine festen Personen, Firmen oder Anreden �
   });
 
   it('erfasse_planposten: Gesellschaften aus lib/einheiten.ts und dem Register; ein Altwert nur, wenn der Liquiplan ihn schon trägt', async () => {
-    const { planpostenFirma, WERKZEUGE } = await import('@/lib/zoe/werkzeuge');
+    const { planpostenFirma, WERKZEUGE } = await import('@/lib/manni/werkzeuge');
     expect(planpostenFirma('kdv', [])).toBe('kdv');
     expect(planpostenFirma('ug', [])).toBe('ug');
     expect(planpostenFirma('g-abcd1234', [])).toBe('g-abcd1234');
@@ -345,8 +345,8 @@ describe('4. ZOE-Dateien (Rest 2): keine festen Personen, Firmen oder Anreden �
 
   it('crm_vorschlag: Zuständig und Stimme aus dem CRM-Team der Instanz (Vorgabe bzw. Instanz-Variable), sonst ohne Angabe', async () => {
     const { TEAM, BEIDE } = await import('@/lib/crm/team-liste');
-    const { crmVorschlag } = await import('@/lib/zoe/crm-vorschlag');
-    const { lies: stapel } = await import('@/lib/zoe/stapel');
+    const { crmVorschlag } = await import('@/lib/manni/crm-vorschlag');
+    const { lies: stapel } = await import('@/lib/manni/stapel');
     const erster = TEAM[0].id;
     const vorschlag = (e: Record<string, unknown>) => crmVorschlag(e, 'http://test', 'pia').then(meldungVon);
     expect(await vorschlag({ art: 'aufgabe', titel: 'Probe-Aufgabe A', zustaendig: erster })).toMatch(/^VORGESCHLAGEN/);
@@ -364,8 +364,8 @@ describe('4. ZOE-Dateien (Rest 2): keine festen Personen, Firmen oder Anreden �
     expect(await vorschlag({ art: 'angebot_entwurf', gesellschaft: 'xyz', positionen: [{ titel: 'P', text: 'T', einzelpreis: 1 }] })).toBe(`Fehlgeschlagen: gesellschaft ist ${GESELLSCHAFTEN.join(', ')}.`);
   });
 
-  it('ZOE-Verlauf: neu nur „nutzer“; die frühere Personen-Kennung im Altbestand liest sich weiter als die Person', async () => {
-    const { istNutzer, fuerPrompt } = await import('@/lib/make-one/zoe-verlauf');
+  it('Manni-Verlauf: neu nur „nutzer“; die frühere Personen-Kennung im Altbestand liest sich weiter als die Person', async () => {
+    const { istNutzer, fuerPrompt } = await import('@/lib/make-one/manni-verlauf');
     expect([istNutzer('nutzer'), istNutzer('altkennung'), istNutzer('zoe')]).toEqual([true, true, false]);
     const zeit = '2026-10-01T10:00:00.000Z';
     expect(fuerPrompt([
@@ -378,10 +378,10 @@ describe('4. ZOE-Dateien (Rest 2): keine festen Personen, Firmen oder Anreden �
   });
 
   it('Räume und Gedächtnis: Anzeigename aus dem Speichernamen, Raum immer ausdrücklich (kein Rückfall auf eine feste Person)', async () => {
-    const { nameVon, speicherFuer } = await import('@/lib/zoe/raum');
+    const { nameVon, speicherFuer } = await import('@/lib/manni/raum');
     expect(nameVon('olaf')).toBe('Olaf');
     expect(speicherFuer('vitals', 'olaf')).toBe('vitals--olaf');
-    const G = await import('@/lib/zoe/gedaechtnis');
+    const G = await import('@/lib/manni/gedaechtnis');
     await G.merke({ art: 'vorliebe', thema: 'Probe', satz: 'Nur für eine Person (erfunden).', raum: 'olaf' });
     await G.merke({ art: 'entscheidung', thema: 'Probe', satz: 'Für alle (erfunden).', raum: 'gemeinsam' });
     expect((await G.lies({ raum: 'olaf', thema: 'Probe' })).map(f => f.raum).sort()).toEqual(['gemeinsam', 'olaf']);

@@ -1,6 +1,6 @@
 // ─── Heute: die Top 3 des Tages — Server (10.10., Branch `heute-top3`) ─────────────────────────────────────────────────────────
 // Lesen: die Aufgaben der Person durch die EINE Sicht (`ladeAufgabenSicht`: „nur ich“ anderer nie, Konto „nur Business“ ohne Privat), nur der
-// gefragte Bereich, ZOEs Vorschlag als Regelwerk (./top3.ts). Schreiben: nur die eigene Festlegung im Bestand `heute-top3--<person>` — immer mit
+// gefragte Bereich, Mannis Vorschlag als Regelwerk (./top3.ts). Schreiben: nur die eigene Festlegung im Bestand `heute-top3--<person>` — immer mit
 // Suffix, einer je Person; Privat und Business getrennt in der Datei, der Server liefert nie den anderen Bereich. Kein Modell, kein Netz.
 
 import { loadJson, updateJson } from '@/lib/store/local-db';
@@ -90,7 +90,7 @@ export type Top3Antwort =
   | { ok: false; status: 400 | 403 | 409; fehler: string; block?: Top3Block };
 
 /**
- * Die Top 3 festlegen (`ids` = 1 bis 3 Aufgaben dieses Bereichs, der Person zugewiesen, offen) oder zurücksetzen (`ids` = null → ZOEs Vorschlag gilt
+ * Die Top 3 festlegen (`ids` = 1 bis 3 Aufgaben dieses Bereichs, der Person zugewiesen, offen) oder zurücksetzen (`ids` = null → Mannis Vorschlag gilt
  * wieder). `stand` = der Stand aus der letzten Antwort: hat sich die Festlegung inzwischen geändert (anderes Fenster), 409 mit dem aktuellen Block,
  * nichts überschrieben. Ein Konto „nur Business“ legt in Privat nichts fest (403).
  */

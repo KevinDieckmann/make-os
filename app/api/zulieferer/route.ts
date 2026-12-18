@@ -4,7 +4,7 @@
 // POST { aktion: 'uebernehmen', wahl } → Aufgaben anlegen (idempotent, feste Kennungen `ar-…`), Übernahme festhalten.
 // POST { aktion: 'schalten', an, ohneUebernahme? } → Instanz-Einstellung (konten.json); Ausschalten vor der Übernahme nur ausdrücklich.
 // POST { aktion: 'spiegel-loeschen', art: 'erinnerungen' | 'kontakte' } → Spiegel samt Tageskopien entfernen (nur wenn aus).
-// NUR der Inhaber per Sitzung — der Dienstweg (ZOE, Takt, Skripte) bekommt 403, auch „im Auftrag“. Schreibende Aufrufe tragen
+// NUR der Inhaber per Sitzung — der Dienstweg (Manni, Takt, Skripte) bekommt 403, auch „im Auftrag“. Schreibende Aufrufe tragen
 // die Build-Kennung (Aufgaben sind ein geteilter Bestand). Logik: lib/zulieferer/server.ts (rein: erinnerungen.ts, schalter.ts).
 
 import { NextResponse } from 'next/server';

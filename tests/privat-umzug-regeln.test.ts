@@ -91,7 +91,7 @@ describe('Privat-Umzug · Teilregeln', () => {
     expect((bizK.find(x => x.id === 'c-beide')!.aktivitaeten as unknown[]).length).toBe(1);
   });
 
-  it('Business-Seite trägt keine Gesundheits- und Familiendaten; ZOE, Mail und Protokolle nicht privat', () => {
+  it('Business-Seite trägt keine Gesundheits- und Familiendaten; Manni, Mail und Protokolle nicht privat', () => {
     const t = teilen();
     for (const n of ['vitals--anna', 'gesundheit-koerper--anna', 'familie--haus', 'sport--ben']) {
       expect(nimm(t.bestaende, n).teilung.business, n).toBeUndefined();

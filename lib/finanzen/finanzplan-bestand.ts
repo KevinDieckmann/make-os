@@ -1,6 +1,6 @@
 // ─── MAKE OS — Finanzplan: Bestand, Säuberung, Grenzen, „bezahlt“ (28.09.) ──
 // Der Schreibweg der Route /api/state/finanzplan — hier, damit er prüfbar ist
-// und die Route nur ihre Handler exportiert. Die ZOE-Werkzeuge und die
+// und die Route nur ihre Handler exportiert. Die Manni-Werkzeuge und die
 // Beleg-Übernahme prüfen dieselben Grenzen.
 //
 // Prüfbericht 28.09.: Die Säuberung kürzte jede Liste still (Firmen 10,
@@ -331,7 +331,7 @@ export function bezahltAnwenden(f: FinanzplanFile, id: string, am: string, stand
   }
   if (alt.status === 'storniert') return { ok: false, status: 409, fehler: 'Die Rechnung ist storniert — bezahlt geht nicht mehr. Bei Bedarf neu stellen.', aktuell: alt };
   // 27.10. (Rechnungs-Kreislauf): ein Entwurf aus dem Editor (mit Positionen) wird erst gestellt — Nummer und PDF —, dann bezahlt. Vorher sprang er
-  // serverseitig (auch über ZOE) von „geplant“ direkt auf „bezahlt“. Ein Planposten ohne Positionen (Altbestand, Liquidität) bleibt wie bisher.
+  // serverseitig (auch über Manni) von „geplant“ direkt auf „bezahlt“. Ein Planposten ohne Positionen (Altbestand, Liquidität) bleibt wie bisher.
   if (alt.status === 'geplant' && alt.positionen) return { ok: false, status: 409, fehler: 'Die Rechnung ist noch ein Entwurf — erst stellen (Nummer und PDF), dann den Zahlungseingang vermerken.', aktuell: alt };
   const schonBezahlt = alt.status === 'bezahlt';
   if (!schonBezahlt && heute && am > heute) return { ok: false, status: 400, fehler: '„Bezahlt am“ liegt in der Zukunft.', aktuell: alt };

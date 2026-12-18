@@ -7,7 +7,7 @@
 
 import { kontoFuerSpeicher } from '@/lib/zugang/konten';
 import { haushaltDesInhabers, inhaberSpeicher } from '@/lib/zugang/haushalt-inhaber';
-import { personAus } from '@/lib/zoe/raum';
+import { personAus } from '@/lib/manni/raum';
 
 export const HAUSHALT_OK = /^[a-z0-9][a-z0-9-]{0,39}$/;
 

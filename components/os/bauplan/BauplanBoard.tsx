@@ -6,7 +6,7 @@
 // „Bereit“ von oben ab und gibt mit „So testet ihr“ nach „Zum Testen“; erst
 // eure Abnahme macht eine Karte fertig. Planung: Etappen mit Zieldatum.
 // Neue Karten kommen von hier, vom Knopf „Idee“ oben auf jeder Seite und
-// von ZOE („notier im Bauplan …“).
+// von Manni („notier im Bauplan …“).
 // 04.10. (ZeileAktionen): jede Karte im Board — Archivieren = „verwerfen“ (unten „verworfen — ansehen“, zurückholbar, mit
 // Rückgängig). Gelöscht wird eine Bauplan-Karte nicht: sie ist die Geschichte dessen, was wir wollten und warum nicht.
 

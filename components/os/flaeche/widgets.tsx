@@ -6,7 +6,7 @@
 // für diese Person nichts zu zeigen gibt (kein Haushalt, keine Daten) — die
 // Fläche blendet es dann aus. Einstellungen kommen aus dem Layout (`e`).
 // Katalog „aus dem Bestand“: Aufgaben, Termine, Fokus/Wochenfokus, Körper,
-// Routinen & Streak, Essen heute, Index je Säule, Finanzen privat, ZOE &
+// Routinen & Streak, Essen heute, Index je Säule, Finanzen privat, Manni &
 // Inbox, Wer heute dran ist, Familie, nächste Tage — seit 27.09. dazu
 // Kanal-Leistung und Nächstes Event · Make.One (Markttraktion), „Routinen heute“
 // (27.09.: heute fällige Routinen je Person, Privat/Business, abhakbar).
@@ -72,7 +72,7 @@ import { offenErledigt } from '@/lib/planung/rang';
 import type { Ziel, ZielHorizont } from '@/lib/planung/typen';
 import { indexStatus, type IndexErgebnis } from '@/lib/kennzahlen/kern';
 import { TRAKTION_IM_BUSINESS_INDEX } from '@/lib/business/register';
-import { vorschlagAnzeige, type VorschlagAnzeige, type VorschlagFuerAnzeige } from '@/lib/zoe/vorschlag-anzeige';
+import { vorschlagAnzeige, type VorschlagAnzeige, type VorschlagFuerAnzeige } from '@/lib/manni/vorschlag-anzeige';
 import { useNurBusiness } from '../useInhaber';
 import { BeispielMarke } from '../BeispielMarke';
 import { HeuteImFulfillment } from '../fulfillment/reise/HeuteListe';
@@ -573,17 +573,17 @@ function FinanzenPrivatWidget({ titel, i }: WidgetProps) {
   );
 }
 
-// ── ZOE: offene Freigaben (+ Inbox) ──────────────────────────────────────────────────────────────────────────────
-// Seit 10.10. (Kevin 08.10.: „offene Freigaben von ZOE“): die Zahl UND die ersten drei Vorschläge mit dem, was die Freigabe bewirken würde, dazu der
-// Weg in die Freigaben. Quelle ist der Stapel selbst (GET /api/zoe/stapel?space=) — er liefert der Person nur ihre eigenen Vorschläge und die des
+// ── Manni: offene Freigaben (+ Inbox) ──────────────────────────────────────────────────────────────────────────────
+// Seit 10.10. (Kevin 08.10.: „offene Freigaben von Manni“): die Zahl UND die ersten drei Vorschläge mit dem, was die Freigabe bewirken würde, dazu der
+// Weg in die Freigaben. Quelle ist der Stapel selbst (GET /api/manni/stapel?space=) — er liefert der Person nur ihre eigenen Vorschläge und die des
 // Systems, auf Heute nur die des Bereichs der Fläche (und die „unklaren“); nichts anderes steht hier.
 // B10 (14.10.): jede Zeile zeigt Titel · Was · Wofür und den Bezug — aus EINER Stelle (`vorschlagAnzeige`), nie nur „Einzelheiten in der Inbox“.
 interface FreigabeKurz { id: string; anzeige: VorschlagAnzeige }
-function ZoeWidget({ e, titel, i, seite }: WidgetProps) {
+function ManniWidget({ e, titel, i, seite }: WidgetProps) {
   const router = useRouter();
   // Je Sicht der Fläche (09.10. spät): Heute › Privat zählt nur Vorschläge aus Privat, › Business nur aus Business — der Server filtert.
   const sicht = spaceAusFlaeche(seite);
-  const stapel = useDaten<{ n: number; erste: FreigabeKurz[] }>(`/api/zoe/stapel${sicht === 'alle' ? '' : `?space=${sicht}`}`, x => {
+  const stapel = useDaten<{ n: number; erste: FreigabeKurz[] }>(`/api/manni/stapel${sicht === 'alle' ? '' : `?space=${sicht}`}`, x => {
     const d = x as { offen?: number | unknown[]; vorschlaege?: (VorschlagFuerAnzeige & { id: string; status?: string })[] };
     const offen = (d.vorschlaege ?? []).filter(v => !v.status || v.status === 'offen');
     const n = typeof d.offen === 'number' ? d.offen : Array.isArray(d.offen) ? d.offen.length : offen.length;
@@ -592,7 +592,7 @@ function ZoeWidget({ e, titel, i, seite }: WidgetProps) {
   const mitInbox = e.inbox === true;
   // Inbox 2 (06.10.): offen = Gespräche in Arbeit ohne Rundschreiben (EIN Strom, nur die eigenen Postfächer, /api/inbox).
   // Inbox nur des Bereichs (10.10.): `?space=` — der Server filtert die Postfächer (lib/inbox/strom-server.ts `imBereich`).
-  const inbox = useDaten<number>(mitInbox ? `/api/inbox${sicht === 'alle' ? '' : `?space=${sicht}`}` : '/api/zoe/stapel', x => (mitInbox ? ((x as { gespraeche?: { inArbeit?: boolean; fach?: string }[] }).gespraeche ?? []).filter(g => g.inArbeit && g.fach !== 'info' && g.fach !== 'warten').length : null));
+  const inbox = useDaten<number>(mitInbox ? `/api/inbox${sicht === 'alle' ? '' : `?space=${sicht}`}` : '/api/manni/stapel', x => (mitInbox ? ((x as { gespraeche?: { inArbeit?: boolean; fach?: string }[] }).gespraeche ?? []).filter(g => g.inArbeit && g.fach !== 'info' && g.fach !== 'warten').length : null));
   const n = stapel?.n ?? null;
   const freigaben = sicht === 'privat' || sicht === 'business' ? WEG.freigaben(undefined, sicht) : WEG.freigaben();
   return (
@@ -916,7 +916,7 @@ function EinrichtungWidget({ titel, i, seite }: WidgetProps) {
   );
 }
 
-// Steht an (08.10., Heute): Nachbereiten, Fristen, Follow-ups, Buchungsanfragen, ZOE-Kalender-Vorschläge, Geburtstage — dieselbe Quelle wie die Glocke; leer → keine Karte.
+// Steht an (08.10., Heute): Nachbereiten, Fristen, Follow-ups, Buchungsanfragen, Manni-Kalender-Vorschläge, Geburtstage — dieselbe Quelle wie die Glocke; leer → keine Karte.
 // 4.10 (08.10.): die Sicht der Fläche (Heute › Privat/Business) geht an den Server — Privat zeigt keine CRM-Follow-ups/Business-Fristen.
 function AnstehendWidget({ i, seite }: WidgetProps) { return <Anstehend i={i} space={spaceAusFlaeche(seite)} />; }
 
@@ -954,7 +954,7 @@ export const WIDGETS: Record<string, WidgetDef> = {
   index: { art: 'index', label: 'Index je Säule', bereich: 'Finanzen', beschreibung: 'Business-, Privat-, Gesundheits-Index oder Traktions-Score mit Säulen', breite: 2, Komponente: IndexWidget,
     einstellungen: [{ k: 'saeule', label: 'Säule', art: 'wahl', optionen: [{ w: 'business', label: 'Business' }, { w: 'privat', label: 'Privat' }, { w: 'gesundheit', label: 'Gesundheit' }, { w: 'traktion', label: 'Traktion' }], standard: 'business' }] },
   'finanzen-privat': { art: 'finanzen-privat', label: 'Finanzen · privat', bereich: 'Finanzen', beschreibung: 'Fällige Raten, Rechnungen, fehlende Kontoauszüge', breite: 2, Komponente: FinanzenPrivatWidget },
-  zoe: { art: 'zoe', label: `Freigaben von ${assistentName()} & Inbox`, bereich: assistentName(), beschreibung: `Offene Freigaben von ${assistentName()} — Zahl und die ersten drei —, dazu die offene Inbox`, breite: 2, Komponente: ZoeWidget,
+  zoe: { art: 'zoe', label: `Freigaben von ${assistentName()} & Inbox`, bereich: assistentName(), beschreibung: `Offene Freigaben von ${assistentName()} — Zahl und die ersten drei —, dazu die offene Inbox`, breite: 2, Komponente: ManniWidget,
     einstellungen: [{ k: 'inbox', label: 'Inbox dazu', art: 'schalter', standard: false }] },
   dran: { art: 'dran', label: 'Wer heute dran ist', bereich: 'Business', beschreibung: 'Die wichtigsten Kontakte der Power Hour', breite: 4, Komponente: DranWidget },
   fulfillment: { art: 'fulfillment', label: 'Heute im Fulfillment', bereich: 'Business', beschreibung: 'Was in den Fällen jetzt dran ist — abhaken, Ja/Nein, Entwurf öffnen oder Fall starten direkt in der Zeile', breite: 4, Komponente: FulfillmentWidget },

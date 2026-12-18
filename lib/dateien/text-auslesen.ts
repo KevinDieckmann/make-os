@@ -1,11 +1,11 @@
 // ─── Text aus Aufgaben-Dateien lesen (Server, 28.09. C2) ─────────────────────
-// Für ZOE (lib/zoe/aufgaben-unterlagen.ts) — NUR Aufgaben-Dateien, nie die CRM-Ablage.
+// Für Manni (lib/manni/aufgaben-unterlagen.ts) — NUR Aufgaben-Dateien, nie die CRM-Ablage.
 //   PDF       → pdf.js (vorhandenes pdfjs-dist, Legacy-Build, ohne Worker-Thread, ohne eval), höchstens 500 Seiten
 //   DOCX      → word/document.xml (Absätze, Tabs)
 //   XLSX      → Blätter als Zeilen mit Tabs (geteilte Zeichenketten, Inline-Text, Werte)
 //   PPTX      → Folientexte (a:t), Folie für Folie
 //   CSV/TXT/MD → Text (UTF-8, sonst Windows-1252)
-//   Bilder    → kein Text (null) — ZOE bekommt nur die Metadaten.
+//   Bilder    → kein Text (null) — Manni bekommt nur die Metadaten.
 // Entpacken nur einzelner Einträge, jeder höchstens 50 MB entpackt (Schutz gegen ZIP-Bomben), nie auf die Platte.
 // Das Ergebnis ist Text DRITTER — der Aufrufer kapselt ihn mit `fremd()`.
 
@@ -145,7 +145,7 @@ async function pdfText(b: Buffer): Promise<Ausgelesen> {
 }
 
 /**
- * Text aus dem Inhalt — null bei Bildern (kein Text). Wirft `NichtLesbar` mit einem Satz für ZOE.
+ * Text aus dem Inhalt — null bei Bildern (kein Text). Wirft `NichtLesbar` mit einem Satz für Manni.
  * `typ` ist der beim Hochladen am Inhalt erkannte Typ (lib/dateien/aufgaben-regeln.ts).
  */
 export async function textAuslesen(bytes: Buffer, typ: string): Promise<Ausgelesen | null> {

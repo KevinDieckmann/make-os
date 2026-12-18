@@ -44,11 +44,11 @@ describe('Katalog: Form und Herkunft der Klasse', () => {
     expect(kategorienVonEintrag(katalogEintrag('inbox.mail-entwurf')!, () => null)).toEqual(['postfach', 'crm']);
   });
   it('die Fach-Agenten sind vorhandene, ausführbare Agenten (keine zweite Agentenwelt)', async () => {
-    const { AUSFUEHRBAR } = await import('@/lib/zoe/agenten');
+    const { AUSFUEHRBAR } = await import('@/lib/manni/agenten');
     for (const f of FACH_AGENTEN) expect(AUSFUEHRBAR as readonly string[], f.id).toContain(f.id);
   });
   it('die Arten der CRM-Vorschläge gibt es', async () => {
-    const { VORSCHLAG_ARTEN } = await import('@/lib/zoe/crm-vorschlag');
+    const { VORSCHLAG_ARTEN } = await import('@/lib/manni/crm-vorschlag');
     for (const e of BAUSTEIN_KATALOG.filter(x => x.fest?.art)) expect(VORSCHLAG_ARTEN as readonly string[], e.id).toContain(e.fest!.art);
   });
 });
@@ -56,7 +56,7 @@ describe('Katalog: Form und Herkunft der Klasse', () => {
 describe('Katalog: deckt die Anbindungen und den Baukasten ab', () => {
   it('jede vorhandene Anbindung (Entscheidung 21.10.)', () => {
     const anb = new Set(BAUSTEIN_KATALOG.map(e => e.anbindung));
-    for (const a of ['Inbox', 'WhatsApp', 'Kalender', 'CRM', 'Angebot', 'Rechnung', 'Aufgabe', 'Glocke', 'Telegram', 'ZOE', 'Heads', 'Skills', 'Fach-Agenten', 'Webhook']) expect(anb, a).toContain(a);
+    for (const a of ['Inbox', 'WhatsApp', 'Kalender', 'CRM', 'Angebot', 'Rechnung', 'Aufgabe', 'Glocke', 'Telegram', 'Manni', 'Heads', 'Skills', 'Fach-Agenten', 'Webhook']) expect(anb, a).toContain(a);
   });
   it('CRM: Kontakt, Firma, Deal, Lead, Follow-up', () => {
     for (const id of ['crm.kontakt-notiz', 'crm.kontakt-pflegen', 'crm.firma-akte', 'crm.deal-anlegen', 'crm.deal-stufe', 'crm.lead-qualifizieren', 'crm.followup']) expect(katalogEintrag(id), id).toBeTruthy();

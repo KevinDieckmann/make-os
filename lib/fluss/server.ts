@@ -11,7 +11,7 @@
 // Wächter: tests/fluss.test.ts (je Bereich „Sicht X bekommt nichts aus Y“).
 
 import { loadJson } from '@/lib/store/local-db';
-import { speicherFuer } from '@/lib/zoe/raum';
+import { speicherFuer } from '@/lib/manni/raum';
 import { haushaltDesInhabers } from '@/lib/zugang/haushalt-inhaber';
 import { privatAusgeblendetFuer } from '@/lib/zugang/konto-sicht-server';
 import { WEG } from '@/lib/wege';
@@ -191,9 +191,9 @@ async function aufgaben(person: string, heute: string, space: SpaceId | null = n
 
 // ── Kalender ─────────────────────────────────────────────────────────────────
 async function kalender(person: string, heute: string, space: SpaceId | null): Promise<FlussReihe> {
-  const [{ termineFuerZoe }, { spaceVonKalender }] = await Promise.all([import('@/lib/kalender/zoe-sicht-server'), import('@/lib/kalender/space')]);
+  const [{ termineFuerManni }, { spaceVonKalender }] = await Promise.all([import('@/lib/kalender/manni-sicht-server'), import('@/lib/kalender/space')]);
   // `termineFuerZoe`: private/Gesundheit der anderen Person nur maskiert, Konto „nur Business“ nur Business-Kalender (wie GET /api/kalender).
-  const k = await termineFuerZoe(person, tagPlus(heute, -ZURUECK), tagPlus(heute, VORAUS));
+  const k = await termineFuerManni(person, tagPlus(heute, -ZURUECK), tagPlus(heute, VORAUS));
   // Nur eigene und gemeinsame Termine — „Belegt“ der anderen Person ist ihre Zeit, nicht meine. Mit `space` (Sicht Privat · Business,
   // 18.10.) nur Termine aus Kalendern dieses Bereichs (`spaceVonKalender` — dieselbe Zuordnung wie GET /api/kalender?space=).
   const meine = k.termine.filter(t => !t.maskiert && (!t.wer || t.wer === person || t.wer === BEIDE) && (!space || spaceVonKalender(k.einstellungen, t.kalender) === space));

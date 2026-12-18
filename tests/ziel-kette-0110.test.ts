@@ -1,7 +1,7 @@
 // ─── Ziel ↔ Meilenstein: die Kette (01.10.) ─────────────────────────────────
 // Kevin: „Verknüpfe die Zielebene mit der Meilenstein-Ebene … Mehrere Meilensteine zu einem Ziel, in Abhängigkeit.“
 // Rein (lib/planung/meilenstein-kette.ts): Reihenfolge/Stufen, Verschieben und Ziehen, Kreise, Grenze, wartet-Status,
-// Datum-Warnung, Löschen räumt die Kette, Ziel-Fortschritt. Durch die echten Schreibwege (Routen, ZOE) mit eigenem
+// Datum-Warnung, Löschen räumt die Kette, Ziel-Fortschritt. Durch die echten Schreibwege (Routen, Manni) mit eigenem
 // Datenordner und erfundenen Einträgen: Kreis/unbekannt/Grenze abgelehnt, Löschen räumt `wartetAuf`, Ziel löschen löst nur den
 // Bezug, Verbindungsprüfung, Glocke (Frist). Rückweg: der WÖRTLICH kopierte alte Säuberer (af4679a) verwirft die neuen
 // Felder und sonst nichts.
@@ -398,13 +398,13 @@ describe('Schreibweg: Kette, Kreis, Grenze, Löschen', () => {
   });
 });
 
-describe('ZOE: setze_meilenstein kennt Ziel und Kette', () => {
+describe('Manni: setze_meilenstein kennt Ziel und Kette', () => {
   beforeAll(async () => {
     await zieleRoute.PATCH(req('/api/state/ziele', 'PATCH', { horizont: 'jahr', ops: [{ op: 'upsert', eintrag: { id: 'z-zoe', titel: 'Kundenportal bauen', fortschritt: 0, space: 'business' } }] }));
     await patchMs([hoch({ id: 'zo-1', titel: 'Konzept Portal' }), hoch({ id: 'zo-2', titel: 'Entwurf Portal' }), hoch({ id: 'zo-3', titel: 'Portal Launch' })]);
   });
   it('ordnet einem Ziel zu und setzt „wartet auf“ — über Titelteile', async () => {
-    const { WERKZEUGE } = await import('@/lib/zoe/werkzeuge');
+    const { WERKZEUGE } = await import('@/lib/manni/werkzeuge');
     const r = meldungVon(await WERKZEUGE.setze_meilenstein.lauf({ titel: 'Portal Launch', ziel: 'kundenportal', wartet_auf: ['Konzept Portal', 'Entwurf'] }, 'http://test', 'kevin'));
     expect(r).toMatch(/^Erfasst:.*zahlt auf das Ziel „Kundenportal bauen“ ein.*wartet auf „Konzept Portal“, „Entwurf Portal“/);
     const m = (await ladeMs()).find(x => x.id === 'zo-3')!;
@@ -424,7 +424,7 @@ describe('ZOE: setze_meilenstein kennt Ziel und Kette', () => {
     expect(danach).not.toHaveProperty('wartetAuf');
   });
   it('bleibt freigabepflichtig (Stapel) und die Vorschau nennt Ziel und Kette', async () => {
-    const { REGISTER } = await import('@/lib/zoe/register');
+    const { REGISTER } = await import('@/lib/manni/register');
     expect(REGISTER.setze_meilenstein.risiko).toBe('freigabe');
     const v = await REGISTER.setze_meilenstein.vorschau!({ titel: 'Portal Launch', ziel: 'Kundenportal', wartet_auf: ['Konzept'] });
     expect(v.nachher).toMatch(/Ziel „Kundenportal“.*wartet auf „Konzept“/);

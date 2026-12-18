@@ -1,27 +1,27 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { assistentName, istMaki, MAKI_GRUSS, MAKI_PERSONA, MAKI_HALTUNG, MAKI_VORSCHLAEGE } from '../lib/make-one/assistent';
-import { ZOE_EINTRAG } from '../lib/make-one/spaces';
+import { MANNI_EINTRAG } from '../lib/make-one/spaces';
 import { ZUSTAND, MAKI_ZUSTAENDE, MAKI_SPIEL, makiGruss, zustandAus } from '../components/os/maki/figur';
 
-// Maki (28.11., Private App): nur die private Instanz heißt Maki — voll und Business bleiben ZOE (bit-gleich).
+// Maki (28.11., Private App): nur die private Instanz heißt Maki — voll und Business bleiben Manni (bit-gleich).
 afterEach(() => vi.unstubAllEnvs());
 const setze = (art: string) => { vi.stubEnv('MAKE_OS_INSTANZ', art); vi.stubEnv('NEXT_PUBLIC_MAKE_OS_INSTANZ', art); };
 
-describe('Maki statt ZOE', () => {
-  it('volle und Business-Instanz: ZOE', () => {
+describe('Maki statt Manni', () => {
+  it('volle und Business-Instanz: Manni', () => {
     for (const art of ['', 'voll', 'business']) {
       setze(art);
       expect(istMaki()).toBe(false);
-      expect(assistentName()).toBe('ZOE');
-      expect(ZOE_EINTRAG.label).toBe('ZOE');
+      expect(assistentName()).toBe('Manni');
+      expect(MANNI_EINTRAG.label).toBe('Manni');
     }
   });
   it('private Instanz: Maki', () => {
     setze('privat');
     expect(istMaki()).toBe(true);
     expect(assistentName()).toBe('Maki');
-    expect(ZOE_EINTRAG.label).toBe('Maki');
+    expect(MANNI_EINTRAG.label).toBe('Maki');
   });
   it('Maki grüßt immer mit „Hi, ich bin Maki.“', () => {
     expect(MAKI_GRUSS).toBe('Hi, ich bin Maki.');
@@ -38,7 +38,7 @@ describe('Maki statt ZOE', () => {
     const alle = [...MAKI_PERSONA, ...MAKI_HALTUNG, ...MAKI_VORSCHLAEGE, ...MAKI_SPIEL, ...Object.values(ZUSTAND).map(z => z.sagt)].join(' ');
     expect(alle).not.toMatch(/kevin|malin/i);
   });
-  it('Prompts schalten nur über istMaki() um — der ZOE-Text bleibt im Code', () => {
+  it('Prompts schalten nur über istMaki() um — der Manni-Text bleibt im Code', () => {
     const kimmi = readFileSync('app/api/kimmi/route.ts', 'utf8');
     expect(kimmi).toContain('istMaki() ? MAKI_PERSONA');
     expect(kimmi).toContain('istMaki() ? MAKI_HALTUNG');
@@ -53,10 +53,10 @@ describe('Maki-Gruß nach Tageszeit', () => {
   });
 });
 
-// Wächter (28.11.): in Komponenten, die die private Instanz erreicht, steht kein fester sichtbarer „ZOE“-Text — der Name kommt aus
+// Wächter (28.11.): in Komponenten, die die private Instanz erreicht, steht kein fester sichtbarer „Manni“-Text — der Name kommt aus
 // `assistentName()`. Code-Namen (zoe-Kennungen, ZoePanel, ZOE_EINTRAG) zählen nicht (Wortgrenze), Kommentare und Imports auch nicht.
 // Ausnahmen nur mit `zoe-ok: <Grund>` in derselben Zeile. Noch nicht umgestellt (nicht in der Liste): Stapel, Agenten, Brain, ZoePanel.
-describe('kein fester ZOE-Text in privat erreichbaren Komponenten', () => {
+describe('kein fester Manni-Text in privat erreichbaren Komponenten', () => {
   const ORDNER = ['components/os/planung', 'components/os/kalender', 'components/os/aufgaben', 'components/os/heute', 'components/os/familie',
     'components/os/gesundheit', 'components/os/fokus', 'components/os/datenschutz', 'components/os/maki', 'components/privat'];
   const EINZELN = ['HorizontView', 'HeuteView', 'ErnaehrungView', 'RitualView', 'Glocke', 'SystemView', 'KontoView', 'VerbindungenView',

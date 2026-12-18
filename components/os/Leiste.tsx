@@ -3,12 +3,12 @@
 // ─── MAKE OS — Die Leiste (Aufräumen Etappe 1, 08.10.) ──────────────────────
 // Kevin: „Die Software wirkt unaufgeräumt und überladen, ich weiß gar nicht mehr wo alles ist.“ Seitdem zeigt die Leiste
 // NUR die Punkte des aktiven Space (höchstens zwölf, lib/make-one/spaces.ts `leisteFuer`): Heute · Inbox · Kalender ·
-// Aufgaben · Planung · Finanzen · zwei Bereiche des Space · Kontakte · ZOE. Den Space wählt man oben im Kopf (Privat |
+// Aufgaben · Planung · Finanzen · zwei Bereiche des Space · Kontakte · Manni. Den Space wählt man oben im Kopf (Privat |
 // Business). Unten: Einstellungen, „Problem oder Idee melden“ (öffnet das Erfassen-Fenster, kein Seitenwechsel), Konto.
 // Oben MAKE OS und das Klappzeichen — eingeklappt bleibt eine schmale Spalte mit Symbolen, der Stand wird gemerkt.
 // Nachbesserung 08.10. (Kevin nach der Demo): EIN Schalter oben. Seit 09.10. nur noch Privat · Business (Kevin: „Oben der Knopf
 // ‚Alles‘ kann raus — es gibt nur Business oder Privat“) — die Leiste zeigt immer die Punkte genau eines Space (`leisteFuer`).
-// Handy: unten FÜNF Einträge — Heute · Inbox · Menü · ZOE · Netzwerken (sechs liefen ineinander). „Menü“ öffnet das Blatt mit dem
+// Handy: unten FÜNF Einträge — Heute · Inbox · Menü · Manni · Netzwerken (sechs liefen ineinander). „Menü“ öffnet das Blatt mit dem
 // Schalter Privat/Business, allen Punkten der Wahl, Einstellungen und „Problem oder Idee melden“ — ein „Mehr“ daneben wäre
 // dasselbe Blatt ein zweites Mal; den frei gewordenen Platz bekommt die Inbox (am Handy der häufigste Weg, sonst zwei Tipps entfernt).
 // Werkzeug-Muster (22.10., lib/make-one/werkzeuge.ts; Kevin: „Menü wie HubSpot“): steht die Adresse in einem Werkzeug (Prozesse, Markttraktion, Produkte &
@@ -25,7 +25,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Settings, PanelLeftClose, PanelLeftOpen, MessageSquareWarning, Handshake, Sun, Inbox, LayoutGrid } from 'lucide-react';
 import { FARBE as C, SCHRIFT, TYP, LEUCHT } from '@/lib/make-one/design';
-import { ZOE_EINTRAG, SPACE_WAHLEN, aktiverSpaceEintrag, aktiverLeistenPunkt, leisteFuer, teamLeiste, spaceVon, type SpaceWahl, type SpaceEintrag } from '@/lib/make-one/spaces';
+import { MANNI_EINTRAG, SPACE_WAHLEN, aktiverSpaceEintrag, aktiverLeistenPunkt, leisteFuer, teamLeiste, spaceVon, type SpaceWahl, type SpaceEintrag } from '@/lib/make-one/spaces';
 import { useSpace } from '@/hooks/useSpace';
 import { problemMelden } from './bauplan/IdeeErfassen';
 import { WEG } from '@/lib/wege';
@@ -60,12 +60,12 @@ export function MeldenKnopf({ zu, stil }: { zu: boolean; stil: CSSProperties }) 
 }
 
 /** Die Handy-Leiste unten — höchstens fünf Einträge, kurze Namen (Wächter in tests/aufraeumen-etappe1.test.ts). */
-export const HANDY_LEISTE = ['Heute', 'Inbox', 'Menü', 'ZOE', 'Netzwerken'] as const;
+export const HANDY_LEISTE = ['Heute', 'Inbox', 'Menü', 'Manni', 'Netzwerken'] as const;
 /** Private Instanz (27.11.): Inbox und Netzwerken gibt es dort nicht (Routen-Arten) — unten stehen Chat (28.11., Kevin: „Hauptbestandteil“) und Familie; Kalender im Menü. */
 export const HANDY_LEISTE_PRIVAT = ['Heute', 'Chat', 'Menü', 'Maki', 'Familie'] as const;
 
 /** Symbol eines Leisten-Punkts — in der privaten Instanz trägt der Assistent (Maki) sein eigenes Gesicht (28.11.). */
-const symbolVon = (e: SpaceEintrag): SpaceEintrag['icon'] => (istMaki() && e === ZOE_EINTRAG ? MakiSymbol : e.icon);
+const symbolVon = (e: SpaceEintrag): SpaceEintrag['icon'] => (istMaki() && e === MANNI_EINTRAG ? MakiSymbol : e.icon);
 
 /**
  * Handy: „Problem oder Idee melden“ als Zeile unten im Blatt (Menü) — ≥ 44 px hoch. `onWeg` schließt das Blatt,
@@ -94,7 +94,7 @@ export function Leiste() {
   const nurBusiness = useNurBusiness();
   const operativ = useOperativ();
   // Team-Freigaben (13.11.): ein operatives Konto sieht nur Heute + seine freigegebenen Module (lib/make-one/spaces.ts `teamLeiste`) — ohne
-  // Inbox, Kalender, ZOE, Einstellungen, Melden, Werkzeug-Menüs. Gesperrt wird auf dem Server (Middleware-Whitelist); das hier zeigt nur das Erlaubte.
+  // Inbox, Kalender, Manni, Einstellungen, Melden, Werkzeug-Menüs. Gesperrt wird auf dem Server (Middleware-Whitelist); das hier zeigt nur das Erlaubte.
   const freieModule = useFreigabeModule();
   const team = operativ ? freieModule ?? [] : null;
   const leiste = (w: SpaceWahl): SpaceEintrag[] => (team ? teamLeiste(team) : leisteFuer(w, !!nurBusiness, !!operativ));
@@ -111,7 +111,7 @@ export function Leiste() {
   useEffect(() => { if (offen) setBlattWahl(wahl); }, [offen]); // eslint-disable-line react-hooks/exhaustive-deps
   const vorname = konto?.name.split(' ')[0] ?? '';
   // Werkzeug-Muster: auf einer Werkzeug-Adresse zeigt die Leiste dessen Menü — außer man hat „← MAKE OS“ gewählt (bis zum nächsten Seitenwechsel).
-  // Je Space (22.10. abends): Werkzeuge beider Spaces (Finanzen, Planung, Kalender, Inbox, Aufgaben, ZOE) zeigen in Privat andere Punkte als in Business — der
+  // Je Space (22.10. abends): Werkzeuge beider Spaces (Finanzen, Planung, Kalender, Inbox, Aufgaben, Manni) zeigen in Privat andere Punkte als in Business — der
   // Kontext trägt die Wahl im Kopf; ein Werkzeug „nur volle Mitglieder“ (Unternehmen, Gesundheit, Familie) steht für ein Konto „nur Business“ nicht da (wie sein
   // Leistenpunkt; der Server antwortet ihm ohnehin mit 403). `listen` = was die Seite für das Menü abgelegt hat (Bereiche der Inbox, Spaces der Aufgaben —
   // components/os/werkzeug/listen.ts).
@@ -169,8 +169,8 @@ export function Leiste() {
   const untenVoll = [
     { art: 'link' as const, href: sp.start, label: 'Heute', icon: Sun, an: pfad === '/os' },
     { art: 'link' as const, href: inboxEintrag.href, label: 'Inbox', icon: Inbox, an: pfad === '/os/inbox' || pfad.startsWith('/os/inbox/') },
-    { art: 'menue' as const, href: '', label: 'Menü', icon: LayoutGrid, an: offen || einstellungenAn || (!!punktAn && !netzwerkenAn && !aufgabenAn && !(instanzArt() === 'privat' ? HANDY_LEISTE_PRIVAT as readonly string[] : ['Heute', 'Inbox', 'ZOE']).includes(punktAn.label)) },
-    { art: 'link' as const, href: ZOE_EINTRAG.href, label: ZOE_EINTRAG.label, icon: symbolVon(ZOE_EINTRAG), an: aktiv.eintrag === ZOE_EINTRAG },
+    { art: 'menue' as const, href: '', label: 'Menü', icon: LayoutGrid, an: offen || einstellungenAn || (!!punktAn && !netzwerkenAn && !aufgabenAn && !(instanzArt() === 'privat' ? HANDY_LEISTE_PRIVAT as readonly string[] : ['Heute', 'Inbox', 'Manni']).includes(punktAn.label)) },
+    { art: 'link' as const, href: MANNI_EINTRAG.href, label: MANNI_EINTRAG.label, icon: symbolVon(MANNI_EINTRAG), an: aktiv.eintrag === MANNI_EINTRAG },
     // Brevo (13.11., Paket B, HANDY_LEISTE_BREVO): Netzwerken läuft in Brevo — der Platz gehört dann den Aufgaben.
     crmBrevo
       ? { art: 'link' as const, href: aufgabenEintrag.href, label: 'Aufgaben', icon: aufgabenEintrag.icon, an: aufgabenAn }
@@ -183,7 +183,7 @@ export function Leiste() {
     if (chat) untenVoll[1] = { art: 'link' as const, href: chat.href, label: chat.label, icon: chat.icon, an: pfad === '/os/familie/chat' };
     if (fam) untenVoll[4] = { art: 'link' as const, href: fam.href, label: fam.label, icon: fam.icon, an: (pfad === '/os/familie' || pfad.startsWith('/os/familie/') || pfad.startsWith('/os/menschen')) && pfad !== '/os/familie/chat' };
   }
-  // Team-Konto: Heute, Menü und bis zu drei freigegebene Module — kein Inbox, ZOE, Netzwerken.
+  // Team-Konto: Heute, Menü und bis zu drei freigegebene Module — kein Inbox, Manni, Netzwerken.
   const unten = team
     ? [untenVoll[0], untenVoll[2], ...leiste('business').filter(e => e.label !== 'Heute').slice(0, 3).map(e => ({ art: 'link' as const, href: e.href, label: e.label, icon: e.icon, an: punktAn?.href === e.href }))]
     : untenVoll;
@@ -210,7 +210,7 @@ export function Leiste() {
         {/* Die Wahl (oben im Kopf) — nur als Beschriftung, in ihrer Farbe. */}
         {!werkzeugMenue && !zu && <div style={{ fontFamily: SCHRIFT.display, fontSize: TYP.mikro, fontWeight: 700, letterSpacing: '.1em', textTransform: 'uppercase', color: sp.farbe, padding: '0 10px 6px' }}>{sp.label}</div>}
         {/* Die Punkte des Space, dann ZOE (gemeinsam). */}
-        {!werkzeugMenue && leiste(wahl).map(e => zeile(e, punktAn?.href === e.href, e === ZOE_EINTRAG ? C.aktiv : sp.farbe))}
+        {!werkzeugMenue && leiste(wahl).map(e => zeile(e, punktAn?.href === e.href, e === MANNI_EINTRAG ? C.aktiv : sp.farbe))}
         {/* Die eigene Spalte des Werkzeugs (Kalender) — unter dem Menü bzw. den Punkten des Space, nie als zweite Spalte daneben. */}
         {werkzeug?.spalte && !zu && <WerkzeugSpalteZiel />}
 
@@ -240,7 +240,7 @@ export function Leiste() {
               ); })}
             </div>}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
-              {leiste(blattWahl).map(e => { const Icon = symbolVon(e); const an = blattWahl === wahl && punktAn?.href === e.href; const farbe = e === ZOE_EINTRAG ? C.aktiv : spaceVon(blattWahl).farbe; return (
+              {leiste(blattWahl).map(e => { const Icon = symbolVon(e); const an = blattWahl === wahl && punktAn?.href === e.href; const farbe = e === MANNI_EINTRAG ? C.aktiv : spaceVon(blattWahl).farbe; return (
                 <Link key={e.href} href={e.href} onClick={() => { setzen(blattWahl); setOffen(false); }} style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '10px 10px', minHeight: 44, minWidth: 0, boxSizing: 'border-box', borderRadius: 12, textDecoration: 'none', color: an ? farbe : C.ink, background: an ? `${farbe}14` : 'transparent', fontSize: TYP.body, fontWeight: an ? 600 : 500 }}>
                   <MenueSymbol icon={Icon} farbe={farbe} an={an} klein /><span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{e.label}</span>
                 </Link>

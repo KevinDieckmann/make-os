@@ -50,7 +50,7 @@ beforeAll(async () => {
   db = await import('@/lib/store/local-db'); T = await import('@/lib/postfach/transport'); P = await import('@/lib/postfach/post-speicher');
   funde = await import('../app/api/crm/funde/route') as R;
   postfaecher = await import('../app/api/inbox/postfaecher/route') as R;
-  stapel = await import('../app/api/zoe/stapel/route') as R;
+  stapel = await import('../app/api/manni/stapel/route') as R;
   vorschauSeite = await import('../app/vorschau/[token]/route') as R;
 });
 afterAll(() => { T.transportSetzen(null); rmSync(ordner, { recursive: true, force: true }); });
@@ -249,7 +249,7 @@ describe('Abendlauf, Freigabe, Versand', () => {
     await einrichten();
     await laufen();
     const v = (await offeneFundVorschlaege())[0];
-    const f = await POST(stapel, '/api/zoe/stapel', { id: v.id, entscheidung: 'freigeben' });
+    const f = await POST(stapel, '/api/manni/stapel', { id: v.id, entscheidung: 'freigeben' });
     expect(f.status, f.text).toBe(200);
     expect(server.gesendet).toHaveLength(0);
     // Welle A (01.11.): ohne Inhaber aus dem Impressum entsteht KEIN Kontakt — der Betrieb ist eine Firma.
@@ -275,7 +275,7 @@ describe('Abendlauf, Freigabe, Versand', () => {
     const cafe = b0.funde.find(x => x.email)!;
     const v = (await offeneFundVorschlaege()).find(x => x.bezug?.id === cafe.id)!;
     // Dienstweg gibt nie frei (der Stapel lässt nur die Person selbst).
-    const f = await POST(stapel, '/api/zoe/stapel', { id: v.id, entscheidung: 'freigeben' });
+    const f = await POST(stapel, '/api/manni/stapel', { id: v.id, entscheidung: 'freigeben' });
     expect(f.status, f.text).toBe(200);
     // M1 (01.11.): EIN Versandweg — die Freigabe legt die Mail freigegeben (auf eigenes Risiko) in den Mail-Stapel der Kampagne; der Takt sendet
     // gedrosselt im Zeitfenster (Montag 10 Uhr Berlin).
@@ -338,7 +338,7 @@ describe('Abendlauf, Freigabe, Versand', () => {
     expect(f.entwurf?.anruf).toMatch(/Website-Niveau 100\/100/);
     // Übernahme (Welle A, 01.11.): Inhaber aus dem Impressum wird ein Kontakt an der Firma; Instagram, Quellen, Analyse stehen als Felder an der Firma.
     const v = (await offeneFundVorschlaege())[0];
-    expect((await POST(stapel, '/api/zoe/stapel', { id: v.id, entscheidung: 'freigeben' })).status).toBe(200);
+    expect((await POST(stapel, '/api/manni/stapel', { id: v.id, entscheidung: 'freigeben' })).status).toBe(200);
     const kk = (await db.loadJson<{ kontakte: { vorname: string; nachname: string; notiz?: string; firma?: string; firmaId?: string }[] }>('kontakte'))!.kontakte;
     expect(kk[0]).toMatchObject({ vorname: 'Erika', nachname: 'Beispiel', firma: 'Bistro Datei' });
     const fi = (await (await import('@/lib/crm/speicher')).ladeCrm()).firmen.find(x => x.id === kk[0].firmaId)!;

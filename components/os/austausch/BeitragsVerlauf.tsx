@@ -3,7 +3,7 @@
 // EIN Bauteil für Kommentare an Aufgaben (AufgabeDetail) und den Verlauf am Meilenstein (MeilensteinDetail):
 // Liste mit Person + Zeit, @-Erwähnungen hervorgehoben, Vorschläge beim Tippen von „@“, ⌘/Strg + Enter sendet,
 // eigene Beiträge weich entfernen („entfernt“ bleibt sichtbar). Optional (Meilenstein): Antworten, eigene bearbeiten,
-// ZOE-Beiträge gekennzeichnet. Namen kommen aus dem Team (nie im Code). Gespeichert wird beim Aufrufer.
+// Manni-Beiträge gekennzeichnet. Namen kommen aus dem Team (nie im Code). Gespeichert wird beim Aufrufer.
 
 import { hauch } from '@/lib/make-one/hauch';
 import { useRef, useState, type CSSProperties } from 'react';

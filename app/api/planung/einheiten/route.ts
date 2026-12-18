@@ -9,7 +9,7 @@
 import { jsonBegrenzt, jsonZuGross } from '@/lib/zugang/json-grenze';
 import { NextResponse } from 'next/server';
 import { loadJson, updateJson } from '@/lib/store/local-db';
-import { speicherFuer } from '@/lib/zoe/raum';
+import { speicherFuer } from '@/lib/manni/raum';
 import { haushaltFuer, personStreng } from '@/lib/finanzen/haushalt/zugriff';
 import { einheitenListe, einheitHinzufuegen, sauberEinheitenDatei, type EinheitenDatei } from '@/lib/planung/einheiten';
 import { registerEinheitenNamen, type RegisterDatei } from '@/lib/gesellschaften/modell';

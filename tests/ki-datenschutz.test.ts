@@ -98,7 +98,7 @@ describe('Schalter aus → kein Hintergrund-Lauf', () => {
     const body = JSON.parse(String((netz.mock.calls[0][1] as RequestInit).body));
     expect(body.tools).toBeUndefined();
   });
-  it('ein für ZOE ausgeschalteter Bereich: kein Modell-Aufruf mit dieser Kategorie, kein Werkzeug', async () => {
+  it('ein für Manni ausgeschalteter Bereich: kein Modell-Aufruf mit dieser Kategorie, kein Werkzeug', async () => {
     await ke.aendereKiEinstellungen(d => ({ ...d, personen: { ...(d.personen ?? {}), jonas: { bereiche: { finanzen: false } } } }));
     const netz = vi.spyOn(globalThis, 'fetch');
     const r = await anthropic.askText({ system: 'x', user: 'y', zweck: 'test-bereich', ki: { lauf: 'gespraech', person: 'jonas', kategorien: ['finanzen'] } });
@@ -136,23 +136,23 @@ describe('Ohne Einwilligung (b) erreicht kein Gesundheitswert den Modell-Aufruf'
     expect((await anthropic.askText({ system: 'x', user: 'y', zweck: 'test-g2', ki: { lauf: 'aufruf', person: null, kategorien: ['gesundheit'] } })).error).toBe('ki-gesperrt:einwilligung-gesundheit');
     expect(netz).not.toHaveBeenCalled();
   });
-  it('ZOEs Gesundheits-Werkzeuge: gesperrt ohne (b); fremde Werte nur mit (b)+(c) des Eigentümers', async () => {
-    const { fuehreAus } = await import('@/lib/zoe/ausfuehren');
+  it('Mannis Gesundheits-Werkzeuge: gesperrt ohne (b); fremde Werte nur mit (b)+(c) des Eigentümers', async () => {
+    const { fuehreAus } = await import('@/lib/manni/ausfuehren');
     const r = await fuehreAus('gesundheits_index', {}, 'http://test', { person: 'lena' });
     expect(r.ok).toBe(false);
     expect(r.text).toMatch(/Einwilligung/);
     expect(r.text).not.toMatch(/37/);
-    // Lena willigt in (a) und (b) ein — Jonas ebenfalls (seine ZOE trägt die Antwort). Ohne Lenas (c) liest Jonas' ZOE nichts.
+    // Lena willigt in (a) und (b) ein — Jonas ebenfalls (seine Manni trägt die Antwort). Ohne Lenas (c) liest Jonas' Manni nichts.
     for (const p of ['lena', 'jonas']) {
       expect((await ein.gesundheitErklaeren(p, 'verarbeiten', true, ein.GESUNDHEIT_FASSUNG)).ok).toBe(true);
       expect((await ein.gesundheitErklaeren(p, 'ki', true, ein.GESUNDHEIT_FASSUNG)).ok).toBe(true);
     }
     const fremd = await fuehreAus('gesundheits_index', { person: 'lena' }, 'http://test', { person: 'jonas' });
-    expect(fremd.text).toMatch(/nicht an deine ZOE frei/);
-    expect(await ein.gesundheitFuerZoe('lena', 'jonas')).toBe(false);
+    expect(fremd.text).toMatch(/nicht an deine Manni frei/);
+    expect(await ein.gesundheitFuerManni('lena', 'jonas')).toBe(false);
     expect((await ein.gesundheitErklaeren('lena', 'partner', true, ein.GESUNDHEIT_FASSUNG)).ok).toBe(true);
-    expect(await ein.gesundheitFuerZoe('lena', 'jonas')).toBe(true);
-    expect(await ein.gesundheitFuerZoe('lena', 'gast')).toBe(false); // teilt nicht mit dem Gast
+    expect(await ein.gesundheitFuerManni('lena', 'jonas')).toBe(true);
+    expect(await ein.gesundheitFuerManni('lena', 'gast')).toBe(false); // teilt nicht mit dem Gast
   });
   it('mit (b): Werte gehen mit, die Kategorie steht im Protokoll — Widerruf von (a) beendet (b) und (c)', async () => {
     const { gatherBrain, promptBrain } = await import('@/lib/brain');
@@ -309,6 +309,6 @@ describe('Jeder Modell-Aufruf sagt, was er schickt', () => {
     };
     for (const o of ['app', 'lib']) lauf(path.resolve(__dirname, '..', o));
     // Kommentare zählen nicht (aufgaben-lauf erwähnt askText im Kopf).
-    expect(fehlt.filter(f => !f.startsWith(path.join('lib', 'zoe', 'aufgaben-lauf.ts') + ':11'))).toEqual([]);
+    expect(fehlt.filter(f => !f.startsWith(path.join('lib', 'manni', 'aufgaben-lauf.ts') + ':11'))).toEqual([]);
   });
 });

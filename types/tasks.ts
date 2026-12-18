@@ -107,8 +107,8 @@ export interface Task extends Timestamps {
   vorlageVersion?: number;
   /** Serie einer wiederkehrenden Aufgabe (Paket C3): Kennung der ersten Aufgabe (Anker). Früher als `vorlageId` „serie:…“ — die Übernahme übersetzt. */
   serieId?: ID;
-  /** ZOE bereitet vor (Paket C4): Stand der Vorbereitung; `assignee` bleibt kevin/malin/both. */
-  zoe?: ZoeAuftrag;
+  /** Manni bereitet vor (Paket C4): Stand der Vorbereitung; `assignee` bleibt kevin/malin/both. */
+  zoe?: ManniAuftrag;
   /** Verlauf je Aufgabe — schreibt NUR der Server (lib/aufgaben/verlauf.ts); Werte nur für Kurzwerte (Status, Datum, Person). */
   verlauf?: VerlaufEintrag[];
   // ── Papierkorb (29.09., lib/aufgaben/papierkorb.ts) ──
@@ -167,14 +167,14 @@ export interface Wiederholung {
   serieBeendet?: boolean;
 }
 
-export type ZoeStatus = 'offen' | 'in_arbeit' | 'wartet_freigabe' | 'freigegeben' | 'abgelehnt';
-/** ZOE an einer Aufgabe (Paket C4): sie bereitet vor, legt ins Stapel, erst ein Klick übernimmt. */
-export interface ZoeAuftrag {
-  status: ZoeStatus;
+export type ManniStatus = 'offen' | 'in_arbeit' | 'wartet_freigabe' | 'freigegeben' | 'abgelehnt';
+/** Manni an einer Aufgabe (Paket C4): sie bereitet vor, legt ins Stapel, erst ein Klick übernimmt. */
+export interface ManniAuftrag {
+  status: ManniStatus;
   stapelId?: string;
-  /** Auftraggeberin (Speichername) — wer die Aufgabe an ZOE gab; setzt der Server. Altbestand: aus dem Verlauf abgeleitet. */
+  /** Auftraggeberin (Speichername) — wer die Aufgabe an Manni gab; setzt der Server. Altbestand: aus dem Verlauf abgeleitet. */
   von?: string;
-  /** Hinweis an ZOE (≤ 1.000 Zeichen, darüber 413). Altbestand: Kommentar „Hinweis an ZOE: …“. */
+  /** Hinweis an Manni (≤ 1.000 Zeichen, darüber 413). Altbestand: Kommentar „Hinweis an Manni: …“. */
   hinweis?: string;
 }
 
@@ -186,9 +186,9 @@ export type VerlaufArt =
 export interface VerlaufEintrag {
   /** ISO-Zeitpunkt (Server). */
   am: string;
-  /** Speichername der Person (bei ZOE/Systemlauf die Person, in deren Auftrag, sonst „system“). */
+  /** Speichername der Person (bei Manni/Systemlauf die Person, in deren Auftrag, sonst „system“). */
   von: string;
-  /** ZOE im Auftrag der Person bzw. Systemlauf. */
+  /** Manni im Auftrag der Person bzw. Systemlauf. */
   durch?: 'zoe' | 'system';
   was: VerlaufArt;
   /** Nur bei `feld`: die Feld-Kennung; bei `kommentar`/`datei`: „neu“ oder „entfernt“. */

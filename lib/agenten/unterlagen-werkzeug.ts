@@ -1,7 +1,7 @@
 // ─── Agenten-Bereich: Gesundheits-Unterlagen für den Gesundheits-Head (09.10.) ──────────────────────────────────────────────────────
 // Auftrag 09.10.: „… einen Prompt jeweils für den Agenten schreiben … Oder eine Datei hochgeladen werden kann.“ Die Unterlagen der Person
 // (lib/gesundheit/unterlagen*.ts) liest NUR der Gesundheits-Head der Person (und die Mitarbeiter in seinem Bereich) — und NUR mit Einwilligung (b)
-// „An die KI geben“ und offenem KI-Weg (`gesundheitAnKi`). Ein Agenten-Werkzeug wie `medien_suchen` — NICHT im ZOE-Register (ZOE liest sie nie,
+// „An die KI geben“ und offenem KI-Weg (`gesundheitAnKi`). Ein Agenten-Werkzeug wie `medien_suchen` — NICHT im Manni-Register (Manni liest sie nie,
 // auch nicht über `head_fragen`: dort gibt es keine Agenten-Werkzeuge):
 //   gesundheit_unterlagen  ohne `id`: Liste (Name, Datum, Art, Größe — keine Inhalte); mit `id`: Text der Unterlage, je Aufruf höchstens 30.000
 //                          Zeichen („Teil x von y“, weitere mit `teil`) — nie still gekürzt. Bilder: nur Angaben (keine Texterkennung).
@@ -19,7 +19,7 @@ export { unterlagenHead };
 
 export const UNTERLAGEN_WERKZEUG = 'gesundheit_unterlagen' as const;
 export const istUnterlagenWerkzeug = (n: string): boolean => n === UNTERLAGEN_WERKZEUG;
-/** Quelle im `<fremde_daten>`-Rahmen (vertraulich — lib/zoe/gespraech-schutz.ts `VERTRAULICHE_QUELLEN`). */
+/** Quelle im `<fremde_daten>`-Rahmen (vertraulich — lib/manni/gespraech-schutz.ts `VERTRAULICHE_QUELLEN`). */
 export const UNTERLAGEN_QUELLE = 'gesundheit-unterlagen';
 
 export const UNTERLAGEN_DEF: WerkzeugDef = {
@@ -30,7 +30,7 @@ export const UNTERLAGEN_DEF: WerkzeugDef = {
 
 /**
  * Das Angebot eines Laufs um das Werkzeug ergänzen — nur für den Gesundheits-Head (und Mitarbeiter in seinem Bereich), nur wenn die Kategorie
- * Gesundheit für diese Person aktiv ist ((a)+(b), `aktiveKategorien`), nie bei „nur lesen“ (ZOE fragt den Head). Ändert `angebot`. Rein.
+ * Gesundheit für diese Person aktiv ist ((a)+(b), `aktiveKategorien`), nie bei „nur lesen“ (Manni fragt den Head). Ändert `angebot`. Rein.
  */
 export function unterlagenAngebotErgaenzen(angebot: Angebot, o: { head: Pick<HeadDef, 'bereich' | 'ebene' | 'kategorien'>; kategorien: readonly KiKategorie[]; nurLesen?: boolean }): Angebot {
   if (o.nurLesen || !unterlagenHead(o.head) || !o.kategorien.includes('gesundheit') || angebot.agenten.has(UNTERLAGEN_WERKZEUG)) return angebot;

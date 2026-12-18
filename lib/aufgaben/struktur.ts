@@ -195,7 +195,7 @@ export function spaceFuerAltProjekt(p: Pick<Project, 'id' | 'title' | 'descripti
  * (Kerneinheit), dann die Selbstständigkeit per Ort, dann der Space des Projekts, sonst KD Ventures.
  */
 export function spaceFuerAltAufgabe(t: Pick<Task, 'id' | 'title' | 'description' | 'projectId' | 'space' | 'einheit'>, projekt: Pick<Project, 'spaceId'> | undefined, orgs: Record<string, string> = {}): AufgabenSpaceId {
-  // Eine Privat-Einheit als Einheit (05.10.: „Selbstständigkeit“, auch mit `space: 'privat'` — ZOE legt sie so an) → ihr Firmen-Space,
+  // Eine Privat-Einheit als Einheit (05.10.: „Selbstständigkeit“, auch mit `space: 'privat'` — Manni legt sie so an) → ihr Firmen-Space,
   // der im Privat-Bereich steht. Vor dem 05.10. trug eine Privat-Aufgabe nie eine Einheit; für den Altbestand ändert sich nichts.
   const g = finanzOrtAus(t.einheit);
   if (g && istGesellschaft(g) && bereichVon(g) === 'privat') return g;

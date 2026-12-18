@@ -108,7 +108,7 @@ export const STICHWORTE: Stichwort[] = [
 
   // ── PRODUKT & SYSTEM ──────────────────────────────────────────────────────
   { id: 'makeos', label: 'MAKE OS', thema: 'produkt', muster: /make ?os|make\.one|unser system|eigene software/i },
-  { id: 'zoe', label: 'ZOE', thema: 'produkt', muster: /zoe|zentrale intelligenz|assistent/i },
+  { id: 'zoe', label: 'Manni', thema: 'produkt', muster: /zoe|zentrale intelligenz|assistent/i },
   { id: 'connect', label: 'Community', thema: 'produkt', muster: /\bconnect\b|inner circle|community/i },
   { id: 'markttraktion', label: 'Markttraktion', thema: 'produkt', muster: /markttraktion|market.?traction|traktion/i, kpi: true },
   { id: 'foerdermittel', label: 'Fördermittel', thema: 'produkt', muster: /f[öo]rdermittel|zuschuss|f[öo]rderprogramm/i },
@@ -142,7 +142,7 @@ export const STICHWORTE: Stichwort[] = [
 
   // ── GESUNDHEIT & LEBEN ────────────────────────────────────────────────────
   // Allgemeine Begriffe (09.10.: keine Behandlung einer bestimmten Person) — sie erkennen auch Gesundheitstermine im Kalender
-  // (lib/kalender/zoe-sicht.ts), darum eher breit als eng.
+  // (lib/kalender/manni-sicht.ts), darum eher breit als eng.
   { id: 'rehabilitation', label: 'Rehabilitation', thema: 'leben', muster: /\breha|physio|genesung|mobilit[äa]t|therapie|krankengymnast/i },
   { id: 'behandlung', label: 'Behandlung', thema: 'leben', muster: /behandlung|untersuchung|\barzt|[äa]rztin|[äa]rztlich|praxis|klinik|krankenhaus|facharzt|zahnarzt|orthop[äa]d|spritze|impfung/i },
   { id: 'sport', label: 'Sport', thema: 'leben', muster: /sport|training|\bkraft|bouldern|padel|fu[ßs]ball|fitness/i, kpi: true },

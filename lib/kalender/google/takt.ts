@@ -1,5 +1,5 @@
 // ─── Google Kalender — Jobs im Takt (Server, 03.10.2026) ─────────────────────
-// Der Takt (app/api/zoe/takt, jede Minute, vom Arbeiter) hält die Google-Kalender frisch:
+// Der Takt (app/api/manni/takt, jede Minute, vom Arbeiter) hält die Google-Kalender frisch:
 //   · Abgleich je verbundener Person: alle 5 Min. (Rückfall ohne Push) bzw. alle 30 Min., solange ein Push-Kanal läuft
 //     (der Webhook stößt Änderungen ohnehin sofort an) — nie während einer Pause nach Fehler (`naechsterVersuchFaellig`)
 //   · Push-Kanal anlegen/erneuern (`kanalSicherstellen`, ab 36 Stunden Restlaufzeit)

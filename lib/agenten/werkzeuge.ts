@@ -4,21 +4,21 @@
 //   (2) den KI-Schaltern der Person (ausgeschaltete Bereiche gar nicht anbieten — lib/datenschutz/ki-werkzeuge.ts),
 //   (3) der Einwilligung (Gesundheit nur mit (a)+(b)) und den aktiven Kategorien des Heads,
 // dazu die Agenten-Werkzeuge (`HEAD_WERKZEUGE` bzw. `MITARBEITER_WERKZEUGE` + Brett/Rat für Mitarbeiter). Die Stufe (frei/Freigabe)
-// kommt IMMER aus dem ZOE-Register; im Agenten-Bereich wirkt jedes schreibende Werkzeug nur als Vorschlag (Antwort 10: „Aufgaben/
-// Termine/Entwürfe nur als Vorschlag“) — ausgeführt wird über `fuehreAus` (lib/zoe/ausfuehren.ts), die EINE Stelle zur Wirkung.
+// kommt IMMER aus dem Manni-Register; im Agenten-Bereich wirkt jedes schreibende Werkzeug nur als Vorschlag (Antwort 10: „Aufgaben/
+// Termine/Entwürfe nur als Vorschlag“) — ausgeführt wird über `fuehreAus` (lib/manni/ausfuehren.ts), die EINE Stelle zur Wirkung.
 //
-// Die Beschreibungen der Register-Werkzeuge stehen seit Paket 4a (09.10.) an EINER Stelle: lib/zoe/werkzeug-defs.ts — dieselbe, die das
-// ZOE-Gespräch liest (keine Kopie mehr). Hier wird daraus nur die Fassung für den Agenten-Bereich abgeleitet (`agentenDef`): Felder, die
+// Die Beschreibungen der Register-Werkzeuge stehen seit Paket 4a (09.10.) an EINER Stelle: lib/manni/werkzeug-defs.ts — dieselbe, die das
+// Manni-Gespräch liest (keine Kopie mehr). Hier wird daraus nur die Fassung für den Agenten-Bereich abgeleitet (`agentenDef`): Felder, die
 // der Bereich des Heads festlegt, fallen weg (space, wer, einheit, person), Gesellschaften nur aus dem Business, und schreibende Werkzeuge
 // sagen, dass sie hier nur Vorschläge sind. Werkzeuge ohne eigenen Bereich (Postfach, Arbeitssuche) sind auf den Bereich des Heads
 // beschränkt (`eingabeImBereich`, `BEREICHS_LESER`).
 
 import { TEAM } from '@/lib/crm/team-liste';
-import { gruppeVon } from '@/lib/zoe/register';
-import { BEREICH_IN_EINGABE } from '@/lib/zoe/bereich';
-import { WERKZEUGE, FINANZPLAN_ALTWEG_WERKZEUGE } from '@/lib/zoe/werkzeuge';
-import { werkzeugDefs, type WerkzeugDef } from '@/lib/zoe/werkzeug-defs';
-import { LESEND } from '@/lib/zoe/gespraech-schutz';
+import { gruppeVon } from '@/lib/manni/register';
+import { BEREICH_IN_EINGABE } from '@/lib/manni/bereich';
+import { WERKZEUGE, FINANZPLAN_ALTWEG_WERKZEUGE } from '@/lib/manni/werkzeuge';
+import { werkzeugDefs, type WerkzeugDef } from '@/lib/manni/werkzeug-defs';
+import { LESEND } from '@/lib/manni/gespraech-schutz';
 import { kategorieVonWerkzeug, werkzeugSperre } from '@/lib/datenschutz/ki-werkzeuge';
 import { istBereich, type KiSchalter } from '@/lib/datenschutz/ki-einstellungen';
 import { BUSINESS_GESELLSCHAFTEN, finanzOrtName } from '@/lib/einheiten';
@@ -58,7 +58,7 @@ export function agentenDef(d: WerkzeugDef): WerkzeugDef {
 }
 
 /**
- * Alle Beschreibungen der Register-Werkzeuge, die ein Agent bekommen kann — abgeleitet aus lib/zoe/werkzeug-defs.ts. Eine FUNKTION (14.10.):
+ * Alle Beschreibungen der Register-Werkzeuge, die ein Agent bekommen kann — abgeleitet aus lib/manni/werkzeug-defs.ts. Eine FUNKTION (14.10.):
  * die Enums der Zuständigen hängen am Team der Instanz (zur Laufzeit aus den Konten gesetzt) — neu gerechnet, sobald sich das Team ändert.
  */
 let registerZwischen: { schluessel: string; defs: ReadonlyMap<string, WerkzeugDef> } | null = null;
@@ -70,7 +70,7 @@ export function registerDefs(): ReadonlyMap<string, WerkzeugDef> {
   return defs;
 }
 
-// ── Agenten-Werkzeuge (nur im Agenten-Bereich, nie im ZOE-Register) ─────────────────────────────────────────────────────
+// ── Agenten-Werkzeuge (nur im Agenten-Bereich, nie im Manni-Register) ─────────────────────────────────────────────────────
 
 /** Werkzeuge der Mitarbeiter über `MITARBEITER_WERKZEUGE` hinaus: Brett, Hilfe über den Head, Rat beim starken Modell, Fach-Agent. */
 export const MITARBEITER_ZUSATZ = ['brett_eintragen', 'hilfe_anfragen', 'rat_holen', 'fach_agent'] as const;
@@ -112,7 +112,7 @@ export function agentenDefs(o: { mitarbeiter: readonly Pick<Mitarbeiter, 'id' | 
 // ── Fach-Agenten (`fach_agent`) nach Bereich ────────────────────────────────────────────────────────────────────────────
 
 /**
- * Fach-Agenten (lib/zoe/agenten.ts), deren Ergebnis NUR Business-Daten bzw. nur den Auftrag trägt — nur sie laufen unter einem Business-Head
+ * Fach-Agenten (lib/manni/agenten.ts), deren Ergebnis NUR Business-Daten bzw. nur den Auftrag trägt — nur sie laufen unter einem Business-Head
  * (Gegenprüfung 09.10.). `okr` liest das ganze Brain (auch private Ziele), `inbox` die Lage ALLER Postfächer, `task` auch Aufgaben aus
  * Privat-Projekten — ihr Ergebnis stünde sonst in einem Business-Thread, den man teilen kann („Sicht X bekommt nichts aus Y“). Privat-Heads
  * gehören einer Person (bzw. den vollen Mitgliedern) und dürfen jeden Fach-Agenten ihres Katalogs nutzen.
@@ -123,7 +123,7 @@ export const fachAgentErlaubt = (agentId: string | undefined | null, bereich: 'p
   !!agentId && (bereich !== 'business' || FACH_AGENTEN_BUSINESS.has(agentId));
 
 /**
- * ZOE `run_agent` in einer Sicht (Prüf-Funde 11.10.) — dieselbe Regel wie unter einem Head, dazu die alten Business-Heads als Fach-Agenten
+ * Manni `run_agent` in einer Sicht (Prüf-Funde 11.10.) — dieselbe Regel wie unter einem Head, dazu die alten Business-Heads als Fach-Agenten
  * (`head-sales` …, nur Markttraktion): in Business nur Fach-Agenten ohne private Daten (`FACH_AGENTEN_BUSINESS`; nicht die Ernährung, nicht die
  * Tagesform, nicht die Lage ALLER Postfächer, nicht der Head of Finance mit dem Haushalt); in Privat keine reinen Business-Agenten
  * (`NUR_BUSINESS_AGENTEN`). Ohne Sicht alles (wie bisher). Rein.
@@ -158,7 +158,7 @@ export function werkzeugAngebot(o: {
   brett: boolean;
   /** Helfer-Thread: keine Hilfe-Anfrage (R3), nur lesende Register-Werkzeuge (R4). */
   helfer: boolean;
-  /** Nur lesende Register-Werkzeuge, KEINE Agenten-Werkzeuge (ZOE fragt den Head, `head_fragen` — keine Delegation, keine Vorschläge). */
+  /** Nur lesende Register-Werkzeuge, KEINE Agenten-Werkzeuge (Manni fragt den Head, `head_fragen` — keine Delegation, keine Vorschläge). */
   nurLesen?: boolean;
   /** Head-Thread mit offenen Fragen im Brett. */
   offeneFragen: boolean;
@@ -219,16 +219,16 @@ export function eingabeImBereich(name: string, input: Record<string, unknown>, h
   return e;
 }
 
-/** Lesende Werkzeuge, die den Bereich als Eingabe `space` nehmen (der Kern setzt ihn fest auf den des Heads) — EINE Liste mit ZOE (lib/zoe/bereich.ts). */
+/** Lesende Werkzeuge, die den Bereich als Eingabe `space` nehmen (der Kern setzt ihn fest auf den des Heads) — EINE Liste mit Manni (lib/manni/bereich.ts). */
 export { BEREICH_IN_EINGABE };
 
-/** Lesende Werkzeuge, die der Kern selbst auf den Bereich beschränkt (statt des ZOE-Lesers über alle Bereiche). */
+/** Lesende Werkzeuge, die der Kern selbst auf den Bereich beschränkt (statt des Manni-Lesers über alle Bereiche). */
 export const BEREICHS_LESER = new Set(['lies_postfach', 'suche_arbeit']);
 
 /** Postfächer der Person nur im Bereich des Heads (Inbox 2 filtert serverseitig über `imBereich`). */
 export async function postfachImBereich(person: string, bereich: 'privat' | 'business', input: Record<string, unknown>): Promise<WerkzeugRueckgabe> {
   const { stromFuer } = await import('@/lib/inbox/strom-server');
-  const { lageText } = await import('@/lib/inbox/zoe-sicht');
+  const { lageText } = await import('@/lib/inbox/manni-sicht');
   const s = await stromFuer(person, { space: bereich });
   if (!s.postfaecher.length) return `Im Bereich ${bereich === 'business' ? 'Business' : 'Privat'} ist kein Postfach verbunden.`;
   const suche = String(input.suche ?? '').trim().slice(0, 60).toLowerCase();
@@ -253,7 +253,7 @@ export async function arbeitImBereich(person: string, bereich: 'privat' | 'busin
   if (!haushalt) return fehlschlag('rechte', 'Nicht ausgeführt: nur im Haushalt des Inhabers.');
   const anzahl = Math.max(1, Math.min(20, Number(input.anzahl) || 8));
   const A = await import('@/lib/brain/app-index');
-  const { mischen, arbeitAntwort, arbeitQuellen } = await import('@/lib/zoe/arbeit-werkzeug');
+  const { mischen, arbeitAntwort, arbeitQuellen } = await import('@/lib/manni/arbeit-werkzeug');
   // Teilquellen nur in den aktiven Kategorien des Heads (Schalter, Katalog — 09.10., Funde #6): ohne „brain“ kein Vault, ohne „crm“ keine Angebote/Mandate.
   const q = arbeitQuellen(input, erlaubt ? { aufgaben: erlaubt.has('aufgaben'), crm: erlaubt.has('crm'), brain: erlaubt.has('brain') } : { aufgaben: true, crm: true, brain: true });
   let app: { treffer: import('@/lib/brain/app-index').AppTreffer[]; durchsucht: number } = { treffer: [], durchsucht: 0 };
@@ -266,7 +266,7 @@ export async function arbeitImBereich(person: string, bereich: 'privat' | 'busin
   }
   let brain: { treffer: { id: string; titel: string; ausschnitt: string }[]; durchsucht: number } = { treffer: [], durchsucht: 0 };
   if (q.brain) {
-    try { const { suche } = await import('@/lib/zoe/vault'); brain = await suche(frage, anzahl, bereich === 'privat' ? { person } : { person, agent: true }); } catch { /* Brain nicht lesbar */ }
+    try { const { suche } = await import('@/lib/manni/vault'); brain = await suche(frage, anzahl, bereich === 'privat' ? { person } : { person, agent: true }); } catch { /* Brain nicht lesbar */ }
   }
   return arbeitAntwort(mischen(app.treffer, brain.treffer, anzahl), { app: app.durchsucht, brain: brain.durchsucht });
 }

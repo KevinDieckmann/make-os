@@ -1,4 +1,4 @@
-// ─── Agenten-Bereich: „Aus dem Brain übernehmen“ — die reinen Regeln (09.10.; Auftrag: „Pack bitte schon die vorgefertigten Bots bei ZOE
+// ─── Agenten-Bereich: „Aus dem Brain übernehmen“ — die reinen Regeln (09.10.; Auftrag: „Pack bitte schon die vorgefertigten Bots bei Manni
 // ein — die ganzen Head ofs und alle Mitarbeiter, die wir brauchen. Ich habe keinen Bock, die alle nochmal neu einzutragen, da hatten wir ja
 // schon welche.“) ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 // Ein Ordner im Vault der Instanz beschreibt Agenten als Notizen (je Datei eine Abteilung bzw. ein Mitarbeiter; dazu ein Index). Diese Datei
@@ -27,7 +27,7 @@ import { GRENZEN, type HeadDef, type HeadEinstellung, type HeadWissen, type Mita
 
 // ── Lesen einer Notiz ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** Eine Notiz, wie der Server sie liefert: Pfad relativ zum Brain, Kopf (lib/zoe/vault.ts `leseKopf` › felder), Rumpf. */
+/** Eine Notiz, wie der Server sie liefert: Pfad relativ zum Brain, Kopf (lib/manni/vault.ts `leseKopf` › felder), Rumpf. */
 export interface NotizRoh { pfad: string; felder: Record<string, string | string[]>; rumpf: string }
 
 export type AbschnittRolle = 'auftrag' | 'darf' | 'grenzen' | 'mitarbeiter' | 'wissen' | 'modell';
@@ -192,7 +192,8 @@ export const ALIASE: Readonly<Record<string, readonly string[]>> = {
   it: ['tech', 'technik', 'cto', 'infrastruktur'],
   operations: ['ops', 'operation', 'coo'],
   kundenerfolg: ['customer success', 'kundenbetreuung', 'account management', 'mandatsbetreuung'],
-  strategie: ['strategy', 'ceo', 'ceo office', 'ventures', 'geschaeftsfuehrung'],
+  // gf/digitaler ceo (13.12.): das GF-Paket des Vaults gehört zum CEO-Office.
+  strategie: ['strategy', 'ceo', 'ceo office', 'ventures', 'geschaeftsfuehrung', 'gf', 'digitaler ceo', 'gf-agent'],
   produkt: ['product', 'produktentwicklung', 'cpo'],
   recht: ['legal', 'datenschutz', 'compliance'],
   research: ['recherche', 'marktforschung'],

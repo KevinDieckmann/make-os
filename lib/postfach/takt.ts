@@ -1,5 +1,5 @@
 // ─── Postfächer — Jobs im Takt und IDLE-Wächter (Server, 06.10.2026) ──────────────────────────────────────────────
-// Der Takt (app/api/zoe/takt, jede Minute, vom Arbeiter angestoßen, läuft im App-Prozess) hält die IMAP-Spiegel frisch:
+// Der Takt (app/api/manni/takt, jede Minute, vom Arbeiter angestoßen, läuft im App-Prozess) hält die IMAP-Spiegel frisch:
 //   · Abgleich je Person × Postfach: alle 2 Minuten, mit laufendem IDLE alle 15 Minuten (`imapFaellig`) — nie nach abgelehnter
 //     Anmeldung (bis „Verbindung erneuern“), nie während einer Pause nach Fehler
 //   · IDLE (RFC 2177), wo der Server es anbietet: EINE ruhende Verbindung je Postfach auf dem Posteingang; meldet der Server neue Post,

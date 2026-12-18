@@ -1,7 +1,7 @@
 // ─── Mehrstufige Unteraufgaben (01.10.): bis AUFGABEN_EBENEN_MAX Ebenen ──────────────────────────────────────
 // Kevin 01.10.: „Wir brauchen nochmal Unteraufgaben, also bei dem HOS unter Produkten. Da müssen wir nochmal Beschreibungen
 // machen können.“ Geprüft: reine Ebenen-Logik (Tiefe, Kreis, Kandidaten, Fortschritt, Ordnen), Übernahme (erben, idempotent,
-// kappen), Papierkorb/Wiederherstellen mit Teilbaum, Vorlagen, Serien, ZOE-Vorschlag/-Pfad, Meilenstein-Fortschritt, Sicht
+// kappen), Papierkorb/Wiederherstellen mit Teilbaum, Vorlagen, Serien, Manni-Vorschlag/-Pfad, Meilenstein-Fortschritt, Sicht
 // „nur ich“, Tabelle, Verbindungsprüfung — und der Server-Schreibweg (400 zu tief, 409 Kreis, Teilbaum zieht mit, create-Route).
 // Rückweg-Verträglichkeit: keine Formänderung (Kinder tragen nur bekannte Felder), der alte Stand flacht ohne Verlust ab.
 // Eigener Datenordner, erfundene Konten und Aufgaben.
@@ -17,7 +17,7 @@ import { aufgabeInPapierkorb, wiederherstellen, aufgabeUmfang, endgueltigEntfern
 import { aufgabenAusVorlage, vorlageAusListe } from '@/lib/aufgaben/vorlagen';
 import { vorlageSauber } from '@/lib/aufgaben/saeubern';
 import { naechsteInstanz } from '@/lib/aufgaben/serie';
-import { alsChecklisteBei, vorschlagAnwenden } from '@/lib/aufgaben/zoe';
+import { alsChecklisteBei, vorschlagAnwenden } from '@/lib/aufgaben/manni';
 import { darfSehen } from '@/lib/aufgaben/sicht';
 import { tabelleZeilen } from '@/lib/aufgaben/ansichten';
 import { fortschrittAusAufgaben } from '@/lib/planung/meilenstein-aufgaben';
@@ -338,7 +338,7 @@ describe('Client-Zustand: Umzug zieht den Teilbaum mit, Löschen nimmt ihn mit',
   });
 });
 
-describe('ZOE: Pfad zum Elternteil, Vorschlag auf der untersten Ebene', () => {
+describe('Manni: Pfad zum Elternteil, Vorschlag auf der untersten Ebene', () => {
   const t = [a('p', { title: 'Produkte' }), a('hos', { title: 'HOS', parentId: 'p' }), a('x', { title: 'Konzept', parentId: 'hos' }), a('p2', { title: 'Produkte' }), a('hos2', { title: 'HOS', parentId: 'p2' })];
   it('Kennung, Titel, Pfad („›“, „>“, „/“); mehrdeutig → Fehler mit den Pfaden', () => {
     expect(elternAusText(t, 'x')).toEqual({ id: 'x' });

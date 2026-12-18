@@ -35,7 +35,7 @@ export const mindestens = (s: DatenschutzStufe, min: DatenschutzStufe): boolean 
 export type Faehigkeit = 'text' | 'tiefenbericht' | 'bild' | 'video' | 'transkript';
 export const FAEHIGKEITEN: readonly Faehigkeit[] = ['text', 'tiefenbericht', 'bild', 'video', 'transkript'];
 export const FAEHIGKEIT_TEXT: Record<Faehigkeit, string> = {
-  text: 'Text (ZOE, Heads, Entwürfe)', tiefenbericht: 'Tiefenbericht zum Lesen', bild: 'Bilder', video: 'Video', transkript: 'Transkription',
+  text: 'Text (Manni, Heads, Entwürfe)', tiefenbericht: 'Tiefenbericht zum Lesen', bild: 'Bilder', video: 'Video', transkript: 'Transkription',
 };
 
 export type AnbieterId = 'anthropic' | 'anthropic-vertex-eu' | 'google-vertex' | 'mistral';

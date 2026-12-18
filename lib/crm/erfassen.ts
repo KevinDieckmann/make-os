@@ -11,7 +11,7 @@
 //                        (lib/crm/signale.ts legt sie als System-Aktivität an).
 //   einwilligungUebernehmen  das ausdrückliche Ja im Gespräch als Einwilligung
 //                        mit Wortlaut — eine Visitenkarte ist keine Einwilligung.
-//   zoeNotiz / erfassungAnwenden  die ZOE-Schnellnotiz: Verlauf, Notiz und
+//   zoeNotiz / erfassungAnwenden  die Manni-Schnellnotiz: Verlauf, Notiz und
 //                        nächster Schritt in einem Aufruf, nach denselben Regeln
 //                        wie die Power Hour (app/api/crm/aktivitaet/route.ts).
 
@@ -179,11 +179,11 @@ export function einwilligungUebernehmen(k: Kontakt, wortlaut: string, heute: str
   return { ...k, einwilligungen: [...(k.einwilligungen ?? []), ew], ...(k.rechtsgrundlage ? {} : { rechtsgrundlage: 'einwilligung' as const }) };
 }
 
-// ── ZOE-Schnellnotiz ─────────────────────────────────────────────────────
+// ── Manni-Schnellnotiz ─────────────────────────────────────────────────────
 
-export const ZOE_ARTEN: readonly AktivitaetArt[] = ['mail', 'linkedin', 'anruf', 'antwort', 'termin', 'gespraech', 'notiz', 'stufe'];
+export const MANNI_ARTEN: readonly AktivitaetArt[] = ['mail', 'linkedin', 'anruf', 'antwort', 'termin', 'gespraech', 'notiz', 'stufe'];
 
-export interface ZoeNotiz {
+export interface ManniNotiz {
   art: AktivitaetArt; ergebnis?: Ergebnis; text?: string; notiz?: NotizVorlage;
   naechster?: { text: string; datum: string };
   /** Kein Datum genannt — der nächste Schritt steht in fünf Tagen (wie in der Notizvorlage). */
@@ -196,9 +196,9 @@ export interface ZoeNotiz {
  * gespraech, bedarf „Angebot“, naechster_schritt „Angebot schicken“, faellig
  * = Freitag. Zerlegt die Werkzeug-Eingabe; bei ungültiger Art ein Fehlertext.
  */
-export function zoeNotiz(input: Record<string, unknown>, heute: string): ZoeNotiz | string {
+export function manniNotiz(input: Record<string, unknown>, heute: string): ManniNotiz | string {
   const art = String(input.art ?? 'notiz') as AktivitaetArt;
-  if (!ZOE_ARTEN.includes(art)) return `Fehlgeschlagen: art muss ${ZOE_ARTEN.join('|')} sein.`;
+  if (!MANNI_ARTEN.includes(art)) return `Fehlgeschlagen: art muss ${MANNI_ARTEN.join('|')} sein.`;
   const ergebnis = ERGEBNISSE.includes(input.ergebnis as Ergebnis) ? (input.ergebnis as Ergebnis) : undefined;
   const text = String(input.text ?? '').trim().slice(0, 1200) || undefined;
   const bedarf = String(input.bedarf ?? '').trim().slice(0, 1500);

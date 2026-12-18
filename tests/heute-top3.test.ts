@@ -1,5 +1,5 @@
 // ─── Heute (10.10., Branch `heute-top3`): Top 3 des Tages, Tages-Briefing, Freigaben-Karte, Eisenhower-Zeichen ────────────────────────────
-// Kevin 08.10. (Fragebogen): „Top-3 Prioritäten, von ZOE vorgeschlagen; kurzes Tages-Briefing als Text; offene Freigaben von ZOE; Fortschritt der
+// Kevin 08.10. (Fragebogen): „Top-3 Prioritäten, von Manni vorgeschlagen; kurzes Tages-Briefing als Text; offene Freigaben von Manni; Fortschritt der
 // Jahresziele“ und „Täglich Top-3 festlegen; Prioritäten (Eisenhower) sichtbarer“. Hier: die reinen Regeln (Rangfolge, Gründe, Ausschlüsse, Eisenhower),
 // die Route (Tor, Bereich serverseitig, Festlegen mit Stand/409) und die Wächter der Plattform-Regel:
 //   · „Sicht Business bekommt nichts aus Privat“ (Top 3 UND Briefing, auch mit einem Konto „nur Business“),
@@ -129,7 +129,7 @@ describe('Rangfolge der Top 3 (Regelwerk, ohne Modell)', () => {
     // eine ferne Frist (über 14 Tage) zählt nicht
     expect(top3Kandidaten([aufgabe('weit', { listeId: LM })], 'business', kontext({ msFrist: new Map([[LM, tagPlus(HEUTE, 20)]]) }))[0].punkte).toBe(0);
   });
-  it('nie vorgeschlagen: erledigt, abgebrochen, wartend, wartet auf andere, bei ZOE, fremde Zuständigkeit, anderer Bereich, Archiv', () => {
+  it('nie vorgeschlagen: erledigt, abgebrochen, wartend, wartet auf andere, bei Manni, fremde Zuständigkeit, anderer Bereich, Archiv', () => {
     const tasks = [
       aufgabe('ok', { dueDate: HEUTE }),
       aufgabe('fertig', { dueDate: HEUTE, status: 'done' }),
@@ -204,7 +204,7 @@ describe('Briefing: 3 bis 5 Sätze aus Zahlen, kein Modell', () => {
     expect(s).toHaveLength(5);
     expect(s[0]).toBe('Heute stehen 3 Termine an, der erste um 09:30.');
     expect(s[1]).toBe('Bei den Aufgaben: 2 überfällig, 1 heute fällig, 1 kritisch; dazu 4 fällige Follow-ups.');
-    expect(s[2]).toBe('2 Vorschläge von ZOE warten auf deine Freigabe.');
+    expect(s[2]).toBe('2 Vorschläge von Manni warten auf deine Freigabe.');
     expect(s[3]).toContain('Deine Top 3: „Angebot senden“, „Review vorbereiten“ und „Rechnung prüfen“ — 1 davon schon geschafft.');
     expect(s[4]).toBe('Dein Fokus diese Woche: „Zwei Pilotkunden gewinnen“.');
   });
@@ -215,10 +215,10 @@ describe('Briefing: 3 bis 5 Sätze aus Zahlen, kein Modell', () => {
       'Noch keine Top 3: nichts drängt von allein — leg dir selbst bis zu drei Aufgaben fest.', 'Noch kein Fokus gesetzt — ein Satz unter „Fokus“ genügt.',
     ]);
   });
-  it('Vorschlag, ein Termin, ein Vorschlag von ZOE (Einzahl), alle Top 3 erledigt', () => {
+  it('Vorschlag, ein Termin, ein Vorschlag von Manni (Einzahl), alle Top 3 erledigt', () => {
     expect(briefingSaetze({ ...basis, termine: { anzahl: 1, erster: { uhr: '14:00', titel: 'Workshop' } }, freigaben: 1, followups: 0, top3: { art: 'vorschlag', titel: ['A', 'B'], erledigt: 0 } }).join(' ')).toContain('Heute steht ein Termin an: „Workshop“ um 14:00. ');
-    expect(briefingSaetze({ ...basis, freigaben: 1 })[2]).toBe('1 Vorschlag von ZOE wartet auf deine Freigabe.');
-    expect(briefingSaetze({ ...basis, top3: { art: 'vorschlag', titel: ['A', 'B', 'C'], erledigt: 0 } })[3]).toBe('ZOE schlägt als Top 3 vor: „A“, „B“ und „C“ — übernimm sie oder tausch eine aus.');
+    expect(briefingSaetze({ ...basis, freigaben: 1 })[2]).toBe('1 Vorschlag von Manni wartet auf deine Freigabe.');
+    expect(briefingSaetze({ ...basis, top3: { art: 'vorschlag', titel: ['A', 'B', 'C'], erledigt: 0 } })[3]).toBe('Manni schlägt als Top 3 vor: „A“, „B“ und „C“ — übernimm sie oder tausch eine aus.');
     expect(briefingSaetze({ ...basis, top3: { art: 'festgelegt', titel: ['A', 'B', 'C'], erledigt: 3 } })[3]).toBe('Deine Top 3 sind erledigt.');
   });
   it('lange Fokus-Sätze werden gekürzt, nie mitten im Wort ohne Zeichen', () => {
@@ -260,7 +260,7 @@ beforeAll(async () => {
       t('b-folge2', { title: 'Folge zwei', abhaengigVon: ['b-block'], dueDate: tagPlus(HEUTE, 20) }),
       t('b-wartet', { title: 'Entwurf prüfen', abhaengigVon: ['b-folge1'], dueDate: HEUTE }),
       t('b-fertig', { title: 'Schon erledigt', status: 'done', dueDate: HEUTE }),
-      t('b-zoe', { title: 'Liegt bei ZOE', dueDate: HEUTE, zoe: { status: 'offen', von: 'kevin' } }),
+      t('b-zoe', { title: 'Liegt bei Manni', dueDate: HEUTE, zoe: { status: 'offen', von: 'kevin' } }),
       t('b-ms', { title: 'Aufgabe im Meilenstein', projectId: 'pm-kdv', listeId: LM }),
       t('b-malin', { title: 'MALIN-BIZ-AUFGABE', assignee: 'malin', angelegtVon: 'malin', priority: 'critical', dueDate: HEUTE }),
       // Privat (Kevin)
@@ -300,7 +300,7 @@ describe('Tor: nur die Person selbst', () => {
 });
 
 describe('Top 3 · Vorschlag je Bereich', () => {
-  it('Business: kritisch zuerst, dann Meilenstein-Frist und „blockiert zwei“; nichts Wartendes, Erledigtes oder bei ZOE', async () => {
+  it('Business: kritisch zuerst, dann Meilenstein-Frist und „blockiert zwei“; nichts Wartendes, Erledigtes oder bei Manni', async () => {
     const { status, d } = await getTop3('?space=business', sitzung('kevin'));
     expect(status).toBe(200);
     expect(Object.keys(d.bereiche!)).toEqual(['business']);
@@ -432,7 +432,7 @@ describe('Festlegen · Tauschen · Zurücksetzen', () => {
     const neu = await putTop3({ aktion: 'festlegen', space: 'business', ids: ['b-fertig'], stand: r.d.block!.stand }, sitzung('kevin'));
     expect(neu.status).toBe(400);
   });
-  it('Zurücksetzen: ZOEs Vorschlag gilt wieder; Privat blieb unberührt', async () => {
+  it('Zurücksetzen: Mannis Vorschlag gilt wieder; Privat blieb unberührt', async () => {
     const privatVorher = (await getTop3('?space=privat', sitzung('kevin'))).d.bereiche!.privat!;
     expect(privatVorher.festgelegt).toBeNull();
     const s = (await getTop3('?space=business', sitzung('kevin'))).d.bereiche!.business!.stand;
@@ -454,15 +454,15 @@ describe('Briefing · Route', () => {
     expect(r.d.saetze!.length).toBeLessThanOrEqual(5);
     expect(r.d.text).toBe(r.d.saetze!.join(' '));
     expect(r.d.saetze![0]).toMatch(/^Heute (steht|stehen)/);
-    // b-krit ist erledigt; heute fällig sind noch zwei offene Aufgaben (eine wartet, eine liegt bei ZOE — sie gehören trotzdem der Person)
+    // b-krit ist erledigt; heute fällig sind noch zwei offene Aufgaben (eine wartet, eine liegt bei Manni — sie gehören trotzdem der Person)
     expect(r.d.saetze![1]).toBe('Bei den Aufgaben: 2 heute fällig.');
   });
-  it('mit Vorschlag im Stapel nennt es die Freigabe; ZOEs Vorschlag der Top 3 steht drin', async () => {
-    const { lege } = await import('@/lib/zoe/stapel');
+  it('mit Vorschlag im Stapel nennt es die Freigabe; Mannis Vorschlag der Top 3 steht drin', async () => {
+    const { lege } = await import('@/lib/manni/stapel');
     await lege({ werkzeug: 'create_task', gruppe: 'aufgaben', titel: 'Aufgabe anlegen', nachher: 'Aufgabe „Nachfassen“ anlegen', eingabe: { title: 'Nachfassen' }, person: 'kevin', quelle: 'lauf' } as Parameters<typeof lege>[0], { gespraech: 'business' });
     const r = await getBriefing('?space=business', sitzung('kevin'));
-    expect(r.d.text).toMatch(/Vorschlag von ZOE wartet auf deine Freigabe\./);
-    expect(r.d.text).toContain('ZOE schlägt als Top');
+    expect(r.d.text).toMatch(/Vorschlag von Manni wartet auf deine Freigabe\./);
+    expect(r.d.text).toContain('Manni schlägt als Top');
     // …und Malin sieht Kevins Vorschlag nicht
     expect((await getBriefing('?space=business', sitzung('malin'))).d.text).not.toContain('Freigabe');
   });
@@ -517,7 +517,7 @@ describe('Oberfläche: Karten, Standard, Eisenhower-Zeichen', () => {
       expect(WIDGETS[a]).toBeTruthy();
       expect(KATALOG.some(k => k.art === a)).toBe(true);
     }
-    expect(WIDGETS.zoe.label).toBe('Freigaben von ZOE & Inbox');
+    expect(WIDGETS.zoe.label).toBe('Freigaben von Manni & Inbox');
     expect(WIDGETS.ziele.label).toBe('Jahresziele · Fortschritt');
   });
   it('Aufgaben-Karte zeigt das Eisenhower-Zeichen und sortiert danach; Jahresziele verlinken WEG.ziel; Freigaben zeigen die ersten drei', () => {
@@ -556,7 +556,7 @@ describe('Karten gerendert: Vorschlag · Festgelegt · leer', () => {
     for (const t of ['Angebot senden', 'Review vorbereiten', 'Rechnung prüfen', 'kritisch · morgen fällig', 'Meilenstein-Frist in 3 Tagen']) expect(html).toContain(t);
     expect(html).toContain('Top 3 übernehmen');
     expect(html).toContain('Anpassen');
-    expect(html).toContain('Vorschlag von ZOE');
+    expect(html).toContain('Vorschlag von Manni');
     expect(html).toContain('Eisenhower: Wichtig &amp; dringend · kritisch');
     expect(html).toContain('Eisenhower: Wichtig"');
     expect(html).toContain('Eisenhower: Dringend"');
@@ -567,7 +567,7 @@ describe('Karten gerendert: Vorschlag · Festgelegt · leer', () => {
     const am = '2026-10-10T06:30:00.000Z';
     const html = await rendern(block({ stand: am, festgelegt: { am, von: 'vorschlag', zeilen: [zeile('a', 'Angebot senden', { erledigt: true }), zeile('b', 'Review vorbereiten')] } }));
     expect(html).toContain('Festgelegt um 08:30');
-    expect(html).toContain('Vorschlag von ZOE übernommen');
+    expect(html).toContain('Vorschlag von Manni übernommen');
     expect(html).toContain('Ändern');
     expect(html).toContain('Zurücksetzen');
     expect(html).toContain('line-through');
@@ -586,7 +586,7 @@ describe('Karten gerendert: Vorschlag · Festgelegt · leer', () => {
   });
   it('leer: ohne Vorschlag der Weg „Selbst festlegen“; ohne jede Aufgabe der Weg zu den Aufgaben', async () => {
     const mit = await rendern(block({ auswahl: [zeile('x', 'Ruhige Aufgabe', { grund: '' })] }), 'privat');
-    expect(mit).toContain('ZOE hat keinen Vorschlag');
+    expect(mit).toContain('Manni hat keinen Vorschlag');
     expect(mit).toContain('Selbst festlegen');
     expect(mit).toContain('Top 3 heute · Privat');
     const ohne = await rendern(block());

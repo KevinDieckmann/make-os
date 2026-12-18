@@ -1,7 +1,7 @@
 // ─── EINE Konto-Sicht (09.10., E4 — Kevin: „Ja, Privates bleibt privat“; ANALYSE_AGENTEN_DATEN.md › 5 D) ─────────────────────
 // Was ein Konto sehen darf, steht genau HIER (rein, Server und Browser) — vorher prüften rund zwölf Stellen `finanzRecht === 'business'`
-// einzeln, und der ZOE-Kern (Aufgaben-Sicht, gatherBrain, Stapel, Suche, Agenten-Angebot) prüfte es gar nicht: ein Business-Partner sah
-// Privat-Aufgaben des Haushalts — in der Aufgaben-Sicht und über ZOE (Titel/Notizen gingen ans Modell).
+// einzeln, und der Manni-Kern (Aufgaben-Sicht, gatherBrain, Stapel, Suche, Agenten-Angebot) prüfte es gar nicht: ein Business-Partner sah
+// Privat-Aufgaben des Haushalts — in der Aufgaben-Sicht und über Manni (Titel/Notizen gingen ans Modell).
 // Aus lib/agenten/sicht.ts herausgelöst: der Agenten-Bereich nimmt dieselbe Sicht (`sichtLaden` → `kontoSichtLaden`).
 //
 //   Konto                                   imHaushalt   privat   business   nurBusiness   vollesMitglied   privatFinanzen
@@ -12,7 +12,7 @@
 //   Testkunde / fremder Haushalt            nein         nein     nein       (Recht)       nein             nein
 //
 // Begriffe:
-//   · `privat` — darf den Privat-Bereich DES HAUSHALTS sehen (Privat-Aufgaben, Privat-Projekte, ZOE-Kontext daraus): im Haushalt der
+//   · `privat` — darf den Privat-Bereich DES HAUSHALTS sehen (Privat-Aufgaben, Privat-Projekte, Manni-Kontext daraus): im Haushalt der
 //     Inhaber und nicht „nur Business“. Der Haupt-Inhaber ohne eingetragenen Haushalt bleibt dabei (er ist dann der einzige im Haushalt —
 //     vorher sah er seine Privat-Aufgaben, so bleibt es).
 //   · `vollesMitglied` — im Haushalt der Inhaber, Haushalt am Konto eingetragen UND nicht „nur Business“ (wie `haushaltFuer` im Haushalt der
@@ -100,7 +100,7 @@ export function kontoSichtAus(st: InhaberStand, person: string, gesundheit: { ve
 }
 
 /**
- * Wird für dieses Konto der Privat-Bereich des Haushalts ausgeblendet? EINE Regel für alle Leser (Aufgaben, ZOE-Kontext, Stapel,
+ * Wird für dieses Konto der Privat-Bereich des Haushalts ausgeblendet? EINE Regel für alle Leser (Aufgaben, Manni-Kontext, Stapel,
  * Suche, Agenten-Angebot): genau die Konten „nur Business“. `null` = Systemlauf ohne Person → nichts ausblenden (wie bisher).
  */
 export const privatAusblenden = (k: Pick<KontoSicht, 'nurBusiness'> | null | undefined): boolean => !!k?.nurBusiness;

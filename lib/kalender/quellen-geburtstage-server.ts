@@ -1,6 +1,6 @@
 // ─── Geburtstage lesen — für ALLE Module (29.09., Paket K2, Server) ─────────
 // `geburtstageIm({ von, bis }, person)` ist die eine Lesefunktion: Kalender (Quelle „Geburtstage“), Glocke (Meldung am
-// Vortag und am Tag), Heute (Anlässe), ZOE (Live-Zustand), Familie, Kontaktakte. Regeln (Vorrang Familie, Art. 18,
+// Vortag und am Tag), Heute (Anlässe), Manni (Live-Zustand), Familie, Kontaktakte. Regeln (Vorrang Familie, Art. 18,
 // „nur ich“) in quellen-geburtstage.ts.
 //
 // Wer was sieht: Familie nur die Person selbst in ihrem Haushalt (`haushaltFuer`, streng; „nur ich“ über `sichtFuer`),

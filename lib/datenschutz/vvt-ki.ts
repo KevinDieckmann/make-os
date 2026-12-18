@@ -1,4 +1,4 @@
-// ─── Verzeichnis (Art. 30): Verarbeitung „KI-Funktionen (ZOE, automatische Läufe)“ (05.10.) ───────────────────────────
+// ─── Verzeichnis (Art. 30): Verarbeitung „KI-Funktionen (Manni, automatische Läufe)“ (05.10.) ───────────────────────────
 // Eigener, abgegrenzter Eintrag des DSGVO-Pakets „KI, Gesundheit, Telegram“ — bewusst NICHT in lib/crm/datenschutz.ts
 // (dort baut ein paralleles Paket Verantwortlichen/VVT/AVV); angeschlossen in app/api/crm/stammdaten/route.ts wie die
 // übrigen Nachträge (idempotent; vorhandene, auch von Hand geänderte Einträge bleiben). Rein.
@@ -23,10 +23,10 @@ const VV_KI_ALT: Partial<Record<keyof Verarbeitung, { alt: string; neu: string }
 
 export function verarbeitungKi(jetzt: string): Verarbeitung {
   return {
-    id: VV_KI, name: 'KI-Funktionen (ZOE im Gespräch, Entwürfe, automatische Läufe)',
+    id: VV_KI, name: 'KI-Funktionen (Manni im Gespräch, Entwürfe, automatische Läufe)',
     zweck: 'Assistenz im Alltag und Geschäft: Fragen beantworten, Entwürfe (Mails, Ansprachen, Texte) vorbereiten, Lagebilder und Vorschläge — nichts verlässt das System ohne Freigabe eines Menschen',
     personen: 'Personen des Haushalts (Konten); Kontakte der Markttraktion, Absender im Postfach, Teilnehmende von Terminen',
-    daten: 'je Bereich, soweit für ZOE erlaubt (System › Datenschutz): Aufgaben, Termine, Kontakte/Deals, Finanzzahlen, Notizen im Brain; Gesundheitswerte NUR mit ausdrücklicher Einwilligung „An die KI geben“ (Art. 9) — an die ZOE des Partners nur zusätzlich mit „Mit dem Partner teilen“; in automatischen Läufen Namen und Adressen von Kontakten durch Platzhalter ersetzt (Pseudonymisierung)',
+    daten: 'je Bereich, soweit für Manni erlaubt (System › Datenschutz): Aufgaben, Termine, Kontakte/Deals, Finanzzahlen, Notizen im Brain; Gesundheitswerte NUR mit ausdrücklicher Einwilligung „An die KI geben“ (Art. 9) — an den Manni des Partners nur zusätzlich mit „Mit dem Partner teilen“; in automatischen Läufen Namen und Adressen von Kontakten durch Platzhalter ersetzt (Pseudonymisierung)',
     rechtsgrundlage: 'Art. 6 Abs. 1 lit. b/f DSGVO (eigene Arbeitsmittel, berechtigtes Interesse an effizienter Bearbeitung); Gesundheit: Art. 9 Abs. 2 lit. a (Einwilligung je Zweck, widerrufbar)',
     empfaenger: `${KI_EMPFAENGER} als Auftragsverarbeiter; Web-Suche nur, wenn eingeschaltet`,
     drittland: VV_KI_DRITTLAND,
@@ -46,7 +46,7 @@ export function verarbeitungKiAnbieter(jetzt: string, anbieter: readonly Anbiete
     id: VV_KI_ANBIETER, name: 'KI über weitere Anbieter (Claude in der EU, Bilder, Video, Tiefenbericht, Transkription)',
     zweck: 'Besonders geschützte Daten (Gesundheit, Privat-Finanzen, Familie) nur in der EU an die KI geben; Bilder und Videos für das Marketing erzeugen; Tiefenberichte zum Lesen; Sprachaufnahmen verschriftlichen — jede Wirkung nach außen nur nach Freigabe',
     personen: 'Personen des Haushalts (Konten); bei Transkription die aufgenommenen Personen',
-    daten: 'gekapselte Ausschnitte wie bei ZOE (Claude in der EU); Motiv-/Themenbeschreibungen (Bilder, Video, Tiefenbericht); Sprachaufnahmen (Transkription); erzeugte Bilder und Videos samt eingebetteter Kennzeichnung (SynthID, C2PA) verschlüsselt in der eigenen Ablage',
+    daten: 'gekapselte Ausschnitte wie bei Manni (Claude in der EU); Motiv-/Themenbeschreibungen (Bilder, Video, Tiefenbericht); Sprachaufnahmen (Transkription); erzeugte Bilder und Videos samt eingebetteter Kennzeichnung (SynthID, C2PA) verschlüsselt in der eigenen Ablage',
     rechtsgrundlage: 'Art. 6 Abs. 1 lit. b/f DSGVO; Gesundheit: Art. 9 Abs. 2 lit. a (Einwilligung je Zweck, widerrufbar); Transkription fremder Stimmen nur mit Einwilligung der Sprechenden',
     empfaenger: `Auftragsverarbeiter über das Anbieter-Tor (Rückfall nie in eine schwächere Datenschutzstufe): ${teile.join('; ') || 'noch keiner eingerichtet'}`,
     empfaengerIds: ['hetzner', ...(anbieter.some(a => a === 'anthropic-vertex-eu' || a === 'google-vertex') ? ['google-vertex'] : []), ...(anbieter.includes('mistral') ? ['mistral'] : [])],

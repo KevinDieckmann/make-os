@@ -35,7 +35,7 @@ export async function POST(req: Request) {
   // Ohne Wert (0 = keine Angabe) keine Zone aus einer erfundenen Zahl: dann wie GELB (mit Puffer), ehrlich ohne Recovery.
   const rec = v.rec;
   const zone = tagesZone(rec);
-  // Art. 9 (09.10., KI-Etiketten): Recovery und Zone gehen nur mit Einwilligung (b) aus der Route — die Antwort liest auch ZOE (`run_agent`)
+  // Art. 9 (09.10., KI-Etiketten): Recovery und Zone gehen nur mit Einwilligung (b) aus der Route — die Antwort liest auch Manni (`run_agent`)
   // und gibt sie an das Modell weiter. Die Oberfläche zeigt nur `reply`; die eigenen Werte stehen unter Gesundheit.
   const koerperWerte = b.gesundheitFrei ? { recovery: rec, zone } : {};
 

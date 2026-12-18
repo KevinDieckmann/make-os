@@ -1,6 +1,6 @@
 // ─── MAKE OS — Social: Was der Agent selbst darf (Stufe 2 mit Leitplanken, rein) — 26.10.2026 ────────────────────────────────────────
 // Kevin 26.10.: „Selbstständig mit Leitplanken“. Die EINE Entscheidung, ob eine Folge ohne Klick veröffentlicht werden darf — jeder spätere
-// Veröffentlichungs-Weg (Scheduler, Plattform-API, ZOE) fragt NUR hier. Bis dahin veröffentlicht MAKE OS nichts selbst: die Funktion
+// Veröffentlichungs-Weg (Scheduler, Plattform-API, Manni) fragt NUR hier. Bis dahin veröffentlicht MAKE OS nichts selbst: die Funktion
 // entscheidet, die Oberfläche zeigt das Ergebnis („würde selbst posten“ / „geht in den Stapel, weil …“).
 // Selbst nur, wenn ALLES stimmt: Stufe 2 · Kanal aktiv und nicht archiviert · Posten nicht angehalten · Format freigegeben · Prüfer ohne
 // Stopp und ohne „Person nötig“ · Tageslimit nicht erreicht · Status „Entwurf“ oder „Freigegeben“. Sonst Stapel mit Grund — oder gar nicht.

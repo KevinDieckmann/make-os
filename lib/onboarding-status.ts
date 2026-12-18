@@ -31,7 +31,7 @@ import { einrichtungStand, betreiberBefundeWeg, istFertig, schritteFuer, type Ko
 import { gruenFesthalten, hakenLesen } from '@/lib/onboarding-haken';
 import { hauptInhaber, istWirksamerInhaber, kontenImHaushaltDerInhaber, wirksameInhaber } from '@/lib/zugang/inhaber';
 import type { SpaceId } from '@/lib/make-one/space-regeln';
-import { speicherFuer } from '@/lib/zoe/raum';
+import { speicherFuer } from '@/lib/manni/raum';
 import { neustartMarke, neustartSatz } from '@/lib/onboarding-neustart';
 import { ALTBESTAND_BIS } from '@/lib/betrieb/betreiber';
 import { istBetreiberInstanz } from '@/lib/betrieb/betreiber-server';
@@ -234,7 +234,7 @@ async function persoenlich(person: string, u: Umfang): Promise<Record<string, Be
       return ueber ? nein(`${ueber} von ${meine.length} auf dich überfällig`) : ja(`${meine.length} offen auf dich, nichts überfällig`);
     },
     zoe: async () => {
-      // Seit Paket 4a (09.10.) sind ZOE-Gespräche Threads der Person; der alte Bestand zählt, solange er noch nicht übernommen ist.
+      // Seit Paket 4a (09.10.) sind Manni-Gespräche Threads der Person; der alte Bestand zählt, solange er noch nicht übernommen ist.
       const { fadenBestand } = await import('@/lib/agenten/typen');
       const b = await loadJson<{ faeden?: { agent?: { art?: string } }[]; zoeUebernahme?: unknown }>(fadenBestand(person));
       const v = b?.zoeUebernahme ? null : await loadJson<{ gespraeche?: { person?: string }[] }>('zoe-verlauf');
@@ -413,7 +413,7 @@ async function gemeinsam(u: Umfang): Promise<Record<string, Befund>> {
     ki: async () => {
       if (!u.person) return null;
       const b = await hoiBefund('ki');
-      if (!b || b.ampel === 'grau') return nein('kein KI-Schlüssel — ZOE und die Heads laufen nur mit dem Regelwerk');
+      if (!b || b.ampel === 'grau') return nein('kein KI-Schlüssel — Manni und die Heads laufen nur mit dem Regelwerk');
       if (b.ampel !== 'gruen') return nein('KI-Guthaben leer — aufladen');
       // Roh gelesen: der Lader der KI-Einstellungen schreibt beim ersten Lesen die Vorgabe fest.
       const { KI_EINSTELLUNGEN } = await import('@/lib/datenschutz/ki-einstellungen');

@@ -5,8 +5,8 @@
 // Die Ablage selbst (verschlüsselt auf der Platte) ist lib/dateien/ablage.ts.
 // Grundsatz: Die CRM-Ablage (Angebote, Rechnungen, Einwilligungsbelege, Mandatsunterlagen) geht NIE an KI
 // oder Agenten — es gibt kein Werkzeug dafür. Dateien an Projekten und Aufgaben (28.09., Paket C2) liegen in
-// einem EIGENEN Bestand (lib/dateien/aufgaben-ablage.ts, `aufgaben-dateien--<haushalt>`); nur diese liest ZOE,
-// immer als Fremdtext gekapselt (lib/zoe/aufgaben-unterlagen.ts).
+// einem EIGENEN Bestand (lib/dateien/aufgaben-ablage.ts, `aufgaben-dateien--<haushalt>`); nur diese liest Manni,
+// immer als Fremdtext gekapselt (lib/manni/aufgaben-unterlagen.ts).
 
 import type { AufgabenDateiTyp } from './aufgaben-regeln';
 

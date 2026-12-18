@@ -4,8 +4,8 @@
 // zwei Scores (lib/scores): den Privat-Score je Person und den Business-Score (= Business-Index). Die gemischte Rechnung ist weg; gespeicherte
 // Verläufe (`performance`, `performance--<person>`) bleiben liegen und werden nicht mehr geschrieben.
 
-import { speicherFuer } from '@/lib/zoe/raum';
+import { speicherFuer } from '@/lib/manni/raum';
 
 export type Person = string;
-/** Der Bestandsname je Person — EINE Regel mit `speicherFuer` (lib/zoe/raum.ts, 09.10.: vorher hier eine zweite Kopie mit festem Namen). */
+/** Der Bestandsname je Person — EINE Regel mit `speicherFuer` (lib/manni/raum.ts, 09.10.: vorher hier eine zweite Kopie mit festem Namen). */
 export const personDatei = (name: string, person: Person) => speicherFuer(name, person);

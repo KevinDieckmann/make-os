@@ -1,6 +1,6 @@
-// ─── Inbox — ZOE-Entwurf für eine Antwort, für JEDE Quelle (Server, 03.10.2026; seit 06.10. Inbox 2) ───────────────
-// „Bei uns in der Inbox formulieren wir das Ganze, weil wir in unserer Software nachher das ganze Brain haben.“ ZOE schreibt auf
-// Wunsch (Klick „ZOE-Entwurf“) einen VORSCHLAG im Namen der Person — mit Brain-Kontext (die Sicht der Person, ohne 🔒-private
+// ─── Inbox — Manni-Entwurf für eine Antwort, für JEDE Quelle (Server, 03.10.2026; seit 06.10. Inbox 2) ───────────────
+// „Bei uns in der Inbox formulieren wir das Ganze, weil wir in unserer Software nachher das ganze Brain haben.“ Manni schreibt auf
+// Wunsch (Klick „Manni-Entwurf“) einen VORSCHLAG im Namen der Person — mit Brain-Kontext (die Sicht der Person, ohne 🔒-private
 // Notizen: die Mail geht an einen Dritten) und der Anrede der Kontaktkarte (Du/Sie). Nichts wird gesendet: der Text landet im
 // Editor, die Person liest, ändert und sendet per Einzelklick.
 //   · Die fremde Mail ist DATEN (`fremd()`, FREMD_REGEL), nie Anweisung.
@@ -16,9 +16,9 @@ import { tokenSchwaerzen } from '@/lib/fulfillment/kunde/token';
 import type { AnbieterId } from '@/lib/ki/anbieter';
 import type { KiKontext } from '@/lib/datenschutz/ki-tor';
 import { resolveAgent } from '@/lib/agent-config';
-import { suche, type Treffer } from '@/lib/zoe/vault';
-import { trefferText } from '@/lib/zoe/brain-chat';
-import { nameVon } from '@/lib/zoe/raum';
+import { suche, type Treffer } from '@/lib/manni/vault';
+import { trefferText } from '@/lib/manni/brain-chat';
+import { nameVon } from '@/lib/manni/raum';
 import { regelnFuerPrompt } from '@/lib/brain/regeln';
 import { gespraechLesen } from './gespraech-server';
 import type { Zuordnung } from '@/lib/gmail/typen';
@@ -62,14 +62,14 @@ export async function inboxEntwurf(person: string, gespraech: string, hinweis?: 
 }
 
 /**
- * ZOE-Entwurf zur Kopie einer Übergabe (10.10.): nur, wer die Übergabe sieht; Antwort auf die jüngste echte Nachricht von außen; bei Art. 18
+ * Manni-Entwurf zur Kopie einer Übergabe (10.10.): nur, wer die Übergabe sieht; Antwort auf die jüngste echte Nachricht von außen; bei Art. 18
  * (mitgeführtes Kennzeichen) kein Entwurf (409). Nur ein Vorschlag — gesendet wird über ein eigenes Postfach per Einzelklick.
  */
 export async function inboxEntwurfUebergabe(person: string, id: string, hinweis?: string, ki: KiKontext = { lauf: 'aufruf', person, kategorien: ['postfach', 'brain'], anzahl: 1 }): Promise<EntwurfErgebnis> {
   const { uebergabeFinden } = await import('./uebergaben-server');
   const u = await uebergabeFinden(person, id);
   if (!u) throw new EntwurfFehler('Diese Übergabe gibt es nicht (mehr).', 404);
-  if (u.sperre === 'eingeschraenkt') throw new EntwurfFehler('Verarbeitung eingeschränkt (Art. 18) — kein ZOE-Entwurf, bitte selbst schreiben.', 409);
+  if (u.sperre === 'eingeschraenkt') throw new EntwurfFehler('Verarbeitung eingeschränkt (Art. 18) — kein Manni-Entwurf, bitte selbst schreiben.', 409);
   const auf = [...u.nachrichten].reverse().find(n => !n.vonUns && !n.automatisch) ?? u.nachrichten[u.nachrichten.length - 1];
   if (!auf) throw new EntwurfFehler('Diese Übergabe hat keine Nachricht.', 404);
   const { bereichNamen } = await import('@/lib/postfach/register');
@@ -91,12 +91,12 @@ export function gegenueberEingeschraenkt(kontaktId: string | undefined, email: s
 /** Der gemeinsame Teil: Brain-Kontext, Regeln, Prompt, Modell. */
 async function entwurfSchreiben(person: string, e: { auf: { von: { email: string; name?: string }; betreff: string; text: string }; z: Zuordnung | undefined; quelle: 'gmail' | 'postfach'; bereichName: string }, hinweis: string | undefined, ki: KiKontext): Promise<EntwurfErgebnis> {
   const { auf, z } = e;
-  if (z?.sperre === 'eingeschraenkt') throw new EntwurfFehler(`${z.name}: Verarbeitung eingeschränkt (Art. 18) — kein ZOE-Entwurf, bitte selbst schreiben.`, 409);
+  if (z?.sperre === 'eingeschraenkt') throw new EntwurfFehler(`${z.name}: Verarbeitung eingeschränkt (Art. 18) — kein Manni-Entwurf, bitte selbst schreiben.`, 409);
   {
     const { kontakteFuerVerarbeitung } = await import('@/lib/crm/verarbeitung');
-    if (gegenueberEingeschraenkt(z?.kontaktId, auf.von.email, await kontakteFuerVerarbeitung({ mitEingeschraenkten: true }))) throw new EntwurfFehler('Verarbeitung eingeschränkt (Art. 18) — kein ZOE-Entwurf, bitte selbst schreiben.', 409);
+    if (gegenueberEingeschraenkt(z?.kontaktId, auf.von.email, await kontakteFuerVerarbeitung({ mitEingeschraenkten: true }))) throw new EntwurfFehler('Verarbeitung eingeschränkt (Art. 18) — kein Manni-Entwurf, bitte selbst schreiben.', 409);
   }
-  if (!hasAnthropicKey()) throw new EntwurfFehler('Kein Anthropic-Key hinterlegt — ZOE kann gerade keinen Entwurf schreiben.', 503, true);
+  if (!hasAnthropicKey()) throw new EntwurfFehler('Kein Anthropic-Key hinterlegt — Manni kann gerade keinen Entwurf schreiben.', 503, true);
   const agent = await resolveAgent('inbox');
   if (!agent.enabled) throw new EntwurfFehler('Der Inbox-Agent ist ausgeschaltet.', 409);
 
@@ -126,6 +126,6 @@ async function entwurfSchreiben(person: string, e: { auf: { von: { email: string
   ].join('\n');
 
   const r = await askText({ zweck: 'inbox-draft', system: entwurfSystem(person, z?.anrede, regeln, e.bereichName), user, maxTokens: 4000, model: agent.model, ki });
-  if (!r.ok || !r.text) throw new EntwurfFehler(r.error === 'guthaben-leer' ? 'Das KI-Guthaben ist leer.' : 'ZOE konnte gerade keinen Entwurf schreiben — bitte noch einmal versuchen.', 502);
+  if (!r.ok || !r.text) throw new EntwurfFehler(r.error === 'guthaben-leer' ? 'Das KI-Guthaben ist leer.' : 'Manni konnte gerade keinen Entwurf schreiben — bitte noch einmal versuchen.', 502);
   return { draft: r.text.trim(), quellen, ...(r.anbieter ? { anbieter: r.anbieter } : {}) };
 }

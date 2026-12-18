@@ -1,7 +1,7 @@
 // ─── Aktivitäten: Anker und Löschmarken (rein, ohne Importe, 28.09., Paket H4) ─
 // Der Verlauf eines Kontakts ist ein Anhänge-Log: `kontaktVereinen` (lib/make-one/crm.ts)
 // holt beim Speichern alles zurück, was ein älterer Stand nicht kennt. Damit eine
-// gelöschte oder geänderte Notiz dabei nicht wieder aufersteht (ZOE, Import, ein altes
+// gelöschte oder geänderte Notiz dabei nicht wieder aufersteht (Manni, Import, ein altes
 // Fenster ohne Stand), hält der Kontakt eine LÖSCHMARKE je entfernter Fassung:
 //   Marke = `<anker>~<texthash>`  — anker = `akt-<FNV(am|art|von|bezug)>` (wie im Reiter
 //   Aktivitäten, ohne die Folgenummer), texthash = FNV über den Text.

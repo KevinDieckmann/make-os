@@ -206,7 +206,7 @@ export function wartenVorVersuch(versuch: number, retryAfter: string | null | un
 }
 
 /**
- * EIN Satz für die Person, wenn ein Modell-Aufruf nicht geklappt hat (Härtetest 09.10.) — für ZOE, Heads, Mitarbeiter und Läufe gleich. Nie
+ * EIN Satz für die Person, wenn ein Modell-Aufruf nicht geklappt hat (Härtetest 09.10.) — für Manni, Heads, Mitarbeiter und Läufe gleich. Nie
  * Technik-Rohtext („Anthropic hat abgelehnt (402)“), immer: was ist los, und was kann man tun.
  */
 export function modellFehlerText(r: Pick<AskResult, 'ok' | 'status' | 'error' | 'stopReason'> | null | undefined): string {
@@ -253,7 +253,7 @@ export function kiSperrText(r: { error?: string } | null | undefined): string {
   if (g === 'grenze-auftrag') return 'Der Auftrag kostet mehr als die Grenze je Auftrag (Einstellungen › Datenschutz › KI)';
   if (g === 'kosten-rueckfrage') return 'Erst die Kostenschätzung bestätigen';
   // Paket 4c: Pixel eines Fotos ohne den Schalter der Person.
-  if (g === 'team-konto') return 'ZOE und KI sind für dieses Konto nicht freigegeben';
+  if (g === 'team-konto') return 'Manni und KI sind für dieses Konto nicht freigegeben';
   if (g === 'medien-aus') return 'Fotos gehen nur an die KI, wenn du „Bilder an die KI“ einschaltest (Einstellungen › Datenschutz › KI)';
   return 'Durch die Datenschutz-Einstellungen gesperrt (Einstellungen › Datenschutz)';
 }
@@ -384,7 +384,7 @@ const abgebrochen = (): AskResult => ({ ok: false, status: 0, text: '', error: K
 async function verbrauchNotieren(modell: string, zweck: string | undefined, usage: AskResult['usage'], anbieter?: AnbieterId): Promise<void> {
   if (!usage) return;
   try {
-    const { notiere } = await import('./zoe/verbrauch');
+    const { notiere } = await import('./manni/verbrauch');
     void notiere(modell, zweck ?? 'unbenannt', usage.ein, usage.aus, usage.cacheLesen, usage.cacheSchreiben, anbieter);
   } catch { /* still */ }
 }
@@ -574,7 +574,7 @@ export interface StromOptionen {
 }
 
 /**
- * Wie `askText`, aber die Antwort kommt in Stücken (Server-Sent Events der Messages-API, 09.10.) — für den ZOE- und Agenten-Chat
+ * Wie `askText`, aber die Antwort kommt in Stücken (Server-Sent Events der Messages-API, 09.10.) — für den Manni- und Agenten-Chat
  * („wie Claude“). DIESELBE Schranke wie `askText` (`kiAufruf`: Schlüssel, Guthaben, KI-Tor, Budget, Anbieter-Tor, Web-Suche,
  * Pseudonymisierung, KI-Protokoll nur Metadaten) — kein zweiter Weg daran vorbei; gesperrt → dasselbe Ergebnis wie `askText`, es fließt
  * kein Stück. Das Ergebnis hat dieselbe Form wie bei `askText` (`raw.content` vollständig, `usage` verbucht wie dort).

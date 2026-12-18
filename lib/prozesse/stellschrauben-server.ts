@@ -40,7 +40,7 @@ export async function stellschraubenQuellenLesen(h: string, schon: { crm?: CrmBe
       for (const id of BUSINESS_HEADS) {
         const x = e?.heads?.[id];
         const def = headDef(id);
-        // Restpunkte (24.10.): Stand und Vorgaben wie ZOE › Agenten (lib/agenten/faeden-server.ts: `autonomieLage` mit neutraler Annahme) — damit werden die Zeilen Felder.
+        // Restpunkte (24.10.): Stand und Vorgaben wie Manni › Agenten (lib/agenten/faeden-server.ts: `autonomieLage` mit neutraler Annahme) — damit werden die Zeilen Felder.
         const lage = def ? leistung.autonomieLage(def, x as Parameters<typeof leistung.autonomieLage>[1], leistung.annahmeAus(0, 0)) : null;
         raus[id] = {
           ...(typeof x?.aktiv === 'boolean' ? { aktiv: x.aktiv } : {}), ...(typeof x?.stufe === 'string' ? { stufe: x.stufe } : {}),

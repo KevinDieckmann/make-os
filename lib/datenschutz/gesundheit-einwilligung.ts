@@ -4,9 +4,9 @@
 // Muster wie `erholungAm` (Kapazität) und der Einwilligungs-Nachweis im CRM (lib/crm/einwilligung.ts):
 //
 //   (a) verarbeiten  Gesundheitsdaten in der App erfassen und speichern
-//   (b) ki           sie an die KI geben (ZOE, automatische Läufe — Anthropic PBC, USA = Drittland)
+//   (b) ki           sie an die KI geben (Manni, automatische Läufe — Anthropic PBC, USA = Drittland)
 //   (c) partner      sie mit den Personen teilen, mit denen die Person ihre Gesundheit teilt (Konto › teilt.gesundheit),
-//                    EINSCHLIESSLICH der Weitergabe an deren ZOE (also auch an die KI)
+//                    EINSCHLIESSLICH der Weitergabe an deren Manni (also auch an die KI)
 //
 // Vorgaben: (b) und (c) AUS. (a) für Bestands-Konten einer kompatiblen Instanz (vor der Einführung angelegt): einmaliger
 // Hinweis „bitte bestätigen“ — bis dahin wird wie bisher verarbeitet, aber nichts geht an die KI oder an Partner. Neue
@@ -100,7 +100,7 @@ export function gesundheitStand(ereignisse: readonly EinwilligungsEreignis[], pe
   const stand = (z: GesundheitZweck): ZweckStand => { const e = letzte(z); return e?.an ? { an: true, seit: e.zeit, fassung: e.fassung } : { an: false }; };
   const a = stand('verarbeiten');
   const erklaertA = !!letzte('verarbeiten');
-  // (b) und (c) zählen nur mit ausdrücklichem (a) — und (c) nur mit (b) (die Weitergabe an die ZOE des Partners ist KI).
+  // (b) und (c) zählen nur mit ausdrücklichem (a) — und (c) nur mit (b) (die Weitergabe an den Manni des Partners ist KI).
   const b = a.an ? stand('ki') : { an: false };
   const c = a.an && b.an ? stand('partner') : { an: false };
   return { verarbeiten: a, ki: b, partner: c, hinweisOffen: bestand && !erklaertA, verarbeitungErlaubt: a.an || (bestand && !erklaertA) };
@@ -213,11 +213,11 @@ export async function gesundheitAnKi(person: string | null | undefined): Promise
 }
 
 /**
- * Darf die ZOE von `betrachter` die Gesundheitsdaten von `eigentuemer` lesen? Eigene: (b). Fremde: der Eigentümer hat
+ * Darf der Manni von `betrachter` die Gesundheitsdaten von `eigentuemer` lesen? Eigene: (b). Fremde: der Eigentümer hat
  * (b) UND (c) erklärt UND teilt seine Gesundheit mit dem Betrachter (Konto › teilt.gesundheit) — und der Betrachter
  * selbst hat (b), denn die Antwort geht durch sein Modell-Gespräch.
  */
-export async function gesundheitFuerZoe(eigentuemer: string, betrachter: string): Promise<boolean> {
+export async function gesundheitFuerManni(eigentuemer: string, betrachter: string): Promise<boolean> {
   if (eigentuemer === betrachter) return gesundheitAnKi(betrachter);
   const s = await gesundheitStandFuer(eigentuemer);
   if (!s.ki.an || !s.partner.an) return false;

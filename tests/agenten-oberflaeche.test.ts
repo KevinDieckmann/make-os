@@ -1,7 +1,7 @@
 // ─── Agenten-Bereich · Paket 2 „Oberfläche“ (09.10., AGENTEN_KONZEPT.md C2 + C11) ─────────────────────────────────────
 // Was die Seite /os/agenten verspricht — gerendert serverseitig gegen das Fixture des Vertrags (tests/fixtures/agenten-api.ts):
 //   • drei Spalten (Liste · Gespräch · Hintergrund), Handy-Reiter Gespräch · Team · Läuft;
-//   • ZOE-Mitte (seit dem Aufräumen 09.10. nur Gespräch): über dem leeren Gespräch Briefing, „Seit deinem letzten Besuch“, Vorschläge; Chat
+//   • Manni-Mitte (seit dem Aufräumen 09.10. nur Gespräch): über dem leeren Gespräch Briefing, „Seit deinem letzten Besuch“, Vorschläge; Chat
 //     mit @Head; der Überblick (passiert, in Arbeit, Jahresziele) unter „Info“;
 //   • Head-Mitte: Kopfzeile mit drei Reitern Chat · Aktivität · Info (Info bündelt Auftrag, Kennzahlen, Sieht/Sieht nicht und die Abschnitte
 //     Mitarbeiter · Skills · Gedächtnis · Leistung · Einstellungen); Delegation und Bericht als Karten;
@@ -33,7 +33,7 @@ function dateien(dir: string, ende = /\.tsx?$/): string[] {
 }
 const DATEIEN = [...dateien('components/os/agenten'), 'app/os/agenten/page.tsx'];
 
-/** Erfundene Freigaben (wie GET /api/zoe/stapel): eine interne CRM-Änderung, ein risikoarmer Aufgaben-Vorschlag. */
+/** Erfundene Freigaben (wie GET /api/manni/stapel): eine interne CRM-Änderung, ein risikoarmer Aufgaben-Vorschlag. */
 const STAPEL: StapelAntwort = {
   ok: true, offen: 2,
   vorschlaege: [
@@ -62,14 +62,14 @@ async function rendere(kind: unknown, teil: Partial<AgentenWert> = {}): Promise<
 const kommt = { zustand: 'kommt' as const, text: 'Kommt mit Paket 1.' };
 
 describe('Drei Spalten gegen das Fixture', () => {
-  it('breit: Liste (ZOE + Heads nach Bereich, nur Namen), ZOE-Mitte (nur Gespräch), Hintergrund (Aufräumen 09.10.)', async () => {
+  it('breit: Liste (Manni + Heads nach Bereich, nur Namen), Manni-Mitte (nur Gespräch), Hintergrund (Aufräumen 09.10.)', async () => {
     const { AgentenFlaeche } = await import('@/components/os/agenten/AgentenSeite');
     const html = await rendere(h(AgentenFlaeche, {}));
-    // Liste: Neu ▾ und Suche oben, ZOE, Heads nach Bereich — nur Namen, Zustand als Punkt (Freigaben pulsieren), Details in der Ansage
+    // Liste: Neu ▾ und Suche oben, Manni, Heads nach Bereich — nur Namen, Zustand als Punkt (Freigaben pulsieren), Details in der Ansage
     expect(html).toContain('aria-label="Team"');
     expect(html).toContain('aria-label="Neu anlegen"');
     expect(html).toContain('aria-label="Heads und Threads suchen"');
-    expect(html.indexOf('ZOE öffnen')).toBeLessThan(html.indexOf('Head of Sales öffnen'));
+    expect(html.indexOf('Manni öffnen')).toBeLessThan(html.indexOf('Head of Sales öffnen'));
     expect(html).toContain('aria-label="Business"');
     expect(html).toContain('aria-label="Privat"');
     expect(html).toContain('Head of Sales öffnen — 2 Freigaben offen');
@@ -85,7 +85,7 @@ describe('Drei Spalten gegen das Fixture', () => {
     expect(html).not.toContain('Die nächsten Tage'); // → rechts „Geplant“
     expect(html).toContain('Vorschläge für heute');
     expect(html).toContain('2 Freigaben durchgehen');
-    expect(html).toContain('Nachricht an ZOE');
+    expect(html).toContain('Nachricht an Manni');
     expect(html).toContain('@Sales');
     expect(html).toContain('Liste zuklappen');
     expect(html).toContain('Hintergrund zuklappen');
@@ -257,11 +257,11 @@ describe('501 (Stub): ruhiger Leerzustand je Bereich, nie ein Fehler', () => {
     const html = await rendere(h(AgentenFlaeche, {}), { agenten: kommt, faeden: kommt, laeufe: kommt, stapel: kommt });
     expect(html).not.toContain('role="alert"');
     expect(html).not.toMatch(/Fehler \(|Konnte nicht laden/);
-    expect(html).toContain('ZOE öffnen'); // ZOE ist immer da
+    expect(html).toContain('Manni öffnen'); // Manni ist immer da
     expect(html).toContain('sobald der Agenten-Kern läuft');
     expect(html).toContain('Hintergrundaufgaben erscheinen hier');
     expect(html).toContain('stehen hier, sobald die Vorschau läuft');
-    expect(html).toContain('Nachricht an ZOE'); // der ZOE-Chat läuft schon (über /api/kimmi)
+    expect(html).toContain('Nachricht an Manni'); // der Manni-Chat läuft schon (über /api/kimmi)
   });
 
   it('Head und Thread mit 501', async () => {
@@ -384,7 +384,7 @@ describe('Design-Standard (DESIGN_STANDARD.md) für components/os/agenten', () =
 });
 
 describe('Regeln der Oberfläche (rein)', () => {
-  it('Auswahl aus der Adresse: ohne → ZOE, h → Head, f eines Heads → Head mit Thread, f eines Mitarbeiters → Thread', async () => {
+  it('Auswahl aus der Adresse: ohne → Manni, h → Head, f eines Heads → Head mit Thread, f eines Mitarbeiters → Thread', async () => {
     const { auswahlAus } = await import('@/components/os/agenten/regeln');
     const f = FIX.FADEN_LISTE.faeden;
     expect(auswahlAus(null, null, f)).toEqual({ art: 'zoe' });
@@ -482,8 +482,8 @@ describe('Regeln der Oberfläche (rein)', () => {
     expect(aktivierenFehlt(3, true)).toBeNull();
   });
 
-  it('Euro-Eingabe, Leistung je Head, der aktuelle ZOE-Thread (der jüngste — Paket 4a statt Gespräch als Kontext)', async () => {
-    const { centAus, leistungVon, zoeFadenAktuell, vorschlaegeHeute } = await import('@/components/os/agenten/regeln');
+  it('Euro-Eingabe, Leistung je Head, der aktuelle Manni-Thread (der jüngste — Paket 4a statt Gespräch als Kontext)', async () => {
+    const { centAus, leistungVon, manniFadenAktuell, vorschlaegeHeute } = await import('@/components/os/agenten/regeln');
     expect(centAus('0,50')).toBe(50);
     expect(centAus('2')).toBe(200);
     expect(centAus('1.250,00 €')).toBe(125_000);
@@ -494,8 +494,8 @@ describe('Regeln der Oberfläche (rein)', () => {
     expect(l.laeufe).toBe(2);
     expect(l.kostenJeErgebnis).toMatch(/^0,04\s€$/);
     const zoe = (id: string, aktualisiert: string) => ({ id, titel: id, agent: { art: 'zoe' as const }, status: 'offen' as const, aktualisiert });
-    expect(zoeFadenAktuell([zoe('fd-alt-00000000', '2026-10-01T08:00:00Z'), zoe('fd-neu-00000000', '2026-10-09T08:00:00Z'), { ...zoe('fd-head-0000000', '2026-10-10T08:00:00Z'), agent: { art: 'head' as const, headId: 'sales' } }])).toBe('fd-neu-00000000');
-    expect(zoeFadenAktuell([])).toBeUndefined();
+    expect(manniFadenAktuell([zoe('fd-alt-00000000', '2026-10-01T08:00:00Z'), zoe('fd-neu-00000000', '2026-10-09T08:00:00Z'), { ...zoe('fd-head-0000000', '2026-10-10T08:00:00Z'), agent: { art: 'head' as const, headId: 'sales' } }])).toBe('fd-neu-00000000');
+    expect(manniFadenAktuell([])).toBeUndefined();
     const v = vorschlaegeHeute({ freigaben: 2, naechstes: FIX.LAEUFE.naechstes, wartend: 0 });
     expect(v[0].text).toBe('2 Freigaben durchgehen');
     expect(v.length).toBeLessThanOrEqual(4);

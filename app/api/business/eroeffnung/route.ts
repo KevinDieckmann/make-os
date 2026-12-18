@@ -9,7 +9,7 @@
 //      { aktion: 'bezahlt', firma, art, index, bezahltAm: 'JJJJ-MM-TT' | null, basis } → „bezahlt am“ je Posten (L34), neue Fassung mit Stand (409).
 // Nur Business-Gesellschaften (`istBusinessGesellschaft`) — die Selbstständigkeit/Privat → 400 „gehört zu Privat“. Bestand und Regeln:
 // lib/business/eroeffnung.ts (rein) + lib/business/eroeffnung-server.ts. Zugang: Haushalt des Inhabers (wie der Business-Index); schreiben
-// nur Personen mit Finanzrecht im Haushalt (Inhaber oder Konto mit Haushalt — volles oder Business-Finanzrecht), nie der Dienstweg/ZOE.
+// nur Personen mit Finanzrecht im Haushalt (Inhaber oder Konto mit Haushalt — volles oder Business-Finanzrecht), nie der Dienstweg/Manni.
 
 import { NextResponse } from 'next/server';
 import { jsonBegrenzt, jsonZuGross, JSON_GRENZE } from '@/lib/zugang/json-grenze';
@@ -52,7 +52,7 @@ export async function POST(req: Request) {
   if (await firmenFinanzenGesperrt(req)) return nurOperativ(); // operative Konten: keine Firmenfinanzen/kein Management (05.11.)
   const wer = await imHaushaltDesInhabers(req);
   if (!wer) return nurHaushalt();
-  // Human-in-the-Loop: die Eröffnung setzt ein Mensch in der App — nie ZOE oder ein Hintergrundlauf.
+  // Human-in-the-Loop: die Eröffnung setzt ein Mensch in der App — nie Manni oder ein Hintergrundlauf.
   if (wer.dienst || !(await darfSchreiben(wer.person))) return NextResponse.json({ ok: false, fehler: 'Die Eröffnung setzen nur Personen mit Finanzrecht im Haushalt.' }, { status: 403 });
   const alterBau = bauPruefen(req);
   if (alterBau) return alterBau;

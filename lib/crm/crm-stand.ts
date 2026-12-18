@@ -5,7 +5,7 @@
 // dem Fingerabdruck des gespeicherten Datensatzes (wie `listePatchen`). Schickt
 // der Browser ihn mit `teil`/`upsert`/`delete` zurück und passt er nicht mehr,
 // hat inzwischen jemand anders geschrieben: 409 mit dem aktuellen Eintrag, nichts
-// wird überschrieben. Ohne Stand (Altweg: ZOE, Heads, Server) bleibt nur `teil`
+// wird überschrieben. Ohne Stand (Altweg: Manni, Heads, Server) bleibt nur `teil`
 // erlaubt — feldweise, er überschreibt keine fremden Felder. Ein `upsert` auf
 // einen bestehenden Eintrag ohne Stand ist abgelehnt; einzige Ausnahme sind
 // Firmen: dort füllt ein Upsert mit bestehender Kennung nur leere Felder

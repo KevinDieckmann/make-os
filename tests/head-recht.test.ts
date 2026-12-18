@@ -304,7 +304,7 @@ describe('(c) Server: Zugang, Morgenlauf, Freigabe, Vertragseingang, Anwalts-Map
   let route: Route;
   let db: typeof import('@/lib/store/local-db');
   let S: typeof import('@/lib/recht/server');
-  let stapel: typeof import('@/lib/zoe/stapel');
+  let stapel: typeof import('@/lib/manni/stapel');
   const kopf = (person: string) => ({ 'content-type': 'application/json', 'x-make-user': person });
   const konto = (id: string, sp: string, rolle: 'inhaber' | 'mitglied', haushalt: string, x: Record<string, unknown> = {}) => ({ id, speicher: sp, email: `${sp}@example.invalid`, name: sp, rolle, hash: 'x', salz: 'y', angelegt: '2026-01-01', teilt: { gesundheit: [] }, haushalt, ...x });
   const get = (p: string, q = '') => route.GET(new Request(`http://test/api/gesellschaften/recht${q}`, { headers: kopf(p) }));
@@ -333,7 +333,7 @@ describe('(c) Server: Zugang, Morgenlauf, Freigabe, Vertragseingang, Anwalts-Map
     await db.saveJson('unternehmen-schild--kunde-haus', { gesellschaften: [{ id: G1, risiken: [{ id: 'rk-fremd-0001', titel: 'FREMDES-RISIKO', kategorie: 'recht', status: 'offen', bewertungen: [] }] }] });
     route = (await import('@/app/api/gesellschaften/recht/route')) as unknown as Route;
     S = await import('@/lib/recht/server');
-    stapel = await import('@/lib/zoe/stapel');
+    stapel = await import('@/lib/manni/stapel');
   });
 
   it('Testkunde, Partner (fremder Haushalt), Konto „nur Business“, ohne Person, Dienstweg ohne Person → 403 (lesen und Mappe)', async () => {

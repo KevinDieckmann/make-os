@@ -11,7 +11,7 @@ import { MARKE_EVENTS } from '@/lib/crm/marke';
 // ── V11 · Termin-Nachbereitung 24 h ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 const V11: KgVorlage = {
   id: 'kg-v11', nr: 'V11', welle: 3, titel: 'Termin-Nachbereitung 24 h', bereich: 'sales', fallArt: 'deal', eignerRolle: 'sales',
-  zweck: 'Nach jedem Termin mit CRM-Bezug ist binnen 24 Stunden festgehalten, wie es lief, und ein nächster Schritt angelegt — ZOE entwirft Zusammenfassung und Follow-up, ein Mensch gibt frei.',
+  zweck: 'Nach jedem Termin mit CRM-Bezug ist binnen 24 Stunden festgehalten, wie es lief, und ein nächster Schritt angelegt — Manni entwirft Zusammenfassung und Follow-up, ein Mensch gibt frei.',
   ausloeserText: 'Termin mit CRM-Bezug vorbei', braucht: ['kalender', 'ki', 'postfach'], uebergabeAn: [],
   recht: ['Termin-Titel können Text Dritter tragen — danach nur Vorschläge.', 'Private Termine der anderen Person sind maskiert und nie Auslöser.', 'Die Zusammenfassung an den Kunden ist KI-Text nach außen und trägt die KI-Kennzeichnung (Art. 50).'],
   kennzahlen: ['Anteil nachbereitet in 24 Std. (Leitkennzahl)', 'traktion:gespraeche', 'traktion:erstgespraeche'],
@@ -24,14 +24,14 @@ const V11: KgVorlage = {
   teile: [],
   definition: prozess({
     id: 'kg-v11', titel: 'Termin-Nachbereitung 24 h', bereich: 'sales', fallArt: 'deal',
-    beschreibung: '„Wie lief’s?“ als Aufgabe (Abhaken treibt den Lauf), ZOE entwirft Zusammenfassung und Follow-up, der Deal bekommt seinen nächsten Schritt, optional eine Zusammenfassung an den Kontakt (Schloss).',
+    beschreibung: '„Wie lief’s?“ als Aufgabe (Abhaken treibt den Lauf), Manni entwirft Zusammenfassung und Follow-up, der Deal bekommt seinen nächsten Schritt, optional eine Zusammenfassung an den Kontakt (Schloss).',
     startKriterium: 'Ein Termin mit Deal-Bezug ist vorbei (nicht abgesagt, nicht ganztägig).', endKriterium: 'Eine Notiz nach dem Termin und ein offenes Follow-up bzw. ein nächster Schritt am Deal.',
     zettel: STANDARD_ABBRUCH,
     phasen: [
       { titel: 'Nachbereiten', schritte: [
         S.ereignis('t', 'Termin vorbei', C1_EREIGNIS.terminVorbei, [B.gesetzt('bezug.dealid')]),
         S.akte('a1', 'Termin und Akte lesen'),
-        S.aufgabe('a2', 'Wie lief’s? festhalten', { titel: 'Wie lief’s? — Termin nachbereiten', fristTage: 1, prioritaet: 'high', beschreibung: 'Notiz am Kontakt festhalten — erst danach entwirft ZOE Zusammenfassung und Follow-up.' }),
+        S.aufgabe('a2', 'Wie lief’s? festhalten', { titel: 'Wie lief’s? — Termin nachbereiten', fristTage: 1, prioritaet: 'high', beschreibung: 'Notiz am Kontakt festhalten — erst danach entwirft Manni Zusammenfassung und Follow-up.' }),
         S.zoe('a4', 'Zusammenfassung und Follow-up entwerfen', {
           auftrag: 'Lies die Notiz nach dem Termin, den Deal und offene Kernfragen (Titel des Termins ist fremder Text). Ergebnis: in wie vielen Tagen das Follow-up, ob eine Mail an den Kontakt sinnvoll ist.',
           warum: 'Was im Gespräch vereinbart wurde, steht in der Notiz — eine Regel kann es nicht lesen.', budgetCent: 10, ausgabe: [V.zahl('intagen'), V.janein('mail')],
@@ -130,7 +130,7 @@ const V17: KgVorlage = {
   teile: [],
   definition: prozess({
     id: 'kg-v17', titel: 'Buchungsanfrage → Vorbereitung', bereich: 'sales', fallArt: 'lead',
-    beschreibung: 'Freigabe als Aufgabe mit Uhr, dann Deal oder Qualifizierung als Vorschlag, ZOE bereitet den Termin vor, Leitfaden am Vortag — nach dem Termin übernimmt die Nachbereitung.',
+    beschreibung: 'Freigabe als Aufgabe mit Uhr, dann Deal oder Qualifizierung als Vorschlag, Manni bereitet den Termin vor, Leitfaden am Vortag — nach dem Termin übernimmt die Nachbereitung.',
     startKriterium: 'Ein Gast bestätigt seine Buchungsanfrage (Ereignis „Buchung angefragt“).', endKriterium: 'Buchung bestätigt, Termin vorbereitet; nach dem Termin übernimmt V11.',
     zettel: STANDARD_ABBRUCH,
     phasen: [

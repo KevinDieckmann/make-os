@@ -1,5 +1,5 @@
 // ─── Ereignisse — Form des Bestands und die reinen Regeln (09.10., E1 „Ereignisstelle“; Server UND Browser) ────────────────────
-// Bis hierher lief MAKE OS nur nach der Uhr: kein Agent erfuhr von einer neuen Mail, einem Zahlungseingang, einer Deal-Stufe oder „An ZOE
+// Bis hierher lief MAKE OS nur nach der Uhr: kein Agent erfuhr von einer neuen Mail, einem Zahlungseingang, einer Deal-Stufe oder „An Manni
 // geben“ (Analyse 3 „Ereignisse, Takt, Aktualität“). Jetzt gibt es EINE Ereignisstelle:
 //
 //   Bestand `ereignisse--<haushalt>` (nur anhängend, rollend: Einträge älter als die Frist „ereignisse“ fallen beim Schreiben und im
@@ -11,7 +11,7 @@
 //     art      `SkillEreignis` (lib/agenten/typen.ts — keine zweite Liste), quelle, bezug (Kennungen), bereich (privat | business | null)
 //     person   für wen sichtbar (Mail: NUR die Person des Postfachs) — bzw. `personen` (WhatsApp mit Personen-Liste)
 //   Gespeist NUR über `ereignis(e)` (lib/ereignisse/server.ts): wirft nie (wie `melde()`), Dedup über die Kennung unter der Sperre,
-//   aufgerufen NACH dem Speichern der Quelle. Gelesen wird mit einem Cursor je Konsument (Skill mit Auslöser „Ereignis“, ZOE-Aufgaben).
+//   aufgerufen NACH dem Speichern der Quelle. Gelesen wird mit einem Cursor je Konsument (Skill mit Auslöser „Ereignis“, Manni-Aufgaben).
 //
 // Rein und getestet (tests/ereignisse.test.ts): Kennung, Sichtregel, Bezug-Schlüssel, die Auswertung im Takt (`auswerten`).
 
@@ -60,7 +60,7 @@ export interface Ereignis {
    * Private bleibt wie bisher draußen. Ohne Feld = wie bisher (der alte Stand kennt es nicht: privat → nie an Prozesse).
    */
   arbeit?: true;
-  /** Nur diese Person sieht/löst aus (Mail: die Person des Postfachs; „An ZOE geben“: die Auftraggeberin). */
+  /** Nur diese Person sieht/löst aus (Mail: die Person des Postfachs; „An Manni geben“: die Auftraggeberin). */
   person?: string;
   /** Nur diese Personen (WhatsApp mit `WHATSAPP_PERSONEN`). Fehlen `person` und `personen`: alle im Haushalt, die den Bereich sehen. */
   personen?: string[];
@@ -204,16 +204,16 @@ export function bezugSchluessel(e: Pick<Ereignis, 'bezug' | 'id'>): string {
 
 // ── Auswertung im Takt (rein) ────────────────────────────────────────────────────────────────────────────────────────────
 
-/** Ein Konsument: ein Skill mit Auslöser „Ereignis“ oder der ZOE-Aufgaben-Lauf. */
+/** Ein Konsument: ein Skill mit Auslöser „Ereignis“ oder der Manni-Aufgaben-Lauf. */
 export interface Konsument {
   /** `skill:<id>` bzw. `zoe-aufgaben`. */
   schluessel: string;
   art: 'skill' | 'zoe-aufgaben';
   arten: readonly EreignisArt[];
-  /** Head-Kennung (Tageshöchstzahl) — ZOE: `zoe`. */
+  /** Head-Kennung (Tageshöchstzahl) — Manni: `zoe`. */
   headId: string;
   headBereich: EreignisBereich | null;
-  /** Skill: für wen er läuft (aufgelöst wie ein Zeitplan); ZOE-Aufgaben: null (die Auftraggeberin aus dem Ereignis). */
+  /** Skill: für wen er läuft (aufgelöst wie ein Zeitplan); Manni-Aufgaben: null (die Auftraggeberin aus dem Ereignis). */
   person: string | null;
   betrachter: Betrachter | null;
   /** Ereignisse vor diesem Zeitpunkt zählen nicht (Skill neu bzw. geändert). */
@@ -244,7 +244,7 @@ export interface AuswertungsLage {
   /** Höchstzahl automatischer Läufe je Head und Tag + wie viele heute schon liefen (lib/agenten/zeitplan.ts). */
   hoechstzahl: number;
   autoLaeufeHeute: (headId: string) => number;
-  /** ZOE-Aufgaben: liegt die Aufgabe noch offen bei ZOE (und ist sie Business)? null = nicht mehr offen / unbekannt. */
+  /** Manni-Aufgaben: liegt die Aufgabe noch offen bei Manni (und ist sie Business)? null = nicht mehr offen / unbekannt. */
   zoeAufgabe: (aufgabeId: string) => { business: boolean } | null;
 }
 
@@ -258,14 +258,14 @@ export interface Auswertung {
   /** Ereignisse, die noch warten (alle Konsumenten). */
   wartend: number;
   /**
-   * … davon ohne zeitlichen Grund (Sperre nicht lesbar, Tageshöchstzahl, ZOE arbeitet noch) und älter als `gestautMinuten`. Fällige zählen nicht
+   * … davon ohne zeitlichen Grund (Sperre nicht lesbar, Tageshöchstzahl, Manni arbeitet noch) und älter als `gestautMinuten`. Fällige zählen nicht
    * (nach der Nachtruhe sind sie alt, aber gleich eingereiht); was der Takt danach noch filtert (Head-Budget), zeigt das Budget selbst.
    */
   gestaut: number;
 }
 
 const ZEITLICH: ReadonlySet<Wartegrund> = new Set(['ruhezeit', 'business-frei', 'entprellt']);
-const ZOE = 'zoe';
+const MANNI = 'zoe';
 
 /** Gab es für diesen Konsumenten schon einen Lauf zu genau diesem Ereignis (Riegel = die Warteschlange)? Rein. */
 export function schonEingereiht(k: Pick<Konsument, 'art' | 'skillId'>, ereignisId: string, auftraege: AuswertungsLage['auftraege']): boolean {
@@ -275,10 +275,10 @@ export function schonEingereiht(k: Pick<Konsument, 'art' | 'skillId'>, ereignisI
 /**
  * Die Auswertung (rein, EINE Regel für Takt, „sofort“ und Cursor): je Konsument die Ereignisse nach seinem Cursor —
  *   erledigt   andere Art, vor `seit`, nicht sichtbar (Person/Bereich), schon eingereiht (Riegel), von einem neueren mit demselben Bezug überholt,
- *              ZOE-Aufgabe nicht mehr offen
+ *              Manni-Aufgabe nicht mehr offen
  *   verfallen  älter als `hoechstalterStunden`, Konsument ruht (Skill/Head aus, Not-Aus des Heads), Instanz aus (Not-Aus, Budget, Hintergrund-KI),
  *              Hintergrund-KI der Person aus — wie ein verpasster Zeitplan, nie später nachgeholt
- *   wartet     Nachtruhe, Business-frei, Entprellen (ein Lauf je Bezug und Stunde), Tageshöchstzahl, ZOE arbeitet schon für die Person,
+ *   wartet     Nachtruhe, Business-frei, Entprellen (ein Lauf je Bezug und Stunde), Tageshöchstzahl, Manni arbeitet schon für die Person,
  *              Sperre nicht lesbar (fail-closed)
  *   fällig     → ein Lauf (je Konsument und Bezug höchstens einer)
  * Der Cursor rückt bis vor das erste Ereignis, das noch wartet oder fällig ist.
@@ -291,7 +291,7 @@ export function auswerten(bestand: Pick<EreignisBestand, 'eintraege' | 'cursor'>
   const gestautAb = EREIGNIS_GRENZEN.gestautMinuten * 60_000;
   const sortiert = [...bestand.eintraege].sort((a, b) => a.nr - b.nr);
   const zaehler = new Map<string, number>();
-  const zoeLaeuft = new Set(lage.auftraege.filter(a => a.name === 'zoe-aufgaben' && (a.status === 'offen' || a.status === 'laeuft') && a.person).map(a => a.person!));
+  const manniLaeuft = new Set(lage.auftraege.filter(a => a.name === 'zoe-aufgaben' && (a.status === 'offen' || a.status === 'laeuft') && a.person).map(a => a.person!));
 
   for (const k of konsumenten) {
     const alt = bestand.cursor[k.schluessel];
@@ -325,14 +325,14 @@ export function auswerten(bestand: Pick<EreignisBestand, 'eintraege' | 'cursor'>
       if (lage.instanz === 'unlesbar') w = 'unlesbar';
       else if (!lage.taktOffen(lage.jetztWand, frei)) w = lage.taktOffen(lage.jetztWand, []) ? 'business-frei' : 'ruhezeit';
       else if (k.art === 'skill' && lage.auftraege.some(a => a.name === 'faden' && a.eingabe?.skillId === k.skillId && a.eingabe?.bezugSchluessel === key && jetzt - Date.parse(a.zeit) < entprellen)) w = 'entprellt';
-      else if (k.art === 'zoe-aufgaben' && zoeLaeuft.has(person)) w = 'laeuft';
+      else if (k.art === 'zoe-aufgaben' && manniLaeuft.has(person)) w = 'laeuft';
       else {
-        const kopf = k.art === 'skill' ? k.headId : ZOE;
+        const kopf = k.art === 'skill' ? k.headId : MANNI;
         const n = zaehler.get(kopf) ?? lage.autoLaeufeHeute(kopf);
         if (n >= lage.hoechstzahl) w = 'hoechstzahl';
         else {
           zaehler.set(kopf, n + 1);
-          if (k.art === 'zoe-aufgaben') zoeLaeuft.add(person);
+          if (k.art === 'zoe-aufgaben') manniLaeuft.add(person);
           urteil.set(e.nr, 'faellig');
           raus.faellig.push({ konsument: k, ereignis: e, bezugSchluessel: key, person });
           continue;

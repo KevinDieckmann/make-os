@@ -58,7 +58,7 @@ describe('Wächter: Business zeigt keine Gesundheits-Routine', () => {
 describe('Datenschutz-Prüfung N5 (11.10.): Business-Ansichten bekommen das Gesundheits-Log nicht', () => {
   it('GET /api/state/health?bereich=business → nur Haken/Zähler der Business-Routinen (serverseitig)', async () => {
     const db = await import('@/lib/store/local-db');
-    const { speicherFuer } = await import('@/lib/zoe/raum');
+    const { speicherFuer } = await import('@/lib/manni/raum');
     // r-ges (Gesundheit → Privat) und r-biz (Business) aus dem Test oben.
     await db.saveJson(speicherFuer('health-log', 'olaf'), { '2026-10-10': ['r-ges', 'r-biz'], '2026-10-09': ['r-ges'] });
     const health = (await import('@/app/api/state/health/route')) as unknown as { GET: Handler };

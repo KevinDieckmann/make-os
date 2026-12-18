@@ -16,7 +16,7 @@
 // Fensterboden, das Ergebnis mit seinem ENDE), Meldungen stehen am Schritt, der Fokus folgt dem Schritt, das Kontaktformular sagt, was noch fehlt.
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type Ref } from 'react';
-import { ZoeBegleiterin } from '@/components/oeffentlich/ZoeBegleiterin';
+import { ManniBegleiterin } from '@/components/oeffentlich/ManniBegleiterin';
 import Link from 'next/link';
 import s from './check.module.css';
 import { Netzdiagramm } from './Netzdiagramm';
@@ -51,7 +51,7 @@ interface Props {
   /** Newsletter-Anmeldung der Instanz (30.10.) — nur wenn sie läuft; Wortlaut und Fassung der Einwilligung. Sonst kein Häkchen. */
   newsletter?: { wortlaut: string; fassung: string };
   quelle?: string;
-  /** Zoe-Begleiterin unten rechts (31.10., Website-Anbau; feste Texte, components/oeffentlich/ZoeBegleiterin.tsx) — Gastgeber und Weg zum Kontaktformular. */
+  /** Zoe-Begleiterin unten rechts (31.10., Website-Anbau; feste Texte, components/oeffentlich/ManniBegleiterin.tsx) — Gastgeber und Weg zum Kontaktformular. */
   begleiter?: { gastgeber: string; kontakt?: string | null };
 }
 type Angebot = { titel: string; text?: string; link?: string };
@@ -261,14 +261,14 @@ export function InnovationsCheck({ marke, claim, seite, katalog, zoe, hinweis, n
         {/* Das Gespräch und alles darunter erst, wenn der Stand einer gemerkten Sitzung da ist (wie bisher) — so springt unter dem Einstieg nichts. */}
         {bereit && <>
         <div id="gespraech" ref={verlaufRef} className={s.verlauf} aria-live="polite">
-          <Zoe zeilen={zoe.begruessung} />
+          <Manni zeilen={zoe.begruessung} />
           {erledigt.map((id, i) => {
             const f = fragen.get(id);
             if (!f) return null;
             const vorher = i > 0 ? fragen.get(erledigt[i - 1]) : undefined;
             return (
               <div key={id} style={{ display: 'contents' }}>
-                <Zoe zeilen={[...(vorher?.abschnitt !== f.abschnitt && katalog.abschnittSatz[f.abschnitt] && i > 0 ? [katalog.abschnittSatz[f.abschnitt]] : []), f.text]} leise />
+                <Manni zeilen={[...(vorher?.abschnitt !== f.abschnitt && katalog.abschnittSatz[f.abschnitt] && i > 0 ? [katalog.abschnittSatz[f.abschnitt]] : []), f.text]} leise />
                 <div className={s.ichZeile}>
                   <div className={s.ich}>{antwortText(f, strom?.antworten[id], strom?.uebersprungen.includes(id))}</div>
                   {aenderbar(id) && !ansicht && <button type="button" className={s.aendern} onClick={() => setBearbeite(id)}>ändern</button>}
@@ -283,7 +283,7 @@ export function InnovationsCheck({ marke, claim, seite, katalog, zoe, hinweis, n
           <div ref={jetztRef} className={s.jetzt}>
           {mitWahl && !umfang && !strom && seite.umfang ? (
             <>
-              <Zoe zeilen={[seite.umfang.frage]} frage />
+              <Manni zeilen={[seite.umfang.frage]} frage />
               <div className={`${s.karte} ${s.neu}`}>
                 <div className={s.umfangWahl} role="group" aria-label={seite.umfang.frage}>
                   {(['kurz', 'lang'] as const).map(u => (
@@ -310,14 +310,14 @@ export function InnovationsCheck({ marke, claim, seite, katalog, zoe, hinweis, n
           ) : aktuell.art === 'kontakt' ? (
             <>
               {/* Ausführlich (31.10.): ehrlich — ohne Adresse gibt es nur die Stufe, der ganze Bericht kommt per E-Mail. */}
-              <Zoe zeilen={umfang === 'lang' ? zoe.kontaktLang ?? zoe.kontakt : zoe.kontakt} />
+              <Manni zeilen={umfang === 'lang' ? zoe.kontaktLang ?? zoe.kontakt : zoe.kontakt} />
               <KontaktKarte rollen={fragen.get('A5')?.optionen ?? []} laedt={laedt} newsletter={newsletter} fokus={fokus}
                 {...(umfang === 'lang' ? { knopfText: 'Bericht per E-Mail anfordern', ohneText: 'Nur die Stufe ansehen' } : {})}
                 senden={k => sende({ aktion: 'kontakt', ...k })} ohne={() => void sende({ aktion: 'ohne-kontakt' })} />
             </>
           ) : aktuell.art === 'wahl' ? (
             <>
-              <Zoe zeilen={[zoe.wahl]} frage />
+              <Manni zeilen={[zoe.wahl]} frage />
               <div className={`${s.karte} ${s.neu}`}>
                 <div className={s.zeile} style={{ marginTop: 0 }}>
                   <button type="button" className={s.knopf} disabled={laedt} onClick={() => void sende({ aktion: 'wahl', wahl: 'ergebnis' })}>Ergebnis jetzt sehen</button>
@@ -343,13 +343,13 @@ export function InnovationsCheck({ marke, claim, seite, katalog, zoe, hinweis, n
         )}
         {ansicht && kontaktFuerTermin && strom?.kontakt !== 'erfasst' && (
           <div ref={terminRef} className={s.jetzt} style={{ marginTop: 12 }}>
-            <Zoe zeilen={['Damit Sie den Termin buchen können und Ihren Bericht bekommen, brauche ich noch kurz Ihre Angaben.']} />
+            <Manni zeilen={['Damit Sie den Termin buchen können und Ihren Bericht bekommen, brauche ich noch kurz Ihre Angaben.']} />
             <KontaktKarte rollen={fragen.get('A5')?.optionen ?? []} laedt={laedt} newsletter={newsletter} ohneText="Doch nicht" fokus
               senden={async k => { const ok = await sende({ aktion: 'kontakt', ...k }); if (ok) { setKontaktFuerTermin(false); setAnsicht(null); } return ok; }} ohne={() => setKontaktFuerTermin(false)} />
           </div>
         )}
 
-        {laedt && aktuell.art === 'ergebnis' && !ansicht && <Zoe zeilen={['Ich rechne Ihr Ergebnis aus …']} />}
+        {laedt && aktuell.art === 'ergebnis' && !ansicht && <Manni zeilen={['Ich rechne Ihr Ergebnis aus …']} />}
         {ansicht && fehlerZeile}
 
         {!!weitere?.length && (
@@ -369,7 +369,7 @@ export function InnovationsCheck({ marke, claim, seite, katalog, zoe, hinweis, n
         </>}
         </div>
       </div>
-      {begleiter && <ZoeBegleiterin ort="check" marke={marke} gastgeber={begleiter.gastgeber} erstgespraech={kopf?.erstgespraech} kontakt={begleiter.kontakt}
+      {begleiter && <ManniBegleiterin ort="check" marke={marke} gastgeber={begleiter.gastgeber} erstgespraech={kopf?.erstgespraech} kontakt={begleiter.kontakt}
         schritt={ansicht || aktuell.art === 'ergebnis' ? 'ergebnis' : !strom ? 'start' : aktuell.art === 'kontakt' ? 'kontakt' : aktuell.art === 'wahl' ? 'wahl' : imKurz ? 'kurz' : 'vertiefung'} />}
     </main>
   );
@@ -385,7 +385,7 @@ function antwortText(f: OeffentlicheFrage, a: Antwort | undefined, uebersprungen
 }
 
 /** `leise` = schon beantwortet (Verlauf, tritt zurück) · `frage` = die letzte Zeile ist die Frage, um die es jetzt geht (steht hervor). */
-function Zoe({ zeilen, leise, frage }: { zeilen: readonly string[]; leise?: boolean; frage?: boolean }) {
+function Manni({ zeilen, leise, frage }: { zeilen: readonly string[]; leise?: boolean; frage?: boolean }) {
   if (!zeilen.length) return null;
   return (
     <div className={`${s.zoeZeile} ${leise ? s.zoeAlt : s.neu}`}>
@@ -440,7 +440,7 @@ function FrageKarte({ f, satz, a, laedt, fokus, ueberspringbar, zurueck, abbrech
 
   return (
     <>
-      <Zoe zeilen={[...(satz ? [satz] : []), f.text]} frage />
+      <Manni zeilen={[...(satz ? [satz] : []), f.text]} frage />
       <div ref={karte} tabIndex={-1} role="group" aria-label={f.text} className={`${s.karte} ${s.neu2}`} aria-busy={laedt || undefined}>
         {f.zusatz && (
           <div className={s.haken} style={{ marginTop: 0, marginBottom: 6, alignItems: 'center' }}>
@@ -663,7 +663,7 @@ function ErgebnisKarte({ ansicht, gespraech, bericht, kontaktDa, laedt, bezug, f
         </>
       )}
 
-      <div style={{ marginTop: 18 }}><Zoe zeilen={ansicht.zoe} /></div>
+      <div style={{ marginTop: 18 }}><Manni zeilen={ansicht.zoe} /></div>
 
       {ansicht.schritte.length > 0 && (
         <div className={s.schritte}>
@@ -722,7 +722,7 @@ function ErgebnisKarte({ ansicht, gespraech, bericht, kontaktDa, laedt, bezug, f
           <Skala stufen={iv.stufen} stufe={iv.stufe} />
           {iv.achsen.length >= 3 && <Netzdiagramm achsen={iv.achsen} />}
           {iv.branchenSatz && <p className={s.branchenSatz}>{iv.branchenSatz}</p>}
-          <div style={{ marginTop: 14 }}><Zoe zeilen={iv.zoe} /></div>
+          <div style={{ marginTop: 14 }}><Manni zeilen={iv.zoe} /></div>
         </details>
       )}
     </section>
@@ -743,7 +743,7 @@ function VorschauKarte({ vorschau, bezug, fokus, children }: { vorschau: Ergebni
       <h2 id="ergebnis-titel" ref={titel} tabIndex={-1} className={s.stufeName}>Stufe {vorschau.stufe}: {vorschau.stufeName}</h2>
       <p className={s.stufeKurz}>{vorschau.stufeKurz}</p>
       <Skala stufen={vorschau.stufen} stufe={vorschau.stufe} />
-      <div style={{ marginTop: 18 }}><Zoe zeilen={vorschau.zoe} /></div>
+      <div style={{ marginTop: 18 }}><Manni zeilen={vorschau.zoe} /></div>
 
       <div className={s.berichtBlock}>
         <h3 className={s.abschnittTitel}>Ihr vollständiger Bericht</h3>

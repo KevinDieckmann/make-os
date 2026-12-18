@@ -132,7 +132,7 @@ export const OPERATIV_ROUTEN: Readonly<Record<string, OperativRoute>> = {
   'website/eingang': o('GET,POST', 'websites', 'Website-Eingänge, die nicht ankamen.'),
   'check/intern': o('GET,POST', 'websites', 'Eingegangene Checks (ohne Einstellungen und ohne CRM-Übernahme).'),
   // crm — Kontakte & Deals der freigegebenen Gesellschaften (EINE Route; Filter lib/crm/team-sicht.ts). Kartei, Bestand, Import, Export,
-  // Stammdaten, Datenschutz, Dubletten, Kennungs-Umzug und ZOE-CRM bleiben gesperrt (stehen hier nicht).
+  // Stammdaten, Datenschutz, Dubletten, Kennungs-Umzug und Manni-CRM bleiben gesperrt (stehen hier nicht).
   'team/crm': o('GET,POST', 'crm', 'Kontakte, Firmen, Deals, Follow-ups der freigegebenen Gesellschaften — gefiltert, ohne Löschen.'),
   // 14.11. (Kevin: „Stellen + senden, Rabatt braucht Freigabe.“): Angebote & Verträge der Sicht (lib/crm/team-angebot.ts) — Abweichung vom Katalog nur mit Freigabe.
   'team/angebot': o('GET,POST', 'crm', 'Angebote und Verträge der freigegebenen Gesellschaften: Katalog zum Listenpreis stellen und über Brevo senden, Abweichungen nur nach Freigabe.'),

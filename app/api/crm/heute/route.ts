@@ -10,7 +10,7 @@
 import { kontakteFuerVerarbeitung } from '@/lib/crm/verarbeitung';
 import { imHaushaltDesInhabers } from '@/lib/zugang/haushalt-inhaber';
 import { NextResponse } from 'next/server';
-import { personAus } from '@/lib/zoe/raum';
+import { personAus } from '@/lib/manni/raum';
 import { localDay } from '@/lib/zeit';
 import { anzeigename } from '@/lib/make-one/crm';
 import { ladeCrm } from '@/lib/crm/speicher';

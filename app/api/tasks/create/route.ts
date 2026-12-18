@@ -1,4 +1,4 @@
-// ─── MAKE OS — Aufgabe anlegen (Agenten, Meeting, Tageslauf, ZOE) ───────────
+// ─── MAKE OS — Aufgabe anlegen (Agenten, Meeting, Tageslauf, Manni) ───────────
 // Hängt eine gültige Aufgabe an den Aufgaben-Bestand an. Nur auf Klick des Nutzers bzw. im Auftrag einer Person
 // (Human-in-the-Loop); der Takt (Dienstweg ohne Person) darf als Systemlauf anlegen.
 //

@@ -6,7 +6,7 @@
 
 import { createHash } from 'crypto';
 import { loadJson, updateJson } from '@/lib/store/local-db';
-import { speicherFuer } from '@/lib/zoe/raum';
+import { speicherFuer } from '@/lib/manni/raum';
 import { koerperAnwenden, koerperSaeubern, KoerperFehler, type KoerperStand } from './koerper';
 
 /** Stand des Profils (Fingerabdruck); ohne Bestand `leer`. */

@@ -1119,7 +1119,7 @@ export interface CrmBestand {
   wertelisten?: Wertelisten;
   /**
    * Scoring-Einstellungen (03.10., lib/crm/scoring.ts) — NUR beim Lesen angehängt (`ladeCrm`, aus dem eigenen Bestand
-   * `crm-scoring`), nie im Bestand `crm` gespeichert. So sehen Leads, Akte, Lifecycle, Segmente und ZOE überall dieselben Werte.
+   * `crm-scoring`), nie im Bestand `crm` gespeichert. So sehen Leads, Akte, Lifecycle, Segmente und Manni überall dieselben Werte.
    */
   scoring?: import('./scoring').ScoringEinstellungen;
   /** Wahrscheinlichkeiten je Stufe, von Hand überschreibbar (wie in KEMARIS Operations „von_hand“). */

@@ -1,5 +1,5 @@
 // ─── Demo: KI-Beispiele (15.10., Abnahme 2 B13 — Kevin: „Beispiel-Ergebnisse säen“) ──────────────────────────────────────────────────────
-// Wächter: (1) die Demo zeigt KI-Beispiele — Heads, Head of Finance, ZOE-Stapel, ZOE-Gespräch —, jedes mit der Marke `beispiel: true` an den Daten;
+// Wächter: (1) die Demo zeigt KI-Beispiele — Heads, Head of Finance, Manni-Stapel, Manni-Gespräch —, jedes mit der Marke `beispiel: true` an den Daten;
 // (2) eine Live-Instanz ohne Demo-Marke bzw. ohne MAKE_OS_DEMO=1 bekommt NIE Beispiele (der Riegel sitzt in der Saat-Funktion selbst);
 // (3) die Oberfläche zeigt die Marke an jedem dieser Orte (Chip „Beispiel“). Eigener Datenordner, erfundene Daten.
 import { describe, it, expect, afterAll, vi } from 'vitest';
@@ -22,7 +22,7 @@ const db = await import('@/lib/store/local-db');
 const { beispieleErlaubt, istBeispiel } = await import('@/lib/demo/beispiel');
 const { kiBeispieleSaen } = await import('@/lib/demo/saat-ki');
 const { DEMO_MARKE } = await import('@/lib/demo/schutz');
-const { vorschlagAnzeige } = await import('@/lib/zoe/vorschlag-anzeige');
+const { vorschlagAnzeige } = await import('@/lib/manni/vorschlag-anzeige');
 
 const kontext = () => ({ lena: 'lena', jonas: 'jonas', haushalt: 'demo', heute: '2026-10-15', jetzt: new Date('2026-10-15T08:00:00.000Z'), kontaktId: (k: string) => `c-${k}` });
 const nichtsGeschrieben = async () => {
@@ -54,10 +54,10 @@ describe('Riegel: Beispiele nur in einer Demo-Instanz', () => {
 });
 
 describe('Demo zeigt KI-Beispiele — jedes als Beispiel markiert', () => {
-  it('Heads, Head of Finance, ZOE-Stapel und ZOE-Gespräch', async () => {
+  it('Heads, Head of Finance, Manni-Stapel und Manni-Gespräch', async () => {
     process.env.MAKE_OS_DEMO = '1';
     const r = await kiBeispieleSaen(kontext());
-    expect(Object.fromEntries(r.map(s => [s.name, s.anzahl]))).toMatchObject({ 'KI-Beispiele: ZOE-Stapel': 1, 'KI-Beispiele: ZOE-Gespräch': 1 });
+    expect(Object.fromEntries(r.map(s => [s.name, s.anzahl]))).toMatchObject({ 'KI-Beispiele: Manni-Stapel': 1, 'KI-Beispiele: Manni-Gespräch': 1 });
     for (const h of ['sales', 'marketing', 'event']) {
       const st = await db.loadJson<{ berichte: { beispiel?: true; antwort: { zusammenfassung: string } }[]; vorschlaege: { beispiel?: true; status: string; frist: string | null }[] }>(`head-${h}`);
       expect(st?.berichte.length, h).toBe(1);
@@ -81,7 +81,7 @@ describe('Demo zeigt KI-Beispiele — jedes als Beispiel markiert', () => {
     // Ein zweites Säen legt nichts doppelt an (feste Kennungen).
     await kiBeispieleSaen(kontext());
     expect((await db.loadJson<{ berichte: unknown[] }>('head-sales'))!.berichte.length).toBe(1);
-    // Das ZOE-Gespräch: Antworten von ZOE tragen KI- und Beispiel-Marke.
+    // Das Manni-Gespräch: Antworten von Manni tragen KI- und Beispiel-Marke.
     const { bestandLesen, eigeneFaedenLesen } = await import('@/lib/agenten/faeden-server');
     const koepfe = (await bestandLesen('lena')).faeden.filter(k => k.agent.art === 'zoe');
     expect(koepfe).toHaveLength(1);

@@ -9,7 +9,7 @@
 // Jeder Zustand steht in der Adresse (lib/aufgaben/adresse.ts, `WEG.aufgaben`) — alte Links (?offen=, ?r=, ?space=)
 // gelten weiter. Regeln rein in lib/aufgaben/*; Schreiben über den Aufgaben-Kontext (Einzeländerungen mit Stand).
 // Andere Pakete hängen sich mit wenigen Zeilen ein: Dateien (C2) über ProjektDateien, Wiederkehrend/Vorlagen (C3),
-// ZOE-Stapel (C4, Kachel „Wartet auf Freigabe“), weitere Ansichten (C5, `ansicht=`).
+// Manni-Stapel (C4, Kachel „Wartet auf Freigabe“), weitere Ansichten (C5, `ansicht=`).
 // Paket T2 (29.09.): Filter „Alle · Meine · Beteiligt“, Suchfeld (Titel + Beschreibung, `suchPasst`, #58), Rückfragen und
 // „Rückgängig“ über den HandlungProvider, Fokus zurück auf die Zeile nach dem Schließen (#89), Hinweis bei toten Links (#45).
 // Werkzeug (22.10. abends, lib/make-one/werkzeuge.ts `AUFGABEN_WERKZEUG`): die frühere Leiste Überblick · Privat · Firmen ▾ · Mandanten ▾ · Archiv ist das Menü
@@ -44,7 +44,7 @@ import { BereichAutomationen } from '../werkzeug/BereichAutomationen';
 import { AUFGABEN_SPACES, AUFGABEN_WERKZEUG } from '@/lib/make-one/werkzeuge';
 import { AufgabenUeberblick, AufgabenArchiv } from './Ueberblick';
 import { VorlagenKnopf } from './VorlagenDialog';
-import { ZoeAufgabenSicht } from './ZoeAufgabe';
+import { ManniAufgabenSicht } from './ManniAufgabe';
 import { NeuAnfangenKnopf } from './NeuAnfangen';
 import { HandlungProvider } from './Handlung';
 import { suchPasst } from '@/lib/text/such-norm';
@@ -167,7 +167,7 @@ export function AufgabenRaum() {
   const darstellung = adresse.darstellung === 'board' || adresse.darstellung === 'tabelle' || adresse.darstellung === 'kalender' || adresse.darstellung === 'zoe' || adresse.darstellung === 'zeitstrahl' ? adresse.darstellung : 'liste';
   // Zeitstrahl (Seil, 07.10.): bis 08.10. nur im alten Bau /os/aufgaben/board — jetzt eine Darstellung des Überblicks (`ansicht=zeitstrahl`).
   const seilSchluessel = useMemo(() => state.tasks.map(t => `${t.id}:${t.status}:${t.dueDate ?? ''}:${t.zielId ?? ''}:${(t.abhaengigVon ?? []).join(',')}`).join('|'), [state.tasks]);
-  const zoeSicht = <ZoeAufgabenSicht state={state} personen={personen} ich={ich} offenId={offenId} onOeffnen={id => setOffen(offenId === id ? null : id)} />;
+  const manniSicht = <ManniAufgabenSicht state={state} personen={personen} ich={ich} offenId={offenId} onOeffnen={id => setOffen(offenId === id ? null : id)} />;
   const board = darstellung === 'board';
   // Tabelle/Kalender (C5): Kontext = Space bzw. Projekt, dazu die Liste aus der Adresse.
   const imKontext = imRaum.filter(t => !adresse.l || t.listeId === adresse.l);
@@ -204,7 +204,7 @@ export function AufgabenRaum() {
     : darstellung === 'tabelle'
       ? <AnsichtTabelle state={state} dispatch={dispatch} spaceId={raum.id} aufgaben={imKontext} personen={personen} heute={heute} ich={ich} offenId={offenId} onOeffnen={id => setOffen(offenId === id ? null : id)} />
     : darstellung === 'zoe'
-      ? zoeSicht
+      ? manniSicht
     : darstellung === 'kalender'
       ? <AnsichtKalender state={state} dispatch={dispatch} aufgaben={imKontext} offenId={offenId} onOeffnen={id => setOffen(offenId === id ? null : id)} />
     : projektId
@@ -216,7 +216,7 @@ export function AufgabenRaum() {
           )}
         </>);
 
-  // Darstellung (Liste · Board · Tabelle · Kalender · ZOE): am Rechner im Kopf, am Handy als eigene wischbare Zeile im Inhalt (Standard: breite Umschalter nicht im Kopf).
+  // Darstellung (Liste · Board · Tabelle · Kalender · Manni): am Rechner im Kopf, am Handy als eigene wischbare Zeile im Inhalt (Standard: breite Umschalter nicht im Kopf).
   const darstellungWahl = <Segmente liste={[{ id: 'liste', label: 'Liste' }, { id: 'board', label: 'Board' }, { id: 'tabelle', label: 'Tabelle' }, { id: 'kalender', label: 'Kalender' }, { id: 'zoe', label: assistentName() }]} aktiv={darstellung} onWahl={a => gehe({ ...adresse, darstellung: a === 'liste' ? undefined : a }, 'replace')} />;
   // Der Zeitstrahl ist seit 22.10. abends ein Punkt im Werkzeug-Menü — hier bleibt nur „Neu anfangen …“.
   const nebenWege = <>{!raum && adresse.ansicht !== 'automationen' && <NeuAnfangenKnopf klein />}</>;
@@ -272,7 +272,7 @@ export function AufgabenRaum() {
       )}
 
       {ready && adresse.ansicht === 'ueberblick' && (darstellung === 'zoe'
-        ? <>{offen && <div style={{ marginBottom: 14 }}>{detail(offen)}</div>}{zoeSicht}</>
+        ? <>{offen && <div style={{ marginBottom: 14 }}>{detail(offen)}</div>}{manniSicht}</>
         : darstellung === 'zeitstrahl'
         ? <Seil ebene="aufgaben" bereich={adresse.bereich ?? bereichGemerkt} titel="Zeitstrahl · Stränge zum Ziel" i={1} schluessel={seilSchluessel} />
         // Sicht Privat · Business (10.10.): der Überblick zeigt nur den Bereich der Adresse bzw. des Kopf-Schalters — vorher zeigte Privat auch

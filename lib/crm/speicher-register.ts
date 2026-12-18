@@ -53,7 +53,7 @@ export const INSTANZ_ZUORDNUNGEN: readonly InstanzZuordnung[] = ['privat', 'busi
 const mit = (e: SpeicherEintrag, a: Angaben): SpeicherEintrag => ({ ...e, ...a });
 /** Gesundheitsdaten der Person selbst (Art. 9): Grundlage und Wege — eine Formulierung für alle Gesundheits-Bestände. */
 const GESUNDHEIT: Angaben = {
-  rechtsgrundlage: 'Art. 9 Abs. 2 lit. a DSGVO — ausdrückliche Einwilligung der Person, getrennt je Zweck (05.10., `gesundheit-einwilligungen`): (a) verarbeiten, (b) an die KI, (c) mit dem Partner teilen inkl. dessen ZOE; an andere Konten nur über „Teilen“ (Konto › teilt.gesundheit), an ZOE/KI-Läufe nur mit (b), an die ZOE des Partners nur mit (b)+(c)',
+  rechtsgrundlage: 'Art. 9 Abs. 2 lit. a DSGVO — ausdrückliche Einwilligung der Person, getrennt je Zweck (05.10., `gesundheit-einwilligungen`): (a) verarbeiten, (b) an die KI, (c) mit dem Partner teilen inkl. dessen Manni; an andere Konten nur über „Teilen“ (Konto › teilt.gesundheit), an Manni/KI-Läufe nur mit (b), an den Manni des Partners nur mit (b)+(c)',
   art15: 'die Person sieht und exportiert ihre Werte selbst (Gesundheit); andere Konten sehen sie nur bei „Teilen“',
   loeschfrist: 'bis die Person sie löscht bzw. ihr Konto entfernt wird',
   kategorie: ['art9'],
@@ -232,17 +232,17 @@ const REGISTER_EINTRAEGE: readonly SpeicherEintrag[] = [
     art15: 'über die Nachricht in der Inbox (Download auf Klick); in der Kontakt-Auskunft über die Nachricht gezählt',
     loeschfrist: 'Frist „WhatsApp-Medien“ (Vorgabe 90 Tage, einstellbar 7–365) — danach nur noch der Hinweis an der Nachricht; größer als 25 MB wird nie abgelegt',
   }),
-  // ZOE auf WhatsApp (08.10., lib/zoe-whatsapp/*): die eigene ZOE-Nummer der Instanz (Meta, Auftragsverarbeiter) — Kanal JE PERSON, nur die
+  // Manni auf WhatsApp (08.10., lib/manni-whatsapp/*): die eigene Manni-Nummer der Instanz (Meta, Auftragsverarbeiter) — Kanal JE PERSON, nur die
   // Personen des Haushalts selbst; fremde Nummern werden nur gezählt (`zoe-whatsapp-zustand`), nie gespeichert.
-  mit(H('zoe-kanal--*', 'ZOE-Kanal auf WhatsApp je Person: eigene Handynummer (nur solange verbunden), Nachweis der Einwilligung und der Ausnahme „Inhalte senden“ (Ereignisse, nur anhängend, ohne Nummer), 24-h-Fenster, was die Vorlage „Briefing bereit“ angekündigt hat, kurzlebiger Eingang (Nachrichten bis zur Verarbeitung), Verweise auf eigene Vorschläge, Sprachnachrichten (Metadaten; Dateien in zoe-whatsapp-medien).'), {
+  mit(H('zoe-kanal--*', 'Manni-Kanal auf WhatsApp je Person: eigene Handynummer (nur solange verbunden), Nachweis der Einwilligung und der Ausnahme „Inhalte senden“ (Ereignisse, nur anhängend, ohne Nummer), 24-h-Fenster, was die Vorlage „Briefing bereit“ angekündigt hat, kurzlebiger Eingang (Nachrichten bis zur Verarbeitung), Verweise auf eigene Vorschläge, Sprachnachrichten (Metadaten; Dateien in zoe-whatsapp-medien).'), {
     rechtsgrundlage: 'Art. 6 Abs. 1 lit. a DSGVO — Einwilligung der Person (Wortlaut + Fassung als Nachweis), jederzeit widerrufbar mit „STOP“ oder „Trennen“; Inhalte (Gesundheit, Finanzen, Kontakte) nur mit der gesonderten Ausnahme „Inhalte senden“, Gesundheitswerte zusätzlich nur über die Art.-9-Wege',
-    art15: 'Konto › ZOE auf WhatsApp zeigt Verbindung (Nummer maskiert), Nachweise und Sprachnachrichten; Konto › Meine Daten exportiert den Bestand',
+    art15: 'Konto › Manni auf WhatsApp zeigt Verbindung (Nummer maskiert), Nachweise und Sprachnachrichten; Konto › Meine Daten exportiert den Bestand',
     loeschfrist: '„Trennen“/„STOP“ entfernt Nummer, Eingang, Ausstehendes und Sprachnachrichten sofort (der Nachweis der Einwilligung bleibt); Sprachnachrichten nach 30 Tagen; Konto löschen entfernt alles',
   }),
-  K('zoe-whatsapp-zustand', 'Zustand der ZOE-Nummer (je Instanz): Webhook zuletzt/Zähler, Nachrichten fremder Nummern NUR als Zahl, verworfene Nachrichten (Zahl), Zustand des Zugriffsschlüssels, Vorlagen- und Telefon-Cache der eigenen Nummer, Zeitpunkte „nicht zugestellt“ — keine Personendaten, nie der Schlüssel.'),
-  mit({ muster: 'zoe-whatsapp-medien', bezug: 'haushalt', behandlung: 'ausgenommen', grund: 'Sprachnachrichten der Personen des Haushalts an die ZOE-Nummer (Dateien <daten>/zoe-whatsapp-medien, verschlüsselt wie die Dateiablage, Name = Fingerabdruck der WAMID). Kein Bestand — der Verweis steht im Kanal der Person (zoe-kanal--*); Dateien ohne Verweis entfernt der Takt (lib/zoe-whatsapp/medien.ts).' }, {
+  K('zoe-whatsapp-zustand', 'Zustand der Manni-Nummer (je Instanz): Webhook zuletzt/Zähler, Nachrichten fremder Nummern NUR als Zahl, verworfene Nachrichten (Zahl), Zustand des Zugriffsschlüssels, Vorlagen- und Telefon-Cache der eigenen Nummer, Zeitpunkte „nicht zugestellt“ — keine Personendaten, nie der Schlüssel.'),
+  mit({ muster: 'zoe-whatsapp-medien', bezug: 'haushalt', behandlung: 'ausgenommen', grund: 'Sprachnachrichten der Personen des Haushalts an die Manni-Nummer (Dateien <daten>/zoe-whatsapp-medien, verschlüsselt wie die Dateiablage, Name = Fingerabdruck der WAMID). Kein Bestand — der Verweis steht im Kanal der Person (zoe-kanal--*); Dateien ohne Verweis entfernt der Takt (lib/manni-whatsapp/medien.ts).' }, {
     rechtsgrundlage: 'wie zoe-kanal--* (Art. 6 Abs. 1 lit. a DSGVO, Einwilligung der Person)',
-    art15: 'Konto › ZOE auf WhatsApp: nur die Person selbst hört ihre Sprachnachrichten (Download auf Klick)',
+    art15: 'Konto › Manni auf WhatsApp: nur die Person selbst hört ihre Sprachnachrichten (Download auf Klick)',
     loeschfrist: '30 Tage; „Trennen“/„STOP“ und Konto löschen sofort; ohne Verweis entfernt der nächste Takt die Datei',
   }),
   T('kemaris-calendar', 'Alter Kalender-Zwischenspeicher (M365-Snapshot, seit 09.10. ohne Leser) — Termin bleibt, Name/Adresse getilgt.', 'kalender-caches'),
@@ -262,7 +262,7 @@ const REGISTER_EINTRAEGE: readonly SpeicherEintrag[] = [
   // Getestet: tests/firma-archiv.test.ts (Sicherung vor dem ersten Schritt, 30 Tage, Art. 17), tests/datenschutz-art17-weitere.test.ts.
   { muster: 'kalender-sicherung', bezug: 'dritte', behandlung: 'ausgenommen', grund: 'Stand der täglichen Kalender-Sicherung (nur Dateinamen/Zahlen); die verschlüsselten Tagesdateien im Archiv enthalten Termine (−400 … +800 Tage) samt Teilnehmern, gehen nicht ins Nachtarchiv und laufen nach 14 Tagen ab — Löschung in Apple, danach spätestens nach 14 Tagen auch in der Kalender-Sicherung (Hetzner-Abbilder: 7 Tage).' },
   T('meetings', 'Meeting-Protokolle — bleiben, Name/Adresse getilgt.'),
-  T('zoe-verlauf', 'Gespräche mit ZOE — bleiben, die Person getilgt.', 'zoe-verlauf'),
+  T('zoe-verlauf', 'Gespräche mit Manni — bleiben, die Person getilgt.', 'zoe-verlauf'),
   E('zoe-gedaechtnis', 'Fakten, die die Person nennen, raus.', 'zoe-gedaechtnis'),
   E('zoe-protokoll', 'Einträge, die die Person nennen, raus (seit 29.09. ohnehin nur Kennungen + Feldnamen).', 'zoe-arbeitslisten'),
   E('zoe-stapel', 'Vorschläge, die die Person nennen, raus (offene und entschiedene).', 'zoe-arbeitslisten'),
@@ -272,7 +272,7 @@ const REGISTER_EINTRAEGE: readonly SpeicherEintrag[] = [
   T('aenderungsprotokoll--*', 'Änderungsprotokoll — bleibt (nur Feldnamen), Fingerabdruck der Person → c#geloescht. Seit 05.10. mit Hash-Kette und Siegel (lib/store/protokoll-kette.ts).', 'aenderungsprotokoll'),
   // Lese-Protokoll (05.10., lib/store/leseprotokoll.ts): wer Gesundheit/Erholung, Finanzen, Kontakt-/Firmenakten und das
   // Gesellschafts-Register gelesen hat — nur Metadaten, Kennungen als Fingerabdruck, mit Hash-Kette.
-  mit(T('leseprotokoll--*', 'Lese-Protokoll je Haushalt und Monat — wer (Konto/ZOE/System), wann, welcher Bereich, wessen Daten (Konto), Umfang und Kennungen nur als Fingerabdruck; nie Inhalte. Art. 17: Fingerabdruck der Person → c#geloescht, der Zugriff bleibt belegt.'), {
+  mit(T('leseprotokoll--*', 'Lese-Protokoll je Haushalt und Monat — wer (Konto/Manni/System), wann, welcher Bereich, wessen Daten (Konto), Umfang und Kennungen nur als Fingerabdruck; nie Inhalte. Art. 17: Fingerabdruck der Person → c#geloescht, der Zugriff bleibt belegt.'), {
     rechtsgrundlage: 'Art. 6 Abs. 1 lit. c i. V. m. Art. 5 Abs. 2 und Art. 32 Abs. 1 lit. b/d DSGVO (Nachweis- und Sicherheitspflicht: Zugriffe auf besonders schutzwürdige Daten nachvollziehbar)',
     art15: 'Konten: Einstellungen › Datenschutz › Nachweise (Inhaber) bzw. auf Anfrage beim Inhaber; Kontakte: Fingerabdrücke über die Auskunft auflösbar',
     loeschfrist: '12 Monate (ältere Monate leert die nächtliche Durchsicht, Vermerk mit Anzahl bleibt), in Sicherungen bis zu 12 Monate länger',
@@ -283,7 +283,7 @@ const REGISTER_EINTRAEGE: readonly SpeicherEintrag[] = [
   // ── Agenten-Bereich (08.10. spät, Paket 0 „Vertrag“; Namen: lib/agenten/typen.ts, AGENTEN_KONZEPT.md C4/C11) ──
   // Threads, Skills, Hintergrundaufgaben können Text Dritter tragen (Kontaktnamen, Mails, Web) → Art. 17 tilgt Nennungen (person-weitere.ts),
   // der Eintrag bleibt. Bestände je Person gehören zu Konto-Export/-Löschen (lib/datenschutz/konto-daten.ts PERSON_BESTAENDE).
-  mit(T('agenten-faeden--*', 'Index der Threads je Person mit ZOE, Heads und Mitarbeitern (seit E3, 09.10.: je Thread nur der Kopf — Titel, Agent, Status, Lauf-Fortschritt, Kosten, Zähler — und das Gedächtnis „Persönlich“; seit 10.10. die eigene Wahl des Chats unten „passender Head“/„immer ZOE“, keine Inhalte; Altbestand: alle Threads ganz) — auch Business-Threads gehören der Person (Antwort 13); Nennungen Dritter getilgt, der Thread bleibt.', 'zoe-verlauf'), {
+  mit(T('agenten-faeden--*', 'Index der Threads je Person mit Manni, Heads und Mitarbeitern (seit E3, 09.10.: je Thread nur der Kopf — Titel, Agent, Status, Lauf-Fortschritt, Kosten, Zähler — und das Gedächtnis „Persönlich“; seit 10.10. die eigene Wahl des Chats unten „passender Head“/„immer Manni“, keine Inhalte; Altbestand: alle Threads ganz) — auch Business-Threads gehören der Person (Antwort 13); Nennungen Dritter getilgt, der Thread bleibt.', 'zoe-verlauf'), {
     rechtsgrundlage: 'Art. 6 Abs. 1 lit. b DSGVO (Nutzung der Software durch die Kontoperson); Daten Dritter darin Art. 6 Abs. 1 lit. f (eigene Arbeit organisieren); Gesundheitswerte nur über die Art.-9-Wege mit Einwilligung (b)',
     art15: 'die Person sieht ihre Threads im Agenten-Bereich; Konto › Meine Daten exportiert den Bestand; Kontakte: die Auskunft nennt Threads, die sie nennen',
     loeschfrist: 'Frist „zoe-verlauf“ (Vorgabe 12 Monate nach der letzten Nachricht, Stammdaten › Datenschutz): der tägliche Löschfristen-Lauf entfernt abgelaufene Threads und persönliche Merksätze je Person (laufende Threads bleiben bis zum Ende des Laufs; 09.10., Agenten-Datenschicht); vorher löscht die Person den Thread bzw. ihr Konto',
@@ -505,7 +505,7 @@ const REGISTER_EINTRAEGE: readonly SpeicherEintrag[] = [
   }),
   // Familie & Partnerschaft (29.09., K2 — Name dynamisch `familie--<haushalt>`, der Scanner sieht ihn nicht; hier trotzdem
   // eingetragen): „Unsere Menschen“ tragen Name und Geburtstag Dritter — persönlich-familiär (Art. 2 Abs. 2 lit. c DSGVO),
-  // gepflegt nur vom Haushalt, nie im CRM, nie in einem Agentenpaket außer dem eigenen ZOE-Kontext. Eine verknüpfte
+  // gepflegt nur vom Haushalt, nie im CRM, nie in einem Agentenpaket außer dem eigenen Manni-Kontext. Eine verknüpfte
   // CRM-Person (`kontaktId`) verliert bei Art. 17 nur die Verknüpfung (Kennung zeigt ins Leere, der Kalender zeigt dann
   // allein den Familien-Eintrag).
   // Angaben 29.11. (Go-live privat): Art. 15 über `familieVonPerson`, Art. 17 über `familieOhnePerson` (lib/familie/ohne-person.ts).
@@ -625,7 +625,7 @@ const REGISTER_EINTRAEGE: readonly SpeicherEintrag[] = [
   mit(H('sport--*', 'Sport je Person — eigene Gesundheitsdaten.'), GESUNDHEIT),
   mit(H('vitals', 'Körperwerte (Erstkonto, Whoop) — eigene Gesundheitsdaten.'), GESUNDHEIT),
   // Kapazität (04.10.) liest daraus NUR den Ø-Recovery-Wert, NUR mit eigener Einwilligung der Person und wenn sie mit allen Konten teilt, und nur als
-  // Team-Faktor (lib/kapazitaet/server.ts); nie in Business-Index, ZOE oder Protokolle (`ohneGesundheit`, Test kapazitaet-route).
+  // Team-Faktor (lib/kapazitaet/server.ts); nie in Business-Index, Manni oder Protokolle (`ohneGesundheit`, Test kapazitaet-route).
   mit(H('vitals--*', 'Körperwerte je Person — eigene Gesundheitsdaten.'), GESUNDHEIT),
   // 10.10. (Inventur Trennung): der Name entsteht über speicherFuer('gesundheit-index', person) — der Scanner sah ihn nicht.
   mit(H('gesundheit-index', 'Gesundheits-Index (Erstkonto) — Verlauf und Schwellen aus eigenen Gesundheitswerten.'), GESUNDHEIT),
@@ -726,11 +726,11 @@ const REGISTER_EINTRAEGE: readonly SpeicherEintrag[] = [
     art15: 'Konto › Meine Daten (Export `protokolle.anmeldungen`, GET /api/konto/daten); die letzten Anmeldungen zeigt Konto › Name & Passwort',
     loeschfrist: '12 Monate (rollend bei jedem neuen Eintrag, Notbremse 50 000); Konto gelöscht: die Einträge bleiben als Nachweis, die Kennung der Person wird „[gelöscht]“',
   }),
-  H('content-entwuerfe', 'Eigene Marketing-Entwürfe (ZOE) — Themen und Texte des Haushalts, keine Kartei-Daten.'),
+  H('content-entwuerfe', 'Eigene Marketing-Entwürfe (Manni) — Themen und Texte des Haushalts, keine Kartei-Daten.'),
   H('delegation-runde', 'Delegations-Vorschläge an Personen des Haushalts (Aufgaben-Titel).'),
   { muster: 'anfragen-ergebnis', bezug: 'dritte', behandlung: 'ausgenommen', grund: 'Idempotenz-Ablage (lib/store/anfragen.ts): Antworten höchstens 24 h, danach automatisch weg — kein eigener Löschlauf nötig.' },
   mit(H('gesundheit-takt', 'Eigene Gesundheitsdaten des Haushalts.'), GESUNDHEIT),
-  // Je Person seit 08.10. spät (Datenschutz vor dem Upload): Altbestand ohne Suffix nur beim Inhaber (lib/zoe/raum.ts `eigenerSpeicher`).
+  // Je Person seit 08.10. spät (Datenschutz vor dem Upload): Altbestand ohne Suffix nur beim Inhaber (lib/manni/raum.ts `eigenerSpeicher`).
   mit(H('gesundheitszeit', 'Gesundheits-Zeit (Schalter an/aus, nur Uhrzeiten) — Altbestand ohne Suffix, gehört dem Inhaber.'), GESUNDHEIT),
   mit(H('gesundheitszeit--*', 'Gesundheits-Zeit je Person (Schalter an/aus, nur Uhrzeiten) — liest und schaltet nur die Person selbst.'), GESUNDHEIT),
   mit(H('health-log', 'Eigene Gesundheitsdaten des Haushalts.'), GESUNDHEIT),
@@ -861,7 +861,7 @@ const REGISTER_EINTRAEGE: readonly SpeicherEintrag[] = [
     loeschfrist: '12 Monate (Tagesdateien älter als die Aufbewahrung entfernt das Protokoll einmal am Tag samt Tagessicherungen; alte Monatsdateien werden geleert, Marke „bereinigt“)',
   }),
   // Lauf-Spur (10.10., Paket V1 „Messen & sparen“, Entscheidung 10.10.: eigene Spur im Server, nur Metadaten, Hash-Kette): je Abschnitt einer
-  // Agenten-Kette (ZOE-Zug, Head-/Mitarbeiter-Lauf, Modellaufruf über einen Sprung) EIN Eintrag — getrennt je Bereich (lib/agenten/spur.ts).
+  // Agenten-Kette (Manni-Zug, Head-/Mitarbeiter-Lauf, Modellaufruf über einen Sprung) EIN Eintrag — getrennt je Bereich (lib/agenten/spur.ts).
   mit(H('lauf-spur--privat--*', 'Lauf-Spur des Privat-Bereichs je Berliner Monat: je Abschnitt Kette/Lauf-Kennung, Art, Agent (Kennwort), Person (Speichername), Start/Dauer, Zeit bis zum ersten Wort, Modell, Token inkl. Cache, geschätzte Kosten, Zahl der Werkzeug- und Modellaufrufe, Ergebnis-Klasse — NIE Inhalte, Prompts, Antworten, Titel oder Namen (lib/agenten/spur-server.ts, Hash-Kette).'), {
     rechtsgrundlage: 'Art. 6 Abs. 1 lit. f DSGVO (Betrieb, Kostenkontrolle und Fehlersuche der Agenten), Art. 5 Abs. 2 und Art. 32 (Nachvollziehbarkeit)',
     art15: 'GET /api/agenten/kosten (eigene Abschnitte, Agenten › ⋯ › Kosten je Auftrag); Konto-Export (eigene Einträge unter „protokolle“)',
@@ -883,7 +883,7 @@ const REGISTER_EINTRAEGE: readonly SpeicherEintrag[] = [
     art15: 'über die Metadaten (ki-medien--<haushalt>)',
     loeschfrist: 'mit dem Eintrag (Papierkorb 30 Tage)',
   }),
-  mit(T('ki-tiefenbericht--*', 'Tiefenberichte zum Lesen (Gemini Deep Research über Vertex) je Person: eigene Frage, Bericht, Quellen, Suchvorschläge. NUR die fragende Person liest ihn — nie Brain, nie ZOE/Agenten, nie Suche (Google-Bedingungen, lib/ki/tiefenbericht.ts).'), {
+  mit(T('ki-tiefenbericht--*', 'Tiefenberichte zum Lesen (Gemini Deep Research über Vertex) je Person: eigene Frage, Bericht, Quellen, Suchvorschläge. NUR die fragende Person liest ihn — nie Brain, nie Manni/Agenten, nie Suche (Google-Bedingungen, lib/ki/tiefenbericht.ts).'), {
     rechtsgrundlage: 'Art. 6 Abs. 1 lit. b DSGVO (Nutzung durch die Kontoperson)',
     art15: 'die Person sieht ihre Berichte selbst; Konto › Meine Daten exportiert sie (PERSON_BESTAENDE)',
     loeschfrist: '30 Tage nach Fertigstellung (eng gefasster „Verlauf“ nach den Bedingungen des Anbieters); Konto löschen entfernt den Bestand',
@@ -941,14 +941,14 @@ const REGISTER_EINTRAEGE: readonly SpeicherEintrag[] = [
   }),
   // Heute › Top 3 (10.10., Branch `heute-top3`): die eigene Auswahl der drei wichtigsten Aufgaben je Tag und Bereich — nur Aufgaben-Kennungen und der
   // Zeitpunkt, keine Titel, keine Dritten. Immer mit Suffix, nur die Person selbst (GET/PUT /api/heute/top3 liefern nur die eigenen).
-  // Planung mit ZOE (31.10.): der bereitgelegte Wochenvorschlag je Woche und Bereich — Blöcke mit Zeiten, Kennungen und Titeln der EIGENEN Aufgaben/
+  // Planung mit Manni (31.10.): der bereitgelegte Wochenvorschlag je Woche und Bereich — Blöcke mit Zeiten, Kennungen und Titeln der EIGENEN Aufgaben/
   // Meilensteine, Sätze des Regelwerks. Immer mit Suffix, nur die Person selbst (GET/POST /api/planung/wochenvorschlag).
   mit(H('wochenvorschlag--*', 'Wochenvorschlag je Person (vorgeschlagene Fokus-Blöcke mit Zeiten, Aufgaben-Kennungen und -Titeln, Begründungen, was übernommen ist) — nur die Person selbst liest und schreibt ihn.'), {
     rechtsgrundlage: 'Art. 6 Abs. 1 lit. b DSGVO — die eigene Wochenplanung in der Software',
     art15: 'Konto › Meine Daten exportiert den Bestand; Kalender › Planen zeigt den Vorschlag',
     loeschfrist: 'rollend 6 Wochen (ältere Wochen fallen beim Schreiben heraus); Konto löschen entfernt den Bestand samt Tageskopien',
   }),
-  mit(H('heute-top3--*', 'Top 3 des Tages je Person (Aufgaben-Kennungen je Tag und Bereich, Zeitpunkt, ob von ZOE vorgeschlagen oder von Hand) — nur die Person selbst liest und schreibt sie.'), {
+  mit(H('heute-top3--*', 'Top 3 des Tages je Person (Aufgaben-Kennungen je Tag und Bereich, Zeitpunkt, ob von Manni vorgeschlagen oder von Hand) — nur die Person selbst liest und schreibt sie.'), {
     rechtsgrundlage: 'Art. 6 Abs. 1 lit. b DSGVO — die eigene Tagesplanung in der Software',
     art15: 'Konto › Meine Daten exportiert den Bestand; Heute › Top 3 zeigt die Festlegung des Tages',
     loeschfrist: 'rollend 45 Tage (ältere Tage fallen beim Schreiben heraus); Konto löschen entfernt den Bestand samt Tageskopien',
@@ -1156,7 +1156,7 @@ const REGISTER_EINTRAEGE: readonly SpeicherEintrag[] = [
   K('brain-app-spiegel', 'Riegel des _App-Spiegels (Tag + Stände).'),
   K('business-einstellungen', 'Einstellungen des Business-Index.'),
   K('business-verlauf', 'Verlauf des Business-Index (Zahlen).'),
-  K('zoe-chargen--*', 'ZOE-Chargen: nur Kennungen von Aufgaben/Vorschlägen und Feldstände, keine Texte.'),
+  K('zoe-chargen--*', 'Manni-Chargen: nur Kennungen von Aufgaben/Vorschlägen und Feldstände, keine Texte.'),
   K('aufgaben-dateien--*', 'Aufgaben-Ablage (Dateien zu Aufgaben, lib/dateien/aufgaben-ablage.ts) — Kontakt-Dateien liegen in crm-dateien--*.'),
   // Datenschutz-Einrichtung der Instanz (05.10., lib/datenschutz/einrichtung.ts): Verantwortlicher (Name/Firma, Anschrift, Kontakt, ggf.
   // Datenschutzbeauftragter — Pflichtangabe nach Art. 13/30) und das Empfänger-/AVV-Register (Firmen, keine Personen Dritter).
@@ -1167,7 +1167,7 @@ const REGISTER_EINTRAEGE: readonly SpeicherEintrag[] = [
   }),
   // Ereignisse (09.10., E1 „Ereignisstelle“, lib/ereignisse): NUR Kennungen (Mail-, Buchungs-, Deal-, Aufgaben-Kennung, Kontakt-/Firmen-Kennung im
   // Bezug), Art, Bereich, für wen sichtbar, Zeitpunkt — nie Betreff, Text, Beträge, Namen oder Adressen. Rollend nach Frist „ereignisse“.
-  mit(E('ereignisse--*', 'Ereignisse für die Agenten je Haushalt (neue Mail, Zahlungseingang, Deal-Stufe, Anfrage, Absage, An ZOE gegeben) — Art. 17: Einträge mit der Kennung der Person fallen weg (person-weitere.ts); Konto löschen: Einträge NUR dieser Person fallen weg.', 'ereignisse'), {
+  mit(E('ereignisse--*', 'Ereignisse für die Agenten je Haushalt (neue Mail, Zahlungseingang, Deal-Stufe, Anfrage, Absage, An Manni gegeben) — Art. 17: Einträge mit der Kennung der Person fallen weg (person-weitere.ts); Konto löschen: Einträge NUR dieser Person fallen weg.', 'ereignisse'), {
     rechtsgrundlage: 'Art. 6 Abs. 1 lit. b DSGVO (Nutzung der Software durch die Kontoperson: Agenten reagieren auf eigene Daten); Kennungen Dritter Art. 6 Abs. 1 lit. f (eigene Arbeit organisieren, nur Kennungen)',
     art15: 'nur Kennungen — die Auskunft eines Kontakts zählt die Einträge, die seine Kennung tragen (weitere Speicher); Inhalte stehen in der Quelle (Postfach, Kartei, Finanzen)',
     loeschfrist: 'Frist „ereignisse“ (Vorgabe 30 Tage, Stammdaten › Datenschutz): ältere Einträge fallen beim nächsten Ereignis und im täglichen Löschfristen-Lauf weg; ein Agent reagiert höchstens 72 Stunden darauf',
@@ -1293,7 +1293,7 @@ const JE_PERSON: readonly string[] = [
   'arbeitsmodus', 'arbeitsmodus--*', 'arbeitsrahmen--*', 'flaeche', 'flaeche--*', 'onboarding--*', 'ankommen--*', 'fokus-laufend--*',
   // Heute › Top 3 (10.10.): die eigene Festlegung des Tages — nur Aufgaben-Kennungen
   'heute-top3--*',
-  // Planung mit ZOE (31.10.): der eigene Wochenvorschlag
+  // Planung mit Manni (31.10.): der eigene Wochenvorschlag
   'wochenvorschlag--*',
   // Was ist neu (18.10.): das zuletzt gesehene Update je Person
   'neuigkeiten--*',
@@ -1315,7 +1315,7 @@ const INSTANZ: readonly string[] = [
 /** Gemischte Bestände (Stand 09.10.) → was heute trennt. Nur kürzer werden lassen (tests/trennung-bereiche.test.ts). */
 export const GEMISCHT: Readonly<Record<string, string>> = {
   // ── Kartei und Markttraktion ──
-  kontakte: 'kein Feld — Bereich einer Person nur abgeleitet (Firma → Deals/Mandate ihrer Gesellschaft, lib/zoe/crm-sicht.ts); Kunden der Selbstständigkeit liegen in derselben Kartei',
+  kontakte: 'kein Feld — Bereich einer Person nur abgeleitet (Firma → Deals/Mandate ihrer Gesellschaft, lib/manni/crm-sicht.ts); Kunden der Selbstständigkeit liegen in derselben Kartei',
   crm: 'Deal/Mandat/Angebot.gesellschaft (Selbstständigkeit = Privat), Event.fuer; Bereich einer Firma abgeleitet (bereichVonGesellschaft)',
   'crm-dateien--*': 'Bezug je Eintrag (Kontakt, Firma, Mandat, Rechnung, Angebot, Gesellschaft) → Gesellschaft; auch Rechnungs-PDFs der Selbstständigkeit',
   'gesellschaften--*': 'je Gesellschaft (Selbstständigkeit = Privat, kdv/ug/g-… = Business) — Steckbrief, Absender, Cap-Table, Verträge',
@@ -1376,16 +1376,16 @@ export const GEMISCHT: Readonly<Record<string, string>> = {
   'haushalt-umzug--*': 'Umzugskopie der Haushaltsfinanzen (wie haushalt-*--*)',
   'konten--*': 'Konten je Inhaber (Gesellschaft, privat, gemeinsam)',
   'kontoauszug-laeufe--*': 'je Lauf das Konto → Gesellschaft bzw. privat',
-  // ── ZOE, Agenten, KI, Medien ──
-  'zoe-verlauf': 'kein Feld — Gespräche mit ZOE über beide Bereiche',
+  // ── Manni, Agenten, KI, Medien ──
+  'zoe-verlauf': 'kein Feld — Gespräche mit Manni über beide Bereiche',
   'zoe-gedaechtnis': 'kein Feld — Merksätze aus beiden Bereichen',
   'zoe-protokoll': 'Werkzeug-Aufrufe beider Bereiche (Bereich über das Werkzeug)',
-  'zoe-stapel': 'Vorschläge beider Bereiche (Bereich je Vorschlag abgeleitet, lib/zoe/bereich-server.ts)',
+  'zoe-stapel': 'Vorschläge beider Bereiche (Bereich je Vorschlag abgeleitet, lib/manni/bereich-server.ts)',
   'zoe-entscheidungen--*': 'Entscheidungen zu Vorschlägen beider Bereiche (Bereich des Vorschlags)',
   'zoe-auftraege': 'Warteschlange der Läufe beider Bereiche (Auftrags- und Ergebnistexte)',
   'zoe-empfang': 'Begrüßungstext aus beiden Bereichen (Zwischenspeicher)',
-  'agenten-faeden--*': 'Threads je Person mit ZOE, Business-Heads und Privat-Heads (Agent → Bereich)',
-  'agenten-faden--*': 'ein Thread je Datei — Agent → Bereich (ZOE, Business-Head oder Privat-Head)',
+  'agenten-faeden--*': 'Threads je Person mit Manni, Business-Heads und Privat-Heads (Agent → Bereich)',
+  'agenten-faden--*': 'ein Thread je Datei — Agent → Bereich (Manni, Business-Head oder Privat-Head)',
   'agenten-skills--*': 'Werkstatt je Haushalt: Business-Heads und Familie-Head (Head → Bereich)',
   'agenten-plan--*': 'Hintergrundaufgaben je Person für beliebige Agenten (Agent → Bereich)',
   'agenten-einstellung--*': 'Business-Heads je Haushalt UND Abschnitte der Privat-Heads je Person (Auftrag an den Gesundheits-Head, Art. 9)',
@@ -1437,7 +1437,7 @@ const INSTANZ_ABWEICHUNG: Readonly<Record<string, InstanzZuordnung>> = {
   'datenschutz-migration': 'system',
   // Instanz-Bestand laut Trennung, aber Business (Bauplan der Software, UIDs der Wochenplan-Übernahme)
   backlog: 'business', 'bauplan-bilder': 'business', 'wochenplan-uebernahme': 'business',
-  // je Person: Zugänge und Kanäle des Business (Google Workspace, ZOE über die WhatsApp-Business-Nummer, Inbox-Vorschläge)
+  // je Person: Zugänge und Kanäle des Business (Google Workspace, Manni über die WhatsApp-Business-Nummer, Inbox-Vorschläge)
   'google-verbindung--*': 'business', 'google-zusatz--*': 'business', 'kalender-google-zusatz--*': 'business', 'kalender-belegt-spiegel--*': 'business',
   'zoe-kanal--*': 'business', 'zoe-whatsapp-medien': 'business', 'inbox-vorschlaege--*': 'business',
   // je Person, aber Privat und Business in einem Bestand

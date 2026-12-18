@@ -18,9 +18,9 @@ const ZONE = 'Europe/Berlin';
 
 // ── Auswahl aus der Adresse (`WEG.agenten({ h, f })`) ──────────────────────────────────────────────────────────────────
 
-/** Was die Mitte zeigt: ZOE (ohne Auswahl), einen Head (mit oder ohne Thread) oder einen Mitarbeiter-Thread. */
+/** Was die Mitte zeigt: Manni (ohne Auswahl), einen Head (mit oder ohne Thread) oder einen Mitarbeiter-Thread. */
 export type Auswahl =
-  | { art: 'zoe'; /** Ein bestimmter ZOE-Thread aus der Adresse (Paket 4a) — sonst der jüngste. */ fadenId?: string }
+  | { art: 'zoe'; /** Ein bestimmter Manni-Thread aus der Adresse (Paket 4a) — sonst der jüngste. */ fadenId?: string }
   | { art: 'head'; headId: string; fadenId?: string }
   | { art: 'faden'; fadenId: string; headId?: string };
 
@@ -80,7 +80,7 @@ export function ansprache(text: string, kandidaten: readonly Ansprechbar[]): { z
   return { ziel: passend, rest };
 }
 
-/** Wen man in einem Feld ansprechen kann: im ZOE-Feld die Heads (Kurzname), im Head-Feld seine Mitarbeiter. */
+/** Wen man in einem Feld ansprechen kann: im Manni-Feld die Heads (Kurzname), im Head-Feld seine Mitarbeiter. */
 export function ansprechbarFuer(ort: 'zoe' | 'head', heads: readonly HeadKarte[], headId?: string): Ansprechbar[] {
   if (ort === 'zoe') return heads.filter(h => h.aktiv && !h.gesperrt).map(h => ({ id: h.id, name: h.kurz, art: 'head' as const, headId: h.id }));
   const h = heads.find(x => x.id === headId);
@@ -228,7 +228,7 @@ export function kostenImMonat(laeufe: readonly Lauf[], jetzt: Date = new Date())
 
 // ── Freigaben: Risiko-Ampel (Handy: Daumen-Wischen nur für risikoarme) ─────────────────────────────────────────────────
 
-/** Was die Seite von einem Vorschlag im Stapel braucht (GET /api/zoe/stapel). */
+/** Was die Seite von einem Vorschlag im Stapel braucht (GET /api/manni/stapel). */
 export interface VorschlagKurz {
   id: string; titel: string; nachher?: string; werkzeug: string; gruppe?: string; zeit?: string; anlass?: string;
   bezug?: { art: string; id: string }; status?: string;
@@ -251,7 +251,7 @@ export const RISIKO_NAME: Readonly<Record<Risiko, string>> = { risikoarm: 'Risik
 const NACH_AUSSEN = /send|mail|versand|nachricht|einlad|whatsapp|telegram|stell|post|veroeffentl|ansprache|danke|newsletter/i;
 /**
  * Risiko-Ampel einer Freigabe — VORSICHTIG gerechnet: risikoarm ist nur, was der Server auch in die Sammelfreigabe nimmt
- * (ZOE-Aufgaben-Vorschläge mit Bezug Aufgabe: nur Notiz und Unteraufgaben). Alles, was nach Versand aussieht, gilt als
+ * (Manni-Aufgaben-Vorschläge mit Bezug Aufgabe: nur Notiz und Unteraufgaben). Alles, was nach Versand aussieht, gilt als
  * „nach außen“ (öffnet immer die Karte). Die Entscheidung trifft der Server; die Ampel ist nur Anzeige.
  */
 export function risikoVon(v: VorschlagKurz): Risiko {
@@ -428,11 +428,11 @@ export function agentAusSchluessel(von: string): AgentRef | null {
   return null;
 }
 
-/** Name und Farb-Token eines Absenders: Head-Kurzname, Mitarbeiter-Name, „ZOE“; sonst null (Person, System). */
+/** Name und Farb-Token eines Absenders: Head-Kurzname, Mitarbeiter-Name, „Manni“; sonst null (Person, System). */
 export function absenderVon(von: string, heads: readonly HeadKarte[]): { name: string; headId?: string; farbe?: HeadKarte['farbe']; bereich?: HeadKarte['bereich']; art: AgentRef['art'] } | null {
   const a = agentAusSchluessel(von);
   if (!a) return null;
-  if (a.art === 'zoe') return { name: 'ZOE', art: 'zoe' };
+  if (a.art === 'zoe') return { name: 'Manni', art: 'zoe' };
   const h = heads.find(x => x.id === a.headId);
   if (a.art === 'head') return { name: h?.kurz ?? a.headId, headId: a.headId, farbe: h?.farbe, bereich: h?.bereich, art: 'head' };
   const m = h?.mitarbeiter.find(x => x.id === a.mitarbeiterId);
@@ -440,10 +440,10 @@ export function absenderVon(von: string, heads: readonly HeadKarte[]): { name: s
 }
 
 /**
- * Der ZOE-Thread, den Panel, Empfang und Agenten-Seite zeigen (Paket 4a): der jüngste ZOE-Thread der Person. Seit dem Umzug auf Threads
- * geht kein Gespräch mehr als `context` an ZOE (der Umweg aus Paket 2 ist zurückgebaut) — der Server liest den Verlauf aus dem Thread.
+ * Der Manni-Thread, den Panel, Empfang und Agenten-Seite zeigen (Paket 4a): der jüngste Manni-Thread der Person. Seit dem Umzug auf Threads
+ * geht kein Gespräch mehr als `context` an Manni (der Umweg aus Paket 2 ist zurückgebaut) — der Server liest den Verlauf aus dem Thread.
  */
-export function zoeFadenAktuell(faeden: readonly FadenKurz[]): string | undefined {
+export function manniFadenAktuell(faeden: readonly FadenKurz[]): string | undefined {
   return [...faeden].filter(f => f.agent.art === 'zoe').sort((a, b) => b.aktualisiert.localeCompare(a.aktualisiert))[0]?.id;
 }
 
@@ -454,7 +454,7 @@ export type UeberblickZeileMitHead = UeberblickZeile & { farbe?: string };
 
 export interface VorschlagHeute { id: string; text: string; frage: string }
 /**
- * Arbeit für heute als anklickbare Sätze an ZOE — nur aus dem, was wirklich ansteht (Freigaben, wichtige Fristen, wartende
+ * Arbeit für heute als anklickbare Sätze an Manni — nur aus dem, was wirklich ansteht (Freigaben, wichtige Fristen, wartende
  * Threads). Ohne Anlass bleibt die Frage nach dem Tag. Höchstens vier.
  */
 export function vorschlaegeHeute(o: { freigaben: number; naechstes: readonly Naechstes[]; wartend: number; jetzt?: Date }): VorschlagHeute[] {

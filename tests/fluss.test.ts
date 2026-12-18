@@ -19,8 +19,8 @@ delete process.env.MAKE_OS_DATEN_SCHLUESSEL;
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: () => undefined }) }));
 vi.mock('@/lib/zeit', async orig => ({ ...(await orig<typeof import('@/lib/zeit')>()), localDay: () => '2026-10-04' }));
-vi.mock('@/lib/kalender/zoe-sicht-server', () => ({
-  termineFuerZoe: async (person: string) => ({
+vi.mock('@/lib/kalender/manni-sicht-server', () => ({
+  termineFuerManni: async (person: string) => ({
     stand: null, quelle: 'icloud', einstellungen: null,
     termine: [
       // Für Kevin ist Malins privater Termin schon maskiert (wie `fuerZoe`) — er darf nie als seine Zeit zählen.

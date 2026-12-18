@@ -2,7 +2,7 @@
 // Auftrag 09.10.: „Es reicht, wenn wir links und rechts beides zuklappen können, damit der Chat größer und übersichtlicher wird.“
 // Rein (getestet in tests/agenten-aufraeumen.test.ts): wo ein Feld steht (NEBEN dem Gespräch oder als SCHUBLADE darüber), welche Taste
 // klappt und was je Browser gemerkt wird. Die Seite (AgentenSeite.tsx) hält nur den Zustand und ruft diese Regeln.
-//   • links  = die Liste (ZOE, Heads, Threads)      — ⌘B bzw. Strg+B
+//   • links  = die Liste (Manni, Heads, Threads)      — ⌘B bzw. Strg+B
 //   • rechts = der Hintergrund (Wartet · Läuft · …) — ⌘. bzw. Strg+.
 // Tasten nur, wenn kein Eingabefeld den Fokus hat (sonst gehört die Taste dem Feld). Tasten- und Merker-Regeln seit 09.10. gemeinsam in
 // lib/make-one/klappen.ts (auch der Kalender klappt seine linke Spalte mit ⌘B — eine andere Seite, nie gleichzeitig offen); geprüft 09.10.:

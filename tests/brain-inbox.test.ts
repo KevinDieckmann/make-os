@@ -17,7 +17,7 @@ delete process.env.MAKE_OS_DATEN_SCHLUESSEL;
 await (await import('./fixtures/konten')).haushaltKonten(await import('@/lib/store/local-db'));
 const I = await import('../lib/brain/inbox');
 const R = await import('../lib/brain/regeln');
-const V = await import('../lib/zoe/vault');
+const V = await import('../lib/manni/vault');
 afterAll(() => fs.rm(wurzel, { recursive: true, force: true }));
 
 describe('Brain-Inbox', () => {

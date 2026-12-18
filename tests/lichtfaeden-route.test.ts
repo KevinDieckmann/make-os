@@ -11,8 +11,8 @@ process.env.MAKE_OS_DATEN_DIR = ordner;
 process.env.MAKE_OS_KEY = 'pruef-schluessel-lichtfaeden';
 delete process.env.MAKE_OS_DATEN_SCHLUESSEL;
 
-vi.mock('@/lib/kalender/zoe-sicht-server', () => ({
-  termineFuerZoe: async () => ({
+vi.mock('@/lib/kalender/manni-sicht-server', () => ({
+  termineFuerManni: async () => ({
     stand: null, quelle: 'icloud', einstellungen: { space: { Arbeit: 'business' } },
     termine: [
       { id: 'Privat|u1', titel: 'Geheimes Treffen Malin', start: '2026-10-20T18:00:00', ende: '2026-10-20T20:00:00', ganztags: false, kalender: 'Malin', art: 'termin', sichtbarkeit: 'privat', wer: 'malin' },

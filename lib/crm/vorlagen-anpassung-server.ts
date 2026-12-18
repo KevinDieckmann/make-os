@@ -1,7 +1,7 @@
 // ─── Markttraktion — Playbooks und Event-Vorlagen je Haushalt: die EINE Lese- und Schreibstelle (Server; Restpunkte 24.10.) ───────────────────────────────
 // Bestände `kampagnen-vorlagen--<haushalt>` (Playbooks) und `event-vorlagen--<haushalt>` (Vorlagen eigener Abende) — Haushalt der Kartei (`karteiHaushalt`,
 // der des Inhabers). Nur Abweichungen von der Vorgabe im Code und eigene Kopien; keine Personendaten (wer geändert hat, steht nur im Änderungsprotokoll).
-// JEDER Leser nimmt `playbooksFuer(haushalt)` bzw. `eventVorlagenFuer(haushalt)` (Kampagnen planen, Heads und ZOE `kampagne`, Event anlegen, Stellschrauben) —
+// JEDER Leser nimmt `playbooksFuer(haushalt)` bzw. `eventVorlagenFuer(haushalt)` (Kampagnen planen, Heads und Manni `kampagne`, Event anlegen, Stellschrauben) —
 // nie `PLAYBOOKS`/`VORLAGEN` direkt, sonst sähe er die Anpassungen nicht. Ohne Bestand = die Vorgabe, bit-gleich. Schreiben mit Stand (409) in EINER Sperre.
 
 import { loadJson, updateJson } from '@/lib/store/local-db';

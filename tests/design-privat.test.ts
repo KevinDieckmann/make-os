@@ -1,5 +1,5 @@
-// ─── Design-Standard · Privat, ZOE, System (03.10., DESIGN_STANDARD.md) ─────
-// Gesundheit (mit Sport), Familie & Partnerschaft, Kompass, Brain, Privat-Übersicht, Wachstum, ZOE (Stapel, Agenten, Loops, HOI) und System
+// ─── Design-Standard · Privat, Manni, System (03.10., DESIGN_STANDARD.md) ─────
+// Gesundheit (mit Sport), Familie & Partnerschaft, Kompass, Brain, Privat-Übersicht, Wachstum, Manni (Stapel, Agenten, Loops, HOI) und System
 // (Konto, Verbindungen, Datenbasis, Stammdaten) hängen an den gemeinsamen Bausteinen aus components/os/ui. Der Test hält fest, was umgestellt wurde,
 // dass nichts zurückfällt — und die reine Auswahl des Ziel-Bezugs („zahlt ein auf …“).
 import { describe, it, expect, vi } from 'vitest';
@@ -23,18 +23,18 @@ function dateien(dir: string, ende = /\.tsx?$/): string[] {
   });
 }
 
-/** Alle Dateien des Bereichs Privat · ZOE · System. */
+/** Alle Dateien des Bereichs Privat · Manni · System. */
 // 10.10.: Kompass und Wachstum sind Abschnitte der Fokus-Seite (components/os/fokus).
 // 10.10. (Routinen 2): der Routine-Editor und das Abhaken/Zählen (components/os/routinen).
 const ORDNER = ['components/os/familie', 'components/os/sport', 'components/os/wissen', 'components/os/gesundheit', 'components/os/flaeche', 'components/os/fokus', 'components/os/routinen'];
 const EINZELN = [
   'GesundheitView', 'JournalView', 'ErnaehrungView', 'EnergieView', 'WhoopImport', 'RoutinenPlanerView', 'FokusView', 'WissenView',
   'HeuteView', 'StapelView', 'StapelProtokoll', 'AgentenView', 'AgentenHirn', 'LoopView', 'HoiView', 'TeamKarte',
-  'KontoView', 'AnmeldeAdressen', 'SystemView', 'VerbindungenView', 'DatenbasisView', 'StammdatenView', 'ZoeStart',
+  'KontoView', 'AnmeldeAdressen', 'SystemView', 'VerbindungenView', 'DatenbasisView', 'StammdatenView', 'ManniStart',
 ].map(n => `components/os/${n}.tsx`);
 const ALLE = [...ORDNER.flatMap(d => dateien(d)), ...EINZELN];
 
-describe('Privat · ZOE · System hängen am Standard', () => {
+describe('Privat · Manni · System hängen am Standard', () => {
   it('der Bereich hat die erwarteten Dateien', () => {
     expect(ALLE.length).toBeGreaterThanOrEqual(46);
   });

@@ -5,7 +5,7 @@
 // POST { aktion: 'loeschen', passwort, code?, bestaetigung: 'LÖSCHEN' } → das eigene Konto löschen: Passwort + (wenn an) zweiter
 //                       Faktor (lib/zugang/erneut.ts), Inhaber nur ohne andere Konten (409), Grabstein, alle Bestände laut Register,
 //                       Protokolle mit „[gelöscht]“. Antwort meldet ab (Cookie weg).
-// NUR die Person der Sitzung (x-make-user) — der Dienstweg (ZOE, Takt) bekommt hier nie etwas (403), und niemand fragt für andere.
+// NUR die Person der Sitzung (x-make-user) — der Dienstweg (Manni, Takt) bekommt hier nie etwas (403), und niemand fragt für andere.
 // Jeder Export steht im Lese-Protokoll (Bereich „export“, betroffen = die Person) und im Anmeldeprotokoll.
 
 import { NextResponse } from 'next/server';

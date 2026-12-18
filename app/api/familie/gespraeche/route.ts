@@ -29,7 +29,7 @@ import {
 } from '@/lib/familie/gespraeche';
 import { GespraechFehler, gespraecheMitStand, type SchreibKontext } from '@/lib/familie/gespraeche-schreiben';
 import { ladeGespraeche, gespraechSchreiben } from '@/lib/familie/gespraeche-server';
-import { speicherFuer } from '@/lib/zoe/raum';
+import { speicherFuer } from '@/lib/manni/raum';
 import { eigeneMeilensteineRoh } from '@/lib/planung/eigene-meilensteine-server';
 import { zielImPrivat } from '@/lib/planung/bereich-sicht';
 import { ZIEL_HORIZONTE, type ZieleDatei, type Ziel } from '@/lib/planung/typen';

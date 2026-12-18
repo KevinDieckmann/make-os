@@ -1,6 +1,6 @@
 // ─── Eine Wahrheit: Runway und Ist-Monate überall gleich (17.10., L2 R1/R2/R6/C2) ─────────────────────────────────────────────────
 // Vorher gab es zwei Eingangswege: der Business-Index (Cockpit) rechnete die Runway aus `istMonate` (12 Monate, Abschluss nur, wenn ALLE
-// Firmen einen haben, Kasse nur aus Konten, 0-Punkt), `computeMetrics` (ZOE, Board, Loop, OKR, Schilde, Analyse) aus den Controlling-Monaten
+// Firmen einen haben, Kasse nur aus Konten, 0-Punkt), `computeMetrics` (Manni, Board, Loop, OKR, Schilde, Analyse) aus den Controlling-Monaten
 // (mit `mitAbschluessen` schon bei EINER Firma, ohne 0-Punkt, Brain sogar mit dem alten Feld `cash`). Jetzt: EINE Runway (`runwayDesIndex`),
 // EINE Lesestelle der Monate (`ladeControlling` → `mitAbschluessen` mit derselben Regel und dem 0-Punkt). Erfundene Personen und Zahlen.
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
@@ -69,7 +69,7 @@ describe('vorher: zwei Wege, zwei Zahlen', () => {
   });
 });
 
-describe('jetzt: EINE Runway — Cockpit, Controlling, Head of Finance, Schilde, ZOE, Board, Analyse', () => {
+describe('jetzt: EINE Runway — Cockpit, Controlling, Head of Finance, Schilde, Manni, Board, Analyse', () => {
   it('überall „3,8 Monate“ (Kasse der Business-Konten ÷ Ø Netto-Verbrauch Jul–Sep)', async () => {
     const { runwayDesIndex } = await import('@/lib/business/fuer-chef');
     const index = await runwayDesIndex(HEUTE);
@@ -97,7 +97,7 @@ describe('jetzt: EINE Runway — Cockpit, Controlling, Head of Finance, Schilde,
     const schild = (await computeShields(HEUTE, 'pa')).find(s => s.id === 'runway');
     expect(schild?.text).toContain(`Runway ${index!.anzeige}`);
 
-    // ZOE (Brain) — nicht mehr 20,8 aus dem alten Feld
+    // Manni (Brain) — nicht mehr 20,8 aus dem alten Feld
     const { gatherBrain, blockZahlen } = await import('@/lib/brain');
     const brain = await gatherBrain(HEUTE, 'pa');
     expect(brain.runway?.anzeige).toBe(index!.anzeige);
@@ -110,7 +110,7 @@ describe('jetzt: EINE Runway — Cockpit, Controlling, Head of Finance, Schilde,
     expect(b.stats.finance.runway).toBeCloseTo(3.75, 6);
     expect(b.stats.finance.runwayAnzeige).toBe(index!.anzeige);
 
-    // Controlling-Analyse (ohne Körper, wie ZOE/Agent sie ruft)
+    // Controlling-Analyse (ohne Körper, wie Manni/Agent sie ruft)
     const analyse = await import('@/app/api/controlling/analyse/route');
     const a = await (await analyse.POST(anfrage('/api/controlling/analyse', 'pa', {}))).json();
     expect(a.runway.anzeige).toBe(index!.anzeige);

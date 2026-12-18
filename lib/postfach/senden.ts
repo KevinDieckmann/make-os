@@ -1,5 +1,5 @@
 // ─── Postfächer — Antworten über SMTP (Server, 06.10.2026) ──────────────────────────────────────────────────────
-// Gesendet wird NUR auf den Einzelklick der Person (die Route lehnt den Dienstweg ab — ZOE, Takt und Arbeiter können nie senden).
+// Gesendet wird NUR auf den Einzelklick der Person (die Route lehnt den Dienstweg ab — Manni, Takt und Arbeiter können nie senden).
 // Dieselben Regeln wie bei Gmail (lib/gmail/senden.ts — die Prüfungen werden geteilt, nicht kopiert):
 //   · Absender = das Postfach, in dem das Gespräch liegt (Adresse + Absendername des Postfachs) — nie eine andere Adresse;
 //     so geht eine KD-Ventures-Antwort nie aus Versehen über das private Postfach

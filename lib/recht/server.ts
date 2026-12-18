@@ -18,8 +18,8 @@ import { aktiveEintraege, gesellschaftVon, vertragsStichtage, vertragArtLabel, t
 import { schildGesellschaften, eintragVon, type Lage } from '@/lib/gesellschaften/schild/ampel';
 import { katalogUebernehmen } from '@/lib/gesellschaften/schild/saeubern';
 import { SCHILD_GRENZEN } from '@/lib/gesellschaften/schild/typen';
-import type { Vorschlag } from '@/lib/zoe/stapel';
-import type { StapelArtFreigabe } from '@/lib/zoe/stapel-arten';
+import type { Vorschlag } from '@/lib/manni/stapel';
+import type { StapelArtFreigabe } from '@/lib/manni/stapel-arten';
 import { wochenCheck, wocheFaellig, neueVorschlaege, rechtHash } from './check';
 import { rundeBrauchtVorbereitung, rundeVorbereiten } from './risikorunde';
 import { vertragCheckliste, checklisteText, fristArtText } from './vertrag-checkliste';
@@ -146,7 +146,7 @@ export async function rechtMorgenlauf(haushalt: string, heute = localDay()): Pro
       .map(g => rundeVorbereiten(g, eintragVon(schild, g.id), heute));
     if (!woche && !runden.length) return { check: false, vorschlaege: 0, runden: 0 };
 
-    const { lege } = await import('@/lib/zoe/stapel');
+    const { lege } = await import('@/lib/manni/stapel');
     const name = await headName();
     let gelegt = 0;
     for (const v of neu) {
@@ -244,7 +244,7 @@ export async function vertragEingang(haushalt: string, person: string, dateiId: 
     const stand = await ladeRechtStand(haushalt);
     if (stand.vertraege?.[dateiId]) return { vorschlaege: 0, uebersprungen: 'schon geprüft' };
     const r = await checklisteFuerDatei(haushalt, dateiId);
-    const { lege } = await import('@/lib/zoe/stapel');
+    const { lege } = await import('@/lib/manni/stapel');
     const name = await headName();
     const anlass = `${name}: neuer Vertrag „${r.titel}“`.slice(0, 200);
     const gefunden = r.checkliste.punkte.filter(p => p.fundstellen.length).length;
@@ -335,7 +335,7 @@ export async function mappeErstellen(haushalt: string, person: string, themaRoh:
   return { datei: { id: e.id, name }, eingebunden: pdf.eingebunden, ausgelassen: pdf.ausgelassen };
 }
 
-// ── Freigabe im Stapel (Art „recht“, lib/zoe/stapel-arten.ts) ───────────────────────────────────────────────────────────
+// ── Freigabe im Stapel (Art „recht“, lib/manni/stapel-arten.ts) ───────────────────────────────────────────────────────────
 
 /** Die „Werkzeuge“ der Art — nur Etiketten im Stapel (keine Register-Werkzeuge). */
 export const RECHT_STAPEL_WERKZEUGE = ['recht_aufgabe', 'recht_mappe', 'recht_risiko', 'recht_checkliste', 'recht_frist', 'recht_beschluss_ereignis', 'recht_beschluss_fassung', 'recht_beschluss_captable'] as const;
@@ -437,7 +437,7 @@ export const RECHT_STAPEL_ART: StapelArtFreigabe = {
   freigeben: async (vIn, person): Promise<Erg> => {
     const z = await rechtZugangFuer(person);
     if (!z) return nein(403, 'Nur Personen mit Zugang zur Firmen-Akte (Haushalt des Inhabers) geben Vorschläge des Head of Recht frei.');
-    const { beanspruche, entscheide, loslassen } = await import('@/lib/zoe/stapel');
+    const { beanspruche, entscheide, loslassen } = await import('@/lib/manni/stapel');
     const a = await beanspruche(vIn.id, person, v => {
       if (v.bezug?.art !== 'recht' || !(RECHT_STAPEL_WERKZEUGE as readonly string[]).includes(v.werkzeug)) return { status: 404, fehler: 'Vorschlag nicht gefunden.' };
       if (v.person && v.person !== person) return { status: 403, fehler: 'Nur die Person, für die der Vorschlag vorbereitet wurde, gibt ihn frei.' };

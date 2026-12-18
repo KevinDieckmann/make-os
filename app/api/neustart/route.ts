@@ -5,7 +5,7 @@
 // POST { aktion: 'neu-anfangen', laufId: 'na-…', bestaetigung: 'NEU ANFANGEN' } → archivieren (idempotent je laufId).
 // POST { aktion: 'zurueck', laufId, auswahl: { art: 'alles' } | { art: 'projekt'|'aufgabe'|'meilenstein', id }
 //        | { art: 'ziel', speicher, horizont, id } } → zurückholen (ganz oder einzeln, idempotent).
-// Nur Personen im Haushalt des Inhabers mit eigener Sitzung — kein Dienstweg (ZOE und Takt fangen nie neu an).
+// Nur Personen im Haushalt des Inhabers mit eigener Sitzung — kein Dienstweg (Manni und Takt fangen nie neu an).
 // Und nur VOLLE Mitglieder (12.10.): „Neu anfangen“ nimmt den ganzen Haushalt heraus, auch Privat und die Firmen-Akte — ein Konto
 // „nur Business“ (`finanzRecht: 'business'`) bekommt bei GET (Vorschau, Archiv) und POST (Neustart, Zurückholen) 403 mit Satz.
 // Logik: lib/aufgaben/neustart-server.ts (Server), lib/aufgaben/neustart.ts + lib/planung/neustart.ts (rein).

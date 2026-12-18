@@ -4,12 +4,12 @@
 // Kevin: „… dass ich da Maki einfach drin habe und der auch mal so ein bisschen mit uns spielt, redet … immer so ein bisschen mit dabei ist,
 // auch mal mit ins Bild reinkommt … Hi, ich bin Maki.“ Maki steht oben auf Heute, grüßt mit einer Sprechblase (tippend wie im Studio),
 // freut sich beim Antippen und sagt dann einen kleinen Spiel-Satz, schläft nach einer Weile ohne Bewegung ein und wacht beim Antippen auf.
-// „Mit Maki reden“ öffnet den Chat (dasselbe Ereignis wie „ZOE fragen“). Nichts wird gespeichert, nichts geht an ein Modell.
+// „Mit Maki reden“ öffnet den Chat (dasselbe Ereignis wie „Manni fragen“). Nichts wird gespeichert, nichts geht an ein Modell.
 
 import { hauch } from '@/lib/make-one/hauch';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
-import { ZOE_FRAGEN_EREIGNIS } from '@/lib/zoe/crm-bezug';
+import { MANNI_FRAGEN_EREIGNIS } from '@/lib/manni/crm-bezug';
 import { MakiFigur } from './MakiFigur';
 import { MAKI, MAKI_SPIEL, makiGruss, type MakiZustand } from './figur';
 import { MakiSpieleHost, makiSpieleOeffnen } from './Spiele';
@@ -79,7 +79,7 @@ export function MakiBegleiter() {
     window.setTimeout(() => { setZustand('spricht'); setSatz(s); }, 700);
   };
 
-  const reden = () => window.dispatchEvent(new CustomEvent(ZOE_FRAGEN_EREIGNIS, { detail: { ziel: 'zoe' } }));
+  const reden = () => window.dispatchEvent(new CustomEvent(MANNI_FRAGEN_EREIGNIS, { detail: { ziel: 'zoe' } }));
 
   return (
     <section aria-label="Maki" style={{ display: 'flex', alignItems: 'center', gap: 14, margin: '4px 0 16px' }}>

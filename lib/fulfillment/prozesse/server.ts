@@ -6,8 +6,8 @@
 // `fulfillmentAendern`. Der Morgenlauf legt NUR Vorschläge in den Stapel (Onboarding starten, Nachsorge) — verschickt wird nichts.
 
 import type { PersonMerkmale } from '@/lib/crm/person-weitere';
-import type { StapelArtFreigabe } from '@/lib/zoe/stapel-arten';
-import type { Vorschlag } from '@/lib/zoe/stapel';
+import type { StapelArtFreigabe } from '@/lib/manni/stapel-arten';
+import type { Vorschlag } from '@/lib/manni/stapel';
 import type { CrmBestand, FollowUp, Mandat } from '@/lib/crm/typen';
 import type { DossierKurz, Fall, FallKurz, FristenKontext, KundeKurz, MorgenlaufTeil, StakeholderAuskunft, VorlagenDatei } from '../typen';
 import type { ProduktProzessKurz } from '@/lib/prozesse/produkt-ablauf';
@@ -268,7 +268,7 @@ export async function faelleFuerProzesse(heute = localDay()): Promise<Record<str
 /** Mandate mit offenem Puls-Gespräch im Stapel (Vorschlag `k:puls:` aus lib/fulfillment/kunde/server.ts) — ohne Stapel leer, wirft nie. */
 async function pulsGespraecheOffen(): Promise<Set<string>> {
   try {
-    const { lies } = await import('@/lib/zoe/stapel');
+    const { lies } = await import('@/lib/manni/stapel');
     return new Set((await lies('offen')).filter(v => v.bezug?.art === 'fulfillment' && v.bezug.id.startsWith('k:puls:') && typeof v.eingabe?.mandatId === 'string').map(v => v.eingabe.mandatId as string));
   } catch { return new Set(); }
 }
@@ -331,7 +331,7 @@ export async function onboardingVorschlaegeKern(h: string, heute: string, o: { s
   }
   const kandidaten = alle.filter(k => !vorgeschlagen(k.mandatId));
   if (!o.schreiben || !kandidaten.length) return { vorschlaege: [], soll };
-  const { lege } = await import('@/lib/zoe/stapel');
+  const { lege } = await import('@/lib/manni/stapel');
   const { melde } = await import('@/lib/meldungen/melden');
   const { WEG } = await import('@/lib/wege');
   const vorschlaege: string[] = [];
@@ -381,7 +381,7 @@ async function prozesseMorgenlaufRest(h: string, heute: string, weg: import('@/l
   const nachsorge = nachsorgeFaellig({ faelle: Object.values(faelle.faelle), enden, tage: vorlagen.einstellungen.nachsorgeTage, heute });
   let n = ob.vorschlaege.length;
   if (!nachsorge.length) return { vorschlaege: n };
-  const { lege } = await import('@/lib/zoe/stapel');
+  const { lege } = await import('@/lib/manni/stapel');
   const { melde } = await import('@/lib/meldungen/melden');
   const { WEG } = await import('@/lib/wege');
   const fallMarken: Record<string, Record<string, string>> = {};
@@ -473,7 +473,7 @@ export const PROZESSE_STAPEL: StapelArtFreigabe = {
   freigeben: async (vIn, person, opt): Promise<Erg> => {
     const { personImHaushaltDesInhabers } = await import('@/lib/zugang/haushalt-inhaber');
     if (!(await personImHaushaltDesInhabers(person))) return { ok: false, status: 403, fehler: 'Nur im Haushalt des Inhabers.' };
-    const { beanspruche, entscheide, loslassen } = await import('@/lib/zoe/stapel');
+    const { beanspruche, entscheide, loslassen } = await import('@/lib/manni/stapel');
     const a = await beanspruche(vIn.id, person, v => {
       if (v.bezug?.art !== 'fulfillment' || !v.bezug.id.startsWith('p:') || !Object.values(WERKZEUG).includes(v.werkzeug as typeof WERKZEUG[keyof typeof WERKZEUG])) return { status: 404, fehler: 'Vorschlag nicht gefunden.' };
       if (v.person && v.person !== person) return { status: 403, fehler: 'Nur die Person, für die der Vorschlag vorbereitet wurde, gibt ihn frei.' };

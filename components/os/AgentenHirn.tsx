@@ -1,7 +1,7 @@
 'use client';
 
 // ─── MAKE OS — Das pulsierende Hirn ─────────────────────────────────────────
-// Kevins Bild: die Agenten als lebendiges Hirn sehen. ZOE sitzt in der
+// Kevins Bild: die Agenten als lebendiges Hirn sehen. Manni sitzt in der
 // Mitte, die Live-Agenten kreisen darum — wer in der letzten Stunde gelaufen
 // ist, leuchtet und pulsiert kräftig; wer heute lief, glimmt; der Rest ruht.
 // Datenbasis: echtes Agenten-Gedächtnis (agent-log), kein Show-Effekt ohne
@@ -87,7 +87,7 @@ export function AgentenHirn() {
           {/* Zentrum: ZOE */}
           <circle cx={cx} cy={cy} r="34" fill={`${A}1A`} stroke={A} strokeWidth="1.4" />
           <circle className="zoe-orb-kern" cx={cx} cy={cy} r="12" fill={A} style={{ transformOrigin: `${cx}px ${cy}px`, filter: `drop-shadow(0 0 8px ${A}33)` }} />
-          <text x={cx} y={cy + 52} textAnchor="middle" fill={A} fontFamily={SCHRIFT.text} fontSize="11" fontWeight="700" letterSpacing="2">ZOE</text>
+          <text x={cx} y={cy + 52} textAnchor="middle" fill={A} fontFamily={SCHRIFT.text} fontSize="11" fontWeight="700" letterSpacing="2">Manni</text>
         </svg>
 
         {/* Agenten-Knoten als klickbare Overlays (HTML über dem SVG) */}

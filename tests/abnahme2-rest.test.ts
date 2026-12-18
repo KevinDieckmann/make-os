@@ -97,7 +97,7 @@ describe('C1 · Kalender', () => {
     const q = lies('components/os/kalender/Zeitraster.tsx');
     expect(q).toContain('{zeit}{schloss}');
     expect(q).toContain("Math.abs((h * 60 - jetztMin!) * px) < 16 ? 'hidden'");
-    expect(q).toContain("maxHeight: 'max(420px, calc(100dvh - 150px - var(--os-ablage)))'"); // seit 18.10. minus die Ablage unten (ZOE-Kugel)
+    expect(q).toContain("maxHeight: 'max(420px, calc(100dvh - 150px - var(--os-ablage)))'"); // seit 18.10. minus die Ablage unten (Manni-Kugel)
     expect(q).not.toMatch(/\{!ev\.bearbeitbar && !ev\.maskiert && <span aria-label="nur in Apple" style=\{\{ marginRight: 4 \}\}>🔒/);
   });
 });
@@ -209,8 +209,8 @@ describe('C9 · Familie: der feste Gesprächs-Termin ist Geplantes', () => {
 });
 
 describe('C11/C12', () => {
-  it('Handy: „Mit … sprechen“ zeigt eine Sprechblase statt eines leeren Kreises; Platz unten für die ZOE-Kugel', () => {
-    expect(lies('components/os/crm/ZoeFragen.tsx')).toContain('zoe-fragen-symbol');
+  it('Handy: „Mit … sprechen“ zeigt eine Sprechblase statt eines leeren Kreises; Platz unten für die Manni-Kugel', () => {
+    expect(lies('components/os/crm/ManniFragen.tsx')).toContain('zoe-fragen-symbol');
     const css = lies('app/globals.css');
     expect(css).toContain('.ui-kopf-aktion .zoe-fragen-symbol { display: block; }');
     // Seit 18.10. reserviert die Ablage unten den Platz (`<main>` endet über Leiste + Streifen der Kugel) — Wächter tests/nachpruefung-l1b.test.ts › N20.

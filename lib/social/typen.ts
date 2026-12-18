@@ -87,7 +87,7 @@ export const PLAN_VORGABE: Redaktionsplan = { agent: false, tage: [2, 4, 6], uhr
 
 /**
  * Antworten auf Kommentare und DMs (28.10., Kevin: „automatisiert bei unseren eigenen kommentieren — ohne gesperrt zu werden“; Fakten:
- * research/social/FAKTEN_AUTO_KOMMENTARE.md). `aus` = nichts · `vorschlag` = ZOE schreibt Entwürfe, ein Mensch sendet · `auto` = ZOE antwortet
+ * research/social/FAKTEN_AUTO_KOMMENTARE.md). `aus` = nichts · `vorschlag` = Manni schreibt Entwürfe, ein Mensch sendet · `auto` = Manni antwortet
  * SELBST, aber nur auf Fragen und freundliche Kommentare unter EIGENEN Beiträgen (DMs nur mit `dmsAuto`) — Kritik, Beschwerden, Beratungs-
  * themen, Werbung, Spam gehen immer als Entwurf an einen Menschen. Bei anderen kommentiert NIE die Maschine: dort gibt es Entwürfe, gepostet
  * wird von Hand (Instagram erlaubt das per Schnittstelle gar nicht, LinkedIn/YouTube verbieten Automatik). KI-Hinweis Pflicht (KI-VO Art. 50).

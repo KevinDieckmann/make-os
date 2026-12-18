@@ -1,6 +1,6 @@
 // ─── Agenten-Bereich: der VERTRAG (08.10. spät, Paket 0; AGENTEN_KONZEPT.md C4 + C11) ───────────────────────
 // Auftrag 08.10.: „Den ganzen Agent-Bereich im Business wie im Privaten aufs nächste Level bringen … Grundstruktur von Claude
-// nehmen, aber individuell anpassen.“ Begriffe (C1): ZOE → Head → Mitarbeiter; Thread (Code: `faden`), Skill, Hintergrund-
+// nehmen, aber individuell anpassen.“ Begriffe (C1): Manni → Head → Mitarbeiter; Thread (Code: `faden`), Skill, Hintergrund-
 // aufgabe (Code: `lauf`), „Als Nächstes“ (Code: `naechstes`). Antworten 1–16 in ENTSCHEIDUNGEN_FRAGEBOGEN.md gehen dem Konzept vor.
 //
 // Diese Datei ist die EINE Stelle für Typen, Bestandsnamen, Grenzen und die Form der Schnittstellen — die Pakete 1 (Kern),
@@ -66,9 +66,9 @@ export interface MitarbeiterVorlage {
   name: string;
   /** Ein Satz: was er tut. */
   rolle: string;
-  /** Werkzeuge aus lib/zoe/register.ts — Teilmenge der Werkzeuge SEINES Heads (Wächter). Arbeitet er für einen Head aus `auchFuer`, gilt die Schnittmenge mit dessen Werkzeugen (Paket 1). */
+  /** Werkzeuge aus lib/manni/register.ts — Teilmenge der Werkzeuge SEINES Heads (Wächter). Arbeitet er für einen Head aus `auchFuer`, gilt die Schnittmenge mit dessen Werkzeugen (Paket 1). */
   werkzeuge: readonly string[];
-  /** Vorhandener Fach-Agent (lib/zoe/agenten.ts `AUSFUEHRBAR`), den er nutzen darf — kein Systemlauf. */
+  /** Vorhandener Fach-Agent (lib/manni/agenten.ts `AUSFUEHRBAR`), den er nutzen darf — kein Systemlauf. */
   agentId?: string;
   /** Modellstufe (C3: Mitarbeiter laufen standardmäßig „schnell“ oder „ausgewogen“). */
   stufe: ModelTier;
@@ -101,10 +101,10 @@ export interface HeadDef {
   kategorien: readonly KiKategorie[];
   /** Kategorien, die NUR mit Einwilligung (b) der Person dazukommen (heute: `gesundheit`, z. B. Ernährung) — Business nie. */
   kategorienMitEinwilligung?: readonly KiKategorie[];
-  /** Gruppen aus lib/zoe/register.ts — genau die Gruppen seiner `werkzeuge` (Wächter). */
+  /** Gruppen aus lib/manni/register.ts — genau die Gruppen seiner `werkzeuge` (Wächter). */
   werkzeugGruppen: readonly string[];
   /**
-   * Werkzeuge aus lib/zoe/register.ts — bewusst ausgewählt, nicht die ganze Gruppe (Copilot-Grenze 30–40, B3). Zusammen mit den
+   * Werkzeuge aus lib/manni/register.ts — bewusst ausgewählt, nicht die ganze Gruppe (Copilot-Grenze 30–40, B3). Zusammen mit den
    * `HEAD_WERKZEUGE` höchstens `GRENZEN.werkzeugeJeHead`. Die Stufe (frei/freigabe) kommt IMMER aus dem Register.
    */
   werkzeuge: readonly string[];
@@ -127,7 +127,7 @@ export interface HeadDef {
 }
 
 /**
- * Werkzeuge, die es nur im Agenten-Bereich gibt (nicht im ZOE-Register) — Namen hier, damit Paket 1 (baut sie) und Paket 3
+ * Werkzeuge, die es nur im Agenten-Bereich gibt (nicht im Manni-Register) — Namen hier, damit Paket 1 (baut sie) und Paket 3
  * (Stapel-Arten, Skills) dasselbe meinen. Sie zählen in die Grenze `werkzeugeJeHead`. Wirkung nur über den Stapel bzw. die
  * Warteschlange — nie direkt.
  */
@@ -136,7 +136,7 @@ export const HEAD_WERKZEUGE = ['skill_laden', 'an_mitarbeiter', 'merksatz_vorsch
 export const MITARBEITER_WERKZEUGE = ['skill_laden', 'merksatz_vorschlagen'] as const;
 export type AgentenWerkzeug = typeof HEAD_WERKZEUGE[number];
 
-// ── Wer spricht: ZOE, Head, Mitarbeiter ──────────────────────────────────────────────────────────────────────────────────
+// ── Wer spricht: Manni, Head, Mitarbeiter ──────────────────────────────────────────────────────────────────────────────────
 
 /**
  * Der Agent eines Threads. Ein Mitarbeiter, der über `auchFuer` einem anderen Head hilft, trägt DESSEN `headId` — Daten,
@@ -282,13 +282,13 @@ export interface Faden {
   /** Speichername — Threads gehören immer der Person (Antwort 13), auch Business-Threads. */
   besitzer: string;
   agent: AgentRef;
-  /** Bereich des Agenten beim Anlegen (ZOE: der Bereich der Wahl, sonst der des Heads) — für den Filter auf dem Server. */
+  /** Bereich des Agenten beim Anlegen (Manni: der Bereich der Wahl, sonst der des Heads) — für den Filter auf dem Server. */
   bereich: Bereich;
   /** Eltern-Thread (Delegation „gesendet aus …“). */
   elternId?: string;
   titel: string;
   status: FadenStatus;
-  /** Ab dem ersten fremden Text gilt „nur Vorschlag“ (lib/zoe/gespraech-schutz.ts) — steht am Thread auf dem SERVER, nie vom Browser. */
+  /** Ab dem ersten fremden Text gilt „nur Vorschlag“ (lib/manni/gespraech-schutz.ts) — steht am Thread auf dem SERVER, nie vom Browser. */
   fremdGelesen: boolean;
   vertraulich: boolean;
   nachrichten: Nachricht[];
@@ -345,7 +345,7 @@ export type Rhythmus = 'taeglich' | 'werktags' | 'woechentlich' | 'monatlich';
 /**
  * Ereignisse, die einen Skill auslösen (Antwort 7). Neue Ereignisse additiv; ausgelöst wird nur, was eine Quelle speist — welche das sind,
  * steht an EINER Stelle (lib/ereignisse/arten.ts `EREIGNISSE_ANGEBUNDEN`, seit 09.10. E1 „Ereignisstelle“). Dieselbe Liste ist die `art` der
- * Einträge im Bestand `ereignisse--<haushalt>` (lib/ereignisse) — keine zweite Liste. `aufgabe-zoe` ist intern (nur der ZOE-Aufgaben-Lauf).
+ * Einträge im Bestand `ereignisse--<haushalt>` (lib/ereignisse) — keine zweite Liste. `aufgabe-zoe` ist intern (nur der Manni-Aufgaben-Lauf).
  */
 export type SkillEreignis = 'neue-mail' | 'neuer-lead' | 'zahlungseingang' | 'neue-aufgabe' | 'termin-vorbei' | 'frist-naht' | 'neues-medium'
   | 'neue-whatsapp' | 'deal-stufe' | 'lead-sql' | 'termin-abgesagt' | 'aufgabe-zoe'
@@ -679,9 +679,9 @@ export interface PlanBestand { v: 1; aufgaben: Hintergrundaufgabe[] }
 export const LAUF_AGENT = 'faden';
 /**
  * Was ein Auftrag `LAUF_AGENT` trägt. Eingereiht als `reihe([{ art: 'agent', name: LAUF_AGENT, auftrag: JSON.stringify(x), eingabe: x,
- * person, anlass }])` — der Arbeiter reicht einem Agenten nur `auftrag` (Text) weiter (app/api/zoe/auftraege/lauf), `eingabe` macht den
+ * person, anlass }])` — der Arbeiter reicht einem Agenten nur `auftrag` (Text) weiter (app/api/manni/auftraege/lauf), `eingabe` macht den
  * Schlüssel eindeutig. `anlass` beginnt mit „Takt:“, wenn der Takt einreiht (dann ruht der Lauf bei ausgeschalteter Hintergrund-KI).
- * Der Lauf legt den Thread selbst an, wo keiner ist, und prüft, dass Thread/Skill/Plan der Person gehören — ZOE kann `faden` über
+ * Der Lauf legt den Thread selbst an, wo keiner ist, und prüft, dass Thread/Skill/Plan der Person gehören — Manni kann `faden` über
  * `run_agent` sehen, ein freier Text wird abgelehnt (Paket 1). Person = `Auftrag.person`, nie ein Systemlauf.
  */
 export type LaufAuftrag =
@@ -749,7 +749,7 @@ export interface Naechstes {
   wiederholt?: 'taeglich' | 'werktags';
 }
 
-// ── Stapel-Arten des Agenten-Bereichs (lib/zoe/stapel.ts `StapelArt`; Freigabe baut Paket 3 in stapel-arten.ts) ────────
+// ── Stapel-Arten des Agenten-Bereichs (lib/manni/stapel.ts `StapelArt`; Freigabe baut Paket 3 in stapel-arten.ts) ────────
 
 /** Vorschläge von Agenten, die erst ein Klick wirksam macht: neuer Skill, neuer Mitarbeiter, Merksatz (C5). */
 export type AgentenStapelArt = 'skill' | 'mitarbeiter' | 'merksatz' | 'plan';
@@ -817,7 +817,7 @@ export const GRENZEN = {
   mitarbeiterWerkzeugAufrufe: 14,
   /** Höchstens n offene Mitarbeiter-Läufe je Person (C3). */
   offeneLaeufeJePerson: 3,
-  /** ZOE → Head → Mitarbeiter (C1). */
+  /** Manni → Head → Mitarbeiter (C1). */
   tiefe: 2,
   skillName: 64,
   skillBeschreibung: 1_024,
@@ -893,9 +893,9 @@ export interface HeadKarte {
   einstellung?: HeadEinstellungSicht;
 }
 export interface UeberblickZeile { id: string; text: string; zeit?: string; headId?: string; link?: string }
-/** Überblick über dem ZOE-Chat (Antwort 1). „Nächste Tage“ kommen aus GET /api/agenten/laeufe (`naechstes`). */
+/** Überblick über dem Manni-Chat (Antwort 1). „Nächste Tage“ kommen aus GET /api/agenten/laeufe (`naechstes`). */
 export interface Ueberblick {
-  /** Kurz-Briefing als Text von ZOE (KI — `ki` in der Antwort). */
+  /** Kurz-Briefing als Text von Manni (KI — `ki` in der Antwort). */
   briefing?: string;
   /** Seit dem letzten Besuch. */
   seit?: string;

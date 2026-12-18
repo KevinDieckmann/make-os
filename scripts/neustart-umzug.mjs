@@ -77,7 +77,7 @@ try {
     for (const [g, n] of Object.entries(x.nicht.modul)) zeile(`nicht: ${g}`, `${zahl(n)}`);
     if (x.uebernommenProjekte.length) zeile('Meilenstein-Listen → Projekt „Übernommen“', `${zahl(x.umgehaengt.listen)} Listen, ${zahl(x.umgehaengt.aufgaben)} Aufgaben (${x.uebernommenProjekte.map(p => p.space).join(', ')})${x.umgehaengt.nurDateien ? ` — davon ${zahl(x.umgehaengt.nurDateien)} Liste(n) nur mit Dateien` : ''}`);
     if (x.nicht.meilensteinListenLeer) zeile('leere Meilenstein-Listen (fallen weg)', zahl(x.nicht.meilensteinListenLeer));
-    zeile('gelöst: Ziel · ZOE-Auftrag · Abhängigkeit · Liste', `${x.geloest.ziel} · ${x.geloest.zoe} · ${x.geloest.abhaengig} · ${x.geloest.liste}`);
+    zeile('gelöst: Ziel · Manni-Auftrag · Abhängigkeit · Liste', `${x.geloest.ziel} · ${x.geloest.zoe} · ${x.geloest.abhaengig} · ${x.geloest.liste}`);
   }
   if (b.dateien) {
     const d = b.dateien;

@@ -60,7 +60,7 @@ export interface BrevoEinstellungen {
   abgeschlossenStufe?: string;
   /**
    * Newsletter über Brevo versenden (14.11.) — Vorgabe aus; nur `true` wird gespeichert. Aus: der Newsletter bleibt Entwurf in Brevo (wie bisher).
-   * An: „Test-Mail senden“ und „Jetzt versenden“ per Klick (lib/brevo/newsletter-versand-server.ts), nie aus Takt, ZOE oder Werkstatt.
+   * An: „Test-Mail senden“ und „Jetzt versenden“ per Klick (lib/brevo/newsletter-versand-server.ts), nie aus Takt, Manni oder Werkstatt.
    */
   newsletterVersand?: true;
   // ── P5 (14.11., Kevin: „Jede Änderung in Brevo bedarf der Freigabe.“): Änderungen in Brevo, die keine Mail sind (lib/brevo/aenderung-freigabe.ts). ──

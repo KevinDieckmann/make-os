@@ -4,7 +4,7 @@
 //   `ziel:<id>` eines abgeleiteten Ziels (Kaskade, auch „angepasst“) wird auf sein Jahresziel umgerechnet (`wurzelAufloesen`).
 //   → { ok, ansicht, engstellen, text, personen: [{ id, name, ich }], sicht }
 // Zugang: angemeldete Person im Haushalt des Inhabers (`imHaushaltDesInhabers`, streng, Regel 5). Der Dienstweg ist hier
-// GESPERRT (403): kein Hintergrundlauf braucht die Sicht heute — ZOE liest die Quellen selbst über ihre eigenen Werkzeuge.
+// GESPERRT (403): kein Hintergrundlauf braucht die Sicht heute — Manni liest die Quellen selbst über ihre eigenen Werkzeuge.
 // Wird sie später gebraucht, dann nur lesend mit `x-make-person` (die Privat-Regel hängt am Betrachter).
 // Privat-Regel: Private Stränge der ANDEREN Person (Kalender privat/Gesundheit, „nur ich“-Aufgaben samt ALLER Unteraufgaben
 // darunter — `nurIchBesitzer`, dieselbe Regel wie `darfSehen` —, Gesundheit) kommen nur als anonymes „belegt“-Gewicht an —

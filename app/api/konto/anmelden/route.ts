@@ -11,7 +11,7 @@ import { mitSitzung } from '@/lib/zugang/antwort';
 import { pruefe, fehlschlag, erfolg, adresse } from '@/lib/zugang/drossel';
 import { notiere, adresseGekuerzt, alle as anmeldungenAlle } from '@/lib/zugang/anmeldungen';
 import { neueAdresse, zuVieleFehlschlaege, darfMelden, textNeueAdresse, textFehlschlaege } from '@/lib/zugang/anmelde-alarm';
-import { anPersonMelden, botenEingerichtet } from '@/lib/zoe/an-person';
+import { anPersonMelden, botenEingerichtet } from '@/lib/manni/an-person';
 import { geraetBeiAnmeldung, geraetBenutzt, geraetMerken } from '@/lib/zugang/geraete-server';
 import { geraetCookieSetzen, type CookieEintrag } from '@/lib/zugang/geraete';
 import { melde } from '@/lib/meldungen/melden';
@@ -90,7 +90,7 @@ export async function POST(req: Request) {
     }
   }
 
-  // Sicherheit (27.09.): eine Anmeldung aus einem neuen Netz meldet MAKE OS der Person aufs Handy (seit 08.10. ZOE auf WhatsApp, sonst Telegram) — geprüft VOR dem Eintrag, sonst kennt es die Adresse schon.
+  // Sicherheit (27.09.): eine Anmeldung aus einem neuen Netz meldet MAKE OS der Person aufs Handy (seit 08.10. Manni auf WhatsApp, sonst Telegram) — geprüft VOR dem Eintrag, sonst kennt es die Adresse schon.
   void alarmNeueAdresse(konto.speicher, adresseGekuerzt(adr));
   await notiere({ speicher: konto.speicher, art: 'anmelden', ok: true, adresse: adresseGekuerzt(adr), ...(ueberGeraet ? { geraet: ueberGeraet } : {}) });
   if (ueberGeraet) await geraetBenutzt(konto, ueberGeraet);
@@ -108,7 +108,7 @@ export async function POST(req: Request) {
   return res;
 }
 
-/** Neue Adresse? Dann ein Hinweis an die Person (ZOE auf WhatsApp, sonst Telegram — lib/zoe/an-person.ts) — nie blockierend, nie mit Fehler für die Anmeldung. */
+/** Neue Adresse? Dann ein Hinweis an die Person (Manni auf WhatsApp, sonst Telegram — lib/manni/an-person.ts) — nie blockierend, nie mit Fehler für die Anmeldung. */
 async function alarmNeueAdresse(speicher: string, adresse: string): Promise<void> {
   try {
     if (!(await botenEingerichtet())) return;

@@ -121,7 +121,7 @@ export function gesamtAbMonat(g: Geltende): string | null {
 
 /**
  * Der 0-Punkt für die Controlling-Monate (17.10., L2 R2) — `mitAbschluessen` (lib/make-one/finance-data.ts) bekommt ihn so, damit Controlling,
- * Head of Finance, ZOE und Schilde dieselben Monate zählen wie der Business-Index (`ladeRoh`: `abschlussVor` + `gesamtAbMonat`).
+ * Head of Finance, Manni und Schilde dieselben Monate zählen wie der Business-Index (`ladeRoh`: `abschlussVor` + `gesamtAbMonat`).
  */
 export function controllingNullpunkt(g: Geltende | null | undefined): { abschlussVor(a: AbschlussArt): boolean; abMonat: string | null } {
   const geltend = g ?? {};

@@ -3,7 +3,7 @@
 // Kevin 09.10.: „Das muss perfekt laufen. Schau, dass alles verbunden ist und die Agents sauber laufen.“ Damit man die Agenten-Oberfläche mit
 // ANTWORTENDEN Agenten bedienen kann, ohne echten KI-Aufruf und ohne Schlüssel, beantwortet dieses Skript `POST /v1/messages` regelbasiert und
 // mit erfundenen Texten — als JSON oder als Strom (Server-Sent Events: message_start · content_block_start/_delta/_stop · message_delta ·
-// message_stop, mit `usage`), inklusive Werkzeug-Aufrufen (`tool_use`): ZOE fragt bzw. beauftragt Heads (`head_fragen`, `an_head`), ein Head
+// message_stop, mit `usage`), inklusive Werkzeug-Aufrufen (`tool_use`): Manni fragt bzw. beauftragt Heads (`head_fragen`, `an_head`), ein Head
 // delegiert an einen Mitarbeiter (`an_mitarbeiter`) und legt Vorschläge an (`create_task` → Freigabe-Stapel), Mitarbeiter lesen und berichten.
 // Die App spricht es NUR über MAKE_OS_KI_PRUEFENDPUNKT an (lib/ki/pruefendpunkt.ts: nur loopback, nur Demo/Entwicklung, fester Platzhalter-Schlüssel).
 //
@@ -52,7 +52,7 @@ const werkzeug = (name, input, vorweg) => ({ content: [...(vorweg ? [{ type: 'te
 const zahlDe = n => n.toLocaleString('de-DE');
 const kurz = (t, n) => { const s = String(t ?? '').replace(/\s+/g, ' ').trim(); return s.length > n ? `${s.slice(0, n - 1)}…` : s; };
 
-/** Heads aus dem ZOE-Prompt („- sales · Head of Sales (Business) — …“) bzw. aus dem Werkzeug-Schema. */
+/** Heads aus dem Manni-Prompt („- sales · Head of Sales (Business) — …“) bzw. aus dem Werkzeug-Schema. */
 function headsAus(system) {
   const r = [];
   for (const z of system.split('\n')) { const m = /^- ([a-z0-9-]+) · ([^(]+?) \((Business|Privat)\)/.exec(z.trim()); if (m) r.push({ id: m[1], name: m[2].trim() }); }
@@ -141,7 +141,7 @@ function nachWerkzeug(l, rolle) {
 function rolleVon(system) {
   const m = /Du bist „([^“]+)“, Mitarbeiter im Team von ([^.\n]+)/.exec(system);
   if (m) return { art: 'mitarbeiter', name: m[1], head: m[2] };
-  if (/Du bist ZOE/.test(system)) return { art: 'zoe', name: 'ZOE' };
+  if (/Du bist (?:ZOE|Manni)/.test(system)) return { art: 'zoe', name: 'Manni' };
   const h = /Du bist (Head of [A-Za-zÄÖÜäöüß-]+|CEO-Office|[A-ZÄÖÜ][\wäöüß-]+(?: [A-ZÄÖÜ&][\wäöüß-]*)*)\. Dein Auftrag/.exec(system);
   if (h) return { art: 'head', name: h[1] };
   return { art: 'sonst', name: '' };
@@ -156,7 +156,7 @@ function frischeAntwort(l, rolle) {
     const head = gemeinterHead(f, heads);
     if (head && l.tools.has('an_head') && /\b(gib|übergib|beauftrag\w*|schick\w*|delegier\w*|auftrag)\b/i.test(f)) return werkzeug('an_head', { head: head.id, auftrag: kurz(f, 300) }, `Ich gebe das an ${head.name}.`);
     if (head && l.tools.has('head_fragen') && (/\bfrag\w*\b|@/i.test(f) || /\bwie steht\b/i.test(f))) return werkzeug('head_fragen', { head: head.id, frage: kurz(f.replace(/@\S+\s*/, ''), 400) }, `Ich frage bei ${head.name} nach.`);
-    if (l.tools.has('create_task') && /\baufgabe\b|\btodo\b|\berinner/i.test(f)) return werkzeug('create_task', { title: titelAus(f), priority: 'medium', why: 'Aus dem Gespräch mit ZOE (Prüfmodell)' });
+    if (l.tools.has('create_task') && /\baufgabe\b|\btodo\b|\berinner/i.test(f)) return werkzeug('create_task', { title: titelAus(f), priority: 'medium', why: 'Aus dem Gespräch mit Manni (Prüfmodell)' });
     if (/heute|ansteht|steht an|überblick|lage/i.test(f)) {
       const auf = zeilenAus(l.system, /AUFGABE|Aufgaben/i, 3);
       const ter = zeilenAus(l.system, /TERMIN|Termine|Kalender/i, 2);

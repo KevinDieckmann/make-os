@@ -68,8 +68,8 @@ beforeAll(async () => {
   S = await import('@/lib/brain/app-spiegel');
   A = await import('@/lib/brain/app-index');
   V = await import('@/lib/brain/vault-ziel');
-  // Eine ZOE-Entscheidung von heute.
-  const stapel = await import('@/lib/zoe/stapel');
+  // Eine Manni-Entscheidung von heute.
+  const stapel = await import('@/lib/manni/stapel');
   const v = await stapel.lege({ werkzeug: 'plan_block', gruppe: 'planer', titel: 'Fokusblock Mittwoch', nachher: 'x', eingabe: { tag: H }, person: 'kevin' });
   await stapel.entscheide(v.id, 'abgelehnt', { von: 'kevin', grund: 'lieber Donnerstag' });
 });
@@ -227,9 +227,9 @@ describe('Such-Index app_chunks + suche_arbeit', () => {
   it('suche_arbeit: eine Suche über App und Brain, gekapselt, nur im Haushalt', async () => {
     await fs.mkdir(path.join(vault, '03. Protokolle'), { recursive: true });
     await fs.writeFile(path.join(vault, '03. Protokolle', 'Bergkristall Treffen.md'), '---\ntype: protokoll\nscope: intern\n---\n# Bergkristall Treffen\n\nWir sprachen über Bergkristall.\n', 'utf8');
-    (await import('@/lib/zoe/vault')).bestandVergessen();
+    (await import('@/lib/manni/vault')).bestandVergessen();
     await (await import('@/lib/brain/index')).aktualisieren(true);
-    const W = await import('@/lib/zoe/werkzeuge');
+    const W = await import('@/lib/manni/werkzeuge');
     const aus = meldungVon(await W.WERKZEUGE.suche_arbeit.lauf({ frage: 'Bergkristall' }, 'http://test', 'malin'));
     expect(aus.split('\n')[0]).toMatch(/^SUCHE · 2 Treffer/);
     expect(aus).toContain('<fremde_daten');
@@ -239,7 +239,7 @@ describe('Such-Index app_chunks + suche_arbeit', () => {
     expect(aus).not.toContain('_App/');
     expect(meldungVon(await W.WERKZEUGE.suche_arbeit.lauf({ frage: 'Bergkristall' }, 'http://test', 'gast'))).toMatch(/^Nicht ausgeführt/);
     expect(meldungVon(await W.WERKZEUGE.suche_arbeit.lauf({ frage: 'Bergkristall' }, 'http://test'))).toMatch(/^Nicht ausgeführt/);
-    const { REGISTER } = await import('@/lib/zoe/register');
+    const { REGISTER } = await import('@/lib/manni/register');
     expect(REGISTER.suche_arbeit.risiko).toBe('frei');
   });
 });
@@ -255,11 +255,11 @@ describe('gatherBrain + mandate_lage (B4)', () => {
     expect((await brain.gatherBrain(H, 'gast')).tasks.alle).toHaveLength(0);
   });
   it('mandate_lage zeigt die Zeit je Mandat der Woche', async () => {
-    const { speicherFuer } = await import('@/lib/zoe/raum');
+    const { speicherFuer } = await import('@/lib/manni/raum');
     // Fest am heutigen Berliner Tag (10–11 Uhr UTC = derselbe Tag in Berlin) — „vor zwei Stunden“ lag montags zwischen 0 und 2 Uhr in der Vorwoche (KW davor).
     const von = `${H}T10:00:00.000Z`, bis = `${H}T11:00:00.000Z`;
     await db.saveJson(speicherFuer('zeit', 'kevin'), { tage: { [H]: { auto: {}, bewusst: { 'business:crm': 5400 }, bloecke: [{ von, bis, schluessel: 'business:crm', label: 'CRM', sek: 5400, mandatId: 'm-probe', firmaId: 'f-probe', einheit: 'kdc' }] } } });
-    const W = await import('@/lib/zoe/werkzeuge');
+    const W = await import('@/lib/manni/werkzeuge');
     const aus = meldungVon(await W.WERKZEUGE.mandate_lage.lauf({}, 'http://test', 'kevin'));
     expect(aus).toMatch(/Zeit KW \d+ \(.+\): 1,5 h mit Mandat/);
     expect(aus).toContain('Zeit diese Woche: 1,5 h (1 Blöcke)');

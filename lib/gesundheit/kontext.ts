@@ -8,7 +8,7 @@
 // nie ein Gast-Profil und nie das der anderen Person). Fehlt es, steht im Prompt nichts. Die Texte gehen als Daten in den
 // Prompt (Kapsel `<eigene_angaben>`), nie als Anweisung.
 
-// 08.10. abends (Fragebogen Teil 3, Kevin: „ZOE nutzt Gesundheitsinhalte nur mit Einwilligung ‚an die KI‘“): dazu das EIGENE
+// 08.10. abends (Fragebogen Teil 3, Kevin: „Manni nutzt Gesundheitsinhalte nur mit Einwilligung ‚an die KI‘“): dazu das EIGENE
 // Körper-Profil der fragenden Person (lib/gesundheit/koerper.ts) — Leitsatz, was Aufmerksamkeit braucht, Hebel, aktuelle Stufe;
 // gleiche Regeln (nur die Person selbst, nur mit (b), zu lange Felder weggelassen, als Daten in `<eigene_angaben>`).
 

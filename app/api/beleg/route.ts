@@ -1,5 +1,5 @@
 // ─── MAKE OS — Beleg lesen ──────────────────────────────────────────────────
-// Ansage: „Dateien an ZOE geben — Rechnung fotografieren, Zahlen
+// Ansage: „Dateien an Manni geben — Rechnung fotografieren, Zahlen
 // landen im System."
 //
 // Diese Route LIEST nur. Sie schreibt bewusst nichts: aus einem Foto gezogene
@@ -18,7 +18,7 @@ import { askText, hasAnthropicKey } from '@/lib/anthropic';
 import { loadJson } from '@/lib/store/local-db';
 import { zuGross, ZU_GROSS } from '@/lib/zugang/umfang';
 import { modellSchranke } from '@/lib/zugang/umfang';
-import { gesellschaftenSatz } from '@/lib/zoe/grundauftrag';
+import { gesellschaftenSatz } from '@/lib/manni/grundauftrag';
 import { kiAus } from '@/lib/datenschutz/ki-lauf';
 import { belegAusERechnung, type BelegAusXml } from '@/lib/finanzen/erechnung/beleg';
 import { XML_MAX_BYTES } from '@/lib/finanzen/erechnung/xml';
@@ -120,7 +120,7 @@ export async function POST(req: Request) {
 
   const schranke = modellSchranke(req); if (schranke) return schranke;
   if (!hasAnthropicKey()) {
-    return NextResponse.json({ ok: false, error: 'Kein ANTHROPIC_API_KEY — ohne den kann ZOE den Beleg nicht lesen.' }, { status: 200 });
+    return NextResponse.json({ ok: false, error: 'Kein ANTHROPIC_API_KEY — ohne den kann Manni den Beleg nicht lesen.' }, { status: 200 });
   }
 
   const istBild = BILD.includes(medientyp);

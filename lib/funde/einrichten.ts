@@ -193,7 +193,7 @@ function bewertungAus(roh: unknown, am: string): Fund['bewertung'] | null {
 /**
  * Funde aus einer Recherche-Datei übernehmen (nur Inhaber — die Route prüft): `{ format: 'make-os-funde', funde: [...] }`. Je Eintrag dieselbe Säuberung
  * wie „Fund von Hand“ (+ OSM-Kennung, Gebiet, Art, Öffnungszeiten, Bewertung der Datei). Übersprungen: schon Fund/bekannt, Firma steht in der Kartei,
- * Adresse gehört einer Person der Kartei, Sperrliste. Danach je Fund ein Vorschlag im ZOE-Stapel — nichts in der Kartei, nichts gesendet.
+ * Adresse gehört einer Person der Kartei, Sperrliste. Danach je Fund ein Vorschlag im Manni-Stapel — nichts in der Kartei, nichts gesendet.
  * Die Datei selbst liegt nie im Repo (echte Betriebe = Instanz-Daten).
  */
 export async function fundeImportieren(roh: unknown, person: string, wer: Wer): Promise<{ neu: number; uebersprungen: { name: string; grund: string }[] }> {
@@ -279,7 +279,7 @@ export async function fundVerwerfen(id: string, grund: string, person: string, w
     return { ...b, funde: b.funde.map(x => (x.id === id ? { ...x, status: 'verworfen', grund: grund.slice(0, 200) || 'Von Hand verworfen', geaendert: new Date().toISOString(), von: person } : x)), bekannt: f.osmId ? [...new Set([...b.bekannt, f.osmId])] : b.bekannt };
   }, { wer });
   // Der offene Vorschlag im Stapel ist damit entschieden (ein schon entschiedener bleibt, wie er ist).
-  if (vorschlagId) { const { entscheide } = await import('@/lib/zoe/stapel'); await entscheide(vorschlagId, 'abgelehnt', { grund: 'Fund verworfen', von: person }).catch(() => null); }
+  if (vorschlagId) { const { entscheide } = await import('@/lib/manni/stapel'); await entscheide(vorschlagId, 'abgelehnt', { grund: 'Fund verworfen', von: person }).catch(() => null); }
 }
 
 export { istFundBranche };

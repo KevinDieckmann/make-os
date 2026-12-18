@@ -11,7 +11,7 @@ process.env.MAKE_VAULT_DIR = vault;
 process.env.MAKE_OS_DATEN_DIR = daten;
 process.env.MAKE_OS_DOKU_WURZEL = 'aus';
 const ix = await import('../lib/brain/index');
-const vaultLib = await import('../lib/zoe/vault');
+const vaultLib = await import('../lib/manni/vault');
 const { haushaltKonten } = await import('./fixtures/konten');
 // Die Sicht kommt seit 09.10. aus den Konten: die zwei Speichernamen als Inhaber + Mitglied eines Haushalts.
 const sicht = (person: string, agent = false) => vaultLib.sichtAufloesen(agent ? { person, agent } : { person });

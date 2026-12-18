@@ -4,7 +4,7 @@
 //     Sicht „Privat“ bekommt es nie;
 //   · je wa_id EIN Gespräch `wa~<postfach>~<wa_id>` (stabil), Fach wie bei Mail (lib/inbox/faecher.ts — der Text der Nachricht zählt
 //     für Termine/Geld, weil es keinen Betreff gibt), dazu `whatsapp: { nummer, fenster }` mit dem 24-h-Fenster;
-//   · Nachrichten als Köpfe (`StromKopf`) — damit Gespräch öffnen, Verlauf der Akte nach „Zuordnen“, ZOE-Entwurf und Vorschläge
+//   · Nachrichten als Köpfe (`StromKopf`) — damit Gespräch öffnen, Verlauf der Akte nach „Zuordnen“, Manni-Entwurf und Vorschläge
 //     ohne Sonderweg laufen.
 // „Neue Absender“ (Screener, seit 07.10. abends auch für WhatsApp): eine Nummer ohne Akte, nie zugelassen und nie von uns angeschrieben
 // landet dort (Zulassen · Blocken je Person, Schlüssel „+<Ziffern>“ in lib/inbox/zustand.ts) — dieselbe Regel wie bei Mail-Adressen.
@@ -68,7 +68,7 @@ export interface WaStromEingabe {
 
 /**
  * „Betreff“ eines Chats (rein): der Anfang der jüngsten Nachricht der Gegenseite (sonst der jüngsten überhaupt), höchstens 60 Zeichen —
- * so lesen sich Liste und ZOE-Satz („Erika braucht „Können wir bis Freitag …“ bis Freitag“) statt eines leeren „WhatsApp“.
+ * so lesen sich Liste und Manni-Satz („Erika braucht „Können wir bis Freitag …“ bis Freitag“) statt eines leeren „WhatsApp“.
  */
 export function betreffAus(n: readonly WaNachricht[]): string {
   const m = [...n].reverse().find(x => x.richtung === 'ein' && x.text.trim()) ?? [...n].reverse().find(x => x.text.trim()) ?? n[n.length - 1];

@@ -6,7 +6,7 @@
 //   WaKopf         Profilname + Nummer der Gegenseite und die Uhr des 24-h-Fensters (Kopf des Gesprächs)
 //   WaZustell      Zustellstand einer gesendeten Nachricht (unterwegs · zugestellt · gelesen · nicht zugestellt + Grund)
 //   WaAntwortInbox statt des Mail-Editors: frei schreiben nur bei offenem Fenster, sonst Vorlage mit Vorschau — Senden ist IMMER der
-//                  Einzelklick in WhatsappAntwort/VorlagenWaehler; „ZOE-Entwurf“ legt nur einen Vorschlag ins Feld (KI-gekennzeichnet).
+//                  Einzelklick in WhatsappAntwort/VorlagenWaehler; „Manni-Entwurf“ legt nur einen Vorschlag ins Feld (KI-gekennzeichnet).
 // Keine Lesebestätigung an die Person, keine Medien ohne Klick, keine Nummer in Adressen/Links.
 
 import { useState } from 'react';
@@ -57,8 +57,8 @@ export function WaAntwortInbox({ gespraech, fenster, hinweis, onGesendet, onZu, 
     setSchreibt(true); setFehler('');
     const r = await senden<{ draft?: string }>('/api/inbox/entwurf', { gespraech, ...(hinweis ? { hinweis } : {}) });
     setSchreibt(false);
-    if (r.d.ok && r.d.draft) { setEntwurf(r.d.draft); meldung('ZOE-Entwurf im Feld — bitte lesen und anpassen; gesendet wird erst mit „Senden“.'); }
-    else setFehler(String(r.d.fehler ?? 'ZOE konnte keinen Entwurf schreiben.'));
+    if (r.d.ok && r.d.draft) { setEntwurf(r.d.draft); meldung('Manni-Entwurf im Feld — bitte lesen und anpassen; gesendet wird erst mit „Senden“.'); }
+    else setFehler(String(r.d.fehler ?? 'Manni konnte keinen Entwurf schreiben.'));
   };
   return (
     <div data-inbox="antwort" data-whatsapp="inbox-antwort" style={{ marginTop: 14, borderTop: `1px solid ${C.linie}`, paddingTop: 14, display: 'grid', gap: 12 }}>
@@ -69,7 +69,7 @@ export function WaAntwortInbox({ gespraech, fenster, hinweis, onGesendet, onZu, 
       <WhatsappAntwort gespraech={gespraech} fenster={fenster} entwurf={entwurf} onGesendet={t => { meldung(t); onGesendet(); }} />
       {fehler && <Hinweis art="kritisch" rolle="alert">{fehler}</Hinweis>}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-        {offen && <Knopf leise onClick={zoe} aus={schreibt}>{schreibt ? 'ZOE schreibt …' : 'ZOE-Entwurf'}</Knopf>}
+        {offen && <Knopf leise onClick={zoe} aus={schreibt}>{schreibt ? 'Manni schreibt …' : 'Manni-Entwurf'}</Knopf>}
         <Knopf leise onClick={onZu}>Schließen</Knopf>
       </div>
     </div>

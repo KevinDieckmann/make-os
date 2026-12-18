@@ -51,7 +51,7 @@ export interface KiMedium {
   sichtbar?: SichtbarAngabe;
   zeichenNoetig: boolean;
   kosten: { euroCent: number; geschaetzt: boolean };
-  /** Abrechnungsmengen (Sekunden × Auflösung) — beim Abholen gebucht (lib/zoe/verbrauch.ts). */
+  /** Abrechnungsmengen (Sekunden × Auflösung) — beim Abholen gebucht (lib/manni/verbrauch.ts). */
   mengen?: Partial<Record<Einheit, number>>;
   /** Laufender Video-Auftrag beim Anbieter (bis abgeholt). */
   operation?: string;

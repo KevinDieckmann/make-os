@@ -1,10 +1,10 @@
 // ─── Prozesse — der Agenten-Baustein (Etappe B1, 21.10.; ANALYSE_100.md Punkte 51, 53, 54, 55) ─────────────────────────────────────────────────────
-// Entscheidung 21.10.: „wie ein n8n-AI-Agent-Knoten, aber mit unseren Dingen“ — ein Agenten-Schritt wählt ZOE, einen Head (lib/agenten/katalog.ts) oder einen Skill
+// Entscheidung 21.10.: „wie ein n8n-AI-Agent-Knoten, aber mit unseren Dingen“ — ein Agenten-Schritt wählt Manni, einen Head (lib/agenten/katalog.ts) oder einen Skill
 // und hat drei Andockpunkte:
 //   Modell       Stufe schnell · ausgewogen · stark (Haiku · Sonnet · Opus) — aufgerufen wird NUR über das KI-Tor `askText` (lib/anthropic.ts), mit Budget
 //                je Schritt (Pflicht). Keine zweite Agentenwelt: der Motor (Etappe C) startet über `reihe(...)`/`runAgent`.
 //   Gedächtnis   Brain (Sicht wie immer) und die Akte des Falls (nur über die vorhandenen Lesewege).
-//   Werkzeuge    ZOE-Werkzeuge mit ihrer Rechte-Klasse (lib/werkzeuge/einordnung.ts) — Teilmenge dessen, was ZOE, der Head bzw. der Skill hat; nur Business.
+//   Werkzeuge    Manni-Werkzeuge mit ihrer Rechte-Klasse (lib/werkzeuge/einordnung.ts) — Teilmenge dessen, was Manni, der Head bzw. der Skill hat; nur Business.
 // Vertrag je Schritt (Punkt 54): Ein- und Ausgabe-Schema, NUR Kennungen, Zahlen, Tage, ja/nein, Auswahl — nie Freitext zwischen Schritten (`vertragPruefen`
 // prüft vor jeder Übergabe). Pflichtsatz „Warum reicht keine Regel?“ (Punkt 53). Rechte-Profil mit Ampel „tödliches Dreieck“ (Punkt 55): private Daten +
 // fremder Text + Außenweg → Freigabe Pflicht, NICHT abschaltbar (das Schloss setzt lib/prozesse/schloss.ts).
@@ -60,7 +60,7 @@ const TAG = /^\d{4}-\d{2}-\d{2}$/;
 const istTag = (t: string) => TAG.test(t) && new Date(`${t}T12:00:00Z`).toISOString().slice(0, 10) === t;
 
 /**
- * Vorhandene Fach-Agenten des Business, die ein Prozess-Schritt aufrufen darf (lib/zoe/agenten.ts `AUSFUEHRBAR` — Wächter: Teilmenge), mit dem, was sie
+ * Vorhandene Fach-Agenten des Business, die ein Prozess-Schritt aufrufen darf (lib/manni/agenten.ts `AUSFUEHRBAR` — Wächter: Teilmenge), mit dem, was sie
  * lesen (KI-Kategorien) und ob sie Text Dritter bringen. Ihre Werkzeuge sind fest (keine Auswahl). Neuer Fach-Agent im Prozess = eine Zeile hier.
  */
 export const FACH_AGENTEN: readonly { id: string; titel: string; kategorien: readonly KiKategorie[]; fremd: boolean }[] = [
@@ -83,17 +83,17 @@ export const OEFFENTLICH_KATEGORIEN: readonly KiKategorie[] = ['allgemein', 'web
 export const gedaechtnisWirksam = (a: Pick<AgentSchritt, 'wer' | 'gedaechtnis' | 'nurOeffentlich'>): AgentSchritt['gedaechtnis'] =>
   oeffentlichModus(a) ? { brain: false, akte: false } : a.gedaechtnis;
 
-/** ZOE-Werkzeuge (Register, nicht Agenten-/Steuerungs-Werkzeuge) — die Menge, aus der ein Agenten-Schritt wählen kann. */
-export const ZOE_WERKZEUGE: readonly string[] = Object.entries(EINORDNUNG).filter(([, e]) => e.herkunft === 'zoe').map(([n]) => n);
+/** Manni-Werkzeuge (Register, nicht Agenten-/Steuerungs-Werkzeuge) — die Menge, aus der ein Agenten-Schritt wählen kann. */
+export const MANNI_WERKZEUGE: readonly string[] = Object.entries(EINORDNUNG).filter(([, e]) => e.herkunft === 'zoe').map(([n]) => n);
 
-/** Welche Werkzeuge der gewählte Agent hat (rein): ZOE alle Register-Werkzeuge, ein Head seine, ein Skill seine. null = unbekannt. */
+/** Welche Werkzeuge der gewählte Agent hat (rein): Manni alle Register-Werkzeuge, ein Head seine, ein Skill seine. null = unbekannt. */
 export function erlaubteWerkzeuge(wer: AgentWer, k: AgentKontext = {}): readonly string[] | null {
-  if (wer.art === 'zoe') return ZOE_WERKZEUGE;
+  if (wer.art === 'zoe') return MANNI_WERKZEUGE;
   if (wer.art === 'head') return headDef(wer.headId)?.werkzeuge ?? null;
   if (wer.art === 'fach') return []; // Fach-Agenten bringen ihre Werkzeuge mit — keine Auswahl
   return k.skill?.(wer.skillId)?.werkzeuge ?? null;
 }
-/** Der Head hinter dem Agenten (ZOE: keiner). */
+/** Der Head hinter dem Agenten (Manni: keiner). */
 export const headVonAgent = (wer: AgentWer, k: AgentKontext = {}): string | null =>
   wer.art === 'head' ? wer.headId : wer.art === 'skill' ? k.skill?.(wer.skillId)?.headId ?? null : null;
 
@@ -184,7 +184,7 @@ export function vertragPruefen(roh: unknown, schema: readonly VertragFeld[]): { 
 export function agentAus(roh: unknown, k: AgentKontext = {}, knotenId?: string): { agent: AgentSchritt | null; befunde: Befund[] } {
   const befunde: Befund[] = [];
   const b = (stufe: Befund['stufe'], text: string, feld?: string, nurWert?: true) => befunde.push({ stufe, text: `Agent: ${text}`, ...(knotenId ? { knotenId } : {}), ...(feld ? { feld } : {}), ...(nurWert ? { nurWert } : {}) });
-  if (!istObj(roh)) { b('offen', 'wähle ZOE, einen Head oder einen Skill.'); return { agent: null, befunde }; }
+  if (!istObj(roh)) { b('offen', 'wähle Manni, einen Head oder einen Skill.'); return { agent: null, befunde }; }
   // Wer
   const w = istObj(roh.wer) ? roh.wer : {};
   let wer: AgentWer | null = null;
@@ -202,13 +202,13 @@ export function agentAus(roh: unknown, k: AgentKontext = {}, knotenId?: string):
     if (k.skill && !s) b('offen', 'diesen Skill gibt es nicht (mehr) bzw. er gehört zu keinem Business-Head.', 'skillId');
     else if (s && headDef(s.headId)?.bereich !== 'business') b('fehler', 'der Skill gehört zu einem Privat-Head — Prozesse sind Business.', 'skillId');
     wer = { art: 'skill', skillId: w.skillId };
-  } else b('offen', 'wähle ZOE, einen Head oder einen Skill.');
+  } else b('offen', 'wähle Manni, einen Head oder einen Skill.');
   // Auftrag
   const auftrag = typeof roh.auftrag === 'string' ? roh.auftrag.trim() : '';
   if (!auftrag) b('offen', 'der Auftrag fehlt.', 'auftrag');
   else if (auftrag.length > PROZESS_TEXT.auftrag) b('fehler', `Auftrag höchstens ${PROZESS_TEXT.auftrag.toLocaleString('de-DE')} Zeichen.`, 'auftrag');
   // Modell (Stufe; optional ein bestimmtes angebundenes Modell der Instanz), Budget
-  // Vorgabe = die Stufe der Rolle (Head/ZOE ausgewogen, Skill/Fach-Agent wie Mitarbeiter schnell) — ein Modellwechsel der Instanz wirkt dann von selbst.
+  // Vorgabe = die Stufe der Rolle (Head/Manni ausgewogen, Skill/Fach-Agent wie Mitarbeiter schnell) — ein Modellwechsel der Instanz wirkt dann von selbst.
   let modell: ModelTier = MODELLE.includes(roh.modell as ModelTier) ? roh.modell as ModelTier : stufeVorgabe(wer);
   if (roh.modell !== undefined && roh.modell !== null && !MODELLE.includes(roh.modell as ModelTier)) b('fehler', 'Stufe: schnell, ausgewogen oder stark.', 'modell');
   const mw = modellWahlAus(roh.modellWahl, k.modelle, knotenId);
@@ -231,7 +231,7 @@ export function agentAus(roh: unknown, k: AgentKontext = {}, knotenId?: string):
     const e = EINORDNUNG[name];
     if (!e || e.herkunft !== 'zoe') { b('fehler', `das Werkzeug „${name}“ gibt es nicht.`, 'werkzeuge'); continue; }
     // 24.10.: nach einem Wechsel des Agenten nur ein falscher Wert — der Entwurf speichert trotzdem, veröffentlicht wird erst ohne.
-    if (erlaubt && !erlaubt.includes(name)) b('fehler', `„${name}“ hat ${wer?.art === 'zoe' ? 'ZOE' : wer?.art === 'head' ? 'dieser Head' : wer?.art === 'fach' ? 'der Fach-Agent nicht zur Auswahl (er bringt seine Werkzeuge mit) —' : 'dieser Skill'} nicht — ein Schritt kann nur Werkzeuge nutzen, die der Agent schon hat.`, 'werkzeuge', true);
+    if (erlaubt && !erlaubt.includes(name)) b('fehler', `„${name}“ hat ${wer?.art === 'zoe' ? 'Manni' : wer?.art === 'head' ? 'dieser Head' : wer?.art === 'fach' ? 'der Fach-Agent nicht zur Auswahl (er bringt seine Werkzeuge mit) —' : 'dieser Skill'} nicht — ein Schritt kann nur Werkzeuge nutzen, die der Agent schon hat.`, 'werkzeuge', true);
     const bereich = k.werkzeugBereich?.(name) ?? e.bereich ?? null;
     if (bereich === 'privat') b('fehler', `„${name}“ gehört zu Privat — Prozesse sind Business.`, 'werkzeuge');
   }
@@ -346,7 +346,7 @@ export function agentSchlossGrund(p: Pick<RechteProfil, 'klassen' | 'dreieck'>):
 
 /** Der Agenten-Schritt als Satz (Steckbrief, Liste). */
 export function agentText(a: AgentSchritt, k: AgentKontext = {}): string {
-  const wer = a.wer.art === 'zoe' ? 'ZOE' : a.wer.art === 'head' ? headDef(a.wer.headId)?.name ?? 'Head' : a.wer.art === 'fach' ? fachAgent(a.wer.agentId)?.titel ?? 'Fach-Agent'
+  const wer = a.wer.art === 'zoe' ? 'Manni' : a.wer.art === 'head' ? headDef(a.wer.headId)?.name ?? 'Head' : a.wer.art === 'fach' ? fachAgent(a.wer.agentId)?.titel ?? 'Fach-Agent'
     : `Skill${headVonAgent(a.wer, k) ? ` (${headDef(headVonAgent(a.wer, k)!)?.kurz ?? ''})` : ''}`;
   return `${wer} · ${MODELL_STUFEN.find(m => m.id === a.modell)?.titel ?? a.modell} · bis ${a.budgetCent} Cent${oeffentlichModus(a) ? ' · nur öffentliche Angaben' : ''}`;
 }

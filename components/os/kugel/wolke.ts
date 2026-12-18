@@ -1,15 +1,15 @@
 // ─── MAKE OS — Kugel: Wolken bauen (rein, 05.10.2026) ───────────────────────
 // Aus Punkten auf der Kugel werden die Puffer für den Motor. Rein und deterministisch (fester Zufall) — getestet in
-// tests/kugeln.test.ts. Die ZOE-Wolke ist reine Form; die Brain-Wolke (brain-layout.ts) trägt Datensätze.
+// tests/kugeln.test.ts. Die Manni-Wolke ist reine Form; die Brain-Wolke (brain-layout.ts) trägt Datensätze.
 
 import { fibonacciKugel, verlaufT, zufall, type Vec3 } from './geometrie';
 import type { KugelDaten } from './motor';
 
-/** Punktzahlen der ZOE-Kugel: groß am Rechner (nah an der Vorlage mit 120 k), groß am Handy, klein als Symbol (sparsam). */
-export const ZOE_PUNKTE = { gross: 80000, handy: 25000, symbol: 1400 } as const;
+/** Punktzahlen der Manni-Kugel: groß am Rechner (nah an der Vorlage mit 120 k), groß am Handy, klein als Symbol (sparsam). */
+export const MANNI_PUNKTE = { gross: 80000, handy: 25000, symbol: 1400 } as const;
 
-/** Die ZOE-Wolke: n Punkte, Größe und Helligkeit leicht gestreut (sonst wirkt es wie ein Gitter). */
-export function zoeWolke(n: number, saat = 11): KugelDaten {
+/** Die Manni-Wolke: n Punkte, Größe und Helligkeit leicht gestreut (sonst wirkt es wie ein Gitter). */
+export function manniWolke(n: number, saat = 11): KugelDaten {
   const pos = fibonacciKugel(n, saat);
   const z = zufall(saat * 31 + 5);
   const wert = new Float32Array(n * 4);

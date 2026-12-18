@@ -13,7 +13,7 @@
 //   · „Bewegung reduzieren“: keine Schleife, kein Einstieg — ein ruhiges Standbild, neu gezeichnet nur bei Änderung.
 //   · Kontextverlust wird abgefangen; beim Abbauen wird der Kontext erst freigegeben, wenn die Leinwand wirklich weg ist.
 // Kamera: Lauf um die Hochachse + Neigung + Abstand — `fliegeZu` fährt weich auf eine Richtung (Brain: Cluster), `zurueck`
-// wieder in die Gesamtsicht. Bedienung (16.10., nur mit `bedienbar` — die ZOE-Kugel bleibt, wie sie ist): Lupe (Zoom zum Punkt,
+// wieder in die Gesamtsicht. Bedienung (16.10., nur mit `bedienbar` — die Manni-Kugel bleibt, wie sie ist): Lupe (Zoom zum Punkt,
 // Verschieben) als Objektiv NACH der Projektion (`mitLupe`), Drehen mit Schwung, Eigendrehung pausiert beim Bedienen und läuft
 // sanft wieder an; die Rechnung steht rein in steuerung.ts, die Werte hier (keine React-Zustände je Bild).
 // Messpunkt (nur außerhalb der Produktion oder mit `data-messen`): data-bilder, data-mittel-ms (CPU je Bild), data-fps,
@@ -45,7 +45,7 @@ export interface MotorOptionen {
   ruhig: boolean;
   /** Punktgröße in CSS-Pixeln bei Grundabstand (wird mit dpr multipliziert). */
   punktPx: number;
-  /** Farbverlauf über die Kugel (ZOE) statt Farbe je Punkt (Brain). */
+  /** Farbverlauf über die Kugel (Manni) statt Farbe je Punkt (Brain). */
   verlauf: boolean;
   /** Verlauf und Glut als rgb 0…1 — aus den Token (KUGEL), nie Literale. */
   farben: { a: Vec3; b: Vec3; glut: Vec3 };
@@ -66,11 +66,11 @@ export interface MotorOptionen {
   /** Stärke des Glühens (0 = aus) und ob es sich auf schwachen Geräten selbst abschaltet. */
   bloom: number;
   bloomAuto: boolean;
-  /** Glühen nur aus den Sternen (Brain) statt aus allen Punkten (ZOE). */
+  /** Glühen nur aus den Sternen (Brain) statt aus allen Punkten (Manni). */
   bloomNurSterne: boolean;
   /** Nach jedem Bild (z. B. Beschriftungen und Bögen neu setzen) — läuft im selben Takt, kein eigener Lauf. */
   nachBild?: () => void;
-  /** Bedienung (Zoom, Drehen, Verschieben, Schwung) — nur, wenn die Ansicht sie einschaltet (Brain). Vorgabe aus (ZOE). */
+  /** Bedienung (Zoom, Drehen, Verschieben, Schwung) — nur, wenn die Ansicht sie einschaltet (Brain). Vorgabe aus (Manni). */
   bedienbar?: boolean;
   /** Nach jeder Änderung durch Bedienung (nie je Bild): die Ansicht schaltet damit ihre Knöpfe. */
   beiKamera?: (k: KameraStand) => void;
@@ -336,7 +336,7 @@ export function starteMotor(leinwand: HTMLCanvasElement, startDaten: KugelDaten,
     } else ist = ziel;
     // Bedienung: Rückweg der Drehung („Zurücksetzen“), Schwung nach dem Loslassen, Lupe nachziehen, Eigendrehung pausiert
     // beim Bedienen (Ziehen, Schwung, Lupe, eben gedreht/gezoomt) und läuft danach sanft wieder an. Ohne Bedienung bleibt alles
-    // auf dem Ausgangswert (ZOE: kein Unterschied).
+    // auf dem Ausgangswert (Manni: kein Unterschied).
     if (rueckGier) { const d = Math.abs(rueckGier) < 1e-4 ? rueckGier : rueckGier * f(0.08); gier -= d; rueckGier -= d; }
     if (!zieht && (schwung.g || schwung.n)) {
       if (bewegt) { dreheUm(schwung.g * dt, schwung.n * dt); schwung = schwungAbklingen(schwung, dt); } else schwung = { g: 0, n: 0 };

@@ -81,7 +81,7 @@ describe('L4 B5/B6: Teilen und Sehen der Gesundheit nur zwischen vollen Mitglied
     expect(d.ziele).toEqual(['pb', 'pben']);
   });
   it('darfGesundheitSehen: ein alter Eintrag öffnet nichts für „nur Business“ oder ein Konto ohne Haushalt', async () => {
-    const { darfGesundheitSehen } = await import('@/lib/zoe/raum');
+    const { darfGesundheitSehen } = await import('@/lib/manni/raum');
     const req = (p: string) => new Request('http://test/x', { headers: kopf(p) });
     expect(await darfGesundheitSehen(req('pb'), 'pa')).toBe(true);
     expect(await darfGesundheitSehen(req('pben'), 'pa')).toBe(false);

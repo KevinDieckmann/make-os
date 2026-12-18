@@ -1,7 +1,7 @@
 // ─── MAKE OS — Status EINER Aufgabe setzen (28.09.) ─────────────────────────
 // Prüfbericht 28.09.: SaeuleView las den ganzen Aufgaben-Stand und schrieb ihn per
 // PUT zurück — was zwischen Lesen und Schreiben an ANDEREN Aufgaben geändert wurde
-// (Malin hakt ab, ZOE legt an), war still weg. Jetzt: frisch lesen, genau diese
+// (Malin hakt ab, Manni legt an), war still weg. Jetzt: frisch lesen, genau diese
 // eine Aufgabe als Einzeländerung (PATCH upsert) schicken. Getestet in
 // tests/aufgabe-status.test.ts.
 

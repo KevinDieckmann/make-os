@@ -1,6 +1,6 @@
 // ─── Kalender — tägliche Sicherung und Wiederherstellung (Server, 29.09., R-K1 #K5) ─
 // Was, warum, welche Regeln: lib/kalender/sicherung.ts. Hier nur der Weg:
-//   täglich    Der Takt (app/api/zoe/takt, gestaffelt über lib/kalender/takt-jobs.ts) ruft `kalenderSicherungTaeglich` —
+//   täglich    Der Takt (app/api/manni/takt, gestaffelt über lib/kalender/takt-jobs.ts) ruft `kalenderSicherungTaeglich` —
 //              einmal je Berliner Tag zwischen 03:00 und 05:00, frühestens 30 Min. nach dem Start des Prozesses und nie
 //              während einer iCloud-Pause (U1 M4). Je Kalender die Termine im Fenster −400 … +800 Tage (U1 H2) als
 //              .ics-Text VERSCHLÜSSELT ins Archiv (lib/store/archiv.ts: Hülle mit dem Datenschlüssel, nie Klartext,

@@ -26,10 +26,10 @@ export interface Antwort<T> { status: number; body: T; wiederholt?: boolean }
  * Wirft `fn`, wird die Reservierung freigegeben (ein neuer Versuch darf laufen).
  */
 export async function einmalig<T>(art: string, anfrageId: unknown, fn: () => Promise<Antwort<T>>, jetzt = () => Date.now(), o: {
-  /** Was als Wirkung gilt und gemerkt wird — Vorgabe 2xx. Der ZOE-Chat antwortet auch bei Fehlern mit 200 (`ok: false`, Kanäle lesen `reply`) und merkt die nicht (Härtetest 09.10.). */
+  /** Was als Wirkung gilt und gemerkt wird — Vorgabe 2xx. Der Manni-Chat antwortet auch bei Fehlern mit 200 (`ok: false`, Kanäle lesen `reply`) und merkt die nicht (Härtetest 09.10.). */
   merken?: (r: Antwort<T>) => boolean;
   /**
-   * Wem die Anfrage gehört (Speichername der Sitzung). Sicherheitsprüfung 09.10.: die gemerkte Antwort (ein ZOE-Zug, ein ganzer Thread) kam
+   * Wem die Anfrage gehört (Speichername der Sitzung). Sicherheitsprüfung 09.10.: die gemerkte Antwort (ein Manni-Zug, ein ganzer Thread) kam
    * bisher JEDEM zurück, der dieselbe Kennung schickte — mit `wer` nur der Person selbst; eine andere bekommt 409 ohne Inhalt.
    */
   wer?: string;

@@ -53,7 +53,7 @@ const sitzung = (person: string) => ({ 'content-type': 'application/json', 'x-ma
 const konto = (id: string, sp: string, rolle: 'inhaber' | 'mitglied', extra: Record<string, unknown> = {}) =>
   ({ id, speicher: sp, email: `${sp}@example.invalid`, name: `${sp[0].toUpperCase()}${sp.slice(1)} Beispiel`, rolle, hash: 'x', salz: 'y', angelegt: '2026-01-01', teilt: { gesundheit: [] }, haushalt: HAUS, ...extra });
 
-const UEBERSPRUNGEN: Record<string, string> = { 'jarvis/[...pfad]': 'nur 308-Weiterleitung auf /api/zoe/* — die Ziele werden selbst geprüft' };
+const UEBERSPRUNGEN: Record<string, string> = { 'jarvis/[...pfad]': 'nur 308-Weiterleitung auf /api/manni/* — die Ziele werden selbst geprüft' };
 const ZUSATZ: Record<string, string> = { 'state/flaeche': 'seite=heute', 'agenten/skills': 'head=sales' };
 const SEGMENTE: Record<string, string | string[]> = { head: 'sales', slug: 'nb-0123456789abcdef01234567', token: 'x', pfad: ['wissen'] };
 const VARIANTEN = ['', '?space=privat&sicht=privat&bereich=privat', '?space=business&sicht=business&bereich=business'];

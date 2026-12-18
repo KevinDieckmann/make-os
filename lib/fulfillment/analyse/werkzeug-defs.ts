@@ -1,9 +1,9 @@
 // ─── Fulfillment · Analyse — Schemas der drei Agenten-Werkzeuge (C3, 10.10.; FULFILLMENT_KONZEPT.md 4.9) — rein ────────────────────────────
-// `web_lesen`, `fall_unterlagen`, `dossier_teile` bietet NUR der Analyse-Handler an (lib/fulfillment/analyse/lauf.ts) — nie ZOE, nie die Heads.
+// `web_lesen`, `fall_unterlagen`, `dossier_teile` bietet NUR der Analyse-Handler an (lib/fulfillment/analyse/lauf.ts) — nie Manni, nie die Heads.
 // Die Verträge (Rechteklasse lesen, Bereich business, Fremd-Quelle, Kapselung, Kategorie) stehen in lib/werkzeuge/einordnung.ts; das Register
 // (lib/werkzeuge/register.ts) nimmt diese Schemas auf, jeder Aufruf läuft durch `vertragsPruefung` → Ausführung → `ausgangVermerken`.
 
-import type { WerkzeugDef } from '@/lib/zoe/werkzeug-defs';
+import type { WerkzeugDef } from '@/lib/manni/werkzeug-defs';
 import { ABSCHNITT_IDS } from '../lesen';
 
 const obj = (properties: Record<string, unknown>, required: string[] = []) => ({ type: 'object', properties, required });

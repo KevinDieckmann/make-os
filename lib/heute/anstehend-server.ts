@@ -5,7 +5,7 @@
 //   Fristen          `fristenLesen` (lib/kalender/fristen-server.ts — dieselbe Stelle wie die Fristen-Ebene im Kalender)
 //   Follow-ups       `faellige` (lib/crm/followup.ts)
 //   Buchungen        `ladeBuchungBestand` (nur lesen, eigene Seiten, Status „angefragt“)
-//   ZOE-Vorschläge   `lies('offen')` aus dem Stapel (Zahl, Art „kalender“)
+//   Manni-Vorschläge   `lies('offen')` aus dem Stapel (Zahl, Art „kalender“)
 //   Geburtstage      `geburtstageIm` (Familie + CRM, eine Stelle je Person)
 // Genutzt von GET /api/heute/anstehend (Heute) und lib/meldungen/speicher.ts (Glocke). Wirft nie — eine Quelle, die
 // fehlt, fehlt einfach. Konto „nur Business“ (Nachprüfung 18.10., N1-Rest): IMMER die Business-Sicht (`anstehendFuerSpace`) — vorher kam ein
@@ -53,12 +53,12 @@ async function buchungenLesen(person: string, jetzt = new Date()): Promise<ABuch
 }
 
 /**
- * Offene ZOE-Vorschläge der Person: alle und die Kalender-Vorschläge — dieselbe Sichtregel wie der Stapel selbst
+ * Offene Manni-Vorschläge der Person: alle und die Kalender-Vorschläge — dieselbe Sichtregel wie der Stapel selbst
  * (`vorschlagSichtbar`, F2 M6): eigene und die des Systems, nie die der anderen Person.
  */
 async function vorschlaegeZaehlen(person: string): Promise<AVorschlaege> {
   // EINE Konto-Sicht (09.10., E4): ein Konto „nur Business“ zählt keine Vorschläge des Systems aus dem Privat-Bereich (`vorschlaegeFuer`).
-  const [{ vorschlaegeFuer }, { passtZurSicht }] = await Promise.all([import('@/lib/zoe/stapel'), import('@/lib/zoe/bereich')]);
+  const [{ vorschlaegeFuer }, { passtZurSicht }] = await Promise.all([import('@/lib/manni/stapel'), import('@/lib/manni/bereich')]);
   const offen = await vorschlaegeFuer(person, 'offen');
   const zahl = (l: typeof offen) => ({ gesamt: l.length, kalender: l.filter(v => v.bezug?.art === 'kalender' || v.gruppe === 'kalender').length });
    // Je Bereich (09.10. spät): Heute › Privat bzw. Business zählt die Vorschläge dieses Bereichs und die unklaren (`passtZurSicht`, wie der Stapel).

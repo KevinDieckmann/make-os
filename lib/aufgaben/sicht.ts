@@ -3,7 +3,7 @@
 // (Meldungen, CRM, Konten) mitzuziehen. Zwei Wege:
 //   · `ladeAufgaben`     — übernommen (Space, Unteraufgaben, Sonstige …) MIT Papierkorb: Schreibwege, Aufgaben-Seite.
 //   · `ladeAufgabenSicht(person)` — übernommen OHNE Papierkorb und durch den Sichtfilter „nur ich“ (29.09.): ALLE Leser
-//     (Listen, Heute, Glocke, Kalender, Board, Indizes, ZOE, Brain, Suche). Seit 09.10. (E4, Kevin: „Ja, Privates bleibt privat“) dazu
+//     (Listen, Heute, Glocke, Kalender, Board, Indizes, Manni, Brain, Suche). Seit 09.10. (E4, Kevin: „Ja, Privates bleibt privat“) dazu
 //     die EINE Konto-Sicht: ein Konto „nur Business“ bekommt den Privat-Bereich gar nicht (./bereich-sicht.ts) — `sichtFuerKonto`
 //     ist dieselbe Regel für Leser, die den Bestand schon haben (GET /api/state/tasks, Export, 409-Antworten). Seit 12.10. dazu die Firmen-Akte:
 //     ihre Aufgaben (Schild, Vertrags-Erinnerung, Recht-Check, Beschluss-Folgen — ./firmenakte-sicht.ts) bekommt nur, wer Zugang zur Firmen-Akte
@@ -158,13 +158,13 @@ export async function mitNeutralenListen<S extends TasksState>(state: S, person:
 
 /** Bestände, von denen `mitNeutralenListen` abhängt (für ETags von Aufgaben-Antworten; Konten stehen dort schon). */
 export async function neutraleListenStandNamen(): Promise<string[]> {
-  const { speicherFuer } = await import('@/lib/zoe/raum');
+  const { speicherFuer } = await import('@/lib/manni/raum');
   return ['meilensteine', 'ziele', ...(await haushaltsSpeicher()).map(p => speicherFuer('ziele-eigen', p))];
 }
 
 /**
  * Ohne Papierkorb, aber OHNE Sichtfilter — nur für Systemläufe, die je Aufgabe selbst mit `darfSehen` filtern (z. B. der
- * ZOE-Lauf im Namen der jeweiligen Auftraggeberin). Nie an eine Person oder ein Modell weitergeben, ohne zu filtern.
+ * Manni-Lauf im Namen der jeweiligen Auftraggeberin). Nie an eine Person oder ein Modell weitergeben, ohne zu filtern.
  */
 export async function ladeAufgabenUngefiltert(orgs?: Record<string, string>): Promise<TasksState> {
   return aufgabenSicht(await ladeAufgaben(orgs));

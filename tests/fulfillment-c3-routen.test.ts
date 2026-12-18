@@ -1,7 +1,7 @@
 // ─── Fulfillment C3 · Analyse-Strecke über die Routen (10.10.; FULFILLMENT_KONZEPT.md Abschnitt 11 „Wächter C3“, 12) ─────────────────────────
 // Eigener Datenordner, erfundene Konten (@example.invalid), nachgebautes Modell (askText/askWithSearch) und nachgebautes Netz — kein echter Aufruf.
 //   · Sicht X bekommt nichts aus Y: fremder Haushalt/Testkunde 403, Dienstweg schreibt nie, Sicht Privat 403, Privat-Mandat 400,
-//     Personenteil für „nur Business“ 403 (Rest sichtbar), Leseteil nur die auslösende Person (andere 404), ZOE ohne `mitPersonen` ohne Personenteil
+//     Personenteil für „nur Business“ 403 (Rest sichtbar), Leseteil nur die auslösende Person (andere 404), Manni ohne `mitPersonen` ohne Personenteil
 //   · kein Lauf ohne Klick (Morgenlauf startet nie), zu niedrige Bestätigung → 409 `kostenRueckfrage`, ≤ 2 laufend (429), ≤ 3 je Agent (4. nur mit Grund),
 //     Pacht 10 Minuten → „abgebrochen“, Abhängigkeiten und F1 hart, F2 nur mit bestandener Prüfung
 //   · KI-Kategorien ehrlich (Unternehmen ['crm','web'], A4 ohne Pseudonym, Zweck `fulfillment-a4-personen`); Web-Suche aus → ehrlich gesperrt
@@ -314,7 +314,7 @@ describe('Personenteil, F1, Art. 14, Löschfrist', () => {
     const eintraege = await leseprotokollMonat('haus-ff', monatBerlin(new Date()));
     expect(eintraege.some(e => e.bereich === 'personenrecherche' && e.person === 'pia' && (e.ids ?? []).length === 1 && !(e.ids ?? []).includes(karten[0].id))).toBe(true);
   });
-  it('Karte prüfen, Art. 14 vermerken; ZOE ohne `mitPersonen` ohne Personenteil, nie den Leseteil', async () => {
+  it('Karte prüfen, Art. 14 vermerken; Manni ohne `mitPersonen` ohne Personenteil, nie den Leseteil', async () => {
     const pia = await rufe('fulfillment/personen', 'GET', sitzung('pia'), undefined, '?m=m-1');
     const k = (pia.j.karten as { id: string; stand: string }[])[0];
     const p = await rufe('fulfillment/personen', 'POST', sitzung('pia'), { aktion: 'pruefen', mandatId: 'm-1', id: k.id, stand: k.stand });
@@ -324,9 +324,9 @@ describe('Personenteil, F1, Art. 14, Löschfrist', () => {
     expect((await rufe('fulfillment/personen', 'POST', sitzung('partnerin'), { aktion: 'loeschen', mandatId: 'm-1', id: k.id, stand: k2.stand })).status).toBe(403);
     const a = await rufe('fulfillment/personen', 'POST', sitzung('pia'), { aktion: 'art14', mandatId: 'm-1', id: k.id, stand: k2.stand, gegebenAm: '2026-10-09', wie: 'kickoff' });
     expect((a.j.karten as { art14Stand: { stufe: string } }[])[0].art14Stand.stufe).toBe('gegeben');
-    // Leseteil-Verweis setzen (wie nach einem Tiefenbericht) — er darf nie im ZOE-Werkzeug auftauchen
+    // Leseteil-Verweis setzen (wie nach einem Tiefenbericht) — er darf nie im Manni-Werkzeug auftauchen
     await sp.fulfillmentAendern('dossiers', d => ({ ok: true, datei: { ...d, dossiers: { ...d.dossiers, 'm-1': { ...d.dossiers['m-1'], leseteil: { id: 'tb-geheim-1', person: 'pia', gestartetAm: T0 } } } }, geaendert: ['m-1'] }));
-    const { WERKZEUGE } = await import('@/lib/zoe/werkzeuge');
+    const { WERKZEUGE } = await import('@/lib/manni/werkzeuge');
     const ohne = String(((await WERKZEUGE.fulfillment_lage.lauf({ mandat: 'm-1' }, 'http://test', 'pia')) as { meldung: string }).meldung);
     expect(ohne).toContain('Entwickelt Beispiel-Software.');
     expect(ohne).not.toContain('Erika');
@@ -338,7 +338,7 @@ describe('Personenteil, F1, Art. 14, Löschfrist', () => {
     const hinten = String(((await imHintergrund(() => WERKZEUGE.fulfillment_lage.lauf({ mandat: 'm-1', mitPersonen: true }, 'http://test', 'pia'))) as { meldung: string }).meldung);
     expect(hinten).toContain('Vertriebsleitung');
     expect(hinten).not.toContain('Erika');
-    // Wächter (zusammengeführt 11.10.): ZOE liest den Personenteil nur MIT Lese-Protokoll — ohne Anfrage über den Lauf im Namen der Person.
+    // Wächter (zusammengeführt 11.10.): Manni liest den Personenteil nur MIT Lese-Protokoll — ohne Anfrage über den Lauf im Namen der Person.
     {
       const { leseprotokollWarten, leseprotokollMonat } = await import('@/lib/store/leseprotokoll');
       await leseprotokollWarten();
@@ -384,7 +384,7 @@ describe('Personenteil, F1, Art. 14, Löschfrist', () => {
     const r = await fulfillmentMorgenlauf('haus-ff', heute);
     expect(r.vorschlaege).toBe(1);
     expect((await fulfillmentMorgenlauf('haus-ff', heute)).vorschlaege).toBe(0); // idempotent
-    const stapel = await import('@/lib/zoe/stapel');
+    const stapel = await import('@/lib/manni/stapel');
     const v = (await stapel.lies('offen')).find(x => x.bezug?.id === 'a:art14:pp-bald')!;
     expect(v.titel).toContain('Geschäftsführung');
     expect(JSON.stringify(v)).not.toContain('Max Beispiel');
@@ -446,8 +446,8 @@ describe('Wächter im Code', () => {
     const starter = [...dateien('lib'), ...dateien('app')].filter(f => /laufStarten\(/.test(readFileSync(path.join(WURZEL, f), 'utf8')));
     expect(starter.sort()).toEqual(['app/api/fulfillment/analyse/route.ts', 'lib/fulfillment/analyse/lauf.ts']);
   });
-  it('die Analyse-Werkzeuge bietet nur der Analyse-Handler an — nie ZOE, nie die Heads', async () => {
-    const { WERKZEUGE } = await import('@/lib/zoe/werkzeuge');
+  it('die Analyse-Werkzeuge bietet nur der Analyse-Handler an — nie Manni, nie die Heads', async () => {
+    const { WERKZEUGE } = await import('@/lib/manni/werkzeuge');
     const { KATALOG } = await import('@/lib/agenten/katalog');
     for (const w of ['web_lesen', 'fall_unterlagen', 'dossier_teile']) {
       expect(WERKZEUGE[w], w).toBeUndefined();

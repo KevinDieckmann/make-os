@@ -1,5 +1,5 @@
 // ─── Prozesse B1 — der Agenten-Baustein, das Freigabe-Schloss, die Modell-Wahl (21.10.; Punkte 51, 53, 54, 55, 62) ──────────────────────────────────
-// ZOE, Head, Skill oder Fach-Agent mit drei Andockpunkten (Modell über das KI-Tor mit Budget, Gedächtnis, Werkzeuge mit Rechte-Klasse); Vertrag nur
+// Manni, Head, Skill oder Fach-Agent mit drei Andockpunkten (Modell über das KI-Tor mit Budget, Gedächtnis, Werkzeuge mit Rechte-Klasse); Vertrag nur
 // Kennungen; Pflichtsatz „Warum reicht keine Regel?“; Rechte-Profil mit Ampel „tödliches Dreieck“ → Freigabe Pflicht, nicht abschaltbar; Schloss hinter
 // jeder Außenwirkung, nicht entfernbar; Modell-Wahl nur aus dem vorhandenen Anbieter-Tor (`anbieterWaehlen`), Vorgabe = Stufe. Rein.
 import { describe, it, expect } from 'vitest';

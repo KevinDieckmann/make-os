@@ -1,6 +1,6 @@
 'use client';
 
-// ─── Agenten-Seite: „Aus dem Brain übernehmen“ (09.10.; Auftrag: „Pack bitte schon die vorgefertigten Bots bei ZOE ein — die ganzen Head ofs
+// ─── Agenten-Seite: „Aus dem Brain übernehmen“ (09.10.; Auftrag: „Pack bitte schon die vorgefertigten Bots bei Manni ein — die ganzen Head ofs
 // und alle Mitarbeiter, die wir brauchen … da hatten wir ja schon welche. Und das Sales Brain kannst du auch direkt dem Head of Sales zur
 // Verfügung stellen.“) ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 // Ein Fenster hinter „⋯ › Aus dem Brain übernehmen“: Vorschau der Agenten-Notizen (je Datei Ziel-Head, Auftrag, Modellstufe, Mitarbeiter,

@@ -148,7 +148,7 @@ export function fokusAnwenden(d: FokusDatei | null | undefined, schluessel: stri
   return aus;
 }
 
-/** Eine Zeile für ZOE/Agenten — der Text Dritter (beide Personen schreiben frei) steht im `<daten>`-Rahmen, nie als Anweisung. */
+/** Eine Zeile für Manni/Agenten — der Text Dritter (beide Personen schreiben frei) steht im `<daten>`-Rahmen, nie als Anweisung. */
 export interface FokusZeile { bereich: FokusBereich; horizont: FokusHorizont; wer: string; einheit?: string; text: string }
 /** Die Zeilen ohne Rahmen (spitze Klammern im Text fallen weg — der Text kann keinen Rahmen schließen). */
 export function fokusZeilenText(zeilen: readonly FokusZeile[]): string {

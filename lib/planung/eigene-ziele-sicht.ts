@@ -10,7 +10,7 @@
 // EINE Regel für alle Leser — hier (rein) und in eigene-ziele-sicht-server.ts (Konten laden). Neue Leser fremder eigener Ziele
 // gehen IMMER darüber (`zieleFuerBetrachter` / `verborgeneZielIds` / `meilensteineFuerBetrachter`).
 // Gegenprüfung 08.10.: JEDER Leser des Bestands `meilensteine`, der an eine Person (oder als Systemlauf an alle) ausliefert, filtert über
-// `meilensteineSichtbarFuer`/`verborgeneMeilensteineFuer` (Server) — Detail-Route, Kalender-Fristen/Glocke/Heute, ZOE-Kontext und
+// `meilensteineSichtbarFuer`/`verborgeneMeilensteineFuer` (Server) — Detail-Route, Kalender-Fristen/Glocke/Heute, Manni-Kontext und
 // -Werkzeuge, Business-Index (nur ohne Titel), Kapazität (ganz ohne den Posten), Verbindungsprüfung, Gesundheit, Schilde, Loops; die
 // Aufgaben-Liste `lm-…` trägt für sie nur `LISTE_NICHT_GETEILT`. Ohne Person (Systemlauf) gilt: kein Meilenstein an einem eigenen Ziel.
 

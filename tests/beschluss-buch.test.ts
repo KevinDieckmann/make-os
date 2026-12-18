@@ -7,7 +7,7 @@
 //       Buch als PDF;
 //   (b) Server: fremder Haushalt/Testkunde/„nur Business“/Dienstweg ohne Person → 403; Sicht X bekommt nichts aus Y; Altbestand bleibt bit-gleich;
 //       Folgen nur im Stapel und erst der Klick wirkt (Ereignis → Pflichten, Fassung → Steckbrief, Cap-Table → Aufgabe), idempotent; Fassungen nie
-//       überschrieben; Recht-Check und ZOE lesen das Buch; Art. 15 nennt die eigene Stimme.
+//       überschrieben; Recht-Check und Manni lesen das Buch; Art. 15 nennt die eigene Stimme.
 // Eigener Datenordner, erfundene Konten (@example.invalid) und Daten; kein Modellaufruf.
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { rmSync } from 'node:fs';
@@ -292,11 +292,11 @@ describe('(a) Dokument → Vorschlag (Regelwerk ohne Modell), Vorlagen, Buch', (
 
 // ── (b) Server ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-describe('(b) Server: Zugang, Sicht, Altbestand, Folgen nur per Klick, Import, PDF, Recht-Check, ZOE, Art. 15', () => {
+describe('(b) Server: Zugang, Sicht, Altbestand, Folgen nur per Klick, Import, PDF, Recht-Check, Manni, Art. 15', () => {
   type Route = { GET: (r: Request) => Promise<Response>; POST: (r: Request) => Promise<Response>; PATCH?: (r: Request) => Promise<Response> };
   let reg: Route, route: Route;
   let db: typeof import('@/lib/store/local-db');
-  let stapel: typeof import('@/lib/zoe/stapel');
+  let stapel: typeof import('@/lib/manni/stapel');
   const kopf = (person: string) => ({ 'content-type': 'application/json', 'x-make-user': person });
   const konto = (id: string, sp: string, rolle: 'inhaber' | 'mitglied', haushalt: string, x: Record<string, unknown> = {}) => ({ id, speicher: sp, email: `${sp}@example.invalid`, name: sp, rolle, hash: 'x', salz: 'y', angelegt: '2026-01-01', teilt: { gesundheit: [] }, haushalt, ...x });
   const get = (p: string, q: string) => route.GET(new Request(`http://test/api/gesellschaften/beschluesse${q}`, { headers: kopf(p) }));
@@ -324,7 +324,7 @@ describe('(b) Server: Zugang, Sicht, Altbestand, Folgen nur per Klick, Import, P
     await db.saveJson('gesellschaften--kunde-haus', { gesellschaften: [{ id: G3, name: 'Fremde GmbH', rechtsform: 'gmbh', beschluesse: [{ id: 'bs-fremd-0001', datum: '2026-02-01', art: 'gesellschafterbeschluss', titel: 'FREMDER-BESCHLUSS', status: 'gefasst' }] }] });
     reg = (await import('@/app/api/gesellschaften/route')) as unknown as Route;
     route = (await import('@/app/api/gesellschaften/beschluesse/route')) as unknown as Route;
-    stapel = await import('@/lib/zoe/stapel');
+    stapel = await import('@/lib/manni/stapel');
   });
 
   it('Testkunde, Partner (fremder Haushalt), Konto „nur Business“, ohne Person, Dienstweg ohne Person → 403; Folgen nie über den Dienstweg', async () => {
@@ -434,7 +434,7 @@ describe('(b) Server: Zugang, Sicht, Altbestand, Folgen nur per Klick, Import, P
     expect((await get('person-b', '?id=kdc&pdf=1')).status).toBe(400); // Privat-Einheit
   });
 
-  it('Head of Recht: der Check nennt Beschlüsse ohne Anmeldung; ZOE liest das Buch nur lesend; Art. 15 nennt die eigene Stimme', async () => {
+  it('Head of Recht: der Check nennt Beschlüsse ohne Anmeldung; Manni liest das Buch nur lesend; Art. 15 nennt die eigene Stimme', async () => {
     const S = await import('@/lib/recht/server');
     const { check } = await S.rechtCheckJetzt('haus', heute);
     const b = check.fehlt.filter(x => x.art === 'beschluss');
@@ -442,7 +442,7 @@ describe('(b) Server: Zugang, Sicht, Altbestand, Folgen nur per Klick, Import, P
     expect(b[0].text).toMatch(/noch nicht zum Handelsregister angemeldet/);
     expect(b[0].weg).toMatch(/s=beschluesse/);
     expect(check.text).toMatch(/Kapitalerhöhung/);
-    const { WERKZEUGE } = await import('@/lib/zoe/werkzeuge');
+    const { WERKZEUGE } = await import('@/lib/manni/werkzeuge');
     const roh = WERKZEUGE.gesellschaften_lesen.lauf;
     const lauf = async (...a: Parameters<typeof roh>): Promise<string> => { const r = await roh(...a); return typeof r === 'string' ? r : r.meldung; };
     const t = await lauf({}, '', 'person-b');

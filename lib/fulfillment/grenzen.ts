@@ -94,7 +94,7 @@ export const MANDAT_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,99}$/;
 /** Allgemeine Kennung (Freigabe-Punkte F0–F7, Rollen, Fragen, Ziele): Buchstaben, Ziffern, Bindestrich. */
 export const ID_FREI = /^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$/;
 
-/** Gruppe der Stapel-Vorschläge aus Fulfillment — liegt in `BUSINESS_GRUPPEN` (lib/zoe/bereich.ts), damit sie immer Business sind. */
+/** Gruppe der Stapel-Vorschläge aus Fulfillment — liegt in `BUSINESS_GRUPPEN` (lib/manni/bereich.ts), damit sie immer Business sind. */
 export const STAPEL_GRUPPE = 'kunden';
 
 /** Ist ein Text zu lang? → Satz für die 413-Antwort, sonst null. Nie kürzen. */

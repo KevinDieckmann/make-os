@@ -185,10 +185,10 @@ describe('2.3/2.5 · Deal anlegen: SQL nur bei erfüllten Kriterien, sonst „di
     expect(gewonnen.status).toBe('kunde');
   });
 
-  it('keine fest vorbelegte Quelle mehr in Gesprächsmodus und ZOE', () => {
+  it('keine fest vorbelegte Quelle mehr in Gesprächsmodus und Manni', () => {
     expect(quelle('components/os/crm/quali/Gespraechsmodus.tsx')).not.toMatch(/quelle="empfehlung"/);
-    expect(quelle('lib/zoe/werkzeuge.ts')).not.toMatch(/schritt: \{ text: schritt, datum \}, quelle: 'bestand'/);
-    expect(quelle('lib/zoe/crm-vorschlag.ts')).not.toMatch(/schritt: e\.schritt, quelle: 'bestand'/);
+    expect(quelle('lib/manni/werkzeuge.ts')).not.toMatch(/schritt: \{ text: schritt, datum \}, quelle: 'bestand'/);
+    expect(quelle('lib/manni/crm-vorschlag.ts')).not.toMatch(/schritt: e\.schritt, quelle: 'bestand'/);
   });
 });
 

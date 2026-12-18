@@ -6,7 +6,7 @@
 //      { aktion: 'uebernahme', basis }  → die bisherigen Stände übernehmen (nur mit der Kennung der gesehenen Vorschau, sonst 409)
 // Trennung serverseitig (Plattform-Regel): die Sicht entscheidet der Server — `wirksameSicht(Konto, ?sicht)`: Konten mit Finanzrecht „nur
 // Business“ und der Business-Bereich (`?sicht=business`) bekommen NUR die Konten der Business-Gesellschaften; Privat- und gemeinsame Konten
-// sehen und ändern nur volle Haushaltsmitglieder. Schreiben auf Konten außerhalb der Sicht → 403, der Dienstweg (ZOE, Takt) → 403.
+// sehen und ändern nur volle Haushaltsmitglieder. Schreiben auf Konten außerhalb der Sicht → 403, der Dienstweg (Manni, Takt) → 403.
 // Regeln: lib/finanzen/konten/register.ts · Server: lib/finanzen/konten/server.ts · Befund: KONTEN_REGISTER.md.
 
 import { NextResponse } from 'next/server';
@@ -25,7 +25,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const KEIN_ZUGANG = { ok: false, fehler: 'Kein Zugang zu den Konten. Der Inhaber trägt den Haushalt unter Einstellungen › Konto ein.' };
-const NICHT_DIENSTWEG = { ok: false, fehler: 'Konten und Kontostände trägt ein Mensch in der App ein — nicht ZOE oder ein Hintergrundlauf.' };
+const NICHT_DIENSTWEG = { ok: false, fehler: 'Konten und Kontostände trägt ein Mensch in der App ein — nicht Manni oder ein Hintergrundlauf.' };
 const MAX_BODY = 256_000;
 
 /** Zugang + Sicht. Der Dienstweg nie (Human-in-the-Loop); ohne Haushalt kein Register. */

@@ -56,7 +56,7 @@ interface Lage {
 
 /** Frühere Fach-Agenten der Software mit den Regeln des Servers (ausführbar, unter Business erlaubt). */
 async function fachAgenten(): Promise<FachAgentInfo[]> {
-  const [{ ALL_AGENTS }, { AUSFUEHRBAR, SYSTEM_LAEUFE }, { FACH_AGENTEN_BUSINESS }] = await Promise.all([import('@/lib/make-one/agents-data'), import('@/lib/zoe/agenten'), import('./werkzeuge')]);
+  const [{ ALL_AGENTS }, { AUSFUEHRBAR, SYSTEM_LAEUFE }, { FACH_AGENTEN_BUSINESS }] = await Promise.all([import('@/lib/make-one/agents-data'), import('@/lib/manni/agenten'), import('./werkzeuge')]);
   const aus = new Set<string>(AUSFUEHRBAR as readonly string[]);
   const system = new Set<string>(SYSTEM_LAEUFE as readonly string[]);
   return ALL_AGENTS.map(a => ({
@@ -69,7 +69,7 @@ async function fachAgenten(): Promise<FachAgentInfo[]> {
 /** Alles lesen, was Vorschau und Übernahme brauchen (Agenten-Sicht des Brains, Einstellungen, Mitarbeiter je sichtbarem Head). */
 async function lageLesen(person: string, ordnerAnfrage?: string | null): Promise<Lage | Fehler> {
   const [{ umfangFuer }, { sichtLaden }, { headsFuer }, { einstellungFuer, mitarbeiterFuerHead }, vault, { wissenLesen }] = await Promise.all([
-    import('./skills-server'), import('./faeden-server'), import('./sicht'), import('./skills-lesen'), import('@/lib/zoe/vault'), import('./wissen-server'),
+    import('./skills-server'), import('./faeden-server'), import('./sicht'), import('./skills-lesen'), import('@/lib/manni/vault'), import('./wissen-server'),
   ]);
   const umfang = await umfangFuer(person);
   const sicht = await sichtLaden(person);
@@ -125,7 +125,7 @@ async function planVon(l: Lage, wahl?: Record<string, { headId: string | null; a
 
 /** Die Ordner des Brains in der Agenten-Sicht (nie `privat`) — für Wähler. */
 export async function brainOrdnerListe(person: string): Promise<{ pfad: string; notizen: number }[]> {
-  return (await import('@/lib/zoe/vault')).brainOrdner({ person, agent: true });
+  return (await import('@/lib/manni/vault')).brainOrdner({ person, agent: true });
 }
 
 /** Ziele aus der Vorschau prüfen: { [datei]: { headId: string | null, als? } } — nur Form (der Plan prüft Sichtbarkeit und Bereich). Rein. */
@@ -257,7 +257,7 @@ export async function brainUebernehmen(person: string, body: { ordner?: unknown;
 
 /** Den Agenten-Ordner des (Firmen-)Brains festhalten (`null` = wieder automatisch über `_Agenten_Index`). Nur ein Inhaber (die Route prüft). */
 export async function brainOrdnerSetzen(person: string, ordner: unknown): Promise<{ ok: true; ordner: string | null } | Fehler> {
-  const [{ umfangFuer }, vault, { agentenOrdnerSetzen }] = await Promise.all([import('./skills-server'), import('@/lib/zoe/vault'), import('./wissen-server')]);
+  const [{ umfangFuer }, vault, { agentenOrdnerSetzen }] = await Promise.all([import('./skills-server'), import('@/lib/manni/vault'), import('./wissen-server')]);
   const { haushalt } = await umfangFuer(person);
   if (!haushalt) return fehler(409, 'Ohne Haushalt gibt es keine Agenten-Einstellungen.');
   let pfad: string | null = null;

@@ -1,7 +1,7 @@
 // ─── Team-Vorschläge entscheiden (14.11., M8 — lib/crm/team-vorschlaege.ts) ─────────────────────────────────────────────────────────────
 //   GET                                          offene und kürzlich entschiedene Vorschläge (mit Name der vorhandenen Person — nur für Inhaber)
 //   POST { id, aktion: 'anhaengen' | 'freigeben' | 'verwerfen' }   entscheiden (nur offene; Art. 18 → 409)
-// Nur ein Inhaber per eigener Sitzung — Dienstweg 403 (ZOE, Takt, Skripte entscheiden nie), Team-Konten 403. Kein ZOE-Stapel.
+// Nur ein Inhaber per eigener Sitzung — Dienstweg 403 (Manni, Takt, Skripte entscheiden nie), Team-Konten 403. Kein Manni-Stapel.
 import { NextResponse } from 'next/server';
 import { istInhaber, personDerSitzung } from '@/lib/zugang/tor';
 import { bauPruefen } from '@/lib/bau/pruefen';

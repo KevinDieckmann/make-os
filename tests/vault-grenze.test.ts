@@ -11,7 +11,7 @@
 // (Haupt-Inhaber + zweite Person im selben Haushalt) — dieselben Fälle wie vorher. Kundeninstanzen: tests/vault-sicht.test.ts.
 
 import { describe, it, expect } from 'vitest';
-import { istPrivat, ordnerRegel, vaultPersonenAus } from '../lib/zoe/vault';
+import { istPrivat, ordnerRegel, vaultPersonenAus } from '../lib/manni/vault';
 
 const konto = (speicher: string, name: string, rolle: 'inhaber' | 'mitglied') =>
   ({ id: `k-${speicher}`, speicher, email: `${speicher}@example.invalid`, name, rolle, hash: 'x', salz: 'y', angelegt: '2026-01-01', teilt: { gesundheit: [] as string[] }, haushalt: 'h-alt' });

@@ -9,7 +9,7 @@
 // Haushalt ist. Seit 09.10. (R9 — mehrere gleichwertige Inhaber): nie für einen ANDEREN Inhaber — der pflegt seine Karten selbst
 // (Inhaber heißt Verwaltung für Mitglieder, nicht Einsicht in die persönlichen Bestände des anderen Inhabers).
 // Das Protokoll (listePatchen) nennt Kennung + Feldnamen und `wer` = die schreibende Person, nie Werte. Zugang nur mit Haushalt
-// (wie Familie) UND nur von Hand angemeldet: der Dienstweg (ZOE, Takt, Skripte) bekommt 403 — wie /api/netzwerken (03.10.); ein
+// (wie Familie) UND nur von Hand angemeldet: der Dienstweg (Manni, Takt, Skripte) bekommt 403 — wie /api/netzwerken (03.10.); ein
 // Visitenkarten-Profil ist eine persönliche Angabe (Name, Rolle, Kontakt) und gehört nie in einen Hintergrundlauf. Schreibend zusätzlich `bauPruefen`. Logos: SVG wird gesäubert (lib/netzwerken/svg.ts), alles Weitere in
 // `pruefeKarte`. Firmen-Vorschläge: Name, Anschrift, Web — nie Bank/Steuer.
 

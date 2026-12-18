@@ -4,8 +4,8 @@
 //   Inhalt:     <daten>/dateien/<haushalt>/<id>.bin   (gleicher Ordner, gleiche Hülle MKOSDAT1, gleiche Kennungen d-…)
 //   Metadaten:  Bestand `aufgaben-dateien--<haushalt>` (local-db, wie jeder Bestand verschlüsselt)
 //
-// Warum ein eigener Bestand: ZOE darf diese Dateien lesen (Kevins Wahl, 28.09.), die CRM-Ablage nie. Getrennte
-// Bestände machen die Grenze zur Bauform — kein Filter, den man vergessen kann: das ZOE-Werkzeug kennt nur diesen
+// Warum ein eigener Bestand: Manni darf diese Dateien lesen (Kevins Wahl, 28.09.), die CRM-Ablage nie. Getrennte
+// Bestände machen die Grenze zur Bauform — kein Filter, den man vergessen kann: das Manni-Werkzeug kennt nur diesen
 // Bestand, die CRM-Route nur ihren. `scripts/daten-verschluesselung.mjs` stellt beide mit um (alle *.json, alle
 // dateien/<haushalt>/d-*.bin), die Verbindungsprüfung kennt beide (keine „Datei ohne Eintrag“).
 //

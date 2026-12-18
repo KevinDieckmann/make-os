@@ -1,6 +1,6 @@
 // ─── Prozesse · „Head fragen“ in der Werkstatt — die reinen Regeln (22.10.; VORLAGEN_KUNDENGEWINNUNG.md 7, ANALYSE_100.md Punkte 52, 99) ───────────────────
 // Kevin 21.10.: „Heads setzen Prozesse mit auf.“ Ein Head schlägt vor — (a) einen ganzen Prozess-Entwurf aus Steckbrief/Ziel oder (b) Bausteine für den offenen
-// Prozess. Das Ergebnis ist IMMER ein Vorschlag im ZOE-Stapel (Stapel-Art `prozess-entwurf`, lib/prozesse/kundengewinnung/head-server.ts); übernommen wird erst
+// Prozess. Das Ergebnis ist IMMER ein Vorschlag im Manni-Stapel (Stapel-Art `prozess-entwurf`, lib/prozesse/kundengewinnung/head-server.ts); übernommen wird erst
 // per Klick über `werkstattAnwenden` — nie überschrieben: ein ganzer Entwurf wird ein NEUER Prozess, Bausteine kommen nur DAZU (bestehende Schritte bleiben, wie
 // sie sind; nur die Reihenfolge rückt um die neuen Schritte weiter).
 // Hier (rein, client-sicher — kein Modell, kein Bestand):

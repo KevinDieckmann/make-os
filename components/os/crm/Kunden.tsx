@@ -27,7 +27,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { mandateLink } from '@/lib/crm/adresse';
 import { WEG } from '@/lib/wege';
-import { zoeFragen } from './ZoeFragen';
+import { manniFragen } from './ManniFragen';
 import { rechnungPasst } from '@/lib/crm/kunden';
 import { endeText } from '@/lib/crm/mandat-laufzeit';
 import { mandatPhase, portfolio } from '@/lib/crm/produkte';
@@ -220,7 +220,7 @@ export function MandateUebersicht({ api, zuKontakt, hinweise: seitenHinweise, un
           mehr={[
             ...(m.firmaId ? [{ id: 'firma', label: 'Firma öffnen', tun: () => router.push(WEG.firma(m.firmaId)) }] : [{ id: 'firma-zuordnen', label: 'Firma zuordnen', tun: () => setZuordnen(m.id) }]),
             ...(m.kontaktIds[0] ? [{ id: 'kontakt', label: 'Ansprechpartner öffnen', tun: () => zuKontakt(m.kontaktIds[0]) }] : []),
-            { id: 'zoe', label: 'Mit ZOE besprechen', hinweis: 'ZOE öffnet mit diesem Bezug', tun: () => zoeFragen({ art: 'mandat', id: m.id }) },
+            { id: 'zoe', label: 'Mit Manni besprechen', hinweis: 'Manni öffnet mit diesem Bezug', tun: () => manniFragen({ art: 'mandat', id: m.id }) },
           ]}>
         <Zeile onClick={() => setAuswahl(m.id)}
           links={<Punkt farbe={l?.ampel ? AMPEL[l.ampel] : statusFarbe(m.status)} />}

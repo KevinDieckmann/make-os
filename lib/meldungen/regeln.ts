@@ -50,7 +50,7 @@ export type GespeicherteArt = MeldungArt | 'sammel';
 /**
  * Nur abgeleitet, nie gespeichert (29.09., K2): Geburtstag am Vortag und am Tag (lib/kalender/quellen-geburtstage).
  * K6a (29.09.): Termin gleich (≤ 2 h), Nachbereitung offen, Frist (heute/morgen, Kündigung mit Vorlauf), Follow-up
- * heute/überfällig, Kalender-Vorschläge von ZOE im Stapel — alle aus lib/heute/anstehend.ts (`anstehendAbleiten`).
+ * heute/überfällig, Kalender-Vorschläge von Manni im Stapel — alle aus lib/heute/anstehend.ts (`anstehendAbleiten`).
  * Offene Buchungsanfragen meldet die Glocke schon beim Eingang (gespeicherte Art „buchung“) — hier nicht doppelt.
  */
 export type AbgeleiteteArt = 'geburtstag' | 'termin' | 'nachbereiten' | 'frist' | 'followup' | 'vorschlag' | 'danke' | 'businessfrei' | 'routine' | 'kampagne';
@@ -302,7 +302,7 @@ export interface AnstehendFuerGlocke {
   nachbereiten: readonly { kontaktId: string; name: string; titel: string; href: string }[];
   fristen: readonly { id: string; titel: string; tag: string; href: string; inTagen: number; kuendigung?: true; business?: true }[];
   followups: readonly { id: string; text: string; name: string; tageUeber: number; href: string }[];
-  /** Offene Kalender-Vorschläge von ZOE im Freigabe-Stapel (nur die Zahl; je Bereich für den Link, 09.10. spät). */
+  /** Offene Kalender-Vorschläge von Manni im Freigabe-Stapel (nur die Zahl; je Bereich für den Link, 09.10. spät). */
   vorschlaege?: { kalender: number; jeBereich?: { privat: { kalender: number }; business: { kalender: number } } };
   /** Danke-Mails, die bereitliegen (Netzwerken, 02.10.) — je Event eine Zeile mit der Zahl. */
   danke?: readonly { id: string; n: number; eventTitel: string; href: string }[];
@@ -313,8 +313,8 @@ export interface AnstehendFuerGlocke {
 }
 
 /**
- * Link in den Stapel für die Kalender-Vorschläge (09.10. spät): in den Bereich, in dem sie alle stehen (lib/zoe/bereich.ts), sonst ohne Sicht —
- * damit ZOE › Freigaben zeigt, was die Glocke verspricht, auch wenn der Kopf gerade auf dem anderen Bereich steht.
+ * Link in den Stapel für die Kalender-Vorschläge (09.10. spät): in den Bereich, in dem sie alle stehen (lib/manni/bereich.ts), sonst ohne Sicht —
+ * damit Manni › Freigaben zeigt, was die Glocke verspricht, auch wenn der Kopf gerade auf dem anderen Bereich steht.
  */
 function stapelLink(v: NonNullable<AnstehendFuerGlocke['vorschlaege']>): string {
   const z = (x?: { kalender: number }) => ({ kalender: x?.kalender ?? 0, gesamt: 0 });
@@ -338,7 +338,7 @@ export function anstehendAbleiten(a: AnstehendFuerGlocke, o: { heute: string; je
   for (const n of a.nachbereiten) dazu('nachbereiten', n.kontaktId, `Wie lief „${n.titel}“ mit ${n.name}? — Ergebnis festhalten`, n.href);
   for (const f of a.fristen) dazu('frist', f.id, f.inTagen <= 0 ? `Heute: ${f.titel}` : f.inTagen === 1 ? `Morgen: ${f.titel}` : `In ${f.inTagen} Tagen (${tagKurz(f.tag, o.heute)}): ${f.titel}`, f.href, f.business === true);
   // Die Zahl steckt in der Kennung: kommt ein neuer Vorschlag dazu, meldet sich die Glocke wieder.
-  if (a.vorschlaege?.kalender) dazu('vorschlag', `kalender-${a.vorschlaege.kalender}`, `${a.vorschlaege.kalender} Kalender-Vorschl${a.vorschlaege.kalender === 1 ? 'ag' : 'äge'} von ZOE ${a.vorschlaege.kalender === 1 ? 'wartet' : 'warten'} auf Freigabe`, stapelLink(a.vorschlaege));
+  if (a.vorschlaege?.kalender) dazu('vorschlag', `kalender-${a.vorschlaege.kalender}`, `${a.vorschlaege.kalender} Kalender-Vorschl${a.vorschlaege.kalender === 1 ? 'ag' : 'äge'} von Manni ${a.vorschlaege.kalender === 1 ? 'wartet' : 'warten'} auf Freigabe`, stapelLink(a.vorschlaege));
   // Die Zahl steckt in der Kennung: wird eine Danke-Mail verschickt oder kommt eine dazu, meldet sich die Glocke neu.
   for (const d of a.danke ?? []) if (d.n > 0) dazu('danke', `${d.id}-${d.n}`, `${d.n} Danke-Mail${d.n === 1 ? '' : 's'} bereit — ${d.eventTitel}`, d.href);
   // Terminanfragen, die zu lange warten (Prüfung A, Fund 1): die gespeicherte Glocke „Neue Terminanfrage“ kam beim Eingang — hier die Erinnerung,
@@ -410,7 +410,7 @@ export function istBusinessMeldung(m: Pick<Meldung, 'art' | 'bezug' | 'business'
 /**
  * Sicht Privat · Business (Entscheidung 10.10.: „Business-Themen sind Business-Themen und Privat Privat“): der Bereich einer GESPEICHERTEN Meldung —
  * Business wie oben (`istBusinessMeldung`), Privat: Gesundheit und Aufgaben im Privat-Bereich; alles übrige (Sicherheit, Verbindungen, Postfach,
- * ZOE, Kalender-Hinweise, Sammelmeldungen) gehört keinem Bereich und steht in beiden Sichten. Abgeleitete Meldungen (fällig, Geburtstage, was
+ * Manni, Kalender-Hinweise, Sammelmeldungen) gehört keinem Bereich und steht in beiden Sichten. Abgeleitete Meldungen (fällig, Geburtstage, was
  * ansteht) filtert die Sicht schon an ihren Quellen (lib/meldungen/speicher.ts `meldungenSicht`).
  */
 export function meldungBereich(m: Pick<Meldung, 'art' | 'bezug' | 'business'>, bereichVonAufgabe: (id: string) => 'privat' | 'business' | null = () => null): 'privat' | 'business' | null {

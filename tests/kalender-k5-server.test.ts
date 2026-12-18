@@ -160,7 +160,7 @@ describe('Übernahme der Wochenplan-Blöcke', () => {
     expect((await ue.uebernahmeVorschau()).offen).toBe(0);
   });
 
-  it('ZOE legt einen Block im Kalender der Person an (mit Protokoll, ohne Rückfall auf „kevin“)', async () => {
+  it('Manni legt einen Block im Kalender der Person an (mit Protokoll, ohne Rückfall auf „kevin“)', async () => {
     const r = await bl.blockAnlegen('malin', { date: '2026-10-09', startMin: 600, dauerMin: 30, titel: 'Pause', art: 'pause' }, { art: 'zoe', person: 'malin' });
     expect(ic.objekte.get(r.uid)!.kal).toBe('Malin-Kalender');
     await expect(bl.blockAnlegen('gast', { date: '2026-10-09', startMin: 600, dauerMin: 30, titel: 'x', art: 'block' }, { art: 'zoe', person: 'gast' })).rejects.toThrow(/keinen eigenen Kalender/);

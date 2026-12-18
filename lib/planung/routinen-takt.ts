@@ -1,8 +1,8 @@
 // ─── MAKE OS — Routinen 2: Erinnerungen aufs Handy und Kalender-Blöcke (Server, 10.10.) ──────────────────────────────────────
 // Rein steht alles in ./routinen-erinnerung.ts — hier nur Lesen, Riegel, Senden, Kalender.
-//   • `routinenErinnerungenImTakt` (app/api/zoe/takt, jede Minute): je Person mit eingeschalteter Einstellung „auch aufs Handy“
+//   • `routinenErinnerungenImTakt` (app/api/manni/takt, jede Minute): je Person mit eingeschalteter Einstellung „auch aufs Handy“
 //     (`routinen-person--<person>.handy`) und Einwilligung (a) die frisch fälligen Erinnerungen (≤ 20 Min. nach der Uhrzeit) — EIN neutraler
-//     Satz über den ZOE-Kanal (`anPersonMelden`, Art „erinnerung“), ohne Namen der Routine. Riegel je Tag und `<routine>@<uhr>` IN der Sperre
+//     Satz über den Manni-Kanal (`anPersonMelden`, Art „erinnerung“), ohne Namen der Routine. Riegel je Tag und `<routine>@<uhr>` IN der Sperre
 //     gesetzt, bevor gesendet wird (zwei Takte gleichzeitig senden nie doppelt). Business-Routinen ruhen in einer Business-freien Zeit.
 //     Die Glocke braucht keinen Takt: sie leitet beim Lesen ab (lib/meldungen/speicher.ts).
 //   • `routineBloeckeAbgleichen` (Morgenlauf je Person, und nach dem Speichern im Editor): die eigenen Routinen mit „Kalender-Block“ für
@@ -10,7 +10,7 @@
 //     idempotent); Blöcke, die nicht mehr passen (Uhrzeit/Rhythmus geändert, Schalter aus), entfernt MAKE OS — nur eigene, nur künftige.
 
 import { loadJson, updateJson } from '@/lib/store/local-db';
-import { speicherFuer } from '@/lib/zoe/raum';
+import { speicherFuer } from '@/lib/manni/raum';
 import { localDay } from '@/lib/zeit';
 import { wandzeit } from '@/lib/kalender/zeit';
 import type { RoutinenDatei } from './typen';
@@ -62,7 +62,7 @@ export async function routinenErinnerungenImTakt(jetzt = new Date()): Promise<{ 
         return { ...s, ...(erinnert ? { erinnert } : {}) };
       });
       if (!neu.length) continue;
-      const [{ anPersonMelden }, { hinweisRoutine, appLink }, { aussenAdresse }] = await Promise.all([import('@/lib/zoe/an-person'), import('@/lib/datenschutz/telegram-text'), import('@/lib/innen')]);
+      const [{ anPersonMelden }, { hinweisRoutine, appLink }, { aussenAdresse }] = await Promise.all([import('@/lib/manni/an-person'), import('@/lib/datenschutz/telegram-text'), import('@/lib/innen')]);
       const link = WEG.routinen();
       const r = await anPersonMelden(person, 'erinnerung', hinweisRoutine(neu.length, appLink(aussenAdresse(), link)), { link });
       if (r.erreicht) gesendet++;

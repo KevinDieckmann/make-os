@@ -23,7 +23,7 @@ import { domainSaeubern } from './quellen';
 import { LIA_MUSTER, RECHT_HINWEIS, loeschAmFuer } from './dsgvo';
 import { VERALTET_TAGE } from './agenten';
 import { mandatFuer, personenTage, tiefenberichtFrage } from './lauf';
-import { personenteilErlaubt } from './zoe-werkzeug';
+import { personenteilErlaubt } from './manni-werkzeug';
 
 export type Antwort = { status: number; body: Record<string, unknown> };
 const nein = (status: number, fehler: string, mehr: Record<string, unknown> = {}): Antwort => ({ status, body: { ok: false, fehler, ...mehr } });

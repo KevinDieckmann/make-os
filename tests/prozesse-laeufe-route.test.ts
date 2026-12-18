@@ -134,7 +134,7 @@ describe('Inhalte eines Laufs — live und nur mit den Rechten der Person', () =
     expect(pia.wirkungen[aufgabe].sichtbar).toBe(true);
   });
   it('Fall einer eingeschränkten Person (Art. 18) → „eingeschränkt“, ohne Namen; Vorschlag einer anderen Person → nicht sichtbar; Dienstweg → 403', async () => {
-    const { lege } = await import('@/lib/zoe/stapel');
+    const { lege } = await import('@/lib/manni/stapel');
     const v = await lege({ werkzeug: 'prozess_schritt', gruppe: 'business', titel: 'Angebot an Max Muster freigeben', nachher: 'Text', eingabe: {}, person: 'pia', quelle: 'lauf', bezug: { art: 'prozess', id: 'pl-probe-v' } });
     const L = 'pl-00000000-0000-4000-8000-0000000000aa';
     await S.laeufeAendern(d => ({ datei: { ...d, laeufe: [...d.laeufe, {

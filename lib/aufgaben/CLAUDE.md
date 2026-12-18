@@ -40,7 +40,7 @@ Ausgelagert aus der Projekt-`CLAUDE.md` (21.11.2026, Text unverändert). Die Ker
   Verbindungsprüfung (`aufgabe-eltern-fehlt`, `aufgabe-ebene-ungueltig`), Brain-Spiegel (Checkliste eingerückt). **Oberfläche:** `BaumAnsicht` (je Ebene
   aufklappen, n/m, „+ Unteraufgabe“ bis zur Grenze, darunter Hinweis „Checkliste in der Notiz“), `AufgabeDetail` (Brotkrumen der ganzen Kette, direkte
   Unteraufgaben mit Anlegen und Beschreibungs-Zeichen ¶, „Umhängen“/„zur Hauptaufgabe machen“ nur mit `elternKandidaten`), `SchnellAnlegen` (Elternteil
-  mit Pfad), Tabelle (`tabelleZeilen` rekursiv), Suche (Treffer in der Tiefe holt die Hauptaufgabe; Überblick-Suche zeigt „in Pfad“). **ZOE:** `create_task`
+  mit Pfad), Tabelle (`tabelleZeilen` rekursiv), Suche (Treffer in der Tiefe holt die Hauptaufgabe; Überblick-Suche zeigt „in Pfad“). **Manni:** `create_task`
   hat `unter` (Titel, Pfad „Hauptaufgabe › Unteraufgabe“ oder Kennung; nur Aufgaben, die die Person sehen darf; mehrdeutig → Rückfrage mit Pfaden), im
   Stapel-Vorschlag steht „Unteraufgabe von …“; Freigabe-Unteraufgaben werden erst auf Ebene 5 zur Checkliste (`alsChecklisteBei`). **Rückweg** (alter Stand
   kennt zwei Ebenen): flacht beim nächsten Speichern ab, Inhalte bleiben — `GO_LIVE_CHECKLISTE.md` › Rückweg. Tests: `tests/aufgaben-ebenen.test.ts`.
@@ -58,7 +58,7 @@ Ausgelagert aus der Projekt-`CLAUDE.md` (21.11.2026, Text unverändert). Die Ker
   Steuern …) dürfen weiter ohne `spaceId` anhängen.
 - **Routen:** `/api/state/tasks` — GET Haushalt des Inhabers oder Systemlauf (jede Zeile mit `stand`, dazu `spaces`), PATCH/PUT nur eine Person
   dieses Haushalts; PATCH `{ ops, struktur: { projekte, listen, status } }` mit Stand je Zeile (409 + `konflikte` + aktueller Bestand), > 200 → 413,
-  Massen-Wache wie bisher, Änderungsprotokoll ohne Werte. `/api/tasks/create` (ZOE, Meeting, Tageslauf): Haushalt oder Systemlauf, `spaceId`/
+  Massen-Wache wie bisher, Änderungsprotokoll ohne Werte. `/api/tasks/create` (Manni, Meeting, Tageslauf): Haushalt oder Systemlauf, `spaceId`/
   Liste/Eltern/Bezug, ohne Projekt → Sonstige. `/api/aufgaben/crm`: schlanke Verweise (Kennung + Name) für die Verknüpfung.
 - **Meldungen** (`melde()`, lib/meldungen): Zuweisung an jemand anderen, Erwähnung (@), Kommentar an Zuständige — nie an die schreibende Person.
 - **Browser:** `TasksContext` schickt nur Unterschiede je Liste mit Stand aus der letzten Serverantwort (nie `stand` im Zustand), 409 →
@@ -79,7 +79,7 @@ Ausgelagert aus der Projekt-`CLAUDE.md` (21.11.2026, Text unverändert). Die Ker
   Tagen · monatlich mit Monatstag, 31 → Monatsende gekappt · jährlich mit festem Tag für 29.02.; Intervall, `bis`; Kalendertage über UTC-Mittag,
   heute = `berlinerTag`; Platzhalter {Monat} {Jahr} {KW} {Datum}). Serien rein in `lib/aufgaben/serie.ts`: **Aufgabe** erledigt → im Schreibweg
   (`aufgabenAendern`) die nächste Instanz (`naechsteInstanz`: Unteraufgaben zurückgesetzt + Deadlines mitverschoben, Notiz/Felder/Zuständig/Bezug/Ort
-  übernommen, nie Kommentare/Verlauf/ZOE/Abhängigkeiten/eigener Status), Serie = `serieId` (erste Kennung; alt `vorlageId` „serie:…“ übersetzt die
+  übernommen, nie Kommentare/Verlauf/Manni/Abhängigkeiten/eigener Status), Serie = `serieId` (erste Kennung; alt `vorlageId` „serie:…“ übersetzt die
   Übernahme, `vorlageId` bleibt die Herkunftsvorlage), Kennung `w-<fnv>-<JJJJMMTT>`,
   höchstens eine offene je Serie, nie in der Vergangenheit (springt auf ≥ heute); Verlauf „angelegt“ durch System, Antwort `serien[]` → Browser lädt nach.
   **Liste:** die NEUESTE der Serie trägt `wiederholung.naechste` + `vorlageId` + `titelMuster` (sonst Muster = Vorlagen-Name); Morgenlauf `/api/tagesstart` Schritt
@@ -111,7 +111,7 @@ Ausgelagert aus der Projekt-`CLAUDE.md` (21.11.2026, Text unverändert). Die Ker
   - **„Nur ich“** (`Task.sichtbarkeit: 'nur-ich'`, fehlt = Haushalt; `angelegtVon` setzt NUR der Server): EIN Filter in `lib/aufgaben/sicht.ts`
     (`sichtFuer`/`darfSehen`/`aufgabenFuerPerson`, Unteraufgaben erben über die Eltern). **Leser nur über `ladeAufgabenSicht(person)`** — `person` ist
     Pflicht, `null` = Systemlauf (sieht KEINE „nur ich“-Aufgabe). Geteilte Ausgaben (Brain-Spiegel `_App`, Such-Index, Delegation, Risiko, Onboarding)
-    nehmen die Systemsicht. `ladeAufgabenUngefiltert` nur für Läufe, die je Aufgabe selbst filtern (ZOE-Lauf im Namen der Auftraggeberin). Schreiben
+    nehmen die Systemsicht. `ladeAufgabenUngefiltert` nur für Läufe, die je Aufgabe selbst filtern (Manni-Lauf im Namen der Auftraggeberin). Schreiben
     (auch löschen, Unteraufgabe darunter) auf eine fremde „nur ich“-Aufgabe → 404; auf „nur ich“ stellen nur die Anlegerin; „nur ich“ nennt keine andere
     Person (Zuständig/Beteiligte/Wechsel → 400). Meldungen nie über Aufgaben, die die Empfängerin nicht sehen darf.
   - **Eine Verantwortliche + Beteiligte** (`assignee` = eine Person des Haushalts, sonst 400; `beteiligte[]`): „both“ löst `lib/aufgaben/zustaendig.ts`
@@ -121,7 +121,7 @@ Ausgelagert aus der Projekt-`CLAUDE.md` (21.11.2026, Text unverändert). Die Ker
   - **„Abgebrochen“** (`cancelled`, Grundstatus + `basis` eigener Status): `istAbgeschlossen`/`istOffen` (struktur.ts) — nicht offen, nicht erledigt
     (Fortschritt/Quote ohne), gibt Wartende NICHT frei (`wartetAuf` wartet weiter), keine Folgeinstanz, keine Glocke.
   - **Server-Felder** (`serverFelder` in speicher.ts): `createdAt` nur beim Anlegen, `updatedAt` nur bei echter Änderung, `completedAt` beim Übergang nach
-    „erledigt“ (Server-Zeit), `angelegtVon`, `zoe.status` per PATCH nur unverändert (Änderung nur `aufgabenAendern(…, { zoeStatus: true })` = ZOE-Wege).
+    „erledigt“ (Server-Zeit), `angelegtVon`, `zoe.status` per PATCH nur unverändert (Änderung nur `aufgabenAendern(…, { zoeStatus: true })` = Manni-Wege).
     Prüfregeln rein in `lib/aufgaben/pruefen.ts` (nur geänderte Werte): Tag gültig (`dueDate`/`startDate`), Start ≤ Deadline, monatlich braucht
     `monatstag`, Personen aus dem Haushalt → 400. Alte Deadlines als Zeitstempel → Berliner Tag (Übernahme, `deadlineAlsTag`).
   - **Server-Schreiber** (Heads, Head of Finance, Steuern, Löschfristen, Belege, CRM-Events, Übergabe, Head-Autonomie) nur über
@@ -134,10 +134,10 @@ Ausgelagert aus der Projekt-`CLAUDE.md` (21.11.2026, Text unverändert). Die Ker
     löschen“ (Papierkorb einer offenen Instanz) → Tag in `ausnahmen` + nächste Instanz sofort (`serieUeberspringen`); wieder geöffnet → die unberührte
     Folgeinstanz geht weg (`folgeinstanzenBeimOeffnen`, Antwort `serien` → Browser lädt nach).
   - **Blockiert (#36):** Kachel „Wartet auf andere“ (`kachelAufgaben(…, 'wartet')`), „überfällig“ ohne Wartende, `SpaceStand.wartet`; Glocke „„X“ wartet
-    auf „Y““ statt „überfällig“; Flächen-Widget und ZOE-Auftrag nennen, worauf gewartet wird. Zuweisungen je Absender und Schreibvorgang gebündelt (#42).
+    auf „Y““ statt „überfällig“; Flächen-Widget und Manni-Auftrag nennen, worauf gewartet wird. Zuweisungen je Absender und Schreibvorgang gebündelt (#42).
   - **Kommentare weich** (`entfernt: { am, von }`, nur eigene; Anzeige „Kommentar entfernt“). Sortierung `nachReihe` = (sortOrder, createdAt, id).
     GET `/api/state/tasks` mit ETag/304 (Stand tasks/crm/ordnung/konten + Person + Papierkorb). Tests `tests/aufgaben-t1-{modell,server}.test.ts`.
-- **Paket T2 (29.09., Oberfläche + ZOE-Freigabe + CRM-Einheit + „Neu anfangen“):**
+- **Paket T2 (29.09., Oberfläche + Manni-Freigabe + CRM-Einheit + „Neu anfangen“):**
   - **„Neu anfangen …“** (Aufgaben-Überblick + Ziele & Planung Monat/Quartal/Jahr; Kevin: „alle Ziele und Aufgaben rausnehmen und neu planen“):
     `/api/neustart` (GET Vorschau, `?archiv=1` Läufe; POST `neu-anfangen` mit `laufId: na-…` + `bestaetigung: 'NEU ANFANGEN'`, POST `zurueck` ganz/
     Projekt/Aufgabe/Ziel/Meilenstein) — nur Personen im Haushalt mit eigener Sitzung. Server `lib/aufgaben/neustart-server.ts`: Sicherheitskopie über
@@ -156,9 +156,9 @@ Ausgelagert aus der Projekt-`CLAUDE.md` (21.11.2026, Text unverändert). Die Ker
     offen lassen), Status, löschen, verschieben (Unteraufgaben mitverschieben), umziehen (Privat + CRM-Bezug → lösen/behalten). Datumsfelder nur
     `DatumFeld` (speichert beim Verlassen). Schnell-Anlegen: `parseSchnell(text, projekte, heute)` + `schnellVorschau` (Wochentag nur am Ende/mit Präfix,
     Datum mit Kalenderprüfung). Suche überall `suchPasst` (Titel + Beschreibung). Zeilen-Knöpfe tragen `id="oeffnen-<id>"` (Fokus zurück).
-  - **ZOE-Freigabe:** Vorschlag trägt `eingabe._stand` (Status/Deadline beim Vorschlag) und `_charge` (je Lauf); Freigabe → 409 mit `diff` statt
+  - **Manni-Freigabe:** Vorschlag trägt `eingabe._stand` (Status/Deadline beim Vorschlag) und `_charge` (je Lauf); Freigabe → 409 mit `diff` statt
     Überschreiben (`standAbweichung`), „trotzdem“ nur ausdrücklich; Häkchen je Feld (`FreigabeFelder`, `nurGewaehlt`); Deadline nur echter Tag ≥ heute;
-    Sammelfreigabe nur `risikoarm` (nur Notiz/Unteraufgaben), mit Charge `_sammel`; „Charge rückgängig“ `lib/zoe/aufgaben-charge.ts` (nur was noch den
+    Sammelfreigabe nur `risikoarm` (nur Notiz/Unteraufgaben), mit Charge `_sammel`; „Charge rückgängig“ `lib/manni/aufgaben-charge.ts` (nur was noch den
     freigegebenen Wert trägt). „_“-Schlüssel nie vom Browser.
   - **Follow-up = Aufgabe:** CRM „Aufgabe anlegen“ legt eine Aufgabe mit `bezug` an; Abgleich beidseitig idempotent (`lib/crm/followup-aufgabe.ts`,
     eingehängt nach jedem Schreiben in speicher.ts bzw. in `/api/crm/followup` erledigen); Follow-up › Fällig zeigt Aufgaben mit CRM-Bezug mit an.

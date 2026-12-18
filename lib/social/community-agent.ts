@@ -114,7 +114,7 @@ export async function communityAgentLauf(jetzt = new Date()): Promise<AgentErgeb
         const v = await antwortVorschlag(person, k, f, 'hintergrund');
         if (!v.ok) { erg.gestoppt = v.fehler; return erg; }
         text = v.text.trim();
-        if (!text) grund = 'ZOE hat keine passende Antwort gefunden — ein Mensch schaut drüber';
+        if (!text) grund = 'Manni hat keine passende Antwort gefunden — ein Mensch schaut drüber';
         else if (!grund && zuAehnlich(text, eigene)) grund = 'zu ähnlich wie eine frühere Antwort (Spam-Schutz) — bitte persönlich formulieren';
         else if (!grund) grund = antwortTextPruefen(text, f.art, k);
       }

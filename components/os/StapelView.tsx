@@ -1,19 +1,19 @@
 'use client';
 
 // ─── MAKE OS — Aufträge & Freigaben (der Stapel) ────────────────────────────
-// Was ZOE vorbereitet hat und auf dein Ja wartet. Seit 24.09. im
+// Was Manni vorbereitet hat und auf dein Ja wartet. Seit 24.09. im
 // lebendigen Muster: offene Vorschläge je Gruppe mit Freigeben/Ablehnen,
 // zuletzt Entschiedenes, der Arbeiter mit seinen Aufträgen, Gedächtnis und
 // Verbrauch.
 // 08.10. (Phase 0, Kevin): zwei Reiter — „Offen“ (diese Ansicht) und „Protokoll“ (`?t=protokoll`, components/os/StapelProtokoll.tsx:
-// was ZOE getan hat mit Rückgängig, Gedächtnis, Wissen). Die frühere Vollansicht /os/stapel/voll leitet dorthin (next.config.mjs);
-// „Ändern & freigeben“ steht jetzt hier am offenen Vorschlag (lib/zoe/stapel-aendern.ts, nur gewöhnliche Werkzeug-Vorschläge).
+// was Manni getan hat mit Rückgängig, Gedächtnis, Wissen). Die frühere Vollansicht /os/stapel/voll leitet dorthin (next.config.mjs);
+// „Ändern & freigeben“ steht jetzt hier am offenen Vorschlag (lib/manni/stapel-aendern.ts, nur gewöhnliche Werkzeug-Vorschläge).
 // Gegenprüfung 08.10.: ein Zahl-Feld geht nur als EINDEUTIGE Zahl raus („1.500“ = 1500, „1500,50“), sonst ist das Freigeben
-// gesperrt und das Feld sagt, warum; der Anlass trägt wieder seine Herkunft („weil du gesagt hast“ / „ZOE:“, `anlassText`);
+// gesperrt und das Feld sagt, warum; der Anlass trägt wieder seine Herkunft („weil du gesagt hast“ / „Manni:“, `anlassText`);
 // geladen (und im 5-s-Takt nachgefragt) wird nur im Reiter „Offen“ — das Protokoll lädt selbst.
-// 29.09. (#94/#97): ZOE-Aufgaben-Vorschläge zeigen je Feld „alt → neu“ mit Häkchen; „Alle freigeben“ nur für risikoarme
+// 29.09. (#94/#97): Manni-Aufgaben-Vorschläge zeigen je Feld „alt → neu“ mit Häkchen; „Alle freigeben“ nur für risikoarme
 // (nur Notiz-Entwurf/Unteraufgaben) — alles andere braucht einzeln einen Blick; freigegebene Chargen lassen sich zurücknehmen.
-// 09.10. spät (Kevin: „ZOE muss unterscheiden, wo wir schreiben … und das dem richtigen Stapel zuordnen“): die Liste folgt dem Kopf-Schalter —
+// 09.10. spät (Kevin: „Manni muss unterscheiden, wo wir schreiben … und das dem richtigen Stapel zuordnen“): die Liste folgt dem Kopf-Schalter —
 // der SERVER liefert unter Privat bzw. Business nur Vorschläge dieses Bereichs und die „unklaren“ (`?space=`; Privat bekommt nie einen
 // Business-Vorschlag und umgekehrt). Unklare stehen in beiden Sichten OBEN unter „Bereich wählen“. Jeder Vorschlag trägt sein Bereichs-Etikett;
 // „Bereich wählen“ setzt ihn vor der Freigabe (mit Stand, 409 bei veraltetem). Freigeben schickt den Stand mit.
@@ -28,22 +28,22 @@ import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
 import { eur } from '@/lib/make-one/finance-data';
 import { Seite, Karte, Ueberschrift, Liste, Zeile, Leer, Chip, Knopf, Punkt, Zahl, Fortschritt, Hinweis, Pillen, feld, LEUCHT, Spalten, Spalte, useRueckfrage } from './ui';
 import { WEG, freigabenReiterAus, type FreigabenReiter } from '@/lib/wege';
-import { vorschlagAnzeige } from '@/lib/zoe/vorschlag-anzeige';
-import { aenderbareFelder, aenderungFehler, darfAendern, eingabeMitAenderung, feldNachAenderung, hatAenderung, zahlAnzeige } from '@/lib/zoe/stapel-aendern';
+import { vorschlagAnzeige } from '@/lib/manni/vorschlag-anzeige';
+import { aenderbareFelder, aenderungFehler, darfAendern, eingabeMitAenderung, feldNachAenderung, hatAenderung, zahlAnzeige } from '@/lib/manni/stapel-aendern';
 import { StapelProtokoll } from './StapelProtokoll';
 import { markttraktion } from '@/lib/crm/adresse';
-import { CrmStapelDetail } from './crm/ZoeFragen';
+import { CrmStapelDetail } from './crm/ManniFragen';
 import { RechtStapelDetail } from './unternehmen/schild/Recht';
 import { useTasks } from '@/context/TasksContext';
-import { risikoarm, vorschlagSauber, nurGewaehlt, zoeStandLesen, ZOE_AUFGABE_WERKZEUG, type ZoeFeld } from '@/lib/aufgaben/zoe';
-import { felderZurWahl, crmSammelTauglich } from '@/lib/zoe/crm-felder-wahl';
-import { FreigabeFelder, alleFelder } from './aufgaben/ZoeAufgabe';
+import { risikoarm, vorschlagSauber, nurGewaehlt, manniStandLesen, MANNI_AUFGABE_WERKZEUG, type ManniFeld } from '@/lib/aufgaben/manni';
+import { felderZurWahl, crmSammelTauglich } from '@/lib/manni/crm-felder-wahl';
+import { FreigabeFelder, alleFelder } from './aufgaben/ManniAufgabe';
 import { useSpace } from '@/hooks/useSpace';
 import { SPACE_FARBE } from '@/lib/make-one/space-regeln';
 import { BeispielMarke } from './BeispielMarke';
-import { BEREICH_NAME, bereichGrund, bereichVonVorschlag, type Bereich, type BereichNennt, type BereichOrt, type BereichQuelle } from '@/lib/zoe/bereich';
+import { BEREICH_NAME, bereichGrund, bereichVonVorschlag, type Bereich, type BereichNennt, type BereichOrt, type BereichQuelle } from '@/lib/manni/bereich';
 
-interface Vorschlag { id: string; zeit: string; werkzeug: string; gruppe: string; titel: string; vorher?: string; nachher: string; eingabe: Record<string, unknown>; anlass?: string; /** Aus dem Gespräch oder aus einem Lauf — fürs Etikett des Anlasses. */ quelle?: 'gespraech' | 'lauf'; status: 'offen' | 'in_arbeit' | 'freigegeben' | 'abgelehnt' | 'fehlgeschlagen'; ergebnis?: string; grund?: string; /** Wer entschieden hat (29.09.). */ entschiedenVon?: string; /** Art mit Bezug (lib/zoe/stapel-arten.ts), z. B. „aufgabe“. */ bezug?: { art: string; id: string };
+interface Vorschlag { id: string; zeit: string; werkzeug: string; gruppe: string; titel: string; vorher?: string; nachher: string; eingabe: Record<string, unknown>; anlass?: string; /** Aus dem Gespräch oder aus einem Lauf — fürs Etikett des Anlasses. */ quelle?: 'gespraech' | 'lauf'; status: 'offen' | 'in_arbeit' | 'freigegeben' | 'abgelehnt' | 'fehlgeschlagen'; ergebnis?: string; grund?: string; /** Wer entschieden hat (29.09.). */ entschiedenVon?: string; /** Art mit Bezug (lib/manni/stapel-arten.ts), z. B. „aufgabe“. */ bezug?: { art: string; id: string };
   /** Bereich (09.10. spät) — fehlt = unklar. */ bereich?: Bereich; bereichQuelle?: BereichQuelle; bereichOrt?: BereichOrt; bereichNennt?: BereichNennt[];
   /** Stand vom Server — geht beim Freigeben und „Bereich wählen“ zurück (409, wenn inzwischen geändert). */ stand?: string }
 interface Auftrag { id: string; zeit: string; art: string; name: string; auftrag?: string; status: 'offen' | 'laeuft' | 'fertig' | 'fehler'; ergebnis?: string; fehler?: string }
@@ -95,17 +95,17 @@ export function StapelView() {
   const [meldung, setMeldung] = useState('');
   const [laedt, setLaedt] = useState(true);
   const { state: aufgabenStand, rehydrate } = useTasks();
-  const [haekchen, setHaekchen] = useState<Record<string, ReadonlySet<ZoeFeld>>>({});
-  /** Häkchen je Feld bei CRM-Vorschlägen aus einem Prozess-Schritt (22.10. spät, M6 — lib/zoe/crm-felder-wahl.ts). */
+  const [haekchen, setHaekchen] = useState<Record<string, ReadonlySet<ManniFeld>>>({});
+  /** Häkchen je Feld bei CRM-Vorschlägen aus einem Prozess-Schritt (22.10. spät, M6 — lib/manni/crm-felder-wahl.ts). */
   const [crmHaken, setCrmHaken] = useState<Record<string, ReadonlySet<string>>>({});
   const crmWahl = (v: Vorschlag) => (v.bezug?.art === 'crm' ? felderZurWahl(v.eingabe) : null);
-  /** ZOE-Aufgaben-Vorschlag (Art „aufgabe“) — gesäubert, sonst null. */
-  const aufgabenInhalt = (v: Vorschlag) => (v.werkzeug === ZOE_AUFGABE_WERKZEUG && v.bezug?.art === 'aufgabe' ? vorschlagSauber(v.eingabe, v.bezug.id) : null);
+  /** Manni-Aufgaben-Vorschlag (Art „aufgabe“) — gesäubert, sonst null. */
+  const aufgabenInhalt = (v: Vorschlag) => (v.werkzeug === MANNI_AUFGABE_WERKZEUG && v.bezug?.art === 'aufgabe' ? vorschlagSauber(v.eingabe, v.bezug.id) : null);
   const sammelTauglich = (v: Vorschlag) => risikoarm(aufgabenInhalt(v)) || crmSammelTauglich(v);
 
   const laden = useCallback(async () => {
     try {
-      const [s, a, g] = await Promise.all([fetch(`/api/zoe/stapel?alle=1${sicht ? `&${sicht}` : ''}`).then(r => r.json()), fetch('/api/zoe/auftraege').then(r => r.json()), fetch(`/api/zoe/gedaechtnis${sicht ? `?${sicht}` : ''}`).then(r => r.json())]);
+      const [s, a, g] = await Promise.all([fetch(`/api/manni/stapel?alle=1${sicht ? `&${sicht}` : ''}`).then(r => r.json()), fetch('/api/manni/auftraege').then(r => r.json()), fetch(`/api/manni/gedaechtnis${sicht ? `?${sicht}` : ''}`).then(r => r.json())]);
       setVorschlaege(Array.isArray(s.vorschlaege) ? s.vorschlaege : []); setAuftraege(Array.isArray(a.auftraege) ? a.auftraege : []); setFakten(Array.isArray(g.fakten) ? g.fakten : []);
     } catch { /* offline — der alte Stand bleibt */ }
     setLaedt(false);
@@ -113,7 +113,7 @@ export function StapelView() {
   useEffect(() => {
     if (!offenReiter) return;
     void laden();
-    fetch('/api/zoe/verbrauch').then(r => r.json()).then(d => { if (d.ok) setKosten(d); }).catch(() => {});
+    fetch('/api/manni/verbrauch').then(r => r.json()).then(d => { if (d.ok) setKosten(d); }).catch(() => {});
   }, [laden, offenReiter]);
   // Die Heads führen ihre Freigaben selbst — hier die Summe, damit EINE Seite zeigt, was überall wartet.
   useEffect(() => {
@@ -136,7 +136,7 @@ export function StapelView() {
 
   async function entscheide(v: Vorschlag, entscheidung: 'freigeben' | 'ablehnen') {
     setBusy(v.id);
-    // Häkchen (#94): bei ZOE-Aufgaben-Vorschlägen nur die gewählten Felder.
+    // Häkchen (#94): bei Manni-Aufgaben-Vorschlägen nur die gewählten Felder.
     const inhalt = entscheidung === 'freigeben' ? aufgabenInhalt(v) : null;
     const auswahl = inhalt ? haekchen[v.id] ?? alleFelder(inhalt) : null;
     // „Ändern & freigeben“ (08.10., vorher nur in der Vollansicht): die volle Eingabe mit den geänderten Feldern. Ein Zahl-Feld
@@ -153,7 +153,7 @@ export function StapelView() {
     if (crmAuswahl && !crmAuswahl.length) { setOffenId(v.id); setBusy(null); setMeldung('Nicht freigegeben: mindestens ein Feld wählen.'); return; }
     const eingabe = inhalt && auswahl ? nurGewaehlt(inhalt, auswahl) : aenderung?.eingabe ?? (crmAuswahl ? { _felder: crmAuswahl } : null);
     // Freigeben mit Stand (09.10. spät): hat sich der Vorschlag inzwischen geändert (z. B. Bereich in einem anderen Fenster), kommt 409 — nichts freigegeben.
-    const d = await fetch('/api/zoe/stapel', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: v.id, entscheidung, ...(grund[v.id] ? { grund: grund[v.id] } : {}), ...(eingabe ? { eingabe } : {}), ...(entscheidung === 'freigeben' && v.stand ? { stand: v.stand } : {}) }) }).then(r => r.json()).catch(() => ({ error: 'nicht erreichbar' }));
+    const d = await fetch('/api/manni/stapel', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: v.id, entscheidung, ...(grund[v.id] ? { grund: grund[v.id] } : {}), ...(eingabe ? { eingabe } : {}), ...(entscheidung === 'freigeben' && v.stand ? { stand: v.stand } : {}) }) }).then(r => r.json()).catch(() => ({ error: 'nicht erreichbar' }));
     setMeldung(d.ergebnis ?? (entscheidung === 'ablehnen' ? `Abgelehnt: ${v.titel}` : d.error ?? '')); setBusy(null);
     if (d.ok !== false) { setOffenId(null); setAendern(a => { const { [v.id]: _weg, ...rest } = a; return rest; }); }
     void laden();
@@ -162,25 +162,25 @@ export function StapelView() {
   /** „Bereich wählen“ (09.10. spät): Privat oder Business von Hand — mit dem Stand, den diese Seite gesehen hat. */
   async function bereichWaehlen(v: Vorschlag, bereich: Bereich) {
     setBusy(v.id);
-    const d = await fetch('/api/zoe/stapel', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ aktion: 'bereich', id: v.id, bereich, ...(v.stand ? { stand: v.stand } : {}) }) }).then(r => r.json()).catch(() => ({ error: 'nicht erreichbar' }));
+    const d = await fetch('/api/manni/stapel', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ aktion: 'bereich', id: v.id, bereich, ...(v.stand ? { stand: v.stand } : {}) }) }).then(r => r.json()).catch(() => ({ error: 'nicht erreichbar' }));
     setMeldung(d.ok ? `„${v.titel}“ gehört jetzt zu ${BEREICH_NAME[bereich]}.${sichtSpace !== bereich ? ` Du findest ihn unter „${BEREICH_NAME[bereich]}“.` : ' Jetzt kannst du ihn freigeben.'}` : (d.error ?? 'Bereich nicht geändert.'));
     setBusy(null); void laden();
   }
   async function alleFreigeben(gruppe?: string) {
     setBusy(gruppe ?? 'alle');
     // „Alle freigeben“ nimmt nur, was diese Sicht zeigt (der Server filtert mit derselben Sicht).
-    const d = await fetch('/api/zoe/stapel', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ alle: true, ...(gruppe ? { gruppe } : {}), space: sichtSpace }) }).then(r => r.json()).catch(() => ({ error: 'nicht erreichbar' }));
+    const d = await fetch('/api/manni/stapel', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ alle: true, ...(gruppe ? { gruppe } : {}), space: sichtSpace }) }).then(r => r.json()).catch(() => ({ error: 'nicht erreichbar' }));
     setMeldung(d.error ?? `${d.erledigt ?? 0} risikoarme Vorschläge übernommen.${d.einzeln ? ` ${d.einzeln} brauchen einzeln einen Blick (ändern Status/Deadline, CRM oder anderes).` : ''}`); setBusy(null); void laden(); void rehydrate();
   }
   async function chargeZurueck(charge: string) {
     if (!(await bestaetigen({ titel: 'Alle Übernahmen dieser Charge zurücknehmen?', text: 'Felder, die inzwischen jemand geändert hat, bleiben.', ja: 'Zurücknehmen' }))) return;
     setBusy(charge);
-    const d = await fetch('/api/aufgaben/zoe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ aktion: 'charge-zurueck', charge }) }).then(r => r.json()).catch(() => ({ ok: false, error: 'nicht erreichbar' }));
+    const d = await fetch('/api/aufgaben/manni', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ aktion: 'charge-zurueck', charge }) }).then(r => r.json()).catch(() => ({ ok: false, error: 'nicht erreichbar' }));
     setMeldung(d?.ok ? `${d.bericht?.zurueck ?? 0} zurückgenommen.${d.bericht?.teilweise?.length ? ` ${d.bericht.teilweise.map((x: { titel: string; grund: string }) => `„${x.titel}“: ${x.grund}`).join(' · ')}` : ''}` : (d?.error ?? 'Nicht zurückgenommen.'));
     setBusy(null); void laden(); void rehydrate();
   }
   async function vergiss(id: string) {
-    setBusy(id); await fetch(`/api/zoe/gedaechtnis?id=${encodeURIComponent(id)}`, { method: 'DELETE' }).catch(() => {}); setBusy(null); void laden();
+    setBusy(id); await fetch(`/api/manni/gedaechtnis?id=${encodeURIComponent(id)}`, { method: 'DELETE' }).catch(() => {}); setBusy(null); void laden();
   }
 
   const offen = vorschlaege.filter(v => v.status === 'offen');
@@ -218,7 +218,7 @@ export function StapelView() {
             <div style={{ marginTop: 12 }}>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 8 }}>
                 {aenderbareFelder(v.eingabe).map(f => {
-                  // Zahl-Feld: daneben, was ZOE bekommt („= 1.500“), oder warum es so nicht geht.
+                  // Zahl-Feld: daneben, was Manni bekommt („= 1.500“), oder warum es so nicht geht.
                   const lage = f.zahl ? feldNachAenderung(f, aendern[v.id][f.schluessel] ?? f.wert) : null;
                   const fehler = lage && 'grund' in lage ? lage.grund : null;
                   return (
@@ -240,7 +240,7 @@ export function StapelView() {
           {v.bezug?.art === 'aufgabe' && <AufgabeVorschlag v={v} />}
           {aufgabenInhalt(v) && (
             <div style={{ marginTop: 10 }}>
-              <FreigabeFelder inhalt={aufgabenInhalt(v)!} aufgabe={aufgabenStand.tasks.find(t => t.id === v.bezug!.id)} stand={zoeStandLesen(v.eingabe._stand)} eigene={aufgabenStand.statusEigen ?? []} bestand={aufgabenStand.tasks}
+              <FreigabeFelder inhalt={aufgabenInhalt(v)!} aufgabe={aufgabenStand.tasks.find(t => t.id === v.bezug!.id)} stand={manniStandLesen(v.eingabe._stand)} eigene={aufgabenStand.statusEigen ?? []} bestand={aufgabenStand.tasks}
                 gewaehlt={haekchen[v.id] ?? alleFelder(aufgabenInhalt(v)!)} onWahl={f => setHaekchen(h => ({ ...h, [v.id]: f }))} />
             </div>
           )}
@@ -263,7 +263,7 @@ export function StapelView() {
               <span style={{ fontSize: TYP.bedien, color: C.inkLeise }}>Freigeben stellt das Angebot (Nummer, PDF) und verschickt es über das Absender-Postfach — nur ein Inhaber.</span>
             </div>
           )}
-          <input value={grund[v.id] ?? ''} onChange={e => setGrund(x => ({ ...x, [v.id]: e.target.value }))} placeholder="Grund fürs Ablehnen (optional) — ZOE lernt daraus" style={{ ...feld, marginTop: 12 }} />
+          <input value={grund[v.id] ?? ''} onChange={e => setGrund(x => ({ ...x, [v.id]: e.target.value }))} placeholder="Grund fürs Ablehnen (optional) — Manni lernt daraus" style={{ ...feld, marginTop: 12 }} />
         </div>
       )}
     </div>
@@ -271,27 +271,27 @@ export function StapelView() {
   };
 
   return (
-    <Seite titel="Aufträge & Freigaben" unter="Was ZOE vorbereitet hat und auf dein Ja wartet. Ohne dich passiert nichts.">
+    <Seite titel="Aufträge & Freigaben" unter="Was Manni vorbereitet hat und auf dein Ja wartet. Ohne dich passiert nichts.">
       {/* Reiter der Freigaben (08.10.): Ort wechseln = push (Zurück führt zum vorigen Reiter). */}
       <div><Pillen<FreigabenReiter> einzeilig liste={[{ id: 'offen', label: offen.length ? `Offen · ${offen.length}` : 'Offen' }, { id: 'protokoll', label: 'Protokoll' }]}
         aktiv={reiter} onWahl={t => router.push(WEG.freigaben(t), { scroll: false })} /></div>
       {reiter === 'protokoll' ? <StapelProtokoll /> : <>
       {meldung && <Hinweis art="info" rolle="status">{meldung}</Hinweis>}
       {/* Sicht (09.10. spät): unter Privat bzw. Business nur dieser Bereich — unklare stehen in beiden oben, bis ihr Bereich gewählt ist. */}
-      <div style={{ fontSize: TYP.bedien, color: C.inkLeise }}>Vorschläge aus {BEREICH_NAME[sichtSpace]} — dazu oben die, bei denen ZOE den Bereich nicht sicher erkannt hat.</div>
+      <div style={{ fontSize: TYP.bedien, color: C.inkLeise }}>Vorschläge aus {BEREICH_NAME[sichtSpace]} — dazu oben die, bei denen Manni den Bereich nicht sicher erkannt hat.</div>
 
       <Spalten verhaeltnis="2:1">
         <Spalte>
       <Karte i={0} ton={offen.length ? LEUCHT.achtung : undefined}>
         <Ueberschrift farbe={offen.length ? LEUCHT.achtung : C.inkLeise} rechts={risikoarmOffen.length > 1 ? <Knopf onClick={() => alleFreigeben()} aus={busy === 'alle'}>{risikoarmOffen.length === offen.length ? `Alle ${offen.length} freigeben` : `${risikoarmOffen.length} risikoarme freigeben`}</Knopf> : `${offen.length} offen`}>Wartet auf dich</Ueberschrift>
-        {!laedt && offen.length === 0 && <Leer>Nichts offen. ZOE legt hier ab, was er vorbereitet hat — du entscheidest.</Leer>}
+        {!laedt && offen.length === 0 && <Leer>Nichts offen. Manni legt hier ab, was er vorbereitet hat — du entscheidest.</Leer>}
         {/* Bereich wählen (09.10. spät): ZOE konnte Privat/Business nicht sicher erkennen — in beiden Sichten oben, ein Klick ordnet zu. */}
         {unklar.length > 0 && (
           <div style={{ marginTop: 10 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '6px 0 2px' }}>
               <Punkt farbe={LEUCHT.achtung} /><span style={{ fontSize: 12, fontWeight: 700, color: C.inkDim, letterSpacing: '.04em', textTransform: 'uppercase' }}>Bereich wählen · {unklar.length}</span>
             </div>
-            <div style={{ fontSize: TYP.bedien, color: C.inkLeise, margin: '2px 0 4px' }}>ZOE konnte nicht sicher erkennen, ob das Privat oder Business ist. Öffne den Vorschlag und wähle den Bereich — dann steht er im richtigen Stapel.</div>
+            <div style={{ fontSize: TYP.bedien, color: C.inkLeise, margin: '2px 0 4px' }}>Manni konnte nicht sicher erkennen, ob das Privat oder Business ist. Öffne den Vorschlag und wähle den Bereich — dann steht er im richtigen Stapel.</div>
             <Liste>{unklar.map(zeileVon)}</Liste>
           </div>
         )}
@@ -335,7 +335,7 @@ export function StapelView() {
           <Liste>
             {entschieden.length === 0 && <Leer>Noch nichts entschieden.</Leer>}
             {entschieden.map(v => {
-              const charge = v.status === 'freigegeben' && v.werkzeug === ZOE_AUFGABE_WERKZEUG && v.eingabe?._vorher ? (typeof v.eingabe._sammel === 'string' ? v.eingabe._sammel : typeof v.eingabe._charge === 'string' ? v.eingabe._charge : null) : null;
+              const charge = v.status === 'freigegeben' && v.werkzeug === MANNI_AUFGABE_WERKZEUG && v.eingabe?._vorher ? (typeof v.eingabe._sammel === 'string' ? v.eingabe._sammel : typeof v.eingabe._charge === 'string' ? v.eingabe._charge : null) : null;
               return <Zeile key={v.id} links={<Punkt farbe={STATUS[v.status]?.farbe ?? C.inkLeise} />} titel={v.titel} unter={`${g(v.gruppe).label} · ${her(v.zeit)}${v.entschiedenVon ? ` · ${v.entschiedenVon}` : ''}${v.grund ? ` · ${v.grund}` : v.ergebnis ? ` · ${v.ergebnis.slice(0, 80)}` : ''}`}
                 rechts={<span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>{charge && <button onClick={() => void chargeZurueck(charge)} disabled={busy === charge} title="Alle Übernahmen dieses Laufs bzw. dieser Sammelfreigabe zurücknehmen" style={{ background: 'none', border: 'none', color: C.inkLeise, cursor: 'pointer', fontFamily: SCHRIFT.text, fontSize: TYP.bedien }}>Charge rückgängig</button>}<Chip farbe={STATUS[v.status]?.farbe ?? C.inkLeise}>{STATUS[v.status]?.label ?? v.status}</Chip></span>} />;
             })}
@@ -344,7 +344,7 @@ export function StapelView() {
         <Karte i={4}>
           <Ueberschrift farbe={LEUCHT.agenten} rechts={`${fakten.length}`}>Gedächtnis</Ueberschrift>
           <Liste>
-            {fakten.length === 0 && <Leer>ZOE hat sich noch nichts gemerkt. Sag ihm „merk dir …“.</Leer>}
+            {fakten.length === 0 && <Leer>Manni hat sich noch nichts gemerkt. Sag ihm „merk dir …“.</Leer>}
             {fakten.slice(0, 10).map(f => <Zeile key={f.id} titel={f.satz} unter={`${f.thema} · ${f.tag}${f.bereich ? ` · ${BEREICH_NAME[f.bereich]}` : ''}`} rechts={<button onClick={() => vergiss(f.id)} disabled={busy === f.id} style={{ background: 'none', border: 'none', color: C.inkLeise, cursor: 'pointer', fontFamily: SCHRIFT.text, fontSize: TYP.bedien }}>vergessen</button>} />)}
           </Liste>
         </Karte>
@@ -400,7 +400,7 @@ function BereichWahl({ v, aus, onWahl }: { v: Vorschlag; aus: boolean; onWahl: (
   );
 }
 
-/** Art „aufgabe“ (Paket C4): was ZOE an der Aufgabe übernehmen würde — nur Text, Link zur Aufgabe. */
+/** Art „aufgabe“ (Paket C4): was Manni an der Aufgabe übernehmen würde — nur Text, Link zur Aufgabe. */
 function AufgabeVorschlag({ v }: { v: Vorschlag }) {
   const e = v.eingabe;
   const entwurf = typeof e.entwurf === 'string' ? e.entwurf : '';

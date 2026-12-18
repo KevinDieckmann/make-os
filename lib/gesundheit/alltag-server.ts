@@ -5,14 +5,14 @@
 // Routinen-Log, eigene Routinen) — wer welche Person anfragen darf, entscheidet allein die Route (/api/gesundheit/alltag: nur die
 // Person selbst). Hier gibt es keinen Personen-Parameter von außen.
 //
-// Dazu der Takt der Abend-Erinnerung (`schlafJobsImTakt`, app/api/zoe/takt — jede Minute): je Person mit eingeschalteter Erinnerung,
+// Dazu der Takt der Abend-Erinnerung (`schlafJobsImTakt`, app/api/manni/takt — jede Minute): je Person mit eingeschalteter Erinnerung,
 // Einwilligung (a) und fälliger Erinnerungszeit EINE Meldung in die eigene Glocke (neutral) und — nur mit „auch aufs Handy“ — über
-// den ZOE-Kanal (`anPersonMelden`, neutraler Text mit Link; das Sicherheitsnetz `telegramSicher` greift zusätzlich). Idempotent je Tag
+// den Manni-Kanal (`anPersonMelden`, neutraler Text mit Link; das Sicherheitsnetz `telegramSicher` greift zusätzlich). Idempotent je Tag
 // über den Riegel `erinnert` (in der Sperre gesetzt, bevor gemeldet wird — zwei Takte gleichzeitig melden nie doppelt).
 
 import { createHash } from 'crypto';
 import { loadJson, updateJson } from '@/lib/store/local-db';
-import { speicherFuer } from '@/lib/zoe/raum';
+import { speicherFuer } from '@/lib/manni/raum';
 import { localDay } from '@/lib/zeit';
 import { wandzeit } from '@/lib/kalender/zeit';
 import type { VitalsLog } from '@/lib/vitals';
@@ -188,13 +188,13 @@ export async function schlafJobsImTakt(jetzt = new Date()): Promise<{ erinnert: 
   return { erinnert };
 }
 
-/** Die Erinnerung selbst: Glocke (immer) und — nur auf Wunsch — der ZOE-Kanal. Beides neutral, ohne Uhrzeit und Werte. */
+/** Die Erinnerung selbst: Glocke (immer) und — nur auf Wunsch — der Manni-Kanal. Beides neutral, ohne Uhrzeit und Werte. */
 export async function schlafErinnern(person: string, handy: boolean): Promise<void> {
   const { SCHLAF_ERINNERUNG_TITEL, hinweisSchlafenszeit, appLink } = await import('@/lib/datenschutz/telegram-text');
   const { melde } = await import('@/lib/meldungen/melden');
   await melde({ an: person, art: 'gesundheit', titel: SCHLAF_ERINNERUNG_TITEL, link: '/os/gesundheit' });
   if (!handy) return;
-  const { anPersonMelden } = await import('@/lib/zoe/an-person');
+  const { anPersonMelden } = await import('@/lib/manni/an-person');
   const { aussenAdresse } = await import('@/lib/innen');
   await anPersonMelden(person, 'erinnerung', hinweisSchlafenszeit(appLink(aussenAdresse(), '/os/gesundheit')), { link: '/os/gesundheit' });
 }

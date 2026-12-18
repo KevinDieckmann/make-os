@@ -1,7 +1,7 @@
 // ─── MAKE OS — Routinen (lokal) ─────────────────────────────────────────────
 // DIE Quelle für positive Routinen — Gesundheit, Leben, Business. Der
 // Routine-Planer pflegt sie, und alles andere greift darauf zu: der
-// Wochenplaner (Leiste + ZOE-Vorschlag), die Tagesplanung, das
+// Wochenplaner (Leiste + Manni-Vorschlag), die Tagesplanung, das
 // Gesundheits-Cockpit (Häkchen), das Home-Widget „Routinen heute“ und der
 // MAKE Score (Routinen-Quote). Bis 08.10. bekam ein leerer Bestand beim ersten Lesen Startroutinen — das waren die
 // Routinen einer echten Person (lib/make-one/health-data.ts, entfernt; Fragebogen Teil 3: „nichts Persönliches fest
@@ -73,7 +73,7 @@ const ohnePrivatFuer = (person: string | null) => privatAusgeblendetFuer(person)
  * Ritual, Energie, Planen, Journal). Ohne Person bei `sicht=ich`: nur die gemeinsamen.
  */
 export async function GET(req: Request) {
-  if (!(await imHaushaltOderSystemlauf(req))) return nurHaushalt(); // lesen auch der Systemlauf (Takt, ZOE)
+  if (!(await imHaushaltOderSystemlauf(req))) return nurHaushalt(); // lesen auch der Systemlauf (Takt, Manni)
   // Leerer Bestand = keine Routinen (seit 08.10. keine Startroutinen mehr — Lesen schreibt nicht).
   const f: RoutinenDatei = (await loadJson<RoutinenDatei>('routinen')) ?? { routinen: [] };
   const ich = personStreng(req);
@@ -82,7 +82,7 @@ export async function GET(req: Request) {
   if (new URL(req.url).searchParams.get('sicht') === 'ich') {
     return NextResponse.json(antwort({ ...f, routinen: sichtbarFuer(Array.isArray(f.routinen) ? f.routinen : [], ich ?? '') }, ich ?? '', ohnePrivat, bereich));
   }
-  // Ohne Person (Takt, ZOE-Hintergrund) wie bisher der ganze Bestand; mit Person fremde nur als „Belegt“.
+  // Ohne Person (Takt, Manni-Hintergrund) wie bisher der ganze Bestand; mit Person fremde nur als „Belegt“.
   return NextResponse.json(antwort(f, ich, ohnePrivat, bereich));
 }
 

@@ -2,7 +2,7 @@
 //   POST { kontaktId, vorlageId, params?, anwaltBestaetigt?, anfrageId, pruefen? }
 //     pruefen: true → nur prüfen (Empfänger, Ampel, Vorlage) für die Rückfrage im Browser, nichts gesendet
 //     sonst → POST /v3/smtp/email und Aktivität `mail` am Kontakt (Betreff + messageId, nie Text) — lib/brevo/senden-server.ts
-// Nur per Klick einer Person: volles Mitglied im Haushalt des Inhabers per Sitzung, Dienstweg 403 (ZOE/Takt senden nie), bauPruefen,
+// Nur per Klick einer Person: volles Mitglied im Haushalt des Inhabers per Sitzung, Dienstweg 403 (Manni/Takt senden nie), bauPruefen,
 // `einmalig` über die anfrageId (Doppelklick/Wiederholung sendet nie zweimal).
 // Team-Konten (14.11., Kevin): operativ mit Modul `crm` — nur an Kontakte ihrer Team-CRM-Sicht (lib/brevo/team-senden.ts); ein fremder
 // Kontakt → 403, bevor etwas an Brevo geht. Alle übrigen Prüfungen gelten für sie genauso.

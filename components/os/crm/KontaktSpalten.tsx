@@ -56,7 +56,7 @@ import { aufgabeAnlegen } from '../aufgaben/hilfe';
 import { BUSINESS_VORGABE_SPACE } from '@/lib/einheiten';
 import { mandantSpaceId } from '@/lib/aufgaben/struktur';
 import type { Owner } from '@/types/common';
-import { ZoeVorschlaege } from './ZoeFragen';
+import { ManniVorschlaege } from './ManniFragen';
 
 const zeile = { display: 'flex', alignItems: 'center', gap: 8, minHeight: 30, fontSize: TYP.bedien, minWidth: 0 } as const;
 const klein = { fontSize: TYP.bedien, color: C.inkLeise } as const;
@@ -510,8 +510,8 @@ export function KontaktRechts({ k, api, heute, setze, klappen, zuFirma, zuAufgab
         <AufgabenAkte kontaktId={k.id} mandantFirmaId={aktiveMandate.find(m => m.firmaId)?.firmaId} />
       </Klappe>
 
-      {/* ZOE-Vorschläge (28.09., C7): was ZOE zu dieser Person vorbereitet hat — freigeben/ablehnen hier; ohne Vorschläge keine Karte. */}
-      <ZoeVorschlaege art="kontakt" id={k.id} onUebernommen={() => void api.laden(true)} />
+      {/* Manni-Vorschläge (28.09., C7): was Manni zu dieser Person vorbereitet hat — freigeben/ablehnen hier; ohne Vorschläge keine Karte. */}
+      <ManniVorschlaege art="kontakt" id={k.id} onUebernommen={() => void api.laden(true)} />
     </>
   );
 }

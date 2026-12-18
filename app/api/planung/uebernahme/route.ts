@@ -35,7 +35,7 @@ export async function POST(req: Request) {
   if (alterBau) return alterBau;
   let b: { aktion?: string; bestaetigt?: unknown };
   try { b = await jsonBegrenzt(req); } catch (e) { return jsonZuGross(e) ?? NextResponse.json({ ok: false, fehler: 'Kein JSON.' }, { status: 400 }); }
-  if (istDienst(req)) return NextResponse.json({ ok: false, fehler: 'Übernahme und Zurücknehmen nur von Hand — nie über ZOE oder Skripte.' }, { status: 403 });
+  if (istDienst(req)) return NextResponse.json({ ok: false, fehler: 'Übernahme und Zurücknehmen nur von Hand — nie über Manni oder Skripte.' }, { status: 403 });
   if (b.aktion === 'zuruecknehmen') {
     try {
       // Nur Sitzungen kommen hierher (Dienstweg oben 403) — die Person ist die aus der Sitzung, wie `werAus(req)`.

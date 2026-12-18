@@ -9,7 +9,7 @@
 //   ANALYSE_STAPEL     Freigabe des Art.-14-Hinweises: legt die Aufgabe „Art.-14-Hinweis geben“ an (feste Kennung, idempotent) — nichts geht hinaus.
 
 import type { PersonMerkmale } from '@/lib/crm/person-weitere';
-import type { StapelArtFreigabe } from '@/lib/zoe/stapel-arten';
+import type { StapelArtFreigabe } from '@/lib/manni/stapel-arten';
 import type { DossierKurz, FristenKontext, MorgenlaufTeil, PersonenAuskunft, PersonenKarte, AnalyseAgentId, LaufStatus } from '../typen';
 import { fulfillmentAendern, fulfillmentLesen, fulfillmentHaushalt } from '../speicher';
 import { STAPEL_GRUPPE } from '../grenzen';
@@ -52,7 +52,7 @@ export async function analyseMorgenlauf(h: string, heute: string): Promise<Morge
     verwaist = n;
     return n ? { ok: true, datei: { ...cur, dossiers }, geaendert: [] } : { ok: false, status: 400, fehler: 'nichts' };
   }, { art: 'system' }, h);
-  const [personen, dossiers, vorlagen, stapel, { mitKontaktArt14 }] = await Promise.all([fulfillmentLesen('personen', h), fulfillmentLesen('dossiers', h), fulfillmentLesen('vorlagen', h), import('@/lib/zoe/stapel'), import('./personen-server')]);
+  const [personen, dossiers, vorlagen, stapel, { mitKontaktArt14 }] = await Promise.all([fulfillmentLesen('personen', h), fulfillmentLesen('dossiers', h), fulfillmentLesen('vorlagen', h), import('@/lib/manni/stapel'), import('./personen-server')]);
   const offen = new Set((await stapel.lies('offen')).filter(v => v.bezug?.art === 'fulfillment').map(v => v.bezug!.id));
   let vorschlaege = 0;
   const neueMarken: Record<string, string> = {};
@@ -144,7 +144,7 @@ export const ANALYSE_STAPEL: StapelArtFreigabe = {
   freigeben: async (vIn, person) => {
     const { personImHaushaltDesInhabers } = await import('@/lib/zugang/haushalt-inhaber');
     if (!(await personImHaushaltDesInhabers(person))) return { ok: false, status: 403, fehler: 'Nur Personen im Haushalt des Inhabers geben Fulfillment-Vorschläge frei.' };
-    const { beanspruche, entscheide, loslassen } = await import('@/lib/zoe/stapel');
+    const { beanspruche, entscheide, loslassen } = await import('@/lib/manni/stapel');
     const a = await beanspruche(vIn.id, person, v => {
       if (v.bezug?.art !== 'fulfillment' || !/^a:art14:pp-[a-z0-9][a-z0-9-]{0,99}$/.test(v.bezug.id)) return { status: 404, fehler: 'Vorschlag nicht gefunden.' };
       if (v.person && v.person !== person) return { status: 403, fehler: 'Nur die Person, für die der Vorschlag vorbereitet wurde, gibt ihn frei.' };

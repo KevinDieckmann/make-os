@@ -127,7 +127,7 @@ describe('Das Panel (Maske, Agent, Schloss — Punkte 22, 55, 62)', () => {
   const basis: PanelProps = {
     d, auswahl: { 'team-person': [{ id: 'konto-a', label: 'Person A' }], werkzeug: [{ id: 'create_task', label: 'create_task' }] }, modelle: [], befunde: [], raete: [], probe: null, kanten: l.kanten, nurLesen: false,
     knoten: null, phase: null, kante: null, zettel: null, andock: null, titelFokus: 0, onKnoten: nichts, onSteckbrief: nichts, onZweig: nichts, onPfeilText: nichts, onLoeschen: nichts,
-    onKopieren: nichts, onPhase: nichts, onZettel: nichts, agentName: () => 'ZOE',
+    onKopieren: nichts, onPhase: nichts, onZettel: nichts, agentName: () => 'Manni',
   };
   it('ohne Auswahl der Steckbrief: Bereich, Fall, Eigner aus dem Team, Kriterien', () => {
     const html = renderToStaticMarkup(h(WerkstattPanel, basis));

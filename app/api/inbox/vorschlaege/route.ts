@@ -4,13 +4,13 @@
 //                                         und legt Treffer in den EIGENEN Freigabe-Stapel (angelegt wird erst dort per Klick)
 //      { aktion: 'automatisch', an }    → Schalter „automatisch vorschlagen“ (Takt alle 15 Min.) — nur für die eigene Person
 // NUR die eigene Person aus der Sitzung (`eigenePerson`; Dienstweg 403) und nur im Haushalt des Inhabers (nur dort legt eine Freigabe eine
-// Aufgabe an). Kein Mailtext in Antwort oder Protokoll — die Vorschläge stehen im Stapel (/api/zoe/stapel).
+// Aufgabe an). Kein Mailtext in Antwort oder Protokoll — die Vorschläge stehen im Stapel (/api/manni/stapel).
 import { jsonBegrenzt, jsonZuGross } from '@/lib/zugang/json-grenze';
 import { NextResponse } from 'next/server';
 import { eigenePerson, NUR_EIGENE_POST } from '@/lib/google/zugang';
 import { personImHaushaltDesInhabers } from '@/lib/zugang/haushalt-inhaber';
 import { automatischSetzen, inboxVorschlaegeLauf, ladeVorschlagStand, INBOX_VORSCHLAG_WERKZEUG } from '@/lib/inbox/aufgaben-vorschlag-server';
-import { lies } from '@/lib/zoe/stapel';
+import { lies } from '@/lib/manni/stapel';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';

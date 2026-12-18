@@ -139,10 +139,10 @@ export function aufBildschirm(p: Vec3, dreh: Mat4, proj: Mat4, abstand: number, 
  */
 export interface KugelZustand { tempo: number; atem: number; weite: number; verschiebung: number; hell: number; wirbel: number; puls: number; pegel: number }
 
-export type ZoeZustand = 'ruht' | 'hoert' | 'denkt' | 'spricht';
+export type ManniZustand = 'ruht' | 'hoert' | 'denkt' | 'spricht';
 
 /** Dieselben vier Zustände und Takte wie das ZoeHirn (TON: 5,4 · 4,2 · 4,8 · 3,2 s) — klar erkennbar, nie hektisch. */
-export const ZOE_ZUSTAND: Record<ZoeZustand, Omit<KugelZustand, 'pegel'>> = {
+export const MANNI_ZUSTAND: Record<ManniZustand, Omit<KugelZustand, 'pegel'>> = {
   ruht: { tempo: 1, atem: 0.05, weite: 0, verschiebung: 0, hell: 1, wirbel: 0, puls: 0 },
   hoert: { tempo: 5.4 / 4.2, atem: 0.04, weite: -0.07, verschiebung: -0.3, hell: 1, wirbel: 0, puls: 0 },
   denkt: { tempo: 5.4 / 4.8, atem: 0.06, weite: 0, verschiebung: 0.32, hell: 1.06, wirbel: 0.55, puls: 0 },
@@ -150,8 +150,8 @@ export const ZOE_ZUSTAND: Record<ZoeZustand, Omit<KugelZustand, 'pegel'>> = {
 };
 
 /** Zustand + Pegel + laufende Aufträge → Ziel-Parameter (laufende Aufträge machen den Atem etwas schneller, nie hektisch). */
-export function zoeParameter(z: ZoeZustand, pegel = 0, aktiv = 0): KugelZustand {
-  const b = ZOE_ZUSTAND[z];
+export function manniParameter(z: ManniZustand, pegel = 0, aktiv = 0): KugelZustand {
+  const b = MANNI_ZUSTAND[z];
   const p = klemme(pegel, 0, 1);
   const richtung = z === 'hoert' ? -1 : z === 'spricht' ? 1 : 0;
   return {

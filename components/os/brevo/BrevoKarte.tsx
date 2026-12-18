@@ -64,7 +64,7 @@ const SCHALTER_ERKLAERUNG = [
 
 /** Newsletter-Versand (14.11.): was der Schalter bewirkt — nur Text. */
 const VERSAND_ERKLAERUNG = [
-  { kopf: 'Was es bedeutet', text: 'An: unter Marketing › Newsletter gibt es zusätzlich „Test-Mail senden“ (nur an die eigene Adresse) und „Jetzt versenden“ per Klick mit Rückfrage „An n Empfänger …“ — nur nach einem Empfänger-Abgleich der letzten 24 Stunden, nie automatisch, nie durch ZOE.' },
+  { kopf: 'Was es bedeutet', text: 'An: unter Marketing › Newsletter gibt es zusätzlich „Test-Mail senden“ (nur an die eigene Adresse) und „Jetzt versenden“ per Klick mit Rückfrage „An n Empfänger …“ — nur nach einem Empfänger-Abgleich der letzten 24 Stunden, nie automatisch, nie durch Manni.' },
   { kopf: 'Beispiel', text: 'Ausgabe als Entwurf an Brevo, Empfänger abgleichen, Test-Mail ansehen, „Jetzt versenden“ — danach stehen Zustellung, Öffnungen, Klicks und Abmeldungen an der Ausgabe.' },
   { kopf: 'Wenn aus', text: 'Wie bisher: MAKE OS legt nur den Entwurf in Brevo an, versendet wird in Brevo selbst.' },
 ] as const;

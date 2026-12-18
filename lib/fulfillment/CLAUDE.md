@@ -103,7 +103,7 @@ Ausgelagert aus der Projekt-`CLAUDE.md` (21.11.2026, Text unverändert). Die Ker
   verbinden, 3 Weiterleitungen je neu geprüft, 5/15 s, 2 MB (HTML nur die ersten 500 KB), nur Text, robots.txt LINEAR (`robotsPasst`, nie eine RegExp aus fremden Regeln;
   Deckel `ROBOTS`), 1/s je Host, 20 je Lauf; `htmlZuText` (lib/gmail/html.ts) ist linear — neue Säuberungs-Schritte nie als `[\s\S]*?`-Regel über fremdes HTML; erlaubt NUR Domains des Mandats, Adressen aus den ECHTEN
   Suchergebnissen des Laufs (nie aus dem Text des Modells) und aus den Eingaben. LinkedIn, XING, Register-Portale, Transparenzregister nie (`GESPERRTE_DOMAINS`).
-- **Werkzeuge** `web_lesen`/`fall_unterlagen`/`dossier_teile` nur im Analyse-Handler (nie ZOE, nie Heads), mit Vertrag; ZOE liest über `fulfillment_lage` (Personenteil nur
+- **Werkzeuge** `web_lesen`/`fall_unterlagen`/`dossier_teile` nur im Analyse-Handler (nie Manni, nie Heads), mit Vertrag; Manni liest über `fulfillment_lage` (Personenteil nur
   mit `mitPersonen` + Zugang, Leseteil nie). KI ehrlich: Unternehmen ['crm','web'], A2/AP/A11–A13 ['crm'], A4 ['crm','web'] ohne Pseudonym, Zweck `fulfillment-a4-personen`.
 - **Personenteil getrennt** (`fulfillment-personen--<h>`): Karten nur aus einem bestätigten A4-Lauf (Status Entwurf, Funktion aus F1), Route `/api/fulfillment/personen` mit
   `personenteilZugang` + Lese-Protokoll „personenrecherche“ (auch `dossier_teile` für A11–A13 über `leseZugriffLauf`); die Dossier-Antwort trägt nie Namen (`sicht.ts`).
@@ -112,7 +112,7 @@ Ausgelagert aus der Projekt-`CLAUDE.md` (21.11.2026, Text unverändert). Die Ker
   gilt als gegeben, `mitKontaktArt14`), Löschfrist Mandatsende + Frist `fulfillment-personen` (Vermerk nur Anzahl). F2 nur mit bestandener Prüfung (`pruefen.ts`);
   Datenschutz-Befunde nie überstimmbar.
 - **Tiefenbericht** nur als Leseteil der auslösenden Person: gelesen AUSSCHLIESSLICH über `lib/ki/leseteil.ts` in `app/api/fulfillment/dossier/leseteil` (Wächter: kein Modul
-  unter lib/fulfillment/** importiert ihn); nie an Agenten, Synthese, Brain, Suche, ZOE.
+  unter lib/fulfillment/** importiert ihn); nie an Agenten, Synthese, Brain, Suche, Manni.
 ### Zusammen — C1 + C2 + C3 gemeinsam lauffähig (11.10., Branch `fulfillment-zusammen`; UPDATES.md) — diese Regeln gelten für alle drei Pakete
 - **Kurzfassungen lesen NUR rohe Bestände** (`kundeKurzFuer` nimmt den gespeicherten Fall, nie `fallLesen`) — sonst Endlos-Schleife `fallLesen` → `fallUmfeld` → `kundeKurzFuer` → `fallLesen`.
   Wächter `tests/fulfillment-zusammen.test.ts`: jede exportierte Funktion der drei Schnittstellen ist umhüllt; ruft eine Kette dieselbe Funktion erneut auf, wird er rot (mit dem Weg).
@@ -124,7 +124,7 @@ Ausgelagert aus der Projekt-`CLAUDE.md` (21.11.2026, Text unverändert). Die Ker
   Kick-off-Fragen gehen als `{ mandatId, ops }` an die Fall-Route.
 - **Wirkungsbericht:** Datei `wirkung-<fnv>-<tag>.bin` im Fall verzeichnet (die Fristen von C2 lassen sie liegen), Download/Anhang als `Wirkungsbericht-<tag>.pdf`; der Fristenlauf überspringt fremde Dateinamen.
 - **Ablauf-Form Kreis** (Sales Circle: Stufen im Uhrzeigersinn, „zurück an den Anfang“ als Bogen, Ergänzungen wie „Empfehlung“ auf einem gestrichelten äußeren Ring), Rhythmus täglich/werktags für Rituale
-  (Muster „Vertriebs-Huddle mit Zahlenrunde“). ZOE `fulfillment_lage` mit `mitPersonen` steht im Lese-Protokoll („personenrecherche“, `leseZugriffLauf`).
+  (Muster „Vertriebs-Huddle mit Zahlenrunde“). Manni `fulfillment_lage` mit `mitPersonen` steht im Lese-Protokoll („personenrecherche“, `leseZugriffLauf`).
 - **Mandats-Ziele als Text bleiben erhalten:** `lib/crm/mandat-ziele.ts` ist die EINE Stelle — Texte werden als `{ id: 'z<i>', text }` gelesen (dieselbe Kennung, die der Säuberer immer vergab), Objekte bit-gleich wie bisher;
   der CRM-Säuberer des Standes `a063e73a` hätte Text-Ziele beim ersten Fulfillment-Schreiben am Mandat verworfen. Alle Fulfillment-Leser lesen darüber; Rückweg: der alte Stand liest Objekte.
 - Offen: die Willkommensmail-Vorlage prüft `fuerKundenFrei` nicht (sie wird vor dem Senden gelesen); `components/os/fulfillment/KommtMit.tsx` ist ungenutzt (C0-Platzhalter). Mail-Spiegel-Leser für Modelle schwärzen Kunden-Link-Tokens mit `tokenSchwaerzen` (zoe-sicht, Entwurf).

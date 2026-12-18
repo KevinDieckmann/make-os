@@ -1,6 +1,6 @@
 // ─── Die neuen KI-Wege: Bild, Video, Tiefenbericht, Transkription (09.10.2026, Paket 6a) — Server ──────────────────────────────
 // Jeder Weg: Kostenschätzung → Anbieter-Tor (lib/ki/tor.ts) → Adapter (lib/ki/adapter/*) → Ablage → KI-Protokoll (nur Metadaten) →
-// Kostenmessung (lib/zoe/verbrauch.ts). Gesperrt → `{ ok: false, error: 'ki-gesperrt:<grund>' }` (Text: `kiSperrText`), nichts geht hinaus.
+// Kostenmessung (lib/manni/verbrauch.ts). Gesperrt → `{ ok: false, error: 'ki-gesperrt:<grund>' }` (Text: `kiSperrText`), nichts geht hinaus.
 // Ohne Einrichtung (Umgebung) und ohne Schalter des Inhabers ist alles aus. Kein Weg schreibt nach außen (Veröffentlichen bleibt Klick-Sache,
 // Eiserne Regel 3) — die Agenten (Paket 0) docken über diese Funktionen an, nie am Adapter vorbei.
 // Video und Tiefenbericht laufen asynchron: Start hier (nur mit bestätigter Schätzung), Abholen im Takt über die Warteschlange
@@ -136,7 +136,7 @@ export async function kiBild(e: BildEingabe): Promise<KiWegErgebnis<{ medien: Ki
     await protokoll({ ...basis, ergebnis: 'fehler' });
     return { ok: false, status: fehlerStatus(err), error: fehlerText(err) };
   }
-  const { notiereMengen } = await import('@/lib/zoe/verbrauch');
+  const { notiereMengen } = await import('@/lib/manni/verbrauch');
   await notiereMengen(modell, zweck, { [`bild@${e.aufloesung ?? '1k'}`]: r.bilder.length }, tor.anbieter).catch(() => undefined);
   await protokoll({ ...basis, ergebnis: 'ok', kostenCent: schaetzung.euroCent * r.bilder.length });
   const zeichen = sichtbaresZeichen(e.sichtbar ?? { realistisch: !!vorlage });
@@ -264,7 +264,7 @@ export async function kiTranskript(e: { ki: KiKontext; bytes: Uint8Array; mime: 
     const { voxtralTranskribieren } = await import('./adapter/mistral');
     const r = await voxtralTranskribieren({ bytes: e.bytes, mime: e.mime, dateiname: e.dateiname });
     const minuten = (r.sekunden ?? 0) / 60;
-    const { notiereMengen } = await import('@/lib/zoe/verbrauch');
+    const { notiereMengen } = await import('@/lib/manni/verbrauch');
     if (minuten) await notiereMengen(r.modell, 'ki-transkript', { minute: minuten }, tor.anbieter).catch(() => undefined);
     await protokoll({ ...basis, ergebnis: 'ok', kostenCent: kostenSchaetzen({ faehigkeit: 'transkript', modell: r.modell, minuten }).euroCent });
     return { ok: true, text: r.text, modell: r.modell };
@@ -278,7 +278,7 @@ export async function kiTranskript(e: { ki: KiKontext; bytes: Uint8Array; mime: 
 
 /** Den Abhol-Auftrag in die Warteschlange legen (idempotent über den Schlüssel der Warteschlange). */
 async function abholenEinreihen(): Promise<void> {
-  try { const { reihe } = await import('@/lib/zoe/auftraege'); await reihe([{ art: 'agent', name: 'ki-medien', anlass: 'KI-Medien abholen' }]); } catch { /* der Takt holt es nach */ }
+  try { const { reihe } = await import('@/lib/manni/auftraege'); await reihe([{ art: 'agent', name: 'ki-medien', anlass: 'KI-Medien abholen' }]); } catch { /* der Takt holt es nach */ }
 }
 
 /** Veo-Ergebnisse liegen nur 2 Tage beim Anbieter (MODELLE.md 2.4) — danach gilt ein Auftrag als abgelaufen. */
@@ -295,7 +295,7 @@ export async function kiAuftraegeAbholen(jetzt = new Date()): Promise<{ fertig: 
   const haushalte = Array.from(new Set(konten.map(k => k.haushalt).filter((h): h is string => typeof h === 'string' && !!h)));
   let fertig = 0, offen = 0, fehler = 0;
   const { vertexVideoAbholen, vertexTiefenberichtAbholen } = await import('./adapter/google-vertex');
-  const { notiereMengen } = await import('@/lib/zoe/verbrauch');
+  const { notiereMengen } = await import('@/lib/manni/verbrauch');
   for (const h of haushalte) {
     for (const m of await laufendeMedien(h)) {
       if (jetzt.getTime() - Date.parse(m.erzeugtAm) > ABHOL_FRIST_MS) { await mediumAbschliessen(h, m.id, { fehler: 'abgelaufen (nach 2 Tagen beim Anbieter nicht mehr abholbar)' }); fehler++; continue; }

@@ -1,6 +1,6 @@
 // ─── Sicht-Prüfung Malin (08.10., Kevin: „noch tiefer ausbauen“) — Wächter je geschlossener Lücke ─────────────────────
 // „Sicht Malin bekommt nichts aus Kevin privat“ — und ändert es auch nicht: Papierkorb-Ketten nehmen fremde „nur ich“-
-// Aufgaben nicht mit, Aufgaben-Dateien an fremden „nur ich“-Aufgaben gibt es nicht, der ZOE-Verlauf zählt je Person, den
+// Aufgaben nicht mit, Aufgaben-Dateien an fremden „nur ich“-Aufgaben gibt es nicht, der Manni-Verlauf zählt je Person, den
 // Willkommensgruß setzt man nur für sich zurück, Protokoll-Nachträge gehen nie in eine fremde private Notiz, die
 // Konsolidierung macht persönliche Fakten nie „gemeinsam“. Eigener Datenordner + Test-Vault, erfundene Werte.
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
@@ -118,20 +118,20 @@ describe('Aufgaben-Dateien: an fremden „nur ich“-Aufgaben gibt es keine (Lis
   });
 });
 
-describe('ZOE-Verlauf: die Grenze gilt je Person — Malin verdrängt Kevins Gespräche nie', () => {
+describe('Manni-Verlauf: die Grenze gilt je Person — Malin verdrängt Kevins Gespräche nie', () => {
   it('81 Gespräche von Malin (in die Zukunft datiert) lassen Kevins Gespräch stehen', async () => {
     const J = new Date().toISOString();
     await db.saveJson('zoe-verlauf', { gespraeche: [{ id: 'g-kevin', person: 'kevin', begonnen: J, zuletzt: J, titel: GEHEIM, nachrichten: [{ rolle: 'kevin', text: GEHEIM, zeit: J }] }] });
-    const { PUT, GET } = (await import('@/app/api/state/zoe-verlauf/route')) as unknown as Record<'PUT' | 'GET', Handler>;
+    const { PUT, GET } = (await import('@/app/api/state/manni-verlauf/route')) as unknown as Record<'PUT' | 'GET', Handler>;
     const zukunft = '2099-01-01T00:00:00.000Z';
     for (let i = 0; i < 81; i++) {
-      const r = await PUT(anfrage('/api/state/zoe-verlauf', 'malin', 'PUT', { gespraech: { id: `g-m-${i}`, nachrichten: [{ rolle: 'kevin', text: `Frage ${i}`, zeit: zukunft }] } }));
+      const r = await PUT(anfrage('/api/state/manni-verlauf', 'malin', 'PUT', { gespraech: { id: `g-m-${i}`, nachrichten: [{ rolle: 'kevin', text: `Frage ${i}`, zeit: zukunft }] } }));
       expect(r.status).toBe(200);
     }
     const f = (await db.loadJson<{ gespraeche: { id: string; person?: string }[] }>('zoe-verlauf'))!;
     expect(f.gespraeche.some(g => g.id === 'g-kevin')).toBe(true);
     expect(f.gespraeche.filter(g => g.person === 'malin')).toHaveLength(80);
-    expect(await (await GET(anfrage('/api/state/zoe-verlauf', 'malin'))).text()).not.toContain(GEHEIM);
+    expect(await (await GET(anfrage('/api/state/manni-verlauf', 'malin'))).text()).not.toContain(GEHEIM);
   });
 });
 
@@ -149,7 +149,7 @@ describe('Willkommen: Malin setzt nur ihren eigenen Gruß zurück, der Inhaber j
 
 describe('Brain: Protokoll-Nachträge nie in eine fremde private Notiz (legeAn)', () => {
   it('gleicher Titel am selben Tag: Malins Nachtrag landet in einer eigenen Datei, Kevins private bleibt unberührt', async () => {
-    const V = await import('@/lib/zoe/vault');
+    const V = await import('@/lib/manni/vault');
     const malin = await V.sichtAufloesen({ person: 'malin' }); // Sicht aus den Konten (09.10.)
     expect(V.anhaengenErlaubt({ scope: 'privat', owner: 'kevin' }, malin)).toBe(false);
     expect(V.anhaengenErlaubt({ scope: 'intern', owner: 'kevin' }, malin)).toBe(true);

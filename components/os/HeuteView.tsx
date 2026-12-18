@@ -65,7 +65,7 @@ export const HEUTE_STANDARD: Record<HeuteSicht, StandardPlatz[]> = {
   privat: [
     // Einrichtung (08.10. spät, Onboarding B5): vorne, solange die eigene Einrichtung offen ist — `anwenden` setzt sie auch in angepasste Layouts.
     { id: 'einrichtung', art: 'einrichtung', breite: 6 },
-    // Der Tag in einem Blick (10.10., Kevin 08.10.: „Top-3 Prioritäten, von ZOE vorgeschlagen; kurzes Tages-Briefing als Text; offene Freigaben von ZOE;
+    // Der Tag in einem Blick (10.10., Kevin 08.10.: „Top-3 Prioritäten, von Manni vorgeschlagen; kurzes Tages-Briefing als Text; offene Freigaben von Manni;
     // Fortschritt der Jahresziele“): Briefing und Fokus, Top 3 und Freigaben, dann was ansteht — die Jahresziele stehen weiter unten bei den Zielen.
     { id: 'briefing', art: 'briefing', breite: 4 },
     { id: 'fokus', art: 'fokus', breite: 2, einstellungen: { space: 'privat' } },
@@ -113,7 +113,7 @@ export const HEUTE_STANDARD: Record<HeuteSicht, StandardPlatz[]> = {
 
 /**
  * Der Standard in einer Instanz mit nur einem Bereich (27.11., Private App — lib/instanz/art.ts; rein, getestet in tests/instanz-art.test.ts):
- * `privat` — keine Inbox (ZOE-Karte ohne Postfach), Beziehung nach vorne (Kevin 27.11.: „Beziehung und Sport nach vorne“), Zeit nur Privat;
+ * `privat` — keine Inbox (Manni-Karte ohne Postfach), Beziehung nach vorne (Kevin 27.11.: „Beziehung und Sport nach vorne“), Zeit nur Privat;
  * `business` — Zeit nur Business (Privates gibt es dort nicht). `voll`: der Standard wie bisher.
  */
 /** Zahlenkarten, die die private Instanz nicht im Standard zeigt (Abendlicht, 28.11.). */
@@ -147,7 +147,7 @@ const PRIVAT_REIHE = ['einrichtung', 'paar-start', 'briefing', 'fokus', 'paar', 
 
 /**
  * Heute eines Team-Kontos (13.11., Team-Freigaben): nur Karten der freigegebenen Module (Fulfillment, Aufgaben, Jahresziele) auf einer eigenen
- * Fläche — kein Score, kein Briefing, keine Termine, kein ZOE, keine Anlässe. Der Server liefert/speichert dort ohnehin nur diese Karten.
+ * Fläche — kein Score, kein Briefing, keine Termine, kein Manni, keine Anlässe. Der Server liefert/speichert dort ohnehin nur diese Karten.
  */
 const TEAM_STANDARD: StandardPlatz[] = [
   { id: 'fulfillment', art: 'fulfillment', breite: 6 },

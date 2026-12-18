@@ -4,7 +4,7 @@
 //   Entwurf bauen    volle Mitglieder UND Konten „nur Business“ (Team) — ein Entwurf läuft nie
 //   veröffentlichen, Status (Probelauf/aktiv/pausiert/archiviert), Webhook (Schlüssel, scharf)   nur volle Mitglieder (Inhaber bzw. ohne `finanzRecht: 'business'`)
 //   als wer läuft    eine benannte Person mit Konto (`laeuftAls`, sonst der Eigner, wenn er ein Konto hat) — nie Rückfall auf den Inhaber (Regel 5)
-// Personen nur aus dem Team (`teamVon`) bzw. den Konten — nie Namen im Code. Der Dienstweg (Takt, ZOE, Skripte) schreibt hier nie.
+// Personen nur aus dem Team (`teamVon`) bzw. den Konten — nie Namen im Code. Der Dienstweg (Takt, Manni, Skripte) schreibt hier nie.
 // Rein und client-sicher; die Konto-Sicht liefert der Server (lib/zugang/konto-sicht.ts). Tests: tests/prozesse-versionen.test.ts.
 
 import type { ProzessDefinition } from './definition';

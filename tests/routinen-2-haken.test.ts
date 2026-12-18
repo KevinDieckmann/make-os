@@ -1,4 +1,4 @@
-// ─── Routinen 2 (10.10.) — Abhaken mit Zähler und mehrmals täglich: EINE Schreibstelle, Route, ZOE-Werkzeug, Grenzen ──────────────────
+// ─── Routinen 2 (10.10.) — Abhaken mit Zähler und mehrmals täglich: EINE Schreibstelle, Route, Manni-Werkzeug, Grenzen ──────────────────
 // Zähler („5 von 8 Gläsern“) liegen je Person in `routinen-person--<person>`; der Haken im `health-log` steht, sobald das Tagesziel erreicht
 // ist — die alten Leser (Quote, Index) zählen weiter richtig. Nie die Routine einer anderen Person zählen; der Bestand trägt immer das Suffix.
 // Eigener Datenordner, erfundene Personen — nie der echte Bestand.
@@ -116,9 +116,9 @@ describe('Zähler über PATCH /api/state/health', () => {
   });
 });
 
-describe('ZOE `hake_routine` versteht Zähler und mehrmals täglich', () => {
+describe('Manni `hake_routine` versteht Zähler und mehrmals täglich', () => {
   it('„2 Gläser getrunken“ → +2; ohne Anzahl +1; erledigt=false zählt herunter; das Schema nimmt nur ganze Zahlen 1–99', async () => {
-    const { fuehreAus } = await import('@/lib/zoe/ausfuehren');
+    const { fuehreAus } = await import('@/lib/manni/ausfuehren');
     const zwei = await fuehreAus('hake_routine', { routinen: ['Wasser'], anzahl: 2 }, 'http://test', { person: 'pia' });
     expect(zwei.text).toMatch(/^Abgehakt: Wasser trinken 6\/8 Gläser/);
     const eins = await fuehreAus('hake_routine', { routinen: ['Tabletten'] }, 'http://test', { person: 'olaf' });
@@ -127,7 +127,7 @@ describe('ZOE `hake_routine` versteht Zähler und mehrmals täglich', () => {
     expect(runter.text).toMatch(/Zurückgenommen: Wasser trinken 5\/8/);
     expect((await fuehreAus('hake_routine', { routinen: ['Wasser'], anzahl: 0 }, 'http://test', { person: 'pia' })).ergebnis).toMatchObject({ ok: false, klasse: 'eingabe' });
     expect((await fuehreAus('hake_routine', { routinen: ['Wasser'], anzahl: 1.5 }, 'http://test', { person: 'pia' })).ergebnis).toMatchObject({ ok: false, klasse: 'eingabe' });
-    // Die Routine einer anderen Person nennt und zählt ZOE nicht.
+    // Die Routine einer anderen Person nennt und zählt Manni nicht.
     const fremd = await fuehreAus('hake_routine', { routinen: ['Lesen Olaf'] }, 'http://test', { person: 'pia' });
     expect(fremd.ergebnis).toMatchObject({ ok: false });
     expect(roh('routinen-person--pia')).not.toContain('lesen-olaf');

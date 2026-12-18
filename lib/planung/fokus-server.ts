@@ -4,7 +4,7 @@
 //                          (anderes VOLLES Mitglied des Haushalts) NUR die Sätze, die er/sie teilt. Konto „nur Business“ bekommt Privat nie.
 //   · `fokusSchreiben`   — ein Satz bzw. „teilen“ mit dem Stand, den die Person gesehen hat (sonst Konflikt → 409). Unser Fokus schreiben nur
 //                          volle Mitglieder; Mein Fokus jede Person mit Haushalt für sich (Privat nur mit Privat-Zugang).
-//   · `fokusZeilenFuer` / `fokusSatzFuer` — für ZOE und die Agenten: der Fokus der AUSLÖSENDEN Person (Unser + Mein + was andere mit ihr teilen),
+//   · `fokusZeilenFuer` / `fokusSatzFuer` — für Manni und die Agenten: der Fokus der AUSLÖSENDEN Person (Unser + Mein + was andere mit ihr teilen),
 //                          im `<daten>`-Rahmen. Prompts lesen den Fokus NUR hierüber (gatherBrain, Kalender-Agent, Wochenvorschlag).
 // Der bisherige Fokus im gemischten Bestand `ziele` (und `ziele-eigen--<person>`) wird nur gelesen (Altbestand), nie geschrieben.
 
@@ -13,7 +13,7 @@ import { protokolliere, type Wer } from '@/lib/store/aenderungsprotokoll';
 import { ladeKonten } from '@/lib/zugang/konten';
 import { personImHaushaltDesInhabers } from '@/lib/zugang/haushalt-inhaber';
 import { planZugangFuer } from '@/lib/finanzen/haushalt/zugriff';
-import { speicherFuer } from '@/lib/zoe/raum';
+import { speicherFuer } from '@/lib/manni/raum';
 import { localDay } from '@/lib/zeit';
 import { BUSINESS_GESELLSCHAFTEN, finanzOrtName } from '@/lib/einheiten';
 import { fokusFuerLaufendesJahr } from './jahr-fokus';
@@ -165,7 +165,7 @@ export async function fokusSchreiben(person: string | null | undefined, e: Fokus
 }
 
 /**
- * Der Fokus der AUSLÖSENDEN Person für ZOE/Agenten: je sichtbarem Bereich (Privat nur mit Privat-Zugang) die gesetzten Sätze des laufenden
+ * Der Fokus der AUSLÖSENDEN Person für Manni/Agenten: je sichtbarem Bereich (Privat nur mit Privat-Zugang) die gesetzten Sätze des laufenden
  * Zeitraums — Unser, Mein und, was Partner mit ihr teilen. Ohne Person/Haushalt: nichts (kein Rückfall auf den Inhaber). Wirft nie.
  */
 export async function fokusZeilenFuer(person: string | null | undefined, o: { bereich?: FokusBereich; horizonte?: readonly FokusHorizont[] } = {}): Promise<FokusZeile[]> {
@@ -182,7 +182,7 @@ export async function fokusZeilenFuer(person: string | null | undefined, o: { be
         if ('fehler' in s) continue;
         for (const h of hs) {
           const v = s.horizonte[h];
-          // Prüf-Fund 11.10.: ein Tagesfokus ohne Zeitraum (vor dem 11.10. gesetzt) kann von einem früheren Tag sein — ZOE bekommt ihn nicht als „Heute“.
+          // Prüf-Fund 11.10.: ein Tagesfokus ohne Zeitraum (vor dem 11.10. gesetzt) kann von einem früheren Tag sein — Manni bekommt ihn nicht als „Heute“.
           if (h === 'tag' && v.unser.unbekannt) v.unser = { ...v.unser, text: '' };
           if (h === 'tag' && v.mein.unbekannt) v.mein = { ...v.mein, text: '' };
           if (v.unser.text) aus.push({ bereich: b, horizont: h, wer: 'Unser', ...(e !== FOKUS_GESAMT ? { einheit: s.einheiten.find(x => x.id === e)?.name ?? e } : {}), text: v.unser.text });

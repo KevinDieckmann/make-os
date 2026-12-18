@@ -131,7 +131,7 @@ describe('Die Kennzahlen', () => {
     expect(wert('meetinglast', leer({ termine, meetingVon: 'kevin' }))).toBe(2);
     expect(wert('meetinglast', leer({ termine, meetingVon: 'malin' }))).toBe(4);
     expect(mess('meetinglast', leer({ termine, termineVollstaendig: false }))).toHaveProperty('luecke');
-    const auftraege = [...Array(8)].map((_, i) => ({ status: 'fertig', beendet: `2026-09-${10 + i}T10:00:00Z`, anlass: 'ZOE' })).concat([{ status: 'fertig', beendet: '2026-09-20T10:00:00Z', anlass: 'Takt: Morgenlauf' }]);
+    const auftraege = [...Array(8)].map((_, i) => ({ status: 'fertig', beendet: `2026-09-${10 + i}T10:00:00Z`, anlass: 'Manni' })).concat([{ status: 'fertig', beendet: '2026-09-20T10:00:00Z', anlass: 'Takt: Morgenlauf' }]);
     expect(wert('delegation', leer({ auftraege }))).toBe(2);
     expect(wert('meilensteine', leer({ meilensteine: [{ bereich: 'business', fortschritt: 80, erledigt: false }, { bereich: 'business', faellig: '2026-09-01', fortschritt: 90, erledigt: false }, { bereich: 'gesundheit', fortschritt: 0, erledigt: false }] }))).toBe(40);
     // 30.09.: fürs nächste Jahr Geplantes (0 %) zieht den Kurs nicht herunter; nur Geplantes → Lücke statt 100 %.
@@ -181,7 +181,7 @@ describe('Säulen und Gesamt', () => {
 
 describe('Feinjustierung', () => {
   it('eigene Schwellen ändern Ampel und Punkte, der Standard bleibt sichtbar; verdrehte Schwellen werden abgewiesen', () => {
-    const auftraege = [...Array(8)].map((_, i) => ({ status: 'fertig', beendet: `2026-09-${10 + i}T10:00:00Z`, anlass: 'ZOE' }));
+    const auftraege = [...Array(8)].map((_, i) => ({ status: 'fertig', beendet: `2026-09-${10 + i}T10:00:00Z`, anlass: 'Manni' }));
     const std = berechne(leer({ auftraege })).saeulen.flatMap(s => s.kennzahlen).find(k => k.id === 'delegation')!;
     expect(std).toMatchObject({ ampel: 'rot', angepasst: false, standard: { gruen: 10, rot: 3 } });
     const eigen = berechne(leer({ auftraege, schwellen: { delegation: { gruen: 2, rot: 1 } } })).saeulen.flatMap(s => s.kennzahlen).find(k => k.id === 'delegation')!;
@@ -211,7 +211,7 @@ describe('Säulen-Namen (04.10.: „Personal“ statt „Unternehmer-DNA“)', (
     expect(SAEULEN_TEXT).not.toMatch(/DNA/);
     expect(Math.round(SAEULEN.reduce((s, x) => s + x.gewicht, 0) * 1000) / 1000).toBe(1);
   });
-  it('der alte Name steht nirgends mehr in Oberfläche, ZOE oder Erklärungen', async () => {
+  it('der alte Name steht nirgends mehr in Oberfläche, Manni oder Erklärungen', async () => {
     const { readdirSync, readFileSync, statSync } = await import('node:fs');
     const { join } = await import('node:path');
     const funde: string[] = [];

@@ -1,11 +1,11 @@
 // ─── Dateien an Projekten und Aufgaben · Regeln (rein, client-sicher, getestet, 28.09. C2) ───
 // Kevin 28.09.: „Mit Dateien, Uploads etc. — da muss alles möglich sein.“ Hier steht alles, was ohne Platte
 // und ohne Schlüssel geht: erlaubte Typen (am INHALT erkannt, Office an der ZIP-Struktur), Größe, Säuberung
-// der Metadaten, Filter je Projekt/Aufgabe, Abschnitte für ZOE.
+// der Metadaten, Filter je Projekt/Aufgabe, Abschnitte für Manni.
 //
-// Abgrenzung (Kevins Wahl): Diese Dateien liest ZOE — immer als Fremdtext gekapselt, höchstens
-// `ZOE_ZEICHEN` je Aufruf (lib/zoe/aufgaben-unterlagen.ts). Die CRM-Ablage (lib/dateien/regeln.ts:
-// Angebote, Rechnungen, Einwilligungsbelege, Mandatsunterlagen) bleibt außerhalb von ZOE — eigener
+// Abgrenzung (Kevins Wahl): Diese Dateien liest Manni — immer als Fremdtext gekapselt, höchstens
+// `ZOE_ZEICHEN` je Aufruf (lib/manni/aufgaben-unterlagen.ts). Die CRM-Ablage (lib/dateien/regeln.ts:
+// Angebote, Rechnungen, Einwilligungsbelege, Mandatsunterlagen) bleibt außerhalb von Manni — eigener
 // Bestand, eigene Route, kein Werkzeug.
 
 /** Die erlaubten Typen für Projektarbeit — mit Endungen. Alles andere: 415. */
@@ -32,8 +32,8 @@ export const AUFGABEN_DATEI_PRAEFIX = 'aufgaben-dateien--';
 export const MAX_AUFGABEN_DATEI_BYTES = 25 * 1024 * 1024;
 /** Höchstens so viele Einträge je Haushalt. */
 export const MAX_AUFGABEN_EINTRAEGE = 5000;
-/** So viele Zeichen gibt ein ZOE-Aufruf höchstens zurück — darüber: Hinweis + Abschnitt wählen, nie still gekürzt. */
-export const ZOE_ZEICHEN = 30_000;
+/** So viele Zeichen gibt ein Manni-Aufruf höchstens zurück — darüber: Hinweis + Abschnitt wählen, nie still gekürzt. */
+export const MANNI_ZEICHEN = 30_000;
 
 /** Kennungen von Projekten und Aufgaben — dieselbe Form wie lib/aufgaben/saeubern.ts (KENNUNG). */
 export const AUFGABEN_KENNUNG = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$/;
@@ -194,14 +194,14 @@ export function aufgabenDateienFuer<T extends MitBezug>(liste: readonly T[], f: 
     .sort((a, b) => b.hochgeladenAm.localeCompare(a.hochgeladenAm));
 }
 
-// ── Abschnitte für ZOE ─────────────────────────────────────────────────────
+// ── Abschnitte für Manni ─────────────────────────────────────────────────────
 
 export interface Abschnitt { text: string; teil: number; teile: number; von: number; bis: number; gesamt: number }
 /**
  * Einen Abschnitt wählen (1-basiert). Nie still gekürzt: der Aufrufer bekommt `teile` und sagt dazu, dass es mehr gibt.
  * Ein Teil außerhalb wird auf den letzten gesetzt.
  */
-export function abschnittWaehlen(text: string, teil = 1, groesse = ZOE_ZEICHEN): Abschnitt {
+export function abschnittWaehlen(text: string, teil = 1, groesse = MANNI_ZEICHEN): Abschnitt {
   const gesamt = text.length;
   const teile = Math.max(1, Math.ceil(gesamt / groesse));
   const t = Math.min(teile, Math.max(1, Math.floor(Number.isFinite(teil) ? teil : 1)));

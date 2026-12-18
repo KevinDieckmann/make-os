@@ -1,5 +1,5 @@
 // ─── Erholung je Person — die Rechnungen (rein, getestet, 10.10.) ────────────────────────────────────────────────────────────────
-// Alles, was die Oberfläche, das Heute-Widget, ZOE (nur mit Einwilligung (b)) und die Route über die Erholung einer Person sagen,
+// Alles, was die Oberfläche, das Heute-Widget, Manni (nur mit Einwilligung (b)) und die Route über die Erholung einer Person sagen,
 // rechnet HIER — nie in einer Ansicht. Server UND Browser (keine Bestände, kein Netz).
 //
 //   heute fällig      aktive Programme: fester Wochentag → heute dran; flexibel → dran, solange die Woche ihr Soll nicht hat
@@ -248,8 +248,8 @@ export function naechstePause(p: PausenEinstellung | undefined, jetztMin: number
   return { um: hhmm(um), faellig: jetztMin >= um };
 }
 
-/** Der Satz für ZOE (nur mit Einwilligung (b), lib/brain.ts) — ohne Werte einer anderen Person, Programmnamen sind Text der Person. */
-export function erholungZoeZeilen(s: ErholungStand, heute: string, vorschlag: ErholungVorschlag | null): string {
+/** Der Satz für Manni (nur mit Einwilligung (b), lib/brain.ts) — ohne Werte einer anderen Person, Programmnamen sind Text der Person. */
+export function erholungManniZeilen(s: ErholungStand, heute: string, vorschlag: ErholungVorschlag | null): string {
   const f = heuteFaellig(s, heute);
   const offen = f.filter(x => !x.erledigt).map(x => x.programm.name.replace(/[<>]/g, ' '));
   const erledigt = f.filter(x => x.erledigt).length;

@@ -11,8 +11,8 @@
 //   • Not-Aus je Head darf jede Person, die den Head sieht (ein Business-Partner also nur Business-Heads) — eine Bremse;
 //     Not-Aus für ALLE setzen und lösen nur volle Mitglieder;
 //   • Dienstweg nie (die Route lehnt vorher ab).
-// Wirkung des Not-Aus (Lauf UND Takt): der Takt reiht nichts ein (`taktFiltern` in lib/zoe/takt.ts), der Arbeiter führt nichts aus
-// (`auftragGesperrt` in app/api/zoe/auftraege/lauf), die Thread-Routen lehnen Senden/Lauf ab (`laufSperre`), laufende Threads werden
+// Wirkung des Not-Aus (Lauf UND Takt): der Takt reiht nichts ein (`taktFiltern` in lib/manni/takt.ts), der Arbeiter führt nichts aus
+// (`auftragGesperrt` in app/api/manni/auftraege/lauf), die Thread-Routen lehnen Senden/Lauf ab (`laufSperre`), laufende Threads werden
 // angehalten (`laeufeAnhalten`: Status „abgebrochen“, offene Aufträge raus). Budget je Head: ab 80 % eine Glocke, ab 100 % pausiert der
 // Head (Chat, Lauf, Takt) bis zum Monatsende — eine Glocke je Stufe und Monat. Oben rein (Server UND Browser), unten der Server-Teil.
 // Seit 09.10.: der eigene Auftrag an den Head (`auftrag`, Regeln lib/agenten/auftrag.ts) — dieselben Rechte; mit Gesundheitsbezug nur mit
@@ -237,8 +237,8 @@ export function einstellungSicht(head: Pick<HeadDef, 'stufe' | 'aufwand'> & Part
 // ── Kosten je Head aus der Kostenmessung (rein) ─────────────────────────────────────────────────────────────────────────
 
 /**
- * Welcher Head hinter einem `zweck` der Kostenmessung steht (lib/zoe/verbrauch.ts): `agent-<head>[-…]` (Agenten-Bereich), `head-<sales|
- * marketing|event>-…` (Takt der Heads), `finanzchef…` (Head of Finance). Sonst null (ZOE, Systemläufe, Medien).
+ * Welcher Head hinter einem `zweck` der Kostenmessung steht (lib/manni/verbrauch.ts): `agent-<head>[-…]` (Agenten-Bereich), `head-<sales|
+ * marketing|event>-…` (Takt der Heads), `finanzchef…` (Head of Finance). Sonst null (Manni, Systemläufe, Medien).
  */
 export function headVonZweck(zweck: string): string | null {
   // `-bild` (Gegenprüfung 09.10.): Bilder, die ein Head bzw. sein Mitarbeiter erzeugt (lib/agenten/medien-werkzeuge.ts), zählen in SEIN Budget.
@@ -266,7 +266,7 @@ export function kostenJeHeadAusVerbrauch(tage: readonly { tag: string; posten: r
 // ── Takt und Arbeiter (rein) ───────────────────────────────────────────────────────────────────────────────────────────
 
 /**
- * Läufe, die der Not-Aus für ALLE anhält: alle Agenten (Fach-Agenten, Heads, Agenten-Bereich, ZOEs KI-Läufe im Hintergrund). Ausgenommen
+ * Läufe, die der Not-Aus für ALLE anhält: alle Agenten (Fach-Agenten, Heads, Agenten-Bereich, Mannis KI-Läufe im Hintergrund). Ausgenommen
  * die Wartung des Systems, die keine Agenten sind: Morgenlauf-Vorbereitung, Gesundheits-/Markttraktion-Nachrichten (ohne KI), Lagebild,
  * Löschfristen, Durchsicht, Absichten, Abholen bezahlter Medien.
  */
@@ -278,7 +278,7 @@ export const nurWartung = <T extends { auftrag: { name: string } }>(faellig: rea
 /**
  * Läufe, die ein Head auch OHNE Modell trägt (02.11., Prüfung D): die Takt-Läufe der drei Markttraktions-Heads (Grundlauf, Power-Hour-Vorbereitung,
  * Reviews) — beim erreichten Budget sperrt nur die KI, das Regelwerk läuft weiter (`headLauf` mit `ohneKi`). Fragen an den Head (Fäden,
- * ZOE-Fragen) bleiben gesperrt — sie brauchen das Modell.
+ * Manni-Fragen) bleiben gesperrt — sie brauchen das Modell.
  */
 export const REGELWERK_HEADS: ReadonlySet<string> = new Set(['sales', 'marketing', 'event']);
 /** Sperrt diese Sperre bei diesem Head nur die KI (Budget eines Regelwerk-Heads)? Rein. */
@@ -532,7 +532,7 @@ async function budgetGlocke(haushalt: string, head: HeadDef, person: string | nu
   if (empfaenger) await melde({ an: empfaenger, art: 'agenten', titel: stufe === 100 ? voll : `${head.name} hat 80 % des Monatsbudgets verbraucht`, link: WEG.agenten({ h: head.id }) });
 }
 
-/** Für den Arbeiter (app/api/zoe/auftraege/lauf): darf dieser Auftrag laufen? Grund (nie Inhalte) oder null. */
+/** Für den Arbeiter (app/api/manni/auftraege/lauf): darf dieser Auftrag laufen? Grund (nie Inhalte) oder null. */
 export async function auftragGesperrt(a: { name: string; eingabe?: Record<string, unknown>; person?: string | null }): Promise<string | null> {
   if (!notAusBetrifft(a.name)) return null;
   try {
@@ -557,7 +557,7 @@ export async function auftragGesperrt(a: { name: string; eingabe?: Record<string
 export const ANGEHALTEN_UNLESBAR = 'Angehalten (Agenten-Einstellungen nicht lesbar).';
 
 /**
- * Für den Takt (lib/zoe/takt.ts): fällige Läufe ohne die gesperrten (Not-Aus, aus, Budget). Fail-closed (09.10., Takt robust): ist die
+ * Für den Takt (lib/manni/takt.ts): fällige Läufe ohne die gesperrten (Not-Aus, aus, Budget). Fail-closed (09.10., Takt robust): ist die
  * Sperre nicht prüfbar, bleiben nur die Wartungsläufe (`NOT_AUS_AUSGENOMMEN`); sind die Kosten nicht lesbar, gilt ein gesetztes Budget als
  * erreicht. Vorher: Fehler → unverändert, der Not-Aus griff dann nicht.
  */
@@ -747,7 +747,7 @@ export const fadenVonHead = (f: Pick<Faden, 'agent'>, headId: string): boolean =
  * angehaltenen Threads (nie Inhalte).
  */
 export async function laeufeAnhalten(von: string, head: HeadDef | null, jetzt = iso()): Promise<number> {
-  const [{ faedenAendernWo }, { abbrechenWo }] = await Promise.all([import('./faeden-server'), import('@/lib/zoe/auftraege')]);
+  const [{ faedenAendernWo }, { abbrechenWo }] = await Promise.all([import('./faeden-server'), import('@/lib/manni/auftraege')]);
   const personen = head?.ebene === 'person' ? [von] : (await haushaltsPersonen()).alle.map(p => p.id);
   const offen = (f: Pick<Faden, 'agent' | 'lauf'>) => (head ? fadenVonHead(f, head.id) : true) && !!f.lauf && (f.lauf.status === 'wartet' || f.lauf.status === 'laeuft');
   const fadenIds = new Set<string>();

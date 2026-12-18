@@ -9,7 +9,7 @@ import { imHaushaltDesInhabers } from '@/lib/zugang/haushalt-inhaber';
 import { NextResponse } from 'next/server';
 import { aendereKontakte } from '@/lib/crm/kartei-schreiben';
 import { werAus } from '@/lib/store/aenderungsprotokoll';
-import { personAus } from '@/lib/zoe/raum';
+import { personAus } from '@/lib/manni/raum';
 import { VORSCHLAG_KENNUNG, AUFGABE_KENNUNG, fuerPerson, wendeAktivitaetAn, wannSaeubern, wannInZukunft, ortSaeubern, STUFEN, AKTIVITAET_ARTEN, ERGEBNISSE, NOTIZ_FELDER, type Kontakt, type AktivitaetArt, type Stufe, type Ergebnis, type NotizVorlage } from '@/lib/make-one/crm';
 import { notizAnwenden, istAktAnker, type NotizAktion } from '@/lib/crm/aktivitaeten';
 import { fingerabdruck } from '@/lib/store/fingerabdruck';
@@ -40,7 +40,7 @@ const ARTEN: readonly AktivitaetArt[] = AKTIVITAET_ARTEN.filter(a => a !== 'syst
 //  · Eigene Notizen ändern/löschen: { aktion: 'aendern' | 'loeschen', id, anker, stand, text? } —
 //    nur Art „notiz“, nur `von` = angemeldete Person (sonst 403), veralteter Stand → 409 mit dem
 //    aktuellen Kontakt. Die alte Fassung bekommt eine Löschmarke (lib/crm/aktivitaet-marke.ts), damit
-//    ein Speichern ohne Stand (ZOE, Import, altes Fenster) sie nicht zurückholt.
+//    ein Speichern ohne Stand (Manni, Import, altes Fenster) sie nicht zurückholt.
 //  · Jede Antwort trägt den Kontakt mit `stand` (Fingerabdruck) und maskierter IBAN.
 //  · Geplantes Meeting (wann in der Zukunft, Prüfbericht F1): kein „letzter Kontakt“, keine Stufe und
 //    Wiedervorlage nach Regel — es zählt ab seinem Tag (Kadenz: `letzterKontaktVon`).
@@ -140,11 +140,11 @@ export async function POST(req: Request) {
   const aufgabeWunsch = typeof b.aufgabeId === 'string' && AUFGABE_KENNUNG.test(b.aufgabeId) ? b.aufgabeId : undefined;
   const aufgabe = aufgabeWunsch ? (await ladeAufgabenSicht(personStreng(req))).tasks.find(t => t.id === aufgabeWunsch && t.bezug?.kontaktId === id && t.status !== 'done' && t.status !== 'cancelled') : undefined;
 
-  // Aus einem ZOE-Vorschlag (29.09.): steht die Aktivität schon am Kontakt, wird nichts doppelt angelegt (idempotent).
+  // Aus einem Manni-Vorschlag (29.09.): steht die Aktivität schon am Kontakt, wird nichts doppelt angelegt (idempotent).
   const vorschlagId = typeof b.vorschlagId === 'string' && VORSCHLAG_KENNUNG.test(b.vorschlagId) ? b.vorschlagId : undefined;
-  // Herkunft (29.09., #94): aus einem ZOE-Vorschlag (nur über den Dienstweg der Freigabe) → quelle 'zoe', freigegeben von
+  // Herkunft (29.09., #94): aus einem Manni-Vorschlag (nur über den Dienstweg der Freigabe) → quelle 'zoe', freigegeben von
   // der Person, die im Stapel geklickt hat (x-make-person).
-  const ausZoe = !!vorschlagId && istDienst(req);
+  const ausManni = !!vorschlagId && istDienst(req);
   let schonDa = false;
   let ergebnis: Kontakt | null = null;
   let abgelehnt: { status: number; body: Antwort } | null = null;
@@ -169,7 +169,7 @@ export async function POST(req: Request) {
     const geplant = art === 'termin' && wannInZukunft(wann, jetzt);
     nurGeplant = geplant;
     let neu = wendeAktivitaetAn(alt, {
-      art, text: text || undefined, von, ergebnis: erg, ...(vorschlagId ? { vorschlagId } : {}), ...(aufgabe ? { aufgabeId: aufgabe.id } : {}), ...(ausZoe ? { quelle: 'zoe' as const, freigegebenVon: personStreng(req) ?? undefined } : {}), notiz: notiz && Object.keys(notiz).length ? notiz : undefined, bezug,
+      art, text: text || undefined, von, ergebnis: erg, ...(vorschlagId ? { vorschlagId } : {}), ...(aufgabe ? { aufgabeId: aufgabe.id } : {}), ...(ausManni ? { quelle: 'zoe' as const, freigegebenVon: personStreng(req) ?? undefined } : {}), notiz: notiz && Object.keys(notiz).length ? notiz : undefined, bezug,
       ...(wann ? { wann } : {}), ...(art === 'termin' ? { ort: ortSaeubern(b.ort) } : {}), ...(art === 'anruf' && anlass ? { anlass } : {}),
       stufe: wunschStufe ?? (geplant ? undefined : folge?.stufe), wiedervorlage: wunschWv ?? naechster?.datum ?? (geplant ? undefined : folge?.wiedervorlage),
     }, heute, jetzt, tagePlus);

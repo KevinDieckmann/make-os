@@ -1,6 +1,6 @@
 // ─── Offene Absichten fertigstellen (29.09., Paket D-C #17) ──────────────────
 // Wer ruft: beim Start (instrumentation.ts → lib/store/betrieb.ts, wenige Sekunden nach dem Hochfahren), im Takt
-// (lib/zoe/takt.ts, sobald eine offene Absicht älter als `MINDEST_ALTER_MS` ist → Agent „absichten“) und in der
+// (lib/manni/takt.ts, sobald eine offene Absicht älter als `MINDEST_ALTER_MS` ist → Agent „absichten“) und in der
 // nächtlichen Durchsicht (lib/store/durchsicht.ts). Je Absicht läuft ihre Art ab dem ersten nicht abgehakten Schritt
 // weiter (die Schritte sind idempotent). Scheitert eine Wiederaufnahme, zählt `fehlschlagVermerken`; nach
 // `GRENZE_VERSUCHE` steht sie auf „gescheitert“ — der Head of IT zeigt sie rot (lib/hoi/lage.ts `absichtenBefunde`).

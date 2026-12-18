@@ -59,7 +59,7 @@ describe('kein Klartext-Brain-Index auf der Platte', () => {
     expect(nb.notizen).toBe(1);
     expect(ix.indexOrt().art).toBe('arbeitsspeicher');
     expect(ix.indexBereit()).toBe(true);
-    expect(ix.indexSuche('Mandat', 5, await (await import('@/lib/zoe/vault')).sichtAufloesen({ person: 'kevin' })).treffer.length).toBe(1);
+    expect(ix.indexSuche('Mandat', 5, await (await import('@/lib/manni/vault')).sichtAufloesen({ person: 'kevin' })).treffer.length).toBe(1);
     expect(readdirSync(daten).filter(f => f.startsWith('brain-index'))).toEqual([]);
     expect(await ix.alterIndexDa()).toBe(false);
     expect(ix.indexGroesseMb()).toBeGreaterThan(0);

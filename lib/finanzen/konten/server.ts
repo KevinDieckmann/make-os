@@ -1,6 +1,6 @@
 // ─── Konten-Register — Server (08.10.) ──────────────────────────────────────────────────────────────────────────────────────────────────
 // EINE Schreibstelle für Konten und Kontostände: `registerAendern` (Formulare), `kontostandAusAltweg` (bisherige Schreibwege: Liquidität-Kontostand,
-// ZOE `setze_kontostand`), `eroeffnungImRegister`/`eroeffnungZurueckgenommen` (0-Punkt), `uebernahme…` (einmalig per Klick) — später die Bank
+// Manni `setze_kontostand`), `eroeffnungImRegister`/`eroeffnungZurueckgenommen` (0-Punkt), `uebernahme…` (einmalig per Klick) — später die Bank
 // (`quelle: 'bank'`, `externeId`) über dieselbe Stelle. EINE Lesestelle: `kontostaendeFuer(haushalt, sicht)` (Route, Oberfläche) und
 // `registerKasseLaden()` / `registerFuerPlan(haushalt)` (Server-Leser: 0-Punkt-Wirkung `mitEroeffnung`, Business-Index, Finanzplanung, Privat-Index).
 // Regeln rein in ./register.ts, Befund und Bauplan in KONTEN_REGISTER.md.
@@ -213,7 +213,7 @@ export async function firmaVorherHerstellen(haushalt: string, ort: KontoOrt, vor
 // ── Bisherige Schreibwege und 0-Punkt → Register ─────────────────────────────────────────────────────────────────────────────────
 
 /**
- * Ein bisheriger Schreibweg hat den Kontostand einer Gesellschaft gesetzt (Liquidität, ZOE `setze_kontostand`): regiert das Register diese
+ * Ein bisheriger Schreibweg hat den Kontostand einer Gesellschaft gesetzt (Liquidität, Manni `setze_kontostand`): regiert das Register diese
  * Gesellschaft schon, kommt derselbe Stand dort an (in das verknüpfte bzw. einzige Kassen-Konto; mehrdeutig → nichts, mit Log). Regiert es sie
  * nicht, bleibt die bisherige Quelle die Wahrheit — nichts wird still übernommen (die Übernahme ist ein Klick). Wirft nie.
  */

@@ -133,7 +133,7 @@ describe('Laufzeit: operativ → 403, Partner wie bisher', () => {
     expect(await firmenFinanzenGesperrtFuer('vertrieb')).toBe(true);
     expect(await firmenFinanzenGesperrtFuer(null)).toBe(false);
   });
-  it('ZOE: Bereich Finanzen aus, keine Finanz-Heads', async () => {
+  it('Manni: Bereich Finanzen aus, keine Finanz-Heads', async () => {
     const { kiSchalterFuer } = await import('@/lib/datenschutz/ki-einstellungen');
     expect((await kiSchalterFuer('vertrieb')).bereiche.finanzen).toBe(false);
     expect((await kiSchalterFuer('partner')).bereiche.finanzen).toBe((await kiSchalterFuer('inhaberin')).bereiche.finanzen);

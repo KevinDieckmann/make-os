@@ -2,10 +2,10 @@
 // GET  [?prozess=<id>]  ob die KI da ist, welches Modell (Stufe des Heads), was ein Vorschlag ungefähr kostet (vor dem Klick) — und die OFFENEN Vorschläge des
 //                       Heads für die eigene Person (je Prozess bzw. „neu“) mit dem Unterschied zum AKTUELLEN Entwurf. Lesen schreibt nie.
 // POST { aktion: 'fragen', art: 'prozess'|'baustein', ziel, bereich?, fallArt?, prozessId?, phaseId?, ki?: boolean, anfrageId }
-//                       → ein Vorschlag im ZOE-Stapel (Stapel-Art `prozess-entwurf`) — am Prozess ändert sich nichts. Mit KI zuerst `modellSchranke`.
+//                       → ein Vorschlag im Manni-Stapel (Stapel-Art `prozess-entwurf`) — am Prozess ändert sich nichts. Mit KI zuerst `modellSchranke`.
 //      { aktion: 'uebernehmen', id }  → dieselbe Freigabe wie im Stapel (nur die eigene Person, aus der Sitzung) — Antwort mit der Kennung des Prozesses.
 // Tor: `werkstattZugang` (Haushalt des Inhabers, Sicht Privat 403); POST nur per Sitzung mit Bau-Kennung (Dienstweg 403); Entwürfe bauen = Recht „entwurf“.
-// Ablehnen geht über den Stapel (/api/zoe/stapel `entscheidung: 'ablehnen'`) — eine Stelle.
+// Ablehnen geht über den Stapel (/api/manni/stapel `entscheidung: 'ablehnen'`) — eine Stelle.
 
 import { NextResponse } from 'next/server';
 import { werkstattZugang } from '@/lib/prozesse/werkstatt-zugang';
@@ -39,7 +39,7 @@ export async function POST(req: Request) {
 
   if (b.aktion === 'uebernehmen') {
     const id = typeof b.id === 'string' ? b.id : '';
-    const { hole } = await import('@/lib/zoe/stapel');
+    const { hole } = await import('@/lib/manni/stapel');
     const v = id ? await hole(id) : null;
     if (!v || v.bezug?.art !== srv.HEAD_STAPEL_ART || v.person !== z.person) return nein(404, 'Vorschlag nicht gefunden.');
     if (v.status !== 'offen') return nein(409, `Schon entschieden (${v.status}).`);

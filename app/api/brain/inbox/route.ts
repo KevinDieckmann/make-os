@@ -1,4 +1,4 @@
-// ─── /api/brain/inbox — Vorschläge von ZOE mit Freigabe (27.09.) ─────────
+// ─── /api/brain/inbox — Vorschläge von Manni mit Freigabe (27.09.) ─────────
 // GET ?welche=offen|erledigt|abgelehnt · POST { aktion: 'annehmen'|'ablehnen', id, grund?, zielNotiz?, zielOrdner? }
 // Nur der Haushalt des Inhabers; Vertraulichkeit je Vorschlag (privat-<speicher> sieht nur diese Person, lib/brain/inbox.ts).
 // Person nur aus dem Tor (Sitzung bzw. Dienstweg mit Person) — kein Rückfall auf eine feste Person (09.10.).

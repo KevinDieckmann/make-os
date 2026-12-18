@@ -4,7 +4,7 @@
 // LESEN: ein Google-Ereignis (events.list, singleEvents=false: Serien als Master + Ausnahmen) wird zu einem iCalendar-
 // Objekt (`KalenderObjekt`, wie ein CalDAV-Objekt aus iCloud) — danach rechnet derselbe, erprobte Kern (`termineAus`,
 // ical.js: Serien, Ausnahmen, Zeitzonen, Zeitumstellung 25.10.2026, ganztägig) und liefert dieselbe `Termin`-Form wie
-// iCloud. So funktionieren Kalender, Heute, Wochenplan, ZOE, Bezüge (`kalender-bezug`) und die Verbindungsprüfung ohne
+// iCloud. So funktionieren Kalender, Heute, Wochenplan, Manni, Bezüge (`kalender-bezug`) und die Verbindungsprüfung ohne
 // jede Sonderbehandlung. Was im ICS steht: Titel, Zeit mit TZID (Google `timeZone`) oder UTC, ganztägig (`date`), RRULE/
 // EXDATE/RDATE wörtlich aus `recurrence`, abgesagte Vorkommen als EXDATE, verschobene als RECURRENCE-ID-Ausnahme, TRANSP
 // (transparency), CLASS (visibility), Art (`extendedProperties.private.art`, sonst Google-eventType), Farbe, Gäste mit

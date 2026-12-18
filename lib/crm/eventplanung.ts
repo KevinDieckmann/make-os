@@ -587,7 +587,7 @@ export function gastVormerken(b: CrmBestand, a: { id: string; eventId: string; k
 }
 
 /**
- * Einladungstext zum Kopieren (08.10., Woche 2 · 5.16 — vorher gab es nur Kalender-Datei und ZOE): je Ampel des Einladungskanals der Person.
+ * Einladungstext zum Kopieren (08.10., Woche 2 · 5.16 — vorher gab es nur Kalender-Datei und Manni): je Ampel des Einladungskanals der Person.
  *   grün  Mail-Text (die Grundlage für eine Einladung per Mail ist da)
  *   gelb  persönlicher Text (Gespräch, Telefon mit Anlass, persönliche Nachricht — keine Werbe-Mail)
  *   rot   KEIN Text (Werbesperre, Einschränkung, keine Grundlage) — null

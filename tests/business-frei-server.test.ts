@@ -1,8 +1,8 @@
-// ─── Business-frei durchsetzen (08.10., Lücke 7) — Server, Rechte, Glocke, ZOE ────────────────────────────────────────
+// ─── Business-frei durchsetzen (08.10., Lücke 7) — Server, Rechte, Glocke, Manni ────────────────────────────────────────
 // Wächter „Sicht X bekommt nichts aus Y“: /api/arbeitsrahmen liefert NUR die eigene Person; über andere nur ja/nein (volle
 // Mitglieder zusätzlich „bis“, Konten mit finanzRecht „business“ nie Zeiten); eigene Ergänzung mit Stand/409, Grenzen 400/413;
 // Dienstweg, fremder Haushalt, Konto ohne Haushalt → 403. Die Familie gilt nur für volle Mitglieder. Glocke: eine Meldung in der
-// freien Zeit trägt `freiBis` und ruht, danach kommt sie gesammelt. ZOE im Hintergrund legt in der freien Zeit keine
+// freien Zeit trägt `freiBis` und ruht, danach kommt sie gesammelt. Manni im Hintergrund legt in der freien Zeit keine
 // Business-Vorschläge an. Temp-Ordner, erfundene Konten (@example.invalid), keine echten Daten.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -43,9 +43,9 @@ beforeAll(async () => {
   ], einladungen: [] });
   await db.saveJson('familie--haus-bf', { einstellungen: { gespraech: { wochentag: 0, uhrzeit: '19:00', dauerMin: 45 }, businessFrei: IMMER, kinder: false, ausnahmeBis: null } });
   route = (await import('@/app/api/arbeitsrahmen/route')) as unknown as typeof route;
-  // Die schweren Module einmal vorab laden (Glocke, ZOE) — sonst läuft der erste Test unter Last in die Zeitgrenze.
+  // Die schweren Module einmal vorab laden (Glocke, Manni) — sonst läuft der erste Test unter Last in die Zeitgrenze.
   await import('@/lib/meldungen/speicher');
-  await import('@/lib/zoe/ausfuehren');
+  await import('@/lib/manni/ausfuehren');
 }, 180_000);
 
 describe('Route /api/arbeitsrahmen — nur die eigene Person', () => {
@@ -149,9 +149,9 @@ describe('Glocke: in der freien Zeit gesammelt, danach EINE Meldung', () => {
   }, 120_000);
 });
 
-describe('ZOE im Hintergrund: keine Business-Vorschläge in der freien Zeit', () => {
+describe('Manni im Hintergrund: keine Business-Vorschläge in der freien Zeit', () => {
   it('ein Lauf (quelle „lauf“) legt nichts Business-mäßiges in den Stapel; das Gespräch und Privates bleiben frei', async () => {
-    const { fuehreAus } = await import('@/lib/zoe/ausfuehren');
+    const { fuehreAus } = await import('@/lib/manni/ausfuehren');
     const r = await fuehreAus('setze_kontostand', { betrag: 1234, firma: 'kdv' }, 'http://test', { person: 'person-b', quelle: 'lauf' });
     expect(r.gestapelt).toBe(false);
     expect(r.text).toMatch(/^ZURÜCKGEHALTEN/);

@@ -259,7 +259,7 @@ export const anteil = (teil: number, ganz: number): number => (ganz > 0 ? Math.r
 
 /**
  * Die Woche als Markdown-Zeilen — rein, für den Brain-Spiegel `_App/Woche/<JJJJ>-KW<NN>.md` (lib/brain/app-spiegel.ts)
- * und ZOE. Nur Zahlen und Namen, die der Aufrufer liefert (`name` für Einheit/Mandat/Kontakt) — keine Termin-Titel.
+ * und Manni. Nur Zahlen und Namen, die der Aufrufer liefert (`name` für Einheit/Mandat/Kontakt) — keine Termin-Titel.
  */
 export function auswertungMarkdown(a: Auswertung, name: { einheit?: (k: string) => string; mandat?: (id: string) => string; kontakt?: (id: string) => string } = {}): string {
   const w = a.woche, m = w.minuten;

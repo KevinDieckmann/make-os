@@ -68,7 +68,7 @@ export function fehltBisSql(k: Kriterien): string[] {
   return f;
 }
 
-// ── Kalt oder nicht (08.10., Markttraktion Sofort-Paket 1.1/1.2) — EINE Regel für Leads-Liste, Runde, ZOE ──────────────
+// ── Kalt oder nicht (08.10., Markttraktion Sofort-Paket 1.1/1.2) — EINE Regel für Leads-Liste, Runde, Manni ──────────────
 // Kevin 27.09.: kalte Leads leben im Marketing-Segment „Vernetzen“, bis sie warm werden. Aber: ein frisch angelegter Kontakt hat beim
 // Standard-Scoring nur 1–5 Punkte und galt damit sofort als kalt — man legte an und fand den Lead nicht wieder (auch Visitenkarten vom
 // Netzwerken, Status „kontaktiert“). Deshalb zählen nie als kalt: SQL, Kunde, ein Deal, ein von Hand GESETZTER aktiver Status
@@ -444,7 +444,7 @@ export function kalteAusgeblendet(zeilen: LeadZeile[], f: RundenFilter): number 
 }
 /**
  * SQL-bereit nach den Scoring-Einstellungen (Sales-Schwelle und Muss-Kriterien erreicht) — die eine Rechnung für Leads-Liste,
- * Runde, Heads, ZOE und den SQL-Weg. Ohne Scoring-Ergebnis (von Hand gebaute Zeile): die alte Regel `sqlBereit`.
+ * Runde, Heads, Manni und den SQL-Weg. Ohne Scoring-Ergebnis (von Hand gebaute Zeile): die alte Regel `sqlBereit`.
  */
 export const salesBereit = (z: Pick<LeadZeile, 'kriterien' | 'score'>): boolean => z.score.scoring?.sales.erreicht ?? sqlBereit(z.kriterien);
 /** Was bis zum SQL fehlt (Muss-Kriterien, dann Punkte) — wie `fehltBisSql`, aber nach den Einstellungen. */
@@ -473,7 +473,7 @@ export function qualiStand(z: Pick<LeadZeile, 'kriterien' | 'score' | 'status'> 
 export { warmPlus };
 
 // ── Deal-Quelle aus der Herkunft (08.10., Woche 1 · 2.5) ─────────────────────────────────────────────
-// Vorher war die Quelle fest vorbelegt (Gesprächsmodus „Empfehlung“, ZOE „Bestand“, Leads-Weg leer) — „Deals aus Marketing“ und der
+// Vorher war die Quelle fest vorbelegt (Gesprächsmodus „Empfehlung“, Manni „Bestand“, Leads-Weg leer) — „Deals aus Marketing“ und der
 // Marketing-Trichter rechneten damit falsch. Jetzt: zuerst die Marketing-Herkunft des Leads (`marketingHerkunft`, die EINE Stelle in
 // lib/crm/scoring.ts), sonst der Herkunftskanal (`kanalVon`). „Netzwerk“ (persönlich bekannt) zählt als Bestand; unbekannt bleibt leer.
 const QUELLE_AUS_MARKETING: Record<MarketingQuelle, Quelle> = { kampagne: 'kampagne', anfrage: 'inbound', inhalt: 'content', newsletter: 'content', event: 'event' };

@@ -14,7 +14,7 @@ Social (`?s=marketing&a=social`, `WEG.marketing('social')`) — kein eigener Hub
 - **Prüfer** (lib/social/pruefer.ts, Regelwerk ohne Modell): `stopp` (Platzhalter `{{…}}`, kein Hook, „sagen wir nie“, KI-Persona behauptet Gefühl/Bewusstsein,
   Wiederholung ≥ 50 % Ähnlichkeit zu den letzten 20) · `mensch` (Beratung Gesundheit/Geld/Recht, Angebot/Preis, Zahlen ohne Quelle, Länge) · `hinweis` (KI-Label, CTA).
 - **Leitplanken-Entscheidung NUR `autonomieFuer`** (lib/social/autonomie.ts): selbst nur bei Stufe 2 + Kanal aktiv + kein Not-Aus + freigegebenes Format + Prüfung
-  ohne Stopp/Person + unter dem Tageslimit; sonst Stapel mit Grund oder gesperrt. **Jeder künftige Veröffentlichungs-Weg (Plattform-API, Scheduler, ZOE) fragt nur dort.**
+  ohne Stopp/Person + unter dem Tageslimit; sonst Stapel mit Grund oder gesperrt. **Jeder künftige Veröffentlichungs-Weg (Plattform-API, Scheduler, Manni) fragt nur dort.**
   Veröffentlicht wird nur über die Automatik (unten, seit 27.10.) und nur mit einer Plattform-Verbindung — die Ausnahme von Regel 3 greift erst damit.
 - **Analyse** (lib/social/analyse.ts): nur echte Messungen (jüngste je Plattform), Wirkung = geometrisches Mittel der Verhältnisse zum Kanal-Median (Aufrufe doppelt),
   Urteile mehr-davon/hook/kuerzen/streichen erst ab 5 Folgen mit Zahlen (absolute Signale sofort), Schwellen `START_SCHWELLEN` sind Startannahmen; Hook-Vergleich nur
@@ -68,7 +68,7 @@ Social (`?s=marketing&a=social`, `WEG.marketing('social')`) — kein eigener Hub
   (`vorschlag.ts`): Quellen als Q1…Qn, Transkript in `fremd()`, Ergebnis nur aus vorhandenen Quellen, übernommen nur per Klick. ffmpeg/whisper.cpp im Bild (Dockerfile, festgenagelter
   Commit, GGML_NATIVE/OPENMP aus), Modell in `/modelle/whisper` (`deploy/whisper-modell.sh`), `MAKE_OS_APP_MEM` (compose). **Kommentare & DMs** (`lib/social/community.ts`,
   `/api/social/community`): Abholen alle 15 Min. (nur mit Instagram-Verbindung), Spiegel `social-community--<haushalt>` (180 Tage, Art. 17 über person-weitere), Antworten NUR per
-  Klick (`antwortenErlaubt`: Not-Aus „Antworten“, Tageslimits, Personenmarke nur die Person; `antwortTextPruefen`; DM nur im 24-h-Fenster), ZOE-Vorschlag mit `fremd()`.
+  Klick (`antwortenErlaubt`: Not-Aus „Antworten“, Tageslimits, Personenmarke nur die Person; `antwortTextPruefen`; DM nur im 24-h-Fenster), Manni-Vorschlag mit `fremd()`.
   Noch NICHT im Inbox-Strom (bewusst, eigener Schritt). Tests `tests/social-instagram.test.ts` (Meta/ffmpeg/whisper/Ablage nachgebaut).
   **Teil 2:** Kalender rein in `lib/social/kalender.ts` (`kalenderTage`, `kalenderEintraege`, Farbe `tonVon` aus den Post-Schritten) — Umplanen = normale Folgen-Änderung
   (`geplantAm`/`geplantUm`, Freigabe bleibt). `SocialFolge.beschriftung` ist der Post-Text (`postText`: Beschriftung vor Skript + Aufruf), Prüfer stoppt > 30 Hashtags.

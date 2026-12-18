@@ -1,6 +1,6 @@
 // ─── Google — wer darf die Verbindung verwalten? (Server, 03.10.2026) ────────
 // Verbinden, Trennen, „Jetzt abgleichen“, Kalender wählen: NUR die Person selbst (Sitzung), im Haushalt des Inhabers —
-// nie ein anderes Konto, nie der Dienstweg (ZOE, Takt, Skripte; 403). Kevin kann Malins Verbindung nicht trennen und
+// nie ein anderes Konto, nie der Dienstweg (Manni, Takt, Skripte; 403). Kevin kann Malins Verbindung nicht trennen und
 // Malin nicht Kevins. (Termine in den Google-Kalender EINER Person schreiben darf der Haushalt über die Termin-Route —
 // wie bei iCloud; das Verwalten der Verbindung selbst nicht.)
 

@@ -5,7 +5,7 @@
 // Reihenfolge ist keine Reihenfolge.
 
 import { describe, it, expect } from 'vitest';
-import { neuester, wartenNachFehler } from '../lib/zoe/takt';
+import { neuester, wartenNachFehler } from '../lib/manni/takt';
 
 const l = (t: string) => ({ gestartet: t });
 

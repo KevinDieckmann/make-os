@@ -1,6 +1,6 @@
 // ─── Agenten-Bereich: Werkzeuge des Head of Recht (10.10.; Server) ───────────────────────────────────────────────────────────────────────
 // Entscheidung 10.10.: „Werkzeuge mit Vertrag (Rechteklasse lesen/vorschlag)“. Agenten-Werkzeuge wie `wissen_suchen` und die Medien-Werkzeuge —
-// NICHT im ZOE-Register (ZOE liest die Firmen-Akte nicht über sie; ZOE fragt den Head mit `head_fragen`, dort gibt es keine Agenten-Werkzeuge):
+// NICHT im Manni-Register (Manni liest die Firmen-Akte nicht über sie; Manni fragt den Head mit `head_fragen`, dort gibt es keine Agenten-Werkzeuge):
 //   recht_lage          lesen     Pflichten-Ampel je Gesellschaft, Fristen der nächsten 4 Wochen, was fehlt, Datenschutz-Zähler (der Wochen-Check JETZT,
 //                                 lib/recht/check.ts) — oder die vorbereitete Risikorunde einer Gesellschaft. Gleiche Lage wie Unternehmen › Schild.
 //   vertrag_checkliste  lesen     Checkliste zu einer Vertragsdatei der Firmen-Akte (Laufzeit · Kündigung · Haftung · Datenschutz/AVV · Gerichtsstand · IP)
@@ -22,7 +22,7 @@ import { neueKennung } from '@/lib/kennung';
 export const RECHT_WERKZEUG_NAMEN = ['recht_lage', 'vertrag_checkliste', 'recht_vorschlag'] as const;
 export type RechtWerkzeug = (typeof RECHT_WERKZEUG_NAMEN)[number];
 export const istRechtWerkzeug = (n: string): n is RechtWerkzeug => (RECHT_WERKZEUG_NAMEN as readonly string[]).includes(n);
-/** Quelle im `<fremde_daten>`-Rahmen für Vertragstexte — dieselbe wie die CRM-Ablage (vertraulich, lib/zoe/gespraech-schutz.ts). */
+/** Quelle im `<fremde_daten>`-Rahmen für Vertragstexte — dieselbe wie die CRM-Ablage (vertraulich, lib/manni/gespraech-schutz.ts). */
 export const RECHT_QUELLE = 'crm-ablage';
 const LESEND: readonly RechtWerkzeug[] = ['recht_lage', 'vertrag_checkliste'];
 /** Kategorie der Gesellschafts-Daten (wie `gesellschaften_lesen`, Gruppe „business“ → `finanzen`). */
@@ -169,7 +169,7 @@ export async function rechtWerkzeugAusfuehren(name: RechtWerkzeug, input: Record
 /** recht_vorschlag: prüft die Wahl gegen die Bestände und legt den Vorschlag (für die Person des Threads) in den Stapel. */
 async function vorschlagAblegen(input: Record<string, unknown>, gid: string, haushalt: string, c: RechtKontext): Promise<WerkzeugAntwort> {
   const s = await import('@/lib/recht/server');
-  const [{ lege }, { anlassVon }, { rechtHash }, { RISIKO_KATALOG }] = await Promise.all([import('@/lib/zoe/stapel'), import('./gespraech'), import('@/lib/recht/check'), import('@/lib/gesellschaften/schild/risiken')]);
+  const [{ lege }, { anlassVon }, { rechtHash }, { RISIKO_KATALOG }] = await Promise.all([import('@/lib/manni/stapel'), import('./gespraech'), import('@/lib/recht/check'), import('@/lib/gesellschaften/schild/risiken')]);
   const art = input.art;
   const begruendung = typeof input.begruendung === 'string' ? input.begruendung.replace(/\s+/g, ' ').trim().slice(0, 200) : '';
   const anlass = anlassVon(c.head as HeadDef, c.mitarbeiter ?? null, begruendung || c.titel || 'Vorschlag');

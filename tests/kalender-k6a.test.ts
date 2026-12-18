@@ -177,7 +177,7 @@ describe('2 · Glocke & Heute: abgeleitet, nie gespeichert', () => {
     const gelesen = anstehendAbleiten({ termine: [], nachbereiten: [], fristen: [], followups: [{ id: 'fu-1', text: 'a', name: '', tageUeber: 0, href: '/os/z' }] }, { heute: HEUTE, jetztWand: '2026-09-29T12:00:00', am: 'x', gelesen: { tag: HEUTE, ids: [`followup:${HEUTE}:fu-1`] } });
     expect(gelesen[0].gelesen).toBe(true);
     const v = anstehendAbleiten({ termine: [], nachbereiten: [], fristen: [], followups: [], vorschlaege: { kalender: 2 } }, { heute: HEUTE, jetztWand: '2026-09-29T12:00:00', am: 'x' });
-    expect(v).toMatchObject([{ art: 'vorschlag', link: '/os/stapel', titel: '2 Kalender-Vorschläge von ZOE warten auf Freigabe' }]);
+    expect(v).toMatchObject([{ art: 'vorschlag', link: '/os/stapel', titel: '2 Kalender-Vorschläge von Manni warten auf Freigabe' }]);
     // Termin um 16:00 ist mehr als 2 h weg → keine Meldung.
     expect(anstehendAbleiten({ termine: [heute[1]], nachbereiten: [], fristen: [], followups: [] }, { heute: HEUTE, jetztWand: '2026-09-29T10:30:00', am: 'x' })).toEqual([]);
   });
@@ -259,12 +259,12 @@ describe('6 · Verbindungsprüfung K6a', () => {
   });
 });
 
-// ── 5b · ZOE-Werkzeug freie_zeit: registriert, nur lesend ───────────────────
-describe('5 · ZOE freie_zeit', () => {
+// ── 5b · Manni-Werkzeug freie_zeit: registriert, nur lesend ───────────────────
+describe('5 · Manni freie_zeit', () => {
   it('ist im Register frei, gilt als lesend (läuft auch nach Fremdtext) und hat eine Implementierung', async () => {
-    const { risikoVon } = await import('../lib/zoe/register');
-    const { LESEND, nurVorschlag } = await import('../lib/zoe/gespraech-schutz');
-    const { WERKZEUGE } = await import('../lib/zoe/werkzeuge');
+    const { risikoVon } = await import('../lib/manni/register');
+    const { LESEND, nurVorschlag } = await import('../lib/manni/gespraech-schutz');
+    const { WERKZEUGE } = await import('../lib/manni/werkzeuge');
     expect(risikoVon('freie_zeit')).toBe('frei');
     expect(LESEND.has('freie_zeit')).toBe(true);
     expect(nurVorschlag('freie_zeit', {}, true)).toBe(false);

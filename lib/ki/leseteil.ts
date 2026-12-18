@@ -1,6 +1,6 @@
 // ─── Leseteil „Tiefenbericht — nur für dich“ (10.10., Fulfillment C3; FULFILLMENT_KONZEPT.md 4.7) — Server ─────────────────────────────────
 // Der Tiefenbericht (Google Deep Research) darf NUR der Person gezeigt werden, die ihn ausgelöst hat — mit den Suchvorschlägen und Quellen; nie an
-// Agenten, Synthese, Prüfer, Brain, Suche oder ZOE (Google-Bedingungen, die Regeln in ./tiefenbericht.ts bleiben unverändert). Diese Datei liegt
+// Agenten, Synthese, Prüfer, Brain, Suche oder Manni (Google-Bedingungen, die Regeln in ./tiefenbericht.ts bleiben unverändert). Diese Datei liegt
 // bewusst IN lib/ki: sie ist die einzige Tür von außen. Lesen darf sie genau EINE Stelle — die Route app/api/fulfillment/dossier/leseteil (Klasse
 // `person`, Person der Sitzung). Wächter: kein Modul unter lib/fulfillment/** importiert diese Datei (tests/fulfillment-c3-routen.test.ts), außerhalb
 // von lib/ki nennt niemand den Bestand (tests/ki-anbieter-tor.test.ts).

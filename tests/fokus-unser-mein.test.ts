@@ -2,7 +2,7 @@
 // Kevin 09.10. spät: „dass wir selber alle immer Fokusse einstellen können — sonst macht das ja alles keinen Sinn. Muss ja auch wieder
 // individuell sein.“ Und: „Firma und Privat müssen immer getrennt liegen — auch von den Daten.“ Geprüft: die reine Regel (Schlüssel,
 // Altbestand, Zelle, Teilen, Grenze, Rahmen), die Route (Unser/Mein, Teilen je Satz, Stand/409, 413, Konto „nur Business“ nie Privat,
-// fremder Haushalt nichts, getrennte Bestände — der gemischte Bestand `ziele` bleibt unberührt), die EINE Lesestelle für ZOE/Agenten
+// fremder Haushalt nichts, getrennte Bestände — der gemischte Bestand `ziele` bleibt unberührt), die EINE Lesestelle für Manni/Agenten
 // (`fokusZeilenFuer`, `blockZiele`) und dass Oberfläche und Prompts nur noch darüber lesen. Erfundene Personen (person-a Inhaber,
 // person-b Mitglied, person-c anderer Haushalt, person-d Konto „nur Business“ im selben Haushalt).
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
@@ -18,8 +18,8 @@ process.env.MAKE_OS_BRAIN_INDEX = 'aus';
 process.env.MAKE_OS_KEY = 'pruef-schluessel-fokus';
 delete process.env.MAKE_OS_DATEN_SCHLUESSEL;
 
-vi.mock('@/lib/kalender/zoe-sicht-server', () => ({
-  termineFuerZoe: async () => ({ stand: null, quelle: 'icloud', kemaris: [], kemarisStand: null, einstellungen: {}, termine: [] }),
+vi.mock('@/lib/kalender/manni-sicht-server', () => ({
+  termineFuerManni: async () => ({ stand: null, quelle: 'icloud', kemaris: [], kemarisStand: null, einstellungen: {}, termine: [] }),
 }));
 
 type H = (r: Request) => Promise<Response>;
@@ -172,7 +172,7 @@ describe('Route: Sicht A bekommt nichts aus B', () => {
   });
 });
 
-describe('ZOE/Agenten lesen den Fokus der AUSLÖSENDEN Person — EINE Stelle', () => {
+describe('Manni/Agenten lesen den Fokus der AUSLÖSENDEN Person — EINE Stelle', () => {
   it('fokusZeilenFuer: Unser + Mein + mit ihr Geteiltes; „nur Business“ nie Privat; ohne Haushalt nichts', async () => {
     const { fokusZeilenFuer } = await import('@/lib/planung/fokus-server');
     const a3 = await holen('person-a');
@@ -208,8 +208,8 @@ describe('ZOE/Agenten lesen den Fokus der AUSLÖSENDEN Person — EINE Stelle', 
       expect(t, f).not.toMatch(/ziele\?\.fokus/);
     }
     expect(lies('lib/brain.ts')).toContain('const fokus = await fokusZeilenFuer(person);');
-    expect(lies('lib/zoe/werkzeuge.ts')).toContain("innen('/api/planung/fokus', 'PUT'");
-    expect(lies('lib/zoe/innen.ts')).toContain("'/api/planung/fokus'");
+    expect(lies('lib/manni/werkzeuge.ts')).toContain("innen('/api/planung/fokus', 'PUT'");
+    expect(lies('lib/manni/innen.ts')).toContain("'/api/planung/fokus'");
     // 10.10.: der Kompass ist in der Fokus-Seite aufgegangen — die Tafel steht dort einmal (fester Bereich).
     for (const f of ['components/os/FokusView.tsx', 'components/os/HorizontView.tsx', 'components/os/kalender/Planen.tsx']) expect(lies(f), f).toContain('<FokusTafel');
     for (const f of ['components/os/FokusView.tsx', 'components/os/HorizontView.tsx', 'components/os/RitualView.tsx', 'components/os/TagesplanView.tsx', 'components/os/kalender/Planen.tsx', 'components/os/fokus/Wirkung.tsx', 'components/os/fokus/WieWirArbeiten.tsx']) {

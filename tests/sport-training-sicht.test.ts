@@ -18,7 +18,7 @@ const ordner = await vi.hoisted(async () => {
 });
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: () => {}, replace: () => {}, back: () => {} }), useSearchParams: () => new URLSearchParams(), usePathname: () => '/os/sport' }));
-vi.mock('@/lib/kalender/zoe-sicht-server', () => ({ termineFuerZoe: async () => ({ termine: [] }) }));
+vi.mock('@/lib/kalender/manni-sicht-server', () => ({ termineFuerManni: async () => ({ termine: [] }) }));
 
 import { workoutAus, sportAnwenden } from '@/lib/whoop/abbilden';
 import { training } from './fixtures/whoop-fake';
@@ -46,7 +46,7 @@ beforeAll(async () => {
   const k = (id: string, speicher: string, rolle: string, teilt: string[]) => ({ id, speicher, email: `${speicher}@example.invalid`, name: speicher, rolle, hash: 'x', salz: 'y', angelegt: '2026-01-01', teilt: { gesundheit: teilt }, haushalt: 'pruef-haus' });
   // Pia teilt ihre Gesundheit ausdrücklich mit Olaf (nicht mit Jan) — Olaf darf ihren Sport LESEN, nie schreiben; Jan bekommt nichts.
   await db.saveJson('konten', { konten: [k('k1', 'pia', 'inhaber', ['olaf']), k('k2', 'olaf', 'mitglied', []), k('k3', 'jan', 'mitglied', [])], einladungen: [] });
-  const { speicherFuer } = await import('@/lib/zoe/raum');
+  const { speicherFuer } = await import('@/lib/manni/raum');
   await db.saveJson(speicherFuer('sport', 'pia'), STAND);
   sport = (await import('@/app/api/sport/route')) as unknown as Mod;
   fluss = (await import('@/app/api/fluss/route')) as unknown as Mod;

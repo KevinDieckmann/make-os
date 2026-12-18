@@ -2,7 +2,7 @@
 // Nur aus den EIGENEN Spiegeln der Person. Text = reiner Text (nie HTML; die Oberfläche macht nur http(s)-Adressen anklickbar).
 // Kontext (Front-Muster „Gespräch + Kontext daneben“): Person/Firma aus der Kartei, offene Deals der Person. Aufgaben und Termine holt
 // die Oberfläche über die vorhandenen Wege (Aufgaben-Stand im Browser, /api/kalender/bezug) — keine zweite Lesestelle.
-// Vorschläge (ohne Modell, nur Knöpfe — Kevin: „ZOE macht alles nur als Vorschlag + ein Klick“): `vorschlaegeFuer` (rein, getestet).
+// Vorschläge (ohne Modell, nur Knöpfe — Kevin: „Manni macht alles nur als Vorschlag + ein Klick“): `vorschlaegeFuer` (rein, getestet).
 
 import { localDay } from '@/lib/zeit';
 import { ladeCrm } from '@/lib/crm/speicher';

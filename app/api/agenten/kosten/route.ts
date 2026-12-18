@@ -1,6 +1,6 @@
 // ─── Agenten-Bereich: Kosten je Auftrag aus der Lauf-Spur (10.10., Paket V1 „Messen & sparen“, AGENTEN_KONZEPT_V2.md C9) ──────────────
 // GET → `KostenAntwort` (lib/agenten/spur.ts): die EIGENEN Ketten der Person (je Auftrag: wann, welche Agenten, Dauer, Kosten, Werkzeuge,
-// Cache-Quote, Ausgang), Summen 7/30 Tage und „Zeit bis zum ersten Wort“ von ZOE; ein Inhaber zusätzlich die Summen der Instanz je Bereich
+// Cache-Quote, Ausgang), Summen 7/30 Tage und „Zeit bis zum ersten Wort“ von Manni; ein Inhaber zusätzlich die Summen der Instanz je Bereich
 // — nur Zahlen, ohne Personen, Agenten oder Kennungen anderer. Nur Metadaten, nie Inhalte.
 // Trennung serverseitig (Plattform-Regel): welche Bereiche, entscheidet die EINE Konto-Sicht (lib/zugang/konto-sicht.ts) — ein Konto „nur
 // Business“ bekommt den Privat-Bestand gar nicht erst geladen; `?space=privat|business` schränkt weiter ein (nie aus). Nur die Person selbst

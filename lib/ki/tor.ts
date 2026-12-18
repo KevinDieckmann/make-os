@@ -31,7 +31,7 @@ export const GRENZE_AUFTRAG_VORGABE_CENT = 1000;
 /**
  * Instanz-Budget in Euro (Kevin 08.10. „Budget-Balken“; Koordination 09.10.: Test-Budget von 50 €): EINE Grenze für die ganze Instanz je
  * Kalendermonat (Berlin) — Inhaber-Einstellung (`ki-einstellungen` › instanz.budget.monatEuroCent) vor Umgebung (`MAKE_OS_KI_BUDGET_MONAT_EURO`,
- * gleichbedeutend `MAKE_OS_KI_BUDGET_EURO`). Ohne beides: kein Budget, nur messen. Gezählt wird ALLES aus der Kostenmessung (lib/zoe/verbrauch.ts:
+ * gleichbedeutend `MAKE_OS_KI_BUDGET_EURO`). Ohne beides: kein Budget, nur messen. Gezählt wird ALLES aus der Kostenmessung (lib/manni/verbrauch.ts:
  * Text über askText — auch ohne Anbieter-Tor —, Bilder, Video, Tiefenbericht, Transkription), umgerechnet mit dem Kurs der Instanz.
  * Warnungen bei 80 % und 95 % an die Glocke des Inhabers; bei 100 % ruft kein Weg mehr ein Modell auf (`ki-gesperrt:budget` → die Läufe
  * nehmen ihr Regelwerk) + Glocke. Zusätzlich gilt die Grenze je Auftrag (Medien). Jede Stufe meldet sich höchstens einmal im Monat.
@@ -40,7 +40,7 @@ export interface BudgetStand {
   monatGrenzeCent: number | null; verbrauchtCent: number; auftragGrenzeCent: number; quelle: 'einstellung' | 'umgebung' | null;
   /**
    * Gesamt-Grenze (Agenten-Bereich Paket 4b, z. B. ein Test-Budget): Euro-Cent ab `ab`, gezählt seit dem Setzen (fortlaufender Zähler in
-   * lib/zoe/verbrauch.ts minus Stand beim Setzen). Fehlt ohne Grenze. Gilt ZUSÄTZLICH zur Monatsgrenze — die strengere sperrt.
+   * lib/manni/verbrauch.ts minus Stand beim Setzen). Fehlt ohne Grenze. Gilt ZUSÄTZLICH zur Monatsgrenze — die strengere sperrt.
    */
   gesamt?: { grenzeCent: number; verbrauchtCent: number; ab: string };
 }
@@ -136,7 +136,7 @@ export async function budgetGrenzen(env: Record<string, string | undefined> = pr
 
 /** Budget-Stand (Server): Grenzen + Verbrauch des laufenden Monats (und seit Beginn der Gesamt-Grenze) in Euro-Cent. */
 export async function budgetStand(): Promise<BudgetStand> {
-  const { monatUsdCent, gesamtUsdCent } = await import('@/lib/zoe/verbrauch');
+  const { monatUsdCent, gesamtUsdCent } = await import('@/lib/manni/verbrauch');
   const { gesamtGrenze, ...g } = await budgetGrenzen();
   const kurs = usdEurKurs();
   const gesamt = gesamtGrenze
@@ -208,7 +208,7 @@ export async function budgetSperre(): Promise<'budget' | null> {
 
 /**
  * Ist für diese Kategorien überhaupt ein Text-Zugang erlaubt? Für Prompt-Bauer, die besondere Daten nur dann HINEINNEHMEN, wenn sie
- * hinaus dürfen (Gesundheit: lib/datenschutz/gesundheit-einwilligung.ts `gesundheitAnKi`; Privat-Finanzen: ZOE-Gespräch, Morgenlauf,
+ * hinaus dürfen (Gesundheit: lib/datenschutz/gesundheit-einwilligung.ts `gesundheitAnKi`; Privat-Finanzen: Manni-Gespräch, Morgenlauf,
  * Empfang) — ohne Tor wie bisher ja.
  */
 export async function kategorienMoeglich(kategorien: readonly KiKategorie[]): Promise<boolean> {

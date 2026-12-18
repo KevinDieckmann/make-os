@@ -22,11 +22,11 @@ export async function register(): Promise<void> {
       // Team der Instanz (jedes weitere Lesen der Konten zieht es nach). Fehler stören nie.
       await (await import('./lib/zugang/konten')).ladeKonten().catch(() => {});
     }
-    // ZOE auf WhatsApp (08.10.): gleicht die ZOE-Nummer der Business-Nummer, steht es einmal im Log (nur Namen) — die ZOE-Nummer bleibt
-    // aus, der Head of IT zeigt es rot (lib/zoe-whatsapp/konfig.ts).
+    // Manni auf WhatsApp (08.10.): gleicht die Manni-Nummer der Business-Nummer, steht es einmal im Log (nur Namen) — die Manni-Nummer bleibt
+    // aus, der Head of IT zeigt es rot (lib/manni-whatsapp/konfig.ts).
     if (process.env.NEXT_PHASE !== 'phase-production-build') {
-      const { zoeWhatsappStartPruefung } = await import('./lib/zoe-whatsapp/konfig');
-      zoeWhatsappStartPruefung();
+      const { manniWhatsappStartPruefung } = await import('./lib/manni-whatsapp/konfig');
+      manniWhatsappStartPruefung();
     }
   }
 }

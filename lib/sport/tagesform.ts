@@ -1,5 +1,5 @@
 // ─── Sport · Tagesform an der geplanten Einheit: „heute leichter“ (rein, getestet, 09.10.2026) ────────────────────────────
-// EINE Regel für jede Stelle, die eine geplante Einheit zeigt (Sport › Plan, Cockpit „Training heute“, ZOE-Tagesvorschlag):
+// EINE Regel für jede Stelle, die eine geplante Einheit zeigt (Sport › Plan, Cockpit „Training heute“, Manni-Tagesvorschlag):
 //   Recovery grün oder unbekannt → kein Hinweis.
 //   Recovery gelb → nur an harten Einheiten (Intervall, Tempo, Stationen, Simulation, Wettkampf): „heute leichter“.
 //   Recovery rot  → an jeder Einheit außer Mobility/Erholung: hart → „tauschen oder leichter“, sonst „locker halten“.

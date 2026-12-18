@@ -1,7 +1,7 @@
 // ─── Agenten-Durchstich: jede Verbindung Ende zu Ende (09.10., Kevin: „Überprüfe und überarbeite das ganze Agenten-System … dass alles
 // verbunden ist, die Agents sauber laufen und alles, was damit zu tun hat.“) ────────────────────────────────────────────────────────────
-// Anders als die Einzel-Wächter läuft hier jede Kette über die ECHTE Warteschlange: ZOE-Chat → `an_head` → Warteschlange → Arbeiter
-// (`/api/zoe/auftraege/nimm` + `/lauf`, wie worker.mjs) → `runAgent('faden')` → interner Aufruf `/api/agenten/faden/lauf` → Head-Lauf →
+// Anders als die Einzel-Wächter läuft hier jede Kette über die ECHTE Warteschlange: Manni-Chat → `an_head` → Warteschlange → Arbeiter
+// (`/api/manni/auftraege/nimm` + `/lauf`, wie worker.mjs) → `runAgent('faden')` → interner Aufruf `/api/agenten/faden/lauf` → Head-Lauf →
 // `an_mitarbeiter` → Warteschlange → Arbeiter → Mitarbeiter-Lauf → Bericht zurück. Interne Aufrufe (`http://localhost…`) leitet ein
 // Router in die Routen-Module dieses Prozesses; das Modell ist `tests/fixtures/ki-fake.ts` (kein Netz). Eigener Datenordner, erfundene
 // Konten (`@example.invalid`).
@@ -30,7 +30,7 @@ vi.mock('@/lib/brain', async orig => {
   const o = await orig<typeof import('@/lib/brain')>();
   return { ...o, gatherBrain: vi.fn(async (...a: Parameters<typeof o.gatherBrain>) => (echt.brain ? o.gatherBrain(...a) : ({}))), promptBrain: (...a: Parameters<typeof o.promptBrain>) => (echt.brain ? o.promptBrain(...a) : '') };
 });
-vi.mock('@/lib/zoe/vault', async orig => ({ ...(await orig<typeof import('@/lib/zoe/vault')>()), brainAnweisung: async () => '' }));
+vi.mock('@/lib/manni/vault', async orig => ({ ...(await orig<typeof import('@/lib/manni/vault')>()), brainAnweisung: async () => '' }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: () => {}, replace: () => {}, back: () => {} }), useSearchParams: () => new URLSearchParams(), usePathname: () => '/os/agenten' }));
 
 import { kontenSaeen, rufe, sitzung, dienst, text, werkzeug, HAUS } from './fixtures/agenten-kern';
@@ -60,14 +60,14 @@ const fadenVon = async (p: string, id: unknown) => (await bestand(p)).find(f => 
 const auftraege = async () => (await db.loadJson<{ auftraege: { id: string; name: string; status: string; person?: string; eingabe: Record<string, unknown>; anlass?: string; fehler?: string; zeit: string }[] }>('zoe-auftraege'))?.auftraege ?? [];
 const glocke = async (p: string) => (await db.loadJson<{ eintraege?: { art: string; titel: string; link?: string; gelesen?: boolean }[] }>(`meldungen--${p}`))?.eintraege ?? [];
 
-/** Eine Runde des Arbeiters (worker.mjs `runde` ohne Takt): Aufträge übernehmen und je Auftrag `/api/zoe/auftraege/lauf` rufen. */
+/** Eine Runde des Arbeiters (worker.mjs `runde` ohne Takt): Aufträge übernehmen und je Auftrag `/api/manni/auftraege/lauf` rufen. */
 async function arbeiterRunde(nur?: (a: { name: string }) => boolean): Promise<{ id: string; name: string; status: number; d: Record<string, unknown> }[]> {
-  const n = await rufe(nimmRoute.POST, '/api/zoe/auftraege/nimm', dienst(), { anzahl: 16, pacht: 300 });
+  const n = await rufe(nimmRoute.POST, '/api/manni/auftraege/nimm', dienst(), { anzahl: 16, pacht: 300 });
   const liste = (n.d.auftraege as { id: string; name: string; pachtToken: string }[] | undefined) ?? [];
   const raus: { id: string; name: string; status: number; d: Record<string, unknown> }[] = [];
   for (const a of liste) {
     if (nur && !nur(a)) continue;
-    const r = await rufe(auftragLaufRoute.POST, '/api/zoe/auftraege/lauf', dienst(), { id: a.id, token: a.pachtToken });
+    const r = await rufe(auftragLaufRoute.POST, '/api/manni/auftraege/lauf', dienst(), { id: a.id, token: a.pachtToken });
     raus.push({ id: a.id, name: a.name, status: r.status, d: r.d });
   }
   return raus;
@@ -89,8 +89,8 @@ beforeAll(async () => {
   faden = (await import('@/app/api/agenten/faden/route')) as unknown as typeof faden;
   agentenRoute = (await import('@/app/api/agenten/route')) as unknown as typeof agentenRoute;
   laeufeRoute = (await import('@/app/api/agenten/laeufe/route')) as unknown as typeof laeufeRoute;
-  nimmRoute = (await import('@/app/api/zoe/auftraege/nimm/route')) as unknown as typeof nimmRoute;
-  auftragLaufRoute = (await import('@/app/api/zoe/auftraege/lauf/route')) as unknown as typeof auftragLaufRoute;
+  nimmRoute = (await import('@/app/api/manni/auftraege/nimm/route')) as unknown as typeof nimmRoute;
+  auftragLaufRoute = (await import('@/app/api/manni/auftraege/lauf/route')) as unknown as typeof auftragLaufRoute;
   fadenLaufRoute = (await import('@/app/api/agenten/faden/lauf/route')) as unknown as typeof fadenLaufRoute;
   ki = kiFake();
   const kiFetch = globalThis.fetch;
@@ -115,21 +115,21 @@ beforeEach(async () => {
   (await import('@/lib/zugang/modell-drossel')).modellDrosselZuruecksetzen();
 });
 
-// ── (1) ZOE → Head → Mitarbeiter → zurück ─────────────────────────────────────────────────────────────────────────────────
+// ── (1) Manni → Head → Mitarbeiter → zurück ─────────────────────────────────────────────────────────────────────────────────
 
 const AUFTRAG = { ziel: 'Drei Nachfass-Entwürfe für offene Angebote', format: 'Liste mit Entwurf je Angebot', grenzen: 'Nur Vorschläge, nichts senden', quellen: 'Angebote und Deals' };
 
-describe('(1) ZOE → Head → Mitarbeiter → zurück — über die echte Warteschlange', () => {
-  let zoeId = '';
+describe('(1) Manni → Head → Mitarbeiter → zurück — über die echte Warteschlange', () => {
+  let manniId = '';
   let headId = '';
   let kindId = '';
 
-  it('ZOE gibt an Sales; der Arbeiter nimmt den Lauf; Sales delegiert an „Nachfassen“; der Arbeiter nimmt auch diesen; die Berichte kommen an', async () => {
+  it('Manni gibt an Sales; der Arbeiter nimmt den Lauf; Sales delegiert an „Nachfassen“; der Arbeiter nimmt auch diesen; die Berichte kommen an', async () => {
     ki.folge.push(werkzeug(['an_head', { head: 'sales', auftrag: 'Bereite das Nachfassen der offenen Angebote vor.' }]), text('Ist bei Sales.'));
     const r = await zoe('person-a', { message: 'Gib das Nachfassen der Angebote an Sales.', zoeFaden: 'neu' });
     expect(r.status).toBe(200);
-    zoeId = String(r.d.fadenId);
-    const head = (await bestand('person-a')).find(f => f.agent.art === 'head' && f.elternId === zoeId)!;
+    manniId = String(r.d.fadenId);
+    const head = (await bestand('person-a')).find(f => f.agent.art === 'head' && f.elternId === manniId)!;
     headId = head.id;
     expect(head.lauf?.status).toBe('wartet');
     expect((await auftraege()).find(a => a.eingabe.fadenId === headId)).toMatchObject({ name: 'faden', status: 'offen', person: 'person-a' });
@@ -156,8 +156,8 @@ describe('(1) ZOE → Head → Mitarbeiter → zurück — über die echte Warte
     expect(h2.nachrichten.some(n => n.verweis?.art === 'bericht' && n.verweis.fadenId === kindId && n.text.includes('BERICHT-MARKE-7'))).toBe(true);
   });
 
-  it('das Ergebnis des Mitarbeiters kommt auch im ZOE-Thread an (nicht nur der Zwischenstand des Heads)', async () => {
-    const z = (await fadenVon('person-a', zoeId))!;
+  it('das Ergebnis des Mitarbeiters kommt auch im Manni-Thread an (nicht nur der Zwischenstand des Heads)', async () => {
+    const z = (await fadenVon('person-a', manniId))!;
     const berichte = z.nachrichten.filter(n => n.verweis?.art === 'bericht');
     expect(berichte.some(n => n.text.includes('BERICHT-MARKE-7'))).toBe(true);
   });
@@ -166,7 +166,7 @@ describe('(1) ZOE → Head → Mitarbeiter → zurück — über die echte Warte
     const r = await rufe(agentenRoute.GET, `/api/agenten?seit=${encodeURIComponent(new Date(Date.now() - 3_600_000).toISOString())}`, sitzung('person-a'));
     const u = r.d.ueberblick as { passiert: { text: string }[]; inArbeit: unknown[]; briefing: string };
     expect(u.inArbeit).toEqual([]);
-    // Je Lauf EINE Zeile: der Lauf des Heads und der des Mitarbeiters — nicht noch einmal aus dem ZOE-Thread.
+    // Je Lauf EINE Zeile: der Lauf des Heads und der des Mitarbeiters — nicht noch einmal aus dem Manni-Thread.
     expect(u.passiert.length).toBe(2);
     expect((await glocke('person-a')).some(g => g.art === 'agenten')).toBe(true);
     expect((await glocke('person-b')).some(g => g.art === 'agenten')).toBe(false);
@@ -218,8 +218,8 @@ describe('(1b) Ohne Arbeiter: ein Lauf wartet — und das sieht man', () => {
     const p = await import('node:path');
     const datei = p.join(ordner, 'system', 'takt.txt');
     rmSync(datei, { force: true });
-    const takt = (await import('@/app/api/zoe/takt/route')) as unknown as { POST: H };
-    await rufe(takt.POST, '/api/zoe/takt', sitzung('person-a'), {});
+    const takt = (await import('@/app/api/manni/takt/route')) as unknown as { POST: H };
+    await rufe(takt.POST, '/api/manni/takt', sitzung('person-a'), {});
     await new Promise(r => setTimeout(r, 50));
     expect(fs.existsSync(datei)).toBe(false);
   });
@@ -249,7 +249,7 @@ describe('(2) Vorschlag eines Heads → Freigabe → Wirkung dort, wo der Mensch
   let stapelRoute: { GET: H; POST: H };
   let tasksCreate: { POST: H };
   beforeAll(async () => {
-    stapelRoute = (await import('@/app/api/zoe/stapel/route')) as unknown as typeof stapelRoute;
+    stapelRoute = (await import('@/app/api/manni/stapel/route')) as unknown as typeof stapelRoute;
     tasksCreate = (await import('@/app/api/tasks/create/route')) as unknown as typeof tasksCreate;
     INTERN['/api/tasks/create'] = () => tasksCreate;
   });
@@ -258,7 +258,7 @@ describe('(2) Vorschlag eines Heads → Freigabe → Wirkung dort, wo der Mensch
     ki.folge.push(werkzeug(['create_task', { title: 'AUFGABE-MARKE-3 Angebot nachfassen', priority: 'high', space: 'privat', wer: 'person-b' }]), text('Liegt als Vorschlag bereit.'));
     const r = await rufe(faden.POST, '/api/agenten/faden', sitzung('person-a'), { aktion: 'senden', agent: { art: 'head', headId: 'sales' }, text: 'Leg eine Aufgabe zum Nachfassen an.' });
     expect(r.status).toBe(200);
-    const { lies } = await import('@/lib/zoe/stapel');
+    const { lies } = await import('@/lib/manni/stapel');
     const v = (await lies('offen')).find(x => x.werkzeug === 'create_task' && String(x.eingabe.title).includes('AUFGABE-MARKE-3'))!;
     expect(v).toMatchObject({ person: 'person-a', eingabe: { space: 'business' } });
     expect(String(v.anlass)).toMatch(/^Head of Sales/);
@@ -268,12 +268,12 @@ describe('(2) Vorschlag eines Heads → Freigabe → Wirkung dort, wo der Mensch
     const l = await rufe(laeufeRoute.GET, '/api/agenten/laeufe', sitzung('person-a'));
     expect((l.d.naechstes as { art: string; headId?: string }[]).some(n => n.art === 'freigabe' && n.headId === 'sales')).toBe(true);
     // Die andere Person sieht den Vorschlag nicht.
-    const b = await rufe(stapelRoute.GET, '/api/zoe/stapel', sitzung('person-b'));
+    const b = await rufe(stapelRoute.GET, '/api/manni/stapel', sitzung('person-b'));
     expect((b.d.vorschlaege as { id: string }[]).some(x => x.id === v.id)).toBe(false);
     // Freigeben — zweimal gleichzeitig: genau eine Aufgabe.
     const [x, y] = await Promise.all([
-      rufe(stapelRoute.POST, '/api/zoe/stapel', sitzung('person-a'), { id: v.id, entscheidung: 'freigeben' }),
-      rufe(stapelRoute.POST, '/api/zoe/stapel', sitzung('person-a'), { id: v.id, entscheidung: 'freigeben' }),
+      rufe(stapelRoute.POST, '/api/manni/stapel', sitzung('person-a'), { id: v.id, entscheidung: 'freigeben' }),
+      rufe(stapelRoute.POST, '/api/manni/stapel', sitzung('person-a'), { id: v.id, entscheidung: 'freigeben' }),
     ]);
     expect([x.status, y.status].sort()).toEqual([200, 409]);
     const tasks = (await db.loadJson<{ tasks: { title: string; space?: string; spaceId?: string; assignee?: string; projectId?: string }[] }>('tasks'))?.tasks ?? [];
@@ -288,7 +288,7 @@ describe('(2) Vorschlag eines Heads → Freigabe → Wirkung dort, wo der Mensch
     ki.folge.push(werkzeug(['crm_vorschlag', { art: 'segment', name: 'SEGMENT-MARKE Bestandskunden', kriterien: {}, begruendung: 'Für die Herbst-Kampagne.' }]), text('Segment liegt bereit.'));
     const r = await rufe(faden.POST, '/api/agenten/faden', sitzung('person-a'), { aktion: 'senden', agent: { art: 'head', headId: 'sales' }, text: 'Bau mir ein Segment für die Bestandskunden.' });
     expect(r.status).toBe(200);
-    const { lies } = await import('@/lib/zoe/stapel');
+    const { lies } = await import('@/lib/manni/stapel');
     const v = (await lies('offen')).find(x => x.bezug?.art === 'crm' && String(x.titel).includes('SEGMENT-MARKE'))!;
     expect(v).toBeDefined();
     const { headVonVorschlag } = await import('@/lib/agenten/katalog');
@@ -297,12 +297,12 @@ describe('(2) Vorschlag eines Heads → Freigabe → Wirkung dort, wo der Mensch
   });
 
   it('Ablehnen mit Grund zählt in die Annahmequote des Heads (Lernen), Freigeben ebenso', async () => {
-    const { lies, lege } = await import('@/lib/zoe/stapel');
+    const { lies, lege } = await import('@/lib/manni/stapel');
     const { annahmeFuerHead } = await import('@/lib/agenten/leistung');
     const { headDef } = await import('@/lib/agenten/katalog');
     const vorher = await annahmeFuerHead(headDef('sales')!, 'haus-a');
     const v = await lege({ werkzeug: 'create_task', gruppe: 'aufgaben', titel: 'Aufgabe', nachher: 'x', eingabe: { title: 'Abzulehnen' }, anlass: 'Head of Sales: Test', person: 'person-a', quelle: 'gespraech' });
-    const r = await rufe(stapelRoute.POST, '/api/zoe/stapel', sitzung('person-a'), { id: v.id, entscheidung: 'ablehnen', grund: 'passt gerade nicht' });
+    const r = await rufe(stapelRoute.POST, '/api/manni/stapel', sitzung('person-a'), { id: v.id, entscheidung: 'ablehnen', grund: 'passt gerade nicht' });
     expect(r.status).toBe(200);
     expect((await lies()).find(x => x.id === v.id)?.status).toBe('abgelehnt');
     const nachher = await annahmeFuerHead(headDef('sales')!, 'haus-a');
@@ -319,8 +319,8 @@ describe('(3) Skills und Hintergrundaufgaben über Takt, Arbeiter und „Als Nä
   const TESTS = [1, 2, 3].map(i => ({ eingabe: `Testfall ${i}: zwei offene Angebote`, erwartet: ['ein Entwurf je Angebot'] }));
   /** Eine Berliner Wandzeit an einem festen Tag als echte Zeit. */
   let wann: (tag: string, hhmm: string) => Date;
-  /** Was der Takt jetzt für Agenten einreihen würde (dieselbe Funktion wie POST /api/zoe/takt, nur die Agenten-Läufe). */
-  const taktAgenten = async (jetzt: Date) => (await (await import('@/lib/zoe/takt')).faellig(jetzt)).filter(f => f.auftrag.name === 'faden');
+  /** Was der Takt jetzt für Agenten einreihen würde (dieselbe Funktion wie POST /api/manni/takt, nur die Agenten-Läufe). */
+  const taktAgenten = async (jetzt: Date) => (await (await import('@/lib/manni/takt')).faellig(jetzt)).filter(f => f.auftrag.name === 'faden');
   const TAG1 = '2027-03-09'; // ein Dienstag (kein Feiertag)
   const TAG2 = '2027-03-10';
 
@@ -348,7 +348,7 @@ describe('(3) Skills und Hintergrundaufgaben über Takt, Arbeiter und „Als Nä
     expect(t.status, JSON.stringify(t.d)).toBe(200);
     expect((t.d.skill as { testlauf: { ok: boolean } }).testlauf.ok).toBe(true);
     // Ohne Wirkung: nichts im Stapel, keine Aufgabe.
-    const { lies } = await import('@/lib/zoe/stapel');
+    const { lies } = await import('@/lib/manni/stapel');
     expect((await lies('offen')).filter(v => String(v.anlass ?? '').includes('angebote-blick'))).toEqual([]);
     const ein = await rufe(skills.POST, '/api/agenten/skills', sitzung('person-a'), { aktion: 'aktivieren', id: skillId, stand: t.d.stand });
     expect(ein.status, JSON.stringify(ein.d)).toBe(200);
@@ -369,7 +369,7 @@ describe('(3) Skills und Hintergrundaufgaben über Takt, Arbeiter und „Als Nä
     vi.setSystemTime(wann(TAG1, '08:01'));
     const dran = await taktAgenten(new Date());
     expect(dran.map(f => (f.auftrag.eingabe as { skillId?: string }).skillId)).toEqual([skillId]);
-    const { reihe } = await import('@/lib/zoe/auftraege');
+    const { reihe } = await import('@/lib/manni/auftraege');
     await reihe(dran.map(f => f.auftrag));
     vi.setSystemTime(wann(TAG1, '08:02'));
     expect(await taktAgenten(new Date())).toEqual([]); // eingereiht — nicht noch einmal
@@ -393,7 +393,7 @@ describe('(3) Skills und Hintergrundaufgaben über Takt, Arbeiter und „Als Nä
       vi.setSystemTime(wann(TAG2, '15:00'));
       const dran = await taktAgenten(new Date());
       expect(dran).toHaveLength(1);
-      const { reihe } = await import('@/lib/zoe/auftraege');
+      const { reihe } = await import('@/lib/manni/auftraege');
       await reihe(dran.map(f => f.auftrag));
       vi.setSystemTime(wann(TAG2, '15:01'));
       expect(await taktAgenten(new Date())).toEqual([]);
@@ -445,7 +445,7 @@ describe('(4) Eingebaute Heads (Sales/Marketing/Event, Finance) im Agenten-Berei
     // Zwei für person-a (eigene + „beide“), nicht die der anderen Person; dieselbe Zahl in Kopf und „Als Nächstes“.
     expect(sales.zaehler.freigaben).toBeGreaterThanOrEqual(2);
     expect(zeile?.anzahl).toBe(sales.zaehler.freigaben);
-    const stapel = (await rufe((await import('@/app/api/zoe/stapel/route') as unknown as { GET: H }).GET, '/api/zoe/stapel', sitzung('person-a'))).d.offen as number;
+    const stapel = (await rufe((await import('@/app/api/manni/stapel/route') as unknown as { GET: H }).GET, '/api/manni/stapel', sitzung('person-a'))).d.offen as number;
     const { freigabenBeiHeads } = await import('@/components/os/agenten/regeln');
     expect(freigabenBeiHeads((a.d.ueberblick as { freigaben: { anzahl: number } }).freigaben.anzahl, stapel)).toBe(2);
     await db.saveJson('head-sales', { berichte: [], letzte: {}, versuche: {}, vorschlaege: [] });
@@ -462,7 +462,7 @@ describe('(4) Eingebaute Heads (Sales/Marketing/Event, Finance) im Agenten-Berei
 // ── (5) Kontext der Heads und leere Instanz ──────────────────────────────────────────────────────────────────────────────
 
 describe('(5) Leere Instanz und ohne KI-Schlüssel: alles startet, Leerzustände statt Ausnahmen', () => {
-  it('ohne Schlüssel: Agenten-Seite, Läufe und Threads antworten; ZOE und Head sagen klar, dass der Schlüssel fehlt', async () => {
+  it('ohne Schlüssel: Agenten-Seite, Läufe und Threads antworten; Manni und Head sagen klar, dass der Schlüssel fehlt', async () => {
     const alt = process.env.ANTHROPIC_API_KEY;
     delete process.env.ANTHROPIC_API_KEY;
     try {
@@ -483,7 +483,7 @@ describe('(5) Leere Instanz und ohne KI-Schlüssel: alles startet, Leerzustände
   });
 });
 
-describe('(5) Kontext: Jahresziele wie im Agenten-Überblick — bei ZOE und beim Head (Business nie Privat)', () => {
+describe('(5) Kontext: Jahresziele wie im Agenten-Überblick — bei Manni und beim Head (Business nie Privat)', () => {
   beforeAll(async () => {
     const jahr = Number((await import('@/lib/zeit')).localDay().slice(0, 4));
     await db.saveJson('ziele', { jahr: [
@@ -495,7 +495,7 @@ describe('(5) Kontext: Jahresziele wie im Agenten-Überblick — bei ZOE und bei
   });
   afterAll(() => { echt.brain = false; });
 
-  it('Überblick, ZOE und Head lesen dieselben Jahresziele — der Business-Head und das Konto „nur Business“ ohne die privaten', async () => {
+  it('Überblick, Manni und Head lesen dieselben Jahresziele — der Business-Head und das Konto „nur Business“ ohne die privaten', async () => {
     const a = await rufe(agentenRoute.GET, '/api/agenten', sitzung('person-a'));
     const titel = ((a.d.ueberblick as { ziele: { titel: string }[] }).ziele).map(z => z.titel).join(' | ');
     expect(titel).toContain('ZIEL-BUSINESS-MARKE');
@@ -503,9 +503,9 @@ describe('(5) Kontext: Jahresziele wie im Agenten-Überblick — bei ZOE und bei
     expect(titel).not.toContain('ZIEL-ALT-MARKE');
     ki.folge.push(text('Ich kenne eure Ziele.'));
     await zoe('person-a', { message: 'Woran arbeiten wir dieses Jahr?', zoeFaden: 'neu' });
-    const zoeSystem = JSON.stringify(ki.anfragen.at(-1)!.system);
-    expect(zoeSystem).toContain('ZIEL-BUSINESS-MARKE');
-    expect(zoeSystem).toContain('ZIEL-PRIVAT-MARKE');
+    const manniSystem = JSON.stringify(ki.anfragen.at(-1)!.system);
+    expect(manniSystem).toContain('ZIEL-BUSINESS-MARKE');
+    expect(manniSystem).toContain('ZIEL-PRIVAT-MARKE');
     ki.folge.push(text('Strategie kennt die Business-Ziele.'));
     await rufe(faden.POST, '/api/agenten/faden', sitzung('person-a'), { aktion: 'senden', agent: { art: 'head', headId: 'strategie' }, text: 'Welche Ziele gelten?' });
     const headSystem = JSON.stringify(ki.anfragen.at(-1)!.system);
@@ -547,22 +547,22 @@ describe('(6) Einen Schritt weiter', () => {
     expect(ki.anfragen.length).toBe(1);
   });
 
-  it('Thread löschen nimmt ALLE Threads darunter mit (ZOE → Head → Mitarbeiter) — und ihre wartenden Läufe laufen nicht mehr', async () => {
+  it('Thread löschen nimmt ALLE Threads darunter mit (Manni → Head → Mitarbeiter) — und ihre wartenden Läufe laufen nicht mehr', async () => {
     ki.folge.push(werkzeug(['an_head', { head: 'sales', auftrag: 'Bereite das Nachfassen vor.' }]), text('Ist bei Sales.'));
     const z = await zoe('person-a', { message: 'Nachfassen an Sales.', zoeFaden: 'neu' });
-    const zoeId = String(z.d.fadenId);
+    const manniId = String(z.d.fadenId);
     ki.folge.push(werkzeug(['an_mitarbeiter', { mitarbeiter: 'sales-nachfassen', auftrag: AUFTRAG }]), text('Nachfassen beauftragt.'));
     await arbeiterRunde();
-    const kopf = (await bestand('person-a')).find(f => f.elternId === zoeId)!;
+    const kopf = (await bestand('person-a')).find(f => f.elternId === manniId)!;
     const kind = (await bestand('person-a')).find(f => f.elternId === kopf.id)!;
     expect(kind.lauf?.status).toBe('wartet');
     // Eine offene Plan-Freigabe des Head-Threads im Stapel (wie sie planStapeln ablegt).
-    const { lege, hole } = await import('@/lib/zoe/stapel');
+    const { lege, hole } = await import('@/lib/manni/stapel');
     const { planBezug, PLAN_WERKZEUG, AGENTEN_GRUPPE_PLAN } = await import('@/lib/agenten/plan-stapel');
     const plan = await lege({ werkzeug: PLAN_WERKZEUG, gruppe: AGENTEN_GRUPPE_PLAN, titel: 'Plan von Head of Sales', nachher: '• x', eingabe: { fadenId: kopf.id, planId: 'pl-test-0001' }, anlass: 'Head of Sales: mehr als 2 Mitarbeiter', person: 'person-a', quelle: 'lauf', bezug: planBezug(kopf.id, 'pl-test-0001') });
     const { fadenStand } = await import('@/lib/agenten/faeden');
-    const zf = (await fadenVon('person-a', zoeId))!;
-    const weg = await rufe(faden.POST, '/api/agenten/faden', sitzung('person-a'), { aktion: 'loeschen', fadenId: zoeId, stand: fadenStand(zf) });
+    const zf = (await fadenVon('person-a', manniId))!;
+    const weg = await rufe(faden.POST, '/api/agenten/faden', sitzung('person-a'), { aktion: 'loeschen', fadenId: manniId, stand: fadenStand(zf) });
     expect(weg.status).toBe(200);
     expect((await hole(plan.id))?.status).toBe('fehlgeschlagen');
     const rest = (await bestand('person-a')).map(f => f.id);
@@ -575,7 +575,7 @@ describe('(6) Einen Schritt weiter', () => {
   });
 
   it('ein Lauf, dessen Ziel es nicht mehr gibt (Skill gelöscht), endet EINMAL — kein dreifaches Neueinreihen', async () => {
-    const { reihe } = await import('@/lib/zoe/auftraege');
+    const { reihe } = await import('@/lib/manni/auftraege');
     const e = { art: 'skill', skillId: 'sk-00000000-0000-4000-8000-00000000dead', headId: 'sales', ausloeser: 'hand' };
     await reihe([{ art: 'agent', name: 'faden', auftrag: JSON.stringify(e), eingabe: e, person: 'person-a', anlass: 'Agenten-Lauf' }]);
     await arbeiterRunde();
@@ -585,7 +585,7 @@ describe('(6) Einen Schritt weiter', () => {
   });
 
   it('ein abgebrochener Lauf legt nicht ALLE geplanten Agenten-Läufe still (Pause nach Fehlschlag je Ziel)', async () => {
-    const { wartenNachFehler } = await import('@/lib/zoe/takt');
+    const { wartenNachFehler } = await import('@/lib/manni/takt');
     const heute = (await import('@/lib/zeit')).localDay();
     const jetzt = new Date();
     const spur = [{ name: 'faden', tag: heute, status: 'fehler', zeit: jetzt.toISOString(), beendet: jetzt.toISOString(), eingabe: { art: 'faden', fadenId: 'fd-anderer' } }];
@@ -600,7 +600,7 @@ describe('(6) Einen Schritt weiter', () => {
     const p = await rufe(laeufeRoute.POST, '/api/agenten/laeufe', sitzung('person-a'), { aktion: 'planen', kostenBestaetigt: true, aufgabe: { agent: { art: 'head', headId: 'strategie' }, titel: 'Wochenblick', auftrag: 'Fass die Woche zusammen.', zeitplan: { art: 'einmalig', wann: `${morgen}T10:00:00` }, kostenGrenzeCent: 7 } });
     expect(p.status, JSON.stringify(p.d)).toBe(200);
     const planId = String((p.d.aufgabe as { id: string }).id);
-    const { reihe } = await import('@/lib/zoe/auftraege');
+    const { reihe } = await import('@/lib/manni/auftraege');
     const e = { art: 'plan', planId, headId: 'strategie' };
     await reihe([{ art: 'agent', name: 'faden', auftrag: JSON.stringify(e), eingabe: e, person: 'person-a', anlass: 'Takt: Agenten-Zeitplan' }]);
     ki.folge.push(text('Woche zusammengefasst.'));

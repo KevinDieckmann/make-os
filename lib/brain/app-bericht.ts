@@ -3,7 +3,7 @@
 // Vorschlag „App-Tagesbericht JJJJ-MM-TT“ in die Brain-Inbox des Server-Vaults (lib/brain/inbox.ts — Menschen
 // nehmen an oder lehnen ab, der bestehende Abgleich deploy/vault-abgleich.sh schiebt ihn nach GitHub):
 // erledigte Aufgaben je Projekt, neue/geänderte Projekt-Notizen (Titel + Kurzfassung), Angebote, Deal-Stufen,
-// Mandate neu/beendet, ZOE-Entscheidungen, Zeit je Mandat der Woche — Leitplanken in lib/brain/app-material.ts.
+// Mandate neu/beendet, Manni-Entscheidungen, Zeit je Mandat der Woche — Leitplanken in lib/brain/app-material.ts.
 // Deterministisch, ohne Modellaufruf. Idempotent je Tag (auch nach Annehmen/Ablehnen kein Zweiter), nichts, wenn
 // nichts passiert ist. Kein Schreiben ohne konfigurierten Server-Vault (lib/brain/vault-ziel.ts) — Hinweis im Log.
 
@@ -41,7 +41,7 @@ export async function appTagesbericht(tag = localDay()): Promise<BerichtErgebnis
     const text = roh.length <= BERICHT_MAX ? roh : `${roh.slice(0, roh.lastIndexOf('\n', BERICHT_MAX - 120))}\n\n*(Bericht gekürzt — vollständig in der App und im Wochenrückblick unter _App/Woche.)*`;
     const r = await vorschlagAblegen({
       titel: berichtTitel(tag), text, ziel: 'neu', zielOrdner: '90. Protokolle/App', vertraulichkeit: 'gemeinsam', erstelltVon: 'zoe',
-      begruendung: 'Tagesmaterial aus der App (Aufgaben, Projekte, Angebote, Deals, Mandate, ZOE-Freigaben, Zeit) — damit das Brain vollständig bleibt.',
+      begruendung: 'Tagesmaterial aus der App (Aufgaben, Projekte, Angebote, Deals, Mandate, Manni-Freigaben, Zeit) — damit das Brain vollständig bleibt.',
       quelle: 'MAKE OS · App-Bestände',
     }, { tag, einmalig: true });
     if (!r.ok) return { ok: false, geschrieben: false, text: `Tagesbericht nicht abgelegt: ${r.fehler}` };

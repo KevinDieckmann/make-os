@@ -107,7 +107,7 @@ async function insRegister(neu: { id: string; kontostand: number }[], person: st
  * Einzelne Einträge ändern statt der ganzen Datei.
  *
  * Zwei-Fenster-Fundament: Malin pflegt Rechnungen, Kevin lässt nebenher einen
- * Beleg von ZOE buchen — vorher schrieb jeder Weg den KOMPLETTEN Finanzplan
+ * Beleg von Manni buchen — vorher schrieb jeder Weg den KOMPLETTEN Finanzplan
  * zurück und überschrieb still die Arbeit des anderen. Jetzt geht nur der eine
  * geänderte Eintrag raus, und zwar in der benannten Liste.
  *
@@ -172,9 +172,9 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ ok: false, error: nein.fehler, ...(nein.konflikte ? { konflikte: nein.konflikte } : {}), ...aktuell, stand: aktuell }, { status: nein.status });
   }
   if (grenze) return NextResponse.json({ ok: false, error: grenze }, { status: istGrenzFehler(grenze) ? 413 : 400 });
-  // Änderungsprotokoll (09.10., „ZOE-Schreibwege“): Kennungen + Feldnamen, nie Werte — ZOE schreibt seither über diesen Weg (`werAus`: zoe + Person).
+  // Änderungsprotokoll (09.10., „Manni-Schreibwege“): Kennungen + Feldnamen, nie Werte — Manni schreibt seither über diesen Weg (`werAus`: zoe + Person).
   await protokolliereBestand('finanzplan', vorherStand, sauberFile(next), werAus(req));
-  // Kontostand über ZOE (Dienstweg mit Person) steht im Register mit Herkunft „zoe“ — wie bisher, als das Werkzeug ihn selbst eintrug.
+  // Kontostand über Manni (Dienstweg mit Person) steht im Register mit Herkunft „zoe“ — wie bisher, als das Werkzeug ihn selbst eintrug.
   await insRegister(neueStaende, zugang.person, istDienst(req) ? 'zoe' : 'liquiditaet');
   const stand = mitFassung(sauberFile(next));
   return NextResponse.json({ ok: true, angewandt, ...stand, stand });

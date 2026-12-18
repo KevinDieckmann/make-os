@@ -37,8 +37,8 @@ describe('WhatsappAntwort', () => {
   it('Fenster offen → Textfeld + „Senden“ (Wahl Nachricht/Vorlage); zu → nur der Vorlagen-Wähler', async () => {
     const { WhatsappAntwort } = await import('@/components/os/whatsapp');
     const bis = new Date(Date.now() + 3600_000).toISOString();
-    const offen = renderToStaticMarkup(h(WhatsappAntwort, { gespraech: 'wa~pf-x~491', fenster: { offen: true, bis, restMin: 60 }, entwurf: 'Vorschlag von ZOE' }));
-    expect(offen).toContain('<textarea'); expect(offen).toContain('Vorschlag von ZOE'); expect(offen).toMatch(/>Senden</); expect(offen).toMatch(/Vorlage/);
+    const offen = renderToStaticMarkup(h(WhatsappAntwort, { gespraech: 'wa~pf-x~491', fenster: { offen: true, bis, restMin: 60 }, entwurf: 'Vorschlag von Manni' }));
+    expect(offen).toContain('<textarea'); expect(offen).toContain('Vorschlag von Manni'); expect(offen).toMatch(/>Senden</); expect(offen).toMatch(/Vorlage/);
     const zu = renderToStaticMarkup(h(WhatsappAntwort, { gespraech: 'wa~pf-x~491', fenster: { offen: false, bis: null, restMin: null } }));
     expect(zu).not.toContain('<textarea'); expect(zu).toContain('data-whatsapp="vorlagen"'); expect(zu).toMatch(/Vorlage senden/);
   });

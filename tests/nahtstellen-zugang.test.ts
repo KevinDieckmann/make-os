@@ -2,7 +2,7 @@
 // Pakete, die je für sich richtig sind, ergaben zusammen eine Lücke. Wächter für die behobenen Nahtstellen:
 //   (1) Instanz-Export (05.10., „nur Inhaber“) × mehrere Inhaber (R9, 09.10.): der Export enthält JEDEN Bestand entschlüsselt — ein weiterer
 //       Inhaber bekäme so Gesundheit, Journal, „nur ich“ der anderen Person. „Inhaber heißt Verwaltung, nicht Einsicht“ → nur der Haupt-Inhaber.
-//   (2) Instanz-Export ohne Zugangsdaten (09.10.) × ZOE-Kanäle: offene Kopplungs-/Bestätigungscodes (Telegram, ZOE auf WhatsApp) nie in der Datei.
+//   (2) Instanz-Export ohne Zugangsdaten (09.10.) × Manni-Kanäle: offene Kopplungs-/Bestätigungscodes (Telegram, Manni auf WhatsApp) nie in der Datei.
 //   (3) KI-Budget (Anbieter-Tor, 09.10.) × mehrere Inhaber: die Warnung geht an JEDEN Inhaber (Regel „Meldungen an den Inhaber an alle“).
 //   (4) Konto löschen × KI-Medien-Auftragsbuch × wiedervergebene Speichernamen: nichts der gelöschten Person fällt einem neuen Konto zu.
 //   (5) Art. 15/17 über die neuen KI-Bestände (Tiefenbericht, KI-Medien) und die Konto-Auskunft (Verarbeitung „KI über weitere Anbieter“).
@@ -28,7 +28,7 @@ mkdirSync(process.env.MAKE_VAULT_DIR, { recursive: true });
 
 const PW = 'TESTPASSWORT-nahtstellen-zugang';
 const G = { erste: 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP', zweite: 'KRUGS4ZANFZSAYJAORSXG5BAMNXWIZJA' };
-const MARKE = { journal: 'NAHT-GEHEIM-JOURNAL-ERSTE', telegramCode: 'NAHTC2', zoeCode: 'NAHT-GEHEIM-ZOE-CODE-HASH' };
+const MARKE = { journal: 'NAHT-GEHEIM-JOURNAL-ERSTE', telegramCode: 'NAHTC2', zoeCode: 'NAHT-GEHEIM-Manni-CODE-HASH' };
 const sitzung = (p: string) => ({ 'content-type': 'application/json', 'x-make-user': p });
 
 let db: typeof import('@/lib/store/local-db');
@@ -52,7 +52,7 @@ beforeAll(async () => {
   ], einladungen: [], einstellungen: { hauptInhaber: 'erste' } });
   // Persönlicher Bestand der ersten Person (nicht geteilt) — darf nie über einen Weg der zweiten Inhaberin hinaus.
   await db.saveJson('journal--erste', { '2026-10-01': { text: MARKE.journal } });
-  // Offene Codes: Telegram-Kopplung (Klartext) und ZOE auf WhatsApp (Fingerabdruck eines 6-Zeichen-Codes).
+  // Offene Codes: Telegram-Kopplung (Klartext) und Manni auf WhatsApp (Fingerabdruck eines 6-Zeichen-Codes).
   const bis = new Date(Date.now() + 10 * 60_000).toISOString();
   await db.saveJson('telegram', { kopplungen: [], codes: { [MARKE.telegramCode]: { person: 'erste', bis } } });
   await db.saveJson('zoe-kanal--erste', { v: 1, status: 'wartet', nummer: '491700000009', code: { hash: MARKE.zoeCode, bis, versuche: 0 }, ereignisse: [] });

@@ -49,11 +49,11 @@ export async function kontaktformularBereit(): Promise<KontaktformularBereit | n
   const e = await ladeKontaktformularEinstellungen();
   if (!e.aktiv) return null;
   const { ladeCheckEinstellungen } = await import('@/lib/check/speicher');
-  const { hinweisLaden, zoeKontext } = await import('@/lib/check/server');
+  const { hinweisLaden, manniKontext } = await import('@/lib/check/server');
   const c = await ladeCheckEinstellungen();
   const h = await hinweisLaden(c);
   if (!h) return null;
-  const k = await zoeKontext(c);
+  const k = await manniKontext(c);
   return {
     marke: k.marke, gastgeber: k.gastgeber,
     hinweis: { zeilen: datenschutzZeilen(c.verantwortlich?.trim() || (await verantwortlicherText()) || '', h.link), link: h.link },

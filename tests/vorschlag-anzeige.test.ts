@@ -1,7 +1,7 @@
 // Freigaben (Abnahme 14.10., B10): jeder Eintrag zeigt Titel · Was · Wofür · Bezug — nie nur „Einzelheiten in der Inbox“, nie leer.
 // Rein, erfundene Daten (@example.invalid).
 import { describe, it, expect } from 'vitest';
-import { vorschlagAnzeige } from '@/lib/zoe/vorschlag-anzeige';
+import { vorschlagAnzeige } from '@/lib/manni/vorschlag-anzeige';
 
 describe('vorschlagAnzeige', () => {
   it('Inbox-Vorschlag: Titel = vorbereitete Aufgabe (Betreff), Was = anlegen + fällig, Wofür = Absender + Erkanntes, Link ins Gespräch', () => {
@@ -22,15 +22,15 @@ describe('vorschlagAnzeige', () => {
     expect(a.leer).toBe(true);
     expect(a.titel).toBe('Älterer Vorschlag ohne Beschreibung (create task)');
     expect(a.was).toContain('nicht gespeichert');
-    expect(a.wofuer).toBe('ZOE hat keinen Grund genannt.');
+    expect(a.wofuer).toBe('Manni hat keinen Grund genannt.');
     expect(a.link).toEqual({ href: '/os/aufgaben', text: 'Zu Aufgaben' });
   });
   it('Allgemein: Was aus vorher → nachher, Wofür mit Herkunft (anlassText), Bezug Aufgabe → Aufgabe', () => {
     const a = vorschlagAnzeige({ titel: 'Status ändern', vorher: 'offen', nachher: 'in Arbeit', anlass: 'Lücke am Dienstag', quelle: 'lauf', bezug: { art: 'aufgabe', id: 't-1' } });
-    expect(a).toMatchObject({ titel: 'Status ändern', was: 'offen → in Arbeit', wofuer: 'ZOE: Lücke am Dienstag', link: { text: 'Zur Aufgabe' } });
+    expect(a).toMatchObject({ titel: 'Status ändern', was: 'offen → in Arbeit', wofuer: 'Manni: Lücke am Dienstag', link: { text: 'Zur Aufgabe' } });
     expect(a.link!.href).toContain('t-1');
     // ohne Grund und ohne Bezug: nichts Leeres, Bereich der Gruppe
     const b = vorschlagAnzeige({ titel: 'Aufgabe anlegen', nachher: '„Angebot nachfassen“', gruppe: 'inbox' });
-    expect(b).toMatchObject({ titel: 'Aufgabe anlegen', was: '„Angebot nachfassen“', wofuer: 'ZOE hat keinen Grund genannt.', link: { href: '/os/inbox', text: 'Zu Postfach' } });
+    expect(b).toMatchObject({ titel: 'Aufgabe anlegen', was: '„Angebot nachfassen“', wofuer: 'Manni hat keinen Grund genannt.', link: { href: '/os/inbox', text: 'Zu Postfach' } });
   });
 });

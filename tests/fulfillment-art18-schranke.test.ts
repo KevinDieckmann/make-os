@@ -1,5 +1,5 @@
 // ─── Gesamtprüfung 18.10. (L3 B6/B7): Fulfillment-Analyse — Art. 18 nie ans Modell, Stundenbudget je Person ──────────────────────────────
-// B6: Personenkarten, deren verknüpfter Kontakt eingeschränkt ist (Art. 18), gingen über ZOE `fulfillment_lage` und das Agenten-Werkzeug
+// B6: Personenkarten, deren verknüpfter Kontakt eingeschränkt ist (Art. 18), gingen über Manni `fulfillment_lage` und das Agenten-Werkzeug
 // `dossier_teile` weiter an den KI-Anbieter. Jetzt fallen sie heraus, nur ihre Zahl bleibt. B7: die Analyse-Route (bis zu 20 Modellaufrufe mit
 // Web-Suche bzw. der Tiefenbericht) lief ohne `modellSchranke` (Regel 7). Eigener Datenordner, erfundene Daten (@example.invalid).
 import { describe, it, expect, afterAll, vi } from 'vitest';
@@ -30,7 +30,7 @@ describe('B6: Karten eingeschränkter Kontakte gehen nie ans Modell', () => {
     expect(ausgeblendetText(2)).toMatch(/^2 Karten ausgeblendet \(Art\. 18/);
   });
   it('beide Wege ans Modell filtern über dieselbe Stelle', () => {
-    for (const f of ['lib/fulfillment/analyse/zoe-werkzeug.ts', 'lib/fulfillment/analyse/werkzeuge.ts']) {
+    for (const f of ['lib/fulfillment/analyse/manni-werkzeug.ts', 'lib/fulfillment/analyse/werkzeuge.ts']) {
       const q = lies(f);
       expect(q, f).toContain('kartenOhneEingeschraenkte(');
       expect(q, f).toContain('eingeschraenkteKennungen()');

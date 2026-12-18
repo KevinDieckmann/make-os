@@ -4,7 +4,7 @@
 // Teil der einen Datenschutz-Seite (components/os/DatenschutzView.tsx). Vier Karten, alle nur für die angemeldete Person (die Server-Routen prüfen das, die Oberfläche stellt nur ein):
 //   1. Gesundheit (Art. 9): drei getrennte Einwilligungen mit Wortlaut, Fassung, Zeitpunkt und Widerruf, Nachweis-Liste
 //   2. KI-Schalter: eigene (Hintergrund-KI, Web-Suche, Bereiche) — der Inhaber zusätzlich die der Instanz
-//   3. Telegram: Ausnahme „ZOE-Antworten vollständig über Telegram“ mit Hinweistext (Vorgabe aus)
+//   3. Telegram: Ausnahme „Manni-Antworten vollständig über Telegram“ mit Hinweistext (Vorgabe aus)
 //   4. KI-Protokoll: was an das Modell ging — nur Metadaten — und die Auskunft nach Art. 15 als Datei
 
 import { hauch } from '@/lib/make-one/hauch';

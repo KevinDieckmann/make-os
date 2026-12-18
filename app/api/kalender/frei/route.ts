@@ -3,7 +3,7 @@
 // `zeit=freizeit` sucht abends/am Wochenende statt in der Arbeitszeit, höchstens ein Vorschlag je Tag (Paar „Neues zu zweit“).
 //   → { ok, vorschlaege: [{ start, ende, tag, feiertag? }], von, bis }
 // Nur Zeiten, nie Titel (auch private Termine der anderen Person sind nur „belegt“). Die Rechnung ist die eine
-// Lesefunktion `freieZeitFuer` (lib/kalender/freie-zeit.ts) — dieselbe nutzen Buchungsseite, ZOE und Angebot.
+// Lesefunktion `freieZeitFuer` (lib/kalender/freie-zeit.ts) — dieselbe nutzen Buchungsseite, Manni und Angebot.
 // Nur der Haushalt des Inhabers (wie der Kalender); nur lesen.
 
 import { NextResponse } from 'next/server';

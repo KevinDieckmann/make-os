@@ -22,7 +22,7 @@ import { darfSteuern } from '@/lib/zugang/steuern';
 import { teamStand, teamSpeicherName, type TeamDatei } from '@/lib/make-one/team-speicher';
 import { protokolliere } from '@/lib/store/aenderungsprotokoll';
 import { verfuegbarkeitFuer } from '@/lib/kalender/verfuegbarkeit';
-import { speicherFuer } from '@/lib/zoe/raum';
+import { speicherFuer } from '@/lib/manni/raum';
 import type { VitalsLog } from '@/lib/vitals';
 import { ladeZeit } from '@/lib/zeitmessung/speicher';
 import { bloeckeImZeitraum, berlinTag, arbeitsPruefer, aufgabeKurz } from '@/lib/zeitmessung/einheiten';
@@ -263,7 +263,7 @@ async function verborgeneMeilensteinPosten(person: string | null): Promise<Set<s
 
 /**
  * Nur die Kennzahlen der Säule „Kapazität“ (Business-Index) — Summen, nie Einzelwerte. Fehler → null (Säule zählt nicht).
- * Ohne Gesundheits-Ableitung (DSGVO-Prüfung 04.10., Art. 9): der Index geht an ZOE, in den Verlauf und in Berichte — der
+ * Ohne Gesundheits-Ableitung (DSGVO-Prüfung 04.10., Art. 9): der Index geht an Manni, in den Verlauf und in Berichte — der
  * Erholungs-Faktor bleibt in der Kapazität (`ohneGesundheit`).
  */
 export async function kapaKennzahlenFuerIndex(heute = localDay()): Promise<KapaKennzahlen | null> {

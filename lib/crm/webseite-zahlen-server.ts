@@ -1,5 +1,5 @@
 // ─── Website-Zahlen für den Traktions-Index — Laden (Server, 31.10., Website-Anbau) ─────────────────────────────────────────────────────
-// EINE Lesestelle für alle Aufrufer des Traktions-Index (Überblick, Business-Index, ZOE, Agenten-Kontext) — eine Zahl überall. Nur Schalter und
+// EINE Lesestelle für alle Aufrufer des Traktions-Index (Überblick, Business-Index, Manni, Agenten-Kontext) — eine Zahl überall. Nur Schalter und
 // Tage abgeschlossener Checks, nie Adressen. Wirft nie (Fehler → undefined = Lücke, der Index ist dann der bisherige).
 
 import { tagVon } from '@/lib/zeit';

@@ -1,6 +1,6 @@
 // ─── Die Heads: Sales, Marketing, Event ─────────────────────────────────────
 // GET  → Freigabe-Liste, letzte Berichte, Modi
-// POST { aktion: 'lauf', modus, frage? } → ein Lauf (Hand oder ZOE)
+// POST { aktion: 'lauf', modus, frage? } → ein Lauf (Hand oder Manni)
 // POST { aktion: 'daten', modus } → das Datenpaket, das der Head sähe (ohne Modell)
 // POST { aktion: 'merken', text } / { aktion: 'vergessen', id } → Gedächtnis des Heads
 // POST { aktion: 'autonomie', an } → interne Kleinigkeiten selbst erledigen an/aus
@@ -8,7 +8,7 @@
 // POST { aktion: 'entscheiden', id, status, grund?, entwurf? } → abgelehnt mit
 //      Grund (daraus lernt der Head), angenommen mit dem übernommenen Entwurf;
 //      art „merken“ angenommen → Merksatz ins Gedächtnis. Beitrag/Newsletter
-//      (02.11., M2 K1) → echter Entwurf im Redaktionsplan (wie ZOE), nie eine
+//      (02.11., M2 K1) → echter Entwurf im Redaktionsplan (wie Manni), nie eine
 //      Aufgabe. Kampagne → Entwurf, eine laufende gleiche wird weiterverwendet.
 //      Sonst: mit Person und Frist wird es deren nächster Schritt (erscheint
 //      dann in der Power Hour; nie bei Pflicht-/Meta-Arten wie Art. 14), sonst
@@ -36,7 +36,7 @@ import { KENNZAHL_ART, kennzahlAufgabe } from '@/lib/heads/kennzahlen-modus';
 import { kontaktFuerHead } from '@/lib/heads/paket';
 import { istInhaltKanal } from '@/lib/heads/pruefer';
 import { einstellungAus } from '@/lib/crm/marketing';
-import { uebersicht } from '@/lib/zoe/verbrauch';
+import { uebersicht } from '@/lib/manni/verbrauch';
 import { ladeCrm, aendereCrm, wendeCrmAn, type CrmAnwendung } from '@/lib/crm/speicher';
 import { planen } from '@/lib/crm/kampagnen';
 import { localDay, tagVon } from '@/lib/zeit';
@@ -99,7 +99,7 @@ const inhaltKennung = (praefix: string, id: string) => `${praefix}-${id}`.toLowe
 const BEITRAG_KANAL: Record<string, string> = { linkedin_beitrag: 'linkedin', newsletter: 'newsletter', instagram: 'sonstig' };
 
 /**
- * Beitrag bzw. Newsletter-Ausgabe aus einem angenommenen Vorschlag (02.11., M2 K1) — derselbe Schreibweg wie ZOE (`crm_vorschlag`
+ * Beitrag bzw. Newsletter-Ausgabe aus einem angenommenen Vorschlag (02.11., M2 K1) — derselbe Schreibweg wie Manni (`crm_vorschlag`
  * beitrag_entwurf/newsletter_entwurf → PATCH /api/crm/bestand → `wendeCrmAn` mit Säuberung, Personen-Schranke, Grenzen), hier ohne den
  * Umweg über die Route. Mit Entwurf (bearbeitet: `entwurfFinal`) ein Entwurf, sonst eine Idee mit dem Ideen-Text; `quellen` = Personen, aus
  * deren Gesprächen das Thema stammt (nur vorhandene, nicht gesperrte). Veröffentlicht/versendet wird nichts. Idempotent über die Kennung.
@@ -201,7 +201,7 @@ export async function POST(req: Request, props: { params: Promise<{ head: string
   const params = await props.params;
   const h = headAus(params);
   if (!h) return NextResponse.json({ ok: false, fehler: 'Unbekannter Head.' }, { status: 404 });
-  // Der Schalter unter /os/agenten gilt auch für den direkten Aufruf (27.09.) — vorher nur für ZOE und den Takt.
+  // Der Schalter unter /os/agenten gilt auch für den direkten Aufruf (27.09.) — vorher nur für Manni und den Takt.
   const agentCfg = await resolveAgent(AGENT_ID[h]); if (!agentCfg.enabled) return NextResponse.json({ ok: false, fehler: disabledResponse(agentCfg).error, disabled: true }, { status: 409 });
   let b: { aktion?: string; modus?: string; frage?: string; ausgeloest?: string; id?: string; status?: string; grund?: string; entwurf?: string; text?: string };
   try { b = await jsonBegrenzt(req); } catch (e) { return jsonZuGross(e) ?? NextResponse.json({ ok: false, fehler: 'Kein JSON.' }, { status: 400 }); }

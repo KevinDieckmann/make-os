@@ -106,7 +106,7 @@ export function HaushaltZuordnung() {
             const f: Freigabe = k.freigabe ?? { gesellschaften: [], module: [] };
             return (
               <div style={{ display: 'grid', gap: 6, margin: '0 0 10px' }}>
-                <div style={{ fontSize: TYP.bedien, color: C.inkDim }}>Freigegeben für {k.name} — alles andere sieht das Konto nicht (auch keine Finanzen, kein CRM, keine Kontakte, kein Kalender, keine Inbox, kein ZOE):</div>
+                <div style={{ fontSize: TYP.bedien, color: C.inkDim }}>Freigegeben für {k.name} — alles andere sieht das Konto nicht (auch keine Finanzen, kein CRM, keine Kontakte, kein Kalender, keine Inbox, kein Manni):</div>
                 <div role="group" aria-label={`Gesellschaften für ${k.name}`} style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                   {FREI_GESELLSCHAFTEN.map(g => { const an = f.gesellschaften.includes(g); return (
                     <Knopf key={g} leise={!an} farbe={an ? LEUCHT.business : undefined} onClick={async () => { await freigeben(k, { ...f, gesellschaften: umschalten(f.gesellschaften, g) }); }}>{an ? '✓ ' : ''}{finanzOrtName(g)}</Knopf>

@@ -1,5 +1,5 @@
-// ─── Wächter: Chat je Bereich (10.10., Auftrag: „ZOE unten so einstellen, dass sie den Chat immer passend zur Maske annimmt: im Sales der Head
-// of Sales, im Marketing der Head of Marketing usw. — und dann können wir immer zu ZOE umschalten.“) ──────────────────────────────────────
+// ─── Wächter: Chat je Bereich (10.10., Auftrag: „Manni unten so einstellen, dass sie den Chat immer passend zur Maske annimmt: im Sales der Head
+// of Sales, im Marketing der Head of Marketing usw. — und dann können wir immer zu Manni umschalten.“) ──────────────────────────────────────
 // (1) Die EINE Zuordnung Seite → Head (rein, lib/agenten/kontext-head.ts) — Business-Heads nie in der Privat-Sicht und umgekehrt.
 // (2) Wer antwortet (Wahl je Person, Umschalter, Sperren, Einwilligung) — rein.
 // (3) Der Server entscheidet: GET/POST /api/agenten/chat und das Senden an einen Head mit `space`/`bezug` — „Sicht X bekommt nichts aus Y“:
@@ -86,7 +86,7 @@ describe('Seite → Head (rein)', () => {
     expect([b('/os/hoi'), b('/os/bauplan'), b('/os/system'), b('/os/datenschutz')]).toEqual(['it', 'it', 'it', 'recht']);
     expect([pr('/os/gesundheit'), pr('/os/gesundheit', '?s=ernaehrung'), pr('/os/sport', '?s=lauf'), pr('/os/familie')]).toEqual(['gesundheit', 'ernaehrung', 'gesundheit', 'familie']);
   });
-  it('was keinen Head hat → ZOE: Heute, Inbox, Kalender, Agenten-Seite, Freigaben, unbekannte Seiten', () => {
+  it('was keinen Head hat → Manni: Heute, Inbox, Kalender, Agenten-Seite, Freigaben, unbekannte Seiten', () => {
     for (const p of ['/os', '/os/inbox', '/os/kalender', '/os/agenten', '/os/stapel', '/os/wissen', '/os/konto', '/os/irgendwas']) {
       expect(kontextHeadFuer(p, '', 'business'), p).toBeNull();
       expect(kontextHeadFuer(p, '', 'privat'), p).toBeNull();
@@ -101,12 +101,12 @@ describe('Seite → Head (rein)', () => {
         if (id) expect(headDef(id)?.bereich, `${roh} in ${space}`).toBe(space);
       }
     }
-    // Ausdrücklich: Business-Seiten in der Privat-Sicht → ZOE, Gesundheit in der Business-Sicht → ZOE.
+    // Ausdrücklich: Business-Seiten in der Privat-Sicht → Manni, Gesundheit in der Business-Sicht → Manni.
     expect(kontextHeadFuer('/os/markttraktion', '?s=deals', 'privat')).toBeNull();
     expect(kontextHeadFuer('/os/hoi', '', 'privat')).toBeNull();
     expect(kontextHeadFuer('/os/gesundheit', '', 'business')).toBeNull();
   });
-  it('Gesundheit einer ANDEREN Person (`?fuer=`) → ZOE (der eigene Gesundheits-Head spräche über die eigenen Werte)', () => {
+  it('Gesundheit einer ANDEREN Person (`?fuer=`) → Manni (der eigene Gesundheits-Head spräche über die eigenen Werte)', () => {
     expect(kontextHeadFuer('/os/gesundheit', '?fuer=person-b', 'privat')).toBeNull();
     expect(kontextHeadFuer('/os/sport', '?fuer=person-b&s=lauf', 'privat')).toBeNull();
   });
@@ -121,10 +121,10 @@ const chatHead = (id: string, extra: Partial<ChatHead> = {}): ChatHead => {
 
 describe('Ansprechpartner (rein)', () => {
   const sales = chatHead('sales');
-  it('ohne Head der Seite → ZOE ohne Hinweis', () => {
+  it('ohne Head der Seite → Manni ohne Hinweis', () => {
     expect(ansprechpartnerFuer({ vorschlag: null, heads: [sales], wahl: 'seite' })).toEqual({ partner: 'zoe', angebot: null });
   });
-  it('Wahl „passender Head“ → der Head; „immer ZOE“ → ZOE, der Head bleibt als Umschalter angeboten', () => {
+  it('Wahl „passender Head“ → der Head; „immer Manni“ → Manni, der Head bleibt als Umschalter angeboten', () => {
     expect(ansprechpartnerFuer({ vorschlag: 'sales', heads: [sales], wahl: 'seite' })).toMatchObject({ partner: 'head:sales', angebot: { id: 'sales' } });
     expect(ansprechpartnerFuer({ vorschlag: 'sales', heads: [sales], wahl: 'zoe' })).toMatchObject({ partner: 'zoe', angebot: { id: 'sales' } });
     expect(partnerSchluessel('sales')).toBe('head:sales');
@@ -134,7 +134,7 @@ describe('Ansprechpartner (rein)', () => {
     expect(ansprechpartnerFuer({ vorschlag: 'sales', heads: [sales], wahl: 'zoe', manuell: { ziel: 'head', fuer: 'sales' } }).partner).toBe('head:sales');
     expect(ansprechpartnerFuer({ vorschlag: 'sales', heads: [sales], wahl: 'seite', manuell: { ziel: 'zoe', fuer: 'marketing' } }).partner).toBe('head:sales');
   });
-  it('fehlt die eigene Einwilligung → ZOE mit Hinweis und Weg zur Einwilligung; gesperrt → ZOE mit dem Satz der Sperre; sonst ein ruhiger Satz', () => {
+  it('fehlt die eigene Einwilligung → Manni mit Hinweis und Weg zur Einwilligung; gesperrt → Manni mit dem Satz der Sperre; sonst ein ruhiger Satz', () => {
     const e = ansprechpartnerFuer({ vorschlag: 'gesundheit', heads: [], wahl: 'seite', fehlt: { gesundheit: 'einwilligung' } });
     expect(e).toMatchObject({ partner: 'zoe', angebot: null, einwilligung: true });
     expect(e.hinweis).toMatch(/Einwilligung/);
@@ -142,7 +142,7 @@ describe('Ansprechpartner (rein)', () => {
     expect(g).toMatchObject({ partner: 'zoe', angebot: null });
     expect(g.hinweis).toMatch(/ausgeschaltet/);
     expect(ansprechpartnerFuer({ vorschlag: 'familie', heads: [], wahl: 'seite' }).hinweis).toMatch(/nicht freigeschaltet/);
-    // Wer „immer ZOE“ gewählt hat, bekommt keinen Hinweis.
+    // Wer „immer Manni“ gewählt hat, bekommt keinen Hinweis.
     expect(ansprechpartnerFuer({ vorschlag: 'familie', heads: [], wahl: 'zoe' }).hinweis).toBeUndefined();
   });
 });
@@ -212,7 +212,7 @@ describe('GET /api/agenten/chat — Sicht X bekommt nichts aus Y', () => {
     expect((await rufe(chat.GET, '/api/agenten/chat?space=business', dienst('person-a'))).status).toBe(403);
     expect((await rufe(chat.POST, '/api/agenten/chat', dienst('person-a'), { wahl: 'zoe' })).status).toBe(403);
   });
-  it('ein ausgeschalteter Head kommt mit seinem Satz (dann antwortet ZOE)', async () => {
+  it('ein ausgeschalteter Head kommt mit seinem Satz (dann antwortet Manni)', async () => {
     const db = await import('@/lib/store/local-db');
     await db.saveJson(einstellungBestand('haus-a'), { v: 1, heads: { research: { aktiv: false } } });
     const b = await holeChat('person-a', 'business');
@@ -223,7 +223,7 @@ describe('GET /api/agenten/chat — Sicht X bekommt nichts aus Y', () => {
 });
 
 describe('POST /api/agenten/chat — Wahl je Person', () => {
-  it('„immer ZOE“ gilt nur für die eigene Person und übersteht das Schreiben eines Threads', async () => {
+  it('„immer Manni“ gilt nur für die eigene Person und übersteht das Schreiben eines Threads', async () => {
     expect((await holeChat('person-a', 'business')).d.wahl).toBe('seite');
     const r = await rufe(chat.POST, '/api/agenten/chat', sitzung('person-a'), { wahl: 'zoe' });
     expect(r.status).toBe(200);
@@ -280,9 +280,9 @@ describe('Senden an einen Head (vorhandener Thread-Weg) — Sicht und Bezug', ()
 // ── (4) Oberfläche: kein zweiter Chat-Weg ────────────────────────────────────────────────────────────────────────────────────
 
 describe('Chat unten: derselbe Weg wie die Agenten-Seite, nichts nur ausgeblendet', () => {
-  it('ZoePanel spricht mit Heads nur über /api/agenten/faden (mit Sicht und Bezug), mit ZOE weiter über /api/kimmi; die Heads kommen vom Server', async () => {
+  it('ZoePanel spricht mit Heads nur über /api/agenten/faden (mit Sicht und Bezug), mit Manni weiter über /api/kimmi; die Heads kommen vom Server', async () => {
     const { readFileSync } = await import('node:fs');
-    const p = readFileSync('components/os/ZoePanel.tsx', 'utf8');
+    const p = readFileSync('components/os/ManniPanel.tsx', 'utf8');
     expect(p).toContain("postMitStrom('/api/agenten/faden'");
     expect(p).toContain("postMitStrom('/api/kimmi'");
     expect(p).toMatch(/space: head\.bereich/);

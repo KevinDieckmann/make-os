@@ -16,7 +16,7 @@ import { WhoopImport } from './WhoopImport';
 import { WhoopKarte } from './gesundheit/WhoopKarte';
 import { WhatsappKarte } from './whatsapp/WhatsappKarte';
 import { BrevoKarte } from './brevo/BrevoKarte';
-import { ZoeWhatsappKarte } from './zoe-whatsapp/ZoeWhatsappKarte';
+import { ManniWhatsappKarte } from './manni-whatsapp/ManniWhatsappKarte';
 import { ZuliefererKarte } from './ZuliefererKarte';
 import { Seite, Karte, Ueberschrift, Leer, Chip, Knopf, Zeile, Liste, Hinweis, LEUCHT, Raster } from './ui';
 import { useInhaber, useBetreiber } from './useInhaber';
@@ -31,7 +31,7 @@ export function VerbindungenView() {
   const [liste, setListe] = useState<Verbindung[]>([]);
   const [geladen, setGeladen] = useState(false);
   const status = useSearchParams().get('status');
-  /** Private Instanz: WhatsApp Business, Brevo und ZOE auf WhatsApp gehören zum Business — dort gibt es sie nicht. */
+  /** Private Instanz: WhatsApp Business, Brevo und Manni auf WhatsApp gehören zum Business — dort gibt es sie nicht. */
   const privat = instanzArt() === 'privat';
 
   const laden = () => fetch('/api/oauth/status').then(r => r.json()).then(d => { setListe(d.verbindungen ?? []); setGeladen(true); }).catch(() => setGeladen(true));
@@ -87,7 +87,7 @@ export function VerbindungenView() {
       {/* Brevo (13.11. spät): Versand und Rückmeldungen — Vorlagen, Zuordnungen, Newsletter-Versand (components/os/brevo/BrevoKarte.tsx). Das CRM bleibt in MAKE OS. */}
       {!privat && <BrevoKarte i={liste.length + 2} />}
       {/* ZOE auf WhatsApp (08.10.): die eigene ZOE-Nummer — jede Person verbindet ihre Handynummer selbst (components/os/zoe-whatsapp). */}
-      {!privat && <ZoeWhatsappKarte i={liste.length + 2} />}
+      {!privat && <ManniWhatsappKarte i={liste.length + 2} />}
       {/* Mac-Zulieferer abschalten (08.10., Lücke 10): nur der Inhaber sieht die Karte (sonst bleibt sie leer). */}
       <ZuliefererKarte i={liste.length + 3} />
       <Karte i={liste.length + 3}>

@@ -1,5 +1,5 @@
 // ─── Traktions-Index — Quellen laden (Server, 02.11., Marketing-Projekt M3) ─────────────────────────────────────────────────────────
-// EINE Lesestelle für alle Aufrufer des Traktions-Index (Überblick, Business-Index, ZOE, Agenten-Kontext) — eine Zahl überall:
+// EINE Lesestelle für alle Aufrufer des Traktions-Index (Überblick, Business-Index, Manni, Agenten-Kontext) — eine Zahl überall:
 //   webseite  Schalter + abgeschlossene Checks (lib/crm/webseite-zahlen-server.ts)
 //   social    veröffentlichte Social-Folgen — in der Systemsicht (`socialFuerPerson(…, null)`: ohne „nur ich“-Kanäle einer Personenmarke), so
 //             sieht jede Person dieselbe Zahl und nie Titel eines fremden „nur ich“-Kanals

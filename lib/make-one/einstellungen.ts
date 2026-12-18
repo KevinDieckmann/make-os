@@ -1,8 +1,8 @@
 // ─── MAKE OS — Einstellungen (Aufräumen Etappe 1, 08.10.) ───────────────────
-// Kevin: „ich weiß gar nicht mehr wo alles ist.“ Die frühere System-Seite (23 Links, Telegram und Wachstum doppelt, ZOE und
+// Kevin: „ich weiß gar nicht mehr wo alles ist.“ Die frühere System-Seite (23 Links, Telegram und Wachstum doppelt, Manni und
 // „Bauen“ gemischt) heißt jetzt „Einstellungen“ — Adresse bleibt /os/system. Klare Gruppen (seit 10.10. fünf: + Bedienung), jede Seite genau einmal.
-// Agenten- und ZOE-Dinge stehen hier NICHT (die liegen unter ZOE, lib/make-one/spaces.ts `ZOE_BEREICH`); Research, Content,
-// Meeting, Board und Prospecting erreicht man über ZOE › Agenten. Rein (kein React), damit Leiste, Seite und Wächter
+// Agenten- und Manni-Dinge stehen hier NICHT (die liegen unter Manni, lib/make-one/spaces.ts `ZOE_BEREICH`); Research, Content,
+// Meeting, Board und Prospecting erreicht man über Manni › Agenten. Rein (kein React), damit Leiste, Seite und Wächter
 // (tests/aufraeumen-etappe1.test.ts) dieselbe Liste lesen.
 
 import { instanzArt } from '@/lib/instanz/art';

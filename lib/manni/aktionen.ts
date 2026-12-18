@@ -1,0 +1,316 @@
+// ─── Manni handelt — der Aktions-Katalog (13.12., MANNI_PLAN.md › 12, Paket F1) ──────────────────────────────────────
+// Auftrag 13.12.: alles im Dialog steuern — auf ein Ja anlegen, stellen und versenden.
+//
+// EINE Liste von Aktionen als DATEN statt eines eigenen Werkzeugs je Fähigkeit: Kennung, Route der Oberfläche, Methode, Felder,
+// Wirkung, Anfrage-Körper, Vorschau-Satz. Manni ruft nur `aktion_vorbereiten` (lib/manni/aktion-werkzeug.ts) — das prüft die Felder
+// HIER und legt eine Karte in den Freigabe-Stapel. Ausgeführt wird erst auf ein Ja, und zwar über DIESELBE Route, die ein Klick in
+// der Oberfläche trifft (Rechte, Stand/409, Grenzen, Protokoll — lib/manni/aktion-werkzeug.ts). Neue Fähigkeit = eine Zeile hier.
+// `stand`: Aktionen auf einem bestehenden Eintrag (Angebot, Rechnung) halten beim VORBEREITEN den Stand fest — geändert bis zum Ja → 409,
+// es wird nie ein anderer Stand freigegeben, als die Karte zeigt.
+//
+// Wirkung: `intern` (bleibt in MAKE OS) · `aussen` (geht an Dritte — Mail, Mahnung, Einladung) · `geld` (Rechnung, Zahlung, Storno).
+// `aussen` und `geld` laufen NUR mit einem Ja aus der eigenen Sitzung (eiserne Regel 3) — nie über den Dienstweg, nie aus fremdem Text.
+// Rein und client-sicher (Vision Control zeigt Titel und Vorschau). Keine Namen, Firmen, Beträge — Werte kommen aus der Eingabe.
+// Nicht hier: was ein eigenes Werkzeug schon kann (Aufgaben anlegen/ändern: create_task, aufgabe_aendern; Kontakte, neue Deals) — ein Weg statt zwei.
+// Wächter: tests/manni-aktionen.test.ts (jede Route im Routen-Register, Methode erlaubt, außen/Geld nie ohne Sitzung).
+
+export type AktionWirkung = 'intern' | 'aussen' | 'geld';
+
+export interface AktionFeld {
+  typ: 'text' | 'zahl' | 'datum' | 'bool' | 'wahl';
+  beschreibung: string;
+  max?: number;
+  werte?: readonly string[];
+}
+
+export interface AktionDef {
+  id: string;
+  bereich: 'planung' | 'finanzen' | 'vertrieb' | 'aufgaben' | 'unternehmen' | 'prozesse' | 'kalender' | 'postfach';
+  titel: string;
+  /** Für das Modell: wann diese Aktion passt. */
+  beschreibung: string;
+  route: string;
+  methode: 'POST' | 'PATCH' | 'PUT';
+  felder: Readonly<Record<string, AktionFeld>>;
+  pflicht: readonly string[];
+  wirkung: AktionWirkung;
+  /**
+   * Woher der Stand des Eintrags kommt: GET derselben Route (mit `abfrage`, z. B. `space=business` — so findet Manni nur Einträge der Sicht),
+   * Liste `liste` (Pfad mit Punkt, z. B. `a.b`), Eintrag mit `id === felder[idFeld]`, Feld `feld`.
+   */
+  stand?: { liste: string; feld: 'stand' | 'fassung'; idFeld: string; abfrage?: string };
+  /** Der Körper der Anfrage — genau wie die Oberfläche ihn schickt. `kennung` ist bei der Vorbereitung fest vergeben (wiederholbar). */
+  anfrage: (f: Readonly<Record<string, unknown>>, kennung: string, stand?: string) => Record<string, unknown>;
+  vorschau: (f: Readonly<Record<string, unknown>>) => string;
+  /** Wohin die Bühne danach zeigt — nur über `WEG` (lib/wege.ts), optional. */
+  zeigen?: (f: Readonly<Record<string, unknown>>, kennung: string) => string;
+}
+
+import { WEG } from '@/lib/wege';
+
+/** Deal-Stufen — dieselben Kennungen wie `STUFEN` in lib/crm/pipeline.ts (Wächter prüft den Gleichlauf). */
+export const DEAL_STUFEN = ['qualifiziert', 'bedarf', 'diagnose', 'angebot', 'abschluss', 'gewonnen', 'verloren', 'geparkt'] as const;
+
+
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+const t = (v: unknown, n = 80) => String(v ?? '').slice(0, n);
+const mitWert = <T extends Record<string, unknown>>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== '')) as Partial<T>;
+
+export const AKTIONEN: readonly AktionDef[] = [
+  {
+    id: 'deal_stufe', bereich: 'vertrieb', titel: 'Deal weiterschieben',
+    beschreibung: 'Setzt die Stufe eines bestehenden Deals (Regeln des Servers: offene Stufe braucht nächsten Schritt mit Datum ab heute, „verloren“ einen Grund, „geparkt“ eine Wiedervorlage). Neue Deals legt chance_anlegen an.',
+    route: '/api/crm/bestand', methode: 'PATCH', wirkung: 'intern',
+    felder: {
+      id: { typ: 'text', max: 80, beschreibung: 'Kennung des Deals' },
+      stufe: { typ: 'wahl', werte: DEAL_STUFEN, beschreibung: 'Neue Stufe' },
+      schritt: { typ: 'text', max: 300, beschreibung: 'Nächster Schritt (Pflicht für offene Stufen, falls keiner mit Datum ab heute steht)' },
+      schrittDatum: { typ: 'datum', beschreibung: 'Datum des nächsten Schritts JJJJ-MM-TT' },
+      grund: { typ: 'text', max: 200, beschreibung: 'Grund (Pflicht bei „verloren“)' },
+      wiedervorlage: { typ: 'datum', beschreibung: 'Wiedervorlage JJJJ-MM-TT (Pflicht bei „geparkt“)' },
+    },
+    pflicht: ['id', 'stufe'],
+    stand: { liste: 'stand.chancen', feld: 'stand', idFeld: 'id' },
+    anfrage: (f, _kennung, stand) => ({ ops: [{ liste: 'chancen', op: 'teil', id: f.id, felder: { stufe: f.stufe, ...(f.schritt && f.schrittDatum ? { naechsterSchritt: { text: f.schritt, datum: f.schrittDatum } } : {}), ...mitWert({ grund: f.grund, wiedervorlage: f.wiedervorlage }) }, ...(stand ? { stand } : {}) }] }),
+    vorschau: f => `→ ${t(f.stufe, 20)}${f.schritt ? ` · nächster Schritt „${t(f.schritt, 80)}“${f.schrittDatum ? ` am ${f.schrittDatum}` : ''}` : ''}${f.grund ? ` · Grund: ${t(f.grund, 80)}` : ''}${f.wiedervorlage ? ` · Wiedervorlage ${f.wiedervorlage}` : ''}`,
+    zeigen: f => WEG.deal(String(f.id)),
+  },
+  {
+    id: 'ziel_anlegen', bereich: 'planung', titel: 'Ziel anlegen',
+    beschreibung: 'Legt ein Business-Ziel an (Jahr, Quartal, Monat, Woche) — optional mit Zielwert (Zahl), Messgröße (mrr = wiederkehrender Umsatz je Monat), Planungsjahr und Termin. Zahlenziele des laufenden Jahres verteilt die Planung selbst auf Quartal, Monat und Woche.',
+    route: '/api/state/ziele', methode: 'PATCH', wirkung: 'intern',
+    felder: {
+      horizont: { typ: 'wahl', werte: ['jahr', 'quartal', 'monat', 'woche'], beschreibung: 'Ebene des Ziels' },
+      titel: { typ: 'text', max: 200, beschreibung: 'Kurzer Titel' },
+      zielwert: { typ: 'zahl', beschreibung: 'Zahlenziel (optional)' },
+      messgroesse: { typ: 'wahl', werte: ['mrr'], beschreibung: 'Womit der Zielwert gemessen wird (optional)' },
+      jahr: { typ: 'zahl', beschreibung: 'Planungsjahr eines Jahresziels (optional)' },
+      termin: { typ: 'datum', beschreibung: 'Ziel mit Datum JJJJ-MM-TT (optional)' },
+      notiz: { typ: 'text', max: 400, beschreibung: 'Woran es gemessen wird / Quelle (optional)' },
+    },
+    pflicht: ['horizont', 'titel'],
+    anfrage: (f, kennung) => ({
+      horizont: f.horizont,
+      ops: [{ op: 'upsert', eintrag: { id: kennung, titel: f.titel, fortschritt: 0, erledigt: false, space: 'business', ...mitWert({ zielwert: f.zielwert, messgroesse: f.messgroesse, jahr: f.jahr, termin: f.termin, notiz: f.notiz }) } }],
+    }),
+    vorschau: f => `${t(f.horizont, 10)}: „${t(f.titel)}“${typeof f.zielwert === 'number' ? ` · Ziel ${f.zielwert}` : ''}${f.jahr ? ` · ${f.jahr}` : ''}`,
+    zeigen: f => (f.horizont === 'jahr' ? WEG.jahr() : `/os/planung/${String(f.horizont)}`),
+  },
+  {
+    id: 'meilenstein_anlegen', bereich: 'planung', titel: 'Meilenstein anlegen',
+    beschreibung: 'Legt einen Business-Meilenstein an — fester Tag oder Zeitfenster („Q1 2027“), optional an ein Ziel gehängt und mit Messlatte.',
+    route: '/api/state/meilensteine', methode: 'PATCH', wirkung: 'intern',
+    felder: {
+      titel: { typ: 'text', max: 200, beschreibung: 'Kurzer Titel' },
+      faellig: { typ: 'datum', beschreibung: 'Fester Tag JJJJ-MM-TT (optional)' },
+      zeitfenster: { typ: 'text', max: 40, beschreibung: 'Freies Zeitfenster statt Tag, z. B. „Q1 2027“ (optional)' },
+      zielId: { typ: 'text', max: 80, beschreibung: 'Kennung des Ziels, auf das er einzahlt (optional)' },
+      messlatte: { typ: 'text', max: 300, beschreibung: 'Woran „fertig“ gemessen wird (optional)' },
+    },
+    pflicht: ['titel'],
+    anfrage: (f, kennung) => ({
+      ops: [{ op: 'upsert', eintrag: { id: kennung, titel: f.titel, fortschritt: 0, erledigt: false, space: 'business', ...mitWert({ faellig: f.faellig, zeitfenster: f.zeitfenster, zielId: f.zielId, messlatte: f.messlatte }) } }],
+    }),
+    vorschau: f => `„${t(f.titel)}“${f.faellig ? ` · bis ${f.faellig}` : f.zeitfenster ? ` · ${t(f.zeitfenster, 40)}` : ''}`,
+    zeigen: (_f, kennung) => WEG.meilenstein(kennung),
+  },
+  {
+    id: 'rechnung_entwurf', bereich: 'finanzen', titel: 'Rechnungsentwurf anlegen',
+    beschreibung: 'Legt einen Rechnungsentwurf an — aus einem Mandat (Monat JJJJ-MM), einem angenommenen Angebot oder für eine Firma. Nur ein Entwurf: gestellt und verschickt wird erst mit eigenem Ja.',
+    route: '/api/rechnung', methode: 'POST', wirkung: 'intern',
+    felder: {
+      mandatId: { typ: 'text', max: 80, beschreibung: 'Kennung des Mandats (optional)' },
+      monat: { typ: 'text', max: 7, beschreibung: 'Leistungsmonat JJJJ-MM beim Mandat (optional)' },
+      angebotId: { typ: 'text', max: 80, beschreibung: 'Kennung eines angenommenen Angebots (optional)' },
+      firmaId: { typ: 'text', max: 80, beschreibung: 'Kennung der Firma (optional)' },
+    },
+    pflicht: [],
+    anfrage: (f, kennung) => ({ aktion: 'neu', anfrageId: kennung, ...mitWert({ mandatId: f.mandatId, monat: f.monat, angebotId: f.angebotId, firmaId: f.firmaId }) }),
+    vorschau: f => [f.mandatId && `Mandat ${t(f.mandatId, 40)}`, f.monat && `Monat ${f.monat}`, f.angebotId && `Angebot ${t(f.angebotId, 40)}`, f.firmaId && `Firma ${t(f.firmaId, 40)}`].filter(Boolean).join(' · ') || 'neuer Entwurf',
+    zeigen: () => WEG.rechnungen(),
+  },
+  {
+    id: 'rechnung_mahnen', bereich: 'finanzen', titel: 'Mahnung vermerken',
+    beschreibung: 'Vermerkt an einer gestellten, überfälligen Rechnung die Mahnstufe 1, 2 oder 3 und liefert den Mahntext zum Versenden. Nur auf ausdrückliches Ja aus der eigenen Sitzung.',
+    route: '/api/rechnung', methode: 'POST', wirkung: 'aussen',
+    felder: {
+      id: { typ: 'text', max: 40, beschreibung: 'Kennung der Rechnung' },
+      stufe: { typ: 'wahl', werte: ['1', '2', '3'], beschreibung: 'Mahnstufe' },
+    },
+    pflicht: ['id', 'stufe'],
+    // 18.12. (Bank-Härtung): Stand der Rechnung festhalten — die Karte zeigt Betrag/Empfänger/Nummer genau dieses Stands. Die Route nimmt ihn
+    // (noch) nicht; doppelt wirkt trotzdem nichts: `einmalig` je Karte (`anfrageId`) und dieselbe oder eine niedrigere Stufe bleibt unverändert.
+    stand: { liste: 'rechnungen', feld: 'fassung', idFeld: 'id' },
+    anfrage: (f, kennung) => ({ aktion: 'mahnung', id: f.id, stufe: Number(f.stufe), anfrageId: kennung }),
+    vorschau: f => `Rechnung ${t(f.id, 40)} · Mahnstufe ${t(f.stufe, 1)}`,
+    zeigen: f => WEG.rechnung(String(f.id)),
+  },
+  {
+    id: 'rechnung_stellen', bereich: 'finanzen', titel: 'Rechnung stellen',
+    beschreibung: 'Stellt einen Rechnungsentwurf: feste Nummer, PDF, Buchung im Finanzplan — danach unveränderlich (nur Storno). Verschickt wird damit noch nichts.',
+    route: '/api/rechnung', methode: 'POST', wirkung: 'geld',
+    felder: { id: { typ: 'text', max: 40, beschreibung: 'Kennung des Rechnungsentwurfs' } },
+    pflicht: ['id'],
+    stand: { liste: 'rechnungen', feld: 'fassung', idFeld: 'id' },
+    anfrage: (f, kennung, stand) => ({ aktion: 'stellen', id: f.id, anfrageId: kennung, ...(stand ? { stand } : {}) }),
+    vorschau: f => `Entwurf ${t(f.id, 40)} wird gestellt (Nummer, PDF, Buchung)`,
+    zeigen: f => WEG.rechnung(String(f.id)),
+  },
+  {
+    id: 'angebot_stellen', bereich: 'vertrieb', titel: 'Angebot stellen',
+    beschreibung: 'Stellt einen Angebotsentwurf: feste Nummer und PDF, Deal und Nachfassen werden gesetzt. Verschickt wird damit noch nichts (dafür angebot_gmail_entwurf).',
+    route: '/api/crm/angebot', methode: 'POST', wirkung: 'aussen',
+    felder: {
+      id: { typ: 'text', max: 80, beschreibung: 'Kennung des Angebotsentwurfs' },
+      nachfassenAm: { typ: 'datum', beschreibung: 'Wann nachgefasst wird, JJJJ-MM-TT (optional)' },
+    },
+    pflicht: ['id'],
+    stand: { liste: 'angebote', feld: 'stand', idFeld: 'id' },
+    anfrage: (f, _kennung, stand) => ({ aktion: 'stellen', id: f.id, ...(stand ? { stand } : {}), ...mitWert({ nachfassenAm: f.nachfassenAm }) }),
+    vorschau: f => `Angebot ${t(f.id, 40)} wird gestellt${f.nachfassenAm ? ` · nachfassen am ${f.nachfassenAm}` : ''}`,
+  },
+  {
+    id: 'angebot_gmail_entwurf', bereich: 'vertrieb', titel: 'Angebot als Mail-Entwurf',
+    beschreibung: 'Legt die Mail mit dem PDF eines GESTELLTEN Angebots als Entwurf im eigenen Gmail an — abgeschickt wird dort.',
+    route: '/api/crm/angebot', methode: 'POST', wirkung: 'aussen',
+    felder: {
+      id: { typ: 'text', max: 80, beschreibung: 'Kennung des gestellten Angebots' },
+      an: { typ: 'text', max: 200, beschreibung: 'Empfänger-Adresse (optional, sonst die der Ansprechperson)' },
+      betreff: { typ: 'text', max: 200, beschreibung: 'Betreff (optional)' },
+      text: { typ: 'text', max: 4000, beschreibung: 'Mailtext (optional, sonst die Vorlage)' },
+    },
+    pflicht: ['id'],
+    anfrage: f => ({ aktion: 'gmail-entwurf', id: f.id, ...mitWert({ an: f.an, betreff: f.betreff, text: f.text }) }),
+    vorschau: f => `Mail-Entwurf zu Angebot ${t(f.id, 40)}${f.an ? ` an ${t(f.an, 80)}` : ''}`,
+  },
+  {
+    id: 'angebot_annehmen', bereich: 'vertrieb', titel: 'Angebot als angenommen vermerken',
+    beschreibung: 'Vermerkt ein gestelltes Angebot als angenommen — der Deal wird gewonnen, Mandat und Liquiplan-Posten entstehen automatisch.',
+    route: '/api/crm/angebot', methode: 'POST', wirkung: 'geld',
+    felder: { id: { typ: 'text', max: 80, beschreibung: 'Kennung des gestellten Angebots' } },
+    pflicht: ['id'],
+    stand: { liste: 'angebote', feld: 'stand', idFeld: 'id' },
+    anfrage: (f, _kennung, stand) => ({ aktion: 'annehmen', id: f.id, ...(stand ? { stand } : {}) }),
+    vorschau: f => `Angebot ${t(f.id, 40)} angenommen → Mandat und Liquiplan`,
+  },
+  // V2 (13.12. Nacht): Zahlungseingang und Absage — dieselben Wege wie die Knöpfe an Rechnung bzw. Angebot.
+  {
+    id: 'rechnung_bezahlt', bereich: 'finanzen', titel: 'Rechnung als bezahlt vermerken',
+    beschreibung: 'Vermerkt den Zahlungseingang einer gestellten Rechnung (Status bezahlt + Buchung im Finanzplan). Nur, wenn das Geld wirklich da ist — z. B. von der Person genannt oder auf dem Konto gesehen.',
+    route: '/api/rechnung', methode: 'POST', wirkung: 'geld',
+    felder: {
+      id: { typ: 'text', max: 40, beschreibung: 'Kennung der Rechnung' },
+      am: { typ: 'datum', beschreibung: 'Tag des Zahlungseingangs JJJJ-MM-TT (ohne: heute)' },
+    },
+    pflicht: ['id'],
+    stand: { liste: 'rechnungen', feld: 'fassung', idFeld: 'id' },
+    anfrage: (f, _kennung, stand) => ({ aktion: 'bezahlt', id: f.id, ...(f.am ? { am: f.am } : {}), ...(stand ? { stand } : {}) }),
+    vorschau: f => `Rechnung ${t(f.id, 40)} bezahlt${f.am ? ` am ${t(f.am, 10)}` : ''} → Status und Buchung`,
+    zeigen: f => WEG.rechnung(String(f.id)),
+  },
+  {
+    // 14.12. (MANNI_PLAN.md › 14 V2): Kampagne pausieren/fortsetzen/beenden — derselbe Schreibweg wie die Oberfläche (Kampagnen.tsx `api.teil`).
+    // „aussen“: „aktiv“ lässt schon freigegebene Sendungen wieder laufen (lib/crm/kampagnen-motor.ts `sendeSperre`) — darum nur aus der Sitzung.
+    id: 'kampagne_status', bereich: 'vertrieb', titel: 'Kampagne pausieren, fortsetzen oder beenden',
+    beschreibung: 'Setzt den Status einer bestehenden Kampagne: „entwurf“ = pausiert (nichts geht raus, Freigaben bleiben), „aktiv“ = läuft weiter (schon freigegebene Sendungen gehen raus), „abgeschlossen“, „abgebrochen“. Kennung aus der Kampagnen-Übersicht.',
+    route: '/api/crm/bestand', methode: 'PATCH', wirkung: 'aussen',
+    felder: {
+      id: { typ: 'text', max: 80, beschreibung: 'Kennung der Kampagne' },
+      status: { typ: 'wahl', werte: ['entwurf', 'aktiv', 'abgeschlossen', 'abgebrochen'], beschreibung: 'Neuer Status (entwurf = pausiert)' },
+    },
+    pflicht: ['id', 'status'],
+    stand: { liste: 'stand.kampagnen', feld: 'stand', idFeld: 'id' },
+    anfrage: (f, _kennung, stand) => ({ ops: [{ liste: 'kampagnen', op: 'teil', id: f.id, felder: { status: f.status }, ...(stand ? { stand } : {}) }] }),
+    vorschau: f => `→ ${f.status === 'entwurf' ? 'pausiert' : t(f.status, 20)}`,
+    zeigen: f => WEG.kampagne(String(f.id)),
+  },
+  {
+    // 18.12.: einen Prozess von Hand starten — derselbe Weg wie „Starten“ in der Werkstatt (POST /api/prozesse/laeufe `starten`, nur aus der Sitzung;
+    // Rechte, Modell-Schranke, `anfrageId` = Karten-Kennung → ein wiederholtes Ja startet nur einmal). Was ein Lauf nach außen tut, hält der Prozess selbst an.
+    id: 'prozess_starten', bereich: 'prozesse', titel: 'Prozess starten',
+    beschreibung: 'Startet einen Prozess von Hand (Auslöser „von Hand“), wie der Knopf in der Werkstatt. Kennung pz-… aus prozesse_lage. Schritte, die nach außen gehen, warten im Prozess weiter auf ihre eigene Freigabe.',
+    route: '/api/prozesse/laeufe', methode: 'POST', wirkung: 'intern',
+    felder: {
+      prozess: { typ: 'text', max: 80, beschreibung: 'Kennung des Prozesses (pz-…)' },
+      grund: { typ: 'text', max: 300, beschreibung: 'Warum jetzt — steht am Lauf (optional)' },
+    },
+    pflicht: ['prozess'],
+    anfrage: (f, kennung) => ({ aktion: 'starten', prozess: f.prozess, anfrageId: kennung, ...mitWert({ grund: f.grund }) }),
+    vorschau: f => `Prozess ${t(f.prozess, 80)} startet${f.grund ? ` · ${t(f.grund, 80)}` : ''}`,
+    zeigen: f => WEG.prozesse({ p: String(f.prozess) }),
+  },
+  {
+    id: 'angebot_ablehnen', bereich: 'vertrieb', titel: 'Angebot als abgelehnt vermerken',
+    beschreibung: 'Vermerkt ein gestelltes Angebot als abgelehnt (Deal verloren bzw. Wiedervorlage). Intern — es geht nichts an den Kunden.',
+    route: '/api/crm/angebot', methode: 'POST', wirkung: 'intern',
+    felder: {
+      id: { typ: 'text', max: 80, beschreibung: 'Kennung des gestellten Angebots' },
+      grund: { typ: 'text', max: 300, beschreibung: 'Grund der Absage, so wie die Person ihn nennt' },
+      wiedervorlage: { typ: 'datum', beschreibung: 'Optional: wann wieder anfragen JJJJ-MM-TT' },
+    },
+    pflicht: ['id'],
+    stand: { liste: 'angebote', feld: 'stand', idFeld: 'id' },
+    anfrage: (f, _kennung, stand) => ({ aktion: 'ablehnen', id: f.id, ...(f.grund ? { grund: f.grund } : {}), ...(f.wiedervorlage ? { wiedervorlage: f.wiedervorlage } : {}), ...(stand ? { stand } : {}) }),
+    vorschau: f => `Angebot ${t(f.id, 40)} abgelehnt${f.grund ? ` · ${t(f.grund, 80)}` : ''}${f.wiedervorlage ? ` · wieder ab ${t(f.wiedervorlage, 10)}` : ''}`,
+  },
+];
+
+export const AKTION = new Map(AKTIONEN.map(a => [a.id, a]));
+/** Aktionen, die nie über den Dienstweg laufen — nur mit einem Ja aus der eigenen Sitzung. */
+export const nurMitSitzung = (a: AktionDef) => a.wirkung !== 'intern';
+
+export type AktionPruefung =
+  | { ok: true; def: AktionDef; felder: Record<string, unknown> }
+  | { ok: false; fehler: string };
+
+/** Felder gegen den Katalog prüfen und säubern — unbekannte fallen weg, nichts wird still gekürzt (zu lang → Fehler). */
+export function aktionPruefen(id: unknown, roh: unknown): AktionPruefung {
+  const def = typeof id === 'string' ? AKTION.get(id) : undefined;
+  if (!def) return { ok: false, fehler: `Unbekannte Aktion. Bekannt: ${AKTIONEN.map(a => a.id).join(', ')}.` };
+  const ein = roh && typeof roh === 'object' && !Array.isArray(roh) ? roh as Record<string, unknown> : {};
+  const felder: Record<string, unknown> = {};
+  for (const [name, f] of Object.entries(def.felder)) {
+    const v = ein[name];
+    if (v === undefined || v === null || v === '') continue;
+    switch (f.typ) {
+      case 'text': {
+        if (typeof v !== 'string') return { ok: false, fehler: `${name}: Text erwartet.` };
+        const s = v.trim();
+        if (f.max && s.length > f.max) return { ok: false, fehler: `${name}: höchstens ${f.max} Zeichen.` };
+        if (s) felder[name] = s;
+        break;
+      }
+      case 'zahl': {
+        const n = typeof v === 'number' ? v : Number(String(v).replace(/\./g, '').replace(',', '.'));
+        if (!Number.isFinite(n)) return { ok: false, fehler: `${name}: Zahl erwartet.` };
+        felder[name] = n;
+        break;
+      }
+      case 'datum':
+        if (typeof v !== 'string' || !ISO.test(v)) return { ok: false, fehler: `${name}: Datum JJJJ-MM-TT erwartet.` };
+        felder[name] = v;
+        break;
+      case 'bool':
+        if (typeof v !== 'boolean') return { ok: false, fehler: `${name}: true oder false.` };
+        felder[name] = v;
+        break;
+      case 'wahl': {
+        const s = String(v);
+        if (!f.werte?.includes(s)) return { ok: false, fehler: `${name}: eins von ${f.werte?.join(', ')}.` };
+        felder[name] = s;
+        break;
+      }
+    }
+  }
+  const fehlt = def.pflicht.filter(p => felder[p] === undefined);
+  if (fehlt.length) return { ok: false, fehler: `Es fehlt: ${fehlt.join(', ')}.` };
+  return { ok: true, def, felder };
+}
+
+/** Kurzbeschreibung des Katalogs fürs Modell (in der Werkzeug-Beschreibung) — EINE Zeile je Aktion. */
+export function katalogText(): string {
+  return AKTIONEN.map(a => {
+    const felder = Object.entries(a.felder).map(([n, f]) => `${n}${a.pflicht.includes(n) ? '*' : ''}${f.werte ? `(${f.werte.join('|')})` : ''}`).join(', ');
+    return `- ${a.id} [${a.wirkung}]: ${a.beschreibung} Felder: ${felder}`;
+  }).join('\n');
+}

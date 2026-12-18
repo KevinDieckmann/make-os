@@ -2,8 +2,8 @@
 // Parken: Status „ruht“ mit Wiedervorlage (am Tag kommt der Lead in die Runde zurück) + Follow-up „Wiedervorlage Qualifizierung“. Raus: „Kein Fit“ mit fester
 // Grund-Art (Auswertung, lib/crm/lead-grund.ts). Beides nie bei einem Lead mit offenem Deal (`ausscheidenGesperrt`), nie bei einer eingeschränkten Person.
 // Bis 22.10. stand die Regel nur in der Route (app/api/crm/lead/route.ts, nur von Hand). Jetzt rufen sie zwei Wege — mit DERSELBEN Regel:
-//   · die Route (`parken`/`raus` von Hand; der Dienstweg bleibt dort gesperrt — ZOE, Takt und Skripte parken nie selbst)
-//   · die Freigabe eines Vorschlags „Lead parken“ im Stapel (lib/zoe/crm-vorschlag.ts Art `lead_parken`) — der Klick der Person IST die Hand.
+//   · die Route (`parken`/`raus` von Hand; der Dienstweg bleibt dort gesperrt — Manni, Takt und Skripte parken nie selbst)
+//   · die Freigabe eines Vorschlags „Lead parken“ im Stapel (lib/manni/crm-vorschlag.ts Art `lead_parken`) — der Klick der Person IST die Hand.
 // Nur Server.
 
 import { loadJson } from '@/lib/store/local-db';

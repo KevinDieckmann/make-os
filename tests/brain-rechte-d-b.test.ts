@@ -38,7 +38,7 @@ describe('Brain-Regeln nur mit Freigabe einer bekannten Person (#100)', () => {
     expect(regelFreigegeben({ status: 'entwurf', freigegebenVon: 'kevin' }, ['kevin'])).toBe(false);
   });
   it('YAML-Kopf: mehrzeilige Listen werden gelesen, Verschachteltes abgelehnt (Warnung)', async () => {
-    const { leseKopf } = await import('@/lib/zoe/vault');
+    const { leseKopf } = await import('@/lib/manni/vault');
     const a = leseKopf('---\ntype: notiz\ntags:\n  - eins\n  - zwei\nscope: intern\n---\nText');
     expect(a.kopf.tags).toEqual(['eins', 'zwei']);
     expect(a.kopf.scope).toBe('intern');
@@ -53,7 +53,7 @@ describe('Brain-Regeln nur mit Freigabe einer bekannten Person (#100)', () => {
 describe('Vault-Sicht symmetrisch (#92)', () => {
   it('Privates sieht nur, wem es gehört — auch der Inhaber nicht das der zweiten Person', async () => {
     // Seit 09.10. aus den Konten: der Haupt-Inhaber ist Eigentümer des Vaults (owner-Rückfall), die zweite Person im Haushalt.
-    const { darfSehen, sichtAus, vaultPersonenAus } = await import('@/lib/zoe/vault');
+    const { darfSehen, sichtAus, vaultPersonenAus } = await import('@/lib/manni/vault');
     const konto = (speicher: string, rolle: 'inhaber' | 'mitglied') => ({ id: `k-${speicher}`, speicher, email: `${speicher}@example.invalid`, name: speicher, rolle, hash: 'x', salz: 'y', angelegt: '2026-01-01', teilt: { gesundheit: [] as string[] }, haushalt: 'haus' });
     const p = vaultPersonenAus({ konten: [konto('kevin', 'inhaber'), konto('malin', 'mitglied')] });
     const s = (person: string) => sichtAus({ person }, p);

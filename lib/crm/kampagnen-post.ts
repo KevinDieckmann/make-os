@@ -31,9 +31,9 @@ export interface PostEintrag {
   gelb?: string;
   /** Mail eines Homepage-Funds (M1, 01.11.): derselbe Stapel, dieselbe Drossel, derselbe Rückfluss — Schritt-Kennung `FUND_SCHRITT`. */
   fundId?: string;
-  /** Von Hand oder mit ZOE überarbeitet. */
+  /** Von Hand oder mit Manni überarbeitet. */
   bearbeitet?: { von: string; am: string; zoe?: true };
-  /** `von` = in wessen Namen und Postfach gesendet wird; `durch` = wer geklickt hat, wenn das jemand anderes war (Fund-Freigabe im ZOE-Stapel). */
+  /** `von` = in wessen Namen und Postfach gesendet wird; `durch` = wer geklickt hat, wenn das jemand anderes war (Fund-Freigabe im Manni-Stapel). */
   freigabe?: { von: string; am: string; postfach: string; eigenesRisiko?: { seit: string; von: string }; durch?: string };
   /** Zeitpunkt, an dem der Versand begann (Neustart-Schutz: hängt er, wird er „unklar“, nie zweimal gesendet). */
   sendetSeit?: string;

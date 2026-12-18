@@ -16,7 +16,7 @@
 //                    · vorlage-loeschen { vorlageId } · aus-vorlage mit `ev-…` (eigene Vorlage) — Bestand `prozess-vorlagen--<h>`, ohne Personen und Fall-Daten.
 //                  · Überführung (22.10., Paket Ü — lib/prozesse/ueberfuehrung-server.ts): ueberfuehren { sp, anfrageId } (System-Prozess → neuer Prozess im Schatten,
 //                    höchstens einer je `sp-…`, sonst 409) · umschalten { id, stand } (erst ab N gleichen Läufen / M Tagen, sonst 409) · ueberfuehrung-zurueck { id, stand }
-//                    (zurück in den Schatten) — nur volle Mitglieder per Sitzung; der Dienstweg schreibt nie (ZOE und Takt schalten nie um).
+//                    (zurück in den Schatten) — nur volle Mitglieder per Sitzung; der Dienstweg schreibt nie (Manni und Takt schalten nie um).
 //                  GET ?id= trägt dann `ueberfuehrung` (Phase, Vergleich nur als Zähler und Kennungen, ob Umschalten geht).
 // Tor: `werkstattZugang` — Haushalt des Inhabers, Sicht Privat 403; schreiben nur per Sitzung (Dienstweg 403) mit Bau-Kennung; veröffentlichen, Status und
 // Webhook nur volle Mitglieder (Konto „nur Business“ baut Entwürfe). Keine Personendaten Dritter (Lese-Protokoll nicht nötig); Lesen schreibt nie.

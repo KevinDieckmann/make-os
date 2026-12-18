@@ -1,6 +1,6 @@
 // ─── Kalender — freie Zeit finden (rein, getestet, 29.09., Paket K4) ─────────
 // Kevin: „Gemeinsame freie Zeit (Kevin + Malin übereinander, freie Lücken vorschlagen)“ — und dieselbe
-// Rechnung für die öffentliche Buchungsseite, ZOE (Werkzeug „freie_zeit“, nur lesen) und das Angebots-Tool
+// Rechnung für die öffentliche Buchungsseite, Manni (Werkzeug „freie_zeit“, nur lesen) und das Angebots-Tool
 // („Termin zum Besprechen vorschlagen“). Deshalb EINE reine Funktion ohne Platte, Netz und Uhr: `freieZeiten`.
 //
 //   Eingabe   Belegungen („belegt/abwesend“), Arbeitszeit je Person — je Tag (aus K1) oder als Wochen-Fenster

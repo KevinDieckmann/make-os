@@ -63,10 +63,10 @@ const WEGE: Record<string, string> = {
 
 const gross = (t: string) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : t);
 
-/** „/api/gesundheit/koerper“ → „Gesundheit · Körper-Profil“; „zoe:fulfillment_lage“ → „ZOE · fulfillment lage“; nie ein Pfad in der Anzeige. */
+/** „/api/gesundheit/koerper“ → „Gesundheit · Körper-Profil“; „zoe:fulfillment_lage“ → „Manni · fulfillment lage“; nie ein Pfad in der Anzeige. */
 export function wegKlartext(weg: string | null | undefined): string | null {
   if (!weg) return null;
-  if (weg.startsWith('zoe:')) return `ZOE · ${weg.slice(4).replace(/[_-]+/g, ' ').trim()}`;
+  if (weg.startsWith('zoe:')) return `Manni · ${weg.slice(4).replace(/[_-]+/g, ' ').trim()}`;
   const pfad = weg.split('?')[0].replace(/\/+$/, '');
   if (WEGE[pfad]) return WEGE[pfad];
   // Rückfall: die Teile des Weges ohne „/api“ und „state“, groß geschrieben — lesbar, ohne Schrägstriche.

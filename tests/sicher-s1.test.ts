@@ -5,9 +5,9 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { terminFremd, cacheFuerPerson } from '@/lib/kalender/zoe-sicht';
-import { vorschlagSichtbar } from '@/lib/zoe/stapel';
-import { nurVorschlag, verlaufFremd, IMMER_VORSCHLAG } from '@/lib/zoe/gespraech-schutz';
+import { terminFremd, cacheFuerPerson } from '@/lib/kalender/manni-sicht';
+import { vorschlagSichtbar } from '@/lib/manni/stapel';
+import { nurVorschlag, verlaufFremd, IMMER_VORSCHLAG } from '@/lib/manni/gespraech-schutz';
 import {
   datenschutzHinweis, hinweisFassung, eingabePruefen, reservieren, buchungenDesGasts, gastAdresse, notizOhneGast, titelOhneGast,
   EINWILLIGUNG_WORTLAUT, EINWILLIGUNG_VERSION, NICHT_ANGENOMMEN, GRENZEN, HINWEIS_FRISTEN_STANDARD, LEER,
@@ -167,7 +167,7 @@ describe('#9 Gesundheits-Kontext nur aus dem eigenen Profil', () => {
   });
   it('kein fest kodierter Gesundheitskontext mehr in den Prompts der Planungs-Routen', () => {
     const wurzel = path.resolve(__dirname, '..');
-    const routen = ['app/api/kalender/analyse/route.ts', 'app/api/planung/vorschlag/route.ts', 'app/api/loop/route.ts', 'app/api/tageslauf/route.ts', 'app/api/fokus/route.ts', 'app/api/zoe/morgen/route.ts', 'app/api/performance/route.ts', 'app/api/kimmi/route.ts', 'lib/make-one/agents-data.ts'];
+    const routen = ['app/api/kalender/analyse/route.ts', 'app/api/planung/vorschlag/route.ts', 'app/api/loop/route.ts', 'app/api/tageslauf/route.ts', 'app/api/fokus/route.ts', 'app/api/manni/morgen/route.ts', 'app/api/performance/route.ts', 'app/api/kimmi/route.ts', 'lib/make-one/agents-data.ts'];
     for (const r of routen) expect(readFileSync(path.join(wurzel, r), 'utf8'), r).not.toMatch(/Bandscheib|Psoriasis|Schuppenflechte|Cannabis|Spritze|spine-safe|Hautarzt/i);
     expect(KONTEXT_REGEL).toMatch(/keine Annahmen/);
   });

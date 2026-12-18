@@ -45,7 +45,7 @@ export type ScoringFeld = typeof SCORING_FELDER[number];
 /** Was die Steckbrief-Maske an einer Buchungsseite ändert (Fenster, Fragen, Ort, Verantwortlicher bleiben in der Verwaltung). */
 export const BUCHUNG_FELDER = ['aktiv', 'dauerMin', 'vorlaufMin', 'maxJeTag', 'pufferMin'] as const;
 export type BuchungFeld = typeof BUCHUNG_FELDER[number];
-/** Was die Steckbrief-Maske an einem Business-Head ändert (`budget` in Euro — der Server rechnet in Cent). Not-Aus, Auftrag, Wissen bleiben in ZOE › Agenten. */
+/** Was die Steckbrief-Maske an einem Business-Head ändert (`budget` in Euro — der Server rechnet in Cent). Not-Aus, Auftrag, Wissen bleiben in Manni › Agenten. */
 export const HEAD_FELDER = ['aktiv', 'stufe', 'budget', 'autonomie'] as const;
 export type HeadFeld = typeof HEAD_FELDER[number];
 /** Der Weg, über den diese drei Masken schreiben (eine Route, die weiterleitet). */

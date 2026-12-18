@@ -1,6 +1,6 @@
 // ─── Aufgaben: Privat-Bereich für Konten „nur Business“ ausblenden (rein, 09.10., E4 — Kevin: „Ja, Privates bleibt privat“) ────────
 // Zweiter Filter neben „nur ich“ (./sicht-regel.ts), angewandt in `ladeAufgabenSicht`/`sichtFuerKonto` (./sicht.ts) — damit kommt er
-// bei JEDEM Leser an (Aufgaben-Route, Überblick, Kalender, Export, Glocke/Heute, Seil, ZOE-Kontext, `meine_aufgaben`, Unterlagen …).
+// bei JEDEM Leser an (Aufgaben-Route, Überblick, Kalender, Export, Glocke/Heute, Seil, Manni-Kontext, `meine_aufgaben`, Unterlagen …).
 // Ob ausgeblendet wird, entscheidet NUR die Konto-Sicht (lib/zugang/konto-sicht.ts `privatAusblenden`) — hier steht nur, WAS privat ist:
 //   · Aufgabe   — Bereich ihres Space (`bereichVonSpace`: Privat und Privat-Einheiten wie die Selbstständigkeit → privat). Unteraufgaben
 //                 tragen nach der Übernahme den Space ihrer Hauptaufgabe; zur Sicherheit zählt auch jeder Vorfahre (privat → privat).

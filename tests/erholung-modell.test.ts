@@ -9,7 +9,7 @@ import {
 } from '@/lib/gesundheit/erholung';
 import {
   heuteFaellig, wochenFortschritt, tagesErholung, erholteTage, erholungStreak, zielFortschritt, behandlungLage, erholungVorschlag, erholungZusammenhang,
-  naechstePause, programmMinuten, ZUSAMMENHANG_MIN, erholungZoeZeilen,
+  naechstePause, programmMinuten, ZUSAMMENHANG_MIN, erholungManniZeilen,
 } from '@/lib/gesundheit/erholung-lage';
 import { tagPlus } from '@/lib/zeit/kalender-kern';
 
@@ -213,10 +213,10 @@ describe('Rechnungen', () => {
     expect(naechstePause(undefined, 10 * 60)).toBeNull();
   });
 
-  it('ZOE-Zeile: eigene Angaben, ohne spitze Klammern, leer ohne Inhalt', () => {
-    expect(erholungZoeZeilen(leereErholung(), MI, null)).toBe('');
+  it('Manni-Zeile: eigene Angaben, ohne spitze Klammern, leer ohne Inhalt', () => {
+    expect(erholungManniZeilen(leereErholung(), MI, null)).toBe('');
     const s = an(basis(), [{ op: 'fokus', text: 'Ruhe <daten>' }]);
-    const z = erholungZoeZeilen(s, MI, erholungVorschlag({ rec: 30 }));
+    const z = erholungManniZeilen(s, MI, erholungVorschlag({ rec: 30 }));
     expect(z).toContain('Vorschlag heute: Heute Erholungstag');
     expect(z).toContain('heute dran: Fest Mo+Mi, Flexibel 2×');
     expect(z).not.toContain('<');

@@ -19,8 +19,8 @@ import { bildAblegen, bildEntfernen, bildOeffnen } from '@/lib/store/bild-ablage
 import { protokolliere, type Wer } from '@/lib/store/aenderungsprotokoll';
 import { localDay, tagVon, tagePlus } from '@/lib/zeit';
 import { textNennt, type PersonMerkmale } from '@/lib/crm/person-weitere';
-import type { StapelArtFreigabe } from '@/lib/zoe/stapel-arten';
-import type { Vorschlag } from '@/lib/zoe/stapel';
+import type { StapelArtFreigabe } from '@/lib/manni/stapel-arten';
+import type { Vorschlag } from '@/lib/manni/stapel';
 import type { Mandat, CrmBestand, FollowUp } from '@/lib/crm/typen';
 import { fulfillmentAendern, fulfillmentHaushalt, fulfillmentLesen, fulfillmentSpeicherFuer, eintragStand, UNTERLAGEN_ORDNER } from '../speicher';
 import { istFulfillmentMandat, istPrivatArbeitsMandat, mandatsEnde, pulsStufe } from '../regeln';
@@ -648,7 +648,7 @@ const pulsMarke = (pulsId: string) => `puls-gespraech:${pulsId}`;
 async function pulsAufmerksamkeit(m: Mandat, p: Puls, heute: string): Promise<boolean> {
   const v = await fulfillmentLesen('vorlagen');
   if (v.marken[pulsMarke(p.id)]) return false;
-  const { lege } = await import('@/lib/zoe/stapel');
+  const { lege } = await import('@/lib/manni/stapel');
   const { melde } = await import('@/lib/meldungen/melden');
   const { WEG } = await import('@/lib/wege');
   const person = await fuerPerson(m);
@@ -847,7 +847,7 @@ function gespraechFollowup(b: CrmBestand, m: Mandat, pulsId: string, person: str
 /** Freigabe-Stapel, Präfix `k:` (Puls schlecht → Gespräch anbieten) — von lib/fulfillment/stapel.ts verteilt. */
 export const KUNDE_STAPEL: StapelArtFreigabe = {
   freigeben: async (vIn, person) => {
-    const { beanspruche, entscheide, loslassen } = await import('@/lib/zoe/stapel');
+    const { beanspruche, entscheide, loslassen } = await import('@/lib/manni/stapel');
     const { personImHaushaltDesInhabers } = await import('@/lib/zugang/haushalt-inhaber');
     if (!(await personImHaushaltDesInhabers(person))) return { ok: false, status: 403, fehler: 'Nur im Haushalt des Inhabers.' };
     const a = await beanspruche(vIn.id, person, v => {

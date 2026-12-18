@@ -1,11 +1,11 @@
 // ─── Werkzeug-Verträge: Form und Regeln (10.10., Paket V3 „Werkzeug-Verträge“, AGENTEN_KONZEPT_V2.md A4 S2/S3, C3, C10, T1–T3) — rein ──
 // Server UND Browser (keine Node-Module, nur Typ-Importe). Bis V3 erkannten drei Stellen den Erfolg eines Werkzeugs am Antworttext (Regex in
-// lib/zoe/ausfuehren.ts, app/api/kimmi `FEHLER_TEXT`, lib/agenten/gespraech.ts `OK_TEXT`) — ein neues Werkzeug mit anderem Fehlersatz („Kein Zugang“,
+// lib/manni/ausfuehren.ts, app/api/kimmi `FEHLER_TEXT`, lib/agenten/gespraech.ts `OK_TEXT`) — ein neues Werkzeug mit anderem Fehlersatz („Kein Zugang“,
 // „Nicht eingetragen“, „Abgelehnt: …“) galt als Erfolg und landete im Stapel als „freigegeben“. Jetzt:
 //
 //   • Jedes Werkzeug hat einen VERTRAG (lib/werkzeuge/register.ts): Eingabe-Schema (zur Laufzeit geprüft, lib/werkzeuge/schema.ts), Rechteklasse,
 //     Bereich, KI-Kategorie, Fremd-Quelle — die Einordnung steht EINMAL in lib/werkzeuge/einordnung.ts, Schema und Stufe kommen aus den Quellen,
-//     die es schon gab (lib/zoe/werkzeug-defs.ts, lib/zoe/register.ts).
+//     die es schon gab (lib/manni/werkzeug-defs.ts, lib/manni/register.ts).
 //   • Ein Werkzeug meldet sein Ergebnis AUSDRÜCKLICH: `erfolg(…)` oder `fehlschlag(klasse, …)` — nie mehr ein Satz, aus dem jemand den Ausgang
 //     rät. Ein Werkzeug, das noch einen bloßen Text zurückgibt, gilt als Erfolg; nur der Rückfall `ausAltText` (die EINE verbliebene Textregel)
 //     fängt einen vergessenen Fehlersatz noch ab — und zählt ihn in der Lauf-Spur (`rueckfall`, Ziel 0; Wächter tests/werkzeug-vertraege.test.ts).
@@ -89,7 +89,7 @@ export function brauchtFreigabe(meldung: string, vorschlagId?: string): Werkzeug
 export const meldungVon = (r: WerkzeugRueckgabe): string => (typeof r === 'string' ? r : r.meldung);
 
 /**
- * HTTP-Status einer internen Route → Fehlerklasse (lib/zoe/innen.ts): 400 Eingabe · 401/403 Rechte · 404 nicht gefunden · 409 Konflikt ·
+ * HTTP-Status einer internen Route → Fehlerklasse (lib/manni/innen.ts): 400 Eingabe · 401/403 Rechte · 404 nicht gefunden · 409 Konflikt ·
  * 413 Grenze · 423/429/5xx vorübergehend.
  */
 export function klasseAusStatus(status: number): Fehlerklasse {
@@ -133,8 +133,8 @@ export const bereichPasst = (b: WerkzeugBereich, sicht: Sicht | null | undefined
 /**
  * Darf dieses Werkzeug in dieser Sicht laufen (rein — DIE Regel für Hülle und Angebot)? Bereich passt — oder es legt NUR einen Vorschlag in den
  * Stapel (`vorschlag`, z. B. `crm_vorschlag`): der Stapel ordnet jeden Vorschlag seinem Bereich zu und zeigt ihn nur dort („Wohin damit“, 09.10.
- * spät) — so kann ZOE im Privat-Gespräch einen Fakt über eine Firma dorthin vorschlagen, wo er hingehört, ohne dass Business-Daten in Privat landen.
- * Prüf-Funde 11.10.: dafür nennt die ANTWORT an die Sicht Privat keine Inhalte (lib/zoe/crm-vorschlag.ts `PRIVAT_VORGESCHLAGEN`) — nur, dass der
+ * spät) — so kann Manni im Privat-Gespräch einen Fakt über eine Firma dorthin vorschlagen, wo er hingehört, ohne dass Business-Daten in Privat landen.
+ * Prüf-Funde 11.10.: dafür nennt die ANTWORT an die Sicht Privat keine Inhalte (lib/manni/crm-vorschlag.ts `PRIVAT_VORGESCHLAGEN`) — nur, dass der
  * Vorschlag unter Business liegt. Ein neues Vorschlags-Werkzeug mit Bereich ≠ „beide“ muss das ebenso halten (`kontext.sicht`).
  */
 export const vertragPasstZurSicht = (v: { bereich: WerkzeugBereich; rechteklasse: Rechteklasse }, sicht: Sicht | null | undefined): boolean =>
@@ -165,7 +165,7 @@ export function wirkungsEntscheid(v: { rechteklasse: Rechteklasse; risiko: 'frei
 /** Ein Vertrag — wie ihn das Register (lib/werkzeuge/register.ts) liefert. */
 export interface WerkzeugVertrag {
   name: string;
-  /** zoe = Register-Werkzeug (über `fuehreAus`) · steuerung = ZOE-Steuerung im Gespräch (run_agent, open_agent) · agent = nur Heads/Mitarbeiter. */
+  /** zoe = Register-Werkzeug (über `fuehreAus`) · steuerung = Manni-Steuerung im Gespräch (run_agent, open_agent) · agent = nur Heads/Mitarbeiter. */
   herkunft: 'zoe' | 'steuerung' | 'agent';
   /** Das Eingabe-Schema (JSON-Schema-Teilmenge, lib/werkzeuge/schema.ts) — dieselbe Quelle wie die Beschreibung fürs Modell. */
   eingabe: Record<string, unknown>;

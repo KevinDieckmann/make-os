@@ -9,7 +9,7 @@
 //     Vitalwerten/Sport gehören der Person und bleiben.
 
 import { loadJson, updateJson } from '@/lib/store/local-db';
-import { speicherFuer } from '@/lib/zoe/raum';
+import { speicherFuer } from '@/lib/manni/raum';
 import { localDay } from '@/lib/zeit';
 import type { VitalsLog } from '@/lib/vitals';
 import { saeubere, type SportStand } from '@/lib/sport/modell';

@@ -1,5 +1,5 @@
 // ─── Prozesse · „Head fragen“ — der Server-Teil (22.10.; VORLAGEN_KUNDENGEWINNUNG.md 7, ANALYSE_100.md Punkte 52, 99) ──────────────────────────────────────
-// Ein Head schlägt einen ganzen Prozess-Entwurf bzw. Bausteine für den offenen Prozess vor — IMMER als Vorschlag im ZOE-Stapel (Stapel-Art `prozess-entwurf`,
+// Ein Head schlägt einen ganzen Prozess-Entwurf bzw. Bausteine für den offenen Prozess vor — IMMER als Vorschlag im Manni-Stapel (Stapel-Art `prozess-entwurf`,
 // Bezug `{ art: 'prozess-entwurf', id: <prozess> | 'neu' }`), nur die anfragende Person entscheidet. Übernommen wird per Klick über `werkstattAnwenden` (dieselben
 // Prüfungen wie in der Werkstatt) — nie überschrieben: ein Entwurf wird ein NEUER Prozess, Bausteine kommen nur dazu (auf den aktuellen Stand des Entwurfs).
 // Modell: nur über `askText` mit `ki: { lauf, person, kategorien: ['allgemein'] }` — im Prompt steht nur Struktur (lib/prozesse/kundengewinnung/head.ts), nie
@@ -7,8 +7,8 @@
 // Klick. Ohne KI, ohne Guthaben, gesperrt oder unbrauchbare Antwort → der Vorschlag des Regelwerks (aus der passenden Vorlage) — mit Satz, warum.
 // Nur Server (Stapel, Bestände, Modell) — die Oberfläche liest über /api/prozesse/head.
 
-import type { StapelArtFreigabe, ArtErgebnis } from '@/lib/zoe/stapel-arten';
-import type { Vorschlag } from '@/lib/zoe/stapel';
+import type { StapelArtFreigabe, ArtErgebnis } from '@/lib/manni/stapel-arten';
+import type { Vorschlag } from '@/lib/manni/stapel';
 import type { KiKontext } from '@/lib/anthropic';
 import type { ProzessDefinition, ProzessEintrag, ProzessForm, ProzessKnoten } from '../definition';
 import type { ProzessRechte } from '../rollen';
@@ -18,7 +18,7 @@ type K = ProzessKnoten<ProzessForm>;
 type Fehler = { ok: false; status: 400 | 403 | 404 | 409 | 413; fehler: string };
 const nein = (status: Fehler['status'], fehler: string): Fehler => ({ ok: false, status, fehler });
 
-/** Werkzeug-Name der Head-Vorschläge im Stapel (kein ZOE-Werkzeug — Vorschläge mit Bezug laufen nie über `fuehreAus`). */
+/** Werkzeug-Name der Head-Vorschläge im Stapel (kein Manni-Werkzeug — Vorschläge mit Bezug laufen nie über `fuehreAus`). */
 export const HEAD_WERKZEUG = 'prozess_head';
 export const HEAD_STAPEL_ART = 'prozess-entwurf' as const;
 
@@ -85,7 +85,7 @@ export async function headFragen(a: HeadAnfrage, o: { person: string; haushalt: 
   if (!b.ok) return b;
   const v = b.vorschlag;
   const diff = headDiff(v, offen?.entwurf ?? null);
-  const { lege } = await import('@/lib/zoe/stapel');
+  const { lege } = await import('@/lib/manni/stapel');
   const titel = v.art === 'prozess' ? `Head: Prozess-Entwurf „${v.definition.titel}“` : `Head: ${v.knoten.length} Schritt${v.knoten.length === 1 ? '' : 'e'} für „${offen!.entwurf.titel}“`;
   const gelegt = await lege({
     werkzeug: HEAD_WERKZEUG, gruppe: 'business', titel: titel.slice(0, 200), nachher: headZusammenfassung(v, diff),
@@ -118,7 +118,7 @@ async function vorschlagAus(v: Vorschlag): Promise<HeadVorschlag | null> {
 
 /** Offene Vorschläge des Heads für eine Person (je Prozess bzw. „neu“) mit dem Unterschied zum AKTUELLEN Entwurf. */
 export async function headVorschlaege(person: string, haushalt: string, prozessId?: string): Promise<{ id: string; titel: string; art: 'prozess' | 'baustein'; quelle: 'ki' | 'regelwerk'; zeit: string; diff: HeadDiff; hinweise: string[] }[]> {
-  const [{ lies }, { prozesseLesen }] = await Promise.all([import('@/lib/zoe/stapel'), import('../werkstatt-server')]);
+  const [{ lies }, { prozesseLesen }] = await Promise.all([import('@/lib/manni/stapel'), import('../werkstatt-server')]);
   const ziel = prozessId ?? 'neu';
   const offen = (await lies('offen')).filter(v => v.bezug?.art === HEAD_STAPEL_ART && v.person === person && v.bezug.id === ziel);
   if (!offen.length) return [];
@@ -182,9 +182,9 @@ async function uebernehmen(hv: HeadVorschlag, person: string, rechte: ProzessRec
 /** Die Stapel-Art `prozess-entwurf`: nur die anfragende Person, nur aus der eigenen Sitzung, nur mit dem Recht „Entwürfe bauen“. */
 export const PROZESS_ENTWURF_STAPEL_ART: StapelArtFreigabe = {
   freigeben: async (vIn, person, opt): Promise<ArtErgebnis> => {
-    const [{ personImHaushaltDesInhabers }, { beanspruche, loslassen, entscheide }] = await Promise.all([import('@/lib/zugang/haushalt-inhaber'), import('@/lib/zoe/stapel')]);
+    const [{ personImHaushaltDesInhabers }, { beanspruche, loslassen, entscheide }] = await Promise.all([import('@/lib/zugang/haushalt-inhaber'), import('@/lib/manni/stapel')]);
     if (!person || !(await personImHaushaltDesInhabers(person))) return nein(403, 'Nur im Haushalt des Inhabers.');
-    // Prozesse ändert nur eine angemeldete Person — der Dienstweg (ZOE, Takt, Skripte) übernimmt nie einen Entwurf.
+    // Prozesse ändert nur eine angemeldete Person — der Dienstweg (Manni, Takt, Skripte) übernimmt nie einen Entwurf.
     if (!opt.sitzung) return nein(403, 'Prozesse ändert nur eine angemeldete Person.');
     const a = await beanspruche(vIn.id, person, v => {
       if (v.bezug?.art !== HEAD_STAPEL_ART) return { status: 404, fehler: 'Vorschlag nicht gefunden.' };

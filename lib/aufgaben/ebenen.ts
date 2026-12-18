@@ -232,8 +232,8 @@ export function mitVerbliebenenVorfahren<T extends MitEltern>(tasks: readonly T[
 }
 
 /**
- * Elternteil aus einer freien Angabe (ZOE `create_task.unter`): Kennung, Titel oder Pfad „Produkte › HOS“ (auch „>“ oder
- * „/“). Nur offene Aufgaben; genauer Titel vor Teiltreffer; mehrdeutig → Fehler mit den Pfaden (ZOE fragt nach). Rein.
+ * Elternteil aus einer freien Angabe (Manni `create_task.unter`): Kennung, Titel oder Pfad „Produkte › HOS“ (auch „>“ oder
+ * „/“). Nur offene Aufgaben; genauer Titel vor Teiltreffer; mehrdeutig → Fehler mit den Pfaden (Manni fragt nach). Rein.
  */
 export function elternAusText<T extends MitEltern & Pick<Task, 'title' | 'status'>>(tasks: readonly T[], angabe: string): { id: string } | { fehler: string } {
   const roh = angabe.trim();

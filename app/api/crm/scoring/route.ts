@@ -5,7 +5,7 @@
 //          ('vorschlag' gilt weiter als Alias von 'standard': der Vorschlag IST seit 03.10. der Standard)
 // Jede Änderung braucht den Stand (Fingerabdruck der gelesenen Einstellungen) — veraltet: 409 mit dem aktuellen Stand.
 // Lesen: Haushalt des Inhabers (auch Dienstweg mit Person). Schreiben: nur eine angemeldete Person des Haushalts (Dienstweg → 403).
-// Wirkung: Leads, Akte, Lifecycle (MQL), Segmente, Heads und ZOE rechnen sofort mit den neuen Werten (crm.scoring, ladeCrm).
+// Wirkung: Leads, Akte, Lifecycle (MQL), Segmente, Heads und Manni rechnen sofort mit den neuen Werten (crm.scoring, ladeCrm).
 // Speicher: Bestand `crm-scoring` (lib/crm/scoring-server.ts).
 
 import { jsonBegrenzt, jsonZuGross, JSON_GROSS } from '@/lib/zugang/json-grenze';
@@ -15,7 +15,7 @@ import { bauPruefen } from '@/lib/bau/pruefen';
 import { speicherStand } from '@/lib/store/local-db';
 import { werAus } from '@/lib/store/aenderungsprotokoll';
 import { jsonAntwort, unveraendert, etagAus } from '@/lib/http/json-antwort';
-import { personAus } from '@/lib/zoe/raum';
+import { personAus } from '@/lib/manni/raum';
 import { MESSUNGEN, MESSUNG_IDS, SCORING_GRENZEN, standardScoring, bisherigeRechnung } from '@/lib/crm/scoring';
 import { scoringDateiLaden, scoringSchreiben, scoringStand, type ScoringAuftrag } from '@/lib/crm/scoring-server';
 

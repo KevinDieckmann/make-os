@@ -330,13 +330,13 @@ describe('Video und Tiefenbericht: nur mit Klick, asynchron abgeholt', () => {
 });
 
 describe('Kein Modul außerhalb von lib/ki liest Tiefenberichte (Google-Bedingungen: nur Anzeige für die fragende Person)', () => {
-  it('Brain, ZOE und Agenten kennen den Bestand nicht', () => {
+  it('Brain, Manni und Agenten kennen den Bestand nicht', () => {
     const WURZEL = path.resolve(__dirname, '..');
     const lauf = (d: string, raus: string[] = []): string[] => { for (const x of readdirSync(d, { withFileTypes: true })) { const p = path.join(d, x.name); if (x.isDirectory()) { if (x.name !== 'node_modules') lauf(p, raus); } else if (/\.(ts|tsx|mjs)$/.test(x.name)) raus.push(p); } return raus; };
     const treffer = ['app', 'lib', 'components'].flatMap(o => lauf(path.join(WURZEL, o)))
       .filter(p => !p.includes(`${path.sep}lib${path.sep}ki${path.sep}`) && /ki-tiefenbericht|tiefenberichtFuer|lib\/ki\/tiefenbericht/.test(readFileSync(p, 'utf8')))
       .map(p => path.relative(WURZEL, p))
-      // person-weitere.ts: Art. 17 tilgt Nennungen Dritter (Nahtstellen-Prüfung 09.10.) — Löschen/Zählen, kein Lesen für Brain/ZOE/Agenten.
+      // person-weitere.ts: Art. 17 tilgt Nennungen Dritter (Nahtstellen-Prüfung 09.10.) — Löschen/Zählen, kein Lesen für Brain/Manni/Agenten.
       .filter(p => !['lib/crm/speicher-register.ts', 'lib/datenschutz/konto-daten.ts', 'lib/crm/person-weitere.ts'].includes(p));
     expect(treffer).toEqual([]);
   });

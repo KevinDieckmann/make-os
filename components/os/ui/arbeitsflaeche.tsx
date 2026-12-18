@@ -6,7 +6,7 @@
 //   · Kopf in EINER Zeile: Titel (kein erklärender Untertitel), daneben ein ruhiger Zähler, rechts EINE Hauptaktion, Nebenaktionen hinter „⋯“.
 //   · Suche + Filter in EINER Zeile (`leiste`); weitere Filter hinter `FilterKnopf` (Popover mit Zähler) — nie eine abgeschnittene Chip-Reihe.
 //   · Die Fläche füllt den sichtbaren Bereich bis unten; Liste und Detail scrollen JE FÜR SICH (eine Scrollfläche je Spalte, Kopf und Filter bleiben
-//     stehen). Die Seite selbst scrollt dann nicht. Unten bleibt die Ablage (ZOE-Kugel) frei — `<main>` endet schon darüber.
+//     stehen). Die Seite selbst scrollt dann nicht. Unten bleibt die Ablage (Manni-Kugel) frei — `<main>` endet schon darüber.
 //   · Zwei Spalten, sobald die Fläche selbst breit genug ist (`ZWEI_AB`, gemessen an der Fläche, nicht am Fenster); schmaler zeigt sie das Detail
 //     ODER die Liste (das Detail trägt dann „‹ Zurück“, `useArbeitsflaeche().zwei`). Handy (≤ 720 px): kein fester Rahmen — Liste → Detail als
 //     Schritt im gewohnten Seitenfluss.
@@ -155,7 +155,7 @@ export function ListenAbschnitt({ titel, farbe, rechts, children, id }: { titel:
  */
 export function Arbeitsflaeche({ titel, zaehler, haupt, neben, mehr, leiste, hinweise, liste, listeKopf, detail, detailKennung, leer, leerOben, verhaeltnis = '2:3', zweiAb = ZWEI_AB, breite = 1600, className, label }: {
   titel: ReactNode; /** Ruhiger Zähler neben dem Titel („4 brauchen Antwort“). */ zaehler?: ReactNode;
-  /** Die EINE Hauptaktion. */ haupt?: ReactNode; /** Leise Knöpfe vor „⋯“ (sparsam: ZOE/Head). */ neben?: ReactNode; /** Inhalt des „⋯“-Menüs. */ mehr?: ReactNode;
+  /** Die EINE Hauptaktion. */ haupt?: ReactNode; /** Leise Knöpfe vor „⋯“ (sparsam: Manni/Head). */ neben?: ReactNode; /** Inhalt des „⋯“-Menüs. */ mehr?: ReactNode;
   leiste?: ReactNode; hinweise?: ReactNode; liste: FlaecheInhalt; listeKopf?: FlaecheInhalt; detail?: FlaecheInhalt | null; leer?: FlaecheInhalt;
   /** In EINER Spalte (schmal, Handy) steht `leer` über der Liste statt zu fehlen (z. B. das Lagebild der Inbox). */ leerOben?: boolean;
   /** Wechselt sie (anderes Gespräch, andere Person), beginnt die Scrollfläche des Details oben. */ detailKennung?: string | null;

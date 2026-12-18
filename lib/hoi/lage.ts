@@ -95,8 +95,8 @@ export interface InnenLage {
   bruecke?: BrueckeLageHoi | null;
   /** Kampagnen-Motor (02.11., B-Prüfung): Herzschlag, Fehler je Teil, offene Freigaben/Fehler — nur Zahlen. null = nie gelaufen und nichts zu tun. */
   kampagnenMotor?: KampagnenMotorLageHoi | null;
-  /** ZOE auf WhatsApp (08.10.): die eigene ZOE-Nummer — nur Zähler und Zustände, nie Nummern/Texte. null = nicht eingerichtet. */
-  zoeWhatsapp?: ZoeWhatsappLage | null;
+  /** Manni auf WhatsApp (08.10.): die eigene Manni-Nummer — nur Zähler und Zustände, nie Nummern/Texte. null = nicht eingerichtet. */
+  zoeWhatsapp?: ManniWhatsappLage | null;
   /** WHOOP je Person (08.10.): Verbindungen, Alter des Abgleichs, Webhooks — nur Zähler, nie Adressen/Kennungen/Werte. null = nicht eingerichtet. */
   whoop?: WhoopLage | null;
   /** Brevo (13.11.): Zustand des Kennzahlen-Abgleichs — null/fehlt: nicht eingerichtet. */
@@ -117,7 +117,7 @@ export interface InnenLage {
   taktRobust?: TaktRobustLage | null;
   /** Ereignisse (09.10., E1 Ereignisstelle): letzte 24 h, wartend/gestaut (letzter Takt), heute abgelehnt — nur Zahlen. */
   ereignisse?: EreignisLageHoi | null;
-  /** Lauf-Spur (10.10., Paket V1): Agenten-Läufe der letzten 7 Tage — Fehlerquote, Tempo und Cache-Anteil von ZOE; nur Zahlen. */
+  /** Lauf-Spur (10.10., Paket V1): Agenten-Läufe der letzten 7 Tage — Fehlerquote, Tempo und Cache-Anteil von Manni; nur Zahlen. */
   laufSpur?: LaufSpurLage | null;
   /** Prozesse (21.10., C1 „Laufen intern“, Punkt 88): Läufe im Motor — nur Zähler (Fehler, hängende, überfällige Freigaben, Flutschutz, Pausen). null = keine Läufe. */
   prozesse?: ProzesseLageHoi | null;
@@ -203,16 +203,16 @@ export interface LaufSpurLage { laeufe7d: number; fehlerQuote7d: number | null; 
   werkzeuge7d?: { erfolg: number; abgelehnt: number; fehler: number; freigabe: number; rueckfall: number } }
 /** Schwellen aus AGENTEN_KONZEPT_V2.md Teil F (Vorschläge — „erster Monat messen, dann festlegen“): deshalb nur gelb, nie rot. */
 export const LAUF_SPUR_SCHWELLEN = { fehlerQuote: 0.03, ttftP95Ms: 5_000, zugP95Ms: 30_000, cacheQuote: 0.6, mindestLaeufe: 10 } as const;
-/** Agenten-Läufe (Fehlerquote) und ZOE (erstes Wort, Zug-Dauer, Cache-Anteil) der letzten 7 Tage. Rein, getestet (tests/agenten-spur.test.ts). */
+/** Agenten-Läufe (Fehlerquote) und Manni (erstes Wort, Zug-Dauer, Cache-Anteil) der letzten 7 Tage. Rein, getestet (tests/agenten-spur.test.ts). */
 export function laufSpurBefunde(l: LaufSpurLage | null | undefined): Befund[] {
   if (!l || !l.laeufe7d) return [];
   const S = LAUF_SPUR_SCHWELLEN;
   const pz = (q: number | null) => (q == null ? '—' : `${Math.round(q * 100)} %`);
   const s = (ms: number | null) => (ms == null ? '—' : `${(ms / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 })} s`);
-  const genug = l.laeufe7d >= S.mindestLaeufe, zoeGenug = l.zoeZuege7d >= S.mindestLaeufe;
+  const genug = l.laeufe7d >= S.mindestLaeufe, manniGenug = l.zoeZuege7d >= S.mindestLaeufe;
   const fehler = genug && (l.fehlerQuote7d ?? 0) > S.fehlerQuote;
-  const langsam = zoeGenug && ((l.zoeTtftP95Ms ?? 0) > S.ttftP95Ms || (l.zoeDauerP95Ms ?? 0) > S.zugP95Ms);
-  const cache = zoeGenug && l.zoeCacheQuote != null && l.zoeCacheQuote < S.cacheQuote;
+  const langsam = manniGenug && ((l.zoeTtftP95Ms ?? 0) > S.ttftP95Ms || (l.zoeDauerP95Ms ?? 0) > S.zugP95Ms);
+  const cache = manniGenug && l.zoeCacheQuote != null && l.zoeCacheQuote < S.cacheQuote;
   return [
     {
       id: 'lauf-spur-fehler', bereich: 'app', label: 'Agenten-Läufe · 7 Tage', ampel: fehler ? 'gelb' : 'gruen',
@@ -220,7 +220,7 @@ export function laufSpurBefunde(l: LaufSpurLage | null | undefined): Befund[] {
       satz: fehler ? `mehr als ${Math.round(S.fehlerQuote * 100)} % der Läufe endeten mit Fehler (Sperren zählen nicht) — Agenten › ⋯ › Kosten je Auftrag zeigt, welche Kette` : 'Läufe enden ohne Fehler (Sperren durch Schalter/Budget zählen nicht)',
     },
     ...(l.zoeZuege7d ? [{
-      id: 'lauf-spur-zoe', bereich: 'app' as const, label: 'ZOE · Tempo und Zwischenspeicher', ampel: (langsam || cache ? 'gelb' : 'gruen') as Ampel,
+      id: 'lauf-spur-zoe', bereich: 'app' as const, label: 'Manni · Tempo und Zwischenspeicher', ampel: (langsam || cache ? 'gelb' : 'gruen') as Ampel,
       wert: `${l.zoeZuege7d} Züge · erstes Wort p95 ${s(l.zoeTtftP95Ms)} · Zug p95 ${s(l.zoeDauerP95Ms)} · Zwischenspeicher ${pz(l.zoeCacheQuote)}`,
       satz: langsam ? `langsamer als das Ziel (erstes Wort ≤ ${s(S.ttftP95Ms)}, Zug ≤ ${s(S.zugP95Ms)} bei 95 %)` : cache ? `weniger als ${Math.round(S.cacheQuote * 100)} % der Eingabe kam aus dem Zwischenspeicher — wechselt die Werkzeug-Auswahl ständig?` : 'im Ziel',
     }] : []),
@@ -248,7 +248,7 @@ export function ereignisBefunde(e: EreignisLageHoi | null | undefined): Befund[]
     wert: `${e.letzte24h} in 24 h · ${e.wartend} wartend${e.gestaut ? ` · ${e.gestaut} länger als 1 h unverarbeitet` : ''}${e.abgelehntHeute ? ` · heute ${e.abgelehntHeute} abgelehnt` : ''}`,
     satz: rot ? 'Bestand voll — neue Ereignisse werden abgelehnt (nichts gekürzt); Quelle prüfen (läuft ein Abgleich Amok?)'
       : gelb ? 'Ereignisse warten ohne zeitlichen Grund — Arbeiter, Agenten-Einstellungen, Tageshöchstzahl oder Budget prüfen (Agenten › Läuft)'
-        : 'Agenten reagieren auf Mail, Zahlung, Deal-Stufe, Anfrage, Absage und „An ZOE geben“ — nur Kennungen, rollend 30 Tage',
+        : 'Agenten reagieren auf Mail, Zahlung, Deal-Stufe, Anfrage, Absage und „An Manni geben“ — nur Kennungen, rollend 30 Tage',
   }];
 }
 
@@ -410,8 +410,8 @@ export function brainIndexBefunde(b: BrainIndexLage | null | undefined, verschlu
     wert: `${ortText} · ${dez(b.groesseMb)} MB${b.grenzeMb ? ` von ${b.grenzeMb} MB` : ''} · ${b.notizen} Notizen${b.neubau.dauerMs != null ? ` · Neubau ${dez(b.neubau.dauerMs / 1000)} s` : ''}`,
     satz: rot ? 'Index im Klartext auf der Platte (Notweg MAKE_OS_BRAIN_INDEX_PLATTE=1) — Variable entfernen, docker compose up -d'
       : b.altDateiDa ? 'alter Klartext-Index liegt noch im Datenordner — wird beim nächsten Start überschrieben und gelöscht (oder: App neu starten)'
-      : b.neubau.fehler ? `Neubau nach dem Start gescheitert: ${b.neubau.fehler.slice(0, 100)} — ZOE sucht bis dahin über die Dateien`
-      : nichtGebaut ? 'Index noch nicht gebaut — ZOE sucht über die Dateien (langsamer); Takt und Vault prüfen'
+      : b.neubau.fehler ? `Neubau nach dem Start gescheitert: ${b.neubau.fehler.slice(0, 100)} — Manni sucht bis dahin über die Dateien`
+      : nichtGebaut ? 'Index noch nicht gebaut — Manni sucht über die Dateien (langsamer); Takt und Vault prüfen'
       : voll > 0.8 ? 'tmpfs fast voll — Größenlimit in compose.yml (/brain-index size=…) erhöhen'
       : b.ort === 'platte' ? 'ohne Datenschlüssel (lokal): Datei im Datenordner wie die Bestände' : 'nie im Klartext auf der Platte — nach jedem Start aus Vault und verschlüsselten Beständen neu gebaut',
   }];
@@ -724,12 +724,12 @@ export function whatsappBefunde(w: WhatsappLage | null | undefined): Befund[] {
 }
 
 /**
- * Zustand der ZOE-Nummer (08.10., lib/zoe-whatsapp/lage.ts) — NUR aus dem eigenen Zustand (kein Aufruf bei Meta): Konflikt mit der
+ * Zustand der Manni-Nummer (08.10., lib/manni-whatsapp/lage.ts) — NUR aus dem eigenen Zustand (kein Aufruf bei Meta): Konflikt mit der
  * Business-Nummer, Schlüssel, Webhook, Signatur-Ablehnungen, Vorlage „Briefing bereit“, verbundene Personen (Zahl), Nachrichten fremder
  * Nummern (Zahl), Eingang, Zustellung. Nie Nummern, nie Namen, nie Texte.
  */
-export interface ZoeWhatsappLage {
-  /** ZOE-Nummer = Business-Nummer → ZOE-Nummer aus. */
+export interface ManniWhatsappLage {
+  /** Manni-Nummer = Business-Nummer → Manni-Nummer aus. */
   konflikt: boolean;
   webhookVorMin: number | null;
   abgelehnt: number;
@@ -745,12 +745,12 @@ export interface ZoeWhatsappLage {
   fehlgeschlagen7d: number;
 }
 
-/** Befund zur ZOE-Nummer (rein): Konflikt oder Schlüssel abgelehnt = rot; Auffälliges gelb; sonst grün. */
-export function zoeWhatsappBefunde(w: ZoeWhatsappLage | null | undefined): Befund[] {
+/** Befund zur Manni-Nummer (rein): Konflikt oder Schlüssel abgelehnt = rot; Auffälliges gelb; sonst grün. */
+export function manniWhatsappBefunde(w: ManniWhatsappLage | null | undefined): Befund[] {
   if (!w) return [];
-  const label = 'ZOE auf WhatsApp';
-  if (w.konflikt) return [{ id: 'zoe-whatsapp', bereich: 'app', label, ampel: 'rot', wert: 'ZOE-Nummer = Business-Nummer',
-    satz: 'Die ZOE-Nummer gleicht der Business-Nummer — sie bleibt aus (Hinweise an euch dürfen nie im Business-Postfach landen). Eine eigene Nummer eintragen: deploy/zoe-whatsapp-verbinden.sh' }];
+  const label = 'Manni auf WhatsApp';
+  if (w.konflikt) return [{ id: 'zoe-whatsapp', bereich: 'app', label, ampel: 'rot', wert: 'Manni-Nummer = Business-Nummer',
+    satz: 'Die Manni-Nummer gleicht der Business-Nummer — sie bleibt aus (Hinweise an euch dürfen nie im Business-Postfach landen). Eine eigene Nummer eintragen: deploy/zoe-whatsapp-verbinden.sh' }];
   const alt = w.webhookVorMin;
   const ampel: Ampel = w.token ? 'rot'
     : w.abgelehntFrisch || (w.verbunden > 0 && w.vorlage === 'fehlt') || w.fehlgeschlagen7d > 0 || w.verworfen > 0 || w.eingangOffen > 5 ? 'gelb' : 'gruen';
@@ -762,14 +762,14 @@ export function zoeWhatsappBefunde(w: ZoeWhatsappLage | null | undefined): Befun
     ...(w.eingangOffen ? [`${w.eingangOffen} in Arbeit`] : []), ...(w.verworfen ? [`${w.verworfen} verworfen`] : []),
     ...(w.fehlgeschlagen7d ? [`${w.fehlgeschlagen7d} nicht zugestellt (7 Tage)`] : []),
   ];
-  const satz = w.token ? 'Meta lehnt den Zugriffsschlüssel der ZOE-Nummer ab — neuen dauerhaften Schlüssel erzeugen und deploy/zoe-whatsapp-verbinden.sh erneut ausführen (Verify-Token behalten); bis dahin laufen Hinweise über Telegram bzw. gar nicht'
-    : w.abgelehntFrisch ? `${w.abgelehnt} Aufruf${w.abgelehnt === 1 ? '' : 'e'} ohne gültige Signatur abgelehnt (zuletzt in den letzten 24 h) — stimmt das App-Geheimnis der ZOE-Nummer? Sonst klopft jemand an`
-    : w.verbunden > 0 && w.vorlage === 'fehlt' ? 'Die Vorlage „Briefing bereit“ ist bei Meta nicht (oder nicht als UTILITY) genehmigt — außerhalb des 24-Stunden-Fensters erreicht ZOE niemanden'
-    : w.fehlgeschlagen7d ? 'Meta hat Nachrichten von ZOE als nicht zugestellt gemeldet — Nummer der Person noch aktiv in WhatsApp?'
-    : w.verworfen ? 'Nachrichten an ZOE wurden verworfen (Eingang voll oder dreimal gescheitert) — Log prüfen'
-    : w.eingangOffen > 5 ? 'Nachrichten an ZOE warten auf Verarbeitung — läuft der Takt?'
-    : w.verbunden === 0 ? 'Eingerichtet — noch niemand verbunden (Konto › ZOE auf WhatsApp)'
-    : 'Webhook kommt an, ZOE erreicht die verbundenen Personen';
+  const satz = w.token ? 'Meta lehnt den Zugriffsschlüssel der Manni-Nummer ab — neuen dauerhaften Schlüssel erzeugen und deploy/zoe-whatsapp-verbinden.sh erneut ausführen (Verify-Token behalten); bis dahin laufen Hinweise über Telegram bzw. gar nicht'
+    : w.abgelehntFrisch ? `${w.abgelehnt} Aufruf${w.abgelehnt === 1 ? '' : 'e'} ohne gültige Signatur abgelehnt (zuletzt in den letzten 24 h) — stimmt das App-Geheimnis der Manni-Nummer? Sonst klopft jemand an`
+    : w.verbunden > 0 && w.vorlage === 'fehlt' ? 'Die Vorlage „Briefing bereit“ ist bei Meta nicht (oder nicht als UTILITY) genehmigt — außerhalb des 24-Stunden-Fensters erreicht Manni niemanden'
+    : w.fehlgeschlagen7d ? 'Meta hat Nachrichten von Manni als nicht zugestellt gemeldet — Nummer der Person noch aktiv in WhatsApp?'
+    : w.verworfen ? 'Nachrichten an Manni wurden verworfen (Eingang voll oder dreimal gescheitert) — Log prüfen'
+    : w.eingangOffen > 5 ? 'Nachrichten an Manni warten auf Verarbeitung — läuft der Takt?'
+    : w.verbunden === 0 ? 'Eingerichtet — noch niemand verbunden (Konto › Manni auf WhatsApp)'
+    : 'Webhook kommt an, Manni erreicht die verbundenen Personen';
   return [{ id: 'zoe-whatsapp', bereich: 'app', label, ampel, wert: teile.join(' · '), satz }];
 }
 
@@ -786,7 +786,7 @@ export interface EinrichtungLage {
   whatsapp: boolean;
   /** WHOOP-Anwendung am Server eingerichtet. */
   whoop: boolean;
-  /** ZOE-Nummer am Server eingerichtet (08.10.) — optional (ältere Lagen kennen das Feld nicht). */
+  /** Manni-Nummer am Server eingerichtet (08.10.) — optional (ältere Lagen kennen das Feld nicht). */
   zoeWhatsapp?: boolean;
 }
 
@@ -804,8 +804,8 @@ export function einrichtungBefunde(e: EinrichtungLage | null | undefined, innen?
     satz: 'Jede Person verbindet ihr WHOOP-Konto selbst unter Gesundheit › WHOOP (vorher Einwilligung Gesundheit)' });
   if (!e.whatsapp) b.push({ id: 'einrichtung-whatsapp', bereich: 'app', label: 'WhatsApp Business', ampel: 'grau', wert: 'noch nicht eingerichtet',
     satz: 'Eigene Business-Nummer bei Meta (Cloud API) anlegen, dann am Server deploy/whatsapp-verbinden.sh — Schritte in UPDATES.md (07.10.)' });
-  if (e.zoeWhatsapp === false) b.push({ id: 'einrichtung-zoe-whatsapp', bereich: 'app', label: 'ZOE auf WhatsApp', ampel: 'grau', wert: 'noch nicht eingerichtet',
-    satz: 'Erwartet als Weg aufs Handy (Briefing, Erinnerungen) — eigene ZOE-Nummer bei Meta (eigene App), Vorlage „Briefing bereit“ einreichen, dann am Server deploy/zoe-whatsapp-verbinden.sh — Schritte in UPDATES.md (08.10.)' });
+  if (e.zoeWhatsapp === false) b.push({ id: 'einrichtung-zoe-whatsapp', bereich: 'app', label: 'Manni auf WhatsApp', ampel: 'grau', wert: 'noch nicht eingerichtet',
+    satz: 'Erwartet als Weg aufs Handy (Briefing, Erinnerungen) — eigene Manni-Nummer bei Meta (eigene App), Vorlage „Briefing bereit“ einreichen, dann am Server deploy/zoe-whatsapp-verbinden.sh — Schritte in UPDATES.md (08.10.)' });
   return b;
 }
 
@@ -831,7 +831,7 @@ export function googleKalenderBefunde(g: GoogleKalenderLage | null | undefined):
     id: 'kalender-google', bereich: 'app', label: 'Google Kalender', ampel,
     wert: `${g.personen} ${g.personen === 1 ? 'Person' : 'Personen'} · ${alt === null ? 'noch nie abgeglichen' : `letzter Abgleich vor ${alt < 120 ? `${alt} min` : `${Math.round(alt / 60)} h`}`} · Push ${g.push.moeglich ? `${g.push.aktiv}/${g.push.von}` : 'aus'}`,
     satz: g.getrennt ? `${g.getrennt} Google-Verbindung${g.getrennt === 1 ? '' : 'en'} getrennt — in MAKE OS (Kalender › Einstellungen) neu verbinden`
-      : g.veraltet || g.fehler ? `Abgleich steht${g.fehler ? `: ${g.fehler.slice(0, 100)}` : ''} — Kalender, Heute und ZOE rechnen mit einem alten Stand`
+      : g.veraltet || g.fehler ? `Abgleich steht${g.fehler ? `: ${g.fehler.slice(0, 100)}` : ''} — Kalender, Heute und Manni rechnen mit einem alten Stand`
       : g.push.moeglich ? 'Abgleich läuft (Push von Google, Rückfall alle 5–30 Minuten)' : 'Abgleich läuft alle 5 Minuten (kein Push: keine öffentliche HTTPS-Adresse)',
   }];
 }
@@ -875,7 +875,7 @@ export function kalenderBefunde(k: KalenderLage | null | undefined, jetzt: strin
     id: 'kalender', bereich: 'app', label: 'iCloud-Kalender', ampel,
     wert: `${alt === null ? 'noch nie abgeglichen' : `letzter Abgleich vor ${alt < 120 ? `${alt} min` : `${Math.round(alt / 60)} h`}`}${k.hinweise ? ` · ${k.hinweise} Kalender übersprungen` : ''}${k.tz ? ` · tz ${k.tz}` : ''}`,
     satz: k.anmeldung ? 'iCloud lehnt die Anmeldung ab (App-Passwort ungültig) — Kalender › Einstellungen › iCloud: Verbindung erneuern (oder deploy/icloud-verbinden.sh)'
-      : k.veraltet ? `Abgleich steht${k.fehler ? `: ${k.fehler.slice(0, 100)}` : ''} — Heute, Buchungsseite und ZOE rechnen mit einem alten Stand`
+      : k.veraltet ? `Abgleich steht${k.fehler ? `: ${k.fehler.slice(0, 100)}` : ''} — Heute, Buchungsseite und Manni rechnen mit einem alten Stand`
       : k.hinweise ? 'ein Kalender ist gesperrt (403) oder kam gekürzt — sein letzter Stand bleibt; Freigabe in Apple prüfen'
       : 'Abgleich läuft (alle 5 Minuten)',
   });
@@ -996,7 +996,7 @@ export function befundeAus(innen: InnenLage, host: HostLage | null, aussen: Auss
   b.push(...whatsappBefunde(innen.whatsapp));
   b.push(...brueckeBefunde(innen.bruecke));
   b.push(...kampagnenMotorBefunde(innen.kampagnenMotor));
-  b.push(...zoeWhatsappBefunde(innen.zoeWhatsapp));
+  b.push(...manniWhatsappBefunde(innen.zoeWhatsapp));
   b.push(...whoopBefunde(innen.whoop));
   b.push(...brevoBefunde(innen.brevo));
   b.push(...medienBefunde(innen.medien));

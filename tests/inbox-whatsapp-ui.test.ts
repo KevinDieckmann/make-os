@@ -363,13 +363,13 @@ describe('Oberfläche: WhatsApp in der Inbox', () => {
     expect(mediumAnzeige('audio/ogg; codecs=opus')).toBe('audio'); expect(mediumVorschauTyp('audio/ogg; codecs=opus')).toBe('audio/ogg');
     expect(mediumAnzeige('image/svg+xml')).toBe('download'); expect(mediumAnzeige('text/html')).toBe('download'); expect(mediumVorschauTyp('application/pdf')).toBeNull();
   });
-  it('Antworten im Gespräch: offen → Textfeld + ZOE-Entwurf; zu → Vorlagen-Wähler, kein ZOE-Entwurf; Kopf mit Nummer + Uhr', async () => {
+  it('Antworten im Gespräch: offen → Textfeld + Manni-Entwurf; zu → Vorlagen-Wähler, kein Manni-Entwurf; Kopf mit Nummer + Uhr', async () => {
     const { WaAntwortInbox, WaKopf, WaZustell } = await import('@/components/os/inbox/WhatsappTeile');
     const bis = new Date(Date.now() + 3600_000).toISOString();
     const offen = renderToStaticMarkup(h(WaAntwortInbox, { gespraech: GID(), fenster: { offen: true, bis, restMin: 60 }, onGesendet: () => {}, onZu: () => {}, meldung: () => {} }));
-    expect(offen).toContain('<textarea'); expect(offen).toMatch(/ZOE-Entwurf/); expect(offen).toMatch(/über die Business-Nummer/);
+    expect(offen).toContain('<textarea'); expect(offen).toMatch(/Manni-Entwurf/); expect(offen).toMatch(/über die Business-Nummer/);
     const zu = renderToStaticMarkup(h(WaAntwortInbox, { gespraech: GID(), fenster: { offen: false, bis: new Date(Date.now() - 1000).toISOString(), restMin: null }, onGesendet: () => {}, onZu: () => {}, meldung: () => {} }));
-    expect(zu).not.toContain('<textarea'); expect(zu).toContain('data-whatsapp="vorlagen"'); expect(zu).not.toMatch(/ZOE-Entwurf/);
+    expect(zu).not.toContain('<textarea'); expect(zu).toContain('data-whatsapp="vorlagen"'); expect(zu).not.toMatch(/Manni-Entwurf/);
     const kopf = renderToStaticMarkup(h(WaKopf, { nummer: KUNDE, profilname: 'Erika Beispiel', fenster: { offen: true, bis, restMin: 60 } }));
     expect(kopf).toContain(`+${KUNDE}`); expect(kopf).toContain('Erika Beispiel'); expect(kopf).toContain('data-whatsapp="fenster"');
     expect(renderToStaticMarkup(h(WaZustell, { wa: { art: 'text', status: 'fehlgeschlagen', fehler: 'Nummer nicht bei WhatsApp' } }))).toMatch(/nicht zugestellt: Nummer nicht bei WhatsApp/);

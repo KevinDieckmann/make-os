@@ -5,7 +5,7 @@
 //        Ohne Haushalt 403, Privat mit Konto „nur Business“ 403, ohne Person 401.
 //   PUT  { bereich, wessen: 'unser'|'mein', horizont, jahr?, einheit?, text?, geteilt?, stand } — Stand/409 (die aktuelle Zelle kommt mit),
 //        über FOKUS_MAX 413 (nie gekürzt). Unser nur volle Mitglieder; Mein nur für sich selbst. Der Dienstweg schreibt nur MIT Person
-//        (ZOE `setze_fokus` nach der Freigabe) — für genau diese Person.
+//        (Manni `setze_fokus` nach der Freigabe) — für genau diese Person.
 
 import { NextResponse } from 'next/server';
 import { jsonBegrenzt, jsonZuGross } from '@/lib/zugang/json-grenze';

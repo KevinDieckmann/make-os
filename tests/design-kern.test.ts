@@ -1,5 +1,5 @@
 // ─── Design-Standard · Kern (03.10., DESIGN_STANDARD.md › Umgestellt: Kern) ─────
-// Globale Shell (Kopf, Leiste, ZOE-Fenster), Aufgaben, Kalender und Inbox hängen an den gemeinsamen Bausteinen aus components/os/ui.
+// Globale Shell (Kopf, Leiste, Manni-Fenster), Aufgaben, Kalender und Inbox hängen an den gemeinsamen Bausteinen aus components/os/ui.
 // Der Test hält fest, was umgestellt wurde — und dass nichts zurückfällt (kleine Tippziele, alte Importe, Mini-Schrift).
 import { describe, it, expect, vi } from 'vitest';
 import { createElement } from 'react';
@@ -29,14 +29,14 @@ const BEREICH = [
   ...dateien('components/os/aufgaben'), ...dateien('components/os/kalender'), ...dateien('components/os/inbox'),
   'components/os/KalenderAufgabenSchalter.tsx', // AufgabenView/AufgabenBoard (alter Bau /os/aufgaben/board) sind seit 08.10. weg
 ];
-const SHELL = ['components/os/Kopf.tsx', 'components/os/Leiste.tsx', 'components/os/Glocke.tsx', 'components/os/ZoePanel.tsx'];
+const SHELL = ['components/os/Kopf.tsx', 'components/os/Leiste.tsx', 'components/os/Glocke.tsx', 'components/os/ManniPanel.tsx'];
 /** Ohne eigene schlank-Importe (auch der Zeitstrahl — Achsenbeschriftung darf aber klein bleiben wie Rasterzellen). */
 const OHNE_SCHLANK = [...SHELL, 'components/os/Zeitstrahl.tsx'];
 
 describe('Aufgaben, Kalender und Inbox hängen am Standard', () => {
   it('der Bereich hat die erwarteten Dateien', () => { expect(BEREICH.length).toBeGreaterThanOrEqual(60); });
 
-  it('keine Datei holt Bausteine mehr aus schlank.tsx (alles über ui) — auch die Shell nicht (Kopf, Leiste, Glocke, ZOE, Zeitstrahl)', () => {
+  it('keine Datei holt Bausteine mehr aus schlank.tsx (alles über ui) — auch die Shell nicht (Kopf, Leiste, Glocke, Manni, Zeitstrahl)', () => {
     expect([...BEREICH, ...OHNE_SCHLANK].filter(f => /from '(\.\.\/|\.\/)+schlank'/.test(lies(f)))).toEqual([]);
   });
 
@@ -49,11 +49,11 @@ describe('Aufgaben, Kalender und Inbox hängen am Standard', () => {
     expect(fremd).toEqual([]);
   });
 
-  it('ZOE: „Normalgröße“ wird über eine Klasse versteckt, nicht über den title-Text', () => {
+  it('Manni: „Normalgröße“ wird über eine Klasse versteckt, nicht über den title-Text', () => {
     const css = lies('app/globals.css');
     expect(css).not.toContain('[title="Normalgröße"]');
     expect(css).toContain('.zoe-normalgroesse { display: none !important; }');
-    expect(lies('components/os/ZoePanel.tsx')).toContain('className="zoe-normalgroesse"');
+    expect(lies('components/os/ManniPanel.tsx')).toContain('className="zoe-normalgroesse"');
   });
 
   it('Fließtext steht nicht unter 13 px — außer Beschriftungen in Großbuchstaben', () => {
@@ -108,7 +108,7 @@ describe('Bausteine HakenZiel und SymbolKnopf', () => {
     expect(renderToStaticMarkup(h(SymbolKnopf, { ariaLabel: 'Weg', eingebettet: true }, '×'))).toContain('ui-symbol-ein');
   });
 
-  it('globals.css kennt die Ziele: Haken, Symbole, Kopf-Kreise, Monatsblatt, ZOE-Fenster', () => {
+  it('globals.css kennt die Ziele: Haken, Symbole, Kopf-Kreise, Monatsblatt, Manni-Fenster', () => {
     const css = lies('app/globals.css');
     for (const k of ['.ui-haken-ziel', '.ui-symbol', '.ui-symbole', '.kopf-rund', '.kopf-space', '.ui-monat-punkte', '.ui-mini-monat', '.ui-ziel-text']) expect(css, k).toContain(k);
     expect(css).toMatch(/\.kopf-rund \{ width: 40px; height: 40px;/);
@@ -131,8 +131,8 @@ describe('Globale Shell', () => {
   it('Leiste unten: Menü leuchtet nur auf Seiten der Leiste ohne eigenen Knopf und trägt den offenen Blattkasten mit', () => {
     const l = lies('components/os/Leiste.tsx');
     // Seit 22.10. abends gehört Netzwerken zu Business (Punkt Markttraktion) — dort leuchtet unten nur „Netzwerken“, nicht zusätzlich „Menü“.
-    // Private Instanz (27.11.): dort gilt die eigene Handy-Leiste (HANDY_LEISTE_PRIVAT), sonst unverändert Heute · Inbox · ZOE.
-    expect(l).toContain("an: offen || einstellungenAn || (!!punktAn && !netzwerkenAn && !aufgabenAn && !(instanzArt() === 'privat' ? HANDY_LEISTE_PRIVAT as readonly string[] : ['Heute', 'Inbox', 'ZOE']).includes(punktAn.label))");
+    // Private Instanz (27.11.): dort gilt die eigene Handy-Leiste (HANDY_LEISTE_PRIVAT), sonst unverändert Heute · Inbox · Manni.
+    expect(l).toContain("an: offen || einstellungenAn || (!!punktAn && !netzwerkenAn && !aufgabenAn && !(instanzArt() === 'privat' ? HANDY_LEISTE_PRIVAT as readonly string[] : ['Heute', 'Inbox', 'Manni']).includes(punktAn.label))");
     expect(l).not.toContain("an: space === s.id && pfad !== '/os'");
   });
 
@@ -143,8 +143,8 @@ describe('Globale Shell', () => {
     expect(l).toContain('fontSize: TYP.bedien');
   });
 
-  it('ZOE-Fenster: Breite und Höhe ziehen den Rand ab (nicht mehr 6 px links abgeschnitten)', () => {
-    const z = lies('components/os/ZoePanel.tsx');
+  it('Manni-Fenster: Breite und Höhe ziehen den Rand ab (nicht mehr 6 px links abgeschnitten)', () => {
+    const z = lies('components/os/ManniPanel.tsx');
     expect(z).toContain('calc(100vw - ${fenster.right + 8}px)');
     expect(z).not.toContain('calc(100vw - 16px))`, height');
   });
@@ -214,7 +214,7 @@ describe('Inbox (Inbox 2, 06.10.)', () => {
   it('Gespräch bricht lange Adressen um (kein Überlauf), Vorschläge sind eine ruhige Fläche mit ganzen Knöpfen', () => {
     const g = lies('components/os/inbox/Gespraech.tsx');
     expect(g).toContain("overflowWrap: 'anywhere'");
-    expect(g).toContain('aria-label="ZOE schlägt vor"');
+    expect(g).toContain('aria-label="Manni schlägt vor"');
   });
   it('Antwort im Standard-Feld (`eingabe`), Meldungen als Hinweis-Karte bzw. Rückgängig-Leiste, Fehler kritisch mit Weg', () => {
     const a = lies('components/os/inbox/Antwort.tsx');
@@ -245,10 +245,10 @@ describe('Praxis-Funde 04.10. (Handy-Tippziele, Kopf, Abschneiden)', () => {
     // Seit 22.10. abends ohne Segmente im Kopf — Mandate · Produkte · Fulfillment stehen im Menü des Werkzeugs.
     expect(lies('components/os/mandate/ProdukteMandate.tsx')).toMatch(/import \{ Seite, (Hinweis, )?LEUCHT \} from '\.\.\/ui';/);
   });
-  it('Kopf-Suche wird am schmalen Rechner nicht zerquetscht; ZOE sendet nichts Leeres; Fokus-Frage nicht abgeschnitten', () => {
+  it('Kopf-Suche wird am schmalen Rechner nicht zerquetscht; Manni sendet nichts Leeres; Fokus-Frage nicht abgeschnitten', () => {
     expect(lies('components/os/Kopf.tsx')).toContain("flex: '1 1000 520px', minWidth: 150,");
     expect(lies('app/globals.css')).toContain('.wachstum-kopf-suche .kopf-kuerzel { display: none; }');
-    expect(lies('components/os/ZoePanel.tsx')).toContain('disabled={thinking || !ask.trim()}');
+    expect(lies('components/os/ManniPanel.tsx')).toContain('disabled={thinking || !ask.trim()}');
     // Seit 09.10. steht die Fokus-Karte in der FokusTafel: die Frage als Text über den Feldern, im Feld nur ein kurzer Platzhalter.
     expect(lies('components/os/FokusView.tsx')).toContain('<FokusTafel');
     expect(lies('components/os/planung/FokusTafel.tsx')).toContain('lineHeight: 1.4 }}>{FOKUS_FRAGE[h]}</span>');

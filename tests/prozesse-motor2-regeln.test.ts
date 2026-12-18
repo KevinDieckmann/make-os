@@ -1,6 +1,6 @@
 // ─── Prozesse · Motor-Rest (22.10. spät) — die reinen Regeln: Schleife, CRM-Abfrage, Platzhalter, Agent mit Feldern, Frische, Drossel ───────────────────
 // lib/prozesse/lauf-regeln.ts (Plan je Knoten, Ergebnis eintragen), lib/prozesse/kundengewinnung/abfrage.ts (Abfragen über die vorhandenen Leser),
-// lib/prozesse/agent-felder.ts (Felder aus der Antwort des Modells), lib/zoe/crm-felder-wahl.ts (Häkchen je Feld). Nur erfundene Werte.
+// lib/prozesse/agent-felder.ts (Felder aus der Antwort des Modells), lib/manni/crm-felder-wahl.ts (Häkchen je Feld). Nur erfundene Werte.
 import { describe, it, expect } from 'vitest';
 import {
   voran, nachAktion, starten, weckenZeit, startGesperrt, rechercheVorTagen, laufBefunde, probeZeilen, wirkungsKennung,
@@ -11,7 +11,7 @@ import { schlossSetzen } from '@/lib/prozesse/schloss';
 import type { AgentSchritt, ProzessDefinition } from '@/lib/prozesse/definition';
 import { abfrageFaelle, eventGaeste, fallFuerTeil, type AbfrageDaten } from '@/lib/prozesse/kundengewinnung/abfrage';
 import { agentFelderAus, quellenAus, agentDaten } from '@/lib/prozesse/agent-felder';
-import { felderZurWahl, nurGewaehlteFelder, crmSammelTauglich } from '@/lib/zoe/crm-felder-wahl';
+import { felderZurWahl, nurGewaehlteFelder, crmSammelTauglich } from '@/lib/manni/crm-felder-wahl';
 import { laufLog } from '@/lib/prozesse/laeufe-ansicht';
 import { leads } from '@/lib/crm/leads';
 import { leererBestand } from '@/lib/crm/speicher';
@@ -244,7 +244,7 @@ describe('Agenten-Schritt: Frische, Drossel, Nachtlauf, Felder', () => {
   });
 });
 
-describe('Häkchen je Feld und Sammelfreigabe (lib/zoe/crm-felder-wahl.ts)', () => {
+describe('Häkchen je Feld und Sammelfreigabe (lib/manni/crm-felder-wahl.ts)', () => {
   const v = { art: 'firma_felder', firmaId: 'f-1', felder: { branche: 'Maschinenbau', webseite: 'https://beispiel.invalid' }, _uebernahme: 'je-feld' };
   it('nur die gewählten der vorbereiteten Felder; unbekannt bzw. nichts gewählt → abgelehnt', () => {
     expect(felderZurWahl(v)?.map(f => f.id)).toEqual(['branche', 'webseite']);

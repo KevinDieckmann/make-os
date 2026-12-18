@@ -1,7 +1,7 @@
 // ─── Art.-9-Einwilligung Gesundheit (05.10.) ────────────────────────────────────────────────────────────────────────
 // GET  → eigener Stand (a/b/c), Texte, Fassung, Hinweis „bitte bestätigen“, eigener Nachweis (Ereignisse)
 // POST { zweck: 'verarbeiten'|'ki'|'partner', an: boolean, fassung } → Erklärung anhängen (nie ändern)
-// Nur die Person SELBST (Sitzung): der Dienstweg (ZOE, Takt, Arbeiter) und jede fremde Person → 403 — auch der Inhaber
+// Nur die Person SELBST (Sitzung): der Dienstweg (Manni, Takt, Arbeiter) und jede fremde Person → 403 — auch der Inhaber
 // kann für niemanden einwilligen. Nachweis unveränderlich (lib/datenschutz/gesundheit-einwilligung.ts).
 
 import { NextResponse } from 'next/server';

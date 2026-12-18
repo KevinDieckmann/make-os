@@ -83,11 +83,11 @@ describe('Inbox als Arbeitsfläche', () => {
 describe('Markttraktion › Kontakte als Arbeitsfläche', () => {
   const k = lies('components/os/crm/Kartei.tsx');
   const m = lies('components/os/crm/Markttraktion.tsx');
-  it('die Kartei der Personen IST die Seite: Kopf „Kontakte“ · Zahl · ⋯ · „+ Person“; Head/ZOE daneben, „+ Aktivität“/„+ Angebot“ im ⋯', () => {
+  it('die Kartei der Personen IST die Seite: Kopf „Kontakte“ · Zahl · ⋯ · „+ Person“; Head/Manni daneben, „+ Aktivität“/„+ Angebot“ im ⋯', () => {
     expect(k).toContain('<Arbeitsflaeche titel="Kontakte"');
     expect(k).toContain('haupt={<Knopf haupt onClick={() => setAnlegen(!anlegen)}>+ Person</Knopf>}');
     expect(m).toContain("if (!runde && !akteId && bereich === 'kontakte') {");
-    expect(m).toContain('kopf={{ neben: zoeKnopf, mehr: kopfAktionen }}');
+    expect(m).toContain('kopf={{ neben: manniKnopf, mehr: kopfAktionen }}');
     expect(m).toContain("if (bereich === 'firmen' && !firmaAkteId) {");
   });
   it('Filter im Popover (Ansicht, BEAN, Lifecycle, Einordnung) mit Zähler; aktive Filter als Chips — keine abgeschnittene Chip-Reihe', () => {
@@ -112,7 +112,7 @@ describe('Markttraktion › Firmen als Arbeitsfläche', () => {
     expect(f).toContain('<Arbeitsflaeche titel="Firmen"');
     expect(k).toContain('haupt: <Knopf haupt onClick={firmaNeu}>+ Firma</Knopf>');
     expect(k).toContain('WEG.prospecting()');
-    expect(m).toContain('<Kartei {...karteiProps} modus="firmen" kopf={{ neben: zoeKnopf, mehr: kopfAktionen }} />');
+    expect(m).toContain('<Kartei {...karteiProps} modus="firmen" kopf={{ neben: manniKnopf, mehr: kopfAktionen }} />');
   });
   it('Ansichten im Filter-Popover statt einer abgeschnittenen Pillenreihe; Tabellenkopf klebt; die Firma öffnet als Akte (30.10.)', () => {
     expect(f).toContain('detail={null} />');
@@ -133,7 +133,7 @@ describe('Markttraktion › Deals › Liste als Arbeitsfläche', () => {
     expect(p).toContain('<Arbeitsflaeche titel="Deals"');
     expect(p).toContain('haupt={neuKnopf}');
     expect(m).toContain("if (bereich === 'deals' && hubOrt === 'deals' && dealsAnsicht === 'liste') {");
-    expect(m).toContain('kopf={{ neben: zoeKnopf, mehr: kopfAktionen }} ansichtWahl={dealsWahl}');
+    expect(m).toContain('kopf={{ neben: manniKnopf, mehr: kopfAktionen }} ansichtWahl={dealsWahl}');
   });
   it('Stufen als Abschnitte EINER Liste; Stufe und Geschlossene im Popover; rechts der Deal, ohne Auswahl die Prognose', () => {
     expect(p).toContain('<ListenAbschnitt key={s.id} id={s.id}');

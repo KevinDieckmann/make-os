@@ -8,7 +8,7 @@
 import { jsonBegrenzt, jsonZuGross } from '@/lib/zugang/json-grenze';
 import { personStreng, ohnePerson } from '@/lib/zugang/tor';
 import { NextResponse } from 'next/server';
-import { ansichtPerson, personAus, darfGesundheitSehen } from '@/lib/zoe/raum';
+import { ansichtPerson, personAus, darfGesundheitSehen } from '@/lib/manni/raum';
 import { gesundheitStand, gesundheitOhneEinwilligung, speichereGesundheitSchwelle } from '@/lib/gesundheit/speicher';
 import { gesundheitVerarbeitungErlaubt } from '@/lib/datenschutz/gesundheit-einwilligung';
 import { leseZugriff } from '@/lib/store/leseprotokoll';

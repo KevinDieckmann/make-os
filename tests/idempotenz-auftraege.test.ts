@@ -52,14 +52,14 @@ describe('einmalig (anfrageId, 24 h)', () => {
 
 describe('Auftragswarteschlange: Pacht-Token', () => {
   it('nur der aktuelle Halter meldet; nach Ablauf und Neuvergabe wirkt der alte Läufer nicht mehr', async () => {
-    const q = await import('@/lib/zoe/auftraege');
+    const q = await import('@/lib/manni/auftraege');
     await q.reihe([{ art: 'agent', name: 'probe-lauf' }]);
     const [a] = await q.nimm(1, 60);
     expect(a.pachtToken).toMatch(/^pacht-/);
     expect(await q.melde(a.id, 'falscher-token', 'fertig', 'x')).toBe(false);
     expect((await q.pachtGueltig(a.id, a.pachtToken))?.id).toBe(a.id);
     // Pacht abgelaufen → neu vergeben
-    await db.updateJson<{ auftraege: import('@/lib/zoe/auftraege').Auftrag[] }>('zoe-auftraege', c => ({ auftraege: c!.auftraege.map(x => (x.id === a.id ? { ...x, pachtBis: new Date(Date.now() - 1000).toISOString() } : x)) }));
+    await db.updateJson<{ auftraege: import('@/lib/manni/auftraege').Auftrag[] }>('zoe-auftraege', c => ({ auftraege: c!.auftraege.map(x => (x.id === a.id ? { ...x, pachtBis: new Date(Date.now() - 1000).toISOString() } : x)) }));
     const [b] = await q.nimm(1, 60);
     expect(b.id).toBe(a.id);
     expect(b.pachtToken).not.toBe(a.pachtToken);
@@ -71,11 +71,11 @@ describe('Auftragswarteschlange: Pacht-Token', () => {
     expect(fertig.pachtToken).toBeUndefined();
   });
   it('Lauf-Route: ohne gültigen Token 409, nichts ausgeführt', async () => {
-    const q = await import('@/lib/zoe/auftraege');
+    const q = await import('@/lib/manni/auftraege');
     await q.reihe([{ art: 'agent', name: 'probe-zwei' }]);
     const [a] = await q.nimm(1, 60);
-    const route = await import('@/app/api/zoe/auftraege/lauf/route');
-    const r = await route.POST(new Request('http://t/api/zoe/auftraege/lauf', { method: 'POST', headers: { 'content-type': 'application/json', 'x-make-key': process.env.MAKE_OS_KEY! }, body: JSON.stringify({ id: a.id, token: 'alt' }) }));
+    const route = await import('@/app/api/manni/auftraege/lauf/route');
+    const r = await route.POST(new Request('http://t/api/manni/auftraege/lauf', { method: 'POST', headers: { 'content-type': 'application/json', 'x-make-key': process.env.MAKE_OS_KEY! }, body: JSON.stringify({ id: a.id, token: 'alt' }) }));
     expect(r.status).toBe(409);
     expect((await q.lies()).find(x => x.id === a.id)?.status).toBe('laeuft');
   });

@@ -1,7 +1,7 @@
 // ─── Funde — der Abendlauf (Research-Agent „Homepage-Funde“, nur Server) ───────────────────────────────────────────────────
 // Fester Ablauf statt freiem Agenten (wie die Heads): OSM fragen (EIN Gebiet je Abend, reihum) → Bekanntes, Ketten, Kartei-Firmen und
 // Sperrliste aussortieren → Website prüfen (ohne KI) → nur „schlecht“ oder „keine“ wird ein Fund → Vorschau-Texte über das KI-Tor (sonst
-// Regelwerk) → Mail-Entwurf aus der Vorlage → je Fund EIN Vorschlag im ZOE-Stapel (Art `fund`). Es wird NICHTS versendet und nichts in die
+// Regelwerk) → Mail-Entwurf aus der Vorlage → je Fund EIN Vorschlag im Manni-Stapel (Art `fund`). Es wird NICHTS versendet und nichts in die
 // Kartei geschrieben — das geschieht erst bei der Freigabe (lib/funde/uebernehmen.ts).
 // Takt: ab 20 Uhr, einmal je Tag, nur mit aktiver Kampagne und Gebieten. Ohne Hintergrund-KI (02.11., Prüfung D) läuft er MIT dem Regelwerk —
 // nichts geht ans Modell; der Laufstand sagt ehrlich, womit die Texte entstanden (`texte`, `ohneKi`).

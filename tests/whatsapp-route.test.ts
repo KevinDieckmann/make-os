@@ -272,7 +272,7 @@ describe('Senden: frei vs. Vorlage, Einzelklick', () => {
     expect(c.status).toBe(200);
     expect(aufrufe.filter(x => x.methode === 'POST')).toHaveLength(1);
   });
-  it('Dienstweg (ZOE/Takt) → 403; fremder Haushalt → 403; zwei Klicks binnen 2 s → 429', async () => {
+  it('Dienstweg (Manni/Takt) → 403; fremder Haushalt → 403; zwei Klicks binnen 2 s → 429', async () => {
     expect((await sende('kevin', { gespraech: GID(), art: 'frei', text: 'x' }, dienst('kevin'))).status).toBe(403);
     expect((await sende('gast', { gespraech: GID(), art: 'frei', text: 'x' })).status).toBe(403);
     expect((await sende('kevin', { gespraech: GID(), art: 'frei', text: 'eins' })).status).toBe(200);

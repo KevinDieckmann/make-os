@@ -9,7 +9,7 @@ export const EINSTELLUNGEN_DATENSCHUTZ = {
   // ── Gesundheit (Art. 9): drei getrennte Einwilligungen ─────────────────────────────────────────────────────────────────
   'gesundheit.art9': {
     was: 'Gesundheitswerte (Schlaf, Erholung, Sport, Ernährung, Tagebücher) sind besonders geschützt. Darum gibt es drei getrennte Einwilligungen: (a) speichern und auswerten, (b) an die KI geben, (c) mit der Partnerin oder dem Partner teilen. Jede gilt nur für dich, jede lässt sich jederzeit widerrufen.',
-    beispiel: 'Du willigst nur in (a) ein: Deine Werte erscheinen in deinem Verlauf, ZOE kennt sie nicht. Erst mit (b) nutzt ZOE sie, um den Tag zu planen.',
+    beispiel: 'Du willigst nur in (a) ein: Deine Werte erscheinen in deinem Verlauf, Manni kennt sie nicht. Erst mit (b) nutzt Manni sie, um den Tag zu planen.',
     daten: 'Jede Erklärung wird mit Zeitpunkt und Fassung als Nachweis gespeichert, der sich nicht mehr ändern lässt.',
   },
   'gesundheit.verarbeiten': {
@@ -20,30 +20,30 @@ export const EINSTELLUNGEN_DATENSCHUTZ = {
     daten: 'Die Werte bleiben in dieser Instanz. An die KI gehen sie nur mit (b).',
   },
   'gesundheit.ki': {
-    was: 'Erlaubt ZOE und den automatischen Läufen, deine Gesundheitswerte zu lesen. Dafür gehen Auszüge an die KI.',
-    beispiel: 'Du fragst ZOE: „Wie plane ich die Woche?“ Mit (b) an legt sie nach einer schlechten Nacht leichtere Tage nahe. Mit (b) aus plant sie, ohne deine Werte zu kennen.',
-    an: 'ZOE und der Gesundheits-Agent dürfen deine Werte lesen und in Antworten und Vorschlägen verwenden.',
-    aus: 'Kein Gesundheitswert geht an die KI. ZOE antwortet dann ohne diese Angaben.',
+    was: 'Erlaubt Manni und den automatischen Läufen, deine Gesundheitswerte zu lesen. Dafür gehen Auszüge an die KI.',
+    beispiel: 'Du fragst Manni: „Wie plane ich die Woche?“ Mit (b) an legt er nach einer schlechten Nacht leichtere Tage nahe. Mit (b) aus plant er, ohne deine Werte zu kennen.',
+    an: 'Manni und der Gesundheits-Agent dürfen deine Werte lesen und in Antworten und Vorschlägen verwenden.',
+    aus: 'Kein Gesundheitswert geht an die KI. Manni antwortet dann ohne diese Angaben.',
     daten: 'Anbieter des Modells ist Anthropic PBC in den USA (Drittland). Jeder Aufruf steht als Eintrag ohne Inhalt im KI-Protokoll. Setzt (a) voraus.',
   },
   'gesundheit.partner': {
-    was: 'Erlaubt den Personen, mit denen du deine Gesundheit teilst (Konto › Gesundheit teilen), deine Werte über ihre ZOE abzufragen. Dabei gehen die Werte an die KI.',
-    beispiel: 'Jemand aus deinem Haushalt fragt seine ZOE, wie es um deine Erholung steht. Mit (c) an antwortet sie mit deinen Werten, mit (c) aus sagt sie nur, dass sie dazu nichts sagen darf.',
-    an: 'Die von dir freigegebenen Personen können deine Werte über ihre ZOE abfragen.',
-    aus: 'Deine Werte bleiben bei dir — auch wenn du sie im Konto mit jemandem teilst, fragt deren ZOE sie nicht ab.',
+    was: 'Erlaubt den Personen, mit denen du deine Gesundheit teilst (Konto › Gesundheit teilen), deine Werte über ihre Manni abzufragen. Dabei gehen die Werte an die KI.',
+    beispiel: 'Jemand aus deinem Haushalt fragt seine Manni, wie es um deine Erholung steht. Mit (c) an antwortet sie mit deinen Werten, mit (c) aus sagt sie nur, dass sie dazu nichts sagen darf.',
+    an: 'Die von dir freigegebenen Personen können deine Werte über ihre Manni abfragen.',
+    aus: 'Deine Werte bleiben bei dir — auch wenn du sie im Konto mit jemandem teilst, fragt deren Manni sie nicht ab.',
     daten: 'Setzt (a) und (b) voraus, weil die Antwort über die KI läuft (Anthropic PBC, USA).',
   },
 
   // ── KI-Schalter der Person ─────────────────────────────────────────────────────────────────────────────────────────────
   'ki.schalter': {
     was: 'Hier bestimmst du, was an die KI gehen darf. Deine Schalter schränken nur ein: Was der Inhaber der Instanz ausgeschaltet hat, kannst du nicht einschalten. Erzwungen wird das auf dem Server, an der einen Stelle, an der Daten das Haus verlassen.',
-    beispiel: 'Der Inhaber lässt Kalender und Aufgaben zu. Du schaltest für dich „Finanzen“ aus: ZOE antwortet dir dann nie mit Zahlen aus den Finanzen, die anderen im Haushalt sind davon nicht betroffen.',
+    beispiel: 'Der Inhaber lässt Kalender und Aufgaben zu. Du schaltest für dich „Finanzen“ aus: Manni antwortet dir dann nie mit Zahlen aus den Finanzen, die anderen im Haushalt sind davon nicht betroffen.',
   },
   'ki.hintergrund': {
-    was: 'Automatische Läufe ohne aktuelle Frage: Morgen- und Abendlauf, die Heads, der Head of Finance, ZOE-Aufgaben. Namen von Kontakten werden dabei durch Platzhalter ersetzt.',
-    beispiel: 'Morgens um 7 schaut ZOE in Kalender und Aufgaben und schlägt dir drei Dinge für den Tag vor.',
+    was: 'Automatische Läufe ohne aktuelle Frage: Morgen- und Abendlauf, die Heads, der Head of Finance, Manni-Aufgaben. Namen von Kontakten werden dabei durch Platzhalter ersetzt.',
+    beispiel: 'Morgens um 7 schaut Manni in Kalender und Aufgaben und schlägt dir drei Dinge für den Tag vor.',
     an: 'Das passiert von selbst, auch wenn du MAKE OS nicht öffnest.',
-    aus: 'ZOE arbeitet nur, wenn du ihr schreibst.',
+    aus: 'Manni arbeitet nur, wenn du ihm schreibst.',
     daten: 'Jeder Lauf ist ein Aufruf bei Anthropic (USA) und kostet Guthaben. Auszüge gehen als Text hinaus, Kontaktnamen als Platzhalter.',
   },
   'ki.websuche': {
@@ -54,44 +54,44 @@ export const EINSTELLUNGEN_DATENSCHUTZ = {
     daten: 'Die Suchbegriffe gehen an einen Suchdienst — schreibe darum keine Namen von Privatpersonen in Suchaufträge.',
   },
   'ki.bereich.crm': {
-    was: 'Darf ZOE Kontakte, Firmen, Deals und Mandate lesen und Auszüge daraus an die KI geben? Eingeschränkte Kontakte (Art. 18) fehlen immer.',
-    beispiel: 'Du fragst: „Wen rufe ich diese Woche an?“ Mit „an“ nennt ZOE drei Namen aus der Power-Hour-Liste. Mit „aus“ weiß sie von eurem CRM nichts.',
-    an: 'ZOE und die Vertriebs-, Marketing- und Event-Agenten arbeiten mit der Kartei (ohne private Notizen und ohne volle IBAN).',
+    was: 'Darf Manni Kontakte, Firmen, Deals und Mandate lesen und Auszüge daraus an die KI geben? Eingeschränkte Kontakte (Art. 18) fehlen immer.',
+    beispiel: 'Du fragst: „Wen rufe ich diese Woche an?“ Mit „an“ nennt Manni drei Namen aus der Power-Hour-Liste. Mit „aus“ weiß sie von eurem CRM nichts.',
+    an: 'Manni und die Vertriebs-, Marketing- und Event-Agenten arbeiten mit der Kartei (ohne private Notizen und ohne volle IBAN).',
     aus: 'Diese Agenten sehen keine Kontakte; die Markttraktion läuft ohne KI-Hilfe weiter.',
     daten: 'Auszüge gehen an Anthropic (USA); in Hintergrundläufen stehen Kontaktnamen nur als Platzhalter.',
   },
   'ki.bereich.kalender': {
-    was: 'Darf ZOE deine Termine lesen und Auszüge an die KI geben? Private Termine anderer Personen erscheinen nur als „Belegt“.',
-    beispiel: 'Du fragst: „Finde Zeit für ein 45-Minuten-Gespräch diese Woche.“ Mit „an“ schlägt ZOE zwei freie Fenster vor, mit „aus“ kann sie das nicht.',
-    an: 'ZOE sieht Zeiten und Titel und kann freie Fenster und Blöcke vorschlagen — eingetragen wird erst mit deinem Klick.',
+    was: 'Darf Manni deine Termine lesen und Auszüge an die KI geben? Private Termine anderer Personen erscheinen nur als „Belegt“.',
+    beispiel: 'Du fragst: „Finde Zeit für ein 45-Minuten-Gespräch diese Woche.“ Mit „an“ schlägt Manni zwei freie Fenster vor, mit „aus“ kann er das nicht.',
+    an: 'Manni sieht Zeiten und Titel und kann freie Fenster und Blöcke vorschlagen — eingetragen wird erst mit deinem Klick.',
     aus: 'Der Kalender bleibt für die KI unsichtbar; Terminvorschläge entfallen.',
     daten: 'Terminauszüge gehen an Anthropic (USA).',
   },
   'ki.bereich.aufgaben': {
-    was: 'Darf ZOE Aufgaben, Projekte, Ziele und Meilensteine lesen und Auszüge an die KI geben? Aufgaben, die nur eine andere Person sehen darf, bleiben unsichtbar.',
-    beispiel: 'Du fragst: „Was ist diese Woche wirklich kritisch?“ Mit „an“ sortiert ZOE die offenen Aufgaben nach Frist und Wirkung, mit „aus“ weiß sie davon nichts.',
-    an: 'ZOE kann Aufgaben lesen, Unteraufgaben vorschlagen und Fristen im Blick behalten.',
+    was: 'Darf Manni Aufgaben, Projekte, Ziele und Meilensteine lesen und Auszüge an die KI geben? Aufgaben, die nur eine andere Person sehen darf, bleiben unsichtbar.',
+    beispiel: 'Du fragst: „Was ist diese Woche wirklich kritisch?“ Mit „an“ sortiert Manni die offenen Aufgaben nach Frist und Wirkung, mit „aus“ weiß sie davon nichts.',
+    an: 'Manni kann Aufgaben lesen, Unteraufgaben vorschlagen und Fristen im Blick behalten.',
     aus: 'Aufgaben und Ziele bleiben für die KI unsichtbar.',
     daten: 'Auszüge (Titel, Status, Fristen) gehen an Anthropic (USA).',
   },
   'ki.bereich.finanzen': {
-    was: 'Darf ZOE Zahlen, Rechnungen, Liquidität und den Finanzplan lesen und Auszüge an die KI geben? Private Finanzen sieht sie nur bei Personen mit privatem Finanzzugang.',
+    was: 'Darf Manni Zahlen, Rechnungen, Liquidität und den Finanzplan lesen und Auszüge an die KI geben? Private Finanzen sieht sie nur bei Personen mit privatem Finanzzugang.',
     beispiel: 'Du fragst: „Wie lange reicht die Liquidität?“ Mit „an“ rechnet der Head of Finance aus den echten Zahlen, mit „aus“ kann er nur allgemein antworten.',
-    an: 'Der Head of Finance und ZOE lesen Zahlen und schlagen Aufgaben vor. Geld bewegen sie nie.',
+    an: 'Der Head of Finance und Manni lesen Zahlen und schlagen Aufgaben vor. Geld bewegen sie nie.',
     aus: 'Keine Finanzzahl geht an die KI; der Finanz-Agent bleibt stumm.',
     daten: 'Zahlen gehen als Auszug an Anthropic (USA). Kontostände und Rechnungen bleiben dabei ohne Zugangsdaten.',
   },
   'ki.bereich.brain': {
-    was: 'Darf ZOE die Notizen im Brain (Vault) lesen und Auszüge an die KI geben? Private Notizen gehen nie an Agenten.',
-    beispiel: 'Du fragst: „Was haben wir zur Preisgestaltung beschlossen?“ Mit „an“ findet ZOE die Notiz und nennt sie als Quelle.',
-    an: 'ZOE und die Agenten durchsuchen das Brain und zitieren mit Quelle.',
+    was: 'Darf Manni die Notizen im Brain (Vault) lesen und Auszüge an die KI geben? Private Notizen gehen nie an Agenten.',
+    beispiel: 'Du fragst: „Was haben wir zur Preisgestaltung beschlossen?“ Mit „an“ findet Manni die Notiz und nennt sie als Quelle.',
+    an: 'Manni und die Agenten durchsuchen das Brain und zitieren mit Quelle.',
     aus: 'Das Brain bleibt für die KI zu; „Fragen“ im Brain und Wissens-Agenten antworten nicht.',
     daten: 'Notiz-Auszüge gehen an Anthropic (USA).',
   },
   'ki.bereich.familie': {
-    was: 'Darf ZOE Dates, wichtige Tage, Urlaube und Gesprächsthemen aus „Familie & Partnerschaft“ lesen? Einträge „nur ich“ bleiben immer privat.',
-    beispiel: 'Du fragst: „Welcher Jahrestag steht an?“ Mit „an“ erinnert ZOE an den Termin und schlägt ein Zeitfenster vor.',
-    an: 'Der Familien-Agent und ZOE arbeiten mit den gemeinsamen Einträgen.',
+    was: 'Darf Manni Dates, wichtige Tage, Urlaube und Gesprächsthemen aus „Familie & Partnerschaft“ lesen? Einträge „nur ich“ bleiben immer privat.',
+    beispiel: 'Du fragst: „Welcher Jahrestag steht an?“ Mit „an“ erinnert Manni an den Termin und schlägt ein Zeitfenster vor.',
+    an: 'Der Familien-Agent und Manni arbeiten mit den gemeinsamen Einträgen.',
     aus: 'Familie bleibt für die KI unsichtbar.',
     daten: 'Auszüge gehen an einen Anbieter in der EU, sobald ein solcher Weg eingerichtet ist; sonst bleibt der Familienkontext aus dem Prompt.',
   },
@@ -106,7 +106,7 @@ export const EINSTELLUNGEN_DATENSCHUTZ = {
   // ── KI-Schalter der Instanz (nur Inhaber) ──────────────────────────────────────────────────────────────────────────────
   'ki.instanz': {
     was: 'Die Schalter der ganzen Instanz — nur der Inhaber stellt sie. Sie sind die Obergrenze: Was hier aus ist, kann keine Person für sich einschalten. Neue Instanzen starten „sparsam“ (Hintergrund-KI und Web-Suche aus), ältere „kompatibel“ (alles an).',
-    beispiel: 'Der Inhaber schaltet „Finanzen“ für die Instanz aus: Niemand im Haus fragt ZOE mehr nach Zahlen, auch wenn die eigene Person-Einstellung „an“ zeigt (sie ist dann grau).',
+    beispiel: 'Der Inhaber schaltet „Finanzen“ für die Instanz aus: Niemand im Haus fragt Manni mehr nach Zahlen, auch wenn die eigene Person-Einstellung „an“ zeigt (sie ist dann grau).',
   },
   'ki.instanz.hintergrund': {
     was: 'Erlaubt oder verbietet automatische KI-Läufe für alle Personen dieser Instanz.',
@@ -125,12 +125,12 @@ export const EINSTELLUNGEN_DATENSCHUTZ = {
 
   // ── Telegram ───────────────────────────────────────────────────────────────────────────────────────────────────────────
   'telegram.hinweise': {
-    was: 'Telegram dient nur als Klingel: Du bekommst neutrale Hinweise wie „Neue Nachricht in MAKE OS“ mit einem Link — keine Gesundheitswerte, keine Kontakt- oder Vertragsinhalte, keine ZOE-Antworten.',
+    was: 'Telegram dient nur als Klingel: Du bekommst neutrale Hinweise wie „Neue Nachricht in MAKE OS“ mit einem Link — keine Gesundheitswerte, keine Kontakt- oder Vertragsinhalte, keine Manni-Antworten.',
     beispiel: 'Eine Freigabe wartet. Aufs Handy kommt nur „Neue Freigabe in MAKE OS“ mit Link; den Inhalt siehst du erst nach dem Öffnen in der App.',
   },
   'telegram.voll': {
-    was: 'Eine Ausnahme für dich: ZOE schickt ihre Antworten vollständig über Telegram, nicht nur den neutralen Hinweis.',
-    beispiel: 'Du bist unterwegs und fragst ZOE per Telegram nach den Terminen des Tages. Mit der Ausnahme steht die Antwort direkt im Chat, ohne sie steht dort nur ein Link zur App.',
+    was: 'Eine Ausnahme für dich: Manni schickt seine Antworten vollständig über Telegram, nicht nur den neutralen Hinweis.',
+    beispiel: 'Du bist unterwegs und fragst Manni per Telegram nach den Terminen des Tages. Mit der Ausnahme steht die Antwort direkt im Chat, ohne sie steht dort nur ein Link zur App.',
     an: 'Antworten erscheinen im Telegram-Chat — bequem, aber nicht Ende-zu-Ende-verschlüsselt.',
     aus: 'Nur neutrale Hinweise mit Link. Das ist die Vorgabe.',
     daten: 'Telegram läuft über einen Anbieter im Ausland; was dort ankommt, liegt dort. Die Einwilligung wird mit Zeitpunkt und Fassung festgehalten.',
@@ -139,7 +139,7 @@ export const EINSTELLUNGEN_DATENSCHUTZ = {
   // ── Protokolle und Karten der Datenschutz-Seite ────────────────────────────────────────────────────────────────────────
   'ki.protokoll': {
     was: 'Zu jedem Aufruf der KI steht hier ein Eintrag: wann, wofür, welche Datenarten, wie viele Datensätze, ob Namen ersetzt wurden. Nie der Inhalt. Aufbewahrt 12 Monate.',
-    beispiel: 'Die Zeile „Aufruf · Gespräch · Aufgaben, Kalender · 14 Datensätze“ sagt: Du hast ZOE etwas gefragt, und 14 Aufgaben- und Termin-Einträge gingen als Auszug hinaus.',
+    beispiel: 'Die Zeile „Aufruf · Gespräch · Aufgaben, Kalender · 14 Datensätze“ sagt: Du hast Manni etwas gefragt, und 14 Aufgaben- und Termin-Einträge gingen als Auszug hinaus.',
     daten: '„Auskunft als Datei“ liefert dir daraus den Nachweis nach Art. 15.',
   },
   'datenschutz.verantwortlicher': {

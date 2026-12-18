@@ -200,7 +200,7 @@ export function alsListe(l: readonly ProzessDef[], zahlen: Readonly<Record<strin
   return [fest[0], ...eigene('oben'), fest[1], fest[2], ...eigene('unten')].filter(b => b.gruppen.some(g => g.prozesse.length));
 }
 
-/** Die Liste als Text (Kopieren, Vorlesen, später die Prozessbeschreibung für ZOE). */
+/** Die Liste als Text (Kopieren, Vorlesen, später die Prozessbeschreibung für Manni). */
 export function alsText(baender: readonly ListenBand[]): string {
   const z: string[] = [];
   const knoten = (k: ListenKnoten, tiefe: number) => {

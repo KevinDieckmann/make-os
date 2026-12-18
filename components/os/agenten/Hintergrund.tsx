@@ -7,7 +7,7 @@
 // bisherige Übersicht), und die Abschnitte:
 //   • Wartet auf dich (n) — Rückfragen eines Threads mit Antwort direkt in der Zeile, Freigaben aus dem Stapel mit Risiko-Ampel, die
 //     Freigaben bei den Heads als eine Zeile; „Alle ›“ führt immer zur Freigaben-Seite. Am Handy Daumen-Wischen NUR für risikoarme
-//     (→ freigeben, ← ablehnen, je mit Rückfrage). Entschieden wird über /api/zoe/stapel — derselbe Weg wie auf der Freigaben-Seite.
+//     (→ freigeben, ← ablehnen, je mit Rückfrage). Entschieden wird über /api/manni/stapel — derselbe Weg wie auf der Freigaben-Seite.
 //   • Läuft (n) — Karten wie in der Claude-App: Titel, Head › Mitarbeiter, Schritt, Dauer, Kosten in Euro, „Ansehen“, „Stopp“.
 //   • Geplant (n) — das bisherige „Als Nächstes“ nach Eisenhower (kritisch pulsiert) und „Zeitpläne“ (Fenster zum Pausieren/Löschen).
 //   • Fertig / Fehler (n) — eingeklappt; Fehler zuerst, mit „Neu starten“.
@@ -28,7 +28,7 @@ import {
   type Risiko, type VorschlagKurz,
 } from './regeln';
 import { WEG } from '@/lib/wege';
-import { vorschlagAnzeige } from '@/lib/zoe/vorschlag-anzeige';
+import { vorschlagAnzeige } from '@/lib/manni/vorschlag-anzeige';
 import { BeispielMarke } from '../BeispielMarke';
 import Link from 'next/link';
 
@@ -63,7 +63,7 @@ function RueckfrageZeile({ f }: { f: FadenKurz }) {
   const [laeuft, setLaeuft] = useState(false);
   const heads = agenten.zustand === 'da' ? agenten.daten.heads : [];
   const h = f.agent.art !== 'zoe' ? heads.find(x => x.id === (f.agent as { headId: string }).headId) : undefined;
-  const wer = f.agent.art === 'mitarbeiter' ? h?.mitarbeiter.find(m => m.id === (f.agent as { mitarbeiterId: string }).mitarbeiterId)?.name ?? 'Mitarbeiter' : f.agent.art === 'head' ? h?.kurz ?? 'Head' : 'ZOE';
+  const wer = f.agent.art === 'mitarbeiter' ? h?.mitarbeiter.find(m => m.id === (f.agent as { mitarbeiterId: string }).mitarbeiterId)?.name ?? 'Mitarbeiter' : f.agent.art === 'head' ? h?.kurz ?? 'Head' : 'Manni';
   const antworten = async () => {
     const t = text.trim();
     if (!t) return;
@@ -225,7 +225,7 @@ export function LaufZeile({ l }: { l: Lauf }) {
     else if (r.text) melde(r.kommt ? 'Abbrechen und Neu starten kommen mit dem nächsten Paket.' : r.text, r.kommt ? 'info' : 'kritisch');
   };
   const ansehen = l.fadenId ? () => oeffne({ f: l.fadenId }) : l.headId ? () => oeffne({ h: l.headId }) : null;
-  const wer = h ? `${h.kurz}${ma ? ` › ${ma}` : ''}` : l.quelle === 'takt' ? 'Takt' : 'ZOE';
+  const wer = h ? `${h.kurz}${ma ? ` › ${ma}` : ''}` : l.quelle === 'takt' ? 'Takt' : 'Manni';
   return (
     <li style={zeile}>
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: ABSTAND.s, minWidth: 0 }}>
@@ -304,7 +304,7 @@ function NaechstesZeile({ n }: { n: Naechstes }) {
           {!!n.weitere && <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: TYP.bedien, color: C.inkLeise, fontWeight: 500 }}>{wiederholText(n, jetzt)}</span>}
         </span>
         {/* Freigaben ohne Head sind der ZOE-Stapel — sonst stünden zwei gleiche Zeilen „2 Freigaben offen“ untereinander (Rundgang 09.10.). */}
-        {(h || n.art === 'freigabe') && <span style={{ fontSize: TYP.bedien, color: C.inkLeise }}>{h ? h.kurz : 'ZOE'}</span>}
+        {(h || n.art === 'freigabe') && <span style={{ fontSize: TYP.bedien, color: C.inkLeise }}>{h ? h.kurz : 'Manni'}</span>}
       </Knopf>
     </li>
   );

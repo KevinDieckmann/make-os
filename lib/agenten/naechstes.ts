@@ -8,13 +8,13 @@
 //     (lib/finanzen/chef/plan.ts `faelligerModus`), stündlich über die nächsten Tage durchgespielt — mit Business-frei des Haushalts
 //     (wie `headsRahmen`) und dem Stand des Heads, der nach jedem simulierten Lauf fortgeschrieben wird.
 // Dazu: Fristen nur über `fristenLesen` (dieselbe Stelle wie Kalender/Glocke) mit `fuerPersonFiltern`, offene Freigaben als EINE Zeile
-// je Head (Zahl), Aufgaben, die bei ZOE liegen (nur die eigenen Aufträge).
+// je Head (Zahl), Aufgaben, die bei Manni liegen (nur die eigenen Aufträge).
 // Trennung serverseitig: nur Heads, die die Person sieht; Power Hour und Aufgaben nur die eigenen; Privates der anderen nie.
 //
 // Eisenhower (q1 wichtig + dringend · q2 wichtig · q3 dringend · q4 weder noch):
 //   Freigabe    wichtig + dringend (wartet auf dich) — kritisch, wenn die älteste länger als `FREIGABE_KRITISCH_STUNDEN` wartet
 //   Frist       wichtig; dringend ab `FRIST_DRINGEND_TAGE` vorher; kritisch am Tag selbst bzw. bei einer Kündigungsfrist in ≤ 3 Tagen
-//   ZOE-Aufgabe wichtig bei Priorität hoch/kritisch; dringend bei Deadline in ≤ `FRIST_DRINGEND_TAGE`; kritisch = Priorität kritisch + dringend
+//   Manni-Aufgabe wichtig bei Priorität hoch/kritisch; dringend bei Deadline in ≤ `FRIST_DRINGEND_TAGE`; kritisch = Priorität kritisch + dringend
 //   Lauf        (Zeitplan, Skill, Plan) dringend in den nächsten `DRINGEND_STUNDEN`; wichtig nur Reviews (Stufe „stark“) und Hintergrundaufgaben
 
 import { EISENHOWER_REIHE, GRENZEN, type HeadDef, type Naechstes, type NaechstesArt } from './typen';
@@ -170,7 +170,7 @@ export function wiederholtVon(zeiten: readonly string[]): Naechstes['wiederholt'
  * „Als Nächstes“ für die Anzeige (rein): ein wiederkehrender Lauf (gleiche `serie` — Zeitplan, Skill, Hintergrundaufgabe, eingebauter
  * Head-Lauf) steht nur EINMAL da, mit seinem nächsten Vorkommen; `weitere`/`bis`/`wiederholt` sagen, was danach noch kommt. Die Rechnung
  * selbst bleibt die des Takts (`naechstesLesen` liefert jedes Vorkommen — die Gold-Fälle prüfen sie); Einträge ohne Serie (Freigaben,
- * Fristen, ZOE-Aufgaben) bleiben unverändert. Eisenhower-Reihenfolge und „kritisch“ wie gehabt (`naechstesSortieren`).
+ * Fristen, Manni-Aufgaben) bleiben unverändert. Eisenhower-Reihenfolge und „kritisch“ wie gehabt (`naechstesSortieren`).
  */
 export function naechstesVerdichten(liste: readonly Naechstes[]): Naechstes[] {
   const serien = new Map<string, Naechstes[]>();
@@ -189,7 +189,7 @@ export function naechstesVerdichten(liste: readonly Naechstes[]): Naechstes[] {
   return naechstesSortieren(raus);
 }
 
-// ── Freigaben, Fristen, ZOE-Aufgaben ─────────────────────────────────────────────────────────────────────────────────────
+// ── Freigaben, Fristen, Manni-Aufgaben ─────────────────────────────────────────────────────────────────────────────────────
 
 /** Offene Freigaben als EINE Zeile je Head (C2). `aeltestes` = ISO-Zeit der ältesten offenen. Rein. */
 export function freigabeEintraege(gruppen: readonly { headId?: string; anzahl: number; aeltestes: string }[], jetzt: Date): Naechstes[] {
@@ -225,8 +225,8 @@ export function fristEintraege(fristen: readonly { id: string; art: string; tag:
   });
 }
 
-/** Aufgaben, die bei ZOE liegen (nur die eigenen Aufträge, offen bzw. in Arbeit) → Einträge (rein). */
-export function zoeAufgabeEintraege(tasks: readonly { id: string; title: string; priority?: string; dueDate?: string; zoe?: { status: string }; /** Bereich der Aufgabe (09.10. spät) — vom Aufrufer gerechnet. */ bereich?: 'privat' | 'business' }[], heute: string, jetzt: Date): Naechstes[] {
+/** Aufgaben, die bei Manni liegen (nur die eigenen Aufträge, offen bzw. in Arbeit) → Einträge (rein). */
+export function manniAufgabeEintraege(tasks: readonly { id: string; title: string; priority?: string; dueDate?: string; zoe?: { status: string }; /** Bereich der Aufgabe (09.10. spät) — vom Aufrufer gerechnet. */ bereich?: 'privat' | 'business' }[], heute: string, jetzt: Date): Naechstes[] {
   return tasks.filter(t => t.zoe && (t.zoe.status === 'offen' || t.zoe.status === 'in_arbeit')).map(t => {
     const due = t.dueDate?.slice(0, 10);
     const dringend = !!due && due <= tagPlus(heute, FRIST_DRINGEND_TAGE);
@@ -247,11 +247,11 @@ const sicher = async <T,>(p: Promise<T>, leer: T): Promise<T> => p.catch(e => { 
  * Offene Freigaben je Head — EINE Zählung (Durchstich 09.10.) für den Zähler am Head (GET /api/agenten: Team, Kopfleiste, Überblick) und
  * „Als Nächstes“. Quellen: der Stapel (Head über `headVonVorschlag`: Werkstatt-Bezug oder Anlass „<Head>: …“ — auch Plan-Freigaben, die seit
  * Paket 4b im Stapel stehen) und die eigenen Freigabe-Listen der eingebauten Heads (`head-<id>`) bzw. des Finanzchefs (entschieden wird dort —
- * die Freigaben-Seite bündelt sie). Schlüssel `''` = ZOE/System. Nur Heads, die die Person sieht; Vorschläge nur, wenn sie sie sehen darf.
+ * die Freigaben-Seite bündelt sie). Schlüssel `''` = Manni/System. Nur Heads, die die Person sieht; Vorschläge nur, wenn sie sie sehen darf.
  */
 export async function freigabenJeHead(person: string, sicht: ReadonlySet<string>, haushalt: string | null, space: 'privat' | 'business' | null = null): Promise<Map<string, { anzahl: number; aeltestes: string }>> {
   const { loadJson } = await import('@/lib/store/local-db');
-  const { vorschlaegeFuer } = await import('@/lib/zoe/stapel');
+  const { vorschlaegeFuer } = await import('@/lib/manni/stapel');
   const { standName: chefStand } = await import('@/lib/finanzen/chef/stand');
   const { headVonVorschlag } = await import('./katalog');
   const gruppen = new Map<string, { anzahl: number; aeltestes: string }>();
@@ -281,7 +281,7 @@ export async function naechstesLesen(person: string, jetzt: Date = new Date(), s
   const { kiSchalterFuer } = await import('@/lib/datenschutz/ki-einstellungen');
   const { businessFreiFensterFuer, haushaltFensterFuer } = await import('@/lib/arbeitsrahmen/server');
   const { ladeKonten } = await import('@/lib/zugang/konten');
-  const { lies: auftraegeLesen } = await import('@/lib/zoe/auftraege');
+  const { lies: auftraegeLesen } = await import('@/lib/manni/auftraege');
 
   const heute = tagVon(wandzeit(jetzt));
   const bis = new Date(jetzt.getTime() + GRENZEN.naechsteTage * 864e5);
@@ -314,7 +314,7 @@ export async function naechstesLesen(person: string, jetzt: Date = new Date(), s
       if (p) posten.push({ ...p, laufPerson: lp! });
     }
     for (const a of (await sicher(planLesen(person), { aufgaben: [], staende: {} })).aufgaben) {
-      // Eine (alte) Aufgabe bei ZOE läuft nie (Feinschliff 09.10., dieselbe Regel wie `planKandidat`) — sie steht auch nicht unter „Als Nächstes“.
+      // Eine (alte) Aufgabe bei Manni läuft nie (Feinschliff 09.10., dieselbe Regel wie `planKandidat`) — sie steht auch nicht unter „Als Nächstes“.
       const ah = a.aktiv && a.agent.art !== 'zoe' ? agentHead(a.agent) : null;
       if (!ah || !sicht.has(ah.headId) || einst.heads[ah.headId]?.aktiv === false || einst.heads[ah.headId]?.notAus) continue;
       const p = postenVon({ art: 'plan', id: a.id, titel: a.titel, headId: ah.headId, regel: regelVon(a.zeitplan), business: ah.bereich === 'business', wichtig: true });
@@ -406,7 +406,7 @@ export async function naechstesLesen(person: string, jetzt: Date = new Date(), s
     }
   }
 
-  // 3) Offene Freigaben — EINE Zeile je Head (ZOE-Stapel, Freigabe-Listen der Heads und des Finanzchefs) — dieselbe Zählung wie am Head.
+  // 3) Offene Freigaben — EINE Zeile je Head (Manni-Stapel, Freigabe-Listen der Heads und des Finanzchefs) — dieselbe Zählung wie am Head.
   const gruppen = await freigabenJeHead(person, sicht, umfang.haushalt, space);
   raus.push(...freigabeEintraege(Array.from(gruppen, ([k, g]) => ({ ...(k ? { headId: k } : {}), ...g })), jetzt));
 
@@ -419,13 +419,13 @@ export async function naechstesLesen(person: string, jetzt: Date = new Date(), s
   const gefiltert = fuerPersonFiltern({ fristen, erinnerungen: [] }, { inhaber: await sicher(istInhaber(person), false), privat: !!(await sicher(haushaltFuer(person), null)) }).fristen;
   raus.push(...fristEintraege(gefiltert, person, heute, sicht));
 
-  // 5) Aufgaben, die bei ZOE liegen — nur die eigenen Aufträge (Sichtfilter der Person).
+  // 5) Aufgaben, die bei Manni liegen — nur die eigenen Aufträge (Sichtfilter der Person).
   const { ladeAufgabenSicht } = await import('@/lib/aufgaben/sicht');
-  const { zoeAufgaben } = await import('@/lib/aufgaben/zoe');
+  const { manniAufgaben } = await import('@/lib/aufgaben/manni');
   const stand = await sicher(ladeAufgabenSicht(person), null);
   if (stand) {
     const { spaceVonAufgabe } = await import('@/lib/make-one/space-regeln');
-    raus.push(...zoeAufgabeEintraege(zoeAufgaben(stand, { auftraggeberin: person }).alle.map(t => ({ ...t, bereich: spaceVonAufgabe(t) })), heute, jetzt));
+    raus.push(...manniAufgabeEintraege(manniAufgaben(stand, { auftraggeberin: person }).alle.map(t => ({ ...t, bereich: spaceVonAufgabe(t) })), heute, jetzt));
   }
 
   const { naechstesImBereich } = await import('./sicht');

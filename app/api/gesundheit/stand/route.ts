@@ -8,7 +8,7 @@
 
 import { NextResponse } from 'next/server';
 import { loadJson } from '@/lib/store/local-db';
-import { ansichtPerson, personAus, darfGesundheitSehen, speicherFuer } from '@/lib/zoe/raum';
+import { ansichtPerson, personAus, darfGesundheitSehen, speicherFuer } from '@/lib/manni/raum';
 import { resolveVitals, type VitalsLog } from '@/lib/vitals';
 import { koerperwerteAus } from '@/lib/gesundheit/koerperwerte';
 import { localDay } from '@/lib/zeit';

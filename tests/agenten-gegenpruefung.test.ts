@@ -1,6 +1,6 @@
 // ─── Gegenprüfung Agenten-Bereich (09.10., vor dem Test mit echtem Budget) — Wächter der Funde ─────────────────────────────────────
 // Jeder Fall war vor der Behebung rot (Branch `agenten-gegenpruefung`):
-//   1. Not-Aus/Budget EINES Heads galt nicht für ZOEs `head_fragen`, `an_head` und den Skill-Testlauf (nur der Not-Aus für alle).
+//   1. Not-Aus/Budget EINES Heads galt nicht für Mannis `head_fragen`, `an_head` und den Skill-Testlauf (nur der Not-Aus für alle).
 //   2. Ein gelaufener Hintergrund-Lauf mit Fehler meldete der Warteschlange „nicht ok“ → bis zu drei Wiederholungen (Kosten, doppelte Vorschläge).
 //   3. Bilder eines Heads (`agent-<head>-bild`) zählten nicht in sein Monatsbudget.
 //   4. Der Prüfer der „Zweiten Meinung“ meldete dem KI-Tor nur „allgemein“, obwohl die Entwürfe die Daten des Heads tragen.
@@ -25,7 +25,7 @@ const ordner = await vi.hoisted(async () => {
   return o;
 });
 vi.mock('@/lib/brain', async orig => ({ ...(await orig<typeof import('@/lib/brain')>()), gatherBrain: vi.fn(async () => ({})), promptBrain: () => '' }));
-vi.mock('@/lib/zoe/vault', async orig => ({ ...(await orig<typeof import('@/lib/zoe/vault')>()), brainAnweisung: async () => '' }));
+vi.mock('@/lib/manni/vault', async orig => ({ ...(await orig<typeof import('@/lib/manni/vault')>()), brainAnweisung: async () => '' }));
 
 import type { FadenKern } from '@/lib/agenten/faeden';
 import { HAUS, kontenSaeen, modellFake, rufe, sitzung, dienst, text, werkzeug, type ModellFake } from './fixtures/agenten-kern';
@@ -72,8 +72,8 @@ beforeAll(async () => {
 });
 afterAll(() => { m.zurueck(); rmSync(ordner, { recursive: true, force: true }); });
 
-describe('1 · Not-Aus und Budget EINES Heads gelten überall (auch ZOE und Testlauf)', () => {
-  it('head_fragen: Not-Aus des Heads → der Head läuft nicht, ZOE bekommt den Grund', async () => {
+describe('1 · Not-Aus und Budget EINES Heads gelten überall (auch Manni und Testlauf)', () => {
+  it('head_fragen: Not-Aus des Heads → der Head läuft nicht, Manni bekommt den Grund', async () => {
     const r0 = await rufe(agenten.POST, '/api/agenten', sitzung('person-a'), { aktion: 'not-aus', an: true, headId: 'sales' });
     expect(r0.status).toBe(200);
     m.anfragen.length = 0;
@@ -174,7 +174,7 @@ describe('5 · Business-Heads lassen keine Fach-Agenten mit privaten Daten laufe
     const { werkzeugAngebot, fachAgentErlaubt } = await import('@/lib/agenten/werkzeuge');
     const { headDef } = await import('@/lib/agenten/katalog');
     const { kiSchalterFuer } = await import('@/lib/datenschutz/ki-einstellungen');
-    const { LESEND } = await import('@/lib/zoe/gespraech-schutz');
+    const { LESEND } = await import('@/lib/manni/gespraech-schutz');
     const schalter = await kiSchalterFuer('person-a');
     const angebot = (headId: string, agentId: string) => werkzeugAngebot({ art: 'mitarbeiter', liste: [], kategorien: ['allgemein'], schalter, gesundheitKi: false, head: headDef(headId)!, mitarbeiter: [], brett: false, helfer: false, offeneFragen: false, agentId, lesend: LESEND }).agenten.has('fach_agent');
     expect(angebot('strategie', 'okr')).toBe(false);
@@ -276,7 +276,7 @@ describe('8 · Konto „nur Business“ (team-c) bekommt nichts aus Privat', () 
   });
 });
 
-describe('10 · ZOE: höchstens 3 Fragen an Heads je Zug (Kosten, auch nach fremdem Text)', () => {
+describe('10 · Manni: höchstens 3 Fragen an Heads je Zug (Kosten, auch nach fremdem Text)', () => {
   it('fünf head_fragen in einem Zug → nur drei Head-Läufe, die übrigen mit Grund abgelehnt', async () => {
     m.anfragen.length = 0;
     m.antworten.push(werkzeug(...(['research', 'produkt', 'it', 'recht', 'strategie'].map(h => ['head_fragen', { head: h, frage: `Was gibt es Neues bei ${h}?` }] as [string, Record<string, unknown>]))));

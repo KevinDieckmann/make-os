@@ -2,11 +2,11 @@
 // 453 Personen, zwei echte Aktivitäten: Gespräche finden statt, landen aber
 // nicht in MAKE OS. Geprüft wird die reine Logik dahinter — Anrufen per Tipp
 // nur, wo die Ampel es erlaubt, „Wie lief's?“ nach Terminen, das Ja im
-// Gespräch als Einwilligung mit Wortlaut und die ZOE-Schnellnotiz.
+// Gespräch als Einwilligung mit Wortlaut und die Manni-Schnellnotiz.
 
 import { describe, it, expect } from 'vitest';
 import type { Kontakt, Aktivitaet } from '../lib/make-one/crm';
-import { telLink, mailLink, linkedinLink, kanalLink, nachbereitung, einwilligungUebernehmen, einwilligungVorlage, zoeNotiz, erfassungAnwenden } from '../lib/crm/erfassen';
+import { telLink, mailLink, linkedinLink, kanalLink, nachbereitung, einwilligungUebernehmen, einwilligungVorlage, manniNotiz, erfassungAnwenden } from '../lib/crm/erfassen';
 import { bezugTermin } from '../lib/crm/signale';
 import { kanalStatus } from '../lib/crm/recht';
 import { fuerDich } from '../lib/crm/team';
@@ -150,16 +150,16 @@ describe('Einwilligung im Gespräch — nur ein ausdrückliches Ja mit Wortlaut'
   });
 });
 
-describe('ZOE-Schnellnotiz — Verlauf, Notiz und nächster Schritt in einem Aufruf', () => {
+describe('Manni-Schnellnotiz — Verlauf, Notiz und nächster Schritt in einem Aufruf', () => {
   it('„Hab mit Marc telefoniert, will Angebot bis Freitag“', () => {
-    const e = zoeNotiz({ kontakt: 'Marc', art: 'anruf', ergebnis: 'gespraech', bedarf: 'Angebot für den Retainer', naechster_schritt: 'Angebot schicken', faellig: '2026-09-26' }, HEUTE);
+    const e = manniNotiz({ kontakt: 'Marc', art: 'anruf', ergebnis: 'gespraech', bedarf: 'Angebot für den Retainer', naechster_schritt: 'Angebot schicken', faellig: '2026-09-26' }, HEUTE);
     expect(e).toEqual({ art: 'anruf', ergebnis: 'gespraech', notiz: { bedarf: 'Angebot für den Retainer' }, naechster: { text: 'Angebot schicken', datum: '2026-09-26' }, datumAngenommen: false });
   });
   it('ohne Datum in fünf Tagen (und gesagt); unbekannte Art ist ein Fehler, unbekanntes Ergebnis fällt weg', () => {
-    const e = zoeNotiz({ art: 'gespraech', naechster_schritt: 'Nachfassen', ergebnis: 'super' }, HEUTE);
+    const e = manniNotiz({ art: 'gespraech', naechster_schritt: 'Nachfassen', ergebnis: 'super' }, HEUTE);
     expect(e).toMatchObject({ art: 'gespraech', naechster: { text: 'Nachfassen', datum: '2026-09-30' }, datumAngenommen: true });
     expect((e as { ergebnis?: string }).ergebnis).toBeUndefined();
-    expect(zoeNotiz({ art: 'fax' }, HEUTE)).toMatch(/^Fehlgeschlagen/);
+    expect(manniNotiz({ art: 'fax' }, HEUTE)).toMatch(/^Fehlgeschlagen/);
   });
   it('wendet es an wie die Power Hour: Verlauf mit Notiz, nächster Schritt, Stufe vorwärts, Wiedervorlage = Schritt', () => {
     const alt = k('marc', { stufe: 'angesprochen' });

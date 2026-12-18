@@ -6,48 +6,48 @@
 // Versionen kommen aus dem Git-Repo des Vaults):
 //   <Brain>/00. Fundament/KONSTITUTION.md
 //   <Brain>/00. Fundament/Regeln/<kennung>.md
-// Schreiben tun hier MENSCHEN (die Personen des Haushalts über die Wissen-Seite). ZOE legt
+// Schreiben tun hier MENSCHEN (die Personen des Haushalts über die Wissen-Seite). Manni legt
 // Regeln nur als Vorschlag in die Inbox (lib/brain/inbox.ts). Regeln sind — anders
-// als gewöhnliche Notizen — Anweisungen an ZOE: darum trägt jede den Namen
+// als gewöhnliche Notizen — Anweisungen an Manni: darum trägt jede den Namen
 // der Person, die sie freigegeben hat, und nur „aktiv“ wird geladen.
 //
 // 29.09. (Paket D-B #100): in den Prompt kommt eine Regel NUR mit `status: aktiv` UND `freigegeben_von` einer bekannten
 // Person (Konten des Systems) — eine kopierte oder eingeschleuste Notiz mit „status: aktiv“ im Regelordner wird sonst zur
-// Anweisung an ZOE. Einen Kopf, den der Parser nicht sicher versteht (verschachtelt, Blocktext), lädt er nicht (Warnung).
+// Anweisung an Manni. Einen Kopf, den der Parser nicht sicher versteht (verschachtelt, Blocktext), lädt er nicht (Warnung).
 //
 // 09.10. (Plattform-Regel): „gilt für“ ist ein Speichername aus den Konten des Haushalts, `beide` (= alle im Haushalt — die
 // Kennung bleibt, damit der Altbestand gilt) oder `zoe`; Anzeige über den Vornamen aus dem Konto (`giltLabel`). Sicht über
-// `darfSehen` (lib/zoe/vault.ts), Eigentümer ohne `owner` = Haupt-Inhaber. Kein fester Name im Code.
+// `darfSehen` (lib/manni/vault.ts), Eigentümer ohne `owner` = Haupt-Inhaber. Kein fester Name im Code.
 
 import { readFile, writeFile, mkdir, readdir, rename } from 'node:fs/promises';
 import { join, basename } from 'node:path';
-import { BRAIN, leseKopf, darfSehen, bestandVergessen, istSpeichername, sichtAus, vaultPersonen, vaultPersonenAus, type Sicht, type VaultSicht, type VaultPersonen } from '@/lib/zoe/vault';
+import { BRAIN, leseKopf, darfSehen, bestandVergessen, istSpeichername, sichtAus, vaultPersonen, vaultPersonenAus, type Sicht, type VaultSicht, type VaultPersonen } from '@/lib/manni/vault';
 import { localDay } from '@/lib/zeit';
 
 export type Prioritaet = 0 | 1 | 2 | 3;
 /** Für wen eine Regel gilt: Speichername einer Person, `beide` (alle im Haushalt) oder `zoe`. */
 export type GiltFuer = string;
 export const GILT_HAUSHALT = 'beide';
-export const GILT_ZOE = 'zoe';
+export const GILT_MANNI = 'zoe';
 export type RegelStatus = 'entwurf' | 'aktiv' | 'abgeloest';
 export const PRIORITAET_LABEL: Record<Prioritaet, string> = { 0: 'hart', 1: 'Sicherheit & Privatsphäre', 2: 'Haus-Regel', 3: 'Vorliebe' };
 
 /** Ein gültiges „gilt für“: `beide`, `zoe` oder der Speichername einer Person des Haushalts (`haushalt`, aus den Konten) — sonst undefined. Rein. */
 export function giltGueltig(v: unknown, haushalt: readonly string[]): GiltFuer | undefined {
   const g = String(v ?? '');
-  return g === GILT_HAUSHALT || g === GILT_ZOE || (istSpeichername(g) && haushalt.includes(g)) ? g : undefined;
+  return g === GILT_HAUSHALT || g === GILT_MANNI || (istSpeichername(g) && haushalt.includes(g)) ? g : undefined;
 }
 /** „gilt für“ lesen (rein): ein gültiger Wert bleibt, alles andere (auch eine Person außerhalb des Haushalts) gilt für den Haushalt — wie bisher. */
 export const giltAus = (v: unknown, haushalt: readonly string[]): GiltFuer => giltGueltig(v, haushalt) ?? GILT_HAUSHALT;
-/** Darf eine NEUE Angabe „gilt für“ so gespeichert werden? Haushalt, ZOE oder eine Person des Haushalts (Konten). Rein. */
+/** Darf eine NEUE Angabe „gilt für“ so gespeichert werden? Haushalt, Manni oder eine Person des Haushalts (Konten). Rein. */
 export function giltErlaubt(g: unknown, haushalt: readonly string[]): boolean {
   if (g === undefined || g === null || g === '') return true;
   return giltGueltig(g, haushalt) !== undefined;
 }
-const GILT_UNBEKANNT = { ok: false as const, fehler: '„Gilt für“: nur der Haushalt, ZOE oder eine Person des Haushalts.' };
-/** Anzeige von „gilt für“: Haushalt, ZOE oder der Vorname aus dem Konto (sonst der Speichername). Rein. */
+const GILT_UNBEKANNT = { ok: false as const, fehler: '„Gilt für“: nur der Haushalt, Manni oder eine Person des Haushalts.' };
+/** Anzeige von „gilt für“: Haushalt, Manni oder der Vorname aus dem Konto (sonst der Speichername). Rein. */
 export function giltLabel(g: GiltFuer, namen: Record<string, string> = {}): string {
-  return g === GILT_HAUSHALT ? 'Haushalt' : g === GILT_ZOE ? 'ZOE' : namen[g] || g;
+  return g === GILT_HAUSHALT ? 'Haushalt' : g === GILT_MANNI ? 'Manni' : namen[g] || g;
 }
 
 export interface Regel {
@@ -188,8 +188,8 @@ export async function regelArchivieren(id: string, person: string, sicht: Sicht 
 }
 
 /**
- * Was in JEDEN ZOE-Prompt geht: die Konstitution (ganz) und die aktiven Regeln, die
- * für diese Person gelten (oder für ZOE selbst) — hart zuerst, gedeckelt. Rein.
+ * Was in JEDEN Manni-Prompt geht: die Konstitution (ganz) und die aktiven Regeln, die
+ * für diese Person gelten (oder für Manni selbst) — hart zuerst, gedeckelt. Rein.
  */
 /** Ist diese Regel wirksam freigegeben? `aktiv` UND `freigegeben_von` einer bekannten Person (rein, #100). */
 export function regelFreigegeben(r: Pick<Regel, 'status' | 'freigegebenVon'>, bekannte?: readonly string[]): boolean {
@@ -198,7 +198,7 @@ export function regelFreigegeben(r: Pick<Regel, 'status' | 'freigegebenVon'>, be
 }
 
 export function regelnBlock(konstitution: Konstitution | null, regeln: Regel[], person: string, maxZeichen = 6000, bekannte?: readonly string[], namen: Record<string, string> = {}): string {
-  const passende = regeln.filter(r => regelFreigegeben(r, bekannte) && (r.giltFuer === GILT_HAUSHALT || r.giltFuer === GILT_ZOE || (!!person && r.giltFuer === person))).sort((a, b) => a.prioritaet - b.prioritaet);
+  const passende = regeln.filter(r => regelFreigegeben(r, bekannte) && (r.giltFuer === GILT_HAUSHALT || r.giltFuer === GILT_MANNI || (!!person && r.giltFuer === person))).sort((a, b) => a.prioritaet - b.prioritaet);
   const teile: string[] = [];
   if (konstitution?.text) teile.push(`── KONSTITUTION (gilt immer; Rangfolge: hart > Sicherheit/Privatsphäre > Haus-Regel > Vorliebe) ──\n${konstitution.text}`);
   if (passende.length) teile.push(`── REGELN (aktiv, freigegeben) ──\n` + passende.map(r => `- [P${r.prioritaet} · ${giltLabel(r.giltFuer, namen)} · freigegeben von ${r.freigegebenVon}] ${r.titel}: ${r.text.replace(/\s+/g, ' ').slice(0, 400)}`).join('\n'));

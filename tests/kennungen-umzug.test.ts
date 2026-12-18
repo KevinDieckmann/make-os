@@ -1,6 +1,6 @@
 // ─── Paket D-C (29.09., #35, Kevin): Kennungs-Umzug alt → c-<uuid> an einem erfundenen Bestand mit 500 Kontakten ─
 // Verweise in ALLEN Speichern (CRM, Ablage, Konflikte, Heads, Replay, Signale, Aufgaben inkl. bezug, Import- und
-// Zusammenführ-Läufe, ZOE-Stapel/-Entscheidungen, Änderungsprotokoll, Meldungen). Geprüft: Vorschau schreibt nichts,
+// Zusammenführ-Läufe, Manni-Stapel/-Entscheidungen, Änderungsprotokoll, Meldungen). Geprüft: Vorschau schreibt nichts,
 // Ausführen stellt alles um, alte Links leiten weiter, Rückweg stellt den alten Stand her (409 nach einer Änderung),
 // Sperrliste/Grabsteine/Protokoll-Fingerabdrücke bleiben gültig, Abbruch → Wiederaufnahme.
 // Alle Namen, Adressen und Kennungen erfunden (@example.invalid).

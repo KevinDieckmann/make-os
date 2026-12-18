@@ -175,7 +175,7 @@ type J = Record<string, any>; // eslint-disable-line @typescript-eslint/no-expli
 const ROUTEN: Record<string, () => Promise<unknown>> = {
   'prozesse/head': () => import('@/app/api/prozesse/head/route'),
   'prozesse/werkstatt': () => import('@/app/api/prozesse/werkstatt/route'),
-  'zoe/stapel': () => import('@/app/api/zoe/stapel/route'),
+  'manni/stapel': () => import('@/app/api/manni/stapel/route'),
 };
 async function route(pfad: string, methode: 'GET' | 'POST', kopf: Record<string, string>, body?: Record<string, unknown>, suche = '') {
   const m = await ROUTEN[pfad]() as Record<string, H>;
@@ -210,7 +210,7 @@ describe('„Head fragen“ über die Route — nur Vorschlag, Übernahme per Kl
     expect(r.j.diff.art).toBe('baustein');
     const nachher = await prozessLesen(pid);
     expect(nachher.stand).toBe(vorher.stand);
-    const { lies } = await import('@/lib/zoe/stapel');
+    const { lies } = await import('@/lib/manni/stapel');
     const offen = (await lies('offen')).filter(v => v.bezug?.art === 'prozess-entwurf');
     expect(offen).toHaveLength(1);
     expect(offen[0]).toMatchObject({ person: 'pia', bezug: { id: pid }, bereich: 'business' });
@@ -242,7 +242,7 @@ describe('„Head fragen“ über die Route — nur Vorschlag, Übernahme per Kl
       expect({ ...n, rang: 0 }).toEqual({ ...k, rang: 0 });
     }
     expect(nach.knoten.length).toBeGreaterThan(vorherKnoten.length);
-    const { hole } = await import('@/lib/zoe/stapel');
+    const { hole } = await import('@/lib/manni/stapel');
     expect((await hole(vid))?.status).toBe('freigegeben');
     // Zweimal geht nicht.
     expect((await head(sitzung('pia'), { aktion: 'uebernehmen', id: vid })).status).toBe(409);
@@ -263,7 +263,7 @@ describe('„Head fragen“ über die Route — nur Vorschlag, Übernahme per Kl
       const v = g.j.vorschlaege.find((x: J) => x.art === 'prozess');
       expect(v.diff.phasen.length).toBe(2);
       // Freigabe über den Stapel (derselbe Weg wie in den Freigaben) — aus der Sitzung.
-      const f = await route('zoe/stapel', 'POST', sitzung('pia'), { id: v.id });
+      const f = await route('manni/stapel', 'POST', sitzung('pia'), { id: v.id });
       expect(f.status).toBe(200);
       const liste = (await route('prozesse/werkstatt', 'GET', sitzung('pia'), undefined, '?space=business')).j.prozesse.filter((x: J) => x.quelle === 'werkstatt');
       expect(liste).toHaveLength(vorher + 1);
@@ -282,11 +282,11 @@ describe('„Head fragen“ über die Route — nur Vorschlag, Übernahme per Kl
     expect(r.j.quelle).toBe('regelwerk');
     const vid = r.j.vorschlag.id as string;
     expect((await head({ 'content-type': 'application/json', 'x-make-key': process.env.MAKE_OS_KEY!, 'x-make-person': 'pia' }, { aktion: 'uebernehmen', id: vid })).status).toBe(403);
-    const { hole } = await import('@/lib/zoe/stapel');
+    const { hole } = await import('@/lib/manni/stapel');
     const v = await hole(vid);
     const { PROZESS_ENTWURF_STAPEL_ART } = await import('@/lib/prozesse/kundengewinnung/head-server');
     expect(await PROZESS_ENTWURF_STAPEL_ART.freigeben(v!, 'pia', { sitzung: false })).toMatchObject({ ok: false, status: 403 });
-    const a = await route('zoe/stapel', 'POST', sitzung('pia'), { id: vid, entscheidung: 'ablehnen', grund: 'passt nicht' });
+    const a = await route('manni/stapel', 'POST', sitzung('pia'), { id: vid, entscheidung: 'ablehnen', grund: 'passt nicht' });
     expect(a.status).toBe(200);
     expect((await hole(vid))?.status).toBe('abgelehnt');
   });

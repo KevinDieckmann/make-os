@@ -32,7 +32,7 @@ export async function PUT(req: Request) {
   if (!personStreng(req)) return ohnePerson();
   const z = await planZugangVon(req);
   if (!z) return OHNE_HAUSHALT();
-  if (istDienst(req)) return NUR_LESEN('Den Nordstern ändert nur eine Person per Klick — nicht ZOE, nicht der Takt.');
+  if (istDienst(req)) return NUR_LESEN('Den Nordstern ändert nur eine Person per Klick — nicht Manni, nicht der Takt.');
   if (z.sicht !== 'privat') return NUR_LESEN('Mit Business-Zugang liest du den Nordstern nur — ändern können ihn die Mitglieder des Haushalts.');
   const bau = bauPruefen(req); if (bau) return bau;
   let b: { text?: unknown; stand?: unknown };

@@ -1,4 +1,4 @@
-// ─── Wächter Paket 4a: EINE Gesprächsschleife für ZOE und die Heads (09.10.; AGENTEN_KONZEPT.md › „Paket 4 — so verdrahtet“) ──────────
+// ─── Wächter Paket 4a: EINE Gesprächsschleife für Manni und die Heads (09.10.; AGENTEN_KONZEPT.md › „Paket 4 — so verdrahtet“) ──────────
 // (1) kimmi und der Head-/Mitarbeiter-Chat laufen durch DIESELBE Schleife (lib/agenten/schleife.ts) — keiner ruft das Modell daneben.
 // (2) Die gemeinsamen Regeln der Schleife: Text Dritter gekapselt, „fremd gelesen“ fürs ganze Gespräch, vertrauliche Quellen, Kategorien
 //     wachsen mit, Budget, gleiche Aufrufe nur einmal, letzte Runde ohne Werkzeuge, parallel vs. nacheinander, Abbruch, Stillstand.
@@ -48,7 +48,7 @@ describe('(1) EINE Schleife: kimmi und der Head-Chat', () => {
     // Nur die Schleife ruft askText in einer Runden-Schleife.
     expect(lies('lib/agenten/schleife.ts')).toMatch(/for \(let runde = 0; runde < e\.runden; runde\+\+\)/);
   });
-  it('die Unterschiede stehen als Parameter da: ZOE 3 Runden parallel, Heads Runden-Grenze aus GRENZEN, letzte Runde ohne Werkzeuge', () => {
+  it('die Unterschiede stehen als Parameter da: Manni 3 Runden parallel, Heads Runden-Grenze aus GRENZEN, letzte Runde ohne Werkzeuge', () => {
     const kimmi = lies('app/api/kimmi/route.ts');
     expect(kimmi).toMatch(/runden: 3, parallel: true/);
     const g = lies('lib/agenten/gespraech.ts');
@@ -85,7 +85,7 @@ describe('(2) Die gemeinsamen Regeln der Schleife', () => {
     await schleife({ ...basis(), tools: [{ name: 'crm_suche' }], ausfuehren: async () => ({ inhalt: 'KOPF\n<fremde_daten quelle="markttraktion">x</fremde_daten>', ok: true, quelle: 'markttraktion' }) });
     expect(ergebnisInhalte(aufrufe[1])[0].match(/<fremde_daten/g)).toHaveLength(1);
   });
-  it('parallel (ZOE): alle Aufrufe einer Runde sehen den Zustand vom Rundenbeginn; nacheinander (Heads): sofort', async () => {
+  it('parallel (Manni): alle Aufrufe einer Runde sehen den Zustand vom Rundenbeginn; nacheinander (Heads): sofort', async () => {
     const { schleife } = await import('@/lib/agenten/schleife');
     const lauf = async (parallel: boolean) => {
       antworten = [{ content: [tu('p1', 'a'), tu('p2', 'b')] }, { content: [{ type: 'text', text: 'x' }] }];
@@ -123,7 +123,7 @@ describe('(2) Die gemeinsamen Regeln der Schleife', () => {
     const a3 = await schleife({ ...basis(), runden: 6, stillstand: 2, ausfuehren: async () => ({ inhalt: 'nichts', ok: false }) });
     expect(a3).toMatchObject({ status: 'abgebrochen', grund: 'festgefahren — zwei Runden ohne Fortschritt' });
   });
-  it('lehnt das Modell ab, kommt der Rohfehler zurück (ZOE antwortet dann „Anthropic hat abgelehnt“)', async () => {
+  it('lehnt das Modell ab, kommt der Rohfehler zurück (Manni antwortet dann „Anthropic hat abgelehnt“)', async () => {
     const A = await import('@/lib/anthropic');
     vi.mocked(A.askText).mockResolvedValueOnce({ ok: false, status: 529, text: '', error: 'overloaded' });
     const { schleife } = await import('@/lib/agenten/schleife');
@@ -135,25 +135,25 @@ describe('(2) Die gemeinsamen Regeln der Schleife', () => {
 
 describe('(3) Gesprächsverlauf neutral: Rolle `nutzer`, Altbestand lesbar', () => {
   it('fuerPrompt versteht `nutzer` und die alte Kennung gleich; neu geschrieben wird nur `nutzer`', async () => {
-    const { fuerPrompt, istNutzer } = await import('@/lib/make-one/zoe-verlauf');
+    const { fuerPrompt, istNutzer } = await import('@/lib/make-one/manni-verlauf');
     const z = '2026-10-09T08:00:00Z';
     const neu = fuerPrompt([{ rolle: 'nutzer', text: 'A', zeit: z }, { rolle: 'zoe', text: 'B', zeit: z }]);
     const alt = fuerPrompt([{ rolle: 'kevin', text: 'A', zeit: z }, { rolle: 'zoe', text: 'B', zeit: z }]);
     expect(neu).toEqual(alt);
     expect(neu).toEqual([{ role: 'user', content: 'A' }, { role: 'assistant', content: 'B' }]);
     expect(istNutzer('nutzer') && istNutzer('kevin') && !istNutzer('zoe')).toBe(true);
-    const route = lies('app/api/state/zoe-verlauf/route.ts');
+    const route = lies('app/api/state/manni-verlauf/route.ts');
     expect(route).toMatch(/rolle: n\?\.rolle === 'zoe' \? 'zoe' as const : 'nutzer' as const/);
     expect(route).not.toMatch(/\?\? 'kevin'/);
   });
   it('Oberflächen schreiben keine personenbezogene Rolle mehr und schicken keinen Verlauf als Kontext', () => {
-    for (const d of ['components/os/ZoePanel.tsx', 'components/os/ZoeStart.tsx', 'components/os/agenten/ZoeMitte.tsx', 'components/os/agenten/daten.ts']) {
+    for (const d of ['components/os/ManniPanel.tsx', 'components/os/ManniStart.tsx', 'components/os/agenten/ManniMitte.tsx', 'components/os/agenten/daten.ts']) {
       const t = lies(d);
       expect(t, d).not.toMatch(/'kevin'/);
       expect(t, d).toMatch(/zoeFaden/);
     }
-    expect(lies('components/os/agenten/ZoeMitte.tsx')).not.toMatch(/context:/);
+    expect(lies('components/os/agenten/ManniMitte.tsx')).not.toMatch(/context:/);
     expect(lies('components/os/agenten/regeln.ts')).not.toMatch(/gespraechAlsKontext/);
-    expect(lies('components/os/ZoePanel.tsx')).not.toMatch(/\/api\/state\/zoe-verlauf/);
+    expect(lies('components/os/ManniPanel.tsx')).not.toMatch(/\/api\/state\/zoe-verlauf/);
   });
 });

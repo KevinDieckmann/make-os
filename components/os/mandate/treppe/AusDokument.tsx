@@ -3,7 +3,7 @@
 // ─── Produkte · Leistungstreppe — „Aus Dokument übernehmen“ (10.10.) ────────────────────────────────────────────────
 // Datei hochladen (PDF, Word, PowerPoint, Markdown/Text) → der Head of Sales liest sie und legt einen Vorschlag in den Freigabe-Stapel
 // (POST /api/crm/treppe/dokument). Die Vorschau zeigt jeden Teil mit Häkchen (Stufen, Stationen der Kundenreise, Felder der Positionierung);
-// erst „Übernehmen“ schreibt — über den Stapel (POST /api/zoe/stapel, nur die angehakten Teile), „Verwerfen“ lehnt ihn ab. Ohne KI: der Hinweis
+// erst „Übernehmen“ schreibt — über den Stapel (POST /api/manni/stapel, nur die angehakten Teile), „Verwerfen“ lehnt ihn ab. Ohne KI: der Hinweis
 // auf die leere Vorlage. Die hochgeladene Datei wird nicht gespeichert.
 
 import { useRef, useState } from 'react';
@@ -63,7 +63,7 @@ export function DokumentVorschau({ v }: { v: Vorschlag }) {
   const [fehler, setFehler] = useState<string | null>(null);
   const umschalten = (t: string) => setGewaehlt(g => { const n = new Set(g); if (n.has(t)) n.delete(t); else n.add(t); return n; });
   const entscheiden = async (entscheidung: 'freigeben' | 'ablehnen') => {
-    const r = await fetch('/api/zoe/stapel', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({
+    const r = await fetch('/api/manni/stapel', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({
       id: v.id, entscheidung, ...(entscheidung === 'freigeben' ? { stand: v.stand, eingabe: { auswahl: alle.filter(t => gewaehlt.has(t)) } } : { grund: 'In der Vorschau verworfen' }),
     }) }).catch(() => null);
     const j = r ? await r.json().catch(() => ({})) : {};

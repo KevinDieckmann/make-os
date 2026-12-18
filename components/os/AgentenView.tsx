@@ -1,7 +1,7 @@
 'use client';
 
 // ─── MAKE OS — Agenten ──────────────────────────────────────────────────────
-// ZOE dirigiert, darunter die Abteilungen. Seit 24.09. im lebendigen
+// Manni dirigiert, darunter die Abteilungen. Seit 24.09. im lebendigen
 // Muster: der Betrieb in Zahlen (seit 21.10. ohne eigenen Score), die letzten Läufe, je Abteilung eine
 // Karte mit den Agenten als Zeilen (Status, Autonomie als Chips), aufklappbar
 // für Autonomie, Modell, Status, Funktionen und Bauplan.

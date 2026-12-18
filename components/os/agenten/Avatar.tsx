@@ -1,15 +1,15 @@
 'use client';
 
-// ─── Agenten-Seite: Kürzel-Kugel und ZOE-Kugel (09.10., Paket 2; Fragerunde Teil 1, Antwort 2) ────────────────────────
+// ─── Agenten-Seite: Kürzel-Kugel und Manni-Kugel (09.10., Paket 2; Fragerunde Teil 1, Antwort 2) ────────────────────────
 // Fragerunde 2: „Kürzel-Kugel in Bereichsfarbe · eigene Farbe + Ton je Head · Vorname frei je Instanz · Foto-Avatar möglich ·
-// kleine ZOE-Kugel-Variante.“ Die Kugel trägt die Farbe des Heads (Token aus dem Katalog, Rezept TIEF: Farbe mit Tiefe, nie
+// kleine Manni-Kugel-Variante.“ Die Kugel trägt die Farbe des Heads (Token aus dem Katalog, Rezept TIEF: Farbe mit Tiefe, nie
 // grell), der Rand die Bereichsfarbe (Privat/Business). Ein Foto zeigt sie nur, wenn die Route eins liefert (https bzw. eigene
-// Route). ZOE ist im Kopf der Mitte die echte Lichtkugel (ZoeKugel, ein WebGL-Lauf), in Listen ein ruhiges Standbild.
+// Route). Manni ist im Kopf der Mitte die echte Lichtkugel (ZoeKugel, ein WebGL-Lauf), in Listen ein ruhiges Standbild.
 
 import { SPACE_FARBE } from '@/lib/make-one/space-regeln';
 import { FARBE as C, KUGEL, LEUCHT, RADIUS, SCHRIFT, TIEF, TYP } from '@/lib/make-one/design';
 import type { Bereich, FarbToken } from '@/lib/agenten/typen';
-import { ZoeKugel } from '../kugel';
+import { ManniKugel } from '../kugel';
 import { kuerzel } from './regeln';
 import { KUGEL_GROESSE } from './masse';
 
@@ -57,8 +57,8 @@ export function KuerzelKugel({ name, farbe, bereich, groesse = KUGEL_GROESSE.lis
   );
 }
 
-/** ZOEs Standbild: das Kugel-Paar (Smaragd → Granat) als ruhige Kugel — für Listen und als Rückfall ohne WebGL. */
-export function ZoeStandbild({ groesse = KUGEL_GROESSE.liste, punkt }: { groesse?: number; punkt?: string }) {
+/** Mannis Standbild: das Kugel-Paar (Smaragd → Granat) als ruhige Kugel — für Listen und als Rückfall ohne WebGL. */
+export function ManniStandbild({ groesse = KUGEL_GROESSE.liste, punkt }: { groesse?: number; punkt?: string }) {
   return (
     <span aria-hidden style={{ position: 'relative', width: groesse, height: groesse, flex: '0 0 auto', borderRadius: RADIUS.pille, display: 'inline-block',
       background: `radial-gradient(circle at 34% 30%, ${TIEF.rand(KUGEL.smaragd)} 0%, ${TIEF.tiefer(KUGEL.smaragd, 50)} 46%, ${TIEF.tiefer(KUGEL.granat, 38)} 100%)`,
@@ -68,12 +68,12 @@ export function ZoeStandbild({ groesse = KUGEL_GROESSE.liste, punkt }: { groesse
   );
 }
 
-/** ZOE im Kopf der Mitte: die echte Lichtkugel (klein, 24 Bilder/s, pausiert außer Sicht), ohne WebGL das Standbild. */
-export function ZoeKopfKugel({ denkt, groesse = KUGEL_GROESSE.kopf }: { denkt: boolean; /** In der schlanken Kopfzeile des Gesprächs kleiner (09.10.). */ groesse?: number }) {
+/** Manni im Kopf der Mitte: die echte Lichtkugel (klein, 24 Bilder/s, pausiert außer Sicht), ohne WebGL das Standbild. */
+export function ManniKopfKugel({ denkt, groesse = KUGEL_GROESSE.kopf }: { denkt: boolean; /** In der schlanken Kopfzeile des Gesprächs kleiner (09.10.). */ groesse?: number }) {
   const g = groesse;
   return (
     <span aria-hidden style={{ position: 'relative', width: g, height: g, flex: '0 0 auto', display: 'inline-block' }}>
-      <ZoeKugel groesse="symbol" zustand={denkt ? 'denkt' : 'ruht'} rueckfall={<ZoeStandbild groesse={g} />} />
+      <ManniKugel groesse="symbol" zustand={denkt ? 'denkt' : 'ruht'} rueckfall={<ManniStandbild groesse={g} />} />
     </span>
   );
 }

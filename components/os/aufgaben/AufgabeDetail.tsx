@@ -41,7 +41,7 @@ import { FeldWerte } from './EigeneFelder';
 import { VerlaufListe } from './VerlaufListe';
 import { ProjektDateien } from './ProjektDateien';
 import { WiederholungWahl } from './WiederholungWahl';
-import { ZoeAufgabe } from './ZoeAufgabe';
+import { ManniAufgabe } from './ManniAufgabe';
 import { wiederholungSetzen } from '@/lib/aufgaben/serie';
 import { anlegerinVon } from '@/lib/aufgaben/zustaendig';
 import { useHandlung, NachElternFrist } from './Handlung';
@@ -291,7 +291,7 @@ export function AufgabeDetail({ task: t, state, dispatch, spaces, personen, ich,
       <div style={{ marginTop: 16 }} />
       <ProjektDateien projektId={t.projectId} aufgabeId={t.id} space={bereichVonSpace(t.spaceId)} />
 
-      <ZoeAufgabe task={t} ich={ich} personen={personen} />
+      <ManniAufgabe task={t} ich={ich} personen={personen} />
 
       <Kommentare task={t} ich={ich} personen={personen} aendern={aendern} />
 

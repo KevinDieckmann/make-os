@@ -1,6 +1,6 @@
 // ─── Funde — Mail-Entwurf und Anruf-Leitfaden (rein, getestet; KAMPAGNE_HOMEPAGE_PLAN.md › Kevins Entscheidungen) ─────────────
 // Die Mail ist eine VORLAGE (keine KI) — wie die Angebots-Mail des Formulars: kurz, persönlich, genau ein Anliegen, mit Link zur Vorschau,
-// dem Angebot aus dem Katalog, Art.-14-Hinweis (Quelle, Zweck, Widerspruch) und Abmeldelink. Sie geht nur nach Freigabe im ZOE-Stapel und
+// dem Angebot aus dem Katalog, Art.-14-Hinweis (Quelle, Zweck, Widerspruch) und Abmeldelink. Sie geht nur nach Freigabe im Manni-Stapel und
 // nur, wenn ein Inhaber „eigenes Risiko“ eingeschaltet hat: Werbe-Mail ohne Einwilligung ist nach § 7 Abs. 2 Nr. 2 UWG unzulässig, die
 // Kanal-Ampel bleibt rot (RISIKO_HINWEIS). Der Anruf nach 72 h steht als Follow-up mit Leitfaden an.
 

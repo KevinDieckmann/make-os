@@ -71,5 +71,26 @@ export function netzVon(ip: string): string {
 /** `adresse(req)` als Netz (IPv6 /64) — für die Drosselung der öffentlichen Buchungsseite. */
 export const adresseNetz = (req: Request): string => netzVon(adresse(req));
 
+// ─── Feste Rate je Schlüssel (18.12., Bank-Härtung: Zuhören/Diktat) ─────────────────────────────────────────────────────────────────────
+// Anders als die Fehlversuchs-Bremse oben zählt diese JEDEN Aufruf: höchstens `max` je gleitendem Fenster (Zeitstempel je Schlüssel, im Prozess).
+// Über der Grenze → nicht erlaubt + Wartezeit bis der älteste Aufruf aus dem Fenster fällt. Nie Inhalte, nur Zeitpunkte.
+const rateStand = new Map<string, number[]>();
+/** Höchstens so viele Ton-Abschriften je Person und Minute (/api/manni/hoeren und /api/sprache/hoeren teilen sich das Konto). */
+export const HOEREN_JE_MINUTE = 30;
+export function rate(schluessel: string, max: number, fensterMs: number, jetzt: number = Date.now()): { erlaubt: boolean; warteSek: number } {
+  const zeiten = (rateStand.get(schluessel) ?? []).filter(t => jetzt - t < fensterMs);
+  if (zeiten.length >= max) {
+    rateStand.set(schluessel, zeiten);
+    return { erlaubt: false, warteSek: Math.max(1, Math.ceil((zeiten[0] + fensterMs - jetzt) / 1000)) };
+  }
+  zeiten.push(jetzt);
+  rateStand.set(schluessel, zeiten);
+  // Aufräumen, damit die Karte nicht wächst: leere Schlüssel fallen beim nächsten Aufruf heraus.
+  if (rateStand.size > 5000) for (const [k, v] of Array.from(rateStand.entries())) if (!v.some(t => jetzt - t < fensterMs)) rateStand.delete(k);
+  return { erlaubt: true, warteSek: 0 };
+}
+/** Zuhören/Diktat je Person (beide Routen ein Konto). */
+export const hoerenRate = (person: string, jetzt: number = Date.now()) => rate(`hoeren:${person}`, HOEREN_JE_MINUTE, 60_000, jetzt);
+
 /** Nur für Tests. */
-export function _zuruecksetzen(): void { stand.clear(); }
+export function _zuruecksetzen(): void { stand.clear(); rateStand.clear(); }

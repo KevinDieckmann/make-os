@@ -1,5 +1,5 @@
 // ─── Inbox — Aufgaben-Vorschläge aus Mails und WhatsApp (Server, 10.10.2026) ────────────────────────────────────────
-// ROADMAP_Q4.md › Phase 1 „Aufgaben: Vorschläge aus Mails/WhatsApp“. Kevin: „ZOE macht alles nur als Vorschlag — jede Übernahme braucht
+// ROADMAP_Q4.md › Phase 1 „Aufgaben: Vorschläge aus Mails/WhatsApp“. Kevin: „Manni macht alles nur als Vorschlag — jede Übernahme braucht
 // einen Klick.“ Ablauf:
 //   · Lauf je Person (`inboxVorschlaegeLauf`): im Takt alle 15 Minuten (wenn die Person es nicht ausgeschaltet hat) und auf Klick
 //     „Vorschläge holen“ in der Inbox. Gelesen wird NUR der eigene Strom der Person (`stromRoh`) — eigene Postfächer und Team-Gespräche,
@@ -11,7 +11,7 @@
 //   · Freigabe (`INBOX_STAPEL_ART`): nur die Person selbst; das Gespräch muss noch in ihrer Inbox stehen; angelegt über den vorhandenen
 //     Aufgaben-Weg `/api/tasks/create` (Duplikat-Schutz, Verlauf, Protokoll) — die Beschreibung trägt den Link zurück ins Gespräch.
 // Datenschutz: Der Mailtext geht nie in ein Protokoll und nie ans Modell. Der Titel des Stapel-Eintrags nennt weder Betreff noch Namen (er
-// steht dauerhaft in den ZOE-Entscheidungen); Betreff und das gefundene Stück stehen nur im Vorschlag selbst (Stapel, Frist 90 Tage).
+// steht dauerhaft in den Manni-Entscheidungen); Betreff und das gefundene Stück stehen nur im Vorschlag selbst (Stapel, Frist 90 Tage).
 // Art. 18: Gespräche mit eingeschränkten Personen bekommen keinen Vorschlag.
 
 import { localDay } from '@/lib/zeit';
@@ -20,8 +20,8 @@ import { kurzHash } from '@/lib/postfach/rfc822';
 import { ladeGmailStand, ladeGmailTexte } from '@/lib/gmail/stand';
 import { eigeneAdressen } from '@/lib/gmail/zuordnung';
 import { ladeImapStand, ladeImapTexte } from '@/lib/postfach/spiegel';
-import { lege, entscheide, beanspruche, loslassen } from '@/lib/zoe/stapel';
-import type { StapelArtFreigabe } from '@/lib/zoe/stapel-arten';
+import { lege, entscheide, beanspruche, loslassen } from '@/lib/manni/stapel';
+import type { StapelArtFreigabe } from '@/lib/manni/stapel-arten';
 import { istAutoNachricht } from './faecher';
 import { stromRoh } from './strom-server';
 import { raumVon } from './teilen';
@@ -152,7 +152,7 @@ export async function inboxVorschlaegeLauf(person: string, o: { jetzt?: Date; qu
 const TAKT_KEY = Symbol.for('make-os.inbox-vorschlag-takt');
 
 /**
- * Im Takt (app/api/zoe/takt): höchstens alle 5 Minuten ein Durchgang; je Person höchstens alle `taktMinuten` ein Lauf — nur Personen im
+ * Im Takt (app/api/manni/takt): höchstens alle 5 Minuten ein Durchgang; je Person höchstens alle `taktMinuten` ein Lauf — nur Personen im
  * Haushalt des Inhabers (nur dort kann eine Freigabe eine Aufgabe anlegen) und nur, wenn sie es nicht ausgeschaltet haben. Ohne Modell.
  */
 export async function inboxVorschlaegeImTakt(jetzt = new Date()): Promise<number> {
@@ -205,7 +205,7 @@ export const INBOX_STAPEL_ART: StapelArtFreigabe = {
         if (k?.eingeschraenkt) { await loslassen(v.id); return { ok: false, status: 409, fehler: 'Die Verarbeitung dieser Person ist eingeschränkt (Art. 18) — nichts angelegt. Bitte ablehnen.' }; }
         if (!k) { const { kontaktId: _k, ...rest } = bezug; aufgabe.bezug = Object.keys(rest).length ? rest : undefined; if (!aufgabe.bezug) delete aufgabe.bezug; }
       }
-      const { innen } = await import('@/lib/zoe/innen');
+      const { innen } = await import('@/lib/manni/innen');
       const r = await innen('/api/tasks/create', 'POST', aufgabe, person);
       if (r.status >= 400 || r.json.ok === false) {
         await loslassen(v.id);
@@ -215,7 +215,7 @@ export const INBOX_STAPEL_ART: StapelArtFreigabe = {
       text = r.json.duplikat ? 'Gab es schon als offene Aufgabe — nichts doppelt angelegt.' : `Aufgabe angelegt${aufgabe.dueDate ? ` (fällig ${tagKurz(aufgabe.dueDate)})` : ''} — mit Link zurück ins Gespräch.`;
     } catch (e) { await loslassen(v.id); throw e; }
     await entscheide(v.id, 'freigegeben', { ergebnis: text, von: person, ausArbeit: true });
-    const { notiere } = await import('@/lib/zoe/protokoll');
+    const { notiere } = await import('@/lib/manni/protokoll');
     await notiere({ werkzeug: INBOX_VORSCHLAG_WERKZEUG, gruppe: INBOX_GRUPPE, risiko: 'freigabe', eingabe: { vorschlagId: v.id }, felder: ['title', 'description', 'dueDate', 'bezug'], ergebnis: 'Aufgabe aus der Inbox (Freigabe)', ok: true, quelle: 'stapel', person, ruecknahme: null });
     return { ok: true, text };
   },

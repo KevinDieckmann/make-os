@@ -2,7 +2,7 @@
 // Kevins Entscheidung 27.09.: Volltext-Index lokal (dazu Embeddings, lib/brain/
 // einbettung.ts). Der Vault bleibt die Wahrheit — der Index ist abgeleitet und
 // jederzeit neu baubar. Inkrementell: je Notiz ein Hash — nur Geändertes wird neu zerlegt.
-// Sicht (scope/owner) wird VOR dem Ranking angewandt (lib/zoe/vault.ts darfSehen).
+// Sicht (scope/owner) wird VOR dem Ranking angewandt (lib/manni/vault.ts darfSehen).
 // 29.09. (Paket D-B #99): `secure_delete=ON` — gelöschte Zeilen (entfernte Notizen, nach Art. 17 nachgezogene
 // Arbeitsbestände in `app_chunks`) werden mit Nullen überschrieben, statt in freien Seiten lesbar zu bleiben. Nach einer
 // Löschung zieht lib/crm/person-bestaende.ts den Such-Index sofort nach (nicht erst im 30-Minuten-Takt).
@@ -11,7 +11,7 @@
 // Aufgaben, Notizen, Angebote, Mandate) — er liegt NIE MEHR im Klartext auf der Platte, sobald ein Datenschlüssel gesetzt
 // ist. Wo er liegt, entscheidet `indexOrtWaehlen` (lib/brain/index-ort.ts): tmpfs (Server: compose.yml `/brain-index`,
 // Größenlimit) oder der Arbeitsspeicher des Prozesses. Nach jedem Start ist er leer und wird neu gebaut (`indexNachStart`,
-// lib/store/betrieb.ts); bis dahin sucht lib/zoe/vault.ts über die Dateien (Rückfall wie bisher). Ein alter Klartext-Index
+// lib/store/betrieb.ts); bis dahin sucht lib/manni/vault.ts über die Dateien (Rückfall wie bisher). Ein alter Klartext-Index
 // unter <daten>/brain-index.sqlite wird beim Start überschrieben und gelöscht. Ohne Schlüssel (lokale Entwicklung mit
 // Wegwerfdaten) bleibt er wie bisher als Datei im Datenordner. Begründung und Rückweg: UPDATES.md (05.10.).
 
@@ -23,7 +23,7 @@ import path from 'node:path';
 import { datenOrdner } from '@/lib/store/local-db';
 import { schluesselRing } from '@/lib/store/huelle.mjs';
 import { indexOrtWaehlen, ramDateisystem, type IndexOrt } from './index-ort';
-import { bestand, leseKopf, darfSehen, imPfad, sichtAufloesen, type Sicht, type VaultSicht, type Treffer } from '@/lib/zoe/vault';
+import { bestand, leseKopf, darfSehen, imPfad, sichtAufloesen, type Sicht, type VaultSicht, type Treffer } from '@/lib/manni/vault';
 import { abschnitte, verweise, ftsAnfrage } from './chunks';
 
 export interface IndexStand { notizen: number; chunks: number; vektoren: number; letzterLauf: string | null; dauerMs: number | null; datei: string }
@@ -124,7 +124,7 @@ export const neubauStand = (): NeubauStand => ({ ...neubau });
 /**
  * Nach dem Start (lib/store/betrieb.ts, verzögert): alten Klartext-Index entfernen und — liegt der Index im tmpfs bzw.
  * Arbeitsspeicher, also leer — Vault und Arbeitsbestände neu einlesen. Wirft nie. Bis der Neubau fertig ist, sucht
- * lib/zoe/vault.ts über die Dateien (`indexBereit` ist false) und `suche_arbeit` baut `app_chunks` vor der Suche selbst.
+ * lib/manni/vault.ts über die Dateien (`indexBereit` ist false) und `suche_arbeit` baut `app_chunks` vor der Suche selbst.
  */
 export async function indexNachStart(): Promise<NeubauStand> {
   try { await alterIndexEntfernen(); } catch { /* gemeldet */ }
@@ -299,7 +299,7 @@ export function indexSuche(frage: string, anzahl = 6, sicht: VaultSicht, bereich
 /**
  * Hybrid (27.09.): Volltext (BM25) und Embeddings (Kosinus) liefern je eine Rangliste von
  * Abschnitten; Reciprocal Rank Fusion (k = 60) verbindet sie. Ohne Modell/Vektoren bleibt es
- * bei der Volltextsuche — dieselbe Form, derselbe Aufrufer (lib/zoe/vault.ts suche).
+ * bei der Volltextsuche — dieselbe Form, derselbe Aufrufer (lib/manni/vault.ts suche).
  */
 export async function hybridSuche(frage: string, anzahl = 6, sichtRoh: Sicht | VaultSicht, bereich?: string, pfade?: readonly string[]): Promise<{ treffer: IndexTreffer[]; durchsucht: number; hybrid: boolean }> {
   const sicht = await sichtAufloesen(sichtRoh); // aus den Konten, vor dem Ranking (09.10.)

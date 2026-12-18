@@ -1,5 +1,5 @@
 // ─── Agenten-Bereich: Delegation, Brett, Hilfe, Rat, Prüfer, Plan-Freigabe, Hintergrund-Lauf (09.10., Paket 1 „Kern“) ───────
-// Entscheidungen (Fragerunde Teil 1 Nr. 9–12): Tiefe 2 fest (ZOE → Head → Mitarbeiter, Mitarbeiter delegieren nie) · je Lauf ≤ 6 Runden,
+// Entscheidungen (Fragerunde Teil 1 Nr. 9–12): Tiefe 2 fest (Manni → Head → Mitarbeiter, Mitarbeiter delegieren nie) · je Lauf ≤ 6 Runden,
 // 14 Werkzeuge, 5 Minuten · Abbruch nach 2 Runden ohne Fortschritt · Hilfe nur über den Head mit gemeinsamem Arbeitsstand („Brett“),
 // ein Schreiber je Vorgang, geteilte Mitarbeiter = Schnittmenge der Werkzeuge · Advisor · fester Prüfer je Head bei Außenwirkung
 // (erst Regeln, dann KI) · Plan-Freigabe vor großen Aufträgen · „Zweite Meinung“ auf Knopfdruck · Gedächtnis Persönlich/Haushalt.
@@ -14,9 +14,9 @@
 
 import { askText, extractJson, fremd } from '@/lib/anthropic';
 import { MODEL_BY_TIER } from '@/lib/agent-config';
-import { fuehreAus } from '@/lib/zoe/ausfuehren';
-import { agentNurVorschlag } from '@/lib/zoe/gespraech-schutz';
-import { FREMD_AGENTEN } from '@/lib/zoe/fremd';
+import { fuehreAus } from '@/lib/manni/ausfuehren';
+import { agentNurVorschlag } from '@/lib/manni/gespraech-schutz';
+import { FREMD_AGENTEN } from '@/lib/manni/fremd';
 import { neueKennung } from '@/lib/kennung';
 import { WEG } from '@/lib/wege';
 import { inEuroCent, inUsdCent, usdEurKurs } from '@/lib/ki/kosten';
@@ -66,7 +66,7 @@ export function auftragPruefen(roh: unknown): { ok: true; auftrag: AuftragKarte 
 /** Einen Thread-Lauf einreihen (EIN Lauf-Name, `LaufAuftrag` als Text und Eingabe) und am Thread „wartet“ setzen. */
 export async function einreihen(person: string, fadenId: string, o: { hintergrund: boolean; kostenGrenzeCent?: number }): Promise<{ auftragId?: string }> {
   const x: LaufAuftrag = { art: 'faden', fadenId };
-  const { reihe } = await import('@/lib/zoe/auftraege');
+  const { reihe } = await import('@/lib/manni/auftraege');
   const r = await reihe([{ art: 'agent', name: LAUF_AGENT, auftrag: JSON.stringify(x), eingabe: { ...x }, person, anlass: o.hintergrund ? 'Takt: Agenten-Lauf' : 'Agenten-Lauf' }]);
   const auftragId = r.angelegt[0]?.id;
   await fadenAendern(person, fadenId, f => ({ ...f, status: 'wartet', lauf: laufWartet(iso(), auftragId ?? f.lauf?.auftragId, o.kostenGrenzeCent ?? f.lauf?.kostenGrenzeCent) }));
@@ -349,12 +349,12 @@ export function handlerFuer(ctx: HandlerKontext): AgentenHandler {
             const l = await fuehreAus('starte_auftraege', { auftraege: [{ agent: agentId, ...(auftrag ? { auftrag } : {}) }] }, ctx.origin, { person, vorschlagen: true, quelle: 'lauf', anlass: anlassVon(ctx.head, ctx.mitarbeiter, 'Fach-Agent') });
             return { text: l.text, ok: l.ok, gestapelt: l.gestapelt };
           }
-          const { runAgent, AUSFUEHRBAR } = await import('@/lib/zoe/agenten');
+          const { runAgent, AUSFUEHRBAR } = await import('@/lib/manni/agenten');
           if (!(AUSFUEHRBAR as readonly string[]).includes(agentId)) return { text: 'Unbekannter Fach-Agent.', ok: false };
           const l = await runAgent(agentId as (typeof AUSFUEHRBAR)[number], auftrag, ctx.origin, person, { hintergrund: ctx.hintergrund });
           const quelle = FREMD_AGENTEN[agentId];
           if (quelle) s.fremdGelesen = true;
-          // KI-Etiketten (09.10.): die Kategorien des Ergebnisses (lib/zoe/agent-kategorien.ts) gehen mit zurück — die Schleife nimmt sie in den
+          // KI-Etiketten (09.10.): die Kategorien des Ergebnisses (lib/manni/agent-kategorien.ts) gehen mit zurück — die Schleife nimmt sie in den
           // Zustand, der nächste Modellaufruf dieses Laufs trägt sie, das KI-Tor (Einwilligung (b), Schalter, EU-Stufe) greift.
           return { text: quelle ? fremd(quelle, l.text) : l.text, ok: l.ok, ...(l.kategorien?.length ? { kategorien: l.kategorien } : {}) };
         }
@@ -467,7 +467,7 @@ export async function fadenLauf(person: string, auftrag: LaufAuftrag, o: { origi
   }
   const plan = (await (await import('@/lib/store/local-db')).loadJson<PlanBestand>(planBestand(person)))?.aufgaben?.find(x => x.id === auftrag.planId);
   if (!plan || plan.besitzer !== person || !plan.aktiv) return { status: 404, ok: false, ergebnis: 'Diese Hintergrundaufgabe gibt es nicht (oder sie ist aus).' };
-  if (plan.agent.art === 'zoe') return { status: 409, ok: false, ergebnis: 'Hintergrundaufgaben gehen an einen Head — ZOE gibt Aufträge mit an_head weiter, sie selbst läuft nicht im Hintergrund.' };
+  if (plan.agent.art === 'zoe') return { status: 409, ok: false, ergebnis: 'Hintergrundaufgaben gehen an einen Head — Manni gibt Aufträge mit an_head weiter, er selbst läuft nicht im Hintergrund.' };
   if (!headSichtbar(sicht, plan.agent.headId)) return { status: 403, ok: false, ergebnis: 'Diesen Head siehst du nicht.' };
   const f = await startFaden(person, plan.agent, plan.titel, plan.auftrag, 'person', { planId: plan.id, hintergrund: o.hintergrund, ...(plan.kostenGrenzeCent ? { kostenGrenzeCent: plan.kostenGrenzeCent } : {}) });
   if (!f.ok) return { status: f.status, ok: false, ergebnis: f.fehler };
@@ -479,7 +479,7 @@ export async function fadenLauf(person: string, auftrag: LaufAuftrag, o: { origi
 }
 
 async function startFaden(person: string, agent: AgentRef, titel: string, text: string, rolle: 'person' | 'system', o: { skillId?: string; planId?: string; hintergrund: boolean; kostenGrenzeCent?: number }): Promise<{ ok: true; faden: FadenKern } | Fehler> {
-  if (agent.art === 'zoe') return fehler(409, 'Ein ZOE-Thread läuft nicht im Hintergrund — ZOE antwortet im Gespräch.');
+  if (agent.art === 'zoe') return fehler(409, 'Ein Manni-Thread läuft nicht im Hintergrund — Manni antwortet im Gespräch.');
   const head = headDef(agent.headId);
   if (!head) return fehler(404, 'Diesen Head gibt es nicht.');
   const t = textPruefen(text, GRENZEN.nachrichtZeichen, 'Auftrag'); if (!t.ok) return t;
@@ -497,7 +497,7 @@ async function startFaden(person: string, agent: AgentRef, titel: string, text: 
 async function threadAusfuehren(person: string, fadenId: string, sicht: KontoSicht, u: Umfang, o: { origin: string; hintergrund: boolean }, skill?: Skill | null): Promise<FadenLaufErgebnis> {
   const f = await eigenerFaden(person, fadenId);
   if (!f) return { status: 404, ok: false, ergebnis: 'Diesen Thread gibt es nicht (oder er gehört nicht dieser Person).' };
-  if (f.agent.art === 'zoe') return { status: 409, ok: false, fadenId, ergebnis: 'Ein ZOE-Thread läuft nicht im Hintergrund — ZOE antwortet im Gespräch.' };
+  if (f.agent.art === 'zoe') return { status: 409, ok: false, fadenId, ergebnis: 'Ein Manni-Thread läuft nicht im Hintergrund — Manni antwortet im Gespräch.' };
   if (f.lauf?.status === 'abgebrochen') return { status: 200, ok: true, fadenId, ergebnis: 'abgebrochen — nicht gelaufen', laufStatus: 'abgebrochen' };
   // Ein Lauf je Thread: läuft er noch (Pacht des Arbeiters abgelaufen, Auftrag neu vergeben), läuft er nicht ein zweites Mal.
   if (f.lauf?.status === 'laeuft' && Date.now() - Date.parse(f.lauf.start) < KERN_GRENZEN.laufMs + 60_000) return { status: 200, ok: true, fadenId, ergebnis: 'läuft schon — nicht doppelt gestartet', laufStatus: 'laeuft' };
@@ -580,7 +580,7 @@ async function threadLaufen(person: string, fadenId: string, f: FadenKern, sicht
  */
 export async function verwaisteLaeufeAufraeumen(jetzt: number = Date.now()): Promise<number> {
   try {
-    const [{ haushaltsPersonen }, { lies }, { verwaistGrund }] = await Promise.all([import('./einstellung'), import('@/lib/zoe/auftraege'), import('./faeden')]);
+    const [{ haushaltsPersonen }, { lies }, { verwaistGrund }] = await Promise.all([import('./einstellung'), import('@/lib/manni/auftraege'), import('./faeden')]);
     const personen = (await haushaltsPersonen()).alle.map(p => p.id);
     const auftraege = await lies().catch(() => []);
     let n = 0;
@@ -616,9 +616,9 @@ async function laufEnde(person: string, fadenId: string, status: 'wartet' | 'feh
 /** Hinweis, wenn ein Thread kein Ergebnis mehr aufnimmt (`GRENZEN.fadenNachrichten`, 413-Regel — nie kürzen). */
 export const THREAD_VOLL = `Thread voll (${GRENZEN.fadenNachrichten} Nachrichten) — neuen Thread anlegen. Das Ergebnis dieses Laufs ist hier nicht gespeichert.`;
 
-/** Einen Bericht als Verweis in einen ZOE-Thread der Person (nur, wenn der Thread wirklich ZOE gehört) — gekapselt, Marken wandern mit (R9). */
-async function zoeBerichtAnhaengen(person: string, zoeFadenId: string, text: string, verweis: { fadenId: string; titel: string }, kind: Pick<FadenKern, 'fremdGelesen' | 'vertraulich'>, jetzt: string): Promise<void> {
-  await fadenAendern(person, zoeFadenId, x => {
+/** Einen Bericht als Verweis in einen Manni-Thread der Person (nur, wenn der Thread wirklich Manni gehört) — gekapselt, Marken wandern mit (R9). */
+async function manniBerichtAnhaengen(person: string, manniFadenId: string, text: string, verweis: { fadenId: string; titel: string }, kind: Pick<FadenKern, 'fremdGelesen' | 'vertraulich'>, jetzt: string): Promise<void> {
+  await fadenAendern(person, manniFadenId, x => {
     if (x.agent.art !== 'zoe') return x;
     const y = anhaengen(x, [{ id: neuId(), rolle: 'system', von: 'system', text, zeit: jetzt, verweis: { art: 'bericht', ...verweis }, fremd: 'agent' }], jetzt);
     return y.ok ? { ...y.faden, fremdGelesen: x.fremdGelesen || kind.fremdGelesen, vertraulich: x.vertraulich || kind.vertraulich } : y;
@@ -670,27 +670,27 @@ export async function ergebnisSchreiben(person: string, f: FadenKern, e: LaufErg
       return neu;
     });
     if (f.helfer && e.status === 'fertig') await fortsetzenNachAntwort(person, f.helfer.fuerFadenId, `Fund aus Thread „${titel}“: ${bericht.slice(0, 2_000)}`, hintergrund);
-    // Durchstich 09.10. (Kette ZOE → Head → Mitarbeiter): hat ZOE den Head beauftragt, kam bisher nur der Zwischenstand des Heads („an
-    // Mitarbeiter gegeben“) im ZOE-Thread an — das eigentliche Ergebnis blieb im Head-Thread. Jetzt geht der Bericht des Mitarbeiters auch
-    // als Verweis in den ZOE-Thread (gekapselt, Marken wandern mit). Hilfe-Läufe liefern nur Funde für den Head — die nicht.
+    // Durchstich 09.10. (Kette Manni → Head → Mitarbeiter): hat Manni den Head beauftragt, kam bisher nur der Zwischenstand des Heads („an
+    // Mitarbeiter gegeben“) im Manni-Thread an — das eigentliche Ergebnis blieb im Head-Thread. Jetzt geht der Bericht des Mitarbeiters auch
+    // als Verweis in den Manni-Thread (gekapselt, Marken wandern mit). Hilfe-Läufe liefern nur Funde für den Head — die nicht.
     if (!f.helfer && kopf.ok && kopf.faden.agent.art === 'head' && kopf.faden.elternId) {
       const headName = headDef(kopf.faden.agent.headId)?.name ?? kopf.faden.agent.headId;
       const { mitarbeiterFuerHead } = await import('./skills-lesen');
       const mName = f.agent.art === 'mitarbeiter' ? (await mitarbeiterFuerHead(f.agent.headId, await umfangFuer(person)).catch(() => [])).find(m => f.agent.art === 'mitarbeiter' && m.id === f.agent.mitarbeiterId)?.name : undefined;
-      await zoeBerichtAnhaengen(person, kopf.faden.elternId, `Bericht von ${headName}${mName ? ` · ${mName}` : ''} aus Thread „${titel}“ (${e.status === 'fertig' ? 'fertig' : e.status}):\n${bericht}`, { fadenId: f.id, titel }, kind, jetzt);
+      await manniBerichtAnhaengen(person, kopf.faden.elternId, `Bericht von ${headName}${mName ? ` · ${mName}` : ''} aus Thread „${titel}“ (${e.status === 'fertig' ? 'fertig' : e.status}):\n${bericht}`, { fadenId: f.id, titel }, kind, jetzt);
     }
   }
-  // ZOE hat den Head beauftragt (`an_head`, Paket 4a): der Bericht geht als Verweis in den ZOE-Thread — gekapselt (Text eines anderen
+  // Manni hat den Head beauftragt (`an_head`, Paket 4a): der Bericht geht als Verweis in den Manni-Thread — gekapselt (Text eines anderen
   // Agenten, nie Zustimmung), die Marken des Head-Threads wandern mit (R9).
   if (f.agent.art === 'head' && f.elternId && e.status !== 'wartet') {
     const bericht = e.text.length > KERN_GRENZEN.berichtZeichen ? `${e.text.slice(0, KERN_GRENZEN.berichtZeichen)} … (ganzer Bericht im Thread)` : e.text;
     const titel = kind.titel;
     const name = headDef(f.agent.headId)?.name ?? f.agent.headId;
-    await zoeBerichtAnhaengen(person, f.elternId, `Bericht von ${name} aus Thread „${titel}“ (${e.status === 'fertig' ? 'fertig' : e.status}):\n${bericht}`, { fadenId: f.id, titel }, kind, jetzt);
+    await manniBerichtAnhaengen(person, f.elternId, `Bericht von ${name} aus Thread „${titel}“ (${e.status === 'fertig' ? 'fertig' : e.status}):\n${bericht}`, { fadenId: f.id, titel }, kind, jetzt);
   }
   // Nachschliff 09.10. („Eine Glocke je Auftrag, erst mit dem Ergebnis“): ein Head, der nur an Mitarbeiter gegeben hat, meldet noch nichts —
   // es meldet der LETZTE Lauf des Auftrags (Regel rein in faeden.ts `glockeNachLauf`), an die auslösende Person (Besitzerin der Threads). Das fertige
-  // Ergebnis verlinkt dorthin, wo sie den Auftrag gab (ZOE- bzw. Head-Thread); Fehler, Abbruch und „voll“ melden wie bisher den Thread selbst.
+  // Ergebnis verlinkt dorthin, wo sie den Auftrag gab (Manni- bzw. Head-Thread); Fehler, Abbruch und „voll“ melden wie bisher den Thread selbst.
   const nachher = (await bestandLesen(person).catch(() => null))?.faeden ?? [];
   const ich = nachher.find(x => x.id === f.id) ?? kind;
   if (glockeNachLauf(ich, voll ? 'fehler' : e.status, nachher, voll)) {
@@ -700,7 +700,7 @@ export async function ergebnisSchreiben(person: string, f: FadenKern, e: LaufErg
     await melde({ an: person, art: 'agenten', titel: voll ? 'Ein Agenten-Thread ist voll — bitte einen neuen anlegen' : 'Ein Agenten-Ergebnis liegt bereit', link: WEG.agenten({ ...(zielHead ? { h: zielHead } : {}), f: ziel.id }) });
   }
   // Agenten-Datenschicht (09.10.): kein Eintrag mehr im Ring `agent-log` (200 Einträge) — Chat-Züge und Thread-Läufe fluteten ihn und schoben
-  // Loop-Historie und ZOEs „letzte Läufe“ hinaus. Der Lauf steht mit seinem Span an der Nachricht im Thread (`lauf`), der Auftrag in der Warteschlange.
+  // Loop-Historie und Mannis „letzte Läufe“ hinaus. Der Lauf steht mit seinem Span an der Nachricht im Thread (`lauf`), der Auftrag in der Warteschlange.
 }
 
 // ── Zweite Meinung ──────────────────────────────────────────────────────────────────────────────────────────────────────

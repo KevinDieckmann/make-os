@@ -258,7 +258,7 @@ async function ohneUeberschreiben(von: string, nach: string): Promise<'ok' | 'da
 }
 
 /**
- * Umbenennung Jarvis → ZOE (27.09.): Bestände hießen `jarvis-…`. Wird ein `zoe-…`-Bestand zum ersten Mal gelesen
+ * Umbenennung Jarvis → Manni (27.09.): Bestände hießen `jarvis-…`. Wird ein `zoe-…`-Bestand zum ersten Mal gelesen
  * und liegt noch die alte Datei, wird sie EINMAL übernommen — Daten auf dem Server bleiben so ohne Migration erhalten.
  * Seit 29.09. (Go-Live-Prüfung): eine v2-Hülle trägt den Bestandsnamen als AAD. Ein bloßes Umbenennen ließe sie unter
  * `zoe-…` mit der AAD `jarvis-…` liegen — darum wird sie mit dem aktiven Schlüssel unter dem NEUEN Namen neu verschlüsselt
@@ -293,7 +293,7 @@ async function altenNamenUebernehmen(name: string, file: string): Promise<boolea
       await fs.unlink(alt).catch(() => {});
     }
     await ordnerSyncKern(ordner());
-    console.log(`[local-db] ${path.basename(alt)} → ${path.basename(file)} (ZOE${neu !== null ? ', mit neuem Namen verschlüsselt' : ''})`);
+    console.log(`[local-db] ${path.basename(alt)} → ${path.basename(file)} (Manni${neu !== null ? ', mit neuem Namen verschlüsselt' : ''})`);
     return true;
   } catch { return istDa(); }
 }

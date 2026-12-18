@@ -102,7 +102,7 @@ const uhr = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${Str
 const monatPlus = (tag: string, n: number) => { const d = new Date(`${tag.slice(0, 7)}-15T12:00:00`); d.setMonth(d.getMonth() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`; };
 
 interface Einstellungen { /** Google (03.10.): Kalendername → Person — nur gelesen, nie gespeichert. */ google?: Record<string, string>; kalender: Record<Wer, string>; dauer: { termin: number; fokus: number; routine: number; aufgabe: number; reha: number }; space: Record<string, 'privat' | 'business'>; standardSicht?: 'alle' | Wer; belegt?: Record<string, boolean>; freieTage?: FreierTag[] }
-interface Analyse { briefing?: string; conflicts?: { date: string; a: string; b: string; overlap: string }[]; vorschlaege?: { title: string; date: string; startHour: number; startMin?: number; durationMin: number; calendar: string; grund?: string }[]; /** R-Z (29.09.): Vorschläge liegen als Freigabe im ZOE-Stapel (Gruppe „Kalender“) — nie autonom eingetragen. */ gestapelt?: number }
+interface Analyse { briefing?: string; conflicts?: { date: string; a: string; b: string; overlap: string }[]; vorschlaege?: { title: string; date: string; startHour: number; startMin?: number; durationMin: number; calendar: string; grund?: string }[]; /** R-Z (29.09.): Vorschläge liegen als Freigabe im Manni-Stapel (Gruppe „Kalender“) — nie autonom eingetragen. */ gestapelt?: number }
 type Bereich = 'alle' | 'privat' | 'business';
 
 

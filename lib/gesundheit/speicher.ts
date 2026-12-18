@@ -8,7 +8,7 @@ import type { FaelligEingabe } from '@/lib/planung/rhythmus';
 import { istGesundheitsKategorie } from '@/lib/planung/routinen';
 import { loadJson } from '@/lib/store/local-db';
 import { merken } from '@/lib/store/memo';
-import { speicherFuer } from '@/lib/zoe/raum';
+import { speicherFuer } from '@/lib/manni/raum';
 import { localDay } from '@/lib/zeit';
 import type { VitalsLog } from '@/lib/vitals';
 import { planBloeckeLesen } from '@/lib/planung/bloecke-server';

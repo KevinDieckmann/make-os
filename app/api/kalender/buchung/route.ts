@@ -64,7 +64,7 @@ const nein = (fehler: string, status = 400) => NextResponse.json({ ok: false, fe
 const sicht = ({ tokenHash: _t, mailLink, ...b }: Buchung) => ({ ...b, ...(mailLink ? { mailLinkBis: mailLink.bis } : {}) });
 /** Größter Körper (Byte) — darüber 413 statt still zu kürzen (S1 #15). */
 const MAX_BYTES = 64_000;
-/** Aktionen, die nie über den Dienstweg laufen (ZOE, Skripte) — nur von Hand (S1 #14). */
+/** Aktionen, die nie über den Dienstweg laufen (Manni, Skripte) — nur von Hand (S1 #14). */
 const NUR_VON_HAND = new Set(['seite', 'seite-loeschen', 'freigeben', 'mail-link', 'anfrage-uebernehmen', 'buchung-auskunft', 'buchung-loeschen']);
 
 export async function GET(req: Request) {
@@ -111,7 +111,7 @@ export async function POST(req: Request) {
   } catch { return nein('Kein JSON.'); }
   const jetzt = new Date();
   const jetztIso = jetzt.toISOString();
-  if (NUR_VON_HAND.has(String(b.aktion)) && istDienst(req)) return nein('Nur von Hand — nie über ZOE oder Skripte.', 403);
+  if (NUR_VON_HAND.has(String(b.aktion)) && istDienst(req)) return nein('Nur von Hand — nie über Manni oder Skripte.', 403);
   const stand = typeof b.stand === 'string' ? b.stand : null;
 
   if (b.aktion === 'seite') {
@@ -202,7 +202,7 @@ export async function POST(req: Request) {
   }
 
   if (b.aktion === 'mail-link') {
-    // Nur von Hand: ein Link führt zu einer Mail an Dritte (auch als Entwurf) — nie über ZOE oder Skripte (NUR_VON_HAND).
+    // Nur von Hand: ein Link führt zu einer Mail an Dritte (auch als Entwurf) — nie über Manni oder Skripte (NUR_VON_HAND).
     const id = typeof b.id === 'string' && ID.test(b.id) ? b.id : '';
     const token = neuesToken();
     // Stellschraube (22.10.): Gültigkeit des Bestätigungslinks — nicht lesbar = die Vorgabe MAIL_LINK_TAGE (wie vorher).

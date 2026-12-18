@@ -119,7 +119,7 @@ async function crmVorlegen(w: Extract<VorschlagWirkung, { art: 'crm' }>, l: Pick
     if (!a.text || !Object.keys(a.neu).length) return { art: 'weiter', grund: 'daten-fehlen' };
     Object.assign(eingabe, a.neu, { text: a.text });
   }
-  const { crmVorschlagPlanen } = await import('@/lib/zoe/crm-vorschlag');
+  const { crmVorschlagPlanen } = await import('@/lib/manni/crm-vorschlag');
   const r = await crmVorschlagPlanen(eingabe, person);
   if ('fehler' in r) {
     const klasse = r.fehler.klasse;
@@ -141,7 +141,7 @@ async function fallVorlegen(w: Extract<VorschlagWirkung, { art: 'fulfillment' }>
   const m = await mandatZum(w, crm);
   if (!m) return { art: 'weiter', grund: 'daten-fehlen' };
   const [{ fulfillmentLesen, fulfillmentAendern }, { ablaufFuerMandat }, { markeOnboardingVorschlag }, { lies }, { istFulfillmentMandat }] = await Promise.all([
-    import('@/lib/fulfillment/speicher'), import('@/lib/fulfillment/prozesse/fall-server'), import('@/lib/fulfillment/prozesse/server'), import('@/lib/zoe/stapel'), import('@/lib/fulfillment/regeln'),
+    import('@/lib/fulfillment/speicher'), import('@/lib/fulfillment/prozesse/fall-server'), import('@/lib/fulfillment/prozesse/server'), import('@/lib/manni/stapel'), import('@/lib/fulfillment/regeln'),
   ]);
   // Mandate mit Fulfillment (25.10.: auch die Privat-Arbeits-Einheit) — eine Privat-Einheit ohne Arbeit bekommt keinen Vorschlag.
   if (!istFulfillmentMandat(m.gesellschaft)) return { art: 'weiter', grund: 'nichts-vorzuschlagen' };
@@ -180,7 +180,7 @@ const status = (n: number): 400 | 403 | 404 | 409 | 413 => (n === 400 || n === 4
 /** Bei der Freigabe (nur aus der Sitzung der Person — prüft lib/prozesse/lauf-stapel.ts): die Wirkung über den vorhandenen Schreibweg. */
 export async function wirkungUebernehmen(person: string, w: VorschlagWirkung, o: { vid: string; kennung: string }): Promise<Uebernahme> {
   if (w.art === 'crm') {
-    const { crmVorschlagUebernehmen } = await import('@/lib/zoe/crm-vorschlag');
+    const { crmVorschlagUebernehmen } = await import('@/lib/manni/crm-vorschlag');
     const r = await crmVorschlagUebernehmen(w.eingabe, person, o.vid);
     return r.ok ? { ok: true, text: r.text } : { ok: false, status: status(r.status), fehler: r.fehler };
   }

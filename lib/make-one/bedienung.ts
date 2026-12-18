@@ -130,11 +130,11 @@ export const wischScharf = (dx: number, schwelle: number): boolean => Math.abs(d
 // ── Menü ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /**
- * Nur interne Wege der App (`/os…`, `/zoe…`) — „Link kopieren“ und „In neuem Tab öffnen“ bieten nie eine fremde Adresse an.
+ * Nur interne Wege der App (`/os…`, `/manni…`, alt `/zoe…`) — „Link kopieren“ und „In neuem Tab öffnen“ bieten nie eine fremde Adresse an.
  * Links baut der Aufrufer über `WEG` (lib/wege.ts).
  */
 export function internerWeg(href: string | undefined | null): href is string {
-  return typeof href === 'string' && /^\/(os|zoe)(\/|\?|#|$)/.test(href) && !href.startsWith('//') && !/[\s\\]/.test(href);
+  return typeof href === 'string' && /^\/(os|manni|zoe)(\/|\?|#|$)/.test(href) && !href.startsWith('//') && !/[\s\\]/.test(href);
 }
 
 /** Die drei Gruppen des Menüs in fester Reihenfolge: Allgemeines oben, Einträge der Liste, unten getrennt Archiv/Papierkorb. */

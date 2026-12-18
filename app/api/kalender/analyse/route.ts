@@ -5,10 +5,10 @@
 // 29.09. (Paket R-Z):
 //   · #K2 — Der Autonom-Zweig ist weg: der Agent schrieb auf „autonom“ über den Altweg /api/apple-calendar/create selbst
 //     nach iCloud, auslösbar über `run_agent kalender`. Jetzt gehen die Vorschläge in den Freigabe-Stapel (Stapel-Art
-//     „kalender“, lib/zoe/kalender-vorschlag.ts), wenn niemand vor der Kalender-Sicht sitzt (Dienstweg, z. B. ZOE) oder
+//     „kalender“, lib/manni/kalender-vorschlag.ts), wenn niemand vor der Kalender-Sicht sitzt (Dienstweg, z. B. Manni) oder
 //     der Agent auf „autonom“ steht. Angelegt wird erst per Klick — im Stapel oder mit „Eintragen“ in der Kalender-Sicht,
 //     beides über /api/kalender/termin (Bau-Kennung, Änderungsprotokoll, nie Teilnehmer).
-//   · Befund 1 (KALENDER_VERBINDUNGEN.md) — Der Agent war über ZOE blind (Aufruf ohne Termine). Er liest jetzt selbst,
+//   · Befund 1 (KALENDER_VERBINDUNGEN.md) — Der Agent war über Manni blind (Aufruf ohne Termine). Er liest jetzt selbst,
 //     über denselben Lesepfad wie die Kalender-Sicht (`termineFuerZoe`: iCloud-Stand bzw. Mac-Lieferung, KEMARIS). Ein
 //     `events`-Feld im Rumpf wird nicht mehr gelesen.
 //   · #K4 — Private und Gesundheitstermine der anderen Person kommen nur als „Belegt“ an (für die fragende Person).
@@ -24,13 +24,13 @@ import { resolveAgent, disabledResponse } from '@/lib/agent-config';
 import { localDay as localKey, tagePlus } from '@/lib/zeit';
 import { kalenderZugang, KEIN_KALENDER } from '@/lib/kalender/zugang';
 import { modellSchranke } from '@/lib/zugang/umfang';
-import { termineFuerZoe, type ZoeTermin } from '@/lib/kalender/zoe-sicht-server';
-import { KALENDER_QUELLE } from '@/lib/zoe/fremd';
+import { termineFuerManni, type ManniTermin } from '@/lib/kalender/manni-sicht-server';
+import { KALENDER_QUELLE } from '@/lib/manni/fremd';
 import { terminMs } from '@/lib/crm/signale';
 import { ausWandzeit, wandzeit, tagPlus as wandTagPlus } from '@/lib/kalender/zeit';
-import { legeKalenderVorschlaege, vorschlagsKalenderFuer, KEIN_EIGENER_KALENDER, type KalenderBlock } from '@/lib/zoe/kalender-vorschlag';
+import { legeKalenderVorschlaege, vorschlagsKalenderFuer, KEIN_EIGENER_KALENDER, type KalenderBlock } from '@/lib/manni/kalender-vorschlag';
 import { eigenerGesundheitsKontext, KONTEXT_REGEL } from '@/lib/gesundheit/kontext';
-import { nameVon } from '@/lib/zoe/raum';
+import { nameVon } from '@/lib/manni/raum';
 import { kiAus } from '@/lib/datenschutz/ki-lauf';
 import { fokusZeilenFuer } from '@/lib/planung/fokus-server';
 import { fokusSatz } from '@/lib/planung/fokus';
@@ -94,8 +94,8 @@ export async function POST(req: Request) {
   const today = payload.today && /^\d{4}-\d{2}-\d{2}$/.test(payload.today) ? payload.today : localKey(new Date());
 
   // Derselbe Lesepfad wie die Kalender-Sicht, für die fragende Person gefiltert (Befund 1, #K4).
-  const kal = await termineFuerZoe(zugang.person, today, tagePlus(today, 8));
-  const alsEv = (t: ZoeTermin): Ev => ({ title: t.titel, startDate: t.start, endDate: t.ende, calendarName: t.kalender, allDay: t.ganztags, ...(t.fremd ? { fremd: true } : {}) });
+  const kal = await termineFuerManni(zugang.person, today, tagePlus(today, 8));
+  const alsEv = (t: ManniTermin): Ev => ({ title: t.titel, startDate: t.start, endDate: t.ende, calendarName: t.kalender, allDay: t.ganztags, ...(t.fremd ? { fremd: true } : {}) });
   const events: Ev[] = kal.termine.map(alsEv)
     .sort((a, b) => (a.startDate ?? '').localeCompare(b.startDate ?? ''));
   // Vorschläge nur in die Kalender der Einstellungen — Standard: der eigene der fragenden Person (Nachtrag 29.09.).
@@ -165,7 +165,7 @@ export async function POST(req: Request) {
     .filter(v => kalender.erlaubt.has(v.calendar));
 
   // In den Freigabe-Stapel (#K2) — nie selbst eintragen. Aus der Kalender-Sicht (Sitzung, nicht „autonom“) bleiben es die
-  // Knöpfe „Eintragen“ dort; über den Dienstweg (ZOE, Takt) oder auf „autonom“ wartet jeder Block im Stapel auf den Klick.
+  // Knöpfe „Eintragen“ dort; über den Dienstweg (Manni, Takt) oder auf „autonom“ wartet jeder Block im Stapel auf den Klick.
   let gestapelt = 0;
   if (vorschlaege.length && (zugang.dienst || agent.autonomy === 'autonom')) {
     try { gestapelt = (await legeKalenderVorschlaege(vorschlaege, zugang.person, 'lauf')).length; }

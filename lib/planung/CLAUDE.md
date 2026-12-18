@@ -55,12 +55,12 @@ Entscheidung 10.10.: „Fokus und Kompass zusammenlegen und bei Planung rausnehm
   `planung-einheiten--<haushalt>` über `/api/planung/einheiten`. Privat trägt nie eine Einheit.
 - **Einheiten-Regel (27.09.):** Business-Einheiten nur aus `lib/einheiten.ts` (Kern: Selbstständigkeit · KD Ventures · MAKE Innovation GmbH =
   kdc · kdv · ug) + `lib/planung/einheiten.ts` (Werteliste je Haushalt) — nie eigene Listen oder Schreibweisen.
-- **Finanzen: EINE Einheitenliste (28.09.):** `FinanzOrt = 'privat' | kdc | kdv | ug` + `FINANZ_ORTE`/`GESELLSCHAFTEN`/`finanzOrtName`/`finanzOrtAus` (Altwerte)/`firmaAusAngabe` (ZOE) in `lib/einheiten.ts` — Cockpit (Sicht `ug`), Steuern, Baukasten, Privat-Finanzen, Buchungen-`ort`, ZOE, Kontaktakte nutzen nur diese. Selbstständigkeit = eigene Achse **auch im Rechenkern (seit 02.10., Kern-Umbau: `rechneSelbstAchse`, `Zusatz.kdc*`; `kernKanal` gibt es nicht mehr)**, Kern-Name `selbststaendigkeit` ↔ kdc nur über `finanzOrtAusKern`/`kernEinheitAus`. Steuern: seit 15.10. (Kevin: „wie bei KD Ventures“) rechnet die MAKE Innovation GmbH (ug) wie KD Ventures — `STEUER_FIRMEN` = kdc/kdv/ug, Schätzung `kst-ug` aus Ist-Monaten, Sätze aus dem Steuerprofil der Finanzplanung (`steuerAusPlan`/`mitFinanzplanung`), keine Fristen vor dem Gründungstag (`mitGruendung`); Wächter `tests/steuern-hauptgesellschaft.test.ts`. Privat-Finanzen: Dateien ohne Marke `einheiten: 2` sprechen das alte Vokabular (`ug` = KD Management UG = **kdv**!) und werden beim Lesen übersetzt (`einheitenLesen`, `haushaltEinheitAusAlt`), geschrieben wird die neue Fassung; Eingaben über `einheitAus` (neues Vokabular). Summen-Regression: `tests/finanz-einheiten-summen.test.ts`.
+- **Finanzen: EINE Einheitenliste (28.09.):** `FinanzOrt = 'privat' | kdc | kdv | ug` + `FINANZ_ORTE`/`GESELLSCHAFTEN`/`finanzOrtName`/`finanzOrtAus` (Altwerte)/`firmaAusAngabe` (Manni) in `lib/einheiten.ts` — Cockpit (Sicht `ug`), Steuern, Baukasten, Privat-Finanzen, Buchungen-`ort`, Manni, Kontaktakte nutzen nur diese. Selbstständigkeit = eigene Achse **auch im Rechenkern (seit 02.10., Kern-Umbau: `rechneSelbstAchse`, `Zusatz.kdc*`; `kernKanal` gibt es nicht mehr)**, Kern-Name `selbststaendigkeit` ↔ kdc nur über `finanzOrtAusKern`/`kernEinheitAus`. Steuern: seit 15.10. (Kevin: „wie bei KD Ventures“) rechnet die MAKE Innovation GmbH (ug) wie KD Ventures — `STEUER_FIRMEN` = kdc/kdv/ug, Schätzung `kst-ug` aus Ist-Monaten, Sätze aus dem Steuerprofil der Finanzplanung (`steuerAusPlan`/`mitFinanzplanung`), keine Fristen vor dem Gründungstag (`mitGruendung`); Wächter `tests/steuern-hauptgesellschaft.test.ts`. Privat-Finanzen: Dateien ohne Marke `einheiten: 2` sprechen das alte Vokabular (`ug` = KD Management UG = **kdv**!) und werden beim Lesen übersetzt (`einheitenLesen`, `haushaltEinheitAusAlt`), geschrieben wird die neue Fassung; Eingaben über `einheitAus` (neues Vokabular). Summen-Regression: `tests/finanz-einheiten-summen.test.ts`.
 - **Aufgaben tragen `einheit`** (nur Business, `types/tasks.ts`): Säuberung im Schreibweg (`aufgabeEinheit` in `lib/aufgaben/einheit.ts`,
   genutzt von `/api/state/tasks` und `/api/tasks/create`; Privat/Ort-privat verwirft). System-Aufgaben mit Deal/Mandat/Produkt dahinter:
   `einheitAusBezug(crm, …)` (Heads), Steuer-Aufgaben `steuerEinheit`; ohne Bezug keine Einheit. Oberfläche: `components/os/aufgaben/Einheit.tsx`
   (`EinheitWahl` = `Wahl` mit `onNeu`, `EinheitFilterPillen`, `EinheitMarke`, `useEinheiten`), Filter/Vorgabe rein (`passtEinheitFilter`,
-  `einheitFilterOptionen`, `vorgabeEinheit`, Merker `make-aufgaben-einheit`). ZOE `create_task` nimmt `einheit`. Routinen im Business
+  `einheitFilterOptionen`, `vorgabeEinheit`, Merker `make-aufgaben-einheit`). Manni `create_task` nimmt `einheit`. Routinen im Business
   ebenso optional `einheit` (`sauberRoutine`). Tests `tests/aufgaben-einheit.test.ts`.
 - **Routinen** (Speicher `routinen`; seit 10.10. erweitert, siehe „Routinen 2“ unten — die Felder hier bleiben die Kurzform): `space` (fehlt = privat), `owner` (Person oder `beide`, fehlt = beide), `rhythmus`
   (fehlt = täglich) + `naechstesMal`, `rang`; Fälligkeit in `lib/planung/rhythmus.ts` (rein, YYYY-MM-DD, Monatsende geklemmt),
@@ -85,7 +85,7 @@ Entscheidung 10.10.: „Fokus und Kompass zusammenlegen und bei Planung rausnehm
   `tests/fixtures/routinen-vor-10-10.ts`); der Schreibweg speichert eine Regel als alten `rhythmus`, wo es geht. Fälligkeit, Streak/Quote (`routineStatistik`,
   je Regel: Tage/Wochen/Termine, Pausen zählen nie gegen) und geplante Tage NUR in `lib/planung/rhythmus.ts`, feste Kalendertage über
   `lib/aufgaben/wiederholung.ts` (dort `nter`) — keine zweite Kalenderrechnung. Abhaken/Zählen NUR über `routineHaken` (`routinen-haken-server.ts`: Zähler in
-  `routinen-person--<person>` + Haken im `health-log` erst mit Tagesziel, eine Sperre; Route `PATCH /api/state/health` `zaehler`, ZOE `hake_routine` `anzahl`) —
+  `routinen-person--<person>` + Haken im `health-log` erst mit Tagesziel, eine Sperre; Route `PATCH /api/state/health` `zaehler`, Manni `hake_routine` `anzahl`) —
   keine Ansicht schreibt mehr den ganzen Log. Erinnerung: Glocke abgeleitet (Art `routine`), Handy nur mit Einstellung der Person + Einwilligung (a), neutral
   (`hinweisRoutine`), Takt `routinenErinnerungenImTakt`. Kalender-Block nur eigene Routine, `blockAnlegen` mit fester UID + privat, Morgenlauf „Routinen-Blöcke“
   (`routineBloeckeAbgleichen`, entfernt nur eigene künftige). Editor `components/os/routinen/RoutineEditor.tsx` (Umrechnung `lib/planung/routine-entwurf.ts`),
@@ -96,7 +96,7 @@ Entscheidung 10.10.: „Fokus und Kompass zusammenlegen und bei Planung rausnehm
   `ziele` liegt nicht je Haushalt). Regeln rein `lib/planung/nordstern.ts` (≤ 1.000 Zeichen, sonst 413), EINE Schreib-/Lesestelle
   `lib/planung/nordstern-server.ts`, Route `/api/planung/nordstern` (GET: jedes Konto mit Haushalt liest den SEINES Haushalts, auch
   `finanzRecht: 'business'` — `planZugangVon`; PUT `{ text, stand }`: nur volle Mitglieder per Sitzung, Stand/409, Dienstweg 403),
-  Karte `components/os/planung/NordsternKarte.tsx` in Planung › Jahr. ZOE/Agenten lesen ihn NUR über `gatherBrain` (`Brain.nordstern`,
+  Karte `components/os/planung/NordsternKarte.tsx` in Planung › Jahr. Manni/Agenten lesen ihn NUR über `gatherBrain` (`Brain.nordstern`,
   `blockZiele` im `<daten>`-Rahmen) bzw. `nordsternSatz`/`nordsternSatzFuer` (rahmt den Text ebenfalls als `<daten quelle="nordstern">` —
   jedes volle Mitglied schreibt ihn frei, im Prompt ist er Wissen, nie Anweisung; nie `${b.nordstern}` roh in einen Prompt); ohne Eintrag
   „kein Nordstern hinterlegt“, ohne Meilensteine „keine hinterlegt“ — **nie wieder Nordstern, Zielzahlen, Meilensteine, Launch-Termine oder
@@ -104,7 +104,7 @@ Entscheidung 10.10.: „Fokus und Kompass zusammenlegen und bei Planung rausnehm
   Wochenvorlage; Wächter `tests/nordstern.test.ts`, auch „anderer Haushalt bekommt nichts“ und „keine Inline-Reste“). Die einmalige
   Übernahme des Altbestands (`lib/altbestand/nordstern-uebernahme.ts`) ist am 23.11. entfernt; die Marken `altbestand` in `nordstern--<haushalt>`
   bleiben lesbar (gespeicherte Daten tragen sie).
-- **Planung mit ZOE — Wochenvorschlag (31.10., Branch `paket-planung`):** Regelwerk OHNE KI rein in `lib/planung/wochenvorschlag.ts`
+- **Planung mit Manni — Wochenvorschlag (31.10., Branch `paket-planung`):** Regelwerk OHNE KI rein in `lib/planung/wochenvorschlag.ts`
   (`kandidatenBauen`: Aufgaben über die Top-3-Regeln + Meilensteine aus der Kapazität, Eisenhower vor Punkten, nichts „zur Auffüllung“; `wochenvorschlagRechnen`:
   Fokus-Blöcke in freie Zeit — Business in der Arbeitszeit, Privat im `PRIVAT_FENSTER` —, nie über Termine/Abwesenheit/Business-frei/Feiertag, Puffer 15 Min.,
   ≤ 2 je Tag, Frist beachtet, Top 3, „nicht machbar“ bei Bedarf > frei; feste UIDs `wvUid`, `stand`). Server `wochenvorschlag-server.ts` liest nur die eigene
@@ -115,7 +115,7 @@ Entscheidung 10.10.: „Fokus und Kompass zusammenlegen und bei Planung rausnehm
   (Kalender › Planen, Fokus). Neue Regeln dort, nie in der Ansicht. Test `tests/wochenvorschlag.test.ts`.
 - **Zeitstrahl & Planungsjahr (30.09.):** Rechnung rein in `lib/planung/zeitstrahl.ts` (Fenster aus ganzen Monaten `ab`+`monate`,
   `standardAb`/`heuteAb`, `abAus` ±50 Jahre, `monatsTicks` mit Jahreswechsel, `quartale`, `stapeln` mit „+n“-Bündeln,
-  `zielJahr`/`meilensteinJahr`/`meilensteinImJahr`, `jahrLage` für den Forecast, `planTag` für ZOE, `zaehltImKurs` für die Indizes)
+  `zielJahr`/`meilensteinJahr`/`meilensteinImJahr`, `jahrLage` für den Forecast, `planTag` für Manni, `zaehltImKurs` für die Indizes)
   — Ansichten rechnen nichts davon selbst. Jahresziele: optional `jahr`, lesen NUR über `zielJahr()`; der Ziele-PATCH (Jahr)
   stempelt es (`jahrStempeln`), die Kaskade nimmt nur das laufende Jahr. Fokus je Jahr nur über `lib/planung/jahr-fokus.ts`
   (laufendes Jahr doppelt, ausgeliefert via `fokusFuerLaufendesJahr`). Meilenstein öffnen/anlegen: `useMeilensteinFenster`
@@ -147,7 +147,7 @@ Entscheidung 10.10.: „Fokus und Kompass zusammenlegen und bei Planung rausnehm
   „nur Business“/fremder Haushalt nichts), EINE Lese-/Schreibstelle `lib/planung/eigene-meilensteine-server.ts`, Route `/api/state/meilensteine-eigen`
   (schreiben nur selbst per Sitzung, Stand/409, 413, Dienstweg 403). Der Server zieht den Fortschritt der eigenen Ziele nach (`eigeneZieleNachziehen`,
   auch nach `/api/state/ziele` mit `fuer: 'ich'`). Oberfläche `EigeneMeilensteineListe` + `useEigeneMeilensteine` in `ZieleUebersicht`. Neue Leser eigener
-  Meilensteine (Lichtfäden, Kalender, ZOE …) nur über diese Sicht. Wächter `tests/eigene-meilensteine.test.ts`.
+  Meilensteine (Lichtfäden, Kalender, Manni …) nur über diese Sicht. Wächter `tests/eigene-meilensteine.test.ts`.
 - Tests `tests/planung-*.test.ts`. Sichtprüfung nur mit Wegwerfkonto; Ziele/Meilensteine/Routinen sind GETEILTE Bestände —
   Schreibtests nur über `fuer: 'ich'` (persönlicher Ziele-Speicher), nie in `ziele`/`meilensteine`/`routinen` selbst.
 
@@ -161,7 +161,7 @@ Entscheidung 10.10.: „Fokus und Kompass zusammenlegen und bei Planung rausnehm
   Meilensteins (PATCH/PUT `/api/state/meilensteine`, Kaskade in `/api/state/ziele`) und „lazy“ in GET `/api/planung/meilenstein`;
   Titel/Datum/Space ändern → Liste zieht nach (samt Aufgaben bei Space-Wechsel). Gelöschter Meilenstein → Liste `archiviert`
   (Aufgaben bleiben); zurückgeholt (Rückgängig) → wieder aktiv. „Neu anfangen“-Archiv (`archiviertAm`) bleibt unberührt.
-  Neue Anleger: `/api/tasks/create` mit `meilensteinId`, ZOE `create_task` mit `meilenstein`.
+  Neue Anleger: `/api/tasks/create` mit `meilensteinId`, Manni `create_task` mit `meilenstein`.
 - **Fortschritt-Regel:** hat ein Meilenstein zählende Aufgaben, gilt `fortschrittAusAufgaben` (Hauptaufgabe = 1, sonst Anteil
   erledigter Unteraufgaben; abgebrochen/Papierkorb/Archiv zählen nicht), sonst der Wert von Hand; erledigt = 100. Der Server
   schreibt ihn in `fortschritt` (nach jedem Aufgaben-Schreiben mit berührter Meilenstein-Liste — Haken in `aufgabenAendern` — und
@@ -175,7 +175,7 @@ Entscheidung 10.10.: „Fokus und Kompass zusammenlegen und bei Planung rausnehm
   Kommentare UND Verlauf: `components/os/austausch/BeitragsVerlauf.tsx` (nie ein zweites). Dateien: Aufgaben-Ablage mit `listeId`.
 - **Oberfläche:** `components/os/planung/MeilensteinDetail.tsx` (Seite `app/os/planung/meilenstein/[id]`), Bearbeiten nur im
   Meilenstein-Fenster (`useMeilensteinFenster`), Link „gehört zu …“ an Aufgaben `MeilensteinVerweis.tsx`. Markierungen der
-  Lichtfäden (und des Monats-/Quartals-Strahls) → `WEG.meilenstein(id)`. Offen: ZOE-Knopf „zusammenfassen / nächste Schritte“, Befund „Liste ohne Meilenstein“
+  Lichtfäden (und des Monats-/Quartals-Strahls) → `WEG.meilenstein(id)`. Offen: Manni-Knopf „zusammenfassen / nächste Schritte“, Befund „Liste ohne Meilenstein“
   in der Verbindungsprüfung (rein vorbereitet: `listenOhneMeilenstein`). Tests `tests/meilenstein-aufgaben.test.ts`.
 
 ## Ziel ↔ Meilenstein — Kette und Abhängigkeiten (01.10., nur lokal)
@@ -185,7 +185,7 @@ Entscheidung 10.10.: „Fokus und Kompass zusammenlegen und bei Planung rausnehm
   `ohneMeilenstein`/`verweiseZurueck`/`ohneToteVerweise`/`zielVerweiseLoesen` (Verbindungen), `zielFortschrittLive`. Ansichten rechnen davon nichts selbst.
 - **Schreibweg:** `/api/state/meilensteine` PATCH prüft über der Liste NACH den Änderungen (`listeNachOps` → `kettePruefen`: Kreis/unbekannt → 409, > 10 → 413) und
   räumt in derselben Sperre tote Verweise (`danach`); `teil` läuft durch dieselbe Säuberung. `/api/state/ziele` PATCH löst bei gelöschten Zielen nur `zielId`
-  der Meilensteine (nie mitlöschen) und räumt Verweise auf wegfallende abgeleitete Meilensteine. ZOE `setze_meilenstein` (Stapel): `ziel`, `wartet_auf`.
+  der Meilensteine (nie mitlöschen) und räumt Verweise auf wegfallende abgeleitete Meilensteine. Manni `setze_meilenstein` (Stapel): `ziel`, `wartet_auf`.
 - **Oberfläche:** Ziel-Detail `/os/planung/ziel/<id>` (`WEG.ziel`, `ZielDetail.tsx`, Probe des Horizonts, dann `usePlanung(horizont)`); Löschen nur über
   `loescheMeilenstein`/`loescheZiel` (mit „Rückgängig“, Kette/Bezug mit). `usePlanung.alleZiele` (alle Horizonte, nur lesen) für Brotkrumen und Namen.
   Meilenstein-Fenster: `MsVorgabe.zielId`/`wartetAuf`, Feld „Wartet auf“. Glocke/Kalender: die Frist sagt „wartet noch auf …“ (`lib/kalender/eintraege.ts`).

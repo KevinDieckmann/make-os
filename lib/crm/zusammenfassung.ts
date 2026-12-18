@@ -10,7 +10,7 @@
 //   2b nächstes Meeting („Nächstes Meeting am …“), wenn eins ansteht (28.09.)
 //   3  offener Deal (Stufe, Wert) · Mandat (Honorar) — sonst der letzte abgeschlossene
 //   4  nächster Schritt · Lifecycle (immer — deshalb gibt es nie null Sätze)
-// `kontaktPaket` baut daraus das Datenpaket für „Frage stellen“ (ZOE):
+// `kontaktPaket` baut daraus das Datenpaket für „Frage stellen“ (Manni):
 // nie die private Notiz, nie Personen mit Werbesperre, keine Kollegen.
 
 import type { Aktivitaet, Kontakt } from '@/lib/make-one/crm';
@@ -169,7 +169,7 @@ export function zusammenfassung(k: Kontakt, crm: ZfBestand | null | undefined, h
   return { saetze, quellen, leer };
 }
 
-/** Die Sätze als Klartext mit Quellen-Nummern — für ZOE und zum Kopieren. */
+/** Die Sätze als Klartext mit Quellen-Nummern — für Manni und zum Kopieren. */
 export const zusammenfassungText = (z: Zusammenfassung): string => z.saetze.map(s => `${s.text} ${s.quellen.map(nummer).join('')}`.trim()).join(' ');
 
 // ── Datenpaket für „Frage stellen“ ──────────────────────────────────────────
@@ -185,7 +185,7 @@ export interface KontaktPaket {
 }
 
 /**
- * Was ZOE zu einer Person sehen darf: Arbeitsfelder, die letzten 15 Einträge
+ * Was Manni zu einer Person sehen darf: Arbeitsfelder, die letzten 15 Einträge
  * (gekürzt), Deals, Mandate, Lead. Nie `privatNotiz`, nie Einwilligungs-
  * Nachweise, keine Kollegen. Mit Werbesperre: null — die Person geht an keinen Agenten.
  */

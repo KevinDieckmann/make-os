@@ -66,7 +66,7 @@ export function ArtSymbol({ e, groesse = 30 }: { e: Pick<Eintrag, 'art' | 'kateg
 const kleinChip = (farbe: string): CSSProperties => ({ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, fontWeight: 700, padding: '2px 8px', borderRadius: 999, background: `${farbe}1C`, color: farbe, border: `1px solid ${farbe}44`, whiteSpace: 'nowrap' });
 const ERGEBNIS_FARBE: Partial<Record<Ergebnis, string>> = { gespraech: LEUCHT.gut, termin: LEUCHT.gut, rueckruf: LEUCHT.puls, mailbox: C.inkDim, nicht_erreicht: C.inkDim, kein_bedarf: LEUCHT.achtung, sperre: LEUCHT.kritisch };
 const leiseKnopf: CSSProperties = { background: 'none', border: 'none', padding: '4px 2px', color: C.inkDim, fontSize: TYP.bedien, fontWeight: 600, cursor: 'pointer', fontFamily: SCHRIFT.text };
-const personName = (p?: string) => (p === 'zoe' ? 'ZOE' : p === 'system' ? 'System' : nameVon(p));
+const personName = (p?: string) => (p === 'zoe' ? 'Manni' : p === 'system' ? 'System' : nameVon(p));
 const LANG_AB = 240;
 const istLang = (t?: string) => !!t && (t.length > LANG_AB || t.split('\n').length > 4);
 

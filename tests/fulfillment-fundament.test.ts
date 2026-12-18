@@ -459,7 +459,7 @@ describe('Routen: Business only, Tor, Sicht', () => {
     const { fulfillmentAuskunft } = await import('@/lib/fulfillment/auskunft');
     const { merkmaleVon } = await import('@/lib/crm/person-weitere');
     expect(await fulfillmentAuskunft(merkmaleVon('c-1'))).toEqual({ stakeholder: [], kunde: [], personen: [] });
-    const { stapelArtVon } = await import('@/lib/zoe/stapel-arten');
+    const { stapelArtVon } = await import('@/lib/manni/stapel-arten');
     const art = await stapelArtVon({ bezug: { art: 'fulfillment', id: 'p:onboarding:m-1' } });
     expect(art).not.toBeNull();
     const v = { bezug: { art: 'fulfillment' as const, id: 'x:unbekannt' } } as unknown as Parameters<NonNullable<typeof art>['freigeben']>[0];

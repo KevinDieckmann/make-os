@@ -424,9 +424,22 @@ export const EINSTELLUNGEN_BUSINESS = {
     aus: 'Reels entstehen nur in der Werkstatt per Hand.',
   },
   'social.dmsAuto': {
-    was: 'Im Modus „Auto“ beantwortet ZOE auch Direktnachrichten selbst — nur einfache Fragen und nur innerhalb von 24 Stunden nach der Nachricht der Person. Alles Heikle wird ein Entwurf für euch.',
-    beispiel: 'Jemand fragt per Nachricht, wann der nächste Beitrag zur Reihe kommt: ZOE antwortet kurz. Eine Beschwerde bleibt als Entwurf liegen.',
-    an: 'Einfache Direktnachrichten beantwortet ZOE selbst; die erste automatische Nachricht trägt den KI-Hinweis.',
+    was: 'Im Modus „Auto“ beantwortet Manni auch Direktnachrichten selbst — nur einfache Fragen und nur innerhalb von 24 Stunden nach der Nachricht der Person. Alles Heikle wird ein Entwurf für euch.',
+    beispiel: 'Jemand fragt per Nachricht, wann der nächste Beitrag zur Reihe kommt: Manni antwortet kurz. Eine Beschwerde bleibt als Entwurf liegen.',
+    an: 'Einfache Direktnachrichten beantwortet Manni selbst; die erste automatische Nachricht trägt den KI-Hinweis.',
     aus: 'Direktnachrichten bekommen nur Vorschläge, ihr antwortet per Klick.',
+  },
+  // ── Vision Control (Audit 18.12.): die Abschnitte der rechten Spalte ──────────────────────────────────────────────
+  'manni.heuteWichtig': {
+    was: 'Die drei wichtigsten Aufgaben des Business für heute — festgelegt oder vorgeschlagen, nach Dringlichkeit und Wichtigkeit. Kritische pulsieren.',
+    beispiel: 'Ein Angebot läuft morgen ab, eine Rechnung ist überfällig und ein Termin will vorbereitet werden: Genau diese drei stehen oben.',
+  },
+  'manni.geradePassiert': {
+    was: 'Was gerade in der Firma geschieht — neue Leads, Zahlungseingänge, abgelaufene Angebote. Nur die Art des Ereignisses, nie Namen oder Beträge; der Klick öffnet den Eintrag.',
+    beispiel: 'Steht dort „Zahlungseingang“ in Grün, ist eine Rechnung bezahlt worden. Ein Klick öffnet sie.',
+  },
+  'manni.freigaben': {
+    was: 'Alles, was Manni oder die Heads vorbereitet haben und deine Zustimmung braucht. Jede Karte sagt, was passiert, wofür und ob es nach außen geht oder Geld betrifft. Nichts verlässt das System ohne deinen Klick.',
+    beispiel: 'Eine Karte „Zahlungserinnerung an die Beispiel GmbH“ mit dem Hinweis „geht nach außen“: Erst dein Klick auf „Freigeben“ verschickt sie.',
   },
 } as const satisfies Record<string, EinstellungsText>;

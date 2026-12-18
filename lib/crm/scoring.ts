@@ -91,7 +91,7 @@ export interface ScoringKontext {
 // ── Marketing-Lead (03.10.) ──────────────────────────────────────────────────
 // Kevin: „MQL sind nur die Leads, die aus dem Marketing kommen. Wenn jemand auf dem Event kommt, ist es ein Lead, bis es durch die
 // Qualifragen gekommen ist.“ Eine Funktion entscheidet, ob ein Lead aus dem Marketing kommt — Lifecycle (MQL), Qualifizierungsrunde,
-// Leads-Liste, Kennzahlen und ZOE fragen sie. Marketing sind (je Person der Firma, ein Treffer genügt):
+// Leads-Liste, Kennzahlen und Manni fragen sie. Marketing sind (je Person der Firma, ein Treffer genügt):
 //   anfrage     Website-/Inbound-Anfrage (eine Anfrage im Verlauf — nicht über Empfehlung/Event, nicht zu einem besuchten Event — oder
 //               die Quelle; seit 08.10. NIE die Datenschutz-Herkunft „selbst angegeben“, Woche 1 · 5.1)
 //   newsletter  Newsletter mit nachgewiesenem Double-Opt-in

@@ -7,7 +7,7 @@
 //   · Bausteine (Fokus, Training, Pause, Blockzeit), Routinen, „Aufgaben einplanen“ und „Eigener Block“: antippen →
 //     in den Kalender klicken oder aufziehen → der Block entsteht als iCloud-Termin (Art Fokus/Block, lib/planung/
 //     bloecke.ts) — ein Block IST ein Termin: verschieben, Dauer, löschen wie jeder Termin (mit ETag);
-//   · Woche mit ZOE planen (31.10.: Regelwerk-Vorschlag mit Top 3 und Kapazität — WochenvorschlagKarte; angelegt erst per Klick);
+//   · Woche mit Manni planen (31.10.: Regelwerk-Vorschlag mit Top 3 und Kapazität — WochenvorschlagKarte; angelegt erst per Klick);
 //   · Fokus der Woche (seit 09.10. Unser + Mein Fokus, direkt setzbar — FokusTafel) + Ziele/Meilensteine (Planung gegen Ziele, nicht ins Blaue);
 //   · die Übernahme der alten Wochenplan-Blöcke (einmal, mit Vorschau) und ihr Archiv (vergangene Blöcke, nur lesen).
 // Tippen statt Ziehen: funktioniert am Handy genauso (HTML-Ziehen gibt es auf Touch nicht).
@@ -325,7 +325,7 @@ export function usePlanen({ aktiv, tage, termine, sicht, laden, melden }: {
     </div>
   );
 
-  /** Unter dem Raster: Fokus, Ziele, ZOE. */
+  /** Unter dem Raster: Fokus, Ziele, Manni. */
   const unten = !aktiv ? null : (
     <div style={{ display: 'grid', gap: 12 }}>
       {/* Planung mit ZOE (31.10.): Wochenvorschlag als Regelwerk — Fokus-Blöcke in freie Zeit, Top 3, „nicht machbar“; angelegt erst per Klick. */}

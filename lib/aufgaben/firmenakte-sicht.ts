@@ -3,7 +3,7 @@
 // („Jahresabschluss feststellen — <Gesellschaft> — bis …“). Zugewiesen werden sie nur Personen mit Zugang zur Firmen-Akte (`rechtPersonen`) —
 // ein Konto „nur Business“ (`finanzRecht: 'business'`, Unternehmen › Schild/Register → 403) sah sie aber weiter in seiner Business-Liste.
 // Dritter Filter neben „nur ich“ (./sicht-regel.ts) und dem Privat-Bereich (./bereich-sicht.ts), angewandt in `sichtFuerKonto` (./sicht.ts) —
-// damit kommt er bei JEDEM Leser an (Liste, Heute/Top 3, Glocke, Kalender, Briefing, ZOE, Suche …); Schreiben → 404 (./speicher.ts).
+// damit kommt er bei JEDEM Leser an (Liste, Heute/Top 3, Glocke, Kalender, Briefing, Manni, Suche …); Schreiben → 404 (./speicher.ts).
 // WER ausgeblendet wird, entscheidet NUR die Zugangsregel der Firmen-Akte (`rechtZugangFuer`, lib/recht/server.ts — über
 // `firmenAkteAusgeblendetFuer` in ./sicht.ts); hier steht nur, WAS eine Firmen-Akte-Aufgabe ist: die festen Kennungen ihrer Erzeuger.
 //   · `usp-` `usd-` `usm-` `usr-` — Erinnerungen des Schilds (lib/gesellschaften/schild/ampel.ts `SCHILD_AUFGABEN_PRAEFIXE`)

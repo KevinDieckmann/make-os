@@ -11,7 +11,7 @@ Ausgelagert aus der Projekt-`CLAUDE.md` (21.11.2026, Text unverändert). Die Ker
   eintraege, zugang, einstellungen), API `app/api/kalender` (+ `/termin`). Geschrieben wird NUR über `/api/kalender/termin`
   (Browser) bzw. `lib/kalender/termin-server.ts` (Server); `/api/apple-calendar/{create,termin}` antworten 410. GET
   `/api/apple-calendar` bleibt nur für den Mac-Zulieferer/Abgleich-Anstoß (liefert `calendar-cache` UNMASKIERT — Oberflächen
-  lesen `/api/kalender`). Der Abgleich schreibt `calendar-cache` für die übrigen Server-Leser (ZOE, Morgenlauf; K6).
+  lesen `/api/kalender`). Der Abgleich schreibt `calendar-cache` für die übrigen Server-Leser (Manni, Morgenlauf; K6).
 - Zugang (bis 06.10.): `ICLOUD_APPLE_ID`/`ICLOUD_APP_PASSWORT` (app-spezifisch) NUR in der Server-.env —
   einrichten/trennen mit `deploy/icloud-verbinden.sh <apple-id>` (Kevin, per `ssh -t`; fragt nur das App-Passwort). Zugangsdaten
   gehen nur an *.icloud.com. Nach abgelehnter Anmeldung erst nach 30 Min. neu (Apple sperrt sonst).
@@ -30,13 +30,13 @@ Ausgelagert aus der Projekt-`CLAUDE.md` (21.11.2026, Text unverändert). Die Ker
     `person` + `ich` + `neutral`, Name „<Kalender> · <Vorname>“; Objekte, deren UID im Haushalts-Stand steht (geteilte Kalender), zählen
     nur dort. Termine tragen `Termin.persoenlich` (+ `persoenlichName`) — gesetzt NUR in `persoenlichMarkieren` (icloud.ts, auch
     `aktuellerTermin`). **Sicht:** `eigentuemer` = `persoenlich` zuerst; `maskieren` behandelt `persoenlich` wie privat und verbirgt dazu
-    Kalendername/-adresse („iCloud · <Vorname>“) — damit gilt „andere sehen nur Belegt“ in Kalender, Jahr, Heute, ZOE, Auswertung, Blöcken,
+    Kalendername/-adresse („iCloud · <Vorname>“) — damit gilt „andere sehen nur Belegt“ in Kalender, Jahr, Heute, Manni, Auswertung, Blöcken,
     `calendar-cache` (`privat`, `von`, `persoenlich`, neutraler Name) und im Systemlauf von `/api/apple-calendar`. GET `/api/kalender`: fremde
     Kalender je Person nur als EIN neutraler, nicht schreibbarer Eintrag; `einstellungenFuerPerson` gibt nur eigene Namen + neutrale heraus
     (auch `/api/state/kalender-einstellungen`). Zuordnung `KalenderEinstellungen.persoenlich` (Name → Person, nie gespeichert, wie `google`).
   - **Schreiben:** `ortVon(kal)` (icloud.ts) — Kalender je Person mit DEREN Zugang/Adressen, nachziehen über `personAbgleichen`. In den
     Kalender einer anderen Person: Termin-Route POST 403 (`persoenlichFremd`), PATCH/DELETE 403 (fremd-privat), `terminAnlegenServer` 403.
-    Blöcke/Spiegel/Familie/ZOE schreiben weiter in den Haushalts-Kalender (Zuordnung `kalender.kevin/malin/beide`), nicht in Konten je Person.
+    Blöcke/Spiegel/Familie/Manni schreiben weiter in den Haushalts-Kalender (Zuordnung `kalender.kevin/malin/beide`), nicht in Konten je Person.
   - **Verbinden:** Eingaben `appleIdSauber`/`passwortSauber` (16 Buchstaben — das normale Apple-Passwort geht gar nicht erst an Apple), dann
     `entdecke(zugang)` — abgelehnt (401) → nichts gespeichert, 400 `anmeldung` (nie 401 an den Browser); Drossel `icloud-verbinden:<person>`
     (3 Fehlversuche). Abgleich je Person `personAbgleichen` (gemeinsamer Kern `standHolen`/`fehlerStand` mit dem Haushalt), Takt
@@ -52,13 +52,13 @@ Ausgelagert aus der Projekt-`CLAUDE.md` (21.11.2026, Text unverändert). Die Ker
     zeigt keine Karte; verbunden → seit 10.10. gar nichts über dem Raster (`ohneHinweis`, „Kalender wie Google“), nur die Karte zum Verbinden bzw. „Kalender bei Google freigeben“, solange es nötig ist. Welche Anzeige: `verbindenAnzeige` (lib/kalender/verbinden-anzeige.ts, rein);
     Oberfläche `components/os/kalender/VerbindenKarten.tsx` (`BereichVerbindungen`). Google-Anmeldung für Karte UND Einstellungen über
     EINEN Weg `components/os/kalender/google-verbinden.ts` (`googleKalenderVerbinden`, `GOOGLE_HINWEISE`). Tests `tests/kalender-verbinden-karten.test.ts`.
-  - **Blöcke ins eigene Konto (07.10., Kevin):** Blöcke aus Planen/ZOE (`blockAnlegen`) und der Wochenplan-Übernahme tragen `eigenesIcloud: true` → `terminAnlegenServer` schreibt sie für eine Person mit EIGENER Verbindung (nicht Haupt-Person) in ihr eigenes Konto (`eigenesBlockZiel`: gewählter `blockKalender`, sonst erster gezeigter + schreibbarer Kalender), sonst wie bisher in den Haushalts-Kalender. Wahl in der iCloud-Karte („Blöcke aus Planen und ZOE landen in“), Route-Aktion `blockkalender`. Andere sehen die Blöcke nur „Belegt“ (Kevin 07.10.: „Belegt“ bleibt).
+  - **Blöcke ins eigene Konto (07.10., Kevin):** Blöcke aus Planen/Manni (`blockAnlegen`) und der Wochenplan-Übernahme tragen `eigenesIcloud: true` → `terminAnlegenServer` schreibt sie für eine Person mit EIGENER Verbindung (nicht Haupt-Person) in ihr eigenes Konto (`eigenesBlockZiel`: gewählter `blockKalender`, sonst erster gezeigter + schreibbarer Kalender), sonst wie bisher in den Haushalts-Kalender. Wahl in der iCloud-Karte („Blöcke aus Planen und Manni landen in“), Route-Aktion `blockkalender`. Andere sehen die Blöcke nur „Belegt“ (Kevin 07.10.: „Belegt“ bleibt).
 - **Termine mit Gästen (seit 30.09., K3 — ersetzt „nie mit Teilnehmern“):** Serien ändert MAKE OS weiter nicht („in Apple
   ändern“). Gäste gibt es nur nach Klick: **Organisator = wir** (ORGANIZER = Adresse des iCloud-Kontos): Einladen, Ändern,
   Gäste ändern und Löschen erst nach der Rückfrage „Einladung/Änderung/Absage an n Personen über iCloud senden?“ (mit den
   Adressen) — iCloud verschickt. **Wir sind Gast**: nur Zusagen · Vielleicht · Absagen (PARTSTAT), ebenfalls nach Klick;
   Titel/Zeit nie. Ohne `einladungBestaetigt: true` schreibt KEIN Weg ein ATTENDEE oder ändert/löscht einen Termin mit Gästen
-  (409, `lib/kalender/icloud.ts` — gilt für jeden Schreiber); der Dienstweg (ZOE, Takt, Skripte) darf nie einladen (403).
+  (409, `lib/kalender/icloud.ts` — gilt für jeden Schreiber); der Dienstweg (Manni, Takt, Skripte) darf nie einladen (403).
 - Sehen darf den Kalender nur der Haushalt des Inhabers (+ Dienstweg), kein anderes Konto. Termine aus der eigenen iCloud-Verbindung
   einer Person (06.10.) sehen die anderen nur als „Belegt“.
 - **Google (seit 03.10.):** Business-/MAKE-Termine liegen im Google Kalender der Person (Abschnitt „Kalender — Google Workspace“ unten); iCloud bleibt für Privat, Familie, Gemeinsam und den Plan.
@@ -74,7 +74,7 @@ Ausgelagert aus der Projekt-`CLAUDE.md` (21.11.2026, Text unverändert). Die Ker
   - **Kalender-Kern `lib/zeit/kalender-kern.ts` = EINE Stelle** für Tag (`berlinerTag`, `tagPlus`), Wandzeit, ISO-Kalenderwoche (`kalenderwoche`, `isoWoche` mit Wochenjahr), `montagVon`, `wochentag`, Feiertage NRW (`feiertageIm`, `feiertag`, `feiertagsHinweis` — gerechnet nur in `lib/aufgaben/feiertage.ts`) und Werktag (`istWerktag`, `werktagAbOder`, `werktagePlus`). Die früheren KW-/Montag-Rechnungen (crm/marketing, crm/scoreboard, aufgaben/ansichten, aufgaben/wiederholung, zeitmessung/einheiten, planung/zeitraum, kalender/layout, Kalender.tsx) reichen nur noch weiter; Steuertermine (§ 108 AO) und Angebots-/Power-Hour-Werktage rechnen jetzt mit Feiertagen NRW. Neue Datumsrechnung nur dort.
   - **Quellen „Feiertage NRW“ (grün `#33B679`) und „Geburtstage“** als eigene, schaltbare Kalender in allen Ansichten: im Browser `components/os/kalender/quellen.tsx` (`QuellTermin` = KTermin + `quelle/farbe/href/space/hinweis`, ganztägig, schreibgeschützt; Klick öffnet nie das Termin-Fenster — Geburtstag → Person/Kontaktakte), Server `GET /api/kalender/quellen?von&bis[&space]` (≤ 400 Tage).
   - **Geburtstag — eine Stelle je Person:** Format NUR `lib/kalender/geburtstag.ts` („TT.MM.“ oder „JJJJ-MM-TT“, `geburtstagSaeubern` prüft Kalender/Zukunft). CRM `Kontakt.geburtstag` (optional, Zweck-Hinweis „nur zum Gratulieren“, in PIPELINE_FELDER → Import fasst ihn nie an, Export-Spalte GEBURTSTAG, Art. 15/17 mit der Kartei) und Familie `Mensch.geburtstag` (+ `kontaktId`); in der Familie **führt der Mensch** — `WichtigerTag(art:'geburtstag')` trägt nur `menschId` (Datum leer, `tagDatum`/`wichtigeTage(…, menschen)`). Familie↔CRM (verknüpft oder gleicher `normName`) erscheint EINMAL, **Vorrang Familie** (`quellenVereinen`). Lesen für ALLE Module nur über `geburtstageIm({von,bis}, person, {nur?})` (`lib/kalender/quellen-geburtstage-server.ts`): CRM über `kontakteFuerVerarbeitung()` (Art. 18 fehlt), Familie nach `sichtFuer` („nur ich“).
-  - **Angehängt:** Glocke (abgeleitete Meldung `geburtstag` am Vortag/Tag, nie gespeichert, `geburtstagAbleiten` in lib/meldungen/regeln.ts; CRM nur an die Person, die die Beziehung hält; ETag trägt `kontakte` + `familie--<haushalt>`), Heute (`Anlaesse`: Feiertag heute/morgen + Geburtstage 7 Tage), ZOE (`Brain.anlaesse` im Termin-Block), Kontaktakte (Feld + Vorschlag „Gratulieren vormerken“ → nächster Schritt, nie automatisch), Familie (🎂 je Mensch, Wichtiger Tag „Wessen Geburtstag“).
+  - **Angehängt:** Glocke (abgeleitete Meldung `geburtstag` am Vortag/Tag, nie gespeichert, `geburtstagAbleiten` in lib/meldungen/regeln.ts; CRM nur an die Person, die die Beziehung hält; ETag trägt `kontakte` + `familie--<haushalt>`), Heute (`Anlaesse`: Feiertag heute/morgen + Geburtstage 7 Tage), Manni (`Brain.anlaesse` im Termin-Block), Kontaktakte (Feld + Vorschlag „Gratulieren vormerken“ → nächster Schritt, nie automatisch), Familie (🎂 je Mensch, Wichtiger Tag „Wessen Geburtstag“).
   - **Zeit-Auswertung** rein in `lib/kalender/auswertung.ts` (`wocheAuswerten`, `zeitAuswertung` + 4-Wochen-Schnitt, `auswertungMarkdown` für den Brain-Spiegel `_App/Woche`): Berliner Woche in echter Zeit (Zeitumstellung 167/169 h), je Minute genau eine Art (abwesend > Meeting > Fokus — nie doppelt), frei = Arbeitszeit (Einstellungen, Mo–Fr, ohne Feiertage) − belegt, Privat/Business, je Firma/Mandat, Kontakte (K3-Schnittstelle `ATermin.kontakte`). Lesen nur in `auswertung-server.ts` (`termineLesen` ohne Abgleich mit `mitBezug` → Art/frei aus dem K1-Modell, Mandat/Kontakt aus `kalender-bezug`; wessen Termine = `betrifft` wie die Verfügbarkeit; Soll-Arbeitszeit aus der Wochenvorlage über `verfuegbarkeitAus`, sonst Einstellungen; `ladeZeit`, `einheitVonBlock`, `mandateKurz`), Route `GET /api/kalender/auswertung?stichtag=`, Oberfläche `Auswertung.tsx` (Leisten-Karte + Fenster).
   - **Jahr + 4 Tage:** `Jahr.tsx` (12 Mini-Monate, lädt verdichtet über `GET /api/kalender/jahr?jahr=` — Zähler je Tag/Kalender + Ganztägiges, private der anderen Person als „Belegt“ (`maskieren`), `lib/kalender/jahr.ts`; die 120-Tage-Grenze von `/api/kalender` bleibt), `VierTage.tsx` (Zeitraster mit 4 Spalten). Umschaltung Tag · 4 Tage · Woche · Monat · Jahr · Termine, Kürzel d/x/w/m/y/a.
   - **Datenschutz-Register:** der Wächter löst jetzt Konstanten, Namens-Funktionen (`familieName(h)` → `familie--*`) und `speicherFuer()` auf (→ `name` + `name--*`). Apple-Spiegel (`calendar-cache`, `kalender-icloud`, `apple-reminders-cache`, `apple-contacts-cache`) sind „ausgenommen: Löschung nur in Apple“ — Art. 17 zählt sie nur (`nurInApple`) und meldet „n Einträge in Apple nennen die Person — dort löschen“.
@@ -103,12 +103,12 @@ Ausgelagert aus der Projekt-`CLAUDE.md` (21.11.2026, Text unverändert). Die Ker
   GET) → veraltet 409 `{ konflikt, aktuell }` (`KalenderKonflikt`) statt still überschreiben. Bezug-Änderungen gehen auch an
   Serien/Einladungen (nur Neben-Bestand, kein iCloud-Schreiben); Termin-Felder dort weiter nur in Apple.
 - **Privat:** GET `/api/kalender` maskiert private Termine der ANDEREN Person (`maskieren`: „Belegt“, ohne Ort/Notiz/Bezug/Farbe,
-  nie änderbar). `calendar-cache` trägt `art`, `beschaeftigt`, `privat`, `von` — die Leser (Heute, ZOE, Signale) müssen selbst
+  nie änderbar). `calendar-cache` trägt `art`, `beschaeftigt`, `privat`, `von` — die Leser (Heute, Manni, Signale) müssen selbst
   maskieren (K6). Fristen tragen `bereich`; Sicht/Bereich filtert die Oberfläche.
 - **Verfügbarkeit an EINER Stelle:** `verfuegbarkeitFuer(person, von, bis)` (lib/kalender/verfuegbarkeit.ts, rein in
   `verfuegbarkeit-regeln.ts`): Abwesend (ganz/zeitlich, Titel nur wenn nicht privat), Arbeitsort, beschäftigt (TRANSP), Soll-
   Arbeitszeit aus der Wochenvorlage (`routinen.bloecke`, art business), Feiertage NRW; `istFrei`. Gemeinsamer Kalender:
-  Abwesend/Arbeitsort nur für `von`. Genutzt von K4 (freie Zeit, Buchung), künftig Heute/Glocke/ZOE.
+  Abwesend/Arbeitsort nur für `von`. Genutzt von K4 (freie Zeit, Buchung), künftig Heute/Glocke/Manni.
 - **Zeitzonen** (`lib/kalender/zeitzone.ts`): intern bleibt alles Berliner Wandzeit; eine andere Zone nur beim Anlegen
   (Eingabe in jener Zone, TZID + VTIMEZONE aus den Zonendaten der Laufzeit) und in der Anzeige („GMT-04“). Nie `new Date(wandzeit)`.
 - **Kern & Abgleich (R-K1, 29.09., KALENDER_FEHLER_ABGLEICH.md „Nachtrag Paket R-K1“):** Zeiten werden aus Wandzeit-Teilen
@@ -163,11 +163,11 @@ Ausgelagert aus der Projekt-`CLAUDE.md` (21.11.2026, Text unverändert). Die Ker
   `block` steht in `ICS_ARTEN`, NICHT in `TERMIN_ARTEN` (kein Reiter im Anlege-Dialog). Farbe im Raster je Unterart (`blockFarbe`).
 - **Planen-Oberfläche** `components/os/kalender/Planen.tsx` (`usePlanen`): Stunden des Zeitraums (`wochenStunden`: Termine vs.
   Blöcke, frei/Arbeitsort zählen nicht) + je Tag, Bausteine/Routinen/„Aufgaben einplanen“/„Eigener Block“ — **antippen, dann in
-  den Kalender klicken oder aufziehen** (kein HTML-Ziehen: geht am Handy nicht), ZOE-Vorschlag (legt erst auf Klick an),
+  den Kalender klicken oder aufziehen** (kein HTML-Ziehen: geht am Handy nicht), Manni-Vorschlag (legt erst auf Klick an),
   Fokus + Ziele, Übernahme-Karte. `Kalender.tsx` fragt `planen.platzieren` vor dem Anlege-Dialog.
 - **Blöcke lesen: NUR `planBloeckeLesen`** (`lib/planung/bloecke-server.ts`, ohne Netz über `termineLesen`, `gehoertZu` je Person,
   `betrachter` maskiert fremde private) bzw. `GET /api/planung/bloecke?von&bis[&fuer]`. Leser: Gesundheit, Business-Index,
-  Risiko (Reha heute), Loops, Ritual, Energie, Tagesplan (schreibt über `/api/kalender/termin`). ZOE `plan_block` → Stapel
+  Risiko (Reha heute), Loops, Ritual, Energie, Tagesplan (schreibt über `/api/kalender/termin`). Manni `plan_block` → Stapel
   (F2 M8), Freigabe → `blockAnlegen` (Kalender der Person, ohne Person `KEINE_PERSON`); Kollision `blockKollision`
   (lib/planung/bloecke.ts: abgesagte/freie zählen nicht, ganztägige Abwesenheit belegt den Tag, über Mitternacht zählt). Server-Schreiben immer über `lib/kalender/termin-server.ts`
   (iCloud → kalender-bezug → Änderungsprotokoll = Audit), feste UIDs erlaubt (`anlegen({ uid })` → `schonDa` statt doppelt).
@@ -198,7 +198,7 @@ Ausgelagert aus der Projekt-`CLAUDE.md` (21.11.2026, Text unverändert). Die Ker
   Fundament-Agenda. Alt-Dashboard `/calendar`, `CalendarContext`, `components/calendar`, `MOCK_CALENDAR_EVENTS` entfernt.
 
 ## Kalender — Termine finden (29.09., Paket K4, nur lokal)
-- **Freie Zeit = EINE Lesefunktion, auf K1 aufgesetzt:** WANN jemand da ist, sagt nur K1 `verfuegbarkeitFuer` (beschäftigt/TRANSP, Abwesend, Arbeitsort, Arbeitszeit aus der Wochenvorlage `routinen.bloecke`, Feiertage NRW). `lib/kalender/freie-zeit.ts` übersetzt (`belegungenAus`, `arbeitszeitAus` — ohne Vorlage Mo–Fr 9–18, nicht an Feiertagen/ganz abwesenden Tagen —, `feiertageAus`) und ruft die reine Lückensuche `freieZeiten` (`lib/kalender/verfuegbar.ts`: Arbeitszeit je Tag oder Wochen-Fenster, Belegungen, Puffer, Vorlauf, Raster, max. je Tag; Zeitumstellung über Rundweg `wandzeit(ausWandzeit(x)) === x` + echte Dauer, doppelte Stunde = die spätere). `freieZeitFuer({ personen, dauerMin, … })` nutzen „Mit … planen“ (`GET /api/kalender/frei`), künftig ZOE (`freie_zeit`, nur lesen) und das Angebot. Gehaltene Buchungen zählen als belegt. Nie eine zweite Verfügbarkeits-Rechnung bauen; Feiertage/KW später aus K2 `lib/zeit/kalender-kern.ts` (über K1).
+- **Freie Zeit = EINE Lesefunktion, auf K1 aufgesetzt:** WANN jemand da ist, sagt nur K1 `verfuegbarkeitFuer` (beschäftigt/TRANSP, Abwesend, Arbeitsort, Arbeitszeit aus der Wochenvorlage `routinen.bloecke`, Feiertage NRW). `lib/kalender/freie-zeit.ts` übersetzt (`belegungenAus`, `arbeitszeitAus` — ohne Vorlage Mo–Fr 9–18, nicht an Feiertagen/ganz abwesenden Tagen —, `feiertageAus`) und ruft die reine Lückensuche `freieZeiten` (`lib/kalender/verfuegbar.ts`: Arbeitszeit je Tag oder Wochen-Fenster, Belegungen, Puffer, Vorlauf, Raster, max. je Tag; Zeitumstellung über Rundweg `wandzeit(ausWandzeit(x)) === x` + echte Dauer, doppelte Stunde = die spätere). `freieZeitFuer({ personen, dauerMin, … })` nutzen „Mit … planen“ (`GET /api/kalender/frei`), künftig Manni (`freie_zeit`, nur lesen) und das Angebot. Gehaltene Buchungen zählen als belegt. Nie eine zweite Verfügbarkeits-Rechnung bauen; Feiertage/KW später aus K2 `lib/zeit/kalender-kern.ts` (über K1).
 - **Mit … planen** (`components/os/kalender/MitPlanen.tsx`, ein Haken `useTermineFinden` in `Kalender.tsx`): Personen wählen → Termine der anderen halbtransparent im Raster (Farbe gemischt, `gedimmt`), private (`maskiert`/`sichtbarkeit: privat`) nur „belegt“; `FreieZeiten.tsx` → Klick öffnet `NeuerTermin` vorbelegt (`Vorgabe`, gemeinsam → `wer: 'beide'`). Offene Buchungen stehen als `buchung-…`-Einträge im Raster (Klick öffnet die Buchungsseiten-Karte). Arbeitszeiten pflegt man in der Wochenvorlage (`WEG.routinen()`), nicht hier.
 - **Buchungsseiten** (`lib/kalender/buchung.ts` rein, `buchung-speicher.ts`, `buchung-ablauf.ts`; Bestand `buchung--<haushalt>` = `karteiHaushalt`): Seite (Titel, Person, Dauer, buchbare Fenster, Vorlauf, max./Tag, Puffer, Zielkalender, Ort, Verantwortlicher, Fragen, aktiv), Adresse `<vorsatz>-<24 hex>` (`neuerSlug`, 96 Bit). Plätze = Fenster der Seite minus K1-Belegung der Person minus gehaltene Buchungen, Feiertage gesperrt. Verwalten nur Haushalt: `GET/POST /api/kalender/buchung` (`seite`, `seite-loeschen` nur ohne Buchungen, `freigeben`, `ablehnen`; nie `tokenHash` in Antworten). Oberfläche `Buchungsseiten.tsx` („Link kopieren“, Anfragen freigeben/ablehnen, Vorschlag, „Termin entfernen“ nach Absage).
 - **Ablauf:** vorläufig (30 Min. reserviert) → Gast bestätigt auf `/buchen/<slug>/status#<token>` (Token nur im Fragment, im Bestand nur SHA-256) → angefragt (nur Glocke — seit R-K2 KEIN CRM vor der Freigabe) → Freigabe → bestätigt; Endzustände abgelehnt/abgesagt/abgelaufen. **EIN CRM-Vorgang** über das Absichtsprotokoll (Art `buchung`, `buchungFortsetzen`; Freigabe-Schritte `kontakt · termin · buchung · kartei · crm`): Anfrage (bei der Freigabe, Tag der Anfrage) = `anfrageBauen` (Dublette über `alleAdressen`, `neuanlageSperre`, Einwilligung „anfrage“ mit Wortlaut + Fassung + `belegRef: buchung:<id>`, gestempelt über `datenschutzStempeln`, `hinweisBeiErhebung`; Glocke Art `buchung` schon bei „angefragt“, kein Follow-up „Anfrage beantworten“ mehr); Werbesperre einer vorhandenen Person → nur verknüpfen, Hinweis an der Buchung; Art. 18 → nichts. Freigabe = `anlegen` (Art termin, beschäftigt, echte iCloud-UID, Gast als Notiz — oder seit K3 „Freigeben + einladen …“: nach der Rückfrage mit der Adresse als echte Einladung, `einladen` + `einladungBestaetigt`, Art. 18 → 409, `gastKontakte`; Marke `MAKE-OS-Buchung <id>` für die Wiederaufnahme) + Kontaktbezug NUR in `kalender-bezug` (`bezugSetzen`, nie im Termin) + Audit wie die Termin-Route (`kalender`/`termine`, UID + Feldnamen; Einladung als `einladungen`, Anzahl) + genau EINE Aktivität „Termin gebucht“ als Meeting mit `terminUid` (K3, ohne `wann`; Signal und Bezug-Lauf legen keine zweite an) + Follow-up „Termin vorbereiten“ (Vortag). Deal/Qualifizierung nur als Vorschlag (`folgeVorschlag`). Ohne iCloud keine Freigabe (409). Kartei-Leser nur über `kontakteFuerVerarbeitung` (Art. 18).
@@ -220,7 +220,7 @@ Ausgelagert aus der Projekt-`CLAUDE.md` (21.11.2026, Text unverändert). Die Ker
 - **Meeting-Zeit NUR aus dem Termin:** EINE Abbildung in `lib/crm/aktivitaeten.ts` — `zeitenAus` (Schlüssel neu + alt, maskierte
   fallen heraus), `mitTerminZeit`/`kontakteMitTerminZeit` (setzen `wann`/`ort` NUR für Anzeige/Datenpakete — nie speichern).
   Server: `lib/crm/termin-zeiten-server.ts` (`terminZeitenLesen(person)`, `kontakteMitTerminZeitenLesen`, ohne Abgleich,
-  maskiert je Person). Genutzt: GET /api/kalender/bezug, ZOE-CRM-Werkzeuge (`sicher` → `mitTerminZeiten`), Heads (lauf + Route;
+  maskiert je Person). Genutzt: GET /api/kalender/bezug, Manni-CRM-Werkzeuge (`sicher` → `mitTerminZeiten`), Heads (lauf + Route;
   Signal „Meeting geplant am …“), `Verlauf` (Prop `termine`, Kontakt „Letzte Aktivitäten“ + Verlauf-Reiter), „Wie lief's?“.
 - **„Wie lief's?“ (`nachbereitung`, lib/crm/erfassen.ts)** kennt beide Wege: Signal-Aktivität (Altweg) und Meeting mit `terminUid`
   (Zeit/Titel/abgesagt aus dem Termin, erst wenn vorbei — `termine`, `jetztWand`). Power Hour holt die Zeiten aus
@@ -228,7 +228,7 @@ Ausgelagert aus der Projekt-`CLAUDE.md` (21.11.2026, Text unverändert). Die Ker
 - **Glocke & Heute = eine Quelle:** `lib/heute/anstehend.ts` (rein) + `anstehend-server.ts` (`anstehendLesen`, `anstehendStand` mit
   10-Min.-Uhr) → Route `GET /api/heute/anstehend` (eigene Person, ETag) und Glocke (`anstehendAbleiten` in lib/meldungen/regeln.ts,
   Arten termin ≤ 2 h · nachbereiten · frist · followup · vorschlag — abgeleitet, nie gespeichert, Gelesen je Tag). Heute-Karte
-  `components/os/heute/Anstehend.tsx` („Steht an“: Nachbereiten, Fristen, Follow-ups, Buchungsanfragen, ZOE-Kalender-Vorschläge,
+  `components/os/heute/Anstehend.tsx` („Steht an“: Nachbereiten, Fristen, Follow-ups, Buchungsanfragen, Manni-Kalender-Vorschläge,
   Geburtstage). Follow-ups ohne Kadenz und ohne verknüpfte Aufgabe (die Aufgabe führt). Buchungsanfragen meldet die Glocke
   schon beim Eingang (gespeicherte Art „buchung“).
 - **F2 (29.09., Prüfung 2):** Geburtstage stehen auf Heute NUR in „Steht an“ (`Anlaesse geburtstage={false}`), ab heute, Sichtregel
@@ -236,7 +236,7 @@ Ausgelagert aus der Projekt-`CLAUDE.md` (21.11.2026, Text unverändert). Die Ker
   Vorlauf, Aktion, erledigt je Jahr; ohne ihn „Geschenk vormerken“ = legt ihn mit `menschId` an); CRM → Aufgabe mit
   `bezug.kontaktId` + `Task.anlass { art: 'geschenk', jahr }`, erkannt über `geschenkStand` (nie per Titel; Papierkorb/Archiv/
   abgebrochen zählen nicht), Titel nur „Geschenk für …“. Mandats-Review nur als Follow-up `v:review` (Frist `review: true` nur in
-  der Kalenderansicht, Regel `reviewZaehlt` lib/crm/review.ts: pausiert = kein Review). ZOE-Vorschläge in Heute nur der Person
+  der Kalenderansicht, Regel `reviewZaehlt` lib/crm/review.ts: pausiert = kein Review). Manni-Vorschläge in Heute nur der Person
   (`vorschlagSichtbar`). Maskierte Termine fehlen in Heute/Glocke. `nachbereitZeiten` nur für eigene Kontakte. Offenes
   Follow-up mit derselben `terminUid` = Nachbereitung in Arbeit (keine Doppelmeldung); Follow-up-Text ohne Titel/Datum, die
   Anzeige leitet ab (`followupAnzeige`). Glocken-Quellen gemerkt (`merken`, 60 s); ETag mit `steuern` und Familie.
@@ -263,12 +263,12 @@ Ausgelagert aus der Projekt-`CLAUDE.md` (21.11.2026, Text unverändert). Die Ker
   Termin mit CRM-/Aufgaben-Bezug + genau EIN neuer Termin gleichen Titels ±1 Tag → „Neu zuordnen“ hängt Bezug
   (`bezuegeUmhaengen`) und Meetings um; Titel nur aus „Meeting: …“ bzw. Aufgabentitel). Reparatur vor K1 (Meetings sonst „tot“).
   Loader `ladeTermineStand` (Holfenster, Titel nur zum Vergleichen).
-- **Event-Spiegel im Takt:** `eventSpiegelImTakt` (lib/kalender/spiegel-server.ts, alle 30 Min. aus /api/zoe/takt, gestaffelt über
-  `lib/kalender/takt-jobs.ts`) — Änderungen am Event ohne Bestand-PATCH (ZOE, Heads) ziehen den Termin nach (U1 B3: nur eigene,
+- **Event-Spiegel im Takt:** `eventSpiegelImTakt` (lib/kalender/spiegel-server.ts, alle 30 Min. aus /api/manni/takt, gestaffelt über
+  `lib/kalender/takt-jobs.ts`) — Änderungen am Event ohne Bestand-PATCH (Manni, Heads) ziehen den Termin nach (U1 B3: nur eigene,
   künftige, geänderte). Eine Absage LÖSCHT im Takt nie: einmal Glocke (Art `kalender`, an die Zuständige bzw. den Haushalt, Marke
   `weg`), gelöscht wird per Klick „Termin im Kalender löschen“ auf der Event-Seite (`POST /api/kalender/spiegel { art: 'event',
   id, aktion: 'loeschen' }` → `eventSpiegelLoeschen`).
-- **ZOE `freie_zeit`** (nur lesen, Register frei, `LESEND`): `freieZeitFuer` — nur Zeiten, nie Titel; legt nichts an. Angebot:
+- **Manni `freie_zeit`** (nur lesen, Register frei, `LESEND`): `freieZeitFuer` — nur Zeiten, nie Titel; legt nichts an. Angebot:
   `components/os/crm/angebot/TerminVorschlag.tsx` („Termin zum Besprechen vorschlagen“ → freie Zeit → Termin-Entwurf mit
   Kontakt/Firma/Deal; erst „Speichern“ legt an).
 - **Zeit-Auswertung:** Planen-Blöcke (`X-MAKE-ART:block` + `X-MAKE-BLOCK`) = Kategorie `block` (Vorrang unter Fokus),
@@ -298,7 +298,7 @@ hat genau EIN externes Zuhause (kein Termin in zwei Quellen).
   Middleware: genau der Webhook (POST) ist offen, und der Rückruf darf cross-site navigiert werden (`lib/zugang/cross-site.ts`, einzige Ausnahme; die Sitzung gilt weiter).
 - **Spiegel = ICS-Brücke** (`lib/kalender/google/abbilden.ts`): ein Google-Ereignis (`singleEvents=false`: Serie = Master + Ausnahmen) wird zu einem
   ICS-Objekt und läuft durch denselben Kern wie iCloud (`termineAus`, ical.js: Serien, EXDATE, Zeitzonen, 25.10.-Umstellung; Einzeltermine in der doppelten
-  Stunde als UTC). Dieselbe `Termin`-Form → Kalender, Heute, Wochenplan, ZOE, Bezüge, Verfügbarkeit, Spiegel, Verbindungsprüfung unverändert. Neu optional
+  Stunde als UTC). Dieselbe `Termin`-Form → Kalender, Heute, Wochenplan, Manni, Bezüge, Verfügbarkeit, Spiegel, Verbindungsprüfung unverändert. Neu optional
   `Termin.link` (Meet-Link, nur https) und `KalenderEintrag.quelle/person/ich`. Bestand `kalender-google--<person>` (`stand.ts`: Ereignisse schlank, `syncToken`,
   Zustand, Kanal, `eigene` ETags); **`ladeStand()` legt die Google-Kalender über den iCloud-Stand** (`ladeStandIcloud` = nur Platte; `abgleichen`/`frischerStand`
   geben den Stand MIT Google zurück). Kalender in MAKE OS: „MAKE <Vorname> (Google)“, Kennung `google-<person>`, Schlüssel `google-<person>|uid(::RID)`,
@@ -318,7 +318,7 @@ hat genau EIN externes Zuhause (kein Termin in zwei Quellen).
 - **Zuordnung — EINE Stelle:** `kalenderZiel(person, art)` (`lib/kalender/google/ziel.ts`; `art` = `business|privat|gemeinsam`): business → Google der Person (nur schreibbar + verbunden), sonst iCloud
   wie heute (Rückfall = heutiger Stand). Wer neue Termine schreibt, fragt nur dort: `terminAnlegenServer({ bereich })` (**Event-Spiegel** besuchter Events einer Person, **Netzwerken-Termin** im Kalender der
   zuständigen Person → business), Browser-Dialog `POST /api/kalender/termin { bereich }` (Business-Bereich der Kalenderseite → Standard Google der Person), Buchungsseite (`zielKalender` = Name, auch
-  der Google-Kalender). Blöcke/Fokus/Plan, Familie und ZOE-`plan_block` bleiben iCloud. Bestehende Spiegel werden über ihre UID dort nachgezogen, wo sie liegen.
+  der Google-Kalender). Blöcke/Fokus/Plan, Familie und Manni-`plan_block` bleiben iCloud. Bestehende Spiegel werden über ihre UID dort nachgezogen, wo sie liegen.
 - **Umzug iCloud → Google** (`umzug.ts`): eigene Aktion, Vorschau (nichts geschrieben), dann ausdrücklicher Klick: Sicherung ZUERST (`kalender-umzug-sicherung--<person>`, 30 Tage, Takt räumt auf), je Termin
   Google anlegen (feste neue UID `makeos-um-…`), Bezug + Meetings + Follow-ups + Events/Teilnahmen/Buchungen umhängen, ERST DANN iCloud löschen; nie Gäste/Serien/Blöcke/Fokus; idempotent.
 - **Recht:** Register `kalender-google--*` (ausgenommen: Löschung nur in Google, Art.-17-Lauf zählt `inGoogleZaehlen`), `google-verbindung--*` (Haushalt), `google-oauth-zustand`, `kalender-umzug-sicherung--*`;

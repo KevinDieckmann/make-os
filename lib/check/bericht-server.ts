@@ -9,10 +9,10 @@
 import { localDay } from '@/lib/zeit';
 import { vorlageVon } from './katalog';
 import { ergebnisAnsicht } from './ergebnis';
-import { gespraechSatz } from './zoe-texte';
+import { gespraechSatz } from './manni-texte';
 import { berichtMail } from './bericht';
 import { BERICHT_VERSUCHE, ladeCheckBestand, ladeCheckEinstellungen, sitzungIntern, type CheckBericht } from './speicher';
-import { schritteMitAngeboten, zoeKontext } from './server';
+import { schritteMitAngeboten, manniKontext } from './server';
 
 /** Ein beanspruchter Versand gilt nach so vielen Minuten als liegengeblieben (Neustart mitten im Versand) und darf neu. */
 const LAEUFT_MS = 10 * 60_000;
@@ -63,7 +63,7 @@ export async function berichtSenden(id: string, jetzt = new Date()): Promise<Che
     });
     const { vornameSauber } = await import('@/lib/newsletter/regeln');
     const vorname = vornameSauber(s.kontakt.vorname) || undefined;
-    const k = await zoeKontext(e);
+    const k = await manniKontext(e);
     const mail = berichtMail({
       marke: lage.marke, check: v.name, ...(vorname ? { vorname } : {}), ansicht: { ...ansicht, schritte },
       gespraech: { satz: gespraechSatz(k), link: e.buchungSlug ? `${lage.website}/buchen/${e.buchungSlug}` : null },

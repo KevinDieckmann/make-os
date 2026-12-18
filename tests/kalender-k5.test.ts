@@ -254,12 +254,12 @@ describe('Wächter K5', () => {
     expect(existsSync(path.join(WURZEL, 'app/api/apple-calendar/termin/route.ts'))).toBe(false);
   });
   it('keine Beispieldaten einer festen M365-Quelle mehr — Route und Lesepfad sind weg (09.10., Plattform-Regel)', () => {
-    // Bis 09.10. lieferte eine feste Route einer Beteiligung einen Leerstand, und der ZOE-Lesepfad las ihren Bestand mit.
+    // Bis 09.10. lieferte eine feste Route einer Beteiligung einen Leerstand, und der Manni-Lesepfad las ihren Bestand mit.
     // Der Bestand selbst bleibt nur für Datenschutz (Register, Art. 17, Löschfristen) bekannt.
     const leser = QUELLEN.filter(p => /\/api\/kemaris-calendar|loadJson[^(]*\('kemaris-calendar'\)/.test(lies(p)));
     expect(leser).toEqual([]);
     expect(existsSync(path.join(WURZEL, 'app/api/kemaris-calendar/route.ts'))).toBe(false);
-    expect(lies('lib/kalender/zoe-sicht-server.ts')).not.toMatch(/kemaris|M365/i);
+    expect(lies('lib/kalender/manni-sicht-server.ts')).not.toMatch(/kemaris|M365/i);
   });
   it('das Alt-Dashboard /calendar und sein Kontext sind weg (kein Abruf auf /anmelden)', () => {
     expect(QUELLEN.filter(p => /CalendarContext|useCalendar\b|MOCK_CALENDAR_EVENTS|components\/calendar\//.test(lies(p)) && !p.startsWith('app/layout.tsx'))).toEqual([]);

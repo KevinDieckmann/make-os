@@ -8,7 +8,7 @@
 //   crmEreignisse           CRM-Schreibweg: Deal neu/andere Stufe, Firmen-Lead wird SQL (Diff vorher → nachher)
 //   karteiEreignisse        Kartei-Schreibweg: Personen-Lead wird SQL
 //   anfrageEreignis         neue Anfrage (Lead)
-//   zoeGegebenEreignis      „An ZOE geben“ — und sofort anstoßen (dieselben Sperren wie der Takt)
+//   zoeGegebenEreignis      „An Manni geben“ — und sofort anstoßen (dieselben Sperren wie der Takt)
 //   terminAbsagenEreignisse iCloud-Abgleich: Termin mit CRM-Bezug vom Gegenüber abgesagt (Status alt → neu je UID)
 // Personen mit Art.-18-Einschränkung lösen nie etwas aus (kein Ereignis); im Bezug stehen nur Kennungen.
 
@@ -394,14 +394,14 @@ export async function mqlEreignisse(o: { sofort?: boolean; jetzt?: Date } = {}):
 /** Nur für Tests: den letzten Blick vergessen (nur im Prozess — der Bestand bleibt). */
 export const _mqlStandLeeren = () => { mqlStand = null; };
 
-// ── „An ZOE geben“ ──────────────────────────────────────────────────────────────────────────────────────────────────────
+// ── „An Manni geben“ ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /**
- * „An ZOE geben“: Ereignis für die Auftraggeberin und SOFORT anstoßen (statt am nächsten Morgen) — mit denselben Sperren wie der Takt
+ * „An Manni geben“: Ereignis für die Auftraggeberin und SOFORT anstoßen (statt am nächsten Morgen) — mit denselben Sperren wie der Takt
  * (Nachtruhe, Business-frei der Aufgabe, Hintergrund-KI, Not-Aus, Höchstzahl). Kennung je Übergabe (Zeitpunkt), damit „zurückholen und
  * wieder geben“ wieder anstößt. Wirft nie.
  */
-export async function zoeGegebenEreignis(aufgabeId: string, person: string, jetzt = new Date()): Promise<number> {
+export async function manniGegebenEreignis(aufgabeId: string, person: string, jetzt = new Date()): Promise<number> {
   try {
     const stempel = jetzt.toISOString().replace(/\D/g, '').slice(0, 14);
     const r = await ereignis({ id: ereignisKennung('aufgabe', aufgabeId, 'zoe', stempel), art: 'aufgabe-zoe', quelle: 'aufgaben', bereich: null, person, bezug: { aufgabeId } }, { jetzt });

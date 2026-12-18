@@ -94,7 +94,7 @@ export interface Zuordnung {
   firmaId?: string;
   dealId?: string;
   dealTitel?: string;
-  /** Werbesperre bzw. Einschränkung (Art. 18): Anzeige ja, keine Weiterverarbeitung (kein ZOE, kein Verlauf). */
+  /** Werbesperre bzw. Einschränkung (Art. 18): Anzeige ja, keine Weiterverarbeitung (kein Manni, kein Verlauf). */
   sperre?: 'werbesperre' | 'eingeschraenkt';
   /** Mail-Ampel nach § 7 UWG (grün/gelb/rot) — für den Hinweis beim Antworten. */
   mailAmpel?: 'gruen' | 'gelb' | 'rot';

@@ -21,11 +21,11 @@ import { recentRuns } from '@/lib/agent-log';
 import { resolveVitals, localDay } from '@/lib/vitals';
 import { innenAdresse } from '@/lib/innen';
 import { personStreng } from '@/lib/finanzen/haushalt/zugriff';
-import { termineFuerZoe } from '@/lib/kalender/zoe-sicht-server';
+import { termineFuerManni } from '@/lib/kalender/manni-sicht-server';
 import { tagePlus } from '@/lib/zeit';
 import { ablaufNachziehen } from '@/lib/crm/angebot-server';
 import { imHaushaltOderSystemlauf, haushaltDesInhabers, inhaberSpeicher } from '@/lib/zugang/haushalt-inhaber';
-import { tagesstartLaeuft } from '@/lib/zoe/takt';
+import { tagesstartLaeuft } from '@/lib/manni/takt';
 import { laufInArt } from '@/lib/instanz/laeufe';
 import { aufgabenSerienNachziehen, papierkorbAufraeumen } from '@/lib/aufgaben/serie-server';
 import { produktePapierkorbAufraeumen, crmPapierkorbAufraeumen } from '@/lib/crm/produkte-server';
@@ -228,6 +228,19 @@ export async function POST(req: Request) {
     schritte.push({ name: 'Gesellschaften-Papierkorb', ok: false, info: err instanceof Error ? err.message : 'Fehler' });
   }
 
+  // 0f0) Manni von selbst (14.12., MANNI_PLAN.md): die Runde „Was hängt“ als EINE Glocke je Person im Haushalt — nur Business, ohne KI,
+  //      neutral (keine Titel/Namen), eine ungelesene je Person (Bezug `manni-runde`). Hängt nichts, meldet er nichts.
+  if (laufInArt('manni-runde')) try {
+    if (!(await imHaushaltOderSystemlauf(req))) schritte.push({ name: 'Manni: Was hängt', ok: false, info: 'nur im Haushalt des Inhabers' });
+    else {
+      const { rundeMorgenlauf } = await import('@/lib/manni/runde-server');
+      const n = await rundeMorgenlauf(today);
+      schritte.push({ name: 'Manni: Was hängt', ok: true, info: n ? `${n} Glocke${n === 1 ? '' : 'n'}` : 'nichts hängt' });
+    }
+  } catch (err) {
+    schritte.push({ name: 'Manni: Was hängt', ok: false, info: err instanceof Error ? err.message : 'Fehler' });
+  }
+
   // 0f1) Head of Recht (10.10., lib/recht): einmal je ISO-Woche der Recht-Check (Fristen 4 Wochen, Pflichten-Ampel, was fehlt, Datenschutz-Zähler —
   //      ohne Modell) mit Vorschlägen in den Stapel, und je Gesellschaft mit fälliger Runde die Vorbereitung der Risikorunde — idempotent, nur Vorschläge.
   if (laufInArt('head-recht')) try { // 29.11.: nur voll/business (lib/instanz/laeufe.ts)
@@ -323,7 +336,7 @@ export async function POST(req: Request) {
     schritte.push({ name: 'Wochenplan festhalten', ok: false, info: err instanceof Error ? err.message : 'Fehler' });
   }
 
-  // 0h1) Wochenvorschlag bereitlegen (Planung mit ZOE, 31.10.): montags bzw. beim ersten Lauf der Woche je Person den Vorschlag der Woche rechnen und
+  // 0h1) Wochenvorschlag bereitlegen (Planung mit Manni, 31.10.): montags bzw. beim ersten Lauf der Woche je Person den Vorschlag der Woche rechnen und
   //      ABLEGEN — nichts in den Kalender (das geschieht erst auf den Klick der Person) — plus EINE neutrale Meldung. Regelwerk, keine KI; idempotent.
   try {
     if (!(await imHaushaltOderSystemlauf(req))) schritte.push({ name: 'Wochenvorschlag bereitlegen', ok: false, info: 'nur im Haushalt des Inhabers' });
@@ -377,7 +390,7 @@ export async function POST(req: Request) {
       // Lesepfad für Personen (`termineFuerZoe`: privat/Gesundheit der anderen nur „Belegt“).
       const r = await fetch(`${origin}/api/apple-calendar?refresh=1`, { headers: dienst, signal: AbortSignal.timeout(75_000) });
       await r.body?.cancel().catch(() => {});
-      const n = r.ok && person ? (await termineFuerZoe(person, today, tagePlus(today, 21))).termine.length : null;
+      const n = r.ok && person ? (await termineFuerManni(person, today, tagePlus(today, 21))).termine.length : null;
       schritte.push({ name: 'Kalender', ok: r.ok, info: !r.ok ? 'Zugriff fehlt' : n !== null ? `${n} Termine` : 'aufgefrischt' });
     } catch {
       schritte.push({ name: 'Kalender', ok: false, info: 'zu langsam — letzter Stand bleibt' });

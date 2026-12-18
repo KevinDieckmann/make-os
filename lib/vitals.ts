@@ -9,7 +9,7 @@
 // gibt es keine Werte (0 = keine Angabe, Anzeige „—“, `vitalsKurz`), nie die Zahlen eines alten Exports im Code.
 
 import { loadJson } from '@/lib/store/local-db';
-import { speicherFuer } from '@/lib/zoe/raum';
+import { speicherFuer } from '@/lib/manni/raum';
 
 export interface DayVitals {
   /** Recovery in % (0–100) */

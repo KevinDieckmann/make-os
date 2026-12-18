@@ -774,8 +774,8 @@ export async function personUmbiegen(alt: string, neu: string): Promise<PersonBe
 // Derselbe Weg wie beim Zusammenführen (die strukturierten `…Um`-Funktionen je Speicher), aber je Speicher EINE Sperre
 // für alle Paare. Im Umzug (`umzug: true`) zusätzlich: Resttexte (Links `?k=c-…` in Notizen), Import- und
 // Zusammenführ-Läufe (mit nachgezogenen Fingerabdrücken, damit „rückgängig“ weiter geht), alle übrigen Bestände mit
-// alten Kennungen (ZOE-Stapel/-Verlauf/-Gedächtnis, Meldungen, Netzwerk …) und die Protokoll-Fingerabdrücke
-// (Änderungsprotokoll, ZOE-Entscheidungen: `c2#hmac(alt)` → `c2#hmac(neu)`). Die Kartei selbst macht der Aufrufer.
+// alten Kennungen (Manni-Stapel/-Verlauf/-Gedächtnis, Meldungen, Netzwerk …) und die Protokoll-Fingerabdrücke
+// (Änderungsprotokoll, Manni-Entscheidungen: `c2#hmac(alt)` → `c2#hmac(neu)`). Die Kartei selbst macht der Aufrufer.
 
 export const UMBIEGEN_TEILE = ['crm', 'ablage', 'konflikte', 'heads', 'signale', 'tasks'] as const;
 export const UMZUG_TEILE = [...UMBIEGEN_TEILE, 'laeufe', 'weitere', 'fingerabdruecke'] as const;
@@ -1064,7 +1064,7 @@ export async function personAufzaehlen(id: string) {
   // Import-Läufe (K2): in wie vielen Läufen ein Vorher-Stand der Person liegt (Inhalt = frühere Fassung derselben Stammdaten).
   let importLaeufe = 0;
   for (const h of await laufHaushalte()) importLaeufe += ((await loadJson<LaufBestand>(laufName(h)))?.laeufe ?? []).filter(l => laufOhne(l, id).n > 0).length;
-  // 29.09. (#68/#93): ZOE-Protokoll und -Stapel (nur Zeit, Werkzeug, Status — keine Inhalte), das Änderungsprotokoll
+  // 29.09. (#68/#93): Manni-Protokoll und -Stapel (nur Zeit, Werkzeug, Status — keine Inhalte), das Änderungsprotokoll
   // (Fingerabdruck v2/v1 → Bestand, Art, Feldnamen, wer) und je weiterem Speicher, wie oft die Person vorkommt.
   const kontakt = ((await loadJson<{ kontakte: Kontakt[] }>('kontakte'))?.kontakte ?? []).find(k => k.id === id);
   const m = merkmaleVon(id, kontakt);

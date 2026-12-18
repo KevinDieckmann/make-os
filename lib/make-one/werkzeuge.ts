@@ -25,9 +25,9 @@
 //                (`headsDerSeiten` — der Head des Einstiegs zuerst); Markttraktion nimmt die Liste aus `HUB_MENUE` (dieselben Heads, Wächter)
 // Werkzeuge heute: Prozesse (Miro-Art), Markttraktion (HubSpot-Art, Gruppen-Überschriften, Punkte aus `HUB_MENUE`), Produkte & Mandate, Unternehmen, Finanzen
 // (Punkte aus lib/finanzen/navigation.ts) und Planung — die letzten vier seit 22.10. abends (Gruppe A, Entscheidung: „Ja, alle Empfehlungen“); dazu Gruppe B:
-// Kalender, Inbox, Aufgaben, Gesundheit, Familie und ZOE (dieselbe Entscheidung).
+// Kalender, Inbox, Aufgaben, Gesundheit, Familie und Manni (dieselbe Entscheidung).
 // Ein neues Werkzeug = ein Eintrag in `WERKZEUGE` + die Seite hört seine Aktionen (bzw. hängt den Rahmen ein); nichts in der Leiste ändern.
-// Gruppe B (22.10. abends — Kalender, Inbox, Aufgaben, Gesundheit, Familie, ZOE; Entscheidung: „Ja, alle Empfehlungen“) bringt zwei Bausteine dazu:
+// Gruppe B (22.10. abends — Kalender, Inbox, Aufgaben, Gesundheit, Familie, Manni; Entscheidung: „Ja, alle Empfehlungen“) bringt zwei Bausteine dazu:
 //   · `liste`    Unterpunkte aus den Daten der Person (Bereiche der Inbox, Spaces der Aufgaben): die Seite legt Kennung + Name ab (`werkzeugListeSetzen`,
 //                components/os/werkzeug/listen.ts — nie Inhalte, nur was ihre serverseitig gefilterte Antwort schon trägt), die Konfiguration sagt Ziel und Regel
 //   · `spalte`   das Werkzeug bringt eine eigene linke Spalte mit (Kalender: Mini-Monat, Kalender, Planen-Bausteine) — breit steht sie IN der Leiste unter dem
@@ -41,6 +41,7 @@ import {
   Flag, CalendarRange, CalendarDays, Repeat, Hourglass, CalendarPlus, Inbox, Layers, Mailbox, LayoutGrid, FolderKanban, ChartGantt, Sunrise, NotebookPen, Dumbbell,
   BatteryCharging, PersonStanding, Salad, ChartLine, HeartPulse, Heart, Users, Shield, BookUser, Sparkles, CheckCheck, Microscope, PenLine, Mic, Radar, Brain,
 } from 'lucide-react';
+import { assistentName } from './assistent';
 import { WEG } from '@/lib/wege';
 import { prozesseAusAdresse } from '@/lib/prozesse/adresse';
 import { ansichtVorgabe, type ProzessAnsicht } from '@/lib/prozesse/typen';
@@ -479,18 +480,18 @@ export const PLANUNG_WERKZEUG: Werkzeug = {
   })),
 };
 
-// ═══ Gruppe B (22.10. abends — Entscheidung: „Ja, alle Empfehlungen“): Kalender, Inbox, Aufgaben, Gesundheit, Familie, ZOE ═══════════════════════════════
+// ═══ Gruppe B (22.10. abends — Entscheidung: „Ja, alle Empfehlungen“): Kalender, Inbox, Aufgaben, Gesundheit, Familie, Manni ═══════════════════════════════
 // Adressen bleiben, wie sie sind (alte Links leuchten genau EINEN Punkt — Wächter in tests/werkzeuge.test.ts); in Werkzeugen beider Spaces wandert `?space=`
 // in jedem Ziel mit (die Wahl im Kopf; `mitSpace` aus der Planung oben — EIN Helfer). Gesundheit und Familie gehören fest zu Privat (die Seite legt den Space fest) — dort braucht es den Parameter nicht.
 // „Automationen & Head“ nur, wo es Prozesse (Business) oder einen Head gibt — Heads NUR aus `SEITEN_REGELN` (`automationMitHeads`); Kalender und Inbox haben dort
-// keinen Head (ZOE antwortet) und tragen darum nur ihre Prozesse.
+// keinen Head (Manni antwortet) und tragen darum nur ihre Prozesse.
 
 /** Liegt der Pfad unter einer Seite (gleich oder Unterpfad)? */
 const unterSeite = (pfad: string, seite: string): boolean => pfad === seite || pfad.startsWith(`${seite}/`);
 
 // ─── Kalender — Business UND Privat ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 // Kalender · Planen (`?modus=planen`) · Aufgaben (`?modus=aufgaben`) — dieselben Modi wie der Umschalter der Seite (lib/kalender/modus.ts); nur Business:
-// „Automationen & Head“ (`?s=automationen`: der Prozess Terminbuchung + die Buchungsseiten der Seite; kein Head — `SEITEN_REGELN` gibt dem Kalender ZOE). Fuß:
+// „Automationen & Head“ (`?s=automationen`: der Prozess Terminbuchung + die Buchungsseiten der Seite; kein Head — `SEITEN_REGELN` gibt dem Kalender Manni). Fuß:
 // Einstellungen (`?einstellungen=1` — dieselbe Öffnung wie aus dem Onboarding). Die linke Spalte der Seite (Mini-Monat, Kalender, Planen-Bausteine) steht breit in
 // der Leiste unter diesem Menü (`spalte`).
 type KalenderOrt = 'kalender' | 'planen' | 'aufgaben' | 'einstellungen' | 'automationen';
@@ -526,7 +527,7 @@ export const KALENDER_WERKZEUG: Werkzeug = {
 // ─── Inbox — Business UND Privat ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
 // Inbox (alle Bereiche der Sicht) · Bereiche (je Bereich mit Postfächern der Person — aus der Antwort von GET /api/inbox, die der Server nach Space filtert
 // (`imBereich`); die Seite legt sie als Liste `inbox-bereiche` ab, mit Ungelesen-Zähler) · nur Business: „Automationen & Head“ (`?s=automationen`: der Prozess
-// Anfrage-Eingang; kein Head — die Inbox gehört ZOE) · Fuß Postfächer (`?postfaecher=1`). Die Fächer (Antworten, Nachfassen, Termine …) bleiben in der Seite.
+// Anfrage-Eingang; kein Head — die Inbox gehört Manni) · Fuß Postfächer (`?postfaecher=1`). Die Fächer (Antworten, Nachfassen, Termine …) bleiben in der Seite.
 export const INBOX_BEREICHE = 'inbox-bereiche';
 type InboxOrt = 'inbox' | 'postfaecher' | 'automationen' | `bereich:${string}`;
 export function inboxOrt(k: WerkzeugKontext): InboxOrt {
@@ -654,7 +655,7 @@ export const GESUNDHEIT_WERKZEUG: Werkzeug = {
   name: 'Gesundheit',
   icon: HeartPulse,
   spaces: ['privat'],
-  // /os/ernaehrung und /os/energie leiten in die Gesundheit (next.config.mjs); der Tageslauf gehört zu ZOE, nicht hierher.
+  // /os/ernaehrung und /os/energie leiten in die Gesundheit (next.config.mjs); der Tageslauf gehört zu Manni, nicht hierher.
   pfade: [GESUNDHEIT_PFAD, '/os/sport', '/os/journal', '/os/ritual'],
   start: GESUNDHEIT_PFAD,
   leistenPunkt: 'Gesundheit',
@@ -699,42 +700,45 @@ export const FAMILIE_WERKZEUG: Werkzeug = {
   }),
 };
 
-// ─── ZOE — Business UND Privat ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+// ─── Manni — Business UND Privat ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 // Freigaben · Agenten · Agenten-Werkzeuge: Research · Content · Meeting · Board · Prospecting · Loops · Brain (/os/wissen) · Fuß Empfang (/zoe). Ersetzt die frühere
-// Reiterzeile der ZOE-Seiten (`ZoeReiter`) — EINE Navigation. Kein „Automationen & Head“ (ZOE führt die Agenten selbst).
-interface ZoeOrt { id: string; label: string; icon: LucideIcon; pfad: string; titel: string; gruppe?: string }
-const ZOE_ORTE: readonly ZoeOrt[] = [
-  { id: 'freigaben', label: 'Freigaben', icon: CheckCheck, pfad: '/os/stapel', titel: 'Was ZOE und die Heads vorschlagen — freigeben oder ablehnen' },
-  { id: 'agenten', label: 'Agenten', icon: Bot, pfad: '/os/agenten', titel: 'ZOE und die Heads — Gespräche, Läufe, Einstellungen' },
+// Reiterzeile der Manni-Seiten (`ZoeReiter`) — EINE Navigation. Kein „Automationen & Head“ (Manni führt die Agenten selbst).
+interface ManniOrt { id: string; label: string; icon: LucideIcon; pfad: string; titel: string; gruppe?: string }
+const MANNI_ORTE: readonly ManniOrt[] = [
+  // Vision Control (13.12.): Manni links, Bühne in der Mitte, Plan & Freigaben rechts.
+  { id: 'mission', label: 'Vision Control', icon: Sparkles, pfad: '/os/manni', titel: 'Die Vision weiterbauen, die Firma im Gespräch führen' },
+  { id: 'freigaben', label: 'Freigaben', icon: CheckCheck, pfad: '/os/stapel', titel: 'Was Manni und die Heads vorschlagen — freigeben oder ablehnen' },
+  { id: 'agenten', label: 'Agenten', icon: Bot, pfad: '/os/agenten', titel: 'Manni und die Heads — Gespräche, Läufe, Einstellungen' },
   { id: 'research', label: 'Research', icon: Microscope, pfad: '/os/research', titel: 'Recherche mit Quellen', gruppe: 'Agenten-Werkzeuge' },
   { id: 'content', label: 'Content', icon: PenLine, pfad: '/os/content', titel: 'Beiträge und Texte', gruppe: 'Agenten-Werkzeuge' },
   { id: 'meeting', label: 'Meeting', icon: Mic, pfad: '/os/meeting', titel: 'Meeting → Aufgaben', gruppe: 'Agenten-Werkzeuge' },
   { id: 'board', label: 'Board', icon: Presentation, pfad: '/os/board', titel: 'Reporting & Board', gruppe: 'Agenten-Werkzeuge' },
   { id: 'prospecting', label: 'Prospecting', icon: Radar, pfad: '/os/prospecting', titel: 'Neue Kontakte finden', gruppe: 'Agenten-Werkzeuge' },
-  { id: 'loops', label: 'Loops', icon: Repeat, pfad: '/os/loop', titel: 'Wiederkehrende Abläufe von ZOE' },
+  { id: 'loops', label: 'Loops', icon: Repeat, pfad: '/os/loop', titel: 'Wiederkehrende Abläufe von Manni' },
   { id: 'brain', label: 'Brain', icon: Brain, pfad: '/os/wissen', titel: 'Notizen und Wissen' },
 ];
-const ZOE_EMPFANG = '/zoe';
-export const zoeOrt = (k: WerkzeugKontext): string | null => (unterSeite(k.pfad, ZOE_EMPFANG) ? 'empfang' : ZOE_ORTE.find(o => unterSeite(k.pfad, o.pfad))?.id ?? null);
-export const ZOE_WERKZEUG: Werkzeug = {
+const MANNI_EMPFANG = '/manni';
+export const manniOrt = (k: WerkzeugKontext): string | null => (unterSeite(k.pfad, MANNI_EMPFANG) ? 'empfang' : MANNI_ORTE.find(o => unterSeite(k.pfad, o.pfad))?.id ?? null);
+export const MANNI_WERKZEUG: Werkzeug = {
   id: 'zoe',
-  name: 'ZOE',
+  get name() { return assistentName(); },
   icon: Sparkles,
   spaces: ['privat', 'business'],
-  pfade: [...ZOE_ORTE.map(o => o.pfad), ZOE_EMPFANG],
+  pfade: [...MANNI_ORTE.map(o => o.pfad), MANNI_EMPFANG],
   start: WEG.freigaben(),
-  leistenPunkt: 'ZOE',
-  punkte: ZOE_ORTE.map((o): WerkzeugPunkt => ({
+  // Name wie der Leistenpunkt (ZOE_EINTRAG, lib/make-one/assistent.ts) — seit 13.12. Manni.
+  get leistenPunkt() { return assistentName(); },
+  punkte: MANNI_ORTE.map((o): WerkzeugPunkt => ({
     id: o.id, label: o.label, icon: o.icon, titel: o.titel, ...(o.gruppe ? { gruppe: o.gruppe } : {}),
-    href: k => (o.id === 'freigaben' ? WEG.freigaben(undefined, k.space) : mitSpace(o.pfad, k)), aktiv: k => zoeOrt(k) === o.id,
+    href: k => (o.id === 'freigaben' ? WEG.freigaben(undefined, k.space) : mitSpace(o.pfad, k)), aktiv: k => manniOrt(k) === o.id,
   })),
-  fuss: [{ id: 'empfang', label: 'Empfang', icon: Sparkles, titel: 'Der Empfang — ZOE als ganze Fläche', href: () => ZOE_EMPFANG, aktiv: k => zoeOrt(k) === 'empfang' }],
+  fuss: [{ id: 'empfang', label: 'Empfang', icon: Sparkles, titel: 'Der Empfang — Manni als ganze Fläche', href: () => MANNI_EMPFANG, aktiv: k => manniOrt(k) === 'empfang' }],
 };
 
 /** Alle Werkzeuge — Prozesse und Markttraktion, dann die übrigen Bereiche (Gruppe A, dann Gruppe B). */
 export const WERKZEUGE: readonly Werkzeug[] = [
   PROZESSE_WERKZEUG, MARKTTRAKTION_WERKZEUG, PRODUKTE_WERKZEUG, UNTERNEHMEN_WERKZEUG, FINANZEN_WERKZEUG, PLANUNG_WERKZEUG,
-  KALENDER_WERKZEUG, INBOX_WERKZEUG, AUFGABEN_WERKZEUG, GESUNDHEIT_WERKZEUG, FAMILIE_WERKZEUG, ZOE_WERKZEUG,
+  KALENDER_WERKZEUG, INBOX_WERKZEUG, AUFGABEN_WERKZEUG, GESUNDHEIT_WERKZEUG, FAMILIE_WERKZEUG, MANNI_WERKZEUG,
 ];
 
 /** Zu welchem Werkzeug gehört die Adresse? Höchstens eines (Wächter); sonst null. */

@@ -13,7 +13,7 @@ import { istGesellschaft, gehoertZuPrivat, istGesellschaftId, type GesellschaftI
 import { aktiveEintraege, anzeigeName, gesellschaftVon, type Beschluss, type RegisterDatei, type RegisterGesellschaft } from './modell';
 import { AELTER_HINWEIS, beschlussFolgen, beschlussNummern, buchDokument, fassungAb, folgenFaellig, nummerText, type BeschlussFolge } from './beschluesse';
 import { beschlussAusText, type ImportVorschlag } from './beschluss-import';
-import type { Vorschlag } from '@/lib/zoe/stapel';
+import type { Vorschlag } from '@/lib/manni/stapel';
 
 export class BeschlussFehler extends Error { constructor(msg: string, readonly status: 400 | 403 | 404 | 409 | 413) { super(msg); } }
 
@@ -61,7 +61,7 @@ export async function beschlussFolgenLegen(haushalt: string, person: string, gid
     const stand = await r.ladeRechtStand(haushalt);
     const neu = folgen.filter(f => !stand.marken?.[folgeMarke(f.schluessel)]);
     if (!neu.length) return { gelegt: 0, hinweise };
-    const [{ lege }, { rechtHash }, { headDef }] = await Promise.all([import('@/lib/zoe/stapel'), import('@/lib/recht/check'), import('@/lib/agenten/katalog')]);
+    const [{ lege }, { rechtHash }, { headDef }] = await Promise.all([import('@/lib/manni/stapel'), import('@/lib/recht/check'), import('@/lib/agenten/katalog')]);
     const head = headDef('recht')?.name ?? 'Recht';
     const name = anzeigeName(g);
     const nr = nummerText(beschlussNummern(g.beschluesse).get(b.id));

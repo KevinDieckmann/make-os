@@ -2,7 +2,7 @@
 // Der Fokus-Satz liegt seit 26.09. unter `jahr`, `privat:jahr`, `business:jahr`
 // (lib/make-one/space-regeln.ts `fokusSchluessel`). Wer das nächste Jahr plant,
 // braucht dafür einen eigenen Satz — ohne dass die vielen Leser ohne Jahr
-// (Wochenplaner, Tagesplanung, Kompass, ZOE) umgebaut werden müssen:
+// (Wochenplaner, Tagesplanung, Kompass, Manni) umgebaut werden müssen:
 //   · Je Jahr ein Schlüssel `<basis>:<jahr>` (z. B. `business:jahr:2027`).
 //   · Das LAUFENDE Jahr wird doppelt geschrieben: `<basis>` und `<basis>:<jahr>` —
 //     alte Leser (und der alte Online-Stand, der nur `<basis>` kennt) sehen es wie bisher.

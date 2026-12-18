@@ -13,7 +13,7 @@ import { jsonBegrenzt, jsonZuGross } from '@/lib/zugang/json-grenze';
 import { zuGross, ZU_GROSS } from '@/lib/zugang/umfang';
 import { bauPruefen } from '@/lib/bau/pruefen';
 import { leseZugriff } from '@/lib/store/leseprotokoll';
-import { darfGesundheitSehen } from '@/lib/zoe/raum';
+import { darfGesundheitSehen } from '@/lib/manni/raum';
 import { planungsUmfangFuer } from '@/lib/planung/bereich-sicht-server';
 import { gesundheitSchreibSperre } from '@/lib/datenschutz/gesundheit-einwilligung';
 import { localDay } from '@/lib/zeit';

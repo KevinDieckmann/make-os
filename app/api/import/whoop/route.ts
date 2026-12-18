@@ -17,7 +17,7 @@ import { homedir } from 'os';
 import { join } from 'path';
 import { gunzipSync } from 'zlib';
 import { updateJson } from '@/lib/store/local-db';
-import { speicherFuer } from '@/lib/zoe/raum';
+import { speicherFuer } from '@/lib/manni/raum';
 import { zipEintrag, zyklenLesen, einmischen, istZyklenDatei } from '@/lib/whoop-export';
 import type { VitalsLog } from '@/lib/vitals';
 import { nurInhaber } from '@/lib/zugang/haushalt-inhaber';

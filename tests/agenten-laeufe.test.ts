@@ -127,14 +127,14 @@ describe('Aktionen: abbrechen, neu starten — nur eigene', () => {
     expect(a).toMatchObject({ status: 'fehler', fehler: ABGEBROCHEN, versuche: 3 });
     expect((await laeufeLesen('person-b', JETZT)).find(x => x.id === 'a-eigen-offen')).toMatchObject({ status: 'abgebrochen', aktionen: ['neu-starten'] });
     expect((await post('person-b', { aktion: 'abbrechen', laufId: 'a-eigen-offen' })).status).toBe(409);
-    const { nimm } = await import('@/lib/zoe/auftraege');
+    const { nimm } = await import('@/lib/manni/auftraege');
     expect((await nimm(10)).some(x => x.id === 'a-eigen-offen')).toBe(false);
   });
   it('neu starten: fremder → 404; eigener → neuer Auftrag für die Person (von Hand, kein Takt)', async () => {
     expect((await post('person-b', { aktion: 'neu-starten', laufId: 'a-fremd' })).status).toBe(404);
     const r = await post('person-b', { aktion: 'neu-starten', laufId: 'a-eigen-fertig' });
     expect(r.status, JSON.stringify(r.j)).toBe(200);
-    const { lies } = await import('@/lib/zoe/auftraege');
+    const { lies } = await import('@/lib/manni/auftraege');
     const neu = (await lies()).find(x => x.id === r.j.auftragId)!;
     expect(neu).toMatchObject({ name: LAUF_AGENT, person: 'person-b', anlass: 'Neu gestartet von Hand', eingabe: { art: 'faden', fadenId: 'fd-b2' } });
     expect((await post('person-b', { aktion: 'neu-starten', laufId: 'a-eigen-fertig' })).status).toBe(409); // wartet schon
@@ -233,7 +233,7 @@ describe('Takt (rein): Business-frei, Tageshöchstzahl, Hintergrund-KI aus', () 
     const { zeitplaeneFaellig } = await import('@/lib/agenten/zeitplan');
     const f = await zeitplaeneFaellig(ausWandzeit(`${localTag()}T08:00:00`));
     expect(f.map(x => x.auftrag.person)).toEqual(['person-b']);
-    const { KI_LAEUFE } = await import('@/lib/zoe/takt');
+    const { KI_LAEUFE } = await import('@/lib/manni/takt');
     expect(KI_LAEUFE.has(LAUF_AGENT)).toBe(true);
   });
 });

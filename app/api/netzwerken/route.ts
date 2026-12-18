@@ -9,7 +9,7 @@
 //                                      (+ Datenschutzhinweis erteilt, Art. 13; wiederholbar: ein Retry holt den zweiten Schreibvorgang nach).
 // POST { aktion: 'danke-verzicht', eventId, kontaktId } → „Nicht senden“: bewusst keine Danke-Mail (nimmt sie aus Glocke und Heute).
 //
-// Zugang: eine angemeldete Person im Haushalt des Inhabers. Der Dienstweg (ZOE, Takt, Skripte) darf hier nie schreiben — eine
+// Zugang: eine angemeldete Person im Haushalt des Inhabers. Der Dienstweg (Manni, Takt, Skripte) darf hier nie schreiben — eine
 // Erfassung ist eine menschliche Handlung (Kontakt anlegen, Termin buchen, Meldung an die andere Person) — und ohne Person
 // gar nichts: 403. Nichts wird versendet; die Danke-Mail öffnet nur das Mail-Programm des Geräts.
 

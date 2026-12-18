@@ -1,5 +1,5 @@
 // ─── Löschfristen: der tägliche Takt-Lauf (28.09., U2 #52, Server) ───────────
-// Einmal am Tag (lib/zoe/takt.ts → Systemlauf „loeschfristen“, Tagesmarke im Bestand
+// Einmal am Tag (lib/manni/takt.ts → Systemlauf „loeschfristen“, Tagesmarke im Bestand
 // `crm-loeschfristen`). Zwei Wirkungen, streng getrennt:
 //
 //  · PERSONEN werden NIE automatisch gelöscht. Stehen Kontakte über der Frist
@@ -13,9 +13,9 @@
 //
 // 29.09. (Paket D-B): zuerst — auch wenn der Tageslauf schon gelaufen ist — die GRABSTEINE anwenden, sobald sie sich seit
 // dem letzten Mal geändert haben (nach einem Restore: immer, lib/datenschutz/grabsteine.ts). Danach im Tageslauf:
-// Fingerabdrücke v1 → v2 umrechnen (einmal je Pepper: Sperrliste, Änderungsprotokoll, ZOE-Entscheidungen — nur für
-// Kontakte, die es noch gibt), Löschprotokoll ohne Klartext-Kennung, und die neuen Löschklassen (ZOE-Arbeitslisten,
-// ZOE-Entscheidungen, ZOE-Verlauf, ZOE-Gedächtnis, Postfach-/Kalender-Zwischenspeicher, Umzugs-Kopien im Archiv,
+// Fingerabdrücke v1 → v2 umrechnen (einmal je Pepper: Sperrliste, Änderungsprotokoll, Manni-Entscheidungen — nur für
+// Kontakte, die es noch gibt), Löschprotokoll ohne Klartext-Kennung, und die neuen Löschklassen (Manni-Arbeitslisten,
+// Manni-Entscheidungen, Manni-Verlauf, Manni-Gedächtnis, Postfach-/Kalender-Zwischenspeicher, Umzugs-Kopien im Archiv,
 // Grabsteine); seit 09.10. auch die Agenten-Threads je Person (Frist „zoe-verlauf“); der Altbestand Netzwerk zählt in die Löschfrist-Aufgabe (nie automatisch).
 
 import { promises as fs } from 'fs';
@@ -40,7 +40,7 @@ import {
   vorGrenzeRaus, istUmzugsKopie, archivTag, netzwerkUeberFrist, type LoeschfristenBestand,
 } from './loeschfristen';
 import path from 'path';
-import { ENTSCHEIDUNGEN_PRAEFIX } from '@/lib/zoe/entscheidungen';
+import { ENTSCHEIDUNGEN_PRAEFIX } from '@/lib/manni/entscheidungen';
 import { protokollKennungV1, protokollKennung } from '@/lib/store/aenderungsprotokoll';
 import { pepperFingerabdruck } from '@/lib/datenschutz/pepper';
 import { formatModus } from '@/lib/store/huelle.mjs';
@@ -214,16 +214,16 @@ export async function loeschfristenLauf(jetzt = new Date(), erzwingen = false): 
   // 8 · Löschprotokoll ohne Klartext-Kennung (29.09., #30)
   await schritt('loeschprotokoll', async () => { zaehle('crm-loeschprotokoll', await loeschprotokollBereinigen()); });
 
-  // 9 · ZOE-Arbeitslisten (90 Tage): Protokoll + entschiedene Vorschläge — nur dauerhaft Festgehaltenes (#93)
+  // 9 · Manni-Arbeitslisten (90 Tage): Protokoll + entschiedene Vorschläge — nur dauerhaft Festgehaltenes (#93)
   await schritt('zoe-arbeitslisten', async () => {
     const grenze = stichtag('zoe-arbeitslisten', f['zoe-arbeitslisten'], heute);
-    const { protokollFrist } = await import('@/lib/zoe/protokoll');
-    const { stapelFrist } = await import('@/lib/zoe/stapel');
+    const { protokollFrist } = await import('@/lib/manni/protokoll');
+    const { stapelFrist } = await import('@/lib/manni/stapel');
     zaehle('zoe-protokoll', await protokollFrist(grenze));
     zaehle('zoe-stapel', await stapelFrist(grenze));
   });
 
-  // 10 · ZOE-Entscheidungen (36 Monate): Monatsdateien vor der Frist leeren (Vermerk bleibt)
+  // 10 · Manni-Entscheidungen (36 Monate): Monatsdateien vor der Frist leeren (Vermerk bleibt)
   await schritt('zoe-entscheidungen', async () => {
     const grenzMonat = stichtag('zoe-entscheidungen', f['zoe-entscheidungen'], heute).slice(0, 7);
     for (const d of await fs.readdir(datenOrdner()).catch(() => [] as string[])) {
@@ -253,7 +253,7 @@ export async function loeschfristenLauf(jetzt = new Date(), erzwingen = false): 
     });
   };
   await kuerzen<{ zuletzt?: string }>('zoe-verlauf', 'gespraeche', 'zoe-verlauf', g => g.zuletzt);
-  // 11a · Threads mit ZOE und den Agenten (09.10., Agenten-Datenschicht D8): dieselbe Frist „zoe-verlauf“, je Person ihr eigener Bestand
+  // 11a · Threads mit Manni und den Agenten (09.10., Agenten-Datenschicht D8): dieselbe Frist „zoe-verlauf“, je Person ihr eigener Bestand
   //       (agenten-faeden--<person>) — vorher nur beim nächsten Schreiben des Bestands. Laufende Threads bleiben; Protokoll ohne Inhalte.
   //       Seit E3 (09.10.) über den INDEX: abgelaufene Köpfe raus, ihre Thread-Dateien (agenten-faden--<person>--<id>) samt Tagessicherungen
   //       weg; dazu Waisen (Datei ohne Kopf nach einem Absturz) und Köpfe ohne Datei.

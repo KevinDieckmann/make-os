@@ -232,10 +232,10 @@ describe('Not-Aus stoppt Lauf und Takt', () => {
     expect((await taktSperreFiltern(faellig)).map(f => f.id)).toEqual(['x2', 'x4']);
     expect(await auftragGesperrt({ name: 'head-marketing' })).toBe(ANGEHALTEN);
     expect(await auftragGesperrt({ name: 'head-sales' })).toBeNull();
-    // Die EINE Zeile in lib/zoe/takt.ts ruft den Filter.
+    // Die EINE Zeile in lib/manni/takt.ts ruft den Filter.
     const { readFileSync } = await import('node:fs');
-    expect(readFileSync('lib/zoe/takt.ts', 'utf8')).toMatch(/taktSperreFiltern\(roh1, jetzt\)/);
-    expect(readFileSync('app/api/zoe/auftraege/lauf/route.ts', 'utf8')).toMatch(/auftragGesperrt\(a\)/);
+    expect(readFileSync('lib/manni/takt.ts', 'utf8')).toMatch(/taktSperreFiltern\(roh1, jetzt\)/);
+    expect(readFileSync('app/api/manni/auftraege/lauf/route.ts', 'utf8')).toMatch(/auftragGesperrt\(a\)/);
   });
 
   it('Thread-Lauf und Senden an den Head: abgelehnt, ohne Modell', async () => {
@@ -430,7 +430,7 @@ describe('Plan-Freigabe über den Stapel (Art „plan“)', () => {
     expect(await planStapeln('person-b', 'fd-p4b-plan-0001')).toBe(1);
     expect(await planStapeln('person-b', 'fd-p4b-plan-0001')).toBe(0);
     expect(await planStapeln('person-a', 'fd-p4b-plan-0001')).toBe(0);
-    const { lies } = await import('@/lib/zoe/stapel');
+    const { lies } = await import('@/lib/manni/stapel');
     const v = (await lies('offen')).find(x => x.bezug?.art === 'plan')!;
     expect(v.bezug).toEqual(planBezug('fd-p4b-plan-0001', 'pl-p4b-1'));
     expect(v.person).toBe('person-b');

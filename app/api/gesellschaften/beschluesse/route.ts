@@ -91,7 +91,7 @@ export async function POST(req: Request) {
   if (await firmenFinanzenGesperrt(req)) return nurOperativ(); // operative Konten: keine Firmenfinanzen/kein Management (05.11.)
   const z = await zugang(req);
   if (!z) return NextResponse.json(KEIN_ZUGANG, { status: 403 });
-  // Folgen entstehen nur per Klick einer Person (Sitzung) — nie über den Dienstweg (ZOE, Takt, Skripte).
+  // Folgen entstehen nur per Klick einer Person (Sitzung) — nie über den Dienstweg (Manni, Takt, Skripte).
   if (istDienst(req)) return fehler('Folgen eines Beschlusses legt nur der Klick in der Oberfläche in den Stapel.', 403);
   const alterBau = bauPruefen(req);
   if (alterBau) return alterBau;

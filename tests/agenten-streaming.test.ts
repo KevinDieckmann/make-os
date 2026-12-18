@@ -1,4 +1,4 @@
-// ─── Wächter Streaming für ZOE und den Agenten-Chat (09.10.; AGENTEN_KONZEPT.md C8 Risiko 8 „ohne Streaming wirkt der Chat langsamer“) ──
+// ─── Wächter Streaming für Manni und den Agenten-Chat (09.10.; AGENTEN_KONZEPT.md C8 Risiko 8 „ohne Streaming wirkt der Chat langsamer“) ──
 //   • Format auf der Leitung (lib/http/sse.ts) und Zusammenbau der Messages-API-Ereignisse (lib/ki/nachricht-strom.ts) — rein.
 //   • `askStream` geht durch DIESELBE Schranke wie `askText`: gesperrtes KI-Tor, Budget, Guthaben → kein Stream, kein Netz; Verbrauch wie dort.
 //   • Die Schleife streamt Text und Werkzeug-Stände in Reihenfolge; das Ergebnis ist dasselbe wie ohne Strom.
@@ -24,7 +24,7 @@ const ordner = await vi.hoisted(async () => {
   return o;
 });
 vi.mock('@/lib/brain', async orig => ({ ...(await orig<typeof import('@/lib/brain')>()), gatherBrain: vi.fn(async () => ({})), promptBrain: () => '' }));
-vi.mock('@/lib/zoe/vault', async orig => ({ ...(await orig<typeof import('@/lib/zoe/vault')>()), brainAnweisung: async () => '' }));
+vi.mock('@/lib/manni/vault', async orig => ({ ...(await orig<typeof import('@/lib/manni/vault')>()), brainAnweisung: async () => '' }));
 
 import type { FadenKern } from '@/lib/agenten/faeden';
 import type { StromEreignis } from '@/lib/http/sse';
@@ -291,7 +291,7 @@ describe('Schleife mit `ereignis` (lib/agenten/schleife.ts)', () => {
     NETZ.antworten.push(runde1(), text('Fertig: drei Treffer.'));
     const es: StromEreignis[] = [];
     const s = await schleife({ ...basis(), ereignis: e => es.push(e) });
-    const reihe = es.map(e => (e.art === 'text' ? 'T' : `W:${e.name}:${e.status}`)).filter((x, i, a) => x !== 'T' || a[i - 1] !== 'T');
+    const reihe = es.map(e => (e.art === 'text' ? 'T' : e.art === 'werkzeug' ? `W:${e.name}:${e.status}` : `B:${e.href}`)).filter((x, i, a) => x !== 'T' || a[i - 1] !== 'T');
     expect(reihe).toEqual(['T', 'W:suche_arbeit:laeuft', 'W:suche_arbeit:fertig', 'T']);
     expect(textAus(es)).toBe('Ich schaue nach.\n\nFertig: drei Treffer.');
     expect(s.text).toBe(textAus(es));
@@ -487,31 +487,31 @@ describe('Browser: Strom mit Rückfall auf JSON (lib/http/strom-client.ts)', () 
     const r = await daten.fadenSenden({ aktion: 'senden', agent: { art: 'head', headId: 'sales' }, text: 'x' }, () => {});
     expect(r).toMatchObject({ ok: false, status: 409, text: 'Der Thread hat sich inzwischen geändert.' });
     vi.stubGlobal('fetch', vi.fn(async () => new Response(sseZeile('text', { text: 'Halb' }), { headers: { 'content-type': 'text/event-stream' } })));
-    const u = await daten.zoeFragen({ message: 'x', space: 'privat', zoeFaden: 'neu' }, () => {});
+    const u = await daten.manniFragen({ message: 'x', space: 'privat', zoeFaden: 'neu' }, () => {});
     expect(u).toMatchObject({ ok: false, status: 0, text: daten.STROM_ABGERISSEN });
     vi.unstubAllGlobals();
   });
 
   it('Anzeige: der Text, während er entsteht, und „ruft … auf“', async () => {
     const { Schreibt } = await import('@/components/os/agenten/Chat');
-    const html = renderToStaticMarkup(createElement(Schreibt, { name: 'ZOE', entsteht: { text: 'Ich schaue gerade', werkzeug: 'suche_arbeit' } }));
+    const html = renderToStaticMarkup(createElement(Schreibt, { name: 'Manni', entsteht: { text: 'Ich schaue gerade', werkzeug: 'suche_arbeit' } }));
     expect(html).toContain('Ich schaue gerade');
-    expect(html).toContain('ZOE ruft suche_arbeit auf …');
-    expect(renderToStaticMarkup(createElement(Schreibt, { name: 'ZOE' }))).toContain('ZOE schreibt …');
+    expect(html).toContain('Manni ruft suche_arbeit auf …');
+    expect(renderToStaticMarkup(createElement(Schreibt, { name: 'Manni' }))).toContain('Manni schreibt …');
   });
 });
 
 describe('Verdrahtung (Wächter)', () => {
   it('alle vier Chats schicken über den Strom-Client; nur daten.ts spricht im Agenten-Bereich mit dem Server', async () => {
     const { readFileSync } = await import('node:fs');
-    for (const f of ['components/os/ZoePanel.tsx', 'components/os/ZoeStart.tsx']) {
+    for (const f of ['components/os/ManniPanel.tsx', 'components/os/ManniStart.tsx']) {
       const t = readFileSync(f, 'utf8');
       expect(t, f).toContain("postMitStrom('/api/kimmi'");
       expect(t, f).not.toMatch(/fetch\('\/api\/kimmi'/);
     }
     const d = readFileSync('components/os/agenten/daten.ts', 'utf8');
     expect(d).toContain('postMitStrom(');
-    for (const f of ['ZoeMitte', 'HeadMitte', 'FadenMitte']) expect(readFileSync(`components/os/agenten/${f}.tsx`, 'utf8'), f).toMatch(/entstehendNach\(s, e\)/);
+    for (const f of ['ManniMitte', 'HeadMitte', 'FadenMitte']) expect(readFileSync(`components/os/agenten/${f}.tsx`, 'utf8'), f).toMatch(/entstehendNach\(s, e\)/);
     // Beide Routen prüfen vor dem Strom wie bisher und streamen nur auf Wunsch des Browsers.
     for (const f of ['app/api/kimmi/route.ts', 'app/api/agenten/faden/route.ts']) expect(readFileSync(f, 'utf8'), f).toMatch(/if \(willStrom\(req\)( && [^)]+)?\) return sseAntwort\(req, /);
   });

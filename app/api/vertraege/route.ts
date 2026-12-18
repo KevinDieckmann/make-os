@@ -17,7 +17,7 @@
 //                                                    (lib/brevo/beleg-senden.ts, 14.11.); danach wie `senden`: „versendet“, Akte, Follow-up
 //   finanzen      { id, geber, nehmer, anfrageId? } → unterschriebenes Darlehen in die Finanzplanung übernehmen (lib/vertraege/finanzen.ts) — erst der Klick
 // Zugang: Haushalt des Inhabers (Bestand je Haushalt über `businessHaushaltVon`). Rolle „nur Business“: lesen + Entwürfe — fertigstellen, version,
-// status, senden, finanzen → 403. Der Dienstweg (ZOE, Takt, Skripte) stellt nie fertig, sendet nie und vermerkt nie „versendet“ (403). Gesendet wird nur per Klick.
+// status, senden, finanzen → 403. Der Dienstweg (Manni, Takt, Skripte) stellt nie fertig, sendet nie und vermerkt nie „versendet“ (403). Gesendet wird nur per Klick.
 
 import { NextResponse } from 'next/server';
 import { jsonBegrenzt, jsonZuGross } from '@/lib/zugang/json-grenze';

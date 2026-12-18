@@ -1,10 +1,10 @@
 // ─── Ereignisse im Takt — Konsumenten laden, auswerten, einreihen (09.10., E1 „Ereignisstelle“; nur Server) ──────────────────
-// Wo der Takt fällige Zeitpläne einreiht (lib/zoe/takt.ts `faelligOhnePause`), steht EINE Zeile: `ereignisseFaellig(jetzt)`. Sie liest
+// Wo der Takt fällige Zeitpläne einreiht (lib/manni/takt.ts `faelligOhnePause`), steht EINE Zeile: `ereignisseFaellig(jetzt)`. Sie liest
 // den Bestand `ereignisse--<haushalt>` mit dem Cursor je Konsument und liefert Aufträge für die EINE Warteschlange — kein zweiter
 // Hintergrund-Mechanismus:
 //   · Skill mit Auslöser „Ereignis“ → Auftrag `faden` mit `{ art: 'skill', ausloeser: 'ereignis', ereignisId, eingaben }` (Kennungen des
 //     Bezugs als Eingaben — der Agent holt Inhalte über seine Werkzeuge, nie aus dem Ereignis).
-//   · „An ZOE geben“ → Auftrag `zoe-aufgaben` mit der Auftraggeberin (sofort statt am nächsten Morgen).
+//   · „An Manni geben“ → Auftrag `zoe-aufgaben` mit der Auftraggeberin (sofort statt am nächsten Morgen).
 // Dieselben Sperren wie Zeitpläne (lib/agenten/zeitplan.ts): Nachtruhe 7–22 Uhr, Business-frei (Business-Heads bzw. Business-Aufgaben),
 // Hintergrund-KI der Instanz und der Person, Tageshöchstzahl je Head, Instanz-Budget, Not-Aus (für alle bzw. des Heads), Head aus — dazu
 // fail-closed: Sperre nicht lesbar = warten. Danach filtert der Takt wie jeden Lauf (`sperrenFiltern`: KI-Läufe, Head-Budget, Fehlerpause).
@@ -16,18 +16,18 @@
 import { headDef } from '@/lib/agenten/katalog';
 import type { AgentenEinstellung, LaufAuftrag, Skill, WerkstattBestand } from '@/lib/agenten/typen';
 import { einstellungBestand, skillsHaushaltBestand, skillsPersonBestand, LAUF_AGENT } from '@/lib/agenten/typen';
-import { AUTO_LAEUFE_JE_TAG, autoLaeufeHeute, laufPersonFuerSkill, taktOffen, ZOE_SCHLUESSEL } from '@/lib/agenten/zeitplan';
+import { AUTO_LAEUFE_JE_TAG, autoLaeufeHeute, laufPersonFuerSkill, taktOffen, MANNI_SCHLUESSEL } from '@/lib/agenten/zeitplan';
 import type { Spanne } from '@/lib/arbeitsrahmen/regel';
 import { tagPlus, tagVon, wandzeit } from '@/lib/kalender/zeit';
-import type { Faellig } from '@/lib/zoe/takt';
+import type { Faellig } from '@/lib/manni/takt';
 import { EREIGNIS_NAME, SKILL_EREIGNISSE } from './arten';
 import { auswerten, type AuswertungsLage, type Auswertung, type EreignisBestand, type FaelligesEreignis, type Konsument, type BezugFeld } from './typen';
 import { betrachterFuer, cursorSchreiben, ereignisHaushalt, ereignisseLaden } from './server';
 
 const PERSON = /^[a-z0-9-]{1,40}$/;
-export const ZOE_KONSUMENT = 'zoe-aufgaben';
+export const MANNI_KONSUMENT = 'zoe-aufgaben';
 export const EREIGNIS_ANLASS = 'Takt: Agenten-Ereignis';
-export const ZOE_ANLASS = 'Takt: An ZOE gegeben';
+export const MANNI_ANLASS = 'Takt: An Manni gegeben';
 
 /** Eingaben eines Skill-Laufs aus dem Ereignis (nur Kennungen; Schlüssel wie Eingabe-Felder, höchstens 12 — die Lauf-Route prüft). Rein. */
 const EINGABE_FELD: Readonly<Record<BezugFeld, string>> = {
@@ -62,8 +62,8 @@ export function alsAuftraege(faellig: readonly FaelligesEreignis[]): Faellig[] {
     const k = f.konsument, e = f.ereignis;
     if (k.art === 'zoe-aufgaben') {
       return {
-        id: `ereignis-zoe-${e.nr}`, grund: `ZOE: ${EREIGNIS_NAME[e.art]} — Vorschläge vorbereiten`,
-        auftrag: { art: 'agent' as const, name: 'zoe-aufgaben', eingabe: { ereignisId: e.id, bezugSchluessel: f.bezugSchluessel }, person: f.person, anlass: ZOE_ANLASS },
+        id: `ereignis-zoe-${e.nr}`, grund: `Manni: ${EREIGNIS_NAME[e.art]} — Vorschläge vorbereiten`,
+        auftrag: { art: 'agent' as const, name: 'zoe-aufgaben', eingabe: { ereignisId: e.id, bezugSchluessel: f.bezugSchluessel }, person: f.person, anlass: MANNI_ANLASS },
       };
     }
     const lauf: LaufAuftrag = { art: 'skill', skillId: k.skillId!, headId: k.headId, ausloeser: 'ereignis', ereignisId: e.id, eingaben: laufEingaben(f) };
@@ -107,7 +107,7 @@ async function skillKonsument(s: Skill, person: string | null, einst: AgentenEin
   };
 }
 
-/** Alle Konsumenten der Instanz (Werkstatt des Haushalts, je Person) + der ZOE-Aufgaben-Lauf. Wie `kandidatenLaden` (lib/agenten/zeitplan.ts). */
+/** Alle Konsumenten der Instanz (Werkstatt des Haushalts, je Person) + der Manni-Aufgaben-Lauf. Wie `kandidatenLaden` (lib/agenten/zeitplan.ts). */
 async function laden(): Promise<Geladen | null> {
   const { loadJson } = await import('@/lib/store/local-db');
   const { ladeKonten } = await import('@/lib/zugang/konten');
@@ -143,13 +143,13 @@ async function laden(): Promise<Geladen | null> {
     const w = await loadJson<WerkstattBestand>(skillsPersonBestand(p));
     for (const s of w?.skills ?? []) { const k = await skillKonsument(s, p, einst, 'person'); if (k) konsumenten.push(k); }
   }
-  konsumenten.push({ schluessel: ZOE_KONSUMENT, art: 'zoe-aufgaben', arten: ['aufgabe-zoe'], headId: ZOE_SCHLUESSEL, headBereich: null, person: null, betrachter: null });
+  konsumenten.push({ schluessel: MANNI_KONSUMENT, art: 'zoe-aufgaben', arten: ['aufgabe-zoe'], headId: MANNI_SCHLUESSEL, headBereich: null, person: null, betrachter: null });
   return { haushalt, bestand, konsumenten, instanz, personen };
 }
 
-/** Die Lage für die Auswertung: Warteschlange, Business-frei, Hintergrund-KI je Person, offene ZOE-Aufgaben (nur bei Bedarf geladen). */
+/** Die Lage für die Auswertung: Warteschlange, Business-frei, Hintergrund-KI je Person, offene Manni-Aufgaben (nur bei Bedarf geladen). */
 async function lageLaden(g: Geladen, jetzt: Date): Promise<AuswertungsLage> {
-  const { lies } = await import('@/lib/zoe/auftraege');
+  const { lies } = await import('@/lib/manni/auftraege');
   const { kiSchalterFuer } = await import('@/lib/datenschutz/ki-einstellungen');
   const { businessFreiFensterFuer } = await import('@/lib/arbeitsrahmen/server');
   const jetztWand = wandzeit(jetzt), heute = tagVon(jetztWand);
@@ -161,23 +161,23 @@ async function lageLaden(g: Geladen, jetzt: Date): Promise<AuswertungsLage> {
     frei.set(p, await businessFreiFensterFuer(p, tagPlus(heute, -1), tagPlus(heute, 1)));
     kiJe.set(p, !!(await kiSchalterFuer(p)).hintergrund);
   }
-  // Offene ZOE-Aufgaben nur laden, wenn ein „An ZOE gegeben“ nach dem Cursor liegt.
-  const ab = g.bestand.cursor[ZOE_KONSUMENT]?.nr ?? 0;
-  let zoeOffen = new Map<string, { business: boolean }>();
+  // Offene Manni-Aufgaben nur laden, wenn ein „An Manni gegeben“ nach dem Cursor liegt.
+  const ab = g.bestand.cursor[MANNI_KONSUMENT]?.nr ?? 0;
+  let manniOffen = new Map<string, { business: boolean }>();
   if (g.bestand.eintraege.some(e => e.art === 'aufgabe-zoe' && e.nr > ab)) {
-    const [{ ladeAufgabenUngefiltert }, { zoeZuBearbeiten }, { spaceVonAufgabe }] = await Promise.all([import('@/lib/aufgaben/speicher'), import('@/lib/aufgaben/zoe'), import('@/lib/make-one/space-regeln')]);
+    const [{ ladeAufgabenUngefiltert }, { manniZuBearbeiten }, { spaceVonAufgabe }] = await Promise.all([import('@/lib/aufgaben/speicher'), import('@/lib/aufgaben/manni'), import('@/lib/make-one/space-regeln')]);
     const st = await ladeAufgabenUngefiltert();
-    zoeOffen = new Map(zoeZuBearbeiten(st.tasks, { person: null, jetzt: jetzt.toISOString() }).map(t => [t.id, { business: spaceVonAufgabe(t) === 'business' }]));
+    manniOffen = new Map(manniZuBearbeiten(st.tasks, { person: null, jetzt: jetzt.toISOString() }).map(t => [t.id, { business: spaceVonAufgabe(t) === 'business' }]));
   }
   return {
     jetzt, jetztWand, heute, auftraege, instanz: g.instanz,
     kiPerson: p => kiJe.get(p) ?? false,
     frei: p => frei.get(p) ?? [],
     taktOffen, hoechstzahl: AUTO_LAEUFE_JE_TAG,
-    autoLaeufeHeute: h => (h === ZOE_SCHLUESSEL
+    autoLaeufeHeute: h => (h === MANNI_SCHLUESSEL
       ? auftraege.filter(a => a.name === 'zoe-aufgaben' && a.tag === heute && !!a.eingabe?.ereignisId).length
       : autoLaeufeHeute(h, heute, auftraege)),
-    zoeAufgabe: id => zoeOffen.get(id) ?? null,
+    zoeAufgabe: id => manniOffen.get(id) ?? null,
   };
 }
 
@@ -190,7 +190,7 @@ async function auswertung(jetzt: Date): Promise<{ g: Geladen; a: Auswertung } | 
 }
 
 /**
- * Die EINE Zeile im Takt (lib/zoe/takt.ts): fällige Ereignis-Läufe als Aufträge. Liest nur. Fehler → nichts (der Takt läuft weiter).
+ * Die EINE Zeile im Takt (lib/manni/takt.ts): fällige Ereignis-Läufe als Aufträge. Liest nur. Fehler → nichts (der Takt läuft weiter).
  */
 export async function ereignisseFaellig(jetzt: Date = new Date()): Promise<Faellig[]> {
   try {
@@ -218,13 +218,13 @@ export async function ereignisCursorNachziehen(jetzt: Date = new Date()): Promis
 
 /**
  * Sofort (nicht erst zum nächsten Takt): fällige Ereignis-Läufe durch DIESELBEN Filter wie jeder Takt-Lauf (`sperrenFiltern`) und einreihen.
- * Für „An ZOE geben“ — der Arbeiter holt den Auftrag binnen Sekunden. Wirft nie; liefert die Zahl der neu eingereihten.
+ * Für „An Manni geben“ — der Arbeiter holt den Auftrag binnen Sekunden. Wirft nie; liefert die Zahl der neu eingereihten.
  */
 export async function ereignisseAnstossen(jetzt: Date = new Date()): Promise<number> {
   try {
     const roh = await ereignisseFaellig(jetzt);
     if (!roh.length) return 0;
-    const [{ sperrenFiltern }, { reihe }] = await Promise.all([import('@/lib/zoe/takt'), import('@/lib/zoe/auftraege')]);
+    const [{ sperrenFiltern }, { reihe }] = await Promise.all([import('@/lib/manni/takt'), import('@/lib/manni/auftraege')]);
     const dran = await sperrenFiltern(roh, jetzt);
     if (!dran.length) return 0;
     return (await reihe(dran.map(f => f.auftrag), jetzt)).angelegt.length;

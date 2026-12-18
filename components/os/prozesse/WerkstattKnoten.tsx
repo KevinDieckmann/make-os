@@ -4,7 +4,7 @@
 // „Stil wie ein n8n-Editor, aber in Klar·DARK und mit unseren Dingen“: abgerundetes Quadrat mit Symbol, Name darunter, kleine Unterzeile; Eingang links,
 // Ausgänge rechts als Andockpunkte; „+“ am freien Ausgang; Auslöser mit Blitz-Marke; Agent breiter mit drei Andockpunkten unten (Modell · Gedächtnis ·
 // Werkzeuge) und den angedockten Teilen als kleine runde Knoten darunter; Raute mit vier festen Andockpunkten. Unsere Formen bleiben erkennbar (Miro-Farben —
-// Schritt grün, Nachricht gelb, Raute ruhig, Erinnerung orange, Agent im Ton der ZOE-Kugel), Farbe nie allein (Symbol + Text). Rechnet nichts: Maße und
+// Schritt grün, Nachricht gelb, Raute ruhig, Erinnerung orange, Agent im Ton der Manni-Kugel), Farbe nie allein (Symbol + Text). Rechnet nichts: Maße und
 // Anschlüsse kommen fertig aus lib/prozesse/werkstatt-lage.ts.
 
 import type { ComponentType, ReactNode, SVGProps } from 'react';

@@ -62,7 +62,7 @@ describe('A2 — alte Tabs nach dem Hochladen', () => {
     expect(await gespeichert()).toEqual(vorher);
     const ok = await patch({ ops: [{ op: 'upsert', task: { ...a1, title: 'aus dem neuen Tab' }, stand: a1.stand }] }, sitzung('kevin', { 'x-make-bau': 'bau-neu' }));
     expect(ok.status).toBe(200);
-    // Dienstweg (ZOE, Takt) trägt keine Build-Kennung — er läuft im selben Bau.
+    // Dienstweg (Manni, Takt) trägt keine Build-Kennung — er läuft im selben Bau.
     const a1neu = (await lesen()).state.tasks.find(t => t.id === 'a1')!;
     expect((await patch({ ops: [{ op: 'upsert', task: { ...a1neu, priority: 'high' }, stand: a1neu.stand }] }, dienst('malin'))).status).toBe(200);
     // PUT aus einem alten Tab ebenso.

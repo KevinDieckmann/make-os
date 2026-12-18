@@ -1,5 +1,5 @@
 // ─── Kalender — Jobs im Takt, gestaffelt (Upload U1 M4, 29.09.) ─────────────
-// Der Takt (app/api/zoe/takt, jede Minute) hat drei iCloud-Jobs: den Abgleich (alle 5 Min.), die Tagessicherung (nachts)
+// Der Takt (app/api/manni/takt, jede Minute) hat drei iCloud-Jobs: den Abgleich (alle 5 Min.), die Tagessicherung (nachts)
 // und den Event-Spiegel (alle 30 Min.). Früher starteten sie im selben Takt gleichzeitig — beim ersten Start nach einem
 // Upload alle drei auf einmal gegen iCloud. Jetzt höchstens EINER je Takt, in dieser Reihenfolge:
 //   1. Abgleich, wenn fällig (Kalender frisch halten; nie während einer iCloud-Pause, `naechsterVersuchFaellig`)

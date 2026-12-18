@@ -10,7 +10,7 @@
 //   lead-sql          Firma (CRM) bzw. Person (Kartei) wird SQL
 //   neuer-lead        neue Anfrage (/api/crm/anfrage)
 //   termin-abgesagt   iCloud-Abgleich: ein Termin mit CRM-Bezug wurde vom Gegenüber abgesagt (lib/kalender/icloud.ts)
-//   aufgabe-zoe       „An ZOE geben“ (lib/zoe/aufgaben-werkzeuge.ts) — stößt den ZOE-Aufgaben-Lauf sofort an (intern, kein Skill-Auslöser)
+//   aufgabe-zoe       „An Manni geben“ (lib/manni/aufgaben-werkzeuge.ts) — stößt den Manni-Aufgaben-Lauf sofort an (intern, kein Skill-Auslöser)
 //   webhook           Prozesse (21.10., B1): ein scharfer Webhook eines Prozesses hat einen Eingang angenommen (lib/prozesse/webhook-server.ts) —
 //                     intern (kein Skill-Auslöser), nur Kennungen (Prozess, Eingang); gestartet wird erst vom Prozess-Motor (Etappe C)
 // Prozesse C1 (21.10., „Laufen intern“) — aus VORHANDENEN Schreibwegen, nie aus einer neuen Abfrage (lib/ereignisse/quellen.ts):
@@ -70,7 +70,7 @@ const EREIGNIS_NAME_KUNDENGEWINNUNG: Readonly<Record<(typeof EREIGNISSE_KUNDENGE
 /** Wie die Arten heißen (Skill-Editor, „bei: …“, Head of IT, Heads-Paket). */
 export const EREIGNIS_NAME: Readonly<Record<SkillEreignis, string>> = {
   'neue-mail': 'neue Mail', 'neue-whatsapp': 'neue WhatsApp-Nachricht', 'neuer-lead': 'neuer Lead', 'lead-sql': 'Lead wird SQL',
-  'deal-stufe': 'Deal in neuer Stufe', zahlungseingang: 'Zahlungseingang', 'termin-abgesagt': 'Termin abgesagt', 'aufgabe-zoe': 'an ZOE gegeben',
+  'deal-stufe': 'Deal in neuer Stufe', zahlungseingang: 'Zahlungseingang', 'termin-abgesagt': 'Termin abgesagt', 'aufgabe-zoe': 'an Manni gegeben',
   'neue-aufgabe': 'neue Aufgabe', 'termin-vorbei': 'Termin vorbei', 'frist-naht': 'Frist naht', 'neues-medium': 'neues Bild oder Video',
   webhook: 'Webhook von außen',
   'mandat-angelegt': 'Mandat angelegt', 'mandat-beendet': 'Mandat beendet', 'rechnung-gestellt': 'Rechnung gestellt',

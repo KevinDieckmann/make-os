@@ -1,12 +1,12 @@
 // ─── MAKE OS — Aufgaben: Säuberung im Schreibweg (rein, 28.09. abends) ──────
-// Eine Aufgabe von außen (Browser, ZOE, alte Fenster): nur bekannte Felder, Texte begrenzt. Listen werden NIE
+// Eine Aufgabe von außen (Browser, Manni, alte Fenster): nur bekannte Felder, Texte begrenzt. Listen werden NIE
 // still gekürzt (CLAUDE.md „Nie abschneiden, ablehnen“) — wer über eine Grenze will, bekommt einen Fehlertext,
 // die Route antwortet 413. Genutzt von /api/state/tasks und /api/tasks/create. Tests: tests/aufgaben-struktur.test.ts.
 
 import { istEinzelMarke } from './archiv-einzeln';
 import type {
   Task, TaskStatus, AufgabeBezug, AufgabeKommentar, AufgabenListe, AufgabenStatus, Project, ProjectCategory, AufgabenGruppe, AufgabenVorlage,
-  EigenesFeld, FeldTyp, FeldWert, Wiederholung, WiederholungRegel, ZoeAuftrag, ZoeStatus, ProjektStatus, VorlageAufgabe, VorlageInhalt,
+  EigenesFeld, FeldTyp, FeldWert, Wiederholung, WiederholungRegel, ManniAuftrag, ManniStatus, ProjektStatus, VorlageAufgabe, VorlageInhalt,
 } from '@/types/tasks';
 import type { Owner, Priority } from '@/types/common';
 import { istSpaceId, istSonstigeProjekt, TASK_STATUS } from './struktur';
@@ -45,7 +45,7 @@ export const AUFGABEN_GRENZEN = {
   rotation: 20,
   /** Übersprungene Termine einer Serie (29.09.). */
   ausnahmen: 1000,
-  /** Zeichen des Hinweises an ZOE (= ZOE_VORSCHLAG_GRENZEN.hinweis in lib/aufgaben/zoe.ts). */
+  /** Zeichen des Hinweises an Manni (= ZOE_VORSCHLAG_GRENZEN.hinweis in lib/aufgaben/manni.ts). */
   zoeHinweis: 1000,
   /** Zeichen des Vorlagen-Inhalts (JSON). */
   vorlageZeichen: 200_000,
@@ -181,7 +181,7 @@ export function taskSauber(o: unknown): Task | null {
     vorlageId: kennung(t.vorlageId),
     vorlageVersion: Number.isInteger(t.vorlageVersion) && (t.vorlageVersion as number) >= 1 && (t.vorlageVersion as number) <= 99_999 ? (t.vorlageVersion as number) : undefined,
     serieId: kennung(t.serieId),
-    zoe: zoeSauber(t.zoe),
+    zoe: manniSauber(t.zoe),
     // Papierkorb (29.09.)
     geloeschtAm: zeitpunkt(t.geloeschtAm),
     geloeschtMit: kennung(t.geloeschtMit),
@@ -250,12 +250,12 @@ export function listeSauber(o: unknown): AufgabenListe | null {
   };
 }
 
-// ── Vertiefung (28.09. spät): Gruppen, Notizen, eigene Felder, Abhängigkeiten, Wiederholung, ZOE, Vorlagen ──
+// ── Vertiefung (28.09. spät): Gruppen, Notizen, eigene Felder, Abhängigkeiten, Wiederholung, Manni, Vorlagen ──
 
 const PROJEKT_STATUS: readonly ProjektStatus[] = ['aktiv', 'pausiert', 'abgeschlossen'];
 const FELD_TYPEN: readonly FeldTyp[] = ['text', 'zahl', 'betrag', 'datum', 'auswahl', 'link', 'person'];
 const REGELN: readonly WiederholungRegel[] = ['taeglich', 'woechentlich', 'monatlich', 'jaehrlich', 'werktage'];
-const ZOE_STATUS: readonly ZoeStatus[] = ['offen', 'in_arbeit', 'wartet_freigabe', 'freigegeben', 'abgelehnt'];
+const MANNI_STATUS: readonly ManniStatus[] = ['offen', 'in_arbeit', 'wartet_freigabe', 'freigegeben', 'abgelehnt'];
 /**
  * Besitz/Zuständigkeit (30.10., neutral — vorher nur zwei feste Speichernamen): ein Speichername (Konto) oder „both“. Welche Person es
  * gibt, prüft der Schreibweg gegen die Konten (`aufgabePruefen`); hier nur die Form. Altbestand liest sich bit-gleich.
@@ -430,15 +430,15 @@ export function wiederholungSauber(v: unknown): Wiederholung | undefined {
   return raus;
 }
 
-/** ZOE an einer Aufgabe: Status Pflicht, Stapel-Kennung, Auftraggeberin (Speichername), Hinweis (≤ 1.000, sonst 413). */
-export function zoeSauber(v: unknown): ZoeAuftrag | undefined {
+/** Manni an einer Aufgabe: Status Pflicht, Stapel-Kennung, Auftraggeberin (Speichername), Hinweis (≤ 1.000, sonst 413). */
+export function manniSauber(v: unknown): ManniAuftrag | undefined {
   if (!v || typeof v !== 'object') return undefined;
   const z = v as Record<string, unknown>;
-  if (!ZOE_STATUS.includes(z.status as ZoeStatus)) return undefined;
+  if (!MANNI_STATUS.includes(z.status as ManniStatus)) return undefined;
   const stapelId = kennung(z.stapelId);
   const von = typeof z.von === 'string' && PERSON.test(z.von) ? z.von : undefined;
-  const hinweis = textOderAblehnen(z.hinweis, AUFGABEN_GRENZEN.zoeHinweis, 'Der Hinweis an ZOE')?.trim();
-  return { status: z.status as ZoeStatus, ...(stapelId ? { stapelId } : {}), ...(von ? { von } : {}), ...(hinweis ? { hinweis } : {}) };
+  const hinweis = textOderAblehnen(z.hinweis, AUFGABEN_GRENZEN.zoeHinweis, 'Der Hinweis an Manni')?.trim();
+  return { status: z.status as ManniStatus, ...(stapelId ? { stapelId } : {}), ...(von ? { von } : {}), ...(hinweis ? { hinweis } : {}) };
 }
 
 /** NUR LESEN (Altbestand/Exporte, 06.10.): eine Gruppe im Projekt. Neue Gruppen lehnt der Schreibweg ab (speicher.ts). */

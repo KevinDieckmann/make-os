@@ -4,7 +4,7 @@
 //   · Verbinden: Anmeldung vor dem Speichern geprüft, falsches Passwort → nichts gespeichert, Zugangsdaten nie in Antworten
 //     und nie im Klartext auf der Platte, Drossel nach Fehlversuchen, Dienstweg/fremde Konten 403
 //   · Trennung: Termine aus Malins Verbindung sieht Kevin nur als „Belegt“ (ohne Titel, ohne Kalendernamen) — überall, wo
-//     maskiert wird (Kalender, ZOE, Zwischenspeicher); umgekehrt genauso; der Haushalts-Kalender bleibt geteilt wie bisher
+//     maskiert wird (Kalender, Manni, Zwischenspeicher); umgekehrt genauso; der Haushalts-Kalender bleibt geteilt wie bisher
 //   · Schreiben: in Malins Kalender nur Malin (mit IHREM Zugang), Kevin → 403
 //   · geteilte Kalender (in beiden Konten) zählen nur einmal; Kalender einzeln ausblenden
 //   · Übergang Umgebung → Kevin: ohne Eintrag gilt die Server-Einrichtung, ein Eintrag ersetzt sie, „Trennen“ schaltet sie ab
@@ -182,13 +182,13 @@ describe('Trennung der Sichten', () => {
     expect(e.text).not.toContain('Arzttermine');
   });
 
-  it('auch für ZOE, den Zwischenspeicher und den Systemlauf (Mac-Zulieferer): Malins Termine nur als „Belegt“', async () => {
+  it('auch für Manni, den Zwischenspeicher und den Systemlauf (Mac-Zulieferer): Malins Termine nur als „Belegt“', async () => {
     await verbindeMalin();
-    const { termineFuerZoe } = await import('@/lib/kalender/zoe-sicht-server');
-    const z = await termineFuerZoe('kevin', '2026-10-06', '2026-10-13');
+    const { termineFuerManni } = await import('@/lib/kalender/manni-sicht-server');
+    const z = await termineFuerManni('kevin', '2026-10-06', '2026-10-13');
     expect(JSON.stringify(z)).not.toContain('Yoga');
     expect(z.termine.filter(t => t.maskiert)).toHaveLength(2);
-    const zm = await termineFuerZoe('malin', '2026-10-06', '2026-10-13');
+    const zm = await termineFuerManni('malin', '2026-10-06', '2026-10-13');
     expect(JSON.stringify(zm)).toContain('Yoga');
     const cache = JSON.stringify(await db.loadJson('calendar-cache'));
     expect(cache).toContain('"persoenlich":"malin"');
@@ -252,7 +252,7 @@ describe('Schreiben', () => {
     expect(Object.values(mal.kalender.home.objekte).some(o => o.ics.includes('Massage 2'))).toBe(true);
   });
 
-  it('auch der Server-Weg (ZOE, Spiegel) legt nichts im Kalender einer anderen Person an', async () => {
+  it('auch der Server-Weg (Manni, Spiegel) legt nichts im Kalender einer anderen Person an', async () => {
     await verbindeMalin();
     const { terminAnlegenServer } = await import('@/lib/kalender/termin-server');
     await expect(terminAnlegenServer({ titel: 'Block', start: `${TAG}T15:00:00`, ende: `${TAG}T16:00:00`, wer: 'kevin', kalender: 'Kalender · Malin', von: 'kevin' }, { art: 'system', id: 'test' } as never)).rejects.toMatchObject({ status: 403 });
@@ -270,7 +270,7 @@ describe('Blöcke ins eigene Konto (Kevin 07.10.)', () => {
     expect(P.blockZielKennung(k, ['b', 'c'])).toBeUndefined();
   });
 
-  it('Malins Block (Planen/ZOE) landet in IHREM iCloud — mit ihrem Zugang, nicht im Haushalts-Kalender', async () => {
+  it('Malins Block (Planen/Manni) landet in IHREM iCloud — mit ihrem Zugang, nicht im Haushalts-Kalender', async () => {
     await verbindeMalin();
     const { blockAnlegen } = await import('@/lib/planung/bloecke-server');
     await blockAnlegen('malin', { date: TAG, startMin: 14 * 60, dauerMin: 60, titel: 'Fokus Buchhaltung', art: 'fokus' as never }, SYS);

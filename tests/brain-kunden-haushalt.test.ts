@@ -1,5 +1,5 @@
-// ─── ZOE-Kontext (28.09.): Kunden/Mandate nur für Personen im Haushalt des Inhabers ───────────────────
-// `gatherBrain` nahm `kundenAusMandaten` für jede Person in den Live-Zustand (→ ZOE-Prompt) — auch für ein Konto
+// ─── Manni-Kontext (28.09.): Kunden/Mandate nur für Personen im Haushalt des Inhabers ───────────────────
+// `gatherBrain` nahm `kundenAusMandaten` für jede Person in den Live-Zustand (→ Manni-Prompt) — auch für ein Konto
 // aus einem fremden Haushalt. Jetzt nur mit `personImHaushaltDesInhabers`. Eigener Datenordner, erfundene Daten.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { mkdtempSync, rmSync } from 'node:fs';

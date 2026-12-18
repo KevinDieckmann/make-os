@@ -120,7 +120,7 @@ export interface PlanVorlage {
   name: string;
   woche: Woche;
   notiz?: string;
-  /** Von ZOE vorgeschlagen und von der Person übernommen (nur Anzeige). */
+  /** Von Manni vorgeschlagen und von der Person übernommen (nur Anzeige). */
   vonZoe?: true;
 }
 /** Phase einer Block-Woche: Aufbau (voll), Deload (leichter), Taper (vor dem Wettkampf). */

@@ -41,7 +41,7 @@ abgekündigt, v1-Webhooks entfernt). Der alte gemeinsame Weg (`lib/oauth.ts` who
 - **Immer aktuell:** Webhook `POST /api/whoop/webhook` (Register-Klasse `offen`, `OFFEN_ERLAUBT`, Middleware `WHOOP_WEBHOOK` nur POST): Signatur
   `X-WHOOP-Signature` = base64(HMAC-SHA256(Zeitstempel + ROHKÖRPER, Client Secret)) zeitkonstant → sonst 401 (gedrosselt); ≤ 64 KB; nur bekannte
   `user_id` → Person (unbekannt: 200, nichts); idempotent über `trace_id`; schnell 200 leer, Arbeit per `after` (`*.deleted` → `whoopEntfernen`, sonst
-  Abgleich). Takt `whoopJobsImTakt` (in `/api/zoe/takt`): stündlich, mit Webhook in den letzten 48 h alle 6 h (Strain hat keinen Webhook). Morgenlauf
+  Abgleich). Takt `whoopJobsImTakt` (in `/api/manni/takt`): stündlich, mit Webhook in den letzten 48 h alle 6 h (Strain hat keinen Webhook). Morgenlauf
   (Gesundheits-Takt) holt je Person frisch (`whoopFrischFuer`, ≤ 30 s) — der Sonderfall „nur kevin“ ist weg.
 - **Routen** `/api/whoop/{status,verbinden,rueckruf,trennen,abgleich}` — Klasse `person`, Tor `eigenePerson(req, …, NUR_SELBST_WHOOP)` (Dienstweg 403,
   keine Personen-Parameter); Status liefert eigene letzte Werte mit `leseZugriff(…, 'gesundheit')`. Cross-Site-Ausnahme NUR `/api/whoop/rueckruf`
@@ -54,7 +54,7 @@ abgekündigt, v1-Webhooks entfernt). Der alte gemeinsame Weg (`lib/oauth.ts` who
   Export darunter). Tests `tests/whoop-*.test.ts`, Fake `tests/fixtures/whoop-fake.ts` (Rotation, Seiten, 429, Widerruf, mehrere Konten).
 
 ## Körper-Profil je Person — keine persönlichen Gesundheitsinhalte im Code (08.10. abends, Branch `privat-raus-koerper`; UPDATES.md)
-Kevin (Fragebogen Teil 3): „Alles als eigene Daten je Person/Instanz … Körper-Reiter sieht nur die Person selbst … ZOE nutzt
+Kevin (Fragebogen Teil 3): „Alles als eigene Daten je Person/Instanz … Körper-Reiter sieht nur die Person selbst … Manni nutzt
 Gesundheitsinhalte nur mit Einwilligung ‚an die KI‘“.
 - **Körper-Profil** (Leitsatz, was Aufmerksamkeit braucht, Hebel mit Kennzahl-Kennung, Stufenplan, Zusammenhänge, Hinweis, Anzeige-Einstellungen
   Symptom-Regler/Zähler „Sauber geblieben“/Sätze unter Routinen) = Bestand `speicherFuer('gesundheit-koerper', person)`; rein `lib/gesundheit/koerper.ts`,
@@ -76,7 +76,7 @@ Gesundheitsinhalte nur mit Einwilligung ‚an die KI‘“.
   Anzeige-Einstellung oder Einträge), sonst aus; „zählt“ nur über `modulZaehlt` (an + 60 Tage geführt). Server lesen den Stand über
   `moduleFuer`/`moduleUndKoerper`, Schreibwege rufen `modulSchreibSperre` NACH der Einwilligungs-Sperre (409); ein ausgeschaltetes Modul liefert für
   andere Konten serverseitig nichts (stand, haut, streak). Neues Modul = `GESUNDHEIT_MODULE` + `MODUL_INFO` + Prüfung in `kennzahlenFuer`. Termin-/Block-
-  Muster nur `lib/gesundheit/muster.ts` (allgemeine Begriffe; Wächter-Wortliste in tests/privat-neutral.test.ts). Offen: ZOE-Werkzeuge (lib/zoe) prüfen
+  Muster nur `lib/gesundheit/muster.ts` (allgemeine Begriffe; Wächter-Wortliste in tests/privat-neutral.test.ts). Offen: Manni-Werkzeuge (lib/manni) prüfen
   das Modul noch nicht.
 - **Übernahme des Altbestands:** die einmaligen Übernahme-Module (`lib/altbestand/*`, Variable `MAKE_OS_ALTBESTAND_PERSON`, Start-Haken in
   `lib/store/betrieb.ts`, Onboarding-Schritt 0.5) sind am 23.11. entfernt — im Code steht kein persönlicher Inhalt mehr (Git-Verlauf hält den alten
@@ -101,7 +101,7 @@ mit einstellbar sein.“
   privat`. Routine-Kategorie `erholung` (Gesundheit über `istGesundheitsKategorie`). `Task.erholung` nur Space Privat (Säuberung verwirft sonst).
   Kapazität: Erholungs-Blöcke im Arbeitsfenster über `Belegt.erholung` NUR als Termin-Stunden (kein eigener Wert, keine Art, kein Umschalten). Zeit:
   `ERHOLUNG_ZEIT_SCHLUESSEL` = `privat:erholung` (lib/zeitmessung/erholung.ts, `erholungStarten`, `fokusFuerTermin({ erholung })`). Heute-Widget
-  `erholung` (nur eigene, Standard nur Privat), Karte `ErholungZielePlanung` in Kalender › Planen (Woche) und Planung › Monat (nur lesen). ZOE nur über
+  `erholung` (nur eigene, Standard nur Privat), Karte `ErholungZielePlanung` in Kalender › Planen (Woche) und Planung › Monat (nur lesen). Manni nur über
   `gatherBrain` mit Einwilligung (b) (`Brain.erholung`, `<daten quelle="erholung">`).
 - Erholungs-Ziele und Fokus-Satz liegen bewusst im Art.-9-Bestand, nicht in `ziele-eigen`/`fokus-eigen`. Wächter `tests/erholung-{modell,route,ueberall}.test.ts`,
   Messlatte-Marke `erholung--kevin`.
@@ -114,7 +114,7 @@ mit einstellbar sein.“
 - Route `/api/state/ernaehrung`: GET (+ `ich`, `personen`, `budget`), **PATCH `{ ops }`** für alle Änderungen (kein
   Voll-Stand zurückschreiben — zu zweit am Handy), PUT nur Altweg. `/api/ernaehrung/vorschlag` (Woche für alle Profile,
   mit Rezepten, Vorrat abgezogen), `/api/ernaehrung/rezept` (ein Rezept, hängt am Plan-Feld). Nur Haushalt des Inhabers.
-- Ansicht `components/os/ErnaehrungView.tsx` (in Gesundheit → Ernährung eingebettet); ZOE `einkauf_setzen` (frei).
+- Ansicht `components/os/ErnaehrungView.tsx` (in Gesundheit → Ernährung eingebettet); Manni `einkauf_setzen` (frei).
 - **Profile nur selbst oder geteilt (08.10., Kevin, Branch `malin-sicht`):** Einkauf, Plan, Gerichte bleiben gemeinsam; Konto-Profile (Bedarf, Ziel,
   Unverträgliches) sieht nur die Person selbst, außer sie teilt Gesundheit mit der anfragenden Person (`darfGesundheitSehen`); Gäste-Profile für alle.
   EINE Filterstelle `profileFuerBetrachter` (lib/ernaehrung/modell.ts) für jede Antwort der Route (GET/PATCH/PUT, `ausliefern`). Ein Schritt auf ein

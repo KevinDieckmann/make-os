@@ -46,7 +46,7 @@ const GRUPPEN: { id: Gruppe; label: string; farbe: string }[] = [
   { id: 'woche', label: 'Nächste 7 Tage', farbe: LEUCHT.business }, { id: 'spaeter', label: 'Später', farbe: C.inkLeise },
 ];
 const QUELLE_LABEL: Record<string, string> = {
-  hand: 'von Hand', regel: 'Regel', kadenz: 'Kadenz', kampagne: 'Kampagne', event: 'Event', head: 'Head', zoe: 'ZOE', deal: 'Deal',
+  hand: 'von Hand', regel: 'Regel', kadenz: 'Kadenz', kampagne: 'Kampagne', event: 'Event', head: 'Head', zoe: 'Manni', deal: 'Deal',
   schritt: 'Zusage', wiedervorlage: 'Wiedervorlage', dealschritt: 'Deal-Schritt', dealwiedervorlage: 'Deal-Wiedervorlage', nachfassen: 'Nachfassen', review: 'Review',
 };
 const ART_LABEL = Object.fromEntries(FOLLOWUP_ARTEN.map(a => [a.id, a.label])) as Record<FollowUpArt, string>;

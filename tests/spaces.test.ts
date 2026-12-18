@@ -2,7 +2,7 @@
 // die Leiste je Space, die Wahl im Kopf (nur Privat · Business) und der Umgang mit alten „Alles“-Adressen und -Merkern.
 import { describe, it, expect } from 'vitest';
 import * as spaces from '../lib/make-one/spaces';
-import { passtZu, aktiverSpaceEintrag, aktiverLeistenPunkt, spaceVonAdresse, wechselZiel, leisteFuer, wahlVon, wahlAusParameter, gemerkteWahlAus, altesAlles, adresseOhneAlles, istSpaceWahl, SPACES, SPACE_WAHLEN, SPACE_VORGABE, ZOE_EINTRAG } from '../lib/make-one/spaces';
+import { passtZu, aktiverSpaceEintrag, aktiverLeistenPunkt, spaceVonAdresse, wechselZiel, leisteFuer, wahlVon, wahlAusParameter, gemerkteWahlAus, altesAlles, adresseOhneAlles, istSpaceWahl, SPACES, SPACE_WAHLEN, SPACE_VORGABE, MANNI_EINTRAG } from '../lib/make-one/spaces';
 
 describe('Spaces', () => {
   it('passtZu: Pfad gleich oder Unterpfad, Parameter müssen stimmen; „=“ heißt genau dieser Pfad', () => {
@@ -18,9 +18,9 @@ describe('Spaces', () => {
     expect(aktiverSpaceEintrag('/os/finanzen', '?s=steuern')).toMatchObject({ space: 'business', eintrag: { label: 'Finanzen' } });
     expect(aktiverSpaceEintrag('/os/finanzen', '?s=privat')).toMatchObject({ space: 'privat', eintrag: { label: 'Finanzen' } });
     expect(aktiverSpaceEintrag('/os/gesundheit', '?s=ernaehrung')).toMatchObject({ space: 'privat', eintrag: { label: 'Gesundheit' } });
-    expect(aktiverSpaceEintrag('/os/stapel', '')).toMatchObject({ space: null, eintrag: { label: 'ZOE' } });
-    expect(aktiverSpaceEintrag('/os/wissen', '')).toMatchObject({ space: null, eintrag: { label: 'ZOE' } });
-    expect(aktiverSpaceEintrag('/os/research', '')).toMatchObject({ space: null, eintrag: { label: 'ZOE' } });
+    expect(aktiverSpaceEintrag('/os/stapel', '')).toMatchObject({ space: null, eintrag: { label: 'Manni' } });
+    expect(aktiverSpaceEintrag('/os/wissen', '')).toMatchObject({ space: null, eintrag: { label: 'Manni' } });
+    expect(aktiverSpaceEintrag('/os/research', '')).toMatchObject({ space: null, eintrag: { label: 'Manni' } });
     // 10.10.: die Fokus-Seite (oben rechts im Kopf) gehört zu keinem Punkt der Leiste — auch nicht zur Planung.
     expect(aktiverSpaceEintrag('/os/fokus', '')).toMatchObject({ space: null, eintrag: null });
     expect(aktiverSpaceEintrag('/os/inbox', '?space=business')).toMatchObject({ space: 'business', eintrag: { label: 'Inbox' } });
@@ -37,18 +37,18 @@ describe('Spaces', () => {
     expect(spaceVonAdresse('/os/inbox', '')).toBeNull();
     expect(spaceVonAdresse('/os/agenten', '')).toBeNull();
   });
-  it('Leiste je Space: Heute zuerst, höchstens zwölf Punkte, eindeutige Adressen, ZOE als letzter (gemeinsam)', () => {
+  it('Leiste je Space: Heute zuerst, höchstens zwölf Punkte, eindeutige Adressen, Manni als letzter (gemeinsam)', () => {
     for (const s of SPACES) {
       const l = leisteFuer(s.id);
       expect(l.length).toBeLessThanOrEqual(12);
       expect(new Set(l.map(e => e.href)).size).toBe(l.length);
       expect(l[0].label).toBe('Heute');
-      expect(l.at(-1)).toBe(ZOE_EINTRAG);
+      expect(l.at(-1)).toBe(MANNI_EINTRAG);
       expect(s.start).toBe(`/os?space=${s.id}`);
     }
     // 22.10. abends: Kontakte privat ist ein Punkt im Werkzeug Familie (lib/make-one/werkzeuge.ts) — kein eigener Leistenpunkt mehr.
-    expect(leisteFuer('privat').map(e => e.label)).toEqual(['Heute', 'Inbox', 'Kalender', 'Aufgaben', 'Planung', 'Finanzen', 'Gesundheit', 'Familie', 'ZOE']);
-    expect(leisteFuer('business').map(e => e.label)).toEqual(['Heute', 'Inbox', 'Kalender', 'Aufgaben', 'Planung', 'Finanzen', 'Markttraktion', 'Produkte & Mandate', 'Prozesse', 'Unternehmen', 'ZOE']);
+    expect(leisteFuer('privat').map(e => e.label)).toEqual(['Heute', 'Inbox', 'Kalender', 'Aufgaben', 'Planung', 'Finanzen', 'Gesundheit', 'Familie', 'Manni']);
+    expect(leisteFuer('business').map(e => e.label)).toEqual(['Heute', 'Inbox', 'Kalender', 'Aufgaben', 'Planung', 'Finanzen', 'Markttraktion', 'Produkte & Mandate', 'Prozesse', 'Unternehmen', 'Manni']);
   });
   it('Hervorhebung in der Leiste passt zum Fundort', () => {
     // 10.10.: Kontakte stehen im Business nicht mehr in der Leiste — die Kartei gehört zur Markttraktion.
@@ -59,8 +59,8 @@ describe('Spaces', () => {
     expect(aktiverLeistenPunkt('business', '/os/fokus', '?space=business')).toBeNull();
     expect(aktiverLeistenPunkt('privat', '/os/planung/kapazitaet', '')?.label).toBe('Planung');
     expect(aktiverLeistenPunkt('business', '/os/kalender', '?modus=planen')?.label).toBe('Kalender');
-    expect(aktiverLeistenPunkt('business', '/os/board', '')?.label).toBe('ZOE');
-    expect(aktiverLeistenPunkt('business', '/os/meeting', '')?.label).toBe('ZOE');
+    expect(aktiverLeistenPunkt('business', '/os/board', '')?.label).toBe('Manni');
+    expect(aktiverLeistenPunkt('business', '/os/meeting', '')?.label).toBe('Manni');
     expect(aktiverLeistenPunkt('privat', '/os/menschen', '')?.label).toBe('Familie');
     expect(aktiverLeistenPunkt('privat', '/os/konto', '')).toBeNull();
   });

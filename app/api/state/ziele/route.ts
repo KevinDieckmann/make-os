@@ -23,7 +23,7 @@ import { freigabeAus } from '@/lib/zugang/freigabe-server';
 import type { Freigabe } from '@/lib/zugang/freigabe';
 import { zieleFuerTeam } from '@/lib/planung/freigabe-sicht';
 import { teamSichtbareIds } from '@/lib/planung/freigabe-server';
-import { personAus, speicherFuer } from '@/lib/zoe/raum';
+import { personAus, speicherFuer } from '@/lib/manni/raum';
 import { haushaltVon } from '@/lib/finanzen/haushalt/zugriff';
 import { ZIEL_HORIZONTE, istZielHorizont, type Ziel, type ZielHorizont, type ZieleDatei, type Meilenstein } from '@/lib/planung/typen';
 import { kaskadeAnwenden, meilensteineAbleiten, titelNachRegel } from '@/lib/planung/kaskade';
@@ -183,7 +183,7 @@ export async function PUT(req: Request) {
     basis.fokus = { ...basis.fokus, ...Object.fromEntries(fokusSchreibSchluessel(h, laufendesJahr()).map(k => [k, text])) };
     return basis;
   });
-  // Änderungsprotokoll (09.10., „ZOE-Schreibwege“ — `setze_fokus` schreibt seither über diesen Weg): nur „fokus geändert“, nie der Satz.
+  // Änderungsprotokoll (09.10., „Manni-Schreibwege“ — `setze_fokus` schreibt seither über diesen Weg): nur „fokus geändert“, nie der Satz.
   await protokolliereBestand(sp.name, { fokus: fokusVorher }, { fokus: datei(next).fokus }, werAus(req));
   return NextResponse.json({ ok: true, fuer: sp.fuer, ...await mitStaenden(datei(next), ohnePrivat, await ohneAkteFuer(req)) });
 }

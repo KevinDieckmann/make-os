@@ -4,7 +4,7 @@
 //   • Hand gewinnt — eine Buchung mit `kategorieHand` fasst keine Regel an,
 //   • die Gegenseite gewinnt — Umbuchung/Entnahme/Einlage (aus dem eigenen Konto erkannt) überschreibt keine Regel,
 //   • rückwirkend nur mit Vorschau und Klick; beim Kontoauszug-Import wirken sie auf die NEUEN Zeilen (lib/finanzen/kontoauszug/plan.ts).
-// Verwendungszwecke sind fremder Text — sie werden nur verglichen, nie an ZOE gegeben.
+// Verwendungszwecke sind fremder Text — sie werden nur verglichen, nie an Manni gegeben.
 
 import { suchNorm } from '@/lib/text/such-norm';
 import { istGesellschaft } from '@/lib/einheiten';

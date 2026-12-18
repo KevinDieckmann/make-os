@@ -9,6 +9,7 @@
 // Suffix nur beim Inhaber — `eigenerSpeicher`). Die Ausrichtung entsteht mit dem Gesundheitskontext der Person, für die der
 // Lauf rechnet (`fuer`), und gehört nur ihr: GET liefert nur die eigenen Läufe. Prompts ohne feste Namen und Firmen.
 
+import { assistentName } from '@/lib/make-one/assistent';
 import { jsonBegrenzt, JSON_GROSS } from '@/lib/zugang/json-grenze';
 import { imHaushaltDesInhabers, imHaushaltOderSystemlauf, nurHaushalt } from '@/lib/zugang/tor';
 import { NextResponse } from 'next/server';
@@ -25,13 +26,13 @@ import {
 } from '@/lib/tageslauf';
 import { innenAdresse } from '@/lib/innen';
 import { personStreng, laufPerson } from '@/lib/finanzen/haushalt/zugriff';
-import { eigenerSpeicher } from '@/lib/zoe/raum';
+import { eigenerSpeicher } from '@/lib/manni/raum';
 import { inhaberSpeicher } from '@/lib/zugang/haushalt-inhaber';
-import { vornameVon, gesellschaftenSatz } from '@/lib/zoe/grundauftrag';
+import { vornameVon, gesellschaftenSatz } from '@/lib/manni/grundauftrag';
 
 import { eigenerGesundheitsKontext, KONTEXT_REGEL } from '@/lib/gesundheit/kontext';
 import { stromFuer } from '@/lib/inbox/strom-server';
-import { lageText } from '@/lib/inbox/zoe-sicht';
+import { lageText } from '@/lib/inbox/manni-sicht';
 import { modellSchranke } from '@/lib/zugang/umfang';
 import { kiAus } from '@/lib/datenschutz/ki-lauf';
 import { nordsternSatz } from '@/lib/planung/nordstern';
@@ -108,7 +109,7 @@ export async function POST(req: Request) {
   }
 
   // ── 1. Postfächer ──
-  // Inbox 2 (06.10.): der EINE Strom der eigenen Postfächer (Gmail + IMAP, lib/inbox/zoe-sicht.ts) — nur für die Person, für die der
+  // Inbox 2 (06.10.): der EINE Strom der eigenen Postfächer (Gmail + IMAP, lib/inbox/manni-sicht.ts) — nur für die Person, für die der
   // Lauf läuft; ein Systemlauf ohne Person liest keine Post. Nur Kopf + Betreff (KI-Grundsatz: Volltext nur beim Entwurf auf Klick).
   let neueMails: Mail[] = [];
   await schritt('postfach', async () => {
@@ -243,7 +244,7 @@ export async function POST(req: Request) {
 
     const r = await askJson<Record<string, unknown>>({ zweck: 'tageslauf',
       system: [
-        `Du bist ZOE, die zentrale Intelligenz und Chief of Staff in MAKE OS. Du schließt den Tageslauf für ${name} ab: aus allem, was die Kette gefunden hat, wird EINE ruhige Ausrichtung.`,
+        `Du bist ${assistentName()}, die zentrale Intelligenz und Chief of Staff in MAKE OS. Du schließt den Tageslauf für ${name} ab: aus allem, was die Kette gefunden hat, wird EINE ruhige Ausrichtung.`,
         FREMD_REGEL,
         `Sprich ${name} mit dem Vornamen an — einmal, nicht in jedem Satz. Du duzt.`,
         // Nordstern aus den Daten des Haushalts (08.10. abends) — vorher fest im Code, samt eines persönlichen Ziels.

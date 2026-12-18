@@ -76,17 +76,17 @@ export interface FadenKern extends Faden {
   hintergrund?: boolean;
 }
 
-/** Was Index und Altbestand neben den Threads tragen (Gedächtnis „Persönlich“, Marke der ZOE-Übernahme). */
+/** Was Index und Altbestand neben den Threads tragen (Gedächtnis „Persönlich“, Marke der Manni-Übernahme). */
 interface BestandZusatz {
   /** Gedächtnis „Persönlich“ je Agent (`agentSchluessel`) — nur die Person selbst sieht es. */
   gedaechtnis?: Partial<Record<string, Merksatz[]>>;
   /**
-   * Einmalige Übernahme des alten ZOE-Verlaufs (Bestand `zoe-verlauf`) in ZOE-Threads (Paket 4a, lib/agenten/zoe-faden.ts) — gesetzt
+   * Einmalige Übernahme des alten Manni-Verlaufs (Bestand `zoe-verlauf`) in Manni-Threads (Paket 4a, lib/agenten/manni-faden.ts) — gesetzt
    * beim ersten Lesen; danach nie wieder (der alte Bestand bleibt liegen).
    */
   zoeUebernahme?: { am: string; anzahl: number };
   /**
-   * Chat je Bereich (10.10.): wer im Chat unten antwortet — `seite` = der passende Head der Seite (Vorgabe, Feld fehlt), `zoe` = immer ZOE.
+   * Chat je Bereich (10.10.): wer im Chat unten antwortet — `seite` = der passende Head der Seite (Vorgabe, Feld fehlt), `zoe` = immer Manni.
    * Eine Einstellung der Person selbst (nur sie liest und schreibt sie, GET/POST /api/agenten/chat); lib/agenten/kontext-head.ts.
    */
   chat?: { wahl: 'seite' | 'zoe'; am: string };
@@ -144,7 +144,7 @@ export function spaetesteZeit(f: FadenKern): string {
 
 /**
  * Altbestand teilen (rein): je Thread die ganze Fassung (für `agenten-faden--<person>--<id>`) und der Index mit den Köpfen, dem Gedächtnis und
- * der Marke der ZOE-Übernahme. Nichts geht verloren; die Reihenfolge bleibt.
+ * der Marke der Manni-Übernahme. Nichts geht verloren; die Reihenfolge bleibt.
  */
 export function teilen(alt: Partial<FadenBestandKern> | null, jetzt: string): { index: FadenIndexKern; faeden: FadenKern[] } {
   const faeden = (Array.isArray(alt?.faeden) ? alt!.faeden : []).filter(f => f && typeof f === 'object' && istAblageId(f.id)).map(f => ({ ...f, nachrichten: Array.isArray(f.nachrichten) ? f.nachrichten : [] }));
@@ -185,7 +185,7 @@ export const KERN_GRENZEN = {
 
 /**
  * Fristen (Entscheidung 09.10.: Threads 12 Monate nach der letzten Nachricht) — Felder mit Vorgabe. Seit der Agenten-Datenschicht (09.10.)
- * kommt die Thread-Frist aus der EINEN Fristen-Tabelle (lib/crm/loeschfristen.ts, Frist „zoe-verlauf“ — Gespräche mit ZOE und den Agenten,
+ * kommt die Thread-Frist aus der EINEN Fristen-Tabelle (lib/crm/loeschfristen.ts, Frist „zoe-verlauf“ — Gespräche mit Manni und den Agenten,
  * unter Stammdaten › Datenschutz einstellbar; der Server reicht sie herein: lib/agenten/faeden-server.ts `fadenFristMonate`). `fadenMonate`
  * ist nur der Rückfall, wenn die Tabelle nicht lesbar ist (= ihr Standard).
  */
@@ -500,7 +500,7 @@ export function glockeNachLauf(f: Pick<FadenKern, 'id' | 'agent' | 'elternId'>, 
   return true;
 }
 
-/** Der oberste Thread einer Kette (ZOE → Head → Mitarbeiter) — dort hat die Person den Auftrag gegeben. Rein; höchstens Tiefe 3. */
+/** Der oberste Thread einer Kette (Manni → Head → Mitarbeiter) — dort hat die Person den Auftrag gegeben. Rein; höchstens Tiefe 3. */
 export function wurzelFaden<F extends Pick<FadenKern, 'id' | 'elternId'>>(f: F, faeden: readonly F[]): F {
   let x = f;
   for (let i = 0; i < 4 && x.elternId; i++) {

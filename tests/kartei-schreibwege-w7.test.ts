@@ -162,9 +162,9 @@ describe('Umgestellte Schreibwege erzeugen einen Protokolleintrag (ohne Werte)',
     await pruefe(ab, 'c-w7-heb', { wer: 'person', person: 'malin' });
   });
 
-  it('ZOE notiere_kontakt (lib/zoe/werkzeuge.ts) — steht als zoe mit Person', async () => {
+  it('Manni notiere_kontakt (lib/manni/werkzeuge.ts) — steht als zoe mit Person', async () => {
     await setzeKartei([person('c-w7-zoe', { vorname: 'Zora', nachname: 'Zoetest' })]);
-    const { WERKZEUGE } = await import('@/lib/zoe/werkzeuge');
+    const { WERKZEUGE } = await import('@/lib/manni/werkzeuge');
     const ab = await zaehler();
     const t = meldungVon(await WERKZEUGE.notiere_kontakt.lauf({ kontakt: 'c-w7-zoe', art: 'anruf', text: 'Gespräch Pelikan 8' }, 'test', 'kevin'));
     expect(String(t)).toMatch(/^Notiert/);

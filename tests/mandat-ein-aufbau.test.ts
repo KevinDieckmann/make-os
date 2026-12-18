@@ -1,10 +1,10 @@
 // ─── Mandate entstehen über EINEN Aufbau (25.10., Kern-Reste 1) ───────────────────────────────────────────────────────────────────────────────
-// Befund nach dem Bau-Test: Fulfillment › Heute („Mandat anlegen & Fall starten“) und die ZOE-Freigabe legten ein Mandat noch mit Start „heute“ an — Heute
+// Befund nach dem Bau-Test: Fulfillment › Heute („Mandat anlegen & Fall starten“) und die Manni-Freigabe legten ein Mandat noch mit Start „heute“ an — Heute
 // ohne das Fenster zum Prüfen. Regel: jeder Weg, der ein Mandat aus Deal/Angebot/Produkt anlegt, baut es über lib/crm/mandat-aus-deal.ts (dieselben Preis-Teile
 // und Zusatzmodule, Vorgabe-Start = erster Tag des Folgemonats); wo ein Mensch klickt, öffnet sich das Fenster `useMandatAnlegen`.
 //   · Wächter: nur erlaubte Stellen hängen ein Mandat an (Ausnahmen mit Grund)
 //   · Fulfillment › Heute öffnet das Fenster (kein direkter Aufruf mehr)
-//   · von Ende zu Ende (eigener Datenordner, erfundene Konten @example.invalid): Vorschau des Fensters = ZOE-Freigabe (dieselben Zusatzmodule), Start aus dem
+//   · von Ende zu Ende (eigener Datenordner, erfundene Konten @example.invalid): Vorschau des Fensters = Manni-Freigabe (dieselben Zusatzmodule), Start aus dem
 //     Vorschlag bzw. die Vorgabe; „+ Mandat“ (mandatEntwurf) trägt dieselben Zusatzmodule wie der Deal-Weg und nimmt den gewählten Start
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
@@ -29,10 +29,10 @@ const lies = (rel: string) => readFileSync(path.join(WURZEL, rel), 'utf8');
 const ERLAUBT: Record<string, string> = {
   'app/api/crm/lead/route.ts': 'DER Aufbau: aktion „mandat“ baut über lib/crm/mandat-aus-deal.ts (Vorschau fürs Fenster und Anlegen)',
   'components/os/crm/MandatAnlegenFenster.tsx': 'das EINE Fenster „Mandat anlegen“ (Vorschau, dann Anlegen mit Start)',
-  'lib/zoe/crm-vorschlag.ts': 'ZOE-Freigabe ist der Klick — über aktion „mandat“, Start aus dem Vorschlag bzw. die Vorgabe',
+  'lib/manni/crm-vorschlag.ts': 'Manni-Freigabe ist der Klick — über aktion „mandat“, Start aus dem Vorschlag bzw. die Vorgabe',
   'lib/crm/mandat-anlegen-server.ts': '„+ Mandat“ ohne Deal (Firma + Person): `mandatEntwurf` — Vertrag aus dem Dialog, Produkt-Teil über dieselbe Vorlage `mandatVorlageAusProdukt`',
   'lib/crm/mandate-tabelle-server.ts': 'Tabellen-Import des BESTANDS (`neuesMandat`, Start aus der Tabelle) — Produkt-Teil über dieselbe Vorlage',
-  'lib/zoe/werkzeuge.ts': 'ZOE `setze_kunde`: Mandat nur aus einem Namen (ohne Deal, Angebot, Produkt), freigabepflichtig',
+  'lib/manni/werkzeuge.ts': 'Manni `setze_kunde`: Mandat nur aus einem Namen (ohne Deal, Angebot, Produkt), freigabepflichtig',
   'lib/demo/saat.ts': 'Demo-Saat (erfundene Mandate über die Route)',
   'lib/demo/fulfillment-ablauf.ts': 'Demo-Ablauf (erfundenes Mandat über die Route)',
   'lib/brain/app-spiegel.ts': 'kein CRM-Bestand — der Brain-Spiegel sammelt Mandate zum Schreiben der Markdown-Seiten',
@@ -99,13 +99,13 @@ async function lead(body: Json): Promise<{ status: number; j: Json }> {
   return { status: r.status, j: await r.json() as Json };
 }
 async function stapelPost(body: Json): Promise<{ status: number; j: Json }> {
-  const { POST } = await import('@/app/api/zoe/stapel/route');
-  const r = await POST(new Request('http://test/api/zoe/stapel', { method: 'POST', headers: sitzung('pia'), body: JSON.stringify(body) }));
+  const { POST } = await import('@/app/api/manni/stapel/route');
+  const r = await POST(new Request('http://test/api/manni/stapel', { method: 'POST', headers: sitzung('pia'), body: JSON.stringify(body) }));
   return { status: r.status, j: await r.json() as Json };
 }
 const mandatZu = async (dealId: string): Promise<Mandat | undefined> => (await (await import('@/lib/crm/speicher')).ladeCrm()).mandate.find(m => m.chanceId === dealId);
-async function zoeVorschlag(eingabe: Json): Promise<{ id: string; nachher: string } | string> {
-  const { crmVorschlag } = await import('@/lib/zoe/crm-vorschlag');
+async function manniVorschlag(eingabe: Json): Promise<{ id: string; nachher: string } | string> {
+  const { crmVorschlag } = await import('@/lib/manni/crm-vorschlag');
   const r = await crmVorschlag(eingabe, 'http://test', 'pia');
   const text = typeof r === 'string' ? r : JSON.stringify(r);
   const id = /(v-[a-z0-9-]+)/.exec(text)?.[1];
@@ -137,7 +137,7 @@ afterAll(async () => {
   rmSync(ordner, { recursive: true, force: true });
 });
 
-describe('Fenster und ZOE bauen dasselbe Mandat', () => {
+describe('Fenster und Manni bauen dasselbe Mandat', () => {
   let zusatzFenster: Mandat['zusatz'];
   it('Vorschau des Fensters: Start = erster Tag des Folgemonats, Zusatzmodule aus den eigenen Preis-Teilen — mit Namen vom Server (für Fulfillment › Heute)', async () => {
     const r = await lead({ aktion: 'mandat', chanceId: 'ch-fenster', vorschau: true });
@@ -150,8 +150,8 @@ describe('Fenster und ZOE bauen dasselbe Mandat', () => {
     expect(r.j.namen).toEqual({ produkt: 'Probesprint', zusatz: [{ id: 'mz-e-1', name: 'Probesprint · Festpreis', beschreibung: expect.any(String) }] });
     expect(await mandatZu('ch-fenster')).toBeUndefined();
   });
-  it('ZOE-Freigabe ohne Start: dieselben Zusatzmodule, Start = Vorgabe (nie mehr still heute)', async () => {
-    const v = await zoeVorschlag({ art: 'mandat_anlegen', deal: 'ch-zoe' });
+  it('Manni-Freigabe ohne Start: dieselben Zusatzmodule, Start = Vorgabe (nie mehr still heute)', async () => {
+    const v = await manniVorschlag({ art: 'mandat_anlegen', deal: 'ch-zoe' });
     expect(typeof v, String(v)).toBe('object');
     const vv = v as { id: string; nachher: string };
     expect(vv.nachher).toContain(`Start ${vorgabe}`);
@@ -162,10 +162,10 @@ describe('Fenster und ZOE bauen dasselbe Mandat', () => {
     expect(m).toMatchObject({ start: vorgabe, honorar: { betrag: 900, basis: 'monat' } });
     expect(m!.zusatz).toEqual(zusatzFenster);
   });
-  it('ZOE-Freigabe mit Start aus dem Vorschlag; ein unsinniger Start wird gar nicht erst vorgeschlagen', async () => {
+  it('Manni-Freigabe mit Start aus dem Vorschlag; ein unsinniger Start wird gar nicht erst vorgeschlagen', async () => {
     const spaeter = new Date(Date.parse(`${heute}T12:00:00Z`) + 40 * 864e5).toISOString().slice(0, 10);
-    expect(typeof await zoeVorschlag({ art: 'mandat_anlegen', deal: 'ch-zoe-start', start: '2026-02-30' })).toBe('string');
-    const v = await zoeVorschlag({ art: 'mandat_anlegen', deal: 'ch-zoe-start', start: spaeter });
+    expect(typeof await manniVorschlag({ art: 'mandat_anlegen', deal: 'ch-zoe-start', start: '2026-02-30' })).toBe('string');
+    const v = await manniVorschlag({ art: 'mandat_anlegen', deal: 'ch-zoe-start', start: spaeter });
     expect(typeof v, String(v)).toBe('object');
     const r = await stapelPost({ id: (v as { id: string }).id, entscheidung: 'freigeben' });
     expect(r.status, JSON.stringify(r.j)).toBe(200);

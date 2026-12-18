@@ -5,7 +5,7 @@
 //      … anhaenge?: [{ datei: 'd-…' }]   (10.10.) Dateien der CRM-Ablage mit Bezug (z. B. Fortschritts-Report am Mandat) — nur Kennungen, höchstens
 //      drei, zusammen 4 MB (lib/inbox/anhaenge-server.ts); nie Bytes aus dem Browser
 //   → { ok, an, von }  ·  409 { code: 'uwg', uwg }  (§ 7 UWG-Rückfrage, noch nichts gesendet)  ·  409 { code: 'eingeschraenkt' } (Art. 18)
-// NUR die eigene Person aus der Sitzung: der Dienstweg (ZOE, Takt, Arbeiter, Skripte) bekommt IMMER 403 — jede Mail erst Entwurf,
+// NUR die eigene Person aus der Sitzung: der Dienstweg (Manni, Takt, Arbeiter, Skripte) bekommt IMMER 403 — jede Mail erst Entwurf,
 // dann Einzelklick (Versand-Regel 28.09.). `anfrageId` macht einen Netz-Retry wirkungslos (einmalig, 24 h). Kein Text im Protokoll.
 // Team (08.10., Lücke 6):
 //      Gespräch eines Team-Postfachs → gesendet ALS dieses Postfach über den Zugang des Besitzers; im Änderungsprotokoll steht die

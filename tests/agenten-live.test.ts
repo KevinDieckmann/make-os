@@ -2,12 +2,12 @@
 // Kevin 09.10.: „Das muss perfekt laufen. Schau, dass alles verbunden ist und die Agents sauber laufen.“ Jeder Fund aus dem Klick-Rundgang
 // (scripts/ki-pruefmodell.mjs + headless Chrome) bekommt hier einen Wächter:
 //   (1) Vorschläge eines Werkzeugs (create_task …) tragen ihre Stapel-Kennung bis in den Thread — die Karte im Chat hatte sonst keine Knöpfe.
-//   (2) ZOEs Antworten tragen ihre Kosten (Euro an der Antwort wie bei Heads).
+//   (2) Mannis Antworten tragen ihre Kosten (Euro an der Antwort wie bei Heads).
 //   (3) Ein nur eingereihter Lauf ist keine Rückfrage („⚑ … fragt“ unter „Wartet auf dich“).
 //   (4) Ein fertig gewordener Lauf lädt die Seite neu (Bericht im offenen Thread ohne Neuladen).
 //   (5) Freigaben nennen, was sie tun (nicht nur „Aufgabe anlegen“); deutsche Anführung, Priorität und Daten in der Vorschau.
 //   (6) „2 Freigaben offen (2)“ → ohne doppelte Zahl.
-//   (7) Thread löschen ist in der Oberfläche erreichbar (Head, Mitarbeiter, ZOE).
+//   (7) Thread löschen ist in der Oberfläche erreichbar (Head, Mitarbeiter, Manni).
 //   (8) Selbstbild ohne Doku-Wurzel ist „übersprungen“, kein Fehler (füllte sonst täglich Agenten › Fehler).
 //   (9) Handy: die Plakette „… ist auch hier“ liegt nicht mehr auf dem Reiter „Gespräch“; das Feld ist unten deckend.
 // Eigener Datenordner, erfundene Konten (`@example.invalid`), Modell als Fake (kein Netz).
@@ -27,7 +27,7 @@ const ordner = await vi.hoisted(async () => {
   return o;
 });
 vi.mock('@/lib/brain', async orig => ({ ...(await orig<typeof import('@/lib/brain')>()), gatherBrain: vi.fn(async () => ({})), promptBrain: () => '' }));
-vi.mock('@/lib/zoe/vault', async orig => ({ ...(await orig<typeof import('@/lib/zoe/vault')>()), brainAnweisung: async () => '' }));
+vi.mock('@/lib/manni/vault', async orig => ({ ...(await orig<typeof import('@/lib/manni/vault')>()), brainAnweisung: async () => '' }));
 
 import type { FadenKern } from '@/lib/agenten/faeden';
 import { kontenSaeen, modellFake, rufe, sitzung, dienst, text, werkzeug, type ModellFake } from './fixtures/agenten-kern';
@@ -50,7 +50,7 @@ beforeAll(async () => {
   db = await import('@/lib/store/local-db');
   kimmi = (await import('@/app/api/kimmi/route')) as unknown as typeof kimmi;
   faden = (await import('@/app/api/agenten/faden/route')) as unknown as typeof faden;
-  stapel = (await import('@/app/api/zoe/stapel/route')) as unknown as typeof stapel;
+  stapel = (await import('@/app/api/manni/stapel/route')) as unknown as typeof stapel;
   m = modellFake();
 });
 afterAll(() => { m.zurueck(); rmSync(ordner, { recursive: true, force: true }); });
@@ -63,13 +63,13 @@ describe('(1) Vorschlag im Chat findet seinen Stapel-Eintrag', () => {
     const f = (await bestand('person-a')).find(x => x.id === (r.d.faden as FadenKern).id)!;
     const w = f.nachrichten.at(-1)!.werkzeuge!.find(x => x.name === 'create_task')!;
     expect(w).toMatchObject({ ok: true, gestapelt: true, vorschlagId: expect.stringMatching(/^v-/) });
-    const s = await rufe(stapel.GET, '/api/zoe/stapel', sitzung('person-a'));
+    const s = await rufe(stapel.GET, '/api/manni/stapel', sitzung('person-a'));
     const v = (s.d.vorschlaege as { id: string; titel: string; nachher: string }[]).find(x => x.id === w.vorschlagId)!;
     expect(v).toBeDefined();
     // (5) Vorschau deutsch: Anführung „…“ und Priorität in Worten
     expect(v.nachher).toBe('„Angebot Nordlicht nachfassen“ (hoch)');
   });
-  it('ZOE-Chat: create_task (Freigabe) → ZOE-Thread trägt vorschlagId; (2) die Antwort trägt ihre Kosten', async () => {
+  it('Manni-Chat: create_task (Freigabe) → Manni-Thread trägt vorschlagId; (2) die Antwort trägt ihre Kosten', async () => {
     m.antworten.push(werkzeug(['create_task', { title: 'Steuer-Unterlagen sortieren', wer: 'person-b' }]), text('Liegt im Stapel.'));
     const r = await rufe(kimmi.POST, '/api/kimmi', sitzung('person-a'), { message: 'Gib person-b die Aufgabe: Steuer-Unterlagen sortieren.', zoeFaden: 'neu' });
     expect(r.status).toBe(200);
@@ -128,14 +128,14 @@ describe('(4)(5)(6) reine Regeln der Seite', () => {
     expect(naechstesTitel({ titel: 'Wochenreview' })).toBe('Wochenreview');
   });
   it('Vorschau der Register-Werkzeuge: Daten deutsch, Anführung „…“ überall geschlossen', async () => {
-    const { vorschauVon, tagDe, PRIO_NAME } = await import('@/lib/zoe/register');
+    const { vorschauVon, tagDe, PRIO_NAME } = await import('@/lib/manni/register');
     expect(tagDe('2026-10-10')).toBe('10.10.2026');
     expect(tagDe('morgen')).toBe('morgen');
     expect(PRIO_NAME.critical).toBe('kritisch');
     const v = await vorschauVon('create_task', { title: 'X', priority: 'critical' });
     expect(v.nachher).toBe('„X“ (kritisch)');
     // Keine Vorlage „„${…}"“ mit ASCII-Zeichen am Ende mehr im Register (Rundgang: halb deutsch, halb englisch angeführt).
-    for (const d of ['lib/zoe/register.ts', 'lib/zoe/werkzeuge.ts']) expect(quelle(d), d).not.toMatch(/„\$\{[^`"\n]*?\}"/);
+    for (const d of ['lib/manni/register.ts', 'lib/manni/werkzeuge.ts']) expect(quelle(d), d).not.toMatch(/„\$\{[^`"\n]*?\}"/);
   });
 });
 
@@ -145,14 +145,14 @@ describe('(4)(7)(9) Oberfläche verdrahtet', () => {
     expect(seite).toMatch(/laufBeendet\(laufendVorher\.current, jetzt\)\) meldeNeu\(\)/);
     const hg = quelle('components/os/agenten/Hintergrund.tsx');
     expect(hg).toContain('{naechstesTitel(n)}');
-    // B10 (14.10.): Titel · Was · Wofür · Bezug aus EINER Stelle (lib/zoe/vorschlag-anzeige.ts)
+    // B10 (14.10.): Titel · Was · Wofür · Bezug aus EINER Stelle (lib/manni/vorschlag-anzeige.ts)
     expect(hg).toMatch(/const a = vorschlagAnzeige\(v\)/);
     expect(hg).toContain('{a.wofuer}');
-    expect(hg).toMatch(/\{h \? h\.kurz : 'ZOE'\}/); // Freigaben ohne Head = ZOE-Stapel, beschriftet
+    expect(hg).toMatch(/\{h \? h\.kurz : 'Manni'\}/); // Freigaben ohne Head = Manni-Stapel, beschriftet
   });
-  it('Thread löschen: Head-Chat, Mitarbeiter-Thread und ZOE-Gespräch bieten es an — über EINEN Weg (daten.ts fadenLoeschen)', () => {
+  it('Thread löschen: Head-Chat, Mitarbeiter-Thread und Manni-Gespräch bieten es an — über EINEN Weg (daten.ts fadenLoeschen)', () => {
     expect(quelle('components/os/agenten/daten.ts')).toMatch(/aktion: 'loeschen', fadenId, stand/);
-    for (const d of ['HeadMitte.tsx', 'FadenMitte.tsx', 'ZoeMitte.tsx']) expect(quelle(`components/os/agenten/${d}`), d).toMatch(/fadenLoeschen\(/);
+    for (const d of ['HeadMitte.tsx', 'FadenMitte.tsx', 'ManniMitte.tsx']) expect(quelle(`components/os/agenten/${d}`), d).toMatch(/fadenLoeschen\(/);
   });
   it('ueberstand: misst am echten Feld (Handy: Feld höher) — > 0 heißt verdeckt', async () => {
     const { ueberstand } = await import('@/components/os/agenten/Chat');
@@ -188,10 +188,10 @@ describe('(10) Geplant ohne Hintergrund-KI', () => {
 
 describe('(8) Selbstbild ohne Doku-Wurzel', () => {
   it('POST antwortet ok + „übersprungen“ (kein Fehler, nichts geschrieben); der Lauf meldet „übersprungen“', async () => {
-    const route = (await import('@/app/api/zoe/selbstbild/route')) as unknown as { POST: H };
-    const r = await rufe(route.POST, '/api/zoe/selbstbild', dienst(), {});
+    const route = (await import('@/app/api/manni/selbstbild/route')) as unknown as { POST: H };
+    const r = await rufe(route.POST, '/api/manni/selbstbild', dienst(), {});
     expect(r.status).toBe(200);
     expect(r.d).toMatchObject({ ok: true, geschrieben: 0, uebersprungen: expect.stringContaining('Doku-Wurzel') });
-    expect(quelle('lib/zoe/agenten.ts')).toMatch(/if \(d\.uebersprungen\) return gut\(/);
+    expect(quelle('lib/manni/agenten.ts')).toMatch(/if \(d\.uebersprungen\) return gut\(/);
   });
 });

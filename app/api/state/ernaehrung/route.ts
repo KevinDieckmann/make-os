@@ -19,7 +19,7 @@ import { kontenImHaushaltDerInhaber } from '@/lib/zugang/inhaber';
 import { ladeHaushalt } from '@/lib/finanzen/haushalt/speicher';
 import { heuteBerlin, monatVon } from '@/lib/finanzen/haushalt/monat';
 import { sauberDatei, wendeAn, gefuellt, profileFuerBetrachter, grenzFehler, altwegGrenze, type ErnaehrungFile, type Op } from '@/lib/ernaehrung/modell';
-import { darfGesundheitSehen } from '@/lib/zoe/raum';
+import { darfGesundheitSehen } from '@/lib/manni/raum';
 import { leseZugriff } from '@/lib/store/leseprotokoll';
 import { zuGross, ZU_GROSS } from '@/lib/zugang/umfang';
 

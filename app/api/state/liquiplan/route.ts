@@ -123,7 +123,7 @@ export async function PATCH(req: Request) {
   if (!(await privatFinanzZugang(req))) return keinFinanzZugang();
   let body: { ops?: ListenOp[] };
   try { body = await jsonBegrenzt(req, JSON_GROSS); } catch (e) { return jsonZuGross(e) ?? NextResponse.json({ ok: false, error: 'Kein gültiges JSON.' }, { status: 400 }); }
-  // Nie still kürzen (09.10., „ZOE-Schreibwege“ — ZOE schreibt seither über diesen Weg): zu viele Änderungen bzw. Posten → 413, nichts geschrieben.
+  // Nie still kürzen (09.10., „Manni-Schreibwege“ — Manni schreibt seither über diesen Weg): zu viele Änderungen bzw. Posten → 413, nichts geschrieben.
   const roh = (Array.isArray(body.ops) ? body.ops : []).filter(o => o.liste === 'posten');
   if (roh.length > MAX_OPS) return NextResponse.json({ ok: false, error: `Abgelehnt: höchstens ${MAX_OPS} Änderungen je Aufruf (geschickt: ${roh.length}).` }, { status: 413 });
   const ops = roh;

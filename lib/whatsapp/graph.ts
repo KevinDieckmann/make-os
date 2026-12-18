@@ -36,7 +36,7 @@ export const tokenHakenSetzen = (f: ((ok: boolean) => Promise<void>) | null): vo
 interface MetaFehlerKoerper { error?: { code?: number; error_subcode?: number; message?: string } }
 
 /**
- * Zugang zur Graph-API: der Zugriffsschlüssel und — nur für eine EIGENE Nummer wie die ZOE-Nummer (08.10., lib/zoe-whatsapp) — ein
+ * Zugang zur Graph-API: der Zugriffsschlüssel und — nur für eine EIGENE Nummer wie die Manni-Nummer (08.10., lib/zoe-whatsapp) — ein
  * eigener Haken für „Schlüssel abgelehnt/wieder gültig“. Ohne `haken` gilt der Haken der Business-Nummer (wie bisher).
  */
 export type GraphZugang = Pick<WaKonfig, 'zugriff'> & { haken?: (ok: boolean) => Promise<void> };

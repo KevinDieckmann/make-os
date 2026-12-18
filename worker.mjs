@@ -7,7 +7,7 @@
 // Maschine trägt. Kevins Bedingung: „so viele wie der Mac verträgt."
 //
 // Er kennt bewusst KEINE Fachlogik. Für jeden Auftrag ruft er die App auf und
-// die führt ihn durch dieselbe eine Stelle aus wie ZOE selbst — mit
+// die führt ihn durch dieselbe eine Stelle aus wie Manni selbst — mit
 // Risiko-Stufe, Trockenlauf und Protokoll. Ein Werkzeug, das eine Freigabe
 // braucht, landet auch nachts im Stapel und nicht im Bestand.
 //
@@ -81,7 +81,7 @@ async function takt() {
   if (Date.now() - letzterTakt < 60_000) return;
   letzterTakt = Date.now();
   try {
-    const r = await fetch(`${ORT}/api/zoe/takt`, { method: 'POST', headers: kopf, signal: AbortSignal.timeout(20_000) });
+    const r = await fetch(`${ORT}/api/manni/takt`, { method: 'POST', headers: kopf, signal: AbortSignal.timeout(20_000) });
     const d = await r.json();
     if (d.eingereiht) console.log(`[${zeit()}] Takt: ${d.eingereiht} eingereiht — ${(d.was ?? []).join(', ')}`);
   } catch { /* nächste Minute wieder */ }
@@ -93,10 +93,10 @@ async function fuehreAus(auftrag) {
   laufend++;
   const start = Date.now();
   try {
-    const r = await fetch(`${ORT}/api/zoe/auftraege/lauf`, {
+    const r = await fetch(`${ORT}/api/manni/auftraege/lauf`, {
       // Pacht-Token (29.09., Paket D-A #20): ohne den aktuellen Token führt die App nicht aus.
       method: 'POST', headers: kopf, body: JSON.stringify({ id: auftrag.id, token: auftrag.pachtToken }),
-      // 09.10. (Takt robust): so lange wie ein Lauf höchstens seine Pacht hält (Herzschlag bis LAUF_MAX_MS = 15 Min., lib/zoe/auftraege.ts) —
+      // 09.10. (Takt robust): so lange wie ein Lauf höchstens seine Pacht hält (Herzschlag bis LAUF_MAX_MS = 15 Min., lib/manni/auftraege.ts) —
       // vorher brach der Arbeiter nach 280 s ab, zählte den Platz als frei und nahm mehr, während der Lauf auf dem Server weiterrechnete.
       signal: AbortSignal.timeout(16 * 60_000),
     });
@@ -114,7 +114,7 @@ async function fuehreAus(auftrag) {
 }
 
 /**
- * Lange Abfrage (10.10., Arbeiter-Wecker — lib/zoe/wecker.ts): ist nichts da, hält die App die Anfrage bis zu `WARTEN_MS` offen und antwortet
+ * Lange Abfrage (10.10., Arbeiter-Wecker — lib/manni/wecker.ts): ist nichts da, hält die App die Anfrage bis zu `WARTEN_MS` offen und antwortet
  * sofort, sobald etwas eingereiht wird. Antwortet die App mit `gewartet`, braucht es danach keine eigene Pause (vorher bis zu 30 s je Sprung).
  * Eine ältere App ohne Wecker antwortet sofort ohne `gewartet` — dann gilt die Pause wie bisher.
  */
@@ -126,7 +126,7 @@ async function runde() {
   await takt();
   const frei = plaetze(laufend);
   if (frei <= 0) return false;
-  const r = await fetch(`${ORT}/api/zoe/auftraege/nimm`, {
+  const r = await fetch(`${ORT}/api/manni/auftraege/nimm`, {
     method: 'POST', headers: kopf, body: JSON.stringify({ anzahl: frei, pacht: 300, wartenMs: WARTEN_MS }),
     signal: AbortSignal.timeout(WARTEN_MS + 20_000),
   });

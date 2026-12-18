@@ -8,11 +8,11 @@
 //
 //   Essens-Woche  → Klick auf ein Feld öffnet das Rezept (oder lässt es schreiben)
 //   Einkaufsliste → nach Kategorie, Menge, für wen; Warenkorb kopieren; Eingekauft → Vorrat
-//   Vorrat        → was da ist (ZOE verbraucht es, die Liste lässt es weg)
+//   Vorrat        → was da ist (Manni verbraucht es, die Liste lässt es weg)
 //   Stammliste    → bevorzugte Lebensmittel mit Hinweis, ein Tipp → Liste
 //   Profile       → je Person; Gäste für den Haushalt
 //   Unsere Gerichte → die Bibliothek: suchen, Lieblinge, einplanen, Zutaten → Liste, von Hand /
-//                   von ZOE / aus eingefügtem Text anlegen, bearbeiten, Notiz (Kevin 26.09.)
+//                   von Manni / aus eingefügtem Text anlegen, bearbeiten, Notiz (Kevin 26.09.)
 // Jede Änderung ist ein kleiner Schritt (PATCH) — zu zweit am Handy überschreibt niemand den anderen.
 
 import Link from 'next/link';
@@ -95,12 +95,12 @@ export function ErnaehrungView({ eingebettet = false }: { eingebettet?: boolean 
     planTimer.current[key] = setTimeout(() => { void patch([{ feld: 'plan', tag, mahlzeit: k, wert, gerichtId: wert.trim() ? gerichtZuName(daten?.gerichte ?? [], wert)?.id ?? daten?.planGerichte[tag]?.[k] ?? null : null }]); }, 600);
   };
 
-  // Ein Vorschlag aus dem Hintergrund (ZOE, Takt) liegt bereit, bis ihn jemand übernimmt oder neu planen lässt (27.09.).
+  // Ein Vorschlag aus dem Hintergrund (Manni, Takt) liegt bereit, bis ihn jemand übernimmt oder neu planen lässt (27.09.).
   const [vorschlagVon, setVorschlagVon] = useState<string | null>(null);
   useEffect(() => {
     fetch('/api/ernaehrung/vorschlag', { cache: 'no-store' }).then(r => r.json()).then(d => { if (d?.vorschlag?.plan) { setVorschlag(d.vorschlag); setVorschlagVon(d.zeit ?? null); } }).catch(() => {});
   }, []);
-  async function zoePlant() {
+  async function manniPlant() {
     setDenkt(true); setVorschlag(null); setVorschlagVon(null);
     try {
       const r = await fetch('/api/ernaehrung/vorschlag', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ hinweis, gaeste }) });
@@ -131,11 +131,11 @@ export function ErnaehrungView({ eingebettet = false }: { eingebettet?: boolean 
     const name = daten.plan[tag][k].trim(); if (!name) return;
     await rezeptAnfordern({ name, tag, mahlzeit: k });
   }
-  /** Bibliothek: ZOE schreibt zu Name + Wunsch, oder bringt einen eingefügten Rezept-Text in Form. */
-  async function gerichtVonZoe(name: string, beschreibung: string, text: string) {
+  /** Bibliothek: Manni schreibt zu Name + Wunsch, oder bringt einen eingefügten Rezept-Text in Form. */
+  async function gerichtVonManni(name: string, beschreibung: string, text: string) {
     const g = await rezeptAnfordern({ name, beschreibung: beschreibung || undefined, text: text || undefined });
     if (g) { setFormular(null); setNeuGericht(''); oeffneGericht(g.id); melde('Rezept gespeichert.'); return; }
-    // ZOE konnte nicht (kein Guthaben, kein Netz): der Name bleibt stehen, von Hand geht es weiter.
+    // Manni konnte nicht (kein Guthaben, kein Netz): der Name bleibt stehen, von Hand geht es weiter.
     if (!text) setFormular('neu');
   }
   async function fotoSetzen(g: Gericht, datei: File) {
@@ -203,7 +203,7 @@ export function ErnaehrungView({ eingebettet = false }: { eingebettet?: boolean 
         <Karte i={0} ton={LEUCHT.gut}>
           <Ueberschrift farbe={geplantN >= 15 ? LEUCHT.gut : LEUCHT.achtung} rechts={<Chip farbe={geplantN >= 15 ? LEUCHT.gut : C.inkLeise}>{geplantN}/21 geplant</Chip>}>Essens-Woche</Ueberschrift>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 12 }}>
-            <Knopf onClick={zoePlant} aus={denkt} farbe={LEUCHT.agenten}>{denkt ? `${assistentName()} plant …` : `✨ ${assistentName()} plant die Woche`}</Knopf>
+            <Knopf onClick={manniPlant} aus={denkt} farbe={LEUCHT.agenten}>{denkt ? `${assistentName()} plant …` : `✨ ${assistentName()} plant die Woche`}</Knopf>
             <input value={hinweis} onChange={e => setHinweis(e.target.value)} placeholder="Hinweis (z. B. Mi auswärts, viel Meal-Prep)" style={{ ...klein, flex: '1 1 220px' }} />
           </div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 12, fontSize: TYP.bedien, color: C.inkDim }}>
@@ -294,7 +294,7 @@ export function ErnaehrungView({ eingebettet = false }: { eingebettet?: boolean 
           {/* Anlegen ist ein Schritt (Kevin 26.09.): Name tippen, Enter — ZOE schreibt das Rezept. Von Hand oder aus Text nur als Zusatz. */}
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 8 }}>
             <input value={neuGericht} onChange={e => setNeuGericht(e.target.value)} disabled={rezeptLaeuft}
-              onKeyDown={e => { if (e.key === 'Enter' && neuGericht.trim() && !rezeptLaeuft) { setFormular(null); void gerichtVonZoe(neuGericht.trim(), '', ''); } }}
+              onKeyDown={e => { if (e.key === 'Enter' && neuGericht.trim() && !rezeptLaeuft) { setFormular(null); void gerichtVonManni(neuGericht.trim(), '', ''); } }}
               placeholder={rezeptLaeuft ? `${assistentName()} schreibt „${neuGericht.trim()}“ …` : `Neues Gericht … Enter — ${assistentName()} schreibt das Rezept`}
               style={{ ...klein, flex: '1 1 220px', borderColor: rezeptLaeuft ? LEUCHT.agenten : undefined }} />
             <span style={{ fontSize: TYP.bedien, color: C.inkLeise, display: 'inline-flex', gap: 8 }}>
@@ -304,7 +304,7 @@ export function ErnaehrungView({ eingebettet = false }: { eingebettet?: boolean 
           </div>
           {(formular === 'neu' || formular === 'neu-text') && (
             <div style={{ marginBottom: 14, padding: '12px 14px', borderRadius: 12, background: 'rgba(255,255,255,.03)' }}>
-              <GerichtForm art={formular === 'neu-text' ? 'text' : 'hand'} nameStart={neuGericht} personen={[...daten.personen, ...gastProfile.map(g => ({ id: g.person, name: g.name }))]} onSpeichern={e => { gerichtSpeichern(e); setNeuGericht(''); }} onAbbruch={() => setFormular(null)} zoe={gerichtVonZoe} laeuft={rezeptLaeuft} />
+              <GerichtForm art={formular === 'neu-text' ? 'text' : 'hand'} nameStart={neuGericht} personen={[...daten.personen, ...gastProfile.map(g => ({ id: g.person, name: g.name }))]} onSpeichern={e => { gerichtSpeichern(e); setNeuGericht(''); }} onAbbruch={() => setFormular(null)} zoe={gerichtVonManni} laeuft={rezeptLaeuft} />
             </div>
           )}
           {daten.gerichte.length > 3 && <input value={suche} onChange={e => setSuche(e.target.value)} placeholder="Suchen — Name, Zutat, Tag" style={{ ...klein, marginBottom: 10 }} />}
@@ -566,7 +566,7 @@ function RezeptKarte({ g, daten, nameVon, patch, aufListe, neuSchreiben, laeuft,
   );
 }
 
-/** Gericht anlegen oder bearbeiten — von Hand, von ZOE (Name + Wunsch) oder aus eingefügtem Text. */
+/** Gericht anlegen oder bearbeiten — von Hand, von Manni (Name + Wunsch) oder aus eingefügtem Text. */
 function GerichtForm({ g, art, nameStart = '', personen, onSpeichern, onAbbruch, zoe, laeuft }: {
   g?: Gericht; art: 'hand' | 'text'; nameStart?: string; personen: { id: string; name: string }[]; onSpeichern: (eintrag: Record<string, unknown>) => void; onAbbruch: () => void;
   zoe?: (name: string, beschreibung: string, text: string) => Promise<void>; laeuft?: boolean;

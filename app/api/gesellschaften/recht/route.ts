@@ -56,7 +56,7 @@ export async function POST(req: Request) {
   if (await firmenFinanzenGesperrt(req)) return nurOperativ(); // operative Konten: keine Firmenfinanzen/kein Management (05.11.)
   const z = await zugang(req);
   if (!z) return NextResponse.json(KEIN_ZUGANG, { status: 403 });
-  // Die Mappe entsteht nur per Klick einer Person (Sitzung) — nie über den Dienstweg (ZOE, Takt, Skripte).
+  // Die Mappe entsteht nur per Klick einer Person (Sitzung) — nie über den Dienstweg (Manni, Takt, Skripte).
   if (istDienst(req)) return fehler('Die Anwalts-Mappe entsteht nur per Klick in der Oberfläche.', 403);
   const alterBau = bauPruefen(req);
   if (alterBau) return alterBau;

@@ -3,7 +3,7 @@
 //          datenschutzFehlt), absenderWahl (nur wer steuern darf (Inhaber oder volles Mitglied, 02.11.): eigene Business-Postfächer), links (nur Inhaber; ohne Fingerabdruck), eingaenge }
 //        Eingänge: wer steuern darf, sieht alle, jede andere Person nur ihre eigenen (Trennung serverseitig). Nie Adressen im Klartext.
 // POST { aktion: 'anfordern', anfrageId, anfrage }  → die EINE Funktion `angebotAnfordern` (Quelle „intern“) — jede Person im Haushalt (auch „nur
-//        Business“), nur per Sitzung (Dienstweg 403: ZOE, Takt und Skripte fordern nichts an), einmalig je anfrageId
+//        Business“), nur per Sitzung (Dienstweg 403: Manni, Takt und Skripte fordern nichts an), einmalig je anfrageId
 //      { aktion: 'link-neu', name, email?, produkte, bis? }                 → nur wer steuern darf (Inhaber oder volles Mitglied, 02.11.); der ganze Link steht NUR in dieser Antwort (`pfad`)
 //      { aktion: 'link-aendern' | 'link-widerrufen' | 'link-erneuern' | 'link-entfernen', id, … } → nur wer steuern darf (Inhaber oder volles Mitglied, 02.11.) (erneuern: neuer Link, einmal gezeigt)
 //      { aktion: 'einstellungen', absender?: <Postfach-Kennung> | null, betreff?, text? } → nur wer steuern darf (Inhaber oder volles Mitglied, 02.11.); Absender = eigenes Business-Postfach

@@ -41,7 +41,7 @@ export const dynamic = 'force-dynamic';
 
 const MAX_BYTES = 512_000;
 const MAX_IMPORT_BYTES = 4_000_000;
-const NUR_SITZUNG = () => NextResponse.json({ ok: false, fehler: 'Social ändert nur eine angemeldete Person — nicht ZOE, nicht der Takt.' }, { status: 403 });
+const NUR_SITZUNG = () => NextResponse.json({ ok: false, fehler: 'Social ändert nur eine angemeldete Person — nicht Manni, nicht der Takt.' }, { status: 403 });
 const fehlerAntwort = (status: number, fehler: string, extra: Record<string, unknown> = {}) => NextResponse.json({ ok: false, fehler, ...extra }, { status });
 
 export async function GET(req: Request) {

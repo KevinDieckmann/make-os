@@ -53,8 +53,8 @@ beforeAll(async () => {
     BUCHUNG('bu-mitkontakt', 'kontakt@example.invalid', { kontaktId: 'c-kontakt' }),
   ] });
   await db.saveJson('kontakte', { kontakte: [{ id: 'c-kontakt', vorname: 'Kora', nachname: 'Kontakt', email: 'kontakt@example.invalid', eignung: '', prio: '', stufe: 'gespraech', aktivitaeten: [], importiertAm: '2026-08-01', geaendertAm: '2026-08-01' }] });
-  stapel = await import('@/app/api/zoe/stapel/route') as unknown as typeof stapel;
-  takt = await import('@/app/api/zoe/takt/route') as unknown as typeof takt;
+  stapel = await import('@/app/api/manni/stapel/route') as unknown as typeof stapel;
+  takt = await import('@/app/api/manni/takt/route') as unknown as typeof takt;
   loop = await import('@/app/api/loop/route') as unknown as typeof loop;
   planung = await import('@/app/api/planung/vorschlag/route') as unknown as typeof planung;
   apfel = await import('@/app/api/apple-calendar/route') as unknown as typeof apfel;
@@ -66,18 +66,18 @@ afterAll(() => { rmSync(ordner, { recursive: true, force: true }); });
 
 describe('Tore: Haushalt des Inhabers (#2, #3, #16, #22)', () => {
   it('ein Konto aus einem anderen Haushalt kommt nicht an Stapel, Takt, Loop und Wochenplan', async () => {
-    expect((await stapel.GET(req('/api/zoe/stapel', sitzung('gast')))).status).toBe(403);
-    expect((await stapel.POST(req('/api/zoe/stapel', sitzung('gast'), { id: 'zv-system', entscheidung: 'ablehnen' }))).status).toBe(403);
-    expect((await takt.GET(req('/api/zoe/takt', sitzung('gast')))).status).toBe(403);
-    expect((await takt.POST(req('/api/zoe/takt', sitzung('gast'), {}))).status).toBe(403);
+    expect((await stapel.GET(req('/api/manni/stapel', sitzung('gast')))).status).toBe(403);
+    expect((await stapel.POST(req('/api/manni/stapel', sitzung('gast'), { id: 'zv-system', entscheidung: 'ablehnen' }))).status).toBe(403);
+    expect((await takt.GET(req('/api/manni/takt', sitzung('gast')))).status).toBe(403);
+    expect((await takt.POST(req('/api/manni/takt', sitzung('gast'), {}))).status).toBe(403);
     expect((await loop.POST(req('/api/loop', sitzung('gast'), { loop: 'morgen' }))).status).toBe(403);
     expect((await planung.POST(req('/api/planung/vorschlag', sitzung('gast'), { woche: '2026-10-05' }))).status).toBe(403);
     // Dienstweg ohne Person: kein Rückfall auf „kevin“ mehr.
-    expect((await stapel.GET(req('/api/zoe/stapel', dienst()))).status).toBe(403);
+    expect((await stapel.GET(req('/api/manni/stapel', dienst()))).status).toBe(403);
     expect((await loop.POST(req('/api/loop', dienst(), { loop: 'morgen' }))).status).toBe(403);
   });
   it('im Haushalt sieht man den System-Vorschlag', async () => {
-    const d = await (await stapel.GET(req('/api/zoe/stapel', sitzung('malin')))).json() as { vorschlaege: { id: string }[] };
+    const d = await (await stapel.GET(req('/api/manni/stapel', sitzung('malin')))).json() as { vorschlaege: { id: string }[] };
     expect(d.vorschlaege.map(v => v.id)).toContain('zv-system');
   });
 });
@@ -165,7 +165,7 @@ describe('#17/#18 Aufgabe anlegen: kein Rückfall, nie gekürzt', () => {
   });
 });
 
-describe('#17 ZOE-Gespräch ohne Person', () => {
+describe('#17 Manni-Gespräch ohne Person', () => {
   it('Dienstweg ohne Person → 400 (nie „kevin“)', async () => {
     const vorher = process.env.ANTHROPIC_API_KEY;
     process.env.ANTHROPIC_API_KEY = 'nur-bis-zur-personen-pruefung';

@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- die Tests lesen Antworten und Bestände als JSON */
-// ─── Wächter: Wissen je Business-Head im Brain (09.10.; lib/agenten/wissen*.ts, Pfad-Filter in lib/zoe/vault.ts + lib/brain/index.ts) ────
+// ─── Wächter: Wissen je Business-Head im Brain (09.10.; lib/agenten/wissen*.ts, Pfad-Filter in lib/manni/vault.ts + lib/brain/index.ts) ────
 // Auftrag: „Das Sales Brain kannst du auch direkt dem Head of Sales zur Verfügung stellen.“ Regel 09.10.: „Firma und Privat liegen getrennt —
 // auch in der Datenhaltung.“ Geprüft: Pfade säubern (nie `..`, nie absolut, nie versteckt, Grenzen 413) · Suche mit Pfad-Filter (mit und ohne
 // Index) liefert nur Treffer aus den Ordnern des Heads, private Notizen nie · `wissen_suchen` (gekapselt, Kategorie brain) · Angebot nur mit
@@ -44,7 +44,7 @@ const anfrage = async (h: H, url: string, methode: string, kopf: Record<string, 
 };
 let agenten: { GET: H; POST: H };
 let db: typeof import('@/lib/store/local-db');
-let V: typeof import('@/lib/zoe/vault');
+let V: typeof import('@/lib/manni/vault');
 
 beforeAll(async () => {
   globalThis.fetch = (async () => { throw new Error('Netz im Test gesperrt'); }) as typeof fetch;
@@ -61,7 +61,7 @@ beforeAll(async () => {
     konto('k1', 'person-a', 'inhaber', { haushalt: H }), konto('k2', 'person-b', 'mitglied', { haushalt: H }),
     konto('k3', 'partner', 'mitglied', { haushalt: H, finanzRecht: 'business' }),
   ], einladungen: [] });
-  V = await import('@/lib/zoe/vault');
+  V = await import('@/lib/manni/vault');
   agenten = await import('@/app/api/agenten/route') as unknown as typeof agenten;
 });
 

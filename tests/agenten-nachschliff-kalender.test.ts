@@ -1,7 +1,7 @@
-// ─── Agenten-Nachschliff (09.10.) — Kette Kalender-Block: ZOE schlägt `plan_block` vor → Stapel → Freigabe → `blockAnlegen` → Termin ───────
-// Kevin: „Das muss perfekt laufen. Denke immer einen Schritt weiter.“ Geprüft wird die ganze Kette über die echten Routen (ZOE-Gespräch, Stapel)
+// ─── Agenten-Nachschliff (09.10.) — Kette Kalender-Block: Manni schlägt `plan_block` vor → Stapel → Freigabe → `blockAnlegen` → Termin ───────
+// Kevin: „Das muss perfekt laufen. Denke immer einen Schritt weiter.“ Geprüft wird die ganze Kette über die echten Routen (Manni-Gespräch, Stapel)
 // gegen einen nachgebauten iCloud-CalDAV-Server (tests/fixtures/icloud-fake.ts) und einen nachgebauten Google (tests/fixtures/google-fake.ts):
-//   · ZOE legt den Block NUR in den Stapel (kein Schreiben in iCloud), die andere Person sieht den Vorschlag nicht
+//   · Manni legt den Block NUR in den Stapel (kein Schreiben in iCloud), die andere Person sieht den Vorschlag nicht
 //   · Freigabe per Klick → genau EIN Termin im Kalender der Person (Art „fokus“, beschäftigt) + `kalender-bezug` mit `von`
 //   · Doppelklick → ein Termin; Kollision mit festem Termin → klarer Satz, nichts angelegt, Vorschlag „fehlgeschlagen“
 //   · Business-freie Zeit → klarer Satz, nichts angelegt — und der Vorschlag gilt NICHT als „freigegeben“
@@ -32,7 +32,7 @@ vi.mock('@/lib/brain', async orig => {
   const o = await orig<typeof import('@/lib/brain')>();
   return { ...o, gatherBrain: vi.fn(async () => ({})), promptBrain: () => '' };
 });
-vi.mock('@/lib/zoe/vault', async orig => ({ ...(await orig<typeof import('@/lib/zoe/vault')>()), brainAnweisung: async () => '' }));
+vi.mock('@/lib/manni/vault', async orig => ({ ...(await orig<typeof import('@/lib/manni/vault')>()), brainAnweisung: async () => '' }));
 
 import { rufe, sitzung, text, werkzeug } from './fixtures/agenten-kern';
 import { kiFake, type KiFake } from './fixtures/ki-fake';
@@ -52,22 +52,22 @@ let TAG = '', TAG_FREI = '';
 const puts = () => ic.aufrufe.filter(a => a.methode === 'PUT');
 const objekte = (kal: string) => Object.values(ic.kalender[kal].objekte).map(o => o.ics);
 
-async function vorschlagVonZoe(person: string, eingabe: Record<string, unknown>): Promise<{ id: string; werkzeug: string; status: string }> {
+async function vorschlagVonManni(person: string, eingabe: Record<string, unknown>): Promise<{ id: string; werkzeug: string; status: string }> {
   ki.folge.push(werkzeug(['plan_block', eingabe]), text('Der Block liegt zur Freigabe bereit.'));
   const r = await rufe(kimmi.POST, '/api/kimmi', sitzung(person), { message: 'Plane mir bitte einen Fokus-Block im Kalender ein.', zoeFaden: 'neu', space: 'privat' /* Bereich des Gesprächs (09.10. spät): ohne Bereich keine Freigabe */ });
   expect(r.status, JSON.stringify(r.d)).toBe(200);
-  const s = await rufe(stapelRoute.GET, '/api/zoe/stapel', sitzung(person));
+  const s = await rufe(stapelRoute.GET, '/api/manni/stapel', sitzung(person));
   const v = (s.d.vorschlaege as { id: string; werkzeug: string; status: string; eingabe: Record<string, unknown> }[]).filter(x => x.werkzeug === 'plan_block' && x.eingabe.titel === eingabe.titel);
   expect(v).toHaveLength(1);
   return v[0];
 }
-const freigeben = (person: string, id: string) => rufe(stapelRoute.POST, '/api/zoe/stapel', sitzung(person), { id, entscheidung: 'freigeben' });
+const freigeben = (person: string, id: string) => rufe(stapelRoute.POST, '/api/manni/stapel', sitzung(person), { id, entscheidung: 'freigeben' });
 
 beforeAll(async () => {
   db = await import('@/lib/store/local-db');
   I = await import('@/lib/kalender/icloud');
   kimmi = (await import('@/app/api/kimmi/route')) as unknown as typeof kimmi;
-  stapelRoute = (await import('@/app/api/zoe/stapel/route')) as unknown as typeof stapelRoute;
+  stapelRoute = (await import('@/app/api/manni/stapel/route')) as unknown as typeof stapelRoute;
   const { localDay, tagePlus } = await import('@/lib/zeit');
   const heute = localDay();
   TAG = tagePlus(heute, 2);
@@ -98,13 +98,13 @@ beforeEach(async () => {
   await I.abgleichen({ erzwingen: true });
 });
 
-describe('Kette Kalender-Block: ZOE → Stapel → Freigabe → Termin', () => {
-  it('ZOE legt nur in den Stapel; erst der Klick legt genau EINEN Termin im Kalender der Person an (Art fokus, beschäftigt, Bezug mit `von`)', async () => {
-    const v = await vorschlagVonZoe('kevin', { date: TAG, startMin: 600, dauerMin: 60, titel: 'Fokus Angebot', art: 'fokus' });
+describe('Kette Kalender-Block: Manni → Stapel → Freigabe → Termin', () => {
+  it('Manni legt nur in den Stapel; erst der Klick legt genau EINEN Termin im Kalender der Person an (Art fokus, beschäftigt, Bezug mit `von`)', async () => {
+    const v = await vorschlagVonManni('kevin', { date: TAG, startMin: 600, dauerMin: 60, titel: 'Fokus Angebot', art: 'fokus' });
     expect(v.status).toBe('offen');
     expect(puts()).toHaveLength(0);
     // Die andere Person sieht den Vorschlag nicht und kann ihn nicht freigeben.
-    const fremd = await rufe(stapelRoute.GET, '/api/zoe/stapel', sitzung('malin'));
+    const fremd = await rufe(stapelRoute.GET, '/api/manni/stapel', sitzung('malin'));
     expect((fremd.d.vorschlaege as { id: string }[]).some(x => x.id === v.id)).toBe(false);
     expect((await freigeben('malin', v.id)).status).toBe(404);
     const r = await freigeben('kevin', v.id);
@@ -122,7 +122,7 @@ describe('Kette Kalender-Block: ZOE → Stapel → Freigabe → Termin', () => {
   });
 
   it('Doppelklick (zwei Freigaben gleichzeitig) → ein Termin', async () => {
-    const v = await vorschlagVonZoe('kevin', { date: TAG, startMin: 780, dauerMin: 30, titel: 'Fokus Doppelklick', art: 'fokus' });
+    const v = await vorschlagVonManni('kevin', { date: TAG, startMin: 780, dauerMin: 30, titel: 'Fokus Doppelklick', art: 'fokus' });
     const [a, b] = await Promise.all([freigeben('kevin', v.id), freigeben('kevin', v.id)]);
     expect([a.status, b.status].sort()).toEqual([200, 409]);
     expect(puts()).toHaveLength(1);
@@ -133,7 +133,7 @@ describe('Kette Kalender-Block: ZOE → Stapel → Freigabe → Termin', () => {
     ic.setze('privat-kevin', 'fest.ics', einfachIcs('FEST-1', 'Beratung Beispiel GmbH', TAG, '090000', '110000'));
     await I.abgleichen({ erzwingen: true });
     const vorher = puts().length;
-    const v = await vorschlagVonZoe('kevin', { date: TAG, startMin: 600, dauerMin: 60, titel: 'Fokus Kollision', art: 'fokus' });
+    const v = await vorschlagVonManni('kevin', { date: TAG, startMin: 600, dauerMin: 60, titel: 'Fokus Kollision', art: 'fokus' });
     const r = await freigeben('kevin', v.id);
     expect(r.d.ok).toBe(false);
     expect(String(r.d.ergebnis)).toMatch(/^Kollision mit festem Termin/);
@@ -145,7 +145,7 @@ describe('Kette Kalender-Block: ZOE → Stapel → Freigabe → Termin', () => {
     const wochentag = new Date(`${TAG_FREI}T12:00:00Z`).getUTCDay();
     await db.saveJson('arbeitsrahmen--kevin', { businessFrei: [{ tage: [wochentag], von: '06:00', bis: '23:59' }] });
     db.leseCacheLeeren();
-    const v = await vorschlagVonZoe('kevin', { date: TAG_FREI, startMin: 600, dauerMin: 60, titel: 'Fokus Freizeit', art: 'fokus' });
+    const v = await vorschlagVonManni('kevin', { date: TAG_FREI, startMin: 600, dauerMin: 60, titel: 'Fokus Freizeit', art: 'fokus' });
     const r = await freigeben('kevin', v.id);
     expect(String(r.d.ergebnis)).toMatch(/Business-freien Zeit/);
     expect(puts()).toHaveLength(0);
@@ -165,7 +165,7 @@ describe('Kette Kalender-Block: ZOE → Stapel → Freigabe → Termin', () => {
     await V.verbindungAbschliessen('kevin', 'code-ok', new URL(url).searchParams.get('state')!);
     await A.googleAbgleichen('kevin');
     expect((await (await import('@/lib/kalender/google/ziel')).kalenderZiel('kevin', 'business')).quelle).toBe('google');
-    const v = await vorschlagVonZoe('kevin', { date: TAG, startMin: 900, dauerMin: 60, titel: 'Fokus Google', art: 'fokus' });
+    const v = await vorschlagVonManni('kevin', { date: TAG, startMin: 900, dauerMin: 60, titel: 'Fokus Google', art: 'fokus' });
     const r = await freigeben('kevin', v.id);
     expect(r.status, JSON.stringify(r.d)).toBe(200);
     expect(objekte('privat-kevin').some(x => x.includes('Fokus Google'))).toBe(true);

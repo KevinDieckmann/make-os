@@ -12,7 +12,7 @@ import { definitionPruefen, laufFremd, sperrtSpeichern, sperrtVeroeffentlichen, 
 import { kantenVon, alleSchritte, schloesser } from '@/lib/prozesse/fluss';
 import { schlossGrund, schlossFehlt } from '@/lib/prozesse/schloss';
 import { katalogEintrag, katalogSelbstpruefung, ROLLEN_WERTE, POSTFACH_WERTE, GESELLSCHAFT_DES_FALLS, type AuswahlQuelle } from '@/lib/prozesse/baustein-katalog';
-import { VORSCHLAG_ARTEN } from '@/lib/zoe/crm-vorschlag';
+import { VORSCHLAG_ARTEN } from '@/lib/manni/crm-vorschlag';
 import { STUFEN } from '@/lib/crm/pipeline';
 import { BUSINESS_GESELLSCHAFTEN } from '@/lib/einheiten';
 import { PROZESS_EREIGNISSE, DATUMS_FELDER } from '@/lib/prozesse/ausloeser';

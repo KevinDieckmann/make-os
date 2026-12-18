@@ -27,7 +27,7 @@ const klein: CSSProperties = { fontSize: TYP.bedien, color: C.inkDim, lineHeight
 /** Ein Phasen-Eintrag für die Strahlen (aus `fallReise` bzw. `reiseKurz`). */
 export interface StrahlPhase { id?: string; titel: string; zusatz?: string; zustand: PhasenZustand; anteil: number; erledigt?: number; gesamt?: number; ueberfaellig?: boolean; wartet?: number; freigabe?: Pick<ReiseFreigabe, 'id' | 'gegeben'> & { titel?: string; nr?: number } }
 
-/** „Abstimmungspunkt 3“ (14.10., Abnahme B19: „Freigabe“ meint in MAKE OS die Vorschläge von ZOE) — Nummer lückenlos aus dem Ablauf. */
+/** „Abstimmungspunkt 3“ (14.10., Abnahme B19: „Freigabe“ meint in MAKE OS die Vorschläge von Manni) — Nummer lückenlos aus dem Ablauf. */
 export const abstimmungKurz = (f: { nr?: number }) => `Bestätigung${f.nr ? ` ${f.nr}` : ''}`;
 
 const balkenFarbe = (p: StrahlPhase) => (p.zustand === 'fertig' ? LEUCHT.gut : p.ueberfaellig ? LEUCHT.kritisch : p.zustand === 'jetzt' ? JETZT : ZUSTAND_FARBE[p.zustand]);

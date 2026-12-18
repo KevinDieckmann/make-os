@@ -18,8 +18,8 @@ const FEST: [RegExp, BereichTreffer][] = [
   // Fokus (10.10.): die Steuerungsseite oben rechts — eigener Bereich, der Space kommt aus der Wahl (wie Heute).
   [/^\/os\/fokus/, { id: 'fokus', label: 'Fokus' }],
   [/^\/os\/(system|konto|datenbasis|verbindungen|bauplan|onboarding)/, { id: 'system', label: 'Einstellungen' }],
-  [/^\/zoe|^\/os\/(stapel|loop)/, { id: 'zoe', label: 'ZOE' }],
-  // Agenten und Brain hängen seit 08.10. unter dem einen Leisten-Punkt ZOE — ihre Zeit bleibt unter dem bisherigen Schlüssel.
+  [/^\/(manni|zoe)|^\/os\/(stapel|loop)/, { id: 'zoe', label: 'Manni' }],
+  // Agenten und Brain hängen seit 08.10. unter dem einen Leisten-Punkt Manni — ihre Zeit bleibt unter dem bisherigen Schlüssel.
   [/^\/os\/agenten/, { id: 'agenten', label: 'Agenten' }],
   [/^\/os\/wissen/, { id: 'brain', label: 'Brain' }],
   [/^\/os\/inbox/, { id: 'inbox', label: 'Inbox' }],
@@ -41,7 +41,7 @@ export function bereichVon(pfad: string, suche = ''): BereichTreffer {
 
 /**
  * Der Schlüssel, unter dem Zeit verbucht wird: der Space aus der Adresse gewinnt;
- * eine gemeinsame Seite (Home, Heute, ZOE …) zählt für den Modus, in dem man
+ * eine gemeinsame Seite (Home, Heute, Manni …) zählt für den Modus, in dem man
  * gerade ist (Kevin: „wenn man im privaten Modus ist, wird auch dort Zeit gemessen“).
  */
 export function zeitSchluessel(pfad: string, suche: string, modus: SpaceId | null | undefined): { schluessel: string; space: ZeitSpace; bereich: BereichTreffer } {

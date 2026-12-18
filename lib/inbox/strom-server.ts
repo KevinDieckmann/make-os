@@ -1,6 +1,6 @@
 // ─── Inbox 2 — der Strom einer Person, serverseitig gefiltert (Server, 06.10.2026) ───────────────────────────────
 // `stromFuer(person, filter)` liest NUR die Bestände dieser Person (Register, Gmail-Spiegel, IMAP-Spiegel, Inbox-Zustand) und baut
-// daraus Gespräche, Lagebild und ZOE-Satz. Die Bereichstrennung passiert HIER, vor der Antwort (Plattform-Regel „Trennung
+// daraus Gespräche, Lagebild und Manni-Satz. Die Bereichstrennung passiert HIER, vor der Antwort (Plattform-Regel „Trennung
 // serverseitig, nie nur versteckt“) — EINE reine Filterstelle `imBereich`, getestet:
 //   · `bereich=<id>`        nur Postfächer genau dieses Bereichs
 //   · `space=business`      nur Postfächer mit einem Business-Bereich (feste Business-Gesellschaften, Register `g-…`)
@@ -29,7 +29,7 @@ import { bereichName, GMAIL_POSTFACH, type Postfach, type PostfachOeffentlich, t
 import { whatsappImStrom } from '@/lib/whatsapp/strom';
 import { whatsappFuer } from '@/lib/whatsapp/server';
 import { absenderSchluessel, ladeInboxZustand, type InboxZustand } from './zustand';
-import { gespraecheBauen, lageBauen, zoeSatz, type Gespraech, type GespraechZustand, type LageZeile, type PostfachKurz, type StromKopf, type ZoeSatz } from './strom';
+import { gespraecheBauen, lageBauen, manniSatz, type Gespraech, type GespraechZustand, type LageZeile, type PostfachKurz, type StromKopf, type ManniSatz } from './strom';
 import { geteiltePostfaecherFuer, ladeGeteilt, personenMitBlick, teamPersonen, type TeamPerson } from './teilen-server';
 import { nurUnterUebergeben, postfachTeilbar, standVon, type GespraechTeam, type TeamZustand, type UebergabeZeile } from './teilen';
 import { uebergabeZeilenFuer } from './uebergaben-speicher';
@@ -57,7 +57,7 @@ export interface Strom {
   postfaecher: PostfachOeffentlich[];
   gespraeche: Gespraech[];
   lage: LageZeile[];
-  zoe: ZoeSatz;
+  zoe: ManniSatz;
   bereiche: { id: string; name: string }[];
   google: { konfiguriert: boolean; verbunden: boolean; bereit: boolean; konto?: string; getrennt?: boolean };
   heute: string;
@@ -108,7 +108,7 @@ async function zuordnungen(koepfe: Record<string, StromKopf[]>, eigene: Record<s
 /** Ein Postfach im Rohstrom: das Register-Postfach + was der Browser sieht; bei Team-Postfächern der Besitzer. */
 export type RohPostfach = Postfach & { oeffentlich: PostfachOeffentlich; besitzer: string };
 
-/** Alles, was der Strom einer Person braucht (ohne Filter) — auch für Aktionen, Kontext, Suche und ZOE. */
+/** Alles, was der Strom einer Person braucht (ohne Filter) — auch für Aktionen, Kontext, Suche und Manni. */
 export async function stromRoh(person: string, heute = localDay(), zustand?: InboxZustand): Promise<{ gespraeche: Gespraech[]; postfaecher: RohPostfach[]; google: Strom['google']; namen: Record<string, string>; team: TeamPerson[] }> {
   const [register, gs, imap, z, namen, team, gemeinsam] = await Promise.all([ladePostfaecher(person), googleStatus(person), ladeImapStand(person), zustand ? Promise.resolve(zustand) : ladeInboxZustand(person), bereichNamen(), teamPersonen(), ladeGeteilt()]);
   const fremde = await geteiltePostfaecherFuer(person, team);
@@ -243,7 +243,7 @@ export async function stromFuer(person: string, f: StromFilter = {}): Promise<St
     postfaecher: sicht.map(p => p.oeffentlich),
     gespraeche,
     lage: lageBauen(gespraeche),
-    zoe: zoeSatz(gespraeche, heute),
+    zoe: manniSatz(gespraeche, heute),
     // Für den Umschalter: nur die Bereiche der EIGENEN Postfächer (und alle wählbaren Namen für „Postfach hinzufügen“ liefert /api/inbox/postfaecher).
     bereiche: bereicheDa.filter(b => imBereich(b, sichtSpace)).map(b => ({ id: b, name: bereichName(b, r.namen) })),
     google: r.google,

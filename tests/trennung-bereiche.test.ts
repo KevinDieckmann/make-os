@@ -31,7 +31,7 @@ const ALTBESTAND_GEMISCHT: readonly string[] = [
   'finanzplan', 'rechnungswesen', 'finanzen-plan--*', 'liquiplan', 'buchungen', 'grundlage', 'business-abschluesse', 'abschluss-laeufe',
   'business-einstellungen', 'business-verlauf', 'finanzchef-einstellung', 'steuern', 'haushalt-*--*', 'haushalt-umzug--*', 'konten--*',
   'kontoauszug-laeufe--*',
-  // ZOE, Agenten, KI, Medien
+  // Manni, Agenten, KI, Medien
   'zoe-verlauf', 'zoe-gedaechtnis', 'zoe-protokoll', 'zoe-stapel', 'zoe-entscheidungen--*', 'zoe-auftraege', 'zoe-empfang',
   'agenten-faeden--*', 'agenten-faden--*', 'agenten-skills--*', 'agenten-plan--*', 'agenten-einstellung--*', 'agent-log', 'meldungen--*',
   'ereignisse--*', 'ki-medien--*', 'ki-medien', 'medien', 'medien-uploads',

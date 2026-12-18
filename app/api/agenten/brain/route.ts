@@ -1,4 +1,4 @@
-// ─── Agenten-Bereich: „Aus dem Brain übernehmen“ (09.10.; Auftrag: „Pack bitte schon die vorgefertigten Bots bei ZOE ein … da hatten wir ja
+// ─── Agenten-Bereich: „Aus dem Brain übernehmen“ (09.10.; Auftrag: „Pack bitte schon die vorgefertigten Bots bei Manni ein … da hatten wir ja
 // schon welche. Und das Sales Brain kannst du auch direkt dem Head of Sales zur Verfügung stellen.“) ──────────────────────────────────────
 // GET  `?nur=ordner` → nur die Ordner des Brains (Agenten-Sicht) für Wähler.
 //      `?ordner=<Pfad relativ zum Brain>` (optional) → Vorschau: Agenten-Notizen des Ordners (Agenten-Sicht, nie `privat`), je Datei Ziel-Head,

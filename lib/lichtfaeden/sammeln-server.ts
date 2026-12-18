@@ -7,7 +7,7 @@
 
 import { loadJson } from '@/lib/store/local-db';
 import { merken } from '@/lib/store/memo';
-import { speicherFuer } from '@/lib/zoe/raum';
+import { speicherFuer } from '@/lib/manni/raum';
 import { haushaltDesInhabers } from '@/lib/zugang/haushalt-inhaber';
 import { kontenDesHaushalts } from '@/lib/make-one/team-speicher';
 import { WEG, eventLink } from '@/lib/wege';
@@ -63,10 +63,10 @@ async function planung(heute: string, betrachter: string): Promise<PlanungErgebn
 }
 
 async function kalender(person: string, von: string, bis: string, heute: string): Promise<Strang[]> {
-  const [{ termineFuerZoe }, { spaceVonKalender }, { istGesundheitsTermin }] = await Promise.all([
-    import('@/lib/kalender/zoe-sicht-server'), import('@/lib/kalender/space'), import('@/lib/kalender/zoe-sicht'),
+  const [{ termineFuerManni }, { spaceVonKalender }, { istGesundheitsTermin }] = await Promise.all([
+    import('@/lib/kalender/manni-sicht-server'), import('@/lib/kalender/space'), import('@/lib/kalender/manni-sicht'),
   ]);
-  const k = await termineFuerZoe(person, von, tagPlus(bis, 1));
+  const k = await termineFuerManni(person, von, tagPlus(bis, 1));
   const termine: KalenderTermin[] = k.termine.map(t => ({
     id: t.id, titel: t.titel, start: t.start, ende: t.ende, ganztags: t.ganztags, art: t.art, sichtbarkeit: t.sichtbarkeit,
     wer: t.wer, space: spaceVonKalender(k.einstellungen, t.kalender),

@@ -1,7 +1,7 @@
 // ─── Agenten-Bereich: Threads der Person (09.10., Paket 1 „Kern“) ──────────────────────────────────────────────────────────────
 // GET `?id=` → `FadenAntwort` (eigener oder geteilter Business-Thread, den die Person sieht), `?gedaechtnis=<agent>` → eigene
 // persönliche Merksätze dieses Agenten, sonst `FadenListeAntwort` (`?agent=head:<id>` filtert). POST `FadenAnfrage` (+ Kern-Aktionen):
-// ZOE-Threads (Agent `zoe`, Paket 4a) stehen hier mit in der Liste (`?agent=zoe`); geschrieben werden sie über /api/kimmi (`zoeFaden`).
+// Manni-Threads (Agent `zoe`, Paket 4a) stehen hier mit in der Liste (`?agent=zoe`); geschrieben werden sie über /api/kimmi (`zoeFaden`).
 //   senden          Head-/Mitarbeiter-Chat synchron (Modell; `modellSchranke`) bzw. mit `hintergrund: true` als Lauf — mit
 //                   `Accept: text/event-stream` als Strom (09.10.: Text-Stücke, Werkzeug-Stände, am Ende `ende` = die JSON-Antwort;
 //                   lib/http/sse.ts). Alle Prüfungen davor antworten wie bisher mit JSON und Status.
@@ -27,7 +27,7 @@ import { fadenLesen } from '@/lib/agenten/faeden-ablage';
 import { fadenStand, istFadenId, kurz, merksatzWeg, passtAgent, textPruefen, titelAus, type FadenKern, type FadenKopfKern } from '@/lib/agenten/faeden';
 import { headSichtbar, teilenErlaubt, type KontoSicht, fadenImBereich, sichtBereichAus } from '@/lib/agenten/sicht';
 import { senden, type SendenAnfrage } from '@/lib/agenten/gespraech';
-import { zoeVerlaufUebernehmen } from '@/lib/agenten/zoe-faden';
+import { manniVerlaufUebernehmen } from '@/lib/agenten/manni-faden';
 import { willStrom } from '@/lib/http/sse';
 import { sseAntwort, type StromArbeit } from '@/lib/http/sse-antwort';
 
@@ -50,7 +50,7 @@ function protokoll(req: Request, f: Pick<FadenKopfKern, 'agent' | 'besitzer'>) {
 
 /**
  * Paket 4b: Not-Aus, ausgeschalteter Head, Head-Budget — gesperrt ist das Senden an einen Head bzw. Mitarbeiter (der Agent aus der Anfrage
- * oder aus dem eigenen Thread). ZOE regelt Paket 4a. 409 mit ruhigem Satz und dem Grund, nie ein Fehler.
+ * oder aus dem eigenen Thread). Manni regelt Paket 4a. 409 mit ruhigem Satz und dem Grund, nie ein Fehler.
  */
 async function sperreFuerSenden(person: string, body: Record<string, unknown>): Promise<NextResponse | null> {
   let headId: string | null = null;
@@ -74,9 +74,9 @@ export async function GET(req: Request) {
   const space = sichtBereichAus(q.get('space'));
   if (space === undefined) return nein(400, 'space ist privat oder business.');
   const sicht = await sichtLaden(z.person);
-  // Erststart (Paket 4a): der alte ZOE-Verlauf wird beim ersten Lesen EINMAL zu ZOE-Threads der Person (lib/agenten/zoe-faden.ts,
+  // Erststart (Paket 4a): der alte Manni-Verlauf wird beim ersten Lesen EINMAL zu Manni-Threads der Person (lib/agenten/manni-faden.ts,
   // idempotent, Marke im Bestand; der alte Bestand bleibt liegen) — begründete Ausnahme von „Lesen schreibt nicht“.
-  if (sicht.imHaushalt) await zoeVerlaufUebernehmen(z.person).catch(() => 0);
+  if (sicht.imHaushalt) await manniVerlaufUebernehmen(z.person).catch(() => 0);
   const id = q.get('id');
   if (id) {
     if (!istFadenId(id)) return nein(400, 'Thread-Kennung ungültig.');
@@ -202,8 +202,8 @@ export async function POST(req: Request) {
         const f = await t.faden(fadenId);
         if (!f) return { ok: false, status: 404, fehler: 'Diesen Thread gibt es nicht (mehr).' };
         if (fadenStand(f) !== stand) return { ok: false, status: 409, fehler: 'Der Thread hat sich inzwischen geändert — bitte neu laden.' };
-        // Der Thread samt ALLEN Threads darunter (ein Gespräch: ZOE → Head → Mitarbeiter); laufende Läufe zuerst abbrechen.
-        // Durchstich 09.10.: vorher gingen nur die direkten Kinder — beim Löschen eines ZOE-Gesprächs blieben die Mitarbeiter-Threads der Heads
+        // Der Thread samt ALLEN Threads darunter (ein Gespräch: Manni → Head → Mitarbeiter); laufende Läufe zuerst abbrechen.
+        // Durchstich 09.10.: vorher gingen nur die direkten Kinder — beim Löschen eines Manni-Gesprächs blieben die Mitarbeiter-Threads der Heads
         // verwaist stehen, und ihre wartenden Läufe liefen (und kosteten) trotzdem. Die Kette steht in den Köpfen (E3: nichts weiter laden).
         const koepfe = t.index().faeden;
         const weg = new Set([f.id]);
@@ -215,13 +215,13 @@ export async function POST(req: Request) {
       });
       // Wartende Läufe dieser Threads verlassen die Warteschlange (sie fänden ihren Thread nicht mehr).
       if (r.ok && geloescht.size) {
-        const { abbrechenWo } = await import('@/lib/zoe/auftraege');
+        const { abbrechenWo } = await import('@/lib/manni/auftraege');
         const { LAUF_AGENT } = await import('@/lib/agenten/typen');
         const ids = geloescht;
         await abbrechenWo(a => a.name === LAUF_AGENT && a.person === person && typeof a.eingabe?.fadenId === 'string' && ids.has(a.eingabe.fadenId), 'Thread gelöscht.').catch(() => []);
         // Offene Plan-Freigaben dieser Threads im Stapel entfallen (sonst blieben sie offen und ließen sich nie mehr freigeben).
         try {
-          const { lies, entscheide } = await import('@/lib/zoe/stapel');
+          const { lies, entscheide } = await import('@/lib/manni/stapel');
           const { planAusBezug } = await import('@/lib/agenten/plan-stapel');
           for (const v of await lies('offen')) {
             const b = v.bezug?.art === 'plan' ? planAusBezug(v.bezug.id) : null;

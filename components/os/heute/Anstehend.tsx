@@ -4,7 +4,7 @@
 // Eine Karte für Heute mit allem, was außer Terminen und Aufgaben heute zählt — dieselbe Quelle wie die Glocke
 // (GET /api/heute/anstehend, lib/heute/anstehend.ts): Termine nachbereiten, Fristen (Kündigungsfristen mit Vorlauf,
 // Zahlungen, Steuer-Vorlage), fällige Follow-ups (auch die Wiedervorlage geparkter Deals), offene Buchungsanfragen,
-// Kalender-Vorschläge von ZOE und Geburtstage (auf Heute NUR hier, F2 M2) mit dem Geschenk-Vorlauf:
+// Kalender-Vorschläge von Manni und Geburtstage (auf Heute NUR hier, F2 M2) mit dem Geschenk-Vorlauf:
 //   Familie  der „Wichtige Tag“ ist die Quelle (Vorlauf, Aktion, erledigt je Jahr) — ohne ihn „Geschenk vormerken“, das
 //            legt ihn in der Familie an (Verweis `menschId`, kein Datum kopiert).
 //   CRM      „Geschenk-Aufgabe“ über den normalen Aufgaben-Schreibweg mit `bezug.kontaktId` + `anlass` (Kontakt + Jahr);

@@ -14,7 +14,7 @@ import { jsonBegrenzt, jsonZuGross, JSON_GROSS } from '@/lib/zugang/json-grenze'
 import { imHaushaltDesInhabers, nurHaushalt } from '@/lib/zugang/tor';
 import { NextResponse } from 'next/server';
 import { loadJson, updateJson } from '@/lib/store/local-db';
-import { personAus, nameVon } from '@/lib/zoe/raum';
+import { personAus, nameVon } from '@/lib/manni/raum';
 import { istSpace } from '@/lib/make-one/space-regeln';
 import { zeitSchluessel } from '@/lib/zeitmessung/bereich';
 import { verbucheAnwesenheit } from '@/lib/zeitmessung/speicher';

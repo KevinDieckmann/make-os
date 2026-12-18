@@ -6,10 +6,10 @@
 //   GET/POST /api/agenten/faden           → Threads lesen, an Head/Mitarbeiter senden (Paket 1)
 //   GET/POST /api/agenten/skills          → Skills, Mitarbeiter, Gedächtnis (Paket 3)
 //   GET/POST /api/agenten/laeufe          → Hintergrundaufgaben, Als Nächstes, Geplant (Paket 3)
-//   GET/POST /api/zoe/stapel              → „Wartet auf dich“: die offenen Freigaben (vorhanden, unverändert)
-//   POST     /api/kimmi                   → der ZOE-Chat in der Mitte — auf dem ZOE-Thread der Person (`zoeFaden`, Paket 4a): der Server
+//   GET/POST /api/manni/stapel              → „Wartet auf dich“: die offenen Freigaben (vorhanden, unverändert)
+//   POST     /api/kimmi                   → der Manni-Chat in der Mitte — auf dem Manni-Thread der Person (`zoeFaden`, Paket 4a): der Server
 //                                          liest den Verlauf aus dem Thread; ZoePanel, Empfang und diese Seite zeigen denselben Thread
-// Chats (ZOE, Heads, Mitarbeiter) schicken seit 09.10. `Accept: text/event-stream` (lib/http/strom-client.ts): der Text erscheint, während
+// Chats (Manni, Heads, Mitarbeiter) schicken seit 09.10. `Accept: text/event-stream` (lib/http/strom-client.ts): der Text erscheint, während
 // er entsteht, Werkzeuge als „ruft … auf“; am Ende dieselbe Antwort wie ohne Strom (Rückfall auf JSON, wenn der Strom nicht geht).
 // Typen: lib/agenten/typen.ts. Solange eine Route 501 antwortet (Stub), ist der Zustand `kommt` — die Seite zeigt dann einen
 // ruhigen Leerzustand, nie einen Fehler. 401/403 = `gesperrt` (die Route hat entschieden, die Seite blendet nichts selbst aus).
@@ -48,7 +48,7 @@ export const WEGE = {
   laeufe: '/api/agenten/laeufe',
   /** Kosten je Auftrag aus der Lauf-Spur (10.10., Paket V1) — nur eigene Ketten, Inhaber zusätzlich Summen der Instanz. */
   kosten: '/api/agenten/kosten',
-  stapel: '/api/zoe/stapel',
+  stapel: '/api/manni/stapel',
   zoe: '/api/kimmi',
 } as const;
 
@@ -147,10 +147,10 @@ export async function mitRueckfrage<T>(
 
 // ── Lesen ───────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** Die offenen Freigaben der Person (Antwort von GET /api/zoe/stapel). */
+/** Die offenen Freigaben der Person (Antwort von GET /api/manni/stapel). */
 export interface StapelAntwort { ok: true; vorschlaege: VorschlagKurz[]; offen: number }
-/** Antwort des ZOE-Chats (POST /api/kimmi). `fadenId` = der ZOE-Thread, in dem der Zug steht (Paket 4a). */
-export interface ZoeAntwort { reply?: string; stapelOffen?: number; ran?: { agent: string; ok: boolean }[]; ki?: KiKennzeichen; needsKey?: boolean; error?: string; fadenId?: string; titel?: string;
+/** Antwort des Manni-Chats (POST /api/kimmi). `fadenId` = der Manni-Thread, in dem der Zug steht (Paket 4a). */
+export interface ManniAntwort { reply?: string; stapelOffen?: number; ran?: { agent: string; ok: boolean }[]; ki?: KiKennzeichen; needsKey?: boolean; error?: string; fadenId?: string; titel?: string;
   /** `false` (Härtetest 09.10.): der Zug hat nicht stattgefunden (Modell, Sperre, Schlüssel) — `fehler` ist der Satz, die Nachricht bleibt im Feld. */
   ok?: boolean; fehler?: string }
 
@@ -215,15 +215,15 @@ export async function stapelBereich(id: string, bereich: 'privat' | 'business', 
   return r;
 }
 /**
- * Der ZOE-Chat der Mitte (Paket 4a): die Nachricht geht in den ZOE-Thread der Person (`zoeFaden` = Kennung oder 'neu') — der Server
+ * Der Manni-Chat der Mitte (Paket 4a): die Nachricht geht in den Manni-Thread der Person (`zoeFaden` = Kennung oder 'neu') — der Server
  * liest den Verlauf aus dem Thread (nie vom Browser), „fremd gelesen“ steht am Thread. Kein `context` mehr: der wäre Text Dritter, und
- * ZOE dürfte ab dem zweiten Zug nur noch vorschlagen.
+ * Manni dürfte ab dem zweiten Zug nur noch vorschlagen.
  */
-export async function zoeFragen(b: { message: string; space: 'privat' | 'business'; zoeFaden: string; anfrageId?: string }, bei?: (e: StromEreignis) => void): Promise<Ergebnis<ZoeAntwort>> {
+export async function manniFragen(b: { message: string; space: 'privat' | 'business'; zoeFaden: string; anfrageId?: string }, bei?: (e: StromEreignis) => void): Promise<Ergebnis<ManniAntwort>> {
   // Eine Kennung je Absicht (Härtetest 09.10.): fällt der Strom vor der Antwort aus und der Client fragt einmal als JSON nach, läuft der Zug
   // auf dem Server trotzdem nur einmal (`einmalig` in /api/kimmi); ein gescheiterter Zug wird nicht gemerkt und darf neu laufen.
   const mitId = { ...b, anfrageId: b.anfrageId ?? anfrageId() };
-  const r = bei ? await sendenMitStrom<ZoeAntwort>(WEGE.zoe, mitId, bei) : await senden<ZoeAntwort>(WEGE.zoe, mitId);
+  const r = bei ? await sendenMitStrom<ManniAntwort>(WEGE.zoe, mitId, bei) : await senden<ManniAntwort>(WEGE.zoe, mitId);
   if (r.ok) meldeNeu();
   return r;
 }
@@ -256,7 +256,7 @@ export function useAbruf<T>(schluessel: string | null, laden: () => Promise<Abru
 export const daten = <T,>(a: Abruf<T>): T | null => (a.zustand === 'da' ? a.daten : null);
 
 // ── Paket 4b: Einstellungen je Head, Not-Aus, Budget, Daumen, Probelauf ─────────────────────────────────────────────────
-// Eigene Wege (eigener Abschnitt, damit Paket 4a — ZOE auf Threads — oben ohne Berührung weiterbauen kann):
+// Eigene Wege (eigener Abschnitt, damit Paket 4a — Manni auf Threads — oben ohne Berührung weiterbauen kann):
 //   POST /api/agenten { aktion: 'einstellung' | 'not-aus' } → Einstellungen je Head, Not-Aus für alle bzw. je Head
 //   PUT  /api/datenschutz/ki { ebene: 'instanz', anbieter: { budget } } → Instanz-Budget (Monat bzw. gesamt; nur der Inhaber — die Route
 //        entscheidet, die Seite zeigt das Formular nur mit `budget.setzen`)

@@ -160,7 +160,7 @@ export const wochenTage = (montag: string): string[] => Array.from({ length: 7 }
 
 /**
  * Kollidiert ein geplanter Block [startMin, endeMin) am Tag `date` mit einem festen Termin der Person? — rein (F2 M5, für
- * ZOE `plan_block`; geprüft bei der Freigabe). Zählt:
+ * Manni `plan_block`; geprüft bei der Freigabe). Zählt:
  *   · beschäftigte Termine der Person oder gemeinsame (`wer`/`von`), auch über Tagesgrenzen (Beginn gestern, Ende heute)
  *   · ganztägige Abwesenheit der Person = der ganze Tag ist belegt; andere ganztägige Termine (Feiertag, Erinnerung) nicht
  * Zählt nicht: abgesagte/abgelehnte, freie (TRANSP), Arbeitsort. Liefert den ersten Treffer (Titel kann „Belegt“ sein).

@@ -1,9 +1,9 @@
 // ─── Aufräumen Etappe 1 (08.10.): Navigation, Kopf, Startseite ──────────────
 // Kevin: „Die Software wirkt unaufgeräumt und überladen, ich weiß gar nicht mehr wo alles ist.“ Der Wächter hält fest:
 // 1. Die Leiste hat je Space höchstens zwölf Punkte.
-// 2. Jede Seite unter app/os ist erreichbar — über die Leiste, die Einstellungen, ZOE (Reiter + Agenten) oder die Schnellsuche;
+// 2. Jede Seite unter app/os ist erreichbar — über die Leiste, die Einstellungen, Manni (Reiter + Agenten) oder die Schnellsuche;
 //    die Schnellsuche (⌘K) findet ausnahmslos jede Seite.
-// 3. Keine Seite steht doppelt in den Einstellungen; ZOE-Dinge stehen dort nicht; Telegram genau einmal.
+// 3. Keine Seite steht doppelt in den Einstellungen; Manni-Dinge stehen dort nicht; Telegram genau einmal.
 // 4. EINE Startseite: /os heißt „Heute“; /os/heute und /os/uebersicht leiten weiter, keine Weiterleitung verdeckt eine Seite,
 //    kein Code verlinkt mehr auf die alten Adressen.
 // 5. Kopf schlank (kein Score, kein Index-Schalter, keine Heute/Inbox/Kalender-Knöpfe), Namen „Finanzen“ und „Brain“.
@@ -13,7 +13,7 @@
 import { describe, it, expect } from 'vitest';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { SPACES, SPACE_WAHLEN, leisteFuer, ZOE_BEREICH, ZOE_EINTRAG } from '../lib/make-one/spaces';
+import { SPACES, SPACE_WAHLEN, leisteFuer, MANNI_BEREICH, MANNI_EINTRAG } from '../lib/make-one/spaces';
 import { EINSTELLUNGEN_GRUPPEN, EINSTELLUNGEN_PFADE } from '../lib/make-one/einstellungen';
 import { SEITEN_SUCHE } from '../lib/make-one/seiten';
 import { DEPARTMENTS } from '../lib/make-one/agents-data';
@@ -37,13 +37,13 @@ const DETAIL = ['/os/planung/meilenstein/[id]', '/os/planung/ziel/[id]'];
 const passt = (seite: string, href: string) => new RegExp(`^${seite.replace(/\[[^\]]+\]/g, '[^/]+')}$`).test(pfadVon(href));
 
 describe('Aufräumen Etappe 1 — Leiste', () => {
-  it('höchstens zwölf Punkte je Space, eindeutig, Heute vorn und ZOE hinten', () => {
+  it('höchstens zwölf Punkte je Space, eindeutig, Heute vorn und Manni hinten', () => {
     for (const s of SPACES) {
       const l = leisteFuer(s.id);
       expect(l.length, s.id).toBeLessThanOrEqual(12);
       expect(new Set(l.map(e => e.label)).size).toBe(l.length);
       expect(l[0].label).toBe('Heute');
-      expect(l.at(-1)).toBe(ZOE_EINTRAG);
+      expect(l.at(-1)).toBe(MANNI_EINTRAG);
       expect(l.map(e => e.label)).toContain('Finanzen');
       expect(l.map(e => e.label)).not.toContain('Zahlen');
     }
@@ -72,7 +72,7 @@ describe('Aufräumen Etappe 1 — Leiste', () => {
 describe('Aufräumen Etappe 1 — jede Seite ist erreichbar', () => {
   const leiste = SPACE_WAHLEN.flatMap(w => leisteFuer(w)).map(e => e.href).concat('/os/system', '/os/konto');
   const einstellungen = EINSTELLUNGEN_GRUPPEN.flatMap(g => g.eintraege.map(e => e.href));
-  const zoe = [...ZOE_BEREICH.map(b => b.href), ...DEPARTMENTS.flatMap(d => d.agents.map(a => a.href).filter((h): h is string => !!h))];
+  const zoe = [...MANNI_BEREICH.map(b => b.href), ...DEPARTMENTS.flatMap(d => d.agents.map(a => a.href).filter((h): h is string => !!h))];
   const suche = SEITEN_SUCHE.map(s => s.href);
 
   it('die Liste der Seiten ist vollständig gelesen', () => {
@@ -82,7 +82,7 @@ describe('Aufräumen Etappe 1 — jede Seite ist erreichbar', () => {
     expect(SEITEN).not.toContain('/os/uebersicht');
     expect(SEITEN.length).toBeGreaterThan(40); // Etappe 3 hat Altbestand entfernt (08.10.)
   });
-  it('über Leiste, Einstellungen, ZOE oder Schnellsuche', () => {
+  it('über Leiste, Einstellungen, Manni oder Schnellsuche', () => {
     const alle = [...leiste, ...einstellungen, ...zoe, ...suche];
     const fehlt = SEITEN.filter(s => !DETAIL.includes(s) && !alle.some(h => passt(s, h)));
     expect(fehlt).toEqual([]);
@@ -92,7 +92,7 @@ describe('Aufräumen Etappe 1 — jede Seite ist erreichbar', () => {
     expect(fehlt).toEqual([]);
     expect(new Set(SEITEN_SUCHE.map(s => s.id)).size).toBe(SEITEN_SUCHE.length);
     // Jedes Ziel der Suche ist eine Seite (keine toten Einträge).
-    const tot = suche.filter(h => !SEITEN.some(s => passt(s, h)) && pfadVon(h) !== '/zoe');
+    const tot = suche.filter(h => !SEITEN.some(s => passt(s, h)) && pfadVon(h) !== '/manni');
     expect(tot).toEqual([]);
     expect(SEITEN_SUCHE.some(s => /Zahlen/.test(s.titel))).toBe(false);
     expect(SEITEN_SUCHE.find(s => s.href === '/os/wissen')?.titel).toMatch(/^Brain/);
@@ -107,9 +107,9 @@ describe('Aufräumen Etappe 1 — Einstellungen', () => {
     expect(new Set(pfade).size).toBe(pfade.length);
     for (const e of eintraege) expect(SEITEN.some(s => passt(s, e.href)), e.href).toBe(true);
   });
-  it('ZOE-Dinge stehen nicht hier; Telegram genau einmal; Wachstum nicht doppelt', () => {
-    const zoePfade = ZOE_BEREICH.flatMap(b => b.passt);
-    expect(eintraege.filter(e => zoePfade.some(z => pfadVon(e.href) === z || pfadVon(e.href).startsWith(`${z}/`)))).toEqual([]);
+  it('Manni-Dinge stehen nicht hier; Telegram genau einmal; Wachstum nicht doppelt', () => {
+    const manniPfade = MANNI_BEREICH.flatMap(b => b.passt);
+    expect(eintraege.filter(e => manniPfade.some(z => pfadVon(e.href) === z || pfadVon(e.href).startsWith(`${z}/`)))).toEqual([]);
     expect(eintraege.filter(e => /Telegram/.test(`${e.label} ${e.was}`)).length).toBe(1);
     expect(eintraege.some(e => pfadVon(e.href) === '/os/wachstum')).toBe(false);
     // „Einstellungen“ leuchtet auf jeder hier gelisteten eigenen Seite.
@@ -199,7 +199,7 @@ describe('Aufräumen Etappe 1 — Handy-Leiste', () => {
   it('höchstens fünf Einträge, kurze Namen, Spalten kürzen statt zu überlappen, Tippziele ≥ 44 px', async () => {
     const { HANDY_LEISTE } = await import('../components/os/Leiste');
     expect(HANDY_LEISTE.length).toBeLessThanOrEqual(5);
-    expect([...HANDY_LEISTE]).toEqual(['Heute', 'Inbox', 'Menü', 'ZOE', 'Netzwerken']);
+    expect([...HANDY_LEISTE]).toEqual(['Heute', 'Inbox', 'Menü', 'Manni', 'Netzwerken']);
     for (const n of HANDY_LEISTE) expect(n.length, n).toBeLessThanOrEqual(10);
     const l = lies('components/os/Leiste.tsx');
     expect(l).toContain("flex: '1 1 0', minWidth: 0");

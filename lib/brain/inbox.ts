@@ -1,5 +1,5 @@
-// ─── Brain-Inbox: Vorschläge von ZOE mit Freigabe (Server, 27.09.) ───────
-// Entscheidung 27.09.: ZOE schreibt frei nur sein Episoden-Log
+// ─── Brain-Inbox: Vorschläge von Manni mit Freigabe (Server, 27.09.) ───────
+// Entscheidung 27.09.: Manni schreibt frei nur sein Episoden-Log
 // (Zoe_Log); alles andere — neue Notizen, Ergänzungen, Regeln — legt er als
 // VORSCHLAG ab: <Brain>/_inbox/zoe/<datum>-<kennung>.md mit Begründung und
 // Quelle. Eine Person des Haushalts nimmt an (dann entsteht die Notiz / der Update-Block
@@ -9,11 +9,11 @@
 //
 // Vertraulichkeit (09.10., Plattform-Regel): `gemeinsam` (alle vollen Mitglieder des Haushalts) oder `privat-<speicher>`
 // (nur diese Person) — Speichernamen aus den Konten, nie feste Namen; der Altbestand (`privat-<x>` mit den gewachsenen
-// Speichernamen) gilt unverändert. Sicht aus den Konten über lib/zoe/vault.ts (`sichtAus`).
+// Speichernamen) gilt unverändert. Sicht aus den Konten über lib/manni/vault.ts (`sichtAus`).
 
 import { readFile, writeFile, mkdir, readdir, rename, appendFile, access } from 'node:fs/promises';
 import { join, basename, dirname, relative, sep } from 'node:path';
-import { BRAIN, PROTOKOLLE_WURZEL, leseKopf, darfSehen, bestand, bestandVergessen, istSpeichername, sichtAus, vaultPersonen, type Sicht, type VaultSicht } from '@/lib/zoe/vault';
+import { BRAIN, PROTOKOLLE_WURZEL, leseKopf, darfSehen, bestand, bestandVergessen, istSpeichername, sichtAus, vaultPersonen, type Sicht, type VaultSicht } from '@/lib/manni/vault';
 import { regelAnlegen, giltGueltig, type Prioritaet, type GiltFuer } from './regeln';
 import { localDay } from '@/lib/zeit';
 
@@ -83,7 +83,7 @@ export function darfVorschlagSehen(v: Pick<Vorschlag, 'vertraulichkeit'>, sicht:
 }
 
 /**
- * Vorschlag ablegen (ZOE oder ein Lauf). Gleicher Titel am selben Tag = derselbe Vorschlag (kein Zweiter).
+ * Vorschlag ablegen (Manni oder ein Lauf). Gleicher Titel am selben Tag = derselbe Vorschlag (kein Zweiter).
  * `opt.tag` legt den Tag der Kennung fest (z. B. App-Tagesbericht für gestern); `opt.einmalig` zählt auch schon
  * angenommene/abgelehnte Vorschläge (Ordner erledigt/abgelehnt) als „schon da“ — nichts zweimal vorschlagen.
  */

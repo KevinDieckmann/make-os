@@ -2,7 +2,7 @@
 // Die vitest-Konfiguration setzt TZ=Europe/Berlin; hier wird absichtlich auf UTC und eine ferne Zone umgestellt.
 import { describe, it, expect, afterEach } from 'vitest';
 import { localDay, tagVon, tagePlus } from '@/lib/zeit';
-import { wannText } from '@/lib/make-one/zoe-verlauf';
+import { wannText } from '@/lib/make-one/manni-verlauf';
 
 const vorher = process.env.TZ;
 afterEach(() => { process.env.TZ = vorher; });

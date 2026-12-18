@@ -1,8 +1,8 @@
-// ─── E1 „Ereignisstelle“ (09.10.): Agenten reagieren auf Mail, Zahlung, Deal, Anfrage, Absage, „An ZOE geben“ ─────────────────────
+// ─── E1 „Ereignisstelle“ (09.10.): Agenten reagieren auf Mail, Zahlung, Deal, Anfrage, Absage, „An Manni geben“ ─────────────────────
 // Eigener Datenordner, erfundene Konten (`@example.invalid`), keine echten Daten, kein Modellaufruf (es wird nur eingereiht), kein Netz
 // außer den nachgebauten Diensten (Gmail-Fake, signierter WhatsApp-Webhook). Geprüft: je Quelle ein Ereignis (nur Kennungen), Dedup,
 // Sperren wie bei Zeitplänen, Entprellen, Sichtregel (Mail der anderen Person löst nichts für mich aus), ein Skill läuft genau einmal,
-// „An ZOE geben“ läuft sofort, Leser (Power Hour, Heads), Recht (Register, Frist, Art. 17, Konto löschen), Head of IT.
+// „An Manni geben“ läuft sofort, Leser (Power Hour, Heads), Recht (Register, Frist, Art. 17, Konto löschen), Head of IT.
 import { describe, it, expect, beforeAll, beforeEach, afterAll, afterEach, vi } from 'vitest';
 import { rmSync } from 'node:fs';
 import { createHmac } from 'node:crypto';
@@ -37,7 +37,7 @@ let S: typeof import('@/lib/ereignisse/server');
 let T: typeof import('@/lib/ereignisse/typen');
 let Q: typeof import('@/lib/ereignisse/quellen');
 let TK: typeof import('@/lib/ereignisse/takt');
-let A: typeof import('@/lib/zoe/auftraege');
+let A: typeof import('@/lib/manni/auftraege');
 
 const KARTEI = [
   { id: 'c-anna', vorname: 'Anna', nachname: 'Beispiel', email: 'anna@firma.example.invalid', telefon: '+49 151 1234567', firmaId: 'f-firma', stufe: 'warm', aktivitaeten: [] },
@@ -64,7 +64,7 @@ beforeAll(async () => {
   T = await import('@/lib/ereignisse/typen');
   Q = await import('@/lib/ereignisse/quellen');
   TK = await import('@/lib/ereignisse/takt');
-  A = await import('@/lib/zoe/auftraege');
+  A = await import('@/lib/manni/auftraege');
 });
 beforeEach(async () => {
   for (const n of [BESTAND, 'zoe-auftraege', `agenten-skills--${HAUS}`, 'crm', 'tasks', 'finanzplan', 'buchungen', 'kalender-bezug']) await db.bestandEntfernen(n).catch(() => false);
@@ -160,7 +160,7 @@ describe('Auswertung (rein): Sperren, Entprellen, Riegel, Cursor', () => {
     const h = T.auswerten(B([ev(1)]), [k], lage({ autoLaeufeHeute: () => 12 }));
     expect(h.faellig).toHaveLength(0); expect(h.wartend).toBe(1);
   });
-  it('ZOE-Aufgaben: nur mit Auftraggeberin und offener Aufgabe; arbeitet ZOE schon für die Person → wartet', () => {
+  it('Manni-Aufgaben: nur mit Auftraggeberin und offener Aufgabe; arbeitet Manni schon für die Person → wartet', () => {
     const z: Konsument = { schluessel: 'zoe-aufgaben', art: 'zoe-aufgaben', arten: ['aufgabe-zoe'], headId: 'zoe', headBereich: null, person: null, betrachter: null };
     const e = ev(1, { id: 'aufgabe:a1:zoe:1', art: 'aufgabe-zoe', quelle: 'aufgaben', bezug: { aufgabeId: 'a1' }, bereich: null, person: 'person-a' });
     expect(T.auswerten(B([e]), [z], lage()).faellig).toHaveLength(0);                                   // nicht (mehr) offen
@@ -343,7 +343,7 @@ describe('Quellen → Ereignisse (Fakes)', () => {
 
 // ── Takt ────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-describe('Takt: Ereignis-Skill läuft genau einmal, Sichtregel, „An ZOE geben“ sofort', () => {
+describe('Takt: Ereignis-Skill läuft genau einmal, Sichtregel, „An Manni geben“ sofort', () => {
   it('Skill „neue Mail“: ein Auftrag `faden` mit Ereignis — nach Einreihen + Cursor kein zweiter; die Mail der anderen Person löst nichts aus', async () => {
     await werkstatt([skill('sk-ereignis-00000001')]);
     await S.ereignis([mail('m-a', 'person-a', 'c-anna'), mail('m-b', 'person-b', 'c-bert')], { jetzt: TAG });
@@ -353,16 +353,16 @@ describe('Takt: Ereignis-Skill läuft genau einmal, Sichtregel, „An ZOE geben�
     expect(f.auftrag).toMatchObject({ name: 'faden', person: 'person-a', anlass: 'Takt: Agenten-Ereignis', eingabe: { art: 'skill', skillId: 'sk-ereignis-00000001', headId: 'sales', ausloeser: 'ereignis', ereignisId: 'gmail:m-a', eingaben: { kontakt: 'c-anna', ereignis: 'neue Mail' } } });
     expect(JSON.parse(f.auftrag.auftrag!)).toMatchObject({ ereignisId: 'gmail:m-a' });
     // derselbe Weg wie der Takt: Filter (KI, Not-Aus, Fehlerpause) und die eine Warteschlange
-    const { sperrenFiltern } = await import('@/lib/zoe/takt');
+    const { sperrenFiltern } = await import('@/lib/manni/takt');
     await A.reihe((await sperrenFiltern(dran, plus(TAG, 1))).map(x => x.auftrag), plus(TAG, 1));
     await TK.ereignisCursorNachziehen(plus(TAG, 2));
     expect(await TK.ereignisseFaellig(plus(TAG, 3))).toHaveLength(0);
     expect((await A.lies()).filter(a => a.name === 'faden')).toHaveLength(1);
     expect((await bestand()).cursor['skill:sk-ereignis-00000001'].nr).toBe(2);
-    // Die Ereignis-Zeile im Takt (lib/zoe/takt.ts `faellig`) liefert ihn ebenso — ein Weg.
+    // Die Ereignis-Zeile im Takt (lib/manni/takt.ts `faellig`) liefert ihn ebenso — ein Weg.
     await db.bestandEntfernen('zoe-auftraege');
     await db.saveJson(BESTAND, { ...(await bestand()), cursor: {} });
-    const { faellig } = await import('@/lib/zoe/takt');
+    const { faellig } = await import('@/lib/manni/takt');
     expect((await faellig(plus(TAG, 4))).filter(x => x.id.startsWith('ereignis-'))).toHaveLength(1);
   });
   it('fail-closed: ist die Warteschlange (der Riegel) nicht lesbar, wird nichts eingereiht und der Cursor bleibt — danach läuft es einmal', async () => {
@@ -388,28 +388,28 @@ describe('Takt: Ereignis-Skill läuft genau einmal, Sichtregel, „An ZOE geben�
     await db.bestandEntfernen(`agenten-einstellung--${HAUS}`);
     expect(await TK.ereignisseFaellig(plus(TAG, 2))).toHaveLength(1);
   });
-  it('„An ZOE geben“ reiht den ZOE-Aufgaben-Lauf SOFORT ein (mit Auftraggeberin) — nachts wartet er bis 7 Uhr', async () => {
+  it('„An Manni geben“ reiht den Manni-Aufgaben-Lauf SOFORT ein (mit Auftraggeberin) — nachts wartet er bis 7 Uhr', async () => {
     vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(TAG);
     const T0 = '2026-10-01T08:00:00.000Z';
     const aufgabe = (id: string) => ({ id, projectId: 'proj-a', title: `Aufgabe ${id}`, status: 'todo', priority: 'medium', assignee: 'person-a', tags: [], subTasks: [], dependencies: [], sortOrder: 0, createdAt: T0, updatedAt: T0, spaceId: 'kdv' });
     await db.saveJson('tasks', { projects: [{ id: 'proj-a', title: 'Projekt', category: 'business', owner: 'both', color: '#DE9E63', tags: [], archived: false, createdAt: T0, updatedAt: T0, spaceId: 'kdv' }], tasks: [aufgabe('a1'), aufgabe('a2')], listen: [], statusEigen: [], gruppen: [], vorlagen: [] });
-    const { anZoeGeben } = await import('@/lib/zoe/aufgaben-werkzeuge');
-    expect((await anZoeGeben('a1', 'person-a')).ok).toBe(true);
+    const { anManniGeben } = await import('@/lib/manni/aufgaben-werkzeuge');
+    expect((await anManniGeben('a1', 'person-a')).ok).toBe(true);
     const zoe = (await A.lies()).filter(a => a.name === 'zoe-aufgaben');
     expect(zoe).toHaveLength(1);
-    expect(zoe[0]).toMatchObject({ person: 'person-a', status: 'offen', anlass: 'Takt: An ZOE gegeben', eingabe: { ereignisId: expect.stringMatching(/^aufgabe:a1:zoe:/) } });
+    expect(zoe[0]).toMatchObject({ person: 'person-a', status: 'offen', anlass: 'Takt: An Manni gegeben', eingabe: { ereignisId: expect.stringMatching(/^aufgabe:a1:zoe:/) } });
     // Nachts: Ereignis entsteht, eingereiht wird erst ab 7 Uhr (Takt-Fenster).
     await db.bestandEntfernen('zoe-auftraege');
     vi.setSystemTime(new Date('2026-10-09T21:30:00.000Z')); // 23:30 Berlin
-    expect((await anZoeGeben('a2', 'person-a')).ok).toBe(true);
+    expect((await anManniGeben('a2', 'person-a')).ok).toBe(true);
     expect((await A.lies()).filter(a => a.name === 'zoe-aufgaben')).toHaveLength(0);
     const morgens = new Date('2026-10-10T05:05:00.000Z'); // 07:05 Berlin
     vi.setSystemTime(morgens);
     const dran = await TK.ereignisseFaellig(morgens);
     expect(dran.filter(x => x.auftrag.name === 'zoe-aufgaben')).toHaveLength(1);
   });
-  it('die Tages-Runde der ZOE-Aufgaben zählt einen Ereignis-Lauf nicht als „heute gelaufen“', async () => {
-    const src = (await import('node:fs')).readFileSync(new URL('../lib/zoe/takt.ts', import.meta.url), 'utf8');
+  it('die Tages-Runde der Manni-Aufgaben zählt einen Ereignis-Lauf nicht als „heute gelaufen“', async () => {
+    const src = (await import('node:fs')).readFileSync(new URL('../lib/manni/takt.ts', import.meta.url), 'utf8');
     expect(src).toMatch(/a\.name === 'zoe-aufgaben' && a\.tag === heute && a\.status !== 'fehler' && !a\.eingabe\?\.ereignisId/);
     expect(src).toMatch(/ereignisseFaellig\(jetzt\)/);
   });
@@ -480,7 +480,7 @@ describe('Recht: Register, Frist, Art. 17, Konto löschen', () => {
 });
 
 describe('Skill-Editor und Prüfung: „Ereignis“ ist echt', () => {
-  it('wählbar sind die angebundenen Arten (nicht „an ZOE gegeben“); nicht angebundene mit Hinweis', async () => {
+  it('wählbar sind die angebundenen Arten (nicht „an Manni gegeben“); nicht angebundene mit Hinweis', async () => {
     const { SKILL_EREIGNISSE, ausloeserPruefen } = await import('@/lib/agenten/skills');
     const { EREIGNISSE_ANZEIGE, istAngebunden, nochNichtAngebunden } = await import('@/lib/ereignisse/arten');
     expect(SKILL_EREIGNISSE).toEqual(expect.arrayContaining(['neue-mail', 'neue-whatsapp', 'zahlungseingang', 'deal-stufe', 'lead-sql', 'neuer-lead', 'termin-abgesagt']));

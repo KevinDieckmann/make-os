@@ -17,10 +17,10 @@ import { pruefe, fehlschlag, adresseAusKoepfen, netzVon } from '@/lib/zugang/dro
 import { merken } from '@/lib/store/memo';
 import { vorlageVon, vorlageFuerThema, VORLAGEN, AKTIVE_VORLAGEN, checkPfad } from '@/lib/check/katalog';
 import { oeffentlicherKatalog } from '@/lib/check/oeffentlich';
-import { begruessung, gespraechSatz, kontaktSatz, kontaktSatzLang, WAHL_SATZ } from '@/lib/check/zoe-texte';
+import { begruessung, gespraechSatz, kontaktSatz, kontaktSatzLang, WAHL_SATZ } from '@/lib/check/manni-texte';
 import { HINWEIS_FASSUNG } from '@/lib/check/datenschutz';
 import { ladeCheckEinstellungen } from '@/lib/check/speicher';
-import { zoeKontext, hinweisLaden } from '@/lib/check/server';
+import { manniKontext, hinweisLaden } from '@/lib/check/server';
 import { preload } from 'react-dom';
 
 export const dynamic = 'force-dynamic';
@@ -39,7 +39,7 @@ async function seitenDaten(vorlageId: string) {
     const v = vorlageVon(vorlageId);
     const hinweis = await hinweisLaden(e);
     if (!e.aktiv || !v || !hinweis) return null;
-    const k = await zoeKontext(e);
+    const k = await manniKontext(e);
     // Newsletter-Häkchen nur, wenn die Anmeldung der Instanz läuft — mit genau dem Wortlaut, der als Einwilligung gespeichert wird.
     const { newsletterBereit } = await import('@/lib/newsletter/server');
     const nl = await newsletterBereit().catch(() => null);

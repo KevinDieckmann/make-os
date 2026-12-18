@@ -14,7 +14,7 @@ Ausgelagert aus der Projekt-`CLAUDE.md` (21.11.2026, Text unverändert). Die Ker
 - **Website-Zahlen im Traktions-Index** (`WEBSEITE_KENNZAHLEN`, lib/crm/webseite-zahlen.ts, Marketing › Gruppe Website): Anfragen über die Website, abgeschlossene Checks,
   Termine aus der Website (je 30 Tage), ohne Tracker. Nur im Modell, wenn Check oder Formular läuft (sonst exakt der bisherige Index). Jeder Aufrufer von
   `traktionsIndex` gibt `webseite: await webseiteStandLaden()` mit — eine Zahl überall.
-- **Zoe-Begleiterin** `components/oeffentlich/ZoeBegleiterin.tsx` (Ring unten rechts, Check + Kontaktformular): NUR feste Texte aus
-  `lib/oeffentlich/zoe-begleiterin-texte.ts` (erster Satz: KI-Assistentin, Art. 50 KI-VO), Wege Erstgespräch/Kontaktformular — kein Modell, kein Abruf, nichts
-  gespeichert. `lib/check/zoe-texte.ts` gehört der Homepage-Sitzung (nur lesen).
-- Tests: `tests/kontaktformular.test.ts`, `tests/zoe-begleiterin.test.ts`, `tests/website-anfrage-e2e.test.ts` (Formular → Lead → Prozess → Termin → Deal → Index).
+- **Zoe-Begleiterin** `components/oeffentlich/ManniBegleiterin.tsx` (Ring unten rechts, Check + Kontaktformular): NUR feste Texte aus
+  `lib/oeffentlich/manni-begleiterin-texte.ts` (erster Satz: KI-Assistentin, Art. 50 KI-VO), Wege Erstgespräch/Kontaktformular — kein Modell, kein Abruf, nichts
+  gespeichert. `lib/check/manni-texte.ts` gehört der Homepage-Sitzung (nur lesen).
+- Tests: `tests/kontaktformular.test.ts`, `tests/manni-begleiterin.test.ts`, `tests/website-anfrage-e2e.test.ts` (Formular → Lead → Prozess → Termin → Deal → Index).

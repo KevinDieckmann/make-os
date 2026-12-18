@@ -5,18 +5,18 @@
 
 import { UG_NAME } from '@/lib/einheiten';
 import { firmaOhneRechtsform } from '@/lib/kalender/verbinden-anzeige';
-import { vornameVon } from '@/lib/zoe/grundauftrag';
+import { vornameVon } from '@/lib/manni/grundauftrag';
 import { datenschutzOeffentlichLaden } from '@/lib/datenschutz/einrichtung-server';
 import { datenschutzLink } from '@/lib/kalender/buchung';
 import { naechsterSchritt, fortschritt, type AblaufStand } from './ablauf';
 import { checkHinweis } from './datenschutz';
 import type { CheckSitzung, CheckEinstellungen } from './speicher';
-import type { ZoeKontext } from './zoe-texte';
+import type { ManniKontext } from './manni-texte';
 import type { CheckVorlage, CheckAntworten, DimKey } from './typen';
 import type { ErgebnisAnsicht } from './ergebnis';
 import { eigeneWorte } from './ablauf';
 import { auswerten, profilAus, saeulenAuswerten } from './auswertung';
-import { dimensionName } from './zoe-texte';
+import { dimensionName } from './manni-texte';
 
 /**
  * Wer die Leads der Website empfängt (Check, Kontaktformular, Unterlagen, Bausteine): die Einstellung, sonst (02.11., Prüfung D) die/der
@@ -28,7 +28,7 @@ export async function gastgeberVon(e: CheckEinstellungen): Promise<string | null
   return verantwortlichePerson('marketing');
 }
 
-export async function zoeKontext(e: CheckEinstellungen): Promise<ZoeKontext> {
+export async function manniKontext(e: CheckEinstellungen): Promise<ManniKontext> {
   const g = await gastgeberVon(e);
   const vorname = g ? await vornameVon(g).catch(() => '') : '';
   return { marke: e.marke || firmaOhneRechtsform(UG_NAME), gastgeber: vorname || 'uns' };

@@ -177,7 +177,7 @@ export function gespraecheBauen(e: StromEingabe): Gespraech[] {
   return raus;
 }
 
-// ── Lagebild und ZOE-Satz ───────────────────────────────────────────────────
+// ── Lagebild und Manni-Satz ───────────────────────────────────────────────────
 
 export interface LageZeile {
   bereich: string | null;
@@ -206,13 +206,13 @@ export function lageBauen(g: readonly Gespraech[]): LageZeile[] {
   return Array.from(je.values()).sort((a, b) => rang(a.bereich) - rang(b.bereich) || String(a.bereich).localeCompare(String(b.bereich)));
 }
 
-export interface ZoeSatz { text: string; gespraech?: string }
+export interface ManniSatz { text: string; gespraech?: string }
 
 const name = (g: Gespraech) => g.zuordnung?.name ?? g.gegenueber.name ?? g.gegenueber.email;
 const tageWort = (n: number) => (n === 0 ? 'heute' : n === 1 ? 'seit gestern' : `seit ${n} Tagen`);
 
 /** Der eine Satz oben — ohne Modell aus dem Strom, nur Vorschlag (ein Klick öffnet das Gespräch). Rein. */
-export function zoeSatz(g: readonly Gespraech[], heute?: string): ZoeSatz {
+export function manniSatz(g: readonly Gespraech[], heute?: string): ManniSatz {
   const arbeit = g.filter(x => x.inArbeit);
   const wv = arbeit.find(x => x.wiedervorlage === 'faellig');
   if (wv) return { text: `Heute wieder dran: „${wv.betreff}“ mit ${name(wv)}.`, gespraech: wv.id };

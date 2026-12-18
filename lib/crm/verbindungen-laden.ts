@@ -23,7 +23,7 @@ import { ladeCrm, CRM_SPEICHER } from './speicher';
 import { KONFLIKT_SPEICHER, type KonfliktStand } from './import-konflikte';
 import { ladeKonten } from '@/lib/zugang/konten';
 import { haushaltDerInhaber, hauptInhaber, kontenImHaushaltDerInhaber } from '@/lib/zugang/inhaber';
-import { speicherFuer } from '@/lib/zoe/raum';
+import { speicherFuer } from '@/lib/manni/raum';
 import { HAUSHALT_OK } from '@/lib/finanzen/haushalt/zugriff';
 import type { AufgabeKurz, RechnungKurz, VerbindungsBestaende } from './verbindungen';
 import { aufgabenBezugReparieren } from './verbindungen';
@@ -228,7 +228,7 @@ async function aufPlatte(h: string): Promise<string[]> {
 }
 
 /**
- * Alles, was die Verbindungsprüfung braucht — nur lesen. `betrachter` = die fragende Person (Route, ZOE): eigene Ziele anderer
+ * Alles, was die Verbindungsprüfung braucht — nur lesen. `betrachter` = die fragende Person (Route, Manni): eigene Ziele anderer
  * Personen nur als Kennung (siehe `ladePlanung`); ohne Angabe (Systemlauf) wie bisher.
  */
 export async function ladeVerbindungsBestaende(heute: string, betrachter?: string | null): Promise<VerbindungsBestaende & { haushalt: string | null }> {

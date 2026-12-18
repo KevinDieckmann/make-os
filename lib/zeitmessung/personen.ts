@@ -3,7 +3,7 @@
 // nur sie selbst. Genutzt von /api/state/zeit/einheiten und /api/state/zeit/mandate;
 // der Schlüssel (`h:<haushalt>` bzw. `p:<person>`) gehört in den Memo-Schlüssel.
 
-import { nameVon } from '@/lib/zoe/raum';
+import { nameVon } from '@/lib/manni/raum';
 import { ladeKonten } from '@/lib/zugang/konten';
 import { HAUSHALT_OK } from '@/lib/finanzen/haushalt/zugriff';
 

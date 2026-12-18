@@ -2,7 +2,7 @@
 // POST multipart `datei` (PDF, DOCX, Markdown/Text; ≤ 10 MB) → der Head of Sales liest das Dokument (Text als `fremd()`, KI nur über
 // `askText` mit Kategorie „crm“) und schlägt Treppe, Kundenreise und Positionierung vor → Freigabe-Stapel (Art `produkte`, nur für die
 // hochladende Person). Die Datei wird NICHT gespeichert — nur der gesäuberte Vorschlag liegt im Stapel. Übernommen wird erst per Klick (mit
-// Feld-Häkchen) über POST /api/zoe/stapel. Ohne KI (kein Schlüssel, Guthaben, KI gesperrt) → 409 `ohneKi` mit dem Hinweis auf die leere Vorlage.
+// Feld-Häkchen) über POST /api/manni/stapel. Ohne KI (kein Schlüssel, Guthaben, KI gesperrt) → 409 `ohneKi` mit dem Hinweis auf die leere Vorlage.
 // Nur eine angemeldete Person im Haushalt des Inhabers (Dienstweg 403).
 
 import { NextResponse } from 'next/server';

@@ -578,7 +578,7 @@ describe('Die eine Einheitenliste (lib/einheiten.ts)', () => {
     expect(finanzOrtAus('Kemaris')).toBeUndefined();
     expect(finanzOrtAus('')).toBeUndefined();
   });
-  it('ZOE-Zuruf: Ventures vor UG, MAKE/UG → ug, sonst Selbstständigkeit', () => {
+  it('Manni-Zuruf: Ventures vor UG, MAKE/UG → ug, sonst Selbstständigkeit', () => {
     expect(['KD Ventures UG', 'kdv', 'Ventures', 'MAKE Innovation GmbH', 'die UG', 'ug', 'KDC', 'Consulting', '', 'irgendwas'].map(firmaAusAngabe))
       .toEqual(['kdv', 'kdv', 'kdv', 'ug', 'ug', 'ug', 'kdc', 'kdc', 'kdc', 'kdc']);
   });

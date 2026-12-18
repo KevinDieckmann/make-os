@@ -103,10 +103,10 @@ async function planung(person: string, ms0: Meilenstein[]): Promise<RohPunkt[]> 
 }
 
 async function termine(person: string, heute: string): Promise<RohPunkt[]> {
-  const [{ termineFuerZoe }, { spaceVonKalender }, { istGesundheitsTermin }] = await Promise.all([
-    import('@/lib/kalender/zoe-sicht-server'), import('@/lib/kalender/space'), import('@/lib/kalender/zoe-sicht'),
+  const [{ termineFuerManni }, { spaceVonKalender }, { istGesundheitsTermin }] = await Promise.all([
+    import('@/lib/kalender/manni-sicht-server'), import('@/lib/kalender/space'), import('@/lib/kalender/manni-sicht'),
   ]);
-  const k = await termineFuerZoe(person, tagPlus(heute, -TERMINE_TAGE), tagPlus(heute, TERMINE_TAGE));
+  const k = await termineFuerManni(person, tagPlus(heute, -TERMINE_TAGE), tagPlus(heute, TERMINE_TAGE));
   const aus: RohPunkt[] = [];
   // Die Termine des Kalender-Lesepfads (iCloud/Mac/Google) — jeder hat einen Termin dahinter, den ein Link öffnet.
   for (const t of k.termine) {
@@ -124,7 +124,7 @@ async function termine(person: string, heute: string): Promise<RohPunkt[]> {
 }
 
 async function notizen(person: string): Promise<RohPunkt[]> {
-  const { bestand, darfSehen, sichtAufloesen } = await import('@/lib/zoe/vault');
+  const { bestand, darfSehen, sichtAufloesen } = await import('@/lib/manni/vault');
   const b = await bestand();
   const sicht = await sichtAufloesen({ person }); // aus den Konten (09.10.)
   const sichtbar = b.notizen.filter(n => darfSehen(n, sicht) && !GESUNDHEIT.test(`${n.id} ${n.titel} ${n.anzeige} ${n.stichworte.join(' ')}`));

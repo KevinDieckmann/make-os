@@ -23,7 +23,7 @@ interface Stand {
   ok: boolean; haupt: boolean; quelle: 'oberflaeche' | 'umgebung' | 'getrennt' | 'keine'; verbunden: boolean;
   konto?: string; seit?: string; erneuert?: string; abgleich?: AbgleichInfo; anmeldung?: true;
   kalender?: { kennung: string; name: string; gezeigt: boolean; schreibbar: boolean; termine: number }[];
-  /** 07.10.: Kalender (Kennung), in den Blöcke aus Planen und ZOE geschrieben werden. */
+  /** 07.10.: Kalender (Kennung), in den Blöcke aus Planen und Manni geschrieben werden. */
   blockKalender?: string;
   fehler?: string; hinweis?: string;
 }

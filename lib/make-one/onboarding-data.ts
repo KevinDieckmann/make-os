@@ -44,7 +44,7 @@ export type Ebene = 'instanz' | 'gemeinsam' | 'ich';
 export type Modul = 'grundlage' | 'kalender' | 'postfach' | 'unternehmen' | 'finanzen' | 'markttraktion' | 'planung' | 'gesundheit' | 'familie' | 'zoe';
 export const MODULE: Readonly<Record<Modul, string>> = {
   grundlage: 'Grundlage', kalender: 'Kalender', postfach: 'Postfächer', unternehmen: 'Unternehmen', finanzen: 'Finanzen', markttraktion: 'Markttraktion',
-  planung: 'Planung & Aufgaben', gesundheit: 'Gesundheit', familie: 'Familie', zoe: 'ZOE & Brain',
+  planung: 'Planung & Aufgaben', gesundheit: 'Gesundheit', familie: 'Familie', zoe: 'Manni & Brain',
 };
 
 /** Ein Befund der Server-Prüfung (lib/onboarding-status.ts) — nur ja/nein und Zähler, nie Werte. */
@@ -144,7 +144,7 @@ export interface EbeneSeite {
   satzBusiness?: string;
 }
 export const EBENEN: readonly EbeneSeite[] = [
-  { id: 'ich', titel: 'Meine Einrichtung', satz: 'Jede Person für sich: Zugang, Verbindungen, Arbeitsrahmen, Gesundheit, ZOE — Prüfung und Häkchen gelten nur dir.', satzBusiness: 'Jede Person für sich: Zugang, Verbindungen, Arbeitsrahmen, ZOE — Prüfung und Häkchen gelten nur dir.', href: '/os/onboarding/ich' },
+  { id: 'ich', titel: 'Meine Einrichtung', satz: 'Jede Person für sich: Zugang, Verbindungen, Arbeitsrahmen, Gesundheit, Manni — Prüfung und Häkchen gelten nur dir.', satzBusiness: 'Jede Person für sich: Zugang, Verbindungen, Arbeitsrahmen, Manni — Prüfung und Häkchen gelten nur dir.', href: '/os/onboarding/ich' },
   { id: 'gemeinsam', titel: 'Gemeinsam', satz: 'Haushalt und Firmen: Stichtag, Zahlen, Kartei, Planung, Familie — eine Person trägt ein, alle sehen den Stand.', satzBusiness: 'Firmen: Stichtag, Zahlen, Kartei, Planung — eine Person trägt ein, alle sehen den Stand.', href: '/os/onboarding/gemeinsam' },
   { id: 'instanz', titel: 'Instanz', satz: 'Server, Sicherheit und Einstellungen der Instanz — das richten die Inhaber ein.', href: '/os/onboarding/instanz', nurInhaber: true },
 ];
@@ -178,7 +178,7 @@ export const ETAPPEN: Etappe[] = [
     hinweise: [{ titel: 'Mac-Zulieferer wird abgeschaltet', wann: 'nach dem Upload', nurAltbestand: true, satz: 'Alles läuft nur noch auf dem Server; am Mac bleibt nur der Mail-Weg. Unter Einstellungen › Verbindungen › Mac-Zulieferer die Apple-Erinnerungen einmal als Aufgaben übernehmen (Vorschau → Bestätigen) — danach ist der Zulieferer aus; am Mac den Dienst mit scripts/mac-zulieferer-entfernen.sh entfernen. Kein eigener Zulieferer-Schlüssel mehr.' }] },
   { nr: 1, titel: 'Zugang, Sicherheit, Datenschutz', satz: 'Wer reinkommt, wie er sich ausweist, wer was sieht — und was die Instanz mit Daten tun darf.' },
   { nr: 2, titel: 'Verbindungen', satz: 'Kalender, Postfächer und Geräte. Jede Person verbindet nur ihre eigenen Konten; niemand liest die Post einer anderen Person.',
-    hinweise: [{ titel: 'ZOE aufs Handy über WhatsApp', wann: 'kommt in Phase 1', satz: 'ZOE bekommt eine eigene, zweite WhatsApp-Business-Nummer — nur für ZOE, getrennt von der Business-Nummer der Inbox. Telegram ist raus; bis dahin gibt es dafür keinen Schritt.' }] },
+    hinweise: [{ titel: 'Manni aufs Handy über WhatsApp', wann: 'kommt in Phase 1', satz: 'Manni bekommt eine eigene, zweite WhatsApp-Business-Nummer — nur für Manni, getrennt von der Business-Nummer der Inbox. Telegram ist raus; bis dahin gibt es dafür keinen Schritt.' }] },
   { nr: 3, titel: 'Firmen & Zahlen', satz: 'Steckbrief, 0-Punkt, Kontostände, offene Posten, Privatkonten. Jede Zahl hat genau einen Eingabeort — siehe Datenkarte. Alle Zahlen kommen von Hand über die vorhandenen Formulare.',
     business: { satz: 'Steckbrief, 0-Punkt, Kontostände und offene Posten der Firmen. Jede Zahl hat genau einen Eingabeort — siehe Datenkarte. Alle Zahlen kommen von Hand über die vorhandenen Formulare.' },
     datenkarte: true,
@@ -189,7 +189,7 @@ export const ETAPPEN: Etappe[] = [
   { nr: 4, titel: 'Kontakte, Vertrieb & Mandate', satz: 'Kartei, Produkte, laufende Mandate, offene Deals und die Grundlagen des Vertriebs.' },
   { nr: 5, titel: 'Planung & Finanzplan', satz: 'Ziele, Meilensteine, Finanzplan, Arbeitsrahmen und die gemeinsamen Rhythmen.', datenkarte: true },
   { nr: 6, titel: 'Gesundheit & Familie', satz: 'Gesundheit macht jede Person nur für sich. Familie richtet ihr gemeinsam ein.' },
-  { nr: 7, titel: 'ZOE & Brain', satz: 'Wie viel die Agenten selbst tun dürfen, wie ZOE arbeitet und was im Brain steht.' },
+  { nr: 7, titel: 'Manni & Brain', satz: 'Wie viel die Agenten selbst tun dürfen, wie Manni arbeitet und was im Brain steht.' },
   { nr: 8, titel: 'Abschluss', satz: 'Einmal durch alles gehen, den Datenstand prüfen, den Head of IT auf Grün bringen.' },
 ];
 
@@ -213,7 +213,7 @@ export const ABLAUF: AblaufZeile[] = [
     wasBusiness: 'Etappe 0 am Server (Inhaber, etwa 2½ Stunden): Update, Schlüssel, Sicherung, Vault, Adresse und die Anwendungen für die Verbindungen.' },
   { wann: 'Samstag 10.10. (höchstens etwa 8 Stunden)', was: 'Alle Schritte mit „Samstag“: vormittags jede Person ihre Etappen 1 und 2 (Zugang, Verbindungen), danach gemeinsam Stichtag, 0-Punkt, Kontostände, offene Posten, Kartei, Jahresziele, Finanzplan, Gesundheit und Familie. Die zweite Person braucht deutlich weniger Zeit.',
     wasBusiness: 'Alle Schritte mit „Samstag“: vormittags jede Person ihre Etappen 1 und 2 (Zugang, Verbindungen), danach gemeinsam Stichtag, 0-Punkt, Kontostände, offene Posten, Kartei, Jahresziele und Finanzplan der Firmen. Weitere Personen brauchen deutlich weniger Zeit.' },
-  { wann: 'Einzeln bis 16.10.', was: 'Alles mit „einzeln“: zweite Kopie am Mac und Probe (frühestens Sonntag), Mandate, Produkte, Vertrieb, Planung, Steuerprofil, ZOE, Brain, Abschluss — Mail-Umzug und WhatsApp als eigene Termine. Der erste Monatsabschluss (Oktober) kommt Anfang November. Der Altbestand (0.5) muss vor dem Update am 16.10. übernommen sein.' },
+  { wann: 'Einzeln bis 16.10.', was: 'Alles mit „einzeln“: zweite Kopie am Mac und Probe (frühestens Sonntag), Mandate, Produkte, Vertrieb, Planung, Steuerprofil, Manni, Brain, Abschluss — Mail-Umzug und WhatsApp als eigene Termine. Der erste Monatsabschluss (Oktober) kommt Anfang November. Der Altbestand (0.5) muss vor dem Update am 16.10. übernommen sein.' },
 ];
 
 /**
@@ -225,7 +225,7 @@ export const ABLAUF_ALLGEMEIN: AblaufZeile[] = [
     wasBusiness: 'Etappe 0 — nur die Inhaber: Update, Schlüssel, Sicherung, Vault, Adresse und die Anwendungen für die Verbindungen, jeweils mit Befehl.' },
   { wann: 'Der Kern', was: 'Alle Schritte mit „Der Kern“: zuerst jede Person ihre Etappen 1 und 2 (Zugang, Verbindungen), danach gemeinsam Stichtag, 0-Punkt, Kontostände, offene Posten, Kartei, Jahresziele, Finanzplan, Gesundheit und Familie. Weitere Personen brauchen deutlich weniger Zeit.',
     wasBusiness: 'Alle Schritte mit „Der Kern“: zuerst jede Person ihre Etappen 1 und 2 (Zugang, Verbindungen), danach gemeinsam Stichtag, 0-Punkt, Kontostände, offene Posten, Kartei, Jahresziele und Finanzplan der Firmen. Weitere Personen brauchen deutlich weniger Zeit.' },
-  { wann: 'Nach und nach', ohneBetreiber: 'Alles mit „Nach und nach“: Mandate, Produkte, Vertrieb, Planung, Steuerprofil, ZOE, Brain, Abschluss — Mail-Umzug als eigener Termin. Der erste Monatsabschluss kommt nach dem ersten vollen Monat ab dem Stichtag.', was: 'Alles mit „Nach und nach“: zweite Kopie der Sicherung und Probe, Mandate, Produkte, Vertrieb, Planung, Steuerprofil, ZOE, Brain, Abschluss — Mail-Umzug und WhatsApp als eigene Termine. Der erste Monatsabschluss kommt nach dem ersten vollen Monat ab dem Stichtag.' },
+  { wann: 'Nach und nach', ohneBetreiber: 'Alles mit „Nach und nach“: Mandate, Produkte, Vertrieb, Planung, Steuerprofil, Manni, Brain, Abschluss — Mail-Umzug als eigener Termin. Der erste Monatsabschluss kommt nach dem ersten vollen Monat ab dem Stichtag.', was: 'Alles mit „Nach und nach“: zweite Kopie der Sicherung und Probe, Mandate, Produkte, Vertrieb, Planung, Steuerprofil, Manni, Brain, Abschluss — Mail-Umzug und WhatsApp als eigene Termine. Der erste Monatsabschluss kommt nach dem ersten vollen Monat ab dem Stichtag.' },
 ];
 
 /**
@@ -240,7 +240,7 @@ export const ABLAUF_NEUSTART: AblaufZeile[] = [
     wasBusiness: 'Etappen 2 bis 7 — jede Person ihre eigenen Ziele und ihren Arbeitsrahmen; gemeinsam die Planung; dann „Business online“: Gesellschaft & Konten, Angebot & Vertrieb. Zahlen eintragen oder hochladen (Kontoauszug, Excel, OP-Liste).' },
   { wann: 'Danach · Schnittstellen', was: 'Etappe 8 — Kalender, Postfächer, WHOOP und WhatsApp sauber neu verbinden, jede Person ihre eigenen.',
     wasBusiness: 'Etappe 8 — Kalender, Postfächer und WhatsApp sauber neu verbinden, jede Person ihre eigenen.' },
-  { wann: 'Danach · Agenten und Abschluss', was: 'Etappen 9 und 10 — Agenten einstellen, ZOE und Brain; zum Schluss Datenstand und Head of IT.' },
+  { wann: 'Danach · Agenten und Abschluss', was: 'Etappen 9 und 10 — Agenten einstellen, Manni und Brain; zum Schluss Datenstand und Head of IT.' },
 ];
 
 /**
@@ -510,7 +510,7 @@ const SCHRITTE_OHNE_BEISPIEL: Schritt[] = [
     // 31.10. (Kevin, Onboarding schlanker): „Datenschutz der Instanz“ ist nach „später“ gewandert — die KI wartet nicht mehr darauf.
     modul: 'zoe',
     titel: 'KI der Instanz',
-    warum: 'Ohne Schlüssel und Guthaben fallen ZOE und die Heads still auf das Regelwerk zurück. Die Schalter der Instanz legen fest, ob KI im Hintergrund läuft, ob sie im Web suchen darf und für welche Bereiche.',
+    warum: 'Ohne Schlüssel und Guthaben fallen Manni und die Heads still auf das Regelwerk zurück. Die Schalter der Instanz legen fest, ob KI im Hintergrund läuft, ob sie im Web suchen darf und für welche Bereiche.',
     wie: [
       'Im Head of IT nachsehen, ob die KI erreichbar ist (Schlüssel, Guthaben).',
       'Unter Datenschutz › KI die Schalter der Instanz bewusst setzen.',
@@ -540,8 +540,8 @@ const SCHRITTE_OHNE_BEISPIEL: Schritt[] = [
     allgemein: { warum: 'Gesundheitsdaten sind besonders geschützt (Art. 9 DSGVO). MAKE OS erfasst sie erst, wenn du selbst einwilligst — jede Person für sich, niemand für eine andere. Ohne (a) bleiben Körper-Profil, Sport und WHOOP leer.' },
     wie: [
       '(a) Verarbeiten: MAKE OS speichert deine Gesundheitsdaten für deine eigenen Auswertungen. Ohne (a) wird nichts erfasst.',
-      '(b) An die KI: ZOE und automatische Läufe dürfen deine Gesundheitswerte nutzen. Setzt (a) voraus.',
-      '(c) Partner: Personen, mit denen du Gesundheit teilst, dürfen sie auch über ihre ZOE abfragen. Setzt (a) und (b) voraus.',
+      '(b) An die KI: Manni und automatische Läufe dürfen deine Gesundheitswerte nutzen. Setzt (a) voraus.',
+      '(c) Partner: Personen, mit denen du Gesundheit teilst, dürfen sie auch über ihren Manni abfragen. Setzt (a) und (b) voraus.',
       'Jede Erklärung lässt sich an derselben Stelle widerrufen.',
     ],
     danach: 'Gesundheit, Sport und WHOOP arbeiten mit deinen Daten — nur so weit, wie du eingewilligt hast.',
@@ -553,17 +553,17 @@ const SCHRITTE_OHNE_BEISPIEL: Schritt[] = [
     titel: 'Eigene KI-Schalter',
     warum: 'Die Instanz gibt den Rahmen vor; du kannst für dich nur weiter einschränken — etwa keine KI im Hintergrund für deine Bereiche.',
     wie: ['Datenschutz › KI: deine eigenen Schalter ansehen und bewusst setzen.'],
-    danach: 'ZOE und die Läufe halten sich an deine Grenzen.',
+    danach: 'Manni und die Läufe halten sich an deine Grenzen.',
     wo: { href: WEG.datenschutz('ki'), label: 'Datenschutz › KI' },
   },
   {
     id: 'ich-handy', samstag: true, etappe: 1, nr: '1.10', ebene: 'ich', minuten: 5,
     modul: 'grundlage', nach: ['ich-zwei-faktor'],
     titel: 'Handy einrichten',
-    warum: 'Am Handy liegt MAKE OS wie eine App da — schneller Zugriff auf Heute, Inbox und ZOE.',
+    warum: 'Am Handy liegt MAKE OS wie eine App da — schneller Zugriff auf Heute, Inbox und Manni.',
     wie: [
       'Am iPhone in Safari: Teilen › „Zum Home-Bildschirm“.',
-      'Optional ZOE das Mikrofon erlauben (Sprache) und unter Konto weitere Anmelde-Adressen hinterlegen.',
+      'Optional Manni das Mikrofon erlauben (Sprache) und unter Konto weitere Anmelde-Adressen hinterlegen.',
     ],
     danach: 'MAKE OS ist mit einem Tipp offen.',
     wo: KONTO,
@@ -602,7 +602,7 @@ const SCHRITTE_OHNE_BEISPIEL: Schritt[] = [
     // Privat-Bereich (15.10., Abnahme 2 B8): die iCloud-Verbindung speist Kalender › Privat — ein Konto „nur Business“ hat den Schritt nicht.
     modul: 'kalender', privat: true,
     titel: 'iCloud-Kalender verbinden (Privat)',
-    warum: 'Damit deine Termine in MAKE OS stehen, Planen um sie herum plant und Blöcke aus Planen und ZOE auf deinem eigenen iPhone landen. Die andere Person sieht deine Termine nur als „Belegt“.',
+    warum: 'Damit deine Termine in MAKE OS stehen, Planen um sie herum plant und Blöcke aus Planen und Manni auf deinem eigenen iPhone landen. Die andere Person sieht deine Termine nur als „Belegt“.',
     wie: [
       'Auf appleid.apple.com › Anmelden und Sicherheit › App-spezifische Passwörter ein Passwort anlegen. Nicht das normale Apple-Passwort.',
       'Kalender › Bereich Privat › Karte „iCloud Kalender“: Apple-ID und App-Passwort eintragen, Kalender wählen.',
@@ -628,7 +628,7 @@ const SCHRITTE_OHNE_BEISPIEL: Schritt[] = [
     id: 'ich-gmail', samstag: true, etappe: 2, nr: '2.3', ebene: 'ich', minuten: 5, pruefung: 'gmail',
     modul: 'postfach', nach: ['google-app'],
     titel: 'Gmail verbinden',
-    warum: 'Dein Firmen-Postfach erscheint in der Inbox — lesen, zuordnen, antworten per Klick. Nur du liest es; der Dienstweg und ZOE senden nie selbst.',
+    warum: 'Dein Firmen-Postfach erscheint in der Inbox — lesen, zuordnen, antworten per Klick. Nur du liest es; der Dienstweg und Manni senden nie selbst.',
     wie: ['Inbox › Postfächer › „Gmail verbinden“ — die Google-Verbindung wird um Gmail ergänzt.'],
     danach: 'Verbunden und gesund: die Gmail-Freigabe ist da und Google nimmt die Anmeldung an.',
     wo: { href: '/os/inbox?postfaecher=1', label: 'Inbox › Postfächer' },
@@ -657,14 +657,14 @@ const SCHRITTE_OHNE_BEISPIEL: Schritt[] = [
       '„Zählt als belegt“, freie Tage, Arbeitsfenster, Standarddauern und Vorlauf für Kündigungsfristen prüfen.',
       'Den gemeinsamen Kalender in Apple miteinander teilen.',
     ],
-    danach: 'Freie Zeiten, Kapazität und ZOE rechnen mit den richtigen Kalendern.',
+    danach: 'Freie Zeiten, Kapazität und Manni rechnen mit den richtigen Kalendern.',
     wo: { href: '/os/kalender?einstellungen=1', label: 'Kalender › Einstellungen' },
   },
   {
     id: 'ich-woanders', samstag: true, etappe: 2, nr: '2.6', ebene: 'ich', optional: true, minuten: 20,
     modul: 'kalender', nach: ['kalender-zuordnen'], datenOrt: ['arbeitszeit-aussen'],
     titel: 'Zeit, die woanders belegt ist',
-    warum: 'Arbeitest du auch in einem Kalender, den MAKE OS noch nicht anbinden kann (z. B. Microsoft 365 eines Arbeitgebers oder Kunden), gilt diese Zeit sonst als frei — in Kapazität, freier Zeit und bei ZOE.',
+    warum: 'Arbeitest du auch in einem Kalender, den MAKE OS noch nicht anbinden kann (z. B. Microsoft 365 eines Arbeitgebers oder Kunden), gilt diese Zeit sonst als frei — in Kapazität, freier Zeit und bei Manni.',
     wie: [
       'Übergang: diese Zeit als feste Blöcke bzw. Abwesenheit in die Wochenvorlage (Planung › Routinen).',
       'Oder eine Frei/Gebucht-Freigabe in einen verbundenen Kalender — den Weg vorher prüfen.',
@@ -704,7 +704,7 @@ const SCHRITTE_OHNE_BEISPIEL: Schritt[] = [
     titel: 'WhatsApp Business (eigener Termin)',
     warum: 'Die Business-Nummer der Instanz erscheint in der Inbox. Die Verifizierung bei Meta dauert Tage — deshalb früh anstoßen, sobald der Weg entschieden ist.',
     wie: [
-      'Den Weg für ZOE über WhatsApp vorher gemeinsam entscheiden.',
+      'Den Weg für Manni über WhatsApp vorher gemeinsam entscheiden.',
       'Anleitung in UPDATES.md, Abschnitt „WhatsApp Business“; Zugangsdaten über das Skript am Server (fragt verdeckt).',
     ],
     danach: 'Einstellungen › Verbindungen zeigt den Zustand der Nummer; der Head of IT meldet Probleme.',
@@ -1003,7 +1003,7 @@ const SCHRITTE_OHNE_BEISPIEL: Schritt[] = [
     id: 'meilensteine-fokus', spaeter: true, etappe: 5, nr: '5.3', ebene: 'gemeinsam', minuten: 30, pruefung: 'fokus',
     modul: 'planung', nach: ['jahresziele'],
     titel: 'Meilensteine und Fokus',
-    warum: 'Meilensteine mit Termin, Aufwand und Beteiligten machen die Kapazität sichtbar. Ein Fokus je Horizont sagt ZOE und Planen, was gerade wichtiger ist.',
+    warum: 'Meilensteine mit Termin, Aufwand und Beteiligten machen die Kapazität sichtbar. Ein Fokus je Horizont sagt Manni und Planen, was gerade wichtiger ist.',
     wie: [
       'Planung › Jahr: Meilensteine mit Termin, Aufwand und Beteiligten.',
       'Fokus: je Horizont (Jahr, Quartal, Monat, Woche) einen Satz — gemeinsam oder je Bereich.',
@@ -1124,7 +1124,7 @@ const SCHRITTE_OHNE_BEISPIEL: Schritt[] = [
     titel: 'Kompass stellen („Wie wir arbeiten“)',
     warum: 'Die Regler steuern, wie das System euch behandelt — wie hart es schützt, wie viel es zumutet, wann es Alarm schlägt. Er gilt vorerst für beide.',
     wie: ['Lage wählen, die Regler durchgehen und die Wirkung mitlesen.', 'Unten die Abweichungen ansehen: dort steht, wo der Alltag dem Kompass widerspricht.'],
-    danach: 'ZOE und die Agenten richten sich nach dem Kompass.',
+    danach: 'Manni und die Agenten richten sich nach dem Kompass.',
     // Seit 10.10. ist der Kompass der Abschnitt „Wie wir arbeiten“ der Fokus-Seite (Knopf oben rechts, nur Privat).
     wo: { href: '/os/fokus#arbeiten', label: 'Fokus › Wie wir arbeiten' },
   },
@@ -1209,34 +1209,34 @@ const SCHRITTE_OHNE_BEISPIEL: Schritt[] = [
     wo: { href: WEG.familie(), label: 'Familie' },
   },
 
-  // ── Etappe 7 — ZOE & Brain ──────────────────────────────────────────────────────────────────────────────────────────────────
+  // ── Etappe 7 — Manni & Brain ──────────────────────────────────────────────────────────────────────────────────────────────────
   {
     id: 'agenten', spaeter: true, etappe: 7, nr: '7.1', ebene: 'gemeinsam', nurInhaber: true, minuten: 15, pruefung: 'agenten', bestaetigen: true,
     modul: 'zoe', nach: ['ki-instanz'],
     titel: 'Autonomie der Agenten',
     warum: 'Jeder Agent braucht eine Stufe: nur vorschlagen, nach Freigabe oder selbstständig. Was nach außen geht, braucht immer eine Freigabe.',
-    wie: ['ZOE › Agenten: jeden Agenten durchgehen und die Stufe bewusst setzen.', 'Abschalten, was gerade nicht gebraucht wird.'],
+    wie: ['Manni › Agenten: jeden Agenten durchgehen und die Stufe bewusst setzen.', 'Abschalten, was gerade nicht gebraucht wird.'],
     danach: 'Geprüft wird, ob mindestens ein Head eingestellt ist bzw. du schon mit einem Head arbeitest; dass alle durchgesehen sind, bestätigst du mit dem Häkchen.',
-    wo: { href: WEG.agenten(), label: 'ZOE › Agenten' },
+    wo: { href: WEG.agenten(), label: 'Manni › Agenten' },
   },
   {
     id: 'ich-zoe', spaeter: true, etappe: 7, nr: '7.2', ebene: 'ich', minuten: 10, pruefung: 'zoe',
     modul: 'zoe', nach: ['ich-ki'],
-    titel: 'ZOE kennenlernen',
-    warum: 'Fragen statt suchen. ZOE kennt die Zahlen, Aufgaben und Termine, die du sehen darfst — und bereitet Arbeit vor. Entscheiden tust du.',
+    titel: 'Manni kennenlernen',
+    warum: 'Fragen statt suchen. Manni kennt die Zahlen, Aufgaben und Termine, die du sehen darfst — und bereitet Arbeit vor. Entscheiden tust du.',
     wie: [
-      'ZOE öffnen und fragen, z. B. „Was ist diese Woche fällig?“',
+      'Manni öffnen und fragen, z. B. „Was ist diese Woche fällig?“',
       'Alles, was etwas ändert oder nach außen geht, landet bei den Freigaben und passiert erst mit deinem Klick.',
       'Einmal das Protokoll ansehen.',
     ],
     danach: 'Dein Gesprächsverlauf gehört dir.',
-    wo: { href: '/zoe', label: 'ZOE' },
+    wo: { href: '/manni', label: 'Manni' },
   },
   {
     id: 'brain', spaeter: true, etappe: 7, nr: '7.3', ebene: 'gemeinsam', minuten: 45, pruefung: 'brain', bestaetigen: true,
     modul: 'zoe', nach: ['vault'],
     titel: 'Brain: Regeln und Kern-Notizen',
-    warum: 'Regeln und Konstitution sind Anweisungen an ZOE — sie gelten erst, wenn eine Person sie freigibt. Kern-Notizen sagen ZOE, wer ihr seid.',
+    warum: 'Regeln und Konstitution sind Anweisungen an Manni — sie gelten erst, wenn eine Person sie freigibt. Kern-Notizen sagen Manni, wer ihr seid.',
     wie: [
       'Brain: Regeln und Konstitution prüfen und freigeben, Kern-Notizen „Wer wir sind“ anlegen.',
       'App-Brücke (Privat nur als Zahlen oder voll) und die Zeit-Freigabe je Person festlegen.',
@@ -1262,7 +1262,7 @@ const SCHRITTE_OHNE_BEISPIEL: Schritt[] = [
     warum: 'Wer weiß, wo was liegt, findet sich in fünf Minuten zurecht statt in zwei Wochen.',
     wie: [
       'Oben der Schalter Privat · Business — du bist immer in genau einem Bereich, die Leiste darunter zeigt dessen Punkte. Am Handy öffnet „Menü“ unten dasselbe.',
-      'Heute ist die Startseite — über „Anpassen“ gestaltest du sie selbst. Fokus, Prioritäten, Zeit und Wirkung liegen hinter dem Fokus-Knopf oben rechts; Freigaben, Agenten und Brain unter ZOE. Business: Markttraktion (mit der Kartei), Produkte & Mandate, Unternehmen.',
+      'Heute ist die Startseite — über „Anpassen“ gestaltest du sie selbst. Fokus, Prioritäten, Zeit und Wirkung liegen hinter dem Fokus-Knopf oben rechts; Freigaben, Agenten und Brain unter Manni. Business: Markttraktion (mit der Kartei), Produkte & Mandate, Unternehmen.',
       'Unten links Einstellungen. ⌘K (am Handy die Lupe) springt zu jeder Seite. Netzwerken erfasst unterwegs.',
     ],
     danach: 'Du findest dich zurecht.',
@@ -1367,7 +1367,7 @@ const SCHRITTE_OHNE_BEISPIEL: Schritt[] = [
     id: 'ich-koerper', nurNeustart: true, samstag: true, etappe: 3, nr: '', ebene: 'ich', minuten: 20, pruefung: 'koerper',
     modul: 'gesundheit', nach: ['ich-gesundheit'],
     titel: 'Körper-Profil',
-    warum: 'Dein Körper-Profil sagt, was gerade Aufmerksamkeit braucht und woran du arbeitest — die Grundlage für den Gesundheits-Index, für Vorschläge und (nur mit deiner Einwilligung) für ZOE. Nur du siehst es.',
+    warum: 'Dein Körper-Profil sagt, was gerade Aufmerksamkeit braucht und woran du arbeitest — die Grundlage für den Gesundheits-Index, für Vorschläge und (nur mit deiner Einwilligung) für Manni. Nur du siehst es.',
     wie: [
       'Gesundheit › Körper: ein Leitsatz (was gerade zählt), deine Hebel — am besten je Hebel mit Kennzahl — und ein Stufenplan (jetzt · danach · später).',
       'Optional Zusammenhänge und ein Hinweis; Symptom-Regler und Zähler „Sauber geblieben“ nur, wenn du sie willst.',
@@ -1514,9 +1514,9 @@ export const NEUSTART_ETAPPEN: Etappe[] = [
     business: { satz: 'Erst jetzt, wo alles drin ist, verbindet ihr: Kalender, Postfächer, WhatsApp. Jede Person verbindet nur ihre eigenen Konten — im neuen Datenordner ist jede Verbindung neu, auch wenn sie vorher stand.' },
     hinweise: [
       { titel: 'Google Drive', wann: 'nicht angebunden', satz: 'Dateien aus Google Drive kommen nicht von selbst — Unterlagen ladet ihr dort hoch, wo sie hingehören (Aufgaben, Unternehmen, Kartei). Kein Schritt.' },
-      { titel: 'ZOE aufs Handy über WhatsApp', wann: 'kommt später', satz: 'ZOE bekommt eine eigene WhatsApp-Business-Nummer, getrennt von der Nummer der Inbox. Bis dahin gibt es dafür keinen Schritt.' },
+      { titel: 'Manni aufs Handy über WhatsApp', wann: 'kommt später', satz: 'Manni bekommt eine eigene WhatsApp-Business-Nummer, getrennt von der Nummer der Inbox. Bis dahin gibt es dafür keinen Schritt.' },
     ] },
-  { nr: 9, titel: 'Agenten und ZOE', satz: 'Der zweite Schritt: wie viel die Agenten selbst tun dürfen, ZOE kennenlernen, das Brain — erst jetzt arbeiten sie mit euren echten Daten.' },
+  { nr: 9, titel: 'Agenten und Manni', satz: 'Der zweite Schritt: wie viel die Agenten selbst tun dürfen, Manni kennenlernen, das Brain — erst jetzt arbeiten sie mit euren echten Daten.' },
   { nr: 10, titel: 'Abschluss', satz: 'Einmal durch alles gehen, den Datenstand prüfen, den Head of IT auf Grün bringen.' },
 ];
 
@@ -1679,7 +1679,7 @@ export const NEUSTART: readonly NeustartEintrag[] = [
   { id: 'ich-whoop', etappe: 8, gruppe: DANACH, optional: true }, { id: 'ich-buchungsseite', etappe: 8, gruppe: DANACH, optional: true },
   // Mail-Umzug und WhatsApp: eigener Termin (Kevin 09.10.) — sichtbar, aber die Karte auf Heute wartet nicht darauf.
   { id: 'mail-umzug', etappe: 8, gruppe: DANACH, optional: true }, { id: 'whatsapp', etappe: 8, gruppe: DANACH, optional: true },
-  // 9 · Agenten und ZOE (zweiter Schritt)
+  // 9 · Agenten und Manni (zweiter Schritt)
   { id: 'agenten', etappe: 9, gruppe: DANACH }, { id: 'ich-zoe', etappe: 9, gruppe: DANACH }, { id: 'brain', etappe: 9, gruppe: DANACH }, { id: 'uebergabe-probe', etappe: 9, gruppe: DANACH },
   // 10 · Abschluss
   { id: 'ich-bauplan', etappe: 10, gruppe: DANACH }, { id: 'datenstand', etappe: 10, gruppe: DANACH }, { id: 'hoi-gruen', etappe: 10, gruppe: DANACH }, { id: 'regeln', etappe: 10, gruppe: DANACH },
@@ -1805,7 +1805,7 @@ export function istPrivatSchritt(s: Pick<Schritt, 'privatFinanzen' | 'privat' | 
 /**
  * Gehört der Schritt in die Sicht Privat bzw. Business (10.10., Entscheidung: „Business-Themen sind Business-Themen und Privat Privat“)? Business ohne
  * die Schritte des Privat-Bereichs (`istPrivatSchritt`: Gesundheit, Familie, Privat-Finanzen, eigene Ziele), Privat ohne Markttraktion und
- * Unternehmen. Grundlage, Kalender, Postfächer, Planung, ZOE gehören beiden. Für Karten, die einer Sicht folgen (Heute › Einrichtung).
+ * Unternehmen. Grundlage, Kalender, Postfächer, Planung, Manni gehören beiden. Für Karten, die einer Sicht folgen (Heute › Einrichtung).
  */
 export function schrittInSicht(s: Pick<Schritt, 'privatFinanzen' | 'privat' | 'modul' | 'ebene'>, sicht: 'privat' | 'business' | null | undefined): boolean {
   if (sicht === 'business') return !istPrivatSchritt(s);
@@ -2063,7 +2063,7 @@ export const ZONEN = [
   {
     farbe: 'gruen', titel: 'Grün — immer sicher',
     satz: 'Daten in der Oberfläche eintragen. Sie liegen auf dem Server und überstehen jedes Update — auch während eines Updates läuft die alte Version weiter.',
-    beispiele: ['Aufgaben anlegen und abhaken', 'Rechnungen und Zahlungen pflegen', 'Kontostände, Journal, Ernährung', 'Mit ZOE reden', 'Problem oder Idee melden'],
+    beispiele: ['Aufgaben anlegen und abhaken', 'Rechnungen und Zahlungen pflegen', 'Kontostände, Journal, Ernährung', 'Mit Manni reden', 'Problem oder Idee melden'],
   },
   {
     farbe: 'gelb', titel: 'Gelb — nicht während „Update läuft“',

@@ -35,7 +35,7 @@ export interface GeleseneTermine {
   quelle: 'icloud' | 'mac' | 'leer';
   termine: (TerminMitBezug & { wer: Wer })[];
   kalender: { name: string; farbe?: string; schreibbar: boolean; wer: Wer }[];
-  /** Zeitpunkt des gelesenen Stands (iCloud-Abgleich bzw. Mac-Lieferung) — für die Frische (ZOE, 29.09. #K4). */
+  /** Zeitpunkt des gelesenen Stands (iCloud-Abgleich bzw. Mac-Lieferung) — für die Frische (Manni, 29.09. #K4). */
   stand?: string | null;
 }
 

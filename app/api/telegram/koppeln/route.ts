@@ -5,7 +5,7 @@
 
 import { NextResponse } from 'next/server';
 import { personStreng, ohnePerson } from '@/lib/zugang/tor';
-import { personAus } from '@/lib/zoe/raum';
+import { personAus } from '@/lib/manni/raum';
 import { ladeStand, aendereStand, codeAnlegen, chatsFuerPerson, telegramKonfiguriert, CODE_MINUTEN } from '@/lib/telegram';
 
 export const runtime = 'nodejs';

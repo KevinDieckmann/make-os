@@ -1,15 +1,15 @@
 // ─── `_App/`-Spiegel: MAKE OS schreibt seine Bestände direkt in den Server-Vault (29.09., Kevin) ─────
 // BRAIN_SERVER_PLAN.md: Der Server-Vault ist die Wahrheit. Neben euren Notizen (nur Menschen) und `_inbox/`
-// (Vorschläge von ZOE) gibt es `_App/` — GENERIERT, nie von Hand bearbeiten:
+// (Vorschläge von Manni) gibt es `_App/` — GENERIERT, nie von Hand bearbeiten:
 //   _App/Projekte/<Space>/<Projekt>.md   Beschreibung, Notiz, offene und erledigte Aufgaben mit Links
 //   _App/Projekte/Privat.md              (Standard) aus dem Privat-Space nur Zahlen — „voll“ legt Privat/<Projekt>.md an
 //   _App/Projekte/Firmen-Akte.md         (12.10.) Pflichten aus der Firmen-Akte (Schild, Verträge, Recht, Beschlüsse) nur als Zahlen — immer, ohne „voll“
 //   _App/Mandate/<Firma>.md              Mandate, Aufgaben, Zeit je Monat, Angebote
 //   _App/Angebote.md                     alle Angebote mit Status und Link
-//   _App/Entscheidungen/<JJJJ-MM>.md     ZOE-Freigaben/-Ablehnungen des Monats (aus zoe-entscheidungen)
+//   _App/Entscheidungen/<JJJJ-MM>.md     Manni-Freigaben/-Ablehnungen des Monats (aus zoe-entscheidungen)
 //   _App/Woche/<JJJJ>-KW<NN>.md          Wochenrückblick (dasselbe Material wie der Tagesbericht)
 // Jede Datei trägt den Kopf `type: app-spiegel` und die Zeile SPIEGEL_KOPF. Geschrieben wird nachts (Konsolidierung)
-// und im Takt, wenn sich Aufgaben, CRM oder ZOE-Entscheidungen geändert haben — idempotent, nur bei Änderung.
+// und im Takt, wenn sich Aufgaben, CRM oder Manni-Entscheidungen geändert haben — idempotent, nur bei Änderung.
 // Weg fällt nur, was selbst ein Spiegel ist (Kopf `type: app-spiegel`) unter Projekte/ und Mandate/; Entscheidungen
 // und Wochen bleiben als Verlauf stehen. Leitplanken wie überall in lib/brain/app-material.ts (Art. 18, „nur ich“,
 // keine Kontaktnotizen/IBAN, Privat nur mit Einstellung). `_App` ist aus dem Vault-Index ausgenommen — die App-Bestände
@@ -23,7 +23,7 @@ import { localDay, tagVon } from '@/lib/zeit';
 import { WEG } from '@/lib/wege';
 import { alleSpaces, istSonstigeProjekt, mandantSpaceId, sonstigeProjektId } from '@/lib/aufgaben/struktur';
 import { zeitraumVon, kalenderwoche } from '@/lib/zeitmessung/einheiten';
-import { entscheidungenName } from '@/lib/zoe/entscheidungen';
+import { entscheidungenName } from '@/lib/manni/entscheidungen';
 import type { Task } from '@/types/tasks';
 import type { ZeitJeMandat } from '@/lib/zeitmessung/mandate';
 import { vaultZiel } from './vault-ziel';
@@ -185,7 +185,7 @@ export function spiegelDateien(d: AppDaten): Map<string, string> {
     const liste = d.entscheidungen.filter(e => e.typ === 'entscheidung' && e.at && monatVon(tagVon(e.at)) === monat).sort((a, b) => a.at.localeCompare(b.at));
     if (!liste.length && monat !== monatVon(d.heute)) continue;
     dateien.set(`Entscheidungen/${monat}.md`, [
-      kopf({ scope: 'intern', art: 'entscheidungen' }, `ZOE-Entscheidungen ${monat}`),
+      kopf({ scope: 'intern', art: 'entscheidungen' }, `Manni-Entscheidungen ${monat}`),
       liste.length ? liste.map(e => `- ${tagVon(e.at)} · ${entscheidungZeile(e)}`).join('\n') : '_noch keine_', '',
     ].join('\n'));
   }
@@ -253,7 +253,7 @@ export async function spiegelSchreiben(vault: string, dateien: ReadonlyMap<strin
 }
 
 /**
- * Den Spiegel abgleichen. Ohne `erzwingen` nur, wenn sich Aufgaben, CRM, Kartei oder die ZOE-Entscheidungen des
+ * Den Spiegel abgleichen. Ohne `erzwingen` nur, wenn sich Aufgaben, CRM, Kartei oder die Manni-Entscheidungen des
  * Monats geändert haben oder ein neuer Tag ist (Zeit, Wochenwechsel). Wirft nie — Fehler stehen im Ergebnis.
  */
 export async function appSpiegel(opt: { erzwingen?: boolean; heute?: string } = {}): Promise<SpiegelErgebnis> {
@@ -285,7 +285,7 @@ export async function appSpiegel(opt: { erzwingen?: boolean; heute?: string } = 
 
 let anstoss: ReturnType<typeof setTimeout> | null = null;
 /**
- * Nach einem wichtigen Ereignis (ZOE-Entscheidung …): den Spiegel in ~1 Minute abgleichen — gebündelt, nie blockierend.
+ * Nach einem wichtigen Ereignis (Manni-Entscheidung …): den Spiegel in ~1 Minute abgleichen — gebündelt, nie blockierend.
  * Ohne eingeschalteten Spiegel passiert nichts (kein Timer).
  */
 export function spiegelAnstossen(verzoegerungMs = 60_000): void {

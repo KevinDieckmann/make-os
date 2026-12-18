@@ -1,7 +1,7 @@
 'use client';
 
 // ─── Markttraktion · Social › Kommentare & DMs (28.10.2026, Malin-Paket) ────────────────────────────────────────────────────────────────
-// Instagram-Kommentare (je Beitrag) und Direktnachrichten (je Gegenüber) des Kanals: lesen, Entwurf von ZOE übernehmen oder selbst schreiben,
+// Instagram-Kommentare (je Beitrag) und Direktnachrichten (je Gegenüber) des Kanals: lesen, Entwurf von Manni übernehmen oder selbst schreiben,
 // per Klick antworten, erledigt markieren. Modus je Kanal (Einstellungskarte): Aus · Vorschlag · Auto — „Auto“ antwortet der Takt selbst, aber nur
 // auf Fragen und freundliche Kommentare (lib/social/community-agent.ts). „Bei anderen kommentieren“: nur Entwurf + Link, gepostet wird von Hand.
 // Not-Aus „Antworten anhalten“ und die Tageslimits des Kanals gelten (Server). Daten nur über `/api/social/community`.
@@ -79,7 +79,7 @@ export function Community({ api, kanal }: { api: SocialApi; kanal: MitStand<Soci
                     <Chip farbe={f.art === 'dm' ? C.aktiv : C.inkDim}>{f.art === 'dm' ? 'DM' : 'Kommentare'}</Chip>
                     {f.ungelesen > 0 && <Chip farbe={LEUCHT.achtung}>{f.ungelesen} neu</Chip>}
                     {f.offen && c.lage!.entwuerfe[f.id] && <Chip farbe={C.aktiv}>Entwurf bereit</Chip>}
-                    {f.eintraege.some(e => e.durch === 'zoe') && <Chip farbe={C.inkDim}>ZOE hat geantwortet</Chip>}
+                    {f.eintraege.some(e => e.durch === 'zoe') && <Chip farbe={C.inkDim}>Manni hat geantwortet</Chip>}
                     {f.art === 'dm' && !f.fensterOffen && f.offen && <Chip farbe={LEUCHT.kritisch}>24 h vorbei</Chip>}
                     <span style={{ color: C.inkLeise, fontSize: TYP.bedien, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 260 }}>{f.eintraege[f.eintraege.length - 1].text}</span>
                   </span>}
@@ -103,13 +103,13 @@ function Einstellung({ api, kanal }: { api: SocialApi; kanal: MitStand<SocialKan
   const fremdeMarke = kanal.art === 'person' && kanal.person && kanal.person !== api.lage!.ich;
   return (
     <Karte>
-      <Ueberschrift>Antworten durch ZOE</Ueberschrift>
+      <Ueberschrift>Antworten durch Manni</Ueberschrift>
       <div style={{ display: 'grid', gap: 12 }}>
         <Segmente liste={[{ id: 'aus' as const, label: 'Aus' }, { id: 'vorschlag' as const, label: 'Vorschlag (ihr sendet)' }, ...(fremdeMarke && c.modus !== 'auto' ? [] : [{ id: 'auto' as const, label: 'Auto mit Leitplanken' }])]} aktiv={c.modus} umbrechen
           onWahl={(m: CommunityEinstellung['modus']) => void speichern({ modus: m })} />
         <span style={{ color: C.inkDim, fontSize: TYP.bedien }}>{c.modus === 'auto'
-          ? 'ZOE antwortet selbst auf Fragen und freundliche Kommentare unter euren Beiträgen — nie auf Kritik, Beschwerden, Gesundheits-, Geld- oder Preisthemen, nie auf Spam, nie zweimal fast gleich. Alles andere bekommt ihr als Entwurf. Tageslimits und Not-Aus gelten.'
-          : c.modus === 'vorschlag' ? 'ZOE legt zu jeder neuen Nachricht einen Entwurf bereit — ihr lest und sendet mit einem Tipp.' : 'Keine Entwürfe — ihr antwortet selbst.'}
+          ? 'Manni antwortet selbst auf Fragen und freundliche Kommentare unter euren Beiträgen — nie auf Kritik, Beschwerden, Gesundheits-, Geld- oder Preisthemen, nie auf Spam, nie zweimal fast gleich. Alles andere bekommt ihr als Entwurf. Tageslimits und Not-Aus gelten.'
+          : c.modus === 'vorschlag' ? 'Manni legt zu jeder neuen Nachricht einen Entwurf bereit — ihr lest und sendet mit einem Tipp.' : 'Keine Entwürfe — ihr antwortet selbst.'}
           {fremdeMarke ? ' Automatisch antworten schaltet bei einer Personenmarke nur die Person selbst ein.' : ''}</span>
         {c.modus === 'auto' && <Schalter an={c.dmsAuto} onChange={v => void speichern({ dmsAuto: v })} erklaerung="social.dmsAuto">Auch DMs automatisch beantworten</Schalter>}
         <form onSubmit={e => { e.preventDefault(); void speichern({ hinweisDm: hinweis, zeichen, wunsch: wunsch.split(/[,\s]+/).filter(Boolean), fremdJeTag: Number(ziel) || 0 }); }} style={{ display: 'grid', gap: 12 }}>
@@ -125,7 +125,7 @@ function Einstellung({ api, kanal }: { api: SocialApi; kanal: MitStand<SocialKan
   );
 }
 
-/** Bei anderen kommentieren: Link + optional Beitragstext → Entwurf von ZOE → kopieren, Beitrag öffnen, selbst posten, abhaken. */
+/** Bei anderen kommentieren: Link + optional Beitragstext → Entwurf von Manni → kopieren, Beitrag öffnen, selbst posten, abhaken. */
 function BeiAnderen({ c, kanal }: { c: ReturnType<typeof useCommunity>; kanal: SocialKanal }) {
   const [link, setLink] = useState('');
   const [text, setText] = useState('');
@@ -138,7 +138,7 @@ function BeiAnderen({ c, kanal }: { c: ReturnType<typeof useCommunity>; kanal: S
     <Karte>
       <Ueberschrift rechts={e.fremdJeTag ? <Chip farbe={heuteErledigt >= e.fremdJeTag ? LEUCHT.gut : C.inkDim}>{heuteErledigt}/{e.fremdJeTag} heute</Chip> : undefined}>Bei anderen kommentieren</Ueberschrift>
       <div style={{ display: 'grid', gap: 12 }}>
-        <span style={{ color: C.inkDim, fontSize: TYP.bedien }}>ZOE schreibt einen ehrlichen, persönlichen Kommentar-Entwurf — gepostet wird von euch in der App. So bleibt das Konto sicher (automatisches Kommentieren bei anderen erlauben die Plattformen nicht).</span>
+        <span style={{ color: C.inkDim, fontSize: TYP.bedien }}>Manni schreibt einen ehrlichen, persönlichen Kommentar-Entwurf — gepostet wird von euch in der App. So bleibt das Konto sicher (automatisches Kommentieren bei anderen erlauben die Plattformen nicht).</span>
         {e.wunsch.length > 0 && <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{e.wunsch.map(h => <Knopf key={h} leise href={`https://www.instagram.com/${h}/`}>@{h}</Knopf>)}</div>}
         <form onSubmit={async x => { x.preventDefault(); if (await c.aktion({ aktion: 'fremd-entwurf', kanalId: kanal.id, link, text })) { setLink(''); setText(''); } }} style={{ display: 'grid', gap: 10 }}>
           <Feldzeile label="Link zum Beitrag"><input style={eingabe} inputMode="url" value={link} onChange={x => setLink(x.target.value)} placeholder="https://www.instagram.com/p/…" /></Feldzeile>
@@ -175,7 +175,7 @@ function FadenAnsicht({ c, kanal, f, entwurf, onZu }: { c: ReturnType<typeof use
         <div style={{ display: 'grid', gap: 10 }}>
           {f.eintraege.map(e => (
             <div key={e.id} style={{ justifySelf: e.richtung === 'aus' ? 'end' : 'start', maxWidth: '85%', background: e.richtung === 'aus' ? `${C.aktiv}22` : C.flaeche, borderRadius: 14, padding: '10px 12px' }}>
-              <div style={{ fontSize: TYP.bedien, color: C.inkLeise, marginBottom: 4 }}>{e.richtung === 'ein' ? `@${e.gegen.name ?? 'jemand'}` : e.durch === 'zoe' ? 'ZOE (automatisch)' : 'Wir'} · {zeit(e.am)}{e.parentId && e.richtung === 'ein' ? ' · Antwort' : ''}</div>
+              <div style={{ fontSize: TYP.bedien, color: C.inkLeise, marginBottom: 4 }}>{e.richtung === 'ein' ? `@${e.gegen.name ?? 'jemand'}` : e.durch === 'zoe' ? 'Manni (automatisch)' : 'Wir'} · {zeit(e.am)}{e.parentId && e.richtung === 'ein' ? ' · Antwort' : ''}</div>
               <div style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{e.text || <em style={{ color: C.inkLeise }}>(ohne Text)</em>}</div>
               {f.art === 'kommentar' && e.richtung === 'ein' && <Knopf leise onClick={() => setAntwortAuf(e.id)}>{antwortAuf === e.id ? 'antworte hierauf ✓' : 'hierauf antworten'}</Knopf>}
             </div>
@@ -185,15 +185,15 @@ function FadenAnsicht({ c, kanal, f, entwurf, onZu }: { c: ReturnType<typeof use
       {letzteEin && <AlsAnfrage key={letzteEin.id} f={f} eintrag={letzteEin} />}
       <Karte>
         <form onSubmit={async e => { e.preventDefault(); if (await c.aktion({ aktion: 'antworten', kanalId: kanal.id, faden: f.id, text, antwortAuf })) { setText(''); setKi(false); } }} style={{ display: 'grid', gap: 10 }}>
-          {entwurf && entwurf.fuer === letzteEin?.id && <Hinweis art="info" titel={entwurf.text ? 'ZOE hat einen Entwurf vorbereitet' : 'ZOE hat nicht geantwortet'}>Warum nicht automatisch: {entwurf.grund}.</Hinweis>}
+          {entwurf && entwurf.fuer === letzteEin?.id && <Hinweis art="info" titel={entwurf.text ? 'Manni hat einen Entwurf vorbereitet' : 'Manni hat nicht geantwortet'}>Warum nicht automatisch: {entwurf.grund}.</Hinweis>}
           {zu && <Hinweis art="achtung">Die letzte Nachricht ist älter als 24 Stunden — Instagram erlaubt dann keine Antwort per Schnittstelle. In der Instagram-App antworten.</Hinweis>}
           <Feldzeile label={f.art === 'dm' ? 'Antwort (Direktnachricht)' : 'Antwort (öffentlich unter dem Beitrag)'}>
             <textarea style={{ ...feld, minHeight: 96, fontSize: 16 }} value={text} onChange={e => setText(e.target.value)} maxLength={f.art === 'dm' ? 1000 : 2200} disabled={zu} />
           </Feldzeile>
-          {ki && <span style={{ color: C.inkLeise, fontSize: TYP.bedien }}>Vorschlag von ZOE (KI) — vor dem Senden lesen und anpassen.</span>}
+          {ki && <span style={{ color: C.inkLeise, fontSize: TYP.bedien }}>Vorschlag von Manni (KI) — vor dem Senden lesen und anpassen.</span>}
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
             <Knopf haupt typ="submit" aus={zu || !text.trim() || kanal.leitplanken.antwortenAus}>Senden</Knopf>
-            <Knopf aus={zu} onClick={async () => { const j = await c.aktion({ aktion: 'vorschlag', kanalId: kanal.id, faden: f.id }); if (j && typeof j.text === 'string') { setText(j.text); setKi(true); } }}>ZOE-Vorschlag</Knopf>
+            <Knopf aus={zu} onClick={async () => { const j = await c.aktion({ aktion: 'vorschlag', kanalId: kanal.id, faden: f.id }); if (j && typeof j.text === 'string') { setText(j.text); setKi(true); } }}>Manni-Vorschlag</Knopf>
             <Knopf leise onClick={async () => { if (await c.aktion({ aktion: 'erledigt', kanalId: kanal.id, faden: f.id })) onZu(); }}>Erledigt ohne Antwort</Knopf>
           </div>
         </form>

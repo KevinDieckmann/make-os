@@ -3,7 +3,7 @@
 // und „So muss ich das Hirn auch irgendwie bewegen können, nach links oder rechts — das muss beweglicher sein.“
 // Der Test hält fest: die reine Rechnung (Lupe: Grenzen, Zoom zum Punkt, Dämpfung; Drehen, Schwung, Klick vs. Ziehen,
 // Mausrad vs. Trackpad, Tasten, Hinweis), die Eingabe an der Fläche (nur dort, nie passiv, wo preventDefault nötig ist — außerhalb
-// rollt die Seite weiter) und dass die ZOE-Kugel ohne Bedienung bleibt, wie sie war.
+// rollt die Seite weiter) und dass die Manni-Kugel ohne Bedienung bleibt, wie sie war.
 import { describe, it, expect, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -17,8 +17,8 @@ import {
 } from '@/components/os/kugel/steuerung';
 import { kugelEingabe, EINGABE_LAUSCHER, AKTIVE_LAUSCHER } from '@/components/os/kugel/eingabe';
 import type { Motor } from '@/components/os/kugel/motor';
-import { zoeWolke } from '@/components/os/kugel/wolke';
-import { zoeParameter } from '@/components/os/kugel/geometrie';
+import { manniWolke } from '@/components/os/kugel/wolke';
+import { manniParameter } from '@/components/os/kugel/geometrie';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: () => undefined }) }));
 
@@ -61,7 +61,7 @@ describe('Lupe: Grenzen, Zoom zum Punkt, Dämpfung (rein)', () => {
     // Zur Mitte: kein Versatz.
     expect(zoomeUm(LUPE_RUHE, 2)).toEqual({ s: 2, x: 0, y: 0 });
   });
-  it('Projektion mit Lupe = Bildpunkt durch die Lupe; ohne Lupe genau die alte Projektion (ZOE unverändert)', () => {
+  it('Projektion mit Lupe = Bildpunkt durch die Lupe; ohne Lupe genau die alte Projektion (Manni unverändert)', () => {
     const proj = perspektive(FOV, 1.6, 0.05, 50), dreh = drehung(0.7, 0.26), abstand = kameraAbstand(FOV, 1.6, 0.84), W = 800, H = 500;
     expect(Array.from(mitLupe(proj, LUPE_RUHE))).toEqual(Array.from(proj));
     const l: Lupe = { s: 2.5, x: 0.3, y: -0.4 };
@@ -355,11 +355,11 @@ describe('Eingabe: nur an der Kugel-Fläche, außerhalb rollt die Seite weiter',
   });
 });
 
-describe('ZOE bleibt, wie sie war — Bedienung nur, wenn die Ansicht sie einschaltet', () => {
-  it('Vorgabe aus: keine Voreinstellung schaltet sie ein, ZOE-Kugeln geben sie nicht an, der Motor fragt `darf`', async () => {
+describe('Manni bleibt, wie sie war — Bedienung nur, wenn die Ansicht sie einschaltet', () => {
+  it('Vorgabe aus: keine Voreinstellung schaltet sie ein, Manni-Kugeln geben sie nicht an, der Motor fragt `darf`', async () => {
     const { KUGEL_VORGABEN } = await import('@/components/os/kugel/Kugel');
     for (const v of Object.values(KUGEL_VORGABEN)) expect((v as { bedienbar?: boolean }).bedienbar).toBeUndefined();
-    for (const f of ['components/os/kugel/ZoeKugel.tsx', 'components/os/ZoeStart.tsx', 'components/os/ZoePanel.tsx']) expect(lies(f), f).not.toContain('bedienbar');
+    for (const f of ['components/os/kugel/ManniKugel.tsx', 'components/os/ManniStart.tsx', 'components/os/ManniPanel.tsx']) expect(lies(f), f).not.toContain('bedienbar');
     const m = lies('components/os/kugel/motor.ts');
     expect(m).toContain('const darf = !!opt.bedienbar;');
     for (const fn of ['zoome(faktor, x, y) {', 'verschiebe(dx, dy) {', 'drehe(dx, dy) {', 'zuruecksetzen() {']) {
@@ -377,7 +377,7 @@ describe('ZOE bleibt, wie sie war — Bedienung nur, wenn die Ansicht sie einsch
   });
   it('die Kugel rendert serverseitig auch bedienbar ohne Fehler (dekorativ, aria-hidden)', async () => {
     const { Kugel } = await import('@/components/os/kugel/Kugel');
-    const html = renderToStaticMarkup(createElement(Kugel, { name: 'probe', art: 'brain', bedienbar: true, daten: zoeWolke(10), zustand: zoeParameter('ruht'), rueckfall: null }));
+    const html = renderToStaticMarkup(createElement(Kugel, { name: 'probe', art: 'brain', bedienbar: true, daten: manniWolke(10), zustand: manniParameter('ruht'), rueckfall: null }));
     expect(html).toContain('aria-hidden="true"');
   });
 });

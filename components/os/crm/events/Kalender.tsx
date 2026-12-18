@@ -5,7 +5,7 @@
 // Termin im Kalender „Gemeinsam“. Seit 29.09. (K5, Verbindungskarte Befund 4) über POST /api/kalender/spiegel: ein
 // echter iCloud-Termin mit ECHTER, fester UID (`kalenderUid`), Titel, Ort, Tag, Uhrzeit, drei Stunden, Bezug `eventId`
 // (kalender-bezug) — keine Gäste, keine Einladungen. Ändert jemand Datum/Uhrzeit/Titel/Ort im Event oder sagt es ab,
-// zieht der Server den Termin nach bzw. löscht ihn (lib/kalender/spiegel-server.ts). Kommt die Absage anders (ZOE, Heads),
+// zieht der Server den Termin nach bzw. löscht ihn (lib/kalender/spiegel-server.ts). Kommt die Absage anders (Manni, Heads),
 // meldet der Takt sie nur in die Glocke — gelöscht wird dann hier per Klick („Termin im Kalender löschen“, U1 B3).
 // Alte Events mit erfundener Kennung (`mac-…`) werden NUR per Klick „Mit dem Kalender verknüpfen“ mit ihrem Termin
 // verknüpft, wenn er eindeutig ist.

@@ -62,7 +62,7 @@ export const EINSTELLUNGEN_KONTO = {
   },
   'konto.gesundheitTeilen': {
     was: 'Wer deine Recovery, dein Journal und deine Tagebücher sehen darf. Du entscheidest je Person mit einem Haken; ohne Haken sieht niemand etwas.',
-    beispiel: 'Du setzt den Haken bei deinem Partner: Er sieht deine Erholungszahl auf seiner Seite. Seine ZOE darf sie nur abfragen, wenn du zusätzlich Einwilligung (c) erteilt hast.',
+    beispiel: 'Du setzt den Haken bei deinem Partner: Er sieht deine Erholungszahl auf seiner Seite. Sein Manni darf sie nur abfragen, wenn du zusätzlich Einwilligung (c) erteilt hast.',
     daten: 'Die Einwilligungen (a), (b), (c) stehen unter Einstellungen › Datenschutz.',
   },
   'konto.zieleTeilen': {
@@ -70,7 +70,7 @@ export const EINSTELLUNGEN_KONTO = {
     beispiel: 'Du hältst ein persönliches Ziel fest („Dieses Jahr zweimal den Berg besteigen“) und teilst es mit deiner Partnerin: Sie sieht es in der Planung, kann es aber nicht ändern.',
   },
   'konto.telegram': {
-    was: 'Koppelt dein Telegram mit MAKE OS. ZOE schreibt dir dann morgens, mittags und abends aufs Handy, und du antwortest mit einem Satz. Es kommen nur neutrale Hinweise mit Link, wenn du die Ausnahme nicht einschaltest.',
+    was: 'Koppelt dein Telegram mit MAKE OS. Manni schreibt dir dann morgens, mittags und abends aufs Handy, und du antwortest mit einem Satz. Es kommen nur neutrale Hinweise mit Link, wenn du die Ausnahme nicht einschaltest.',
     beispiel: 'Du sendest dem Bot den Code „/start 123456“. Danach kommt jeden Morgen „Dein Tag in MAKE OS“ mit einem Link.',
     daten: 'Telegram läuft über einen Anbieter im Ausland. Was inhaltlich hinausgehen darf, regelt Einstellungen › Datenschutz › Telegram.',
   },
@@ -111,7 +111,7 @@ export const EINSTELLUNGEN_KONTO = {
     aus: 'Kein Vibrieren — leiser, spart Akku.',
   },
 
-  // ── Verbindungen, Postfächer, ZOE auf WhatsApp ─────────────────────────────────────────────────────────────────────────
+  // ── Verbindungen, Postfächer, Manni auf WhatsApp ─────────────────────────────────────────────────────────────────────────
   'postfach.teilen': {
     was: 'Ein Business-Postfach mit dem Team teilen: Alle im Haushalt mit Zugang zu diesem Bereich sehen die Gespräche, antworten als dieses Postfach und tragen ein, wer sich kümmert. Dein Passwort, der Abgleich und das Senden bleiben bei dir.',
     beispiel: 'Das Postfach „Anfragen“ ist geteilt: Eine Kollegin sieht eine neue Anfrage, trägt sich als zuständig ein und antwortet — das Passwort hat nur die Person, die das Postfach verbunden hat.',
@@ -127,19 +127,19 @@ export const EINSTELLUNGEN_KONTO = {
     daten: 'Ohne KI und ohne Versand: der Text bleibt in MAKE OS, ins Protokoll gehen nur Kennungen. Andere Personen sehen deine Vorschläge nie.',
   },
   'zoe.whatsapp': {
-    was: 'Dein persönlicher Draht zu ZOE auf WhatsApp. ZOE hat eine eigene Business-Nummer; du verbindest deine Handynummer mit einem einmaligen Code. Danach bekommst du Hinweise und kannst ihr dort Fragen schicken.',
-    beispiel: 'Du schreibst ZOE morgens „Was steht heute an?“ Ohne die Ausnahme „Inhalte senden“ antwortet sie mit einem neutralen Hinweis und einem Link zur App — den Inhalt siehst du erst nach dem Öffnen.',
+    was: 'Dein persönlicher Draht zu Manni auf WhatsApp. Manni hat eine eigene Business-Nummer; du verbindest deine Handynummer mit einem einmaligen Code. Danach bekommst du Hinweise und kannst ihr dort Fragen schicken.',
+    beispiel: 'Du schreibst Manni morgens „Was steht heute an?“ Ohne die Ausnahme „Inhalte senden“ antwortet sie mit einem neutralen Hinweis und einem Link zur App — den Inhalt siehst du erst nach dem Öffnen.',
     daten: 'Nur du verbindest deine Nummer; jede Person hat ihren eigenen Kanal. Trennen jederzeit hier oder mit „STOP“ an die Nummer.',
   },
   'zoe.whatsapp.einwilligung': {
-    was: 'Du erlaubst ZOE, dir über ihre WhatsApp-Nummer Hinweise zu schicken (Morgenbriefing, Erinnerungen) und deine Nachrichten an diese Nummer zu verarbeiten. „Aufgabe: …“ und „Notiz: …“ legt sie als Vorschlag in deine Freigaben.',
-    beispiel: 'Du schreibst ZOE: „Aufgabe: Angebot an Beispiel GmbH nachfassen“. Sie legt einen Vorschlag in deine Freigaben; angelegt wird erst, wenn du zustimmst.',
-    an: 'ZOE erreicht dich auf WhatsApp. Es kommen neutrale Hinweise mit Link, solange du die Ausnahme „Inhalte senden“ nicht einschaltest.',
-    aus: 'ZOE schreibt dir nicht auf WhatsApp; ohne Einwilligung gibt es den Code gar nicht.',
+    was: 'Du erlaubst Manni, dir über seine WhatsApp-Nummer Hinweise zu schicken (Morgenbriefing, Erinnerungen) und deine Nachrichten an diese Nummer zu verarbeiten. „Aufgabe: …“ und „Notiz: …“ legt sie als Vorschlag in deine Freigaben.',
+    beispiel: 'Du schreibst Manni: „Aufgabe: Angebot an Beispiel GmbH nachfassen“. Sie legt einen Vorschlag in deine Freigaben; angelegt wird erst, wenn du zustimmst.',
+    an: 'Manni erreicht dich auf WhatsApp. Es kommen neutrale Hinweise mit Link, solange du die Ausnahme „Inhalte senden“ nicht einschaltest.',
+    aus: 'Manni schreibt dir nicht auf WhatsApp; ohne Einwilligung gibt es den Code gar nicht.',
     daten: 'Meta (WhatsApp Ireland) verarbeitet deine Nummer und die Nachrichten als Auftragsverarbeiter; Verarbeitung auch außerhalb der EU möglich, gespeichert höchstens 30 Tage. Widerruf jederzeit: „STOP“ an die Nummer oder hier „Trennen“.',
   },
   'zoe.whatsapp.inhalte': {
-    was: 'Eine Ausnahme: ZOE schickt Antworten, Briefings und Erinnerungen im Wortlaut über WhatsApp statt nur eines Hinweises mit Link.',
+    was: 'Eine Ausnahme: Manni schickt Antworten, Briefings und Erinnerungen im Wortlaut über WhatsApp statt nur eines Hinweises mit Link.',
     beispiel: 'Du fragst unterwegs „Was steht heute an?“. Mit der Ausnahme steht die Liste direkt im Chat; ohne sie kommt nur „Antwort in MAKE OS“ mit Link.',
     an: 'Der Wortlaut liegt bei Meta (höchstens 30 Tage) und auf deinem Handy — auch wenn er Gesundheits-, Kontakt-, Finanz- oder Vertragsangaben enthält.',
     aus: 'Nur neutrale Hinweise mit Link. Das ist die Vorgabe.',
@@ -191,7 +191,7 @@ export const EINSTELLUNGEN_KONTO = {
     aus: 'MAKE OS kennt diesen Kalender nicht — Termine daraus zählen auch nicht für freie Zeit.',
   },
   'kalender.blockkalender': {
-    was: 'In welchen deiner Kalender die Blöcke aus Planen und von ZOE geschrieben werden (Fokuszeit, Routinen, Aufgaben-Blöcke).',
+    was: 'In welchen deiner Kalender die Blöcke aus Planen und von Manni geschrieben werden (Fokuszeit, Routinen, Aufgaben-Blöcke).',
     beispiel: 'Du wählst „Arbeit“. Ein Fokus-Block am Dienstag um 9 Uhr erscheint dort — auch auf deinem iPhone. Andere im Haushalt sehen ihn nur als „Belegt“.',
   },
   'kalender.belegt': {

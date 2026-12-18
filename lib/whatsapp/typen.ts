@@ -1,6 +1,6 @@
 // ─── WhatsApp Business (Cloud API) — Typen und reine Regeln (client-sicher, 07.10.2026, Inbox 2 Paket 5) ────────────
 // Kevin 06.10.: eigene, neue Business-Nummer direkt bei Meta (Cloud API — kein Coexistence, kein Drittanbieter, keine inoffiziellen
-// Bibliotheken), Bereich MAKE Innovation; ZOE macht alles nur als Vorschlag + Klick. Belegte Fakten: research/inbox/FAKTEN_WHATSAPP_IMAP.md
+// Bibliotheken), Bereich MAKE Innovation; Manni macht alles nur als Vorschlag + Klick. Belegte Fakten: research/inbox/FAKTEN_WHATSAPP_IMAP.md
 // (A2–A4) und die offizielle Meta-Doku (Links in lib/whatsapp/*.ts). Was dort nicht steht, ist hier als „Annahme“ markiert.
 //
 // Diese Datei ist rein (kein Server-Import): das 24-h-Fenster, die Form einer Nachricht im Spiegel, Grenzen, Nummern-Form. Die

@@ -244,7 +244,7 @@ export async function POST(req: Request) {
     }));
   }
   if (b.aktion === 'adresse-freigeben') {
-    // „Adresse geprüft, wieder freigeben“ (14.11., Kevin): nur eine Person per Sitzung — nie Dienstweg/ZOE/Takt. Ein Team-Konto (operativ) nur für
+    // „Adresse geprüft, wieder freigeben“ (14.11., Kevin): nur eine Person per Sitzung — nie Dienstweg/Manni/Takt. Ein Team-Konto (operativ) nur für
     // Kontakte seiner Freigabe (dieselbe Filterstelle wie /api/team/crm); die Middleware lässt es hier ohnehin nicht herein — das ist die zweite Schicht.
     if (istDienst(req)) return NextResponse.json({ ok: false, fehler: 'Nur von Hand — nicht über den Dienstweg.' }, { status: 403 });
     const f = await freigabeAus(req);

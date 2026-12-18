@@ -54,7 +54,7 @@ const FINANZKERN = 'Fach-Kennung des Finanzkerns (Felder `kevinBrutto`, `malinNe
 const KALENDERFACH = 'Fach-Kennung der Kalender-Zuordnung (`kalender.kevin/malin/beide` in den Einstellungen, nie umbenennen) — Namen über lib/make-one/fach-namen.ts';
 const KENNUNG_AUSNAHMEN: Record<string, string> = {
   'lib/make-one/fach-namen.ts': 'die EINE Stelle der zwei Fächer (`FAECHER`) — Kennungen aus dem Altbestand',
-  'lib/zoe/raum.ts': 'ERSTKONTO: Bestände des gewachsenen Erstkontos ohne Suffix (`speicherFuer`) — braucht eine Daten-Migration (Plattform-Schuld, UPDATES.md neutral-rest-2)',
+  'lib/manni/raum.ts': 'ERSTKONTO: Bestände des gewachsenen Erstkontos ohne Suffix (`speicherFuer`) — braucht eine Daten-Migration (Plattform-Schuld, UPDATES.md neutral-rest-2)',
   'lib/zugang/konten.ts': 'RESERVIERTE_SPEICHER: die Fach-Kennungen werden nur über eine gebundene Einladung vergeben — schützt die Zuordnung „gleicher Speichername gewinnt“ (fach-namen.ts)',
   'lib/make-one/crm.ts': 'privatNotizVerfasser: private Notizen aus dem Altbestand ohne `privatNotizVon` stammen vom Erstkonto; neue tragen immer die Person (Server)',
   'lib/planung/wochenplan-uebernahme.ts': 'Altbestand: einmalige Übernahme des alten Wochenplans (Bestand ohne Suffix = Erstkonto) — fällt mit der Übernahme weg',

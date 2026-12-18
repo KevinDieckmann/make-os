@@ -58,7 +58,7 @@ float snoise(vec3 v){
 
 /**
  * Attribute: aPos (Ort; Einheitsvektor bzw. bei der Hülle im Inneren < 1), aFarbe (rgb, Brain), aWert (x Größe · y Helligkeit ·
- * z Saat · w Verlaufskoordinate (ZOE) bzw. Stern 0/1 (Brain)).
+ * z Saat · w Verlaufskoordinate (Manni) bzw. Stern 0/1 (Brain)).
  */
 export const ECKEN_SHADER = `
 precision highp float;

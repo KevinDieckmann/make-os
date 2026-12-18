@@ -53,9 +53,9 @@ export async function POST(req: Request) {
   if (!KENNUNG.test(id)) return NextResponse.json({ ok: false, fehler: 'id fehlt.' }, { status: 400 });
   const recht = { nurBusiness: await kalenderNurBusiness(z.person) };
   try {
-    // S1: Löschen eines Spiegel-Termins nur von Hand — nie über ZOE oder Skripte (Dienstweg → 403).
+    // S1: Löschen eines Spiegel-Termins nur von Hand — nie über Manni oder Skripte (Dienstweg → 403).
     if (b.art === 'event' && b.aktion === 'loeschen') {
-      if (istDienst(req)) return NextResponse.json({ ok: false, fehler: 'Löschen nur von Hand — nie über ZOE oder Skripte.' }, { status: 403 });
+      if (istDienst(req)) return NextResponse.json({ ok: false, fehler: 'Löschen nur von Hand — nie über Manni oder Skripte.' }, { status: 403 });
       return NextResponse.json({ ok: true, ...(await eventSpiegelLoeschen(id, werAus(req), recht)) });
     }
     if (b.art === 'event') return NextResponse.json({ ok: true, ...(await eventSpiegelAnlegen(id, z.person, werAus(req), recht)) });

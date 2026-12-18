@@ -1,5 +1,5 @@
 // ─── MAKE OS — Delegations-Loop ─────────────────────────────────────────────
-// Kernwunsch des Inhabers: „so gut wie nichts mehr selbst machen müssen." ZOE
+// Kernwunsch des Inhabers: „so gut wie nichts mehr selbst machen müssen." Manni
 // geht alle offenen Aufgaben des Inhabers durch und schlägt je Aufgabe vor: bleibt
 // (nur was WIRKLICH nur der Inhaber kann) oder geht an die richtige Person aus
 // dem Team. Übernommen wird per Klick — Human-in-the-Loop, es wird nichts
@@ -10,6 +10,7 @@
 // (lib/make-one/team-speicher.ts) — nie aus dem Code; leerer Speicher → nur die Konten.
 // 09.10. (Paket „neutral-rest“): kein fester Name mehr — Inhaber und Haushalts-Konten aus dem Team (Konto-Rolle).
 
+import { assistentName } from '@/lib/make-one/assistent';
 import { jsonBegrenzt } from '@/lib/zugang/json-grenze';
 import { imHaushaltDesInhabers, nurHaushalt, imHaushaltOderSystemlauf } from '@/lib/zugang/tor';
 import { NextResponse } from 'next/server';
@@ -57,7 +58,7 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   if (!(await imHaushaltOderSystemlauf(req))) return nurHaushalt();
-  // Hintergrundlauf (ZOE, Takt) legt die Runde ab — die Aufgaben-Seite zeigt sie dann als „von ZOE“ (27.09.).
+  // Hintergrundlauf (Manni, Takt) legt die Runde ab — die Aufgaben-Seite zeigt sie dann als „von Manni“ (27.09.).
   let ablegen = false;
   try { ablegen = (await jsonBegrenzt(req))?.ablegen === true; } catch { /* ohne Rumpf: nicht ablegen */ }
   const schranke = modellSchranke(req); if (schranke) return schranke;
@@ -67,7 +68,7 @@ export async function POST(req: Request) {
   if (!agent.enabled) return NextResponse.json(disabledResponse(agent));
 
   // Delegations-Runde geht an ein Modell und an Dritte: nie „nur ich“-Aufgaben (Systemsicht, 29.09.).
-  // Löst ein Konto „nur Business“ die Runde aus (ZOE `run_agent` „task“), geht nichts aus dem Privat-Bereich hinein (09.10., E4).
+  // Löst ein Konto „nur Business“ die Runde aus (Manni `run_agent` „task“), geht nichts aus dem Privat-Bereich hinein (09.10., E4).
   // Ebenso nichts aus der Firmen-Akte für eine Person ohne Zugang zu ihr (12.10.) — EINE Stelle für beide Bereichs-Filter (`kontoBereicheFiltern`).
   const [f0, team] = await Promise.all([ladeAufgabenSicht(null), teamFuerAnfrage(req)]);
   const f = await kontoBereicheFiltern(f0, personStreng(req));
@@ -90,7 +91,7 @@ export async function POST(req: Request) {
   const haushaltKurze = empfaenger.filter(t => t.quelle === 'konto').map(t => t.kurz);
   const wer = inhaber?.kurz ?? 'die Person, die delegiert';
   const system = [
-    `Du bist ZOE und entlastest ${wer} radikal: ${wer} behält NUR, was wirklich nur diese Person kann (finale Entscheidungen, Sales-Definition, C-Level-Beziehungen, die eigene Gesundheit). Alles andere wird delegiert.`,
+    `Du bist ${assistentName()} und entlastest ${wer} radikal: ${wer} behält NUR, was wirklich nur diese Person kann (finale Entscheidungen, Sales-Definition, C-Level-Beziehungen, die eigene Gesundheit). Alles andere wird delegiert.`,
     'TEAM & VERANTWORTUNG (delegiere entlang dieser Zuständigkeiten):',
     ...teamZeilenAus(team).map(z => `- ${z}`),
     'REGELN:',

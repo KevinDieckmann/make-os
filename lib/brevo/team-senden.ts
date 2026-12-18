@@ -6,7 +6,7 @@
 //   · nur Vorlagen, die eine Gesellschaft seiner Freigabe nennen (`teamDarfVorlage`, 14.11.) — ohne Angabe an der Vorlage nie (403).
 // Alle übrigen Prüfungen (Werbesperre, Art. 18, Kanal-Ampel, Vorlage aktiv, Anwalt-Haken, einmalig/Riegel, Schreibbudget) laufen danach
 // unverändert in lib/brevo/senden-server.ts. Newsletter (Kampagnen) senden Team-Konten nie — die Kampagnen-Routen bleiben gesperrt.
-// Kein Modell, kein ZOE — der Versand geht nur per Klick der Person.
+// Kein Modell, kein Manni — der Versand geht nur per Klick der Person.
 
 import { freigabeFuer } from '@/lib/zugang/freigabe-server';
 import { modulFrei, type FreigabeGesellschaft } from '@/lib/zugang/freigabe';

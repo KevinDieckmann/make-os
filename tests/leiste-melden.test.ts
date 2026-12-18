@@ -13,14 +13,14 @@ afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('Leiste: Problem oder Idee melden', () => {
   // 08.10. (Aufräumen Etappe 1): unten stehen Einstellungen (vorher „System“), dann „Problem oder Idee melden“, dann das Konto;
-  // ZOE ist der letzte Punkt der Leiste darüber (Brain hängt unter ZOE).
-  it('steht in der Desktop-Leiste unter ZOE nach den Einstellungen; die Handy-Leiste zeigt Netzwerken statt Melden', async () => {
+  // Manni ist der letzte Punkt der Leiste darüber (Brain hängt unter Manni).
+  it('steht in der Desktop-Leiste unter Manni nach den Einstellungen; die Handy-Leiste zeigt Netzwerken statt Melden', async () => {
     const { Leiste, MELDEN_LABEL } = await import('@/components/os/Leiste');
     expect(MELDEN_LABEL).toBe('Problem oder Idee melden');
     const html = renderToStaticMarkup(h(Leiste));
     const [desktop, mobil] = html.split('class="leiste-mobil"');
     expect(mobil).toBeDefined();
-    const zoe = desktop.indexOf('title="ZOE"');
+    const zoe = desktop.indexOf('title="Manni"');
     const einstellungen = desktop.indexOf('title="Einstellungen"');
     const melden = desktop.indexOf(`title="${MELDEN_LABEL}"`);
     expect(zoe).toBeGreaterThan(-1);
@@ -36,8 +36,8 @@ describe('Leiste: Problem oder Idee melden', () => {
     expect(mobil).toContain('lucide-handshake');
     // Am Rechner steht Netzwerken NICHT (Kevin 03.10.: „wirklich nur auf dem Handy“).
     expect(desktop).not.toContain('href="/os/netzwerken"');
-    // Reihenfolge am Handy (Nachbesserung 08.10., fünf statt sechs): Heute · Inbox · Menü · ZOE · Netzwerken — Einstellungen im Menü-Blatt.
-    const reihe = ['>Heute<', '>Inbox<', '>Menü<', '>ZOE<', '>Netzwerken<'].map(t => mobil.indexOf(t));
+    // Reihenfolge am Handy (Nachbesserung 08.10., fünf statt sechs): Heute · Inbox · Menü · Manni · Netzwerken — Einstellungen im Menü-Blatt.
+    const reihe = ['>Heute<', '>Inbox<', '>Menü<', '>Manni<', '>Netzwerken<'].map(t => mobil.indexOf(t));
     expect(reihe.every(i => i > -1)).toBe(true);
     expect([...reihe].sort((a, b) => a - b)).toEqual(reihe);
     expect(mobil).not.toContain('>Einstellungen<');

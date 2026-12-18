@@ -2,7 +2,7 @@
 // GET  → Umfang (Zahlen: Bestände, Dateien, Bilder) für die Oberfläche — nur Inhaber.
 // POST { passwort, code? } → ALLE Bestände, Dateien und Bilder entschlüsselt als EINE JSON-Datei (Strom, lib/datenschutz/instanz-export.ts);
 //                            Medien als Metadaten (ohne Schlüssel je Medium) + Liste der Objekte im Medienspeicher (09.10., Nachzug).
-// Nur die Inhaber-SITZUNG (x-make-user, Rolle inhaber) — nie der Dienstweg, nie ZOE, nie ein Mitglied (403). Dazu Passwort und, wenn an,
+// Nur die Inhaber-SITZUNG (x-make-user, Rolle inhaber) — nie der Dienstweg, nie Manni, nie ein Mitglied (403). Dazu Passwort und, wenn an,
 // der zweite Faktor (lib/zugang/erneut.ts). Jeder Export steht im Lese-Protokoll (Bereich „export“, Umfang) und im Anmeldeprotokoll.
 // Seit 09.10. (Nahtstelle Instanz-Export × mehrere Inhaber): NUR der Haupt-Inhaber. Der Export enthält JEDEN Bestand entschlüsselt — auch
 // Gesundheit, Journal, „nur ich“, persönliche Bestände der anderen Person. „Inhaber heißt Verwaltung, nicht Einsicht“ (CLAUDE.md › Mehrere

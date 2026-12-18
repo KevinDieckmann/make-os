@@ -3,8 +3,8 @@
 // sichtbar als „Beispiel“ markiert sind (`beispiel: true` an den Daten, lib/demo/beispiel.ts; Chip components/os/BeispielMarke.tsx):
 //   · je Head (Sales, Marketing, Event) ein Lauf mit Bericht und 2–3 Vorschlägen in der Freigabe-Liste (Bestand `head-<id>`)
 //   · der Head of Finance mit einem Wochenreview und zwei Vorschlägen (Bestände `haushalt-chef--<haushalt>` und `finanzchef` — nur Business-Inhalt)
-//   · ein ZOE-Vorschlag mehr im Freigabe-Stapel (`lege`, wie ein Lauf) — die zwei der Saat (lib/demo/saat.ts 7c) tragen die Marke ebenfalls
-//   · ein kurzer ZOE-Gesprächsverlauf (Thread der Inhaberin, `ablageAendernFuer` — dieselbe Schreibstelle wie der Lauf)
+//   · ein Manni-Vorschlag mehr im Freigabe-Stapel (`lege`, wie ein Lauf) — die zwei der Saat (lib/demo/saat.ts 7c) tragen die Marke ebenfalls
+//   · ein kurzer Manni-Gesprächsverlauf (Thread der Inhaberin, `ablageAendernFuer` — dieselbe Schreibstelle wie der Lauf)
 // Begründete Ausnahme von „Saat über Routen“ (Kopf von lib/demo/saat.ts): Berichte und Vorschläge der Agenten entstehen im Browser NUR über einen
 // Lauf, der ein Modell ruft — darum schreibt die Saat sie direkt in die Bestände der Läufe (dieselbe Form wie ein Lauf). Annehmen/Ablehnen läuft
 // danach über die normalen Routen: Annehmen legt einen nächsten Schritt oder eine Aufgabe an — gesendet wird nie etwas.
@@ -128,14 +128,14 @@ async function chefSaen(k: KiSaatKontext): Promise<number> {
   return n;
 }
 
-/** Ein ZOE-Vorschlag mehr im Stapel (wie ein Lauf ihn ablegt) — Titel, Was (nachher), Wofür (Anlass). */
+/** Ein Manni-Vorschlag mehr im Stapel (wie ein Lauf ihn ablegt) — Titel, Was (nachher), Wofür (Anlass). */
 async function stapelSaen(k: KiSaatKontext): Promise<number> {
-  const { lege } = await import('@/lib/zoe/stapel');
+  const { lege } = await import('@/lib/manni/stapel');
   await lege({ werkzeug: 'create_task', gruppe: 'aufgaben', titel: 'Aufgabe anlegen', nachher: 'Aufgabe „Kennzahlen für das Quartals-Review Nordwerk zusammenstellen“ anlegen', eingabe: { title: 'Kennzahlen für das Quartals-Review Nordwerk zusammenstellen', priority: 'medium', faellig: tagPlus(k.heute, 7) }, anlass: 'Das Quartals-Review steht in neun Tagen an; die Zahlen des letzten Monats fehlen noch in der Unterlage. (Beispiel)', person: k.lena, quelle: 'lauf', beispiel: true } as Parameters<typeof lege>[0]);
   return 1;
 }
 
-/** Ein kurzer ZOE-Gesprächsverlauf der Inhaberin (Bereich Business) — dieselbe Schreibstelle wie ein Lauf, ohne Modell. */
+/** Ein kurzer Manni-Gesprächsverlauf der Inhaberin (Bereich Business) — dieselbe Schreibstelle wie ein Lauf, ohne Modell. */
 async function gespraechSaen(k: KiSaatKontext): Promise<number> {
   const [{ ablageAendernFuer }, { neuerFaden, anhaengen }] = await Promise.all([import('@/lib/agenten/faeden-server'), import('@/lib/agenten/faeden')]);
   const zeit = (min: number) => new Date(k.jetzt.getTime() - min * 60_000).toISOString();
@@ -166,7 +166,7 @@ export async function kiBeispieleSaen(k: KiSaatKontext): Promise<{ name: string;
   return [
     { name: 'KI-Beispiele: Heads (Vorschläge)', anzahl: heads },
     { name: 'KI-Beispiele: Head of Finance (Vorschläge)', anzahl: chef },
-    { name: 'KI-Beispiele: ZOE-Stapel', anzahl: stapel },
-    { name: 'KI-Beispiele: ZOE-Gespräch', anzahl: gespraech },
+    { name: 'KI-Beispiele: Manni-Stapel', anzahl: stapel },
+    { name: 'KI-Beispiele: Manni-Gespräch', anzahl: gespraech },
   ];
 }

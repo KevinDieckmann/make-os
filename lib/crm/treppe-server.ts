@@ -33,8 +33,8 @@ import { katalogTreppe, treppeMitKatalog, stufenAusKatalog, preiseText } from '.
 import type { CrmBestand, FollowUp, Mandat } from './typen';
 import type { Kontakt } from '@/lib/make-one/crm';
 import { ausgenommen } from './einschraenkung';
-import type { Vorschlag } from '@/lib/zoe/stapel';
-import type { StapelArtFreigabe } from '@/lib/zoe/stapel-arten';
+import type { Vorschlag } from '@/lib/manni/stapel';
+import type { StapelArtFreigabe } from '@/lib/manni/stapel-arten';
 
 /** Stellschraube (22.10.): Abstand der Fortschritts-Reports — nicht lesbar = 14 Tage (wie vorher). */
 const reportTageLesen = async (): Promise<number> => (await import('@/lib/prozesse/stellschrauben-werte-server')).reportTageWirksam();
@@ -126,7 +126,7 @@ async function kiVerfuegbar(): Promise<boolean> {
 
 /** Offene Vorschläge der Art `produkte` für diese Person (Dokument → Treppe), mit Stand — für die Vorschau mit Feld-Häkchen. */
 async function offeneDokumentVorschlaege(person: string) {
-  const { vorschlaegeFuer, vorschlagStand } = await import('@/lib/zoe/stapel');
+  const { vorschlaegeFuer, vorschlagStand } = await import('@/lib/manni/stapel');
   return (await vorschlaegeFuer(person, 'offen', 'business'))
     .filter(v => v.bezug?.art === 'produkte' && v.werkzeug === WERKZEUG.dokument && v.person === person)
     .map(v => ({ id: v.id, stand: vorschlagStand(v), titel: v.titel, zeit: v.zeit, datei: typeof v.eingabe.datei === 'string' ? v.eingabe.datei : '', vorschlag: vorschlagSauber(v.eingabe.vorschlag) }));
@@ -332,7 +332,7 @@ export function reportHeute(z: Pick<KundenZeile, 'mandatId' | 'report'>, marken:
 
 /** Den Vorschlag „Fortschritts-Report“ in den Stapel legen und die Zuständigen per Glocke (ohne Namen) holen — EIN Weg für Morgenlauf und festen Schritt. */
 async function reportVorlegen(m: Mandat, heute: string): Promise<string> {
-  const [{ lege }, { melde }, { WEG }] = await Promise.all([import('@/lib/zoe/stapel'), import('@/lib/meldungen/melden'), import('@/lib/wege')]);
+  const [{ lege }, { melde }, { WEG }] = await Promise.all([import('@/lib/manni/stapel'), import('@/lib/meldungen/melden'), import('@/lib/wege')]);
   const person = fuerPerson(m);
   const v = await lege({
     werkzeug: WERKZEUG.report, gruppe: 'kunden', titel: `Fortschritts-Report für ${m.kunde}`, nachher: 'Report-PDF erstellen und Mail vorbereiten — gesendet wird erst per Klick',
@@ -389,7 +389,7 @@ export async function treppeMorgenlauf(heute = localDay()): Promise<{ reports: n
   const reportsHier = weg.weg === 'alt';
   const { kontakteFuerVerarbeitung } = await import('./verarbeitung');
   const kartei = await kontakteFuerVerarbeitung({ mitEingeschraenkten: true });
-  const { lege } = await import('@/lib/zoe/stapel');
+  const { lege } = await import('@/lib/manni/stapel');
   const { melde } = await import('@/lib/meldungen/melden');
   const { WEG } = await import('@/lib/wege');
   const mandate = new Map(crm.mandate.map(m => [m.id, m]));
@@ -433,7 +433,7 @@ export async function treppeMorgenlauf(heute = localDay()): Promise<{ reports: n
 export async function dokumentVorschlagAblegen(person: string, roh: unknown, dateiname: string): Promise<{ id: string; vorschlag: TreppeVorschlag }> {
   const vorschlag = vorschlagSauber(roh);
   if (!vorschlag.stufen.length && !vorschlag.kreislauf.length && !Object.keys(vorschlag.positionierung).length) throw new TreppeFehler('Im Dokument war nichts zu finden, das sich als Treppe übernehmen lässt.', 422);
-  const { lege } = await import('@/lib/zoe/stapel');
+  const { lege } = await import('@/lib/manni/stapel');
   const v = await lege({
     werkzeug: WERKZEUG.dokument, gruppe: 'kunden', titel: `Leistungstreppe aus „${dateiname.slice(0, 80)}“`,
     nachher: `${vorschlag.stufen.length} Stufen · ${vorschlag.kreislauf.length} Stationen der Kundenreise · ${Object.keys(vorschlag.positionierung).length} Felder der Positionierung`,
@@ -456,10 +456,10 @@ function naechsteStufeFollowup(b: CrmBestand, m: Mandat, namen: string, person: 
 }
 
 type Erg = Awaited<ReturnType<StapelArtFreigabe['freigeben']>>;
-/** Freigabe der Stapel-Art `produkte` (lib/zoe/stapel-arten.ts) — Dokument übernehmen · Report erstellen · nächste Stufe als Follow-up. */
+/** Freigabe der Stapel-Art `produkte` (lib/manni/stapel-arten.ts) — Dokument übernehmen · Report erstellen · nächste Stufe als Follow-up. */
 export const TREPPE_STAPEL_ART: StapelArtFreigabe = {
   freigeben: async (vIn, person, opt): Promise<Erg> => {
-    const { beanspruche, entscheide, loslassen } = await import('@/lib/zoe/stapel');
+    const { beanspruche, entscheide, loslassen } = await import('@/lib/manni/stapel');
     if (!(await personImHaushaltDesInhabers(person))) return { ok: false, status: 403, fehler: 'Nur im Haushalt des Inhabers.' };
     const a = await beanspruche(vIn.id, person, v => {
       if (v.bezug?.art !== 'produkte' || !Object.values(WERKZEUG).includes(v.werkzeug as typeof WERKZEUG[keyof typeof WERKZEUG])) return { status: 404, fehler: 'Vorschlag nicht gefunden.' };

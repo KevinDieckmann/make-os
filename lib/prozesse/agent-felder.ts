@@ -1,7 +1,7 @@
 // ─── Prozesse — Agenten-Schritt mit Feldern (M6, 22.10. spät; research/prozesse/VORLAGEN_KUNDENGEWINNUNG.md › 5.3 M6, ANALYSE_100.md Punkte 54, 56) ─────────
 // Ein Agenten-Schritt mit Ergebnis „Vorschlag“ (Research liest das Web — das Ergebnis ist IMMER ein Vorschlag) liefert neben dem Vertrag (nur Kennungen,
 // Zahlen, Tage, ja/nein, Auswahl — fließt an die nächsten Rauten) Werte für Felder der Akte. Diese Werte sind FREMDER TEXT: sie gehen nie in den Lauf, sondern
-// nur als CRM-Vorschlag in den Stapel (lib/zoe/crm-vorschlag.ts — Firma ergänzen `firma_felder`, Kernfragen `qualifizierung`; Whitelist N4), übernommen erst per
+// nur als CRM-Vorschlag in den Stapel (lib/manni/crm-vorschlag.ts — Firma ergänzen `firma_felder`, Kernfragen `qualifizierung`; Whitelist N4), übernommen erst per
 // Häkchen je Feld bzw. Sammelfreigabe. Sie bestimmen nie Weg, Empfänger oder Betrag (Punkt 56). Hier: welche Zielfelder wohin gehören und wie die Antwort des
 // Modells gesäubert wird. Rein und client-sicher.
 
@@ -32,7 +32,7 @@ const sauber = (v: string): string => v.replace(/[\u0000-\u001f\u007f]/g, ' ').r
 const httpsOk = (v: string): boolean => /^https:\/\/[^\s]{3,}$/.test(v);
 
 export interface AgentFelder {
-  /** Felder der Firma (Kennungen wie lib/zoe/crm-vorschlag.ts `KARTE_FIRMA_FELDER`). */
+  /** Felder der Firma (Kennungen wie lib/manni/crm-vorschlag.ts `KARTE_FIRMA_FELDER`). */
   firma: Record<string, string>;
   /** Antworten auf Kernfragen (lib/crm/leads.ts `KRITERIEN`). */
   antworten: Record<string, string>;

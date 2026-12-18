@@ -123,7 +123,7 @@ describe('(1) Power Hour für Team-Konten — Regelwerk über die Team-Sicht, oh
     expect(r.status).toBe(200);
     expect(r.json().powerHour).toEqual([]);
   });
-  it('das Modul enthält keinen Weg zu Modell, ZOE oder Heads', async () => {
+  it('das Modul enthält keinen Weg zu Modell, Manni oder Heads', async () => {
     const quelle = await fs.readFile(path.join(process.cwd(), 'lib/crm/team-powerhour.ts'), 'utf8');
     expect(quelle).not.toMatch(/from ['"]@\/lib\/(anthropic|zoe|heads)/);
     expect(quelle).not.toMatch(/askText|askJson|fetch\(/);

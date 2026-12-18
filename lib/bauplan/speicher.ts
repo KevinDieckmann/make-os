@@ -1,7 +1,7 @@
 // ─── Bauplan — Speicher (Server) ────────────────────────────────────────────
 // Eine Datei „backlog“ ({ items, etappen }), geschrieben nur über updateJson —
 // jede Handlung ist eine Einzeländerung, so überschreiben sich Kevin, Malin,
-// ZOE und der Loop nie gegenseitig. Bilder liegen daneben als Dateien unter
+// Manni und der Loop nie gegenseitig. Bilder liegen daneben als Dateien unter
 // <daten>/bauplan-bilder (nie im Repo, mit der nächtlichen Sicherung gesichert) — seit 05.10. verschlüsselt und atomar
 // (lib/store/bild-ablage.ts, vorher Klartext unter process.cwd()/.data — auch im Test, jetzt im Datenordner).
 // Löschfrist der Bildschirmfotos (DSGVO 05.10.): lib/bauplan/bilder-frist.ts — 90 Tage nach Abschluss, verwaiste nach 7 Tagen.
@@ -34,7 +34,7 @@ export async function aendereBauplan(mut: (d: BauplanDatei) => BauplanDatei): Pr
   return { ...d, items: d.items.map(mitBlock) };
 }
 
-/** Neue Karte oben in „Ideen“ — aus dem Formular, dem Knopf auf jeder Seite oder von ZOE. */
+/** Neue Karte oben in „Ideen“ — aus dem Formular, dem Knopf auf jeder Seite oder von Manni. */
 export async function karteAnlegen(roh: Record<string, unknown>, von: string): Promise<BacklogItem | null> {
   const jetzt = new Date().toISOString();
   const karte = neueKarte(roh, von, jetzt, neueKennung('bp'));

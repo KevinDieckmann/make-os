@@ -122,7 +122,7 @@ export async function GET(req: Request) {
     } catch { vorschlaege = []; }
     leseZugriff(req, 'fulfillment', { anzahl: k ? 1 : 0 });
     // Absender unter dem Gruß (18.10., C7): der Vorname der Person, die gerade vorbereitet (Konto, `vornameVon`) — nie ein fester Name.
-    const { vornameVon } = await import('@/lib/zoe/grundauftrag');
+    const { vornameVon } = await import('@/lib/manni/grundauftrag');
     const absender = await vornameVon(z.person);
     return NextResponse.json(await teamOhneBetraege(z, {
       ok: true, anrede, vorlage: vorlage ? { id: vorlage.id, titel: vorlage.titel, text: vorlage.text ?? '' } : null, absender,

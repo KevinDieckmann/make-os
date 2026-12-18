@@ -16,7 +16,7 @@
 import { useLinkAuswahl } from '../Verlauf';
 import { qualifizierungLink } from '@/lib/crm/adresse';
 import { WEG, eventLink } from '@/lib/wege';
-import { zoeFragen } from './ZoeFragen';
+import { manniFragen } from './ManniFragen';
 import Link from 'next/link';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { FARBE as C, TYP } from '@/lib/make-one/design';
@@ -57,7 +57,7 @@ const BASEN = [{ id: 'monat', label: 'je Monat' }, { id: 'jahr', label: 'je Jahr
 const wertText = (c: Chance) => dealWertText(c, { kurz: true });
 
 export function Pipeline({ api, ansicht = 'board', zuKontakt, zuLeads, zuAkte, zurueck, zuOffen, kopf, ansichtWahl }: { api: CrmApi; ansicht?: DealsAnsicht; zuKontakt: (id: string) => void; /** Ebene 1 — wer im Gespräch ist, wird erst dort qualifiziert. */ zuLeads?: () => void; /** Deal-Akte öffnen (27.09.). */ zuAkte?: (id: string) => void; zurueck?: () => void; /** „Gewonnen · Verloren · Geparkt“ aufgeklappt öffnen (Adresse `zu=1`, z. B. aus dem Flow der Auswertung, 22.10.). */ zuOffen?: boolean;
-  /** Arbeitsfläche der Liste (31.10.): Kopf-Teile der Seite (ZOE/Head daneben, „+ Aktivität“ im „⋯“) und der Umschalter Board · Liste in der Filterzeile. */
+  /** Arbeitsfläche der Liste (31.10.): Kopf-Teile der Seite (Manni/Head daneben, „+ Aktivität“ im „⋯“) und der Umschalter Board · Liste in der Filterzeile. */
   kopf?: { neben?: ReactNode; mehr?: ReactNode }; ansichtWahl?: ReactNode }) {
   // Offener Deal im Link (k): Zurück schließt ihn wieder.
   const [auswahl, setAuswahl] = useLinkAuswahl();
@@ -176,7 +176,7 @@ export function Pipeline({ api, ansicht = 'board', zuKontakt, zuLeads, zuAkte, z
         { id: 'verloren', label: 'Verloren …', hinweis: 'mit Grund', tun: () => verlorenFragen(c) },
       ] : []),
       ...(c.kontaktIds[0] ? [{ id: 'kontakt', label: 'Kontakt öffnen', tun: () => zuKontakt(c.kontaktIds[0]) }] : []),
-      { id: 'zoe', label: 'Mit ZOE besprechen', hinweis: 'ZOE öffnet mit diesem Bezug', tun: () => zoeFragen({ art: 'deal', id: c.id }) },
+      { id: 'zoe', label: 'Mit Manni besprechen', hinweis: 'Manni öffnet mit diesem Bezug', tun: () => manniFragen({ art: 'deal', id: c.id }) },
     ],
   };
   const zieh = (e: React.DragEvent, ziel: ChancenStufe) => { e.preventDefault(); const id = e.dataTransfer.getData('text/plain'); if (id) zieheNach(id, ziel); };

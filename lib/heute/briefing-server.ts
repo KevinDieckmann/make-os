@@ -3,12 +3,12 @@
 // ./briefing.ts den Text bauen. Kein Modell: nichts verlässt das Haus, und es gibt keinen Aufruf je Seitenaufruf, der etwas kostet. Gemerkt
 // (`merken`, 60 s, Schlüssel mit Person, Bereich und Tag) — die Seite wird oft geöffnet, die Quellen sind teuer.
 // Quellen (alle für DIESE Person): Aufgaben + Top 3 (./top3-server.ts), Termine und Follow-ups (`anstehendLesen` → `anstehendFuerSpace`),
-// offene ZOE-Vorschläge (`vorschlaegeFuer`, Sicht des Bereichs), Fokus (`fokusSichtFuer`). Keine Gesundheit, keine Familie, keine Erholung.
+// offene Manni-Vorschläge (`vorschlaegeFuer`, Sicht des Bereichs), Fokus (`fokusSichtFuer`). Keine Gesundheit, keine Familie, keine Erholung.
 
 import { merken } from '@/lib/store/memo';
 import { anstehendLesen } from './anstehend-server';
 import { anstehendFuerSpace } from './anstehend';
-import { vorschlaegeFuer } from '@/lib/zoe/stapel';
+import { vorschlaegeFuer } from '@/lib/manni/stapel';
 import { fokusSichtFuer, type FokusSicht } from '@/lib/planung/fokus-server';
 import { tagesDaten } from './top3-server';
 import { briefingSaetze, type BriefingZahlen } from './briefing';

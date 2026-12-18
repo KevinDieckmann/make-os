@@ -222,13 +222,13 @@ describe('Geld-Bausteine über die vorhandenen Schreibwege (Server)', { timeout:
     expect(await wirkungVorlegen({ art: 'geld', aktion: 'rechnung-stellen', mandatId: 'm-weg' }, o, x)).toMatchObject({ art: 'weiter', grund: 'daten-fehlen' });
   });
   it('Angebots-Entwurf aus dem Prozess (W-B1): Positionen aus dem Produkt des Deals — vorher scheiterte jeder Entwurf', async () => {
-    const { crmVorschlagPlanen } = await import('@/lib/zoe/crm-vorschlag');
+    const { crmVorschlagPlanen } = await import('@/lib/manni/crm-vorschlag');
     const r = await crmVorschlagPlanen({ art: 'angebot_entwurf', gesellschaft: 'ug', positionen_aus: 'fall', kontakt: 'c-erika', deal: 'ch-1' }, 'pia');
     expect('plan' in r, JSON.stringify(r)).toBe(true);
     const plan = (r as unknown as { plan: { nachher: string; eingabe: { felder: { positionen: { leistungId?: string }[] } } } }).plan;
     expect(plan.eingabe.felder.positionen[0].leistungId).toBe('p-1');
     expect(plan.nachher).toMatch(/Positionen aus dem Produkt/);
-    // Ohne `positionen_aus` (ZOE) wie bisher: Positionen sind Pflicht.
+    // Ohne `positionen_aus` (Manni) wie bisher: Positionen sind Pflicht.
     expect('fehler' in await crmVorschlagPlanen({ art: 'angebot_entwurf', gesellschaft: 'ug', kontakt: 'c-erika', deal: 'ch-1' }, 'pia')).toBe(true);
   });
 });

@@ -64,7 +64,7 @@ export function einheitenFuer(b: SteuerBereich): { id: Gesellschaftskennung; nam
 const einheitErlaubt = (b: SteuerBereich, e: string) => (b === 'business' ? istBusinessGesellschaft(e) : !!privatArbeitsEinheit(e));
 
 /**
- * Die Zeit-Quellen eines Bereichs: die Punkte seiner Leiste (Kennung so, wie die Zeitmessung sie verbucht — `bereichVon`), dazu ZOE-Seiten,
+ * Die Zeit-Quellen eines Bereichs: die Punkte seiner Leiste (Kennung so, wie die Zeitmessung sie verbucht — `bereichVon`), dazu Manni-Seiten,
  * die Fokus-Seite und (nur Privat) die bewusste Erholung. Business bekommt nie eine Privat-Quelle und umgekehrt (der Schlüssel trägt den Bereich).
  */
 export function zeitQuellenFuer(b: SteuerBereich): { id: string; label: string }[] {

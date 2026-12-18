@@ -1,7 +1,7 @@
 // ─── Lauf-Spur: Regeln (10.10., Paket V1 „Messen & sparen“, AGENTEN_KONZEPT_V2.md C9; Entscheidung 10.10.: „eigene Lauf-Spur im Server, nur
 // Metadaten, Hash-Kette wie die anderen Protokolle“) — rein, Server UND Browser (keine Node-Module; die Oberfläche liest die Typen). ──
 //
-// EINE Kette (`kette`) je Anstoß: ein ZOE-Zug, ein Chat mit einem Head, ein Lauf aus der Warteschlange. Jeder Abschnitt darin (ZOE-Zug,
+// EINE Kette (`kette`) je Anstoß: ein Manni-Zug, ein Chat mit einem Head, ein Lauf aus der Warteschlange. Jeder Abschnitt darin (Manni-Zug,
 // Head-/Mitarbeiter-Lauf, ein einzelner Modellaufruf über einen internen Sprung) ist EIN Eintrag (`lauf` = seine Kennung, `eltern` = der
 // Abschnitt, aus dem er kam). Angelehnt an OpenTelemetry GenAI (trace_id → `kette`, span_id → `lauf`, parent_span_id → `eltern`,
 // gen_ai.operation.name → `art`). Ein Eintrag trägt NUR Metadaten — wann, wie lange, welches Modell, Token (auch Cache), geschätzte Kosten,
@@ -25,7 +25,7 @@ export const SPUR_KOPF = 'x-make-spur';
 
 export type SpurBereich = 'privat' | 'business';
 export const SPUR_BEREICHE: readonly SpurBereich[] = ['privat', 'business'];
-/** zug = ein ZOE-Zug · chat = Head/Mitarbeiter im Gespräch · invoke_agent = Lauf im Hintergrund · modell = ein Modellaufruf über einen Sprung. */
+/** zug = ein Manni-Zug · chat = Head/Mitarbeiter im Gespräch · invoke_agent = Lauf im Hintergrund · modell = ein Modellaufruf über einen Sprung. */
 export type SpurArt = 'zug' | 'chat' | 'invoke_agent' | 'modell';
 export const SPUR_ARTEN: readonly SpurArt[] = ['zug', 'chat', 'invoke_agent', 'modell'];
 /** Klasse des Ausgangs — nie der Grund als Text. `gesperrt` = Schalter, Budget, Not-Aus, Datenschutz (zählt nicht als Fehler). */
@@ -232,9 +232,9 @@ export function wzSumme(l: readonly SpurEintrag[]): SpurWerkzeuge {
   return Object.keys(klassen).length ? { ...s, klassen } : s;
 }
 
-/** Tempo von ZOE (KPI „Zeit bis zum ersten Zeichen“): p50/p95 über die Züge mit gemessenem erstem Wort, dazu die Dauer der Züge. */
-export interface ZoeTempo { zuege: number; ttftP50: number | null; ttftP95: number | null; dauerP50: number | null; dauerP95: number | null; cacheQuote: number | null }
-export function zoeTempo(l: readonly SpurEintrag[]): ZoeTempo {
+/** Tempo von Manni (KPI „Zeit bis zum ersten Zeichen“): p50/p95 über die Züge mit gemessenem erstem Wort, dazu die Dauer der Züge. */
+export interface ManniTempo { zuege: number; ttftP50: number | null; ttftP95: number | null; dauerP50: number | null; dauerP95: number | null; cacheQuote: number | null }
+export function manniTempo(l: readonly SpurEintrag[]): ManniTempo {
   const z = l.filter(e => e.art === 'zug');
   const ttft = z.map(e => e.ttftMs).filter((x): x is number => typeof x === 'number');
   const dauer = z.map(e => e.dauerMs);
@@ -297,9 +297,9 @@ export interface KostenAntwort {
   /** Welche Bereiche diese Antwort enthält (serverseitig entschieden — Konto und `?space=`). */
   bereiche: SpurBereich[];
   kurs: number;
-  eigene: { ketten: KetteZeile[]; tage7: SpurSumme; tage30: SpurSumme; zoe: ZoeTempo };
+  eigene: { ketten: KetteZeile[]; tage7: SpurSumme; tage30: SpurSumme; zoe: ManniTempo };
   /** Nur für einen Inhaber: Summen der Instanz je Bereich — ohne Personen, Agenten, Kennungen (keine fremden Einzelheiten). */
-  instanz?: { tage7: Partial<Record<SpurBereich, SpurSumme>>; tage30: Partial<Record<SpurBereich, SpurSumme>>; zoe30: ZoeTempo };
+  instanz?: { tage7: Partial<Record<SpurBereich, SpurSumme>>; tage30: Partial<Record<SpurBereich, SpurSumme>>; zoe30: ManniTempo };
 }
 
 const seit = (jetzt: Date, tage: number) => new Date(jetzt.getTime() - tage * 86_400_000).toISOString();
@@ -316,9 +316,9 @@ export function kostenSicht(alle: readonly SpurEintrag[], o: { person: string; b
   const eigene30 = eigene.filter(e => e.zeit >= ab30);
   const antwort: KostenAntwort = {
     ok: true, bereiche: [...o.bereiche], kurs: o.kurs,
-    eigene: { ketten: kettenAus(eigene30, o.kurs), tage7: summeVon(eigene.filter(e => e.zeit >= ab7), o.kurs), tage30: summeVon(eigene30, o.kurs), zoe: zoeTempo(eigene30) },
+    eigene: { ketten: kettenAus(eigene30, o.kurs), tage7: summeVon(eigene.filter(e => e.zeit >= ab7), o.kurs), tage30: summeVon(eigene30, o.kurs), zoe: manniTempo(eigene30) },
   };
   if (!o.inhaber) return antwort;
   const je = (ab: string) => Object.fromEntries(o.bereiche.map(b => [b, summeVon(erlaubt.filter(e => e.bereich === b && e.zeit >= ab), o.kurs)])) as Partial<Record<SpurBereich, SpurSumme>>;
-  return { ...antwort, instanz: { tage7: je(ab7), tage30: je(ab30), zoe30: zoeTempo(erlaubt.filter(e => e.zeit >= ab30)) } };
+  return { ...antwort, instanz: { tage7: je(ab7), tage30: je(ab30), zoe30: manniTempo(erlaubt.filter(e => e.zeit >= ab30)) } };
 }
