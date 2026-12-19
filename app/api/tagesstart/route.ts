@@ -153,6 +153,20 @@ export async function POST(req: Request) {
     schritte.push({ name: 'Produkte: Fortschritt', ok: false, info: err instanceof Error ? err.message : 'Fehler' });
   }
 
+  // 0d2a) Follow-up-Regeln (19.12., lib/crm/followup-regel-server.ts): fällige Stufen abarbeiten — Antworten erkennen (Regel endet), ohne Automatik bzw. bei
+  //       Zweifel eine Karte zum Klick; gesendet wird nur der vorab freigegebene Text, nur im Sendefenster (sonst wartet die Stufe auf den Takt). Ohne KI.
+  if (laufInArt('followup-regeln')) try {
+    if (!(await imHaushaltOderSystemlauf(req))) schritte.push({ name: 'Follow-up-Regeln', ok: false, info: 'nur im Haushalt des Inhabers' });
+    else {
+      const { regelnAbarbeiten } = await import('@/lib/crm/followup-regel-server');
+      const f = await regelnAbarbeiten(new Date());
+      const was = [f.gesendet ? `${f.gesendet} gesendet` : '', f.karten ? `${f.karten} als Karte` : '', f.beendet ? `${f.beendet} beendet` : '', f.wartet ? `${f.wartet} warten` : ''].filter(Boolean).join(', ');
+      schritte.push({ name: 'Follow-up-Regeln', ok: true, info: was || 'nichts fällig' });
+    }
+  } catch (err) {
+    schritte.push({ name: 'Follow-up-Regeln', ok: false, info: err instanceof Error ? err.message : 'Fehler' });
+  }
+
   // 0d2b) Event-Nachfassen (24.10., Paket Ü 2): der Kern ist abgeleitet (Glocke „n Danke-Mails bereit“) — nur im Schatten eines überführten Prozesses meldet der
   //       Morgenlauf dem Vergleich, was die Glocke heute für die Events von gestern zeigt. Schreibt sonst nichts, wirft nie.
   if (laufInArt('event-nachfassen')) try { // 29.11.: nur voll/business (lib/instanz/laeufe.ts)

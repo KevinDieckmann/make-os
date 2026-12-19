@@ -18,6 +18,7 @@ import { gruppeVon } from '@/lib/manni/register';
 import { jetztSatz, localDay } from '@/lib/zeit';
 import { hasAnthropicKey, fremd, FREMD_REGEL, kiGesperrt, modellFehlerText } from '@/lib/anthropic';
 import { vorlageZuerstSatz } from '@/lib/manni/vorlage-zuerst';
+import { wahlImGespraech } from '@/lib/manni/werkzeug-wahl-gespraech';
 import { mitSpur } from '@/lib/agenten/spur-server';
 import { spurBereichAus, type SpurErgebnis } from '@/lib/agenten/spur';
 import { fuerPrompt, type VerlaufNachricht } from '@/lib/make-one/manni-verlauf';
@@ -56,8 +57,9 @@ import { AKTION_WERKZEUG, aktionWerkzeugDef } from '@/lib/manni/aktion-werkzeug'
 import { type BuehnenZiel } from '@/lib/manni/buehne';
 import { buehnenZielAusEingabe, oeffnenAufloesen, type GeprueftesZiel } from '@/lib/manni/buehne-datensatz-server';
 import { DATENSATZ_NICHT_DA } from '@/lib/manni/buehne-datensatz';
+import { EXTERN_MAX, externKnopfAus, type ExternKnopf } from '@/lib/manni/extern-adresse';
 import { SEITEN_SUCHE } from '@/lib/make-one/seiten';
-import { manniWerkzeugWahl } from '@/lib/manni/werkzeug-wahl';
+import { manniWerkzeugWahl, MANNI_BUEHNE } from '@/lib/manni/werkzeug-wahl';
 import { ablaufKategorien, ablaufLaeuftFuer, ablaufStarten, ablaufZuletzt } from '@/lib/ablauf/server';
 import { befehlErkennen } from '@/lib/manni/befehle';
 import { gegenstandPerSatz } from '@/lib/manni/befehle-gegenstand-server';
@@ -112,7 +114,7 @@ async function liveContext(person: string, bereiche: Record<KiBereich, boolean>,
   }
 }
 /** Werkzeuge, die eine Vorlage (Karte bzw. Entwurf) vorbereiten — gibt es eines davon in diesem Zug, ist die Vorlage die Karte (19.12., lib/manni/vorlage-zuerst.ts). */
-const VORLAGE_WERKZEUGE = [AKTION_WERKZEUG, 'crm_vorschlag', 'plan_block', 'termin_vorbereiten', 'mail_antwort_vorbereiten', 'mail_neu_vorbereiten', 'notiz_anlegen', 'fakt_merken', 'erfasse_rechnung', 'erfasse_zahlung', 'chance_anlegen', 'setze_ziele', 'setze_meilenstein'] as const;
+const VORLAGE_WERKZEUGE = [AKTION_WERKZEUG, 'crm_vorschlag', 'gespraech_auswerten', 'plan_block', 'termin_vorbereiten', 'mail_antwort_vorbereiten', 'mail_neu_vorbereiten', 'kampagne_aus_gespraechen_vorbereiten', 'followup_regel_vorbereiten', 'beleg_mail_vorbereiten', 'notiz_anlegen', 'fakt_merken', 'erfasse_rechnung', 'erfasse_zahlung', 'chance_anlegen', 'setze_ziele', 'setze_meilenstein'] as const;
 
 /**
  * Der System-Text des Gesprächs. 08.10. spät (Datenschutz vor dem Upload): keine festen Namen, keine Gesundheitsangaben,
@@ -140,15 +142,17 @@ function systemPrompt(extra: string | undefined, live: string | undefined, forts
     o.ansicht ? `BÜHNE: ${n} sieht gerade die Ansicht „${o.ansicht}“.` : '',
     gedaechtnis ? `WAS DU DIR GEMERKT HAST (dein Langzeit-Gedächtnis — benutze es, statt zu fragen, was du schon weißt):\n${gedaechtnis}` : '',
     live ? `LIVE-ZUSTAND aus dem Brain (deine echten Daten gerade jetzt — beziehe dich konkret darauf, erfinde nichts dazu):\n${live}` : '',
+    // 19.12. (Kosten, gemessen mit echtem Modell): dieser Satz stand im stabilen Teil — er fehlt im ersten Zug und kommt im zweiten dazu, also
+    // wurde der ganze Cache (Werkzeuge + Grundauftrag) im zweiten Zug JEDES Gesprächs neu geschrieben (rund 10 Cent). Er ändert sich mit dem Zug → variabel.
+    fortsetzung
+      ? `GEDÄCHTNIS: Die vorherigen Züge dieses Gesprächs stehen dir zur Verfügung. Beziehe dich darauf, statt Fragen zu wiederholen — „das", „nochmal", „und für Juli" meint das, worüber ihr gerade geredet habt. Keine erneute Begrüßung, keine Zusammenfassung des bisherigen Gesprächs, es sei denn ${n} fragt danach.`
+      : '',
     extra ? `\n- Zusatz vom Client: ${extra}` : '',
   ].filter(Boolean).join('\n');
   const stabil = [
     space ? `AKTIVER SPACE: ${space === 'privat' ? `PRIVAT (Familie, Haushalt, private Ziele${PRIVAT_EINHEITEN_NAMEN.length ? `, ${PRIVAT_EINHEITEN_NAMEN.join(', ')}` : ''})` : `BUSINESS (${[...BUSINESS_EINHEITEN_NAMEN, 'Markttraktion', 'Mandate'].join(', ')})`}. Die Person schaut gerade auf diesen Space. Aufgaben und Ziele, die du anlegst, gehören in diesen Space (Feld „space“), außer sie sagt ausdrücklich etwas anderes. Antworte aus dieser Sicht; Dinge aus dem anderen Space erwähnst du nur, wenn sie hier wichtig sind.` : '',
     // 24.09.: Die Identität kommt live aus dem Obsidian-Brain der Instanz (AGENTS.md §5).
     brain ? `DEINE GRUNDLAGE AUS DEM OBSIDIAN-BRAIN — gilt für jede Antwort. Die Regeln dieser Software unten gehen bei Widerspruch vor (Werkzeuge, Freigaben, Live-Zahlen).\n\n${brain}` : '',
-    fortsetzung
-      ? `GEDÄCHTNIS: Die vorherigen Züge dieses Gesprächs stehen dir zur Verfügung. Beziehe dich darauf, statt Fragen zu wiederholen — „das", „nochmal", „und für Juli" meint das, worüber ihr gerade geredet habt. Keine erneute Begrüßung, keine Zusammenfassung des bisherigen Gesprächs, es sei denn ${n} fragt danach.`
-      : '',
     FREMD_REGEL,
     // Private Instanz (28.11.): Maki statt Manni — Identität und Haltung aus lib/make-one/assistent.ts; sonst unverändert Manni.
     ...(istMaki() ? MAKI_PERSONA : [
@@ -170,6 +174,7 @@ function systemPrompt(extra: string | undefined, live: string | undefined, forts
     `AUSGABE-FORMAT (wichtig — ${n} liest das in einem OS, nicht als E-Mail):`,
     '- Strukturiere klar: kurze fette Zwischenüberschriften (**so**), knappe Aufzählungen (- oder 1.), ein klarer nächster Schritt am Ende.',
     '- Keine Textwände. Lieber Stichpunkte als Absätze. Nutze **Fettung** für das Wichtigste.',
+    '- Rechne und vergleiche, BEVOR du schreibst: eine Antwort, ein Ergebnis. Korrigiere dich nie im selben Text („kleine Korrektur …“) — schreib gleich das Richtige und sag, wonach du sortiert hast.',
     '',
     'SPRACHREGELN:',
     '- NIEMALS diese Wörter: Dashboard, Tool, Disruption, Unicorn, Game Changer, Reporting, „einfach zu bedienen".',
@@ -364,6 +369,9 @@ export async function POST(req: Request) {
   const agentenAngebot = (AUSFUEHRBAR as readonly string[]).filter(a => !(SYSTEM_LAEUFE as readonly string[]).includes(a) && (crmErlaubt || !(CRM_AGENTEN as readonly string[]).includes(a)) && !agentSperre(a, kiS, gesundheitKi) && agentFuerKonto(a, nurBusiness) && fachAgentInSicht(a, werkzeugSicht));
   // „Manni fragen“ aus der Markttraktion (28.09., C7): nur Art + Kennung (geprüft, kein Text Dritter) — und nur im Haushalt.
   const crmBezug = crmErlaubt && kiS.bereiche.crm ? crmBezugAus(payload.bezug) : null;
+  // Paket „Kette“ (19.12., lib/manni/ablauf-bezug.ts): schickt der Browser keinen Bezug und läuft ein Ablauf der Person, ist der Datensatz des
+  // AKTUELLEN Schritts der Bezug — vom Server gelesen (nur eigene Abläufe, nur Business, nur was ihre Sicht zeigt), nur Kennungen.
+  const ablaufBezug = !crmBezug && !payload.noTools && crmErlaubt && kiS.bereiche.crm && werkzeugSicht === 'business' ? await (await import('@/lib/manni/ablauf-bezug')).ablaufBezugFuer(person, 'business') : null;
 
   // Manni-Thread (Paket 4a, C8): einmal den alten Verlauf übernehmen; die Kennung wird VOR dem Strom geprüft (Fehler als JSON mit Status), die
   // neue Nachricht geht erst im Zug in den Thread — innerhalb von `einmalig` (Härtetest 09.10.: dieselbe `anfrageId` — Doppelklick, Rückfall
@@ -457,7 +465,11 @@ export async function POST(req: Request) {
     // Nennt die Frage eine Firma/Person der Markttraktion (Namen aus dem Bestand, lib/manni/bereich-server.ts), kommt der Vertrieb mit crm_vorschlag
     // dazu (09.10. spät) — so kann Manni einen Fakt dort vorschlagen, wo er hingehört, statt nur einen Merksatz.
     const crmGenannt = !payload.noTools && crmErlaubt && kiS.bereiche.crm ? await textNenntCrm([message, ...frueher]).catch(() => false) : false;
-    const wahl = payload.noTools ? { namen: [] as string[], bereiche: [] as string[] } : manniWerkzeugWahl({ text: message, frueher, bezug: crmBezug, verfuegbar, crmGenannt, ablauf: await ablaufLaeuftFuer(person, werkzeugSicht), modus: buehnenModus, anhang: anhaenge.length > 0 || !!zug?.faden.nachrichten.slice(-GRENZEN.promptNachrichten).some(x => x.rolle === 'person' && !!x.anhaenge?.length) });
+    const wahlBasis = { bezug: crmBezug, verfuegbar, crmGenannt: crmGenannt || !!ablaufBezug, ablauf: await ablaufLaeuftFuer(person, werkzeugSicht), modus: buehnenModus, anhang: anhaenge.length > 0 || !!zug?.faden.nachrichten.slice(-GRENZEN.promptNachrichten).some(x => x.rolle === 'person' && !!x.anhaenge?.length) };
+    const wahlZug = payload.noTools ? { namen: [] as string[], bereiche: [] as string[] } : manniWerkzeugWahl({ text: message, frueher, ...wahlBasis });
+    // 19.12. (Kosten): im Gespräch kommen Werkzeuge nur dazu — sonst schreibt jeder Zug den Cache neu (lib/manni/werkzeug-wahl-gespraech.ts).
+    const wahl = payload.noTools || !zug ? wahlZug : wahlImGespraech(wahlZug, zug.faden.nachrichten.filter(x => x.rolle === 'person').slice(0, -1).map(x => x.text),
+      (frage, davor) => manniWerkzeugWahl({ text: frage, frueher: davor, ...wahlBasis, bezug: null }), { fest: MANNI_BUEHNE });
     const angebotenSet = new Set(wahl.namen);
     // Feste Reihenfolge (10.10., Paket V1): die Werkzeuge gehen in der Reihenfolge ihrer Definition hinaus, nicht in der Reihenfolge der Wahl —
     // gleiche Auswahl, gleiche Bytes vor dem System-Text (tools → system → messages), sonst träfe der Prompt-Cache nie über Züge hinweg.
@@ -492,13 +504,13 @@ export async function POST(req: Request) {
       const bf = await businessFreiJetzt(person).catch(() => ({ frei: false, bisWand: undefined }));
       const grund = { name: await vornameVon(person), firmen: await gesellschaftenSatz(person), gesundheit: gesundheitKi, ...(bf.frei && bf.bisWand ? { businessFrei: bisText(bf.bisWand, localDay()) } : {}), werkzeuge: angebotenSet as ReadonlySet<string>, heads: headsImPrompt(heads), ...(ansichtTitel ? { ansicht: ansichtTitel } : {}) };
       if (brain) kategorien.add('brain');
-      if (crmBezug) kategorien.add('crm');
+      if (crmBezug || ablaufBezug) kategorien.add('crm');
       const sp = systemPrompt(payload.context, live, fortsetzung, gedaechtnis, brain, werkzeugSicht, grund);
       // Vorgangs-Gedächtnis (18.12.): frühere eigene Manni-Gespräche DESSELBEN Bereichs (nur Köpfe + letzte eigene Frage, lib/manni/vorgaenge.ts) und der
       // Stand laufender Aufträge an Heads (Vision Control) — beides wechselt von Zug zu Zug, also FLÜCHTIG (Cache-Wächter), gekapselt als Daten.
       const vorgaenge = zug && gespraechBereich ? await (await import('@/lib/manni/vorgaenge-server')).vorgaengeBlock(person, gespraechBereich, zug.faden.id) : '';
       const auftraegeStand = zug && buehnenModus ? await (await import('@/lib/manni/auftraege-anzeige-server')).auftraegeBlock(person, buehnenModus) : '';
-      const variabel = [sp.variabel, crmBezug ? crmBezugHinweis(crmBezug) : '', anhangHinweis(anhaenge), vorgaenge, auftraegeStand].filter(Boolean).join('\n\n');
+      const variabel = [sp.variabel, crmBezug ? crmBezugHinweis(crmBezug) : '', ablaufBezug ? (await import('@/lib/manni/ablauf-bezug')).ablaufBezugHinweis(ablaufBezug) : '', anhangHinweis(anhaenge), vorgaenge, auftraegeStand].filter(Boolean).join('\n\n');
 
       // Budgets je Zug (wie bisher): höchstens 8 Agentenläufe und 14 Werkzeuge.
       let laufBudget = 8;
@@ -510,6 +522,9 @@ export async function POST(req: Request) {
       // Research bleibt liegen (19.12., lib/manni/research-notiz.ts): Karten und Sätze DIESES Zugs — die Karte steht unter der Antwort, der Satz dahinter.
       const researchKarten: string[] = [];
       const researchSaetze: string[] = [];
+      // 19.12. (lib/manni/extern-oeffnen.ts): Knöpfe „LinkedIn/WhatsApp/Anruf/Mail öffnen“ DIESES Zugs — nur aus dem Ergebnis von extern_oeffnen und erneut
+      // durch die Allowlist (`externKnopfAus`); nie aus dem Text des Modells. Die Oberfläche zeigt sie als Knopf, geöffnet wird nur per Klick.
+      const externKnoepfe: ExternKnopf[] = [];
       // 19.12. (Assists): die E-Mail-Adressen, die WÖRTLICH in der Nachricht der Person dieses Zugs stehen — nur sie darf `termin_vorbereiten` als frei
       // genannte Adresse einladen (Karte, nach außen, nur per Klick). Aus `message` gelesen, nie aus dem Verlauf, einem Anhang oder einem Werkzeug-Ergebnis.
       const adressenDesZugs = adressenImSatz(message);
@@ -522,7 +537,10 @@ export async function POST(req: Request) {
         system: [sp.stabil, variabel].filter(Boolean).join('\n\n'), systemStabil: sp.stabil,
         user: message,
         messages: [...vorgeschichte, ...(zug ? [] : [{ role: 'user', content: message }])],
-        tools: angeboten, runden: 3, parallel: true,
+        // 19.12. (erster Lauf mit echtem Modell): drei Runden reichten nicht — nachsehen, suchen, Vorlage vorbereiten, und die Antwort fehlte
+        // („eine Zusammenfassung habe ich nicht mehr geschrieben“). Jetzt vier Runden mit Werkzeugen und IMMER eine letzte ohne: der Zug endet
+        // mit einem Satz der Person gegenüber, nie stumm. Zeitgrenze (5 Min.) und Doppel-Schutz bleiben.
+        tools: angeboten, runden: 5, letzteRundeOhneWerkzeuge: true, letzteRundeNurText: true, parallel: true,
         // Härtetest 09.10.: ein Zug endet nach 5 Minuten (vorher ohne Grenze — 3 Runden × 3 Minuten + Werkzeuge), und derselbe schreibende
         // Aufruf läuft je Zug nur einmal (ein Modell, das `create_task` in Runde 2 wiederholt, legt nichts doppelt an). Lesen darf sich wiederholen.
         deadline: Date.now() + 5 * 60_000,
@@ -575,6 +593,7 @@ export async function POST(req: Request) {
             // head_fragen: die Antwort trägt die Kategorien, mit denen der Head lief (Schalter, Einwilligung — nie mehr).
             if (name === 'head_fragen' && lauf.ok) kats.push(...(await headFrageKategorien(person, String(a.input?.head ?? '')).catch(() => [] as KiKategorie[])));
             const quelle = FREMD_WERKZEUGE[name] ?? null;
+            if (name === 'extern_oeffnen' && lauf.ok) { const kn = externKnopfAus((lauf.ergebnis.daten as { extern?: unknown } | undefined)?.extern); if (kn) externKnoepfe.push(kn); }
             // Der Ausgang kommt typisiert aus der Hülle (V3) — ein Vorschlag im Stapel ist kein Fehlschlag, nie mehr ein Muster über den Text.
             return { inhalt: lauf.text, ok: lauf.ok, ...(lauf.gestapelt ? { gestapelt: true } : {}), ...(lauf.vorschlagId ? { vorschlagId: lauf.vorschlagId } : {}), ...(quelle ? { quelle } : {}), kategorien: kats };
           }
@@ -647,7 +666,7 @@ export async function POST(req: Request) {
         // Es hat schon etwas gewirkt (Werkzeuge) bzw. Manni hatte angefangen: die Antwort hält fest, was passiert ist — nie still.
         const reply = [aus.text, ...researchSaetze, `⚠️ ${satz}${werkzeuge.length ? ` Schon ausgeführt: ${schonGelaufen()}.` : ''}`].filter(Boolean).join('\n\n');
         if (zug) await manniAntwortAnhaengen(person, zug.faden.id, reply, { ki: !!aus.text, werkzeuge, ...marken, kostenCent: aus.cent });
-        return { status: 200, body: { reply, fehler: satz, error: roh, ...offlineFeld, ran: aus.aufrufe.map(x => ({ agent: x.name, ok: x.ok })), vorschlagIds, stapelOffen: await offeneAnzahlFuer(person, gespraechBereich).catch(() => 0), ...(aus.text ? { ki: kiKennzeichen() } : {}), ...(zug ? { fadenId: zug.faden.id, titel: zug.faden.titel } : {}) } };
+        return { status: 200, body: { reply, fehler: satz, error: roh, ...offlineFeld, ran: aus.aufrufe.map(x => ({ agent: x.name, ok: x.ok })), vorschlagIds, stapelOffen: await offeneAnzahlFuer(person, gespraechBereich).catch(() => 0), ...(aus.text ? { ki: kiKennzeichen() } : {}), ...(zug ? { fadenId: zug.faden.id, titel: zug.faden.titel } : {}), ...(externKnoepfe.length ? { extern: externKnoepfe.slice(-EXTERN_MAX) } : {}) } };
       }
       const ran = aus.aufrufe.map(x => ({ agent: x.name, ok: x.ok }));
       // create_task legt seit 07.09. direkt an (freie Hand laut Kompass) — es gibt deshalb keinen Bestätigungsknopf mehr.
@@ -682,7 +701,7 @@ export async function POST(req: Request) {
       // Abläufe (18.12., lib/ablauf): lief in diesem Zug ein Ablauf-Werkzeug, nennt die Antwort den Ablauf (nur die Kennung) — die Oberfläche lädt ihn nach.
       const ablaufId = aus.aufrufe.some(x => x.name.startsWith('ablauf_')) ? await ablaufZuletzt(person, werkzeugSicht) : null;
       // KI-VO Art. 50 (05.10.): Manni-Antworten tragen das Kennzeichen — die Oberfläche markiert sie, wo sie weitergehen können.
-      return { status: 200, body: { reply, handoffs, vorschlagIds, ...(buehnenZiel_ ? { buehne: buehnenZiel_ } : {}), ...(buehne && buehnenZiele.length > 1 ? { buehnen: buehnenZiele.slice(-4) } : {}), ran, stapelOffen, ...(ablaufId ? { ablauf: ablaufId } : {}), ...(aus.text ? { ki: kiKennzeichen() } : {}), ...(zug ? { fadenId: zug.faden.id, titel: zug.faden.titel } : {}), ...(nachrichtId ? { nachrichtId } : {}), ...(aus.cent > 0 ? { kostenCent: aus.cent } : {}), ...(ohneBeleg.length ? { ohneBeleg } : {}) } };
+      return { status: 200, body: { reply, handoffs, vorschlagIds, ...(buehnenZiel_ ? { buehne: buehnenZiel_ } : {}), ...(buehne && buehnenZiele.length > 1 ? { buehnen: buehnenZiele.slice(-4) } : {}), ran, stapelOffen, ...(ablaufId ? { ablauf: ablaufId } : {}), ...(aus.text ? { ki: kiKennzeichen() } : {}), ...(zug ? { fadenId: zug.faden.id, titel: zug.faden.titel } : {}), ...(nachrichtId ? { nachrichtId } : {}), ...(aus.cent > 0 ? { kostenCent: aus.cent } : {}), ...(ohneBeleg.length ? { ohneBeleg } : {}), ...(externKnoepfe.length ? { extern: externKnoepfe.slice(-EXTERN_MAX) } : {}) } };
     } catch (err) {
       // Interner Fehler (nicht das Modell): verständlich sagen; lief noch nichts, geht die Frage wieder heraus (Härtetest 09.10.).
       console.warn('[kimmi] Zug gescheitert:', err instanceof Error ? err.message.slice(0, 160) : 'unbekannt');

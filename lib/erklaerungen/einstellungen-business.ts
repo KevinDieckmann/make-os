@@ -44,6 +44,14 @@ export const EINSTELLUNGEN_BUSINESS = {
     daten: 'Die Mails gehen über euer Postfach (Google Workspace bzw. euren Mail-Anbieter) an die Adresse der Person.',
   },
   // ── Markttraktion › Marketing › Newsletter: Anmeldung über die Website (30.10.) ──────────────────────────────────────────
+  // ── Markttraktion › Follow-up-Regeln (19.12., lib/crm/followup-regel.ts; Schalter der Instanz, POST /api/crm/followup-regel `schalter`) ──
+  'followup.automatik': {
+    was: 'Erlaubt, dass eine Follow-up-Regel ihre Mail am Stichtag von selbst sendet. Die Person hat Text, Empfänger und Stichtag vorher an einer Karte freigegeben; gesendet wird genau dieser Text, nur wenn bis dahin keine Antwort kam.',
+    beispiel: 'Du sagst Manni: „Schick der Ansprechpartnerin der Beispiel GmbH nach 3 Tagen ein Follow-up, falls sie nicht antwortet.“ Du liest den Text an der Karte und gibst ihn frei. Antwortet sie am zweiten Tag, entfällt die Mail; sonst geht sie am dritten Werktag zwischen 8 und 18 Uhr hinaus, und du bekommst eine Meldung.',
+    an: 'Freigegebene Regeln senden am Stichtag ohne weiteren Klick — höchstens einmal je Stufe, nie bei Werbesperre, eingeschränkter Verarbeitung, geänderter Adresse oder wenn sich nicht prüfen lässt, ob eine Antwort kam. Jede Regel lässt sich bis zum Senden abbrechen. Gilt nur für Regeln, die nach dem Einschalten freigegeben wurden.',
+    aus: 'Es geht nichts von selbst hinaus: am Stichtag liegt die Mail als Karte zum Klick bereit. Das ist die Vorgabe.',
+    daten: 'Die Mail geht über das eigene Postfach der Person (Google Workspace bzw. euren Mail-Anbieter) an die Adresse des Kontakts. Am Stichtag arbeitet kein Sprachmodell mit.',
+  },
   'kontaktformular.oeffentlich': {
     was: 'Schaltet das Kontaktformular der Website ein: Unter /anfrage dieser Instanz (auch über die Adresse der Website, wenn sie dorthin weiterleitet) kann jemand eine Nachricht schicken.',
     beispiel: 'Jemand liest eure Website und schreibt über das Formular „Bitte um Rückruf“: Die Person steht als Anfrage in der Kartei, mit dem Follow-up „Anfrage beantworten“.',

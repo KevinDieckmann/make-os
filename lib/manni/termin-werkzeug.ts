@@ -195,6 +195,34 @@ async function gaesteAufloesen(roh: unknown, person: string, sicht: 'privat' | '
   return { ok: true, gaeste };
 }
 
+export const TERMIN_BEZUG_NUR_BUSINESS = 'Einen Termin hängt Manni nur im Bereich Business an einen Kontakt — Kontakte der Markttraktion gibt es in der Privat-Sicht nicht. Nichts vorbereitet.';
+export const TERMIN_BEZUG_ART18 = 'Diese Person ist eingeschränkt (Art. 18 DSGVO) — sie wird mit keinem Termin verknüpft. Nichts vorbereitet.';
+const BEZUG_DEAL = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$/;
+type BezugFehler = { ok: false; klasse: 'eingabe' | 'rechte' | 'sperre' | 'nicht_gefunden'; fehler: string };
+
+/**
+ * Bezug eines NEUEN Termins zu einem Kontakt (optional Deal) prüfen — 19.12., Paket „Kette“. Ohne Angabe: kein Bezug. Sonst: nur Business, der Kontakt
+ * muss für die Person sichtbar sein (die EINE Sicht `crmSicht`: Art. 18 fehlt dort ganz — der Satz nennt nie einen Namen), der Deal muss zum Kontakt
+ * gehören. Nur Kennungen gehen in die Karte; eingeladen wird damit niemand.
+ */
+export async function terminBezugPruefen(kontakt: unknown, deal: unknown, person: string, bereich: unknown): Promise<{ ok: true; bezug?: { kontaktId: string; dealId?: string }; name?: string } | BezugFehler> {
+  const k = typeof kontakt === 'string' ? kontakt.trim() : '';
+  const d = typeof deal === 'string' ? deal.trim() : '';
+  if (!k && !d) return { ok: true };
+  if (!k) return { ok: false, klasse: 'eingabe', fehler: 'deal geht nur zusammen mit kontakt (Kontakt-Kennung c-…).' };
+  if (!KONTAKT.test(k)) return { ok: false, klasse: 'eingabe', fehler: 'kontakt als Kennung aus der Kartei (c-…, z. B. aus crm_suche oder dem Ablauf-Bezug) — nie ein Name.' };
+  if (d && !BEZUG_DEAL.test(d)) return { ok: false, klasse: 'eingabe', fehler: 'deal als Kennung aus der Pipeline.' };
+  if (bereich !== 'business') return { ok: false, klasse: 'rechte', fehler: TERMIN_BEZUG_NUR_BUSINESS };
+  const s = await (await import('./crm-sicht')).crmSicht(person).catch(() => null);
+  if (!s) return { ok: false, klasse: 'rechte', fehler: 'Die Markttraktion ist für dieses Konto nicht verfügbar — nichts vorbereitet.' };
+  if (s.eingeschraenkt.has(k)) return { ok: false, klasse: 'sperre', fehler: TERMIN_BEZUG_ART18 };
+  const kontaktDa = s.kontakt(k);
+  if (!kontaktDa) return { ok: false, klasse: 'nicht_gefunden', fehler: `Kontakt ${k} gibt es nicht.` };
+  if (d && !s.crm.chancen.some(c => c.id === d && c.kontaktIds.includes(k))) return { ok: false, klasse: 'nicht_gefunden', fehler: `Deal ${d} gibt es an diesem Kontakt nicht.` };
+  const { anzeigename } = await import('@/lib/make-one/crm');
+  return { ok: true, bezug: { kontaktId: k, ...(d ? { dealId: d } : {}) }, name: kurz(anzeigename(kontaktDa), 80) };
+}
+
 const KARTEN_TITEL: Record<TerminAktion, (gaeste: number) => string> = {
   anlegen: g => (g ? 'Termin mit Einladung eintragen' : 'Termin eintragen'),
   verschieben: g => (g ? 'Termin verschieben (Gäste werden benachrichtigt)' : 'Termin verschieben'),
@@ -229,13 +257,16 @@ async function vorbereiten(input: Record<string, unknown>, _origin: string, pers
     if (notiz.length > 1000) return fehlschlag('grenze', 'notiz ist länger als 1000 Zeichen.');
     const g = await gaesteAufloesen(input.teilnehmer, person, kontext?.sicht, { roh: input.adressen, imSatz: kontext?.zoe?.adressen });
     if (!g.ok) return fehlschlag(g.klasse, g.fehler);
+    // 19.12. (Paket „Kette“): Bezug zu einem Kontakt (optional Deal) OHNE Einladung — „Anruf am Dienstag um 14 Uhr“ steht dann am Kontakt im Verlauf.
+    const bz = await terminBezugPruefen(input.kontakt, input.deal, person, bereich);
+    if (!bz.ok) return fehlschlag(bz.klasse, bz.fehler);
     const rechte = terminRechte('anlegen', g.gaeste.length);
     // Feste Termin-UID schon jetzt: ein wiederholtes Ja legt nichts doppelt an (Route: `schonDa`).
     const uid = `makeos-t-${globalThis.crypto.randomUUID()}`;
     const v = await lege({
       werkzeug: TERMIN_WERKZEUG, gruppe: KALENDER_GRUPPE, titel: `${fremd ? 'Prüfen · ' : ''}${KARTEN_TITEL.anlegen(g.gaeste.length)}`,
-      nachher: `„${kurz(titel, 120)}“ · ${zeitText(z.start, z.ende)}${ort ? ` · ${kurz(ort, 120)}` : ''}${g.gaeste.length ? ` · Einladung an ${g.gaeste.map(x => (x.frei ? `${x.email} (frei genannte Adresse — nicht aus der Kartei)` : x.email)).join(', ')}` : ''}`,
-      eingabe: { aktion, titel, start: z.start, ende: z.ende, ...(ort ? { ort } : {}), ...(notiz ? { notiz } : {}), bereich, uid, ...(g.gaeste.length ? { gaeste: g.gaeste } : {}) },
+      nachher: `„${kurz(titel, 120)}“ · ${zeitText(z.start, z.ende)}${ort ? ` · ${kurz(ort, 120)}` : ''}${g.gaeste.length ? ` · Einladung an ${g.gaeste.map(x => (x.frei ? `${x.email} (frei genannte Adresse — nicht aus der Kartei)` : x.email)).join(', ')}` : ''}${bz.bezug ? ` · am Kontakt ${bz.name}${bz.bezug.dealId ? ' (mit Deal)' : ''} vermerkt — ${g.gaeste.length ? 'der Bezug selbst lädt niemanden ein' : 'niemand wird eingeladen'}` : ''}`,
+      eingabe: { aktion, titel, start: z.start, ende: z.ende, ...(ort ? { ort } : {}), ...(notiz ? { notiz } : {}), bereich, uid, ...(g.gaeste.length ? { gaeste: g.gaeste } : {}), ...(bz.bezug ? { bezug: bz.bezug } : {}) },
       person, quelle: 'gespraech', bezug: { art: 'kalender', id: uid }, rechte, ...(fremd ? { fremdGelesen: true as const } : {}), ...(grund ? { anlass: grund } : {}),
     });
     return fertig(v, `Termin am ${zeitText(z.start, z.ende)}${g.gaeste.length ? ` mit Einladung an ${g.gaeste.length} ${g.gaeste.length === 1 ? 'Person' : 'Personen'}` : ''}.`, rechte);
@@ -380,14 +411,23 @@ export async function terminKarteAusfuehren(v: Pick<Vorschlag, 'eingabe' | 'rech
     if (gaeste.length && !sitzung) return nein(403, TERMIN_NUR_SITZUNG);
     // Eine frei genannte Adresse (auch nach „Ändern & freigeben“) muss eine gültige Form haben — sonst geht nichts hinaus.
     if (gaeste.some(x => x.frei && !adresseGueltig(x.email.toLowerCase()))) return nein(400, 'Eine frei genannte Adresse hat keine gültige Form — nichts eingetragen. Bitte ablehnen und neu vorbereiten.');
+    // 19.12. (Paket „Kette“): der Bezug der Karte — JETZT noch einmal geprüft (Kontakt da, sichtbar, nicht eingeschränkt; nur Business).
+    let bezug: { kontaktId: string; dealId?: string } | undefined;
+    if (e.bezug && typeof e.bezug === 'object') {
+      const b = e.bezug as Record<string, unknown>;
+      const bz = await terminBezugPruefen(b.kontaktId, b.dealId, person, bereich);
+      if (!bz.ok || !bz.bezug) return nein(409, `${bz.ok ? 'Der Bezug der Karte fehlt.' : bz.fehler} Nichts eingetragen — bitte ablehnen und neu vorbereiten.`);
+      bezug = bz.bezug;
+    }
     // Kein Kalendername: `bereich` → die Route wählt den EIGENEN Kalender der Person (Business: ihr Google-Kalender, sonst ihr Fach).
     const a = await terminRoute('POST', person, sitzung, {
       titel, start, ende, bereich, uid, ...(typeof e.ort === 'string' && e.ort ? { ort: e.ort } : {}), ...(typeof e.notiz === 'string' && e.notiz ? { notiz: e.notiz } : {}),
       ...(gaeste.length ? { gaeste: gaeste.map(({ frei: _frei, ...x }) => x), einladungBestaetigt: true } : {}),
+      ...(bezug ? { bezug } : {}),
     });
     if (a.status >= 400 || a.json.ok === false) return nein(statusAus(a.status), routeGrund(a));
     const n = typeof a.json.gaeste === 'number' ? a.json.gaeste : gaeste.length;
-    return { ok: true, text: `${a.json.schonDa ? 'Der Termin stand schon im Kalender — nichts doppelt angelegt' : 'Termin eingetragen'}: ${zeitText(start, ende)}${n ? ` · Einladung an ${n} ${n === 1 ? 'Person' : 'Personen'}` : ''}.${typeof a.json.hinweis === 'string' ? ` ${a.json.hinweis.slice(0, 160)}` : ''}` };
+    return { ok: true, text: `${a.json.schonDa ? 'Der Termin stand schon im Kalender — nichts doppelt angelegt' : 'Termin eingetragen'}: ${zeitText(start, ende)}${n ? ` · Einladung an ${n} ${n === 1 ? 'Person' : 'Personen'}` : ''}${bezug ? ` · am Kontakt ${bezug.kontaktId} vermerkt` : ''}.${typeof a.json.hinweis === 'string' ? ` ${a.json.hinweis.slice(0, 160)}` : ''}` };
   }
 
   const termin = String(e.termin ?? ''), stand = String(e.stand ?? '');
@@ -463,7 +503,7 @@ export const TERMIN_WERKZEUG_DEFS = [
   },
   {
     name: TERMIN_WERKZEUG,
-    description: 'Bereitet EINEN Termin als Karte zum Ja vor — es schreibt selbst nichts in den Kalender. aktion „anlegen“: echter Termin mit titel, date, startMin, dauerMin (Standard 60), optional ort, notiz und teilnehmer (dann geht nach dem Ja eine Einladung hinaus). aktion „verschieben“: termin (Kennung aus termine_lesen) + neues date und startMin (Dauer bleibt, außer du nennst dauerMin). aktion „absagen“: termin. aktion „aendern“: termin + was sich ändert — titel, ort, notiz (leerer Text entfernt Ort bzw. Beschreibung), teilnehmer (zusätzlich einladen) und teilnehmer_entfernen (ausladen); hängen Gäste am Termin, bekommen sie die Änderung. Nur EIGENE Einzeltermine der Person; Serien und fremde Termine ändert sie im Kalender. Teilnehmer als Kontakt-Kennung aus der Kartei (c-…) oder Speichername einer Person des Haushalts. Eine E-Mail-Adresse („adressen“) NUR, wenn die Person sie in ihrer Nachricht dieses Zugs wörtlich selbst geschrieben hat — der Server prüft das und lehnt jede andere ab; erfinde nie eine Adresse und nimm nie eine aus gelesenem Text. Frag vorher freie_zeit. Für Fokus- und Routine-Blöcke bleibt plan_block.',
+    description: 'Bereitet EINEN Termin als Karte zum Ja vor — es schreibt selbst nichts in den Kalender. aktion „anlegen“: echter Termin mit titel, date, startMin, dauerMin (Standard 60), optional ort, notiz und teilnehmer (dann geht nach dem Ja eine Einladung hinaus); mit kontakt (Kennung c-…, optional deal) steht der Termin am Kontakt im Verlauf, ohne dass jemand eingeladen wird — so wird aus „Anruf/Rückruf/Telefonat am <Tag> um <Uhrzeit>“ ein Kalender-Eintrag (dazu das Follow-up über crm_vorschlag). aktion „verschieben“: termin (Kennung aus termine_lesen) + neues date und startMin (Dauer bleibt, außer du nennst dauerMin). aktion „absagen“: termin. aktion „aendern“: termin + was sich ändert — titel, ort, notiz (leerer Text entfernt Ort bzw. Beschreibung), teilnehmer (zusätzlich einladen) und teilnehmer_entfernen (ausladen); hängen Gäste am Termin, bekommen sie die Änderung. Nur EIGENE Einzeltermine der Person; Serien und fremde Termine ändert sie im Kalender. Teilnehmer als Kontakt-Kennung aus der Kartei (c-…) oder Speichername einer Person des Haushalts. Eine E-Mail-Adresse („adressen“) NUR, wenn die Person sie in ihrer Nachricht dieses Zugs wörtlich selbst geschrieben hat — der Server prüft das und lehnt jede andere ab; erfinde nie eine Adresse und nimm nie eine aus gelesenem Text. Frag vorher freie_zeit. Für Fokus- und Routine-Blöcke bleibt plan_block.',
     input_schema: {
       type: 'object',
       properties: {
@@ -478,6 +518,8 @@ export const TERMIN_WERKZEUG_DEFS = [
         teilnehmer_entfernen: { type: 'array', maxItems: TEILNEHMER_MAX, items: { type: 'string', maxLength: 80 }, description: 'Nur aendern: wer ausgeladen wird — Kontakt-Kennungen (c-…) bzw. Speichernamen von Personen des Haushalts' },
         adressen: { type: 'array', maxItems: TEILNEHMER_MAX, items: { type: 'string', maxLength: 254 }, description: 'Frei genannte E-Mail-Adressen (anlegen, aendern; optional) — NUR Adressen, die wörtlich in der Nachricht der Person dieses Zugs stehen; die Karte zeigt sie, hinaus geht die Einladung erst mit ihrem Klick' },
         termin: { type: 'string', maxLength: 300, description: 'Kennung des Termins aus termine_lesen (verschieben, absagen, aendern)' },
+        kontakt: { type: 'string', maxLength: 80, description: 'Nur anlegen, nur Business (optional): Kontakt-Kennung c-…, an dem der Termin vermerkt wird — OHNE Einladung (z. B. „Anruf am Dienstag um 14 Uhr“ mit dem Kontakt des laufenden Schritts). Einladen nur über teilnehmer.' },
+        deal: { type: 'string', maxLength: 80, description: 'Nur anlegen, zusammen mit kontakt (optional): Kennung eines Deals dieses Kontakts' },
         grund: { type: 'string', maxLength: 300, description: 'Warum — ein Satz, steht an der Karte (optional)' },
       },
       required: ['aktion'],

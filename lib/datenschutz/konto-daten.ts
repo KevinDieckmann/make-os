@@ -162,6 +162,7 @@ export const NICHT_PERSOENLICH: Readonly<Record<string, string>> = {
   'buchung--*': 'Buchungsseiten und Buchungen Dritter',
   'kampagne-funde--*': 'Homepage-Funde je Haushalt (Betriebe aus öffentlichen Quellen — Dritte, keine Konto-Daten); am Fund steht höchstens der Speichername der Person, die ihn eingetragen bzw. entschieden hat, und die Kennung des Absender-Postfachs (wie in Protokollen); Funde laufen nach höchstens 60 Tagen ab',
   'kampagnen-post--*': 'Mail-Stapel und Druckliste der Kampagnen je Haushalt (Ziele sind Dritte) — am Eintrag steht nur der Speichername der freigebenden Person und die Kennung ihres Postfachs (wie in Protokollen); die Einträge laufen nach 12 Monaten ab',
+  'followup-regeln--*': 'Follow-up-Regeln je Haushalt (Empfänger sind Kontakte — Dritte); an der Regel steht der Speichername der Person, die sie freigegeben hat — im Export ihre Regeln (Kennung, Zeit), beim Löschen des Kontos fallen ihre Regeln ganz weg (ohne sie sendet nichts mehr)',
   'angebot-formular--*': 'Formular „Angebot anfordern“ je Haushalt (Eingänge nur mit Kennungen, Links externer Vertriebler, Einstellungen) — im Export die eigenen Stempel, beim Löschen wird der Speichername „[gelöscht]“, das eigene Absender-Postfach fällt weg',
   'vertrag-vorlagen--*': 'Vertragsvorlagen je Haushalt (Wortlaut der Instanz, kein Personenbezug außer „geprüft von“/„geändert von“ als Speichername) — beim Löschen bleiben die Vorlagen',
   'vertraege--*': 'Verträge je Haushalt (Geschäftsunterlagen, § 257 HGB) — Personenbezug der Vertragspartner über Art. 17 der Kartei; der Speichername bleibt als Bearbeiter in der Unterlage',
@@ -415,6 +416,9 @@ export async function kontoExport(speicher: string, jetzt = new Date()): Promise
     // Formular „Angebot anfordern“ (25.10.): die eigenen Stempel (Anfrage, Link, Einstellungen) — nur Kennung, Art, Zeit.
     const formRoh = await loadJson<import('@/lib/crm/formulare').FormularBestand>(`angebot-formular--${k.haushalt}`).catch(() => null);
     if (formRoh) merke(`angebot-formular--${k.haushalt}`, (await import('@/lib/crm/formulare')).formularEintraegeVon({ ...(await import('@/lib/crm/formulare')).leererFormularBestand(), ...formRoh }, speicher));
+    // Follow-up-Regeln (19.12.): die eigenen Regeln (Kennung, Zeit) — nie Empfänger oder Mailtext.
+    const fuRegelRoh = await loadJson<import('@/lib/crm/followup-regel').RegelBestand>(`followup-regeln--${k.haushalt}`).catch(() => null);
+    if (fuRegelRoh && Array.isArray(fuRegelRoh.regeln)) merke(`followup-regeln--${k.haushalt}`, (await import('@/lib/crm/followup-regel')).regelEintraegeVon(fuRegelRoh, speicher));
     const regRoh = await loadJson<import('@/lib/gesellschaften/modell').RegisterDatei>(`gesellschaften--${k.haushalt}`).catch(() => null);
     if (regRoh) merke(`gesellschaften--${k.haushalt}`, (await import('@/lib/gesellschaften/modell')).registerEintraegeVon(regRoh, speicher));
     // Maki-Spiele (28.11.): eigene Antworten/Tipps und erledigte Mutproben.
@@ -777,6 +781,15 @@ export async function kontoLoeschen(speicher: string, opt: { grabstein?: boolean
       let n = 0;
       await updateJson<Obj>(formN, cur => { if (!cur) return cur as unknown as Obj; const r = f.formularOhnePerson({ ...f.leererFormularBestand(), ...(cur as unknown as import('@/lib/crm/formulare').FormularBestand) }, speicher); n = r.n; return n ? (r.neu as unknown as Obj) : cur; });
       if (n) await protokolliere(formN, [{ liste: 'stempel', op: 'geaendert', id: 'konto', felder: ['von', 'angelegtVon', 'absender'] }], { art: 'system' });
+      return n;
+    });
+    // Follow-up-Regeln (19.12.): die Regeln der Person fallen ganz weg (ihre Anweisungen samt Mailtext — ohne sie sendet nichts mehr).
+    const frN = `followup-regeln--${konto.haushalt}`;
+    await nurWenn(frN, async () => {
+      const f = await import('@/lib/crm/followup-regel');
+      let n = 0;
+      await updateJson<Obj>(frN, cur => { if (!cur || !Array.isArray((cur as { regeln?: unknown }).regeln)) return cur as unknown as Obj; const r = f.regelnOhnePerson(cur as unknown as import('@/lib/crm/followup-regel').RegelBestand, speicher); n = r.n; return n ? (r.neu as unknown as Obj) : cur; });
+      if (n) await protokolliere(frN, [{ liste: 'regeln', op: 'geloescht', id: 'konto' }], { art: 'system' });
       return n;
     });
     // Social: Kommentare/DMs, Reel-Werkstatt, Stand der Läufe (30.10., Datenprüfung der Nacht — bis dahin blieb der Speichername dort stehen):

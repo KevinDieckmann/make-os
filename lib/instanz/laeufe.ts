@@ -13,7 +13,7 @@ export const LAEUFE_NUR_BUSINESS: readonly string[] = [
   // Agenten der Warteschlange
   'markttraktion', 'head-sales', 'head-marketing', 'head-event', 'funde',
   // Takt-Jobs der Route (Namen nur hier)
-  'crm-signale', 'gmail', 'postfach', 'whatsapp', 'kampagnen-motor', 'brevo', 'social', 'inbox-vorschlaege', 'prozesse', 'website-eingaenge',
+  'crm-signale', 'gmail', 'postfach', 'whatsapp', 'kampagnen-motor', 'brevo', 'social', 'inbox-vorschlaege', 'prozesse', 'website-eingaenge', 'followup-regeln',
   'business-tagesstand', 'kalender-google',
   // Schritte des Morgenlaufs (app/api/tagesstart, 29.11. Go-live privat) — Angebote, Mahnungen, Rechnungen, Mandate-Laufzeit bleiben (Selbstständigkeit)
   'produkte-papierkorb', 'produkte-fortschritt', 'event-nachfassen', 'fulfillment', 'crm-papierkorb', 'gesellschaften', 'head-recht', 'manni-runde',

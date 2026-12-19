@@ -27,10 +27,12 @@ import { VORGANG_WERKZEUGE } from '@/lib/manni/vorgang-werkzeuge';
 import { ABLAUF_WERKZEUGE } from '@/lib/manni/ablauf-werkzeuge';
 import { MAIL_WERKZEUGE } from '@/lib/manni/mail-entwurf';
 import { MAIL_NEU_WERKZEUG, MAIL_NEU_WERKZEUGE } from '@/lib/manni/mail-neu';
+import { FOLLOWUP_REGEL_WERKZEUGE } from '@/lib/manni/followup-regel-werkzeuge';
 import { TERMIN_WERKZEUGE } from '@/lib/manni/termin-werkzeug';
 import { TERMIN_VERKNUEPFEN_WERKZEUGE } from '@/lib/manni/termin-verknuepfen';
 import { PLANUNG_WERKZEUGE } from '@/lib/manni/planung-werkzeuge';
 import { DATEI_EINGANG_WERKZEUGE } from '@/lib/manni/datei-eingang';
+import { GESPRAECH_AUSWERTEN_WERKZEUGE } from '@/lib/manni/gespraech-auswerten-server';
 import { HEUTE_WERKZEUGE } from '@/lib/manni/heute-werkzeuge';
 import { PROJEKT_WERKZEUGE } from '@/lib/manni/projekt-werkzeuge';
 import { INBOX_WERKZEUGE } from '@/lib/manni/inbox-werkzeuge';
@@ -41,6 +43,7 @@ import { SPORT_WERKZEUGE } from './sport-werkzeuge';
 import { PRIVAT_A7_WERKZEUGE } from './privat-werkzeuge';
 import { MARKETING_A3_WERKZEUGE } from './marketing-werkzeuge';
 import { KANAELE_WERKZEUGE } from './kanaele-werkzeuge';
+import { EXTERN_WERKZEUGE } from './extern-oeffnen';
 import { A6_WERKZEUGE } from './unternehmen-werkzeuge';
 import { CRM_LESE_LAEUFE, suche_kontakt as sucheKontaktSicht, crm_lage as crmLageSicht } from './crm-werkzeuge';
 import { CRM_VORSCHLAG_LAUF, ausVorschlag } from './crm-vorschlag';
@@ -1216,10 +1219,16 @@ export const WERKZEUGE: Record<string, { gruppe: string; lauf: Lauf }> = {
   // 19.12.: neue Mail an einen Kontakt der Kartei als Karte (lib/manni/mail-neu.ts) — wie jedes Werkzeug der Markttraktion nur im Haushalt des
   // Inhabers (`CRM_WERKZEUGE`, `nurImHaushalt`); die Sicht prüft es selbst (nur Business).
   [MAIL_NEU_WERKZEUG]: { gruppe: MAIL_NEU_WERKZEUGE[MAIL_NEU_WERKZEUG].gruppe, lauf: nurImHaushalt(MAIL_NEU_WERKZEUGE[MAIL_NEU_WERKZEUG].lauf) },
+  // 19.12.: Follow-up-Regel (lib/manni/followup-regel-werkzeuge.ts) — Karte, eigene Regeln lesen, abbrechen; prüfen Person, Haushalt und Sicht selbst.
+  ...FOLLOWUP_REGEL_WERKZEUGE,
+  // 19.12. (Versand über das Postfach der Gesellschaft): Angebot/Rechnung mit PDF als Karte, eigene Postfächer lesen — beide prüfen Person und Haushalt selbst.
+  beleg_mail_vorbereiten: { gruppe: MAIL_NEU_WERKZEUGE.beleg_mail_vorbereiten.gruppe, lauf: nurImHaushalt(MAIL_NEU_WERKZEUGE.beleg_mail_vorbereiten.lauf) },
+  postfaecher_lage: { gruppe: MAIL_NEU_WERKZEUGE.postfaecher_lage.gruppe, lauf: nurImHaushalt(MAIL_NEU_WERKZEUGE.postfaecher_lage.lauf) },
   ...TERMIN_WERKZEUGE,
   ...TERMIN_VERKNUEPFEN_WERKZEUGE, // Gegenprüfung 18.12. (Punkt 4)
   ...PLANUNG_WERKZEUGE,
   ...DATEI_EINGANG_WERKZEUGE, // 19.12. (Abdeckung Runde 2 · D): Datei aus dem Chat-Anhang — Vorschau, Import, Ablage
+  ...GESPRAECH_AUSWERTEN_WERKZEUGE, // 19.12. (Gespräch → Kontakt): Transkript auswerten → Bündel Karten über crm_vorschlag
   ...HEUTE_WERKZEUGE, ...PROJEKT_WERKZEUGE, ...INBOX_WERKZEUGE, // A5b (18.12.)
   // 18.12. (A4): Lieferung und Prozesse lesen (lib/manni/lieferung-werkzeuge.ts).
   ...LIEFERUNG_WERKZEUGE,
@@ -1236,6 +1245,8 @@ export const WERKZEUGE: Record<string, { gruppe: string; lauf: Lauf }> = {
   // 19.12. (Runde 2, Paket K, lib/manni/kanaele-werkzeuge.ts): Kennungen für Website/Social/Brevo/WhatsApp lesen; Mail aus Brevo-Vorlage bzw. WhatsApp an
   // einen Kontakt als Karte — prüfen Haushalt und Sicht selbst (nur Business).
   ...KANAELE_WERKZEUGE,
+  // 19.12. (lib/manni/extern-oeffnen.ts): LinkedIn/WhatsApp/Anruf/Mail eines Kontakts als Knopf — prüft Haushalt, Sicht und Art. 18 selbst (nur Business).
+  ...EXTERN_WERKZEUGE,
   // 18.12. (A6, lib/manni/unternehmen-werkzeuge.ts): Unternehmens-Lage (nur Business) und Freigaben-Lage (je Sicht) — nur lesen, ohne Text Dritter.
   ...A6_WERKZEUGE,
   // Manni steuert die Heads (09.10., Paket 4a, lib/agenten/zoe-heads.ts): Auftrag in einen Thread des Heads bzw. eine kurze Frage —

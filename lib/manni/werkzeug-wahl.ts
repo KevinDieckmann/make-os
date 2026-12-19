@@ -70,8 +70,12 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
   // 19.12.: Meeting nachbereiten — was ein Gespräch ergeben hat (Meeting-Agent über run_agent, Termin dazu, Wissen).
   { id: 'meeting', muster: W('meeting', 'transkript', 'protokoll vo[mn]', 'was hat .{1,60} ergeben', 'nachbereit', 'call mit', 'gespräch mit', 'gespraech mit'),
     // 19.12.: termin_brief (Gesprächsvorbereitung per Regel, nur Business) direkt nach termine_lesen.
-    werkzeuge: ['termine_lesen', 'termin_brief', 'run_agent', 'termin_verknuepfen', 'suche_wissen', 'notiz_anlegen'] },
-  { id: 'vertrieb', muster: ODER(EINWAND, W(`leads?${E}`, `deals?${E}`, 'pipeline', 'angebot', 'power ?hour', 'kund', 'kontakt', 'firm', 'anruf', 'telefon', `crm${E}`, 'markttraktion', 'vertrieb', `sales${E}`, 'akquise', 'qualifizier', 'nachfass', 'follow[- ]?up', 'mandat', 'ansprache', 'übergeb', 'chance', `sql${E}`, `mql${E}`, 'win ?rate', 'brevo', 'wer ist (heute |gerade |jetzt )?dran', 'gesprächsvorbereitung', 'gespraechsvorbereitung', 'archivier', 'papierkorb', 'visitenkarte', 'kennengelernt', 'vernetz', 'danke-?mail', 'formular-?link', 'vertriebler',
+    // 19.12. (Gespräch → Kontakt): gespraech_auswerten vorn — Transkript/Protokoll → Bündel Karten an Kontakt/Deal (nur Business, in Privat nicht im Angebot).
+    werkzeuge: ['gespraech_auswerten', 'termine_lesen', 'termin_brief', 'run_agent', 'termin_verknuepfen', 'suche_wissen', 'notiz_anlegen'] },
+  { id: 'vertrieb', muster: ODER(EINWAND, W(`leads?${E}`, `deals?${E}`, 'pipeline', 'angebot', 'power ?hour', 'kund', 'kontakt', 'firm', 'anruf', 'telefon', `crm${E}`, 'markttraktion', 'vertrieb', `sales${E}`, 'akquise', 'qualifizier', 'nachfass', 'follow[- ]?up', 'mandat', 'ansprache', 'übergeb', 'chance', `sql${E}`, `mql${E}`, 'win ?rate', 'brevo', 'wer ist (heute |gerade |jetzt )?dran', 'gesprächsvorbereitung', 'gespraechsvorbereitung', 'r(ü|ue)ckruf', 'zur(ü|ue)ckruf', 'anzurufen', 'archivier', 'papierkorb', 'visitenkarte', 'kennengelernt', 'vernetz', 'danke-?mail', 'formular-?link', 'vertriebler',
+      // 19.12. (Handy, Netzwerken unterwegs): „Ich habe gerade <Name> von <Firma> getroffen …“ nennt weder „Kontakt“ noch „Firma“ — ohne diese Wörter
+      // bekam Manni die Kartei gar nicht (Wiedererkennung, Notiz, Einordnung, Follow-up als Karten). „Entscheidung getroffen“ u. Ä. zählt nicht.
+      '(?<!(?:entscheidung|entscheidungen|vereinbarung|vereinbarungen|absprache|absprachen|ma(?:ß|ss)nahme|ma(?:ß|ss)nahmen|wahl|auswahl|regelung|vorkehrung|vorkehrungen)\\s)getroffen', 'kennen ?gelernt', 'begegnet', 'unterhalten mit', 'gesprochen mit', 'vorgestellt worden',
       // 19.12. (Runde 2, Paket PR): Stammdaten der Markttraktion — Scoring, Wertelisten, Takt, Wahrscheinlichkeit, Kundennummer (Kennungen: prozess_ansehen teil=einstellungen).
       'scoring', 'schwelle', 'werteliste', 'verlustgr', 'stammdaten', 'kundennummer', 'wahrscheinlichkeit', 'kontakt-?takt', 'kadenz', 'pflichtangabe', 'firmen-?abgleich')),
     // Die ersten 13 passen neben den Kern — darunter alle, die es NUR bei Manni gibt (notieren, Deal, übergeben, Kontakt suchen, Wochenbericht);
@@ -118,7 +122,9 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
   // 18.12. (A7): Familie & Partnerschaft — nur im Modus Privat (lib/manni/modus.ts); „Partner“ meint hier die Partnerschaft.
   { id: 'familie', muster: W('familie', 'wertsch(ä|ae)tz', 'w(u|ü)nsch', 'zielkarte', 'familienrunde', 'menschen', 'freund', 'kontakte? privat', 'thema f(ü|ue)r', 'partnerschaft', 'partner(in)?', 'vereinbarung', `dates?${E}`, 'date-idee', `paar${E}`, 'beziehung', 'geburtstag', 'jahrestag', 'wir zwei', 'zweisamkeit', 'paar-?gespräch', 'paargespräch'),
     werkzeuge: ['familie_lage', 'familie_eintrag'] },
-  { id: 'kalender', muster: ODER(W('termin', 'kalender', `block${E}`, 'blöcke', 'einplan', `plane?n?${E}`, 'fokuszeit', 'zeitfenster', `uhr${E}`, 'übermorgen', 'nachmittag', 'vormittag', 'absag', 'einlad', 'meeting', 'treffen', 'zeit blocken', 'zeit für', 'zeit fuer'),
+  { id: 'kalender', muster: ODER(W('termin', 'kalender', `block${E}`, 'blöcke', 'einplan', `plane?n?${E}`, 'fokuszeit', 'zeitfenster', `uhr${E}`, 'übermorgen', 'nachmittag', 'vormittag', 'absag', 'einlad', 'meeting', 'treffen', 'zeit blocken', 'zeit für', 'zeit fuer',
+      // 19.12. (Paket „Kette“): „Anruf am Dienstag um 14:30“, „Rückruf“, „Telefonat“ — der Termin als Karte (termin_vorbereiten mit kontakt) steht dann mit im Zug.
+      'um \\d{1,2}([:.]\\d{2})?', 'r(ü|ue)ckruf', 'zur(ü|ue)ckruf', 'telefonat'),
       // 19.12.: „Fokusblock“, „Sportblock“, „Arbeitsblock“, „Kundentermin“ — Zusammensetzungen.
       T('\\p{L}{2,}block', '\\p{L}{2,}termin')),
     // 18.12.: Termine lesen und als Karte vorbereiten (anlegen · verschieben · absagen); Wörter absag, einlad, meeting, treffen dazu.
@@ -150,15 +156,34 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
   // 19.12.: NEUE Mail an einen Kontakt als Karte (lib/manni/mail-neu.ts: Follow-up, Nachfassen nach einem Angebot, Mahn-Mail) — ein eigener kleiner
   // Bereich, damit das Werkzeug nur bei dieser Absicht einen Platz nimmt (im Bereich inbox verdrängte es in gemischten Zügen ein Fachwerkzeug). Nur im
   // Modus Business (lib/manni/modus.ts); die Sicht Privat lehnt das Werkzeug zusätzlich selbst ab.
+  // 19.12. (lib/manni/kampagne-aus-gespraechen-server.ts): „Mach aus den letzten 50 Gesprächen eine Kampagne mit Sonderangebot und Mail-Reihe“ — ein
+  // eigener kleiner Bereich (wie mail-neu), damit die zwei Werkzeuge nur bei dieser Absicht einen Platz nehmen: Muster lesen (gekapselt) und EINE Karte
+  // vorbereiten; den Stand liest danach marketing_stand (nur=kampagne). Nur im Modus Business (lib/manni/modus.ts).
+  { id: 'kampagne-gespraeche', muster: W('(letzten|aus den|aus unseren|basis der|basis von)\\s.{0,40}?gespr(ä|ae)ch', 'gespr(ä|ae)chs?-?muster', '(e-?)?mail-?(reihe|serie|strecke|sequenz)', 'sonderangebot', 'sonderaktion',
+      'kampagne\\s.{0,80}?(gespr(ä|ae)ch|follow[- ]?up|reihe|losschalt|starten|freigeben)', 'gespr(ä|ae)ch\\S*\\s.{0,80}?kampagne', 'n(ä|ae)chsten? mails? der (reihe|kampagne)', 'was h(ö|oe)ren wir'),
+    // Die Karte zuerst: das erste Werkzeug eines Bereichs weicht nie einem nachgezogenen Lese-Werkzeug (siehe `manniWerkzeugWahl`).
+    werkzeuge: ['kampagne_aus_gespraechen_vorbereiten', 'gespraeche_muster', 'marketing_stand'] },
   { id: 'mail-neu', muster: W(`schreib(e|st|t|en)?\\s.{0,60}?(e-?mails?${E}|mails?${E}|follow[- ]?up|nachricht)`, `schick(e|st|t|en)?\\s.{0,60}?(e-?mails?${E}|mails?${E}|follow[- ]?up)`, `(e-?)?mail an${E}`,
-      '(e-?)?mail (schreiben|schicken|senden|vorbereiten|aufsetzen)', 'follow[- ]?up-?(e-?)?mail', 'nachfass', 'nachhak', `fass(e|en|t)?\\s.{1,60}?\\snach${E}`, 'anschreib', 'mahn-?(e-?)?mail', 'zahlungserinnerung'),
-    werkzeuge: ['mail_neu_vorbereiten'] },
+      '(e-?)?mail (schreiben|schicken|senden|vorbereiten|aufsetzen)', 'follow[- ]?up-?(e-?)?mail', 'nachfass', 'nachhak', `fass(e|en|t)?\\s.{1,60}?\\snach${E}`, 'anschreib', 'mahn-?(e-?)?mail', 'zahlungserinnerung',
+      // 19.12. (Versand über das Postfach der Gesellschaft): Angebot/Rechnung verschicken, „welche Postfächer“, „aus welchem Postfach“.
+      `(angebot|rechnung)\\S*\\s.{0,60}?(schick|send|verschick|versend|rausschick|rausgeh|raus${E})`, `(schick|send|verschick|versend)\\S*\\s.{0,60}?(angebot|rechnung)`, 'postfächer', 'postfaecher', '(welche[sm]?|aus (welchem|dem)|über (welches|das)) postfach', 'absender-?(postfach|adresse)'),
+    werkzeuge: ['mail_neu_vorbereiten', 'beleg_mail_vorbereiten', 'postfaecher_lage'] },
+  // 19.12.: Follow-up-REGEL (lib/manni/followup-regel-werkzeuge.ts: „schick ihm nach 3 Tagen ein Follow-up, falls er nicht antwortet“) — ein eigener kleiner
+  // Bereich mit engem Muster (Bedingung „falls/wenn … nicht antwortet“, „nach/in n Tagen“ zusammen mit Follow-up/Mail, „Follow-up-Regel“, laufende Follow-ups
+  // ansehen/abbrechen). Nur im Modus Business (lib/manni/modus.ts); die Sicht Privat lehnen die Werkzeuge zusätzlich selbst ab.
+  { id: 'followup-regel', muster: W('follow[- ]?up-?regel', '(falls|wenn|sofern)\\s.{0,60}?(nicht|keine?)\\s.{0,20}?(antwort|meld|reagier|rückmeld|rueckmeld)', '(nach|in)\\s(\\d{1,2}|zwei|drei|vier|fünf|fuenf|sieben)\\s(werk)?tagen?\\s.{0,60}?(follow[- ]?up|nachfass|mail|nachhak)',
+      '(follow[- ]?up|nachfass|mail|nachhak).{0,60}?(nach|in)\\s(\\d{1,2}|zwei|drei|vier|fünf|fuenf|sieben)\\s(werk)?tagen?', 'automatisch(e|es|en)?\\s(follow[- ]?up|nachfass)', 'follow[- ]?ups?\\s.{0,30}?(abbrech|stopp|laufen|geplant)'),
+    werkzeuge: ['followup_regel_vorbereiten', 'followup_regeln_lage', 'followup_regel_abbrechen', 'crm_suche'] },
   // 19.12. (Runde 2, Paket K, lib/manni/kanaele-werkzeuge.ts): Website-Inhalte und -Eingänge, Social (Kanäle, Formate, Folgen), Mail aus einer Brevo-Vorlage,
   // WhatsApp an einen Kontakt, Rückmeldungen ohne Kontakt — ein eigener kleiner Bereich (wie mail-neu). `kanaele_stand` liefert die Kennungen
   // (`liestAus` der Aktionen aus lib/manni/aktionen/kanaele.ts), gesendet wird nur als Karte. Nur im Modus Business (lib/manni/modus.ts).
   { id: 'kanaele', muster: W('website', 'webseite', 'homepage', `faq${E}`, 'text-?baustein', `social${E}`, 'instagram', 'tiktok', 'youtube', `folgen?${E}`, 'serienformat', 'not-?aus', 'follower',
       'whats-?app', 'brevo-?vorlage', 'mail-?vorlage', 'vorlagen-?mail', 'rückmeldung', 'rueckmeldung', 'ohne kontakt', 'eing(ang|änge)'),
     werkzeuge: ['kanaele_stand', 'kanal_nachricht_vorbereiten', 'crm_suche'] },
+  // 19.12. (lib/manni/extern-oeffnen.ts): „öffne LinkedIn/WhatsApp von …“, „öffne sein Profil“, „ruf … an“ — EIN Knopf, die Person öffnet selbst. Nur im Modus
+  // Business (lib/manni/modus.ts); ohne Namen nimmt das Werkzeug den Kontakt des aktuellen Ablauf-Schritts.
+  { id: 'extern', muster: W('linked-?in', 'whats-?app', `wa\\.me${E}`, `(ö|oe)ffne\\s.{0,60}?profil`, `ruf(e|st|t)?\\s.{1,60}?\\san${E}`, 'anrufen', 'telefonnummer', `nummer (von|für|fuer)${E}`, 'personensuche'),
+    werkzeuge: ['extern_oeffnen', 'crm_suche'] },
   // 10.10. (Fulfillment C3): Lieferung je Mandat — Fall, Onboarding, Wert-Konto, Dossier der Analyse.
   { id: 'fulfillment', muster: W('fulfillment', 'dossier', 'onboarding', 'wert-?konto', 'quick ?wins?', 'kick-?off', 'diagnose', 'lieferung', 'kund', 'mandat',
       // 19.12. (Runde 2 „Schärfen“): Lieferschritt abhaken, Mitschrift zum Mandat (fall_schritt · fall_notiz).
@@ -254,6 +279,8 @@ const VERTRIEB_VORNE: readonly { muster: RegExp; werkzeug: string }[] = [
   { muster: W('firm'), werkzeug: 'firma_akte' },
   { muster: W('mandat'), werkzeug: 'mandate_lage' },
   { muster: W('qualifizier', `sql${E}`, `mql${E}`), werkzeug: 'qualifizierung_lage' },
+  // 19.12. (Paket „Kette“): „Anruf/Rückruf/Telefonat am <Tag> um <Uhrzeit>“ → das Follow-up mit Uhrzeit als Karte (crm_vorschlag) steht sicher im Zug.
+  { muster: W('anruf', 'anzurufen', 'r(ü|ue)ckruf', 'zur(ü|ue)ckruf', 'telefonat', 'telefonier', 'ruf(e|st|t)? .{1,40} an'), werkzeug: 'crm_vorschlag' },
   { muster: W('power ?hour', 'anruf', 'telefon', 'wen soll', 'wer ist (heute |gerade |jetzt )?dran'), werkzeug: 'sales_lage' },
   // 19.12.: ein berichteter Einwand → einwand_antwort; Gesprächsvorbereitung → termin_brief.
   { muster: EINWAND, werkzeug: 'einwand_antwort' },
@@ -294,7 +321,7 @@ export function manniWerkzeugWahl(e: WahlEingabe): { namen: string[]; bereiche: 
   for (const k of MANNI_KERN) nimm(k);
   if (e.anhang) nimm('datei_lesen');
   // 19.12. (Abdeckung Runde 2 · D): mit Anhang im Modus Business auch die Vorschau für Beleg/Import/Unterlage und die zwei Karten-Werkzeuge dazu.
-  if (e.anhang && e.modus !== 'privat') for (const n of ['datei_eingang', 'datei_importieren', 'datei_ablegen']) nimm(n);
+  if (e.anhang && e.modus !== 'privat') for (const n of ['datei_eingang', 'datei_importieren', 'datei_ablegen', 'gespraech_auswerten']) nimm(n);
   if (e.ablauf) for (const n of ['ablauf_weiter', 'ablauf_lage', 'ablauf_starten']) nimm(n);
   const getroffen = bereicheFuer(e.text, e.frueher ?? [], e.bezug);
   const bereiche = (e.crmGenannt && !getroffen.includes('vertrieb') ? [...getroffen, 'vertrieb'] : getroffen).filter(id => werkzeugBereichImModus(id, e.modus) && (id !== 'lagebild-privat' || e.modus === 'privat'));

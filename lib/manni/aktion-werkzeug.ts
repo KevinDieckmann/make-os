@@ -303,6 +303,9 @@ async function vorbereiten(input: Record<string, unknown>, _origin: string, pers
       if (!g.ok) return fehlschlag('nicht_gefunden', g.fehler);
       eintrag = g.e;
     }
+    // 19.12. (Paket „Kette“): ein ENTWURF trägt noch keinen Empfänger (den schreibt erst das Stellen) — für die Karte derselbe Empfänger, den die
+    // Route nimmt (Kontakt + Firma des Entwurfs, über die Sicht der Person). Nur Anzeige; der Stand bleibt der des Datensatzes.
+    if (p.def.id === 'angebot_stellen') eintrag = await (await import('./angebot-kette')).mitEntwurfsEmpfaenger(eintrag, person);
     const z = geldZeile(p.def, eintrag);
     if (!z.ok) return fehlschlag('nicht_gefunden', z.fehler);
     geld = ` — ${z.zeile}`;
@@ -396,6 +399,12 @@ export const MANNI_STAPEL_ART: StapelArtFreigabe = {
         const f = typeof rid === 'string' ? await vorbereiten({ aktion: 'rechnung_stellen', felder: { id: rid }, begruendung: 'Folgt auf den eben angelegten Rechnungsentwurf.' }, '', person, v.eingabe.fremd === true ? { zoe: { fremdGelesen: true } } : undefined) : null;
         folge = f && typeof f !== 'string' && f.art === 'braucht_freigabe' ? ' · Die Karte „Rechnung stellen“ liegt jetzt bereit (eigenes Ja).' : ` · Die Karte zum Stellen konnte nicht vorbereitet werden${f && typeof f !== 'string' ? `: ${f.meldung.slice(0, 200)}` : ''} — bitte den Entwurf prüfen.`;
       } catch { folge = ' · Die Karte zum Stellen konnte nicht vorbereitet werden — bitte den Entwurf prüfen.'; }
+    }
+    // 19.12. (Paket „Kette“, lib/manni/angebot-kette.ts): das Angebot ist gestellt — war es beim Vorbereiten gewollt (`danach: 'senden'`), kommt die
+    // Karte zum Versenden dazu. Sie ist ein EIGENER Klick; hier wird nichts versendet. Ohne Wunsch keine Folgekarte.
+    if (p.def.id === 'angebot_stellen' && p.felder.danach === 'senden') {
+      try { folge = await (await import('./angebot-kette')).folgeNachStellen({ angebotId: String(p.felder.id), person, fremd: v.eingabe.fremd === true }); }
+      catch { folge = ' · Die Karte zum Versenden konnte nicht vorbereitet werden — bitte am Angebot senden.'; }
     }
     // 19.12. (lib/manni/mail-neu.ts): die Mahnstufe ist vermerkt — die Mahn-Mail (Empfänger = Kontakt der Rechnung, Text = der Mahntext dieser
     // Stufe) kommt als ZWEITE Karte dazu. Kein neuer Sendeweg: sie geht erst mit eigenem Klick über die Sende-Stelle der Inbox hinaus. Fehlt

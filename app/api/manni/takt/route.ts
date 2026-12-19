@@ -84,6 +84,9 @@ export async function POST(req: Request) {
   // Kampagnen-Motor (31.10., lib/crm/kampagnen-motor.ts): Sequenzen fortschreiben, Rückfluss (nach dem Postfach-Abgleich), gedrosselter Versand
   // freigegebener Stapel, Willkommensstrecke — alle 2 Min., ein Lauf je Prozess, nie blockierend.
   if (laufInArt('kampagnen-motor')) void import('@/lib/crm/kampagnen-motor').then(m => m.motorImTakt()).catch(() => {});
+  // Follow-up-Regeln (19.12., lib/crm/followup-regel-server.ts): fällige Stufen mit vorab freigegebenem Text — höchstens alle 5 Min., ein Lauf je Prozess,
+  // ohne Modell; nur mit dem Instanz-Schalter und allen Leitplanken wird gesendet, sonst Karte zum Klick. Nie blockierend.
+  if (laufInArt('followup-regeln')) void import('@/lib/crm/followup-regel-server').then(m => m.followupRegelnImTakt()).catch(() => {});
   // WHOOP je Person (08.10.): Abgleich stündlich (mit Webhooks alle 6 h) — nie blockierend, Fehler als eine Zeile `[whoop] …`.
   if (laufInArt('whoop')) void whoopJobsImTakt().catch(() => {});
   // Brevo (13.11., Paket A): Kennzahlen stündlich holen (nur Summen) — ohne Schlüssel nichts, nie blockierend, Fehler als eine Zeile `[brevo] …`.

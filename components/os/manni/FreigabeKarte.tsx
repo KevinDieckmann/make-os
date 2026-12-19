@@ -15,6 +15,7 @@ import { BEDEUTUNG_FARBE, FARBE, ECKE, AKZENT_MODUS } from '@/lib/make-one/desig
 import { WEG } from '@/lib/wege';
 import { klickPflicht, tasteFuerKarte, TASTE_PER, WIRKUNG_CHIP, type Karte, type Per } from './karte';
 import { karteBereichWaehlen } from './entscheiden';
+import { imBlattOeffnen } from './buehne-oeffnen';
 import { useNurBusiness } from '../useInhaber';
 import { BEREICH_NAME } from '@/lib/manni/bereich';
 
@@ -25,6 +26,9 @@ export interface FreigabeKarteProps {
   /** Gesperrt (z. B. während „Alle freigeben“ läuft). */
   gesperrt?: boolean;
 }
+
+/** Am Handy im Vollbild-Gespräch öffnet ein Link der Karte als Blatt über dem Gespräch (19.12.) — sonst der normale Seitenwechsel. */
+const imBlatt = (href: string, titel: string) => (e: { preventDefault: () => void }) => { if (imBlattOeffnen(href, titel)) e.preventDefault(); };
 
 const zeile = { fontSize: 13, lineHeight: 1.45, color: FARBE.inkDim, margin: '4px 0 0', overflowWrap: 'anywhere' as const };
 const knopf = { minHeight: 44, padding: '0 14px', borderRadius: ECKE.knopf, fontSize: 14, cursor: 'pointer', border: `1px solid ${FARBE.linie}`, background: 'transparent', color: FARBE.ink } as const;
@@ -89,7 +93,7 @@ function FreigabeKarteRoh({ karte: roh, space, onEntscheiden, gesperrt }: Freiga
       <p style={zeile}><span style={{ color: FARBE.inkLeise }}>Was: </span>{a.was}</p>
       {nachherVoll && <p style={{ ...zeile, color: FARBE.ink }}>{nachherVoll}</p>}
       <p style={zeile}><span style={{ color: FARBE.inkLeise }}>Wofür: </span>{a.wofuer}</p>
-      {a.link && <Link href={a.link.href} style={{ display: 'inline-flex', alignItems: 'center', minHeight: 32, fontSize: 13, color: AKZENT_MODUS, textDecoration: 'none' }}>↗ {a.link.text}</Link>}
+      {a.link && <Link href={a.link.href} onClick={imBlatt(a.link.href, a.link.text)} style={{ display: 'inline-flex', alignItems: 'center', minHeight: 32, fontSize: 13, color: AKZENT_MODUS, textDecoration: 'none' }}>↗ {a.link.text}</Link>}
       {offen && woanders && (
         <p role="status" style={zeile}>Liegt jetzt unter {BEREICH_NAME[woanders]} — <Link href={WEG.freigaben(undefined, woanders)} style={{ color: AKZENT_MODUS }}>dort öffnen</Link>.</p>
       )}
@@ -108,7 +112,7 @@ function FreigabeKarteRoh({ karte: roh, space, onEntscheiden, gesperrt }: Freiga
           </div>
         )
         : (
-          <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+          <div className="manni-karte-knoepfe" style={{ display: 'flex', gap: 8, marginTop: 8 }}>
             <button type="button" data-karte-ja={k.id} disabled={aus} onClick={() => onEntscheiden(k, 'freigeben', 'klick')} title={perTaste ? 'Freigeben (J oder ⌘↵)' : 'Freigeben (⌘↵) — nur per Klick'} aria-keyshortcuts={perTaste ? 'J Meta+Enter' : 'Meta+Enter'}
               style={{ ...knopf, flex: 1, background: AKZENT_MODUS, color: FARBE.grund, border: 'none', fontWeight: 600, opacity: aus ? 0.6 : 1 }}>{k.zustand === 'arbeit' ? 'Läuft …' : 'Ja, freigeben'}</button>
             <button type="button" disabled={aus} onClick={() => onEntscheiden(k, 'ablehnen', 'klick')} title={perTaste ? 'Ablehnen (N)' : 'Ablehnen'} aria-keyshortcuts={perTaste ? 'N' : undefined} style={{ ...knopf, color: FARBE.inkDim }}>Nein</button>
@@ -120,7 +124,7 @@ function FreigabeKarteRoh({ karte: roh, space, onEntscheiden, gesperrt }: Freiga
         <p role={k.zustand === 'fehlgeschlagen' || (k.zustand === 'offen' && k.meldung) ? 'alert' : 'status'}
           style={{ ...zeile, color: k.zustand === 'frei' ? FARBE.aktiv : k.zustand === 'nein' ? FARBE.inkDim : k.zustand === 'fehlgeschlagen' ? BEDEUTUNG_FARBE.kritisch : BEDEUTUNG_FARBE.achtung }}>
           {k.meldung}
-          {rueckgaengig && <> · <Link href={WEG.freigaben('protokoll', space)} style={{ color: AKZENT_MODUS }}>Rückgängig</Link></>}
+          {rueckgaengig && <> · <Link href={WEG.freigaben('protokoll', space)} onClick={imBlatt(WEG.freigaben('protokoll', space), 'Letzte Aktionen')} className="manni-karte-rueck" style={{ color: AKZENT_MODUS }}>Rückgängig</Link></>}
         </p>
       )}
     </div>

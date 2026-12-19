@@ -84,10 +84,20 @@ const NEU_SEIT_V3: ReadonlySet<string> = new Set(['aktion_vorbereiten',
   'einwand_antwort', 'termin_brief',
   // 19.12. Neue Mail an einen Kontakt (lib/manni/mail-neu.ts): legt nur eine Karte — gesendet wird allein per Klick aus der eigenen Sitzung.
   'mail_neu_vorbereiten',
+  // 19.12. Kampagne aus Gesprächen (lib/manni/kampagne-aus-gespraechen-server.ts): Muster lesen (gekapselt) · Kampagne als Karte (frei nur per Klick aus der Sitzung).
+  'gespraeche_muster', 'kampagne_aus_gespraechen_vorbereiten',
+  // 19.12. Follow-up-Regel (lib/manni/followup-regel-werkzeuge.ts): Karte (frei nur per Klick aus der Sitzung), eigene Regeln lesen, eigene Regel abbrechen.
+  'followup_regel_vorbereiten', 'followup_regeln_lage', 'followup_regel_abbrechen',
+  // 19.12. (Versand über das Postfach der Gesellschaft): Angebot/Rechnung mit PDF als Karte, eigene Postfächer lesen.
+  'beleg_mail_vorbereiten', 'postfaecher_lage',
   // 19.12. Abdeckung P4 (Kalender, Aufgaben, Planung): Aufgabe/Projekt ablegen (Klasse loeschen, immer Karte) · Fokus-Zähler starten/beenden (Karte).
   'aufgabe_ablegen', 'fokus_schalten',
   // 19.12. Abdeckung Runde 2 · D: Austausch am Meilenstein (Karte) · Datei aus dem Chat-Anhang: Vorschau (lesen, kapselt selbst), Import (nur Klick), Ablage (Karte).
-  'meilenstein_austausch', 'datei_eingang', 'datei_importieren', 'datei_ablegen']);
+  'meilenstein_austausch', 'datei_eingang', 'datei_importieren', 'datei_ablegen',
+  // 19.12. Gespräch → Kontakt: Transkript auswerten → Bündel Karten (Vertrag vorschlag, kapselt selbst).
+  'gespraech_auswerten',
+  // 19.12. Kontakt extern öffnen: EIN Knopf (LinkedIn/WhatsApp/Anruf/Mail), Adresse nur aus der Kartei durch die Allowlist.
+  'extern_oeffnen']);
 
 const konto = (id: string, speicher: string, rolle: 'inhaber' | 'mitglied', extra: Record<string, unknown> = {}) =>
   ({ id, speicher, email: `${speicher}@example.invalid`, name: speicher, rolle, hash: 'x', salz: 'y', angelegt: '2026-01-01', teilt: { gesundheit: [] }, haushalt: 'haus', ...extra });

@@ -114,9 +114,12 @@ export const AKTIONEN_VERTRIEB: readonly AktionDef[] = [
   },
   {
     // Versand über Brevo (Knopf „Senden“ am gestellten Angebot). Empfänger ist die Ansprechperson des Angebots — nie eine Adresse vom Modell.
+    // 19.12.: Der Vorrang liegt beim Postfach der GESELLSCHAFT des Angebots (Werkzeug `beleg_mail_vorbereiten`, lib/manni/mail-neu.ts — derselbe Weg wie
+    // der Knopf „Über <Postfach> senden (mit PDF)“); Brevo ist der Weg, wenn für die Gesellschaft kein eigenes Postfach angebunden ist. Die EINE Regel
+    // dazu: lib/manni/angebot-versandweg.ts (`angebotVersandweg`).
     // Die Bestätigungen der Oberfläche (Werbesperre, § 7 UWG, „trotzdem“) schickt Manni NIE mit: verlangt die Route eine, bleibt die Karte offen.
     id: 'angebot_senden', bereich: 'vertrieb', titel: 'Angebot versenden',
-    beschreibung: 'Verschickt ein GESTELLTES Angebot mit PDF per Mail an die Ansprechperson des Angebots (Versand über Brevo, wie „Senden“). Empfänger und Betrag stehen an der Karte. Verlangt der Versand eine Bestätigung (Werbesperre, erste Ansprache), geht es nur in der Oberfläche. Nur auf ausdrückliches Ja aus der eigenen Sitzung.',
+    beschreibung: 'Verschickt ein GESTELLTES Angebot mit PDF per Mail an die Ansprechperson des Angebots — über BREVO (fester Brevo-Absender, wie „Senden“). Soll es aus dem eigenen Postfach der Gesellschaft gehen (Normalfall, sobald eins angebunden ist), nimm stattdessen beleg_mail_vorbereiten; diese Aktion ist der Weg, wenn die Gesellschaft kein Postfach hat oder die Person ausdrücklich Brevo will. Empfänger und Betrag stehen an der Karte. Verlangt der Versand eine Bestätigung (Werbesperre, erste Ansprache), geht es nur in der Oberfläche. Nur auf ausdrückliches Ja aus der eigenen Sitzung.',
     route: '/api/crm/angebot', methode: 'POST', wirkung: 'aussen',
     felder: { id: { typ: 'text', max: 80, beschreibung: 'Kennung des gestellten Angebots' } },
     pflicht: ['id'],

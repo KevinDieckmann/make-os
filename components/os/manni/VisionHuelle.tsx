@@ -12,7 +12,7 @@
 // der Pixeldichte (WELT_DPR_MAX). Der Lichtstrom misst nur bei Größe/Rollen/Seitenwechsel und alle 1,5 s — kein Abruf beim Server.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { usePathname, useSearchParams } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Erde } from '../welt/Erde';
 import { useMission } from './useMission';
 import { useFenster, fensterAdresse } from './fenster';
@@ -24,6 +24,8 @@ import { useRuhig } from '../kugel/Kugel';
 import { WELT_FOKUS_EREIGNIS, briefingBlick, type WeltFokus } from './welt-fokus';
 import { StadtBlick } from './StadtBlick';
 import { useVisionSeiten, useVisionSeitenTasten } from './vision-seiten';
+import { blattDazu, type BlattSeite } from './handy';
+import { assistentName } from '@/lib/make-one/assistent';
 
 const VARIABLEN = ['--vision-akzent', '--vision-glas', '--vision-buehne'] as const;
 
@@ -70,7 +72,7 @@ export function VisionHuelle() {
       <ErdHintergrund lage={lage} modus={modus} handy={handy} />
       {welle > 0 && <div key={welle} className="vision-welle" aria-hidden style={{ background: `radial-gradient(70% 60% at 50% 45%, ${VISION[modus].akzent}33 0%, transparent 70%)` }} />}
       {breit && <Lichtstrom lage={lage} modus={modus} />}
-      {handy && <BuehnenBlatt />}
+      {handy && <BuehnenBlatt modus={modus} />}
       <StadtBlick modus={modus} />
     </>
   );
@@ -155,29 +157,70 @@ function Lichtstrom({ lage, modus }: { lage: 'ruhe' | 'offen'; modus: 'business'
   );
 }
 
-/** Handy: die Bühne als Blatt von unten — das Gespräch bleibt dahinter stehen. Schließen mit ✕, Wischen nach unten ist nicht nötig. */
-function BuehnenBlatt() {
-  const [blatt, setBlatt] = useState<BlattWunsch | null>(null);
+/**
+ * Handy: „das Besprochene öffnen“ — die Ansicht liegt als ganze Seite ÜBER dem Gespräch (Bühnen-Fassung `?fenster=1`); das Gespräch bleibt dahinter
+ * stehen, mit Verlauf, Eingabe und Karten. Oben links führt „‹ Gespräch“ (mit Manni klein als Lichtpunkt) zurück — ebenso die Zurück-Geste des Handys: beim
+ * Öffnen kommt EIN eigener Verlaufsschritt dazu (gleiche Adresse), Zurück nimmt genau ihn weg. Öffnet eine Antwort mehrere Ansichten, stehen sie als
+ * Reiter nebeneinander (höchstens vier, wie das Raster am Rechner). „↗“ wechselt ganz auf die Seite (der Schritt des Blatts wird dabei ersetzt, damit
+ * Zurück wieder im Gespräch landet).
+ */
+function BuehnenBlatt({ modus }: { modus: 'business' | 'privat' }) {
+  const router = useRouter();
+  const [seiten, setSeiten] = useState<BlattSeite[]>([]);
+  const [vorn, setVorn] = useState(0);
+  const stand = useRef(seiten); stand.current = seiten;
+  const leeren = useCallback(() => { setSeiten([]); setVorn(0); }, []);
+  /** Schließen: liegt unser Verlaufsschritt oben, nimmt „Zurück“ ihn weg (und schließt über `popstate`) — sonst nur zu. */
+  const schliessen = useCallback(() => {
+    if ((window.history.state as { manniBlatt?: boolean } | null)?.manniBlatt) window.history.back(); else leeren();
+  }, [leeren]);
   useEffect(() => {
-    const auf = (e: Event) => setBlatt((e as CustomEvent<BlattWunsch>).detail ?? null);
-    const zu = (e: KeyboardEvent) => { if (e.key === 'Escape') setBlatt(null); };
+    const auf = (e: Event) => {
+      const w = (e as CustomEvent<BlattWunsch>).detail;
+      if (!w || typeof w.href !== 'string') return;
+      const warOffen = stand.current.length > 0;
+      const n = blattDazu(stand.current, { href: w.href, titel: w.titel || 'Ansicht' }, !!w.dazu);
+      setSeiten(n.seiten); setVorn(n.vorn);
+      // Ein eigener Schritt im Verlauf (gleiche Adresse, der Stand des Rahmens bleibt erhalten) — nur beim ersten Öffnen.
+      if (!warOffen) { try { window.history.pushState({ ...((window.history.state as object | null) ?? {}), manniBlatt: true }, ''); } catch { /* ohne Verlauf: ✕ schließt */ } }
+    };
+    const zu = (e: KeyboardEvent) => { if (e.key === 'Escape' && stand.current.length) schliessen(); };
     window.addEventListener(BLATT_EREIGNIS, auf);
+    window.addEventListener('popstate', leeren);
     window.addEventListener('keydown', zu);
-    return () => { window.removeEventListener(BLATT_EREIGNIS, auf); window.removeEventListener('keydown', zu); };
-  }, []);
+    return () => { window.removeEventListener(BLATT_EREIGNIS, auf); window.removeEventListener('popstate', leeren); window.removeEventListener('keydown', zu); };
+  }, [leeren, schliessen]);
+  const blatt = seiten[Math.min(vorn, seiten.length - 1)];
   if (!blatt) return null;
+  const ganz = () => {
+    const href = blatt.href;
+    const eigenerSchritt = !!(window.history.state as { manniBlatt?: boolean } | null)?.manniBlatt;
+    leeren();
+    if (eigenerSchritt) router.replace(href); else router.push(href);
+  };
+  const knopf = { minWidth: 44, minHeight: 44, borderRadius: 12, border: `1px solid ${FARBE.linie}`, background: 'transparent', color: FARBE.ink, cursor: 'pointer', font: 'inherit' } as const;
   return (
-    <>
-      <div className="mission-blatt-hinter" onClick={() => setBlatt(null)} aria-hidden />
-      <div className="vision-blatt" role="dialog" aria-modal="true" aria-label={blatt.titel || 'Bühne'}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 8px 8px 16px' }}>
-          <span aria-hidden className="vision-blatt-griff" />
-          <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 650, color: FARBE.ink, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{blatt.titel}</span>
-          <button type="button" onClick={() => setBlatt(null)} aria-label="Bühne schließen"
-            style={{ minWidth: 44, minHeight: 44, borderRadius: 12, border: `1px solid ${FARBE.linie}`, background: 'transparent', color: FARBE.ink, fontSize: 16, cursor: 'pointer' }}>✕</button>
-        </div>
-        <iframe src={fensterAdresse(blatt.href)} title={blatt.titel || 'Bühne'} style={{ flex: 1, width: '100%', border: 'none', background: FARBE.grund }} />
+    <div className="vision-blatt" role="dialog" aria-modal="true" aria-label={blatt.titel || 'Ansicht'}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 8px' }}>
+        <span aria-hidden className="vision-blatt-griff" />
+        <button type="button" onClick={schliessen} aria-label="Zurück zum Gespräch" style={{ ...knopf, display: 'inline-flex', alignItems: 'center', gap: 8, padding: '0 12px 0 8px', fontSize: 15, fontWeight: 600, flex: 'none' }}>
+          <span aria-hidden style={{ fontSize: 20 }}>‹</span>
+          {/* Manni klein in der Kopfzeile — ein ruhiger Lichtpunkt (kein zweites WebGL-Bild neben dem im Gespräch). */}
+          <span aria-hidden className="vision-blatt-licht" style={{ width: 20, height: 20, borderRadius: 10, background: `radial-gradient(circle at 38% 35%, ${FARBE.ink}, ${VISION[modus].akzent} 55%, transparent 100%)` }} />
+          {assistentName()}
+        </button>
+        <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 650, color: FARBE.ink, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{blatt.titel}</span>
+        <button type="button" onClick={ganz} aria-label={`${blatt.titel} als ganze Seite öffnen`} title="Als ganze Seite öffnen" style={{ ...knopf, fontSize: 16, flex: 'none' }}>↗</button>
       </div>
-    </>
+      {seiten.length > 1 && (
+        <div role="tablist" aria-label="Geöffnete Ansichten" style={{ display: 'flex', gap: 6, overflowX: 'auto', padding: '0 8px 6px' }}>
+          {seiten.map((x, i) => (
+            <button key={x.href} type="button" role="tab" aria-selected={i === vorn} onClick={() => setVorn(i)}
+              style={{ flex: 'none', minHeight: 44, padding: '0 14px', borderRadius: 22, cursor: 'pointer', font: 'inherit', fontSize: 14, whiteSpace: 'nowrap', border: `1px solid ${i === vorn ? VISION[modus].akzent : FARBE.linie}`, background: 'transparent', color: i === vorn ? VISION[modus].akzent : FARBE.inkDim }}>{x.titel}</button>
+          ))}
+        </div>
+      )}
+      <iframe key={blatt.href} src={fensterAdresse(blatt.href)} title={blatt.titel || 'Ansicht'} style={{ flex: 1, width: '100%', border: 'none', background: FARBE.grund }} />
+    </div>
   );
 }

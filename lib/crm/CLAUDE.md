@@ -344,3 +344,31 @@ Kevin 31.10.: Firmen fürs Sales-Profil finden (Deutschland, nur öffentliche ko
 - **Lesen:** `ablauf_lage` liefert nur selbst gerechnete Angaben (Kennungen, Stufen, Farben, Zähler) — kein Text Dritter, der Kern lehnt `<fremde_daten` in einer
   Lage ab. Inhalte einer Karte (Gründe, Leitfaden, Telefon, Mail) liest Manni über `sales_lage` mit `kontakt` (gekapselt → danach nur noch Karten);
   `sales_lage` trägt zusätzlich Verlustgründe 180 Tage und Wert gewonnen/verloren.
+
+## Follow-up-Regel — vorab freigegebener Text, am Stichtag automatisch (19.12.; Wächter `tests/followup-regel.test.ts`, `tests/followup-regel-server.test.ts`)
+Entscheidung des Inhabers 19.12. (Klickrunde, Wahl „Automatisch, Text vorab freigegeben“): „schick ihm nach 3 Tagen ein Follow-up, falls er nicht antwortet“.
+- **Dritte dokumentierte Ausnahme von Regel 3** (neben „Angebot anfordern“ und der Newsletter-Bestätigung): die Person gibt beim ANLEGEN den fertigen Text je Stufe
+  (Betreff, Text, Empfänger = EIN Kontakt, eigenes Business-Postfach, Stichtag) per Karte frei — Klick aus der eigenen Sitzung (Stapel-Art `followup-regel`, Karte
+  `rechte: 'aussen'`; nie Dienstweg, Kanal, Ja per Wort). Am Stichtag sendet NUR `regelStufeAbarbeiten(regelId)` (lib/crm/followup-regel-server.ts) — sie nimmt nur die
+  Kennung der Regel, sendet über `inboxSenden` (`automatisch`, § 7 UWG/Art. 18 dort), ohne Modell, ohne Einsetzen. Kein zweiter Sendeweg, kein anderer Aufrufer von
+  `inboxSenden` in diesen Dateien (Wächter).
+- **EIN Entscheid** `stufenEntscheid` (lib/crm/followup-regel.ts, rein) in dieser Strenge: Person darf nicht mehr / Art. 18 · Werbesperre · rote Mail-Ampel · Adresse geändert ·
+  Kontakt weg → Regel ENDET (keine Karte) · Antwort bzw. Rückläufer seit dem Anlegen → Regel endet („Antwort kam“, alle folgenden Stufen entfallen) · Freigabe nicht belegt
+  (Karte im Stapel „freigegeben“ von der Person der Regel, sonst der Eintrag in den Manni-Entscheidungen) · Fingerabdruck weicht ab (`stufenAbdruck` über Betreff + Text +
+  Kontakt + Adresse + Postfach) · Regel ohne Automatik freigegeben · Schalter aus · Postfach nicht nutzbar · Antwort-Prüfung nicht möglich → **Karte zum Klick** (eine
+  gewöhnliche Karte der neuen Mail, `mail_neu_vorbereiten`) · Not-Aus · außerhalb des Fensters (werktags 8–18 Uhr Berlin) · Tagesgrenze (20 je Person) → warten · sonst senden.
+- **Höchstens einmal je Stufe:** „sendet“ wird in der Sperre des Bestands gesetzt (mit Tageszähler), BEVOR gesendet wird, dazu `einmalig`; scheitert oder bricht der
+  Versand ab, geht die Stufe als Karte zum Klick — nie ein zweiter automatischer Versuch.
+- **„Keine Antwort“** = keine eingehende Mail einer Adresse des Kontakts seit dem Anlegen in den EIGENEN Spiegeln der Person (`antwortInKoepfen`, dieselbe Erkennung wie
+  `rueckflussArt` des Kampagnen-Motors) und keine Aktivität `antwort`/Gespräch am Kontakt (`reaktionInAktivitaeten`). Fail-closed: geprüft gilt nur, wenn der Spiegel des
+  Absender-Postfachs lesbar ist und sein letzter Abgleich ≤ 90 Minuten alt. Schreibt lib/inbox/verlauf.ts eine NEUE `antwort`, enden laufende Regeln sofort
+  (`antwortEingegangen`) und offene Follow-ups des Kontakts werden mit Anlass `antwort` markiert (`antwortMarkieren` — nur markieren, nichts löschen).
+- **Schalter der Instanz „Automatische Follow-ups“** (Vorgabe AUS; setzt nur ein Inhaber aus seiner Sitzung, `POST /api/crm/followup-regel { aktion: 'schalter' }`, Erklärung
+  `followup.automatik`): automatisch gesendet wird nur, wenn die Karte „automatisch“ angesagt hat UND der Schalter beim Klick UND am Stichtag an ist (`regel.automatik`).
+  Der KI-/Hintergrund-Schalter ist keine Freigabe; Not-Aus hält an.
+- **Bestand** `followup-regeln--<haushalt>` (IN_BUSINESS; Regeln mit Fingerabdruck, Schalter, Tageszähler) — EINE Schreibstelle followup-regel-server.ts. Sicht: nur die
+  Person der Regel (`regelnVon`; Route GET, `followup_regeln_lage` — nie Mailtext). Inhaber und volle Mitglieder (`darfSteuern`), ein Konto „nur Business“ legt keine an.
+  Art. 15/17 über person-weitere.ts (Regeln der Person fallen ganz weg), Konto-Export/-Löschen in konto-daten.ts, VVT `vv-followup-regel`, beendete Regeln 180 Tage
+  (`regelnNachFrist`, täglich im Lauf). CRM: je Stufe ein Follow-up Art `mail` (`fu-v-fr…`, über `/api/crm/followup`); Senden erledigt es (die Route schreibt die Aktivität).
+- **Takt:** `followupRegelnImTakt` (app/api/manni/takt, alle 5 Min., `laufInArt('followup-regeln')`) und Morgenlauf-Schritt „Follow-up-Regeln“. Oberfläche:
+  `components/os/crm/FollowupRegelnKarte.tsx` (Follow-up › Fällig: eigene Regeln, Abbrechen, Schalter). Neue Leitplanke = Feld in `StichtagLage` + Zweig in `stufenEntscheid` + Test.

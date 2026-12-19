@@ -24,7 +24,7 @@ export async function postfachHinzufuegen(person: string, b: Record<string, unkn
   const e = await neuesPostfachPruefen(b, demoErlaubt());
   const { imap } = serverAus(e.anbieter, { imap: e.imap, smtp: e.smtp });
   const v = VOREINSTELLUNGEN[e.anbieter];
-  const pr = await verbindungPruefen({ anbieter: e.anbieter, imap, benutzer: v.imapBenutzer(e.adresse), passwort: e.passwort, adresse: e.adresse });
+  const pr = await verbindungPruefen({ anbieter: e.anbieter, imap, benutzer: e.benutzer ?? v.imapBenutzer(e.adresse), passwort: e.passwort, adresse: e.adresse });
   const p = await postfachAnlegen(person, { ...e, ordner: pr.ordner, idle: pr.idle });
   void imapAbgleichen(person, p.id).catch(() => { /* der Fehler steht im Stand, der Takt versucht es wieder */ });
   return p;

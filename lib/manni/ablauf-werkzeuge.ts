@@ -219,6 +219,8 @@ export const ABLAUF_WERKZEUG_DEFS = [
           properties: {
             text: { type: 'string', minLength: 1, maxLength: PH.naechsterZeichen, description: 'Der nächste Schritt' },
             datum: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$', description: 'Wann (JJJJ-MM-TT)' },
+            // 19.12. (Paket „Kette“): nur die Power Hour wertet sie aus — mit Uhrzeit steht zusätzlich ein Follow-up mit Uhrzeit am Kontakt.
+            uhrzeit: { type: 'string', pattern: '^([01]\\d|2[0-3]):[0-5]\\d$', description: 'Power Hour, optional: Uhrzeit HH:MM (24 Stunden), wenn die Person eine nennt („Rückruf Dienstag um 14 Uhr“ → 14:00)' },
           },
           required: ['text', 'datum'],
           additionalProperties: false,

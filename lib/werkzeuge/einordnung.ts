@@ -89,6 +89,9 @@ export const EINORDNUNG: Readonly<Record<string, Einordnung>> = {
   datei_eingang: z('lesen', { fremd: 'datei-eingang', gekapselt: true }),
   datei_importieren: z('geld'),
   datei_ablegen: z('intern'),
+  // 19.12. (Gespräch → Kontakt, lib/manni/gespraech-auswerten-server.ts): liest ein Transkript (Text Dritter, Quelle `meeting` = vertraulich) und legt NUR
+  // Karten über crm_vorschlag — kapselt selbst; danach gilt das Gespräch als „fremd gelesen“. Kategorie über die Gruppe `markttraktion` (crm).
+  gespraech_auswerten: z('vorschlag', { fremd: 'meeting', gekapselt: true }),
   starte_auftraege: z('intern'),
   // ── Wissen, Gedächtnis, Bauplan ─────────────────────────────────────────────────────────────────────────────────────────
   suche_wissen: z('lesen', { fremd: 'notizen' }),
@@ -107,6 +110,15 @@ export const EINORDNUNG: Readonly<Record<string, Einordnung>> = {
   // Rechteklasse `aussen`: gesendet wird allein auf den Klick aus der eigenen Sitzung). Empfänger nur als Kontakt-Kennung; die Antwort an das Modell
   // trägt nur Kennungen und die maskierte Adresse (kein Text Dritter). Gruppe „kontakte“ → Bereich Business, KI-Kategorie „crm“.
   mail_neu_vorbereiten: z('vorschlag'),
+  // 19.12.: Follow-up-Regel (lib/manni/followup-regel-werkzeuge.ts) — `…_vorbereiten` legt NUR eine Karte (Stapel-Art „followup-regel“, Rechteklasse
+  // `aussen` an der Karte: frei nur per Klick aus der eigenen Sitzung); die Lage trägt nur Kennungen, Daten, Zustände und den eigenen Betreff;
+  // Abbrechen nimmt eine eigene, noch nicht gesendete Automatik zurück. Gruppe „kontakte“ → Bereich Business, KI-Kategorie „crm“.
+  followup_regel_vorbereiten: z('vorschlag'),
+  followup_regeln_lage: z('lesen'),
+  followup_regel_abbrechen: z('intern'),
+  // 19.12.: Angebot/Rechnung mit PDF aus dem Postfach der Gesellschaft — legt nur die Karte; eigene Postfächer mit Bereich (nur eigene Angaben).
+  beleg_mail_vorbereiten: z('vorschlag'),
+  postfaecher_lage: z('lesen'),
   // ── Gesundheit, Einkauf (Privat) ────────────────────────────────────────────────────────────────────────────────────────
   gesundheits_index: z('lesen'),
   trainingsplan_lesen: z('lesen'),
@@ -281,7 +293,14 @@ export const EINORDNUNG: Readonly<Record<string, Einordnung>> = {
   // 19.12. (Runde 2, Paket K, lib/manni/kanaele-werkzeuge.ts): Kennungen für Website/Social/Brevo/WhatsApp — nur Kennungen, Zahlen, Zustände, eigene Titel
   // (kein Text Dritter, keine Adresse/Nummer); die Nachricht über Brevo-Vorlage bzw. WhatsApp legt nur eine Karte (Antwort nur Kennungen).
   kanaele_stand: z('lesen'),
+  // 19.12. (Kampagne aus Gesprächen, lib/manni/kampagne-aus-gespraechen-server.ts): die Muster stammen aus Notizen über Dritte — das Werkzeug kapselt
+  // selbst (Kopf nur Zahlen und eigene Listen-Namen); die Kampagne legt nur eine Karte (die Karte trägt aussen: nur Klick aus der eigenen Sitzung).
+  gespraeche_muster: z('lesen', MT),
+  kampagne_aus_gespraechen_vorbereiten: z('vorschlag'),
   kanal_nachricht_vorbereiten: z('vorschlag'),
+  // 19.12. (lib/manni/extern-oeffnen.ts): EIN Knopf „LinkedIn/WhatsApp/Anruf/Mail öffnen“ für einen Kontakt — Adresse nur aus der Kartei und durch die
+  // Allowlist, nichts gesendet. Ans Modell nur Kennung und Kanal (kein Text Dritter), deshalb ohne Fremd-Quelle.
+  extern_oeffnen: z('lesen'),
 };
 
 /**

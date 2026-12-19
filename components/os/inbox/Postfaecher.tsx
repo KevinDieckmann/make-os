@@ -81,6 +81,10 @@ function Hinzufuegen({ d, onFertig, gmail, onGeaendert, meldung }: { d: Antwort;
   const [bereich, setBereich] = useState('');
   const [name, setName] = useState('');
   const [absenderName, setAbsenderName] = useState('');
+  // 19.12.: abweichender Anmeldename (eigene Domain in iCloud, eigener Server mit Kontonamen) — leer = wie die Adresse.
+  const [anmeldename, setAnmeldename] = useState('');
+  const [smtpAnmeldename, setSmtpAnmeldename] = useState('');
+  const mitAnmeldename = anbieter === 'icloud' || anbieter === 'eigen';
   const [imap, setImap] = useState({ host: '', port: '993' });
   const [smtp, setSmtp] = useState({ host: '', port: '465', sicherheit: 'ssl' });
   const [laeuft, setLaeuft] = useState(false);
@@ -93,6 +97,8 @@ function Hinzufuegen({ d, onFertig, gmail, onGeaendert, meldung }: { d: Antwort;
     const r = await senden('/api/inbox/postfaecher', {
       aktion: 'hinzufuegen', anbieter, adresse, passwort, bereich, ...(name.trim() ? { anzeigename: name.trim() } : {}), ...(absenderName.trim() ? { absenderName: absenderName.trim() } : {}),
       ...(a?.eigeneServer ? { imap: { host: imap.host.trim(), port: Number(imap.port) }, smtp: { host: smtp.host.trim(), port: Number(smtp.port), sicherheit: smtp.sicherheit } } : {}),
+      ...(mitAnmeldename && anmeldename.trim() ? { anmeldename: anmeldename.trim() } : {}),
+      ...(a?.eigeneServer && smtpAnmeldename.trim() ? { smtpAnmeldename: smtpAnmeldename.trim() } : {}),
     });
     setLaeuft(false);
     if (r.d.ok) { setPasswort(''); onFertig(String(r.d.text ?? 'Verbunden.')); return; }
@@ -133,6 +139,16 @@ function Hinzufuegen({ d, onFertig, gmail, onGeaendert, meldung }: { d: Antwort;
               <Feldzeile label="SMTP-Server"><input value={smtp.host} onChange={e => setSmtp({ ...smtp, host: e.target.value })} placeholder="smtp.anbieter.de" style={eingabe} /></Feldzeile>
               <Feldzeile label="Port"><input value={smtp.port} onChange={e => setSmtp({ ...smtp, port: e.target.value, sicherheit: e.target.value === '587' ? 'starttls' : 'ssl' })} inputMode="numeric" style={eingabe} /></Feldzeile>
             </div>
+          )}
+          {mitAnmeldename && (
+            <Feldzeile label={anbieter === 'icloud' ? 'Anmeldename (nur bei eigener Domain: deine iCloud-Adresse)' : 'Anmeldename (nur falls er von der Adresse abweicht)'}>
+              <input value={anmeldename} onChange={e => setAnmeldename(e.target.value)} autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder={anbieter === 'icloud' ? '…@icloud.com' : 'leer lassen = die E-Mail-Adresse'} style={eingabe} data-inbox="anmeldename" />
+            </Feldzeile>
+          )}
+          {a?.eigeneServer && (
+            <Feldzeile label="Anmeldename für den Postausgang (nur falls anders als beim Posteingang)">
+              <input value={smtpAnmeldename} onChange={e => setSmtpAnmeldename(e.target.value)} autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="leer lassen = wie oben" style={eingabe} data-inbox="smtp-anmeldename" />
+            </Feldzeile>
           )}
           {a?.sendeHinweis && <div style={{ fontSize: TYP.bedien, color: C.inkLeise }}>{a.sendeHinweis}</div>}
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>

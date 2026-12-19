@@ -605,3 +605,119 @@ laufend}` nur Business über `ROUTEN_BEREICH`“. Geblieben ist: die festen CEO-
 - **Nie geraten** wird bei `VORLAGE_NIE_RATEN` (Empfänger, Betrag/Preis, Kennung, Gesellschaft, was gelöscht wird) — das erzwingen weiter die Werkzeuge selbst
   („Rückfrage nötig: …“). Diese Ablehnungen nie lockern, um „Vorlage zuerst“ zu erfüllen.
 - Neues Werkzeug, das eine Karte vorbereitet → Name in `VORLAGE_WERKZEUGE` (kimmi-Route). Wächter `tests/manni-vorlage-zuerst.test.ts`.
+
+## Paket „Kette“ — in der Power Hour ohne Umwege (19.12.; Wächter `tests/manni-kette-ablauf.test.ts`, `tests/manni-kette-angebot.test.ts`)
+- **Bezug aus dem laufenden Ablauf** (`lib/manni/ablauf-bezug.ts`): schickt der Browser keinen Bezug, liest `/api/kimmi` den Datensatz des AKTUELLEN Schritts selbst
+  (`ablaufBezugFuer`: nur eigene Abläufe über `ablaeufeLesen`, nur Business, nur was `crmSicht` zeigt — Art. 18 nie; Power Hour: dazu der Deal der Karte) und hängt
+  `ablaufBezugHinweis` in den VARIABLEN Teil des Auftrags (nur Kennungen, bewusst ohne „lies zuerst nach“ — Nachlesen macht das Gespräch „fremd gelesen“). Die
+  Werkzeug-Wahl bekommt dann den Vertrieb mit `crm_vorschlag`. Rein und browser-sicher: `schrittBezug` (lib/manni/crm-bezug.ts). Die Schritt-Leiste schickt den Bezug
+  bewusst NICHT mit (das Dock hielte ihn über den Schrittwechsel fest — der Server-Bezug wechselt mit dem Schritt).
+- **Angebot als Folge** (`lib/manni/angebot-kette.ts`): `crm_vorschlag` Art `angebot_entwurf` mit `danach: 'stellen' | 'senden'` (nur auf ausdrücklichen Wunsch; an der Karte
+  sichtbar, in der Eingabe `_danach`). Nach dem Ja legt die Stapel-Art „crm“ die Karte `angebot_stellen` (bei „senden“ mit Feld `danach: 'senden'`, das nie an die Route
+  geht), nach DEREN Ja die Stapel-Art „manni“ die Karte zum Versenden. Jede Folgekarte ist eine eigene Karte der Klasse außen; die Kette selbst führt nichts aus.
+  **Versandweg an EINER Stelle:** `angebotSendenKarte` — Postfach der Gesellschaft, sobald `belegMailVorbereiten` (mail-neu.ts) da ist und genau eines angebunden ist
+  (`angebotVersandwegFuer`); mehrere Postfächer/nur Gmail/kein Weg → keine Karte, der Satz nennt den Grund; sonst die Aktion `angebot_senden`. Neuer Weg: NUR dort.
+  `mitEntwurfsEmpfaenger`: die Karte „Angebot stellen“ zeigt für einen ENTWURF den Empfänger aus Kontakt + Firma (ein Entwurf trägt noch keinen — vorher gab es für
+  keinen Entwurf eine Karte zum Stellen).
+- **Uhrzeit:** `crm_vorschlag` Art `followup` nimmt `uhrzeit` (HH:MM, `uhrzeitAus` — ungültig → abgelehnt mit Satz, nie still weggelassen), zeigt sie an der Karte und reicht
+  sie an `/api/crm/followup`. Power Hour: `naechster.uhrzeit` (optional) → nach dem Festhalten ein Follow-up MIT Uhrzeit am Kontakt (feste Kennung je Ablauf und Karte;
+  `naechsterSchritt` am Kontakt bleibt Text + Tag). „Anruf/Rückruf/Telefonat am <Tag> um <Uhrzeit>“ = EIN Follow-up Art `anruf` + auf Wunsch `termin_vorbereiten`.
+- **Termin mit Kontakt-Bezug:** `termin_vorbereiten` `anlegen` nimmt `kontakt` (c-…, optional `deal`) OHNE Einladung (`terminBezugPruefen`: nur Business, nur sichtbare
+  Kontakte, Art. 18 nie, Deal nur am Kontakt; beim Ja erneut geprüft → 409). Die Route bekommt `bezug` (nur Kennungen); Rechteklasse bleibt `intern`.
+
+## Versand über das Postfach der Gesellschaft (19.12. spät; Wächter `tests/manni-postfach-versand.test.ts`)
+- **Regel des Inhabers:** Angebote und Mails einer Gesellschaft gehen aus dem eigenen Postfach DIESER Gesellschaft (Bereich des Postfachs = Gesellschaft, Inbox › Postfächer).
+  `absenderWaehlen(person, wunsch?, bevorzugt?, { streng, name, sonst })` (lib/manni/mail-neu.ts): genau ein Postfach der Gesellschaft → dieses (an der Karte im `anlass` genannt);
+  mehrere → Rückfrage mit genau diesen; keins → mit `streng` der Satz „Für <Gesellschaft> ist kein Postfach angebunden — Inbox › Postfächer“ (nie still ein anderes; ein anderes
+  eigenes Business-Postfach nur, wenn die Person es als `postfach` nennt). `mail_neu_vorbereiten` leitet die Gesellschaft aus dem Kontakt ab (`gesellschaftFuerKontakt`: aktives
+  Mandat, offener Deal, gestelltes Angebot — nur wenn eindeutig); die Mahn-Mail bleibt beim bisherigen, nicht strengen Verhalten. Antworten (`mail_antwort_vorbereiten`) gehen
+  weiter aus dem Postfach des Gesprächs.
+- **`beleg_mail_vorbereiten`** (Vertrag `vorschlag`, Gruppe `kontakte` → nur Business; Felder NUR `angebot` | `rechnung` | `postfach`): ein GESTELLTES Angebot bzw. eine gestellte
+  Rechnung MIT PDF als Karte der Art `mail` (Werkzeug der Karte = `mail_neu_vorbereiten`, `_art: 'beleg'`, `rechte: 'aussen'`). Empfänger = Kontakt des Belegs, Betreff/Text = die
+  Vorlage (`mailVorlage` + Begleit-Mail des Hauptprodukts, unterschrieben mit dem Namen der Gesellschaft; Rechnung `rechnungMail`), fester Nachsatz `_fuss` = Datenschutzhinweis
+  (Pflicht wie bei Brevo, sonst 409). Änderbar nur `betreff` und `text`. Beim Klick: Beleg noch gestellt, dieselbe Person, GENAU dasselbe PDF (Kennung + Prüfsumme) — sonst 409;
+  gesendet über `inboxSenden` mit `beleg` + `anhaenge` (derselbe Weg wie der Knopf „Über <Postfach> senden (mit PDF)“, lib/inbox/beleg-versand.ts prüft und vermerkt). Konto „nur
+  Business“ → abgelehnt (`BELEG_NUR_VOLL`). Für andere Aufrufer: `belegMailVorbereiten(person, { art, id }, { postfach? })`.
+- **EIN Entscheid über den Versandweg eines Angebots:** `angebotVersandweg` (rein) / `angebotVersandwegFuer(person, gesellschaft)` in lib/manni/angebot-versandweg.ts —
+  Postfach der Gesellschaft, sonst Brevo (`angebot_senden`), sonst Gmail-Entwurf. Neue Stellen, die ein Angebot verschicken wollen, fragen diese Funktion.
+- **`postfaecher_lage`** (lesen, Gruppe `inbox`): nur die EIGENEN Postfächer der Sicht mit Bereich und eigener Adresse — nie Passwort, Anmeldename, Server, nie ein fremdes Postfach.
+- **Postfach anbinden:** optionaler „Anmeldename“ im Formular (`anmeldenameAus`, lib/postfach/register.ts) für eine eigene Domain in iCloud (iCloud-Adresse des Apple-Kontos) und
+  eigene Server mit Kontonamen; ohne Angabe gilt die Regel des Anbieters wie bisher.
+
+## Gespräch → Kontakt (19.12.; Wächter `tests/manni-gespraech-auswerten.test.ts`, `tests/manni-gespraech-auswerten-server.test.ts`)
+- **`gespraech_auswerten`** (lib/manni/gespraech-auswerten.ts rein · gespraech-auswerten-server.ts; Vertrag `vorschlag`, Fremd-Quelle `meeting` = vertraulich, kapselt selbst,
+  Gruppe `markttraktion` → nur Modus Business): GENAU eine Quelle — `datei` (d-… aus dem Chat-Anhang, gelesen wie `datei_lesen`, nur Business-Dateien), `text` (eingefügt bzw.
+  über das Diktat des eigenen Servers gesprochen, ≤ 20.000 Zeichen), `meeting`/`termin` (Protokoll im Bestand `meetings`, nur lesen). Ohne Quelle: Liste der Protokolle der
+  letzten 14 Tage. Bezug `kontakt`/`deal`, sonst aus dem Termin (`bezugWaehlen`: eindeutig → genommen + „Angenommen: …“, mehrdeutig → Rückfrage, Art. 18 → nichts).
+- **Modelle:** Auswertung mit dem KLEINEN Modell der Instanz (`stufenModelle().schnell`), Transkript nur in `fremd()`, in Abschnitten (24.000 Zeichen, höchstens 5 — darüber
+  Grenze, nie gekürzt); nur der Mail-Entwurf mit `ausgewogen`, und der sieht NUR die geprüften Stichpunkte. Beide über `askText` mit `ki: { lauf: 'gespraech', … }`; im
+  Hintergrund läuft das Werkzeug nie.
+- **Karten** nur über den vorhandenen Aufrufweg `fuehreAus('crm_vorschlag', …)` mit der Marke „fremd gelesen“: `aktivitaet` (Notiz in eigenen Worten), `followup` (genanntes
+  Datum, sonst heute + 3 als Annahme), `aufgabe`, `nachricht_entwurf` (Text zum Kopieren), `angebot_entwurf` nur mit Produkten der Liste zu Listenpreisen. Nie eine neue Art,
+  nie ein zweiter Schreibweg. Aus dem Transkript kommt NIE ein Empfänger, eine Adresse, ein Betrag: Punkte mit Adresse/Link fallen ganz weg, ebenso Wortlaut (≥ 60 Zeichen am
+  Stück) und Gesundheit/Privates (`extraktSaeubern`, gezählt und der Person genannt). Das Transkript wird nicht gespeichert und nicht in die Akte kopiert.
+- **Glocke:** `auswertungAnbieten` (aufgerufen nach `POST /api/state/meetings`) meldet der speichernden Person EINMAL neutral „Protokoll liegt bereit“ (Art `zoe`, ohne Namen),
+  wenn am Termin ein nicht eingeschränkter Kontakt hängt — ohne Modell; ausgewertet wird erst auf Zuruf.
+- **Offen:** `crm_vorschlag` setzt an seinen Karten kein `fremdGelesen` (auch sonst nicht) — „Ja per Wort“ sperrt das Gespräch (ja.ts), nicht die Karte. Meet-Transkripte
+  aus Google Drive holt nichts von selbst (bräuchte den Scope `drive.readonly` bzw. `drive.meet.readonly` in lib/google/verbindung.ts + neue Zustimmung + Empfänger-Register).
+
+## Vision Control am Handy — EIN ruhiger Bildschirm (19.12.; Wächter `tests/manni-handy.test.ts`)
+- **Wo:** nur das Vollbild-Gespräch `/os/manni?chat=1` bei ≤ 720 px (`useHandyGespraech`, dieselbe Bedingung wie das CSS `data-mission-chat`). Regeln rein in
+  `components/os/manni/handy.ts`, Bausteine `HandyTeile.tsx` (Kopf, Menü, Vorschläge, Mikrofon, Schritt-Karte, Tastatur) und `FreigabenBlatt.tsx`; CSS NUR im Abschnitt
+  „Vision Control · Handy“ (jede Regel hängt an `data-mission-chat`, `data-manni-tastatur`, `.mission-dock[data-handy]` oder einer `manni-handy-`Klasse). Am Rechner
+  ändert davon nichts etwas — im Dock hängt jeder Zweig an `handy`.
+- **Sprechen:** der Mikrofon-Knopf startet per Tipp und endet per Tipp oder Stille; halten und loslassen geht auch (`mikroBeimDruecken`/`mikroBeimLoslassen`). Kann der Server
+  nicht zuhören, bleibt der Knopf und erklärt, was trotzdem geht — nie ein toter Knopf, nie eine erfundene Erkennung. Bilder werden nicht gelesen (keine Texterkennung).
+- **Vorschläge:** höchstens vier aus `HANDY_EINSTIEGE` (lib/manni/einstiege.ts); eine `vorlage` legt einen Rahmen ins Feld, der gesprochene Satz kommt hinein (`vorlageMitSatz`).
+- **Freigaben:** Blatt von unten, eine Karte nach der anderen, entschieden NUR durch Tippen auf einen Knopf (nie Wischen — der Wächter prüft, dass am Blatt und an der Karte
+  keine Berührungs-/Zieh-Ereignisse hängen); derselbe Weg wie am Rechner (`karteEntscheiden`, Stand, `per: 'klick'`).
+- **Das Besprochene öffnen:** am Handy NIE `router.push` aus dem Gespräch, sondern `buehneOeffnen`/`imBlattOeffnen` (buehne-oeffnen.ts) — die Ansicht liegt als Blatt über dem
+  Gespräch (mehrere als Reiter, `dazu`), „‹“ und die Zurück-Geste führen zurück (ein eigener Verlaufsschritt, `manniBlatt`). Die Akte folgt dort nicht von selbst.
+
+## Kampagne aus Gesprächen (19.12.; Wächter `tests/manni-kampagne-gespraeche.test.ts`)
+Wunsch des Inhabers: „Schau auf Basis der letzten 50 Gespräche, dass wir eine Kampagne mit Sonderangeboten erstellen … E-Mail-Reihe mit Follow-ups, evtl. ein
+Zwischen-Anruf … und ich will direkt alles freigeben.“ Kein neuer Bestand, kein zweiter Sendeweg.
+- **`gespraeche_muster`** (lesen, Fremd-Quelle `markttraktion`, kapselt selbst; Gruppe `markttraktion` → nur Business): „Gespräch“ = EINE Regel `istGespraech`
+  (lib/crm/gespraeche-muster.ts: Aktivität Gespräch · Meeting · Antwort · Anruf mit Gesprächs-Ergebnis · Notizvorlage mit Bedarf/Signalen/Erkenntnissen), gelesen nur über
+  `crmSicht` (Art. 18 fehlt ganz). Gezählt wird ohne Modell (Einwände über `einwaendeErkennen`, Produkte der Produktliste, Branchen, Phasen); EIN Modellaufruf für die
+  Synthese (lib/crm/gespraeche-muster-server.ts: Auszüge ohne Namen/Adressen/Nummern über `namenEntferner`, in `fremd()`, KI-Tor `crm`, Stufe „ausgewogen“). Die Antwort
+  wird gesäubert (`syntheseSaeubern`: keine Namen, nichts, was nach Preis aussieht) und steht NUR im gekapselten Block; der Kopf trägt Zahlen. Ohne KI bleiben die Zahlen.
+- **`kampagne_aus_gespraechen_vorbereiten`** (Vertrag `vorschlag`, in `VORLAGE_WERKZEUGE`): legt EINE Karte der Stapel-Art `kampagne` (`rechte: 'aussen'`, alle Felder mit `_`
+  → nichts änderbar, „Ändern & freigeben“ 409). Regeln rein in lib/manni/kampagne-aus-gespraechen.ts: **Zielliste** `zielliste`/`zielGrund` — nur GRÜNE Mail-Ampel; Werbesperre,
+  rote Ampel (keine Rechtsgrundlage), gelbe Ampel, Kreis A, fehlende/unzustellbare Adresse, laufende andere Reihe sind draußen und stehen gezählt an der Karte; höchstens
+  `KAG.ziele` (= eine Freigabe des Motors). **Reihe** `reiheAus` → Sequenz des Motors (Mails mit Tag, optional EIN Anruf-Schritt), geprüft mit `sequenzPruefen`. **Preis-Wächter**
+  `preisWaechter`: ein Betrag ist Listenpreis des gewählten Produkts (`produktFinden`, nur aktiv) oder steht in der ausdrücklichen Angabe der Person (`sonderangebot`, an der
+  Karte „ABWEICHEND …“, Titel „Prüfen · …“); Rabatt-/Gratis-Worte ohne Angabe → Rückfrage. Nie lockern. Konto „nur Business“ bekommt keine Karte (`darfSteuern`).
+- **Freigabe = genau der Weg des Kampagnen-Motors**, „wie ein Klick“ über dessen Routen (lib/manni/kampagne-aus-gespraechen-server.ts `klick`, Kopf `x-make-user`, nie der
+  Dienstschlüssel): `planen` (eigen) → `teil` (Name, Kanal Mail, Personen — Personen-Schranke der Route) → `sequenz` → Status aktiv → `vorbereiten` → `freigeben` der Entwürfe des
+  ERSTEN Schritts. Vorher frisch geprüft: jede Person der Karte (Art. 18/Werbesperre/Ampel — wer nicht mehr darf, fällt heraus, dazu kommt nie jemand), Listenpreis unverändert,
+  Postfach noch eigen und Business; die gespeicherte Reihe muss wörtlich die der Karte sein. Nur Sitzung, nur `darfSteuern`, nur die Person der Karte.
+  **Der Motor kennt keine Vorab-Freigabe für Schritte ohne Entwurf — die wird NICHT daneben gebaut:** spätere Schritte entstehen zum Zeitplan aus denselben Texten; dasselbe
+  Werkzeug mit `kampagne=<kp-…>` legt je Schritt die Karte „Nächste Mails der Reihe freigeben“ (nur unveränderte Entwürfe ohne gelbe Ampel; Vorlage geändert → 409). Senden,
+  Drossel, Abmeldelink, Rückfluss (Antwort stoppt die Reihe) bleiben allein beim Motor. Abbruch mittendrin: nichts ist freigegeben; die Marke in der Notiz der Kampagne
+  (`kampagnenMarke`) lässt einen erneuten Klick dieselbe Kampagne fortsetzen.
+- **Stand:** `marketing_stand` mit `nur=kampagne` + `kennung` (Ziele je Zustand, Mails je Status, Antworten — nur Zahlen, `reiheStandText`). Werkzeug-Wahl: eigener Bereich
+  `kampagne-gespraeche` (nur Modus Business); die Karte steht dort vorn.
+
+## Follow-up-Regel im Gespräch (19.12.; Regeln in `lib/crm/CLAUDE.md` › „Follow-up-Regel“, Wächter `tests/followup-regel-server.test.ts`)
+- `followup_regel_vorbereiten` (lib/manni/followup-regel-werkzeuge.ts; Vertrag `vorschlag`, Gruppe `kontakte` → nur Business, eigener Bereich `followup-regel` der Werkzeug-Wahl):
+  legt NUR die Karte der Stapel-Art `followup-regel` (`rechte: 'aussen'`, Kopfsatz „WIRD AM <Datum> AUTOMATISCH GESENDET, wenn bis dahin keine Antwort da ist“ bzw. „ALS KARTE
+  ZUM KLICK VORGELEGT“, je Stufe der ganze Text). Empfänger nur Kontakt-Kennung, Prüfungen und Absenderwahl aus mail-neu.ts (`empfaengerPruefen`, `absenderWaehlen`); keine
+  Platzhalter. Die Regel entsteht erst in `FOLLOWUP_REGEL_STAPEL_ART.freigeben` (prüft `opt.sitzung` selbst, nur die Person der Karte, Karte von heute, „Ändern & freigeben“
+  nur `betreff`/`text` bzw. `betreff_2`/`text_2` …). Das ist die EINE dokumentierte Ausnahme „Versand ohne Klick am Tag selbst“ — kein anderes Werkzeug darf so etwas bauen.
+- `followup_regeln_lage` (lesen; nur eigene Regeln: Kennungen, Stichtage, Zustände, eigener Betreff — nie Mailtext, Adresse, Name) und `followup_regel_abbrechen` (intern,
+  Register frei: nimmt nur eine eigene, noch nicht gesendete Automatik zurück; nach fremdem Text macht die Hülle daraus eine Karte).
+- Manni sagt der Person, was gilt (Antwort des Werkzeugs: Automatik an oder aus) und behauptet nie, die Regel laufe schon, bevor die Karte freigegeben ist.
+
+## Kontakt extern öffnen — LinkedIn, WhatsApp, Anruf, Mail als Knopf (19.12.; Wächter `tests/manni-extern-oeffnen.test.ts`)
+Wunsch des Inhabers: „öffne WhatsApp von …“, „öffne das LinkedIn“ — die Strategie läuft in MAKE OS, die Person ist mit einem Klick dort.
+- `extern_oeffnen` (lib/manni/extern-oeffnen.ts, Vertrag `lesen`, Register frei, Gruppe markttraktion → nur Business; Bereich `extern` in der Werkzeug-Wahl): liest EINEN
+  Kontakt über `crmSicht` (Kennung oder eindeutiger Name — nie eine Nummer/URL/Adresse aus der Eingabe) und baut EINEN Knopf: LinkedIn (gespeichertes Profil, sonst
+  Personensuche Name + Firma) · `linkedin-suche` · WhatsApp (`wa.me`, nur Handynummer der Akte, optional `text`) · `telefon` (`tel:`) · `mail` (`mailto:` mit Adresse der Akte,
+  optional `betreff`/`text`). Gesendet und gespeichert wird NICHTS. Art. 18 → nichts; Werbesperre → Hinweis am Knopf, öffnen bleibt erlaubt. Ohne `kontakt` der Kontakt des
+  aktuellen Ablauf-Schritts (`ablaufBezugFuer`, nur gelesen). Privat: das Kontaktbuch trägt keine Nummern → nicht verfügbar.
+- **EINE Allowlist** `externArt`/`externKnopfAus` (lib/manni/extern-adresse.ts, rein, ohne Imports): nur https linkedin.com (`/in|pub/…`, Personensuche), https wa.me (Ziffern,
+  nur `text`), `tel:+…`, `mailto:` mit EINER schlichten Adresse und nur `subject`/`body`. Geprüft im Werkzeug, in /api/kimmi (Antwortfeld `extern`, nur aus dem Ergebnis von
+  `extern_oeffnen`, höchstens vier) und im Dock vor dem Zeichnen. Ans Modell nur Kennung + Kanal (keine Adresse, kein Name).
+- Oberfläche: `ExternKnoepfe` in DockGespraech.tsx — `<a>` mit `rel="noopener noreferrer"`, https im neuen Tab, tel:/mailto: über die App des Geräts; nie `window.open` ohne Klick.
+  Die Knöpfe gehören zum Zug und werden nicht im Faden gespeichert (nach Neuladen weg — einfach erneut fragen). Neuer Kanal = Zeile in `EXTERN_KANAELE` + Regel in `externArt` + Test.

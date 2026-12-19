@@ -100,6 +100,14 @@ const httpsOk = (v: string) => /^https:\/\/[^\s]{3,}$/.test(v);
 const text = (v: unknown, n = 300) => String(v ?? '').replace(/\u0000/g, '').trim().slice(0, n);
 const TAG = /^\d{4}-\d{2}-\d{2}$/;
 const tagOk = (v: unknown) => (typeof v === 'string' && TAG.test(v) ? v : undefined);
+/** Uhrzeit HH:MM (00:00–23:59) — dieselbe Form, die `/api/crm/followup` annimmt. */
+export const UHRZEIT = /^([01]\d|2[0-3]):[0-5]\d$/;
+/** Optionale Uhrzeit prüfen (rein): fehlt → ohne; falsche Form → abgelehnt mit Satz. */
+export function uhrzeitAus(v: unknown): { ok: true; uhrzeit?: string } | { ok: false; fehler: string } {
+  if (v === undefined || v === null || v === '') return { ok: true };
+  if (typeof v === 'string' && UHRZEIT.test(v.trim())) return { ok: true, uhrzeit: v.trim() };
+  return { ok: false, fehler: 'Fehlgeschlagen: uhrzeit ist HH:MM im 24-Stunden-Format (z. B. 14:00, 09:30) — oder fehlt ganz. Nichts vorgeschlagen.' };
+}
 const kurz = (t: string, n = 90) => (t.length > n ? `${t.slice(0, n - 1)}…` : t);
 const stand = (e: unknown) => (e ? fingerabdruck(e as Record<string, unknown>) : '');
 const liste = (v: unknown): string[] => (Array.isArray(v) ? v.map(x => text(x, 120)).filter(Boolean) : typeof v === 'string' && v.trim() ? v.split(',').map(x => x.trim()).filter(Boolean) : []);
@@ -187,6 +195,8 @@ async function planen(art: VorschlagArt, i: Eingabe, s: CrmSicht, opt: { fremd?:
       const f = tagOk(i.faellig); const t = text(i.text, 300);
       if (!t || !f) return fehlschlag('eingabe', 'Fehlgeschlagen: text und faellig (YYYY-MM-DD) sind Pflicht.');
       if (f < heute) return fehlschlag('eingabe', `Fehlgeschlagen: ${f} liegt in der Vergangenheit.`);
+      // 19.12. (Paket „Kette“): „Anruf am Dienstag um 14 Uhr“ — die Uhrzeit geht mit (die Route kann sie); ungültig → abgelehnt, nie still weggelassen.
+      const uhr = uhrzeitAus(i.uhrzeit); if (!uhr.ok) return fehlschlag('eingabe', uhr.fehler);
       const fa = (['anruf', 'mail', 'linkedin', 'termin', 'nachricht', 'sonstig'] as FollowUpArt[]).includes(i.followup_art as FollowUpArt) ? i.followup_art as FollowUpArt : 'sonstig';
       const deal = dealAus(s, i.deal); if (istFehler(deal)) return deal;
       const mandat = text(i.mandat, 80) ? crm.mandate.find(m => m.id === text(i.mandat, 80) || suchPasst([m.titel, m.kunde], text(i.mandat, 80))) : undefined;
@@ -204,8 +214,8 @@ async function planen(art: VorschlagArt, i: Eingabe, s: CrmSicht, opt: { fremd?:
       const zust = text(i.zustaendig, 20);
       return {
         titel: `${ART_TITEL.followup}: ${kurz(t, 60)}`, bezugId: k ? `kontakt:${k.id}` : `${bezug.art === 'chance' ? 'deal' : bezug.art}:${bezug.id}`,
-        nachher: [`${f} · ${fa}`, k && anzeigename(k), zust && `zuständig ${zust}`, hinweis].filter(Boolean).join(' · '),
-        eingabe: { art, bezug, ...(k ? { kontaktId: k.id } : {}), ...(firma ? { firmaId: firma.id } : {}), followupArt: fa, text: t, faellig: f, ...(zust ? { zustaendig: zust } : {}) },
+        nachher: [`${f}${uhr.uhrzeit ? ` um ${uhr.uhrzeit} Uhr` : ''} · ${fa}`, k && anzeigename(k), zust && `zuständig ${zust}`, hinweis].filter(Boolean).join(' · '),
+        eingabe: { art, bezug, ...(k ? { kontaktId: k.id } : {}), ...(firma ? { firmaId: firma.id } : {}), followupArt: fa, text: t, faellig: f, ...(uhr.uhrzeit ? { uhrzeit: uhr.uhrzeit } : {}), ...(zust ? { zustaendig: zust } : {}) },
       };
     }
     case 'followup_verschieben': {
@@ -400,6 +410,9 @@ async function planen(art: VorschlagArt, i: Eingabe, s: CrmSicht, opt: { fremd?:
       if (k?.werbesperre) return WERBESPERRE(k);
       const fi = firmaAus(s, i.firma); if (istFehler(fi)) return fi;
       const d = dealAus(s, i.deal); if (istFehler(d)) return d;
+      // 19.12. (Paket „Kette“, lib/manni/angebot-kette.ts): nur auf ausdrücklichen Wunsch der Person folgt nach dem Ja die Karte zum Stellen (und danach die zum Versenden).
+      const K = await import('./angebot-kette');
+      const danach = K.danachAus(i.danach); if (!danach.ok) return fehlschlag('eingabe', danach.fehler);
       // 18.12. („per Satz“, lib/manni/angebot-satz.ts): Positionen kommen aus der PRODUKTLISTE — Produkt nach Name oder Kennung, Listenpreis, Preis-Teile,
       // Optionen. Ein Preis aus der Eingabe gilt nur, wenn er dem Listenpreis entspricht; eigener Preis, Rabatt und freie Position nur mit der
       // ausdrücklichen Angabe der Person (`abweichung`, steht sichtbar an der Karte), nie nach fremdem Text. Fehlt etwas → Rückfrage statt Raten.
@@ -482,9 +495,9 @@ async function planen(art: VorschlagArt, i: Eingabe, s: CrmSicht, opt: { fremd?:
           summe && `netto ${A.euroCent(summe.gesamt.netto)} · brutto ${A.euroCent(summe.gesamt.brutto)}`,
           posHerkunft, zeilen.length && !abweichungen.length ? 'alle Preise aus der Produktliste' : '',
           abweichungen.length ? `ABWEICHEND vom Listenpreis — ${abweichungen.join('; ')}` : '',
-          'bleibt Entwurf — stellen und versenden sind eigene Klicks', link,
+          K.danachSatz(danach.danach), link,
         ].filter(Boolean).join(' · '),
-        eingabe: { art, ...(alt ? { angebotId: alt.id, _stand: stand(rohA) } : {}), felder, ...(felder.firmaId ? { firmaId: felder.firmaId } : {}), ...(merker.length ? { _listenpreise: merker, ...(ku ? { _ku: true } : {}) } : {}), ...(abweichungen.length ? { _abweichungen: abweichungen } : {}) },
+        eingabe: { art, ...(alt ? { angebotId: alt.id, _stand: stand(rohA) } : {}), felder, ...(felder.firmaId ? { firmaId: felder.firmaId } : {}), ...(merker.length ? { _listenpreise: merker, ...(ku ? { _ku: true } : {}) } : {}), ...(abweichungen.length ? { _abweichungen: abweichungen } : {}), ...(danach.danach ? { _danach: danach.danach, ...(opt.fremd ? { _danachFremd: true } : {}) } : {}) },
       };
     }
     case 'nachricht_entwurf': case 'anruf_leitfaden': case 'einladung_entwurf': case 'danke_entwurf': {
@@ -813,7 +826,7 @@ export { innen };
 const fehlerText = (a: Antwort) => String(a.json.fehler ?? a.json.error ?? `Abgelehnt (${a.status}).`);
 const statusVon = (n: number): Status => (n === 400 || n === 403 || n === 404 || n === 409 || n === 413 ? n : 409);
 const KONFLIKT: ArtErgebnis = { ok: false, status: 409, fehler: 'Inzwischen geändert — der Datensatz ist nicht mehr so wie beim Vorschlag. Nichts übernommen; bitte Manni neu vorschlagen lassen oder von Hand ändern.' };
-type Ergebnis = { ok: true; text: string } | Extract<ArtErgebnis, { ok: false }>;
+type Ergebnis = { ok: true; text: string; /** Nur `angebot_entwurf`: Kennung des gespeicherten Entwurfs (für die Folgekarte). */ angebotId?: string } | Extract<ArtErgebnis, { ok: false }>;
 const ok = (t: string): Ergebnis => ({ ok: true, text: t });
 const aus = (a: Antwort, erfolg: string): Ergebnis => (a.status >= 400 || a.json.ok === false ? { ok: false, status: statusVon(a.status), fehler: fehlerText(a) } : ok(erfolg));
 
@@ -843,8 +856,8 @@ async function ausfuehren(e: Eingabe, person: string, vid: string): Promise<Erge
       return r.json.schonDa ? SCHON('Aktivität festgehalten') : aus(r, `Aktivität festgehalten (${String(e.aktivitaetArt)}).`);
     }
     case 'followup': {
-      const r = await innen('/api/crm/followup', 'POST', { aktion: 'anlegen', id: ausVorschlag('fu', vid), bezug: e.bezug, kontaktId: e.kontaktId, art: e.followupArt, text: e.text, faellig: e.faellig, zustaendig: e.zustaendig, quelle: 'zoe' }, person);
-      return r.json.schonDa ? SCHON('Follow-up angelegt') : aus(r, `Follow-up am ${String(e.faellig)} angelegt.`);
+      const r = await innen('/api/crm/followup', 'POST', { aktion: 'anlegen', id: ausVorschlag('fu', vid), bezug: e.bezug, kontaktId: e.kontaktId, art: e.followupArt, text: e.text, faellig: e.faellig, ...(typeof e.uhrzeit === 'string' && UHRZEIT.test(e.uhrzeit) ? { uhrzeit: e.uhrzeit } : {}), zustaendig: e.zustaendig, quelle: 'zoe' }, person);
+      return r.json.schonDa ? SCHON('Follow-up angelegt') : aus(r, `Follow-up am ${String(e.faellig)}${typeof e.uhrzeit === 'string' && UHRZEIT.test(e.uhrzeit) ? ` um ${e.uhrzeit} Uhr` : ''} angelegt.`);
     }
     case 'followup_verschieben': {
       if (e._stand) {
@@ -900,7 +913,8 @@ async function ausfuehren(e: Eingabe, person: string, vid: string): Promise<Erge
       const r = await innen('/api/crm/angebot', 'POST', { aktion: 'speichern', ...(e.angebotId ? { id: e.angebotId, stand: e._stand } : {}), felder: e.felder }, person);
       const id = (r.json.angebot as { id?: string } | undefined)?.id;
       const { WEG } = await import('@/lib/wege');
-      return aus(r, `Angebots-Entwurf gespeichert${id ? ` (${id}) · ${WEG.angebot({ angebotId: id })}` : ''} — gestellt und versendet wird mit eigenem Klick.`);
+      const erg = aus(r, `Angebots-Entwurf gespeichert${id ? ` (${id}) · ${WEG.angebot({ angebotId: id })}` : ''} — gestellt und versendet wird mit eigenem Klick.`);
+      return erg.ok && id ? { ...erg, angebotId: id } : erg;
     }
     case 'beitrag_entwurf': {
       const id = ausVorschlag('b', vid);
@@ -1078,9 +1092,14 @@ export const CRM_STAPEL_ART: StapelArtFreigabe = {
     try { r = await ausfuehren(eingabe, person, v.id); }
     catch (e) { await loslassen(v.id); throw e; }
     if (!r.ok) { await loslassen(v.id); return r; }
-    await entscheide(v.id, 'freigegeben', { ergebnis: r.text, von: person, ausArbeit: true });
-    await notiere({ werkzeug: CRM_VORSCHLAG_WERKZEUG, gruppe: 'crm', risiko: 'freigabe', eingabe: { art: v.eingabe.art, bezug: v.bezug?.id }, ergebnis: r.text, ok: true, quelle: 'stapel', person, ruecknahme: null });
-    return { ok: true, text: r.text };
+    // 19.12. (Paket „Kette“): der Entwurf steht — war es beim Vorbereiten gewollt (`_danach`), kommt die Karte „Angebot stellen“ dazu. Sie ist ein
+    // EIGENER Klick (außen, mit Stand); hier wird nichts gestellt und nichts versendet. Ohne Wunsch keine Folgekarte.
+    let text = r.text;
+    const danach = v.eingabe.art === 'angebot_entwurf' ? (await import('./angebot-kette')).danachAus(v.eingabe._danach) : null;
+    if (danach?.ok && danach.danach && r.angebotId) text += await (await import('./angebot-kette')).folgeNachEntwurf({ angebotId: r.angebotId, danach: danach.danach, person, fremd: v.eingabe._danachFremd === true });
+    await entscheide(v.id, 'freigegeben', { ergebnis: text, von: person, ausArbeit: true });
+    await notiere({ werkzeug: CRM_VORSCHLAG_WERKZEUG, gruppe: 'crm', risiko: 'freigabe', eingabe: { art: v.eingabe.art, bezug: v.bezug?.id }, ergebnis: text, ok: true, quelle: 'stapel', person, ruecknahme: null });
+    return { ok: true, text };
   },
 };
 

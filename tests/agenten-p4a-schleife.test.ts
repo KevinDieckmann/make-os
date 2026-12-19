@@ -50,7 +50,8 @@ describe('(1) EINE Schleife: kimmi und der Head-Chat', () => {
   });
   it('die Unterschiede stehen als Parameter da: Manni 3 Runden parallel, Heads Runden-Grenze aus GRENZEN, letzte Runde ohne Werkzeuge', () => {
     const kimmi = lies('app/api/kimmi/route.ts');
-    expect(kimmi).toMatch(/runden: 3, parallel: true/);
+    // 19.12.: vier Runden mit Werkzeugen und immer eine letzte nur für den Text (Werkzeugliste bleibt → Cache bleibt).
+    expect(kimmi).toMatch(/runden: 5, letzteRundeOhneWerkzeuge: true, letzteRundeNurText: true, parallel: true/);
     const g = lies('lib/agenten/gespraech.ts');
     expect(g).toMatch(/runden: e\.modus === 'chat' \? GRENZEN\.headRunden : GRENZEN\.mitarbeiterRunden/);
     expect(g).toMatch(/letzteRundeOhneWerkzeuge: true, doppeltErkennen: true, werkzeugBudget: GRENZEN\.mitarbeiterWerkzeugAufrufe/);

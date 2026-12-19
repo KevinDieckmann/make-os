@@ -57,6 +57,7 @@ export const VOREINSTELLUNGEN: Readonly<Record<Anbieter, Voreinstellung>> = {
       'Öffne appleid.apple.com, melde dich an und wähle „Anmeldung und Sicherheit“ › „App-spezifische Passwörter“.',
       'Lege ein neues an (Name z. B. „MAKE OS Inbox“) und kopiere das Passwort im Format xxxx-xxxx-xxxx-xxxx hierher.',
       'Dafür muss die Zwei-Faktor-Authentifizierung an sein. Änderst du später dein Apple-Passwort, werden alle App-Passwörter ungültig — dann hier „Verbindung erneuern“.',
+      'Eigene Domain in iCloud (eine Adresse deiner Firmen-Domain über iCloud+): Trage oben die Adresse der eigenen Domain ein und unten bei „Anmeldename“ die iCloud-Adresse deines Apple-Kontos (…@icloud.com) — angemeldet wird mit ihr, gesendet wird als die Adresse der eigenen Domain.',
     ],
     link: { text: 'appleid.apple.com öffnen', url: 'https://appleid.apple.com' },
     sendeHinweis: 'iCloud ist für persönliche Post gedacht: höchstens 1.000 Mails am Tag, keine Rundschreiben — Antworten hier sind 1:1.',
@@ -99,6 +100,7 @@ export const VOREINSTELLUNGEN: Readonly<Record<Anbieter, Voreinstellung>> = {
     anleitung: [
       'Die Serverdaten stehen in der Hilfe deines Anbieters („IMAP und SMTP“). Gelesen wird über IMAP mit TLS, gesendet über SMTP mit Anmeldung.',
       'Verlangt dein Anbieter Zwei-Faktor-Anmeldung, brauchst du meist ein eigenes App-Passwort.',
+      'Meldet man sich bei deinem Anbieter nicht mit der E-Mail-Adresse an (sondern z. B. mit einem Kontonamen), trage ihn unten bei „Anmeldename“ ein.',
     ],
   },
   demo: {

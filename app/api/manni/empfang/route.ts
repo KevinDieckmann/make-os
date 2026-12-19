@@ -11,6 +11,7 @@ import { assistentName, istMaki, MAKI_GRUSS } from '@/lib/make-one/assistent';
 import { NextResponse } from 'next/server';
 import { imHaushaltDesInhabers, nurHaushalt } from '@/lib/zugang/tor';
 import { askText, hasAnthropicKey } from '@/lib/anthropic';
+import { MODEL_BY_TIER, modellStufenLaden } from '@/lib/agent-config';
 import { gatherBrain, promptBrain, brainKategorien } from '@/lib/brain';
 import { haushaltVon } from '@/lib/finanzen/haushalt/zugriff';
 import { ladeHaushalt } from '@/lib/finanzen/haushalt/speicher';
@@ -102,8 +103,10 @@ export async function GET(req: Request) {
   // Privat-Finanzen (09.10., Anbieter-Tor): nur mit erlaubtem Zugang (mit Tor: nur EU) — sonst ohne den Haushalt.
   try { const hz = teile.haushalt && kiS.bereiche.finanzen && (await (await import('@/lib/ki/tor')).kategorienMoeglich(['finanzen-privat'])) ? await haushaltVon(req) : null; if (hz) { lage += `\n\n${blockHaushalt(await ladeHaushalt(hz.haushalt))}`; kategorien = [...kategorien, 'finanzen', 'finanzen-privat']; } } catch { /* ohne Haushalt geht es auch */ }
 
+  // 19.12. (Kosten): die Begrüßung ist ein kurzer Text aus einer fertigen Lage — das schnelle Modell reicht; das große bleibt dem Gespräch.
+  await modellStufenLaden();
   const r = await askText({
-    zweck: 'empfang', ki: kiAus(req, kategorien, { person }),
+    zweck: 'empfang', ki: kiAus(req, kategorien, { person }), model: MODEL_BY_TIER.schnell,
     system: anweisung(name, offen),
     user: lage ? `LAGE:\n${lage}` : 'Begrüße kurz, die Lage ist gerade nicht lesbar.',
     maxTokens: 300,

@@ -80,6 +80,11 @@ export interface SchleifenEingabe {
   runden: number;
   /** Letzte Runde ohne Werkzeuge — erzwingt eine Antwort (Heads/Mitarbeiter). */
   letzteRundeOhneWerkzeuge?: boolean;
+  /**
+   * Mit `letzteRundeOhneWerkzeuge`: die letzte Runde bekommt die Werkzeugliste UNVERÄNDERT, darf aber keines aufrufen (`tool_choice: none`) —
+   * sonst ändert die leere Liste den Anfang der Anfrage, und der Cache von Werkzeugen und System wird in der teuersten Runde neu geschrieben.
+   */
+  letzteRundeNurText?: boolean;
   /** Aufrufe einer Runde nebeneinander (Manni) statt nacheinander (Heads). */
   parallel?: boolean;
   /**
@@ -237,7 +242,8 @@ export async function schleife(e: SchleifenEingabe): Promise<SchleifenAusgang> {
     const mitWerkzeugen = e.tools.length > 0 && budget > 0 && !(e.letzteRundeOhneWerkzeuge && runde >= e.runden - 1);
     const frage = {
       system: e.system, ...(e.systemStabil !== undefined ? { systemStabil: e.systemStabil } : {}), user: e.user ?? '', messages, ...(e.ask.model ? { model: e.ask.model } : {}), ...(e.ask.effort ? { effort: e.ask.effort } : {}),
-      maxTokens: e.ask.maxTokens, ...(e.ask.cacheSystem ? { cacheSystem: true } : {}), tools: mitWerkzeugen ? [...e.tools] : (e.letzteRundeOhneWerkzeuge ? [] : [...e.tools]),
+      maxTokens: e.ask.maxTokens, ...(e.ask.cacheSystem ? { cacheSystem: true } : {}), tools: mitWerkzeugen ? [...e.tools] : (e.letzteRundeOhneWerkzeuge && !e.letzteRundeNurText ? [] : [...e.tools]),
+      ...(!mitWerkzeugen && e.letzteRundeOhneWerkzeuge && e.letzteRundeNurText ? { toolChoice: 'none' as const } : {}),
       timeoutMs: Math.min(e.ask.timeoutMs, rest), zweck: e.ask.zweck,
     };
     const kiKontext = { lauf: e.ask.ki.lauf, person: e.ask.ki.person, kategorien: Array.from(z.kategorien) };

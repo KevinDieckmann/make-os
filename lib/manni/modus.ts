@@ -81,8 +81,14 @@ export const MODUS_INHALT: Readonly<Record<MissionModus, ModusInhalt>> = {
     werkzeugBereiche: new Set([...WERKZEUG_BEIDE, 'lagebild', 'vertrieb', 'marketing', 'event', 'crm-pflege', 'finanzen', 'fulfillment', 'prozesse', 'business', 'produkte', 'meeting',
       // 19.12.: neue Mail an einen Kontakt als Karte (lib/manni/mail-neu.ts) — nur Business.
       'mail-neu',
+      // 19.12.: Kampagne aus Gesprächen (lib/manni/kampagne-aus-gespraechen-server.ts) — nur Business.
+      'kampagne-gespraeche',
+      // 19.12.: Follow-up-Regel (lib/manni/followup-regel-werkzeuge.ts) — nur Business.
+      'followup-regel',
       // 19.12. (Runde 2, Paket K): Website, Social, Brevo-Vorlagen, WhatsApp (lib/manni/kanaele-werkzeuge.ts) — nur Business.
-      'kanaele']),
+      'kanaele',
+      // 19.12.: LinkedIn/WhatsApp/Anruf/Mail eines Kontakts als Knopf (lib/manni/extern-oeffnen.ts) — nur Business.
+      'extern']),
   },
   privat: {
     instrumente: ['privat-score', 'routinen', 'erholung', 'haushalt', 'familie'] satisfies PrivatInstrumentId[],

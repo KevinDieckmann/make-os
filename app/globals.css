@@ -2014,6 +2014,62 @@ button.vision-schritt-knopf:focus-visible { outline: 2px solid var(--vision-akze
 @keyframes vision-blatt-auf { from { transform: translateY(100%); } to { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .vision-blatt { animation: none; } }
 
+/* ─── Vision Control · Handy (19.12., „EIN ruhiger Bildschirm“ — components/os/manni/HandyTeile.tsx, FreigabenBlatt.tsx, Regeln handy.ts) ───────────
+   Gilt NUR im Vollbild-Gespräch am Handy (`/os/manni?chat=1`, ≤ 720 px: `data-mission-chat="an"`); Tablet und Rechner bleiben bit-gleich.
+   · EINE Kopfzeile: das Gespräch zeichnet sie selbst (HandyKopf) — es beginnt deshalb ganz oben, mit Platz für Notch und Statusleiste.
+   · Tastatur: `data-manni-tastatur="an"` + `--manni-sicht-hoehe/-oben` (useHandyTastatur, visualViewport) — das Gespräch bekommt genau den
+     sichtbaren Teil, das Feld steht direkt über der Tastatur; Vorschläge und der Rumpf der Schritt-Karte weichen, solange getippt wird.
+   · Blätter (Menü, Freigaben) kommen von unten und enden über der Handy-Leiste (die hält den Platz für den Home-Balken); das Besprochene
+     liegt als ganze Seite über dem Gespräch.
+   · Weggelassen: „Daneben“ (kein Raster am Handy), Tasten-Hinweise an den Ergebnis-Knöpfen. */
+.manni-handy-blatt { display: none; }
+@media (max-width: 720px) {
+  html[data-mission='an'][data-mission-chat='an'] .mission-handy-leiste { display: none; }
+  html[data-mission='an'][data-mission-chat='an'] .mission-dock {
+    top: 0; height: auto; min-height: 0; padding-top: env(safe-area-inset-top, 0px); overscroll-behavior: contain;
+  }
+  /* Tastatur offen: der sichtbare Teil des Fensters (die Handy-Leiste unten liegt dann unter der Tastatur). */
+  html[data-mission='an'][data-mission-chat='an'][data-manni-tastatur='an'] .mission-dock {
+    top: var(--manni-sicht-oben, 0px); bottom: auto; height: var(--manni-sicht-hoehe, 100dvh);
+  }
+  html[data-manni-tastatur='an'] .mission-dock .manni-handy-vorschlaege,
+  html[data-manni-tastatur='an'] .mission-dock .manni-handy-schritt:not(:focus-within) .manni-handy-schritt-rumpf { display: none !important; }
+  .mission-dock[data-handy='an'] .manni-log { padding-left: 14px !important; padding-right: 14px !important; -webkit-overflow-scrolling: touch; }
+  .mission-dock[data-handy='an'] .manni-eingabe { padding-bottom: 10px !important; }
+  .mission-dock[data-handy='an'] .manni-handy-vorschlaege { scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .mission-dock[data-handy='an'] .manni-handy-vorschlaege::-webkit-scrollbar { display: none; }
+  .mission-dock[data-handy='an'] .manni-handy-mikro[data-lage='hoert'], .mission-dock[data-handy='an'] .manni-handy-mikro[data-lage='spricht'] { animation: manni-handy-hoert 1.6s ease-in-out infinite; }
+  .mission-dock[data-handy='an'] .manni-daneben { display: none !important; }
+  .mission-dock[data-handy='an'] .manni-handy-schritt { max-height: 42dvh; overflow-y: auto; overscroll-behavior: contain; }
+  .mission-dock[data-handy='an'] .manni-handy-schritt kbd { display: none; }
+  /* Blatt von unten (Menü, Freigaben): liegt im Gespräch, über der Handy-Leiste; rollt in sich. */
+  .manni-handy-blatt {
+    display: grid; gap: 10px; align-content: start; position: absolute; z-index: 90; left: 0; right: 0; bottom: 0; max-height: min(86%, 720px); overflow-y: auto; overscroll-behavior: contain;
+    box-sizing: border-box; padding: 12px 14px 14px; border-radius: 20px 20px 0 0;
+    border-top: 1px solid rgba(var(--ci-hauch-rgb, 255,255,255),.1); background: var(--bg, #0B1012); box-shadow: 0 -24px 60px -20px rgba(0,0,0,.7);
+    animation: vision-blatt-auf .28s cubic-bezier(.2,.8,.2,1);
+  }
+  .mission-dock[data-handy='an'] .mission-blatt-hinter { position: absolute; }
+  .manni-handy-blatt .vision-modus { padding: 0 !important; }
+  /* Freigaben am Handy: Text groß und ganz lesbar, die zwei Knöpfe groß — entschieden wird nur durch Tippen. */
+  .manni-handy-freigaben .manni-karte { padding: 14px !important; }
+  .manni-handy-freigaben .manni-karte p { font-size: 15px !important; line-height: 1.5 !important; }
+  .manni-handy-freigaben .manni-karte > div:first-child > span:first-child { font-size: 17px !important; }
+  .manni-handy-freigaben .manni-karte-knoepfe { gap: 10px !important; margin-top: 14px !important; }
+  .manni-handy-freigaben .manni-karte-knoepfe > button { min-height: 56px !important; font-size: 17px !important; }
+  .manni-handy-freigaben .manni-karte-knoepfe > button:last-child { min-width: 96px; }
+  .manni-handy-freigaben .manni-karte-rueck { display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; font-weight: 600; }
+  .manni-handy-volltext > summary { cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; font-size: 15px; color: var(--vision-akzent, #21B5AA); list-style: none; }
+  .manni-handy-volltext > summary::-webkit-details-marker { display: none; }
+  .manni-handy-volltext > summary::before { content: '›'; display: inline-block; margin-right: 8px; transition: transform .2s ease; }
+  .manni-handy-volltext[open] > summary::before { transform: rotate(90deg); }
+  /* Das Besprochene: als ganze Seite über dem Gespräch, mit „‹“ zurück (BuehnenBlatt in VisionHuelle.tsx). */
+  .vision-blatt { top: 0; height: auto; border-radius: 0; border-top: 0; padding-top: env(safe-area-inset-top, 0px); }
+  .vision-blatt .vision-blatt-griff { display: none; }
+}
+@keyframes manni-handy-hoert { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--vision-akzent, #21B5AA) 45%, transparent); } 50% { box-shadow: 0 0 0 8px transparent; } }
+@media (prefers-reduced-motion: reduce) { .manni-handy-blatt, .mission-dock[data-handy='an'] .manni-handy-mikro { animation: none !important; } }
+
 /* ─── Vision-Stil für die ganze Software (18.12., Paket D1 — DESIGN_STANDARD.md › Vision-Stil; Token GLAS · STUFE · BEWEGUNG · AKZENT in
    lib/make-one/design.ts). Gilt über die Bausteine (Karte, Kennzahl, Zahl, Knopf, Hinweis, Seite-Kopf, Leerzustand, EineZahl), nie je Seite.
    Die Stimmung (`--ui-akzent`, `--ui-glas`, `data-ui-stimmung` am <html>) setzt components/os/ui/stimmung.tsx — nur bei Vision Control an

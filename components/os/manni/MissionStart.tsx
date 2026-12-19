@@ -58,6 +58,9 @@ export function MissionStart() {
   // Ansicht Brain (18.12., `?ansicht=brain`): kein Modus — das Brain des gewählten Modus groß auf der Bühne (auch in der Bühnen-Fassung am Handy).
   const brain = istBrainAnsicht(useSearchParams()?.get('ansicht'));
   const chat = moeglich && chatWunsch;
+  // Am Handy im Vollbild-Gespräch liegt die Ruhe unsichtbar HINTER dem Gespräch — sie wird dort gar nicht erst gebaut (kein zweites Licht, keine
+  // Abrufe für Zahl und Briefing, die niemand sieht; 19.12.). Zurück zur Übersicht führt „‹“ in der Kopfzeile des Gesprächs.
+  const hinterGespraech = useMedien('(max-width: 720px)') && chat;
   useEffect(() => {
     if (!chat) return;
     document.documentElement.dataset.missionChat = 'an';
@@ -65,7 +68,7 @@ export function MissionStart() {
   }, [chat]);
 
   // Gleiten: kommt man in die Ruhe, schwebt Manni aus dem Gespräch in die Mitte; geht etwas auf, gleitet er zurück nach links.
-  const ruhe = an && fenster.length < 2 && !brain;
+  const ruhe = an && fenster.length < 2 && !brain && !hinterGespraech;
   useEffect(() => {
     if (!ruhe) return;
     lichtGleiten('dock', 'gross');
@@ -93,21 +96,15 @@ export function MissionStart() {
   return (
     <div className="vision-start-seite">
       {/* Ruhe: Manni groß, Gruß, die eine Zahl. Ausgeschaltet (Vision Control verlassen) bleibt die Seite schlicht mit dem Knopf zum Einschalten. */}
-      {an ? <Ruhe modus={modus} /> : (
+      {an ? (hinterGespraech ? null : <Ruhe modus={modus} />) : (
         <Seite titel="Vision Control" rechts={<Knopf haupt onClick={() => setzen(true)}>Vision Control einschalten</Knopf>}>
           <Karte><p style={{ margin: 0, fontSize: 15, lineHeight: 1.55, color: FARBE.ink }}>Vision Control ist auf diesem Gerät aus. Schalte es ein, um mit {ASSISTENT_NAME} zu steuern.</p></Karte>
         </Seite>
       )}
-      {/* Nur am Handy: das Gespräch im Vollbild öffnen — eingeschaltet steht der Knopf in der Ruhe direkt unter der einen Zahl (`HandyEinstieg`);
-          oben führt eine schmale Leiste zurück zur Übersicht — mit Manni klein im Kopf. */}
+      {/* Nur am Handy: das Gespräch im Vollbild öffnen — eingeschaltet steht der Knopf in der Ruhe direkt unter der einen Zahl (`HandyEinstieg`). */}
       {!an && <div className="mission-handy"><Knopf haupt voll onClick={() => router.push(WEG.manniChat(modus))}>Mit {ASSISTENT_NAME} sprechen</Knopf></div>}
-      {chat && (
-        <div className="mission-handy-leiste">
-          <Knopf leise onClick={() => router.push(WEG.manni(modus))}>‹ Übersicht</Knopf>
-          <LichtManni zustand="ruhig" groesse={28} modus={modus} anker="kopf" />
-          <span style={{ fontSize: 15, fontWeight: 650, color: FARBE.ink }}>{ASSISTENT_NAME}</span>
-        </div>
-      )}
+      {/* Die Kopfzeile des Vollbild-Gesprächs (zurück · Licht · Zustand · „N warten“ · Menü) zeichnet seit 19.12. das Gespräch selbst (HandyKopf im Dock) —
+          EINE Kopfzeile statt zweier. */}
       {/* Einzelheiten eingeklappt (Antwort zuerst): die festen Läufe, die Cockpit-Übernahme und wie Vision Control aufgebaut ist. */}
       <details className="vision-mehr">
         <summary>Mehr zu Vision Control</summary>

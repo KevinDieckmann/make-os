@@ -25,6 +25,7 @@ import { ablaufPerKnopf } from './entscheiden';
 import { BEDEUTUNG_FARBE, FARBE, VISION } from '@/lib/make-one/design';
 import { WEG } from '@/lib/wege';
 import { Erklaert, Knopf, Schalter } from '../ui';
+import { useHandyGespraech } from './HandyTeile';
 
 export function SchrittLeiste() {
   const { an, modus } = useMission();
@@ -33,7 +34,10 @@ export function SchrittLeiste() {
 
 function SchrittLeisteInhalt({ modus }: { modus: 'business' | 'privat' }) {
   const router = useRouter();
-  const { aktiv, beendet, laufend, uebernehmen } = useAblauf(modus);
+  // Am Handy im Vollbild-Gespräch zeigt das Gespräch den aktuellen Schritt selbst (HandySchritt, 19.12.) — diese Leiste (per CSS dort ohnehin verborgen)
+  // liest dann nichts und öffnet nichts von selbst („Akte folgt“ spränge sonst als Blatt über das Gespräch).
+  const handy = useHandyGespraech();
+  const { aktiv, beendet, laufend, uebernehmen } = useAblauf(modus, !handy);
   const [meldung, setMeldung] = useState('');
   const [weg, setWeg] = useState<string | null>(null);
 

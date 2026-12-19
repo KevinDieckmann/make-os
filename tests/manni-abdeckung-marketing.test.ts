@@ -390,7 +390,8 @@ describe('Ablauf über die Routen der Oberfläche', () => {
   });
 
   it('marketing_stand: nur Business, nur Haushalt, unbekannter Teil → Fehlersatz', async () => {
-    expect([...STAND_TEILE]).toEqual(['planung', 'vertraege', 'newsletter', 'werkstatt', 'community', 'gaeste', 'kundenlink']);
+    // 19.12.: dazu `kampagne` (Stand einer Kampagne mit Mail-Reihe — tests/manni-kampagne-gespraeche.test.ts).
+    expect([...STAND_TEILE]).toEqual(['planung', 'vertraege', 'newsletter', 'werkstatt', 'community', 'gaeste', 'kundenlink', 'kampagne']);
     expect(await stand('planung', undefined, 'person-a', 'privat')).toMatch(/Modus Business/);
     expect(await stand('planung', undefined, 'gast')).toMatch(/Haushalt/);
     expect(await stand('planung', undefined, null)).toMatch(/Haushalt/);

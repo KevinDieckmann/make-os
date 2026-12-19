@@ -43,6 +43,7 @@ import { imHaushaltDesInhabers } from '@/lib/zugang/haushalt-inhaber';
 import { NextResponse } from 'next/server';
 import { loadJson, schrumpftZuStark, updateJson, updateJsonAsync } from '@/lib/store/local-db';
 import { csvLesenMitBefund, trennerVon } from '@/lib/make-one/csv';
+import { freiesFormat, spaltenAngleichen, spaltenZuordnung } from '@/lib/crm/import-spalten';
 import { importieren, pipelineStand, istStammdatenFeld, saeubereKontakt, teilAnwenden, bezuegeSynchron, serverStempel, VON_HAND_MAX, type Kontakt } from '@/lib/make-one/crm';
 import { aendereCrm } from '@/lib/crm/speicher';
 import { KONFLIKT_SPEICHER, leererKonfliktStand, type KonfliktStand } from '@/lib/crm/import-konflikte';
@@ -100,7 +101,9 @@ export async function POST(req: Request) {
   const quelle = `Upload: ${String(body.name ?? 'CSV').replace(/[^\w.\- ]/g, '').slice(0, 80) || 'CSV'}`;
 
   const befund = csvLesenMitBefund(text, trennerVon(text));
-  const zeilen = befund.zeilen;
+  // 19.12. (lib/crm/import-spalten.ts): Lead-Listen mit gewöhnlichen Köpfen („Firma“, „Ansprechpartner“, „Handy“, „LinkedIn“ …) auf die Spalten der
+  // Masterliste abbilden, Herkunft = Upload-Quelle. Eine Masterliste bleibt bit-gleich.
+  const zeilen = spaltenAngleichen(befund.kopf, befund.zeilen, quelle);
   if (!zeilen.length) return NextResponse.json({ error: 'Keine Zeilen in der Datei.' }, { status: 400 });
   const heute = localDay();
   const pruefung = importPruefen(befund);
@@ -118,6 +121,7 @@ export async function POST(req: Request) {
       konflikte: r.konflikte.length, moeglicheDubletten: r.moeglicheDubletten.length, ohneBesitzer: r.ohneBesitzer,
       gesperrt: r.gesperrt, uebergang: r.uebergang, weitereAdressen: r.weitereAdressen, warnungen: pruefung.warnungen, pruefung: pruefung.zaehler,
       abgelehnt: schrumpftZuStark(vorher.length, r.kontakte.length, 20),
+      ...(freiesFormat(befund.kopf) ? { spalten: spaltenZuordnung(befund.kopf) } : {}),
       beispiele: { konflikte: r.konflikte.slice(0, 10).map(k => ({ kontaktId: k.kontaktId, feld: k.feld })), moeglicheDubletten: r.moeglicheDubletten.slice(0, 10) },
     });
   }

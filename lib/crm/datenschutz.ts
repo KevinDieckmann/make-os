@@ -633,6 +633,29 @@ export function verarbeitungAngebotFormularNachtragen(vorhanden: readonly Verarb
   return vorhanden.some(v => v.id === VV_ANGEBOT_FORMULAR_ID) ? [...vorhanden] : [...vorhanden, verarbeitungAngebotFormular(jetzt)];
 }
 
+// ── Follow-up-Regeln (19.12., lib/crm/followup-regel.ts) — idempotent nachgetragen ────────────────────────────────────────────────────
+// Die Person gibt beim Anlegen den fertigen Mail-Text und den Stichtag frei; ohne Antwort geht genau dieser Text am Stichtag aus ihrem Postfach.
+// Hinweis, keine Rechtsberatung — anwaltlich gegenlesen.
+export const VV_FOLLOWUP_REGEL_ID = 'vv-followup-regel';
+export function verarbeitungFollowupRegel(jetzt: string): Verarbeitung {
+  return {
+    id: VV_FOLLOWUP_REGEL_ID, name: 'Follow-up-Regeln (zeitversetzte Nachfass-Mail mit vorab freigegebenem Text)',
+    zweck: 'Einem einzelnen Kontakt der Kartei zeitversetzt nachfassen: eine Person des Haushalts gibt Text, Empfänger, Absender-Postfach und Stichtag(e) frei; kommt bis zum Stichtag keine Antwort, geht genau dieser Text aus ihrem Postfach hinaus (nur mit eingeschalteter Automatik, sonst als Vorlage zum Klick). Dazu wird geprüft, ob der Kontakt seit dem Anlegen geantwortet hat.',
+    personen: 'Der angeschriebene Kontakt (Interessent, Kunde, Partner); die Person des Haushalts, der die Regel gehört',
+    daten: 'Kennung und E-Mail-Adresse des Kontakts, Betreff und Text je Stufe mit Fingerabdruck der Freigabe, Stichtage, Zustände, Zeitpunkt und Kennung der gesendeten Mail; aus dem Postfach nur das Signal „Antwort von dieser Adresse seit dem Anlegen“ (kein Inhalt); wer freigegeben hat und wann',
+    rechtsgrundlage: 'Art. 6 Abs. 1 lit. b DSGVO (Anbahnung bzw. Durchführung eines Vertrags) bzw. lit. f (persönliche geschäftliche Korrespondenz); werbliche Inhalte nur mit Grundlage nach § 7 UWG; nie bei Werbesperre oder eingeschränkter Verarbeitung (Art. 18)',
+    empfaenger: 'Der Kontakt selbst; Konten des Haushalts (die Regel sieht nur die Person, der sie gehört); Hetzner (Hosting); der Anbieter des Absender-Postfachs (siehe die Verarbeitungen „E-Mail“); Anthropic nur beim Formulieren des Textes im Gespräch, nie am Stichtag',
+    empfaengerIds: ['hetzner', 'anthropic'],
+    drittland: 'keins durch die Regel selbst — für das Postfach und das Formulieren im Gespräch gelten deren Einträge',
+    loeschfrist: 'Laufende Regeln bis zum letzten Stichtag (höchstens 60 Tage); beendete Regeln 180 Tage als Nachweis, dann gelöscht; Art. 17 des Kontakts bzw. Löschen des Kontos entfernt die Regeln sofort',
+    toms: 'Freigabe nur per Klick der Person in ihrer eigenen Sitzung (nie über einen Kanal oder Dienstweg), Fingerabdruck des freigegebenen Textes und Vergleich am Stichtag, kein Modell und kein Einsetzen am Stichtag, höchstens ein Versand je Stufe, Sendefenster und Tagesgrenze je Person, Schalter der Instanz (Vorgabe aus), Not-Aus hält an; frische Prüfung von Sperren, Adresse und Postfach; ohne prüfbare „keine Antwort“ kein Versand; Protokoll ohne Inhalte; jederzeit abbrechbar',
+    verantwortlich: VERANTWORTLICH_EINRICHTUNG, stand: tagVon(jetzt),
+  };
+}
+export function verarbeitungFollowupRegelNachtragen(vorhanden: readonly Verarbeitung[], jetzt: string): Verarbeitung[] {
+  return vorhanden.some(v => v.id === VV_FOLLOWUP_REGEL_ID) ? [...vorhanden] : [...vorhanden, verarbeitungFollowupRegel(jetzt)];
+}
+
 // ── Verarbeitung „WhatsApp Business (Meta, Auftragsverarbeiter)“ (07.10., Inbox 2 Paket 5) — idempotent nachgetragen ──
 // Kevin 06.10.: eigene Business-Nummer direkt bei Meta (Cloud API). Fakten: research/inbox/FAKTEN_WHATSAPP_IMAP.md (A4). Hinweis, keine
 // Rechtsberatung — anwaltlich gegenlesen; Speicherort-Wahl (Local Storage „DE“ bzw. „No Storage“) vor der Registrierung ist ein To-do.
@@ -1058,6 +1081,8 @@ export function verzeichnisVervollstaendigen(vorhanden: readonly Verarbeitung[],
   l = verarbeitungenFulfillmentNachtragen(l, jetzt);
   // Formular „Angebot anfordern“ (25.10.).
   l = verarbeitungAngebotFormularNachtragen(l, jetzt);
+  // Follow-up-Regeln (19.12.).
+  l = verarbeitungFollowupRegelNachtragen(l, jetzt);
   l = alteFassungenHeben(l);
   // 14.12. (ZOE heißt Manni): unveränderte Einträge mit dem alten Namen ziehen auf den Standardtext nach — nur wenn das Feld WÖRTLICH dem
   // Standardtext mit „ZOE“ statt „Manni“ entspricht (von Hand geänderte bleiben). Der Standard kommt aus demselben Bau, ohne diese Hebung.

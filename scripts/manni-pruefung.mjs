@@ -105,7 +105,8 @@ if (!sitzung) {
   sitzung = satz.slice(satz.indexOf('=') + 1);
   console.log('Angemeldet.');
 }
-const kopf = { 'content-type': 'application/json', cookie: `${COOKIE}=${sitzung}` };
+// Build-Kennung (19.12.): `/api/kimmi` prüft sie wie jede schreibende Route — ein gebauter Stand verlangt MANNI_PRUEF_BAU (Wert von NEXT_PUBLIC_MAKE_BAU dieses Baus).
+const kopf = { 'content-type': 'application/json', cookie: `${COOKIE}=${sitzung}`, ...(process.env.MANNI_PRUEF_BAU ? { 'x-make-bau': process.env.MANNI_PRUEF_BAU } : {}) };
 
 // Vorab: erreicht? angemeldet? (kostet kein Modell)
 {

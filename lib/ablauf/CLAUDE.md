@@ -43,6 +43,9 @@ Ein Ablauf ist eine Liste von Schritten mit Zustand AUF DEM SERVER — die Oberf
 - `abschliessen` schreibt die `PowerHourSitzung` (Kennung `ph-<ablauf>`, mit `ergebnis`/`notiz` je Karte, optional `gelernt`) über `PATCH /api/crm/bestand`
   (Liste `sitzungen`) — steht sie schon, wird nichts doppelt geschrieben. `abbrechen` schreibt keine Sitzung.
 - Team-Konten haben keine `crmSicht` (kein Ablauf); die Rolle „nur Business“ arbeitet wie auf der Seite.
+- **Nächster Schritt mit Uhrzeit (19.12., Paket „Kette“):** `naechster.uhrzeit` (HH:MM, optional; ungültig → 400, nichts festgehalten) → nach dem Festhalten zusätzlich
+  ein Follow-up MIT Uhrzeit über `/api/crm/followup` (`anlegen`, feste Kennung je Ablauf und Karte — eine Wiederholung legt nichts doppelt an; Rückruf → Art `anruf`,
+  Termin → `termin`). An die Aktivitäts-Route geht weiter nur Text + Tag. Der Datensatz des aktuellen Schritts ist im Gespräch der Bezug (`lib/manni/ablauf-bezug.ts`).
 
 ## Vertriebs-Arten (18.12., Paket A1) — `followup-runde` · `pipeline-review` · `qualifizierung-runde`
 - **`lage` ohne Text Dritter:** Arten liefern in `lage` nur Kennungen, Zahlen und Kennungen der eigenen Einstellungen; `ablaufLageText` lehnt eine Lage mit

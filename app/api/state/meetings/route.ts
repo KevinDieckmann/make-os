@@ -14,6 +14,7 @@ import { loadJson, updateJson } from '@/lib/store/local-db';
 
 import { localDay } from '@/lib/zeit';
 import { neueKennung } from '@/lib/kennung';
+import { personStreng } from '@/lib/finanzen/haushalt/zugriff';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
@@ -87,6 +88,10 @@ export async function POST(req: Request) {
     f.meetings = f.meetings.slice(0, GRENZE);
     return f;
   });
+  // 19.12. (Gespräch → Kontakt): hängt am Termin ein Kontakt der Markttraktion, bekommt die Person EINE neutrale Meldung „Protokoll liegt bereit“ —
+  // ausgewertet wird nichts (kein Modell), erst wenn sie Manni darum bittet. Wirft nie; ohne Person (Dienstweg) passiert nichts.
+  const person = personStreng(req);
+  if (person) await (await import('@/lib/manni/gespraech-auswerten-server')).auswertungAnbieten(person, m).catch(() => false);
   return NextResponse.json({ ok: true, id: m.id, anzahl: next.meetings.length });
 }
 

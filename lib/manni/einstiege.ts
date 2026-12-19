@@ -83,3 +83,53 @@ export const ERSTE_WEGE: Readonly<Record<'business' | 'privat', readonly ErsterW
   ],
 };
 export const ersteWegeFuer = (modus: 'business' | 'privat' | null | undefined): readonly ErsterWeg[] => ERSTE_WEGE[modus === 'privat' ? 'privat' : 'business'];
+
+// ── Am Handy (19.12., Vision Control als EIN ruhiger Bildschirm): höchstens vier Vorschläge über dem Eingabefeld ─────────────────────────────
+// Reine Daten für components/os/manni/HandyTeile.tsx. Drei Arten: `frage` geht sofort los · `vorlage` legt einen Rahmen ins Feld (der gesprochene
+// oder getippte Satz kommt zwischen `anfang` und `ende`; der Rahmen sagt, was als Karten vorzubereiten ist) · `freigaben` öffnet das Blatt mit den
+// Karten zum Ja (ohne Modell). Keine Namen, Firmen, Beträge. „Kontakt notieren“ gibt es nur im Business (die Kartei der Markttraktion).
+
+export interface HandyEinstieg {
+  id: 'anstehend' | 'aufgabe' | 'kontakt' | 'erinnerung' | 'freigaben';
+  etikett: string;
+  art: 'frage' | 'vorlage' | 'freigaben';
+  /** `frage`: der Satz, der losgeht. */
+  frage?: string;
+  /** `vorlage`: was vor und hinter dem eigenen Satz steht. */
+  anfang?: string;
+  ende?: string;
+  /** `vorlage`: ein Satz unter dem Feld, was jetzt zu sagen ist. */
+  hinweis?: string;
+}
+
+export const HANDY_EINSTIEGE_MAX = 4;
+
+const HANDY_AUFGABE: HandyEinstieg = {
+  id: 'aufgabe', etikett: 'Neue Aufgabe', art: 'vorlage', anfang: 'Leg eine Aufgabe an: ', ende: '',
+  hinweis: 'Sag oder tipp: was, bis wann, für wen. Eigene Aufgaben legt er direkt an, für andere kommt eine Karte.',
+};
+const HANDY_FREIGABEN: HandyEinstieg = { id: 'freigaben', etikett: 'Freigaben', art: 'freigaben' };
+
+export const HANDY_EINSTIEGE: Readonly<Record<'business' | 'privat', readonly HandyEinstieg[]>> = {
+  business: [
+    { id: 'anstehend', etikett: 'Was steht an?', art: 'frage', frage: 'Was steht heute an? Top 3, Termine und was auf mein Ja wartet.' },
+    HANDY_AUFGABE,
+    {
+      id: 'kontakt', etikett: 'Kontakt notieren', art: 'vorlage',
+      anfang: 'Kontakt notieren — ich habe gerade jemanden getroffen: ',
+      ende: '\nSieh zuerst nach, ob es den Kontakt oder die Firma schon gibt. Bereite dann als Karten vor: den Kontakt (neu anlegen oder ergänzen), die Gesprächsnotiz, die Einordnung im Netzwerk und ein Follow-up mit Datum.',
+      hinweis: 'Sag oder tipp: wer, von welcher Firma, worum ging es, was ist der nächste Schritt.',
+    },
+    HANDY_FREIGABEN,
+  ],
+  privat: [
+    { id: 'anstehend', etikett: 'Was steht an?', art: 'frage', frage: 'Was steht privat an? Termine heute und morgen, fällige Aufgaben, Fristen und was auf mein Ja wartet — das Wichtigste zuerst.' },
+    HANDY_AUFGABE,
+    { id: 'erinnerung', etikett: 'Erinnerung', art: 'vorlage', anfang: 'Erinner mich ', ende: '', hinweis: 'Sag oder tipp: woran und wann.' },
+    HANDY_FREIGABEN,
+  ],
+};
+
+/** Die Vorschläge des Modus am Handy — nie mehr als vier. */
+export const handyEinstiegeFuer = (modus: 'business' | 'privat' | null | undefined): readonly HandyEinstieg[] =>
+  HANDY_EINSTIEGE[modus === 'privat' ? 'privat' : 'business'].slice(0, HANDY_EINSTIEGE_MAX);

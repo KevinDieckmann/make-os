@@ -71,6 +71,13 @@ const ARTEN: Partial<Record<StapelArt, () => Promise<StapelArtFreigabe>>> = {
   // Kampagne „Homepage“ (30.10., KAMPAGNE_HOMEPAGE_PLAN.md): der Abendlauf hat einen Betrieb gefunden — übernehmen über den EINEN Anlege-Weg
   // (Kontakt + Firma + Lead + Kampagne), Vorschau-Link freischalten, Mail nur mit „eigenem Risiko“ und nur aus der Sitzung (lib/funde/uebernehmen.ts).
   fund: async () => (await import('@/lib/funde/uebernehmen')).FUND_STAPEL_ART,
+  // Follow-up-Regel (19.12., dokumentierte Ausnahme von Regel 3 — lib/crm/followup-regel.ts): die Person gibt Text und Stichtage per Klick aus der
+  // eigenen Sitzung frei; erst dann entsteht die Regel, die am Stichtag GENAU diesen Text sendet (lib/manni/followup-regel-werkzeuge.ts).
+  'followup-regel': async () => (await import('./followup-regel-werkzeuge')).FOLLOWUP_REGEL_STAPEL_ART,
+  // Kampagne aus Gesprächen (19.12.): Manni hat Zielliste, Angebot und Mail-Reihe vorbereitet — der Klick legt die Kampagne über die Routen der
+  // Markttraktion an und gibt die Mails des ersten Schritts über den Kampagnen-Motor frei; nur aus der Sitzung, nur volle Mitglieder, nur wörtlich
+  // (lib/manni/kampagne-aus-gespraechen-server.ts).
+  kampagne: async () => (await import('./kampagne-aus-gespraechen-server')).KAMPAGNE_STAPEL_ART,
 };
 
 /** Die Freigabe der Art dieses Vorschlags — `null` für gewöhnliche Werkzeug-Vorschläge (ohne Bezug). */

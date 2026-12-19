@@ -100,5 +100,11 @@ export async function verlaufNachziehen(person: string, nur?: string): Promise<n
     neu = r.neu;
     return r.neu ? { ...f, kontakte: r.kontakte } : f;
   }, { art: 'system' });
+  // Follow-up-Regel (19.12., lib/crm/followup-regel-server.ts): kam gerade eine NEUE Antwort in den Verlauf, enden laufende Regeln an diesem Kontakt
+  // („Antwort kam“) und offene Follow-ups werden markiert — nur markieren, nichts löschen. Außerhalb der Kartei-Sperre; wirft nie.
+  if (neu) {
+    const beantwortet = Array.from(new Set(signale.filter(x => x.aktivitaet.art === 'antwort' && !hat.get(x.kontaktId)?.has(x.aktivitaet.bezug)).map(x => x.kontaktId)));
+    if (beantwortet.length) await import('@/lib/crm/followup-regel-server').then(m => m.antwortEingegangen(beantwortet)).catch(() => 0);
+  }
   return neu;
 }

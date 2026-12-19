@@ -58,3 +58,17 @@ export function manniBezugFuer(bereich: string, ansicht: string | null | undefin
     default: return { art: 'markttraktion' };
   }
 }
+
+/** Ziel-Arten eines Ablauf-Schritts (`AblaufZiel.seite`), die ein Datensatz der Markttraktion sind. */
+const SCHRITT_ARTEN: ReadonlySet<string> = new Set(['kontakt', 'firma', 'deal', 'angebot', 'mandat']);
+
+/**
+ * Der Datensatz des AKTUELLEN Schritts eines laufenden Ablaufs als Bezug (19.12., Paket „Kette“; rein, auch im Browser): nur Art + geprüfte Kennung
+ * aus `ziel` des Schritts — kein Name, kein Text. Kein laufender Ablauf, kein Schritt, kein Datensatz der Markttraktion → null.
+ */
+export function schrittBezug(a: { zustand?: string; stelle?: number; schritte?: readonly { ziel?: { seite?: string; kennung?: string } }[] } | null | undefined): CrmBezug | null {
+  if (!a || (a.zustand !== 'laeuft' && a.zustand !== 'wartet')) return null;
+  const ziel = a.schritte?.[a.stelle ?? -1]?.ziel;
+  if (!ziel || !SCHRITT_ARTEN.has(String(ziel.seite))) return null;
+  return crmBezugAus({ art: ziel.seite, id: ziel.kennung });
+}

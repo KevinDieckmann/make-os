@@ -9,7 +9,7 @@ const lies = (p: string) => readFileSync(p, 'utf8');
 
 describe('Vorlage zuerst', () => {
   it('der Satz verlangt die fertige Vorlage und nennt die Annahme-Zeile', () => {
-    const s = vorlageZuerstSatz('Alex', { karten: true });
+    const s = vorlageZuerstSatz('Person', { karten: true });
     expect(s).toContain('VORLAGE ZUERST');
     expect(s).toContain('SOFORT fertig vor');
     expect(s).toContain(ANNAHME_ANFANG);
@@ -17,7 +17,7 @@ describe('Vorlage zuerst', () => {
   });
 
   it('nennt jede Stelle, an der nie geraten wird', () => {
-    const s = vorlageZuerstSatz('Alex', { karten: true });
+    const s = vorlageZuerstSatz('Person', { karten: true });
     for (const w of VORLAGE_NIE_RATEN) expect(s).toContain(w);
     expect(s).toContain('Rückfrage nötig');
     expect(VORLAGE_NIE_RATEN).toContain('Empfänger');
@@ -25,17 +25,17 @@ describe('Vorlage zuerst', () => {
   });
 
   it('vorbereitet ist nie erledigt', () => {
-    expect(vorlageZuerstSatz('Alex', { karten: true })).toMatch(/„Vorbereitet“ heißt nie „erledigt“/);
+    expect(vorlageZuerstSatz('Person', { karten: true })).toMatch(/„Vorbereitet“ heißt nie „erledigt“/);
   });
 
   it('ohne Karten-Werkzeug steht die Vorlage in der Antwort, kein Stapel versprochen', () => {
-    const s = vorlageZuerstSatz('Alex', { karten: false });
+    const s = vorlageZuerstSatz('Person', { karten: false });
     expect(s).toContain('fertig in die Antwort');
     expect(s).not.toContain('Freigabe-Stapel');
   });
 
   it('hängt nur am Namen (stabiler Teil des Auftrags) und trägt nichts Persönliches', () => {
-    expect(vorlageZuerstSatz('Alex', { karten: true })).toBe(vorlageZuerstSatz('Alex', { karten: true }));
+    expect(vorlageZuerstSatz('Person', { karten: true })).toBe(vorlageZuerstSatz('Person', { karten: true }));
     const quelle = lies('lib/manni/vorlage-zuerst.ts');
     for (const wort of ['Kevin', 'Malin', 'KEMARIS', 'MAKE Innovation', '€']) expect(quelle).not.toContain(wort);
   });

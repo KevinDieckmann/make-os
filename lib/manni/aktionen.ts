@@ -167,11 +167,13 @@ const AKTIONEN_BESTAND: readonly AktionDef[] = [
     felder: {
       id: { typ: 'text', max: 80, beschreibung: 'Kennung des Angebotsentwurfs' },
       nachfassenAm: { typ: 'datum', beschreibung: 'Wann nachgefasst wird, JJJJ-MM-TT (optional)' },
+      // 19.12. (Paket „Kette“, lib/manni/angebot-kette.ts): geht NICHT an die Route — nach dem Ja legt die Stapel-Art die Karte zum Versenden dazu (eigener Klick).
+      danach: { typ: 'wahl', werte: ['senden'], beschreibung: 'Nur wenn die Person das Angebot danach ausdrücklich auch verschicken will: senden — nach dem Ja liegt die Karte „Angebot versenden“ bereit (eigener Klick)' },
     },
     pflicht: ['id'],
     stand: { liste: 'angebote', feld: 'stand', idFeld: 'id' },
     anfrage: (f, _kennung, stand) => ({ aktion: 'stellen', id: f.id, ...(stand ? { stand } : {}), ...mitWert({ nachfassenAm: f.nachfassenAm }) }),
-    vorschau: f => `Angebot ${t(f.id, 40)} wird gestellt${f.nachfassenAm ? ` · nachfassen am ${f.nachfassenAm}` : ''}`,
+    vorschau: f => `Angebot ${t(f.id, 40)} wird gestellt${f.nachfassenAm ? ` · nachfassen am ${f.nachfassenAm}` : ''}${f.danach === 'senden' ? ' · danach liegt die Karte „Angebot versenden“ bereit (eigener Klick)' : ''}`,
   },
   {
     id: 'angebot_gmail_entwurf', bereich: 'vertrieb', titel: 'Angebot als Mail-Entwurf',

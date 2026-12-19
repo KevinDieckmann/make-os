@@ -37,6 +37,7 @@ import { aufgabenAlsFaellig, type AufgabeFaellig } from '@/lib/crm/followup-aufg
 import { WEG, eventLink } from '@/lib/wege';
 import { useRouter } from 'next/navigation';
 import { anzahl } from '@/lib/text/zahlwort';
+import { FollowupRegelnKarte } from './FollowupRegelnKarte';
 
 interface Antwort { ok: boolean; heute: string; liste: Faellig[]; zahlen: Record<Gruppe, number> & { gesamt: number }; puenktlich: { erledigt: number; puenktlich: number; verpasst: number; quote: number | null } }
 
@@ -137,6 +138,9 @@ export function FollowUp({ api, ansicht, zuKontakt, zuDeal, zuAkte }: { api: Crm
         {fehler && <div role="alert" style={{ marginTop: 8, fontSize: TYP.bedien, color: LEUCHT.kritisch }}>{fehler} <button onClick={fehlerWeg} aria-label="Meldung schließen" style={{ background: 'none', border: 'none', color: C.inkLeise, cursor: 'pointer' }}>✕</button></div>}
         {neu && <NeuesFollowUp api={api} onFertig={async body => { const r = await nachAktion({ aktion: 'anlegen', ...body }); if (r.ok) setNeu(false); return r; }} onAbbruch={() => setNeu(false)} />}
       </Karte>
+
+      {/* 19.12.: die eigenen Follow-up-Regeln (vorab freigegebener Text, Stichtag) und der Schalter der Instanz. */}
+      {ansicht === 'faellig' && <FollowupRegelnKarte heute={d.heute} />}
 
       {ansicht === 'faellig' && GRUPPEN.map((g, i) => {
         const l = liste.filter(f => f.gruppe === g.id);

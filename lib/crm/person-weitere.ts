@@ -544,6 +544,11 @@ export const WEITERE_SPEICHER: readonly WeitererSpeicher[] = [
   // Formular „Angebot anfordern“ (25.10.): Kennung am Eingang → „[gelöscht]“, Empfänger-Fingerabdruck weg; der Nachweis der Sendung bleibt.
   { name: 'angebot-formular--*', muster: /^angebot-formular--[a-z0-9-]+$/, behandlung: 'tilgen', wirkung: formularEingaengeOhne,
     zaehlen: (cur, m) => liste((cur ?? {}) as Obj, 'eingaenge').filter(x => (x as Obj)?.kontaktId === m.id).length },
+  // Follow-up-Regeln (19.12., lib/crm/followup-regel.ts): die Regeln an dieser Person fallen ganz weg (Kennung, Adresse, vorab freigegebener Mailtext) —
+  // danach sendet nichts mehr an sie. Art. 15 zählt sie.
+  { name: 'followup-regeln--*', muster: /^followup-regeln--[a-z0-9-]+$/, behandlung: 'entfernen',
+    wirkung: (cur, m) => { const alt = liste(cur, 'regeln'); const regeln = alt.filter(x => !((x as Obj)?.kontaktId === m.id || m.emails.includes(String((x as Obj)?.an ?? '')))); const n = alt.length - regeln.length; return { neu: n ? { ...cur, regeln } : cur, n }; },
+    zaehlen: (cur, m) => liste((cur ?? {}) as Obj, 'regeln').filter(x => (x as Obj)?.kontaktId === m.id || m.emails.includes(String((x as Obj)?.an ?? ''))).length },
   // Bausteine bestellen (31.10.): nicht gelieferte Bestellungen der Person raus; gelieferte behalten die Rechnungsdaten (Telefon und Kartei-Bezug getilgt).
   { name: 'baustein-bestellungen', muster: /^baustein-bestellungen$/, behandlung: 'tilgen', wirkung: bestellungenOhne, zaehlen: bestellungenZaehlen },
   // Kampagne „Homepage“ (30.10.): Funde, die die Person nennen (Kennung, Mail, Name), fallen weg (lib/funde).

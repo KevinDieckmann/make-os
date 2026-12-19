@@ -150,6 +150,13 @@ export interface NeuesPostfach {
   signatur?: string;
   imap?: unknown;
   smtp?: unknown;
+  /**
+   * Abweichender Anmeldename (19.12., additiv): nur gesetzt, wenn die Person im Formular einen „Anmeldenamen“ eingetragen hat — z. B. eine eigene
+   * Domain in iCloud (angemeldet wird mit der iCloud-Adresse, gesendet als die Adresse der eigenen Domain) oder ein eigener Server mit Kontonamen.
+   * Fehlen sie, gilt wie bisher die Regel des Anbieters aus der Adresse.
+   */
+  benutzer?: string;
+  smtpBenutzer?: string;
   /** Beim Prüfen gefunden (lib/postfach/pruefen.ts). */
   ordner: Ordner;
   idle: boolean;
@@ -164,13 +171,43 @@ export async function neuesPostfachPruefen(b: Record<string, unknown>, demoErlau
   if (!passwort || passwort.length > POSTFACH_GRENZEN.passwort || /[\r\n\u0000]/.test(passwort)) throw new RegisterFehler('Bitte das Passwort eintragen.');
   const bereich = await bereichPruefen(b.bereich);
   serverAus(b.anbieter, { imap: b.imap, smtp: b.smtp });
+  const anmeldung = anmeldenameAus(b.anbieter, b.anmeldename, b.smtpAnmeldename);
   return {
-    quelle: 'imap', anbieter: b.anbieter, adresse, passwort, bereich,
+    quelle: 'imap', anbieter: b.anbieter, adresse, passwort, bereich, ...anmeldung,
     ...(b.anzeigename ? { anzeigename: text(b.anzeigename, POSTFACH_GRENZEN.anzeigename, 'Der Name') } : {}),
     ...(b.absenderName ? { absenderName: text(b.absenderName, POSTFACH_GRENZEN.absenderName, 'Der Absendername') } : {}),
     ...(signaturSauber(b.signatur) ? { signatur: signaturSauber(b.signatur) } : {}),
     ...(b.anbieter === 'eigen' ? { imap: b.imap, smtp: b.smtp } : {}),
   };
+}
+
+/**
+ * Der Anmeldename aus dem Formular (19.12., „eigene Domain in iCloud“ / „eigener Server“) — optional; leer → `{}` (Regel des Anbieters aus der Adresse).
+ *   · iCloud: die iCloud-Adresse des Apple-Kontos (…@icloud.com / @me.com / @mac.com). IMAP nimmt den Teil vor dem @, SMTP die volle Adresse
+ *     (dieselbe Regel wie bei einem iCloud-Postfach ohne eigene Domain). Annahme nach Apples Angaben zu „Eigene E-Mail-Domain“ — nicht gegen
+ *     Apple geprüft; die Anmeldung wird beim Verbinden ohnehin zuerst getestet, scheitert sie, wird nichts gespeichert.
+ *   · sonst: wörtlich (Kontoname oder Adresse); `smtpAnmeldename` nur, wenn der Postausgang einen ANDEREN Namen verlangt.
+ * Nie still gekürzt, keine Steuerzeichen. Rein.
+ */
+export function anmeldenameAus(anbieter: Anbieter, roh: unknown, rohSmtp?: unknown): { benutzer?: string; smtpBenutzer?: string } {
+  const sauber = (v: unknown, was: string): string => {
+    if (v === undefined || v === null || v === '') return '';
+    if (typeof v !== 'string') throw new RegisterFehler(`${was} ist ungültig.`);
+    const t = v.trim();
+    if (t.length > POSTFACH_GRENZEN.benutzer) throw new RegisterFehler(`${was} ist länger als ${POSTFACH_GRENZEN.benutzer} Zeichen.`, 413);
+    if (/[\u0000-\u001f\u007f\s]/.test(t)) throw new RegisterFehler(`${was} darf keine Leerzeichen oder Steuerzeichen enthalten.`);
+    return t;
+  };
+  const name = sauber(roh, 'Der Anmeldename');
+  const smtp = sauber(rohSmtp, 'Der Anmeldename für den Postausgang');
+  if (!name && !smtp) return {};
+  if (anbieter === 'icloud') {
+    if (smtp) throw new RegisterFehler('Bei iCloud gibt es nur EINEN Anmeldenamen: die iCloud-Adresse deines Apple-Kontos.');
+    if (!adresseGueltig(adresseKlein(name))) throw new RegisterFehler('Als Anmeldename bitte die iCloud-Adresse deines Apple-Kontos eintragen (sie endet auf @icloud.com, @me.com oder @mac.com) — nicht die Adresse der eigenen Domain.');
+    const v = VOREINSTELLUNGEN.icloud;
+    return { benutzer: v.imapBenutzer(name), smtpBenutzer: v.smtpBenutzer(name) };
+  }
+  return { ...(name ? { benutzer: name } : {}), ...(smtp || name ? { smtpBenutzer: smtp || name } : {}) };
 }
 
 /** Ein geprüftes IMAP-Postfach anlegen (Register + Zugang). Gleiche Adresse zweimal → 409. */
@@ -181,7 +218,7 @@ export async function postfachAnlegen(person: string, n: NeuesPostfach): Promise
   const neu: Postfach = {
     id: neueKennung('pf'), quelle: 'imap', bereich: n.bereich, anzeigename: n.anzeigename || n.adresse, adresse: n.adresse,
     ...(n.absenderName ? { absenderName: n.absenderName } : {}), ...(n.signatur ? { signatur: n.signatur } : {}),
-    anbieter: n.anbieter, imap, smtp, benutzer: v.imapBenutzer(n.adresse), smtpBenutzer: v.smtpBenutzer(n.adresse),
+    anbieter: n.anbieter, imap, smtp, benutzer: n.benutzer ?? v.imapBenutzer(n.adresse), smtpBenutzer: n.smtpBenutzer ?? n.benutzer ?? v.smtpBenutzer(n.adresse),
     ordner: n.ordner, idle: n.idle, angelegtAm: new Date().toISOString(),
   };
   let fehler: RegisterFehler | null = null;

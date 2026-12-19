@@ -16,6 +16,7 @@
 import type { Risiko, Vorschau } from '@/lib/manni/register';
 import type { WerkzeugKontext } from '@/lib/manni/werkzeuge';
 import { fehlschlag, type WerkzeugRueckgabe } from '@/lib/werkzeuge/vertrag';
+import { KAG_REGISTER, KAG_WERKZEUG_DEFS, KAG_WERKZEUGE } from './kampagne-aus-gespraechen-server';
 import { eventsAnstehend, eventsNachzubereiten, kampagnenKurz, pflegeKandidaten, redaktionsplan, eventZeile, nachbereitenZeile, pflegeZeile, beitragZeile, kampagneZeile } from './marketing-lage';
 
 export const NETZWERK_LAGE = 'netzwerk_lage';
@@ -149,7 +150,8 @@ const netzwerkErinnerung: Lauf = async (i, _o, p, k) => {
 // Zurück gehen NUR Kennungen, Zahlen, Zustände und selbst vergebene Namen (Leadkanal, Vertragsvorlage) — kein Text Dritter (keine Vertragspartner,
 // keine Kommentare, keine Gäste-Namen): das Gespräch bleibt „nicht fremd gelesen“.
 export const MARKETING_STAND = 'marketing_stand';
-export const STAND_TEILE = ['planung', 'vertraege', 'newsletter', 'werkstatt', 'community', 'gaeste', 'kundenlink'] as const;
+// 19.12. (Kampagne aus Gesprächen): `kampagne` = Stand und Antworten EINER Kampagne mit Mail-Reihe (kennung=<Kampagne>) — nur Zahlen.
+export const STAND_TEILE = ['planung', 'vertraege', 'newsletter', 'werkstatt', 'community', 'gaeste', 'kundenlink', 'kampagne'] as const;
 type StandTeil = typeof STAND_TEILE[number];
 type RoutenHandler = (req: Request, ctx: { params: Promise<Record<string, string>> }) => Promise<Response>;
 const STAND_ROUTEN: Record<string, () => Promise<Record<string, unknown>>> = {
@@ -243,6 +245,8 @@ const marketingStand: Lauf = async (i, _o, p, k) => {
     const z = sichtbar.map(x => `teilnahme=${x.id} · kontakt=${kurz(x.kontaktId, 60)} · ${kurz(x.status, 12)}${x.rolle && x.rolle !== 'gast' ? ` · ${kurz(x.rolle, 10)}` : ''}${x.followUpAm ? ' · nachgefasst' : ''}`);
     return [`GÄSTELISTE event=${kennung}. ${kopf} Namen: kontakt_akte bzw. ansicht_zeigen.`, block('Teilnahmen', deckel(z), 'keine — event_gast_hinzu'), ...(alle.length > sichtbar.length ? [`${alle.length - sichtbar.length} Teilnahme(n) eingeschränkter Kontakte (Art. 18) ausgeblendet.`] : []), 'Aktionen: event_gast_hinzu, event_gast_status, event_gast_weg (löscht — nur per Klick).'].join('\n\n');
   }
+  // 19.12.: Stand einer Kampagne mit Reihe (Ziele je Zustand, Mails je Status, Antworten) — lib/manni/kampagne-aus-gespraechen-server.ts.
+  if (nur === 'kampagne') return (await import('./kampagne-aus-gespraechen-server')).kampagneStand(person, kennung);
   // kundenlink
   if (!kennung) return fehlschlag('eingabe', 'Fehlgeschlagen: kennung fehlt (das Mandat, aus mandate_lage bzw. lieferung_lage).');
   const g = await wieKlickLesen('/api/fulfillment/kunde', person, `m=${encodeURIComponent(kennung)}`);
@@ -262,6 +266,8 @@ export const MARKETING_A3_WERKZEUGE: Record<string, { gruppe: string; lauf: Lauf
   [KAMPAGNE_ZUORDNEN]: { gruppe: 'markttraktion', lauf: kampagneZuordnen },
   [NETZWERK_ERINNERUNG]: { gruppe: 'markttraktion', lauf: netzwerkErinnerung },
   [MARKETING_STAND]: { gruppe: 'markttraktion', lauf: marketingStand },
+  // 19.12. (Kampagne aus Gesprächen): gespraeche_muster (lesen, gekapselt) · kampagne_aus_gespraechen_vorbereiten (legt nur die Karte).
+  ...KAG_WERKZEUGE,
 };
 
 // Frei: lesen bzw. interne Handgriffe im eigenen Gespräch (wie die Vertriebs-Runden). Nach fremdem Text wird Schreibendes Karte (Hülle).
@@ -270,6 +276,7 @@ export const MARKETING_A3_REGISTER: Record<string, { gruppe: string; risiko: Ris
   [EVENT_NOTIZ]: { gruppe: 'markttraktion', risiko: 'frei', vorschau: async i => ({ titel: 'Notiz an ein Event', nachher: `event=${kurz(i.event, 80)}` }) },
   [KAMPAGNE_ZUORDNEN]: { gruppe: 'markttraktion', risiko: 'frei', vorschau: async i => ({ titel: 'Kontakt einer Kampagne zuordnen', nachher: `kontakt=${kurz(i.kontakt, 80)} → kampagne=${kurz(i.kampagne, 80)}` }) },
   [NETZWERK_ERINNERUNG]: { gruppe: 'markttraktion', risiko: 'frei', vorschau: async i => ({ titel: 'Netzwerk-Erinnerung anlegen', nachher: `kontakt=${kurz(i.kontakt, 80)} am ${kurz(i.faellig, 10)}` }) },  [MARKETING_STAND]: { gruppe: 'markttraktion', risiko: 'frei', vorschau: async i => ({ titel: 'Kennungen für Marketing, Events, Verträge lesen', nachher: kurz(i.nur, 20) }) },
+  ...KAG_REGISTER,
 };
 
 export const MARKETING_A3_WERKZEUG_DEFS = [
@@ -327,15 +334,16 @@ export const MARKETING_A3_WERKZEUG_DEFS = [
   },
   {
     name: MARKETING_STAND,
-    description: 'Liest die KENNUNGEN, die du für Aktionen in Marketing, Events und Übergabe brauchst (nur lesen, nur Business) — je Aufruf EIN Teil: planung (Leadkanäle lk-…, Umsatzziele uz-…), vertraege (Vorlagen und Verträge vtr-… mit Status), newsletter (Ausgaben; mit kennung=<Ausgabe> die Zahl der Empfänger für den Versand), werkstatt (Aufträge wk-… der Reel-Werkstatt), community (offene Instagram-Gespräche km~…/dm~… — ohne deren Inhalt), gaeste (Teilnahmen t-… eines Events, kennung=<Event>), kundenlink (Kunden-Link kl-… eines Mandats, kennung=<Mandat>). Liefert nur Kennungen, Zahlen und Zustände. Geändert wird danach über aktion_vorbereiten (Karte zum Ja).',
+    description: 'Liest die KENNUNGEN, die du für Aktionen in Marketing, Events und Übergabe brauchst (nur lesen, nur Business) — je Aufruf EIN Teil: planung (Leadkanäle lk-…, Umsatzziele uz-…), vertraege (Vorlagen und Verträge vtr-… mit Status), newsletter (Ausgaben; mit kennung=<Ausgabe> die Zahl der Empfänger für den Versand), werkstatt (Aufträge wk-… der Reel-Werkstatt), community (offene Instagram-Gespräche km~…/dm~… — ohne deren Inhalt), gaeste (Teilnahmen t-… eines Events, kennung=<Event>), kundenlink (Kunden-Link kl-… eines Mandats, kennung=<Mandat>), kampagne (Stand einer Kampagne mit Mail-Reihe: Ziele je Zustand, Mails je Status, Antworten — kennung=<Kampagne kp-…>). Liefert nur Kennungen, Zahlen und Zustände. Geändert wird danach über aktion_vorbereiten (Karte zum Ja).',
     input_schema: {
       type: 'object',
       properties: {
         nur: { type: 'string', enum: [...STAND_TEILE], description: 'Welcher Teil' },
-        kennung: { type: 'string', pattern: '^[A-Za-z0-9][A-Za-z0-9:_-]{0,79}$', description: 'Bei gaeste: das Event · bei kundenlink: das Mandat · bei newsletter (optional): die Ausgabe' },
+        kennung: { type: 'string', pattern: '^[A-Za-z0-9][A-Za-z0-9:_-]{0,79}$', description: 'Bei gaeste: das Event · bei kundenlink: das Mandat · bei kampagne: die Kampagne · bei newsletter (optional): die Ausgabe' },
       },
       required: ['nur'],
       additionalProperties: false,
     },
   },
+  ...KAG_WERKZEUG_DEFS,
 ] as const;

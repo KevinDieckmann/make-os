@@ -38,6 +38,8 @@ export const PH = {
 export const MIT_NAECHSTEM: readonly Ergebnis[] = ['gespraech', 'termin', 'rueckruf'];
 const KONTAKT_ARTEN = ['anruf', 'gespraech', 'termin'] as const;
 const TAG = /^\d{4}-\d{2}-\d{2}$/;
+/** Uhrzeit HH:MM (24 Stunden) — dieselbe Form, die `/api/crm/followup` annimmt. */
+export const UHRZEIT = /^([01]\d|2[0-3]):[0-5]\d$/;
 const KENNUNG = /^[a-z0-9][a-z0-9-]{1,79}$/;
 
 /** Eine eingefrorene Karte: nur Kennungen + Kategorie; Ergebnis und eigene Notiz kommen im Lauf dazu. */
@@ -191,8 +193,12 @@ async function weiter(a: Ablauf, e: AblaufEingabe, k: AblaufKontext): Promise<Ab
   if (!ERGEBNISSE.includes(ergebnis)) return nein(400, `ergebnis ist eines von: ${ERGEBNISSE.join(' · ')}.`);
   const notiz = text(e.notiz);
   if (notiz.length > PH.notizZeichen) return nein(413, `Die Notiz ist zu lang (${notiz.length} Zeichen, höchstens ${PH.notizZeichen}) — nichts festgehalten. Kürzer fassen oder die ausführliche Notiz in der Akte schreiben.`);
-  const nRoh = (e.naechster && typeof e.naechster === 'object' ? e.naechster : null) as { text?: unknown; datum?: unknown } | null;
-  const naechster = nRoh ? { text: text(nRoh.text), datum: String(nRoh.datum ?? '') } : null;
+  const nRoh = (e.naechster && typeof e.naechster === 'object' ? e.naechster : null) as { text?: unknown; datum?: unknown; uhrzeit?: unknown } | null;
+  // 19.12. (Paket „Kette“): der nächste Schritt optional mit Uhrzeit („Rückruf am Dienstag um 14 Uhr“) — ungültig → abgelehnt, nie still weggelassen.
+  const uhrRoh = nRoh?.uhrzeit;
+  const uhrzeit = typeof uhrRoh === 'string' && uhrRoh.trim() ? uhrRoh.trim() : '';
+  if (uhrRoh !== undefined && uhrRoh !== null && uhrRoh !== '' && !UHRZEIT.test(uhrzeit)) return nein(400, 'naechster.uhrzeit ist HH:MM im 24-Stunden-Format (z. B. 14:00) — oder fehlt ganz. Nichts festgehalten.');
+  const naechster = nRoh ? { text: text(nRoh.text), datum: String(nRoh.datum ?? ''), ...(uhrzeit ? { uhrzeit } : {}) } : null;
   if (naechster && (!naechster.text || !TAG.test(naechster.datum))) return nein(400, 'naechster braucht text und datum (JJJJ-MM-TT).');
   if (naechster && naechster.text.length > PH.naechsterZeichen) return nein(413, `Der nächste Schritt ist zu lang (höchstens ${PH.naechsterZeichen} Zeichen) — nichts festgehalten.`);
   if (MIT_NAECHSTEM.includes(ergebnis) && !naechster) return nein(400, 'Nach einem Gespräch, Termin oder Rückruf gehört der nächste Schritt dazu (naechster: text und datum) — frag die Person danach. Nichts festgehalten.');
@@ -224,7 +230,7 @@ async function weiter(a: Ablauf, e: AblaufEingabe, k: AblaufKontext): Promise<Ab
       titel: `${k.fremdGelesen ? 'Prüfen · ' : ''}Power Hour · ${sperre ? 'Werbesperre setzen' : 'Ergebnis festhalten'}`,
       nachher: sperre
         ? `${name}: Ergebnis „Sperre“ — die Werbesperre wird gesetzt, offene werbliche Follow-ups werden abgesagt, die Person verlässt Kampagnen. Das lässt sich nur unter Datenschutz wieder aufheben.`
-        : `${name}: Ergebnis „${ergebnis}“${naechster ? ` · nächster Schritt am ${naechster.datum}` : ''}${notiz ? ' · mit Notiz' : ''}.`,
+        : `${name}: Ergebnis „${ergebnis}“${naechster ? ` · nächster Schritt am ${naechster.datum}${naechster.uhrzeit ? ` um ${naechster.uhrzeit} Uhr` : ''}` : ''}${notiz ? ' · mit Notiz' : ''}.`,
       eingabe: { ablauf: a.id, ...(k.schritt ? { schritt: k.schritt } : {}), aktion: 'ergebnis', kontakt: karte.kontaktId, ergebnis, ...(notiz ? { notiz } : {}), ...(naechster ? { naechster } : {}), ...(anlassEigen ? { anlass: anlassEigen } : {}), ...(typeof e.art === 'string' ? { art: e.art } : {}) },
       // Werbesperre ist kaum umkehrbar: Rechteklasse `loeschen` — nur der Klick aus der eigenen Sitzung mit Stand gibt sie frei (Gegenprüfung 18.12., Befund 1).
       person: k.person, quelle: 'gespraech', rechte: sperre ? 'loeschen' : 'intern',
@@ -239,14 +245,28 @@ async function weiter(a: Ablauf, e: AblaufEingabe, k: AblaufKontext): Promise<Ab
   // Gegenprüfung 18.12., Befund 4: steht dieses Ergebnis seit dem Start der Power Hour schon am Kontakt (Wiederholung nach einem Abbruch zwischen
   // Wirkung und Festschreiben), wird nichts doppelt angelegt. Der Weg über das Ja trägt die Karte (`vorschlagId`) — die Route prüft dort selbst.
   const schonDa = !k.freigegebenVon && d.start !== '' && (f.kontakt.aktivitaeten ?? []).some(x => x.von === k.person && x.ergebnis === ergebnis && typeof x.am === 'string' && x.am >= d.start);
-  if (schonDa) return { ok: true, schritt: 'fertig', zusatz: ergebnis, daten: nachher(), meldung: `Karte ${i + 1} (${karte.kontaktId}): Ergebnis „${ergebnis}“ stand schon am Kontakt — nichts doppelt festgehalten. Noch ${rest} Karten offen.` };
+  // 19.12. (Paket „Kette“): mit Uhrzeit bekommt der nächste Schritt ein Follow-up MIT Uhrzeit am Kontakt (der Schritt am Kontakt trägt nur den Tag) —
+  // über die Follow-up-Route wie der Knopf der Seite; feste Kennung je Ablauf und Karte, eine Wiederholung legt nichts doppelt an.
+  const mitUhrzeit = async (): Promise<string> => {
+    if (!naechster?.uhrzeit) return '';
+    if (naechster.datum < k.heute) return ' Die Uhrzeit wurde nicht vermerkt (der Tag liegt in der Vergangenheit).';
+    try {
+      const { innen: hop, innenFehler: grund, innenNein: abgelehnt } = await import('@/lib/manni/innen');
+      const fu = await hop('/api/crm/followup', 'POST', {
+        aktion: 'anlegen', id: `fu-v-${a.id.replace(/[^a-z0-9]/g, '').slice(-32)}k${i + 1}`, bezug: { art: 'kontakt', id: karte.kontaktId }, kontaktId: karte.kontaktId,
+        art: ergebnis === 'termin' ? 'termin' : ergebnis === 'rueckruf' ? 'anruf' : 'sonstig', text: naechster.text, faellig: naechster.datum, uhrzeit: naechster.uhrzeit, quelle: 'zoe',
+      }, k.person);
+      return abgelehnt(fu) ? ` Die Uhrzeit wurde nicht vermerkt: ${grund(fu)}` : ` Follow-up am ${naechster.datum} um ${naechster.uhrzeit} Uhr steht am Kontakt.`;
+    } catch { return ' Die Uhrzeit wurde nicht vermerkt — bitte das Follow-up von Hand anlegen.'; }
+  };
+  if (schonDa) return { ok: true, schritt: 'fertig', zusatz: ergebnis, daten: nachher(), meldung: `Karte ${i + 1} (${karte.kontaktId}): Ergebnis „${ergebnis}“ stand schon am Kontakt — nichts doppelt festgehalten.${await mitUhrzeit()} Noch ${rest} Karten offen.` };
 
   const { innen, innenFehler, innenNein } = await import('@/lib/manni/innen');
   const r = await innen('/api/crm/aktivitaet', 'POST', {
     id: karte.kontaktId, art, ergebnis,
     ...(karte.bezug && KENNUNG.test(karte.bezug) ? { bezug: karte.bezug } : {}),
     ...(notiz ? { text: notiz } : {}),
-    ...(naechster ? { naechster } : {}),
+    ...(naechster ? { naechster: { text: naechster.text, datum: naechster.datum } } : {}),
     anlass,
     ...(karte.followupId ? { followupId: karte.followupId } : {}), ...(karte.aufgabeId ? { aufgabeId: karte.aufgabeId } : {}),
     // Aus dem Stapel freigegeben: die Aktivität trägt die Karte (nichts doppelt, Herkunft „über Manni, freigegeben von“).
@@ -256,7 +276,7 @@ async function weiter(a: Ablauf, e: AblaufEingabe, k: AblaufKontext): Promise<Ab
   const hinweis = typeof r.json.hinweis === 'string' ? ` ${r.json.hinweis}` : '';
   return {
     ok: true, schritt: 'fertig', zusatz: ergebnis, daten: nachher(), wirkt: true,
-    meldung: `Festgehalten — Karte ${i + 1} (${karte.kontaktId}): Ergebnis „${ergebnis}“ als ${art}.${hinweis} Noch ${rest} Karten offen.`,
+    meldung: `Festgehalten — Karte ${i + 1} (${karte.kontaktId}): Ergebnis „${ergebnis}“ als ${art}.${hinweis}${await mitUhrzeit()} Noch ${rest} Karten offen.`,
   };
 }
 

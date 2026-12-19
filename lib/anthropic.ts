@@ -145,6 +145,8 @@ export interface AskOptions {
   /** Default 4000 — bewusst großzügig wegen extended thinking. Wird auf min. 1200 angehoben. */
   maxTokens?: number;
   tools?: unknown[];
+  /** `none` = Werkzeuge mitschicken, aber keinen Aufruf erlauben (letzte Runde eines Zugs: Antwort schreiben, Cache behalten). */
+  toolChoice?: 'none';
   // Kein `temperature` mehr: die aktuellen Modelle lehnen den Wert ab
   // („temperature is deprecated for this model") und der ganze Aufruf
   // scheitert daran. Steuerung läuft über den System-Text.
@@ -585,6 +587,8 @@ async function askTextSenden(opts: AskOptions, ziel?: TextZiel, strom?: StromOpt
     messages: opts.messages ?? [{ role: 'user', content: opts.user }],
   };
   if (opts.tools && opts.tools.length) body.tools = opts.tools;
+  // 19.12.: „nur Text“ bei unveränderter Werkzeugliste — die Liste (und damit der Cache von Werkzeugen und System) bleibt, das Modell ruft keines auf.
+  if (opts.tools && opts.tools.length && opts.toolChoice === 'none') body.tool_choice = { type: 'none' };
   if (opts.schema || opts.effort) body.output_config = { ...(opts.schema ? { format: { type: 'json_schema', schema: opts.schema } } : {}), ...(opts.effort ? { effort: opts.effort } : {}) };
   if (imStrom) body.stream = true;
 

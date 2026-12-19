@@ -34,6 +34,8 @@ export const KONTAKT_JE_BEREICH: Readonly<Record<string, readonly string[]>> = {
   fulfillment: ['vv-fulfillment', 'vv-fulfillment-analyse', 'vv-kundenlink'],
   // 30.10. (Datenprüfung der Nacht): Bestände seit 24.10., deren Verarbeitung die Auskunft bisher nicht nannte, obwohl sie die Person zählte.
   check: ['vv-innovations-check'], formular: ['vv-angebot-formular'], social: ['vv-social'],
+  // Follow-up-Regeln (19.12.): eine Regel mit vorab freigegebenem Text an diese Person.
+  followupregel: ['vv-followup-regel'],
   // Newsletter-Anmeldung über die Website (30.10.): eine Anmeldung mit der Adresse bzw. eine Einwilligung mit Beleg `newsletter:…`.
   newsletter: ['vv-newsletter-anmeldung'],
   // Kontaktformular der Website (31.10.): eine Aktivität „Anfrage über Website: Kontaktformular …“ (auch „Adresse unbestätigt“).
@@ -65,6 +67,7 @@ export function kontaktBereiche(a: Record<string, unknown>): string[] {
   if (/(^| )check-sitzungen( |$)/.test(weitere)) b.add('check');
   if (/(^| )brevo-(ausgang( |$)|probelauf( |$)|gewonnen--|rueckmeldung)/.test(weitere)) b.add('brevo');
   if (/(^| )angebot-formular--/.test(weitere)) b.add('formular');
+  if (/(^| )followup-regeln--/.test(weitere)) b.add('followupregel');
   if (/(^| )social-(community|werkstatt)--/.test(weitere)) b.add('social');
   if (gefuellt(a.aufgaben)) b.add('aufgaben');
   const md = (a.medien ?? {}) as { medien?: unknown; einwilligungen?: unknown };

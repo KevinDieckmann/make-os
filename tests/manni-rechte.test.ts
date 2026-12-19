@@ -49,8 +49,18 @@ const FREI = [
     'einwand_antwort', 'termin_brief',
     // 19.12.: neue Mail an einen Kontakt — legt NUR eine Karte (die Karte trägt aussen: nur per Klick aus der eigenen Sitzung).
     'mail_neu_vorbereiten',
+    // 19.12. Follow-up-Regel: Karte (aussen, nur Klick aus der Sitzung), eigene Regeln lesen, eigene Regel abbrechen (sichere Richtung).
+    'followup_regel_vorbereiten', 'followup_regeln_lage', 'followup_regel_abbrechen',
+    // 19.12. Kampagne aus Gesprächen: Muster lesen (gekapselt) und Kampagne als Karte (die Karte trägt aussen: nur per Klick aus der eigenen Sitzung).
+    'gespraeche_muster', 'kampagne_aus_gespraechen_vorbereiten',
+    // 19.12. (Versand über das Postfach der Gesellschaft): Angebot/Rechnung mit PDF — legt nur die Karte; eigene Postfächer lesen.
+    'beleg_mail_vorbereiten', 'postfaecher_lage',
     // 19.12. Abdeckung Runde 2 · D: Vorschau einer Datei aus dem Chat-Anhang — liest nur, schreibt nichts.
     'datei_eingang',
+    // 19.12. Gespräch → Kontakt: legt nur Karten über crm_vorschlag — schreibt selbst nichts.
+    'gespraech_auswerten',
+    // 19.12. Kontakt extern öffnen: legt nur einen Knopf (LinkedIn/WhatsApp/Anruf/Mail) — öffnen tut die Person, gesendet wird nichts.
+    'extern_oeffnen',
 ];
 /** Wirken erst nach dem Klick der Person im Stapel. */
 const FREIGABE = [

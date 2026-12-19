@@ -18,6 +18,8 @@ import { belegHinweis } from '@/lib/manni/beleg';
 import { ANTWORT_GRUENDE } from '@/lib/manni/antwort-gruende';
 import { euroText, inEuroCent, USD_EUR_VORGABE } from '@/lib/ki/kosten';
 import { werkzeugWort } from '@/lib/manni/werkzeug-worte';
+import { direktGetan } from './handy';
+import { externErlaubt, externNeuerTab, type ExternKnopf } from '@/lib/manni/extern-adresse';
 
 // ── Werkzeuge in Worten ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -35,6 +37,26 @@ const schrittText = (s: Schritt) => (s.name === 'ansicht_zeigen' && s.titel ? `�
 // ── Das Gespräch ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 export interface Lauf { agent: string; ok: boolean; gestapelt?: boolean }
+
+/**
+ * Knöpfe nach außen (19.12.): LinkedIn/WhatsApp im neuen Tab (`noopener noreferrer`), Anruf/Mail über die App des Geräts. Nie von selbst geöffnet —
+ * nur der Klick der Person. Vor dem Zeichnen noch einmal durch die Allowlist (`externErlaubt`); was nicht passt, erscheint nicht.
+ */
+function ExternKnoepfe({ knoepfe }: { knoepfe: readonly ExternKnopf[] }) {
+  const gut = knoepfe.filter(k => externErlaubt(k.href));
+  if (!gut.length) return null;
+  return (
+    <div data-manni="extern" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
+      {gut.map((k, i) => (
+        <span key={i} style={{ display: 'inline-flex', flexDirection: 'column', gap: 2 }}>
+          <a href={k.href} {...(externNeuerTab(k.href) ? { target: '_blank' } : {})} rel="noopener noreferrer"
+            style={{ ...klein, display: 'inline-flex', alignItems: 'center', minHeight: 44, color: AKZENT_MODUS, border: `1px solid ${FARBE.linie}`, fontSize: 13, padding: '0 12px', textDecoration: 'none' }}>↗ {k.titel}</a>
+          {k.hinweis && <span style={{ fontSize: 12, color: BEDEUTUNG_FARBE.achtung }}>{k.hinweis}</span>}
+        </span>
+      ))}
+    </div>
+  );
+}
 export interface Zug {
   id: string;
   wer: 'ich' | 'manni';
@@ -53,6 +75,8 @@ export interface Zug {
   kostenCent?: number;
   /** Zahlen, die nicht in den abgerufenen Daten standen (Belegpflicht). */
   ohneBeleg?: string[];
+  /** Knöpfe „LinkedIn/WhatsApp/Anruf/Mail öffnen“ (19.12., lib/manni/extern-oeffnen.ts) — nur dieser Zug, nur geprüfte Adressen, öffnen nur per Klick. */
+  extern?: ExternKnopf[];
   daumen?: { wert: 'hoch' | 'runter'; grund?: string };
   /** Dateien an der eigenen Nachricht (18.12.): nur Kennung und Name aus der Ablage — nie Inhalt. */
   anhaenge?: { id: string; name?: string }[];
@@ -162,6 +186,8 @@ export interface ZugAktionen {
   daneben: (f: { href: string; titel: string }) => void;
   /** Daumen an einer Antwort setzen bzw. zurücknehmen (`null`) — nur Metadaten, optional ein Grund aus der festen Liste. */
   bewerten: (z: Zug, wert: 'hoch' | 'runter' | null, grund?: string) => void;
+  /** Nur am Handy gesetzt (19.12.): der Weg zum Zurücknehmen, wenn in der Antwort etwas direkt erledigt wurde (z. B. eine eigene Aufgabe). */
+  rueckgaengig?: () => void;
 }
 
 /** `KartenTeil`: die Karten zum Ja unter einer Antwort — eine feste Komponente (liest ihre Entscheidungen aus dem Kontext des Docks), damit `memo` hält. */
@@ -196,14 +222,18 @@ function ZugAnsichtRoh({ z, aktionen, KartenTeil }: { z: Zug; aktionen: ZugAktio
           ))}
         </div>
       )}
+      {aktionen.rueckgaengig && direktGetan(z.ran) && (
+        <button type="button" data-manni="rueckgaengig" onClick={aktionen.rueckgaengig} style={{ ...klein, display: 'inline-flex', alignItems: 'center', minHeight: 44, marginTop: 6, color: AKZENT_MODUS, border: `1px solid ${FARBE.linie}`, fontSize: 14, padding: '0 14px' }}>Rückgängig</button>
+      )}
       {z.ohneBeleg && z.ohneBeleg.length > 0 && (
         <div role="note" style={{ marginTop: 6, fontSize: 13, lineHeight: 1.45, color: BEDEUTUNG_FARBE.achtung }}>⚠ {belegHinweis(z.ohneBeleg)}</div>
       )}
+      {z.extern && z.extern.length > 0 && <ExternKnoepfe knoepfe={z.extern} />}
       {z.ansicht && (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
           <button type="button" onClick={() => aktionen.oeffnen(z.ansicht!.href)} style={{ ...klein, display: 'inline-flex', alignItems: 'center', minHeight: 44, color: AKZENT_MODUS, border: `1px solid ${FARBE.linie}`, fontSize: 13, padding: '0 12px' }}>↗ {z.ansicht.titel}</button>
           {/* „Daneben“ (19.12.): dieselbe Ansicht neben der gerade gezeigten Seite — das Raster der Bühne, ohne dass die aktuelle Seite weggeht. */}
-          <button type="button" onClick={() => aktionen.daneben(z.ansicht!)} title={`${z.ansicht.titel} neben der aktuellen Ansicht öffnen`} aria-label={`${z.ansicht.titel} daneben öffnen`}
+          <button type="button" className="manni-daneben" onClick={() => aktionen.daneben(z.ansicht!)} title={`${z.ansicht.titel} neben der aktuellen Ansicht öffnen`} aria-label={`${z.ansicht.titel} daneben öffnen`}
             style={{ ...klein, display: 'inline-flex', alignItems: 'center', minHeight: 44, color: FARBE.inkDim, border: `1px solid ${FARBE.linie}`, fontSize: 13, padding: '0 12px' }}>◫ Daneben</button>
         </div>
       )}

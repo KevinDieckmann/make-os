@@ -23,10 +23,12 @@ import { ABLAUF_WERKZEUG_DEFS } from '@/lib/manni/ablauf-werkzeuge';
 import { ARBEIT_WERKZEUG_DEFS } from './arbeit-werkzeug';
 import { MAIL_WERKZEUG_DEFS } from './mail-entwurf';
 import { MAIL_NEU_WERKZEUG_DEFS } from './mail-neu';
+import { FOLLOWUP_REGEL_WERKZEUG_DEFS } from './followup-regel-werkzeuge';
 import { TERMIN_WERKZEUG_DEFS } from './termin-werkzeug';
 import { TERMIN_VERKNUEPFEN_DEFS } from './termin-verknuepfen';
 import { PLANUNG_WERKZEUG_DEFS } from './planung-werkzeuge';
 import { DATEI_EINGANG_DEFS } from './datei-eingang';
+import { GESPRAECH_AUSWERTEN_DEFS } from './gespraech-auswerten';
 import { HEUTE_WERKZEUG_DEFS } from './heute-werkzeuge';
 import { PROJEKT_WERKZEUG_DEFS } from './projekt-werkzeuge';
 import { INBOX_WERKZEUG_DEFS } from './inbox-werkzeuge';
@@ -36,6 +38,7 @@ import { SPORT_WERKZEUG_DEFS } from './sport-werkzeuge';
 import { PRIVAT_A7_WERKZEUG_DEFS } from './privat-werkzeuge';
 import { MARKETING_A3_WERKZEUG_DEFS } from './marketing-werkzeuge';
 import { KANAELE_WERKZEUG_DEFS } from './kanaele-werkzeuge';
+import { EXTERN_WERKZEUG_DEFS } from './extern-oeffnen';
 import { A6_WERKZEUG_DEFS } from './unternehmen-werkzeuge';
 import { AGENT_ZWECK } from './agenten';
 import { AUFGABEN_EBENEN_MAX } from '@/lib/aufgaben/ebenen';
@@ -578,10 +581,12 @@ export function werkzeugDefs(o: DefOptionen = {}): ReadonlyMap<string, WerkzeugD
     // 18.12.: Mail-Antwort als Entwurf und Termine (anlegen · verschieben · absagen) — jeweils nur als Karte im Stapel.
     ...(MAIL_WERKZEUG_DEFS as unknown as WerkzeugDef[]),
     ...(MAIL_NEU_WERKZEUG_DEFS as unknown as WerkzeugDef[]), // 19.12.: neue Mail an einen Kontakt (Karte)
+    ...(FOLLOWUP_REGEL_WERKZEUG_DEFS as unknown as WerkzeugDef[]), // 19.12.: Follow-up-Regel (Karte, Lage, Abbrechen)
     ...(TERMIN_WERKZEUG_DEFS as unknown as WerkzeugDef[]),
     ...(TERMIN_VERKNUEPFEN_DEFS as unknown as WerkzeugDef[]), // Gegenprüfung 18.12. (Punkt 4)
     ...(PLANUNG_WERKZEUG_DEFS as unknown as WerkzeugDef[]),
     ...(DATEI_EINGANG_DEFS as unknown as WerkzeugDef[]), // 19.12. (Abdeckung Runde 2 · D)
+    ...(GESPRAECH_AUSWERTEN_DEFS as unknown as WerkzeugDef[]), // 19.12. (Gespräch → Kontakt)
     // A5b (18.12.): Heute, Projekt-Struktur, Inbox
     ...(HEUTE_WERKZEUG_DEFS as unknown as WerkzeugDef[]), ...(PROJEKT_WERKZEUG_DEFS as unknown as WerkzeugDef[]), ...(INBOX_WERKZEUG_DEFS as unknown as WerkzeugDef[]),
     ...(LIEFERUNG_WERKZEUG_DEFS as unknown as WerkzeugDef[]),
@@ -590,6 +595,7 @@ export function werkzeugDefs(o: DefOptionen = {}): ReadonlyMap<string, WerkzeugD
     ...(PRIVAT_A7_WERKZEUG_DEFS as unknown as WerkzeugDef[]),
     ...(MARKETING_A3_WERKZEUG_DEFS as unknown as WerkzeugDef[]),
     ...(KANAELE_WERKZEUG_DEFS as unknown as WerkzeugDef[]), // 19.12. (Runde 2, Paket K): Kanäle
+    ...(EXTERN_WERKZEUG_DEFS as unknown as WerkzeugDef[]), // 19.12.: LinkedIn/WhatsApp/Anruf/Mail als Knopf
     ...(A6_WERKZEUG_DEFS as unknown as WerkzeugDef[]),
     ...(crmWerkzeugDefs() as unknown as WerkzeugDef[]),
   ];

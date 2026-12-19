@@ -524,6 +524,13 @@ const REGISTER_EINTRAEGE: readonly SpeicherEintrag[] = [
     loeschfrist: 'Entwürfe bis zur Löschung durch den Haushalt bzw. Art. 17; fertige Verträge 6 bzw. 10 Jahre (§ 257 HGB), PDFs in crm-dateien--* als Beleg',
     kategorie: ['vertraulich'],
   }),
+  // Follow-up-Regeln (19.12., lib/crm/followup-regel.ts): je Regel Kontakt-Kennung, Empfänger-Adresse, Absender-Postfach (Kennung), je Stufe Stichtag,
+  // Betreff, Text und Fingerabdruck der Freigabe, Zustände; dazu der Schalter der Instanz und Tageszähler je Person.
+  mit(E('followup-regeln--*', 'Follow-up-Regeln je Haushalt: zeitversetzte Nachfass-Mail an EINEN Kontakt mit vorab freigegebenem Text (Kennung und Adresse des Kontakts, Betreff/Text je Stufe mit Fingerabdruck der Freigabe, Stichtage, Zustände, wer freigegeben hat), Schalter „Automatische Follow-ups“ der Instanz, Tageszähler. Art. 17 eines Kontakts entfernt seine Regeln ganz (person-weitere.ts) — danach sendet nichts mehr.'), {
+    rechtsgrundlage: 'Art. 6 Abs. 1 lit. b DSGVO (Anbahnung/Durchführung eines Vertrags) bzw. lit. f (persönliche geschäftliche Korrespondenz); nie bei Werbesperre oder Art. 18; werbliche Inhalte nur mit Grundlage nach § 7 UWG',
+    art15: 'Kontakte: die Regeln an der Person zählen in der Auskunft nach Art. 15 (weitere Speicher, person-weitere.ts; Verarbeitung vv-followup-regel); Konten: die eigenen Regeln im Konto-Export',
+    loeschfrist: 'Laufende Regeln bis zum letzten Stichtag (höchstens 60 Tage); beendete 180 Tage als Nachweis, dann entfernt der tägliche Lauf sie (`regelnNachFrist`); Art. 17 und Konto-Löschen sofort',
+  }),
   mit(T('angebot-formular--*', 'Formular „Angebot anfordern“: Einstellungen (Absender-Postfach als Kennung, Mail-Vorlage), externe Links (Name und optional Adresse des Vertrieblers, freigegebene Produkte, Ablauf, Fingerabdruck des Tokens), Eingänge (Kennungen von Kontakt/Firma/Deal/Angebot, Empfänger nur als Fingerabdruck und maskiert, Status, Leitplanken-Gründe, Versand-Vermerk). Art. 17 eines Kontakts tilgt seine Kennung am Eingang (person-weitere.ts), der Nachweis der Sendung bleibt.'), {
     rechtsgrundlage: 'Art. 6 Abs. 1 lit. b DSGVO (Anbahnung eines Vertrags auf Anfrage des Kunden über den Vertrieb); für die Vertriebler-Angaben Art. 6 Abs. 1 lit. b/f (Zusammenarbeit im Vertrieb)',
     art15: 'Kontakte: die Eingänge der Person zählen in der Auskunft nach Art. 15 (weitere Speicher, person-weitere.ts); Vertriebler: unter Markttraktion › Formulare (Inhaber) — auf Anfrage über den Inhaber',
@@ -1353,6 +1360,8 @@ const IN_PRIVAT: readonly string[] = [
 const IN_BUSINESS: readonly string[] = [
   // Kampagne „Homepage“ und Kampagnen-Motor (31.10./01.11.): Funde und Mail-Stapel gehören zur Kundengewinnung.
   'kampagne-funde--*', 'kampagnen-post--*', 'kampagnen-motor-lauf', 'prozesse-motor-lauf', 'lead-mql-stand',
+  // Follow-up-Regeln (19.12.): Nachfass-Mails an Kontakte der Markttraktion.
+  'followup-regeln--*',
   // Buchhaltung (02.11.): Regeln der Business-Gesellschaften — die übrigen liegen getrennt in buchungs-regeln-privat--* (lib/finanzen/buchhaltung/server.ts)
   'buchungs-regeln--*',
   // Kartei-Pflicht und Markttraktion (die Kartei selbst steht unter GEMISCHT — Entscheidungsfrage 2 im Plan)

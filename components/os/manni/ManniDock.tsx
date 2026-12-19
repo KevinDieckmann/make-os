@@ -18,12 +18,19 @@
 // Bewertung 19.12.: Fehler mit Ausweg (Hinweis mit Grund + „Nochmal senden“ — derselbe Satz mit derselben `anfrageId`, nichts geht verloren; offline die
 // Chips, die ohne KI gehen: Startbefehle und „öffne …“) · das Feld wächst mit dem Text bis acht Zeilen · Symbol-Knöpfe über `SymbolKnopf`, nur „Senden“
 // trägt die Hauptfarbe · „Daneben“ an einer Antwort legt ihre Ansicht neben die aktuelle (`fensterDazu`).
+// Handy (19.12., `/os/manni?chat=1` ≤ 720 px; Bausteine HandyTeile.tsx, Regeln handy.ts): EIN ruhiger Bildschirm — eine Kopfzeile (zurück · Licht klein ·
+// Zustand · „N warten“ · Menü), das Gespräch füllt, unten höchstens vier Vorschläge, das Feld und der große Mikrofon-Knopf (antippen oder halten),
+// Büroklammer, Senden. Freigaben als Blatt von unten, eine nach der anderen (nur Tippen); Ansichten als Blatt über dem Gespräch; der aktuelle Schritt
+// eines Ablaufs als kompakte Karte über dem Feld. Am Rechner ändert davon nichts etwas (jeder Zweig hängt an `handy`).
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { LichtManni } from './LichtManni';
 import { VisionModusSchalter } from './VisionModusSchalter';
-import { buehneOeffnen } from './buehne-oeffnen';
+import { buehneOeffnen, handyGespraech, FREIGABEN_BLATT_EREIGNIS, type FreigabenBlattWunsch } from './buehne-oeffnen';
+import { HandyKopf, HandyMenue, HandyMikro, HandySchritt, HandyVorschlaege, MikroHinweis, useHandyGespraech, useHandyTastatur } from './HandyTeile';
+import { FreigabenBlatt } from './FreigabenBlatt';
+import { mikroLage, vorlageMitSatz, vorlageUnberuehrt, type FeldVorlage } from './handy';
 import type { FigurZustand } from '@/lib/manni/figur-zeichnung';
 import { assistentName } from '@/lib/make-one/assistent';
 import { useSpace } from '@/hooks/useSpace';
@@ -34,7 +41,7 @@ import { zufallsUuid } from '@/lib/kennung';
 import { BEDEUTUNG_FARBE, FARBE, ECKE, VISION, AKZENT_MODUS } from '@/lib/make-one/design';
 import { missionSetzen, missionSichtbar, useMission } from './useMission';
 import { fensterDazu, fensterSetzen, type Fenster } from './fenster';
-import { einstiegeFuer } from '@/lib/manni/einstiege';
+import { einstiegeFuer, handyEinstiegeFuer, type HandyEinstieg } from '@/lib/manni/einstiege';
 import { befehlSaetze } from '@/lib/manni/befehle';
 import { gegenstandVorlagen } from '@/lib/manni/befehle-gegenstand';
 import { jaNein, kartenFuer } from '@/lib/manni/ja';
@@ -62,10 +69,13 @@ import { FreigabeKarte, karteFokussieren } from './FreigabeKarte';
 import { FreigabenListe, useSichtbarLaden } from './Freigaben';
 import { AnhangChips, AnhangKnoepfe, useDockAnhaenge } from './DockAnhang';
 import { NUR_ANHANG_TEXT } from '@/lib/manni/chat-anhang';
+import { externKnoepfeAus } from '@/lib/manni/extern-adresse';
 import { gespraechKosten, kostenText, EntstehendeAntwort, fadenLaden, faedenLaden, schrittNach, stromSpeicher, STROM_LEER, ZugAnsicht, zuegeAusFaden, werkzeugText, type Lauf, type Schritt, type Zug, type ZugAktionen } from './DockGespraech';
 
 const ASSISTENT_NAME = assistentName();
 const MERKER_STIMME = 'make-mission-stimme';
+/** Je Gerät: das Mikrofon wurde schon einmal benutzt — die Erklärung „beim ersten Mal …“ entfällt dann (Handy). */
+const MERKER_MIKRO = 'make-manni-mikro-bekannt';
 const neuId = () => zufallsUuid();
 
 /** Für die Sprachausgabe: ohne Markdown-Zeichen und Verweise in Klammern. */
@@ -189,6 +199,21 @@ function ManniDockInhalt() {
   const feld = useRef<HTMLTextAreaElement>(null);
   const fragRef = useRef<(t: string) => void>(() => {});
   const stimme = useStimme(satz => fragRef.current(satz));
+  // Handy (19.12.): das Vollbild-Gespräch — alle Handy-Zweige hängen an diesem einen Wert.
+  const handy = useHandyGespraech();
+  const eingabeRef = useRef(eingabe); eingabeRef.current = eingabe;
+  // Eine Vorlage im Feld (Vorschlag „Neue Aufgabe“, „Kontakt notieren“): der gesprochene Satz kommt hinein statt sie zu ersetzen.
+  const [vorlage, setVorlage] = useState<(FeldVorlage & { hinweis?: string }) | null>(null);
+  const vorlageRef = useRef(vorlage); vorlageRef.current = vorlage;
+  const [mikroNeu, setMikroNeu] = useState(false);
+  const [mikroAusErklaert, setMikroAusErklaert] = useState(false);
+  const [menue, setMenue] = useState(false);
+  useEffect(() => { try { setMikroNeu(localStorage.getItem(MERKER_MIKRO) !== 'ja'); } catch { /* ohne Speicher: keine Erklärung merken */ } }, []);
+  /** Ein Satz vom Mikrofon: mit einer Vorlage im Feld als EIN Satz (Rahmen + Gesagtes), sonst allein. */
+  const gehoert = (t: string) => {
+    setMikroNeu(false); try { localStorage.setItem(MERKER_MIKRO, 'ja'); } catch { /* egal */ }
+    fragRef.current(vorlageMitSatz(vorlageRef.current, eingabeRef.current, t) ?? t);
+  };
   // Hören (14.12.): über UNSEREN Server (whisper.cpp), nie die Browser-Erkennung — die schickt den Ton in Chrome an Google. Kann der Server
   // nicht zuhören, gibt es im Dock kein Mikrofon (Tippen geht immer).
   const [gerufen, setGerufen] = useState(false);
@@ -203,7 +228,7 @@ function ManniDockInhalt() {
   }, [space]);
   // Barge-in (Audit 18.12.): spricht die Person, während Manni vorliest, hört er auf.
   const stimmeRef = useRef(stimme); stimmeRef.current = stimme;
-  const ohr = useManniOhr({ onSatz: t => { setGerufen(false); fragRef.current(t); }, onGeweckt: () => setGerufen(true), onUnterbrechen: () => { if (stimmeRef.current.spricht) stimmeRef.current.schweig(); }, pausiert: stimme.spricht || denkt });
+  const ohr = useManniOhr({ onSatz: t => { setGerufen(false); gehoert(t); }, onGeweckt: () => setGerufen(true), onUnterbrechen: () => { if (stimmeRef.current.spricht) stimmeRef.current.schweig(); }, pausiert: stimme.spricht || denkt });
   // Gerufen, dann nur Stille (Prüfung 18.12.): endet die Aufnahme ohne Satz, steht die Zeile nicht für immer auf „Ja?“.
   useEffect(() => { if (!ohr.hoert) setGerufen(false); }, [ohr.hoert]);
 
@@ -242,7 +267,8 @@ function ManniDockInhalt() {
   const neuesGespraech = useCallback(() => {
     if (denkt) return;
     beruehrt.current = true; fadenRef.current = ''; setZuege([]); setListeOffen(false); stimme.schweig(); setFehlschlag(null);
-    requestAnimationFrame(() => feld.current?.focus());
+    // Am Handy kein Fokus von selbst — er holte die Tastatur hoch, und gesprochen wird dort meist.
+    if (!handyGespraech()) requestAnimationFrame(() => feld.current?.focus());
   }, [denkt, stimme]);
 
   // ── Mitscrollen nur, wenn man unten ist (Audit 18.12.): wer nach oben liest, wird nicht weggerissen. ──
@@ -313,7 +339,8 @@ function ManniDockInhalt() {
   useEffect(() => { setBezug(null); }, [pfad]);
   useEffect(() => {
     const fragen = (e: Event) => {
-      if (!missionSichtbar()) return;
+      // Am Handy im Vollbild-Gespräch ist das Dock ebenfalls zuständig (z. B. Ergebnis-Knöpfe „… über Manni“ der Schritt-Karte).
+      if (!missionSichtbar() && !handyGespraech()) return;
       const detail = (e as CustomEvent).detail;
       const b = crmBezugAus(detail);
       if (b) setBezug(b);
@@ -322,6 +349,7 @@ function ManniDockInhalt() {
         if (d.senden === true) { fragRef.current(d.text.slice(0, 2000)); return; }
         setEingabe(d.text.slice(0, 2000));
       }
+      if (handyGespraech()) return;
       requestAnimationFrame(() => feld.current?.focus());
     };
     window.addEventListener(MANNI_FRAGEN_EREIGNIS, fragen);
@@ -336,7 +364,7 @@ function ManniDockInhalt() {
     // Nur eine Datei ohne Satz: ein fester Satz bittet um den Vorschlag, wohin sie gehört. Solange ein Upload läuft, wird nicht gesendet.
     const q = text.trim() || (anhangRef.current.liste.length ? NUR_ANHANG_TEXT : '');
     if (!q || denkt || sammelLaeuft.current || anhangRef.current.laedt > 0) return;
-    setEingabe(''); setFehler(false); setBefehlWahl(0);
+    setEingabe(''); setFehler(false); setBefehlWahl(0); setVorlage(null);
     // Derselbe Satz nach einem Fehlschlag (Knopf „Nochmal senden“ oder noch einmal abgeschickt): die alte Frage-Zeile fällt weg, die Anfrage-Kennung
     // bleibt — war der Zug auf dem Server doch gelungen, kommt sein gemerktes Ergebnis zurück, statt doppelt zu laufen.
     const wieder = fehlschlagRef.current?.frage === q ? fehlschlagRef.current : null;
@@ -395,7 +423,8 @@ function ManniDockInhalt() {
         window.setTimeout(() => window.dispatchEvent(new Event(BRIEFING_STARTEN)), 400);
         gesagt = 'Das Briefing läuft.';
       } else if (sicht.art === 'brain') {
-        router.push(WEG.manniBrain(space));
+        // Am Handy als Blatt über dem Gespräch (wie der Knopf „Brain“ im Menü), sonst die Ansicht Brain auf der Bühne.
+        if (handyGespraech()) buehneOeffnen(router, WEG.manniBrain(space), 'Brain'); else router.push(WEG.manniBrain(space));
         gesagt = 'Geöffnet: das Brain als Netz.';
       }
       if (gesagt) { setZuege(z => [...z, ich, { id: neuId(), wer: 'manni', text: gesagt }]); return; }
@@ -403,7 +432,9 @@ function ManniDockInhalt() {
     // „öffne …“ ohne Modell (13.12., T1): eindeutige Seiten gehen SOFORT auf — kein Warten, keine KI-Kosten. Sonst antwortet Manni wie bisher.
     const direkt = oeffnenBefehl(q, space);
     if (direkt?.length) {
-      if (direkt.length === 1) buehneOeffnen(router, direkt[0].href, direkt[0].titel); else fensterSetzen(direkt.map(d => ({ titel: d.titel, href: d.href })));
+      // Am Handy gibt es kein Raster: mehrere Seiten liegen als Reiter im selben Blatt.
+      if (handyGespraech()) direkt.forEach((d, i) => buehneOeffnen(router, d.href, d.titel, { dazu: i > 0 }));
+      else if (direkt.length === 1) buehneOeffnen(router, direkt[0].href, direkt[0].titel); else fensterSetzen(direkt.map(d => ({ titel: d.titel, href: d.href })));
       setZuege(z => [...z, ich, { id: neuId(), wer: 'manni', text: `Geöffnet: ${direkt.map(d => d.titel).join(', ')}.` }]);
       return;
     }
@@ -426,6 +457,8 @@ function ManniDockInhalt() {
     const oeffnen = (f: Fenster) => {
       if (geoeffnet.some(x => x.href === f.href)) return;
       geoeffnet.push(f);
+      // Handy: die erste Ansicht als Blatt über dem Gespräch, jede weitere als Reiter dazu (kein Raster, kein Seitenwechsel — das Gespräch bleibt stehen).
+      if (handyGespraech()) { buehneOeffnen(router, f.href, f.titel, { dazu: geoeffnet.length > 1 }); return; }
       if (geoeffnet.length === 1) buehneOeffnen(router, f.href, f.titel); else fensterSetzen(geoeffnet);
     };
     let schritte: Schritt[] = [];
@@ -453,7 +486,7 @@ function ManniDockInhalt() {
         return;
       }
       if (r.netz) { scheitern({ netz: true }); return; }
-      const d = (r.body ?? {}) as { reply?: string; fehler?: unknown; error?: unknown; nachrichtId?: unknown; kostenCent?: unknown; ohneBeleg?: unknown; fadenId?: unknown; ok?: unknown; ran?: unknown; buehne?: { titel?: unknown; href?: unknown }; buehnen?: { titel?: unknown; href?: unknown }[]; vorschlagIds?: unknown };
+      const d = (r.body ?? {}) as { reply?: string; fehler?: unknown; error?: unknown; nachrichtId?: unknown; kostenCent?: unknown; ohneBeleg?: unknown; fadenId?: unknown; ok?: unknown; ran?: unknown; buehne?: { titel?: unknown; href?: unknown }; buehnen?: { titel?: unknown; href?: unknown }[]; vorschlagIds?: unknown; extern?: unknown };
       if (typeof d.fadenId === 'string' && d.fadenId) { fadenRef.current = d.fadenId; void faedenLaden(space).then(fs => { if (fs) setFaeden(fs); }); }
       // Kein Ergebnis (abgerissen, abgelehnt, Modell nicht erreichbar): kein „Ich bin gerade nicht erreichbar.“ — ein Hinweis mit Grund und „Nochmal senden“.
       if (r.unterbrochen || d.ok === false || r.status >= 400) {
@@ -478,6 +511,8 @@ function ManniDockInhalt() {
         ...(typeof d.nachrichtId === 'string' ? { nachrichtId: d.nachrichtId } : {}),
         ...(typeof d.kostenCent === 'number' && d.kostenCent > 0 ? { kostenCent: d.kostenCent } : {}),
         ...(Array.isArray(d.ohneBeleg) ? { ohneBeleg: d.ohneBeleg.filter((x): x is string => typeof x === 'string') } : {}),
+        // 19.12.: Knöpfe nach außen (LinkedIn/WhatsApp/Anruf/Mail) — nur geprüfte Adressen (Allowlist), geöffnet nur per Klick.
+        ...(externKnoepfeAus(d.extern).length ? { extern: externKnoepfeAus(d.extern) } : {}),
       }]);
       // Ohne Strom (Rückfall auf JSON) kommen die Ansichten erst hier — dieselbe Regel: eine = Seite, mehrere = Raster.
       for (const b of Array.isArray(d.buehnen) ? d.buehnen : ziel ? [ziel] : []) {
@@ -568,7 +603,8 @@ function ManniDockInhalt() {
       if (!e.repeat && !ptt.current) { ptt.current = true; stimme.schweig(); ohr.einmal(); }
       return;
     }
-    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void frag(eingabe); }
+    // Eine unberührte Vorlage (Handy-Vorschlag) geht nicht leer los — erst kommt der eigene Satz hinein.
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (vorlageUnberuehrt(vorlageRef.current, eingabe)) return; void frag(eingabe); }
   };
   const loslassen = (e: React.KeyboardEvent<HTMLTextAreaElement>) => { if (e.key === ' ' && ptt.current) { ptt.current = false; ohr.fertig(); } };
   const pttWeg = () => { if (ptt.current) { ptt.current = false; ohr.fertig(); } };
@@ -586,6 +622,17 @@ function ManniDockInhalt() {
   const schmal = useMedien('(max-width: 1279px)');
   const [freigabenZahl, setFreigabenZahl] = useState(0);
   const [blatt, setBlatt] = useState(false);
+  /** Handy: bei welcher Karte das Freigaben-Blatt beginnt (aus der Schritt-Karte „Zur Karte“). */
+  const [blattStart, setBlattStart] = useState<string | undefined>(undefined);
+  useEffect(() => {
+    const auf = (e: Event) => { setBlattStart((e as CustomEvent<FreigabenBlattWunsch>).detail?.id); setBlatt(true); };
+    window.addEventListener(FREIGABEN_BLATT_EREIGNIS, auf);
+    return () => window.removeEventListener(FREIGABEN_BLATT_EREIGNIS, auf);
+  }, []);
+  // Handy: geht die Bildschirm-Tastatur auf, rückt das Gespräch in den sichtbaren Teil und rollt ans Ende — das Feld bleibt über der Tastatur.
+  useHandyTastatur(handy, offen => { if (offen) { amEnde.current = true; requestAnimationFrame(() => zumEnde(true)); } });
+  const blattZu = useCallback(() => { setBlatt(false); setBlattStart(undefined); }, []);
+  const menueZu = useCallback(() => setMenue(false), []);
   const zaehlen = useCallback(() => {
     if (!schmal) return;
     fetch(`/api/manni/stapel?space=${space}`, { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).then((d: { offen?: unknown } | null) => { if (d) setFreigabenZahl(Number(d.offen) || 0); }).catch(() => undefined);
@@ -612,7 +659,10 @@ function ManniDockInhalt() {
     nochmal: f => fragRef.current(f),
     vorlesen: t => { stimmeRef.current.schweig(); stimmeRef.current.lies(fuerStimme(t)); },
     kannVorlesen: stimme.kannSprechen,
-    oeffnen: href => router.push(href),
+    // Am Handy als Blatt über dem Gespräch — der Verlauf des Gesprächs bleibt, ein Tipp auf „‹“ bringt es zurück.
+    oeffnen: href => { if (!(handy && buehneOeffnen(router, href, 'Ansicht'))) router.push(href); },
+    // Nur am Handy: unter einer Antwort, die etwas direkt erledigt hat, der Weg zum Zurücknehmen (Protokoll der Freigaben, als Blatt).
+    ...(handy ? { rueckgaengig: () => { buehneOeffnen(router, WEG.freigaben('protokoll', space), 'Letzte Aktionen'); } } : {}),
     // Daumen: sofort zeigen, beim Server festhalten (nur Metadaten); schlägt es fehl, geht die Anzeige zurück.
     bewerten: (z, wert, grund) => {
       const faden = fadenRef.current;
@@ -623,7 +673,7 @@ function ManniDockInhalt() {
       void fetch('/api/agenten/faden', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ aktion: 'bewerten', fadenId: faden, space, nachrichtId: z.nachrichtId, wert, ...(grund ? { grund } : {}) }) })
         .then(r => { if (!r.ok) setze(vorher); }).catch(() => setze(vorher));
     },
-  }), [stimme.kannSprechen, router, space]);
+  }), [stimme.kannSprechen, router, space, handy]);
   const kartenKontext = useMemo<DockKarten>(() => ({
     space, gesperrt: sammelt || denkt, sammelt,
     entscheiden: (k, e, per) => { void entscheiden(k, e, per); },
@@ -641,8 +691,23 @@ function ManniDockInhalt() {
     </div>
   );
 
+  // ── Handy: Mikrofon-Lage, was sich senden lässt, die Wahl eines Vorschlags ──
+  const lage = mikroLage({ moeglich: ohr.moeglich, hoert: ohr.hoert, wach: ohr.wach, spricht: ohr.spricht, schreibt: ohr.schreibt });
+  const vorlageSteht = vorlageUnberuehrt(vorlage, eingabe);
+  const vorlagePasst = !!vorlage && eingabe.startsWith(vorlage.anfang) && eingabe.endsWith(vorlage.ende);
+  const sendbar = (!!eingabe.trim() && !vorlageSteht) || anhang.liste.length > 0;
+  const mikroGross = !sendbar && lage !== 'aus' && lage !== 'unbekannt';
+  const handyWahl = (e: HandyEinstieg) => {
+    if (e.art === 'freigaben') { setBlattStart(undefined); setBlatt(true); return; }
+    if (e.art === 'frage') { if (e.frage) void frag(e.frage); return; }
+    // Vorlage: der Rahmen steht im Feld — ohne Fokus (keine Tastatur von selbst); gesprochen oder getippt wird zwischen Anfang und Ende.
+    const v = { anfang: e.anfang ?? '', ende: e.ende ?? '', ...(e.hinweis ? { hinweis: e.hinweis } : {}) };
+    setVorlage(v); setEingabe(`${v.anfang}${v.ende}`); setFehler(false);
+  };
+  const mikroStart = () => { stimme.schweig(); setMikroAusErklaert(false); ohr.einmal(); };
+
   return (
-    <aside className="mission-dock" aria-label={`Vision Control — ${ASSISTENT_NAME}`}>
+    <aside className="mission-dock" data-handy={handy ? 'an' : undefined} aria-label={`Vision Control — ${ASSISTENT_NAME}`}>
       {/* Griff am Rand: klappt das Gespräch ein bzw. auf (⌥1) — die Bühne bekommt den Platz zum Arbeiten. */}
       <button type="button" className="vision-griff vision-griff-links" onClick={() => visionSeiteUmschalten('links')} aria-expanded={!seiten.links}
         aria-label={seiten.links ? 'Gespräch aufklappen' : 'Gespräch einklappen'} title={seiten.links ? 'Gespräch aufklappen (⌥1)' : 'Gespräch einklappen (⌥1) · nur die Bühne: ⌥0'}>
@@ -657,8 +722,13 @@ function ManniDockInhalt() {
         {freigabenZahl > 0 && <span className="vision-schiene-zahl" title={`${freigabenZahl} Freigaben warten`}>{freigabenZahl}</span>}
       </div>
       {/* Neue Hülle (18.12., F3b): oben der Schalter Privat · Business — gewechselt wird nur per Klick (Manni wechselt nie). */}
-      <VisionModusSchalter />
-      <div style={{ display: 'flex', alignItems: 'center', gap: schmal ? 6 : 10, padding: schmal ? '10px 8px 6px 10px' : '14px 12px 8px 16px' }}>
+      {handy && (
+        <HandyKopf name={ASSISTENT_NAME} zeile={offline && !denkt ? offline.replace('\n', ' — ') : zeile} achtung={!!offline && !denkt}
+          licht={<LichtManni zustand={zustand} groesse={32} huepfer={freut} modus={space} anker="kopf" />}
+          wartet={freigabenZahl} menueOffen={menue} onZurueck={() => router.push(WEG.manni(space))} onFreigaben={() => { setBlattStart(undefined); setBlatt(true); }} onMenue={() => setMenue(true)} />
+      )}
+      {!handy && <VisionModusSchalter />}
+      {!handy && <div style={{ display: 'flex', alignItems: 'center', gap: schmal ? 6 : 10, padding: schmal ? '10px 8px 6px 10px' : '14px 12px 8px 16px' }}>
         {/* Manni als Licht (F3b); ohne WebGL die bekannte Figur. In Ruhe steht er groß in der Mitte — hier ist sein Platz dann leer (app/globals.css). */}
         {!seiten.links && <LichtManni zustand={zustand} groesse={schmal ? 44 : 64} huepfer={freut} modus={space} anker="dock" />}
         <div style={{ minWidth: 0, flex: 1 }}>
@@ -675,9 +745,9 @@ function ManniDockInhalt() {
         <button type="button" onClick={() => setListeOffen(o => !o)} aria-expanded={listeOffen} aria-controls="manni-gespraeche" aria-label="Gespräche" title="Gespräche" style={{ ...knopf, padding: 0 }}>☰</button>
         <button type="button" onClick={neuesGespraech} disabled={denkt} aria-label="Neues Gespräch" title="Neues Gespräch (das alte bleibt in der Liste)" style={{ ...knopf, padding: '0 10px' }}>Neu</button>
         <button type="button" onClick={() => missionSetzen(false)} title="Vision Control verlassen (⌘⇧M)" aria-label="Vision Control verlassen" style={{ ...knopf, padding: 0 }}>✕</button>
-      </div>
+      </div>}
 
-      {listeOffen && (
+      {listeOffen && !handy && (
         <nav id="manni-gespraeche" aria-label="Gespräche" style={{ margin: '0 12px 8px', maxHeight: '40vh', overflowY: 'auto', border: `1px solid ${FARBE.linieWeich}`, borderRadius: ECKE.flach, background: FARBE.flaeche }}>
           {faeden === null ? <div style={{ padding: 12 }}><div className="manni-skelett" style={{ height: 36 }} /></div>
             : faeden.length === 0 ? <p style={{ fontSize: 13, color: FARBE.inkDim, margin: 0, padding: 12 }}>Noch keine Gespräche in diesem Bereich.</p>
@@ -710,14 +780,14 @@ function ManniDockInhalt() {
             )}
             {offline
               ? <div style={{ marginTop: 12 }}><Hinweis art="achtung" titel={offline.replace('\n', ' — ')}>Fragen an {ASSISTENT_NAME} gehen gerade nicht. Das geht ohne KI:{ohneKiTeil}</Hinweis></div>
-              : (
+              : !handy && (
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 12 }}>
                   {einstiegeFuer(space).map(e => (
                     <button key={e.etikett} type="button" onClick={() => void frag(e.frage)} title={e.frage} style={{ ...knopf, borderRadius: 22 }}>{e.etikett}</button>
                   ))}
                 </div>
               )}
-            <p style={{ fontSize: 12, color: FARBE.inkLeise, margin: '12px 0 0' }}>Tipp: „/“ zeigt Befehle · ⌘J springt ins Feld · Leertaste halten = sprechen.</p>
+            {!handy && <p style={{ fontSize: 12, color: FARBE.inkLeise, margin: '12px 0 0' }}>Tipp: „/“ zeigt Befehle · ⌘J springt ins Feld · Leertaste halten = sprechen.</p>}
           </div>
         )}
         <DockKartenKontext.Provider value={kartenKontext}>
@@ -734,7 +804,14 @@ function ManniDockInhalt() {
         {denkt && <EntstehendeAntwort speicher={strom} name={ASSISTENT_NAME} onWachsen={wachsen} />}
       </div>
 
-      <form onSubmit={e => { e.preventDefault(); void frag(eingabe); }} {...anhang.ziehen} style={{ padding: 12, borderTop: `1px solid ${FARBE.linieWeich}`, display: 'flex', flexDirection: 'column', gap: 8, position: 'relative' }}>
+      {/* Handy: der aktuelle Schritt eines Ablaufs (Power Hour …) als kompakte Karte über dem Feld — mit den Ergebnis-Knöpfen, der Rest eingeklappt. */}
+      {handy && <HandySchritt modus={space} />}
+
+      <form className="manni-eingabe" onSubmit={e => { e.preventDefault(); if (handy && !sendbar) return; void frag(eingabe); }} {...anhang.ziehen} style={{ padding: 12, borderTop: `1px solid ${FARBE.linieWeich}`, display: 'flex', flexDirection: 'column', gap: 8, position: 'relative' }}>
+        {/* Handy: höchstens vier Vorschläge — nur solange das Feld leer ist und nichts läuft. */}
+        {handy && !denkt && !eingabe.trim() && lage !== 'hoert' && lage !== 'spricht' && lage !== 'schreibt' && !offline && (
+          <HandyVorschlaege liste={handyEinstiegeFuer(space)} wartet={freigabenZahl} onWahl={handyWahl} />
+        )}
         {befehle.length > 0 && (
           <div role="listbox" id="manni-befehle" aria-label="Befehle" style={{ position: 'absolute', left: 12, right: 12, bottom: '100%', marginBottom: 6, maxHeight: '45vh', overflowY: 'auto', background: FARBE.flaecheHoch, border: `1px solid ${FARBE.linie}`, borderRadius: ECKE.flach, padding: 4, boxShadow: `0 18px 40px -16px ${VISION.schattenTief}`, zIndex: 3 }}>
             {befehle.map((b, i) => (
@@ -752,11 +829,28 @@ function ManniDockInhalt() {
           </div>
         )}
         <AnhangChips a={anhang} />
-        <textarea ref={feld} value={eingabe} onChange={e => { setEingabe(e.target.value); setBefehlWahl(0); }} rows={FELD_ZEILEN_MIN} placeholder={`Sag ${ASSISTENT_NAME}, was zu tun ist … ( / für Befehle)`}
+        <textarea ref={feld} value={eingabe} onChange={e => { setEingabe(e.target.value); setBefehlWahl(0); }} rows={FELD_ZEILEN_MIN} placeholder={handy ? 'Schreib oder sprich …' : `Sag ${ASSISTENT_NAME}, was zu tun ist … ( / für Befehle)`}
+          onFocus={handy && vorlageSteht && vorlage ? e => { const el = e.currentTarget, i = vorlage.anfang.length; window.setTimeout(() => el.setSelectionRange(i, i), 0); } : undefined}
           aria-label={`Nachricht an ${ASSISTENT_NAME}`} aria-keyshortcuts="Meta+J" aria-controls={befehle.length ? 'manni-befehle' : undefined}
           onKeyDown={tasteImFeld} onKeyUp={loslassen} onBlur={pttWeg}
           style={{ resize: 'none', width: '100%', boxSizing: 'border-box', fontSize: 16, lineHeight: 1.4, padding: '10px 12px', borderRadius: ECKE.eingabe, border: `1px solid ${FARBE.linie}`, background: FARBE.grund, color: FARBE.ink }} />
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+        {/* Handy: Büroklammer (und Kamera) · das Mikrofon groß, solange nichts zu senden ist · „Senden“ groß, sobald etwas im Feld steht. Vorlesen und
+            Weckwort stehen dort im Menü. Die Hauptfarbe trägt immer genau EIN Knopf dieser Zeile. */}
+        {handy && (
+          <div className="manni-handy-zeile" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <AnhangKnoepfe a={anhang} gesperrt={denkt} />
+            {denkt
+              ? <button type="button" onClick={anhalten} style={{ ...knopf, flex: 1, minHeight: 52, fontSize: 16, fontWeight: 600 }}>■ Stopp</button>
+              : (
+                <>
+                  <HandyMikro lage={lage} gross={mikroGross} laut={ohr.spricht} gesperrt={sammelt} onStart={mikroStart} onStopp={ohr.stopp} onFertig={ohr.fertig} onAus={() => setMikroAusErklaert(x => !x)} />
+                  {!mikroGross && <button type="submit" disabled={sammelt || anhang.laedt > 0 || !sendbar} style={{ ...knopf, flex: 1, minHeight: 52, fontSize: 16, background: AKZENT_MODUS, color: FARBE.grund, border: 'none', fontWeight: 600, opacity: sammelt || anhang.laedt > 0 || !sendbar ? 0.5 : 1 }}>Senden</button>}
+                </>
+              )}
+          </div>
+        )}
+        {handy && <MikroHinweis lage={lage} fehler={ohr.fehler} ersterBlick={mikroNeu} ausErklaert={mikroAusErklaert} vorlage={vorlagePasst ? vorlage?.hinweis : undefined} />}
+        {!handy && <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
           {/* Symbol-Knöpfe (Baustein `SymbolKnopf`, ohne Emojis): an = Akzent des Bausteins. Die Hauptfarbe trägt in dieser Zeile nur „Senden“. */}
           {ohr.moeglich && (
             <SymbolKnopf onClick={mikro} gedrueckt={ohr.hoert && !ohr.wach} ariaLabel={ohr.hoert && !ohr.wach ? 'Sprechen beenden' : 'Einmal sprechen'} titel="Einmal sprechen (oder Leertaste halten) — der Ton wird auf unserem Server abgeschrieben und sofort gelöscht">
@@ -769,11 +863,20 @@ function ManniDockInhalt() {
           {denkt
             ? <button type="button" onClick={anhalten} title={`${ASSISTENT_NAME} anhalten (Esc)`} aria-keyshortcuts="Escape" style={{ ...knopf, flex: 1, fontWeight: 600 }}>■ Stopp</button>
             : <button type="submit" disabled={sammelt || anhang.laedt > 0 || (!eingabe.trim() && !anhang.liste.length)} style={{ ...knopf, flex: 1, background: AKZENT_MODUS, color: FARBE.grund, border: 'none', fontWeight: 600, opacity: sammelt || anhang.laedt > 0 || (!eingabe.trim() && !anhang.liste.length) ? 0.5 : 1 }}>Senden</button>}
-        </div>
-        {ohr.fehler && <div role="alert" style={{ fontSize: 13, color: BEDEUTUNG_FARBE.achtung }}>{ohr.fehler}</div>}
+        </div>}
+        {!handy && ohr.fehler && <div role="alert" style={{ fontSize: 13, color: BEDEUTUNG_FARBE.achtung }}>{ohr.fehler}</div>}
       </form>
 
-      {blatt && (
+      {/* Handy: Freigaben als Blatt von unten, eine nach der anderen (nur Tippen) — und das Menü des Gesprächs. */}
+      {handy && blatt && <FreigabenBlatt space={space} start={blattStart} onZahl={setFreigabenZahl} onZu={blattZu} />}
+      {handy && menue && (
+        <HandyMenue name={ASSISTENT_NAME} faeden={faeden} aktuell={fadenRef.current} heute={heute} gesperrt={denkt}
+          vorlesen={vorlesen} kannVorlesen={stimme.kannSprechen} wach={ohr.wach} kannHoeren={!!ohr.moeglich} mitStadt={staedte.length > 0}
+          onGespraech={f => { setMenue(false); void gespraechOeffnen(f); }} onNeu={() => { setMenue(false); neuesGespraech(); }}
+          onVorlesen={stimmeUmschalten} onWeckwort={() => ohr.weckwortSetzen(!ohr.wach)}
+          onStadt={() => { setMenue(false); if (staedte[0]) stadtBlickOeffnen({ stadt: staedte[0].id }); }} onZu={menueZu} />
+      )}
+      {!handy && blatt && (
         <>
           <div className="mission-blatt-hinter" onClick={() => setBlatt(false)} aria-hidden />
           <div className="mission-blatt" role="dialog" aria-modal="true" aria-label="Freigaben">
