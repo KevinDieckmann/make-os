@@ -10,7 +10,7 @@ import Link from 'next/link';
 import { WEG } from '@/lib/wege';
 import { MOTOR_GEAENDERT } from './Ziele';
 import { FARBE as C, TYP } from '@/lib/make-one/design';
-import { Ueberschrift, Knopf, Hinweis, Raster, Zahl, Chip, Leer, LEUCHT, useRueckfrage } from '../../ui';
+import { Ueberschrift, Knopf, Hinweis, Raster, Zahl, Chip, Leer, LEUCHT, useRueckfrage, Schalter } from '../../ui';
 import { KiMarke } from '../../KiMarke';
 import { SEQUENZ_KANAELE } from '@/lib/crm/sequenz';
 import { PLATZHALTER } from '@/lib/crm/vorlage-platzhalter';
@@ -21,7 +21,12 @@ interface Daten {
   istInhaber: boolean; status: string; sequenz: SequenzSchritt[]; neuJeTag: number | null;
   zahlen: Record<string, number>; schritte: { id: string; kanal: SequenzKanal; erreicht: number; reagiert: number; gespraech: number; chance: number }[];
   eintraege: PostEintrag[];
-  einstellungen: { tagesgrenze: number; tagesgrenzeMax: number; fusszeile: string; art14Text: string; art14Vorgabe: string; willkommen: { seit: string; von?: string } | null; willkommenStufen: WillkommenStufe[] };
+  einstellungen: {
+    tagesgrenze: number; tagesgrenzeMax: number; fusszeile: string; art14Text: string; art14Vorgabe: string; willkommen: { seit: string; von?: string } | null; willkommenStufen: WillkommenStufe[];
+    // 19.12.: Vorab-Freigabe ganzer Reihen und Kalt-Mail-Grenzen.
+    reihenAutomatik?: { seit: string; von?: string } | null; darfSchalten?: boolean; kaltJeKampagne?: number; kaltGesamt?: number; kaltMax?: number;
+  };
+  reihe?: { von?: string; am: string; automatik: boolean; stufen: number; ziele: number; kalt?: { seit: string; von?: string; hinweis: string }; herkunft?: Record<string, number>; zurueck?: { am: string; von?: string } } | null;
   eigenesRisiko: { seit: string; von?: string } | null; risikoPlaybook: boolean; postfaecher: { id: string; name: string }[];
 }
 
@@ -143,6 +148,7 @@ export function KampagneSequenz({ kampagneId }: { kampagneId: string }) {
               {d.eigenesRisiko ? `Mails mit roter Kanal-Ampel gehen auf eigenes Risiko — eingeschaltet von ${d.eigenesRisiko.von ?? '—'} am ${tag(d.eigenesRisiko.seit)} (Homepage-Funde). Jede Freigabe trägt diesen Vermerk.` : 'Kanal-Ampel rot: diese Entwürfe lassen sich erst freigeben, wenn ein Inhaber unter Homepage-Funde „eigenes Risiko“ einschaltet.'}
             </Hinweis>
           )}
+          <ReiheFreigabe d={d} postfach={postfach} tun={tun} bestaetigen={bestaetigen} />
           {!stapel.length && <Leer>Kein Entwurf offen — fällige Mail-Schritte erscheinen hier.</Leer>}
           {stapel.map(x => (
             <div key={x.id} style={{ display: 'grid', gap: 6, padding: '8px 0', borderBottom: '1px solid rgba(255,255,255,.05)' }}>
@@ -152,6 +158,7 @@ export function KampagneSequenz({ kampagneId }: { kampagneId: string }) {
                 <span style={{ color: C.inkLeise }}>{x.an.email}</span>
                 {x.risiko && <Chip farbe={LEUCHT.kritisch}>Ampel rot</Chip>}
                 {x.gelb && <Chip farbe={LEUCHT.achtung}>Ampel gelb — nur einzeln</Chip>}
+                {x.kalt && <Chip farbe={LEUCHT.kritisch}>{`Kalt-Mail auf eigenes Risiko${x.herkunft ? ` · Herkunft: ${x.herkunft}` : ''}`}</Chip>}
                 {x.bearbeitet?.zoe && <KiMarke />}
                 <span style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}>
                   <Knopf leise onClick={() => setOffen(offen === x.id ? null : x.id)}>{offen === x.id ? 'Zu' : 'Vorschau'}</Knopf>
@@ -198,7 +205,7 @@ export function KampagneSequenz({ kampagneId }: { kampagneId: string }) {
             <div key={x.id} style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', padding: '5px 0', fontSize: TYP.bedien, color: C.inkDim, borderBottom: '1px solid rgba(255,255,255,.04)' }}>
               <span style={{ color: C.ink }}>{x.an.name}</span>
               <span>{STATUS_NAME[x.status] ?? x.status}{x.gesendet ? ` · ${tag(x.gesendet.am)}` : ''}{x.rueckfluss ? ` · ${x.rueckfluss.art === 'antwort' ? 'Antwort kam' : x.rueckfluss.art === 'bounce' ? 'Rückläufer' : 'abgemeldet'}` : ''}</span>
-              {x.freigabe && <span style={{ color: C.inkLeise }}>freigegeben von {x.freigabe.von} am {tag(x.freigabe.am)}{x.freigabe.eigenesRisiko ? ` — auf eigenes Risiko (Schalter von ${x.freigabe.eigenesRisiko.von} seit ${tag(x.freigabe.eigenesRisiko.seit)})` : ''}</span>}
+              {x.freigabe && <span style={{ color: C.inkLeise }}>freigegeben von {x.freigabe.von} am {tag(x.freigabe.am)}{x.freigabe.vorab ? ' (vorab mit der ganzen Reihe)' : ''}{x.kalt ? ` · Kalt-Mail${x.herkunft ? `, Herkunft: ${x.herkunft}` : ''}` : ''}{x.freigabe.eigenesRisiko ? ` — auf eigenes Risiko (Schalter von ${x.freigabe.eigenesRisiko.von} seit ${tag(x.freigabe.eigenesRisiko.seit)})` : ''}</span>}
               {x.fehler && <span style={{ color: LEUCHT.achtung }}>{x.fehler}</span>}
               {x.hinweis && <span style={{ color: LEUCHT.achtung }}>{x.hinweis}</span>}
               {/* „Unklar“ (B-Prüfung, 02.11.): womöglich schon raus — erst nach Rückfrage zurück in den Entwurf. */}
@@ -245,6 +252,8 @@ function VersandEinstellungen({ d, tun }: { d: Daten; tun: (b: Record<string, un
   const [grenze, setGrenze] = useState(String(d.einstellungen.tagesgrenze));
   const [fuss, setFuss] = useState(d.einstellungen.fusszeile);
   const [art14, setArt14] = useState(d.einstellungen.art14Text);
+  const [kaltK, setKaltK] = useState(String(d.einstellungen.kaltJeKampagne ?? 30));
+  const [kaltG, setKaltG] = useState(String(d.einstellungen.kaltGesamt ?? 100));
   if (!auf) return <div><Knopf leise onClick={() => setAuf(true)}>Versand-Einstellungen (Instanz)</Knopf></div>;
   return (
     <div style={{ display: 'grid', gap: 8 }}>
@@ -255,9 +264,48 @@ function VersandEinstellungen({ d, tun }: { d: Daten; tun: (b: Record<string, un
         <textarea rows={3} value={fuss} onChange={e => setFuss(e.target.value)} style={eingabe} /></label>
       <label style={{ display: 'grid', gap: 4, fontSize: TYP.bedien, color: C.inkDim }}>Datenschutz-Hinweis bei Fremddaten (Art. 14) — leer = Vorgabe
         <textarea rows={3} value={art14} placeholder={d.einstellungen.art14Vorgabe} onChange={e => setArt14(e.target.value)} style={eingabe} /></label>
-      <Knopf haupt onClick={() => tun({ aktion: 'einstellungen', tagesgrenze: Number(grenze), fusszeile: fuss, art14Text: art14 }, 'Versand-Einstellungen gespeichert.')}>Speichern</Knopf>
+      <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+        <label style={{ display: 'grid', gap: 4, fontSize: TYP.bedien, color: C.inkDim }}>Kalt-Mails je Kampagne und Tag (höchstens {d.einstellungen.kaltMax ?? 100})
+          <input type="number" min={1} max={d.einstellungen.kaltMax ?? 100} value={kaltK} onChange={e => setKaltK(e.target.value)} style={{ ...eingabe, width: 100 }} /></label>
+        <label style={{ display: 'grid', gap: 4, fontSize: TYP.bedien, color: C.inkDim }}>Kalt-Mails je Tag insgesamt (höchstens {d.einstellungen.kaltMax ?? 100})
+          <input type="number" min={1} max={d.einstellungen.kaltMax ?? 100} value={kaltG} onChange={e => setKaltG(e.target.value)} style={{ ...eingabe, width: 100 }} /></label>
+      </div>
+      <Knopf haupt onClick={() => tun({ aktion: 'einstellungen', tagesgrenze: Number(grenze), fusszeile: fuss, art14Text: art14, kaltJeKampagne: Number(kaltK), kaltGesamt: Number(kaltG) }, 'Versand-Einstellungen gespeichert.')}>Speichern</Knopf>
+      <Schalter an={!!d.einstellungen.reihenAutomatik} aus={!d.einstellungen.darfSchalten} onChange={an => void tun({ aktion: 'reihen-schalter', an })} erklaerung="kampagnen.reihenAutomatik">Automatische Kampagnen-Reihen</Schalter>
       {/* Willkommens-Mails (M1, 01.11.): eigene Karte unter Website › Formulare & Termine — Schalter, Texte und wer welche Stufe bekam. */}
       <div style={{ fontSize: TYP.bedien, color: C.inkLeise }}>Willkommens-Mails nach Einwilligung: {d.einstellungen.willkommen ? `an seit ${tag(d.einstellungen.willkommen.seit)}` : 'aus'} — einstellen unter <Link href={WEG.website('formulare')} style={{ color: C.aktiv }}>Website › Formulare & Termine</Link>.</div>
+    </div>
+  );
+}
+
+/** 19.12.: „Ganze Reihe freigeben“ — EIN Klick für alle Mails der Reihe im Wortlaut (optional Kalt-Mail auf eigenes Risiko). Prüfen tut der Server. */
+function ReiheFreigabe({ d, postfach, tun, bestaetigen }: {
+  d: Daten; postfach: string; tun: (b: Record<string, unknown>, gut?: string) => Promise<{ ok?: boolean }>;
+  bestaetigen: (o: { titel: string; text: string; ja: string }) => Promise<boolean>;
+}) {
+  const mails = d.sequenz.filter(s => s.kanal === 'mail');
+  if (!mails.length) return null;
+  const r = d.reihe && !d.reihe.zurueck ? d.reihe : null;
+  const freigeben = async (kalt: boolean) => {
+    const text = mails.map((s, i) => `${i + 1}. ${s.betreff ?? ''}`).join('\n');
+    if (!(await bestaetigen({ titel: kalt ? 'Ganze Reihe als Kalt-Mail freigeben?' : 'Ganze Reihe freigeben?', text: `${text}\n\n${kalt ? 'Kalt-Mail auf eigenes Risiko — § 7 UWG, keine Rechtsberatung. Nur geschäftliche Adressen, nie Werbesperre, Widerspruch oder Art. 18. ' : ''}Gesendet wird genau dieser Wortlaut an die Ziele der Kampagne aus dem gewählten Postfach; eine Antwort, Abmeldung oder ein Rückläufer stoppt die Reihe.`, ja: 'Freigeben' }))) return;
+    await tun({ aktion: 'reihe-freigeben', postfach, ...(kalt ? { kalt: true } : {}) });
+  };
+  return (
+    <div style={{ display: 'grid', gap: 6, margin: '6px 0 10px' }}>
+      {r ? (
+        <Hinweis art={r.kalt ? 'kritisch' : 'info'}>
+          {`Ganze Reihe vorab freigegeben von ${r.von ?? '—'} am ${tag(r.am)}: ${r.stufen} ${r.stufen === 1 ? 'Mail' : 'Mails'}, ${r.ziele} Ziele. `}
+          {r.automatik && d.einstellungen.reihenAutomatik ? 'Spätere Mails gehen ohne weiteren Klick hinaus, solange Wortlaut, Empfänger und Postfach gleich bleiben.' : 'Der Schalter „Automatische Kampagnen-Reihen“ war beim Freigeben aus — spätere Mails warten auf einen Klick.'}
+          {r.kalt ? ` ${r.kalt.hinweis}.` : ''}
+          {r.herkunft ? ` Herkunft der Kalt-Empfänger: ${Object.entries(r.herkunft).map(([h, n]) => `${h} (${n})`).join(', ')}.` : ''}
+        </Hinweis>
+      ) : null}
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <Knopf leise aus={!postfach || d.status !== 'aktiv'} titel={!postfach ? 'Erst ein Absender-Postfach wählen.' : d.status !== 'aktiv' ? 'Erst die Kampagne aktiv stellen.' : undefined} onClick={() => freigeben(false)}>{r ? 'Reihe erneut freigeben' : 'Ganze Reihe freigeben'}</Knopf>
+        {d.eigenesRisiko && <Knopf leise aus={!postfach || d.status !== 'aktiv'} onClick={() => freigeben(true)}>Als Kalt-Mail auf eigenes Risiko freigeben</Knopf>}
+        {r && <Knopf leise onClick={() => tun({ aktion: 'reihe-zuruecknehmen' })}>Vorab-Freigabe zurücknehmen</Knopf>}
+      </div>
     </div>
   );
 }

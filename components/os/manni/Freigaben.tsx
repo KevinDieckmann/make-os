@@ -52,11 +52,12 @@ export const durchgangArt = (space: 'privat' | 'business'): string | null => bef
 /** Überschrift der Liste, wenn nichts anderes gesagt ist (rechts in Vision Control heißt sie „Wartet auf dich“). */
 const LISTE_STANDARD = { titel: 'Freigaben', erklaerung: 'manni.freigaben' } as const;
 
-export function FreigabenListe({ space, onZahl, ueberschrift = true, titel = LISTE_STANDARD.titel, erklaerung = LISTE_STANDARD.erklaerung }: { space: 'privat' | 'business'; onZahl?: (n: number) => void; ueberschrift?: boolean; /** Neue Hülle (F3b): rechts heißt der Abschnitt „Wartet auf dich“. */ titel?: string; erklaerung?: EinstellungsSchluessel }) {
+export function FreigabenListe({ space, onZahl, onKritisch, ueberschrift = true, titel = LISTE_STANDARD.titel, erklaerung = LISTE_STANDARD.erklaerung }: { space: 'privat' | 'business'; onZahl?: (n: number) => void; ueberschrift?: boolean; /** Neue Hülle (F3b): rechts heißt der Abschnitt „Wartet auf dich“. */ titel?: string; erklaerung?: EinstellungsSchluessel; /** Klarer Bildschirm (19.12. spät): wie viele offene Karten Geld oder Löschen betreffen — für den roten Punkt am Symbol. */ onKritisch?: (n: number) => void }) {
   const [karten, setKarten] = useState<Karte[] | null>(null);
   const [fehler, setFehler] = useState(false);
   const entschieden = useRef(new Map<string, Karte>());
   const zahlRef = useRef(onZahl); zahlRef.current = onZahl;
+  const kritRef = useRef(onKritisch); kritRef.current = onKritisch;
   const wurzel = useRef<HTMLDivElement>(null);
   const kartenRef = useRef(karten); kartenRef.current = karten;
   // „Durchgehen“: der geführte Durchgang als Ablauf (zeigt Karte für Karte auf der Bühne) — das Ja bleibt der Klick an der Karte.
@@ -82,6 +83,7 @@ export function FreigabenListe({ space, onZahl, ueberschrift = true, titel = LIS
         setKarten([...offen.map(k => entschieden.current.get(k.id) ?? k), ...[...entschieden.current.values()].filter(k => !ids.has(k.id))]);
         setFehler(false);
         zahlRef.current?.(offen.length);
+        kritRef.current?.(offen.filter(k => k.wirkung === 'geld' || k.wirkung === 'loeschen').length);
       })
       .catch(() => setFehler(true));
   }, [space]);

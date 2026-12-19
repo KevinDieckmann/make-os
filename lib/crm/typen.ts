@@ -979,7 +979,8 @@ export interface Kampagne {
 }
 
 // ── Kampagnen-Motor (31.10., Welle A — KUNDENGEWINNUNG_PLAN.md › S3) ─────────────────────────────────────────────────────────────
-export type SequenzKanal = 'mail' | 'anruf' | 'linkedin' | 'brief' | 'besuch';
+// 'instagram' (19.12.): nur Follow-up „Profil öffnen und selbst schreiben/folgen“ — nie automatisch gesendet, wie LinkedIn.
+export type SequenzKanal = 'mail' | 'anruf' | 'linkedin' | 'brief' | 'besuch' | 'instagram';
 /** Ein Schritt der Sequenz: `tagAbstand` Tage nach dem vorigen Schritt (der erste: nach dem Start des Ziels). */
 export interface SequenzSchritt { id: string; tagAbstand: number; kanal: SequenzKanal; betreff?: string; text?: string; leitfaden?: string }
 export type ZielArt = 'kontakt' | 'firma';

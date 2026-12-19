@@ -74,6 +74,8 @@ const ARTEN: Partial<Record<StapelArt, () => Promise<StapelArtFreigabe>>> = {
   // Follow-up-Regel (19.12., dokumentierte Ausnahme von Regel 3 — lib/crm/followup-regel.ts): die Person gibt Text und Stichtage per Klick aus der
   // eigenen Sitzung frei; erst dann entsteht die Regel, die am Stichtag GENAU diesen Text sendet (lib/manni/followup-regel-werkzeuge.ts).
   'followup-regel': async () => (await import('./followup-regel-werkzeuge')).FOLLOWUP_REGEL_STAPEL_ART,
+  // Mehrkanal-Ablauf je Leadgruppe (19.12. spät): der Klick legt die Kampagne mit Schrittfolge über die Routen des Motors an (lib/manni/mehrkanal-server.ts).
+  mehrkanal: async () => (await import('./mehrkanal-server')).MEHRKANAL_STAPEL_ART,
   // Kampagne aus Gesprächen (19.12.): Manni hat Zielliste, Angebot und Mail-Reihe vorbereitet — der Klick legt die Kampagne über die Routen der
   // Markttraktion an und gibt die Mails des ersten Schritts über den Kampagnen-Motor frei; nur aus der Sitzung, nur volle Mitglieder, nur wörtlich
   // (lib/manni/kampagne-aus-gespraechen-server.ts).

@@ -13,16 +13,20 @@
 //   · Ans Modell geht nur die Kennung und der Kanal (kein Name, keine Nummer) — das Gespräch wird davon nicht „fremd gelesen“. Der Knopf (mit Name) geht
 //     als `daten.extern` an /api/kimmi und von dort als `extern` an die Oberfläche (Dock).
 //   · Privat: das private Kontaktbuch (/os/menschen) trägt keine Nummern — deshalb nur Business.
+//   · Instagram (19.12. spät, Mehrkanal): `instagram` = Profil des Kontakts (Feld `instagram` an der Akte, sonst das Instagram-Profil seiner Firma —
+//     `Firma.instagram`), `instagram-eigen` = das EIGENE Profil der Personenmarke: Handle aus dem Social-Kanal der Instanz (Art „person“, Person = die
+//     fragende Person, Plattform Instagram, nicht archiviert — lib/social), nie aus dem Code. Instagram wird NIE automatisch bedient: Manni öffnet, die
+//     Person klickt dort selbst und hakt danach ab.
 
 import type { Risiko, Vorschau } from '@/lib/manni/register';
 import type { WerkzeugKontext } from '@/lib/manni/werkzeuge';
 import type { WerkzeugRueckgabe, Fehlerklasse } from '@/lib/werkzeuge/vertrag';
 import { erfolg, fehlschlag } from '@/lib/werkzeuge/vertrag';
-import { EXTERN_KANAELE, EXTERN_TEXT_MAX, externArt, istExternKanal, mailAdresseLinkfaehig, type ExternKanal, type ExternKnopf } from './extern-adresse';
+import { EXTERN_KANAELE, EXTERN_TEXT_MAX, externArt, instagramHandle, instagramProfil, istExternKanal, mailAdresseLinkfaehig, type ExternKanal, type ExternKnopf } from './extern-adresse';
 
 export const EXTERN_OEFFNEN = 'extern_oeffnen';
 export const EXTERN_GRUPPE = 'markttraktion';
-export const EXTERN_NUR_BUSINESS = 'LinkedIn, WhatsApp, Anruf und Mail öffne ich für Kontakte der Markttraktion — das ist Business. Im Modus Privat nicht verfügbar (das private Kontaktbuch trägt keine Nummern).';
+export const EXTERN_NUR_BUSINESS = 'LinkedIn, Instagram, WhatsApp, Anruf und Mail öffne ich für Kontakte der Markttraktion — das ist Business. Im Modus Privat nicht verfügbar (das private Kontaktbuch trägt keine Nummern).';
 
 /** Was das Werkzeug aus der Akte braucht — nur diese Felder. */
 export interface ExternKontakt {
@@ -31,6 +35,8 @@ export interface ExternKontakt {
   nachname?: string;
   firma?: string;
   linkedin?: string;
+  /** Instagram-Profil (URL, @handle oder Handle) — aus der Akte, sonst von der Firma des Kontakts. */
+  instagram?: string;
   telefon?: string;
   sms?: string;
   /** Haupt-Mail-Adresse der Akte (schon ausgewählt). */
@@ -105,7 +111,8 @@ export function externZiel(k: ExternKontakt, kanal: ExternKanal, opt: { text?: s
   const name = NAME(k);
   const text = opt.text !== undefined ? textSauber(String(opt.text)) : '';
   const betreff = opt.betreff !== undefined ? zeile(opt.betreff, 400) : '';
-  if (text && kanal !== 'whatsapp' && kanal !== 'mail') return { ok: false, klasse: 'eingabe', satz: 'text gibt es nur bei whatsapp und mail (vorausgefüllt) — für LinkedIn und Anruf ohne text.' };
+  if (kanal === 'instagram-eigen') return { ok: false, klasse: 'eingabe', satz: 'instagram-eigen öffnet das eigene Profil — ohne kontakt.' };
+  if (text && kanal !== 'whatsapp' && kanal !== 'mail') return { ok: false, klasse: 'eingabe', satz: 'text gibt es nur bei whatsapp und mail (vorausgefüllt) — für LinkedIn, Instagram und Anruf ohne text.' };
   if (betreff && kanal !== 'mail') return { ok: false, klasse: 'eingabe', satz: 'betreff gibt es nur bei mail.' };
   if (text.length > EXTERN_TEXT_MAX) return { ok: false, klasse: 'grenze', satz: `Der vorausgefüllte Text ist zu lang (höchstens ${EXTERN_TEXT_MAX} Zeichen) — bitte kürzer fassen.` };
   if (betreff.length > 200) return { ok: false, klasse: 'grenze', satz: 'Der Betreff ist zu lang (höchstens 200 Zeichen).' };
@@ -123,6 +130,10 @@ export function externZiel(k: ExternKontakt, kanal: ExternKanal, opt: { text?: s
     href = linkedinSuche(k);
     if (!href) return { ok: false, klasse: 'nicht_gefunden', satz: `Kontakt ${k.id}: kein Name für die LinkedIn-Suche.` };
     titel = 'LinkedIn-Suche öffnen'; satz = 'LinkedIn-Personensuche mit Name und Firma';
+  } else if (kanal === 'instagram') {
+    href = instagramProfil(k.instagram);
+    if (!href) return { ok: false, klasse: 'nicht_gefunden', satz: `Kontakt ${k.id}: kein Instagram-Profil in der Akte (auch nicht an der Firma) — erst ergänzen.` };
+    titel = 'Instagram öffnen'; satz = 'Instagram-Profil (die Person schreibt bzw. folgt dort selbst — nie automatisch)';
   } else if (kanal === 'whatsapp') {
     const n = mobilnummer(k);
     if (!n) return { ok: false, klasse: 'nicht_gefunden', satz: `Kontakt ${k.id}: keine Mobilnummer in der Akte (nur Festnetz oder keine Nummer) — WhatsApp geht nur an eine Handynummer. Erst in der Akte ergänzen.` };
@@ -146,6 +157,30 @@ export function externZiel(k: ExternKontakt, kanal: ExternKanal, opt: { text?: s
   return { ok: true, knopf: { kanal, titel: `${titel} · ${name}`, href, ...(sperre ? { hinweis: sperre } : {}) }, satz: `${satz}${sperre ? ` · Achtung: ${sperre} (Öffnen bleibt erlaubt, die Person entscheidet selbst)` : ''}` };
 }
 
+/** Ein Social-Kanal, so weit er für „eigenes Instagram“ zählt (Auszug aus lib/social/typen.ts `SocialKanal`). */
+export interface EigenerKanal { id: string; name?: string; art?: string; person?: string; handle?: string; plattformen?: readonly string[]; archiviertAm?: string }
+
+/**
+ * Rein: die eigenen Instagram-Profile der Person — Kanäle der Personenmarke (Art „person“) DIESER Person mit Plattform Instagram und gültigem Handle,
+ * nicht archiviert. Der Aufrufer filtert vorher mit der Sicht-Regel des Social-Bereichs (`socialFuerPerson`).
+ */
+export function eigeneInstagramProfile(kanaele: readonly EigenerKanal[], person: string): { id: string; handle: string }[] {
+  return kanaele
+    .filter(k => k.art === 'person' && k.person === person && !k.archiviertAm && (k.plattformen ?? []).includes('instagram'))
+    .map(k => ({ id: k.id, handle: instagramHandle(k.handle) }))
+    .filter(k => !!k.handle);
+}
+
+/** Rein: Knopf für das eigene Profil (oder Satz, warum nicht). `wahl` = Kennung des Kanals, wenn es mehrere gibt. */
+export function eigenesInstagramZiel(profile: readonly { id: string; handle: string }[], wahl?: string): ExternZiel {
+  if (!profile.length) return { ok: false, klasse: 'nicht_gefunden', satz: 'Für dich ist kein eigenes Instagram-Profil hinterlegt — lege es in Markttraktion › Social als Kanal deiner Personenmarke an (Art „Person“, Plattform Instagram, Handle).' };
+  const p = wahl ? profile.find(x => x.id === wahl) : profile.length === 1 ? profile[0] : undefined;
+  if (!p) return { ok: false, klasse: 'eingabe', satz: `Mehrere eigene Instagram-Kanäle (${profile.map(x => x.id).join(', ')}) — bitte mit kontakt = Kennung des Kanals erneut.` };
+  const href = `https://www.instagram.com/${p.handle}/`;
+  if (externArt(href) !== 'instagram') return { ok: false, klasse: 'eingabe', satz: 'Aus dem hinterlegten Handle lässt sich keine erlaubte Adresse bauen.' };
+  return { ok: true, knopf: { kanal: 'instagram-eigen', titel: `Eigenes Instagram öffnen · @${p.handle}`, href }, satz: 'eigenes Instagram-Profil der Personenmarke (posten, antworten, folgen tut die Person dort selbst — nie automatisch)' };
+}
+
 // ── Das Werkzeug (Server) ────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const KENNUNG = /^[a-z0-9][a-z0-9:_.-]{0,79}$/i;
@@ -158,6 +193,15 @@ async function lauf(input: Record<string, unknown>, _origin: string, person?: st
   const { crmSicht, eindeutig } = await import('./crm-sicht');
   const s = await crmSicht(person);
   if (!s) return fehlschlag('rechte', 'Nur im Haushalt des Inhabers — die Kartei liest Manni nur im Gespräch.');
+  if (kanal === 'instagram-eigen') {
+    // Eigenes Profil: Handle aus dem Social-Bestand der Instanz, gesehen mit der Sicht-Regel des Social-Bereichs (fremde „nur ich“-Kanäle fehlen).
+    const [{ ladeSocial }, { socialFuerPerson }] = await Promise.all([import('@/lib/social/server'), import('@/lib/social/daten')]);
+    const d = socialFuerPerson(await ladeSocial(), person);
+    const wahl = zeile(input.kontakt, 120);
+    const z = eigenesInstagramZiel(eigeneInstagramProfile(d.kanaele, person), wahl || undefined);
+    if (!z.ok) return fehlschlag(z.klasse, z.satz);
+    return erfolg(`Knopf „Eigenes Instagram öffnen“ liegt unter deiner Antwort bereit — ${z.satz}. Sag das in einem Satz, ohne die Adresse zu nennen.`, { extern: z.knopf });
+  }
   let hinweis = zeile(input.kontakt, 120);
   let ausAblauf = false;
   if (!hinweis) {
@@ -174,6 +218,7 @@ async function lauf(input: Record<string, unknown>, _origin: string, person?: st
   if (Array.isArray(r)) return fehlschlag('eingabe', `Nicht eindeutig (${r.length} Kontakte: ${r.map(x => x.id).join(', ')}) — bitte mit Kennung erneut.`);
   const kontakt: ExternKontakt = {
     id: r.id, vorname: r.vorname, nachname: r.nachname, firma: r.firma, linkedin: r.linkedin, telefon: r.telefon, sms: r.sms,
+    instagram: instagramHandle((r as { instagram?: unknown }).instagram) || (r.firmaId ? s.crm?.firmen?.find(f => f.id === r.firmaId)?.instagram : undefined) || undefined,
     mail: hauptAdresse(emailsVon(r))?.adresse ?? r.email, ...(r.werbesperre ? { werbesperre: { seit: r.werbesperre.seit } } : {}),
   };
   const z = externZiel(kontakt, kanal, { ...(typeof input.text === 'string' ? { text: input.text } : {}), ...(typeof input.betreff === 'string' ? { betreff: input.betreff } : {}) });
@@ -196,7 +241,7 @@ export const EXTERN_REGISTER: Record<string, { gruppe: string; risiko: Risiko; v
 export const EXTERN_WERKZEUG_DEFS = [
   {
     name: EXTERN_OEFFNEN,
-    description: 'Legt unter deine Antwort EINEN Knopf, mit dem die Person einen Kontakt der Kartei extern öffnet (nur Business, nur lesen — es wird NICHTS gesendet): kanal=linkedin (gespeichertes Profil, sonst LinkedIn-Personensuche mit Name und Firma), linkedin-suche (immer die Suche), whatsapp (Chat mit der Mobilnummer der Akte; optional text vorausgefüllt), telefon (Anruf), mail (eigenes Mail-Programm mit der Adresse der Akte; optional betreff und text). kontakt = Kennung (c-…) oder eindeutiger Name — ohne kontakt nimmt es den Kontakt des aktuellen Schritts im laufenden Ablauf (Power Hour). Nummer, Profil und Adresse liest das System aus der Akte; nenne sie nie selbst. Nutze das bei „öffne LinkedIn von …“, „öffne WhatsApp mit …“, „ruf … an“, „öffne sein Profil“. Eingeschränkte Kontakte (Art. 18) gehen nicht; bei Werbesperre steht ein Hinweis dabei. Eine Nachricht, die das System selbst senden soll, ist kanal_nachricht_vorbereiten bzw. mail_neu_vorbereiten (Karte).',
+    description: 'Legt unter deine Antwort EINEN Knopf, mit dem die Person einen Kontakt der Kartei extern öffnet (nur Business, nur lesen — es wird NICHTS gesendet): kanal=linkedin (gespeichertes Profil, sonst LinkedIn-Personensuche mit Name und Firma), linkedin-suche (immer die Suche), instagram (Profil des Kontakts bzw. seiner Firma), instagram-eigen (das EIGENE Profil der Personenmarke — ohne kontakt), whatsapp (Chat mit der Mobilnummer der Akte; optional text vorausgefüllt), telefon (Anruf), mail (eigenes Mail-Programm mit der Adresse der Akte; optional betreff und text). kontakt = Kennung (c-…) oder eindeutiger Name — ohne kontakt nimmt es den Kontakt des aktuellen Schritts im laufenden Ablauf (Power Hour). Nummer, Profil und Adresse liest das System aus der Akte; nenne sie nie selbst. LinkedIn und Instagram werden nie automatisch bedient — die Person klickt dort selbst. Nutze das bei „öffne LinkedIn von …“, „öffne Instagram von …“, „öffne mein Instagram“, „öffne WhatsApp mit …“, „ruf … an“, „öffne sein Profil“. Eingeschränkte Kontakte (Art. 18) gehen nicht; bei Werbesperre steht ein Hinweis dabei. Eine Nachricht, die das System selbst senden soll, ist kanal_nachricht_vorbereiten bzw. mail_neu_vorbereiten (Karte).',
     input_schema: {
       type: 'object',
       properties: {

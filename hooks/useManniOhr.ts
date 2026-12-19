@@ -132,7 +132,7 @@ export function useManniOhr({ onSatz, onGeweckt, onUnterbrechen, pausiert, adres
     const quelle = c.createMediaStreamSource(s);
     const an = c.createAnalyser(); an.fftSize = 1024; quelle.connect(an);
     const puffer = new Float32Array(an.fftSize);
-    const beginn = Date.now();
+    let beginn = Date.now();
     let erstesWort = 0, letztesWort = 0, verwerfen = false, lautUeber = 0;
     r.ondataavailable = e => { if (e.data.size) teile.push(e.data); };
     r.onstop = () => {
@@ -158,6 +158,8 @@ export function useManniOhr({ onSatz, onGeweckt, onUnterbrechen, pausiert, adres
         if (lautUeber >= UNTERBRECHEN_TAKTE) { lautUeber = 0; unterbrechenRef.current(); }
       } else lautUeber = 0;
       const jetzt = Date.now();
+      // Während Manni vorliest (pausiert), zählt die Stille nicht — sonst endete das offene Mikrofon des Gesprächsmodus mitten in seiner Antwort (19.12. spät).
+      if (pauseRef.current && !erstesWort) beginn = jetzt;
       setSpricht(laut);
       if (laut) { if (!erstesWort) erstesWort = jetzt; letztesWort = jetzt; }
       if (erstesWort && jetzt - letztesWort > OHR_STILLE_MS) r.stop();

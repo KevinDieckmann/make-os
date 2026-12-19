@@ -51,6 +51,10 @@ const FREI = [
     'mail_neu_vorbereiten',
     // 19.12. Follow-up-Regel: Karte (aussen, nur Klick aus der Sitzung), eigene Regeln lesen, eigene Regel abbrechen (sichere Richtung).
     'followup_regel_vorbereiten', 'followup_regeln_lage', 'followup_regel_abbrechen',
+    // 19.12. spät Mehrkanal-Ablauf: legt NUR eine Karte (die Karte trägt aussen: nur per Klick aus der eigenen Sitzung).
+    'mehrkanal_ablauf_vorbereiten',
+    // 19.12. spät Brain: Auftrag für Claude und Lernsatz — legen NUR eine Karte, erst das Ja hängt an eine erlaubte Vault-Notiz an.
+    'claude_auftrag', 'lernsatz_merken',
     // 19.12. Kampagne aus Gesprächen: Muster lesen (gekapselt) und Kampagne als Karte (die Karte trägt aussen: nur per Klick aus der eigenen Sitzung).
     'gespraeche_muster', 'kampagne_aus_gespraechen_vorbereiten',
     // 19.12. (Versand über das Postfach der Gesellschaft): Angebot/Rechnung mit PDF — legt nur die Karte; eigene Postfächer lesen.

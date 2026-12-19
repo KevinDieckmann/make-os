@@ -157,6 +157,16 @@ const vorbereiten: Lauf = async (i, _o, p, k) => {
   if (!Number.isInteger(n) || n < 1 || n > GESPRAECHE_MAX) return fehlschlag('eingabe', `Fehlgeschlagen: gespraeche ist eine ganze Zahl von 1 bis ${GESPRAECHE_MAX}.`);
   const reihe = reiheAus(i);
   if (!reihe.ok) return fehlschlag(reihe.klasse, `Fehlgeschlagen: ${reihe.fehler}`);
+  // 19.12.: Kalt-Mail auf eigenes Risiko nur, wenn ein Inhaber den Schalter „eigenes Risiko“ eingeschaltet hat — sonst wie bisher nur grüne Ampel.
+  const kalt = i.kalt === true;
+  if (kalt) {
+    const { eigenesRisiko } = await import('@/lib/crm/kampagnen-motor');
+    if (!(await eigenesRisiko())) return fehlschlag('sperre', 'Fehlgeschlagen: Kalt-Mail auf eigenes Risiko geht nur, wenn ein Inhaber „eigenes Risiko“ eingeschaltet hat (Markttraktion › Kampagne). Ohne den Schalter nur Personen mit grüner Ampel — kalt weglassen.');
+    const mails = reihe.r.plan.filter(x => x.kanal === 'mail').length;
+    const { kaltReihePruefen } = await import('@/lib/crm/kampagnen-reihe');
+    const zuViele = kaltReihePruefen(mails);
+    if (zuViele) return fehlschlag('grenze', `Fehlgeschlagen: ${zuViele}`);
+  }
 
   // Angebot: nur ein AKTIVES Produkt der Produktliste; der Preis an der Karte ist der Listenpreis.
   let produkt: KarteNeu['produkt'];
@@ -173,18 +183,20 @@ const vorbereiten: Lauf = async (i, _o, p, k) => {
   // Zielliste: konkrete Personen nach den Regeln — und wer nicht dabei ist.
   const { gespraecheSammeln } = await import('@/lib/crm/gespraeche-muster');
   const gespraeche = gespraecheSammeln(s.kontakte, s.heute, n);
-  const liste = zielliste(s.kontakte, s.crm, regeln.r, gespraeche);
+  const liste = zielliste(s.kontakte, s.crm, regeln.r, gespraeche, { kalt });
   const ausschluss = ausschlussText(liste.ausschluss, s.eingeschraenkt.size);
-  if (!liste.ids.length) return fehlschlag('konflikt', `Nichts vorbereitet: nach den Regeln (${regelnText(regeln.r, n)}) bleibt niemand, der eine Werbe-Mail bekommen darf. ${liste.kandidaten} ${liste.kandidaten === 1 ? 'Person passt' : 'Personen passen'} zu den Regeln — nicht dabei: ${ausschluss}. Für sie bleibt der persönliche Weg (Power Hour, Anruf) bzw. erst die Einwilligung.`);
+  if (!liste.ids.length) return fehlschlag('konflikt', `Nichts vorbereitet: nach den Regeln (${regelnText(regeln.r, n, kalt)}) bleibt niemand, der eine Werbe-Mail bekommen darf. ${liste.kandidaten} ${liste.kandidaten === 1 ? 'Person passt' : 'Personen passen'} zu den Regeln — nicht dabei: ${ausschluss}. Für sie bleibt der persönliche Weg (Power Hour, Anruf) bzw. erst die Einwilligung.`);
   if (liste.ids.length > KAG.ziele) return fehlschlag('grenze', `Nichts vorbereitet: ${liste.ids.length} Personen — eine Reihe aus dem Gespräch fasst höchstens ${KAG.ziele} (eine Freigabe des Kampagnen-Versands). Bitte die Regeln enger fassen (Branche, Phase, Einwand).`);
   const a = await absender(p, postfach);
   if (!a.ok) return a.r;
   const karte: KarteNeu = {
-    art: 'neu', name: kopf.name, ziel: kopf.ziel, n, kontakte: liste.ids, regeln: regelnText(regeln.r, n), ausschluss, sequenz: reihe.r.sequenz, plan: reihe.r.plan,
+    art: 'neu', name: kopf.name, ziel: kopf.ziel, n, kontakte: liste.ids, regeln: regelnText(regeln.r, n, kalt), ausschluss, sequenz: reihe.r.sequenz, plan: reihe.r.plan,
     ...(produkt ? { produkt } : {}), ...(kopf.sonderangebot ? { sonderangebot: kopf.sonderangebot } : {}), postfach: a.id, postfachName: a.name,
+    // 19.12.: der Klick gibt die GANZE Reihe vorab frei (Wortlaut steht an der Karte); Kalt-Mails gezählt mit Herkunft.
+    reihe: true, ...(kalt && liste.kalt ? { kalt: liste.kalt } : {}),
   };
   const v = await karteLegen(p, karte, fremdGelesen, typeof i.begruendung === 'string' ? i.begruendung.replace(/\s+/g, ' ').trim().slice(0, 300) : undefined);
-  return brauchtFreigabe(`VORBEREITET, NICHT GESTARTET — Kampagne „${kopf.name}“ an ${liste.ids.length} Personen (${regelnText(regeln.r, n)}); nicht dabei: ${ausschluss}. Zeitplan: ${reihe.r.plan.map(x => `Tag ${x.tag} ${x.kanal === 'mail' ? 'Mail' : 'Anruf'}`).join(' → ')}.${produkt ? ` Angebot: Produkt ${produkt.id} zum Listenpreis.` : ''}${kopf.sonderangebot ? ' Das Sonderangebot steht an der Karte als Angabe der Person zum Prüfen.' : ''} Karte ${v.id} wartet im Freigabe-Stapel; ${WIE} Nach dem Klick: ansicht_zeigen mit art=kampagne und der Kennung aus dem Ergebnis, den Stand liest marketing_stand mit nur=kampagne.`, v.id);
+  return brauchtFreigabe(`VORBEREITET, NICHT GESTARTET — Kampagne „${kopf.name}“ an ${liste.ids.length} Personen (${regelnText(regeln.r, n, kalt)})${karte.kalt?.anzahl ? `, davon ${karte.kalt.anzahl} als Kalt-Mail auf eigenes Risiko (§ 7 UWG, keine Rechtsberatung)` : ''}; der Klick gibt die ganze Mail-Reihe im Wortlaut frei; nicht dabei: ${ausschluss}. Zeitplan: ${reihe.r.plan.map(x => `Tag ${x.tag} ${x.kanal === 'mail' ? 'Mail' : 'Anruf'}`).join(' → ')}.${produkt ? ` Angebot: Produkt ${produkt.id} zum Listenpreis.` : ''}${kopf.sonderangebot ? ' Das Sonderangebot steht an der Karte als Angabe der Person zum Prüfen.' : ''} Karte ${v.id} wartet im Freigabe-Stapel; ${WIE} Nach dem Klick: ansicht_zeigen mit art=kampagne und der Kennung aus dem Ergebnis, den Stand liest marketing_stand mit nur=kampagne.`, v.id);
 };
 
 // ── Stapel-Art „kampagne“ ───────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -216,9 +228,11 @@ async function neuFreigeben(person: string, karteId: string, k: KarteNeu): Promi
   const schon = kampagneZurKarte(crm.kampagnen, karteId);
   const nach = new Map(kartei.map(x => [x.id, x]));
   const raus: Record<string, number> = {};
+  // Kalt-Mail nur, solange der Schalter „eigenes Risiko“ noch an ist — sonst gilt wieder die grüne Ampel (Kalt-Empfänger fallen heraus).
+  const kaltAn = !!k.kalt && !!(await import('@/lib/crm/kampagnen-motor').then(m => m.eigenesRisiko()));
   const ids = k.kontakte.filter(id => {
     const x = nach.get(id);
-    const g = !x ? 'nicht mehr in der Kartei' : x.eingeschraenkt ? 'inzwischen eingeschränkt (Art. 18)' : zielGrund(x, { crm, ...(schon ? { ohneKampagne: schon } : {}) });
+    const g = !x ? 'nicht mehr in der Kartei' : x.eingeschraenkt ? 'inzwischen eingeschränkt (Art. 18)' : zielGrund(x, { crm, ...(schon ? { ohneKampagne: schon } : {}), ...(kaltAn ? { kalt: true } : {}) });
     if (g) raus[g] = (raus[g] ?? 0) + 1;
     return !g;
   });
@@ -247,6 +261,15 @@ async function neuFreigeben(person: string, karteId: string, k: KarteNeu): Promi
   if (nein(sq)) return halb('Die Reihe ließ sich nicht speichern', sq);
   const t2 = await klick('/api/crm/bestand', 'PATCH', person, { ops: [{ liste: 'kampagnen', op: 'teil', id: kid, felder: { status: 'aktiv', start: localDay() } }] });
   if (nein(t2)) return halb('Die Kampagne ließ sich nicht aktiv stellen', t2);
+  // 19.12.: die ganze Reihe vorab freigeben (Fingerabdrücke von Wortlaut, Empfängern, Postfach) — VOR dem Vorbereiten, damit Kalt-Entwürfe entstehen dürfen.
+  let reiheText = '';
+  if (k.reihe) {
+    const rf = await klick('/api/crm/kampagnen/motor', 'POST', person, { aktion: 'reihe-freigeben', kampagneId: kid, postfach: k.postfach, ...(kaltAn ? { kalt: true } : {}) });
+    if (nein(rf)) return halb('Die Vorab-Freigabe der Reihe wurde abgelehnt', rf);
+    reiheText = rf.json.automatik === true
+      ? 'die ganze Reihe ist vorab freigegeben — spätere Mails gehen zum Zeitplan ohne weiteren Klick hinaus, solange Wortlaut, Empfänger und Postfach gleich bleiben und keine Antwort kam'
+      : 'die ganze Reihe ist vorab freigegeben, aber der Schalter „Automatische Kampagnen-Reihen“ ist aus — spätere Mails warten deshalb weiter auf einen Klick';
+  }
   const vb = await klick('/api/crm/kampagnen/motor', 'POST', person, { aktion: 'vorbereiten', kampagneId: kid });
   if (nein(vb)) return halb('Die Entwürfe ließen sich nicht vorbereiten', vb);
 
@@ -258,9 +281,9 @@ async function neuFreigeben(person: string, karteId: string, k: KarteNeu): Promi
   const ersterMail = k.sequenz.find(s => s.kanal === 'mail')?.id;
   const eintraege = Array.isArray(g.json.eintraege) ? g.json.eintraege as Record<string, unknown>[] : [];
   const meine = eintraege.filter(e => e.kanal === 'mail' && e.schrittId === ersterMail && (e.ziel as { art?: string; id?: string } | undefined)?.art === 'kontakt' && erlaubt.has(String((e.ziel as { id?: string }).id)));
-  const frei = meine.filter(e => e.status === 'entwurf' && !e.gelb && !e.risiko && !e.bearbeitet).map(e => String(e.id));
+  const frei = meine.filter(e => e.status === 'entwurf' && !e.bearbeitet && ((!e.gelb && !e.risiko) || (kaltAn && e.kalt === true))).map(e => String(e.id));
   const schonFrei = meine.filter(e => e.status === 'freigegeben' || e.status === 'sendet' || e.status === 'gesendet').length;
-  const fehler = meine.filter(e => e.status === 'fehler').length, gelb = meine.filter(e => e.status === 'entwurf' && e.gelb).length;
+  const fehler = meine.filter(e => e.status === 'fehler').length, gelb = meine.filter(e => e.status === 'entwurf' && e.gelb && !(kaltAn && e.kalt === true)).length;
   let freigegeben = 0;
   if (frei.length) {
     const f = await klick('/api/crm/kampagnen/motor', 'POST', person, { aktion: 'freigeben', kampagneId: kid, ids: frei, postfach: k.postfach });
@@ -275,7 +298,9 @@ async function neuFreigeben(person: string, karteId: string, k: KarteNeu): Promi
     ...(fehler ? [`${fehler} Entwürfe mit Fehler (ein Platzhalter ließ sich nicht füllen) — im Mail-Stapel der Kampagne ansehen`] : []),
     ...(gelb ? [`${gelb} mit inzwischen gelber Ampel — nur einzeln im Mail-Stapel freigebbar`] : []),
     ...(ausgefallen ? [`seit dem Vorbereiten herausgefallen: ${ausgefallen}`] : []),
-    ...(spaeter.length ? [`es folgen ${spaeter.map(x => `Tag ${x.tag} ${x.kanal === 'mail' ? 'Mail (wartet dann auf einen Klick)' : 'Anruf (Follow-up in der Power Hour)'}`).join(', ')}; eine Antwort stoppt die Reihe für diese Person`] : []),
+    ...(reiheText ? [reiheText] : []),
+    ...(k.kalt && !kaltAn ? ['„eigenes Risiko“ ist inzwischen aus — Kalt-Mails gehen keine hinaus'] : []),
+    ...(spaeter.length ? [`es folgen ${spaeter.map(x => `Tag ${x.tag} ${x.kanal === 'mail' ? (k.reihe ? 'Mail' : 'Mail (wartet dann auf einen Klick)') : 'Anruf (Follow-up in der Power Hour)'}`).join(', ')}; eine Antwort stoppt die Reihe für diese Person`] : []),
   ];
   return { ok: true, text: `${teile.join(' · ')} (${WEG.kampagne(kid)})` };
 }
@@ -343,7 +368,7 @@ export const KAG_WERKZEUG_DEFS = [
   },
   {
     name: KAG_WERKZEUG,
-    description: `Bereitet aus den Mustern der letzten Gespräche EINE Kampagne als Karte vor (nur Business) — es legt nichts an und sendet nichts; gestartet wird erst, wenn die Person die Karte selbst anklickt. Die Karte zeigt: Name und Ziel, die konkrete Zahl der Empfänger nach den Regeln (nur Personen mit GRÜNER Kanal-Ampel für Werbe-Mail; Werbesperre, Art. 18, fehlende Einwilligung/Rechtsgrundlage, gelbe Ampel, engster Kreis, fehlende Adresse und laufende Reihen sind ausgeschlossen und werden gezählt), das Angebot NUR aus der Produktliste (produkt = Name/Kennung, Preis = Listenpreis), jede Mail im Wortlaut, den Zeitplan und optional EINEN Anruf-Schritt (Follow-up für alle ohne Antwort). Schreibe die Mails selbst fertig (kurz, persönlich, in der Stimme der Person; Platzhalter nur {{anrede}}, {{vorname}}, {{nachname}}, {{betrieb}}, {{absender}}, {{heute}} — Abmeldelink und Absenderzeile setzt der Versand). Preise, Rabatte, Fristen eines Sonderangebots NIE erfinden: nur, was die Person ausdrücklich gesagt hat, wörtlich als sonderangebot (steht an der Karte als „ABWEICHEND“); sonst ohne Preisvorteil formulieren und „Angenommen: …“ nennen bzw. fragen. Mit dem Klick läuft die Kampagne und die Mails des ersten Schritts sind freigegeben; spätere Schritte entstehen zum Zeitplan aus denselben Texten und brauchen dann je Schritt einen Klick — dafür rufst du dieses Werkzeug nur mit kampagne=<Kennung> auf (Karte „Nächste Mails der Reihe freigeben“). Eine Antwort stoppt die Reihe für diese Person.`,
+    description: `Bereitet aus den Mustern der letzten Gespräche EINE Kampagne als Karte vor (nur Business) — es legt nichts an und sendet nichts; gestartet wird erst, wenn die Person die Karte selbst anklickt. Die Karte zeigt: Name und Ziel, die konkrete Zahl der Empfänger nach den Regeln (nur Personen mit GRÜNER Kanal-Ampel für Werbe-Mail; Werbesperre, Art. 18, fehlende Einwilligung/Rechtsgrundlage, gelbe Ampel, engster Kreis, fehlende Adresse und laufende Reihen sind ausgeschlossen und werden gezählt), das Angebot NUR aus der Produktliste (produkt = Name/Kennung, Preis = Listenpreis), jede Mail im Wortlaut, den Zeitplan und optional EINEN Anruf-Schritt (Follow-up für alle ohne Antwort). Schreibe die Mails selbst fertig (kurz, persönlich, in der Stimme der Person; Platzhalter nur {{anrede}}, {{vorname}}, {{nachname}}, {{betrieb}}, {{absender}}, {{heute}} — Abmeldelink und Absenderzeile setzt der Versand). Preise, Rabatte, Fristen eines Sonderangebots NIE erfinden: nur, was die Person ausdrücklich gesagt hat, wörtlich als sonderangebot (steht an der Karte als „ABWEICHEND“); sonst ohne Preisvorteil formulieren und „Angenommen: …“ nennen bzw. fragen. Mit dem Klick läuft die Kampagne und die GANZE Mail-Reihe ist im Wortlaut vorab freigegeben: spätere Schritte entstehen zum Zeitplan aus denselben Texten und gehen ohne weiteren Klick hinaus, wenn der Schalter „Automatische Kampagnen-Reihen“ an ist und Wortlaut, Empfänger und Postfach gleich blieben — sonst warten sie; dann rufst du dieses Werkzeug nur mit kampagne=<Kennung> auf (Karte „Nächste Mails der Reihe freigeben“). Eine Antwort stoppt die Reihe für diese Person.`,
     input_schema: {
       type: 'object',
       properties: {
@@ -364,6 +389,7 @@ export const KAG_WERKZEUG_DEFS = [
         anruf: { type: 'object', description: 'Optional EIN Zwischen-Anruf: Follow-up „Anrufen“ an diesem Tag für alle ohne Antwort', properties: { tag: { type: 'integer', minimum: 0, maximum: KAG.tag, description: 'Tage ab dem Start' }, leitfaden: { type: 'string', maxLength: 2000, description: 'Kurzer Leitfaden für den Anruf (optional)' } }, required: ['tag'], additionalProperties: false },
         postfach: { type: 'string', maxLength: 60, description: 'Kennung des eigenen Business-Postfachs als Absender (nur nötig, wenn es mehrere gibt)' },
         kampagne: { type: 'string', pattern: KENNUNG_MUSTER, description: 'STATT einer neuen Reihe: Kennung einer laufenden Kampagne (kp-…) — legt die Karte für die wartenden Mails ihres nächsten Schritts' },
+        kalt: { type: 'boolean', description: 'NUR auf ausdrücklichen Wunsch der Person („Kalt-Mail“, „ganze Zielgruppe auf mein Risiko“): Personen ohne Einwilligung mit GESCHÄFTLICHER Adresse bleiben drin (Kalt-Mail auf eigenes Risiko — § 7 UWG, keine Rechtsberatung; nie Freemail, nie Werbesperre/Widerspruch/Art. 18). Geht nur, wenn ein Inhaber „eigenes Risiko“ eingeschaltet hat; höchstens vier Mails.' },
         begruendung: { type: 'string', maxLength: 300, description: 'Warum diese Kampagne — ein eigener Satz, mit „Angenommen: …“, wenn du etwas angenommen hast (optional)' },
       },
       additionalProperties: false,

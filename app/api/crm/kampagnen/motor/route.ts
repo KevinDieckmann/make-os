@@ -14,7 +14,10 @@
 // GET  ?teil=willkommen → Willkommensstrecke: Schalter, Texte, und wer welche Stufe bekam (nur Namen + Stufen, nie Adressen) — Karte unter Website › Formulare
 // M1 (01.11.): „vorbereiten“ liefert Zähler UND Gründe (übersprungen, nicht gestartet) und sagt, wenn die Kampagne nicht aktiv ist; „sequenz“ übersetzt
 // laufende Stände vorher auf die Schritt-Kennung (`standMitKennung`) und nennt, wie viele Ziele gerade laufen.
-//      { aktion: 'einstellungen', tagesgrenze?, fusszeile?, art14Text?, willkommen?: boolean, willkommenStufen? } → wer steuern darf (darfSteuern)
+//      { aktion: 'einstellungen', tagesgrenze?, fusszeile?, art14Text?, willkommen?: boolean, willkommenStufen?, kaltJeKampagne?, kaltGesamt? } → wer steuern darf (darfSteuern)
+//      { aktion: 'reihe-freigeben', kampagneId, postfach, kalt?: boolean } → 19.12.: die ganze Mail-Reihe vorab freigeben (nur Sitzung, darfSteuern; lib/crm/kampagnen-reihe.ts)
+//      { aktion: 'reihe-zuruecknehmen', kampagneId }                       → die Vorab-Freigabe zurücknehmen (schon freigegebene Mails bleiben)
+//      { aktion: 'reihen-schalter', an: boolean }                          → Schalter der Instanz „Automatische Kampagnen-Reihen“ — nur ein Inhaber aus seiner Sitzung
 //      { aktion: 'willkommen-entscheiden', kontaktId, stufe, wahl: 'erneut' | 'ueberspringen' } → nach einer gescheiterten Willkommens-Mail (R2-4 Fund 5)
 // Zugang: Haushalt des Inhabers (Modul Markttraktion). Schreiben nur per Sitzung (Dienstweg/Manni 403) mit Bau-Kennung — die Freigabe ist der Klick
 // nach Eiserner Regel 3; senden tut der Takt im Namen der freigebenden Person und ihres Postfachs.
@@ -28,8 +31,8 @@ import { werAus } from '@/lib/store/aenderungsprotokoll';
 import { leseZugriff } from '@/lib/store/leseprotokoll';
 import { ladeCrm, aendereCrm } from '@/lib/crm/speicher';
 import { kennzahlenJeSchritt, sequenzPruefen, sequenzSaeubern, staendeZaehlen, beenden, standErsetzen, standMitKennung, laufendeZiele, schrittIndex, gleichesZiel, SEQUENZ_GRENZEN } from '@/lib/crm/sequenz';
-import { aenderePost, eigenesRisiko, eintraegeSetzen, entwurfAendern, ladePost, MotorFehler, risikoPlaybook, sequenzenFortschreiben, sequenzFollowupsAbsagen, stapelFreigeben } from '@/lib/crm/kampagnen-motor';
-import { einstellungenPruefen, einstellungenSaeubern, postIdAusAntwort, ART14_VORGABE, TAGESGRENZE_MAX, WILLKOMMEN_VORGABE } from '@/lib/crm/kampagnen-post';
+import { aenderePost, eigenesRisiko, eintraegeSetzen, entwurfAendern, ladePost, MotorFehler, reiheVorabFreigeben, reiheZuruecknehmen, reihenSchalterSetzen, risikoPlaybook, sequenzenFortschreiben, sequenzFollowupsAbsagen, stapelFreigeben } from '@/lib/crm/kampagnen-motor';
+import { einstellungenPruefen, einstellungenSaeubern, postIdAusAntwort, ART14_VORGABE, TAGESGRENZE_MAX, WILLKOMMEN_VORGABE, KALT_HINWEIS, KALT_TAGESGRENZEN, kaltJeKampagneVon, kaltGesamtVon } from '@/lib/crm/kampagnen-post';
 import { namenVon } from '@/lib/zugang/konten';
 import type { KampagnenZiel } from '@/lib/crm/typen';
 
@@ -60,6 +63,12 @@ export async function GET(req: Request) {
   }
   const e = post.einstellungen;
   const name = (p?: string) => (p ? namen[p] ?? p : undefined);
+  const { istInhaber } = await import('@/lib/zugang/haushalt-inhaber');
+  const darfSchalten = !z.dienst && await istInhaber(z.person).catch(() => false);
+  const r = post.reihen?.[k.id];
+  // 19.12.: Vorab-Freigabe der Reihe — nur Zahlen, Namen und Zeiten (nie Fingerabdrücke).
+  const reihe = r ? { von: name(r.von), am: r.am, automatik: r.automatik, stufen: Object.keys(r.stufen).length, ziele: Object.keys(r.ziele).length,
+    ...(r.kalt ? { kalt: { seit: r.kalt.seit, von: name(r.kalt.von), hinweis: KALT_HINWEIS } } : {}), ...(r.herkunft ? { herkunft: r.herkunft } : {}), ...(r.zurueck ? { zurueck: { am: r.zurueck.am, von: name(r.zurueck.von) } } : {}) } : null;
   return NextResponse.json({
     ok: true, istInhaber: inhaber, sequenz: k.sequenz ?? [], neuJeTag: k.neuJeTag ?? null, status: k.status,
     zahlen: staendeZaehlen(k), schritte: kennzahlenJeSchritt(k),
@@ -67,7 +76,9 @@ export async function GET(req: Request) {
     staende: (k.zielStaende ?? []).map(s => ({ art: s.art, id: s.id, schritt: schrittIndex(k, s), faelligAm: s.faelligAm, status: s.status, ...(s.grund ? { grund: s.grund } : {}) })),
     eintraege: eintraege.map(x => ({ ...x, ...(x.freigabe ? { freigabe: { ...x.freigabe, von: name(x.freigabe.von), ...(x.freigabe.eigenesRisiko ? { eigenesRisiko: { ...x.freigabe.eigenesRisiko, von: name(x.freigabe.eigenesRisiko.von) } } : {}) } } : {}) })),
     einstellungen: { tagesgrenze: e.tagesgrenze, tagesgrenzeMax: TAGESGRENZE_MAX, fusszeile: e.fusszeile ?? '', art14Text: e.art14Text ?? '', art14Vorgabe: ART14_VORGABE,
-      willkommen: e.willkommen ? { seit: e.willkommen.seit, von: name(e.willkommen.von) } : null, willkommenStufen: e.willkommenStufen ?? WILLKOMMEN_VORGABE },
+      willkommen: e.willkommen ? { seit: e.willkommen.seit, von: name(e.willkommen.von) } : null, willkommenStufen: e.willkommenStufen ?? WILLKOMMEN_VORGABE,
+      reihenAutomatik: e.reihenAutomatik ? { seit: e.reihenAutomatik.seit, von: name(e.reihenAutomatik.von) } : null, darfSchalten,
+      kaltJeKampagne: kaltJeKampagneVon(e), kaltGesamt: kaltGesamtVon(e), kaltMax: KALT_TAGESGRENZEN.max }, reihe,
     eigenesRisiko: risiko ? { seit: risiko.seit, von: name(risiko.von) } : null, risikoPlaybook: risikoPlaybook(k), postfaecher,
   }, { headers: { 'Cache-Control': 'no-store' } });
 }
@@ -215,11 +226,36 @@ export async function POST(req: Request) {
           return { ...p, einstellungen: einstellungenSaeubern({
             ...alt, ...(b.tagesgrenze !== undefined ? { tagesgrenze: b.tagesgrenze } : {}), ...(typeof b.fusszeile === 'string' ? { fusszeile: b.fusszeile } : {}),
             ...(typeof b.art14Text === 'string' ? { art14Text: b.art14Text } : {}), ...(Array.isArray(b.willkommenStufen) ? { willkommenStufen: b.willkommenStufen } : {}), willkommen,
+            ...(b.kaltJeKampagne !== undefined ? { kaltJeKampagne: b.kaltJeKampagne } : {}), ...(b.kaltGesamt !== undefined ? { kaltGesamt: b.kaltGesamt } : {}),
           }) };
         }, { wer });
         return NextResponse.json({ ok: true, einstellungen: { tagesgrenze: e.einstellungen.tagesgrenze, willkommen: !!e.einstellungen.willkommen } });
       }
-      default: return fehler('aktion: sequenz, vorbereiten, entwurf, feinschliff, freigeben, verwerfen, gedruckt, erneut, stoppen, als-lead, willkommen-entscheiden oder einstellungen.', 400);
+      case 'reihe-freigeben': {
+        // 19.12.: EIN Klick gibt die ganze Reihe frei — nur aus der Sitzung (Dienstweg oben 403), nur wer steuern darf.
+        if (!(await darfSteuern(z.person))) return fehler(NUR_STEUERN, 403);
+        if (!kampagneId || typeof b.postfach !== 'string') return fehler('kampagneId und postfach.', 400);
+        const r = await reiheVorabFreigeben({ person: z.person, kampagneId, postfach: b.postfach, kalt: b.kalt === true, wer });
+        const draussen = Object.entries(r.draussen).map(([g, n]) => `${g} (${n})`).join(' · ');
+        return NextResponse.json({ ok: true, ...r, ...(b.kalt === true ? { hinweis: KALT_HINWEIS } : {}),
+          text: `Reihe vorab freigegeben: ${r.stufen} ${r.stufen === 1 ? 'Mail' : 'Mails'} für ${r.ziele} ${r.ziele === 1 ? 'Ziel' : 'Ziele'}${r.kalt ? ` (davon ${r.kalt} Kalt-Mail auf eigenes Risiko)` : ''}.`
+            + (r.automatik ? ' Spätere Mails gehen ohne weiteren Klick raus, solange Text, Empfänger und Postfach gleich bleiben und keine Antwort kam.' : ' Der Schalter „Automatische Kampagnen-Reihen“ ist aus — spätere Mails warten weiter auf einen Klick.')
+            + (draussen ? ` Nicht dabei: ${draussen}.` : '') });
+      }
+      case 'reihe-zuruecknehmen': {
+        if (!(await darfSteuern(z.person))) return fehler(NUR_STEUERN, 403);
+        if (!kampagneId) return fehler('kampagneId fehlt.', 400);
+        const da = await reiheZuruecknehmen({ person: z.person, kampagneId, wer });
+        return NextResponse.json({ ok: true, zurueck: da, text: da ? 'Vorab-Freigabe zurückgenommen — neue Mails warten wieder auf einen Klick.' : 'Es gab keine Vorab-Freigabe.' });
+      }
+      case 'reihen-schalter': {
+        const { istInhaber } = await import('@/lib/zugang/haushalt-inhaber');
+        if (!(await istInhaber(z.person).catch(() => false))) return fehler('Den Schalter stellt nur ein Inhaber.', 403);
+        if (typeof b.an !== 'boolean') return fehler('an: true | false.', 400);
+        const an = await reihenSchalterSetzen(b.an, z.person, wer);
+        return NextResponse.json({ ok: true, an, text: an ? 'Automatische Kampagnen-Reihen: an — gilt für Reihen, die ab jetzt freigegeben werden.' : 'Automatische Kampagnen-Reihen: aus — keine Mail geht mehr ohne Klick.' });
+      }
+      default: return fehler('aktion: sequenz, vorbereiten, entwurf, feinschliff, freigeben, verwerfen, gedruckt, erneut, stoppen, als-lead, willkommen-entscheiden, einstellungen, reihe-freigeben, reihe-zuruecknehmen oder reihen-schalter.', 400);
     }
   } catch (e) {
     if (e instanceof MotorFehler) return fehler(e.message, e.status);

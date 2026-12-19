@@ -203,6 +203,19 @@ die passende Datei lesen.** Neue Bereichsregeln gehören in die Datei ihres Bere
    Vertrieblers als Freigabe — und nur, wenn ALLES stimmt (Listenpreise ohne Rabatt/eigenen Preis, gültige Adresse, keine Werbesperre, kein Art. 18,
    Absender-Postfach gewählt, Datenschutzhinweis vollständig, Text nur aus Vorlagen, keine KI). Sonst Freigabe durch einen Inhaber (ein Klick „Senden“).
    Versand NUR über `angebotVerschickenImAuftrag` (lib/crm/angebot-versand.ts, Abschnitt „Markttraktion › Formulare“); jede andere Mail bleibt Einzelklick.
+   **Dokumentierte Ausnahme (Inhaber 19.12., Klickrunde „Follow-up-Regel“: „Automatisch, Text vorab freigegeben“):** NUR für die Follow-up-Regel an EINEN
+   Kontakt der Kartei zählt der Klick der Person an der Karte beim ANLEGEN als Freigabe für den späteren Versand — und nur, wenn am Stichtag ALLES stimmt
+   (wörtlich der freigegebene Text per Fingerabdruck, Freigabe per Klick aus der eigenen Sitzung belegt, Instanz-Schalter „Automatische Follow-ups“ an
+   [Vorgabe AUS], kein Art. 18, keine Werbesperre/rote Mail-Ampel, Adresse und Postfach unverändert, nachweislich keine Antwort seit dem Anlegen, Sendefenster,
+   Tagesgrenze, kein Not-Aus, höchstens einmal je Stufe, kein Modell). Sonst endet die Regel bzw. liegt eine Karte zum Klick bereit. Versand NUR über
+   `regelStufeAbarbeiten` (lib/crm/followup-regel-server.ts, Abschnitt „Follow-up-Regel“ in lib/crm/CLAUDE.md).
+   **Dokumentierte Ausnahme (Inhaber 19.12., Klickrunden „Ganze Reihe, Texte vorab“ und „Kalt-Mail auf mein Risiko“):** EIN Klick aus der eigenen Sitzung
+   gibt die ganze Mail-Reihe einer Kampagne frei (Motor `reihe-freigeben` bzw. Karte „Kampagne aus Gesprächen“). Spätere Entwürfe setzt NUR `reihenFreigeben`
+   (lib/crm/kampagnen-motor.ts) ohne Klick auf „freigegeben“ — nur bei unverändertem Fingerabdruck von Vorlage, Empfänger und Postfach, Instanz-Schalter
+   „Automatische Kampagnen-Reihen“ an (Vorgabe AUS, nur Inhaber; schon vor dem Klick an), kein Not-Aus, keine Antwort, kein Rückläufer, keine Abmeldung, keine
+   Werbesperre, kein Art. 18. Gesendet wird über den gedrosselten Versand des Motors (werktags 8–18 Berlin, Tagesgrenze, Abmeldelink, `inboxSenden`). Kalt-Mail ohne
+   Einwilligung nur mit eingeschaltetem „eigenes Risiko“, nur an geschäftliche Adressen (`FREEMAIL_DOMAINS`), höchstens 4 Mails je Reihe, Tageslimit 30 je Kampagne
+   und 100 je Instanz, Hinweis „§ 7 UWG, keine Rechtsberatung“ sichtbar. Sonst bleibt jede Mail Einzelklick.
 4. **Testdaten nach Tests zurücksetzen** — vorher prüfen, ob ein Wert wirklich
    vom Test stammt und nicht von Kevin/Malin echt eingetragen wurde.
 5. **Zugang je Person, nie Rückfall auf „kevin“:** Jede Route liest die Person aus der Sitzung

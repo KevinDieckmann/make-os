@@ -18,6 +18,7 @@ import {
   aufSchirm, blickVoll, bogenHoehe, bogenHub, bogenStuecke, drehMatrix, fahrtSchritt, fahrtStart, grosskreis, projektion, stufeWaehlen, winkel,
   STUFE_BREITE, type Blick, type Fahrt, type Koordinate, type Projektion, type Qualitaet, type SchirmPunkt, type Stufe, type Vec3,
 } from '@/lib/welt/geo';
+import { bewegtGerade, DROSSEL_FAKTOR } from '@/lib/make-one/bewegungs-takt';
 import { HOF_FLAECHEN, HOF_UNIFORMS, HOF_WEITE, KUGEL_ECKEN, KUGEL_FLAECHEN, KUGEL_UNIFORMS, RECHTECK_ECKEN, WOLKEN_ECKEN, WOLKEN_FLAECHEN } from './erde-shader';
 
 export type Ton = 'ruhig' | 'achtung';
@@ -452,9 +453,13 @@ export function starteErde(leinwand: HTMLCanvasElement, ebene: HTMLCanvasElement
   function schritt(jetzt: number) {
     if (!laeuft) return;
     bild = requestAnimationFrame(schritt);
+    // Gleitet gerade etwas über die Bühne (Fenster, Raster, Manni — lib/make-one/bewegungs-takt.ts), zeichnet die Erde gedrosselt; zu späte
+    // Bilder in dieser Zeit zählen nicht für die Verkleinerung (sonst machte jedes Öffnen die Erde dauerhaft unschärfer).
+    const bewegt = bewegtGerade(jetzt);
     if (jetzt < naechstes - 1) return;
     const dt = letztes ? Math.min(0.1, (jetzt - letztes) / 1000) : 0;
-    if (letztes) {
+    if (bewegt) { abstandSumme = 0; abstandZahl = 0; }
+    else if (letztes) {
       abstandSumme += jetzt - letztes; abstandZahl++;
       if (abstandZahl >= MESS_FENSTER) {
         // Kommt das Gerät nicht mit, wird kleiner gerechnet (und vom Browser hochgezogen) — lieber etwas weicher als ruckelnd.
@@ -462,7 +467,7 @@ export function starteErde(leinwand: HTMLCanvasElement, ebene: HTMLCanvasElement
         abstandSumme = 0; abstandZahl = 0;
       }
     }
-    letztes = jetzt; naechstes = Math.max(naechstes + soll, jetzt);
+    letztes = jetzt; naechstes = Math.max(naechstes + (bewegt ? soll * DROSSEL_FAKTOR : soll), jetzt);
     if (dt > 0) fahrt = fahrtSchritt(fahrt, ziel, dt);
     zeichne(jetzt);
   }

@@ -52,6 +52,13 @@ export const EINSTELLUNGEN_BUSINESS = {
     aus: 'Es geht nichts von selbst hinaus: am Stichtag liegt die Mail als Karte zum Klick bereit. Das ist die Vorgabe.',
     daten: 'Die Mail geht über das eigene Postfach der Person (Google Workspace bzw. euren Mail-Anbieter) an die Adresse des Kontakts. Am Stichtag arbeitet kein Sprachmodell mit.',
   },
+  'kampagnen.reihenAutomatik': {
+    was: 'Erlaubt, dass eine Kampagnen-Reihe, die jemand im Ganzen vorab freigegeben hat, ihre späteren Mails zum Zeitplan ohne weiteren Klick sendet. Freigegeben wird der Wortlaut jeder Mail, die Empfänger und das Postfach; gesendet wird nur genau das.',
+    beispiel: 'Eine Reihe hat drei Mails: Tag 0, Tag 3 und Tag 8. Du liest sie an der Kampagne und klickst „Ganze Reihe freigeben“. Antwortet die Beispiel GmbH am zweiten Tag, stoppt die Reihe für sie; die anderen bekommen die Mail von Tag 3 werktags zwischen 8 und 18 Uhr.',
+    an: 'Spätere Mails vorab freigegebener Reihen werden ohne Klick freigegeben, wenn Text, Empfänger und Postfach unverändert sind — sonst warten sie im Mail-Stapel. Gilt nur für Reihen, die nach dem Einschalten freigegeben wurden. Not-Aus hält an.',
+    aus: 'Jede spätere Mail einer Reihe wartet im Mail-Stapel auf einen Klick. Das ist die Vorgabe.',
+    daten: 'Die Mails gehen über das eigene Postfach an die Adressen der Kontakte, mit Abmeldelink und Absenderzeile. Am Stichtag arbeitet kein Sprachmodell mit.',
+  },
   'kontaktformular.oeffentlich': {
     was: 'Schaltet das Kontaktformular der Website ein: Unter /anfrage dieser Instanz (auch über die Adresse der Website, wenn sie dorthin weiterleitet) kann jemand eine Nachricht schicken.',
     beispiel: 'Jemand liest eure Website und schreibt über das Formular „Bitte um Rückruf“: Die Person steht als Anfrage in der Kartei, mit dem Follow-up „Anfrage beantworten“.',
@@ -469,6 +476,17 @@ export const EINSTELLUNGEN_BUSINESS = {
     beispiel: 'In der Power Hour klickst du bei der dritten Karte auf „Nicht erreicht“: Der Schritt ist abgehakt, und die Akte der vierten Person steht sofort da.',
     an: 'Nach jedem Ergebnis steht der nächste Eintrag ohne weiteren Klick auf der Bühne.',
     aus: 'Die Bühne bleibt, wie sie ist. Ein Klick auf einen Schritt öffnet seinen Eintrag wie bisher.',
+  },
+  // 19.12. spät: „Klarer Bildschirm“ — je Gerät (components/os/manni/klar-zustand.ts).
+  'manni.ansichtKlar': {
+    was: 'Wie Vision Control am Rechner aussieht. „Klar“ zeigt nur Manni, den Gruß und eine schwebende Eingabe; Gespräch, Freigaben, „Läuft“ und „Heute wichtig“ erscheinen, wenn sie gebraucht werden oder du oben auf ihr Symbol klickst, und blenden nach etwa zehn Sekunden Ruhe wieder aus. „Alles offen“ ist die frühere Ansicht mit festen Spalten links und rechts. Gilt nur für dieses Gerät.',
+    beispiel: 'Du tippst eine Frage: Frage und Antwort stehen als Blase neben Manni. Legt er eine Karte an, bleibt sie stehen, bis du entschieden hast — danach wird der Bildschirm wieder ruhig. Ein roter Punkt am Symbol „Freigaben“ sagt, dass etwas mit Geld oder Löschen wartet.',
+    an: 'Klarer Bildschirm: nur Manni und die Eingabe, alles andere blendet bei Bedarf ein. Tasten: „/“ ins Feld, G = ganzes Gespräch, Esc schließt.',
+    aus: 'Alles offen: Gespräch links und „Wartet auf dich“ rechts stehen fest wie bisher.',
+  },
+  'manni.gespraechsmodus': {
+    was: 'Ein Gespräch mit Manni wie mit einem Menschen: du redest, er antwortet laut in wenigen Sätzen, danach hört er dir wieder zu. Fällst du ihm ins Wort, hört er auf zu lesen und hört dir zu. Zum Beenden sag „danke, das war’s“, „Ende“ oder „stopp“, drück Esc oder den Knopf — nach zweimal Stille endet es von selbst. Der Ton wird auf unserem Server abgeschrieben und sofort gelöscht.',
+    beispiel: 'Du sagst „Was steht heute an?“ — Manni antwortet in zwei Sätzen und hört wieder zu. Legt er eine Karte an, sagt er „Soll ich die Aufgabe anlegen? Sag ja oder nein“; ein „ja“ wirkt nur auf genau diese Karte. Geht etwas nach außen oder um Geld, sagt er „bitte tipp auf Ja“ — das bleibt dein Klick.',
   },
   'manni.laeuft': {
     was: 'Was gerade für dich läuft: die geführten Abläufe dieses Modus mit ihrem Fortschritt und darunter die Aufträge, die Manni an die Heads gegeben hat.',

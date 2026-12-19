@@ -11,7 +11,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Seite, Karte, Knopf, Erklaert, Leerzustand, useMedien } from '../ui';
+import { Seite, Karte, Knopf, Erklaert, Leerzustand, Schalter, useMedien } from '../ui';
+import { ansichtSetzen, useKlarStand } from './klar-buehne';
 import { Compass } from 'lucide-react';
 import { useSichtbarLaden } from './Freigaben';
 import { ersteWegeFuer } from '@/lib/manni/einstiege';
@@ -50,6 +51,7 @@ export function MissionStart() {
   const { an, moeglich, modus, setzen } = useMission();
   const privat = modus === 'privat';
   const router = useRouter();
+  const klarStand = useKlarStand();
   const fenster = useFenster();
   useEffect(() => { if (moeglich) setzen(true); }, [moeglich, setzen]);
   // Vision Control als Handy-App (18.12.): mit `?chat=1` füllt das Gespräch am Handy (≤ 720 px) den Bildschirm — dasselbe Dock wie am Rechner,
@@ -109,6 +111,8 @@ export function MissionStart() {
       <details className="vision-mehr">
         <summary>Mehr zu Vision Control</summary>
         <div style={{ display: 'grid', gap: 16, marginTop: 12 }}>
+          {/* Ansicht je Gerät (19.12. spät): Klar (Vorgabe) — nur Manni und die Eingabe, alles andere blendet bei Bedarf ein · Alles offen — die festen Spalten. */}
+          <div><Schalter an={klarStand.ansicht === 'klar'} onChange={an => ansichtSetzen(an ? 'klar' : 'alles')} erklaerung="manni.ansichtKlar">Ansicht: Klar</Schalter></div>
           {!privat && <CeoLaeufe />}
           {!privat && <CockpitUebernahme />}
           <div className="mission-zonen">
@@ -122,7 +126,7 @@ export function MissionStart() {
             <Karte i={5}>
               <div style={{ fontSize: 16, fontWeight: 650, color: FARBE.ink }}>Tastatur</div>
               <p style={{ fontSize: 14, lineHeight: 1.7, color: FARBE.inkDim, margin: '6px 0 0' }}>
-                ⌘J ins Eingabefeld · ⌘⇧M Vision Control an/aus · Esc hält eine Antwort an · / zeigt Befehle · ↑ holt die letzte Frage · Leertaste halten (Feld leer) = sprechen · ⌘↵ gibt die markierte Karte frei · J/N = Ja/Nein an der markierten Karte (nie bei Geld, Außenwirkung, Löschen) · ⌘K „{ASSISTENT_NAME} fragen“.
+                ⌘J ins Eingabefeld · ⌘⇧M Vision Control an/aus · Esc hält eine Antwort an · / zeigt Befehle · ↑ holt die letzte Frage · Leertaste halten (Feld leer) = sprechen · ⌘↵ gibt die markierte Karte frei · J/N = Ja/Nein an der markierten Karte (nie bei Geld, Außenwirkung, Löschen) · ⌘K „{ASSISTENT_NAME} fragen“ · ⌘⇧Leertaste Gespräch an/aus. Klarer Bildschirm: „/“ ins Feld · G ganzes Gespräch · Esc schließt die Tafel.
               </p>
             </Karte>
           </div>

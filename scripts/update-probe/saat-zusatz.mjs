@@ -321,6 +321,22 @@ export async function altformenSchreiben({ lade, versuch }) {
     ] }));
     return '2 Merksätze, 1 Protokoll, 1 Auftrag in den Fächern, 1 Push-Abo';
   });
+  // 19.12. (Follow-up-Regel, lib/crm/followup-regel*.ts): NEUER Business-Bestand je Haushalt — die alte Version kennt ihn nicht. Eine beendete Regel
+  // (abgebrochen, nie gesendet) und der Schalter AUS müssen das Update unverändert überstehen; die neue Version sendet daraus nie etwas.
+  await versuch('Neuer Bestand: Follow-up-Regeln (followup-regeln--<haushalt>)', async () => {
+    const jetzt = new Date().toISOString();
+    const tag = jetzt.slice(0, 10);
+    await db.updateJson('followup-regeln--demo', cur => (cur && Array.isArray(cur.regeln) && cur.regeln.length ? cur : {
+      v: 1,
+      schalter: { an: false, seit: jetzt, von: L },
+      regeln: [{
+        id: 'fr-00000000-0000-4000-8000-000000000001', person: L, kontaktId: 'c-probe-regel', an: 'probe.regel@example.invalid', postfach: 'pf-probe',
+        angelegt: jetzt, freigabe: { von: L, am: jetzt, karte: 'v-probe-regel' }, automatik: false, nurWerktags: true, zustand: 'abgebrochen',
+        stufen: [{ nr: 1, tage: 3, faellig: tag, betreff: 'PROBE Nachfass-Betreff', text: 'PROBE Nachfass-Text', abdruck: 'probe-abdruck', zustand: 'entfaellt' }],
+      }],
+    }));
+    return '1 beendete Regel, Schalter aus';
+  });
   // Marken (Sichtprobe): die Mandatsakte zeigt die Ziele — als Texte, wie sie im Bestand stehen; der Stapel zeigt die alten Vorschläge.
   return { [L]: ['PROBE Ziel als reiner Text', 'PROBE Ziel ohne Kennung', 'PROBE Ziel mit Soll und Ist', 'PROBE Gemischt: Text in Objektliste', 'PROBE Alter Stapel-Vorschlag Business', 'PROBE Alter Stapel-Vorschlag ohne Bereich'] };
 }

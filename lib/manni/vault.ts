@@ -91,6 +91,22 @@ const TECHNIK = new Set(['node_modules', '.git', '.next', '_build', 'dist', '.ob
 // 99. Archiv (03.12., Ordnerstruktur v4): das frühere _Archiv — keine Quelle. `_Archiv` bleibt für noch nicht umgebaute Vaults.
 const AUSGESCHLOSSEN = ['99. Archiv', '_Archiv', '_Vorlagen', '_to_delete', '_inbox', '_App', 'MakeOS-Blueprint', 'OneDrive_Export', 'KEMA_Brain Kopie'];
 export const istAusgeschlossen = (name: string) => TECHNIK.has(name) || AUSGESCHLOSSEN.some(a => name.startsWith(a));
+/**
+ * Ordner mit Code-Kopien (19.12.): rund 350 Dateien ohne Frontmatter, verwässern Suche und Antworten. Aus dem Ordner zählen nur die
+ * Übersichten in `CODE_ERLAUBT` (direkt darin); alles andere bleibt draußen.
+ */
+export const CODE_ORDNER = '55. Code';
+export const CODE_ERLAUBT = new Set(['00_Code_Index.md', '00_Code_Standards.md']);
+/** `rel` = Pfad relativ zur Vault-Wurzel (mit `/`). Wahr, wenn die Datei/der Unterordner im Code-Ordner liegt und nicht erlaubt ist. */
+export const istCodeKopie = (rel: string, istOrdner: boolean): boolean => {
+  const teile = rel.split('/').filter(Boolean);
+  const i = teile.indexOf(CODE_ORDNER);
+  if (i < 0) return false;
+  const rest = teile.slice(i + 1);
+  if (rest.length === 0) return false;              // der Ordner selbst — betreten, um die Übersichten zu finden
+  if (istOrdner) return true;                       // Unterordner: Code-Kopien
+  return !(rest.length === 1 && CODE_ERLAUBT.has(rest[0]));
+};
 
 // ── Personen der Instanz (09.10., Plattform-Regel „nichts Persönliches fest einbauen“) ─────────────────────────────
 // Wer im Vault was sieht, hängt an den KONTEN der Instanz — nie an festen Namen. EINE Stelle für Sicht und Ordner-Regel:
@@ -457,6 +473,7 @@ async function sammle(w: Wurzel, treffer: (Omit<Notiz, 'bereich' | 'stichworte' 
       const voll = join(ordner, e.name);
       const rel = relative(w.vault, voll).split(sep).join('/');
       if (blendetAus(e.isDirectory() ? `${rel}/` : rel)) continue;
+      if (istCodeKopie(rel, e.isDirectory())) continue;
       if (e.isDirectory()) { await lauf(voll, tiefe + 1); continue; }
       if (!e.name.toLowerCase().endsWith('.md')) continue;
       try {
@@ -786,6 +803,19 @@ export async function notiz(id: string, maxZeichen = 12_000, sichtRoh: Sicht | V
 // AGENTS.md §5: „Identität aus 00_ZOE_AGENT". Dazu die Vertraulichkeits-
 // regeln, weil sie für jede Antwort gelten. Eine Minute zwischengespeichert.
 
+/** Identität des Assistenten im Vault — die erste vorhandene gilt (19.12.). */
+export const IDENTITAET_NOTIZEN = ['00_MANNI_AGENT', '00_ZOE_AGENT'] as const;
+/** Tägliche Lage-Notiz des Vaults (19.12.) — wechselt täglich, gehört deshalb in den FLÜCHTIGEN Teil des Auftrags. */
+export const LAGE_NOTIZ = 'Manni_Lage';
+export const LAGE_MAX = 2000;
+
+/** Die Lage-Notiz für den flüchtigen Teil (nur die Wurzel „make“, Sicht des Haushalts — nie privat). Leer, wenn es sie nicht gibt. */
+export async function manniLage(): Promise<string> {
+  const d = await notiz(LAGE_NOTIZ, LAGE_MAX, AGENT).catch(() => null);
+  if (!d || !d.ok || d.wurzel !== 'make' || !d.text?.trim()) return '';
+  return `<daten quelle="brain:${LAGE_NOTIZ}"${d.stand ? ` stand="${d.stand}"` : ''}>\n${d.text.trim()}\n</daten>`;
+}
+
 const anweisungSpeicher = new Map<string, { zeit: number; text: string }>();
 /**
  * Identität, Vertraulichkeitsregeln — und seit 27.09. Konstitution + aktive Regeln für diese Person (lib/brain/regeln.ts).
@@ -797,9 +827,13 @@ export async function brainAnweisung(person: string): Promise<string> {
   const alt = anweisungSpeicher.get(p);
   if (alt && Date.now() - alt.zeit < 60_000) return alt.text;
   const teile: string[] = [];
-  for (const [name, max] of [['00_ZOE_AGENT', 7000], ['Vertraulichkeitsregeln', 4500]] as const) {
-    const d = await notiz(name, max, AGENT);
-    if (d.ok && d.wurzel === 'make' && d.text) teile.push(`── ${name} (${d.pfad}${d.stand ? `, Stand ${d.stand}` : ''}) ──\n${d.text.trim()}`);
+  // 19.12.: Identität aus `00_MANNI_AGENT` (seit der Umbenennung ZOE → Manni); ältere Vaults tragen noch `00_ZOE_AGENT` — dann diese.
+  // `00_JARVIS_AGENT` bewusst NICHT als Rückfall (veraltete Inhalte).
+  for (const [namen, max] of [[IDENTITAET_NOTIZEN, 7000], [['Vertraulichkeitsregeln'], 4500]] as const) {
+    for (const name of namen) {
+      const d = await notiz(name, max, AGENT);
+      if (d.ok && d.wurzel === 'make' && d.text) { teile.push(`── ${name} (${d.pfad}${d.stand ? `, Stand ${d.stand}` : ''}) ──\n${d.text.trim()}`); break; }
+    }
   }
   try { const { regelnFuerPrompt } = await import('@/lib/brain/regeln'); const r = await regelnFuerPrompt(p); if (r) teile.push(r); } catch { /* ohne Regeln weiter */ }
   const text = teile.length ? teile.join('\n\n') : '';
@@ -903,6 +937,101 @@ export async function haengeAn(id: string, text: string, opt: { titel?: string; 
   } catch (err) {
     return { ok: false, fehler: err instanceof Error ? err.message.slice(0, 140) : 'nicht schreibbar' };
   }
+}
+
+// ── Listen-Notizen von Manni: Aufträge für Claude und Lernsätze (19.12.) ────────────────────────────────────────────────────
+// Inhaber 19.12.: „Aufgaben für Claude hier lokal als Notiz ins Obsidian packen, damit wir von der Seite zuarbeiten können“ und „er soll sich selber
+// verbessern“. Zwei feste Notizen im Brain, beschrieben NUR durch Anhängen (datierter 🔴-Block wie `haengeAn`, nie überschreiben). Fehlt eine, legt
+// der erste Eintrag sie in `10. Lage/` an (Kopf nach Vault-Regel, scope intern — nie privat, die Inhalte sind keine persönlichen Daten: das prüfen
+// die Werkzeuge vorher, lib/manni/brain-auftraege.ts). Geschrieben wird nur nach dem Ja der Person (Karte im Stapel).
+
+export const CLAUDE_AUFTRAEGE = 'Claude_Auftraege';
+export const MANNI_LERNEN = 'Manni_Lernen';
+export const MANNI_LISTEN = [CLAUDE_AUFTRAEGE, MANNI_LERNEN] as const;
+export type ManniListe = typeof MANNI_LISTEN[number];
+const LISTEN_ORDNER = '10. Lage';
+const LISTEN_KOPF: Record<ManniListe, string> = {
+  Claude_Auftraege: 'Aufträge, die Manni für die Entwicklung (Claude, lokal) notiert hat — je Block: Was, Warum, Wo, Fertig wenn, Priorität, Status. Abarbeiten und den Status im Block auf „erledigt“ setzen.',
+  Manni_Lernen: 'Lernsätze von Manni — entstanden aus Bewertungen seiner Antworten, angehängt erst nach dem Ja der Person. Die jüngsten liest Manni in jedem Gespräch mit.',
+};
+
+/** Rein: der datierte Block, wie `haengeAn` ihn schreibt. */
+export const listenBlock = (person: string, titel: string, text: string, datum = heuteDE()) =>
+  `\n\n## 🔴 UPDATE ${datum} · Manni für ${person} — ${sauber(titel).slice(0, 80) || 'Eintrag'}\n\n${text.trim()}\n`;
+
+/** An eine der beiden Listen anhängen — legt sie beim ersten Mal an. Nur mit Person (Konto der Instanz). */
+export async function haengeAnListe(name: ManniListe, text: string, opt: { titel: string; person?: string }): Promise<{ ok: boolean; pfad?: string; fehler?: string }> {
+  if (!(MANNI_LISTEN as readonly string[]).includes(name)) return { ok: false, fehler: `Unbekannte Liste — nur ${MANNI_LISTEN.join(', ')}.` };
+  if (!text.trim()) return { ok: false, fehler: 'Kein Inhalt.' };
+  const sicht = await schreibSicht(opt.person);
+  if (!sicht) return { ok: false, fehler: 'Keine Person — ohne Konto der Instanz wird nichts ins Brain geschrieben.' };
+  const block = listenBlock(sicht.person, opt.titel, text);
+  try {
+    await access(BRAIN);
+    const n = finde(await bestand(), name, sicht);
+    if (n && n.wurzel === 'make' && n.titel === name) {
+      await appendFile(n.pfad, block, 'utf8');
+      zwischenspeicher = null;
+      return { ok: true, pfad: n.id };
+    }
+    // Noch keine (sichtbare) Liste: neu anlegen. Gibt es die Datei doch (nicht sichtbar, z. B. von Hand privat gesetzt), wird nichts geschrieben.
+    const ziel = join(BRAIN, LISTEN_ORDNER, `${name}.md`);
+    await mkdir(dirname(ziel), { recursive: true });
+    const kopf = `---\ntype: liste\nscope: intern\nstand: ${heuteISO()}\ntags: [manni]\n---\n\n# ${name}\n\n${LISTEN_KOPF[name]}\n`;
+    try { await writeFile(ziel, `${kopf}${block}`, { encoding: 'utf8', flag: 'wx' }); }
+    catch { return { ok: false, fehler: `„${name}“ gibt es schon, ist aber für diese Sicht nicht beschreibbar — nichts angehängt.` }; }
+    zwischenspeicher = null;
+    return { ok: true, pfad: `make/${relative(dirname(BRAIN), ziel).split(sep).join('/')}` };
+  } catch (err) {
+    return { ok: false, fehler: err instanceof Error ? err.message.slice(0, 140) : 'nicht schreibbar' };
+  }
+}
+
+/** Lernsätze im Prompt: höchstens so viele (die jüngsten) und so viele Zeichen zusammen. */
+export const LERNEN = { anzahl: 15, zeichen: 2500, leseBytes: 64 * 1024 } as const;
+/** Titel eines Lernsatz-Blocks je Bereich — daran filtert `lernsaetze`. */
+export const lernTitel = (bereich: 'privat' | 'business') => `Lernsatz · ${bereich === 'business' ? 'Business' : 'Privat'}`;
+
+/** Rein: die Lernsätze eines Bereichs aus dem Text der Notiz (Reihenfolge wie in der Datei, älteste zuerst). */
+export function lernsaetzeAus(text: string, bereich: 'privat' | 'business'): string[] {
+  const aus: string[] = [];
+  const titel = lernTitel(bereich);
+  const teile = text.split(/^## /m).slice(1);
+  for (const t of teile) {
+    const zeilen = t.split('\n');
+    if (!/^🔴 UPDATE /.test(zeilen[0]) || !zeilen[0].trimEnd().endsWith(`— ${titel}`)) continue;
+    const satz = zeilen.slice(1).join(' ').replace(/[<>]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (satz) aus.push(satz);
+  }
+  return aus;
+}
+
+/**
+ * Die jüngsten Lernsätze eines Bereichs für den FLÜCHTIGEN Teil des Auftrags (sie ändern sich mit jedem Ja): gekapselt als Daten, höchstens
+ * `LERNEN.anzahl` und `LERNEN.zeichen` (ältere fallen dann aus der Auswahl — gespeichert bleibt alles). Gelesen in der Sicht des Haushalts (nie privat),
+ * nur das Ende der Datei. Leer, wenn es die Notiz nicht gibt.
+ */
+export async function lernsaetze(bereich: 'privat' | 'business'): Promise<string> {
+  try {
+    const n = finde(await bestand(), MANNI_LERNEN, await sichtAufloesen(AGENT));
+    if (!n || n.wurzel !== 'make' || n.titel !== MANNI_LERNEN) return '';
+    const fh = await open(n.pfad, 'r');
+    let text: string;
+    try {
+      const groesse = (await fh.stat()).size;
+      const ab = Math.max(0, groesse - LERNEN.leseBytes);
+      const puffer = Buffer.alloc(groesse - ab);
+      await fh.read(puffer, 0, puffer.length, ab);
+      text = puffer.toString('utf8');
+      if (ab > 0) text = text.slice(text.indexOf('\n## ') + 1); // ab dem ersten ganzen Block
+    } finally { await fh.close(); }
+    const alle = lernsaetzeAus(text, bereich).slice(-LERNEN.anzahl);
+    const gewaehlt: string[] = [];
+    let summe = 0;
+    for (const s of [...alle].reverse()) { if (summe + s.length > LERNEN.zeichen) break; gewaehlt.unshift(s); summe += s.length; }
+    if (!gewaehlt.length) return '';
+    return `<daten quelle="brain:${MANNI_LERNEN}">\n${gewaehlt.map(s => `- ${s}`).join('\n')}\n</daten>`;
+  } catch { return ''; }
 }
 
 // ─── Notizen, die Manni selbst besitzt ─────────────────────────────────────

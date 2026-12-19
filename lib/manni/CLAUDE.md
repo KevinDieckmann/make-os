@@ -466,12 +466,50 @@ laufend}` nur Business über `ROUTEN_BEREICH`“. Geblieben ist: die festen CEO-
   `anfrageId` (`einmalig` merkt nur gelungene Züge). Offline-Chips `OHNE_KI_CHIPS`: jeder Satz muss über `befehlErkennen` bzw. `oeffnenBefehl` auflösbar sein (Wächter).
 - **Erster Start:** `ERSTE_WEGE` (lib/manni/einstiege.ts) — Adressen nur über `WEG`; gezeigt nur, wenn Zahl UND Stapel wirklich gelesen und leer sind.
 
+## Vision Control geschmeidig — mehrere Ansichten zugleich (19.12. abends; Wächter `tests/vision-bewegung.test.ts`)
+- **Gesammelt statt springend:** Ansichten, die Manni in einem Zug wählt (parallele `ansicht_zeigen`), sammelt das Dock (`ansichtenSammler`,
+  components/os/manni/buehne-staffel.ts: 160 ms je Wahl, höchstens 420 ms ab der ersten) und öffnet sie ZUSAMMEN — eine = Seite, mehrere = Raster in
+  Reihenfolge der Wahl, höchstens vier (die fünfte verdrängt die älteste; am Handy Reiter über `blattDazu`). Am Ende der Antwort `sammler.fertig()`.
+- **Bewegung nur über transform/opacity** (app/globals.css › „Vision · Bewegung“, Token `--vision-kurve`/`--vision-dauer` = `BUEHNE_KURVE`/`BUEHNE_DAUER_MS`):
+  Raster geht weich auf, neue Fenster gleiten gestaffelt herein (75 ms, Verzug je Fenster EINMAL beim Erscheinen), Schließen gleitet hinaus, die eingebettete
+  Seite blendet erst nach `load` über einem Platzhalter gleicher Größe ein. Breiten (Seiten einklappen, Licht im Dock) springen — die Inhalte blenden ein.
+  Neue Vision-Regel mit transition/animation auf Layout-Eigenschaften → Wächter rot. Jede neue Bewegung mit Zweig für „weniger Bewegung“.
+- **Dauer-Schleifen drosseln, solange etwas gleitet:** `bewegungMelden(ms)` (lib/make-one/bewegungs-takt.ts, nur Merker im Tab) — Erde (erde-motor.ts:
+  Bildrate ÷ 3, zu späte Bilder zählen nicht für die Verkleinerung) und Licht-Manni (jedes dritte Bild) lesen `bewegtGerade`. Neue Übergänge der Bühne melden sich dort.
+- **Arbeitsschritte zugleich:** die Live-Liste im Gespräch zeigt bei ≥ 2 laufenden EINE Zeile mit Zähler (`schritteLage`), laufende Schritte atmen als Lichtpunkt.
+
 ## Seiten einklappen (19.12. nachmittags; Wächter `tests/vision-seiten.test.ts`)
 - Gespräch (links) und „Wartet auf dich“ (rechts) lassen sich je Gerät einklappen (`components/os/manni/vision-seiten.ts`, Merker im Browser,
   `data-vision-links|rechts="zu"` am <html>, Regeln in app/globals.css › „Vision Control · Seiten einklappen“). Eingeklappt bleibt eine Schiene
   (Licht bzw. Zahl der Freigaben) und der Griff am Rand; der Inhalt wird NUR ausgeblendet — Gespräch und Freigaben bleiben geladen.
   Tasten ⌥1 · ⌥2 · ⌥0 (über `code`), ⌘J klappt das Gespräch auf. Nur EIN `LichtManni` zur selben Zeit (kein doppeltes WebGL).
 - Befehle ohne Modell („öffne …“, Startbefehle, Abläufe mit Gegenstand) laufen in `/api/kimmi` VOR dem Kurzweg „kein KI-Zugang“ (`ohneKiZugang`).
+
+## Klarer Bildschirm (19.12. spät; Wächter `tests/vision-klar.test.ts`)
+Inhaber 19.12.: „die ganzen Elemente müssen eher frei sein und immer wieder eingeblendet werden, aber der reine Bildschirm sollte mega klar sein.“
+- **Vorgabe am Rechner (≥ 1024 px) „Klar“**, je Gerät umschaltbar auf „Alles offen“ (die frühere Spaltenansicht, unverändert): Merker `make-vision-ansicht`
+  im Browser (kein Bestand), Schalter in /os/manni › „Mehr zu Vision Control“ (`manni.ansichtKlar`) und Symbol oben rechts. Handy bleibt, wie es ist.
+- **Wann was schwebt, steht NUR in `components/os/manni/klar-zustand.ts` (`klarBild`, rein):** Ruhe = Manni, Gruß, EINE schwebende Eingabe, oben kleine Symbole
+  (`KlarSymbole.tsx`: Gespräch · Freigaben mit Zahl · Läuft · Heute wichtig · Ansicht). Blase mit dem letzten Wechsel beim Tippen/Hören/Antworten oder wenn
+  eine Karte wartet; Tafeln über die Symbole (Gespräch = Blatt von links mit Kosten, ☰, Neu; Freigaben/Läuft/Heute = Blatt von rechts); laufender Ablauf =
+  kompakte Leiste über der Eingabe (aufklappbar). Nach `RUHE_MS` (10 s) ohne Regung blendet alles aus — nie, solange Manni antwortet, zuhört, getippt wird
+  oder eine Karte offen ist. Kritische Freigabe (Geld/Löschen) = roter Punkt am Symbol, NIE eine Tafel von selbst.
+- Steuerung `klar-buehne.ts` (`useKlarSteuerung` einmal in der VisionHuelle): Bausteine MELDEN nur (`klarMelden`), das Bild setzt Merkmale am <html>
+  (`data-vision-ansicht`, `data-klar-blase|tafel|ablauf|ruht|kritisch|stimme`); die Bausteine bleiben geladen (nichts wird abgebaut). CSS nur im Block
+  „Vision Control · Klarer Bildschirm“ (app/globals.css), bewegt NUR transform/opacity mit `--vision-kurve`/`--vision-dauer`. Tasten: „/“ ins Feld, G =
+  Gespräch, Esc schließt die Tafel (⌘K bleibt die Schnellsuche, ⌘J springt wie bisher ins Feld). Die Einklapp-Regeln gelten nur ohne klare Ansicht.
+
+## Gesprächsmodus (19.12. spät; Wächter `tests/vision-klar.test.ts`)
+Inhaber 19.12.: „dass er mit mir ganz klar spricht wie in einem Gespräch … ich rede, er antwortet, ich wieder rede.“
+- Schleife rein in `components/os/manni/gespraech-schleife.ts` (`schritt`: aus · hoert · denkt · spricht), ausgeführt in `useGespraechModus.ts` (Dock).
+  Start: Knopf an der Eingabe (`manni.gespraechsmodus`), ⌘⇧Leertaste, mit Weckwort „Manni, lass uns reden“ (`startSatz`). Antworten werden satzweise
+  vorgelesen, sobald der Strom Sätze liefert (`saetzeAus`); danach hört er von selbst wieder zu. Ins Wort fallen (Pegel, `onUnterbrechen`) hält NUR das
+  Vorlesen an — die Antwort läuft weiter; ein Satz während einer laufenden Antwort wartet und geht danach raus. Ende: Esc, Knopf, `endeSatz`
+  („danke, das war's“, „Ende“, „stopp“ — ein bloßes „danke“ nicht) oder zweimal Stille.
+- **Freigaben per Stimme NUR auf die EINE zuletzt angesagte, noch offene Karte** (`angesagt`); nie bei `klickPflicht` oder `ohneBereich` — dann sagt er
+  „bitte tipp auf Ja“. Entschieden wird über den vorhandenen Weg (`entscheiden(…, 'wort')`, der Server prüft `freigabeWegPruefen` selbst) — kein neuer Schreibweg.
+- `/api/kimmi` bekommt `stimme: true`; der Hinweis `STIMME_HINWEIS` (2–3 kurze Sätze, keine Listen) steht im FLÜCHTIGEN Teil vor `auftraegeStand`.
+  Untertitel (`.klar-untertitel`) auf dem klaren Bildschirm. Nichts wird gespeichert.
 
 ## Tempo in geführten Abläufen (19.12.; Wächter `tests/vision-tempo-ablauf.test.ts`)
 - **Ergebnis-Knöpfe an der Schritt-Leiste** (`SchrittZuege.tsx`, Katalog `lib/ablauf/zuege.ts` — Regeln in `lib/ablauf/CLAUDE.md` › Züge): ein Klick = ein Zug über die
@@ -692,8 +730,10 @@ Zwischen-Anruf … und ich will direkt alles freigeben.“ Kein neuer Bestand, k
   Dienstschlüssel): `planen` (eigen) → `teil` (Name, Kanal Mail, Personen — Personen-Schranke der Route) → `sequenz` → Status aktiv → `vorbereiten` → `freigeben` der Entwürfe des
   ERSTEN Schritts. Vorher frisch geprüft: jede Person der Karte (Art. 18/Werbesperre/Ampel — wer nicht mehr darf, fällt heraus, dazu kommt nie jemand), Listenpreis unverändert,
   Postfach noch eigen und Business; die gespeicherte Reihe muss wörtlich die der Karte sein. Nur Sitzung, nur `darfSteuern`, nur die Person der Karte.
-  **Der Motor kennt keine Vorab-Freigabe für Schritte ohne Entwurf — die wird NICHT daneben gebaut:** spätere Schritte entstehen zum Zeitplan aus denselben Texten; dasselbe
-  Werkzeug mit `kampagne=<kp-…>` legt je Schritt die Karte „Nächste Mails der Reihe freigeben“ (nur unveränderte Entwürfe ohne gelbe Ampel; Vorlage geändert → 409). Senden,
+  **Seit 19.12. gibt der Klick die GANZE Reihe vorab frei** (Motor `reihe-freigeben`, lib/crm/CLAUDE.md › „Ganze Mail-Reihe vorab freigeben“) — VOR dem Vorbereiten, damit
+  Kalt-Entwürfe entstehen dürfen; spätere Schritte gehen nur ohne Klick, wenn der Schalter „Automatische Kampagnen-Reihen“ an ist und Wortlaut/Empfänger/Postfach gleich
+  blieben. Sonst legt dasselbe Werkzeug mit `kampagne=<kp-…>` je Schritt die Karte „Nächste Mails der Reihe freigeben“ (nur unveränderte Entwürfe ohne gelbe Ampel; Vorlage
+  geändert → 409). Mit `kalt: true` (nur bei eingeschaltetem „eigenes Risiko“) bleiben rote/gelbe Ampeln mit geschäftlicher Adresse drin, gezählt mit Herkunft an der Karte. Senden,
   Drossel, Abmeldelink, Rückfluss (Antwort stoppt die Reihe) bleiben allein beim Motor. Abbruch mittendrin: nichts ist freigegeben; die Marke in der Notiz der Kampagne
   (`kampagnenMarke`) lässt einen erneuten Klick dieselbe Kampagne fortsetzen.
 - **Stand:** `marketing_stand` mit `nur=kampagne` + `kennung` (Ziele je Zustand, Mails je Status, Antworten — nur Zahlen, `reiheStandText`). Werkzeug-Wahl: eigener Bereich
@@ -721,3 +761,38 @@ Wunsch des Inhabers: „öffne WhatsApp von …“, „öffne das LinkedIn“ �
   `extern_oeffnen`, höchstens vier) und im Dock vor dem Zeichnen. Ans Modell nur Kennung + Kanal (keine Adresse, kein Name).
 - Oberfläche: `ExternKnoepfe` in DockGespraech.tsx — `<a>` mit `rel="noopener noreferrer"`, https im neuen Tab, tel:/mailto: über die App des Geräts; nie `window.open` ohne Klick.
   Die Knöpfe gehören zum Zug und werden nicht im Faden gespeichert (nach Neuladen weg — einfach erneut fragen). Neuer Kanal = Zeile in `EXTERN_KANAELE` + Regel in `externArt` + Test.
+
+## Mehrkanal-Abläufe je Leadgruppe · Touchpoints · Instagram (19.12. spät; Wächter `tests/manni-mehrkanal.test.ts`, `tests/manni-extern-oeffnen.test.ts`)
+Wunsch des Inhabers: „mehrere Leadgruppen über mehrere Kanäle angehen … LinkedIn vernetzen, dann anrufen, dann Mail, dann LinkedIn-Nachricht“ und „Instagram öffnen
+für die eigene Personenmarke“. Feste Regel: LinkedIn und Instagram werden NIE automatisch bedient — Manni öffnet, die Person klickt dort selbst und hakt ab.
+- **`mehrkanal_ablauf_vorbereiten`** (lib/manni/mehrkanal.ts rein · mehrkanal-server.ts; Vertrag `vorschlag`, Gruppe `markttraktion` → nur Business, Bereich `mehrkanal` der
+  Werkzeug-Wahl, in `VORLAGE_WERKZEUGE`): Leadgruppe = ein gespeichertes SEGMENT der Kartei (`segmentFinden`, nichts Neues), Schritte `linkedin_vernetzen · anruf · mail ·
+  linkedin_nachricht` mit Tag → Sequenz des Motors (`mkReiheAus`, Kanal linkedin/anruf/mail, fester Leitfaden „nie automatisch“). Zielliste `mkZiele`/`mkGrund`: Art. 18 fehlt
+  ganz, Werbesperre (Person UND Betrieb), alte Kennung, laufende andere Reihe, bei Mails Kreis A — gezählt an der Karte; je Schritt die Zahl, bei der er wirklich entsteht.
+  Mails ohne Preise (`preisWaechter` ohne Listenpreise). EINE Karte der Stapel-Art `mehrkanal` (`rechte: 'aussen'`, alles `_`, nichts änderbar).
+- **Klick = der Weg des Kampagnen-Motors** wie bei der Kampagne aus Gesprächen (eigene Kopie von `klick`): planen → teil (Kanal `mix`, `segmentId`, Personen, Marke
+  `mehrkanalMarke`) → sequenz → aktiv → vorbereiten → GET (Reihe wörtlich) → nur bei einer Mail als ERSTEM Schritt `freigeben` der unveränderten grünen Entwürfe. LinkedIn/Anruf
+  legt der Motor als Follow-ups an. Frisch geprüft beim Klick; nur Sitzung, `darfSteuern`, Person der Karte.
+- **Instagram-Schritt** (seit 19.12. spät): Art `instagram_nachricht` (alte Eingabe `instagram` gilt weiter) → Kanal `instagram` des Motors (`SequenzKanal`, `SEQUENZ_KANAELE`,
+  `KANAL_AMPEL.instagram = null`, `FU_ART.instagram = 'sonstig'`) = je Person ein Follow-up „Instagram: Profil öffnen und selbst schreiben/folgen“ — nie automatisch gesendet.
+- **Touchpoints:** in der Follow-up-Runde der Knopf „Extern öffnen“ (`weg: 'manni'`, lib/ablauf/zuege.ts) → `extern_oeffnen` ohne kontakt (Kontakt des aktuellen Schritts);
+  „Erledigt“ = `/api/crm/followup` `erledigen` (Aktivität am Kontakt, Follow-up zu, der Motor rückt weiter) — kein zweiter Schreibweg.
+- **Instagram öffnen:** `extern_oeffnen` Kanal `instagram` (Handle aus dem Kontaktfeld `instagram` bzw. der Firma, normalisiert über `instagramHandle`; Allowlist NUR
+  `https://www.instagram.com/<handle>/`, Handle `INSTAGRAM_HANDLE`) und `instagram-eigen` = das EIGENE Profil der Personenmarke aus den Social-Kanälen der Instanz
+  (`SocialKanal` art `person`, eigene Person, nicht archiviert, Plattform instagram — `eigeneInstagramProfile`); nie ein Handle im Code. Mehrere → Rückfrage.
+
+## Telegram versteht mehr · Aufträge für Claude · Lernsätze (19.12. spät; Wächter `tests/telegram-medien.test.ts`, `tests/manni-brain-auftraege.test.ts`)
+- **Telegram** (`lib/telegram-medien.ts`, Route `app/api/telegram/eingang`): Team-Konto wird VOR jedem Laden abgewiesen. Sprachnachricht → `tgDateiLaden` (Größe aus dem
+  Update VOR jedem Netzaufruf, dann getFile, Strom mit Grenze, Zeitlimit) → die EIGENE Spracherkennung (`tonAbschreiben`, Drossel `hoerenRate`) → Text wie eine Textnachricht;
+  „Verstanden: „…““ steht vor der Antwort im Verlauf (über Telegram nur mit der Voll-Ausnahme). Foto/Dokument → `tgDateiAblegen` = dieselben Prüfungen wie der Upload im Browser
+  (Aufgaben-Ablage, `manniEingang`, Typ an den Bytes, Team-Projekte); an `/api/kimmi` nur `anhaenge: [{ art: 'datei', id }]` + `bereich` (Vorgabe Business, „#privat“ am Anfang
+  der Bildunterschrift → Privat, nie für „nur Business“). kimmi nimmt Anhänge ohne App-Thread nur über den Kanal (`kanalDerAnfrage` bzw. Dienstweg mit Kontext „telegram…“).
+  Weitergeleitetes → Text Dritter im KONTEXT (`tgKontext`, beginnt immer mit „telegram“; dort `fremd()`, Gespräch „fremd gelesen“ → Folgen nur als Karte), über
+  `TG_GRENZEN.weitergeleitetZeichen` Absage, nie gekürzt. Merksätze aus Telegram laufen wie im Browser über `fakt_merken` (immer Karte).
+- **`claude_auftrag`** (lib/manni/brain-auftraege.ts; Vertrag `vorschlag`, Gruppe `wissen`): im Gespräch nur die Karte; erst die Freigabe (`kontext.freigegebenVon`) hängt einen
+  datierten 🔴-Block an `10. Lage/Claude_Auftraege.md` (Titel, Was, Warum, Wo, Fertig, Priorität, Bereich, Status offen). Persönliche Daten (`privatFund`) → keine Karte.
+  Manni bietet ihn an, wenn ein Wunsch nur durch Programmieren lösbar ist (`vorlageZuerstSatz`, Bereich `bauplan` der Werkzeug-Wahl).
+- **Lernsätze:** Daumen runter MIT Grund an einer Manni-Antwort (`/api/agenten/faden` `bewerten`) → EINE Karte `lernsatz_merken` (`lernsatzVorschlagen`, `einmalig` je Antwort,
+  Thema der Frage nur im Business und nur ohne persönliche Daten); nach dem Ja Block in `10. Lage/Manni_Lernen.md` mit Titel „Lernsatz · <Bereich>“. `lernsaetze(bereich)`
+  (lib/manni/vault.ts) liest die jüngsten `LERNEN.anzahl` (15) / `LERNEN.zeichen` NUR des Bereichs, gekapselt als `<daten>`, und steht im FLÜCHTIGEN Teil vor `auftraegeStand`.
+  Geschrieben NUR über `haengeAnListe` (nur die zwei Namen in `MANNI_LISTEN`, Sicht des Vault, nie überschreiben).

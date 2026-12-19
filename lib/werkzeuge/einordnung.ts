@@ -116,6 +116,9 @@ export const EINORDNUNG: Readonly<Record<string, Einordnung>> = {
   followup_regel_vorbereiten: z('vorschlag'),
   followup_regeln_lage: z('lesen'),
   followup_regel_abbrechen: z('intern'),
+  // 19.12. spät: Mehrkanal-Ablauf je Leadgruppe (lib/manni/mehrkanal-server.ts) — legt NUR eine Karte (Stapel-Art „mehrkanal“, Rechteklasse `aussen` an der
+  // Karte: frei nur per Klick aus der eigenen Sitzung); der Klick legt die Kampagne über die Routen des Motors an. Gruppe „markttraktion“ → Business.
+  mehrkanal_ablauf_vorbereiten: z('vorschlag'),
   // 19.12.: Angebot/Rechnung mit PDF aus dem Postfach der Gesellschaft — legt nur die Karte; eigene Postfächer mit Bereich (nur eigene Angaben).
   beleg_mail_vorbereiten: z('vorschlag'),
   postfaecher_lage: z('lesen'),
@@ -199,6 +202,10 @@ export const EINORDNUNG: Readonly<Record<string, Einordnung>> = {
   // 18.12.: eigene Regel in Worten — legt im Gespräch NUR eine Karte in den Stapel; die Hintergrundaufgabe entsteht erst auf das Ja. Die Regel
   // selbst ist keine Finanzangabe (Gruppe „business“ nur für das Business-Fach des Stapels) → keine Kategorie.
   regel_anlegen: z('vorschlag', { kategorie: null }),
+  // 19.12. spät (lib/manni/brain-auftraege.ts): Auftrag für Claude bzw. Lernsatz ins Brain — im Gespräch NUR eine Karte; angehängt erst auf das Ja.
+  // Inhalt ist Text der Person über Software bzw. Mannis Verhalten (Prüfung gegen persönliche Daten im Werkzeug) → keine Kategorie.
+  claude_auftrag: z('vorschlag', { kategorie: null }),
+  lernsatz_merken: z('vorschlag', { kategorie: null }),
   // 18.12. (Vision Control F1, lib/manni/ablauf-werkzeuge.ts): geführte Abläufe. Starten und Weiter sind interne Handgriffe im eigenen Gespräch (nach
   // fremdem Text nur als Karte — Hülle; Werbesperre immer als Karte — Art). Die Lage kapselt selbst und trägt Text aus dem Bestand der Art
   // (Power Hour: Markttraktion). Keine feste Kategorie: die Art prüft den KI-Schalter ihres Bereichs selbst, kimmi etikettiert über `ablaufKategorien`.

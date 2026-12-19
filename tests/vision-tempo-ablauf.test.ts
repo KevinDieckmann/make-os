@@ -121,7 +121,7 @@ describe('Züge am aktuellen Schritt', () => {
   });
 
   it('Follow-up-Runde, Pipeline-Review, Qualifizierung: die Züge der Art', () => {
-    expect(worte('followup-runde', karten)).toEqual(['Erledigt', 'Erledigt · Gespräch', 'Verschieben', 'Überspringen', 'Nachfass-Text', 'Sperre']);
+    expect(worte('followup-runde', karten)).toEqual(['Erledigt', 'Erledigt · Gespräch', 'Verschieben', 'Überspringen', 'Nachfass-Text', 'Extern öffnen', 'Sperre']);
     expect(worte('pipeline-review', karten)).toEqual(['Nächster Schritt', 'Parken', 'Überspringen', 'Stufe ändern']);
     expect(worte('qualifizierung-runde', karten)).toEqual(['Geprüft', 'Übernehmen', 'Parken', 'Überspringen', 'Antworten festhalten', 'Raus (kein Fit)']);
   });

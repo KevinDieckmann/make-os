@@ -11,9 +11,10 @@
 //
 // GET liefert dem Boten, wo er weitermachen soll (letzte update_id).
 //
-// Sprachnachrichten: noch nicht. Das braucht eine Transkription auf dem
-// Server, die es hier nicht gibt. Die Antwort sagt das ehrlich, statt still
-// zu schweigen.
+// Seit 19.12. spät (lib/telegram-medien.ts): Sprachnachrichten über die eigene
+// Spracherkennung des Servers, Fotos/Dokumente als Anhang (Aufgaben-Ablage, wie
+// im Browser), Weitergeleitetes als Text Dritter im Kontext. Team-Konten werden
+// VOR jedem Laden abgewiesen.
 
 import { jsonBegrenzt, jsonZuGross } from '@/lib/zugang/json-grenze';
 import { nurDienstweg } from '@/lib/zugang/tor';
@@ -40,7 +41,9 @@ interface Update {
     chat: { id: number; type: string };
     from?: { first_name?: string; username?: string };
     text?: string;
+    caption?: string;
     voice?: unknown; photo?: unknown; document?: unknown;
+    forward_origin?: unknown; forward_from?: unknown; forward_from_chat?: unknown; forward_sender_name?: unknown; forward_date?: unknown;
   };
 }
 
@@ -117,21 +120,53 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true, was: 'fremd' });
   }
 
-  if (!text) {
-    const was = m.voice ? 'Sprachnachrichten kann ich hier noch nicht hören — schreib es mir kurz.'
-      : m.photo || m.document ? 'Dokumente und Fotos nehme ich bald an (Prozesse, Phase 5). Bis dahin: kurz in Worten.'
-      : 'Das konnte ich nicht lesen.';
-    await sendeAnChat(chatId, was);
-    return NextResponse.json({ ok: true, person, was: 'kein text' });
-  }
-
   // Team-Konto (14.11., Prüfung vor dem Upload): eine Kopplung von früher öffnet nie Manni — kein /api/kimmi (sperrt dort zusätzlich), kein
   // Eintrag im Manni-Verlauf, kein Link auf eine Seite, die das Konto nicht öffnen darf. Fail-closed (lib/zugang/operativ.ts).
+  // 19.12. spät: VOR jedem Laden einer Datei oder Sprachnachricht.
   const { manniGesperrtFuer, NUR_OHNE_MANNI } = await import('@/lib/zugang/operativ');
   if (await manniGesperrtFuer(person)) {
     await sendeAnChat(chatId, NUR_OHNE_MANNI);
     return NextResponse.json({ ok: true, person, was: 'team-konto' });
   }
+
+  // ── Was ist angekommen? (19.12. spät) ──
+  const medien = await import('@/lib/telegram-medien');
+  const medium = medien.mediumAus(m);
+  const unterschrift = (m.caption ?? '').trim();
+  const weiter = medien.istWeitergeleitet(m as unknown as Record<string, unknown>);
+  let nachricht = text;
+  let verstanden: string | null = null;
+  let anhang: { id: string; bereich: 'privat' | 'business' } | null = null;
+  let weitergeleitet: string | null = null;
+
+  if (medium?.art === 'sprache') {
+    const t = await medien.tgSpracheAbschreiben(person, medium);
+    if (!t.ok) { await sendeAnChat(chatId, t.satz); return NextResponse.json({ ok: true, person, was: 'sprache abgelehnt' }); }
+    nachricht = t.text;
+    verstanden = t.text;
+  } else if (medium) {
+    const { kontoSicht } = await import('@/lib/zugang/konto-sicht-server');
+    const nurBusiness = (await kontoSicht(person).catch(() => null))?.nurBusiness !== false;
+    const b = medien.tgBereich(unterschrift, nurBusiness);
+    const a = await medien.tgDateiAblegen(person, medium, b.bereich);
+    if (!a.ok) { await sendeAnChat(chatId, a.satz); return NextResponse.json({ ok: true, person, was: 'datei abgelehnt' }); }
+    anhang = { id: a.id, bereich: b.bereich };
+    // Eine weitergeleitete Bildunterschrift ist Text Dritter → in den Kontext, die Nachricht der Person bleibt der feste Satz.
+    if (weiter && b.text) weitergeleitet = b.text;
+    nachricht = !weiter && b.text ? b.text : medien.TG_SAETZE.nurAnhang;
+  } else if (weiter && text) {
+    weitergeleitet = text;
+    nachricht = medien.TG_SAETZE.nurWeitergeleitet;
+  }
+  if (weitergeleitet && weitergeleitet.length > medien.TG_GRENZEN.weitergeleitetZeichen) {
+    await sendeAnChat(chatId, medien.TG_SAETZE.weitergeleitetZuLang);
+    return NextResponse.json({ ok: true, person, was: 'weitergeleitet zu lang' });
+  }
+  if (!nachricht) {
+    await sendeAnChat(chatId, 'Das konnte ich nicht lesen.');
+    return NextResponse.json({ ok: true, person, was: 'kein text' });
+  }
+  const kontext = medien.tgKontext({ weitergeleitet, links: !weitergeleitet && medien.hatLink(nachricht) });
 
   // ── An Manni ──
   // Derselbe Weg wie im Browser: /api/kimmi mit der Person im Kopf. Kein
@@ -144,7 +179,7 @@ export async function POST(req: Request) {
       // 18.12. (Bank-Audit): eingeschränkter Kanal-Schlüssel statt Dienstschlüssel — öffnet nur POST /api/kimmi (lib/zugang/kanal.ts);
       // ohne MAKE_OS_KANAL_KEY übergangsweise wie bisher (HOI gelb).
       headers: kanalKoepfe(person, 'telegram'),
-      body: JSON.stringify({ message: text, context: 'telegram' }),
+      body: JSON.stringify({ message: nachricht, context: kontext, ...(anhang ? { anhaenge: [{ art: 'datei', id: anhang.id }], bereich: anhang.bereich } : {}) }),
       signal: AbortSignal.timeout(170_000),
     });
     const d = await r.json();
@@ -155,7 +190,10 @@ export async function POST(req: Request) {
   // Datenschutz (05.10.): die Antwort bleibt in MAKE OS (Manni-Verlauf); über Telegram nur der Hinweis mit Link — außer die
   // Person hat die Ausnahme „Manni-Antworten vollständig über Telegram“ ausdrücklich eingeschaltet (System › Datenschutz).
   const voll = await telegramVollFuer(person).catch(() => false);
-  await inDenVerlauf(person, text, antwort, jetzt).catch(() => undefined);
-  const s = await sendeAnChat(chatId, voll ? antwort : hinweisNeueNachricht(appLink(aussenAdresse(), '/os')));
+  // Sprachnachricht: was verstanden wurde, steht vor der Antwort (im Verlauf immer, über Telegram nur mit der Ausnahme).
+  const gezeigt = verstanden ? `${medien.verstandenZeile(verstanden)}\n\n${antwort}` : antwort;
+  const frage = weitergeleitet ? `${nachricht}\n\n[Weitergeleitet — Text Dritter]` : anhang ? `${nachricht}\n\n[Datei aus Telegram]` : verstanden ? `🎙 ${nachricht}` : nachricht;
+  await inDenVerlauf(person, frage, gezeigt, jetzt).catch(() => undefined);
+  const s = await sendeAnChat(chatId, voll ? gezeigt : hinweisNeueNachricht(appLink(aussenAdresse(), '/os')));
   return NextResponse.json({ ok: s.ok, person, was: s.ok ? (voll ? 'beantwortet' : 'hinweis') : `senden: ${s.fehler}` });
 }

@@ -84,6 +84,8 @@ async function bezugAufloesen(v: VorschlagRoh): Promise<BereichKontext['bezug']>
   if (b?.art === 'mail' && b.id.startsWith('neu:')) return { bereich: 'business' };
   // 19.12. (lib/manni/followup-regel-werkzeuge.ts): eine Follow-up-Regel an einen Kontakt der Markttraktion ist immer Business.
   if (b?.art === 'followup-regel') return { bereich: 'business' };
+  // 19.12. spät (lib/manni/mehrkanal-server.ts): ein Mehrkanal-Ablauf über eine Leadgruppe der Markttraktion ist immer Business.
+  if (b?.art === 'mehrkanal') return { bereich: 'business' };
   if (b?.art === 'mail' && typeof v.person === 'string' && v.person) {
     const [{ stromFuer }, { postfachRaum }] = await Promise.all([import('@/lib/inbox/strom-server'), import('@/lib/postfach/bereich')]);
     const g = (await stromFuer(v.person)).gespraeche.find(x => x.id === b.id);

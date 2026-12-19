@@ -33,6 +33,8 @@ export const WERKZEUG_WORTE: Readonly<Record<string, string>> = {
   frag_gedaechtnis: 'sieht im Gedächtnis nach',
   fruehere_gespraeche: 'liest frühere Gespräche',
   regel_anlegen: 'schlägt eine eigene Regel vor',
+  claude_auftrag: 'bereitet einen Auftrag für die Entwicklung vor',
+  lernsatz_merken: 'schlägt einen Lernsatz vor',
   bauplan_notieren: 'notiert eine Idee im Bauplan',
   // ── Aufgaben, Projekte, Heute ──
   create_task: 'legt eine Aufgabe an',
@@ -79,6 +81,7 @@ export const WERKZEUG_WORTE: Readonly<Record<string, string>> = {
   followup_regel_vorbereiten: 'bereitet eine Follow-up-Regel vor',
   followup_regeln_lage: 'liest deine Follow-up-Regeln',
   followup_regel_abbrechen: 'bricht eine Follow-up-Regel ab',
+  mehrkanal_ablauf_vorbereiten: 'bereitet einen Mehrkanal-Ablauf vor',
   beleg_mail_vorbereiten: 'bereitet den Versand mit PDF vor',
   postfaecher_lage: 'liest deine Postfächer',
   // ── Finanzen Business ──

@@ -6,9 +6,11 @@ const sicht = vi.hoisted(() => ({ wert: null as unknown }));
 const bezug = vi.hoisted(() => ({ wert: null as unknown }));
 vi.mock('@/lib/manni/crm-sicht', async orig => ({ ...(await orig<Record<string, unknown>>()), crmSicht: async () => sicht.wert }));
 vi.mock('@/lib/manni/ablauf-bezug', () => ({ ablaufBezugFuer: async (_p: string, b: string) => (b === 'business' ? bezug.wert : null) }));
+const social = vi.hoisted(() => ({ kanaele: [] as unknown[] }));
+vi.mock('@/lib/social/server', () => ({ ladeSocial: async () => ({ kanaele: social.kanaele, formate: [], folgen: [] }) }));
 
-import { externArt, externErlaubt, externKnopfAus, externKnoepfeAus, externNeuerTab } from '@/lib/manni/extern-adresse';
-import { externZiel, nummerIntl, mobilnummer, linkedinProfil, linkedinSuche, EXTERN_WERKZEUGE, EXTERN_WERKZEUG_DEFS, type ExternKontakt } from '@/lib/manni/extern-oeffnen';
+import { externArt, externErlaubt, externKnopfAus, externKnoepfeAus, externNeuerTab, instagramHandle, instagramProfil } from '@/lib/manni/extern-adresse';
+import { externZiel, eigeneInstagramProfile, eigenesInstagramZiel, nummerIntl, mobilnummer, linkedinProfil, linkedinSuche, EXTERN_WERKZEUGE, EXTERN_WERKZEUG_DEFS, type ExternKontakt } from '@/lib/manni/extern-oeffnen';
 import { bereicheFuer, MANNI_BEREICHE } from '@/lib/manni/werkzeug-wahl';
 import { MODUS_INHALT } from '@/lib/manni/modus';
 import { spaltenAngleichen, spaltenZuordnung, nameTeilen, freiesFormat } from '@/lib/crm/import-spalten';
@@ -92,6 +94,54 @@ describe('Allowlist — EINE reine Stelle', () => {
   });
 });
 
+
+describe('Instagram — nur öffnen, nie automatisch', () => {
+  it('Handle aus URL, @handle oder Handle; alles andere leer', () => {
+    expect(instagramHandle('@erika.beispiel')).toBe('erika.beispiel');
+    expect(instagramHandle('erika_beispiel')).toBe('erika_beispiel');
+    expect(instagramHandle('https://www.instagram.com/erika.beispiel/?hl=de')).toBe('erika.beispiel');
+    expect(instagramHandle('instagram.com/erika_b')).toBe('erika_b');
+    for (const nein of ['https://evil.invalid/erika', 'https://www.instagram.com.evil.invalid/erika/', 'https://www.instagram.com/p/abc/', 'https://www.instagram.com/explore/',
+      'javascript:alert(1)', '@erika beispiel', 'a'.repeat(31), '...', 'https://user@www.instagram.com/erika/', 'https://www.instagram.com:444/erika/', 'erika/beispiel', 12])
+      expect(instagramHandle(nein), String(nein)).toBe('');
+    expect(instagramProfil('@erika.beispiel')).toBe('https://www.instagram.com/erika.beispiel/');
+  });
+  it('Allowlist: nur https://www.instagram.com/<handle>/', () => {
+    expect(externErlaubt('https://www.instagram.com/erika.beispiel/')).toBe(true);
+    expect(externArt('https://www.instagram.com/erika.beispiel/')).toBe('instagram');
+    for (const nein of ['http://www.instagram.com/erika/', 'https://instagram.com/erika/', 'https://www.instagram.com/erika', 'https://www.instagram.com/erika/?x=1',
+      'https://www.instagram.com/p/abc/', 'https://www.instagram.com.evil.invalid/erika/', 'https://evil.invalid/www.instagram.com/erika/', 'https://www.instagram.com/er ika/',
+      'https://www.instagram.com/' + 'a'.repeat(31) + '/', 'javascript:alert(1)'])
+      expect(externErlaubt(nein), nein).toBe(false);
+    expect(externKnopfAus({ kanal: 'instagram', titel: 'x', href: 'https://www.linkedin.com/in/x' })).toBeNull();
+    expect(externKnopfAus({ kanal: 'instagram-eigen', titel: 'x', href: 'https://www.instagram.com/marke/' })?.kanal).toBe('instagram-eigen');
+    expect(externNeuerTab('https://www.instagram.com/marke/')).toBe(true);
+  });
+  it('Kontakt: Profil aus der Akte; ohne Profil klare Meldung; Werbesperre → Hinweis, Öffnen bleibt', () => {
+    const z = externZiel({ ...ERIKA, instagram: 'erika.beispiel' }, 'instagram');
+    expect(z.ok && z.knopf.href).toBe('https://www.instagram.com/erika.beispiel/');
+    expect(externZiel(ERIKA, 'instagram').ok).toBe(false);
+    expect(externZiel({ ...ERIKA, instagram: 'https://evil.invalid/x' }, 'instagram').ok).toBe(false);
+    const w = externZiel({ ...ERIKA, instagram: 'erika.beispiel', werbesperre: { seit: '2026-11-01' } }, 'instagram');
+    expect(w.ok && w.knopf.hinweis).toMatch(/Werbesperre/);
+    expect(externZiel(ERIKA, 'instagram', { text: 'Hallo' }).ok).toBe(false);
+    expect(externZiel(ERIKA, 'instagram-eigen').ok).toBe(false);
+  });
+  it('eigenes Profil: nur Personenmarke der Person, nicht archiviert, mit Instagram; mehrere → Rückfrage', () => {
+    const k = (x: Record<string, unknown>) => ({ id: 'sk-1', art: 'person', person: 'p1', handle: 'marke.eins', plattformen: ['instagram'], ...x });
+    expect(eigenesInstagramZiel(eigeneInstagramProfile([], 'p1')).ok).toBe(false);
+    const fremd = eigeneInstagramProfile([k({ person: 'p2' }), k({ id: 'sk-2', archiviertAm: '2026-12-01' }), k({ id: 'sk-3', plattformen: ['tiktok'] }), k({ id: 'sk-4', art: 'firma' }), k({ id: 'sk-5', handle: 'böse/x' })], 'p1');
+    expect(fremd).toHaveLength(0);
+    const eins = eigenesInstagramZiel(eigeneInstagramProfile([k({})], 'p1'));
+    expect(eins.ok && eins.knopf).toMatchObject({ kanal: 'instagram-eigen', href: 'https://www.instagram.com/marke.eins/' });
+    const zwei = eigeneInstagramProfile([k({}), k({ id: 'sk-2', handle: 'marke.zwei' })], 'p1');
+    const frage = eigenesInstagramZiel(zwei);
+    expect(!frage.ok && frage.satz).toMatch(/sk-1.*sk-2/);
+    const gewaehlt = eigenesInstagramZiel(zwei, 'sk-2');
+    expect(gewaehlt.ok && gewaehlt.knopf.href).toBe('https://www.instagram.com/marke.zwei/');
+  });
+});
+
 describe('Werkzeug extern_oeffnen', () => {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   type Erg = any;
@@ -147,6 +197,25 @@ describe('Werkzeug extern_oeffnen', () => {
     bezug.wert = { ablauf: 'a-1', art: 'pipeline-review', bezug: { art: 'deal', id: 'ch-1' } };
     expect((await lauf({ kanal: 'telefon' }, '', 'p1', { sicht: 'business' } as never)).ok).toBe(false);
   });
+  it('Instagram des Kontakts: eigenes Feld, sonst das Profil seiner Firma', async () => {
+    setze([kontakt({ firmaId: 'f-1' })]);
+    (sicht.wert as Record<string, unknown>).crm = { firmen: [{ id: 'f-1', instagram: 'werkstatt.beispiel' }] };
+    const r = await lauf({ kanal: 'instagram', kontakt: 'c-1' }, '', 'p1', { sicht: 'business' } as never);
+    expect(externKnopfAus((r as { daten?: { extern?: unknown } }).daten?.extern)?.href).toBe('https://www.instagram.com/werkstatt.beispiel/');
+    expect((r as { meldung: string }).meldung).not.toMatch(/werkstatt|instagram\.com/);
+    setze([kontakt({ instagram: '@erika.beispiel', firmaId: 'f-1' })]);
+    const e = await lauf({ kanal: 'instagram', kontakt: 'c-1' }, '', 'p1', { sicht: 'business' } as never);
+    expect(externKnopfAus((e as { daten?: { extern?: unknown } }).daten?.extern)?.href).toBe('https://www.instagram.com/erika.beispiel/');
+  });
+  it('Instagram eigen: aus dem Social-Bestand, nur Business, ohne Profil klare Meldung', async () => {
+    social.kanaele = [];
+    expect((await lauf({ kanal: 'instagram-eigen' }, '', 'p1', { sicht: 'business' } as never)).ok).toBe(false);
+    social.kanaele = [{ id: 'sk-1', name: 'Marke', art: 'person', person: 'p1', handle: 'marke.eins', plattformen: ['instagram'], status: 'aktiv' }];
+    const r = await lauf({ kanal: 'instagram-eigen' }, '', 'p1', { sicht: 'business' } as never);
+    expect(externKnopfAus((r as { daten?: { extern?: unknown } }).daten?.extern)?.href).toBe('https://www.instagram.com/marke.eins/');
+    expect((await lauf({ kanal: 'instagram-eigen' }, '', 'p2', { sicht: 'business' } as never)).ok).toBe(false);
+    expect((await lauf({ kanal: 'instagram-eigen' }, '', 'p1', { sicht: 'privat' } as never)).ok).toBe(false);
+  });
   it('Schema: kanal Pflicht, text ≤ 1000, keine weiteren Felder', () => {
     const s = EXTERN_WERKZEUG_DEFS[0].input_schema;
     expect(s.required).toEqual(['kanal']);
@@ -157,7 +226,7 @@ describe('Werkzeug extern_oeffnen', () => {
 
 describe('Werkzeug-Wahl', () => {
   it('LinkedIn, WhatsApp, Profil, Anruf → Bereich extern (nur Business)', () => {
-    for (const t of ['öffne LinkedIn von Erika', 'öffne WhatsApp mit Max', 'öffne sein Profil', 'ruf Erika Beispiel an', 'Telefonnummer von Max'])
+    for (const t of ['öffne Instagram von Erika', 'öffne mein Insta', 'öffne LinkedIn von Erika', 'öffne WhatsApp mit Max', 'öffne sein Profil', 'ruf Erika Beispiel an', 'Telefonnummer von Max'])
       expect(bereicheFuer(t), t).toContain('extern');
     expect(MANNI_BEREICHE.find(b => b.id === 'extern')?.werkzeuge).toContain('extern_oeffnen');
     expect(MODUS_INHALT.business.werkzeugBereiche.has('extern')).toBe(true);
@@ -169,7 +238,8 @@ describe('CRM-Import: freie Spaltenköpfe', () => {
   it('ordnet zu, nennt den Rest, Masterliste bleibt unberührt', () => {
     const z = spaltenZuordnung(KOPF);
     expect(z.zugeordnet).toMatchObject({ Firma: 'FIRMA', Ansprechpartner: 'NAME', Rolle: 'JOBTITEL', Telefon: 'TELEFON', Handy: 'SMS', 'E-Mail': 'EMAIL', Ort: 'FIRMA_STADT', Branche: 'FIRMA_BRANCHE', Website: 'FIRMA_WEBSEITE', LinkedIn: 'LINKEDIN' });
-    expect(z.ohne).toEqual(['Priorität (0-100)', 'Instagram', 'Notiz von X']);
+    expect(z.ohne).toEqual(['Instagram', 'Notiz von X']);
+    expect(z.zugeordnet['Priorität (0-100)']).toBe('NOTIZ');
     const master = [{ VORNAME: 'A', FIRMA: 'B' }];
     expect(freiesFormat(['VORNAME', 'FIRMA'])).toBe(false);
     expect(spaltenAngleichen(['VORNAME', 'FIRMA'], master, 'Upload: x.csv')).toBe(master);

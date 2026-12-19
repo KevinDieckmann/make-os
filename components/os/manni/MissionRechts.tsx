@@ -9,7 +9,7 @@
 // (darunter zeigt das Dock die Freigaben als Blatt). Der Ticker trägt kein aria-live mehr (er tickt, ohne dass jemand gefragt hat).
 
 import Link from 'next/link';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useSpace } from '@/hooks/useSpace';
 import { Erklaert, Hinweis, Knopf, useMedien } from '../ui';
 import { BEDEUTUNG_FARBE, FARBE, AKZENT_MODUS } from '@/lib/make-one/design';
@@ -23,6 +23,7 @@ import { useAblauf } from './useAblauf';
 import { fortschritt } from '@/lib/manni/huelle';
 import { VISION } from '@/lib/make-one/design';
 import type { MissionModus } from '@/lib/manni/modus';
+import { klarMelden, tafelUmschalten, useKlarStand } from './klar-buehne';
 
 interface TopZeile { id: string; titel: string; kritisch?: boolean; erledigt?: boolean; faellig?: string }
 interface TopBlock { vorschlag?: TopZeile[]; festgelegt?: { zeilen?: TopZeile[] } | null }
@@ -45,7 +46,10 @@ type Laden<T> = { wert: T | null; fehler: boolean };
 export function MissionRechts() {
   const { an } = useMission();
   const breit = useMedien('(min-width: 1280px)');
-  return an && breit ? <MissionRechtsInhalt /> : null;
+  // Klarer Bildschirm (19.12. spät): ab 1024 px als Blatt von rechts (über die Symbole oben) — geladen, damit Zahlen und roter Punkt stimmen.
+  const rechner = useMedien('(min-width: 1024px)');
+  const klar = useKlarStand().ansicht === 'klar';
+  return an && (breit || (klar && rechner)) ? <MissionRechtsInhalt /> : null;
 }
 
 const abschnitt = { padding: 16, borderBottom: `1px solid ${FARBE.linieWeich}` } as const;
@@ -70,6 +74,9 @@ function MissionRechtsInhalt() {
 
   const seiten = useVisionSeiten();
   const [wartet, setWartet] = useState(0);
+  const [kritisch, setKritisch] = useState(0);
+  // Zahlen für die Symbole oben (klar-buehne.ts) — gemeldet, nicht neu abgefragt.
+  useEffect(() => { klarMelden({ wartet, laeuft, kritisch }); }, [wartet, laeuft, kritisch]);
   const neuLaden = <Knopf leise onClick={laden}>Neu laden</Knopf>;
 
   return (
@@ -87,14 +94,20 @@ function MissionRechtsInhalt() {
       </div>
       {/* Neue Hülle (18.12., F3b): oben „Wartet auf dich“ (die Freigaben) und „Läuft“ (Abläufe des Modus + Aufträge an die Heads) — Antwort zuerst. */}
       {/* Grafik 19.12.: der Abschnitt rollt in sich und läuft unten weich aus (`.vision-auslauf`) — keine hart abgeschnittene Karte mehr. */}
-      <section style={{ ...abschnitt, paddingBottom: 0 }}>
+      {/* Klarer Bildschirm: das Blatt trägt oben einen Knopf zum Schließen (Esc und ein Klick daneben schließen auch). */}
+      <div className="klar-tafel-kopf">
+        <button type="button" className="klar-symbol fassbar" onClick={() => tafelUmschalten(null)} aria-label="Schließen (Esc)" title="Schließen (Esc)">✕</button>
+      </div>
+      <section data-klar-teil="freigaben" style={{ ...abschnitt, paddingBottom: 0 }}>
         <div className="vision-auslauf" style={{ maxHeight: '46vh', overflowY: 'auto' }}>
-          <FreigabenListe space={space} titel="Wartet auf dich" erklaerung="manni.wartetAufDich" onZahl={setWartet} />
+          <FreigabenListe space={space} titel="Wartet auf dich" erklaerung="manni.wartetAufDich" onZahl={setWartet} onKritisch={setKritisch} />
         </div>
       </section>
-      <LaeuftAbschnitt space={space} />
-      <Auftraege space={space} />
-      <section style={abschnitt} aria-busy={top.wert === null && !top.fehler}>
+      <div className="klar-teil" data-klar-teil="laeuft">
+        <LaeuftAbschnitt space={space} />
+        <Auftraege space={space} />
+      </div>
+      <section data-klar-teil="heute" style={abschnitt} aria-busy={top.wert === null && !top.fehler}>
         <Erklaert erklaerung="manni.heuteWichtig" name="Heute wichtig"><h2 style={titelStil}>Heute wichtig</h2></Erklaert>
         <div style={{ marginTop: 8 }}>
           {top.fehler && top.wert === null ? <Hinweis art="kritisch" aktion={neuLaden}>Heute wichtig ist gerade nicht erreichbar.</Hinweis>
@@ -115,7 +128,7 @@ function MissionRechtsInhalt() {
       </section>
 
       {(
-        <section style={{ ...abschnitt, paddingBottom: 0 }} aria-busy={ticker.wert === null && !ticker.fehler}>
+        <section data-klar-teil="heute" style={{ ...abschnitt, paddingBottom: 0 }} aria-busy={ticker.wert === null && !ticker.fehler}>
           <Erklaert erklaerung="manni.geradePassiert" name="Gerade passiert"><h2 style={titelStil}>Gerade passiert</h2></Erklaert>
           <div className="vision-auslauf" style={{ marginTop: 8, maxHeight: '32vh', overflowY: 'auto' }}>
             {ticker.fehler && ticker.wert === null ? <Hinweis art="kritisch" aktion={neuLaden}>Der Ticker ist gerade nicht erreichbar.</Hinweis>

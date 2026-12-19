@@ -22,6 +22,7 @@ export const SEQUENZ_KANAELE: { id: SequenzKanal; label: string; was: string }[]
   { id: 'linkedin', label: 'LinkedIn', was: 'Follow-up „LinkedIn-Nachricht“' },
   { id: 'brief', label: 'Brief', was: 'Druckliste (Anschrift + Text)' },
   { id: 'besuch', label: 'Besuch', was: 'Follow-up „vor Ort vorbeigehen“' },
+  { id: 'instagram', label: 'Instagram', was: 'Follow-up „Instagram: Profil öffnen und selbst schreiben/folgen“ — nie automatisch' },
 ];
 export const istSequenzKanal = (v: unknown): v is SequenzKanal => SEQUENZ_KANAELE.some(k => k.id === v);
 /** Schritte mit Text-Vorlage (Mail und Brief) — Anruf/LinkedIn/Besuch tragen einen Leitfaden. */
@@ -62,7 +63,7 @@ export function sequenzPruefen(v: unknown): { status: 400 | 413; text: string }[
   v.forEach((x, i) => {
     const o = x && typeof x === 'object' ? x as Record<string, unknown> : {};
     const wo = `Schritt ${i + 1}`;
-    if (!istSequenzKanal(o.kanal)) { f.push({ status: 400, text: `${wo}: Kanal fehlt (Mail, Anruf, LinkedIn, Brief oder Besuch).` }); return; }
+    if (!istSequenzKanal(o.kanal)) { f.push({ status: 400, text: `${wo}: Kanal fehlt (Mail, Anruf, LinkedIn, Brief, Besuch oder Instagram).` }); return; }
     const t = Number(o.tagAbstand);
     if (!Number.isInteger(t) || t < 0 || t > SEQUENZ_GRENZEN.tagAbstand) f.push({ status: 400, text: `${wo}: Tag-Abstand 0 bis ${SEQUENZ_GRENZEN.tagAbstand}.` });
     if (MIT_VORLAGE.includes(o.kanal)) {

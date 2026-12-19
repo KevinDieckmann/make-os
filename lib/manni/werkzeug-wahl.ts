@@ -149,6 +149,9 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
   // 18.12.: das Gedächtnis (fakt_merken, frag_gedaechtnis) wohnt hier statt im Kern.
   { id: 'wissen', muster: W('notiz', `brain${E}`, 'vault', 'obsidian', 'protokoll', 'wissen', 'offene frage', 'merk', 'gedächtnis', 'gedaechtnis', 'erinner'),
     werkzeuge: ['suche_wissen', 'fakt_merken', 'frag_gedaechtnis', 'notiz_anlegen', 'notiz_ergaenzen'] },
+  // 19.12. spät: Korrektur an Mannis Verhalten → EIN Lernsatz als Karte (lib/manni/brain-auftraege.ts) — „künftig“, „mach das nie wieder so“, „antworte kürzer“.
+  { id: 'lernen', muster: W('künftig', 'kuenftig', 'in zukunft', 'nie wieder', 'nicht mehr so', 'mach das (nie|nicht mehr)', 'antworte (kürzer|kuerzer|knapper)', 'frag (nicht|nie) (erst|vorher)', 'lern(e|satz)', 'merk dir,? (dass )?du'),
+    werkzeuge: ['lernsatz_merken'] },
   { id: 'inbox', muster: W('e-?mails?', `mails?${E}`, 'postfach', 'whats-?app', `chats?${E}`, 'inbox', 'posteingang', 'nachricht', 'geschrieben', 'antwort', 'zurückschreib', 'zurueckschreib'),
     // 18.12.: Antwort als Entwurf per Satz (Karte im Stapel); Wörter antwort, zurückschreib dazu.
     // A5b (18.12.): Inbox-Lage ohne Text Dritter und Handgriffe (erledigen · später · in Aufgabe …).
@@ -174,6 +177,12 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
   { id: 'followup-regel', muster: W('follow[- ]?up-?regel', '(falls|wenn|sofern)\\s.{0,60}?(nicht|keine?)\\s.{0,20}?(antwort|meld|reagier|rückmeld|rueckmeld)', '(nach|in)\\s(\\d{1,2}|zwei|drei|vier|fünf|fuenf|sieben)\\s(werk)?tagen?\\s.{0,60}?(follow[- ]?up|nachfass|mail|nachhak)',
       '(follow[- ]?up|nachfass|mail|nachhak).{0,60}?(nach|in)\\s(\\d{1,2}|zwei|drei|vier|fünf|fuenf|sieben)\\s(werk)?tagen?', 'automatisch(e|es|en)?\\s(follow[- ]?up|nachfass)', 'follow[- ]?ups?\\s.{0,30}?(abbrech|stopp|laufen|geplant)'),
     werkzeuge: ['followup_regel_vorbereiten', 'followup_regeln_lage', 'followup_regel_abbrechen', 'crm_suche'] },
+  // 19.12. spät: Mehrkanal-Ablauf je Leadgruppe (lib/manni/mehrkanal-server.ts: „Leadgruppe X über LinkedIn, Anruf und Mail angehen“, „Touchpoints“) —
+  // eine Karte, der Klick legt die Kampagne mit Schrittfolge an. `extern_oeffnen` kommt mit (Touchpoints: Profil/Nummer öffnen, nie automatisch).
+  // Nur im Modus Business (lib/manni/modus.ts); die Sicht Privat lehnt das Werkzeug zusätzlich selbst ab.
+  { id: 'mehrkanal', muster: W(`mehr-?kanal`, `multi-?channel`, `touch-?points?${E}`, `lead-?gruppen?${E}`, `(linkedin|anruf|anrufen|mail|telefon)\\S*\\s*(,|→|->|und|dann|danach)\\s.{0,40}?(linkedin|anruf|anrufen|mail|telefon)\\S*\\s*(,|→|->|und|dann|danach)`,
+      `(über|ueber)\\s(linkedin|mehrere\\skanäle|mehrere\\skanaele)`, `linkedin\\s(vernetzen|anfrage)\\S*\\s.{0,40}?(dann|danach|→|->)`),
+    werkzeuge: ['mehrkanal_ablauf_vorbereiten', 'extern_oeffnen', 'crm_suche'] },
   // 19.12. (Runde 2, Paket K, lib/manni/kanaele-werkzeuge.ts): Website-Inhalte und -Eingänge, Social (Kanäle, Formate, Folgen), Mail aus einer Brevo-Vorlage,
   // WhatsApp an einen Kontakt, Rückmeldungen ohne Kontakt — ein eigener kleiner Bereich (wie mail-neu). `kanaele_stand` liefert die Kennungen
   // (`liestAus` der Aktionen aus lib/manni/aktionen/kanaele.ts), gesendet wird nur als Karte. Nur im Modus Business (lib/manni/modus.ts).
@@ -182,7 +191,9 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
     werkzeuge: ['kanaele_stand', 'kanal_nachricht_vorbereiten', 'crm_suche'] },
   // 19.12. (lib/manni/extern-oeffnen.ts): „öffne LinkedIn/WhatsApp von …“, „öffne sein Profil“, „ruf … an“ — EIN Knopf, die Person öffnet selbst. Nur im Modus
   // Business (lib/manni/modus.ts); ohne Namen nimmt das Werkzeug den Kontakt des aktuellen Ablauf-Schritts.
-  { id: 'extern', muster: W('linked-?in', 'whats-?app', `wa\\.me${E}`, `(ö|oe)ffne\\s.{0,60}?profil`, `ruf(e|st|t)?\\s.{1,60}?\\san${E}`, 'anrufen', 'telefonnummer', `nummer (von|für|fuer)${E}`, 'personensuche'),
+  { id: 'extern', muster: W('linked-?in', 'whats-?app', `wa\\.me${E}`, `(ö|oe)ffne\\s.{0,60}?profil`, `ruf(e|st|t)?\\s.{1,60}?\\san${E}`, 'anrufen', 'telefonnummer', `nummer (von|für|fuer)${E}`, 'personensuche',
+      // 19.12. spät (Mehrkanal): Instagram-Profil des Kontakts bzw. das eigene der Personenmarke — nur öffnen, nie automatisch.
+      `insta(gram)?${E}`),
     werkzeuge: ['extern_oeffnen', 'crm_suche'] },
   // 10.10. (Fulfillment C3): Lieferung je Mandat — Fall, Onboarding, Wert-Konto, Dossier der Analyse.
   { id: 'fulfillment', muster: W('fulfillment', 'dossier', 'onboarding', 'wert-?konto', 'quick ?wins?', 'kick-?off', 'diagnose', 'lieferung', 'kund', 'mandat',
@@ -202,8 +213,10 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
     // 18.12. (A6): unternehmen_lage zuerst — Ampel, Pflichten & Fristen, Risiken als Zahlen, offene Eintragungen (lib/manni/unternehmen-werkzeuge.ts).
     // 19.12. (P5): unternehmen_akte — die Kennungen der Einträge einer Gesellschaft, Grundlage für schild_…/register_…/beschluss_… (aktion_vorbereiten).
     werkzeuge: ['unternehmen_lage', 'unternehmen_akte', 'business_index', 'gesellschaften_lesen'] },
-  { id: 'bauplan', muster: W('bauplan', 'software', 'feature', 'funktion', 'fehler', `bug${E}`, 'kaputt', `idee${E}`, 'verbesser', 'nervt'),
-    werkzeuge: ['bauplan_notieren'] },
+  // 19.12. spät: was nur Programmieren löst, als Auftrag für Claude ins Brain (lib/manni/brain-auftraege.ts, Karte) — „kannst du nicht“, „bau ein“, „für Claude“.
+  { id: 'bauplan', muster: W('bauplan', 'software', 'feature', 'funktion', 'fehler', `bug${E}`, 'kaputt', `idee${E}`, 'verbesser', 'nervt',
+      'claude', 'programmier', 'entwickl', 'einbau', 'bau (mir |uns )?(ein|das|so)', 'kannst du (das )?(noch )?nicht', 'geht (das )?(noch )?nicht', 'auftrag für die entwicklung'),
+    werkzeuge: ['bauplan_notieren', 'claude_auftrag'] },
   { id: 'agenten', muster: W('agent', `lauf${E}`, 'läufe', 'starte', 'recherch', 'research', `board${E}`, 'wochenlage', 'parallel', 'hintergrund', 'lage über alles', 'transkript', 'zielliste', 'prospect', 'outreach', 'öffne',
       // 18.12. (A6): Freigaben und laufende Aufträge lesen (freigaben_lage).
       'freigabe', 'freigeben', 'stapel', 'was wartet', 'wartet auf mich', 'genehmig', 'aufträge', 'auftraege'),

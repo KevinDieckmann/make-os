@@ -26,6 +26,7 @@ import { BEDEUTUNG_FARBE, FARBE, VISION } from '@/lib/make-one/design';
 import { WEG } from '@/lib/wege';
 import { Erklaert, Knopf, Schalter } from '../ui';
 import { useHandyGespraech } from './HandyTeile';
+import { ablaufAufklappen, klarMelden, useKlarStand } from './klar-buehne';
 
 export function SchrittLeiste() {
   const { an, modus } = useMission();
@@ -77,6 +78,13 @@ function SchrittLeisteInhalt({ modus }: { modus: 'business' | 'privat' }) {
     if (darf) void stand.current.oeffnen(a, bild, true);
   }, [geladen, aktivId, fokusId]);
 
+  // Klarer Bildschirm (19.12. spät): melden, ob eine Leiste steht — sie schwebt dann kompakt über der Eingabe und lässt den Gruß frei.
+  const zeigt = !!aktiv || beendet.some(b => b.id !== weg && !!b.ende && Date.now() - Date.parse(b.ende) < 12 * 3600_000
+    && (!!bilanzBild(b) || (b.zustand === 'fertig' && Date.now() - Date.parse(b.ende) < NUR_VORSCHLAG_MS)));
+  useEffect(() => { klarMelden({ ablauf: zeigt }); }, [zeigt]);
+  useEffect(() => () => klarMelden({ ablauf: false }), []);
+  const klarOffen = useKlarStand().ablaufOffen;
+
   // Kein Ablauf läuft: der zuletzt beendete zeigt seine Bilanz (nur wenn er eine hat und höchstens 12 Stunden alt) — bis die Person sie schließt.
   // 19.12. (Assists): unter der Bilanz EIN Vorschlag „Als Nächstes“ (Regel lib/ablauf/naechstes.ts, der Server prüft, ob es dort wirklich etwas zu tun
   // gibt) — auch nach Abläufen ohne eigene Bilanz (z. B. Tag starten), dann nur der Vorschlag. Gestartet wird erst per Klick.
@@ -104,6 +112,9 @@ function SchrittLeisteInhalt({ modus }: { modus: 'business' | 'privat' }) {
         </Erklaert>
         <span style={{ fontSize: 13, color: FARBE.inkDim }}>{f.fertig} von {f.gesamt} erledigt</span>
         {/* Je Gerät abschaltbar — nur bei Abläufen, deren Schritte etwas zum Öffnen haben. */}
+        {/* Nur im klaren Bildschirm: die kompakte Leiste aufklappen (oder Maus darüber). */}
+        <button type="button" className="klar-ablauf-knopf klar-symbol fassbar" onClick={() => ablaufAufklappen(!klarOffen)} aria-expanded={klarOffen}
+          aria-label={klarOffen ? 'Ablauf zuklappen' : 'Ablauf aufklappen'} title={klarOffen ? 'Zuklappen' : 'Alle Schritte zeigen'}>{klarOffen ? '▾' : '▴'}</button>
         {mitZiel && <span style={{ marginLeft: 'auto' }}><Schalter an={folgt.an} onChange={folgt.setzen} erklaerung="manni.akteFolgt">Akte folgt</Schalter></span>}
       </div>
       {/* Ziel dieses Schritts groß (19.12.): was jetzt zu erreichen ist — aus der Anzeige der Art, eigene Worte, nie Text Dritter. */}

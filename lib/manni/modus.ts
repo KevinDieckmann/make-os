@@ -70,7 +70,7 @@ export interface ModusInhalt {
 
 /** Bereiche der Werkzeug-Wahl, die in beiden Modi gelten (Inhalte filtert die Sicht des Werkzeugs). */
 // A5b (18.12.): `heute` (Top 3, Briefing) gibt es in beiden Modi — die Werkzeuge lesen nur den Bereich der Sicht.
-const WERKZEUG_BEIDE = ['kalender', 'aufgaben', 'planung', 'wissen', 'inbox', 'agenten', 'vorgaenge', 'bauplan', 'ablauf', 'heute'] as const;
+const WERKZEUG_BEIDE = ['kalender', 'aufgaben', 'planung', 'wissen', 'inbox', 'agenten', 'vorgaenge', 'bauplan', 'ablauf', 'heute', 'lernen'] as const; // 'lernen' 19.12. spät: Lernsatz als Karte
 
 export const MODUS_INHALT: Readonly<Record<MissionModus, ModusInhalt>> = {
   business: {
@@ -85,6 +85,8 @@ export const MODUS_INHALT: Readonly<Record<MissionModus, ModusInhalt>> = {
       'kampagne-gespraeche',
       // 19.12.: Follow-up-Regel (lib/manni/followup-regel-werkzeuge.ts) — nur Business.
       'followup-regel',
+      // 19.12. spät: Mehrkanal-Ablauf je Leadgruppe (lib/manni/mehrkanal-server.ts) — nur Business.
+      'mehrkanal',
       // 19.12. (Runde 2, Paket K): Website, Social, Brevo-Vorlagen, WhatsApp (lib/manni/kanaele-werkzeuge.ts) — nur Business.
       'kanaele',
       // 19.12.: LinkedIn/WhatsApp/Anruf/Mail eines Kontakts als Knopf (lib/manni/extern-oeffnen.ts) — nur Business.

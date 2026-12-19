@@ -41,6 +41,7 @@ import { zufallsUuid } from '@/lib/kennung';
 import { BEDEUTUNG_FARBE, FARBE, ECKE, VISION, AKZENT_MODUS } from '@/lib/make-one/design';
 import { missionSetzen, missionSichtbar, useMission } from './useMission';
 import { fensterDazu, fensterSetzen, type Fenster } from './fenster';
+import { ansichtenSammler } from './buehne-staffel';
 import { einstiegeFuer, handyEinstiegeFuer, type HandyEinstieg } from '@/lib/manni/einstiege';
 import { befehlSaetze } from '@/lib/manni/befehle';
 import { gegenstandVorlagen } from '@/lib/manni/befehle-gegenstand';
@@ -57,8 +58,10 @@ import { suchPasst } from '@/lib/text/such-norm';
 import { fuerStimme as ohneMarkdownFuerStimme, wannText } from '@/lib/make-one/manni-verlauf';
 import { localDay } from '@/lib/zeit';
 import { WEG } from '@/lib/wege';
-import { Hinweis, Knopf, SymbolKnopf, useMedien } from '../ui';
-import { Ear, Mic, Volume2, VolumeX } from 'lucide-react';
+import { Erklaert, Hinweis, Knopf, SymbolKnopf, useMedien } from '../ui';
+import { AudioLines, Ear, Mic, Volume2, VolumeX } from 'lucide-react';
+import { klarMelden, useKlarStand } from './klar-buehne';
+import { useGespraechModus } from './useGespraechModus';
 import { fehlschlagGrund, ohneKiChips, type Fehlschlag, type OhneKiChip } from '@/lib/manni/offline';
 import { befehlErkennen } from '@/lib/manni/befehle';
 import type { RundePunkt } from '@/lib/manni/runde';
@@ -157,7 +160,12 @@ function ManniDockInhalt() {
   const router = useRouter();
   const staedte = useStaedte();
   // Einklappen (19.12.): eingeklappt bleibt eine schmale Schiene mit dem Licht — das Gespräch bleibt geladen.
-  const seiten = useVisionSeiten();
+  // Klarer Bildschirm (19.12. spät): dort gibt es kein Einklappen — das Gespräch schwebt; die Einklapp-Merker bleiben für „Alles offen“ liegen.
+  const klarAnsicht = useKlarStand().ansicht;
+  const handyFrueh = useHandyGespraech();
+  const klarAn = klarAnsicht === 'klar' && !handyFrueh;
+  const seitenMerker = useVisionSeiten();
+  const seiten = klarAn ? { ...seitenMerker, links: false } : seitenMerker;
   // Kam eine Antwort, während das Gespräch eingeklappt war, sagt die Schiene „neu“ — bis es wieder aufgeklappt ist.
   const [neueAntwort, setNeueAntwort] = useState(false);
   const zuegeVorher = useRef(0);
@@ -228,7 +236,12 @@ function ManniDockInhalt() {
   }, [space]);
   // Barge-in (Audit 18.12.): spricht die Person, während Manni vorliest, hört er auf.
   const stimmeRef = useRef(stimme); stimmeRef.current = stimme;
-  const ohr = useManniOhr({ onSatz: t => { setGerufen(false); gehoert(t); }, onGeweckt: () => setGerufen(true), onUnterbrechen: () => { if (stimmeRef.current.spricht) stimmeRef.current.schweig(); }, pausiert: stimme.spricht || denkt });
+  // Gesprächsmodus (19.12. spät): reden — Manni antwortet satzweise laut — er hört wieder zu (useGespraechModus.ts, Regel rein in gespraech-schleife.ts).
+  // Im Modus hört das Mikrofon auch, während Manni noch denkt (der Satz wartet dann, bis die Antwort fertig ist); beim Vorlesen bleibt es pausiert.
+  const [gespraechAn, setGespraechAn] = useState(false);
+  const gAnRef = useRef(gespraechAn); gAnRef.current = gespraechAn;
+  const modusRef = useRef<{ satz: (t: string) => boolean; unterbrochen: () => void } | null>(null);
+  const ohr = useManniOhr({ onSatz: t => { setGerufen(false); if (modusRef.current?.satz(t)) return; gehoert(t); }, onGeweckt: () => setGerufen(true), onUnterbrechen: () => { if (stimmeRef.current.spricht) { stimmeRef.current.schweig(); modusRef.current?.unterbrochen(); } }, pausiert: stimme.spricht || (denkt && !gespraechAn) });
   // Gerufen, dann nur Stille (Prüfung 18.12.): endet die Aufnahme ohne Satz, steht die Zeile nicht für immer auf „Ja?“.
   useEffect(() => { if (!ohr.hoert) setGerufen(false); }, [ohr.hoert]);
 
@@ -452,18 +465,25 @@ function ManniDockInhalt() {
     const start = Date.now();
     const ctrl = new AbortController();
     abbruch.current = ctrl;
-    // Ansichten öffnen, SOBALD Manni sie wählt (13.12., B2): die erste als Seite, ab der zweiten im Raster nebeneinander (höchstens vier).
+    // Ansichten öffnen, SOBALD Manni sie wählt (13.12., B2): eine als Seite, mehrere im Raster nebeneinander (höchstens vier, die fünfte verdrängt
+    // die älteste). Seit 19.12. abends gesammelt (`ansichtenSammler`, buehne-staffel.ts): was Manni im selben Zug kurz nacheinander wählt (parallele
+    // Werkzeuge), geht ZUSAMMEN auf — gestaffelt hereingleitend, nie erst eine Seite und gleich danach das Raster darüber.
     const geoeffnet: Fenster[] = [];
+    let seiteOffen = false;
+    const sammler = ansichtenSammler(plan => {
+      if (plan.art === 'seite' && !seiteOffen) { seiteOffen = true; buehneOeffnen(router, plan.fenster[0].href, plan.fenster[0].titel); }
+      else if (plan.art === 'raster') fensterSetzen(plan.fenster);
+    }, { jetzt: () => Date.now(), nach: (ms, f) => window.setTimeout(f, ms), weg: h => window.clearTimeout(h as number) });
     const oeffnen = (f: Fenster) => {
       if (geoeffnet.some(x => x.href === f.href)) return;
       geoeffnet.push(f);
       // Handy: die erste Ansicht als Blatt über dem Gespräch, jede weitere als Reiter dazu (kein Raster, kein Seitenwechsel — das Gespräch bleibt stehen).
       if (handyGespraech()) { buehneOeffnen(router, f.href, f.titel, { dazu: geoeffnet.length > 1 }); return; }
-      if (geoeffnet.length === 1) buehneOeffnen(router, f.href, f.titel); else fensterSetzen(geoeffnet);
+      sammler.dazu(f);
     };
     let schritte: Schritt[] = [];
     try {
-      const r = await postMitStrom('/api/kimmi', { message: q, zoeFaden: fadenRef.current || 'neu', space, anfrageId, buehne: true, ansicht: pfad, ...(bezug ? { bezug } : {}), ...(mit.length ? { anhaenge: mit.map(a => ({ art: 'datei', id: a.id })) } : {}) }, e => {
+      const r = await postMitStrom('/api/kimmi', { message: q, zoeFaden: fadenRef.current || 'neu', space, anfrageId, buehne: true, ansicht: pfad, ...(gAnRef.current ? { stimme: true } : {}), ...(bezug ? { bezug } : {}), ...(mit.length ? { anhaenge: mit.map(a => ({ art: 'datei', id: a.id })) } : {}) }, e => {
         const jetzt = strom.lies();
         if (e.art === 'buehne') {
           oeffnen({ titel: e.titel, href: e.href });
@@ -518,9 +538,11 @@ function ManniDockInhalt() {
       for (const b of Array.isArray(d.buehnen) ? d.buehnen : ziel ? [ziel] : []) {
         if (typeof b.href === 'string' && /^\/os(?:[/?#]|$)/.test(b.href) && typeof b.titel === 'string') oeffnen({ titel: b.titel, href: b.href });
       }
+      sammler.fertig();
       setFreut(n => n + 1);
       bereitPruefen();
-      if (vorlesen) stimme.lies(fuerStimme(antwort));
+      // Im Gesprächsmodus liest der Modus satzweise selbst vor.
+      if (vorlesen && !gAnRef.current) stimme.lies(fuerStimme(antwort));
       // Plan & Freigaben rechts neu lesen (ein Vorschlag kann dazugekommen sein).
       window.dispatchEvent(new Event('make-mission-neu'));
     } catch {
@@ -613,6 +635,16 @@ function ManniDockInhalt() {
   const zeile = ohr.schreibt ? 'Ich schreibe mit …' : gerufen ? 'Ja?' : ohr.hoert && !ohr.wach ? 'Ich höre zu …' : denkt ? (werkzeugJetzt ? `${ASSISTENT_NAME} ${werkzeugText(werkzeugJetzt)} …` : `${ASSISTENT_NAME} denkt …`) : stimme.spricht ? `${ASSISTENT_NAME} spricht` : ohr.wach ? `Sag „${ASSISTENT_NAME}, …“` : 'Bereit';
 
   const mikro = () => { if (ohr.hoert && !ohr.wach) ohr.stopp(); else { stimme.schweig(); ohr.einmal(); } };
+  const gespraech = useGespraechModus({ an: gespraechAn, setAn: setGespraechAn, ohr, stimme, denkt, zuege, strom, frag: t => fragRef.current(t), entscheiden: (k, e, per) => entscheiden(k, e, per), aufbereiten: fuerStimme });
+  modusRef.current = gespraech;
+  // Klarer Bildschirm (19.12. spät): was gerade läuft, melden — die Regel, welche Tafel schwebt, steht rein in klar-zustand.ts.
+  const offeneKarte = zuege.slice(-2).some(z => z.karten?.some(k => k.zustand === 'offen'));
+  const [imFeld, setImFeld] = useState(false);
+  useEffect(() => {
+    klarMelden({ tippt: imFeld || !!eingabe.trim(), hoert: ohr.hoert && !ohr.wach, antwortet: denkt || stimme.spricht || ohr.schreibt, offeneKarte, gespraechFrisch: beruehrt.current && zuege.length > 0 });
+  }, [imFeld, eingabe, ohr.hoert, ohr.wach, ohr.schreibt, denkt, stimme.spricht, offeneKarte, zuege.length]);
+  // Ein neuer Wechsel zählt als Regung: die Blase bleibt danach noch eine Weile stehen.
+  useEffect(() => { if (zuege.length) klarMelden({}, true); }, [zuege.length]);
   const stimmeUmschalten = () => {
     const w = !vorlesen; setVorlesen(w); if (!w) stimme.schweig();
     try { if (w) localStorage.setItem(MERKER_STIMME, 'an'); else localStorage.removeItem(MERKER_STIMME); } catch { /* egal */ }
@@ -728,10 +760,11 @@ function ManniDockInhalt() {
           wartet={freigabenZahl} menueOffen={menue} onZurueck={() => router.push(WEG.manni(space))} onFreigaben={() => { setBlattStart(undefined); setBlatt(true); }} onMenue={() => setMenue(true)} />
       )}
       {!handy && <VisionModusSchalter />}
-      {!handy && <div style={{ display: 'flex', alignItems: 'center', gap: schmal ? 6 : 10, padding: schmal ? '10px 8px 6px 10px' : '14px 12px 8px 16px' }}>
+      {!handy && <div className="manni-dock-kopf" style={{ display: 'flex', alignItems: 'center', gap: schmal ? 6 : 10, padding: schmal ? '10px 8px 6px 10px' : '14px 12px 8px 16px' }}>
         {/* Manni als Licht (F3b); ohne WebGL die bekannte Figur. In Ruhe steht er groß in der Mitte — hier ist sein Platz dann leer (app/globals.css). */}
         {!seiten.links && <LichtManni zustand={zustand} groesse={schmal ? 44 : 64} huepfer={freut} modus={space} anker="dock" />}
-        <div style={{ minWidth: 0, flex: 1 }}>
+        {/* Fehler im Bild 19.12.: der Name brach zu „M…“ ab — er behält seine Breite, die Kosten weichen (kürzen mit „…“). */}
+        <div style={{ minWidth: 72, flex: '1 1 auto' }}>
           <div style={{ fontSize: schmal ? 17 : 20, fontWeight: 650, color: FARBE.ink, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{ASSISTENT_NAME}</div>
           <div role="status" title={offline ? `${offline.replace('\n', ' — ')}: Freigaben, „Was hängt“ und alle Seiten gehen weiter.` : undefined} style={{ fontSize: 13, lineHeight: 1.3, whiteSpace: 'pre-line', color: offline && !denkt ? BEDEUTUNG_FARBE.achtung : FARBE.inkDim, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{offline && !denkt ? offline : zeile}</div>
         </div>
@@ -741,7 +774,7 @@ function ManniDockInhalt() {
             {freigabenZahl} warten
           </button>
         )}
-        {gespraechKosten(zuege) > 0 && <span title="Gemessene KI-Kosten dieses Gesprächs" style={{ fontSize: 12, color: FARBE.inkLeise, whiteSpace: 'nowrap' }}>Gespräch {kostenText(gespraechKosten(zuege))}</span>}
+        {gespraechKosten(zuege) > 0 && <span title={`Gemessene KI-Kosten dieses Gesprächs: ${kostenText(gespraechKosten(zuege))}`} style={{ fontSize: 12, color: FARBE.inkLeise, whiteSpace: 'nowrap', minWidth: 0, flex: '0 1 auto', overflow: 'hidden', textOverflow: 'ellipsis' }}>Gespräch {kostenText(gespraechKosten(zuege))}</span>}
         <button type="button" onClick={() => setListeOffen(o => !o)} aria-expanded={listeOffen} aria-controls="manni-gespraeche" aria-label="Gespräche" title="Gespräche" style={{ ...knopf, padding: 0 }}>☰</button>
         <button type="button" onClick={neuesGespraech} disabled={denkt} aria-label="Neues Gespräch" title="Neues Gespräch (das alte bleibt in der Liste)" style={{ ...knopf, padding: '0 10px' }}>Neu</button>
         <button type="button" onClick={() => missionSetzen(false)} title="Vision Control verlassen (⌘⇧M)" aria-label="Vision Control verlassen" style={{ ...knopf, padding: 0 }}>✕</button>
@@ -791,7 +824,8 @@ function ManniDockInhalt() {
           </div>
         )}
         <DockKartenKontext.Provider value={kartenKontext}>
-          {zuege.map(z => <ZugAnsicht key={z.id} z={z} aktionen={aktionen} KartenTeil={ZugKarten} />)}
+          {/* Klarer Bildschirm: die Blase zeigt nur den letzten Wechsel — ältere Züge tragen `data-klar-alt` (das ganze Gespräch: Taste G). */}
+          {zuege.map((z, i) => <div key={z.id} className="klar-zug" data-klar-alt={i < zuege.length - 2 ? '' : undefined}><ZugAnsicht z={z} aktionen={aktionen} KartenTeil={ZugKarten} /></div>)}
         </DockKartenKontext.Provider>
         {fehlschlag && !denkt && (
           <div data-manni="fehlschlag">
@@ -807,7 +841,7 @@ function ManniDockInhalt() {
       {/* Handy: der aktuelle Schritt eines Ablaufs (Power Hour …) als kompakte Karte über dem Feld — mit den Ergebnis-Knöpfen, der Rest eingeklappt. */}
       {handy && <HandySchritt modus={space} />}
 
-      <form className="manni-eingabe" onSubmit={e => { e.preventDefault(); if (handy && !sendbar) return; void frag(eingabe); }} {...anhang.ziehen} style={{ padding: 12, borderTop: `1px solid ${FARBE.linieWeich}`, display: 'flex', flexDirection: 'column', gap: 8, position: 'relative' }}>
+      <form className="manni-eingabe" onFocus={() => setImFeld(true)} onBlur={() => setImFeld(false)} onSubmit={e => { e.preventDefault(); if (handy && !sendbar) return; void frag(eingabe); }} {...anhang.ziehen} style={{ padding: 12, borderTop: `1px solid ${FARBE.linieWeich}`, display: 'flex', flexDirection: 'column', gap: 8, position: 'relative' }}>
         {/* Handy: höchstens vier Vorschläge — nur solange das Feld leer ist und nichts läuft. */}
         {handy && !denkt && !eingabe.trim() && lage !== 'hoert' && lage !== 'spricht' && lage !== 'schreibt' && !offline && (
           <HandyVorschlaege liste={handyEinstiegeFuer(space)} wartet={freigabenZahl} onWahl={handyWahl} />
@@ -850,12 +884,19 @@ function ManniDockInhalt() {
           </div>
         )}
         {handy && <MikroHinweis lage={lage} fehler={ohr.fehler} ersterBlick={mikroNeu} ausErklaert={mikroAusErklaert} vorlage={vorlagePasst ? vorlage?.hinweis : undefined} />}
-        {!handy && <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+        {!handy && <div className="manni-eingabe-knoepfe" style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
           {/* Symbol-Knöpfe (Baustein `SymbolKnopf`, ohne Emojis): an = Akzent des Bausteins. Die Hauptfarbe trägt in dieser Zeile nur „Senden“. */}
           {ohr.moeglich && (
             <SymbolKnopf onClick={mikro} gedrueckt={ohr.hoert && !ohr.wach} ariaLabel={ohr.hoert && !ohr.wach ? 'Sprechen beenden' : 'Einmal sprechen'} titel="Einmal sprechen (oder Leertaste halten) — der Ton wird auf unserem Server abgeschrieben und sofort gelöscht">
               {ohr.hoert ? <span className="manni-pegel" data-laut={ohr.spricht ? 'an' : 'aus'} aria-hidden><span /><span /><span /></span> : <Mic size={18} aria-hidden />}
             </SymbolKnopf>
+          )}
+          {/* Gesprächsmodus: reden, Manni antwortet laut, hört wieder zu (⌘⇧Leertaste; mit Weckwort auch „{Name}, lass uns reden“). */}
+          {ohr.moeglich && stimme.kannSprechen && (
+            <Erklaert erklaerung="manni.gespraechsmodus" name="Gespräch">
+              <SymbolKnopf onClick={() => (gespraech.an ? gespraech.beenden() : gespraech.starten())} gedrueckt={gespraech.an} ariaLabel={gespraech.an ? 'Gespräch beenden' : 'Gespräch starten'}
+                titel={gespraech.an ? 'Gespräch beenden (Esc · ⌘⇧Leertaste · „danke, das war’s“)' : 'Gespräch: du redest, ich antworte laut und höre wieder zu (⌘⇧Leertaste)'}><AudioLines size={18} aria-hidden /></SymbolKnopf>
+            </Erklaert>
           )}
           {ohr.moeglich && <SymbolKnopf onClick={() => ohr.weckwortSetzen(!ohr.wach)} gedrueckt={ohr.wach} ariaLabel={`Weckwort „${ASSISTENT_NAME}“ ${ohr.wach ? 'ausschalten' : 'einschalten'}`} titel={`Weckwort auf diesem Gerät: ${ASSISTENT_NAME} hört dauernd zu und reagiert nur, wenn ein Satz mit „${ASSISTENT_NAME}“ beginnt — alles andere wird verworfen, nichts gespeichert`}><Ear size={18} aria-hidden /></SymbolKnopf>}
           {stimme.kannSprechen && <SymbolKnopf onClick={stimmeUmschalten} gedrueckt={vorlesen} ariaLabel={vorlesen ? 'Antworten nicht mehr vorlesen' : 'Antworten vorlesen'} titel="Antworten vorlesen">{vorlesen ? <Volume2 size={18} aria-hidden /> : <VolumeX size={18} aria-hidden />}</SymbolKnopf>}
@@ -875,6 +916,14 @@ function ManniDockInhalt() {
           onGespraech={f => { setMenue(false); void gespraechOeffnen(f); }} onNeu={() => { setMenue(false); neuesGespraech(); }}
           onVorlesen={stimmeUmschalten} onWeckwort={() => ohr.weckwortSetzen(!ohr.wach)}
           onStadt={() => { setMenue(false); if (staedte[0]) stadtBlickOeffnen({ stadt: staedte[0].id }); }} onZu={menueZu} />
+      )}
+      {/* Gesprächsmodus auf dem klaren Bildschirm: Untertitel unter Manni — was du gesagt hast, was er gerade sagt (je höchstens zwei Zeilen). */}
+      {!handy && gespraech.an && (
+        <div className="klar-untertitel" role="status" aria-live="polite">
+          <span className="klar-untertitel-lage">{gespraech.lage === 'hoert' ? (ohr.schreibt ? 'schreibt mit …' : 'hört zu') : gespraech.lage === 'denkt' ? 'denkt …' : gespraech.lage === 'spricht' ? 'spricht' : ''}</span>
+          {gespraech.gehoert && <p className="klar-untertitel-zeile" data-wer="ich" data-alt={gespraech.lage === 'spricht' ? 'an' : undefined}>{gespraech.gehoert}</p>}
+          {gespraech.sagt && <p className="klar-untertitel-zeile" data-wer="manni" data-alt={gespraech.lage === 'hoert' ? 'an' : undefined}>{gespraech.sagt}</p>}
+        </div>
       )}
       {!handy && blatt && (
         <>

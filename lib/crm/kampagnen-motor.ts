@@ -32,10 +32,11 @@ import { ausgenommen } from './einschraenkung';
 import { neuesFollowUp } from './followup';
 import { zustaendig, nameVon, BEIDE } from './team';
 import { weltDerKampagne } from './kampagnen-welt';
+import { herkunftEtikett, kaltGrund, kaltGesamtSchluessel, kaltReihePruefen, kaltSchluessel, reiheEntscheid, reihenSaeubern, vorlageAbdruck, zielAbdruck, zielKey, KALT_RISIKO_TEXT, REIHE_ZIELE_MAX, type ReiheFreigabe } from './kampagnen-reihe';
 import { beenden, erledigtUndBeenden, faelligeStaende, istEnde, schrittVon, staendeStarten, standErsetzen, wartet, weiter, zieleDerKampagne, gleichesZiel, zielSchluessel } from './sequenz';
 import {
   antwortFollowupId, bounceFollowupId, einstellungenSaeubern, entwurfFuellen, FUND_SCHRITT, imZeitfenster, JE_LAUF_MAX, mailFertig, platzhalterWerte, postEintragId, POST_GRENZEN,
-  rueckflussArt, SENDET_HAENGT_MS, sequenzFollowupId, zaehlerSchluessel, ART14_VORGABE, ERSTANSPRACHE_SPERRE_TAGE, sendefehlerArt, stundenKontingent, berlinStunde, rueckoffMs, VERSUCHE_MAX,
+  rueckflussArt, SENDET_HAENGT_MS, sequenzFollowupId, zaehlerSchluessel, ART14_VORGABE, ERSTANSPRACHE_SPERRE_TAGE, sendefehlerArt, stundenKontingent, berlinStunde, rueckoffMs, VERSUCHE_MAX, kaltJeKampagneVon, kaltGesamtVon,
   type MotorEinstellungen, type PostEintrag, type RueckKopf,
 } from './kampagnen-post';
 import type { CrmBestand, FollowUp, FollowUpArt, Kampagne, KampagnenZiel, SequenzSchritt } from './typen';
@@ -55,6 +56,8 @@ export interface PostBestand {
   gemeldet: Record<string, string>;
   /** Willkommensstrecke (B-Prüfung, 02.11.): Stand des letzten Laufs — warum sie nichts tut bzw. wie viele Versuche scheiterten. Nur Zähler/Gründe. */
   willkommenLauf?: { am: string; grund?: string; gesendet: number; gescheitert: number };
+  /** 19.12.: vorab freigegebene Reihen je Kampagne (lib/crm/kampagnen-reihe.ts) — nur Kennungen und Fingerabdrücke, nie Texte oder Adressen. */
+  reihen?: Record<string, ReiheFreigabe>;
 }
 /** Je Kontakt: Start, gesendete Stufen; seit 02.11. auch gescheiterte Stufen (nie automatisch noch einmal) und die gesendeten Mails (Rückfluss). */
 export interface WillkommenEintrag {
@@ -82,6 +85,7 @@ function saeubern(roh: unknown): PostBestand {
     willkommen: o.willkommen && typeof o.willkommen === 'object' ? o.willkommen as PostBestand['willkommen'] : {},
     gemeldet: o.gemeldet && typeof o.gemeldet === 'object' ? Object.fromEntries(Object.entries(o.gemeldet).filter(([, t]) => typeof t === 'string')) : {},
     ...(o.willkommenLauf && typeof o.willkommenLauf === 'object' ? { willkommenLauf: o.willkommenLauf } : {}),
+    ...(o.reihen && typeof o.reihen === 'object' && Object.keys(reihenSaeubern(o.reihen)).length ? { reihen: reihenSaeubern(o.reihen) } : {}),
   };
 }
 
@@ -173,6 +177,10 @@ export interface ZielLage {
   /** Art. 18 · Werbesperre · Sperrliste · aus dem Bestand gefallen — dann nie im Stapel. */
   sperre?: string;
   fremddaten: boolean;
+  /** 19.12.: eine Mail-Einwilligung wurde widerrufen — ein Widerspruch; nie eine Kalt-Mail. */
+  widerspruch?: true;
+  /** 19.12.: Etikett der vorhandenen Herkunft (Kontakt bzw. Firma) — an jeder Kalt-Mail sichtbar. */
+  herkunft?: string;
   ampel: (k: Kanal) => KanalStatus;
   werte: ReturnType<typeof platzhalterWerte>;
   fund?: FundKurz;
@@ -225,6 +233,8 @@ export function zielLage(z: KampagnenZiel, kx: MotorKontext, absender?: string):
       ziel: z, name: k ? anzeigename(k) : 'Kontakt', ...(k?.email ? { email: k.email.toLowerCase() } : {}), ...(k?.telefon || k?.sms ? { telefon: k.telefon || k.sms } : {}),
       ...(k?.linkedin ? { linkedin: k.linkedin } : {}), ...(k?.firmaStadt || firma?.stadt ? { ort: k?.firmaStadt || firma?.stadt } : {}), ...(k ? { kontaktId: k.id } : {}),
       ...(sperre ? { sperre } : {}), fremddaten: !!k?.fremddaten,
+      ...((k?.einwilligungen ?? []).some(e => (e.kanal === 'mail' || e.kanal === 'newsletter' || e.kanal === 'einladung') && e.widerrufenAm) ? { widerspruch: true as const } : {}),
+      herkunft: herkunftEtikett(k?.herkunft),
       ampel: kanal => (k ? kanalStatus(k, kanal, { hatMandat: mitMandat(k.id), hatChance: mitChance(k.id) }) : { kanal, farbe: 'rot', grund: 'nicht in der Kartei' }),
       werte: platzhalterWerte({ anrede: k?.anrede, vorname: k?.vorname, nachname: k?.nachname, betrieb: firma?.name ?? k?.firma, bezirk: fund?.gebiet, befund: fund?.bewertung?.gruende.slice(0, 2).join(', '), absender, heute: kx.heute }),
       ...(fund ? { fund } : {}),
@@ -243,6 +253,7 @@ export function zielLage(z: KampagnenZiel, kx: MotorKontext, absender?: string):
   return {
     ziel: z, name: f?.name ?? 'Firma', ...(email ? { email } : {}), ...(telefon ? { telefon } : {}), ...(f?.linkedin ? { linkedin: f.linkedin } : {}), ...(f?.stadt ? { ort: f.stadt } : {}),
     ...(person ? { kontaktId: person.id } : {}), ...(sperre ? { sperre } : {}), fremddaten: !!f?.fremddaten || !!fund,
+    herkunft: herkunftEtikett(f?.herkunft),
     ampel: kanal => (f && (kanal === 'mail' || kanal === 'telefon') ? firmaKanalStatus(f, kanal, ctx) : kanalStatus(alsKontakt, kanal, ctx)),
     werte: platzhalterWerte({ anrede: person?.anrede, vorname: person?.vorname, nachname: person?.nachname, betrieb: f?.name, bezirk: fund?.gebiet ?? f?.bezirk, befund: fund?.bewertung?.gruende.slice(0, 2).join(', '), absender, heute: kx.heute }),
     ...(fund ? { fund } : {}),
@@ -251,8 +262,8 @@ export function zielLage(z: KampagnenZiel, kx: MotorKontext, absender?: string):
 
 // ── Takt: Sequenzen fortschreiben ───────────────────────────────────────────────────────────────────────────────────────────────────
 
-const FU_ART: Record<'anruf' | 'linkedin' | 'besuch', FollowUpArt> = { anruf: 'anruf', linkedin: 'linkedin', besuch: 'sonstig' };
-const KANAL_AMPEL: Record<SequenzSchritt['kanal'], Kanal | null> = { mail: 'mail', anruf: 'telefon', linkedin: 'linkedin', brief: 'brief', besuch: 'besuch' };
+const FU_ART: Record<'anruf' | 'linkedin' | 'besuch' | 'instagram', FollowUpArt> = { anruf: 'anruf', linkedin: 'linkedin', besuch: 'sonstig', instagram: 'sonstig' };
+const KANAL_AMPEL: Record<SequenzSchritt['kanal'], Kanal | null> = { mail: 'mail', anruf: 'telefon', linkedin: 'linkedin', brief: 'brief', besuch: 'besuch', instagram: null };
 
 /** Ein Ziel hängt nicht mehr an der Kampagne (aus der Liste genommen). */
 const nochZiel = (k: Kampagne, s: KampagnenZiel) => zieleDerKampagne(k).some(z => gleichesZiel(z, s));
@@ -388,8 +399,11 @@ export async function sequenzenFortschreiben(jetzt = new Date(), o: { kampagneId
         const rot = ampel?.farbe === 'rot' && ampel.grund !== 'keine Adresse';
         if (sch.kanal === 'mail' || sch.kanal === 'brief') {
           if (sch.kanal === 'mail' && (!lage.email || kx.ungueltig.has(ungueltigHash(lage.email)))) { k = standErsetzen(k, weiter(k, s, heute, am, 'uebersprungen')); z.weiter++; grund(!lage.email ? 'Mail übersprungen: keine Mail-Adresse' : 'Mail übersprungen: Adresse unzustellbar'); continue; }
+          // 19.12.: Kalt-Reihe auf eigenes Risiko — rote/gelbe Ampel nur an geschäftliche Adressen, Schalter an, kein Widerspruch (`kaltGrund`).
+          const reihe = post.reihen?.[k.id];
+          const kaltHier = sch.kanal === 'mail' && !!reihe?.kalt && !reihe.zurueck && ampel?.farbe !== 'gruen' && kaltGrund({ kalt: true, risikoAn: !!risiko, email: lage.email, widerspruch: lage.widerspruch }) === null;
           // Rote Ampel: nur im Playbook „eigenes Risiko“ (der Schalter wirkt bei der Freigabe und noch einmal beim Versand) — sonst nicht in den Stapel.
-          if (sch.kanal === 'mail' && rot && !risikoPlaybook(k)) { k = standErsetzen(k, weiter(k, s, heute, am, 'uebersprungen')); z.weiter++; grund('Mail übersprungen: Kanal-Ampel rot'); continue; }
+          if (sch.kanal === 'mail' && rot && !risikoPlaybook(k) && !kaltHier) { k = standErsetzen(k, weiter(k, s, heute, am, 'uebersprungen')); z.weiter++; grund('Mail übersprungen: Kanal-Ampel rot'); continue; }
           // Gelbe Ampel (M1, 01.11.): Entwurf ja, aber gekennzeichnet — nur einzeln freigebbar (nie in der Sammelfreigabe).
           const gelb = sch.kanal === 'mail' && ampel?.farbe === 'gelb' ? ampel.grund.slice(0, 200) : undefined;
           const id = postEintragId(k.id, s, sch.id);
@@ -397,7 +411,8 @@ export async function sequenzenFortschreiben(jetzt = new Date(), o: { kampagneId
             const f = entwurfFuellen(sch, lage.werte);
             neuePost.push({
               id, kampagneId: k.id, ziel: { art: s.art, id: s.id }, schrittId: sch.id, kanal: sch.kanal, an: { ...(sch.kanal === 'mail' ? { email: lage.email } : {}), name: lage.name, ...(lage.ort ? { ort: lage.ort } : {}) },
-              betreff: f.betreff, text: f.text, status: f.fehler ? 'fehler' : 'entwurf', ...(f.fehler ? { fehler: f.fehler } : {}), ...(sch.kanal === 'mail' && rot ? { risiko: true as const } : {}), ...(gelb ? { gelb } : {}), angelegt: am, geaendert: am,
+              betreff: f.betreff, text: f.text, status: f.fehler ? 'fehler' : 'entwurf', ...(f.fehler ? { fehler: f.fehler } : {}), ...(sch.kanal === 'mail' && rot ? { risiko: true as const } : {}), ...(gelb ? { gelb } : {}),
+              ...(kaltHier ? { kalt: true as const, ...(lage.herkunft ? { herkunft: lage.herkunft } : {}) } : {}), angelegt: am, geaendert: am,
             });
             z.entwuerfe++;
           }
@@ -409,7 +424,7 @@ export async function sequenzenFortschreiben(jetzt = new Date(), o: { kampagneId
         const fid = sequenzFollowupId(k.id, s, sch.id);
         if (!fuNach.has(fid)) {
           const kontakt = lage.kontaktId ? kx.kontakte.find(x => x.id === lage.kontaktId) : undefined;
-          const was = sch.kanal === 'anruf' ? `Anrufen${lage.telefon ? ` (${lage.telefon})` : ''}` : sch.kanal === 'linkedin' ? (rot ? 'LinkedIn: vernetzen (ohne Werbebotschaft)' : 'LinkedIn-Nachricht') : 'Vor Ort vorbeigehen';
+          const was = sch.kanal === 'anruf' ? `Anrufen${lage.telefon ? ` (${lage.telefon})` : ''}` : sch.kanal === 'linkedin' ? (rot ? 'LinkedIn: vernetzen (ohne Werbebotschaft)' : 'LinkedIn-Nachricht') : sch.kanal === 'instagram' ? 'Instagram: Profil öffnen und selbst schreiben/folgen' : 'Vor Ort vorbeigehen';
           const notiz = [sch.leitfaden?.trim(), sch.kanal === 'anruf' ? lage.fund?.leitfaden : undefined, ampel ? `Kanal-Ampel: ${ampel.grund}` : undefined, sch.kanal === 'besuch' ? 'Besuch: kein Fernkommunikationsmittel — kurz, nicht zur Stoßzeit, bei „Nein“ sofort Werbesperre setzen.' : undefined].filter(Boolean).join('\n\n');
           const fu: FollowUp = neuesFollowUp({
             id: fid, bezug: lage.kontaktId ? { art: 'kontakt', id: lage.kontaktId } : { art: 'firma', id: s.id }, ...(lage.kontaktId ? { kontaktId: lage.kontaktId } : {}),
@@ -458,8 +473,10 @@ export async function stapelFreigeben(e: { person: string; kampagneId: string; i
   const am = jetzt.toISOString();
   // Fund 15 (B-Prüfung, 02.11.): die Ampel gilt, wie sie JETZT steht — nicht, wie sie beim Anlegen des Entwurfs stand (Einwilligung widerrufen,
   // Sperre, neue Adresse). Ebenso: das Ziel muss noch an diesem Schritt stehen (sonst ginge eine Mail an ein beendetes Ziel).
-  const kx = await kontextLaden((await ladePost()).ungueltig, jetzt);
-  const jetztLage = new Map<string, { risiko: boolean; gelb?: string }>();
+  const postJetzt = await ladePost();
+  const kx = await kontextLaden(postJetzt.ungueltig, jetzt);
+  const reihe = postJetzt.reihen?.[k.id];
+  const jetztLage = new Map<string, { risiko: boolean; gelb?: string; kalt?: true }>();
   let n = 0, mitRisiko = false;
   await aenderePost(b => {
     const gewaehlt = b.eintraege.filter(x => ids.includes(x.id));
@@ -475,19 +492,22 @@ export async function stapelFreigeben(e: { person: string; kampagneId: string; i
       const a = lage.ampel('mail');
       const rot = a.farbe === 'rot' && a.grund !== 'keine Adresse';
       const gelb = a.farbe === 'gelb' ? a.grund.slice(0, 200) : undefined;
-      if (rot && !risikoPlaybook(k)) throw new MotorFehler(409, `„${x.an.name}“: Kanal-Ampel inzwischen rot (${a.grund}) — nicht freigebbar. Nichts freigegeben.`);
+      // 19.12.: Kalt-Reihe auf eigenes Risiko — dieselben Bedingungen wie beim Anlegen (geschäftliche Adresse, Schalter an, kein Widerspruch).
+      const kaltHier = a.farbe !== 'gruen' && !!reihe?.kalt && !reihe.zurueck && kaltGrund({ kalt: true, risikoAn: !!risiko, email: lage.email, widerspruch: lage.widerspruch }) === null;
+      if (rot && !risikoPlaybook(k) && !kaltHier) throw new MotorFehler(409, `„${x.an.name}“: Kanal-Ampel inzwischen rot (${a.grund}) — nicht freigebbar. Nichts freigegeben.`);
       if (rot && !risiko) throw new MotorFehler(409, `„${x.an.name}“: Kanal-Ampel rot — freigeben nur, wenn ein Inhaber „eigenes Risiko“ eingeschaltet hat (Homepage-Funde).`);
       if (rot) mitRisiko = true;
       // Gelbe Ampel (M1, 01.11.): nur einzeln — wer freigibt, soll den Grund gesehen haben. Seit 02.11. nach der Ampel von JETZT.
       if (gelb && ids.length > 1) throw new MotorFehler(409, `„${x.an.name}“: Kanal-Ampel gelb (${gelb}) — bitte einzeln freigeben, nicht in der Sammelfreigabe. Nichts freigegeben.`);
-      jetztLage.set(x.id, { risiko: rot, ...(gelb ? { gelb } : {}) });
+      if (kaltHier) mitRisiko = true;
+      jetztLage.set(x.id, { risiko: rot, ...(gelb ? { gelb } : {}), ...(kaltHier ? { kalt: true as const } : {}) });
     }
     n = gewaehlt.length;
     return { ...b, eintraege: b.eintraege.map(x => {
       if (!ids.includes(x.id)) return x;
       const l = jetztLage.get(x.id)!;
       const { risiko: _r, gelb: _g, hinweis: _h, versuche: _v, naechsterVersuch: _n, ...rest } = x;
-      return { ...rest, ...(l.risiko ? { risiko: true as const } : {}), ...(l.gelb ? { gelb: l.gelb } : {}), status: 'freigegeben' as const, freigabe: { von: e.person, am, postfach: p.id, ...(l.risiko && risiko ? { eigenesRisiko: risiko } : {}) }, geaendert: am };
+      return { ...rest, ...(l.risiko ? { risiko: true as const } : {}), ...(l.gelb ? { gelb: l.gelb } : {}), ...(l.kalt ? { kalt: true as const } : {}), status: 'freigegeben' as const, freigabe: { von: e.person, am, postfach: p.id, ...((l.risiko || l.kalt) && risiko ? { eigenesRisiko: risiko } : {}) }, geaendert: am };
     }) };
   }, { wer: e.wer, felder: () => ids.map(id => ({ id, felder: ['status', 'freigabe', ...(mitRisiko ? ['eigenes-risiko'] : [])] })) });
   // Die Sammelfreigabe zusätzlich als Manni-Entscheidung festhalten (dauerhaft, nur Kennung + Anzahl, nie Texte/Adressen).
@@ -496,6 +516,159 @@ export async function stapelFreigeben(e: { person: string; kampagneId: string; i
     { entscheidung: 'freigegeben', von: e.person, ergebnis: `${n} ${n === 1 ? 'Mail' : 'Mails'}${mitRisiko && risiko ? ` · auf eigenes Risiko (Schalter seit ${risiko.seit.slice(0, 10)})` : ''}`, at: am },
   )])).catch(() => { /* das Änderungsprotokoll trägt die Freigabe schon */ });
   return { freigegeben: n, eigenesRisiko: mitRisiko ? risiko : null };
+}
+
+// ── Ganze Reihe vorab freigeben (19.12.) · Kalt-Mail auf eigenes Risiko ─────────────────────────────────────────────────────────────
+// EIN Klick aus der eigenen Sitzung gibt die ganze Mail-Reihe frei: gespeichert werden nur Fingerabdrücke der Vorlagen je Schritt und der Empfänger
+// (Ziel + Adresse + Postfach). Der Takt setzt einen SPÄTER entstandenen Entwurf genau dann ohne Klick auf „freigegeben“, wenn alles dazu passt
+// (`reiheEntscheid`, lib/crm/kampagnen-reihe.ts) — sonst bleibt er Entwurf zum Einzelklick mit Hinweis. Gesendet wird danach unverändert über
+// `versenden` (Zeitfenster, Tagesgrenzen, Abmeldelink, `inboxSenden`). Aufrufer: NUR die Motor-Route (Sitzung, Dienstweg 403) und die Freigabe der
+// Karte „Kampagne aus Gesprächen“ (Sitzung, lib/manni/kampagne-aus-gespraechen-server.ts) — Wächter tests/kampagnen-reihe-vorab.test.ts.
+
+export interface ReiheErgebnis {
+  stufen: number; ziele: number; draussen: Record<string, number>; kalt: number; herkunft: Record<string, number>; automatik: boolean; freigegeben: number;
+}
+
+/** Die Reihe einer Kampagne vorab freigeben (Person der Sitzung, eigenes Business-Postfach). Alles oder nichts; ersetzt eine frühere Vorab-Freigabe. */
+export async function reiheVorabFreigeben(e: { person: string; kampagneId: string; postfach: string; kalt?: boolean; wer: Wer }, jetzt = new Date()): Promise<ReiheErgebnis> {
+  const { darfSteuern } = await import('@/lib/zugang/steuern');
+  if (!(await darfSteuern(e.person))) throw new MotorFehler(403, 'Vorab freigeben darf nur, wer die Markttraktion steuert (kein Konto „nur Business“).');
+  const crm = await ladeCrm();
+  const k = crm.kampagnen.find(x => x.id === e.kampagneId && !x.geloeschtAm);
+  if (!k) throw new MotorFehler(404, 'Diese Kampagne gibt es nicht (mehr).');
+  const mails = (k.sequenz ?? []).filter(s => s.kanal === 'mail' && s.betreff && s.text);
+  if (!mails.length) throw new MotorFehler(409, 'Die Kampagne hat keine Mail-Schritte mit Betreff und Text — nichts vorab freizugeben.');
+  const { ladePostfach } = await import('@/lib/postfach/register');
+  const { formularPostfachBereichOk } = await import('./formulare');
+  const p = await ladePostfach(e.person, e.postfach);
+  if (!p || p.quelle === 'whatsapp') throw new MotorFehler(403, 'Freigegeben wird über eines deiner eigenen Postfächer.');
+  if (!formularPostfachBereichOk(p.bereich)) throw new MotorFehler(403, 'Kampagnen-Mails gehen nur über ein Postfach im Business-Bereich — nie aus einem Privat-Postfach.');
+  const risiko = await eigenesRisiko();
+  if (e.kalt) {
+    if (!risiko) throw new MotorFehler(409, 'Kalt-Mail nur, wenn ein Inhaber „eigenes Risiko“ eingeschaltet hat.');
+    const zuViele = kaltReihePruefen(mails.length);
+    if (zuViele) throw new MotorFehler(409, zuViele);
+  }
+  const post = await ladePost();
+  const kx = await kontextLaden(post.ungueltig, jetzt);
+  const am = jetzt.toISOString();
+  const stufen = Object.fromEntries(mails.map(s => [s.id, vorlageAbdruck({ kampagneId: k.id, schrittId: s.id, betreff: s.betreff!, text: s.text! })]));
+  const ziele: Record<string, string> = {}, herkunft: Record<string, number> = {}, draussen: Record<string, number> = {};
+  let kalt = 0;
+  const raus = (g: string) => { draussen[g] = (draussen[g] ?? 0) + 1; };
+  for (const z of zieleDerKampagne(k)) {
+    const lage = zielLage(z, kx);
+    if (lage.sperre) { raus(lage.sperre); continue; }
+    if (!lage.email) { raus('keine Mail-Adresse'); continue; }
+    if (kx.ungueltig.has(ungueltigHash(lage.email))) { raus('Adresse unzustellbar'); continue; }
+    const a = lage.ampel('mail');
+    if (a.farbe !== 'gruen') {
+      const g = e.kalt ? kaltGrund({ kalt: true, risikoAn: !!risiko, email: lage.email, widerspruch: lage.widerspruch }) : `Kanal-Ampel ${a.farbe}`;
+      if (g) { raus(g); continue; }
+      kalt++;
+      const h = lage.herkunft ?? 'Herkunft nicht vermerkt';
+      herkunft[h] = (herkunft[h] ?? 0) + 1;
+    }
+    ziele[zielKey(z)] = zielAbdruck({ kampagneId: k.id, ziel: z, email: lage.email, postfach: p.id });
+  }
+  if (Object.keys(ziele).length > REIHE_ZIELE_MAX) throw new MotorFehler(413, `Höchstens ${REIHE_ZIELE_MAX} Ziele je Vorab-Freigabe — die Kampagne bitte teilen.`);
+  const automatik = !!post.einstellungen.reihenAutomatik;
+  const reihe: ReiheFreigabe = { von: e.person, am, postfach: p.id, automatik, stufen, ziele, ...(e.kalt && risiko ? { kalt: risiko } : {}), ...(Object.keys(herkunft).length ? { herkunft } : {}) };
+  await aenderePost(b => ({ ...b, reihen: { ...(b.reihen ?? {}), [k.id]: reihe } }), { wer: e.wer, felder: () => [{ id: `reihe:${k.id}`, felder: ['reihen', ...(e.kalt ? ['kalt-eigenes-risiko'] : [])] }] });
+  await import('@/lib/manni/entscheidungen').then(m => m.haltFest([m.entscheidungEintrag(
+    { id: `kr-${k.id}-${jetzt.getTime()}`, werkzeug: 'kampagnen_reihe', gruppe: 'markttraktion', titel: `Mail-Reihe vorab freigegeben (${mails.length} ${mails.length === 1 ? 'Mail' : 'Mails'})`, person: e.person, bezug: { art: 'kampagne', id: k.id } },
+    { entscheidung: 'freigegeben', von: e.person, ergebnis: `${Object.keys(ziele).length} Ziele${e.kalt && risiko ? ` · ${KALT_RISIKO_TEXT} (Schalter seit ${risiko.seit.slice(0, 10)})` : ''}${automatik ? '' : ' · Automatik aus — Entwürfe bleiben zum Klick'}`, at: am },
+  )])).catch(() => { /* das Änderungsprotokoll trägt die Freigabe schon */ });
+  const r = await reihenFreigeben(jetzt, { kampagneId: k.id });
+  return { stufen: mails.length, ziele: Object.keys(ziele).length, draussen, kalt, herkunft, automatik, freigegeben: r.freigegeben };
+}
+
+/** Die Vorab-Freigabe einer Kampagne zurücknehmen (bleibt als Nachweis stehen) — wer steuern darf, aus der Sitzung. Bereits freigegebene Mails bleiben. */
+export async function reiheZuruecknehmen(e: { person: string; kampagneId: string; wer: Wer }, jetzt = new Date()): Promise<boolean> {
+  let da = false;
+  await aenderePost(b => {
+    const r = b.reihen?.[e.kampagneId];
+    if (!r || r.zurueck) return b;
+    da = true;
+    return { ...b, reihen: { ...b.reihen, [e.kampagneId]: { ...r, zurueck: { am: jetzt.toISOString(), von: e.person } } } };
+  }, { wer: e.wer, felder: () => [{ id: `reihe:${e.kampagneId}`, felder: ['reihen'] }] });
+  return da;
+}
+
+/** Schalter der Instanz „Automatische Kampagnen-Reihen“ (Vorgabe AUS) — der Aufrufer prüft: Inhaber aus seiner Sitzung. */
+export async function reihenSchalterSetzen(an: boolean, person: string, wer: Wer, jetzt = new Date()): Promise<boolean> {
+  const b = await aenderePost(p => {
+    const { reihenAutomatik: alt, ...rest } = p.einstellungen;
+    return { ...p, einstellungen: an ? { ...rest, reihenAutomatik: alt ?? { an: true as const, seit: jetzt.toISOString(), von: person } } : rest };
+  }, { wer });
+  return !!b.einstellungen.reihenAutomatik;
+}
+
+/**
+ * Takt: Entwürfe aus vorab freigegebenen Reihen ohne Klick freigeben — nur, was `reiheEntscheid` erlaubt. Kein Modell, kein Netz (außer dem Postfach-
+ * Register). Was nicht passt, bleibt Entwurf und trägt den Grund als Hinweis (Einzelklick wie bisher).
+ */
+export async function reihenFreigeben(jetzt = new Date(), o: { kampagneId?: string } = {}): Promise<{ freigegeben: number; einzeln: number }> {
+  const z = { freigegeben: 0, einzeln: 0 };
+  const post = await ladePost();
+  const reihen = post.reihen ?? {};
+  const kandidaten = post.eintraege.filter(x => x.status === 'entwurf' && x.kanal === 'mail' && x.schrittId !== FUND_SCHRITT && reihen[x.kampagneId] && (!o.kampagneId || x.kampagneId === o.kampagneId));
+  if (!kandidaten.length) return z;
+  const schalter = post.einstellungen.reihenAutomatik;
+  const { auftragGesperrt } = await import('@/lib/agenten/einstellung');
+  const angehalten = await auftragGesperrt({ name: 'kampagnen-reihen' }).then(s => !!s, () => true);
+  const { darfSteuern } = await import('@/lib/zugang/steuern');
+  const { ladePostfach } = await import('@/lib/postfach/register');
+  const { formularPostfachBereichOk } = await import('./formulare');
+  const risiko = await eigenesRisiko();
+  const kx = await kontextLaden(post.ungueltig, jetzt);
+  const darfMerk = new Map<string, boolean>(), pfMerk = new Map<string, boolean>();
+  const entscheide = new Map<string, { frei: true; kalt: boolean; rot: boolean; herkunft?: string } | { frei: false; grund: string }>();
+  for (const x of kandidaten) {
+    const r = reihen[x.kampagneId];
+    const k = kx.crm.kampagnen.find(y => y.id === x.kampagneId && !y.geloeschtAm);
+    const sch = k?.sequenz?.find(s => s.id === x.schrittId);
+    if (!k || k.status !== 'aktiv' || !sch || sch.kanal !== 'mail') { entscheide.set(x.id, { frei: false, grund: 'Kampagne bzw. Schritt läuft nicht' }); continue; }
+    const st = (k.zielStaende ?? []).find(y => gleichesZiel(y, x.ziel));
+    if (!nochZiel(k, x.ziel) || !st || st.status !== 'wartet' || schrittVon(k, st)?.id !== x.schrittId) { entscheide.set(x.id, { frei: false, grund: 'das Ziel steht nicht mehr an diesem Schritt' }); continue; }
+    const zst = zustaendig(k.zustaendig, weltDerKampagne(k));
+    const absender = zst && zst !== BEIDE ? nameVon(zst).split(/\s+/)[0] : undefined;
+    const lage = zielLage(x.ziel, kx, absender);
+    if (lage.sperre) { entscheide.set(x.id, { frei: false, grund: lage.sperre }); continue; }
+    // Der Entwurf muss GENAU der Text sein, den die Vorlage heute ergibt (keine Hand-Änderung, keine geänderten Werte).
+    const f = entwurfFuellen(sch, lage.werte);
+    const gleicherText = !f.fehler && f.betreff === x.betreff && f.text === x.text;
+    if (!darfMerk.has(r.von)) darfMerk.set(r.von, await darfSteuern(r.von));
+    const pk = `${r.von}|${r.postfach}`;
+    if (!pfMerk.has(pk)) pfMerk.set(pk, await ladePostfach(r.von, r.postfach).then(pf => !!pf && pf.quelle !== 'whatsapp' && formularPostfachBereichOk(pf.bereich), () => false));
+    const a = lage.ampel('mail');
+    const farbe: 'gruen' | 'gelb' | 'rot' = a.farbe === 'gruen' ? 'gruen' : a.farbe === 'gelb' ? 'gelb' : 'rot';
+    const kaltOk = !!r.kalt && kaltGrund({ kalt: true, risikoAn: !!risiko, email: lage.email, widerspruch: lage.widerspruch }) === null;
+    const grund = !gleicherText ? 'Entwurf weicht vom freigegebenen Wortlaut ab' : reiheEntscheid({
+      reihe: r, schalterAn: !!schalter && schalter.seit <= r.am, angehalten, darf: darfMerk.get(r.von)!, postfachOk: pfMerk.get(pk)!,
+      vorlage: { kampagneId: k.id, schrittId: sch.id, betreff: sch.betreff ?? '', text: sch.text ?? '' }, ziel: x.ziel, email: x.an.email === lage.email ? lage.email : undefined,
+      bearbeitet: !!x.bearbeitet, fehler: !!x.fehler, ampel: farbe, kaltOk,
+    });
+    entscheide.set(x.id, grund ? { frei: false, grund } : { frei: true, kalt: farbe !== 'gruen', rot: farbe === 'rot', ...(farbe !== 'gruen' && lage.herkunft ? { herkunft: lage.herkunft } : {}) });
+  }
+  const am = jetzt.toISOString();
+  const frei: string[] = [];
+  await aenderePost(b => ({ ...b, eintraege: b.eintraege.map(x => {
+    const d = entscheide.get(x.id);
+    const r = b.reihen?.[x.kampagneId];
+    if (!d || !r || x.status !== 'entwurf' || kandidaten.find(y => y.id === x.id)?.geaendert !== x.geaendert) return x;
+    if (!d.frei) {
+      const hinweis = `Vorab-Freigabe greift nicht (${d.grund}) — bitte einzeln prüfen und freigeben.`;
+      if (x.hinweis === hinweis) return x;
+      z.einzeln++;
+      return { ...x, hinweis, geaendert: am };
+    }
+    frei.push(x.id); z.freigegeben++;
+    const { hinweis: _h, versuche: _v, naechsterVersuch: _n, ...rest } = x;
+    return { ...rest, ...(d.rot ? { risiko: true as const } : {}), ...(d.kalt ? { kalt: true as const, ...(d.herkunft ? { herkunft: d.herkunft } : {}) } : {}), status: 'freigegeben' as const,
+      freigabe: { von: r.von, am, postfach: r.postfach, vorab: true as const, ...(d.kalt && r.kalt && risiko ? { eigenesRisiko: risiko } : {}) }, geaendert: am };
+  }) }), { wer: { art: 'system' }, felder: () => frei.map(id => ({ id, felder: ['status', 'freigabe', 'vorab'] })) });
+  return z;
 }
 
 /**
@@ -610,6 +783,13 @@ export function sendeSperre(x: PostEintrag, k: Kampagne | undefined, lage: ZielL
   if (lage.email && ungueltig.has(ungueltigHash(lage.email))) return { art: 'sperre', text: 'Die Adresse ist als unzustellbar vermerkt.' };
   if (!lage.email || lage.email !== x.an.email) return { art: 'vorlaeufig', text: 'Die Mail-Adresse des Ziels hat sich geändert — bitte prüfen und erneut freigeben.' };
   const a = lage.ampel('mail');
+  // 19.12.: eine Kalt-Mail (Ampel nicht grün, auf eigenes Risiko) wird beim Versand noch einmal geprüft — Schalter, geschäftliche Adresse, kein Widerspruch.
+  if (x.kalt && a.farbe !== 'gruen') {
+    const g = kaltGrund({ kalt: true, risikoAn: !!risiko, email: lage.email, widerspruch: lage.widerspruch });
+    if (g) return { art: 'vorlaeufig', text: `Nicht gesendet: Kalt-Mail nicht mehr zulässig (${g}).` };
+    if (!x.freigabe?.eigenesRisiko) return { art: 'vorlaeufig', text: 'Nicht gesendet: Kalt-Mail ohne Freigabe auf eigenes Risiko — bitte erneut freigeben.' };
+    return null;
+  }
   if (a.farbe === 'rot' && a.grund !== 'keine Adresse') {
     // Die Mail eines Homepage-Funds trägt ihre Freigabe „auf eigenes Risiko“ aus dem Manni-Stapel (wie bis 01.11. der direkte Weg) — für jedes Funde-Profil.
     if (!risikoPlaybook(k) && !x.fundId) return { art: 'vorlaeufig', text: `Nicht gesendet: Kanal-Ampel inzwischen rot (${a.grund}) — erst klären, dann erneut freigeben.` };
@@ -673,6 +853,12 @@ export async function versenden(jetzt = new Date()): Promise<{ gesendet: number;
       const lauf = jeLauf.get(s) ?? 0;
       const proStunde = stundenKontingent({ tagesgrenze: b.einstellungen.tagesgrenze, heuteGesendet: tage[s] ?? 0, dieseStunde: dieseStunde.get(s) ?? 0, stunde });
       if ((tage[s] ?? 0) >= b.einstellungen.tagesgrenze || lauf >= Math.min(JE_LAUF_MAX, proStunde)) return x;
+      // 19.12.: Kalt-Mails zusätzlich je Kampagne und je Instanz und Tag (Vorgaben 30 / 100) — die Grenze je Postfach gilt weiter.
+      if (x.kalt) {
+        const kk = kaltSchluessel(tag, x.kampagneId), kg = kaltGesamtSchluessel(tag);
+        if ((tage[kk] ?? 0) >= kaltJeKampagneVon(b.einstellungen) || (tage[kg] ?? 0) >= kaltGesamtVon(b.einstellungen)) return x;
+        tage[kk] = (tage[kk] ?? 0) + 1; tage[kg] = (tage[kg] ?? 0) + 1;
+      }
       tage[s] = (tage[s] ?? 0) + 1; jeLauf.set(s, lauf + 1);
       const { hinweis: _h, ...rest } = x;
       const n = { ...rest, status: 'sendet' as const, sendetSeit: am, geaendert: am };
@@ -692,10 +878,12 @@ export async function versenden(jetzt = new Date()): Promise<{ gesendet: number;
     const lage = zielLage(x.ziel, kx);
     const s = zaehlerSchluessel(tag, x.freigabe!.von, x.freigabe!.postfach);
     // Was nicht rausging, verbraucht kein Kontingent (Fund 16): der Zähler geht in derselben Sperre zurück.
-    const ergebnis = async (teil: Partial<PostEintrag>, zurueck = true) => aenderePost(b => ({
-      ...b, eintraege: b.eintraege.map(y => (y.id === x.id ? { ...y, ...teil, geaendert: new Date().toISOString() } : y)),
-      ...(zurueck && (b.tage[s] ?? 0) > 0 ? { tage: { ...b.tage, [s]: b.tage[s] - 1 } } : {}),
-    }), { wer: { art: 'person', person: x.freigabe!.von } });
+    const ergebnis = async (teil: Partial<PostEintrag>, zurueck = true) => aenderePost(b => {
+      const tage = { ...b.tage };
+      const runter = (sl: string) => { if ((tage[sl] ?? 0) > 0) tage[sl] = tage[sl] - 1; };
+      if (zurueck) { runter(s); if (x.kalt) { runter(kaltSchluessel(tag, x.kampagneId)); runter(kaltGesamtSchluessel(tag)); } }
+      return { ...b, eintraege: b.eintraege.map(y => (y.id === x.id ? { ...y, ...teil, geaendert: new Date().toISOString() } : y)), tage };
+    }, { wer: { art: 'person', person: x.freigabe!.von } });
     const sperre = sendeSperre(x, k, lage, risiko, kx.ungueltig);
     if (sperre?.art === 'sperre') { await ergebnis({ status: 'gesperrt', fehler: sperre.text, sendetSeit: undefined }); z.gesperrt++; continue; }
     if (sperre?.art === 'veraltet') { await ergebnis({ status: 'verworfen', hinweis: sperre.text, sendetSeit: undefined }); z.gesperrt++; continue; }
@@ -1044,7 +1232,7 @@ export async function postAufraeumen(jetzt = new Date()): Promise<number> {
 
 /** Herzschlag des Motors (Fund 5, B-Prüfung 02.11.) — je Teil der letzte gute Lauf und die Fehler in Folge. Nur Zeiten und Zähler, nie Inhalte. */
 export const MOTOR_LAUF = 'kampagnen-motor-lauf';
-export const MOTOR_TEILE = ['fortschreiben', 'rueckfluss', 'versand', 'aufraeumen', 'willkommen', 'willkommen-rueckfluss'] as const;
+export const MOTOR_TEILE = ['fortschreiben', 'rueckfluss', 'versand', 'aufraeumen', 'willkommen', 'willkommen-rueckfluss', 'reihen'] as const;
 export type MotorTeil = typeof MOTOR_TEILE[number];
 export interface MotorLauf { zuletzt: string; teile: Partial<Record<MotorTeil, { ok?: string; fehler?: { seit: string; n: number } }>> }
 
@@ -1081,6 +1269,8 @@ export async function motorImTakt(jetzt = new Date(), o: { sofort?: boolean } = 
   try {
     await teil('fortschreiben', () => sequenzenFortschreiben(jetzt));
     await teil('rueckfluss', () => rueckfluss(jetzt));
+    // 19.12.: nach dem Rückfluss (eine Antwort beendet das Ziel zuerst), vor dem Versand — vorab freigegebene Reihen.
+    await teil('reihen', () => reihenFreigeben(jetzt));
     await teil('versand', () => versenden(jetzt));
     await teil('aufraeumen', () => postAufraeumen(jetzt));
     const w = await import('./willkommen');

@@ -289,7 +289,7 @@ describe('Fund 5 · Motor mit Wache', () => {
     await M.motorImTakt(MONTAG_06, { sofort: true });
     const lauf = await db.loadJson<{ zuletzt: string; teile: Record<string, { ok?: string }> }>('kampagnen-motor-lauf');
     expect(lauf?.zuletzt).toBe(MONTAG_06.toISOString());
-    expect(Object.keys(lauf!.teile).sort()).toEqual(['aufraeumen', 'fortschreiben', 'rueckfluss', 'versand', 'willkommen', 'willkommen-rueckfluss']);
+    expect(Object.keys(lauf!.teile).sort()).toEqual(['aufraeumen', 'fortschreiben', 'reihen', 'rueckfluss', 'versand', 'willkommen', 'willkommen-rueckfluss']);
     const { kampagnenMotorBefunde } = await import('@/lib/hoi/lage');
     const basis = { zuletzt: 'x', minutenSeit: 3, fehlerTeile: [], freigegeben: 0, fehler: 0, unklar: 0, sequenzen: 1 };
     expect(kampagnenMotorBefunde(basis)[0].ampel).toBe('gruen');

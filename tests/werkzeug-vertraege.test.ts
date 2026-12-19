@@ -41,7 +41,7 @@ import { LESEND_VOR_V3, FREMD_VOR_V3, GEKAPSELT_VOR_V3, KATEGORIE_VOR_V3 } from 
 /** Werkzeuge, die nach V3 dazukamen — ihre Einordnung steht in lib/werkzeuge/einordnung.ts; der Altbestand bleibt bit-gleich (Abschnitt b). */
 const NEU_SEIT_V3: ReadonlySet<string> = new Set(['aktion_vorbereiten',
   // 18.12.: Vorgangs-Gedächtnis (frühere Gespräche nachlesen) und eigene Regeln in Worten (Karte zum Ja).
-  'fruehere_gespraeche', 'regel_anlegen', 'recht_lage', 'vertrag_checkliste', 'recht_vorschlag',
+  'fruehere_gespraeche', 'regel_anlegen', 'claude_auftrag', 'lernsatz_merken', 'recht_lage', 'vertrag_checkliste', 'recht_vorschlag',
   // 13.12. Vision Control: Manni öffnet eine Ansicht auf der Bühne (nur Navigation).
   'ansicht_zeigen',
   // 13.12. Vision Control A2: Manni liest die Aufgaben-Lage und ändert eine Aufgabe.
@@ -88,6 +88,8 @@ const NEU_SEIT_V3: ReadonlySet<string> = new Set(['aktion_vorbereiten',
   'gespraeche_muster', 'kampagne_aus_gespraechen_vorbereiten',
   // 19.12. Follow-up-Regel (lib/manni/followup-regel-werkzeuge.ts): Karte (frei nur per Klick aus der Sitzung), eigene Regeln lesen, eigene Regel abbrechen.
   'followup_regel_vorbereiten', 'followup_regeln_lage', 'followup_regel_abbrechen',
+  // 19.12. spät Mehrkanal-Ablauf je Leadgruppe (lib/manni/mehrkanal-server.ts): Karte (frei nur per Klick aus der Sitzung).
+  'mehrkanal_ablauf_vorbereiten',
   // 19.12. (Versand über das Postfach der Gesellschaft): Angebot/Rechnung mit PDF als Karte, eigene Postfächer lesen.
   'beleg_mail_vorbereiten', 'postfaecher_lage',
   // 19.12. Abdeckung P4 (Kalender, Aufgaben, Planung): Aufgabe/Projekt ablegen (Klasse loeschen, immer Karte) · Fokus-Zähler starten/beenden (Karte).

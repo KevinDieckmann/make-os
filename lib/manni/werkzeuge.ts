@@ -28,6 +28,8 @@ import { ABLAUF_WERKZEUGE } from '@/lib/manni/ablauf-werkzeuge';
 import { MAIL_WERKZEUGE } from '@/lib/manni/mail-entwurf';
 import { MAIL_NEU_WERKZEUG, MAIL_NEU_WERKZEUGE } from '@/lib/manni/mail-neu';
 import { FOLLOWUP_REGEL_WERKZEUGE } from '@/lib/manni/followup-regel-werkzeuge';
+import { MEHRKANAL_WERKZEUGE } from '@/lib/manni/mehrkanal-server';
+import { BRAIN_AUFTRAG_WERKZEUGE } from '@/lib/manni/brain-auftraege';
 import { TERMIN_WERKZEUGE } from '@/lib/manni/termin-werkzeug';
 import { TERMIN_VERKNUEPFEN_WERKZEUGE } from '@/lib/manni/termin-verknuepfen';
 import { PLANUNG_WERKZEUGE } from '@/lib/manni/planung-werkzeuge';
@@ -1221,6 +1223,10 @@ export const WERKZEUGE: Record<string, { gruppe: string; lauf: Lauf }> = {
   [MAIL_NEU_WERKZEUG]: { gruppe: MAIL_NEU_WERKZEUGE[MAIL_NEU_WERKZEUG].gruppe, lauf: nurImHaushalt(MAIL_NEU_WERKZEUGE[MAIL_NEU_WERKZEUG].lauf) },
   // 19.12.: Follow-up-Regel (lib/manni/followup-regel-werkzeuge.ts) — Karte, eigene Regeln lesen, abbrechen; prüfen Person, Haushalt und Sicht selbst.
   ...FOLLOWUP_REGEL_WERKZEUGE,
+  // 19.12. spät: Mehrkanal-Ablauf je Leadgruppe als Karte (lib/manni/mehrkanal-server.ts) — prüft Person, Haushalt, Sicht und darfSteuern selbst.
+  ...MEHRKANAL_WERKZEUGE,
+  // 19.12. spät: Auftrag für Claude und Lernsatz ins Brain (lib/manni/brain-auftraege.ts) — Karte; geschrieben erst auf das Ja, prüfen die Person selbst.
+  ...BRAIN_AUFTRAG_WERKZEUGE,
   // 19.12. (Versand über das Postfach der Gesellschaft): Angebot/Rechnung mit PDF als Karte, eigene Postfächer lesen — beide prüfen Person und Haushalt selbst.
   beleg_mail_vorbereiten: { gruppe: MAIL_NEU_WERKZEUGE.beleg_mail_vorbereiten.gruppe, lauf: nurImHaushalt(MAIL_NEU_WERKZEUGE.beleg_mail_vorbereiten.lauf) },
   postfaecher_lage: { gruppe: MAIL_NEU_WERKZEUGE.postfaecher_lage.gruppe, lauf: nurImHaushalt(MAIL_NEU_WERKZEUGE.postfaecher_lage.lauf) },

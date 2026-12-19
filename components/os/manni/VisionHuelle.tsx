@@ -26,6 +26,7 @@ import { StadtBlick } from './StadtBlick';
 import { useVisionSeiten, useVisionSeitenTasten } from './vision-seiten';
 import { blattDazu, type BlattSeite } from './handy';
 import { assistentName } from '@/lib/make-one/assistent';
+import { useKlarSteuerung } from './klar-buehne';
 
 const VARIABLEN = ['--vision-akzent', '--vision-glas', '--vision-buehne'] as const;
 
@@ -46,6 +47,8 @@ export function VisionHuelle() {
   // Seiten einklappen (19.12.): Merker am <html> aktuell halten, Tasten ⌥1 · ⌥2 · ⌥0 — nur wenn Vision Control an ist.
   useVisionSeiten();
   useVisionSeitenTasten(an && breit);
+  // Klarer Bildschirm (19.12. spät): welche Tafeln schweben gerade — Merkmale am <html> (klar-buehne.ts, Regel rein in klar-zustand.ts).
+  useKlarSteuerung(an && breit && !handy);
 
   // Merkmale am <html>: Modus (Stimmung) und Lage (Ruhe/offen) — die Regeln in app/globals.css › „Vision Control · Hülle“.
   useEffect(() => {

@@ -27,6 +27,7 @@ import { istEnde, sequenzPruefen, sequenzSaeubern, SEQUENZ_GRENZEN } from '@/lib
 import { preisteileVon, preiseText } from '@/lib/crm/produkt-karte';
 import { suchNorm } from '@/lib/text/such-norm';
 import { POSTFACH_ID } from '@/lib/postfach/typen';
+import { herkunftEtikett, istGeschaeftlich, KALT_RISIKO_TEXT } from '@/lib/crm/kampagnen-reihe';
 
 export const KAG_WERKZEUG = 'kampagne_aus_gespraechen_vorbereiten';
 export const KAG_MUSTER_WERKZEUG = 'gespraeche_muster';
@@ -62,14 +63,14 @@ export function zielRegelnAus(i: Record<string, unknown>): { ok: true; r: ZielRe
 }
 
 /** Die Regeln als ein Satz für die Karte (eigene Worte, keine Namen). Rein. */
-export function regelnText(r: ZielRegeln, n: number): string {
+export function regelnText(r: ZielRegeln, n: number, kalt = false): string {
   return [
     r.nurGespraechspartner ? `Gesprächspartner der letzten ${n} Gespräche` : 'alle Personen der Kartei',
     r.branchen.length ? `Branche: ${r.branchen.join(' oder ')}` : '',
     r.phasen.length ? `Phase: ${r.phasen.map(p => LIFECYCLE_LABEL[p]).join(' oder ')}` : '',
     r.einwand.length ? `Einwand im Gespräch: ${r.einwand.map(e => EINWAND_NAME[e]).join(' oder ')}` : '',
     r.ohneKunden ? 'ohne laufende Kunden' : '',
-    'nur mit grüner Kanal-Ampel für Werbe-Mail',
+    kalt ? 'grüne Kanal-Ampel, dazu Kalt-Mail auf eigenes Risiko an geschäftliche Adressen (nie Freemail, nie Werbesperre/Widerspruch)' : 'nur mit grüner Kanal-Ampel für Werbe-Mail',
   ].filter(Boolean).join(' · ');
 }
 
@@ -83,10 +84,16 @@ export const AUSSCHLUSS = {
   gelb: 'Kanal-Ampel gelb — nur einzeln nach Klärung',
   kreis: 'engster Kreis (A) — persönlich, nie automatisch',
   laeuft: 'läuft schon in einer anderen Mail-Reihe',
+  // 19.12.: nur bei Kalt-Mail auf eigenes Risiko — an Freemail-Adressen geht nie eine Kalt-Mail.
+  freemail: 'Freemail-Adresse — keine Kalt-Mail (nur geschäftliche Adressen)',
 } as const;
 export type AusschlussGrund = keyof typeof AUSSCHLUSS;
 
-export interface ZielKontext { crm: Pick<CrmBestand, 'firmen' | 'mandate' | 'chancen' | 'kampagnen'>; /** Die eigene Kampagne zählt nicht als „läuft schon“ (Fortsetzen nach einem Abbruch). */ ohneKampagne?: string }
+export interface ZielKontext {
+  crm: Pick<CrmBestand, 'firmen' | 'mandate' | 'chancen' | 'kampagnen'>; /** Die eigene Kampagne zählt nicht als „läuft schon“ (Fortsetzen nach einem Abbruch). */ ohneKampagne?: string;
+  /** 19.12.: Kalt-Mail auf eigenes Risiko („eigenes Risiko“ an) — rote/gelbe Ampel bleibt drin, wenn die Adresse geschäftlich ist und nichts widerrufen wurde. */
+  kalt?: boolean;
+}
 
 const KENNUNG_NEU = /^c-[a-z0-9-]{4,60}$/;
 
@@ -106,17 +113,38 @@ export function zielGrund(k: Kontakt, ctx: ZielKontext): AusschlussGrund | null 
     hatChance: ctx.crm.chancen.some(c => OFFENE_STUFEN.includes(c.stufe) && c.kontaktIds.includes(k.id)),
     ...(firma ? { firma } : {}),
   });
-  if (st.farbe === 'rot') return 'rot';
-  if (st.farbe === 'gelb') return 'gelb';
+  if (st.farbe !== 'gruen' && !kaltDrin(k, adresse, ctx)) {
+    if (ctx.kalt && !istGeschaeftlich(adresse) && !widerrufen(k)) return 'freemail';
+    return st.farbe === 'rot' ? 'rot' : 'gelb';
+  }
   if (k.kreis === 'A') return 'kreis';
   if (ctx.crm.kampagnen.some(c => c.id !== ctx.ohneKampagne && c.status === 'aktiv' && !c.geloeschtAm && !!c.sequenz?.length && (c.zielStaende ?? []).some(s => s.art === 'kontakt' && s.id === k.id && !istEnde(s)))) return 'laeuft';
   return null;
 }
 
-export interface Zielliste { ids: string[]; kandidaten: number; ausschluss: Partial<Record<AusschlussGrund, number>> }
+/** Eine Mail-Einwilligung wurde widerrufen = Widerspruch — nie eine Kalt-Mail. Rein. */
+const widerrufen = (k: Kontakt): boolean => (k.einwilligungen ?? []).some(e => (e.kanal === 'mail' || e.kanal === 'newsletter' || e.kanal === 'einladung') && !!e.widerrufenAm);
+/** Bleibt die Person trotz nicht grüner Ampel als Kalt-Mail drin? (Schalter an, geschäftliche Adresse, kein Widerspruch.) Rein. */
+const kaltDrin = (k: Kontakt, adresse: string, ctx: ZielKontext): boolean => !!ctx.kalt && istGeschaeftlich(adresse) && !widerrufen(k);
+/** Ist diese (zugelassene) Person nur als Kalt-Mail dabei? Rein. */
+export function nurKalt(k: Kontakt, ctx: ZielKontext): boolean {
+  if (!ctx.kalt) return false;
+  const firma = k.firmaId ? ctx.crm.firmen.find(f => f.id === k.firmaId) : undefined;
+  return kanalStatus(k, 'mail', {
+    hatMandat: ctx.crm.mandate.some(m => m.status === 'aktiv' && m.kontaktIds.includes(k.id)),
+    hatChance: ctx.crm.chancen.some(c => OFFENE_STUFEN.includes(c.stufe) && c.kontaktIds.includes(k.id)),
+    ...(firma ? { firma } : {}),
+  }).farbe !== 'gruen';
+}
+
+export interface Zielliste {
+  ids: string[]; kandidaten: number; ausschluss: Partial<Record<AusschlussGrund, number>>;
+  /** 19.12.: davon Kalt-Mails auf eigenes Risiko — gezählt und je Herkunft (vorhandenes Feld der Akte), sichtbar an der Karte. */
+  kalt?: { anzahl: number; herkunft: Record<string, number> };
+}
 
 /** Die konkrete Zielliste nach den Regeln — mit den Ausgeschlossenen je Grund. Nur Kennungen und Zahlen. Rein. */
-export function zielliste(kontakte: readonly Kontakt[], crm: ZielKontext['crm'] & Pick<CrmBestand, 'firmen'>, regeln: ZielRegeln, gespraeche: readonly GespraechKurz[]): Zielliste {
+export function zielliste(kontakte: readonly Kontakt[], crm: ZielKontext['crm'] & Pick<CrmBestand, 'firmen'>, regeln: ZielRegeln, gespraeche: readonly GespraechKurz[], opt: { kalt?: boolean } = {}): Zielliste {
   const partner = new Set(gespraeche.map(g => g.kontaktId));
   const einwandJe = new Map<string, Set<EinwandArt>>();
   if (regeln.einwand.length) for (const g of gespraeche) {
@@ -143,14 +171,18 @@ export function zielliste(kontakte: readonly Kontakt[], crm: ZielKontext['crm'] 
   };
   const ids: string[] = [];
   const ausschluss: Partial<Record<AusschlussGrund, number>> = {};
-  let kandidaten = 0;
+  let kandidaten = 0, kalt = 0;
+  const herkunft: Record<string, number> = {};
+  const ctx: ZielKontext = { crm, ...(opt.kalt ? { kalt: true } : {}) };
   for (const k of kontakte) {
     if (!passt(k)) continue;
     kandidaten++;
-    const g = zielGrund(k, { crm });
-    if (g) ausschluss[g] = (ausschluss[g] ?? 0) + 1; else ids.push(k.id);
+    const g = zielGrund(k, ctx);
+    if (g) { ausschluss[g] = (ausschluss[g] ?? 0) + 1; continue; }
+    ids.push(k.id);
+    if (nurKalt(k, ctx)) { kalt++; const h = herkunftEtikett(k.herkunft); herkunft[h] = (herkunft[h] ?? 0) + 1; }
   }
-  return { ids: ids.sort(), kandidaten, ausschluss };
+  return { ids: ids.sort(), kandidaten, ausschluss, ...(opt.kalt ? { kalt: { anzahl: kalt, herkunft } } : {}) };
 }
 
 export const ausschlussText = (a: Partial<Record<AusschlussGrund, number>>, eingeschraenkt = 0): string => {
@@ -268,12 +300,19 @@ export interface KarteNeu {
   produkt?: { id: string; name: string; preis: string; cent: number[] };
   sonderangebot?: string;
   postfach: string; postfachName: string;
+  /** 19.12.: der Klick gibt die GANZE Reihe vorab frei (Motor `reihe-freigeben`) — nur Karten, die das im Wortlaut sagen. */
+  reihe?: true;
+  /** 19.12.: Kalt-Mail auf eigenes Risiko — Anzahl und Herkunft der Kalt-Empfänger (nur Zahlen). */
+  kalt?: { anzahl: number; herkunft: Record<string, number> };
 }
 export interface KarteFolge { art: 'folge'; kampagne: string; name: string; schritt: string; ids: string[]; betreff: string; text: string; postfach: string; postfachName: string }
 
 /** Was der Klick auf die Karte bewirkt — steht wörtlich an jeder Karte. */
 export const KLICK_NEU = 'Mit dem Klick: die Kampagne wird angelegt und gestartet; die Mails des ERSTEN Schritts sind damit freigegeben und gehen über den Kampagnen-Versand hinaus (werktags 8–18 Uhr, gedrosselt je Postfach, mit Abmeldelink und Absenderzeile). Die Mails der späteren Schritte entstehen zum Zeitplan wörtlich aus diesen Texten und warten dann auf EINEN Klick je Schritt (Karte „Nächste Mails der Reihe freigeben“ bzw. der Mail-Stapel der Kampagne). Der Anruf-Schritt wird ein Follow-up in der Power Hour. Antwortet jemand, stoppt die Reihe für diese Person und ein Follow-up „Antwort bearbeiten“ entsteht. Nach der Freigabe schreibt niemand mehr etwas um.';
 export const KLICK_FOLGE = 'Mit dem Klick: genau diese Mails sind freigegeben und gehen über den Kampagnen-Versand hinaus (werktags 8–18 Uhr, gedrosselt je Postfach, mit Abmeldelink). Gelbe Ampel, Sperren und geänderte Adressen hält der Versand auf.';
+
+/** 19.12.: Wortlaut, wenn der Klick die ganze Reihe vorab freigibt (Karten mit `reihe`). */
+export const KLICK_NEU_REIHE = 'Mit dem Klick: die Kampagne wird angelegt und gestartet, und die GANZE Mail-Reihe ist freigegeben — genau dieser Wortlaut je Mail, an die genannten Empfänger, aus diesem Postfach. Die Mails des ersten Schritts gehen gleich über den Kampagnen-Versand hinaus (werktags 8–18 Uhr, gedrosselt je Postfach, mit Abmeldelink und Absenderzeile); jede spätere Mail geht zum Zeitplan ohne weiteren Klick hinaus, solange der Schalter „Automatische Kampagnen-Reihen“ an ist und Text, Empfänger und Postfach unverändert sind — sonst wartet sie im Mail-Stapel auf einen Klick. Keine Mail geht an jemanden, der geantwortet hat, sich abgemeldet hat, nicht zustellbar ist, eine Werbesperre trägt oder eingeschränkt ist (Art. 18); jede Mail höchstens einmal. Der Anruf-Schritt wird ein Follow-up in der Power Hour.';
 
 const mailsImWortlaut = (s: readonly SequenzSchritt[], plan: Reihe['plan']): string =>
   plan.map(p => { const x = s.find(y => y.id === p.id)!; return p.kanal === 'mail' ? `Mail (Tag ${p.tag}) — Betreff: ${x.betreff} — Text: ${x.text}` : `Anruf (Tag ${p.tag}) für alle ohne Antwort${x.leitfaden ? ` — Leitfaden: ${x.leitfaden}` : ''}`; }).join(' ║ ');
@@ -289,8 +328,9 @@ export function karteNachher(k: KarteNeu | KarteFolge): string {
     ...(k.sonderangebot ? [`ABWEICHEND VOM LISTENPREIS — Angabe der Person, bitte prüfen: „${k.sonderangebot}“`] : []),
     `Absender: ${k.postfachName}`,
     `Zeitplan: ${k.plan.map(p => `Tag ${p.tag} ${p.kanal === 'mail' ? 'Mail' : 'Anruf'}`).join(' → ')}`,
+    ...(k.kalt?.anzahl ? [`${KALT_RISIKO_TEXT.toUpperCase()}: ${k.kalt.anzahl} Empfänger ohne Einwilligung (geschäftliche Adressen) — Herkunft: ${Object.entries(k.kalt.herkunft).map(([h, n]) => `${h} (${n})`).join(', ')}`] : []),
     mailsImWortlaut(k.sequenz, k.plan),
-    KLICK_NEU,
+    k.reihe ? KLICK_NEU_REIHE : KLICK_NEU,
   ].join(' · ');
 }
 
@@ -300,6 +340,7 @@ export function karteEingabe(k: KarteNeu | KarteFolge): Record<string, unknown> 
   return {
     _art: 'neu', _name: k.name, _ziel: k.ziel, _n: k.n, _kontakte: k.kontakte, _regeln: k.regeln, _ausschluss: k.ausschluss, _sequenz: k.sequenz, _plan: k.plan,
     ...(k.produkt ? { _produkt: k.produkt } : {}), ...(k.sonderangebot ? { _sonderangebot: k.sonderangebot } : {}), _postfach: k.postfach, _postfachName: k.postfachName,
+    ...(k.reihe ? { _reihe: true } : {}), ...(k.kalt ? { _kalt: k.kalt } : {}),
   };
 }
 
@@ -326,8 +367,15 @@ export function karteLesen(v: { eingabe?: Record<string, unknown> | null }): Kar
   return {
     art: 'neu', name: text(e._name), ziel: text(e._ziel), n: typeof e._n === 'number' ? e._n : 0, kontakte, regeln: text(e._regeln), ausschluss: text(e._ausschluss), sequenz, plan,
     ...(produkt ? { produkt } : {}), ...(text(e._sonderangebot) ? { sonderangebot: text(e._sonderangebot) } : {}), postfach: text(e._postfach), postfachName: text(e._postfachName),
+    ...(e._reihe === true ? { reihe: true as const } : {}), ...(kaltLesen(e._kalt) ? { kalt: kaltLesen(e._kalt)! } : {}),
   };
 }
+const kaltLesen = (v: unknown): { anzahl: number; herkunft: Record<string, number> } | null => {
+  const o = v && typeof v === 'object' ? v as Record<string, unknown> : null;
+  if (!o || !Number.isInteger(o.anzahl)) return null;
+  const h = o.herkunft && typeof o.herkunft === 'object' ? Object.fromEntries(Object.entries(o.herkunft as Record<string, unknown>).filter(([, n]) => Number.isInteger(n)).map(([k, n]) => [k.slice(0, 60), n as number])) : {};
+  return { anzahl: o.anzahl as number, herkunft: h };
+};
 
 /** Name und Ziel prüfen (eine Zeile, in der Grenze — nie gekürzt). Rein. */
 export function kopfAus(i: Record<string, unknown>): { ok: true; name: string; ziel: string; sonderangebot: string } | { ok: false; klasse: 'eingabe' | 'grenze'; fehler: string } {

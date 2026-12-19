@@ -34,7 +34,13 @@ export interface PostEintrag {
   /** Von Hand oder mit Manni überarbeitet. */
   bearbeitet?: { von: string; am: string; zoe?: true };
   /** `von` = in wessen Namen und Postfach gesendet wird; `durch` = wer geklickt hat, wenn das jemand anderes war (Fund-Freigabe im Manni-Stapel). */
-  freigabe?: { von: string; am: string; postfach: string; eigenesRisiko?: { seit: string; von: string }; durch?: string };
+  freigabe?: { von: string; am: string; postfach: string; eigenesRisiko?: { seit: string; von: string }; durch?: string;
+    /** 19.12.: ohne Klick vom Takt freigegeben — aus der vorab freigegebenen Reihe (`reihen[kampagneId]`, lib/crm/kampagnen-reihe.ts). */
+    vorab?: true };
+  /** 19.12.: Kalt-Mail auf eigenes Risiko (Ampel nicht grün, geschäftliche Adresse) — zählt gegen die Kalt-Tagesgrenzen. */
+  kalt?: true;
+  /** 19.12.: Herkunft des Ziels (Etikett der vorhandenen Herkunft) — an jeder Kalt-Mail sichtbar. */
+  herkunft?: string;
   /** Zeitpunkt, an dem der Versand begann (Neustart-Schutz: hängt er, wird er „unklar“, nie zweimal gesendet). */
   sendetSeit?: string;
   gesendet?: { am: string; id?: string; threadId?: string; messageId?: string };
@@ -64,7 +70,18 @@ export interface MotorEinstellungen {
   /** Willkommensstrecke nach Einwilligung (K2) — Vorgabe AUS; Inhaber schaltet ein, `seit` begrenzt auf Einwilligungen ab dann. */
   willkommen?: { an: true; seit: string; von: string };
   willkommenStufen?: WillkommenStufe[];
+  /** 19.12.: Schalter der Instanz „Automatische Kampagnen-Reihen“ — Vorgabe AUS; nur ein Inhaber aus seiner Sitzung (`reihen-schalter`). */
+  reihenAutomatik?: { an: true; seit: string; von: string };
+  /** 19.12.: Kalt-Mails je Kampagne und Tag (Vorgabe 30) bzw. je Instanz und Tag (Vorgabe 100, höchstens 100). Die Grenze je Postfach gilt zusätzlich. */
+  kaltJeKampagne?: number;
+  kaltGesamt?: number;
 }
+
+/** Kalt-Mail (19.12.): Grenzen und der sichtbare Satz — client-sicher (die Regeln stehen in lib/crm/kampagnen-reihe.ts). */
+export const KALT_TAGESGRENZEN = { jeKampagne: 30, gesamt: 100, max: 100 } as const;
+export const KALT_HINWEIS = 'Kalt-Mail auf eigenes Risiko — § 7 UWG, keine Rechtsberatung';
+export const kaltJeKampagneVon = (e: Pick<MotorEinstellungen, 'kaltJeKampagne'>): number => e.kaltJeKampagne ?? KALT_TAGESGRENZEN.jeKampagne;
+export const kaltGesamtVon = (e: Pick<MotorEinstellungen, 'kaltGesamt'>): number => e.kaltGesamt ?? KALT_TAGESGRENZEN.gesamt;
 
 export const TAGESGRENZE_VORGABE = 30;
 export const TAGESGRENZE_MAX = 50;
@@ -217,17 +234,25 @@ export function einstellungenSaeubern(v: unknown): MotorEinstellungen {
   const stufen = Array.isArray(o.willkommenStufen) ? (o.willkommenStufen as Record<string, unknown>[]).slice(0, POST_GRENZEN.stufen).map(x => ({ tag: Number(x?.tag), betreff: zeilen(x?.betreff, PRODUKT_TEXT_GRENZEN.betreff)?.replace(/\s+/g, ' ') ?? '', text: zeilen(x?.text, PRODUKT_TEXT_GRENZEN.text) ?? '' }))
     .filter(x => Number.isInteger(x.tag) && x.tag >= 0 && x.tag <= 90 && x.betreff && x.text) : undefined;
   const fusszeile = zeilen(o.fusszeile, POST_GRENZEN.fusszeile), art14Text = zeilen(o.art14Text, POST_GRENZEN.art14);
+  const ra = o.reihenAutomatik as Record<string, unknown> | undefined;
   return {
     tagesgrenze: Number.isInteger(g) && g >= 1 && g <= TAGESGRENZE_MAX ? g : TAGESGRENZE_VORGABE,
     ...(fusszeile ? { fusszeile } : {}), ...(art14Text ? { art14Text } : {}),
     ...(w && w.an === true && typeof w.seit === 'string' && typeof w.von === 'string' ? { willkommen: { an: true as const, seit: w.seit.slice(0, 40), von: w.von.slice(0, 60) } } : {}),
     ...(stufen?.length ? { willkommenStufen: stufen } : {}),
+    ...(ra && ra.an === true && typeof ra.seit === 'string' && typeof ra.von === 'string' ? { reihenAutomatik: { an: true as const, seit: ra.seit.slice(0, 40), von: ra.von.slice(0, 60) } } : {}),
+    ...(kaltOk(o.kaltJeKampagne) ? { kaltJeKampagne: Number(o.kaltJeKampagne) } : {}),
+    ...(kaltOk(o.kaltGesamt) ? { kaltGesamt: Number(o.kaltGesamt) } : {}),
   };
 }
+function kaltOk(v: unknown): boolean { return v !== null && v !== '' && typeof v !== 'boolean' && Number.isInteger(Number(v)) && Number(v) >= 1 && Number(v) <= KALT_TAGESGRENZEN.max; }
 /** Einstellungen prüfen (vor dem Speichern): Grenzen 413, Platzhalter der Willkommens-Stufen 400. */
 export function einstellungenPruefen(v: Record<string, unknown>): { status: 400 | 413; text: string }[] {
   const f: { status: 400 | 413; text: string }[] = [];
   if (v.tagesgrenze !== undefined) { const g = Number(v.tagesgrenze); if (!Number.isInteger(g) || g < 1 || g > TAGESGRENZE_MAX) f.push({ status: 400, text: `Mails je Tag und Postfach: 1 bis ${TAGESGRENZE_MAX}.` }); }
+  for (const [feld, satz] of [['kaltJeKampagne', 'Kalt-Mails je Kampagne und Tag'], ['kaltGesamt', 'Kalt-Mails je Tag insgesamt']] as const) {
+    if (v[feld] !== undefined && !kaltOk(v[feld])) f.push({ status: 400, text: `${satz}: 1 bis ${KALT_TAGESGRENZEN.max}.` });
+  }
   if (typeof v.fusszeile === 'string' && v.fusszeile.trim().length > POST_GRENZEN.fusszeile) f.push({ status: 413, text: `Die Fußzeile ist zu lang (höchstens ${POST_GRENZEN.fusszeile} Zeichen).` });
   if (typeof v.art14Text === 'string' && v.art14Text.trim().length > POST_GRENZEN.art14) f.push({ status: 413, text: `Der Art.-14-Hinweis ist zu lang (höchstens ${POST_GRENZEN.art14} Zeichen).` });
   if (Array.isArray(v.willkommenStufen)) {

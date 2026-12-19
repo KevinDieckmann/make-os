@@ -19,6 +19,7 @@ import { ANTWORT_GRUENDE } from '@/lib/manni/antwort-gruende';
 import { euroText, inEuroCent, USD_EUR_VORGABE } from '@/lib/ki/kosten';
 import { werkzeugWort } from '@/lib/manni/werkzeug-worte';
 import { direktGetan } from './handy';
+import { schritteLage } from './buehne-staffel';
 import { externErlaubt, externNeuerTab, type ExternKnopf } from '@/lib/manni/extern-adresse';
 
 // ── Werkzeuge in Worten ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -145,15 +146,25 @@ export function schrittNach(schritte: readonly Schritt[], name: string, stand: S
 
 const schrittFarbe = (s: SchrittStand) => (s === 'fertig' ? BEDEUTUNG_FARBE.gut : s === 'fehler' ? BEDEUTUNG_FARBE.kritisch : s === 'vorgeschlagen' ? BEDEUTUNG_FARBE.achtung : FARBE.inkDim);
 
-function SchrittListe({ schritte }: { schritte: readonly Schritt[] }) {
+/**
+ * Die Arbeitsschritte einer Antwort. Laufen mehrere GLEICHZEITIG (parallele Werkzeuge: „öffnet Pipeline ✓ · liest Rechnungen …“), steht darüber EINE
+ * Zeile mit Zähler (`schritteLage`, buehne-staffel.ts); jeder laufende Schritt trägt einen ruhigen Lichtpunkt, neue Zeilen gleiten herein (nur
+ * transform/opacity, `.manni-schritt`; „weniger Bewegung“: ohne). Für Vorleser: die Liste meldet Änderungen höflich (`aria-live`).
+ */
+function SchrittListe({ schritte, live = false }: { schritte: readonly Schritt[]; live?: boolean }) {
+  const lage = live ? schritteLage(schritte) : null;
   return (
-    <ul style={{ listStyle: 'none', margin: '0 0 6px', padding: 0, display: 'grid', gap: 2 }}>
-      {schritte.map((s, i) => (
-        <li key={i} style={{ fontSize: 13, color: FARBE.inkDim, display: 'flex', gap: 6 }}>
-          <span>{schrittText(s)}</span><span style={{ color: schrittFarbe(s.stand) }}>{SCHRITT_ZEICHEN[s.stand]}</span>
-        </li>
-      ))}
-    </ul>
+    <div style={{ margin: '0 0 6px' }}>
+      {lage?.satz && <div className="manni-schritte-lage" style={{ fontSize: 12, color: FARBE.inkLeise, marginBottom: 2 }}>{lage.satz}</div>}
+      <ul aria-live={live ? 'polite' : undefined} style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 2 }}>
+        {schritte.map((s, i) => (
+          <li key={i} className="manni-schritt" data-stand={s.stand} style={{ fontSize: 13, color: FARBE.inkDim, display: 'flex', alignItems: 'center', gap: 6 }}>
+            {live && <span aria-hidden className="manni-schritt-punkt" style={{ background: schrittFarbe(s.stand) }} />}
+            <span>{schrittText(s)}</span><span style={{ color: schrittFarbe(s.stand) }}>{SCHRITT_ZEICHEN[s.stand]}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -166,7 +177,7 @@ export function EntstehendeAntwort({ speicher, name, onWachsen }: { speicher: St
   }
   return (
     <div style={{ fontSize: 15, lineHeight: 1.55, color: FARBE.ink }}>
-      {s.schritte.length > 0 && <SchrittListe schritte={s.schritte} />}
+      {s.schritte.length > 0 && <SchrittListe schritte={s.schritte} live />}
       {s.text && <div className="manni-cursor"><Rich text={s.text} /></div>}
     </div>
   );
@@ -238,9 +249,9 @@ function ZugAnsichtRoh({ z, aktionen, KartenTeil }: { z: Zug; aktionen: ZugAktio
         </div>
       )}
       {z.karten && z.karten.length > 0 && <KartenTeil z={z} />}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 2, marginTop: 4 }}>
-        {/* KI-Marke immer sichtbar (KI-VO Art. 50) — nur die Knöpfe daneben erscheinen erst beim Zeigen. */}
-        {z.ki && <span style={{ marginRight: 6 }}><KiMarke text="" /></span>}
+      <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 2, marginTop: 4 }}>
+        {/* KI-Marke immer sichtbar (KI-VO Art. 50) — nur die Knöpfe daneben erscheinen erst beim Zeigen. 19.12.: Marke und „Warum?“ brechen nie um. */}
+        {z.ki && <span style={{ marginRight: 6, flexShrink: 0 }}><KiMarke text="" /></span>}
         <span className="manni-zug-aktionen" style={{ display: 'inline-flex', gap: 2 }}>
         <button type="button" style={klein} aria-label="Antwort kopieren" title="Kopieren" onClick={() => { aktionen.kopieren(z.text); setKopiert(true); setTimeout(() => setKopiert(false), 1500); }}>{kopiert ? '✓ kopiert' : '⧉'}</button>
         {z.frage && <button type="button" style={klein} aria-label="Nochmal fragen" title="Nochmal fragen" onClick={() => aktionen.nochmal(z.frage!)}>↻</button>}
@@ -250,7 +261,7 @@ function ZugAnsichtRoh({ z, aktionen, KartenTeil }: { z: Zug; aktionen: ZugAktio
           <button type="button" style={{ ...klein, color: z.daumen?.wert === 'runter' ? BEDEUTUNG_FARBE.kritisch : klein.color }} aria-label="Antwort war nicht gut" aria-pressed={z.daumen?.wert === 'runter'} title="Nicht gut" onClick={() => { if (z.daumen?.wert === 'runter') { setGruende(false); aktionen.bewerten(z, null); } else { setGruende(true); aktionen.bewerten(z, 'runter'); } }}>▼</button>
         </>}
         </span>
-        {(z.ki || z.ran?.length) && <button type="button" style={{ ...klein, marginLeft: 'auto' }} aria-expanded={warum} onClick={() => setWarum(o => !o)}>Warum?{z.kostenCent ? ` · ${kostenText(z.kostenCent)}` : ''}</button>}
+        {(z.ki || z.ran?.length) && <button type="button" style={{ ...klein, marginLeft: 'auto', whiteSpace: 'nowrap', flexShrink: 0 }} aria-expanded={warum} onClick={() => setWarum(o => !o)}>Warum?{z.kostenCent ? ` · ${kostenText(z.kostenCent)}` : ''}</button>}
       </div>
       {gruende && z.daumen?.wert === 'runter' && (
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 4 }} role="group" aria-label="Was hat nicht gepasst?">

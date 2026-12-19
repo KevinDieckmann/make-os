@@ -157,6 +157,9 @@ export const ABLAUF_ZUEGE: Readonly<Record<string, readonly ZugKnopf[]>> = {
     zug('verschieben', 'Verschieben', { aktion: 'verschieben' }, { felder: [TAG_AB_HEUTE('faellig', 'Neu fällig am')] }),
     ueberspringen(),
     manni('entwurf', 'Nachfass-Text', 'Entwirf den Nachfass-Text für das aktuelle Follow-up: '),
+    // 19.12. spät (Mehrkanal-Touchpoints): Schritte einer Mehrkanal-Kampagne (LinkedIn vernetzen/Nachricht, Anruf) — Manni legt NUR den Öffnen-Knopf
+    // (`extern_oeffnen` ohne kontakt = Kontakt des aktuellen Schritts); geklickt wird dort von der Person selbst, danach „Erledigt“ hier.
+    manni('oeffnen', 'Extern öffnen', 'Für den aktuellen Schritt: LinkedIn, Instagram oder Anruf des Kontakts als Knopf (je nach Follow-up)'),
     SPERRE,
     abschliessen('Runde abschließen'),
   ],

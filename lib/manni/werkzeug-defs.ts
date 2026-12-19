@@ -24,6 +24,8 @@ import { ARBEIT_WERKZEUG_DEFS } from './arbeit-werkzeug';
 import { MAIL_WERKZEUG_DEFS } from './mail-entwurf';
 import { MAIL_NEU_WERKZEUG_DEFS } from './mail-neu';
 import { FOLLOWUP_REGEL_WERKZEUG_DEFS } from './followup-regel-werkzeuge';
+import { MEHRKANAL_WERKZEUG_DEFS } from './mehrkanal-server';
+import { BRAIN_AUFTRAG_WERKZEUG_DEFS } from './brain-auftraege';
 import { TERMIN_WERKZEUG_DEFS } from './termin-werkzeug';
 import { TERMIN_VERKNUEPFEN_DEFS } from './termin-verknuepfen';
 import { PLANUNG_WERKZEUG_DEFS } from './planung-werkzeuge';
@@ -582,6 +584,8 @@ export function werkzeugDefs(o: DefOptionen = {}): ReadonlyMap<string, WerkzeugD
     ...(MAIL_WERKZEUG_DEFS as unknown as WerkzeugDef[]),
     ...(MAIL_NEU_WERKZEUG_DEFS as unknown as WerkzeugDef[]), // 19.12.: neue Mail an einen Kontakt (Karte)
     ...(FOLLOWUP_REGEL_WERKZEUG_DEFS as unknown as WerkzeugDef[]), // 19.12.: Follow-up-Regel (Karte, Lage, Abbrechen)
+    ...(MEHRKANAL_WERKZEUG_DEFS as unknown as WerkzeugDef[]), // 19.12. spät: Mehrkanal-Ablauf je Leadgruppe (Karte)
+    ...(BRAIN_AUFTRAG_WERKZEUG_DEFS as unknown as WerkzeugDef[]), // 19.12. spät: Auftrag für Claude, Lernsatz (Karte)
     ...(TERMIN_WERKZEUG_DEFS as unknown as WerkzeugDef[]),
     ...(TERMIN_VERKNUEPFEN_DEFS as unknown as WerkzeugDef[]), // Gegenprüfung 18.12. (Punkt 4)
     ...(PLANUNG_WERKZEUG_DEFS as unknown as WerkzeugDef[]),

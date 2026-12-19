@@ -241,13 +241,24 @@ export async function POST(req: Request) {
       const { istAntwortGrund } = await import('@/lib/manni/antwort-gruende');
       if (grund !== undefined && (wert !== 'runter' || !(ABLEHNGRUENDE.some(g => g.id === grund) || istAntwortGrund(grund)))) return nein(400, 'Grund nur beim Daumen runter und nur aus der Liste.');
       const { daumenSetzen } = await import('@/lib/agenten/leistung');
-      return ergebnis(await fadenAendern(person, fadenId, f => {
+      // 19.12. spät (Selbst verbessern, lib/manni/brain-auftraege.ts): Daumen runter MIT Grund an einer Manni-Antwort → EINE Karte „Lernsatz merken“.
+      // Gelesen wird nur in der Sperre; die Karte entsteht danach (wirft nie, ändert die Antwort der Route nicht). Die eigene Frage davor dient nur im
+      // Business und nur ohne die Marken „fremd gelesen“/„vertraulich“ als Thema.
+      let lernen: { bereich: 'privat' | 'business'; frage: string | null } | null = null;
+      const r = await fadenAendern(person, fadenId, f => {
         const i = f.nachrichten.findIndex(n => n.id === nachrichtId);
         if (i < 0) return { ok: false, status: 404, fehler: 'Diese Nachricht gibt es in dem Thread nicht.' };
         const n = daumenSetzen(f.nachrichten[i], wert ? { wert, am: jetzt, ...(grund ? { grund } : {}) } : null);
         if (!n) return { ok: false, status: 400, fehler: 'Bewerten lassen sich nur Antworten von Agenten und Berichte.' };
+        if (wert === 'runter' && grund && f.agent.art === 'zoe' && (f.bereich === 'privat' || f.bereich === 'business')) {
+          const frage = f.nachrichten.slice(0, i).reverse().find(x => x.rolle === 'person');
+          lernen = { bereich: f.bereich, frage: frage && !f.fremdGelesen && !f.vertraulich ? frage.text : null };
+        }
         return { ...f, nachrichten: f.nachrichten.map((x, j) => (j === i ? n : x)) };
-      }));
+      });
+      const l = lernen as { bereich: 'privat' | 'business'; frage: string | null } | null;
+      if (r.ok && l && grund) await (await import('@/lib/manni/brain-auftraege')).lernsatzVorschlagen({ person, grund, bereich: l.bereich, frage: l.frage, fadenId, nachrichtId });
+      return ergebnis(r);
     }
     default:
       return nein(400, `Unbekannte Aktion „${aktion.slice(0, 40)}“.`);

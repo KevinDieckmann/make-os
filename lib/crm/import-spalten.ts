@@ -9,7 +9,9 @@
 //     (`/in/…`) als LINKEDIN, eine Firmenseite als FIRMA_LINKEDIN.
 //   · Herkunft: ohne Quellen-Spalte trägt jede Zeile die Upload-Quelle („Upload: <Dateiname>“) — `herkunftAusQuelle` macht daraus „Recherche“
 //     (Daten nicht von der Person selbst → Art.-14-Uhr).
-//   · Nicht zugeordnete Spalten werden in der Vorschau genannt — nie geraten (Priorität, Noten, Notizen Dritter bleiben draußen).
+//   · Lead-Fit (0–100) → Einstufung A/B/C (Kevin 19.12., Klickrunde „Lead-Fit → A/B/C“: ab 70 A, 40–69 B, darunter C); Priorität, Website-Note,
+//     Social-Sichtbarkeit und Gruppe als EINE kurze Zeile in die Notiz am Kontakt (nur Zahlen bzw. kurze Werte — nichts geht verloren).
+//   · Nicht zugeordnete Spalten werden in der Vorschau genannt — nie geraten (übrige Noten, Notizen Dritter bleiben draußen).
 
 /** Spalten, an denen eine Masterliste erkennbar ist. */
 const MASTER = ['VORNAME', 'NACHNAME', 'EMAIL', 'FIRMA', 'TELEFON', 'LINKEDIN'];
@@ -44,6 +46,22 @@ export function nameTeilen(voll: string): { vorname: string; nachname: string } 
   return { vorname: w.slice(0, -1).join(' '), nachname: w[w.length - 1] };
 }
 
+/** Lead-Fit → Einstufung (Kevin 19.12.). */
+export const LEAD_FIT_STUFEN = { a: 70, b: 40 } as const;
+export function stufeAusLeadFit(v: string): 'A' | 'B' | 'C' | '' {
+  const n = Number(String(v).replace(',', '.').replace(/[^0-9.]/g, ''));
+  if (!String(v).trim() || !Number.isFinite(n)) return '';
+  return n >= LEAD_FIT_STUFEN.a ? 'A' : n >= LEAD_FIT_STUFEN.b ? 'B' : 'C';
+}
+/** Spalten, die zusammen als eine Notiz-Zeile ans Ziel gehen (Anfang des normalisierten Kopfs → Beschriftung). */
+const NOTIZ_TEILE: readonly (readonly [string, string])[] = [
+  ['prioritaet', 'Priorität'], ['leadfit', 'Lead-Fit'], ['websitenote', 'Website-Note'], ['socialsichtbarkeit', 'Social-Sichtbarkeit'], ['gruppe', 'Gruppe'],
+];
+const notizTeil = (k: string): string | null => NOTIZ_TEILE.find(([a]) => norm(k).startsWith(a))?.[1] ?? null;
+const istLeadFit = (k: string) => norm(k).startsWith('leadfit');
+/** Höchstlänge eines Werts in der Notiz-Zeile (Zahlen, kurze Gruppennamen). */
+const NOTIZ_WERT_MAX = 60;
+
 /** Trägt die Datei keine Spalte der Masterliste? Dann gilt die Zuordnung freier Köpfe. */
 export const freiesFormat = (kopf: readonly string[]): boolean => !kopf.some(k => MASTER.includes(k.trim()));
 
@@ -61,6 +79,7 @@ export function spaltenZuordnung(kopf: readonly string[]): SpaltenZuordnung {
   const belegt = new Set<string>();
   const ohne: string[] = [];
   for (const k of kopf) {
+    if (notizTeil(k)) { zugeordnet[k] = istLeadFit(k) && !belegt.has('PRIORITAET') ? 'PRIORITAET + NOTIZ' : 'NOTIZ'; if (istLeadFit(k)) belegt.add('PRIORITAET'); continue; }
     const ziel = ALIAS[norm(k)];
     if (!ziel || belegt.has(ziel)) { ohne.push(k); continue; }
     zugeordnet[k] = ziel; belegt.add(ziel);
@@ -84,13 +103,20 @@ export function spaltenAngleichen(kopf: readonly string[], zeilen: Record<string
   return zeilen.map(z => {
     const n: Record<string, string> = { ...z };
     const setze = (ziel: string, wert: string) => { if (wert && !n[ziel]) n[ziel] = wert; };
+    const notiz: string[] = [];
     for (const [k, ziel] of Object.entries(zugeordnet)) {
       const v = (z[k] ?? '').trim();
       if (!v) continue;
+      if (ziel === 'NOTIZ' || ziel === 'PRIORITAET + NOTIZ') {
+        if (ziel === 'PRIORITAET + NOTIZ') setze('PRIORITAET', stufeAusLeadFit(v));
+        if (v.length <= NOTIZ_WERT_MAX) notiz.push(`${notizTeil(k)} ${v}`);
+        continue;
+      }
       if (ziel === 'NAME') { const t = nameTeilen(v); setze('VORNAME', t.vorname); setze('NACHNAME', t.nachname); }
       else if (ziel === 'LINKEDIN') { if (PERSON_PROFIL.test(v)) setze('LINKEDIN', v); else if (FIRMEN_SEITE.test(v)) setze('FIRMA_LINKEDIN', v); }
       else setze(ziel, v);
     }
+    if (notiz.length) setze('KEVIN_NOTIZ', `Aus der Lead-Liste: ${notiz.join(' · ')}`);
     if (!mitQuelle) setze('QUELLE', quelle);
     return n;
   });

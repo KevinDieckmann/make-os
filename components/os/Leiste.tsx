@@ -170,7 +170,8 @@ export function Leiste() {
     { art: 'link' as const, href: sp.start, label: 'Heute', icon: Sun, an: pfad === '/os' },
     { art: 'link' as const, href: inboxEintrag.href, label: 'Inbox', icon: Inbox, an: pfad === '/os/inbox' || pfad.startsWith('/os/inbox/') },
     { art: 'menue' as const, href: '', label: 'Menü', icon: LayoutGrid, an: offen || einstellungenAn || (!!punktAn && !netzwerkenAn && !aufgabenAn && !(instanzArt() === 'privat' ? HANDY_LEISTE_PRIVAT as readonly string[] : ['Heute', 'Inbox', 'Manni']).includes(punktAn.label)) },
-    { art: 'link' as const, href: MANNI_EINTRAG.href, label: MANNI_EINTRAG.label, icon: symbolVon(MANNI_EINTRAG), an: aktiv.eintrag === MANNI_EINTRAG },
+    // 19.12.: am Handy öffnet „Manni“ gleich das Gespräch im Vollbild (sprechen, Aufgaben geben) — im Bereich der aktuellen Wahl.
+    { art: 'link' as const, href: WEG.manniChat(wahl === 'privat' ? 'privat' : 'business'), label: MANNI_EINTRAG.label, icon: symbolVon(MANNI_EINTRAG), an: aktiv.eintrag === MANNI_EINTRAG },
     // Brevo (13.11., Paket B, HANDY_LEISTE_BREVO): Netzwerken läuft in Brevo — der Platz gehört dann den Aufgaben.
     crmBrevo
       ? { art: 'link' as const, href: aufgabenEintrag.href, label: 'Aufgaben', icon: aufgabenEintrag.icon, an: aufgabenAn }

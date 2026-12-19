@@ -26,6 +26,7 @@ import { useMandate } from './zeit/useMandate';
 import { fokusTitel } from '@/lib/zeitmessung/fokus-regeln';
 import { Glocke } from './Glocke';
 import { MissionKnopf } from './manni/MissionKnopf';
+import { KlarSymbole } from './manni/KlarSymbole';
 import { useMissionSichtbar } from './manni/useMission';
 import { UpdateHinweis } from './UpdateHinweis';
 import { useNurBusiness, useOperativ } from './useInhaber';
@@ -226,6 +227,8 @@ export function Kopf() {
           </button>
           {/* Vision Control (13.12.): Manni links, Bühne in der Mitte, Freigaben rechts — ein Klick an, ein Klick aus (nur am Rechner sichtbar). */}
           <MissionKnopf />
+          {/* Klarer Bildschirm (19.12. spät): Gespräch · Freigaben · Läuft · Heute als kleine Symbole statt fester Spalten — nur in Vision Control. */}
+          <KlarSymbole />
           {/* Glocke (28.09. abends): Zuweisungen, Kommentare/Erwähnungen, fällig/überfällig — rot bei Ungelesenem */}
           <Glocke />
           {/* Team-Freigaben (13.11.): Fokus/Zeit ist für operative Konten nicht freigegeben — der Knopf fehlt (der Server sperrt ohnehin). */}

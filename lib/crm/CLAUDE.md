@@ -372,3 +372,27 @@ Entscheidung des Inhabers 19.12. (Klickrunde, Wahl „Automatisch, Text vorab fr
   (`regelnNachFrist`, täglich im Lauf). CRM: je Stufe ein Follow-up Art `mail` (`fu-v-fr…`, über `/api/crm/followup`); Senden erledigt es (die Route schreibt die Aktivität).
 - **Takt:** `followupRegelnImTakt` (app/api/manni/takt, alle 5 Min., `laufInArt('followup-regeln')`) und Morgenlauf-Schritt „Follow-up-Regeln“. Oberfläche:
   `components/os/crm/FollowupRegelnKarte.tsx` (Follow-up › Fällig: eigene Regeln, Abbrechen, Schalter). Neue Leitplanke = Feld in `StichtagLage` + Zweig in `stufenEntscheid` + Test.
+
+## Ganze Mail-Reihe vorab freigeben · Kalt-Mail auf eigenes Risiko (19.12.; Wächter `tests/kampagnen-reihe-vorab.test.ts`)
+Entscheidungen des Inhabers 19.12. (Klickrunden): „Ganze Reihe, Texte vorab“ und „Kalt-Mail auf mein Risiko“ („Ganze Zielgruppe“, „Neue Regeln gelten“).
+- **Vierte dokumentierte Ausnahme von Regel 3** (neben „Angebot anfordern“, Newsletter-Bestätigung und Follow-up-Regel): EIN Klick aus der eigenen Sitzung gibt die GANZE
+  Mail-Reihe einer Kampagne frei — `POST /api/crm/kampagnen/motor { aktion: 'reihe-freigeben', kampagneId, postfach, kalt? }` (Dienstweg 403, nur `darfSteuern`, nur ein
+  eigenes Business-Postfach) bzw. der Klick auf die Karte „Kampagne aus Gesprächen“ (`k.reihe`). Gespeichert wird NUR in `kampagnen-post--<h>` › `reihen[<kampagne>]`
+  (`ReiheFreigabe`, lib/crm/kampagnen-reihe.ts): wer, wann, Postfach, Automatik beim Klick, Fingerabdruck je Mail-Schritt (`vorlageAbdruck`: Betreff + Text der Vorlage)
+  und je Ziel (`zielAbdruck`: Ziel + Adresse + Postfach), Herkunft der Kalt-Empfänger als Zahlen. Kein Klartext, kein neuer Bestand.
+- **EINE Stelle, die ohne Klick freigibt:** `reihenFreigeben` (lib/crm/kampagnen-motor.ts, Takt-Teil `reihen` zwischen Rückfluss und Versand; kein Modell). Ein Entwurf wird
+  NUR „freigegeben“ (`freigabe.vorab: true`), wenn `reiheEntscheid` null liefert: Vorab-Freigabe da und nicht zurückgenommen · beim Klick mit Automatik · Instanz-Schalter
+  „Automatische Kampagnen-Reihen“ an und schon vor dem Klick (`einstellungen.reihenAutomatik`, Vorgabe AUS, nur Inhaber per Sitzung, Aktion `reihen-schalter`, Erklärung
+  `kampagnen.reihenAutomatik`) · kein Not-Aus (`auftragGesperrt({ name: 'kampagnen-reihen' })`, fail-closed) · die freigebende Person darf noch steuern · Postfach noch
+  eigen und Business · Entwurf ohne Fehler, nicht von Hand geändert, wörtlich `entwurfFuellen` der heutigen Vorlage · Vorlage- und Ziel-Abdruck gleich · Ampel grün bzw.
+  Kalt-Mail zulässig. Sonst bleibt er Entwurf mit Hinweis „Vorab-Freigabe greift nicht (…)“ — Einzelklick wie bisher. Gesendet wird danach unverändert über `versenden`
+  (Fenster werktags 8–18 Berlin, Tagesgrenze je Postfach, Abmeldelink, `inboxSenden`). Antwort, Rückläufer, Abmeldung, Werbesperre, Art. 18 beenden das Ziel wie bisher
+  (Rückfluss/`sendeSperre`) — dann entsteht keine weitere Mail. Jede Stufe höchstens einmal (Kennung `postEintragId`, `sendet`-Marke).
+- **Kalt-Mail auf eigenes Risiko** nutzt den vorhandenen Schalter `kampagne-funde--<h>` › `einstellungen.eigenesRisiko` (kein zweiter Weg): Reihe mit `kalt: true` (nur
+  mit Schalter, 409 sonst; höchstens vier Mails, `kaltReihePruefen`). Rote/gelbe Mail-Ampel bleibt dann drin, wenn `kaltGrund` null ist — Schalter an, geschäftliche
+  Adresse (`istGeschaeftlich`, Freemail-Liste `FREEMAIL_DOMAINS` als Daten), keine Werbesperre/Art. 18, keine widerrufene Einwilligung (`ZielLage.widerspruch`).
+  Entwürfe tragen `kalt` + `herkunft` (Etikett der Akte, `herkunftEtikett`); geprüft beim Anlegen (Fortschreiben), bei der Freigabe und noch einmal beim Versand
+  (`sendeSperre`). `freigabe.eigenesRisiko` → `uwgBestaetigt`. **Tageslimit** zusätzlich zur Grenze je Postfach: `kaltJeKampagne` (Vorgabe 30) und `kaltGesamt`
+  (Vorgabe 100, höchstens 100) in den Motor-Einstellungen, Zähler `tage[<tag>|kalt|<kampagne>]` und `tage[<tag>|kalt|*]`. Der Satz `KALT_HINWEIS` („Kalt-Mail auf
+  eigenes Risiko — § 7 UWG, keine Rechtsberatung“) steht an Kampagne, Karte und Entscheidung.
+- Neue Leitplanke = Feld im Eingang von `reiheEntscheid`/`kaltGrund` + Test. Nie einen zweiten Weg bauen, der Entwürfe ohne Klick auf „freigegeben“ setzt.
