@@ -13,8 +13,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FARBE, KUGEL_BEREICH_FARBE, LICHT_GLAS, VISION, mischHex } from '@/lib/make-one/design';
-import { ART_NAME, BEREICH_NAME, wegFuer, type BrainPunkt, type KugelBereich } from '@/lib/brain/kugel';
-import { gruppeName, netzFertig, netzGraph, netzRahmen, netzSicht, netzStart, netzSchritt, netzSuche, NETZ_RUHE, NOTIZ_GRUPPE_PRAEFIX, type NetzGraph, type NetzLage } from '@/lib/brain/netz';
+import { ART_NAME, BEREICH_NAME, wegFuer, type BrainPunkt, type GeistPunkt, type KugelBereich } from '@/lib/brain/kugel';
+import { GEIST_GRUPPE, gruppeName, netzFertig, netzGraph, netzRahmen, netzSicht, netzStart, netzSchritt, netzSuche, NETZ_RUHE, NOTIZ_GRUPPE_PRAEFIX, type NetzGraph, type NetzLage } from '@/lib/brain/netz';
 import { useRuhig } from './Kugel';
 import { assistentName } from '@/lib/make-one/assistent';
 
@@ -22,6 +22,8 @@ const ASSISTENT_NAME = assistentName();
 
 export interface BrainNetzProps {
   punkte: readonly BrainPunkt[];
+  /** Geisterknoten (19.12.): Links auf Notizen, die es nicht gibt — blass, nicht zu öffnen (vom Server, schon gefiltert). */
+  geister?: readonly GeistPunkt[];
   modus: 'business' | 'privat';
   /** Öffnen eines Punkts (Vision Control: auf die Bühne). */
   oeffnen: (href: string, titel: string) => void;
@@ -42,7 +44,7 @@ function farbenFuer(gruppen: readonly string[], modus: 'business' | 'privat'): M
   const m = new Map<string, string>();
   let i = 0;
   for (const g of gruppen) {
-    if (g === 'tag') m.set(g, FARBE.inkLeise);
+    if (g === 'tag' || g === GEIST_GRUPPE) m.set(g, FARBE.inkLeise);
     else if (g.startsWith(NOTIZ_GRUPPE_PRAEFIX)) { const basis = licht[i % licht.length]; m.set(g, i < licht.length ? basis : mischHex(basis, FARBE.ink, 0.45)); i++; }
     else m.set(g, KUGEL_BEREICH_FARBE[g as KugelBereich] ?? FARBE.inkDim);
   }
@@ -54,7 +56,11 @@ function weltVon(st: { cam: Kamera; groesse: { w: number; h: number } }, sx: num
   return { x: (sx - st.groesse.w / 2 - st.cam.x) / st.cam.k, y: (sy - st.groesse.h / 2 - st.cam.y) / st.cam.k };
 }
 
-export function BrainNetz({ punkte, modus, oeffnen, fragen, hoehe = 'min(720px, calc(100vh - 220px))' }: BrainNetzProps) {
+const OHNE_GEISTER: readonly GeistPunkt[] = [];
+/** Geisterknoten zeichnen wie Obsidian: blass (Anteil an der Deckkraft der übrigen Knoten). */
+const GEIST_ALPHA = 0.4;
+
+export function BrainNetz({ punkte, geister = OHNE_GEISTER, modus, oeffnen, fragen, hoehe = 'min(720px, calc(100vh - 220px))' }: BrainNetzProps) {
   const ruhig = useRuhig();
   const [tags, setTags] = useState(false);
   const [aus, setAus] = useState<ReadonlySet<string>>(new Set());
@@ -65,8 +71,8 @@ export function BrainNetz({ punkte, modus, oeffnen, fragen, hoehe = 'min(720px, 
   const gemessen = useRef(false);
 
   // Der volle Graph EINMAL (Gruppen, Zahlen je Gruppe); die Sicht mit ausgeblendeten Gruppen über `netzSicht` (blendet auch „Stichworte“ wirklich aus).
-  const voll = useMemo(() => netzGraph(punkte, { tags }), [punkte, tags]);
-  const graph: NetzGraph = useMemo(() => (aus.size ? netzSicht(punkte, { tags, aus }) : voll), [punkte, tags, aus, voll]);
+  const voll = useMemo(() => netzGraph(punkte, { tags, geister }), [punkte, tags, geister]);
+  const graph: NetzGraph = useMemo(() => (aus.size ? netzSicht(punkte, { tags, aus, geister }) : voll), [punkte, tags, aus, geister, voll]);
   const alleGruppen = voll.gruppen;
   const farben = useMemo(() => farbenFuer(alleGruppen, modus), [alleGruppen, modus]);
   const nachId = useMemo(() => new Map(punkte.map(p => [p.id, p])), [punkte]);
@@ -116,11 +122,15 @@ export function BrainNetz({ punkte, modus, oeffnen, fragen, hoehe = 'min(720px, 
 
     // Knoten je Gruppe in einem Pfad (schnell); Abgedunkelte zuerst, Hervorgehobene darüber.
     const zeichneGruppe = (nur: (i: number) => boolean, alpha: number) => {
+      // Geister (19.12.) als eigene, blasse Schicht — wie Obsidian unaufgelöste Links zeigt.
       const jeFarbe = new Map<string, number[]>();
-      for (let i = 0; i < n; i++) if (nur(i)) { const f = farben.get(g.knoten[i].gruppe) ?? FARBE.inkDim; const z = jeFarbe.get(f); if (z) z.push(i); else jeFarbe.set(f, [i]); }
-      ctx.globalAlpha = alpha;
+      for (let i = 0; i < n; i++) if (nur(i)) {
+        const f = `${g.knoten[i].art === 'geist' ? 'g' : 'n'}${farben.get(g.knoten[i].gruppe) ?? FARBE.inkDim}`;
+        const z = jeFarbe.get(f); if (z) z.push(i); else jeFarbe.set(f, [i]);
+      }
       for (const [f, liste] of jeFarbe) {
-        ctx.fillStyle = f; ctx.beginPath();
+        ctx.globalAlpha = f[0] === 'g' ? alpha * GEIST_ALPHA : alpha;
+        ctx.fillStyle = f.slice(1); ctx.beginPath();
         for (const i of liste) { const r = radius(g.knoten[i].grad); ctx.moveTo(l.x[i] + r, l.y[i]); ctx.arc(l.x[i], l.y[i], r, 0, Math.PI * 2); }
         ctx.fill();
       }
@@ -294,8 +304,9 @@ export function BrainNetz({ punkte, modus, oeffnen, fragen, hoehe = 'min(720px, 
     if (z.art === 'knoten' && z.i !== null) {
       if (z.bewegt) { st.l.fest[z.i] = 0; anstossen(0.15); return; }
       const k = st.g.knoten[z.i];
-      // Maus: Klick öffnet. Finger: erst zeigen (Nachbarn leuchten), ein zweiter Tipp auf denselben öffnet.
-      if (z.typ === 'mouse' || st.gezeigt === z.i) { const p = nachId.get(k.id); if (p) oeffnen(wegFuer(p), p.titel); }
+      // Maus: Klick öffnet. Finger: erst zeigen (Nachbarn leuchten), ein zweiter Tipp auf denselben öffnet. Ein Geist (Notiz fehlt) öffnet nie — nur zeigen.
+      const p = nachId.get(k.id);
+      if (p && (z.typ === 'mouse' || st.gezeigt === z.i)) oeffnen(wegFuer(p), p.titel);
       else { st.gezeigt = z.i; setGezeigt(z.i); anstossen(); }
       return;
     }
@@ -362,10 +373,15 @@ export function BrainNetz({ punkte, modus, oeffnen, fragen, hoehe = 'min(720px, 
           <div onPointerDown={e => e.stopPropagation()} role="status"
             style={{ position: 'absolute', right: 10, top: 10, width: 'min(320px, calc(100% - 20px))', padding: 14, borderRadius: 14, background: LICHT_GLAS.flaeche, border: `1px solid ${VISION.rand}`, backdropFilter: 'blur(10px)', display: 'grid', gap: 6 }}>
             <div style={{ fontSize: 12, color: farben.get(knoten.gruppe) ?? FARBE.inkDim, fontWeight: 650, letterSpacing: '.04em', textTransform: 'uppercase' }}>
-              {knoten.art === 'tag' ? 'Stichwort' : ART_NAME[knoten.art].ein} · {gruppeName(knoten.gruppe, b => BEREICH_NAME[b])}
+              {knoten.art === 'tag' ? 'Stichwort' : knoten.art === 'geist' ? 'Notiz fehlt' : ART_NAME[knoten.art].ein}{knoten.art === 'geist' ? '' : ` · ${gruppeName(knoten.gruppe, b => BEREICH_NAME[b])}`}
             </div>
-            <div style={{ fontSize: 15, fontWeight: 650, color: FARBE.ink, lineHeight: 1.35 }}>{knoten.titel}</div>
-            <div style={{ fontSize: 13, color: FARBE.inkDim }}>{nachbarZahl === 1 ? '1 Verbindung' : `${nachbarZahl} Verbindungen`}{punkt?.tags?.length ? ` · ${punkt.tags.slice(0, 4).map(t => `#${t}`).join(' ')}` : ''}</div>
+            <div style={{ fontSize: 15, fontWeight: 650, color: knoten.art === 'geist' ? FARBE.inkDim : FARBE.ink, lineHeight: 1.35 }}>{knoten.titel}</div>
+            <div style={{ fontSize: 13, color: FARBE.inkDim }}>
+              {nachbarZahl === 1 ? '1 Verbindung' : `${nachbarZahl} Verbindungen`}{punkt?.tags?.length ? ` · ${punkt.tags.slice(0, 4).map(t => `#${t}`).join(' ')}` : ''}
+              {punkt && ((punkt.tags?.length ?? 0) > 4 || punkt.tagsMehr) ? ` +${(Math.max(0, (punkt.tags?.length ?? 0) - 4) + (punkt.tagsMehr ?? 0)).toLocaleString('de-DE')}` : ''}
+            </div>
+            {knoten.art === 'geist' && <div style={{ fontSize: 13, color: FARBE.inkDim }}>Verlinkt, aber in Obsidian noch nicht angelegt.</div>}
+            {punkt?.gross && <div style={{ fontSize: 13, color: FARBE.achtung }}>Große Notiz — ihre Verknüpfungen werden nicht ausgewertet; Öffnen zeigt einen Ausschnitt.</div>}
             {punkt && (
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 4 }}>
                 <button type="button" onClick={() => oeffnen(wegFuer(punkt), punkt.titel)} style={{ ...knopf, borderColor: VISION[modus].akzent, color: VISION[modus].akzent, fontWeight: 650 }}>Öffnen ›</button>

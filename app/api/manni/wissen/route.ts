@@ -13,7 +13,8 @@
 // Geschrieben wird hier nichts. Das Brain wird in Obsidian gepflegt.
 // 09.10.: die Person kommt aus dem Tor (kein Rückfall auf eine feste Person), die Sicht aus den Konten (`sichtAufloesen`).
 
-import { jsonBegrenzt, jsonZuGross, JSON_GROSS } from '@/lib/zugang/json-grenze';
+import { jsonBegrenzt, jsonZuGross } from '@/lib/zugang/json-grenze';
+import { WISSEN_GRENZEN, wissenVerlaufZuGross } from '@/lib/manni/wissen-grenzen';
 import { imHaushaltDesInhabers, nurHaushalt } from '@/lib/zugang/tor';
 import { NextResponse } from 'next/server';
 import { bestand, darfSehen, neueste, notiz, suche, sichtAufloesen, WURZELN } from '@/lib/manni/vault';
@@ -26,7 +27,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 /** Längste Frage an den Brain-Chat (Zeichen) — darüber 413, nie gekürzt. */
-const FRAGE_MAX = 1500;
+const FRAGE_MAX = WISSEN_GRENZEN.frage;
 
 const zahl = (v: string | null, std: number, max: number) => Math.max(1, Math.min(max, Number(v) || std));
 
@@ -82,19 +83,22 @@ export async function POST(req: Request) {
   if (!zugang) return nurHaushalt();
   const schranke = modellSchranke(req); if (schranke) return schranke;
   let b: { frage?: unknown; verlauf?: unknown };
-  try { b = await jsonBegrenzt(req, JSON_GROSS); } catch (e) { return jsonZuGross(e) ?? NextResponse.json({ ok: false, fehler: 'Kein gültiges JSON.' }, { status: 400 }); }
+  // 19.12. (c3): kleine Körpergrenze statt 20 MB — der Chat trägt nur Text; darüber 413.
+  try { b = await jsonBegrenzt(req, WISSEN_GRENZEN.koerper); } catch (e) { return jsonZuGross(e) ?? NextResponse.json({ ok: false, fehler: 'Kein gültiges JSON.' }, { status: 400 }); }
   // 19.12. (Härtung b): nie still kürzen — eine Frage über der Grenze bekommt 413 mit Satz (vorher `.slice(0, 1500)`).
   const frage = String(b.frage ?? '').trim();
   if (!frage) return NextResponse.json({ ok: false, fehler: 'Frage fehlt.' }, { status: 400 });
   if (frage.length > FRAGE_MAX) return NextResponse.json({ ok: false, fehler: `Die Frage ist zu lang (höchstens ${FRAGE_MAX} Zeichen) — bitte kürzer fassen. Nichts gesendet.` }, { status: 413 });
+  // 19.12. (c3): Verlauf über der Grenze → 413 mit Satz statt still die ältesten Züge bzw. lange Züge abzuschneiden.
+  const verlaufFehler = wissenVerlaufZuGross(b.verlauf);
+  if (verlaufFehler) return NextResponse.json({ ok: false, fehler: verlaufFehler }, { status: 413 });
   if (!hasAnthropicKey()) {
     return NextResponse.json({ ok: false, fehler: `Ohne KI kann das Brain nicht antworten. ${KI_SCHLUESSEL_FEHLT}` });
   }
   const verlauf: Zug[] = Array.isArray(b.verlauf)
     ? (b.verlauf as { rolle?: unknown; text?: unknown }[])
         .filter(z => (z?.rolle === 'ich' || z?.rolle === 'brain') && typeof z.text === 'string')
-        .slice(-12)
-        .map(z => ({ rolle: z.rolle as Zug['rolle'], text: String(z.text).slice(0, 4000) }))
+        .map(z => ({ rolle: z.rolle as Zug['rolle'], text: String(z.text) }))
     : [];
   try {
     const d = await frageBrain(frage, verlauf, { person: zugang.person });

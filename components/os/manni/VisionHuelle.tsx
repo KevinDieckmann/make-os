@@ -58,7 +58,9 @@ export function VisionHuelle() {
   const vorher = useRef(modus);
   useEffect(() => { if (vorher.current !== modus) { vorher.current = modus; setWelle(w => w + 1); } }, [modus]);
 
-  if (!an || (!breit && !handy)) return null;
+  if (!an) return null;
+  // Ohne Hülle (Handy ohne Vollbild-Gespräch, schmale Fenster) bleibt nur der Stadt-Blick — das Briefing öffnet ihn auch dort.
+  if (!breit && !handy) return <StadtBlick modus={modus} />;
   return (
     <>
       <ErdHintergrund lage={lage} modus={modus} handy={handy} />

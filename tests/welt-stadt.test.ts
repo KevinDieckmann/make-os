@@ -135,8 +135,23 @@ describe('Route und Baustein', () => {
       const code = ohneKommentare(lies(f));
       expect(code, f).not.toMatch(/https?:\/\//);
       expect(code, f).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(/);
-      for (const m of code.matchAll(/fetch\(\s*['`]([^'`]+)/g)) expect(m[1], f).toMatch(/^\/api\/welt\/stadt/);
+      // Eigene Routen: das Verzeichnis der Luftbilder und (für „Heute in <Stadt>“) das Briefing — beide filtern selbst.
+      for (const m of code.matchAll(/fetch\(\s*['`]([^'`]+)/g)) expect(m[1], f).toMatch(/^\/api\/(welt\/stadt|manni\/welt-briefing\?space=)/);
     }
+  });
+  it('auch ohne Hülle (Handy ohne Vollbild-Gespräch) ist der Stadt-Blick eingebaut — „Hineinsehen“ führt nie ins Leere', () => {
+    const code = ohneKommentare(lies('components/os/manni/VisionHuelle.tsx'));
+    expect(code).toMatch(/if \(!breit && !handy\) return <StadtBlick modus=\{modus\} \/>;/);
+    // Ein Ort ohne Luftbild wird nicht gewählt (bleibt auf der Karte).
+    expect(lies('components/os/manni/StadtBlick.tsx')).toMatch(/stadt\.orte\.some\(o => o\.id === offen\.ort\)/);
+  });
+  it('„Heute in <Stadt>“: nur http(s)-Links, Text Dritter nur als Text, nichts gespeichert', () => {
+    const hook = ohneKommentare(lies('components/os/manni/stadt-blick.ts'));
+    expect(hook).toMatch(/u\.protocol === 'https:' \|\| u\.protocol === 'http:'/);
+    expect(hook).not.toMatch(/method:\s*'POST'|localStorage|sessionStorage/);
+    const ui = ohneKommentare(lies('components/os/manni/StadtBlick.tsx'));
+    expect(ui).not.toMatch(/dangerouslySetInnerHTML/);
+    expect(ui).toMatch(/rel="noopener noreferrer"/);
   });
   it('„weniger Bewegung“: keine Fahrt, kein Rundgang, kein Treiben', () => {
     const code = lies('components/os/manni/StadtBlick.tsx');

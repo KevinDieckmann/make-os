@@ -405,3 +405,15 @@ laufend}` nur Business über `ROUTEN_BEREICH`“. Geblieben ist: die festen CEO-
   Kennungen des Verzeichnisses über `bildPfad`). Neuer Ort = Zeile in staedte.json + Skript mit `--nur <id>`.
 - **Oberfläche:** `components/os/manni/StadtBlick.tsx` (Dialog über der Hülle, Ereignis `stadtBlickOeffnen`), Briefing-Schritt „Ort des Tages“ und Knopf in der Ruhe
   (`MorgenBriefing.tsx`), Kapitel `stadt` im Briefing (Feed der Stadt, Orte auf den Platz genau). Farben nur `STADT_BLICK` (design.ts).
+- **Nachtrag 19.12. (Runde 5):** Der Stadt-Blick hängt auch OHNE Hülle (Handy ohne Vollbild-Gespräch, schmale Fenster) im Rahmen — „Hineinsehen“
+  führt nie ins Leere. „Heute in <Stadt>“ liest NUR das Stadt-Kapitel des Briefings (`useStadtMeldungen`, eigene Route mit `?space=`), speichert
+  nichts, Links nur http(s), Text Dritter nur als Text. Orte außerhalb des Kartenbilds stehen am Rand mit Name und Richtungspfeil.
+
+## Härtung Runde 5 (19.12.; Wächter `tests/sicherheit-1912c.test.ts`)
+- `/api/kimmi` prüft die Bau-Kennung (`bauPruefen`) direkt nach dem Haushalts-Tor; Kanäle (Telegram/WhatsApp) sind nur über die
+  Middleware-Marke `x-make-kanal-ok` mit gesetztem `MAKE_OS_KANAL_KEY` ausgenommen (`kanalDerAnfrage`), nie über einen Kopf des Browsers.
+- `starte_auftraege` prüft bei der Freigabe aus dem Stapel den Bereich des Vorschlags (`kontext.sicht ?? kontext.bereich`, `fachAgentInSicht`).
+- Brain-Chat: Grenzen in `lib/manni/wissen-grenzen.ts` (`WISSEN_GRENZEN`), darüber 413 — nie still kürzen.
+- Konto-Sicht-Fänger sind fail-closed (`.then(k => !!k && !k.nurBusiness, () => false)`).
+- Übernahmen aus Tabelle/Notiz: Titel/Beschreibung NUR über `inGrenzen` (lib/manni/cockpit-import.ts) — langer Titel ganz in der Beschreibung,
+  Überlänge als `gekuerzt` in der Vorschau sichtbar.

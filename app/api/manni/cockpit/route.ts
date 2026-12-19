@@ -14,7 +14,7 @@ import { bereichVonSpace } from '@/lib/aufgaben/struktur';
 import { BUSINESS_GESELLSCHAFTEN } from '@/lib/einheiten';
 import { COCKPIT_GRENZEN, COCKPIT_PROJEKT_TITEL, REITER, cockpitListeId, cockpitProjektId, cockpitVorschau, type ReiterArt, type Zuordnung } from '@/lib/manni/cockpit-import';
 import type { CockpitZeile } from '@/lib/manni/cockpit-import';
-import { BRAIN_AUFGABEN_ORDNER, brainVorschau, juengsteAufgabenNotiz } from '@/lib/manni/brain-import';
+import { BRAIN_AUFGABEN_ORDNER, BRAIN_GRENZEN, brainVorschau, juengsteAufgabenNotiz } from '@/lib/manni/brain-import';
 import type { AufgabenListe, Project, Task } from '@/types/tasks';
 
 export const dynamic = 'force-dynamic';
@@ -123,7 +123,7 @@ async function zeilenSchreiben(req: Request, person: string, zeilen: CockpitZeil
 
 /** Brain-Übernahme (14.12.): die jüngste Aufgaben-Notiz `Aufgaben_JJJJ-MM.md` im Vault des Brains LESEN (keine Symlinks), Vorschau oder übernehmen. */
 async function brainUebernahme(req: Request, b: Record<string, unknown>, person: string): Promise<NextResponse> {
-  const { lstat, readdir, readFile } = await import('node:fs/promises');
+  const { lstat, readdir, open } = await import('node:fs/promises');
   const path = (await import('node:path')).default;
   const { BRAIN } = await import('@/lib/manni/vault');
   const ordner = path.join(BRAIN, ...BRAIN_AUFGABEN_ORDNER);
@@ -131,7 +131,10 @@ async function brainUebernahme(req: Request, b: Record<string, unknown>, person:
   if (!(await echt(ordner, false))) return fehler(404, `Im Brain fehlt der Ordner ${BRAIN_AUFGABEN_ORDNER.join(' / ')}.`);
   const name = juengsteAufgabenNotiz(await readdir(ordner).catch(() => [] as string[]));
   if (!name || !(await echt(path.join(ordner, name), true))) return fehler(404, 'Keine Aufgaben-Notiz (Aufgaben_JJJJ-MM.md) im Brain gefunden.');
-  const text = await readFile(path.join(ordner, name), 'utf8');
+  // Sicherheitsprüfung 19.12. (c5): nie die ganze Datei ungeprüft in den Speicher — höchstens `NOTIZ_BYTES_MAX` Bytes lesen, darüber 413
+  // (vorher `readFile` ohne Grenze; die Zeichen-Grenze griff erst NACH dem Lesen).
+  const text = await notizBegrenztLesen(open, path.join(ordner, name));
+  if (text === null) return fehler(413, `Die Aufgaben-Notiz ${name} ist zu groß für eine Übernahme (höchstens ${BRAIN_GRENZEN.zeichen.toLocaleString('de-DE')} Zeichen).`);
   const erlaubt = businessSpaces();
   const personen = (await haushaltPersonen()).map(p => p.speicher);
   const zuordnung = zuordnungAus(b.zuordnung, erlaubt, personen);
@@ -144,4 +147,24 @@ async function brainUebernahme(req: Request, b: Record<string, unknown>, person:
   const r = await zeilenSchreiben(req, person, v.zeilen, sp => ({ id: `bn-l-${sp}`, titel: 'Aus dem Brain' }));
   if (!r.ok) return r.antwort;
   return NextResponse.json({ ok: true, neu: r.neu, schonDa: r.schonDa, uebersprungen: v.uebersprungen.length, quelle: name }, { headers: { 'Cache-Control': 'no-store' } });
+}
+
+/** Höchstzahl Bytes einer Aufgaben-Notiz — UTF-8 trägt höchstens 4 Bytes je Zeichen, darüber ist die Zeichen-Grenze sicher überschritten. */
+const NOTIZ_BYTES_MAX = BRAIN_GRENZEN.zeichen * 4;
+
+/** Liest höchstens `NOTIZ_BYTES_MAX` Bytes (ein Byte mehr zur Erkennung) — `null` = zu groß. Nie die ganze Datei ohne Grenze. */
+async function notizBegrenztLesen(open: typeof import('node:fs/promises').open, datei: string): Promise<string | null> {
+  const fh = await open(datei, 'r');
+  try {
+    const puffer = Buffer.alloc(NOTIZ_BYTES_MAX + 1);
+    let gelesen = 0;
+    while (gelesen < puffer.length) {
+      const { bytesRead } = await fh.read(puffer, gelesen, puffer.length - gelesen, gelesen);
+      if (!bytesRead) break;
+      gelesen += bytesRead;
+    }
+    return gelesen > NOTIZ_BYTES_MAX ? null : puffer.subarray(0, gelesen).toString('utf8');
+  } finally {
+    await fh.close();
+  }
 }

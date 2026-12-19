@@ -50,6 +50,23 @@ export interface BrainPunkt {
   gruppe?: string;
   /** Nur Notizen: Stichworte (`tags:` aus dem Kopf der Notiz), höchstens `TAGS_MAX`, je höchstens `TAG_MAX` Zeichen. */
   tags?: string[];
+  /** Nur Notizen (19.12.): so viele Stichworte kamen nicht mit (über `TAGS_MAX` oder länger als `TAG_MAX`) — nie still gekürzt. */
+  tagsMehr?: number;
+  /** Nur Notizen (19.12.): große Notiz — Knoten ohne ausgewertete Verknüpfungen (die Oberfläche sagt es). */
+  gross?: true;
+}
+
+/**
+ * Geisterknoten wie in Obsidian (19.12.): ein Link auf eine Notiz, die es (noch) NICHT gibt — blass, nicht zu öffnen („Notiz fehlt“). Nur Kennung,
+ * der Name aus dem Link (gekürzt) und die Notizen, die darauf zeigen (nur gelieferte). Ein Link auf eine Notiz, die es gibt, die der Betrachter aber nicht
+ * sieht (private Notiz der anderen Person, Gesundheit), wird NIE ein Geist — der Name bliebe sonst sichtbar (entschieden im Lader, kugel-server.ts).
+ */
+export interface GeistPunkt {
+  /** `geist:<Name in NFC, klein>`. */
+  id: string;
+  titel: string;
+  /** Kennungen der Notizen, die auf diesen Namen verlinken (nur gelieferte, höchstens eine je Notiz). */
+  von: string[];
 }
 
 /** Was der Lader liefert: dazu die Merkmale der Sicht-Regel — sie verlassen den Server nie. */
@@ -67,6 +84,12 @@ export interface RohPunkt {
   /** Nur Notizen: Gruppe (Bereich des Vault-Ordners) und Stichworte — gehen gesäubert mit hinaus. */
   gruppe?: string;
   tags?: string[];
+  /** Nur Notizen: Stichworte, die der Lader schon nicht mehr mitgab (Kopf über `KOPF_TAGS_MAX`) — zählen in `tagsMehr`. */
+  tagsMehr?: number;
+  /** Nur Notizen: Namen von Links ins Leere (der Lader prüft gegen ALLE Notizen) — werden zu Geisterknoten. */
+  geister?: string[];
+  /** Nur Notizen: große Notiz ohne ausgewertete Verknüpfungen. */
+  gross?: boolean;
 }
 
 /**
@@ -88,8 +111,18 @@ export const TITEL_MAX = 80;
 export const LINKS_MAX = 24;
 /** Notizen verlinken wie in Obsidian frei (Karten-Notizen mit 100+ Links) — eigener, großzügiger Deckel. */
 export const NOTIZ_LINKS_MAX = 200;
-export const TAGS_MAX = 12;
+/** Stichworte je Notiz (19.12.: 12 → 32; darüber gezählt in `tagsMehr`/`tagsGekuerzt`, nie still weg). */
+export const TAGS_MAX = 32;
 export const TAG_MAX = 40;
+/** Höchstzahl der Geisterknoten (19.12.): darüber fallen die mit den wenigsten Verweisen weg — gezählt in `geisterGekuerzt`. */
+export const GEISTER_DECKEL = 3000;
+export const GEIST_PRAEFIX = 'geist:';
+/** Vergleichsform eines Geist-Namens (NFC, klein, ohne `.md`, ohne führendes `./`/`../`, ohne `\` am Ende — Tabellen). */
+export function geistSchluessel(name: string): string {
+  return String(name ?? '').normalize('NFC').replace(/\\+$/, '').replace(/^(?:\.\.?\/)+/, '').replace(/\.md$/i, '').trim().toLowerCase();
+}
+/** Anzeigename eines Geists: wie geschrieben, ohne `.md`, `./`/`../` und `\` am Ende. */
+const geistTitel = (name: string) => String(name ?? '').normalize('NFC').replace(/\\+$/, '').replace(/^(?:\.\.?\/)+/, '').replace(/\.md$/i, '').trim();
 
 export const punktId = (art: KugelArt, kennung: string) => `${art}:${kennung}`;
 export const kennungVon = (id: string) => id.slice(id.indexOf(':') + 1);
@@ -117,6 +150,12 @@ export interface KugelAntwort {
   deckel: number;
   /** Deckel der Notizen (`NOTIZ_DECKEL`). */
   notizDeckel: number;
+  /** Geisterknoten (19.12.): Links auf Notizen, die es nicht gibt — höchstens `GEISTER_DECKEL`. */
+  geister: GeistPunkt[];
+  /** Geister über dem Deckel (die mit den wenigsten Verweisen zuerst) — 0 = alle da. */
+  geisterGekuerzt: number;
+  /** Stichworte, die an gelieferten Notizen nicht mitkamen (über `TAGS_MAX`, zu lang, Kopf über `KOPF_TAGS_MAX`) — 0 = alle da. */
+  tagsGekuerzt: number;
   /**
    * Verknüpfungen, die wegen `LINKS_MAX`/`NOTIZ_LINKS_MAX` je Punkt nicht mitkamen (19.12., Prüfrunde Obsidian: „nie still kürzen“ — die Oberfläche
    * nennt die Zahl). 0 = alle Verknüpfungen zwischen gelieferten Punkten sind drin.
@@ -126,19 +165,27 @@ export interface KugelAntwort {
 }
 
 const GRUPPE = /^[\p{L}\p{N} &._-]{1,40}$/u;
-/** Stichworte säubern: nur kurze Wörter (keine Steuerzeichen, kein HTML), entdoppelt, höchstens `TAGS_MAX`. */
-export function tagsSaeubern(t: unknown): string[] {
-  if (!Array.isArray(t)) return [];
+/**
+ * Stichworte säubern und zählen, was nicht mitkommt (19.12.): nur kurze Wörter (keine Steuerzeichen, kein HTML), entdoppelt, höchstens `TAGS_MAX`;
+ * `mehr` = verschiedene Stichworte, die wegfielen (über dem Deckel oder länger als `TAG_MAX`).
+ */
+export function tagsMitRest(t: unknown): { tags: string[]; mehr: number } {
+  if (!Array.isArray(t)) return { tags: [], mehr: 0 };
   // Entdoppelt ohne Groß/Klein und in NFC (19.12.: `tags: [Ort]` im Kopf und `#ort` im Text sind in Obsidian EIN Stichwort) — die erste Schreibweise bleibt.
   const aus = new Map<string, string>();
+  const weg = new Set<string>();
   for (const x of t) {
     if (typeof x !== 'string') continue;
     const s = x.normalize('NFC').replace(/^#/, '').replace(/[\u0000-\u001f<>{}`"\\]/g, '').trim();
-    if (s && s.length <= TAG_MAX && !aus.has(s.toLowerCase())) aus.set(s.toLowerCase(), s);
-    if (aus.size >= TAGS_MAX) break;
+    if (!s) continue;
+    const k = s.toLowerCase();
+    if (aus.has(k)) continue;
+    if (s.length > TAG_MAX || aus.size >= TAGS_MAX) weg.add(k); else aus.set(k, s);
   }
-  return [...aus.values()];
+  return { tags: [...aus.values()], mehr: weg.size };
 }
+/** Stichworte säubern: nur kurze Wörter (keine Steuerzeichen, kein HTML), entdoppelt, höchstens `TAGS_MAX` (was wegfällt, zählt `tagsMitRest`). */
+export function tagsSaeubern(t: unknown): string[] { return tagsMitRest(t).tags; }
 
 /**
  * Die Sicht des Betrachters + Deckel: filtern → entdoppeln → nach Aktualität (neueste zuerst) → deckeln → Verknüpfungen
@@ -155,8 +202,11 @@ export function kugelPunkteFuer(roh: readonly RohPunkt[], b: Betrachter, deckel 
     const p: BrainPunkt = { id, art: r.art, bereich: ART_BEREICH[r.art], titel: titelKurz(r.titel), datum: tagAus(r.datum), links: [] };
     if (r.art === 'notiz') {
       if (typeof r.gruppe === 'string' && GRUPPE.test(r.gruppe)) p.gruppe = r.gruppe;
-      const tags = tagsSaeubern(r.tags);
+      const { tags, mehr } = tagsMitRest(r.tags);
       if (tags.length) p.tags = tags;
+      const tagsMehr = mehr + (Number.isFinite(r.tagsMehr) && r.tagsMehr! > 0 ? Math.floor(r.tagsMehr!) : 0);
+      if (tagsMehr) p.tagsMehr = tagsMehr;
+      if (r.gross === true) p.gross = true;
     }
     sichtbar.push({ roh: r, p });
   }
@@ -186,7 +236,28 @@ export function kugelPunkteFuer(roh: readonly RohPunkt[], b: Betrachter, deckel 
       gezaehlt.add(paar); linksGekuerzt++;
     }
   }
-  return { punkte, gekuerzt: sichtbar.length - behalten.length, deckel, notizDeckel, linksGekuerzt, jeArt };
+  // Geisterknoten (19.12.): nur aus GELIEFERTEN Notizen (so erben sie deren Sicht), je Notiz höchstens `NOTIZ_LINKS_MAX` (der Rest zählt in `linksGekuerzt`),
+  // insgesamt höchstens `GEISTER_DECKEL` — die mit den meisten Verweisen zuerst, der Rest in `geisterGekuerzt`.
+  const geistNach = new Map<string, GeistPunkt>();
+  let tagsGekuerzt = 0;
+  for (const { p, roh: r } of behalten) {
+    tagsGekuerzt += p.tagsMehr ?? 0;
+    if (p.art !== 'notiz' || !Array.isArray(r.geister)) continue;
+    const eigene = new Set<string>();
+    for (const name of r.geister) {
+      if (typeof name !== 'string') continue;
+      const k = geistSchluessel(name);
+      if (!k || eigene.has(k)) continue;
+      eigene.add(k);
+      if (eigene.size > NOTIZ_LINKS_MAX) { linksGekuerzt++; continue; }
+      const id = `${GEIST_PRAEFIX}${k}`;
+      const g = geistNach.get(id);
+      if (g) g.von.push(p.id); else geistNach.set(id, { id, titel: titelKurz(geistTitel(name)), von: [p.id] });
+    }
+  }
+  const alleGeister = [...geistNach.values()].sort((a, b) => b.von.length - a.von.length || a.id.localeCompare(b.id));
+  const geister = alleGeister.slice(0, GEISTER_DECKEL);
+  return { punkte, gekuerzt: sichtbar.length - behalten.length, deckel, notizDeckel, linksGekuerzt, geister, geisterGekuerzt: alleGeister.length - geister.length, tagsGekuerzt, jeArt };
 }
 
 /** Wohin ein Punkt führt — NUR über die WEG-Funktionen (lib/wege.ts), damit kein Punkt ins Leere zeigt. */

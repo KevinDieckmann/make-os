@@ -13,7 +13,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { FARBE, VISION } from '@/lib/make-one/design';
 import { WEG } from '@/lib/wege';
-import { nachbarn, type BrainPunkt, type KugelArt } from '@/lib/brain/kugel';
+import { nachbarn, type BrainPunkt, type GeistPunkt, type KugelArt } from '@/lib/brain/kugel';
 import { MANNI_FRAGEN_EREIGNIS } from '@/lib/manni/crm-bezug';
 import { assistentName } from '@/lib/make-one/assistent';
 import type { MissionModus } from '@/lib/manni/modus';
@@ -26,7 +26,11 @@ const ASSISTENT_NAME = assistentName();
 const MERKER = 'make-vision-brain-darstellung';
 type Darstellung = 'netz' | 'kugel';
 
-interface Antwort { ok: boolean; punkte?: BrainPunkt[]; gekuerzt?: number; linksGekuerzt?: number; deckel?: number; notizDeckel?: number; jeArt?: Record<KugelArt, number>; fehler?: string }
+interface Antwort {
+  ok: boolean; punkte?: BrainPunkt[]; gekuerzt?: number; linksGekuerzt?: number; deckel?: number; notizDeckel?: number; jeArt?: Record<KugelArt, number>; fehler?: string;
+  /** 19.12.: Geisterknoten (Links auf Notizen, die es nicht gibt) und was über den Deckeln bzw. zu groß war — die Zeile oben nennt es, nie still. */
+  geister?: GeistPunkt[]; geisterGekuerzt?: number; tagsGekuerzt?: number; grossUngelesen?: number;
+}
 
 const zahl = (n: number) => n.toLocaleString('de-DE');
 
@@ -68,8 +72,9 @@ export function VisionBrain({ modus }: { modus: MissionModus }) {
     const notizen = punkte.filter(p => p.art === 'notiz').length;
     let verbindungen = 0;
     for (const l of nachbarn(punkte).values()) verbindungen += l.length;
-    return { notizen, datensaetze: punkte.length - notizen, verbindungen: verbindungen / 2 };
+    return { notizen, datensaetze: punkte.length - notizen, verbindungen: verbindungen / 2, gross: punkte.filter(p => p.gross).length };
   }, [punkte]);
+  const geister = useMemo(() => antwort?.geister ?? [], [antwort]);
   const akzent = VISION[modus].akzent;
   const knopf = { minHeight: 44, minWidth: 44, padding: '0 16px', borderRadius: 999, fontFamily: 'inherit', fontSize: 14, fontWeight: 650, cursor: 'pointer' } as const;
 
@@ -85,6 +90,11 @@ export function VisionBrain({ modus }: { modus: MissionModus }) {
             {zahl(lage.notizen)} {lage.notizen === 1 ? 'Notiz' : 'Notizen'} aus Obsidian · {zahl(lage.datensaetze)} Datensätze · {zahl(lage.verbindungen)} Verbindungen
             {antwort.gekuerzt ? <span style={{ color: FARBE.achtung }}> · +{zahl(antwort.gekuerzt)} ältere nicht gezeigt</span> : null}
             {antwort.linksGekuerzt ? <span style={{ color: FARBE.achtung }}> · +{zahl(antwort.linksGekuerzt)} {antwort.linksGekuerzt === 1 ? 'Verbindung' : 'Verbindungen'} an sehr dicht verlinkten Einträgen nicht gezeigt</span> : null}
+            {geister.length ? <> · {zahl(geister.length)} {geister.length === 1 ? 'fehlende Notiz' : 'fehlende Notizen'} (blass)</> : null}
+            {antwort.geisterGekuerzt ? <span style={{ color: FARBE.achtung }}> · +{zahl(antwort.geisterGekuerzt)} weitere fehlende nicht gezeigt</span> : null}
+            {lage.gross ? <span style={{ color: FARBE.achtung }}> · {zahl(lage.gross)} {lage.gross === 1 ? 'große Notiz' : 'große Notizen'} ohne ausgewertete Verbindungen</span> : null}
+            {antwort.grossUngelesen ? <span style={{ color: FARBE.achtung }}> · {zahl(antwort.grossUngelesen)} {antwort.grossUngelesen === 1 ? 'Notiz' : 'Notizen'} zu groß zum Lesen</span> : null}
+            {antwort.tagsGekuerzt ? <span style={{ color: FARBE.achtung }}> · +{zahl(antwort.tagsGekuerzt)} Stichworte nicht gezeigt</span> : null}
           </> : antwort ? null : 'Lädt …'}
         </div>
         <Erklaert erklaerung="manni.brainDarstellung" name="Darstellung">
@@ -104,7 +114,7 @@ export function VisionBrain({ modus }: { modus: MissionModus }) {
       {antwort && !antwort.ok ? <Leer symbol="◌">{antwort.fehler ?? 'Das Brain konnte nicht geladen werden.'}</Leer>
         : antwort && punkte.length === 0 ? <Leer symbol="◌">{modus === 'privat' ? 'Im Modus Privat liegen noch keine Notizen oder Einträge.' : 'Im Brain liegen noch keine Notizen oder Einträge.'}</Leer>
         : darstellung === 'netz'
-          ? (antwort ? <BrainNetz punkte={punkte} modus={modus} oeffnen={oeffnen} fragen={fragen} /> : <div className="manni-skelett" style={{ height: 'min(720px, calc(100vh - 220px))', borderRadius: 18 }} aria-hidden />)
+          ? (antwort ? <BrainNetz punkte={punkte} geister={geister} modus={modus} oeffnen={oeffnen} fragen={fragen} /> : <div className="manni-skelett" style={{ height: 'min(720px, calc(100vh - 220px))', borderRadius: 18 }} aria-hidden />)
           : <BrainKugel oeffnen={oeffnen} space={modus} hoehe="min(720px, calc(100vh - 220px))" />}
 
       <p style={{ margin: 0, fontSize: 13, color: FARBE.inkLeise }}>

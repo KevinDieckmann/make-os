@@ -144,8 +144,9 @@ export async function merke(neu: Omit<Fakt, 'id' | 'zeit' | 'tag'>, opt: { perso
 async function bestaendeFuer(raum: string | undefined, bereich: Bereich | null | undefined): Promise<{ namen: string[]; privat: boolean }> {
   if (!raum || raum === 'gemeinsam') return { namen: [...(await ablagenAlle(GEDAECHTNIS)), GEDAECHTNIS.basis], privat: true };
   const { kontoSicht } = await import('@/lib/zugang/konto-sicht-server');
-  const k = await kontoSicht(raum).catch(() => null);
-  const privat = !k?.nurBusiness;
+  // Fail-closed (Sicherheitsprüfung 19.12., c4): Lesefehler der Konto-Sicht → kein Privat-Fach, keine Privat-Merksätze (vorher `.catch(() => null)`
+  // → `!undefined` = Privat frei).
+  const privat = await kontoSicht(raum).then(k => !!k && !k.nurBusiness, () => false);
   const haushalt = await haushaltVonRaum(raum);
   return { namen: [...ablageFaecherFuerSicht(GEDAECHTNIS, bereich ?? null, privat).map(f => ablageName(GEDAECHTNIS, haushalt, f)), GEDAECHTNIS.basis], privat };
 }

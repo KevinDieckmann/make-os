@@ -11,7 +11,7 @@
 // Instanz-neutral: Abschnitt → Business-Space und Wer → Person legt die Person in der Vorschau fest (`Zuordnung` der Cockpit-Übernahme).
 
 import type { Priority } from '@/types/common';
-import { COCKPIT_GRENZEN, prioAus, schluessel, type CockpitZeile, type Zuordnung } from './cockpit-import';
+import { inGrenzen, prioAus, schluessel, type CockpitZeile, type Zuordnung } from './cockpit-import';
 
 export const BRAIN_GRENZEN = { zeichen: 400_000, zeilen: 300 } as const;
 /** Wo im Vault die monatlichen Aufgaben-Notizen liegen (Vault-Konvention, nicht Instanz-Inhalt) und wie sie heißen. */
@@ -102,8 +102,8 @@ export function brainVorschau(markdown: string, quelle: string, jahr: number, zu
     const assignee = zugeordnet && bekannt.includes(zugeordnet) ? zugeordnet : person;
     const dueDate = fristAus(text, jahr);
     const beschreibung = [`Übernommen aus Obsidian: ${quelle}${abschnitt ? ` › ${abschnitt}` : ''}.`, text !== titel ? text : '',
-      wer && assignee === person && zugeordnet !== person ? `Wer laut Notiz: ${wer}` : ''].filter(Boolean).join('\n').slice(0, COCKPIT_GRENZEN.beschreibung);
-    zeilen.push({ id, zeileNr: i + 1, titel: titel.slice(0, COCKPIT_GRENZEN.titel), beschreibung, status: 'todo', priority: prio,
+      wer && assignee === person && zugeordnet !== person ? `Wer laut Notiz: ${wer}` : ''].filter(Boolean).join('\n');
+    zeilen.push({ id, zeileNr: i + 1, ...inGrenzen(titel, beschreibung), status: 'todo', priority: prio,
       ...(dueDate ? { dueDate } : {}), spaceId, assignee, firmaRoh: abschnitt, werRoh: wer });
   }
   if (!zeilen.length && !uebersprungen.length) return { ...leer, fehler: 'Keine offenen Punkte („- [ ] …“) in der Notiz.' };

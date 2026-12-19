@@ -7,6 +7,8 @@
 // an; eine Rolle ohne Privatzugang (`finanzRecht: 'business'` → `planZugangFuer(...).sicht === 'business'`) bekommt nichts
 // aus dem Privat-Space. Die Antwort trägt nur Kennung, Art, Bereich, Titel (gekürzt), Datum und Verknüpfungs-Kennungen —
 // keine Inhalte. Höchstens `PUNKTE_DECKEL` Punkte, die ältesten fallen zuerst weg — `gekuerzt` sagt, wie viele (nie still).
+// Seit 19.12. zusätzlich `geister` (Links auf Notizen, die es nirgends gibt: Kennung, Name, verlinkende Notizen), `geisterGekuerzt`, `tagsGekuerzt`,
+// `grossUngelesen` (große Notizen, die nicht sicher gelesen werden konnten — nur die Zahl).
 // Wächter: tests/brain-kugel.test.ts. Keine Personendaten in Logs.
 
 import { NextResponse } from 'next/server';

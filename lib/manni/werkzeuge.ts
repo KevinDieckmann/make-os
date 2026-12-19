@@ -653,11 +653,14 @@ async function starteAuftraege(input: Record<string, unknown>, origin: string, p
   // Agenten, die die Kartei lesen, nur für Personen im Haushalt des Inhabers (28.09., K1).
   if (auftraege.some(a => (CRM_AGENTEN as readonly string[]).includes(a.name)) && !(await crmWerkzeugErlaubt(person))) return fehlschlag('rechte', KEIN_CRM);
   // Sicht des Gesprächs (Prüf-Funde 11.10.): dieselbe Regel wie `run_agent` (lib/agenten/werkzeuge.ts `fachAgentInSicht`) — im Business-Gespräch kein
-  // Fach-Agent, der aus Privat schöpft, und umgekehrt.
-  if (kontext?.sicht) {
+  // Fach-Agent, der aus Privat schöpft, und umgekehrt. Sicherheitsprüfung 19.12. (c2): bei der Freigabe aus dem Stapel gibt `fuehreAus` keine Sicht mit,
+  // wohl aber den Bereich des Vorschlags — er gilt dann als Sicht. Sonst lief ein als Karte abgelegter `run_agent` (oder eine per „Ändern & freigeben“
+  // bzw. „Bereich wählen“ umgestellte Karte) mit einem Agenten des anderen Bereichs.
+  const laufSicht = kontext?.sicht ?? kontext?.bereich ?? null;
+  if (laufSicht) {
     const { fachAgentInSicht } = await import('@/lib/agenten/werkzeuge');
-    const fremdeSicht = auftraege.filter(a => !fachAgentInSicht(a.name, kontext.sicht));
-    if (fremdeSicht.length) return fehlschlag('rechte', `Nicht eingereiht: ${fremdeSicht.map(a => a.name).join(', ')} gehört nicht in die Sicht ${kontext.sicht === 'business' ? 'Business' : 'Privat'} — nichts gestartet.`);
+    const fremdeSicht = auftraege.filter(a => !fachAgentInSicht(a.name, laufSicht));
+    if (fremdeSicht.length) return fehlschlag('rechte', `Nicht eingereiht: ${fremdeSicht.map(a => a.name).join(', ')} gehört nicht in die Sicht ${laufSicht === 'business' ? 'Business' : 'Privat'} — nichts gestartet.`);
   }
 
   try {

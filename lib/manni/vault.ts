@@ -23,7 +23,7 @@
 // Volltextsuche mit gutem Ranking jede RAG-Maschinerie — weniger Teile,
 // nichts zu indexieren, immer aktuell.
 
-import { readdir, readFile, stat, appendFile, writeFile, mkdir, access } from 'node:fs/promises';
+import { readdir, readFile, stat, appendFile, writeFile, mkdir, access, open } from 'node:fs/promises';
 import { join, basename, relative, sep, dirname } from 'node:path';
 import { homedir } from 'node:os';
 import { existsSync, readdirSync } from 'node:fs';
@@ -170,7 +170,29 @@ export function istPrivat(segment: string, regel: OrdnerRegel): boolean {
 
 // ── Kopf einer Notiz ────────────────────────────────────────────────────────
 
-export interface Kopf { typ?: string; scope?: string; owner?: string; stand?: string; tags: string[]; /** alle Felder roh (Regeln, Vorschläge, Provenienz — 27.09.) */ felder: Record<string, string | string[]> }
+export interface Kopf {
+  typ?: string; scope?: string; owner?: string; stand?: string; tags: string[];
+  /** Stichworte über `KOPF_TAGS_MAX` (19.12.: nie still gekürzt — gezählt). Fehlt, wenn alle in `tags` stehen. */
+  tagsMehr?: number;
+  /** alle Felder roh (Regeln, Vorschläge, Provenienz — 27.09.) */ felder: Record<string, string | string[]>;
+}
+
+/** Höchstzahl der Stichworte aus dem Kopf (bis 19.12. still 12; darüber werden sie gezählt, `Kopf.tagsMehr`). */
+export const KOPF_TAGS_MAX = 200;
+
+/** Eine Inline-Liste `a, "b, c", 'd'` an Kommas AUSSERHALB von Anführungszeichen teilen (19.12.: `aliases: ["Berlin, Mitte", X]`). */
+function inlineListe(innen: string): string[] {
+  const aus: string[] = [];
+  let teil = '', zitat: string | null = null;
+  for (const z of innen) {
+    if (zitat) { if (z === zitat) zitat = null; teil += z; continue; }
+    if ((z === '"' || z === "'") && !teil.trim()) { zitat = z; teil += z; continue; }
+    if (z === ',') { aus.push(teil); teil = ''; continue; }
+    teil += z;
+  }
+  aus.push(teil);
+  return aus;
+}
 
 /** Warnungen des Kopf-Parsers (29.09.): was er nicht versteht, wird abgelehnt — nie still falsch gelesen. */
 export interface KopfWarnung { feld: string; grund: string }
@@ -203,12 +225,31 @@ export function leseKopf(text: string): { kopf: Kopf; rumpf: string; warnungen?:
       continue;
     }
     roh[kv[1]] = wert.startsWith('[') && wert.endsWith(']')
-      ? wert.slice(1, -1).split(',').map(s => s.trim().replace(/^["'#]|["']$/g, '')).filter(Boolean)
+      ? inlineListe(wert.slice(1, -1)).map(s => s.trim().replace(/^["'#]|["']$/g, '')).filter(Boolean)
       : wert.replace(/^["']|["']$/g, '');
   }
   const s = (k: string) => (typeof roh[k] === 'string' ? (roh[k] as string) : undefined);
   const tags = Array.isArray(roh.tags) ? roh.tags : s('tags') ? s('tags')!.split(/[,\s]+/).filter(Boolean) : [];
-  return { kopf: { typ: s('type'), scope: s('scope')?.toLowerCase(), owner: s('owner')?.toLowerCase(), stand: s('stand'), tags: tags.slice(0, 12), felder: roh }, rumpf: text.slice(m[0].length), ...(warnungen.length ? { warnungen } : {}) };
+  const mehr = Math.max(0, tags.length - KOPF_TAGS_MAX);
+  return { kopf: { typ: s('type'), scope: s('scope')?.toLowerCase(), owner: s('owner')?.toLowerCase(), stand: s('stand'), tags: tags.slice(0, KOPF_TAGS_MAX), ...(mehr ? { tagsMehr: mehr } : {}), felder: roh }, rumpf: text.slice(m[0].length), ...(warnungen.length ? { warnungen } : {}) };
+}
+
+/** Höchstzahl der Aliasse je Notiz (darüber gezählt — die Auflösung nimmt die ersten). */
+export const ALIASSE_MAX = 50;
+
+/**
+ * Aliasse wie Obsidian (19.12.): `aliases:` (Liste, mehrzeilige Liste oder EIN Wert) bzw. das ältere `alias:` — `[[Alias]]` zeigt dann auf die Notiz
+ * (aufgelöst in lib/brain/kugel-server.ts `notizZiele`, ein gleichnamiger Dateiname gewinnt). Ein einzelner Wert ist EIN Alias (nicht an Kommas geteilt). Rein.
+ */
+export function aliasseAus(felder: Record<string, string | string[]>): string[] {
+  const roh = [felder.aliases, felder.alias].flatMap(v => (Array.isArray(v) ? v : typeof v === 'string' && v.trim() ? [v] : []));
+  const aus = new Map<string, string>();
+  for (const a of roh) {
+    const t = a.normalize('NFC').replace(/^\[\[|\]\]$/g, '').trim();
+    if (t && t.length <= 200 && !aus.has(t.toLowerCase())) aus.set(t.toLowerCase(), t);
+    if (aus.size >= ALIASSE_MAX) break;
+  }
+  return [...aus.values()];
 }
 
 /** Der gültige Stand: erster „## 🔴 UPDATE"-Block bis zur nächsten ##-Überschrift. */
@@ -314,9 +355,70 @@ export interface Notiz {
   mdVerweise?: string[];
   /** Stichworte aus dem Text (`#tag`), zusätzlich zu denen im Kopf (`stichworte`) — 19.12., optional. */
   textTags?: string[];
+  /** Stichworte des Kopfs über `KOPF_TAGS_MAX` (gezählt, nicht still weg) — 19.12., optional. */
+  tagsMehr?: number;
+  /** Aliasse aus dem Kopf (`aliases:`/`alias:`, `aliasseAus`) — 19.12., optional. */
+  aliase?: string[];
+  /**
+   * Große Notiz (über `NOTIZ_GROSS_AB` Byte, 19.12.): Kopf und Stichworte gelesen, Verknüpfungen NICHT ausgewertet (`verweise` leer) — der Graph zeigt
+   * sie als Knoten mit Hinweis. Steht nur in `Bestand.grosse`, nie in `Bestand.notizen` (Suche, Index und Regeln lesen sie wie bisher nicht).
+   */
+  gross?: true;
 }
 
-export interface Bestand { notizen: Notiz[]; gelesen: number; dubletten: number; privatUebersprungen: number; dauerMs: number }
+export interface Bestand {
+  notizen: Notiz[]; gelesen: number; dubletten: number; privatUebersprungen: number; dauerMs: number;
+  /**
+   * Große Notizen (19.12.; bis dahin still übersprungen) — nur für den Graph (lib/brain/kugel-server.ts). Optional, damit ältere Leser/Tests gleich bleiben.
+   */
+  grosse?: Notiz[];
+  /** Große Notizen, die nicht sicher gelesen werden konnten (über `NOTIZ_GROSS_MAX` oder Kopf nicht geschlossen) — gezählt, nie still weg. */
+  grossUngelesen?: number;
+}
+
+/** Ab dieser Größe (Byte) gilt eine Notiz als groß: Kopf ja, Verknüpfungen nein (seit 24.09. die Grenze, über der sie übersprungen wurde). */
+export const NOTIZ_GROSS_AB = 400_000;
+/** Über dieser Größe wird eine Notiz gar nicht gelesen (gezählt in `grossUngelesen`). */
+export const NOTIZ_GROSS_MAX = 32 * 1024 * 1024;
+/** So viele Zeichen vom Anfang einer großen Notiz gelten als Kopf (YAML + Titel). */
+const GROSS_KOPF_ZEICHEN = 256 * 1024;
+const GROSS_STUECK = 1 << 20;
+const GROSS_TAGS_MAX = 2000;
+
+/**
+ * Eine große Notiz lesen, ohne sie ganz zu halten (19.12.): der Anfang (≤ `GROSS_KOPF_ZEICHEN`) für Kopf, Titel und Aliasse; die Stichworte im Text über den
+ * GANZEN Rumpf in Stücken an Zeilengrenzen (`textTags` je Stück) — damit ein `#gesundheit` tief im Text die Notiz auch hier aus dem Graph hält (Art. 9).
+ * Code-Blöcke über eine Stückgrenze hinweg werden dabei nicht erkannt (eher ein Stichwort zu viel als eines zu wenig). `null` = nicht sicher lesbar:
+ * über `NOTIZ_GROSS_MAX` oder ein Kopf (`---`), der im Anfang nicht schließt — dann ist die Sicht (`scope`/`owner`) unbekannt.
+ */
+async function grosseNotizLesen(pfad: string, groesse: number): Promise<{ anfang: string; kopf: Kopf; tags: string[] } | null> {
+  if (groesse > NOTIZ_GROSS_MAX) return null;
+  const fh = await open(pfad, 'r');
+  try {
+    const dec = new TextDecoder('utf-8');
+    const puffer = Buffer.alloc(GROSS_STUECK);
+    const lies = async (): Promise<string | null> => {
+      const { bytesRead } = await fh.read(puffer, 0, puffer.length, null);
+      return bytesRead ? dec.decode(puffer.subarray(0, bytesRead), { stream: true }) : null;
+    };
+    let offen = '', ende = false;
+    while (offen.length < GROSS_KOPF_ZEICHEN) { const t = await lies(); if (t === null) { offen += dec.decode(); ende = true; break; } offen += t; }
+    const anfang = offen.slice(0, GROSS_KOPF_ZEICHEN);
+    const k = leseKopf(anfang);
+    if (/^---\r?\n/.test(anfang) && k.rumpf === anfang) return null; // Kopf schließt nicht im Anfang — Sicht unbekannt
+    offen = offen.slice(anfang.length - k.rumpf.length);
+    const tags = new Set<string>();
+    const stueck = (text: string) => { for (const t of textTags(text)) { if (tags.size >= GROSS_TAGS_MAX) break; tags.add(t); } };
+    for (;;) {
+      if (ende) { stueck(offen); break; }
+      const schnitt = offen.lastIndexOf('\n');
+      if (schnitt >= 0) { stueck(offen.slice(0, schnitt + 1)); offen = offen.slice(schnitt + 1); }
+      const t = await lies();
+      if (t === null) { offen += dec.decode(); ende = true; } else offen += t;
+    }
+    return { anfang, kopf: k.kopf, tags: [...tags] };
+  } finally { await fh.close(); }
+}
 
 /**
  * Die Dateiliste wird fünf Minuten gehalten, der Inhalt bei jeder Suche frisch
@@ -338,7 +440,7 @@ async function obsidianFilter(vault: string): Promise<string[]> {
   } catch { return []; }
 }
 
-async function sammle(w: Wurzel, treffer: Omit<Notiz, 'bereich' | 'stichworte' | 'ueberschriften' | 'verweise' | 'anzeige'>[], zaehler: { privat: number }, regel: OrdnerRegel): Promise<void> {
+async function sammle(w: Wurzel, treffer: (Omit<Notiz, 'bereich' | 'stichworte' | 'ueberschriften' | 'verweise' | 'anzeige'>)[], zaehler: { privat: number }, regel: OrdnerRegel): Promise<void> {
   const filter = await obsidianFilter(w.vault);
   const blendetAus = (rel: string) => filter.some(f => rel === f || rel.startsWith(f) || `${rel}/`.startsWith(f));
   async function lauf(ordner: string, tiefe: number): Promise<void> {
@@ -356,8 +458,8 @@ async function sammle(w: Wurzel, treffer: Omit<Notiz, 'bereich' | 'stichworte' |
       if (!e.name.toLowerCase().endsWith('.md')) continue;
       try {
         const s = await stat(voll);
-        if (s.size > 400_000) continue;
-        treffer.push({ id: `${w.id}/${rel}`, wurzel: w.id, pfad: voll, titel: basename(e.name, '.md'), groesse: s.size, geaendert: s.mtime.toISOString() });
+        // Große Notizen (19.12.): nicht mehr still übersprungen — markiert, `bestand()` liest sie mit Grenze (`grosseNotizLesen`).
+        treffer.push({ id: `${w.id}/${rel}`, wurzel: w.id, pfad: voll, titel: basename(e.name, '.md'), groesse: s.size, geaendert: s.mtime.toISOString(), ...(s.size > NOTIZ_GROSS_AB ? { gross: true as const } : {}) });
       } catch { /* weg oder gesperrt — überspringen */ }
     }
   }
@@ -380,8 +482,28 @@ export async function bestand(frisch = false): Promise<Bestand> {
   // gleich ist (echte Kopie). Sonst verschwanden leere bzw. gleich angelegte Notizen („Berlin.md“, „Hamburg.md“ — beide leer), die Obsidian zeigt.
   const gesehen = new Map<string, { wurzel: string; titel: string }[]>();
   const notizen: Notiz[] = [];
-  let dubletten = 0;
+  const grosse: Notiz[] = [];
+  let dubletten = 0, grossUngelesen = 0;
   for (const n of roh) {
+    if (n.gross) {
+      // Große Notiz (19.12.): Knoten ohne ausgewertete Verknüpfungen — Kopf (Sicht!), Titel, Aliasse und Stichworte mit Grenze gelesen; unsicher → gezählt.
+      let g: Awaited<ReturnType<typeof grosseNotizLesen>> = null;
+      try { g = await grosseNotizLesen(n.pfad, n.groesse); } catch { g = null; }
+      if (!g) { grossUngelesen++; continue; }
+      const h = `gross:${n.groesse}:${HASH(g.anfang)}`;
+      const titelKlein = n.titel.normalize('NFC').toLowerCase();
+      const frueher = gesehen.get(h) ?? [];
+      if (frueher.some(x => x.wurzel !== n.wurzel || x.titel === titelKlein)) { dubletten++; continue; }
+      gesehen.set(h, [...frueher, { wurzel: n.wurzel, titel: titelKlein }]);
+      const rumpf = leseKopf(g.anfang).rumpf;
+      const aliase = aliasseAus(g.kopf.felder);
+      grosse.push({
+        ...n, anzeige: notizAnzeigeTitel(n.titel, g.kopf.felder, rumpf), bereich: bereichVon(n.id), typ: g.kopf.typ, scope: g.kopf.scope, owner: g.kopf.owner, stand: g.kopf.stand,
+        stichworte: g.kopf.tags, ueberschriften: [], verweise: [], textTags: g.tags,
+        ...(g.kopf.tagsMehr ? { tagsMehr: g.kopf.tagsMehr } : {}), ...(aliase.length ? { aliase } : {}), gross: true,
+      });
+      continue;
+    }
     let text = '';
     try { text = await readFile(n.pfad, 'utf8'); } catch { continue; }
     const h = HASH(text);
@@ -399,9 +521,11 @@ export async function bestand(frisch = false): Promise<Bestand> {
       verweise: wikiVerweise(text),
       mdVerweise: mdVerweise(rumpf),
       textTags: textTags(rumpf),
+      ...(kopf.tagsMehr ? { tagsMehr: kopf.tagsMehr } : {}),
+      ...(() => { const a = aliasseAus(kopf.felder); return a.length ? { aliase: a } : {}; })(),
     });
   }
-  const b: Bestand = { notizen, gelesen: roh.length, dubletten, privatUebersprungen: zaehler.privat, dauerMs: Date.now() - start };
+  const b: Bestand = { notizen, gelesen: roh.length, dubletten, privatUebersprungen: zaehler.privat, dauerMs: Date.now() - start, grosse, grossUngelesen };
   zwischenspeicher = { bestand: b, zeit: Date.now() };
   anzeigeNachId = new Map(notizen.map(n => [n.id, n.anzeige]));
   return b;
@@ -416,12 +540,36 @@ export function obsidianLink(n: Pick<Notiz, 'id' | 'wurzel'>): string | null {
 }
 
 /** Eine Notiz per Kennung oder Wikilink-Namen finden — nur, was die Sicht erlaubt (und, mit `pfade`, nur in diesen Präfixen). */
-function finde(b: Bestand, id: string, sicht: VaultSicht, pfade?: readonly string[]): Notiz | undefined {
+function finde(b: Bestand, id: string, sicht: VaultSicht, pfade?: readonly string[], liste: readonly Notiz[] = b.notizen): Notiz | undefined {
   const sauberId = id.replace(/^\[\[|\]\]$/g, '').split('|')[0].trim();
   const klein = sauberId.toLowerCase();
   const passt = (n: Notiz) => n.id === sauberId || n.id.toLowerCase().endsWith(klein) || n.titel.toLowerCase() === klein.replace(/\.md$/, '') || n.anzeige.toLowerCase() === klein;
   // Wikilink-Namen: wie Obsidian — die erste passende Notiz, das Brain vor der Doku.
-  return b.notizen.find(n => passt(n) && darfSehen(n, sicht) && imPfad(n.id, pfade));
+  return liste.find(n => passt(n) && darfSehen(n, sicht) && imPfad(n.id, pfade));
+}
+
+/**
+ * Ausschnitt einer GROSSEN Notiz (19.12.) — nie die ganze Datei: Wissensnotizen den Anfang, Protokolle (wachsen nach unten) das Ende, je höchstens
+ * `maxZeichen`, mit sichtbarem Hinweis. So zeigt kein Punkt des Brain-Netzes ins Leere, und gelesen wird mit Grenze.
+ */
+async function grosseNotizAusschnitt(n: Notiz, maxZeichen: number): Promise<{ rumpf: string; text: string }> {
+  const fh = await open(n.pfad, 'r');
+  try {
+    const kb = Math.round(n.groesse / 1024).toLocaleString('de-DE');
+    const lies = async (ab: number, laenge: number) => {
+      const puffer = Buffer.alloc(Math.max(0, Math.min(laenge, n.groesse - ab)));
+      const { bytesRead } = await fh.read(puffer, 0, puffer.length, ab);
+      return new TextDecoder('utf-8').decode(puffer.subarray(0, bytesRead));
+    };
+    const anfang = await lies(0, GROSS_KOPF_ZEICHEN + maxZeichen * 4);
+    const { rumpf } = leseKopf(anfang);
+    if (n.typ !== 'protokoll') {
+      return { rumpf, text: `${rumpf.slice(0, maxZeichen)}\n\n[… große Notiz (${kb} KB) — hier nur der Anfang; vollständig in Obsidian]` };
+    }
+    const ende = await lies(Math.max(0, n.groesse - maxZeichen * 4), maxZeichen * 4);
+    const ab = ende.indexOf('\n'); // die erste, angeschnittene Zeile fällt weg
+    return { rumpf, text: `[… große Notiz (${kb} KB) — hier nur die neuesten Einträge; vollständig in Obsidian]\n\n${(ab >= 0 ? ende.slice(ab + 1) : ende).slice(-maxZeichen)}` };
+  } finally { await fh.close(); }
 }
 
 // ── Pfade im Brain (09.10., Wissen je Head und „Aus dem Brain übernehmen“) ──────────────────────────────────────────
@@ -601,8 +749,20 @@ export function gekuerzt(rumpf: string, max: number, waechstNachUnten: boolean):
 export async function notiz(id: string, maxZeichen = 12_000, sichtRoh: Sicht | VaultSicht = AGENT, pfade?: readonly string[]): Promise<NotizVoll> {
   const sicht = await sichtAufloesen(sichtRoh);
   const b = await bestand();
-  const n = finde(b, id, sicht, pfade);
+  // Große Notizen (19.12.) nur, wenn keine gewöhnliche passt — gelesen wird dann nur ein Ausschnitt (`grosseNotizAusschnitt`).
+  const n = finde(b, id, sicht, pfade) ?? finde(b, id, sicht, pfade, b.grosse ?? []);
   if (!n) return { ok: false, fehler: `Keine Notiz „${id}" — oder nicht freigegeben.` };
+  if (n.gross) {
+    try {
+      const { rumpf, text } = await grosseNotizAusschnitt(n, maxZeichen);
+      return {
+        ok: true, id: n.id, titel: n.anzeige, pfad: n.id, text, oben: n.typ === 'protokoll' ? '' : obersterBlock(rumpf),
+        wurzel: n.wurzel, bereich: n.bereich, typ: n.typ, scope: n.scope, owner: n.owner, stand: n.stand, geaendert: n.geaendert, obsidian: obsidianLink(n),
+      };
+    } catch (err) {
+      return { ok: false, fehler: err instanceof Error ? err.message.slice(0, 140) : 'nicht lesbar' };
+    }
+  }
   try {
     const text = await readFile(n.pfad, 'utf8');
     const { rumpf } = leseKopf(text);

@@ -76,6 +76,23 @@ Ausgelagert aus der Projekt-`CLAUDE.md` (21.11.2026, Text unverändert). Die Ker
 - **Wie Obsidian lesen (19.12., zwei Prüfrunden; Wächter `tests/brain-obsidian-graph.test.ts` mit erfundenem Mini-Vault):** Links und Stichworte NUR über `lib/brain/obsidian-text.ts`
   (`wikiVerweise` · `mdVerweise` · `textTags`, ohne Code/Kommentare, `[[X\|Anzeige]]` in Tabellen, `[t](Pfad.md)`, `#tag` im Text; `Notiz.mdVerweise`/`textTags` optional).
   Auflösung `notizZiele(link, quelle, art)`: `./`/`../` relativ; reiner Name → eigener Ordner, Ordner darüber, Wurzel (Brain vor Doku), kürzester Pfad — nie über die
-  Pfad-Tafel; Namen in NFC. Links ins Leere/Unsichtbare = keine Kante (kein Geisterknoten). Gesundheit auch über `#…` im Text. Gekürzte Verknüpfungen zählt
+  Pfad-Tafel; Namen in NFC. Links ins Unsichtbare = keine Kante und kein Knoten; Links ins Leere seit 19.12. Geisterknoten (Abschnitt unten). Gesundheit auch über `#…` im Text. Gekürzte Verknüpfungen zählt
   `linksGekuerzt` (Oberfläche nennt sie). Dubletten nur über zwei Wurzeln oder bei gleichem Dateinamen (leere Notizen bleiben Knoten). Netz: `netzSicht` für Filter,
   `netzFertig(…, budgetMs)` — nie ohne Zeitbudget im Browser rechnen.
+- **Geister, Aliasse, große Notizen, Stichwort-Zähler (19.12., Runde 3; Wächter in `tests/brain-obsidian-graph.test.ts` › „Runde 3“):**
+  - **Geisterknoten** wie Obsidian: ein Link, der auf KEINE gelesene Notiz zeigt (auch nicht auf eine verborgene — `notizZiele` über ALLE Notizen, `irgendeine` in
+    kugel-server.ts), wird `RohPunkt.geister` der Quelle; nie für Anhänge (Bild/PDF/Canvas…), Namen mit Gesundheitsbezug, Pfade in fremde private oder ausgeschlossene
+    Ordner, Namen > 200 Zeichen. `kugelPunkteFuer` baut sie NUR aus behaltenen (sichtbaren) Notizen — sie erben deren Sicht — als `KugelAntwort.geister`
+    (`{ id: 'geist:<schluessel>', titel, von[] }`, `geistSchluessel`: NFC, klein, ohne `.md`), je Notiz bis `NOTIZ_LINKS_MAX` (Rest in `linksGekuerzt`), insgesamt
+    `GEISTER_DECKEL` (die meistverlinkten zuerst, Rest `geisterGekuerzt`). Netz: Knoten-Art/Gruppe `geist` (blass, nicht anklickbar, Karte „Notiz fehlt“, Gruppe
+    „Fehlende Notizen“ ausblendbar); ein Geist ohne sichtbare Quelle fällt weg. Bekannt und gewollt: dass ein Geist FEHLT, verrät nur, dass es irgendwo eine Notiz
+    des Namens gibt — nie, wem oder was darin steht.
+  - **Aliasse:** `aliases:`/`alias:` im Kopf (Liste, mehrzeilig oder EIN Wert — ein Wert wird nie an Kommas geteilt; Inline-Listen trennen nur außerhalb von
+    Anführungszeichen) über `aliasseAus` (vault.ts, NFC, ≤ `ALIASSE_MAX`). Auflösung in `notizZiele`: ein Dateiname/Titel gewinnt immer vor einem Alias; gleicher
+    Alias an mehreren Notizen → die nächste (eigener Ordner, darüber, Wurzel, kürzester Pfad). `#Überschrift`/`|Anzeige` fallen vorher weg.
+  - **Große Notizen** (> `NOTIZ_GROSS_AB` = 400 KB) stehen NICHT in `Bestand.notizen` (Suche, Index, Regeln unverändert), sondern in `Bestand.grosse`: Kopf aus den
+    ersten 256 K Zeichen (Sicht!), Stichworte aus der GANZEN Datei stückweise (ein `#gesundheit` ganz unten hält sie fern), Links werden nicht ausgewertet. Im Netz
+    `gross: true` mit Hinweis; Kopf, der nicht schließt, oder > 32 MB → gezählt `grossUngelesen`, nie gezeigt. `notiz()` liest bei ihnen nur einen Ausschnitt
+    (Anfang bzw. bei Protokollen das Ende) mit Hinweis.
+  - **Stichworte nie still gekürzt:** Kopf bis `KOPF_TAGS_MAX` (Rest `Kopf.tagsMehr`), am Punkt bis `TAGS_MAX` (32, `tagsMitRest`, Rest `tagsMehr`), Summe
+    `tagsGekuerzt` in der Antwort. Die Zeile über dem Netz nennt fehlende Notizen, große Notizen, ungelesene und alle Gekürzten.

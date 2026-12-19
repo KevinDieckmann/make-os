@@ -9,7 +9,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useMedien } from '../ui';
 import { useRuhig } from '../kugel/Kugel';
-import { STADT_BLICK_EREIGNIS, useStaedte, type StadtBlickWunsch, type StadtMitBildern } from './stadt-blick';
+import { STADT_BLICK_EREIGNIS, useStaedte, useStadtMeldungen, type StadtBlickWunsch, type StadtMitBildern } from './stadt-blick';
 import { FARBE, STADT_BLICK, VISION } from '@/lib/make-one/design';
 import { KARTE, bildAdresse, imBild } from '@/lib/welt/staedte';
 import type { MissionModus } from '@/lib/manni/modus';
@@ -18,7 +18,7 @@ const RUNDGANG_MS = 14_000;
 const NATUR = 8192;
 
 type Lage = { s: number; x: number; y: number };
-interface Pin { id: string; name: string; x: number; y: number; rand: boolean }
+interface Pin { id: string; name: string; x: number; y: number; rand: boolean; pfeil: string; neu?: boolean }
 
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
@@ -40,6 +40,13 @@ interface LuftbildProps {
   ruhig: boolean;
   akzent: string;
   label: string;
+}
+
+/** Uhrzeit einer Meldung in Berliner Zeit („ · 14:15“), ohne Zeit leer. */
+function uhrzeit(iso: string | null): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? '' : ` · ${d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Berlin' })}`;
 }
 
 function Luftbild({ vorschau, scharf, format, pins = [], aktiv, hover, beiPin, beiHover, ziel, einflug, ruhig, akzent, label }: LuftbildProps) {
@@ -225,11 +232,12 @@ function Luftbild({ vorschau, scharf, format, pins = [], aktiv, hover, beiPin, b
               aria-label={p.name} title={p.name}
               style={{ position: 'absolute', left: `${p.x * 100}%`, top: `${p.y * 100}%`, transform: 'translate(-50%, -50%) scale(var(--gegen, 1))', width: 44, height: 44,
                 padding: 0, border: 0, background: 'transparent', cursor: 'pointer', display: 'grid', placeItems: 'center' }}>
+              {p.neu && <span aria-hidden className="stadt-pin-neu" style={{ position: 'absolute', width: 30, height: 30, borderRadius: '50%', border: `2px solid ${akzent}` }} />}
               <span aria-hidden className="stadt-pin" data-an={an ? 'an' : undefined}
                 style={{ width: an ? 16 : 11, height: an ? 16 : 11, borderRadius: '50%', background: an ? akzent : STADT_BLICK.pin, boxShadow: `0 0 0 3px ${STADT_BLICK.schatten}, 0 0 18px 4px ${an ? akzent : STADT_BLICK.pin}`, transition: 'all .25s ease' }} />
               <span aria-hidden style={{ position: 'absolute', left: '50%', top: 34, transform: 'translateX(-50%)', whiteSpace: 'nowrap', fontSize: 13, fontWeight: 500, letterSpacing: '.01em',
                 color: FARBE.ink, background: STADT_BLICK.glasLeicht, border: `1px solid ${STADT_BLICK.rand}`, borderRadius: 999, padding: '3px 10px', pointerEvents: 'none',
-                opacity: an ? 1 : 0, transition: 'opacity .2s ease' }}>{p.rand ? '← ' : ''}{p.name}</span>
+                opacity: an || p.rand || p.neu ? 1 : 0, transition: 'opacity .2s ease' }}>{p.rand ? `${p.pfeil} ` : ''}{p.name}</span>
             </button>
           );
         })}
@@ -262,11 +270,16 @@ export function StadtBlick({ modus }: { modus: MissionModus }) {
   }, []);
 
   const stadt: StadtMitBildern | null = useMemo(() => (offen ? staedte.find(s => s.id === offen.stadt) ?? null : null), [offen, staedte]);
+  // „Heute in <Stadt>“: die Meldungen des Stadt-Kapitels aus dem Briefing; ein genannter Ort leuchtet auf der Karte.
+  const meldungen = useStadtMeldungen(stadt?.id ?? null, modus);
+  const mitMeldung = useMemo(() => new Set(meldungen.map(m => m.ortId).filter((x): x is string => !!x)), [meldungen]);
   const pins: Pin[] = useMemo(() => (stadt ? stadt.orte.map(o => {
     const p = imBild(stadt.karte, o.lat, o.lon);
     const rand = p.x < 0.01 || p.x > 0.99 || p.y < 0.01 || p.y > 0.99;
-    return { id: o.id, name: o.name, x: Math.min(0.985, Math.max(0.015, p.x)), y: Math.min(0.985, Math.max(0.015, p.y)), rand };
-  }) : []), [stadt]);
+    // Richtung des Ortes außerhalb des Bildes — der Pfeil zeigt, wo er weiterliegt.
+    const pfeil = !rand ? '' : (p.y > 0.99 ? (p.x < 0.01 ? '↙' : p.x > 0.99 ? '↘' : '↓') : p.y < 0.01 ? (p.x < 0.01 ? '↖' : p.x > 0.99 ? '↗' : '↑') : p.x < 0.01 ? '←' : '→');
+    return { id: o.id, name: o.name, x: Math.min(0.985, Math.max(0.015, p.x)), y: Math.min(0.985, Math.max(0.015, p.y)), rand, pfeil, neu: mitMeldung.has(o.id) };
+  }) : []), [stadt, mitMeldung]);
 
   // Ort wählen: erst die Übersicht zum Ort fliegen lassen, dann das Luftbild des Ortes darüber einblenden.
   const ortWaehlen = useCallback((id: string | null) => {
@@ -289,7 +302,8 @@ export function StadtBlick({ modus }: { modus: MissionModus }) {
   const ersterOrt = useRef<string | null>(null);
   useEffect(() => {
     if (!stadt || !offen) { ersterOrt.current = null; return; }
-    if (offen.ort && ersterOrt.current !== offen.ort && zeigeOrt !== offen.ort) { ersterOrt.current = offen.ort; const id = offen.ort; window.setTimeout(() => ortWaehlen(id), 500); }
+    // Ein Ort ohne Luftbild auf dieser Instanz bleibt auf der Karte (sonst stünde ein leerer Ort da).
+    if (offen.ort && stadt.orte.some(o => o.id === offen.ort) && ersterOrt.current !== offen.ort && zeigeOrt !== offen.ort) { ersterOrt.current = offen.ort; const id = offen.ort; window.setTimeout(() => ortWaehlen(id), 500); }
   }, [stadt, offen, zeigeOrt, ortWaehlen]);
 
   const schliessen = useCallback(() => { setOffen(null); setZeigeOrt(null); setKartenZiel(null); setHover(null); }, []);
@@ -333,6 +347,7 @@ export function StadtBlick({ modus }: { modus: MissionModus }) {
   const knopf: React.CSSProperties = { minHeight: 44, minWidth: 44, padding: '0 16px', borderRadius: 999, border: `1px solid ${STADT_BLICK.rand}`, background: STADT_BLICK.glas, color: FARBE.ink, fontSize: 14, cursor: 'pointer', backdropFilter: 'blur(10px)' };
   const fakten = ort ? ort.fakten : stadt.fakten;
   const fakt = fakten.length ? fakten[faktNr % fakten.length] : '';
+  const zuZeigen = ort ? meldungen.filter(m => m.ortId === ort.id) : meldungen;
 
   return (
     <div role="dialog" aria-modal="true" aria-label={`Stadt-Blick ${stadt.name}`} data-stadt-blick={zeigeOrt ? 'ort' : 'stadt'}
@@ -380,11 +395,26 @@ export function StadtBlick({ modus }: { modus: MissionModus }) {
       )}
 
       {/* Fakt */}
-      <div aria-live="polite" style={{ position: 'absolute', left: handy ? 14 : 32, right: handy ? 14 : undefined, bottom: handy ? 16 : 36, maxWidth: handy ? undefined : 620 }}>
-        <div style={{ padding: handy ? '16px 18px' : '22px 26px', borderRadius: 22, background: STADT_BLICK.glas, border: `1px solid ${STADT_BLICK.rand}`, backdropFilter: 'blur(16px)' }}>
+      <div aria-live="polite" style={{ position: 'absolute', left: handy ? 14 : 32, right: handy ? 14 : undefined, bottom: handy ? 16 : 36, maxWidth: handy ? undefined : 'min(520px, 38vw)' }}>
+        <div style={{ padding: handy ? '16px 18px' : '22px 26px', borderRadius: 22, background: STADT_BLICK.glas, border: `1px solid ${STADT_BLICK.rand}`, backdropFilter: 'blur(16px)', maxHeight: handy ? '52vh' : '62vh', overflowY: 'auto' }}>
           <div style={{ fontSize: 12, letterSpacing: '.2em', textTransform: 'uppercase', color: akzent }}>{ort ? 'Wusstest du?' : 'Die Stadt'}</div>
           <h2 style={{ margin: '8px 0 10px', fontSize: handy ? 24 : 'clamp(26px, 2.4vw, 38px)', fontWeight: 300, letterSpacing: '-.02em', lineHeight: 1.1, color: FARBE.ink }}>{ort ? ort.name : stadt.name}</h2>
           {fakt && <p key={`${zeigeOrt}-${faktNr}`} style={{ margin: 0, fontSize: 16, lineHeight: 1.55, color: FARBE.inkDim, animation: 'vision-einblenden .6s ease both' }}>{fakt}</p>}
+          {zuZeigen.length > 0 && (
+            <div style={{ marginTop: 16, paddingTop: 14, borderTop: `1px solid ${STADT_BLICK.rand}` }}>
+              <div style={{ fontSize: 12, letterSpacing: '.2em', textTransform: 'uppercase', color: akzent }}>{ort ? 'Heute hier' : `Heute in ${stadt.name}`}</div>
+              {zuZeigen.map((m, i) => {
+                const ziel = !ort && m.ortId ? stadt.orte.find(o => o.id === m.ortId) ?? null : null;
+                return (
+                  <div key={i} style={{ marginTop: 10, fontSize: 15, lineHeight: 1.45, color: FARBE.inkDim }}>
+                    {m.link ? <a href={m.link} target="_blank" rel="noopener noreferrer" style={{ color: FARBE.ink, textDecoration: 'none' }}>{m.titel}</a> : <span style={{ color: FARBE.ink }}>{m.titel}</span>}
+                    <span style={{ fontSize: 12, color: FARBE.inkLeise }}>{m.quelle ? ` · ${m.quelle}` : ''}{uhrzeit(m.zeit)}</span>
+                    {ziel && <button type="button" onClick={() => ortWaehlen(ziel.id)} style={{ ...knopf, minHeight: 32, padding: '2px 12px', fontSize: 13, marginLeft: 8 }}>◎ {ziel.name}</button>}
+                  </div>
+                );
+              })}
+            </div>
+          )}
           <div style={{ display: 'flex', gap: 8, marginTop: 16, flexWrap: 'wrap' }}>
             <button type="button" style={knopf} onClick={() => naechster(-1)} aria-label="Voriger Ort">‹</button>
             <button type="button" style={{ ...knopf, background: akzent, color: STADT_BLICK.grund, borderColor: akzent, fontWeight: 600 }} onClick={() => naechster(1)}>

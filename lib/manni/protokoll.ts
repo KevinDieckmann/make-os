@@ -135,9 +135,11 @@ async function bestaendeFuer(opt: { person?: string | null; space?: Bereich | nu
   if (!opt.person) return alleBestaende();
   const { haushaltFuer } = await import('./entscheidungen');
   const { kontoSicht } = await import('@/lib/zugang/konto-sicht-server');
-  const k = await kontoSicht(opt.person).catch(() => null);
+  // Fail-closed (Sicherheitsprüfung 19.12., c4): kann die Konto-Sicht nicht gelesen werden, öffnet der Leser das Privat-Fach NICHT — vorher machte
+  // `.catch(() => null)` daraus „nicht nur Business“ = Privat frei.
+  const privat = await kontoSicht(opt.person).then(k => !!k && !k.nurBusiness, () => false);
   const h = await haushaltFuer(opt.person);
-  return [...ablageFaecherFuerSicht(PROTOKOLL, opt.space ?? null, !k?.nurBusiness).map(f => ablageName(PROTOKOLL, h, f)), PROTOKOLL.basis];
+  return [...ablageFaecherFuerSicht(PROTOKOLL, opt.space ?? null, privat).map(f => ablageName(PROTOKOLL, h, f)), PROTOKOLL.basis];
 }
 
 async function liesBestaende(namen: readonly string[]): Promise<Eintrag[]> {

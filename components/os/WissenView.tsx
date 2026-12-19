@@ -22,6 +22,7 @@ import { Seite, Karte, Ueberschrift, Leer, Knopf, Segmente, Punkt, Chip, Wahl, f
 import { Regeln } from './wissen/Regeln';
 import { Inbox } from './wissen/Inbox';
 import { BrainKugel } from './kugel/BrainKugel';
+import { WISSEN_GRENZEN } from '@/lib/manni/wissen-grenzen';
 
 interface Stand {
   person?: string;
@@ -196,7 +197,8 @@ export function WissenView() {
   const fragen = async (text?: string) => {
     const f = (text ?? eingabe).trim();
     if (!f || denkt) return;
-    const bisher = chat.filter(z => !z.fehler).map(z => ({ rolle: z.rolle, text: z.text }));
+    // Nur die letzten Züge (lib/manni/wissen-grenzen.ts) — der Server lehnt mehr mit 413 ab, statt still zu kürzen.
+    const bisher = chat.filter(z => !z.fehler).map(z => ({ rolle: z.rolle, text: z.text })).slice(-WISSEN_GRENZEN.verlaufZuege);
     setChat(c => merke([...c, { rolle: 'ich', text: f }]));
     setEingabe('');
     setDenkt(true);

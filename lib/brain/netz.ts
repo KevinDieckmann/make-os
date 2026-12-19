@@ -8,16 +8,16 @@
 //                    Federn entlang der Kanten, leiser Zug zur eigenen Gruppe und zur Mitte; festgehaltene Knoten (gezogen) bewegen sich nicht.
 // Der Zeichner (components/os/kugel/BrainNetz.tsx) rechnet nichts davon selbst.
 
-import type { BrainPunkt, KugelBereich } from './kugel';
+import type { BrainPunkt, GeistPunkt, KugelBereich } from './kugel';
 
 export interface NetzKnoten {
   id: string;
   titel: string;
-  /** `notiz` · eine Datensatz-Art · `tag`. */
-  art: BrainPunkt['art'] | 'tag';
-  /** Gruppe für Farbe und Zug: Notizen nach Ordner-Bereich (`notiz:Wissen`), Datensätze nach Bereich (`markttraktion`), Tags `tag`. */
+  /** `notiz` · eine Datensatz-Art · `tag` · `geist` (19.12.: Link auf eine Notiz, die es nicht gibt — blass, nicht zu öffnen). */
+  art: BrainPunkt['art'] | 'tag' | 'geist';
+  /** Gruppe für Farbe und Zug: Notizen nach Ordner-Bereich (`notiz:Wissen`), Datensätze nach Bereich (`markttraktion`), Tags `tag`, Geister `geist`. */
   gruppe: string;
-  bereich: KugelBereich | 'tag';
+  bereich: KugelBereich | 'tag' | 'geist';
   /** Zahl der Verbindungen. */
   grad: number;
 }
@@ -32,6 +32,8 @@ export interface NetzGraph {
 }
 
 export const TAG_PRAEFIX = 'tag:';
+/** Gruppe der Geisterknoten (19.12.) — eigener Filter-Knopf „Fehlende Notizen“ wie Obsidians „Nur existierende Dateien“. */
+export const GEIST_GRUPPE = 'geist';
 export const NOTIZ_GRUPPE_PRAEFIX = 'notiz:';
 
 /** Gruppe eines Punkts (Farbe und Zug). */
@@ -41,12 +43,16 @@ export function gruppeVon(p: Pick<BrainPunkt, 'art' | 'bereich' | 'gruppe'>): st
 /** Lesbarer Name einer Gruppe. */
 export function gruppeName(g: string, bereichName: (b: KugelBereich) => string): string {
   if (g === 'tag') return 'Stichworte';
+  if (g === GEIST_GRUPPE) return 'Fehlende Notizen';
   if (g.startsWith(NOTIZ_GRUPPE_PRAEFIX)) return `Notizen · ${g.slice(NOTIZ_GRUPPE_PRAEFIX.length)}`;
   return bereichName(g as KugelBereich);
 }
 
-/** Der Graph aus den Punkten (nur Kanten zwischen gelieferten Punkten); `tags` = Stichworte als eigene Knoten wie in Obsidian. */
-export function netzGraph(punkte: readonly BrainPunkt[], o: { tags?: boolean } = {}): NetzGraph {
+/**
+ * Der Graph aus den Punkten (nur Kanten zwischen gelieferten Punkten); `tags` = Stichworte als eigene Knoten wie in Obsidian; `geister` = Links auf
+ * Notizen, die es nicht gibt (19.12.) — ein Knoten je Geist, Kanten nur zu Notizen, die im Graph stehen (ohne solche fällt der Geist weg).
+ */
+export function netzGraph(punkte: readonly BrainPunkt[], o: { tags?: boolean; geister?: readonly GeistPunkt[] } = {}): NetzGraph {
   const knoten: NetzKnoten[] = [];
   const index = new Map<string, number>();
   for (const p of punkte) {
@@ -73,6 +79,14 @@ export function netzGraph(punkte: readonly BrainPunkt[], o: { tags?: boolean } =
       kante(a, b);
     }
   }
+  for (const g of o.geister ?? []) {
+    const von = g.von.map(v => index.get(v)).filter((i): i is number => i !== undefined);
+    if (!von.length || index.has(g.id)) continue;
+    const b = knoten.length;
+    index.set(g.id, b);
+    knoten.push({ id: g.id, titel: g.titel, art: 'geist', gruppe: GEIST_GRUPPE, bereich: 'geist', grad: 0 });
+    for (const a of von) kante(a, b);
+  }
   const nachbarn: number[][] = knoten.map(() => []);
   for (const [a, b] of kanten) { nachbarn[a].push(b); nachbarn[b].push(a); knoten[a].grad++; knoten[b].grad++; }
   const gruppen = Array.from(new Set(knoten.map(k => k.gruppe))).sort();
@@ -83,10 +97,12 @@ export function netzGraph(punkte: readonly BrainPunkt[], o: { tags?: boolean } =
  * Der Graph mit ausgeblendeten Gruppen (Filter-Knöpfe wie in Obsidian). 19.12. (Prüfrunde): Die Gruppe „Stichworte“ (`tag`) blendet die Tag-Knoten
  * wirklich aus — vorher baute der zweite `netzGraph`-Aufruf sie aus den Stichworten der Punkte gleich wieder auf. Rein.
  */
-export function netzSicht(punkte: readonly BrainPunkt[], o: { tags: boolean; aus: ReadonlySet<string> }): NetzGraph {
+export function netzSicht(punkte: readonly BrainPunkt[], o: { tags: boolean; aus: ReadonlySet<string>; geister?: readonly GeistPunkt[] }): NetzGraph {
   const tags = o.tags && !o.aus.has('tag');
-  if (!o.aus.size) return netzGraph(punkte, { tags });
-  return netzGraph(punkte.filter(p => !o.aus.has(gruppeVon(p))), { tags });
+  // Geister (19.12.): ihr Knopf blendet sie aus; sind ihre Notizen ausgeblendet, fallen sie mit (netzGraph braucht eine sichtbare Quelle).
+  const geister = o.aus.has(GEIST_GRUPPE) ? undefined : o.geister;
+  if (!o.aus.size) return netzGraph(punkte, { tags, geister });
+  return netzGraph(punkte.filter(p => !o.aus.has(gruppeVon(p))), { tags, geister });
 }
 
 /** Lage und Bewegung — flache Felder (Float32Array) für viele Knoten. */

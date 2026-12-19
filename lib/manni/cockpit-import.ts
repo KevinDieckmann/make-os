@@ -54,6 +54,21 @@ export interface CockpitZeile {
   /** Rohwerte für die Zuordnung in der Vorschau. */
   firmaRoh: string;
   werRoh: string;
+  /** Titel/Beschreibung waren länger als die Aufgaben erlauben — die Vorschau sagt es (nie still kürzen); ein langer Titel steht ganz in der Beschreibung. */
+  gekuerzt?: true;
+}
+
+/**
+ * Titel und Beschreibung in die Grenzen der Aufgaben bringen, ohne still zu verlieren: ein zu langer Titel wird mit „…“ geschlossen und steht
+ * vollständig am Anfang der Beschreibung; was dann noch über die Beschreibungs-Grenze geht, markiert `gekuerzt` (die Vorschau zeigt es).
+ */
+export function inGrenzen(titelRoh: string, beschreibungRoh: string): { titel: string; beschreibung: string; gekuerzt?: true } {
+  const langerTitel = titelRoh.length > COCKPIT_GRENZEN.titel;
+  const titel = langerTitel ? `${titelRoh.slice(0, COCKPIT_GRENZEN.titel - 1)}…` : titelRoh;
+  const voll = langerTitel ? [`Ganzer Titel: ${titelRoh}`, beschreibungRoh].filter(Boolean).join('\n') : beschreibungRoh;
+  const ueber = voll.length > COCKPIT_GRENZEN.beschreibung;
+  const beschreibung = ueber ? `${voll.slice(0, COCKPIT_GRENZEN.beschreibung - 1)}…` : voll;
+  return { titel, beschreibung, ...(ueber ? { gekuerzt: true as const } : {}) };
 }
 
 export interface CockpitVorschau {
@@ -131,7 +146,7 @@ const feldAnfang = (z: Record<string, string>, anfang: string) => {
 
 function beschreibungAus(teile: [string, string][], art: ReiterArt): string {
   const kopf = `Übernommen aus der Steuer-Tabelle, Reiter ${REITER[art].titel}.`;
-  return [kopf, ...teile.filter(([, w]) => w).map(([k, w]) => `${k}: ${w}`)].join('\n').slice(0, COCKPIT_GRENZEN.beschreibung);
+  return [kopf, ...teile.filter(([, w]) => w).map(([k, w]) => `${k}: ${w}`)].join('\n');
 }
 
 /** Die Vorschau eines Reiters (rein). `person` = die übernehmende Person; `bekannt` = Speichernamen im Haushalt. */
@@ -166,7 +181,7 @@ export function cockpitVorschau(art: ReiterArt, csv: string, zuordnung: Zuordnun
     const spaceId = (firmaRoh && zuordnung.firma[firmaRoh]) || zuordnung.vorgabeSpace;
     const zugeordnet = werRoh && art === 'aufgaben' ? zuordnung.wer[werRoh] : undefined;
     const assignee = zugeordnet && bekannt.includes(zugeordnet) ? zugeordnet : person;
-    const titel = titelRoh.slice(0, COCKPIT_GRENZEN.titel);
+    const titel = titelRoh;
 
     let status: TaskStatus = 'todo', priority: Priority = 'medium', dueDate: string | undefined, teile: [string, string][] = [];
     if (art === 'aufgaben') {
@@ -186,8 +201,8 @@ export function cockpitVorschau(art: ReiterArt, csv: string, zuordnung: Zuordnun
       status = 'backlog'; priority = 'low'; dueDate = datumAus(feld(z, 'Wiedervorlage'));
       teile = [['Datum', feld(z, 'Datum')], ['Warum geparkt', feld(z, 'Warum geparkt')], ['Wiedervorlage', feld(z, 'Wiedervorlage')]];
     }
-    zeilen.push({ id, zeileNr: nr, titel: art === 'entscheidungen' ? `Entscheidung: ${titel}` : art === 'parkplatz' ? `Idee: ${titel}` : titel,
-      beschreibung: beschreibungAus(teile, art), status, priority, ...(dueDate ? { dueDate } : {}), spaceId, assignee, firmaRoh, werRoh });
+    const g = inGrenzen(art === 'entscheidungen' ? `Entscheidung: ${titel}` : art === 'parkplatz' ? `Idee: ${titel}` : titel, beschreibungAus(teile, art));
+    zeilen.push({ id, zeileNr: nr, ...g, status, priority, ...(dueDate ? { dueDate } : {}), spaceId, assignee, firmaRoh, werRoh });
   });
   return { art, zeilen, uebersprungen, firmen: [...firmen].sort(), wers: [...wers].sort() };
 }

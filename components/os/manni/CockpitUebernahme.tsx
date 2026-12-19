@@ -113,7 +113,7 @@ export function CockpitUebernahme() {
           <div style={{ display: 'grid', gap: 4, maxHeight: 260, overflow: 'auto', borderTop: `1px solid ${FARBE.linieWeich}`, paddingTop: 8 }}>
             {v.zeilen.slice(0, 80).map(z => (
               <div key={z.id} style={{ fontSize: 13, color: v.schonDa.includes(z.id) ? FARBE.inkLeise : FARBE.ink }}>
-                {v.schonDa.includes(z.id) ? '✓ ' : '+ '}{z.titel}{z.dueDate ? ` · bis ${z.dueDate.split('-').reverse().join('.')}` : ''}
+                {v.schonDa.includes(z.id) ? '✓ ' : '+ '}{z.titel}{z.dueDate ? ` · bis ${z.dueDate.split('-').reverse().join('.')}` : ''}{z.gekuerzt ? ' · Text gekürzt' : ''}
               </div>
             ))}
             {v.zeilen.length > 80 && <div style={{ fontSize: 13, color: FARBE.inkLeise }}>… und {v.zeilen.length - 80} weitere</div>}

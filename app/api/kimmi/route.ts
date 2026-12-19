@@ -5,6 +5,7 @@
 
 import { istMaki, MAKI_PERSONA, MAKI_HALTUNG, assistentName } from '@/lib/make-one/assistent';
 import { jsonBegrenzt, jsonZuGross } from '@/lib/zugang/json-grenze';
+import { bauPruefen } from '@/lib/bau/pruefen';
 import { personImHaushaltDesInhabers, nurHaushalt } from '@/lib/zugang/tor';
 import { manniGesperrtFuer, nurOhneManni } from '@/lib/zugang/operativ';
 import { NextResponse } from 'next/server';
@@ -253,6 +254,9 @@ export async function POST(req: Request) {
   const person = personStreng(req);
   if (!person) return NextResponse.json({ reply: 'Ohne angemeldete Person antworte ich nicht.', error: 'Keine Person.' }, { status: 400 });
   if (!(await personImHaushaltDesInhabers(person))) return nurHaushalt();
+  // Bau-Kennung (Sicherheitsprüfung 19.12., c1): ein Zug schreibt (Thread, Stapel, Abläufe, Werkzeuge) — ein Tab aus einem alten Bau bekommt 409
+  // „bitte neu laden“. Ausgenommen nur Dienstweg und die geprüfte Kanal-Marke (Telegram/WhatsApp, `bauFremd` in lib/bau/pruefen.ts).
+  const alterBau = bauPruefen(req); if (alterBau) return alterBau;
 
   // Haushaltsfinanzen (24.09.): nur mit ausdrücklich benannter Person, die
   // einem Haushalt angehört. Der Block steht bewusst NICHT im gemeinsamen
@@ -558,7 +562,8 @@ export async function POST(req: Request) {
           if (agentNurVorschlag(agentId, z.fremdGelesen, z.vertraulich)) {
             // Die Karte trägt höchstens 4000 Zeichen Auftrag (Schema von starte_auftraege) — länger: ein Satz statt still gekürzt.
             if (String(a.input?.auftrag ?? '').length > 4000) { const e = ausgangVermerken('run_agent', fehlschlag('grenze', 'Der Auftrag ist für eine Karte zu lang (höchstens 4000 Zeichen) — bitte kürzer fassen.')); return { inhalt: e.meldung, ok: false, name: agentId }; }
-            const l = await fuehreAus('starte_auftraege', { auftraege: [{ agent: agentId, ...(a.input?.auftrag ? { auftrag: String(a.input.auftrag) } : {}) }] }, origin, { anlass, person, vorschlagen: true, bereich: gespraechBereich });
+            // Sicht des Gesprächs mitgeben (Sicherheitsprüfung 19.12., c2): dieselbe Prüfung wie ein direkter starte_auftraege-Aufruf.
+            const l = await fuehreAus('starte_auftraege', { auftraege: [{ agent: agentId, ...(a.input?.auftrag ? { auftrag: String(a.input.auftrag) } : {}) }] }, origin, { anlass, person, vorschlagen: true, bereich: gespraechBereich, sicht: werkzeugSicht });
             return { inhalt: l.text, ok: l.ok, name: agentId, ...(quelle ? { quelle } : {}), ...(l.gestapelt ? { gestapelt: true } : {}) };
           }
           const l = await runAgent(agentId as Ausfuehrbar, String(a.input?.auftrag ?? ''), origin, person);

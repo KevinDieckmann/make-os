@@ -172,10 +172,11 @@ describe('Route: nur Kennungen, keine Inhalte', () => {
   it('jeder Punkt trägt genau Kennung, Art, Bereich, Titel, Datum, Verknüpfungen — die Antwort keine Inhalte und keine Sicht-Merkmale', async () => {
     for (const wer of ['kevin', 'malin', 'team1']) {
       const { d, text } = await hole({ 'x-make-user': wer });
-      expect(Object.keys(d).sort()).toEqual(['deckel', 'gekuerzt', 'jeArt', 'linksGekuerzt', 'notizDeckel', 'ok', 'punkte', 'sicht']);
+      // 19.12.: dazu Geisterknoten (`geister` nur Kennung/Name/verlinkende Notizen), ihr Deckel und die Zähler gekürzter Stichworte und ungelesener großer Notizen.
+      expect(Object.keys(d).sort()).toEqual(['deckel', 'geister', 'geisterGekuerzt', 'gekuerzt', 'grossUngelesen', 'jeArt', 'linksGekuerzt', 'notizDeckel', 'ok', 'punkte', 'sicht', 'tagsGekuerzt']);
       for (const p of d.punkte!) {
         // Notizen tragen zusätzlich höchstens Gruppe (Ordner-Bereich) und Stichworte (18.12.) — nie Text.
-        const erlaubt = ['art', 'bereich', 'datum', 'id', 'links', 'titel', ...(p.art === 'notiz' ? ['gruppe', 'tags'] : [])];
+        const erlaubt = ['art', 'bereich', 'datum', 'id', 'links', 'titel', ...(p.art === 'notiz' ? ['gruppe', 'tags', 'tagsMehr', 'gross'] : [])];
         expect(Object.keys(p).filter(k => !erlaubt.includes(k))).toEqual([]);
         for (const k of ['art', 'bereich', 'datum', 'id', 'links', 'titel']) expect(p).toHaveProperty(k);
         expect(KUGEL_ARTEN).toContain(p.art); expect(p.bereich).toBe(ART_BEREICH[p.art]);

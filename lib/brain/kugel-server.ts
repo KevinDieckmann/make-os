@@ -9,7 +9,8 @@
 //   Termine    `termineFuerZoe(person)` — maskierte (fremde private) und Gesundheitstermine fallen weg, M365-Spiegel ohne Link
 //              ebenso (kein Punkt ins Leere)
 //   Notizen    Vault `bestand()` + `darfSehen` (private nur für die Eigentümerin) — nur Titel, Gruppe (Ordner-Bereich), Stichworte, Links
-//              (Wikilinks aus Rumpf und Kopf, über Titel UND Pfad wie Obsidian; seit 18.12. ohne den allgemeinen Deckel), nie Text
+//              (Wikilinks aus Rumpf und Kopf, über Titel, Pfad UND Alias wie Obsidian; seit 18.12. ohne den allgemeinen Deckel), nie Text;
+//              seit 19.12. auch große Notizen (Knoten ohne ausgewertete Links) und Geisterknoten (Links auf Notizen, die es nirgends gibt)
 //   Gesellschaften  Register des Haushalts (`ladeRegister`) — nur mit Zugang zur Firmen-Akte, nie eine Privat-Einheit (`einheitenSichtFuer`)
 // Gesundheit wird NIE ein Punkt (Art. 9): keine Gesundheitstermine, keine Gesundheits-Meilensteine/-Ziele, keine Notizen
 // mit Gesundheitsbezug im Pfad/Titel/Stichwort. Keine Personendaten in Logs.
@@ -124,23 +125,51 @@ async function termine(person: string, heute: string): Promise<RohPunkt[]> {
   return aus;
 }
 
+/** Links auf Anhänge (Bilder, PDF, Canvas …) sind keine Notizen — Obsidian zeigt sie nur als Anhang, nie als fehlende Notiz. */
+const ANHANG = /\.(?:png|jpe?g|gif|svg|webp|bmp|avif|heic|pdf|mp3|mp4|m4a|wav|ogg|webm|mov|canvas|base|excalidraw|docx?|xlsx?|pptx?|csv|zip|txt|json|html?)$/i;
+/** Längster Name, der noch ein Geisterknoten wird (längere sind eher kaputte Links als Notiznamen). */
+const GEIST_NAME_MAX = 200;
+
 async function notizen(person: string): Promise<RohPunkt[]> {
-  const { bestand, darfSehen, sichtAufloesen } = await import('@/lib/manni/vault');
+  const { bestand, darfSehen, sichtAufloesen, istPrivat, istAusgeschlossen, ordnerRegel, vaultPersonen } = await import('@/lib/manni/vault');
   const b = await bestand();
   const sicht = await sichtAufloesen({ person }); // aus den Konten (09.10.)
+  // Große Notizen (19.12.) kommen als Knoten ohne ausgewertete Verknüpfungen dazu (`gross`); ihre Kopf-Sicht gilt wie bei jeder Notiz.
+  const alle = [...b.notizen, ...(b.grosse ?? [])];
+  const gesundheit = (n: (typeof alle)[number]) => GESUNDHEIT.test(`${n.id} ${n.titel} ${n.anzeige} ${n.stichworte.join(' ')} ${(n.textTags ?? []).join(' ')} ${(n.aliase ?? []).join(' ')}`);
   // Gesundheit (Art. 9) auch über Stichworte im TEXT (19.12.: `#gesundheit` im Rumpf ist in Obsidian ein Stichwort wie im Kopf).
-  const sichtbar = b.notizen.filter(n => darfSehen(n, sicht) && !GESUNDHEIT.test(`${n.id} ${n.titel} ${n.anzeige} ${n.stichworte.join(' ')} ${(n.textTags ?? []).join(' ')}`));
+  const sichtbar = alle.filter(n => darfSehen(n, sicht) && !gesundheit(n));
   const ziel = notizZiele(sichtbar);
-  return sichtbar.map(n => ({
-    art: 'notiz' as const, kennung: n.id, titel: n.anzeige, datum: n.geaendert,
-    privat: n.scope === 'privat' || n.scope === 'familie' || n.bereich === 'Privat',
-    ...(n.scope === 'privat' && n.owner ? { gehoert: n.owner } : {}),
-    gruppe: n.bereich, tags: [...n.stichworte, ...(n.textTags ?? [])],
-    links: mit(
-      ...n.verweise.map(v => { const z = ziel(v, n.id); return z && punktId('notiz', z); }),
-      ...(n.mdVerweise ?? []).map(v => { const z = ziel(v, n.id, 'md'); return z && punktId('notiz', z); }),
-    ),
-  }));
+  // Geisterknoten (19.12.): NUR, wenn der Link auf GAR KEINE Notiz zeigt — geprüft gegen ALLE gelesenen Notizen, auch die der Betrachter nicht sieht
+  // (private der anderen Person, Gesundheit). So wird nie ein verborgener Name als Geist sichtbar. Auch nicht: Anhänge, Namen mit Gesundheitsbezug,
+  // Namen, die einen Ordner/eine Datei der anderen Person nennen (`istPrivat` — solche Ordner liest der Bestand gar nicht) oder Ausgeschlossenes (`_App` …).
+  const irgendeine = notizZiele(alle);
+  const regel = ordnerRegel(await vaultPersonen());
+  const geistErlaubt = (name: string) => {
+    const t = name.replace(/\\+$/, '').trim();
+    if (!t || t.length > GEIST_NAME_MAX || ANHANG.test(t) || GESUNDHEIT.test(t)) return false;
+    return !t.split('/').some(seg => seg && (istPrivat(seg, regel) || istAusgeschlossen(seg)));
+  };
+  return sichtbar.map(n => {
+    const links: string[] = [], geister: string[] = [];
+    const sieh = (v: string, art: 'wiki' | 'md') => {
+      const z = ziel(v, n.id, art);
+      if (z) { links.push(punktId('notiz', z)); return; }
+      if (!irgendeine(v, n.id, art) && geistErlaubt(v)) geister.push(v);
+    };
+    for (const v of n.verweise) sieh(v, 'wiki');
+    for (const v of n.mdVerweise ?? []) sieh(v, 'md');
+    return {
+      art: 'notiz' as const, kennung: n.id, titel: n.anzeige, datum: n.geaendert,
+      privat: n.scope === 'privat' || n.scope === 'familie' || n.bereich === 'Privat',
+      ...(n.scope === 'privat' && n.owner ? { gehoert: n.owner } : {}),
+      gruppe: n.bereich, tags: [...n.stichworte, ...(n.textTags ?? [])],
+      ...(n.tagsMehr ? { tagsMehr: n.tagsMehr } : {}),
+      ...(n.gross ? { gross: true } : {}),
+      ...(geister.length ? { geister } : {}),
+      links,
+    };
+  });
 }
 
 /** Vergleichsform eines Namens/Pfads: Unicode NFC (macOS legt Dateinamen auch als NFD ab — „Grünewald“ ≠ „Grünewald“), klein, `/` als Trenner. */
@@ -154,11 +183,16 @@ const vergleich = (s: string) => s.normalize('NFC').replace(/\\/g, '/').toLowerC
  *   · `[[Titel]]` über den Dateinamen (nie über die Pfad-Tafel) — gibt es den Namen mehrfach, gewinnt die Notiz im eigenen Ordner, dann in den
  *     Ordnern darüber, dann dieselbe Wurzel, dann die Wurzel nach Rang (Brain vor Doku), dann der kürzeste Pfad, dann die zuerst gelesene;
  *   · Namen und Pfade in NFC verglichen, ohne Groß/Klein; `\` am Ende (Tabellen: `[[X\|Anzeige]]`) fällt weg.
- * Passt kein Pfad, zählt der letzte Teil als Titel. Nur unter den SICHTBAREN Notizen — ein Link auf eine Notiz, die der Betrachter nicht sieht
- * (oder die es nicht gibt), wird keine Kante (und verrät sie nicht; kein „Geisterknoten“ wie in Obsidian). Rein, exportiert für den Wächter.
+ *   · `[[Alias]]` (19.12.) über `aliases:` im Kopf — erst, wenn kein Dateiname passt;
+ * Passt kein Pfad, zählt der letzte Teil als Titel. Der Lader fragt zweimal: unter den SICHTBAREN Notizen (Kante) und unter ALLEN (gibt es sie überhaupt?) —
+ * ein Link auf eine Notiz, die der Betrachter nicht sieht, wird weder Kante noch Geist (verrät sie nicht); nur ein Link ins Nichts wird ein Geisterknoten
+ * wie in Obsidian (`GeistPunkt`, lib/brain/kugel.ts). Rein, exportiert für den Wächter.
  */
-export function notizZiele(notizen: readonly { id: string; wurzel: string; titel: string }[]): (link: string, quelle?: string, art?: 'wiki' | 'md') => string | null {
+export function notizZiele(notizen: readonly { id: string; wurzel: string; titel: string; aliase?: readonly string[] }[]): (link: string, quelle?: string, art?: 'wiki' | 'md') => string | null {
   const nachTitel = new Map<string, { id: string; wurzel: string; ordner: string; tiefe: number; rang: number }[]>();
+  // Aliasse (19.12.): `aliases:` im Kopf — `[[Alias]]` zeigt auf die Notiz. Ein gleichnamiger DATEINAME gewinnt immer (erst Titel, dann Alias);
+  // tragen mehrere Notizen denselben Alias, gilt dieselbe Nähe-Regel wie bei gleichen Namen (eigener Ordner, darüber, Wurzel, kürzester Pfad).
+  const nachAlias = new Map<string, { id: string; wurzel: string; ordner: string; tiefe: number; rang: number }[]>();
   const nachPfad = new Map<string, string>();
   const vollVon = new Map<string, { voll: string; wurzel: string }>();
   const wurzelRang = new Map<string, number>();
@@ -174,7 +208,11 @@ export function notizZiele(notizen: readonly { id: string; wurzel: string; titel
     if (!nachPfad.has(ohneOben)) nachPfad.set(ohneOben, n.id);
     const t = vergleich(n.titel).replace(/\.md$/, ''); // „X.MD“ heißt in Links „X“
     const ordner = voll.includes('/') ? voll.slice(0, voll.lastIndexOf('/')) : '';
-    nachTitel.set(t, [...(nachTitel.get(t) ?? []), { id: n.id, wurzel: n.wurzel, ordner, tiefe: voll.split('/').length, rang }]);
+    const eintrag = { id: n.id, wurzel: n.wurzel, ordner, tiefe: voll.split('/').length, rang };
+    nachTitel.set(t, [...(nachTitel.get(t) ?? []), eintrag]);
+    for (const a of new Set((n.aliase ?? []).map(x => vergleich(String(x ?? '')).replace(/\.md$/, '').trim()).filter(Boolean))) {
+      nachAlias.set(a, [...(nachAlias.get(a) ?? []), eintrag]);
+    }
   });
   const ordnerVon = (quelle?: string) => { const v = quelle ? vollVon.get(quelle) : undefined; return v ? { ordner: v.voll.includes('/') ? v.voll.slice(0, v.voll.lastIndexOf('/')) : '', wurzel: v.wurzel } : null; };
   const relativ = (ordner: string, k: string) => {
@@ -213,7 +251,10 @@ export function notizZiele(notizen: readonly { id: string; wurzel: string; titel
       // Pfad-Ende wie Obsidian: `[[Unterordner/Titel]]` passt auf `…/Unterordner/Titel`.
       const ende = kand.filter(c => (vollVon.get(c.id)?.voll ?? '').endsWith(`/${k}`));
       if (ende.length) return naechster(ende, q);
-    }
+    } else if (kand.length) return naechster(kand, q);
+    // Alias (19.12.) — erst, wenn kein Dateiname passt; der ganze Link zählt (auch ein Alias mit `/`).
+    const alias = nachAlias.get(k);
+    if (alias?.length) return naechster(alias, q);
     return kand.length ? naechster(kand, q) : null;
   };
 }
@@ -273,6 +314,11 @@ export async function rohPunkteAus(quelle: RohQuelle, person: string, heute: str
 }
 
 /** Die Kugel für den Betrachter — gemerkt je Person, Sicht und Tag (60 s; jede Schreibung in einen Bestand macht es ungültig). */
-export function brainPunkteLaden(b: Betrachter, heute: string): Promise<KugelAntwort> {
-  return merken(`brain-punkte:${b.person}:${b.privat ? (b.nurPrivat ? 'privat' : 'voll') : 'business'}:${heute}`, 60_000, async () => kugelPunkteFuer(await rohPunkteSammeln(b.person, heute), b));
+export function brainPunkteLaden(b: Betrachter, heute: string): Promise<KugelAntwort & { grossUngelesen: number }> {
+  return merken(`brain-punkte:${b.person}:${b.privat ? (b.nurPrivat ? 'privat' : 'voll') : 'business'}:${heute}`, 60_000, async () => {
+    const k = kugelPunkteFuer(await rohPunkteSammeln(b.person, heute), b);
+    // Große Notizen, die nicht sicher gelesen werden konnten (19.12.: nie still weg) — nur die Zahl, kein Name, keine Sicht-Merkmale.
+    const grossUngelesen = await sicher(async () => (await (await import('@/lib/manni/vault')).bestand()).grossUngelesen ?? 0, 0);
+    return { ...k, grossUngelesen };
+  });
 }
