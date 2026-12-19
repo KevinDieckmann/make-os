@@ -69,6 +69,7 @@ export const NEUIGKEITEN: readonly Neuigkeit[] = [
         { text: 'Am Abend zeigt Vision Control statt des Briefings „Dein Tag in Zahlen“: was geschafft ist, was offen bleibt und was morgen zuerst dran ist.', bereich: 'alle', weg: '/os/manni' },
         { text: 'Manni erinnert an offene Fäden: unbeantwortete Nachrichten, gegebene Versprechen, Termine ohne Nachbereitung, Deals ohne Bewegung und Freigaben, die schon länger warten.', bereich: 'business', weg: '/os/manni' },
         { text: 'Einwände im Gespräch: Sagt Manni, was ein Kontakt eingewandt hat („zu teuer“, „keine Zeit“) — er schlägt passende Antworten vor.', bereich: 'business', weg: '/os/manni' },
+        { text: 'Eigene Antworten auf Einwände: Unter Markttraktion › Stammdaten › Wertelisten legt ihr je Einwand eigene Sätze fest — Manni schlägt dann eure Worte vor.', bereich: 'business', weg: '/os/markttraktion' },
         { text: 'Vor einem Kundentermin bereitet Manni einen kurzen Termin-Brief vor: worum es geht, was bisher war und welche Fragen offen sind.', bereich: 'business', weg: '/os/manni' },
       ] },
       { art: 'besser', punkte: [

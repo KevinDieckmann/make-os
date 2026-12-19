@@ -216,3 +216,17 @@ describe('Verzeichnis: Heben alter Fassungen (16.10.)', () => {
     expect(alteFassungGehoben('vv-gibt-es-nicht', 'daten', alt, alt)).toBe(false);
   });
 });
+
+describe('Namenswechsel ZOE → Manni im Verzeichnis (19.12.)', () => {
+  it('erlaubt nur den reinen Namenswechsel, am vollen Text geprüft', async () => {
+    const { vergleicheBestand, ERLAUBT } = await import('@/lib/betrieb/update-probe');
+    const erlaubt = (a: import('@/lib/betrieb/update-probe').Abweichung) => ERLAUBT.some(r => r.bestand.test(a.bestand) && (!r.pfad || r.pfad.test(a.pfad)) && (!r.arten || r.arten.includes(a.art)) && (!r.wenn || r.wenn(a, {})));
+    const lang = 'x'.repeat(200);
+    const v = { verarbeitungen: [{ id: 'vv-zoe', zweck: `${lang} durch ZOE` }] };
+    const ok = vergleicheBestand('crm', v, { verarbeitungen: [{ id: 'vv-zoe', zweck: `${lang} durch Manni` }] }).abweichungen;
+    expect(ok).toHaveLength(1);
+    expect(erlaubt(ok[0])).toBeTruthy();
+    const nein = vergleicheBestand('crm', v, { verarbeitungen: [{ id: 'vv-zoe', zweck: `${lang} durch jemand anderen` }] }).abweichungen;
+    expect(erlaubt(nein[0])).toBeFalsy();
+  });
+});

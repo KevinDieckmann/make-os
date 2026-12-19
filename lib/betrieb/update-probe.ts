@@ -150,7 +150,7 @@ export type Art =
   | 'kennung-fehlt' | 'wert-fehlt' | 'wert-geaendert'
   | 'datei-fehlt' | 'datei-geaendert' | 'format';
 
-export interface Abweichung { art: Art; bestand: string; pfad: string; vorher?: string; nachher?: string }
+export interface Abweichung { art: Art; bestand: string; pfad: string; vorher?: string; nachher?: string; /** Nur der Name ZOE → Manni geändert (am VOLLEN Text geprüft). */ nurNamenswechsel?: true }
 export interface Formaenderung { bestand: string; pfad: string; wert: string }
 
 /** Eine bewusste Ausnahme — trifft Bestand (Muster), optional Stelle und Arten, optional eine Zusatzbedingung. Grund ist Pflicht. */
@@ -172,6 +172,11 @@ const istZeitpunkt = (s: string | undefined) => !!s && ZEITPUNKT.test(s.replace(
  * ein echtes Verschwinden von Inhalten gehört nie hierher.
  */
 export const ERLAUBT: readonly ErlaubtRegel[] = [
+  {
+    bestand: /^crm$/, pfad: /^verarbeitungen\[id=vv-[a-z0-9-]+\]\.[a-z]+$/, arten: ['wert-geaendert'],
+    wenn: a => a.nurNamenswechsel === true,
+    grund: 'Namenswechsel ZOE → Manni im Verzeichnis: unveränderte Standard-Texte hebt `namenswechselHeben` (lib/crm/datenschutz.ts) auf den Manni-Text — von Hand geänderte bleiben; sonst ändert sich kein Zeichen.',
+  },
   {
     bestand: /.*/, arten: ['wert-geaendert'],
     wenn: a => istZeitpunkt(a.vorher) && istZeitpunkt(a.nachher) && (a.nachher ?? '') >= (a.vorher ?? ''),
@@ -288,7 +293,8 @@ function umgezogen(vor: unknown, nach: unknown, wert: string | number | boolean)
 function vergleicheWert(v: unknown, n: unknown, pfad: string, s: Sammler, eintrag: Eintrag | undefined): void {
   if (leer(v)) return;
   const ab = (art: Art, vorher?: unknown, nachher?: unknown) =>
-    s.abw.push({ art, bestand: s.bestand, pfad, ...(vorher !== undefined ? { vorher: kurz(vorher) } : {}), ...(nachher !== undefined ? { nachher: kurz(nachher) } : {}) });
+    s.abw.push({ art, bestand: s.bestand, pfad, ...(vorher !== undefined ? { vorher: kurz(vorher) } : {}), ...(nachher !== undefined ? { nachher: kurz(nachher) } : {}),
+      ...(typeof vorher === 'string' && typeof nachher === 'string' && vorher !== nachher && vorher.replace(/\bZOE\b/g, 'Manni') === nachher ? { nurNamenswechsel: true as const } : {}) });
 
   if (istPrimitiv(v)) {
     if (n === v) return;
