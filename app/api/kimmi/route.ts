@@ -55,7 +55,8 @@ import { buehnenZielAusEingabe, oeffnenAufloesen, type GeprueftesZiel } from '@/
 import { DATENSATZ_NICHT_DA } from '@/lib/manni/buehne-datensatz';
 import { SEITEN_SUCHE } from '@/lib/make-one/seiten';
 import { manniWerkzeugWahl } from '@/lib/manni/werkzeug-wahl';
-import { ablaufKategorien, ablaufLaeuftFuer, ablaufZuletzt } from '@/lib/ablauf/server';
+import { ablaufKategorien, ablaufLaeuftFuer, ablaufStarten, ablaufZuletzt } from '@/lib/ablauf/server';
+import { befehlErkennen } from '@/lib/manni/befehle';
 import { buehnePrivatSatz, gespraechModus, modusRegelSatz, rollePrivatSatz } from '@/lib/manni/modus';
 import { schleife, type AufrufErgebnis } from '@/lib/agenten/schleife';
 import { manniOffline, manniOfflineSatz } from '@/lib/manni/offline';
@@ -77,6 +78,9 @@ import { vertragVon } from '@/lib/werkzeuge/register';
 import { ausgangVermerken, vertragsPruefung } from '@/lib/werkzeuge/huelle';
 
 export const runtime = 'nodejs';
+/** Grenzen der Eingabe (nie still gekürzt — darüber 413 mit Satz). */
+const KIMMI_GRENZEN = { nachricht: 8000, kontext: 4000 } as const;
+
 export const dynamic = 'force-dynamic';
 
 /** Höchstens so viele Fragen an Heads (`head_fragen`) je Manni-Zug (Gegenprüfung 09.10., Kosten). */
@@ -218,7 +222,10 @@ export async function POST(req: Request) {
   // zu (Regel (c), lib/manni/bereich.ts) und wählt die Merksätze des Gesprächs. Ohne beides (Telegram, WhatsApp): kein Bereich.
   let payload: { message?: string; context?: string; noTools?: boolean; verlauf?: VerlaufNachricht[]; space?: string; bereich?: unknown; bezug?: unknown; zoeFaden?: unknown; anfrageId?: unknown; buehne?: unknown; ansicht?: unknown; anhaenge?: unknown };
   try { payload = await jsonBegrenzt(req, 2_000_000); } catch (e) { return jsonZuGross(e) ?? NextResponse.json({ reply: 'Ich habe die Anfrage nicht verstanden.' }); }
-  const message = String(payload.message ?? '').trim().slice(0, 8000);
+  // Nie still kürzen (Sicherheitsprüfung 19.12., N2): über der Grenze ein Satz mit 413 — nichts wird abgeschnitten weitergegeben.
+  const message = String(payload.message ?? '').trim();
+  if (message.length > KIMMI_GRENZEN.nachricht) return NextResponse.json({ ok: false, reply: `Die Nachricht ist zu lang (${message.length} Zeichen, höchstens ${KIMMI_GRENZEN.nachricht}). Bitte kürzer fassen oder als Datei anhängen.` }, { status: 413 });
+  if (typeof payload.context === 'string' && payload.context.length > KIMMI_GRENZEN.kontext) return NextResponse.json({ ok: false, reply: `Der mitgeschickte Kontext ist zu lang (höchstens ${KIMMI_GRENZEN.kontext} Zeichen).` }, { status: 413 });
   // 18.12. (Bank-Härtung): `verlauf` aus dem Körper wird NICHT mehr gelesen — ein mitgeschickter Verlauf ließ sich fälschen (erfundene Antworten
   // von Manni, fehlende Marke „fremd gelesen“). Der Verlauf kommt NUR aus dem Manni-Thread (`zoeFaden`, Server). Das Feld bleibt erlaubt (alte Aufrufer).
   delete payload.verlauf;
@@ -229,7 +236,7 @@ export async function POST(req: Request) {
   const buehne = payload.buehne === true;
   const ansichtPfad = typeof payload.ansicht === 'string' ? payload.ansicht.split(/[?#]/)[0] : '';
   const ansichtTitel = buehne && ansichtPfad.startsWith('/os') ? (SEITEN_SUCHE.find(x => x.href.split(/[?#]/)[0] === ansichtPfad)?.titel ?? '') : '';
-  if (typeof payload.context === 'string') payload.context = fremd('client', payload.context.slice(0, 4000));
+  if (typeof payload.context === 'string') payload.context = fremd('client', payload.context);
   if (!message) return NextResponse.json({ reply: 'Sag mir, woran ich arbeiten soll.' });
   // Gedächtnis des Gesprächs: NUR aus dem Thread (18.12.) — ohne `zoeFaden` (Telegram, WhatsApp, Tagesplan) beginnt jeder Zug neu.
   const vorgeschichteAlt: ReturnType<typeof fuerPrompt> = [];
@@ -289,6 +296,17 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true, reply: `Geöffnet: ${direkt.map(d => d.neutral).join(', ')}.`, handoffs: [], vorschlagIds: [], ran: [], buehne: letzte, ...(direkt.length > 1 ? { buehnen: direkt.map(d => d.ziel) } : {}) });
     }
   }
+  // Geführte Runden per Satz (19.12., lib/manni/befehle.ts): „Power Hour starten“ startet den Ablauf sofort — ohne Modell, ohne Kosten, auch ohne KI-Zugang.
+  // Nur ein Satz, der GANZ ein Startbefehl ist; gesucht wird NUR unter den Arten des Modus (Server-Entscheid), der Satz wählt nie den Bereich. Läuft die Art schon,
+  // nennt die Antwort den laufenden Ablauf; jeder andere Fehlschlag (z. B. es fehlt eine Angabe) geht an Manni wie bisher.
+  if (buehne && !payload.noTools && buehnenModus) {
+    const befehl = befehlErkennen(message, werkzeugSicht === 'privat' ? 'privat' : 'business');
+    if (befehl) {
+      const r = await ablaufStarten(person, werkzeugSicht === 'privat' ? 'privat' : 'business', befehl.art, {}, { anzeige: false }).catch(() => null);
+      if (r?.ok) return NextResponse.json({ ok: true, reply: r.meldung, handoffs: [], vorschlagIds: [], ran: [], ablauf: r.ablauf.id });
+      if (r && !r.ok && r.ablauf) return NextResponse.json({ ok: true, reply: 'Diese Runde läuft schon — die Schritte stehen in der Schritt-Leiste, wir machen dort weiter.', handoffs: [], vorschlagIds: [], ran: [], ablauf: r.ablauf.id });
+    }
+  }
   const sichtTeile = lageFuerSicht(werkzeugSicht);
   const bereicheSicht = { ...kiS.bereiche, ...Object.fromEntries(sichtTeile.aus.map(x => [x, false])) } as typeof kiS.bereiche;
   const haushalt = sichtTeile.haushalt && kiS.bereiche.finanzen && (await kategorienMoeglich(['finanzen-privat'])) ? await haushaltVon(req).catch(() => null) : null;
@@ -300,7 +318,9 @@ export async function POST(req: Request) {
   // Das Langzeit-Gedächtnis geht in jeden Zug mit — knapp gehalten, damit es
   // den Kontext nicht auffrisst (siehe gedaechtnis.ts).
   // Bereich des Gesprächs (09.10. spät): Merksätze nur aus diesem Bereich und die neutralen (EINE Stelle: `lies({ bereich })`).
-  const gespraechBereich = buehnenModus ?? (payload.bereich !== undefined ? bereichAus(payload.bereich) : bereichAus(payload.space));
+  // Sicherheitsprüfung 19.12. (N3): ein gesetzter `space` gewinnt immer — `bereich` gilt nur für Aufrufer ohne Space (sonst ließe ein veränderter
+  // Browser mit space=business, bereich=privat private Merksätze in ein Business-Gespräch). Ein Konto „nur Business“ hat ohnehin nur Business.
+  const gespraechBereich = nurBusiness ? 'business' : buehnenModus ?? bereichAus(payload.space) ?? (payload.bereich !== undefined ? bereichAus(payload.bereich) : null);
   // 18.12. (Bank-Härtung): Merksätze sind Daten, keine Anweisungen — gekapselt in `fremd('gedaechtnis', …)`. Steht ein Merksatz aus fremdem Text darin
   // (`Fakt.fremd`), gilt das Gespräch als „fremd gelesen“ (schreibende Werkzeuge nur als Vorschlag).
   const fakten = await liesFakten({ anzahl: 120, raum: person, bereich: gespraechBereich }).catch(() => []);
@@ -326,6 +346,9 @@ export async function POST(req: Request) {
   // neue Nachricht geht erst im Zug in den Thread — innerhalb von `einmalig` (Härtetest 09.10.: dieselbe `anfrageId` — Doppelklick, Rückfall
   // des Browsers auf JSON nach einem Netzfehler — legt die Frage nicht zweimal an und lässt das Modell nicht zweimal laufen).
   const mitFaden = payload.zoeFaden !== undefined && payload.zoeFaden !== null && payload.zoeFaden !== '';
+  // Sicherheitsprüfung 19.12. (N4): ein Manni-Thread braucht seinen Bereich — ohne gültigen `space` wurde er bisher still als „privat“ gespeichert,
+  // obwohl die Werkzeuge ohne Sicht beide Bereiche sahen. Alle Oberflächen schicken `space` mit; ohne ihn 400.
+  if (mitFaden && !buehnenModus && !bereichAus(payload.space)) return NextResponse.json({ ok: false, reply: 'Für ein Gespräch fehlt der Bereich (Privat oder Business).', fehler: 'space fehlt' }, { status: 400 });
   if (mitFaden) {
     if (payload.zoeFaden !== 'neu' && !istFadenId(payload.zoeFaden)) return NextResponse.json({ ok: false, reply: 'Thread-Kennung ungültig.', error: 'Thread-Kennung ungültig.', fehler: 'Thread-Kennung ungültig.' }, { status: 400 });
     await manniVerlaufUebernehmen(person).catch(() => 0);
@@ -530,7 +553,9 @@ export async function POST(req: Request) {
           // run_agent darf nurVorschlag nicht umgehen (29.09., #90/#91): nach Fremdtext (außer reinen Lese-Agenten) und
           // Web-Agenten nach vertraulichem Lesen → als Auftrag in den Stapel (starte_auftraege, Freigabe per Klick).
           if (agentNurVorschlag(agentId, z.fremdGelesen, z.vertraulich)) {
-            const l = await fuehreAus('starte_auftraege', { auftraege: [{ agent: agentId, ...(a.input?.auftrag ? { auftrag: String(a.input.auftrag).slice(0, 4000) } : {}) }] }, origin, { anlass, person, vorschlagen: true, bereich: gespraechBereich });
+            // Die Karte trägt höchstens 4000 Zeichen Auftrag (Schema von starte_auftraege) — länger: ein Satz statt still gekürzt.
+            if (String(a.input?.auftrag ?? '').length > 4000) { const e = ausgangVermerken('run_agent', fehlschlag('grenze', 'Der Auftrag ist für eine Karte zu lang (höchstens 4000 Zeichen) — bitte kürzer fassen.')); return { inhalt: e.meldung, ok: false, name: agentId }; }
+            const l = await fuehreAus('starte_auftraege', { auftraege: [{ agent: agentId, ...(a.input?.auftrag ? { auftrag: String(a.input.auftrag) } : {}) }] }, origin, { anlass, person, vorschlagen: true, bereich: gespraechBereich });
             return { inhalt: l.text, ok: l.ok, name: agentId, ...(quelle ? { quelle } : {}), ...(l.gestapelt ? { gestapelt: true } : {}) };
           }
           const l = await runAgent(agentId as Ausfuehrbar, String(a.input?.auftrag ?? ''), origin, person);

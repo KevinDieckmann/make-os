@@ -72,8 +72,10 @@ describe('(1) Rechteklasse und Weg des Ja (rein)', () => {
     expect(S.freigabeWegPruefen(geld, { dienst: false, per: 'klick', stand: 's' })).toBeNull();
     const intern = { werkzeug: 'create_task', eingabe: { title: 'x' } };
     expect(S.freigabeWegPruefen(intern, { dienst: true, per: 'wort', stand: null })).toBeNull();
-    // nach fremdem Text: intern per Wort weiter möglich (Regel aus ja.ts), aussen nie
-    expect(S.freigabeWegPruefen({ ...intern, fremdGelesen: true, rechte: 'intern' }, { dienst: false, per: 'wort', stand: null })).toBeNull();
+    // nach fremdem Text: seit 19.12. (Sicherheitsprüfung M1) auch intern nur per Klick — per Wort und über einen Kanal nie
+    expect(S.freigabeWegPruefen({ ...intern, fremdGelesen: true, rechte: 'intern' }, { dienst: false, per: 'wort', stand: null })).toMatchObject({ status: 409, code: 'nur-klick' });
+    expect(S.freigabeWegPruefen({ ...intern, fremdGelesen: true, rechte: 'intern' }, { dienst: true, per: 'wort', stand: 'kanal', kanal: 'whatsapp' })).toMatchObject({ code: 'nur-klick' });
+    expect(S.freigabeWegPruefen({ ...intern, fremdGelesen: true, rechte: 'intern' }, { dienst: false, per: 'klick', stand: null })).toBeNull();
     expect(S.wortErlaubt({ werkzeug: 'aktion_vorbereiten', eingabe: { aktion: 'ziel_anlegen', fremd: true, wirkung: 'aussen' } })).toBe(false);
     expect(S.perAus('wort')).toBe('wort');
     expect(S.perAus(undefined)).toBe('klick');

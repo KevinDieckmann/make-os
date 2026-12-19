@@ -120,7 +120,7 @@ beforeEach(async () => {
 describe('(1) Eine Glocke je Auftrag, erst wenn das Ergebnis da ist', () => {
   it('Manni → Head → Mitarbeiter: der Head, der nur delegiert hat, meldet nichts; mit dem Bericht des Mitarbeiters genau EINE Glocke (Link in den Manni-Thread)', async () => {
     ki.folge.push(werkzeug(['an_head', { head: 'sales', auftrag: 'Bereite das Nachfassen der offenen Angebote vor.' }]), text('Ist bei Sales.'));
-    const z = await zoe('person-a', { message: 'Gib das Nachfassen der Angebote an Sales.', zoeFaden: 'neu' });
+    const z = await zoe('person-a', { message: 'Gib das Nachfassen der Angebote an Sales.', space: 'business', zoeFaden: 'neu' });
     const manniId = String(z.d.fadenId);
     ki.folge.push(werkzeug(['an_mitarbeiter', { mitarbeiter: 'sales-nachfassen', auftrag: AUFTRAG }]), text('Ich habe Nachfassen beauftragt.'));
     await arbeiterRunde();

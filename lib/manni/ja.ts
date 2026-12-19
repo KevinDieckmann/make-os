@@ -46,10 +46,13 @@ export function jaPerWort(eingabe: { fremd?: unknown; wirkung?: unknown } | null
 }
 
 /**
- * Dasselbe für einen ganzen Vorschlag (Prüfung 18.12.): die Marke steht entweder in der Eingabe (aktion_vorbereiten) oder — für jeden Vorschlag, den
+ * Dasselbe für einen ganzen Vorschlag (Prüfung 18.12.; seit 19.12. strenger: nach fremdem Text nie per Wort): die Marke steht entweder in der Eingabe (aktion_vorbereiten) oder — für jeden Vorschlag, den
  * `fuehreAus` ablegt (auch erfasse_rechnung, erfasse_zahlung, setze_kontostand) — am Vorschlag selbst (`fremdGelesen`, `rechte` aus dem Vertrag).
  */
 export function jaPerWortVorschlag(v: { eingabe?: { fremd?: unknown; wirkung?: unknown } | null; fremdGelesen?: unknown; rechte?: unknown } | null | undefined): boolean {
+  // Sicherheitsprüfung 19.12. (M1): nach fremdem Text gibt JEDE Karte nur der Klick frei — auch interne (eine eingeschleuste Regel, eine Inbox-Aktion …),
+  // denn ein Wort oder ein WhatsApp-„ja 3“ sieht den Inhalt nicht. Vorher galt das nur für außen/Geld/Löschen.
+  if (v?.fremdGelesen === true || v?.eingabe?.fremd === true) return false;
   return jaPerWort(v?.eingabe) && jaPerWort({ fremd: v?.fremdGelesen, wirkung: v?.rechte });
 }
 

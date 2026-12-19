@@ -125,7 +125,11 @@ describe('Farben: nur Token', () => {
       expect(code, f).not.toMatch(/#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b/);
       expect(code, f).not.toMatch(/\brgba?\(|\bhsla?\(/);
     }
-    expect(ohneKommentare(lies('Erde.tsx'))).toContain('farben: { ruhig: WELT.ruhig, achtung: WELT.achtung, netz: WELT.netz, kern: WELT.kern, grund: WELT.rueckfallRand }');
+    // 19.12.: der Ton kommt über `farbenAus` — ohne Angabe WELT, im Privat-Modus WELT_PRIVAT (beides Token aus design.ts); der Rand bleibt immer WELT.
+    const erde = ohneKommentare(lies('Erde.tsx'));
+    expect(erde).toContain('const t = ton ?? WELT;');
+    expect(erde).toContain('return { ruhig: t.ruhig, achtung: t.achtung, netz: t.netz, kern: t.kern, grund: WELT.rueckfallRand };');
+    expect(erde).toContain('farben: farbenAus(s.ton)');
   });
   it('die Token sind gültige Farben', () => {
     for (const k of ['ruhig', 'achtung', 'netz', 'kern', 'rueckfallMitte', 'rueckfallRand'] as const) expect(WELT[k], k).toMatch(/^#[0-9A-Fa-f]{6}$/);

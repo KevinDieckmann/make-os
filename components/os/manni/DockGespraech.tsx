@@ -11,7 +11,7 @@ import { memo, useEffect, useState, useSyncExternalStore, type ComponentType } f
 import { Rich } from '../Rich';
 import { KiMarke } from '../KiMarke';
 import { Chip } from '../ui';
-import { BEDEUTUNG_FARBE, FARBE, ECKE } from '@/lib/make-one/design';
+import { BEDEUTUNG_FARBE, FARBE, ECKE, AKZENT_MODUS } from '@/lib/make-one/design';
 import type { FadenKurz, Nachricht } from '@/lib/agenten/typen';
 import type { Karte } from './karte';
 import { belegHinweis } from '@/lib/manni/beleg';
@@ -198,7 +198,7 @@ function ZugAnsichtRoh({ z, aktionen, KartenTeil }: { z: Zug; aktionen: ZugAktio
         <div role="note" style={{ marginTop: 6, fontSize: 13, lineHeight: 1.45, color: BEDEUTUNG_FARBE.achtung }}>⚠ {belegHinweis(z.ohneBeleg)}</div>
       )}
       {z.ansicht && (
-        <button type="button" onClick={() => aktionen.oeffnen(z.ansicht!.href)} style={{ ...klein, display: 'inline-flex', alignItems: 'center', minHeight: 36, marginTop: 6, color: FARBE.aktiv, border: `1px solid ${FARBE.linie}`, fontSize: 13, padding: '0 12px' }}>↗ {z.ansicht.titel}</button>
+        <button type="button" onClick={() => aktionen.oeffnen(z.ansicht!.href)} style={{ ...klein, display: 'inline-flex', alignItems: 'center', minHeight: 36, marginTop: 6, color: AKZENT_MODUS, border: `1px solid ${FARBE.linie}`, fontSize: 13, padding: '0 12px' }}>↗ {z.ansicht.titel}</button>
       )}
       {z.karten && z.karten.length > 0 && <KartenTeil z={z} />}
       <div style={{ display: 'flex', alignItems: 'center', gap: 2, marginTop: 4 }}>

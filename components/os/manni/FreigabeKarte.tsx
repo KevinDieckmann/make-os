@@ -8,7 +8,7 @@
 import Link from 'next/link';
 import { memo, useEffect, useState, type KeyboardEvent } from 'react';
 import { Chip } from '../ui';
-import { BEDEUTUNG_FARBE, FARBE, ECKE } from '@/lib/make-one/design';
+import { BEDEUTUNG_FARBE, FARBE, ECKE, AKZENT_MODUS } from '@/lib/make-one/design';
 import { WEG } from '@/lib/wege';
 import { WIRKUNG_CHIP, type Karte, type Per } from './karte';
 
@@ -57,13 +57,13 @@ function FreigabeKarteRoh({ karte: k, space, onEntscheiden, gesperrt }: Freigabe
       <p style={zeile}><span style={{ color: FARBE.inkLeise }}>Was: </span>{a.was}</p>
       {nachherVoll && <p style={{ ...zeile, color: FARBE.ink }}>{nachherVoll}</p>}
       <p style={zeile}><span style={{ color: FARBE.inkLeise }}>Wofür: </span>{a.wofuer}</p>
-      {a.link && <Link href={a.link.href} style={{ display: 'inline-flex', alignItems: 'center', minHeight: 32, fontSize: 13, color: FARBE.aktiv, textDecoration: 'none' }}>↗ {a.link.text}</Link>}
+      {a.link && <Link href={a.link.href} style={{ display: 'inline-flex', alignItems: 'center', minHeight: 32, fontSize: 13, color: AKZENT_MODUS, textDecoration: 'none' }}>↗ {a.link.text}</Link>}
       {offen && (k.ohneBereich
         ? <div style={{ marginTop: 8 }}><Link href={WEG.freigaben(undefined, space)} style={{ ...knopf, display: 'inline-flex', alignItems: 'center', textDecoration: 'none', color: FARBE.inkDim }}>Bereich wählen</Link></div>
         : (
           <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
             <button type="button" data-karte-ja={k.id} disabled={aus} onClick={() => onEntscheiden(k, 'freigeben', 'klick')} title="Freigeben (⌘↵)"
-              style={{ ...knopf, flex: 1, background: FARBE.aktiv, color: FARBE.grund, border: 'none', fontWeight: 600, opacity: aus ? 0.6 : 1 }}>{k.zustand === 'arbeit' ? 'Läuft …' : 'Ja, freigeben'}</button>
+              style={{ ...knopf, flex: 1, background: AKZENT_MODUS, color: FARBE.grund, border: 'none', fontWeight: 600, opacity: aus ? 0.6 : 1 }}>{k.zustand === 'arbeit' ? 'Läuft …' : 'Ja, freigeben'}</button>
             <button type="button" disabled={aus} onClick={() => onEntscheiden(k, 'ablehnen', 'klick')} style={{ ...knopf, color: FARBE.inkDim }}>Nein</button>
           </div>
         ))}
@@ -72,7 +72,7 @@ function FreigabeKarteRoh({ karte: k, space, onEntscheiden, gesperrt }: Freigabe
         <p role={k.zustand === 'fehlgeschlagen' || (k.zustand === 'offen' && k.meldung) ? 'alert' : 'status'}
           style={{ ...zeile, color: k.zustand === 'frei' ? FARBE.aktiv : k.zustand === 'nein' ? FARBE.inkDim : k.zustand === 'fehlgeschlagen' ? BEDEUTUNG_FARBE.kritisch : BEDEUTUNG_FARBE.achtung }}>
           {k.meldung}
-          {rueckgaengig && <> · <Link href={WEG.freigaben('protokoll', space)} style={{ color: FARBE.aktiv }}>Rückgängig</Link></>}
+          {rueckgaengig && <> · <Link href={WEG.freigaben('protokoll', space)} style={{ color: AKZENT_MODUS }}>Rückgängig</Link></>}
         </p>
       )}
     </div>

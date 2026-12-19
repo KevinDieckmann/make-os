@@ -5,6 +5,7 @@
 // Ratengrenze im Prozess (60 Berichte pro Minute, sonst 429). Antwort immer 204.
 // GET: die Liste für die Seite (Haushalt des Inhabers).
 
+import { textBegrenzt, AnfrageZuGross } from '@/lib/zugang/json-grenze';
 import { NextResponse } from 'next/server';
 import { loadJson, updateJson } from '@/lib/store/local-db';
 import { hoiSehen } from '@/lib/hoi/zugang';
@@ -26,7 +27,7 @@ export async function POST(req: Request) {
   const laenge = Number(req.headers.get('content-length') ?? 0);
   if (laenge > 20_000) return new NextResponse(null, { status: 413 });
   let roh: unknown = null;
-  try { const text = (await req.text()).slice(0, 20_000); roh = text ? JSON.parse(text) : null; } catch { roh = null; }
+  try { const text = await textBegrenzt(req, 20_000); roh = text ? JSON.parse(text) : null; } catch (e) { if (e instanceof AnfrageZuGross) return new NextResponse(null, { status: 413 }); roh = null; }
   const neu = cspMeldungenAus(roh, new Date().toISOString());
   if (neu.length) await updateJson<CspSpeicher>(HOI_CSP, cur => ({ meldungen: cspZusammenfuehren(cur?.meldungen ?? [], neu, new Date().toISOString()) })).catch(() => { /* Meldung verloren — nichts, was den Browser interessiert */ });
   return new NextResponse(null, { status: 204 });

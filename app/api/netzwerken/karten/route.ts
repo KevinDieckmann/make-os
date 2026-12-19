@@ -13,6 +13,7 @@
 // Visitenkarten-Profil ist eine persönliche Angabe (Name, Rolle, Kontakt) und gehört nie in einen Hintergrundlauf. Schreibend zusätzlich `bauPruefen`. Logos: SVG wird gesäubert (lib/netzwerken/svg.ts), alles Weitere in
 // `pruefeKarte`. Firmen-Vorschläge: Name, Anschrift, Web — nie Bank/Steuer.
 
+import { textBegrenzt, AnfrageZuGross } from '@/lib/zugang/json-grenze';
 import { NextResponse } from 'next/server';
 import { bauPruefen } from '@/lib/bau/pruefen';
 import { haushaltVon, haushaltFuer, personStreng, type HaushaltZugang } from '@/lib/finanzen/haushalt/zugriff';
@@ -100,8 +101,7 @@ export async function PATCH(req: Request) {
   let body: { ops?: unknown };
   // Auch ohne Content-Length (chunked) gilt die Grenze: den Text lesen, messen, dann erst parsen.
   let text: string;
-  try { text = await req.text(); } catch { return NextResponse.json({ ok: false, fehler: 'Kein gültiges JSON.' }, { status: 400 }); }
-  if (text.length > KARTEN_KOERPER_MAX) return ZU_GROSS_KARTEN();
+  try { text = await textBegrenzt(req, KARTEN_KOERPER_MAX); } catch (e) { if (e instanceof AnfrageZuGross) return ZU_GROSS_KARTEN(); return NextResponse.json({ ok: false, fehler: 'Kein gültiges JSON.' }, { status: 400 }); }
   try { body = JSON.parse(text); } catch { return NextResponse.json({ ok: false, fehler: 'Kein gültiges JSON.' }, { status: 400 }); }
   const jetzt = new Date().toISOString();
 

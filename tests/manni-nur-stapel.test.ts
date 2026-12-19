@@ -98,12 +98,12 @@ describe('Gespräch: run_agent umgeht den Schutz nicht (#90/#91)', () => {
     const { POST } = await import('@/app/api/kimmi/route');
     // 18.12. (Bank-Härtung): der Verlauf kommt NUR aus dem Thread — erst ein Zug, der die Kartei liest (Thread wird „vertraulich“) …
     antworten = [[{ type: 'tool_use', id: 't0', name: 'crm_suche', input: { text: 'Zora' } }]];
-    const r0 = await POST(new Request('http://test/api/kimmi', { method: 'POST', headers: sitzung('kevin'), body: JSON.stringify({ message: 'Wer ist im CRM dran?', zoeFaden: 'neu' }) }));
+    const r0 = await POST(new Request('http://test/api/kimmi', { method: 'POST', headers: sitzung('kevin'), body: JSON.stringify({ message: 'Wer ist im CRM dran?', space: 'business', zoeFaden: 'neu' }) }));
     const fadenId = (await r0.json()).fadenId;
     expect(typeof fadenId).toBe('string');
     // … dann im selben Thread die Recherche.
     antworten = [[{ type: 'tool_use', id: 't1', name: 'run_agent', input: { agent: 'research', auftrag: 'Suche nach Zora Probestein' } }]];
-    const r = await POST(new Request('http://test/api/kimmi', { method: 'POST', headers: sitzung('kevin'), body: JSON.stringify({ message: 'Recherchier mal', zoeFaden: fadenId }) }));
+    const r = await POST(new Request('http://test/api/kimmi', { method: 'POST', headers: sitzung('kevin'), body: JSON.stringify({ message: 'Recherchier mal', space: 'business', zoeFaden: fadenId }) }));
     expect(r.status).toBe(200);
     expect(runAgent).not.toHaveBeenCalled();
     const stapel = await import('@/lib/manni/stapel');

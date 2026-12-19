@@ -8,7 +8,9 @@
 // Team-Konto ohne Manni nichts (403). Eine Art startet nur in ihrem Bereich. Geschrieben wird allein über lib/ablauf/server.ts (Stand/409);
 // die Wirkungen der Schritte laufen über die bestehenden Routen bzw. als Karte im Freigabe-Stapel.
 // Ein Klick aus der eigenen Sitzung zählt wie der Knopf der Seite (`sitzung`); über den Dienstweg (mit Person) gilt das nicht.
+import { createHash } from 'node:crypto';
 import { NextResponse } from 'next/server';
+import { etagAus, jsonAntwort, unveraendert } from '@/lib/http/json-antwort';
 import { imHaushaltDesInhabers } from '@/lib/zugang/haushalt-inhaber';
 import { nurHaushalt } from '@/lib/zugang/tor';
 import { jsonBegrenzt, jsonZuGross } from '@/lib/zugang/json-grenze';
@@ -57,7 +59,11 @@ export async function GET(req: Request) {
   if (!r.ok) return nein(r.status, r.fehler);
   const ids = kontaktIds([...r.laufend, ...r.beendet]);
   if (ids.length) leseZugriff(req, 'kontakte', { ids, anzahl: ids.length });
-  return NextResponse.json({ ok: true, bereich, laufend: r.laufend, beendet: r.beendet, weitereBeendet: r.weitereBeendet, arten: artenImBereich(bereich).map(artKurz) });
+  const daten = { ok: true, bereich, laufend: r.laufend, beendet: r.beendet, weitereBeendet: r.weitereBeendet, arten: artenImBereich(bereich).map(artKurz) };
+  // 19.12.: ETag aus Person, Bereich und Inhalt — der 30-s-Abgleich der Schritt-Leiste bekommt 304, solange sich nichts geändert hat.
+  // Das Lese-Protokoll steht schon oben (auch ein 304 ist ein Zugriff).
+  const etag = etagAus('ablauf', zugang.person, bereich, createHash('sha256').update(JSON.stringify(daten)).digest('base64url').slice(0, 22));
+  return unveraendert(req, etag) ?? jsonAntwort(req, daten, etag);
 }
 
 export async function POST(req: Request) {

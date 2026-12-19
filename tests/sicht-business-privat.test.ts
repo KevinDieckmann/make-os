@@ -133,6 +133,11 @@ describe('Regeln (rein)', () => {
     expect(routenBereich('gesundheit/erholung')).toBe('privat');
     expect(routenBereich('/api/crm/bestand')).toBe('business');
     expect(routenBereich('/api/privat/abschluss')).toBe('privat');
+    // Sicherheitsprüfung 19.12. (N6): alte Adressen zählen wie ihr Ziel (next.config.mjs schreibt sie intern um)
+    expect(routenBereich('/api/zoe/cockpit')).toBe('business');
+    expect(routenBereich('/api/zoe/hoeren')).toBe('business');
+    expect(sichtFremd('/api/zoe/cockpit', 'privat')).toBe(true);
+    expect(routenBereich('/api/zoeliste')).toBe(null);
     expect(routenBereich('/api/state/tasks')).toBeNull();
     expect(routenBereich('/api/familienkasse')).toBeNull(); // Präfix nur ganzer Pfadteile
     expect(sichtFremd('/api/familie', 'business')).toBe(true);
@@ -429,7 +434,7 @@ describe('Alle lesenden Routen: Sicht Business ohne Privat, Sicht Privat ohne Bu
   // Gegenprobe: jede liefert in ihrem Modus das Eigene und nie das Andere; ohne `?space=` gibt es keine Antwort mit Inhalt (400).
   it('Vision Control: die Routen filtern selbst — Business ohne Privat-Marke, Privat ohne Business-Marke, das Eigene kommt an', async () => {
     const { routenBereich } = await import('@/lib/zugang/sicht-bereich');
-    const VC = ['manni/runde', 'manni/ticker', 'manni/laufend', 'manni/instrumente'];
+    const VC = ['manni/runde', 'manni/ticker', 'manni/laufend', 'manni/instrumente', 'manni/tagesbilanz']; // Tagesbilanz 19.12.
     for (const pfad of VC) {
       expect(routen, pfad).toContain(pfad);
       expect(routenBereich(pfad), pfad).toBeNull();

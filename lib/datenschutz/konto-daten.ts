@@ -219,6 +219,7 @@ export const NICHT_PERSOENLICH: Readonly<Record<string, string>> = {
   'prozess-laeufe--*': 'Läufe der Prozesse je Haushalt (nur Kennungen, Status, Zeitpunkte; Speichername der auslösenden Person) — keine Einträge je Konto, nicht im Export',
   'prozesse-landkarte--*': 'Landkarte der Prozesse angepasst je Haushalt (nur Abweichungen von der Vorgabe, Speichername wer zuletzt geändert hat) — keine Einträge je Konto',
   'prozesse-stellschrauben--*': 'Stellschrauben der festen Prozesse je Haushalt (nur Zahlen und Schalter, nur Abweichungen von der Vorgabe, Speichername wer zuletzt geändert hat) — keine Einträge je Konto',
+  'einwand-antworten--*': 'Eigene Antwortvorschläge je Einwand-Art des Haushalts (Vertriebsunterlage) — keine Einträge je Konto, keine Personendaten',
   'kampagnen-vorlagen--*': 'Playbooks der Kampagnen je Haushalt (Abweichungen und eigene Kopien, Geschäftswissen) — keine Einträge je Konto, wer geändert hat steht nur im Änderungsprotokoll',
   'event-vorlagen--*': 'Vorlagen eigener Abende je Haushalt (Abweichungen und eigene Kopien) — keine Personendaten, keine Einträge je Konto',
   'prozess-vorlagen--*':'Eigene Vorlagen der Prozesse je Haushalt (Struktur und Texte, Personen nur als Rolle, Speichername wer gespeichert hat) — keine Einträge je Konto',

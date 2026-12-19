@@ -37,6 +37,8 @@ const FREI = [
     'netzwerk_lage', 'event_notiz', 'kampagne_zuordnen', 'netzwerk_erinnerung',
     // 18.12. A5b: Heute, Projekt-Struktur, Inbox — lesen (Inbox ohne Text Dritter) bzw. interne Handgriffe der eigenen Arbeit.
     'heute_lage', 'top3_festlegen', 'projekt_struktur', 'aufgabe_verschieben', 'projekt_anlegen', 'inbox_lage', 'inbox_aktion',
+    // 19.12. Vertrieb mit Manni: Einwand einordnen, Termin-Brief per Regel — nur lesen, nur Business.
+    'einwand_antwort', 'termin_brief',
 ];
 /** Wirken erst nach dem Klick der Person im Stapel. */
 const FREIGABE = [

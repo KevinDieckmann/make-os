@@ -33,6 +33,7 @@ import { HEUTE_WERKZEUGE } from '@/lib/manni/heute-werkzeuge';
 import { PROJEKT_WERKZEUGE } from '@/lib/manni/projekt-werkzeuge';
 import { INBOX_WERKZEUGE } from '@/lib/manni/inbox-werkzeuge';
 import { LIEFERUNG_WERKZEUGE } from '@/lib/manni/lieferung-werkzeuge';
+import { VERTRIEB_HILFE_WERKZEUGE } from '@/lib/manni/vertrieb-hilfe-werkzeuge';
 import { ARBEIT_WERKZEUGE } from './arbeit-werkzeug';
 import { SPORT_WERKZEUGE } from './sport-werkzeuge';
 import { PRIVAT_A7_WERKZEUGE } from './privat-werkzeuge';
@@ -1208,6 +1209,8 @@ export const WERKZEUGE: Record<string, { gruppe: string; lauf: Lauf }> = {
   ...HEUTE_WERKZEUGE, ...PROJEKT_WERKZEUGE, ...INBOX_WERKZEUGE, // A5b (18.12.)
   // 18.12. (A4): Lieferung und Prozesse lesen (lib/manni/lieferung-werkzeuge.ts).
   ...LIEFERUNG_WERKZEUGE,
+  // 19.12. (Vertrieb mit Manni, lib/manni/vertrieb-hilfe-werkzeuge.ts): Einwand einordnen + Antwortvorschläge, Termin-Brief per Regel — nur lesen, nur Business.
+  ...VERTRIEB_HILFE_WERKZEUGE,
   // Eine Suche über Brain und App (29.09., B3): suche_arbeit — prüft den Haushalt selbst (lib/manni/arbeit-werkzeug.ts).
   ...ARBEIT_WERKZEUGE,
   // Trainingsplan lesen/vorschlagen (09.10., lib/manni/sport-werkzeuge.ts): nur die eigene Person, Gruppe „gesundheit“ (Einwilligung (a)+(b)).

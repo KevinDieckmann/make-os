@@ -9,7 +9,7 @@
 //   ueberspringen · abschliessen (zählt, schreibt nichts).
 // Den Termin selbst ändert dieser Ablauf nie (verschieben/absagen nur über termin_vorbereiten als Karte).
 
-import type { Ablauf, AblaufAnfang, AblaufArt, AblaufEingabe, AblaufErgebnis, AblaufKontext, AblaufStart, AblaufZug } from '../typen';
+import type { Ablauf, AblaufAnfang, AblaufArt, AblaufEingabe, AblaufErgebnis, AblaufKontext, AblaufSchritt, AblaufStart, AblaufZug } from '../typen';
 
 export const TERMIN_VORBEREITEN_ART = 'termin-vorbereiten';
 export const TV = { tage: 7, max: 10, abschluss: 'abschluss' } as const;
@@ -118,11 +118,49 @@ async function lage(a: Ablauf): Promise<AblaufErgebnis<{ text: string }>> {
   return { ok: true, text: [
     `Termin ${a.stelle + 1} von ${d.termine.length} · ${t.tag} ${t.uhr} · Bezug ${bezugText(t)}${t.aufgabe ? ` · Aufgabe ${t.aufgabe}` : ''}`,
     '„ergebnis“ legt die Aufgabe „Termin vorbereiten“ mit diesem Bezug an. Zur Vorbereitung liest du den Bezug mit kontakt_akte, firma_akte bzw. pipeline (deal) — danach wird jeder Schritt nur noch als Karte vorgeschlagen. Titel, Ort und Gäste sieht die Person auf der Bühne.',
+    `Brief per Regel (Ziel, Anlass, Verlauf, offene Fragen, wahrscheinliche Einwände, Deal): termin_brief mit termin ${t.schluessel} — nur Kennungen und Zahlen, liest nichts Fremdes.`,
   ].join('\n') };
+}
+
+/** Kurzer Auftrag aus dem Termin-Brief (rein, getestet): Ziel, offene Fragen, Einwände — nur eigene Worte, Kennungen der eigenen Einstellungen. */
+export function tvAuftrag(b: import('@/lib/crm/termin-brief').TerminBrief, einwandName: (a: import('@/lib/crm/einwaende').EinwandArt) => string): string {
+  const ziel = { qualifizieren: 'Qualifizieren', folgetermin: 'Folgetermin vereinbaren', entscheidung: 'Entscheidung herbeiführen', start: 'Start klären' }[b.ziel];
+  const teile = [
+    ziel,
+    b.offeneFragen.length ? `offen: ${b.offeneFragen.slice(0, 3).map(f => f.name).join(', ')}${b.offeneFragen.length > 3 ? ` (+${b.offeneFragen.length - 3})` : ''}` : '',
+    b.einwaende.length ? `Einwände: ${b.einwaende.map(einwandName).join(', ')}` : '',
+  ].filter(Boolean);
+  return teile.join(' · ');
+}
+
+/**
+ * Anzeige (19.12., Termin-Brief): je Termin der Name des Bezugs (Person bzw. Firma aus der Sicht) und ein Auftrag aus dem Brief (Ziel, offene
+ * Fragen, wahrscheinliche Einwände) — gerechnet beim Lesen, nie gespeichert. Eingeschränkte Kontakte (Art. 18) nur als „Eingeschränkter Kontakt“.
+ */
+async function anzeige(a: Ablauf, k: Pick<AblaufKontext, 'person' | 'haushalt'>): Promise<AblaufSchritt[]> {
+  const { crmSicht } = await import('@/lib/manni/crm-sicht');
+  const sicht = await crmSicht(k.person);
+  if (!sicht) return a.schritte;
+  const [{ terminBrief }, { EINWAND_NAME }] = await Promise.all([import('@/lib/crm/termin-brief'), import('@/lib/crm/einwaende')]);
+  const d = tvDaten(a);
+  return a.schritte.map((s, i) => {
+    const t = d.termine[i];
+    if (!t || s.id === TV.abschluss) return s;
+    const r = terminBrief(sicht, { kontaktId: t.kontaktId, firmaId: t.firmaId, dealId: t.dealId, mandatId: t.mandatId });
+    if (!r.ok) return { ...s, titel: r.grund === 'ausgenommen' ? 'Eingeschränkter Kontakt' : s.titel };
+    const firma = r.brief.firmaId ? sicht.crm.firmen.find(f => f.id === r.brief.firmaId)?.name : undefined;
+    const name = t.kontaktId ? sicht.name(t.kontaktId) : r.brief.personen[0] ? sicht.name(r.brief.personen[0]) : firma;
+    return {
+      ...s,
+      titel: (name ?? s.titel).slice(0, 120),
+      zusatz: [`${t.tag} ${t.uhr}`, name !== firma ? firma : undefined].filter(Boolean).join(' · ').slice(0, 200),
+      auftrag: tvAuftrag(r.brief, x => EINWAND_NAME[x]),
+    };
+  });
 }
 
 export const TERMIN_VORBEREITEN: AblaufArt = {
   art: TERMIN_VORBEREITEN_ART, bereich: 'business', titel: 'Termine vorbereiten',
   beschreibung: 'Die nächsten Business-Termine mit Bezug zu Kontakt, Firma, Deal oder Mandat nacheinander: je Termin eine Aufgabe „vorbereiten“ mit dem Bezug.',
-  aktionen: ['ergebnis', 'ueberspringen', 'abschliessen'], kategorien: ['kalender', 'aufgaben'], schritteFuer, weiter, lage,
+  aktionen: ['ergebnis', 'ueberspringen', 'abschliessen'], kategorien: ['kalender', 'aufgaben'], schritteFuer, weiter, lage, anzeige,
 };

@@ -18,6 +18,7 @@
 // GRENZEN.vorlaeufigJeSeite vorläufige Reservierungen je Seite gleichzeitig (429, in `reservieren`); der Hinweis nennt
 // die wirksamen Löschfristen, die Fassung trägt sie mit (`hinweisFristenLaden`, `hinweisFassung`).
 
+import { textBegrenzt, AnfrageZuGross } from '@/lib/zugang/json-grenze';
 import { NextResponse } from 'next/server';
 import { pruefe, fehlschlag, adresseNetz } from '@/lib/zugang/drossel';
 import { localDay } from '@/lib/zeit';
@@ -119,8 +120,9 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
   fehlschlag(schluessel);
   const laenge = Number(req.headers.get('content-length') ?? '');
   if (Number.isFinite(laenge) && laenge > MAX_BYTES) return antwort({ ok: false, fehler: 'Anfrage zu groß.' }, 413);
-  const text = await req.text().catch(() => '');
-  if (text.length > MAX_BYTES) return antwort({ ok: false, fehler: 'Anfrage zu groß.' }, 413);
+  // Als Strom mit Grenze (Sicherheitsprüfung 19.12.) — auch ohne Content-Length nie mehr als MAX_BYTES im Speicher.
+  let text = '';
+  try { text = await textBegrenzt(req, MAX_BYTES); } catch (e) { if (e instanceof AnfrageZuGross) return antwort({ ok: false, fehler: 'Anfrage zu groß.' }, 413); }
   const seite = await seiteZu(slug);
   if (!seite) return antwort(NICHT_GEFUNDEN, 404);
   let roh: Record<string, unknown>;

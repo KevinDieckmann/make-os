@@ -12,7 +12,7 @@ import Link from 'next/link';
 import { useCallback, useState } from 'react';
 import { useSpace } from '@/hooks/useSpace';
 import { Erklaert, Hinweis, Knopf, useMedien } from '../ui';
-import { BEDEUTUNG_FARBE, FARBE } from '@/lib/make-one/design';
+import { BEDEUTUNG_FARBE, FARBE, AKZENT_MODUS } from '@/lib/make-one/design';
 import { WEG } from '@/lib/wege';
 import { useMission } from './useMission';
 import { FreigabenListe, Skelett, titelStil, useSichtbarLaden } from './Freigaben';
@@ -72,8 +72,11 @@ function MissionRechtsInhalt() {
   return (
     <aside className="mission-rechts" aria-label="Wartet auf dich und Läuft">
       {/* Neue Hülle (18.12., F3b): oben „Wartet auf dich“ (die Freigaben) und „Läuft“ (Abläufe des Modus + Aufträge an die Heads) — Antwort zuerst. */}
-      <section style={{ ...abschnitt, maxHeight: '46vh', overflowY: 'auto' }}>
-        <FreigabenListe space={space} titel="Wartet auf dich" erklaerung="manni.wartetAufDich" />
+      {/* Grafik 19.12.: der Abschnitt rollt in sich und läuft unten weich aus (`.vision-auslauf`) — keine hart abgeschnittene Karte mehr. */}
+      <section style={{ ...abschnitt, paddingBottom: 0 }}>
+        <div className="vision-auslauf" style={{ maxHeight: '46vh', overflowY: 'auto' }}>
+          <FreigabenListe space={space} titel="Wartet auf dich" erklaerung="manni.wartetAufDich" />
+        </div>
       </section>
       <LaeuftAbschnitt space={space} />
       <Auftraege space={space} />
@@ -83,10 +86,13 @@ function MissionRechtsInhalt() {
           {top.fehler && top.wert === null ? <Hinweis art="kritisch" aktion={neuLaden}>Heute wichtig ist gerade nicht erreichbar.</Hinweis>
             : top.wert === null ? <Skelett zeilen={3} hoehe={20} />
               : top.wert.length === 0 ? <p style={{ fontSize: 13, color: FARBE.inkDim, margin: 0 }}>Nichts Dringendes in diesem Bereich.</p>
-                : <ol style={{ margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                    {top.wert.map(z => (
-                      <li key={z.id} style={{ fontSize: 14, color: z.erledigt ? FARBE.inkLeise : FARBE.ink, textDecoration: z.erledigt ? 'line-through' : 'none' }}>
-                        <Link href={WEG.aufgabe(z.id)} className={z.kritisch && !z.erledigt ? 'krit-puls' : undefined} style={{ color: 'inherit', textDecoration: 'inherit', display: 'inline-flex', alignItems: 'center', minHeight: 36 }}>{z.titel}</Link>
+                : <ol style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 4 }}>
+                    {/* Grafik 19.12.: sichtbare Rangziffer im Ton des Modus — vorher lief die Liste ohne Marke zu einem Textblock zusammen. */}
+                    {top.wert.map((z, i) => (
+                      <li key={z.id} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: 14, lineHeight: 1.35, color: z.erledigt ? FARBE.inkLeise : FARBE.ink, textDecoration: z.erledigt ? 'line-through' : 'none' }}>
+                        <span aria-hidden style={{ flex: '0 0 22px', height: 22, marginTop: 7, borderRadius: 11, border: `1px solid ${VISION.linie}`, display: 'grid', placeItems: 'center',
+                          fontSize: 12, fontWeight: 650, fontVariantNumeric: 'tabular-nums', color: z.erledigt ? FARBE.inkLeise : AKZENT_MODUS }}>{i + 1}</span>
+                        <Link href={WEG.aufgabe(z.id)} className={z.kritisch && !z.erledigt ? 'krit-puls' : undefined} style={{ color: 'inherit', textDecoration: 'inherit', display: 'inline-flex', alignItems: 'center', minHeight: 36, minWidth: 0 }}>{z.titel}</Link>
                       </li>
                     ))}
                   </ol>}
@@ -95,9 +101,9 @@ function MissionRechtsInhalt() {
       </section>
 
       {(
-        <section style={{ ...abschnitt, maxHeight: '32vh', overflowY: 'auto' }} aria-busy={ticker.wert === null && !ticker.fehler}>
+        <section style={{ ...abschnitt, paddingBottom: 0 }} aria-busy={ticker.wert === null && !ticker.fehler}>
           <Erklaert erklaerung="manni.geradePassiert" name="Gerade passiert"><h2 style={titelStil}>Gerade passiert</h2></Erklaert>
-          <div style={{ marginTop: 8 }}>
+          <div className="vision-auslauf" style={{ marginTop: 8, maxHeight: '32vh', overflowY: 'auto' }}>
             {ticker.fehler && ticker.wert === null ? <Hinweis art="kritisch" aktion={neuLaden}>Der Ticker ist gerade nicht erreichbar.</Hinweis>
               : ticker.wert === null ? <Skelett zeilen={3} hoehe={18} />
                 : ticker.wert.length === 0 ? <p style={{ fontSize: 13, color: FARBE.inkDim, margin: 0 }}>{tickerLeer}</p>

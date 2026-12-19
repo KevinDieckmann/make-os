@@ -86,7 +86,7 @@ describe('Manni auf Threads (C8)', () => {
     const alt = (await manniFaeden('person-a')).find(f => f.titel === 'Altes Gespräch')!;
     m.anfragen.length = 0;
     m.antworten.push(werkzeug(['create_task', { title: 'Steuerunterlagen sortieren' }]), text('Liegt im Stapel.'));
-    const r = await fragen('person-a', { message: 'Leg eine Aufgabe an: Steuerunterlagen sortieren.', zoeFaden: alt.id, verlauf: [{ rolle: 'nutzer', text: BROWSER, zeit: J }] });
+    const r = await fragen('person-a', { message: 'Leg eine Aufgabe an: Steuerunterlagen sortieren.', space: 'privat', zoeFaden: alt.id, verlauf: [{ rolle: 'nutzer', text: BROWSER, zeit: J }] });
     expect(r.status).toBe(200);
     expect(r.d.fadenId).toBe(alt.id);
     const anfrage = JSON.stringify(m.anfragen[0].messages);
@@ -106,7 +106,7 @@ describe('Manni auf Threads (C8)', () => {
     const neu = (await manniFaeden('person-a')).find(f => f.id === r.d.fadenId)!;
     expect(neu).toMatchObject({ besitzer: 'person-a', bereich: 'business', fremdGelesen: false });
     const fremd = (await manniFaeden('person-b'))[0];
-    const x = await fragen('person-a', { message: 'Darf ich?', zoeFaden: fremd.id });
+    const x = await fragen('person-a', { message: 'Darf ich?', space: 'business', zoeFaden: fremd.id });
     expect(x.status).toBe(404);
     expect((await manniFaeden('person-b'))[0].nachrichten).toHaveLength(fremd.nachrichten.length);
   });
@@ -117,10 +117,10 @@ describe('Manni steuert die Heads (C3)', () => {
   let headFaden = '';
   it('an_head: Thread beim Head (Eltern = Manni-Thread, Auftrag von Manni), „gesendet“ im Manni-Thread, Lauf in der Warteschlange', async () => {
     m.antworten.push(text('Gern.'));
-    manniId = String((await fragen('person-a', { message: 'Guten Morgen', zoeFaden: 'neu' })).d.fadenId);
+    manniId = String((await fragen('person-a', { message: 'Guten Morgen', space: 'business', zoeFaden: 'neu' })).d.fadenId);
     m.anfragen.length = 0;
     m.antworten.push(werkzeug(['an_head', { head: 'sales', auftrag: 'Bereite drei Nachfass-Entwürfe für offene Angebote vor.' }]), text('Ist bei Sales.'));
-    const r = await fragen('person-a', { message: 'Gib das Nachfassen der Angebote an Sales.', zoeFaden: manniId });
+    const r = await fragen('person-a', { message: 'Gib das Nachfassen der Angebote an Sales.', space: 'business', zoeFaden: manniId });
     expect(r.status).toBe(200);
     expect(werkzeugNamen(m.anfragen[0])).toEqual(expect.arrayContaining(['an_head', 'head_fragen']));
     expect(ergebnisse(m.anfragen[1])[0]).toMatch(/^An Head of Sales gesendet/);
@@ -149,14 +149,14 @@ describe('Manni steuert die Heads (C3)', () => {
     // Im nächsten Zug sieht Manni den Bericht nur als gekapselte Daten.
     m.anfragen.length = 0;
     m.antworten.push(text('Sales ist fertig.'));
-    await fragen('person-a', { message: 'Was hat Sales gemeldet?', zoeFaden: manniId });
+    await fragen('person-a', { message: 'Was hat Sales gemeldet?', space: 'business', zoeFaden: manniId });
     expect(JSON.stringify(m.anfragen[0].messages)).toContain('<fremde_daten quelle=\\"agent\\">');
   });
   it('head_fragen: synchroner Head-Lauf NUR mit dem Kontext dieses Heads, nur lesende Werkzeuge, Antwort als fremd(agent), kein Thread', async () => {
     const vorher = (await bestand('person-a')).length;
     m.anfragen.length = 0;
     m.antworten.push(werkzeug(['head_fragen', { head: 'sales', frage: 'Wie steht die Pipeline?' }]), text('Zwei Deals offen.'), text('Laut Sales: zwei Deals offen.'));
-    const r = await fragen('person-a', { message: 'Frag Sales, wie die Pipeline steht.', zoeFaden: manniId });
+    const r = await fragen('person-a', { message: 'Frag Sales, wie die Pipeline steht.', space: 'business', zoeFaden: manniId });
     expect(r.status).toBe(200);
     const head = m.anfragen[1];
     expect(systemText(head)).toContain('Du bist Head of Sales');
@@ -174,7 +174,7 @@ describe('Manni steuert die Heads (C3)', () => {
   it('Sicht: ein Konto „nur Business“ kann über Manni keinen Privat-Head fragen oder beauftragen — und sieht keinen im Prompt', async () => {
     m.anfragen.length = 0;
     m.antworten.push(werkzeug(['head_fragen', { head: 'gesundheit', frage: 'Wie war der Schlaf?' }], ['an_head', { head: 'finanzen-privat', auftrag: 'Prüf das Budget.' }]), text('Geht nicht.'));
-    const r = await fragen('team-c', { message: 'Frag den Gesundheits-Head und gib das Budget an Finanzen privat.', zoeFaden: 'neu' });
+    const r = await fragen('team-c', { message: 'Frag den Gesundheits-Head und gib das Budget an Finanzen privat.', space: 'business', zoeFaden: 'neu' });
     expect(r.status).toBe(200);
     const { KATALOG } = await import('@/lib/agenten/katalog');
     const privat = KATALOG.filter(h => h.bereich === 'privat');
@@ -186,7 +186,7 @@ describe('Manni steuert die Heads (C3)', () => {
     for (const e of ergebnisse(m.anfragen[1])) expect(e).toMatch(/Nicht ausgeführt: Diesen Head gibt es für diese Person nicht/);
     expect((await bestand('team-c')).filter(f => f.agent.art === 'head')).toEqual([]);
     // Fremder Haushalt: gar kein Gespräch.
-    expect((await fragen('gast', { message: 'Hallo', zoeFaden: 'neu' })).status).toBe(403);
+    expect((await fragen('gast', { message: 'Hallo', space: 'business', zoeFaden: 'neu' })).status).toBe(403);
   });
 });
 
@@ -199,7 +199,7 @@ describe('Manni ≤ 20 Werkzeuge (Fragerunde Teil 1 Nr. 13)', () => {
     for (const f of fragenListe) {
       m.anfragen.length = 0;
       m.antworten.push(text('Ok.'));
-      expect((await fragen('person-a', { message: f, zoeFaden: 'neu' })).status, f).toBe(200);
+      expect((await fragen('person-a', { message: f, space: 'business', zoeFaden: 'neu' })).status, f).toBe(200);
       const namen = werkzeugNamen(m.anfragen[0]);
       // Die Bühnen-Werkzeuge (Ansicht öffnen, Aktion zum Ja vorbereiten — 13.12.) kommen dazu und verdrängen nichts.
       const W = await import('@/lib/manni/werkzeug-wahl');

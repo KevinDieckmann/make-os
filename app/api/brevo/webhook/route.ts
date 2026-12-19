@@ -4,6 +4,7 @@
 //   Aus dem Körper zählt NUR die Deal-Kennung — den Deal liest der Server danach frisch aus Brevo (Pull-Back, lib/brevo/gewonnen-server.ts).
 //   Antwort schnell 200 leer, Arbeit per `after`; Rückfall ist der Abgleich im Takt (alle 15 Min.).
 // Ohne Schlüssel oder ohne Token (≥ 24 Zeichen) 404. Handelt für niemanden, liefert NIE Daten. Lage: lib/brevo/webhook.ts.
+import { bytesBegrenzt, AnfrageZuGross } from '@/lib/zugang/json-grenze';
 import { after, NextResponse } from 'next/server';
 import { brevoKonfig } from '@/lib/brevo/konfig';
 import { WEBHOOK_KOERPER_MAX, tokenGueltig, dealIdAus, dealAnstossen, abgleichAnstossen, webhookArbeit, abgelehntZaehlen, angenommenZaehlen } from '@/lib/brevo/webhook';
@@ -23,7 +24,7 @@ export async function POST(req: Request) {
   if (!tokenGueltig(req.headers.get('authorization'), k.webhookToken)) { fehlschlag(netz, Date.now(), 20); abgelehntZaehlen(); return leer(401); }
   if (zuGross(req, WEBHOOK_KOERPER_MAX)) return leer(413);
   let roh: Buffer;
-  try { roh = Buffer.from(await req.arrayBuffer()); } catch { return leer(400); }
+  try { roh = Buffer.from(await bytesBegrenzt(req, WEBHOOK_KOERPER_MAX)); } catch (e) { return leer(e instanceof AnfrageZuGross ? 413 : 400); }
   if (roh.length > WEBHOOK_KOERPER_MAX) return leer(413);
   angenommenZaehlen();
   const dealId = dealIdAus(roh);

@@ -57,7 +57,10 @@ describe('Prüfung 18.12.: Marken am Vorschlag selbst (fuehreAus → lege)', () 
     expect(jaPerWortVorschlag({ eingabe: { betrag: 100 } as Record<string, unknown>, fremdGelesen: true, rechte: 'geld' })).toBe(false);
     expect(jaPerWortVorschlag({ eingabe: {}, fremdGelesen: true, rechte: 'aussen' })).toBe(false);
     expect(jaPerWortVorschlag({ eingabe: {}, fremdGelesen: true, rechte: 'loeschen' })).toBe(false);
-    expect(jaPerWortVorschlag({ eingabe: {}, fremdGelesen: true, rechte: 'intern' })).toBe(true);
+    // seit 19.12. (Sicherheitsprüfung M1): nach fremdem Text auch interne Karten nur per Klick
+    expect(jaPerWortVorschlag({ eingabe: {}, fremdGelesen: true, rechte: 'intern' })).toBe(false);
+    expect(jaPerWortVorschlag({ eingabe: { fremd: true, wirkung: 'intern' } })).toBe(false);
+    expect(jaPerWortVorschlag({ eingabe: {}, rechte: 'intern' })).toBe(true);
     expect(jaPerWortVorschlag({ eingabe: {}, rechte: 'geld' })).toBe(true);
     expect(jaPerWortVorschlag({ eingabe: { fremd: true, wirkung: 'geld' } })).toBe(false);
     expect(jaPerWortVorschlag(undefined)).toBe(true);

@@ -127,7 +127,7 @@ describe('(1) Manni → Head → Mitarbeiter → zurück — über die echte War
 
   it('Manni gibt an Sales; der Arbeiter nimmt den Lauf; Sales delegiert an „Nachfassen“; der Arbeiter nimmt auch diesen; die Berichte kommen an', async () => {
     ki.folge.push(werkzeug(['an_head', { head: 'sales', auftrag: 'Bereite das Nachfassen der offenen Angebote vor.' }]), text('Ist bei Sales.'));
-    const r = await zoe('person-a', { message: 'Gib das Nachfassen der Angebote an Sales.', zoeFaden: 'neu' });
+    const r = await zoe('person-a', { message: 'Gib das Nachfassen der Angebote an Sales.', space: 'business', zoeFaden: 'neu' });
     expect(r.status).toBe(200);
     manniId = String(r.d.fadenId);
     const head = (await bestand('person-a')).find(f => f.agent.art === 'head' && f.elternId === manniId)!;
@@ -227,7 +227,7 @@ describe('(1b) Ohne Arbeiter: ein Lauf wartet — und das sieht man', () => {
 
   it('ein wartender Agenten-Lauf trägt einen Hinweis, wenn sich der Arbeiter nicht meldet', async () => {
     ki.folge.push(werkzeug(['an_head', { head: 'marketing', auftrag: 'Plane die nächste Kampagne.' }]), text('Ist bei Marketing.'));
-    const r = await zoe('person-a', { message: 'Gib die Kampagne an Marketing.', zoeFaden: 'neu' });
+    const r = await zoe('person-a', { message: 'Gib die Kampagne an Marketing.', space: 'business', zoeFaden: 'neu' });
     const kopf = (await bestand('person-a')).find(f => f.agent.art === 'head' && f.elternId === r.d.fadenId)!;
     // Kein Arbeiter: nichts nimmt den Auftrag. Drei Minuten später (nur die Uhr verschoben).
     vi.useFakeTimers({ toFake: ['Date'] });
@@ -471,7 +471,7 @@ describe('(5) Leere Instanz und ohne KI-Schlüssel: alles startet, Leerzustände
       expect((await rufe(agentenRoute.GET, '/api/agenten', sitzung('team-c'))).status).toBe(200);
       expect((await rufe(laeufeRoute.GET, '/api/agenten/laeufe', sitzung('team-c'))).status).toBe(200);
       expect((await rufe(faden.GET, '/api/agenten/faden', sitzung('team-c'))).status).toBe(200);
-      const z = await zoe('team-c', { message: 'Hallo', zoeFaden: 'neu' });
+      const z = await zoe('team-c', { message: 'Hallo', space: 'business', zoeFaden: 'neu' });
       expect(z.status).toBeLessThan(500);
       expect(JSON.stringify(z.d)).toMatch(/Schlüssel/);
       // Head-Chat: ohne Wirkung gescheitert → 503 mit Satz (Härtetest: die Eingabe bleibt im Feld, nichts Halbes im Thread).
@@ -503,17 +503,21 @@ describe('(5) Kontext: Jahresziele wie im Agenten-Überblick — bei Manni und b
     expect(titel).toContain('ZIEL-PRIVAT-MARKE');
     expect(titel).not.toContain('ZIEL-ALT-MARKE');
     ki.folge.push(text('Ich kenne eure Ziele.'));
-    await zoe('person-a', { message: 'Woran arbeiten wir dieses Jahr?', zoeFaden: 'neu' });
+    // Seit 19.12. (Sicherheitsprüfung N4) trägt jedes Manni-Gespräch seinen Bereich — Business sieht nur die Business-Ziele, Privat die privaten.
+    await zoe('person-a', { message: 'Woran arbeiten wir dieses Jahr?', space: 'business', zoeFaden: 'neu' });
     const manniSystem = JSON.stringify(ki.anfragen.at(-1)!.system);
     expect(manniSystem).toContain('ZIEL-BUSINESS-MARKE');
-    expect(manniSystem).toContain('ZIEL-PRIVAT-MARKE');
+    expect(manniSystem).not.toContain('ZIEL-PRIVAT-MARKE');
+    ki.folge.push(text('Ich kenne eure Ziele.'));
+    await zoe('person-a', { message: 'Woran arbeiten wir dieses Jahr?', space: 'privat', zoeFaden: 'neu' });
+    expect(JSON.stringify(ki.anfragen.at(-1)!.system)).toContain('ZIEL-PRIVAT-MARKE');
     ki.folge.push(text('Strategie kennt die Business-Ziele.'));
     await rufe(faden.POST, '/api/agenten/faden', sitzung('person-a'), { aktion: 'senden', agent: { art: 'head', headId: 'strategie' }, text: 'Welche Ziele gelten?' });
     const headSystem = JSON.stringify(ki.anfragen.at(-1)!.system);
     expect(headSystem).toContain('ZIEL-BUSINESS-MARKE');
     expect(headSystem).not.toContain('ZIEL-PRIVAT-MARKE');
     ki.folge.push(text('Nur Business.'));
-    await zoe('team-c', { message: 'Welche Ziele haben wir?', zoeFaden: 'neu' });
+    await zoe('team-c', { message: 'Welche Ziele haben wir?', space: 'business', zoeFaden: 'neu' });
     const nurBusiness = JSON.stringify(ki.anfragen.at(-1)!.system);
     expect(nurBusiness).toContain('ZIEL-BUSINESS-MARKE');
     expect(nurBusiness).not.toContain('ZIEL-PRIVAT-MARKE');
@@ -550,7 +554,7 @@ describe('(6) Einen Schritt weiter', () => {
 
   it('Thread löschen nimmt ALLE Threads darunter mit (Manni → Head → Mitarbeiter) — und ihre wartenden Läufe laufen nicht mehr', async () => {
     ki.folge.push(werkzeug(['an_head', { head: 'sales', auftrag: 'Bereite das Nachfassen vor.' }]), text('Ist bei Sales.'));
-    const z = await zoe('person-a', { message: 'Nachfassen an Sales.', zoeFaden: 'neu' });
+    const z = await zoe('person-a', { message: 'Nachfassen an Sales.', space: 'business', zoeFaden: 'neu' });
     const manniId = String(z.d.fadenId);
     ki.folge.push(werkzeug(['an_mitarbeiter', { mitarbeiter: 'sales-nachfassen', auftrag: AUFTRAG }]), text('Nachfassen beauftragt.'));
     await arbeiterRunde();

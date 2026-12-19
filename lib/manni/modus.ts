@@ -75,13 +75,15 @@ const WERKZEUG_BEIDE = ['kalender', 'aufgaben', 'planung', 'wissen', 'inbox', 'a
 export const MODUS_INHALT: Readonly<Record<MissionModus, ModusInhalt>> = {
   business: {
     instrumente: ['nordstern', 'mrr', 'runway', 'pipeline', 'ueberfaellig'] satisfies BusinessInstrumentId[],
-    runde: ['aufgabe', 'deal', 'followup', 'frist'],
+    // 19.12. (offene Fäden): dazu Antwort ohne Reaktion, Zusage offen, Termin ohne Nachbereitung, Deal still, wartende Freigaben.
+    runde: ['aufgabe', 'deal', 'followup', 'frist', 'antwort', 'versprechen', 'nachbereitung', 'deal_still', 'freigabe'],
     ticker: true, auftraege: true, festeLaeufe: true, regeln: true, cockpit: true,
     werkzeugBereiche: new Set([...WERKZEUG_BEIDE, 'lagebild', 'vertrieb', 'marketing', 'event', 'crm-pflege', 'finanzen', 'fulfillment', 'prozesse', 'business', 'produkte', 'meeting']),
   },
   privat: {
     instrumente: ['privat-score', 'routinen', 'erholung', 'haushalt', 'familie'] satisfies PrivatInstrumentId[],
-    runde: ['aufgabe', 'routine', 'frist', 'vereinbarung'],
+    // 19.12.: wartende Freigaben des Privat-Fachs (nur die Zahl offener Karten, gelesen über `vorschlaegeFuer`).
+    runde: ['aufgabe', 'routine', 'frist', 'vereinbarung', 'freigabe'],
     ticker: true, auftraege: true, festeLaeufe: false, regeln: false, cockpit: false,
     werkzeugBereiche: new Set([...WERKZEUG_BEIDE, 'lagebild-privat', 'haushalt', 'gesundheit', 'ernaehrung', 'familie']),
   },

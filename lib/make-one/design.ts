@@ -346,6 +346,18 @@ export const VISION = {
   fehler: LEUCHT.kritisch,
 } as const;
 
+/** Der Ton des gewählten Modus für Knöpfe und Links in Vision Control (19.12.): die Hülle setzt `--vision-akzent` am <html>, außerhalb gilt Petrol.
+ *  Nur für Handlungen (Senden, Ja, Links) — Zustandsfarben (erledigt, Achtung) bleiben die festen Töne. Nie mit angehängtem Alpha benutzen. */
+export const AKZENT_MODUS = `var(--vision-akzent, ${FARBE.aktiv})`;
+
+/** Die Ebene der Erde im Modus Privat von Vision Control (19.12.): dieselbe Rechnung wie WELT, nur aus dem warmen Ton des Modus. */
+export const WELT_PRIVAT = {
+  ruhig: mischHex(VISION.privat.akzent, WELT_LICHT, 0.35),
+  achtung: WELT.achtung,
+  netz: mischHex(VISION.privat.akzent, WELT_LICHT, 0.55),
+  kern: WELT_LICHT,
+} as const;
+
 // ─── Vision-Stil für die ganze Software (18.12., Paket D1 — DESIGN_STANDARD.md › Vision-Stil) ─────────────────────────────────────
 // Kevin 18.12.: „Denk dran, dass wir die Software mit angleichen.“ Die Formensprache von Vision Control (Glas, Ruhe, eine große Zahl, die Stimmung
 // des Modus) gilt über die gemeinsamen Bausteine (components/os/ui: Karte, Kennzahl, Zahl, Knopf, Hinweis, Seite-Kopf, Leerzustand, EineZahl) —

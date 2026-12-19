@@ -323,7 +323,7 @@ describe('Schleife mit `ereignis` (lib/agenten/schleife.ts)', () => {
 describe('/api/kimmi mit Strom', () => {
   it('Accept: text/event-stream → Strom; `ende` = JSON-Antwort = gespeicherte Antwort im Thread', async () => {
     NETZ.antworten.push(text('Heute zählt vor allem eines: das Angebot fertig machen.'));
-    const r = await stromRufen(kimmi.POST, '/api/kimmi', SSE_KOPF('person-a'), { message: 'Was ist heute wichtig?', zoeFaden: 'neu' });
+    const r = await stromRufen(kimmi.POST, '/api/kimmi', SSE_KOPF('person-a'), { message: 'Was ist heute wichtig?', space: 'business', zoeFaden: 'neu' });
     expect(r.headers.get('content-type')).toMatch(/^text\/event-stream/);
     expect(r.headers.get('cache-control')).toMatch(/no-transform/);
     const { ereignisse, ende } = await stromAuslesen(r);
@@ -334,7 +334,7 @@ describe('/api/kimmi mit Strom', () => {
     expect(f.nachrichten.map(n => [n.rolle, n.text])).toEqual([['person', 'Was ist heute wichtig?'], ['agent', ende!.body.reply]]);
     // derselbe Zug ohne Strom: dieselbe Form der Antwort
     NETZ.antworten.push(text('Heute zählt vor allem eines: das Angebot fertig machen.'));
-    const j = await rufe(kimmi.POST, '/api/kimmi', sitzung('person-a'), { message: 'Was ist heute wichtig?', zoeFaden: f.id });
+    const j = await rufe(kimmi.POST, '/api/kimmi', sitzung('person-a'), { message: 'Was ist heute wichtig?', space: 'business', zoeFaden: f.id });
     expect(j.status).toBe(200);
     expect(Object.keys(j.d).sort()).toEqual(Object.keys(ende!.body).sort());
     expect(j.d.reply).toBe(ende!.body.reply);
@@ -342,7 +342,7 @@ describe('/api/kimmi mit Strom', () => {
 
   it('Werkzeuge erscheinen als Stand (läuft → Vorschlag), nur mit Namen — die Regeln (Stapel) gelten unverändert', async () => {
     NETZ.antworten.push(werkzeug(['fakt_merken', { thema: 'Termine', satz: 'MARKE-FAKT: keine Termine vor zehn' }]), text('Liegt in deinem Stapel.'));
-    const r = await stromRufen(kimmi.POST, '/api/kimmi', SSE_KOPF('person-a'), { message: 'Merk dir: keine Termine vor zehn.', zoeFaden: 'neu' });
+    const r = await stromRufen(kimmi.POST, '/api/kimmi', SSE_KOPF('person-a'), { message: 'Merk dir: keine Termine vor zehn.', space: 'business', zoeFaden: 'neu' });
     const { ereignisse, ende } = await stromAuslesen(r);
     const w = ereignisse.filter(e => e.art === 'werkzeug');
     expect(w).toEqual([{ art: 'werkzeug', name: 'fakt_merken', status: 'laeuft' }, { art: 'werkzeug', name: 'fakt_merken', status: 'vorgeschlagen' }]);
@@ -352,10 +352,10 @@ describe('/api/kimmi mit Strom', () => {
   });
 
   it('Fehler vor dem Strom → JSON mit Status (kein Strom)', async () => {
-    const r = await stromRufen(kimmi.POST, '/api/kimmi', SSE_KOPF('person-a'), { message: 'Hallo', zoeFaden: '../fremd' });
+    const r = await stromRufen(kimmi.POST, '/api/kimmi', SSE_KOPF('person-a'), { message: 'Hallo', space: 'business', zoeFaden: '../fremd' });
     expect(r.status).toBe(400);
     expect(r.headers.get('content-type')).toMatch(/json/);
-    const k = await stromRufen(kimmi.POST, '/api/kimmi', SSE_KOPF('kunde'), { message: 'Hallo', zoeFaden: 'neu' });
+    const k = await stromRufen(kimmi.POST, '/api/kimmi', SSE_KOPF('kunde'), { message: 'Hallo', space: 'business', zoeFaden: 'neu' });
     expect(k.status).toBe(403);
     expect(k.headers.get('content-type')).toMatch(/json/);
     expect(NETZ.anfragen).toHaveLength(0);
@@ -365,7 +365,7 @@ describe('/api/kimmi mit Strom', () => {
     await ke.aendereKiEinstellungen(d => ({ ...d, instanz: { ...(d.instanz ?? {}), budget: { monatEuroCent: 100 } } }));
     const vorher = await db.loadJson('ki-verbrauch');
     await db.saveJson('ki-verbrauch', { tage: [{ tag: new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' }), posten: [{ modell: 'claude-sonnet-5', zweck: 'test', ein: 1, aus: 1, anzahl: 1, cent: 9000 }] }] });
-    const r = await stromRufen(kimmi.POST, '/api/kimmi', SSE_KOPF('person-a'), { message: 'Hallo', zoeFaden: 'neu' });
+    const r = await stromRufen(kimmi.POST, '/api/kimmi', SSE_KOPF('person-a'), { message: 'Hallo', space: 'business', zoeFaden: 'neu' });
     const { ereignisse, ende } = await stromAuslesen(r);
     await ke.aendereKiEinstellungen(d => ({ ...d, instanz: { ...(d.instanz ?? {}), budget: undefined } }));
     await db.saveJson('ki-verbrauch', vorher ?? { tage: [] });
@@ -378,7 +378,7 @@ describe('/api/kimmi mit Strom', () => {
   it('Browser schließt mitten in der Antwort → keine halbe Antwort, die unbeantwortete Frage geht wieder heraus', async () => {
     NETZ.antworten.push({ haengen: true });
     const ab = new AbortController();
-    const r = await stromRufen(kimmi.POST, '/api/kimmi', SSE_KOPF('person-a'), { message: 'MARKE-ABBRUCH-4411', zoeFaden: 'neu' }, ab.signal);
+    const r = await stromRufen(kimmi.POST, '/api/kimmi', SSE_KOPF('person-a'), { message: 'MARKE-ABBRUCH-4411', space: 'business', zoeFaden: 'neu' }, ab.signal);
     expect(r.headers.get('content-type')).toMatch(/^text\/event-stream/);
     // Die Frage steht im Thread, solange der Zug läuft (seit dem Härtetest 09.10. legt der Zug sie selbst an — innerhalb von `einmalig`).
     expect(await bis(async () => JSON.stringify(await bestand('person-a')).includes('MARKE-ABBRUCH-4411'))).toBe(true);

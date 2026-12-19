@@ -18,7 +18,7 @@ export const NUR_KLICK_KLASSEN: ReadonlySet<string> = new Set(['geld', 'aussen',
 const RANG: Readonly<Record<string, number>> = { lesen: 0, vorschlag: 1, intern: 2, aussen: 3, geld: 4, loeschen: 5 };
 export const AKTION_WERKZEUG_NAME = 'aktion_vorbereiten';
 
-export const NUR_KLICK_TEXT = 'Geld/Außenwirkung nur per Klick — bitte die Karte selbst antippen. Nichts freigegeben.';
+export const NUR_KLICK_TEXT = 'Geld/Außenwirkung nur per Klick — ebenso jede Karte, die nach fremdem Text entstand. Bitte die Karte selbst antippen. Nichts freigegeben.';
 export const NUR_SITZUNG_TEXT = 'Geld, Außenwirkung und Löschen gibt nur die Person selbst in ihrer Sitzung frei — nicht über den Dienstweg. Nichts freigegeben.';
 export const STAND_FEHLT_TEXT = 'Ohne den Stand der Karte wird bei Geld, Außenwirkung und Löschen nichts freigegeben — bitte neu laden und erneut antippen.';
 export const PROTOKOLL_FEHLT_TEXT = 'Die Freigabe ließ sich nicht im Protokoll festhalten — darum wurde nichts ausgeführt. Bitte gleich noch einmal versuchen.';
@@ -50,7 +50,7 @@ export const brauchtSitzungsKlick = (v: VorschlagFuerSchutz): boolean => NUR_KLI
 /** Ein Merksatz, den Manni nach fremdem Text vorgeschlagen hat (18.12.) — gibt nur der Klick frei. */
 export const fremderMerksatz = (v: VorschlagFuerSchutz): boolean => v.werkzeug === 'fakt_merken' && v.fremdGelesen === true;
 
-/** Nimmt dieser Vorschlag ein Ja per Wort an? (Geld/Außen/Löschen nie; nach fremdem Text die Regel aus ja.ts; fremde Merksätze nie.) */
+/** Nimmt dieser Vorschlag ein Ja per Wort an? (Geld/Außen/Löschen nie; nach fremdem Text nie — Regel aus ja.ts, seit 19.12. für jede Klasse.) */
 export function wortErlaubt(v: VorschlagFuerSchutz): boolean {
   if (brauchtSitzungsKlick(v) || fremderMerksatz(v)) return false;
   return jaPerWortVorschlag({ eingabe: v.eingabe as { fremd?: unknown; wirkung?: unknown } | null, fremdGelesen: v.fremdGelesen, rechte: v.rechte });

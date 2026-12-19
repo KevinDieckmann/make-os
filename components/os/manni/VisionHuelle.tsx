@@ -18,7 +18,7 @@ import { useMission } from './useMission';
 import { useFenster, fensterAdresse } from './fenster';
 import { BLATT_EREIGNIS, type BlattWunsch } from './buehne-oeffnen';
 import { erdBlick, huellenLage } from '@/lib/manni/huelle';
-import { FARBE, VISION } from '@/lib/make-one/design';
+import { FARBE, VISION, WELT_PRIVAT } from '@/lib/make-one/design';
 import { useMedien } from '../ui';
 import { useRuhig } from '../kugel/Kugel';
 import { WELT_FOKUS_EREIGNIS, briefingBlick, type WeltFokus } from './welt-fokus';
@@ -95,7 +95,7 @@ function ErdHintergrund({ lage, modus, handy }: { lage: 'ruhe' | 'offen'; modus:
     : imBriefing ? briefingBlick(fokus!, flaeche) : erdBlick(lage, modus, flaeche);
   return (
     <div className="vision-himmel" aria-hidden style={{ background: VISION[modus].himmel }}>
-      <Erde blick={blick} netz={modus === 'business' && !handy} sonne={SONNE[modus]} fps={handy ? 4 : lage === 'ruhe' ? 30 : 24}
+      <Erde blick={blick} ton={modus === 'privat' ? WELT_PRIVAT : undefined} netz={modus === 'business' && !handy} sonne={SONNE[modus]} fps={handy ? 4 : lage === 'ruhe' ? 30 : 24}
         orte={imBriefing ? fokus!.orte : undefined} boegen={imBriefing ? fokus!.boegen : undefined}
         qualitaet={handy ? '2k' : 'auto'} style={{ position: 'absolute', inset: 0 }} />
       <div className="vision-himmel-schleier" />

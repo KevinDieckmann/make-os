@@ -5,6 +5,7 @@
 //   POST  nur mit gültiger Signatur `X-Hub-Signature-256` (HMAC-SHA256 über den ROHEN Körper, App-Geheimnis); Körper ≤ 512 KB;
 //         Fehlversuche je Netz gedrosselt; idempotent (WAMID); schnell 200 mit leerem Körper — Medien lädt `after` im Hintergrund.
 // Liefert NIE Daten. Ablauf und Belege: lib/whatsapp/webhook.ts, lib/whatsapp/signatur.ts.
+import { bytesBegrenzt, AnfrageZuGross } from '@/lib/zugang/json-grenze';
 import { after, NextResponse } from 'next/server';
 import { whatsappKonfig } from '@/lib/whatsapp/konfig';
 import { verifizieren } from '@/lib/whatsapp/signatur';
@@ -33,7 +34,8 @@ export async function POST(req: Request) {
   if (!k) return leer(404);
   if (zuGross(req, WA_GRENZEN.koerper)) return leer(413);
   let roh: Buffer;
-  try { roh = Buffer.from(await req.arrayBuffer()); } catch { return leer(400); }
+  // Sicherheitsprüfung 19.12. (M3): als Strom mit Grenze lesen — ohne Content-Length (chunked) las arrayBuffer() vorher alles in den Speicher.
+  try { roh = Buffer.from(await bytesBegrenzt(req, WA_GRENZEN.koerper)); } catch (e) { return leer(e instanceof AnfrageZuGross ? 413 : 400); }
   const r = await webhookVerarbeiten(roh, req.headers.get('x-hub-signature-256'), k, adresseNetz(req));
   if (r.status === 200 && (r.medien.length || r.neu)) {
     const medien = r.medien;

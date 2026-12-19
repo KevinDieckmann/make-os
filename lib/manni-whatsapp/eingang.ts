@@ -221,7 +221,8 @@ async function entscheiden(person: string, k: ManniKanal, art: 'ja' | 'nein', ke
     return;
   }
   // 18.12. (Bank-Härtung): ein WhatsApp-Ja ist ein Ja per Wort über den Dienstweg — Geld/Außenwirkung/Löschen, Vorschläge einer Art (`bezug`)
-  // und alles nach fremdem Text nur per Klick in MAKE OS (lib/manni/freigabe-schutz.ts). Der Vorschlag bleibt offen.
+  // und alles nach fremdem Text nur per Klick in MAKE OS (lib/manni/freigabe-schutz.ts → `jaPerWortVorschlag`: seit 19.12. JEDE Karte nach fremdem
+  // Text, auch interne). Der Vorschlag bleibt offen.
   const { freigabeWegPruefen, kanalVon, rechteVon } = await import('@/lib/manni/freigabe-schutz');
   const freigabeWeg = { dienst: true, per: 'wort' as const, stand: 'kanal', kanal: 'whatsapp' as const };
   if (v.bezug || freigabeWegPruefen(v, freigabeWeg)) { await antworte(KANAL_TEXTE.nurPerKlick(kennung, link(WEG.freigaben()))); return; }

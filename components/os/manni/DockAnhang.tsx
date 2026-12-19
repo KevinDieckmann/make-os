@@ -8,7 +8,7 @@
 // Ein Chip, der vor dem Senden entfernt wird, nimmt seine Datei wieder aus der Ablage (sie hinge sonst an nichts).
 
 import { useCallback, useRef, useState, type CSSProperties, type DragEvent } from 'react';
-import { BEDEUTUNG_FARBE, FARBE, ECKE } from '@/lib/make-one/design';
+import { BEDEUTUNG_FARBE, FARBE, ECKE, AKZENT_MODUS } from '@/lib/make-one/design';
 import { AUFGABEN_ANNEHMEN, MAX_AUFGABEN_DATEI_BYTES, TYP_LABEL, typGruppe } from '@/lib/dateien/aufgaben-regeln';
 import { groesseText } from '@/lib/dateien/regeln';
 import { MAX_CHAT_ANHAENGE } from '@/lib/manni/chat-anhang';
@@ -108,7 +108,7 @@ export function AnhangChips({ a }: { a: DockAnhaenge }) {
   if (!a.liste.length && !a.laedt && !a.fehler && !a.zieht) return null;
   return (
     <div style={{ display: 'grid', gap: 6 }}>
-      {a.zieht && <div style={{ fontSize: 13, color: FARBE.aktiv, border: `1px dashed ${FARBE.aktiv}`, borderRadius: ECKE.flach, padding: '10px 12px', textAlign: 'center' }}>Hier loslassen, um die Datei anzuhängen</div>}
+      {a.zieht && <div style={{ fontSize: 13, color: AKZENT_MODUS, border: `1px dashed ${AKZENT_MODUS}`, borderRadius: ECKE.flach, padding: '10px 12px', textAlign: 'center' }}>Hier loslassen, um die Datei anzuhängen</div>}
       {a.liste.map(x => (
         <div key={x.id} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: FARBE.ink, background: FARBE.flaeche, border: `1px solid ${FARBE.linieWeich}`, borderRadius: ECKE.flach, padding: '0 0 0 10px' }}>
           <span aria-hidden>📎</span>

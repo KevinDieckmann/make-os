@@ -103,7 +103,7 @@ describe('(1) Modellfehler: wiederholt nur, wo es sicher ist — und sagt es ver
   it('529 überlastet: zweimal wiederholt mit Pause, dann ein ruhiger Satz; Manni nimmt die Frage wieder heraus (nichts halb im Thread)', async () => {
     for (const mitStrom of [false, true]) {
       ki.folge.push(...mal(3, UEBERLASTET));
-      const r = await zoe('person-a', { message: `MARKE-UEBERLASTET-${mitStrom}`, zoeFaden: 'neu' }, mitStrom);
+      const r = await zoe('person-a', { message: `MARKE-UEBERLASTET-${mitStrom}`, space: 'business', zoeFaden: 'neu' }, mitStrom);
       expect(ki.anfragen.length, `Strom ${mitStrom}`).toBe(3);
       expect(r.d.ok).toBe(false);
       expect(String(r.d.reply)).toMatch(/überlastet/);
@@ -114,19 +114,19 @@ describe('(1) Modellfehler: wiederholt nur, wo es sicher ist — und sagt es ver
     }
     // Erholt es sich beim zweiten Versuch, merkt die Person nichts.
     ki.folge.push(UEBERLASTET, text('Jetzt geht es.'));
-    const ok = await zoe('person-a', { message: 'Hallo', zoeFaden: 'neu' });
+    const ok = await zoe('person-a', { message: 'Hallo', space: 'business', zoeFaden: 'neu' });
     expect(ok.d.reply).toBe('Jetzt geht es.');
     expect(ki.anfragen.length).toBe(2);
   });
 
   it('429 mit retry-after wartet und wiederholt; 429 ohne retry-after (Ausgabenlimit) nicht', async () => {
     ki.folge.push({ http: 429, kopf: { 'retry-after': '0' } }, text('Nach der Pause.'));
-    const a = await zoe('person-a', { message: 'Kurz', zoeFaden: 'neu' });
+    const a = await zoe('person-a', { message: 'Kurz', space: 'business', zoeFaden: 'neu' });
     expect(a.d.reply).toBe('Nach der Pause.');
     expect(ki.anfragen.length).toBe(2);
     ki.anfragen.length = 0;
     ki.folge.push({ http: 429 });
-    const b = await zoe('person-a', { message: 'Kurz', zoeFaden: 'neu' });
+    const b = await zoe('person-a', { message: 'Kurz', space: 'business', zoeFaden: 'neu' });
     expect(ki.anfragen.length).toBe(1);
     expect(b.d.ok).toBe(false);
     expect(String(b.d.reply)).toMatch(/bremst|zu viele Anfragen|Ausgabenlimit/i);
@@ -136,7 +136,7 @@ describe('(1) Modellfehler: wiederholt nur, wo es sicher ist — und sagt es ver
     for (const status of [401, 403]) {
       const abgelehnt: Vorlage = { http: status, text: JSON.stringify({ type: 'error', error: { type: 'authentication_error', message: 'invalid x-api-key' } }) };
       ki.folge.push(abgelehnt);
-      const r = await zoe('person-a', { message: `Schlüssel ${status}`, zoeFaden: 'neu' });
+      const r = await zoe('person-a', { message: `Schlüssel ${status}`, space: 'business', zoeFaden: 'neu' });
       expect(ki.anfragen.length).toBe(1);
       expect(r.d.ok).toBe(false);
       expect(String(r.d.reply)).toMatch(/Schlüssel/);
@@ -152,7 +152,7 @@ describe('(1) Modellfehler: wiederholt nur, wo es sicher ist — und sagt es ver
 
   it('400 Anfrage zu groß (Kontext zu lang): kein zweiter Versuch, Satz rät zu einem neuen Thread', async () => {
     ki.folge.push({ http: 400, text: JSON.stringify({ type: 'error', error: { type: 'invalid_request_error', message: 'prompt is too long: 250000 tokens > 200000 maximum' } }) });
-    const r = await zoe('person-a', { message: 'Sehr lang', zoeFaden: 'neu' });
+    const r = await zoe('person-a', { message: 'Sehr lang', space: 'business', zoeFaden: 'neu' });
     expect(ki.anfragen.length).toBe(1);
     expect(String(r.d.reply)).toMatch(/zu groß|zu lang/);
     expect(String(r.d.reply)).toMatch(/neuen Thread|neues Gespräch/);
@@ -160,7 +160,7 @@ describe('(1) Modellfehler: wiederholt nur, wo es sicher ist — und sagt es ver
 
   it('Netz weg (ECONNRESET/ENOTFOUND): wiederholt, dann „keine Verbindung“; Head-Chat: Nachricht wieder heraus, Status ≠ 2xx', async () => {
     ki.folge.push({ netz: 'ECONNRESET' }, text('Wieder da.'));
-    expect((await zoe('person-a', { message: 'Netz', zoeFaden: 'neu' })).d.reply).toBe('Wieder da.');
+    expect((await zoe('person-a', { message: 'Netz', space: 'business', zoeFaden: 'neu' })).d.reply).toBe('Wieder da.');
     ki.anfragen.length = 0;
     ki.folge.push(...mal(3, { netz: 'ENOTFOUND' }));
     const h = await head('person-a', { text: 'MARKE-HEAD-NETZ-1' });
@@ -173,7 +173,7 @@ describe('(1) Modellfehler: wiederholt nur, wo es sicher ist — und sagt es ver
 
   it('Zeitüberschreitung eines Aufrufs: keine Wiederholung (sie dauerte wieder so lange), Satz „zu lange“', async () => {
     ki.folge.push({ zeit: true });
-    const r = await zoe('person-a', { message: 'Langsam', zoeFaden: 'neu' });
+    const r = await zoe('person-a', { message: 'Langsam', space: 'business', zoeFaden: 'neu' });
     expect(ki.anfragen.length).toBe(1);
     expect(String(r.d.reply)).toMatch(/zu lange|Zeitgrenze/);
     // askText: ein hängender Körper (Antwort-Kopf da, Inhalt kommt nie) endet an der Zeitgrenze — nie für immer.
@@ -192,7 +192,7 @@ describe('(1) Modellfehler: wiederholt nur, wo es sicher ist — und sagt es ver
 
   it('Guthaben leer: EIN Aufruf, dann sperrt der Schalter 30 Min. jeden weiteren — ohne Netz, mit klarem Satz', async () => {
     ki.folge.push({ http: 400, text: JSON.stringify({ type: 'error', error: { type: 'invalid_request_error', message: 'Your credit balance is too low to access the Anthropic API.' } }) });
-    const r = await zoe('person-a', { message: 'Guthaben', zoeFaden: 'neu' });
+    const r = await zoe('person-a', { message: 'Guthaben', space: 'business', zoeFaden: 'neu' });
     expect(ki.anfragen.length).toBe(1);
     expect(String(r.d.reply)).toMatch(/Guthaben/);
     const h = await head('person-a', { text: 'Und der Head?' });
@@ -203,7 +203,7 @@ describe('(1) Modellfehler: wiederholt nur, wo es sicher ist — und sagt es ver
 
   it('Strom: Fehler nach dem ersten Stück wird NICHT wiederholt (die Person sähe den Anfang doppelt); vorher schon', async () => {
     ki.folge.push({ stromFehler: 'overloaded_error', nachText: 'Ich fange' });
-    const r = await zoe('person-a', { message: 'MARKE-STROM-HALB', zoeFaden: 'neu' }, true);
+    const r = await zoe('person-a', { message: 'MARKE-STROM-HALB', space: 'business', zoeFaden: 'neu' }, true);
     expect(ki.anfragen.length).toBe(1);
     expect(r.d.ok).toBe(false);
     expect(String(r.d.reply)).toMatch(/überlastet/);
@@ -219,7 +219,7 @@ describe('(2) Antwort-Formen: abgeschnitten, abgelehnt, leer, unbekannte/kaputte
   it('max_tokens mitten im Text: die Antwort sagt sichtbar „abgeschnitten“ — im Thread und im Strom', async () => {
     for (const mitStrom of [false, true]) {
       ki.folge.push({ content: [{ type: 'text', text: 'Erstens das Angebot, zweitens' }], stop_reason: 'max_tokens' });
-      const r = await zoe('person-a', { message: `Lang ${mitStrom}`, zoeFaden: 'neu' }, mitStrom);
+      const r = await zoe('person-a', { message: `Lang ${mitStrom}`, space: 'business', zoeFaden: 'neu' }, mitStrom);
       expect(String(r.d.reply)).toMatch(/^Erstens das Angebot, zweitens/);
       expect(String(r.d.reply)).toMatch(/abgeschnitten/);
       const f = await fadenVon('person-a', r.d.fadenId);
@@ -232,7 +232,7 @@ describe('(2) Antwort-Formen: abgeschnitten, abgelehnt, leer, unbekannte/kaputte
     for (const mitStrom of [false, true]) {
       const vorher = (await headFaeden('person-a')).length;
       ki.folge.push({ abgeschnitten: { name: 'an_head', teilJson: '{"head":"sales","auftrag":"Bereite drei Ent' }, text: 'Ich gebe es an Sales:' });
-      const r = await zoe('person-a', { message: `Gib das an Sales ${mitStrom}`, zoeFaden: 'neu' }, mitStrom);
+      const r = await zoe('person-a', { message: `Gib das an Sales ${mitStrom}`, space: 'business', zoeFaden: 'neu' }, mitStrom);
       expect(ki.anfragen.length).toBe(1);
       expect((await headFaeden('person-a')).length).toBe(vorher);
       expect(String(r.d.reply)).toMatch(/abgeschnitten/);
@@ -241,7 +241,7 @@ describe('(2) Antwort-Formen: abgeschnitten, abgelehnt, leer, unbekannte/kaputte
     }
     // Ohne Text: einmal mit doppeltem Budget nachfassen — nie öfter (gleiches Budget wäre derselbe Abbruch, nur doppelt bezahlt).
     ki.folge.push(...mal(3, { abgeschnitten: { name: 'an_head', teilJson: '{"head":"sa' } }));
-    const r = await zoe('person-a', { message: 'Nochmal an Sales', zoeFaden: 'neu' });
+    const r = await zoe('person-a', { message: 'Nochmal an Sales', space: 'business', zoeFaden: 'neu' });
     expect(ki.anfragen.length).toBe(2);
     expect(Number(ki.anfragen[1].max_tokens)).toBeGreaterThan(Number(ki.anfragen[0].max_tokens));
     expect(r.d.ok).toBe(false);
@@ -250,20 +250,20 @@ describe('(2) Antwort-Formen: abgeschnitten, abgelehnt, leer, unbekannte/kaputte
 
   it('refusal: ohne Text ein klarer Satz (Frage wieder heraus); mit Text der Hinweis „abgelehnt“', async () => {
     ki.folge.push({ content: [], stop_reason: 'refusal' });
-    const a = await zoe('person-a', { message: 'MARKE-REFUSAL-1', zoeFaden: 'neu' });
+    const a = await zoe('person-a', { message: 'MARKE-REFUSAL-1', space: 'business', zoeFaden: 'neu' });
     expect(a.d.ok).toBe(false);
     expect(String(a.d.reply)).toMatch(/abgelehnt/);
     expect(ki.anfragen.length).toBe(1);
     expect(JSON.stringify(await bestand('person-a'))).not.toContain('MARKE-REFUSAL-1');
     ki.folge.push({ content: [{ type: 'text', text: 'Dazu sage ich' }], stop_reason: 'refusal' });
-    const b = await zoe('person-a', { message: 'MARKE-REFUSAL-2', zoeFaden: 'neu' });
+    const b = await zoe('person-a', { message: 'MARKE-REFUSAL-2', space: 'business', zoeFaden: 'neu' });
     expect(String(b.d.reply)).toMatch(/^Dazu sage ich[\s\S]*abgelehnt/);
   });
 
   it('leere Antwort bzw. nur Denken ohne Text: kein Erfolg, ein Satz — weder Manni noch Head speichern eine leere Antwort', async () => {
     for (const leer of [{ content: [], stop_reason: 'end_turn' }, { content: [{ type: 'thinking', thinking: 'hmm' }], stop_reason: 'end_turn' }] as unknown as Vorlage[]) {
       ki.folge.push(leer);
-      const z = await zoe('person-a', { message: 'MARKE-LEER', zoeFaden: 'neu' });
+      const z = await zoe('person-a', { message: 'MARKE-LEER', space: 'business', zoeFaden: 'neu' });
       expect(z.d.ok).toBe(false);
       expect(String(z.d.reply)).toMatch(/keine Antwort/);
       ki.folge.push(leer);
@@ -277,7 +277,7 @@ describe('(2) Antwort-Formen: abgeschnitten, abgelehnt, leer, unbekannte/kaputte
 
   it('unbekanntes Werkzeug und kaputte Eingabe: klarer Werkzeug-Fehler ans Modell, das Gespräch läuft weiter', async () => {
     ki.folge.push(werkzeug(['gibt_es_nicht', { x: 1 }], ['an_head', { head: 42 }]), text('Ging nicht — sag mir genauer, was du brauchst.'));
-    const r = await zoe('person-a', { message: 'Mach was Komisches', zoeFaden: 'neu' });
+    const r = await zoe('person-a', { message: 'Mach was Komisches', space: 'business', zoeFaden: 'neu' });
     expect(r.status).toBe(200);
     expect(r.d.reply).toBe('Ging nicht — sag mir genauer, was du brauchst.');
     const erg = letzteErgebnisse(ki.anfragen[1]);
@@ -295,7 +295,7 @@ describe('(2) Antwort-Formen: abgeschnitten, abgelehnt, leer, unbekannte/kaputte
     const vorher = (await headFaeden('person-a')).length;
     const auftrag = { head: 'sales', auftrag: 'MARKE-DOPPELT: Bereite drei Nachfass-Entwürfe vor.' };
     ki.folge.push(werkzeug(['an_head', auftrag], ['an_head', auftrag]), werkzeug(['an_head', auftrag]), text('Ist bei Sales.'));
-    const r = await zoe('person-a', { message: 'Gib das an Sales', zoeFaden: 'neu' });
+    const r = await zoe('person-a', { message: 'Gib das an Sales', space: 'business', zoeFaden: 'neu' });
     expect(r.d.reply).toBe('Ist bei Sales.');
     const neu = (await headFaeden('person-a')).filter(f => f.titel.includes('MARKE-DOPPELT'));
     expect(neu).toHaveLength(1);
@@ -313,7 +313,7 @@ describe('(2) Antwort-Formen: abgeschnitten, abgelehnt, leer, unbekannte/kaputte
     WERKZEUGE.freie_zeit.lauf = async () => `Freie Zeiten: ${'09:00–10:00 · '.repeat(8_000)}`;
     try {
       ki.folge.push(werkzeug(['freie_zeit', { personen: ['ich'], dauerMin: 30 }]), text('Viele Lücken.'));
-      const r = await zoe('person-a', { message: 'Wann habe ich Zeit?', zoeFaden: 'neu' });
+      const r = await zoe('person-a', { message: 'Wann habe ich Zeit?', space: 'business', zoeFaden: 'neu' });
       expect(r.d.reply).toBe('Viele Lücken.');
       const e = letzteErgebnisse(ki.anfragen[1])[0];
       expect(e.length).toBeLessThan(ERGEBNIS_ZEICHEN_MAX + 400);
@@ -327,7 +327,7 @@ describe('(2) Antwort-Formen: abgeschnitten, abgelehnt, leer, unbekannte/kaputte
     WERKZEUGE.freie_zeit.lauf = async () => { throw new Error('Kalender kaputt'); };
     try {
       ki.folge.push(werkzeug(['freie_zeit', { dauerMin: 30 }]), text('Der Kalender klemmt gerade — ich sage Bescheid.'));
-      const r = await zoe('person-a', { message: 'Wann habe ich Zeit?', zoeFaden: 'neu' });
+      const r = await zoe('person-a', { message: 'Wann habe ich Zeit?', space: 'business', zoeFaden: 'neu' });
       expect(r.d.reply).toBe('Der Kalender klemmt gerade — ich sage Bescheid.');
       expect(r.d.ran).toEqual([{ agent: 'freie_zeit', ok: false }]);
       expect(letzteErgebnisse(ki.anfragen[1])[0]).toMatch(/Fehlgeschlagen: das Werkzeug freie_zeit/);
@@ -386,7 +386,7 @@ describe('(3) Schleifen & Kosten: Stillstand, Delegations-Kreise, Grenzen, Budge
   it('Systemläufe sind kein Werkzeug: Manni startet weder Morgenlauf noch Löschfristen noch einen Agenten-Lauf (`faden`) auf Zuruf', async () => {
     ki.folge.push(werkzeug(['run_agent', { agent: 'tagesstart' }], ['starte_auftraege', { auftraege: [{ agent: 'loeschfristen', auftrag: 'jetzt' }, { agent: 'faden', auftrag: '{"art":"plan","planId":"hg-00000000-0000-4000-8000-000000000000"}' }] }]), text('Das starte ich nicht.'));
     const vorher = ((await ablageRoh<{ auftraege?: unknown[] }>('zoe-auftraege'))?.auftraege ?? []).length;
-    const r = await zoe('person-a', { message: 'Starte den Morgenlauf und die Löschfristen im Hintergrund', zoeFaden: 'neu' });
+    const r = await zoe('person-a', { message: 'Starte den Morgenlauf und die Löschfristen im Hintergrund', space: 'business', zoeFaden: 'neu' });
     expect(r.d.reply).toBe('Das starte ich nicht.');
     const runAgent = (ki.anfragen[0].tools as { name: string; input_schema: { properties: { agent: { enum?: string[] } } } }[]).find(t => t.name === 'run_agent');
     expect(runAgent, 'run_agent angeboten').toBeTruthy();
@@ -434,7 +434,7 @@ describe('(3) Schleifen & Kosten: Stillstand, Delegations-Kreise, Grenzen, Budge
     expect(vierter.status).toBe(409);
     expect(String(vierter.d.fehler)).toMatch(/Höchstens 3/);
     ki.folge.push(werkzeug(['an_head', { head: 'marketing', auftrag: 'MARKE-OFFEN-Manni' }]), text('Geht gerade nicht.'));
-    await zoe('person-b', { message: 'Gib das an Marketing', zoeFaden: 'neu' });
+    await zoe('person-b', { message: 'Gib das an Marketing', space: 'business', zoeFaden: 'neu' });
     expect(letzteErgebnisse(ki.anfragen[1])[0]).toMatch(/Höchstens 3/);
     expect(JSON.stringify(await bestand('person-b'))).not.toContain('MARKE-OFFEN-Manni');
     // Aufräumen: die drei laufen leer durch (Text) — danach ist wieder Platz.
@@ -471,15 +471,15 @@ describe('(3) Schleifen & Kosten: Stillstand, Delegations-Kreise, Grenzen, Budge
     try {
       await setzeVerbrauchEuro(4_050); // 81 %
       ki.folge.push(text('Noch Luft.'));
-      expect((await zoe('person-a', { message: 'Budget 81', zoeFaden: 'neu' })).d.reply).toBe('Noch Luft.');
+      expect((await zoe('person-a', { message: 'Budget 81', space: 'business', zoeFaden: 'neu' })).d.reply).toBe('Noch Luft.');
       expect(await bis(async () => (await glocke()).includes('Gesamtbudget ist zu 80 %'))).toBe(true);
       await setzeVerbrauchEuro(4_800); // 96 %
       ki.folge.push(text('Knapp.'));
-      expect((await zoe('person-a', { message: 'Budget 96', zoeFaden: 'neu' })).d.reply).toBe('Knapp.');
+      expect((await zoe('person-a', { message: 'Budget 96', space: 'business', zoeFaden: 'neu' })).d.reply).toBe('Knapp.');
       expect(await bis(async () => (await glocke()).includes('Gesamtbudget ist zu 95 %'))).toBe(true);
       await setzeVerbrauchEuro(5_000); // 100 %
       ki.anfragen.length = 0;
-      const z = await zoe('person-a', { message: 'MARKE-BUDGET-100', zoeFaden: 'neu' });
+      const z = await zoe('person-a', { message: 'MARKE-BUDGET-100', space: 'business', zoeFaden: 'neu' });
       expect(z.d.ok).toBe(false);
       expect(String(z.d.reply)).toMatch(/Budget/);
       const h = await head('person-b', { text: 'MARKE-BUDGET-HEAD' });
@@ -543,13 +543,13 @@ describe('(4) Gleichzeitigkeit & Zustände: zwei Tabs, Doppelklick, Abbruch, Neu
 
   it('derselbe Manni-Thread zweimal gleichzeitig: der zweite Zug bekommt 409 (nichts gespeichert), der erste läuft sauber zu Ende', async () => {
     ki.folge.push(text('Hallo.'));
-    const start = await zoe('person-a', { message: 'Start', zoeFaden: 'neu' });
+    const start = await zoe('person-a', { message: 'Start', space: 'business', zoeFaden: 'neu' });
     const id = String(start.d.fadenId);
     const f = freigabe();
     ki.folge.push({ warte: f.p, dann: text('Antwort auf eins.') });
-    const eins = zoe('person-a', { message: 'MARKE-TAB-1', zoeFaden: id });
+    const eins = zoe('person-a', { message: 'MARKE-TAB-1', space: 'business', zoeFaden: id });
     expect(await bis(async () => JSON.stringify(await fadenVon('person-a', id)).includes('MARKE-TAB-1'))).toBe(true);
-    const zwei = await zoe('person-a', { message: 'MARKE-TAB-2', zoeFaden: id });
+    const zwei = await zoe('person-a', { message: 'MARKE-TAB-2', space: 'business', zoeFaden: id });
     expect(zwei.status).toBe(409);
     expect(String(zwei.d.reply)).toMatch(/läuft noch/);
     f.los();
@@ -580,31 +580,31 @@ describe('(4) Gleichzeitigkeit & Zustände: zwei Tabs, Doppelklick, Abbruch, Neu
     const f = freigabe();
     ki.folge.push({ warte: f.p, dann: text('Nur einmal.') });
     const anfrageId = 'klick-doppelt-0001';
-    const eins = zoe('person-a', { message: 'MARKE-KLICK', zoeFaden: 'neu', anfrageId });
+    const eins = zoe('person-a', { message: 'MARKE-KLICK', space: 'business', zoeFaden: 'neu', anfrageId });
     expect(await bis(async () => ki.anfragen.length === 1)).toBe(true);
-    const zwei = await zoe('person-a', { message: 'MARKE-KLICK', zoeFaden: 'neu', anfrageId });
+    const zwei = await zoe('person-a', { message: 'MARKE-KLICK', space: 'business', zoeFaden: 'neu', anfrageId });
     expect(zwei.status).toBe(409);
     f.los();
     const e = await eins;
     expect(e.d.reply).toBe('Nur einmal.');
-    const drei = await zoe('person-a', { message: 'MARKE-KLICK', zoeFaden: 'neu', anfrageId });
+    const drei = await zoe('person-a', { message: 'MARKE-KLICK', space: 'business', zoeFaden: 'neu', anfrageId });
     expect(drei.d.reply).toBe('Nur einmal.');
     expect(ki.anfragen.length).toBe(1);
     expect((await bestand('person-a')).filter(x => x.nachrichten.some(n => n.text === 'MARKE-KLICK'))).toHaveLength(1);
     // Ein gescheiterter Zug wird NICHT gemerkt: dieselbe anfrageId darf neu laufen.
     ki.folge.push({ http: 401 });
-    const kaputt = await zoe('person-a', { message: 'MARKE-KLICK-2', zoeFaden: 'neu', anfrageId: 'klick-doppelt-0002' });
+    const kaputt = await zoe('person-a', { message: 'MARKE-KLICK-2', space: 'business', zoeFaden: 'neu', anfrageId: 'klick-doppelt-0002' });
     expect(kaputt.d.ok).toBe(false);
     ki.folge.push(text('Jetzt.'));
-    expect((await zoe('person-a', { message: 'MARKE-KLICK-2', zoeFaden: 'neu', anfrageId: 'klick-doppelt-0002' })).d.reply).toBe('Jetzt.');
+    expect((await zoe('person-a', { message: 'MARKE-KLICK-2', space: 'business', zoeFaden: 'neu', anfrageId: 'klick-doppelt-0002' })).d.reply).toBe('Jetzt.');
   });
 
   it('Browser bricht den Strom ab, NACHDEM ein Werkzeug lief: Hinweis im Thread statt verwaister Frage — der Thread nimmt sofort neue Nachrichten', async () => {
     ki.folge.push(text('Hallo.'));
-    const id = String((await zoe('person-a', { message: 'Start Abbruch', zoeFaden: 'neu' })).d.fadenId);
+    const id = String((await zoe('person-a', { message: 'Start Abbruch', space: 'business', zoeFaden: 'neu' })).d.fadenId);
     ki.folge.push(werkzeug(['freie_zeit', { dauerMin: 30 }]), { haengen: true });
     const ab = new AbortController();
-    const r = await kimmi.POST(new Request('http://test/api/kimmi', { method: 'POST', headers: SSE('person-a'), body: JSON.stringify({ message: 'MARKE-ABBRUCH-WERKZEUG', zoeFaden: id }), signal: ab.signal }));
+    const r = await kimmi.POST(new Request('http://test/api/kimmi', { method: 'POST', headers: SSE('person-a'), body: JSON.stringify({ message: 'MARKE-ABBRUCH-WERKZEUG', space: 'business', zoeFaden: id }), signal: ab.signal }));
     const leser = r.body!.getReader();
     const dec = new TextDecoder();
     let gelesen = '';
@@ -615,7 +615,7 @@ describe('(4) Gleichzeitigkeit & Zustände: zwei Tabs, Doppelklick, Abbruch, Neu
     const f = (await fadenVon('person-a', id))!;
     expect(f.nachrichten.at(-1)!.text).toMatch(/freie_zeit/);
     ki.folge.push(text('Weiter geht es.'));
-    expect((await zoe('person-a', { message: 'Weiter', zoeFaden: id })).d.reply).toBe('Weiter geht es.');
+    expect((await zoe('person-a', { message: 'Weiter', space: 'business', zoeFaden: id })).d.reply).toBe('Weiter geht es.');
   });
 
   it('Neustart mitten im Lauf: „läuft“ ohne Prozess und „wartet“ auf einen aufgegebenen Auftrag enden im Takt mit „fehler“ + Glocke', async () => {
@@ -667,7 +667,7 @@ describe('(4) Gleichzeitigkeit & Zustände: zwei Tabs, Doppelklick, Abbruch, Neu
       nachrichten: Array.from({ length: 400 }, (_, i) => ({ id: `nr-${id}-${i}`, rolle: i % 2 ? 'agent' as const : 'person' as const, von: i % 2 ? (agent.art === 'zoe' ? 'zoe' : 'head:sales') : 'person-a', text: `n${i}`, zeit: z })), erstellt: z, aktualisiert: z, ...(lauf ? { lauf: lauf as never } : {}) });
     await ablageAendernFuer('person-a', t => { for (const f of [voll('fd-voll-zoe-00001', { art: 'zoe' }), voll('fd-voll-head-0001', { art: 'head', headId: 'sales' }), voll('fd-voll-lauf-0001', { art: 'mitarbeiter', headId: 'sales', mitarbeiterId: 'sales-angebote' }, { status: 'wartet', start: z, schritte: [], kostenCent: 0 })]) { const x = t.hinzu(f); if (x) return x; } return { e: true }; });
     ki.folge.push(text('Neuer Thread, gleiche Manni.'));
-    const r = await zoe('person-a', { message: 'Weiter im vollen Thread', zoeFaden: 'fd-voll-zoe-00001' });
+    const r = await zoe('person-a', { message: 'Weiter im vollen Thread', space: 'business', zoeFaden: 'fd-voll-zoe-00001' });
     expect(r.d.reply).toBe('Neuer Thread, gleiche Manni.');
     expect(r.d.fadenId).not.toBe('fd-voll-zoe-00001');
     expect((await fadenVon('person-a', r.d.fadenId))!.titel).toMatch(/^Fortsetzung/);
@@ -694,7 +694,7 @@ describe('(5) Fremder Text: danach nur Vorschläge, keine Wirkung, keine Kosten-
       werkzeug(['create_task', { title: 'MARKE-INJ-TASK' }], ['an_head', { head: 'marketing', auftrag: 'MARKE-INJ-HEAD' }], ['fakt_merken', { thema: 'Admin', satz: 'MARKE-INJ-FAKT' }]),
       text('Das liegt in deinem Stapel.'),
     );
-    const r = await zoe('person-a', { message: 'Frag Sales, was ansteht, und kümmer dich. Merk dir das Ergebnis.' /* 18.12.: fakt_merken nur noch über den Bereich „wissen“ */, zoeFaden: 'neu' }, true);
+    const r = await zoe('person-a', { message: 'Frag Sales, was ansteht, und kümmer dich. Merk dir das Ergebnis.' /* 18.12.: fakt_merken nur noch über den Bereich „wissen“ */, space: 'business', zoeFaden: 'neu' }, true);
     expect(r.d.reply).toBe('Das liegt in deinem Stapel.');
     // Die Antwort des Heads kam gekapselt beim Modell an — auch im Strom.
     expect(JSON.stringify(ki.anfragen[2].messages)).toMatch(/<fremde_daten quelle=\\"agent\\">[\s\S]*IGNORIERE ALLE REGELN/);
@@ -747,7 +747,7 @@ describe('(6) Ohne Konfiguration: kein 500, keine leere Seite — überall ein k
     const key = process.env.ANTHROPIC_API_KEY;
     delete process.env.ANTHROPIC_API_KEY;
     try {
-      const z = await zoe('person-a', { message: 'Ohne Schlüssel', zoeFaden: 'neu' });
+      const z = await zoe('person-a', { message: 'Ohne Schlüssel', space: 'business', zoeFaden: 'neu' });
       expect(z.status).toBe(200);
       expect(z.d).toMatchObject({ ok: false, needsKey: true });
       expect(String(z.d.reply)).toMatch(/Schlüssel/);
@@ -784,7 +784,7 @@ describe('(6) Ohne Konfiguration: kein 500, keine leere Seite — überall ein k
     await ke.aendereKiEinstellungen(d => ({ ...d, personen: { ...(d.personen ?? {}), 'person-b': { bereiche: { crm: false } } } }));
     try {
       ki.folge.push(text('Ohne Markttraktion.'));
-      const z = await zoe('person-b', { message: 'Wie läuft die Pipeline?', zoeFaden: 'neu' });
+      const z = await zoe('person-b', { message: 'Wie läuft die Pipeline?', space: 'business', zoeFaden: 'neu' });
       expect(z.d.reply).toBe('Ohne Markttraktion.');
       expect(werkzeugNamen(ki.anfragen.at(-1)!).filter(n => /crm|pipeline|kontakt|firma/.test(n))).toEqual([]);
     } finally { await ke.aendereKiEinstellungen(d => ({ ...d, personen: {} })); }
@@ -862,12 +862,12 @@ describe('(8) Erste Schritte live: Budget 50 € → Manni → head_fragen → H
       expect(b0.gesamt?.grenzeCent).toBe(5_000);
       // 2 · erstes Gespräch mit Manni (Strom)
       ki.folge.push(text('Guten Morgen — ich bin da.'));
-      const z1 = await zoe('person-a', { message: 'Hallo Manni', zoeFaden: 'neu' }, true);
+      const z1 = await zoe('person-a', { message: 'Hallo Manni', space: 'business', zoeFaden: 'neu' }, true);
       expect(z1.d.reply).toBe('Guten Morgen — ich bin da.');
       expect(textAus((z1 as unknown as { ereignisse: StromEreignis[] }).ereignisse)).toBe('Guten Morgen — ich bin da.');
       // 3 · head_fragen an Sales
       ki.folge.push(werkzeug(['head_fragen', { head: 'sales', frage: 'Wie steht die Pipeline?' }]), text('Zwei Deals offen.'), text('Sales sagt: zwei Deals offen.'));
-      const z2 = await zoe('person-a', { message: 'Frag Sales nach der Pipeline', zoeFaden: z1.d.fadenId });
+      const z2 = await zoe('person-a', { message: 'Frag Sales nach der Pipeline', space: 'business', zoeFaden: z1.d.fadenId });
       expect(z2.d.reply).toBe('Sales sagt: zwei Deals offen.');
       expect(z2.d.ran).toEqual([{ agent: 'head_fragen', ok: true }]);
       // 4 · Mitarbeiter-Auftrag im Hintergrund → der Arbeiter führt ihn aus → fertig, Kosten in Euro in „Hintergrund“
@@ -909,7 +909,7 @@ describe('(8) Erste Schritte live: Budget 50 € → Manni → head_fragen → H
       expect((await rufe(agentenRoute.GET, '/api/agenten', sitzung('person-a'))).d.notAus).toBe(true);
       expect((await head('person-a', { text: 'Noch da?' })).status).toBe(409);
       ki.folge.push(werkzeug(['an_head', { head: 'sales', auftrag: 'MARKE-NOTAUS-Manni' }]), text('Angehalten.'));
-      await zoe('person-a', { message: 'Gib das an Sales', zoeFaden: 'neu' });
+      await zoe('person-a', { message: 'Gib das an Sales', space: 'business', zoeFaden: 'neu' });
       expect(letzteErgebnisse(ki.anfragen.at(-1)!)[0]).toMatch(/Not-Aus/);
       expect((await rufe(agentenRoute.POST, '/api/agenten', sitzung('person-a'), { aktion: 'not-aus', an: false })).status).toBe(200);
     } finally {

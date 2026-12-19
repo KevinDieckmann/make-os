@@ -71,7 +71,7 @@ describe('(1) Vorschlag im Chat findet seinen Stapel-Eintrag', () => {
   });
   it('Manni-Chat: create_task (Freigabe) → Manni-Thread trägt vorschlagId; (2) die Antwort trägt ihre Kosten', async () => {
     m.antworten.push(werkzeug(['create_task', { title: 'Steuer-Unterlagen sortieren', wer: 'person-b' }]), text('Liegt im Stapel.'));
-    const r = await rufe(kimmi.POST, '/api/kimmi', sitzung('person-a'), { message: 'Gib person-b die Aufgabe: Steuer-Unterlagen sortieren.', zoeFaden: 'neu' });
+    const r = await rufe(kimmi.POST, '/api/kimmi', sitzung('person-a'), { message: 'Gib person-b die Aufgabe: Steuer-Unterlagen sortieren.', space: 'business', zoeFaden: 'neu' });
     expect(r.status).toBe(200);
     const f = (await bestand('person-a')).find(x => x.id === r.d.fadenId)!;
     const antwort = f.nachrichten.at(-1)!;

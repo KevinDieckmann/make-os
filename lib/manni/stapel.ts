@@ -27,7 +27,7 @@
 // verschiebt ins Fach). Grenze und Kürzen je Fach. Leser an eine Person: `vorschlaegeFuer`/`liesFuer` (nur die Fächer ihrer Sicht).
 
 import { loadJson, updateJson, updateJsonAsync } from '@/lib/store/local-db';
-import { localDay } from '@/lib/zeit';
+import { localDay, tagVon } from '@/lib/zeit';
 import { entscheidungEintrag, haltFest, haushaltFuer, type EntscheidungArt } from './entscheidungen';
 import { STAPEL_ALT, STAPEL_FAECHER, faecherFuerSicht, fachVon, stapelFaecherAlle, stapelName } from './stapel-ablage';
 import type { Person } from './raum';
@@ -416,6 +416,12 @@ export type BereichSetzen = { ok: true; v: Vorschlag } | { ok: false; status: 40
  */
 export async function bereichSetzen(id: string, bereich: Bereich, o: { von: string; stand?: string | null; pruefe?: (v: Vorschlag) => { status: 403 | 404 | 409; fehler: string } | null }): Promise<BereichSetzen> {
   let raus: BereichSetzen = { ok: false, status: 404, fehler: 'Vorschlag nicht gefunden.' };
+  // Sicherheitsprüfung 19.12. (N5): ein Konto „nur Business“ legt nie eine Karte in den Bereich Privat (auch nicht die eigene, auch nicht über
+  // WhatsApp) — bei der Freigabe wirkte sonst der Bereich Privat. Dieselbe Regel für alle Wege, weil alle hierher rufen. Fail-closed.
+  if (bereich === 'privat') {
+    const { privatAusgeblendetFuer } = await import('@/lib/zugang/konto-sicht-server');
+    if (await privatAusgeblendetFuer(o.von).catch(() => true)) return { ok: false, status: 403, fehler: 'Dieses Konto arbeitet nur im Bereich Business.' };
+  }
   // Ablage je Bereich (18.12.): der Eintrag wandert in das Fach seines neuen Bereichs — IN der Sperre der Quelle (außen) und des Ziels (innen,
   // ein ANDERER Bestand): erst steht er im Ziel, dann fällt er aus der Quelle (bricht es dazwischen ab, liegt er kurz doppelt, nie gar nicht;
   // Leser nehmen den mit dem jüngeren `verschobenAm`). Auch ein Eintrag des Altbestands wandert so — „Bereich wählen“ ist eine ausdrückliche Handlung.
@@ -544,7 +550,7 @@ export async function stapelFrist(grenze: string): Promise<number> {
     if ((await loadJson<Stand>(name)) === null) continue;
     await updateJsonAsync<Stand>(name, async current => {
       const liste = current?.vorschlaege ?? [];
-      const alt = liste.filter(x => !AKTIV.has(x.status) && (x.entschiedenAm ?? x.zeit ?? '').slice(0, 10) < grenze);
+      const alt = liste.filter(x => !AKTIV.has(x.status) && tagVon(x.entschiedenAm ?? x.zeit ?? '') < grenze);
       if (!alt.length) return current as Stand;
       const bleibt = new Set((await nichtKuerzbar(alt)).map(x => x.id));
       const weg = new Set(alt.filter(x => !bleibt.has(x.id)).map(x => x.id));

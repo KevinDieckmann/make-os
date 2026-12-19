@@ -1781,6 +1781,9 @@ html[data-vision-lage='offen'] .vision-himmel-schleier { background: linear-grad
 @keyframes vision-funke { from { stroke-dashoffset: 490; } to { stroke-dashoffset: 0; } }
 .vision-welle { position: fixed; inset: 0; z-index: 41; pointer-events: none; animation: vision-welle 1.1s ease-out forwards; }
 @keyframes vision-welle { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }
+/* Rechte Spalte von Vision Control (19.12., Grafik): Listen, die in sich rollen, laufen unten weich aus statt Karten hart abzuschneiden. Der Innenabstand
+   unten ist genau die Auslauf-Höhe — ganz unten gerollt steht nichts mehr im Schatten. */
+.vision-auslauf { padding-bottom: 28px; -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); scrollbar-width: thin; }
 .vision-hervor { outline: 2px solid var(--vision-akzent, #21B5AA); outline-offset: 3px; animation: vision-hervor 1.2s ease-in-out 2; }
 @keyframes vision-hervor { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--vision-akzent, #21B5AA) 25%, transparent); } }
 @media (prefers-reduced-motion: reduce) { .vision-strom-funke, .vision-welle, .vision-hervor { animation: none; } .vision-welle { display: none; } }

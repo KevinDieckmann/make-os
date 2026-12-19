@@ -79,7 +79,7 @@ describe('1 · Not-Aus und Budget EINES Heads gelten überall (auch Manni und Te
     expect(r0.status).toBe(200);
     m.anfragen.length = 0;
     m.antworten.push(werkzeug(['head_fragen', { head: 'sales', frage: 'Wie steht die Pipeline?' }]), text('Sales hält gerade an.'));
-    const r = await rufe(kimmi.POST, '/api/kimmi', sitzung('person-a'), { message: 'Frag Sales, wie die Pipeline steht.', zoeFaden: 'neu' });
+    const r = await rufe(kimmi.POST, '/api/kimmi', sitzung('person-a'), { message: 'Frag Sales, wie die Pipeline steht.', space: 'business', zoeFaden: 'neu' });
     expect(r.status).toBe(200);
     expect(m.anfragen.some(b => systemText(b).includes('Du bist Head of Sales'))).toBe(false);
     expect(ergebnisse(m.anfragen[1]).join('\n')).toMatch(/Not-Aus für Head of Sales/);
@@ -89,7 +89,7 @@ describe('1 · Not-Aus und Budget EINES Heads gelten überall (auch Manni und Te
     const vorher = (await bestand('person-a')).faeden.filter(f => f.agent.art === 'head' && f.agent.headId === 'sales').length;
     m.anfragen.length = 0;
     m.antworten.push(werkzeug(['an_head', { head: 'sales', auftrag: 'Bereite Nachfass-Entwürfe vor.' }]), text('Geht gerade nicht.'));
-    await rufe(kimmi.POST, '/api/kimmi', sitzung('person-a'), { message: 'Gib das Nachfassen an Sales.', zoeFaden: 'neu' });
+    await rufe(kimmi.POST, '/api/kimmi', sitzung('person-a'), { message: 'Gib das Nachfassen an Sales.', space: 'business', zoeFaden: 'neu' });
     expect(ergebnisse(m.anfragen[1]).join('\n')).toMatch(/Nicht ausgeführt: Not-Aus für Head of Sales/);
     expect((await bestand('person-a')).faeden.filter(f => f.agent.art === 'head' && f.agent.headId === 'sales').length).toBe(vorher);
   });
@@ -101,7 +101,7 @@ describe('1 · Not-Aus und Budget EINES Heads gelten überall (auch Manni und Te
     await db.saveJson('ki-verbrauch', { tage: [{ tag: localDay(), posten: [{ modell: 'x', zweck: 'agent-operations', ein: 1, aus: 1, cent: 500, anzahl: 1 }] }] });
     m.anfragen.length = 0;
     m.antworten.push(werkzeug(['head_fragen', { head: 'operations', frage: 'Was ist offen?' }]), text('Budget erreicht.'));
-    await rufe(kimmi.POST, '/api/kimmi', sitzung('person-a'), { message: 'Frag Operations, was offen ist.', zoeFaden: 'neu' });
+    await rufe(kimmi.POST, '/api/kimmi', sitzung('person-a'), { message: 'Frag Operations, was offen ist.', space: 'business', zoeFaden: 'neu' });
     expect(m.anfragen.some(b => systemText(b).includes('Du bist Head of Operations'))).toBe(false);
     expect(ergebnisse(m.anfragen[1]).join('\n')).toMatch(/Monatsbudget von Head of Operations/);
   });
@@ -281,7 +281,7 @@ describe('10 · Manni: höchstens 3 Fragen an Heads je Zug (Kosten, auch nach fr
   it('fünf head_fragen in einem Zug → nur drei Head-Läufe, die übrigen mit Grund abgelehnt', async () => {
     m.anfragen.length = 0;
     m.antworten.push(werkzeug(...(['research', 'produkt', 'it', 'recht', 'strategie'].map(h => ['head_fragen', { head: h, frage: `Was gibt es Neues bei ${h}?` }] as [string, Record<string, unknown>]))));
-    const r = await rufe(kimmi.POST, '/api/kimmi', sitzung('person-b'), { message: 'Frag alle Heads, was es Neues gibt.', zoeFaden: 'neu' });
+    const r = await rufe(kimmi.POST, '/api/kimmi', sitzung('person-b'), { message: 'Frag alle Heads, was es Neues gibt.', space: 'business', zoeFaden: 'neu' });
     expect(r.status).toBe(200);
     expect(m.anfragen.filter(b => /Du bist (Head of|Recht & Datenschutz|CEO-Office)/.test(systemText(b))).length).toBe(3);
     const letzte = m.anfragen.filter(b => !/Du bist (Head of|Recht & Datenschutz|CEO-Office)/.test(systemText(b))).at(-1)!;

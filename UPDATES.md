@@ -4,6 +4,28 @@ Kevin 25.09.2026: „Das Ganze hier vorbereiten und später ein Update sauber
 planen — dann müssen wir nicht immer wieder hochladen. Dann haben wir einen
 Stand hier und einen Stand, der online ist.“
 
+## 19.12.2026 — Vision Control, vierte Runde: Sicherheit, Akquise-Ideen, Grafik (nur lokal, Branch `manni`; Was ist neu `u-2026-12-18` ergänzt)
+- **Sicherheit (tiefe Prüfung, alle Befunde behoben):** „Ja“ per Wort gilt nach fremdem Text nie (`lib/manni/ja.ts`); `rechnungen_lage` kapselt selbst;
+  Körper aller Routen nur noch über `textBegrenzt`/`bytesBegrenzt` (Strom mit Grenze, 413 — Webhooks WhatsApp/Brevo/WHOOP, Buchung, Angebot, CSP, Gmail-Meldung,
+  Zulieferung, Netzwerk-Karten, Aufnahmen, Sprache); Sprachaufnahmen mit Format-Prüfung (Magic Bytes) und ffmpeg nur mit `-protocol_whitelist file`;
+  `/api/kimmi` 413 statt Kürzen (Nachricht 8.000, Kontext 4.000), Gespräch ohne `space` → 400, `space` vor `bereich`; „Bereich wählen“ Privat für „nur Business“ 403;
+  Bereichs-Tore kennen die alten Pfade `/api/zoe|jarvis`; Gedächtnis-Route nur Haushalt des Inhabers (DELETE mit Bau-Kennung, 404); Test-Push gedrosselt;
+  Brain-Übernahme im Cockpit nicht für „nur Business“. **Caddy:** Webhooks höchstens 1 MB (`request_body`, beide Seiten-Blöcke) — wirkt erst mit dem nächsten
+  Ausrollen der Caddy-Datei. Wächter `tests/sicherheit-1912.test.ts`; 79 Test-Aufrufe schicken jetzt `space` mit.
+- **Aus der AI Akquise übernommen (in eigenen Worten, ohne autonomes Setzen):** Abläufe per Satz ohne Modell (`lib/manni/befehle.ts`), Einwand-Antworten
+  (`einwand_antwort`, Bestand `einwand-antworten--<haushalt>`, Business), Termin-Brief (`termin_brief`), offene Fäden in der Runde (antwort · versprechen ·
+  nachbereitung · deal_still · freigabe), Tagesbilanz am Abend (`GET /api/manni/tagesbilanz?space=`, Karte `AbendBilanz` ab 17 Uhr).
+- **Grafik:** Privat-Ton durchgehend (Knöpfe/Links über `AKZENT_MODUS`, Erde `WELT_PRIVAT`), Schalter + Brain in einer Zeile, Offline-Status zweizeilig,
+  rechte Spalte mit weichem Auslauf statt abgeschnittener Karten, „Heute wichtig“ mit Rangziffern.
+- **Neuer Bestand** `einwand-antworten--<haushalt>` (Register `IN_BUSINESS`): wird nur gelesen (ohne Bestand gelten die Vorgaben), einen Schreibweg gibt es noch
+  nicht — keine Saat für die Update-Probe nötig. Offen: Oberfläche/Route zum Pflegen eigener Antworten (mit Stand/409, Grenzen → 413).
+
+## 19.12.2026 — Vision Control, dritte Runde (nur lokal, Branch `manni`, Commit 526b11d6d)
+- Prüfung „Was kann Manni“ mit 70 echten Sätzen: Werkzeug-Wahl fällt auf das Lagebild des Modus zurück, Lagebild Privat, Bereiche Produkte und Meeting,
+  Zusammensetzungen („Fokusblock“), „Hake … ab“, Abläufe per Verb + Gegenstand; Ziel je Schritt groß in der Schritt-Leiste; Kopf der Planungs-Woche.
+- Code/Datenarchitektur: Ablauf-Anzeige gleicht mit lebenden Karten ab, Löschfrist nach Berliner Tag, Briefing „Neu holen“ atomar, Saat der Update-Probe
+  für die neuen Fächer, Welt-Geografie nach `lib/welt`. Wächter `tests/manni-wahl-saetze.test.ts`, `tests/vision-schritt-ziel.test.ts`.
+
 ## 19.12.2026 — Vision Control, zweite Runde (nur lokal, Branch `manni`; Was ist neu `u-2026-12-18` ergänzt)
 - **Offene Punkte:** Prozess-/Fall-/Vorlagen-Titel und Hinweise der Finanzlage gehen nur gekapselt an Manni; Wochen-Rückblick Privat zählt Familie nur über
   `familieFuerPerson` mit KI-Bereich; `freigaben-durchgang-privat` (eigene Art, Bestand `ablaeufe--<h>--privat`); Werkzeug `termin_verknuepfen` (nur als Karte);

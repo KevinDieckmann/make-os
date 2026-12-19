@@ -1,0 +1,48 @@
+// Wächter: geführte Runden per Satz ohne Modell (19.12., lib/manni/befehle.ts) — nur ganze Startbefehle, nur Arten des Modus, nie Fragen/Verneinungen.
+import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { BEFEHL_ARTEN, befehlErkennen } from '@/lib/manni/befehle';
+import { ABLAUF_ARTEN } from '@/lib/ablauf/arten';
+
+describe('Befehle ohne Modell', () => {
+  it('erkennt ganze Startbefehle im Modus Business', () => {
+    for (const [satz, art] of [
+      ['Power Hour starten', 'power-hour'], ['Starte die Power Hour', 'power-hour'], ['power hour', 'power-hour'],
+      ['Lass uns die Follow-up-Runde machen', 'followup-runde'], ['Pipeline-Review starten', 'pipeline-review'],
+      ['Starte meinen Tag', 'tag-starten'], ['Tag starten', 'tag-starten'], ['Mahnlauf starten', 'forderungs-lauf'],
+      ['Freigaben durchgehen', 'freigaben-durchgang'], ['Bitte den Monatsabschluss starten', 'monatsabschluss'],
+    ] as const) expect(befehlErkennen(satz, 'business'), satz).toEqual({ art });
+  });
+  it('derselbe Name startet die Art des Modus — der Satz wählt nie den Bereich', () => {
+    expect(befehlErkennen('Tag starten', 'privat')).toEqual({ art: 'tag-starten-privat' });
+    expect(befehlErkennen('Freigaben durchgehen', 'privat')).toEqual({ art: 'freigaben-durchgang-privat' });
+    expect(befehlErkennen('Power Hour starten', 'privat')).toBeNull();
+    expect(befehlErkennen('Check-in', 'business')).toBeNull();
+  });
+  it('Fragen, Verneinungen, längere Sätze und andere Aufträge starten nichts', () => {
+    for (const satz of ['Wie lief die Power Hour?', 'Ich will heute keine Power Hour', 'Power Hour nicht starten', 'Power Hour morgen',
+      'Starte die Power Hour und schreib danach allen Kontakten eine Mail mit dem Angebot', 'Was war gestern in der Pipeline los', 'Öffne die Pipeline bitte jetzt mal kurz und zeig mir alles', '']) {
+      expect(befehlErkennen(satz, 'business'), satz).toBeNull();
+    }
+    expect(befehlErkennen('Power Hour starten', null)).toBeNull();
+  });
+  it('jede Art der Liste gibt es und sie gehört zu ihrem Bereich', () => {
+    for (const bereich of ['business', 'privat'] as const) {
+      for (const a of BEFEHL_ARTEN[bereich]) {
+        const art = ABLAUF_ARTEN.find(x => x.art === a.art);
+        expect(art, a.art).toBeTruthy();
+        expect(art!.bereich, a.art).toBe(bereich);
+      }
+    }
+  });
+  it('die Chat-Route startet nur mit Bühne, im Modus des Servers, vor dem Modell', () => {
+    const route = readFileSync(path.join(process.cwd(), 'app/api/kimmi/route.ts'), 'utf8');
+    const i = route.indexOf('befehlErkennen(message');
+    expect(i).toBeGreaterThan(0);
+    const block = route.slice(route.lastIndexOf('if (buehne', i), i + 600);
+    expect(block).toContain('buehnenModus');
+    expect(block).toContain('werkzeugSicht');
+    expect(i).toBeLessThan(route.indexOf('await liveContext('));
+  });
+});

@@ -5,6 +5,7 @@
 //   Antwort schnell 200 leer (Doku: „within a second“); Abgleich bzw. Entfernen danach (`after`), Rückfall der Takt.
 // Ohne Einrichtung 404. Handelt für niemanden aus dem Körper, liefert NIE Daten.
 // Doku: https://developer.whoop.com/docs/developing/webhooks
+import { bytesBegrenzt, AnfrageZuGross } from '@/lib/zugang/json-grenze';
 import { after, NextResponse } from 'next/server';
 import { whoopKonfig } from '@/lib/whoop/konfig';
 import { webhookAnnehmen, webhookArbeit, WEBHOOK_KOERPER_MAX } from '@/lib/whoop/webhook';
@@ -23,7 +24,7 @@ export async function POST(req: Request) {
   if (!pruefe(netz).erlaubt) return leer(429);
   if (zuGross(req, WEBHOOK_KOERPER_MAX)) return leer(413);
   let roh: Buffer;
-  try { roh = Buffer.from(await req.arrayBuffer()); } catch { return leer(400); }
+  try { roh = Buffer.from(await bytesBegrenzt(req, WEBHOOK_KOERPER_MAX)); } catch (e) { return leer(e instanceof AnfrageZuGross ? 413 : 400); }
   if (roh.length > WEBHOOK_KOERPER_MAX) return leer(413);
   const r = await webhookAnnehmen(roh, req.headers, k.clientSecret).catch(() => ({ status: 500 as const }));
   if (r.status === 401) { fehlschlag(netz, Date.now(), 20); return leer(401); }

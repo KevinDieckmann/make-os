@@ -9,6 +9,7 @@
 // Instanz-Einstellung oder nach der Übernahme der Erinnerungen), antwortet POST mit 410 und schreibt nichts; mit der Umgebung
 // `MAKE_OS_ZULIEFERER=aus` antwortet schon die Middleware so. Ein Übergangs-Aufruf wird dann auch nicht mehr vermerkt (HOI bleibt ruhig).
 
+import { textBegrenzt, AnfrageZuGross } from '@/lib/zugang/json-grenze';
 import { NextResponse } from 'next/server';
 import { imHaushaltOderSystemlauf, nurHaushalt } from '@/lib/zugang/tor';
 import { loadJson, saveJson } from '@/lib/store/local-db';
@@ -29,8 +30,8 @@ export async function POST(req: Request) {
   // Abgeschaltet: 410 (Gone) mit klarem Satz — der Mac legt sich damit schlafen (zulieferer.mjs), nichts wird geschrieben.
   if (!(await zuliefererLage()).aktiv) return NextResponse.json(ZULIEFERER_AUS_ANTWORT, { status: 410 });
   if (req.headers.get('x-make-zulieferer') === 'alt') await altSchluesselVermerken();
-  const text = await req.text();
-  if (text.length > MAX_BYTES) return NextResponse.json({ ok: false, fehler: 'Zu groß.' }, { status: 413 });
+  let text: string;
+  try { text = await textBegrenzt(req, MAX_BYTES); } catch (e) { if (e instanceof AnfrageZuGross) return NextResponse.json({ ok: false, fehler: 'Zu groß.' }, { status: 413 }); throw e; }
   let b: { art?: unknown; daten?: unknown; at?: unknown };
   try { b = JSON.parse(text); } catch { return NextResponse.json({ ok: false, fehler: 'Kein JSON.' }, { status: 400 }); }
   const art = ZULIEFERUNGEN.find(a => a === b.art) as Zulieferung | undefined;

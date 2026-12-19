@@ -8,7 +8,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Erklaert, Hinweis, Knopf } from '../ui';
-import { FARBE } from '@/lib/make-one/design';
+import { FARBE, AKZENT_MODUS } from '@/lib/make-one/design';
 import { WEG } from '@/lib/wege';
 import { assistentName } from '@/lib/make-one/assistent';
 import { FreigabeKarte } from './FreigabeKarte';
@@ -83,7 +83,7 @@ export function FreigabenListe({ space, onZahl, ueberschrift = true, titel = LIS
       {ueberschrift && (
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
           <Erklaert erklaerung={erklaerung} name={titel}><h2 style={titelStil}>{titel}{offen ? ` · ${offen}` : ''}</h2></Erklaert>
-          <Link href={WEG.freigaben(undefined, space)} style={{ fontSize: 13, color: FARBE.aktiv, minHeight: 44, display: 'inline-flex', alignItems: 'center' }}>Alle</Link>
+          <Link href={WEG.freigaben(undefined, space)} style={{ fontSize: 13, color: AKZENT_MODUS, minHeight: 44, display: 'inline-flex', alignItems: 'center' }}>Alle</Link>
         </div>
       )}
       {fehler && karten === null
@@ -91,7 +91,7 @@ export function FreigabenListe({ space, onZahl, ueberschrift = true, titel = LIS
         : karten === null ? <Skelett />
           : karten.length === 0 ? <p style={{ fontSize: 13, color: FARBE.inkDim, margin: 0 }}>Nichts wartet auf dich. Was {ASSISTENT_NAME} vorbereitet, landet hier.</p>
             : karten.map(k => <FreigabeKarte key={k.id} karte={k} space={space} onEntscheiden={entscheiden} />)}
-      {fehler && karten !== null && <p role="status" style={{ fontSize: 13, color: FARBE.inkLeise, margin: 0 }}>Stand nicht aktuell — <button type="button" onClick={laden} style={{ background: 'none', border: 'none', color: FARBE.aktiv, cursor: 'pointer', padding: 0, font: 'inherit', minHeight: 44 }}>neu laden</button></p>}
+      {fehler && karten !== null && <p role="status" style={{ fontSize: 13, color: FARBE.inkLeise, margin: 0 }}>Stand nicht aktuell — <button type="button" onClick={laden} style={{ background: 'none', border: 'none', color: AKZENT_MODUS, cursor: 'pointer', padding: 0, font: 'inherit', minHeight: 44 }}>neu laden</button></p>}
     </div>
   );
 }

@@ -56,7 +56,7 @@ describe('Rechte-Prüfung 13.12./18.12.: der Modus von Vision Control wird auf d
     const route = readFileSync('app/api/kimmi/route.ts', 'utf8');
     expect(route).toContain('const buehnenModus = buehne ? gespraechModus(payload.space, { nurBusiness }) : null;');
     expect(route).toContain("const werkzeugSicht = nurBusiness ? 'business' : buehnenModus ?? bereichAus(payload.space);");
-    expect(route).toContain('const gespraechBereich = buehnenModus ??');
+    expect(route).toContain("const gespraechBereich = nurBusiness ? 'business' : buehnenModus ??");
     expect(gespraechModus('privat', { nurBusiness: true })).toBe('business');
     expect(gespraechModus('quatsch', { nurBusiness: false })).toBe('business');
     expect(gespraechModus('privat', { nurBusiness: false })).toBe('privat');

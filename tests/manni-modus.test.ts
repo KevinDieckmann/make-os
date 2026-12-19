@@ -121,7 +121,7 @@ describe('Bewusster Wechsel — nur der Mensch über den Schalter', () => {
     const route = readFileSync('app/api/kimmi/route.ts', 'utf8');
     expect(route).toContain('const buehnenModus = buehne ? gespraechModus(payload.space, { nurBusiness }) : null;');
     expect(route).toContain("const werkzeugSicht = nurBusiness ? 'business' : buehnenModus ?? bereichAus(payload.space);");
-    expect(route).toContain('const gespraechBereich = buehnenModus ??');
+    expect(route).toContain("const gespraechBereich = nurBusiness ? 'business' : buehnenModus ??");
     // Der Modus wird nach seiner Festlegung nirgends neu gesetzt und nie aus `a.input` (Eingabe des Modells) gelesen.
     expect(route.match(/buehnenModus\s*=[^=]/g)?.length).toBe(1);
     expect(route.match(/werkzeugSicht\s*=[^=]/g)?.length).toBe(1);

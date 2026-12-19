@@ -6,6 +6,7 @@
 // je Link (Anfragen); Honigtopf und Zeit-Fehler mit demselben Text; signierter Formular-Stempel (≥ 3 s, ≤ 2 h); Größe → 413. Handelt für niemanden
 // (Köpfe löscht die Middleware); die Antwort enthält NIE etwas aus dem Bestand (keine Kunden, keine Kennungen, kein „schon da“).
 
+import { textBegrenzt, AnfrageZuGross } from '@/lib/zugang/json-grenze';
 import { NextResponse } from 'next/server';
 import { pruefe, fehlschlag, adresseNetz } from '@/lib/zugang/drossel';
 import { ausfuellZeitOk } from '@/lib/kalender/buchung';
@@ -51,8 +52,8 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
   const zu = gedrosselt(schluessel); if (zu) return zu;
   const laenge = Number(req.headers.get('content-length') ?? '');
   if (Number.isFinite(laenge) && laenge > MAX_BYTES) { fehlschlag(schluessel); return antwort({ ok: false, fehler: 'Anfrage zu groß.' }, 413); }
-  const text = await req.text().catch(() => '');
-  if (text.length > MAX_BYTES) { fehlschlag(schluessel); return antwort({ ok: false, fehler: 'Anfrage zu groß.' }, 413); }
+  let text = '';
+  try { text = await textBegrenzt(req, MAX_BYTES); } catch (e) { if (e instanceof AnfrageZuGross) { fehlschlag(schluessel); return antwort({ ok: false, fehler: 'Anfrage zu groß.' }, 413); } }
   const link = linkSlugOk(slug) ? await aktiverLink(slug) : null;
   if (!link) { fehlschlag(schluessel); return antwort(NICHT_GEFUNDEN, 404); }
   const jeLink = `angebot-link:${link.id}`;

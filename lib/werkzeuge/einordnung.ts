@@ -127,8 +127,9 @@ export const EINORDNUNG: Readonly<Record<string, Einordnung>> = {
   // Antwort kapselt sich deshalb selbst (Kopfzeile nur Kennungen/Zahlen + `fremd()`-Block); danach wirkt Schreibendes nur als Vorschlag.
   lieferung_lage: z('lesen', { kategorie: 'crm', fremd: 'fulfillment', gekapselt: true }),
   prozess_ansehen: z('lesen', { kategorie: 'aufgaben', fremd: 'prozesse', gekapselt: true }),
-  // 18.12.: Rechnungen einzeln mit Kennung (Gruppe business = Finanzen) — Kunden-/Firmennamen aus der Kartei, keine Texte Dritter.
-  rechnungen_lage: z('lesen'),
+  // 18.12.: Rechnungen einzeln mit Kennung (Gruppe business = Finanzen). Sicherheitsprüfung 19.12. (M2): Kunden-/Firmennamen und Titel können über
+  // Formulare/Abgleich von Dritten kommen — die Antwort kapselt sich selbst (Kopfzeile nur Zahlen); danach wirkt Schreibendes nur als Vorschlag.
+  rechnungen_lage: z('lesen', MT),
   // 18.12. (Vision Control A2): Finanzen Business auf einen Blick — nur gerechnete Zahlen, Daten, Kennungen, eigene Bezeichnungen; kein Text Dritter.
   // Gegenprüfung 18.12. (Punkt 1b): die Hinweise zur Datenlage sind Text aus dem Finanzbild (Konten-/Import-Bezeichnungen) — gekapselt im eigenen
   // `fremd()`-Block hinter der Kopfzeile; danach wirkt Schreibendes nur als Vorschlag.
@@ -177,6 +178,11 @@ export const EINORDNUNG: Readonly<Record<string, Einordnung>> = {
   // A1 (18.12.): die Lage trägt NUR selbst gerechnete Angaben (Kennungen, Zustände, Zahlen) — keine Fremd-Quelle mehr; der Kern weist eine Art ab, die
   // doch einen gekapselten Block liefert (`ablaufLageText`). Inhalte liest Manni über das Lese-Werkzeug des Bereichs (z. B. sales_lage).
   ablauf_lage: z('lesen', { kategorie: null }),
+  // 19.12. (Vertrieb mit Manni, lib/manni/vertrieb-hilfe-werkzeuge.ts): Einwand → erkannte Art + eigene Antwortvorschläge (Vorgaben bzw. Haushalt) — die
+  // Antwort trägt keinen Text Dritter (nie den eingegebenen Satz) und liest keinen CRM-Bestand (keine Kategorie). Termin-Brief per Regel: nur Kennungen,
+  // Zahlen, Tage, feste Arten aus Kartei und Kalender (Gruppe markttraktion = crm; die Kalender-Sperre prüft das Werkzeug selbst).
+  einwand_antwort: z('lesen', { kategorie: null }),
+  termin_brief: z('lesen'),
   // ── Heads (Paket 4a, 09.10.) ────────────────────────────────────────────────────────────────────────────────────────────
   // an_head reiht nur ein (Thread + Warteschlange) — keine feste Kategorie: der Head läuft mit SEINEN aktiven Kategorien durch das KI-Tor.
   an_head: z('intern', { kategorie: null }),

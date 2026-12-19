@@ -40,7 +40,7 @@ export function VisionModusSchalter() {
   };
   const akzent = VISION[jetzt].akzent;
   return (
-    <div className="vision-modus" style={{ padding: '10px 12px 0 16px', display: 'flex', alignItems: 'center', flexWrap: 'wrap', rowGap: 6 }}>
+    <div className="vision-modus" style={{ padding: '10px 8px 0 10px', display: 'flex', alignItems: 'center', flexWrap: 'wrap', rowGap: 6, columnGap: 2 }}>
       <Erklaert erklaerung="manni.modus" name="Modus">
         <span role="group" aria-label="Modus von Vision Control" style={{ display: 'inline-flex', gap: 2, padding: 3, borderRadius: 999, border: `1px solid ${VISION.rand}`, background: VISION.hauch }}>
           {MODI.filter(m => !(nurBusiness && m.id === 'privat')).map(m => {
@@ -48,7 +48,7 @@ export function VisionModusSchalter() {
             const farbe = VISION[m.id].akzent;
             return (
               <button key={m.id} type="button" onClick={() => waehlen(m.id)} aria-pressed={an} title={an ? `${m.label} ist gewählt` : `Bewusst zu ${m.label} wechseln`}
-                style={{ minHeight: 44, minWidth: 88, padding: '0 16px', borderRadius: 999, cursor: an ? 'default' : 'pointer', fontFamily: 'inherit', fontSize: 14, fontWeight: 650,
+                style={{ minHeight: 44, minWidth: 68, padding: '0 10px', borderRadius: 999, cursor: an ? 'default' : 'pointer', fontFamily: 'inherit', fontSize: 13, fontWeight: 650,
                   border: `1px solid ${an ? `${farbe}80` : 'transparent'}`, background: an ? `${farbe}24` : 'transparent', color: an ? farbe : FARBE.inkDim,
                   transition: 'background .4s ease, color .4s ease, border-color .4s ease' }}>
                 {m.label}
@@ -57,10 +57,11 @@ export function VisionModusSchalter() {
           })}
         </span>
       </Erklaert>
-      {/* Brain — optisch abgesetzt (eigene Pille mit Abstand und Zeichen), damit klar ist: das ist kein dritter Modus. */}
+      {/* Brain — optisch abgesetzt (eigene Pille mit Abstand und Zeichen), damit klar ist: das ist kein dritter Modus. Grafik 19.12.: Maße so knapp, dass
+          Schalter, Brain und beide „i“ in der 360 px breiten Spalte in EINER Zeile stehen (vorher brach Brain in eine eigene Zeile). */}
       <Erklaert erklaerung="manni.brain" name="Brain">
         <button type="button" onClick={brainUmschalten} aria-pressed={brain} title={brain ? 'Brain schließen (Esc)' : 'Das Brain dieses Modus öffnen'}
-          style={{ minHeight: 44, minWidth: 88, marginLeft: 10, padding: '0 16px', borderRadius: 999, cursor: 'pointer', fontFamily: 'inherit', fontSize: 14, fontWeight: 650,
+          style={{ minHeight: 44, marginLeft: 4, padding: '0 10px', borderRadius: 999, cursor: 'pointer', fontFamily: 'inherit', fontSize: 13, fontWeight: 650,
             display: 'inline-flex', alignItems: 'center', gap: 8,
             border: `1px ${brain ? 'solid' : 'dashed'} ${brain ? `${akzent}80` : VISION.linie}`, background: brain ? `${akzent}24` : 'transparent', color: brain ? akzent : FARBE.inkDim,
             transition: 'background .4s ease, color .4s ease, border-color .4s ease' }}>

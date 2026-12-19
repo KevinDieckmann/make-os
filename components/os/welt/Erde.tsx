@@ -46,19 +46,27 @@ export interface ErdeProps {
   onMotor?: (m: ErdeMotor | null) => void;
   /** Messpunkt auch in der Produktion (data-bilder, data-stufe …). */
   messen?: boolean;
+  /** Andere Töne für Orte, Bögen und Netz (nur Token, z. B. WELT_PRIVAT) — Vorgabe WELT. Wechselt ohne Neustart. */
+  ton?: { ruhig: string; achtung: string; netz: string; kern: string };
+}
+
+/** Die Farben der Ebene: Vorgabe WELT, sonst die übergebenen Töne — der dunkle Grund unter Punkten und Bögen bleibt immer derselbe. */
+function farbenAus(ton?: ErdeProps['ton']) {
+  const t = ton ?? WELT;
+  return { ruhig: t.ruhig, achtung: t.achtung, netz: t.netz, kern: t.kern, grund: WELT.rueckfallRand };
 }
 
 const voll: CSSProperties = { position: 'absolute', inset: 0, width: '100%', height: '100%', display: 'block' };
 
-export function Erde({ blick, orte, boegen, netz, beiOrt, qualitaet = 'auto', className, ariaLabel, sonne, fps = 60, style, onMotor, messen }: ErdeProps) {
+export function Erde({ blick, orte, boegen, netz, beiOrt, qualitaet = 'auto', className, ariaLabel, sonne, fps = 60, style, onMotor, messen, ton }: ErdeProps) {
   const leinwand = useRef<HTMLCanvasElement>(null), ebene = useRef<HTMLCanvasElement>(null);
   const motor = useRef<ErdeMotor | null>(null);
   const [ohne, setOhne] = useState(false);
   const ruhig = useRuhig();
   const beiOrtRef = useRef(beiOrt); beiOrtRef.current = beiOrt;
   const onMotorRef = useRef(onMotor); onMotorRef.current = onMotor;
-  const stand = useRef({ blick, orte, boegen, netz, sonne });
-  stand.current = { blick, orte, boegen, netz, sonne };
+  const stand = useRef({ blick, orte, boegen, netz, sonne, ton });
+  stand.current = { blick, orte, boegen, netz, sonne, ton };
   const grundnetz = useMemo(() => (netz ? weltNetzKoordinaten() : KEIN_NETZ), [netz]);
 
   useEffect(() => {
@@ -69,7 +77,7 @@ export function Erde({ blick, orte, boegen, netz, beiOrt, qualitaet = 'auto', cl
     try {
       m = starteErde(c, ebene.current, {
         fps, ruhig, dprMax: WELT_DPR_MAX, qualitaet, bild: weltBild,
-        farben: { ruhig: WELT.ruhig, achtung: WELT.achtung, netz: WELT.netz, kern: WELT.kern, grund: WELT.rueckfallRand },
+        farben: farbenAus(s.ton),
         netz: s.netz ? weltNetzKoordinaten() : KEIN_NETZ, sonne: s.sonne as Vec3 | undefined,
         beiOrt: (o: Record<string, OrtAmSchirm>) => beiOrtRef.current?.(o),
       }, { blick: s.blick, orte: s.orte as ErdeOrt[] | undefined, boegen: s.boegen as ErdeBogen[] | undefined });
@@ -86,6 +94,8 @@ export function Erde({ blick, orte, boegen, netz, beiOrt, qualitaet = 'auto', cl
   useEffect(() => { motor.current?.setzeOrte((orte ?? []) as ErdeOrt[]); }, [orte]);
   useEffect(() => { motor.current?.setzeBoegen((boegen ?? []) as ErdeBogen[]); }, [boegen]);
   useEffect(() => { motor.current?.setzeNetz(grundnetz); }, [grundnetz]);
+  const tonSchluessel = ton ? `${ton.ruhig}|${ton.achtung}|${ton.netz}|${ton.kern}` : '';
+  useEffect(() => { motor.current?.setzeFarben(farbenAus(stand.current.ton)); }, [tonSchluessel]);
   const [sx, sy, sz] = sonne ?? [];
   useEffect(() => { motor.current?.setzeSonne(sx === undefined || sy === undefined || sz === undefined ? undefined : [sx, sy, sz]); }, [sx, sy, sz]);
 

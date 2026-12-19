@@ -5,6 +5,7 @@
 // DELETE ?runde=<id> → Abschrift sofort weg (jede beteiligte Person, ohne Begründung).
 // Antwort nie mit Text — nur die Zahl der Stücke.
 
+import { bytesBegrenzt, AnfrageZuGross } from '@/lib/zugang/json-grenze';
 import { NextResponse } from 'next/server';
 import { haushaltVon } from '@/lib/finanzen/haushalt/zugriff';
 import { istDienst } from '@/lib/zugang/dienst';
@@ -44,8 +45,8 @@ export async function POST(req: Request) {
   if (pauseAktiv(g.pausen, jetzt)) return nein('Gerade ist Pause — da hört Maki nicht zu.', 409);
   if (r.aufnahme?.laeuftBei !== z.person) return nein('Auf diesem Gerät läuft gerade keine Aufnahme.', 409);
   if (!(await zuhoerenMoeglich())) return nein('Zuhören ist auf diesem Server noch nicht eingerichtet.', 503);
-  const ton = new Uint8Array(await req.arrayBuffer());
-  if (ton.byteLength > TON_MAX) return ZU_GROSS(TON_MAX);
+  let ton: Uint8Array;
+  try { ton = await bytesBegrenzt(req, TON_MAX); } catch (e) { if (e instanceof AnfrageZuGross) return ZU_GROSS(TON_MAX); throw e; }
   if (ton.byteLength < 200) return NextResponse.json({ ok: true, teile: r.aufnahme?.teile ?? 0 });
   const t = await tonAbschreiben(ton);
   if (!t.ok) return nein(t.fehler, 502);

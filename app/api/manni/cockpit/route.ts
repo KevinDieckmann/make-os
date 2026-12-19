@@ -45,7 +45,13 @@ export async function POST(req: Request) {
   const bau = bauPruefen(req); if (bau) return bau;
   let b: Record<string, unknown>;
   try { b = await jsonBegrenzt<Record<string, unknown>>(req, COCKPIT_GRENZEN.csvZeichen * 2 + 64 * 1024); } catch (e) { return jsonZuGross(e) ?? fehler(400, 'Kein gültiges JSON.'); }
-  if (b?.quelle === 'brain') return brainUebernahme(req, b, zugang.person);
+  // Sicherheitsprüfung 19.12. (N8): die Brain-Übernahme liest eine Notiz des Vaults (Titel von Aufgaben, die auch Privates tragen können) —
+  // nie für ein Konto „nur Business“. Die CSV-Übernahme bleibt (sie schreibt nur in Business-Gesellschaften).
+  if (b?.quelle === 'brain') {
+    const { privatAusgeblendetFuer } = await import('@/lib/zugang/konto-sicht-server');
+    if (await privatAusgeblendetFuer(zugang.person).catch(() => true)) return fehler(403, 'Die Übernahme aus dem Brain gibt es nur für Konten mit Zugang zu beiden Bereichen.');
+    return brainUebernahme(req, b, zugang.person);
+  }
   const art = b?.art as ReiterArt;
   if (!art || !(art in REITER)) return fehler(400, 'Welcher Reiter? aufgaben · fristen · entscheidungen · parkplatz.');
   if (typeof b.csv !== 'string') return fehler(400, 'Die CSV-Datei fehlt.');

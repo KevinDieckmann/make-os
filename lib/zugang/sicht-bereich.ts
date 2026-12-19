@@ -73,8 +73,13 @@ export const ROUTEN_BEREICH: Readonly<Record<string, Sicht>> = {
   'prozesse': 'business',
 };
 
-/** Normalisiert `/api/x/y/` bzw. `x/y` zu `x/y`. */
-const pfadUnterApi = (pfad: string): string => pfad.replace(/^\/?api\//, '').replace(/^\/+|\/+$/g, '');
+/**
+ * Normalisiert `/api/x/y/` bzw. `x/y` zu `x/y`. Sicherheitsprüfung 19.12. (N6): die alten Adressen, die next.config.mjs intern auf neue umschreibt
+ * (`/api/zoe/*` → `/api/manni/*`, `/api/aufgaben/zoe`), sieht die Middleware noch unter dem alten Namen — sie zählen wie ihr Ziel, sonst fehlte die
+ * zweite Sicherung „anderer Bereich → 403“.
+ */
+const pfadUnterApi = (pfad: string): string => pfad.replace(/^\/?api\//, '').replace(/^\/+|\/+$/g, '')
+  .replace(/^(?:zoe|jarvis)(?=\/|$)/, 'manni').replace(/^aufgaben\/zoe(?=\/|$)/, 'aufgaben/manni');
 
 /** Der Bereich einer Route (Präfix-Treffer, der längste gewinnt) — oder null (Route mit Inhalten beider Bereiche bzw. neutral). */
 export function routenBereich(pfad: string): Sicht | null {

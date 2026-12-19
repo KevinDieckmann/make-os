@@ -12,6 +12,7 @@
 //                bekommt er den Nachweis „bestätigt“ nachgetragen.
 // Falsches Token → 404 und zählt als Fehlgriff (Drosselung je Adresse).
 
+import { textBegrenzt, AnfrageZuGross } from '@/lib/zugang/json-grenze';
 import { NextResponse } from 'next/server';
 import { pruefe, fehlschlag, adresseNetz } from '@/lib/zugang/drossel';
 import { melde } from '@/lib/meldungen/melden';
@@ -37,8 +38,8 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
   if (!p.erlaubt) return antwort({ ok: false, fehler: `Zu viele Versuche — bitte in ${Math.ceil(p.warteSek / 60)} Min. noch einmal.` }, 429, { 'Retry-After': String(p.warteSek) });
   const laenge = Number(req.headers.get('content-length') ?? '');
   if (Number.isFinite(laenge) && laenge > 1024) return antwort({ ok: false, fehler: 'Anfrage zu groß.' }, 413);
-  const text = await req.text().catch(() => '');
-  if (text.length > 1024) return antwort({ ok: false, fehler: 'Anfrage zu groß.' }, 413);
+  let text = '';
+  try { text = await textBegrenzt(req, 1024); } catch (e) { if (e instanceof AnfrageZuGross) return antwort({ ok: false, fehler: 'Anfrage zu groß.' }, 413); }
   let roh: { token?: unknown; aktion?: unknown };
   try { roh = JSON.parse(text); } catch { return antwort({ ok: false, fehler: 'Ungültige Anfrage.' }, 400); }
   const token = typeof roh?.token === 'string' ? roh.token : '';

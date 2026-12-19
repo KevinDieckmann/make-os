@@ -23,12 +23,15 @@ export class AnfrageZuGross extends Error {
 
 const grenzeText = (n: number) => (n >= 1_000_000 ? `${Math.round(n / 100_000) / 10} MB` : `${Math.round(n / 1000)} KB`);
 
-/** Wie `req.json()`, aber mit Obergrenze in Bytes. Wirft `AnfrageZuGross` (→ 413) oder SyntaxError (→ 400). */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- Ersatz für req.json(), das ebenfalls any liefert
-export async function jsonBegrenzt<T = any>(req: Request, max: number = JSON_GRENZE): Promise<T> {
+/**
+ * Den rohen Körper als Strom lesen und beim Überschreiten von `max` sofort abbrechen (`AnfrageZuGross`) — auch ohne `Content-Length`
+ * (`Transfer-Encoding: chunked`). Für Webhooks und Tonaufnahmen, die Bytes statt JSON brauchen (Sicherheitsprüfung 19.12., M3/N1):
+ * nie `req.arrayBuffer()` vor einer Grenze — das liest den ganzen Körper in den Speicher.
+ */
+export async function bytesBegrenzt(req: Request, max: number = JSON_GRENZE): Promise<Uint8Array> {
   const laenge = Number(req.headers.get('content-length') ?? '');
   if (Number.isFinite(laenge) && laenge > max) throw new AnfrageZuGross(max);
-  if (!req.body) return JSON.parse('') as T;
+  if (!req.body) return new Uint8Array(0);
   const leser = req.body.getReader();
   const teile: Uint8Array[] = [];
   let summe = 0;
@@ -42,6 +45,18 @@ export async function jsonBegrenzt<T = any>(req: Request, max: number = JSON_GRE
   const alles = new Uint8Array(summe);
   let pos = 0;
   for (const t of teile) { alles.set(t, pos); pos += t.byteLength; }
+  return alles;
+}
+
+/** Wie `bytesBegrenzt`, als Text (UTF-8). Wirft `AnfrageZuGross` über der Grenze. */
+export async function textBegrenzt(req: Request, max: number = JSON_GRENZE): Promise<string> {
+  return new TextDecoder().decode(await bytesBegrenzt(req, max));
+}
+
+/** Wie `req.json()`, aber mit Obergrenze in Bytes. Wirft `AnfrageZuGross` (→ 413) oder SyntaxError (→ 400). */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- Ersatz für req.json(), das ebenfalls any liefert
+export async function jsonBegrenzt<T = any>(req: Request, max: number = JSON_GRENZE): Promise<T> {
+  const alles = await bytesBegrenzt(req, max);
   return JSON.parse(new TextDecoder().decode(alles)) as T;
 }
 

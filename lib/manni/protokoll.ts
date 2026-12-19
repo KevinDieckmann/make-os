@@ -21,7 +21,7 @@
 // lib/crm/person-bestaende.ts.
 
 import { loadJson, updateJson, updateJsonAsync } from '@/lib/store/local-db';
-import { localDay } from '@/lib/zeit';
+import { localDay, tagVon } from '@/lib/zeit';
 import { protokollKennung } from '@/lib/store/aenderungsprotokoll';
 import { ausfuehrungEintrag, haltFest } from './entscheidungen';
 import type { Risiko } from './register';
@@ -182,7 +182,7 @@ async function fristIn(name: string, grenze: string): Promise<number> {
   let n = 0;
   await updateJsonAsync<Stand>(name, async current => {
     const liste = current?.eintraege ?? [];
-    const alt = liste.filter(x => (x.tag || x.zeit?.slice(0, 10) || '') < grenze);
+    const alt = liste.filter(x => (x.tag || (x.zeit ? tagVon(x.zeit) : '')) < grenze);
     if (!alt.length) return current as Stand;
     const nach = alt.filter(x => !x.dauerhaft);
     if (nach.length) {

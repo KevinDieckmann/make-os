@@ -149,14 +149,21 @@ type Schreiben = { ok: true; ablauf: Ablauf } | { ok: false; status: number; feh
 /** Einen Ablauf in der Sperre des Bestands ersetzen — nur, wenn er noch so dasteht wie gelesen (`geaendert`), sonst 409. */
 async function festschreiben(haushalt: string, bereich: AblaufBereich, gelesen: Ablauf, neu: Ablauf): Promise<Schreiben> {
   let r: Schreiben = { ok: false, status: 404, fehler: NICHT_GEFUNDEN };
-  await updateJson<AblaufDatei>(ablaeufeName(haushalt, bereich), cur => {
-    const liste = cur?.ablaeufe ?? [];
+  const name = ablaeufeName(haushalt, bereich);
+  // Ohne Bestand gibt es nichts festzuschreiben — nie eine leere Datei anlegen, nur weil ein veralteter Zug ankommt (19.12.).
+  if ((await loadJson<AblaufDatei>(name)) === null) return r;
+  const OHNE_BESTAND = new Error('ablauf-ohne-bestand');
+  try {
+  await updateJson<AblaufDatei>(name, cur => {
+    if (!cur) throw OHNE_BESTAND;  // inzwischen weg: nichts schreiben (ein Wurf in der Änderung schreibt nicht)
+    const liste = cur.ablaeufe ?? [];
     const i = liste.findIndex(a => a.id === gelesen.id && a.person === gelesen.person);
-    if (i < 0) return (cur ?? { ablaeufe: [] });
-    if (fingerabdruck(liste[i] as unknown as Record<string, unknown>) !== fingerabdruck(gelesen as unknown as Record<string, unknown>)) { r = { ok: false, status: 409, fehler: KONFLIKT, aktuell: liste[i] }; return cur!; }
+    if (i < 0) return cur;
+    if (fingerabdruck(liste[i] as unknown as Record<string, unknown>) !== fingerabdruck(gelesen as unknown as Record<string, unknown>)) { r = { ok: false, status: 409, fehler: KONFLIKT, aktuell: liste[i] }; return cur; }
     r = { ok: true, ablauf: neu };
     return { ...cur, ablaeufe: liste.map((a, j) => (j === i ? neu : a)) };
   });
+  } catch (e) { if (e !== OHNE_BESTAND) throw e; return { ok: false, status: 404, fehler: NICHT_GEFUNDEN }; }
   return r;
 }
 

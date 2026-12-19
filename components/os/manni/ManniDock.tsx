@@ -28,7 +28,7 @@ import { useStimme } from '@/hooks/useStimme';
 import { useManniOhr } from '@/hooks/useManniOhr';
 import { postMitStrom } from '@/lib/http/strom-client';
 import { zufallsUuid } from '@/lib/kennung';
-import { BEDEUTUNG_FARBE, FARBE, ECKE, VISION } from '@/lib/make-one/design';
+import { BEDEUTUNG_FARBE, FARBE, ECKE, VISION, AKZENT_MODUS } from '@/lib/make-one/design';
 import { missionSetzen, missionSichtbar, useMission } from './useMission';
 import { fensterSetzen, type Fenster } from './fenster';
 import { einstiegeFuer } from '@/lib/manni/einstiege';
@@ -107,7 +107,7 @@ function ZugKarten({ z }: { z: Zug }) {
       {frei.length >= 2 && (
         <>
           <button type="button" disabled={c.gesperrt} onClick={() => c.alleFreigeben(frei)}
-            style={{ minHeight: 44, borderRadius: ECKE.knopf, border: 'none', background: FARBE.aktiv, color: FARBE.grund, fontWeight: 600, fontSize: 14, cursor: 'pointer', opacity: c.gesperrt ? 0.6 : 1 }}>
+            style={{ minHeight: 44, borderRadius: ECKE.knopf, border: 'none', background: AKZENT_MODUS, color: FARBE.grund, fontWeight: 600, fontSize: 14, cursor: 'pointer', opacity: c.gesperrt ? 0.6 : 1 }}>
             {c.sammelt ? 'Läuft …' : `Alle freigeben (${frei.length})`}
           </button>
           {offenHier.length > frei.length && <div style={{ fontSize: 13, color: FARBE.inkDim }}>Die übrigen Karten bitte einzeln prüfen.</div>}
@@ -142,7 +142,7 @@ function ManniDockInhalt() {
   const bereitPruefen = useCallback(() => {
     void fetch('/api/manni/bereit', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).then((d: { bereit?: boolean; grund?: string } | null) => {
       if (!d) return;
-      setOffline(d.bereit === false ? (d.grund === 'guthaben' ? 'Offline — KI-Guthaben leer' : d.grund === 'budget' ? 'Offline — KI-Budget erreicht' : d.grund === 'kein-zugang' ? 'Offline — kein KI-Zugang eingerichtet' : 'Offline — KI-Anbieter gestört') : null);
+      setOffline(d.bereit === false ? (d.grund === 'guthaben' ? 'Offline\nGuthaben leer' : d.grund === 'budget' ? 'Offline\nBudget erreicht' : d.grund === 'kein-zugang' ? 'Offline\nkein KI-Zugang' : 'Offline\nAnbieter gestört') : null);
     }).catch(() => undefined);
   }, []);
   useEffect(() => { bereitPruefen(); }, [bereitPruefen]);
@@ -531,7 +531,7 @@ function ManniDockInhalt() {
         <LichtManni zustand={zustand} groesse={schmal ? 44 : 64} huepfer={freut} modus={space} anker="dock" />
         <div style={{ minWidth: 0, flex: 1 }}>
           <div style={{ fontSize: schmal ? 17 : 20, fontWeight: 650, color: FARBE.ink, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{ASSISTENT_NAME}</div>
-          <div role="status" title={offline ? 'Freigaben, „Was hängt“ und alle Seiten gehen weiter.' : undefined} style={{ fontSize: 13, lineHeight: 1.3, color: offline && !denkt ? BEDEUTUNG_FARBE.achtung : FARBE.inkDim, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{offline && !denkt ? offline : zeile}</div>
+          <div role="status" title={offline ? `${offline.replace('\n', ' — ')}: Freigaben, „Was hängt“ und alle Seiten gehen weiter.` : undefined} style={{ fontSize: 13, lineHeight: 1.3, whiteSpace: 'pre-line', color: offline && !denkt ? BEDEUTUNG_FARBE.achtung : FARBE.inkDim, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{offline && !denkt ? offline : zeile}</div>
         </div>
         {schmal && freigabenZahl > 0 && (
           <button type="button" className="mission-freigaben-pille" onClick={() => setBlatt(true)} aria-haspopup="dialog" aria-label={`${freigabenZahl} Freigaben öffnen`}
@@ -596,7 +596,7 @@ function ManniDockInhalt() {
             {befehle.map((b, i) => (
               <button key={b.id} type="button" role="option" aria-selected={i === befehlWahl} onMouseEnter={() => setBefehlWahl(i)} onMouseDown={ev => ev.preventDefault()} onClick={() => befehlAusfuehren(b)}
                 style={{ display: 'flex', width: '100%', alignItems: 'center', gap: 8, minHeight: 40, padding: '6px 10px', border: 'none', borderRadius: 8, textAlign: 'left', cursor: 'pointer', font: 'inherit', fontSize: 14, color: FARBE.ink, background: i === befehlWahl ? FARBE.flaeche : 'transparent' }}>
-                <span aria-hidden style={{ color: b.art === 'frage' ? FARBE.aktiv : FARBE.inkLeise, width: 16 }}>{b.art === 'frage' ? '✦' : '↗'}</span>{b.text}
+                <span aria-hidden style={{ color: b.art === 'frage' ? AKZENT_MODUS : FARBE.inkLeise, width: 16 }}>{b.art === 'frage' ? '✦' : '↗'}</span>{b.text}
               </button>
             ))}
           </div>
@@ -615,17 +615,17 @@ function ManniDockInhalt() {
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
           {ohr.moeglich && (
             <button type="button" onClick={mikro} aria-pressed={ohr.hoert && !ohr.wach} aria-label={ohr.hoert && !ohr.wach ? 'Sprechen beenden' : 'Einmal sprechen'} title="Einmal sprechen (oder Leertaste halten) — der Ton wird auf unserem Server abgeschrieben und sofort gelöscht"
-              style={{ ...knopf, display: 'inline-flex', alignItems: 'center', gap: 6, color: ohr.hoert && !ohr.wach ? FARBE.aktiv : FARBE.ink }}>
+              style={{ ...knopf, display: 'inline-flex', alignItems: 'center', gap: 6, color: ohr.hoert && !ohr.wach ? AKZENT_MODUS : FARBE.ink }}>
               {ohr.hoert ? <span className="manni-pegel" data-laut={ohr.spricht ? 'an' : 'aus'} aria-hidden><span /><span /><span /></span> : <span aria-hidden>🎙</span>}
               {ohr.hoert && !ohr.wach ? 'Fertig' : 'Sprechen'}
             </button>
           )}
-          {ohr.moeglich && <button type="button" onClick={() => ohr.weckwortSetzen(!ohr.wach)} aria-pressed={ohr.wach} aria-label={`Weckwort „${ASSISTENT_NAME}“ ${ohr.wach ? 'ausschalten' : 'einschalten'}`} title={`Weckwort auf diesem Gerät: ${ASSISTENT_NAME} hört dauernd zu und reagiert nur, wenn ein Satz mit „${ASSISTENT_NAME}“ beginnt — alles andere wird verworfen, nichts gespeichert`} style={{ ...knopf, padding: 0, color: ohr.wach ? FARBE.aktiv : FARBE.inkDim }}><span aria-hidden>👂</span></button>}
-          {stimme.kannSprechen && <button type="button" onClick={stimmeUmschalten} aria-pressed={vorlesen} aria-label={vorlesen ? 'Antworten nicht mehr vorlesen' : 'Antworten vorlesen'} title="Antworten vorlesen" style={{ ...knopf, padding: 0, color: vorlesen ? FARBE.aktiv : FARBE.inkDim }}><span aria-hidden>{vorlesen ? '🔊' : '🔈'}</span></button>}
+          {ohr.moeglich && <button type="button" onClick={() => ohr.weckwortSetzen(!ohr.wach)} aria-pressed={ohr.wach} aria-label={`Weckwort „${ASSISTENT_NAME}“ ${ohr.wach ? 'ausschalten' : 'einschalten'}`} title={`Weckwort auf diesem Gerät: ${ASSISTENT_NAME} hört dauernd zu und reagiert nur, wenn ein Satz mit „${ASSISTENT_NAME}“ beginnt — alles andere wird verworfen, nichts gespeichert`} style={{ ...knopf, padding: 0, color: ohr.wach ? AKZENT_MODUS : FARBE.inkDim }}><span aria-hidden>👂</span></button>}
+          {stimme.kannSprechen && <button type="button" onClick={stimmeUmschalten} aria-pressed={vorlesen} aria-label={vorlesen ? 'Antworten nicht mehr vorlesen' : 'Antworten vorlesen'} title="Antworten vorlesen" style={{ ...knopf, padding: 0, color: vorlesen ? AKZENT_MODUS : FARBE.inkDim }}><span aria-hidden>{vorlesen ? '🔊' : '🔈'}</span></button>}
           <AnhangKnoepfe a={anhang} stil={knopf} gesperrt={denkt} />
           {denkt
             ? <button type="button" onClick={anhalten} title={`${ASSISTENT_NAME} anhalten (Esc)`} aria-keyshortcuts="Escape" style={{ ...knopf, flex: 1, fontWeight: 600 }}>■ Stopp</button>
-            : <button type="submit" disabled={sammelt || anhang.laedt > 0 || (!eingabe.trim() && !anhang.liste.length)} style={{ ...knopf, flex: 1, background: FARBE.aktiv, color: FARBE.grund, border: 'none', fontWeight: 600, opacity: sammelt || anhang.laedt > 0 || (!eingabe.trim() && !anhang.liste.length) ? 0.5 : 1 }}>Senden</button>}
+            : <button type="submit" disabled={sammelt || anhang.laedt > 0 || (!eingabe.trim() && !anhang.liste.length)} style={{ ...knopf, flex: 1, background: AKZENT_MODUS, color: FARBE.grund, border: 'none', fontWeight: 600, opacity: sammelt || anhang.laedt > 0 || (!eingabe.trim() && !anhang.liste.length) ? 0.5 : 1 }}>Senden</button>}
         </div>
         {ohr.fehler && <div role="alert" style={{ fontSize: 13, color: BEDEUTUNG_FARBE.achtung }}>{ohr.fehler}</div>}
       </form>

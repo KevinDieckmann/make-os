@@ -116,14 +116,18 @@ export function MorgenBriefing({ modus, beiLauf }: { modus: MissionModus; beiLau
 
   const akzent = VISION[modus].akzent;
   const leiste = (
-    <nav aria-label="Kapitel des Briefings" style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+    // Grafik 19.12.: Fortschritt als EINE Reihe schmaler Abschnitte (wie Stories) statt Reitern, die in zwei Zeilen umbrachen — der Name des
+    // Kapitels steht ohnehin groß darunter (Kopfzeile „Börse · Frankfurt“). Jeder Abschnitt bleibt ein 44 px hohes Ziel mit Namen für Vorleser.
+    <nav aria-label="Kapitel des Briefings" style={{ display: 'flex', gap: 6 }}>
       {schritte.map((s, i) => {
         const name = s.art === 'welt' ? s.k.titel : s.art === 'tag' ? 'Dein Tag' : 'Welt';
         const an = i === stelle;
         return (
           <button key={`${s.art}-${i}`} type="button" onClick={() => setStelle(i)} aria-current={an ? 'step' : undefined}
-            style={{ minHeight: 44, padding: '0 10px', background: 'transparent', border: 'none', borderBottom: `2px solid ${an ? akzent : 'transparent'}`, color: an ? FARBE.ink : i < stelle ? FARBE.inkDim : FARBE.inkLeise, fontSize: 13, cursor: 'pointer' }}>
-            {name}
+            aria-label={`Kapitel ${i + 1} von ${schritte.length}: ${name}`} title={name}
+            style={{ flex: 1, minWidth: 0, minHeight: 44, padding: 0, background: 'transparent', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center' }}>
+            <span aria-hidden style={{ display: 'block', width: '100%', height: an ? 4 : 3, borderRadius: 2, transition: 'background .35s ease, height .2s ease',
+              background: an ? akzent : i < stelle ? `${akzent}80` : VISION.linie, boxShadow: an ? `0 0 12px ${akzent}66` : 'none' }} />
           </button>
         );
       })}

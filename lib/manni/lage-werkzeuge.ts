@@ -6,6 +6,7 @@
 //   · `vertrieb_woche` — der jüngste Wochenbericht des Akquise-Systems (`vertriebsBerichtLesen`) — Text eines anderen Systems, selbst gekapselt.
 // Alle drei nur lesen, nur für Personen im Haushalt des Inhabers. Keine Namen, Firmen oder Beträge im Code.
 import { erfolg, fehlschlag, type WerkzeugRueckgabe } from '@/lib/werkzeuge/vertrag';
+import { fremd } from '@/lib/anthropic';
 import { localDay } from '@/lib/zeit';
 import { WEG } from '@/lib/wege';
 
@@ -52,10 +53,11 @@ export function rechnungenText(liste: readonly RechnungKurz[], namen: Readonly<R
       + `${r.faellig ? ` · fällig ${r.faellig}` : ''}${n > 0 ? ` · ${n} Tage überfällig` : ''}${stufe ? ` · Mahnstufe ${stufe}` : ''}`;
   };
   const mehr = treffer.length > RECHNUNG_ZEILEN ? `\n… und ${treffer.length - RECHNUNG_ZEILEN} weitere (Ansicht: ${WEG.rechnungen()}).` : '';
-  return [
-    `RECHNUNGEN (Business, Filter ${filter}): ${treffer.length} Treffer · offen ${offen.length} (${summe(offen)}) · überfällig ${ueber.length} (${summe(ueber)}).`,
-    treffer.slice(0, RECHNUNG_ZEILEN).map(zeile).join('\n') || '— keine.',
-  ].join('\n') + mehr + `\nDie Kennung in [ ] brauchst du für rechnung_stellen, rechnung_mahnen und rechnung_bezahlt (aktion_vorbereiten). Ansicht: ${WEG.rechnungen()}`;
+  // Sicherheitsprüfung 19.12. (M2): Kunden-/Firmennamen und Titel können von Dritten stammen (Website-Formular, Abgleich) — die Zeilen stehen im
+  // `fremd()`-Block, die Kopfzeile davor trägt nur Zahlen und Summen. Danach wirkt im Gespräch Schreibendes nur noch als Karte.
+  const kopf = `RECHNUNGEN (Business, Filter ${filter}): ${treffer.length} Treffer · offen ${offen.length} (${summe(offen)}) · überfällig ${ueber.length} (${summe(ueber)}).`;
+  const zeilen = (treffer.slice(0, RECHNUNG_ZEILEN).map(zeile).join('\n') || '— keine.') + mehr;
+  return `${kopf}\n${fremd('markttraktion', zeilen)}\nDie Kennung in [ ] brauchst du für rechnung_stellen, rechnung_mahnen und rechnung_bezahlt (aktion_vorbereiten). Ansicht: ${WEG.rechnungen()}`;
 }
 
 type Handler = (req: Request, ctx: { params: Promise<Record<string, string>> }) => Promise<Response>;
@@ -85,11 +87,10 @@ export async function wasHaengt(_input: Record<string, unknown>, _origin: string
   const nein = await imHaushalt(person);
   if (nein) return fehlschlag('rechte', nein);
   try {
-    const { rundeLesen } = await import('@/lib/manni/runde-server');
+    const [{ rundeLesen }, { wasHaengtText }] = await Promise.all([import('@/lib/manni/runde-server'), import('@/lib/manni/runde')]);
     const r = await rundeLesen(person!, localDay());
-    const zeilen = r.punkte.map(p => `- [${p.art}] ${p.titel} — ${p.warum}${p.href ? ` (${p.href})` : ''}`);
-    const mehr = r.gesamt > r.punkte.length ? `\n… und ${r.gesamt - r.punkte.length} weitere.` : '';
-    return erfolg(`WAS HÄNGT (Business): ${r.satz}\n${zeilen.join('\n') || '— nichts.'}${mehr}`);
+    // 19.12. (offene Fäden): je Art vollständig gezählt, die ältesten fünf mit Kennung und Link — an das Modell nur Arten, Zahlen, Kennungen, Links.
+    return erfolg(wasHaengtText(r.arten ?? [], 'business'));
   } catch (e) {
     return fehlschlag('voruebergehend', `Die Runde ist gerade nicht lesbar: ${e instanceof Error ? e.message.slice(0, 120) : 'Fehler'}`);
   }
@@ -103,7 +104,6 @@ export async function vertriebWoche(_input: Record<string, unknown>, _origin: st
   const { vertriebsBerichtLesen } = await import('@/lib/manni/vertrieb-woche-server');
   const v = await vertriebsBerichtLesen(localDay()).catch(() => null);
   if (!v) return erfolg('VERTRIEB (Wochenbericht des Akquise-Systems): keiner im Vault gefunden — als Lücke nennen, keine Zahlen schätzen.');
-  const { fremd } = await import('@/lib/anthropic');
   const alter = v.wochenAlt === 0 ? 'diese Woche' : v.wochenAlt === 1 ? 'Vorwoche' : `vor ${v.wochenAlt} Wochen`;
   // Kopfzeile nur Woche/Alter/Anzahl (geht ins Protokoll); der Bericht selbst ist Text eines anderen Systems.
   return erfolg(`VERTRIEB: Wochenbericht ${v.woche} (${alter}), ${v.texte.length} Notiz(en) — nur diese Zahlen verwenden, nichts schätzen.\n${fremd('akquise-bericht', v.texte.join('\n\n'))}`);

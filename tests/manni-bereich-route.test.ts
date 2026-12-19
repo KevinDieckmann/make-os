@@ -302,9 +302,19 @@ describe('Gedächtnis je Bereich — EINE Stelle (lies) für Prompt, frag_gedaec
     const d = await r.json() as { stapelOffen?: number };
     expect(d.stapelOffen).toBe(0);
   });
-  it('Manni-Gespräch unter „Alles“ (bereich: alles): alle Merksätze; ohne `bereich` gilt `space` wie bisher', async () => {
+  // Sicherheitsprüfung 19.12. (N3): ein gesetzter `space` gewinnt — `bereich: 'alles'` weitet ein Privat-Gespräch nicht mehr auf Business aus
+  // (die Wahl „Alles“ gibt es seit 09.10. nicht mehr). Nur ein Aufrufer OHNE Space bekommt mit `bereich: 'alles'` alle Merksätze.
+  it('Manni-Gespräch: `space` gewinnt vor `bereich` — „alles“ weitet nur ohne Space; ohne `bereich` gilt `space` wie bisher', async () => {
     const { POST } = await import('@/app/api/kimmi/route');
     await POST(new Request('http://test/api/kimmi', { method: 'POST', headers: sitzung('kevin'), body: JSON.stringify({ message: 'Wie geht es weiter?', space: 'privat', bereich: 'alles' }) }));
+    expect(modell.aufrufe[0].system).not.toContain('BUSINESS-MERKSATZ');
+    expect(modell.aufrufe[0].system).toContain('PRIVAT-MERKSATZ');
+    modell.aufrufe.length = 0;
+    await POST(new Request('http://test/api/kimmi', { method: 'POST', headers: sitzung('kevin'), body: JSON.stringify({ message: 'Wie geht es weiter?', space: 'business', bereich: 'privat' }) }));
+    expect(modell.aufrufe[0].system).toContain('BUSINESS-MERKSATZ');
+    expect(modell.aufrufe[0].system).not.toContain('PRIVAT-MERKSATZ');
+    modell.aufrufe.length = 0;
+    await POST(new Request('http://test/api/kimmi', { method: 'POST', headers: sitzung('kevin'), body: JSON.stringify({ message: 'Wie geht es weiter?', bereich: 'alles' }) }));
     expect(modell.aufrufe[0].system).toContain('BUSINESS-MERKSATZ');
     expect(modell.aufrufe[0].system).toContain('PRIVAT-MERKSATZ');
     modell.aufrufe.length = 0;

@@ -125,7 +125,7 @@ describe('Drosselung, Anstoß, Inhalt der Meldung', () => {
   });
   it('höchstens ein Anstoß je Person alle 5 Sekunden; unbekanntes Postfach und kaputter Körper', async () => {
     const stoesse: string[] = [];
-    const lauf = (body: string) => P.pushVerarbeiten({ headers: { get: (n: string) => (n.toLowerCase() === 'authorization' ? `Bearer ${token()}` : null) }, text: async () => body }, p => stoesse.push(p));
+    const lauf = (body: string) => P.pushVerarbeiten(new Request('http://intern.invalid/api/google/gmail/meldung', { method: 'POST', headers: { authorization: `Bearer ${token()}` }, body }), p => stoesse.push(p));
     expect(await lauf(meldung())).toEqual({ status: 200, angestossen: true });
     expect(await lauf(meldung())).toEqual({ status: 200, angestossen: false });
     vi.setSystemTime(new Date(Date.now() + 6000));

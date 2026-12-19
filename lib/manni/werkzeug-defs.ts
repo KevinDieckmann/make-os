@@ -29,6 +29,7 @@ import { HEUTE_WERKZEUG_DEFS } from './heute-werkzeuge';
 import { PROJEKT_WERKZEUG_DEFS } from './projekt-werkzeuge';
 import { INBOX_WERKZEUG_DEFS } from './inbox-werkzeuge';
 import { LIEFERUNG_WERKZEUG_DEFS } from './lieferung-werkzeuge';
+import { VERTRIEB_HILFE_WERKZEUG_DEFS } from './vertrieb-hilfe-werkzeuge';
 import { SPORT_WERKZEUG_DEFS } from './sport-werkzeuge';
 import { PRIVAT_A7_WERKZEUG_DEFS } from './privat-werkzeuge';
 import { MARKETING_A3_WERKZEUG_DEFS } from './marketing-werkzeuge';
@@ -567,6 +568,7 @@ export function werkzeugDefs(o: DefOptionen = {}): ReadonlyMap<string, WerkzeugD
     // A5b (18.12.): Heute, Projekt-Struktur, Inbox
     ...(HEUTE_WERKZEUG_DEFS as unknown as WerkzeugDef[]), ...(PROJEKT_WERKZEUG_DEFS as unknown as WerkzeugDef[]), ...(INBOX_WERKZEUG_DEFS as unknown as WerkzeugDef[]),
     ...(LIEFERUNG_WERKZEUG_DEFS as unknown as WerkzeugDef[]),
+    ...(VERTRIEB_HILFE_WERKZEUG_DEFS as unknown as WerkzeugDef[]),
     ...(SPORT_WERKZEUG_DEFS as unknown as WerkzeugDef[]),
     ...(PRIVAT_A7_WERKZEUG_DEFS as unknown as WerkzeugDef[]),
     ...(MARKETING_A3_WERKZEUG_DEFS as unknown as WerkzeugDef[]),

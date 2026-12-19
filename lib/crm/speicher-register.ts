@@ -1185,6 +1185,12 @@ const REGISTER_EINTRAEGE: readonly SpeicherEintrag[] = [
   K('crm-scoring', 'Scoring-Einstellungen des CRM (Kriterien, Stufen, Schwellen MQL/SQL) samt früheren Fassungen und Vermerk wer/wann — keine Personendaten (Leads tragen ihre Antworten selbst, in crm/kontakte).'),
   // Restpunkte (24.10., lib/crm/vorlagen-anpassung-server.ts): Vorlagen der Markttraktion je Haushalt — nur Abweichungen von den Vorgaben im Code und eigene Kopien.
   K('kampagnen-vorlagen--*', 'Playbooks der Kampagnen je Haushalt: Abweichungen von den Vorgaben (Name, Texte, Kanal, Segment-Vorschlag als Kennung, Nachfass-Schritte) und eigene Kopien — Geschäftswissen, keine Personendaten (wer geändert hat, steht nur im Änderungsprotokoll); Rechtshinweise bleiben im Code.'),
+  // Vertrieb mit Manni (19.12., lib/crm/einwaende-server.ts): eigene Antworten je Einwand-Art — gelesen mit Vorgabe aus dem Code, nie Personendaten.
+  mit(K('einwand-antworten--*', 'Eigene Antwortvorschläge je Einwand-Art (Preis, Budget, Anbieter …) des Haushalts — ersetzen die Vorgaben im Code; nur eigene Sätze, keine Personendaten, keine Texte Dritter.'), {
+    rechtsgrundlage: 'Art. 6 Abs. 1 lit. f DSGVO (eigene Vertriebsunterlagen) — enthält keine personenbezogenen Daten',
+    art15: 'keine Personendaten',
+    loeschfrist: 'solange der Haushalt eigene Antworten pflegt (Einstellung, wird beim Entfernen der Instanz gelöscht)',
+  }),
   K('event-vorlagen--*', 'Vorlagen eigener Abende je Haushalt: Abweichungen von den Vorgaben (Name, Beschreibung, Uhrzeit, Plätze, Soll-Mischung, Ablauf, Checkliste, Budget-Posten ohne Beträge) und eigene Kopien — keine Personendaten.'),
   K('traktion-verlauf', 'Markttraktion-Kennzahlen je Tag (nur Zahlen).'),
   // Brevo (13.11., Paket A, lib/brevo/): MAKE OS holt aus Brevo NUR Summen je Tag — keine Kontakte, keine Namen, keine Inhalte.
@@ -1351,7 +1357,7 @@ const IN_BUSINESS: readonly string[] = [
   'buchungs-regeln--*',
   // Kartei-Pflicht und Markttraktion (die Kartei selbst steht unter GEMISCHT — Entscheidungsfrage 2 im Plan)
   'crm-import-konflikte', 'crm-import-laeufe--*', 'crm-sperrliste--*', 'crm-loeschprotokoll', 'kennung-alias--*', 'datenschutz-migration',
-  'netzwerk', 'kunden', 'stammdaten', 'prospects', 'crm-signale', 'crm-scoring', 'kampagnen-vorlagen--*', 'event-vorlagen--*', 'markttraktion-planung--*', 'social--*', 'social-verbindungen--*', 'social-lauf--*', 'social-linkedin-zustand', 'social-instagram-zustand', 'social-medien-links', 'social-community--*', 'social-werkstatt--*', 'produkt-treppe--*', 'traktion-verlauf', 'brevo-kennzahlen', 'brevo-einstellungen', 'brevo-gewonnen--*', 'brevo-ausgang', 'brevo-probelauf', 'brevo-attribute', 'brevo-schreibbudget', 'brevo-vorlagen', 'brevo-rueckmeldungen', 'brevo-rueckmeldung-eingang', 'brevo-unzugeordnet', 'brevo-newsletter-liste', 'uebergabe-journal--*', 'events-geloescht', 'team-vorschlaege--*',
+  'netzwerk', 'kunden', 'stammdaten', 'prospects', 'crm-signale', 'crm-scoring', 'kampagnen-vorlagen--*', 'event-vorlagen--*', 'einwand-antworten--*', 'markttraktion-planung--*', 'social--*', 'social-verbindungen--*', 'social-lauf--*', 'social-linkedin-zustand', 'social-instagram-zustand', 'social-medien-links', 'social-community--*', 'social-werkstatt--*', 'produkt-treppe--*', 'traktion-verlauf', 'brevo-kennzahlen', 'brevo-einstellungen', 'brevo-gewonnen--*', 'brevo-ausgang', 'brevo-probelauf', 'brevo-attribute', 'brevo-schreibbudget', 'brevo-vorlagen', 'brevo-rueckmeldungen', 'brevo-rueckmeldung-eingang', 'brevo-unzugeordnet', 'brevo-newsletter-liste', 'uebergabe-journal--*', 'events-geloescht', 'team-vorschlaege--*',
   'netzwerken-erfassungen--*', 'visitenkarten--*', 'buchung--*', 'angebot-formular--*', 'vertrag-vorlagen--*', 'vertraege--*', 'check-sitzungen', 'check-einstellungen', 'newsletter-anmeldungen', 'website-eingang', 'newsletter-einstellungen', 'kontaktformular-einstellungen', 'bausteine-einstellungen', 'website-inhalt', 'baustein-bestellungen', 'head-*', 'heads-replay-*', 'content-entwuerfe', 'delegation-runde',
   // Wissen der Business-Heads, Fokus · Business je Haushalt und je Person (10.10.)
   'agenten-wissen--*', 'fokus-business--*', 'fokus-eigen-business--*',

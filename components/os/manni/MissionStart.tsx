@@ -18,10 +18,12 @@ import { CeoLaeufe } from './CeoLaeufe';
 import { CockpitUebernahme } from './CockpitUebernahme';
 import { VisionBrain } from './VisionBrain';
 import { MorgenBriefing } from './MorgenBriefing';
+import { AbendBilanz } from './AbendBilanz';
 import { assistentName } from '@/lib/make-one/assistent';
 import { BEDEUTUNG_FARBE, FARBE, VISION } from '@/lib/make-one/design';
 import { WEG } from '@/lib/wege';
 import { berlinerStunde, datumZeile, grussFuer, istBrainAnsicht, wichtigeZahl, type WichtigeZahl } from '@/lib/manni/huelle';
+import { istAbend } from '@/lib/manni/tagesbericht';
 import { instrumenteAus } from '@/lib/manni/instrumente';
 import type { PrivatInstrument } from '@/lib/manni/instrumente-privat';
 import type { MissionModus } from '@/lib/manni/modus';
@@ -135,13 +137,15 @@ function Ruhe({ modus }: { modus: MissionModus }) {
   useEffect(() => { setJetzt(new Date()); const iv = window.setInterval(() => setJetzt(new Date()), 60_000); return () => window.clearInterval(iv); }, []);
   // Morgen-Briefing (18.12., B1): läuft es, steht nur die Meldung links und die Erde rechts — Gruß und Zahl warten (feste Stelle, damit es nicht neu startet).
   const [briefing, setBriefing] = useState(false);
+  // Tagesbilanz (19.12.): ab 17 Uhr Berliner Zeit statt des Briefings die Bilanz des Tages — ein laufendes Briefing wird dabei nie unterbrochen.
+  const abend = !!jetzt && istAbend(jetzt) && !briefing;
   return (
     <section className="vision-ruhe" aria-label="Vision Control" style={briefing ? { alignItems: 'flex-start' } : undefined}>
       {!briefing && <LichtManni zustand="ruhig" groesse={gross ? 300 : 220} modus={modus} anker="gross" />}
       {!briefing && <h1 className="vision-gruss">{jetzt ? grussFuer(berlinerStunde(jetzt)) : ' '}</h1>}
       {!briefing && <p className="vision-datum">{jetzt ? datumZeile(jetzt) : ' '}</p>}
       {!briefing && <EineZahl modus={modus} />}
-      <MorgenBriefing modus={modus} beiLauf={setBriefing} />
+      {abend ? <AbendBilanz modus={modus} /> : <MorgenBriefing modus={modus} beiLauf={setBriefing} />}
       {!briefing && <p className="vision-hinweis">{modus === 'privat' ? `Sag ${ASSISTENT_NAME} links, worum es geht — Gesundheit, Routinen, Familie oder Haushalt.` : `Sag ${ASSISTENT_NAME} links, was zu tun ist — er holt die Ansicht in die Mitte und zeigt jeden Schritt.`}</p>}
     </section>
   );

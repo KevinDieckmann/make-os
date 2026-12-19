@@ -4,6 +4,7 @@
 // sofort gelöscht — lib/sprache/abschrift.ts), Antwort bauen. Gespeichert, protokolliert oder an ein Modell gegeben wird NICHTS.
 import { NextResponse } from 'next/server';
 import { zuGross, ZU_GROSS } from '@/lib/zugang/umfang';
+import { AnfrageZuGross, bytesBegrenzt } from '@/lib/zugang/json-grenze';
 import { weckwortBefehl } from '@/lib/manni/stimme';
 
 export const HOEREN_TON_MAX = 8 * 1024 * 1024;
@@ -23,8 +24,9 @@ export async function hoerenAntwort(req: Request, person: string, weckName?: str
   if (laeuft.has(person)) return nein('Ich höre gerade noch das Letzte ab — einen Moment.', 429);
   laeuft.add(person);
   try {
-    const ton = new Uint8Array(await req.arrayBuffer());
-    if (ton.byteLength > HOEREN_TON_MAX) return ZU_GROSS(HOEREN_TON_MAX);
+    // Sicherheitsprüfung 19.12. (N1): als Strom mit Grenze lesen, nie erst alles in den Speicher.
+    let ton: Uint8Array;
+    try { ton = await bytesBegrenzt(req, HOEREN_TON_MAX); } catch (e) { if (e instanceof AnfrageZuGross) return ZU_GROSS(HOEREN_TON_MAX); throw e; }
     if (ton.byteLength < 200) return NextResponse.json(weckName ? { ok: true, geweckt: false } : { ok: true, text: '' });
     const t = await tonAbschreiben(ton);
     if (!t.ok) return nein(t.fehler, 502);

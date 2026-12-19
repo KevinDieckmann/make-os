@@ -55,6 +55,12 @@
 		X-Robots-Tag "noindex, nofollow"
 		Cache-Control no-store
 	}
+	# Körpergrenze vor der App (Sicherheitsprüfung 19.12., M3): Webhooks von außen tragen nie mehr als 1 MB — Caddy lehnt Größeres ab, bevor
+	# es die App erreicht (die App liest zusätzlich als Strom mit eigener, kleinerer Grenze: lib/zugang/json-grenze.ts `bytesBegrenzt`).
+	@webhooks path /api/manni/whatsapp/webhook /api/zoe/whatsapp/webhook /api/whatsapp/webhook /api/brevo/webhook /api/whoop/webhook /api/prozesse/webhook/* /api/google/gmail/meldung
+	request_body @webhooks {
+		max_size 1MB
+	}
 	# Brücke „Belegt“ (27.11., Private App Etappe 3): läuft nur INNEN über das Docker-Netz (http://privat:3000) — von außen gar nicht.
 	@bruecke path /api/bruecke /api/bruecke/*
 	respond @bruecke 404
@@ -83,6 +89,12 @@ xn--nurfruns-95a.de {
 		X-Robots-Tag "noindex, nofollow"
 		-Server
 		-X-Powered-By
+	}
+	# Körpergrenze vor der App (Sicherheitsprüfung 19.12., M3): Webhooks von außen tragen nie mehr als 1 MB — Caddy lehnt Größeres ab, bevor
+	# es die App erreicht (die App liest zusätzlich als Strom mit eigener, kleinerer Grenze: lib/zugang/json-grenze.ts `bytesBegrenzt`).
+	@webhooks path /api/manni/whatsapp/webhook /api/zoe/whatsapp/webhook /api/whatsapp/webhook /api/brevo/webhook /api/whoop/webhook /api/prozesse/webhook/* /api/google/gmail/meldung
+	request_body @webhooks {
+		max_size 1MB
 	}
 	@bruecke path /api/bruecke /api/bruecke/*
 	respond @bruecke 404

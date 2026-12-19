@@ -9,6 +9,7 @@
 
 import { NextResponse } from 'next/server';
 import { eigenePerson } from '@/lib/zugang/tor';
+import { fehlschlag, pruefe } from '@/lib/zugang/drossel';
 import { jsonBegrenzt, jsonZuGross } from '@/lib/zugang/json-grenze';
 import { aboAus as aboPruefen, aboSicht, PUSH_KOERPER_BYTES, PUSH_TEST } from '@/lib/push/regeln';
 import { vapidAusUmgebung, vapidKontakt } from '@/lib/push/krypto';
@@ -54,6 +55,11 @@ export async function POST(req: Request) {
   }
   if (b.aktion === 'test') {
     if (!eingerichtet()) return fehler(`${PUSH_NICHT_EINGERICHTET}.`, 409);
+    // Sicherheitsprüfung 19.12. (N8): Test-Pushes gedrosselt (je Person, 5 frei je Viertelstunde, danach wachsende Pause).
+    const bremse = `push-test:${z.person}`;
+    const d = pruefe(bremse);
+    if (!d.erlaubt) return fehler(`Gerade genug getestet — bitte in ${Math.ceil(d.warteSek / 60)} Min. noch einmal.`, 429);
+    fehlschlag(bremse, Date.now(), 5);
     const r = await pushAnPerson(z.person, PUSH_TEST);
     return NextResponse.json({ ok: r.ok, gesendet: r.gesendet, entfernt: r.entfernt, ...(r.grund ? { grund: r.grund } : {}) }, { headers: KEIN_CACHE });
   }

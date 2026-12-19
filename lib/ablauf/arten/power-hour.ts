@@ -353,10 +353,14 @@ async function lage(a: Ablauf, k: Pick<AblaufKontext, 'person' | 'haushalt' | 'h
       kontakt.naechsterSchritt?.datum && `fällig ${kontakt.naechsterSchritt.datum}`, kontakt.letzterKontakt && `letzter Kontakt ${kontakt.letzterKontakt}`, c?.leitfaden && 'mit Leitfaden'].filter(Boolean).join(' · '),
     stand,
     'Name, Gründe, Leitfaden, Telefon und Mail sieht die Person auf der Bühne. Liest du sie selbst (sales_lage mit kontakt), wird danach jedes Ergebnis nur als Karte vorgeschlagen.',
+    // 19.12.: Hilfe bei Einwänden — nur der Hinweis auf das Werkzeug, nichts aus dem Gespräch steht in `daten`.
+    PH_EINWAND_HINWEIS,
   ].filter(Boolean).join('\n');
   return { ok: true, text: zeilen };
 }
 
+/** Hinweis in der Lage (19.12.): Einwand gehört → `einwand_antwort` (erkannte Art + bis zu drei Antwortvorschläge, nur Vorschlag). */
+export const PH_EINWAND_HINWEIS = 'Einwand gehört (zu teuer, kein Budget, schon ein Anbieter …)? einwand_antwort mit dem Satz — erkannte Art und bis zu drei Antwortvorschläge, nur Vorschlag. Eine Abmeldung ist kein Einwand: Ergebnis „sperre“ (Karte).';
 export const POWER_HOUR_AKTIONEN = ['ergebnis', 'ueberspringen', 'abschliessen'] as const;
 
 export const POWER_HOUR: AblaufArt = {

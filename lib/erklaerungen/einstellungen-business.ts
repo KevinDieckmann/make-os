@@ -473,6 +473,12 @@ export const EINSTELLUNGEN_BUSINESS = {
     beispiel: 'Um sieben Uhr öffnest du Vision Control: Die Erde dreht nach Frankfurt, darunter drei Überschriften zur Börse. „Weiter“ führt nach Berlin, dann in die Welt — am Ende stehen deine Termine und Top 3 des Tages.',
     daten: 'Abgerufen werden nur öffentliche Feeds; gespeichert nur Überschrift, Link, Zeit und Quelle für 36 Stunden. Ein Modell schreibt die Kurzsätze nur, wenn die Hintergrund-KI an ist — sonst stehen die Überschriften selbst da.',
   },
+  // ── Vision Control · Tagesbilanz am Abend (19.12.) ─────────────────────────────────────────────────────────────────
+  'manni.tagesbilanz': {
+    was: 'Ab 17 Uhr steht hier statt des Morgen-Briefings die Bilanz deines Tages — gerechnet aus deinen Daten, ohne KI: was DU heute erledigt hast (Aufgaben, im Business deine Anrufe, Gespräche und Nachrichten im CRM, abgeschlossene Abläufe mit ihren Zahlen), was für heute fällig war und noch offen ist, und die ersten drei Fälligkeiten von morgen. Jede Zeile öffnet den Ort, um den es geht; „Für heute weg“ blendet sie bis morgen aus. Business und Privat zählen getrennt.',
+    beispiel: 'Um 18 Uhr steht da: „Heute erledigt — 4 Aufgaben erledigt, 3 Anrufe, Power Hour abgeschlossen (2 Gespräche, 1 Termin)“, darunter „Noch offen — 1 Aufgabe für heute noch offen, 2 Freigaben warten auf dein Ja“ und unter „Morgen“ die drei ersten Fälligkeiten mit Uhrzeit.',
+    daten: 'Gezählt wird nur, was du selbst getan hast; Einträge anderer Personen und automatische Einträge zählen nicht. In Privat liest die Bilanz nichts aus dem CRM. Nichts geht an ein Modell; gespeichert wird nur auf deinem Gerät, dass du sie heute weggeklickt hast.',
+  },
   'manni.weltQuellen': {
     was: 'Aus welchen öffentlichen Nachrichten-Feeds das Briefing liest — je Kapitel bis zu vier Adressen (nur https). Ab Werk stehen große öffentlich-rechtliche und Fach-Redaktionen drin; der Inhaber kann sie ersetzen. Leer heißt: zurück zur Vorgabe.',
     beispiel: 'Für „Innovation & Tech“ trägst du zusätzlich den Feed eines Fachmagazins ein. Ab dem nächsten Abruf stehen dessen Überschriften mit im Kapitel.',

@@ -296,18 +296,18 @@ describe('(B1) anfrageId gehört der Person: eine fremde Kennung liefert nie die
   it('Manni: person-b mit der anfrageId von person-a bekommt nicht deren Antwort (JSON und Strom)', async () => {
     const id = 'naht-zoe-anfrage-00000001';
     ki.folge.push(text('NAHT-A-EINMALIG-ANTWORT'));
-    const a = await rufe(kimmi.POST, '/api/kimmi', sitzung('person-a'), { message: 'Hallo', zoeFaden: 'neu', anfrageId: id });
+    const a = await rufe(kimmi.POST, '/api/kimmi', sitzung('person-a'), { message: 'Hallo', space: 'business', zoeFaden: 'neu', anfrageId: id });
     expect(a.d.reply).toBe('NAHT-A-EINMALIG-ANTWORT');
     for (const mitStrom of [false, true]) {
       ki.folge.push(text('Hallo B.'));
-      const b = mitStrom ? await strom(kimmi.POST, '/api/kimmi', sitzungStrom('person-b'), { message: 'Hallo', zoeFaden: 'neu', anfrageId: id })
-        : await rufe(kimmi.POST, '/api/kimmi', sitzung('person-b'), { message: 'Hallo', zoeFaden: 'neu', anfrageId: id });
+      const b = mitStrom ? await strom(kimmi.POST, '/api/kimmi', sitzungStrom('person-b'), { message: 'Hallo', space: 'business', zoeFaden: 'neu', anfrageId: id })
+        : await rufe(kimmi.POST, '/api/kimmi', sitzung('person-b'), { message: 'Hallo', space: 'business', zoeFaden: 'neu', anfrageId: id });
       expect(JSON.stringify(b.d), `Strom ${mitStrom}`).not.toContain('NAHT-A-EINMALIG-ANTWORT');
       expect(JSON.stringify(b.d)).not.toContain('fd-');
       ki.folge.length = 0;
     }
     // Die eigene Wiederholung bekommt person-a weiter (Idempotenz bleibt).
-    const nochmal = await rufe(kimmi.POST, '/api/kimmi', sitzung('person-a'), { message: 'Hallo', zoeFaden: 'neu', anfrageId: id });
+    const nochmal = await rufe(kimmi.POST, '/api/kimmi', sitzung('person-a'), { message: 'Hallo', space: 'business', zoeFaden: 'neu', anfrageId: id });
     expect(nochmal.d.reply).toBe('NAHT-A-EINMALIG-ANTWORT');
   });
 
@@ -330,8 +330,11 @@ describe('(B2) Offene Freigaben als Zahl: nur die, die die Person sieht (Manni-A
     const fuerB = offen.filter(v => vorschlagSichtbar(v, 'person-b', true)).length;
     expect(offen.length).toBeGreaterThan(fuerB); // person-a hat eigene offene Vorschläge (Saat)
     ki.folge.push(text('Gern.'));
-    const r = await rufe(kimmi.POST, '/api/kimmi', sitzung('person-b'), { message: 'Hallo', zoeFaden: 'neu' });
-    expect(r.d.stapelOffen).toBe(fuerB);
+    // Seit 19.12. trägt jedes Manni-Gespräch seinen Bereich (N4) — die Zahl ist die der Sicht dieses Gesprächs, nie mehr als person-b insgesamt sieht.
+    const { offeneAnzahlFuer } = await import('@/lib/manni/stapel');
+    const r = await rufe(kimmi.POST, '/api/kimmi', sitzung('person-b'), { message: 'Hallo', space: 'business', zoeFaden: 'neu' });
+    expect(r.d.stapelOffen).toBe(await offeneAnzahlFuer('person-b', 'business'));
+    expect(r.d.stapelOffen).toBeLessThanOrEqual(fuerB);
     // Empfang: der Satz an das Modell nennt nur die Zahl, die person-b sieht.
     const empfang = (await import('@/app/api/manni/empfang/route')) as unknown as { GET: H };
     ki.anfragen.length = 0;
@@ -354,7 +357,7 @@ describe('(B3) Not-Aus gilt auch für Fach-Agenten, die Manni direkt startet (ru
     try {
       // `board` liest nur (läuft auch nach fremdem Text frei, lib/manni/gespraech-schutz.ts AGENTEN_LESEND) — der Fall, in dem run_agent wirklich startet.
       ki.folge.push(werkzeug(['run_agent', { agent: 'board', auftrag: 'NAHT Lage' }]), text('Erledigt.'));
-      const r = await rufe(kimmi.POST, '/api/kimmi', sitzung('person-a'), { message: 'Starte den Agent board für die Wochenlage', zoeFaden: 'neu' });
+      const r = await rufe(kimmi.POST, '/api/kimmi', sitzung('person-a'), { message: 'Starte den Agent board für die Wochenlage', space: 'business', zoeFaden: 'neu' });
       expect(r.status).toBe(200);
       expect(urls.filter(u => u.includes('/api/board')), 'Fach-Agent lief trotz Not-Aus').toEqual([]);
       const ergebnis = JSON.stringify(ki.anfragen.at(-1)?.messages ?? []);

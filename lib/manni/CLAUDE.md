@@ -378,3 +378,20 @@ laufend}` nur Business über `ROUTEN_BEREICH`“. Geblieben ist: die festen CEO-
   die Route). Art. 18 nie, schon verknüpft → nichts doppelt, Antworten nur Kennungen.
 - **Bühne `routine`** (nur Privat): Leser `routinenSichtbarFuer` + `spaceVonRoutine === 'privat'`, Adresse `WEG.routine(id)` (`?space=privat&r=`). Offen: die Routinen-Seite
   wertet `r` noch nicht aus (öffnet die Liste) — Hervorheben/Öffnen gehört in `components/os/RoutinenPlanerView.tsx`.
+
+## Vierte Runde: Sicherheit, Akquise-Ideen, Grafik (19.12.; Wächter `tests/sicherheit-1912.test.ts`, `tests/manni-befehle.test.ts`, `tests/manni-offene-faeden.test.ts`, `tests/manni-tagesbilanz.test.ts`, `tests/crm-einwaende.test.ts`, `tests/termin-brief.test.ts`)
+- **Ablauf per Satz ohne Modell:** `befehlErkennen(text, modus)` (lib/manni/befehle.ts, rein; `BEFEHL_ARTEN` je Bereich, höchstens `BEFEHL_MAX_ZEICHEN`) — nur ein Satz,
+  der GANZ ein Startbefehl ist; gestartet wird über `ablaufStarten` in `/api/kimmi` (Bereich = Modus des Gesprächs). Neue Art per Satz = Zeile in `BEFEHL_ARTEN`.
+- **Ja per Wort nach fremdem Text aus:** hat das Gespräch Text Dritter gelesen, zählt ein gesprochenes/geschriebenes „Ja“ nie als Freigabe (lib/manni/ja.ts) — nur der Klick.
+- **Gespräch braucht seinen Bereich:** `/api/kimmi` mit Thread ohne `space` (und ohne Bühne) → 400; `space` gewinnt vor `bereich`. Ein Konto „nur Business“ ist immer Business.
+  „Bereich wählen“ auf Privat für ein Konto „nur Business“ → 403 (fail-closed). Alte Pfade `/api/zoe|jarvis/*` zählen für die Bereichs-Tore wie `/api/manni/*`.
+- **Körper begrenzt lesen:** Routen lesen Text/Bytes NUR über `textBegrenzt`/`bytesBegrenzt` (lib/zugang/json-grenze.ts, Strom mit Grenze, 413) — nie `req.text()`/
+  `req.arrayBuffer()` (Wächter). Sprachaufnahmen: `tonArtErkannt` (Magic Bytes) vor ffmpeg, ffmpeg nur mit `-protocol_whitelist file`. Caddy begrenzt Webhooks auf 1 MB.
+  `/api/kimmi`: Nachricht ≤ 8.000, Kontext ≤ 4.000 Zeichen → 413 (`KIMMI_GRENZEN`), nie kürzen.
+- **Einwände** (`einwand_antwort`, lesen, nur Business): Regeln rein lib/crm/einwaende.ts, eigene Antworten je Haushalt im Business-Bestand `einwand-antworten--<haushalt>`
+  (EINE Schreibstelle einwaende-server.ts). **Termin-Brief** (`termin_brief`, lesen, nur eigene Business-Termine mit Bezug) über lib/crm/termin-brief(-server).ts, gekapselt.
+- **Offene Fäden** in der Runde (lib/manni/runde.ts: antwort · versprechen · nachbereitung · deal_still · freigabe) und `was_haengt`; nur Kennungen/Zahlen an das Modell.
+- **Tagesbilanz am Abend** (ab `ABEND_AB` = 17 Uhr Berlin): `GET /api/manni/tagesbilanz?space=` (filtert selbst, `modusDerAnfrage`), Regeln lib/manni/tagesbericht.ts,
+  gelesen nur `tagesbilanzLesen`; Karte `AbendBilanz` ersetzt abends das Morgen-Briefing (nur Zahlen und eigene Einträge, keine KI).
+- **Grafik:** Handlungen (Senden, Ja, Links) im Ton des Modus über `AKZENT_MODUS` (design.ts, `var(--vision-akzent)` — nie mit Alpha verketten); die Erde nimmt im Privat-Modus
+  `WELT_PRIVAT` (`Erde ton=…`, Motor `setzeFarben` ohne Neustart). Listen der rechten Spalte rollen in sich mit weichem Auslauf (`.vision-auslauf`).

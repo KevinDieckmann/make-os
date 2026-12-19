@@ -15,6 +15,10 @@
 // Subscription das Token signiert), GMAIL_PUSH_AUDIENCE (optional, Standard = die Webhook-Adresse). Anleitung: GOOGLE_GMAIL_EINRICHTEN.md.
 // `users.watch` läuft höchstens 7 Tage — der Takt erneuert ab 3 Tagen Restlaufzeit.
 
+import { textBegrenzt } from '@/lib/zugang/json-grenze';
+
+/** Höchstgröße einer Pub/Sub-Meldung (Google schickt wenige hundert Bytes). */
+const MELDUNG_MAX = 64 * 1024;
 import { createPublicKey, verify } from 'node:crypto';
 import { aussenAdresse } from '@/lib/innen';
 import { pruefe, fehlschlag, adresseNetz } from '@/lib/zugang/drossel';
@@ -124,14 +128,15 @@ export async function personZuPostfach(adresse: string): Promise<string | null> 
  * Eine Push-Meldung prüfen und — nur dann — einen Abgleich anstoßen (im Hintergrund, über `anstossen`). Gibt nie Daten zurück.
  * Ohne vollständige Einrichtung oder bei falschem Token: 403 (Fehlversuche je Netz gedrosselt).
  */
-export async function pushVerarbeiten(req: { headers: { get(n: string): string | null }; text(): Promise<string> }, anstossen: (person: string) => void, jetzt = Date.now()): Promise<PushErgebnis> {
+export async function pushVerarbeiten(req: Request, anstossen: (person: string) => void, jetzt = Date.now()): Promise<PushErgebnis> {
   const netz = `gpush:${adresseNetz(req as unknown as Request)}`;
   if (!pruefe(netz, jetzt).erlaubt) return { status: 429 };
   const konfig = pushKonfig();
   if (!konfig || !(await oidcPruefen(req.headers.get('authorization'), konfig, jetzt))) { fehlschlag(netz, jetzt, 10); return { status: 403 }; }
   let adresse = '';
   try {
-    const roh = JSON.parse(await req.text()) as { message?: { data?: string } };
+    // Strom mit Grenze — nie mehr als MELDUNG_MAX lesen; zu groß zählt wie ein kaputter Körper (400).
+    const roh = JSON.parse(await textBegrenzt(req, MELDUNG_MAX)) as { message?: { data?: string } };
     const daten = JSON.parse(Buffer.from(String(roh.message?.data ?? ''), 'base64').toString('utf8')) as { emailAddress?: string };
     adresse = String(daten.emailAddress ?? '');
   } catch { return { status: 400 }; }

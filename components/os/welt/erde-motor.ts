@@ -57,6 +57,8 @@ export interface ErdeMotor {
   setzeBoegen(b: readonly ErdeBogen[]): void;
   setzeNetz(n: ErdeOptionen['netz']): void;
   setzeSonne(s: Vec3 | undefined): void;
+  /** Andere Farben der Ebene (Orte, Bögen, Netz) — z. B. beim bewussten Wechsel des Modus von Vision Control; ohne Neustart des Motors. */
+  setzeFarben(f: ErdeOptionen['farben']): void;
   /** Ein beliebiger Ort der Erde auf der Fläche — im Stand der laufenden Fahrt. */
   ort(lat: number, lon: number, hoch?: number): SchirmPunkt;
   /** Wo die Kamera gerade steht. */
@@ -518,6 +520,7 @@ export function starteErde(leinwand: HTMLCanvasElement, ebene: HTMLCanvasElement
     },
     setzeNetz(n) { netz = n; zeichneJetzt(); },
     setzeSonne(s) { sonne = norm3(s ?? SONNE_VORGABE); zeichneJetzt(); },
+    setzeFarben(f) { opt.farben = f; zeichneJetzt(); },
     ort: (lat, lon, hoch = 1) => aufSchirm(P, lat, lon, hoch),
     blick: () => ({ ...fahrt.ist }),
     messung: () => ({ bilder, mittelMs, puffer: `${leinwand.width}x${leinwand.height}`, stufe, webgl }),

@@ -43,6 +43,18 @@ const T = (...alt: string[]) => new RegExp(`(?:${alt.join('|')})`, 'iu');
 /** Eines von mehreren Mustern. */
 const ODER = (...r: RegExp[]) => new RegExp(r.map(x => `(?:${x.source})`).join('|'), 'iu');
 
+/**
+ * Ein Einwand im Verkaufsgespräch (19.12., `einwand_antwort`): ausdrücklich („Einwand“, „was antworte ich“) oder ein typischer Satz, der berichtet wird
+ * („er hat gesagt …“, „zu teuer“, „kein Budget“, „schon einen Anbieter“, „schicken Sie Unterlagen“). Nur zum Wählen des Werkzeugs — die Einordnung
+ * selbst macht lib/crm/einwaende.ts.
+ */
+const EINWAND = ODER(
+  W('einw(a|ä)nd', 'was (antworte|sage|entgegne|erwidere) ich', 'wie (antworte|reagiere|kontere) ich', 'was soll ich (darauf |dazu )?(antworten|sagen)',
+    'zu teuer', 'kein(en)? budget', 'kein interesse', 'schon (einen|eine) (anbieter|agentur|dienstleister|partner)', 'schicken sie (mir )?(mal )?(infos|unterlagen)',
+    'woher haben sie (meine|unsere|die)'),
+  W('(er|sie) (hat )?(gesagt|sagt|meint|meinte)', 'hat (er|sie) gesagt', '(der|die) (kunde|kundin|interessent|interessentin) (hat )?(gesagt|sagt|meint)'),
+);
+
 export const MANNI_BEREICHE: readonly ManniBereich[] = [
   // Vision Control (13.12.): das Lagebild der Firma — je Bereich das wichtigste Lese-Werkzeug, damit Manni alles in EINER Runde parallel holt.
   { id: 'lagebild', muster: W('lagebild', 'lage der firma', 'was ist los', 'wie stehen wir', 'wie steht die firma', 'überblick', 'ueberblick', 'gesamtbild', 'was ist dran', 'was brennt', 'was hängt', 'was haengt', 'liegen geblieben'),
@@ -55,11 +67,13 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
     werkzeuge: ['stammdaten_lage', 'angebote_lage', 'mandate_lage', 'crm_vorschlag'] },
   // 19.12.: Meeting nachbereiten — was ein Gespräch ergeben hat (Meeting-Agent über run_agent, Termin dazu, Wissen).
   { id: 'meeting', muster: W('meeting', 'transkript', 'protokoll vo[mn]', 'was hat .{1,60} ergeben', 'nachbereit', 'call mit', 'gespräch mit', 'gespraech mit'),
-    werkzeuge: ['termine_lesen', 'run_agent', 'termin_verknuepfen', 'suche_wissen', 'notiz_anlegen'] },
-  { id: 'vertrieb', muster: W(`leads?${E}`, `deals?${E}`, 'pipeline', 'angebot', 'power ?hour', 'kund', 'kontakt', 'firm', 'anruf', 'telefon', `crm${E}`, 'markttraktion', 'vertrieb', `sales${E}`, 'akquise', 'qualifizier', 'nachfass', 'follow[- ]?up', 'mandat', 'ansprache', 'übergeb', 'chance', `sql${E}`, `mql${E}`, 'win ?rate', 'brevo', 'wer ist (heute |gerade |jetzt )?dran'),
+    // 19.12.: termin_brief (Gesprächsvorbereitung per Regel, nur Business) direkt nach termine_lesen.
+    werkzeuge: ['termine_lesen', 'termin_brief', 'run_agent', 'termin_verknuepfen', 'suche_wissen', 'notiz_anlegen'] },
+  { id: 'vertrieb', muster: ODER(EINWAND, W(`leads?${E}`, `deals?${E}`, 'pipeline', 'angebot', 'power ?hour', 'kund', 'kontakt', 'firm', 'anruf', 'telefon', `crm${E}`, 'markttraktion', 'vertrieb', `sales${E}`, 'akquise', 'qualifizier', 'nachfass', 'follow[- ]?up', 'mandat', 'ansprache', 'übergeb', 'chance', `sql${E}`, `mql${E}`, 'win ?rate', 'brevo', 'wer ist (heute |gerade |jetzt )?dran', 'gesprächsvorbereitung', 'gespraechsvorbereitung')),
     // Die ersten 13 passen neben den Kern — darunter alle, die es NUR bei Manni gibt (notieren, Deal, übergeben, Kontakt suchen, Wochenbericht);
     // was danach kommt, haben auch die Heads (Sales, Kundenerfolg) und rückt nur nach, wenn Platz ist (genannte Gegenstände: VERTRIEB_VORNE).
-    werkzeuge: ['crm_lage', 'crm_suche', 'kontakt_akte', 'pipeline', 'notiere_kontakt', 'sales_lage', 'crm_vorschlag', 'chance_anlegen', 'uebergeben', 'suche_kontakt', 'firma_akte', 'entwurf_ansprache', 'vertrieb_woche', 'angebote_lage', 'mandate_lage', 'fulfillment_lage', 'setze_kunde', 'qualifizierung_lage', 'brevo_lage'] },
+    // 19.12.: einwand_antwort am Ende (höchstens 20 je Bereich); genannt rückt es über VERTRIEB_VORNE nach vorn, ebenso termin_brief (steht in kalender/meeting).
+    werkzeuge: ['crm_lage', 'crm_suche', 'kontakt_akte', 'pipeline', 'notiere_kontakt', 'sales_lage', 'crm_vorschlag', 'chance_anlegen', 'uebergeben', 'suche_kontakt', 'firma_akte', 'entwurf_ansprache', 'vertrieb_woche', 'angebote_lage', 'mandate_lage', 'fulfillment_lage', 'setze_kunde', 'qualifizierung_lage', 'brevo_lage', 'einwand_antwort'] },
   // 18.12.: `brevo_lage` (Zustand der Brevo-Anbindung, nur Zahlen) — Wörter brevo, mailing, formular dazu.
   { id: 'marketing', muster: W('kampagne', 'newsletter', 'beitr(ag|äge)', 'linkedin', `posts?${E}`, 'posting', 'marketing', 'segment', 'content', 'sichtbarkeit', `social${E}`, 'brevo', 'mailing', 'formular', 'redaktion'),
     // 18.12. (A3): netzwerk_lage (Redaktionsplan, Kampagnen nur als Kennungen/Zahlen), kampagne_zuordnen (interner Handgriff).
@@ -92,7 +106,8 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
       // 19.12.: „Fokusblock“, „Sportblock“, „Arbeitsblock“, „Kundentermin“ — Zusammensetzungen.
       T('\\p{L}{2,}block', '\\p{L}{2,}termin')),
     // 18.12.: Termine lesen und als Karte vorbereiten (anlegen · verschieben · absagen); Wörter absag, einlad, meeting, treffen dazu.
-    werkzeuge: ['termin_vorbereiten', 'termine_lesen', 'plan_block', 'kapazitaet_lage', 'termin_verknuepfen'] },
+    // 19.12.: termin_brief (Gesprächsvorbereitung per Regel, nur Business — in Privat lehnt die Hülle es ab) direkt nach termine_lesen.
+    werkzeuge: ['termin_vorbereiten', 'termine_lesen', 'termin_brief', 'plan_block', 'kapazitaet_lage', 'termin_verknuepfen'] },
   { id: 'aufgaben', muster: W('aufgabe', 'todo', 'to-do', 'erledig', 'projekt', 'unterlage', 'datei', 'dokument', 'überfällig', 'ueberfaellig', 'verschieb', 'priorit', 'zuweis', 'zuständig', 'was steht an', 'abhak', `hak${E}`, 'umhäng', 'umhaeng',
       // 19.12.: getrennte Verbform „Hake die Meditation ab“, „Hak das mal ab“.
       `hak(e|t|en)?\\s.{1,60}?\\sab${E}`),
@@ -151,7 +166,8 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
       '(monatsabschluss|mahnungen|follow[- ]?ups|power ?hour)\\s.{0,30}?(machen|starten|durchgehen)',
       'bereite?\\s.{0,40}?events?\\s.{0,30}?vor', 'events?\\s.{0,30}?(vorbereiten|nachbereiten)',
       'inbox[- ]?(durchgang|zero)', 'inbox (mit mir )?durch', 'mails? (mit mir )?durch', 'posteingang (mit mir )?durch', 'tag starten', 'starte?n? (den|meinen|unseren) tag', 'tagesstart', 'top ?-?3 festlegen'),
-    werkzeuge: ['ablauf_lage', 'ablauf_weiter', 'ablauf_starten'] },
+    // 19.12.: einwand_antwort — der Einwand mitten in der Power Hour (Antwortvorschläge per Regel, nur lesen).
+    werkzeuge: ['ablauf_lage', 'ablauf_weiter', 'ablauf_starten', 'einwand_antwort'] },
 ];
 
 export interface WahlEingabe {
@@ -198,6 +214,9 @@ const VERTRIEB_VORNE: readonly { muster: RegExp; werkzeug: string }[] = [
   { muster: W('mandat'), werkzeug: 'mandate_lage' },
   { muster: W('qualifizier', `sql${E}`, `mql${E}`), werkzeug: 'qualifizierung_lage' },
   { muster: W('power ?hour', 'anruf', 'telefon', 'wen soll', 'wer ist (heute |gerade |jetzt )?dran'), werkzeug: 'sales_lage' },
+  // 19.12.: ein berichteter Einwand → einwand_antwort; Gesprächsvorbereitung → termin_brief.
+  { muster: EINWAND, werkzeug: 'einwand_antwort' },
+  { muster: W('gesprächsvorbereitung', 'gespraechsvorbereitung', 'auf (den|das|unser|mein) (termin|gespräch|gespraech|meeting)'), werkzeug: 'termin_brief' },
 ];
 
 /** Welche Bereiche ein Zug trifft — in der Reihenfolge, in der sie im Text vorkommen (die aktuelle Frage vor den früheren). */

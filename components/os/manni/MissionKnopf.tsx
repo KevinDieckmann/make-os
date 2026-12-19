@@ -8,10 +8,12 @@ import { useMission } from './useMission';
 import { assistentName } from '@/lib/make-one/assistent';
 
 const ASSISTENT_NAME = assistentName();
-import { FARBE, TIEF, TYP } from '@/lib/make-one/design';
+import { FARBE, TIEF, TYP, VISION } from '@/lib/make-one/design';
 
 export function MissionKnopf() {
-  const { an, moeglich, umschalten } = useMission();
+  const { an, moeglich, modus, umschalten } = useMission();
+  // Grafik 19.12.: der Knopf trägt den Ton des Modus (Business Petrol, Privat warm) — wie Vision Control selbst.
+  const ton = VISION[modus].akzent;
   // ⌘⇧M (Strg⇧M) schaltet Vision Control von überall (Audit 18.12.) — nur, wo es möglich ist (Business).
   useEffect(() => {
     if (!moeglich) return;
@@ -26,10 +28,10 @@ export function MissionKnopf() {
       title={an ? 'Vision Control verlassen (⌘⇧M)' : `Vision Control — alles im Gespräch mit ${ASSISTENT_NAME} (⌘⇧M)`} aria-keyshortcuts="Meta+Shift+M"
       style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'inherit' }}>
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 }}>
-        <div className="kopf-rund" style={{ display: 'grid', placeItems: 'center', borderRadius: '50%', border: `1px solid ${an ? TIEF.rand(FARBE.aktiv) : FARBE.linieWeich}`, background: an ? TIEF.flaeche(FARBE.aktiv) : FARBE.flaeche }}>
+        <div className="kopf-rund" style={{ display: 'grid', placeItems: 'center', borderRadius: '50%', border: `1px solid ${an ? TIEF.rand(ton) : FARBE.linieWeich}`, background: an ? TIEF.flaeche(ton) : FARBE.flaeche }}>
           <ManniFigur zustand={an ? 'freut' : 'ruhig'} groesse={30} />
         </div>
-        <span className="wachstum-kopf-label" style={{ fontSize: TYP.mikro, color: an ? FARBE.aktiv : FARBE.inkLeise }}>{ASSISTENT_NAME}</span>
+        <span className="wachstum-kopf-label" style={{ fontSize: TYP.mikro, color: an ? ton : FARBE.inkLeise }}>{ASSISTENT_NAME}</span>
       </div>
     </button>
   );

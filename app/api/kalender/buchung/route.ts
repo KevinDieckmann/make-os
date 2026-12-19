@@ -33,6 +33,7 @@
 // S1 (29.09.): Protokoll mit `werAus(req)` (nur Kennungen), Körper höchstens 64 KB (413), Seiten mit Stand (`stand` =
 // `geaendert` der gelesenen Fassung, sonst 409), `seite.person` muss im Haushalt des Inhabers sein (#13).
 
+import { textBegrenzt, AnfrageZuGross } from '@/lib/zugang/json-grenze';
 import { NextResponse } from 'next/server';
 import { kalenderZugang, KEIN_KALENDER } from '@/lib/kalender/zugang';
 import { bauPruefen } from '@/lib/bau/pruefen';
@@ -103,8 +104,8 @@ export async function POST(req: Request) {
   const wer = werAus(req);
   let b: Record<string, unknown>;
   try {
-    const text = await req.text();
-    if (text.length > MAX_BYTES) return ZU_GROSS(MAX_BYTES);
+    let text: string;
+    try { text = await textBegrenzt(req, MAX_BYTES); } catch (e) { if (e instanceof AnfrageZuGross) return ZU_GROSS(MAX_BYTES); throw e; }
     const j = JSON.parse(text);
     if (!j || typeof j !== 'object' || Array.isArray(j)) return nein('Kein JSON.');
     b = j as Record<string, unknown>;
