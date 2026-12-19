@@ -18,7 +18,10 @@ import { Karte, Ueberschrift, Liste, Zeile, Knopf, Punkt } from '../ui';
 
 import { useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Seite, Hinweis, LEUCHT } from '../ui';
+import { Seite, Hinweis, LEUCHT, AntwortKopf } from '../ui';
+import { mandateKopf } from '@/lib/crm/mandate-kopf';
+import { antwortKopfErklaerung } from '@/lib/erklaerungen/antwort-kopf';
+import { localDay } from '@/lib/zeit';
 import { FARBE as C, TYP } from '@/lib/make-one/design';
 import { mandateOrt, markttraktion } from '@/lib/crm/adresse';
 import { PRODUKTE_WERKZEUG } from '@/lib/make-one/werkzeuge';
@@ -60,6 +63,7 @@ export function ProdukteMandate() {
       <MandateUebersicht api={api} zuKontakt={zuKontakt}
         hinweise={<>
           {api.fehler && <Hinweis art="kritisch">{api.fehler}</Hinweis>}
+          <MandateKopf api={api} />
           {/* Fulfillment (10.10.): „Kundenonboarding starten“ für unterschriebene Mandate ohne Fall (Paket C1; bis dahin leer). */}
           <OnboardingHinweis api={api} />
           <GewonneneOhneMandat api={api} />
@@ -83,6 +87,14 @@ export function ProdukteMandate() {
 }
 
 /** Gewonnene Deals, aus denen noch kein Mandat entstanden ist (26.09.) — ein Klick legt es an. */
+/** Antwort zuerst (19.12.): aktive Mandate, was ausläuft, welches Review fällig ist — rechnet in lib/crm/mandate-kopf.ts. */
+function MandateKopf({ api }: { api: ReturnType<typeof useCrm> }) {
+  const crm = api.crm;
+  if (!crm) return null;
+  const ohne = crm.stand.chancen.filter(c => c.stufe === 'gewonnen' && !crm.stand.mandate.some(m => m.chanceId === c.id)).length;
+  return <AntwortKopf daten={mandateKopf(crm.stand.mandate, ohne, localDay())} erklaerung={antwortKopfErklaerung} label="Mandate — Antwort zuerst" />;
+}
+
 function GewonneneOhneMandat({ api }: { api: ReturnType<typeof useCrm> }) {
   const router = useRouter();
   const mandatFenster = useMandatAnlegen(api);

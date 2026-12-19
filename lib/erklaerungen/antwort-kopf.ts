@@ -112,6 +112,22 @@ export const ANTWORT_KOPF_TEXTE = {
     beispiel: 'Vier Routinen sind heute dran, zwei abgehakt — hier steht „2/4“.',
     tun: 'Offene Routinen direkt darunter abhaken.',
   },
+  // ── Produkte & Mandate ──
+  'man.aktiv': {
+    wie: 'Mandate im Status „aktiv“ und die Summe ihrer Monatshonorare (Honorar je Monat; einmalige und Tageshonorare zählen hier nicht).',
+    beispiel: 'Drei aktive Mandate mit 2.000 €, 1.500 € und einem Tageshonorar — hier steht „3“ und „3.500 € Honorar im Monat“.',
+    tun: 'Fehlt ein Honorar, im Mandat unter Honorar nachtragen.',
+  },
+  'man.endet': {
+    wie: 'Aktive Mandate, deren Laufzeit in den nächsten 60 Tagen endet.',
+    beispiel: 'Ein Mandat endet am 31.03., heute ist der 15.02. — es zählt hier mit.',
+    tun: 'Rechtzeitig über Verlängerung oder Abschluss sprechen und das Ende im Mandat anpassen.',
+  },
+  'man.review': {
+    wie: 'Aktive Mandate, deren nächstes Review heute oder früher fällig ist.',
+    beispiel: 'Das Review war für letzten Freitag geplant und ist noch nicht verschoben — es zählt hier mit.',
+    tun: 'Review führen und im Mandat das nächste Datum setzen.',
+  },
 } satisfies Record<string, KennzahlText>;
 
 /** Erklärung zu einer Zahl im Kopf „Antwort zuerst“ (für `AntwortKopf erklaerung`). */
