@@ -257,6 +257,8 @@ export function StadtBlick({ modus }: { modus: MissionModus }) {
   const [kartenZiel, setKartenZiel] = useState<LuftbildProps['ziel']>(null);
   const [zeigeOrt, setZeigeOrt] = useState<string | null>(null);
   const [faktNr, setFaktNr] = useState(0);
+  // „Heute in …“: zuerst nur die neueste Meldung (die Karte bleibt klein und verdeckt keine Orte) — der Rest klappt auf Wunsch auf.
+  const [alleMeldungen, setAlleMeldungen] = useState(false);
   const zurueckRef = useRef<HTMLButtonElement>(null);
   const zaehler = useRef(0);
 
@@ -284,6 +286,7 @@ export function StadtBlick({ modus }: { modus: MissionModus }) {
   // Ort wählen: erst die Übersicht zum Ort fliegen lassen, dann das Luftbild des Ortes darüber einblenden.
   const ortWaehlen = useCallback((id: string | null) => {
     setFaktNr(0);
+    setAlleMeldungen(false);
     zaehler.current += 1;
     if (!id) {
       setZeigeOrt(null);
@@ -352,9 +355,12 @@ export function StadtBlick({ modus }: { modus: MissionModus }) {
   return (
     <div role="dialog" aria-modal="true" aria-label={`Stadt-Blick ${stadt.name}`} data-stadt-blick={zeigeOrt ? 'ort' : 'stadt'}
       style={{ position: 'fixed', inset: 0, zIndex: 80, background: STADT_BLICK.grund, overflow: 'hidden', animation: 'vision-einblenden .5s ease both' }}>
-      <Luftbild key={`karte-${stadt.id}`} vorschau={bildAdresse(stadt.id, KARTE, '2k')} scharf={handy ? null : bildAdresse(stadt.id, KARTE, '8k')}
-        format={stadt.karte.breiteM / stadt.karte.hoeheM} pins={zeigeOrt ? [] : pins.filter(p => !p.rand)} aktiv={offen.ort} hover={hover} beiPin={ortWaehlen} beiHover={setHover}
-        ziel={kartenZiel} ruhig={ruhig} akzent={akzent} label={`Luftbild ${stadt.name}`} />
+      {/* Am Handy liegt die Karte der Stadt im oberen Teil — die Infokarte unten verdeckt sie nicht (das Ortsbild darüber bleibt Vollbild). */}
+      <div style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: handy ? '42%' : 0 }}>
+        <Luftbild key={`karte-${stadt.id}`} vorschau={bildAdresse(stadt.id, KARTE, '2k')} scharf={handy ? null : bildAdresse(stadt.id, KARTE, '8k')}
+          format={stadt.karte.breiteM / stadt.karte.hoeheM} pins={zeigeOrt ? [] : pins.filter(p => !p.rand)} aktiv={offen.ort} hover={hover} beiPin={ortWaehlen} beiHover={setHover}
+          ziel={kartenZiel} ruhig={ruhig} akzent={akzent} label={`Luftbild ${stadt.name}`} />
+      </div>
       {ort && (
         <div key={ort.id} style={{ position: 'absolute', inset: 0, animation: 'vision-einblenden .9s ease both' }}>
           <Luftbild vorschau={bildAdresse(stadt.id, ort.id, '2k')} scharf={handy || !ort.scharf ? null : bildAdresse(stadt.id, ort.id, '8k')}
@@ -408,14 +414,14 @@ export function StadtBlick({ modus }: { modus: MissionModus }) {
 
       {/* Fakt */}
       <div aria-live="polite" style={{ position: 'absolute', left: handy ? 14 : 32, right: handy ? 14 : undefined, bottom: handy ? 16 : 36, maxWidth: handy ? undefined : 'min(520px, 38vw)' }}>
-        <div style={{ padding: handy ? '16px 18px' : '22px 26px', borderRadius: 22, background: STADT_BLICK.glas, border: `1px solid ${STADT_BLICK.rand}`, backdropFilter: 'blur(16px)', maxHeight: handy ? '52vh' : '62vh', overflowY: 'auto' }}>
+        <div style={{ padding: handy ? '16px 18px' : '22px 26px', borderRadius: 22, background: STADT_BLICK.glas, border: `1px solid ${STADT_BLICK.rand}`, backdropFilter: 'blur(16px)', maxHeight: handy ? '50vh' : '62vh', overflowY: 'auto' }}>
           <div style={{ fontSize: 12, letterSpacing: '.2em', textTransform: 'uppercase', color: akzent }}>{ort ? 'Wusstest du?' : 'Die Stadt'}</div>
           <h2 style={{ margin: '8px 0 10px', fontSize: handy ? 24 : 'clamp(26px, 2.4vw, 38px)', fontWeight: 300, letterSpacing: '-.02em', lineHeight: 1.1, color: FARBE.ink }}>{ort ? ort.name : stadt.name}</h2>
           {fakt && <p key={`${zeigeOrt}-${faktNr}`} style={{ margin: 0, fontSize: 16, lineHeight: 1.55, color: FARBE.inkDim, animation: 'vision-einblenden .6s ease both' }}>{fakt}</p>}
           {zuZeigen.length > 0 && (
             <div style={{ marginTop: 16, paddingTop: 14, borderTop: `1px solid ${STADT_BLICK.rand}` }}>
               <div style={{ fontSize: 12, letterSpacing: '.2em', textTransform: 'uppercase', color: akzent }}>{ort ? 'Heute hier' : `Heute in ${stadt.name}`}</div>
-              {zuZeigen.map((m, i) => {
+              {(alleMeldungen ? zuZeigen : zuZeigen.slice(0, 1)).map((m, i) => {
                 const ziel = !ort && m.ortId ? stadt.orte.find(o => o.id === m.ortId) ?? null : null;
                 return (
                   <div key={i} style={{ marginTop: 10, fontSize: 15, lineHeight: 1.45, color: FARBE.inkDim }}>
@@ -425,6 +431,12 @@ export function StadtBlick({ modus }: { modus: MissionModus }) {
                   </div>
                 );
               })}
+              {zuZeigen.length > 1 && (
+                <button type="button" aria-expanded={alleMeldungen} onClick={() => setAlleMeldungen(x => !x)}
+                  style={{ ...knopf, minHeight: 44, marginTop: 10, padding: '0 14px', fontSize: 13, color: akzent }}>
+                  {alleMeldungen ? 'Weniger zeigen' : `+ ${zuZeigen.length - 1} weitere Meldung${zuZeigen.length - 1 === 1 ? '' : 'en'}`}
+                </button>
+              )}
             </div>
           )}
           <div style={{ display: 'flex', gap: 8, marginTop: 16, flexWrap: 'wrap' }}>
