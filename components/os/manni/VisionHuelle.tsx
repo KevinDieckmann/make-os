@@ -102,10 +102,23 @@ function ErdHintergrund({ lage, modus, handy }: { lage: 'ruhe' | 'offen'; modus:
     window.addEventListener(WELT_FOKUS_EREIGNIS, an);
     return () => window.removeEventListener(WELT_FOKUS_EREIGNIS, an);
   }, []);
+  // Klarer Bildschirm (Inhaber 19.12.): spricht Manni (Blase sichtbar), rückt die Bühne samt Erde nach links — die Antwort steht frei daneben.
+  // Gelesen am <html> (Merkmale aus klar-buehne.ts), damit die Erde genau mit der Bühne gleitet (CSS: .vision-ruhe translate -22vw).
+  const [ausweichen, setAusweichen] = useState(false);
+  useEffect(() => {
+    const h = document.documentElement;
+    const lies = () => setAusweichen(h.dataset.visionAnsicht === 'klar' && h.dataset.klarBlase === 'an');
+    lies();
+    const mo = new MutationObserver(lies);
+    mo.observe(h, { attributes: true, attributeFilter: ['data-klar-blase', 'data-vision-ansicht'] });
+    return () => mo.disconnect();
+  }, []);
   const imBriefing = !!fokus && lage === 'ruhe' && !handy;
   const blick = handy
     ? { lon: modus === 'privat' ? 11 : -18, lat: 30, radius: flaeche.hoehe * 0.6, x: flaeche.breite * 0.5, y: flaeche.hoehe * 1.05, alpha: 0.5 }
-    : imBriefing ? briefingBlick(fokus!, flaeche) : erdBlick(lage, modus, flaeche);
+    : imBriefing ? briefingBlick(fokus!, flaeche)
+    : ausweichen && lage === 'ruhe' ? ausweichBlick(erdBlick(lage, modus, { ...flaeche, mitteX: flaeche.mitteX - flaeche.breite * 0.22 }))
+    : erdBlick(lage, modus, flaeche);
   return (
     <div className="vision-himmel" aria-hidden style={{ background: VISION[modus].himmel }}>
       <Erde blick={blick} ton={modus === 'privat' ? WELT_PRIVAT : undefined} netz={modus === 'business' && !handy} sonne={SONNE[modus]} fps={handy ? 4 : lage === 'ruhe' ? 30 : 24}
@@ -115,6 +128,9 @@ function ErdHintergrund({ lage, modus, handy }: { lage: 'ruhe' | 'offen'; modus:
     </div>
   );
 }
+
+/** Die Erde beim Ausweichen: so klein wie die Bühne (CSS scale .86), damit Gruß und Erde zusammenbleiben. */
+const ausweichBlick = <T extends { radius: number }>(b: T): T => ({ ...b, radius: b.radius * 0.86 });
 
 /** Lichtstrom: eine weiche Kurve von Manni (Gespräch) zur aktiven Fläche — nur offen (in Ruhe IST Manni die Mitte). */
 function Lichtstrom({ lage, modus }: { lage: 'ruhe' | 'offen'; modus: 'business' | 'privat' }) {

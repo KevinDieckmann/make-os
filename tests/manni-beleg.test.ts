@@ -50,3 +50,24 @@ describe('Merksatz korrigieren', () => {
     fs.rmSync(ordner, { recursive: true, force: true });
   });
 });
+
+describe('Beleg aus früheren Antworten (20.12.)', () => {
+  it('„Gleicher Stand wie eben“: Zahlen einer früheren belegten Antwort gelten als belegt', async () => {
+    const { belegPruefen, fruehereBelege } = await import('@/lib/manni/beleg');
+    const frueher = fruehereBelege([{ rolle: 'person', text: 'Wie stehen wir?' }, { rolle: 'agent', von: 'zoe', text: 'Kasse 48.000 €, Pipeline 81.120 € offen.' }]);
+    expect(belegPruefen('Gleicher Stand: Kasse 48.000 €, Pipeline 81.120 €.', ['Und jetzt?', ...frueher]).ohneBeleg).toEqual([]);
+  });
+  it('eine damals unbelegte Zahl wird durch Wiederholen nicht belegt', async () => {
+    const { belegPruefen, fruehereBelege } = await import('@/lib/manni/beleg');
+    const frueher = fruehereBelege([{ rolle: 'agent', text: 'Umsatz 12.345 € und Kasse 48.000 €.', ohneBeleg: ['12.345 €'] }]);
+    expect(belegPruefen('Umsatz 12.345 €, Kasse 48.000 €.', frueher).ohneBeleg).toEqual(['12.345 €']);
+  });
+});
+
+describe('Einheiten nur als ganzes Wort (20.12.)', () => {
+  it('„6 Karten“ ist keine Zahl „6 K“ (= 6.000), „5 Euro“ bleibt Geld', () => {
+    expect(zahlenAus('6 Karten warten, 3 Kontakte')).toEqual([]);
+    expect(zahlenAus('Es sind 12 k offen').map(z => z.wert)).toEqual([12000]);
+    expect(zahlenAus('Preis 5 Euro').map(z => z.art)).toEqual(['geld']);
+  });
+});

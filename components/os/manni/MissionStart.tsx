@@ -147,13 +147,13 @@ function Ruhe({ modus }: { modus: MissionModus }) {
   // Tagesbilanz (19.12.): ab 17 Uhr Berliner Zeit statt des Briefings die Bilanz des Tages — ein laufendes Briefing wird dabei nie unterbrochen.
   const abend = !!jetzt && istAbend(jetzt) && !briefing;
   return (
-    <section className="vision-ruhe" aria-label="Vision Control" style={briefing ? { alignItems: 'flex-start' } : undefined}>
+    <section className="vision-ruhe" aria-label="Vision Control" data-briefing={briefing ? 'an' : undefined} style={briefing ? { alignItems: 'flex-start' } : undefined}>
       {!briefing && <LichtManni zustand="ruhig" groesse={gross ? 300 : 220} modus={modus} anker="gross" />}
       {!briefing && <h1 className="vision-gruss">{jetzt ? grussFuer(berlinerStunde(jetzt)) : ' '}</h1>}
       {!briefing && <p className="vision-datum">{jetzt ? datumZeile(jetzt) : ' '}</p>}
       {!briefing && <EineZahl modus={modus} />}
       <HandyEinstieg modus={modus} />
-      {abend ? <AbendBilanz modus={modus} /> : <MorgenBriefing modus={modus} beiLauf={setBriefing} />}
+      {abend ? <div className="vision-bilanz" style={{ width: '100%', display: 'contents' }}><AbendBilanz modus={modus} /></div> : <MorgenBriefing modus={modus} beiLauf={setBriefing} />}
       {!briefing && <p className="vision-hinweis">{modus === 'privat' ? `Sag ${ASSISTENT_NAME} links, worum es geht — Gesundheit, Routinen, Familie oder Haushalt.` : `Sag ${ASSISTENT_NAME} links, was zu tun ist — er holt die Ansicht in die Mitte und zeigt jeden Schritt.`}</p>}
     </section>
   );

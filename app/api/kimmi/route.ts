@@ -76,7 +76,7 @@ import { headImBereich } from '@/lib/agenten/sicht';
 import { fachAgentInSicht } from '@/lib/agenten/werkzeuge';
 import { istFadenId } from '@/lib/agenten/faeden';
 import { GRENZEN } from '@/lib/agenten/typen';
-import { belegPruefen } from '@/lib/manni/beleg';
+import { belegPruefen, fruehereBelege } from '@/lib/manni/beleg';
 import { eigenerManniFaden, manniAntwortAnhaengen, manniFadenFuer, manniHinweisAnhaengen, manniVerlaufUebernehmen, type ManniZug } from '@/lib/agenten/manni-faden';
 import { einmalig } from '@/lib/store/anfragen';
 import { haushaltsSpeicher } from '@/lib/aufgaben/sicht';
@@ -709,7 +709,7 @@ export async function POST(req: Request) {
       const reply = [aus.text || fallback, ...researchSaetze].join('\n\n');
       // Manni-Thread: Antwort anhängen, Marken des Zugs festhalten (nur ODER — einmal fremd gelesen, bleibt das Gespräch es).
       // Belegpflicht (18.12.): Zahlen der Antwort gegen das, was die Werkzeuge in DIESEM Zug geliefert haben (und die Frage) — nur ein Hinweis.
-      const ohneBeleg = aus.text ? belegPruefen(aus.text, [...aus.werkzeugTexte, message]).ohneBeleg : [];
+      const ohneBeleg = aus.text ? belegPruefen(aus.text, [...aus.werkzeugTexte, message, ...(zug ? fruehereBelege(zug.faden.nachrichten) : [])]).ohneBeleg : [];
       const angehaengt = zug ? await manniAntwortAnhaengen(person, zug.faden.id, reply, { ki: !!aus.text, werkzeuge, ...marken, kostenCent: aus.cent, ohneBeleg }) : null;
       const nachrichtId = angehaengt?.nachrichten.at(-1)?.id;
       const stapelOffen = await offeneAnzahlFuer(person, gespraechBereich).catch(() => 0);

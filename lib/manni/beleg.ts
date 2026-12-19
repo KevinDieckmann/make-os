@@ -10,7 +10,7 @@
 export interface Zahl { wert: number; text: string; art: 'geld' | 'prozent' | 'zahl' }
 
 const DATUM = /\b\d{1,2}\.\d{1,2}\.(?:\d{2,4})?|\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}:\d{2}(?::\d{2})?\b/g;
-const ZAHL = /(?<![\w.,])(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d+))?(?:\s?(Mio\.?|Tsd\.?|k))?(?:\s?(€|EUR|Euro|%|Prozent))?/gi;
+const ZAHL = /(?<![\w.,])(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d+))?(?:\s?(Mio\.?|Tsd\.?|k)(?![a-zäöüß]))?(?:\s?(€|EUR|Euro|%|Prozent)(?![a-zäöüß]))?/gi;
 /** Ab hier zählt auch eine Zahl ohne Einheit (darunter sind es meist Mengen, Tage, Nummern). */
 export const BELEG_AB = 1000;
 /** Höchstens so viele Fundstellen in der Anzeige. */
@@ -77,4 +77,17 @@ export function belegHinweis(ohneBeleg: readonly string[]): string | null {
   return ohneBeleg.length === 1
     ? `Die Zahl ${ohneBeleg[0]} steht so nicht in den abgerufenen Daten — bitte prüfen.`
     : `${ohneBeleg.length} Zahlen stehen so nicht in den abgerufenen Daten (${ohneBeleg.join(' · ')}) — bitte prüfen.`;
+}
+
+/**
+ * Belegte Zahlen aus früheren Antworten desselben Gesprächs (20.12., Fehlalarm im Bild: „Gleicher Stand wie eben“ ohne neuen Werkzeugaufruf meldete
+ * jede Zahl als ohne Beleg). Eine frühere Antwort zählt als Quelle — aber OHNE die Zahlen, die schon damals ohne Beleg waren, sonst würde eine
+ * unbelegte Zahl durch Wiederholen „belegt“. Nur die letzten `n` Antworten von Manni.
+ */
+export function fruehereBelege(nachrichten: readonly { rolle: string; von?: string; text: string; ohneBeleg?: readonly string[] }[], n = 4): string[] {
+  return nachrichten.filter(x => x.rolle === 'agent').slice(-n).map(x => {
+    let t = x.text;
+    for (const o of x.ohneBeleg ?? []) t = t.split(o).join(' ');
+    return t;
+  });
 }
