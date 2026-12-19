@@ -25,6 +25,7 @@ import { Wahl } from './Wahl';
 import type { StammdatenDaten as Daten, StammdatenPost } from './stammdaten/typen';
 import { Laedt } from './stammdaten/Laden';
 import { Wertelisten } from './stammdaten/Wertelisten';
+import { Einwaende } from './stammdaten/Einwaende';
 import { Austausch } from './stammdaten/Austausch';
 import { Verweise } from './stammdaten/Verweise';
 import { Verbindungen } from './stammdaten/Verbindungen';
@@ -148,7 +149,7 @@ export function Stammdaten({ api, zuBereich, zuKontakt, start, onAnsicht }: { ap
         </>
       )}
 
-      {unter === 'wertelisten' && <Wertelisten w={d.wertelisten} post={post} laeuft={laeuft} zuBereich={zuBereich} />}
+      {unter === 'wertelisten' && <><Wertelisten w={d.wertelisten} post={post} laeuft={laeuft} zuBereich={zuBereich} /><Einwaende i={6} /></>}
 
       {unter === 'datenschutz' && (
         <>

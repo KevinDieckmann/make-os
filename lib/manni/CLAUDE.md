@@ -375,7 +375,7 @@ laufend}` nur Business über `ROUTEN_BEREICH`“. Geblieben ist: die festen CEO-
   Titel im Block) und `finanzen_lage` (Hinweise zur Datenlage im Block `finanzbild`). Danach wirkt im Gespräch nur noch `lesen`/`vorschlag` ohne Klick.
 - **`termin_verknuepfen`** (lib/manni/termin-verknuepfen.ts): Termin (Kennung aus `termine_lesen`) ↔ Kontakt `c-…` (optional Deal) — Register `freigabe` (immer Karte),
   Vertrag `intern`, Gruppe `kontakte` (nur Business, nur Business-Kalender); auf das Ja `PATCH /api/kalender/termin` mit `bezug` über `innen()` (Meeting-Aktivität macht
-  die Route). Art. 18 nie, schon verknüpft → nichts doppelt, Antworten nur Kennungen.
+  die Route). Art. 18 nie, schon verknüpft → nichts doppelt, Antworten nur Kennungen. Seit 19.12. nur EIGENE Termine (`terminIstEigen`, wie verschieben/absagen).
 - **Bühne `routine`** (nur Privat): Leser `routinenSichtbarFuer` + `spaceVonRoutine === 'privat'`, Adresse `WEG.routine(id)` (`?space=privat&r=`). Offen: die Routinen-Seite
   wertet `r` noch nicht aus (öffnet die Liste) — Hervorheben/Öffnen gehört in `components/os/RoutinenPlanerView.tsx`.
 
@@ -389,7 +389,7 @@ laufend}` nur Business über `ROUTEN_BEREICH`“. Geblieben ist: die festen CEO-
   `req.arrayBuffer()` (Wächter). Sprachaufnahmen: `tonArtErkannt` (Magic Bytes) vor ffmpeg, ffmpeg nur mit `-protocol_whitelist file`. Caddy begrenzt Webhooks auf 1 MB.
   `/api/kimmi`: Nachricht ≤ 8.000, Kontext ≤ 4.000 Zeichen → 413 (`KIMMI_GRENZEN`), nie kürzen.
 - **Einwände** (`einwand_antwort`, lesen, nur Business): Regeln rein lib/crm/einwaende.ts, eigene Antworten je Haushalt im Business-Bestand `einwand-antworten--<haushalt>`
-  (EINE Schreibstelle einwaende-server.ts). **Termin-Brief** (`termin_brief`, lesen, nur eigene Business-Termine mit Bezug) über lib/crm/termin-brief(-server).ts, gekapselt.
+  (EINE Schreibstelle einwaende-server.ts; seit 19.12. pflegbar: `einwandAntwortenSchreiben`, Route `PATCH /api/crm/einwaende` mit Stand/409/413, Karte Stammdaten › Wertelisten). **Termin-Brief** (`termin_brief`, lesen, nur eigene Business-Termine mit Bezug) über lib/crm/termin-brief(-server).ts, gekapselt.
 - **Offene Fäden** in der Runde (lib/manni/runde.ts: antwort · versprechen · nachbereitung · deal_still · freigabe) und `was_haengt`; nur Kennungen/Zahlen an das Modell.
 - **Tagesbilanz am Abend** (ab `ABEND_AB` = 17 Uhr Berlin): `GET /api/manni/tagesbilanz?space=` (filtert selbst, `modusDerAnfrage`), Regeln lib/manni/tagesbericht.ts,
   gelesen nur `tagesbilanzLesen`; Karte `AbendBilanz` ersetzt abends das Morgen-Briefing (nur Zahlen und eigene Einträge, keine KI).

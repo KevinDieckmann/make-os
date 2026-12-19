@@ -45,7 +45,7 @@ export function tvBezug(alt: Partial<Record<string, string>> | undefined, kontak
   return Object.keys(neu).length ? neu : null;
 }
 
-type SichtTermin = { id: string; start: string; kalender: string; maskiert?: true; serie?: boolean; bezug?: Partial<Record<string, string>> };
+type SichtTermin = { id: string; start: string; kalender: string; maskiert?: true; serie?: boolean; bezug?: Partial<Record<string, string>>; von?: string; wer?: string; persoenlich?: string };
 
 async function verknuepfen(input: Record<string, unknown>, _origin: string, person?: string, kontext?: WerkzeugKontext): Promise<WerkzeugRueckgabe> {
   if (!person) return fehlschlag('rechte', KEINE_PERSON);
@@ -67,12 +67,19 @@ async function verknuepfen(input: Record<string, unknown>, _origin: string, pers
   // Termin: sichtbar für die Person, in einem Business-Kalender, kein „Belegt“.
   const heute = localDay();
   let termine: SichtTermin[];
+  let fach: string | null = null;
+  let google: Record<string, string> = {};
   try {
     const r = await termineFuerManni(person, tagePlus(heute, -180), tagePlus(heute, 400));
     termine = (r.termine as unknown as SichtTermin[]).filter(t => !t.maskiert && (r.einstellungen ? spaceVonKalender(r.einstellungen, t.kalender) : 'privat') === 'business');
+    google = ((r.einstellungen as { google?: Record<string, string> } | null)?.google ?? {});
+    fach = await (await import('@/lib/kalender/einstellungen')).fachVonPerson(person).catch(() => null);
   } catch (err) { return fehlschlag('voruebergehend', `Kalender nicht lesbar: ${err instanceof Error ? err.message.slice(0, 160) : 'Fehler'}`); }
   const t = termine.find(x => x.id === e.termin);
   if (!t) return fehlschlag('nicht_gefunden', 'Diesen Termin gibt es in den Business-Kalendern nicht (mehr) — lies die Termine neu (termine_lesen). Nichts geändert.');
+  // 19.12.: nur eigene Termine (dieselbe Regel wie verschieben/absagen) — einen Termin einer anderen Person hängt Manni an keinen Kontakt.
+  const { terminIstEigen } = await import('@/lib/manni/termin-werkzeug');
+  if (!terminIstEigen(t, person, fach, google)) return fehlschlag('rechte', 'Das ist nicht dein Termin — Manni verknüpft nur eigene Termine mit einem Kontakt. Nichts geändert.');
   const bezug = tvBezug(t.bezug, e.kontakt, e.deal);
   if (!bezug) return erfolg(`Termin ${t.id} war schon mit Kontakt ${e.kontakt} verknüpft — nichts doppelt.`);
   const { innen } = await import('@/lib/manni/innen');
