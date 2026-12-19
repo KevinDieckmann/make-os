@@ -2,6 +2,8 @@
 // Die nächsten Business-Termine der Person, die an einem Kontakt, einer Firma, einem Deal oder Mandat hängen, nacheinander vorbereiten:
 //   starten      liest die eigenen Termine der nächsten Tage über dieselbe Sicht wie `termine_lesen` (`termineFuerManni` + Kalender des Bereichs —
 //                „Belegt“ und Termine anderer fallen weg) und friert NUR Schlüssel, Tag, Uhrzeit und Bezugs-Kennungen ein — nie Titel, Ort oder Gäste.
+//                Mit `termin` (Kennung aus `termine_lesen`; 19.12., „Bereite den Termin mit … vor“ — lib/manni/befehle-gegenstand.ts) nur DIESER
+//                eine Termin — er muss unter denselben eigenen Business-Terminen mit Bezug stehen, sonst startet nichts (409).
 //   ergebnis     legt die Aufgabe „Termin vorbereiten: <Tag> <Uhrzeit>“ mit dem Bezug des Termins an (POST /api/tasks/create im Namen der Person — die
 //                Route legt eine gleichnamige offene Aufgabe nicht doppelt an). Interner Handgriff: im eigenen Gespräch direkt, nach fremdem Text nur
 //                als Karte (`ablauf_weiter`). Die Vorbereitung selbst liest Manni über die Lese-Werkzeuge des Bezugs (kontakt_akte, firma_akte,
@@ -27,7 +29,7 @@ export function tvDaten(a: Pick<Ablauf, 'daten'>): TvDaten {
 }
 
 /** Rein (getestet): welche Termine der Ablauf einfriert — eigene, nicht ganztägig, ab jetzt, mit Bezug; nur Kennungen. */
-export function tvTermineAus(liste: readonly TerminRoh[], jetztWand: string): TvTermin[] {
+export function tvTermineAus(liste: readonly TerminRoh[], jetztWand: string, max: number = TV.max): TvTermin[] {
   return liste.filter(t => !t.maskiert && !t.ganztags && t.start >= jetztWand)
     .map(t => {
       const b = t.bezug ?? {};
@@ -35,22 +37,42 @@ export function tvTermineAus(liste: readonly TerminRoh[], jetztWand: string): Tv
       return { schluessel: t.id, tag: t.start.slice(0, 10), uhr: t.start.slice(11, 16), ...k('kontaktId'), ...k('firmaId'), ...k('dealId'), ...k('mandatId') } as TvTermin;
     })
     .filter(t => t.kontaktId || t.firmaId || t.dealId || t.mandatId)
-    .sort((a, b) => `${a.tag}${a.uhr}`.localeCompare(`${b.tag}${b.uhr}`)).slice(0, TV.max);
+    .sort((a, b) => `${a.tag}${a.uhr}`.localeCompare(`${b.tag}${b.uhr}`)).slice(0, max);
 }
 
 const bezugText = (t: TvTermin) => [t.kontaktId && `kontakt=${t.kontaktId}`, t.firmaId && `firma=${t.firmaId}`, t.dealId && `deal=${t.dealId}`, t.mandatId && `mandat=${t.mandatId}`].filter(Boolean).join(' ');
 export const tvAufgabenTitel = (t: Pick<TvTermin, 'tag' | 'uhr'>) => `Termin vorbereiten: ${t.tag} ${t.uhr}`;
 
-async function schritteFuer(start: AblaufStart): Promise<AblaufErgebnis<AblaufAnfang>> {
+/** Längste Kennung eines Termins (wie `termin_vorbereiten`, lib/manni/termin-werkzeug.ts). */
+export const TV_TERMIN_KENNUNG_MAX = 300;
+
+/**
+ * Die Termine, die dieser Ablauf vorbereiten kann — ALLE der nächsten `TV.tage` Tage (ungekürzt): eigene, im Business-Kalender, nicht „Belegt“,
+ * nicht ganztägig, ab heute, mit Bezug. EINE Stelle für den Start und für „Bereite den Termin mit … vor“ (lib/manni/befehle-gegenstand-server.ts) —
+ * was sich per Satz finden lässt, ist genau das, was der Ablauf auch starten würde. Kein Konto im Business des Haushalts → `null`.
+ */
+export async function tvKandidaten(person: string, heute: string): Promise<TvTermin[] | null> {
   const { kontoSicht } = await import('@/lib/zugang/konto-sicht-server');
-  const k = await kontoSicht(start.person).catch(() => null);
-  if (!k?.imHaushalt || k.operativ || !k.business) return nein(403, 'Termine vorbereiten gibt es nur im Business des Haushalts.');
+  const k = await kontoSicht(person).catch(() => null);
+  if (!k?.imHaushalt || k.operativ || !k.business) return null;
   const [{ termineFuerManni }, { spaceVonKalender }, { tagePlus }] = await Promise.all([import('@/lib/kalender/manni-sicht-server'), import('@/lib/kalender/space'), import('@/lib/zeit')]);
-  const r = await termineFuerManni(start.person, start.heute, tagePlus(start.heute, TV.tage));
+  const r = await termineFuerManni(person, heute, tagePlus(heute, TV.tage));
   const einst = r.einstellungen;
   const eigene = (r.termine as unknown as TerminRoh[]).filter(t => (einst ? spaceVonKalender(einst, t.kalender) : 'privat') === 'business');
   // Ab heute (Berliner Tag) — ein heute schon vergangener Termin lässt sich überspringen.
-  const termine = tvTermineAus(eigene, `${start.heute}T00:00:00`);
+  return tvTermineAus(eigene, `${heute}T00:00:00`, Number.POSITIVE_INFINITY);
+}
+
+async function schritteFuer(start: AblaufStart): Promise<AblaufErgebnis<AblaufAnfang>> {
+  // 19.12.: optional EIN Termin (Kennung) — nie ein Name, nie ein Titel; die Kennung löst der Server auf (Satz) bzw. kommt aus `termine_lesen`.
+  const wunsch = start.eingabe.termin;
+  if (wunsch !== undefined && wunsch !== null && (typeof wunsch !== 'string' || !wunsch.trim() || wunsch.length > TV_TERMIN_KENNUNG_MAX)) return nein(400, 'termin ist die Kennung eines Termins (aus termine_lesen).');
+  const alle = await tvKandidaten(start.person, start.heute);
+  if (!alle) return nein(403, 'Termine vorbereiten gibt es nur im Business des Haushalts.');
+  const einer = typeof wunsch === 'string' ? wunsch.trim() : '';
+  const termine = einer ? alle.filter(t => t.schluessel === einer) : alle.slice(0, TV.max);
+  // Ein Satz für „gibt es nicht“, „gehört nicht dir“, „anderer Bereich“ und „ohne Bezug“ — kein Hinweis, ob es den Termin woanders gibt.
+  if (einer && !termine.length) return nein(409, `Diesen Termin gibt es in den nächsten ${TV.tage} Tagen nicht als eigenen Business-Termin mit Bezug zu Kontakt, Firma, Deal oder Mandat — nichts gestartet.`);
   if (!termine.length) return nein(409, `In den nächsten ${TV.tage} Tagen hängt kein Business-Termin an einem Kontakt, einer Firma, einem Deal oder Mandat — nichts gestartet. Verknüpfen geht im Kalender (Termin öffnen › Bezug).`);
   const daten: TvDaten = { von: start.heute, termine };
   return {

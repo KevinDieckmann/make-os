@@ -84,3 +84,36 @@ export function perKlickNoetig(status: number, per: Per, d: { error?: unknown; c
   const e = typeof d.error === 'string' ? d.error : '';
   return /klick/i.test(e) && !/schon entschieden/i.test(e);
 }
+
+// ── Durcharbeiten per Taste (19.12., Bewertung „Tempo der Freigaben“) ─────────────────────────────────────────────────────────────────
+// J = Ja, N = Nein auf der fokussierten Karte — aber NIE auf einer Karte mit Klick-Pflicht. Die Regel ist dieselbe wie beim Ja per Wort
+// (lib/manni/freigabe-schutz.ts, lib/manni/ja.ts): Geld, Außenwirkung und Löschen gibt nur der Klick frei, ebenso jede Karte, die nach fremdem
+// Text entstand (`nurKlick`). Dort bleibt es beim Knopf bzw. ⌘↵ wie bisher. Zusätzlich geht die Taste als `per: 'wort'` an den Server — er lehnt
+// sie bei Klick-Pflicht selbst ab (409 `nur-klick`), auch wenn die Karte ihre Wirkung nicht kennt (Rechteklasse aus dem Vertrag des Werkzeugs).
+
+/** Braucht diese Karte den ausdrücklichen Klick (bzw. ⌘↵)? Geld · nach außen · Löschen · nach fremdem Text entstanden. */
+export const klickPflicht = (k: Pick<Karte, 'wirkung' | 'nurKlick'>): boolean => !!k.nurKlick || (!!k.wirkung && k.wirkung !== 'intern');
+
+/** Wie eine Taste entscheidet: nie als Klick — der Server prüft die Klick-Pflicht damit selbst noch einmal. */
+export const TASTE_PER: Per = 'wort';
+
+export interface TastenDruck { key: string; metaKey?: boolean; ctrlKey?: boolean; altKey?: boolean; repeat?: boolean }
+
+/**
+ * Was J bzw. N auf dieser Karte tut — oder null (dann tut die Taste nichts). Null bei: Klick-Pflicht · nicht mehr offen · Bereich fehlt
+ * (erst Business/Privat wählen) · gehaltener Taste (`repeat` — sonst liefe ein gehaltenes J durch den ganzen Stapel) · ⌘/Strg/Alt dazu.
+ */
+export function tasteFuerKarte(e: TastenDruck, k: Pick<Karte, 'wirkung' | 'nurKlick' | 'zustand' | 'ohneBereich'>): 'freigeben' | 'ablehnen' | null {
+  if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return null;
+  const t = e.key.length === 1 ? e.key.toLowerCase() : '';
+  if (t !== 'j' && t !== 'n') return null;
+  if (k.zustand !== 'offen' || k.ohneBereich || klickPflicht(k)) return null;
+  return t === 'j' ? 'freigeben' : 'ablehnen';
+}
+
+/** Die nächste offene Karte nach der gerade entschiedenen — erst die folgenden, dann von vorn; keine mehr → null. */
+export function naechsteOffene(karten: readonly Pick<Karte, 'id' | 'zustand'>[], nach: string): string | null {
+  const i = karten.findIndex(k => k.id === nach);
+  const reihe = i < 0 ? karten : [...karten.slice(i + 1), ...karten.slice(0, i)];
+  return reihe.find(k => k.zustand === 'offen' && k.id !== nach)?.id ?? null;
+}

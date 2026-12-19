@@ -1674,6 +1674,63 @@ body:has(.agenten-flaeche) .zoe-fab { display: none !important; }
 .zh-reden-wort { display: grid; justify-items: center; gap: 4px; padding: 14px 0; text-align: center; }
 .zh-reden-wort strong { font-size: 28px; color: var(--zh-tinte); font-weight: 600; }
 
+/* ─── Erscheinungsbild „Aurora“ (19.12., Entwurf zum Ansehen — je Instanz über MAKE_OS_CI=aurora; lib/make-one/ci.ts, lib/make-one/aurora.ts) ──
+   Die Werte der Bausteine kommen aus dem Token-Satz (design.ts); hier stehen nur die Rohwerte des Rahmens und der Grund: tiefe Indigo-Nacht
+   mit einem weichen Polarlicht (Violett der Dachmarke links oben, Eisblau rechts, ein Hauch Signal-Orange unten). Ohne das Merkmal am <html>
+   gilt nichts davon — das heutige Erscheinungsbild bleibt bit-gleich. */
+:root[data-make-ci="aurora"] {
+  --bg: #080A14; --surface: #121528; --surface-2: #181C33;
+  --border-hair: rgba(255,255,255,.08); --border-soft: rgba(255,255,255,.05);
+  --ink: #EEF0FA; --ink-dim: #AEB4CC; --faint: #8E95B2;
+  --accent-ink: #C4B5FD; --accent-soft: rgba(167,139,250,.16);
+  --good: #4BE3A0; --warn: #FFCB57; --crit: #FF6B7A;
+  --background: 230 43% 5%; --foreground: 230 55% 96%;
+  --card: 232 37% 11%; --card-foreground: 230 55% 96%;
+  --popover: 232 37% 11%; --popover-foreground: 230 55% 96%;
+  --primary: 255 92% 76%; --primary-foreground: 243 50% 8%;
+  --secondary: 232 30% 16%; --secondary-foreground: 230 40% 90%;
+  --muted: 232 30% 16%; --muted-foreground: 230 20% 68%;
+  --accent: 255 92% 76%; --accent-foreground: 243 50% 8%;
+  --border: 232 30% 20%; --input: 232 30% 22%; --ring: 255 92% 76%;
+  --radius: 0.875rem;
+  --os-ablage-linie: #20243D;
+  --ci-akzent: #A78BFA;
+}
+:root[data-make-ci="aurora"] body {
+  background-color: #080A14;
+  background-image:
+    radial-gradient(60% 46% at 8% 0%, rgba(124,58,237,.26) 0%, rgba(124,58,237,0) 62%),
+    radial-gradient(48% 42% at 96% 10%, rgba(56,118,255,.18) 0%, rgba(56,118,255,0) 64%),
+    radial-gradient(54% 40% at 62% 104%, rgba(255,90,31,.08) 0%, rgba(255,90,31,0) 60%);
+  background-attachment: fixed;
+}
+:root[data-make-ci="aurora"] ::selection { background: rgba(167,139,250,.35); }
+:root[data-make-ci="aurora"] { --fokus: #A78BFA; --fokus-schein: rgba(167,139,250,.18); --os-fokus: #A78BFA; }
+/* Die wenigen Regeln mit fest geschriebenem Petrol (Filter, Leerzustand, Links der Kunden-Akte, Fokusrahmen) bekommen die Leitfarbe. */
+:root[data-make-ci="aurora"] :is(.af-pop-zurueck, .kunde-link, .ui-leer-symbol) { color: #A78BFA; }
+:root[data-make-ci="aurora"] .ui-leer-symbol { background: rgba(167,139,250,.14); border-color: rgba(167,139,250,.3); }
+:root[data-make-ci="aurora"] .af-filter-zahl { background: #A78BFA; color: #0B0A1E; }
+:root[data-make-ci="aurora"] .af-filter-an { border-color: rgba(167,139,250,.5); }
+:root[data-make-ci="aurora"] :is(.kunde-ablage:hover, .kunde-ablage-aktiv) { border-color: #A78BFA; background: rgba(167,139,250,.08); }
+:root[data-make-ci="aurora"] :is(.ui-tabelle, .ui-za-mehr, .ui-zm-punkt, .ui-zeile-erkl, .kunde-abschnitt-knopf):focus-visible { outline-color: #A78BFA; }
+:root[data-make-ci="aurora"] :is(.ui-zeile-erkl, .ui-kennzahl-erkl):hover .ui-erkl-zeichen { color: #A78BFA !important; }
+:root[data-make-ci="aurora"] .sb-aktiv { box-shadow: inset 0 0 18px rgba(167,139,250,.12); }
+:root[data-make-ci="aurora"] .zoe-fab:hover { box-shadow: 0 10px 36px rgba(124,58,237,.42) !important; }
+/* Ohne Vision Control gilt die Leitfarbe als Stimmung der Bausteine (mit Vision Control setzt die Hülle sie je Modus). */
+:root[data-make-ci="aurora"]:not([data-mission='an']) { --ui-akzent: #A78BFA; --ui-glas: rgba(16,18,38,.86); --ui-schein: #7DB7FF; }
+/* Die EINE Hauptaktion je Ansicht: gefüllter Verlauf von der Leitfarbe ins Eisblau, dunkle Schrift — sofort zu sehen (Baustein `Knopf haupt`). */
+:root[data-make-ci="aurora"] .ui-knopf-schein {
+  background: linear-gradient(135deg, var(--ui-akzent, #A78BFA) 0%, color-mix(in srgb, var(--ui-akzent, #A78BFA) 56%, #7DB7FF) 100%) !important;
+  border-color: color-mix(in srgb, var(--ui-akzent, #A78BFA) 70%, #FFFFFF) !important; color: #0B0A1E !important; font-weight: 650;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.28), 0 12px 30px -14px var(--ui-akzent, #A78BFA) !important;
+}
+/* Spaß in der Bedienung: Karten zum Anklicken heben sich leicht, Knöpfe geben beim Drücken nach — nie bei „weniger Bewegung“. */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-make-ci="aurora"] .ui-karte-klick { transition: transform .22s cubic-bezier(.2,.8,.2,1), box-shadow .22s ease, border-color .22s ease; }
+  :root[data-make-ci="aurora"] .ui-karte-klick:hover { transform: translateY(-2px); }
+  :root[data-make-ci="aurora"] .ui-knopf:active { transform: scale(.985); }
+}
+
 /* ─── Vision Control (13.12., MANNI_PLAN.md › E5; components/os/manni) ─────────────────────────────────────────────────────────────
    An = `data-mission="an"` am <html> (Merker je Gerät, useMission). Ab Rechnerbreite: links Manni statt der Leiste, in der Mitte die echte
    Seite (die Bühne), rechts Plan & Freigaben; die Chat-Kugel unten fällt weg (Manni sitzt links). Am Handy bleibt alles wie immer. */
@@ -1697,6 +1754,48 @@ body:has(.agenten-flaeche) .zoe-fab { display: none !important; }
 }
 .mission-knopf { display: none; }
 @media (min-width: 1024px) { .mission-knopf { display: block; } }
+/* ─── Vision Control · Seiten einklappen (19.12., components/os/manni/vision-seiten.ts) ────────────────────────────────────────────
+   `data-vision-links="zu"` / `data-vision-rechts="zu"` am <html>: die Seite wird zur schmalen Schiene (Licht bzw. Zahl der Freigaben), die Bühne
+   bekommt den Platz. Nichts wird abgebaut — der Inhalt ist nur ausgeblendet, Gespräch und Freigaben bleiben geladen. Der Griff sitzt am Rand
+   der Seite (auch eingeklappt), Tasten ⌥1 · ⌥2 · ⌥0. */
+.vision-griff, .vision-schiene { display: none; }
+@media (min-width: 1024px) {
+  html[data-mission='an'] .mission-dock, html[data-mission='an'] .mission-rechts { transition: flex-basis .32s cubic-bezier(.2,.8,.2,1), width .32s cubic-bezier(.2,.8,.2,1); }
+  html[data-mission='an'] .vision-griff {
+    display: grid; place-items: center; position: absolute; top: 50%; transform: translateY(-50%); z-index: 6;
+    width: 28px; height: 72px; padding: 0; border: 0; background: transparent; cursor: pointer; color: rgba(236,242,244,.55);
+  }
+  html[data-mission='an'] .vision-griff > span {
+    display: grid; place-items: center; width: 16px; height: 56px; border-radius: 999px; font-size: 14px; line-height: 1;
+    background: rgba(12,18,22,.82); border: 1px solid rgba(255,255,255,.10); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    opacity: .0; transition: opacity .2s ease, color .2s ease, border-color .2s ease;
+  }
+  html[data-mission='an'] .mission-dock:hover .vision-griff > span, html[data-mission='an'] .mission-rechts:hover .vision-griff > span,
+  html[data-mission='an'] .vision-griff:hover > span, html[data-mission='an'] .vision-griff:focus-visible > span,
+  html[data-mission='an'][data-vision-links='zu'] .vision-griff-links > span, html[data-mission='an'][data-vision-rechts='zu'] .vision-griff-rechts > span { opacity: 1; }
+  html[data-mission='an'] .vision-griff:hover > span, html[data-mission='an'] .vision-griff:focus-visible > span { color: var(--vision-akzent, #21B5AA); border-color: var(--vision-akzent, #21B5AA); }
+  html[data-mission='an'] .vision-griff:focus-visible { outline: none; }
+  html[data-mission='an'] .vision-griff-links { right: -14px; }
+  /* Rechts rollt die Seite in sich: der Griff klebt auf halber Höhe am inneren Rand (sticky, ohne Platz zu nehmen). */
+  html[data-mission='an'] .vision-griff-rechts { position: sticky; top: calc(50vh - 36px); transform: none; flex: 0 0 72px; margin: 0 0 -72px -6px; align-self: flex-start; }
+  html[data-mission='an'][data-vision-links='zu'] .mission-dock { flex: 0 0 64px; width: 64px; }
+  html[data-mission='an'][data-vision-links='zu'] .mission-dock > :not(.vision-schiene):not(.vision-griff) { display: none !important; }
+  html[data-mission='an'][data-vision-links='zu'] .mission-dock .vision-schiene,
+  html[data-mission='an'][data-vision-rechts='zu'] .mission-rechts .vision-schiene { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px 0; height: 100%; box-sizing: border-box; }
+  .vision-schiene-knopf { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 14px; background: transparent; cursor: pointer; transition: background .2s ease; }
+  .vision-schiene-knopf:hover, .vision-schiene-knopf:focus-visible { background: rgba(255,255,255,.06); outline: none; }
+  .vision-schiene-zahl { display: grid; place-items: center; min-width: 30px; height: 30px; padding: 0 8px; box-sizing: border-box; border-radius: 999px; font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums;
+    color: #F0B45A; border: 1px solid rgba(240,180,90,.55); background: rgba(240,180,90,.10); }
+  .vision-schiene-zahl[data-leer='an'] { color: rgba(236,242,244,.6); border-color: rgba(255,255,255,.14); background: transparent; }
+  .vision-schiene-wort { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: rgba(236,242,244,.52); writing-mode: vertical-rl; transform: rotate(180deg); }
+  .vision-schiene-wort[data-neu='an'] { color: var(--vision-akzent, #21B5AA); }
+  /* In Ruhe steht Manni groß in der Mitte — in der Schiene bleibt sein Platz dann leer (wie im Gespräch). */
+}
+@media (min-width: 1280px) {
+  html[data-mission='an'][data-vision-rechts='zu'] .mission-rechts { flex: 0 0 56px; width: 56px; }
+  html[data-mission='an'][data-vision-rechts='zu'] .mission-rechts > :not(.vision-schiene):not(.vision-griff) { display: none !important; }
+}
+@media (prefers-reduced-motion: reduce) { html[data-mission='an'] .mission-dock, html[data-mission='an'] .mission-rechts { transition: none; } }
 /* Instrumente oben und Raster aus bis zu vier echten Seiten (13.12., B1/B2; components/os/manni/MissionInstrumente.tsx, MissionRaster.tsx). */
 .mission-instrumente, .mission-raster { display: none; }
 @media (min-width: 1024px) {
@@ -1831,6 +1930,8 @@ button.vision-schritt-knopf:focus-visible { outline: 2px solid var(--vision-akze
     display: block !important; position: sticky; bottom: 0; z-index: 6; margin: 12px 16px 16px; padding: 14px 18px 12px; border-radius: 20px;
     background: var(--vision-glas, rgba(8,13,16,.72)); border: 1px solid rgba(255,255,255,.08); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
     box-shadow: 0 24px 60px -30px rgba(0,0,0,.8);
+    /* Mit Ergebnis-Knöpfen und offenem Formular (19.12.) wird die Leiste höher — sie rollt dann in sich, statt die Seite zu verdecken. */
+    max-height: 60vh; overflow-y: auto;
   }
 }
 /* Handy (Vollbild-Gespräch): Manni klein im Kopf, die Erde gedimmt dahinter, die Bühne als Blatt von unten. */

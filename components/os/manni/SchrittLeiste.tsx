@@ -3,21 +3,26 @@
 // ─── Vision Control › Schritt-Leiste unter der Bühne (18.12., Paket F3b; VISION_CONTROL_BAU.md › 1.4) ──────────────────────────────────
 // „Jeder einzelne Schritt muss immer visualisiert werden.“ Die Leiste zeigt den Ablauf, der gerade vorn steht (der zuletzt bewegte laufende,
 // `aktiverAblauf`), Schritt für Schritt — und zeichnet NUR, was der Server sagt (`useAblauf`, `/api/manni/ablauf?space=`). Sie schreibt nichts.
+// 19.12. (Tempo): unter „Ziel dieses Schritts“ hängen die Ergebnis-Knöpfe des aktuellen Schritts (`SchrittZuege` — NUR dort wird geschrieben, über
+// die Route mit Stand), und „Akte folgt“: wechselt der Schritt, öffnet sich sein Ziel von selbst (Regel rein in lib/manni/akte-folgt.ts, je Gerät abschaltbar).
 //   · Klick auf einen Schritt mit Ziel → der Server prüft und nennt die Adresse (`?id=&schritt=`), der Datensatz öffnet sich auf der Bühne.
 //   · `wartet_ja` → zeigt auf die Karte unter „Wartet auf dich“ (oder öffnet die Freigaben). Das Ja selbst gibt es nur dort, per Klick.
 //   · Der Schritt, der gerade läuft oder wartet, trägt `data-licht-ziel` — dorthin fließt der Lichtstrom von Manni.
 // Kein Ablauf läuft → keine Leiste (nichts erfinden).
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useMission } from './useMission';
 import { useAblauf, ablaufAdresse } from './useAblauf';
+import { useAkteFolgt, tipptInSeite } from './useAkteFolgt';
+import { SchrittZuege } from './SchrittZuege';
 import { buehneOeffnen, freigabeZeigen } from './buehne-oeffnen';
 import { bilanzBild, fortschritt, schrittBilder, schrittImFokus, type SchrittBild } from '@/lib/manni/huelle';
+import { akteDarfFolgen } from '@/lib/manni/akte-folgt';
 import type { AblaufMitStand } from '@/lib/ablauf/typen';
 import { FARBE, VISION } from '@/lib/make-one/design';
 import { WEG } from '@/lib/wege';
-import { Erklaert } from '../ui';
+import { Erklaert, Schalter } from '../ui';
 
 export function SchrittLeiste() {
   const { an, modus } = useMission();
@@ -26,9 +31,46 @@ export function SchrittLeiste() {
 
 function SchrittLeisteInhalt({ modus }: { modus: 'business' | 'privat' }) {
   const router = useRouter();
-  const { aktiv, beendet } = useAblauf(modus);
+  const { aktiv, beendet, laufend, uebernehmen } = useAblauf(modus);
   const [meldung, setMeldung] = useState('');
   const [weg, setWeg] = useState<string | null>(null);
+
+  /** Das Ziel eines Schritts auf die Bühne holen — der Server prüft und nennt die Adresse. `leise` (Akte folgt): ohne Meldung, wenn es nicht geht. */
+  const oeffnen = async (von: Pick<AblaufMitStand, 'id'>, b: SchrittBild, leise = false) => {
+    if (!leise) setMeldung('');
+    if (!b.klick) return;
+    if (b.klick.art === 'freigabe') { freigabeZeigen(b.klick.vorschlagId, () => router.push(WEG.freigaben(undefined, modus))); return; }
+    const aktiv = von;
+    const q = new URLSearchParams({ id: aktiv.id, schritt: b.klick.schritt });
+    const d = await fetch(`${ablaufAdresse(modus)}&${q.toString()}`, { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).catch(() => null) as { ziel?: { href?: unknown; titel?: unknown } } | null;
+    const href = typeof d?.ziel?.href === 'string' ? d.ziel.href : '';
+    if ((!href || !buehneOeffnen(router, href, typeof d?.ziel?.titel === 'string' ? d.ziel.titel : b.titel)) && !leise) setMeldung('Das lässt sich gerade nicht öffnen — es ist in dieser Sicht nicht (mehr) da.');
+  };
+
+  // ── Akte folgt (19.12.): wechselt der aktuelle Schritt, öffnet sich sein Ziel von selbst — nie beim ersten Blick, nie während in einer Seite getippt wird.
+  const folgt = useAkteFolgt();
+  const gesehen = useRef<{ ablauf: string; schritt: string } | null>(null);
+  const stand = useRef({ aktiv, an: folgt.an, oeffnen });
+  stand.current = { aktiv, an: folgt.an, oeffnen };
+  const geladen = laufend !== null;
+  const aktivId = aktiv?.id ?? '';
+  const fokusId = aktiv ? schrittImFokus(aktiv) ?? '' : '';
+  useEffect(() => {
+    // Noch nichts geladen (Aufbau, Moduswechsel): der nächste Stand ist wieder ein „erster Blick“.
+    if (!geladen) { gesehen.current = null; return; }
+    const vorher = gesehen.current;
+    gesehen.current = { ablauf: aktivId, schritt: fokusId };
+    const a = stand.current.aktiv;
+    const s = a?.schritte.find(x => x.id === fokusId);
+    const bild = a && s ? schrittBilder(a).find(b => b.id === fokusId) : undefined;
+    if (!a || !s || !bild) return;
+    const darf = akteDarfFolgen({
+      an: stand.current.an, vorher, jetzt: { ablauf: aktivId, schritt: fokusId, zustand: s.zustand, mitZiel: bild.klick?.art === 'buehne', start: a.start },
+      sichtbar: document.visibilityState === 'visible', tipptInSeite: tipptInSeite(), jetztMs: Date.now(),
+    });
+    if (darf) void stand.current.oeffnen(a, bild, true);
+  }, [geladen, aktivId, fokusId]);
+
   // Kein Ablauf läuft: der zuletzt beendete zeigt seine Bilanz (nur wenn er eine hat und höchstens 12 Stunden alt) — bis die Person sie schließt.
   if (!aktiv) {
     const letzter = beendet.find(b => b.id !== weg && b.ende && Date.now() - Date.parse(b.ende) < 12 * 3600_000 && bilanzBild(b));
@@ -40,15 +82,8 @@ function SchrittLeisteInhalt({ modus }: { modus: 'business' | 'privat' }) {
   const akzent = VISION[modus].akzent;
   const ziel = bilder.find(b => b.id === fokus)?.auftrag ?? '';
 
-  const klicken = async (b: SchrittBild) => {
-    setMeldung('');
-    if (!b.klick) return;
-    if (b.klick.art === 'freigabe') { freigabeZeigen(b.klick.vorschlagId, () => router.push(WEG.freigaben(undefined, modus))); return; }
-    const q = new URLSearchParams({ id: aktiv.id, schritt: b.klick.schritt });
-    const d = await fetch(`${ablaufAdresse(modus)}&${q.toString()}`, { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).catch(() => null) as { ziel?: { href?: unknown; titel?: unknown } } | null;
-    const href = typeof d?.ziel?.href === 'string' ? d.ziel.href : '';
-    if (!href || !buehneOeffnen(router, href, typeof d?.ziel?.titel === 'string' ? d.ziel.titel : b.titel)) setMeldung('Das lässt sich gerade nicht öffnen — es ist in dieser Sicht nicht (mehr) da.');
-  };
+  const klicken = (b: SchrittBild) => oeffnen(aktiv, b);
+  const mitZiel = aktiv.schritte.some(x => !!x.ziel?.seite);
 
   return (
     <section className="vision-schritte" aria-label={`Ablauf: ${aktiv.titel}`}>
@@ -57,6 +92,8 @@ function SchrittLeisteInhalt({ modus }: { modus: 'business' | 'privat' }) {
           <h2 style={{ margin: 0, fontSize: 15, fontWeight: 650, color: FARBE.ink }}>{aktiv.titel}</h2>
         </Erklaert>
         <span style={{ fontSize: 13, color: FARBE.inkDim }}>{f.fertig} von {f.gesamt} erledigt</span>
+        {/* Je Gerät abschaltbar — nur bei Abläufen, deren Schritte etwas zum Öffnen haben. */}
+        {mitZiel && <span style={{ marginLeft: 'auto' }}><Schalter an={folgt.an} onChange={folgt.setzen} erklaerung="manni.akteFolgt">Akte folgt</Schalter></span>}
       </div>
       {/* Ziel dieses Schritts groß (19.12.): was jetzt zu erreichen ist — aus der Anzeige der Art, eigene Worte, nie Text Dritter. */}
       {ziel && (
@@ -65,6 +102,8 @@ function SchrittLeisteInhalt({ modus }: { modus: 'business' | 'privat' }) {
           <span style={{ fontSize: 20, fontWeight: 600, color: FARBE.ink, lineHeight: 1.3, borderLeft: `3px solid ${akzent}`, paddingLeft: 10 }}>{ziel}</span>
         </p>
       )}
+      {/* Die Ergebnisse dieses Schritts als Knöpfe — ein Klick, ohne Modell. Der Zustand gehört zum Schritt (`key`). */}
+      <SchrittZuege key={`${aktiv.id}:${aktiv.schritte[aktiv.stelle]?.id ?? 'ende'}`} ablauf={aktiv} modus={modus} uebernehmen={uebernehmen} />
       <ol className="vision-schritte-reihe">
         {bilder.map((b, i) => {
           const farbe = b.ton === 'fertig' || b.ton === 'aktiv' ? akzent : b.ton === 'ja' ? VISION.ja : b.ton === 'fehler' ? VISION.fehler : FARBE.inkLeise;

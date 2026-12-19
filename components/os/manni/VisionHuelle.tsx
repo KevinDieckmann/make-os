@@ -23,6 +23,7 @@ import { useMedien } from '../ui';
 import { useRuhig } from '../kugel/Kugel';
 import { WELT_FOKUS_EREIGNIS, briefingBlick, type WeltFokus } from './welt-fokus';
 import { StadtBlick } from './StadtBlick';
+import { useVisionSeiten, useVisionSeitenTasten } from './vision-seiten';
 
 const VARIABLEN = ['--vision-akzent', '--vision-glas', '--vision-buehne'] as const;
 
@@ -40,6 +41,9 @@ export function VisionHuelle() {
   const chat = such?.get('chat') === '1' && (pfad ?? '').replace(/\/+$/, '') === '/os/manni';
   const handy = useMedien('(max-width: 720px)') && chat;
   const breit = useMedien('(min-width: 1024px)');
+  // Seiten einklappen (19.12.): Merker am <html> aktuell halten, Tasten ⌥1 · ⌥2 · ⌥0 — nur wenn Vision Control an ist.
+  useVisionSeiten();
+  useVisionSeitenTasten(an && breit);
 
   // Merkmale am <html>: Modus (Stimmung) und Lage (Ruhe/offen) — die Regeln in app/globals.css › „Vision Control · Hülle“.
   useEffect(() => {
@@ -113,7 +117,8 @@ function Lichtstrom({ lage, modus }: { lage: 'ruhe' | 'offen'; modus: 'business'
   const pfad = useRef<SVGPathElement>(null), funke = useRef<SVGPathElement>(null);
   const [da, setDa] = useState(false);
   const messen = useCallback(() => {
-    const von = document.querySelector('[data-licht-anker="dock"]')?.getBoundingClientRect();
+    // Eingeklappt sitzt das Licht in der Schiene — es zählt der Anker, der gerade zu sehen ist.
+    const von = Array.from(document.querySelectorAll('[data-licht-anker="dock"]')).map(el => el.getBoundingClientRect()).find(r => r.width > 0);
     const zielEl = Array.from(document.querySelectorAll('[data-licht-ziel="an"]')).find(el => el.getClientRects().length > 0) ?? document.querySelector('main');
     const nach = zielEl?.getBoundingClientRect();
     if (!von || !nach || !von.width || !nach.width || lage === 'ruhe') { setDa(false); return; }

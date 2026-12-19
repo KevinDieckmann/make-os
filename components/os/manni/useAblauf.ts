@@ -5,6 +5,7 @@
 // Modus; der Server filtert). Neu gelesen beim Öffnen, bei „make-mission-neu“ (Manni hat etwas getan, eine Karte wurde entschieden), beim
 // Zurückkommen in den Tab und — nur solange ein Ablauf läuft und der Tab sichtbar ist — alle 30 s. Nie schneller (Server: 1 vCPU).
 // „Nicht geladen“ (Fehler) ist etwas anderes als „keiner läuft“.
+// 19.12. (Tempo): `uebernehmen` zeigt die Antwort eines Zugs der Schritt-Leiste sofort — geschrieben wird nie hier (SchrittZuege.tsx, über die Route).
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AblaufMitStand } from '@/lib/ablauf/typen';
@@ -20,6 +21,8 @@ export interface AblaufStand {
   aktiv: AblaufMitStand | null;
   fehler: boolean;
   laden: () => void;
+  /** Die Antwort eines Zugs (POST, 19.12.) sofort zeigen — derselbe Ablauf, wie ihn der Server gerade zurückgab; der nächste Abruf bestätigt ihn. */
+  uebernehmen: (a: AblaufMitStand) => void;
 }
 
 export function useAblauf(space: MissionModus, an = true): AblaufStand {
@@ -56,6 +59,13 @@ export function useAblauf(space: MissionModus, an = true): AblaufStand {
     return () => { lebt.current = false; window.removeEventListener('make-mission-neu', laden); document.removeEventListener('visibilitychange', sicht); };
   }, [laden, an]);
 
+  const uebernehmen = useCallback((a: AblaufMitStand) => {
+    if (!lebt.current || !a || typeof a.id !== 'string' || a.bereich !== spaceRef.current) return;
+    const laeuft = a.zustand === 'laeuft' || a.zustand === 'wartet';
+    setLaufend(l => { const ohne = (l ?? []).filter(x => x.id !== a.id); return laeuft ? [...ohne, a] : ohne; });
+    setBeendet(b => { const ohne = b.filter(x => x.id !== a.id); return laeuft ? ohne : [a, ...ohne]; });
+  }, []);
+
   const aktiv = aktiverAblauf(laufend);
   // Nur solange einer läuft: alle 30 s nachsehen (die Schritte wechseln auch durch Klicks in anderen Tabs).
   const laeuft = !!aktiv;
@@ -65,5 +75,5 @@ export function useAblauf(space: MissionModus, an = true): AblaufStand {
     return () => window.clearInterval(iv);
   }, [an, laeuft, laden]);
 
-  return { laufend, beendet, aktiv, fehler, laden };
+  return { laufend, beendet, aktiv, fehler, laden, uebernehmen };
 }

@@ -26,6 +26,7 @@ import { TasksProvider } from '@/context/TasksContext';
 import { VerlaufWaechter } from '@/components/os/Verlauf';
 import { BauWache } from '@/components/os/BauWache';
 import { instanzArt, INSTANZ_ATTRIBUT } from '@/lib/instanz/art';
+import { ciName, CI_ATTRIBUT, CI_VORGABE } from '@/lib/make-one/ci';
 import { landingName } from '@/lib/instanz/landing';
 
 const METADATEN_VOLL: Metadata = {
@@ -65,8 +66,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   // eingesetzte NEXT_PUBLIC-Wert ist dort leer. Der Server kennt `MAKE_OS_INSTANZ`; ohne sie (voll) bleibt das Attribut weg (bit-gleich).
   const art = instanzArt();
   const instanz = art === 'voll' ? {} : { [INSTANZ_ATTRIBUT]: art };
+  // Erscheinungsbild der Instanz (19.12., lib/make-one/ci.ts): der Server kennt `MAKE_OS_CI`; die Vorgabe lässt das Merkmal weg (bit-gleich).
+  // Die private Instanz hat ihr eigenes Erscheinungsbild („Zuhause“) — dort zählt die Wahl nicht.
+  const ci = art === 'privat' ? CI_VORGABE : ciName();
+  const erscheinung = ci === CI_VORGABE ? {} : { [CI_ATTRIBUT]: ci };
   return (
-    <html lang="de" className={art === 'privat' ? `${archivo.variable} ${publicSans.variable} ${fraunces.variable}` : `dark ${archivo.variable} ${publicSans.variable}`} {...instanz}>
+    <html lang="de" className={art === 'privat' ? `${archivo.variable} ${publicSans.variable} ${fraunces.variable}` : `dark ${archivo.variable} ${publicSans.variable}`} {...instanz} {...erscheinung}>
       <body className="antialiased bg-zinc-950 text-foreground">
         {/* Sauber zurück, überall: Tiefe je Verlaufseintrag und Scrollposition (components/os/Verlauf.tsx). */}
         <VerlaufWaechter />

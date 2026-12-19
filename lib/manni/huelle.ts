@@ -198,3 +198,18 @@ export function bilanzBild(a: Pick<Ablauf, 'art' | 'daten'>): BilanzBild | null 
   }
   return { zielErreicht: null, satz: 'Abgeschlossen', morgen, zahlen: [] };
 }
+
+// ── Eingabefeld im Gespräch (19.12.): wächst mit dem Text, bis acht Zeilen — danach rollt es in sich ───────────────────────────────────────────
+export const FELD_ZEILEN_MIN = 2;
+export const FELD_ZEILEN_MAX = 8;
+/**
+ * Höhe des Feldes aus der Höhe seines Inhalts (rein): `inhalt` = scrollHeight (Text + Polster), `zeile` = Zeilenhöhe, `polster` = oben + unten,
+ * `rahmen` = Randstärke oben + unten (das Feld misst mit Rand). Nie kleiner als zwei, nie größer als acht Zeilen; `rollt` = der Text ist länger.
+ */
+export function feldHoehe(m: { inhalt: number; zeile: number; polster: number; rahmen: number }): { hoehe: number; rollt: boolean } {
+  const zeile = m.zeile > 0 ? m.zeile : 22;
+  const min = Math.ceil(zeile * FELD_ZEILEN_MIN + m.polster + m.rahmen);
+  const max = Math.ceil(zeile * FELD_ZEILEN_MAX + m.polster + m.rahmen);
+  const soll = Math.ceil(m.inhalt + m.rahmen);
+  return { hoehe: Math.max(min, Math.min(soll, max)), rollt: soll > max };
+}

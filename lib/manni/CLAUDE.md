@@ -437,3 +437,50 @@ laufend}` nur Business über `ROUTEN_BEREICH`“. Geblieben ist: die festen CEO-
 - **Neue Mail an einen Kontakt** (`mail_neu_vorbereiten`, `lib/manni/mail-neu.ts`): siehe Absatz oben; Mahn-Mail als zweite Karte nach `rechnung_mahnen`.
 - **Härtung d1–d5:** Vault-Leser folgt keinen Symlinks (`lstat`, `isSymbolicLink`), Cockpit-Brain-Übernahme prüft `darfSehen`, `reinerText` lässt nie
   „<“/„>“ stehen, Vertriebsbericht mit Byte-Grenze, `/api/welt/stadt` liefert Bilder als Strom.
+
+## Abläufe mit Gegenstand per Satz · Research bleibt liegen (19.12. nachmittags; Wächter `tests/manni-gegenstand-research.test.ts`)
+- **Ablauf MIT Gegenstand ohne Modell:** `gegenstandBefehl(text, modus)` (lib/manni/befehle-gegenstand.ts, rein; `GEGENSTAND_ARTEN` je Bereich) zerlegt NUR —
+  „Bereite den Termin mit <Name> vor“, „Bereite Termin <Titel> vor“, „Starte das Mandat <Name>“, „Event <Name> vor-/nachbereiten“, „Bereite den Prozess <Name> vor“.
+  Aufgelöst und gestartet wird auf dem Server (`gegenstandPerSatz`/`gegenstandAufloesen`, lib/manni/befehle-gegenstand-server.ts) über die Prüfer der Bühne
+  (`datensaetzeSuchen`) — nur EINDEUTIG, nur was die Person in DIESEM Modus sehen darf; sonst `null` und der Satz geht an Manni (nie raten). Termine nur aus den
+  Kandidaten der Art (`tvKandidaten`: eigene, Business-Kalender, nächste Tage, mit Bezug); `termin-vorbereiten` nimmt dafür optional `termin` (Kennung).
+  Fragen, Verneinungen, Zeitangaben, Modus Privat starten nie. Neue Art mit Gegenstand = Zeile in `GEGENSTAND_ARTEN` + Zweig in `gegenstandAufloesen`.
+  „Prozess … starten“ gehört bewusst nicht dazu (eigene Wirkung, Karte `prozess_starten`).
+- **Research-Ergebnis:** `runAgent('research')` gibt das VOLLE Ergebnis als `AgentLauf.research` zurück (ins Gespräch weiter nur `RESEARCH_ANFANG` Zeichen, sichtbar
+  als Anfang). Der Aufrufer legt es über `researchNotizVorschlagen` (lib/manni/research-notiz.ts) als Karte „Als Notiz im Brain ablegen“ in den Stapel — über
+  `fuehreAus('notiz_anlegen', …, { vorschlagen: true, fremdGelesen: true })`, nie direkt ins Brain, nie an ein Modell. Decke `RESEARCH_NOTIZ.zeichen` je Notiz,
+  darüber sauber geteilt („Teil x von n“), über `teileMax` nichts abgelegt (der Satz sagt es). Modus Privat → Notiz privat. Der Satz zur Karte kommt vom Server
+  (an die Antwort gehängt), nicht vom Modell. Heute: Manni-Gespräch (`/api/kimmi`) und Warteschlange (`/api/manni/auftraege/lauf`).
+
+
+## Vision Control — Tempo der Freigaben und Auswege (19.12. abends; Wächter `tests/vision-tempo-freigaben.test.ts`)
+- **J/N auf der fokussierten Karte** (FreigabeKarte): EINE Regel `tasteFuerKarte` (components/os/manni/karte.ts) — nie bei Klick-Pflicht (`klickPflicht`: Geld ·
+  nach außen · Löschen · `nurKlick` nach fremdem Text), nie ohne Bereich, nie mit gehaltener Taste. Die Taste geht als `per: 'wort'` (`TASTE_PER`) an den Server,
+  der `freigabeWegPruefen` selbst anwendet; ⌘↵ und der Knopf bleiben der Klick. Neue Tasten an Karten nur über diese Regel.
+- **Weiterspringen** nach einer Entscheidung: `naechsteOffene` + `karteFokussieren(id, 'karte', bereich)` — auf die KARTE, nie auf ihren Ja-Knopf (ein zweites
+  Enter darf nichts freigeben). „Durchgehen“ startet die Ablauf-Art des Bereichs über `ablaufPerKnopf` (entscheiden.ts → `POST /api/manni/ablauf`, ohne Modell).
+- **Bereich an der Karte:** Business · Privat über `karteBereichWaehlen` (Aktion `bereich`, mit Stand); Privat nur bei `useNurBusiness() === false` — die Regel
+  selbst bleibt `bereichSetzen` auf dem Server.
+- **Morgen-Briefing:** Reihenfolge nur über `briefingFolge` (lib/welt-briefing/kapitel.ts) — im Business „Dein Tag“ zuerst, von dort nie von selbst weiter.
+- **Fehlschlag im Gespräch:** nie ein Satz ohne Ausweg — `scheitern` im Dock setzt Grund (`fehlschlagGrund`, lib/manni/offline.ts) und „Nochmal senden“ mit DERSELBEN
+  `anfrageId` (`einmalig` merkt nur gelungene Züge). Offline-Chips `OHNE_KI_CHIPS`: jeder Satz muss über `befehlErkennen` bzw. `oeffnenBefehl` auflösbar sein (Wächter).
+- **Erster Start:** `ERSTE_WEGE` (lib/manni/einstiege.ts) — Adressen nur über `WEG`; gezeigt nur, wenn Zahl UND Stapel wirklich gelesen und leer sind.
+
+## Seiten einklappen (19.12. nachmittags; Wächter `tests/vision-seiten.test.ts`)
+- Gespräch (links) und „Wartet auf dich“ (rechts) lassen sich je Gerät einklappen (`components/os/manni/vision-seiten.ts`, Merker im Browser,
+  `data-vision-links|rechts="zu"` am <html>, Regeln in app/globals.css › „Vision Control · Seiten einklappen“). Eingeklappt bleibt eine Schiene
+  (Licht bzw. Zahl der Freigaben) und der Griff am Rand; der Inhalt wird NUR ausgeblendet — Gespräch und Freigaben bleiben geladen.
+  Tasten ⌥1 · ⌥2 · ⌥0 (über `code`), ⌘J klappt das Gespräch auf. Nur EIN `LichtManni` zur selben Zeit (kein doppeltes WebGL).
+- Befehle ohne Modell („öffne …“, Startbefehle, Abläufe mit Gegenstand) laufen in `/api/kimmi` VOR dem Kurzweg „kein KI-Zugang“ (`ohneKiZugang`).
+
+## Tempo in geführten Abläufen (19.12.; Wächter `tests/vision-tempo-ablauf.test.ts`)
+- **Ergebnis-Knöpfe an der Schritt-Leiste** (`SchrittZuege.tsx`, Katalog `lib/ablauf/zuege.ts` — Regeln in `lib/ablauf/CLAUDE.md` › Züge): ein Klick = ein Zug über die
+  Route, ohne Modell. Nach außen/Geld/kaum umkehrbar nie direkt (Karte bzw. Satz ins Eingabefeld von Manni).
+- **Akte folgt** (`lib/manni/akte-folgt.ts` rein, `useAkteFolgt.ts`, Schalter an der Leiste mit Erklärung `manni.akteFolgt`): wechselt der Schritt, öffnet sich sein
+  Bühnen-Ziel — nie beim ersten Blick (Laden, Moduswechsel), nie während in einer Seite der Mitte getippt wird, nur sichtbarer Tab, nur laufender Schritt mit Ziel; ein
+  anderer Ablauf nur, wenn er ≤ 2 Min. alt ist. Merker je Gerät (`make-vision-akte-folgt`), kein Bestand.
+- **Abläufe sichtbar:** `BEFEHL_ARTEN` trägt je Art `satz` (Startbefehl in normaler Schreibweise, muss von `befehlErkennen` im Modus als diese Art erkannt werden);
+  `befehlSaetze(modus)` speist die „/“-Liste des Docks, die Business-Einstiege beginnen mit Power Hour und Follow-ups. Neue Art per Satz = Zeile mit `satz`.
+- **Werkzeuge in Worten:** EINE reine Stelle `lib/manni/werkzeug-worte.ts` (`werkzeugWort`; `DockGespraech.werkzeugText` reicht nur durch). **Neues Werkzeug = eine Zeile
+  dort** (Verb in dritter Person, klein, ohne Punkt, keine Eingabe) — der Wächter gleicht mit `werkzeugDefs()` ab (keins fehlt, keins verwaist). Fach-Agenten heißen über
+  `LIVE_AGENTS`, Unbekanntes „arbeitet“ — nie ein Rohname.

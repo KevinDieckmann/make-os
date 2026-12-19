@@ -31,3 +31,31 @@ export async function karteEntscheiden(k: Karte, entscheidung: 'freigeben' | 'ab
   const veraltet = d.status === 409 && /stand|veraltet|geändert/i.test(d.error ?? '');
   return { gut: false, perKlick: false, patch: { zustand: 'offen', meldung: veraltet ? 'Die Karte hat sich inzwischen geändert — bitte prüf sie noch einmal.' : `Nicht entschieden: ${d.error ?? d.ergebnis ?? (d.status === 0 ? 'nicht erreichbar' : 'unbekannt')}` } };
 }
+
+// ── Bereich an der Karte wählen (19.12.) — dieselbe Aktion wie auf der Seite Freigaben (`aktion: 'bereich'`, mit dem gezeigten Stand) ───────────
+// Die Rechte prüft der Server (`bereichSetzen`: ein Konto „nur Business“ legt nie in Privat, 403; veraltet → 409). Zurück kommt der neue Stand.
+
+export type BereichGewaehlt = { ok: true; stand?: string } | { ok: false; fehler: string };
+
+export async function karteBereichWaehlen(k: Pick<Karte, 'id' | 'stand'>, bereich: 'business' | 'privat'): Promise<BereichGewaehlt> {
+  const d = await fetch('/api/manni/stapel', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ aktion: 'bereich', id: k.id, bereich, ...(k.stand ? { stand: k.stand } : {}) }) })
+    .then(async r => ({ status: r.status, ...(await r.json().catch(() => ({}))) }))
+    .catch(() => ({ status: 0 })) as { status: number; ok?: boolean; error?: string; vorschlag?: { stand?: string } | null };
+  if (d.status >= 200 && d.status < 300 && d.ok !== false) return { ok: true, ...(typeof d.vorschlag?.stand === 'string' ? { stand: d.vorschlag.stand } : {}) };
+  return { ok: false, fehler: d.error ?? (d.status === 0 ? 'Gerade nicht erreichbar — der Bereich ist nicht geändert.' : 'Bereich nicht geändert.') };
+}
+
+// ── Geführter Ablauf per Knopf (19.12.): „Durchgehen“ bei den Freigaben, Startbefehle ohne KI im Dock ──────────────────────────────────────
+// Über die vorhandene Route (`POST /api/manni/ablauf` `starten`) — ohne Modell. Der Bereich kommt aus dem Modus, nie aus einem Satz; die Art nur
+// aus der Liste der Startbefehle (lib/manni/befehle.ts). Läuft die Art schon, ist das kein Fehler: die Schritt-Leiste zeigt sie.
+
+export type AblaufGestartet = { ok: true; meldung: string; laeuftSchon?: true } | { ok: false; fehler: string };
+
+export async function ablaufPerKnopf(space: 'business' | 'privat', art: string): Promise<AblaufGestartet> {
+  const d = await fetch('/api/manni/ablauf', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ aktion: 'starten', space, art }) })
+    .then(async r => ({ status: r.status, ...(await r.json().catch(() => ({}))) }))
+    .catch(() => ({ status: 0 })) as { status: number; ok?: boolean; fehler?: string; error?: string; meldung?: string; ablauf?: unknown };
+  if (d.status >= 200 && d.status < 300 && d.ok !== false) { window.dispatchEvent(new Event('make-mission-neu')); return { ok: true, meldung: d.meldung ?? 'Gestartet — die Schritte stehen in der Schritt-Leiste.' }; }
+  if (d.ablauf) { window.dispatchEvent(new Event('make-mission-neu')); return { ok: true, laeuftSchon: true, meldung: 'Läuft schon — die Schritte stehen in der Schritt-Leiste.' }; }
+  return { ok: false, fehler: d.fehler ?? d.error ?? (d.status === 0 ? 'Gerade nicht erreichbar — nichts gestartet.' : 'Nicht gestartet.') };
+}

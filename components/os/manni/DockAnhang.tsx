@@ -7,7 +7,9 @@
 // `datei_lesen` — als Text Dritter, jede Wirkung daraus nur als Karte. Hier steht nie ein Dateiinhalt im Text.
 // Ein Chip, der vor dem Senden entfernt wird, nimmt seine Datei wieder aus der Ablage (sie hinge sonst an nichts).
 
-import { useCallback, useRef, useState, type CSSProperties, type DragEvent } from 'react';
+import { useCallback, useRef, useState, type DragEvent } from 'react';
+import { Camera, Paperclip } from 'lucide-react';
+import { SymbolKnopf } from '../ui';
 import { BEDEUTUNG_FARBE, FARBE, ECKE, AKZENT_MODUS } from '@/lib/make-one/design';
 import { AUFGABEN_ANNEHMEN, MAX_AUFGABEN_DATEI_BYTES, TYP_LABEL, typGruppe } from '@/lib/dateien/aufgaben-regeln';
 import { groesseText } from '@/lib/dateien/regeln';
@@ -85,8 +87,8 @@ export function useDockAnhaenge(space: 'privat' | 'business'): DockAnhaenge {
 
 const etikett = (typ: string) => (typ ? TYP_LABEL[typGruppe(typ)] : 'Datei');
 
-/** Büroklammer (Datei wählen) und — auf Geräten mit Fingerbedienung — Kamera. Beide 44 px, `stil` = der Knopf-Stil des Docks. */
-export function AnhangKnoepfe({ a, stil, gesperrt }: { a: DockAnhaenge; stil: CSSProperties; gesperrt?: boolean }) {
+/** Büroklammer (Datei wählen) und — auf Geräten mit Fingerbedienung — Kamera. Symbol-Knöpfe aus dem Baustein (`SymbolKnopf`, 40/44 px), ohne Emojis. */
+export function AnhangKnoepfe({ a, gesperrt }: { a: DockAnhaenge; gesperrt?: boolean }) {
   const datei = useRef<HTMLInputElement>(null);
   const kamera = useRef<HTMLInputElement>(null);
   const voll = a.liste.length + a.laedt >= MAX_CHAT_ANHAENGE;
@@ -95,10 +97,8 @@ export function AnhangKnoepfe({ a, stil, gesperrt }: { a: DockAnhaenge; stil: CS
     <>
       <input ref={datei} type="file" multiple accept={AUFGABEN_ANNEHMEN} hidden onChange={e => waehlen(e.currentTarget)} />
       <input ref={kamera} type="file" accept="image/*" capture="environment" hidden onChange={e => waehlen(e.currentTarget)} />
-      <button type="button" disabled={gesperrt || voll} onClick={() => datei.current?.click()} aria-label="Datei anhängen" title="Datei oder Foto anhängen (PDF, Bild, Word, Excel, PowerPoint, CSV, Text) — oder ins Feld ziehen"
-        style={{ ...stil, padding: 0, opacity: gesperrt || voll ? 0.5 : 1 }}><span aria-hidden>📎</span></button>
-      <button type="button" className="manni-kamera" disabled={gesperrt || voll} onClick={() => kamera.current?.click()} aria-label="Foto aufnehmen" title="Foto aufnehmen"
-        style={{ ...stil, padding: 0, opacity: gesperrt || voll ? 0.5 : 1 }}><span aria-hidden>📷</span></button>
+      <SymbolKnopf aus={gesperrt || voll} onClick={() => datei.current?.click()} ariaLabel="Datei anhängen" titel="Datei oder Foto anhängen (PDF, Bild, Word, Excel, PowerPoint, CSV, Text) — oder ins Feld ziehen"><Paperclip size={18} aria-hidden /></SymbolKnopf>
+      <span className="manni-kamera"><SymbolKnopf aus={gesperrt || voll} onClick={() => kamera.current?.click()} ariaLabel="Foto aufnehmen"><Camera size={18} aria-hidden /></SymbolKnopf></span>
     </>
   );
 }
@@ -111,7 +111,7 @@ export function AnhangChips({ a }: { a: DockAnhaenge }) {
       {a.zieht && <div style={{ fontSize: 13, color: AKZENT_MODUS, border: `1px dashed ${AKZENT_MODUS}`, borderRadius: ECKE.flach, padding: '10px 12px', textAlign: 'center' }}>Hier loslassen, um die Datei anzuhängen</div>}
       {a.liste.map(x => (
         <div key={x.id} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: FARBE.ink, background: FARBE.flaeche, border: `1px solid ${FARBE.linieWeich}`, borderRadius: ECKE.flach, padding: '0 0 0 10px' }}>
-          <span aria-hidden>📎</span>
+          <Paperclip size={14} aria-hidden style={{ flex: 'none' }} />
           <span style={{ flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{x.name}</span>
           <span style={{ color: FARBE.inkDim, whiteSpace: 'nowrap' }}>{etikett(x.typ)} · {groesseText(x.groesse)}</span>
           <button type="button" onClick={() => a.entfernen(x.id)} aria-label={`Anhang ${x.name} entfernen`} style={{ minHeight: 44, minWidth: 44, border: 'none', background: 'transparent', color: FARBE.inkDim, cursor: 'pointer', fontSize: 14 }}>✕</button>
@@ -132,7 +132,7 @@ export function AnhangAnNachricht({ anhaenge }: { anhaenge: readonly Pick<Anhang
       {anhaenge.map(x => (
         <a key={x.id} href={`/api/aufgaben/dateien?id=${encodeURIComponent(x.id)}`} download
           style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 32, maxWidth: '100%', padding: '0 10px', fontSize: 13, color: FARBE.ink, textDecoration: 'none', background: FARBE.flaeche, border: `1px solid ${FARBE.linieWeich}`, borderRadius: ECKE.flach }}>
-          <span aria-hidden>📎</span><span style={{ minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{x.name ?? 'Datei'}</span>
+          <Paperclip size={14} aria-hidden style={{ flex: 'none' }} /><span style={{ minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{x.name ?? 'Datei'}</span>
         </a>
       ))}
     </div>

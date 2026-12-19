@@ -723,3 +723,14 @@ die Seiten dahinter tragen denselben Stil — **über die gemeinsamen Bausteine,
 - **Leistung und Bewegung:** Unschärfe hinter dem Glas (`backdrop-filter`) nur mit Stimmung (über der Erde); „weniger Bewegung“ schaltet die Übergänge ab.
 - **Zuhause** (private Instanz, hell): `GLAS.an === false` — die Bausteine bleiben dort bit-gleich, die CSS-Regeln sind auf `:root:not([data-make-instanz='privat'])` bzw. `data-ui-stimmung` begrenzt.
 - Wächter: `tests/design-vision-stil.test.ts`.
+
+## Erscheinungsbild je Instanz (19.12., Entwurf „Aurora“; Wächter `tests/ci-erscheinungsbild.test.ts`)
+- Jede Instanz hat EIN Erscheinungsbild: Vorgabe `klar` (Klar·DARK, bit-gleich wie bisher), dazu Token-Sätze daneben — gewählt über die
+  Umgebung `MAKE_OS_CI` (lib/make-one/ci.ts; der Server setzt `data-make-ci` am <html>, EIN gebautes Bild läuft mit jedem Erscheinungsbild,
+  ein Wechsel braucht nur einen Neustart). Die private Instanz („Zuhause“) hat ihr eigenes und bleibt unberührt.
+- **„Aurora“** (lib/make-one/aurora.ts): die Software trägt die Farben der eigenen Markenfamilie — Indigo-Nacht als Grund, Violett als
+  Leitfarbe, Eisblau und Signal-Orange als Bereichsfarben, weiches Polarlicht im Hintergrund, weichere Ecken, die eine Hauptaktion als
+  gefüllter Verlauf. Gleiche ROLLEN wie FARBE/LEUCHT/ECKE; Zustand bleibt grün/gelb/rot; Kontrast ≥ 4,5:1 geprüft.
+- Neues Erscheinungsbild = Name in `CI_NAMEN` + Token-Satz mit denselben Rollen + Zweig in design.ts + Regeln NUR unter
+  `:root[data-make-ci="<name>"]`. Nie eine Farbe eines Erscheinungsbilds direkt in einer Ansicht.
+- Stand: Entwurf zum Ansehen — live gilt weiter `klar`, bis Kevin entscheidet.

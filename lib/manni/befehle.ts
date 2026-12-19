@@ -4,37 +4,41 @@
 // (lib/manni/oeffnen.ts): nur ein Satz, der GANZ ein Startbefehl ist (Anfang bis Ende) — „ich will heute keine Power Hour“ oder „wie lief die
 // Power Hour?“ starten nie etwas. Der Bereich kommt NIE aus dem Satz: gesucht wird nur unter den Arten des Modus, den der Server entschieden hat
 // (Kopf-Schalter, Konto „nur Business“ immer Business). Was einen Gegenstand braucht (ein Termin, ein Event, ein Mandat, ein Prozess), steht nicht
-// in dieser Liste — dafür fragt Manni nach.
+// in dieser Liste — das zerlegt lib/manni/befehle-gegenstand.ts („Bereite den Termin mit … vor“), aufgelöst wird der Gegenstand auf dem Server.
 
 import type { AblaufBereich } from '@/lib/ablauf/typen';
 
-/** Je Art die Namen, unter denen man sie startet (normalisiert: klein, ä→ae …). Nur Arten ohne Pflicht-Eingabe. Kennungen nie ändern. */
-export const BEFEHL_ARTEN: Readonly<Record<AblaufBereich, readonly { art: string; namen: readonly string[] }[]>> = {
+/**
+ * Je Art die Namen, unter denen man sie startet (normalisiert: klein, ä→ae …). Nur Arten ohne Pflicht-Eingabe. Kennungen nie ändern.
+ * `satz` (19.12., Tempo): der Startbefehl in normaler Schreibweise — so steht er in der „/“-Liste des Docks und als Einstieg; `befehlErkennen` erkennt
+ * ihn im selben Modus als genau diese Art (Wächter tests/vision-tempo-ablauf.test.ts). Ohne Namen, Firmen, Beträge.
+ */
+export const BEFEHL_ARTEN: Readonly<Record<AblaufBereich, readonly { art: string; satz: string; namen: readonly string[] }[]>> = {
   business: [
-    { art: 'power-hour', namen: ['power hour', 'powerhour', 'power stunde', 'anrufstunde', 'telefonstunde'] },
-    { art: 'followup-runde', namen: ['follow up runde', 'followup runde', 'follow ups', 'followups', 'follow up', 'nachfass runde', 'nachfassrunde'] },
-    { art: 'pipeline-review', namen: ['pipeline review', 'pipeline durchgang', 'pipeline', 'deal review', 'deals durchgehen'] },
-    { art: 'qualifizierung-runde', namen: ['qualifizierungsrunde', 'qualifizierung', 'qualifizierungs runde', 'leads qualifizieren'] },
-    { art: 'forderungs-lauf', namen: ['forderungs lauf', 'forderungslauf', 'mahnlauf', 'mahnungen', 'offene posten'] },
-    { art: 'rechnungs-lauf', namen: ['rechnungs lauf', 'rechnungslauf', 'rechnungen schreiben', 'rechnungen stellen'] },
-    { art: 'monatsabschluss', namen: ['monatsabschluss', 'monats abschluss'] },
-    { art: 'woche-planen', namen: ['wochenplanung', 'woche planen', 'die woche planen'] },
-    { art: 'ziele-review', namen: ['ziele review', 'zielereview', 'ziel review', 'ziele durchgehen'] },
-    { art: 'fristen-durchgang', namen: ['fristen durchgang', 'fristendurchgang', 'fristen durchgehen', 'fristen'] },
-    { art: 'freigaben-durchgang', namen: ['freigaben durchgang', 'freigabendurchgang', 'freigaben durchgehen', 'freigaben'] },
-    { art: 'lieferwoche', namen: ['lieferwoche', 'liefer woche'] },
-    { art: 'tag-starten', namen: ['tag starten', 'den tag starten', 'meinen tag starten', 'tagesstart'] },
-    { art: 'inbox-durchgang', namen: ['inbox durchgang', 'inboxdurchgang', 'inbox durchgehen', 'posteingang durchgehen', 'inbox zero', 'inbox'] },
-    { art: 'netzwerk-runde', namen: ['netzwerk runde', 'netzwerkrunde', 'netzwerk pflegen', 'kontaktpflege'] },
+    { art: 'power-hour', satz: 'Power Hour starten', namen: ['power hour', 'powerhour', 'power stunde', 'anrufstunde', 'telefonstunde'] },
+    { art: 'followup-runde', satz: 'Follow-ups durchgehen', namen: ['follow up runde', 'followup runde', 'follow ups', 'followups', 'follow up', 'nachfass runde', 'nachfassrunde'] },
+    { art: 'pipeline-review', satz: 'Pipeline-Review starten', namen: ['pipeline review', 'pipeline durchgang', 'pipeline', 'deal review', 'deals durchgehen'] },
+    { art: 'qualifizierung-runde', satz: 'Qualifizierungsrunde starten', namen: ['qualifizierungsrunde', 'qualifizierung', 'qualifizierungs runde', 'leads qualifizieren'] },
+    { art: 'forderungs-lauf', satz: 'Forderungs-Lauf starten', namen: ['forderungs lauf', 'forderungslauf', 'mahnlauf', 'mahnungen', 'offene posten'] },
+    { art: 'rechnungs-lauf', satz: 'Rechnungs-Lauf starten', namen: ['rechnungs lauf', 'rechnungslauf', 'rechnungen schreiben', 'rechnungen stellen'] },
+    { art: 'monatsabschluss', satz: 'Monatsabschluss starten', namen: ['monatsabschluss', 'monats abschluss'] },
+    { art: 'woche-planen', satz: 'Woche planen', namen: ['wochenplanung', 'woche planen', 'die woche planen'] },
+    { art: 'ziele-review', satz: 'Ziele-Review starten', namen: ['ziele review', 'zielereview', 'ziel review', 'ziele durchgehen'] },
+    { art: 'fristen-durchgang', satz: 'Fristen durchgehen', namen: ['fristen durchgang', 'fristendurchgang', 'fristen durchgehen', 'fristen'] },
+    { art: 'freigaben-durchgang', satz: 'Freigaben durchgehen', namen: ['freigaben durchgang', 'freigabendurchgang', 'freigaben durchgehen', 'freigaben'] },
+    { art: 'lieferwoche', satz: 'Lieferwoche starten', namen: ['lieferwoche', 'liefer woche'] },
+    { art: 'tag-starten', satz: 'Tag starten', namen: ['tag starten', 'den tag starten', 'meinen tag starten', 'tagesstart'] },
+    { art: 'inbox-durchgang', satz: 'Inbox durchgehen', namen: ['inbox durchgang', 'inboxdurchgang', 'inbox durchgehen', 'posteingang durchgehen', 'inbox zero', 'inbox'] },
+    { art: 'netzwerk-runde', satz: 'Netzwerk-Runde starten', namen: ['netzwerk runde', 'netzwerkrunde', 'netzwerk pflegen', 'kontaktpflege'] },
   ],
   privat: [
-    { art: 'tag-starten-privat', namen: ['tag starten', 'den tag starten', 'meinen tag starten', 'tagesstart'] },
-    { art: 'tages-check-in', namen: ['tages check in', 'check in', 'checkin', 'tagescheck'] },
-    { art: 'woche-privat', namen: ['woche planen', 'die woche planen', 'wochenplanung'] },
-    { art: 'wochen-rueckblick-privat', namen: ['wochen rueckblick', 'wochenrueckblick', 'rueckblick'] },
-    { art: 'ziele-review-privat', namen: ['ziele review', 'zielereview', 'ziel review', 'ziele durchgehen'] },
-    { art: 'freigaben-durchgang-privat', namen: ['freigaben durchgang', 'freigabendurchgang', 'freigaben durchgehen', 'freigaben'] },
-    { art: 'inbox-durchgang-privat', namen: ['inbox durchgang', 'inboxdurchgang', 'inbox durchgehen', 'posteingang durchgehen', 'inbox zero', 'inbox'] },
+    { art: 'tag-starten-privat', satz: 'Tag starten', namen: ['tag starten', 'den tag starten', 'meinen tag starten', 'tagesstart'] },
+    { art: 'tages-check-in', satz: 'Tages-Check-in starten', namen: ['tages check in', 'check in', 'checkin', 'tagescheck'] },
+    { art: 'woche-privat', satz: 'Woche planen', namen: ['woche planen', 'die woche planen', 'wochenplanung'] },
+    { art: 'wochen-rueckblick-privat', satz: 'Wochen-Rückblick starten', namen: ['wochen rueckblick', 'wochenrueckblick', 'rueckblick'] },
+    { art: 'ziele-review-privat', satz: 'Ziele-Review starten', namen: ['ziele review', 'zielereview', 'ziel review', 'ziele durchgehen'] },
+    { art: 'freigaben-durchgang-privat', satz: 'Freigaben durchgehen', namen: ['freigaben durchgang', 'freigabendurchgang', 'freigaben durchgehen', 'freigaben'] },
+    { art: 'inbox-durchgang-privat', satz: 'Inbox durchgehen', namen: ['inbox durchgang', 'inboxdurchgang', 'inbox durchgehen', 'posteingang durchgehen', 'inbox zero', 'inbox'] },
   ],
 };
 
@@ -71,3 +75,9 @@ export function befehlErkennen(text: string, modus: AblaufBereich | null | undef
   }
   return null;
 }
+
+/** Die Startbefehle des Modus für die Oberfläche („/“-Liste, Einstiege): Art + Satz. Gestartet wird damit über denselben Weg wie getippt (`/api/kimmi`, ohne Modell). */
+export const befehlSaetze = (modus: AblaufBereich | null | undefined): readonly { art: string; satz: string }[] =>
+  (modus === 'business' || modus === 'privat' ? BEFEHL_ARTEN[modus] : []).map(a => ({ art: a.art, satz: a.satz }));
+/** Der Startbefehl einer Art im Modus — oder null. */
+export const befehlSatz = (art: string, modus: AblaufBereich | null | undefined): string | null => befehlSaetze(modus).find(a => a.art === art)?.satz ?? null;

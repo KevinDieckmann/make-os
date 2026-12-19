@@ -4,9 +4,22 @@
 // „Aus dem Brain übernehmen“ (A5) ist bewusst KEIN eigener Leser für Notizen: das Brain ist frei geschrieben und enthält Überholtes — Manni
 // liest den aktuellen Stand, schlägt jedes Ziel als Karte vor, und erst das Ja legt es an. Keine Namen, Firmen, Beträge (Plattform-Regel).
 
+import { WEG } from '@/lib/wege';
+
+import { befehlSatz } from './befehle';
+
 export interface Einstieg { etikett: string; frage: string }
 
+/**
+ * Ein geführter Ablauf als Einstieg (19.12., Tempo): Etikett und Frage sind der Startbefehl aus `BEFEHL_ARTEN` — er startet ohne Modell
+ * (`befehlErkennen` in `/api/kimmi`). Fehlt die Art in der Liste, gibt es den Einstieg nicht (nie ein Satz, der nichts startet).
+ */
+const ablaufEinstieg = (art: string, modus: 'business' | 'privat'): Einstieg[] => { const satz = befehlSatz(art, modus); return satz ? [{ etikett: satz, frage: satz }] : []; };
+
 export const MANNI_EINSTIEGE: readonly Einstieg[] = [
+  // Die zwei Runden des Vertriebstags zuerst — ein Klick, der Ablauf steht sofort in der Schritt-Leiste.
+  ...ablaufEinstieg('power-hour', 'business'),
+  ...ablaufEinstieg('followup-runde', 'business'),
   {
     etikett: 'Was ist los in der Firma?',
     frage: 'Gib mir das Lagebild der Firma: Geld (Liquidität, offene Rechnungen), Vertrieb (Pipeline, Angebote), Aufgaben und Fristen. Öffne dazu die passenden Ansichten nebeneinander und sag mir in drei Sätzen, was zuerst dran ist.',
@@ -50,3 +63,23 @@ export const MANNI_EINSTIEGE_PRIVAT: readonly Einstieg[] = [
 
 /** Die Einstiege des Modus — ohne Modus (ältere Aufrufer) die des Business. */
 export const einstiegeFuer = (modus: 'business' | 'privat' | null | undefined): readonly Einstieg[] => (modus === 'privat' ? MANNI_EINSTIEGE_PRIVAT : MANNI_EINSTIEGE);
+
+// ── Erster Start (19.12.): ohne Zahl und ohne Karten drei Wege statt einer leeren Mitte ───────────────────────────────────────────────────────
+// Reine Daten für den Leerzustand der Ruhe (components/os/manni/MissionStart.tsx). Adressen NUR über `WEG`; je Modus passend — Kontakte importiert man
+// im Business über Markttraktion › Stammdaten › Import & Export, privat legt man sie unter Familie › Kontakte an. Nichts Persönliches, nichts Festes.
+
+export interface ErsterWeg { id: 'einrichtung' | 'jahresziel' | 'kontakte'; etikett: string; warum: string; href: string }
+
+export const ERSTE_WEGE: Readonly<Record<'business' | 'privat', readonly ErsterWeg[]>> = {
+  business: [
+    { id: 'einrichtung', etikett: 'Einrichtung starten', warum: 'Schritt für Schritt: Konto, Verbindungen, Bereiche.', href: WEG.einrichtung() },
+    { id: 'jahresziel', etikett: 'Erstes Jahresziel setzen', warum: 'Daran misst sich das Jahr — und die eine Zahl hier.', href: WEG.jahr() },
+    { id: 'kontakte', etikett: 'Kontakte importieren', warum: 'Aus einer Tabelle in die Kartei, mit Vorschau.', href: WEG.stammdaten('austausch') },
+  ],
+  privat: [
+    { id: 'einrichtung', etikett: 'Einrichtung starten', warum: 'Schritt für Schritt: Konto, Verbindungen, Bereiche.', href: WEG.einrichtung() },
+    { id: 'jahresziel', etikett: 'Erstes Jahresziel setzen', warum: 'Daran misst sich das Jahr — und die eine Zahl hier.', href: WEG.jahr() },
+    { id: 'kontakte', etikett: 'Erste Kontakte anlegen', warum: 'Die Menschen, die privat zählen.', href: WEG.menschen() },
+  ],
+};
+export const ersteWegeFuer = (modus: 'business' | 'privat' | null | undefined): readonly ErsterWeg[] => ERSTE_WEGE[modus === 'privat' ? 'privat' : 'business'];

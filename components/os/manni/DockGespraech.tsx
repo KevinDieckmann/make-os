@@ -17,15 +17,15 @@ import type { Karte } from './karte';
 import { belegHinweis } from '@/lib/manni/beleg';
 import { ANTWORT_GRUENDE } from '@/lib/manni/antwort-gruende';
 import { euroText, inEuroCent, USD_EUR_VORGABE } from '@/lib/ki/kosten';
+import { werkzeugWort } from '@/lib/manni/werkzeug-worte';
 
 // ── Werkzeuge in Worten ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** Wofür die Werkzeuge stehen — nur der Name, nie eine Eingabe. Unbekannte werden lesbar gemacht. */
-const WERKZEUG_TEXT: Readonly<Record<string, string>> = {
-  ansicht_zeigen: 'öffnet eine Ansicht', an_head: 'gibt einen Auftrag weiter', head_fragen: 'fragt einen Head', suche_arbeit: 'sucht im Brain',
-  lies_notiz: 'liest eine Notiz', create_task: 'legt eine Aufgabe an', aktion_vorbereiten: 'bereitet eine Karte vor', run_agent: 'startet einen Agenten',
-};
-export const werkzeugText = (name: string): string => WERKZEUG_TEXT[name] ?? name.replace(/[_-]+/g, ' ');
+/**
+ * Wofür die Werkzeuge stehen — nur der Name, nie eine Eingabe. Seit 19.12. für ALLE Werkzeuge aus EINER reinen Stelle (lib/manni/werkzeug-worte.ts,
+ * an die Werkzeug-Beschreibungen gebunden); ein unbekannter Name erscheint nie roh, sondern als „arbeitet“.
+ */
+export const werkzeugText = (name: string): string => werkzeugWort(name);
 
 export type SchrittStand = 'laeuft' | 'fertig' | 'fehler' | 'vorgeschlagen';
 export interface Schritt { name: string; stand: SchrittStand; titel?: string }
@@ -158,6 +158,8 @@ export interface ZugAktionen {
   vorlesen: (text: string) => void;
   kannVorlesen: boolean;
   oeffnen: (href: string) => void;
+  /** Die Ansicht einer Antwort NEBEN die gerade gezeigte Seite legen (Raster der Bühne, `fensterDazu`). */
+  daneben: (f: { href: string; titel: string }) => void;
   /** Daumen an einer Antwort setzen bzw. zurücknehmen (`null`) — nur Metadaten, optional ein Grund aus der festen Liste. */
   bewerten: (z: Zug, wert: 'hoch' | 'runter' | null, grund?: string) => void;
 }
@@ -198,7 +200,12 @@ function ZugAnsichtRoh({ z, aktionen, KartenTeil }: { z: Zug; aktionen: ZugAktio
         <div role="note" style={{ marginTop: 6, fontSize: 13, lineHeight: 1.45, color: BEDEUTUNG_FARBE.achtung }}>⚠ {belegHinweis(z.ohneBeleg)}</div>
       )}
       {z.ansicht && (
-        <button type="button" onClick={() => aktionen.oeffnen(z.ansicht!.href)} style={{ ...klein, display: 'inline-flex', alignItems: 'center', minHeight: 36, marginTop: 6, color: AKZENT_MODUS, border: `1px solid ${FARBE.linie}`, fontSize: 13, padding: '0 12px' }}>↗ {z.ansicht.titel}</button>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
+          <button type="button" onClick={() => aktionen.oeffnen(z.ansicht!.href)} style={{ ...klein, display: 'inline-flex', alignItems: 'center', minHeight: 44, color: AKZENT_MODUS, border: `1px solid ${FARBE.linie}`, fontSize: 13, padding: '0 12px' }}>↗ {z.ansicht.titel}</button>
+          {/* „Daneben“ (19.12.): dieselbe Ansicht neben der gerade gezeigten Seite — das Raster der Bühne, ohne dass die aktuelle Seite weggeht. */}
+          <button type="button" onClick={() => aktionen.daneben(z.ansicht!)} title={`${z.ansicht.titel} neben der aktuellen Ansicht öffnen`} aria-label={`${z.ansicht.titel} daneben öffnen`}
+            style={{ ...klein, display: 'inline-flex', alignItems: 'center', minHeight: 44, color: FARBE.inkDim, border: `1px solid ${FARBE.linie}`, fontSize: 13, padding: '0 12px' }}>◫ Daneben</button>
+        </div>
       )}
       {z.karten && z.karten.length > 0 && <KartenTeil z={z} />}
       <div style={{ display: 'flex', alignItems: 'center', gap: 2, marginTop: 4 }}>

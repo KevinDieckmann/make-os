@@ -80,6 +80,8 @@ export const SYSTEM_LAEUFE = ['tagesstart', 'tageslauf', 'verbesserung', 'morgen
 const SYSTEM = new Set<string>(SYSTEM_LAEUFE);
 
 const kuerze = (t: unknown, n = 1600) => String(t ?? '').slice(0, n);
+/** So viel eines Research-Ergebnisses geht ins Gespräch (der Rest bleibt als Notiz-Karte liegen — lib/manni/research-notiz.ts). */
+export const RESEARCH_ANFANG = 2200;
 
 /**
  * Ergebnisse halb gebauter Agenten bekommen einen Platz (27.09.): statt einer Textwand in der
@@ -113,6 +115,11 @@ export interface AgentLauf {
    * Mitarbeiter `fach_agent`), nimmt sie in den KI-Kontext, damit das KI-Tor (Einwilligung (b), Schalter, EU-Stufe) greift (lib/manni/agent-kategorien.ts).
    */
   kategorien?: KiKategorie[];
+  /**
+   * Nur Research (19.12.): das VOLLE Ergebnis (ungekürzt) mit seinem Thema — `text` oben trägt nur den Anfang. Text Dritter (Web): der Aufrufer gibt
+   * es NIE an ein Modell weiter, sondern legt es als Vorschlag „Als Notiz im Brain ablegen“ in den Stapel (lib/manni/research-notiz.ts).
+   */
+  research?: import('./research-notiz').ResearchErgebnis;
 }
 const gut = (text: string): AgentLauf => ({ ok: true, text });
 const fehl = (text: string): AgentLauf => ({ ok: false, text });
@@ -178,8 +185,16 @@ async function agentLaufen(id: Ausfuehrbar, auftrag: string, origin: string, per
   try {
     switch (id) {
       case 'research': {
-        const d = await post('/api/research', { query: auftrag || 'Aktuelle Lage' }, 160_000);
-        return d.reply ? gut(`RESEARCH-ERGEBNIS${d.webUsed ? ' (mit Web-Suche)' : ''}:\n${kuerze(d.reply, 2200)}`) : fehl(`Research fehlgeschlagen: ${kuerze(d.error, 200)}`);
+        const thema = auftrag || 'Aktuelle Lage';
+        const d = await post('/api/research', { query: thema }, 160_000);
+        if (!d.reply) return fehl(`Research fehlgeschlagen: ${kuerze(d.error, 200)}`);
+        // 19.12.: ins Gespräch geht weiter nur der Anfang — aber sichtbar als Anfang (vorher still bei 2.200 Zeichen abgeschnitten), und das VOLLE
+        // Ergebnis geht ungekürzt an den Aufrufer zurück (`research`), der es als Notiz-Karte in den Stapel legt (lib/manni/research-notiz.ts).
+        // Nur ein wirklich gelaufener Research trägt `webUsed` als Wahrheitswert — ein Hinweis der Route („kein Schlüssel“, „gerade nicht“) nicht.
+        const voll = typeof d.reply === 'string' ? d.reply : String(d.reply);
+        const gelaufen = typeof d.webUsed === 'boolean';
+        const rest = voll.length > RESEARCH_ANFANG ? `\n[ANFANG — das Ergebnis hat ${voll.length.toLocaleString('de-DE')} Zeichen, hier stehen die ersten ${RESEARCH_ANFANG.toLocaleString('de-DE')}.]` : '';
+        return { ...gut(`RESEARCH-ERGEBNIS${d.webUsed ? ' (mit Web-Suche)' : ''}:\n${kuerze(voll, RESEARCH_ANFANG)}${rest}`), ...(gelaufen ? { research: { thema, text: voll, web: d.webUsed === true } } : {}) };
       }
       case 'board': {
         const d = await post('/api/board', {});

@@ -452,8 +452,15 @@ export const EINSTELLUNGEN_BUSINESS = {
     beispiel: 'Du sprichst im Business über die Pipeline und klickst dann auf „Privat“: Die Farbe wird wärmer, Manni begrüßt dich neu, und die Liste zeigt nur deine privaten Gespräche.',
   },
   'manni.schritte': {
-    was: 'Der Ablauf, den Manni gerade mit dir führt — jeder Schritt mit seinem Stand: erledigt, läuft, wartet auf dein Ja, übersprungen oder ging nicht. Was hier steht, sagt der Server; ein Klick auf einen Schritt öffnet den passenden Eintrag auf der Bühne.',
+    was: 'Der Ablauf, den Manni gerade mit dir führt — jeder Schritt mit seinem Stand: erledigt, läuft, wartet auf dein Ja, übersprungen oder ging nicht. Was hier steht, sagt der Server; ein Klick auf einen Schritt öffnet den passenden Eintrag auf der Bühne. Über den Schritten stehen die möglichen Ergebnisse des aktuellen Schritts als Knöpfe: Ein Klick hält es fest, ohne dass du es Manni erst sagen musst.',
     beispiel: 'Eine Power Hour mit sechs Schritten: zwei sind abgehakt, der dritte leuchtet. Steht bei einem Schritt „Dein Ja“, führt der Klick zur Karte unter „Wartet auf dich“.',
+  },
+  // 19.12. (Tempo): der Schalter an der Schritt-Leiste — je Gerät.
+  'manni.akteFolgt': {
+    was: 'Wechselt der aktuelle Schritt eines Ablaufs, öffnet sich sein Eintrag von selbst auf der Bühne — zum Beispiel die Akte der nächsten Person. Das gilt nur für dieses Gerät. Beim ersten Laden öffnet sich nie etwas, und solange du in einer Seite tippst, bleibt sie stehen.',
+    beispiel: 'In der Power Hour klickst du bei der dritten Karte auf „Nicht erreicht“: Der Schritt ist abgehakt, und die Akte der vierten Person steht sofort da.',
+    an: 'Nach jedem Ergebnis steht der nächste Eintrag ohne weiteren Klick auf der Bühne.',
+    aus: 'Die Bühne bleibt, wie sie ist. Ein Klick auf einen Schritt öffnet seinen Eintrag wie bisher.',
   },
   'manni.laeuft': {
     was: 'Was gerade für dich läuft: die geführten Abläufe dieses Modus mit ihrem Fortschritt und darunter die Aufträge, die Manni an die Heads gegeben hat.',
@@ -469,8 +476,8 @@ export const EINSTELLUNGEN_BUSINESS = {
   },
   // ── Vision Control · Morgen-Briefing über der Welt (18.12., Paket B1) ─────────────────────────────────────────────────
   'manni.weltBriefing': {
-    was: 'Beim ersten Öffnen am Tag erzählt Manni zuerst, was in der Welt los ist — Börse, Deutschland, die eigene Stadt, Weltlage, USA, Innovation & Tech —, und die Erde dreht dabei zum Ort der Meldung. Dazu kommt ein Ort der Stadt mit einem Fakt; „Hineinsehen“ öffnet sein Luftbild zum Zoomen. Die Überschriften kommen aus öffentlichen Nachrichten-Feeds, geholt im Morgenlauf; jede Meldung öffnet ihre Quelle. Im Business folgt danach „Dein Tag“. Mit „Briefing“ startet es jederzeit neu.',
-    beispiel: 'Um sieben Uhr öffnest du Vision Control: Die Erde dreht nach Frankfurt, darunter drei Überschriften zur Börse. „Weiter“ führt nach Berlin, dann in die Welt — am Ende stehen deine Termine und Top 3 des Tages.',
+    was: 'Beim ersten Öffnen am Tag läuft das Briefing in Kapiteln. Im Business steht zuerst „Dein Tag“ — die eigene Lage bleibt stehen, bis du weitergehst. Danach erzählt Manni, was in der Welt los ist — Börse, Deutschland, die eigene Stadt, Weltlage, USA, Innovation & Tech —, und die Erde dreht zum Ort der Meldung. Dazu kommt ein Ort der Stadt mit einem Fakt; „Hineinsehen“ öffnet sein Luftbild. Die Überschriften kommen aus öffentlichen Nachrichten-Feeds, geholt im Morgenlauf; jede Meldung öffnet ihre Quelle. Mit „Briefing“ startet es jederzeit neu.',
+    beispiel: 'Um sieben Uhr öffnest du Vision Control im Business: Zuerst stehen deine Termine und die Top 3 des Tages da. „Weiter“ dreht die Erde nach Frankfurt, darunter drei Überschriften zur Börse; dann geht es nach Berlin und in die Welt.',
     daten: 'Abgerufen werden nur öffentliche Feeds; gespeichert nur Überschrift, Link, Zeit und Quelle für 36 Stunden. Luftbilder sind offene Daten der Länder und liegen nur auf dieser Instanz. Ein Modell schreibt die Kurzsätze nur, wenn die Hintergrund-KI an ist — sonst stehen die Überschriften selbst da.',
   },
   // ── Vision Control · Tagesbilanz am Abend (19.12.) ─────────────────────────────────────────────────────────────────

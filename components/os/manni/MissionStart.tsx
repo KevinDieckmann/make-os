@@ -5,11 +5,16 @@
 // darunter der Gruß und die EINE Zahl, die heute zählt (Antwort zuerst) — alles andere eingeklappt. Sobald etwas geöffnet wird (eine Seite, ein
 // Raster), gleitet Manni nach links ins Gespräch (`lichtGleiten`). Zwei Modi (lib/manni/modus.ts): feste CEO-Läufe und Cockpit-Übernahme gibt es
 // nur im Business — privat läuft nichts von selbst. Am Handy: das Gespräch im Vollbild (`?chat=1`), Manni klein im Kopf.
+// Bewertung 19.12.: am Handy steht „Mit <Assistent> sprechen“ direkt unter der einen Zahl und VOR dem Briefing, dazu „N warten auf dein Ja“; beim
+// ersten Start (keine Zahl, keine Karten — beides wirklich gelesen, nicht bloß nicht geladen) ein Leerzustand mit drei Wegen (lib/manni/einstiege.ts).
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Seite, Karte, Knopf, Erklaert, useMedien } from '../ui';
+import { Seite, Karte, Knopf, Erklaert, Leerzustand, useMedien } from '../ui';
+import { Compass } from 'lucide-react';
+import { useSichtbarLaden } from './Freigaben';
+import { ersteWegeFuer } from '@/lib/manni/einstiege';
 import { ManniFigur } from './Figur';
 import { LichtManni, lichtGleiten } from './LichtManni';
 import { useMission } from './useMission';
@@ -93,8 +98,9 @@ export function MissionStart() {
           <Karte><p style={{ margin: 0, fontSize: 15, lineHeight: 1.55, color: FARBE.ink }}>Vision Control ist auf diesem Gerät aus. Schalte es ein, um mit {ASSISTENT_NAME} zu steuern.</p></Karte>
         </Seite>
       )}
-      {/* Nur am Handy: das Gespräch im Vollbild öffnen; oben eine schmale Leiste führt zurück zur Übersicht — mit Manni klein im Kopf. */}
-      <div className="mission-handy"><Knopf haupt voll onClick={() => router.push(WEG.manniChat(modus))}>Mit {ASSISTENT_NAME} sprechen</Knopf></div>
+      {/* Nur am Handy: das Gespräch im Vollbild öffnen — eingeschaltet steht der Knopf in der Ruhe direkt unter der einen Zahl (`HandyEinstieg`);
+          oben führt eine schmale Leiste zurück zur Übersicht — mit Manni klein im Kopf. */}
+      {!an && <div className="mission-handy"><Knopf haupt voll onClick={() => router.push(WEG.manniChat(modus))}>Mit {ASSISTENT_NAME} sprechen</Knopf></div>}
       {chat && (
         <div className="mission-handy-leiste">
           <Knopf leise onClick={() => router.push(WEG.manni(modus))}>‹ Übersicht</Knopf>
@@ -119,7 +125,7 @@ export function MissionStart() {
             <Karte i={5}>
               <div style={{ fontSize: 16, fontWeight: 650, color: FARBE.ink }}>Tastatur</div>
               <p style={{ fontSize: 14, lineHeight: 1.7, color: FARBE.inkDim, margin: '6px 0 0' }}>
-                ⌘J ins Eingabefeld · ⌘⇧M Vision Control an/aus · Esc hält eine Antwort an · / zeigt Befehle · ↑ holt die letzte Frage · Leertaste halten (Feld leer) = sprechen · ⌘↵ gibt die markierte Karte frei · ⌘K „{ASSISTENT_NAME} fragen“.
+                ⌘J ins Eingabefeld · ⌘⇧M Vision Control an/aus · Esc hält eine Antwort an · / zeigt Befehle · ↑ holt die letzte Frage · Leertaste halten (Feld leer) = sprechen · ⌘↵ gibt die markierte Karte frei · J/N = Ja/Nein an der markierten Karte (nie bei Geld, Außenwirkung, Löschen) · ⌘K „{ASSISTENT_NAME} fragen“.
               </p>
             </Karte>
           </div>
@@ -145,9 +151,67 @@ function Ruhe({ modus }: { modus: MissionModus }) {
       {!briefing && <h1 className="vision-gruss">{jetzt ? grussFuer(berlinerStunde(jetzt)) : ' '}</h1>}
       {!briefing && <p className="vision-datum">{jetzt ? datumZeile(jetzt) : ' '}</p>}
       {!briefing && <EineZahl modus={modus} />}
+      <HandyEinstieg modus={modus} />
       {abend ? <AbendBilanz modus={modus} /> : <MorgenBriefing modus={modus} beiLauf={setBriefing} />}
       {!briefing && <p className="vision-hinweis">{modus === 'privat' ? `Sag ${ASSISTENT_NAME} links, worum es geht — Gesundheit, Routinen, Familie oder Haushalt.` : `Sag ${ASSISTENT_NAME} links, was zu tun ist — er holt die Ansicht in die Mitte und zeigt jeden Schritt.`}</p>}
     </section>
+  );
+}
+
+/** Wie viele Karten im Bereich auf ein Ja warten — `null` = (noch) nicht bekannt. Liest den Stapel der Sicht (der Server filtert); nur, wenn `an`. */
+function useWartet(modus: MissionModus, an: boolean): number | null {
+  const [n, setN] = useState<number | null>(null);
+  useEffect(() => { setN(null); }, [modus]);
+  const laden = useCallback(() => {
+    if (!an) return;
+    fetch(`/api/manni/stapel?space=${modus}`, { cache: 'no-store' }).then(r => (r.ok ? r.json() : null))
+      .then((d: { offen?: unknown } | null) => { if (d) setN(Number(d.offen) || 0); }).catch(() => undefined);
+  }, [modus, an]);
+  useSichtbarLaden(laden, 60_000);
+  return n;
+}
+
+/**
+ * Nur am Handy (per CSS `.mission-handy`): der Einstieg ins Gespräch direkt unter der einen Zahl und VOR dem Briefing — und schon hier, wie viel
+ * auf ein Ja wartet (führt zu den Freigaben des Bereichs). Am Rechner steht beides links im Gespräch bzw. rechts in „Wartet auf dich“.
+ */
+function HandyEinstieg({ modus }: { modus: MissionModus }) {
+  const router = useRouter();
+  const handy = useMedien('(max-width: 720px)');
+  const wartet = useWartet(modus, handy);
+  return (
+    <div className="mission-handy" style={{ width: '100%', maxWidth: 420, margin: '14px 0 6px' }}>
+      <Knopf haupt voll onClick={() => router.push(WEG.manniChat(modus))}>Mit {ASSISTENT_NAME} sprechen</Knopf>
+      {!!wartet && (
+        <Link href={WEG.freigaben(undefined, modus)} aria-label={`${wartet} ${wartet === 1 ? 'Freigabe wartet' : 'Freigaben warten'} auf dein Ja — öffnen`}
+          style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 44, marginTop: 8, borderRadius: 999, border: `1px solid ${BEDEUTUNG_FARBE.achtung}`, color: BEDEUTUNG_FARBE.achtung, fontSize: 14, textDecoration: 'none' }}>
+          {wartet} {wartet === 1 ? 'wartet' : 'warten'} auf dein Ja ›
+        </Link>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Erster Start: keine Zahl UND keine Karte — statt einer leeren Mitte drei Wege (Einrichtung · erstes Jahresziel · Kontakte), je Modus passend.
+ * Nur, wenn der Stapel wirklich gelesen und leer ist (`0`); „nicht bekannt“ zeigt nichts.
+ */
+function ErsterStart({ modus }: { modus: MissionModus }) {
+  const handy = useMedien('(max-width: 720px)');
+  const wartet = useWartet(modus, true);
+  if (wartet !== 0) return null;
+  return (
+    <div data-vision="erster-start" style={{ width: 'min(520px, 100%)', marginTop: 10 }}>
+      <Leerzustand symbol={<Compass size={22} />} titel="Hier fängt es an"
+        aktion={(
+          <div style={{ display: 'grid', gap: 8 }}>
+            {/* Eine Hauptaktion: am Rechner die Einrichtung — am Handy ist es „Mit … sprechen“ direkt darunter. */}
+            {ersteWegeFuer(modus).map((w, i) => <Knopf key={w.id} href={w.href} voll haupt={i === 0 && !handy} leise={i > 0 || handy} titel={w.warum}>{w.etikett}</Knopf>)}
+          </div>
+        )}>
+        Noch gibt es keine Zahl, an der sich der Tag misst, und nichts wartet auf dein Ja. Drei Wege für den Anfang.
+      </Leerzustand>
+    </div>
   );
 }
 
@@ -157,25 +221,28 @@ const holen = (url: string) => fetch(url).then(r => (r.ok ? r.json() : undefined
 /** Die eine Zahl (Halo-Anleihe): aus den Instrumenten, die es schon gibt — rechnet nichts neu. Fehlt alles, steht nichts (kein Platzhalter). */
 function EineZahl({ modus }: { modus: MissionModus }) {
   const [zahl, setZahl] = useState<WichtigeZahl | null | undefined>(undefined);
+  // „Leer“ heißt: alle Quellen sind gelesen und es gibt wirklich keine Zahl — eine nicht erreichbare Quelle ist kein erster Start.
+  const [leer, setLeer] = useState(false);
   const laden = useCallback(() => {
     if (document.visibilityState !== 'visible') return;
+    const zahlSetzen = (z: WichtigeZahl | null, geladen: boolean) => { setZahl(z); setLeer(z === null && geladen); };
     if (modus === 'privat') {
-      void holen('/api/manni/instrumente?space=privat').then(d => setZahl(wichtigeZahl('privat', Array.isArray(d?.instrumente) ? d.instrumente as PrivatInstrument[] : [])));
+      void holen('/api/manni/instrumente?space=privat').then(d => zahlSetzen(wichtigeZahl('privat', Array.isArray(d?.instrumente) ? d.instrumente as PrivatInstrument[] : []), d !== undefined));
       return;
     }
     const jahr = new Date().getFullYear();
     void Promise.all([holen('/api/business?space=business'), holen('/api/state/ziele?space=business')]).then(([b, z]) =>
-      setZahl(wichtigeZahl('business', instrumenteAus({ bi: b?.bi ?? null, mrr: typeof b?.modell?.mrr === 'number' ? b.modell.mrr : null, jahresziele: Array.isArray(z?.jahr) ? z.jahr : [], jahr, nichtGeladen: { index: b === undefined, ziele: z === undefined } }))));
+      zahlSetzen(wichtigeZahl('business', instrumenteAus({ bi: b?.bi ?? null, mrr: typeof b?.modell?.mrr === 'number' ? b.modell.mrr : null, jahresziele: Array.isArray(z?.jahr) ? z.jahr : [], jahr, nichtGeladen: { index: b === undefined, ziele: z === undefined } })), b !== undefined && z !== undefined));
   }, [modus]);
   useEffect(() => {
-    setZahl(undefined);
+    setZahl(undefined); setLeer(false);
     laden();
     const iv = window.setInterval(laden, 300_000);
     window.addEventListener('make-mission-neu', laden);
     return () => { window.clearInterval(iv); window.removeEventListener('make-mission-neu', laden); };
   }, [laden]);
   if (zahl === undefined) return <div className="manni-skelett" style={{ width: 220, height: 88, margin: '8px auto 0' }} aria-hidden />;
-  if (zahl === null) return null;
+  if (zahl === null) return leer ? <ErsterStart modus={modus} /> : null;
   const farbe = zahl.ton === 'rot' ? BEDEUTUNG_FARBE.kritisch : zahl.ton === 'gelb' ? BEDEUTUNG_FARBE.achtung : VISION[modus].akzent;
   return (
     <div className="vision-zahl">

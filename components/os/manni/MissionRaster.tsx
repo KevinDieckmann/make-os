@@ -15,7 +15,7 @@ import { useEffect, useRef } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useMission } from './useMission';
 import { fensterAdresse, fensterSetzen, useFenster } from './fenster';
-import { FARBE } from '@/lib/make-one/design';
+import { FARBE, ECKE } from '@/lib/make-one/design';
 
 export function MissionRaster() {
   const { an } = useMission();
@@ -37,15 +37,16 @@ export function MissionRaster() {
   };
   const spalten = '1fr 1fr';
   const zeilen = liste.length <= 2 ? '1fr' : '1fr 1fr';
-  const knopf = { minHeight: 32, padding: '0 10px', borderRadius: 8, border: `1px solid ${FARBE.linie}`, background: 'transparent', color: FARBE.inkDim, fontSize: 13, cursor: 'pointer' } as const;
+  // Ziele ≥ 44 px (19.12., Bewertung): „Groß“ und „Schließen“ sind die einzigen Griffe eines Fensters — auch mit dem Finger sicher zu treffen.
+  const knopf = { minHeight: 44, minWidth: 44, padding: '0 12px', borderRadius: ECKE.knopf, border: `1px solid ${FARBE.linie}`, background: 'transparent', color: FARBE.inkDim, fontSize: 13, cursor: 'pointer' } as const;
   return (
     <section className="mission-raster" aria-label="Bühne mit mehreren Ansichten" style={{ gridTemplateColumns: spalten, gridTemplateRows: zeilen }}>
       {liste.map((f, i) => (
         <div key={f.href} style={{ display: 'flex', flexDirection: 'column', minHeight: 0, minWidth: 0, border: `1px solid ${FARBE.linie}`, borderRadius: 14, overflow: 'hidden', background: FARBE.grund, gridColumn: liste.length === 3 && i === 2 ? '1 / span 2' : undefined }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 8px 6px 12px', borderBottom: `1px solid ${FARBE.linieWeich}` }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 6px 4px 12px', borderBottom: `1px solid ${FARBE.linieWeich}` }}>
             <span style={{ flex: 1, minWidth: 0, fontSize: 13, fontWeight: 600, color: FARBE.ink, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{f.titel}</span>
             <button type="button" style={knopf} onClick={() => { fensterSetzen([]); router.push(f.href); }} title={`${f.titel} groß öffnen`}>Groß</button>
-            <button type="button" style={{ ...knopf, width: 32, padding: 0 }} aria-label={`${f.titel} schließen`} onClick={() => schliessen(f.href)}>✕</button>
+            <button type="button" style={{ ...knopf, width: 44, padding: 0 }} aria-label={`${f.titel} schließen`} onClick={() => schliessen(f.href)}>✕</button>
           </div>
           <iframe src={fensterAdresse(f.href)} title={f.titel} loading="lazy" style={{ flex: 1, width: '100%', border: 'none', background: FARBE.grund }} />
         </div>

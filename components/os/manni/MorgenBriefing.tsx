@@ -3,7 +3,8 @@
 // ─── Vision Control › Morgen-Briefing über der Welt (18.12., Paket B1; Entwurf prototype/vision-control › Kapitel des Briefings) ─────────────
 // Beim ersten Öffnen am Tag (je Person auf dem Server gemerkt) läuft in der Ruhe von Vision Control das Briefing in Kapiteln: Börse · Deutschland ·
 // Weltlage · USA · Innovation & Tech — die Erde dreht zum Ort der Meldung (über `weltFokus`, gezeichnet nur von der Hülle), der Ort pulsiert,
-// ruhige Bögen verbinden die Orte. Danach (nur im Business) „Dein Tag“ aus dem vorhandenen Tages-Briefing (/api/heute/briefing).
+// ruhige Bögen verbinden die Orte. Im Business steht DAVOR „Dein Tag“ aus dem vorhandenen Tages-Briefing (/api/heute/briefing) — seit 19.12.
+// als erstes Kapitel (erst die eigene Lage, dann die Welt; Reihenfolge rein in `briefingFolge`) und ohne Weiterblättern von selbst.
 // Kapitel-Leiste zum Springen, „Weiter“, „Überspringen“; jederzeit wieder über den Knopf „Briefing“. Die Meldungen sind fremder Text: nur
 // angezeigt, jede öffnet ihre Quelle. Ohne Meldungen ein ehrlicher Leerzustand — nie erfundene Nachrichten.
 //   · „Weniger Bewegung“: kein Weiterblättern von selbst, die Erde springt (Motor), keine Einblendung.
@@ -19,7 +20,7 @@ import { stadtBlickOeffnen, useStaedte, BRIEFING_STARTEN, type StadtMitBildern }
 import { bildAdresse, faktDesTages, type StadtOrt } from '@/lib/welt/staedte';
 import { localDay } from '@/lib/zeit';
 import { BEDEUTUNG_FARBE, FARBE, VISION } from '@/lib/make-one/design';
-import { KAPITEL, kapitelKopf, kapitelWelt, type Kapitel, type KapitelId, type Quelle } from '@/lib/welt-briefing/kapitel';
+import { BRIEFING_KOPF, KAPITEL, briefingFolge, kapitelKopf, kapitelWelt, type Kapitel, type KapitelId, type Quelle } from '@/lib/welt-briefing/kapitel';
 import type { MissionModus } from '@/lib/manni/modus';
 
 interface Antwort {
@@ -70,7 +71,7 @@ export function MorgenBriefing({ modus, beiLauf }: { modus: MissionModus; beiLau
   }, [staedte]);
   const schritte: Schritt[] = useMemo(() => {
     const welt: Schritt[] = (daten?.kapitel ?? []).map(k => ({ art: 'welt' as const, k }));
-    return [...(welt.length ? welt : [{ art: 'leer' as const }]), ...(stadtSchritt ? [stadtSchritt] : []), ...(modus === 'business' ? [{ art: 'tag' as const }] : [])];
+    return briefingFolge<Schritt>(modus, { tag: { art: 'tag' }, welt, leer: { art: 'leer' }, stadt: stadtSchritt });
   }, [daten, modus, stadtSchritt]);
 
   // Einmal am Tag von selbst — nur wenn der Server sagt, dass es heute noch nicht lief.
@@ -102,12 +103,14 @@ export function MorgenBriefing({ modus, beiLauf }: { modus: MissionModus; beiLau
   }, [laeuft, handy, jetzt]);
   useEffect(() => () => weltFokus(null), []);
 
-  // Von selbst weiter (nicht bei „weniger Bewegung“, nicht am Handy, nicht im letzten Schritt).
+  // Von selbst weiter (nicht bei „weniger Bewegung“, nicht am Handy, nicht im letzten Schritt) — und nie von „Dein Tag“ weg: die eigene Lage
+  // bleibt stehen, bis man selbst weitergeht.
+  const aufDeinTag = jetzt?.art === 'tag';
   useEffect(() => {
-    if (!laeuft || ruhig || handy || stelle >= schritte.length - 1) return;
+    if (!laeuft || ruhig || handy || stelle >= schritte.length - 1 || aufDeinTag) return;
     const t = window.setTimeout(weiter, KAPITEL_MS);
     return () => window.clearTimeout(t);
-  }, [laeuft, ruhig, handy, stelle, schritte.length, weiter]);
+  }, [laeuft, ruhig, handy, stelle, schritte.length, weiter, aufDeinTag]);
 
   // Tastatur: → weiter, ← zurück, Esc überspringen.
   useEffect(() => {
@@ -191,7 +194,7 @@ function Kopf({ modus, geholt }: { modus: MissionModus; geholt: string | null })
   return (
     <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', columnGap: 8, rowGap: 0 }}>
       <Erklaert erklaerung="manni.weltBriefing" name="Morgen-Briefing">
-        <span style={{ fontSize: 12, letterSpacing: '.14em', textTransform: 'uppercase', whiteSpace: 'nowrap', color: VISION[modus].akzent }}>Erst die Welt, dann der Tag</span>
+        <span style={{ fontSize: 12, letterSpacing: '.14em', textTransform: 'uppercase', whiteSpace: 'nowrap', color: VISION[modus].akzent }}>{BRIEFING_KOPF[modus]}</span>
       </Erklaert>
       {geholt && <span style={{ fontSize: 12, color: FARBE.inkLeise, whiteSpace: 'nowrap' }}>Stand {tagUndZeit(geholt)} Uhr</span>}
     </div>
@@ -213,7 +216,7 @@ function Inhalt({ s, tag, modus, ruhig }: { s: Schritt; tag: string[] | null; mo
     return (
       <div>
         <div style={{ fontSize: 13, letterSpacing: '.2em', textTransform: 'uppercase', color: VISION[modus].akzent }}>Dein Tag</div>
-        <h2 style={{ fontSize: 34, fontWeight: 300, letterSpacing: '-.02em', margin: '10px 0 12px', color: FARBE.ink }}>Und jetzt zu uns.</h2>
+        <h2 style={{ fontSize: 34, fontWeight: 300, letterSpacing: '-.02em', margin: '10px 0 12px', color: FARBE.ink }}>Zuerst zu uns.</h2>
         {tag?.length ? tag.map((t, i) => <Punkt key={i} farbe={VISION[modus].akzent}>{t}</Punkt>) : <p style={{ fontSize: 15, color: FARBE.inkDim, margin: 0 }}>Für heute liegt noch kein Tages-Briefing vor.</p>}
       </div>
     );

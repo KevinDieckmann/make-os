@@ -4,13 +4,19 @@
 // Was passiert (Was), wofür (Wofür), der Bezug als Link und die volle `nachher`-Zeile (Betrag/Empfänger stehen dort, nie abgeschnitten); ein Chip
 // sagt, ob es nach außen geht, Geld betrifft oder löscht. ⌘↵ auf der fokussierten Karte = Klick auf „Ja“ (`per: 'klick'`). Nach einer internen
 // Freigabe steht kurz „Rückgängig“ (führt ins Protokoll der Freigaben, dort wird zurückgenommen). Entscheiden tut der Aufrufer (Route, Stand).
+// Durcharbeiten (19.12.): J = Ja, N = Nein auf der fokussierten Karte — NIE bei Klick-Pflicht (Geld, nach außen, Löschen, nach fremdem Text; Regel
+// `tasteFuerKarte` in ./karte.ts, als `per: 'wort'`, der Server prüft noch einmal). Fehlt der Bereich, wählt man ihn HIER (Business · Privat, Aktion
+// `bereich` der Stapel-Route) — ein Konto „nur Business“ bekommt Privat nicht angeboten, und der Server lehnt es ohnehin ab.
 
 import Link from 'next/link';
-import { memo, useEffect, useState, type KeyboardEvent } from 'react';
+import { memo, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Chip } from '../ui';
 import { BEDEUTUNG_FARBE, FARBE, ECKE, AKZENT_MODUS } from '@/lib/make-one/design';
 import { WEG } from '@/lib/wege';
-import { WIRKUNG_CHIP, type Karte, type Per } from './karte';
+import { klickPflicht, tasteFuerKarte, TASTE_PER, WIRKUNG_CHIP, type Karte, type Per } from './karte';
+import { karteBereichWaehlen } from './entscheiden';
+import { useNurBusiness } from '../useInhaber';
+import { BEREICH_NAME } from '@/lib/manni/bereich';
 
 export interface FreigabeKarteProps {
   karte: Karte;
@@ -23,7 +29,27 @@ export interface FreigabeKarteProps {
 const zeile = { fontSize: 13, lineHeight: 1.45, color: FARBE.inkDim, margin: '4px 0 0', overflowWrap: 'anywhere' as const };
 const knopf = { minHeight: 44, padding: '0 14px', borderRadius: ECKE.knopf, fontSize: 14, cursor: 'pointer', border: `1px solid ${FARBE.linie}`, background: 'transparent', color: FARBE.ink } as const;
 
-function FreigabeKarteRoh({ karte: k, space, onEntscheiden, gesperrt }: FreigabeKarteProps) {
+type KartenBereich = 'business' | 'privat';
+
+function FreigabeKarteRoh({ karte: roh, space, onEntscheiden, gesperrt }: FreigabeKarteProps) {
+  // Bereich an der Karte gewählt: bis der Aufrufer die Karte neu liest, gilt der Stand aus der Antwort (sonst lehnte der Server das Ja als veraltet ab).
+  const [bereich, setBereich] = useState<{ laeuft?: KartenBereich; gewaehlt?: KartenBereich; stand?: string; fehler?: string }>({});
+  const nurBusiness = useNurBusiness();
+  const hier = roh.ohneBereich && bereich.gewaehlt === space;
+  const k: Karte = hier ? (({ ohneBereich: _weg, ...rest }) => ({ ...rest, ...(bereich.stand ? { stand: bereich.stand } : {}) }))(roh) : roh;
+  const woanders = roh.ohneBereich && bereich.gewaehlt && bereich.gewaehlt !== space ? bereich.gewaehlt : null;
+  const lebt = useRef(true);
+  useEffect(() => { lebt.current = true; return () => { lebt.current = false; }; }, []);
+  const bereichWaehlen = async (b: KartenBereich) => {
+    if (bereich.laeuft) return;
+    setBereich({ laeuft: b });
+    const r = await karteBereichWaehlen(roh, b);
+    if (!lebt.current) return;
+    if (!r.ok) { setBereich({ fehler: r.fehler }); return; }
+    setBereich({ gewaehlt: b, ...(r.stand ? { stand: r.stand } : {}) });
+    // Die Listen lesen neu. Wandert die Karte in den anderen Bereich, bleibt der Satz dazu noch kurz stehen, bevor sie hier wegfällt.
+    window.setTimeout(() => window.dispatchEvent(new Event('make-mission-neu')), b === space ? 0 : 4000);
+  };
   // „Rückgängig“ verschwindet nach Ablauf von selbst (ein Zeitgeber je Karte, nur solange es etwas zu verstecken gibt).
   const [, neu] = useState(0);
   useEffect(() => {
@@ -42,8 +68,14 @@ function FreigabeKarteRoh({ karte: k, space, onEntscheiden, gesperrt }: Freigabe
   const nachherVoll = k.nachher && a.was.endsWith('…') ? k.nachher : '';
   const rueckgaengig = k.zustand === 'frei' && !!k.rueckgaengigBis && k.rueckgaengigBis > Date.now();
 
+  const perTaste = !klickPflicht(k);
   const taste = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && offen && !aus && !k.ohneBereich) { e.preventDefault(); onEntscheiden(k, 'freigeben', 'klick'); }
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && offen && !aus && !k.ohneBereich) { e.preventDefault(); onEntscheiden(k, 'freigeben', 'klick'); return; }
+    // J/N: nur auf der Karte selbst bzw. ihren Knöpfen (nie aus einem Eingabefeld), nie bei Klick-Pflicht, nie mit gehaltener Taste.
+    const ziel = e.target as HTMLElement;
+    if (aus || woanders || ziel.tagName === 'INPUT' || ziel.tagName === 'TEXTAREA' || ziel.tagName === 'SELECT' || ziel.isContentEditable) return;
+    const wahl = tasteFuerKarte(e, k);
+    if (wahl) { e.preventDefault(); onEntscheiden(k, wahl, TASTE_PER); }
   };
 
   return (
@@ -58,15 +90,31 @@ function FreigabeKarteRoh({ karte: k, space, onEntscheiden, gesperrt }: Freigabe
       {nachherVoll && <p style={{ ...zeile, color: FARBE.ink }}>{nachherVoll}</p>}
       <p style={zeile}><span style={{ color: FARBE.inkLeise }}>Wofür: </span>{a.wofuer}</p>
       {a.link && <Link href={a.link.href} style={{ display: 'inline-flex', alignItems: 'center', minHeight: 32, fontSize: 13, color: AKZENT_MODUS, textDecoration: 'none' }}>↗ {a.link.text}</Link>}
-      {offen && (k.ohneBereich
-        ? <div style={{ marginTop: 8 }}><Link href={WEG.freigaben(undefined, space)} style={{ ...knopf, display: 'inline-flex', alignItems: 'center', textDecoration: 'none', color: FARBE.inkDim }}>Bereich wählen</Link></div>
+      {offen && woanders && (
+        <p role="status" style={zeile}>Liegt jetzt unter {BEREICH_NAME[woanders]} — <Link href={WEG.freigaben(undefined, woanders)} style={{ color: AKZENT_MODUS }}>dort öffnen</Link>.</p>
+      )}
+      {offen && !woanders && (k.ohneBereich
+        ? (
+          <div role="group" aria-label="Bereich wählen" style={{ marginTop: 8 }}>
+            <p style={{ ...zeile, margin: '0 0 6px' }}>Wohin gehört das? Erst danach lässt es sich freigeben.</p>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              {/* Ein Konto „nur Business“ bekommt Privat nicht angeboten (solange unbekannt: auch nicht) — der Server lehnt es ohnehin ab. */}
+              {(['business', 'privat'] as const).filter(b => b === 'business' || nurBusiness === false).map(b => (
+                <button key={b} type="button" data-karte-bereich={b} disabled={gesperrt || !!bereich.laeuft} onClick={() => void bereichWaehlen(b)}
+                  style={{ ...knopf, flex: '1 1 120px', opacity: gesperrt || bereich.laeuft ? 0.6 : 1 }}>{bereich.laeuft === b ? 'Läuft …' : BEREICH_NAME[b]}</button>
+              ))}
+            </div>
+            {bereich.fehler && <p role="alert" style={{ ...zeile, color: BEDEUTUNG_FARBE.achtung }}>{bereich.fehler}</p>}
+          </div>
+        )
         : (
           <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-            <button type="button" data-karte-ja={k.id} disabled={aus} onClick={() => onEntscheiden(k, 'freigeben', 'klick')} title="Freigeben (⌘↵)"
+            <button type="button" data-karte-ja={k.id} disabled={aus} onClick={() => onEntscheiden(k, 'freigeben', 'klick')} title={perTaste ? 'Freigeben (J oder ⌘↵)' : 'Freigeben (⌘↵) — nur per Klick'} aria-keyshortcuts={perTaste ? 'J Meta+Enter' : 'Meta+Enter'}
               style={{ ...knopf, flex: 1, background: AKZENT_MODUS, color: FARBE.grund, border: 'none', fontWeight: 600, opacity: aus ? 0.6 : 1 }}>{k.zustand === 'arbeit' ? 'Läuft …' : 'Ja, freigeben'}</button>
-            <button type="button" disabled={aus} onClick={() => onEntscheiden(k, 'ablehnen', 'klick')} style={{ ...knopf, color: FARBE.inkDim }}>Nein</button>
+            <button type="button" disabled={aus} onClick={() => onEntscheiden(k, 'ablehnen', 'klick')} title={perTaste ? 'Ablehnen (N)' : 'Ablehnen'} aria-keyshortcuts={perTaste ? 'N' : undefined} style={{ ...knopf, color: FARBE.inkDim }}>Nein</button>
           </div>
         ))}
+      {hier && k.zustand === 'offen' && !k.meldung && <p role="status" style={zeile}>Gehört jetzt zu {BEREICH_NAME[space]} — du kannst freigeben.</p>}
       {k.nurKlick && k.zustand === 'offen' && <p style={zeile}>Nur per Klick — entstand nach fremdem Text.</p>}
       {k.meldung && (
         <p role={k.zustand === 'fehlgeschlagen' || (k.zustand === 'offen' && k.meldung) ? 'alert' : 'status'}
@@ -82,10 +130,14 @@ function FreigabeKarteRoh({ karte: k, space, onEntscheiden, gesperrt }: Freigabe
 /** Gemerkt: eine Karte zeichnet nur neu, wenn sich IHR Zustand ändert (nicht bei jedem Zeichen im Strom). */
 export const FreigabeKarte = memo(FreigabeKarteRoh);
 
-/** Den „Ja“-Knopf einer Karte fokussieren (nach „bitte per Klick“). */
-export function karteFokussieren(id: string) {
+/**
+ * Eine Karte in den Fokus holen. `ja` (Vorgabe, nach „bitte per Klick“): ihr „Ja“-Knopf. `karte` (Weiterspringen nach einer Entscheidung): die Karte
+ * SELBST, nie ihr Knopf — ein zweites Enter gibt so nichts frei; J/N wirken dort nur, wo keine Klick-Pflicht gilt, sonst bleibt ⌘↵ bzw. der Klick.
+ * `in` grenzt die Suche ein (dieselbe Karte kann links im Gespräch und rechts in der Liste stehen).
+ */
+export function karteFokussieren(id: string, ziel: 'ja' | 'karte' = 'ja', bereich: ParentNode = document) {
   requestAnimationFrame(() => {
-    const b = document.querySelector<HTMLButtonElement>(`[data-karte-ja="${CSS.escape(id)}"]`);
+    const b = bereich.querySelector<HTMLElement>(ziel === 'karte' ? `[data-karte="${CSS.escape(id)}"]` : `[data-karte-ja="${CSS.escape(id)}"]`);
     b?.scrollIntoView({ block: 'nearest' }); b?.focus();
   });
 }

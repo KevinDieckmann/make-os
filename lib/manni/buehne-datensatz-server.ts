@@ -268,14 +268,18 @@ export async function buehnenAdresseFuer(ziel: unknown, wer: { person: string | 
 }
 
 // ── „öffne <Art> <Name>“ ohne Modell — nur über dieselben Prüfer ───────────────────────────────────────────────────────────────────────────
-/** Genau EIN sichtbarer Datensatz der Art zu diesem Namen (oder dieser Kennung) — sonst null (keiner, mehrere, nicht sichtbar). */
-export async function datensatzSuchen(art: BuehnenArt, name: string, wer: { person: string | null | undefined; sicht: BuehnenSicht | null | undefined }): Promise<BuehnenFund | null> {
+/**
+ * ALLE sichtbaren Datensätze der Art, die zu diesem Namen (oder dieser Kennung) passen — auf der ERSTEN Stufe, die überhaupt etwas findet (genauer
+ * Titel vor „alle Wörter kommen vor“). Leer: keiner, nicht sichtbar, kein Konto in dieser Sicht. Für Aufrufer, die „keiner“ von „mehrere“ unterscheiden
+ * müssen (19.12., lib/manni/befehle-gegenstand-server.ts) — wer nur das Eindeutige will, nimmt `datensatzSuchen`.
+ */
+export async function datensaetzeSuchen(art: BuehnenArt, name: string, wer: { person: string | null | undefined; sicht: BuehnenSicht | null | undefined }): Promise<BuehnenFund[]> {
   const k = await kontextFuer(wer.person, wer.sicht);
   const frage = suchWoerter(name);
-  if (!k || !frage.length) return null;
+  if (!k || !frage.length) return [];
   const funde = await fundeFuer(art, k);
   const genau = funde.find(f => f.kennung === name.trim());
-  if (genau) return genau;
+  if (genau) return [genau];
   const q = frage.join(' ');
   const form = (f: BuehnenFund) => suchWoerter(f.titel).join(' ');
   const stufen: ((f: BuehnenFund) => boolean)[] = [
@@ -284,10 +288,15 @@ export async function datensatzSuchen(art: BuehnenArt, name: string, wer: { pers
   ];
   for (const passt of stufen) {
     const treffer = funde.filter(f => f.titel && passt(f));
-    if (treffer.length === 1) return treffer[0];
-    if (treffer.length > 1) return null;
+    if (treffer.length) return treffer;
   }
-  return null;
+  return [];
+}
+
+/** Genau EIN sichtbarer Datensatz der Art zu diesem Namen (oder dieser Kennung) — sonst null (keiner, mehrere, nicht sichtbar). */
+export async function datensatzSuchen(art: BuehnenArt, name: string, wer: { person: string | null | undefined; sicht: BuehnenSicht | null | undefined }): Promise<BuehnenFund | null> {
+  const treffer = await datensaetzeSuchen(art, name, wer);
+  return treffer.length === 1 ? treffer[0] : null;
 }
 
 /**

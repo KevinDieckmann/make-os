@@ -1,0 +1,322 @@
+// ─── Ablauf: die Züge an der Schritt-Leiste (19.12., Vision Control „Tempo“) — rein, Server UND Browser ─────────────────────────────────
+// Die Bewertung von Vision Control nannte das Arbeitstempo in geführten Abläufen als größte Schwäche: jedes Ergebnis lief über einen Satz an
+// Manni (Modell, Wartezeit, Kosten). Hier steht je Ablauf-Art, welche ZÜGE des aktuellen Schritts als Knopf an der Leiste hängen — ein Klick
+// geht über die vorhandene Route (`POST /api/manni/ablauf`, Aktion `weiter`, Stand/409, Person aus der Sitzung), ohne Modell.
+//
+// Regeln (Wächter tests/vision-tempo-ablauf.test.ts):
+//   • Nichts Neues: jeder Zug nimmt eine Aktion, die die Art schon kennt (`AblaufArt.aktionen`), und Ergebnisse aus `ERGEBNISSE` (lib/make-one/crm.ts).
+//     Was eine Art neu kann, bekommt hier eine Zeile — je Art EIN Eintrag (auch die Privat-Fassungen), keiner verwaist.
+//   • `weg: 'zug'` + `wirkung: 'direkt'` nur für interne Handgriffe (Ergebnis festhalten, erledigen, verschieben, abhaken, überspringen,
+//     abschließen) — genau das, was der Knopf der Seite auch tut. `wirkung: 'karte'`: die Art legt IMMER eine Karte in den Freigabe-Stapel
+//     (Geld: mahnen · bezahlt · stellen; Kalender-Block; Ziel-Fortschritt; Fokus der Woche) — der Klick führt nichts aus.
+//   • `weg: 'manni'`: alles, was nach außen geht, kaum umkehrbar ist oder einen Text braucht, den Manni schreibt (Werbesperre, Entwurf einer
+//     Nachricht, Antwort auf eine Mail, Lieferung/Prozess starten, Lead raus, Deal-Stufe) — der Knopf füllt nur das Eingabefeld von Manni vor;
+//     im Gespräch wird daraus eine Karte zum Ja. Nie ein direkter Zug: der Klick in der eigenen Sitzung würde dort wie der Knopf der Seite wirken.
+//   • Pflichtangaben (nächster Schritt mit Datum, Tag der Wiedervorlage, Notiz) als kleines Feld an der Leiste (`felder`); geprüft wird hier
+//     nur, was der Server ohnehin prüft (er bleibt die Wahrheit — über einer Grenze lehnt er ab, nie gekürzt).
+// Keine Abhängigkeiten außer den Typen — diese Datei darf in den Browser.
+
+import type { Ablauf, AblaufEingabe } from './typen';
+
+/** Kennung des Abschluss-Schritts, wie ihn die Arten führen (`PH.abschluss`, `FR.abschluss` …). */
+export const ABSCHLUSS_SCHRITT = 'abschluss';
+
+export type ZugFeldArt = 'text' | 'tag' | 'zahl';
+export interface ZugFeld {
+  /** Wohin der Wert in der Eingabe geht — `notiz` oder eine Ebene tiefer (`naechster.text`). */
+  pfad: string;
+  wort: string;
+  art: ZugFeldArt;
+  pflicht?: true;
+  /** Text: höchstens so viele Zeichen · Zahl: größter Wert. */
+  max?: number;
+  /** Zahl: kleinster Wert. */
+  min?: number;
+  /** Tag: frühestens. */
+  ab?: 'heute' | 'morgen';
+  /** Tag: spätestens. */
+  bis?: 'heute';
+}
+
+interface ZugBasis {
+  /** Fest je Art (steht in keinem Bestand — nur für Tasten, Tests, Zustand der Oberfläche). */
+  id: string;
+  wort: string;
+  /** `eintrag` = jeder Schritt vor dem Abschluss · `abschluss` = der Abschluss-Schritt bzw. „alle Schritte durch“. */
+  wo: 'eintrag' | 'abschluss';
+  /** Nur an diesen Schritten (Kennung). */
+  nur?: readonly string[];
+  /** An diesen Schritten nicht. */
+  ausser?: readonly string[];
+  /** Nur an Schritten, deren Kennung so beginnt (z. B. `r-` = Routine). */
+  praefix?: string;
+  /**
+   * Auch, solange der Schritt auf ein Ja wartet: die Karte gehört dort einem ANDEREN Werkzeug (Geld-Karte, Antwort-Entwurf, die gezeigte Freigabe) —
+   * ihr Ja rückt den Ablauf nicht selbst weiter; „Erledigt“ prüft dann auf dem Server, ob es geschehen ist, „Später“ stellt zurück.
+   */
+  wartend?: true;
+}
+/** Ein Zug über die Route — `eingabe` ist der feste Teil, `felder` kommen dazu. */
+export interface ZugDirekt extends ZugBasis {
+  weg: 'zug';
+  eingabe: Readonly<{ aktion: string } & Record<string, string | number | boolean>>;
+  felder?: readonly ZugFeld[];
+  /** `direkt` = interner Handgriff · `karte` = die Art legt immer eine Karte zum Ja. */
+  wirkung: 'direkt' | 'karte';
+}
+/** Kein Zug: der Satz kommt ins Eingabefeld von Manni (die Person ergänzt und sendet) — im Gespräch wird daraus eine Karte. */
+export interface ZugUeberManni extends ZugBasis { weg: 'manni'; satz: string }
+export type ZugKnopf = ZugDirekt | ZugUeberManni;
+
+// ── Bausteine ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+const zug = (id: string, wort: string, eingabe: ZugDirekt['eingabe'], mehr: Partial<Omit<ZugDirekt, 'id' | 'wort' | 'eingabe' | 'weg'>> = {}): ZugDirekt =>
+  ({ id, wort, weg: 'zug', wo: 'eintrag', eingabe, wirkung: 'direkt', ...mehr });
+const manni = (id: string, wort: string, satz: string, mehr: Partial<Pick<ZugUeberManni, 'nur' | 'ausser' | 'praefix' | 'wo'>> = {}): ZugUeberManni =>
+  ({ id, wort, weg: 'manni', wo: 'eintrag', satz, ...mehr });
+const ueberspringen = (wort = 'Überspringen', wartend = false) => zug('ueberspringen', wort, { aktion: 'ueberspringen' }, wartend ? { wartend: true } : {});
+/** „Erledigt“, das auch an einem wartenden Schritt hängt (siehe `wartend`). */
+const erledigtAuchWartend = (wort = 'Erledigt', mehr: Partial<Pick<ZugDirekt, 'nur' | 'ausser'>> = {}) => zug('erledigt', wort, { aktion: 'erledigt' }, { wartend: true, ...mehr });
+const abschliessen = (wort: string) => zug('abschliessen', wort, { aktion: 'abschliessen' }, { wo: 'abschluss' });
+
+/** Nach Gespräch · Termin · Rückruf gehört der nächste Schritt dazu (`MIT_NAECHSTEM`, arten/power-hour.ts) — Pflicht. */
+const NAECHSTER: readonly ZugFeld[] = [
+  { pfad: 'naechster.text', wort: 'Nächster Schritt', art: 'text', pflicht: true, max: 300 },
+  { pfad: 'naechster.datum', wort: 'Bis wann', art: 'tag', pflicht: true, ab: 'heute' },
+];
+const NOTIZ: ZugFeld = { pfad: 'notiz', wort: 'Notiz (optional)', art: 'text', max: 600 };
+const TAG_AB_HEUTE = (pfad: string, wort: string): ZugFeld => ({ pfad, wort, art: 'tag', pflicht: true, ab: 'heute' });
+
+/** Die Ergebnisse eines Kontakts (Power Hour, Netzwerk-Runde) — dieselben wie auf der Seite; „Sperre“ nie als direkter Zug. */
+const KONTAKT_ERGEBNISSE: readonly ZugKnopf[] = [
+  zug('nicht_erreicht', 'Nicht erreicht', { aktion: 'ergebnis', ergebnis: 'nicht_erreicht' }),
+  zug('mailbox', 'Mailbox', { aktion: 'ergebnis', ergebnis: 'mailbox' }),
+  zug('gespraech', 'Gespräch', { aktion: 'ergebnis', ergebnis: 'gespraech' }, { felder: [...NAECHSTER, NOTIZ] }),
+  zug('termin', 'Termin', { aktion: 'ergebnis', ergebnis: 'termin' }, { felder: [...NAECHSTER, NOTIZ] }),
+  zug('rueckruf', 'Rückruf', { aktion: 'ergebnis', ergebnis: 'rueckruf' }, { felder: [...NAECHSTER, NOTIZ] }),
+  zug('kein_bedarf', 'Kein Bedarf', { aktion: 'ergebnis', ergebnis: 'kein_bedarf' }),
+];
+const SPERRE = manni('sperre', 'Sperre', 'Ergebnis für den aktuellen Schritt: Sperre — die Person möchte nicht mehr angesprochen werden.');
+
+const FREIGABEN_DURCHGANG: readonly ZugKnopf[] = [
+  zug('zeigen', 'Karte zeigen', { aktion: 'zeigen' }),
+  erledigtAuchWartend('Entschieden'),
+  ueberspringen('Später', true),
+  abschliessen('Durchgang abschließen'),
+];
+const INBOX_DURCHGANG: readonly ZugKnopf[] = [
+  erledigtAuchWartend(),
+  zug('spaeter', 'Später', { aktion: 'spaeter' }, { felder: [{ pfad: 'bis', wort: 'Wieder vorlegen am', art: 'tag', pflicht: true, ab: 'morgen' }] }),
+  zug('aufgabe', 'Aufgabe', { aktion: 'aufgabe' }),
+  ueberspringen('Überspringen', true),
+  manni('antworten', 'Antworten', 'Bereite eine Antwort auf das aktuelle Gespräch vor: '),
+  abschliessen('Durchgang abschließen'),
+];
+const TAG_STARTEN: readonly ZugKnopf[] = [
+  zug('erledigt', 'Angesehen', { aktion: 'erledigt' }, { ausser: ['top3'] }),
+  zug('uebernehmen', 'Vorschlag übernehmen', { aktion: 'uebernehmen' }, { nur: ['top3'] }),
+  zug('steht', 'Steht schon', { aktion: 'erledigt' }, { nur: ['top3'] }),
+  ueberspringen(),
+  abschliessen('Tag starten'),
+];
+const WOCHE_PLANEN: readonly ZugKnopf[] = [
+  zug('angesehen', 'Angesehen', { aktion: 'ergebnis' }, { nur: ['bilanz'] }),
+  zug('block', 'Als Termin vorschlagen', { aktion: 'ergebnis' }, { ausser: ['bilanz', 'top3'], wirkung: 'karte' }),
+  zug('ohne-fokus', 'Weiter ohne Fokus-Satz', { aktion: 'ergebnis' }, { nur: ['top3'] }),
+  zug('fokus', 'Fokus der Woche', { aktion: 'ergebnis' }, { nur: ['top3'], wirkung: 'karte', felder: [{ pfad: 'notiz', wort: 'Fokus der Woche in einem Satz', art: 'text', pflicht: true, max: 300 }] }),
+  ueberspringen(),
+  abschliessen('Woche abschließen'),
+];
+const ZIELE_REVIEW: readonly ZugKnopf[] = [
+  zug('angesehen', 'Angesehen', { aktion: 'ergebnis' }),
+  zug('fortschritt', 'Fortschritt', { aktion: 'ergebnis' }, { wirkung: 'karte', felder: [{ pfad: 'fortschritt', wort: 'Fortschritt in Prozent', art: 'zahl', pflicht: true, min: 0, max: 100 }] }),
+  ueberspringen(),
+  abschliessen('Review abschließen'),
+];
+
+// ── Der Katalog: je Art EIN Eintrag ────────────────────────────────────────────────────────────────────────────────────────────────────
+
+export const ABLAUF_ZUEGE: Readonly<Record<string, readonly ZugKnopf[]>> = {
+  'power-hour': [...KONTAKT_ERGEBNISSE, ueberspringen(), SPERRE, abschliessen('Power Hour abschließen')],
+  'followup-runde': [
+    zug('erledigt', 'Erledigt', { aktion: 'erledigen' }),
+    zug('gespraech', 'Erledigt · Gespräch', { aktion: 'erledigen', ergebnis: 'gespraech' }, { felder: [...NAECHSTER, NOTIZ] }),
+    zug('verschieben', 'Verschieben', { aktion: 'verschieben' }, { felder: [TAG_AB_HEUTE('faellig', 'Neu fällig am')] }),
+    ueberspringen(),
+    manni('entwurf', 'Nachfass-Text', 'Entwirf den Nachfass-Text für das aktuelle Follow-up: '),
+    SPERRE,
+    abschliessen('Runde abschließen'),
+  ],
+  'pipeline-review': [
+    zug('naechster', 'Nächster Schritt', { aktion: 'naechster' }, { felder: NAECHSTER }),
+    zug('parken', 'Parken', { aktion: 'parken' }, { felder: [{ pfad: 'grund', wort: 'Grund', art: 'text', pflicht: true, max: 300 }, TAG_AB_HEUTE('wiedervorlage', 'Wiedervorlage am')] }),
+    ueberspringen(),
+    manni('stufe', 'Stufe ändern', 'Setz den aktuellen Deal auf die Stufe: '),
+    abschliessen('Review abschließen'),
+  ],
+  'qualifizierung-runde': [
+    zug('geprueft', 'Geprüft', { aktion: 'setze', geprueft: true }),
+    zug('uebernehmen', 'Übernehmen', { aktion: 'uebernehmen' }),
+    zug('parken', 'Parken', { aktion: 'parken' }, { felder: [TAG_AB_HEUTE('wiedervorlage', 'Wiedervorlage am'), { pfad: 'grund', wort: 'Grund (optional)', art: 'text', max: 300 }] }),
+    ueberspringen(),
+    manni('antworten', 'Antworten festhalten', 'Halte für den aktuellen Lead fest: '),
+    manni('raus', 'Raus (kein Fit)', 'Der aktuelle Lead ist raus (kein Fit). Grund: '),
+    abschliessen('Runde abschließen'),
+  ],
+  'netzwerk-runde': [
+    ...KONTAKT_ERGEBNISSE,
+    zug('verschieben', 'Später melden', { aktion: 'verschieben' }, { felder: [TAG_AB_HEUTE('faellig', 'Melden am'), { pfad: 'notiz', wort: 'Woran erinnern (optional)', art: 'text', max: 300 }] }),
+    ueberspringen(),
+    manni('entwurf', 'Nachricht', 'Entwirf eine Nachricht an die aktuelle Person der Netzwerk-Runde: '),
+    SPERRE,
+    abschliessen('Runde abschließen'),
+  ],
+  'event-vorbereiten': [
+    zug('erledigt', 'Erledigt', { aktion: 'erledigt' }),
+    ueberspringen(),
+    manni('entwurf', 'Einladung', 'Entwirf eine Einladung zum Event an: '),
+    abschliessen('Vorbereitung abschließen'),
+  ],
+  'event-nachbereiten': [
+    zug('nachgefasst', 'Nachgefasst', { aktion: 'ergebnis' }),
+    zug('gespraech', 'Gespräch', { aktion: 'ergebnis', ergebnis: 'gespraech' }),
+    zug('termin', 'Termin', { aktion: 'ergebnis', ergebnis: 'termin' }),
+    zug('verschieben', 'Später nachfassen', { aktion: 'verschieben' }, { felder: [TAG_AB_HEUTE('faellig', 'Nachfassen am')] }),
+    ueberspringen(),
+    manni('entwurf', 'Danke', 'Entwirf ein Danke an den aktuellen Gast: '),
+    abschliessen('Nachbereitung abschließen'),
+  ],
+  'termin-vorbereiten': [
+    zug('aufgabe', 'Aufgabe anlegen', { aktion: 'ergebnis' }),
+    ueberspringen(),
+    abschliessen('Vorbereitung abschließen'),
+  ],
+  'forderungs-lauf': [
+    zug('mahnen', 'Mahnen', { aktion: 'mahnen' }, { wirkung: 'karte' }),
+    zug('bezahlt', 'Bezahlt', { aktion: 'bezahlt' }, { wirkung: 'karte' }),
+    erledigtAuchWartend(),
+    ueberspringen('Später', true),
+    abschliessen('Lauf abschließen'),
+  ],
+  'rechnungs-lauf': [
+    zug('stellen', 'Stellen', { aktion: 'stellen' }, { wirkung: 'karte' }),
+    erledigtAuchWartend(),
+    ueberspringen('Später', true),
+    abschliessen('Lauf abschließen'),
+  ],
+  monatsabschluss: [zug('erledigt', 'Erledigt', { aktion: 'erledigt' }), ueberspringen('Später'), abschliessen('Monat abschließen')],
+  'fristen-durchgang': [zug('erledigt', 'Erledigt', { aktion: 'erledigt' }), ueberspringen('Später'), abschliessen('Durchgang abschließen')],
+  'freigaben-durchgang': FREIGABEN_DURCHGANG,
+  'freigaben-durchgang-privat': FREIGABEN_DURCHGANG,
+  lieferwoche: [erledigtAuchWartend(), ueberspringen('Später', true), abschliessen('Woche abschließen')],
+  'mandat-start': [
+    erledigtAuchWartend(),
+    ueberspringen('Später', true),
+    manni('starten', 'Lieferung starten', 'Starte die Lieferung für das Mandat dieses Ablaufs.', { nur: ['start'] }),
+    abschliessen('Start abschließen'),
+  ],
+  'prozess-vorbereiten': [
+    zug('erledigt', 'Vorbereitet', { aktion: 'erledigt' }, { ausser: ['start'] }),
+    zug('notiz', 'Mit Notiz', { aktion: 'ergebnis' }, { ausser: ['start'], felder: [{ pfad: 'notiz', wort: 'Notiz zum Schritt', art: 'text', pflicht: true, max: 200 }] }),
+    zug('laeuft', 'Läuft schon', { aktion: 'erledigt' }, { nur: ['start'], wartend: true }),
+    ueberspringen('Später', true),
+    manni('starten', 'Prozess starten', 'Starte den Prozess dieses Ablaufs.', { nur: ['start'] }),
+    abschliessen('Vorbereitung abschließen'),
+  ],
+  'tag-starten': TAG_STARTEN,
+  'tag-starten-privat': TAG_STARTEN,
+  'inbox-durchgang': INBOX_DURCHGANG,
+  'inbox-durchgang-privat': INBOX_DURCHGANG,
+  'woche-planen': WOCHE_PLANEN,
+  'woche-privat': WOCHE_PLANEN,
+  'ziele-review': ZIELE_REVIEW,
+  'ziele-review-privat': ZIELE_REVIEW,
+  'tages-check-in': [
+    zug('abhaken', 'Erledigt', { aktion: 'erledigt' }, { praefix: 'r-' }),
+    zug('befinden', 'Eintragen', { aktion: 'ergebnis' }, { nur: ['befinden'], felder: [
+      { pfad: 'stimmung', wort: 'Stimmung (1–5)', art: 'zahl', pflicht: true, min: 1, max: 5 },
+      { pfad: 'energie', wort: 'Energie (1–5, optional)', art: 'zahl', min: 1, max: 5 },
+    ] }),
+    zug('dankbar', 'Festhalten', { aktion: 'ergebnis' }, { nur: ['dankbar'], felder: [{ pfad: 'notiz', wort: 'Wofür bist du heute dankbar?', art: 'text', pflicht: true, max: 300 }] }),
+    ueberspringen('Später'),
+    abschliessen('Check-in abschließen'),
+  ],
+  'wochen-rueckblick-privat': [
+    zug('angesehen', 'Angesehen', { aktion: 'erledigt' }, { ausser: ['gut', 'vorsatz'] }),
+    zug('satz', 'Festhalten', { aktion: 'ergebnis' }, { nur: ['gut', 'vorsatz'], felder: [{ pfad: 'notiz', wort: 'Ein Satz in deinen Worten', art: 'text', pflicht: true, max: 300 }] }),
+    ueberspringen('Später'),
+    abschliessen('Rückblick abschließen'),
+  ],
+};
+
+// ── Lesen ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Wo der Ablauf steht:
+ *   eintrag    ein Schritt läuft — seine Züge
+ *   abschluss  nur noch der Abschluss fehlt
+ *   wartet     der Schritt wartet auf ein Ja — die Karte entscheidet; an der Leiste hängen nur Züge mit `wartend` (bestätigen, zurückstellen)
+ *   keine      der Ablauf läuft nicht (oder die Art hat keine Züge)
+ */
+export type ZugLage = 'eintrag' | 'abschluss' | 'wartet' | 'keine';
+export interface ZuegeJetzt { lage: ZugLage; schritt: string | null; knoepfe: readonly ZugKnopf[] }
+
+const passt = (k: ZugKnopf, schritt: string): boolean =>
+  (!k.nur || k.nur.includes(schritt)) && (!k.ausser || !k.ausser.includes(schritt)) && (!k.praefix || schritt.startsWith(k.praefix));
+
+/** Die Züge, die JETZT an der Leiste hängen — aus dem, was der Server über den Ablauf sagt. */
+export function zuegeFuer(a: Pick<Ablauf, 'art' | 'schritte' | 'stelle' | 'zustand'> | null | undefined): ZuegeJetzt {
+  const leer: ZuegeJetzt = { lage: 'keine', schritt: null, knoepfe: [] };
+  if (!a || (a.zustand !== 'laeuft' && a.zustand !== 'wartet')) return leer;
+  const alle = ABLAUF_ZUEGE[a.art];
+  if (!alle) return leer;
+  const s = a.schritte[a.stelle];
+  if (s?.zustand === 'wartet_ja') return { lage: 'wartet', schritt: s.id, knoepfe: alle.filter(k => k.wo === 'eintrag' && !!k.wartend && passt(k, s.id)) };
+  if (!s || s.id === ABSCHLUSS_SCHRITT) return { lage: 'abschluss', schritt: s?.id ?? null, knoepfe: alle.filter(k => k.wo === 'abschluss') };
+  return { lage: 'eintrag', schritt: s.id, knoepfe: alle.filter(k => k.wo === 'eintrag' && passt(k, s.id)) };
+}
+
+/** Braucht dieser Zug erst ein Feld (dann klappt das kleine Formular auf) — sonst geht er mit einem Klick. */
+export const zugMitFeld = (k: ZugKnopf): k is ZugDirekt & { felder: readonly ZugFeld[] } => k.weg === 'zug' && !!k.felder?.length;
+
+const TAG = /^\d{4}-\d{2}-\d{2}$/;
+const wert = (werte: Readonly<Record<string, string>>, pfad: string): string => (werte[pfad] ?? '').replace(/\s+/g, ' ').trim();
+
+/**
+ * Prüft die Felder eines Zugs — ein Satz, was fehlt, oder null. Nur, was der Server ohnehin prüft (Pflicht, Tag, Länge, Bereich einer Zahl):
+ * über einer Grenze wird hier schon abgelehnt, nie gekürzt.
+ */
+export function zugPruefen(k: ZugDirekt, werte: Readonly<Record<string, string>>, heute: string): string | null {
+  for (const f of k.felder ?? []) {
+    const v = wert(werte, f.pfad);
+    if (!v) { if (f.pflicht) return `„${f.wort}“ fehlt noch.`; continue; }
+    if (f.art === 'tag') {
+      if (!TAG.test(v)) return `„${f.wort}“ braucht einen Tag.`;
+      if (f.ab === 'heute' && v < heute) return `„${f.wort}“ liegt in der Vergangenheit.`;
+      if (f.ab === 'morgen' && v <= heute) return `„${f.wort}“ braucht einen Tag ab morgen.`;
+      if (f.bis === 'heute' && v > heute) return `„${f.wort}“ liegt in der Zukunft.`;
+    } else if (f.art === 'zahl') {
+      const n = Number(v);
+      if (!/^\d{1,3}$/.test(v) || !Number.isInteger(n) || (f.min !== undefined && n < f.min) || (f.max !== undefined && n > f.max)) {
+        return `„${f.wort}“ ist eine ganze Zahl${f.min !== undefined && f.max !== undefined ? ` von ${f.min} bis ${f.max}` : ''}.`;
+      }
+    } else if (f.max !== undefined && v.length > f.max) {
+      return `„${f.wort}“ ist zu lang (${v.length} von höchstens ${f.max} Zeichen) — bitte kürzer, es wird nichts abgeschnitten.`;
+    }
+  }
+  return null;
+}
+
+/** Die Eingabe des Zugs, wie sie an die Route geht (`schritt: { aktion, … }`): fester Teil + ausgefüllte Felder (leere fehlen ganz). */
+export function zugEingabe(k: ZugDirekt, werte: Readonly<Record<string, string>> = {}): AblaufEingabe {
+  const e: Record<string, unknown> = { ...k.eingabe };
+  for (const f of k.felder ?? []) {
+    const v = wert(werte, f.pfad);
+    if (!v) continue;
+    const w: string | number = f.art === 'zahl' ? Number(v) : v;
+    const [kopf, unter] = f.pfad.split('.');
+    if (unter) e[kopf] = { ...((e[kopf] as Record<string, unknown> | undefined) ?? {}), [unter]: w };
+    else e[kopf] = w;
+  }
+  return e as AblaufEingabe;
+}

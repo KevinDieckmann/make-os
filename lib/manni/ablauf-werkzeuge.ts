@@ -195,6 +195,8 @@ export const ABLAUF_WERKZEUG_DEFS = [
         prozess: { type: 'string', pattern: '^pz-[a-z0-9-]{4,80}$', description: 'Nur prozess-vorbereiten: Kennung des Prozesses (aus prozess_ansehen)' },
         // 18.12. (A3, Events): event-vorbereiten · event-nachbereiten.
         event: { type: 'string', pattern: '^[A-Za-z0-9][A-Za-z0-9:_-]{0,79}$', description: 'Nur event-vorbereiten/event-nachbereiten: Kennung des Events (event=… aus netzwerk_lage); weglassen = das nächste anstehende bzw. das jüngste mit Offenem' },
+        // 19.12.: termin-vorbereiten für EINEN Termin („Bereite den Termin mit … vor“).
+        termin: { type: 'string', minLength: 1, maxLength: 300, description: 'Nur termin-vorbereiten: Kennung EINES eigenen Business-Termins (aus termine_lesen); weglassen = alle der nächsten 7 Tage mit Bezug' },
       },
       required: ['art'],
       additionalProperties: false,

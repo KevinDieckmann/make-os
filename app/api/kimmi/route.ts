@@ -58,6 +58,8 @@ import { SEITEN_SUCHE } from '@/lib/make-one/seiten';
 import { manniWerkzeugWahl } from '@/lib/manni/werkzeug-wahl';
 import { ablaufKategorien, ablaufLaeuftFuer, ablaufStarten, ablaufZuletzt } from '@/lib/ablauf/server';
 import { befehlErkennen } from '@/lib/manni/befehle';
+import { gegenstandPerSatz } from '@/lib/manni/befehle-gegenstand-server';
+import { researchNotizVorschlagen } from '@/lib/manni/research-notiz';
 import { buehnePrivatSatz, gespraechModus, modusRegelSatz, rollePrivatSatz } from '@/lib/manni/modus';
 import { schleife, type AufrufErgebnis } from '@/lib/agenten/schleife';
 import { manniOffline, manniOfflineSatz } from '@/lib/manni/offline';
@@ -243,11 +245,9 @@ export async function POST(req: Request) {
   const vorgeschichteAlt: ReturnType<typeof fuerPrompt> = [];
 
   // 18.12. (ausfallsicher): ohne Schlüssel nur dann der Kurzweg, wenn auch kein erlaubter Ersatz-Zugang eingerichtet ist (lib/ki/bereitschaft.ts).
-  if (!hasAnthropicKey() && !(await (await import('@/lib/ki/bereitschaft')).textZugangVorhanden().catch(() => false))) {
-    // Härtetest 09.10.: `ok: false` — die Oberfläche lässt die Nachricht im Feld stehen (sie war nie gesendet); Kanäle lesen weiter `reply`.
-    const satz = manniOfflineSatz('kein-zugang');
-    return NextResponse.json({ ok: false, reply: satz, fehler: satz, needsKey: true, offline: offlineCode('kein-zugang') });
-  }
+  // 19.12. (Funktions-Check): der Kurzweg greift erst NACH „öffne …“ und den Startbefehlen — die gehen ohne Modell und müssen auch ohne
+  // KI-Zugang laufen (vorher stand die Rückgabe hier oben, und „Power Hour starten“ lief ohne Schlüssel nie).
+  const ohneKiZugang = !hasAnthropicKey() && !(await (await import('@/lib/ki/bereitschaft')).textZugangVorhanden().catch(() => false));
 
   // Wer redet gerade mit Manni: die ausdrücklich benannte Person (Sitzung oder Dienstweg mit Person, z. B. Telegram) —
   // seit S1 (29.09.) nie mehr der Rückfall `personAus` → „kevin“ (Regel 5).
@@ -310,6 +310,16 @@ export async function POST(req: Request) {
       if (r?.ok) return NextResponse.json({ ok: true, reply: r.meldung, handoffs: [], vorschlagIds: [], ran: [], ablauf: r.ablauf.id });
       if (r && !r.ok && r.ablauf) return NextResponse.json({ ok: true, reply: 'Diese Runde läuft schon — die Schritte stehen in der Schritt-Leiste, wir machen dort weiter.', handoffs: [], vorschlagIds: [], ran: [], ablauf: r.ablauf.id });
     }
+    // Abläufe MIT Gegenstand per Satz (19.12., lib/manni/befehle-gegenstand.ts): „Bereite den Termin mit … vor“, „Starte das Mandat …“. Der Satz wird nur
+    // zerlegt; den Gegenstand löst der Server mit den Prüfern der Bühne auf (nur eindeutig, nur was die Person in DIESEM Modus sehen darf). Mehrdeutig,
+    // nicht gefunden, nicht sichtbar oder von der Art abgelehnt → nichts gestartet, der Satz geht an Manni wie bisher. Antwort ohne Namen.
+    const gegenstand = befehl ? null : await gegenstandPerSatz(message, { person, modus: werkzeugSicht === 'privat' ? 'privat' : 'business' }).catch(() => null);
+    if (gegenstand) return NextResponse.json({ ok: true, reply: gegenstand.reply, handoffs: [], vorschlagIds: [], ran: [], ablauf: gegenstand.ablauf });
+  }
+  if (ohneKiZugang) {
+    // Härtetest 09.10.: `ok: false` — die Oberfläche lässt die Nachricht im Feld stehen (sie war nie gesendet); Kanäle lesen weiter `reply`.
+    const satz = manniOfflineSatz('kein-zugang');
+    return NextResponse.json({ ok: false, reply: satz, fehler: satz, needsKey: true, offline: offlineCode('kein-zugang') });
   }
   const sichtTeile = lageFuerSicht(werkzeugSicht);
   const bereicheSicht = { ...kiS.bereiche, ...Object.fromEntries(sichtTeile.aus.map(x => [x, false])) } as typeof kiS.bereiche;
@@ -485,6 +495,9 @@ export async function POST(req: Request) {
       // höchstens HEAD_FRAGEN_JE_ZUG je Zug, damit ein eingeschleuster Satz („frag jeden Head …“) keine Kosten-Lawine auslöst.
       let headFragenBudget = HEAD_FRAGEN_JE_ZUG;
       const anlass = message.slice(0, 200);
+      // Research bleibt liegen (19.12., lib/manni/research-notiz.ts): Karten und Sätze DIESES Zugs — die Karte steht unter der Antwort, der Satz dahinter.
+      const researchKarten: string[] = [];
+      const researchSaetze: string[] = [];
       const manniKontext = (z: { fremdGelesen: boolean; vertraulich: boolean }) => ({ ...(zug ? { fadenId: zug.faden.id } : {}), fremdGelesen: z.fremdGelesen, vertraulich: z.vertraulich });
 
       // Die EINE Schleife (lib/agenten/schleife.ts) — hier nur die Unterschiede des Manni-Gesprächs: 3 Runden, parallel, Register-Stufe.
@@ -569,9 +582,17 @@ export async function POST(req: Request) {
           const l = await runAgent(agentId as Ausfuehrbar, String(a.input?.auftrag ?? ''), origin, person);
           // Der Lauf sagt selbst, ob er gelang (`AgentLauf.ok`, seit 07.09.) — nie mehr ein Muster über seinen Text.
           ausgangVermerken('run_agent', l.ok ? erfolg(l.text) : fehlschlag(l.endgueltig ? 'sperre' : 'intern', l.text));
+          // Research (19.12.): das VOLLE Ergebnis geht nicht verloren — es liegt als Karte „Als Notiz im Brain ablegen“ im Freigabe-Stapel (über
+          // `notiz_anlegen`, im Gespräch immer Vorschlag). Geschrieben wird erst auf das Ja; ans Modell geht weiter nur der gekapselte Anfang.
+          let researchKarte: string | undefined;
+          if (l.ok && l.research) {
+            const k = await researchNotizVorschlagen(l.research, { origin, person, bereich: gespraechBereich, sicht: werkzeugSicht }).catch(() => null);
+            if (k?.satz) researchSaetze.push(k.satz);
+            if (k?.vorschlagIds.length) { researchKarten.push(...k.vorschlagIds); researchKarte = k.vorschlagIds[0]; }
+          }
           // KI-Etiketten (09.10.): das Ergebnis trägt seine Kategorien (Gesundheit nur, wenn der Lauf sie mit (b) hatte) — die Schleife nimmt
           // sie in den Zustand, der NÄCHSTE Modellaufruf trägt sie, das KI-Tor greift (vorher ging z. B. die Tagesform ohne Etikett weiter).
-          return { inhalt: l.text, ok: l.ok, name: agentId, ...(quelle ? { quelle } : {}), kategorien: l.kategorien ?? agentKategorien(agentId, false) };
+          return { inhalt: l.text, ok: l.ok, name: agentId, ...(quelle ? { quelle } : {}), ...(researchKarte ? { vorschlagId: researchKarte } : {}), kategorien: l.kategorien ?? agentKategorien(agentId, false) };
         },
       });
       // Lauf-Spur: Ausgang als Klasse (nie der Grund als Text). Eine Sperre durch Datenschutz oder Budget ist kein Fehler.
@@ -584,6 +605,8 @@ export async function POST(req: Request) {
       const marken = { fremdGelesen: aus.zustand.fremdGelesen, vertraulich: aus.zustand.vertraulich };
       // Die Karten DIESES Zugs (Prüfung 18.12.): Vision Control zeigt darunter genau diese Vorschläge mit Ja/Nein — nie per Uhrzeit-Vergleich geraten.
       const vorschlagIds = [...new Set(werkzeuge.map(w => w.vorschlagId).filter((x): x is string => typeof x === 'string' && !!x))];
+      // Research in mehreren Teilen (19.12.): die erste Karte steht schon am Aufruf, die weiteren kommen dazu.
+      for (const k of researchKarten) if (!vorschlagIds.includes(k)) vorschlagIds.push(k);
       const schonGelaufen = () => werkzeuge.map(w => `${w.name}${w.gestapelt ? ' (Vorschlag im Stapel)' : w.ok ? '' : ' (fehlgeschlagen)'}`).join(', ');
       // Streaming: der Browser hat die Verbindung geschlossen — keine halbe Antwort im Thread. Lief noch kein Werkzeug, geht auch die Frage
       // wieder heraus (der Zug hat nicht stattgefunden; das Feld im Browser behält den Text). Lief schon eines, sagt ein Hinweis im Thread,
@@ -607,7 +630,7 @@ export async function POST(req: Request) {
           return { status: 200, body: { ok: false, reply: satz, fehler: satz, error: roh, ...offlineFeld, ...(zug && bleibt ? { fadenId: zug.faden.id } : {}) } };
         }
         // Es hat schon etwas gewirkt (Werkzeuge) bzw. Manni hatte angefangen: die Antwort hält fest, was passiert ist — nie still.
-        const reply = [aus.text, `⚠️ ${satz}${werkzeuge.length ? ` Schon ausgeführt: ${schonGelaufen()}.` : ''}`].filter(Boolean).join('\n\n');
+        const reply = [aus.text, ...researchSaetze, `⚠️ ${satz}${werkzeuge.length ? ` Schon ausgeführt: ${schonGelaufen()}.` : ''}`].filter(Boolean).join('\n\n');
         if (zug) await manniAntwortAnhaengen(person, zug.faden.id, reply, { ki: !!aus.text, werkzeuge, ...marken, kostenCent: aus.cent });
         return { status: 200, body: { reply, fehler: satz, error: roh, ...offlineFeld, ran: aus.aufrufe.map(x => ({ agent: x.name, ok: x.ok })), vorschlagIds, stapelOffen: await offeneAnzahlFuer(person, gespraechBereich).catch(() => 0), ...(aus.text ? { ki: kiKennzeichen() } : {}), ...(zug ? { fadenId: zug.faden.id, titel: zug.faden.titel } : {}) } };
       }
@@ -633,7 +656,8 @@ export async function POST(req: Request) {
       const fallback = buehnenZiel_ ? `Ich habe dir „${buehnenNeutral}“ geöffnet.` : handoffs.length ? 'Ich habe etwas für dich vorbereitet:'
         : werkzeuge.length ? `Erledigt: ${schonGelaufen()} — eine Zusammenfassung habe ich nicht mehr geschrieben; frag nach, wenn du Details willst.`
         : 'Ich habe gerade keine Antwort erzeugt — frag mich nochmal.';
-      const reply = aus.text || fallback;
+      // Research (19.12.): der feste Satz zur Karte kommt vom Server — nie vom Modell, nie aus dem gekapselten Text.
+      const reply = [aus.text || fallback, ...researchSaetze].join('\n\n');
       // Manni-Thread: Antwort anhängen, Marken des Zugs festhalten (nur ODER — einmal fremd gelesen, bleibt das Gespräch es).
       // Belegpflicht (18.12.): Zahlen der Antwort gegen das, was die Werkzeuge in DIESEM Zug geliefert haben (und die Frage) — nur ein Hinweis.
       const ohneBeleg = aus.text ? belegPruefen(aus.text, [...aus.werkzeugTexte, message]).ohneBeleg : [];

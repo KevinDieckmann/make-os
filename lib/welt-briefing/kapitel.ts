@@ -175,3 +175,17 @@ export function kapitelWelt(k: Pick<Kapitel, 'id' | 'meldungen' | 'ton'>): Kapit
 
 /** Der Satz, wenn kein Modell zusammenfasst: der neueste Titel (fremder Text — nur Anzeige). */
 export const kapitelKopf = (k: Pick<Kapitel, 'satz' | 'meldungen'>): string => k.satz || k.meldungen[0]?.titel || '';
+
+// ── Reihenfolge des Briefings (19.12., Bewertung „Dein Tag zuerst“) ────────────────────────────────────────────────────────────────────
+// Im Business steht „Dein Tag“ VOR den Weltkapiteln: erst die eigene Lage (Termine, Top 3, was hängt), dann die Welt. In Privat gibt es kein
+// „Dein Tag“ (das Tages-Briefing ist Business) — dort nur die Welt. Ohne Meldungen steht an der Stelle der Welt der ehrliche Leerzustand.
+
+export type BriefingModus = 'business' | 'privat';
+
+/** Die Schritte in der Reihenfolge, in der sie laufen. `tag` nur im Business — und dann immer als Erstes. (rein) */
+export function briefingFolge<T>(modus: BriefingModus, teile: { tag: T; welt: readonly T[]; leer: T; stadt?: T | null }): T[] {
+  return [...(modus === 'business' ? [teile.tag] : []), ...(teile.welt.length ? teile.welt : [teile.leer]), ...(teile.stadt ? [teile.stadt] : [])];
+}
+
+/** Die Kopfzeile des Briefings je Modus — sagt, was zuerst kommt. */
+export const BRIEFING_KOPF: Readonly<Record<BriefingModus, string>> = { business: 'Erst dein Tag, dann die Welt', privat: 'Die Welt am Morgen' };

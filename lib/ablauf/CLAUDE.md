@@ -103,3 +103,20 @@ Ein Ablauf ist eine Liste von Schritten mit Zustand AUF DEM SERVER — die Oberf
 - **Inzwischen weg** (Kontakt/Lead/Follow-up gelöscht, abgesagt, Art. 18): der Schritt fällt ohne Namen heraus und trägt `entfallen` — er steht nie „für morgen“.
 - **Jede direkte Wirkung meldet `wirkt: true`** (auch Pipeline-Review und Qualifizierung parken/raus/setze), damit „zweimal derselbe Zug“ nie den nächsten Datensatz trifft.
 - Qualifizierung: nur `geprueft` ist „qualifiziert“, Teil-Antworten heißen `beantwortet`; SQL-bereit → Hinweis auf `crm_vorschlag` `deal_anlegen` (Karte).
+
+## Termin vorbereiten für EINEN Termin (19.12.; Wächter `tests/manni-gegenstand-research.test.ts`)
+- `termin-vorbereiten` nimmt beim Start optional `termin` (Kennung aus `termine_lesen`, ≤ 300 Zeichen): dann nur dieser eine — er muss unter `tvKandidaten`
+  stehen (eigene, Business-Kalender, nächste `TV.tage` Tage, nicht „Belegt“, mit Bezug), sonst 409 mit EINEM Satz für „gibt es nicht / anderer Bereich / ohne Bezug“.
+  Ohne `termin` unverändert (die nächsten `TV.max`). Per Satz („Bereite den Termin mit … vor“) löst der Server den Namen zur Kennung auf (lib/manni/befehle-gegenstand-server.ts).
+
+## Züge an der Schritt-Leiste (19.12., „Tempo“; Wächter `tests/vision-tempo-ablauf.test.ts`)
+- **Katalog rein in `lib/ablauf/zuege.ts`** (`ABLAUF_ZUEGE`, client-sicher): je Art EIN Eintrag — welche Züge des aktuellen Schritts als Knopf an der Leiste hängen
+  (`zuegeFuer`: eintrag · abschluss · wartet). **Neue Art = Datei in `arten/` + Zeile in `arten/index.ts` + Eintrag hier** (sonst rot). Nichts erfinden: nur Aktionen aus
+  `AblaufArt.aktionen`, Ergebnisse aus `ERGEBNISSE`.
+- **Drei Wege:** `weg: 'zug'` + `wirkung: 'direkt'` nur interne Handgriffe (festhalten, erledigen, verschieben, abhaken, überspringen, abschließen) · `wirkung: 'karte'`
+  nur, wo die Art IMMER eine Karte legt, ohne auf `k.sitzung` zu sehen (Geld `geldKarte`, Kalender-Block, Ziel-Fortschritt, Fokus) · `weg: 'manni'` (füllt nur das
+  Eingabefeld vor) für alles nach außen, kaum Umkehrbares oder mit Text vom Modell: Werbesperre, Entwürfe, Mail-Antwort, Lieferung/Prozess starten, Lead raus, Deal-Stufe.
+  Grund: der Klick läuft über die Route mit `sitzung: true` — dort wirkt eine Art wie der Knopf der Seite (auch „sperre“).
+- Pflichtangaben als `felder` (Pfad eine Ebene tief, z. B. `naechster.datum`); `zugPruefen` prüft nur, was der Server ohnehin prüft, und kürzt nie. `wartend: true` =
+  der Zug hängt auch an einem wartenden Schritt (Karte eines ANDEREN Werkzeugs — ihr Ja rückt den Ablauf nicht selbst weiter).
+- Oberfläche `components/os/manni/SchrittZuege.tsx` — die EINZIGE Stelle der Leiste, die schreibt: `POST /api/manni/ablauf` `{ aktion: 'weiter', space, id, stand, schritt }`.

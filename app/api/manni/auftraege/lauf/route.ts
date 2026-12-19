@@ -9,6 +9,7 @@ import { NextResponse } from 'next/server';
 import { lies, melde, pachtGueltig, pachtHalten } from '@/lib/manni/auftraege';
 import { fuehreAus } from '@/lib/manni/ausfuehren';
 import { runAgent, AUSFUEHRBAR, type Ausfuehrbar } from '@/lib/manni/agenten';
+import { researchNotizVorschlagen } from '@/lib/manni/research-notiz';
 import { innenAdresse } from '@/lib/innen';
 import { istDienst } from '@/lib/zugang/dienst';
 import { imHintergrund } from '@/lib/datenschutz/ki-lauf';
@@ -70,8 +71,13 @@ export async function POST(req: Request) {
       // Ein abgeschalteter Agent ist eine Entscheidung, kein Aussetzer —
       // den Auftrag deshalb nicht wieder in die Schlange legen.
       const abgeschaltet = /ist ausgeschaltet/.test(lauf.text);
-      await melde(a.id, token, lauf.ok ? 'fertig' : 'fehler', lauf.text, abgeschaltet || !!lauf.endgueltig);
-      return NextResponse.json({ ok: lauf.ok, ergebnis: lauf.text });
+      // Research aus der Warteschlange (19.12., lib/manni/research-notiz.ts): auch hier bleibt das VOLLE Ergebnis liegen — als Karte „Als Notiz im Brain
+      // ablegen“ im Stapel der Person, für die der Auftrag lief (nie ohne Person). Den Bereich ordnet der Stapel zu (ohne erkennbaren: Klärfach).
+      const karte = lauf.ok && lauf.research && a.person ? await researchNotizVorschlagen(lauf.research, { origin, person: a.person }).catch(() => null) : null;
+      // Der Satz zur Karte steht vorn — die Warteschlange hält vom Ergebnis nur den Anfang fest.
+      const ergebnis = karte?.satz ? `${karte.satz}\n\n${lauf.text}` : lauf.text;
+      await melde(a.id, token, lauf.ok ? 'fertig' : 'fehler', ergebnis, abgeschaltet || !!lauf.endgueltig);
+      return NextResponse.json({ ok: lauf.ok, ergebnis });
     }
     // Die Identität kommt aus dem AUFTRAG, nicht aus dieser Anfrage: der
     // Arbeiter ruft hier an, nicht die Person. Sonst liefe alles, was nachts

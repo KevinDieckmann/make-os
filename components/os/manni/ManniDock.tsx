@@ -15,6 +15,9 @@
 //   · Tastatur: ⌘J ins Feld · Esc hält an · / Befehle · ↑ letzte Frage · Leertaste halten (Feld leer) = sprechen · ⌘↵ auf einer Karte = freigeben.
 //   · Antworten als Markdown mit KI-Marke, Werkzeug-Chips (`ran`) und live Arbeitsschritten, danach eingeklappt.
 //   · 1024–1279 px (ohne rechte Spalte): Freigaben-Pille im Kopf öffnet ein Blatt.
+// Bewertung 19.12.: Fehler mit Ausweg (Hinweis mit Grund + „Nochmal senden“ — derselbe Satz mit derselben `anfrageId`, nichts geht verloren; offline die
+// Chips, die ohne KI gehen: Startbefehle und „öffne …“) · das Feld wächst mit dem Text bis acht Zeilen · Symbol-Knöpfe über `SymbolKnopf`, nur „Senden“
+// trägt die Hauptfarbe · „Daneben“ an einer Antwort legt ihre Ansicht neben die aktuelle (`fensterDazu`).
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
@@ -30,12 +33,15 @@ import { postMitStrom } from '@/lib/http/strom-client';
 import { zufallsUuid } from '@/lib/kennung';
 import { BEDEUTUNG_FARBE, FARBE, ECKE, VISION, AKZENT_MODUS } from '@/lib/make-one/design';
 import { missionSetzen, missionSichtbar, useMission } from './useMission';
-import { fensterSetzen, type Fenster } from './fenster';
+import { fensterDazu, fensterSetzen, type Fenster } from './fenster';
 import { einstiegeFuer } from '@/lib/manni/einstiege';
+import { befehlSaetze } from '@/lib/manni/befehle';
 import { jaNein, kartenFuer } from '@/lib/manni/ja';
 import { MANNI_FRAGEN_EREIGNIS, CRM_BEZUG_LABEL, crmBezugAus, type CrmBezug } from '@/lib/manni/crm-bezug';
 import { oeffnenBefehl } from '@/lib/manni/oeffnen';
 import { sichtBefehl } from '@/lib/manni/sicht-befehle';
+import { useVisionSeiten, visionSeiteSetzen, visionSeiteUmschalten } from './vision-seiten';
+import { FELD_ZEILEN_MIN, feldHoehe } from '@/lib/manni/huelle';
 import { stadtBlickOeffnen, useStaedte, BRIEFING_STARTEN } from './stadt-blick';
 import { buehnenZiel } from '@/lib/manni/buehne';
 import { SEITEN_SUCHE } from '@/lib/make-one/seiten';
@@ -43,11 +49,14 @@ import { suchPasst } from '@/lib/text/such-norm';
 import { fuerStimme as ohneMarkdownFuerStimme, wannText } from '@/lib/make-one/manni-verlauf';
 import { localDay } from '@/lib/zeit';
 import { WEG } from '@/lib/wege';
-import { useMedien } from '../ui';
+import { Hinweis, Knopf, SymbolKnopf, useMedien } from '../ui';
+import { Ear, Mic, Volume2, VolumeX } from 'lucide-react';
+import { fehlschlagGrund, ohneKiChips, type Fehlschlag, type OhneKiChip } from '@/lib/manni/offline';
+import { befehlErkennen } from '@/lib/manni/befehle';
 import type { RundePunkt } from '@/lib/manni/runde';
 import type { FadenKurz } from '@/lib/agenten/typen';
-import { karteAus, PER_KLICK_TEXT, type Karte, type Per, type StapelZeile } from './karte';
-import { ENDSTAND, karteEntscheiden } from './entscheiden';
+import { karteAus, naechsteOffene, PER_KLICK_TEXT, type Karte, type Per, type StapelZeile } from './karte';
+import { ENDSTAND, ablaufPerKnopf, karteEntscheiden } from './entscheiden';
 import { FreigabeKarte, karteFokussieren } from './FreigabeKarte';
 import { FreigabenListe, useSichtbarLaden } from './Freigaben';
 import { AnhangChips, AnhangKnoepfe, useDockAnhaenge } from './DockAnhang';
@@ -61,12 +70,14 @@ const neuId = () => zufallsUuid();
 /** Für die Sprachausgabe: ohne Markdown-Zeichen und Verweise in Klammern. */
 const fuerStimme = (t: string) => ohneMarkdownFuerStimme(t.replace(/\(([^)]*\/os[^)]*)\)/g, ''));
 
-/** Ein Befehl hinter „/“: eine Einstiegsfrage oder eine Ansicht zum Öffnen. */
-interface Befehl { id: string; text: string; art: 'frage' | 'oeffnen'; wert: string }
+/** Ein Befehl hinter „/“: eine Einstiegsfrage, der Start eines geführten Ablaufs (`ablauf` — startet ohne Modell) oder eine Ansicht zum Öffnen. */
+interface Befehl { id: string; text: string; art: 'frage' | 'oeffnen'; wert: string; ablauf?: true }
 type Modus = 'privat' | 'business';
 /** Befehle je Modus (18.12., lib/manni/modus.ts): Einstiege, Ansichten und „Nachsehen“ nur aus dem Bereich des Kopf-Schalters — nie fest Business. */
-const befehleBauen = (modus: Modus): { einstieg: Befehl[]; seiten: Befehl[]; nachsehen: Befehl[] } => ({
+const befehleBauen = (modus: Modus): { einstieg: Befehl[]; ablaeufe: Befehl[]; seiten: Befehl[]; nachsehen: Befehl[] } => ({
   einstieg: einstiegeFuer(modus).map((e, i) => ({ id: `e${i}`, text: e.etikett, art: 'frage', wert: e.frage })),
+  /** Geführte Abläufe (19.12., Tempo): die Startbefehle des Modus aus `BEFEHL_ARTEN` — der Satz startet den Ablauf im Code, ohne Modell. Was schon Einstieg ist, steht nicht doppelt. */
+  ablaeufe: befehlSaetze(modus).filter(a => !einstiegeFuer(modus).some(e => e.frage === a.satz)).map(a => ({ id: `a-${a.art}`, text: a.satz, art: 'frage', wert: a.satz, ablauf: true })),
   seiten: SEITEN_SUCHE
     .map(s => buehnenZiel(s.id, '', { sicht: modus, nurBusiness: null }))
     .filter((z): z is NonNullable<typeof z> => !!z)
@@ -87,8 +98,8 @@ function befehleFuer(eingabe: string, modus: Modus): Befehl[] {
   if (!eingabe.startsWith('/')) return [];
   const b = BEFEHLE[modus];
   const q = eingabe.slice(1).trim();
-  if (!q) return [...b.einstieg, ...b.nachsehen, ...b.seiten.slice(0, 4)];
-  return [...b.einstieg, ...b.nachsehen, ...b.seiten].filter(x => suchPasst([x.text], q)).slice(0, 8);
+  if (!q) return [...b.einstieg, ...b.ablaeufe, ...b.nachsehen, ...b.seiten.slice(0, 4)];
+  return [...b.einstieg, ...b.ablaeufe, ...b.nachsehen, ...b.seiten].filter(x => suchPasst([x.text], q)).slice(0, 8);
 }
 
 /** Karten-Entscheidungen für die Karten unter einer Antwort — aus dem Dock, ohne die gemerkten Züge neu zu zeichnen. */
@@ -132,13 +143,28 @@ export function ManniDock() {
 function ManniDockInhalt() {
   const router = useRouter();
   const staedte = useStaedte();
+  // Einklappen (19.12.): eingeklappt bleibt eine schmale Schiene mit dem Licht — das Gespräch bleibt geladen.
+  const seiten = useVisionSeiten();
+  // Kam eine Antwort, während das Gespräch eingeklappt war, sagt die Schiene „neu“ — bis es wieder aufgeklappt ist.
+  const [neueAntwort, setNeueAntwort] = useState(false);
+  const zuegeVorher = useRef(0);
+  useEffect(() => { if (!seiten.links) setNeueAntwort(false); }, [seiten.links]);
   const pfad = usePathname() ?? '/os';
   const { space } = useSpace();
   const [zuege, setZuege] = useState<Zug[]>([]);
+  const zuegeRef = useRef(zuege); zuegeRef.current = zuege;
+  useEffect(() => {
+    const letzter = zuege[zuege.length - 1];
+    if (seiten.links && zuegeVorher.current > 0 && zuege.length > zuegeVorher.current && letzter?.wer === 'manni') setNeueAntwort(true);
+    zuegeVorher.current = zuege.length;
+  }, [zuege, seiten.links]);
   const [gruss, setGruss] = useState('');
   const [eingabe, setEingabe] = useState('');
   const [denkt, setDenkt] = useState(false);
   const [fehler, setFehler] = useState(false);
+  // Ein Zug kam nicht an (19.12.): Grund, der Satz und seine Anfrage-Kennung — „Nochmal senden“ schickt genau ihn noch einmal.
+  const [fehlschlag, setFehlschlag] = useState<{ grund: string; frage: string; anfrageId: string; frageZug: string } | null>(null);
+  const fehlschlagRef = useRef(fehlschlag); fehlschlagRef.current = fehlschlag;
   const [freut, setFreut] = useState(0);
   // Ist ein Modell erreichbar? (18.12., ausfallsicher) — beim Öffnen und nach jedem Zug gefragt; offline steht es ehrlich in der Statuszeile.
   const [offline, setOffline] = useState<string | null>(null);
@@ -187,7 +213,7 @@ function ManniDockInhalt() {
   useEffect(() => {
     let lebt = true;
     fadenRef.current = ''; beruehrt.current = false;
-    setZuege([]); setFaeden(null);
+    setZuege([]); setFaeden(null); setFehlschlag(null);
     void faedenLaden(space).then(async fs => {
       if (!lebt) return;
       setFaeden(fs ?? []);
@@ -205,14 +231,14 @@ function ManniDockInhalt() {
 
   const gespraechOeffnen = useCallback(async (f: FadenKurz) => {
     if (denkt) return;
-    beruehrt.current = true; setListeOffen(false); stimme.schweig();
+    beruehrt.current = true; setListeOffen(false); stimme.schweig(); setFehlschlag(null);
     const ns = await fadenLaden(f.id, space);
     fadenRef.current = f.id; amEnde.current = true;
     setZuege(ns ? zuegeAusFaden(ns) : [{ id: neuId(), wer: 'manni', text: 'Dieses Gespräch ließ sich gerade nicht laden.' }]);
   }, [denkt, space, stimme]);
   const neuesGespraech = useCallback(() => {
     if (denkt) return;
-    beruehrt.current = true; fadenRef.current = ''; setZuege([]); setListeOffen(false); stimme.schweig();
+    beruehrt.current = true; fadenRef.current = ''; setZuege([]); setListeOffen(false); stimme.schweig(); setFehlschlag(null);
     requestAnimationFrame(() => feld.current?.focus());
   }, [denkt, stimme]);
 
@@ -234,11 +260,19 @@ function ManniDockInhalt() {
   const entscheiden = useCallback(async (k: Karte, entscheidung: 'freigeben' | 'ablehnen', per: Per) => {
     if (inArbeit.current.has(k.id)) return false;
     inArbeit.current.add(k.id);
+    // Durcharbeiten (19.12.): stand der Fokus auf dieser Karte (Knopf oder Taste J/N), geht er danach zur nächsten offenen Karte derselben Antwort —
+    // auf die Karte selbst, nie auf ihren Ja-Knopf. Ein „ja“ aus dem Eingabefeld lässt den Fokus, wo er ist.
+    const fokus = document.activeElement as HTMLElement | null;
+    const aufKarte = !!fokus?.closest?.('[data-karte]') && !!logRef.current?.contains(fokus);
     karteSetzen(k.id, { zustand: 'arbeit', meldung: undefined });
     try {
       const e = await karteEntscheiden(k, entscheidung, per);
       karteSetzen(k.id, e.patch);
       if (e.perKlick) karteFokussieren(k.id);
+      else if (aufKarte && e.patch.zustand && e.patch.zustand !== 'offen' && logRef.current) {
+        const weiter = naechsteOffene(zuegeRef.current.find(z => z.karten?.some(c => c.id === k.id))?.karten ?? [], k.id);
+        if (weiter) karteFokussieren(weiter, 'karte', logRef.current);
+      }
       window.dispatchEvent(new Event('make-mission-neu'));
       return e.gut;
     } finally { inArbeit.current.delete(k.id); }
@@ -300,6 +334,10 @@ function ManniDockInhalt() {
     const q = text.trim() || (anhangRef.current.liste.length ? NUR_ANHANG_TEXT : '');
     if (!q || denkt || sammelLaeuft.current || anhangRef.current.laedt > 0) return;
     setEingabe(''); setFehler(false); setBefehlWahl(0);
+    // Derselbe Satz nach einem Fehlschlag (Knopf „Nochmal senden“ oder noch einmal abgeschickt): die alte Frage-Zeile fällt weg, die Anfrage-Kennung
+    // bleibt — war der Zug auf dem Server doch gelungen, kommt sein gemerktes Ergebnis zurück, statt doppelt zu laufen.
+    const wieder = fehlschlagRef.current?.frage === q ? fehlschlagRef.current : null;
+    setFehlschlag(null);
     beruehrt.current = true; amEnde.current = true;
     const ich: Zug = { id: neuId(), wer: 'ich', text: q };
     // Ein reines Ja/„alle“/Nein entscheidet die offenen Karten der jüngsten Antwort MIT Karten — eine Rückfrage oder ein Hinweis von Manni
@@ -368,7 +406,14 @@ function ManniDockInhalt() {
     }
     // Anhänge dieser Nachricht aus dem Feld nehmen — geht der Zug nicht durch, kommen sie zurück (wie der Text).
     const mit = anhangRef.current.nimm();
-    setZuege(z => [...z, mit.length ? { ...ich, anhaenge: mit.map(a => ({ id: a.id, name: a.name })) } : ich]);
+    setZuege(z => [...z.filter(x => x.id !== wieder?.frageZug), mit.length ? { ...ich, anhaenge: mit.map(a => ({ id: a.id, name: a.name })) } : ich]);
+    const anfrageId = wieder?.anfrageId ?? zufallsUuid();
+    /** Der Zug kam nicht an: Grund merken, Satz und Anhänge zurück ins Feld — nichts geht verloren. */
+    const scheitern = (f: Fehlschlag) => {
+      setFehlschlag({ grund: fehlschlagGrund(f), frage: q, anfrageId, frageZug: ich.id });
+      setEingabe(x => x || q); setFehler(true); anhangRef.current.zurueck(mit);
+      bereitPruefen();
+    };
     setDenkt(true); strom.setze(STROM_LEER); setStromText(false); setWerkzeugJetzt(null);
     const start = Date.now();
     const ctrl = new AbortController();
@@ -382,7 +427,7 @@ function ManniDockInhalt() {
     };
     let schritte: Schritt[] = [];
     try {
-      const r = await postMitStrom('/api/kimmi', { message: q, zoeFaden: fadenRef.current || 'neu', space, anfrageId: zufallsUuid(), buehne: true, ansicht: pfad, ...(bezug ? { bezug } : {}), ...(mit.length ? { anhaenge: mit.map(a => ({ art: 'datei', id: a.id })) } : {}) }, e => {
+      const r = await postMitStrom('/api/kimmi', { message: q, zoeFaden: fadenRef.current || 'neu', space, anfrageId, buehne: true, ansicht: pfad, ...(bezug ? { bezug } : {}), ...(mit.length ? { anhaenge: mit.map(a => ({ art: 'datei', id: a.id })) } : {}) }, e => {
         const jetzt = strom.lies();
         if (e.art === 'buehne') {
           oeffnen({ titel: e.titel, href: e.href });
@@ -404,12 +449,18 @@ function ManniDockInhalt() {
         window.dispatchEvent(new Event('make-mission-neu'));
         return;
       }
-      if (r.netz) throw new Error('netz');
-      const d = (r.body ?? {}) as { reply?: string; nachrichtId?: unknown; kostenCent?: unknown; ohneBeleg?: unknown; fadenId?: unknown; ok?: unknown; ran?: unknown; buehne?: { titel?: unknown; href?: unknown }; buehnen?: { titel?: unknown; href?: unknown }[]; vorschlagIds?: unknown };
+      if (r.netz) { scheitern({ netz: true }); return; }
+      const d = (r.body ?? {}) as { reply?: string; fehler?: unknown; error?: unknown; nachrichtId?: unknown; kostenCent?: unknown; ohneBeleg?: unknown; fadenId?: unknown; ok?: unknown; ran?: unknown; buehne?: { titel?: unknown; href?: unknown }; buehnen?: { titel?: unknown; href?: unknown }[]; vorschlagIds?: unknown };
       if (typeof d.fadenId === 'string' && d.fadenId) { fadenRef.current = d.fadenId; void faedenLaden(space).then(fs => { if (fs) setFaeden(fs); }); }
-      if (d.ok === false) { setEingabe(x => x || q); setFehler(true); anhangRef.current.zurueck(mit); }
+      // Kein Ergebnis (abgerissen, abgelehnt, Modell nicht erreichbar): kein „Ich bin gerade nicht erreichbar.“ — ein Hinweis mit Grund und „Nochmal senden“.
+      if (r.unterbrochen || d.ok === false || r.status >= 400) {
+        const kurz = (x: unknown) => (typeof x === 'string' && x.trim() ? x : null);
+        scheitern({ unterbrochen: !!r.unterbrochen, status: r.status, satz: r.unterbrochen ? null : kurz(d.reply) ?? kurz(d.fehler) ?? (r.status >= 400 && typeof d.error === 'string' && d.error.length <= 200 ? d.error : null) });
+        window.dispatchEvent(new Event('make-mission-neu'));
+        return;
+      }
       const ziel = d.buehne && typeof d.buehne.href === 'string' && d.buehne.href.startsWith('/os') && typeof d.buehne.titel === 'string' ? { href: d.buehne.href, titel: d.buehne.titel } : undefined;
-      const antwort = r.unterbrochen ? 'Die Verbindung ist abgerissen — frag mich bitte noch einmal.' : d.reply ?? 'Dazu habe ich gerade keine Antwort.';
+      const antwort = d.reply ?? 'Dazu habe ich gerade keine Antwort.';
       // Karten, die Manni in DIESER Antwort vorbereitet hat — genau die Kennungen, die der Server für diesen Zug meldet (`vorschlagIds`,
       // Prüfung 18.12.); nur ohne das Feld (alter Server) wie früher nach der Zeit. Ja/Nein direkt darunter.
       const ids = Array.isArray(d.vorschlagIds) ? new Set(d.vorschlagIds.filter((x): x is string => typeof x === 'string')) : null;
@@ -419,8 +470,7 @@ function ManniDockInhalt() {
         .catch(() => []);
       const ran: Lauf[] = Array.isArray(d.ran) ? (d.ran as Lauf[]).filter(x => x && typeof x.agent === 'string') : [];
       setZuege(z => [...z, {
-        id: neuId(), wer: 'manni', text: antwort, frage: q,
-        ...(r.unterbrochen ? {} : { ki: true as const }),
+        id: neuId(), wer: 'manni', text: antwort, frage: q, ki: true as const,
         ...(ziel ? { ansicht: ziel } : {}), ...(karten.length ? { karten } : {}), ...(ran.length ? { ran } : {}), ...(schritte.length ? { schritte } : {}),
         ...(typeof d.nachrichtId === 'string' ? { nachrichtId: d.nachrichtId } : {}),
         ...(typeof d.kostenCent === 'number' && d.kostenCent > 0 ? { kostenCent: d.kostenCent } : {}),
@@ -430,28 +480,37 @@ function ManniDockInhalt() {
       for (const b of Array.isArray(d.buehnen) ? d.buehnen : ziel ? [ziel] : []) {
         if (typeof b.href === 'string' && /^\/os(?:[/?#]|$)/.test(b.href) && typeof b.titel === 'string') oeffnen({ titel: b.titel, href: b.href });
       }
-      if (d.ok !== false) setFreut(n => n + 1);
+      setFreut(n => n + 1);
       bereitPruefen();
       if (vorlesen) stimme.lies(fuerStimme(antwort));
       // Plan & Freigaben rechts neu lesen (ein Vorschlag kann dazugekommen sein).
       window.dispatchEvent(new Event('make-mission-neu'));
     } catch {
-      if (ctrl.signal.aborted) { sag('Angehalten.'); setEingabe(x => x || q); }
-      else { sag('Ich bin gerade nicht erreichbar.'); setEingabe(x => x || q); setFehler(true); }
-      anhangRef.current.zurueck(mit);
+      if (ctrl.signal.aborted) { sag('Angehalten.'); setEingabe(x => x || q); anhangRef.current.zurueck(mit); }
+      else scheitern({});
     } finally {
       if (abbruch.current === ctrl) abbruch.current = null;
       strom.setze(STROM_LEER); setStromText(false); setWerkzeugJetzt(null); setDenkt(false);
     }
-  }, [denkt, space, pfad, router, stimme, vorlesen, zuege, entscheiden, bezug, strom, bereitPruefen]);
+  }, [denkt, space, pfad, router, stimme, vorlesen, zuege, entscheiden, bezug, strom, bereitPruefen, staedte]);
   const anhalten = useCallback(() => { abbruch.current?.abort(); stimme.schweig(); }, [stimme]);
   fragRef.current = t => { void frag(t); };
+  const nochmalSenden = useCallback(() => { const f = fehlschlagRef.current; if (f) fragRef.current(f.frage); }, []);
+  // Ohne KI (19.12.): Startbefehle starten den geführten Ablauf direkt über seine Route (kein Modell, auch ganz ohne KI-Zugang); „öffne …“ geht
+  // über den vorhandenen Weg im Code (`oeffnenBefehl`). Der Bereich ist der des Modus — nie aus dem Satz.
+  const ohneKiWahl = useCallback(async (c: OhneKiChip) => {
+    if (c.art === 'oeffnen') { fragRef.current(c.satz); return; }
+    const art = befehlErkennen(c.satz, space)?.art;
+    if (!art) return;
+    const r = await ablaufPerKnopf(space, art);
+    setZuege(z => [...z, { id: neuId(), wer: 'ich', text: c.satz }, { id: neuId(), wer: 'manni', text: r.ok ? r.meldung : r.fehler }]);
+  }, [space]);
 
   // ── Tastatur (Audit 18.12.): ⌘J ins Feld · Esc hält eine laufende Antwort bzw. das Vorlesen an (nicht, wenn ein Dialog offen ist). ──
   const denktRef = useRef(denkt); denktRef.current = denkt;
   useEffect(() => {
     const taste = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'j') { e.preventDefault(); feld.current?.focus(); return; }
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'j') { e.preventDefault(); visionSeiteSetzen('links', false); window.setTimeout(() => feld.current?.focus(), 60); return; }
       if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('[role="dialog"]')) {
         if (denktRef.current) { e.preventDefault(); anhalten(); } else if (stimmeRef.current.spricht) stimmeRef.current.schweig();
       }
@@ -470,6 +529,19 @@ function ManniDockInhalt() {
     setZuege(z => [...z, { id: neuId(), wer: 'manni', text: `Geöffnet: ${b.text.replace(/^Öffnen: /, '')}.` }]);
   };
   const letzteFrage = () => [...zuege].reverse().find(z => z.wer === 'ich')?.text ?? '';
+
+  // ── Das Feld wächst mit dem Text bis acht Zeilen, danach rollt es in sich (Regel rein: `feldHoehe`). Verborgen (eingeklappt) wird nicht gemessen. ──
+  useEffect(() => {
+    const el = feld.current;
+    if (!el) return;
+    el.style.height = '';
+    if (el.offsetParent === null) return;
+    const st = getComputedStyle(el);
+    const zahl = (w: string) => parseFloat(w) || 0;
+    const h = feldHoehe({ inhalt: el.scrollHeight, zeile: zahl(st.lineHeight), polster: zahl(st.paddingTop) + zahl(st.paddingBottom), rahmen: zahl(st.borderTopWidth) + zahl(st.borderBottomWidth) });
+    el.style.height = `${h.hoehe}px`;
+    el.style.overflowY = h.rollt ? 'auto' : 'hidden';
+  }, [eingabe, seiten.links]);
 
   // ── Push-to-talk: Leertaste halten, solange das Feld leer ist ──
   const ptt = useRef(false);
@@ -517,7 +589,15 @@ function ManniDockInhalt() {
   }, [blatt]);
 
   // ── Stabile Werte für die gemerkten Nachrichten ──
+  const pfadRef = useRef(pfad); pfadRef.current = pfad;
   const aktionen = useMemo<ZugAktionen>(() => ({
+    // „Daneben“ (19.12.): die Ansicht der Antwort neben die gerade gezeigte Seite legen (Raster, höchstens vier). In der Ruhe — oder wenn sie
+    // schon die gezeigte Seite ist — gibt es kein Daneben: dann öffnet sie einfach.
+    daneben: f => {
+      const p = pfadRef.current.replace(/\/+$/, '');
+      if (p === '/os/manni' || f.href.split(/[?#]/)[0] === p) { router.push(f.href); return; }
+      fensterDazu(f, { titel: SEITEN_SUCHE.find(s => s.href.split(/[?#]/)[0] === p)?.titel ?? 'Aktuelle Ansicht', href: p });
+    },
     kopieren: t => { void navigator.clipboard?.writeText(t).catch(() => undefined); },
     nochmal: f => fragRef.current(f),
     vorlesen: t => { stimmeRef.current.schweig(); stimmeRef.current.lies(fuerStimme(t)); },
@@ -542,14 +622,35 @@ function ManniDockInhalt() {
 
   const knopf = { minHeight: 44, minWidth: 44, borderRadius: ECKE.knopf, border: `1px solid ${FARBE.linie}`, background: FARBE.flaeche, color: FARBE.ink, cursor: 'pointer', fontSize: 13, padding: '0 12px' } as const;
   const heute = localDay();
+  /** Was ohne KI geht — als Chips (Startbefehle, „öffne …“); gezeigt, solange kein Modell erreichbar ist. */
+  const ohneKiTeil = (
+    <div data-manni="ohne-ki" role="group" aria-label="Geht ohne KI" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
+      {ohneKiChips(space).map(c => (
+        <button key={c.satz} type="button" onClick={() => void ohneKiWahl(c)} title={c.art === 'ablauf' ? 'Startet die geführte Runde — ohne KI' : 'Öffnet die Seite — ohne KI'} style={{ ...knopf, borderRadius: 22 }}>{c.etikett}</button>
+      ))}
+    </div>
+  );
 
   return (
     <aside className="mission-dock" aria-label={`Vision Control — ${ASSISTENT_NAME}`}>
+      {/* Griff am Rand: klappt das Gespräch ein bzw. auf (⌥1) — die Bühne bekommt den Platz zum Arbeiten. */}
+      <button type="button" className="vision-griff vision-griff-links" onClick={() => visionSeiteUmschalten('links')} aria-expanded={!seiten.links}
+        aria-label={seiten.links ? 'Gespräch aufklappen' : 'Gespräch einklappen'} title={seiten.links ? 'Gespräch aufklappen (⌥1)' : 'Gespräch einklappen (⌥1) · nur die Bühne: ⌥0'}>
+        <span aria-hidden>{seiten.links ? '›' : '‹'}</span>
+      </button>
+      {/* Schiene (nur eingeklappt sichtbar): das Licht zeigt weiter, ob Manni denkt oder spricht; die Zahl sagt, was auf ein Ja wartet. */}
+      <div className="vision-schiene">
+        <button type="button" className="vision-schiene-knopf" onClick={() => { visionSeiteSetzen('links', false); window.setTimeout(() => feld.current?.focus(), 60); }} aria-label={`${ASSISTENT_NAME} — Gespräch aufklappen`} title={`${ASSISTENT_NAME} — Gespräch aufklappen (⌘J)`}>
+          {seiten.links && <LichtManni zustand={zustand} groesse={40} huepfer={freut} modus={space} anker="dock" />}
+        </button>
+        {(denkt || neueAntwort) && <span role="status" className="vision-schiene-wort" data-neu={neueAntwort && !denkt ? 'an' : undefined}>{denkt ? 'denkt' : 'neu'}</span>}
+        {freigabenZahl > 0 && <span className="vision-schiene-zahl" title={`${freigabenZahl} Freigaben warten`}>{freigabenZahl}</span>}
+      </div>
       {/* Neue Hülle (18.12., F3b): oben der Schalter Privat · Business — gewechselt wird nur per Klick (Manni wechselt nie). */}
       <VisionModusSchalter />
       <div style={{ display: 'flex', alignItems: 'center', gap: schmal ? 6 : 10, padding: schmal ? '10px 8px 6px 10px' : '14px 12px 8px 16px' }}>
         {/* Manni als Licht (F3b); ohne WebGL die bekannte Figur. In Ruhe steht er groß in der Mitte — hier ist sein Platz dann leer (app/globals.css). */}
-        <LichtManni zustand={zustand} groesse={schmal ? 44 : 64} huepfer={freut} modus={space} anker="dock" />
+        {!seiten.links && <LichtManni zustand={zustand} groesse={schmal ? 44 : 64} huepfer={freut} modus={space} anker="dock" />}
         <div style={{ minWidth: 0, flex: 1 }}>
           <div style={{ fontSize: schmal ? 17 : 20, fontWeight: 650, color: FARBE.ink, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{ASSISTENT_NAME}</div>
           <div role="status" title={offline ? `${offline.replace('\n', ' — ')}: Freigaben, „Was hängt“ und alle Seiten gehen weiter.` : undefined} style={{ fontSize: 13, lineHeight: 1.3, whiteSpace: 'pre-line', color: offline && !denkt ? BEDEUTUNG_FARBE.achtung : FARBE.inkDim, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{offline && !denkt ? offline : zeile}</div>
@@ -597,17 +698,29 @@ function ManniDockInhalt() {
                 ))}
               </div>
             )}
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 12 }}>
-              {einstiegeFuer(space).map(e => (
-                <button key={e.etikett} type="button" onClick={() => void frag(e.frage)} title={e.frage} style={{ ...knopf, borderRadius: 22 }}>{e.etikett}</button>
-              ))}
-            </div>
+            {offline
+              ? <div style={{ marginTop: 12 }}><Hinweis art="achtung" titel={offline.replace('\n', ' — ')}>Fragen an {ASSISTENT_NAME} gehen gerade nicht. Das geht ohne KI:{ohneKiTeil}</Hinweis></div>
+              : (
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 12 }}>
+                  {einstiegeFuer(space).map(e => (
+                    <button key={e.etikett} type="button" onClick={() => void frag(e.frage)} title={e.frage} style={{ ...knopf, borderRadius: 22 }}>{e.etikett}</button>
+                  ))}
+                </div>
+              )}
             <p style={{ fontSize: 12, color: FARBE.inkLeise, margin: '12px 0 0' }}>Tipp: „/“ zeigt Befehle · ⌘J springt ins Feld · Leertaste halten = sprechen.</p>
           </div>
         )}
         <DockKartenKontext.Provider value={kartenKontext}>
           {zuege.map(z => <ZugAnsicht key={z.id} z={z} aktionen={aktionen} KartenTeil={ZugKarten} />)}
         </DockKartenKontext.Provider>
+        {fehlschlag && !denkt && (
+          <div data-manni="fehlschlag">
+            <Hinweis art="achtung" rolle="alert" titel="Die Antwort kam nicht an" aktion={<Knopf leise onClick={nochmalSenden}>Nochmal senden</Knopf>}>
+              {fehlschlag.grund} Dein Satz steht wieder im Feld — nichts ist verloren.
+              {offline && zuege.length > 0 && <div style={{ marginTop: 8 }}>Das geht ohne KI:{ohneKiTeil}</div>}
+            </Hinweis>
+          </div>
+        )}
         {denkt && <EntstehendeAntwort speicher={strom} name={ASSISTENT_NAME} onWachsen={wachsen} />}
       </div>
 
@@ -617,7 +730,7 @@ function ManniDockInhalt() {
             {befehle.map((b, i) => (
               <button key={b.id} type="button" role="option" aria-selected={i === befehlWahl} onMouseEnter={() => setBefehlWahl(i)} onMouseDown={ev => ev.preventDefault()} onClick={() => befehlAusfuehren(b)}
                 style={{ display: 'flex', width: '100%', alignItems: 'center', gap: 8, minHeight: 40, padding: '6px 10px', border: 'none', borderRadius: 8, textAlign: 'left', cursor: 'pointer', font: 'inherit', fontSize: 14, color: FARBE.ink, background: i === befehlWahl ? FARBE.flaeche : 'transparent' }}>
-                <span aria-hidden style={{ color: b.art === 'frage' ? AKZENT_MODUS : FARBE.inkLeise, width: 16 }}>{b.art === 'frage' ? '✦' : '↗'}</span>{b.text}
+                <span aria-hidden style={{ color: b.art === 'frage' ? AKZENT_MODUS : FARBE.inkLeise, width: 16 }}>{b.ablauf ? '▶' : b.art === 'frage' ? '✦' : '↗'}</span>{b.text}
               </button>
             ))}
           </div>
@@ -629,21 +742,20 @@ function ManniDockInhalt() {
           </div>
         )}
         <AnhangChips a={anhang} />
-        <textarea ref={feld} value={eingabe} onChange={e => { setEingabe(e.target.value); setBefehlWahl(0); }} rows={2} placeholder={`Sag ${ASSISTENT_NAME}, was zu tun ist … ( / für Befehle)`}
+        <textarea ref={feld} value={eingabe} onChange={e => { setEingabe(e.target.value); setBefehlWahl(0); }} rows={FELD_ZEILEN_MIN} placeholder={`Sag ${ASSISTENT_NAME}, was zu tun ist … ( / für Befehle)`}
           aria-label={`Nachricht an ${ASSISTENT_NAME}`} aria-keyshortcuts="Meta+J" aria-controls={befehle.length ? 'manni-befehle' : undefined}
           onKeyDown={tasteImFeld} onKeyUp={loslassen} onBlur={pttWeg}
           style={{ resize: 'none', width: '100%', boxSizing: 'border-box', fontSize: 16, lineHeight: 1.4, padding: '10px 12px', borderRadius: ECKE.eingabe, border: `1px solid ${FARBE.linie}`, background: FARBE.grund, color: FARBE.ink }} />
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+          {/* Symbol-Knöpfe (Baustein `SymbolKnopf`, ohne Emojis): an = Akzent des Bausteins. Die Hauptfarbe trägt in dieser Zeile nur „Senden“. */}
           {ohr.moeglich && (
-            <button type="button" onClick={mikro} aria-pressed={ohr.hoert && !ohr.wach} aria-label={ohr.hoert && !ohr.wach ? 'Sprechen beenden' : 'Einmal sprechen'} title="Einmal sprechen (oder Leertaste halten) — der Ton wird auf unserem Server abgeschrieben und sofort gelöscht"
-              style={{ ...knopf, display: 'inline-flex', alignItems: 'center', gap: 6, color: ohr.hoert && !ohr.wach ? AKZENT_MODUS : FARBE.ink }}>
-              {ohr.hoert ? <span className="manni-pegel" data-laut={ohr.spricht ? 'an' : 'aus'} aria-hidden><span /><span /><span /></span> : <span aria-hidden>🎙</span>}
-              {ohr.hoert && !ohr.wach ? 'Fertig' : 'Sprechen'}
-            </button>
+            <SymbolKnopf onClick={mikro} gedrueckt={ohr.hoert && !ohr.wach} ariaLabel={ohr.hoert && !ohr.wach ? 'Sprechen beenden' : 'Einmal sprechen'} titel="Einmal sprechen (oder Leertaste halten) — der Ton wird auf unserem Server abgeschrieben und sofort gelöscht">
+              {ohr.hoert ? <span className="manni-pegel" data-laut={ohr.spricht ? 'an' : 'aus'} aria-hidden><span /><span /><span /></span> : <Mic size={18} aria-hidden />}
+            </SymbolKnopf>
           )}
-          {ohr.moeglich && <button type="button" onClick={() => ohr.weckwortSetzen(!ohr.wach)} aria-pressed={ohr.wach} aria-label={`Weckwort „${ASSISTENT_NAME}“ ${ohr.wach ? 'ausschalten' : 'einschalten'}`} title={`Weckwort auf diesem Gerät: ${ASSISTENT_NAME} hört dauernd zu und reagiert nur, wenn ein Satz mit „${ASSISTENT_NAME}“ beginnt — alles andere wird verworfen, nichts gespeichert`} style={{ ...knopf, padding: 0, color: ohr.wach ? AKZENT_MODUS : FARBE.inkDim }}><span aria-hidden>👂</span></button>}
-          {stimme.kannSprechen && <button type="button" onClick={stimmeUmschalten} aria-pressed={vorlesen} aria-label={vorlesen ? 'Antworten nicht mehr vorlesen' : 'Antworten vorlesen'} title="Antworten vorlesen" style={{ ...knopf, padding: 0, color: vorlesen ? AKZENT_MODUS : FARBE.inkDim }}><span aria-hidden>{vorlesen ? '🔊' : '🔈'}</span></button>}
-          <AnhangKnoepfe a={anhang} stil={knopf} gesperrt={denkt} />
+          {ohr.moeglich && <SymbolKnopf onClick={() => ohr.weckwortSetzen(!ohr.wach)} gedrueckt={ohr.wach} ariaLabel={`Weckwort „${ASSISTENT_NAME}“ ${ohr.wach ? 'ausschalten' : 'einschalten'}`} titel={`Weckwort auf diesem Gerät: ${ASSISTENT_NAME} hört dauernd zu und reagiert nur, wenn ein Satz mit „${ASSISTENT_NAME}“ beginnt — alles andere wird verworfen, nichts gespeichert`}><Ear size={18} aria-hidden /></SymbolKnopf>}
+          {stimme.kannSprechen && <SymbolKnopf onClick={stimmeUmschalten} gedrueckt={vorlesen} ariaLabel={vorlesen ? 'Antworten nicht mehr vorlesen' : 'Antworten vorlesen'} titel="Antworten vorlesen">{vorlesen ? <Volume2 size={18} aria-hidden /> : <VolumeX size={18} aria-hidden />}</SymbolKnopf>}
+          <AnhangKnoepfe a={anhang} gesperrt={denkt} />
           {denkt
             ? <button type="button" onClick={anhalten} title={`${ASSISTENT_NAME} anhalten (Esc)`} aria-keyshortcuts="Escape" style={{ ...knopf, flex: 1, fontWeight: 600 }}>■ Stopp</button>
             : <button type="submit" disabled={sammelt || anhang.laedt > 0 || (!eingabe.trim() && !anhang.liste.length)} style={{ ...knopf, flex: 1, background: AKZENT_MODUS, color: FARBE.grund, border: 'none', fontWeight: 600, opacity: sammelt || anhang.laedt > 0 || (!eingabe.trim() && !anhang.liste.length) ? 0.5 : 1 }}>Senden</button>}

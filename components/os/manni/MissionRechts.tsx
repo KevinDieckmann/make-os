@@ -15,6 +15,7 @@ import { Erklaert, Hinweis, Knopf, useMedien } from '../ui';
 import { BEDEUTUNG_FARBE, FARBE, AKZENT_MODUS } from '@/lib/make-one/design';
 import { WEG } from '@/lib/wege';
 import { useMission } from './useMission';
+import { useVisionSeiten, visionSeiteSetzen, visionSeiteUmschalten } from './vision-seiten';
 import { FreigabenListe, Skelett, titelStil, useSichtbarLaden } from './Freigaben';
 import { Auftraege } from './Auftraege';
 import { TICKER_LEER, type TickerZeile } from '@/lib/manni/ticker';
@@ -67,15 +68,28 @@ function MissionRechtsInhalt() {
   }, [space]);
   useSichtbarLaden(laden, 60_000);
 
+  const seiten = useVisionSeiten();
+  const [wartet, setWartet] = useState(0);
   const neuLaden = <Knopf leise onClick={laden}>Neu laden</Knopf>;
 
   return (
     <aside className="mission-rechts" aria-label="Wartet auf dich und Läuft">
+      {/* Griff am Rand: klappt die Seite ein bzw. auf (⌥2). Eingeklappt bleibt eine Schiene mit der Zahl der wartenden Freigaben. */}
+      <button type="button" className="vision-griff vision-griff-rechts" onClick={() => visionSeiteUmschalten('rechts')} aria-expanded={!seiten.rechts}
+        aria-label={seiten.rechts ? '„Wartet auf dich“ aufklappen' : '„Wartet auf dich“ einklappen'} title={seiten.rechts ? '„Wartet auf dich“ aufklappen (⌥2)' : '„Wartet auf dich“ einklappen (⌥2) · nur die Bühne: ⌥0'}>
+        <span aria-hidden>{seiten.rechts ? '‹' : '›'}</span>
+      </button>
+      <div className="vision-schiene">
+        <button type="button" className="vision-schiene-knopf" onClick={() => visionSeiteSetzen('rechts', false)} aria-label={wartet > 0 ? `${wartet} Freigaben warten — aufklappen` : '„Wartet auf dich“ aufklappen'} title="„Wartet auf dich“ aufklappen (⌥2)">
+          <span className="vision-schiene-zahl" data-leer={wartet > 0 ? undefined : 'an'}>{wartet > 0 ? wartet : '✓'}</span>
+        </button>
+        <span className="vision-schiene-wort">{wartet > 0 ? 'warten' : 'frei'}</span>
+      </div>
       {/* Neue Hülle (18.12., F3b): oben „Wartet auf dich“ (die Freigaben) und „Läuft“ (Abläufe des Modus + Aufträge an die Heads) — Antwort zuerst. */}
       {/* Grafik 19.12.: der Abschnitt rollt in sich und läuft unten weich aus (`.vision-auslauf`) — keine hart abgeschnittene Karte mehr. */}
       <section style={{ ...abschnitt, paddingBottom: 0 }}>
         <div className="vision-auslauf" style={{ maxHeight: '46vh', overflowY: 'auto' }}>
-          <FreigabenListe space={space} titel="Wartet auf dich" erklaerung="manni.wartetAufDich" />
+          <FreigabenListe space={space} titel="Wartet auf dich" erklaerung="manni.wartetAufDich" onZahl={setWartet} />
         </div>
       </section>
       <LaeuftAbschnitt space={space} />

@@ -62,3 +62,13 @@ describe('Research wird auch beim Wort „Research“ angeboten', () => {
     expect(wahl.bereiche).toContain('agenten');
   });
 });
+
+describe('Befehle ohne Modell laufen auch ohne KI-Zugang', () => {
+  it('der Kurzweg „kein Zugang“ steht in der Chat-Route NACH „öffne …“ und den Startbefehlen', () => {
+    const code = lies('app/api/kimmi/route.ts');
+    const kurzweg = code.indexOf('if (ohneKiZugang) {');
+    expect(kurzweg).toBeGreaterThan(code.indexOf('befehlErkennen(message'));
+    expect(kurzweg).toBeGreaterThan(code.indexOf('oeffnenAufloesen(message'));
+    expect(kurzweg).toBeLessThan(code.indexOf('const sichtTeile = lageFuerSicht('));
+  });
+});
