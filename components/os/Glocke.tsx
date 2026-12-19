@@ -17,7 +17,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Erklaert } from './ui';
 import { Bell, UserPlus, MessageSquare, AtSign, Clock, AlertTriangle, Layers, Sparkles, Cake, CalendarPlus, CalendarClock, CalendarX, ClipboardCheck, Hourglass, PhoneForwarded, Handshake, Mail, ShieldCheck, Unplug, Moon, ImageIcon, Repeat, FileSignature, Heart, type LucideIcon } from 'lucide-react';
-import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
+import { AKZENT_MODUS, FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
 import { vorZeit, type GespeicherteArt, type AbgeleiteteArt, type Meldung, type MeldungenSicht } from '@/lib/meldungen/regeln';
 import { useTasks } from '@/context/TasksContext';
 import { imArchiv } from '@/lib/aufgaben/neustart';
@@ -323,7 +323,11 @@ export function Glocke() {
     if (v.geloeschtAm) return 'papierkorb';
     return imArchiv(v) || aufgaben.voll.projects.some(p => p.id === v.projectId && imArchiv(p)) ? 'archiv' : null;
   };
+  // 19.12. (DESIGN_STANDARD: Rot nur für echte Dringlichkeit): Ungelesenes ist kein Notfall — Ring, Wort und Zähler im Akzent des Bereichs.
   const rot = zahl > 0;
+  // Rot bleibt, wenn eine ungelesene Meldung „überfällig“ ist — das ist echte Dringlichkeit.
+  const dringend = !!s.sicht?.meldungen.some(m => !m.gelesen && m.art === 'ueberfaellig');
+  const ton = dringend ? C.kritisch : AKZENT_MODUS;
 
   return (
     <>
@@ -333,15 +337,15 @@ export function Glocke() {
         className="kopf-knopf" style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'inherit', flex: '0 0 auto' }}>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 }}>
           <div className={`kopf-rund${puls ? ' glocke-puls' : ''}`}
-            style={{ position: 'relative', border: `2px solid ${rot ? C.kritisch : auf ? C.aktiv : hauch(.1)}`, color: rot ? C.kritisch : auf ? C.aktiv : C.inkDim, boxShadow: rot ? `0 0 12px ${C.kritisch}55` : 'none' }}>
+            style={{ position: 'relative', border: `2px solid ${rot || auf ? ton : hauch(.1)}`, color: rot || auf ? ton : C.inkDim }}>
             <Bell size={15} strokeWidth={1.9} />
             {rot && (
-              <span aria-hidden style={{ position: 'absolute', top: -6, right: -8, minWidth: 18, height: 18, padding: '0 5px', borderRadius: 999, display: 'grid', placeItems: 'center', background: C.kritisch, color: '#fff' /* hell-ok: Weiß auf roter Zähler-Fläche */, fontFamily: SCHRIFT.display, fontSize: TYP.mikro, fontWeight: 700, lineHeight: 1, fontVariantNumeric: 'tabular-nums', boxShadow: `0 0 0 2px ${C.grund}` }}>
+              <span aria-hidden style={{ position: 'absolute', top: -6, right: -8, minWidth: 18, height: 18, padding: '0 5px', borderRadius: 999, display: 'grid', placeItems: 'center', background: ton, color: dringend ? '#fff' /* hell-ok: Weiß auf roter Zähler-Fläche */ : C.grund, fontFamily: SCHRIFT.display, fontSize: TYP.mikro, fontWeight: 700, lineHeight: 1, fontVariantNumeric: 'tabular-nums', boxShadow: `0 0 0 2px ${C.grund}` }}>
                 {zahl > 99 ? '99+' : zahl}
               </span>
             )}
           </div>
-          <span className="wachstum-kopf-label" style={{ fontSize: TYP.mikro, color: rot ? C.kritisch : auf ? C.aktiv : C.inkLeise }}>Meldungen</span>
+          <span className="wachstum-kopf-label" style={{ fontSize: TYP.mikro, color: rot || auf ? ton : C.inkLeise }}>Meldungen</span>
         </div>
       </button>
       {auf && ort && typeof document !== 'undefined' && createPortal(

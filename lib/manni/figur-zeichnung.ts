@@ -9,6 +9,11 @@ export type FigurZustand = 'ruhig' | 'hoert' | 'denkt' | 'spricht' | 'freut' | '
 /** Vier Farben des Lichts in der Kugel (hell → kräftig → tief → Glanz) und der dunkle Kern. */
 export interface FigurFarben { licht: readonly [string, string, string, string]; kern: string; tinte: string }
 export const FIGUR_FARBEN: FigurFarben = { licht: ['#C4B5FD', '#A78BFA', '#7C3AED', '#F6F4F0'], kern: '#231A52', tinte: '#0B0C0F' };
+/** Kleine Figur im Ton des Vision-Modus (19.12.): dieselbe Lichtfarbe wie der große Lichtmanni — Business petrol, Privat warm. */
+export const FIGUR_FARBEN_MODUS: Record<'business' | 'privat', FigurFarben> = {
+  business: { licht: ['#8FEDE2', '#4FE0C8', '#21B5AA', '#F6F4F0'], kern: '#0B2E2C', tinte: '#06100F' },
+  privat: { licht: ['#FFD9B8', '#F6C08A', '#E8835F', '#F6F4F0'], kern: '#3A1C14', tinte: '#0F0907' },
+};
 const FEHLER_LICHT = ['#ff5a4e', '#ff9a5a', '#ff6b9a', '#ffb08a'] as const;
 
 export interface FigurModell {

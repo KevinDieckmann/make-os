@@ -4,6 +4,7 @@
 
 import { useEffect } from 'react';
 import { ManniFigur } from './Figur';
+import { FIGUR_FARBEN_MODUS } from '@/lib/manni/figur-zeichnung';
 import { useMission } from './useMission';
 import { assistentName } from '@/lib/make-one/assistent';
 
@@ -29,7 +30,7 @@ export function MissionKnopf() {
       style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'inherit' }}>
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 }}>
         <div className="kopf-rund" style={{ display: 'grid', placeItems: 'center', borderRadius: '50%', border: `1px solid ${an ? TIEF.rand(ton) : FARBE.linieWeich}`, background: an ? TIEF.flaeche(ton) : FARBE.flaeche }}>
-          <ManniFigur zustand={an ? 'freut' : 'ruhig'} groesse={30} />
+          <ManniFigur zustand={an ? 'freut' : 'ruhig'} groesse={30} farben={FIGUR_FARBEN_MODUS[modus]} />
         </div>
         <span className="wachstum-kopf-label" style={{ fontSize: TYP.mikro, color: an ? ton : FARBE.inkLeise }}>{ASSISTENT_NAME}</span>
       </div>

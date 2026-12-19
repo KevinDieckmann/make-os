@@ -18,7 +18,8 @@ import { Karte, Ueberschrift, Liste, Zeile, Knopf, Punkt } from '../ui';
 
 import { useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Seite, Hinweis, LEUCHT, AntwortKopf } from '../ui';
+import { Seite, Hinweis, LEUCHT } from '../ui';
+import { AntwortKopf } from '../ui';
 import { mandateKopf } from '@/lib/crm/mandate-kopf';
 import { antwortKopfErklaerung } from '@/lib/erklaerungen/antwort-kopf';
 import { localDay } from '@/lib/zeit';
