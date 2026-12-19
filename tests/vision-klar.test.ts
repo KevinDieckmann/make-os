@@ -216,3 +216,14 @@ describe('Wächter rund um Oberfläche und Route', () => {
     expect(b).not.toMatch(/fetch\(/);
   });
 });
+
+describe('Gesprächsmodus · Echo-Schutz (20.12.)', () => {
+  it('erkennt Mannis eigene Stimme, lässt echte Antworten durch', async () => {
+    const { istEcho } = await import('@/components/os/manni/gespraech-schleife');
+    const gesagt = ['Soll ich: Angebot an die Nordwerk GmbH senden? Sag ja oder nein.'];
+    expect(istEcho('Angebot an die Nordwerk GmbH senden', gesagt)).toBe(true);
+    expect(istEcho('ja', gesagt)).toBe(false);
+    expect(istEcho('nein lieber morgen früh um neun', gesagt)).toBe(false);
+    expect(istEcho('Angebot senden', [])).toBe(false);
+  });
+});

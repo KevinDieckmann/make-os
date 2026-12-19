@@ -7,7 +7,7 @@
 // entschieden wird über den vorhandenen Weg des Docks (`entscheiden(…, 'wort')`, der Server prüft selbst). Nichts wird gespeichert, kein Bestand.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { SCHLEIFE_AUS, SATZ, ansage, saetzeAus, schritt, startSatz, type Ereignis, type Schleife, type Wirkung } from './gespraech-schleife';
+import { SCHLEIFE_AUS, SATZ, ansage, istEcho, saetzeAus, schritt, startSatz, type Ereignis, type Schleife, type Wirkung } from './gespraech-schleife';
 import { klickPflicht, type Karte } from './karte';
 import { klarMelden } from './klar-buehne';
 
@@ -56,6 +56,9 @@ export function useGespraechModus(p: {
   /** Der bis `bis` gelesene Text des Stroms — passt die fertige Antwort dazu, wird nur der Rest vorgelesen. */
   const gelesenText = useRef('');
   const sendenRef = useRef<(e: Ereignis) => void>(() => {});
+  /** Zuletzt vorgelesene Sätze und wann das Vorlesen endete — für den Echo-Schutz (istEcho). */
+  const zuletztGesagt = useRef<string[]>([]);
+  const vorlesenEnde = useRef(0);
   const fertigRef = useRef<() => void>(() => {});
 
   const zuhoeren = useCallback(() => {
@@ -68,12 +71,14 @@ export function useGespraechModus(p: {
     const st = pRef.current.stimme;
     const satz = schlange.current.shift();
     if (!satz || stumm.current) {
+      if (liestGerade.current) vorlesenEnde.current = Date.now();
       liestGerade.current = false;
       const f = fertigDanach.current; fertigDanach.current = null;
       if (!satz) f?.();
       return;
     }
     liestGerade.current = true;
+    zuletztGesagt.current = [...zuletztGesagt.current, satz].slice(-4);
     setSagt(satz);
     st.lies(pRef.current.aufbereiten(satz), () => naechsterSatz());
   }, []);
@@ -141,6 +146,8 @@ export function useGespraechModus(p: {
       if (startSatz(t)) { starten(); return true; }
       return false;
     }
+    // Echo-Schutz: während Manni vorliest oder bis 2 s danach — klingt der Satz wie das Gesagte, ist es seine eigene Stimme.
+    if ((liestGerade.current || Date.now() - vorlesenEnde.current < 2000) && istEcho(t, zuletztGesagt.current)) return true;
     runde.current.satz = true;
     setGehoert(t);
     // Die angesagte Karte frisch aus dem Gespräch: offen und mit Klick-Pflicht?

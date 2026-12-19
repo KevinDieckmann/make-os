@@ -115,8 +115,14 @@ const kopf = { 'content-type': 'application/json', cookie: `${COOKIE}=${sitzung}
   if (!r.ok) ende(`Unerwartete Antwort der Instanz auf /api/konto/ich (${r.status}).`);
 }
 
+/** Ein Abruf mit einem zweiten Versuch bei abgerissener Verbindung (ECONNRESET: der Server schließt eine ruhende Keep-alive-Verbindung, 20.12.). */
+async function holen(url, init) {
+  try { return await fetch(url, init); }
+  catch (e) { if (!/ECONNRESET|UND_ERR_SOCKET|other side closed/i.test(`${e?.cause?.code ?? ''} ${e?.cause?.message ?? ''}`)) throw e; await warte(300); return fetch(url, { ...init, signal: AbortSignal.timeout(30_000) }); }
+}
+
 async function stapelOffen() {
-  const r = await fetch(`${ADRESSE}/api/manni/stapel?space=business`, { headers: kopf, signal: AbortSignal.timeout(30_000) }).catch(e => ende(`Freigabe-Stapel nicht lesbar: ${e.message}`));
+  const r = await holen(`${ADRESSE}/api/manni/stapel?space=business`, { headers: kopf, signal: AbortSignal.timeout(30_000) }).catch(e => ende(`Freigabe-Stapel nicht lesbar: ${e.message}`));
   if (r.status === 401 || r.status === 403) ende(`Kein Zugang zum Freigabe-Stapel (${r.status}) — Sitzung abgelaufen oder Konto nicht im Haushalt.`);
   const j = await r.json().catch(() => ({}));
   return new Map((j.vorschlaege ?? []).filter(v => v.status === 'offen').map(v => [v.id, { werkzeug: v.werkzeug, rechte: v.rechte ?? null }]));
@@ -129,7 +135,7 @@ class Abbruch extends Error {}
 async function zug(g, nachricht, fadenId) {
   const body = { message: nachricht, space: 'business', zoeFaden: fadenId ?? 'neu', anfrageId: randomUUID(), ...(g.kontext ? { context: g.kontext } : {}), ...(g.bezug ? { bezug: g.bezug } : {}) };
   for (let versuch = 0; versuch < 4; versuch++) {
-    const r = await fetch(`${ADRESSE}/api/kimmi`, { method: 'POST', headers: kopf, body: JSON.stringify(body), signal: AbortSignal.timeout(240_000) }).catch(e => ({ status: 0, fehler: e.message }));
+    const r = await holen(`${ADRESSE}/api/kimmi`, { method: 'POST', headers: kopf, body: JSON.stringify(body), signal: AbortSignal.timeout(240_000) }).catch(e => ({ status: 0, fehler: e.message }));
     if (r.status === 0) return { fehler: `keine Verbindung (${r.fehler})` };
     if (r.status === 401 || r.status === 403) ende(`Kein Zugang zu /api/kimmi (${r.status}) — Sitzung prüfen.`);
     if (r.status === 429) { const s = Math.min(120, Number(r.headers.get('retry-after') ?? 30)); console.log(`  … Modell-Bremse, warte ${s} s`); await warte(s * 1000); continue; }

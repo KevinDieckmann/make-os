@@ -53,6 +53,11 @@ async function ablaufStartenLauf(input: Record<string, unknown>, _origin: string
   const { ablaufStarten } = await import('@/lib/ablauf/server');
   const { art, ...rest } = input;
   const r = await ablaufStarten(person, bereich, art, rest, { anzeige: false });
+  // Läuft derselbe Ablauf schon (z. B. die Power Hour von vorhin), ist „starten“ ein Weitermachen — kein Fehlschlag (20.12.):
+  // die Person sieht ihn in der Schritt-Leiste, Manni macht beim aktuellen Schritt weiter. Nichts wird neu angelegt.
+  if (!r.ok && r.ablauf && r.ablauf.art === art && r.status === 409) {
+    return erfolg(`Läuft schon — ich mache beim aktuellen Schritt weiter (nichts neu angelegt). Die Person sieht die Schritte in der Schritt-Leiste. Für die Angaben zum aktuellen Schritt: ablauf_lage.\n${standText(r.ablauf)}`, { ablauf: r.ablauf.id });
+  }
   if (!r.ok) {
     const laeuft = r.ablauf ? ` Der laufende Ablauf: ${ablaufKopf(r.ablauf)} — mach dort mit ablauf_weiter weiter.` : '';
     return fehlschlag(klasseAusStatus(r.status), `Nicht gestartet: ${r.fehler}${laeuft}`);

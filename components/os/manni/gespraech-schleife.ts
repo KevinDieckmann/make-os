@@ -64,6 +64,19 @@ export function endeSatz(text: string): boolean {
   return /^(ok |okay |gut |super )?(danke( dir| schön)? )?(das wars?|das war es|das war s|das wärs|das wäre es|ende|stopp?|schluss|tschüss|tschüs|ciao|gespräch beenden|beenden)( danke)?$/.test(t);
 }
 
+/**
+ * Echo-Schutz (20.12.): Hört das Mikrofon während oder kurz nach Mannis Vorlesen etwas, das fast nur aus Wörtern besteht, die er gerade selbst
+ * gesagt hat, ist es seine eigene Stimme aus dem Lautsprecher — dann wird es verworfen, sonst spräche Manni mit sich selbst.
+ * Echo = mindestens 3 Wörter und mindestens 70 % davon kommen in den zuletzt gesagten Sätzen vor. Kurze Antworten („ja“, „nein“) sind nie Echo.
+ */
+export function istEcho(gehoert: string, gesagt: readonly string[]): boolean {
+  const woerter = norm(gehoert).split(' ').filter(w => w.length > 1);
+  if (woerter.length < 3 || !gesagt.length) return false;
+  const vorrat = new Set(gesagt.flatMap(x => norm(x).split(' ')));
+  const treffer = woerter.filter(w => vorrat.has(w)).length;
+  return treffer / woerter.length >= 0.7;
+}
+
 /** Startet den Gesprächsmodus per Sprache („Manni, lass uns reden“ — das Weckwort ist schon abgetrennt). */
 export function startSatz(text: string): boolean {
   const t = norm(text);
