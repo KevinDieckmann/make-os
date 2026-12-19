@@ -60,3 +60,35 @@ notieren. Alles NUR im Modus Privat.
 
 ## Bericht je Paket
 Je Lücke: gebaut / nicht gebaut (mit Grund), Name der Aktion/Art, Dateien, Testergebnis; dazu 3–6 einfache Sätze „Was ist neu“ für Menschen.
+
+# Runde 2 (19.12. abends) — nach der zweiten Abdeckungs-Prüfung
+Es gelten dieselben Regeln und gemeinsamen Dateien wie oben. Fünf Pakete gleichzeitig; je eigene Teil-Liste und eigene Wächterdatei
+`tests/manni-abdeckung2-<paket>.test.ts`. Paket S ändert `lib/manni/aktion-werkzeug.ts` am stärksten (Katalog-Text) — die anderen hängen dort
+NUR Zeilen an `AKTION_ROUTEN` an und lesen vorher neu.
+
+**S Schärfen** (lib/manni/aktion-werkzeug.ts, aktionen/typen.ts, privat-aufloesen.ts, aktionen/privat.ts, werkzeug-wahl.ts, freigabe-schutz.ts):
+(1) FEHLER: `privat-aufloesen.ts` löscht das System-Feld `an` bei jeder Privat-Aktion — `fixkosten_markieren` nutzt `an` als Feld der Person;
+„Marke wegnehmen“ tut das Gegenteil. Beheben + Test an=false. (2) Katalog-Beschreibung von `aktion_vorbereiten` (heute ~44.600 Zeichen, immer
+ganz, nennt sich „(Business)“): nach MODUS schneiden (Privat sieht nur planung+privat, Business nie privat), volle Zeile nur für die im Zug
+getroffenen Bereiche, sonst „Kennung: Titel“; `enum` nach Modus; „(Business)“ raus. (3) Feld `liestAus` je Aktion (welches Lese-Werkzeug die
+Kennungen liefert) — das Werkzeug kommt in der Werkzeug-Wahl mit, sobald der Bereich trifft; fehlende Wörter (Urlaub, Vertrag schicken,
+archivier …). (4) Wirkung `loeschen` im Katalog (nur Klick aus der Sitzung, wie außen/Geld): `event_gast_weg`, `kundenlink_widerrufen` u. ä.
+darauf umstellen; `beschluss_fassen` und `register_gesellschafter` auf „nur Klick“ heben; Schild-Aktionen mit Gewicht (Risiko, Marke …) nicht
+über einen Kanal.
+**L Lieferung** (`aktionen/lieferung.ts`): Leistungstreppe/Fortschritt je Mandat, Report (`crm/treppe`, `crm/treppe/report`) · Dossier,
+Analyse-Lauf (Kosten → `geld` bzw. bestätigter Betrag), Wirkungsbericht (`fulfillment/dossier|analyse|wirkung`) · `fulfillment` PATCH
+(was die Oberfläche dort schreibt) · Brevo „Neuer Kunde: Projekt starten“ (`brevo/gewonnen`).
+**PR Prozesse** (`aktionen/prozesse.ts`): Probelauf, Stellschrauben, Entwurf veröffentlichen (`prozesse/probelauf`, `prozesse/stellschrauben`,
+`prozesse/werkstatt`) · Vertrags-Vorlagen (`vertraege/vorlagen`) · Wertelisten, Scoring, Playbooks/Vorlagen, eigene Einwand-Antworten
+(`crm/stammdaten`, `crm/scoring`, `crm/vorlagen`, `crm/einwaende`).
+**K Kanäle** (`aktionen/kanaele.ts`): Website-Inhalte und -Eingänge (`website/intern`, `website/eingang`) · Social: Kanäle, Folgen, Prüfung
+(`social`) · Einzelmail aus Brevo-Vorlage, unzugeordnete Rückmeldungen (`brevo/senden` außen, `brevo/unzugeordnet`) · WhatsApp senden
+(`whatsapp/senden` außen) · Anwalts-Mappe (`gesellschaften/recht`).
+**D Dateien & Planungs-Reste** (`aktionen/dateien.ts`): Datei aus dem Chat-Anhang als Eingang für Importe/Belege — immer zwei Schritte
+(Vorschau lesen → Übernehmen als Karte mit der Vorschau-Kennung): Kontoauszug (`finanzen/konten/auszug`), Beleg lesen (`beleg`),
+Finanzplan-/Mandats-/Produkt-Import (`finanzplan/import`, `crm/mandate-tabelle`, `crm/produkte/import`), Unterlagen an Gesellschaft/CRM
+(`gesellschaften/unterlagen`, `crm/dateien`) — nur was mit dem vorhandenen Anhang-Weg (lib/manni, `datei_lesen`, DockAnhang) sauber geht,
+Rest begründet weglassen · Planung: Nordstern, Einheiten, Meilenstein-Notiz/Verlauf, eigene Meilensteine, Routinen-Erinnerung je Person,
+Business-freie Zeiten (`planung/nordstern`, `planung/einheiten`, `planung/meilenstein`, `state/meilensteine-eigen`,
+`planung/routinen-person`, `arbeitsrahmen`) · Privat: Sport-Einheit in den Kalender (`sport/kalender`, nur Karte), Rücklage/Schwellen
+(`privat`).

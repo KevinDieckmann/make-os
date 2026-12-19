@@ -58,6 +58,9 @@ async function trainingsplanLesen(_input: Record<string, unknown>, _origin: stri
   }
   zeilen.push(`Diese Woche (${pw.quelle === 'block' ? `Block, Woche ${pw.blockWoche} von ${pw.blockWochen}` : 'Standardwoche'}${pw.phase !== 'aufbau' ? `, ${PHASE_LABEL[pw.phase]}` : ''}): ${pi.erfuellt} von ${pi.geplant} erledigt, ${pi.verpasst} ausgefallen, ${pi.zusaetzlich.length} zusätzlich.`);
   zeilen.push(`Plan der Woche: ${WOCHENTAGE.map(t => { const e = plan.einheitenVon(pw.woche[t], t); return `${WOCHENTAG_LABEL[t]} ${e.length ? e.map(x => einheitText(x)).join(' + ') : pw.woche[t].art === 'ruhe' ? 'Ruhe' : 'frei'}`; }).join(' · ')}`);
+  // 19.12. (Abdeckung Runde 2 · D): die geplanten Einheiten der Woche mit Kennung — für die Aktion sport_block (Einheit als Block in den eigenen Kalender).
+  const geplant = plan.geplanteEinheiten(s, montag).filter(g => g.datum >= heute);
+  if (geplant.length) zeilen.push(`Geplante Einheiten ab heute (Kennung für sport_block): ${geplant.map(g => `einheit=${g.einheit.id} · ${g.datum} · ${einheitText(g.einheit)}`).join(' | ')}`);
   const vit = Object.fromEntries(Object.entries(log).map(([d, v]) => [d, { hrv: v?.hrv, ruhepuls: v?.rhr }]));
   const en = entlastungPruefen(vit, heute, s.einstellungen?.entlastung);
   if (en) zeilen.push(`Entlastungs-Regel (HRV/Ruhepuls gegen den eigenen Bezug): ${en.text}`);

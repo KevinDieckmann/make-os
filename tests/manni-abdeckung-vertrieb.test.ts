@@ -60,7 +60,7 @@ describe('Katalog Vertrieb', () => {
   it('die neuen Aktionen stehen im Katalog, jede Route ist freigeschaltet; außen nur mit Sitzung', () => {
     const erwartet: Record<string, string> = {
       kontakt_anlegen: 'intern', firma_anlegen: 'intern', angebot_version: 'intern', angebot_gesendet: 'aussen', angebot_senden: 'aussen', angebot_anfordern: 'aussen',
-      formular_link_anlegen: 'aussen', formular_link_aendern: 'aussen', formular_link_widerrufen: 'intern', netzwerk_erfassen: 'intern', netzwerk_danke: 'aussen', netzwerk_status: 'intern',
+      formular_link_anlegen: 'aussen', formular_link_aendern: 'aussen', formular_link_widerrufen: 'loeschen', netzwerk_erfassen: 'intern', netzwerk_danke: 'aussen', netzwerk_status: 'intern',
     };
     expect(Object.fromEntries(AKTIONEN_VERTRIEB.map(a => [a.id, a.wirkung]))).toEqual(erwartet);
     for (const a of AKTIONEN_VERTRIEB) {

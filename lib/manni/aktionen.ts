@@ -8,14 +8,15 @@
 // `stand`: Aktionen auf einem bestehenden Eintrag (Angebot, Rechnung) halten beim VORBEREITEN den Stand fest — geändert bis zum Ja → 409,
 // es wird nie ein anderer Stand freigegeben, als die Karte zeigt.
 //
-// Wirkung: `intern` (bleibt in MAKE OS) · `aussen` (geht an Dritte — Mail, Mahnung, Einladung) · `geld` (Rechnung, Zahlung, Storno).
-// `aussen` und `geld` laufen NUR mit einem Ja aus der eigenen Sitzung (eiserne Regel 3) — nie über den Dienstweg, nie aus fremdem Text.
+// Wirkung: `intern` (bleibt in MAKE OS) · `aussen` (geht an Dritte — Mail, Mahnung, Einladung) · `geld` (Rechnung, Zahlung, Storno) ·
+// `loeschen` (19.12.: nimmt etwas unwiederbringlich weg — Teilnahme, Link/Zugang). `aussen`, `geld` und `loeschen` laufen NUR mit einem Ja aus der eigenen Sitzung (eiserne Regel 3) — nie über den Dienstweg, nie aus fremdem Text.
 // Rein und client-sicher (Vision Control zeigt Titel und Vorschau). Keine Namen, Firmen, Beträge — Werte kommen aus der Eingabe.
 // Nicht hier: was ein eigenes Werkzeug schon kann (Aufgaben anlegen/ändern: create_task, aufgabe_aendern; Kontakte, neue Deals) — ein Weg statt zwei.
 // Wächter: tests/manni-aktionen.test.ts (jede Route im Routen-Register, Methode erlaubt, außen/Geld nie ohne Sitzung).
 
 export type { AktionWirkung, AktionFeld, AktionDef } from './aktionen/typen';
 import type { AktionDef } from './aktionen/typen';
+import { liestAusVon } from './aktionen/liest-aus';
 // Teil-Listen je Bereich (19.12.): neue Aktionen stehen in lib/manni/aktionen/<bereich>.ts — jede Datei gehört einem Bereich, damit
 // mehrere gleichzeitig daran bauen können. Die Liste unten bleibt der Bestand; der Katalog ist die Summe. Kennungen sind über alle eindeutig
 // (Wächter tests/manni-aktionen.test.ts läuft über `AKTIONEN`).
@@ -25,6 +26,10 @@ import { AKTIONEN_FINANZEN } from './aktionen/finanzen';
 import { AKTIONEN_PLANUNG } from './aktionen/planung';
 import { AKTIONEN_UNTERNEHMEN } from './aktionen/unternehmen';
 import { AKTIONEN_PRIVAT } from './aktionen/privat';
+import { AKTIONEN_LIEFERUNG } from './aktionen/lieferung';
+import { AKTIONEN_PROZESSE } from './aktionen/prozesse';
+import { AKTIONEN_KANAELE } from './aktionen/kanaele';
+import { AKTIONEN_DATEIEN } from './aktionen/dateien';
 
 import { WEG } from '@/lib/wege';
 import { bereichVonGesellschaft } from '@/lib/einheiten';
@@ -329,10 +334,15 @@ export function knotenListe(v: unknown): string[] {
   return [...new Set(String(v ?? '').split(',').map(x => x.trim()).filter(Boolean))];
 }
 
-export const AKTIONEN: readonly AktionDef[] = [...AKTIONEN_BESTAND, ...AKTIONEN_VERTRIEB, ...AKTIONEN_MARKETING, ...AKTIONEN_FINANZEN, ...AKTIONEN_PLANUNG, ...AKTIONEN_UNTERNEHMEN, ...AKTIONEN_PRIVAT];
+export const AKTIONEN: readonly AktionDef[] = [...AKTIONEN_BESTAND, ...AKTIONEN_VERTRIEB, ...AKTIONEN_MARKETING, ...AKTIONEN_FINANZEN, ...AKTIONEN_PLANUNG, ...AKTIONEN_UNTERNEHMEN, ...AKTIONEN_PRIVAT, ...AKTIONEN_LIEFERUNG, ...AKTIONEN_PROZESSE, ...AKTIONEN_KANAELE, ...AKTIONEN_DATEIEN];
 export const AKTION = new Map(AKTIONEN.map(a => [a.id, a]));
-/** Aktionen, die nie über den Dienstweg laufen — nur mit einem Ja aus der eigenen Sitzung. */
-export const nurMitSitzung = (a: AktionDef) => a.wirkung !== 'intern';
+/**
+ * Aktionen, die nie über den Dienstweg (und damit nie über einen Kanal) laufen — nur mit einem Ja aus der eigenen Sitzung: alles, was nach außen geht,
+ * Geld betrifft oder löscht, und (19.12., Runde 2) jede Aktion mit `freigabe` („klick“ bzw. „sitzung“).
+ */
+export const nurMitSitzung = (a: Pick<AktionDef, 'wirkung' | 'freigabe'>) => a.wirkung !== 'intern' || !!a.freigabe;
+/** Aktionen, die nur der KLICK aus der eigenen Sitzung freigibt (nie ein Ja per Wort oder Taste): außen · Geld · Löschen · `freigabe: 'klick'`. */
+export const nurPerKlick = (a: Pick<AktionDef, 'wirkung' | 'freigabe'>) => a.wirkung !== 'intern' || a.freigabe === 'klick';
 
 export type AktionPruefung =
   | { ok: true; def: AktionDef; felder: Record<string, unknown> }
@@ -384,10 +394,83 @@ export function aktionPruefen(id: unknown, roh: unknown): AktionPruefung {
   return { ok: true, def, felder };
 }
 
-/** Kurzbeschreibung des Katalogs fürs Modell (in der Werkzeug-Beschreibung) — EINE Zeile je Aktion. */
+/** EINE volle Katalog-Zeile: Kennung, Wirkung, Beschreibung, Felder (Pflicht mit *), dazu das Lese-Werkzeug für die Kennungen. */
+export function katalogZeile(a: AktionDef): string {
+  const felder = Object.entries(a.felder).map(([n, f]) => `${n}${a.pflicht.includes(n) ? '*' : ''}${f.werte ? `(${f.werte.join('|')})` : ''}`).join(', ');
+  const lese = liestAusVon(a);
+  return `- ${a.id} [${a.wirkung}${a.freigabe === 'klick' ? ', nur Klick' : ''}]: ${a.beschreibung} Felder: ${felder}${lese ? ` · Kennungen: ${lese}` : ''}`;
+}
+
+/** Der ganze Katalog in vollen Zeilen (Wächter, Doku) — ans Modell geht je Zug nur `katalogFuer`. */
 export function katalogText(): string {
-  return AKTIONEN.map(a => {
-    const felder = Object.entries(a.felder).map(([n, f]) => `${n}${a.pflicht.includes(n) ? '*' : ''}${f.werte ? `(${f.werte.join('|')})` : ''}`).join(', ');
-    return `- ${a.id} [${a.wirkung}]: ${a.beschreibung} Felder: ${felder}`;
-  }).join('\n');
+  return AKTIONEN.map(katalogZeile).join('\n');
+}
+
+/** Die Sicht eines Zugs auf den Katalog. `alle` = ohne Modus-Schnitt (Register/Vertrag — dort wird nichts angeboten, nur geprüft). */
+export type KatalogSicht = 'privat' | 'business' | 'alle' | null | undefined;
+
+/**
+ * 19.12. (Runde 2 „Schärfen“): welche Aktionen es in dieser Sicht überhaupt gibt — dieselbe Regel, mit der `aktion_vorbereiten` ablehnt
+ * (lib/manni/aktion-werkzeug.ts): Privat sieht nur Planung + Privat, jede andere Sicht nie Privat.
+ */
+export function aktionenFuerSicht(sicht: KatalogSicht): readonly AktionDef[] {
+  if (sicht === 'alle') return AKTIONEN;
+  return sicht === 'privat' ? AKTIONEN.filter(a => a.bereich === 'planung' || a.bereich === 'privat') : AKTIONEN.filter(a => a.bereich !== 'privat');
+}
+
+/**
+ * Bereiche der Werkzeug-Wahl (lib/manni/werkzeug-wahl.ts `MANNI_BEREICHE`) → Aktions-Bereiche, deren Aktionen dann mit VOLLER Zeile im Katalog stehen.
+ * `immer`: alle Aktionen des Bereichs. `ohneLeser`: nur Aktionen OHNE Lese-Werkzeug (`liestAus`) — die mit Lese-Werkzeug erscheinen voll, sobald der
+ * Bereich trifft, in dem ihr Lese-Werkzeug wohnt (so zeigt „Familie“ nicht den ganzen Privat-Katalog und „Event“ nicht den Newsletter).
+ */
+export const KATALOG_BEREICHE: Readonly<Record<string, { immer?: readonly AktionDef['bereich'][]; ohneLeser?: readonly AktionDef['bereich'][] }>> = {
+  vertrieb: { immer: ['vertrieb'] }, 'crm-pflege': { ohneLeser: ['vertrieb'] }, produkte: { ohneLeser: ['vertrieb'] },
+  marketing: { immer: ['marketing'] }, event: { ohneLeser: ['marketing'] },
+  finanzen: { immer: ['finanzen'] },
+  planung: { immer: ['planung'] }, heute: { ohneLeser: ['planung'] },
+  business: { immer: ['unternehmen'] },
+  prozesse: { immer: ['prozesse'] }, fulfillment: { ohneLeser: ['prozesse'] },
+  kalender: { immer: ['kalender'] }, aufgaben: { immer: ['aufgaben'] }, inbox: { immer: ['postfach'] }, 'mail-neu': { ohneLeser: ['postfach'] },
+  haushalt: { ohneLeser: ['privat'] }, gesundheit: { ohneLeser: ['privat'] }, ernaehrung: { ohneLeser: ['privat'] }, familie: { ohneLeser: ['privat'] },
+};
+
+/** Bereiche der Werkzeug-Wahl, die nie volle Katalog-Zeilen und nie Lese-Werkzeuge für Aktionen nachziehen (der Überblick handelt nicht). */
+export const OHNE_KATALOG: ReadonlySet<string> = new Set(['lagebild', 'lagebild-privat']);
+
+export interface KatalogWahl {
+  /** Sicht des Gesprächs (Modus bzw. Space der Seite). */
+  sicht?: KatalogSicht;
+  /** Die in diesem Zug getroffenen Bereiche der Werkzeug-Wahl (`manniWerkzeugWahl(...).bereiche`). */
+  bereiche?: readonly string[];
+  /** Je getroffenem Bereich seine Werkzeuge — daraus ergibt sich, wo ein Lese-Werkzeug wohnt (übergibt lib/manni/aktion-werkzeug.ts). */
+  werkzeugeJeBereich?: Readonly<Record<string, readonly string[]>>;
+}
+
+/** Steht diese Aktion in diesem Zug mit voller Zeile im Katalog? (rein) */
+export function aktionVoll(a: AktionDef, w: KatalogWahl): boolean {
+  const lese = liestAusVon(a);
+  for (const b of w.bereiche ?? []) {
+    const k = KATALOG_BEREICHE[b];
+    if (k?.immer?.includes(a.bereich)) return true;
+    if (!lese && k?.ohneLeser?.includes(a.bereich)) return true;
+    // Das Lese-Werkzeug der Aktion wohnt in diesem Bereich — außer im Lagebild (dort stehen viele Lese-Werkzeuge; es zieht nie volle Zeilen).
+    if (lese && !OHNE_KATALOG.has(b) && w.werkzeugeJeBereich?.[b]?.includes(lese)) return true;
+  }
+  return false;
+}
+
+/**
+ * Der Katalog fürs Modell in DIESEM Zug (19.12., Runde 2 „Schärfen“ — vorher gingen immer alle Zeilen hinaus, rund 44.600 Zeichen, auch die des anderen
+ * Modus): nach Sicht geschnitten; volle Zeile nur für die Aktionen der getroffenen Bereiche, alle übrigen der Sicht als „Kennung: Titel“. Braucht Manni
+ * eine kurz genannte Aktion, fragt er ihre Felder mit `nur_felder` ab (keine Karte); auch ein Fehlersatz der Feld-Prüfung trägt die volle Zeile.
+ */
+export function katalogFuer(w: KatalogWahl = {}): { text: string; ids: string[]; voll: string[] } {
+  const sichtbar = aktionenFuerSicht(w.sicht);
+  const voll = sichtbar.filter(a => aktionVoll(a, w));
+  const vollSet = new Set(voll.map(a => a.id));
+  const kurz = sichtbar.filter(a => !vollSet.has(a.id));
+  const teile: string[] = [];
+  if (voll.length) teile.push(`Passend zu diesem Zug (Felder mit * sind Pflicht; „Kennungen: …“ = das Lese-Werkzeug, das die Kennung liefert — erst dort nachsehen, nie raten):\n${voll.map(katalogZeile).join('\n')}`);
+  if (kurz.length) teile.push(`${voll.length ? 'Außerdem möglich' : 'Möglich'} (Kennung: Titel — für die Felder rufe das Werkzeug zuerst mit nur_felder=true auf; dabei entsteht keine Karte):\n${kurz.map(a => `- ${a.id}: ${a.titel}${a.wirkung !== 'intern' ? ` [${a.wirkung}]` : ''}`).join('\n')}`);
+  return { text: teile.join('\n\n'), ids: sichtbar.map(a => a.id), voll: voll.map(a => a.id) };
 }

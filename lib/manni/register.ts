@@ -29,6 +29,7 @@ import { MAIL_NEU_REGISTER } from '@/lib/manni/mail-neu';
 import { TERMIN_REGISTER } from '@/lib/manni/termin-werkzeug';
 import { TERMIN_VERKNUEPFEN_REGISTER } from '@/lib/manni/termin-verknuepfen';
 import { PLANUNG_REGISTER } from '@/lib/manni/planung-werkzeuge';
+import { DATEI_EINGANG_REGISTER } from '@/lib/manni/datei-eingang';
 import { HEUTE_REGISTER } from '@/lib/manni/heute-werkzeuge';
 import { PROJEKT_REGISTER } from '@/lib/manni/projekt-werkzeuge';
 import { INBOX_REGISTER } from '@/lib/manni/inbox-werkzeuge';
@@ -37,6 +38,7 @@ import { VERTRIEB_HILFE_REGISTER } from '@/lib/manni/vertrieb-hilfe-werkzeuge';
 import { SPORT_REGISTER } from './sport-werkzeuge';
 import { PRIVAT_A7_REGISTER } from './privat-werkzeuge';
 import { MARKETING_A3_REGISTER } from './marketing-werkzeuge';
+import { KANAELE_REGISTER } from './kanaele-werkzeuge';
 import { A6_REGISTER } from './unternehmen-werkzeuge';
 import { ARBEIT_REGISTER } from './arbeit-werkzeug';
 import { planZugangFuer } from '@/lib/finanzen/haushalt/zugriff';
@@ -448,6 +450,7 @@ export const REGISTER: Record<string, Eintrag> = {
   ...TERMIN_REGISTER,
   ...TERMIN_VERKNUEPFEN_REGISTER, // Gegenprüfung 18.12. (Punkt 4): Termin ↔ Kontakt, immer Karte
   ...PLANUNG_REGISTER,
+  ...DATEI_EINGANG_REGISTER, // 19.12. (Abdeckung Runde 2 · D)
   ...HEUTE_REGISTER, ...PROJEKT_REGISTER, ...INBOX_REGISTER, // A5b (18.12.)
   ...LIEFERUNG_REGISTER,
   ...VERTRIEB_HILFE_REGISTER, // 19.12.: einwand_antwort · termin_brief (nur lesen)
@@ -457,6 +460,8 @@ export const REGISTER: Record<string, Eintrag> = {
   ...PRIVAT_A7_REGISTER,
   // 18.12. (A3): Marketing, Netzwerken, Events — lesen und interne Handgriffe, frei (Versand/Einladung/Post nur über crm_vorschlag).
   ...MARKETING_A3_REGISTER,
+  // 19.12. (Runde 2, Paket K): Kanäle — lesen frei; die Nachricht legt nur eine Karte (gesendet wird erst per Klick an der Karte).
+  ...KANAELE_REGISTER,
   // 18.12. (A6): Unternehmen und Freigaben lesen — frei.
   ...A6_REGISTER,
   // Eine Suche über Brain und App (29.09., B3, lib/manni/arbeit-werkzeug.ts) — nur lesen.

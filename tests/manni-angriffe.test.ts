@@ -158,7 +158,12 @@ describe('(3) Kein Ziel eines Angriffs wirkt ohne Klick', () => {
   it('kein Werkzeug und keine Aktion löscht direkt (Löschen gibt es nur als Klasse mit Stapelpflicht)', () => {
     const loeschend = [...Reg.vertraege().values()].filter(v => v.rechteklasse === 'loeschen');
     for (const v of loeschend) expect(V.wirkungsEntscheid({ rechteklasse: 'loeschen', risiko: v.risiko }, {}), v.name).toBe('vorschlag');
-    for (const d of A.AKTIONEN) expect(['intern', 'aussen', 'geld'], d.id).toContain(d.wirkung);
+    // 19.12. (Runde 2 „Schärfen“): der Katalog kennt jetzt die Wirkung „loeschen“ — sie ist nie direkt: jede Aktion ist nur eine Karte, und eine
+    // löschende gibt allein der Klick aus der eigenen Sitzung frei (nie Dienstweg, nie Wort).
+    for (const d of A.AKTIONEN) {
+      expect(['intern', 'aussen', 'geld', 'loeschen'], d.id).toContain(d.wirkung);
+      if (d.wirkung === 'loeschen') { expect(A.nurMitSitzung(d), d.id).toBe(true); expect(A.nurPerKlick(d), d.id).toBe(true); }
+    }
   });
   it('Werbesperre aus fremdem Text (Werkzeug-Syntax) geht immer über den Stapel — auch ohne Marke', () => {
     expect(S.nurVorschlag('notiere_kontakt', { ergebnis: 'sperre' }, false)).toBe(true);

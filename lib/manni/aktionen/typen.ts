@@ -1,7 +1,12 @@
 // ─── Aktions-Katalog: die Typen (19.12., aus lib/manni/aktionen.ts herausgezogen) ──────────────────────────────────────────
 // Eigene Datei, damit die Teil-Listen je Bereich (lib/manni/aktionen/<bereich>.ts) sie ohne Kreis-Import nutzen. Rein, client-sicher.
 
-export type AktionWirkung = 'intern' | 'aussen' | 'geld';
+/**
+ * `intern` (bleibt in MAKE OS) · `aussen` (geht an Dritte) · `geld` · `loeschen` (19.12., Runde 2 „Schärfen“: nimmt etwas weg, das sich nicht still
+ * zurückholen lässt — Teilnahme löschen, Link/Zugang widerrufen). Alles außer `intern` gibt nur der Klick aus der eigenen Sitzung frei
+ * (lib/manni/freigabe-schutz.ts: nie Dienstweg, nie Kanal, nie ein Ja per Wort).
+ */
+export type AktionWirkung = 'intern' | 'aussen' | 'geld' | 'loeschen';
 
 export interface AktionFeld {
   typ: 'text' | 'zahl' | 'datum' | 'bool' | 'wahl';
@@ -21,6 +26,19 @@ export interface AktionDef {
   felder: Readonly<Record<string, AktionFeld>>;
   pflicht: readonly string[];
   wirkung: AktionWirkung;
+  /**
+   * 19.12. (Runde 2 „Schärfen“): strengerer Weg des Ja für eine Aktion, die `intern` bleibt, aber Gewicht hat.
+   * `klick` = wie außen/Geld/Löschen: nur der Klick aus der eigenen Sitzung (nie Dienstweg, nie Kanal, nie ein Ja per Wort oder Taste).
+   * `sitzung` = nie über den Dienstweg oder einen Kanal (Telegram, WhatsApp) — in der eigenen Sitzung wie jede interne Karte.
+   * Ohne Angabe gilt allein die `wirkung`.
+   */
+  freigabe?: 'klick' | 'sitzung';
+  /**
+   * 19.12. (Runde 2 „Schärfen“): das Lese-Werkzeug, das die Kennungen für diese Aktion liefert (Name aus `werkzeugDefs()`). Es steht in der Katalog-Zeile
+   * („Kennungen: …“) und kommt in der Werkzeug-Wahl sicher mit, sobald sein Bereich trifft (lib/manni/werkzeug-wahl.ts). Für den Bestand steht die
+   * Zuordnung in lib/manni/aktionen/liest-aus.ts; neue Aktionen tragen das Feld selbst. Wächter: tests/manni-abdeckung2-schaerfen.test.ts.
+   */
+  liestAus?: string;
   /**
    * Woher der Stand des Eintrags kommt: GET derselben Route (mit `abfrage`, z. B. `space=business` — so findet Manni nur Einträge der Sicht),
    * Liste `liste` (Pfad mit Punkt, z. B. `a.b`), Eintrag mit `id === felder[idFeld]`, Feld `feld`.

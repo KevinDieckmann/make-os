@@ -80,7 +80,9 @@ export const MODUS_INHALT: Readonly<Record<MissionModus, ModusInhalt>> = {
     ticker: true, auftraege: true, festeLaeufe: true, regeln: true, cockpit: true,
     werkzeugBereiche: new Set([...WERKZEUG_BEIDE, 'lagebild', 'vertrieb', 'marketing', 'event', 'crm-pflege', 'finanzen', 'fulfillment', 'prozesse', 'business', 'produkte', 'meeting',
       // 19.12.: neue Mail an einen Kontakt als Karte (lib/manni/mail-neu.ts) — nur Business.
-      'mail-neu']),
+      'mail-neu',
+      // 19.12. (Runde 2, Paket K): Website, Social, Brevo-Vorlagen, WhatsApp (lib/manni/kanaele-werkzeuge.ts) — nur Business.
+      'kanaele']),
   },
   privat: {
     instrumente: ['privat-score', 'routinen', 'erholung', 'haushalt', 'familie'] satisfies PrivatInstrumentId[],

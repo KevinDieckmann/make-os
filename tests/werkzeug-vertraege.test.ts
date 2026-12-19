@@ -74,6 +74,8 @@ const NEU_SEIT_V3: ReadonlySet<string> = new Set(['aktion_vorbereiten',
   'netzwerk_lage', 'event_notiz', 'kampagne_zuordnen', 'netzwerk_erinnerung',
   // 19.12. Abdeckung P2 (lib/manni/marketing-werkzeuge.ts): Kennungen für die Marketing-/Event-/Vertrags-Aktionen lesen.
   'marketing_stand',
+  // 19.12. Runde 2, Paket K (lib/manni/kanaele-werkzeuge.ts): Kanäle — Kennungen lesen, Nachricht als Karte.
+  'kanaele_stand', 'kanal_nachricht_vorbereiten',
   // 18.12. A5b „Heute, Aufgaben und Projekte, Inbox“ (lib/manni/heute-werkzeuge.ts · projekt-werkzeuge.ts · inbox-werkzeuge.ts).
   'heute_lage', 'top3_festlegen', 'projekt_struktur', 'aufgabe_verschieben', 'projekt_anlegen', 'inbox_lage', 'inbox_aktion',
   // 18.12. Gegenprüfung (Punkt 4): Termin mit Kontakt verknüpfen — immer Karte (lib/manni/termin-verknuepfen.ts).
@@ -83,7 +85,9 @@ const NEU_SEIT_V3: ReadonlySet<string> = new Set(['aktion_vorbereiten',
   // 19.12. Neue Mail an einen Kontakt (lib/manni/mail-neu.ts): legt nur eine Karte — gesendet wird allein per Klick aus der eigenen Sitzung.
   'mail_neu_vorbereiten',
   // 19.12. Abdeckung P4 (Kalender, Aufgaben, Planung): Aufgabe/Projekt ablegen (Klasse loeschen, immer Karte) · Fokus-Zähler starten/beenden (Karte).
-  'aufgabe_ablegen', 'fokus_schalten']);
+  'aufgabe_ablegen', 'fokus_schalten',
+  // 19.12. Abdeckung Runde 2 · D: Austausch am Meilenstein (Karte) · Datei aus dem Chat-Anhang: Vorschau (lesen, kapselt selbst), Import (nur Klick), Ablage (Karte).
+  'meilenstein_austausch', 'datei_eingang', 'datei_importieren', 'datei_ablegen']);
 
 const konto = (id: string, speicher: string, rolle: 'inhaber' | 'mitglied', extra: Record<string, unknown> = {}) =>
   ({ id, speicher, email: `${speicher}@example.invalid`, name: speicher, rolle, hash: 'x', salz: 'y', angelegt: '2026-01-01', teilt: { gesundheit: [] }, haushalt: 'haus', ...extra });

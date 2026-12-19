@@ -16,6 +16,8 @@ import { WEG } from '@/lib/wege';
 const t = (v: unknown, n = 80) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 const mitWert = <T extends Record<string, unknown>>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== '')) as Partial<T>;
 const SYSTEM = 'Setzt das System — nicht angeben';
+/** Marke eines Felds, das NUR der Server setzt (lib/manni/privat-aufloesen.ts entfernt genau diese aus der Eingabe des Modells). */
+export const PRIVAT_SYSTEM_FELD = SYSTEM;
 const UHR = /^([01]\d|2[0-3]):[0-5]\d$/;
 const zeilen = (v: unknown) => String(v ?? '').split(/\n|;/).map(z => z.trim()).filter(Boolean);
 const cent = (v: unknown) => Math.round(Number(v) * 100);
@@ -33,6 +35,8 @@ export const MENSCH_NOTIZ_MAX = 4000;
  */
 export const PRIVAT_GESUNDHEIT: ReadonlySet<string> = new Set([
   'erholung_einheit', 'erholung_ziel', 'erholung_fokus', 'erholung_programm', 'koerper_eintrag', 'koerper_leitsatz', 'alltag_einstellen',
+  // Runde 2 · D (lib/manni/aktionen/dateien.ts): Trainings-Einheit als Block in den eigenen Kalender.
+  'sport_block',
 ]);
 
 const dokument = (stand: string | undefined, ops: unknown[]) => ({ ...(stand ? { stand } : {}), ops });

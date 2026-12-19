@@ -107,7 +107,8 @@ export async function GET(req: Request) {
     const ff = await fulfillmentLesen('vorlagen', z.haushalt).catch(() => null);
     return NextResponse.json({
       ok: true, rechte: z.rechte, grenzen: PROZESS_GRENZEN,
-      prozesse: [...d.prozesse.map(e => kurzAusEintrag(e, !z.rechte.entwurf)), ...(ff ? fulfillmentProzesse(ff.prozesse).map(v => kurzAusFulfillment(v, inWerkstatt(ff, v.id))) : [])],
+      // 19.12.: je Werkstatt-Prozess sein Stand (derselbe wie `?id=`) — eine vorbereitete Aktion (veröffentlichen, Status) hält ihn fest, geändert → 409.
+      prozesse: [...d.prozesse.map(e => ({ ...kurzAusEintrag(e, !z.rechte.entwurf), stand: standVon(e) })), ...(ff ? fulfillmentProzesse(ff.prozesse).map(v => kurzAusFulfillment(v, inWerkstatt(ff, v.id))) : [])],
     });
   }
   if (!PROZESS_KENNUNG.test(id)) return nein(400, 'Welcher Prozess? (?id=pz-…)');

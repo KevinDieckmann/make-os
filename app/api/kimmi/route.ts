@@ -51,6 +51,7 @@ import { bisText, businessFreiSatz } from '@/lib/arbeitsrahmen/regel';
 import { kategorienMoeglich } from '@/lib/ki/tor';
 import { kiKennzeichen } from '@/lib/datenschutz/ki-kennzeichnung';
 import { werkzeugDefs, openAgentDef, ansichtZeigenDef, type WerkzeugDef } from '@/lib/manni/werkzeug-defs';
+import { AKTION_WERKZEUG, aktionWerkzeugDef } from '@/lib/manni/aktion-werkzeug';
 import { type BuehnenZiel } from '@/lib/manni/buehne';
 import { buehnenZielAusEingabe, oeffnenAufloesen, type GeprueftesZiel } from '@/lib/manni/buehne-datensatz-server';
 import { DATENSATZ_NICHT_DA } from '@/lib/manni/buehne-datensatz';
@@ -453,7 +454,10 @@ export async function POST(req: Request) {
     const angebotenSet = new Set(wahl.namen);
     // Feste Reihenfolge (10.10., Paket V1): die Werkzeuge gehen in der Reihenfolge ihrer Definition hinaus, nicht in der Reihenfolge der Wahl —
     // gleiche Auswahl, gleiche Bytes vor dem System-Text (tools → system → messages), sonst träfe der Prompt-Cache nie über Züge hinweg.
-    const angeboten = alleDefs.filter(d => angebotenSet.has(d.name));
+    // 19.12. (Runde 2 „Schärfen“): der Aktions-Katalog geht je Zug geschnitten hinaus — nach Sicht (Privat sieht nur Planung + Privat, sonst nie Privat,
+    // auch im `enum`) und mit vollen Zeilen nur für die getroffenen Bereiche (lib/manni/aktion-werkzeug.ts `aktionWerkzeugDef`). Die Prüfung der Hülle
+    // läuft weiter gegen den Vertrag (alle Kennungen); den Modus setzt `aktion_vorbereiten` selbst durch.
+    const angeboten = alleDefs.filter(d => angebotenSet.has(d.name)).map(d => (d.name === AKTION_WERKZEUG ? aktionWerkzeugDef({ sicht: werkzeugSicht, bereiche: wahl.bereiche }) as unknown as WerkzeugDef : d));
     /** Ein Zug, der nichts bewirkt hat, findet nicht statt: die Frage geht wieder aus dem Thread (das Feld im Browser behält sie). Gibt an, ob der Thread bleibt. */
     const zuruecknehmen = async (): Promise<boolean> => {
       if (!zug) return false;

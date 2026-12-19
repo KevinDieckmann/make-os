@@ -26,6 +26,7 @@ import { MAIL_NEU_WERKZEUG_DEFS } from './mail-neu';
 import { TERMIN_WERKZEUG_DEFS } from './termin-werkzeug';
 import { TERMIN_VERKNUEPFEN_DEFS } from './termin-verknuepfen';
 import { PLANUNG_WERKZEUG_DEFS } from './planung-werkzeuge';
+import { DATEI_EINGANG_DEFS } from './datei-eingang';
 import { HEUTE_WERKZEUG_DEFS } from './heute-werkzeuge';
 import { PROJEKT_WERKZEUG_DEFS } from './projekt-werkzeuge';
 import { INBOX_WERKZEUG_DEFS } from './inbox-werkzeuge';
@@ -34,6 +35,7 @@ import { VERTRIEB_HILFE_WERKZEUG_DEFS } from './vertrieb-hilfe-werkzeuge';
 import { SPORT_WERKZEUG_DEFS } from './sport-werkzeuge';
 import { PRIVAT_A7_WERKZEUG_DEFS } from './privat-werkzeuge';
 import { MARKETING_A3_WERKZEUG_DEFS } from './marketing-werkzeuge';
+import { KANAELE_WERKZEUG_DEFS } from './kanaele-werkzeuge';
 import { A6_WERKZEUG_DEFS } from './unternehmen-werkzeuge';
 import { AGENT_ZWECK } from './agenten';
 import { AUFGABEN_EBENEN_MAX } from '@/lib/aufgaben/ebenen';
@@ -579,6 +581,7 @@ export function werkzeugDefs(o: DefOptionen = {}): ReadonlyMap<string, WerkzeugD
     ...(TERMIN_WERKZEUG_DEFS as unknown as WerkzeugDef[]),
     ...(TERMIN_VERKNUEPFEN_DEFS as unknown as WerkzeugDef[]), // Gegenprüfung 18.12. (Punkt 4)
     ...(PLANUNG_WERKZEUG_DEFS as unknown as WerkzeugDef[]),
+    ...(DATEI_EINGANG_DEFS as unknown as WerkzeugDef[]), // 19.12. (Abdeckung Runde 2 · D)
     // A5b (18.12.): Heute, Projekt-Struktur, Inbox
     ...(HEUTE_WERKZEUG_DEFS as unknown as WerkzeugDef[]), ...(PROJEKT_WERKZEUG_DEFS as unknown as WerkzeugDef[]), ...(INBOX_WERKZEUG_DEFS as unknown as WerkzeugDef[]),
     ...(LIEFERUNG_WERKZEUG_DEFS as unknown as WerkzeugDef[]),
@@ -586,6 +589,7 @@ export function werkzeugDefs(o: DefOptionen = {}): ReadonlyMap<string, WerkzeugD
     ...(SPORT_WERKZEUG_DEFS as unknown as WerkzeugDef[]),
     ...(PRIVAT_A7_WERKZEUG_DEFS as unknown as WerkzeugDef[]),
     ...(MARKETING_A3_WERKZEUG_DEFS as unknown as WerkzeugDef[]),
+    ...(KANAELE_WERKZEUG_DEFS as unknown as WerkzeugDef[]), // 19.12. (Runde 2, Paket K): Kanäle
     ...(A6_WERKZEUG_DEFS as unknown as WerkzeugDef[]),
     ...(crmWerkzeugDefs() as unknown as WerkzeugDef[]),
   ];

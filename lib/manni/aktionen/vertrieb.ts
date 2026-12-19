@@ -197,10 +197,10 @@ export const AKTIONEN_VERTRIEB: readonly AktionDef[] = [
     zeigen: () => WEG.formulare(),
   },
   {
-    // Widerrufen macht zu — das ist die sichere Richtung und darum „intern“; die Route nimmt trotzdem nur eine Sitzung.
+    // Widerrufen macht zu und lässt sich nicht zurückholen → `loeschen` (19.12. abends, Runde 2; vorher „intern“): nur der Klick aus der eigenen Sitzung.
     id: 'formular_link_widerrufen', bereich: 'vertrieb', titel: 'Externen Formular-Link widerrufen',
     beschreibung: 'Widerruft einen externen Formular-Link (Kennung fl-…): er gilt ab sofort nicht mehr. Rückgängig geht das nicht — danach braucht es einen neuen Link. Eingegangene Anfragen bleiben.',
-    route: '/api/crm/formulare', methode: 'POST', wirkung: 'intern',
+    route: '/api/crm/formulare', methode: 'POST', wirkung: 'loeschen',
     felder: { id: { typ: 'text', max: 66, beschreibung: 'Kennung des Links (fl-…)' } },
     pflicht: ['id'],
     pruefen: f => (LINK_ID.test(String(f.id)) ? null : 'id: Kennung des Links (fl-…).'),

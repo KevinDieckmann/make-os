@@ -548,3 +548,51 @@ laufend}` nur Business über `ROUTEN_BEREICH`“. Geblieben ist: die festen CEO-
   steuern · planung) über die Routen wie ein Klick mit der Business-Sicht; Kopfzeile nur Zahlen, Empfänger/Zweck nur im Block, nie eine IBAN, Seiten statt Kürzen.
 - **Bewusst nicht im Gespräch:** IBAN eines Kontos, Regel löschen und „rückwirkend anwenden“ (Vorschau → Klick in der Oberfläche), Buchhaltungs-Paket, Kontostand
   zurücknehmen, Steuer-Einstellungen, alle anderen Bereiche des Plan-Dokuments (Szenarien, Darlehen, Steuersätze), Beleg LESEN aus einem Foto (`/api/beleg`).
+
+## Aktions-Katalog geschärft (19.12. abends, MANNI_ABDECKUNG.md › Runde 2, Paket S; Wächter `tests/manni-abdeckung2-schaerfen.test.ts`)
+- **Katalog je Zug:** `/api/kimmi` ersetzt die Definition von `aktion_vorbereiten` durch `aktionWerkzeugDef({ sicht, bereiche })` (lib/manni/aktion-werkzeug.ts):
+  Text UND `enum` nach Sicht (`aktionenFuerSicht`: Privat nur Planung + Privat, sonst nie Privat), volle Zeile nur für Aktionen der getroffenen Bereiche
+  (`katalogFuer`/`aktionVoll`, Zuordnung `KATALOG_BEREICHE` in lib/manni/aktionen.ts), alle übrigen als „Kennung: Titel“. Felder einer kurz genannten Aktion:
+  `nur_felder: true` (keine Karte, Modus-Regel gilt auch dort); Feld-Fehler tragen die volle Zeile. Register/Vertrag behalten ALLE Kennungen im `enum`
+  (`AKTION_WERKZEUG_DEFS`) — den Modus setzt `vorbereiten` durch. Neuer Bereich der Werkzeug-Wahl mit eigenen Aktionen → Zeile in `KATALOG_BEREICHE`.
+- **`liestAus` je Aktion** (Lese-Werkzeug für die Kennungen; Bestand in lib/manni/aktionen/liest-aus.ts, neue Aktionen tragen das Feld selbst): steht in der
+  Katalog-Zeile, macht die Aktion dort „voll“, wo ihr Lese-Werkzeug wohnt, und kommt in `manniWerkzeugWahl` mit (`leseWerkzeugeFuer`; ohne Platz weicht nur ein
+  hinteres Werkzeug eines ab dem dritten getroffenen Bereichs — die Grenze 20 bleibt). Das Werkzeug muss `lesen` sein und in einem Bereich von `MANNI_BEREICHE` stehen.
+- **Wirkung `loeschen`** (nimmt unwiederbringlich weg: Teilnahme, Link/Zugang) = wie außen/Geld nur der Klick aus der eigenen Sitzung; die Karte trägt die Wirkung
+  als `rechte`. **`freigabe`** verschärft eine interne Aktion: `klick` (wie Geld: nie Dienstweg/Kanal/Wort — `beschluss_fassen`, `register_gesellschafter`) ·
+  `sitzung` (nie Dienstweg/Kanal — Schild mit Gewicht). EINE Regel: `nurMitSitzung`/`nurPerKlick` (aktionen.ts) + `brauchtSitzungsKlick`/`nurInSitzung`
+  (freigabe-schutz.ts). Nie eine Aktion lockern, ohne den Wächter anzupassen.
+- **System-Felder Privat:** lib/manni/privat-aufloesen.ts entfernt ein Feld nur, wenn es für DIESE Aktion die Marke `PRIVAT_SYSTEM_FELD` trägt (oder nicht zu ihr
+  gehört) — ein gleichnamiges Feld der Person (`fixkosten_markieren.an`) bleibt.
+
+## Runde 2 · PR Prozesse und Einstellungen der Markttraktion (19.12., MANNI_ABDECKUNG.md; Wächter `tests/manni-abdeckung2-prozesse.test.ts`)
+- **27 Aktionen** in `lib/manni/aktionen/prozesse.ts` (Bereiche `prozesse` · `vertrieb` · `marketing` → nie im Modus Privat; keine Route in `innen.ts`, jede trägt
+  `freigabe: 'sitzung'` bzw. mit Gewicht `'klick'`): Werkstatt `prozess_veroeffentlichen` · `prozess_status` (nur probelauf/pausiert — aktiv/scharf schaltet nur die
+  Person), `stellschraube_setzen`, Scoring `scoring_schwelle` (über `/api/prozesse/stellschrauben/weiter`; der Stand kommt aus dem Lese-Teil, falsch → 409) ·
+  `scoring_fassung`, Stammdaten `werteliste_setzen` (GANZE eigene Liste, die Karte zeigt sie) · `kontakt_takt` · `vertriebsziel_setzen` · `markttraktion_stellschraube` ·
+  `stufe_wahrscheinlichkeit` · `kundennummer_format` · `firmen_abgleichen` · `pflichtangaben_uebernehmen`, `einwand_antworten`, Playbooks/Event-Vorlagen
+  `…_aendern` · `…_kopieren` · `…_standard` · `…_loeschen` (Wirkung `loeschen`), Vertragsvorlagen `vertragsvorlage_anlegen|aendern|geprueft|archivieren` · `vertragsart_anlegen`.
+- **Fest:** Manni schreibt nie den Wortlaut eines Vertrags-Paragraphen und prüft keine Vorlage (der Prüfvermerk ist eine Angabe der Person); kein Weg zu Head-Reglern,
+  Buchungsseiten, „scharf schalten“, Aufbau des Scorings (Blöcke/Kriterien), Checkliste/Budget einer Event-Vorlage.
+- **Lesen:** kein neues Werkzeug — `prozess_ansehen` mit `teil` (lib/manni/prozesse-einstellungen.ts): `probelauf` (fest das erfundene Beispiel, nie echter Fall/Ausgabe/Modell;
+  schreibt nichts, deshalb keine Karte), `stellschrauben`, `einstellungen` (aus `/api/crm/stammdaten` NUR `wertelisten`). Gekapselt, Kopfzeile nur Zahlen.
+- **Stand je Prozess:** die Liste von `GET /api/prozesse/werkstatt` trägt je Werkstatt-Prozess `stand` (additiv) — daraus hält die Karte ihn fest.
+
+## Abdeckung Runde 2 · K Kanäle (19.12., MANNI_ABDECKUNG.md; Wächter `tests/manni-abdeckung2-kanaele.test.ts`)
+- **Katalog `lib/manni/aktionen/kanaele.ts`** (25 Aktionen, alle nur Modus Business, alle `liestAus`, keine Route in `innen.ts` — interne tragen `freigabe: 'sitzung'`):
+  Website-Inhalte `website_faq_anlegen|aendern` · `website_fakt_anlegen` · `website_text_aendern` (jede Änderung wird öffentlich → `aussen`; Ändern ersetzt den GANZEN
+  Eintrag, die Route kennt kein Teil-Ändern) · `website_eintrag_entfernen` (`loeschen`); Website-Eingänge `website_eingang_erneut` (kann die Mail auslösen → `aussen`) ·
+  `_uebernehmen` · `_verwerfen` (`loeschen`); Social `social_kanal_anlegen|aendern|archiv` · `social_notaus` (hält nur an) · `social_notaus_loesen` (`aussen`) ·
+  `social_kontostand` · `social_format_anlegen` · `social_format_freigeben` (`aussen`) · `social_folge_anlegen|aendern` (nie „freigegeben“) · `social_folge_freigeben` ·
+  `social_folge_umplanen` (beide `aussen` — danach darf die Automatik veröffentlichen) · `social_veroeffentlicht` (nur Vermerk); Brevo `rueckmeldung_zuordnen|anlegen|ignorieren`;
+  `anwalts_mappe` (Bereich `unternehmen` → nur volle Mitglieder; verschickt nichts). Bewusst nicht: Plattform verbinden, Import, Redaktions-Agent, Leitplanken/Autonomie-Stufe,
+  Antwort-Automatik, Startwerte, Angebote/Bausteine/Bilder/Events der Website.
+- **`kanaele_stand`** (lib/manni/kanaele-werkzeuge.ts; lesen, Gruppe `markttraktion`): je Aufruf EIN Teil (website · eingaenge · social · brevo · whatsapp), gelesen wie ein
+  Klick über die GET der Oberfläche; zurück nur Kennungen, Zahlen, Zustände, eigene Titel — nie Adresse (auch nicht maskiert), Nummer, Name oder Text Dritter.
+- **`kanal_nachricht_vorbereiten`** (Vertrag `vorschlag`, Gruppe `kontakte`): EINE Mail aus einer Brevo-Vorlage bzw. EINE WhatsApp an EINEN Kontakt — bewusst KEINE Katalog-Zeile,
+  weil der Empfänger nur eine Kontakt-Kennung ist und der Server Adresse/Nummer aus der Akte liest (`brevoZiel` = `sendenPruefen`; `whatsappZiel` = das EINE bestehende Gespräch
+  über `telefonIndex`, mehrdeutig/keins → abgelehnt). Art. 18 und Werbesperre nie (strenger als die WhatsApp-Route), freier Text nur im 24-h-Fenster, Vorlagen nur aus dem zuletzt
+  geladenen Stand (kein Netz beim Vorbereiten), Werbe-Vorlage nur mit Einwilligung. Karte der Art `mail` (Bezug `neu:<Kontakt>`, `MAIL_ARTEN` verteilt nach Werkzeugname),
+  `rechte: 'aussen'`; beim Klick frisch geprüft (andere Adresse/anderes Gespräch → 409) und über DIESELBE Route wie der Knopf gesendet (`/api/brevo/senden`,
+  `/api/whatsapp/senden`, `anfrageId` = Kennung der Karte) — nie `trotzdem`, nie die „Anwalt“-Bestätigung. Änderbar nur `nachricht` (freier WhatsApp-Text).
+  Werkzeug-Wahl: eigener Bereich `kanaele` (nur Modus Business). Kein zweiter Sendeweg bauen.

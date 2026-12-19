@@ -138,7 +138,7 @@ export const AKTIONEN_UNTERNEHMEN: readonly AktionDef[] = [
   {
     id: 'schild_risiko', bereich: 'unternehmen', titel: 'Risiko anlegen oder ändern',
     beschreibung: 'Legt im Risiko-Register einer Business-Gesellschaft ein Risiko an (titel + kategorie) oder ändert eines (eintrag = rk-…: Status, Behandlung, Texte). Nur die Worte der Person; die Bewertung (Eintritt × Wirkung) ist eine eigene Aktion (schild_risiko_bewerten). Du stufst nichts rechtlich ein — keine Rechtsberatung.',
-    route: SCHILD, methode: 'PATCH', wirkung: 'intern',
+    route: SCHILD, methode: 'PATCH', wirkung: 'intern', freigabe: 'sitzung',
     felder: {
       gesellschaft: GESELLSCHAFT, eintrag: eintragFeld('des Risikos (rk-…)'),
       titel: { typ: 'text', max: 160, beschreibung: 'Kurzer Titel des Risikos' },
@@ -161,7 +161,7 @@ export const AKTIONEN_UNTERNEHMEN: readonly AktionDef[] = [
   {
     id: 'schild_risiko_bewerten', bereich: 'unternehmen', titel: 'Risiko bewerten',
     beschreibung: 'Hängt an ein Risiko (rk-… aus unternehmen_akte) eine NEUE Bewertung an: Eintritt und Wirkung je 1–5, brutto (vor Maßnahmen) oder netto (nach Maßnahmen, Vorgabe). Der Verlauf bleibt, nichts wird überschrieben. Die Stufen nennt die Person — du schätzt sie nicht selbst.',
-    route: SCHILD, methode: 'PATCH', wirkung: 'intern',
+    route: SCHILD, methode: 'PATCH', wirkung: 'intern', freigabe: 'sitzung',
     felder: {
       gesellschaft: GESELLSCHAFT,
       risiko: { typ: 'text', max: 80, beschreibung: 'Kennung des Risikos (rk-…)' },
@@ -205,7 +205,7 @@ export const AKTIONEN_UNTERNEHMEN: readonly AktionDef[] = [
   {
     id: 'schild_marke', bereich: 'unternehmen', titel: 'Marke eintragen oder ändern',
     beschreibung: 'Trägt eine Marke einer Business-Gesellschaft in den Schutz ein (bezeichnung Pflicht; Amt, Form, Registernummer, Anmelde-/Eintragungstag, Schutz bis, Nizza-Klassen) oder ändert sie (eintrag = mk-…). Nur ein Vermerk im Register der Gesellschaft — angemeldet wird damit nichts.',
-    route: SCHILD, methode: 'PATCH', wirkung: 'intern',
+    route: SCHILD, methode: 'PATCH', wirkung: 'intern', freigabe: 'sitzung',
     felder: {
       gesellschaft: GESELLSCHAFT, eintrag: eintragFeld('der Marke (mk-…)'),
       bezeichnung: { typ: 'text', max: 160, beschreibung: 'Wie die Marke heißt' },
@@ -231,7 +231,7 @@ export const AKTIONEN_UNTERNEHMEN: readonly AktionDef[] = [
   {
     id: 'schild_domain', bereich: 'unternehmen', titel: 'Domain eintragen oder ändern',
     beschreibung: 'Trägt eine Domain einer Business-Gesellschaft in den Schutz ein (domain Pflicht; Registrar, läuft bis, automatische Verlängerung, zweiter Faktor, Zugang hinterlegt und wo) oder ändert sie (eintrag = dm-…). NIE ein Passwort oder eine Zugangskennung — dafür gibt es kein Feld. Nur ein Vermerk: registriert oder verlängert wird damit nichts.',
-    route: SCHILD, methode: 'PATCH', wirkung: 'intern',
+    route: SCHILD, methode: 'PATCH', wirkung: 'intern', freigabe: 'sitzung',
     felder: {
       gesellschaft: GESELLSCHAFT, eintrag: eintragFeld('der Domain (dm-…)'),
       domain: { typ: 'text', max: 253, beschreibung: 'Domain wie „beispiel.de“' },
@@ -254,7 +254,7 @@ export const AKTIONEN_UNTERNEHMEN: readonly AktionDef[] = [
   {
     id: 'schild_versicherung', bereich: 'unternehmen', titel: 'Versicherung eintragen oder ändern',
     beschreibung: 'Trägt eine Versicherung einer Business-Gesellschaft in den Schutz ein (art Pflicht; Versicherer, Vertragsnummer, Deckung, Selbstbehalt, Prämie, Beginn, Ablauf, Kündigungsfrist) oder ändert sie (eintrag = vs-…, z. B. „gekündigt zum“). Nur ein Vermerk — abgeschlossen, gekündigt oder bezahlt wird damit nichts. Ob die Deckung reicht, beurteilst du nicht.',
-    route: SCHILD, methode: 'PATCH', wirkung: 'intern',
+    route: SCHILD, methode: 'PATCH', wirkung: 'intern', freigabe: 'sitzung',
     felder: {
       gesellschaft: GESELLSCHAFT, eintrag: eintragFeld('der Versicherung (vs-…)'),
       art: { typ: 'wahl', werte: ids(VERSICHERUNG_ARTEN), beschreibung: 'Art der Versicherung' },
@@ -286,7 +286,7 @@ export const AKTIONEN_UNTERNEHMEN: readonly AktionDef[] = [
   {
     id: 'schild_ereignis', bereich: 'unternehmen', titel: 'Ereignis festhalten',
     beschreibung: 'Hält bei einer Business-Gesellschaft ein Ereignis mit Datum fest (z. B. gf-wechsel, sitz-anschrift, anteilsuebertragung, erste-beschaeftigung) — der Pflichten-Kalender rechnet daraus die Pflichten und Fristen. Optional ausBeschluss = bs-… (ein Beschluss DIESER Gesellschaft). Welche Pflichten gelten, kommt aus dem festen Katalog — du ergänzt und bewertest nichts.',
-    route: SCHILD, methode: 'PATCH', wirkung: 'intern',
+    route: SCHILD, methode: 'PATCH', wirkung: 'intern', freigabe: 'sitzung',
     felder: {
       gesellschaft: GESELLSCHAFT,
       art: { typ: 'wahl', werte: EREIGNIS_ARTEN_IDS, beschreibung: 'Was passiert ist' },
@@ -351,7 +351,7 @@ export const AKTIONEN_UNTERNEHMEN: readonly AktionDef[] = [
   {
     id: 'register_gesellschafter', bereich: 'unternehmen', titel: 'Gesellschafter eintragen oder ändern',
     beschreibung: 'Trägt in die Cap-Table einer Business-Gesellschaft einen Gesellschafter ein (wer als Art + Kennung, Nennbetrag, Einlage ja · teil · nein) oder ändert einen Eintrag (eintrag = gs-…). Wer: Person des Haushalts, eigene Gesellschaft, CRM-Kontakt (c-…) oder CRM-Firma — nur Kennungen, nie Namen. Hält nur fest, was schon gilt; eine Anteilsübertragung selbst braucht Notar und Beschluss — keine Rechtsberatung. Nur aus der eigenen Sitzung.',
-    route: REGISTER, methode: 'PATCH', wirkung: 'intern',
+    route: REGISTER, methode: 'PATCH', wirkung: 'intern', freigabe: 'klick',
     felder: {
       gesellschaft: GESELLSCHAFT, eintrag: eintragFeld('des Gesellschafter-Eintrags (gs-…)'),
       werArt: { typ: 'wahl', werte: BEZUG_ARTEN_IDS, beschreibung: 'Wer hält den Anteil: Art' },
@@ -440,7 +440,7 @@ export const AKTIONEN_UNTERNEHMEN: readonly AktionDef[] = [
   {
     id: 'beschluss_fassen', bereich: 'unternehmen', titel: 'Beschluss als gefasst, angemeldet oder eingetragen vermerken',
     beschreibung: 'Setzt den Status eines Beschlusses (bs-…): „gefasst“ (das Beschluss-Buch vergibt dann die Nummer — nie du; mögliche Folgen wie Pflichten oder eine neue Fassung kommen NUR als Vorschläge in den Stapel), „angemeldet“ bzw. „eingetragen“ (Handelsregister). Optional gleich die Abstimmung (stimmen). Nur, wenn die Person sagt, dass es so beschlossen bzw. geschehen ist — du prüfst weder Mehrheit noch Form noch Wirksamkeit. Keine Rechtsberatung. Nur aus der eigenen Sitzung.',
-    route: REGISTER, methode: 'PATCH', wirkung: 'intern',
+    route: REGISTER, methode: 'PATCH', wirkung: 'intern', freigabe: 'klick',
     felder: {
       gesellschaft: GESELLSCHAFT,
       beschluss: { typ: 'text', max: 80, beschreibung: 'Kennung des Beschlusses (bs-…)' },

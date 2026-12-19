@@ -350,7 +350,11 @@ export const MAIL_NEU_STAPEL_ART: StapelArtFreigabe = {
  * bzw. neue Mail an einen Kontakt (hier). Beide senden nur aus der eigenen Sitzung, über `inboxSenden`.
  */
 export const MAIL_ARTEN: StapelArtFreigabe = {
-  freigeben: async (v, person, opt) => (v.werkzeug === MAIL_NEU_WERKZEUG ? MAIL_NEU_STAPEL_ART : (await import('./mail-entwurf')).MAIL_STAPEL_ART).freigeben(v, person, opt),
+  freigeben: async (v, person, opt) => {
+    // 19.12. (Runde 2, Paket K): Mail aus einer Brevo-Vorlage bzw. WhatsApp an einen Kontakt — dieselbe Art, eigener Sendeweg (lib/manni/kanaele-werkzeuge.ts).
+    if (v.werkzeug === 'kanal_nachricht_vorbereiten') return (await import('./kanaele-werkzeuge')).KANAL_NACHRICHT_STAPEL_ART.freigeben(v, person, opt);
+    return (v.werkzeug === MAIL_NEU_WERKZEUG ? MAIL_NEU_STAPEL_ART : (await import('./mail-entwurf')).MAIL_STAPEL_ART).freigeben(v, person, opt);
+  },
 };
 
 export const MAIL_NEU_WERKZEUGE: Record<string, { gruppe: string; lauf: typeof vorbereiten }> = {

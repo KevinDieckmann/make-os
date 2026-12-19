@@ -12,7 +12,7 @@
 import type { Fehlerklasse } from '@/lib/werkzeuge/vertrag';
 import { klasseAusStatus } from '@/lib/werkzeuge/vertrag';
 import type { AktionDef } from './aktionen/typen';
-import { MENSCH_NOTIZ_MAX, PRIVAT_GESUNDHEIT } from './aktionen/privat';
+import { MENSCH_NOTIZ_MAX, PRIVAT_GESUNDHEIT, PRIVAT_SYSTEM_FELD } from './aktionen/privat';
 
 export type PrivatAufloesung =
   | { ok: true; felder: Record<string, unknown> }
@@ -44,7 +44,10 @@ const gleich = (a: unknown, b: unknown) => String(a ?? '').trim().toLocaleLowerC
 
 export async function privatAufloesen(def: AktionDef, ein: Readonly<Record<string, unknown>>, person: string): Promise<PrivatAufloesung> {
   const f: Record<string, unknown> = { ...ein };
-  for (const k of SYSTEM_FELDER) delete f[k];
+  // 19.12. (Runde 2, FEHLER): entfernt wird ein System-Feld nur, wo es für DIESE Aktion ein System-Feld ist (oder gar nicht zu ihr gehört). Vorher fiel
+  // `an` bei JEDER Privat-Aktion weg — bei `fixkosten_markieren` ist `an` aber die Angabe der Person („Marke wegnehmen“ = an: false): die Karte setzte
+  // die Marke, statt sie zu nehmen.
+  for (const k of SYSTEM_FELDER) if (!(k in def.felder) || def.felder[k].beschreibung === PRIVAT_SYSTEM_FELD) delete f[k];
   if (def.id === 'familie_wertschaetzung') delete f.datum;
 
   const [{ kontoSicht }, { modusErlaubt }] = await Promise.all([import('@/lib/zugang/konto-sicht-server'), import('./modus')]);

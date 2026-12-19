@@ -41,12 +41,16 @@ const FREI = [
     'netzwerk_lage', 'event_notiz', 'kampagne_zuordnen', 'netzwerk_erinnerung',
     // 19.12. Abdeckung P2: Kennungen für Marketing/Events/Verträge lesen (nur Kennungen, Zahlen, Zustände).
     'marketing_stand',
+    // 19.12. Runde 2, Paket K: Kennungen für Website/Social/Brevo/WhatsApp lesen; Nachricht über Brevo-Vorlage bzw. WhatsApp legt nur eine Karte.
+    'kanaele_stand', 'kanal_nachricht_vorbereiten',
     // 18.12. A5b: Heute, Projekt-Struktur, Inbox — lesen (Inbox ohne Text Dritter) bzw. interne Handgriffe der eigenen Arbeit.
     'heute_lage', 'top3_festlegen', 'projekt_struktur', 'aufgabe_verschieben', 'projekt_anlegen', 'inbox_lage', 'inbox_aktion',
     // 19.12. Vertrieb mit Manni: Einwand einordnen, Termin-Brief per Regel — nur lesen, nur Business.
     'einwand_antwort', 'termin_brief',
     // 19.12.: neue Mail an einen Kontakt — legt NUR eine Karte (die Karte trägt aussen: nur per Klick aus der eigenen Sitzung).
     'mail_neu_vorbereiten',
+    // 19.12. Abdeckung Runde 2 · D: Vorschau einer Datei aus dem Chat-Anhang — liest nur, schreibt nichts.
+    'datei_eingang',
 ];
 /** Wirken erst nach dem Klick der Person im Stapel. */
 const FREIGABE = [
@@ -56,6 +60,8 @@ const FREIGABE = [
     'termin_verknuepfen', // 18.12. Gegenprüfung (Punkt 4): wirkt auf das CRM — immer Karte
     // 19.12. Abdeckung P4: Aufgabe/Projekt archivieren bzw. Papierkorb (nie endgültig) · Fokus-Zähler starten/beenden — immer Karte.
     'aufgabe_ablegen', 'fokus_schalten',
+    // 19.12. Abdeckung Runde 2 · D: Austausch am Meilenstein, Tabelle aus dem Anhang übernehmen, Unterlage in eine Akte — immer Karte.
+    'meilenstein_austausch', 'datei_importieren', 'datei_ablegen',
 ];
 
 describe('Rechte-Matrix: jede Stufe festgeschrieben', () => {
@@ -89,6 +95,15 @@ describe('Stufe je Aufruf: Wirkung auf andere wird freigabepflichtig', () => {
 describe('Aktionen von Manni: alle erst auf ein Ja, außen/Geld nur aus der eigenen Sitzung', () => {
   it('Katalog festgeschrieben', () => {
     expect(AKTIONEN.map(a => `${a.id}:${a.wirkung}`).sort()).toEqual([
+      // 19.12. (Runde 2, Paket L Lieferung, lib/manni/aktionen/lieferung.ts): Geld = Analyse-Lauf/Tiefenbericht (bestätigter Betrag) und „Projekt starten“
+      // (Mandat + Liquiplan); außen = Report als gesendet bezeugen; Löschen = Aussage entfernen, Karte verwerfen. F1/F2/Überstimmen/Prüfvermerk/Lauf verwerfen
+      // sind intern mit `freigabe: 'klick'`. Alle Routen schreiben nur per Sitzung.
+      'treppe_lieferobjekt:intern', 'treppe_fortschritt:intern', 'treppe_positionierung:intern', 'treppe_report_gesendet:aussen', 'report_erstellen:intern',
+      'dossier_anlegen:intern', 'dossier_eingaben:intern', 'dossier_abwaegung:intern', 'dossier_f1:intern', 'dossier_lauf_uebernehmen:intern', 'dossier_lauf_verwerfen:intern',
+      'dossier_pruefen:intern', 'dossier_ueberstimmen:intern', 'dossier_f2:intern', 'dossier_aussage:intern', 'dossier_aussage_entfernen:loeschen',
+      'analyse_starten:geld', 'tiefenbericht_starten:geld', 'analyse_abbrechen:intern', 'wirkungsbericht_erstellen:intern', 'wirkungsbericht_fuer_mail:intern', 'fallstudie_entwurf:intern',
+      'baustein_anlegen:intern', 'baustein_aendern:intern', 'baustein_geprueft:intern', 'ritual_anlegen:intern', 'produkt_ablauf_zuordnen:intern', 'lieferung_einstellungen:intern',
+      'onboarding_aus:intern', 'analyse_zusatz:intern', 'neukunde_projekt_starten:geld', 'neukunde_verwerfen:loeschen',
       // 19.12. (Abdeckung P6 Privat, lib/manni/aktionen/privat.ts): Erholung, Körper-Profil, Alltag, Rezept/Einkauf, eigene Routine, Familie, Menschen,
       // Zielkarten, Familienrunde, Haushalt (Budget, Sparziele, Fixkosten = Planwerte der eigenen Buchführung) — alles intern, NUR im Modus Privat.
       'erholung_einheit:intern', 'erholung_ziel:intern', 'erholung_fokus:intern', 'erholung_programm:intern', 'koerper_eintrag:intern', 'koerper_leitsatz:intern',
@@ -104,6 +119,17 @@ describe('Aktionen von Manni: alle erst auf ein Ja, außen/Geld nur aus der eige
       'kapazitaet_grundwert:intern', 'kapazitaet_ausnahme:intern', 'fokus_soll:intern', 'zeit_umbuchen:intern', 'zeit_zuordnen:intern',
       // 19.12. (Funktions-Check): Beschluss-Entwurf ins Beschluss-Buch — intern, nie gefasst, die Nummer vergibt der Server.
       'beschluss_entwurf:intern',
+      // 19.12. (Abdeckung Runde 2 · D, lib/manni/aktionen/dateien.ts): Planungs-Reste (Nordstern, Einheit, Routinen-Einstellung) und — nur im Modus
+      // Privat — eigene Meilensteine, eigene Business-freie Zeiten, Trainings-Block, Rücklage/Schwellen des Privat-Index. Alles intern.
+      'nordstern_setzen:intern', 'einheit_anlegen:intern', 'routinen_erinnerung:intern', 'routinen_kalender:intern', 'eigener_meilenstein_anlegen:intern',
+      'eigener_meilenstein_aendern:intern', 'arbeitsrahmen_setzen:intern', 'sport_block:intern', 'ruecklage_setzen:intern', 'privat_schwelle:intern',
+      // 19.12. (Abdeckung Runde 2 · K, lib/manni/aktionen/kanaele.ts): Website-Inhalte (jede Änderung wird öffentlich → außen), Website-Eingänge, Social
+      // (Freigaben, Umplanen, Not-Aus lösen → außen), Rückmeldungen aus Brevo ohne Kontakt, Anwalts-Mappe. Endgültiges Entfernen/Verwerfen = loeschen.
+      'website_faq_anlegen:aussen', 'website_faq_aendern:aussen', 'website_fakt_anlegen:aussen', 'website_text_aendern:aussen', 'website_eintrag_entfernen:loeschen',
+      'website_eingang_erneut:aussen', 'website_eingang_uebernehmen:intern', 'website_eingang_verwerfen:loeschen',
+      'social_kanal_anlegen:intern', 'social_kanal_aendern:intern', 'social_kanal_archiv:intern', 'social_notaus:intern', 'social_notaus_loesen:aussen', 'social_kontostand:intern',
+      'social_format_anlegen:intern', 'social_format_freigeben:aussen', 'social_folge_anlegen:intern', 'social_folge_aendern:intern', 'social_folge_freigeben:aussen',
+      'social_folge_umplanen:aussen', 'social_veroeffentlicht:intern', 'rueckmeldung_zuordnen:intern', 'rueckmeldung_anlegen:intern', 'rueckmeldung_ignorieren:intern', 'anwalts_mappe:intern',
       // 19.12. (Abdeckung P5 Unternehmen, lib/manni/aktionen/unternehmen.ts): Schild, Register, Beschluss-Buch — alles intern (Vermerke in der eigenen Akte);
       // Register und Beschluss-Buch nur per Sitzung (kein Dienstweg-Eintrag), die Nummer eines Beschlusses vergibt nur der Server.
       'schild_risiko:intern', 'schild_risiko_bewerten:intern', 'schild_dokument:intern', 'schild_marke:intern', 'schild_domain:intern', 'schild_versicherung:intern',
@@ -114,18 +140,29 @@ describe('Aktionen von Manni: alle erst auf ein Ja, außen/Geld nur aus der eige
       // 19.12. (Abdeckung P1 Vertrieb, lib/manni/aktionen/vertrieb.ts): Person/Firma anlegen, Angebot (Version · gesendet · Versand), Formular „Angebot anfordern“,
       // externe Links, Netzwerken (erfassen · Danke), Vernetzen-Runde — außen, wo etwas verschickt, geöffnet oder als verschickt bezeugt wird.
       'kontakt_anlegen:intern', 'firma_anlegen:intern', 'angebot_version:intern', 'angebot_gesendet:aussen', 'angebot_senden:aussen', 'angebot_anfordern:aussen',
-      'formular_link_anlegen:aussen', 'formular_link_aendern:aussen', 'formular_link_widerrufen:intern', 'netzwerk_erfassen:intern', 'netzwerk_danke:aussen', 'netzwerk_status:intern',
+      'formular_link_anlegen:aussen', 'formular_link_aendern:aussen', 'formular_link_widerrufen:loeschen', 'netzwerk_erfassen:intern', 'netzwerk_danke:aussen', 'netzwerk_status:intern',
       // 19.12. (Abdeckung P2 Marketing/Events/Übergabe, lib/manni/aktionen/marketing.ts): außen = geht an Dritte (Vertrag, Newsletter, Community, Kunden-Link)
       // oder schreibt fest (Vertrag fertigstellen); Löschen/Zugang entziehen (Gast weg, Link widerrufen) trägt ebenfalls „aussen“ → nur per Klick.
-      'kampagne_planen:intern', 'kampagne_aufgaben:intern', 'event_anlegen:intern', 'event_aendern:intern', 'event_gast_hinzu:intern', 'event_gast_status:intern', 'event_gast_weg:aussen',
+      'kampagne_planen:intern', 'kampagne_aufgaben:intern', 'event_anlegen:intern', 'event_aendern:intern', 'event_gast_hinzu:intern', 'event_gast_status:intern', 'event_gast_weg:loeschen',
       'umsatzziel_anlegen:intern', 'umsatzziel_aendern:intern', 'leadkanal_anlegen:intern', 'leadkanal_aendern:intern', 'uebergabe_team:intern',
-      'kundenlink_verlaengern:aussen', 'kundenlink_widerrufen:aussen', 'vertrag_anlegen:intern', 'vertrag_fertigstellen:aussen', 'vertrag_status:intern', 'vertrag_versenden:aussen',
+      'kundenlink_verlaengern:aussen', 'kundenlink_widerrufen:loeschen', 'vertrag_anlegen:intern', 'vertrag_fertigstellen:aussen', 'vertrag_status:intern', 'vertrag_versenden:aussen',
       'newsletter_brevo_entwurf:aussen', 'newsletter_test:aussen', 'newsletter_versenden:aussen', 'werkstatt_anlegen:intern', 'werkstatt_rendern:intern',
       'community_antworten:aussen', 'community_erledigt:intern',
+      // 19.12. (Runde 2, Paket PR Prozesse, lib/manni/aktionen/prozesse.ts): Werkstatt, Stellschrauben, Scoring, Wertelisten/Stammdaten, Einwände, Playbooks,
+      // Event- und Vertragsvorlagen — intern, aber nie über den Dienstweg (`freigabe`); das Löschen eigener Vorlagen ist „loeschen“ (nur Klick).
+      'prozess_veroeffentlichen:intern', 'prozess_status:intern', 'stellschraube_setzen:intern', 'scoring_schwelle:intern', 'scoring_fassung:intern', 'werteliste_setzen:intern',
+      'kontakt_takt:intern', 'vertriebsziel_setzen:intern', 'markttraktion_stellschraube:intern', 'stufe_wahrscheinlichkeit:intern', 'kundennummer_format:intern', 'firmen_abgleichen:intern',
+      'pflichtangaben_uebernehmen:intern', 'einwand_antworten:intern', 'playbook_aendern:intern', 'playbook_kopieren:intern', 'playbook_standard:intern', 'playbook_loeschen:loeschen',
+      'eventvorlage_aendern:intern', 'eventvorlage_kopieren:intern', 'eventvorlage_standard:intern', 'eventvorlage_loeschen:loeschen', 'vertragsvorlage_anlegen:intern',
+      'vertragsvorlage_aendern:intern', 'vertragsvorlage_geprueft:intern', 'vertragsvorlage_archivieren:intern', 'vertragsart_anlegen:intern',
     ].sort());
   });
   it('nach außen und Geld nie über den Dienstweg', () => {
-    for (const a of AKTIONEN) expect(nurMitSitzung(a), a.id).toBe(a.wirkung !== 'intern');
+    // 19.12. (Runde 2 „Schärfen“): dazu „loeschen“ und jede Aktion, die ihren Weg selbst verschärft (`freigabe`) — strenger, nie lockerer.
+    for (const a of AKTIONEN) {
+      expect(nurMitSitzung(a), a.id).toBe(a.wirkung !== 'intern' || !!a.freigabe);
+      if (a.wirkung !== 'intern') expect(nurMitSitzung(a), a.id).toBe(true);
+    }
   });
   it('das Werkzeug selbst legt nur eine Karte ab', () => {
     expect(REGISTER.aktion_vorbereiten.gruppe).toBe('manni');

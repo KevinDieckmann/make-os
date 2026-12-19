@@ -73,9 +73,12 @@ describe('Katalog Privat', () => {
       expect(AKTION.get(a.id), a.id).toBe(a);
       expect(AKTION_ROUTEN[a.route], `${a.id}: Route`).toBeTypeOf('function');
     }
-    // Außerhalb der Teil-Liste trägt keine Aktion den Bereich privat.
-    expect(AKTIONEN.filter(a => a.bereich === 'privat').length).toBe(AKTIONEN_PRIVAT.length);
-    for (const id of PRIVAT_GESUNDHEIT) { expect(AKTION.get(id)?.route, id).toMatch(/^\/api\/gesundheit\//); expect(AKTION.get(id)?.standDokument, id).toEqual({ pfad: 'stand' }); }
+    // Außerhalb der Teil-Liste trägt keine Aktion den Bereich privat — außer den sechs Privat-Punkten aus Runde 2 · D (lib/manni/aktionen/dateien.ts,
+    // Wächter tests/manni-abdeckung2-dateien.test.ts): eigene Meilensteine, eigene Business-freie Zeiten, Trainings-Block, Rücklage, Schwelle.
+    const RUNDE2_D = ['arbeitsrahmen_setzen', 'eigener_meilenstein_aendern', 'eigener_meilenstein_anlegen', 'privat_schwelle', 'ruecklage_setzen', 'sport_block'];
+    expect(AKTIONEN.filter(a => a.bereich === 'privat' && !AKTIONEN_PRIVAT.includes(a)).map(a => a.id).sort()).toEqual(RUNDE2_D);
+    // `sport_block` (Runde 2 · D) zählt als Gesundheit (Einwilligung „An die KI geben“), schreibt aber über /api/sport/kalender ohne Bestands-Stand.
+    for (const id of [...PRIVAT_GESUNDHEIT].filter(x => x !== 'sport_block')) { expect(AKTION.get(id)?.route, id).toMatch(/^\/api\/gesundheit\//); expect(AKTION.get(id)?.standDokument, id).toEqual({ pfad: 'stand' }); }
     const roh = readFileSync('lib/manni/aktionen/privat.ts', 'utf8') + readFileSync('lib/manni/privat-aufloesen.ts', 'utf8');
     expect(roh).not.toMatch(/kevin|malin|kemaris|make innovation|@makeinnovation|psoria|bandscheibe/i);
   });

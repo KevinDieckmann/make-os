@@ -123,6 +123,8 @@ export async function GET(req: Request) {
       kadenzPersonen: Object.fromEntries((['A', 'B', 'C', 'D'] as const).map(k => [k, kontakte.filter(x => x.kreis === k && !ausgenommen(x)).length])),
       ergebnisse: voll.ergebnisse,
       ziele: voll.ziele,
+      // 19.12.: die wirksamen Stellschrauben der Markttraktion (Nachfassfrist, Wiedervorlage, Deal-Ampel) — nur Zahlen; geschrieben wie bisher über `wertelisten`.
+      stellschrauben: voll.stellschrauben,
       // Kundennummern (25.10.): Format der Instanz, Vorgabe, wie viele schon vergeben sind (der Zähler fällt nie).
       kundennummer: { format: crm.kundennummern?.format ?? null, vorgabe: KUNDENNUMMER_VORGABE, wirksam: kundennummerFormat(crm), vergeben: crm.kundennummern?.zuletzt ?? 0 },
       ist: { umsatzNeu30: crm.chancen.some(c => c.stufe === 'gewonnen') ? umsatzNeu30 : null, sql30: kpis.find(k => k.id === 'sql_30')?.wert ?? null, gespraecheWoche: kpis.find(k => k.id === 'gespraeche')?.wert ?? null, dealsOffen: crm.chancen.filter(c => OFFENE_STUFEN.includes(c.stufe)).length },

@@ -11,8 +11,8 @@
 // Wirkung:
 //   · `aussen` = geht an Dritte (Vertrag über Brevo, Newsletter, Community-Antwort, Kunden-Link) ODER schreibt etwas fest (Vertrag fertigstellen:
 //     Nummer + PDF) — nur per Klick aus der eigenen Sitzung.
-//   · Der Katalog kennt keine eigene Lösch-Klasse: was löscht bzw. Zugang entzieht (`event_gast_weg`, `kundenlink_widerrufen`), trägt deshalb
-//     `aussen` — so läuft es nie über den Dienstweg oder ein Ja per Wort (lib/manni/freigabe-schutz.ts), nur über den Klick auf die Karte.
+//   · `loeschen` (seit 19.12. abends, Runde 2 „Schärfen“ — vorher behelfsweise `aussen`): was löscht bzw. Zugang entzieht (`event_gast_weg`,
+//     `kundenlink_widerrufen`) — nie über den Dienstweg oder ein Ja per Wort (lib/manni/freigabe-schutz.ts), nur über den Klick auf die Karte.
 //   · Was die Route nur per Sitzung annimmt (Planung, Verträge, Kunden-Link, Newsletter, Social), bekommt KEINE Zeile in lib/manni/innen.ts —
 //     ein Ja über Telegram/WhatsApp endet dort mit 403, die Karte bleibt offen.
 // Nicht hier (mit Grund): „Kunden-Link anlegen“ — das Token steht genau einmal in der Antwort der Route und darf nie in Stapel oder Protokoll
@@ -177,7 +177,7 @@ export const AKTIONEN_MARKETING: readonly AktionDef[] = [
     // Löscht einen Eintrag → Klasse „nur per Klick“ (siehe Kopf).
     id: 'event_gast_weg', bereich: 'marketing', titel: 'Gast von der Liste nehmen',
     beschreibung: 'Nimmt EINE Teilnahme von der Gästeliste eines Events (endgültig, kein Papierkorb — die Person bleibt in der Kartei und kann neu vorgemerkt werden). Nur per Klick der Person. Kennung der Teilnahme (t-…) aus marketing_stand mit nur=gaeste.',
-    route: '/api/crm/bestand', methode: 'PATCH', wirkung: 'aussen',
+    route: '/api/crm/bestand', methode: 'PATCH', wirkung: 'loeschen',
     felder: { id: { typ: 'text', max: 80, beschreibung: 'Kennung der Teilnahme (t-…)' } },
     pflicht: ['id'],
     stand: { liste: 'stand.teilnahmen', feld: 'stand', idFeld: 'id' },
@@ -293,7 +293,7 @@ export const AKTIONEN_MARKETING: readonly AktionDef[] = [
     // Entzieht einem Dritten den Zugang → Klasse „nur per Klick“ (siehe Kopf).
     id: 'kundenlink_widerrufen', bereich: 'marketing', titel: 'Kunden-Link widerrufen',
     beschreibung: 'Widerruft den Kunden-Link eines Mandats: der Kunde verliert sofort den Zugang; ein widerrufener Link lässt sich nicht zurückholen (nur ein neuer anlegen, in der Oberfläche). Nur per Klick der Person. Kennung kl-… aus marketing_stand mit nur=kundenlink.',
-    route: '/api/fulfillment/kunde', methode: 'POST', wirkung: 'aussen',
+    route: '/api/fulfillment/kunde', methode: 'POST', wirkung: 'loeschen',
     felder: { linkId: { typ: 'text', max: 40, beschreibung: 'Kennung des Kunden-Links (kl-…)' } },
     pflicht: ['linkId'],
     pruefen: f => (KUNDENLINK.test(String(f.linkId)) ? null : 'linkId: Kennung kl-… erwartet.'),

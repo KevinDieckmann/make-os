@@ -10,6 +10,8 @@
 // Doku der Zuordnung: AGENTEN_KONZEPT.md › „Paket 4 — so verdrahtet“.
 
 import { werkzeugBereichImModus } from './modus';
+import { aktionenFuerSicht, OHNE_KATALOG } from './aktionen';
+import { liestAusVon } from './aktionen/liest-aus';
 
 export const MANNI_GRENZE = 20;
 
@@ -69,7 +71,9 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
   { id: 'meeting', muster: W('meeting', 'transkript', 'protokoll vo[mn]', 'was hat .{1,60} ergeben', 'nachbereit', 'call mit', 'gespräch mit', 'gespraech mit'),
     // 19.12.: termin_brief (Gesprächsvorbereitung per Regel, nur Business) direkt nach termine_lesen.
     werkzeuge: ['termine_lesen', 'termin_brief', 'run_agent', 'termin_verknuepfen', 'suche_wissen', 'notiz_anlegen'] },
-  { id: 'vertrieb', muster: ODER(EINWAND, W(`leads?${E}`, `deals?${E}`, 'pipeline', 'angebot', 'power ?hour', 'kund', 'kontakt', 'firm', 'anruf', 'telefon', `crm${E}`, 'markttraktion', 'vertrieb', `sales${E}`, 'akquise', 'qualifizier', 'nachfass', 'follow[- ]?up', 'mandat', 'ansprache', 'übergeb', 'chance', `sql${E}`, `mql${E}`, 'win ?rate', 'brevo', 'wer ist (heute |gerade |jetzt )?dran', 'gesprächsvorbereitung', 'gespraechsvorbereitung', 'archivier', 'papierkorb', 'visitenkarte', 'kennengelernt', 'vernetz', 'danke-?mail', 'formular-?link', 'vertriebler')),
+  { id: 'vertrieb', muster: ODER(EINWAND, W(`leads?${E}`, `deals?${E}`, 'pipeline', 'angebot', 'power ?hour', 'kund', 'kontakt', 'firm', 'anruf', 'telefon', `crm${E}`, 'markttraktion', 'vertrieb', `sales${E}`, 'akquise', 'qualifizier', 'nachfass', 'follow[- ]?up', 'mandat', 'ansprache', 'übergeb', 'chance', `sql${E}`, `mql${E}`, 'win ?rate', 'brevo', 'wer ist (heute |gerade |jetzt )?dran', 'gesprächsvorbereitung', 'gespraechsvorbereitung', 'archivier', 'papierkorb', 'visitenkarte', 'kennengelernt', 'vernetz', 'danke-?mail', 'formular-?link', 'vertriebler',
+      // 19.12. (Runde 2, Paket PR): Stammdaten der Markttraktion — Scoring, Wertelisten, Takt, Wahrscheinlichkeit, Kundennummer (Kennungen: prozess_ansehen teil=einstellungen).
+      'scoring', 'schwelle', 'werteliste', 'verlustgr', 'stammdaten', 'kundennummer', 'wahrscheinlichkeit', 'kontakt-?takt', 'kadenz', 'pflichtangabe', 'firmen-?abgleich')),
     // Die ersten 13 passen neben den Kern — darunter alle, die es NUR bei Manni gibt (notieren, Deal, übergeben, Kontakt suchen, Wochenbericht);
     // was danach kommt, haben auch die Heads (Sales, Kundenerfolg) und rückt nur nach, wenn Platz ist (genannte Gegenstände: VERTRIEB_VORNE).
     // 19.12.: einwand_antwort am Ende (höchstens 20 je Bereich); genannt rückt es über VERTRIEB_VORNE nach vorn, ebenso termin_brief (steht in kalender/meeting).
@@ -77,15 +81,22 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
   // 18.12.: `brevo_lage` (Zustand der Brevo-Anbindung, nur Zahlen) — Wörter brevo, mailing, formular dazu.
   { id: 'marketing', muster: W('kampagne', 'newsletter', 'beitr(ag|äge)', 'linkedin', `posts?${E}`, 'posting', 'marketing', 'segment', 'content', 'sichtbarkeit', `social${E}`, 'brevo', 'mailing', 'formular', 'redaktion',
       // 19.12. (Abdeckung P2): Vertriebsplanung, Verträge, Werkstatt, Community, Kunden-Link — die Kennungen dafür liest marketing_stand.
-      'leadkan(al|äle)', 'umsatzziel', 'vertriebsplanung', 'vertr(ag|äge)', 'werkstatt', `reels?${E}`, 'community', 'kommentar', 'kunden-?link'),
+      'leadkan(al|äle)', 'umsatzziel', 'vertriebsplanung', 'vertr(ag|äge)', 'werkstatt', `reels?${E}`, 'community', 'kommentar', 'kunden-?link',
+      // 19.12. (Runde 2 „Schärfen“): „Schick den Vertrag raus“ in gebeugter Form, Zugang des Kunden, Übergabe an die Lieferung.
+      'vertrags', 'kundenzugang', 'kunden-?portal', 'übergabe', 'uebergabe',
+      // 19.12. (Runde 2, Paket PR): Playbooks, Event- und Vertragsvorlagen.
+      'playbook', 'vorlage'),
     // 18.12. (A3): netzwerk_lage (Redaktionsplan, Kampagnen nur als Kennungen/Zahlen), kampagne_zuordnen (interner Handgriff).
     werkzeuge: ['marketing_lage', 'kampagnen_lage', 'netzwerk_lage', 'marketing_stand', 'kampagne_zuordnen', 'brevo_lage', 'kennzahlen', 'crm_vorschlag', 'qualifizierung_lage', 'entwurf_ansprache'] },
   // 18.12. (A3): Netzwerk-Pflege dazu (netzwerk_lage, netzwerk_erinnerung, event_notiz); Wörter netzwerk, lange nicht, kontaktpflege, melden bei.
-  { id: 'event', muster: W(`events?${E}`, 'veranstaltung', 'gäste', 'gaeste', 'einladung', 'netzwerk', 'make\\.one', 'lange nicht', 'kontaktpflege', 'beziehungen pflegen', 'mal wieder (anrufen|melden)', 'nachbereit'),
+  { id: 'event', muster: W(`events?${E}`, 'veranstaltung', 'gäste', 'gaeste', 'einladung', 'netzwerk', 'make\\.one', 'lange nicht', 'kontaktpflege', 'beziehungen pflegen', 'mal wieder (anrufen|melden)', 'nachbereit',
+      // 19.12. (Runde 2 „Schärfen“): die Gästeliste in der Einzahl („Nimm den Gast von der Liste“, „Trag die Teilnahme ein“).
+      `gast${E}`, 'gästeliste', 'gaesteliste', 'teilnahme', 'teilgenommen', 'vormerk'),
     // 19.12. (Abdeckung P2): marketing_stand (nur=gaeste) liefert die Kennungen der Teilnahmen für event_gast_status/event_gast_weg.
     werkzeuge: ['events_lage', 'netzwerk_lage', 'besuche_lage', 'event_notiz', 'netzwerk_erinnerung', 'marketing_stand', 'crm_vorschlag', 'kennzahlen'] },
-  { id: 'crm-pflege', muster: W('dublette', 'datenqualit', 'stammdaten', 'import', 'verbindungsprüf', 'ablage', `pdf${E}`),
-    werkzeuge: ['datenqualitaet', 'stammdaten_lage', 'crm_datei_lesen', 'crm_vorschlag'] },
+  { id: 'crm-pflege', muster: W('dublette', 'datenqualit', 'stammdaten', 'import', 'verbindungsprüf', 'ablage', `pdf${E}`, 'anhang', 'angehängt', 'angehaengt', 'hochgeladen', 'tabelle', `csv${E}`, 'in die akte'),
+    // 19.12. (Runde 2 · D): Datei aus dem Chat-Anhang — Vorschau (datei_eingang), Tabelle übernehmen, Unterlage in eine Akte.
+    werkzeuge: ['datenqualitaet', 'stammdaten_lage', 'crm_datei_lesen', 'crm_vorschlag', 'datei_eingang', 'datei_importieren', 'datei_ablegen'] },
   { id: 'finanzen', muster: W('rechnung', 'zahlung', 'kontostand', `konto${E}`, 'liquidit', 'umsatz', 'kosten', 'planposten', `abos?${E}`, 'miete', 'gehalt', 'monatsabschluss', `bwa${E}`, `cash${E}`, 'runway', 'finanz', 'business-index', `dso${E}`, 'gewinn', 'jahresziel', 'controlling',
       'mahn', 'bezahlt', 'offene[nr]? posten', 'forderung', 'schuld', 'außenstä', 'aussenstae', `geld${E}`, 'nicht gezahlt', 'zahlt nicht', 'überweis', 'ueberweis', 'liquiplan', 'zahlungseingang',
       // 19.12. (Abdeckung P3 Finanzen): Buchhaltung, Storno, Beleg, Steuern — buchhaltung_lage liefert die Kennungen für die Finanz-Aktionen.
@@ -123,10 +134,12 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
   { id: 'heute', muster: W('top ?-?3', 'top drei', 'briefing', 'tagesstart', 'tag starten', 'mein(en)? tag', 'heute (an|dran|wichtig)', 'was steht heute', 'prioritäten (für )?heute', 'prioritaeten (fuer )?heute'),
     werkzeuge: ['heute_lage', 'top3_festlegen', 'aufgaben_lage'] },
   // 19.12.: „Jahresziele“, „Quartalsziel“ — Ziele auch in Zusammensetzungen (vorher traf nur „Ziel…“ am Wortanfang, Privat las gar keine Ziele).
-  { id: 'planung', muster: ODER(W('ziel', 'meilenstein', `fokus${E}`, `okr${E}`, 'quartal', 'kapazit', 'routine', 'nordstern', 'vision', 'fokus-?zähler', 'fokus-?zaehler', 'fokus-?soll', 'umbuch', 'zeit-?block'), T('\\p{L}{2,}ziel')),
+  { id: 'planung', muster: ODER(W('ziel', 'meilenstein', `fokus${E}`, `okr${E}`, 'quartal', 'kapazit', 'routine', 'nordstern', 'vision', 'fokus-?zähler', 'fokus-?zaehler', 'fokus-?soll', 'umbuch', 'zeit-?block',
+      // 19.12. (Runde 2 „Schärfen“): Urlaub und Abwesenheit (kapazitaet_ausnahme), Stunden je Woche (kapazitaet_grundwert), Zeit zuordnen.
+      'urlaub', 'abwesen', 'einheit', 'business-?frei', 'arbeitsrahmen', 'erinnerung(en)? (aufs|auf das) handy', 'frei ?nehmen', 'freie[rn]? tag', 'feiertag', 'stunden (je|pro|die) woche', 'wochenstunden', 'arbeitszeit', 'zeit (zuordnen|umbuchen|buchen)'), T('\\p{L}{2,}ziel')),
     // A5a (18.12.): Planung und Kapazität lesen.
     // 19.12. (Abdeckung P4): Fokus-Zähler starten/beenden (fokus_schalten, Karte); Ziel/Routine/Kapazität/Soll/Zeit ändern = aktion_vorbereiten.
-    werkzeuge: ['setze_meilenstein', 'setze_fokus', 'setze_ziele', 'planung_lage', 'kapazitaet_lage', 'fokus_schalten'] },
+    werkzeuge: ['setze_meilenstein', 'setze_fokus', 'setze_ziele', 'planung_lage', 'kapazitaet_lage', 'fokus_schalten', 'meilenstein_austausch'] },
   // 18.12.: das Gedächtnis (fakt_merken, frag_gedaechtnis) wohnt hier statt im Kern.
   { id: 'wissen', muster: W('notiz', `brain${E}`, 'vault', 'obsidian', 'protokoll', 'wissen', 'offene frage', 'merk', 'gedächtnis', 'gedaechtnis', 'erinner'),
     werkzeuge: ['suche_wissen', 'fakt_merken', 'frag_gedaechtnis', 'notiz_anlegen', 'notiz_ergaenzen'] },
@@ -140,15 +153,27 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
   { id: 'mail-neu', muster: W(`schreib(e|st|t|en)?\\s.{0,60}?(e-?mails?${E}|mails?${E}|follow[- ]?up|nachricht)`, `schick(e|st|t|en)?\\s.{0,60}?(e-?mails?${E}|mails?${E}|follow[- ]?up)`, `(e-?)?mail an${E}`,
       '(e-?)?mail (schreiben|schicken|senden|vorbereiten|aufsetzen)', 'follow[- ]?up-?(e-?)?mail', 'nachfass', 'nachhak', `fass(e|en|t)?\\s.{1,60}?\\snach${E}`, 'anschreib', 'mahn-?(e-?)?mail', 'zahlungserinnerung'),
     werkzeuge: ['mail_neu_vorbereiten'] },
+  // 19.12. (Runde 2, Paket K, lib/manni/kanaele-werkzeuge.ts): Website-Inhalte und -Eingänge, Social (Kanäle, Formate, Folgen), Mail aus einer Brevo-Vorlage,
+  // WhatsApp an einen Kontakt, Rückmeldungen ohne Kontakt — ein eigener kleiner Bereich (wie mail-neu). `kanaele_stand` liefert die Kennungen
+  // (`liestAus` der Aktionen aus lib/manni/aktionen/kanaele.ts), gesendet wird nur als Karte. Nur im Modus Business (lib/manni/modus.ts).
+  { id: 'kanaele', muster: W('website', 'webseite', 'homepage', `faq${E}`, 'text-?baustein', `social${E}`, 'instagram', 'tiktok', 'youtube', `folgen?${E}`, 'serienformat', 'not-?aus', 'follower',
+      'whats-?app', 'brevo-?vorlage', 'mail-?vorlage', 'vorlagen-?mail', 'rückmeldung', 'rueckmeldung', 'ohne kontakt', 'eing(ang|änge)'),
+    werkzeuge: ['kanaele_stand', 'kanal_nachricht_vorbereiten', 'crm_suche'] },
   // 10.10. (Fulfillment C3): Lieferung je Mandat — Fall, Onboarding, Wert-Konto, Dossier der Analyse.
-  { id: 'fulfillment', muster: W('fulfillment', 'dossier', 'onboarding', 'wert-?konto', 'quick ?wins?', 'kick-?off', 'diagnose', 'lieferung', 'kund', 'mandat'),
+  { id: 'fulfillment', muster: W('fulfillment', 'dossier', 'onboarding', 'wert-?konto', 'quick ?wins?', 'kick-?off', 'diagnose', 'lieferung', 'kund', 'mandat',
+      // 19.12. (Runde 2 „Schärfen“): Lieferschritt abhaken, Mitschrift zum Mandat (fall_schritt · fall_notiz).
+      'lieferschritt', 'mitschrift',
+      // 19.12. (Runde 2, Paket L): Leistungstreppe/Fortschritt, Report, Analyse-Läufe, Wirkungsbericht, Bibliothek, „Neuer Kunde“ aus Brevo.
+      'leistungstreppe', 'treppe', 'lieferobjekt', 'fortschritt', 'report', 'wirkungsbericht', 'fallstudie', 'analyse', 'tiefenbericht', 'interessenabwägung', 'baustein', 'ritual', 'nachsorge', 'neuer kunde', 'neukund', 'projekt starten'),
     // 18.12. (A4): lieferung_lage — Lieferstand je Mandat (Kennungen, Zahlen), Grundlage für fall_schritt/fall_starten/fall_notiz.
     werkzeuge: ['fulfillment_lage', 'mandate_lage', 'lieferung_lage'] },
   // Unternehmen (13.12. Nacht, V3): Fristen, Pflichten, Verträge, Beschlüsse — Manni liest das Register selbst und fragt für das Schild den Head of Recht (`head_fragen`, immer dabei).
-  { id: 'prozesse', muster: W('prozess', 'werkstatt', 'automation', 'ablauf', 'abläufe', 'workflow', `läufe?${E}`, 'auslöser', 'ausloeser'), werkzeuge: ['prozesse_lage', 'prozess_ansehen', 'heads_lage'] },
+  { id: 'prozesse', muster: W('prozess', 'werkstatt', 'automation', 'ablauf', 'abläufe', 'workflow', `läufe?${E}`, 'auslöser', 'ausloeser', 'probelauf', 'stellschraub', 'veröffentlich', 'veroeffentlich'), werkzeuge: ['prozesse_lage', 'prozess_ansehen', 'heads_lage'] },
   { id: 'business', muster: W('gesellschaft', 'holding', 'gründung', 'wem gehört', 'beteiligung', 'business', 'unternehmen', 'pflicht', 'fristen?', 'vertr(ag|äge)', 'beschluss', 'beschlüsse', 'satzung', 'compliance', 'handelsregister',
       // 19.12. (Abdeckung P5): Schild und Register bedienen — Risiken, Pflichtdokumente, Marken/Domains/Versicherungen, Cap-Table, Organe.
-      'risik', 'pflichtdokument', 'versicherung', 'markenschutz', 'wortmarke', 'bildmarke', 'marke eintragen', 'domain', 'gesellschafter', 'geschäftsführ', 'prokura', 'beirat', 'cap-?table', 'stammkapital', 'steckbrief', 'abstimmung'),
+      'risik', 'pflichtdokument', 'versicherung', 'markenschutz', 'wortmarke', 'bildmarke', 'marke eintragen', 'domain', 'gesellschafter', 'geschäftsführ', 'prokura', 'beirat', 'cap-?table', 'stammkapital', 'steckbrief', 'abstimmung',
+      // 19.12. (Runde 2 „Schärfen“): „Trag die Marke ein“, „Halte das Ereignis fest“.
+      `marken?${E}`, 'schutzrecht', 'ereignis', 'pflicht-?vermerk'),
     // 18.12. (A6): unternehmen_lage zuerst — Ampel, Pflichten & Fristen, Risiken als Zahlen, offene Eintragungen (lib/manni/unternehmen-werkzeuge.ts).
     // 19.12. (P5): unternehmen_akte — die Kennungen der Einträge einer Gesellschaft, Grundlage für schild_…/register_…/beschluss_… (aktion_vorbereiten).
     werkzeuge: ['unternehmen_lage', 'unternehmen_akte', 'business_index', 'gesellschaften_lesen'] },
@@ -246,6 +271,21 @@ export function bereicheFuer(text: string, frueher: readonly string[] = [], bezu
   return raus;
 }
 
+/**
+ * 19.12. (Runde 2 „Schärfen“): die Lese-Werkzeuge, die in diesem Bereich die Kennungen für Aktionen des Katalogs liefern (`liestAus`) — nur für
+ * Aktionen, die es in der Sicht gibt, und nur Werkzeuge, die in diesem Bereich wohnen. Das Lagebild liefert nichts (`OHNE_KATALOG`).
+ */
+export function leseWerkzeugeFuer(bereich: string, modus?: 'business' | 'privat' | null): string[] {
+  const b = MANNI_BEREICHE.find(x => x.id === bereich);
+  if (!b || OHNE_KATALOG.has(bereich)) return [];
+  const raus: string[] = [];
+  for (const a of aktionenFuerSicht(modus ?? 'alle')) {
+    const n = liestAusVon(a);
+    if (n && b.werkzeuge.includes(n) && !raus.includes(n)) raus.push(n);
+  }
+  return raus;
+}
+
 /** Die Werkzeuge dieses Zugs: Kern, dann die Bereiche reihum — höchstens `grenze` (20) Fachwerkzeuge, dazu die der Bühne; nur Verfügbares, ohne Doppelte. */
 export function manniWerkzeugWahl(e: WahlEingabe): { namen: string[]; bereiche: string[] } {
   const grenze = Math.min(e.grenze ?? MANNI_GRENZE, MANNI_GRENZE);
@@ -253,20 +293,42 @@ export function manniWerkzeugWahl(e: WahlEingabe): { namen: string[]; bereiche: 
   const nimm = (n: string) => { if (namen.length < grenze && e.verfuegbar.has(n) && !namen.includes(n)) namen.push(n); };
   for (const k of MANNI_KERN) nimm(k);
   if (e.anhang) nimm('datei_lesen');
+  // 19.12. (Abdeckung Runde 2 · D): mit Anhang im Modus Business auch die Vorschau für Beleg/Import/Unterlage und die zwei Karten-Werkzeuge dazu.
+  if (e.anhang && e.modus !== 'privat') for (const n of ['datei_eingang', 'datei_importieren', 'datei_ablegen']) nimm(n);
   if (e.ablauf) for (const n of ['ablauf_weiter', 'ablauf_lage', 'ablauf_starten']) nimm(n);
   const getroffen = bereicheFuer(e.text, e.frueher ?? [], e.bezug);
   const bereiche = (e.crmGenannt && !getroffen.includes('vertrieb') ? [...getroffen, 'vertrieb'] : getroffen).filter(id => werkzeugBereichImModus(id, e.modus) && (id !== 'lagebild-privat' || e.modus === 'privat'));
   // 19.12. (Prüfung „Was kann Manni“): trifft nichts, nie nur den Kern — im Vision-Modus das Lagebild des Modus, damit Manni wenigstens nachsehen kann.
   if (!bereiche.length && e.modus) bereiche.push(e.modus === 'privat' ? 'lagebild-privat' : 'lagebild');
+  const vorneAlle: string[] = [];
   const listen = bereiche.map(id => {
     const b = MANNI_BEREICHE.find(x => x.id === id)!;
     // Vorne: das Lese-Werkzeug des Bezugs; nennt die Frage einen Eintrag der Markttraktion, danach crm_vorschlag (der Weg „dort festhalten“).
     const genannt = id === 'vertrieb' ? VERTRIEB_VORNE.filter(v => [e.text, ...(e.frueher ?? []).slice(-1)].some(t => v.muster.test(t))).map(v => v.werkzeug) : [];
     const vorne = id === 'vertrieb' ? [...(e.bezug ? [BEZUG_WERKZEUG[e.bezug.art]] : []), ...(e.crmGenannt ? ['crm_vorschlag'] : []), ...genannt].filter(Boolean) : [];
+    vorneAlle.push(...vorne);
     return Array.from(new Set([...vorne, ...b.werkzeuge])).filter(n => e.verfuegbar.has(n) && !namen.includes(n));
   });
   // Reihum: jeder getroffene Bereich bekommt erst sein wichtigstes Werkzeug, dann das zweite … (so verdrängt kein Bereich die anderen).
   for (let i = 0; namen.length < grenze && listen.some(l => l.length > i); i++) for (const l of listen) if (l[i]) nimm(l[i]);
+  // 19.12. (Runde 2 „Schärfen“): die Lese-Werkzeuge der Aktionen (`liestAus`) der getroffenen Bereiche kommen mit. Ohne sie riet Manni Kennungen oder
+  // musste nachfragen („Gast von der Liste nehmen“ ohne das Werkzeug, das die Teilnahmen nennt). Ist kein Platz mehr, weicht dafür das hinterste
+  // Werkzeug eines SPÄTER getroffenen Bereichs (ab dem dritten; nie dessen erstes, nie Kern, nie ein genanntes, nie selbst ein Lese-Werkzeug) — die
+  // Grenze bleibt, und die beiden vorderen Bereiche verlieren nichts. Gibt es nichts zu weichen (ein, zwei Bereiche und alles voll — der Vertrieb
+  // allein füllt alle Plätze), bleibt die Wahl, wie sie ist; dort bringt der genannte Gegenstand sein Lese-Werkzeug nach vorn (`VERTRIEB_VORNE`).
+  if (e.verfuegbar.has('aktion_vorbereiten')) {
+    const lese = bereiche.flatMap(id => leseWerkzeugeFuer(id, e.modus)).filter((n, i, a) => a.indexOf(n) === i && e.verfuegbar.has(n));
+    // Geschützt: alles der beiden vorderen Bereiche, das erste Werkzeug jedes Bereichs, Genanntes — und die Lese-Werkzeuge selbst.
+    const vorn = new Set<string>([...listen.slice(0, 2).flat(), ...listen.map(l => l[0]).filter(Boolean), ...lese, ...vorneAlle]);
+    const hinten = new Set<string>(listen.slice(2).flat().filter(n => !vorn.has(n)));
+    for (const n of lese) {
+      if (namen.includes(n)) continue;
+      if (namen.length < grenze) { namen.push(n); continue; }
+      let i = namen.length - 1;
+      while (i >= 0 && !hinten.has(namen[i])) i--;
+      if (i >= 0) namen[i] = n;
+    }
+  }
   for (const b of MANNI_BUEHNE) if (e.verfuegbar.has(b) && !namen.includes(b)) namen.push(b);
   return { namen, bereiche };
 }

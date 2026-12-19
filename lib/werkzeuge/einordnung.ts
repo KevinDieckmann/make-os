@@ -83,6 +83,12 @@ export const EINORDNUNG: Readonly<Record<string, Einordnung>> = {
   // (nie endgültig; lib/manni/projekt-werkzeuge.ts). Fokus-Zähler starten/beenden (bucht beim Beenden die Zeit) — intern, Register: immer Karte.
   aufgabe_ablegen: z('loeschen'),
   fokus_schalten: z('intern'),
+  // 19.12. (Abdeckung Runde 2 · D): Austausch am Meilenstein (immer Karte); Datei aus dem Chat-Anhang — Vorschau kapselt selbst (Text aus der Datei),
+  // der Import (Mandate mit Honorar, Produkte mit Preis, viele auf einmal) nur per Klick aus der eigenen Sitzung, die Ablage in eine Akte intern.
+  meilenstein_austausch: z('intern'),
+  datei_eingang: z('lesen', { fremd: 'datei-eingang', gekapselt: true }),
+  datei_importieren: z('geld'),
+  datei_ablegen: z('intern'),
   starte_auftraege: z('intern'),
   // ── Wissen, Gedächtnis, Bauplan ─────────────────────────────────────────────────────────────────────────────────────────
   suche_wissen: z('lesen', { fremd: 'notizen' }),
@@ -272,6 +278,10 @@ export const EINORDNUNG: Readonly<Record<string, Einordnung>> = {
   netzwerk_erinnerung: z('intern'),
   // 19.12. (Abdeckung P2): Kennungen für Marketing/Events/Verträge — nur Kennungen, Zahlen, Zustände, gelesen wie ein Klick über die Routen.
   marketing_stand: z('lesen'),
+  // 19.12. (Runde 2, Paket K, lib/manni/kanaele-werkzeuge.ts): Kennungen für Website/Social/Brevo/WhatsApp — nur Kennungen, Zahlen, Zustände, eigene Titel
+  // (kein Text Dritter, keine Adresse/Nummer); die Nachricht über Brevo-Vorlage bzw. WhatsApp legt nur eine Karte (Antwort nur Kennungen).
+  kanaele_stand: z('lesen'),
+  kanal_nachricht_vorbereiten: z('vorschlag'),
 };
 
 /**

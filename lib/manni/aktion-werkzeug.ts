@@ -14,7 +14,8 @@ import type { StapelArtFreigabe } from '@/lib/manni/stapel-arten';
 import type { WerkzeugRueckgabe } from '@/lib/werkzeuge/vertrag';
 import { brauchtFreigabe, fehlschlag } from '@/lib/werkzeuge/vertrag';
 import { neueKennung } from '@/lib/kennung';
-import { AKTION, aktionPruefen, katalogText, nurMitSitzung, type AktionDef } from './aktionen';
+import { AKTION, aktionPruefen, katalogFuer, katalogZeile, nurMitSitzung, nurPerKlick, type AktionDef, type KatalogSicht } from './aktionen';
+import { MANNI_BEREICHE } from './werkzeug-wahl';
 import { brauchtGeldZeile, geldZeile, GELD_ROUTEN } from './aktion-geld';
 import { GELD_NUR_BUSINESS, GELD_SATZ_AKTIONEN, geldAufloesen, type GeldLesen } from './geld-satz';
 import { localDay } from '@/lib/zeit';
@@ -86,6 +87,43 @@ export const AKTION_ROUTEN: Record<string, () => Promise<Record<string, unknown>
   '/api/haushalt': () => import('@/app/api/haushalt/route'),
   '/api/haushalt/sparziele': () => import('@/app/api/haushalt/sparziele/route'),
   '/api/haushalt/aktion': () => import('@/app/api/haushalt/aktion/route'),
+  // 19.12. (Abdeckung Runde 2 · D, lib/manni/aktionen/dateien.ts): Nordstern, Business-Einheit, Routinen-Erinnerung/-Blöcke, eigene Meilensteine,
+  // eigene Business-freie Zeiten, Trainings-Block, Rücklage/Schwellen des Privat-Index — alle nur per Sitzung (keine Zeile in lib/manni/innen.ts).
+  '/api/planung/nordstern': () => import('@/app/api/planung/nordstern/route'),
+  '/api/planung/einheiten': () => import('@/app/api/planung/einheiten/route'),
+  '/api/planung/routinen-person': () => import('@/app/api/planung/routinen-person/route'),
+  '/api/state/meilensteine-eigen': () => import('@/app/api/state/meilensteine-eigen/route'),
+  '/api/arbeitsrahmen': () => import('@/app/api/arbeitsrahmen/route'),
+  '/api/sport/kalender': () => import('@/app/api/sport/kalender/route'),
+  '/api/privat': () => import('@/app/api/privat/route'),
+  // 19.12. (Runde 2, Paket L Lieferung, lib/manni/aktionen/lieferung.ts): Leistungstreppe/Fortschritt je Mandat und Fortschritts-Report, Dossier,
+  // Analyse-Läufe (Kosten = Geld, bestätigter Betrag an der Karte), Wirkungsbericht, Bibliothek/Rituale/Zuordnung des Fulfillments, „Neuer Kunde:
+  // Projekt starten“ aus Brevo. Alle diese Routen schreiben nur per Sitzung (Dienstweg 403) — keine Zeile in lib/manni/innen.ts.
+  '/api/crm/treppe': () => import('@/app/api/crm/treppe/route'),
+  '/api/crm/treppe/report': () => import('@/app/api/crm/treppe/report/route'),
+  '/api/fulfillment': () => import('@/app/api/fulfillment/route'),
+  '/api/fulfillment/dossier': () => import('@/app/api/fulfillment/dossier/route'),
+  '/api/fulfillment/analyse': () => import('@/app/api/fulfillment/analyse/route'),
+  '/api/fulfillment/wirkung': () => import('@/app/api/fulfillment/wirkung/route'),
+  '/api/brevo/gewonnen': () => import('@/app/api/brevo/gewonnen/route'),
+  // 19.12. (Runde 2, Paket K Kanäle, lib/manni/aktionen/kanaele.ts): Website-Inhalte und -Eingänge, Social (Kanäle, Formate, Folgen), Rückmeldungen
+  // aus Brevo ohne Kontakt, Anwalts-Mappe. Alle diese Routen schreiben nur per Sitzung (Dienstweg 403) — keine Zeile in lib/manni/innen.ts.
+  '/api/website/intern': () => import('@/app/api/website/intern/route'),
+  '/api/website/eingang': () => import('@/app/api/website/eingang/route'),
+  '/api/social': () => import('@/app/api/social/route'),
+  '/api/brevo/unzugeordnet': () => import('@/app/api/brevo/unzugeordnet/route'),
+  '/api/gesellschaften/recht': () => import('@/app/api/gesellschaften/recht/route'),
+  // 19.12. (Runde 2, Paket PR Prozesse, lib/manni/aktionen/prozesse.ts): Werkstatt (veröffentlichen, Pause/Probelauf), Stellschrauben der festen
+  // Prozesse, Scoring (eine Schwelle über die Weiterleitung, Fassung), Wertelisten/Stammdaten, Einwand-Antworten, Playbooks und Event-Vorlagen,
+  // Vertragsvorlagen. Keine Zeile in lib/manni/innen.ts — ausgeführt wird nur auf ein Ja aus der eigenen Sitzung.
+  '/api/prozesse/werkstatt': () => import('@/app/api/prozesse/werkstatt/route'),
+  '/api/prozesse/stellschrauben': () => import('@/app/api/prozesse/stellschrauben/route'),
+  '/api/prozesse/stellschrauben/weiter': () => import('@/app/api/prozesse/stellschrauben/weiter/route'),
+  '/api/crm/scoring': () => import('@/app/api/crm/scoring/route'),
+  '/api/crm/stammdaten': () => import('@/app/api/crm/stammdaten/route'),
+  '/api/crm/einwaende': () => import('@/app/api/crm/einwaende/route'),
+  '/api/crm/vorlagen': () => import('@/app/api/crm/vorlagen/route'),
+  '/api/vertraege/vorlagen': () => import('@/app/api/vertraege/vorlagen/route'),
 };
 
 /**
@@ -138,13 +176,18 @@ async function standLesen(def: AktionDef, felder: Record<string, unknown>, perso
 }
 
 /** 19.12. (Abdeckung Finanzen): der Stand des GANZEN Bestands (`standDokument`), wie ihn die Oberfläche bekommt — oder ein Fehlersatz. */
-async function dokumentStandLesen(def: AktionDef, person: string): Promise<{ ok: true; stand: string } | { ok: false; fehler: string }> {
+async function dokumentStandLesen(def: AktionDef, person: string, felder: Record<string, unknown> = {}): Promise<{ ok: true; stand: string } | { ok: false; fehler: string }> {
   if (!def.standDokument) return { ok: false, fehler: 'Kein Stand nötig.' };
-  const r = await wieKlick(def.route, 'GET', person, undefined, def.abfrage);
+  const r = await wieKlick(def.route, 'GET', person, undefined, ausFeldern(def.abfrage, felder));
   if (r.status >= 400) return { ok: false, fehler: String(r.json.fehler ?? r.json.error ?? `Nicht lesbar (${r.status}).`) };
-  let knoten: unknown = r.json;
-  for (const teil of def.standDokument.pfad.split('.')) knoten = knoten && typeof knoten === 'object' ? (knoten as Record<string, unknown>)[teil] : undefined;
-  return typeof knoten === 'string' && knoten ? { ok: true, stand: knoten } : { ok: false, fehler: 'Dafür gibt es noch keinen Bestand (kein Stand lesbar) — erst in der Oberfläche anlegen.' };
+  // Runde 2 (Paket L Lieferung): `{feld}` in Pfad und Abfrage = Wert des Felds (Stand je Mandat: Dossier `?m={mandat}`, Fortschritt
+  // `datei.kunden.{mandat}.stand`); mehrere Pfade mit `|` — der erste, der einen Text trägt, gilt.
+  for (const pfad of (ausFeldern(def.standDokument.pfad, felder) ?? '').split('|')) {
+    let knoten: unknown = r.json;
+    for (const teil of pfad.split('.')) knoten = knoten && typeof knoten === 'object' ? (knoten as Record<string, unknown>)[teil] : undefined;
+    if (typeof knoten === 'string' && knoten) return { ok: true, stand: knoten };
+  }
+  return { ok: false, fehler: 'Dafür gibt es noch keinen Bestand (kein Stand lesbar) — erst in der Oberfläche anlegen.' };
 }
 
 /**
@@ -180,6 +223,15 @@ async function vorbereiten(input: Record<string, unknown>, _origin: string, pers
   if (!person) return fehlschlag('rechte', KEINE_PERSON);
   const { personImHaushaltDesInhabers } = await import('@/lib/zugang/haushalt-inhaber');
   if (!(await personImHaushaltDesInhabers(person))) return fehlschlag('rechte', 'Nur im Haushalt des Inhabers.');
+  // 19.12. (Runde 2 „Schärfen“): der Katalog nennt je Zug nur die Aktionen des getroffenen Bereichs mit Feldern — für jede andere fragt Manni die
+  // Felder hier ab. Es entsteht KEINE Karte; die Trennung der Modi gilt auch für die Auskunft (kein Feld einer Privat-Aktion im Business und umgekehrt).
+  if (input.nur_felder === true) {
+    const def = typeof input.aktion === 'string' ? AKTION.get(input.aktion) : undefined;
+    if (!def) return fehlschlag('eingabe', 'Unbekannte Aktion — nimm eine Kennung aus dem Katalog in der Beschreibung dieses Werkzeugs.');
+    if (kontext?.sicht === 'privat' && def.bereich !== 'planung' && def.bereich !== 'privat') return fehlschlag('rechte', AKTION_NUR_BUSINESS);
+    if (def.bereich === 'privat' && kontext?.sicht !== 'privat') return fehlschlag('rechte', AKTION_NUR_PRIVAT);
+    return `NICHTS VORBEREITET — nur die Felder (mit * = Pflicht):\n${katalogZeile(def)}\nRuf das Werkzeug jetzt mit diesen Feldern auf.`;
+  }
   // 18.12. („per Satz“): Angebot/Rechnung/Mahnung — Name bzw. Nummer → Kennung, nächste Mahnstufe, „Wofür · Betrag aus dem Bestand“ für die Karte.
   // In Sicht Privat gar nicht (kein Name, keine Nummer, kein Betrag aus dem Business in einem Privat-Gespräch).
   let aktionEin: unknown = input.aktion;
@@ -195,7 +247,13 @@ async function vorbereiten(input: Record<string, unknown>, _origin: string, pers
     aktionEin = a.aktion; felderEin = a.felder; wofuer = a.zusatz ?? ''; wechsel = a.hinweis ?? '';
   }
   const p = aktionPruefen(aktionEin, felderEin);
-  if (!p.ok) return fehlschlag('eingabe', p.fehler);
+  if (!p.ok) {
+    // Feld-Fehler mit der vollen Zeile der Aktion — aber nur, wenn es die Aktion in dieser Sicht überhaupt gibt (sonst lehnt unten die Modus-Regel ab).
+    const def = typeof aktionEin === 'string' ? AKTION.get(aktionEin) : undefined;
+    const hier = def && (kontext?.sicht === 'privat' ? def.bereich === 'planung' || def.bereich === 'privat' : def.bereich !== 'privat');
+    if (def && !hier) return fehlschlag('rechte', def.bereich === 'privat' ? AKTION_NUR_PRIVAT : AKTION_NUR_BUSINESS);
+    return fehlschlag('eingabe', def ? `${p.fehler} So ist die Aktion gemeint:\n${katalogZeile(def)}` : 'Unbekannte Aktion — nimm eine Kennung aus dem Katalog in der Beschreibung dieses Werkzeugs.');
+  }
   // 19.12. (Prüfung „Was kann Manni“): im Modus Privat nur Aktionen der Planung — Vertrieb, Finanzen, Prozesse gehören zum Business (Trennung auf dem Server).
   // 19.12. (P6 Privat): dazu die Privat-Aktionen (Gesundheit, Familie, Haushalt) — sie gibt es NUR im Modus Privat (jede andere Sicht, auch keine, lehnt ab).
   if (kontext?.sicht === 'privat' && p.def.bereich !== 'planung' && p.def.bereich !== 'privat') return fehlschlag('rechte', AKTION_NUR_BUSINESS);
@@ -232,7 +290,7 @@ async function vorbereiten(input: Record<string, unknown>, _origin: string, pers
     eintragTitel = s.titel;
     eintrag = s.eintrag;
   } else if (p.def.standDokument) {
-    const s = await dokumentStandLesen(p.def, person);
+    const s = await dokumentStandLesen(p.def, person, p.felder);
     if (!s.ok) return fehlschlag('eingabe', s.fehler);
     stand = s.stand;
   }
@@ -261,9 +319,16 @@ async function vorbereiten(input: Record<string, unknown>, _origin: string, pers
     werkzeug: AKTION_WERKZEUG, gruppe: 'manni', titel: fremd ? `Prüfen · ${p.def.titel}` : p.def.titel, nachher,
     eingabe: { aktion: p.def.id, felder: p.felder, kennung, ...(stand ? { stand } : {}), ...(fremd ? { fremd: true, wirkung: p.def.wirkung } : {}) },
     person, quelle: 'gespraech', bezug: { art: 'manni', id: kennung },
+    // 19.12. (Runde 2): die Rechteklasse der Wirkung steht an der Karte — die Oberfläche zeigt den Chip („geht nach außen“, „Geld“, „Löschen“) und
+    // bietet dort kein Ja per Taste an; der Server prüft ohnehin selbst (`rechteVon` nimmt die strengste Quelle, der Katalog bleibt maßgeblich).
+    ...(p.def.wirkung !== 'intern' ? { rechte: p.def.wirkung } : {}),
     ...(anlass ? { anlass } : {}),
   });
-  const wie = nurMitSitzung(p.def) ? 'Das geht nach außen bzw. betrifft Geld: ausgeführt wird nur auf das Ja der Person in ihrer eigenen Sitzung (Vision Control oder Stapel).' : 'Ausgeführt wird auf das Ja der Person.';
+  const wie = p.def.wirkung === 'loeschen' ? 'Das löscht bzw. entzieht etwas: ausgeführt wird nur auf das Ja der Person in ihrer eigenen Sitzung — per Klick auf die Karte (Vision Control oder Stapel).'
+    : p.def.wirkung !== 'intern' ? 'Das geht nach außen bzw. betrifft Geld: ausgeführt wird nur auf das Ja der Person in ihrer eigenen Sitzung (Vision Control oder Stapel).'
+    : nurPerKlick(p.def) ? 'Das hat Gewicht: ausgeführt wird nur auf den Klick der Person in ihrer eigenen Sitzung (Vision Control oder Stapel) — nicht per Wort, nicht über Telegram oder WhatsApp.'
+    : nurMitSitzung(p.def) ? 'Ausgeführt wird auf das Ja der Person in ihrer eigenen Sitzung — nicht über Telegram oder WhatsApp.'
+    : 'Ausgeführt wird auf das Ja der Person.';
   return brauchtFreigabe(`VORBEREITET, NICHT AUSGEFÜHRT — ${p.def.titel}: ${nachher}. Karte ${v.id} wartet im Freigabe-Stapel. ${wechsel ? `${wechsel} ` : ''}${wie} Sag knapp, was du vorbereitet hast, und frag nach dem Ja — behaupte NICHT, es sei erledigt oder versendet.`, v.id);
 }
 
@@ -271,7 +336,7 @@ export type AktionAntwort = { status: number; json: Record<string, unknown> };
 
 /** Eine geprüfte Aktion ausführen — Sitzung: Route mit der Person wie ein Klick; sonst nur `intern` über den internen Hop. */
 export async function aktionAusfuehren(def: AktionDef, felder: Record<string, unknown>, kennung: string, person: string, sitzung: boolean, stand?: string): Promise<AktionAntwort> {
-  if (!sitzung && nurMitSitzung(def)) return { status: 403, json: { ok: false, fehler: 'Nach außen und bei Geld nur auf ein Ja aus der eigenen Sitzung — über den Dienstweg wird nichts ausgeführt.' } };
+  if (!sitzung && nurMitSitzung(def)) return { status: 403, json: { ok: false, fehler: def.wirkung === 'intern' ? 'Diese Aktion geht nur auf ein Ja aus der eigenen Sitzung — über den Dienstweg oder einen Kanal wird nichts ausgeführt.' : 'Nach außen, bei Geld und beim Löschen nur auf ein Ja aus der eigenen Sitzung — über den Dienstweg wird nichts ausgeführt.' } };
   if ((def.stand || def.standDokument) && !stand) return { status: 409, json: { ok: false, fehler: 'Ohne festgehaltenen Stand wird nichts ausgeführt — bitte neu vorbereiten.' } };
   const body = def.anfrage(felder, kennung, stand);
   if (!sitzung) {
@@ -283,7 +348,7 @@ export async function aktionAusfuehren(def: AktionDef, felder: Record<string, un
     catch { return { status: 403, json: { ok: false, fehler: 'Diese Aktion geht nur auf ein Ja aus der eigenen Sitzung.' } }; }
   }
   // Wie ein Klick: die Person der Sitzung im Kopf (die Middleware hat sie für DIESE Freigabe-Anfrage geprüft), kein Dienstschlüssel.
-  return wieKlick(def.route, def.methode, person, body, def.abfrage);
+  return wieKlick(def.route, def.methode, person, body, ausFeldern(def.abfrage, felder));
 }
 
 /** Abgelehnt? Auch wenn die Route „ok“ antwortet, aber einzelne Änderungen mit Grund zurückweist (CRM: `fehler[]` bei Stufenregeln). */
@@ -364,18 +429,32 @@ export const AKTION_REGISTER: Record<string, { gruppe: string; risiko: Risiko; v
   },
 };
 
-export const AKTION_WERKZEUG_DEFS = [
-  {
+/** Wo ein Lese-Werkzeug wohnt: je Bereich der Werkzeug-Wahl seine Werkzeuge (für `katalogFuer`). */
+const WERKZEUGE_JE_BEREICH: Readonly<Record<string, readonly string[]>> = Object.fromEntries(MANNI_BEREICHE.map(b => [b.id, b.werkzeuge]));
+
+/**
+ * Die Definition von `aktion_vorbereiten` für EINEN Zug (19.12., Runde 2 „Schärfen“): Katalog und `enum` nach der Sicht geschnitten (Privat: nur
+ * Planung + Privat · sonst nie Privat), volle Zeilen nur für die getroffenen Bereiche. Ohne Angaben (`sicht: 'alle'`) entsteht die Definition für
+ * Register und Vertrag: alle Kennungen im `enum` (die Hülle prüft dagegen, der Modus-Schnitt sitzt in `vorbereiten`), Katalog nur als „Kennung: Titel“.
+ */
+export function aktionWerkzeugDef(o: { sicht?: KatalogSicht; bereiche?: readonly string[] } = { sicht: 'alle' }) {
+  const k = katalogFuer({ sicht: o.sicht, bereiche: o.bereiche, werkzeugeJeBereich: WERKZEUGE_JE_BEREICH });
+  const wo = o.sicht === 'privat' ? ' im Privat-Bereich' : o.sicht === 'business' ? ' im Business' : '';
+  return {
     name: AKTION_WERKZEUG,
-    description: `Bereitet EINE Aktion in MAKE OS vor (Business) und legt sie als Karte zum Ja in den Freigabe-Stapel — es ändert selbst nichts. Nutze das, wenn die Person etwas angelegt, gestellt oder verschickt haben will, wofür du kein eigenes Werkzeug hast. Nenne danach in einem Satz, was genau passiert (bei „aussen“/„geld“: Empfänger bzw. Betrag), und frag nach dem Ja. Felder mit * sind Pflicht. Katalog:\n${katalogText()}`,
+    description: `Bereitet EINE Aktion in MAKE OS${wo} vor und legt sie als Karte zum Ja in den Freigabe-Stapel — es ändert selbst nichts. Nutze das, wenn die Person etwas angelegt, geändert, gestellt, verschickt oder weggenommen haben will, wofür du kein eigenes Werkzeug hast. Nenne danach in einem Satz, was genau passiert (bei „aussen“/„geld“/„loeschen“: Empfänger, Betrag bzw. was wegfällt), und frag nach dem Ja. Kennungen nie raten — erst mit dem genannten Lese-Werkzeug nachsehen. Katalog:\n${k.text}`,
     input_schema: {
       type: 'object',
       properties: {
-        aktion: { type: 'string', enum: [...AKTION.keys()], description: 'Kennung aus dem Katalog' },
+        aktion: { type: 'string', enum: k.ids, description: 'Kennung aus dem Katalog' },
         felder: { type: 'object', description: 'Die Felder der Aktion laut Katalog', additionalProperties: true },
         begruendung: { type: 'string', maxLength: 400, description: 'Warum — ein Satz, steht an der Karte (optional)' },
+        nur_felder: { type: 'boolean', description: 'true = nichts vorbereiten, nur die Felder dieser Aktion nennen (für Aktionen, die im Katalog nur mit Titel stehen)' },
       },
       required: ['aktion', 'felder'],
     },
-  },
-];
+  };
+}
+
+/** Die Definition für Register und Vertrag (alle Kennungen, kurzer Katalog) — je Zug ersetzt `/api/kimmi` sie durch `aktionWerkzeugDef({ sicht, bereiche })`. */
+export const AKTION_WERKZEUG_DEFS = [aktionWerkzeugDef()];
