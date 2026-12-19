@@ -192,3 +192,29 @@ describe('Erklärungen und Einbau', () => {
     expect(lies('components/os/ui/antwort-kopf.tsx')).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
   });
 });
+
+describe('Woche planen: wochenKopf (19.12.)', () => {
+  // Mi 16.12.2026 · 12:00. Woche Mo 14.–So 20.12.
+  const tage = ['2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18', '2026-12-19', '2026-12-20'];
+  const t = (tag: string, von: string, bis: string) => ({ titel: 'Termin', start: `${tag}T${von}:00`, ende: `${tag}T${bis}:00`, ganztags: false });
+  it('zählt freie Zeit nur an Werktagen ab heute, heute erst ab jetzt; nennt den Tag mit der meisten Luft und den vollen Tag', async () => {
+    const { wochenKopf } = await import('@/lib/kalender/antwort-kopf');
+    const k = wochenKopf({
+      termine: [t('2026-12-14', '09:00', '10:00'), t('2026-12-17', '08:00', '17:30'), t('2026-12-18', '09:00', '11:00')],
+      tage, heute: '2026-12-16', jetzt: '2026-12-16T12:00:00', aufgabenUeber: 1, ohneTermin: 2,
+    });
+    // heute 6 h + Do 30 Min. + Fr 8 h = 14 h 30
+    expect(k.haupt).toMatchObject({ id: 'woche.frei', wert: '14 h 30' });
+    expect(k.neben[0]).toMatchObject({ id: 'woche.termine', wert: '3' });
+    expect(k.neben[1]).toMatchObject({ id: 'woche.ohne', wert: '2' });
+    const texte = k.handgriffe.map(g => g.text).join(' | ');
+    expect(texte).toMatch(/überfällig/);
+    expect(texte).toMatch(/Freitag hat am meisten Luft/);
+    expect(texte).toMatch(/Donnerstag ist voll — nur 30 Min\. frei/);
+  });
+  it('am Wochenende: kein Werktag mehr, keine Zahl erfunden', async () => {
+    const { wochenKopf } = await import('@/lib/kalender/antwort-kopf');
+    const k = wochenKopf({ termine: [], tage, heute: '2026-12-19', jetzt: '2026-12-19T10:00:00', aufgabenUeber: 0, ohneTermin: 0 });
+    expect(k.haupt).toMatchObject({ wert: '—', unter: 'Diese Woche hat keinen Werktag mehr.' });
+  });
+});

@@ -77,13 +77,13 @@ export const MODUS_INHALT: Readonly<Record<MissionModus, ModusInhalt>> = {
     instrumente: ['nordstern', 'mrr', 'runway', 'pipeline', 'ueberfaellig'] satisfies BusinessInstrumentId[],
     runde: ['aufgabe', 'deal', 'followup', 'frist'],
     ticker: true, auftraege: true, festeLaeufe: true, regeln: true, cockpit: true,
-    werkzeugBereiche: new Set([...WERKZEUG_BEIDE, 'lagebild', 'vertrieb', 'marketing', 'event', 'crm-pflege', 'finanzen', 'fulfillment', 'prozesse', 'business']),
+    werkzeugBereiche: new Set([...WERKZEUG_BEIDE, 'lagebild', 'vertrieb', 'marketing', 'event', 'crm-pflege', 'finanzen', 'fulfillment', 'prozesse', 'business', 'produkte', 'meeting']),
   },
   privat: {
     instrumente: ['privat-score', 'routinen', 'erholung', 'haushalt', 'familie'] satisfies PrivatInstrumentId[],
     runde: ['aufgabe', 'routine', 'frist', 'vereinbarung'],
     ticker: true, auftraege: true, festeLaeufe: false, regeln: false, cockpit: false,
-    werkzeugBereiche: new Set([...WERKZEUG_BEIDE, 'haushalt', 'gesundheit', 'ernaehrung', 'familie']),
+    werkzeugBereiche: new Set([...WERKZEUG_BEIDE, 'lagebild-privat', 'haushalt', 'gesundheit', 'ernaehrung', 'familie']),
   },
 };
 

@@ -14,6 +14,7 @@ import type { Chance } from '@/lib/crm/typen';
 import type { Ablauf, AblaufAnfang, AblaufArt, AblaufEingabe, AblaufErgebnis, AblaufKontext, AblaufSchritt, AblaufStart, AblaufZug } from '../typen';
 import { brauchtKarte, zugAlsKarte } from '../zug-karte';
 import { euroText } from '@/lib/finanzen/beleg-betrag';
+import { localDay } from '@/lib/zeit';
 
 export const PIPELINE_REVIEW_ART = 'pipeline-review';
 export const PR = { anzahl: 15, anzahlMin: 1, anzahlMax: 40, schrittZeichen: 300, grundZeichen: 300, abschluss: 'abschluss' } as const;
@@ -107,11 +108,13 @@ async function anzeige(a: Ablauf, k: Pick<AblaufKontext, 'person' | 'haushalt'>)
   const s = await sicht(k.person);
   if (!s) return a.schritte;
   const d = prDaten(a);
+  const { STUFEN } = await import('@/lib/crm/pipeline');
   return a.schritte.map((x, i) => {
     const e = d.eintraege[i];
     const c = e ? s.crm.chancen.find(y => y.id === e.dealId) : undefined;
     if (!e || !c || x.id === PR.abschluss) return x;
-    return { ...x, titel: c.titel.slice(0, 120), zusatz: [c.stufe, c.firma].filter(Boolean).join(' · ').slice(0, 200) };
+    const ziel = dealZiel(c, localDay(), STUFEN.find(st => st.id === c.stufe)?.weiterWenn ?? '');
+    return { ...x, titel: c.titel.slice(0, 120), zusatz: [c.stufe, c.firma].filter(Boolean).join(' · ').slice(0, 200), auftrag: `${ziel.charAt(0).toUpperCase()}${ziel.slice(1)}` };
   });
 }
 

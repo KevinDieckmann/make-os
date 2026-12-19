@@ -1,4 +1,5 @@
 // ─── MAKE OS — Welt: ein kleines, neutrales Verzeichnis der Erde (18.12.2026 · Vision Control F3a) ─────────────────
+// (19.12.: aus components/os/welt nach lib/welt verschoben — die Briefing-Rechnung in lib braucht die Orte, lib importiert nie aus components.)
 // Große Städte aller Kontinente und die Mittelpunkte der Gegenden — reine Geografie als Daten, damit Ansichten Orte und Blickpunkte
 // beim Namen nennen können, ohne Koordinaten zu streuen. Hier stehen NIE Personen, Firmen oder Adressen (Wächter
 // tests/welt-komponente.test.ts); was eine Instanz auf der Erde zeigt, kommt zur Laufzeit aus ihren Beständen.

@@ -295,6 +295,32 @@ export async function altformenSchreiben({ lade, versuch }) {
     await db.updateJson(`welt-briefing-gesehen--${L}`, cur => ({ ...(cur ?? {}), tag: cur?.tag ?? jetzt.slice(0, 10) }));
     return '1 eigene Quelle, 1 Meldung, gesehen-Tag';
   });
+  // 19.12. (Prüfung Datenarchitektur): die NEUEN Fächer von Gedächtnis, Protokoll und Aufträgen je Haushalt und Bereich sowie die Push-Abos je Person.
+  // Die alte Version kennt sie nicht; nach dem Update müssen sie unverändert daliegen (die neue Version schreibt nur additiv in ihre Fächer).
+  await versuch('Neue Fächer: Gedächtnis, Protokoll, Aufträge je Haushalt und Bereich; Push-Abos je Person', async () => {
+    const jetzt = new Date().toISOString();
+    const tag = jetzt.slice(0, 10);
+    await db.updateJson('zoe-gedaechtnis--demo--business', cur => ({ ...(cur ?? {}), fakten: [
+      { id: 'f-probe-fach-business', zeit: jetzt, tag, art: 'sonstiges', thema: 'PROBE Fach-Merksatz', satz: 'PROBE Merksatz im Business-Fach', raum: L, bereich: 'business' },
+      ...(Array.isArray(cur?.fakten) ? cur.fakten : []),
+    ] }));
+    await db.updateJson('zoe-gedaechtnis--demo--privat', cur => ({ ...(cur ?? {}), fakten: [
+      { id: 'f-probe-fach-privat', zeit: jetzt, tag, art: 'sonstiges', thema: 'PROBE Fach-Merksatz', satz: 'PROBE Merksatz im Privat-Fach', raum: L, bereich: 'privat' },
+      ...(Array.isArray(cur?.fakten) ? cur.fakten : []),
+    ] }));
+    await db.updateJson('zoe-protokoll--demo--business', cur => ({ ...(cur ?? {}), eintraege: [
+      { id: 'p-probe-fach', zeit: jetzt, tag, werkzeug: 'fakt_merken', gruppe: 'gedaechtnis', risiko: 'frei', eingabe: {}, felder: ['thema'], ergebnis: 'PROBE Protokoll im Business-Fach', ok: true, quelle: 'zoe', person: L, bereich: 'business' },
+      ...(Array.isArray(cur?.eintraege) ? cur.eintraege : []),
+    ] }));
+    await db.updateJson('zoe-auftraege--demo--business', cur => ({ ...(cur ?? {}), auftraege: [
+      { id: 'a-probe-fach', zeit: jetzt, tag, art: 'agent', name: 'research', eingabe: {}, auftrag: 'PROBE Auftrag im Business-Fach', schluessel: 'probe-fach', status: 'erledigt', versuche: 1, person: L },
+      ...(Array.isArray(cur?.auftraege) ? cur.auftraege : []),
+    ] }));
+    await db.updateJson(`push-abos--${L}`, cur => ({ ...(cur ?? {}), abos: Array.isArray(cur?.abos) && cur.abos.length ? cur.abos : [
+      { id: 'pa-probe-0001', endpoint: 'https://fcm.googleapis.com/fcm/send/probe-geraet', p256dh: 'B' + 'A'.repeat(86), auth: 'A'.repeat(22), angelegt: jetzt, geraet: 'handy' },
+    ] }));
+    return '2 Merksätze, 1 Protokoll, 1 Auftrag in den Fächern, 1 Push-Abo';
+  });
   // Marken (Sichtprobe): die Mandatsakte zeigt die Ziele — als Texte, wie sie im Bestand stehen; der Stapel zeigt die alten Vorschläge.
   return { [L]: ['PROBE Ziel als reiner Text', 'PROBE Ziel ohne Kennung', 'PROBE Ziel mit Soll und Ist', 'PROBE Gemischt: Text in Objektliste', 'PROBE Alter Stapel-Vorschlag Business', 'PROBE Alter Stapel-Vorschlag ohne Bereich'] };
 }

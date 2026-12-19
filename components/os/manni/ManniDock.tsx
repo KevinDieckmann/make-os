@@ -28,7 +28,7 @@ import { useStimme } from '@/hooks/useStimme';
 import { useManniOhr } from '@/hooks/useManniOhr';
 import { postMitStrom } from '@/lib/http/strom-client';
 import { zufallsUuid } from '@/lib/kennung';
-import { BEDEUTUNG_FARBE, FARBE, ECKE } from '@/lib/make-one/design';
+import { BEDEUTUNG_FARBE, FARBE, ECKE, VISION } from '@/lib/make-one/design';
 import { missionSetzen, missionSichtbar, useMission } from './useMission';
 import { fensterSetzen, type Fenster } from './fenster';
 import { einstiegeFuer } from '@/lib/manni/einstiege';
@@ -592,7 +592,7 @@ function ManniDockInhalt() {
 
       <form onSubmit={e => { e.preventDefault(); void frag(eingabe); }} {...anhang.ziehen} style={{ padding: 12, borderTop: `1px solid ${FARBE.linieWeich}`, display: 'flex', flexDirection: 'column', gap: 8, position: 'relative' }}>
         {befehle.length > 0 && (
-          <div role="listbox" id="manni-befehle" aria-label="Befehle" style={{ position: 'absolute', left: 12, right: 12, bottom: '100%', marginBottom: 6, maxHeight: '45vh', overflowY: 'auto', background: FARBE.flaecheHoch, border: `1px solid ${FARBE.linie}`, borderRadius: ECKE.flach, padding: 4, boxShadow: '0 18px 40px -16px rgba(0,0,0,.7)', zIndex: 3 }}>
+          <div role="listbox" id="manni-befehle" aria-label="Befehle" style={{ position: 'absolute', left: 12, right: 12, bottom: '100%', marginBottom: 6, maxHeight: '45vh', overflowY: 'auto', background: FARBE.flaecheHoch, border: `1px solid ${FARBE.linie}`, borderRadius: ECKE.flach, padding: 4, boxShadow: `0 18px 40px -16px ${VISION.schattenTief}`, zIndex: 3 }}>
             {befehle.map((b, i) => (
               <button key={b.id} type="button" role="option" aria-selected={i === befehlWahl} onMouseEnter={() => setBefehlWahl(i)} onMouseDown={ev => ev.preventDefault()} onClick={() => befehlAusfuehren(b)}
                 style={{ display: 'flex', width: '100%', alignItems: 'center', gap: 8, minHeight: 40, padding: '6px 10px', border: 'none', borderRadius: 8, textAlign: 'left', cursor: 'pointer', font: 'inherit', fontSize: 14, color: FARBE.ink, background: i === befehlWahl ? FARBE.flaeche : 'transparent' }}>

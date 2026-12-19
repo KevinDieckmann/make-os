@@ -24,7 +24,9 @@ import { WEG } from '@/lib/wege';
 const zone = (r?: number) => (r == null ? C.inkLeise : r >= 66 ? LEUCHT.gut : r >= 40 ? LEUCHT.achtung : LEUCHT.kritisch);
 const hm = (h: number) => { const m = Math.round(h * 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
 
-interface Werte { heute: string; rec?: number; schlaf?: number; strain?: number; kw?: Koerperwerte }
+interface Werte { heute: string; rec?: number; schlaf?: number; strain?: number; kw?: Koerperwerte;
+  /** Die Seite zeigt die Tagesform schon oben als Antwort zuerst (19.12.) — dann hier kein zweites „Tagesform“. */
+  ohneTagesform?: boolean }
 
 export function HeuteZuerst(p: Werte) {
   const { d, schicke } = useSport();
@@ -32,8 +34,10 @@ export function HeuteZuerst(p: Werte) {
 }
 
 /** Die Ansicht ohne Laden (testbar): `stand` = eigener Sport-Bestand (fehlt = lädt noch). */
-export function HeuteZuerstAnsicht({ heute, rec, schlaf, strain, kw, stand, schicke }: Werte & { stand?: SportStand; schicke: (ops: Op[], erfolg?: string) => Promise<boolean> }) {
-  const zuerst: Zuerst = stand?.einstellungen?.zuerst ?? 'tagesform';
+export function HeuteZuerstAnsicht({ heute, rec, schlaf, strain, kw, stand, schicke, ohneTagesform }: Werte & { stand?: SportStand; schicke: (ops: Op[], erfolg?: string) => Promise<boolean> }) {
+  const gewaehlt: Zuerst = stand?.einstellungen?.zuerst ?? 'tagesform';
+  const zeigbar = ohneTagesform ? ZUERST.filter(z => z !== 'tagesform') : ZUERST;
+  const zuerst: Zuerst = ohneTagesform && gewaehlt === 'tagesform' ? 'training' : gewaehlt;
   const pi = useMemo(() => (stand ? planGegenIst(stand, montagVon(heute), heute) : null), [stand, heute]);
   const heuteZeilen = pi?.zeilen.filter(z => z.plan.datum === heute) ?? [];
   const rennen = stand ? saison(stand.ziele, heute)[0] : undefined;
@@ -90,7 +94,7 @@ export function HeuteZuerstAnsicht({ heute, rec, schlaf, strain, kw, stand, schi
       </Teil>
     ),
   };
-  const rest = ZUERST.filter(z => z !== zuerst);
+  const rest = zeigbar.filter(z => z !== zuerst);
 
   return (
     <Karte i={0} akzent={zuerst === 'tagesform' ? zone(rec) : undefined} dicht>
@@ -101,7 +105,7 @@ export function HeuteZuerstAnsicht({ heute, rec, schlaf, strain, kw, stand, schi
       {stand && (
         <div style={{ marginTop: 12 }}>
           <span style={{ fontSize: TYP.mikro, color: C.inkLeise, letterSpacing: '.08em', textTransform: 'uppercase' }}>Zuerst zeigen</span>
-          <div style={{ marginTop: 4 }}><Pillen liste={ZUERST.map(z => ({ id: z, label: ZUERST_LABEL[z] }))} aktiv={zuerst} onWahl={z => void schicke([{ op: 'einstellungen', werte: { zuerst: z === 'tagesform' ? null : z } }], `Zuerst: ${ZUERST_LABEL[z]}.`)} /></div>
+          <div style={{ marginTop: 4 }}><Pillen liste={zeigbar.map(z => ({ id: z, label: ZUERST_LABEL[z] }))} aktiv={zuerst} onWahl={z => void schicke([{ op: 'einstellungen', werte: { zuerst: z === 'tagesform' ? null : z } }], `Zuerst: ${ZUERST_LABEL[z]}.`)} /></div>
         </div>
       )}
     </Karte>

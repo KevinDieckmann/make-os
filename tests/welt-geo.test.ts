@@ -6,7 +6,7 @@ import { describe, it, expect } from 'vitest';
 import {
   aufSchirm, blickAuf, blickVoll, bogenHoehe, bogenHub, bogenStuecke, drehMatrix, einheit, fahrtRuht, fahrtSchritt, fahrtStart, grosskreis, kurzerWeg,
   lonNorm, projektion, stufeWaehlen, vonEinheit, winkel, BREITE_MAX, type Blick, type Koordinate,
-} from '@/components/os/welt/geo';
+} from '@/lib/welt/geo';
 
 const nah = (a: number, b: number, e = 1e-6) => Math.abs(a - b) < e;
 const BERLIN: Koordinate = [52.52, 13.4], TOKIO: Koordinate = [35.68, 139.69], NEW_YORK: Koordinate = [40.71, -74.01];

@@ -52,12 +52,17 @@ export async function ablaufZugang(person: string | null | undefined, bereich: A
 
 const lies = async (haushalt: string, bereich: AblaufBereich): Promise<Ablauf[]> => (await loadJson<AblaufDatei>(ablaeufeName(haushalt, bereich)))?.ablaeufe ?? [];
 
-/** Offene Karten der Person im Bereich — nur für den Abgleich „wartet auf Ja“ (Kennung, Werkzeug, Ablauf-Kennung der Eingabe). */
-async function offeneKarten(person: string, bereich: AblaufBereich): Promise<OffeneKarte[]> {
+/**
+ * LEBENDE Karten der Person im Bereich — nur für den Abgleich „wartet auf Ja“ (Kennung, Werkzeug, Ablauf-Kennung der Eingabe). Lebend wie in
+ * `kartenZustand`: offen · in_arbeit · freigegeben (19.12., Prüfung: vorher nur „offen“ — eine Karte in Arbeit zeigte den Schritt fälschlich als „läuft“).
+ * Lesefehler → `null`: dann wird gar nicht abgeglichen (nie auf Verdacht „läuft wieder“ zeigen).
+ */
+async function offeneKarten(person: string, bereich: AblaufBereich): Promise<OffeneKarte[] | null> {
   try {
     const { vorschlaegeFuer } = await import('@/lib/manni/stapel');
-    return (await vorschlaegeFuer(person, 'offen', bereich)).map(v => ({ id: v.id, werkzeug: v.werkzeug, eingabe: { ablauf: v.eingabe?.ablauf, ...(typeof v.eingabe?.schritt === 'string' ? { schritt: v.eingabe.schritt } : {}) } }));
-  } catch { return []; }
+    const alle = (await Promise.all((['offen', 'in_arbeit', 'freigegeben'] as const).map(st => vorschlaegeFuer(person, st, bereich)))).flat();
+    return alle.map(v => ({ id: v.id, werkzeug: v.werkzeug, eingabe: { ablauf: v.eingabe?.ablauf, ...(typeof v.eingabe?.schritt === 'string' ? { schritt: v.eingabe.schritt } : {}) } }));
+  } catch { return null; }
 }
 
 /**
@@ -81,14 +86,14 @@ async function mitAnzeige(a: Ablauf, k: { person: string; haushalt: string }): P
   try {
     const schritte = await art.anzeige(a, k);
     const je = new Map(schritte.map(s => [s.id, s]));
-    return { ...a, schritte: a.schritte.map(s => { const x = je.get(s.id); return x ? { ...s, titel: x.titel, ...(x.zusatz ? { zusatz: x.zusatz } : {}) } : s; }) };
+    return { ...a, schritte: a.schritte.map(s => { const x = je.get(s.id); return x ? { ...s, titel: x.titel, ...(x.zusatz ? { zusatz: x.zusatz } : {}), ...(x.auftrag ? { auftrag: x.auftrag.slice(0, 240) } : {}) } : s; }) };
   } catch { return a; }
 }
 
 /** So geht ein Ablauf an die Person: Freigaben abgeglichen, Anzeige der Art, mit Stand des GESPEICHERTEN Eintrags. */
-async function hinaus(a: Ablauf, z: { person: string; haushalt: string }, karten: readonly OffeneKarte[], o: { anzeige?: boolean } = {}): Promise<AblaufMitStand> {
+async function hinaus(a: Ablauf, z: { person: string; haushalt: string }, karten: readonly OffeneKarte[] | null, o: { anzeige?: boolean } = {}): Promise<AblaufMitStand> {
   const stand = fingerabdruck(a as unknown as Record<string, unknown>);
-  const gezeigt = mitFreigaben(a, karten);
+  const gezeigt = karten ? mitFreigaben(a, karten) : a;
   return { ...(o.anzeige === false ? gezeigt : await mitAnzeige(gezeigt, z)), stand };
 }
 
@@ -103,7 +108,8 @@ export async function ablaeufeLesen(person: string | null | undefined, bereich: 
   return {
     ok: true,
     laufend: await Promise.all(s.laufend.map(a => hinaus(a, z, karten, o))),
-    beendet: await Promise.all(s.beendet.map(a => hinaus(a, z, [], o))),
+    // Beendete ohne Anzeige (19.12., Tempo): die Bilanz braucht nur Zahlen — so liest der 30-s-Abgleich nicht je beendetem Ablauf die Fachbestände.
+    beendet: await Promise.all(s.beendet.map(a => hinaus(a, z, [], { ...o, anzeige: false }))),
     weitereBeendet: s.weitereBeendet,
   };
 }

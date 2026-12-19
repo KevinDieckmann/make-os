@@ -141,7 +141,7 @@ async function anzeige(a: Ablauf, k: Pick<AblaufKontext, 'person' | 'haushalt'>)
     const kontakt = sicht.kontakt(karte.kontaktId);
     const kat = KAT_LABEL[karte.kategorie] ?? karte.kategorie;
     if (!kontakt) return { ...s, titel: sicht.eingeschraenkt.has(karte.kontaktId) ? 'Eingeschränkter Kontakt' : s.titel, zusatz: kat };
-    return { ...s, titel: anzeigename(kontakt).slice(0, 120), zusatz: [kat, kontakt.firma].filter(Boolean).join(' · ').slice(0, 200) };
+    return { ...s, titel: anzeigename(kontakt).slice(0, 120), zusatz: [kat, kontakt.firma].filter(Boolean).join(' · ').slice(0, 200), auftrag: phAuftrag(karte.kategorie, sicht.crm.chancen.find(c => c.id === karte.bezug)?.stufe) };
   });
 }
 
@@ -301,6 +301,13 @@ export function phBilanzText(b: PhBilanz): string {
     b.morgen.rueckrufe.length && `${b.morgen.rueckrufe.length} Rückrufe zum vereinbarten Tag (${b.morgen.rueckrufe.join(', ')})`,
   ].filter(Boolean);
   return `Bilanz: ${b.versuche} von ${b.karten} Karten mit Ergebnis · ${b.gespraeche} Gespräche (Ziel ${b.ziel.gespraeche}) · ${b.termine} Termine (Ziel ${b.ziel.termine}) · ${b.rueckrufe} Rückrufe · ${b.absagen} Absagen — ${ziel}.${morgen.length ? ` Für morgen: ${morgen.join('; ')}.` : ' Für morgen: nichts offen aus dieser Runde.'}`;
+}
+
+/** Das Ziel einer Karte in einem Satz (eigene Worte): Gesprächsziel der Kategorie, bei einem Deal dazu, wann er in die nächste Stufe darf. */
+export function phAuftrag(kategorie: string, dealStufe?: string): string {
+  const ziel = GESPRAECHSZIEL[kategorie] ?? 'nächsten Schritt mit Datum vereinbaren';
+  const weiter = dealStufe ? stufeWeiterWenn(dealStufe) : '';
+  return `${ziel.charAt(0).toUpperCase()}${ziel.slice(1)}${weiter ? ` — Deal weiter, wenn: ${weiter}` : ''}`;
 }
 
 /** Gesprächsziel je Kategorie (eigene Worte, keine Angaben Dritter) — damit jeder Schritt sagt, was zu erreichen ist. */

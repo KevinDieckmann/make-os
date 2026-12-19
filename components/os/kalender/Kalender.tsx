@@ -91,7 +91,7 @@ import { useWerkzeugSpalte, spalteBelegen } from '../werkzeug/spalte';
 import { BereichAutomationen } from '../werkzeug/BereichAutomationen';
 import { Buchungsseiten } from './Buchungsseiten';
 import { KALENDER_WERKZEUG } from '@/lib/make-one/werkzeuge';
-import { KalenderKopf } from './KalenderKopf';
+import { KalenderKopf, WochenKopf } from './KalenderKopf';
 
 type Ansicht = KalenderAnsicht;
 /** Ansichten mit Zeitraster — nur dort lässt sich planen. */
@@ -431,6 +431,7 @@ export function Kalender() {
         </div>
       )}
       {kopfZeigen && <KalenderKopf termine={termine} tasks={aufgabenStand.tasks} filter={kopfFilter} heute={heute} />}
+      {modus === 'planen' && MIT_RASTER.includes(ansicht) && heute >= von && heute < bis && <WochenKopf termine={termine} tasks={aufgabenStand.tasks} filter={kopfFilter} heute={heute} tage={tage} />}
       {planen.leiste}
       <Karte i={1}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>

@@ -2,6 +2,7 @@
 // Der Kern kennt keine Fachlogik: eine Art liefert einen `AblaufZug`, hier wird er angewendet (Übergang prüfen, weiterrücken, abschließen).
 // Nie still kürzen — über einer Grenze gibt es einen Satz mit Status (413), nichts wird abgeschnitten.
 
+import { tagVon } from '@/lib/zeit';
 import {
   ABLAUF_GRENZEN, ABLAUF_ID, type Ablauf, type AblaufAnfang, type AblaufArt, type AblaufBereich, type AblaufSchritt, type AblaufZug, type AblaufZustand,
   type SchrittZustand,
@@ -233,7 +234,7 @@ export function wartendLoesen(a: Ablauf, karte: KartenZustand): Ablauf {
 
 /** Löschfrist: BEENDETE Abläufe, deren Ende vor `grenze` (Tag `JJJJ-MM-TT`) liegt, fallen weg — laufende nie. */
 export function nachFrist(liste: readonly Ablauf[], grenze: string): { bleiben: Ablauf[]; weg: number } {
-  const bleiben = liste.filter(a => istLaufend(a) || (a.ende ?? a.geaendert).slice(0, 10) >= grenze);
+  const bleiben = liste.filter(a => istLaufend(a) || tagVon(a.ende ?? a.geaendert) >= grenze);
   return { bleiben, weg: liste.length - bleiben.length };
 }
 

@@ -93,6 +93,8 @@ export interface SchrittBild {
   klick: SchrittKlick;
   /** Die Linie zum nächsten Schritt ist schon „gegangen“. */
   linieFertig: boolean;
+  /** Was in diesem Schritt zu erreichen ist (aus `anzeige`, eigene Worte) — leer, wenn die Art keins nennt. */
+  auftrag: string;
 }
 
 export const SCHRITT_WORT: Record<SchrittZustand, string> = {
@@ -110,6 +112,7 @@ export function schrittBild(s: AblaufSchritt, index: number, gesamt: number): Sc
     id: s.id, nummer, titel: s.titel, zusatz, ton: TON[s.zustand] ?? 'leise', zeichen, klick,
     vorlesen: `Schritt ${nummer} von ${gesamt}, ${SCHRITT_WORT[s.zustand] ?? s.zustand}: ${s.titel}`,
     linieFertig: s.zustand === 'fertig' || s.zustand === 'uebersprungen',
+    auftrag: (s.auftrag ?? '').slice(0, 240),
   };
 }
 export const schrittBilder = (a: Pick<Ablauf, 'schritte'>): SchrittBild[] => a.schritte.map((s, i) => schrittBild(s, i, a.schritte.length));

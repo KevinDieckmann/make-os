@@ -17,7 +17,7 @@
 import {
   aufSchirm, blickVoll, bogenHoehe, bogenHub, bogenStuecke, drehMatrix, fahrtSchritt, fahrtStart, grosskreis, projektion, stufeWaehlen, winkel,
   STUFE_BREITE, type Blick, type Fahrt, type Koordinate, type Projektion, type Qualitaet, type SchirmPunkt, type Stufe, type Vec3,
-} from './geo';
+} from '@/lib/welt/geo';
 import { HOF_FLAECHEN, HOF_UNIFORMS, HOF_WEITE, KUGEL_ECKEN, KUGEL_FLAECHEN, KUGEL_UNIFORMS, RECHTECK_ECKEN, WOLKEN_ECKEN, WOLKEN_FLAECHEN } from './erde-shader';
 
 export type Ton = 'ruhig' | 'achtung';

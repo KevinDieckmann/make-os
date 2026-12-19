@@ -4,7 +4,7 @@
 // Liste, die Bildung der Kapitel aus gelesenen Meldungen (Ort je Meldung, Bögen, Ton) und der Blick der Erde je Kapitel.
 // Gespeichert wird nur Titel · Link · Zeit · Quelle · Ort (lib/welt-briefing/server.ts). Nie erfundene Meldungen: ohne Meldung kein Kapitel.
 
-import { weltGegend } from '@/components/os/welt/orte';
+import { weltGegend } from '@/lib/welt/orte';
 import type { FeedEintrag } from './feeds';
 import { linkSauber, reinerText } from './feeds';
 import { ortAusText, stadtOrt, type MeldungsOrt } from './orte';

@@ -10,8 +10,8 @@ import { FARBE as C, TYP, ECKE, RAND, WELT } from '@/lib/make-one/design';
 import { Seite, Karte, Ueberschrift, Segmente, Hinweis } from '../ui';
 import { Erde } from './Erde';
 import type { ErdeMotor } from './erde-motor';
-import { blickAuf, type Qualitaet } from './geo';
-import { WELT_GEGENDEN, ortKoordinate, weltGegend, weltOrt } from './orte';
+import { blickAuf, type Qualitaet } from '@/lib/welt/geo';
+import { WELT_GEGENDEN, ortKoordinate, weltGegend, weltOrt } from '@/lib/welt/orte';
 
 type GegendId = 'welt' | 'europa' | 'dach' | 'nordamerika' | 'asien';
 const KNOEPFE: { id: GegendId; label: string }[] = [

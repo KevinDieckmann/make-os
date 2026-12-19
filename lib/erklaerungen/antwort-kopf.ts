@@ -51,6 +51,21 @@ export const ANTWORT_KOPF_TEXTE = {
     beispiel: 'Es ist 14 Uhr, von 15 bis 16 Uhr steht ein Termin — frei sind 3 Stunden.',
     tun: 'Freie Zeit mit einer Aufgabe ohne Termin füllen: im Modus „Planen“ einen Block setzen.',
   },
+  'woche.frei': {
+    wie: 'Freie Zeit an den Werktagen dieser Woche ab heute, je 8–18 Uhr — heute erst ab jetzt. Überlappende Termine zählen einmal.',
+    beispiel: 'Es ist Mittwochmittag: frei sind noch 3 h heute, 6 h am Donnerstag und 4 h am Freitag — zusammen 13 h.',
+    tun: 'Die größte Lücke mit einer Aufgabe ohne Termin füllen: Aufgabe ins Raster ziehen.',
+  },
+  'woche.termine': {
+    wie: 'Alle Termine mit Uhrzeit in der gezeigten Woche, auch die schon vorbei sind. Ganztägige zählen nicht.',
+    beispiel: 'Vier Termine bis heute, drei danach — angezeigt wird 7.',
+    tun: 'Viele Termine an einem Tag? Einen davon auf einen Tag mit mehr Luft legen.',
+  },
+  'woche.ohne': {
+    wie: 'Offene Aufgaben ohne Termin in dieser Sicht — dieselbe Liste wie „Ohne Termin“ unten links.',
+    beispiel: 'Drei Aufgaben haben weder Deadline noch Uhrzeit — angezeigt wird 3.',
+    tun: 'Eine davon ins Raster ziehen: das setzt Deadline und Uhrzeit.',
+  },
   // ── Aufgaben ──
   'auf.heute': {
     wie: 'Deine offenen Aufgaben, die heute fällig oder überfällig sind. Überfällig zählt nur, was nicht mehr auf eine andere Aufgabe wartet — dieselbe Regel wie die Kacheln darunter.',

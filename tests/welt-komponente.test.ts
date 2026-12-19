@@ -9,8 +9,8 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Erde, weltBild, WELT_BILDER, WELT_DPR_MAX } from '@/components/os/welt/Erde';
 import { kugelNetz, starteErde, type ErdeOptionen } from '@/components/os/welt/erde-motor';
-import { STUFEN } from '@/components/os/welt/geo';
-import { WELT_GEGENDEN, WELT_NETZ, WELT_ORTE, ortKoordinate, weltGegend, weltNetzKoordinaten, weltOrt } from '@/components/os/welt/orte';
+import { STUFEN } from '@/lib/welt/geo';
+import { WELT_GEGENDEN, WELT_NETZ, WELT_ORTE, ortKoordinate, weltGegend, weltNetzKoordinaten, weltOrt } from '@/lib/welt/orte';
 import { WELT } from '@/lib/make-one/design';
 import { SEITEN_SUCHE } from '@/lib/make-one/seiten';
 import { WEG } from '@/lib/wege';
@@ -25,9 +25,12 @@ const ohneKommentare = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace
 
 describe('Netz: nur die eigenen Bilddateien', () => {
   it('kein fetch, kein fremder Server, keine Worker/Sockets im Ordner', () => {
-    expect(dateien.length).toBeGreaterThanOrEqual(6);
-    for (const f of dateien) {
-      const code = ohneKommentare(lies(f));
+    // 19.12.: geo.ts und orte.ts liegen jetzt in lib/welt (reine Rechnung, auch vom Briefing gebraucht) — sie gehören weiter zur Prüfung.
+    const libWelt = path.join(wurzel, 'lib/welt');
+    const alle = [...dateien.map(f => ({ f, code: lies(f) })), ...readdirSync(libWelt).filter(f => /\.(ts|tsx)$/.test(f)).map(f => ({ f: `lib/welt/${f}`, code: readFileSync(path.join(libWelt, f), 'utf8') }))];
+    expect(alle.length).toBeGreaterThanOrEqual(6);
+    for (const { f, code: roh } of alle) {
+      const code = ohneKommentare(roh);
       expect(code, f).not.toMatch(/\bfetch\s*\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|importScripts|new Worker/);
       expect(code, f).not.toMatch(/https?:\/\/|\/\/[a-z0-9-]+\.[a-z]{2,}\//i);
     }
@@ -149,7 +152,7 @@ describe('Verzeichnis der Orte: reine Geografie', () => {
       expect(o.name, o.id).not.toMatch(/\b(GmbH|AG|UG|KG|SE|Inc|Ltd|LLC|Corp|Holding|Group|Herr|Frau|Dr|Str|Straße)\b|[@\d]/);
       expect(Object.keys(o).sort().join(), o.id).toMatch(/^(id,kontinent,lat,lon,name|id,lat,lon,name,weite)$/);
     }
-    const quelle = ohneKommentare(lies('orte.ts'));
+    const quelle = ohneKommentare(readFileSync(path.join(wurzel, 'lib/welt/orte.ts'), 'utf8'));
     expect(quelle).not.toMatch(/kunde|kontakt|firma|person|haushalt|mandat/i);
   });
   it('Gegenden: Welt, alle Kontinente und die DACH-Region als Blickpunkte', () => {

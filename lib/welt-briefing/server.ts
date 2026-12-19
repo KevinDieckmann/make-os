@@ -34,6 +34,8 @@ export interface BriefingDatei {
   fehler?: { quelle: string; grund: string }[];
   /** Hat ein Modell die Sätze geschrieben? (KI-Kennzeichnung) */
   ki?: boolean;
+  /** Ein Klick „Neu holen“ läuft seit (ISO) — Reservierung, damit zwei gleichzeitige Klicks nicht doppelt holen (19.12.). */
+  holtSeit?: string;
 }
 
 export const quellenWirksam = (d: Pick<BriefingDatei, 'quellen'> | null | undefined): Quelle[] => (d?.quellen?.length ? d.quellen : [...QUELLEN_VORGABE]);
@@ -80,7 +82,7 @@ const KI_SYSTEM = 'Du fasst Nachrichten-Überschriften für ein ruhiges Morgen-B
   + 'nur aus den gegebenen Überschriften, ohne Wertung, ohne Spekulation, ohne neue Fakten. Antworte nur mit JSON: {"<kapitel>": "<satz>", …}.';
 
 /** Sätze je Kapitel über das KI-Tor — `null`, wenn kein Modell (kein Schlüssel, Hintergrund-KI aus, Guthaben leer, Fehler). Wirft nie. */
-export async function kiSaetze(kapitel: readonly Kapitel[]): Promise<Partial<Record<KapitelId, string>> | null> {
+export async function kiSaetze(kapitel: readonly Kapitel[], person: string | null = null): Promise<Partial<Record<KapitelId, string>> | null> {
   if (!kapitel.length) return null;
   try {
     const { askJson, hasAnthropicKey, fremd, FREMD_REGEL } = await import('@/lib/anthropic');
@@ -89,7 +91,8 @@ export async function kiSaetze(kapitel: readonly Kapitel[]): Promise<Partial<Rec
     const r = await askJson<Record<string, unknown>>({
       zweck: 'welt-briefing', system: `${KI_SYSTEM}\n${FREMD_REGEL}`, user, maxTokens: 1200, timeoutMs: 45_000, retries: 0,
       // Nur öffentliche Überschriften (Web), keine Person, kein Bestand der Instanz — Hintergrundlauf (Takt/Morgenlauf bzw. Klick ohne Gespräch).
-      ki: { lauf: 'hintergrund', person: null, kategorien: ['web'], anzahl: kapitel.reduce((n, k) => n + k.meldungen.length, 0) },
+      // 19.12.: ein Klick „Neu holen“ ist ein Aufruf DER Person (KI-Protokoll, Schalter der Person) — nur der Takt läuft als Hintergrund.
+      ki: { lauf: person ? 'aufruf' : 'hintergrund', person, kategorien: ['web'], anzahl: kapitel.reduce((n, k) => n + k.meldungen.length, 0) },
     });
     if (!r.ok || !r.data || typeof r.data !== 'object') return null;
     const raus: Partial<Record<KapitelId, string>> = {};
@@ -102,7 +105,7 @@ export async function kiSaetze(kapitel: readonly Kapitel[]): Promise<Partial<Rec
 export interface HolErgebnis { kapitel: number; meldungen: number; fehler: number; ki: boolean; geholt: string }
 
 /** Alle Quellen holen (parallel, je mit Zeitgrenze), Kapitel bilden, optional KI-Sätze, den Bestand ERSETZEN (Quellen bleiben). */
-export async function briefingHolen(o: { jetzt?: Date; ki?: boolean } = {}): Promise<HolErgebnis> {
+export async function briefingHolen(o: { jetzt?: Date; ki?: boolean; person?: string } = {}): Promise<HolErgebnis> {
   const jetzt = o.jetzt ?? new Date();
   const d = await loadJson<BriefingDatei>(BRIEFING_BESTAND);
   const quellen = quellenWirksam(d);
@@ -112,7 +115,7 @@ export async function briefingHolen(o: { jetzt?: Date; ki?: boolean } = {}): Pro
     catch (e) { fehler.push({ quelle: q.name, grund: e instanceof Error ? e.message : 'nicht lesbar' }); return { quelle: q, eintraege: [] as FeedEintrag[] }; }
   }));
   const kapitel = kapitelBilden(gelesen, jetzt.getTime());
-  const saetze = o.ki === false ? null : await kiSaetze(kapitel);
+  const saetze = o.ki === false ? null : await kiSaetze(kapitel, o.person ?? null);
   const mitSatz = kapitel.map(k => (saetze?.[k.id] ? { ...k, satz: saetze[k.id] } : k));
   const geholt = jetzt.toISOString();
   await updateJson<BriefingDatei>(BRIEFING_BESTAND, cur => ({
@@ -127,6 +130,20 @@ export async function briefingMorgenlauf(jetzt = new Date()): Promise<HolErgebni
   const d = await loadJson<BriefingDatei>(BRIEFING_BESTAND);
   if (d?.geholt && jetzt.getTime() - Date.parse(d.geholt) < MORGEN_ALTER_MS) return { uebersprungen: 'vor kurzem geholt' };
   return briefingHolen({ jetzt });
+}
+
+/**
+ * „Neu holen“ reservieren (19.12., Prüfung): in EINER Sperre prüfen und den Zeitpunkt setzen — zwei gleichzeitige Klicks holen nie doppelt.
+ * Eine Reservierung gilt so lange wie die Pause (ein abgebrochener Abruf blockiert also höchstens 10 Minuten).
+ */
+export async function holenReservieren(jetzt = Date.now()): Promise<boolean> {
+  let frei = false;
+  await updateJson<BriefingDatei>(BRIEFING_BESTAND, cur => {
+    const basis: BriefingDatei = cur ?? { kapitel: [] };
+    frei = holenErlaubt(basis.geholt, jetzt) && holenErlaubt(basis.holtSeit, jetzt);
+    return frei ? { ...basis, holtSeit: new Date(jetzt).toISOString() } : basis;
+  });
+  return frei;
 }
 
 /** Darf „Neu holen“ jetzt laufen? (frühestens 10 Minuten nach dem letzten Abruf) */

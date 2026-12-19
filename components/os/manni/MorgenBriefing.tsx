@@ -151,7 +151,7 @@ export function MorgenBriefing({ modus, beiLauf }: { modus: MissionModus; beiLau
   }
 
   return (
-    <section aria-label="Morgen-Briefing" aria-live="polite" style={{ alignSelf: 'flex-start', width: 'min(600px, 48%)', textAlign: 'left', display: 'grid', gap: 10, padding: '22px 26px', borderRadius: 22, background: `linear-gradient(160deg, rgba(8,12,15,.78), rgba(8,12,15,.62))`, border: `1px solid ${VISION.rand}`, backdropFilter: 'blur(14px) saturate(1.1)', WebkitBackdropFilter: 'blur(14px) saturate(1.1)', boxShadow: '0 20px 60px rgba(0,0,0,.35)' }}>
+    <section aria-label="Morgen-Briefing" aria-live="polite" style={{ alignSelf: 'flex-start', width: 'min(600px, 48%)', textAlign: 'left', display: 'grid', gap: 10, padding: '22px 26px', borderRadius: 22, background: `linear-gradient(160deg, ${VISION.lese.oben}, ${VISION.lese.unten})`, border: `1px solid ${VISION.rand}`, backdropFilter: 'blur(14px) saturate(1.1)', WebkitBackdropFilter: 'blur(14px) saturate(1.1)', boxShadow: `0 20px 60px ${VISION.schatten}` }}>
       <Kopf modus={modus} geholt={daten?.geholt ?? null} />
       {leiste}
       {jetzt && <div key={stelle} className={ruhig ? undefined : 'briefing-ein'}><Inhalt s={jetzt} tag={tag} modus={modus} ruhig={ruhig} /></div>}

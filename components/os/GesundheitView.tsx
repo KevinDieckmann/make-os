@@ -316,7 +316,7 @@ export function GesundheitView() {
           {/* „Zuerst“ (09.10.): was morgens oben steht — Tagesform · Schlaf · Training heute · Countdown, je Person einstellbar; nur die EIGENE
               Ansicht (der Sport-Bestand ist persönlich). Darunter (10.10.) Schlaf-Hilfe und Ernährung heute — nur die EIGENE Ansicht, ohne
               Einwilligung (a) zeichnen die Karten nichts (der Hinweis steht oben). Der Tages-Check steht neben „Drei Fragen“. */}
-          {eigene && <Kachel id="zuerst" titel="Zuerst" breite={6}><HeuteZuerst heute={heute} rec={rec} schlaf={schlaf} strain={strain} kw={kw && kw.tag === v?.stand ? kw : undefined} /></Kachel>}
+          {eigene && <Kachel id="zuerst" titel="Zuerst" breite={6}><HeuteZuerst heute={heute} rec={rec} schlaf={schlaf} strain={strain} kw={kw && kw.tag === v?.stand ? kw : undefined} ohneTagesform={eigeneSicher} /></Kachel>}
           {eigene && <Kachel id="schlaf-hilfe" titel="Schlaf-Hilfe" breite={3}><SchlafHilfeKarte i={1} /></Kachel>}
           {eigene && <Kachel id="ernaehrung-heute" titel="Ernährung heute" breite={3}><ErnaehrungHeuteKarte i={2} /></Kachel>}
           {/* Überblick „Für dich“ (04.10. abends): Ist der letzten 3 Monate → heute → Prognose aus echten Daten; serverseitig gefiltert (FlussKarte, /api/fluss). */}

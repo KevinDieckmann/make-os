@@ -38,6 +38,7 @@ function SchrittLeisteInhalt({ modus }: { modus: 'business' | 'privat' }) {
   const f = fortschritt(aktiv);
   const fokus = schrittImFokus(aktiv);
   const akzent = VISION[modus].akzent;
+  const ziel = bilder.find(b => b.id === fokus)?.auftrag ?? '';
 
   const klicken = async (b: SchrittBild) => {
     setMeldung('');
@@ -57,6 +58,13 @@ function SchrittLeisteInhalt({ modus }: { modus: 'business' | 'privat' }) {
         </Erklaert>
         <span style={{ fontSize: 13, color: FARBE.inkDim }}>{f.fertig} von {f.gesamt} erledigt</span>
       </div>
+      {/* Ziel dieses Schritts groß (19.12.): was jetzt zu erreichen ist — aus der Anzeige der Art, eigene Worte, nie Text Dritter. */}
+      {ziel && (
+        <p className="vision-schritt-auftrag" style={{ margin: '0 0 12px', display: 'grid', gap: 2 }}>
+          <span className="vision-segment-wort">Ziel dieses Schritts</span>
+          <span style={{ fontSize: 20, fontWeight: 600, color: FARBE.ink, lineHeight: 1.3, borderLeft: `3px solid ${akzent}`, paddingLeft: 10 }}>{ziel}</span>
+        </p>
+      )}
       <ol className="vision-schritte-reihe">
         {bilder.map((b, i) => {
           const farbe = b.ton === 'fertig' || b.ton === 'aktiv' ? akzent : b.ton === 'ja' ? VISION.ja : b.ton === 'fehler' ? VISION.fehler : FARBE.inkLeise;

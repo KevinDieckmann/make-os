@@ -94,6 +94,9 @@ function geldLesen(person: string): GeldLesen {
   };
 }
 
+/** Antwort, wenn im Modus Privat eine Business-Aktion vorbereitet werden soll. */
+export const AKTION_NUR_BUSINESS = 'Das gehört zum Business — im Modus Privat bereite ich es nicht vor. Wechsle oben auf Business, dann geht es.';
+
 const praefix = (id: string) => (id === 'ziel_anlegen' ? 'z' : id === 'meilenstein_anlegen' ? 'ms' : 'mk');
 
 async function vorbereiten(input: Record<string, unknown>, _origin: string, person?: string, kontext?: { zoe?: { fremdGelesen?: boolean }; sicht?: 'privat' | 'business' }): Promise<WerkzeugRueckgabe> {
@@ -116,6 +119,8 @@ async function vorbereiten(input: Record<string, unknown>, _origin: string, pers
   }
   const p = aktionPruefen(aktionEin, felderEin);
   if (!p.ok) return fehlschlag('eingabe', p.fehler);
+  // 19.12. (Prüfung „Was kann Manni“): im Modus Privat nur Aktionen der Planung — Vertrieb, Finanzen, Prozesse gehören zum Business (Trennung auf dem Server).
+  if (kontext?.sicht === 'privat' && p.def.bereich !== 'planung') return fehlschlag('rechte', AKTION_NUR_BUSINESS);
   const kennung = neueKennung(praefix(p.def.id));
   // Stand JETZT festhalten: geändert bis zum Ja → die Route antwortet 409, nie wird ein anderer Stand freigegeben.
   let stand: string | undefined;

@@ -337,6 +337,11 @@ export const VISION = {
   /** Grund eines Schalters auf Glas und die noch nicht gegangene Linie der Schritt-Leiste. */
   hauch: 'rgba(255,255,255,.04)',
   linie: 'rgba(255,255,255,.12)',
+  /** Lesefläche über der hellen Erde (Morgen-Briefing): oben dichter, unten etwas offener — und ihr Schatten (19.12., aus den Literalen der Bausteine). */
+  lese: { oben: 'rgba(8,12,15,.78)', unten: 'rgba(8,12,15,.62)' },
+  schatten: 'rgba(0,0,0,.35)',
+  /** Schatten schwebender Listen über dem Gespräch (Befehls-Auswahl im Dock). */
+  schattenTief: 'rgba(0,0,0,.7)',
   ja: LEUCHT.achtung,
   fehler: LEUCHT.kritisch,
 } as const;

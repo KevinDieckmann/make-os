@@ -67,3 +67,40 @@ export function kalenderKopf(e: {
     griffe,
   );
 }
+
+// ─── Woche planen: Kopf „Antwort zuerst“ (19.12., Prüf-Schleife) ──────────────────────────────────────────────────────────────────────────
+// Im Modus „Planen“ (Woche) beantwortet der Kopf: wie viel Zeit hat diese Woche noch, wohin passt das, was keinen Termin hat. Rein; gerechnet nur
+// aus den Terminen der Sicht und dem Aufgaben-Stand, die die Seite schon hat. Gezählt werden die Werktage Mo–Fr ab heute, je 8–18 Uhr.
+
+export type WochenKopfId = 'woche.frei' | 'woche.termine' | 'woche.ohne';
+
+const WOCHENTAG = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
+const wochentag = (tag: string) => new Date(`${tag}T12:00:00Z`).getUTCDay();
+
+export function wochenKopf(e: {
+  termine: readonly KopfTermin[]; tage: readonly string[]; heute: string; jetzt: string;
+  aufgabenUeber: number; ohneTermin: number;
+}): AntwortKopfDaten {
+  const jetztMin = minuten(e.jetzt);
+  const werktage = e.tage.filter(t => t >= e.heute && wochentag(t) >= 1 && wochentag(t) <= 5);
+  const jeTag = werktage.map(t => ({ tag: t, frei: freieMinuten(e.termine, t, t === e.heute ? jetztMin : 0) }));
+  const frei = jeTag.reduce((s, x) => s + x.frei, 0);
+  const inWoche = e.termine.filter(t => !t.ganztags && e.tage.includes(t.start.slice(0, 10))).length;
+  // Der vollste Werktag (heute nur, wenn noch etwas vom Tag übrig ist): weniger als eine Stunde frei.
+  const voll = jeTag.filter(x => x.tag !== e.heute && x.frei < 60).sort((a, b) => a.frei - b.frei)[0];
+  const luft = [...jeTag].sort((a, b) => b.frei - a.frei)[0];
+
+  const griffe: Handgriff[] = [];
+  if (e.aufgabenUeber > 0) griffe.push({ id: 'ueber', text: `${anzahl(e.aufgabenUeber, 'Aufgabe ist', 'Aufgaben sind')} überfällig — zuerst einplanen`, href: WEG.aufgaben(), ton: 'kritisch' });
+  if (e.ohneTermin > 0 && luft && luft.frei >= 60) griffe.push({ id: 'planen', text: `${anzahl(e.ohneTermin, 'Aufgabe', 'Aufgaben')} ohne Termin — ${WOCHENTAG[wochentag(luft.tag)]} hat am meisten Luft (${dauerText(luft.frei)})`, href: WEG.woche(luft.tag) });
+  if (voll) griffe.push({ id: 'voll', text: `${WOCHENTAG[wochentag(voll.tag)]} ist voll — ${voll.frei ? `nur ${dauerText(voll.frei)} frei` : 'keine Lücke mehr'}`, href: WEG.woche(voll.tag), ton: 'achtung' });
+
+  return antwortKopf(
+    { id: 'woche.frei', wort: 'Frei diese Woche', wert: frei ? dauerText(frei) : '—', unter: werktage.length ? `an ${anzahl(werktage.length, 'Werktag', 'Werktagen')} ab heute, je 8–18 Uhr` : 'Diese Woche hat keinen Werktag mehr.', ...(frei >= 8 * 60 ? { ton: 'gut' as const } : frei < 120 && werktage.length ? { ton: 'achtung' as const } : {}) },
+    [
+      { id: 'woche.termine', wort: 'Termine · Woche', wert: String(inWoche), unter: 'mit Uhrzeit, ganze Woche' },
+      { id: 'woche.ohne', wort: 'Ohne Termin', wert: String(e.ohneTermin), unter: e.ohneTermin ? 'offene Aufgaben zum Einplanen' : 'alles hat einen Platz', ...(!e.ohneTermin ? { ton: 'gut' as const } : {}) },
+    ],
+    griffe,
+  );
+}

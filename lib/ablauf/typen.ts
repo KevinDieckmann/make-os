@@ -23,6 +23,8 @@ export interface AblaufSchritt {
   ziel?: AblaufZiel;
   /** Kennung der Karte im Freigabe-Stapel, auf deren Ja der Schritt wartet (`wartet_ja`). */
   vorschlagId?: string;
+  /** Was in diesem Schritt zu erreichen ist (eigene Worte, z. B. das Gesprächsziel der Power Hour) — entsteht NUR beim Lesen (`anzeige`), wird nie gespeichert (19.12.). */
+  auftrag?: string;
 }
 
 export interface Ablauf {

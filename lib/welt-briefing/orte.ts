@@ -4,7 +4,7 @@
 // (auch keine Namen von Amtsträgern) oder Firmen. Der erste Treffer nach Stelle im Titel gewinnt (bei gleicher Stelle das längere Wort); ohne Treffer null — der Aufrufer nimmt
 // dann den Ort des Kapitels.
 
-import { WELT_ORTE, type Kontinent } from '@/components/os/welt/orte';
+import { WELT_ORTE, type Kontinent } from '@/lib/welt/orte';
 
 export interface MeldungsOrt { id: string; name: string; lat: number; lon: number; kontinent: Kontinent }
 

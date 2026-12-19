@@ -12,7 +12,8 @@ import { modusDerAnfrage } from '@/lib/manni/modus-server';
 import { etagAus, jsonAntwort, unveraendert } from '@/lib/http/json-antwort';
 import { jsonBegrenzt, jsonZuGross } from '@/lib/zugang/json-grenze';
 import { bauPruefen } from '@/lib/bau/pruefen';
-import { briefingHolen, briefingLesen, gesehenHeute, gesehenMerken, holenErlaubt, quellenSetzen } from '@/lib/welt-briefing/server';
+import { briefingHolen, briefingLesen, gesehenHeute, gesehenMerken, holenErlaubt, holenReservieren, quellenSetzen } from '@/lib/welt-briefing/server';
+import { modellSchranke } from '@/lib/zugang/umfang';
 import { quellenPruefen } from '@/lib/welt-briefing/kapitel';
 import { kiKennzeichen } from '@/lib/datenschutz/ki-kennzeichnung';
 
@@ -46,9 +47,10 @@ export async function POST(req: Request) {
   if (body.aktion === 'gesehen') return NextResponse.json({ ok: true, tag: await gesehenMerken(zugang.person) });
 
   if (body.aktion === 'holen') {
-    const b = await briefingLesen();
-    if (!holenErlaubt(b.geholt ?? undefined)) return NextResponse.json({ ok: false, error: 'Gerade erst geholt — in ein paar Minuten wieder.' }, { status: 429 });
-    const r = await briefingHolen();
+    // 19.12. (Prüfung): Modellaufruf nur über die Schranke, Abruf reserviert (nie doppelt), KI-Etikett mit der Person des Klicks.
+    const schranke = modellSchranke(req); if (schranke) return schranke;
+    if (!(await holenReservieren())) return NextResponse.json({ ok: false, error: 'Gerade erst geholt — in ein paar Minuten wieder.' }, { status: 429 });
+    const r = await briefingHolen({ person: zugang.person });
     return NextResponse.json({ ok: true, ...r });
   }
 

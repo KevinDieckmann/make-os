@@ -14,8 +14,8 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { WELT } from '@/lib/make-one/design';
 import { useRuhig } from '../kugel/Kugel';
 import { starteErde, type ErdeBogen, type ErdeMotor, type ErdeOrt, type OrtAmSchirm } from './erde-motor';
-import { blickVoll, type Blick, type Qualitaet, type Stufe, type Vec3 } from './geo';
-import { weltNetzKoordinaten } from './orte';
+import { blickVoll, type Blick, type Qualitaet, type Stufe, type Vec3 } from '@/lib/welt/geo';
+import { weltNetzKoordinaten } from '@/lib/welt/orte';
 
 /** Wo die Bilder liegen (public/welt) — eigene Dateien, keine fremde Adresse. */
 export const WELT_BILDER = '/welt';

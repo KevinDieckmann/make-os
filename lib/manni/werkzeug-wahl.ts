@@ -38,11 +38,24 @@ export interface ManniBereich {
  */
 const W = (...alt: string[]) => new RegExp(`(?<![\\p{L}\\p{N}])(?:${alt.join('|')})`, 'iu');
 const E = '(?![\\p{L}\\p{N}])';
+/** Irgendwo im Wort (19.12.): Zusammensetzungen wie „Fokusblock“, „Jahresziele“, „Sportblock“ — `W` verlangt den Wortanfang. */
+const T = (...alt: string[]) => new RegExp(`(?:${alt.join('|')})`, 'iu');
+/** Eines von mehreren Mustern. */
+const ODER = (...r: RegExp[]) => new RegExp(r.map(x => `(?:${x.source})`).join('|'), 'iu');
 
 export const MANNI_BEREICHE: readonly ManniBereich[] = [
   // Vision Control (13.12.): das Lagebild der Firma — je Bereich das wichtigste Lese-Werkzeug, damit Manni alles in EINER Runde parallel holt.
   { id: 'lagebild', muster: W('lagebild', 'lage der firma', 'was ist los', 'wie stehen wir', 'wie steht die firma', 'überblick', 'ueberblick', 'gesamtbild', 'was ist dran', 'was brennt', 'was hängt', 'was haengt', 'liegen geblieben'),
     werkzeuge: ['was_haengt', 'business_index', 'aufgaben_lage', 'rechnungen_lage', 'angebote_lage', 'mandate_lage', 'sales_lage', 'vertrieb_woche', 'pipeline', 'heads_lage', 'prozesse_lage'] },
+  // 19.12. (Prüfung „Was kann Manni“): das Lagebild im Modus Privat — der Satz, den die Bühne selbst vorschlägt („Wie war meine Woche?“), ging ins Leere.
+  { id: 'lagebild-privat', muster: W('wie war (meine|unsere|die) woche', 'wie war (mein|unser|der) tag', 'wie geht.s uns', 'wie stehen wir', 'was ist los', 'überblick', 'ueberblick', 'was steht an', 'was liegt an', 'wie läuft', 'wie laeuft', 'privat-?score', 'was ist dran'),
+    werkzeuge: ['heute_lage', 'routinen_lage', 'aufgaben_lage', 'termine_lesen', 'haushalt_stand', 'familie_lage', 'einkauf_lage', 'gesundheits_index', 'planung_lage'] },
+  // 19.12.: Produkte & Leistungen lesen (Katalog über die Stammdaten) — „Welche Produkte haben wir?“ bekam vorher kein Werkzeug.
+  { id: 'produkte', muster: W('produkt', 'leistung', 'preisliste', `preise?${E}`, `pakete?${E}`, 'sortiment', 'portfolio', 'angebotspalette'),
+    werkzeuge: ['stammdaten_lage', 'angebote_lage', 'mandate_lage', 'crm_vorschlag'] },
+  // 19.12.: Meeting nachbereiten — was ein Gespräch ergeben hat (Meeting-Agent über run_agent, Termin dazu, Wissen).
+  { id: 'meeting', muster: W('meeting', 'transkript', 'protokoll vo[mn]', 'was hat .{1,60} ergeben', 'nachbereit', 'call mit', 'gespräch mit', 'gespraech mit'),
+    werkzeuge: ['termine_lesen', 'run_agent', 'termin_verknuepfen', 'suche_wissen', 'notiz_anlegen'] },
   { id: 'vertrieb', muster: W(`leads?${E}`, `deals?${E}`, 'pipeline', 'angebot', 'power ?hour', 'kund', 'kontakt', 'firm', 'anruf', 'telefon', `crm${E}`, 'markttraktion', 'vertrieb', `sales${E}`, 'akquise', 'qualifizier', 'nachfass', 'follow[- ]?up', 'mandat', 'ansprache', 'übergeb', 'chance', `sql${E}`, `mql${E}`, 'win ?rate', 'brevo', 'wer ist (heute |gerade |jetzt )?dran'),
     // Die ersten 13 passen neben den Kern — darunter alle, die es NUR bei Manni gibt (notieren, Deal, übergeben, Kontakt suchen, Wochenbericht);
     // was danach kommt, haben auch die Heads (Sales, Kundenerfolg) und rückt nur nach, wenn Platz ist (genannte Gegenstände: VERTRIEB_VORNE).
@@ -57,11 +70,14 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
   { id: 'crm-pflege', muster: W('dublette', 'datenqualit', 'stammdaten', 'import', 'verbindungsprüf', 'ablage', `pdf${E}`),
     werkzeuge: ['datenqualitaet', 'stammdaten_lage', 'crm_datei_lesen', 'crm_vorschlag'] },
   { id: 'finanzen', muster: W('rechnung', 'zahlung', 'kontostand', `konto${E}`, 'liquidit', 'umsatz', 'kosten', 'planposten', `abos?${E}`, 'miete', 'gehalt', 'monatsabschluss', `bwa${E}`, `cash${E}`, 'runway', 'finanz', 'business-index', `dso${E}`, 'gewinn', 'jahresziel', 'controlling',
-      'mahn', 'bezahlt', 'offene[nr]? posten', 'forderung', 'überweis', 'ueberweis', 'liquiplan', 'zahlungseingang'),
+      'mahn', 'bezahlt', 'offene[nr]? posten', 'forderung', 'schuld', 'außenstä', 'aussenstae', `geld${E}`, 'nicht gezahlt', 'zahlt nicht', 'überweis', 'ueberweis', 'liquiplan', 'zahlungseingang'),
     // 18.12.: rechnungen_lage zuerst (Kennungen für stellen/mahnen/bezahlt), mandate_lage für den Rechnungsentwurf aus einem Mandat.
     // 18.12. (A2): finanzen_lage direkt danach — Kasse, Liquidität, Forderungen, Fälligkeiten, Monatsstand in EINEM Aufruf, alles gerechnet.
     werkzeuge: ['rechnungen_lage', 'finanzen_lage', 'business_index', 'mandate_lage', 'setze_kontostand', 'erfasse_rechnung', 'erfasse_zahlung', 'erfasse_planposten', 'monatsabschluss_erfassen', 'setze_ziele', 'gesellschaften_lesen'] },
-  { id: 'haushalt', muster: W('haushalt', 'privat', 'buchung', 'ausgaben', 'sparquote', 'lebensmittel', 'lieferdienst', 'einkommen', 'fixkosten', 'budget'),
+  // 19.12.: Geld-Wörter dazu (Rechnung, Konto, Abo, Miete …) — im Modus Privat fällt `finanzen` weg, sonst erreichte kein Satz die Haushalts-Werkzeuge.
+  // Im Modus Business fällt `haushalt` weg (./modus.ts) — dort bleiben diese Wörter beim Bereich finanzen.
+  { id: 'haushalt', muster: W('haushalt', 'privat', 'buchung', 'ausgaben', 'sparquote', 'lebensmittel', 'lieferdienst', 'einkommen', 'fixkosten', 'budget',
+      'rechnung', `geld${E}`, 'kontostand', `konto${E}`, `abos?${E}`, 'abonnement', 'miete', 'bezahl', 'finanz', 'kosten', 'kostet', 'überweis', 'ueberweis', 'versicherung', 'strom', 'nebenkosten', 'sparen', 'gespart', 'monat (finanziell|im geld)'),
     werkzeuge: ['haushalt_stand', 'haushalt_buchungen', 'haushalt_zuordnen', 'haushalt_rechnung_bezahlt', 'haushalt_rechnung_erfassen'] },
   { id: 'gesundheit', muster: W('gesundheit', 'schlaf', 'geschlafen', 'recovery', `hrv${E}`, 'ruhepuls', `puls${E}`, 'training', `sport${E}`, 'routine', 'journal', `haut${E}`, 'juck', `schub${E}`, 'streak', 'sauber', 'rückfall', 'verlangen', 'vital', 'tagesform', 'dankbar', 'stimmung', 'energie', 'müde', 'trainingsplan', 'wettkampf', 'marathon', 'hyrox', 'taper', 'laufen gehen', 'war laufen', 'gehe laufen', 'lauftraining', 'joggen', 'gym'),
     // 18.12. (A7): routinen_lage (was heute offen ist) vor hake_routine, training_eintragen (Einheit von Hand) nach dem Trainingsplan.
@@ -72,22 +88,27 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
   // 18.12. (A7): Familie & Partnerschaft — nur im Modus Privat (lib/manni/modus.ts); „Partner“ meint hier die Partnerschaft.
   { id: 'familie', muster: W('familie', 'partnerschaft', 'partner(in)?', 'vereinbarung', `dates?${E}`, 'date-idee', `paar${E}`, 'beziehung', 'geburtstag', 'jahrestag', 'wir zwei', 'zweisamkeit', 'paar-?gespräch', 'paargespräch'),
     werkzeuge: ['familie_lage', 'familie_eintrag'] },
-  { id: 'kalender', muster: W('termin', 'kalender', `block${E}`, 'blöcke', 'einplan', `plane?n?${E}`, 'fokuszeit', 'zeitfenster', `uhr${E}`, 'übermorgen', 'nachmittag', 'vormittag', 'absag', 'einlad', 'meeting', 'treffen'),
+  { id: 'kalender', muster: ODER(W('termin', 'kalender', `block${E}`, 'blöcke', 'einplan', `plane?n?${E}`, 'fokuszeit', 'zeitfenster', `uhr${E}`, 'übermorgen', 'nachmittag', 'vormittag', 'absag', 'einlad', 'meeting', 'treffen', 'zeit blocken', 'zeit für', 'zeit fuer'),
+      // 19.12.: „Fokusblock“, „Sportblock“, „Arbeitsblock“, „Kundentermin“ — Zusammensetzungen.
+      T('\\p{L}{2,}block', '\\p{L}{2,}termin')),
     // 18.12.: Termine lesen und als Karte vorbereiten (anlegen · verschieben · absagen); Wörter absag, einlad, meeting, treffen dazu.
     werkzeuge: ['termin_vorbereiten', 'termine_lesen', 'plan_block', 'kapazitaet_lage', 'termin_verknuepfen'] },
-  { id: 'aufgaben', muster: W('aufgabe', 'todo', 'to-do', 'erledig', 'projekt', 'unterlage', 'datei', 'dokument', 'überfällig', 'ueberfaellig', 'verschieb', 'priorit', 'zuweis', 'zuständig', 'was steht an', 'abhak', `hak${E}`, 'umhäng', 'umhaeng'),
+  { id: 'aufgaben', muster: W('aufgabe', 'todo', 'to-do', 'erledig', 'projekt', 'unterlage', 'datei', 'dokument', 'überfällig', 'ueberfaellig', 'verschieb', 'priorit', 'zuweis', 'zuständig', 'was steht an', 'abhak', `hak${E}`, 'umhäng', 'umhaeng',
+      // 19.12.: getrennte Verbform „Hake die Meditation ab“, „Hak das mal ab“.
+      `hak(e|t|en)?\\s.{1,60}?\\sab${E}`),
     // A5b (18.12.): Projekt-Struktur lesen, umhängen, Projekt/Listen anlegen.
     werkzeuge: ['aufgaben_lage', 'aufgabe_aendern', 'projekt_struktur', 'aufgabe_verschieben', 'was_haengt', 'projekt_anlegen', 'aufgabe_an_zoe', 'projekt_unterlagen', 'datei_lesen'] },
   // A5b (18.12.): „Heute“ — Top 3 und Briefing lesen, Top 3 festlegen.
   { id: 'heute', muster: W('top ?-?3', 'top drei', 'briefing', 'tagesstart', 'tag starten', 'mein(en)? tag', 'heute (an|dran|wichtig)', 'was steht heute', 'prioritäten (für )?heute', 'prioritaeten (fuer )?heute'),
     werkzeuge: ['heute_lage', 'top3_festlegen', 'aufgaben_lage'] },
-  { id: 'planung', muster: W('ziel', 'meilenstein', `fokus${E}`, `okr${E}`, 'quartal', 'kapazit', 'routine'),
+  // 19.12.: „Jahresziele“, „Quartalsziel“ — Ziele auch in Zusammensetzungen (vorher traf nur „Ziel…“ am Wortanfang, Privat las gar keine Ziele).
+  { id: 'planung', muster: ODER(W('ziel', 'meilenstein', `fokus${E}`, `okr${E}`, 'quartal', 'kapazit', 'routine', 'nordstern', 'vision'), T('\\p{L}{2,}ziel')),
     // A5a (18.12.): Planung und Kapazität lesen.
     werkzeuge: ['setze_meilenstein', 'setze_fokus', 'setze_ziele', 'planung_lage', 'kapazitaet_lage'] },
   // 18.12.: das Gedächtnis (fakt_merken, frag_gedaechtnis) wohnt hier statt im Kern.
   { id: 'wissen', muster: W('notiz', `brain${E}`, 'vault', 'obsidian', 'protokoll', 'wissen', 'offene frage', 'merk', 'gedächtnis', 'gedaechtnis', 'erinner'),
     werkzeuge: ['suche_wissen', 'fakt_merken', 'frag_gedaechtnis', 'notiz_anlegen', 'notiz_ergaenzen'] },
-  { id: 'inbox', muster: W('e-?mails?', `mails?${E}`, 'postfach', 'inbox', 'posteingang', 'nachricht', 'geschrieben', 'antwort', 'zurückschreib', 'zurueckschreib'),
+  { id: 'inbox', muster: W('e-?mails?', `mails?${E}`, 'postfach', 'whats-?app', `chats?${E}`, 'inbox', 'posteingang', 'nachricht', 'geschrieben', 'antwort', 'zurückschreib', 'zurueckschreib'),
     // 18.12.: Antwort als Entwurf per Satz (Karte im Stapel); Wörter antwort, zurückschreib dazu.
     // A5b (18.12.): Inbox-Lage ohne Text Dritter und Handgriffe (erledigen · später · in Aufgabe …).
     werkzeuge: ['inbox_lage', 'lies_postfach', 'inbox_aktion', 'mail_antwort_vorbereiten'] },
@@ -125,6 +146,10 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
       // 18.12. (A3): netzwerk-runde · event-vorbereiten · event-nachbereiten.
       'netzwerk-?runde', 'kontakte pflegen', 'events? (vor|nach)bereiten', '(vor|nach)bereitung (des|vom|für das) event',
       // 18.12. (A5b): inbox-durchgang(-privat) · tag-starten(-privat).
+      // 19.12.: Absicht = Verb + Gegenstand, egal in welcher Reihenfolge („Mach den Monatsabschluss“, „Lass uns die Mahnungen machen“, „Bereite das Event morgen vor“).
+      '(mach|starte?|lass uns|machen wir|bereite?)\\s.{0,40}?(monatsabschluss|mahnung|mahnlauf|power ?hour|follow[- ]?ups|pipeline|wochenplanung|check-?in)',
+      '(monatsabschluss|mahnungen|follow[- ]?ups|power ?hour)\\s.{0,30}?(machen|starten|durchgehen)',
+      'bereite?\\s.{0,40}?events?\\s.{0,30}?vor', 'events?\\s.{0,30}?(vorbereiten|nachbereiten)',
       'inbox[- ]?(durchgang|zero)', 'inbox (mit mir )?durch', 'mails? (mit mir )?durch', 'posteingang (mit mir )?durch', 'tag starten', 'starte?n? (den|meinen|unseren) tag', 'tagesstart', 'top ?-?3 festlegen'),
     werkzeuge: ['ablauf_lage', 'ablauf_weiter', 'ablauf_starten'] },
 ];
@@ -195,7 +220,9 @@ export function manniWerkzeugWahl(e: WahlEingabe): { namen: string[]; bereiche: 
   if (e.anhang) nimm('datei_lesen');
   if (e.ablauf) for (const n of ['ablauf_weiter', 'ablauf_lage', 'ablauf_starten']) nimm(n);
   const getroffen = bereicheFuer(e.text, e.frueher ?? [], e.bezug);
-  const bereiche = (e.crmGenannt && !getroffen.includes('vertrieb') ? [...getroffen, 'vertrieb'] : getroffen).filter(id => werkzeugBereichImModus(id, e.modus));
+  const bereiche = (e.crmGenannt && !getroffen.includes('vertrieb') ? [...getroffen, 'vertrieb'] : getroffen).filter(id => werkzeugBereichImModus(id, e.modus) && (id !== 'lagebild-privat' || e.modus === 'privat'));
+  // 19.12. (Prüfung „Was kann Manni“): trifft nichts, nie nur den Kern — im Vision-Modus das Lagebild des Modus, damit Manni wenigstens nachsehen kann.
+  if (!bereiche.length && e.modus) bereiche.push(e.modus === 'privat' ? 'lagebild-privat' : 'lagebild');
   const listen = bereiche.map(id => {
     const b = MANNI_BEREICHE.find(x => x.id === id)!;
     // Vorne: das Lese-Werkzeug des Bezugs; nennt die Frage einen Eintrag der Markttraktion, danach crm_vorschlag (der Weg „dort festhalten“).
