@@ -442,13 +442,13 @@ export function aktionWerkzeugDef(o: { sicht?: KatalogSicht; bereiche?: readonly
   const wo = o.sicht === 'privat' ? ' im Privat-Bereich' : o.sicht === 'business' ? ' im Business' : '';
   return {
     name: AKTION_WERKZEUG,
-    description: `Bereitet EINE Aktion in MAKE OS${wo} vor und legt sie als Karte zum Ja in den Freigabe-Stapel — es ändert selbst nichts. Nutze das, wenn die Person etwas angelegt, geändert, gestellt, verschickt oder weggenommen haben will, wofür du kein eigenes Werkzeug hast. Nenne danach in einem Satz, was genau passiert (bei „aussen“/„geld“/„loeschen“: Empfänger, Betrag bzw. was wegfällt), und frag nach dem Ja. Kennungen nie raten — erst mit dem genannten Lese-Werkzeug nachsehen. Katalog:\n${k.text}`,
+    description: `Bereitet EINE Aktion in MAKE OS${wo} vor und legt sie als Karte zum Ja in den Freigabe-Stapel — es ändert selbst nichts. Nutze das, wenn die Person etwas angelegt, geändert, gestellt, verschickt oder weggenommen haben will, wofür du kein eigenes Werkzeug hast. Nenne danach in einem Satz, was genau passiert (bei „aussen“/„geld“/„loeschen“: Empfänger, Betrag bzw. was wegfällt), und frag nach dem Ja. Vorlage zuerst: fülle die Felder fertig aus (naheliegende Werte aus Gespräch, Datensatz und Vorlagen), statt vorher zu fragen — die Person ändert an der Karte. Kennungen, Empfänger und Beträge nie raten — erst mit dem genannten Lese-Werkzeug nachsehen, sonst fragen. Katalog:\n${k.text}`,
     input_schema: {
       type: 'object',
       properties: {
         aktion: { type: 'string', enum: k.ids, description: 'Kennung aus dem Katalog' },
         felder: { type: 'object', description: 'Die Felder der Aktion laut Katalog', additionalProperties: true },
-        begruendung: { type: 'string', maxLength: 400, description: 'Warum — ein Satz, steht an der Karte (optional)' },
+        begruendung: { type: 'string', maxLength: 400, description: 'Warum — ein Satz, steht an der Karte (optional). Hast du etwas angenommen, steht es hier: „Angenommen: …“' },
         nur_felder: { type: 'boolean', description: 'true = nichts vorbereiten, nur die Felder dieser Aktion nennen (für Aktionen, die im Katalog nur mit Titel stehen)' },
       },
       required: ['aktion', 'felder'],

@@ -596,3 +596,12 @@ laufend}` nur Business über `ROUTEN_BEREICH`“. Geblieben ist: die festen CEO-
   `rechte: 'aussen'`; beim Klick frisch geprüft (andere Adresse/anderes Gespräch → 409) und über DIESELBE Route wie der Knopf gesendet (`/api/brevo/senden`,
   `/api/whatsapp/senden`, `anfrageId` = Kennung der Karte) — nie `trotzdem`, nie die „Anwalt“-Bestätigung. Änderbar nur `nachricht` (freier WhatsApp-Text).
   Werkzeug-Wahl: eigener Bereich `kanaele` (nur Modus Business). Kein zweiter Sendeweg bauen.
+
+## Vorlage zuerst (19.12., Kevin: „Manni bereitet alles immer als Vorlage vor — macht in 80 % der Fälle Sinn“)
+- **Grundregel für jeden Bereich und beide Modi:** Manni bereitet zuerst eine fertige Vorlage vor (Karte im Freigabe-Stapel bzw. Entwurf am Datensatz, sonst Text
+  in der Antwort) und fragt nicht vorher. Die Karte ist die Rückfrage — sie ändert nichts bis zum Ja und lässt sich an der Karte ändern.
+- EINE Stelle: `lib/manni/vorlage-zuerst.ts` (`vorlageZuerstSatz`, rein, hängt nur am Namen → stabiler Teil des Auftrags in `app/api/kimmi/route.ts`).
+  Annahmen nennt Manni in einer Zeile „Angenommen: …“ (`ANNAHME_ANFANG`), in der Antwort und in der `begruendung` der Karte.
+- **Nie geraten** wird bei `VORLAGE_NIE_RATEN` (Empfänger, Betrag/Preis, Kennung, Gesellschaft, was gelöscht wird) — das erzwingen weiter die Werkzeuge selbst
+  („Rückfrage nötig: …“). Diese Ablehnungen nie lockern, um „Vorlage zuerst“ zu erfüllen.
+- Neues Werkzeug, das eine Karte vorbereitet → Name in `VORLAGE_WERKZEUGE` (kimmi-Route). Wächter `tests/manni-vorlage-zuerst.test.ts`.

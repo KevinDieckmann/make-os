@@ -41,6 +41,7 @@ export const NEUIGKEITEN: readonly Neuigkeit[] = [
     abschnitte: [
       { art: 'neu', punkte: [
         { text: 'Der Assistent heißt jetzt Manni und hat eine eigene Figur. Eure bisherigen Gespräche, Vorschläge und Merksätze sind alle noch da.', bereich: 'alle' },
+        { text: 'Vorlage zuerst: Manni bereitet alles gleich fertig vor, statt erst zu fragen. Was er dabei angenommen hat, steht in einer Zeile dabei; ihr ändert es an der Karte oder gebt es frei. Nachgefragt wird nur, wenn Empfänger, Betrag oder der gemeinte Eintrag unklar sind.', bereich: 'alle', weg: '/os/manni' },
         { text: 'Vision Control: links das Gespräch mit Manni, in der Mitte die Ansicht, über die ihr sprecht, rechts was heute wichtig ist und was auf euer Ja wartet.', bereich: 'business', weg: '/os/manni' },
         { text: 'Manni kennt jetzt offene und überfällige Rechnungen, was gerade hängt, den Vertriebs-Wochenbericht und den Stand der Newsletter und Mailings.', bereich: 'business', weg: '/os/manni' },
         { text: 'Gespräche wie in einem Chat-Programm: Verlauf, „Neu“, eine Liste früherer Gespräche, und jede Antwort lässt sich kopieren, noch einmal stellen oder vorlesen.', bereich: 'business', weg: '/os/manni' },

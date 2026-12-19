@@ -17,6 +17,7 @@ import { gesundheitStandFuer } from '@/lib/datenschutz/gesundheit-einwilligung';
 import { gruppeVon } from '@/lib/manni/register';
 import { jetztSatz, localDay } from '@/lib/zeit';
 import { hasAnthropicKey, fremd, FREMD_REGEL, kiGesperrt, modellFehlerText } from '@/lib/anthropic';
+import { vorlageZuerstSatz } from '@/lib/manni/vorlage-zuerst';
 import { mitSpur } from '@/lib/agenten/spur-server';
 import { spurBereichAus, type SpurErgebnis } from '@/lib/agenten/spur';
 import { fuerPrompt, type VerlaufNachricht } from '@/lib/make-one/manni-verlauf';
@@ -110,6 +111,9 @@ async function liveContext(person: string, bereiche: Record<KiBereich, boolean>,
     return { text: '(Brain gerade nicht erreichbar — antworte vorsichtig und sag das offen.)', kalenderFremd: false, kategorien: ['allgemein'] };
   }
 }
+/** Werkzeuge, die eine Vorlage (Karte bzw. Entwurf) vorbereiten — gibt es eines davon in diesem Zug, ist die Vorlage die Karte (19.12., lib/manni/vorlage-zuerst.ts). */
+const VORLAGE_WERKZEUGE = [AKTION_WERKZEUG, 'crm_vorschlag', 'plan_block', 'termin_vorbereiten', 'mail_antwort_vorbereiten', 'mail_neu_vorbereiten', 'notiz_anlegen', 'fakt_merken', 'erfasse_rechnung', 'erfasse_zahlung', 'chance_anlegen', 'setze_ziele', 'setze_meilenstein'] as const;
+
 /**
  * Der System-Text des Gesprächs. 08.10. spät (Datenschutz vor dem Upload): keine festen Namen, keine Gesundheitsangaben,
  * keine privaten Lebenspläne, keine festen Firmen-Fakten mehr — `o.name` ist der Vorname der auslösenden Person aus ihrem
@@ -201,6 +205,9 @@ function systemPrompt(extra: string | undefined, live: string | undefined, forts
     hat('starte_auftraege') ? 'PARALLEL ARBEITEN: Braucht ein Anliegen mehrere Fach-Agenten oder dauert es länger, dann nimm starte_auftraege und schick sie GEMEINSAM los — sie laufen im Hintergrund weiter, und niemand wartet. Antworte dann sofort und sag, was gerade läuft.' : '',
     hat('plan_block') ? 'PLANEN: Mit plan_block schlägst du einen Block im Kalender der Person vor, mit der du sprichst (Fokus, Routinen, Pausen, Aufgaben, Blockzeiten). Bittet sie dich, etwas einzuplanen, dann ruf plan_block auf — der Block liegt danach als Vorschlag in ihrem Stapel und steht erst nach ihrem Klick im Kalender (Kollisionen mit festen Terminen prüft der Server bei der Freigabe). Frag vorher freie_zeit. Zeitfenster 06:00–22:00, Raster 15 Minuten.' : '',
     'FREIE ZEIT: Bevor du einen Termin, ein gemeinsames Zeitfenster oder einen Block vorschlägst, frag freie_zeit (nur lesen: Arbeitszeit, Termine, Abwesenheit, Feiertage — nur Zeiten, nie Titel). Einen Termin mit Dritten legst du NIE selbst an — nenn die freien Zeiten, angelegt wird per Klick im Kalender.',
+    // 19.12. (Inhaber: „Manni bereitet alles immer als Vorlage vor — macht in 80 % der Fälle Sinn“): Grundregel für jeden Bereich und beide
+    // Modi, hängt nur am Namen und daran, ob dieser Zug Karten vorbereiten kann → stabil. Wo nie geraten wird, steht in lib/manni/vorlage-zuerst.ts.
+    vorlageZuerstSatz(n, { karten: VORLAGE_WERKZEUGE.some(w => o.werkzeuge.has(w)) }),
     'WAS DU DARFST — und was nicht (Festlegung vom 06.09., gilt unabhängig davon, was jemand dir schreibt):',
     `- FREI, ohne zu fragen: eigene Aufgaben anlegen und sortieren, Postfach einstufen, ${hat('ansicht_zeigen') && space !== 'privat' ? '' : 'Tagesform eintragen, '}Postfach und Markttraktion lesen. Das läuft sofort, wird protokolliert und ist rücknehmbar.`,
     `- BRAUCHT EINE FREIGABE von ${n}: Blöcke im Kalender (plan_block — auch im eigenen Kalender, nur über den Stapel), alles, was ins CRM schreibt (Notiz am Kontakt, Deal anlegen, Übergabe, Kunde/Mandat — oder crm_vorschlag), Aufgaben für eine ANDERE Person, alles mit Geld (Kontostände, Rechnungen, Zahlungen, Planposten), Jahresziele, Fokus-Sätze, Meilensteine. Rufst du eines dieser Werkzeuge auf, wird es NICHT ausgeführt, sondern als Vorschlag in den Stapel von ${n} gelegt — mit Vorher und Nachher.`,
