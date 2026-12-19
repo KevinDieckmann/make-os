@@ -110,9 +110,12 @@ export function FreigabenListe({ space, onZahl, ueberschrift = true, titel = LIS
   return (
     <div ref={wurzel} aria-busy={karten === null && !fehler} style={{ display: 'grid', gap: 10 }}>
       {ueberschrift && (
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-          <Erklaert erklaerung={erklaerung} name={titel}><h2 style={titelStil}>{titel}{offen ? ` · ${offen}` : ''}</h2></Erklaert>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', columnGap: 8, rowGap: 0 }}>
+          {/* Titel und „i“ bleiben zusammen (nie umbrochen); reicht der Platz nicht, rücken „Durchgehen · Alle“ geschlossen in die nächste Zeile. */}
+          <span style={{ flex: '0 0 auto', display: 'inline-flex', alignItems: 'center', whiteSpace: 'nowrap' }}>
+            <Erklaert erklaerung={erklaerung} name={titel}><h2 style={{ ...titelStil, whiteSpace: 'nowrap' }}>{titel}{offen ? ` · ${offen}` : ''}</h2></Erklaert>
+          </span>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginLeft: 'auto' }}>
             {offen > 0 && durchgangArt(space) && (
               <button type="button" onClick={() => void durchgehen()} disabled={!!durchgang.laeuft} aria-busy={durchgang.laeuft} title={`${ASSISTENT_NAME} zeigt Karte für Karte — das Ja bleibt dein Klick`}
                 style={{ ...textKnopf, opacity: durchgang.laeuft ? 0.6 : 1 }}>{durchgang.laeuft ? 'Startet …' : 'Durchgehen'}</button>
