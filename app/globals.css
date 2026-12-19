@@ -1914,3 +1914,9 @@ html[data-ui-stimmung] .ui-seite > .ui-kopf::after { content: ''; position: abso
 .vision-bilanz-zahl { display: grid; gap: 4px; padding: 10px 12px; border-radius: 13px; background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.06); }
 /* Austritt des Lichtstroms am Rand des Gesprächs: ein kleiner Lichtpunkt auf der Kante (Prüf-Schleife 19.12.). */
 html[data-mission='an'][data-vision-lage='arbeit'] .mission-dock, html[data-mission='an'][data-vision-lage='entscheidung'] .mission-dock { box-shadow: inset -1px 0 0 color-mix(in srgb, var(--vision-akzent, #21B5AA) 22%, transparent); }
+
+/* Vision Control › Stadt-Blick (19.12.): sanftes Einblenden; Orte leuchten ruhig (nicht bei „weniger Bewegung“). */
+@keyframes vision-einblenden { from { opacity: 0; } to { opacity: 1; } }
+@keyframes stadt-pin-puls { 0%, 100% { opacity: 1; } 50% { opacity: .72; } }
+.stadt-pin { animation: stadt-pin-puls 3.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .stadt-pin { animation: none; } [data-stadt-blick] * { transition: none !important; animation: none !important; } }

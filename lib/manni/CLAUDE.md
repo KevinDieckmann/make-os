@@ -395,3 +395,13 @@ laufend}` nur Business über `ROUTEN_BEREICH`“. Geblieben ist: die festen CEO-
   gelesen nur `tagesbilanzLesen`; Karte `AbendBilanz` ersetzt abends das Morgen-Briefing (nur Zahlen und eigene Einträge, keine KI).
 - **Grafik:** Handlungen (Senden, Ja, Links) im Ton des Modus über `AKZENT_MODUS` (design.ts, `var(--vision-akzent)` — nie mit Alpha verketten); die Erde nimmt im Privat-Modus
   `WELT_PRIVAT` (`Erde ton=…`, Motor `setzeFarben` ohne Neustart). Listen der rechten Spalte rollen in sich mit weichem Auslauf (`.vision-auslauf`).
+
+## Stadt-Blick (19.12.; Wächter `tests/welt-stadt.test.ts`)
+- **Städte als Daten** in `lib/welt/staedte.json` (Orte mit Lage, Ausschnitt in Metern, kurzen öffentlich bekannten Fakten; Dienste mit Lizenz), rein gelesen über
+  `lib/welt/staedte.ts` (`STAEDTE`, `imBild`/`ausBild` in Web-Mercator, `faktDesTages`, `ortImText`, `bildAdresse`). Nie Personen, Firmen, Hausnummern, keine Wohn-Marke —
+  welche Stadt eine Instanz zeigt, entscheidet allein, ob ihre Luftbilder liegen.
+- **Luftbilder** (offene Orthophotos, `<ort>-8k.jpg` + `<ort>-2k.jpg`) lädt jede Instanz selbst: `node scripts/welt-bilder-laden.mjs [--stadt] [--nur a,b] [--neu]` nach
+  `MAKE_OS_WELT_BILDER` bzw. `<Arbeitsordner>/.welt-bilder` (gitignored, nie `public/`, nie Repo). Ausgeliefert NUR über `GET /api/welt/stadt` (Haushalt; Pfad nur aus
+  Kennungen des Verzeichnisses über `bildPfad`). Neuer Ort = Zeile in staedte.json + Skript mit `--nur <id>`.
+- **Oberfläche:** `components/os/manni/StadtBlick.tsx` (Dialog über der Hülle, Ereignis `stadtBlickOeffnen`), Briefing-Schritt „Ort des Tages“ und Knopf in der Ruhe
+  (`MorgenBriefing.tsx`), Kapitel `stadt` im Briefing (Feed der Stadt, Orte auf den Platz genau). Farben nur `STADT_BLICK` (design.ts).

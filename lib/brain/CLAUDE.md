@@ -73,3 +73,9 @@ Ausgelagert aus der Projekt-`CLAUDE.md` (21.11.2026, Text unverändert). Die Ker
 - **Alle Obsidian-Infos:** Notizen haben einen EIGENEN Deckel (`NOTIZ_DECKEL`, zählt nicht gegen `PUNKTE_DECKEL`), Links bis `NOTIZ_LINKS_MAX`; Wikilinks aus Rumpf UND
   YAML-Kopf (`verweise` in lib/manni/vault.ts, ≤ 200), aufgelöst über Titel und Pfad (`notizZiele` in kugel-server.ts, nur unter SICHTBAREN Notizen). Notiz-Punkte tragen
   zusätzlich `gruppe` (Ordner-Bereich `bereichVon`) und `tags` (`tagsSaeubern`) — nie Text. Sicht-Regel unverändert an der einen Filterstelle `kugelPunkteFuer`.
+- **Wie Obsidian lesen (19.12., zwei Prüfrunden; Wächter `tests/brain-obsidian-graph.test.ts` mit erfundenem Mini-Vault):** Links und Stichworte NUR über `lib/brain/obsidian-text.ts`
+  (`wikiVerweise` · `mdVerweise` · `textTags`, ohne Code/Kommentare, `[[X\|Anzeige]]` in Tabellen, `[t](Pfad.md)`, `#tag` im Text; `Notiz.mdVerweise`/`textTags` optional).
+  Auflösung `notizZiele(link, quelle, art)`: `./`/`../` relativ; reiner Name → eigener Ordner, Ordner darüber, Wurzel (Brain vor Doku), kürzester Pfad — nie über die
+  Pfad-Tafel; Namen in NFC. Links ins Leere/Unsichtbare = keine Kante (kein Geisterknoten). Gesundheit auch über `#…` im Text. Gekürzte Verknüpfungen zählt
+  `linksGekuerzt` (Oberfläche nennt sie). Dubletten nur über zwei Wurzeln oder bei gleichem Dateinamen (leere Notizen bleiben Knoten). Netz: `netzSicht` für Filter,
+  `netzFertig(…, budgetMs)` — nie ohne Zeitbudget im Browser rechnen.

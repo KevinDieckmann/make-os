@@ -78,6 +78,9 @@ Altbestände wie bisher, Neues seit dem Update läge dann nur in den Fächern. O
   eingeschränkten `MAKE_OS_KANAL_KEY` (Kopf `x-make-kanal` + `x-make-kanal-art` + Person). Die Middleware nimmt ihn nur von innen und nur für
   diese eine Route an, setzt die Marke `x-make-kanal-ok` — nie der Dienstweg. Ein WhatsApp-„ja“ steht mit Kanal `whatsapp` VOR der Wirkung im
   Entscheidungsprotokoll; Geld/Außenwirkung/Löschen gibt weiter nur der Klick in der Sitzung frei.
+- **Einmal-Schritt Stadt-Blick (optional, Server, nur Kevin):** Luftbilder laden mit `docker compose exec app node scripts/welt-bilder-laden.mjs`
+  (≈ 23 Bilder, je 8–13 MB + Vorschau, zusammen ≈ 300 MB; offene Daten Berlin/Brandenburg). Ziel `MAKE_OS_WELT_BILDER` auf einen beschreibbaren Ordner unter
+  `/srv/make-os/daten` setzen (die App läuft `read_only`), sonst bleibt der Stadt-Blick einfach weg — nichts bricht. Fehlgeschlagene Orte: Befehl erneut, vorhandene werden übersprungen.
 - **Einmal-Schritt am Server (erst auf Kevins Wort):** `openssl rand -hex 32` → Zeile `MAKE_OS_KANAL_KEY=<wert>` in `/srv/make-os/app/.env`
   (Vorlage deploy/env.server.beispiel), dann `docker compose up -d`. Prüfen: HOI › Sicherheit „Telegram/WhatsApp an Manni“ grün.
 - **Ohne die Zeile:** alles wie bisher (Übergang mit MAKE_OS_KEY), HOI gelb. Rückweg: Zeile entfernen + `docker compose up -d`.

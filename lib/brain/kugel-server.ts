@@ -128,39 +128,93 @@ async function notizen(person: string): Promise<RohPunkt[]> {
   const { bestand, darfSehen, sichtAufloesen } = await import('@/lib/manni/vault');
   const b = await bestand();
   const sicht = await sichtAufloesen({ person }); // aus den Konten (09.10.)
-  const sichtbar = b.notizen.filter(n => darfSehen(n, sicht) && !GESUNDHEIT.test(`${n.id} ${n.titel} ${n.anzeige} ${n.stichworte.join(' ')}`));
+  // Gesundheit (Art. 9) auch über Stichworte im TEXT (19.12.: `#gesundheit` im Rumpf ist in Obsidian ein Stichwort wie im Kopf).
+  const sichtbar = b.notizen.filter(n => darfSehen(n, sicht) && !GESUNDHEIT.test(`${n.id} ${n.titel} ${n.anzeige} ${n.stichworte.join(' ')} ${(n.textTags ?? []).join(' ')}`));
   const ziel = notizZiele(sichtbar);
   return sichtbar.map(n => ({
     art: 'notiz' as const, kennung: n.id, titel: n.anzeige, datum: n.geaendert,
     privat: n.scope === 'privat' || n.scope === 'familie' || n.bereich === 'Privat',
     ...(n.scope === 'privat' && n.owner ? { gehoert: n.owner } : {}),
-    gruppe: n.bereich, tags: n.stichworte,
-    links: mit(...n.verweise.map(v => { const z = ziel(v); return z && punktId('notiz', z); })),
+    gruppe: n.bereich, tags: [...n.stichworte, ...(n.textTags ?? [])],
+    links: mit(
+      ...n.verweise.map(v => { const z = ziel(v, n.id); return z && punktId('notiz', z); }),
+      ...(n.mdVerweise ?? []).map(v => { const z = ziel(v, n.id, 'md'); return z && punktId('notiz', z); }),
+    ),
   }));
 }
 
+/** Vergleichsform eines Namens/Pfads: Unicode NFC (macOS legt Dateinamen auch als NFD ab — „Grünewald“ ≠ „Grünewald“), klein, `/` als Trenner. */
+const vergleich = (s: string) => s.normalize('NFC').replace(/\\/g, '/').toLowerCase();
+
 /**
- * Wikilink → Notiz-Kennung wie Obsidian (18.12.): `[[Titel]]` über den Dateinamen, `[[Ordner/Titel]]` über den Pfad relativ zur Wurzel,
- * `[[…/Titel.md]]` ebenso; passt kein Pfad, zählt der letzte Teil als Titel. Nur unter den SICHTBAREN Notizen — ein Link auf eine
- * Notiz, die der Betrachter nicht sieht, wird keine Kante (und verrät sie nicht). Rein, exportiert für den Wächter.
+ * Wikilink/Markdown-Link → Notiz-Kennung wie Obsidian (18.12., geschärft 19.12.):
+ *   · `./X`, `../X` — relativ zum Ordner der verlinkenden Notiz, sonst nichts;
+ *   · Markdown-Link `[t](Pfad.md)` — zuerst relativ zur Notiz, dann wie ein Wikilink;
+ *   · `[[Ordner/Titel]]`, `[[…/Titel.md]]` — Pfad relativ zur Wurzel, mit oder ohne obersten Ordner; sonst das Pfad-ENDE (`[[Unterordner/Titel]]`);
+ *   · `[[Titel]]` über den Dateinamen (nie über die Pfad-Tafel) — gibt es den Namen mehrfach, gewinnt die Notiz im eigenen Ordner, dann in den
+ *     Ordnern darüber, dann dieselbe Wurzel, dann die Wurzel nach Rang (Brain vor Doku), dann der kürzeste Pfad, dann die zuerst gelesene;
+ *   · Namen und Pfade in NFC verglichen, ohne Groß/Klein; `\` am Ende (Tabellen: `[[X\|Anzeige]]`) fällt weg.
+ * Passt kein Pfad, zählt der letzte Teil als Titel. Nur unter den SICHTBAREN Notizen — ein Link auf eine Notiz, die der Betrachter nicht sieht
+ * (oder die es nicht gibt), wird keine Kante (und verrät sie nicht; kein „Geisterknoten“ wie in Obsidian). Rein, exportiert für den Wächter.
  */
-export function notizZiele(notizen: readonly { id: string; wurzel: string; titel: string }[]): (link: string) => string | null {
-  const nachTitel = new Map<string, string>(), nachPfad = new Map<string, string>();
-  for (const n of notizen) {
-    const t = n.titel.toLowerCase();
-    if (!nachTitel.has(t)) nachTitel.set(t, n.id);
+export function notizZiele(notizen: readonly { id: string; wurzel: string; titel: string }[]): (link: string, quelle?: string, art?: 'wiki' | 'md') => string | null {
+  const nachTitel = new Map<string, { id: string; wurzel: string; ordner: string; tiefe: number; rang: number }[]>();
+  const nachPfad = new Map<string, string>();
+  const vollVon = new Map<string, { voll: string; wurzel: string }>();
+  const wurzelRang = new Map<string, number>();
+  notizen.forEach((n, rang) => {
+    if (!wurzelRang.has(n.wurzel)) wurzelRang.set(n.wurzel, wurzelRang.size);
     const rel = n.id.startsWith(`${n.wurzel}/`) ? n.id.slice(n.wurzel.length + 1) : n.id;
     // Kennung = `<wurzel>/<Pfad relativ zum Obsidian-Vault>` (der Vault ist der Ordner ÜBER dem Brain) — Links tragen den Pfad mit oder ohne
     // diesen obersten Ordner, je nachdem, wo der Vault in Obsidian geöffnet ist: beides gilt.
-    const voll = rel.replace(/\.md$/i, '').toLowerCase();
+    const voll = vergleich(rel).replace(/\.md$/, '');
+    vollVon.set(n.id, { voll, wurzel: n.wurzel });
     if (!nachPfad.has(voll)) nachPfad.set(voll, n.id);
     const ohneOben = voll.slice(voll.indexOf('/') + 1);
     if (!nachPfad.has(ohneOben)) nachPfad.set(ohneOben, n.id);
-  }
-  return (link: string) => {
-    const k = link.trim().replace(/\\/g, '/').replace(/^\/+/, '').replace(/\.md$/i, '').toLowerCase();
+    const t = vergleich(n.titel).replace(/\.md$/, ''); // „X.MD“ heißt in Links „X“
+    const ordner = voll.includes('/') ? voll.slice(0, voll.lastIndexOf('/')) : '';
+    nachTitel.set(t, [...(nachTitel.get(t) ?? []), { id: n.id, wurzel: n.wurzel, ordner, tiefe: voll.split('/').length, rang }]);
+  });
+  const ordnerVon = (quelle?: string) => { const v = quelle ? vollVon.get(quelle) : undefined; return v ? { ordner: v.voll.includes('/') ? v.voll.slice(0, v.voll.lastIndexOf('/')) : '', wurzel: v.wurzel } : null; };
+  const relativ = (ordner: string, k: string) => {
+    const teile = ordner ? ordner.split('/') : [];
+    for (const s of k.split('/')) { if (s === '..') { if (!teile.length) return null; teile.pop(); } else if (s && s !== '.') teile.push(s); }
+    return teile.join('/');
+  };
+  const naechster = (kand: { id: string; wurzel: string; ordner: string; tiefe: number; rang: number }[], q: { ordner: string; wurzel: string } | null) => {
+    if (kand.length === 1) return kand[0].id;
+    if (q) {
+      // Eigener Ordner, dann die Ordner darüber (nächster zuerst).
+      let o: string | null = q.ordner;
+      while (o !== null) {
+        const hier = kand.find(c => c.ordner === o && c.wurzel === q.wurzel);
+        if (hier) return hier.id;
+        o = o.includes('/') ? o.slice(0, o.lastIndexOf('/')) : o === '' ? null : '';
+      }
+    }
+    // Dieselbe Wurzel wie die Quelle, dann die Wurzel nach Rang (Brain vor Doku), dann der kürzeste Pfad, dann die zuerst gelesene.
+    const wr = (w: string) => wurzelRang.get(w) ?? Number.MAX_SAFE_INTEGER;
+    return [...kand].sort((a, b) => (q ? Number(b.wurzel === q.wurzel) - Number(a.wurzel === q.wurzel) : 0) || wr(a.wurzel) - wr(b.wurzel) || a.tiefe - b.tiefe || a.rang - b.rang)[0].id;
+  };
+  return (link: string, quelle?: string, art: 'wiki' | 'md' = 'wiki') => {
+    const k = vergleich(String(link ?? '').trim().replace(/\\+$/, '')).replace(/^\/+/, '').replace(/\.md$/, '').trim();
     if (!k) return null;
-    return nachPfad.get(k) ?? nachTitel.get(k) ?? nachTitel.get(k.slice(k.lastIndexOf('/') + 1)) ?? null;
+    const q = ordnerVon(quelle);
+    if (/^\.\.?\//.test(k)) { const r = q ? relativ(q.ordner, k) : null; return r ? nachPfad.get(r) ?? null : null; }
+    if (art === 'md' && q) { const r = relativ(q.ordner, k); const z = r ? nachPfad.get(r) : undefined; if (z) return z; }
+    // Ein Pfad (`Ordner/Titel`) zuerst als Pfad; ein reiner Name NIE über die Pfad-Tafel (19.12., Runde 2): sonst gewann eine Notiz gleichen Namens
+    // ganz oben (bzw. oben in der Doku-Wurzel) vor der im eigenen Ordner.
+    const genau = k.includes('/') ? nachPfad.get(k) : undefined;
+    if (genau) return genau;
+    const titel = k.slice(k.lastIndexOf('/') + 1);
+    const kand = nachTitel.get(titel) ?? [];
+    if (k.includes('/')) {
+      // Pfad-Ende wie Obsidian: `[[Unterordner/Titel]]` passt auf `…/Unterordner/Titel`.
+      const ende = kand.filter(c => (vollVon.get(c.id)?.voll ?? '').endsWith(`/${k}`));
+      if (ende.length) return naechster(ende, q);
+    }
+    return kand.length ? naechster(kand, q) : null;
   };
 }
 

@@ -22,6 +22,7 @@ import { FARBE, VISION, WELT_PRIVAT } from '@/lib/make-one/design';
 import { useMedien } from '../ui';
 import { useRuhig } from '../kugel/Kugel';
 import { WELT_FOKUS_EREIGNIS, briefingBlick, type WeltFokus } from './welt-fokus';
+import { StadtBlick } from './StadtBlick';
 
 const VARIABLEN = ['--vision-akzent', '--vision-glas', '--vision-buehne'] as const;
 
@@ -64,6 +65,7 @@ export function VisionHuelle() {
       {welle > 0 && <div key={welle} className="vision-welle" aria-hidden style={{ background: `radial-gradient(70% 60% at 50% 45%, ${VISION[modus].akzent}33 0%, transparent 70%)` }} />}
       {breit && <Lichtstrom lage={lage} modus={modus} />}
       {handy && <BuehnenBlatt />}
+      <StadtBlick modus={modus} />
     </>
   );
 }

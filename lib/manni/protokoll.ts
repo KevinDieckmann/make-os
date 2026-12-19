@@ -151,8 +151,12 @@ export async function lies(anzahl = 60, opt: { person?: string | null; space?: B
   return (await liesBestaende(await bestaendeFuer(opt))).slice(0, Math.max(1, Math.min(GRENZE, anzahl)));
 }
 
-export async function eintrag(id: string): Promise<Eintrag | null> {
-  return (await liesBestaende(await alleBestaende())).find(x => x.id === id) ?? null;
+/**
+ * Einen Eintrag finden. Mit `person` (19.12., Härtung b) NUR in den Fächern ihres Haushalts und ihrer Sicht (+ Altbestand) — dieselbe Regel wie
+ * `lies`; vorher durchsuchte die Rücknahme ALLE Haushalte und beide Bereiche (eine bekannte Kennung reichte). Ohne Person (Systemlauf) alle.
+ */
+export async function eintrag(id: string, opt: { person?: string | null; space?: Bereich | null } = {}): Promise<Eintrag | null> {
+  return (await liesBestaende(await bestaendeFuer(opt))).find(x => x.id === id) ?? null;
 }
 
 /** Nach erfolgreicher Rücknahme: den Eintrag stempeln, damit es kein zweites

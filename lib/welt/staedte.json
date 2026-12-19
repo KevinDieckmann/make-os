@@ -1,0 +1,44 @@
+{
+  "_hinweis": "Reine Geografie und öffentlich bekannte Fakten (19.12.2026). Keine Personen, keine Adressen von Menschen, keine Firmen. Bilder lädt jede Instanz selbst: node scripts/welt-bilder-laden.mjs (offene Luftbilder, Lizenz je Dienst unten).",
+  "dienste": {
+    "berlin": { "url": "https://gdi.berlin.de/services/wms/truedop_2024", "ebene": "truedop_2024", "lizenz": "Datenlizenz Deutschland – Zero – Version 2.0", "nachweis": "Luftbild: Geoportal Berlin / Digitale farbige TrueOrthophotos 2024" },
+    "brandenburg": { "url": "https://isk.geobasis-bb.de/mapproxy/dop20c/service/wms", "ebene": "bebb_dop20c", "lizenz": "Datenlizenz Deutschland – Namensnennung – Version 2.0", "nachweis": "© GeoBasis-DE/LGB, dl-de/by-2-0" }
+  },
+  "staedte": [
+    {
+      "id": "berlin",
+      "name": "Berlin",
+      "lat": 52.52,
+      "lon": 13.4,
+      "karte": { "bild": "berlin-stadt", "dienst": "berlin", "lat": 52.5065, "lon": 13.4245, "breiteM": 45800, "hoeheM": 37500, "px": [8192, 6708], "aussenFarbe": [5, 8, 12] },
+      "fakten": [
+        "Berlin ist rund 892 Quadratkilometer groß – gut achtmal so groß wie Paris.",
+        "Knapp ein Fünftel der Stadtfläche Berlins ist Wald."
+      ],
+      "orte": [
+        { "id": "savignyplatz", "name": "Savignyplatz", "lat": 52.5058, "lon": 13.3226, "breiteM": 2000, "hoeheM": 2000, "fakten": ["Der Platz trägt den Namen des Rechtsgelehrten Friedrich Carl von Savigny. Die Kantstraße teilt ihn in zwei grüne Hälften.", "Direkt am Platz fährt die Stadtbahn über gemauerte Viaduktbögen – darin Buchläden, Cafés und Restaurants."] },
+        { "id": "kudamm", "name": "Kurfürstendamm & Gedächtniskirche", "lat": 52.5032, "lon": 13.329, "breiteM": 1800, "hoeheM": 1800, "fakten": ["Der Kurfürstendamm ist rund 3,5 Kilometer lang – einst ein Reitweg der Kurfürsten zum Jagdschloss Grunewald.", "Die Turmruine der Gedächtniskirche, der „hohle Zahn“, blieb als Mahnmal stehen; daneben steht der Neubau von Egon Eiermann aus dem Jahr 1961."] },
+        { "id": "potsdamer-platz", "name": "Potsdamer Platz", "lat": 52.5096, "lon": 13.3759, "breiteM": 1600, "hoeheM": 1600, "fakten": ["1924 stand hier eine der ersten Verkehrsampeln Europas – ein Nachbau des Ampelturms steht heute wieder auf dem Platz.", "Nach dem Mauerfall war der Potsdamer Platz eine der größten Baustellen Europas."] },
+        { "id": "reichstag-tor", "name": "Brandenburger Tor & Reichstag", "lat": 52.5175, "lon": 13.377, "breiteM": 1600, "hoeheM": 1600, "fakten": ["Das Brandenburger Tor entstand 1788 bis 1791 nach Plänen von Carl Gotthard Langhans; die Quadriga obenauf schuf Johann Gottfried Schadow.", "Die gläserne Kuppel des Reichstagsgebäudes von Norman Foster ist seit 1999 begehbar."] },
+        { "id": "mitte", "name": "Unter den Linden", "lat": 52.5185, "lon": 13.3935, "breiteM": 3400, "hoeheM": 1700, "px": [8192, 4096], "fakten": ["Unter den Linden führt vom Brandenburger Tor bis zur Museumsinsel – die ersten Linden wurden 1647 gepflanzt."] },
+        { "id": "gendarmenmarkt", "name": "Gendarmenmarkt", "lat": 52.5137, "lon": 13.3927, "breiteM": 1200, "hoeheM": 1200, "fakten": ["Zwischen Deutschem und Französischem Dom steht das Konzerthaus – gebaut nach Plänen von Karl Friedrich Schinkel, eröffnet 1821 als Schauspielhaus."] },
+        { "id": "checkpoint-charlie", "name": "Checkpoint Charlie", "lat": 52.5075, "lon": 13.3904, "breiteM": 1200, "hoeheM": 1200, "fakten": ["Im Oktober 1961 standen sich hier amerikanische und sowjetische Panzer direkt gegenüber – nur wenige Meter voneinander entfernt."] },
+        { "id": "tiergarten", "name": "Tiergarten & Siegessäule", "lat": 52.5145, "lon": 13.3501, "breiteM": 2400, "hoeheM": 2400, "fakten": ["Die Siegessäule ist knapp 67 Meter hoch; die vergoldete Viktoria nennen die Berliner „Goldelse“.", "Bis 1939 stand die Siegessäule vor dem Reichstagsgebäude – dann wurde sie an den Großen Stern versetzt."] },
+        { "id": "hauptbahnhof", "name": "Hauptbahnhof", "lat": 52.5251, "lon": 13.3694, "breiteM": 1400, "hoeheM": 1400, "fakten": ["Der Hauptbahnhof wurde 2006 eröffnet; Züge fahren hier auf zwei Ebenen übereinander – oben Ost-West, unten Nord-Süd."] },
+        { "id": "museumsinsel", "name": "Museumsinsel", "lat": 52.519, "lon": 13.399, "breiteM": 1400, "hoeheM": 1400, "fakten": ["Die Museumsinsel mit ihren fünf Museen ist seit 1999 Welterbe der UNESCO."] },
+        { "id": "hackescher-markt", "name": "Hackescher Markt", "lat": 52.5235, "lon": 13.4022, "breiteM": 1200, "hoeheM": 1200, "fakten": ["Die Hackeschen Höfe gelten als größtes geschlossenes Hofareal Deutschlands – acht Höfe, einer hinter dem anderen."] },
+        { "id": "alexanderplatz", "name": "Alexanderplatz & Fernsehturm", "lat": 52.5214, "lon": 13.41, "breiteM": 1600, "hoeheM": 1600, "fakten": ["Der Fernsehturm ist mit 368 Metern das höchste Bauwerk Deutschlands.", "Die Weltzeituhr auf dem Alexanderplatz steht seit 1969 – sie zeigt die Uhrzeit in rund 150 Städten."] },
+        { "id": "bernauer-strasse", "name": "Gedenkstätte Berliner Mauer", "lat": 52.5351, "lon": 13.3903, "breiteM": 1600, "hoeheM": 1600, "fakten": ["An der Bernauer Straße verlief die Mauer direkt an den Hauswänden; heute zeigt die Gedenkstätte ein erhaltenes Stück des Grenzstreifens."] },
+        { "id": "oberbaum", "name": "Oberbaumbrücke & East Side Gallery", "lat": 52.503, "lon": 13.443, "breiteM": 1800, "hoeheM": 1800, "fakten": ["Die East Side Gallery ist mit gut 1,3 Kilometern das längste erhaltene Stück der Berliner Mauer.", "Über die Oberbaumbrücke von 1896 fährt oben die U-Bahn und unten der Verkehr – über die Spree zwischen Friedrichshain und Kreuzberg."] },
+        { "id": "treptower-park", "name": "Treptower Park", "lat": 52.487, "lon": 13.47, "breiteM": 2200, "hoeheM": 2200, "fakten": ["In der Archenhold-Sternwarte im Treptower Park steht das längste bewegliche Linsenfernrohr der Welt – 21 Meter lang."] },
+        { "id": "tempelhof", "name": "Tempelhofer Feld", "lat": 52.473, "lon": 13.403, "breiteM": 3600, "hoeheM": 3600, "fakten": ["Das Tempelhofer Feld ist über 300 Hektar groß; 2008 schloss der Flughafen, 2014 stimmten die Berliner per Volksentscheid dafür, das Feld frei zu lassen."] },
+        { "id": "charlottenburg", "name": "Schloss Charlottenburg", "lat": 52.5208, "lon": 13.2957, "breiteM": 1600, "hoeheM": 1600, "fakten": ["Schloss Charlottenburg ist die größte erhaltene Schlossanlage Berlins – gebaut ab 1695 als Sommersitz für Sophie Charlotte."] },
+        { "id": "olympiastadion", "name": "Olympiastadion", "lat": 52.5147, "lon": 13.2395, "breiteM": 1800, "hoeheM": 1800, "fakten": ["Das Olympiastadion wurde für die Spiele 1936 gebaut; jedes Jahr findet hier das Finale des DFB-Pokals statt."] },
+        { "id": "teufelsberg", "name": "Teufelsberg", "lat": 52.4975, "lon": 13.241, "breiteM": 1800, "hoeheM": 1800, "fakten": ["Der Teufelsberg ist ein Trümmerberg – aufgeschüttet aus dem Schutt des Krieges; obenauf steht die alte Abhörstation der Westalliierten."] },
+        { "id": "pfaueninsel", "name": "Pfaueninsel", "lat": 52.433, "lon": 13.13, "breiteM": 2400, "hoeheM": 2400, "fakten": ["Auf der Pfaueninsel laufen bis heute Pfauen frei herum; das weiße Schlösschen ließ Friedrich Wilhelm II. 1794 bauen."] },
+        { "id": "mueggelsee", "name": "Großer Müggelsee", "lat": 52.437, "lon": 13.645, "breiteM": 5000, "hoeheM": 5000, "fakten": ["Der Große Müggelsee ist mit rund 7,4 Quadratkilometern der größte See Berlins."] },
+        { "id": "sanssouci", "name": "Potsdam · Sanssouci", "dienst": "brandenburg", "lat": 52.404, "lon": 13.038, "breiteM": 2000, "hoeheM": 2000, "fakten": ["Schloss Sanssouci ließ Friedrich der Große 1745 bis 1747 bauen – „sans souci“ heißt „ohne Sorge“.", "Die Schlösser und Parks von Potsdam und Berlin gehören seit 1990 zum Welterbe der UNESCO."] }
+      ]
+    }
+  ]
+}

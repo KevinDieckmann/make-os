@@ -469,9 +469,9 @@ export const EINSTELLUNGEN_BUSINESS = {
   },
   // ── Vision Control · Morgen-Briefing über der Welt (18.12., Paket B1) ─────────────────────────────────────────────────
   'manni.weltBriefing': {
-    was: 'Beim ersten Öffnen am Tag erzählt Manni zuerst, was in der Welt los ist — Börse, Deutschland, Weltlage, USA, Innovation & Tech —, und die Erde dreht dabei zum Ort der Meldung. Die Überschriften kommen aus öffentlichen Nachrichten-Feeds, geholt im Morgenlauf; jede Meldung öffnet ihre Quelle. Im Business folgt danach „Dein Tag“. Mit „Briefing“ startet es jederzeit neu.',
+    was: 'Beim ersten Öffnen am Tag erzählt Manni zuerst, was in der Welt los ist — Börse, Deutschland, die eigene Stadt, Weltlage, USA, Innovation & Tech —, und die Erde dreht dabei zum Ort der Meldung. Dazu kommt ein Ort der Stadt mit einem Fakt; „Hineinsehen“ öffnet sein Luftbild zum Zoomen. Die Überschriften kommen aus öffentlichen Nachrichten-Feeds, geholt im Morgenlauf; jede Meldung öffnet ihre Quelle. Im Business folgt danach „Dein Tag“. Mit „Briefing“ startet es jederzeit neu.',
     beispiel: 'Um sieben Uhr öffnest du Vision Control: Die Erde dreht nach Frankfurt, darunter drei Überschriften zur Börse. „Weiter“ führt nach Berlin, dann in die Welt — am Ende stehen deine Termine und Top 3 des Tages.',
-    daten: 'Abgerufen werden nur öffentliche Feeds; gespeichert nur Überschrift, Link, Zeit und Quelle für 36 Stunden. Ein Modell schreibt die Kurzsätze nur, wenn die Hintergrund-KI an ist — sonst stehen die Überschriften selbst da.',
+    daten: 'Abgerufen werden nur öffentliche Feeds; gespeichert nur Überschrift, Link, Zeit und Quelle für 36 Stunden. Luftbilder sind offene Daten der Länder und liegen nur auf dieser Instanz. Ein Modell schreibt die Kurzsätze nur, wenn die Hintergrund-KI an ist — sonst stehen die Überschriften selbst da.',
   },
   // ── Vision Control · Tagesbilanz am Abend (19.12.) ─────────────────────────────────────────────────────────────────
   'manni.tagesbilanz': {

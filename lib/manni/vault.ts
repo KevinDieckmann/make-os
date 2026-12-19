@@ -30,6 +30,7 @@ import { existsSync, readdirSync } from 'node:fs';
 import { KERN_EINHEITEN, BEREICH_JE_EINHEIT } from '@/lib/einheiten';
 import { createHash } from 'node:crypto';
 import { notizAnzeigeTitel } from '@/lib/brain/notiz-titel';
+import { wikiVerweise, mdVerweise, textTags } from '@/lib/brain/obsidian-text';
 import { ladeKonten } from '@/lib/zugang/konten';
 import { hauptInhaber, kontenImHaushaltDerInhaber, type InhaberStand } from '@/lib/zugang/inhaber';
 import { kontoSichtAus } from '@/lib/zugang/konto-sicht';
@@ -307,8 +308,12 @@ export interface Notiz {
   stichworte: string[];
   /** Die Überschriften — sagen, worum es geht, ohne den Text zu laden. */
   ueberschriften: string[];
-  /** [[Wikilinks]] als Nachbarschaft. */
+  /** [[Wikilinks]] als Nachbarschaft (19.12.: wie Obsidian — ohne Code/Kommentare, `[[X\|Anzeige]]` in Tabellen; lib/brain/obsidian-text.ts). */
   verweise: string[];
+  /** Markdown-Links auf Notizen (`[Text](Pfad.md)`), Pfad wie geschrieben (relativ zur Notiz oder zum Vault) — 19.12., optional. */
+  mdVerweise?: string[];
+  /** Stichworte aus dem Text (`#tag`), zusätzlich zu denen im Kopf (`stichworte`) — 19.12., optional. */
+  textTags?: string[];
 }
 
 export interface Bestand { notizen: Notiz[]; gelesen: number; dubletten: number; privatUebersprungen: number; dauerMs: number }
@@ -371,22 +376,29 @@ export async function bestand(frisch = false): Promise<Bestand> {
   const regel = ordnerRegel(await vaultPersonen());
   for (const w of WURZELN) await sammle(w, roh, zaehler, regel);
 
-  const gesehen = new Set<string>();
+  // Dubletten (19.12., Prüfrunde Obsidian): inhaltsgleich über ZWEI Wurzeln (Brain vor Doku) — innerhalb einer Wurzel nur, wenn auch der Dateiname
+  // gleich ist (echte Kopie). Sonst verschwanden leere bzw. gleich angelegte Notizen („Berlin.md“, „Hamburg.md“ — beide leer), die Obsidian zeigt.
+  const gesehen = new Map<string, { wurzel: string; titel: string }[]>();
   const notizen: Notiz[] = [];
   let dubletten = 0;
   for (const n of roh) {
     let text = '';
     try { text = await readFile(n.pfad, 'utf8'); } catch { continue; }
     const h = HASH(text);
-    if (gesehen.has(h)) { dubletten++; continue; }
-    gesehen.add(h);
+    const titelKlein = n.titel.normalize('NFC').toLowerCase();
+    const frueher = gesehen.get(h) ?? [];
+    if (frueher.some(x => x.wurzel !== n.wurzel || x.titel === titelKlein)) { dubletten++; continue; }
+    gesehen.set(h, [...frueher, { wurzel: n.wurzel, titel: titelKlein }]);
     const { kopf, rumpf } = leseKopf(text);
     notizen.push({
       ...n, anzeige: notizAnzeigeTitel(n.titel, kopf.felder, rumpf), bereich: bereichVon(n.id), typ: kopf.typ, scope: kopf.scope, owner: kopf.owner, stand: kopf.stand,
       stichworte: kopf.tags,
       ueberschriften: Array.from(rumpf.matchAll(/^#{1,3}\s+(.+)$/gm)).map(m => m[1].trim()).slice(0, 40),
-      // Wikilinks aus Rumpf UND Kopf (18.12.: `related: "[[X]]"` im YAML ist in Obsidian ebenso eine Verbindung) — entdoppelt, höchstens 200.
-      verweise: Array.from(new Set(Array.from(text.matchAll(/\[\[([^\]|#]+)/g)).map(m => m[1].trim()).filter(Boolean))).slice(0, 200),
+      // Wikilinks aus Rumpf UND Kopf (18.12.: `related: "[[X]]"` im YAML ist in Obsidian ebenso eine Verbindung) — entdoppelt, höchstens `VERWEISE_MAX`.
+      // 19.12.: wie Obsidian — Links in Code und Kommentaren zählen nicht, `[[X\|Anzeige]]` in Tabellen schon (lib/brain/obsidian-text.ts).
+      verweise: wikiVerweise(text),
+      mdVerweise: mdVerweise(rumpf),
+      textTags: textTags(rumpf),
     });
   }
   const b: Bestand = { notizen, gelesen: roh.length, dubletten, privatUebersprungen: zaehler.privat, dauerMs: Date.now() - start };

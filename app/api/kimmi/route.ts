@@ -418,7 +418,10 @@ export async function POST(req: Request) {
   const zugInnen = async (strom: StromArbeit | undefined, meta: ZugMeta): Promise<{ status: number; body: Record<string, unknown> }> => {
     let zug: ManniZug | null = null;
     if (mitFaden) {
-      const z = await manniFadenFuer(person, payload.zoeFaden, message, { bereich: (buehnenModus ?? payload.space) === 'business' ? 'business' : 'privat', ...(buehnenModus ? { sicht: buehnenModus } : payload.space === 'privat' || payload.space === 'business' ? { sicht: payload.space } : {}), ...(anhaenge.length ? { anhaenge: fuerThread(anhaenge) } : {}) });
+      // 19.12. (Härtung b): Bereich und Sicht des Threads wie `gespraechBereich` — ein Konto „nur Business“ bekommt nie einen Privat-Thread, auch
+      // wenn der Browser `space=privat` schickt (vorher: Thread als „privat“ abgelegt, Werkzeuge liefen als Business).
+      const fadenSicht = nurBusiness ? 'business' : buehnenModus ?? (payload.space === 'privat' || payload.space === 'business' ? payload.space : null);
+      const z = await manniFadenFuer(person, payload.zoeFaden, message, { bereich: fadenSicht === 'business' ? 'business' : 'privat', ...(fadenSicht ? { sicht: fadenSicht } : {}), ...(anhaenge.length ? { anhaenge: fuerThread(anhaenge) } : {}) });
       if ('ok' in z && z.ok === false) return { status: z.status, body: { ok: false, reply: z.fehler, error: z.fehler, fehler: z.fehler } };
       zug = z as ManniZug;
     }

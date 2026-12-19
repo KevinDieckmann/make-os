@@ -7,7 +7,9 @@
 // seitdem passiert sind (eine andere Person arbeitet im zweiten Fenster).
 
 import { sichtDerAnfrage } from '@/lib/zugang/sicht-bereich';
-import { jsonBegrenzt, jsonZuGross, JSON_GROSS } from '@/lib/zugang/json-grenze';
+import { jsonBegrenzt, jsonZuGross } from '@/lib/zugang/json-grenze';
+import { bauPruefen } from '@/lib/bau/pruefen';
+import { kontoSicht } from '@/lib/zugang/konto-sicht-server';
 import { imHaushaltDesInhabers, nurHaushalt } from '@/lib/zugang/tor';
 import { NextResponse } from 'next/server';
 import { lies, eintrag, stempleZurueckgenommen } from '@/lib/manni/protokoll';
@@ -46,20 +48,39 @@ export async function GET(req: Request) {
   return NextResponse.json({ ok: true, eintraege, werkzeuge: uebersicht() });
 }
 
+/** Rücknahmen, die gerade laufen (je Eintrag eine) — zwei gleichzeitige Klicks setzen den alten Wert nie zweimal (19.12., Härtung b). */
+const RUECKNAHME_LAEUFT = new Set<string>();
+const NICHT_GEFUNDEN = () => NextResponse.json({ ok: false, error: 'Eintrag nicht gefunden.' }, { status: 404 });
+
 export async function POST(req: Request) {
   if (!(await imHaushaltDesInhabers(req))) return nurHaushalt();
+  const alterBau = bauPruefen(req);
+  if (alterBau) return alterBau;
   let body: { id?: string };
-  try { body = await jsonBegrenzt(req, JSON_GROSS); } catch (e) { return jsonZuGross(e) ?? NextResponse.json({ ok: false, error: 'Kein gültiges JSON.' }, { status: 400 }); }
+  try { body = await jsonBegrenzt(req, 8 * 1024); } catch (e) { return jsonZuGross(e) ?? NextResponse.json({ ok: false, error: 'Kein gültiges JSON.' }, { status: 400 }); }
   const id = String(body.id ?? '');
-  const e = id ? await eintrag(id) : null;
-  if (!e) return NextResponse.json({ ok: false, error: 'Eintrag nicht gefunden.' }, { status: 404 });
-  // Zurücknehmen darf nur, wessen Eintrag es ist (Systemeinträge: jede angemeldete Person).
-  if (e.person && e.person !== personStreng(req)) return NextResponse.json({ ok: false, error: 'Eintrag nicht gefunden.' }, { status: 404 });
+  if (id.length > 120) return NICHT_GEFUNDEN();
+  const person = personStreng(req);
+  // 19.12. (Härtung b): dieselben Regeln wie GET — nur die Fächer des eigenen Haushalts und der Sicht des Kontos (vorher: `eintrag(id)` über ALLE
+  // Haushalte und beide Bereiche), Haushaltsfinanzen nur für Haushaltsmitglieder, ein Konto „nur Business“ nie eine Privat-Gruppe (auch nicht im Altbestand).
+  const e = id ? await eintrag(id, { person }) : null;
+  if (!e) return NICHT_GEFUNDEN();
+  // Zurücknehmen darf nur, wessen Eintrag es ist (Systemeinträge: jede angemeldete Person des Haushalts).
+  if (e.person && e.person !== person) return NICHT_GEFUNDEN();
+  if (e.gruppe === 'haushalt' && !(await haushaltVon(req))) return NICHT_GEFUNDEN();
+  if (person) {
+    const k = await kontoSicht(person).catch(() => null);
+    if ((!k || k.nurBusiness) && !gruppeInSicht(e.gruppe, 'business')) return NICHT_GEFUNDEN();
+  }
   if (e.zurueckgenommenAm) return NextResponse.json({ ok: false, error: 'Schon zurückgenommen.' }, { status: 409 });
   if (!e.ruecknahme) return NextResponse.json({ ok: false, error: 'Für diesen Schritt gibt es keine Rücknahme.' }, { status: 409 });
+  if (RUECKNAHME_LAEUFT.has(e.id)) return NextResponse.json({ ok: false, error: 'Diese Rücknahme läuft schon.' }, { status: 409 });
 
-  const origin = innenAdresse(req);
-  const lauf = await fuehreAus(e.ruecknahme.werkzeug, e.ruecknahme.eingabe, origin, { erzwingen: true, person: e.person ?? personStreng(req) ?? undefined });
-  if (lauf.ok) await stempleZurueckgenommen(id);
-  return NextResponse.json({ ok: lauf.ok, ergebnis: lauf.text });
+  RUECKNAHME_LAEUFT.add(e.id);
+  try {
+    const origin = innenAdresse(req);
+    const lauf = await fuehreAus(e.ruecknahme.werkzeug, e.ruecknahme.eingabe, origin, { erzwingen: true, person: e.person ?? person ?? undefined });
+    if (lauf.ok) await stempleZurueckgenommen(e.id);
+    return NextResponse.json({ ok: lauf.ok, ergebnis: lauf.text });
+  } finally { RUECKNAHME_LAEUFT.delete(e.id); }
 }

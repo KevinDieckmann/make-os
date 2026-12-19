@@ -25,6 +25,9 @@ import { KI_SCHLUESSEL_FEHLT } from '@/lib/betrieb/betreiber';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
+/** Längste Frage an den Brain-Chat (Zeichen) — darüber 413, nie gekürzt. */
+const FRAGE_MAX = 1500;
+
 const zahl = (v: string | null, std: number, max: number) => Math.max(1, Math.min(max, Number(v) || std));
 
 export async function GET(req: Request) {
@@ -80,8 +83,10 @@ export async function POST(req: Request) {
   const schranke = modellSchranke(req); if (schranke) return schranke;
   let b: { frage?: unknown; verlauf?: unknown };
   try { b = await jsonBegrenzt(req, JSON_GROSS); } catch (e) { return jsonZuGross(e) ?? NextResponse.json({ ok: false, fehler: 'Kein gültiges JSON.' }, { status: 400 }); }
-  const frage = String(b.frage ?? '').trim().slice(0, 1500);
+  // 19.12. (Härtung b): nie still kürzen — eine Frage über der Grenze bekommt 413 mit Satz (vorher `.slice(0, 1500)`).
+  const frage = String(b.frage ?? '').trim();
   if (!frage) return NextResponse.json({ ok: false, fehler: 'Frage fehlt.' }, { status: 400 });
+  if (frage.length > FRAGE_MAX) return NextResponse.json({ ok: false, fehler: `Die Frage ist zu lang (höchstens ${FRAGE_MAX} Zeichen) — bitte kürzer fassen. Nichts gesendet.` }, { status: 413 });
   if (!hasAnthropicKey()) {
     return NextResponse.json({ ok: false, fehler: `Ohne KI kann das Brain nicht antworten. ${KI_SCHLUESSEL_FEHLT}` });
   }

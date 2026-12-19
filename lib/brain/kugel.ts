@@ -117,6 +117,11 @@ export interface KugelAntwort {
   deckel: number;
   /** Deckel der Notizen (`NOTIZ_DECKEL`). */
   notizDeckel: number;
+  /**
+   * Verknüpfungen, die wegen `LINKS_MAX`/`NOTIZ_LINKS_MAX` je Punkt nicht mitkamen (19.12., Prüfrunde Obsidian: „nie still kürzen“ — die Oberfläche
+   * nennt die Zahl). 0 = alle Verknüpfungen zwischen gelieferten Punkten sind drin.
+   */
+  linksGekuerzt: number;
   jeArt: Record<KugelArt, number>;
 }
 
@@ -124,14 +129,15 @@ const GRUPPE = /^[\p{L}\p{N} &._-]{1,40}$/u;
 /** Stichworte säubern: nur kurze Wörter (keine Steuerzeichen, kein HTML), entdoppelt, höchstens `TAGS_MAX`. */
 export function tagsSaeubern(t: unknown): string[] {
   if (!Array.isArray(t)) return [];
-  const aus = new Set<string>();
+  // Entdoppelt ohne Groß/Klein und in NFC (19.12.: `tags: [Ort]` im Kopf und `#ort` im Text sind in Obsidian EIN Stichwort) — die erste Schreibweise bleibt.
+  const aus = new Map<string, string>();
   for (const x of t) {
     if (typeof x !== 'string') continue;
-    const s = x.replace(/^#/, '').replace(/[\u0000-\u001f<>{}`"\\]/g, '').trim();
-    if (s && s.length <= TAG_MAX) aus.add(s);
+    const s = x.normalize('NFC').replace(/^#/, '').replace(/[\u0000-\u001f<>{}`"\\]/g, '').trim();
+    if (s && s.length <= TAG_MAX && !aus.has(s.toLowerCase())) aus.set(s.toLowerCase(), s);
     if (aus.size >= TAGS_MAX) break;
   }
-  return [...aus];
+  return [...aus.values()];
 }
 
 /**
@@ -161,12 +167,26 @@ export function kugelPunkteFuer(roh: readonly RohPunkt[], b: Betrachter, deckel 
   const behalten = sichtbar.filter(x => (x.p.art === 'notiz' ? nNotiz++ < Math.max(0, notizDeckel) : nSonst++ < Math.max(0, deckel)));
   const da = new Set(behalten.map(x => x.p.id));
   const jeArt = Object.fromEntries(KUGEL_ARTEN.map(a => [a, 0])) as Record<KugelArt, number>;
+  const weg: [string, string][] = [];
   const punkte = behalten.map(({ p, roh: r }) => {
     jeArt[p.art]++;
-    const links = Array.from(new Set((r.links ?? []).filter(l => l !== p.id && da.has(l)))).slice(0, p.art === 'notiz' ? NOTIZ_LINKS_MAX : LINKS_MAX);
-    return { ...p, links };
+    const alle = Array.from(new Set((r.links ?? []).filter(l => l !== p.id && da.has(l))));
+    const max = p.art === 'notiz' ? NOTIZ_LINKS_MAX : LINKS_MAX;
+    for (const l of alle.slice(max)) weg.push([p.id, l]);
+    return { ...p, links: alle.slice(0, max) };
   });
-  return { punkte, gekuerzt: sichtbar.length - behalten.length, deckel, notizDeckel, jeArt };
+  // Gezählt wird nur, was im Netz wirklich fehlt: steht die Gegenrichtung beim anderen Punkt, ist die Verbindung trotzdem da (Kanten sind ungerichtet).
+  let linksGekuerzt = 0;
+  if (weg.length) {
+    const linksVon = new Map(punkte.map(p => [p.id, new Set(p.links)]));
+    const gezaehlt = new Set<string>();
+    for (const [a, b] of weg) {
+      const paar = a < b ? `${a}\n${b}` : `${b}\n${a}`;
+      if (gezaehlt.has(paar) || linksVon.get(b)?.has(a)) continue;
+      gezaehlt.add(paar); linksGekuerzt++;
+    }
+  }
+  return { punkte, gekuerzt: sichtbar.length - behalten.length, deckel, notizDeckel, linksGekuerzt, jeArt };
 }
 
 /** Wohin ein Punkt führt — NUR über die WEG-Funktionen (lib/wege.ts), damit kein Punkt ins Leere zeigt. */

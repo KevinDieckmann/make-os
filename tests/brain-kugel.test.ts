@@ -172,7 +172,7 @@ describe('Route: nur Kennungen, keine Inhalte', () => {
   it('jeder Punkt trägt genau Kennung, Art, Bereich, Titel, Datum, Verknüpfungen — die Antwort keine Inhalte und keine Sicht-Merkmale', async () => {
     for (const wer of ['kevin', 'malin', 'team1']) {
       const { d, text } = await hole({ 'x-make-user': wer });
-      expect(Object.keys(d).sort()).toEqual(['deckel', 'gekuerzt', 'jeArt', 'notizDeckel', 'ok', 'punkte', 'sicht']);
+      expect(Object.keys(d).sort()).toEqual(['deckel', 'gekuerzt', 'jeArt', 'linksGekuerzt', 'notizDeckel', 'ok', 'punkte', 'sicht']);
       for (const p of d.punkte!) {
         // Notizen tragen zusätzlich höchstens Gruppe (Ordner-Bereich) und Stichworte (18.12.) — nie Text.
         const erlaubt = ['art', 'bereich', 'datum', 'id', 'links', 'titel', ...(p.art === 'notiz' ? ['gruppe', 'tags'] : [])];

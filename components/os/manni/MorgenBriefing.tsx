@@ -15,6 +15,9 @@ import { Knopf, Erklaert, useMedien } from '../ui';
 import { KiMarke } from '../KiMarke';
 import { useRuhig } from '../kugel/Kugel';
 import { weltFokus } from './welt-fokus';
+import { stadtBlickOeffnen, useStaedte, type StadtMitBildern } from './stadt-blick';
+import { bildAdresse, faktDesTages, type StadtOrt } from '@/lib/welt/staedte';
+import { localDay } from '@/lib/zeit';
 import { BEDEUTUNG_FARBE, FARBE, VISION } from '@/lib/make-one/design';
 import { KAPITEL, kapitelKopf, kapitelWelt, type Kapitel, type KapitelId, type Quelle } from '@/lib/welt-briefing/kapitel';
 import type { MissionModus } from '@/lib/manni/modus';
@@ -23,7 +26,7 @@ interface Antwort {
   ok: boolean; kapitel: Kapitel[]; geholt: string | null; quellen: Quelle[]; eigeneQuellen: boolean; fehler: { quelle: string; grund: string }[];
   gesehenHeute: boolean; darfHolen: boolean; inhaber: boolean; ki?: unknown;
 }
-type Schritt = { art: 'welt'; k: Kapitel } | { art: 'leer' } | { art: 'tag' };
+type Schritt = { art: 'welt'; k: Kapitel } | { art: 'leer' } | { art: 'tag' } | { art: 'stadt'; stadt: StadtMitBildern; ort: StadtOrt; fakt: string };
 
 /** Wie lange ein Kapitel steht, bevor es von selbst weitergeht (nicht bei „weniger Bewegung“). */
 export const KAPITEL_MS = 11_000;
@@ -52,10 +55,17 @@ export function MorgenBriefing({ modus, beiLauf }: { modus: MissionModus; beiLau
     void fetch('/api/heute/briefing?space=business').then(x => (x.ok ? x.json() : null)).then(d => setTag(Array.isArray(d?.saetze) ? d.saetze as string[] : null)).catch(() => setTag(null));
   }, [modus]);
 
+  const staedte = useStaedte();
+  // Ein Ort der Stadt mit einem Fakt des Tages (19.12., Stadt-Blick) — nur, wenn ihre Luftbilder auf dieser Instanz liegen.
+  const stadtSchritt: Schritt | null = useMemo(() => {
+    const st = staedte[0];
+    const f = st ? faktDesTages(st, localDay()) : null;
+    return st && f ? { art: 'stadt', stadt: st, ort: f.ort, fakt: f.fakt } : null;
+  }, [staedte]);
   const schritte: Schritt[] = useMemo(() => {
     const welt: Schritt[] = (daten?.kapitel ?? []).map(k => ({ art: 'welt' as const, k }));
-    return [...(welt.length ? welt : [{ art: 'leer' as const }]), ...(modus === 'business' ? [{ art: 'tag' as const }] : [])];
-  }, [daten, modus]);
+    return [...(welt.length ? welt : [{ art: 'leer' as const }]), ...(stadtSchritt ? [stadtSchritt] : []), ...(modus === 'business' ? [{ art: 'tag' as const }] : [])];
+  }, [daten, modus, stadtSchritt]);
 
   // Einmal am Tag von selbst — nur wenn der Server sagt, dass es heute noch nicht lief.
   useEffect(() => {
@@ -80,6 +90,8 @@ export function MorgenBriefing({ modus, beiLauf }: { modus: MissionModus; beiLau
     if (jetzt?.art === 'welt') {
       const w = kapitelWelt(jetzt.k);
       weltFokus({ mitte: w.mitte, weite: w.weite, orte: w.orte, boegen: w.boegen });
+    } else if (jetzt?.art === 'stadt') {
+      weltFokus({ mitte: [jetzt.ort.lat, jetzt.ort.lon], weite: 4, orte: [{ id: jetzt.ort.id, lat: jetzt.ort.lat, lon: jetzt.ort.lon, ton: 'ruhig', puls: true }], boegen: [] });
     } else weltFokus(null);
   }, [laeuft, handy, jetzt]);
   useEffect(() => () => weltFokus(null), []);
@@ -109,7 +121,10 @@ export function MorgenBriefing({ modus, beiLauf }: { modus: MissionModus; beiLau
   if (!laeuft) {
     return (
       <div style={{ marginTop: 14 }}>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
         <Knopf leise onClick={() => { setStelle(0); setLaeuft(true); }} ariaLabel="Morgen-Briefing starten">◐ Briefing</Knopf>
+        {stadtSchritt?.art === 'stadt' && <Knopf leise onClick={() => stadtBlickOeffnen({ stadt: stadtSchritt.stadt.id })} ariaLabel={`In ${stadtSchritt.stadt.name} hineinsehen`}>◎ {stadtSchritt.stadt.name}</Knopf>}
+      </div>
       </div>
     );
   }
@@ -120,7 +135,7 @@ export function MorgenBriefing({ modus, beiLauf }: { modus: MissionModus; beiLau
     // Kapitels steht ohnehin groß darunter (Kopfzeile „Börse · Frankfurt“). Jeder Abschnitt bleibt ein 44 px hohes Ziel mit Namen für Vorleser.
     <nav aria-label="Kapitel des Briefings" style={{ display: 'flex', gap: 6 }}>
       {schritte.map((s, i) => {
-        const name = s.art === 'welt' ? s.k.titel : s.art === 'tag' ? 'Dein Tag' : 'Welt';
+        const name = s.art === 'welt' ? s.k.titel : s.art === 'tag' ? 'Dein Tag' : s.art === 'stadt' ? s.stadt.name : 'Welt';
         const an = i === stelle;
         return (
           <button key={`${s.art}-${i}`} type="button" onClick={() => setStelle(i)} aria-current={an ? 'step' : undefined}
@@ -187,6 +202,7 @@ function Inhalt({ s, tag, modus, ruhig }: { s: Schritt; tag: string[] | null; mo
       </div>
     );
   }
+  if (s.art === 'stadt') return <StadtFakt s={s} modus={modus} />;
   if (s.art === 'tag') {
     return (
       <div>
@@ -216,6 +232,25 @@ function Inhalt({ s, tag, modus, ruhig }: { s: Schritt; tag: string[] | null; mo
       ))}
       {!k.satz && k.meldungen[0] && <div style={{ fontSize: 12, color: FARBE.inkLeise, marginTop: 4 }}>{k.meldungen[0].quelle}{k.meldungen[0].zeit ? ` · ${uhrzeit(k.meldungen[0].zeit)} Uhr` : ''}</div>}
       {k.satz && <div style={{ marginTop: 8 }}><KiMarke /></div>}
+    </div>
+  );
+}
+
+/** Der Ort des Tages: Luftbild, Name, ein Fakt — ein Klick fliegt im Stadt-Blick hinein. */
+function StadtFakt({ s, modus }: { s: Extract<Schritt, { art: 'stadt' }>; modus: MissionModus }) {
+  const akzent = VISION[modus].akzent;
+  const oeffnen = () => stadtBlickOeffnen({ stadt: s.stadt.id, ort: s.ort.id });
+  return (
+    <div>
+      <div style={{ fontSize: 13, letterSpacing: '.2em', textTransform: 'uppercase', color: akzent }}>{s.stadt.name} · Wusstest du?</div>
+      <button type="button" onClick={oeffnen} aria-label={`${s.ort.name} im Stadt-Blick ansehen`}
+        style={{ display: 'block', width: '100%', margin: '12px 0 12px', padding: 0, border: `1px solid ${VISION.rand}`, borderRadius: 16, overflow: 'hidden', cursor: 'zoom-in', background: 'transparent', aspectRatio: '16 / 7' }}>
+        {/* eslint-disable-next-line @next/next/no-img-element -- Luftbild aus der eigenen Route */}
+        <img src={bildAdresse(s.stadt.id, s.ort.id, '2k')} alt="" loading="lazy" decoding="async" style={{ display: 'block', width: '100%', height: '100%', objectFit: 'cover' }} />
+      </button>
+      <h2 style={{ fontSize: 'clamp(26px, 2.6vw, 38px)', lineHeight: 1.12, fontWeight: 300, letterSpacing: '-.02em', margin: '0 0 8px', color: FARBE.ink }}>{s.ort.name}</h2>
+      <p style={{ fontSize: 16, lineHeight: 1.55, color: FARBE.inkDim, margin: 0 }}>{s.fakt}</p>
+      <div style={{ marginTop: 12 }}><Knopf leise onClick={oeffnen}>◎ Hineinsehen</Knopf></div>
     </div>
   );
 }

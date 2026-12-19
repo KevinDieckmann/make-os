@@ -1,6 +1,6 @@
 // ─── Markttraktion · eigene Einwand-Antworten (19.12.) ──────────────────────────────────────────────────────────────────────
 // GET   → { arten: [{ art, name, standard, eigene }], stand, grenzen } — Haushalt des Inhabers (auch Dienstweg mit Person)
-// PATCH { art, antworten: string[] | null, stand } → eigene Sätze einer Art setzen (null/leer = Standard). Nur angemeldete Person (Dienstweg 403),
+// PATCH { art, antworten: string[] | null, stand } → eigene Sätze einer Art setzen (null/leer = Standard). Nur angemeldete Person (Dienstweg 403), nie die Rolle „nur Business“ (403),
 //        Stand veraltet 409, über den Grenzen 413 — nie gekürzt. Schreibstelle lib/crm/einwaende-server.ts (Bestand `einwand-antworten--<haushalt>`, Business).
 
 import { NextResponse } from 'next/server';
@@ -8,6 +8,8 @@ import { imHaushaltDesInhabers } from '@/lib/zugang/haushalt-inhaber';
 import { nurHaushalt } from '@/lib/zugang/tor';
 import { jsonBegrenzt, jsonZuGross } from '@/lib/zugang/json-grenze';
 import { bauPruefen } from '@/lib/bau/pruefen';
+import { kontoSicht } from '@/lib/zugang/konto-sicht-server';
+import { NUR_LESEN } from '@/lib/crm/nur-business';
 import { karteiHaushalt } from '@/lib/crm/sperrliste';
 import { EINWAND_ANTWORT_GRENZEN, EINWAND_ARTEN, EINWAND_NAME, STANDARD_ANTWORTEN } from '@/lib/crm/einwaende';
 import { eigeneEinwandAntworten, einwandAntwortenSchreiben, einwandStand } from '@/lib/crm/einwaende-server';
@@ -28,6 +30,10 @@ export async function PATCH(req: Request) {
   const zugang = await imHaushaltDesInhabers(req);
   if (!zugang) return nurHaushalt();
   if (zugang.dienst) return NextResponse.json({ ok: false, fehler: 'Die Einwand-Antworten ändert nur eine angemeldete Person von Hand.' }, { status: 403 });
+  // 19.12. (Härtung b): die eigenen Einwand-Antworten gelten für den ganzen Haushalt (jede Power Hour, jeder Vertriebler) — die Rolle „nur Business“
+  // liest hier nur (Kevin 13.10. „Nur lesen + Entwürfe“; dieselbe Regel wie die Vorlagen der Markttraktion, lib/crm/nur-business.ts › NUR_LESEN).
+  const k = await kontoSicht(zugang.person ?? null).catch(() => null);
+  if (!k || k.nurBusiness) return NextResponse.json({ ok: false, fehler: NUR_LESEN }, { status: 403 });
   const alterBau = bauPruefen(req);
   if (alterBau) return alterBau;
   let b: { art?: unknown; antworten?: unknown; stand?: unknown };

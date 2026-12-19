@@ -14,7 +14,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FARBE, KUGEL_BEREICH_FARBE, LICHT_GLAS, VISION, mischHex } from '@/lib/make-one/design';
 import { ART_NAME, BEREICH_NAME, wegFuer, type BrainPunkt, type KugelBereich } from '@/lib/brain/kugel';
-import { gruppeName, netzFertig, netzGraph, netzRahmen, netzStart, netzSchritt, netzSuche, NETZ_RUHE, NOTIZ_GRUPPE_PRAEFIX, type NetzGraph, type NetzLage } from '@/lib/brain/netz';
+import { gruppeName, netzFertig, netzGraph, netzRahmen, netzSicht, netzStart, netzSchritt, netzSuche, NETZ_RUHE, NOTIZ_GRUPPE_PRAEFIX, type NetzGraph, type NetzLage } from '@/lib/brain/netz';
 import { useRuhig } from './Kugel';
 import { assistentName } from '@/lib/make-one/assistent';
 
@@ -32,6 +32,8 @@ export interface BrainNetzProps {
 }
 
 interface Kamera { x: number; y: number; k: number }
+/** Zeitbudgets (19.12., Prüfrunde Leistung — ein Schritt kostet bei 11.000 Knoten ~40 ms): Vorlauf beim ersten Bild, Rechenstück je Bild bei „weniger Bewegung“. */
+const VORLAUF_MS = 160, STILL_MS = 24;
 const K_MIN = 0.08, K_MAX = 6;
 
 /** Farbe je Gruppe — nur aus vorhandenen Token (Bereichsfarben der Kugel, Licht des Modus), keine neuen. */
@@ -62,20 +64,18 @@ export function BrainNetz({ punkte, modus, oeffnen, fragen, hoehe = 'min(720px, 
   const leinwand = useRef<HTMLCanvasElement>(null);
   const gemessen = useRef(false);
 
-  const graph: NetzGraph = useMemo(() => {
-    const voll = netzGraph(punkte, { tags });
-    if (!aus.size) return voll;
-    const ids = new Set(voll.knoten.filter(k => !aus.has(k.gruppe)).map(k => k.id));
-    return netzGraph(punkte.filter(p => ids.has(p.id)), { tags });
-  }, [punkte, tags, aus]);
-  const alleGruppen = useMemo(() => netzGraph(punkte, { tags }).gruppen, [punkte, tags]);
+  // Der volle Graph EINMAL (Gruppen, Zahlen je Gruppe); die Sicht mit ausgeblendeten Gruppen über `netzSicht` (blendet auch „Stichworte“ wirklich aus).
+  const voll = useMemo(() => netzGraph(punkte, { tags }), [punkte, tags]);
+  const graph: NetzGraph = useMemo(() => (aus.size ? netzSicht(punkte, { tags, aus }) : voll), [punkte, tags, aus, voll]);
+  const alleGruppen = voll.gruppen;
   const farben = useMemo(() => farbenFuer(alleGruppen, modus), [alleGruppen, modus]);
   const nachId = useMemo(() => new Map(punkte.map(p => [p.id, p])), [punkte]);
   const treffer = useMemo(() => netzSuche(graph, suche), [graph, suche]);
 
   // Alles, was je Bild gebraucht wird, lebt in einem Ref — React rendert nicht je Bild.
-  const s = useRef<{ g: NetzGraph; l: NetzLage; cam: Kamera; hover: number | null; gezeigt: number | null; treffer: Set<number>; dirty: boolean; lauf: number | null; groesse: { w: number; h: number; dpr: number } }>(null!);
-  if (!s.current) s.current = { g: graph, l: netzStart(graph), cam: { x: 0, y: 0, k: 1 }, hover: null, gezeigt: null, treffer: new Set(), dirty: true, lauf: null, groesse: { w: 800, h: 600, dpr: 1 } };
+  // `still` (19.12.): bei „weniger Bewegung“ rechnet das Netz je Bild ein Stück weiter (≤ STILL_MS), ohne zu zeichnen — gezeigt wird erst das fertige Bild.
+  const s = useRef<{ g: NetzGraph; l: NetzLage; cam: Kamera; hover: number | null; gezeigt: number | null; treffer: Set<number>; dirty: boolean; lauf: number | null; still: boolean; groesse: { w: number; h: number; dpr: number } }>(null!);
+  if (!s.current) s.current = { g: graph, l: netzStart(graph), cam: { x: 0, y: 0, k: 1 }, hover: null, gezeigt: null, treffer: new Set(), dirty: true, lauf: null, still: false, groesse: { w: 800, h: 600, dpr: 1 } };
 
   const passend = useCallback(() => {
     const st = s.current, r = netzRahmen(st.l);
@@ -156,7 +156,12 @@ export function BrainNetz({ punkte, modus, oeffnen, fragen, hoehe = 'min(720px, 
     st.lauf = null;
     let weiter = false;
     if (!ruhig && st.l.alpha > NETZ_RUHE) { netzSchritt(st.g, st.l); weiter = true; }
-    if (st.dirty || weiter) { st.dirty = false; zeichnen(); }
+    else if (ruhig && st.still) {
+      netzFertig(st.g, st.l, 400, STILL_MS);
+      weiter = st.l.alpha > NETZ_RUHE;
+      if (!weiter) { st.still = false; st.dirty = true; }
+    }
+    if (st.dirty || (weiter && !ruhig)) { st.dirty = false; zeichnen(); }
     if (weiter && document.visibilityState === 'visible') st.lauf = requestAnimationFrame(takt);
   }, [ruhig, zeichnen]);
   const anstossen = useCallback((waerme?: number) => {
@@ -175,8 +180,12 @@ export function BrainNetz({ punkte, modus, oeffnen, fragen, hoehe = 'min(720px, 
     const erstes = alt === graph || bekannt === 0;
     st.g = graph; st.l = l; st.hover = null; st.gezeigt = null; setGezeigt(null);
     if (bekannt > graph.knoten.length * 0.8) l.alpha = 0.3;
-    if (ruhig) netzFertig(graph, l);
-    if (erstes) { if (!ruhig) for (let i = 0; i < 40; i++) netzSchritt(graph, l); passend(); }
+    // Nie die Seite einfrieren (19.12.): fertig rechnen bzw. vorwärmen nur mit Zeitbudget; der Rest läuft je Bild weiter (`still` bzw. Animation).
+    if (ruhig) { netzFertig(graph, l, 400, VORLAUF_MS); st.still = l.alpha > NETZ_RUHE; } else st.still = false;
+    if (erstes) {
+      if (!ruhig) { const t0 = performance.now(); for (let i = 0; i < 40 && performance.now() - t0 < VORLAUF_MS; i++) netzSchritt(graph, l); }
+      passend();
+    }
     anstossen();
   }, [graph, ruhig, passend, anstossen]);
 
@@ -307,7 +316,7 @@ export function BrainNetz({ punkte, modus, oeffnen, fragen, hoehe = 'min(720px, 
   const punkt = knoten ? nachId.get(knoten.id) ?? null : null;
   const nachbarZahl = gezeigt !== null ? graph.nachbarn[gezeigt]?.length ?? 0 : 0;
   const knopf = { minHeight: 44, minWidth: 44, padding: '0 12px', borderRadius: 12, border: `1px solid ${VISION.rand}`, background: VISION.hauch, color: FARBE.ink, fontSize: 14, fontFamily: 'inherit', cursor: 'pointer' } as const;
-  const gruppenZahl = useMemo(() => { const z = new Map<string, number>(); for (const k of netzGraph(punkte, { tags }).knoten) z.set(k.gruppe, (z.get(k.gruppe) ?? 0) + 1); return z; }, [punkte, tags]);
+  const gruppenZahl = useMemo(() => { const z = new Map<string, number>(); for (const k of voll.knoten) z.set(k.gruppe, (z.get(k.gruppe) ?? 0) + 1); return z; }, [voll]);
 
   return (
     <div style={{ display: 'grid', gap: 10 }}>

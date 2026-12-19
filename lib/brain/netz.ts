@@ -79,6 +79,16 @@ export function netzGraph(punkte: readonly BrainPunkt[], o: { tags?: boolean } =
   return { knoten, kanten, nachbarn, gruppen, index };
 }
 
+/**
+ * Der Graph mit ausgeblendeten Gruppen (Filter-Knöpfe wie in Obsidian). 19.12. (Prüfrunde): Die Gruppe „Stichworte“ (`tag`) blendet die Tag-Knoten
+ * wirklich aus — vorher baute der zweite `netzGraph`-Aufruf sie aus den Stichworten der Punkte gleich wieder auf. Rein.
+ */
+export function netzSicht(punkte: readonly BrainPunkt[], o: { tags: boolean; aus: ReadonlySet<string> }): NetzGraph {
+  const tags = o.tags && !o.aus.has('tag');
+  if (!o.aus.size) return netzGraph(punkte, { tags });
+  return netzGraph(punkte.filter(p => !o.aus.has(gruppeVon(p))), { tags });
+}
+
 /** Lage und Bewegung — flache Felder (Float32Array) für viele Knoten. */
 export interface NetzLage {
   x: Float32Array; y: Float32Array; vx: Float32Array; vy: Float32Array;
@@ -185,10 +195,18 @@ export function netzSchritt(g: NetzGraph, l: NetzLage, abkuehlen = 0.985): numbe
   return l.alpha;
 }
 
-/** Das Netz ohne Animation fertig rechnen (bei „weniger Bewegung“ und für Tests) — höchstens `max` Schritte. */
-export function netzFertig(g: NetzGraph, l: NetzLage, max = 400): number {
+/**
+ * Das Netz ohne Animation fertig rechnen (bei „weniger Bewegung“ und für Tests) — höchstens `max` Schritte und (19.12., Prüfrunde) höchstens
+ * `budgetMs` Millisekunden: bei 11.000 Knoten kostet ein Schritt ~40 ms, 200+ Schritte am Stück froren die Seite für Sekunden ein. Wer das
+ * Budget nutzt, ruft erneut auf, bis `l.alpha` unter `NETZ_RUHE` ist (die Oberfläche je Bild ein Stück, ohne zu zeichnen).
+ */
+export function netzFertig(g: NetzGraph, l: NetzLage, max = 400, budgetMs = Infinity): number {
   let s = 0;
-  while (l.alpha > NETZ_RUHE && s < max) { netzSchritt(g, l, 0.975); s++; }
+  const t0 = Number.isFinite(budgetMs) ? performance.now() : 0;
+  while (l.alpha > NETZ_RUHE && s < max) {
+    netzSchritt(g, l, 0.975); s++;
+    if (Number.isFinite(budgetMs) && performance.now() - t0 >= budgetMs) break;
+  }
   return s;
 }
 

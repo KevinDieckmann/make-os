@@ -5,11 +5,13 @@
 // Gespeichert wird nur Titel · Link · Zeit · Quelle · Ort (lib/welt-briefing/server.ts). Nie erfundene Meldungen: ohne Meldung kein Kapitel.
 
 import { weltGegend } from '@/lib/welt/orte';
+import { STAEDTE, ortImText } from '@/lib/welt/staedte';
 import type { FeedEintrag } from './feeds';
 import { linkSauber, reinerText } from './feeds';
 import { ortAusText, stadtOrt, type MeldungsOrt } from './orte';
 
-export const KAPITEL_IDS = ['boerse', 'deutschland', 'welt', 'usa', 'tech'] as const;
+// 'stadt' (19.12.): Meldungen aus der Stadt des Stadt-Blicks (lib/welt/staedte.json) — Orte darin werden auf den Platz genau gezeigt.
+export const KAPITEL_IDS = ['boerse', 'deutschland', 'stadt', 'welt', 'usa', 'tech'] as const;
 export type KapitelId = typeof KAPITEL_IDS[number];
 export const istKapitelId = (x: unknown): x is KapitelId => typeof x === 'string' && (KAPITEL_IDS as readonly string[]).includes(x);
 
@@ -24,6 +26,7 @@ export interface KapitelArt {
 export const KAPITEL: readonly KapitelArt[] = [
   { id: 'boerse', titel: 'Börse', heimat: 'frankfurt', gegend: 'europa' },
   { id: 'deutschland', titel: 'Deutschland', heimat: 'berlin', gegend: 'dach' },
+  { id: 'stadt', titel: STAEDTE[0]?.name ?? 'Stadt', heimat: STAEDTE[0]?.id ?? 'berlin', gegend: 'dach' },
   { id: 'welt', titel: 'Weltlage', heimat: 'bruessel', gegend: 'welt' },
   { id: 'usa', titel: 'USA', heimat: 'washington', gegend: 'nordamerika' },
   { id: 'tech', titel: 'Innovation & Tech', heimat: 'san-francisco', gegend: 'welt' },
@@ -39,6 +42,7 @@ export const QUELLEN_VORGABE: readonly Quelle[] = [
   { kapitel: 'boerse', name: 'Deutschlandfunk', url: 'https://www.deutschlandfunk.de/wirtschaft-106.rss' },
   { kapitel: 'deutschland', name: 'tagesschau.de', url: 'https://www.tagesschau.de/inland/index~rss2.xml' },
   { kapitel: 'deutschland', name: 'Deutschlandfunk', url: 'https://www.deutschlandfunk.de/politikportal-100.rss' },
+  { kapitel: 'stadt', name: 'rbb24', url: 'https://www.rbb24.de/aktuell/index.xml/feed=rss.xml' },
   { kapitel: 'welt', name: 'tagesschau.de', url: 'https://www.tagesschau.de/ausland/index~rss2.xml' },
   { kapitel: 'welt', name: 'Deutschlandfunk', url: 'https://www.deutschlandfunk.de/nachrichten-100.rss' },
   { kapitel: 'usa', name: 'tagesschau.de', url: 'https://www.tagesschau.de/ausland/amerika/index~rss2.xml' },
@@ -55,7 +59,7 @@ export function quellenPruefen(roh: unknown): { ok: true; quellen: Quelle[] } | 
   if (roh.length > QUELLEN_MAX) return { ok: false, fehler: `Höchstens ${QUELLEN_MAX} Quellen.`, status: 413 };
   const raus: Quelle[] = [];
   for (const q of roh as Record<string, unknown>[]) {
-    if (!q || typeof q !== 'object' || !istKapitelId(q.kapitel)) return { ok: false, fehler: 'Jede Quelle braucht ein Kapitel (boerse, deutschland, welt, usa, tech).', status: 400 };
+    if (!q || typeof q !== 'object' || !istKapitelId(q.kapitel)) return { ok: false, fehler: `Jede Quelle braucht ein Kapitel (${KAPITEL_IDS.join(', ')}).`, status: 400 };
     const url = linkSauber(typeof q.url === 'string' ? q.url : '');
     if (!url || !url.startsWith('https://')) return { ok: false, fehler: 'Nur https-Adressen sind als Quelle erlaubt.', status: 400 };
     const host = new URL(url).hostname;
@@ -93,6 +97,13 @@ export function angespannt(titel: string): boolean {
   return ANGESPANNT.some(w => { const i = t.indexOf(w); return i > 0 && !/[\p{L}]/u.test(t[i - 1]); });
 }
 
+/** Im Stadt-Kapitel: ein Ort der Stadt, der in der Überschrift steht (Platz, Park, Bauwerk) — sonst null. */
+function stadtTeilOrt(titel: string): MeldungsOrt | null {
+  const s = STAEDTE[0];
+  const o = s ? ortImText(s, titel) : null;
+  return o ? { id: `${s!.id}-${o.id}`, name: o.name, lat: o.lat, lon: o.lon, kontinent: 'europa' } : null;
+}
+
 /** Gleiche Meldung aus zwei Quellen erkennen: Titel normiert (Kleinschreibung, nur Buchstaben/Ziffern). */
 const titelSchluessel = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim().slice(0, 90);
 
@@ -113,7 +124,7 @@ export function kapitelBilden(gelesen: readonly { quelle: Quelle; eintraege: rea
         const s = titelSchluessel(e.titel);
         if (!s || titelGesehen.has(s) || linksGesehen.has(e.link)) continue;
         titelGesehen.add(s);
-        kandidaten.push({ titel: e.titel, link: e.link, zeit: e.zeit, quelle: g.quelle.name, ort: ortAusText(e.titel) ?? stadtOrt(art.heimat) });
+        kandidaten.push({ titel: e.titel, link: e.link, zeit: e.zeit, quelle: g.quelle.name, ort: (art.id === 'stadt' ? stadtTeilOrt(e.titel) : null) ?? ortAusText(e.titel) ?? stadtOrt(art.heimat) });
       }
     }
     kandidaten.sort((a, b) => (b.zeit ?? '').localeCompare(a.zeit ?? ''));
@@ -157,6 +168,7 @@ export function kapitelWelt(k: Pick<Kapitel, 'id' | 'meldungen' | 'ton'>): Kapit
   if (!haupt) return { mitte: [g.lat, g.lon], weite: g.weite, orte, boegen, haupt };
   // Weite: so, dass alle Orte ins Bild passen — mindestens die Gegend des Kapitels (Deutschland eng), höchstens die halbe Kugel.
   const weitester = orte.reduce((m, o) => Math.max(m, abstandGrad([haupt.lat, haupt.lon], [o.lat, o.lon])), 0);
+  if (k.id === 'stadt') return { mitte: [haupt.lat, haupt.lon], weite: 4, orte, boegen: [], haupt };
   const weite = Math.min(80, Math.max(k.id === 'deutschland' ? 9 : 18, weitester * 0.75 + 8, art.id === 'welt' || art.id === 'tech' ? 0 : g.weite * 0.8));
   return { mitte: [haupt.lat, haupt.lon], weite, orte, boegen, haupt };
 }

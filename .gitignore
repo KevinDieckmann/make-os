@@ -63,3 +63,6 @@ public/pdf.worker.min.mjs
 /.next-demo/
 /.next-live/
 .next-landing-probe/
+
+# Luftbilder des Stadt-Blicks lädt jede Instanz selbst (scripts/welt-bilder-laden.mjs, lib/welt/stadt-bilder.ts)
+.welt-bilder/

@@ -309,6 +309,21 @@ export const WELT = {
   rueckfallSchein: `${FARBE.aktiv}33`,
 } as const;
 
+// ─── Vision Control · Stadt-Blick (19.12. — components/os/manni/StadtBlick.tsx) ────────────────────────────────────────────────────────
+/** Die Luftbilder liegen auf fast schwarzem Grund; Orte leuchten warm (wie Lichter einer Stadt bei Nacht), der gewählte im Akzent des Modus. */
+export const STADT_BLICK = {
+  grund: '#03060A',
+  pin: '#FFD27A',
+  pinKern: '#FFF4DC',
+  glas: 'rgba(5,9,13,.80)',
+  glasLeicht: 'rgba(5,9,13,.55)',
+  rand: 'rgba(255,255,255,.14)',
+  schatten: 'rgba(0,0,0,.55)',
+  schleierOben: 'linear-gradient(180deg, rgba(3,6,10,.86) 0%, rgba(3,6,10,0) 100%)',
+  schleierUnten: 'linear-gradient(0deg, rgba(3,6,10,.92) 0%, rgba(3,6,10,0) 100%)',
+  vignette: 'radial-gradient(120% 100% at 50% 50%, rgba(3,6,10,0) 55%, rgba(3,6,10,.55) 100%)',
+} as const;
+
 // ─── Vision Control · die Hülle (18.12., Paket F3b — components/os/manni/VisionHuelle.tsx, LichtManni.tsx) ───────────────────────────
 /**
  * Die Stimmung je Modus: Business = unser Petrol (kühl, klar), Privat = warm und ruhig (Bernstein, Rosé, Gold). `licht` sind die fünf Farben

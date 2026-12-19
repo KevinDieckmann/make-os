@@ -26,7 +26,7 @@ const ASSISTENT_NAME = assistentName();
 const MERKER = 'make-vision-brain-darstellung';
 type Darstellung = 'netz' | 'kugel';
 
-interface Antwort { ok: boolean; punkte?: BrainPunkt[]; gekuerzt?: number; deckel?: number; notizDeckel?: number; jeArt?: Record<KugelArt, number>; fehler?: string }
+interface Antwort { ok: boolean; punkte?: BrainPunkt[]; gekuerzt?: number; linksGekuerzt?: number; deckel?: number; notizDeckel?: number; jeArt?: Record<KugelArt, number>; fehler?: string }
 
 const zahl = (n: number) => n.toLocaleString('de-DE');
 
@@ -84,6 +84,7 @@ export function VisionBrain({ modus }: { modus: MissionModus }) {
           {antwort?.ok ? <>
             {zahl(lage.notizen)} {lage.notizen === 1 ? 'Notiz' : 'Notizen'} aus Obsidian · {zahl(lage.datensaetze)} Datensätze · {zahl(lage.verbindungen)} Verbindungen
             {antwort.gekuerzt ? <span style={{ color: FARBE.achtung }}> · +{zahl(antwort.gekuerzt)} ältere nicht gezeigt</span> : null}
+            {antwort.linksGekuerzt ? <span style={{ color: FARBE.achtung }}> · +{zahl(antwort.linksGekuerzt)} {antwort.linksGekuerzt === 1 ? 'Verbindung' : 'Verbindungen'} an sehr dicht verlinkten Einträgen nicht gezeigt</span> : null}
           </> : antwort ? null : 'Lädt …'}
         </div>
         <Erklaert erklaerung="manni.brainDarstellung" name="Darstellung">
