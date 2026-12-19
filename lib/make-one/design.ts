@@ -14,13 +14,15 @@
 
 import { ZUHAUSE_FADEN_TOENE, ZUHAUSE_FARBE, ZUHAUSE_FLAECHE, ZUHAUSE_LEUCHT, ZUHAUSE_SCHRIFT_TITEL, istZuhause } from './zuhause';
 import { hauch } from './hauch';
-import { ciName } from './ci';
-import { AURORA_ECKE, AURORA_FADEN_TOENE, AURORA_FARBE, AURORA_FLAECHE, AURORA_FOKUS_LICHT, AURORA_LESE, AURORA_LEUCHT, AURORA_VISION_BUSINESS, auroraKnopf } from './aurora';
+import { ciSatz } from './ci-satz';
 
 /** Private Instanz (28.11.): „Zuhause“ — helle, warme Werte aus lib/make-one/zuhause.ts. Sonst alles bit-gleich wie bisher. */
 const ZUHAUSE = istZuhause();
-/** Erscheinungsbild „Aurora“ (19.12., Entwurf — je Instanz über MAKE_OS_CI, lib/make-one/ci.ts). Ohne die Wahl ist alles bit-gleich wie bisher. */
-const AURORA = !ZUHAUSE && ciName() === 'aurora';
+/** Erscheinungsbild der Instanz (19.12., Entwurf — je Instanz über MAKE_OS_CI, lib/make-one/ci.ts): der Token-Satz, oder null = Vorgabe
+ *  (dann ist alles bit-gleich wie bisher). Die private Instanz bekommt nie einen Satz. */
+const SATZ = ciSatz();
+/** Heller Grund: Zuhause oder ein helles Erscheinungsbild — dann sind Halbtöne Tinte mit Alpha (`hauch`), Glas ist aus. */
+const HELL = ZUHAUSE || !!SATZ?.hell;
 
 /** Sechs Stufen. Mehr braucht kein Bildschirm. */
 export const TYP = {
@@ -42,7 +44,7 @@ export const TYP = {
 export const SCHRIFT = {
   // Die Variablen setzt app/layout.tsx über next/font — dadurch werden die
   // Schriften mitgeliefert statt nachgeladen (kein Schriftsprung beim Öffnen).
-  display: ZUHAUSE ? ZUHAUSE_SCHRIFT_TITEL : 'var(--schrift-display),-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif',
+  display: ZUHAUSE ? ZUHAUSE_SCHRIFT_TITEL : SATZ?.titelSchrift ? SATZ.titelSchrift : 'var(--schrift-display),-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif',
   text: 'var(--schrift-text),-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif',
   mono: 'ui-monospace,"SF Mono","JetBrains Mono",Menlo,monospace',
 } as const;
@@ -76,7 +78,7 @@ const FARBE_KLAR = {
   achtung: '#FFC93C',
   kritisch: '#FF5C5C',
 } as const;
-export const FARBE: { readonly [K in keyof typeof FARBE_KLAR]: string } = ZUHAUSE ? ZUHAUSE_FARBE : AURORA ? AURORA_FARBE : FARBE_KLAR;
+export const FARBE: { readonly [K in keyof typeof FARBE_KLAR]: string } = ZUHAUSE ? ZUHAUSE_FARBE : SATZ ? SATZ.farbe : FARBE_KLAR;
 
 /** Sieben Abstände auf dem 4-px-Raster. */
 export const ABSTAND = { xs: 4, s: 8, m: 12, l: 16, xl: 24, xxl: 32, xxxl: 48 } as const;
@@ -135,7 +137,7 @@ const LEUCHT_KLAR = {
   beziehung: '#FF7EB6',
   agenten: '#C77DFF',
 } as const;
-export const LEUCHT: { readonly [K in keyof typeof LEUCHT_KLAR]: string } = ZUHAUSE ? ZUHAUSE_LEUCHT : AURORA ? AURORA_LEUCHT : LEUCHT_KLAR;
+export const LEUCHT: { readonly [K in keyof typeof LEUCHT_KLAR]: string } = ZUHAUSE ? ZUHAUSE_LEUCHT : SATZ ? SATZ.leucht : LEUCHT_KLAR;
 
 /**
  * Tiefe Akzente (25.09., Kevin: „nicht diese Neonfarben, sondern diese schönen
@@ -162,7 +164,7 @@ export const TIEF = {
   /** Balken-Füllung: vom tiefen Ton in die volle Farbe. */
   verlauf: (f: string) => `linear-gradient(90deg, color-mix(in srgb, ${f} 55%, ${FARBE.grund}), ${f})`,
   /** Hauptknopf: getönt, farbige Kontur und Schrift — statt Vollfarbe mit Leuchtschatten. */
-  knopf: (f: string): { background: string; border: string; color: string; boxShadow?: string } => (AURORA ? auroraKnopf(f) : { background: `${f}24`, border: `1px solid ${f}80`, color: f }),
+  knopf: (f: string): { background: string; border: string; color: string; boxShadow?: string } => (SATZ ? SATZ.knopf(f) : { background: `${f}24`, border: `1px solid ${f}80`, color: f }),
 } as const;
 
 /** Zustandsfarbe in Leuchtstärke — dieselben Schwellen wie zustandFarbe. */
@@ -182,10 +184,10 @@ export function leuchtFarbe(wert: number | null | undefined): string {
 export const ZIEL = { haupt: 48, handy: 44, rechner: 40 } as const;
 
 /** Ecken: Eingabe, Knopf, flache Fläche, gehobene Karte. Pillen bleiben RADIUS.pille. */
-export const ECKE: { readonly eingabe: number; readonly knopf: number; readonly flach: number; readonly karte: number } = AURORA ? AURORA_ECKE : { eingabe: 12, knopf: 14, flach: 16, karte: 20 };
+export const ECKE: { readonly eingabe: number; readonly knopf: number; readonly flach: number; readonly karte: number } = SATZ ? SATZ.ecke : { eingabe: 12, knopf: 14, flach: 16, karte: 20 };
 
 /** Ränder: Haarlinie (Trenner), Rand einer flachen Fläche, kräftiger Rand (Eingabe, Chip), gestrichelt (Leerzustand). */
-export const RAND = ZUHAUSE
+export const RAND = HELL
   ? { haar: hauch(0.08), flaeche: hauch(0.1), stark: hauch(0.18), leer: `1px dashed ${hauch(0.22)}` }
   : {
     haar: 'rgba(255,255,255,.07)',
@@ -199,12 +201,12 @@ export const RAND = ZUHAUSE
  * `getoent(farbe)` = die Bereichsfarbe als Hauch in der Fläche (wie „Heute bei“ in Netzwerken): Verlauf, farbiger Rand, weicher Schein.
  */
 export const FLAECHE_STIL = {
-  eingabe: { background: ZUHAUSE ? '#FFFFFF' : 'rgba(255,255,255,.05)', border: `1px solid ${RAND.stark}` },
-  flach: { background: ZUHAUSE ? 'rgba(255,255,255,.7)' : 'rgba(255,255,255,.04)', border: `1px solid ${RAND.flaeche}` },
-  leise: { background: ZUHAUSE ? hauch(0.03) : 'rgba(255,255,255,.025)', border: `1px solid ${RAND.haar}` },
+  eingabe: { background: ZUHAUSE ? '#FFFFFF' : SATZ ? SATZ.flaeche.eingabe : 'rgba(255,255,255,.05)', border: `1px solid ${RAND.stark}` },
+  flach: { background: ZUHAUSE ? 'rgba(255,255,255,.7)' : SATZ ? SATZ.flaeche.flach : 'rgba(255,255,255,.04)', border: `1px solid ${RAND.flaeche}` },
+  leise: { background: HELL ? hauch(0.03) : 'rgba(255,255,255,.025)', border: `1px solid ${RAND.haar}` },
   gehoben: ZUHAUSE
     ? { background: ZUHAUSE_FLAECHE.gehoben, boxShadow: ZUHAUSE_FLAECHE.gehobenSchatten }
-    : AURORA ? AURORA_FLAECHE.gehoben
+    : SATZ ? SATZ.flaeche.gehoben
     : { background: 'linear-gradient(165deg, #1A2024 0%, #12171A 100%)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.06), 0 12px 32px rgba(0,0,0,.35)' },
   getoent: (f: string) => ({
     background: `linear-gradient(150deg, ${f}26 0%, ${f}0D 46%, rgba(255,255,255,.02) 100%)`,
@@ -229,18 +231,18 @@ export const FADEN_FARBEN = {
   ohne: LEUCHT.puls,
 } as const;
 /** Feste Töne der Lichtfäden außerhalb der Ziel-Reihen: Thema Finanzen (Kupfer) und anonyme „Belegt“-Stränge (neutrales Grau). */
-export const FADEN_TOENE: { readonly finanzen: string; readonly belegt: string } = ZUHAUSE ? ZUHAUSE_FADEN_TOENE : AURORA ? AURORA_FADEN_TOENE : {
+export const FADEN_TOENE: { readonly finanzen: string; readonly belegt: string } = ZUHAUSE ? ZUHAUSE_FADEN_TOENE : SATZ ? SATZ.fadenToene : {
   finanzen: '#DE9E63',
   belegt: '#9AA7B2',
 };
 /** Glas der schwebenden Markierungen über dem Band (dunkel, leicht durchscheinend). */
 export const LICHT_GLAS = {
-  flaeche: ZUHAUSE ? ZUHAUSE_FLAECHE.glas : AURORA ? AURORA_FLAECHE.lichtGlas : 'rgba(11,14,16,.78)',
+  flaeche: ZUHAUSE ? ZUHAUSE_FLAECHE.glas : SATZ ? SATZ.flaeche.lichtGlas : 'rgba(11,14,16,.78)',
   rand: (f: string) => `${f}59`,
-  schein: (f: string) => (ZUHAUSE ? `0 0 6px ${f}40` : `0 0 10px ${f}80`),
-  achse: ZUHAUSE ? hauch(0.1) : 'rgba(255,255,255,.08)',
+  schein: (f: string) => (HELL ? `0 0 6px ${f}40` : `0 0 10px ${f}80`),
+  achse: HELL ? hauch(0.1) : 'rgba(255,255,255,.08)',
   /** Karte des Lichtfäden-Zeitstrahls: tiefer als `gehoben`, mit einem leisen Lichtschein unter dem Band. */
-  karte: ZUHAUSE ? ZUHAUSE_FLAECHE.lichtKarte : AURORA ? AURORA_FLAECHE.lichtKarte : 'radial-gradient(90% 60% at 50% 70%, rgba(79,195,247,.07), transparent 70%), linear-gradient(165deg, #151A1E 0%, #0B0F12 100%)',
+  karte: ZUHAUSE ? ZUHAUSE_FLAECHE.lichtKarte : SATZ ? SATZ.flaeche.lichtKarte : 'radial-gradient(90% 60% at 50% 70%, rgba(79,195,247,.07), transparent 70%), linear-gradient(165deg, #151A1E 0%, #0B0F12 100%)',
 } as const;
 
 // ─── Fokus-Signatur (04.10., DESIGN_STANDARD.md › Fokus-Signatur) ──────────────
@@ -248,11 +250,11 @@ export const LICHT_GLAS = {
 // im Grunde genommen immer von links nach rechts.“ Ein Akzent = das Licht der Lichtfäden im Kleinen: gläserne Fokus-Karte
 // mit einem Lichtfaden an der Kante, Mini-Strahl (`FadenLinie`) über einer echten Zeitreihe, Segmentbalken für Anteile.
 /** Das Fokus-Licht (cyan wie der Strahl im Vorbild) — Standard für Kante, FadenLinie und Netz-Motiv. Bereichsfarben bleiben erlaubt. */
-export const FOKUS_LICHT = ZUHAUSE ? '#C4704F' : AURORA ? AURORA_FOKUS_LICHT : '#5AD7F2';
+export const FOKUS_LICHT = ZUHAUSE ? '#C4704F' : SATZ ? SATZ.fokusLicht : '#5AD7F2';
 /** Flächen der Fokus-Signatur: gläserner, minimal hellerer Grund als `gehoben`, feine Kante in Lichtfarbe, weicher Schein darunter. */
 export const FOKUS_STIL = {
   karte: (f: string = FOKUS_LICHT) => ({
-    background: `linear-gradient(165deg, rgba(255,255,255,.055) 0%, rgba(255,255,255,.018) 52%, ${f}0B 100%), ${ZUHAUSE ? ZUHAUSE_FLAECHE.fokusGrund : AURORA ? AURORA_FLAECHE.fokusGrund : 'linear-gradient(165deg, #1A2125 0%, #11161A 100%)'}`,
+    background: `linear-gradient(165deg, rgba(255,255,255,.055) 0%, rgba(255,255,255,.018) 52%, ${f}0B 100%), ${ZUHAUSE ? ZUHAUSE_FLAECHE.fokusGrund : SATZ ? SATZ.flaeche.fokusGrund : 'linear-gradient(165deg, #1A2125 0%, #11161A 100%)'}`,
     border: `1px solid ${f}38`,
     boxShadow: `inset 0 1px 0 rgba(255,255,255,.08), 0 18px 40px -28px ${f}, 0 12px 32px rgba(0,0,0,.35)`,
   }),
@@ -260,7 +262,7 @@ export const FOKUS_STIL = {
   kanteGrund: (f: string = FOKUS_LICHT) => `linear-gradient(90deg, transparent, ${f}2E 18%, ${f}2E 82%, transparent)`,
   kanteLicht: (f: string = FOKUS_LICHT) => `linear-gradient(90deg, transparent, ${f}B3 55%, #FFFFFF 78%, transparent)`,
   /** Unbelegte Segmente eines Segmentbalkens. */
-  segmentLeer: ZUHAUSE ? hauch(0.1) : 'rgba(255,255,255,.09)',
+  segmentLeer: HELL ? hauch(0.1) : 'rgba(255,255,255,.09)',
 } as const;
 
 // ─── Kugeln (05.10., Manni-Kugel + Brain-Kugel, DESIGN_STANDARD.md › Kugeln) ─────
@@ -336,7 +338,7 @@ export const STADT_BLICK = {
  * `glas` = Flächen über der Erde (Gespräch, rechte Spalte, Bühne), `himmel` = der Verlauf über dem Weltraum, `strom` = Lichtstrom zur Bühne.
  */
 export const VISION = {
-  business: AURORA ? AURORA_VISION_BUSINESS : {
+  business: SATZ ? SATZ.visionBusiness : {
     akzent: '#21B5AA',
     licht: ['#21B5AA', '#4FE0C8', '#6A4DFF', '#F2C879', '#2F6FF0'] as const,
     glas: 'rgba(8,13,16,.72)',
@@ -344,7 +346,7 @@ export const VISION = {
     himmel: 'radial-gradient(120% 90% at 50% 38%, rgba(33,181,170,.10) 0%, rgba(6,10,14,0) 55%), linear-gradient(180deg, #05080C 0%, #070B10 100%)',
     strom: '#4FE0C8',
   },
-  privat: {
+  privat: SATZ?.visionPrivat ? SATZ.visionPrivat : {
     akzent: '#E8835F',
     licht: ['#E8835F', '#F6C08A', '#D9668F', '#FFE2A8', '#7FC8B8'] as const,
     glas: 'rgba(16,11,10,.72)',
@@ -353,15 +355,15 @@ export const VISION = {
     strom: '#F6C08A',
   },
   /** Rand der Glasflächen und der Ton „wartet auf dein Ja“ bzw. „ging nicht“ der Schritt-Leiste (Zustandsfarben, nicht neu). */
-  rand: 'rgba(255,255,255,.08)',
+  rand: HELL ? hauch(0.1) : 'rgba(255,255,255,.08)',
   /** Grund eines Schalters auf Glas und die noch nicht gegangene Linie der Schritt-Leiste. */
-  hauch: 'rgba(255,255,255,.04)',
-  linie: 'rgba(255,255,255,.12)',
+  hauch: HELL ? hauch(0.04) : 'rgba(255,255,255,.04)',
+  linie: HELL ? hauch(0.14) : 'rgba(255,255,255,.12)',
   /** Lesefläche über der hellen Erde (Morgen-Briefing): oben dichter, unten etwas offener — und ihr Schatten (19.12., aus den Literalen der Bausteine). */
-  lese: AURORA ? AURORA_LESE : { oben: 'rgba(8,12,15,.78)', unten: 'rgba(8,12,15,.62)' },
-  schatten: 'rgba(0,0,0,.35)',
+  lese: SATZ ? SATZ.lese : { oben: 'rgba(8,12,15,.78)', unten: 'rgba(8,12,15,.62)' },
+  schatten: HELL ? hauch(0.14) : 'rgba(0,0,0,.35)',
   /** Schatten schwebender Listen über dem Gespräch (Befehls-Auswahl im Dock). */
-  schattenTief: 'rgba(0,0,0,.7)',
+  schattenTief: HELL ? hauch(0.22) : 'rgba(0,0,0,.7)',
   ja: LEUCHT.achtung,
   fehler: LEUCHT.kritisch,
 } as const;
@@ -405,13 +407,13 @@ export function toenung(f: string, anteil: number): string {
  * Die Unschärfe hinter dem Glas (backdrop-filter) setzt globals.css nur, wenn eine Stimmung gilt (über der Erde) — auf dem ruhigen Grund kostet
  * sie nur Rechenzeit.
  */
-export const GLAS = ZUHAUSE
+export const GLAS = ZUHAUSE || (SATZ && !SATZ.glasAn)
   ? { an: false, karte: FLAECHE_STIL.gehoben, flach: FLAECHE_STIL.flach, hinweis: { background: hauch(0.03) }, leer: {} }
   : {
     /** Gilt der Vision-Stil? (Zuhause nicht — dort bleiben die Bausteine bit-gleich.) */
     an: true,
     karte: {
-      background: `linear-gradient(165deg, rgba(255,255,255,.06) 0%, rgba(255,255,255,.022) 48%, rgba(255,255,255,.012) 100%), var(${STIMMUNG_VARIABLEN.glas}, ${AURORA ? AURORA_FLAECHE.glas : 'rgba(15,20,23,.86)'})`,
+      background: `linear-gradient(165deg, rgba(255,255,255,.06) 0%, rgba(255,255,255,.022) 48%, rgba(255,255,255,.012) 100%), var(${STIMMUNG_VARIABLEN.glas}, ${SATZ ? SATZ.flaeche.glas : 'rgba(15,20,23,.86)'})`,
       border: `1px solid ${VISION.rand}`,
       boxShadow: `inset 0 1px 0 rgba(255,255,255,.07), 0 18px 44px -22px rgba(0,0,0,.65), 0 30px 64px -48px ${toenung(AKZENT, 70)}`,
     },

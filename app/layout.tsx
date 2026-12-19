@@ -27,6 +27,7 @@ import { VerlaufWaechter } from '@/components/os/Verlauf';
 import { BauWache } from '@/components/os/BauWache';
 import { instanzArt, INSTANZ_ATTRIBUT } from '@/lib/instanz/art';
 import { ciName, CI_ATTRIBUT, CI_VORGABE } from '@/lib/make-one/ci';
+import { ciSatzZu } from '@/lib/make-one/ci-satz';
 import { landingName } from '@/lib/instanz/landing';
 
 const METADATEN_VOLL: Metadata = {
@@ -70,8 +71,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   // Die private Instanz hat ihr eigenes Erscheinungsbild („Zuhause“) — dort zählt die Wahl nicht.
   const ci = art === 'privat' ? CI_VORGABE : ciName();
   const erscheinung = ci === CI_VORGABE ? {} : { [CI_ATTRIBUT]: ci };
+  // Ein helles Erscheinungsbild läuft ohne die Klasse `dark` und mit der Serifenschrift der Überschriften (wie die private Instanz).
+  const hell = art === 'privat' || !!ciSatzZu(ci)?.hell;
   return (
-    <html lang="de" className={art === 'privat' ? `${archivo.variable} ${publicSans.variable} ${fraunces.variable}` : `dark ${archivo.variable} ${publicSans.variable}`} {...instanz} {...erscheinung}>
+    <html lang="de" className={hell ? `${archivo.variable} ${publicSans.variable} ${fraunces.variable}` : `dark ${archivo.variable} ${publicSans.variable}`} {...instanz} {...erscheinung}>
       <body className="antialiased bg-zinc-950 text-foreground">
         {/* Sauber zurück, überall: Tiefe je Verlaufseintrag und Scrollposition (components/os/Verlauf.tsx). */}
         <VerlaufWaechter />

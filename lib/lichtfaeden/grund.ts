@@ -8,7 +8,7 @@
 //                             Hilfslinien in Tinte mit Alpha, warme weiche Schatten.
 // Farben der Fäden kommen weiter aus den Token (design.ts → zuhause.ts) — hier nur das Verhalten. Rein, Server UND Browser.
 
-import { istZuhause } from '@/lib/make-one/zuhause';
+import { istHell } from '@/lib/make-one/ci-satz';
 import { hauch } from '@/lib/make-one/hauch';
 
 export interface LichtGrund {
@@ -57,4 +57,4 @@ export const LICHT_GRUND_HELL: LichtGrund = {
 };
 
 /** Der Grund dieser Instanz — einmal beim Laden gelesen (wie design.ts). */
-export const LICHT_GRUND: LichtGrund = istZuhause() ? LICHT_GRUND_HELL : LICHT_GRUND_DUNKEL;
+export const LICHT_GRUND: LichtGrund = istHell() ? LICHT_GRUND_HELL : LICHT_GRUND_DUNKEL;

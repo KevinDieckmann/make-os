@@ -3,9 +3,9 @@
 // werden über die Umgebung gewählt (`MAKE_OS_CI`, je Instanz — wie die Instanz-Art, lib/instanz/art.ts). Der Server setzt die Wahl als
 // `data-make-ci` am <html> (app/layout.tsx); der Browser liest sie dort — so läuft EIN gebautes Bild mit jedem Erscheinungsbild, und ein
 // Wechsel braucht nur einen Neustart, keinen Bau. Die private Instanz („Zuhause“) bleibt, wie sie ist: dort zählt diese Wahl nicht.
-// Rein, client- und serversicher; keine Farben hier — die stehen im Token-Satz des Erscheinungsbilds (z. B. lib/make-one/aurora.ts).
+// Rein, client- und serversicher; keine Farben hier — die stehen im Token-Satz des Erscheinungsbilds (lib/make-one/aurora.ts · graphit.ts · papier.ts; Form in ci-satz.ts).
 
-export const CI_NAMEN = ['klar', 'aurora'] as const;
+export const CI_NAMEN = ['klar', 'aurora', 'graphit', 'papier'] as const;
 export type CiName = typeof CI_NAMEN[number];
 export const CI_VORGABE: CiName = 'klar';
 export const CI_ATTRIBUT = 'data-make-ci';

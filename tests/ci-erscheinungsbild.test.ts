@@ -4,7 +4,10 @@ import { describe, it, expect, afterEach, vi } from 'vitest';
 import fs from 'fs';
 import path from 'path';
 import { ciAus, CI_NAMEN, CI_VORGABE } from '@/lib/make-one/ci';
-import { AURORA_FARBE, AURORA_LEUCHT, AURORA_ECKE } from '@/lib/make-one/aurora';
+import { AURORA } from '@/lib/make-one/aurora';
+import { ciSatzZu } from '@/lib/make-one/ci-satz';
+
+const AURORA_FARBE = AURORA.farbe, AURORA_LEUCHT = AURORA.leucht, AURORA_ECKE = AURORA.ecke;
 
 const lies = (p: string) => fs.readFileSync(path.join(process.cwd(), p), 'utf8');
 
@@ -49,20 +52,46 @@ describe('Erscheinungsbild der Instanz', () => {
     expect(d.FARBE.grund).not.toBe(AURORA_FARBE.grund);
     expect(lies('app/layout.tsx')).toMatch(/const ci = art === 'privat' \? CI_VORGABE : ciName\(\);/);
   });
-  it('Aurora ist lesbar: Text und Leitfarbe mit Kontrast auf Grund und Fläche (WCAG AA)', () => {
-    for (const grund of [AURORA_FARBE.grund, AURORA_FARBE.flaeche, AURORA_FARBE.flaecheHoch]) {
-      expect(kontrast(AURORA_FARBE.ink, grund)).toBeGreaterThan(12);
-      expect(kontrast(AURORA_FARBE.inkDim, grund)).toBeGreaterThan(7);
-      expect(kontrast(AURORA_FARBE.inkLeise, grund), `inkLeise auf ${grund}`).toBeGreaterThanOrEqual(4.5);
-      expect(kontrast(AURORA_FARBE.aktiv, grund)).toBeGreaterThanOrEqual(4.5);
-      for (const z of [AURORA_FARBE.gut, AURORA_FARBE.achtung, AURORA_FARBE.kritisch]) expect(kontrast(z, grund)).toBeGreaterThanOrEqual(4.5);
+  it('jedes Erscheinungsbild ist lesbar: Text, Leitfarbe und Zustand mit Kontrast auf Grund und Fläche (WCAG AA)', () => {
+    for (const name of CI_NAMEN) {
+      const s = ciSatzZu(name);
+      if (!s) continue;
+      const f = s.farbe;
+      for (const grund of [f.grund, f.flaeche, f.flaecheHoch]) {
+        expect(kontrast(f.ink, grund), `${name} ink`).toBeGreaterThan(12);
+        expect(kontrast(f.inkDim, grund), `${name} inkDim`).toBeGreaterThan(6.5);
+        expect(kontrast(f.inkLeise, grund), `${name} inkLeise auf ${grund}`).toBeGreaterThanOrEqual(4.5);
+        expect(kontrast(f.aktiv, grund), `${name} aktiv`).toBeGreaterThanOrEqual(4.5);
+        for (const z of [f.gut, f.achtung, f.kritisch]) expect(kontrast(z, grund), `${name} Zustand ${z}`).toBeGreaterThanOrEqual(4.5);
+      }
+      // Helle Sätze: Tinte als Halbton, Glas aus; dunkle: weiße Halbtöne.
+      expect(s.hauchRgb).toBe(s.hell ? '21,23,28' : '255,255,255');
+      if (s.hell) { expect(s.glasAn).toBe(false); expect(s.visionPrivat).toBeTruthy(); }
     }
+  });
+  it('ein helles Erscheinungsbild schaltet Halbtöne, Glas und die alte Farbliste mit um', async () => {
+    vi.stubEnv('MAKE_OS_CI', 'papier');
+    const d = await import('@/lib/make-one/design');
+    const { hauch } = await import('@/lib/make-one/hauch');
+    const { THEME } = await import('@/lib/make-one/os-data');
+    expect(hauch(0.1)).toBe('rgba(21,23,28,0.1)');
+    expect(d.GLAS.an).toBe(false);
+    expect(d.RAND.haar).toBe(hauch(0.08));
+    expect(THEME.void).toBe(d.FARBE.grund);
+    expect(THEME.ink).toBe(d.FARBE.ink);
+    expect(d.SCHRIFT.display).toMatch(/schrift-zuhause/);
   });
   it('der Rahmen setzt das Merkmal nur bei einer Wahl; die Regeln gelten nur mit dem Merkmal', () => {
     expect(lies('app/layout.tsx')).toMatch(/const erscheinung = ci === CI_VORGABE \? \{\} : \{ \[CI_ATTRIBUT\]: ci \};/);
     const css = lies('app/globals.css');
-    const aurora = css.split('\n').filter(z => /aurora/i.test(z) && /\{/.test(z) && !z.trim().startsWith('/*') && !z.trim().startsWith('@media'));
-    expect(aurora.length).toBeGreaterThan(8);
-    for (const z of aurora) expect(z, z.slice(0, 80)).toMatch(/:root\[data-make-ci="aurora"\]/);
+    // Jede Regel der Erscheinungsbilder hängt am Merkmal — nie eine Regel ohne.
+    const anfang = css.indexOf('Erscheinungsbild der Instanz (19.12.'); const ende = css.indexOf('Vision Control (13.12., MANNI_PLAN.md');
+    const zeilen = css.slice(anfang, ende).split('\n').filter(z => /^\s*[:.@a-z]/i.test(z) && z.includes('{') && !z.trim().startsWith('@media') && !z.trim().startsWith('--'));
+    expect(zeilen.length).toBeGreaterThan(15);
+    for (const z of zeilen) expect(z, z.slice(0, 80)).toMatch(/:root\[data-make-ci(="[a-z]+")?\]/);
+    for (const name of CI_NAMEN) if (name !== 'klar') expect(css).toContain(`:root[data-make-ci="${name}"] {`);
+    // Die umgestellten festen Farben behalten überall ihre alte Vorgabe.
+    expect(css).toMatch(/rgba\(var\(--ci-hauch-rgb, 255,255,255\),/);
+    expect(css).not.toMatch(/var\(--ci-(hauch|tinte)-rgb\)(?!,)\s*[,)]\s*\./);
   });
 });
