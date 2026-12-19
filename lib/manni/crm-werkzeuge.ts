@@ -23,7 +23,9 @@ import { nachfassWerktage as nachfassWerktageVon, qualiWiedervorlageTage } from 
 import { gespeicherterSpace } from '@/lib/make-one/space-regeln';
 
 type Eingabe = Record<string, unknown>;
-type Lauf = (input: Eingabe, origin: string, person?: string) => Promise<WerkzeugRueckgabe>;
+/** Was ein Leser vom Lauf wissen darf: nur die Sicht (Modus) — setzt die Hülle (`fuehreAus`), nie das Modell. */
+type LeseKontext = { sicht?: 'privat' | 'business' | null };
+type Lauf = (input: Eingabe, origin: string, person?: string, kontext?: LeseKontext) => Promise<WerkzeugRueckgabe>;
 
 const eur = (n: number | null | undefined) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(Math.round(Number(n) || 0));
 const zeile = (...teile: (string | false | null | undefined | 0)[]) => teile.filter(Boolean).join(' · ');
@@ -33,12 +35,12 @@ const anzahl = (v: unknown, std: number, max: number) => Math.min(max, Math.max(
 const block = (titel: string, zeilen: string[], leer = 'keine') => `${titel} (${zeilen.length}):\n${zeilen.length ? zeilen.join('\n') : `- ${leer}`}`;
 
 /** Ablage/Bestand nicht lesbar → ein Satz statt eines abgebrochenen Gesprächs; ohne Sicht → Ablehnung. */
-function sicher(f: (input: Eingabe, s: CrmSicht) => Promise<WerkzeugRueckgabe> | WerkzeugRueckgabe): Lauf {
-  return async (input, _origin, person) => {
+function sicher(f: (input: Eingabe, s: CrmSicht, kontext?: LeseKontext) => Promise<WerkzeugRueckgabe> | WerkzeugRueckgabe): Lauf {
+  return async (input, _origin, person, kontext) => {
     try {
       const s = await crmSicht(person);
       if (!s) return fehlschlag('rechte', NICHT_IM_HINTERGRUND);
-      return await f(input, await mitTerminZeiten(s));
+      return await f(input, await mitTerminZeiten(s), kontext);
     } catch (e) {
       console.error('[zoe/crm]', e instanceof Error ? e.message : e);
       return fehlschlag('voruebergehend', 'Fehlgeschlagen: Die Markttraktion ist gerade nicht lesbar.');
@@ -534,13 +536,32 @@ async function besucheLage(i: Eingabe, s: CrmSicht): Promise<WerkzeugRueckgabe> 
   return crmAntwort(`BESUCHTE EVENTS · ${l.length} · erfasst ${summe.kontakte} · Deals ${summe.deals} · Pipeline ${eur(summe.pipeline)}${ausgeblendetText(s.eingeschraenkt.size)}`, block('Besuchte Events', zeilen), i.teil, t => `besuche_lage mit teil: ${t}`);
 }
 
-async function marketingLage(i: Eingabe, s: CrmSicht): Promise<WerkzeugRueckgabe> {
+/**
+ * Das Social-Modul für `marketing_lage` (19.12., Funktions-Check): Zahlen je Kanal und die Titel der EIGENEN Beiträge (lib/manni/social-lage.ts) — gelesen
+ * über die Lesestelle des Head of Marketing (`socialLageLaden`: nur, was die Person sieht; Kommentare/Nachrichten Dritter nur als Zähler). Nur Business:
+ * im Modus Privat wird Social gar nicht geladen (die Hülle lehnt das Werkzeug dort ohnehin ab). Nicht lesbar → ein Satz, nie still weggelassen.
+ */
+async function socialAbschnitt(s: CrmSicht, kontext?: LeseKontext): Promise<{ text: string; kanaele: number | null } | null> {
+  if (kontext?.sicht === 'privat') return null;
+  try {
+    const { socialLageLaden } = await import('@/lib/heads/marketing-lage-server');
+    const { socialText } = await import('./social-lage');
+    const { lage, datei } = await socialLageLaden(s.person);
+    return { text: socialText(lage, datei, s.heute), kanaele: lage.kanaele.length };
+  } catch (e) {
+    console.error('[zoe/crm] social', e instanceof Error ? e.message.slice(0, 160) : e);
+    return { text: 'Social (Modul): gerade nicht lesbar — die Zahlen stehen im Social-Bereich der Markttraktion.', kanaele: null };
+  }
+}
+
+async function marketingLage(i: Eingabe, s: CrmSicht, kontext?: LeseKontext): Promise<WerkzeugRueckgabe> {
   const M = await import('@/lib/crm/marketing');
   const { segmentAuswerten, kontextAus } = await import('@/lib/crm/segmente');
   const { crm, heute } = s;
   const ctx = kontextAus(crm, heute);
   const einst = M.einstellungAus(crm);
   const empfaenger = M.newsletterEmpfaenger(s.kontakte);
+  const social = await socialAbschnitt(s, kontext);
   const koerper = [
     `Positionierung: ${einst.positionierung || '—'}\nKundenprofil (ICP): ${einst.icp || '—'}\nTon: ${einst.ton || '—'}\nSäulen: ${einst.saeulen.map(x => x.name).join(', ') || '—'}`,
     `Kennzahlen: ${M.marketingKennzahlen(s.kontakte, crm, heute).map(k => `${k.label} ${k.anzeige}${k.ampel !== 'grau' ? ` (${k.ampel})` : ''}`).join(' · ')}`,
@@ -549,8 +570,9 @@ async function marketingLage(i: Eingabe, s: CrmSicht): Promise<WerkzeugRueckgabe
     `Newsletter-Empfänger mit Double-Opt-in: ${empfaenger.length}`,
     block('Segmente', crm.segmente.map(g => { const a = segmentAuswerten(s.kontakte, g.kriterien, ctx); return `- ${g.id} · ${g.name} · ${a.anzahl} Personen (Mail grün ${a.kanaele.mail}, Newsletter ${a.kanaele.newsletter}, nur persönlich ${a.kanaele.nurPersoenlich}) · ${M.kriterienText(g.kriterien)}`; })),
     block('Offene Freigaben', M.freigabeLage(crm).map(p => `- ${p.art} ${p.id} · ${p.titel} · bei ${p.bei}`)),
+    ...(social ? [social.text] : []),
   ].join('\n\n');
-  return crmAntwort(`MARKETING · ${crm.beitraege.length} Beiträge · ${crm.newsletter.length} Newsletter · ${crm.segmente.length} Segmente${ausgeblendetText(s.eingeschraenkt.size)}`, koerper, i.teil, t => `marketing_lage mit teil: ${t}`);
+  return crmAntwort(`MARKETING · ${crm.beitraege.length} Beiträge · ${crm.newsletter.length} Newsletter · ${crm.segmente.length} Segmente${social?.kanaele != null ? ` · Social ${social.kanaele} ${social.kanaele === 1 ? 'Kanal' : 'Kanäle'}` : ''}${ausgeblendetText(s.eingeschraenkt.size)}`, koerper, i.teil, t => `marketing_lage mit teil: ${t}`);
 }
 
 // ── kennzahlen / sales_lage / qualifizierung_lage ─────────────────────────

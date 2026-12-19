@@ -25,6 +25,7 @@ import { AKTION_REGISTER } from '@/lib/manni/aktion-werkzeug';
 import { VORGANG_REGISTER } from '@/lib/manni/vorgang-werkzeuge';
 import { ABLAUF_REGISTER } from '@/lib/manni/ablauf-werkzeuge';
 import { MAIL_REGISTER } from '@/lib/manni/mail-entwurf';
+import { MAIL_NEU_REGISTER } from '@/lib/manni/mail-neu';
 import { TERMIN_REGISTER } from '@/lib/manni/termin-werkzeug';
 import { TERMIN_VERKNUEPFEN_REGISTER } from '@/lib/manni/termin-verknuepfen';
 import { PLANUNG_REGISTER } from '@/lib/manni/planung-werkzeuge';
@@ -441,6 +442,7 @@ export const REGISTER: Record<string, Eintrag> = {
   ...ABLAUF_REGISTER,
   // 18.12.: Mail-Antwort als Entwurf, Termine lesen und als Karte vorbereiten — legen nur in den Stapel bzw. lesen nur.
   ...MAIL_REGISTER,
+  ...MAIL_NEU_REGISTER, // 19.12.: neue Mail an einen Kontakt — legt nur die Karte (lib/manni/mail-neu.ts)
   ...TERMIN_REGISTER,
   ...TERMIN_VERKNUEPFEN_REGISTER, // Gegenprüfung 18.12. (Punkt 4): Termin ↔ Kontakt, immer Karte
   ...PLANUNG_REGISTER,

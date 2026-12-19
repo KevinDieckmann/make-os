@@ -65,6 +65,8 @@ function linkVon(v: VorschlagFuerAnzeige): VorschlagAnzeige['link'] {
   if (b?.art === 'inbox' && typeof e.gespraech === 'string' && e.gespraech) return { href: `/os/inbox?offen=${encodeURIComponent(e.gespraech)}`, text: 'Zum Gespräch' };
   if (b?.art === 'aufgabe' && b.id) return { href: WEG.aufgabe(b.id), text: 'Zur Aufgabe' };
   // Mail-Antwort (18.12., lib/manni/mail-entwurf.ts): der Bezug IST das Gespräch — nur die eigene Inbox der Person öffnet es.
+  // 19.12. (lib/manni/mail-neu.ts): neue Mail an einen Kontakt — der Bezug `neu:<Kontakt>` führt in seine Akte (ein Gespräch gibt es noch nicht).
+  if (b?.art === 'mail' && b.id.startsWith('neu:')) return b.id.length > 4 ? { href: WEG.kontakt(b.id.slice(4)), text: 'Zum Kontakt' } : undefined;
   if (b?.art === 'mail' && b.id) return { href: `/os/inbox?offen=${encodeURIComponent(b.id)}`, text: 'Zum Gespräch' };
   // Fulfillment-Ausführung (17.10. abends): eine Nachricht des Ablaufs — der Entwurf öffnet sich im Fall, am Schritt.
   if (b?.art === 'fulfillment' && typeof e.mandatId === 'string' && typeof e.knotenId === 'string' && e.mandatId && e.knotenId) return { href: WEG.fall(e.mandatId, 'reise', `schritt-${e.knotenId}`), text: 'Zum Entwurf im Fall' };

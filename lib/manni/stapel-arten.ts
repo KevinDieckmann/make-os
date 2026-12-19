@@ -33,8 +33,9 @@ const ARTEN: Partial<Record<StapelArt, () => Promise<StapelArtFreigabe>>> = {
   // Manni handelt (13.12., F1): Aktion aus dem Katalog — auf ein Ja über dieselbe Route wie ein Klick (lib/manni/aktion-werkzeug.ts).
   manni: async () => (await import('@/lib/manni/aktion-werkzeug')).MANNI_STAPEL_ART,
   // Mail (18.12.): Manni hat eine Antwort als Entwurf vorbereitet — gesendet wird nur auf den Klick aus der eigenen Sitzung, über die Sende-Stelle
-  // der Inbox; „Ändern & freigeben“ ändert nur den Text (lib/manni/mail-entwurf.ts).
-  mail: async () => (await import('./mail-entwurf')).MAIL_STAPEL_ART,
+  // der Inbox; „Ändern & freigeben“ ändert nur den Text (lib/manni/mail-entwurf.ts). 19.12.: dazu die NEUE Mail an einen Kontakt (Follow-up,
+  // Mahn-Mail — lib/manni/mail-neu.ts); `MAIL_ARTEN` verteilt nach dem Werkzeug der Karte, beide senden nur aus der eigenen Sitzung.
+  mail: async () => (await import('./mail-neu')).MAIL_ARTEN,
   // Paket 5 (09.10., Medien unterwegs): ein Head hat Auswahl, Zuschnitte und Texte vorgeschlagen — übernehmen am Medium (lib/medien/heads.ts).
   medien: async () => (await import('@/lib/medien/heads')).MEDIEN_STAPEL_ART,
   // Paket R-Z (#K2): der Kalender-Agent hat Blöcke vorgeschlagen — anlegen über den Termin-Schreibweg (lib/manni/kalender-vorschlag.ts).

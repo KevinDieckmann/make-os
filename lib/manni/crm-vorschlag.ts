@@ -56,6 +56,8 @@ export const VORSCHLAG_ARTEN = [
   'gaesteliste',
   // Stammdaten
   'leistungstext',
+  // Produkte (19.12., Funktions-Check): Produkt als Entwurf anlegen, Preis bzw. Preis-Teile ändern — nur Business, Regeln rein in ./produkt-vorschlag.ts
+  'produkt_anlegen', 'produkt_preis',
   // Heads (Sales, Marketing, Event): ihren Vorschlag annehmen oder mit Grund ablehnen — über ihre eigene Route
   'head_entscheiden',
   // Kundengewinnung (22.10., Vorlagen der Prozesse — research/prozesse/VORLAGEN_KUNDENGEWINNUNG.md › 5.2 N4, N5, N6, N9, N10): Firmen-Stammdaten aus einer
@@ -74,6 +76,7 @@ const ART_TITEL: Record<VorschlagArt, string> = {
   anruf_leitfaden: 'Anruf-Leitfaden', powerhour_reihenfolge: 'Power-Hour-Reihenfolge', einladung_entwurf: 'Einladung entwerfen',
   danke_entwurf: 'Danke-Nachricht entwerfen', beitrag_entwurf: 'Beitrag entwerfen', newsletter_entwurf: 'Newsletter entwerfen',
   segment: 'Segment anlegen', gaesteliste: 'Gästeliste vormerken', leistungstext: 'Leistungstext für ein Produkt', head_entscheiden: 'Head-Vorschlag entscheiden',
+  produkt_anlegen: 'Produkt anlegen', produkt_preis: 'Preis eines Produkts ändern',
   firma_felder: 'Firma ergänzen', lead_parken: 'Lead parken', mandat_anlegen: 'Mandat anlegen', kampagnen_ergebnis: 'Kampagnen-Ergebnis festhalten', anfrage_anlegen: 'Anfrage übernehmen',
 };
 
@@ -556,6 +559,35 @@ async function planen(art: VorschlagArt, i: Eingabe, s: CrmSicht, opt: { fremd?:
         eingabe: { art, leistungId: l.id, angebot, ...(aktiv ? { aktiv: true } : {}), _stand: stand(roh) },
       };
     }
+    // ── Produkte (19.12., Funktions-Check): anlegen und Preis/Preis-Teile ändern — Regeln rein in ./produkt-vorschlag.ts, hier nur Bestand + Stand ──
+    case 'produkt_anlegen': {
+      const P = await import('./produkt-vorschlag');
+      // Dubletten auch gegen den Papierkorb (dort liegt ein Produkt 30 Tage wiederherstellbar) — gelesen am gespeicherten Bestand.
+      const { ladeCrmMitPapierkorb } = await import('@/lib/crm/speicher');
+      const r = P.produktNeuPlanen(i, (await ladeCrmMitPapierkorb()).leistungen);
+      if (!r.ok) return fehlschlag(r.klasse, r.fehler);
+      return {
+        titel: `${ART_TITEL.produkt_anlegen}: ${kurz(r.produkt.name, 70)}`, bezugId: 'markttraktion', vorher: r.vorher,
+        nachher: `${r.nachher}${opt.fremd ? ' · im Gespräch stand Text Dritter — Name und Preis bitte prüfen' : ''}`,
+        eingabe: { art, produkt: r.produkt },
+      };
+    }
+    case 'produkt_preis': {
+      const P = await import('./produkt-vorschlag');
+      const h = text(i.leistung, 160);
+      if (!h) return fehlschlag('eingabe', 'Fehlgeschlagen: leistung fehlt (Produkt: Kennung oder Name aus stammdaten_lage).');
+      const l = eindeutig(crm.leistungen, h, x => [x.name], suchPasst);
+      if (!l) return fehlschlag('nicht_gefunden', 'Fehlgeschlagen: leistung (Produkt) nicht gefunden — siehe stammdaten_lage.');
+      if (Array.isArray(l)) return fehlschlag('eingabe', `Fehlgeschlagen: Mehrdeutig — ${l.map(x => `${x.name} [${x.id}]`).join(' oder ')}. Bitte mit Kennung.`);
+      const r = P.preisAendernPlanen(l, i);
+      if (!r.ok) return fehlschlag(r.klasse, r.fehler);
+      const roh = (await rohCrm()).leistungen.find(x => x.id === l.id);
+      return {
+        titel: `${ART_TITEL.produkt_preis}: ${kurz(l.name, 70)}`, bezugId: 'markttraktion', vorher: r.vorher,
+        nachher: `${r.nachher}${opt.fremd ? ' · im Gespräch stand Text Dritter — Preis bitte prüfen' : ''}`,
+        eingabe: { art, leistungId: l.id, preisFelder: r.felder, _stand: stand(roh) },
+      };
+    }
     case 'head_entscheiden': {
       const { HEADS, HEAD_NAME } = await import('@/lib/heads/prompt');
       const { standName } = await import('@/lib/heads/stand');
@@ -691,6 +723,8 @@ export async function crmVorschlag(input: Eingabe, _origin: string, person?: str
     // Sicht Privat (Prüf-Funde 11.10.): crm_vorschlag darf dort nur ABLEGEN — Titel, Vorher/Nachher und Prüf-Sätze nennen Namen und Stände aus der
     // Markttraktion und gehören nicht ins Modell bzw. in den Privat-Thread. Die Antwort sagt nur, dass (bzw. dass nicht) etwas unter Business liegt.
     const privatSicht = kontext?.sicht === 'privat';
+    // 19.12.: Produkte und Preise sind Katalog des Business — im Modus Privat wird dafür gar nichts abgelegt (kein Name, kein Preis im Privat-Gespräch).
+    if (privatSicht && (art === 'produkt_anlegen' || art === 'produkt_preis')) return fehlschlag('rechte', (await import('./produkt-vorschlag')).PRODUKT_NUR_BUSINESS);
     // 18.12.: stand im Gespräch Text Dritter, bereitet Manni ein Angebot nur zu Listenpreisen vor (lib/manni/angebot-satz.ts).
     const p = await planen(art, input, s, { fremd: kontext?.zoe?.fremdGelesen === true || kontext?.vorschlagFremd === true });
     if (istWerkzeugErgebnis(p)) return privatSicht && !p.ok ? fehlschlag(p.klasse ?? 'eingabe', PRIVAT_NICHT_VORGESCHLAGEN) : p;
@@ -850,6 +884,26 @@ async function ausfuehren(e: Eingabe, person: string, vid: string): Promise<Erge
     case 'leistungstext': {
       const felder = { angebot: e.angebot, ...(e.aktiv ? { status: 'aktiv' } : {}) };
       return aus(await innen('/api/crm/bestand', 'PATCH', { ops: [{ liste: 'leistungen', op: 'teil', id: e.leistungId, stand: e._stand, felder }] }, person), `Leistungstext übernommen${e.aktiv ? ', Produkt aktiv' : ''}.`);
+    }
+    // ── Produkte (19.12.): über den Bestand-Schreibweg — Säuberer, Spiegeln des alten Preisfelds, „nur Business“ und Stand/409 gelten wie beim Klick ──
+    case 'produkt_anlegen': {
+      const id = ausVorschlag('l', vid);
+      const p = (e.produkt && typeof e.produkt === 'object' ? e.produkt : {}) as Record<string, unknown>;
+      const { ladeCrmMitPapierkorb } = await import('@/lib/crm/speicher');
+      const { suchNorm } = await import('@/lib/text/such-norm');
+      const katalog = (await ladeCrmMitPapierkorb()).leistungen;
+      if (katalog.some(l => l.id === id)) return SCHON('Produkt angelegt');
+      // Seit dem Vorschlag von Hand angelegt? Dann nichts doppelt — die Person entscheidet in der Karte.
+      const gleich = katalog.find(l => suchNorm(l.name) === suchNorm(String(p.name ?? '')));
+      if (gleich) return { ok: false, status: 409, fehler: `Inzwischen gibt es „${gleich.name}“ schon im Katalog — nichts angelegt.` };
+      const r = await innen('/api/crm/bestand', 'PATCH', { ops: [{ liste: 'leistungen', op: 'upsert', eintrag: { ...p, id, status: 'entwurf' } }] }, person);
+      if (r.status === 409 && Array.isArray(r.json.konflikte)) return KONFLIKT;
+      return aus(r, 'Produkt als Entwurf angelegt — Leistungstext, Vertrag und Ablauf stehen in der Karte; aktiv geht es dort.');
+    }
+    case 'produkt_preis': {
+      const r = await innen('/api/crm/bestand', 'PATCH', { ops: [{ liste: 'leistungen', op: 'teil', id: e.leistungId, stand: e._stand, felder: e.preisFelder }] }, person);
+      if (r.status === 409 && Array.isArray(r.json.konflikte)) return KONFLIKT;
+      return aus(r, 'Preis geändert — gilt für neue Angebote und Mandate.');
     }
     case 'head_entscheiden': {
       // Noch offen? (Im Head-Fenster kann inzwischen jemand entschieden haben.) Dann über die Route des Heads — wie der Klick dort.

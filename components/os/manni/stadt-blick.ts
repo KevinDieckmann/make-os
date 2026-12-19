@@ -7,6 +7,8 @@ import { useEffect, useState } from 'react';
 import type { Stadt, StadtOrt } from '@/lib/welt/staedte';
 
 export const STADT_BLICK_EREIGNIS = 'make-stadt-blick';
+/** Startet das Morgen-Briefing von vorn (das Dock löst es aus, wenn der Satz „Briefing“ fällt). */
+export const BRIEFING_STARTEN = 'make-briefing-starten';
 export interface StadtBlickWunsch { stadt: string; ort?: string; rundgang?: boolean }
 
 export function stadtBlickOeffnen(w: StadtBlickWunsch): void {

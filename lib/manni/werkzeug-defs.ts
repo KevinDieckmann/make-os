@@ -22,6 +22,7 @@ import { VORGANG_WERKZEUG_DEFS } from '@/lib/manni/vorgang-werkzeuge';
 import { ABLAUF_WERKZEUG_DEFS } from '@/lib/manni/ablauf-werkzeuge';
 import { ARBEIT_WERKZEUG_DEFS } from './arbeit-werkzeug';
 import { MAIL_WERKZEUG_DEFS } from './mail-entwurf';
+import { MAIL_NEU_WERKZEUG_DEFS } from './mail-neu';
 import { TERMIN_WERKZEUG_DEFS } from './termin-werkzeug';
 import { TERMIN_VERKNUEPFEN_DEFS } from './termin-verknuepfen';
 import { PLANUNG_WERKZEUG_DEFS } from './planung-werkzeuge';
@@ -562,6 +563,7 @@ export function werkzeugDefs(o: DefOptionen = {}): ReadonlyMap<string, WerkzeugD
     ...(ARBEIT_WERKZEUG_DEFS as unknown as WerkzeugDef[]),
     // 18.12.: Mail-Antwort als Entwurf und Termine (anlegen · verschieben · absagen) — jeweils nur als Karte im Stapel.
     ...(MAIL_WERKZEUG_DEFS as unknown as WerkzeugDef[]),
+    ...(MAIL_NEU_WERKZEUG_DEFS as unknown as WerkzeugDef[]), // 19.12.: neue Mail an einen Kontakt (Karte)
     ...(TERMIN_WERKZEUG_DEFS as unknown as WerkzeugDef[]),
     ...(TERMIN_VERKNUEPFEN_DEFS as unknown as WerkzeugDef[]), // Gegenprüfung 18.12. (Punkt 4)
     ...(PLANUNG_WERKZEUG_DEFS as unknown as WerkzeugDef[]),

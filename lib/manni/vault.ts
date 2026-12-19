@@ -23,7 +23,7 @@
 // Volltextsuche mit gutem Ranking jede RAG-Maschinerie — weniger Teile,
 // nichts zu indexieren, immer aktuell.
 
-import { readdir, readFile, stat, appendFile, writeFile, mkdir, access, open } from 'node:fs/promises';
+import { readdir, readFile, lstat, appendFile, writeFile, mkdir, access, open } from 'node:fs/promises';
 import { join, basename, relative, sep, dirname } from 'node:path';
 import { homedir } from 'node:os';
 import { existsSync, readdirSync } from 'node:fs';
@@ -449,6 +449,9 @@ async function sammle(w: Wurzel, treffer: (Omit<Notiz, 'bereich' | 'stichworte' 
     try { eintraege = await readdir(ordner, { withFileTypes: true }); } catch { return; }
     for (const e of eintraege) {
       if (e.name.startsWith('.')) continue;
+      // Sicherheitsprüfung 19.12. (d1): Verknüpfungen (Symlinks) nie folgen — eine Notiz, die auf eine Datei außerhalb des Vaults zeigt
+      // (z. B. Schlüssel des Servers), käme sonst als Notiz in Suche, Chat und Prompt.
+      if (e.isSymbolicLink()) continue;
       if (istAusgeschlossen(e.name)) continue;
       if (istPrivat(e.name, regel)) { zaehler.privat++; continue; }
       const voll = join(ordner, e.name);
@@ -457,7 +460,8 @@ async function sammle(w: Wurzel, treffer: (Omit<Notiz, 'bereich' | 'stichworte' 
       if (e.isDirectory()) { await lauf(voll, tiefe + 1); continue; }
       if (!e.name.toLowerCase().endsWith('.md')) continue;
       try {
-        const s = await stat(voll);
+        const s = await lstat(voll);
+        if (!s.isFile()) continue;
         // Große Notizen (19.12.): nicht mehr still übersprungen — markiert, `bestand()` liest sie mit Grenze (`grosseNotizLesen`).
         treffer.push({ id: `${w.id}/${rel}`, wurzel: w.id, pfad: voll, titel: basename(e.name, '.md'), groesse: s.size, geaendert: s.mtime.toISOString(), ...(s.size > NOTIZ_GROSS_AB ? { gross: true as const } : {}) });
       } catch { /* weg oder gesperrt — überspringen */ }

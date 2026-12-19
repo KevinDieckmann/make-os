@@ -35,6 +35,8 @@ export const AKTION_ROUTEN: Record<string, () => Promise<Record<string, unknown>
   '/api/prozesse/laeufe': () => import('@/app/api/prozesse/laeufe/route'),
   // 18.12. (A4): Lieferung im Fulfillment (fall_starten · fall_schritt · fall_notiz) — die Route schreibt nur per Sitzung.
   '/api/fulfillment/fall': () => import('@/app/api/fulfillment/fall/route'),
+  // 19.12. (Funktions-Check): Beschluss-Entwurf ins Beschluss-Buch (Aktion beschluss_entwurf) — die Route nimmt nur volle Mitglieder im Haushalt der Inhaber.
+  '/api/gesellschaften': () => import('@/app/api/gesellschaften/route'),
 };
 
 /** Eine Route im Prozess aufrufen — wie ein Klick der Person (Kopf `x-make-user`, kein Dienstschlüssel). */
@@ -121,6 +123,9 @@ async function vorbereiten(input: Record<string, unknown>, _origin: string, pers
   if (!p.ok) return fehlschlag('eingabe', p.fehler);
   // 19.12. (Prüfung „Was kann Manni“): im Modus Privat nur Aktionen der Planung — Vertrieb, Finanzen, Prozesse gehören zum Business (Trennung auf dem Server).
   if (kontext?.sicht === 'privat' && p.def.bereich !== 'planung') return fehlschlag('rechte', AKTION_NUR_BUSINESS);
+  // 19.12. (Funktions-Check): der Bereich eines Ziels/Meilensteins kommt NUR aus dem Modus des Gesprächs, nie vom Modell — ein Ziel aus dem
+  // Privat-Modus landet nie im Business (und umgekehrt).
+  if ('space' in p.def.felder) p.felder.space = kontext?.sicht === 'privat' ? 'privat' : 'business';
   const kennung = neueKennung(praefix(p.def.id));
   // Stand JETZT festhalten: geändert bis zum Ja → die Route antwortet 409, nie wird ein anderer Stand freigegeben.
   let stand: string | undefined;
@@ -226,6 +231,15 @@ export const MANNI_STAPEL_ART: StapelArtFreigabe = {
         const f = typeof rid === 'string' ? await vorbereiten({ aktion: 'rechnung_stellen', felder: { id: rid }, begruendung: 'Folgt auf den eben angelegten Rechnungsentwurf.' }, '', person, v.eingabe.fremd === true ? { zoe: { fremdGelesen: true } } : undefined) : null;
         folge = f && typeof f !== 'string' && f.art === 'braucht_freigabe' ? ' · Die Karte „Rechnung stellen“ liegt jetzt bereit (eigenes Ja).' : ` · Die Karte zum Stellen konnte nicht vorbereitet werden${f && typeof f !== 'string' ? `: ${f.meldung.slice(0, 200)}` : ''} — bitte den Entwurf prüfen.`;
       } catch { folge = ' · Die Karte zum Stellen konnte nicht vorbereitet werden — bitte den Entwurf prüfen.'; }
+    }
+    // 19.12. (lib/manni/mail-neu.ts): die Mahnstufe ist vermerkt — die Mahn-Mail (Empfänger = Kontakt der Rechnung, Text = der Mahntext dieser
+    // Stufe) kommt als ZWEITE Karte dazu. Kein neuer Sendeweg: sie geht erst mit eigenem Klick über die Sende-Stelle der Inbox hinaus. Fehlt
+    // Kontakt, Adresse oder Postfach, bleibt es beim Mahntext an der Rechnung — der Grund steht im Ergebnis (ohne Namen).
+    if (p.def.id === 'rechnung_mahnen') {
+      try {
+        const m = await (await import('./mail-neu')).mahnMailVorbereiten(person, String(p.felder.id), { fremd: v.eingabe.fremd === true });
+        folge = m.ok ? ' · Die Karte „Mahn-Mail senden“ liegt jetzt bereit (eigener Klick).' : ` · Keine Mahn-Mail-Karte: ${m.fehler.slice(0, 220)}`;
+      } catch { folge = ' · Die Mahn-Mail-Karte konnte nicht vorbereitet werden — der Mahntext steht an der Rechnung.'; }
     }
     const text = `Erledigt: ${p.def.titel} — ${p.def.vorschau(p.felder)}${ziel ? ` (${ziel})` : ''}${folge}`;
     await entscheide(v.id, 'freigegeben', { ergebnis: text, von: person, ausArbeit: true });

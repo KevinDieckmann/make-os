@@ -127,6 +127,12 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
     // 18.12.: Antwort als Entwurf per Satz (Karte im Stapel); Wörter antwort, zurückschreib dazu.
     // A5b (18.12.): Inbox-Lage ohne Text Dritter und Handgriffe (erledigen · später · in Aufgabe …).
     werkzeuge: ['inbox_lage', 'lies_postfach', 'inbox_aktion', 'mail_antwort_vorbereiten'] },
+  // 19.12.: NEUE Mail an einen Kontakt als Karte (lib/manni/mail-neu.ts: Follow-up, Nachfassen nach einem Angebot, Mahn-Mail) — ein eigener kleiner
+  // Bereich, damit das Werkzeug nur bei dieser Absicht einen Platz nimmt (im Bereich inbox verdrängte es in gemischten Zügen ein Fachwerkzeug). Nur im
+  // Modus Business (lib/manni/modus.ts); die Sicht Privat lehnt das Werkzeug zusätzlich selbst ab.
+  { id: 'mail-neu', muster: W(`schreib(e|st|t|en)?\\s.{0,60}?(e-?mails?${E}|mails?${E}|follow[- ]?up|nachricht)`, `schick(e|st|t|en)?\\s.{0,60}?(e-?mails?${E}|mails?${E}|follow[- ]?up)`, `(e-?)?mail an${E}`,
+      '(e-?)?mail (schreiben|schicken|senden|vorbereiten|aufsetzen)', 'follow[- ]?up-?(e-?)?mail', 'nachfass', 'nachhak', `fass(e|en|t)?\\s.{1,60}?\\snach${E}`, 'anschreib', 'mahn-?(e-?)?mail', 'zahlungserinnerung'),
+    werkzeuge: ['mail_neu_vorbereiten'] },
   // 10.10. (Fulfillment C3): Lieferung je Mandat — Fall, Onboarding, Wert-Konto, Dossier der Analyse.
   { id: 'fulfillment', muster: W('fulfillment', 'dossier', 'onboarding', 'wert-?konto', 'quick ?wins?', 'kick-?off', 'diagnose', 'lieferung', 'kund', 'mandat'),
     // 18.12. (A4): lieferung_lage — Lieferstand je Mandat (Kennungen, Zahlen), Grundlage für fall_schritt/fall_starten/fall_notiz.
@@ -138,7 +144,7 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
     werkzeuge: ['unternehmen_lage', 'business_index', 'gesellschaften_lesen'] },
   { id: 'bauplan', muster: W('bauplan', 'software', 'feature', 'funktion', 'fehler', `bug${E}`, 'kaputt', `idee${E}`, 'verbesser', 'nervt'),
     werkzeuge: ['bauplan_notieren'] },
-  { id: 'agenten', muster: W('agent', `lauf${E}`, 'läufe', 'starte', 'recherch', `board${E}`, 'wochenlage', 'parallel', 'hintergrund', 'lage über alles', 'transkript', 'zielliste', 'prospect', 'outreach', 'öffne',
+  { id: 'agenten', muster: W('agent', `lauf${E}`, 'läufe', 'starte', 'recherch', 'research', `board${E}`, 'wochenlage', 'parallel', 'hintergrund', 'lage über alles', 'transkript', 'zielliste', 'prospect', 'outreach', 'öffne',
       // 18.12. (A6): Freigaben und laufende Aufträge lesen (freigaben_lage).
       'freigabe', 'freigeben', 'stapel', 'was wartet', 'wartet auf mich', 'genehmig', 'aufträge', 'auftraege'),
     werkzeuge: ['run_agent', 'starte_auftraege', 'open_agent', 'heads_lage', 'freigaben_lage'] },

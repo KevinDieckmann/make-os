@@ -135,6 +135,12 @@ async function brainUebernahme(req: Request, b: Record<string, unknown>, person:
   // (vorher `readFile` ohne Grenze; die Zeichen-Grenze griff erst NACH dem Lesen).
   const text = await notizBegrenztLesen(open, path.join(ordner, name));
   if (text === null) return fehler(413, `Die Aufgaben-Notiz ${name} ist zu groß für eine Übernahme (höchstens ${BRAIN_GRENZEN.zeichen.toLocaleString('de-DE')} Zeichen).`);
+  // Sicherheitsprüfung 19.12. (d2): dieselbe Sicht wie überall im Brain — eine Notiz mit `scope: privat` einer ANDEREN Person (oder eine,
+  // die der Kopf verbirgt) wird hier weder gezeigt noch übernommen. Unlesbare Sicht → geschlossen.
+  const { leseKopf, darfSehen, sichtAufloesen } = await import('@/lib/manni/vault');
+  let sichtbar = false;
+  try { sichtbar = darfSehen(leseKopf(text).kopf, await sichtAufloesen({ person })); } catch { sichtbar = false; }
+  if (!sichtbar) return fehler(404, 'Keine Aufgaben-Notiz (Aufgaben_JJJJ-MM.md) im Brain gefunden.');
   const erlaubt = businessSpaces();
   const personen = (await haushaltPersonen()).map(p => p.speicher);
   const zuordnung = zuordnungAus(b.zuordnung, erlaubt, personen);

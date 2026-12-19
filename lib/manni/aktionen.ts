@@ -44,12 +44,21 @@ export interface AktionDef {
   vorschau: (f: Readonly<Record<string, unknown>>) => string;
   /** Wohin die Bühne danach zeigt — nur über `WEG` (lib/wege.ts), optional. */
   zeigen?: (f: Readonly<Record<string, unknown>>, kennung: string) => string;
+  /** Fachliche Prüfung der gesäuberten Felder (rein, optional): ein Satz lehnt ab — beim Vorbereiten UND beim Ja (`aktionPruefen`). */
+  pruefen?: (f: Readonly<Record<string, unknown>>) => string | null;
 }
 
 import { WEG } from '@/lib/wege';
+import { bereichVonGesellschaft } from '@/lib/einheiten';
+import { RECHT_HINWEIS } from '@/lib/recht/typen';
 
 /** Deal-Stufen — dieselben Kennungen wie `STUFEN` in lib/crm/pipeline.ts (Wächter prüft den Gleichlauf). */
 export const DEAL_STUFEN = ['qualifiziert', 'bedarf', 'diagnose', 'angebot', 'abschluss', 'gewonnen', 'verloren', 'geparkt'] as const;
+/** Beschluss-Arten und Gremien — dieselben Kennungen wie `BESCHLUSS_ARTEN`/`GREMIEN` in lib/gesellschaften/modell.ts (Wächter prüft den Gleichlauf). */
+export const BESCHLUSS_ARTEN_IDS = ['gesellschafterbeschluss', 'umlaufbeschluss', 'gf-beschluss', 'satzungsaenderung', 'kapitalmassnahme', 'gf-bestellung', 'gewinnverwendung', 'jahresabschluss', 'beiratsbeschluss', 'sonstiges'] as const;
+export const BESCHLUSS_GREMIEN_IDS = ['gesellschafterversammlung', 'alleingesellschafter', 'geschaeftsfuehrung', 'beirat', 'aufsichtsrat', 'sonstiges'] as const;
+/** Antwort, wenn ein Beschluss für eine Privat-Einheit vorbereitet werden soll (das Beschluss-Buch im Gespräch gibt es nur für Business-Gesellschaften). */
+export const BESCHLUSS_NUR_BUSINESS = 'Beschlüsse bereite ich nur für Business-Gesellschaften vor — diese Kennung gehört zu einer Privat-Einheit.';
 
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -77,7 +86,7 @@ export const AKTIONEN: readonly AktionDef[] = [
   },
   {
     id: 'ziel_anlegen', bereich: 'planung', titel: 'Ziel anlegen',
-    beschreibung: 'Legt ein Business-Ziel an (Jahr, Quartal, Monat, Woche) — optional mit Zielwert (Zahl), Messgröße (mrr = wiederkehrender Umsatz je Monat), Planungsjahr und Termin. Zahlenziele des laufenden Jahres verteilt die Planung selbst auf Quartal, Monat und Woche.',
+    beschreibung: 'Legt ein Ziel im Bereich des Modus an (Jahr, Quartal, Monat, Woche) — optional mit Zielwert (Zahl), Messgröße (mrr = wiederkehrender Umsatz je Monat), Planungsjahr und Termin. Zahlenziele des laufenden Jahres verteilt die Planung selbst auf Quartal, Monat und Woche.',
     route: '/api/state/ziele', methode: 'PATCH', wirkung: 'intern',
     felder: {
       horizont: { typ: 'wahl', werte: ['jahr', 'quartal', 'monat', 'woche'], beschreibung: 'Ebene des Ziels' },
@@ -87,18 +96,19 @@ export const AKTIONEN: readonly AktionDef[] = [
       jahr: { typ: 'zahl', beschreibung: 'Planungsjahr eines Jahresziels (optional)' },
       termin: { typ: 'datum', beschreibung: 'Ziel mit Datum JJJJ-MM-TT (optional)' },
       notiz: { typ: 'text', max: 400, beschreibung: 'Woran es gemessen wird / Quelle (optional)' },
+      space: { typ: 'wahl', werte: ['business', 'privat'], beschreibung: 'Setzt das System aus dem Modus — nicht angeben' },
     },
     pflicht: ['horizont', 'titel'],
     anfrage: (f, kennung) => ({
       horizont: f.horizont,
-      ops: [{ op: 'upsert', eintrag: { id: kennung, titel: f.titel, fortschritt: 0, erledigt: false, space: 'business', ...mitWert({ zielwert: f.zielwert, messgroesse: f.messgroesse, jahr: f.jahr, termin: f.termin, notiz: f.notiz }) } }],
+      ops: [{ op: 'upsert', eintrag: { id: kennung, titel: f.titel, fortschritt: 0, erledigt: false, space: f.space === 'privat' ? 'privat' : 'business', ...mitWert({ zielwert: f.zielwert, messgroesse: f.messgroesse, jahr: f.jahr, termin: f.termin, notiz: f.notiz }) } }],
     }),
     vorschau: f => `${t(f.horizont, 10)}: „${t(f.titel)}“${typeof f.zielwert === 'number' ? ` · Ziel ${f.zielwert}` : ''}${f.jahr ? ` · ${f.jahr}` : ''}`,
     zeigen: f => (f.horizont === 'jahr' ? WEG.jahr() : `/os/planung/${String(f.horizont)}`),
   },
   {
     id: 'meilenstein_anlegen', bereich: 'planung', titel: 'Meilenstein anlegen',
-    beschreibung: 'Legt einen Business-Meilenstein an — fester Tag oder Zeitfenster („Q1 2027“), optional an ein Ziel gehängt und mit Messlatte.',
+    beschreibung: 'Legt einen Meilenstein im Bereich des Modus an — fester Tag oder Zeitfenster („Q1 2027“), optional an ein Ziel gehängt und mit Messlatte.',
     route: '/api/state/meilensteine', methode: 'PATCH', wirkung: 'intern',
     felder: {
       titel: { typ: 'text', max: 200, beschreibung: 'Kurzer Titel' },
@@ -106,10 +116,11 @@ export const AKTIONEN: readonly AktionDef[] = [
       zeitfenster: { typ: 'text', max: 40, beschreibung: 'Freies Zeitfenster statt Tag, z. B. „Q1 2027“ (optional)' },
       zielId: { typ: 'text', max: 80, beschreibung: 'Kennung des Ziels, auf das er einzahlt (optional)' },
       messlatte: { typ: 'text', max: 300, beschreibung: 'Woran „fertig“ gemessen wird (optional)' },
+      space: { typ: 'wahl', werte: ['business', 'privat'], beschreibung: 'Setzt das System aus dem Modus — nicht angeben' },
     },
     pflicht: ['titel'],
     anfrage: (f, kennung) => ({
-      ops: [{ op: 'upsert', eintrag: { id: kennung, titel: f.titel, fortschritt: 0, erledigt: false, space: 'business', ...mitWert({ faellig: f.faellig, zeitfenster: f.zeitfenster, zielId: f.zielId, messlatte: f.messlatte }) } }],
+      ops: [{ op: 'upsert', eintrag: { id: kennung, titel: f.titel, fortschritt: 0, erledigt: false, space: f.space === 'privat' ? 'privat' : 'business', ...mitWert({ faellig: f.faellig, zeitfenster: f.zeitfenster, zielId: f.zielId, messlatte: f.messlatte }) } }],
     }),
     vorschau: f => `„${t(f.titel)}“${f.faellig ? ` · bis ${f.faellig}` : f.zeitfenster ? ` · ${t(f.zeitfenster, 40)}` : ''}`,
     zeigen: (_f, kennung) => WEG.meilenstein(kennung),
@@ -134,7 +145,7 @@ export const AKTIONEN: readonly AktionDef[] = [
   },
   {
     id: 'rechnung_mahnen', bereich: 'finanzen', titel: 'Mahnung vermerken',
-    beschreibung: 'Vermerkt an einer gestellten, überfälligen Rechnung die nächste Mahnstufe (1, 2 oder 3 — der Reihe nach) und liefert den Mahntext zum Versenden. Die Rechnung darfst du mit Kennung oder Nummer nennen; stufe weglassen = die nächste. Nur auf ausdrückliches Ja aus der eigenen Sitzung.',
+    beschreibung: 'Vermerkt an einer gestellten, überfälligen Rechnung die nächste Mahnstufe (1, 2 oder 3 — der Reihe nach); danach liegt die Mahn-Mail an den Kontakt der Rechnung als zweite Karte bereit (gesendet erst mit eigenem Klick; ohne Kontakt mit Mail-Adresse bleibt der Mahntext an der Rechnung). Die Rechnung darfst du mit Kennung oder Nummer nennen; stufe weglassen = die nächste. Nur auf ausdrückliches Ja aus der eigenen Sitzung.',
     route: '/api/rechnung', methode: 'POST', wirkung: 'aussen',
     felder: {
       id: { typ: 'text', max: 40, beschreibung: 'Rechnung: Kennung oder Nummer' },
@@ -309,6 +320,30 @@ export const AKTIONEN: readonly AktionDef[] = [
     vorschau: f => `Mitschrift im Fall ${t(f.mandat, 60)}: ${t(f.anlass, 60)} → ${t(f.naechster, 80)}`,
     zeigen: f => WEG.fall(String(f.mandat), 'menschen'),
   },
+  {
+    // 19.12. (Funktions-Check „Was kann Manni“): einen Beschluss als ENTWURF ins Beschluss-Buch legen — derselbe Weg wie „+ Beschluss“ der Oberfläche
+    // (PATCH /api/gesellschaften, Liste `beschluesse`, mit dem Stand der Gesellschaft → geändert bis zum Ja = 409). Der Status ist IMMER „entwurf“
+    // (steht fest in der Anfrage, nie aus der Eingabe), die Nummer vergibt NUR der Server — erst, wenn der Beschluss in der Oberfläche gefasst wird.
+    // Zugang wie die Firmen-Akte: die Route nimmt nur volle Mitglieder im Haushalt der Inhaber (Konto „nur Business“, Team-Konto, fremder Haushalt → 403)
+    // und nur per Sitzung dieser Aktion (kein Dienstweg-Eintrag in lib/manni/innen.ts). Keine rechtliche Bewertung — nur der Entwurf zum Prüfen.
+    id: 'beschluss_entwurf', bereich: 'unternehmen', titel: 'Beschluss-Entwurf anlegen',
+    beschreibung: 'Legt im Beschluss-Buch einer Business-Gesellschaft einen Beschluss als ENTWURF an (noch nicht gefasst, ohne Nummer — fassen, abstimmen und anmelden macht die Person in der Oberfläche). Kennung der Gesellschaft aus unternehmen_lage bzw. gesellschaften_lesen. Titel und Inhalt nur in den Worten der Person; du bewertest nichts rechtlich und versprichst keine Wirksamkeit — keine Rechtsberatung.',
+    route: '/api/gesellschaften', methode: 'PATCH', wirkung: 'intern',
+    felder: {
+      gesellschaft: { typ: 'text', max: 80, beschreibung: 'Kennung der Gesellschaft' },
+      titel: { typ: 'text', max: 160, beschreibung: 'Worum es geht — kurzer Titel' },
+      art: { typ: 'wahl', werte: BESCHLUSS_ARTEN_IDS, beschreibung: 'Art des Beschlusses' },
+      datum: { typ: 'datum', beschreibung: 'Tag des (geplanten) Beschlusses JJJJ-MM-TT — nennt die Person keinen: heute' },
+      inhalt: { typ: 'text', max: 6000, beschreibung: 'Wortlaut des Entwurfs, so wie die Person ihn will (optional)' },
+      gremium: { typ: 'wahl', werte: BESCHLUSS_GREMIEN_IDS, beschreibung: 'Wer beschließt (optional — sonst aus der Art abgeleitet)' },
+    },
+    pflicht: ['gesellschaft', 'titel', 'art', 'datum'],
+    stand: { liste: 'gesellschaften', feld: 'stand', idFeld: 'gesellschaft' },
+    pruefen: f => (bereichVonGesellschaft(String(f.gesellschaft)) === 'privat' ? BESCHLUSS_NUR_BUSINESS : null),
+    anfrage: (f, _kennung, stand) => ({ id: f.gesellschaft, ...(stand ? { stand } : {}), liste: 'beschluesse', eintrag: { status: 'entwurf', datum: f.datum, art: f.art, titel: f.titel, ...mitWert({ inhalt: f.inhalt, gremium: f.gremium }) } }),
+    vorschau: f => `Beschluss-Entwurf „${t(f.titel, 100)}“ (${t(f.art, 40)}) zum ${t(f.datum, 10)} · noch nicht gefasst, die Nummer vergibt das Beschluss-Buch · ${RECHT_HINWEIS}`,
+    zeigen: f => WEG.beschluss(String(f.gesellschaft)),
+  },
 ];
 
 /** Kennungen aus „a, b“ — leere fallen weg, doppelte auch (Reihenfolge bleibt). */
@@ -365,6 +400,8 @@ export function aktionPruefen(id: unknown, roh: unknown): AktionPruefung {
   }
   const fehlt = def.pflicht.filter(p => felder[p] === undefined);
   if (fehlt.length) return { ok: false, fehler: `Es fehlt: ${fehlt.join(', ')}.` };
+  const fachlich = def.pruefen?.(felder);
+  if (fachlich) return { ok: false, fehler: fachlich };
   return { ok: true, def, felder };
 }
 

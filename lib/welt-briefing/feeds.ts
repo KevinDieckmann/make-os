@@ -29,7 +29,10 @@ export function reinerText(roh: string, max = TITEL_MAX): string {
   let s = roh.replace(/<!\[CDATA\[/g, '').replace(/\]\]>/g, '');
   // Zweimal: zuerst die maskierten Tags (`&lt;b&gt;`), dann echte — ohne Rückverweise, linear.
   s = entitaetenAus(s).replace(/<[^<>]{0,400}>/g, ' ');
-  s = entitaetenAus(s).replace(/[\u0000-\u001f\u007f​-‏‪-‮⁦-⁩]/g, ' ').replace(/\s+/g, ' ').trim();
+  // Sicherheitsprüfung 19.12. (d3): doppelt maskiertes Markup (`&amp;lt;img …&amp;gt;`) wird erst in der zweiten Runde zum Tag — danach noch
+  // einmal Tags entfernen und übrige spitze Klammern neutral machen. Der Titel enthält nie ein „<“ oder „>“.
+  s = entitaetenAus(s).replace(/<[^<>]{0,400}>/g, ' ').replace(/</g, '‹').replace(/>/g, '›');
+  s = s.replace(/[\u0000-\u001f\u007f​-‏‪-‮⁦-⁩]/g, ' ').replace(/\s+/g, ' ').trim();
   return s.length > max ? `${s.slice(0, max - 1).trimEnd()}…` : s;
 }
 

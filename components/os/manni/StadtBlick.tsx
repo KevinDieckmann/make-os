@@ -344,7 +344,7 @@ export function StadtBlick({ modus }: { modus: MissionModus }) {
   useEffect(() => { if (offen) zurueckRef.current?.focus(); }, [offen]);
 
   if (!offen || !stadt) return null;
-  const knopf: React.CSSProperties = { minHeight: 44, minWidth: 44, padding: '0 16px', borderRadius: 999, border: `1px solid ${STADT_BLICK.rand}`, background: STADT_BLICK.glas, color: FARBE.ink, fontSize: 14, cursor: 'pointer', backdropFilter: 'blur(10px)' };
+  const knopf: React.CSSProperties = { minHeight: 44, minWidth: 44, whiteSpace: 'nowrap', padding: '0 16px', borderRadius: 999, border: `1px solid ${STADT_BLICK.rand}`, background: STADT_BLICK.glas, color: FARBE.ink, fontSize: 14, cursor: 'pointer', backdropFilter: 'blur(10px)' };
   const fakten = ort ? ort.fakten : stadt.fakten;
   const fakt = fakten.length ? fakten[faktNr % fakten.length] : '';
   const zuZeigen = ort ? meldungen.filter(m => m.ortId === ort.id) : meldungen;
@@ -353,7 +353,7 @@ export function StadtBlick({ modus }: { modus: MissionModus }) {
     <div role="dialog" aria-modal="true" aria-label={`Stadt-Blick ${stadt.name}`} data-stadt-blick={zeigeOrt ? 'ort' : 'stadt'}
       style={{ position: 'fixed', inset: 0, zIndex: 80, background: STADT_BLICK.grund, overflow: 'hidden', animation: 'vision-einblenden .5s ease both' }}>
       <Luftbild key={`karte-${stadt.id}`} vorschau={bildAdresse(stadt.id, KARTE, '2k')} scharf={handy ? null : bildAdresse(stadt.id, KARTE, '8k')}
-        format={stadt.karte.breiteM / stadt.karte.hoeheM} pins={zeigeOrt ? [] : pins} aktiv={offen.ort} hover={hover} beiPin={ortWaehlen} beiHover={setHover}
+        format={stadt.karte.breiteM / stadt.karte.hoeheM} pins={zeigeOrt ? [] : pins.filter(p => !p.rand)} aktiv={offen.ort} hover={hover} beiPin={ortWaehlen} beiHover={setHover}
         ziel={kartenZiel} ruhig={ruhig} akzent={akzent} label={`Luftbild ${stadt.name}`} />
       {ort && (
         <div key={ort.id} style={{ position: 'absolute', inset: 0, animation: 'vision-einblenden .9s ease both' }}>
@@ -370,14 +370,26 @@ export function StadtBlick({ modus }: { modus: MissionModus }) {
         <button ref={zurueckRef} type="button" style={knopf} onClick={() => (zeigeOrt ? ortWaehlen(null) : schliessen())} aria-label={zeigeOrt ? `Zurück zur Übersicht ${stadt.name}` : 'Stadt-Blick schließen'}>
           {zeigeOrt ? `← ${stadt.name}` : '← Zurück'}
         </button>
-        <div style={{ fontSize: 13, letterSpacing: '.22em', textTransform: 'uppercase', color: akzent, textShadow: `0 1px 8px ${STADT_BLICK.schatten}` }}>
+        <div style={{ fontSize: handy ? 11 : 13, letterSpacing: handy ? '.14em' : '.22em', textTransform: 'uppercase', whiteSpace: 'nowrap', color: akzent, textShadow: `0 1px 8px ${STADT_BLICK.schatten}` }}>
           {stadt.name}{ort ? ` · ${index + 1} von ${stadt.orte.length}` : ` · ${stadt.orte.length} Orte`}
         </div>
         <span style={{ flex: 1 }} />
-        <button type="button" style={{ ...knopf, borderColor: offen.rundgang ? akzent : STADT_BLICK.rand }} aria-pressed={offen.rundgang} onClick={() => setOffen(o => (o ? { ...o, rundgang: !o.rundgang } : o))}>
-          {offen.rundgang ? '❚❚ Rundgang' : '▶ Rundgang'}
+        <button type="button" style={{ ...knopf, borderColor: offen.rundgang ? akzent : STADT_BLICK.rand }} aria-pressed={offen.rundgang} aria-label={offen.rundgang ? 'Rundgang anhalten' : 'Rundgang starten'} onClick={() => setOffen(o => (o ? { ...o, rundgang: !o.rundgang } : o))}>
+          {offen.rundgang ? '❚❚' : '▶'}{handy ? '' : ' Rundgang'}
         </button>
       </div>
+
+      {/* Orte außerhalb des Kartenbilds: eigene Knöpfe mit Richtung — nie abgeschnitten, nie unter der Karte verdeckt */}
+      {!zeigeOrt && pins.some(p => p.rand) && (
+        <div style={{ position: 'absolute', left: handy ? 14 : 32, right: handy ? 14 : 330, top: handy ? 76 : 86, display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          {pins.filter(p => p.rand).map(p => (
+            <button key={p.id} type="button" onClick={() => ortWaehlen(p.id)} onPointerEnter={() => setHover(p.id)} onPointerLeave={() => setHover(null)}
+              style={{ ...knopf, minHeight: 44, padding: '0 14px', fontSize: 13, borderColor: hover === p.id ? akzent : STADT_BLICK.rand }}>
+              <span aria-hidden style={{ color: akzent, marginRight: 6 }}>{p.pfeil}</span>{p.name}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Orte (Übersicht, breite Fläche) */}
       {!zeigeOrt && !handy && (
@@ -421,13 +433,16 @@ export function StadtBlick({ modus }: { modus: MissionModus }) {
               {ort ? 'Nächster Ort ›' : 'Erster Ort ›'}
             </button>
           </div>
+          {handy && <div style={{ marginTop: 12, fontSize: 11, lineHeight: 1.4, color: FARBE.inkLeise }}>{stadt.nachweise.join(' · ')}</div>}
         </div>
       </div>
 
       {/* Nachweis der Luftbilder (Lizenz verlangt die Namensnennung) */}
-      <div style={{ position: 'absolute', right: handy ? 14 : 32, bottom: handy ? 4 : 12, fontSize: 11, color: FARBE.inkLeise, textAlign: 'right', maxWidth: 520, pointerEvents: 'none' }}>
-        {stadt.nachweise.join(' · ')}
-      </div>
+      {!handy && (
+        <div style={{ position: 'absolute', right: 32, bottom: 12, fontSize: 11, color: FARBE.inkLeise, textAlign: 'right', maxWidth: 520, pointerEvents: 'none' }}>
+          {stadt.nachweise.join(' · ')}
+        </div>
+      )}
     </div>
   );
 }

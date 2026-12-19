@@ -93,6 +93,10 @@ export const EINORDNUNG: Readonly<Record<string, Einordnung>> = {
   // 18.12.: Antwort-Entwurf auf eine Mail — legt NUR eine Karte in den Stapel (Art „mail“, Karte mit Rechteklasse `aussen`: gesendet wird allein
   // auf den Klick aus der eigenen Sitzung). Der Entwurf entsteht aus Text Dritter → das Gespräch gilt danach als „fremd gelesen“; kapselt selbst.
   mail_antwort_vorbereiten: z('vorschlag', { fremd: 'postfach', gekapselt: true }),
+  // 19.12.: NEUE Mail an einen Kontakt der Kartei (Follow-up, Nachfassen, Mahn-Mail) — legt NUR eine Karte in den Stapel (Art „mail“, Karte mit
+  // Rechteklasse `aussen`: gesendet wird allein auf den Klick aus der eigenen Sitzung). Empfänger nur als Kontakt-Kennung; die Antwort an das Modell
+  // trägt nur Kennungen und die maskierte Adresse (kein Text Dritter). Gruppe „kontakte“ → Bereich Business, KI-Kategorie „crm“.
+  mail_neu_vorbereiten: z('vorschlag'),
   // ── Gesundheit, Einkauf (Privat) ────────────────────────────────────────────────────────────────────────────────────────
   gesundheits_index: z('lesen'),
   trainingsplan_lesen: z('lesen'),

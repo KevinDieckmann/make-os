@@ -15,7 +15,7 @@ import { Knopf, Erklaert, useMedien } from '../ui';
 import { KiMarke } from '../KiMarke';
 import { useRuhig } from '../kugel/Kugel';
 import { weltFokus } from './welt-fokus';
-import { stadtBlickOeffnen, useStaedte, type StadtMitBildern } from './stadt-blick';
+import { stadtBlickOeffnen, useStaedte, BRIEFING_STARTEN, type StadtMitBildern } from './stadt-blick';
 import { bildAdresse, faktDesTages, type StadtOrt } from '@/lib/welt/staedte';
 import { localDay } from '@/lib/zeit';
 import { BEDEUTUNG_FARBE, FARBE, VISION } from '@/lib/make-one/design';
@@ -50,6 +50,12 @@ export function MorgenBriefing({ modus, beiLauf }: { modus: MissionModus; beiLau
   }, [modus]);
 
   useEffect(() => { autoGestartet.current = false; setLaeuft(false); void laden(); }, [laden]);
+  // „Starte das Briefing“ im Gespräch (19.12.): das Dock meldet es über ein Ereignis.
+  useEffect(() => {
+    const an = () => { setStelle(0); setLaeuft(true); };
+    window.addEventListener(BRIEFING_STARTEN, an);
+    return () => window.removeEventListener(BRIEFING_STARTEN, an);
+  }, []);
   useEffect(() => {
     if (modus !== 'business') { setTag(null); return; }
     void fetch('/api/heute/briefing?space=business').then(x => (x.ok ? x.json() : null)).then(d => setTag(Array.isArray(d?.saetze) ? d.saetze as string[] : null)).catch(() => setTag(null));

@@ -6,7 +6,10 @@ import { lstat, readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { BRAIN } from '@/lib/manni/vault';
 import { isoWoche } from '@/lib/zeit/kalender-kern';
-import { istVertriebsBericht, juengsteWoche, VERTRIEB_ORDNER, VERTRIEB_UNTERORDNER, wochenAlt } from './vertrieb-woche';
+import { istVertriebsBericht, juengsteWoche, VERTRIEB_MAX_ZEICHEN, VERTRIEB_ORDNER, VERTRIEB_UNTERORDNER, wochenAlt } from './vertrieb-woche';
+
+/** Höchstens so viele Bytes wird ein Bericht gelesen (UTF-8: bis vier Bytes je Zeichen der Zeichen-Grenze). */
+const VERTRIEB_LESE_BYTES = VERTRIEB_MAX_ZEICHEN * 4;
 
 export interface VertriebsBericht { woche: string; texte: string[]; wochenAlt: number }
 
@@ -29,6 +32,8 @@ export async function vertriebsBerichtLesen(heute: string, wurzel: string = BRAI
     try {
       const s = await lstat(p);
       if (!s.isFile() || s.isSymbolicLink()) continue;
+      // Sicherheitsprüfung 19.12. (d4): nie eine übergroße Datei ganz lesen — ein Bericht über der Grenze zählt ohnehin nicht.
+      if (s.size > VERTRIEB_LESE_BYTES) continue;
       const t = await readFile(p, 'utf8');
       if (istVertriebsBericht(t, j.woche)) texte.push(t);
     } catch { /* nächste Datei */ }

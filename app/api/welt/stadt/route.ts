@@ -3,6 +3,8 @@
 // Wege von Vision Control). Ohne `bild`: Städte mit Orten und Fakten, nur soweit ihre Bilder auf dieser Instanz liegen (`verfuegbar`). Mit `bild`:
 // genau eine Datei aus dem Bilder-Ordner — der Pfad entsteht nur aus Kennungen des Verzeichnisses (`bildPfad`), unbekannt → 404. Lange zwischengespeichert.
 import fs from 'node:fs/promises';
+import { createReadStream } from 'node:fs';
+import { Readable } from 'node:stream';
 import { imHaushaltDesInhabers } from '@/lib/zugang/haushalt-inhaber';
 import { nurHaushalt } from '@/lib/zugang/tor';
 import { STAEDTE, BILD_STUFEN, type BildStufe } from '@/lib/welt/staedte';
@@ -25,7 +27,9 @@ export async function GET(req: Request) {
     if (!p || !st?.isFile()) return Response.json({ ok: false, fehler: 'Dieses Bild gibt es hier nicht.' }, { status: 404 });
     const etag = `"welt-${bild}-${stufe}-${st.size}-${Math.round(st.mtimeMs)}"`;
     if (req.headers.get('if-none-match') === etag) return new Response(null, { status: 304, headers: { ETag: etag } });
-    return new Response(await fs.readFile(p), {
+    // Sicherheitsprüfung 19.12. (d5): als Strom ausliefern — ein scharfes Bild (bis ~13 MB) liegt nie ganz im Arbeitsspeicher, auch nicht bei
+    // einem Rundgang in mehreren Tabs gleichzeitig.
+    return new Response(Readable.toWeb(createReadStream(p)) as ReadableStream, {
       headers: { 'Content-Type': 'image/jpeg', 'Content-Length': String(st.size), ETag: etag, 'Cache-Control': 'private, max-age=604800', 'X-Content-Type-Options': 'nosniff' },
     });
   }

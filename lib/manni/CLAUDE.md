@@ -39,7 +39,16 @@ Kevin: „im Sales der Head of Sales, im Marketing der Head of Marketing usw. �
   EIGENEN Postfächern (`stromFuer` mit der Sicht), lässt den Entwurf vom Entwurfs-Weg der Inbox schreiben (`inboxEntwurf` — nie ein zweiter Entwurfs-Prompt)
   und legt eine Karte der Stapel-Art `mail` (`rechte: 'aussen'`, `fremdGelesen`). Gesendet wird NUR auf den Klick aus der eigenen Sitzung über `inboxSenden`
   (`einmalig` je Karte); „Ändern & freigeben“ liest nur `text`, alles mit `_` bleibt. Neue Nachricht/anderer Empfänger seit dem Vorbereiten → 409. Titel ohne
-  Namen/Betreff. Nur Antworten in bestehenden eigenen Mail-Gesprächen (kein Team-Postfach, kein WhatsApp, keine neue Mail).
+  Namen/Betreff. Nur Antworten in bestehenden eigenen Mail-Gesprächen (kein Team-Postfach, kein WhatsApp; die neue Mail ist ein eigenes Werkzeug, nächster Punkt).
+- **Neue Mail an einen Kontakt (19.12.; Wächter `tests/manni-mail-neu.test.ts`):** `mail_neu_vorbereiten` (lib/manni/mail-neu.ts, Vertrag `vorschlag`, Gruppe `kontakte` → nur
+  Business, in `CRM_WERKZEUGE`) — Follow-up, Nachfassen, Mahn-Mail. Empfänger NUR als Kontakt-Kennung (`istKontaktKennung`; nie eine Adresse vom Modell — die Adresse
+  liest der Server aus der Akte), Absender ein EIGENES Mail-Postfach mit Business-Bereich (`absenderWaehlen`; mehrere → Rückfrage). Karte der Art `mail` mit Bezug
+  `neu:<Kontakt>` (`MAIL_ARTEN` verteilt nach Werkzeugname), `rechte: 'aussen'`; änderbar nur `betreff` und `text`. Geprüft beim Vorbereiten UND beim Klick
+  (`empfaengerPruefen`): Art. 18 nie, Werbesperre/rote Mail-Ampel nie, Adresse der Karte gehört noch zur Akte, Postfach noch eigen und Business — sonst 409. Gesendet NUR
+  über `inboxSenden` (neue Mail), `einmalig` je Karte; danach Aktivität `mail` am Kontakt über `/api/crm/aktivitaet` (`vorschlagId`, nur der Betreff). **Mahn-Mail:** mit
+  `rechnung` kommen Empfänger (Kontakt der Rechnung), Betreff und Text (`mahnMail` der vermerkten Stufe) NUR vom Server (`mahnDaten`, gelesen wie ein Klick der Person);
+  nach dem Ja auf `rechnung_mahnen` legt die Art „manni“ die Karte von selbst dazu (`mahnMailVorbereiten`). Eine Zahlungserinnerung ist keine Werbung: die Werbesperre
+  hält sie nicht auf, Art. 18 schon; inzwischen bezahlt/andere Stufe → 409. Werkzeug-Wahl: eigener Bereich `mail-neu` (nur Modus Business). Kein zweiter Sendeweg bauen.
 - **Termine:** `termine_lesen` (lesen, `fremd: 'kalender'`) und `termin_vorbereiten` (`vorschlag`; anlegen · verschieben · absagen) in lib/manni/termin-werkzeug.ts —
   Karten der vorhandenen Art `kalender` (Verteilung in `KALENDER_STAPEL_ART` nach Werkzeugname). Die Karte trägt die Rechteklasse der WIRKUNG (`terminRechte`:
   Gäste `aussen`, Absagen `loeschen`, sonst `intern`). Auf das Ja läuft `/api/kalender/termin` — aus der Sitzung wie ein Klick (ohne Dienstschlüssel, mit
@@ -417,3 +426,14 @@ laufend}` nur Business über `ROUTEN_BEREICH`“. Geblieben ist: die festen CEO-
 - Konto-Sicht-Fänger sind fail-closed (`.then(k => !!k && !k.nurBusiness, () => false)`).
 - Übernahmen aus Tabelle/Notiz: Titel/Beschreibung NUR über `inGrenzen` (lib/manni/cockpit-import.ts) — langer Titel ganz in der Beschreibung,
   Überlänge als `gekuerzt` in der Vorschau sichtbar.
+
+## Funktions- und Sicherheits-Check (19.12. abends; Wächter `tests/manni-sicht-befehle.test.ts`, `tests/manni-luecken-1912.test.ts`, `tests/manni-mail-neu.test.ts`, `tests/sicherheit-1912d.test.ts`)
+- **Ansichten per Satz** (`lib/manni/sicht-befehle.ts`, rein): Stadt-Blick, Morgen-Briefing (Ereignis `BRIEFING_STARTEN`), Brain-Netz — erkannt im Code
+  vor `oeffnenBefehl`, nur kurze ganze Sätze; Städte/Orte nur aus `lib/welt/staedte.json`, das Dock prüft, dass die Instanz die Bilder hat.
+- **Bereich von Ziel/Meilenstein:** das Feld `space` setzt NUR der Server aus dem Modus (`aktionVorschlagen`), nie das Modell.
+- **Produkte** (`crm_vorschlag` Arten `produkt_anlegen`/`produkt_preis`, Regeln `lib/manni/produkt-vorschlag.ts`), **Beschluss-Entwurf** (Aktion
+  `beschluss_entwurf`: Status immer Entwurf, Nummer nie aus der Eingabe, nur volle Mitglieder, nie über den Dienstweg), **Social** in `marketing_lage`
+  (`lib/manni/social-lage.ts`, nur Zahlen und eigene Titel, gekapselt).
+- **Neue Mail an einen Kontakt** (`mail_neu_vorbereiten`, `lib/manni/mail-neu.ts`): siehe Absatz oben; Mahn-Mail als zweite Karte nach `rechnung_mahnen`.
+- **Härtung d1–d5:** Vault-Leser folgt keinen Symlinks (`lstat`, `isSymbolicLink`), Cockpit-Brain-Übernahme prüft `darfSehen`, `reinerText` lässt nie
+  „<“/„>“ stehen, Vertriebsbericht mit Byte-Grenze, `/api/welt/stadt` liefert Bilder als Strom.

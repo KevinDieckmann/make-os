@@ -35,6 +35,8 @@ import { einstiegeFuer } from '@/lib/manni/einstiege';
 import { jaNein, kartenFuer } from '@/lib/manni/ja';
 import { MANNI_FRAGEN_EREIGNIS, CRM_BEZUG_LABEL, crmBezugAus, type CrmBezug } from '@/lib/manni/crm-bezug';
 import { oeffnenBefehl } from '@/lib/manni/oeffnen';
+import { sichtBefehl } from '@/lib/manni/sicht-befehle';
+import { stadtBlickOeffnen, useStaedte, BRIEFING_STARTEN } from './stadt-blick';
 import { buehnenZiel } from '@/lib/manni/buehne';
 import { SEITEN_SUCHE } from '@/lib/make-one/seiten';
 import { suchPasst } from '@/lib/text/such-norm';
@@ -129,6 +131,7 @@ export function ManniDock() {
 
 function ManniDockInhalt() {
   const router = useRouter();
+  const staedte = useStaedte();
   const pfad = usePathname() ?? '/os';
   const { space } = useSpace();
   const [zuege, setZuege] = useState<Zug[]>([]);
@@ -337,6 +340,24 @@ function ManniDockInhalt() {
       if (gut) setFreut(n => n + 1);
       if (vorlesen) stimme.lies(antwort);
       return;
+    }
+    // Ansichten der Hülle per Satz (19.12.): Stadt-Blick, Morgen-Briefing, Brain-Netz — erkannt im Code, sofort offen, ohne KI-Kosten.
+    const sicht = sichtBefehl(q);
+    if (sicht) {
+      let gesagt = '';
+      if (sicht.art === 'stadt' && staedte.some(st => st.id === sicht.stadt && (!sicht.ort || st.orte.some(o => o.id === sicht.ort)))) {
+        stadtBlickOeffnen({ stadt: sicht.stadt, ...(sicht.ort ? { ort: sicht.ort } : {}), ...(sicht.rundgang ? { rundgang: true } : {}) });
+        gesagt = `Geöffnet: ${sicht.titel} von oben.`;
+      } else if (sicht.art === 'briefing') {
+        fensterSetzen([]);
+        router.push(WEG.manni(space));
+        window.setTimeout(() => window.dispatchEvent(new Event(BRIEFING_STARTEN)), 400);
+        gesagt = 'Das Briefing läuft.';
+      } else if (sicht.art === 'brain') {
+        router.push(WEG.manniBrain(space));
+        gesagt = 'Geöffnet: das Brain als Netz.';
+      }
+      if (gesagt) { setZuege(z => [...z, ich, { id: neuId(), wer: 'manni', text: gesagt }]); return; }
     }
     // „öffne …“ ohne Modell (13.12., T1): eindeutige Seiten gehen SOFORT auf — kein Warten, keine KI-Kosten. Sonst antwortet Manni wie bisher.
     const direkt = oeffnenBefehl(q, space);

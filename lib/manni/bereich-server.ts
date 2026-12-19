@@ -80,6 +80,8 @@ async function bezugAufloesen(v: VorschlagRoh): Promise<BereichKontext['bezug']>
   if (b?.art === 'crm') return (await import('./crm-sicht')).crmBezugBereich(b.id);
   // Mail-Antwort (18.12., lib/manni/mail-entwurf.ts): der Bereich des POSTFACHS, in dem das Gespräch liegt — dieselbe Regel wie die Inbox
   // (`postfachRaum`: ohne Bereich streng Privat). Gelesen nur aus den eigenen Postfächern der Person; nicht lesbar → kein Bezug.
+  // 19.12. (lib/manni/mail-neu.ts): eine NEUE Mail an einen Kontakt der Markttraktion (Bezug `neu:<Kontakt>`) ist immer Business — kein Gespräch zum Nachsehen.
+  if (b?.art === 'mail' && b.id.startsWith('neu:')) return { bereich: 'business' };
   if (b?.art === 'mail' && typeof v.person === 'string' && v.person) {
     const [{ stromFuer }, { postfachRaum }] = await Promise.all([import('@/lib/inbox/strom-server'), import('@/lib/postfach/bereich')]);
     const g = (await stromFuer(v.person)).gespraeche.find(x => x.id === b.id);

@@ -73,7 +73,9 @@ const NEU_SEIT_V3: ReadonlySet<string> = new Set(['aktion_vorbereiten',
   // 18.12. Gegenprüfung (Punkt 4): Termin mit Kontakt verknüpfen — immer Karte (lib/manni/termin-verknuepfen.ts).
   'termin_verknuepfen',
   // 19.12. Vertrieb mit Manni (lib/manni/vertrieb-hilfe-werkzeuge.ts): Einwand einordnen, Termin-Brief per Regel — nur lesen, nur Business.
-  'einwand_antwort', 'termin_brief']);
+  'einwand_antwort', 'termin_brief',
+  // 19.12. Neue Mail an einen Kontakt (lib/manni/mail-neu.ts): legt nur eine Karte — gesendet wird allein per Klick aus der eigenen Sitzung.
+  'mail_neu_vorbereiten']);
 
 const konto = (id: string, speicher: string, rolle: 'inhaber' | 'mitglied', extra: Record<string, unknown> = {}) =>
   ({ id, speicher, email: `${speicher}@example.invalid`, name: speicher, rolle, hash: 'x', salz: 'y', angelegt: '2026-01-01', teilt: { gesundheit: [] }, haushalt: 'haus', ...extra });

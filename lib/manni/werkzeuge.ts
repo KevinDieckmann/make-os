@@ -26,6 +26,7 @@ import { AKTION_WERKZEUGE } from '@/lib/manni/aktion-werkzeug';
 import { VORGANG_WERKZEUGE } from '@/lib/manni/vorgang-werkzeuge';
 import { ABLAUF_WERKZEUGE } from '@/lib/manni/ablauf-werkzeuge';
 import { MAIL_WERKZEUGE } from '@/lib/manni/mail-entwurf';
+import { MAIL_NEU_WERKZEUG, MAIL_NEU_WERKZEUGE } from '@/lib/manni/mail-neu';
 import { TERMIN_WERKZEUGE } from '@/lib/manni/termin-werkzeug';
 import { TERMIN_VERKNUEPFEN_WERKZEUGE } from '@/lib/manni/termin-verknuepfen';
 import { PLANUNG_WERKZEUGE } from '@/lib/manni/planung-werkzeuge';
@@ -1083,7 +1084,9 @@ async function haushaltRechnungErfassen(input: Record<string, unknown>, _o: stri
 export const CRM_WERKZEUGE = ['crm_lage', 'suche_kontakt', 'notiere_kontakt', 'entwurf_ansprache', 'chance_anlegen', 'uebergeben', 'setze_kunde',
   // Manni sieht und unterstützt die ganze Markttraktion (28.09., C7): lesen (lib/manni/crm-werkzeuge.ts) und vorschlagen (crm-vorschlag.ts).
   'crm_suche', 'kontakt_akte', 'firma_akte', 'pipeline', 'mandate_lage', 'angebote_lage', 'kampagnen_lage', 'events_lage', 'besuche_lage', 'marketing_lage',
-  'kennzahlen', 'sales_lage', 'qualifizierung_lage', 'stammdaten_lage', 'datenqualitaet', 'crm_datei_lesen', 'heads_lage', 'crm_vorschlag'] as const;
+  'kennzahlen', 'sales_lage', 'qualifizierung_lage', 'stammdaten_lage', 'datenqualitaet', 'crm_datei_lesen', 'heads_lage', 'crm_vorschlag',
+  // 19.12.: neue Mail an einen Kontakt der Kartei (lib/manni/mail-neu.ts) — nur als Karte, Empfänger nur als Kontakt-Kennung.
+  'mail_neu_vorbereiten'] as const;
 /** Agenten, deren Lauf die Kartei liest (run_agent) — nur im Haushalt des Inhabers anbieten. */
 export const CRM_AGENTEN = ['crm', 'outreach', 'prospect', 'head-sales', 'head-marketing', 'head-event'] as const;
 export const KEIN_CRM = 'Nicht ausgeführt: Die Markttraktion gehört zum Haushalt des Inhabers — für dieses Konto nicht verfügbar.';
@@ -1206,6 +1209,9 @@ export const WERKZEUGE: Record<string, { gruppe: string; lauf: Lauf }> = {
   ...ABLAUF_WERKZEUGE,
   // 18.12.: Mail-Antwort als Entwurf (lib/manni/mail-entwurf.ts), Termine lesen/vorbereiten (lib/manni/termin-werkzeug.ts).
   ...MAIL_WERKZEUGE,
+  // 19.12.: neue Mail an einen Kontakt der Kartei als Karte (lib/manni/mail-neu.ts) — wie jedes Werkzeug der Markttraktion nur im Haushalt des
+  // Inhabers (`CRM_WERKZEUGE`, `nurImHaushalt`); die Sicht prüft es selbst (nur Business).
+  [MAIL_NEU_WERKZEUG]: { gruppe: MAIL_NEU_WERKZEUGE[MAIL_NEU_WERKZEUG].gruppe, lauf: nurImHaushalt(MAIL_NEU_WERKZEUGE[MAIL_NEU_WERKZEUG].lauf) },
   ...TERMIN_WERKZEUGE,
   ...TERMIN_VERKNUEPFEN_WERKZEUGE, // Gegenprüfung 18.12. (Punkt 4)
   ...PLANUNG_WERKZEUGE,

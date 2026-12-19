@@ -63,7 +63,8 @@ export const ANSPRUCH_MS = 10 * 60_000;
 // Formulare (25.10., „Angebot anfordern“): `angebot-anfrage` — ein vom Vertrieb angefordertes Angebot hielt eine Leitplanke nicht ein (Rabatt, Werbesperre,
 // Absender fehlt …) und wartet auf den Klick „Senden“ eines Inhabers (lib/crm/formulare-server.ts `ANGEBOT_ANFRAGE_STAPEL_ART`).
 // Mail (18.12.): `mail` — Manni hat auf einen Satz hin einen Antwort-Entwurf vorbereitet; gesendet wird nur auf den Klick der Person aus ihrer Sitzung,
-// über die Sende-Stelle der Inbox (lib/manni/mail-entwurf.ts `MAIL_STAPEL_ART`).
+// über die Sende-Stelle der Inbox (lib/manni/mail-entwurf.ts `MAIL_STAPEL_ART`). 19.12.: dazu die NEUE Mail an einen Kontakt (Bezug `neu:<Kontakt>`,
+// lib/manni/mail-neu.ts) — `MAIL_ARTEN` verteilt nach dem Werkzeug der Karte.
 export type StapelArt = 'aufgabe' | 'crm' | 'manni' | 'mail' | 'kalender' | 'medien' | 'produkte' | 'recht' | 'fulfillment' | 'inbox' | 'prozess' | 'prozess-entwurf' | 'angebot-anfrage' | 'fund' | AgentenStapelArt;
 export interface StapelBezug { art: StapelArt; id: string }
 

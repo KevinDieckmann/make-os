@@ -7,30 +7,39 @@
 import { localDay } from '@/lib/zeit';
 import { tagPlus } from '@/lib/zeit/kalender-kern';
 import type { CrmBestand } from '@/lib/crm/typen';
-import { socialLage, websiteLage, fundeLage, mailStapelLage, type MarketingLage } from './marketing-lage';
+import { socialLage, websiteLage, fundeLage, mailStapelLage, type MarketingLage, type SocialLageHead } from './marketing-lage';
+import type { SocialDatei } from '@/lib/social/typen';
 
 async function sicher<T>(f: () => Promise<T>): Promise<T | null> {
   try { return await f(); } catch (e) { console.error('[head-marketing] Quelle nicht lesbar:', e instanceof Error ? e.message.slice(0, 160) : e); return null; }
 }
 
-export async function marketingLageLaden(person: string | null, crm: CrmBestand, jetzt = new Date()): Promise<MarketingLage> {
+/**
+ * Social für eine Person einsammeln (19.12. herausgezogen — auch Manni liest darüber, lib/manni/crm-werkzeuge.ts `marketing_lage`): die Datei so, wie
+ * `person` sie sehen darf (`socialFuerPerson`: fremde „nur ich“-Kanäle fehlen ganz), offene Fäden nur als Zähler, freie Plätze des Plans. Wirft, wenn
+ * der Bestand nicht lesbar ist — der Aufrufer entscheidet (Head: Quelle fehlt; Manni: sagt es).
+ */
+export async function socialLageLaden(person: string | null, jetzt = new Date()): Promise<{ lage: SocialLageHead; datei: SocialDatei }> {
   const heute = localDay(jetzt);
   const bis = tagPlus(heute, 6);
-  const social = await sicher(async () => {
-    const { ladeSocial } = await import('@/lib/social/server');
-    const { socialFuerPerson } = await import('@/lib/social/daten');
-    const { planLuecken } = await import('@/lib/social/plan');
-    const { wandzeit } = await import('@/lib/kalender/zeit');
-    const d = socialFuerPerson(await ladeSocial(), person);
-    const ids = new Set(d.kanaele.map(k => k.id));
-    const faeden = await sicher(async () => {
-      const { ladeCommunity, faedenAus } = await import('@/lib/social/community');
-      return faedenAus(await ladeCommunity(), ids, jetzt.getTime()).map(f => ({ kanalId: f.kanalId, art: f.art, offen: f.offen }));
-    }) ?? [];
-    const jetztWand = wandzeit(jetzt).slice(0, 16);
-    const luecken = Object.fromEntries(d.kanaele.filter(k => k.status === 'aktiv' && !k.archiviertAm).map(k => [k.id, planLuecken(k, d.formate, d.folgen, jetztWand)]));
-    return socialLage(d, faeden, luecken, heute, bis);
-  });
+  const { ladeSocial } = await import('@/lib/social/server');
+  const { socialFuerPerson } = await import('@/lib/social/daten');
+  const { planLuecken } = await import('@/lib/social/plan');
+  const { wandzeit } = await import('@/lib/kalender/zeit');
+  const d = socialFuerPerson(await ladeSocial(), person);
+  const ids = new Set(d.kanaele.map(k => k.id));
+  const faeden = await sicher(async () => {
+    const { ladeCommunity, faedenAus } = await import('@/lib/social/community');
+    return faedenAus(await ladeCommunity(), ids, jetzt.getTime()).map(f => ({ kanalId: f.kanalId, art: f.art, offen: f.offen }));
+  }) ?? [];
+  const jetztWand = wandzeit(jetzt).slice(0, 16);
+  const luecken = Object.fromEntries(d.kanaele.filter(k => k.status === 'aktiv' && !k.archiviertAm).map(k => [k.id, planLuecken(k, d.formate, d.folgen, jetztWand)]));
+  return { lage: socialLage(d, faeden, luecken, heute, bis), datei: d };
+}
+
+export async function marketingLageLaden(person: string | null, crm: CrmBestand, jetzt = new Date()): Promise<MarketingLage> {
+  const heute = localDay(jetzt);
+  const social = await sicher(async () => (await socialLageLaden(person, jetzt)).lage);
   const website = await sicher(async () => {
     const { websiteEingaenge, websiteZahlen, wegeLage } = await import('@/lib/website/lage-server');
     const [e, z, w] = await Promise.all([websiteEingaenge(heute, 30), websiteZahlen(heute), wegeLage()]);

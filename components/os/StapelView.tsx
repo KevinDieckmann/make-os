@@ -255,7 +255,7 @@ export function StapelView() {
           {v.bezug?.art === 'mail' && typeof v.eingabe?.text === 'string' && (
             <div style={{ marginTop: 10 }}>
               <div style={{ whiteSpace: 'pre-wrap', fontSize: TYP.bedien, color: C.ink, border: `1px solid ${hauch(.08)}`, borderRadius: 10, padding: 12 }}>{v.eingabe.text}</div>
-              <div style={{ marginTop: 8, fontSize: TYP.bedien, color: C.inkLeise }}>Freigeben sendet diese Antwort über dein Postfach{Array.isArray(v.eingabe._an) ? ` an ${(v.eingabe._an as unknown[]).map(String).join(', ')}` : ''} — der Entwurf stammt von Manni, bitte vorher lesen.</div>
+              <div style={{ marginTop: 8, fontSize: TYP.bedien, color: C.inkLeise }}>Freigeben sendet diese {v.werkzeug === 'mail_neu_vorbereiten' ? 'Mail' : 'Antwort'} über dein Postfach{Array.isArray(v.eingabe._an) ? ` an ${(v.eingabe._an as unknown[]).map(String).join(', ')}` : ''} — der Entwurf stammt von Manni, bitte vorher lesen.</div>
             </div>
           )}
           {/* Art „recht“ (10.10., Head of Recht): Checkliste, Aufgabentext bzw. Fundstelle zum Lesen — keine Rechtsberatung. */}

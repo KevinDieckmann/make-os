@@ -39,6 +39,8 @@ const FREI = [
     'heute_lage', 'top3_festlegen', 'projekt_struktur', 'aufgabe_verschieben', 'projekt_anlegen', 'inbox_lage', 'inbox_aktion',
     // 19.12. Vertrieb mit Manni: Einwand einordnen, Termin-Brief per Regel — nur lesen, nur Business.
     'einwand_antwort', 'termin_brief',
+    // 19.12.: neue Mail an einen Kontakt — legt NUR eine Karte (die Karte trägt aussen: nur per Klick aus der eigenen Sitzung).
+    'mail_neu_vorbereiten',
 ];
 /** Wirken erst nach dem Klick der Person im Stapel. */
 const FREIGABE = [
@@ -79,6 +81,8 @@ describe('Stufe je Aufruf: Wirkung auf andere wird freigabepflichtig', () => {
 describe('Aktionen von Manni: alle erst auf ein Ja, außen/Geld nur aus der eigenen Sitzung', () => {
   it('Katalog festgeschrieben', () => {
     expect(AKTIONEN.map(a => `${a.id}:${a.wirkung}`).sort()).toEqual([
+      // 19.12. (Funktions-Check): Beschluss-Entwurf ins Beschluss-Buch — intern, nie gefasst, die Nummer vergibt der Server.
+      'beschluss_entwurf:intern',
       'angebot_ablehnen:intern', 'angebot_annehmen:geld', 'angebot_gmail_entwurf:aussen', 'angebot_stellen:aussen', 'deal_stufe:intern', 'fall_notiz:intern', 'fall_schritt:intern', 'fall_starten:intern', 'kampagne_status:aussen', 'meilenstein_anlegen:intern',
       'prozess_starten:intern', 'rechnung_bezahlt:geld', 'rechnung_entwurf:intern', 'rechnung_mahnen:aussen', 'rechnung_stellen:geld', 'ziel_anlegen:intern',
     ].sort());
