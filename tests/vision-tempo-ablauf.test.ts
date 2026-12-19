@@ -346,8 +346,9 @@ describe('Startbefehle in der „/“-Liste und als Einstieg', () => {
   it('das Dock zeigt sie je Modus in der Befehlsliste (ohne Doppel zu den Einstiegen)', () => {
     const dock = lies('components/os/manni/ManniDock.tsx');
     expect(dock).toContain('ablaeufe: befehlSaetze(modus).filter(a => !einstiegeFuer(modus).some(e => e.frage === a.satz))');
-    expect(dock).toContain('if (!q) return [...b.einstieg, ...b.ablaeufe, ...b.nachsehen, ...b.seiten.slice(0, 4)];');
-    expect(dock).toContain('[...b.einstieg, ...b.ablaeufe, ...b.nachsehen, ...b.seiten].filter(x => suchPasst([x.text], q))');
+    // 19.12. (Assists): dahinter die Vorlagen der Abläufe mit Gegenstand (`b.vorlagen`, lib/manni/befehle-gegenstand.ts).
+    expect(dock).toContain('if (!q) return [...b.einstieg, ...b.ablaeufe, ...b.vorlagen, ...b.nachsehen, ...b.seiten.slice(0, 4)];');
+    expect(dock).toContain('[...b.einstieg, ...b.ablaeufe, ...b.vorlagen, ...b.nachsehen, ...b.seiten].filter(x => suchPasst([x.text], q))');
   });
 
   it('die Business-Einstiege beginnen mit „Power Hour starten“ und „Follow-ups durchgehen“; Privat bleibt, wie es war', () => {

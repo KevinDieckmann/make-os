@@ -164,6 +164,12 @@ export interface AblaufArt {
    * Der aktuelle Schritt als Text für Manni (optional): Kopfzeile in eigenen Worten + alles Fremde gekapselt (`fremd()`). `kopf` geht ins Protokoll.
    */
   lage?(ablauf: Ablauf, kontext: Pick<AblaufKontext, 'person' | 'haushalt' | 'heute'>, teil?: number): Promise<AblaufErgebnis<{ text: string }>>;
+  /**
+   * Felder eines Zugs der Schritt-Leiste, die am AKTUELLEN Datensatz hängen (optional; 19.12.: die Fragen der Qualifizierung mit dem, was schon
+   * beantwortet ist) — `zug` ist die Kennung aus dem Katalog lib/ablauf/zuege.ts (`felderVomServer`). Gelesen über die Sicht-Stelle des Bereichs;
+   * die Antwort geht NUR an die Oberfläche der Person (Route), nie an ein Modell.
+   */
+  felder?(ablauf: Ablauf, zug: string, kontext: Pick<AblaufKontext, 'person' | 'haushalt' | 'heute'>): Promise<AblaufErgebnis<{ felder: import('./zuege').ZugFeld[] }>>;
 }
 
 /** Kurzform einer Art für Auswahl und Antwort (ohne Funktionen). */

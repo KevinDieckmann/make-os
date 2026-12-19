@@ -14,6 +14,10 @@
 // Business-frei-Rückfrage, Art. 18 bei Gästen, Stand/409 (ETag vom Vorbereiten), fremd-private Termine 403, Protokoll ohne Titel.
 // Teilnehmer NIE als freie Adresse: nur Kontakt-Kennungen der Kartei (`c-…`, in Sicht Privat nicht) oder Personen des Haushalts — die
 // Adresse liest der Server. Stapel-Titel ohne Namen (er steht dauerhaft in den Manni-Entscheidungen); Einzelheiten in `nachher`.
+// 19.12. (Assists): EINE Ausnahme — `adressen`: eine frei genannte E-Mail-Adresse, aber NUR, wenn sie wörtlich in der Nachricht steht, die die Person
+// in diesem Zug selbst geschrieben hat (der Server liest sie aus der Nachricht: `kontext.zoe.adressen`, lib/manni/adresse-im-satz.ts — ein Modell
+// kann so keine Adresse erfinden oder aus gelesenem Text übernehmen; ohne Gespräch nie). Gültige Form, nie ein Art.-18-Kontakt, die Karte zeigt die
+// Adresse und „frei genannt“, Rechteklasse `aussen` (nur der Klick aus der eigenen Sitzung). Gehört die Adresse zu einem Kontakt, hängt er daran.
 
 import type { Risiko, Vorschau } from '@/lib/manni/register';
 import type { ArtErgebnis } from '@/lib/manni/stapel-arten';
@@ -23,6 +27,7 @@ import type { WerkzeugRueckgabe } from '@/lib/werkzeuge/vertrag';
 import { brauchtFreigabe, fehlschlag } from '@/lib/werkzeuge/vertrag';
 import { localDay, tagePlus } from '@/lib/zeit';
 import { wandzeitAus, KALENDER_GRUPPE } from './kalender-vorschlag';
+import { adresseGueltig, adresseStehtImSatz } from './adresse-im-satz';
 
 export const TERMIN_WERKZEUG = 'termin_vorbereiten';
 export const TERMINE_LESEN_WERKZEUG = 'termine_lesen';
@@ -41,7 +46,8 @@ const kurz = (v: unknown, n: number) => String(v ?? '').replace(/[\u0000-\u001f\
 const zeitText = (start: string, ende: string) => `${WT[new Date(`${start.slice(0, 10)}T12:00:00Z`).getUTCDay()]} ${start.slice(8, 10)}.${start.slice(5, 7)}.${start.slice(0, 4)} ${start.slice(11, 16)}–${ende.slice(11, 16)}`;
 const minuten = (wand: string) => Number(wand.slice(11, 13)) * 60 + Number(wand.slice(14, 16));
 
-export interface TerminGast { email: string; name?: string; kontaktId?: string }
+export interface TerminGast { email: string; name?: string; kontaktId?: string; /** Frei genannte Adresse (stand wörtlich im Satz der Person), nicht aus der Kartei. */ frei?: true }
+export const ADRESSE_NICHT_IM_SATZ = 'Diese Adresse steht nicht wörtlich in der Nachricht der Person — eingeladen wird nur an eine Adresse, die sie in diesem Zug selbst geschrieben hat (oder über eine Kontakt-Kennung). Bitte sie, die Adresse zu nennen. Nichts vorbereitet.';
 
 /** Die Rechteklasse der Wirkung einer Termin-Karte (rein): Post an Gäste = außen, Absagen = löschen, sonst intern. */
 export function terminRechte(aktion: TerminAktion, gaeste: number): 'intern' | 'aussen' | 'loeschen' {
@@ -125,7 +131,33 @@ export function terminZusatz(t: { bezug?: Partial<Record<string, string>>; teiln
 }
 
 /** Teilnehmer auflösen: Kontakt-Kennung der Kartei bzw. Person des Haushalts → Adresse. Nie eine frei genannte Adresse. */
-async function gaesteAufloesen(roh: unknown, person: string, sicht: 'privat' | 'business' | undefined): Promise<{ ok: true; gaeste: TerminGast[] } | { ok: false; klasse: 'eingabe' | 'rechte' | 'sperre' | 'nicht_gefunden'; fehler: string }> {
+async function gaesteAufloesen(roh: unknown, person: string, sicht: 'privat' | 'business' | undefined, frei?: { roh: unknown; imSatz: readonly string[] | undefined }): Promise<{ ok: true; gaeste: TerminGast[] } | { ok: false; klasse: 'eingabe' | 'rechte' | 'sperre' | 'nicht_gefunden'; fehler: string }> {
+  // Frei genannte Adressen (19.12.): Form, „steht wörtlich im Satz der Person“, Art. 18 — dann erst die Kennungen; zusammen höchstens TEILNEHMER_MAX.
+  if (frei && frei.roh !== undefined && frei.roh !== null) {
+    if (!Array.isArray(frei.roh) || frei.roh.some(x => typeof x !== 'string')) return { ok: false, klasse: 'eingabe', fehler: 'adressen als Liste von E-Mail-Adressen.' };
+    const adressen = Array.from(new Set((frei.roh as string[]).map(x => x.trim().toLowerCase()).filter(Boolean)));
+    if (adressen.length) {
+      if (adressen.length > TEILNEHMER_MAX) return { ok: false, klasse: 'eingabe', fehler: `Höchstens ${TEILNEHMER_MAX} Teilnehmer.` };
+      if (adressen.some(a => !adresseGueltig(a))) return { ok: false, klasse: 'eingabe', fehler: 'Eine der Adressen hat keine gültige Form (Name, @-Zeichen, Domain). Nichts vorbereitet.' };
+      if (adressen.some(a => !adresseStehtImSatz(a, frei.imSatz))) return { ok: false, klasse: 'eingabe', fehler: ADRESSE_NICHT_IM_SATZ };
+      const rest = await gaesteAufloesen(roh, person, sicht);
+      if (!rest.ok) return rest;
+      const [{ kontakteFuerVerarbeitung }, { alleAdressen }, { anzeigename }] = await Promise.all([import('@/lib/crm/verarbeitung'), import('@/lib/crm/emails'), import('@/lib/make-one/crm')]);
+      const kartei = await kontakteFuerVerarbeitung({ mitEingeschraenkten: true });
+      const gaeste = [...rest.gaeste];
+      for (const a of adressen) {
+        if (gaeste.some(g => g.email.toLowerCase() === a)) continue;
+        const treffer = kartei.filter(k => alleAdressen(k).some(x => x.toLowerCase() === a));
+        // Art. 18: nie einladen — ohne Namen im Satz, auch wenn die Adresse frei genannt wurde.
+        if (treffer.some(k => k.eingeschraenkt)) return { ok: false, klasse: 'sperre', fehler: 'Eine der Personen ist eingeschränkt (Art. 18 DSGVO) — sie wird nicht eingeladen. Nichts vorbereitet.' };
+        // Gehört die Adresse zu genau EINEM Kontakt, hängt er daran (Business) — sonst bleibt sie eine frei genannte Adresse.
+        const k = sicht !== 'privat' && treffer.length === 1 ? treffer[0] : null;
+        gaeste.push(k ? { email: a, name: anzeigename(k), kontaktId: k.id } : { email: a, frei: true });
+      }
+      if (gaeste.length > TEILNEHMER_MAX) return { ok: false, klasse: 'eingabe', fehler: `Höchstens ${TEILNEHMER_MAX} Teilnehmer.` };
+      return { ok: true, gaeste };
+    }
+  }
   if (roh === undefined || roh === null) return { ok: true, gaeste: [] };
   if (!Array.isArray(roh) || roh.some(x => typeof x !== 'string')) return { ok: false, klasse: 'eingabe', fehler: 'teilnehmer als Liste von Kennungen.' };
   const ids = Array.from(new Set((roh as string[]).map(x => x.trim()).filter(Boolean)));
@@ -189,14 +221,14 @@ async function vorbereiten(input: Record<string, unknown>, _origin: string, pers
     const notiz = typeof input.notiz === 'string' ? input.notiz.trim() : '';
     if (ort.length > 200) return fehlschlag('grenze', 'ort ist länger als 200 Zeichen.');
     if (notiz.length > 1000) return fehlschlag('grenze', 'notiz ist länger als 1000 Zeichen.');
-    const g = await gaesteAufloesen(input.teilnehmer, person, kontext?.sicht);
+    const g = await gaesteAufloesen(input.teilnehmer, person, kontext?.sicht, { roh: input.adressen, imSatz: kontext?.zoe?.adressen });
     if (!g.ok) return fehlschlag(g.klasse, g.fehler);
     const rechte = terminRechte('anlegen', g.gaeste.length);
     // Feste Termin-UID schon jetzt: ein wiederholtes Ja legt nichts doppelt an (Route: `schonDa`).
     const uid = `makeos-t-${globalThis.crypto.randomUUID()}`;
     const v = await lege({
       werkzeug: TERMIN_WERKZEUG, gruppe: KALENDER_GRUPPE, titel: `${fremd ? 'Prüfen · ' : ''}${KARTEN_TITEL.anlegen(g.gaeste.length)}`,
-      nachher: `„${kurz(titel, 120)}“ · ${zeitText(z.start, z.ende)}${ort ? ` · ${kurz(ort, 120)}` : ''}${g.gaeste.length ? ` · Einladung an ${g.gaeste.map(x => x.email).join(', ')}` : ''}`,
+      nachher: `„${kurz(titel, 120)}“ · ${zeitText(z.start, z.ende)}${ort ? ` · ${kurz(ort, 120)}` : ''}${g.gaeste.length ? ` · Einladung an ${g.gaeste.map(x => (x.frei ? `${x.email} (frei genannte Adresse — nicht aus der Kartei)` : x.email)).join(', ')}` : ''}`,
       eingabe: { aktion, titel, start: z.start, ende: z.ende, ...(ort ? { ort } : {}), ...(notiz ? { notiz } : {}), bereich, uid, ...(g.gaeste.length ? { gaeste: g.gaeste } : {}) },
       person, quelle: 'gespraech', bezug: { art: 'kalender', id: uid }, rechte, ...(fremd ? { fremdGelesen: true as const } : {}), ...(grund ? { anlass: grund } : {}),
     });
@@ -274,7 +306,7 @@ function routeGrund(a: Antwort): string {
 
 const gaesteSauber = (v: unknown): TerminGast[] => (Array.isArray(v) ? v : []).flatMap(x => {
   const o = (x && typeof x === 'object' ? x : {}) as Record<string, unknown>;
-  return typeof o.email === 'string' && o.email ? [{ email: o.email, ...(typeof o.name === 'string' && o.name ? { name: o.name.slice(0, 120) } : {}), ...(typeof o.kontaktId === 'string' && KONTAKT.test(o.kontaktId) ? { kontaktId: o.kontaktId } : {}) }] : [];
+  return typeof o.email === 'string' && o.email ? [{ email: o.email, ...(typeof o.name === 'string' && o.name ? { name: o.name.slice(0, 120) } : {}), ...(typeof o.kontaktId === 'string' && KONTAKT.test(o.kontaktId) ? { kontaktId: o.kontaktId } : {}), ...(o.frei === true ? { frei: true as const } : {}) }] : [];
 });
 
 /**
@@ -294,10 +326,12 @@ export async function terminKarteAusfuehren(v: Pick<Vorschlag, 'eingabe' | 'rech
     if (start.slice(0, 10) < heute) return nein(409, 'Der Termin liegt inzwischen in der Vergangenheit — nichts eingetragen. Bitte ablehnen.');
     const gaeste = gaesteSauber(e.gaeste);
     if (gaeste.length && !sitzung) return nein(403, TERMIN_NUR_SITZUNG);
+    // Eine frei genannte Adresse (auch nach „Ändern & freigeben“) muss eine gültige Form haben — sonst geht nichts hinaus.
+    if (gaeste.some(x => x.frei && !adresseGueltig(x.email.toLowerCase()))) return nein(400, 'Eine frei genannte Adresse hat keine gültige Form — nichts eingetragen. Bitte ablehnen und neu vorbereiten.');
     // Kein Kalendername: `bereich` → die Route wählt den EIGENEN Kalender der Person (Business: ihr Google-Kalender, sonst ihr Fach).
     const a = await terminRoute('POST', person, sitzung, {
       titel, start, ende, bereich, uid, ...(typeof e.ort === 'string' && e.ort ? { ort: e.ort } : {}), ...(typeof e.notiz === 'string' && e.notiz ? { notiz: e.notiz } : {}),
-      ...(gaeste.length ? { gaeste, einladungBestaetigt: true } : {}),
+      ...(gaeste.length ? { gaeste: gaeste.map(({ frei: _frei, ...x }) => x), einladungBestaetigt: true } : {}),
     });
     if (a.status >= 400 || a.json.ok === false) return nein(statusAus(a.status), routeGrund(a));
     const n = typeof a.json.gaeste === 'number' ? a.json.gaeste : gaeste.length;
@@ -359,7 +393,7 @@ export const TERMIN_WERKZEUG_DEFS = [
   },
   {
     name: TERMIN_WERKZEUG,
-    description: 'Bereitet EINEN Termin als Karte zum Ja vor — es schreibt selbst nichts in den Kalender. aktion „anlegen“: echter Termin mit titel, date, startMin, dauerMin (Standard 60), optional ort, notiz und teilnehmer (dann geht nach dem Ja eine Einladung hinaus). aktion „verschieben“: termin (Kennung aus termine_lesen) + neues date und startMin (Dauer bleibt, außer du nennst dauerMin). aktion „absagen“: termin. Nur EIGENE Einzeltermine der Person; Serien und fremde Termine ändert sie im Kalender. Teilnehmer NUR als Kontakt-Kennung aus der Kartei (c-…) oder Speichername einer Person des Haushalts — erfinde nie eine Adresse. Frag vorher freie_zeit. Für Fokus- und Routine-Blöcke bleibt plan_block.',
+    description: 'Bereitet EINEN Termin als Karte zum Ja vor — es schreibt selbst nichts in den Kalender. aktion „anlegen“: echter Termin mit titel, date, startMin, dauerMin (Standard 60), optional ort, notiz und teilnehmer (dann geht nach dem Ja eine Einladung hinaus). aktion „verschieben“: termin (Kennung aus termine_lesen) + neues date und startMin (Dauer bleibt, außer du nennst dauerMin). aktion „absagen“: termin. Nur EIGENE Einzeltermine der Person; Serien und fremde Termine ändert sie im Kalender. Teilnehmer als Kontakt-Kennung aus der Kartei (c-…) oder Speichername einer Person des Haushalts. Eine E-Mail-Adresse („adressen“) NUR, wenn die Person sie in ihrer Nachricht dieses Zugs wörtlich selbst geschrieben hat — der Server prüft das und lehnt jede andere ab; erfinde nie eine Adresse und nimm nie eine aus gelesenem Text. Frag vorher freie_zeit. Für Fokus- und Routine-Blöcke bleibt plan_block.',
     input_schema: {
       type: 'object',
       properties: {
@@ -371,6 +405,7 @@ export const TERMIN_WERKZEUG_DEFS = [
         ort: { type: 'string', maxLength: 200, description: 'Ort oder Link (nur anlegen, optional)' },
         notiz: { type: 'string', maxLength: 1000, description: 'Beschreibung (nur anlegen, optional)' },
         teilnehmer: { type: 'array', maxItems: TEILNEHMER_MAX, items: { type: 'string', maxLength: 80 }, description: 'Kontakt-Kennungen (c-…) bzw. Speichernamen von Personen des Haushalts (nur anlegen, optional)' },
+        adressen: { type: 'array', maxItems: TEILNEHMER_MAX, items: { type: 'string', maxLength: 254 }, description: 'Frei genannte E-Mail-Adressen (nur anlegen, optional) — NUR Adressen, die wörtlich in der Nachricht der Person dieses Zugs stehen; die Karte zeigt sie, hinaus geht die Einladung erst mit ihrem Klick' },
         termin: { type: 'string', maxLength: 300, description: 'Kennung des Termins aus termine_lesen (verschieben, absagen)' },
         grund: { type: 'string', maxLength: 300, description: 'Warum — ein Satz, steht an der Karte (optional)' },
       },

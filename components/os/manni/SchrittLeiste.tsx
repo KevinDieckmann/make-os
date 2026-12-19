@@ -20,9 +20,11 @@ import { buehneOeffnen, freigabeZeigen } from './buehne-oeffnen';
 import { bilanzBild, fortschritt, schrittBilder, schrittImFokus, type SchrittBild } from '@/lib/manni/huelle';
 import { akteDarfFolgen } from '@/lib/manni/akte-folgt';
 import type { AblaufMitStand } from '@/lib/ablauf/typen';
-import { FARBE, VISION } from '@/lib/make-one/design';
+import type { NaechsterAblauf } from '@/lib/ablauf/naechstes';
+import { ablaufPerKnopf } from './entscheiden';
+import { BEDEUTUNG_FARBE, FARBE, VISION } from '@/lib/make-one/design';
 import { WEG } from '@/lib/wege';
-import { Erklaert, Schalter } from '../ui';
+import { Erklaert, Knopf, Schalter } from '../ui';
 
 export function SchrittLeiste() {
   const { an, modus } = useMission();
@@ -72,9 +74,14 @@ function SchrittLeisteInhalt({ modus }: { modus: 'business' | 'privat' }) {
   }, [geladen, aktivId, fokusId]);
 
   // Kein Ablauf läuft: der zuletzt beendete zeigt seine Bilanz (nur wenn er eine hat und höchstens 12 Stunden alt) — bis die Person sie schließt.
+  // 19.12. (Assists): unter der Bilanz EIN Vorschlag „Als Nächstes“ (Regel lib/ablauf/naechstes.ts, der Server prüft, ob es dort wirklich etwas zu tun
+  // gibt) — auch nach Abläufen ohne eigene Bilanz (z. B. Tag starten), dann nur der Vorschlag. Gestartet wird erst per Klick.
   if (!aktiv) {
-    const letzter = beendet.find(b => b.id !== weg && b.ende && Date.now() - Date.parse(b.ende) < 12 * 3600_000 && bilanzBild(b));
-    return letzter ? <BilanzKarte ablauf={letzter} modus={modus} schliessen={() => setWeg(letzter.id)} /> : null;
+    const frisch = (b: AblaufMitStand) => b.id !== weg && !!b.ende && Date.now() - Date.parse(b.ende) < 12 * 3600_000;
+    const letzter = beendet.find(b => frisch(b) && bilanzBild(b));
+    if (letzter) return <BilanzKarte ablauf={letzter} modus={modus} schliessen={() => setWeg(letzter.id)} />;
+    const ohneBilanz = beendet.find(b => frisch(b) && b.zustand === 'fertig' && Date.now() - Date.parse(b.ende!) < NUR_VORSCHLAG_MS);
+    return ohneBilanz ? <NurVorschlag key={ohneBilanz.id} ablauf={ohneBilanz} modus={modus} schliessen={() => setWeg(ohneBilanz.id)} /> : null;
   }
   const bilder = schrittBilder(aktiv);
   const f = fortschritt(aktiv);
@@ -133,9 +140,61 @@ function SchrittLeisteInhalt({ modus }: { modus: 'business' | 'privat' }) {
   );
 }
 
+/** Ein Ablauf ohne eigene Bilanz zeigt seinen Vorschlag nur kurz nach dem Abschluss (danach wäre er ein Fremdkörper). */
+const NUR_VORSCHLAG_MS = 30 * 60_000;
+
+/** Der Vorschlag des Servers für den nächsten Ablauf nach diesem — einmal je Ablauf gefragt; null = keiner (oder nicht geladen). */
+function useNaechstes(ablauf: Pick<AblaufMitStand, 'id' | 'zustand'>, modus: 'business' | 'privat'): NaechsterAblauf | null {
+  const [n, setN] = useState<NaechsterAblauf | null>(null);
+  const id = ablauf.zustand === 'fertig' ? ablauf.id : '';
+  useEffect(() => {
+    setN(null);
+    if (!id) return;
+    let lebt = true;
+    fetch(`${ablaufAdresse(modus)}&${new URLSearchParams({ id, naechstes: '1' }).toString()}`, { cache: 'no-store' })
+      .then(r => (r.ok ? r.json() : null)).then((d: { naechstes?: NaechsterAblauf | null } | null) => {
+        const x = d?.naechstes;
+        if (lebt && x && typeof x.art === 'string' && typeof x.titel === 'string' && x.bereich === modus) setN(x);
+      }).catch(() => {});
+    return () => { lebt = false; };
+  }, [id, modus]);
+  return n;
+}
+
+/** Der Knopf „Als Nächstes“ — startet über die vorhandene Route (ohne Modell), erst auf den Klick. */
+function AlsNaechstes({ n, modus }: { n: NaechsterAblauf; modus: 'business' | 'privat' }) {
+  const [meldung, setMeldung] = useState('');
+  return (
+    <div className="vision-als-naechstes" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginTop: 12 }}>
+      <span className="vision-segment-wort">Als Nächstes</span>
+      <Knopf style={{ minHeight: 44 }} titel="Startet diesen Ablauf — die Schritte stehen dann hier in der Leiste"
+        onClick={async () => { setMeldung(''); const r = await ablaufPerKnopf(modus, n.art); if (!r.ok) setMeldung(r.fehler); }}>{n.titel} starten</Knopf>
+      <span style={{ fontSize: 13, color: FARBE.inkDim }}>{n.anzahl} {n.anzahl === 1 ? 'Eintrag wartet' : 'Einträge warten'}</span>
+      {meldung && <span role="alert" style={{ fontSize: 13, color: BEDEUTUNG_FARBE.achtung }}>{meldung}</span>}
+    </div>
+  );
+}
+
+/** Abschluss ohne Bilanz: nur der Vorschlag — gibt es keinen, steht hier nichts. */
+function NurVorschlag({ ablauf, modus, schliessen }: { ablauf: AblaufMitStand; modus: 'business' | 'privat'; schliessen: () => void }) {
+  const n = useNaechstes(ablauf, modus);
+  if (!n) return null;
+  return (
+    <section className="vision-schritte vision-bilanz" aria-label={`Abgeschlossen: ${ablauf.titel}`}>
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
+        <h2 style={{ margin: 0, fontSize: 15, fontWeight: 650, color: FARBE.ink }}>{ablauf.titel} · abgeschlossen</h2>
+        <button type="button" onClick={schliessen} className="fassbar" aria-label="Hinweis schließen"
+          style={{ marginLeft: 'auto', minHeight: 44, padding: '0 12px', border: 0, background: 'transparent', color: FARBE.inkLeise, cursor: 'pointer', font: 'inherit', fontSize: 13 }}>Schließen</button>
+      </div>
+      <AlsNaechstes n={n} modus={modus} />
+    </section>
+  );
+}
+
 /** Die Bilanz des zuletzt beendeten Ablaufs: Ziel-Zeile, höchstens vier Zahlen, „für morgen“. Zeichnet nur, was der Server abgelegt hat. */
 function BilanzKarte({ ablauf, modus, schliessen }: { ablauf: AblaufMitStand; modus: 'business' | 'privat'; schliessen: () => void }) {
   const b = bilanzBild(ablauf);
+  const naechstes = useNaechstes(ablauf, modus);
   if (!b) return null;
   const farbe = b.zielErreicht === true ? VISION[modus].akzent : b.zielErreicht === false ? VISION.ja : FARBE.inkDim;
   return (
@@ -158,6 +217,7 @@ function BilanzKarte({ ablauf, modus, schliessen }: { ablauf: AblaufMitStand; mo
           <span style={{ fontSize: 22, fontWeight: 600, color: b.morgen ? VISION.ja : FARBE.inkDim, fontVariantNumeric: 'tabular-nums' }}>{b.morgen}</span>
         </div>
       </div>
+      {naechstes && <AlsNaechstes n={naechstes} modus={modus} />}
     </section>
   );
 }

@@ -21,7 +21,9 @@ import type { Ablauf, AblaufEingabe } from './typen';
 /** Kennung des Abschluss-Schritts, wie ihn die Arten führen (`PH.abschluss`, `FR.abschluss` …). */
 export const ABSCHLUSS_SCHRITT = 'abschluss';
 
-export type ZugFeldArt = 'text' | 'tag' | 'zahl';
+/** `wahl` = eine von mehreren Antworten (19.12., Qualifizierung) · `haken` = ja/nein, geht als `true` in die Eingabe (leer: fehlt ganz). */
+export type ZugFeldArt = 'text' | 'tag' | 'zahl' | 'wahl' | 'haken';
+export interface ZugWahl { wert: string; wort: string }
 export interface ZugFeld {
   /** Wohin der Wert in der Eingabe geht — `notiz` oder eine Ebene tiefer (`naechster.text`). */
   pfad: string;
@@ -36,6 +38,10 @@ export interface ZugFeld {
   ab?: 'heute' | 'morgen';
   /** Tag: spätestens. */
   bis?: 'heute';
+  /** Wahl: die möglichen Antworten (Kennung + eigene Bezeichnung der Instanz). */
+  optionen?: readonly ZugWahl[];
+  /** Was schon festgehalten ist (Wahl) — vorbelegt; unverändert geht es nicht noch einmal mit. */
+  vorgabe?: string;
 }
 
 interface ZugBasis {
@@ -63,6 +69,13 @@ export interface ZugDirekt extends ZugBasis {
   felder?: readonly ZugFeld[];
   /** `direkt` = interner Handgriff · `karte` = die Art legt immer eine Karte zum Ja. */
   wirkung: 'direkt' | 'karte';
+  /**
+   * Die Felder dieses Zugs hängen am aktuellen Datensatz und an den Einstellungen der Instanz (19.12.: die Fragen der Qualifizierung) — die Leiste holt
+   * sie vom Server (`GET /api/manni/ablauf?space=&id=&felder=<Kennung des Zugs>`, `AblaufArt.felder`), `felder` hier kommen dahinter dazu.
+   */
+  felderVomServer?: true;
+  /** Mindestens eine Angabe muss ausgefüllt bzw. geändert sein (sonst gäbe es nichts festzuhalten). */
+  mindestensEins?: true;
 }
 /** Kein Zug: der Satz kommt ins Eingabefeld von Manni (die Person ergänzt und sendet) — im Gespräch wird daraus eine Karte. */
 export interface ZugUeberManni extends ZugBasis { weg: 'manni'; satz: string }
@@ -159,7 +172,9 @@ export const ABLAUF_ZUEGE: Readonly<Record<string, readonly ZugKnopf[]>> = {
     zug('uebernehmen', 'Übernehmen', { aktion: 'uebernehmen' }),
     zug('parken', 'Parken', { aktion: 'parken' }, { felder: [TAG_AB_HEUTE('wiedervorlage', 'Wiedervorlage am'), { pfad: 'grund', wort: 'Grund (optional)', art: 'text', max: 300 }] }),
     ueberspringen(),
-    manni('antworten', 'Antworten festhalten', 'Halte für den aktuellen Lead fest: '),
+    // 19.12. (Assists): die Antworten direkt als kleines Formular — die Fragen und Stufen kommen vom Server (eigene Sales-Einstellungen der Instanz),
+    // festgehalten wird über dieselbe Aktion `setze` wie im Gespräch (interner Handgriff, wie der Knopf der Runde). Vorher nur über einen Satz an Manni.
+    zug('antworten', 'Antworten festhalten', { aktion: 'setze' }, { felderVomServer: true, mindestensEins: true, felder: [{ pfad: 'geprueft', wort: 'Damit ist der Lead geprüft', art: 'haken' }] }),
     manni('raus', 'Raus (kein Fit)', 'Der aktuelle Lead ist raus (kein Fit). Grund: '),
     abschliessen('Runde abschließen'),
   ],
@@ -277,7 +292,58 @@ export function zuegeFuer(a: Pick<Ablauf, 'art' | 'schritte' | 'stelle' | 'zusta
 }
 
 /** Braucht dieser Zug erst ein Feld (dann klappt das kleine Formular auf) — sonst geht er mit einem Klick. */
-export const zugMitFeld = (k: ZugKnopf): k is ZugDirekt & { felder: readonly ZugFeld[] } => k.weg === 'zug' && !!k.felder?.length;
+export const zugMitFeld = (k: ZugKnopf): k is ZugDirekt & { felder: readonly ZugFeld[] } => k.weg === 'zug' && (!!k.felder?.length || !!k.felderVomServer);
+
+/** Die Felder vom Server vor die festen Felder des Zugs setzen (rein) — damit prüfen und senden `zugPruefen`/`zugEingabe` wie bei jedem Zug. */
+export const zugMitServerFeldern = (k: ZugDirekt, vomServer: readonly ZugFeld[]): ZugDirekt & { felder: readonly ZugFeld[] } => ({ ...k, felder: [...vomServer, ...(k.felder ?? [])] });
+
+// ── Schnellwahl für Tage (19.12.) ───────────────────────────────────────────────────────────────────────────────────────────────────────
+const tagPlus = (tag: string, n: number): string => { const d = new Date(`${tag}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+/**
+ * „Morgen“ und „In einer Woche“ für ein Tag-Feld, das ab heute bzw. ab morgen gilt (Verschieben, Wiedervorlage, Später) — ein Klick statt Datumswahl.
+ * Felder mit `bis: 'heute'` (Vergangenes) bekommen keine.
+ */
+export function schnellTage(f: ZugFeld, heute: string): readonly { wort: string; tag: string }[] {
+  if (f.art !== 'tag' || !f.ab || f.bis) return [];
+  return [{ wort: 'Morgen', tag: tagPlus(heute, 1) }, { wort: 'In einer Woche', tag: tagPlus(heute, 7) }];
+}
+/** Hat der Zug genau EIN Feld, sendet die Schnellwahl sofort — sonst füllt sie nur das Feld (die Person ergänzt den Rest). */
+export const schnellSendet = (k: ZugDirekt): boolean => (k.felder?.length ?? 0) === 1 && !k.felderVomServer;
+
+// ── Tasten 1–9 (19.12.) ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+/**
+ * Welche Knöpfe eine Ziffer tragen: NUR direkte interne Züge (`weg: 'zug'` + `wirkung: 'direkt'`) eines laufenden Schritts, in der Reihenfolge der
+ * Leiste, höchstens neun. Nie: Züge, die eine Karte legen (Geld, Kalender, Ziel), Züge über Manni (Werbesperre, Entwürfe, Starten — alles nach außen
+ * oder kaum Umkehrbare), ein wartender Schritt, der Abschluss (einen Ablauf beendet man bewusst mit dem Knopf).
+ */
+export function zugTasten(jetzt: Pick<ZuegeJetzt, 'lage' | 'knoepfe'>): ReadonlyMap<string, string> {
+  const aus = new Map<string, string>();
+  if (jetzt.lage !== 'eintrag') return aus;
+  for (const k of jetzt.knoepfe) {
+    if (aus.size >= 9) break;
+    if (k.weg === 'zug' && k.wirkung === 'direkt') aus.set(k.id, String(aus.size + 1));
+  }
+  return aus;
+}
+export interface TastenLage {
+  /** `KeyboardEvent.key`. */
+  key: string;
+  /** Eine Zusatztaste ist gehalten (⌘, Strg, Alt, Umschalt) oder die Taste wiederholt sich. */
+  zusatz: boolean;
+  /** Der Fokus steht in einem Eingabefeld (input, textarea, select, editierbarer Bereich) — dann tippt die Person. */
+  imFeld: boolean;
+  /** Ein Dialog liegt über der Seite. */
+  dialog: boolean;
+  /** Ein Zug läuft gerade. */
+  laeuft: boolean;
+}
+/** Der Zug zur gedrückten Ziffer — oder null. Dieselbe Wirkung wie der Klick auf den Knopf (ein Zug mit Feldern öffnet erst sein Formular). */
+export function zugFuerTaste(t: TastenLage, jetzt: Pick<ZuegeJetzt, 'lage' | 'knoepfe'>): ZugDirekt | null {
+  if (t.zusatz || t.imFeld || t.dialog || t.laeuft || !/^[1-9]$/.test(t.key)) return null;
+  const tasten = zugTasten(jetzt);
+  const k = jetzt.knoepfe.find(x => tasten.get(x.id) === t.key);
+  return k && k.weg === 'zug' && k.wirkung === 'direkt' ? k : null;
+}
 
 const TAG = /^\d{4}-\d{2}-\d{2}$/;
 const wert = (werte: Readonly<Record<string, string>>, pfad: string): string => (werte[pfad] ?? '').replace(/\s+/g, ' ').trim();
@@ -287,10 +353,14 @@ const wert = (werte: Readonly<Record<string, string>>, pfad: string): string => 
  * über einer Grenze wird hier schon abgelehnt, nie gekürzt.
  */
 export function zugPruefen(k: ZugDirekt, werte: Readonly<Record<string, string>>, heute: string): string | null {
+  if (k.mindestensEins && !Object.keys(zugEingabe(k, werte)).some(x => !(x in k.eingabe))) return 'Noch nichts gewählt — mindestens eine Angabe.';
   for (const f of k.felder ?? []) {
     const v = wert(werte, f.pfad);
     if (!v) { if (f.pflicht) return `„${f.wort}“ fehlt noch.`; continue; }
-    if (f.art === 'tag') {
+    if (f.art === 'haken') continue;
+    if (f.art === 'wahl') {
+      if (!(f.optionen ?? []).some(o => o.wert === v)) return `„${f.wort}“: diese Antwort gibt es nicht.`;
+    } else if (f.art === 'tag') {
       if (!TAG.test(v)) return `„${f.wort}“ braucht einen Tag.`;
       if (f.ab === 'heute' && v < heute) return `„${f.wort}“ liegt in der Vergangenheit.`;
       if (f.ab === 'morgen' && v <= heute) return `„${f.wort}“ braucht einen Tag ab morgen.`;
@@ -313,7 +383,9 @@ export function zugEingabe(k: ZugDirekt, werte: Readonly<Record<string, string>>
   for (const f of k.felder ?? []) {
     const v = wert(werte, f.pfad);
     if (!v) continue;
-    const w: string | number = f.art === 'zahl' ? Number(v) : v;
+    // Eine Wahl, die schon so festgehalten ist, geht nicht noch einmal mit (nur Geändertes).
+    if (f.art === 'wahl' && f.vorgabe !== undefined && v === f.vorgabe) continue;
+    const w: string | number | boolean = f.art === 'zahl' ? Number(v) : f.art === 'haken' ? true : v;
     const [kopf, unter] = f.pfad.split('.');
     if (unter) e[kopf] = { ...((e[kopf] as Record<string, unknown> | undefined) ?? {}), [unter]: w };
     else e[kopf] = w;

@@ -293,6 +293,62 @@ export async function datensaetzeSuchen(art: BuehnenArt, name: string, wer: { pe
   return [];
 }
 
+// ── Mandat/Lieferung über den KUNDEN finden (19.12., Assists) ─────────────────────────────────────────────────────────────────────────────
+/** Rein: die Einträge, deren Text zum Namen passt — erst genau, sonst „alle Wörter kommen vor“ (dieselben zwei Stufen wie `datensaetzeSuchen`). */
+export function nachNamen<T>(liste: readonly T[], text: (x: T) => string, name: string): T[] {
+  const frage = suchWoerter(name);
+  if (!frage.length) return [];
+  const q = frage.join(' ');
+  const form = (x: T) => suchWoerter(text(x)).join(' ');
+  const stufen: ((x: T) => boolean)[] = [
+    x => form(x) === q,
+    x => { const w = new Set(form(x).split(/[^a-z0-9]+/).filter(Boolean)); return q.length >= 3 && frage.every(y => y.split(/[^a-z0-9]+/).filter(Boolean).every(z => w.has(z))); },
+  ];
+  for (const passt of stufen) {
+    const treffer = liste.filter(x => !!text(x) && passt(x));
+    if (treffer.length) return treffer;
+  }
+  return [];
+}
+
+/**
+ * Mandate bzw. Lieferungen, die zu einem KUNDEN gehören — für „Starte das Onboarding für <Kunde>“ und „öffne Mandat <Kunde>“, wenn das Mandat einen
+ * eigenen Titel trägt und die Suche über den Titel NICHTS fand. Drei Stufen, die erste mit Treffern gilt: Kundenname am Mandat → die EINE Firma
+ * dieses Namens (`firmaId`) → der EINE Kontakt dieses Namens (`kontaktIds`). Mehrere Firmen bzw. Menschen dieses Namens → leer (nie raten).
+ * Geliefert werden nur Datensätze, die `fundeFuer` der Person in dieser Sicht ohnehin zeigt — ein Mandat an einem Art.-18-Kontakt (Titel leer)
+ * oder ein Kundenname, der der Name eines eingeschränkten Kontakts ist, findet sich so nie. Liest nur.
+ */
+export async function mandateZuKunde(art: 'mandat' | 'fall', name: string, wer: { person: string | null | undefined; sicht: BuehnenSicht | null | undefined }): Promise<BuehnenFund[]> {
+  const k = await kontextFuer(wer.person, wer.sicht);
+  if (!k || !suchWoerter(name).length) return [];
+  const sichtbar = new Map((await fundeFuer(art, k)).filter(f => !!f.titel).map(f => [f.kennung, f]));
+  if (!sichtbar.size) return [];
+  const [c, namen] = await Promise.all([sicher(() => crm(k), null), sicher(gesperrteNamen, null)]);
+  if (!c || !namen) return [];
+  const mandate = c.crm.mandate.filter(m => da(m) && sichtbar.has(m.id));
+  const funde = (l: readonly { id: string }[]) => l.map(m => sichtbar.get(m.id)!).filter(Boolean);
+  const ueberKunde = nachNamen(mandate, m => titelOhneGesperrte(m.kunde ?? '', namen), name);
+  if (ueberKunde.length) return funde(ueberKunde);
+  const firmen = await datensaetzeSuchen('firma', name, wer);
+  if (firmen.length > 1) return [];
+  if (firmen.length === 1) { const t = mandate.filter(m => m.firmaId === firmen[0].kennung); if (t.length) return funde(t); }
+  const menschen = await datensaetzeSuchen('kontakt', name, wer);
+  if (menschen.length !== 1) return [];
+  return funde(mandate.filter(m => (m.kontaktIds ?? []).includes(menschen[0].kennung)));
+}
+
+/**
+ * Genau EIN Datensatz — über den Titel, bei Mandat/Lieferung sonst über den Kunden. Mehrere Treffer über den Titel → null (es wird dann NICHT
+ * über den Kunden weitergesucht).
+ */
+export async function datensatzSuchenMitKunde(art: BuehnenArt, name: string, wer: { person: string | null | undefined; sicht: BuehnenSicht | null | undefined }): Promise<BuehnenFund | null> {
+  const treffer = await datensaetzeSuchen(art, name, wer);
+  if (treffer.length === 1) return treffer[0];
+  if (treffer.length > 1 || (art !== 'mandat' && art !== 'fall')) return null;
+  const k = await mandateZuKunde(art, name, wer);
+  return k.length === 1 ? k[0] : null;
+}
+
 /** Genau EIN sichtbarer Datensatz der Art zu diesem Namen (oder dieser Kennung) — sonst null (keiner, mehrere, nicht sichtbar). */
 export async function datensatzSuchen(art: BuehnenArt, name: string, wer: { person: string | null | undefined; sicht: BuehnenSicht | null | undefined }): Promise<BuehnenFund | null> {
   const treffer = await datensaetzeSuchen(art, name, wer);
@@ -310,7 +366,8 @@ export async function oeffnenAufloesen(text: string, wer: { person: string | nul
   for (const t of teile) {
     let g: GeprueftesZiel | null = null;
     if (t.art) {
-      const ziel = datensatzZiel(t.art, await datensatzSuchen(t.art, t.name, wer), '', { sicht: wer.sicht });
+      // 19.12.: Mandat/Lieferung auch über den Kunden (nur eindeutig) — `datensatzSuchenMitKunde`.
+      const ziel = datensatzZiel(t.art, await datensatzSuchenMitKunde(t.art, t.name, wer), '', { sicht: wer.sicht });
       g = ziel ? { ziel, neutral: artName(t.art) } : null;
     } else {
       const ziel = seitenZielZu(t.name, wer.sicht, wer.nurBusiness);

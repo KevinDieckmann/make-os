@@ -36,6 +36,7 @@ import { missionSetzen, missionSichtbar, useMission } from './useMission';
 import { fensterDazu, fensterSetzen, type Fenster } from './fenster';
 import { einstiegeFuer } from '@/lib/manni/einstiege';
 import { befehlSaetze } from '@/lib/manni/befehle';
+import { gegenstandVorlagen } from '@/lib/manni/befehle-gegenstand';
 import { jaNein, kartenFuer } from '@/lib/manni/ja';
 import { MANNI_FRAGEN_EREIGNIS, CRM_BEZUG_LABEL, crmBezugAus, type CrmBezug } from '@/lib/manni/crm-bezug';
 import { oeffnenBefehl } from '@/lib/manni/oeffnen';
@@ -71,13 +72,15 @@ const neuId = () => zufallsUuid();
 const fuerStimme = (t: string) => ohneMarkdownFuerStimme(t.replace(/\(([^)]*\/os[^)]*)\)/g, ''));
 
 /** Ein Befehl hinter „/“: eine Einstiegsfrage, der Start eines geführten Ablaufs (`ablauf` — startet ohne Modell) oder eine Ansicht zum Öffnen. */
-interface Befehl { id: string; text: string; art: 'frage' | 'oeffnen'; wert: string; ablauf?: true }
+interface Befehl { id: string; text: string; art: 'frage' | 'oeffnen' | 'vorlage'; wert: string; ablauf?: true; /** Nur `vorlage`: was hinter dem Namen steht — der Cursor kommt davor. */ ende?: string }
 type Modus = 'privat' | 'business';
 /** Befehle je Modus (18.12., lib/manni/modus.ts): Einstiege, Ansichten und „Nachsehen“ nur aus dem Bereich des Kopf-Schalters — nie fest Business. */
-const befehleBauen = (modus: Modus): { einstieg: Befehl[]; ablaeufe: Befehl[]; seiten: Befehl[]; nachsehen: Befehl[] } => ({
+const befehleBauen = (modus: Modus): { einstieg: Befehl[]; ablaeufe: Befehl[]; vorlagen: Befehl[]; seiten: Befehl[]; nachsehen: Befehl[] } => ({
   einstieg: einstiegeFuer(modus).map((e, i) => ({ id: `e${i}`, text: e.etikett, art: 'frage', wert: e.frage })),
   /** Geführte Abläufe (19.12., Tempo): die Startbefehle des Modus aus `BEFEHL_ARTEN` — der Satz startet den Ablauf im Code, ohne Modell. Was schon Einstieg ist, steht nicht doppelt. */
   ablaeufe: befehlSaetze(modus).filter(a => !einstiegeFuer(modus).some(e => e.frage === a.satz)).map(a => ({ id: `a-${a.art}`, text: a.satz, art: 'frage', wert: a.satz, ablauf: true })),
+  /** Abläufe mit Gegenstand (19.12., Assists): die Vorlage kommt ins Eingabefeld, der Cursor an die Stelle des Namens — gesendet wird erst mit Enter. */
+  vorlagen: gegenstandVorlagen(modus).map(v => ({ id: `v-${v.id}`, text: v.text, art: 'vorlage', wert: v.anfang, ende: v.ende, ablauf: true })),
   seiten: SEITEN_SUCHE
     .map(s => buehnenZiel(s.id, '', { sicht: modus, nurBusiness: null }))
     .filter((z): z is NonNullable<typeof z> => !!z)
@@ -98,8 +101,8 @@ function befehleFuer(eingabe: string, modus: Modus): Befehl[] {
   if (!eingabe.startsWith('/')) return [];
   const b = BEFEHLE[modus];
   const q = eingabe.slice(1).trim();
-  if (!q) return [...b.einstieg, ...b.ablaeufe, ...b.nachsehen, ...b.seiten.slice(0, 4)];
-  return [...b.einstieg, ...b.ablaeufe, ...b.nachsehen, ...b.seiten].filter(x => suchPasst([x.text], q)).slice(0, 8);
+  if (!q) return [...b.einstieg, ...b.ablaeufe, ...b.vorlagen, ...b.nachsehen, ...b.seiten.slice(0, 4)];
+  return [...b.einstieg, ...b.ablaeufe, ...b.vorlagen, ...b.nachsehen, ...b.seiten].filter(x => suchPasst([x.text], q)).slice(0, 8);
 }
 
 /** Karten-Entscheidungen für die Karten unter einer Antwort — aus dem Dock, ohne die gemerkten Züge neu zu zeichnen. */
@@ -524,6 +527,13 @@ function ManniDockInhalt() {
   const [befehlWahl, setBefehlWahl] = useState(0);
   const befehlAusfuehren = (b: Befehl) => {
     setEingabe(''); setBefehlWahl(0);
+    if (b.art === 'vorlage') {
+      // Nur vorfüllen: die Person tippt den Namen an der Cursor-Stelle und sendet selbst.
+      const text = `${b.wert}${b.ende ?? ''}`;
+      setEingabe(text);
+      window.setTimeout(() => { const f = feld.current; if (f) { f.focus(); f.setSelectionRange(b.wert.length, b.wert.length); } }, 0);
+      return;
+    }
     if (b.art === 'frage') { void frag(b.wert); return; }
     buehneOeffnen(router, b.wert, b.text.replace(/^Öffnen: /, ''));
     setZuege(z => [...z, { id: neuId(), wer: 'manni', text: `Geöffnet: ${b.text.replace(/^Öffnen: /, '')}.` }]);

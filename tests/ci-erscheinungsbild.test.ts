@@ -22,13 +22,19 @@ afterEach(() => { vi.unstubAllEnvs(); vi.resetModules(); });
 
 describe('Erscheinungsbild der Instanz', () => {
   it('unbekannt oder leer = Vorgabe; die Namen sind eine feste Liste', () => {
-    expect(CI_VORGABE).toBe('klar');
-    expect(ciAus('')).toBe('klar'); expect(ciAus(undefined)).toBe('klar'); expect(ciAus('irgendwas')).toBe('klar');
+    expect(CI_VORGABE).toBe('aurora');
+    expect(ciAus('')).toBe('aurora'); expect(ciAus(undefined)).toBe('aurora'); expect(ciAus('irgendwas')).toBe('aurora');
+    expect(ciAus('klar')).toBe('klar');
     expect(ciAus(' Aurora ')).toBe('aurora');
     expect(CI_NAMEN).toContain('aurora');
   });
-  it('ohne Wahl sind die Farben bit-gleich wie bisher', async () => {
+  it('ohne Wahl gilt Aurora (die Vorgabe)', async () => {
     vi.stubEnv('MAKE_OS_CI', '');
+    const d = await import('@/lib/make-one/design');
+    expect(d.FARBE).toEqual(AURORA_FARBE);
+  });
+  it('der Rückweg `klar` ist bit-gleich wie das frühere Bild', async () => {
+    vi.stubEnv('MAKE_OS_CI', 'klar');
     const d = await import('@/lib/make-one/design');
     expect(d.FARBE.grund).toBe('#0B0E10');
     expect(d.FARBE.aktiv).toBe('#58D9CD');
@@ -50,7 +56,7 @@ describe('Erscheinungsbild der Instanz', () => {
     vi.stubEnv('MAKE_OS_CI', 'aurora'); vi.stubEnv('MAKE_OS_INSTANZ', 'privat');
     const d = await import('@/lib/make-one/design');
     expect(d.FARBE.grund).not.toBe(AURORA_FARBE.grund);
-    expect(lies('app/layout.tsx')).toMatch(/const ci = art === 'privat' \? CI_VORGABE : ciName\(\);/);
+    expect(lies('app/layout.tsx')).toMatch(/const erscheinung = art === 'privat' \? \{\} : \{ \[CI_ATTRIBUT\]: ci \};/);
   });
   it('jedes Erscheinungsbild ist lesbar: Text, Leitfarbe und Zustand mit Kontrast auf Grund und Fläche (WCAG AA)', () => {
     for (const name of CI_NAMEN) {
@@ -82,7 +88,8 @@ describe('Erscheinungsbild der Instanz', () => {
     expect(d.SCHRIFT.display).toMatch(/schrift-zuhause/);
   });
   it('der Rahmen setzt das Merkmal nur bei einer Wahl; die Regeln gelten nur mit dem Merkmal', () => {
-    expect(lies('app/layout.tsx')).toMatch(/const erscheinung = ci === CI_VORGABE \? \{\} : \{ \[CI_ATTRIBUT\]: ci \};/);
+    // Das Merkmal steht immer am <html> (auch `klar`); die gemeinsamen Regeln nehmen `klar` aus.
+    expect(lies('app/globals.css')).toMatch(/:root\[data-make-ci\]:not\(\[data-make-ci="klar"\]\) body/);
     const css = lies('app/globals.css');
     // Jede Regel der Erscheinungsbilder hängt am Merkmal — nie eine Regel ohne.
     const anfang = css.indexOf('Erscheinungsbild der Instanz (19.12.'); const ende = css.indexOf('Vision Control (13.12., MANNI_PLAN.md');

@@ -21,6 +21,9 @@ process.env.TZ = testZone;
 // weiter Schlüssel-ID, AAD, „MKOSDAT2“ und `_v`. Den Standard „kompatibel“ (ohne Variable) prüft
 // tests/format-kompatibel.test.ts ausdrücklich (setzt MAKE_OS_FORMAT selbst).
 process.env.MAKE_OS_FORMAT ??= 'v2';
+// Erscheinungsbild (19.12.): die Vorgabe der Software ist „Aurora“. Die vielen Wächter, die feste Farbwerte des früheren Bilds prüfen
+// (Rückweg `klar`, muss bit-gleich bleiben), laufen deshalb mit `klar`; die Vorgabe selbst prüft tests/ci-erscheinungsbild.test.ts ausdrücklich.
+process.env.MAKE_OS_CI ??= 'klar';
 // KI-Vorgabe (05.10., DSGVO-Paket): ohne Variable entscheidet die Instanz nach Altbestand und Datum — in Tests mit frischen
 // Datenordnern hinge das vom Kalendertag ab. Deshalb „kompatibel“ (wie Kevins Instanz); tests/ki-datenschutz.test.ts prüft
 // „sparsam“ ausdrücklich (setzt die Variable selbst).

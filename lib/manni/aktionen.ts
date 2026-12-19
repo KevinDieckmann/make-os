@@ -14,39 +14,17 @@
 // Nicht hier: was ein eigenes Werkzeug schon kann (Aufgaben anlegen/ändern: create_task, aufgabe_aendern; Kontakte, neue Deals) — ein Weg statt zwei.
 // Wächter: tests/manni-aktionen.test.ts (jede Route im Routen-Register, Methode erlaubt, außen/Geld nie ohne Sitzung).
 
-export type AktionWirkung = 'intern' | 'aussen' | 'geld';
-
-export interface AktionFeld {
-  typ: 'text' | 'zahl' | 'datum' | 'bool' | 'wahl';
-  beschreibung: string;
-  max?: number;
-  werte?: readonly string[];
-}
-
-export interface AktionDef {
-  id: string;
-  bereich: 'planung' | 'finanzen' | 'vertrieb' | 'aufgaben' | 'unternehmen' | 'prozesse' | 'kalender' | 'postfach';
-  titel: string;
-  /** Für das Modell: wann diese Aktion passt. */
-  beschreibung: string;
-  route: string;
-  methode: 'POST' | 'PATCH' | 'PUT';
-  felder: Readonly<Record<string, AktionFeld>>;
-  pflicht: readonly string[];
-  wirkung: AktionWirkung;
-  /**
-   * Woher der Stand des Eintrags kommt: GET derselben Route (mit `abfrage`, z. B. `space=business` — so findet Manni nur Einträge der Sicht),
-   * Liste `liste` (Pfad mit Punkt, z. B. `a.b`), Eintrag mit `id === felder[idFeld]`, Feld `feld`.
-   */
-  stand?: { liste: string; feld: 'stand' | 'fassung'; idFeld: string; abfrage?: string };
-  /** Der Körper der Anfrage — genau wie die Oberfläche ihn schickt. `kennung` ist bei der Vorbereitung fest vergeben (wiederholbar). */
-  anfrage: (f: Readonly<Record<string, unknown>>, kennung: string, stand?: string) => Record<string, unknown>;
-  vorschau: (f: Readonly<Record<string, unknown>>) => string;
-  /** Wohin die Bühne danach zeigt — nur über `WEG` (lib/wege.ts), optional. */
-  zeigen?: (f: Readonly<Record<string, unknown>>, kennung: string) => string;
-  /** Fachliche Prüfung der gesäuberten Felder (rein, optional): ein Satz lehnt ab — beim Vorbereiten UND beim Ja (`aktionPruefen`). */
-  pruefen?: (f: Readonly<Record<string, unknown>>) => string | null;
-}
+export type { AktionWirkung, AktionFeld, AktionDef } from './aktionen/typen';
+import type { AktionDef } from './aktionen/typen';
+// Teil-Listen je Bereich (19.12.): neue Aktionen stehen in lib/manni/aktionen/<bereich>.ts — jede Datei gehört einem Bereich, damit
+// mehrere gleichzeitig daran bauen können. Die Liste unten bleibt der Bestand; der Katalog ist die Summe. Kennungen sind über alle eindeutig
+// (Wächter tests/manni-aktionen.test.ts läuft über `AKTIONEN`).
+import { AKTIONEN_VERTRIEB } from './aktionen/vertrieb';
+import { AKTIONEN_MARKETING } from './aktionen/marketing';
+import { AKTIONEN_FINANZEN } from './aktionen/finanzen';
+import { AKTIONEN_PLANUNG } from './aktionen/planung';
+import { AKTIONEN_UNTERNEHMEN } from './aktionen/unternehmen';
+import { AKTIONEN_PRIVAT } from './aktionen/privat';
 
 import { WEG } from '@/lib/wege';
 import { bereichVonGesellschaft } from '@/lib/einheiten';
@@ -65,7 +43,7 @@ const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const t = (v: unknown, n = 80) => String(v ?? '').slice(0, n);
 const mitWert = <T extends Record<string, unknown>>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== '')) as Partial<T>;
 
-export const AKTIONEN: readonly AktionDef[] = [
+const AKTIONEN_BESTAND: readonly AktionDef[] = [
   {
     id: 'deal_stufe', bereich: 'vertrieb', titel: 'Deal weiterschieben',
     beschreibung: 'Setzt die Stufe eines bestehenden Deals (Regeln des Servers: offene Stufe braucht nächsten Schritt mit Datum ab heute, „verloren“ einen Grund, „geparkt“ eine Wiedervorlage). Neue Deals legt chance_anlegen an.',
@@ -351,6 +329,7 @@ export function knotenListe(v: unknown): string[] {
   return [...new Set(String(v ?? '').split(',').map(x => x.trim()).filter(Boolean))];
 }
 
+export const AKTIONEN: readonly AktionDef[] = [...AKTIONEN_BESTAND, ...AKTIONEN_VERTRIEB, ...AKTIONEN_MARKETING, ...AKTIONEN_FINANZEN, ...AKTIONEN_PLANUNG, ...AKTIONEN_UNTERNEHMEN, ...AKTIONEN_PRIVAT];
 export const AKTION = new Map(AKTIONEN.map(a => [a.id, a]));
 /** Aktionen, die nie über den Dienstweg laufen — nur mit einem Ja aus der eigenen Sitzung. */
 export const nurMitSitzung = (a: AktionDef) => a.wirkung !== 'intern';

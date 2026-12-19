@@ -58,7 +58,7 @@ export async function fuehreAus(
     /** 18.12.: Nur bei der Freigabe — der Vorschlag entstand nach fremdem Text (`Vorschlag.fremdGelesen`); geht als `vorschlagFremd` an das Werkzeug. */
     vorschlagFremd?: boolean;
     /** Das Manni-Gespräch des Aufrufs (Thread + Marken, Paket 4a) — nur vom Server gesetzt, geht als Kontext an das Werkzeug (nie in den Stapel). */
-    zoe?: { fadenId?: string; fremdGelesen?: boolean; vertraulich?: boolean };
+    zoe?: { fadenId?: string; fremdGelesen?: boolean; vertraulich?: boolean; adressen?: readonly string[] };
     /** Der Agent, der aufruft (Anlass „<Head>: …“) — nur vom Agenten-Bereich gesetzt; geht als Kontext an selbst stapelnde Werkzeuge. */
     herkunft?: string;
     /**

@@ -1769,31 +1769,31 @@ body:has(.agenten-flaeche) .zoe-fab { display: none !important; }
 :root[data-make-ci="papier"] :is(h1, .ui-kopf-titel) { font-weight: 500 !important; letter-spacing: -.012em !important; }
 
 /* ── Regeln für JEDES Erscheinungsbild (lesen nur die Variablen oben) ── */
-:root[data-make-ci] body { background-color: var(--ci-grund); background-image: var(--ci-himmel); background-attachment: fixed; color: var(--ink); }
-:root[data-make-ci] ::selection { background: rgba(var(--ci-akzent-rgb), .3); }
-:root[data-make-ci] { --fokus: var(--ci-akzent); --fokus-schein: rgba(var(--ci-akzent-rgb), .18); --os-fokus: var(--ci-akzent); }
+:root[data-make-ci]:not([data-make-ci="klar"]) body { background-color: var(--ci-grund); background-image: var(--ci-himmel); background-attachment: fixed; color: var(--ink); }
+:root[data-make-ci]:not([data-make-ci="klar"]) ::selection { background: rgba(var(--ci-akzent-rgb), .3); }
+:root[data-make-ci]:not([data-make-ci="klar"]) { --fokus: var(--ci-akzent); --fokus-schein: rgba(var(--ci-akzent-rgb), .18); --os-fokus: var(--ci-akzent); }
 /* Die wenigen Regeln mit fest geschriebenem Petrol (Filter, Leerzustand, Links der Kunden-Akte, Fokusrahmen) bekommen die Leitfarbe. */
-:root[data-make-ci] :is(.af-pop-zurueck, .kunde-link, .ui-leer-symbol) { color: var(--ci-akzent); }
-:root[data-make-ci] .ui-leer-symbol { background: rgba(var(--ci-akzent-rgb), .14); border-color: rgba(var(--ci-akzent-rgb), .3); }
-:root[data-make-ci] .af-filter-zahl { background: var(--ci-akzent); color: var(--ci-auf-akzent); }
-:root[data-make-ci] .af-filter-an { border-color: rgba(var(--ci-akzent-rgb), .5); }
-:root[data-make-ci] :is(.kunde-ablage:hover, .kunde-ablage-aktiv) { border-color: var(--ci-akzent); background: rgba(var(--ci-akzent-rgb), .08); }
-:root[data-make-ci] :is(.ui-tabelle, .ui-za-mehr, .ui-zm-punkt, .ui-zeile-erkl, .kunde-abschnitt-knopf):focus-visible { outline-color: var(--ci-akzent); }
-:root[data-make-ci] :is(.ui-zeile-erkl, .ui-kennzahl-erkl):hover .ui-erkl-zeichen { color: var(--ci-akzent) !important; }
-:root[data-make-ci] .sb-aktiv { box-shadow: inset 0 0 18px rgba(var(--ci-akzent-rgb), .12); }
-:root[data-make-ci] .zoe-fab:hover { box-shadow: 0 10px 36px rgba(var(--ci-akzent-rgb), .4) !important; }
+:root[data-make-ci]:not([data-make-ci="klar"]) :is(.af-pop-zurueck, .kunde-link, .ui-leer-symbol) { color: var(--ci-akzent); }
+:root[data-make-ci]:not([data-make-ci="klar"]) .ui-leer-symbol { background: rgba(var(--ci-akzent-rgb), .14); border-color: rgba(var(--ci-akzent-rgb), .3); }
+:root[data-make-ci]:not([data-make-ci="klar"]) .af-filter-zahl { background: var(--ci-akzent); color: var(--ci-auf-akzent); }
+:root[data-make-ci]:not([data-make-ci="klar"]) .af-filter-an { border-color: rgba(var(--ci-akzent-rgb), .5); }
+:root[data-make-ci]:not([data-make-ci="klar"]) :is(.kunde-ablage:hover, .kunde-ablage-aktiv) { border-color: var(--ci-akzent); background: rgba(var(--ci-akzent-rgb), .08); }
+:root[data-make-ci]:not([data-make-ci="klar"]) :is(.ui-tabelle, .ui-za-mehr, .ui-zm-punkt, .ui-zeile-erkl, .kunde-abschnitt-knopf):focus-visible { outline-color: var(--ci-akzent); }
+:root[data-make-ci]:not([data-make-ci="klar"]) :is(.ui-zeile-erkl, .ui-kennzahl-erkl):hover .ui-erkl-zeichen { color: var(--ci-akzent) !important; }
+:root[data-make-ci]:not([data-make-ci="klar"]) .sb-aktiv { box-shadow: inset 0 0 18px rgba(var(--ci-akzent-rgb), .12); }
+:root[data-make-ci]:not([data-make-ci="klar"]) .zoe-fab:hover { box-shadow: 0 10px 36px rgba(var(--ci-akzent-rgb), .4) !important; }
 /* Ohne Vision Control gilt die Leitfarbe als Stimmung der Bausteine (mit Vision Control setzt die Hülle sie je Modus). */
-:root[data-make-ci]:not([data-mission='an']) { --ui-akzent: var(--ci-akzent); --ui-glas: var(--ci-ui-glas); --ui-schein: var(--ci-zweit); }
+:root[data-make-ci]:not([data-make-ci="klar"]):not([data-mission='an']) { --ui-akzent: var(--ci-akzent); --ui-glas: var(--ci-ui-glas); --ui-schein: var(--ci-zweit); }
 /* Die EINE Hauptaktion je Ansicht (Baustein `Knopf haupt`): gefüllt in der Art des Erscheinungsbilds — sofort zu sehen. */
-:root[data-make-ci] .ui-knopf-schein {
+:root[data-make-ci]:not([data-make-ci="klar"]) .ui-knopf-schein {
   background: var(--ci-haupt-fuellung) !important; border-color: color-mix(in srgb, var(--ui-akzent, var(--ci-akzent)) 70%, var(--ci-zweit)) !important;
   color: var(--ci-auf-akzent) !important; font-weight: 650; box-shadow: var(--ci-haupt-schein) !important;
 }
 /* Spaß in der Bedienung: Karten zum Anklicken heben sich leicht, Knöpfe geben beim Drücken nach — nie bei „weniger Bewegung“. */
 @media (prefers-reduced-motion: no-preference) {
-  :root[data-make-ci] .ui-karte-klick { transition: transform .22s cubic-bezier(.2,.8,.2,1), box-shadow .22s ease, border-color .22s ease; }
-  :root[data-make-ci] .ui-karte-klick:hover { transform: translateY(-2px); }
-  :root[data-make-ci] .ui-knopf:active { transform: scale(.985); }
+  :root[data-make-ci]:not([data-make-ci="klar"]) .ui-karte-klick { transition: transform .22s cubic-bezier(.2,.8,.2,1), box-shadow .22s ease, border-color .22s ease; }
+  :root[data-make-ci]:not([data-make-ci="klar"]) .ui-karte-klick:hover { transform: translateY(-2px); }
+  :root[data-make-ci]:not([data-make-ci="klar"]) .ui-knopf:active { transform: scale(.985); }
 }
 
 /* ─── Vision Control (13.12., MANNI_PLAN.md › E5; components/os/manni) ─────────────────────────────────────────────────────────────

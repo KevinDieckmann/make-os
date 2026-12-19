@@ -356,7 +356,16 @@ export function handlerFuer(ctx: HandlerKontext): AgentenHandler {
           if (quelle) s.fremdGelesen = true;
           // KI-Etiketten (09.10.): die Kategorien des Ergebnisses (lib/manni/agent-kategorien.ts) gehen mit zurück — die Schleife nimmt sie in den
           // Zustand, der nächste Modellaufruf dieses Laufs trägt sie, das KI-Tor (Einwilligung (b), Schalter, EU-Stufe) greift.
-          return { text: quelle ? fremd(quelle, l.text) : l.text, ok: l.ok, ...(l.kategorien?.length ? { kategorien: l.kategorien } : {}) };
+          // 19.12. (Assists): Research über einen Head lässt das VOLLE Ergebnis genauso liegen wie der direkte Research — als Karte „Als Notiz im Brain
+          // ablegen“ für die auslösende Person (lib/manni/research-notiz.ts: über `notiz_anlegen` als Vorschlag, Marke „fremd gelesen“, nichts direkt ins
+          // Brain, nichts zusätzlich an ein Modell). Bereich = der des Heads. Der Satz zur Karte kommt vom Server und steht AUSSERHALB der Kapsel.
+          let karte: { vorschlagIds: string[]; satz: string } | null = null;
+          if (l.ok && l.research) {
+            const { researchNotizVorschlagen } = await import('@/lib/manni/research-notiz');
+            karte = await researchNotizVorschlagen(l.research, { origin: ctx.origin, person, bereich: ctx.head.bereich, sicht: ctx.head.bereich }).catch(() => null);
+          }
+          const text = `${quelle ? fremd(quelle, l.text) : l.text}${karte?.satz ? `\n\n${karte.satz}` : ''}`;
+          return { text, ok: l.ok, ...(karte?.vorschlagIds.length ? { vorschlagId: karte.vorschlagIds[0] } : {}), ...(l.kategorien?.length ? { kategorien: l.kategorien } : {}) };
         }
         default: return { text: 'Nicht angeboten.', ok: false };
       }

@@ -82,6 +82,8 @@ const SYSTEM = new Set<string>(SYSTEM_LAEUFE);
 const kuerze = (t: unknown, n = 1600) => String(t ?? '').slice(0, n);
 /** So viel eines Research-Ergebnisses geht ins Gespräch (der Rest bleibt als Notiz-Karte liegen — lib/manni/research-notiz.ts). */
 export const RESEARCH_ANFANG = 2200;
+/** Anfang des Fehlschlag-Satzes, wenn die Research-Route nur einen Hinweis lieferte (19.12.) — der Hinweis selbst folgt dahinter. */
+export const RESEARCH_NICHT_GELAUFEN = 'Research nicht gelaufen — es gibt kein Ergebnis:';
 
 /**
  * Ergebnisse halb gebauter Agenten bekommen einen Platz (27.09.): statt einer Textwand in der
@@ -193,8 +195,12 @@ async function agentLaufen(id: Ausfuehrbar, auftrag: string, origin: string, per
         // Nur ein wirklich gelaufener Research trägt `webUsed` als Wahrheitswert — ein Hinweis der Route („kein Schlüssel“, „gerade nicht“) nicht.
         const voll = typeof d.reply === 'string' ? d.reply : String(d.reply);
         const gelaufen = typeof d.webUsed === 'boolean';
+        // 19.12. (Assists): antwortet die Route mit einem HINWEIS statt einem Ergebnis (kein Thema, kein Schlüssel, „gerade nicht“), ist das ein
+        // Fehlschlag des Laufs — vorher stand der Hinweis als „RESEARCH-ERGEBNIS“ und als Erfolg im Gespräch und in der Warteschlange. Ohne
+        // Schlüssel ist es eine Entscheidung (nicht neu einreihen), sonst ein Aussetzer. Keine Notiz-Karte: `research` fehlt.
+        if (!gelaufen) return { ...fehl(`${RESEARCH_NICHT_GELAUFEN} ${kuerze(voll, 300)}`), ...(d.needsKey === true ? { endgueltig: true } : {}) };
         const rest = voll.length > RESEARCH_ANFANG ? `\n[ANFANG — das Ergebnis hat ${voll.length.toLocaleString('de-DE')} Zeichen, hier stehen die ersten ${RESEARCH_ANFANG.toLocaleString('de-DE')}.]` : '';
-        return { ...gut(`RESEARCH-ERGEBNIS${d.webUsed ? ' (mit Web-Suche)' : ''}:\n${kuerze(voll, RESEARCH_ANFANG)}${rest}`), ...(gelaufen ? { research: { thema, text: voll, web: d.webUsed === true } } : {}) };
+        return { ...gut(`RESEARCH-ERGEBNIS${d.webUsed ? ' (mit Web-Suche)' : ''}:\n${kuerze(voll, RESEARCH_ANFANG)}${rest}`), research: { thema, text: voll, web: d.webUsed === true } };
       }
       case 'board': {
         const d = await post('/api/board', {});

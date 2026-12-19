@@ -484,3 +484,26 @@ laufend}` nur Business über `ROUTEN_BEREICH`“. Geblieben ist: die festen CEO-
 - **Werkzeuge in Worten:** EINE reine Stelle `lib/manni/werkzeug-worte.ts` (`werkzeugWort`; `DockGespraech.werkzeugText` reicht nur durch). **Neues Werkzeug = eine Zeile
   dort** (Verb in dritter Person, klein, ohne Punkt, keine Eingabe) — der Wächter gleicht mit `werkzeugDefs()` ab (keins fehlt, keins verwaist). Fach-Agenten heißen über
   `LIVE_AGENTS`, Unbekanntes „arbeitet“ — nie ein Rohname.
+
+## Assists 19.12. spät (Wächter `tests/manni-assists-1912.test.ts`)
+- **Mandat über den Kunden:** `mandateZuKunde`/`datensatzSuchenMitKunde` (lib/manni/buehne-datensatz-server.ts) — findet die Suche über den Titel NICHTS, zählt der Kundenname am
+  Mandat → die EINE Firma (`firmaId`) → der EINE Kontakt (`kontaktIds`); mehrere Treffer über den Titel → kein Umweg. Nur Datensätze, die `fundeFuer` ohnehin zeigt (Art.-18-Mandate
+  und Namen eingeschränkter Kontakte nie). Genutzt von `gegenstandAufloesen` („Starte das Onboarding für <Kunde>“) und `oeffnenAufloesen` („öffne Mandat <Kunde>“). Neue Art mit
+  einem solchen Umweg: dort ergänzen, nie im Aufrufer suchen.
+- **Research:** antwortet `/api/research` mit einem Hinweis statt Ergebnis (kein `webUsed`), ist der Lauf ein FEHLSCHLAG (`RESEARCH_NICHT_GELAUFEN`, ohne Schlüssel `endgueltig`) —
+  ohne `research`, also ohne Karte. `fach_agent` eines Heads (lib/agenten/delegation.ts) legt nach einem Erfolg dieselbe Notiz-Karte wie der direkte Research
+  (`researchNotizVorschlagen`, Bereich des Heads; der Satz zur Karte steht hinter der Kapsel). Die Warteschlange gibt den Bereich der Lauf-Spur mit.
+- **Tasten 1–9 an der Schritt-Leiste:** EINE Regel `zugTasten`/`zugFuerTaste` (lib/ablauf/zuege.ts) — nur direkte interne Züge eines laufenden Schritts; nie „→ Karte“, nie über
+  Manni, nie am Abschluss/wartend, nie im Eingabefeld, mit Zusatztaste oder über einem Dialog. Die Taste ruft denselben `klick` wie der Knopf — kein zweiter Schreibweg.
+- **Felder vom Server** (`felderVomServer` im Katalog, `AblaufArt.felder`, `GET /api/manni/ablauf?…&felder=<Zug>` → `ablaufFelder`): heute die Fragen der Qualifizierung mit den
+  bisherigen Antworten (Feld-Arten `wahl` · `haken`; nur Geändertes geht mit). Nur der eigene laufende Ablauf; die Antwort geht nur an die Oberfläche, nie an ein Modell.
+- **„Als Nächstes“:** Regel rein `lib/ablauf/naechstes.ts` (`NACH_ABLAUF`, Kandidaten nur aus `OHNE_ARBEIT_KEIN_START`, gleicher Bereich), geprüft von `naechsterAblaufFuer`
+  (lib/ablauf/server.ts: fragt `schritteFuer` der Art — liest nur) über `GET …&naechstes=1`. Der Knopf in der Bilanz startet über `ablaufPerKnopf` — nie von selbst. Neue Art, die als
+  Vorschlag taugen soll: muss ohne Gegenstand starten und ohne Arbeit selbst ablehnen (409 „nichts gestartet“).
+- **Termin an eine frei genannte Adresse** (`termin_vorbereiten` › `adressen`): NUR Adressen, die wörtlich in der Nachricht der Person dieses Zugs stehen — `/api/kimmi` liest sie
+  aus `message` (`adressenImSatz`, lib/manni/adresse-im-satz.ts) und gibt sie als `WerkzeugKontext.zoe.adressen` mit; kein anderer Weg setzt das Feld (kein Head, keine Warteschlange).
+  Gültige Form, nie ein Art.-18-Kontakt, Karte mit Adresse + „frei genannte Adresse“, Rechteklasse `aussen` (nur Klick aus der eigenen Sitzung). Mail an eine freie Adresse gibt es
+  weiter NICHT (`mail_neu_vorbereiten` bleibt bei Kontakt-Kennungen).
+- **Schnellwahl und Vorlagen:** `schnellTage`/`schnellSendet` (Morgen · In einer Woche an Tag-Feldern), `GEGENSTAND_VORLAGEN` (lib/manni/befehle-gegenstand.ts) für die „/“-Liste —
+  das Dock füllt nur vor (Art `vorlage`), gestartet wird über den normalen Satz. Neue Vorlage muss mit einem Namen von `gegenstandBefehl` erkannt werden (Wächter).
+

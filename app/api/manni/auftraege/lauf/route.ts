@@ -73,7 +73,9 @@ export async function POST(req: Request) {
       const abgeschaltet = /ist ausgeschaltet/.test(lauf.text);
       // Research aus der Warteschlange (19.12., lib/manni/research-notiz.ts): auch hier bleibt das VOLLE Ergebnis liegen — als Karte „Als Notiz im Brain
       // ablegen“ im Stapel der Person, für die der Auftrag lief (nie ohne Person). Den Bereich ordnet der Stapel zu (ohne erkennbaren: Klärfach).
-      const karte = lauf.ok && lauf.research && a.person ? await researchNotizVorschlagen(lauf.research, { origin, person: a.person }).catch(() => null) : null;
+      // 19.12. (Assists): kam der Auftrag aus einem Gespräch mit Bereich (Lauf-Spur), landet die Karte gleich in diesem Bereich statt im Klärfach.
+      const spurBereich = a.spur?.bereich === 'privat' || a.spur?.bereich === 'business' ? a.spur.bereich : null;
+      const karte = lauf.ok && lauf.research && a.person ? await researchNotizVorschlagen(lauf.research, { origin, person: a.person, ...(spurBereich ? { bereich: spurBereich, sicht: spurBereich } : {}) }).catch(() => null) : null;
       // Der Satz zur Karte steht vorn — die Warteschlange hält vom Ergebnis nur den Anfang fest.
       const ergebnis = karte?.satz ? `${karte.satz}\n\n${lauf.text}` : lauf.text;
       await melde(a.id, token, lauf.ok ? 'fertig' : 'fehler', ergebnis, abgeschaltet || !!lauf.endgueltig);

@@ -227,7 +227,10 @@ describe('gegenstandPerSatz — eindeutig startet, sonst nichts', () => {
     const wer = { person: 'anna', sicht: 'business' as const };
     const w = (s: string) => { const x = gegenstandBefehl(s, 'business'); if (!x) throw new Error(`nicht erkannt: ${s}`); return x; };
     expect(await G.gegenstandAufloesen(w('Starte das Mandat Sprint Herbst'), wer)).toEqual({ ablauf: 'mandat-start', eingabe: { mandat: 'mand-1' } });
-    expect(await G.gegenstandAufloesen(w('Starte das Onboarding für Beispiel GmbH'), wer)).toBeNull(); // der Fall heißt „Sprint Herbst“ — kein Raten über den Kunden
+    // 19.12. (Assists): der Fall heißt „Sprint Herbst“ — über den Kunden findet er sich trotzdem, weil GENAU EIN Mandat an diesem Kunden hängt.
+    expect(await G.gegenstandAufloesen(w('Starte das Onboarding für Beispiel GmbH'), wer)).toEqual({ ablauf: 'mandat-start', eingabe: { mandat: 'mand-1' } });
+    // Zwei Mandate desselben Kunden → nicht raten (Wächter im Einzelnen: tests/manni-assists-1912.test.ts).
+    expect(await G.gegenstandAufloesen(w('Starte das Onboarding für Musterwerk Nord AG'), wer)).toBeNull();
     expect(await G.gegenstandAufloesen(w('Event Abend im Herbst nachbereiten'), wer)).toEqual({ ablauf: 'event-nachbereiten', eingabe: { event: 'ev-1' } });
     if (prozess.id) expect(await G.gegenstandAufloesen(w(`Bereite den Prozess ${prozess.titel} vor`), wer)).toEqual({ ablauf: 'prozess-vorbereiten', eingabe: { prozess: prozess.id } });
 

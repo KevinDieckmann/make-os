@@ -120,3 +120,12 @@ Ein Ablauf ist eine Liste von Schritten mit Zustand AUF DEM SERVER — die Oberf
 - Pflichtangaben als `felder` (Pfad eine Ebene tief, z. B. `naechster.datum`); `zugPruefen` prüft nur, was der Server ohnehin prüft, und kürzt nie. `wartend: true` =
   der Zug hängt auch an einem wartenden Schritt (Karte eines ANDEREN Werkzeugs — ihr Ja rückt den Ablauf nicht selbst weiter).
 - Oberfläche `components/os/manni/SchrittZuege.tsx` — die EINZIGE Stelle der Leiste, die schreibt: `POST /api/manni/ablauf` `{ aktion: 'weiter', space, id, stand, schritt }`.
+
+## Assists 19.12. spät (Wächter `tests/manni-assists-1912.test.ts`)
+- **Feld-Arten `wahl` · `haken` und `felderVomServer`:** hängen die Felder eines Zugs am aktuellen Datensatz oder an Einstellungen der Instanz, liefert sie die Art über
+  `AblaufArt.felder(ablauf, zug, kontext)` (optional; gelesen über die Sicht-Stelle des Bereichs, nie Namen/Text Dritter) — der Kern reicht sie nur für den eigenen laufenden Ablauf
+  und nur für einen Zug hinaus, den der Katalog mit `felderVomServer` kennzeichnet (`ablaufFelder`). Geschrieben wird weiter über den normalen Zug.
+- **Tasten:** `zugTasten`/`zugFuerTaste` — Ziffern nur für `weg: 'zug'` + `wirkung: 'direkt'` in der Lage `eintrag`. Ein neuer Zug bekommt seine Ziffer von selbst (Reihenfolge der Leiste).
+- **„Als Nächstes“:** `naechstes.ts` — neue Art, nach der etwas folgen soll = Zeile in `NACH_ABLAUF`; Kandidaten nur aus `OHNE_ARBEIT_KEIN_START` (Start lehnt ohne Arbeit selbst ab,
+  `schritteFuer` schreibt nichts — der Server ruft es zur Probe).
+

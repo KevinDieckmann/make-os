@@ -26,7 +26,7 @@ import { TasksProvider } from '@/context/TasksContext';
 import { VerlaufWaechter } from '@/components/os/Verlauf';
 import { BauWache } from '@/components/os/BauWache';
 import { instanzArt, INSTANZ_ATTRIBUT } from '@/lib/instanz/art';
-import { ciName, CI_ATTRIBUT, CI_VORGABE } from '@/lib/make-one/ci';
+import { ciName, CI_ATTRIBUT } from '@/lib/make-one/ci';
 import { ciSatzZu } from '@/lib/make-one/ci-satz';
 import { landingName } from '@/lib/instanz/landing';
 
@@ -55,7 +55,7 @@ export function generateMetadata(): Metadata {
 
 export const viewport = {
   // Private Instanz (28.11.): „Zuhause“ — Creme statt Schwarzblau (lib/make-one/zuhause.ts).
-  themeColor: instanzArt() === 'privat' ? '#F5EFE6' : '#0B0E10',
+  themeColor: instanzArt() === 'privat' ? '#F5EFE6' : (ciSatzZu(ciName())?.farbe.grund ?? '#0B0E10'),
   width: 'device-width',
   initialScale: 1,
   // Kein Auto-Zoom in Eingabefeldern auf iOS.
@@ -69,8 +69,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   const instanz = art === 'voll' ? {} : { [INSTANZ_ATTRIBUT]: art };
   // Erscheinungsbild der Instanz (19.12., lib/make-one/ci.ts): der Server kennt `MAKE_OS_CI`; die Vorgabe lässt das Merkmal weg (bit-gleich).
   // Die private Instanz hat ihr eigenes Erscheinungsbild („Zuhause“) — dort zählt die Wahl nicht.
-  const ci = art === 'privat' ? CI_VORGABE : ciName();
-  const erscheinung = ci === CI_VORGABE ? {} : { [CI_ATTRIBUT]: ci };
+  // Seit 19.12. ist „Aurora“ die Vorgabe: das Merkmal steht IMMER am <html> (auch `klar`, der Rückweg) — der Browser liest es dort, die
+  // Stilregeln hängen daran. Nur die private Instanz trägt keines.
+  const ci = ciName();
+  const erscheinung = art === 'privat' ? {} : { [CI_ATTRIBUT]: ci };
   // Ein helles Erscheinungsbild läuft ohne die Klasse `dark` und mit der Serifenschrift der Überschriften (wie die private Instanz).
   const hell = art === 'privat' || !!ciSatzZu(ci)?.hell;
   return (

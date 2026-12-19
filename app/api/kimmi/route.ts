@@ -60,6 +60,7 @@ import { ablaufKategorien, ablaufLaeuftFuer, ablaufStarten, ablaufZuletzt } from
 import { befehlErkennen } from '@/lib/manni/befehle';
 import { gegenstandPerSatz } from '@/lib/manni/befehle-gegenstand-server';
 import { researchNotizVorschlagen } from '@/lib/manni/research-notiz';
+import { adressenImSatz } from '@/lib/manni/adresse-im-satz';
 import { buehnePrivatSatz, gespraechModus, modusRegelSatz, rollePrivatSatz } from '@/lib/manni/modus';
 import { schleife, type AufrufErgebnis } from '@/lib/agenten/schleife';
 import { manniOffline, manniOfflineSatz } from '@/lib/manni/offline';
@@ -498,7 +499,10 @@ export async function POST(req: Request) {
       // Research bleibt liegen (19.12., lib/manni/research-notiz.ts): Karten und Sätze DIESES Zugs — die Karte steht unter der Antwort, der Satz dahinter.
       const researchKarten: string[] = [];
       const researchSaetze: string[] = [];
-      const manniKontext = (z: { fremdGelesen: boolean; vertraulich: boolean }) => ({ ...(zug ? { fadenId: zug.faden.id } : {}), fremdGelesen: z.fremdGelesen, vertraulich: z.vertraulich });
+      // 19.12. (Assists): die E-Mail-Adressen, die WÖRTLICH in der Nachricht der Person dieses Zugs stehen — nur sie darf `termin_vorbereiten` als frei
+      // genannte Adresse einladen (Karte, nach außen, nur per Klick). Aus `message` gelesen, nie aus dem Verlauf, einem Anhang oder einem Werkzeug-Ergebnis.
+      const adressenDesZugs = adressenImSatz(message);
+      const manniKontext = (z: { fremdGelesen: boolean; vertraulich: boolean }) => ({ ...(zug ? { fadenId: zug.faden.id } : {}), fremdGelesen: z.fremdGelesen, vertraulich: z.vertraulich, ...(adressenDesZugs.length ? { adressen: adressenDesZugs } : {}) });
 
       // Die EINE Schleife (lib/agenten/schleife.ts) — hier nur die Unterschiede des Manni-Gesprächs: 3 Runden, parallel, Register-Stufe.
       meta.lief = true;

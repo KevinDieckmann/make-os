@@ -725,7 +725,10 @@ die Seiten dahinter tragen denselben Stil — **über die gemeinsamen Bausteine,
 - Wächter: `tests/design-vision-stil.test.ts`.
 
 ## Erscheinungsbild je Instanz (19.12., Entwürfe „Papier“ · „Graphit“ · „Aurora“; Wächter `tests/ci-erscheinungsbild.test.ts`)
-- Jede Instanz hat EIN Erscheinungsbild: Vorgabe `klar` (Klar·DARK, bit-gleich wie bisher), dazu Token-Sätze daneben — gewählt über die
+- **Standard seit 19.12. (Kevin: „lass uns bei Aurora bleiben, pass darauf alles an“): „Aurora“ ist die Vorgabe** (`CI_VORGABE`). Das frühere
+  Klar·DARK bleibt als Rückweg je Instanz (`MAKE_OS_CI=klar`, bit-gleich); die Tests laufen mit `klar` (vitest.config.ts), die Vorgabe prüft
+  tests/ci-erscheinungsbild.test.ts. „Papier“ und „Graphit“ bleiben als Entwürfe wählbar. Das Merkmal `data-make-ci` steht immer am <html>.
+- Jede Instanz hat EIN Erscheinungsbild, dazu Token-Sätze daneben — gewählt über die
   Umgebung `MAKE_OS_CI` (lib/make-one/ci.ts; der Server setzt `data-make-ci` am <html>, EIN gebautes Bild läuft mit jedem Erscheinungsbild,
   ein Wechsel braucht nur einen Neustart). Die private Instanz („Zuhause“) hat ihr eigenes und bleibt unberührt.
 - **Form eines Erscheinungsbilds:** `CiSatz` (lib/make-one/ci-satz.ts) — dieselben ROLLEN wie FARBE/LEUCHT/ECKE, Flächen, Hauptknopf, Vision
@@ -740,5 +743,5 @@ die Seiten dahinter tragen denselben Stil — **über die gemeinsamen Bausteine,
   Neue Regeln in globals.css genauso schreiben, nie ein nacktes `rgba(255,255,255,…)`.
 - **Über der Erde** (Ruhe in Vision Control) bleibt Schrift weiß — die Erde ist dunkel, egal welches Erscheinungsbild gilt.
 - Neues Erscheinungsbild = Name in `CI_NAMEN` + `CiSatz` + Variablen-Block. Nie eine Farbe eines Erscheinungsbilds direkt in einer Ansicht.
-- Stand: Entwürfe zum Ansehen — live gilt weiter `klar`, bis Kevin entscheidet. Bekannte Reste in den Entwürfen: Weiß-Halbtöne, die als
+- Bekannte Reste in den Entwürfen: Weiß-Halbtöne, die als
   Literal in einzelnen Bauteilen stehen (rund 400 Stellen), wirken auf Papier nicht; feste Farben aus Daten (Kürzel, Orte) bleiben.

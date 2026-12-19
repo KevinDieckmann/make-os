@@ -2,6 +2,7 @@
 // GET  ?space=business|privat → { ok, bereich, laufend, beendet, weitereBeendet, arten } — die laufenden und die letzten zehn beendeten
 //      Abläufe DER PERSON im Modus (nie die einer anderen Person, nie die des anderen Bereichs). `?id=ab-…` → genau einer;
 //      `?id=ab-…&schritt=…` → `{ ziel: { href, titel } }` (geprüfte Bühnen-Adresse des Schritts, F3b) oder 404.
+//      `?id=ab-…&felder=<Zug>` → `{ felder }` (19.12.: Felder eines Zugs am aktuellen Datensatz) · `?id=ab-…&naechstes=1` → `{ naechstes }` (Vorschlag, startet nichts).
 // POST { aktion: 'starten', space, art, … } · { aktion: 'weiter', space, id, schritt: { aktion, … }, stand? } · { aktion: 'abbrechen', space, id, stand? }
 // Tor: Haushalt des Inhabers mit Person (Dienstweg ohne Person → 403). Der Bereich kommt IMMER aus `space` (Kopf-Schalter) — ohne ihn 400,
 // denn die Bestände liegen je Bereich getrennt und werden nie gemischt gelesen. Ein Konto „nur Business“ bekommt Privat nie (403), ein
@@ -17,7 +18,7 @@ import { jsonBegrenzt, jsonZuGross } from '@/lib/zugang/json-grenze';
 import { bauPruefen } from '@/lib/bau/pruefen';
 import { sichtAus } from '@/lib/zugang/sicht-bereich';
 import { leseZugriff } from '@/lib/store/leseprotokoll';
-import { ablaeufeLesen, ablaufHolen, ablaufSchritt, ablaufStarten, ablaufZugang } from '@/lib/ablauf/server';
+import { ablaeufeLesen, ablaufFelder, ablaufHolen, ablaufSchritt, ablaufStarten, ablaufZugang, naechsterAblaufFuer } from '@/lib/ablauf/server';
 import { artenImBereich, artKurz } from '@/lib/ablauf/arten';
 import { ABLAUF_GRENZEN, type AblaufBereich, type AblaufMitStand } from '@/lib/ablauf/typen';
 import { buehnenAdresseFuer } from '@/lib/manni/buehne-datensatz-server';
@@ -50,6 +51,22 @@ export async function GET(req: Request) {
       if (!ziel) return nein(404, DATENSATZ_NICHT_DA);
       if (s?.ziel?.seite === 'kontakt' && s.ziel.kennung) leseZugriff(req, 'kontakte', { ids: [s.ziel.kennung], anzahl: 1 });
       return NextResponse.json({ ok: true, bereich, ziel: { href: ziel.href, titel: ziel.titel } });
+    }
+    // 19.12. (Assists): `&felder=<Zug>` → die Felder dieses Zugs am aktuellen Datensatz (Qualifizierung: Fragen + bisherige Antworten des Leads) —
+    // nur der eigene laufende Ablauf, gelesen über die Sicht-Stelle der Art; die Antwort geht nur an die Oberfläche, nie an ein Modell.
+    const zug = q.get('felder');
+    if (zug) {
+      const f = await ablaufFelder(zugang.person, bereich, id, zug);
+      if (!f.ok) return nein(f.status, f.fehler);
+      leseZugriff(req, 'kontakte', { anzahl: 1 });
+      return NextResponse.json({ ok: true, bereich, felder: f.felder });
+    }
+    // 19.12. (Assists): `&naechstes=1` → EIN Vorschlag für den nächsten Ablauf nach diesem abgeschlossenen (reine Regel, lib/ablauf/naechstes.ts) —
+    // nur Art, Titel, Zahl; gestartet wird erst per Klick (POST `starten`).
+    if (q.get('naechstes')) {
+      const n = await naechsterAblaufFuer(zugang.person, bereich, id);
+      if (!n.ok) return nein(n.status, n.fehler);
+      return NextResponse.json({ ok: true, bereich, naechstes: n.naechstes });
     }
     const ids = kontaktIds([r.ablauf]);
     if (ids.length) leseZugriff(req, 'kontakte', { ids, anzahl: ids.length });

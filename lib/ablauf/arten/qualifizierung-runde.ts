@@ -220,9 +220,38 @@ async function lage(a: Ablauf, k: Pick<AblaufKontext, 'person' | 'haushalt' | 'h
   ].join('\n') };
 }
 
+/**
+ * Die Antwortfelder für die Schritt-Leiste (19.12., Zug „antworten“): je Frage der EIGENEN Sales-Einstellungen eine Wahl (Name der Frage, Texte der
+ * Stufen — Konfiguration der Instanz), vorbelegt mit dem, was am Lead schon festgehalten ist. Nur für den aktuellen Lead; eingeschränkt (Art. 18),
+ * gelöscht oder nicht mehr in der Kartei → keine Felder (409). Geht nur an die Oberfläche der Person, nie an ein Modell.
+ */
+async function felder(a: Ablauf, zug: string, k: Pick<AblaufKontext, 'person' | 'haushalt' | 'heute'>): Promise<AblaufErgebnis<{ felder: import('../zuege').ZugFeld[] }>> {
+  if (zug !== 'antworten') return nein(404, 'Zu diesem Zug gibt es keine Felder.');
+  const x = qrDaten(a).eintraege[a.stelle];
+  if (!x) return nein(409, 'Alle Leads sind durch — es gibt nichts mehr festzuhalten.');
+  const s = await sicht(k.person);
+  if (!s) return nein(403, KEIN_CRM);
+  if (x.art === 'person' && s.eingeschraenkt.has(x.id)) return nein(409, 'Verarbeitung eingeschränkt (Art. 18) — hier wird nichts festgehalten.');
+  const { leads } = await import('@/lib/crm/leads');
+  const z = leads(s.kontakte, s.crm, s.heute).find(y => y.id === x.id);
+  if (!z) return nein(409, 'Den Lead gibt es nicht mehr — mit „Überspringen“ weiter.');
+  const { standardScoring } = await import('@/lib/crm/scoring');
+  const einst = s.crm.scoring ?? standardScoring();
+  const fragenListe = einst.sales.teile.flatMap(t => t.kriterien).filter(f => f.quelle === 'frage' && KENNUNG.test(f.id) && !f.id.includes('.'));
+  if (fragenListe.length > QR.stufenMax) return nein(413, `Mehr als ${QR.stufenMax} Fragen — bitte auf der Seite „Leads & Qualifizierung“ festhalten.`);
+  const bisher = (z.stufen ?? {}) as Record<string, string | null | undefined>;
+  return {
+    ok: true,
+    felder: fragenListe.map(f => {
+      const da = typeof bisher[f.id] === 'string' && f.stufen.some(st => st.id === bisher[f.id]) ? bisher[f.id] as string : undefined;
+      return { pfad: `stufen.${f.id}`, wort: f.name, art: 'wahl' as const, optionen: f.stufen.map(st => ({ wert: st.id, wort: st.text })), ...(da ? { vorgabe: da } : {}) };
+    }),
+  };
+}
+
 export const QUALIFIZIERUNG_RUNDE: AblaufArt = {
   art: QUALIFIZIERUNG_RUNDE_ART, bereich: 'business', titel: 'Qualifizierungsrunde',
   beschreibung: 'Die Leads, die in der Qualifizierung dran sind: Antworten je Frage festhalten, als geprüft markieren, übernehmen — parken oder raus nur als Karte zum Ja.',
   aktionen: QUALIFIZIERUNG_RUNDE_AKTIONEN, kategorien: ['crm'],
-  schritteFuer, weiter, anzeige, lage,
+  schritteFuer, weiter, anzeige, lage, felder,
 };

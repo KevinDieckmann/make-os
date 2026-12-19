@@ -10,15 +10,21 @@
 //   · Doppelklick-sicher: `Knopf` sperrt sich selbst, dazu sperrt ein laufender Zug alle Knöpfe; zwei Züge nacheinander fängt der Stand ab.
 //   · Fehler stehen sichtbar da (der Satz des Servers); bei einem Konflikt zeigt die Leiste den aktuellen Stand, nichts wurde festgehalten.
 // Der Zustand (offenes Formular, Meldung) gehört zu EINEM Schritt: die Leiste setzt `key` aus Ablauf und Schritt.
+// 19.12. (Assists):
+//   · Tasten 1–9 lösen die direkten Ergebnis-Knöpfe aus (Regel rein: `zugFuerTaste` — nie in einem Eingabefeld, nie mit Zusatztaste, nie über einem
+//     Dialog, nie für Züge „→ Karte“ oder über Manni, nie am Abschluss). Die Taste tut genau, was der Klick tut.
+//   · Felder vom Server (`felderVomServer`: die Fragen der Qualifizierung mit den bisherigen Antworten) — geholt beim Öffnen des Formulars über
+//     `GET …&felder=<Zug>`; festgehalten wird über denselben Zug wie sonst.
+//   · „Morgen“ / „In einer Woche“ an Tag-Feldern (Verschieben, Wiedervorlage) — hat der Zug nur dieses eine Feld, geht er damit sofort.
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { zuegeFuer, zugEingabe, zugMitFeld, zugPruefen, type ZugDirekt, type ZugKnopf, type ZugUeberManni } from '@/lib/ablauf/zuege';
+import { schnellSendet, schnellTage, zuegeFuer, zugEingabe, zugFuerTaste, zugMitFeld, zugMitServerFeldern, zugPruefen, zugTasten, type ZugDirekt, type ZugFeld, type ZugKnopf, type ZugUeberManni } from '@/lib/ablauf/zuege';
 import type { AblaufMitStand } from '@/lib/ablauf/typen';
 import type { MissionModus } from '@/lib/manni/modus';
 import { MANNI_FRAGEN_EREIGNIS } from '@/lib/manni/crm-bezug';
 import { assistentName } from '@/lib/make-one/assistent';
-import { BEDEUTUNG_FARBE, ECKE, FARBE, VISION } from '@/lib/make-one/design';
+import { BEDEUTUNG_FARBE, ECKE, FARBE, VISION, ZIEL } from '@/lib/make-one/design';
 import { localDay } from '@/lib/zeit';
 import { WEG } from '@/lib/wege';
 import { Knopf, feld } from '../ui';
@@ -45,6 +51,28 @@ export function SchrittZuege({ ablauf, modus, uebernehmen }: { ablauf: AblaufMit
   const lebt = useRef(true);
   useEffect(() => { lebt.current = true; return () => { lebt.current = false; }; }, []);
 
+  // Felder, die am aktuellen Datensatz hängen (vom Server) — je Zug einmal geholt, solange dieser Schritt steht.
+  const [serverFelder, setServerFelder] = useState<Record<string, readonly ZugFeld[] | 'laedt' | undefined>>({});
+  const felderHolen = async (k: ZugDirekt) => {
+    setServerFelder(f => ({ ...f, [k.id]: 'laedt' }));
+    try {
+      const r = await fetch(`${ablaufAdresse(modus)}&${new URLSearchParams({ id: ablauf.id, felder: k.id }).toString()}`, { cache: 'no-store' });
+      const d = await r.json().catch(() => null) as { ok?: boolean; felder?: unknown; fehler?: unknown } | null;
+      if (!lebt.current) return;
+      if (r.ok && d?.ok && Array.isArray(d.felder)) {
+        const felder = d.felder as ZugFeld[];
+        setServerFelder(f => ({ ...f, [k.id]: felder }));
+        // Was schon festgehalten ist, steht vorgewählt da.
+        setWerte(w => ({ ...Object.fromEntries(felder.filter(x => x.vorgabe).map(x => [x.pfad, x.vorgabe as string])), ...w }));
+        return;
+      }
+      setServerFelder(f => ({ ...f, [k.id]: undefined })); setOffen(null);
+      setFehler(typeof d?.fehler === 'string' && d.fehler ? d.fehler : 'Die Felder lassen sich gerade nicht laden — nichts festgehalten.');
+    } catch {
+      if (lebt.current) { setServerFelder(f => ({ ...f, [k.id]: undefined })); setOffen(null); setFehler(KEINE_VERBINDUNG); }
+    }
+  };
+
   const karteZeigen = (id: string) => freigabeZeigen(id, () => router.push(WEG.freigaben(undefined, modus)));
   const wartendeKarte = jetzt.lage === 'wartet' ? ablauf.schritte[ablauf.stelle]?.vorschlagId ?? '' : '';
 
@@ -62,7 +90,7 @@ export function SchrittZuege({ ablauf, modus, uebernehmen }: { ablauf: AblaufMit
       const d = await r.json().catch(() => null) as Antwort;
       if (r.ok && d?.ok && d.ablauf) {
         const karte = typeof d.vorschlagId === 'string' ? d.vorschlagId : '';
-        if (lebt.current) { setOffen(null); setWerte({}); setHinweis(karte ? ALS_KARTE : 'Festgehalten.'); }
+        if (lebt.current) { setOffen(null); setWerte({}); setServerFelder({}); setHinweis(karte ? ALS_KARTE : 'Festgehalten.'); }
         uebernehmen(d.ablauf);
         // Rechte Spalte, „Läuft“, Freigaben: alle lesen neu (dieselbe Meldung wie nach einer Antwort von Manni).
         window.dispatchEvent(new Event('make-mission-neu'));
@@ -92,13 +120,44 @@ export function SchrittZuege({ ablauf, modus, uebernehmen }: { ablauf: AblaufMit
 
   const klick = (k: ZugKnopf) => {
     if (k.weg === 'manni') { anManni(k); return undefined; }
-    if (zugMitFeld(k)) { setFehler(''); setHinweis(''); setWerte({}); setOffen(o => (o === k.id ? null : k.id)); return undefined; }
+    if (zugMitFeld(k)) {
+      setFehler(''); setHinweis(''); setWerte({});
+      const auf = offen !== k.id;
+      setOffen(auf ? k.id : null);
+      if (auf && k.felderVomServer) void felderHolen(k);
+      return undefined;
+    }
     setOffen(null);
     return senden(k, {});
   };
 
+  // Tasten 1–9: dieselbe Wirkung wie der Klick auf den Knopf mit dieser Ziffer. Die Regel (wann nie) steht rein in `zugFuerTaste`.
+  const tasten = zugTasten(jetzt);
+  const tastenStand = useRef({ jetzt, klick, laeuft });
+  tastenStand.current = { jetzt, klick, laeuft };
+  const mitTasten = tasten.size > 0;
+  useEffect(() => {
+    if (!mitTasten) return;
+    const taste = (e: KeyboardEvent) => {
+      const z = e.target instanceof HTMLElement ? e.target : null;
+      const k = zugFuerTaste({
+        key: e.key, zusatz: e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || e.repeat || e.isComposing,
+        imFeld: !!z && (z.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(z.tagName)),
+        dialog: !!document.querySelector('[role="dialog"], [aria-modal="true"]'), laeuft: tastenStand.current.laeuft,
+      }, tastenStand.current.jetzt);
+      if (!k) return;
+      e.preventDefault();
+      void tastenStand.current.klick(k);
+    };
+    window.addEventListener('keydown', taste);
+    return () => window.removeEventListener('keydown', taste);
+  }, [mitTasten]);
+
   if (jetzt.lage === 'keine' || (!jetzt.knoepfe.length && !wartendeKarte)) return null;
-  const formular = jetzt.knoepfe.find((k): k is ZugDirekt => k.id === offen && zugMitFeld(k));
+  const offenerZug = jetzt.knoepfe.find((k): k is ZugDirekt => k.id === offen && zugMitFeld(k));
+  const vomServer = offenerZug?.felderVomServer ? serverFelder[offenerZug.id] : undefined;
+  const laedtFelder = !!offenerZug?.felderVomServer && !Array.isArray(vomServer);
+  const formular = !offenerZug || laedtFelder ? undefined : Array.isArray(vomServer) ? zugMitServerFeldern(offenerZug, vomServer) : offenerZug;
   const heute = localDay();
 
   return (
@@ -116,35 +175,64 @@ export function SchrittZuege({ ablauf, modus, uebernehmen }: { ablauf: AblaufMit
             : k.wirkung === 'karte' ? 'Legt eine Karte zum Ja — ausgeführt wird erst mit deinem Klick dort'
               : mitFeld ? 'Braucht noch eine Angabe' : undefined;
           return (
-            <Knopf key={k.id} leise={k.wo !== 'abschluss'} aus={laeuft} titel={titel} style={{ minHeight: 44 }}
+            <Knopf key={k.id} leise={k.wo !== 'abschluss'} aus={laeuft} titel={tasten.has(k.id) ? `${titel ? `${titel} · ` : ''}Taste ${tasten.get(k.id)}` : titel} style={{ minHeight: 44 }}
               ariaLabel={k.weg === 'manni' ? `${k.wort} — über ${ASSISTENT_NAME}, als Karte` : k.weg === 'zug' && k.wirkung === 'karte' ? `${k.wort} — als Karte zum Ja` : undefined}
               onClick={() => klick(k)}>
+              {tasten.has(k.id) && <kbd aria-hidden style={{ marginRight: 6, fontSize: 11, fontFamily: 'inherit', color: FARBE.inkLeise, border: `1px solid ${VISION.linie}`, borderRadius: 4, padding: '0 4px' }}>{tasten.get(k.id)}</kbd>}
               {k.wort}{k.weg === 'manni' ? ' …' : k.wirkung === 'karte' ? ' → Karte' : mitFeld ? (offen === k.id ? ' ▴' : ' ▾') : ''}
             </Knopf>
           );
         })}
       </div>
 
+      {laedtFelder && <p role="status" style={{ margin: 0, fontSize: 13, color: FARBE.inkDim }}>Lädt die Fragen …</p>}
       {formular && (
         <form onSubmit={e => { e.preventDefault(); void senden(formular, werte); }} aria-label={`${formular.wort} festhalten`}
           style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 8, alignItems: 'end', padding: 10, border: `1px solid ${VISION.linie}`, borderRadius: ECKE.eingabe, background: VISION.hauch }}>
-          {formular.felder!.map((f, i) => (
-            <label key={f.pfad} style={{ display: 'grid', gap: 4, minWidth: 0, ...(f.art === 'text' ? { gridColumn: '1 / -1' } : null) }}>
-              <span style={{ fontSize: 13, color: FARBE.inkDim }}>{f.wort}</span>
-              <input
-                // Das erste Feld nimmt den Cursor — die Person hat das Formular gerade selbst geöffnet.
-                autoFocus={i === 0}
-                type={f.art === 'tag' ? 'date' : f.art === 'zahl' ? 'number' : 'text'}
-                {...(f.art === 'zahl' ? { inputMode: 'numeric' as const, min: f.min, max: f.max, step: 1 } : {})}
-                {...(f.art === 'tag' && f.ab === 'heute' ? { min: heute } : {})}
-                {...(f.art === 'tag' && f.bis === 'heute' ? { max: heute } : {})}
-                required={!!f.pflicht} aria-required={!!f.pflicht} disabled={laeuft}
-                value={werte[f.pfad] ?? ''} onChange={e => { const v = e.target.value; setWerte(w => ({ ...w, [f.pfad]: v })); }}
-                style={{ ...feld, fontSize: 16, colorScheme: 'dark' }} />
-            </label>
-          ))}
+          {(formular.felder ?? []).map((f, i) => {
+            const setze = (v: string) => setWerte(w => ({ ...w, [f.pfad]: v }));
+            if (f.art === 'haken') return (
+              <label key={f.pfad} style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: ZIEL.handy, gridColumn: '1 / -1', fontSize: 14, color: FARBE.ink }}>
+                <input type="checkbox" disabled={laeuft} checked={werte[f.pfad] === 'ja'} onChange={e => setze(e.target.checked ? 'ja' : '')} style={{ width: 20, height: 20 }} />
+                {f.wort}
+              </label>
+            );
+            if (f.art === 'wahl') return (
+              <label key={f.pfad} style={{ display: 'grid', gap: 4, minWidth: 0 }}>
+                <span style={{ fontSize: 13, color: FARBE.inkDim }}>{f.wort}</span>
+                <select autoFocus={i === 0} disabled={laeuft} value={werte[f.pfad] ?? ''} onChange={e => setze(e.target.value)} style={{ ...feld, fontSize: 16, colorScheme: 'dark' }}>
+                  <option value="">{f.vorgabe ? '— unverändert —' : '— offen —'}</option>
+                  {(f.optionen ?? []).map(o => <option key={o.wert} value={o.wert}>{o.wort}</option>)}
+                </select>
+              </label>
+            );
+            const schnell = schnellTage(f, heute);
+            return (
+              <label key={f.pfad} style={{ display: 'grid', gap: 4, minWidth: 0, ...(f.art === 'text' ? { gridColumn: '1 / -1' } : null) }}>
+                <span style={{ fontSize: 13, color: FARBE.inkDim }}>{f.wort}</span>
+                <input
+                  // Das erste Feld nimmt den Cursor — die Person hat das Formular gerade selbst geöffnet.
+                  autoFocus={i === 0}
+                  type={f.art === 'tag' ? 'date' : f.art === 'zahl' ? 'number' : 'text'}
+                  {...(f.art === 'zahl' ? { inputMode: 'numeric' as const, min: f.min, max: f.max, step: 1 } : {})}
+                  {...(f.art === 'tag' && f.ab === 'heute' ? { min: heute } : {})}
+                  {...(f.art === 'tag' && f.bis === 'heute' ? { max: heute } : {})}
+                  required={!!f.pflicht} aria-required={!!f.pflicht} disabled={laeuft}
+                  value={werte[f.pfad] ?? ''} onChange={e => setze(e.target.value)}
+                  style={{ ...feld, fontSize: 16, colorScheme: 'dark' }} />
+                {schnell.length > 0 && (
+                  <span style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    {schnell.map(t => (
+                      <Knopf key={t.tag} leise aus={laeuft} style={{ minHeight: 44 }}
+                        onClick={() => { const neu = { ...werte, [f.pfad]: t.tag }; setWerte(neu); return schnellSendet(formular) ? senden(formular, neu) : undefined; }}>{t.wort}</Knopf>
+                    ))}
+                  </span>
+                )}
+              </label>
+            );
+          })}
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', gridColumn: '1 / -1' }}>
-            <Knopf typ="submit" aus={laeuft} style={{ minHeight: 44 }}>{laeuft ? 'Läuft …' : `${formular.wort} ${formular.wirkung === 'karte' ? 'vorschlagen' : 'festhalten'}`}</Knopf>
+            <Knopf typ="submit" aus={laeuft} style={{ minHeight: 44 }}>{laeuft ? 'Läuft …' : /festhalten$/i.test(formular.wort) ? formular.wort : `${formular.wort} ${formular.wirkung === 'karte' ? 'vorschlagen' : 'festhalten'}`}</Knopf>
             <Knopf leise aus={laeuft} onClick={() => { setOffen(null); setFehler(''); }} style={{ minHeight: 44 }}>Abbrechen</Knopf>
           </div>
         </form>

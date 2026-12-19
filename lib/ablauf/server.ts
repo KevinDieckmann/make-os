@@ -15,7 +15,7 @@ import { neueKennung } from '@/lib/kennung';
 import { localDay } from '@/lib/zeit';
 import { kontoSicht } from '@/lib/zugang/konto-sicht-server';
 import {
-  ABLAEUFE_MUSTER, ABLAUF_ID, ablaeufeName, type Ablauf, type AblaufBereich, type AblaufDatei, type AblaufEingabe, type AblaufErgebnis, type AblaufKontext,
+  ABLAEUFE_MUSTER, ABLAUF_GRENZEN, ABLAUF_ID, ablaeufeName, type Ablauf, type AblaufBereich, type AblaufDatei, type AblaufEingabe, type AblaufErgebnis, type AblaufKontext,
   type AblaufMitStand,
 } from './typen';
 import {
@@ -23,6 +23,8 @@ import {
   wiederholterZug, zugAnwenden, type KartenZustand, type OffeneKarte,
 } from './regeln';
 import { ablaufArt } from './arten';
+import { ABSCHLUSS_SCHRITT, zuegeFuer, type ZugFeld } from './zuege';
+import { kandidatenNach, type NaechsterAblauf } from './naechstes';
 
 const PERSON = /^[a-z0-9-]{1,40}$/;
 export const KEINE_PERSON = 'Keine Person — ein Ablauf gehört immer einer angemeldeten Person.';
@@ -122,6 +124,50 @@ export async function ablaufHolen(person: string | null | undefined, bereich: Ab
   const a = (await lies(z.haushalt, bereich)).find(x => x.id === id && x.person === z.person);
   if (!a) return { ok: false, status: 404, fehler: NICHT_GEFUNDEN };
   return { ok: true, ablauf: await hinaus(a, z, istLaufend(a) ? await offeneKarten(z.person, bereich) : [], o) };
+}
+
+/**
+ * Felder eines Zugs der Schritt-Leiste, die am aktuellen Datensatz hängen (19.12., `felderVomServer` im Katalog lib/ablauf/zuege.ts) — nur für den
+ * EIGENEN laufenden Ablauf der Person im Bereich, nur für einen Zug, den der Katalog so kennzeichnet. Liest nur; geht nur an die Oberfläche.
+ */
+export async function ablaufFelder(person: string | null | undefined, bereich: AblaufBereich, id: unknown, zug: unknown): Promise<AblaufErgebnis<{ felder: ZugFeld[] }>> {
+  const z = await ablaufZugang(person, bereich);
+  if (!z.ok) return z;
+  if (typeof id !== 'string' || !ABLAUF_ID.test(id)) return { ok: false, status: 400, fehler: 'Die Kennung eines Ablaufs beginnt mit „ab-“.' };
+  const a = (await lies(z.haushalt, bereich)).find(x => x.id === id && x.person === z.person);
+  if (!a) return { ok: false, status: 404, fehler: NICHT_GEFUNDEN };
+  if (!istLaufend(a)) return { ok: false, status: 409, fehler: 'Der Ablauf läuft nicht mehr.' };
+  const art = ablaufArt(a.art);
+  const knopf = typeof zug === 'string' ? zuegeFuer(a).knoepfe.find(k => k.id === zug && k.weg === 'zug' && k.felderVomServer) : undefined;
+  if (!art?.felder || !knopf) return { ok: false, status: 404, fehler: 'Zu diesem Zug gibt es am aktuellen Schritt keine Felder.' };
+  return art.felder(a, knopf.id, { person: z.person, haushalt: z.haushalt, heute: localDay() });
+}
+
+/**
+ * „Als Nächstes“ (19.12., lib/ablauf/naechstes.ts): nach dem ABGESCHLOSSENEN eigenen Ablauf `id` der erste Kandidat der Regel, der jetzt wirklich
+ * starten würde — gefragt wird dieselbe Stelle wie beim Start (`schritteFuer`, liest nur). Kein Kandidat, abgebrochen, läuft noch → null.
+ * Startet nichts.
+ */
+export async function naechsterAblaufFuer(person: string | null | undefined, bereich: AblaufBereich, id: unknown): Promise<AblaufErgebnis<{ naechstes: NaechsterAblauf | null }>> {
+  const z = await ablaufZugang(person, bereich);
+  if (!z.ok) return z;
+  if (typeof id !== 'string' || !ABLAUF_ID.test(id)) return { ok: false, status: 400, fehler: 'Die Kennung eines Ablaufs beginnt mit „ab-“.' };
+  const alle = await lies(z.haushalt, bereich);
+  const a = alle.find(x => x.id === id && x.person === z.person);
+  if (!a) return { ok: false, status: 404, fehler: NICHT_GEFUNDEN };
+  if (a.zustand !== 'fertig') return { ok: true, naechstes: null };
+  const laeuft = sichtDerPerson(alle, z.person).laufend;
+  if (laeuft.length >= ABLAUF_GRENZEN.laufendJePerson) return { ok: true, naechstes: null };
+  const jetzt = new Date().toISOString();
+  for (const k of kandidatenNach(a.art, laeuft.map(x => x.art))) {
+    const art = ablaufArt(k);
+    if (!art || art.bereich !== bereich) continue;
+    const anfang = await art.schritteFuer({ person: z.person, haushalt: z.haushalt, bereich, heute: localDay(), jetzt, eingabe: {} }).catch(() => null);
+    if (!anfang?.ok) continue;
+    const anzahl = anfang.schritte.filter(x => x.id !== ABSCHLUSS_SCHRITT).length;
+    if (anzahl > 0) return { ok: true, naechstes: { art: art.art, bereich, titel: art.titel, anzahl } };
+  }
+  return { ok: true, naechstes: null };
 }
 
 /** Der zuletzt geänderte laufende Ablauf der Person im Bereich (nur Kennung) — für die Antwort der Chat-Route. Wirft nie. */

@@ -69,6 +69,7 @@ const VERB: Readonly<Record<string, GegenstandVerb>> = { vor: 'vor', nach: 'nach
 
 const PARTNER = /^mit(?:\s+|$)(?:(?:der|dem|den|herrn|herr|frau|firma)\s+)*/i;
 const VOR_NAME = /^(?:(?:für|fuer|von|vom|zu|zum|zur|mit|bei|namens|nummer|nr\.?)\s+)?(?:(?:den|dem|der|die|das|firma|kunde|kunden|kundin)\s+)*/i;
+const NUR_FUELLWORT = /^(?:für|fuer|von|vom|zu|zum|zur|mit|bei|namens|nummer|den|dem|der|die|das|firma|kunde|kunden|kundin)$/i;
 const ohneZeichen = (s: string) => s.replace(/^[„"'“‚‘»«]+|[“"'”’‘»«]+$/g, '').trim();
 
 /**
@@ -101,9 +102,29 @@ export function gegenstandBefehl(text: string, modus: AblaufBereich | null | und
   const partner = regel.gegenstand === 'termin' && PARTNER.test(rest);
   const name = ohneZeichen(partner ? rest.replace(PARTNER, '') : rest.replace(VOR_NAME, ''));
   if (name.length < GEGENSTAND_NAME.min || name.length > GEGENSTAND_NAME.max || !/[\p{L}\p{N}]/u.test(name)) return null;
+  // Nur ein Füllwort („für“, „mit“, „den“) ist kein Name — z. B. eine Vorlage, die ohne Namen abgeschickt wurde (19.12.).
+  if (NUR_FUELLWORT.test(name)) return null;
   return { ablauf, gegenstand: regel.gegenstand, ueber: partner ? 'partner' : 'titel', name };
 }
 
 /** Für Wächter: jede Ablauf-Art, die diese Datei starten kann, mit ihrem Bereich. */
 export const GEGENSTAND_ABLAEUFE: readonly { ablauf: string; bereich: AblaufBereich; gegenstand: GegenstandArt }[] =
   (Object.keys(GEGENSTAND_ARTEN) as AblaufBereich[]).flatMap(bereich => GEGENSTAND_ARTEN[bereich].flatMap(r => Object.values(r.ablauf).filter((x): x is string => typeof x === 'string').map(ablauf => ({ ablauf, bereich, gegenstand: r.gegenstand }))));
+
+// ── Vorlagen für die „/“-Liste (19.12., Assists) ─────────────────────────────────────────────────────────────────────────────────────────
+/**
+ * Die Sätze mit Gegenstand als Vorlage: `anfang` + <Name> + `ende`. Die Oberfläche setzt sie ins Eingabefeld und den Cursor an die Stelle des Namens —
+ * die Person tippt nur noch den Namen und sendet. Jede Vorlage muss mit einem Namen von `gegenstandBefehl` im Modus als ihre Art erkannt werden (Wächter).
+ */
+export interface GegenstandVorlage { id: string; text: string; anfang: string; ende: string; ablauf: string }
+export const GEGENSTAND_VORLAGEN: Readonly<Record<AblaufBereich, readonly GegenstandVorlage[]>> = {
+  business: [
+    { id: 'termin', text: 'Termin vorbereiten mit …', anfang: 'Bereite den Termin mit ', ende: ' vor', ablauf: 'termin-vorbereiten' },
+    { id: 'onboarding', text: 'Onboarding starten für …', anfang: 'Starte das Onboarding für ', ende: '', ablauf: 'mandat-start' },
+    { id: 'event-vor', text: 'Event vorbereiten …', anfang: 'Bereite das Event ', ende: ' vor', ablauf: 'event-vorbereiten' },
+    { id: 'event-nach', text: 'Event nachbereiten …', anfang: 'Bereite das Event ', ende: ' nach', ablauf: 'event-nachbereiten' },
+    { id: 'prozess', text: 'Prozess vorbereiten …', anfang: 'Bereite den Prozess ', ende: ' vor', ablauf: 'prozess-vorbereiten' },
+  ],
+  privat: [],
+};
+export const gegenstandVorlagen = (modus: AblaufBereich | null | undefined): readonly GegenstandVorlage[] => (modus === 'business' || modus === 'privat' ? GEGENSTAND_VORLAGEN[modus] : []);

@@ -16,7 +16,7 @@ import { ablaufArt } from '@/lib/ablauf/arten';
 import type { AblaufBereich } from '@/lib/ablauf/typen';
 import type { TvTermin } from '@/lib/ablauf/arten/termin-vorbereiten';
 import type { BuehnenArt, BuehnenFund } from './buehne-datensatz';
-import { datensaetzeSuchen } from './buehne-datensatz-server';
+import { datensaetzeSuchen, datensatzSuchenMitKunde } from './buehne-datensatz-server';
 import { gegenstandBefehl, type GegenstandWunsch } from './befehle-gegenstand';
 
 type Wer = { person: string | null | undefined; sicht: AblaufBereich | null | undefined };
@@ -67,7 +67,9 @@ export async function gegenstandAufloesen(w: GegenstandWunsch, wer: Wer): Promis
   switch (w.gegenstand) {
     case 'termin': { const termin = await terminKennung(w, mit); return termin ? { ablauf: w.ablauf, eingabe: { termin } } : null; }
     // Mandat starten läuft auf dem Fulfillment — gesucht wird unter den Fällen (Business-Mandate, dieselbe Regel wie die Fulfillment-Routen).
-    case 'mandat': { const f = (await eindeutig('fall', w.name, mit)).fund; return f ? { ablauf: w.ablauf, eingabe: { mandat: f.kennung } } : null; }
+    // 19.12. (Assists): trägt das Mandat einen eigenen Titel, findet „Starte das Onboarding für <Kunde>“ es über den Kunden (Kundenname am Mandat →
+    // die EINE Firma → der EINE Kontakt; `datensatzSuchenMitKunde`) — nur eindeutig; mehrere Treffer über den Titel → nichts.
+    case 'mandat': { const f = await datensatzSuchenMitKunde('fall', w.name, mit); return f ? { ablauf: w.ablauf, eingabe: { mandat: f.kennung } } : null; }
     case 'event': { const f = (await eindeutig('event', w.name, mit)).fund; return f ? { ablauf: w.ablauf, eingabe: { event: f.kennung } } : null; }
     case 'prozess': { const f = (await eindeutig('prozess', w.name, mit)).fund; return f ? { ablauf: w.ablauf, eingabe: { prozess: f.kennung } } : null; }
     default: return null;

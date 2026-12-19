@@ -7,7 +7,8 @@
 
 export const CI_NAMEN = ['klar', 'aurora', 'graphit', 'papier'] as const;
 export type CiName = typeof CI_NAMEN[number];
-export const CI_VORGABE: CiName = 'klar';
+/** Vorgabe seit 19.12. (Kevin: „lass uns bei Aurora bleiben, pass darauf alles an“). Rückweg je Instanz: `MAKE_OS_CI=klar` (das frühere Klar·DARK). */
+export const CI_VORGABE: CiName = 'aurora';
 export const CI_ATTRIBUT = 'data-make-ci';
 
 /** Ein Rohwert → Name des Erscheinungsbilds; leer oder unbekannt = Vorgabe (nie ein Fehler: die Oberfläche bleibt immer benutzbar). */
