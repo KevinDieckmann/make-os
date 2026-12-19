@@ -2,7 +2,7 @@
   "_hinweis": "Reine Geografie und öffentlich bekannte Fakten (19.12.2026). Keine Personen, keine Adressen von Menschen, keine Firmen. Bilder lädt jede Instanz selbst: node scripts/welt-bilder-laden.mjs (offene Luftbilder, Lizenz je Dienst unten).",
   "dienste": {
     "berlin": { "url": "https://gdi.berlin.de/services/wms/truedop_2024", "ebene": "truedop_2024", "lizenz": "Datenlizenz Deutschland – Zero – Version 2.0", "nachweis": "Luftbild: Geoportal Berlin / Digitale farbige TrueOrthophotos 2024" },
-    "brandenburg": { "url": "https://isk.geobasis-bb.de/mapproxy/dop20c/service/wms", "ebene": "bebb_dop20c", "lizenz": "Datenlizenz Deutschland – Namensnennung – Version 2.0", "nachweis": "© GeoBasis-DE/LGB, dl-de/by-2-0" }
+    "brandenburg": { "url": "https://isk.geobasis-bb.de/mapproxy/dop20c/service/wms", "ebene": "bebb_dop20c", "maxPx": 4096, "lizenz": "Datenlizenz Deutschland – Namensnennung – Version 2.0", "nachweis": "© GeoBasis-DE/LGB, dl-de/by-2-0" }
   },
   "staedte": [
     {

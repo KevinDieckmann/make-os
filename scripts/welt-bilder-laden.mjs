@@ -27,20 +27,41 @@ function bbox(lat, lon, breiteM, hoeheM) {
 }
 const groesse = o => o.px ?? [8192, Math.round((8192 * o.hoeheM) / o.breiteM)];
 
-async function hole(dienst, o, ziel, aussen) {
-  const [w, h] = groesse(o);
-  const url = `${dienst.url}?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=${dienst.ebene}&STYLES=&CRS=EPSG:3857&BBOX=${bbox(o.lat, o.lon, o.breiteM, o.hoeheM)}&WIDTH=${w}&HEIGHT=${h}&FORMAT=image/jpeg`;
-  // Der Dienst antwortet unter Last gelegentlich 502 — bis zu vier Versuche mit wachsender Pause, danach weiter mit dem nächsten Ort.
-  let roh = null, fehler = '';
-  for (let versuch = 1; versuch <= 4 && !roh; versuch++) {
+// Ein Abruf mit bis zu vier Versuchen — der Dienst antwortet unter Last gelegentlich 502.
+async function abrufen(url) {
+  let fehler = '';
+  for (let versuch = 1; versuch <= 4; versuch++) {
     try {
       const r = await fetch(url, { signal: AbortSignal.timeout(300_000) });
-      if (r.ok && (r.headers.get('content-type') ?? '').startsWith('image/jpeg')) roh = Buffer.from(await r.arrayBuffer());
-      else fehler = `Dienst antwortet ${r.status} ${r.headers.get('content-type')}`;
+      if (r.ok && (r.headers.get('content-type') ?? '').startsWith('image/jpeg')) return Buffer.from(await r.arrayBuffer());
+      fehler = `Dienst antwortet ${r.status} ${r.headers.get('content-type')}`;
     } catch (e) { fehler = String(e?.message ?? e); }
-    if (!roh && versuch < 4) await new Promise(f => setTimeout(f, 15_000 * versuch));
+    if (versuch < 4) await new Promise(f => setTimeout(f, 15_000 * versuch));
   }
-  if (!roh) throw new Error(`${o.id}: ${fehler}`);
+  throw new Error(fehler);
+}
+
+async function hole(dienst, o, ziel, aussen) {
+  const [w, h] = groesse(o);
+  const [x0, y0, x1, y1] = bbox(o.lat, o.lon, o.breiteM, o.hoeheM).split(',').map(Number);
+  const karte = (bx, bw, bh) => `${dienst.url}?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=${dienst.ebene}&STYLES=&CRS=EPSG:3857&BBOX=${bx.map(v => v.toFixed(1)).join(',')}&WIDTH=${bw}&HEIGHT=${bh}&FORMAT=image/jpeg`;
+  // Manche Dienste liefern nur bis `maxPx` je Seite (Brandenburg 4096) — dann in Kacheln holen und zusammensetzen.
+  const max = dienst.maxPx ?? 8192, sx = Math.ceil(w / max), sy = Math.ceil(h / max);
+  let roh;
+  try {
+    if (sx === 1 && sy === 1) roh = await abrufen(karte([x0, y0, x1, y1], w, h));
+    else {
+      const teile = [];
+      for (let j = 0; j < sy; j++) for (let i = 0; i < sx; i++) {
+        const px0 = Math.round((w * i) / sx), px1 = Math.round((w * (i + 1)) / sx);
+        const py0 = Math.round((h * j) / sy), py1 = Math.round((h * (j + 1)) / sy);
+        // Bildzeilen laufen von oben (Norden) nach unten, Mercator-y von unten nach oben.
+        const bx = [x0 + ((x1 - x0) * px0) / w, y1 - ((y1 - y0) * py1) / h, x0 + ((x1 - x0) * px1) / w, y1 - ((y1 - y0) * py0) / h];
+        teile.push({ input: await abrufen(karte(bx, px1 - px0, py1 - py0)), left: px0, top: py0 });
+      }
+      roh = await sharp({ create: { width: w, height: h, channels: 3, background: '#000' } }).composite(teile).jpeg({ quality: 95 }).toBuffer();
+    }
+  } catch (e) { throw new Error(`${o.id}: ${e?.message ?? e}`); }
   let bild = sharp(roh);
   if (aussen) {
     // Außerhalb der Landesgrenze liefert der Dienst Weiß — auf den dunklen Grund der Hülle setzen.
