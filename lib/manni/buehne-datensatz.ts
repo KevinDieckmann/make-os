@@ -63,6 +63,10 @@ export const BUEHNEN_DATENSATZ = {
   gesellschaft: { name: 'Gesellschaft', bereich: 'business', weg: f => WEG.unternehmen(f.kennung), worte: ['gesellschaft'] },
   // A6 (18.12.): Unternehmen — der Pflichten-Kalender EINER Gesellschaft (Kennung = Gesellschaft), ein Beschluss im Beschluss-Buch, die Unterlagen eines Vertrags.
   pflichten: { name: 'Pflichten', bereich: 'business', weg: f => WEG.schild('pflichten', f.kennung), worte: ['pflichten', 'pflichtenkalender', 'fristen'] },
+  // 19.12. (Abdeckung P5): Risiko-Register, Pflichtdokumente und Schutz (Marken · Domains · Versicherungen) EINER Gesellschaft (Kennung = Gesellschaft).
+  risiken: { name: 'Risiken', bereich: 'business', weg: f => WEG.schild('risiken', f.kennung), worte: ['risiken', 'risikoregister'] },
+  pflichtdokumente: { name: 'Pflichtdokumente', bereich: 'business', weg: f => WEG.schild('dokumente', f.kennung), worte: ['pflichtdokumente'] },
+  schutz: { name: 'Schutz', bereich: 'business', weg: f => WEG.schild('schutz', f.kennung), worte: ['schutz', 'schutzrechte', 'versicherungen'] },
   beschluss: { name: 'Beschluss', bereich: 'business', weg: f => WEG.beschluss(f.gesellschaft, f.kennung), worte: ['beschluss'] },
   vertrag: { name: 'Vertrag', bereich: 'business', weg: f => WEG.unterlagen(f.gesellschaft ?? '', f.kennung), worte: ['vertrag'] },
   // Rechnungen: die der Gesellschaften unter Finanzen › Business, die der Selbstständigkeit unter Privat (lib/finanzen/rechnung/server.ts `rechnungBereich`).

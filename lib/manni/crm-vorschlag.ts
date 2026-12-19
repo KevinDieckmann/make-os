@@ -63,6 +63,9 @@ export const VORSCHLAG_ARTEN = [
   // Kundengewinnung (22.10., Vorlagen der Prozesse — research/prozesse/VORLAGEN_KUNDENGEWINNUNG.md › 5.2 N4, N5, N6, N9, N10): Firmen-Stammdaten aus einer
   // Recherche, Lead parken, Mandat aus gewonnenem Deal, Kampagnen-Ergebnis, Anfrage aus einem Webhook — jeweils über den VORHANDENEN Schreibweg.
   'firma_felder', 'lead_parken', 'mandat_anlegen', 'kampagnen_ergebnis', 'anfrage_anlegen',
+  // Ablage (19.12., MANNI_ABDECKUNG.md › P1): Kontakt archivieren/zurückholen, Firma archivieren/zurückholen bzw. in den Papierkorb — dieselben Marken wie
+  // `ZeileAktionen` der Kartei (`archiviertAm`, `geloeschtAm`), nie endgültig. Ein Deal hat kein Archiv: dort ist es die Stufe geparkt/verloren (deal_aendern).
+  'kontakt_archivieren', 'firma_ablegen',
 ] as const;
 export type VorschlagArt = typeof VORSCHLAG_ARTEN[number];
 /** Arten, die nichts schreiben — Freigabe heißt „übernommen, zum Kopieren“, nichts wird versendet. */
@@ -78,7 +81,11 @@ const ART_TITEL: Record<VorschlagArt, string> = {
   segment: 'Segment anlegen', gaesteliste: 'Gästeliste vormerken', leistungstext: 'Leistungstext für ein Produkt', head_entscheiden: 'Head-Vorschlag entscheiden',
   produkt_anlegen: 'Produkt anlegen', produkt_preis: 'Preis eines Produkts ändern',
   firma_felder: 'Firma ergänzen', lead_parken: 'Lead parken', mandat_anlegen: 'Mandat anlegen', kampagnen_ergebnis: 'Kampagnen-Ergebnis festhalten', anfrage_anlegen: 'Anfrage übernehmen',
+  kontakt_archivieren: 'Kontakt archivieren', firma_ablegen: 'Firma ablegen',
 };
+/** Arten, die etwas aus den Listen nehmen — die Karte trägt die Rechteklasse `loeschen`: nur per Klick aus der eigenen Sitzung, nie per Wort oder Kanal. */
+export const ABLAGE_ARTEN: ReadonlySet<VorschlagArt> = new Set(['kontakt_archivieren', 'firma_ablegen']);
+export const ABLAGE_NUR_SITZUNG = 'Archivieren und Papierkorb nur per Klick aus der eigenen Sitzung — über einen Kanal wird nichts abgelegt.';
 
 /**
  * Felder, die „Karte ergänzen“ (Kundengewinnung, N4) an Kontakt bzw. Firma vorschlagen darf — Texte aus Recherche bzw. Agent (fremder Text: nur per Klick).
@@ -239,12 +246,30 @@ async function planen(art: VorschlagArt, i: Eingabe, s: CrmSicht, opt: { fremd?:
       if (text(i.naechster_schritt) && tagOk(i.faellig)) felder.naechsterSchritt = { text: text(i.naechster_schritt), datum: i.faellig };
       if (tagOk(i.erwartet_am)) felder.erwartetAm = i.erwartet_am;
       if (tagOk(i.wiedervorlage)) felder.wiedervorlage = i.wiedervorlage;
-      if (!Object.keys(felder).length) return fehlschlag('eingabe', 'Fehlgeschlagen: nichts zu ändern (stufe, grund, naechster_schritt+faellig, erwartet_am, wiedervorlage).');
+      // 19.12. (P1): Titel, Wert und Zuständig — dieselben Felder wie in der Deal-Akte. Der Wert nur so, wie die Person ihn nennt (Euro, ganze Beträge).
+      if (i.titel !== undefined) { const roh = String(i.titel ?? '').trim(); if (!roh || roh.length > 160) return fehlschlag('eingabe', 'Fehlgeschlagen: titel hat 1 bis 160 Zeichen.'); felder.titel = roh; }
+      if (i.wert_monat !== undefined || i.wert_einmalig !== undefined) {
+        const monat = Number(i.wert_monat), einmal = Number(i.wert_einmalig);
+        if (i.wert_monat !== undefined && i.wert_einmalig !== undefined) return fehlschlag('eingabe', 'Fehlgeschlagen: entweder wert_monat oder wert_einmalig.');
+        const betrag = i.wert_monat !== undefined ? monat : einmal;
+        if (!Number.isFinite(betrag) || betrag < 0 || betrag > 100_000_000) return fehlschlag('eingabe', 'Fehlgeschlagen: der Wert ist eine Zahl in Euro (0 oder mehr).');
+        const basis = i.wert_monat !== undefined ? 'monat' : 'einmalig';
+        // Gleiche Basis: Laufzeit und Einmal-Anteil des Deals bleiben (ein `teil` ersetzt das ganze Feld); der geplante Satz-Anteil gilt für den alten Betrag und fällt weg.
+        const { geplantBetrag: _g, geplantSatz: _s, ...rest } = (d.wert ?? {}) as Partial<typeof d.wert>;
+        felder.wert = rest.basis === basis ? { ...rest, betrag: Math.round(betrag), basis } : { betrag: Math.round(betrag), basis };
+      }
+      if (i.zustaendig !== undefined) {
+        const z = text(i.zustaendig, 20);
+        if (!teamIds().includes(z)) return fehlschlag('eingabe', `Fehlgeschlagen: zustaendig ist ${teamIds().join(', ')} (ein Deal hat genau eine zuständige Person).`);
+        felder.besitzer = z;
+      }
+      if (!Object.keys(felder).length) return fehlschlag('eingabe', 'Fehlgeschlagen: nichts zu ändern (stufe, grund, naechster_schritt+faellig, erwartet_am, wiedervorlage, titel, wert_monat/wert_einmalig, zustaendig).');
       const roh = (await rohCrm()).chancen.find(c => c.id === d.id);
       return {
         titel: `${ART_TITEL.deal_aendern}: ${kurz(d.titel, 60)}`, bezugId: `deal:${d.id}`,
-        vorher: [`Stufe ${d.stufe}`, d.naechsterSchritt && `nächster Schritt ${d.naechsterSchritt.datum}: ${d.naechsterSchritt.text}`, d.erwartetAm && `Entscheidung bis ${d.erwartetAm}`].filter(Boolean).join(' · '),
-        nachher: Object.entries(felder).map(([a, b]) => `${a} ${typeof b === 'object' ? `${(b as { datum: string }).datum}: ${(b as { text: string }).text}` : String(b)}`).join(' · '),
+        vorher: [`Stufe ${d.stufe}`, d.naechsterSchritt && `nächster Schritt ${d.naechsterSchritt.datum}: ${d.naechsterSchritt.text}`, d.erwartetAm && `Entscheidung bis ${d.erwartetAm}`,
+          felder.wert !== undefined && `Wert ${d.wert?.betrag ?? 0} € ${d.wert?.basis === 'monat' ? 'im Monat' : 'einmalig'}`, felder.besitzer !== undefined && `zuständig ${d.besitzer ?? '—'}`].filter(Boolean).join(' · '),
+        nachher: Object.entries(felder).map(([a, b]) => (a === 'wert' ? `Wert ${(b as { betrag: number }).betrag} € ${(b as { basis: string }).basis === 'monat' ? 'im Monat' : 'einmalig'}` : a === 'besitzer' ? `zuständig ${String(b)}` : `${a} ${typeof b === 'object' ? `${(b as { datum: string }).datum}: ${(b as { text: string }).text}` : String(b)}`)).join(' · '),
         eingabe: { art, dealId: d.id, felder, _stand: stand(roh), ...(d.firmaId ? { firmaId: d.firmaId } : {}) },
       };
     }
@@ -706,6 +731,40 @@ async function planen(art: VorschlagArt, i: Eingabe, s: CrmSicht, opt: { fremd?:
         eingabe: { art, kanal, text: t, ...(vorhanden ? { kontaktId: vorhanden.id } : { neu }) },
       };
     }
+    // ── Ablage (19.12., P1) ──
+    case 'kontakt_archivieren': {
+      const k = kontaktAus(s, i.kontakt); if (istFehler(k) || !k) return k ?? fehlschlag('eingabe', 'Fehlgeschlagen: kontakt fehlt.');
+      const zurueck = i.ziel === 'zurueck';
+      if (i.ziel !== undefined && i.ziel !== 'archiv' && !zurueck) return fehlschlag('eingabe', 'Fehlgeschlagen: ziel ist archiv oder zurueck — eine Person kommt nie in einen Papierkorb (Löschen ist endgültig und geht nur von Hand in der Kartei).');
+      if (zurueck ? !k.archiviertAm : !!k.archiviertAm) return fehlschlag('eingabe', zurueck ? 'Fehlgeschlagen: Die Person ist nicht archiviert.' : 'Fehlgeschlagen: Die Person ist schon archiviert.');
+      const deals = crm.chancen.filter(c => c.kontaktIds.includes(k.id)).length, mandate = crm.mandate.filter(m => m.kontaktIds.includes(k.id)).length;
+      return {
+        titel: `${zurueck ? 'Kontakt aus dem Archiv zurückholen' : ART_TITEL.kontakt_archivieren}: ${anzeigename(k)}`, bezugId: `kontakt:${k.id}`,
+        vorher: zurueck ? 'archiviert' : 'in der Kartei',
+        nachher: zurueck ? 'wieder in der Kartei' : `1 Person ins Archiv — aus der Kartei-Liste ausgeblendet, jederzeit zurückholbar; ${deals} Deal(s), ${mandate} Mandat(e), Segmente und Verlauf bleiben. Gelöscht wird nichts.`,
+        eingabe: { art, kontaktId: k.id, zurueck, _stand: stand(await rohKontakt(k.id)), ...(k.firmaId ? { firmaId: k.firmaId } : {}) },
+      };
+    }
+    case 'firma_ablegen': {
+      const ziel = String(i.ziel ?? 'archiv');
+      if (!['archiv', 'papierkorb', 'zurueck'].includes(ziel)) return fehlschlag('eingabe', 'Fehlgeschlagen: ziel ist archiv, papierkorb oder zurueck.');
+      const fi = firmaAus(s, i.firma); if (istFehler(fi) || !fi) return fi ?? fehlschlag('eingabe', 'Fehlgeschlagen: firma fehlt.');
+      if (ziel === 'zurueck' ? !fi.archiviertAm : ziel === 'archiv' && !!fi.archiviertAm) return fehlschlag('eingabe', ziel === 'zurueck' ? 'Fehlgeschlagen: Die Firma ist nicht archiviert.' : 'Fehlgeschlagen: Die Firma ist schon archiviert.');
+      const { PAPIERKORB_TAGE } = await import('@/lib/eintraege/sicher');
+      // Was an der Firma hängt — nur Anzahlen (die Personen-Zahl aus der Sicht: eingeschränkte zählen nicht mit, der Server prüft beim Ja am ganzen Bestand).
+      const personen = s.kontakte.filter(k => k.firmaId === fi.id).length, deals = crm.chancen.filter(c => c.firmaId === fi.id).length, mandate = crm.mandate.filter(m => m.firmaId === fi.id).length;
+      const dran = `${personen} Person(en), ${deals} Deal(s), ${mandate} Mandat(e)`;
+      if (ziel === 'papierkorb' && personen + deals + mandate > 0) return fehlschlag('sperre', `Nicht vorgeschlagen: An der Firma hängen noch ${dran} — im Papierkorb zeigten sie ins Leere. Archivieren (ziel archiv) blendet sie nur aus der Firmenliste aus.`);
+      const roh = (await rohCrm()).firmen.find(x => x.id === fi.id);
+      return {
+        titel: `${ziel === 'zurueck' ? 'Firma aus dem Archiv zurückholen' : ziel === 'papierkorb' ? 'Firma in den Papierkorb' : 'Firma archivieren'}: ${fi.name}`, bezugId: `firma:${fi.id}`,
+        vorher: fi.archiviertAm ? 'archiviert' : 'in der Firmenliste',
+        nachher: ziel === 'zurueck' ? 'wieder in der Firmenliste'
+          : ziel === 'papierkorb' ? `1 Firma in den Papierkorb — überall ausgeblendet, ${PAPIERKORB_TAGE} Tage wiederherstellbar (Kartei › Firmen › Papierkorb), danach endgültig weg. Es hängt nichts mehr an ihr.`
+            : `1 Firma ins Archiv — aus der Firmenliste ausgeblendet, jederzeit zurückholbar; ${dran} bleiben lesbar. Gelöscht wird nichts.`,
+        eingabe: { art, firmaId: fi.id, ziel, _stand: stand(roh) },
+      };
+    }
   }
 }
 
@@ -732,6 +791,8 @@ export async function crmVorschlag(input: Eingabe, _origin: string, person?: str
       werkzeug: CRM_VORSCHLAG_WERKZEUG, gruppe: 'crm', titel: p.titel, ...(p.vorher ? { vorher: p.vorher } : {}), nachher: p.nachher,
       // Häkchen je Feld bzw. Sammelfreigabe (22.10. spät, Prozesse M6) — nur aus einem Prozess-Schritt, lib/manni/crm-felder-wahl.ts.
       eingabe: { ...p.eingabe, ...(kontext?.uebernahme ? { _uebernahme: kontext.uebernahme } : {}) }, person, quelle: 'gespraech', bezug: { art: 'crm', id: p.bezugId },
+      // 19.12. (P1): Archiv/Papierkorb tragen die Rechteklasse der Wirkung — `freigabeWegPruefen` lässt sie dann nur per Klick aus der eigenen Sitzung zu.
+      ...(ABLAGE_ARTEN.has(art) ? { rechte: 'loeschen' } : {}),
       // Aus dem Agenten-Bereich (Durchstich 09.10.): „<Head>: …“ vorne — der Vorschlag zählt dann beim Head (Zähler, Annahmequote).
       ...(kontext?.herkunft || text(input.begruendung, 400) ? { anlass: [kontext?.herkunft, text(input.begruendung, 400)].filter(Boolean).join(' — ').slice(0, 600) } : {}),
     });
@@ -943,6 +1004,20 @@ async function ausfuehren(e: Eingabe, person: string, vid: string): Promise<Erge
     }
     case 'anfrage_anlegen':
       return aus(await innen('/api/crm/anfrage', 'POST', { aktion: 'anlegen', ...(e.kontaktId ? { kontaktId: e.kontaktId } : { neu: e.neu }), kanal: e.kanal, text: e.text }, person), 'Anfrage übernommen — Follow-up „Anfrage beantworten“ steht heute an. Versendet wurde nichts.');
+    // ── Ablage (19.12., P1): dieselben Marken wie die Zeilen-Aktionen der Kartei; die Zeit stempelt der Server (`ablageVomServer`), `null` leert das Feld. ──
+    case 'kontakt_archivieren': {
+      const r = await innen('/api/state/kontakte', 'PATCH', { ops: [{ op: 'teil', id: e.kontaktId, stand: e._stand, felder: { archiviertAm: e.zurueck === true ? null : new Date().toISOString() } }] }, person);
+      if (r.status === 409 && Array.isArray(r.json.konflikte)) return KONFLIKT;
+      return aus(r, e.zurueck === true ? 'Kontakt ist zurück in der Kartei.' : 'Kontakt archiviert — unter „Archiv“ zurückholbar; Deals, Segmente und Verlauf bleiben.');
+    }
+    case 'firma_ablegen': {
+      const jetzt = new Date().toISOString();
+      const felder = e.ziel === 'zurueck' ? { archiviertAm: null } : e.ziel === 'papierkorb' ? { geloeschtAm: jetzt } : { archiviertAm: jetzt };
+      const r = await innen('/api/crm/bestand', 'PATCH', { ops: [{ liste: 'firmen', op: 'teil', id: e.firmaId, stand: e._stand, felder }] }, person);
+      if (r.status === 409 && Array.isArray(r.json.konflikte)) return KONFLIKT;
+      if (r.status < 400 && Array.isArray(r.json.fehler) && r.json.fehler.length) return { ok: false, status: 409, fehler: (r.json.fehler as unknown[]).map(String).join(' · ') };
+      return aus(r, e.ziel === 'zurueck' ? 'Firma ist zurück in der Firmenliste.' : e.ziel === 'papierkorb' ? 'Firma im Papierkorb — dort wiederherstellbar, bis die Frist abläuft.' : 'Firma archiviert — unter „Archiv“ jederzeit zurückholbar.');
+    }
     default:
       return { ok: false, status: 400, fehler: 'Unbekannte Art — nichts übernommen.' };
   }
@@ -987,6 +1062,8 @@ export const CRM_STAPEL_ART: StapelArtFreigabe = {
     });
     if (!a.ok) return { ok: false, status: a.status, fehler: a.fehler };
     const v = a.v;
+    // 19.12. (P1): Archiv/Papierkorb nur per Klick aus der eigenen Sitzung (Rechteklasse `loeschen` an der Karte) — der Vorschlag bleibt offen.
+    if (ABLAGE_ARTEN.has(String(v.eingabe.art) as VorschlagArt) && opt?.sitzung !== true) { await loslassen(v.id); return { ok: false, status: 403, fehler: ABLAGE_NUR_SITZUNG }; }
     // „Ändern & freigeben“ gibt es für CRM-Vorschläge nicht — übernommen wird genau, was vorbereitet und geprüft wurde. Einzige Ausnahme (22.10. spät):
     // „Häkchen je Feld“ — dann nur die gewählten der vorbereiteten Felder (nie ein neuer Wert, lib/manni/crm-felder-wahl.ts).
     let eingabe = v.eingabe;

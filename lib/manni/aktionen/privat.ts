@@ -1,6 +1,477 @@
 // ─── Aktions-Katalog · Privat (19.12.) ─────────────────────────────────────────────
 // Teil-Liste des Katalogs (lib/manni/aktionen.ts). Gleiche Regeln: Route der Oberfläche, Felder, Wirkung, Vorschau — rein, client-sicher,
 // keine Namen/Beträge. Hilfen (`t`, `mitWert`) bei Bedarf hier lokal definieren, nicht aus aktionen.ts importieren (Kreis).
+//
+// Paket P6 „Privat“ (MANNI_ABDECKUNG.md): Erholung, Körper-Profil, Alltag · Rezept, Einkauf abhaken · Routine je Person · Familie (Dates, Themen,
+// Wünsche, Wertschätzung, Zielkarten, Familienrunde, Menschen) · Haushalt (Budget, Sparziele, Fixkosten). ALLE `bereich: 'privat'`:
+//   · vorbereitet NUR im Modus Privat (lib/manni/aktion-werkzeug.ts lehnt sie in jeder anderen Sicht ab), die Karte liegt im Privat-Fach;
+//   · ALLE `intern` — nichts davon geht an Dritte oder bewegt Geld (Budget, Sparziel und Fixkosten sind Planwerte der eigenen Buchführung);
+//   · Gesundheit (Art. 9, `PRIVAT_GESUNDHEIT`): vorbereitet nur mit der eigenen Einwilligung „An die KI geben“, geschrieben nur über die Route
+//     der Person selbst (Einwilligung (a) über `gesundheitSchreibSperre`, Dienstweg 403) — also nur auf ein Ja aus der eigenen Sitzung;
+//   · Felder mit „setzt das System“ füllt NUR der Server beim Vorbereiten (lib/manni/privat-aufloesen.ts: Person der Sitzung, Kennung und Stand
+//     aus dem Bestand, wie ihn ein Klick der Person liest) — was das Modell dort angibt, wird verworfen.
 import type { AktionDef } from './typen';
+import { WEG } from '@/lib/wege';
 
-export const AKTIONEN_PRIVAT: readonly AktionDef[] = [];
+const t = (v: unknown, n = 80) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
+const mitWert = <T extends Record<string, unknown>>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== '')) as Partial<T>;
+const SYSTEM = 'Setzt das System — nicht angeben';
+const UHR = /^([01]\d|2[0-3]):[0-5]\d$/;
+const zeilen = (v: unknown) => String(v ?? '').split(/\n|;/).map(z => z.trim()).filter(Boolean);
+const cent = (v: unknown) => Math.round(Number(v) * 100);
+
+/** Erholungs-Arten — dieselben Kennungen wie `ERHOLUNG_ARTEN` in lib/gesundheit/erholung.ts (Wächter prüft den Gleichlauf). */
+export const ERHOLUNG_ARTEN_IDS = ['mobility', 'dehnen', 'kraeftigung', 'atem', 'waerme', 'kaelte', 'massage', 'physio', 'spaziergang', 'mittagsruhe', 'bildschirmpause', 'eigene'] as const;
+/** Listen des Körper-Profils, die Manni vorbereiten darf (ohne `routinenHinweise` — die hängen an einer Routinen-Kennung der Oberfläche). */
+export const KOERPER_LISTEN_IDS = ['beschwerden', 'hebel', 'stufen', 'zusammenhaenge'] as const;
+export const REZEPT_GRENZEN = { zutaten: 40, zutat: 120, schritte: 20, schritt: 400 } as const;
+export const MENSCH_NOTIZ_MAX = 4000;
+
+/**
+ * Aktionen mit Gesundheitsdaten (Art. 9): nur mit der eigenen Einwilligung „An die KI geben“ vorbereitet (lib/manni/privat-aufloesen.ts) —
+ * und nie für eine andere Person (die Routen kennen kein „für“).
+ */
+export const PRIVAT_GESUNDHEIT: ReadonlySet<string> = new Set([
+  'erholung_einheit', 'erholung_ziel', 'erholung_fokus', 'erholung_programm', 'koerper_eintrag', 'koerper_leitsatz', 'alltag_einstellen',
+]);
+
+const dokument = (stand: string | undefined, ops: unknown[]) => ({ ...(stand ? { stand } : {}), ops });
+
+export const AKTIONEN_PRIVAT: readonly AktionDef[] = [
+  // ── Gesundheit › Erholung (PATCH /api/gesundheit/erholung, Stand des ganzen Bestands) ───────────────────────────────────────────
+  {
+    id: 'erholung_einheit', bereich: 'privat', titel: 'Erholung eintragen',
+    beschreibung: 'Trägt EINE erledigte Erholungs-Einheit der Person ein (Gesundheit › Erholung): Tag, Minuten, Art — optional zu einem ihrer Programme (Kennung aus routinen_lage teil „erholung“; je Programm und Tag zählt eine). Nur eigene Angaben der Person, kein Rat.',
+    route: '/api/gesundheit/erholung', methode: 'PATCH', wirkung: 'intern',
+    standDokument: { pfad: 'stand' },
+    felder: {
+      tag: { typ: 'datum', beschreibung: 'Tag JJJJ-MM-TT (heute, wenn die Person nichts sagt)' },
+      minuten: { typ: 'zahl', beschreibung: 'Dauer in Minuten (1–600, optional)' },
+      art: { typ: 'wahl', werte: ERHOLUNG_ARTEN_IDS, beschreibung: 'Art der Erholung (optional; mit Programm dessen Art)' },
+      programm: { typ: 'text', max: 90, beschreibung: 'Kennung des Programms (optional)' },
+      notiz: { typ: 'text', max: 1000, beschreibung: 'Kurze Notiz in Worten der Person (optional)' },
+    },
+    pflicht: ['tag'],
+    pruefen: f => (f.minuten !== undefined && (!Number.isInteger(f.minuten) || Number(f.minuten) < 1 || Number(f.minuten) > 600) ? 'minuten: ganze Zahl von 1 bis 600.' : null),
+    anfrage: (f, _k, stand) => dokument(stand, [{ op: 'einheit', einheit: mitWert({ tag: f.tag, programmId: f.programm, art: f.art, minuten: f.minuten, notiz: f.notiz }) }]),
+    vorschau: f => `${f.tag}${f.minuten ? ` · ${f.minuten} Min.` : ''}${f.art ? ` · ${t(f.art, 20)}` : ''}${f.programm ? ' · zum Programm' : ''}`,
+    zeigen: () => WEG.erholung(),
+  },
+  {
+    id: 'erholung_ziel', bereich: 'privat', titel: 'Erholungs-Ziel anlegen',
+    beschreibung: 'Legt ein Erholungs-Ziel der Person an (je Woche oder Monat: Zahl der Einheiten und/oder Minuten).',
+    route: '/api/gesundheit/erholung', methode: 'PATCH', wirkung: 'intern',
+    standDokument: { pfad: 'stand' },
+    felder: {
+      titel: { typ: 'text', max: 120, beschreibung: 'Kurzer Titel' },
+      zeitraum: { typ: 'wahl', werte: ['woche', 'monat'], beschreibung: 'Zeitraum' },
+      einheiten: { typ: 'zahl', beschreibung: 'Einheiten im Zeitraum (1–100)' },
+      minuten: { typ: 'zahl', beschreibung: 'Minuten im Zeitraum (1–10000)' },
+    },
+    pflicht: ['titel', 'zeitraum'],
+    pruefen: f => (f.einheiten === undefined && f.minuten === undefined ? 'Ein Ziel braucht einheiten oder minuten — frag nach.' : null),
+    anfrage: (f, _k, stand) => dokument(stand, [{ op: 'ziel', ziel: mitWert({ titel: f.titel, zeitraum: f.zeitraum, einheiten: f.einheiten, minuten: f.minuten }) }]),
+    vorschau: f => `„${t(f.titel)}“ · je ${f.zeitraum === 'monat' ? 'Monat' : 'Woche'}${f.einheiten ? ` · ${f.einheiten} Einheiten` : ''}${f.minuten ? ` · ${f.minuten} Min.` : ''}`,
+    zeigen: () => WEG.erholung(),
+  },
+  {
+    id: 'erholung_fokus', bereich: 'privat', titel: 'Fokus-Satz der Erholung setzen',
+    beschreibung: 'Setzt den Fokus-Satz der Person im Bereich Erholung (ein Satz in ihren Worten).',
+    route: '/api/gesundheit/erholung', methode: 'PATCH', wirkung: 'intern',
+    standDokument: { pfad: 'stand' },
+    felder: { text: { typ: 'text', max: 300, beschreibung: 'Der Satz' } },
+    pflicht: ['text'],
+    anfrage: (f, _k, stand) => dokument(stand, [{ op: 'fokus', text: f.text }]),
+    vorschau: f => `„${t(f.text, 120)}“`,
+    zeigen: () => WEG.erholung(),
+  },
+  {
+    id: 'erholung_programm', bereich: 'privat', titel: 'Erholungs-Programm anlegen',
+    beschreibung: 'Legt ein Erholungs-Programm der Person an (Name, optional Ziel, Art, wie oft je Woche). Übungen trägt die Person in der Oberfläche ein. Kein Therapie- oder Trainingsrat.',
+    route: '/api/gesundheit/erholung', methode: 'PATCH', wirkung: 'intern',
+    standDokument: { pfad: 'stand' },
+    felder: {
+      name: { typ: 'text', max: 120, beschreibung: 'Name des Programms' },
+      ziel: { typ: 'text', max: 300, beschreibung: 'Wofür (optional)' },
+      art: { typ: 'wahl', werte: ERHOLUNG_ARTEN_IDS, beschreibung: 'Art (optional)' },
+      proWoche: { typ: 'zahl', beschreibung: 'Wie oft je Woche (1–14, optional)' },
+    },
+    pflicht: ['name'],
+    pruefen: f => (f.proWoche !== undefined && (!Number.isInteger(f.proWoche) || Number(f.proWoche) < 1 || Number(f.proWoche) > 14) ? 'proWoche: ganze Zahl von 1 bis 14.' : null),
+    anfrage: (f, _k, stand) => dokument(stand, [{ op: 'programm', programm: mitWert({ name: f.name, ziel: f.ziel, art: f.art, proWoche: f.proWoche }) }]),
+    vorschau: f => `„${t(f.name)}“${f.proWoche ? ` · ${f.proWoche}× je Woche` : ''}`,
+    zeigen: () => WEG.erholung(),
+  },
+  // ── Gesundheit › Körper-Profil (PATCH /api/gesundheit/koerper) ────────────────────────────────────────────────────────────────
+  {
+    id: 'koerper_eintrag', bereich: 'privat', titel: 'Eintrag im Körper-Profil',
+    beschreibung: 'Legt im EIGENEN Körper-Profil der Person einen Eintrag an: liste „beschwerden“ (name, status, notiz, ton), „hebel“ (name, notiz), „stufen“ (name, phase, notiz, zustand) oder „zusammenhaenge“ (text). Nur in den Worten der Person; keine Diagnose, kein medizinischer Rat.',
+    route: '/api/gesundheit/koerper', methode: 'PATCH', wirkung: 'intern',
+    standDokument: { pfad: 'stand' },
+    felder: {
+      liste: { typ: 'wahl', werte: KOERPER_LISTEN_IDS, beschreibung: 'Liste des Profils' },
+      name: { typ: 'text', max: 120, beschreibung: 'Name (Pflicht außer bei zusammenhaenge)' },
+      text: { typ: 'text', max: 400, beschreibung: 'Der Satz (nur zusammenhaenge)' },
+      status: { typ: 'text', max: 60, beschreibung: 'Status (beschwerden, optional)' },
+      notiz: { typ: 'text', max: 1000, beschreibung: 'Notiz bzw. Beschreibung (optional)' },
+      ton: { typ: 'wahl', werte: ['gut', 'achtung', 'kritisch'], beschreibung: 'Einordnung der Person (beschwerden, optional)' },
+      phase: { typ: 'text', max: 60, beschreibung: 'Phase (stufen, optional)' },
+      zustand: { typ: 'wahl', werte: ['jetzt', 'danach', 'spaeter'], beschreibung: 'Wann (stufen, optional)' },
+    },
+    pflicht: ['liste'],
+    pruefen: f => (f.liste === 'zusammenhaenge' ? (f.text ? null : 'text fehlt (der Satz des Zusammenhangs).') : (f.name ? null : 'name fehlt.')),
+    anfrage: (f, _k, stand) => {
+      const eintrag = f.liste === 'zusammenhaenge' ? { text: f.text }
+        : f.liste === 'beschwerden' ? mitWert({ name: f.name, status: f.status, notiz: f.notiz, ton: f.ton })
+        : f.liste === 'stufen' ? mitWert({ name: f.name, phase: f.phase, beschreibung: f.notiz, zustand: f.zustand })
+        : mitWert({ name: f.name, notiz: f.notiz });
+      return dokument(stand, [{ op: 'eintrag', liste: f.liste, eintrag }]);
+    },
+    // Art. 9: die Karte nennt nur die Liste — den Inhalt zeigt erst die Oberfläche der Person (Titel im Stapel ohne Gesundheitsangabe).
+    vorschau: f => `Liste „${t(f.liste, 20)}“ · ein neuer Eintrag`,
+    zeigen: () => WEG.gesundheit(),
+  },
+  {
+    id: 'koerper_leitsatz', bereich: 'privat', titel: 'Leitsatz im Körper-Profil',
+    beschreibung: 'Setzt Leitsatz und/oder Hinweistext im EIGENEN Körper-Profil der Person (in ihren Worten).',
+    route: '/api/gesundheit/koerper', methode: 'PATCH', wirkung: 'intern',
+    standDokument: { pfad: 'stand' },
+    felder: {
+      leitsatz: { typ: 'text', max: 300, beschreibung: 'Leitsatz (optional)' },
+      hinweis: { typ: 'text', max: 1000, beschreibung: 'Hinweistext (optional)' },
+    },
+    pflicht: [],
+    pruefen: f => (f.leitsatz || f.hinweis ? null : 'leitsatz oder hinweis fehlt.'),
+    anfrage: (f, _k, stand) => dokument(stand, [{ op: 'felder', felder: mitWert({ leitsatz: f.leitsatz, hinweis: f.hinweis }) }]),
+    vorschau: f => [f.leitsatz && 'Leitsatz', f.hinweis && 'Hinweistext'].filter(Boolean).join(' und ') + ' neu gesetzt',
+    zeigen: () => WEG.gesundheit(),
+  },
+  // ── Gesundheit › Alltag: Schlaf-Hilfe, Essens-Orientierung (PATCH /api/gesundheit/alltag) ─────────────────────────────────────
+  {
+    id: 'alltag_einstellen', bereich: 'privat', titel: 'Schlaf-Hilfe und Alltag einstellen',
+    beschreibung: 'Stellt die Schlaf-Hilfe der Person ein (Aufstehzeit, Ziel-Aufstehzeit, Schlafziel in Stunden, Erinnerung, Handy-Hinweis) und/oder schaltet die Essens-Orientierung an/aus. Nur, was die Person gesagt hat; kein Schlaf- oder Ernährungsrat.',
+    route: '/api/gesundheit/alltag', methode: 'PATCH', wirkung: 'intern',
+    standDokument: { pfad: 'stand' },
+    felder: {
+      aufstehen: { typ: 'text', max: 5, beschreibung: 'Aufstehzeit heute HH:MM (optional)' },
+      aufstehenZiel: { typ: 'text', max: 5, beschreibung: 'Ziel-Aufstehzeit HH:MM (optional)' },
+      schlafziel: { typ: 'zahl', beschreibung: 'Schlafziel in Stunden, 4–12 (optional)' },
+      erinnerung: { typ: 'bool', beschreibung: 'Abend-Erinnerung an/aus (optional)' },
+      vorlaufMin: { typ: 'zahl', beschreibung: 'Vorlauf der Erinnerung in Minuten, 0–180 (optional)' },
+      handy: { typ: 'bool', beschreibung: 'Handy-Hinweis an/aus (optional)' },
+      essen: { typ: 'bool', beschreibung: 'Essens-Orientierung an/aus (optional)' },
+    },
+    pflicht: [],
+    pruefen: f => {
+      if (!Object.keys(f).length) return 'Nichts zu ändern — nenne mindestens eine Einstellung.';
+      for (const k of ['aufstehen', 'aufstehenZiel']) if (f[k] !== undefined && !UHR.test(String(f[k]))) return `${k}: bitte als HH:MM.`;
+      if (f.schlafziel !== undefined && (Number(f.schlafziel) < 4 || Number(f.schlafziel) > 12)) return 'schlafziel: 4 bis 12 Stunden.';
+      if (f.vorlaufMin !== undefined && (!Number.isInteger(f.vorlaufMin) || Number(f.vorlaufMin) < 0 || Number(f.vorlaufMin) > 180)) return 'vorlaufMin: ganze Zahl von 0 bis 180.';
+      return null;
+    },
+    anfrage: (f, _k, stand) => {
+      const schlaf = mitWert({ aufstehen: f.aufstehen, aufstehenZiel: f.aufstehenZiel, schlafziel: f.schlafziel, erinnerung: f.erinnerung, vorlaufMin: f.vorlaufMin, handy: f.handy });
+      return dokument(stand, [...(Object.keys(schlaf).length ? [{ op: 'schlaf', felder: schlaf }] : []), ...(typeof f.essen === 'boolean' ? [{ op: 'essen', orientierung: f.essen }] : [])]);
+    },
+    vorschau: f => [f.aufstehen && `Aufstehen ${f.aufstehen}`, f.aufstehenZiel && `Ziel ${f.aufstehenZiel}`, f.schlafziel !== undefined && `Schlafziel ${f.schlafziel} h`,
+      typeof f.erinnerung === 'boolean' && `Erinnerung ${f.erinnerung ? 'an' : 'aus'}`, f.vorlaufMin !== undefined && `Vorlauf ${f.vorlaufMin} Min.`,
+      typeof f.handy === 'boolean' && `Handy-Hinweis ${f.handy ? 'an' : 'aus'}`, typeof f.essen === 'boolean' && `Essens-Orientierung ${f.essen ? 'an' : 'aus'}`].filter(Boolean).join(' · '),
+    zeigen: () => WEG.gesundheit(),
+  },
+  // ── Ernährung & Einkauf (PATCH /api/state/ernaehrung) ────────────────────────────────────────────────────────────────────────
+  {
+    id: 'rezept_anlegen', bereich: 'privat', titel: 'Gericht in „Unsere Gerichte“ anlegen',
+    beschreibung: 'Legt ein Gericht mit Rezept in „Unsere Gerichte“ an: Name, Zutaten (eine je Zeile, „Zutat – Menge“), Zubereitung (ein Schritt je Zeile), optional Dauer, Portionen, Notiz. Nur, was die Person gesagt oder eingefügt hat — du erfindest kein Rezept (dafür gibt es den Rezept-Vorschlag der Oberfläche).',
+    route: '/api/state/ernaehrung', methode: 'PATCH', wirkung: 'intern',
+    felder: {
+      name: { typ: 'text', max: 120, beschreibung: 'Name des Gerichts' },
+      zutaten: { typ: 'text', max: 4000, beschreibung: 'Zutaten, eine je Zeile („Zutat – Menge“)' },
+      zubereitung: { typ: 'text', max: 8000, beschreibung: 'Schritte, einer je Zeile (optional)' },
+      dauerMin: { typ: 'zahl', beschreibung: 'Dauer in Minuten (optional)' },
+      portionen: { typ: 'zahl', beschreibung: 'Portionen 1–20 (optional, sonst 2)' },
+      notiz: { typ: 'text', max: 400, beschreibung: 'Eigene Notiz (optional)' },
+    },
+    pflicht: ['name'],
+    pruefen: f => {
+      const z = zeilen(f.zutaten), s = String(f.zubereitung ?? '').split('\n').map(x => x.trim()).filter(Boolean);
+      if (z.length > REZEPT_GRENZEN.zutaten) return `Höchstens ${REZEPT_GRENZEN.zutaten} Zutaten (${z.length}).`;
+      if (z.some(x => x.length > REZEPT_GRENZEN.zutat)) return `Eine Zutat hat mehr als ${REZEPT_GRENZEN.zutat} Zeichen.`;
+      if (s.length > REZEPT_GRENZEN.schritte) return `Höchstens ${REZEPT_GRENZEN.schritte} Schritte (${s.length}).`;
+      if (s.some(x => x.length > REZEPT_GRENZEN.schritt)) return `Ein Schritt hat mehr als ${REZEPT_GRENZEN.schritt} Zeichen.`;
+      if (f.dauerMin !== undefined && (Number(f.dauerMin) < 0 || Number(f.dauerMin) > 600)) return 'dauerMin: 0 bis 600.';
+      if (f.portionen !== undefined && (!Number.isInteger(f.portionen) || Number(f.portionen) < 1 || Number(f.portionen) > 20)) return 'portionen: ganze Zahl von 1 bis 20.';
+      return null;
+    },
+    anfrage: (f, kennung) => ({
+      ops: [{ liste: 'gerichte', op: 'upsert', eintrag: {
+        id: kennung, name: f.name, quelle: 'hand', favorit: false,
+        zutaten: zeilen(f.zutaten).map(z => { const m = /^(.{1,80}?)\s*[–—:]\s*(.{1,40})$/.exec(z); return m ? { name: m[1].trim(), menge: m[2].trim() } : { name: z.slice(0, 80), menge: z.length > 80 ? z.slice(80, 120) : '' }; }),
+        zubereitung: String(f.zubereitung ?? '').split('\n').map(x => x.replace(/^\s*(?:\d+[.)]|[-–•*])\s*/, '').trim()).filter(Boolean),
+        ...mitWert({ dauerMin: f.dauerMin, portionen: f.portionen, notiz: f.notiz }),
+      } }],
+    }),
+    vorschau: f => `„${t(f.name)}“ · ${zeilen(f.zutaten).length} Zutaten${f.dauerMin ? ` · ${f.dauerMin} Min.` : ''}`,
+    zeigen: (_f, kennung) => WEG.gericht(kennung),
+  },
+  {
+    id: 'einkauf_abhaken', bereich: 'privat', titel: 'Einkaufsposten abhaken',
+    beschreibung: 'Hakt EINEN Posten der gemeinsamen Einkaufsliste ab (oder nimmt den Haken zurück). Kennung aus einkauf_lage. Draufsetzen macht einkauf_setzen.',
+    route: '/api/state/ernaehrung', methode: 'PATCH', wirkung: 'intern',
+    felder: {
+      id: { typ: 'text', max: 40, beschreibung: 'Kennung des Postens' },
+      erledigt: { typ: 'bool', beschreibung: 'true = abgehakt (Vorgabe), false = wieder offen' },
+      postenText: { typ: 'text', max: 200, beschreibung: SYSTEM },
+    },
+    pflicht: ['id'],
+    anfrage: f => ({ ops: [{ liste: 'einkauf', op: 'upsert', eintrag: { id: f.id, erledigt: f.erledigt !== false } }] }),
+    vorschau: f => `${f.postenText ? `„${t(f.postenText)}“` : `Posten ${t(f.id, 40)}`} · ${f.erledigt === false ? 'wieder offen' : 'abgehakt'}`,
+    zeigen: () => WEG.ernaehrung(),
+  },
+  // ── Routine je Person (PATCH /api/state/routinen) ────────────────────────────────────────────────────────────────────────────
+  {
+    id: 'routine_privat_anlegen', bereich: 'privat', titel: 'Eigene Routine anlegen',
+    beschreibung: 'Legt eine PRIVATE Routine NUR für die Person selbst an (die andere Person sieht sie höchstens als „Belegt“): Name, Tageszeit, Kategorie (gesundheit · erholung · leben), Dauer. Täglich; den Rhythmus verfeinert die Person in der Oberfläche. Eine gemeinsame Routine legt routine_anlegen an; abhaken macht hake_routine.',
+    route: '/api/state/routinen', methode: 'PATCH', wirkung: 'intern',
+    felder: {
+      label: { typ: 'text', max: 120, beschreibung: 'Name der Routine' },
+      wann: { typ: 'wahl', werte: ['morgen', 'tag', 'abend'], beschreibung: 'Tageszeit' },
+      kategorie: { typ: 'wahl', werte: ['gesundheit', 'erholung', 'leben'], beschreibung: 'Kategorie (Vorgabe leben)' },
+      dauerMin: { typ: 'zahl', beschreibung: 'Dauer in Minuten, 5–120 (Vorgabe 15)' },
+      owner: { typ: 'text', max: 40, beschreibung: SYSTEM },
+    },
+    pflicht: ['label', 'wann'],
+    pruefen: f => (f.dauerMin !== undefined && (!Number.isInteger(f.dauerMin) || Number(f.dauerMin) < 5 || Number(f.dauerMin) > 120) ? 'dauerMin: ganze Zahl von 5 bis 120.' : null),
+    anfrage: (f, kennung) => ({ ops: [{ op: 'upsert', eintrag: { id: kennung, label: f.label, wann: f.wann, kategorie: f.kategorie ?? 'leben', dauerMin: f.dauerMin ?? 15, aktiv: true, space: 'privat', owner: f.owner } }] }),
+    vorschau: f => `„${t(f.label)}“ · ${f.wann === 'morgen' ? 'morgens' : f.wann === 'abend' ? 'abends' : 'tagsüber'} · nur für dich`,
+    zeigen: (_f, kennung) => WEG.routine(kennung),
+  },
+  // ── Familie & Partnerschaft (PATCH /api/familie) ─────────────────────────────────────────────────────────────────────────────
+  {
+    id: 'familie_date', bereich: 'privat', titel: 'Date planen',
+    beschreibung: 'Plant ein Date (Familie & Partnerschaft): Titel und Tag; optional aus einer Date-Idee (Kennung aus familie_lage teil „listen“). Den Kalender-Termin legt die Oberfläche bzw. termin_vorbereiten an.',
+    route: '/api/familie', methode: 'PATCH', wirkung: 'intern',
+    felder: {
+      titel: { typ: 'text', max: 200, beschreibung: 'Was ihr vorhabt' },
+      datum: { typ: 'datum', beschreibung: 'Tag JJJJ-MM-TT' },
+      idee: { typ: 'text', max: 60, beschreibung: 'Kennung der Date-Idee (optional)' },
+      neuesErlebnis: { typ: 'bool', beschreibung: 'Etwas, das ihr noch nie gemacht habt (optional)' },
+      planer: { typ: 'text', max: 40, beschreibung: SYSTEM },
+    },
+    pflicht: ['titel', 'datum'],
+    anfrage: (f, kennung) => ({ ops: [{ liste: 'dates', op: 'upsert', eintrag: { id: kennung, titel: f.titel, ideeId: f.idee ?? null, datum: f.datum, planer: f.planer, status: 'geplant', neuesErlebnis: f.neuesErlebnis === true, nachklang: [] } }] }),
+    vorschau: f => `„${t(f.titel)}“ am ${f.datum}`,
+    zeigen: () => WEG.familie(),
+  },
+  {
+    id: 'familie_date_status', bereich: 'privat', titel: 'Date abschließen',
+    beschreibung: 'Setzt ein geplantes Date auf „stattgefunden“ oder „abgesagt“ (Kennung aus familie_lage).',
+    route: '/api/familie', methode: 'PATCH', wirkung: 'intern',
+    felder: {
+      id: { typ: 'text', max: 60, beschreibung: 'Kennung des Dates' },
+      status: { typ: 'wahl', werte: ['stattgefunden', 'abgesagt'], beschreibung: 'Neuer Status' },
+    },
+    pflicht: ['id', 'status'],
+    stand: { liste: 'familie.dates', feld: 'stand', idFeld: 'id' },
+    anfrage: (f, _k, stand) => ({ ops: [{ liste: 'dates', op: 'teil', id: f.id, felder: { status: f.status }, ...(stand ? { stand } : {}) }] }),
+    vorschau: f => `→ ${t(f.status, 20)}`,
+    zeigen: () => WEG.familie(),
+  },
+  {
+    id: 'familie_wertschaetzung', bereich: 'privat', titel: 'Wertschätzung festhalten',
+    beschreibung: 'Hält eine Wertschätzung der Person an die andere Person des Haushalts fest (Text in ihren Worten, optional „warum es mir wichtig war“). Die andere Person sieht sie in Familie & Partnerschaft und bekommt einen Hinweis in der Glocke.',
+    route: '/api/familie', methode: 'PATCH', wirkung: 'intern',
+    felder: {
+      text: { typ: 'text', max: 600, beschreibung: 'Wofür — in den Worten der Person' },
+      warum: { typ: 'text', max: 600, beschreibung: 'Warum es wichtig war (optional)' },
+      an: { typ: 'text', max: 40, beschreibung: SYSTEM },
+      datum: { typ: 'datum', beschreibung: SYSTEM },
+    },
+    pflicht: ['text'],
+    anfrage: (f, kennung) => ({ ops: [{ liste: 'wertschaetzungen', op: 'upsert', eintrag: { id: kennung, an: f.an, text: f.text, datum: f.datum, ...mitWert({ warum: f.warum }) } }] }),
+    vorschau: f => `an die andere Person: „${t(f.text, 120)}“`,
+    zeigen: () => WEG.familie(),
+  },
+  {
+    id: 'familie_thema', bereich: 'privat', titel: 'Thema fürs Paar-Gespräch',
+    beschreibung: 'Setzt ein Thema auf die Liste für das nächste Paar-Gespräch (Titel; Art: loesbar · dauerhaft · unklar). nurIch = nur für die Person sichtbar.',
+    route: '/api/familie', methode: 'PATCH', wirkung: 'intern',
+    felder: {
+      titel: { typ: 'text', max: 200, beschreibung: 'Das Thema' },
+      art: { typ: 'wahl', werte: ['loesbar', 'dauerhaft', 'unklar'], beschreibung: 'Art (Vorgabe unklar)' },
+      nurIch: { typ: 'bool', beschreibung: 'Nur für die Person sichtbar (optional)' },
+    },
+    pflicht: ['titel'],
+    anfrage: (f, kennung) => ({ ops: [{ liste: 'themen', op: 'upsert', eintrag: { id: kennung, titel: f.titel, art: f.art ?? 'unklar', status: 'offen', hut: 'privat', sichtbarkeit: f.nurIch === true ? 'nur-ich' : 'paar' } }] }),
+    vorschau: f => `„${t(f.titel)}“${f.nurIch === true ? ' · nur für dich' : ''}`,
+    zeigen: () => WEG.familie(),
+  },
+  {
+    id: 'familie_wunsch', bereich: 'privat', titel: 'Wunsch festhalten',
+    beschreibung: 'Hält einen Wunsch der Person fest (Familie & Partnerschaft › Wünsche): Text, Kategorie alltag · zeit · naehe · erlebnis · geschenk. nurIch = nur für die Person sichtbar.',
+    route: '/api/familie', methode: 'PATCH', wirkung: 'intern',
+    felder: {
+      text: { typ: 'text', max: 300, beschreibung: 'Der Wunsch' },
+      kategorie: { typ: 'wahl', werte: ['alltag', 'zeit', 'naehe', 'erlebnis', 'geschenk'], beschreibung: 'Kategorie (Vorgabe alltag)' },
+      nurIch: { typ: 'bool', beschreibung: 'Nur für die Person sichtbar (optional)' },
+    },
+    pflicht: ['text'],
+    anfrage: (f, kennung) => ({ ops: [{ liste: 'wuensche', op: 'upsert', eintrag: { id: kennung, text: f.text, kategorie: f.kategorie ?? 'alltag', status: 'offen', sichtbarkeit: f.nurIch === true ? 'nur-ich' : 'paar' } }] }),
+    vorschau: f => `„${t(f.text, 120)}“${f.nurIch === true ? ' · nur für dich' : ''}`,
+    zeigen: () => WEG.familie(),
+  },
+  // ── Menschen: Kontakte privat (Liste `menschen` der Familie — die Seite „Menschen“) ──────────────────────────────────────────
+  {
+    id: 'mensch_anlegen', bereich: 'privat', titel: 'Menschen anlegen (Kontakte privat)',
+    beschreibung: 'Legt einen privaten Kontakt an (Familie › Menschen): Name, Rolle (kind · eltern · geschwister · freund · sonstig), optional Geburtstag (TT.MM. oder JJJJ-MM-TT), „melden alle n Tage“, Notiz. Nur, was die Person gesagt hat.',
+    route: '/api/familie', methode: 'PATCH', wirkung: 'intern',
+    felder: {
+      name: { typ: 'text', max: 120, beschreibung: 'Name' },
+      rolle: { typ: 'wahl', werte: ['kind', 'eltern', 'geschwister', 'freund', 'sonstig'], beschreibung: 'Rolle (Vorgabe freund)' },
+      geburtstag: { typ: 'text', max: 10, beschreibung: 'Geburtstag TT.MM. oder JJJJ-MM-TT (optional)' },
+      kontaktAlleTage: { typ: 'zahl', beschreibung: 'Melden alle n Tage, 1–730 (optional)' },
+      notiz: { typ: 'text', max: 2000, beschreibung: 'Notiz (optional)' },
+    },
+    pflicht: ['name'],
+    pruefen: f => {
+      if (f.geburtstag !== undefined && !/^(\d{2}\.\d{2}\.|\d{4}-\d{2}-\d{2})$/.test(String(f.geburtstag))) return 'geburtstag: TT.MM. oder JJJJ-MM-TT.';
+      if (f.kontaktAlleTage !== undefined && (!Number.isInteger(f.kontaktAlleTage) || Number(f.kontaktAlleTage) < 1 || Number(f.kontaktAlleTage) > 730)) return 'kontaktAlleTage: ganze Zahl von 1 bis 730.';
+      return null;
+    },
+    anfrage: (f, kennung) => ({ ops: [{ liste: 'menschen', op: 'upsert', eintrag: { id: kennung, name: f.name, rolle: f.rolle ?? 'freund', geburtstag: f.geburtstag ?? null, kontaktAlleTage: f.kontaktAlleTage ?? null, letzterKontakt: null, notiz: f.notiz ?? '' } }] }),
+    vorschau: f => `„${t(f.name)}“ · ${t(f.rolle ?? 'freund', 20)}`,
+    zeigen: () => WEG.menschen(),
+  },
+  {
+    id: 'mensch_notiz', bereich: 'privat', titel: 'Zu einem Menschen notieren',
+    beschreibung: 'Hängt eine Notiz an einen privaten Kontakt (Kennung aus familie_lage teil „menschen“) und/oder vermerkt „heute Kontakt gehabt“. Die bisherige Notiz bleibt stehen — die neue Zeile kommt mit Datum dazu.',
+    route: '/api/familie', methode: 'PATCH', wirkung: 'intern',
+    felder: {
+      id: { typ: 'text', max: 60, beschreibung: 'Kennung des Menschen' },
+      notiz: { typ: 'text', max: 1000, beschreibung: 'Was notiert werden soll (optional)' },
+      kontaktHeute: { typ: 'bool', beschreibung: 'true = heute Kontakt gehabt (optional)' },
+      notizGanz: { typ: 'text', max: MENSCH_NOTIZ_MAX, beschreibung: SYSTEM },
+      heute: { typ: 'datum', beschreibung: SYSTEM },
+    },
+    pflicht: ['id'],
+    pruefen: f => (f.notiz || f.kontaktHeute === true ? null : 'notiz oder kontaktHeute fehlt.'),
+    stand: { liste: 'familie.menschen', feld: 'stand', idFeld: 'id' },
+    anfrage: (f, _k, stand) => ({ ops: [{ liste: 'menschen', op: 'teil', id: f.id, felder: { ...(f.notiz ? { notiz: f.notizGanz } : {}), ...(f.kontaktHeute === true ? { letzterKontakt: f.heute } : {}) }, ...(stand ? { stand } : {}) }] }),
+    vorschau: f => [f.notiz && `Notiz: „${t(f.notiz, 120)}“`, f.kontaktHeute === true && 'heute Kontakt gehabt'].filter(Boolean).join(' · '),
+    zeigen: () => WEG.menschen(),
+  },
+  // ── Ziele & Zukunft, Familienrunde (PATCH /api/familie/zukunft · /api/familie/runde) ─────────────────────────────────────────
+  {
+    id: 'zielkarte_anlegen', bereich: 'privat', titel: 'Zielkarte anlegen',
+    beschreibung: 'Legt eine Zielkarte an (Familie › Ziele & Zukunft): Titel, Art gemeinsam · meins (persönlich, nur für die Person) · familie · neues; optional das erwartete Hindernis. Die Grenzen (höchstens drei aktive gemeinsame, ein aktives persönliches) prüft der Server.',
+    route: '/api/familie/zukunft', methode: 'PATCH', wirkung: 'intern',
+    felder: {
+      titel: { typ: 'text', max: 160, beschreibung: 'Das Ziel' },
+      art: { typ: 'wahl', werte: ['gemeinsam', 'meins', 'familie', 'neues'], beschreibung: 'Art (Vorgabe gemeinsam)' },
+      hindernis: { typ: 'text', max: 300, beschreibung: 'Was dazwischenkommen kann (optional)' },
+    },
+    pflicht: ['titel'],
+    anfrage: (f, kennung) => ({ ops: [{ bereich: 'zielkarten', op: 'upsert', eintrag: { id: kennung, titel: f.titel, art: f.art ?? 'gemeinsam', ...mitWert({ hindernis: f.hindernis }) } }] }),
+    vorschau: f => `„${t(f.titel)}“ · ${f.art === 'meins' ? 'persönlich' : t(f.art ?? 'gemeinsam', 12)}`,
+    zeigen: () => WEG.familie(),
+  },
+  {
+    id: 'zielkarte_fortschritt', bereich: 'privat', titel: 'Fortschritt einer Zielkarte',
+    beschreibung: 'Setzt den Fortschritt (0–100, Selbstauskunft der Person) einer Zielkarte (Kennung aus familie_lage teil „zukunft“).',
+    route: '/api/familie/zukunft', methode: 'PATCH', wirkung: 'intern',
+    felder: {
+      id: { typ: 'text', max: 80, beschreibung: 'Kennung der Zielkarte' },
+      fortschritt: { typ: 'zahl', beschreibung: '0 bis 100' },
+    },
+    pflicht: ['id', 'fortschritt'],
+    pruefen: f => (Number(f.fortschritt) < 0 || Number(f.fortschritt) > 100 ? 'fortschritt: 0 bis 100.' : null),
+    stand: { liste: 'zielkarten', feld: 'stand', idFeld: 'id' },
+    anfrage: (f, _k, stand) => ({ ops: [{ bereich: 'zielkarten', op: 'upsert', eintrag: { id: f.id, fortschritt: f.fortschritt }, ...(stand ? { stand } : {}) }] }),
+    vorschau: f => `→ ${Math.round(Number(f.fortschritt))} %`,
+    zeigen: () => WEG.familie(),
+  },
+  {
+    id: 'familienrunde_festhalten', bereich: 'privat', titel: 'Familienrunde festhalten',
+    beschreibung: 'Hält eine Familienrunde fest: je Aufruf EIN Beitrag (wer am Tisch — so, wie die Person es sagt —, schönster Moment und/oder Wunsch für die nächste Woche) und/oder eine Notiz. Weitere Beiträge ergänzt die Person in der Oberfläche.',
+    route: '/api/familie/runde', methode: 'PATCH', wirkung: 'intern',
+    felder: {
+      datum: { typ: 'datum', beschreibung: 'Tag der Runde (Vorgabe heute)' },
+      wer: { typ: 'text', max: 40, beschreibung: 'Wer erzählt hat (optional)' },
+      highlight: { typ: 'text', max: 300, beschreibung: 'Schönster Moment der Woche (optional)' },
+      wunsch: { typ: 'text', max: 300, beschreibung: 'Wunsch für die nächste Woche (optional)' },
+      notiz: { typ: 'text', max: 600, beschreibung: 'Notiz zur Runde (optional)' },
+    },
+    pflicht: [],
+    pruefen: f => (f.highlight || f.wunsch || f.notiz ? null : 'Die Runde ist leer — ein Highlight, ein Wunsch oder eine Notiz genügt.'),
+    anfrage: (f, kennung) => ({ op: 'upsert', eintrag: { id: kennung, ...mitWert({ datum: f.datum, notiz: f.notiz }), ...(f.highlight || f.wunsch ? { beitraege: [{ wer: f.wer ?? '', highlight: f.highlight ?? '', wunsch: f.wunsch ?? '' }] } : {}) } }),
+    vorschau: f => [f.datum, f.highlight && 'ein schönster Moment', f.wunsch && 'ein Wunsch', f.notiz && 'eine Notiz'].filter(Boolean).join(' · '),
+    zeigen: () => WEG.familie(),
+  },
+  // ── Haushalt: Budget, Sparziele, Fixkosten (private Finanzen — die Routen prüfen den Zugang der Person) ──────────────────────
+  {
+    id: 'haushalt_budget', bereich: 'privat', titel: 'Monatsbudget einer Kategorie',
+    beschreibung: 'Setzt das Monatsbudget einer Haushalts-Kategorie (Name der Kategorie wie in haushalt_stand; Betrag in Euro, 0 = kein Budget). Ein Planwert der eigenen Buchführung — es wird nichts überwiesen.',
+    route: '/api/haushalt', methode: 'PATCH', wirkung: 'intern',
+    felder: {
+      kategorie: { typ: 'text', max: 80, beschreibung: 'Name der Kategorie' },
+      betrag: { typ: 'zahl', beschreibung: 'Budget je Monat in Euro (0 = keins)' },
+      katId: { typ: 'text', max: 80, beschreibung: SYSTEM },
+      katTyp: { typ: 'wahl', werte: ['ausgabe', 'einnahme', 'umbuchung'], beschreibung: SYSTEM },
+      katSortierung: { typ: 'zahl', beschreibung: SYSTEM },
+      zeilenStand: { typ: 'zahl', beschreibung: SYSTEM },
+    },
+    pflicht: ['kategorie', 'betrag'],
+    pruefen: f => (Number(f.betrag) < 0 || Number(f.betrag) > 1_000_000 ? 'betrag: 0 bis 1.000.000 Euro.' : null),
+    anfrage: f => ({ teil: 'kategorien', ops: [{ op: 'upsert', stand: f.zeilenStand, eintrag: { id: f.katId, name: f.kategorie, typ: f.katTyp, sortierung: f.katSortierung, monatsbudget: Number(f.betrag) > 0 ? cent(f.betrag) : null } }] }),
+    vorschau: f => `„${t(f.kategorie)}“ · ${Number(f.betrag) > 0 ? `${Number(f.betrag).toLocaleString('de-DE')} € je Monat` : 'kein Budget'}`,
+    zeigen: () => WEG.privat('fixkosten'),
+  },
+  {
+    id: 'sparziel_anlegen', bereich: 'privat', titel: 'Sparziel anlegen',
+    beschreibung: 'Legt ein Sparziel des Haushalts an: Titel, Zielbetrag in Euro, optional schon gespart, bis wann, Rate im Monat, Notiz. Ein Planwert — es wird nichts überwiesen.',
+    route: '/api/haushalt/sparziele', methode: 'PATCH', wirkung: 'intern',
+    felder: {
+      titel: { typ: 'text', max: 120, beschreibung: 'Wofür gespart wird' },
+      zielBetrag: { typ: 'zahl', beschreibung: 'Zielbetrag in Euro (> 0)' },
+      bisher: { typ: 'zahl', beschreibung: 'Schon gespart in Euro (optional)' },
+      bis: { typ: 'datum', beschreibung: 'Bis wann JJJJ-MM-TT (optional)' },
+      monatlich: { typ: 'zahl', beschreibung: 'Geplante Rate im Monat in Euro (optional)' },
+      notiz: { typ: 'text', max: 1000, beschreibung: 'Notiz (optional)' },
+    },
+    pflicht: ['titel', 'zielBetrag'],
+    pruefen: f => (Number(f.zielBetrag) <= 0 ? 'zielBetrag: mehr als 0 Euro.' : null),
+    // Die Kennung der Karte (`mk-<uuid>`) wird zur Sparziel-Kennung `sz-<uuid>` — ein wiederholtes Ja legt keine zweite Zeile an.
+    anfrage: (f, kennung) => ({ ops: [{ op: 'anlegen', id: `sz-${kennung.replace(/^[a-z]+-/, '')}`, titel: f.titel, zielBetrag: f.zielBetrag, ...mitWert({ bisher: f.bisher, bis: f.bis, monatlich: f.monatlich, notiz: f.notiz }) }] }),
+    vorschau: f => `„${t(f.titel)}“ · Ziel ${Number(f.zielBetrag).toLocaleString('de-DE')} €${f.bis ? ` bis ${f.bis}` : ''}${f.monatlich ? ` · ${Number(f.monatlich).toLocaleString('de-DE')} € im Monat` : ''}`,
+    zeigen: () => WEG.privat('fixkosten'),
+  },
+  {
+    id: 'sparziel_einzahlen', bereich: 'privat', titel: 'Im Sparziel vermerken',
+    beschreibung: 'Vermerkt an einem Sparziel einen gesparten Betrag in Euro (Sparziel mit Titel oder Kennung nennen — wird nachgeschlagen, mehrdeutig → nachfragen). Nur ein Vermerk der eigenen Buchführung — es wird nichts überwiesen.',
+    route: '/api/haushalt/sparziele', methode: 'PATCH', wirkung: 'intern',
+    felder: {
+      ziel: { typ: 'text', max: 120, beschreibung: 'Sparziel: Titel oder Kennung' },
+      betrag: { typ: 'zahl', beschreibung: 'Betrag in Euro (> 0)' },
+      zielId: { typ: 'text', max: 60, beschreibung: SYSTEM },
+      zielStand: { typ: 'text', max: 80, beschreibung: SYSTEM },
+    },
+    pflicht: ['ziel', 'betrag'],
+    pruefen: f => (Number(f.betrag) <= 0 ? 'betrag: mehr als 0 Euro.' : null),
+    anfrage: f => ({ ops: [{ op: 'einzahlen', id: f.zielId, stand: f.zielStand, betrag: f.betrag }] }),
+    vorschau: f => `„${t(f.ziel)}“ · +${Number(f.betrag).toLocaleString('de-DE')} €`,
+    zeigen: () => WEG.privat('fixkosten'),
+  },
+  {
+    id: 'fixkosten_markieren', bereich: 'privat', titel: 'Fixkosten markieren',
+    beschreibung: 'Markiert alle Buchungen eines Empfängers als Fixkosten (oder nimmt die Marke zurück) und setzt den Turnus: monatlich · quartal · halbjahr · jahr · unregelmaessig. Empfänger so, wie er in haushalt_buchungen steht.',
+    route: '/api/haushalt/aktion', methode: 'POST', wirkung: 'intern',
+    felder: {
+      name: { typ: 'text', max: 120, beschreibung: 'Empfänger der Buchungen' },
+      an: { typ: 'bool', beschreibung: 'true = Fixkosten (Vorgabe), false = keine Fixkosten mehr' },
+      turnus: { typ: 'wahl', werte: ['monatlich', 'quartal', 'halbjahr', 'jahr', 'unregelmaessig'], beschreibung: 'Turnus (Vorgabe monatlich)' },
+    },
+    pflicht: ['name'],
+    anfrage: f => ({ aktion: 'fixkosten', name: f.name, an: f.an !== false, turnus: f.turnus ?? 'monatlich' }),
+    vorschau: f => `„${t(f.name)}“ · ${f.an === false ? 'keine Fixkosten mehr' : `Fixkosten, ${t(f.turnus ?? 'monatlich', 16)}`}`,
+    zeigen: () => WEG.privat('fixkosten'),
+  },
+];

@@ -26,6 +26,17 @@ export interface AktionDef {
    * Liste `liste` (Pfad mit Punkt, z. B. `a.b`), Eintrag mit `id === felder[idFeld]`, Feld `feld`.
    */
   stand?: { liste: string; feld: 'stand' | 'fassung'; idFeld: string; abfrage?: string };
+  /**
+   * 19.12. (Abdeckung Finanzen): Stand des GANZEN Bestands statt eines Eintrags — für Routen, die einen Dokument-Stand prüfen (Finanzplanung
+   * `basisStand`, Buchungs-Regeln `stand`). GET derselben Route (mit `abfrage` der Aktion), `pfad` mit Punkt (z. B. `dokument.stand`). Wie bei
+   * `stand`: beim Vorbereiten festgehalten, beim Ja mitgeschickt (geändert → 409), ohne festgehaltenen Stand wird nichts ausgeführt.
+   */
+  standDokument?: { pfad: string };
+  /**
+   * 19.12. (Abdeckung Finanzen): Abfrage-Teil der Adresse — beim SCHREIBEN und beim Lesen des Stands (z. B. `sicht=business`: die Route filtert
+   * dann serverseitig auf den Business-Teil, Privates → 403/404). Ein `stand.abfrage` geht für das Lesen vor.
+   */
+  abfrage?: string;
   /** Der Körper der Anfrage — genau wie die Oberfläche ihn schickt. `kennung` ist bei der Vorbereitung fest vergeben (wiederholbar). */
   anfrage: (f: Readonly<Record<string, unknown>>, kennung: string, stand?: string) => Record<string, unknown>;
   vorschau: (f: Readonly<Record<string, unknown>>) => string;

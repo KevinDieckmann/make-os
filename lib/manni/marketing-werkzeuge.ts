@@ -143,11 +143,125 @@ const netzwerkErinnerung: Lauf = async (i, _o, p, k) => {
   return `Netzwerk-Erinnerung an kontakt=${kt.id} am ${faellig} angelegt${fid ? ` (${fid})` : ''}. Gemeldet wird nichts — es ist ein Follow-up der Person.`;
 };
 
+// ─── 19.12. (Abdeckung P2, MANNI_ABDECKUNG.md): `marketing_stand` — die Kennungen für die Aktionen aus lib/manni/aktionen/marketing.ts ─────────────
+// Gelesen wird wie ein Klick der Person über die GET der Oberfläche (Kopf `x-make-user`, kein Dienstschlüssel): dieselben Tore, dieselbe Sicht,
+// dasselbe Lese-Protokoll — ein Team-Konto ohne Inhalte bekommt 403, ein Konto „nur Business“ nur Entwürfe, ein fremder Haushalt nichts.
+// Zurück gehen NUR Kennungen, Zahlen, Zustände und selbst vergebene Namen (Leadkanal, Vertragsvorlage) — kein Text Dritter (keine Vertragspartner,
+// keine Kommentare, keine Gäste-Namen): das Gespräch bleibt „nicht fremd gelesen“.
+export const MARKETING_STAND = 'marketing_stand';
+export const STAND_TEILE = ['planung', 'vertraege', 'newsletter', 'werkstatt', 'community', 'gaeste', 'kundenlink'] as const;
+type StandTeil = typeof STAND_TEILE[number];
+type RoutenHandler = (req: Request, ctx: { params: Promise<Record<string, string>> }) => Promise<Response>;
+const STAND_ROUTEN: Record<string, () => Promise<Record<string, unknown>>> = {
+  '/api/crm/planung': () => import('@/app/api/crm/planung/route'),
+  '/api/vertraege': () => import('@/app/api/vertraege/route'),
+  '/api/vertraege/vorlagen': () => import('@/app/api/vertraege/vorlagen/route'),
+  '/api/crm/bestand': () => import('@/app/api/crm/bestand/route'),
+  '/api/brevo/newsletter': () => import('@/app/api/brevo/newsletter/route'),
+  '/api/social/werkstatt': () => import('@/app/api/social/werkstatt/route'),
+  '/api/social/community': () => import('@/app/api/social/community/route'),
+  '/api/fulfillment/kunde': () => import('@/app/api/fulfillment/kunde/route'),
+};
+type Gelesen = { ok: true; json: Record<string, unknown> } | { ok: false; status: number; fehler: string };
+/** Eine Route der Oberfläche im Prozess lesen — wie ein Klick der Person. `body` nur für die lesende Rückfrage „Empfänger“ des Newsletters. */
+async function wieKlickLesen(pfad: string, person: string, abfrage = '', body?: Record<string, unknown>): Promise<Gelesen> {
+  const h = (await STAND_ROUTEN[pfad]())[body ? 'POST' : 'GET'] as RoutenHandler | undefined;
+  if (typeof h !== 'function') return { ok: false, status: 405, fehler: 'Nicht lesbar.' };
+  const { BAU_KOPF, bauKennung } = await import('@/lib/bau/kennung');
+  const bau = bauKennung();
+  const res = await h(new Request(`http://intern${pfad}${abfrage ? `?${abfrage}` : ''}`, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json', 'x-make-user': person, ...(bau ? { [BAU_KOPF]: bau } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) }), { params: Promise.resolve({}) });
+  const json = await res.json().catch(() => ({})) as Record<string, unknown>;
+  if (res.status >= 400 || json.ok === false) return { ok: false, status: res.status, fehler: kurz(json.fehler ?? json.error ?? `Nicht lesbar (${res.status}).`, 300) };
+  return { ok: true, json };
+}
+const feld = (o: unknown, pfad: string): unknown => pfad.split('.').reduce<unknown>((k, t) => (k && typeof k === 'object' ? (k as Record<string, unknown>)[t] : undefined), o);
+const zeilenAus = (o: unknown, pfad: string) => { const l = feld(o, pfad); return (Array.isArray(l) ? l : []).filter((x): x is Record<string, unknown> => !!x && typeof x === 'object' && typeof (x as { id?: unknown }).id === 'string'); };
+const nein = (g: Gelesen & { ok: false }) => fehlschlag(g.status === 403 || g.status === 401 ? 'rechte' : g.status === 404 ? 'nicht_gefunden' : g.status >= 500 ? 'voruebergehend' : 'eingabe', `Nicht lesbar: ${g.fehler}`);
+const STAND_MAX = 60;
+/** Höchstens `STAND_MAX` Zeilen — der Rest wird gezählt, nie still verschluckt. */
+const deckel = (z: string[]) => (z.length > STAND_MAX ? [...z.slice(0, STAND_MAX), `… und ${z.length - STAND_MAX} weitere (in der Oberfläche)`] : z);
+
+const marketingStand: Lauf = async (i, _o, p, k) => {
+  const r = await sichtFuer(p, k);
+  if ('fehler' in r) return r.fehler!;
+  const person = r.s.person;
+  const nur = STAND_TEILE.includes(i.nur as StandTeil) ? i.nur as StandTeil : null;
+  if (!nur) return fehlschlag('eingabe', `Fehlgeschlagen: nur fehlt (${STAND_TEILE.join(', ')}).`);
+  const kennung = typeof i.kennung === 'string' ? i.kennung.trim() : '';
+  if (kennung && !KENNUNG.test(kennung)) return fehlschlag('eingabe', 'Fehlgeschlagen: kennung ist keine gültige Kennung.');
+  const kopf = 'Nur Kennungen, Zahlen und Zustände — Inhalte sieht die Person in der Oberfläche. Ändern nur über aktion_vorbereiten (Karte zum Ja).';
+
+  if (nur === 'planung') {
+    const g = await wieKlickLesen('/api/crm/planung', person, 'space=business');
+    if (!g.ok) return nein(g);
+    const kanaele = zeilenAus(g.json, 'datei.kanaele').map(x => `leadkanal=${x.id} · „${kurz(x.name, 60)}“ · ${kurz(x.herkunft, 20)} · ${x.aktiv === false ? 'pausiert' : 'aktiv'} · ${Number(x.leadsMonat) || 0} Leads/Monat · Zyklus ${Number(x.zyklusWochen) || 0} Wochen`);
+    const ziele = zeilenAus(g.json, 'datei.ziele').map(x => `umsatzziel=${x.id} · gesellschaft=${kurz(x.gesellschaft, 40)} · ${kurz(x.von, 10)} bis ${kurz(x.bis, 10)} · ${Number(x.umsatz) || 0} € netto${typeof x.dealWert === 'number' ? ` · Ø Deal ${x.dealWert} €` : ''}`);
+    return [`VERTRIEBSPLANUNG. ${kopf}`, block('Leadkanäle', deckel(kanaele), 'keine — leadkanal_anlegen'), block('Umsatzziele', deckel(ziele), 'keine — umsatzziel_anlegen'), 'Aktionen: umsatzziel_anlegen, umsatzziel_aendern, leadkanal_anlegen, leadkanal_aendern.'].join('\n\n');
+  }
+  if (nur === 'vertraege') {
+    const [v, vl] = await Promise.all([wieKlickLesen('/api/vertraege', person), wieKlickLesen('/api/vertraege/vorlagen', person)]);
+    if (!v.ok) return nein(v);
+    const vorlagen = vl.ok ? zeilenAus(vl.json, 'vorlagen').filter(x => x.archiviert !== true).map(x => `vorlage=${x.id} · „${kurz(x.titel ?? x.name, 80)}“${x.art ? ` · Art ${kurz(x.art, 30)}` : ''}${x.ampel ? ` · Prüfstand ${kurz(x.ampel, 12)}` : ''}`) : [];
+    const vertraege = zeilenAus(v.json, 'vertraege').map(x => `vertrag=${x.id} · ${x.nummer ? `Nr. ${kurz(x.nummer, 40)}` : 'ohne Nummer'} · Status ${kurz(x.status, 16)}${x.vorlageId ? ` · vorlage=${kurz(x.vorlageId, 60)}` : ''}${x.mandatId ? ` · mandat=${kurz(x.mandatId, 60)}` : ''}${x.angebotId ? ` · angebot=${kurz(x.angebotId, 60)}` : ''}`);
+    return [`VERTRÄGE. ${kopf} Keine rechtliche Bewertung — keine Rechtsberatung.`, block('Vorlagen (nicht archiviert)', deckel(vorlagen), vl.ok ? 'keine' : 'nicht lesbar'), block('Verträge', deckel(vertraege), 'keine'), 'Aktionen: vertrag_anlegen (Entwurf), vertrag_fertigstellen, vertrag_versenden (über Brevo), vertrag_status.'].join('\n\n');
+  }
+  if (nur === 'newsletter') {
+    const g = await wieKlickLesen('/api/crm/bestand', person, 'space=business');
+    if (!g.ok) return nein(g);
+    const alle = zeilenAus(g.json, 'stand.newsletter');
+    if (kennung) {
+      const a = alle.find(x => x.id === kennung);
+      if (!a) return fehlschlag('nicht_gefunden', 'Nicht gefunden: diese Newsletter-Ausgabe gibt es nicht (mehr).');
+      // Die Rückfrage „An n Empfänger …“ der Oberfläche (POST `versand-lage`, schreibt nichts) — nur Zahlen.
+      const l = await wieKlickLesen('/api/brevo/newsletter', person, '', { aktion: 'versand-lage', id: kennung });
+      return `NEWSLETTER newsletter=${kennung} · Status ${kurz(a.status, 12)} · ${a.brevoEntwurf ? 'liegt als Entwurf in Brevo' : 'noch nicht an Brevo übertragen'}.\n${l.ok ? `Empfänger der Newsletter-Liste jetzt: ${Number(l.json.empfaenger)} — genau diese Zahl bestätigt die Person für newsletter_versenden.` : `Versand gerade nicht möglich: ${l.fehler}`}`;
+    }
+    const z = alle.map(x => `newsletter=${x.id} · Status ${kurz(x.status, 12)}${x.datum ? ` · ${kurz(x.datum, 10)}` : ''} · ${Array.isArray(x.beitragIds) ? x.beitragIds.length : 0} Beiträge · ${x.brevoEntwurf ? 'Entwurf in Brevo' : 'nicht in Brevo'}`);
+    return [`NEWSLETTER. ${kopf}`, block('Ausgaben', deckel(z), 'keine'), 'Mit kennung=<Ausgabe> kommt die Zahl der Empfänger für den Versand. Aktionen: newsletter_brevo_entwurf, newsletter_test (nur an die eigene Adresse), newsletter_versenden.'].join('\n\n');
+  }
+  if (nur === 'werkstatt') {
+    const g = await wieKlickLesen('/api/social/werkstatt', person);
+    if (!g.ok) return nein(g);
+    const z = zeilenAus(g.json, 'auftraege').map(x => `auftrag=${x.id} · ${kurz(x.ziel, 5)} ${kurz(x.format, 5)} · Status ${kurz(x.status, 12)} · ${Array.isArray(x.clips) ? x.clips.length : 0} Clips${x.kanalId ? ` · kanal=${kurz(x.kanalId, 60)}` : ''}${Array.isArray(x.pruefung) && x.pruefung.length ? ` · ${x.pruefung.length} offene Punkte vor dem Rendern` : ''}`);
+    const bereit = feld(g.json, 'bereit') as { rendern?: unknown } | undefined;
+    return [`REEL-WERKSTATT. ${kopf}`, block('Aufträge', deckel(z), 'keine — werkstatt_anlegen'), `Rendern auf dieser Instanz: ${bereit?.rendern ? 'eingerichtet' : 'nicht eingerichtet'}. Aktionen: werkstatt_anlegen, werkstatt_rendern.`].join('\n\n');
+  }
+  if (nur === 'community') {
+    const g = await wieKlickLesen('/api/social/community', person);
+    if (!g.ok) return nein(g);
+    const z = zeilenAus(g.json, 'faeden').filter(x => x.offen === true).map(x => `faden=${x.id} · kanal=${kurz(x.kanalId, 60)} · ${x.art === 'dm' ? `DM${x.fensterOffen === false ? ' (24-Stunden-Fenster zu — nur in der App)' : ''}` : 'Kommentare'} · ${Array.isArray(x.eintraege) ? x.eintraege.length : 0} Nachrichten · ${Number(x.ungelesen) || 0} ungelesen`);
+    return [`COMMUNITY (Instagram), offene Gespräche. ${kopf} Was geschrieben wurde, liest die Person unter Marketing › Social.`, block('Offen', deckel(z), 'nichts offen'), 'Aktionen: community_antworten (geht sofort raus — nur per Klick, Text in den Worten der Person), community_erledigt.'].join('\n\n');
+  }
+  if (nur === 'gaeste') {
+    if (!kennung) return fehlschlag('eingabe', 'Fehlgeschlagen: kennung fehlt (das Event, event=… aus events_lage oder netzwerk_lage).');
+    const g = await wieKlickLesen('/api/crm/bestand', person, 'space=business');
+    if (!g.ok) return nein(g);
+    if (!zeilenAus(g.json, 'stand.events').some(x => x.id === kennung)) return fehlschlag('nicht_gefunden', 'Nicht gefunden: dieses Event gibt es nicht (mehr).');
+    // Art. 18: Teilnahmen eingeschränkter Kontakte fehlen ganz (nur gezählt) — dieselbe Leitplanke wie die CRM-Sicht.
+    const alle = zeilenAus(g.json, 'stand.teilnahmen').filter(x => x.eventId === kennung);
+    const sichtbar = alle.filter(x => !r.s.eingeschraenkt.has(String(x.kontaktId)));
+    const z = sichtbar.map(x => `teilnahme=${x.id} · kontakt=${kurz(x.kontaktId, 60)} · ${kurz(x.status, 12)}${x.rolle && x.rolle !== 'gast' ? ` · ${kurz(x.rolle, 10)}` : ''}${x.followUpAm ? ' · nachgefasst' : ''}`);
+    return [`GÄSTELISTE event=${kennung}. ${kopf} Namen: kontakt_akte bzw. ansicht_zeigen.`, block('Teilnahmen', deckel(z), 'keine — event_gast_hinzu'), ...(alle.length > sichtbar.length ? [`${alle.length - sichtbar.length} Teilnahme(n) eingeschränkter Kontakte (Art. 18) ausgeblendet.`] : []), 'Aktionen: event_gast_hinzu, event_gast_status, event_gast_weg (löscht — nur per Klick).'].join('\n\n');
+  }
+  // kundenlink
+  if (!kennung) return fehlschlag('eingabe', 'Fehlgeschlagen: kennung fehlt (das Mandat, aus mandate_lage bzw. lieferung_lage).');
+  const g = await wieKlickLesen('/api/fulfillment/kunde', person, `m=${encodeURIComponent(kennung)}`);
+  if (!g.ok) return nein(g);
+  const zeile = (l: Record<string, unknown>) => `kundenlink=${l.id} · ${kurz(l.status, 12)} · gültig bis ${kurz(l.ablaufAm, 10)}${l.zuletztAm ? ` · zuletzt geöffnet ${kurz(l.zuletztAm, 10)}` : ''}`;
+  const aktiv = feld(g.json, 'link') as Record<string, unknown> | null | undefined;
+  const schalter = feld(g.json, 'schalter') as { an?: unknown } | undefined;
+  return [`KUNDEN-LINK mandat=${kennung}. ${kopf} Den Link selbst (Adresse mit Token) gibt es nur einmal beim Anlegen in der Oberfläche — nie hier.`,
+    `Schalter: ${schalter?.an ? 'an' : 'aus'} · Fall gestartet: ${g.json.fall ? 'ja' : 'nein'} · Aktiver Link: ${aktiv ? zeile(aktiv) : 'keiner'}`,
+    block('Verlauf (jüngste fünf)', zeilenAus(g.json, 'verlauf').map(zeile), 'keine Links'),
+    'Aktionen: kundenlink_verlaengern, kundenlink_widerrufen (nur per Klick). Neu anlegen: in der Oberfläche (Fulfillment › Fall › Kunde).'].join('\n\n');
+};
+
 export const MARKETING_A3_WERKZEUGE: Record<string, { gruppe: string; lauf: Lauf }> = {
   [NETZWERK_LAGE]: { gruppe: 'markttraktion', lauf: netzwerkLage },
   [EVENT_NOTIZ]: { gruppe: 'markttraktion', lauf: eventNotiz },
   [KAMPAGNE_ZUORDNEN]: { gruppe: 'markttraktion', lauf: kampagneZuordnen },
   [NETZWERK_ERINNERUNG]: { gruppe: 'markttraktion', lauf: netzwerkErinnerung },
+  [MARKETING_STAND]: { gruppe: 'markttraktion', lauf: marketingStand },
 };
 
 // Frei: lesen bzw. interne Handgriffe im eigenen Gespräch (wie die Vertriebs-Runden). Nach fremdem Text wird Schreibendes Karte (Hülle).
@@ -155,7 +269,7 @@ export const MARKETING_A3_REGISTER: Record<string, { gruppe: string; risiko: Ris
   [NETZWERK_LAGE]: { gruppe: 'markttraktion', risiko: 'frei', vorschau: async i => ({ titel: 'Netzwerk & Marketing lesen', nachher: typeof i.nur === 'string' ? kurz(i.nur, 20) : 'alles' }) },
   [EVENT_NOTIZ]: { gruppe: 'markttraktion', risiko: 'frei', vorschau: async i => ({ titel: 'Notiz an ein Event', nachher: `event=${kurz(i.event, 80)}` }) },
   [KAMPAGNE_ZUORDNEN]: { gruppe: 'markttraktion', risiko: 'frei', vorschau: async i => ({ titel: 'Kontakt einer Kampagne zuordnen', nachher: `kontakt=${kurz(i.kontakt, 80)} → kampagne=${kurz(i.kampagne, 80)}` }) },
-  [NETZWERK_ERINNERUNG]: { gruppe: 'markttraktion', risiko: 'frei', vorschau: async i => ({ titel: 'Netzwerk-Erinnerung anlegen', nachher: `kontakt=${kurz(i.kontakt, 80)} am ${kurz(i.faellig, 10)}` }) },
+  [NETZWERK_ERINNERUNG]: { gruppe: 'markttraktion', risiko: 'frei', vorschau: async i => ({ titel: 'Netzwerk-Erinnerung anlegen', nachher: `kontakt=${kurz(i.kontakt, 80)} am ${kurz(i.faellig, 10)}` }) },  [MARKETING_STAND]: { gruppe: 'markttraktion', risiko: 'frei', vorschau: async i => ({ titel: 'Kennungen für Marketing, Events, Verträge lesen', nachher: kurz(i.nur, 20) }) },
 };
 
 export const MARKETING_A3_WERKZEUG_DEFS = [
@@ -208,6 +322,19 @@ export const MARKETING_A3_WERKZEUG_DEFS = [
         text: { type: 'string', maxLength: A3.erinnerungZeichen, description: 'Worum es geht, in den Worten der Person (Vorgabe „Beziehung pflegen — melden“)' },
       },
       required: ['kontakt', 'faellig'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: MARKETING_STAND,
+    description: 'Liest die KENNUNGEN, die du für Aktionen in Marketing, Events und Übergabe brauchst (nur lesen, nur Business) — je Aufruf EIN Teil: planung (Leadkanäle lk-…, Umsatzziele uz-…), vertraege (Vorlagen und Verträge vtr-… mit Status), newsletter (Ausgaben; mit kennung=<Ausgabe> die Zahl der Empfänger für den Versand), werkstatt (Aufträge wk-… der Reel-Werkstatt), community (offene Instagram-Gespräche km~…/dm~… — ohne deren Inhalt), gaeste (Teilnahmen t-… eines Events, kennung=<Event>), kundenlink (Kunden-Link kl-… eines Mandats, kennung=<Mandat>). Liefert nur Kennungen, Zahlen und Zustände. Geändert wird danach über aktion_vorbereiten (Karte zum Ja).',
+    input_schema: {
+      type: 'object',
+      properties: {
+        nur: { type: 'string', enum: [...STAND_TEILE], description: 'Welcher Teil' },
+        kennung: { type: 'string', pattern: '^[A-Za-z0-9][A-Za-z0-9:_-]{0,79}$', description: 'Bei gaeste: das Event · bei kundenlink: das Mandat · bei newsletter (optional): die Ausgabe' },
+      },
+      required: ['nur'],
       additionalProperties: false,
     },
   },

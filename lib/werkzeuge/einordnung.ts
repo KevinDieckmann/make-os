@@ -79,6 +79,10 @@ export const EINORDNUNG: Readonly<Record<string, Einordnung>> = {
   projekt_anlegen: z('intern'),
   inbox_lage: z('lesen'),
   inbox_aktion: z('intern'),
+  // 19.12. (Abdeckung P4): Aufgabe/Projekt archivieren bzw. in den Papierkorb — Klasse `loeschen`: IMMER Karte, nur der Klick aus der eigenen Sitzung
+  // (nie endgültig; lib/manni/projekt-werkzeuge.ts). Fokus-Zähler starten/beenden (bucht beim Beenden die Zeit) — intern, Register: immer Karte.
+  aufgabe_ablegen: z('loeschen'),
+  fokus_schalten: z('intern'),
   starte_auftraege: z('intern'),
   // ── Wissen, Gedächtnis, Bauplan ─────────────────────────────────────────────────────────────────────────────────────────
   suche_wissen: z('lesen', { fremd: 'notizen' }),
@@ -138,6 +142,9 @@ export const EINORDNUNG: Readonly<Record<string, Einordnung>> = {
   // Gegenprüfung 18.12. (Punkt 1b): die Hinweise zur Datenlage sind Text aus dem Finanzbild (Konten-/Import-Bezeichnungen) — gekapselt im eigenen
   // `fremd()`-Block hinter der Kopfzeile; danach wirkt Schreibendes nur als Vorschlag.
   finanzen_lage: z('lesen', { fremd: 'finanzbild', gekapselt: true }),
+  // 19.12. (Abdeckung P3 Finanzen): Buchungen (Empfänger, Verwendungszweck = Text der Bank), Regeln, Konten, Steuer-Fristen, Planung der
+  // Gesellschaften — kapselt selbst (Kopfzeile nur Zahlen, alles andere im Block); danach wirkt Schreibendes nur als Karte per Klick.
+  buchhaltung_lage: z('lesen', { fremd: 'bank', gekapselt: true }),
   // 18.12.: die Runde „Was hängt“ — Aufgaben-/Deal-Titel und Follow-up-Namen können Text Dritter tragen (wie aufgaben_lage).
   was_haengt: z('lesen', { fremd: 'aufgaben' }),
   // 18.12.: Wochenbericht des Akquise-Systems aus dem Vault — Text eines anderen Systems, kapselt selbst; Kategorie wie im CEO-Kontext (brain).
@@ -253,6 +260,9 @@ export const EINORDNUNG: Readonly<Record<string, Einordnung>> = {
   // 18.12. (A6, lib/manni/unternehmen-werkzeuge.ts): Unternehmens-Lage (Gruppe business, Pflicht-Titel aus dem festen Katalog, Risiko-/Beschluss-Titel
   // bleiben draußen) und Freigaben-Lage (nur Kennungen, Wirkung, Alter — nie Kartentitel). Kein Text Dritter.
   unternehmen_lage: z('lesen'),
+  // 19.12. (Abdeckung P5): die Akte EINER Gesellschaft mit den Kennungen ihrer Einträge — Titel von Risiken, Verträgen, Beschlüssen sind Text des Haushalts
+  // (kann Dritte nennen bzw. aus einer Unterlage stammen): das Werkzeug kapselt selbst, die Kopfzeile trägt nur Kennungen und Zahlen.
+  unternehmen_akte: z('lesen', { fremd: 'unternehmen', gekapselt: true }),
   freigaben_lage: z('lesen', { kategorie: null }),
   // 18.12. (A3 „Marketing, Netzwerken, Events“, lib/manni/marketing-werkzeuge.ts): Gruppe markttraktion → Business. netzwerk_lage liefert NUR Kennungen,
   // Zahlen, Zustände (kein Text Dritter, deshalb ohne Fremd-Quelle); die Handgriffe gehen über die offiziellen Routen.
@@ -260,6 +270,8 @@ export const EINORDNUNG: Readonly<Record<string, Einordnung>> = {
   event_notiz: z('intern'),
   kampagne_zuordnen: z('intern'),
   netzwerk_erinnerung: z('intern'),
+  // 19.12. (Abdeckung P2): Kennungen für Marketing/Events/Verträge — nur Kennungen, Zahlen, Zustände, gelesen wie ein Klick über die Routen.
+  marketing_stand: z('lesen'),
 };
 
 /**

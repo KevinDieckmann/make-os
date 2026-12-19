@@ -1155,6 +1155,8 @@ export const WERKZEUGE: Record<string, { gruppe: string; lauf: Lauf }> = {
   brevo_lage: { gruppe: 'markttraktion', lauf: async (i, o, p) => (await import('@/lib/manni/lage-werkzeuge')).brevoLageWerkzeug(i, o, p) },
   finanzen_lage: { gruppe: 'business', lauf: async (i, o, p, k) => (await import('@/lib/manni/finanz-lage')).finanzenLage(i, o, p, { sicht: k?.sicht ?? null }) },
   rechnungen_lage: { gruppe: 'business', lauf: async (i, o, p) => (await import('@/lib/manni/lage-werkzeuge')).rechnungenLage(i, o, p) },
+  // 19.12. (Abdeckung P3 Finanzen): Buchungen, Regeln, Konten, Steuer-Fristen, Planung der Gesellschaften lesen — über die Routen wie ein Klick, nur Business.
+  buchhaltung_lage: { gruppe: 'business', lauf: async (i, o, p, k) => (await import('@/lib/manni/finanz-werkzeuge')).buchhaltungLage(i, o, p, { sicht: k?.sicht ?? null }) },
   was_haengt: { gruppe: 'crm', lauf: async (i, o, p) => (await import('@/lib/manni/lage-werkzeuge')).wasHaengt(i, o, p) },
   vertrieb_woche: { gruppe: 'crm', lauf: async (i, o, p) => (await import('@/lib/manni/lage-werkzeuge')).vertriebWoche(i, o, p) },
   monatsabschluss_erfassen: { gruppe: 'finanzen', lauf: monatsabschlussErfassen },

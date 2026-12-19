@@ -69,38 +69,43 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
   { id: 'meeting', muster: W('meeting', 'transkript', 'protokoll vo[mn]', 'was hat .{1,60} ergeben', 'nachbereit', 'call mit', 'gespräch mit', 'gespraech mit'),
     // 19.12.: termin_brief (Gesprächsvorbereitung per Regel, nur Business) direkt nach termine_lesen.
     werkzeuge: ['termine_lesen', 'termin_brief', 'run_agent', 'termin_verknuepfen', 'suche_wissen', 'notiz_anlegen'] },
-  { id: 'vertrieb', muster: ODER(EINWAND, W(`leads?${E}`, `deals?${E}`, 'pipeline', 'angebot', 'power ?hour', 'kund', 'kontakt', 'firm', 'anruf', 'telefon', `crm${E}`, 'markttraktion', 'vertrieb', `sales${E}`, 'akquise', 'qualifizier', 'nachfass', 'follow[- ]?up', 'mandat', 'ansprache', 'übergeb', 'chance', `sql${E}`, `mql${E}`, 'win ?rate', 'brevo', 'wer ist (heute |gerade |jetzt )?dran', 'gesprächsvorbereitung', 'gespraechsvorbereitung')),
+  { id: 'vertrieb', muster: ODER(EINWAND, W(`leads?${E}`, `deals?${E}`, 'pipeline', 'angebot', 'power ?hour', 'kund', 'kontakt', 'firm', 'anruf', 'telefon', `crm${E}`, 'markttraktion', 'vertrieb', `sales${E}`, 'akquise', 'qualifizier', 'nachfass', 'follow[- ]?up', 'mandat', 'ansprache', 'übergeb', 'chance', `sql${E}`, `mql${E}`, 'win ?rate', 'brevo', 'wer ist (heute |gerade |jetzt )?dran', 'gesprächsvorbereitung', 'gespraechsvorbereitung', 'archivier', 'papierkorb', 'visitenkarte', 'kennengelernt', 'vernetz', 'danke-?mail', 'formular-?link', 'vertriebler')),
     // Die ersten 13 passen neben den Kern — darunter alle, die es NUR bei Manni gibt (notieren, Deal, übergeben, Kontakt suchen, Wochenbericht);
     // was danach kommt, haben auch die Heads (Sales, Kundenerfolg) und rückt nur nach, wenn Platz ist (genannte Gegenstände: VERTRIEB_VORNE).
     // 19.12.: einwand_antwort am Ende (höchstens 20 je Bereich); genannt rückt es über VERTRIEB_VORNE nach vorn, ebenso termin_brief (steht in kalender/meeting).
     werkzeuge: ['crm_lage', 'crm_suche', 'kontakt_akte', 'pipeline', 'notiere_kontakt', 'sales_lage', 'crm_vorschlag', 'chance_anlegen', 'uebergeben', 'suche_kontakt', 'firma_akte', 'entwurf_ansprache', 'vertrieb_woche', 'angebote_lage', 'mandate_lage', 'fulfillment_lage', 'setze_kunde', 'qualifizierung_lage', 'brevo_lage', 'einwand_antwort'] },
   // 18.12.: `brevo_lage` (Zustand der Brevo-Anbindung, nur Zahlen) — Wörter brevo, mailing, formular dazu.
-  { id: 'marketing', muster: W('kampagne', 'newsletter', 'beitr(ag|äge)', 'linkedin', `posts?${E}`, 'posting', 'marketing', 'segment', 'content', 'sichtbarkeit', `social${E}`, 'brevo', 'mailing', 'formular', 'redaktion'),
+  { id: 'marketing', muster: W('kampagne', 'newsletter', 'beitr(ag|äge)', 'linkedin', `posts?${E}`, 'posting', 'marketing', 'segment', 'content', 'sichtbarkeit', `social${E}`, 'brevo', 'mailing', 'formular', 'redaktion',
+      // 19.12. (Abdeckung P2): Vertriebsplanung, Verträge, Werkstatt, Community, Kunden-Link — die Kennungen dafür liest marketing_stand.
+      'leadkan(al|äle)', 'umsatzziel', 'vertriebsplanung', 'vertr(ag|äge)', 'werkstatt', `reels?${E}`, 'community', 'kommentar', 'kunden-?link'),
     // 18.12. (A3): netzwerk_lage (Redaktionsplan, Kampagnen nur als Kennungen/Zahlen), kampagne_zuordnen (interner Handgriff).
-    werkzeuge: ['marketing_lage', 'kampagnen_lage', 'netzwerk_lage', 'kampagne_zuordnen', 'brevo_lage', 'kennzahlen', 'crm_vorschlag', 'qualifizierung_lage', 'entwurf_ansprache'] },
+    werkzeuge: ['marketing_lage', 'kampagnen_lage', 'netzwerk_lage', 'marketing_stand', 'kampagne_zuordnen', 'brevo_lage', 'kennzahlen', 'crm_vorschlag', 'qualifizierung_lage', 'entwurf_ansprache'] },
   // 18.12. (A3): Netzwerk-Pflege dazu (netzwerk_lage, netzwerk_erinnerung, event_notiz); Wörter netzwerk, lange nicht, kontaktpflege, melden bei.
   { id: 'event', muster: W(`events?${E}`, 'veranstaltung', 'gäste', 'gaeste', 'einladung', 'netzwerk', 'make\\.one', 'lange nicht', 'kontaktpflege', 'beziehungen pflegen', 'mal wieder (anrufen|melden)', 'nachbereit'),
-    werkzeuge: ['events_lage', 'netzwerk_lage', 'besuche_lage', 'event_notiz', 'netzwerk_erinnerung', 'crm_vorschlag', 'kennzahlen'] },
+    // 19.12. (Abdeckung P2): marketing_stand (nur=gaeste) liefert die Kennungen der Teilnahmen für event_gast_status/event_gast_weg.
+    werkzeuge: ['events_lage', 'netzwerk_lage', 'besuche_lage', 'event_notiz', 'netzwerk_erinnerung', 'marketing_stand', 'crm_vorschlag', 'kennzahlen'] },
   { id: 'crm-pflege', muster: W('dublette', 'datenqualit', 'stammdaten', 'import', 'verbindungsprüf', 'ablage', `pdf${E}`),
     werkzeuge: ['datenqualitaet', 'stammdaten_lage', 'crm_datei_lesen', 'crm_vorschlag'] },
   { id: 'finanzen', muster: W('rechnung', 'zahlung', 'kontostand', `konto${E}`, 'liquidit', 'umsatz', 'kosten', 'planposten', `abos?${E}`, 'miete', 'gehalt', 'monatsabschluss', `bwa${E}`, `cash${E}`, 'runway', 'finanz', 'business-index', `dso${E}`, 'gewinn', 'jahresziel', 'controlling',
-      'mahn', 'bezahlt', 'offene[nr]? posten', 'forderung', 'schuld', 'außenstä', 'aussenstae', `geld${E}`, 'nicht gezahlt', 'zahlt nicht', 'überweis', 'ueberweis', 'liquiplan', 'zahlungseingang'),
+      'mahn', 'bezahlt', 'offene[nr]? posten', 'forderung', 'schuld', 'außenstä', 'aussenstae', `geld${E}`, 'nicht gezahlt', 'zahlt nicht', 'überweis', 'ueberweis', 'liquiplan', 'zahlungseingang',
+      // 19.12. (Abdeckung P3 Finanzen): Buchhaltung, Storno, Beleg, Steuern — buchhaltung_lage liefert die Kennungen für die Finanz-Aktionen.
+      'buchung', 'buchhalt', 'storn', 'beleg', 'quittung', 'steuer', 'kategorisier'),
     // 18.12.: rechnungen_lage zuerst (Kennungen für stellen/mahnen/bezahlt), mandate_lage für den Rechnungsentwurf aus einem Mandat.
     // 18.12. (A2): finanzen_lage direkt danach — Kasse, Liquidität, Forderungen, Fälligkeiten, Monatsstand in EINEM Aufruf, alles gerechnet.
-    werkzeuge: ['rechnungen_lage', 'finanzen_lage', 'business_index', 'mandate_lage', 'setze_kontostand', 'erfasse_rechnung', 'erfasse_zahlung', 'erfasse_planposten', 'monatsabschluss_erfassen', 'setze_ziele', 'gesellschaften_lesen'] },
+    werkzeuge: ['rechnungen_lage', 'finanzen_lage', 'business_index', 'mandate_lage', 'setze_kontostand', 'buchhaltung_lage', 'erfasse_rechnung', 'erfasse_zahlung', 'erfasse_planposten', 'monatsabschluss_erfassen', 'setze_ziele', 'gesellschaften_lesen'] },
   // 19.12.: Geld-Wörter dazu (Rechnung, Konto, Abo, Miete …) — im Modus Privat fällt `finanzen` weg, sonst erreichte kein Satz die Haushalts-Werkzeuge.
   // Im Modus Business fällt `haushalt` weg (./modus.ts) — dort bleiben diese Wörter beim Bereich finanzen.
-  { id: 'haushalt', muster: W('haushalt', 'privat', 'buchung', 'ausgaben', 'sparquote', 'lebensmittel', 'lieferdienst', 'einkommen', 'fixkosten', 'budget',
+  { id: 'haushalt', muster: W('haushalt', 'sparziel', 'zur(ü|ue)cklegen', 'privat', 'buchung', 'ausgaben', 'sparquote', 'lebensmittel', 'lieferdienst', 'einkommen', 'fixkosten', 'budget',
       'rechnung', `geld${E}`, 'kontostand', `konto${E}`, `abos?${E}`, 'abonnement', 'miete', 'bezahl', 'finanz', 'kosten', 'kostet', 'überweis', 'ueberweis', 'versicherung', 'strom', 'nebenkosten', 'sparen', 'gespart', 'monat (finanziell|im geld)'),
     werkzeuge: ['haushalt_stand', 'haushalt_buchungen', 'haushalt_zuordnen', 'haushalt_rechnung_bezahlt', 'haushalt_rechnung_erfassen'] },
-  { id: 'gesundheit', muster: W('gesundheit', 'schlaf', 'geschlafen', 'recovery', `hrv${E}`, 'ruhepuls', `puls${E}`, 'training', `sport${E}`, 'routine', 'journal', `haut${E}`, 'juck', `schub${E}`, 'streak', 'sauber', 'rückfall', 'verlangen', 'vital', 'tagesform', 'dankbar', 'stimmung', 'energie', 'müde', 'trainingsplan', 'wettkampf', 'marathon', 'hyrox', 'taper', 'laufen gehen', 'war laufen', 'gehe laufen', 'lauftraining', 'joggen', 'gym'),
+  { id: 'gesundheit', muster: W('gesundheit', 'erholung', `reha${E}`, 'k(ö|oe)rper-?profil', 'beschwerde', 'aufsteh', 'mobility', 'dehn', 'schlaf', 'geschlafen', 'recovery', `hrv${E}`, 'ruhepuls', `puls${E}`, 'training', `sport${E}`, 'routine', 'journal', `haut${E}`, 'juck', `schub${E}`, 'streak', 'sauber', 'rückfall', 'verlangen', 'vital', 'tagesform', 'dankbar', 'stimmung', 'energie', 'müde', 'trainingsplan', 'wettkampf', 'marathon', 'hyrox', 'taper', 'laufen gehen', 'war laufen', 'gehe laufen', 'lauftraining', 'joggen', 'gym'),
     // 18.12. (A7): routinen_lage (was heute offen ist) vor hake_routine, training_eintragen (Einheit von Hand) nach dem Trainingsplan.
     werkzeuge: ['gesundheits_index', 'routinen_lage', 'hake_routine', 'trainingsplan_lesen', 'training_eintragen', 'trainingsplan_vorschlagen', 'setze_vitalwerte', 'journal_eintrag', 'haut_eintrag', 'streak_eintrag'] },
-  { id: 'ernaehrung', muster: W('einkauf', `essen${E}`, 'ernährung', 'rezept', 'kochen', 'auf die liste', 'wir brauchen', 'essensplan', 'gericht', 'mahlzeit', 'abendessen', 'mittagessen', 'frühstück', 'fruehstueck'),
+  { id: 'ernaehrung', muster: W('einkauf', 'eingekauft', 'gekauft', `essen${E}`, 'ernährung', 'rezept', 'kochen', 'auf die liste', 'wir brauchen', 'essensplan', 'gericht', 'mahlzeit', 'abendessen', 'mittagessen', 'frühstück', 'fruehstueck'),
     // 18.12. (A7): Liste/Plan/Gerichte lesen zuerst, dann draufsetzen bzw. eine Mahlzeit einplanen.
     werkzeuge: ['einkauf_lage', 'einkauf_setzen', 'essen_planen'] },
   // 18.12. (A7): Familie & Partnerschaft — nur im Modus Privat (lib/manni/modus.ts); „Partner“ meint hier die Partnerschaft.
-  { id: 'familie', muster: W('familie', 'partnerschaft', 'partner(in)?', 'vereinbarung', `dates?${E}`, 'date-idee', `paar${E}`, 'beziehung', 'geburtstag', 'jahrestag', 'wir zwei', 'zweisamkeit', 'paar-?gespräch', 'paargespräch'),
+  { id: 'familie', muster: W('familie', 'wertsch(ä|ae)tz', 'w(u|ü)nsch', 'zielkarte', 'familienrunde', 'menschen', 'freund', 'kontakte? privat', 'thema f(ü|ue)r', 'partnerschaft', 'partner(in)?', 'vereinbarung', `dates?${E}`, 'date-idee', `paar${E}`, 'beziehung', 'geburtstag', 'jahrestag', 'wir zwei', 'zweisamkeit', 'paar-?gespräch', 'paargespräch'),
     werkzeuge: ['familie_lage', 'familie_eintrag'] },
   { id: 'kalender', muster: ODER(W('termin', 'kalender', `block${E}`, 'blöcke', 'einplan', `plane?n?${E}`, 'fokuszeit', 'zeitfenster', `uhr${E}`, 'übermorgen', 'nachmittag', 'vormittag', 'absag', 'einlad', 'meeting', 'treffen', 'zeit blocken', 'zeit für', 'zeit fuer'),
       // 19.12.: „Fokusblock“, „Sportblock“, „Arbeitsblock“, „Kundentermin“ — Zusammensetzungen.
@@ -108,18 +113,20 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
     // 18.12.: Termine lesen und als Karte vorbereiten (anlegen · verschieben · absagen); Wörter absag, einlad, meeting, treffen dazu.
     // 19.12.: termin_brief (Gesprächsvorbereitung per Regel, nur Business — in Privat lehnt die Hülle es ab) direkt nach termine_lesen.
     werkzeuge: ['termin_vorbereiten', 'termine_lesen', 'termin_brief', 'plan_block', 'kapazitaet_lage', 'termin_verknuepfen'] },
-  { id: 'aufgaben', muster: W('aufgabe', 'todo', 'to-do', 'erledig', 'projekt', 'unterlage', 'datei', 'dokument', 'überfällig', 'ueberfaellig', 'verschieb', 'priorit', 'zuweis', 'zuständig', 'was steht an', 'abhak', `hak${E}`, 'umhäng', 'umhaeng',
+  { id: 'aufgaben', muster: W('aufgabe', 'todo', 'to-do', 'erledig', 'projekt', 'unterlage', 'datei', 'dokument', 'überfällig', 'ueberfaellig', 'verschieb', 'priorit', 'zuweis', 'zuständig', 'was steht an', 'abhak', `hak${E}`, 'umhäng', 'umhaeng', 'archivier', 'papierkorb',
       // 19.12.: getrennte Verbform „Hake die Meditation ab“, „Hak das mal ab“.
       `hak(e|t|en)?\\s.{1,60}?\\sab${E}`),
     // A5b (18.12.): Projekt-Struktur lesen, umhängen, Projekt/Listen anlegen.
-    werkzeuge: ['aufgaben_lage', 'aufgabe_aendern', 'projekt_struktur', 'aufgabe_verschieben', 'was_haengt', 'projekt_anlegen', 'aufgabe_an_zoe', 'projekt_unterlagen', 'datei_lesen'] },
+    // 19.12. (Abdeckung P4): archivieren / Papierkorb als Karte (aufgabe_ablegen) — Wörter archiv, papierkorb, ableg, lösch dazu.
+    werkzeuge: ['aufgaben_lage', 'aufgabe_aendern', 'projekt_struktur', 'aufgabe_verschieben', 'was_haengt', 'projekt_anlegen', 'aufgabe_ablegen', 'aufgabe_an_zoe', 'projekt_unterlagen', 'datei_lesen'] },
   // A5b (18.12.): „Heute“ — Top 3 und Briefing lesen, Top 3 festlegen.
   { id: 'heute', muster: W('top ?-?3', 'top drei', 'briefing', 'tagesstart', 'tag starten', 'mein(en)? tag', 'heute (an|dran|wichtig)', 'was steht heute', 'prioritäten (für )?heute', 'prioritaeten (fuer )?heute'),
     werkzeuge: ['heute_lage', 'top3_festlegen', 'aufgaben_lage'] },
   // 19.12.: „Jahresziele“, „Quartalsziel“ — Ziele auch in Zusammensetzungen (vorher traf nur „Ziel…“ am Wortanfang, Privat las gar keine Ziele).
-  { id: 'planung', muster: ODER(W('ziel', 'meilenstein', `fokus${E}`, `okr${E}`, 'quartal', 'kapazit', 'routine', 'nordstern', 'vision'), T('\\p{L}{2,}ziel')),
+  { id: 'planung', muster: ODER(W('ziel', 'meilenstein', `fokus${E}`, `okr${E}`, 'quartal', 'kapazit', 'routine', 'nordstern', 'vision', 'fokus-?zähler', 'fokus-?zaehler', 'fokus-?soll', 'umbuch', 'zeit-?block'), T('\\p{L}{2,}ziel')),
     // A5a (18.12.): Planung und Kapazität lesen.
-    werkzeuge: ['setze_meilenstein', 'setze_fokus', 'setze_ziele', 'planung_lage', 'kapazitaet_lage'] },
+    // 19.12. (Abdeckung P4): Fokus-Zähler starten/beenden (fokus_schalten, Karte); Ziel/Routine/Kapazität/Soll/Zeit ändern = aktion_vorbereiten.
+    werkzeuge: ['setze_meilenstein', 'setze_fokus', 'setze_ziele', 'planung_lage', 'kapazitaet_lage', 'fokus_schalten'] },
   // 18.12.: das Gedächtnis (fakt_merken, frag_gedaechtnis) wohnt hier statt im Kern.
   { id: 'wissen', muster: W('notiz', `brain${E}`, 'vault', 'obsidian', 'protokoll', 'wissen', 'offene frage', 'merk', 'gedächtnis', 'gedaechtnis', 'erinner'),
     werkzeuge: ['suche_wissen', 'fakt_merken', 'frag_gedaechtnis', 'notiz_anlegen', 'notiz_ergaenzen'] },
@@ -139,9 +146,12 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
     werkzeuge: ['fulfillment_lage', 'mandate_lage', 'lieferung_lage'] },
   // Unternehmen (13.12. Nacht, V3): Fristen, Pflichten, Verträge, Beschlüsse — Manni liest das Register selbst und fragt für das Schild den Head of Recht (`head_fragen`, immer dabei).
   { id: 'prozesse', muster: W('prozess', 'werkstatt', 'automation', 'ablauf', 'abläufe', 'workflow', `läufe?${E}`, 'auslöser', 'ausloeser'), werkzeuge: ['prozesse_lage', 'prozess_ansehen', 'heads_lage'] },
-  { id: 'business', muster: W('gesellschaft', 'holding', 'gründung', 'wem gehört', 'beteiligung', 'business', 'unternehmen', 'pflicht', 'fristen?', 'vertr(ag|äge)', 'beschluss', 'beschlüsse', 'satzung', 'compliance', 'handelsregister'),
+  { id: 'business', muster: W('gesellschaft', 'holding', 'gründung', 'wem gehört', 'beteiligung', 'business', 'unternehmen', 'pflicht', 'fristen?', 'vertr(ag|äge)', 'beschluss', 'beschlüsse', 'satzung', 'compliance', 'handelsregister',
+      // 19.12. (Abdeckung P5): Schild und Register bedienen — Risiken, Pflichtdokumente, Marken/Domains/Versicherungen, Cap-Table, Organe.
+      'risik', 'pflichtdokument', 'versicherung', 'markenschutz', 'wortmarke', 'bildmarke', 'marke eintragen', 'domain', 'gesellschafter', 'geschäftsführ', 'prokura', 'beirat', 'cap-?table', 'stammkapital', 'steckbrief', 'abstimmung'),
     // 18.12. (A6): unternehmen_lage zuerst — Ampel, Pflichten & Fristen, Risiken als Zahlen, offene Eintragungen (lib/manni/unternehmen-werkzeuge.ts).
-    werkzeuge: ['unternehmen_lage', 'business_index', 'gesellschaften_lesen'] },
+    // 19.12. (P5): unternehmen_akte — die Kennungen der Einträge einer Gesellschaft, Grundlage für schild_…/register_…/beschluss_… (aktion_vorbereiten).
+    werkzeuge: ['unternehmen_lage', 'unternehmen_akte', 'business_index', 'gesellschaften_lesen'] },
   { id: 'bauplan', muster: W('bauplan', 'software', 'feature', 'funktion', 'fehler', `bug${E}`, 'kaputt', `idee${E}`, 'verbesser', 'nervt'),
     werkzeuge: ['bauplan_notieren'] },
   { id: 'agenten', muster: W('agent', `lauf${E}`, 'läufe', 'starte', 'recherch', 'research', `board${E}`, 'wochenlage', 'parallel', 'hintergrund', 'lage über alles', 'transkript', 'zielliste', 'prospect', 'outreach', 'öffne',

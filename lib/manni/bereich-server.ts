@@ -88,7 +88,13 @@ async function bezugAufloesen(v: VorschlagRoh): Promise<BereichKontext['bezug']>
     return g ? { bereich: postfachRaum(g.bereich) } : null;
   }
   // Manni handelt (13.12., F1): der Aktions-Katalog ist nur Business (der digitale CEO bekommt nichts Privates — lib/manni/aktionen.ts).
-  if (b?.art === 'manni') return { bereich: 'business' };
+  // 19.12. (Abdeckung P6 Privat): Aktionen mit `bereich: 'privat'` im Katalog (Gesundheit, Familie, Haushalt — nur im Modus Privat vorbereitet) und
+  // Planungs-Aktionen, deren Bereich der Server aus dem Modus Privat gesetzt hat (`felder.space`), liegen im Privat-Fach — nie im Business-Stapel.
+  if (b?.art === 'manni') {
+    const def = typeof e.aktion === 'string' ? (await import('./aktionen')).AKTION.get(e.aktion) : undefined;
+    const space = (e.felder as { space?: unknown } | undefined)?.space;
+    return { bereich: def?.bereich === 'privat' || (def && 'space' in def.felder && space === 'privat') ? 'privat' : 'business' };
+  }
   // Fulfillment und Leistungstreppe am Mandat (25.10., Fulfillment für die Selbstständigkeit): ein Mandat der Privat-Arbeits-Einheit → Privat (ein Konto „nur
   // Business“ sieht solche Vorschläge nie — `vorschlagPrivat`); Business-Mandate wie bisher über die Gruppe (null = unverändert).
   if ((b?.art === 'fulfillment' || b?.art === 'produkte') && typeof e.mandatId === 'string' && e.mandatId) {

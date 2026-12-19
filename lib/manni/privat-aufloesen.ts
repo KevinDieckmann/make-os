@@ -1,0 +1,146 @@
+// ─── Privat-Aktionen vorbereiten: was NUR der Server weiß (19.12., Paket P6 „Privat“; Katalog lib/manni/aktionen/privat.ts) ───────────────
+// `aktion_vorbereiten` ruft das hier für jede Aktion mit `bereich: 'privat'` — NACH der Feld-Prüfung, VOR der Karte:
+//   · Art. 9: Aktionen aus `PRIVAT_GESUNDHEIT` (und Routinen der Kategorie Gesundheit/Erholung) nur mit der EIGENEN Einwilligung „An die KI geben“;
+//   · Konto „nur Business“ bekommt keine Privat-Aktion (fail-closed, auch wenn die Sicht falsch mitkäme);
+//   · Felder „setzt das System“: Person der Sitzung (Planer, Inhaber der Routine), die andere Person des Haushalts (Wertschätzung — nie ein Name
+//     vom Modell), Kennung/Stand/Stammdaten des Eintrags (Kategorie, Sparziel, Einkaufsposten, Mensch) — was das Modell dort angab, fällt weg;
+//   · den Stand des ganzen Bestands (Erholung, Körper-Profil, Alltag) hält der Katalog fest (`standDokument`) — erst NACH dieser Prüfung gelesen.
+// Gelesen wird über die GET-Route der Oberfläche im Namen der Person (`x-make-user`, kein Dienstschlüssel) — dieselben Rechte, dieselbe Sicht
+// („nur ich“ der anderen fehlt, ohne privaten Finanzzugang 403, Gesundheit nur die eigene; die Routen führen das Lese-Protokoll).
+// Geschrieben wird hier NICHTS. Keine Namen, Beträge oder Gesundheitsangaben im Code.
+
+import type { Fehlerklasse } from '@/lib/werkzeuge/vertrag';
+import { klasseAusStatus } from '@/lib/werkzeuge/vertrag';
+import type { AktionDef } from './aktionen/typen';
+import { MENSCH_NOTIZ_MAX, PRIVAT_GESUNDHEIT } from './aktionen/privat';
+
+export type PrivatAufloesung =
+  | { ok: true; felder: Record<string, unknown> }
+  | { ok: false; klasse: Fehlerklasse; fehler: string };
+
+export const PRIVAT_OHNE_EINWILLIGUNG = 'Nicht vorbereitet: Gesundheitsangaben gehen nur mit der Einwilligung „An die KI geben“ an Manni (Einstellungen › Datenschutz › Gesundheit). Sag das ruhig und ohne Druck.';
+export const PRIVAT_KEIN_ZUGANG = 'Nicht vorbereitet: Dieses Konto hat keinen Privat-Bereich.';
+
+/** Felder, die NUR der Server setzt — aus der Eingabe des Modells werden sie immer entfernt. */
+const SYSTEM_FELDER = ['postenText', 'owner', 'planer', 'an', 'notizGanz', 'heute', 'katId', 'katTyp', 'katSortierung', 'zeilenStand', 'zielId', 'zielStand'] as const;
+
+type Handler = (req: Request, ctx: { params: Promise<Record<string, string>> }) => Promise<Response>;
+
+/** GET der Route, wie ein Klick der Person sie liest. */
+async function lesen(route: string, person: string): Promise<{ status: number; json: Record<string, unknown> }> {
+  const { AKTION_ROUTEN } = await import('./aktion-werkzeug');
+  const laden = AKTION_ROUTEN[route];
+  const h = laden ? (await laden()).GET as Handler | undefined : undefined;
+  if (typeof h !== 'function') return { status: 404, json: {} };
+  const res = await h(new Request(`http://intern${route}`, { method: 'GET', headers: { 'x-make-user': person } }), { params: Promise.resolve({}) });
+  return { status: res.status, json: await res.json().catch(() => ({})) as Record<string, unknown> };
+}
+
+const nein = (klasse: Fehlerklasse, fehler: string): PrivatAufloesung => ({ ok: false, klasse, fehler });
+const nichtLesbar = (r: { status: number; json: Record<string, unknown> }): PrivatAufloesung =>
+  nein(klasseAusStatus(r.status), `Nicht vorbereitet: ${String(r.json.fehler ?? r.json.error ?? `nicht lesbar (${r.status})`).slice(0, 300)}`);
+const liste = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? v.filter((x): x is Record<string, unknown> => !!x && typeof x === 'object') : []);
+const gleich = (a: unknown, b: unknown) => String(a ?? '').trim().toLocaleLowerCase('de') === String(b ?? '').trim().toLocaleLowerCase('de');
+
+export async function privatAufloesen(def: AktionDef, ein: Readonly<Record<string, unknown>>, person: string): Promise<PrivatAufloesung> {
+  const f: Record<string, unknown> = { ...ein };
+  for (const k of SYSTEM_FELDER) delete f[k];
+  if (def.id === 'familie_wertschaetzung') delete f.datum;
+
+  const [{ kontoSicht }, { modusErlaubt }] = await Promise.all([import('@/lib/zugang/konto-sicht-server'), import('./modus')]);
+  if (!modusErlaubt('privat', await kontoSicht(person).catch(() => null))) return nein('rechte', PRIVAT_KEIN_ZUGANG);
+
+  const gesundheit = PRIVAT_GESUNDHEIT.has(def.id) || (def.id === 'routine_privat_anlegen' && (f.kategorie === 'gesundheit' || f.kategorie === 'erholung'));
+  if (gesundheit) {
+    const { gesundheitAnKi } = await import('@/lib/datenschutz/gesundheit-einwilligung');
+    if (!(await gesundheitAnKi(person))) return nein('sperre', PRIVAT_OHNE_EINWILLIGUNG);
+  }
+  const { localDay } = await import('@/lib/zeit');
+
+  // Erholung zu einem Programm: das Programm muss es im EIGENEN Bestand geben.
+  if (PRIVAT_GESUNDHEIT.has(def.id)) {
+    if (def.id === 'erholung_einheit' && f.programm !== undefined) {
+      const r = await lesen(def.route, person);
+      if (r.status >= 400) return nichtLesbar(r);
+      const programme = liste((r.json.erholung as { programme?: unknown } | null)?.programme);
+      if (!programme.some(p => p.id === f.programm)) return nein('nicht_gefunden', 'Nicht vorbereitet: Dieses Programm gibt es nicht — sieh mit routinen_lage (teil „erholung“) nach der Kennung.');
+    }
+    return { ok: true, felder: f };
+  }
+
+  switch (def.id) {
+    case 'einkauf_abhaken': {
+      const r = await lesen(def.route, person);
+      if (r.status >= 400) return nichtLesbar(r);
+      const p = liste(r.json.einkauf).find(x => x.id === f.id);
+      if (!p) return nein('nicht_gefunden', 'Nicht vorbereitet: Diesen Posten gibt es nicht (mehr) — sieh mit einkauf_lage nach der Kennung.');
+      f.postenText = String(p.text ?? '').slice(0, 200);
+      return { ok: true, felder: f };
+    }
+    case 'routine_privat_anlegen':
+      f.owner = person;
+      return { ok: true, felder: f };
+    case 'familie_date': {
+      f.planer = person;
+      if (f.idee !== undefined) {
+        const r = await lesen(def.route, person);
+        if (r.status >= 400) return nichtLesbar(r);
+        if (!liste((r.json.familie as { ideen?: unknown } | undefined)?.ideen).some(i => i.id === f.idee)) return nein('nicht_gefunden', 'Nicht vorbereitet: Diese Date-Idee gibt es für dich nicht — sieh mit familie_lage (teil „listen“) nach der Kennung.');
+      }
+      return { ok: true, felder: f };
+    }
+    case 'familie_wertschaetzung': {
+      const [{ haushaltFuer }, { mitgliederVon }] = await Promise.all([import('@/lib/finanzen/haushalt/zugriff'), import('@/lib/familie/zukunft-server')]);
+      const z = await haushaltFuer(person);
+      if (!z?.haushalt) return nein('rechte', 'Nicht vorbereitet: Familie & Partnerschaft gibt es nur für Konten mit Haushalt.');
+      // Nur Personen, die Familie & Partnerschaft selbst sehen (ein Konto „nur Business“ im selben Haushalt zählt nicht).
+      const andere: string[] = [];
+      for (const m of await mitgliederVon(z.haushalt)) if (m.person !== person && (await haushaltFuer(m.person))) andere.push(m.person);
+      if (andere.length !== 1) return nein('eingabe', andere.length ? 'Nicht vorbereitet: Im Haushalt sind mehrere andere Personen — an wen die Wertschätzung geht, wählt die Person in der Oberfläche.' : 'Nicht vorbereitet: Im Haushalt gibt es keine zweite Person.');
+      f.an = andere[0];
+      f.datum = localDay();
+      return { ok: true, felder: f };
+    }
+    case 'mensch_notiz': {
+      const r = await lesen(def.route, person);
+      if (r.status >= 400) return nichtLesbar(r);
+      const m = liste((r.json.familie as { menschen?: unknown } | undefined)?.menschen).find(x => x.id === f.id);
+      if (!m) return nein('nicht_gefunden', 'Nicht vorbereitet: Diesen Menschen gibt es für dich nicht — sieh mit familie_lage (teil „menschen“) nach der Kennung.');
+      const heute = localDay();
+      f.heute = heute;
+      if (f.notiz) {
+        const alt = typeof m.notiz === 'string' ? m.notiz.trim() : '';
+        const ganz = `${alt ? `${alt}\n` : ''}${heute}: ${String(f.notiz)}`;
+        if (ganz.length > MENSCH_NOTIZ_MAX) return nein('grenze', `Nicht vorbereitet: Die Notiz würde ${ganz.length} Zeichen lang (höchstens ${MENSCH_NOTIZ_MAX}) — bitte in der Oberfläche kürzen.`);
+        f.notizGanz = ganz;
+      }
+      return { ok: true, felder: f };
+    }
+    case 'haushalt_budget': {
+      const r = await lesen(def.route, person);
+      if (r.status >= 400) return nichtLesbar(r);
+      const { normal } = await import('@/lib/finanzen/haushalt/regeln');
+      const alle = liste((r.json.stamm as { kategorien?: unknown } | undefined)?.kategorien);
+      const treffer = alle.filter(k => normal(k.name) === normal(f.kategorie));
+      if (treffer.length !== 1) return nein(treffer.length ? 'eingabe' : 'nicht_gefunden', `Nicht vorbereitet: ${treffer.length ? 'Mehrere Kategorien heißen so' : 'Diese Kategorie gibt es nicht'} — vorhanden: ${alle.map(k => String(k.name)).join(', ').slice(0, 600) || 'keine'}.`);
+      const k = treffer[0];
+      if (k.typ === 'umbuchung') return nein('eingabe', 'Nicht vorbereitet: Umbuchungs-Kategorien tragen kein Budget.');
+      Object.assign(f, { kategorie: String(k.name), katId: String(k.id), katTyp: k.typ === 'einnahme' ? 'einnahme' : 'ausgabe', katSortierung: Number.isFinite(Number(k.sortierung)) ? Number(k.sortierung) : 100, zeilenStand: Number(k.stand) });
+      if (!Number.isFinite(f.zeilenStand as number)) return nein('intern', 'Nicht vorbereitet: Der Stand der Kategorie ist nicht lesbar.');
+      return { ok: true, felder: f };
+    }
+    case 'sparziel_einzahlen': {
+      const r = await lesen(def.route, person);
+      if (r.status >= 400) return nichtLesbar(r);
+      const aktiv = liste(r.json.ziele).filter(z => z.archiviert !== true);
+      const treffer = aktiv.filter(z => z.id === f.ziel || gleich(z.titel, f.ziel));
+      if (treffer.length !== 1) return nein(treffer.length ? 'eingabe' : 'nicht_gefunden', `Nicht vorbereitet: ${treffer.length ? 'Mehrere Sparziele heißen so — nenne die Kennung' : 'Dieses Sparziel gibt es nicht'}. Vorhanden: ${aktiv.map(z => `${String(z.titel)} (${String(z.id)})`).join(', ').slice(0, 800) || 'keins'}.`);
+      const z = treffer[0];
+      Object.assign(f, { ziel: String(z.titel), zielId: String(z.id), zielStand: String(z.geaendert ?? '') });
+      if (!f.zielStand) return nein('intern', 'Nicht vorbereitet: Der Stand des Sparziels ist nicht lesbar.');
+      return { ok: true, felder: f };
+    }
+    default:
+      return { ok: true, felder: f };
+  }
+}

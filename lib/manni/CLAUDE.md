@@ -507,3 +507,44 @@ laufend}` nur Business über `ROUTEN_BEREICH`“. Geblieben ist: die festen CEO-
 - **Schnellwahl und Vorlagen:** `schnellTage`/`schnellSendet` (Morgen · In einer Woche an Tag-Feldern), `GEGENSTAND_VORLAGEN` (lib/manni/befehle-gegenstand.ts) für die „/“-Liste —
   das Dock füllt nur vor (Art `vorlage`), gestartet wird über den normalen Satz. Neue Vorlage muss mit einem Namen von `gegenstandBefehl` erkannt werden (Wächter).
 
+
+## Abdeckung P1 Vertrieb (19.12.; MANNI_ABDECKUNG.md, Wächter `tests/manni-abdeckung-vertrieb.test.ts`)
+- **Katalog `lib/manni/aktionen/vertrieb.ts`** (alles nur Modus Business, Karte zum Ja): `kontakt_anlegen` · `firma_anlegen` (POST `/api/crm/person` — der EINE Weg der Kartei:
+  Dublette/Art. 18 → 409, nie eine Einwilligung), `angebot_version` · `angebot_gesendet` · `angebot_senden` (`/api/crm/angebot`; Versand ohne `an` und ohne die Bestätigungen der
+  Oberfläche — verlangt die Route eine, bleibt die Karte offen), `angebot_anfordern` (Formular, nur Listenpreise, außen), `formular_link_anlegen|aendern|widerrufen`
+  (`/api/crm/formulare`; die Adresse eines Links geht NIE in Karte/Stapel/Protokoll — die Person holt sie über „Link erneuern“), `netzwerk_erfassen` · `netzwerk_danke`
+  (`/api/netzwerken`; `erfasstVon` setzt nur der Server in `vorbereiten`), `netzwerk_status` (`/api/crm/netzwerk`; ein „Ja“ = Einwilligung bereitet Manni nie vor).
+- **`crm_vorschlag`:** `deal_aendern` kann auch `titel`, `wert_monat`/`wert_einmalig`, `zustaendig`; neue Arten `kontakt_archivieren` (archiv · zurueck — eine Person kommt nie
+  in einen Papierkorb) und `firma_ablegen` (archiv · papierkorb nur ohne Verweise · zurueck). Ablage-Arten (`ABLAGE_ARTEN`) tragen `rechte: 'loeschen'` und laufen nur mit
+  `opt.sitzung` (403 sonst). Ein Deal hat kein Archiv: geparkt/verloren.
+
+## Manni bedient Unternehmen (19.12., MANNI_ABDECKUNG.md › P5; Wächter `tests/manni-abdeckung-unternehmen.test.ts`)
+- **Aktionen** in `lib/manni/aktionen/unternehmen.ts` (alle `bereich: 'unternehmen'`, `intern`, mit dem Stand der Gesellschaft → 409): Schild `schild_risiko` ·
+  `schild_risiko_bewerten` (hängt an, überschreibt nie) · `schild_dokument` · `schild_marke` · `schild_domain` · `schild_versicherung` · `schild_ereignis` ·
+  `schild_pflicht` (PATCH `/api/gesellschaften/schild`); Register `register_steckbrief` · `register_gesellschafter` · `register_organ` · `register_vertrag`;
+  Beschluss-Buch `beschluss_abstimmen` · `beschluss_fassen` (PATCH `/api/gesellschaften`) · `beschluss_folgen` (POST `/api/gesellschaften/beschluesse`).
+  Anlegen ohne, Ändern mit `eintrag` (Kennung). Beträge als Euro-TEXT (eine Zahl läse der Server als Cent). Kennungs-Listen sind Kopien der Kataloge — Gleichlauf im Wächter.
+- **Fest:** keine Aktion schreibt die Liste `fassungen`, keine trägt ein Feld für die Beschluss-Nummer (vergibt nur der Server), kein Archivieren/Löschen; nur
+  Business-Gesellschaften (`pruefen`), nur volle Mitglieder (`rechtZugangFuer` in `vorbereiten` für den ganzen Bereich `unternehmen` + die Routen). Register und
+  Beschluss-Buch nur per Sitzung (kein Eintrag in `innen.ts`); Schild-Vermerke auch über den Dienstweg (wie der Fristen-Durchgang). Jede Karte trägt „keine Rechtsberatung“ —
+  Manni prüft weder Mehrheit noch Form noch Wirksamkeit.
+- **Kennungen lesen:** `unternehmen_akte` (lib/manni/unternehmen-werkzeuge.ts; lesen, Fremd-Quelle `unternehmen`, kapselt selbst: Kopfzeile nur Kennungen/Zahlen, Titel im
+  Block, Personen nur als Art:Kennung, nie Wortlaut/Notizen). Das Beschluss-Buch als PDF lädt die Person selbst (Knopf im Buch) — Manni erzeugt und verschickt keins.
+- **Bühne:** Arten `risiken` · `pflichtdokumente` · `schutz` (Kennung = Gesellschaft, Leser wie `pflichten`).
+
+## Abdeckung P3 Finanzen (19.12., MANNI_ABDECKUNG.md; Wächter `tests/manni-abdeckung-finanzen.test.ts`)
+- **Zwölf Aktionen** in `lib/manni/aktionen/finanzen.ts` (alle `bereich: 'finanzen'` → nie im Modus Privat, alle nur als Karte, keine Route in `innen.ts`):
+  `rechnung_stornieren` · `rechnung_zurueckziehen` (beide Geld) · `rechnung_kopieren` · `rechnung_zuordnen` · `buchung_zuordnen` · `buchungsregel_lernen` ·
+  `konto_anlegen` · `kontostand_eintragen` (Geld) · `konto_archivieren` · `finanzplan_wert` · `steuer_frist_abhaken` · `beleg_uebernehmen` (Geld).
+- **Sicht an der Adresse:** `AktionDef.abfrage` (`sicht=business` bzw. `space=business`) gilt beim Schreiben UND beim Lesen des Stands — die Route filtert für
+  jeden auf den Business-Teil. Eine Aktion mit `abfrage` läuft nie über den Dienstweg (der interne Hop trägt keine Abfrage). Neue Aktion auf einer Route mit
+  Sicht-Parameter: `abfrage` setzen, nie die Sicht im Körper.
+- **Stand des ganzen Bestands:** `AktionDef.standDokument { pfad }` (Finanzplanung `dokument.stand` → `basisStand`, Buchungs-Regeln `stand`) — festgehalten beim
+  Vorbereiten, ohne Stand wird nichts ausgeführt, geändert → 409 der Route.
+- **Rechnungs-Aktionen** lösen Nummer → Kennung in `geld-satz.ts` auf (nur Business-Rechnungen der Person; eine Rechnung einer Privat-Einheit wird nie gefunden).
+  Zurückziehen: die Bestätigungs-Nummer und bei Zuordnen der Weg (Entwurf `kunde` · gestellt `zuordnen`) kommen aus dem Bestand, nie vom Modell. Gestellte
+  Rechnungen ändert weiter nur das Storno.
+- **`buchhaltung_lage`** (lib/manni/finanz-werkzeuge.ts; lesen, `fremd: 'bank'`, gekapselt, Gruppe `business`): je Aufruf EIN Teil (buchungen · regeln · konten ·
+  steuern · planung) über die Routen wie ein Klick mit der Business-Sicht; Kopfzeile nur Zahlen, Empfänger/Zweck nur im Block, nie eine IBAN, Seiten statt Kürzen.
+- **Bewusst nicht im Gespräch:** IBAN eines Kontos, Regel löschen und „rückwirkend anwenden“ (Vorschau → Klick in der Oberfläche), Buchhaltungs-Paket, Kontostand
+  zurücknehmen, Steuer-Einstellungen, alle anderen Bereiche des Plan-Dokuments (Szenarien, Darlehen, Steuersätze), Beleg LESEN aus einem Foto (`/api/beleg`).

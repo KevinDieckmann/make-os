@@ -124,6 +124,8 @@ const eigene = (): [BuehnenArt, string, BuehnenSicht][] => [
   ['kampagne', 'ka-1', 'business'], ['event', 'ev-1', 'business'], ['beitrag', 'b-1', 'business'], ['mandat', 'mand-1', 'business'], ['produkt', 'l-1', 'business'], ['fall', 'mand-1', 'business'],
   ['prozess', prozessId, 'business'], ['gesellschaft', 'g-1234', 'business'],
   // A6 (18.12.): Pflichten-Kalender einer Gesellschaft, Beschluss, Vertrag.
+  // 19.12. (Abdeckung P5): Risiken, Pflichtdokumente, Schutz einer Gesellschaft.
+  ['risiken', 'g-1234', 'business'], ['pflichtdokumente', 'g-1234', 'business'], ['schutz', 'g-1234', 'business'],
   ['pflichten', 'g-1234', 'business'], ['beschluss', 'bs-beispiel-1', 'business'], ['vertrag', 'vt-beispiel-1', 'business'], ['rechnung', 're-biz', 'business'], ['rechnung', 're-priv', 'privat'],
   ['aufgabe', 't-biz', 'business'], ['aufgabe', 't-priv', 'privat'], ['projekt', 'p-biz', 'business'], ['projekt', 'p-priv', 'privat'],
   ['termin', 'u-kunde', 'business'], ['termin', 'u-kino', 'privat'], ['notiz', 'make/Make.Claude/01. Business/Strategie.md', 'business'], ['notiz', 'make/Make.Claude/02. Privat/Urlaub.md', 'privat'],
@@ -243,7 +245,7 @@ describe('Prüfer: kein Ziel — immer dasselbe null', () => {
     for (const [art, kennung, sicht] of eigene()) if (sicht === 'privat') await kein(art, kennung, 'partner', 'privat', 'nur Business in Privat');
     await kein('deal', 'd-priv', 'partner', 'business', 'Deal der Privat-Einheit');
     await kein('gesellschaft', 'g-1234', 'partner', 'business', 'Firmen-Akte');
-    for (const [art, kennung] of [['pflichten', 'g-1234'], ['beschluss', 'bs-beispiel-1'], ['vertrag', 'vt-beispiel-1']] as const) await kein(art, kennung, 'partner', 'business', 'Firmen-Akte (A6)');
+    for (const [art, kennung] of [['pflichten', 'g-1234'], ['beschluss', 'bs-beispiel-1'], ['vertrag', 'vt-beispiel-1'], ['risiken', 'g-1234'], ['pflichtdokumente', 'g-1234'], ['schutz', 'g-1234']] as const) await kein(art, kennung, 'partner', 'business', 'Firmen-Akte (A6)');
     await kein('aufgabe', 't-priv', 'partner', 'business', 'Privat-Aufgabe');
     // Was zum Business gehört, sieht die Rolle.
     expect(await S.datensatzFund('kontakt', 'k-1', wer('partner', 'business'))).not.toBeNull();

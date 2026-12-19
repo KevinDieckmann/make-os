@@ -164,6 +164,10 @@ const LESER: Record<BuehnenArt, Leser> = {
   // A6 (18.12.): Pflichten, Beschluss, Vertrag — nur mit Zugang zur Firmen-Akte (`rechtZugangFuer`, wie Head of Recht und Schild: nie „nur Business“),
   // nur Business-Gesellschaften des Schilds (Pflichten) bzw. des Registers ohne Papierkorb.
   pflichten: async k => ((await firmenAkte(k))?.schild ?? []).map(g => ({ kennung: g.id, titel: g.name, bereich: 'business' as const })),
+  // 19.12. (Abdeckung P5): Risiken, Pflichtdokumente, Schutz — dieselbe Regel wie die Pflichten (Zugang zur Firmen-Akte, nur Business-Gesellschaften des Schilds).
+  risiken: async k => ((await firmenAkte(k))?.schild ?? []).map(g => ({ kennung: g.id, titel: g.name, bereich: 'business' as const })),
+  pflichtdokumente: async k => ((await firmenAkte(k))?.schild ?? []).map(g => ({ kennung: g.id, titel: g.name, bereich: 'business' as const })),
+  schutz: async k => ((await firmenAkte(k))?.schild ?? []).map(g => ({ kennung: g.id, titel: g.name, bereich: 'business' as const })),
   beschluss: async k => ((await firmenAkte(k))?.register ?? []).flatMap(g => (g.beschluesse ?? []).filter(da).map(b => ({ kennung: b.id, titel: b.titel, gesellschaft: g.id, bereich: 'business' as const }))),
   vertrag: async k => ((await firmenAkte(k))?.register ?? []).flatMap(g => (g.vertraege ?? []).filter(da).map(v => ({ kennung: v.id, titel: v.titel, gesellschaft: g.id, bereich: 'business' as const }))),
   // A5a (18.12.): Tage bzw. Montage von 60 Tagen zurück bis ein Jahr voraus — eine Kennung außerhalb (oder kein Tag) gibt es nicht.

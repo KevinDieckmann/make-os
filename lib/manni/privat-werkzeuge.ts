@@ -15,6 +15,9 @@
 //   training_eintragen  INTERN. Eine Trainingseinheit von Hand — über PUT /api/sport (Einwilligung (a), Säuberung, Grenzen der Route).
 //   essen_planen        INTERN. Eine Mahlzeit in den Essensplan der Woche — über PATCH /api/state/ernaehrung (Feld `plan`).
 //   familie_eintrag     INTERN. Vereinbarung anlegen oder erledigen, Date-Idee anlegen — über PATCH /api/familie (fremde „nur ich“ → abgelehnt).
+// 19.12. (Paket P6, MANNI_ABDECKUNG.md): die Lese-Werkzeuge liefern zusätzlich die Kennungen für die neuen Privat-Aktionen des Katalogs
+// (lib/manni/aktionen/privat.ts, nur als Karte): `routinen_lage` teil „erholung“ (eigene Programme/Ziele), `einkauf_lage` mit Posten-Kennung,
+// `familie_lage` teil „listen“ (Date-Ideen, Themen, Wünsche), „menschen“ (Kontakte privat) und „zukunft“ (Zielkarten). Keine neuen Werkzeuge.
 // Geschrieben wird NUR über die offiziellen Routen (`innen()`, im Namen der Person). Antworten an das Modell: eigene Angaben des Haushalts, Kennungen,
 // Zahlen — kein Text Dritter (keine Mails, keine Notizen, keine Kontakt-Notizen). Keine Namen, Beträge oder Gesundheitsangaben im Code.
 
@@ -76,10 +79,28 @@ export async function privatRoutinenHeute(person: string, heute: string): Promis
 
 const WANN: Readonly<Record<string, string>> = { morgen: 'morgens', tag: 'tagsüber', abend: 'abends' };
 
-async function routinenLage(_i: Record<string, unknown>, _o: string, person?: string, kontext?: WerkzeugKontext): Promise<WerkzeugRueckgabe> {
+/** Eigene Erholung (19.12., P6): Programme mit Kennung, Ziele, Fokus-Satz — NUR der eigene Bestand, nie Behandlungen, Unterlagen oder Notizen. */
+async function erholungLage(person: string): Promise<WerkzeugRueckgabe> {
+  const [{ erholungLaden }, { localDay }] = await Promise.all([import('@/lib/gesundheit/erholung-server'), import('@/lib/zeit')]);
+  const { erholung } = await erholungLaden(person);
+  const heute = localDay();
+  if (!erholung || (!erholung.programme.length && !erholung.ziele.length && !erholung.einheiten.length)) return erfolg('Erholung (eigene): noch nichts angelegt. Vorbereiten (als Karte) mit aktion_vorbereiten: erholung_programm · erholung_einheit · erholung_ziel · erholung_fokus. Die Ansicht heißt „erholung“.');
+  const heuteDa = new Set(erholung.einheiten.filter(e => e.tag === heute).map(e => e.programmId).filter(Boolean));
+  const zeilen = [
+    `Erholung (eigene Angaben der Person): ${erholung.programme.length} Programme, ${erholung.ziele.length} Ziele, ${erholung.einheiten.filter(e => e.tag === heute).length} Einheiten heute. Eintragen nur als Karte (aktion_vorbereiten: erholung_einheit mit programm = Kennung). Kein Therapie- oder Trainingsrat.`,
+    ...erholung.programme.map(p => `- Programm ${p.name} (${p.id}) · ${p.proWoche}× je Woche · ${p.status}${heuteDa.has(p.id) ? ' · heute erledigt' : ''}`),
+    ...erholung.ziele.map(z => `- Ziel ${z.titel} · je ${z.zeitraum === 'monat' ? 'Monat' : 'Woche'}${z.einheiten ? ` · ${z.einheiten} Einheiten` : ''}${z.minuten ? ` · ${z.minuten} Min.` : ''}`),
+    erholung.fokus ? `Fokus-Satz: ${erholung.fokus}` : '',
+  ];
+  return erfolg(zeilen.filter(Boolean).join('\n'));
+}
+
+async function routinenLage(i: Record<string, unknown>, _o: string, person?: string, kontext?: WerkzeugKontext): Promise<WerkzeugRueckgabe> {
   const nein = vorab(person, kontext); if (nein) return nein;
+  if (i.teil !== undefined && i.teil !== 'routinen' && i.teil !== 'erholung') return fehlschlag('eingabe', 'Nicht ausgeführt: teil ist „routinen“ oder „erholung“.');
   const { gesundheitAnKi } = await import('@/lib/datenschutz/gesundheit-einwilligung');
   if (!(await gesundheitAnKi(person!))) return fehlschlag('sperre', OHNE_EINWILLIGUNG);
+  if (i.teil === 'erholung') return erholungLage(person!);
   const { localDay } = await import('@/lib/zeit');
   const heute = localDay();
   const l = await privatRoutinenHeute(person!, heute);
@@ -108,8 +129,8 @@ async function einkaufLage(_i: Record<string, unknown>, _o: string, person?: str
   const [{ loadJson }, { sauberDatei, TAGE, MAHLZEITEN }] = await Promise.all([import('@/lib/store/local-db'), import('@/lib/ernaehrung/modell')]);
   const f = sauberDatei(await loadJson('ernaehrung'));
   const offen = f.einkauf.filter(p => !p.erledigt);
-  const zeilen: string[] = [`Einkaufsliste: ${offen.length} offen, ${f.einkauf.length - offen.length} abgehakt. Draufsetzen mit einkauf_setzen; die Ansicht heißt „ernaehrung“.`];
-  for (const p of offen) zeilen.push(`- ${p.menge ? `${p.menge} ` : ''}${p.text}${p.kategorie ? ` (${p.kategorie})` : ''}`);
+  const zeilen: string[] = [`Einkaufsliste: ${offen.length} offen, ${f.einkauf.length - offen.length} abgehakt. Draufsetzen mit einkauf_setzen, abhaken als Karte (aktion_vorbereiten einkauf_abhaken, Kennung in [ ]); die Ansicht heißt „ernaehrung“.`];
+  for (const p of offen) zeilen.push(`- ${p.menge ? `${p.menge} ` : ''}${p.text}${p.kategorie ? ` (${p.kategorie})` : ''} [${p.id}]`);
   const name = new Map(f.gerichte.map(g => [g.id, g.name]));
   const plan = TAGE.map(t => {
     const teile = MAHLZEITEN.map(m => { const w = f.plan[t]?.[m.k]; const gid = f.planGerichte[t]?.[m.k]; return w ? `${m.label}: ${w}${gid && name.has(gid) ? ` [rezept ${gid}]` : ''}` : ''; }).filter(Boolean);
@@ -198,10 +219,52 @@ async function familieLaden(person: string) {
   return { haushalt: z.haushalt, sicht: familieFuerPerson(f, person) };
 }
 
-async function familieLage(_i: Record<string, unknown>, _o: string, person?: string, kontext?: WerkzeugKontext): Promise<WerkzeugRueckgabe> {
+export const FAMILIE_TEILE = ['ueberblick', 'listen', 'menschen', 'zukunft'] as const;
+/** So viel einer Notiz zeigt die Antwort — der Rest steht sichtbar als „… (+n Zeichen)“ daneben (nie still weggelassen). */
+const NOTIZ_ZEIGEN = 300;
+
+/** 19.12. (P6): die Listen mit Kennung, die die Privat-Aktionen brauchen — Sicht der Person („nur ich“ der anderen fehlt), ohne Archiviertes. */
+async function familieTeil(teil: string, person: string, geladen: NonNullable<Awaited<ReturnType<typeof familieLaden>>>): Promise<WerkzeugRueckgabe> {
+  const s = geladen.sicht;
+  const aktiv = <T extends { archiviertAm?: string }>(l: readonly T[]) => l.filter(x => !x.archiviertAm);
+  const nur = (x: { sichtbarkeit?: string }) => (x.sichtbarkeit === 'nur-ich' ? ' · nur für dich' : '');
+  if (teil === 'listen') {
+    const ideen = aktiv(s.ideen), themen = aktiv(s.themen).filter(t => t.status === 'offen'), wuensche = aktiv(s.wuensche).filter(w => w.status === 'offen');
+    return erfolg([
+      `Familie · Listen (Sicht der Person): ${ideen.length} Date-Ideen, ${themen.length} offene Themen, ${wuensche.length} offene Wünsche. Neues nur als Karte: aktion_vorbereiten familie_date (idee = Kennung) · familie_thema · familie_wunsch · familie_wertschaetzung.`,
+      ideen.length ? `Date-Ideen:\n${ideen.map(i => `- ${i.titel} (${i.id})${nur(i)}`).join('\n')}` : '',
+      themen.length ? `Offene Themen fürs Paar-Gespräch:\n${themen.map(t => `- ${t.titel} (${t.id}) · ${t.art}${nur(t)}`).join('\n')}` : '',
+      wuensche.length ? `Offene Wünsche:\n${wuensche.map(w => `- ${w.text} (${w.id}) · ${werText(w.von, person)}${nur(w)}`).join('\n')}` : '',
+    ].filter(Boolean).join('\n'));
+  }
+  if (teil === 'menschen') {
+    const menschen = aktiv(s.menschen);
+    if (!menschen.length) return erfolg('Menschen (Kontakte privat): noch niemand angelegt. Anlegen als Karte: aktion_vorbereiten mensch_anlegen. Die Ansicht heißt „menschen“.');
+    return erfolg([
+      `Menschen (Kontakte privat, ${menschen.length}; eigene Einträge des Haushalts). Notieren bzw. „heute Kontakt gehabt“ nur als Karte: aktion_vorbereiten mensch_notiz (id = Kennung). Die Ansicht heißt „menschen“.`,
+      ...menschen.map(m => {
+        const notiz = String(m.notiz ?? '').replace(/\s+/g, ' ').trim();
+        return `- ${m.name} (${m.id}) · ${m.rolle}${m.geburtstag ? ` · Geburtstag ${m.geburtstag}` : ''}${m.kontaktAlleTage ? ` · melden alle ${m.kontaktAlleTage} Tage` : ''}${m.letzterKontakt ? ` · zuletzt ${m.letzterKontakt}` : ''}${notiz ? ` · Notiz: ${notiz.slice(0, NOTIZ_ZEIGEN)}${notiz.length > NOTIZ_ZEIGEN ? ` … (+${notiz.length - NOTIZ_ZEIGEN} Zeichen in der Ansicht)` : ''}` : ''}`;
+      }),
+    ].join('\n'));
+  }
+  // zukunft: Zielkarten in der Sicht der Person (persönliche Ziele der anderen nur, wenn geteilt).
+  const [{ ladeZukunft, fp }, { zukunftFuerPerson }, { localDay }] = await Promise.all([import('@/lib/familie/zukunft-server'), import('@/lib/familie/zukunft'), import('@/lib/zeit')]);
+  const z = zukunftFuerPerson(await ladeZukunft(geladen.haushalt), person, localDay(), fp);
+  if (!z.zielkarten.length) return erfolg('Ziele & Zukunft: noch keine Zielkarte. Anlegen als Karte: aktion_vorbereiten zielkarte_anlegen.');
+  return erfolg([
+    `Ziele & Zukunft: ${z.zielkarten.length} Zielkarten (Sicht der Person). Fortschritt nur als Karte: aktion_vorbereiten zielkarte_fortschritt (id = Kennung); neu: zielkarte_anlegen; Familienrunde: familienrunde_festhalten.`,
+    ...z.zielkarten.map(k => `- ${k.titel} (${k.id}) · ${k.art === 'meins' ? `persönlich, ${werText(k.von, person)}` : k.art} · ${k.status} · ${k.fortschritt} %`),
+  ].join('\n'));
+}
+
+async function familieLage(i: Record<string, unknown>, _o: string, person?: string, kontext?: WerkzeugKontext): Promise<WerkzeugRueckgabe> {
   const nein = vorab(person, kontext); if (nein) return nein;
+  const teil = i.teil === undefined ? 'ueberblick' : String(i.teil);
+  if (!(FAMILIE_TEILE as readonly string[]).includes(teil)) return fehlschlag('eingabe', `Nicht ausgeführt: teil ist einer von ${FAMILIE_TEILE.join(' · ')}.`);
   const geladen = await familieLaden(person!);
   if (!geladen) return fehlschlag('rechte', 'Nicht ausgeführt: Familie & Partnerschaft gibt es nur für Konten mit Haushalt.');
+  if (teil !== 'ueberblick') return familieTeil(teil, person!, geladen);
   const s = geladen.sicht;
   const [{ localDay }, { wichtigeTage, naechstesGespraech, pflegeRhythmus }] = await Promise.all([import('@/lib/zeit'), import('@/lib/familie/logik')]);
   const heute = localDay();
@@ -215,7 +278,7 @@ async function familieLage(_i: Record<string, unknown>, _o: string, person?: str
   const wuensche = aktiv(s.wuensche).filter(w => w.status === 'offen').length;
   const ideen = aktiv(s.ideen).length;
   const zeilen = [
-    `Familie & Partnerschaft (Sicht der Person; „nur ich“-Einträge der anderen Person fehlen): Pflege-Rhythmus ${rh.score === null ? 'pausiert' : `${rh.score} (${rh.stufe})`} · nächstes Paar-Gespräch ${gespraech.datum} · ${vereinbarungen.length} offene Vereinbarungen · ${dates.length} geplante Dates · ${themen} offene Themen · ${wuensche} offene Wünsche · ${ideen} Date-Ideen. Die Ansicht heißt „familie“; ändern mit familie_eintrag.`,
+    `Familie & Partnerschaft (Sicht der Person; „nur ich“-Einträge der anderen Person fehlen): Pflege-Rhythmus ${rh.score === null ? 'pausiert' : `${rh.score} (${rh.stufe})`} · nächstes Paar-Gespräch ${gespraech.datum} · ${vereinbarungen.length} offene Vereinbarungen · ${dates.length} geplante Dates · ${themen} offene Themen · ${wuensche} offene Wünsche · ${ideen} Date-Ideen. Die Ansicht heißt „familie“; ändern mit familie_eintrag. Mehr mit teil: „listen“ (Date-Ideen, Themen, Wünsche) · „menschen“ (Kontakte privat) · „zukunft“ (Zielkarten).`,
     vereinbarungen.length ? `Offene Vereinbarungen:\n${vereinbarungen.map(v => `- ${v.text} (${v.id}) · ${werText(v.wer, person!)}${v.faellig ? ` · fällig ${v.faellig}` : ''}${v.sichtbarkeit === 'nur-ich' ? ' · nur für dich' : ''}`).join('\n')}` : '',
     dates.length ? `Geplante Dates:\n${dates.map(d => `- ${d.datum} · ${d.titel} (${d.id}) · plant ${werText(d.planer, person!)}`).join('\n')}` : '',
     tage.length ? `Wichtige Tage (30 Tage):\n${tage.map(t => `- ${t.am} · ${t.titel} · ${t.art}${t.inTagen === 0 ? ' · heute' : ` · in ${t.inTagen} Tagen`}`).join('\n')}` : '',
@@ -292,12 +355,12 @@ export const PRIVAT_A7_REGISTER: Record<string, { gruppe: string; risiko: Risiko
 export const PRIVAT_A7_WERKZEUG_DEFS = [
   {
     name: 'routinen_lage',
-    description: 'Liest die PRIVAT-Routinen der Person für heute (eigene und gemeinsame): Name, Kennung, morgens/tagsüber/abends, Stand (erledigt/offen bzw. ist/ziel bei Zählern). Nutze das vor dem Abhaken oder wenn die Person fragt, was heute noch offen ist. Abhaken mit hake_routine.',
-    input_schema: { type: 'object', properties: {}, required: [], additionalProperties: false },
+    description: 'Liest die PRIVAT-Routinen der Person für heute (eigene und gemeinsame): Name, Kennung, morgens/tagsüber/abends, Stand (erledigt/offen bzw. ist/ziel bei Zählern). Nutze das vor dem Abhaken oder wenn die Person fragt, was heute noch offen ist. Abhaken mit hake_routine. Mit teil „erholung“: die EIGENE Erholung (Programme mit Kennung, Ziele, Fokus-Satz) — eintragen dann als Karte über aktion_vorbereiten (erholung_einheit · erholung_ziel · erholung_programm · erholung_fokus; Körper-Profil: koerper_eintrag · koerper_leitsatz; Schlaf-Hilfe: alltag_einstellen; eigene Routine: routine_privat_anlegen).',
+    input_schema: { type: 'object', properties: { teil: { type: 'string', enum: ['routinen', 'erholung'], description: 'Vorgabe routinen' } }, required: [], additionalProperties: false },
   },
   {
     name: 'einkauf_lage',
-    description: 'Liest Einkaufsliste (offene Posten), Essensplan der Woche und „Unsere Gerichte“ (mit Kennung — öffnen mit ansicht_zeigen art „rezept“). Keine Profile. Nutze das bei Fragen wie „Was steht auf der Liste?“, „Was essen wir diese Woche?“.',
+    description: 'Liest Einkaufsliste (offene Posten), Essensplan der Woche und „Unsere Gerichte“ (mit Kennung — öffnen mit ansicht_zeigen art „rezept“). Keine Profile. Nutze das bei Fragen wie „Was steht auf der Liste?“, „Was essen wir diese Woche?“. Posten tragen ihre Kennung in [ ] — abhaken als Karte über aktion_vorbereiten einkauf_abhaken; ein Gericht mit Rezept anlegen: rezept_anlegen.',
     input_schema: { type: 'object', properties: {}, required: [], additionalProperties: false },
   },
   {
@@ -335,8 +398,8 @@ export const PRIVAT_A7_WERKZEUG_DEFS = [
   },
   {
     name: 'familie_lage',
-    description: 'Liest Familie & Partnerschaft in der Sicht der Person: offene Vereinbarungen (mit Kennung), geplante Dates, wichtige Tage der nächsten 30 Tage, nächstes Paar-Gespräch, Pflege-Rhythmus, Zahl offener Themen/Wünsche. Personen nur als „du“, „gemeinsam“, „die andere Person“. Private Einträge der anderen Person fehlen.',
-    input_schema: { type: 'object', properties: {}, required: [], additionalProperties: false },
+    description: 'Liest Familie & Partnerschaft in der Sicht der Person: offene Vereinbarungen (mit Kennung), geplante Dates, wichtige Tage der nächsten 30 Tage, nächstes Paar-Gespräch, Pflege-Rhythmus, Zahl offener Themen/Wünsche. Personen nur als „du“, „gemeinsam“, „die andere Person“. Private Einträge der anderen Person fehlen. Mit teil: „listen“ (Date-Ideen, offene Themen und Wünsche mit Kennung), „menschen“ (Kontakte privat der Seite Menschen: Name, Rolle, Geburtstag, letzter Kontakt, Notiz), „zukunft“ (Zielkarten). Ändern dann als Karte über aktion_vorbereiten: familie_date · familie_date_status · familie_thema · familie_wunsch · familie_wertschaetzung · mensch_anlegen · mensch_notiz · zielkarte_anlegen · zielkarte_fortschritt · familienrunde_festhalten.',
+    input_schema: { type: 'object', properties: { teil: { type: 'string', enum: [...FAMILIE_TEILE], description: 'Vorgabe ueberblick' } }, required: [], additionalProperties: false },
   },
   {
     name: 'familie_eintrag',

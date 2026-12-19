@@ -52,6 +52,8 @@ const NEU_SEIT_V3: ReadonlySet<string> = new Set(['aktion_vorbereiten',
   'prozesse_lage',
   // 18.12.: Rechnungen einzeln mit Kennung, die Runde „Was hängt“, der Vertriebs-Wochenbericht (lib/manni/lage-werkzeuge.ts).
   'rechnungen_lage', 'finanzen_lage', 'was_haengt', 'vertrieb_woche',
+  // 19.12. (Abdeckung P3 Finanzen): Buchhaltung der Gesellschaften lesen (lib/manni/finanz-werkzeuge.ts).
+  'buchhaltung_lage',
   // 18.12. (Bank-Härtung): Zustand der Brevo-Anbindung lesen (nur Zahlen).
   'brevo_lage',
   // 18.12.: Mail-Antwort als Entwurf (Karte), Termine lesen und als Karte vorbereiten (anlegen · verschieben · absagen).
@@ -66,8 +68,12 @@ const NEU_SEIT_V3: ReadonlySet<string> = new Set(['aktion_vorbereiten',
   'routinen_lage', 'einkauf_lage', 'essen_planen', 'training_eintragen', 'familie_lage', 'familie_eintrag',
   // 18.12. A6: Unternehmen und Freigaben lesen (lib/manni/unternehmen-werkzeuge.ts).
   'unternehmen_lage', 'freigaben_lage',
+  // 19.12. Abdeckung P5: die Akte einer Gesellschaft mit Kennungen (gekapselt) — Grundlage für die Unternehmens-Aktionen.
+  'unternehmen_akte',
   // 18.12. A3 „Marketing, Netzwerken, Events“ (lib/manni/marketing-werkzeuge.ts): nur Business.
   'netzwerk_lage', 'event_notiz', 'kampagne_zuordnen', 'netzwerk_erinnerung',
+  // 19.12. Abdeckung P2 (lib/manni/marketing-werkzeuge.ts): Kennungen für die Marketing-/Event-/Vertrags-Aktionen lesen.
+  'marketing_stand',
   // 18.12. A5b „Heute, Aufgaben und Projekte, Inbox“ (lib/manni/heute-werkzeuge.ts · projekt-werkzeuge.ts · inbox-werkzeuge.ts).
   'heute_lage', 'top3_festlegen', 'projekt_struktur', 'aufgabe_verschieben', 'projekt_anlegen', 'inbox_lage', 'inbox_aktion',
   // 18.12. Gegenprüfung (Punkt 4): Termin mit Kontakt verknüpfen — immer Karte (lib/manni/termin-verknuepfen.ts).
@@ -75,7 +81,9 @@ const NEU_SEIT_V3: ReadonlySet<string> = new Set(['aktion_vorbereiten',
   // 19.12. Vertrieb mit Manni (lib/manni/vertrieb-hilfe-werkzeuge.ts): Einwand einordnen, Termin-Brief per Regel — nur lesen, nur Business.
   'einwand_antwort', 'termin_brief',
   // 19.12. Neue Mail an einen Kontakt (lib/manni/mail-neu.ts): legt nur eine Karte — gesendet wird allein per Klick aus der eigenen Sitzung.
-  'mail_neu_vorbereiten']);
+  'mail_neu_vorbereiten',
+  // 19.12. Abdeckung P4 (Kalender, Aufgaben, Planung): Aufgabe/Projekt ablegen (Klasse loeschen, immer Karte) · Fokus-Zähler starten/beenden (Karte).
+  'aufgabe_ablegen', 'fokus_schalten']);
 
 const konto = (id: string, speicher: string, rolle: 'inhaber' | 'mitglied', extra: Record<string, unknown> = {}) =>
   ({ id, speicher, email: `${speicher}@example.invalid`, name: speicher, rolle, hash: 'x', salz: 'y', angelegt: '2026-01-01', teilt: { gesundheit: [] }, haushalt: 'haus', ...extra });

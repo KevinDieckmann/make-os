@@ -20,6 +20,8 @@ const FREI = [
     'suche_kontakt', 'suche_wissen', 'trainingsplan_lesen',
     // 18.12.: nur lesen (lib/manni/lage-werkzeuge.ts).
     'rechnungen_lage', 'finanzen_lage', 'was_haengt', 'vertrieb_woche', 'brevo_lage',
+    // 19.12. (Abdeckung P3 Finanzen): Buchhaltung der Gesellschaften lesen.
+    'buchhaltung_lage',
     // 18.12.: Mail-Antwort als Entwurf und Termine — lesen bzw. legen NUR eine Karte (die Karte selbst trägt aussen/loeschen: nur per Klick).
     'mail_antwort_vorbereiten', 'termine_lesen', 'termin_vorbereiten',
     'fruehere_gespraeche', 'regel_anlegen',
@@ -33,8 +35,12 @@ const FREI = [
     'routinen_lage', 'einkauf_lage', 'essen_planen', 'training_eintragen', 'familie_lage', 'familie_eintrag',
     // 18.12. A6: Unternehmen und Freigaben lesen.
     'unternehmen_lage', 'freigaben_lage',
+    // 19.12. Abdeckung P5: Akte einer Gesellschaft lesen (Kennungen, gekapselt).
+    'unternehmen_akte',
     // 18.12. A3: Netzwerk/Events/Redaktion lesen (nur Kennungen) und interne Handgriffe über die offiziellen Routen.
     'netzwerk_lage', 'event_notiz', 'kampagne_zuordnen', 'netzwerk_erinnerung',
+    // 19.12. Abdeckung P2: Kennungen für Marketing/Events/Verträge lesen (nur Kennungen, Zahlen, Zustände).
+    'marketing_stand',
     // 18.12. A5b: Heute, Projekt-Struktur, Inbox — lesen (Inbox ohne Text Dritter) bzw. interne Handgriffe der eigenen Arbeit.
     'heute_lage', 'top3_festlegen', 'projekt_struktur', 'aufgabe_verschieben', 'projekt_anlegen', 'inbox_lage', 'inbox_aktion',
     // 19.12. Vertrieb mit Manni: Einwand einordnen, Termin-Brief per Regel — nur lesen, nur Business.
@@ -48,6 +54,8 @@ const FREIGABE = [
     'haushalt_rechnung_erfassen', 'haushalt_zuordnen', 'monatsabschluss_erfassen', 'notiere_kontakt', 'plan_block', 'setze_fokus',
     'setze_kontostand', 'setze_kunde', 'setze_meilenstein', 'setze_ziele', 'trainingsplan_vorschlagen', 'uebergeben',
     'termin_verknuepfen', // 18.12. Gegenprüfung (Punkt 4): wirkt auf das CRM — immer Karte
+    // 19.12. Abdeckung P4: Aufgabe/Projekt archivieren bzw. Papierkorb (nie endgültig) · Fokus-Zähler starten/beenden — immer Karte.
+    'aufgabe_ablegen', 'fokus_schalten',
 ];
 
 describe('Rechte-Matrix: jede Stufe festgeschrieben', () => {
@@ -81,10 +89,39 @@ describe('Stufe je Aufruf: Wirkung auf andere wird freigabepflichtig', () => {
 describe('Aktionen von Manni: alle erst auf ein Ja, außen/Geld nur aus der eigenen Sitzung', () => {
   it('Katalog festgeschrieben', () => {
     expect(AKTIONEN.map(a => `${a.id}:${a.wirkung}`).sort()).toEqual([
+      // 19.12. (Abdeckung P6 Privat, lib/manni/aktionen/privat.ts): Erholung, Körper-Profil, Alltag, Rezept/Einkauf, eigene Routine, Familie, Menschen,
+      // Zielkarten, Familienrunde, Haushalt (Budget, Sparziele, Fixkosten = Planwerte der eigenen Buchführung) — alles intern, NUR im Modus Privat.
+      'erholung_einheit:intern', 'erholung_ziel:intern', 'erholung_fokus:intern', 'erholung_programm:intern', 'koerper_eintrag:intern', 'koerper_leitsatz:intern',
+      'alltag_einstellen:intern', 'rezept_anlegen:intern', 'einkauf_abhaken:intern', 'routine_privat_anlegen:intern', 'familie_date:intern', 'familie_date_status:intern',
+      'familie_wertschaetzung:intern', 'familie_thema:intern', 'familie_wunsch:intern', 'mensch_anlegen:intern', 'mensch_notiz:intern', 'zielkarte_anlegen:intern',
+      'zielkarte_fortschritt:intern', 'familienrunde_festhalten:intern', 'haushalt_budget:intern', 'sparziel_anlegen:intern', 'sparziel_einzahlen:intern', 'fixkosten_markieren:intern',
+      // 19.12. (Abdeckung P3 Finanzen, lib/manni/aktionen/finanzen.ts): Storno/Zurückziehen/Kontostand/Beleg = Geld (nur Klick aus der Sitzung).
+      'rechnung_stornieren:geld', 'rechnung_zurueckziehen:geld', 'rechnung_kopieren:intern', 'rechnung_zuordnen:intern', 'buchung_zuordnen:intern', 'buchungsregel_lernen:intern',
+      'konto_anlegen:intern', 'kontostand_eintragen:geld', 'konto_archivieren:intern', 'finanzplan_wert:intern', 'steuer_frist_abhaken:intern', 'beleg_uebernehmen:geld',
+      // 19.12. (Abdeckung P4 Kalender/Aufgaben/Planung, lib/manni/aktionen/planung.ts): Ziel ändern/abschließen/archivieren, Routine, Kapazität,
+      // Fokus-Soll, Zeit umbuchen/zuordnen — alles intern, in Business UND Privat (der Bereich kommt nur aus dem Modus).
+      'ziel_aendern:intern', 'ziel_abschliessen:intern', 'ziel_archivieren:intern', 'routine_anlegen:intern', 'routine_aendern:intern',
+      'kapazitaet_grundwert:intern', 'kapazitaet_ausnahme:intern', 'fokus_soll:intern', 'zeit_umbuchen:intern', 'zeit_zuordnen:intern',
       // 19.12. (Funktions-Check): Beschluss-Entwurf ins Beschluss-Buch — intern, nie gefasst, die Nummer vergibt der Server.
       'beschluss_entwurf:intern',
+      // 19.12. (Abdeckung P5 Unternehmen, lib/manni/aktionen/unternehmen.ts): Schild, Register, Beschluss-Buch — alles intern (Vermerke in der eigenen Akte);
+      // Register und Beschluss-Buch nur per Sitzung (kein Dienstweg-Eintrag), die Nummer eines Beschlusses vergibt nur der Server.
+      'schild_risiko:intern', 'schild_risiko_bewerten:intern', 'schild_dokument:intern', 'schild_marke:intern', 'schild_domain:intern', 'schild_versicherung:intern',
+      'schild_ereignis:intern', 'schild_pflicht:intern', 'register_steckbrief:intern', 'register_gesellschafter:intern', 'register_organ:intern', 'register_vertrag:intern',
+      'beschluss_abstimmen:intern', 'beschluss_fassen:intern', 'beschluss_folgen:intern',
       'angebot_ablehnen:intern', 'angebot_annehmen:geld', 'angebot_gmail_entwurf:aussen', 'angebot_stellen:aussen', 'deal_stufe:intern', 'fall_notiz:intern', 'fall_schritt:intern', 'fall_starten:intern', 'kampagne_status:aussen', 'meilenstein_anlegen:intern',
       'prozess_starten:intern', 'rechnung_bezahlt:geld', 'rechnung_entwurf:intern', 'rechnung_mahnen:aussen', 'rechnung_stellen:geld', 'ziel_anlegen:intern',
+      // 19.12. (Abdeckung P1 Vertrieb, lib/manni/aktionen/vertrieb.ts): Person/Firma anlegen, Angebot (Version · gesendet · Versand), Formular „Angebot anfordern“,
+      // externe Links, Netzwerken (erfassen · Danke), Vernetzen-Runde — außen, wo etwas verschickt, geöffnet oder als verschickt bezeugt wird.
+      'kontakt_anlegen:intern', 'firma_anlegen:intern', 'angebot_version:intern', 'angebot_gesendet:aussen', 'angebot_senden:aussen', 'angebot_anfordern:aussen',
+      'formular_link_anlegen:aussen', 'formular_link_aendern:aussen', 'formular_link_widerrufen:intern', 'netzwerk_erfassen:intern', 'netzwerk_danke:aussen', 'netzwerk_status:intern',
+      // 19.12. (Abdeckung P2 Marketing/Events/Übergabe, lib/manni/aktionen/marketing.ts): außen = geht an Dritte (Vertrag, Newsletter, Community, Kunden-Link)
+      // oder schreibt fest (Vertrag fertigstellen); Löschen/Zugang entziehen (Gast weg, Link widerrufen) trägt ebenfalls „aussen“ → nur per Klick.
+      'kampagne_planen:intern', 'kampagne_aufgaben:intern', 'event_anlegen:intern', 'event_aendern:intern', 'event_gast_hinzu:intern', 'event_gast_status:intern', 'event_gast_weg:aussen',
+      'umsatzziel_anlegen:intern', 'umsatzziel_aendern:intern', 'leadkanal_anlegen:intern', 'leadkanal_aendern:intern', 'uebergabe_team:intern',
+      'kundenlink_verlaengern:aussen', 'kundenlink_widerrufen:aussen', 'vertrag_anlegen:intern', 'vertrag_fertigstellen:aussen', 'vertrag_status:intern', 'vertrag_versenden:aussen',
+      'newsletter_brevo_entwurf:aussen', 'newsletter_test:aussen', 'newsletter_versenden:aussen', 'werkstatt_anlegen:intern', 'werkstatt_rendern:intern',
+      'community_antworten:aussen', 'community_erledigt:intern',
     ].sort());
   });
   it('nach außen und Geld nie über den Dienstweg', () => {

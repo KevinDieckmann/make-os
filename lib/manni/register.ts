@@ -307,6 +307,8 @@ export const REGISTER: Record<string, Eintrag> = {
   brevo_lage: { gruppe: 'markttraktion', risiko: 'frei', vorschau: schlicht('Brevo-Lage lesen', () => 'nur Zahlen') },
   finanzen_lage: { gruppe: 'business', risiko: 'frei', vorschau: schlicht('Finanzen lesen', () => 'Business') },
   rechnungen_lage: { gruppe: 'business', risiko: 'frei', vorschau: schlicht('Rechnungen lesen', i => text(i.filter) || 'offen') },
+  // 19.12. (Abdeckung P3 Finanzen, lib/manni/finanz-werkzeuge.ts): nur lesen.
+  buchhaltung_lage: { gruppe: 'business', risiko: 'frei', vorschau: schlicht('Buchhaltung lesen', i => text(i.teil) || 'Business') },
   was_haengt: { gruppe: 'crm', risiko: 'frei', vorschau: schlicht('Was hängt lesen', () => 'Business') },
   vertrieb_woche: { gruppe: 'crm', risiko: 'frei', vorschau: schlicht('Vertriebs-Wochenbericht lesen', () => 'jüngste Woche') },
   monatsabschluss_erfassen: { gruppe: 'finanzen', risiko: 'freigabe', vorschau: vsMonatsabschluss },

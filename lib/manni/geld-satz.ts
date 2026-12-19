@@ -16,7 +16,10 @@ export type GeldFehler = { ok: false; klasse: 'eingabe' | 'nicht_gefunden' | 'ko
 export type GeldAufloesung = { ok: true; aktion: string; felder: Felder; /** Zeile für die Karte: Wofür · Betrag aus dem Bestand. */ zusatz?: string; /** Satz ans Modell, wenn die Aktion gewechselt wurde. */ hinweis?: string } | GeldFehler;
 
 /** Aktionen, deren Bezüge hier aufgelöst werden. In Sicht Privat bereitet Manni keine davon vor (lib/manni/aktion-werkzeug.ts). */
-export const GELD_SATZ_AKTIONEN: ReadonlySet<string> = new Set(['rechnung_entwurf', 'rechnung_stellen', 'rechnung_mahnen', 'rechnung_bezahlt', 'angebot_stellen']);
+export const GELD_SATZ_AKTIONEN: ReadonlySet<string> = new Set(['rechnung_entwurf', 'rechnung_stellen', 'rechnung_mahnen', 'rechnung_bezahlt', 'angebot_stellen',
+  // 19.12. (Abdeckung P3 Finanzen, lib/manni/aktionen/finanzen.ts): stornieren · zurückziehen · kopieren · zuordnen — Nummer → Kennung, nur aus den
+  // Business-Rechnungen der Person (eine Rechnung einer Privat-Einheit wird so nie gefunden), Status vorab geprüft.
+  'rechnung_stornieren', 'rechnung_zurueckziehen', 'rechnung_kopieren', 'rechnung_zuordnen']);
 /** Der neutrale Satz in Sicht Privat — ohne Namen, Nummern, Beträge aus dem Business. */
 export const GELD_NUR_BUSINESS = 'Nicht vorbereitet: Angebote, Rechnungen und Mahnungen gehören zum Business — im Privat-Bereich liest und bereitet Manni dazu nichts vor. Bitte in den Business-Bereich wechseln.';
 
@@ -127,6 +130,32 @@ export async function geldAufloesen(aktion: string, roh: unknown, lesen: GeldLes
     const r = rechnungFinden(rechnungen, felder.id); if (!r.ok) return r;
     if (r.e.status !== 'gestellt') return nein('konflikt', `Nicht vorbereitet: ${rechnungKurz(r.e)} ist ${r.e.status === 'bezahlt' ? 'schon bezahlt' : r.e.status === 'geplant' ? 'noch ein Entwurf' : String(r.e.status ?? 'nicht offen')} — als bezahlt vermerkt wird nur eine gestellte Rechnung.`);
     return { ok: true, aktion, felder: { ...felder, id: r.e.id } };
+  }
+
+  // 19.12. (Abdeckung P3): Storno, Zurückziehen, Kopie, Zuordnung — die Regeln selbst prüft die Route (lib/finanzen/rechnung/server.ts); hier nur,
+  // was ohne Karte schon klar ist, damit keine Karte entsteht, die sicher scheitert.
+  if (aktion === 'rechnung_stornieren') {
+    const r = rechnungFinden(rechnungen, felder.id); if (!r.ok) return r;
+    if (r.e.status === 'storniert') return nein('konflikt', `Nicht vorbereitet: ${rechnungKurz(r.e)} ist schon storniert.`);
+    if (r.e.status === 'geplant') return nein('konflikt', `Nicht vorbereitet: ${rechnungKurz(r.e)} ist ein Entwurf — ein Entwurf wird in der Oberfläche gelöscht, nicht storniert.`);
+    return { ok: true, aktion, felder: { ...felder, id: r.e.id }, zusatz: 'es entsteht eine Stornorechnung mit eigener Nummer und die Gegenbuchung — die Rechnung bleibt als „storniert“ stehen, gelöscht wird nichts' };
+  }
+  if (aktion === 'rechnung_zurueckziehen') {
+    const r = rechnungFinden(rechnungen, felder.id); if (!r.ok) return r;
+    if (r.e.status !== 'gestellt' || !r.e.nummer) return nein('konflikt', `Nicht vorbereitet: ${rechnungKurz(r.e)} ist ${r.e.status === 'geplant' ? 'ein Entwurf' : String(r.e.status ?? 'nicht gestellt')} — zurückgezogen wird nur eine gestellte, noch nicht versendete, gemahnte oder bezahlte Rechnung. Sonst: stornieren.`);
+    if (mahnstufeBisher(r.e) > 0) return nein('konflikt', `Nicht vorbereitet: ${rechnungKurz(r.e)} ist schon gemahnt — eine gemahnte Rechnung wird storniert, nicht zurückgezogen.`);
+    // Die Bestätigung der Route ist die Rechnungsnummer: sie kommt aus dem Bestand (nie vom Modell) und steht an der Karte — das Ja ist der Klick der Person.
+    return { ok: true, aktion, felder: { ...felder, id: r.e.id, nummer: r.e.nummer }, zusatz: `Rechnung Nr. ${r.e.nummer} wird GELÖSCHT (Archivkopie bleibt auf dem Server, die Nummer wird wieder frei) — nicht rückholbar über die Oberfläche` };
+  }
+  if (aktion === 'rechnung_kopieren') {
+    const r = rechnungFinden(rechnungen, felder.id); if (!r.ok) return r;
+    return { ok: true, aktion, felder: { id: r.e.id }, zusatz: `${r.e.status === 'storniert' ? 'Korrektur' : 'Kopie'} von ${rechnungKurz(r.e)} — nur ein Entwurf, gestellt wird mit eigenem Ja` };
+  }
+  if (aktion === 'rechnung_zuordnen') {
+    const r = rechnungFinden(rechnungen, felder.id); if (!r.ok) return r;
+    if (r.e.status === 'storniert') return nein('konflikt', `Nicht vorbereitet: ${rechnungKurz(r.e)} ist storniert — keine Zuordnung mehr.`);
+    // Entwurf → Weg „Kunde aus der Kartei“, gestellt → „Zuordnung nachtragen“ (Beleg und PDF bleiben): das entscheidet der Status, nie das Modell.
+    return { ok: true, aktion, felder: { ...felder, id: r.e.id, entwurf: r.e.status === 'geplant' } };
   }
 
   // rechnung_stellen / rechnung_entwurf: Mandat bzw. Angebot auflösen.

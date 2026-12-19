@@ -19,7 +19,7 @@
 // die Vorher-Werte (`_vorher`, `_nachher`, `_neue`) und Charge (`_charge`, bei Sammelfreigabe `_sammel`) für
 // „Charge rückgängig“ (lib/manni/aufgaben-charge.ts). Schlüssel mit „_“ kommen nie vom Browser.
 
-import type { Task, TasksState, AufgabeKommentar, ManniAuftrag } from '@/types/tasks';
+import type { Task, TasksState, AufgabeKommentar, ManniAuftrag, EigenesFeld } from '@/types/tasks';
 import { ladeAufgabenSicht, aufgabenAendern, type AufgabenOps } from '@/lib/aufgaben/speicher';
 import { AUFGABEN_GRENZEN } from '@/lib/aufgaben/saeubern';
 import { fingerabdruck } from '@/lib/store/fingerabdruck';
@@ -329,7 +329,24 @@ async function aufgabeAendern(i: Record<string, unknown>, _o: string, person?: s
     return fehlschlag('rechte', 'Nicht ausgeführt: eine Aufgabe einer anderen Person zuweisen nur mit fremd: true (dann als Freigabe im Stapel).');
   }
   let saetze: string[] = [];
-  const r = await aufgabeManniAendern(f.task.id, t => {
+  // 19.12. (Abdeckung P4): Beschreibung und eigene Felder des Projekts — nur als Karte (`risikoFuer`), geschrieben über denselben Schreibweg.
+  const hatGrund = ['erledigt', 'status', 'faellig', 'prioritaet', 'zustaendig', 'titel'].some(k => i[k] !== undefined && i[k] !== null);
+  const beschreibung = typeof i.beschreibung === 'string' ? i.beschreibung.replace(/\u0000/g, '').trim() : undefined;
+  if (beschreibung !== undefined && beschreibung.length > BESCHREIBUNG_MAX) return fehlschlag('grenze', `Nicht ausgeführt: die Beschreibung ist länger als ${BESCHREIBUNG_MAX} Zeichen — nichts gekürzt, nichts gespeichert.`);
+  const felderEin = i.felder && typeof i.felder === 'object' && !Array.isArray(i.felder) ? Object.entries(i.felder as Record<string, unknown>) : [];
+  if (felderEin.length > FELDER_MAX) return fehlschlag('grenze', `Nicht ausgeführt: höchstens ${FELDER_MAX} Felder je Aufruf.`);
+  const { feldWerteTypisieren } = await import('@/lib/aufgaben/saeubern');
+  const r = await aufgabeManniAendern(f.task.id, (t, state) => {
+    if (!hatGrund) {
+      let neu: Task = t;
+      const s2: string[] = [];
+      if (beschreibung !== undefined && beschreibung !== (t.description ?? '').trim()) { neu = { ...neu, description: beschreibung || undefined }; s2.push(beschreibung ? 'Beschreibung neu' : 'Beschreibung entfernt'); }
+      const x = felderAnwenden(neu, state, felderEin, feldWerteTypisieren);
+      if ('fehler' in x) return { fehler: x.fehler, status: 400 };
+      if (!s2.length && !x.saetze.length) return { fehler: 'nichts zu ändern — die Aufgabe steht schon so.', status: 400 };
+      saetze = [...s2, ...x.saetze];
+      return { task: { ...x.task, updatedAt: new Date().toISOString() } };
+    }
     const a = aenderungRechnen(t, {
       ...(typeof i.erledigt === 'boolean' ? { erledigt: i.erledigt } : {}),
       ...(typeof i.status === 'string' ? { status: i.status } : {}),
@@ -340,13 +357,53 @@ async function aufgabeAendern(i: Record<string, unknown>, _o: string, person?: s
       ...(typeof i.titel === 'string' ? { titel: i.titel } : {}),
     }, { jetzt: new Date().toISOString(), erlaubtePersonen: erlaubt });
     if ('fehler' in a) return { fehler: a.fehler, status: 400 };
-    saetze = a.saetze;
-    return { task: a.task };
+    let neu = a.task;
+    const s2: string[] = [];
+    if (beschreibung !== undefined && beschreibung !== (t.description ?? '').trim()) { neu = { ...neu, description: beschreibung || undefined }; s2.push(beschreibung ? 'Beschreibung neu' : 'Beschreibung entfernt'); }
+    const x = felderAnwenden(neu, state, felderEin, feldWerteTypisieren);
+    if ('fehler' in x) return { fehler: x.fehler, status: 400 };
+    saetze = [...a.saetze, ...s2, ...x.saetze];
+    return { task: x.task };
   }, { person: person!, zoe: true });
   if (!r.ok) return fehlschlag(klasseAusStatus(r.status), `Nicht gespeichert: ${r.fehler}`);
   const unter = i.erledigt === true || i.status === 'erledigt' ? offeneUnteraufgaben(stand.tasks, f.task.id) : 0;
   return `„${kurz(r.wert.title)}“ geändert: ${saetze.join(' · ')}.${unter ? ` Achtung: ${unter} Unteraufgabe(n) sind noch offen — nicht mitgeschlossen.` : ''}`;
 }
+
+export const BESCHREIBUNG_MAX = 4000;
+export const FELDER_MAX = 20;
+type Typisieren = (werte: Record<string, string | number> | undefined, defs: readonly EigenesFeld[] | undefined) => Record<string, string | number> | undefined;
+
+/**
+ * Eigene Felder des Projekts an EINER Aufgabe setzen (rein, 19.12.): Feld über Kennung oder eindeutigen Namen; der Wert wird mit dem Säuberer der
+ * Aufgaben typisiert (Betrag „1.500“ = Euro → Cent, Datum JJJJ-MM-TT, Auswahl nur vorhandene Werte). Passt er nicht → Fehlersatz, nie der alte Wert
+ * stillschweigend. Leerer Text leert das Feld. Die Antwort nennt nur Feldnamen, nie Werte.
+ */
+export function felderAnwenden(t: Task, state: Pick<TasksState, 'projects'>, ein: readonly [string, unknown][], typisieren: Typisieren): { task: Task; saetze: string[] } | { fehler: string } {
+  if (!ein.length) return { task: t, saetze: [] };
+  const defs = state.projects.find(p => p.id === t.projectId)?.felder ?? [];
+  if (!defs.length) return { fehler: 'Das Projekt dieser Aufgabe hat keine eigenen Felder — sie legt man auf der Projektseite an.' };
+  const werte: Record<string, string | number> = { ...(t.felder ?? {}) };
+  const saetze: string[] = [];
+  for (const [name, w] of ein) {
+    const n = name.trim().toLowerCase();
+    const nachName = defs.filter(d => d.name.trim().toLowerCase() === n);
+    const d = defs.find(x => x.id === name) ?? (nachName.length === 1 ? nachName[0] : undefined);
+    if (!d) return { fehler: `Das Feld „${kurz(name, 40)}“ gibt es an diesem Projekt nicht (oder der Name ist nicht eindeutig). Vorhanden: ${defs.slice(0, 20).map(x => `${x.name} (${x.typ})`).join(', ')}.` };
+    if (w === '' || w === null) { if (d.id in werte) { delete werte[d.id]; saetze.push(`Feld „${kurz(d.name, 40)}“ geleert`); } continue; }
+    if (typeof w !== 'string' && typeof w !== 'number') return { fehler: `Feld „${kurz(d.name, 40)}“: Text oder Zahl erwartet.` };
+    if (typeof w === 'string' && w.length > 500) return { fehler: `Feld „${kurz(d.name, 40)}“: höchstens 500 Zeichen.` };
+    const gut = typisieren({ [d.id]: w }, defs)?.[d.id];
+    if (gut === undefined) return { fehler: `Feld „${kurz(d.name, 40)}“ (${d.typ}${d.optionen?.length ? `: ${d.optionen.slice(0, 12).join(' | ')}` : ''}): dieser Wert passt nicht — nichts gespeichert.` };
+    if (werte[d.id] !== gut) { werte[d.id] = gut; saetze.push(`Feld „${kurz(d.name, 40)}“ gesetzt`); }
+  }
+  const neu: Task = { ...t, felder: Object.keys(werte).length ? werte : undefined };
+  return { task: neu, saetze };
+}
+
+/** Braucht diese Änderung eine Karte? Fremde Aufgabe/Zuweisung wie bisher — und seit 19.12. Beschreibung und eigene Felder (Abdeckung P4: jede neue Wirkung als Karte). */
+export const aenderungBrauchtKarte = (i: Record<string, unknown>): boolean =>
+  i.fremd === true || typeof i.beschreibung === 'string' || (!!i.felder && typeof i.felder === 'object' && Object.keys(i.felder as object).length > 0);
 
 export const AUFGABEN_WERKZEUGE: Record<string, { gruppe: string; lauf: Lauf }> = {
   meine_aufgaben: { gruppe: 'aufgaben', lauf: imHaushalt(meineAufgaben) },
@@ -362,7 +419,7 @@ export const AUFGABEN_REGISTER: Record<string, { gruppe: string; risiko: Risiko;
   aufgabe_an_zoe: { gruppe: 'aufgaben', risiko: 'frei', vorschau: schlicht('Aufgabe an Manni geben', i => `„${String(i.aufgabe ?? '').slice(0, 120)}“`) },
   aufgaben_lage: { gruppe: 'aufgaben', risiko: 'frei', vorschau: schlicht('Aufgaben-Lage lesen', i => (typeof i.suche === 'string' && i.suche ? `zu „${i.suche.slice(0, 60)}“` : 'offene Aufgaben')) },
   // Eigene direkt; mit `fremd: true` (Aufgabe einer anderen Person bzw. Zuweisung an sie) nur nach Freigabe — `risikoFuer` verschärft nur.
-  aufgabe_aendern: { gruppe: 'aufgaben', risiko: 'frei', risikoFuer: i => (i.fremd === true ? 'freigabe' : 'frei'), vorschau: async i => ({ titel: 'Aufgabe ändern', nachher: aenderungVorschau(i) }) },
+  aufgabe_aendern: { gruppe: 'aufgaben', risiko: 'frei', risikoFuer: i => (aenderungBrauchtKarte(i) ? 'freigabe' : 'frei'), vorschau: async i => ({ titel: 'Aufgabe ändern', nachher: aenderungVorschau(i) }) },
 };
 
 /** Vorschau im Stapel: welche Aufgabe, welche Felder — in Worten. */
@@ -374,6 +431,8 @@ function aenderungVorschau(i: Record<string, unknown>): string {
   if (typeof i.prioritaet === 'string') teile.push(`Priorität ${i.prioritaet}`);
   if (typeof i.zustaendig === 'string') teile.push(`zuständig ${i.zustaendig === 'both' ? 'beide' : i.zustaendig}`);
   if (typeof i.titel === 'string') teile.push(`Titel „${i.titel.slice(0, 80)}“`);
+  if (typeof i.beschreibung === 'string') teile.push(i.beschreibung.trim() ? `Beschreibung neu (${i.beschreibung.trim().length} Zeichen)` : 'Beschreibung entfernen');
+  if (i.felder && typeof i.felder === 'object' && !Array.isArray(i.felder)) for (const [n, w] of Object.entries(i.felder as Record<string, unknown>).slice(0, FELDER_MAX)) teile.push(w === '' || w === null ? `Feld „${n.slice(0, 40)}“ leeren` : `Feld „${n.slice(0, 40)}“ → ${String(w).slice(0, 60)}`);
   return `„${String(i.aufgabe ?? '').slice(0, 100)}“: ${teile.join(' · ') || '—'}`;
 }
 
@@ -394,7 +453,7 @@ export const AUFGABEN_WERKZEUG_DEFS = [
   },
   {
     name: 'aufgabe_aendern',
-    description: 'Ändert EINE bestehende Aufgabe: erledigen oder wieder öffnen, Status, Fälligkeit verschieben oder entfernen, Priorität, zuständig, Titel. Nur die genannten Felder. Eigene Aufgaben direkt; Aufgaben einer anderen Person (oder sie jemand anderem zuweisen) nur mit fremd: true — dann geht es als Freigabe in den Stapel. Kennung vorher mit aufgaben_lage holen, wenn der Titel nicht eindeutig ist.',
+    description: 'Ändert EINE bestehende Aufgabe: erledigen oder wieder öffnen, Status, Fälligkeit verschieben oder entfernen, Priorität, zuständig, Titel — und als Karte zum Ja: die Beschreibung (beschreibung; ersetzt sie ganz, leerer Text entfernt sie) und die eigenen Felder des Projekts (felder: Name oder Kennung → Wert; welche es gibt, nennt die Antwort, wenn eins nicht passt). Nur die genannten Felder. Archivieren oder in den Papierkorb: aufgabe_ablegen. Eigene Aufgaben direkt; Aufgaben einer anderen Person (oder sie jemand anderem zuweisen) nur mit fremd: true — dann geht es als Freigabe in den Stapel. Kennung vorher mit aufgaben_lage holen, wenn der Titel nicht eindeutig ist.',
     input_schema: {
       type: 'object',
       properties: {
@@ -405,6 +464,8 @@ export const AUFGABEN_WERKZEUG_DEFS = [
         prioritaet: { type: 'string', enum: ['niedrig', 'mittel', 'hoch', 'kritisch'] },
         zustaendig: { type: 'string', maxLength: 60, description: 'Speichername einer Person des Haushalts oder „both“' },
         titel: { type: 'string', maxLength: 300 },
+        beschreibung: { type: 'string', maxLength: BESCHREIBUNG_MAX, description: 'Neue Beschreibung (ersetzt die bisherige; "" entfernt sie) — geht als Karte in den Stapel' },
+        felder: { type: 'object', additionalProperties: true, description: 'Eigene Felder des Projekts: Feldname oder Kennung → Wert (Text, Zahl, Datum JJJJ-MM-TT, Betrag in Euro als Text; "" leert) — geht als Karte in den Stapel' },
         fremd: { type: 'boolean', description: 'true, wenn die Aufgabe einer anderen Person gehört oder ihr zugewiesen wird — dann nur als Freigabe' },
         space: { type: 'string', enum: ['privat', 'business'], description: 'Nur in diesem Bereich suchen (optional; in einer Sicht setzt der Server ihn)' },
       },

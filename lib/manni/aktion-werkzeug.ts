@@ -18,6 +18,7 @@ import { AKTION, aktionPruefen, katalogText, nurMitSitzung, type AktionDef } fro
 import { brauchtGeldZeile, geldZeile, GELD_ROUTEN } from './aktion-geld';
 import { GELD_NUR_BUSINESS, GELD_SATZ_AKTIONEN, geldAufloesen, type GeldLesen } from './geld-satz';
 import { localDay } from '@/lib/zeit';
+import { BAU_KOPF, bauKennung } from '@/lib/bau/kennung';
 
 export const AKTION_WERKZEUG = 'aktion_vorbereiten';
 const KEINE_PERSON = 'Keine Person — Aktionen bereitet Manni nur für eine angemeldete Person vor.';
@@ -37,7 +38,66 @@ export const AKTION_ROUTEN: Record<string, () => Promise<Record<string, unknown>
   '/api/fulfillment/fall': () => import('@/app/api/fulfillment/fall/route'),
   // 19.12. (Funktions-Check): Beschluss-Entwurf ins Beschluss-Buch (Aktion beschluss_entwurf) — die Route nimmt nur volle Mitglieder im Haushalt der Inhaber.
   '/api/gesellschaften': () => import('@/app/api/gesellschaften/route'),
+  // 19.12. (Abdeckung P5 Unternehmen, lib/manni/aktionen/unternehmen.ts): Schild (Risiko, Dokument-Vermerk, Marke, Domain, Versicherung, Ereignis,
+  // Pflicht-Vermerk) und „Folgen vorschlagen“ am Beschluss. Register und Beschluss-Buch laufen über '/api/gesellschaften' (oben) — nur per Sitzung.
+  '/api/gesellschaften/schild': () => import('@/app/api/gesellschaften/schild/route'),
+  '/api/gesellschaften/beschluesse': () => import('@/app/api/gesellschaften/beschluesse/route'),
+  // 19.12. (Abdeckung P1 Vertrieb, lib/manni/aktionen/vertrieb.ts): Person/Firma anlegen, Formular „Angebot anfordern“ und externe Links, Netzwerken
+  // (erfassen, Danke), Vernetzen-Runde. Bis auf die Vernetzen-Runde nehmen diese Routen nur eine Sitzung (Dienstweg 403) — keine Zeile in lib/manni/innen.ts.
+  '/api/crm/person': () => import('@/app/api/crm/person/route'),
+  '/api/crm/formulare': () => import('@/app/api/crm/formulare/route'),
+  '/api/netzwerken': () => import('@/app/api/netzwerken/route'),
+  '/api/crm/netzwerk': () => import('@/app/api/crm/netzwerk/route'),
+  // 19.12. (Abdeckung P3 Finanzen, lib/manni/aktionen/finanzen.ts): Buchung zuordnen, Buchungs-Regel lernen, Konten und Kontostände,
+  // Finanzplanung Business, Steuer-Fristen, Beleg übernehmen — alle nur per Sitzung (keine Zeile in lib/manni/innen.ts).
+  '/api/state/buchungen': () => import('@/app/api/state/buchungen/route'),
+  '/api/finanzen/buchhaltung': () => import('@/app/api/finanzen/buchhaltung/route'),
+  '/api/finanzen/konten': () => import('@/app/api/finanzen/konten/route'),
+  '/api/finanzplan': () => import('@/app/api/finanzplan/route'),
+  '/api/steuern': () => import('@/app/api/steuern/route'),
+  '/api/beleg/uebernehmen': () => import('@/app/api/beleg/uebernehmen/route'),
+  // 19.12. (Abdeckung P4 Kalender/Aufgaben/Planung, lib/manni/aktionen/planung.ts): Ziel ändern/abschließen/archivieren (Route steht oben),
+  // Routine anlegen/ändern, Kapazität, Fokus-Soll, Zeit umbuchen/zuordnen — alle intern, im Bereich des Modus.
+  '/api/state/routinen': () => import('@/app/api/state/routinen/route'),
+  '/api/kapazitaet': () => import('@/app/api/kapazitaet/route'),
+  '/api/fokus/steuerung': () => import('@/app/api/fokus/steuerung/route'),
+  '/api/state/zeit': () => import('@/app/api/state/zeit/route'),
+  // 19.12. (Abdeckung P2 Marketing/Events/Übergabe, lib/manni/aktionen/marketing.ts): Kampagne planen + Schritte als Aufgaben, Vertriebsplanung
+  // (Umsatzziele, Leadkanäle), Übergabe im Team, Kunden-Link, Verträge, Newsletter über Brevo, Reel-Werkstatt, Community. Events und Gäste laufen
+  // über '/api/crm/bestand' (oben). Planung, Kunden-Link, Verträge, Newsletter und Social nehmen nur eine Sitzung — keine Zeile in lib/manni/innen.ts.
+  '/api/crm/kampagnen': () => import('@/app/api/crm/kampagnen/route'),
+  '/api/crm/planung': () => import('@/app/api/crm/planung/route'),
+  '/api/crm/uebergabe': () => import('@/app/api/crm/uebergabe/route'),
+  '/api/fulfillment/kunde': () => import('@/app/api/fulfillment/kunde/route'),
+  '/api/vertraege': () => import('@/app/api/vertraege/route'),
+  '/api/brevo/newsletter': () => import('@/app/api/brevo/newsletter/route'),
+  '/api/social/werkstatt': () => import('@/app/api/social/werkstatt/route'),
+  '/api/social/community': () => import('@/app/api/social/community/route'),
+  // 19.12. (Abdeckung P6 Privat, lib/manni/aktionen/privat.ts): Erholung, Körper-Profil, Alltag (nur die Person selbst — Dienstweg 403), Rezept und
+  // Einkauf, Familie (Dates, Themen, Wünsche, Wertschätzung, Menschen), Zielkarten, Familienrunde, Haushalt (Budget, Sparziele, Fixkosten).
+  // Nur im Modus Privat; ausgeführt nur per Sitzung (keine neue Zeile in lib/manni/innen.ts). Routinen: '/api/state/routinen' steht oben.
+  '/api/gesundheit/erholung': () => import('@/app/api/gesundheit/erholung/route'),
+  '/api/gesundheit/koerper': () => import('@/app/api/gesundheit/koerper/route'),
+  '/api/gesundheit/alltag': () => import('@/app/api/gesundheit/alltag/route'),
+  '/api/state/ernaehrung': () => import('@/app/api/state/ernaehrung/route'),
+  '/api/familie': () => import('@/app/api/familie/route'),
+  '/api/familie/zukunft': () => import('@/app/api/familie/zukunft/route'),
+  '/api/familie/runde': () => import('@/app/api/familie/runde/route'),
+  '/api/haushalt': () => import('@/app/api/haushalt/route'),
+  '/api/haushalt/sparziele': () => import('@/app/api/haushalt/sparziele/route'),
+  '/api/haushalt/aktion': () => import('@/app/api/haushalt/aktion/route'),
 };
+
+/**
+ * 19.12. (Abdeckung P4): der Aufruf im Prozess kommt immer aus DIESEM Bau — er trägt dessen Kennung wie ein Klick aus einem frischen Tab. Ohne sie
+ * lehnten Routen mit `bauPruefen` (Aufgaben, CRM-Bestand, Fokus-Steuerung, Gesellschaften) das Ja aus der Sitzung im gebauten Stand mit 409
+ * „bitte neu laden“ ab (in Tests gibt es keine Kennung — dort fiel es nicht auf).
+ */
+const bauKopf = (): Record<string, string> => { const b = bauKennung(); return b ? { [BAU_KOPF]: b } : {}; };
+
+/** `{feld}` in Liste bzw. Abfrage des Stands durch den Wert des Felds ersetzen (19.12., P4: Ziele je Horizont, `space={space}` = nur die Sicht). */
+const ausFeldern = (s: string | undefined, felder: Record<string, unknown>): string | undefined =>
+  s?.replace(/\{(\w+)\}/g, (_, n: string) => encodeURIComponent(String(felder[n] ?? '')));
 
 /** Eine Route im Prozess aufrufen — wie ein Klick der Person (Kopf `x-make-user`, kein Dienstschlüssel). */
 async function wieKlick(route: string, methode: 'GET' | 'POST' | 'PATCH' | 'PUT', person: string, body?: unknown, abfrage?: string): Promise<AktionAntwort> {
@@ -45,7 +105,7 @@ async function wieKlick(route: string, methode: 'GET' | 'POST' | 'PATCH' | 'PUT'
   if (!laden) return { status: 404, json: { ok: false, fehler: 'Für diese Aktion ist keine Route freigeschaltet.' } };
   const handler = (await laden())[methode] as Handler | undefined;
   if (typeof handler !== 'function') return { status: 405, json: { ok: false, fehler: 'Methode nicht vorhanden.' } };
-  const req = new Request(`http://intern${route}${abfrage ? `?${abfrage}` : ''}`, { method: methode, headers: { 'content-type': 'application/json', 'x-make-user': person }, ...(body !== undefined ? { body: JSON.stringify(body) } : {}) });
+  const req = new Request(`http://intern${route}${abfrage ? `?${abfrage}` : ''}`, { method: methode, headers: { 'content-type': 'application/json', 'x-make-user': person, ...bauKopf() }, ...(body !== undefined ? { body: JSON.stringify(body) } : {}) });
   const res = await handler(req, { params: Promise.resolve({}) });
   let json: Record<string, unknown> = {};
   try { json = await res.json() as Record<string, unknown>; } catch { /* leer */ }
@@ -67,7 +127,7 @@ async function eintragLesen(route: string, liste: string, id: unknown, person: s
 /** Den Stand des Eintrags lesen, wie ihn die Oberfläche sieht — oder einen Fehlersatz. 18.12.: dazu der Eintrag selbst (Geld-Zeile der Karte). */
 async function standLesen(def: AktionDef, felder: Record<string, unknown>, person: string): Promise<{ ok: true; stand: string; titel?: string; eintrag: Record<string, unknown> } | { ok: false; fehler: string }> {
   if (!def.stand) return { ok: false, fehler: 'Kein Stand nötig.' };
-  const g = await eintragLesen(def.route, def.stand.liste, felder[def.stand.idFeld], person, def.stand.abfrage);
+  const g = await eintragLesen(def.route, ausFeldern(def.stand.liste, felder)!, felder[def.stand.idFeld], person, ausFeldern(def.stand.abfrage, felder) ?? def.abfrage);
   if (!g.ok) return g;
   const e = g.e;
   const s = e[def.stand.feld];
@@ -75,6 +135,16 @@ async function standLesen(def: AktionDef, felder: Record<string, unknown>, perso
   const roh = e.titel ?? e.title ?? e.nummer ?? e.name;
   const titel = typeof roh === 'string' && roh.trim() ? roh.trim().slice(0, 120) : undefined;
   return typeof s === 'string' && s ? { ok: true, stand: s, ...(titel ? { titel } : {}), eintrag: e } : { ok: false, fehler: 'Eintrag ohne Stand.' };
+}
+
+/** 19.12. (Abdeckung Finanzen): der Stand des GANZEN Bestands (`standDokument`), wie ihn die Oberfläche bekommt — oder ein Fehlersatz. */
+async function dokumentStandLesen(def: AktionDef, person: string): Promise<{ ok: true; stand: string } | { ok: false; fehler: string }> {
+  if (!def.standDokument) return { ok: false, fehler: 'Kein Stand nötig.' };
+  const r = await wieKlick(def.route, 'GET', person, undefined, def.abfrage);
+  if (r.status >= 400) return { ok: false, fehler: String(r.json.fehler ?? r.json.error ?? `Nicht lesbar (${r.status}).`) };
+  let knoten: unknown = r.json;
+  for (const teil of def.standDokument.pfad.split('.')) knoten = knoten && typeof knoten === 'object' ? (knoten as Record<string, unknown>)[teil] : undefined;
+  return typeof knoten === 'string' && knoten ? { ok: true, stand: knoten } : { ok: false, fehler: 'Dafür gibt es noch keinen Bestand (kein Stand lesbar) — erst in der Oberfläche anlegen.' };
 }
 
 /**
@@ -96,10 +166,15 @@ function geldLesen(person: string): GeldLesen {
   };
 }
 
+/** Antwort, wenn außerhalb des Modus Privat eine Privat-Aktion vorbereitet werden soll (P6, 19.12.). */
+export const AKTION_NUR_PRIVAT = 'Das gehört zum Privat-Bereich — im Modus Business bereite ich es nicht vor. Wechsle oben auf Privat, dann geht es.';
 /** Antwort, wenn im Modus Privat eine Business-Aktion vorbereitet werden soll. */
 export const AKTION_NUR_BUSINESS = 'Das gehört zum Business — im Modus Privat bereite ich es nicht vor. Wechsle oben auf Business, dann geht es.';
 
-const praefix = (id: string) => (id === 'ziel_anlegen' ? 'z' : id === 'meilenstein_anlegen' ? 'ms' : 'mk');
+/** Antwort, wenn ein Konto ohne Zugang zur Firmen-Akte eine Aktion des Bereichs Unternehmen vorbereiten will (19.12., P5). */
+export const AKTION_NUR_VOLLE_MITGLIEDER = 'Nicht vorbereitet: Die Firmen-Akte (Schild, Register, Beschluss-Buch) bedienen nur volle Mitglieder im Haushalt des Inhabers.';
+
+const praefix = (id: string) => (id === 'ziel_anlegen' ? 'z' : id === 'meilenstein_anlegen' ? 'ms' : id === 'routine_anlegen' ? 'r' : id === 'kapazitaet_ausnahme' ? 'ka' : 'mk');
 
 async function vorbereiten(input: Record<string, unknown>, _origin: string, person?: string, kontext?: { zoe?: { fremdGelesen?: boolean }; sicht?: 'privat' | 'business' }): Promise<WerkzeugRueckgabe> {
   if (!person) return fehlschlag('rechte', KEINE_PERSON);
@@ -122,10 +197,29 @@ async function vorbereiten(input: Record<string, unknown>, _origin: string, pers
   const p = aktionPruefen(aktionEin, felderEin);
   if (!p.ok) return fehlschlag('eingabe', p.fehler);
   // 19.12. (Prüfung „Was kann Manni“): im Modus Privat nur Aktionen der Planung — Vertrieb, Finanzen, Prozesse gehören zum Business (Trennung auf dem Server).
-  if (kontext?.sicht === 'privat' && p.def.bereich !== 'planung') return fehlschlag('rechte', AKTION_NUR_BUSINESS);
+  // 19.12. (P6 Privat): dazu die Privat-Aktionen (Gesundheit, Familie, Haushalt) — sie gibt es NUR im Modus Privat (jede andere Sicht, auch keine, lehnt ab).
+  if (kontext?.sicht === 'privat' && p.def.bereich !== 'planung' && p.def.bereich !== 'privat') return fehlschlag('rechte', AKTION_NUR_BUSINESS);
+  if (p.def.bereich === 'privat' && kontext?.sicht !== 'privat') return fehlschlag('rechte', AKTION_NUR_PRIVAT);
+  // 19.12. (P6 Privat): was nur der Server weiß — Art. 9 (eigene Einwilligung „An die KI geben“), kein Konto „nur Business“, Person der Sitzung,
+  // Kennung/Stand des Eintrags aus dem Bestand (lib/manni/privat-aufloesen.ts). Was das Modell in diese Felder schrieb, fällt weg.
+  if (p.def.bereich === 'privat') {
+    let a: Awaited<ReturnType<typeof import('./privat-aufloesen').privatAufloesen>>;
+    try { a = await (await import('./privat-aufloesen')).privatAufloesen(p.def, p.felder, person); }
+    catch { return fehlschlag('voruebergehend', 'Fehlgeschlagen: Die Aktion konnte gerade nicht vorbereitet werden.'); }
+    if (!a.ok) return fehlschlag(a.klasse, a.fehler);
+    for (const k of Object.keys(p.felder)) delete p.felder[k];
+    Object.assign(p.felder, a.felder);
+  }
   // 19.12. (Funktions-Check): der Bereich eines Ziels/Meilensteins kommt NUR aus dem Modus des Gesprächs, nie vom Modell — ein Ziel aus dem
   // Privat-Modus landet nie im Business (und umgekehrt).
   if ('space' in p.def.felder) p.felder.space = kontext?.sicht === 'privat' ? 'privat' : 'business';
+  // 19.12. (P1 Vertrieb): wer erfasst, ist die Person des Gesprächs — nie eine Angabe des Modells (Netzwerken: die Route lehnt eine fremde Sitzung ab).
+  if ('erfasstVon' in p.def.felder) p.felder.erfasstVon = person;
+  // 19.12. (P4): die fachliche Prüfung noch einmal MIT dem Bereich des Modus (z. B. keine Gesundheits-Routine im Business) — beim Ja läuft sie ohnehin erneut.
+  { const mitBereich = 'space' in p.def.felder ? p.def.pruefen?.(p.felder) : null; if (mitBereich) return fehlschlag('eingabe', mitBereich); }
+  // 19.12. (P5 Unternehmen): die Firmen-Akte (Schild, Register, Beschluss-Buch) bedienen nur volle Mitglieder im Haushalt der Inhaber — dieselbe Regel
+  // wie Schild und Head of Recht (`rechtZugangFuer`: nie ein Konto „nur Business“, nie ein Team-Konto). Die Routen lehnen ohnehin ab; so entsteht gar keine Karte.
+  if (p.def.bereich === 'unternehmen' && !(await (await import('@/lib/recht/server')).rechtZugangFuer(person).catch(() => null))) return fehlschlag('rechte', AKTION_NUR_VOLLE_MITGLIEDER);
   const kennung = neueKennung(praefix(p.def.id));
   // Stand JETZT festhalten: geändert bis zum Ja → die Route antwortet 409, nie wird ein anderer Stand freigegeben.
   let stand: string | undefined;
@@ -137,6 +231,10 @@ async function vorbereiten(input: Record<string, unknown>, _origin: string, pers
     stand = s.stand;
     eintragTitel = s.titel;
     eintrag = s.eintrag;
+  } else if (p.def.standDokument) {
+    const s = await dokumentStandLesen(p.def, person);
+    if (!s.ok) return fehlschlag('eingabe', s.fehler);
+    stand = s.stand;
   }
   // 18.12. (Bank-Härtung): Geld/Außenwirkung auf Rechnung oder Angebot → Betrag, Empfänger, Nummer, Fälligkeit an die Karte — aus demselben
   // Datensatz (mit Stand: dessen Stand gilt beim Ja). Nicht lesbar → keine Karte.
@@ -174,16 +272,18 @@ export type AktionAntwort = { status: number; json: Record<string, unknown> };
 /** Eine geprüfte Aktion ausführen — Sitzung: Route mit der Person wie ein Klick; sonst nur `intern` über den internen Hop. */
 export async function aktionAusfuehren(def: AktionDef, felder: Record<string, unknown>, kennung: string, person: string, sitzung: boolean, stand?: string): Promise<AktionAntwort> {
   if (!sitzung && nurMitSitzung(def)) return { status: 403, json: { ok: false, fehler: 'Nach außen und bei Geld nur auf ein Ja aus der eigenen Sitzung — über den Dienstweg wird nichts ausgeführt.' } };
-  if (def.stand && !stand) return { status: 409, json: { ok: false, fehler: 'Ohne festgehaltenen Stand wird nichts ausgeführt — bitte neu vorbereiten.' } };
+  if ((def.stand || def.standDokument) && !stand) return { status: 409, json: { ok: false, fehler: 'Ohne festgehaltenen Stand wird nichts ausgeführt — bitte neu vorbereiten.' } };
   const body = def.anfrage(felder, kennung, stand);
   if (!sitzung) {
+    // 19.12.: der interne Hop trägt keine Abfrage — eine Aktion, deren Sicht an der Adresse hängt (`abfrage`), läuft deshalb nie über den Dienstweg.
+    if (def.abfrage) return { status: 403, json: { ok: false, fehler: 'Diese Aktion geht nur auf ein Ja aus der eigenen Sitzung.' } };
     const { innen } = await import('@/lib/manni/innen');
     type Pfad = Parameters<typeof innen>[0];
     try { return await innen(def.route as Pfad, def.methode, body, person); }
     catch { return { status: 403, json: { ok: false, fehler: 'Diese Aktion geht nur auf ein Ja aus der eigenen Sitzung.' } }; }
   }
   // Wie ein Klick: die Person der Sitzung im Kopf (die Middleware hat sie für DIESE Freigabe-Anfrage geprüft), kein Dienstschlüssel.
-  return wieKlick(def.route, def.methode, person, body);
+  return wieKlick(def.route, def.methode, person, body, def.abfrage);
 }
 
 /** Abgelehnt? Auch wenn die Route „ok“ antwortet, aber einzelne Änderungen mit Grund zurückweist (CRM: `fehler[]` bei Stufenregeln). */

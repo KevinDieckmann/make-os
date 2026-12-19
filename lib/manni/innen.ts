@@ -52,6 +52,12 @@ const ROUTEN = {
   '/api/familie': () => import('@/app/api/familie/route'),
   // 18.12. (A6, Ablauf „fristen-durchgang“): eine Pflicht als erledigt vermerken — die EINE Schreibstelle des Schilds (Stand/409).
   '/api/gesellschaften/schild': () => import('@/app/api/gesellschaften/schild/route'),
+  // 19.12. (Abdeckung P4, lib/manni/aktionen/planung.ts): Routine anlegen/ändern, Kapazität, Fokus-Soll, Zeit umbuchen/zuordnen — interne Karten
+  // der Planung, die auch ein Ja über einen Kanal ausführen darf (dieselben Prüfungen der Route: eigene Routinen, eigene Zeit, Stand/409).
+  '/api/state/routinen': () => import('@/app/api/state/routinen/route'),
+  '/api/kapazitaet': () => import('@/app/api/kapazitaet/route'),
+  '/api/fokus/steuerung': () => import('@/app/api/fokus/steuerung/route'),
+  '/api/state/zeit': () => import('@/app/api/state/zeit/route'),
 } as const;
 
 export type InnenPfad = keyof typeof ROUTEN;

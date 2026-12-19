@@ -18,6 +18,10 @@
 // in diesem Zug selbst geschrieben hat (der Server liest sie aus der Nachricht: `kontext.zoe.adressen`, lib/manni/adresse-im-satz.ts — ein Modell
 // kann so keine Adresse erfinden oder aus gelesenem Text übernehmen; ohne Gespräch nie). Gültige Form, nie ein Art.-18-Kontakt, die Karte zeigt die
 // Adresse und „frei genannt“, Rechteklasse `aussen` (nur der Klick aus der eigenen Sitzung). Gehört die Adresse zu einem Kontakt, hängt er daran.
+// 19.12. (Abdeckung P4): `aendern` — Titel, Ort, Beschreibung und Gäste (einladen/ausladen) eines EIGENEN Einzeltermins, derselbe PATCH wie das
+// Termin-Fenster (mit Stand vom Vorbereiten → 409). Hängen Gäste am Termin oder ändert sich die Gästeliste, ist die Karte `aussen` (die Gäste
+// bekommen die Änderung bzw. Ein-/Ausladung) — nur der Klick aus der eigenen Sitzung. Die Gästeliste geht immer GANZ an die Route (bisherige minus
+// ausgeladene plus neue) und steht mit allen Adressen an der Karte.
 
 import type { Risiko, Vorschau } from '@/lib/manni/register';
 import type { ArtErgebnis } from '@/lib/manni/stapel-arten';
@@ -28,10 +32,11 @@ import { brauchtFreigabe, fehlschlag } from '@/lib/werkzeuge/vertrag';
 import { localDay, tagePlus } from '@/lib/zeit';
 import { wandzeitAus, KALENDER_GRUPPE } from './kalender-vorschlag';
 import { adresseGueltig, adresseStehtImSatz } from './adresse-im-satz';
+import { BAU_KOPF, bauKennung } from '@/lib/bau/kennung';
 
 export const TERMIN_WERKZEUG = 'termin_vorbereiten';
 export const TERMINE_LESEN_WERKZEUG = 'termine_lesen';
-export const TERMIN_AKTIONEN = ['anlegen', 'verschieben', 'absagen'] as const;
+export const TERMIN_AKTIONEN = ['anlegen', 'verschieben', 'absagen', 'aendern'] as const;
 export type TerminAktion = typeof TERMIN_AKTIONEN[number];
 export const TEILNEHMER_MAX = 8;
 const KEINE_PERSON = 'Keine Person — Termine bereitet Manni nur für eine angemeldete Person vor.';
@@ -194,6 +199,7 @@ const KARTEN_TITEL: Record<TerminAktion, (gaeste: number) => string> = {
   anlegen: g => (g ? 'Termin mit Einladung eintragen' : 'Termin eintragen'),
   verschieben: g => (g ? 'Termin verschieben (Gäste werden benachrichtigt)' : 'Termin verschieben'),
   absagen: g => (g ? 'Termin absagen (Gäste bekommen die Absage)' : 'Termin absagen'),
+  aendern: g => (g ? 'Termin ändern (Gäste werden benachrichtigt)' : 'Termin ändern'),
 };
 
 async function vorbereiten(input: Record<string, unknown>, _origin: string, person?: string, kontext?: WerkzeugKontext): Promise<WerkzeugRueckgabe> {
@@ -261,6 +267,52 @@ async function vorbereiten(input: Record<string, unknown>, _origin: string, pers
     });
     return fertig(v, `Absage des Termins am ${t.start.slice(8, 10)}.${t.start.slice(5, 7)}. ${t.ganztags ? '(ganztags)' : t.start.slice(11, 16)}${anzahlGaeste ? ` — ${anzahlGaeste} ${anzahlGaeste === 1 ? 'Gast bekommt' : 'Gäste bekommen'} die Absage` : ''}.`, rechte);
   }
+  if (aktion === 'aendern') {
+    // Titel · Ort · Beschreibung: nur was genannt ist; ein leerer Ort bzw. eine leere Beschreibung entfernt sie (wie im Termin-Fenster).
+    const titel = typeof input.titel === 'string' ? input.titel.trim() : undefined;
+    const ort = typeof input.ort === 'string' ? input.ort.trim() : undefined;
+    const notiz = typeof input.notiz === 'string' ? input.notiz.trim() : undefined;
+    if (titel !== undefined && (!titel || titel.length > 120)) return fehlschlag('eingabe', 'titel ist leer oder länger als 120 Zeichen.');
+    if (ort !== undefined && ort.length > 200) return fehlschlag('grenze', 'ort ist länger als 200 Zeichen.');
+    if (notiz !== undefined && notiz.length > 1000) return fehlschlag('grenze', 'notiz ist länger als 1000 Zeichen.');
+    const dazu = await gaesteAufloesen(input.teilnehmer, person, kontext?.sicht, { roh: input.adressen, imSatz: kontext?.zoe?.adressen });
+    if (!dazu.ok) return fehlschlag(dazu.klasse, dazu.fehler);
+    const wegRoh = Array.isArray(input.teilnehmer_entfernen) ? input.teilnehmer_entfernen : input.teilnehmer_entfernen === undefined || input.teilnehmer_entfernen === null ? [] : null;
+    if (!wegRoh || wegRoh.some(x => typeof x !== 'string') || wegRoh.length > TEILNEHMER_MAX) return fehlschlag('eingabe', `teilnehmer_entfernen als Liste von höchstens ${TEILNEHMER_MAX} Kennungen.`);
+    // Ausladen: dieselbe Auflösung Kennung → Adresse (nie eine Adresse vom Modell); wer nicht am Termin hängt, ist ein Eingabefehler.
+    const weg = await gaesteAufloesen(wegRoh, person, kontext?.sicht);
+    if (!weg.ok) return fehlschlag(weg.klasse, weg.fehler);
+    const klein = (x: string) => x.toLowerCase();
+    const bisher: TerminGast[] = (t.teilnehmer ?? []).filter(x => x.email).map(x => ({ email: x.email, ...(x.name ? { name: x.name } : {}) }));
+    const gaesteAnders = dazu.gaeste.length > 0 || weg.gaeste.length > 0;
+    if (gaesteAnders && t.mitTeilnehmern && !bisher.length) return fehlschlag('sperre', 'Die Gästeliste dieses Termins ist hier nicht lesbar — Gäste bitte im Kalender ändern.');
+    const fehlt = weg.gaeste.filter(w => !bisher.some(b => klein(b.email) === klein(w.email)));
+    if (fehlt.length) return fehlschlag('eingabe', 'Eine der Personen, die ausgeladen werden soll, ist an diesem Termin gar nicht eingeladen.');
+    const neu = dazu.gaeste.filter(d => !bisher.some(b => klein(b.email) === klein(d.email)));
+    const bleiben = bisher.filter(b => !weg.gaeste.some(w => klein(w.email) === klein(b.email)));
+    const liste = [...bleiben, ...neu];
+    if (liste.length > TEILNEHMER_MAX) return fehlschlag('grenze', `Höchstens ${TEILNEHMER_MAX} Teilnehmer — nichts vorbereitet.`);
+    const listeAnders = neu.length > 0 || weg.gaeste.length > 0;
+    const teile = [
+      titel !== undefined && titel !== t.titel ? `Titel „${kurz(titel, 120)}“` : '',
+      ort !== undefined && ort !== (t.ort ?? '') ? (ort ? `Ort „${kurz(ort, 120)}“` : 'Ort entfernt') : '',
+      notiz !== undefined ? (notiz ? 'Beschreibung neu' : 'Beschreibung entfernt') : '',
+      neu.length ? `neu eingeladen: ${neu.map(x => (x.frei ? `${x.email} (frei genannte Adresse — nicht aus der Kartei)` : x.email)).join(', ')}` : '',
+      weg.gaeste.length ? `ausgeladen: ${weg.gaeste.map(x => x.email).join(', ')}` : '',
+    ].filter(Boolean);
+    if (!teile.length) return fehlschlag('eingabe', 'Nichts zu ändern — nenne titel, ort, notiz, teilnehmer oder teilnehmer_entfernen (der Termin hat diese Werte schon).');
+    // Außen, sobald jemand Post bekommt: Gäste hängen am Termin (Änderung), kommen dazu (Einladung) oder gehen (Absage).
+    const betroffen = Math.max(anzahlGaeste, liste.length, weg.gaeste.length);
+    const r = terminRechte('aendern', betroffen);
+    const bleibText = bleiben.length && (listeAnders || anzahlGaeste) ? ` · ${bleiben.length} ${bleiben.length === 1 ? 'Gast bleibt und wird' : 'Gäste bleiben und werden'} benachrichtigt` : !bleiben.length && anzahlGaeste && !listeAnders ? ' · die Gäste werden benachrichtigt' : '';
+    const v = await lege({
+      werkzeug: TERMIN_WERKZEUG, gruppe: KALENDER_GRUPPE, titel: `${fremd ? 'Prüfen · ' : ''}${KARTEN_TITEL.aendern(betroffen)}`,
+      vorher: `„${kurz(t.titel, 120)}“ · ${t.ganztags ? `${t.start.slice(0, 10)} ganztags` : zeitText(t.start, t.ende)}${t.ort ? ` · ${kurz(t.ort, 80)}` : ''}`, nachher: `${teile.join(' · ')}${bleibText}`,
+      eingabe: { ...gemeinsam, ...(titel !== undefined ? { titel } : {}), ...(ort !== undefined ? { ort } : {}), ...(notiz !== undefined ? { notiz } : {}), ...(listeAnders ? { gaeste: liste } : {}) },
+      ...marken, rechte: r,
+    });
+    return fertig(v, `Änderung am Termin vom ${t.start.slice(8, 10)}.${t.start.slice(5, 7)}. (${teile.length} ${teile.length === 1 ? 'Punkt' : 'Punkte'})${betroffen ? ' — die Gäste bekommen Post' : ''}.`, r);
+  }
   if (t.ganztags) return fehlschlag('sperre', 'Ganztägige Termine verschiebt man im Kalender.');
   const dauer = input.dauerMin !== undefined && input.dauerMin !== null ? input.dauerMin : (() => {
     const tage = Math.round((Date.parse(`${t.ende.slice(0, 10)}T12:00:00Z`) - Date.parse(`${t.start.slice(0, 10)}T12:00:00Z`)) / 86_400_000);
@@ -289,7 +341,7 @@ async function terminRoute(methode: 'POST' | 'PATCH' | 'DELETE', person: string,
     return (await import('@/lib/manni/innen')).innen('/api/kalender/termin', methode, body, person);
   }
   const mod = await import('@/app/api/kalender/termin/route') as unknown as Record<string, Handler>;
-  const res = await mod[methode](new Request(`http://intern/api/kalender/termin${abfrage ? `?${abfrage}` : ''}`, { method: methode, headers: { 'content-type': 'application/json', 'x-make-user': person }, ...(body ? { body: JSON.stringify(body) } : {}) }));
+  const res = await mod[methode](new Request(`http://intern/api/kalender/termin${abfrage ? `?${abfrage}` : ''}`, { method: methode, headers: { 'content-type': 'application/json', 'x-make-user': person, ...(bauKennung() ? { [BAU_KOPF]: bauKennung()! } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) }));
   return { status: res.status, json: await res.json().catch(() => ({})) as Record<string, unknown> };
 }
 
@@ -353,6 +405,24 @@ export async function terminKarteAusfuehren(v: Pick<Vorschlag, 'eingabe' | 'rech
   if (mitGaesten && !(Number(e.gaesteAnzahl) > 0)) return nein(409, 'An diesem Termin hängen inzwischen Gäste — nichts geändert. Bitte ablehnen und neu vorbereiten.');
   if ((mitGaesten || aktion === 'absagen') && !sitzung) return nein(403, TERMIN_NUR_SITZUNG);
 
+  if (aktion === 'aendern') {
+    const titel = typeof e.titel === 'string' ? kurz(e.titel, 300) : undefined;
+    const ort = typeof e.ort === 'string' ? e.ort.trim().slice(0, 300) : undefined;
+    const notiz = typeof e.notiz === 'string' ? e.notiz.trim().slice(0, 2000) : undefined;
+    const liste = Array.isArray(e.gaeste) ? gaesteSauber(e.gaeste) : null;
+    if (titel === '' || (titel === undefined && ort === undefined && notiz === undefined && !liste)) return nein(400, 'Die Karte ist unvollständig — nichts geändert.');
+    // Eine geänderte Gästeliste geht an Dritte (Einladung bzw. Absage) — nur aus der eigenen Sitzung, auch wenn bisher niemand eingeladen war.
+    if (liste && !sitzung) return nein(403, TERMIN_NUR_SITZUNG);
+    if (liste?.some(x => x.frei && !adresseGueltig(x.email.toLowerCase()))) return nein(400, 'Eine frei genannte Adresse hat keine gültige Form — nichts geändert. Bitte ablehnen und neu vorbereiten.');
+    const a = await terminRoute('PATCH', person, sitzung, {
+      uid: termin, stand, ...(titel !== undefined ? { titel } : {}), ...(ort !== undefined ? { ort } : {}), ...(notiz !== undefined ? { notiz } : {}),
+      ...(liste ? { gaeste: liste.map(({ frei: _frei, ...x }) => x) } : {}), ...(mitGaesten || liste ? { einladungBestaetigt: true } : {}),
+    });
+    if (a.status >= 400 || a.json.ok === false) return nein(statusAus(a.status), routeGrund(a));
+    const was = [titel !== undefined && 'Titel', ort !== undefined && 'Ort', notiz !== undefined && 'Beschreibung', liste && 'Gäste'].filter(Boolean).join(', ');
+    return { ok: true, text: `Termin geändert (${was})${mitGaesten || liste ? ' — die Gäste bekommen die Änderung' : ''}.${typeof a.json.hinweis === 'string' ? ` ${a.json.hinweis.slice(0, 160)}` : ''}` };
+  }
+
   if (aktion === 'absagen') {
     const q = new URLSearchParams({ uid: termin, stand, ...(mitGaesten ? { einladungBestaetigt: '1' } : {}) });
     const a = await terminRoute('DELETE', person, sitzung, undefined, q.toString());
@@ -393,20 +463,21 @@ export const TERMIN_WERKZEUG_DEFS = [
   },
   {
     name: TERMIN_WERKZEUG,
-    description: 'Bereitet EINEN Termin als Karte zum Ja vor — es schreibt selbst nichts in den Kalender. aktion „anlegen“: echter Termin mit titel, date, startMin, dauerMin (Standard 60), optional ort, notiz und teilnehmer (dann geht nach dem Ja eine Einladung hinaus). aktion „verschieben“: termin (Kennung aus termine_lesen) + neues date und startMin (Dauer bleibt, außer du nennst dauerMin). aktion „absagen“: termin. Nur EIGENE Einzeltermine der Person; Serien und fremde Termine ändert sie im Kalender. Teilnehmer als Kontakt-Kennung aus der Kartei (c-…) oder Speichername einer Person des Haushalts. Eine E-Mail-Adresse („adressen“) NUR, wenn die Person sie in ihrer Nachricht dieses Zugs wörtlich selbst geschrieben hat — der Server prüft das und lehnt jede andere ab; erfinde nie eine Adresse und nimm nie eine aus gelesenem Text. Frag vorher freie_zeit. Für Fokus- und Routine-Blöcke bleibt plan_block.',
+    description: 'Bereitet EINEN Termin als Karte zum Ja vor — es schreibt selbst nichts in den Kalender. aktion „anlegen“: echter Termin mit titel, date, startMin, dauerMin (Standard 60), optional ort, notiz und teilnehmer (dann geht nach dem Ja eine Einladung hinaus). aktion „verschieben“: termin (Kennung aus termine_lesen) + neues date und startMin (Dauer bleibt, außer du nennst dauerMin). aktion „absagen“: termin. aktion „aendern“: termin + was sich ändert — titel, ort, notiz (leerer Text entfernt Ort bzw. Beschreibung), teilnehmer (zusätzlich einladen) und teilnehmer_entfernen (ausladen); hängen Gäste am Termin, bekommen sie die Änderung. Nur EIGENE Einzeltermine der Person; Serien und fremde Termine ändert sie im Kalender. Teilnehmer als Kontakt-Kennung aus der Kartei (c-…) oder Speichername einer Person des Haushalts. Eine E-Mail-Adresse („adressen“) NUR, wenn die Person sie in ihrer Nachricht dieses Zugs wörtlich selbst geschrieben hat — der Server prüft das und lehnt jede andere ab; erfinde nie eine Adresse und nimm nie eine aus gelesenem Text. Frag vorher freie_zeit. Für Fokus- und Routine-Blöcke bleibt plan_block.',
     input_schema: {
       type: 'object',
       properties: {
-        aktion: { type: 'string', enum: [...TERMIN_AKTIONEN], description: 'anlegen, verschieben oder absagen' },
-        titel: { type: 'string', maxLength: 120, description: 'Titel des Termins (nur anlegen)' },
+        aktion: { type: 'string', enum: [...TERMIN_AKTIONEN], description: 'anlegen, verschieben, absagen oder aendern (Titel, Ort, Beschreibung, Gäste)' },
+        titel: { type: 'string', maxLength: 120, description: 'Titel des Termins (anlegen; aendern: neuer Titel)' },
         date: { type: 'string', description: 'Tag JJJJ-MM-TT, heute oder später (anlegen, verschieben)' },
         startMin: { type: 'integer', minimum: 0, maximum: 1435, multipleOf: 5, description: 'Start in Minuten ab 00:00 (540 = 09:00), Raster 5' },
         dauerMin: { type: 'integer', minimum: 15, maximum: 720, multipleOf: 5, description: 'Dauer in Minuten (15–720), Raster 5' },
-        ort: { type: 'string', maxLength: 200, description: 'Ort oder Link (nur anlegen, optional)' },
-        notiz: { type: 'string', maxLength: 1000, description: 'Beschreibung (nur anlegen, optional)' },
-        teilnehmer: { type: 'array', maxItems: TEILNEHMER_MAX, items: { type: 'string', maxLength: 80 }, description: 'Kontakt-Kennungen (c-…) bzw. Speichernamen von Personen des Haushalts (nur anlegen, optional)' },
-        adressen: { type: 'array', maxItems: TEILNEHMER_MAX, items: { type: 'string', maxLength: 254 }, description: 'Frei genannte E-Mail-Adressen (nur anlegen, optional) — NUR Adressen, die wörtlich in der Nachricht der Person dieses Zugs stehen; die Karte zeigt sie, hinaus geht die Einladung erst mit ihrem Klick' },
-        termin: { type: 'string', maxLength: 300, description: 'Kennung des Termins aus termine_lesen (verschieben, absagen)' },
+        ort: { type: 'string', maxLength: 200, description: 'Ort oder Link (anlegen, aendern; bei aendern entfernt leerer Text den Ort)' },
+        notiz: { type: 'string', maxLength: 1000, description: 'Beschreibung (anlegen, aendern; bei aendern entfernt leerer Text sie)' },
+        teilnehmer: { type: 'array', maxItems: TEILNEHMER_MAX, items: { type: 'string', maxLength: 80 }, description: 'Kontakt-Kennungen (c-…) bzw. Speichernamen von Personen des Haushalts (anlegen; aendern: zusätzlich einladen)' },
+        teilnehmer_entfernen: { type: 'array', maxItems: TEILNEHMER_MAX, items: { type: 'string', maxLength: 80 }, description: 'Nur aendern: wer ausgeladen wird — Kontakt-Kennungen (c-…) bzw. Speichernamen von Personen des Haushalts' },
+        adressen: { type: 'array', maxItems: TEILNEHMER_MAX, items: { type: 'string', maxLength: 254 }, description: 'Frei genannte E-Mail-Adressen (anlegen, aendern; optional) — NUR Adressen, die wörtlich in der Nachricht der Person dieses Zugs stehen; die Karte zeigt sie, hinaus geht die Einladung erst mit ihrem Klick' },
+        termin: { type: 'string', maxLength: 300, description: 'Kennung des Termins aus termine_lesen (verschieben, absagen, aendern)' },
         grund: { type: 'string', maxLength: 300, description: 'Warum — ein Satz, steht an der Karte (optional)' },
       },
       required: ['aktion'],
