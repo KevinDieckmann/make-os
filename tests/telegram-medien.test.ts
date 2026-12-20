@@ -174,6 +174,26 @@ describe('Weitergeleitet', () => {
     expect(netz.gesendet).toEqual([TG_SAETZE.weitergeleitetZuLang]);
   });
 
+  it('Sicherheitsprüfung 20.12.: weitergeleitete Sprachnachricht → Abschrift als Text Dritter in den Kontext, die Nachricht ist der feste Satz', async () => {
+    await senden({ voice: { file_id: 'STIMME_abcdefgh', file_size: 500 }, forward_origin: { type: 'hidden_user', sender_user_name: 'X' } });
+    expect(abschrift.aufrufe).toBe(1);
+    expect(netz.kimmi).toHaveLength(1);
+    expect(netz.kimmi[0].body.message).toBe(TG_SAETZE.nurWeitergeleitet);
+    expect(netz.kimmi[0].body.message).not.toContain(abschrift.text);
+    expect(String(netz.kimmi[0].body.context)).toMatch(/^telegram\n\nWEITERGELEITETE NACHRICHT \(Text Dritter/);
+    expect(String(netz.kimmi[0].body.context)).toContain(abschrift.text);
+  });
+
+  it('weitergeleitete Sprachnachricht über der Längengrenze → Absage, kein Manni', async () => {
+    const alt = abschrift.text;
+    abschrift.text = 'b'.repeat(TG_GRENZEN.weitergeleitetZeichen + 1);
+    try {
+      await senden({ voice: { file_id: 'STIMME_abcdefgh', file_size: 500 }, forward_date: 1 });
+      expect(netz.kimmi).toHaveLength(0);
+      expect(netz.gesendet).toEqual([TG_SAETZE.weitergeleitetZuLang]);
+    } finally { abschrift.text = alt; }
+  });
+
   it('gewöhnlicher Text bleibt wie bisher (Kontext „telegram“)', async () => {
     await senden({ text: 'Merk dir: der Jour fixe ist dienstags' });
     expect(netz.kimmi[0].body).toEqual({ message: 'Merk dir: der Jour fixe ist dienstags', context: 'telegram' });

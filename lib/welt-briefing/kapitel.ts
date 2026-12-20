@@ -105,6 +105,18 @@ function stadtTeilOrt(titel: string): MeldungsOrt | null {
 }
 
 /** Gleiche Meldung aus zwei Quellen erkennen: Titel normiert (Kleinschreibung, nur Buchstaben/Ziffern). */
+/**
+ * Blaulicht-Meldung? (20.12., Rundgang: im Stadt-Blick stand morgens eine Mord-Meldung neben den Sehenswürdigkeiten.) Für das STADT-Kapitel fallen
+ * Gewalt-, Unfall- und Polizeimeldungen weg — die Stadt soll Lust auf die Stadt machen. Welt/Deutschland bleiben ungefiltert (Lage ist gewollt).
+ */
+export function blaulicht(titel: string): boolean {
+  const t = String(titel ?? '');
+  // ganze Wörter (sonst träfe „Raub“ das Raubtierhaus) …
+  if (/(^|[^\p{L}])(mord|morde|raub|überfall|messer|leiche|schüsse|unfall)(?=$|[^\p{L}])/iu.test(t)) return true;
+  // … und eindeutige Wortanfänge.
+  return /(^|[^\p{L}])(ermordet|mordfall|totschlag|getötet|tötung|tot aufgefunden|messerangriff|messerattacke|erstochen|erschossen|vergewaltig|missbrauch|festgenommen|festnahme|raubüberfall|verunglückt|tödlich|vermisst|unfallflucht)/iu.test(t);
+}
+
 const titelSchluessel = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim().slice(0, 90);
 
 /**
@@ -121,6 +133,7 @@ export function kapitelBilden(gelesen: readonly { quelle: Quelle; eintraege: rea
       for (const e of g.eintraege) {
         const ms = e.zeit ? Date.parse(e.zeit) : jetzt;
         if (!Number.isFinite(ms) || jetzt - ms > MELDUNG_MAX_ALTER_MS) continue;
+        if (art.id === 'stadt' && blaulicht(e.titel)) continue;
         const s = titelSchluessel(e.titel);
         if (!s || titelGesehen.has(s) || linksGesehen.has(e.link)) continue;
         titelGesehen.add(s);

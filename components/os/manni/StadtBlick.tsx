@@ -57,6 +57,8 @@ function Luftbild({ vorschau, scharf, format, pins = [], aktiv, hover, beiPin, b
   const fahrt = useRef<number | null>(null);
   const [scharfDa, setScharfDa] = useState(false);
   const [bereit, setBereit] = useState(false);
+  /** Luftbild auf dieser Instanz nicht vorhanden (Ordner leer, 404) — dann ein ruhiger Satz statt leerer Fläche. */
+  const [fehlt, setFehlt] = useState(false);
 
   const grenzen = useCallback(() => {
     const { w, h, W0, H0 } = masse.current;
@@ -212,13 +214,20 @@ function Luftbild({ vorschau, scharf, format, pins = [], aktiv, hover, beiPin, b
     e.preventDefault();
   };
 
+  if (fehlt) {
+    return (
+      <div role="note" style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', padding: 24, textAlign: 'center', color: FARBE.inkDim, fontSize: 15 }}>
+        Das Luftbild ist auf dieser Instanz noch nicht geladen.
+      </div>
+    );
+  }
   return (
     <div ref={rahmen} role="img" aria-label={label} tabIndex={0} onKeyDown={taste}
       onPointerDown={runter} onPointerMove={ziehen} onPointerUp={hoch} onPointerCancel={hoch} onDoubleClick={doppelt}
       style={{ position: 'absolute', inset: 0, overflow: 'hidden', touchAction: 'none', cursor: 'grab', outline: 'none', opacity: bereit ? 1 : 0, transition: 'opacity .7s ease' }}>
       <div ref={traeger} style={{ position: 'absolute', left: 0, top: 0, width: masse.current.W0, height: masse.current.H0, transformOrigin: '0 0' }}>
         {/* eslint-disable-next-line @next/next/no-img-element -- Luftbilder kommen aus der eigenen Route, Größe steuert die Fahrt */}
-        <img src={vorschau} alt="" draggable={false} decoding="async" onLoad={() => setBereit(true)}
+        <img src={vorschau} alt="" draggable={false} decoding="async" onLoad={() => setBereit(true)} onError={() => setFehlt(true)}
           style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', userSelect: 'none' }} />
         {scharf && (
           // eslint-disable-next-line @next/next/no-img-element -- das scharfe Bild liegt über der Vorschau und blendet ein, sobald es geladen ist

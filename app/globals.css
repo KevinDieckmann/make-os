@@ -2218,6 +2218,11 @@ html[data-mission='an'][data-vision-lage='arbeit'] .mission-dock, html[data-miss
   /* Spricht Manni (Blase sichtbar), rückt die Bühne nach links und wird etwas kleiner — die Antwort steht frei daneben, nichts überdeckt den Gruß. */
   html[data-vision-ansicht='klar'][data-klar-blase='an']:not([data-vision-lage='offen']) .vision-ruhe:not([data-briefing]) { transform: translate3d(-22vw, 0, 0) scale(.86); }
 
+  /* Nur das Wichtigste (Inhaber 20.12.: „immer noch sehr überladen“): im klaren Bildschirm keine Instrumenten-Leiste über den Ansichten (die Zahlen
+     liegen hinter „Heute wichtig“), kein zweiter Manni-Knopf und kein Fokus-Knopf im Kopf — ein laufender Fokus bleibt sichtbar. */
+  html[data-vision-ansicht='klar'] .mission-instrumente { display: none !important; }
+  html[data-vision-ansicht='klar'] .wachstum-kopf :is(.mission-knopf, a.kopf-knopf[href*='/os/fokus']) { display: none !important; }
+
   /* Das Dock wird zur unsichtbaren Fläche — nur seine Teile schweben. */
   html[data-mission='an'][data-vision-ansicht='klar'] .mission-dock {
     display: block; position: fixed; inset: 0; width: auto; height: auto; flex: none; z-index: 35; pointer-events: none; overflow: visible;
@@ -2266,7 +2271,8 @@ html[data-mission='an'][data-vision-lage='arbeit'] .mission-dock, html[data-miss
     transition: opacity var(--vision-dauer) var(--vision-kurve), transform var(--vision-dauer) var(--vision-kurve), visibility 0s;
   }
   html[data-vision-ansicht='klar']:not([data-klar-tafel='gespraech']) .manni-log > [data-klar-alt] { display: none; }
-  html[data-vision-ansicht='klar'][data-vision-lage='offen'] .mission-dock > .manni-log { left: 84px; right: auto; top: 64px; bottom: auto; width: min(460px, calc(100vw - 100px)); max-height: calc(100vh - 64px - var(--klar-unten) - 16px); }
+  /* Bei der Arbeit links UNTEN über der Eingabe (Rundgang 20.12.: oben verdeckte die Blase Kopf und Instrumente der Seite, der Lichtfaden lief durch den Text). */
+  html[data-vision-ansicht='klar'][data-vision-lage='offen'] .mission-dock > .manni-log { left: 16px; right: auto; top: auto; bottom: calc(var(--klar-unten) + 6px); width: min(460px, calc(100vw - 32px)); max-height: min(56vh, calc(100vh - 150px - var(--klar-unten))); }
 
   /* Das ganze Gespräch: Blatt von links (Taste G, Symbol „Gespräch“) — Kopf mit Kosten, Verlauf ☰, Neu, ✕ und alle Züge. */
   html[data-mission='an'][data-vision-ansicht='klar'][data-klar-tafel='gespraech'] .mission-dock {

@@ -227,3 +227,32 @@ describe('Gesprächsmodus · Echo-Schutz (20.12.)', () => {
     expect(istEcho('Angebot senden', [])).toBe(false);
   });
 });
+
+describe('Bühne · „zusätzlich öffnen“ legt daneben (20.12.)', () => {
+  it('erkennt den Wunsch nach einer weiteren Ansicht', async () => {
+    const { dazuGewuenscht } = await import('@/components/os/manni/buehne-staffel');
+    expect(dazuGewuenscht('Öffne zusätzlich die offenen Rechnungen.')).toBe(true);
+    expect(dazuGewuenscht('Und dazu den Kalender dieser Woche.')).toBe(true);
+    expect(dazuGewuenscht('Leg die Pipeline daneben')).toBe(true);
+    expect(dazuGewuenscht('Öffne die Pipeline.')).toBe(false);
+    expect(dazuGewuenscht('Dazugehörige Rechnung zeigen')).toBe(false);
+  });
+});
+
+describe('Klarer Bildschirm · nur das Wichtigste (20.12.)', () => {
+  it('höchstens zwei Ansichten im klaren Bildschirm, vier in „Alles offen“', async () => {
+    const { ansichtenPlan } = await import('@/components/os/manni/buehne-staffel');
+    const f = (n: number) => ({ titel: `A${n}`, href: `/os/a${n}` });
+    const liste = [f(1), f(2), f(3), f(4)];
+    const vorher = (globalThis as { document?: unknown }).document;
+    (globalThis as { document?: unknown }).document = { documentElement: { dataset: { visionAnsicht: 'klar' } } };
+    try { expect(ansichtenPlan(liste).fenster.map(x => x.href)).toEqual(['/os/a3', '/os/a4']); }
+    finally { (globalThis as { document?: unknown }).document = vorher; }
+    expect(ansichtenPlan(liste).fenster).toHaveLength(4);
+  });
+  it('Auftrag an Manni: nur das Wichtigste, kurz', async () => {
+    const { readFileSync } = await import('node:fs');
+    expect(readFileSync('app/api/kimmi/route.ts', 'utf8')).toMatch(/Öffne NUR das Wichtigste/);
+    expect(readFileSync('app/globals.css', 'utf8')).toMatch(/\[data-vision-ansicht='klar'\] \.mission-instrumente \{ display: none/);
+  });
+});

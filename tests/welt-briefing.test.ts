@@ -262,3 +262,21 @@ describe('Route /api/manni/welt-briefing', () => {
     expect((await rufe(route.POST, '/api/manni/welt-briefing', sitzung('person-a'), { aktion: 'loeschen' })).status).toBe(400);
   });
 });
+
+describe('Stadt-Kapitel ohne Blaulicht (20.12.)', () => {
+  it('lässt Gewalt- und Unfallmeldungen im Stadt-Kapitel weg, Welt bleibt', async () => {
+    const { kapitelBilden, blaulicht } = await import('@/lib/welt-briefing/kapitel');
+    expect(blaulicht('Mutter spricht über Mord an ihrer Tochter')).toBe(true);
+    expect(blaulicht('Tödlicher Unfall auf der A100')).toBe(true);
+    expect(blaulicht('Neue Ausstellung im Museum eröffnet')).toBe(false);
+    expect(blaulicht('Raubtierhaus im Zoo wird saniert')).toBe(false);
+    const jetzt = Date.parse('2026-12-20T10:00:00Z');
+    const zeit = '2026-12-20T08:00:00Z';
+    const k = kapitelBilden([
+      { quelle: { kapitel: 'stadt', name: 'Q', url: 'https://example.invalid/a' }, eintraege: [{ titel: 'Mord in einer Wohnung', link: 'https://example.invalid/1', zeit }, { titel: 'Weihnachtsmarkt öffnet länger', link: 'https://example.invalid/2', zeit }] },
+      { quelle: { kapitel: 'welt', name: 'Q', url: 'https://example.invalid/b' }, eintraege: [{ titel: 'Mord an Politiker erschüttert Land', link: 'https://example.invalid/3', zeit }] },
+    ] as never, jetzt);
+    expect(k.find(x => x.id === 'stadt')?.meldungen.map(m => m.titel)).toEqual(['Weihnachtsmarkt öffnet länger']);
+    expect(k.find(x => x.id === 'welt')?.meldungen.length).toBe(1);
+  });
+});

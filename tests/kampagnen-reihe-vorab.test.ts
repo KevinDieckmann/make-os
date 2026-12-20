@@ -133,9 +133,21 @@ describe('Regeln (rein)', () => {
     const vorlage = { kampagneId: 'kp-x', schrittId: 'q2', betreff: 'B', text: 'T' };
     const ziel = { art: 'kontakt', id: 'c-a' };
     const email = `a@firma.${D}`;
-    const reihe = { von: 'kevin', am: '2026-11-02T09:00:00.000Z', postfach: 'pf-1', automatik: true, stufen: { q2: R.vorlageAbdruck(vorlage) }, ziele: { [R.zielKey(ziel)]: R.zielAbdruck({ kampagneId: 'kp-x', ziel, email, postfach: 'pf-1' }) } };
-    const e = { reihe, schalterAn: true, angehalten: false, darf: true, postfachOk: true, vorlage, ziel, email, ampel: 'gruen' as const, kaltOk: false };
+    const werte = R.werteAbdruck({ kampagneId: 'kp-x', ziel, werte: { anrede: 'Guten Tag Frau Beispiel', vorname: 'Anna', heute: '2026-11-02' }, fremddaten: false });
+    const fuss = R.fussAbdruck({ kampagneId: 'kp-x', fusszeile: 'Fuß', art14: 'Art. 14' });
+    const reihe = { von: 'kevin', am: '2026-11-02T09:00:00.000Z', postfach: 'pf-1', automatik: true, stufen: { q2: R.vorlageAbdruck(vorlage) }, ziele: { [R.zielKey(ziel)]: R.zielAbdruck({ kampagneId: 'kp-x', ziel, email, postfach: 'pf-1' }) }, werte: { [R.zielKey(ziel)]: werte }, fuss };
+    const e = { reihe, schalterAn: true, angehalten: false, darf: true, postfachOk: true, vorlage, ziel, email, ampel: 'gruen' as const, kaltOk: false, werte, fuss };
     expect(R.reiheEntscheid(e)).toBeNull();
+    // Sicherheitsprüfung 20.12.: eingesetzte Werte, Fußzeile, Art.-14-Text — jede Abweichung und jeder fehlende Abdruck (Altbestand) → „Werte geändert“.
+    expect(R.werteAbdruck({ kampagneId: 'kp-x', ziel, werte: { anrede: 'Guten Tag Frau Beispiel', vorname: 'Anna', heute: '2026-12-24' }, fremddaten: false }), 'das Datum zählt nicht').toBe(werte);
+    expect(R.reiheEntscheid({ ...e, werte: R.werteAbdruck({ kampagneId: 'kp-x', ziel, werte: { anrede: 'Guten Tag Frau Beispiel', vorname: 'Anne' }, fremddaten: false }) })).toBe(R.WERTE_GEAENDERT);
+    expect(R.reiheEntscheid({ ...e, werte: R.werteAbdruck({ kampagneId: 'kp-x', ziel, werte: { anrede: 'Guten Tag Frau Beispiel', vorname: 'Anna' }, fremddaten: true }) })).toBe(R.WERTE_GEAENDERT);
+    expect(R.reiheEntscheid({ ...e, fuss: R.fussAbdruck({ kampagneId: 'kp-x', fusszeile: 'Fuß neu', art14: 'Art. 14' }) })).toBe(R.WERTE_GEAENDERT);
+    expect(R.reiheEntscheid({ ...e, fuss: R.fussAbdruck({ kampagneId: 'kp-x', fusszeile: 'Fuß', art14: 'Art. 14 neu' }) })).toBe(R.WERTE_GEAENDERT);
+    const { werte: _w, fuss: _f, ...altbestand } = reihe;
+    expect(R.reiheEntscheid({ ...e, reihe: altbestand }), 'Altbestand ohne Abdrücke').toBe(R.WERTE_GEAENDERT);
+    expect(R.reihenSaeubern({ kp: { ...reihe } }).kp).toMatchObject({ werte: reihe.werte, fuss });
+    expect(R.reihenSaeubern({ kp: altbestand }).kp).not.toHaveProperty('werte');
     expect(R.reiheEntscheid({ ...e, reihe: undefined })).toMatch(/keine Vorab/);
     expect(R.reiheEntscheid({ ...e, reihe: { ...reihe, zurueck: { am: 'x', von: 'kevin' } } })).toMatch(/keine Vorab/);
     expect(R.reiheEntscheid({ ...e, reihe: { ...reihe, automatik: false } })).toMatch(/ohne Automatik/);
@@ -247,6 +259,47 @@ describe('Vorab-Freigabe der ganzen Reihe', () => {
     expect(q2.every(x => x.status === 'entwurf')).toBe(true);
     expect(q2.find(x => x.ziel.id === 'c-anna-0001')?.hinweis).toMatch(/Wortlaut/);
     expect(server.gesendet).toHaveLength(2);
+  });
+
+  it('Sicherheitsprüfung 20.12.: Wert in der Kartei nach dem Klick geändert → kein automatischer Versand, Einzelklick „Werte geändert“', async () => {
+    const pf = await vorbereiten();
+    await reiheFrei(pf);
+    // Annas Vorname (Platzhalter {{anrede}}) ändert sich nach dem Klick, bevor der Entwurf entsteht.
+    await db.updateJson<{ kontakte: Record<string, unknown>[] }>('kontakte', c => ({ kontakte: c!.kontakte.map(x => (x.id === 'c-anna-0001' ? { ...x, vorname: 'Annabell' } : x)) }));
+    await M.sequenzenFortschreiben(MONTAG);
+    await M.reihenFreigeben(MONTAG);
+    const q1 = await eintraege('q1');
+    const anna = q1.find(x => x.ziel.id === 'c-anna-0001')!;
+    expect(anna.status).toBe('entwurf');
+    expect(anna.hinweis).toMatch(/Werte geändert/);
+    expect(q1.find(x => x.ziel.id === 'c-dora-0004')?.status).toBe('freigegeben');
+    expect((await M.versenden(MONTAG)).gesendet).toBe(1);
+    expect(server.gesendet.map(g => g.roh.toString('utf8')).join('\n')).not.toMatch(/anna@kunde/);
+  });
+
+  it('Sicherheitsprüfung 20.12.: Fußzeile nach der Freigabe geändert → die vorab freigegebene Mail geht zurück zum Einzelklick', async () => {
+    const pf = await vorbereiten();
+    await M.sequenzenFortschreiben(MONTAG);
+    await reiheFrei(pf);
+    expect((await eintraege('q1')).every(x => x.status === 'freigegeben' && x.freigabe?.vorab)).toBe(true);
+    expect((await POST({ aktion: 'einstellungen', fusszeile: `${FUSS} · geändert` })).status).toBe(200);
+    expect((await M.versenden(MONTAG)).gesendet).toBe(0);
+    const q1 = await eintraege('q1');
+    expect(q1.every(x => x.status === 'entwurf' && !x.freigabe && /Werte geändert/.test(x.hinweis ?? ''))).toBe(true);
+    expect(server.gesendet).toHaveLength(0);
+    // Ein neuer Klick mit dem neuen Stand gibt sie wieder frei.
+    await reiheFrei(pf);
+    expect((await M.versenden(MONTAG)).gesendet).toBe(2);
+  });
+
+  it('Sicherheitsprüfung 20.12.: Altbestand ohne Werte-Abdrücke → nichts geht automatisch raus', async () => {
+    const pf = await vorbereiten();
+    await reiheFrei(pf);
+    await M.aenderePost(b => ({ ...b, reihen: Object.fromEntries(Object.entries(b.reihen ?? {}).map(([id, r]) => { const { werte: _w, fuss: _f, ...rest } = r; return [id, rest]; })) }));
+    await M.sequenzenFortschreiben(MONTAG);
+    await M.reihenFreigeben(MONTAG);
+    expect((await eintraege('q1')).every(x => x.status === 'entwurf' && /Werte geändert/.test(x.hinweis ?? ''))).toBe(true);
+    expect((await M.versenden(MONTAG)).gesendet).toBe(0);
   });
 
   it('Werbesperre, Art. 18 und Antwort stoppen — keine weitere Mail', async () => {

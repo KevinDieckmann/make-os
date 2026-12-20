@@ -239,6 +239,16 @@ export type StufenErgebnis = { art: 'gesendet' | 'karte' | 'ende' | 'wartet' | '
  * Die EINE Stelle, die eine Stufe abarbeitet — nimmt NUR die Kennung der Regel. Liest alles frisch, entscheidet (`stufenEntscheid`) und sendet
  * höchstens einmal. Aufrufer: der Takt (`followupRegelnImTakt`) und der Morgenlauf. Kein Modell.
  */
+/** Grund der Karte, wenn kein Abmeldelink gebaut werden kann. */
+export const OHNE_ABMELDELINK = 'Ohne Abmeldelink kein automatischer Versand (Adresse der Instanz bzw. Pepper fehlt) — bitte einzeln senden.';
+/**
+ * Der Abmelde-/Widerspruchshinweis unter einer automatischen Follow-up-Mail (Sicherheitsprüfung 20.12., gleicher Satz wie `mailFertig` im Kampagnen-Motor).
+ * Wird erst BEIM Versand angehängt — der freigegebene Text und sein Fingerabdruck (`stufenAbdruck`) bleiben unverändert. Rein.
+ */
+export function mitAbmeldehinweis(text: string, link: string): string {
+  return `${text.replace(/\s+$/, '')}\n\n—\nKeine weiteren Nachrichten von uns? Hier abmelden: ${link}`;
+}
+
 export async function regelStufeAbarbeiten(regelId: string, jetzt = new Date()): Promise<StufenErgebnis> {
   const h = await regelHaushalt();
   const b = await ladeRegeln(h);
@@ -287,6 +297,11 @@ export async function regelStufeAbarbeiten(regelId: string, jetzt = new Date()):
     return { art: 'ende', grund: e.grund };
   }
   if (e.art === 'karte') return alsKarte(s, e.grund, e.grund === GRUND.text || e.grund === GRUND.freigabe);
+  // Sicherheitsprüfung 20.12.: automatisch nur MIT Abmelde-/Widerspruchshinweis (derselbe Link wie im Kampagnen-Motor, lib/datenschutz/abmelden.ts);
+  // ohne Link (Adresse der Instanz bzw. Pepper fehlt) kein automatischer Versand — Karte zum Klick, die Regel läuft weiter.
+  const { abmeldeLink } = await import('@/lib/datenschutz/abmelden');
+  const ab = abmeldeLink(r.an);
+  if (!ab) return alsKarte(s, OHNE_ABMELDELINK, false);
 
   // ── Senden: erst in der Sperre „sendet“ setzen (und die Tagesgrenze zählen) — nur wer das schafft, sendet. ──
   let dran = false;
@@ -309,7 +324,7 @@ export async function regelStufeAbarbeiten(regelId: string, jetzt = new Date()):
     const k = (await karteiFuerPruefung()).find(x => x.id === r.kontaktId);
     const name = k ? anzeigename(k).replace(/[\u0000-\u001f\u007f]/g, ' ').slice(0, 120) : '';
     const erg = await einmalig<Record<string, unknown>>('followup-regel', stufenSendeId(r.id, s.nr),
-      () => inboxSenden(r.person, { neu: { postfach: r.postfach, betreff: s.betreff }, an: [{ email: r.an, ...(name ? { name } : {}) }], text: s.text, uwgBestaetigt: false }, { art: 'zoe', person: r.person }, { automatisch: true }),
+      () => inboxSenden(r.person, { neu: { postfach: r.postfach, betreff: s.betreff }, an: [{ email: r.an, ...(name ? { name } : {}) }], text: mitAbmeldehinweis(s.text, ab.link), uwgBestaetigt: false }, { art: 'zoe', person: r.person }, { automatisch: true, listeAbmelden: { link: ab.link } }),
       undefined, { wer: r.person });
     antwort = { status: erg.status, body: (erg.body ?? {}) as Record<string, unknown> };
   } catch { antwort = null; }

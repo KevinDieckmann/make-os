@@ -142,8 +142,10 @@ export async function POST(req: Request) {
   if (medium?.art === 'sprache') {
     const t = await medien.tgSpracheAbschreiben(person, medium);
     if (!t.ok) { await sendeAnChat(chatId, t.satz); return NextResponse.json({ ok: true, person, was: 'sprache abgelehnt' }); }
-    nachricht = t.text;
     verstanden = t.text;
+    // Sicherheitsprüfung 20.12.: eine WEITERGELEITETE Sprachnachricht ist Text Dritter — nie eine Anweisung der Person (wie Text/Datei).
+    if (weiter) { weitergeleitet = t.text; nachricht = medien.TG_SAETZE.nurWeitergeleitet; }
+    else nachricht = t.text;
   } else if (medium) {
     const { kontoSicht } = await import('@/lib/zugang/konto-sicht-server');
     const nurBusiness = (await kontoSicht(person).catch(() => null))?.nurBusiness !== false;

@@ -63,6 +63,9 @@ services:
       # FTS5) liegt NUR im tmpfs unten — nie auf der Platte, nicht in Sicherungen oder Hetzner-Abbildern. Nach jedem Start leer,
       # die App baut ihn 20 s nach dem Start neu (lib/brain/index.ts `indexNachStart`); bis dahin sucht ZOE über die Dateien.
       MAKE_OS_BRAIN_INDEX: /brain-index/index/brain-index.sqlite
+      # Stadt-Luftbilder der Vision Control (20.12., Open Data, zu groß fürs Bild): eigener Ordner, nur lesend. Leer = die Stadt-Ansicht
+      # zeigt nur die Erde (kein Fehler). Befüllen: scripts/welt-bilder-laden.mjs bzw. Kopie vom Mac (UPDATES.md › Upload Vision Control).
+      MAKE_OS_WELT_BILDER: /welt-bilder
     # tmpfs mit Größenlimit (zählt zur Speichergrenze des Containers; siehe UPDATES.md 05.10.). Die App legt darin index/ mit 0700 an.
     # Rückweg: die zwei Zeilen (tmpfs + MAKE_OS_BRAIN_INDEX) entfernen — dann liegt der Index im Arbeitsspeicher des Prozesses.
     tmpfs:
@@ -73,6 +76,7 @@ services:
       - ${MAKE_OS_MODELLE:-/srv/make-os/modelle}:/modelle
       - ${MAKE_OS_SCHLUESSEL:-/srv/make-os/schluessel}:/run/make-os-schluessel:ro
       - ${MAKE_OS_GRABSTEINE:-/srv/make-os/grabsteine}:/grabsteine
+      - ${MAKE_OS_WELT_BILDER_ORDNER:-/srv/make-os/welt-bilder}:/welt-bilder:ro
     expose: ["3000"]
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://localhost:3000/anmelden').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]

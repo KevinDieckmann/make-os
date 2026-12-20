@@ -8,7 +8,7 @@
 //   · Staffel: neue Fenster gleiten nacheinander herein (`STAFFEL_MS` Abstand), nur über transform/opacity (app/globals.css › „Vision · Bewegung“).
 //   · Laufende Arbeitsschritte: mehrere gleichzeitig („öffnet Pipeline ✓ · liest Rechnungen …“) als EINE Zeile mit Zähler.
 
-import { FENSTER_MAX, type Fenster } from './fenster';
+import { fensterGrenze, type Fenster } from './fenster';
 
 /** Gemeinsame Dauer und Kurve aller Bühnen-Übergänge — dieselben Werte stehen als `--vision-dauer`/`--vision-kurve` in app/globals.css. */
 export const BUEHNE_DAUER_MS = 420;
@@ -29,7 +29,7 @@ export const staffelVerzug = (i: number, ruhig = false): number => (ruhig ? 0 : 
  * Was die Bühne mit den gewählten Ansichten eines Zugs macht (rein): doppelte und fremde Adressen fallen weg, die Reihenfolge der Wahl bleibt,
  * höchstens vier — bei mehr verdrängt die jüngste die älteste. Eine Ansicht = die Seite selbst, ab zwei = Raster.
  */
-export function ansichtenPlan(liste: readonly Fenster[], max = FENSTER_MAX): { art: 'nichts' | 'seite' | 'raster'; fenster: Fenster[] } {
+export function ansichtenPlan(liste: readonly Fenster[], max = fensterGrenze()): { art: 'nichts' | 'seite' | 'raster'; fenster: Fenster[] } {
   const sauber: Fenster[] = [];
   for (const f of liste) {
     if (!f || typeof f.href !== 'string' || !eigen(f.href)) continue;
@@ -109,4 +109,12 @@ export function schritteLage(schritte: readonly SchrittKurz[]): { laufen: number
     : laufen === 1 && gesamt > 1 ? `${durch} von ${gesamt} fertig`
     : '';
   return { laufen, durch, gesamt, satz };
+}
+
+/**
+ * Will die Person die neue Ansicht NEBEN die gerade gezeigte legen? (20.12., Rundgang: „Öffne zusätzlich die Rechnungen“ ersetzte die Pipeline,
+ * obwohl Manni „nebeneinander“ sagte.) Erkennt Wörter wie zusätzlich · dazu · daneben · nebeneinander · parallel · auch noch.
+ */
+export function dazuGewuenscht(text: string): boolean {
+  return /(^|[^\p{L}])(zusätzlich|zusaetzlich|dazu|daneben|nebeneinander|parallel|auch noch|ebenfalls)(?=$|[^\p{L}])/iu.test(String(text ?? ''));
 }

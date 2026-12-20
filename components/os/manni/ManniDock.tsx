@@ -41,7 +41,7 @@ import { zufallsUuid } from '@/lib/kennung';
 import { BEDEUTUNG_FARBE, FARBE, ECKE, VISION, AKZENT_MODUS } from '@/lib/make-one/design';
 import { missionSetzen, missionSichtbar, useMission } from './useMission';
 import { fensterDazu, fensterSetzen, type Fenster } from './fenster';
-import { ansichtenSammler } from './buehne-staffel';
+import { ansichtenSammler, dazuGewuenscht } from './buehne-staffel';
 import { einstiegeFuer, handyEinstiegeFuer, type HandyEinstieg } from '@/lib/manni/einstiege';
 import { befehlSaetze } from '@/lib/manni/befehle';
 import { gegenstandVorlagen } from '@/lib/manni/befehle-gegenstand';
@@ -474,9 +474,17 @@ function ManniDockInhalt() {
       if (plan.art === 'seite' && !seiteOffen) { seiteOffen = true; buehneOeffnen(router, plan.fenster[0].href, plan.fenster[0].titel); }
       else if (plan.art === 'raster') fensterSetzen(plan.fenster);
     }, { jetzt: () => Date.now(), nach: (ms, f) => window.setTimeout(f, ms), weg: h => window.clearTimeout(h as number) });
+    // „Öffne zusätzlich …“: die Ansicht kommt NEBEN die gerade gezeigte (Raster), statt sie zu ersetzen.
+    const dazu = dazuGewuenscht(q) && !handyGespraech();
     const oeffnen = (f: Fenster) => {
       if (geoeffnet.some(x => x.href === f.href)) return;
       geoeffnet.push(f);
+      if (dazu) {
+        const hier = `${window.location.pathname}${window.location.search}`.replace(/([?&])fenster=1(&|$)/, '$1').replace(/[?&]$/, '');
+        const weg = window.location.pathname;
+        const titel = SEITEN_SUCHE.find(s => s.href.split(/[?#]/)[0] === weg)?.titel ?? 'Aktuelle Ansicht';
+        if (weg !== f.href.split(/[?#]/)[0] && !weg.startsWith('/os/manni')) { fensterDazu(f, { titel, href: hier }); return; }
+      }
       // Handy: die erste Ansicht als Blatt über dem Gespräch, jede weitere als Reiter dazu (kein Raster, kein Seitenwechsel — das Gespräch bleibt stehen).
       if (handyGespraech()) { buehneOeffnen(router, f.href, f.titel, { dazu: geoeffnet.length > 1 }); return; }
       sammler.dazu(f);

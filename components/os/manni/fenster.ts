@@ -11,6 +11,11 @@ import { useSearchParams } from 'next/navigation';
 
 export interface Fenster { titel: string; href: string }
 export const FENSTER_MAX = 4;
+/** Im klaren Bildschirm höchstens zwei Ansichten zugleich (Inhaber 20.12.: „er soll immer nur die wichtigsten Sachen laden“). „Alles offen“: vier. */
+export const KLAR_FENSTER_MAX = 2;
+const klarAn = (): boolean => typeof document !== 'undefined' && document.documentElement.dataset.visionAnsicht === 'klar';
+/** Wie viele Ansichten gerade nebeneinander stehen dürfen. */
+export const fensterGrenze = (): number => (klarAn() ? KLAR_FENSTER_MAX : FENSTER_MAX);
 const MERKER = 'make-fenster';
 const EREIGNIS = 'make-fenster';
 
@@ -27,7 +32,7 @@ function lesen(): Fenster[] {
 export function fensterSetzen(liste: Fenster[]) {
   const sauber: Fenster[] = [];
   for (const f of liste) if (eigen(f.href) && !sauber.some(x => x.href === f.href)) sauber.push({ titel: f.titel.slice(0, 120), href: f.href });
-  const neu = sauber.slice(-FENSTER_MAX);
+  const neu = sauber.slice(-fensterGrenze());
   try { if (neu.length) sessionStorage.setItem(MERKER, JSON.stringify(neu)); else sessionStorage.removeItem(MERKER); } catch { /* ohne Speicher: nur dieser Moment */ }
   window.dispatchEvent(new CustomEvent(EREIGNIS, { detail: neu }));
 }

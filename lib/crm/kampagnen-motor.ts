@@ -32,7 +32,7 @@ import { ausgenommen } from './einschraenkung';
 import { neuesFollowUp } from './followup';
 import { zustaendig, nameVon, BEIDE } from './team';
 import { weltDerKampagne } from './kampagnen-welt';
-import { herkunftEtikett, kaltGrund, kaltGesamtSchluessel, kaltReihePruefen, kaltSchluessel, reiheEntscheid, reihenSaeubern, vorlageAbdruck, zielAbdruck, zielKey, KALT_RISIKO_TEXT, REIHE_ZIELE_MAX, type ReiheFreigabe } from './kampagnen-reihe';
+import { fussAbdruck, herkunftEtikett, kaltGrund, kaltGesamtSchluessel, kaltReihePruefen, kaltSchluessel, reiheEntscheid, reihenSaeubern, reiheWerteGleich, vorlageAbdruck, werteAbdruck, WERTE_GEAENDERT, zielAbdruck, zielKey, KALT_RISIKO_TEXT, REIHE_ZIELE_MAX, type ReiheFreigabe } from './kampagnen-reihe';
 import { beenden, erledigtUndBeenden, faelligeStaende, istEnde, schrittVon, staendeStarten, standErsetzen, wartet, weiter, zieleDerKampagne, gleichesZiel, zielSchluessel } from './sequenz';
 import {
   antwortFollowupId, bounceFollowupId, einstellungenSaeubern, entwurfFuellen, FUND_SCHRITT, imZeitfenster, JE_LAUF_MAX, mailFertig, platzhalterWerte, postEintragId, POST_GRENZEN,
@@ -529,6 +529,16 @@ export interface ReiheErgebnis {
   stufen: number; ziele: number; draussen: Record<string, number>; kalt: number; herkunft: Record<string, number>; automatik: boolean; freigegeben: number;
 }
 
+/** Absender-Vorname einer Kampagne (Platzhalter {{absender}}) — EINE Stelle für Klick, Takt und Versand. */
+function absenderDerKampagne(k: Kampagne): string | undefined {
+  const zst = zustaendig(k.zustaendig, weltDerKampagne(k));
+  return zst && zst !== BEIDE ? nameVon(zst).split(/\s+/)[0] : undefined;
+}
+/** Abdruck von Fußzeile + Art.-14-Text, wie sie der Versand anhängen würde (lib/crm/kampagnen-reihe.ts `fussAbdruck`). */
+function reiheFussAbdruck(kampagneId: string, fusszeile: string | null, e: MotorEinstellungen): string {
+  return fussAbdruck({ kampagneId, fusszeile, art14: e.art14Text || ART14_VORGABE });
+}
+
 /** Die Reihe einer Kampagne vorab freigeben (Person der Sitzung, eigenes Business-Postfach). Alles oder nichts; ersetzt eine frühere Vorab-Freigabe. */
 export async function reiheVorabFreigeben(e: { person: string; kampagneId: string; postfach: string; kalt?: boolean; wer: Wer }, jetzt = new Date()): Promise<ReiheErgebnis> {
   const { darfSteuern } = await import('@/lib/zugang/steuern');
@@ -553,6 +563,10 @@ export async function reiheVorabFreigeben(e: { person: string; kampagneId: strin
   const kx = await kontextLaden(post.ungueltig, jetzt);
   const am = jetzt.toISOString();
   const stufen = Object.fromEntries(mails.map(s => [s.id, vorlageAbdruck({ kampagneId: k.id, schrittId: s.id, betreff: s.betreff!, text: s.text! })]));
+  // Sicherheitsprüfung 20.12.: auch die eingesetzten Werte je Ziel und Fußzeile/Art.-14-Text, wie sie JETZT gelten, festhalten (nur Abdrücke).
+  const fuss = reiheFussAbdruck(k.id, await fusszeileFuer(post.einstellungen), post.einstellungen);
+  const absender = absenderDerKampagne(k);
+  const werte: Record<string, string> = {};
   const ziele: Record<string, string> = {}, herkunft: Record<string, number> = {}, draussen: Record<string, number> = {};
   let kalt = 0;
   const raus = (g: string) => { draussen[g] = (draussen[g] ?? 0) + 1; };
@@ -570,10 +584,12 @@ export async function reiheVorabFreigeben(e: { person: string; kampagneId: strin
       herkunft[h] = (herkunft[h] ?? 0) + 1;
     }
     ziele[zielKey(z)] = zielAbdruck({ kampagneId: k.id, ziel: z, email: lage.email, postfach: p.id });
+    const mitAbsender = zielLage(z, kx, absender);
+    werte[zielKey(z)] = werteAbdruck({ kampagneId: k.id, ziel: z, werte: mitAbsender.werte, fremddaten: mitAbsender.fremddaten });
   }
   if (Object.keys(ziele).length > REIHE_ZIELE_MAX) throw new MotorFehler(413, `Höchstens ${REIHE_ZIELE_MAX} Ziele je Vorab-Freigabe — die Kampagne bitte teilen.`);
   const automatik = !!post.einstellungen.reihenAutomatik;
-  const reihe: ReiheFreigabe = { von: e.person, am, postfach: p.id, automatik, stufen, ziele, ...(e.kalt && risiko ? { kalt: risiko } : {}), ...(Object.keys(herkunft).length ? { herkunft } : {}) };
+  const reihe: ReiheFreigabe = { von: e.person, am, postfach: p.id, automatik, stufen, ziele, werte, fuss, ...(e.kalt && risiko ? { kalt: risiko } : {}), ...(Object.keys(herkunft).length ? { herkunft } : {}) };
   await aenderePost(b => ({ ...b, reihen: { ...(b.reihen ?? {}), [k.id]: reihe } }), { wer: e.wer, felder: () => [{ id: `reihe:${k.id}`, felder: ['reihen', ...(e.kalt ? ['kalt-eigenes-risiko'] : [])] }] });
   await import('@/lib/manni/entscheidungen').then(m => m.haltFest([m.entscheidungEintrag(
     { id: `kr-${k.id}-${jetzt.getTime()}`, werkzeug: 'kampagnen_reihe', gruppe: 'markttraktion', titel: `Mail-Reihe vorab freigegeben (${mails.length} ${mails.length === 1 ? 'Mail' : 'Mails'})`, person: e.person, bezug: { art: 'kampagne', id: k.id } },
@@ -623,6 +639,8 @@ export async function reihenFreigeben(jetzt = new Date(), o: { kampagneId?: stri
   const risiko = await eigenesRisiko();
   const kx = await kontextLaden(post.ungueltig, jetzt);
   const darfMerk = new Map<string, boolean>(), pfMerk = new Map<string, boolean>();
+  const fussText = await fusszeileFuer(post.einstellungen);
+  const fussJetzt = (kampagneId: string) => reiheFussAbdruck(kampagneId, fussText, post.einstellungen);
   const entscheide = new Map<string, { frei: true; kalt: boolean; rot: boolean; herkunft?: string } | { frei: false; grund: string }>();
   for (const x of kandidaten) {
     const r = reihen[x.kampagneId];
@@ -631,9 +649,7 @@ export async function reihenFreigeben(jetzt = new Date(), o: { kampagneId?: stri
     if (!k || k.status !== 'aktiv' || !sch || sch.kanal !== 'mail') { entscheide.set(x.id, { frei: false, grund: 'Kampagne bzw. Schritt läuft nicht' }); continue; }
     const st = (k.zielStaende ?? []).find(y => gleichesZiel(y, x.ziel));
     if (!nochZiel(k, x.ziel) || !st || st.status !== 'wartet' || schrittVon(k, st)?.id !== x.schrittId) { entscheide.set(x.id, { frei: false, grund: 'das Ziel steht nicht mehr an diesem Schritt' }); continue; }
-    const zst = zustaendig(k.zustaendig, weltDerKampagne(k));
-    const absender = zst && zst !== BEIDE ? nameVon(zst).split(/\s+/)[0] : undefined;
-    const lage = zielLage(x.ziel, kx, absender);
+    const lage = zielLage(x.ziel, kx, absenderDerKampagne(k));
     if (lage.sperre) { entscheide.set(x.id, { frei: false, grund: lage.sperre }); continue; }
     // Der Entwurf muss GENAU der Text sein, den die Vorlage heute ergibt (keine Hand-Änderung, keine geänderten Werte).
     const f = entwurfFuellen(sch, lage.werte);
@@ -648,6 +664,7 @@ export async function reihenFreigeben(jetzt = new Date(), o: { kampagneId?: stri
       reihe: r, schalterAn: !!schalter && schalter.seit <= r.am, angehalten, darf: darfMerk.get(r.von)!, postfachOk: pfMerk.get(pk)!,
       vorlage: { kampagneId: k.id, schrittId: sch.id, betreff: sch.betreff ?? '', text: sch.text ?? '' }, ziel: x.ziel, email: x.an.email === lage.email ? lage.email : undefined,
       bearbeitet: !!x.bearbeitet, fehler: !!x.fehler, ampel: farbe, kaltOk,
+      werte: werteAbdruck({ kampagneId: k.id, ziel: x.ziel, werte: lage.werte, fremddaten: lage.fremddaten }), fuss: fussJetzt(k.id),
     });
     entscheide.set(x.id, grund ? { frei: false, grund } : { frei: true, kalt: farbe !== 'gruen', rot: farbe === 'rot', ...(farbe !== 'gruen' && lage.herkunft ? { herkunft: lage.herkunft } : {}) });
   }
@@ -893,6 +910,17 @@ export async function versenden(jetzt = new Date()): Promise<{ gesendet: number;
       z.spaeter++; continue;
     }
     if (!fuss) { await ergebnis({ status: 'freigegeben', sendetSeit: undefined, fehler: ohneFuss }); z.fehler++; continue; }
+    // Sicherheitsprüfung 20.12.: eine VORAB freigegebene Mail geht nur, wenn eingesetzte Werte, Fußzeile und Art.-14-Text noch dem Klick entsprechen —
+    // sonst zurück in den Entwurf zum Einzelklick (Altbestand ohne Abdrücke ebenso; fail-closed).
+    if (x.freigabe!.vorab && k) {
+      const r = vorher.reihen?.[x.kampagneId];
+      const mitAbsender = zielLage(x.ziel, kx, absenderDerKampagne(k));
+      const gleich = !!r && reiheWerteGleich(r, x.ziel, werteAbdruck({ kampagneId: k.id, ziel: x.ziel, werte: mitAbsender.werte, fremddaten: mitAbsender.fremddaten }), reiheFussAbdruck(k.id, fuss, vorher.einstellungen));
+      if (!gleich) {
+        await ergebnis({ status: 'entwurf', hinweis: `Vorab-Freigabe greift nicht (${WERTE_GEAENDERT}) — bitte einzeln prüfen und freigeben.`, freigabe: undefined, sendetSeit: undefined });
+        z.spaeter++; continue;
+      }
+    }
     const ab = abmeldeLink(x.an.email);
     if (!ab) { await ergebnis({ status: 'freigegeben', sendetSeit: undefined, fehler: ohneAbmelden }); z.fehler++; continue; }
     const vorschau = /\{\{\s*vorschauLink/.test(x.text) ? await vorschauLinkNeu(lage.fund?.id, kx.heute) : null;

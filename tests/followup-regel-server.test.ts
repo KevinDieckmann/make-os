@@ -17,6 +17,8 @@ process.env.MAKE_OS_DATEN_DIR = ordner;
 process.env.MAKE_OS_DOKU_WURZEL = 'aus';
 process.env.MAKE_OS_KEY = 'pruef-schluessel-followup-regel';
 process.env.MAKE_OS_OHNE_APPLE = '1';
+process.env.MAKE_OS_ADRESSE = 'https://os.example.invalid';
+process.env.MAKE_OS_PEPPER = 'pruef-pepper-followup-regel-0123456789abcdef';
 for (const n of ['MAKE_OS_DATEN_SCHLUESSEL', 'NEXT_PUBLIC_MAKE_BAU']) delete process.env[n];
 
 let sendeAntwort: { status: number; body: Record<string, unknown> } = { status: 200, body: { ok: true } };
@@ -285,9 +287,18 @@ describe('Der Stichtag: gesendet wird genau der freigegebene Text — einmal', (
     expect(inboxSenden).toHaveBeenCalledTimes(1);
     const [person, body, wer, opt] = inboxSenden.mock.calls[0];
     expect(person).toBe('anna');
-    expect(body).toMatchObject({ neu: { postfach: PF, betreff: 'Kurze Rückfrage zum Angebot' }, an: [{ email: 'erika@example.invalid' }], text: TEXT1, uwgBestaetigt: false });
+    expect(body).toMatchObject({ neu: { postfach: PF, betreff: 'Kurze Rückfrage zum Angebot' }, an: [{ email: 'erika@example.invalid' }], uwgBestaetigt: false });
+    // Der freigegebene Text wörtlich, darunter (erst beim Versand) der Abmelde-/Widerspruchshinweis — Sicherheitsprüfung 20.12.
+    const { abmeldeLink } = await import('@/lib/datenschutz/abmelden');
+    const ab = abmeldeLink('erika@example.invalid')!;
+    expect(ab).not.toBeNull();
+    expect(String(body.text).startsWith(TEXT1)).toBe(true);
+    expect(body.text).toBe(S.mitAbmeldehinweis(TEXT1, ab.link));
+    expect(String(body.text)).toContain(`Hier abmelden: ${ab.link}`);
     expect(wer).toMatchObject({ art: 'zoe', person: 'anna' });
-    expect(opt).toMatchObject({ automatisch: true });
+    expect(opt).toMatchObject({ automatisch: true, listeAbmelden: { link: ab.link } });
+    // Fingerabdruck und gespeicherter Text der Stufe bleiben unverändert (die Freigabe gilt weiter).
+    expect((await bestand()).regeln[0].stufen[0]).toMatchObject({ text: TEXT1, abdruck: r.stufen[0].abdruck });
     const [nach] = (await bestand()).regeln;
     expect(nach).toMatchObject({ zustand: 'fertig' });
     expect(nach.stufen[0]).toMatchObject({ zustand: 'gesendet', messageId: '<m1@example.invalid>' });
@@ -303,6 +314,14 @@ describe('Der Stichtag: gesendet wird genau der freigegebene Text — einmal', (
     expect(protokoll).toContain('automatisch gesendet');
     expect(protokoll).toContain('freigegeben von anna');
     expect(protokoll).not.toMatch(/nachfragen|erika@example\.invalid/);
+  });
+  it('Sicherheitsprüfung 20.12.: ohne Abmeldelink (Adresse der Instanz fehlt) kein automatischer Versand — Karte zum Klick', async () => {
+    const { r, jetzt } = await bereit();
+    vi.stubEnv('MAKE_OS_ADRESSE', '');
+    try {
+      expect((await S.regelStufeAbarbeiten(r.id, jetzt))).toMatchObject({ art: 'karte', grund: S.OHNE_ABMELDELINK });
+      expect(inboxSenden).not.toHaveBeenCalled();
+    } finally { vi.unstubAllEnvs(); }
   });
   it('zweimal fällig (zwei Läufe, auch gleichzeitig, auch über den Takt) → einmal gesendet', async () => {
     const { r, jetzt } = await bereit();
@@ -321,7 +340,9 @@ describe('Der Stichtag: gesendet wird genau der freigegebene Text — einmal', (
     await spiegel(zwei);
     expect((await S.regelStufeAbarbeiten(r.id, zwei)).art).toBe('gesendet');
     expect(inboxSenden).toHaveBeenCalledTimes(2);
-    expect(inboxSenden.mock.calls[1][1]).toMatchObject({ neu: { betreff: 'Noch einmal zum Angebot' }, text: TEXT2 });
+    expect(inboxSenden.mock.calls[1][1]).toMatchObject({ neu: { betreff: 'Noch einmal zum Angebot' } });
+    expect(String(inboxSenden.mock.calls[1][1].text).startsWith(TEXT2)).toBe(true);
+    expect(String(inboxSenden.mock.calls[1][1].text)).toMatch(/Hier abmelden: https:\/\/os\.example\.invalid\/abmelden\/a1-[0-9a-f]{32}$/);
     expect((await bestand()).regeln[0].zustand).toBe('fertig');
   });
   it('geänderter Text bzw. Empfänger im Bestand → kein Versand; die Stufe liegt als Karte zum Klick bereit, die Regel endet', async () => {
