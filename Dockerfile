@@ -18,7 +18,8 @@ ENV NEXT_PUBLIC_MAKE_OS_EINHEITEN=$NEXT_PUBLIC_MAKE_OS_EINHEITEN NEXT_PUBLIC_MAK
 # Heap (14.10.): der Bau braucht inzwischen > 2 GB — Node nimmt sonst nur ~¼ des Arbeitsspeichers (Runner 7 GB → ~1,75 GB → Abbruch).
 # Schlank (07.12.): der Bau-Zwischenspeicher .next/cache (Webpack, ~3,5 GB) kam bisher mit ins Bild — im Betrieb braucht ihn niemand.
 # Next legt .next/cache/{images,fetch-cache} zur Laufzeit selbst wieder an (.next gehört dem Nutzer node, siehe COPY unten).
-RUN node scripts/pdf-worker.mjs && NODE_OPTIONS=--max-old-space-size=4096 node node_modules/next/dist/bin/next build && npm prune --omit=dev \
+# 20.12.: 4 GB reichten nicht mehr (Lauf 112: „JavaScript heap out of memory“ nach 140 s) — 6 GB; der Runner eines öffentlichen Repos hat 16 GB.
+RUN node scripts/pdf-worker.mjs && NODE_OPTIONS=--max-old-space-size=6144 node node_modules/next/dist/bin/next build && npm prune --omit=dev \
  && rm -rf .next/cache
 
 # Reel-Werkstatt (28.10., Malin-Paket): whisper.cpp (MIT) für Untertitel auf dem eigenen Server — gebaut aus einem festgenagelten Stand
