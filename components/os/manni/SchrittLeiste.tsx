@@ -79,7 +79,7 @@ function SchrittLeisteInhalt({ modus }: { modus: 'business' | 'privat' }) {
   }, [geladen, aktivId, fokusId]);
 
   // Klarer Bildschirm (19.12. spät): melden, ob eine Leiste steht — sie schwebt dann kompakt über der Eingabe und lässt den Gruß frei.
-  const zeigt = !!aktiv || beendet.some(b => b.id !== weg && !!b.ende && Date.now() - Date.parse(b.ende) < 12 * 3600_000
+  const zeigt = !!aktiv || beendet.some(b => b.id !== weg && !!b.ende && Date.now() - Date.parse(b.ende) < bilanzFrist()
     && (!!bilanzBild(b) || (b.zustand === 'fertig' && Date.now() - Date.parse(b.ende) < NUR_VORSCHLAG_MS)));
   useEffect(() => { klarMelden({ ablauf: zeigt }); }, [zeigt]);
   useEffect(() => () => klarMelden({ ablauf: false }), []);
@@ -89,7 +89,7 @@ function SchrittLeisteInhalt({ modus }: { modus: 'business' | 'privat' }) {
   // 19.12. (Assists): unter der Bilanz EIN Vorschlag „Als Nächstes“ (Regel lib/ablauf/naechstes.ts, der Server prüft, ob es dort wirklich etwas zu tun
   // gibt) — auch nach Abläufen ohne eigene Bilanz (z. B. Tag starten), dann nur der Vorschlag. Gestartet wird erst per Klick.
   if (!aktiv) {
-    const frisch = (b: AblaufMitStand) => b.id !== weg && !!b.ende && Date.now() - Date.parse(b.ende) < 12 * 3600_000;
+    const frisch = (b: AblaufMitStand) => b.id !== weg && !!b.ende && Date.now() - Date.parse(b.ende) < bilanzFrist();
     const letzter = beendet.find(b => frisch(b) && bilanzBild(b));
     if (letzter) return <BilanzKarte ablauf={letzter} modus={modus} schliessen={() => setWeg(letzter.id)} />;
     const ohneBilanz = beendet.find(b => frisch(b) && b.zustand === 'fertig' && Date.now() - Date.parse(b.ende!) < NUR_VORSCHLAG_MS);
@@ -157,6 +157,10 @@ function SchrittLeisteInhalt({ modus }: { modus: 'business' | 'privat' }) {
 
 /** Ein Ablauf ohne eigene Bilanz zeigt seinen Vorschlag nur kurz nach dem Abschluss (danach wäre er ein Fremdkörper). */
 const NUR_VORSCHLAG_MS = 30 * 60_000;
+/** Wie lange die Bilanz des zuletzt beendeten Ablaufs stehen bleibt: im klaren Bildschirm 30 Minuten (Inhaber 20.12.: „er soll immer nur die
+ *  wichtigsten Sachen laden“ — eine Bilanz von gestern Abend gehört nicht mehr auf den ruhigen Start), sonst 12 Stunden. */
+export const BILANZ_KLAR_MS = 30 * 60_000;
+const bilanzFrist = (): number => (typeof document !== 'undefined' && document.documentElement.dataset.visionAnsicht === 'klar' ? BILANZ_KLAR_MS : 12 * 3600_000);
 
 /** Der Vorschlag des Servers für den nächsten Ablauf nach diesem — einmal je Ablauf gefragt; null = keiner (oder nicht geladen). */
 function useNaechstes(ablauf: Pick<AblaufMitStand, 'id' | 'zustand'>, modus: 'business' | 'privat'): NaechsterAblauf | null {

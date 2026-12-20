@@ -113,6 +113,17 @@ describe('(2) Die gemeinsamen Regeln der Schleife', () => {
     antworten = [{ content: [tu('o1', 'open_agent')] }];
     await schleife({ ...basis(), weiterBei: name => name !== 'open_agent', ausfuehren: async () => ({ inhalt: 'x', ok: true }) });
     expect(aufrufe).toHaveLength(1);
+    // 20.12.: weiterBei erfährt, ob die Runde schon Text hatte — eine stumme Bühne bekommt eine Antwort-Runde, eine mit Text nicht.
+    const bühne = (name: string, o: { text: boolean }) => name === 'ansicht_zeigen' && !o.text;
+    aufrufe.length = 0;
+    antworten = [{ content: [tu('v1', 'ansicht_zeigen')] }, { content: [{ type: 'text', text: 'Diese Woche: zwei Termine.' }] }];
+    const stumm = await schleife({ ...basis(), weiterBei: bühne, ausfuehren: async () => ({ inhalt: 'geöffnet', ok: true }) });
+    expect(aufrufe).toHaveLength(2);
+    expect(stumm.text).toBe('Diese Woche: zwei Termine.');
+    aufrufe.length = 0;
+    antworten = [{ content: [{ type: 'text', text: 'Hier die Pipeline.' }, tu('v2', 'ansicht_zeigen')] }];
+    await schleife({ ...basis(), weiterBei: bühne, ausfuehren: async () => ({ inhalt: 'geöffnet', ok: true }) });
+    expect(aufrufe).toHaveLength(1);
   });
   it('Abbruch, Zeitgrenze, Kostengrenze und Stillstand beenden den Lauf mit Grund', async () => {
     const { schleife } = await import('@/lib/agenten/schleife');

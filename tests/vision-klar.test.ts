@@ -257,4 +257,9 @@ describe('Klarer Bildschirm · nur das Wichtigste (20.12.)', () => {
     expect(readFileSync('lib/manni/modus.ts', 'utf8')).toMatch(/ruf ansicht_zeigen IMMER auf/);
     expect(readFileSync('app/globals.css', 'utf8')).toMatch(/\[data-vision-ansicht='klar'\] \.mission-instrumente \{ display: none/);
   });
+  it('Bilanz eines beendeten Ablaufs steht im klaren Bildschirm nur 30 Minuten (20.12.)', () => {
+    const q = readFileSync('components/os/manni/SchrittLeiste.tsx', 'utf8');
+    expect(q).toMatch(/BILANZ_KLAR_MS = 30 \* 60_000/);
+    expect(q).not.toMatch(/Date\.parse\(b\.ende\) < 12 \* 3600_000/);
+  });
 });

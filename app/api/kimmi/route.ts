@@ -331,6 +331,9 @@ export async function POST(req: Request) {
       const r = await ablaufStarten(person, werkzeugSicht === 'privat' ? 'privat' : 'business', befehl.art, {}, { anzeige: false }).catch(() => null);
       if (r?.ok) return NextResponse.json({ ok: true, reply: r.meldung, handoffs: [], vorschlagIds: [], ran: [], ablauf: r.ablauf.id });
       if (r && !r.ok && r.ablauf) return NextResponse.json({ ok: true, reply: 'Diese Runde läuft schon — die Schritte stehen in der Schritt-Leiste, wir machen dort weiter.', handoffs: [], vorschlagIds: [], ran: [], ablauf: r.ablauf.id });
+      // 20.12. (Rundgang): Kann die Runde aus einem klaren Grund nicht starten (409: heute niemand dran, zu viele laufen; 403: nicht in diesem Konto), sagt
+      // Manni genau das — sonst raten Modell und Karte („liegt im Stapel“). Fehlt nur eine Angabe (400), geht der Satz weiter an Manni.
+      if (r && !r.ok && (r.status === 409 || r.status === 403)) return NextResponse.json({ ok: true, reply: r.fehler, handoffs: [], vorschlagIds: [], ran: [] });
     }
     // Abläufe MIT Gegenstand per Satz (19.12., lib/manni/befehle-gegenstand.ts): „Bereite den Termin mit … vor“, „Starte das Mandat …“. Der Satz wird nur
     // zerlegt; den Gegenstand löst der Server mit den Prüfern der Bühne auf (nur eindeutig, nur was die Person in DIESEM Modus sehen darf). Mehrdeutig,
@@ -560,7 +563,9 @@ export async function POST(req: Request) {
         // Aufruf läuft je Zug nur einmal (ein Modell, das `create_task` in Runde 2 wiederholt, legt nichts doppelt an). Lesen darf sich wiederholen.
         deadline: Date.now() + 5 * 60_000,
         doppeltErkennen: name => !LESEND.has(name),
-        weiterBei: name => name === 'run_agent' || !!WERKZEUGE[name],
+        // 20.12. (Rundgang): öffnet Manni eine Ansicht, ohne vorher ein Wort zu schreiben, bekommt er noch EINE Runde — sonst lautete die Antwort auf
+        // „Was steht diese Woche an?“ nur „Ich habe dir … geöffnet.“ (ansicht_zeigen zählt nicht als Werkzeug; doppelte Aufrufe fängt die Schleife ab).
+        weiterBei: (name, o) => name === 'run_agent' || !!WERKZEUGE[name] || (name === 'ansicht_zeigen' && buehne && !o.text),
         zustand: { fremdGelesen, vertraulich, kategorien },
         ask: { maxTokens: 4000, cacheSystem: true, timeoutMs: 180_000, zweck: 'zoe-gespraech', ki: { lauf: 'gespraech', person } },
         ...(strom ? { ereignis: strom.sende, signal: strom.signal } : {}),

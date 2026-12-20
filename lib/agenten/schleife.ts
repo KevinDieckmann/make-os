@@ -95,7 +95,9 @@ export interface SchleifenEingabe {
   /** Höchstens so viele Werkzeug-Aufrufe je Lauf (darüber „Budget erschöpft“, nichts ausgeführt). */
   werkzeugBudget?: number;
   /** Nur weitermachen, wenn mindestens ein Aufruf einer Runde hiervon erfasst ist (Manni: Register-Werkzeuge und run_agent). */
-  weiterBei?: (name: string) => boolean;
+  /** Ob nach den Aufrufen dieser Runde eine weitere folgt. `text`: hat das Modell in DIESER Runde schon etwas geschrieben (20.12.: eine Bühne ohne ein Wort
+   *  davor bekommt noch eine Runde, damit die Antwort nicht nur „geöffnet“ lautet). */
+  weiterBei?: (name: string, o: { text: boolean }) => boolean;
   /** Ein Aufruf → Ergebnis. Wirkung NUR über `fuehreAus`. */
   ausfuehren: (a: Aufruf, z: SchleifenZustand) => Promise<AufrufErgebnis>;
   /** Vor einer Runde: Aufrufe, die NICHT laufen (Plan-Freigabe), mit dem Satz fürs Modell. */
@@ -275,7 +277,7 @@ export async function schleife(e: SchleifenEingabe): Promise<SchleifenAusgang> {
     if (hinweis && e.ereignis) { melde({ art: 'text', text: `${gezeigt ? '\n\n' : ''}${hinweis}` }); gezeigt = true; }
     if (rundenText) { text = [text, rundenText].filter(Boolean).join('\n\n'); ki = ki || !!r.text; }
     const uses: Aufruf[] = content.filter(b => b.type === 'tool_use').map(b => ({ id: b.id ?? '', name: b.name ?? '', input: b.input && typeof b.input === 'object' && !Array.isArray(b.input) ? b.input : {} }));
-    const weiter = e.weiterBei ? uses.some(u => e.weiterBei!(u.name)) : uses.length > 0;
+    const weiter = e.weiterBei ? uses.some(u => e.weiterBei!(u.name, { text: !!r.text?.trim() })) : uses.length > 0;
     if (!weiter || r.stopReason !== 'tool_use' || (e.letzteRundeOhneWerkzeuge && !mitWerkzeugen)) break;
     // Kostengrenze schon NACH dem Modell-Aufruf (Härtetest 09.10.): ist sie mit dieser Runde erreicht, laufen ihre Werkzeuge nicht mehr
     // (Bilder, Fach-Agenten kosten selbst) — vorher prüfte die Schleife erst vor der nächsten Runde.

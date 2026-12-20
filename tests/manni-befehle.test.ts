@@ -45,4 +45,10 @@ describe('Befehle ohne Modell', () => {
     expect(block).toContain('werkzeugSicht');
     expect(i).toBeLessThan(route.indexOf('await liveContext('));
   });
+  it('kann die Runde aus klarem Grund nicht starten (409/403), sagt Manni den Grund — ohne Modell, ohne Karte (20.12.)', () => {
+    const route = readFileSync(path.join(process.cwd(), 'app/api/kimmi/route.ts'), 'utf8');
+    const i = route.indexOf('befehlErkennen(message');
+    const block = route.slice(i, i + 2200);
+    expect(block).toMatch(/r\.status === 409 \|\| r\.status === 403\)\) return NextResponse\.json\(\{ ok: true, reply: r\.fehler/);
+  });
 });
