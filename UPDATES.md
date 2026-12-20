@@ -38,6 +38,10 @@ Aurora als Erscheinungsbild). Der Online-Stand `origin/main` 554d0ab79 (Website 
 Daten: alle Änderungen additiv (Update-Probe), die alte Version liest alles.
 
 ### Prüfstand (Mac, Nacht 20./21.12., Zweig `manni`)
+- **Nachprüfung 20.12. mittags (Stand 6c6d42eb2):** tsc 0 · vitest 15.870 grün (ein veralteter Wahl-Test angepasst) · Prüfgespräche echt 90 (0 harte Verstöße;
+  schwache Fälle = Ermessen, live nachgefragt korrekt) · Angriffe 100 · Bau `mxvrn84a-weubtq`. **Neu: Liquiplanung mit Manni** — `liquiplan_lage` (Posten mit Kennung,
+  Monats-Saldo, fehlende Kategorien, nie Privat), `erfasse_planposten` ändert/entfernt über die Kennung (Mandats-/Privat-Posten geschützt), Bereich `liquiplan` nur Business.
+  Live: „Lass uns die Liquiplanung machen“ → Lage + Lücken; „Trag die USt-Vorauszahlung ein“ → Karte im Stapel. Die Update-Probe gilt weiter (kein neuer Bestand, kein neues Feld).
 - **Letzte Runde am Upload-Stand (21.12.):** tsc 0 Fehler · Lint 0 Fehler · vitest 1.120 Dateien / 15.847 Tests grün (3 übersprungen) · Produktions-Bau `mxvk9h03-uny21l` sauber,
   Manni antwortet mit echtem Modell · Update-Probe 554d0ab79 → Upload-Stand: **VERLUSTFREI: ja**, 0 echte Abweichungen, Rückweg liest alle Bestände (0 nicht lesbar).
 - **Prüfgespräche mit echtem Modell** (Demo-Instanz, Bau `mxv5klx3-fn58so`): Gesamtnote 91, keine harte Verletzung (ergebnis 97 · handlung 86 · mehrschritt 93 ·
