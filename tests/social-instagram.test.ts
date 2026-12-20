@@ -467,7 +467,8 @@ describe('Kommentare & DMs (Server)', () => {
     const ea = (await kontoExport('pa'))!.eintraege['social-community--h-pruef'] as { art: string; text: string; kanalId: string }[];
     expect(ea.map(x => x.text).sort()).toEqual(['Hallo zurück', 'Seit zwei Jahren!']);
     expect(ea.every(x => x.kanalId === kanalId)).toBe(true);
-    expect(JSON.stringify(ea)).not.toMatch(/Wie lange|Hi!|lea|tom|501|502/);
+    // Ohne Zeitstempel/Kanal-Kennung prüfen — „am“ kann zufällig „.501Z“ tragen (20.12.: Lauf 113 genau so rot).
+    expect(JSON.stringify(ea.map(x => ({ art: x.art, text: x.text })))).not.toMatch(/Wie lange|Hi!|lea|tom|501|502/);
     expect((await kontoExport('pb'))!.eintraege['social-community--h-pruef']).toBeUndefined();
   });
 });
