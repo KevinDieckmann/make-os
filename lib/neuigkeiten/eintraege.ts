@@ -62,6 +62,7 @@ export const NEUIGKEITEN: readonly Neuigkeit[] = [
         { text: 'Im Privat-Modus begleitet Manni Routinen, Training, Essen und Einkauf sowie den Wochen-Rückblick. Gesundheitswerte nutzt er nur, wenn ihr das selbst erlaubt habt.', bereich: 'privat', weg: '/os/manni' },
         { text: 'Der Knopf „Brain“ neben Business und Privat öffnet euer Wissen groß: als Netz wie in Obsidian oder als Kugel. Fahrt über einen Punkt, und seine Verbindungen leuchten; ein Klick öffnet die Notiz.', bereich: 'alle', weg: '/os/manni' },
         { text: 'Am Ende von Power Hour, Follow-up-Runde, Pipeline-Review und Qualifizierung zieht Manni ehrlich Bilanz: Ziel erreicht oder nicht, und was morgen wieder dran ist.', bereich: 'business', weg: '/os/manni' },
+        { text: 'Liquiplanung im Gespräch: Manni liest alle Planposten, sieht, was noch fehlt, und bereitet neue, geänderte oder zu entfernende Posten als Karte vor.', bereich: 'business', weg: '/os/manni' },
         { text: 'Manni kann einen Termin mit einem Kontakt verknüpfen — als Karte, die ihr mit einem Klick freigebt.', bereich: 'business', weg: '/os/manni' },
         { text: 'Auch im Privat-Modus geht Manni die offenen Freigaben Karte für Karte mit euch durch.', bereich: 'privat', weg: '/os/manni' },
         { text: 'Finanzen, Kalender, Aufgaben und Unternehmen beginnen jetzt mit der Antwort: eine große Zahl, daneben zwei kleine und höchstens drei Handgriffe.', bereich: 'business', weg: '/os/finanzen' },

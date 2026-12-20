@@ -339,7 +339,19 @@ function eigeneDefs(o: DefOptionen): WerkzeugDef[] {
         kategorie: { type: 'string', enum: ['mandat', 'produkt', 'sonstige-ein', 'personal', 'raum', 'steuern', 'kredite', 'betrieb'], description: 'Wofür es zählt (nur Firmen — Privates gehört in die Haushaltsfinanzen)' },
         firma: { type: 'string', enum: firmenIds(), description: `Welche Firma (${firmenText()})` },
         sicher: { type: 'boolean', description: 'false, wenn der Posten noch unsicher ist (nur bei Einnahmen relevant)' },
-      }, ['titel', 'betrag']),
+        // 20.12. (Liquiplanung mit Manni): gezielt ändern/entfernen über die Kennung aus liquiplan_lage, Ende, Wahrscheinlichkeit, Notiz.
+        id: { type: 'string', maxLength: 80, description: 'Kennung eines VORHANDENEN Postens aus liquiplan_lage — dann nur die geänderten Felder angeben' },
+        bis: { type: 'string', description: 'Bis wann, YYYY-MM-DD (optional; leer = läuft weiter)' },
+        wahrscheinlich: { type: 'number', minimum: 0, maximum: 100, description: 'Wahrscheinlichkeit in % bei unsicheren Einnahmen (optional)' },
+        notiz: { type: 'string', maxLength: 300, description: 'Kurze Notiz (optional)' },
+        entfernen: { type: 'boolean', description: 'true: den Posten mit dieser id aus der Planung entfernen' },
+      }, []),
+    },
+    {
+      // 20.12. (Liquiplanung mit Manni): alle Business-Planposten MIT Kennung, Monats-Saldo, Lücken je Kategorie — Grundlage zum Befüllen und Ändern.
+      name: 'liquiplan_lage',
+      description: 'Liest die Liquiditäts-Planung des Business: alle Planposten mit Kennung (Titel, Betrag, Rhythmus, ab/bis, Kategorie, Gesellschaft, sicher/Wahrscheinlichkeit, „aus Mandat“), die monatlichen Ein- und Ausgänge der laufenden Posten und welche Kategorien noch fehlen. Nutze das, bevor du Posten änderst oder entfernst, und wenn die Person „Liquiplanung machen/befüllen“ will: dann fehlende Posten als Vorlagen mit erfasse_planposten vorbereiten (je Posten eine Karte). Den 12-Wochen-Verlauf liefert finanzen_lage.',
+      input_schema: obj({}),
     },
     {
       name: 'setze_kontostand',

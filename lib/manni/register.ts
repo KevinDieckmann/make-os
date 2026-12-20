@@ -499,6 +499,7 @@ export const REGISTER: Record<string, Eintrag> = {
   erfasse_rechnung: { gruppe: 'finanzen', risiko: 'freigabe', vorschau: vsRechnung },
   erfasse_zahlung: { gruppe: 'finanzen', risiko: 'freigabe', vorschau: vsZahlung },
   erfasse_planposten: { gruppe: 'finanzen', risiko: 'freigabe', vorschau: vsPlanposten },
+  liquiplan_lage: { gruppe: 'finanzen', risiko: 'frei', vorschau: schlicht('Liquiplan lesen', () => 'Business') },
   setze_ziele: { gruppe: 'finanzen', risiko: 'freigabe', vorschau: vsZiele },
   setze_meilenstein: { gruppe: 'meilensteine', risiko: 'freigabe', vorschau: vsMeilenstein },
   setze_fokus: { gruppe: 'fokus', risiko: 'freigabe', vorschau: vsFokus },

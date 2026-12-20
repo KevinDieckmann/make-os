@@ -21,7 +21,7 @@ const FREI = [
     // 18.12.: nur lesen (lib/manni/lage-werkzeuge.ts).
     'rechnungen_lage', 'finanzen_lage', 'was_haengt', 'vertrieb_woche', 'brevo_lage',
     // 19.12. (Abdeckung P3 Finanzen): Buchhaltung der Gesellschaften lesen.
-    'buchhaltung_lage',
+    'buchhaltung_lage', 'liquiplan_lage',
     // 18.12.: Mail-Antwort als Entwurf und Termine — lesen bzw. legen NUR eine Karte (die Karte selbst trägt aussen/loeschen: nur per Klick).
     'mail_antwort_vorbereiten', 'termine_lesen', 'termin_vorbereiten',
     'fruehere_gespraeche', 'regel_anlegen',

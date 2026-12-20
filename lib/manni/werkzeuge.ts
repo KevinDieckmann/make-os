@@ -1184,6 +1184,8 @@ export const WERKZEUGE: Record<string, { gruppe: string; lauf: Lauf }> = {
   setze_vitalwerte: { gruppe: 'gesundheit', lauf: setzeVitalwerte },
   setze_ziele: { gruppe: 'finanzen', lauf: setzeZiele },
   erfasse_planposten: { gruppe: 'finanzen', lauf: erfassePlanposten },
+  // 20.12.: Liquiplan lesen (Kennungen zum Ändern/Entfernen) — Gruppe finanzen: nur mit privatem Finanzzugang wie das Schreib-Werkzeug.
+  liquiplan_lage: { gruppe: 'finanzen', lauf: async (i, o, p, k) => (await import('@/lib/manni/finanz-werkzeuge')).liquiplanLage(i, o, p, k) },
   setze_kontostand: { gruppe: 'finanzen', lauf: setzeKontostand },
   erfasse_rechnung: { gruppe: 'finanzen', lauf: erfasseRechnung },
   erfasse_zahlung: { gruppe: 'finanzen', lauf: erfasseZahlung },

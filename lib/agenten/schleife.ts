@@ -277,8 +277,11 @@ export async function schleife(e: SchleifenEingabe): Promise<SchleifenAusgang> {
     if (!r.ok && r.status === 200 && r.error === 'leere Antwort' && !leerNachgefasst && !browserWeg() && letzte?.role === 'user' && Array.isArray(letzte.content)) {
       leerNachgefasst = true;
       letzte.content = [...(letzte.content as Block[]), { type: 'text', text: LEER_NACHFASSEN } as Block];
+      const vorher = { stop: r.stopReason, bloecke: ((r.raw as { content?: { type?: string }[] })?.content ?? []).map(x => x.type) };
       r = await rufe(true);
       buchen(r);
+      // Nur Metadaten (Art der Blöcke, Stop-Grund) — nie Inhalt: damit sich leere Antworten im Betrieb nachvollziehen lassen.
+      if (!r.ok) console.warn('[schleife] leere Antwort trotz Nachfassen', JSON.stringify({ vorher, nachher: { stop: r.stopReason, bloecke: ((r.raw as { content?: { type?: string }[] })?.content ?? []).map(x => x.type) } }));
     }
     if (browserWeg()) { status = 'abgebrochen'; grund = ABBRUCH_BROWSER; break; }
     if (!r.ok) {

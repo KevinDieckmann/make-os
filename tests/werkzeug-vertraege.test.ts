@@ -54,6 +54,7 @@ const NEU_SEIT_V3: ReadonlySet<string> = new Set(['aktion_vorbereiten',
   'rechnungen_lage', 'finanzen_lage', 'was_haengt', 'vertrieb_woche',
   // 19.12. (Abdeckung P3 Finanzen): Buchhaltung der Gesellschaften lesen (lib/manni/finanz-werkzeuge.ts).
   'buchhaltung_lage',
+  'liquiplan_lage',
   // 18.12. (Bank-Härtung): Zustand der Brevo-Anbindung lesen (nur Zahlen).
   'brevo_lage',
   // 18.12.: Mail-Antwort als Entwurf (Karte), Termine lesen und als Karte vorbereiten (anlegen · verschieben · absagen).

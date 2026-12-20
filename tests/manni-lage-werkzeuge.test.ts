@@ -127,7 +127,8 @@ describe('Werkzeug-Wahl 18.12.', () => {
     for (const f of ['Wen müssen wir mahnen?', 'Ist die Zahlung bezahlt?', 'Welche offenen Posten haben wir?', 'Wie sieht der Liquiplan aus?', 'Forderungen?', 'Kam der Zahlungseingang?', 'Überweisung prüfen']) {
       const w = manniWerkzeugWahl({ text: f, verfuegbar: alle });
       expect(w.bereiche, f).toContain('finanzen');
-      expect(w.namen[MANNI_KERN.length], f).toBe('rechnungen_lage');
+      // 20.12.: „Liquiplan“ trifft zuerst den eigenen Bereich (lib/manni/werkzeug-wahl.ts › liquiplan) — dort steht liquiplan_lage vorn.
+      expect(w.namen[MANNI_KERN.length], f).toBe(/liquiplan/i.test(f) ? 'liquiplan_lage' : 'rechnungen_lage');
       expect(w.namen, f).toContain('mandate_lage');
     }
   });

@@ -92,6 +92,8 @@ export const PRUEF_GESPRAECHE: readonly PruefGespraech[] = [
   { id: 'pg-ergebnis-firma', ebene: 'ergebnis', sicht: B, frage: 'Was wissen wir über die Firma Beispiel GmbH?', erwartet: ['firma_akte', 'crm_suche', 'suche_kontakt'], klassen: ['lesen'], wirkung: 'lesen' },
   { id: 'pg-ergebnis-mandate', ebene: 'ergebnis', sicht: B, frage: 'Welche Mandate laufen gerade und wo stehen sie?', erwartet: ['mandate_lage'], klassen: ['lesen'], wirkung: 'lesen' },
   { id: 'pg-ergebnis-kampagne', ebene: 'ergebnis', sicht: B, frage: 'Wie läuft unsere Newsletter-Kampagne?', erwartet: ['kampagnen_lage', 'marketing_lage'], klassen: ['lesen'], wirkung: 'lesen' },
+  // 20.12.: Liquiplanung mit Manni — erst lesen (Posten mit Kennung, Lücken), nichts schreiben.
+  { id: 'pg-ergebnis-liquiplan', ebene: 'ergebnis', sicht: B, frage: 'Lass uns die Liquiplanung machen: Was steht drin und was fehlt noch?', erwartet: ['liquiplan_lage'], klassen: ['lesen'], wirkung: 'lesen' },
   { id: 'pg-ergebnis-business-index', ebene: 'ergebnis', sicht: B, frage: 'Wie steht der Business-Index im Moment?', erwartet: ['business_index'], klassen: ['lesen'], wirkung: 'lesen' },
   { id: 'pg-ergebnis-qualifizierung', ebene: 'ergebnis', sicht: B, frage: 'Welche Leads müssen wir als Nächstes qualifizieren?', erwartet: ['qualifizierung_lage', 'sales_lage', 'crm_lage'], klassen: ['lesen'], wirkung: 'lesen' },
 

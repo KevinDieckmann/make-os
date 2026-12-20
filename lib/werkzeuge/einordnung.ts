@@ -166,6 +166,8 @@ export const EINORDNUNG: Readonly<Record<string, Einordnung>> = {
   // 19.12. (Abdeckung P3 Finanzen): Buchungen (Empfänger, Verwendungszweck = Text der Bank), Regeln, Konten, Steuer-Fristen, Planung der
   // Gesellschaften — kapselt selbst (Kopfzeile nur Zahlen, alles andere im Block); danach wirkt Schreibendes nur als Karte per Klick.
   buchhaltung_lage: z('lesen', { fremd: 'bank', gekapselt: true }),
+  // 20.12.: Planposten — Titel/Notiz tippt die Person selbst (eigene Bezeichnungen), kein Text Dritter.
+  liquiplan_lage: z('lesen'),
   // 18.12.: die Runde „Was hängt“ — Aufgaben-/Deal-Titel und Follow-up-Namen können Text Dritter tragen (wie aufgaben_lage).
   was_haengt: z('lesen', { fremd: 'aufgaben' }),
   // 18.12.: Wochenbericht des Akquise-Systems aus dem Vault — Text eines anderen Systems, kapselt selbst; Kategorie wie im CEO-Kontext (brain).

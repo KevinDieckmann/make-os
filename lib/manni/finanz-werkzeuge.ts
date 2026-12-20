@@ -178,37 +178,110 @@ export function planpostenFirma(angabe: unknown, vorhanden: readonly { firmaId?:
   return /^[a-z][a-z0-9]{1,23}$/.test(angabe) && vorhanden.some(p => p.firmaId === angabe) ? angabe : undefined;
 }
 
-/** Wiederkehrende Kosten oder Einnahmen für die Liquiditäts-Planung — über PATCH /api/state/liquiplan. */
+type LiquiPosten = { id: string; titel: string; betrag: number; rhythmus?: string; ab?: string; bis?: string; sicher?: boolean; notiz?: string; firmaId?: string;
+  kategorie?: string; wahrscheinlich?: number; mandatId?: string } & Record<string, unknown>;
+const TAG = /^\d{4}-\d{2}-\d{2}$/;
+const RHY = ['einmalig', 'monatlich', 'quartal', 'jaehrlich'];
+const rhythmusWort = (r?: string) => (r === 'einmalig' ? 'einmalig' : r === 'quartal' ? 'je Quartal' : r === 'jaehrlich' ? 'jährlich' : 'monatlich');
+/** Monatlicher Anteil eines Postens (einmalig = 0) — rein. */
+export const proMonat = (p: Pick<LiquiPosten, 'betrag' | 'rhythmus'>) => (p.rhythmus === 'einmalig' ? 0 : p.rhythmus === 'quartal' ? p.betrag / 3 : p.rhythmus === 'jaehrlich' ? p.betrag / 12 : p.betrag);
+/** Läuft der Posten am Tag `heute`? — rein. */
+export const laeuft = (p: Pick<LiquiPosten, 'ab' | 'bis'>, heute: string) => (!p.ab || p.ab <= heute) && (!p.bis || p.bis >= heute);
+/** Aus dem Mandat (Kreislauf Geld): dort ändern, nicht hier — sonst legt die Mandats-Automatik ihn wieder an. */
+const ausMandat = (p: LiquiPosten) => !!p.mandatId || p.id.startsWith('lp-mandat-');
+
+/**
+ * Wiederkehrende oder einmalige Einnahmen/Ausgaben in der Liquiditäts-Planung anlegen, ändern oder entfernen — über PATCH /api/state/liquiplan.
+ * 20.12. („Liquiplanung mit Manni befüllen“): `id` ändert GENAU einen vorhandenen Posten (aus `liquiplan_lage`), nur die genannten Felder;
+ * `bis`, `notiz`, `wahrscheinlich` dazu; `entfernen: true` löscht einen Posten (nie einen aus dem Mandat, nie einen privaten). Immer Karte.
+ */
 export async function erfassePlanposten(input: Record<string, unknown>, _origin?: string, person?: string): Promise<WerkzeugRueckgabe> {
   if (istPrivatAngabe(input.firma) || String(input.kategorie ?? '') === 'privat') return PRIVAT_HINWEIS;
+  const idAngabe = String(input.id ?? '').trim().slice(0, 80);
   const titel = String(input.titel ?? '').trim().slice(0, 160);
+  const entfernen = input.entfernen === true;
+  const betragDa = input.betrag !== undefined && input.betrag !== null && input.betrag !== '';
   const betrag = Number(input.betrag);
-  if (!titel || !isFinite(betrag) || Math.round(betrag) === 0) return fehlschlag('eingabe', 'Fehlgeschlagen: titel + betrag nötig (negativ = Ausgabe).');
-  const RHY = ['einmalig', 'monatlich', 'quartal', 'jaehrlich'];
-  const rhythmus = RHY.includes(String(input.rhythmus)) ? String(input.rhythmus) : 'monatlich';
-  const ab = /^\d{4}-\d{2}-\d{2}$/.test(String(input.ab ?? '')) ? String(input.ab) : localDay();
-  const kategorie = input.kategorie ? String(input.kategorie).slice(0, 40) : undefined;
-  const sicher = input.sicher !== false;
+  if (!idAngabe && !titel) return fehlschlag('eingabe', 'Fehlgeschlagen: titel (neuer Posten) oder id (vorhandener Posten aus liquiplan_lage) nötig.');
+  if (betragDa && (!isFinite(betrag) || Math.round(betrag * 100) === 0)) return fehlschlag('eingabe', 'Fehlgeschlagen: betrag muss eine Zahl ungleich 0 sein (negativ = Ausgabe).');
+  if (input.bis !== undefined && input.bis !== null && input.bis !== '' && !TAG.test(String(input.bis))) return fehlschlag('eingabe', 'Fehlgeschlagen: bis als JJJJ-MM-TT.');
   const sperre = await finanzZugang(person);
   if (sperre) return sperre;
   const l = await innen('/api/state/liquiplan', 'GET', null, person!);
   if (innenNein(l)) return l.status === 403 ? OHNE_ZUGANG : nein(l);
-  const posten = (Array.isArray(l.json.posten) ? l.json.posten : []) as ({ id: string; titel: string; firmaId?: string } & Record<string, unknown>)[];
-  const firmaId = planpostenFirma(input.firma, posten);
+  const posten = (Array.isArray(l.json.posten) ? l.json.posten : []) as LiquiPosten[];
+  const alt = idAngabe ? posten.find(p => p.id === idAngabe) : posten.find(p => p.titel.toLowerCase() === titel.toLowerCase());
+  if (idAngabe && !alt) return fehlschlag('eingabe', `Nicht erfasst: Planposten ${idAngabe} gibt es nicht (Kennungen: liquiplan_lage).`);
+  if (alt && bereichVonFirma(alt.firmaId) === 'privat') return fehlschlag('rechte', 'Nicht erfasst: Dieser Planposten gehört zu Privat — im Privat-Bereich der Finanzen ändern.');
+
+  if (entfernen) {
+    if (!alt) return fehlschlag('eingabe', 'Nicht entfernt: kein passender Planposten (id aus liquiplan_lage nennen).');
+    if (ausMandat(alt)) return fehlschlag('eingabe', `Nicht entfernt: „${alt.titel}“ kommt aus einem Mandat — am Mandat ändern (Produkte & Mandate), sonst legt der Kreislauf ihn wieder an.`);
+    const r = await innen('/api/state/liquiplan', 'PATCH', { ops: [{ liste: 'posten', op: 'delete', id: alt.id }] }, person!);
+    if (r.status === 403) return OHNE_ZUGANG;
+    if (innenNein(r)) return nein(r);
+    return `Entfernt: Planposten „${alt.titel}“ — rechnet nicht mehr in der Liquiditäts-Planung mit.`;
+  }
+
+  const firmaId = input.firma !== undefined ? planpostenFirma(input.firma, posten) : alt?.firmaId;
   // Ein Business-Werkzeug legt nie etwas bei einer Privat-Einheit ab (Funde #3) — auch keine ausdrücklich genannte. Ohne bzw. mit
   // unbekannter Angabe bleibt der Posten ohne Firma (= Business, „nicht zugeordnet“ — die Prüfliste zeigt ihn), nie bei der Selbstständigkeit.
   if (firmaId && bereichVonFirma(firmaId) === 'privat') { const g = businessFirmaAus(firmaId); return fehlschlag('rechte', `Nicht erfasst: ${g.ok ? 'gehört zu Privat.' : g.fehler}`); }
-  const alt = posten.find(p => p.titel.toLowerCase() === titel.toLowerCase());
-  if (alt && bereichVonFirma(alt.firmaId) === 'privat') return fehlschlag('rechte', 'Nicht erfasst: Dieser Planposten gehört zu Privat — im Privat-Bereich der Finanzen ändern.');
-  const eintrag = alt
-    ? { ...alt, betrag, rhythmus, ab, sicher, ...(kategorie ? { kategorie } : {}), ...(firmaId ? { firmaId } : {}) }
-    : { id: neueKennung('lp'), titel, betrag, rhythmus, ab, sicher, ...(kategorie ? { kategorie } : {}), ...(firmaId ? { firmaId } : {}) };
+  if (!alt && !betragDa) return fehlschlag('eingabe', 'Fehlgeschlagen: titel + betrag nötig (negativ = Ausgabe).');
+  if (alt && ausMandat(alt) && (betragDa || input.rhythmus !== undefined)) return fehlschlag('eingabe', `Nicht geändert: „${alt.titel}“ kommt aus einem Mandat — Betrag und Rhythmus am Mandat ändern (Produkte & Mandate).`);
+  const rhythmus = RHY.includes(String(input.rhythmus)) ? String(input.rhythmus) : (alt?.rhythmus ?? 'monatlich');
+  const ab = TAG.test(String(input.ab ?? '')) ? String(input.ab) : (alt?.ab ?? localDay());
+  const bis = input.bis === null || input.bis === '' ? undefined : TAG.test(String(input.bis ?? '')) ? String(input.bis) : alt?.bis;
+  if (bis && bis < ab) return fehlschlag('eingabe', 'Fehlgeschlagen: bis liegt vor ab.');
+  const w = Number(input.wahrscheinlich);
+  const wahrscheinlich = input.wahrscheinlich !== undefined && Number.isFinite(w) ? Math.max(0, Math.min(100, Math.round(w))) : alt?.wahrscheinlich;
+  const kategorie = input.kategorie ? String(input.kategorie).slice(0, 40) : alt?.kategorie;
+  const notiz = input.notiz !== undefined ? String(input.notiz ?? '').slice(0, 300) || undefined : alt?.notiz;
+  const sicher = input.sicher !== undefined ? input.sicher !== false : (alt?.sicher ?? true);
+  const eintrag: Record<string, unknown> = {
+    ...(alt ?? {}), id: alt?.id ?? neueKennung('lp'), titel: titel || alt!.titel, betrag: betragDa ? cent(betrag) : alt!.betrag, rhythmus, ab, sicher,
+    bis, notiz, kategorie, wahrscheinlich, ...(firmaId ? { firmaId } : {}),
+  };
+  for (const k of Object.keys(eintrag)) if (eintrag[k] === undefined) delete eintrag[k];
   const r = await innen('/api/state/liquiplan', 'PATCH', { ops: [{ liste: 'posten', op: 'upsert', eintrag }] }, person!);
   if (r.status === 403) return OHNE_ZUGANG;
   if (innenNein(r)) return nein(r);
   if (!Number(r.json.angewandt)) return fehlschlag('eingabe', 'Fehlgeschlagen: Der Planposten wurde nicht angenommen (Betrag 0 oder ungültig) — nichts gespeichert.');
-  const wie = rhythmus === 'einmalig' ? 'einmalig' : rhythmus === 'monatlich' ? 'monatlich' : rhythmus === 'quartal' ? 'je Quartal' : 'jährlich';
-  return `Erfasst: ${titel} ${alt ? 'aktualisiert' : 'angelegt'} — ${betrag < 0 ? '−' : '+'}${eur(Math.abs(Math.round(betrag)))} ${wie} ab ${ab}. Rechnet sofort in der Liquiditäts-Planung mit.`;
+  const b = Number(eintrag.betrag);
+  return `Erfasst: ${String(eintrag.titel)} ${alt ? 'aktualisiert' : 'angelegt'} — ${b < 0 ? '−' : '+'}${eur(Math.abs(b))} ${rhythmusWort(rhythmus)} ab ${ab}${bis ? ` bis ${bis}` : ''}`
+    + `${wahrscheinlich !== undefined ? ` · ${wahrscheinlich} %` : ''}${sicher ? '' : ' · unsicher'}. Rechnet sofort in der Liquiditäts-Planung mit.`;
+}
+
+/**
+ * 20.12. (Lese-Werkzeug `liquiplan_lage`): die Business-Planposten mit Kennung — damit Manni gezielt ändern/entfernen kann und die Planung
+ * vollständig befüllt (Lücken je Kategorie). Private Posten fehlen ganz (Firma einer Privat-Einheit). Nur eigene Bezeichnungen, Beträge, Daten.
+ */
+export function liquiplanText(posten: readonly LiquiPosten[], heute: string): string {
+  const biz = posten.filter(p => bereichVonFirma(p.firmaId) !== 'privat');
+  if (!biz.length) return 'Liquiditäts-Planung Business: noch keine Planposten. Anlegen mit erfasse_planposten (titel, betrag negativ = Ausgabe, rhythmus, ab).';
+  const aktiv = biz.filter(p => laeuft(p, heute));
+  const ein = aktiv.filter(p => p.betrag > 0).reduce((a, p) => a + proMonat(p), 0);
+  const aus = aktiv.filter(p => p.betrag < 0).reduce((a, p) => a + proMonat(p), 0);
+  const kat = new Set(biz.map(p => p.kategorie).filter(Boolean));
+  const fehlt = ['personal', 'raum', 'steuern', 'betrieb', 'mandat'].filter(k => !kat.has(k));
+  const zeile = (p: LiquiPosten) => `- ${p.id} · ${p.titel} · ${p.betrag < 0 ? '−' : '+'}${eur(Math.abs(p.betrag))} ${rhythmusWort(p.rhythmus)} · ab ${p.ab ?? '—'}${p.bis ? ` bis ${p.bis}` : ''}`
+    + `${p.kategorie ? ` · ${p.kategorie}` : ''}${p.firmaId ? ` · ${finanzOrtName(p.firmaId as Gesellschaftskennung)}` : ''}${p.sicher === false ? ' · unsicher' : ''}`
+    + `${p.wahrscheinlich !== undefined ? ` · ${p.wahrscheinlich} %` : ''}${ausMandat(p) ? ' · aus Mandat' : ''}${laeuft(p, heute) ? '' : (p.ab && p.ab > heute ? ' · startet später' : ' · beendet')}`;
+  return [
+    `Liquiditäts-Planung Business: ${biz.length} Planposten, ${aktiv.length} laufen heute · je Monat +${eur(ein)} ein, −${eur(Math.abs(aus))} aus, Saldo ${eur(ein + aus)}.`,
+    fehlt.length ? `Noch ohne Posten in den Kategorien: ${fehlt.join(', ')} — bei Bedarf nachfragen bzw. als Vorlage vorschlagen.` : '',
+    'Ändern: erfasse_planposten mit id + nur den geänderten Feldern (betrag, rhythmus, ab, bis, sicher, wahrscheinlich, notiz); entfernen: id + entfernen=true. Posten „aus Mandat“ am Mandat ändern. 12-Wochen-Verlauf: finanzen_lage.',
+    ...biz.sort((a, b) => a.betrag - b.betrag).map(zeile),
+  ].filter(Boolean).join('\n');
+}
+
+export async function liquiplanLage(_input: Record<string, unknown>, _origin?: string, person?: string, kontext?: WerkzeugKontext): Promise<WerkzeugRueckgabe> {
+  if (kontext?.sicht === 'privat') return fehlschlag('rechte', 'Im Modus Privat gibt es die Business-Liquiditätsplanung nicht — die privaten Finanzen stehen unter haushalt_stand.');
+  const sperre = await finanzZugang(person);
+  if (sperre) return sperre;
+  const l = await innen('/api/state/liquiplan', 'GET', null, person!);
+  if (innenNein(l)) return l.status === 403 ? OHNE_ZUGANG : nein(l);
+  return liquiplanText((Array.isArray(l.json.posten) ? l.json.posten : []) as LiquiPosten[], localDay());
 }
 
 /** Jahresziele und Startmonat setzen — über PATCH /api/state/finance (Controlling, Haushalt des Inhabers). */

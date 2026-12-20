@@ -91,6 +91,7 @@ export const WERKZEUG_WORTE: Readonly<Record<string, string>> = {
   business_index: 'liest den Business-Index',
   monatsabschluss_erfassen: 'bereitet einen Monatsabschluss vor',
   erfasse_planposten: 'bereitet einen Planposten vor',
+  liquiplan_lage: 'liest die Liquiplanung',
   setze_kontostand: 'bereitet einen Kontostand vor',
   erfasse_rechnung: 'bereitet eine Rechnung vor',
   erfasse_zahlung: 'bereitet eine Zahlung vor',

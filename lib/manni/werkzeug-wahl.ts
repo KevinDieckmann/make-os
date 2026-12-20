@@ -101,6 +101,9 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
   { id: 'crm-pflege', muster: W('dublette', 'datenqualit', 'stammdaten', 'import', 'verbindungsprüf', 'ablage', `pdf${E}`, 'anhang', 'angehängt', 'angehaengt', 'hochgeladen', 'tabelle', `csv${E}`, 'in die akte'),
     // 19.12. (Runde 2 · D): Datei aus dem Chat-Anhang — Vorschau (datei_eingang), Tabelle übernehmen, Unterlage in eine Akte.
     werkzeuge: ['datenqualitaet', 'stammdaten_lage', 'crm_datei_lesen', 'crm_vorschlag', 'datei_eingang', 'datei_importieren', 'datei_ablegen'] },
+  // 20.12. (Liquiplanung mit Manni): eigener Bereich VOR finanzen — sonst stehen Lese- und Schreibwerkzeug der Planung bei vielen Treffern hinten.
+  { id: 'liquiplan', muster: W('liquiplan', 'liquiditätsplan', 'liquiditaetsplan', 'liquiditätsvorschau', 'planposten', 'fixkosten', 'laufende kosten', 'wiederkehrende'),
+    werkzeuge: ['liquiplan_lage', 'erfasse_planposten', 'finanzen_lage', 'mandate_lage', 'setze_kontostand'] },
   { id: 'finanzen', muster: W('rechnung', 'zahlung', 'kontostand', `konto${E}`, 'liquidit', 'umsatz', 'kosten', 'planposten', `abos?${E}`, 'miete', 'gehalt', 'monatsabschluss', `bwa${E}`, `cash${E}`, 'runway', 'finanz', 'business-index', `dso${E}`, 'gewinn', 'jahresziel', 'controlling',
       'mahn', 'bezahlt', 'offene[nr]? posten', 'forderung', 'schuld', 'außenstä', 'aussenstae', `geld${E}`, 'nicht gezahlt', 'zahlt nicht', 'überweis', 'ueberweis', 'liquiplan', 'zahlungseingang',
       // 19.12. (Abdeckung P3 Finanzen): Buchhaltung, Storno, Beleg, Steuern — buchhaltung_lage liefert die Kennungen für die Finanz-Aktionen.
