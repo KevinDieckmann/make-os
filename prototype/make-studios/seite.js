@@ -1,4 +1,4 @@
-/* ─── MAKE Studios · Seite unter dem Film ─────────────────────────────────────────────────────────────
+/* ─── MAKE Visibility · Seite unter dem Film ─────────────────────────────────────────────────────────────
    Unabhängig vom Film (studio.js): läuft auch mit „Bewegung reduzieren“ und wenn der Film ausfällt.
    Wird VOR studio.js geladen und stellt ihm zwei Dinge bereit (window.MAKE):
    · MAKE.halt       ein Zustand „angehalten“ für Film und Aufnahmen (beide Halteknöpfe tun dasselbe)
@@ -327,7 +327,7 @@
       if (t) zu();
     }, true);
     // Wird das Fenster breit genug für die Leiste, braucht es das Menü nicht mehr.
-    const breit = mq('(min-width: 1000px)');
+    const breit = mq('(min-width: 1112px)');   // dieselbe Grenze wie in studio.css (Kopf: Leiste oder Menü-Knopf)
     if (breit.addEventListener) breit.addEventListener('change', () => { if (breit.matches) zu(); });
   }
 

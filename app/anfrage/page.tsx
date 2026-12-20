@@ -36,5 +36,5 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
   // Anlass aus dem Knopf der Website (01.11.) — nur bekannte Formen, sonst das Formular ohne Anlass.
   const roh = (await searchParams).anlass;
   const anlass = await anlassAufloesen(typeof roh === 'string' ? roh : null);
-  return <Kontaktformular marke={d.marke} gastgeber={d.gastgeber} hinweis={d.hinweis} erstgespraech={d.erstgespraech} website={d.website} stempel={kontaktformularStempel()} anlass={anlass} />;
+  return <Kontaktformular marke={d.marke} gastgeber={d.gastgeber} figurName={d.figurName} hinweis={d.hinweis} erstgespraech={d.erstgespraech} website={d.website} stempel={kontaktformularStempel()} anlass={anlass} />;
 }

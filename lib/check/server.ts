@@ -8,12 +8,11 @@ import { firmaOhneRechtsform } from '@/lib/kalender/verbinden-anzeige';
 import { vornameVon } from '@/lib/manni/grundauftrag';
 import { datenschutzOeffentlichLaden } from '@/lib/datenschutz/einrichtung-server';
 import { datenschutzLink } from '@/lib/kalender/buchung';
-import { naechsterSchritt, fortschritt, type AblaufStand } from './ablauf';
 import { checkHinweis } from './datenschutz';
 import type { CheckSitzung, CheckEinstellungen } from './speicher';
+import { figurName } from './speicher';
 import type { ManniKontext } from './manni-texte';
 import type { CheckVorlage, CheckAntworten, DimKey } from './typen';
-import type { ErgebnisAnsicht } from './ergebnis';
 import { eigeneWorte } from './ablauf';
 import { auswerten, profilAus, saeulenAuswerten } from './auswertung';
 import { dimensionName } from './manni-texte';
@@ -31,7 +30,7 @@ export async function gastgeberVon(e: CheckEinstellungen): Promise<string | null
 export async function manniKontext(e: CheckEinstellungen): Promise<ManniKontext> {
   const g = await gastgeberVon(e);
   const vorname = g ? await vornameVon(g).catch(() => '') : '';
-  return { marke: e.marke || firmaOhneRechtsform(UG_NAME), gastgeber: vorname || 'uns' };
+  return { marke: e.marke || firmaOhneRechtsform(UG_NAME), gastgeber: vorname || 'uns', name: figurName(e) };
 }
 
 /**
@@ -47,24 +46,7 @@ export async function hinweisLaden(e?: Pick<CheckEinstellungen, 'verantwortlich'
   return { zeilen: checkHinweis(v, link), link };
 }
 
-export const ablaufStand = (s: CheckSitzung): AblaufStand => ({ antworten: s.antworten, uebersprungen: s.uebersprungen, kontakt: s.kontaktStand, ...(s.wahl ? { wahl: s.wahl } : {}), ...(s.umfang ? { umfang: s.umfang } : {}) });
-
-/** Was der Browser nach jedem Schritt bekommt — nur eigene Angaben, nie Punkte, Bewertungen, Hash oder CRM-Verweis. */
-export function stromFuerBrowser(v: CheckVorlage, s: CheckSitzung) {
-  const stand = ablaufStand(s);
-  const antworten: Record<string, { optionIds?: string[]; freitext?: string; zusatz?: boolean; optionText?: string; anmerkung?: string }> = {};
-  for (const [id, a] of Object.entries(s.antworten)) antworten[id] = { ...(a.optionIds ? { optionIds: a.optionIds } : {}), ...(a.freitext ? { freitext: a.freitext } : {}), ...(typeof a.zusatz === 'boolean' ? { zusatz: a.zusatz } : {}), ...(a.optionText ? { optionText: a.optionText } : {}), ...(a.anmerkung ? { anmerkung: a.anmerkung } : {}) };
-  return {
-    schritt: naechsterSchritt(v, stand),
-    fortschritt: fortschritt(v, stand),
-    antworten,
-    uebersprungen: s.uebersprungen,
-    kontakt: s.kontaktStand,
-    ...(s.kontakt ? { vorname: s.kontakt.vorname } : {}),
-    ...(s.wahl ? { wahl: s.wahl } : {}),
-    ...(s.umfang ? { umfang: s.umfang } : {}),
-  };
-}
+export { ablaufStand, stromFuerBrowser, schritteMitAngeboten } from './strom';
 
 /** Der Satz zum Stand nach dem Kurzcheck (Werte je Säule bzw. Bereich und die eigenen Worte) — EINE Stelle für Strecke und Nachholen. */
 export function kurzcheckText(v: CheckVorlage, antworten: CheckAntworten): string {
@@ -148,16 +130,3 @@ export async function checkLeadsNachholen(jetzt = new Date()): Promise<{ nachgeh
 /** Fehlt der Lead dieser Sitzung im CRM? Kontakt erfasst, älter als `alt`, kein „ok“ und kein „abgelehnt“. Rein. */
 export const checkLeadFehlt = (x: CheckSitzung, altMs: number): boolean =>
   !!x.kontakt && x.kontaktStand === 'erfasst' && Date.parse(x.kontakt.am) <= altMs && (!x.crm || x.crm.status === 'fehler');
-
-/**
- * Zu jedem nächsten Schritt das Angebot der Instanz (Einstellungen, je Bereich) — nur Titel, Satz und Link, und jedes Angebot nur einmal (im
- * Vertriebscheck zeigen alle Bereiche auf das Vertriebs-Angebot). EINE Stelle für Ergebnis-Ansicht und Bericht per Mail.
- */
-export function schritteMitAngeboten(schritte: ErgebnisAnsicht['schritte'], e: Pick<CheckEinstellungen, 'angebote'>) {
-  const gezeigt = new Set<string>();
-  return schritte.map(({ angebot: bereich, ...x }) => {
-    const a = bereich && !gezeigt.has(bereich) ? e.angebote?.[bereich] : undefined;
-    if (a && bereich) gezeigt.add(bereich);
-    return { ...x, ...(a ? { angebot: a } : {}) };
-  });
-}

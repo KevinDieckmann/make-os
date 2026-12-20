@@ -1,4 +1,4 @@
-/* MAKE Studios · Fallseiten der Beispielseiten, Übersicht und 404. Statisch, ohne Skript lesbar.
+/* MAKE Visibility · Fallseiten der Beispielseiten, Übersicht und 404. Statisch, ohne Skript lesbar.
    Farben und Schriften wie die Hauptseite (studio.css); bewusst eigenständig und klein. */
 @font-face { font-family: "Bricolage"; src: url("../schriften/bricolage-grotesque.woff2") format("woff2"); font-weight: 200 800; font-stretch: 75% 100%; font-display: swap; }
 @font-face { font-family: "Instrument"; src: url("../schriften/instrument-serif-italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }

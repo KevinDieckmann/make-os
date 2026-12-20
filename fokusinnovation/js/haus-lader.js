@@ -10,6 +10,8 @@
     weiter = localStorage.getItem('make-fahrt') === '1' && !['fahrt', 'etage', 'szene', 'p', 'y'].some((k) => q.has(k));
   } catch (_) { /* ohne Speicher läuft die Fahrt */ }
   if (!weiter) {
+    let kulisse = true; try { kulisse = new URLSearchParams(location.search).get('stil') !== 'zeichnung' && !matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { /* dann mit Bild */ }
+    if (kulisse) document.write('<link rel="preload" as="image" type="image/webp" fetchpriority="high" imagesrcset="/assets/kulisse/hochhaus-960.webp 960w, /assets/kulisse/hochhaus-1456.webp 1456w, /assets/kulisse/hochhaus-1920.webp 1920w, /assets/kulisse/hochhaus-2560.webp 2560w, /assets/kulisse/hochhaus-3840.webp 3840w" imagesizes="(max-width: 767px) 250vw, 105vw">');
     document.write('<link rel="stylesheet" href="' + css + '">');
     if (lenis) document.write('<script src="' + lenis + '" defer><\/script>');
     document.write('<script type="module" src="' + js + '"><\/script>');

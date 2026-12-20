@@ -58,7 +58,7 @@ describe('Pflichtfragen in eigenen Worten', () => {
   });
   it('leer abgelehnt mit freundlichem Satz', () => {
     const r = antwortPruefen(frage(inno, 'W1'), { freitext: '  ' });
-    expect(r.ok === false && r.fehler).toBe('Bitte ein paar Worte schreiben — ein Satz reicht.');
+    expect(r.ok === false && r.fehler).toBe('Bitte ein paar Worte schreiben. Ein Satz reicht.');
   });
   it('zählen nicht in Bereiche oder Gesamtwert (Säulen-Check)', () => {
     const v = VORLAGEN['vertriebs-check'];
@@ -74,7 +74,7 @@ describe('eigene Worte in der Anfrage im CRM', () => {
   const v = VORLAGEN['vertriebs-check'];
   it('Frage und Antwort im Wortlaut, ohne Pflichtantworten leer', () => {
     expect(eigeneWorte(v, {})).toBe('');
-    expect(eigeneWorte(v, { W1: { freitext: 'Angebote  bleiben\nliegen.' } })).toBe('In eigenen Worten: Wo hakt es in Ihrem Vertrieb gerade am meisten? „Angebote bleiben liegen.“');
+    expect(eigeneWorte(v, { W1: { freitext: 'Angebote  bleiben\nliegen.' } })).toBe('In eigenen Worten: Wo hakt es in deinem Vertrieb gerade am meisten? „Angebote bleiben liegen.“');
   });
   it('lange Antworten sichtbar gekürzt mit Hinweis — nie still', () => {
     const t = eigeneWorte(v, { W1: { freitext: 'a'.repeat(EIGENE_WORTE_AUSZUG + 50) } });

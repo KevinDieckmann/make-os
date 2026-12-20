@@ -4,8 +4,8 @@
  "mail": "kevin@makeinnovation.de",
  "satz": {
   "revenue": "MAKE Revenue ist eine Marke von MAKE Innovation aus Berlin für Vertrieb mit System, Vertrieb auf Zeit sowie Netzwerken und Events.",
-  "studios": "MAKE Studios ist eine Marke von MAKE Innovation aus Berlin: sichtbar werden mit Social Media und Video, Websites sowie PR und Auftritten, KI-gestützt.",
-  "innovation": "MAKE Innovation aus Berlin baut KI-Agenten und setzt individuelle Projekte um. Zu MAKE Innovation gehören die Marken MAKE Studios (sichtbar werden) und MAKE Revenue (planbar verkaufen)."
+  "studios": "MAKE Visibility ist eine Marke von MAKE Innovation aus Berlin: sichtbar werden mit Social Media und Video, Websites sowie PR und Auftritten, KI-gestützt.",
+  "innovation": "MAKE Innovation aus Berlin baut KI-Agenten und setzt individuelle Projekte um. Zu MAKE Innovation gehören die Marken MAKE Visibility (sichtbar werden) und MAKE Revenue (planbar verkaufen)."
  },
  "zeichen": {
   "wahl": "trichter",
@@ -107,8 +107,8 @@
   "Nicht passend für Firmen ohne fertiges Produkt, Konzerne mit Einkaufsabteilung, reine Kaltakquise-Telefonteams und Network-Marketing."
  ],
  "abend": {
-  "name": "Fokus Abend",
-  "text": "Der Fokus Abend ist der monatliche Netzwerkabend für Unternehmer in Berlin: 30 bis 40 Gründer und Entscheider, zwei Impulse von je 15 Minuten, Thementische in 2 Runden und offenes Netzwerken.",
+  "name": "MAKE ONE",
+  "text": "MAKE ONE ist die Community für Gründer und CEOs in Berlin: jeden Monat ein Themenabend mit 30 bis 40 Gästen, dazu Sport, Touren und Kultur.",
   "start": "Januar 2027"
  },
  "zahlen": [
@@ -382,57 +382,47 @@
   {
    "pfad": "netzwerken/",
    "datei": "netzwerken/index.html",
-   "name": "Fokus Abend",
-   "begriff": "Netzwerkabend für Unternehmer",
-   "titel": "Netzwerkabend für Unternehmer in Berlin: der Fokus Abend",
-   "beschreibung": "Fokus Abend: monatlicher Netzwerkabend für Unternehmer in Berlin. 30 bis 40 Gäste, auf Einladung, für Gäste kostenlos. Abendpartner ab 1.990 € je Abend, netto.",
+   "name": "MAKE ONE",
+   "begriff": "Community für Gründer und CEOs",
+   "titel": "MAKE ONE: Community für Gründer und CEOs in Berlin",
+   "beschreibung": "MAKE ONE: Community für Gründer und CEOs in Berlin. Jeden Monat ein Themenabend, dazu Sport, Touren und Kultur. Auf Einladung, für Gäste kostenlos.",
    "leistung": {
-    "name": "Fokus Abend",
-    "art": "Netzwerkabend für Unternehmer",
-    "text": "Der Fokus Abend ist der monatliche Netzwerkabend für Unternehmer in Berlin: 30 bis 40 Gründer und Entscheider, zwei Impulse von je 15 Minuten, Thementische in 2 Runden und offenes Netzwerken.",
-    "kurz": "Der monatliche Netzwerkabend für Unternehmer in Berlin: 30 bis 40 Gäste, zwei Impulse, Thementische und offenes Netzwerken. Auf Einladung, für Gäste kostenlos."
+    "name": "MAKE ONE",
+    "art": "Community für Gründer und CEOs",
+    "text": "MAKE ONE ist die Community für Gründer und CEOs in Berlin: jeden Monat ein Themenabend mit 30 bis 40 Gästen, dazu Sport, Touren und Kultur.",
+    "kurz": "Die Community für Gründer und CEOs in Berlin: jeden Monat ein Themenabend mit 30 bis 40 Gästen, dazu Sport, Touren und Kultur. Auf Einladung, für Gäste kostenlos."
    },
    "leistungen": [],
-   "angebote": [
-    "abendpartner"
-   ],
+   "angebote": [],
    "gratis": "Teilnahme als Gast",
    "fragen": [
     {
-     "f": "Was kostet der Fokus Abend für Gäste?",
-     "a": "Nichts. Für Gäste und Kunden ist der Abend immer kostenlos."
+     "f": "Was kostet MAKE ONE für Gäste?",
+     "a": "Nichts. Für Gäste und Kunden sind die Themenabende immer kostenlos."
     },
     {
-     "f": "Wie bekomme ich eine Einladung zum Fokus Abend?",
+     "f": "Wie bekomme ich eine Einladung zu MAKE ONE?",
      "a": "Tragen Sie sich auf die Gästeliste ein, dann bekommen Sie die nächste Einladung. Ort und Thema stehen darin."
     },
     {
-     "f": "Wer kommt zum Fokus Abend?",
+     "f": "Wer kommt zu MAKE ONE?",
      "a": "Gründer und Entscheider, darunter Macher aus KI und Technik. Wir laden selbst ein und mischen bewusst, zum Beispiel Start-ups mit Mittelständlern oder Leute aus der Technik mit Leuten aus dem Vertrieb."
     },
     {
-     "f": "Wo findet der Fokus Abend statt?",
+     "f": "Wo finden die Themenabende statt?",
      "a": "Bei wechselnden Partnern in Berlin. Ort und Thema stehen in der Einladung."
     },
     {
-     "f": "Wie oft gibt es den Fokus Abend?",
-     "a": "Jeden Monat, mit 30 bis 40 Gästen. Der erste Abend ist im Januar 2027."
+     "f": "Wie oft trifft sich MAKE ONE?",
+     "a": "Jeden Monat zu einem Themenabend mit 30 bis 40 Gästen. Der erste ist im Januar 2027. Sport, Touren und Kultur kommen Schritt für Schritt dazu."
     },
     {
      "f": "Bekomme ich die Teilnehmerliste?",
-     "a": "Nein. Gästedaten geben wir nicht weiter. Abendpartner sehen im Partnerbericht Zahlen, Branchen und Eindrücke."
+     "a": "Nein. Gästedaten geben wir nicht weiter."
     },
     {
-     "f": "Werden am Fokus Abend Fotos gemacht?",
+     "f": "Werden bei MAKE ONE Fotos gemacht?",
      "a": "Nur mit Einwilligung. Darauf weisen wir bei der Anmeldung und am Eingang hin."
-    },
-    {
-     "f": "Was kostet es, Abendpartner zu werden?",
-     "a": "Abendpartner zahlen ab 1.990 € je Abend, netto zuzüglich Umsatzsteuer. Den genauen Festpreis nennen wir Ihnen vorab."
-    },
-    {
-     "f": "Darf ich als Abendpartner etwas vorstellen?",
-     "a": "Sie begrüßen die Gäste 3 Minuten lang und stehen auf der Einladung, auf der Anmeldeseite und im Nachbericht. Einen Verkaufsvortrag gibt es nicht."
     }
    ],
    "begriffe": []
@@ -479,7 +469,7 @@
    "name": "Fragen",
    "begriff": "Vertriebsberatung für Start-ups und Scale-ups",
    "titel": "Vertriebsberatung für Start-ups und Scale-ups: Fragen",
-   "beschreibung": "Vertriebsberatung für Start-ups und Scale-ups: Antworten zu Preisen, Ablauf, Aufwand, Vertriebsleitung auf Zeit, Tagesworkshop und Fokus Abend.",
+   "beschreibung": "Vertriebsberatung für Start-ups und Scale-ups: Antworten zu Preisen, Ablauf, Aufwand, Vertriebsleitung auf Zeit, Tagesworkshop und MAKE ONE.",
    "leistung": null,
    "leistungen": [],
    "angebote": [],
@@ -654,40 +644,32 @@
      "a": "Jemand, der führen will und es gelernt hat oder lernen darf. Das ist nicht immer die Person, die am meisten verkauft. Am Anfang verkauft die Vertriebsleitung oft noch mit, braucht aber feste Zeit für die Führung."
     },
     {
-     "f": "Was kostet der Fokus Abend für Gäste?",
-     "a": "Nichts. Für Gäste und Kunden ist der Abend immer kostenlos."
+     "f": "Was kostet MAKE ONE für Gäste?",
+     "a": "Nichts. Für Gäste und Kunden sind die Themenabende immer kostenlos."
     },
     {
-     "f": "Wie bekomme ich eine Einladung zum Fokus Abend?",
+     "f": "Wie bekomme ich eine Einladung zu MAKE ONE?",
      "a": "Tragen Sie sich auf die Gästeliste ein, dann bekommen Sie die nächste Einladung. Ort und Thema stehen darin."
     },
     {
-     "f": "Wer kommt zum Fokus Abend?",
+     "f": "Wer kommt zu MAKE ONE?",
      "a": "Gründer und Entscheider, darunter Macher aus KI und Technik. Wir laden selbst ein und mischen bewusst, zum Beispiel Start-ups mit Mittelständlern oder Leute aus der Technik mit Leuten aus dem Vertrieb."
     },
     {
-     "f": "Wo findet der Fokus Abend statt?",
+     "f": "Wo finden die Themenabende statt?",
      "a": "Bei wechselnden Partnern in Berlin. Ort und Thema stehen in der Einladung."
     },
     {
-     "f": "Wie oft gibt es den Fokus Abend?",
-     "a": "Jeden Monat, mit 30 bis 40 Gästen. Der erste Abend ist im Januar 2027."
+     "f": "Wie oft trifft sich MAKE ONE?",
+     "a": "Jeden Monat zu einem Themenabend mit 30 bis 40 Gästen. Der erste ist im Januar 2027. Sport, Touren und Kultur kommen Schritt für Schritt dazu."
     },
     {
      "f": "Bekomme ich die Teilnehmerliste?",
-     "a": "Nein. Gästedaten geben wir nicht weiter. Abendpartner sehen im Partnerbericht Zahlen, Branchen und Eindrücke."
+     "a": "Nein. Gästedaten geben wir nicht weiter."
     },
     {
-     "f": "Werden am Fokus Abend Fotos gemacht?",
+     "f": "Werden bei MAKE ONE Fotos gemacht?",
      "a": "Nur mit Einwilligung. Darauf weisen wir bei der Anmeldung und am Eingang hin."
-    },
-    {
-     "f": "Was kostet es, Abendpartner zu werden?",
-     "a": "Abendpartner zahlen ab 1.990 € je Abend, netto zuzüglich Umsatzsteuer. Den genauen Festpreis nennen wir Ihnen vorab."
-    },
-    {
-     "f": "Darf ich als Abendpartner etwas vorstellen?",
-     "a": "Sie begrüßen die Gäste 3 Minuten lang und stehen auf der Einladung, auf der Anmeldeseite und im Nachbericht. Einen Verkaufsvortrag gibt es nicht."
     },
     {
      "f": "Was kostet der Check?",

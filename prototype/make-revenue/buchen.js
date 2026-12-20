@@ -9,7 +9,7 @@
   // Die Kontaktadresse steht nur im HTML (erster mailto-Verweis der Seite), nicht im Skript: eine Stelle je Seite.
   const ZIEL = (() => { const a = D.querySelector('a[href^="mailto:"]'); return a ? decodeURIComponent(a.getAttribute('href').slice(7).split('?')[0]) : ''; })();
 
-  const THEMEN = { zeit: 'Vertriebsleitung auf Zeit', workshop: 'Tagesworkshop', systemvertrieb: 'Vertrieb mit System aufbauen', netzwerk: 'Fokus Abend, Abendpartner', offen: 'Noch offen' };
+  const THEMEN = { zeit: 'Vertriebsleitung auf Zeit', workshop: 'Tagesworkshop', systemvertrieb: 'Vertrieb mit System aufbauen', netzwerk: 'MAKE ONE, Einladung', offen: 'Noch offen' };
 
   // Die Stile des Fensters (buchen.css) blockieren den ersten Bildaufbau nicht: Sie werden hier nachgeladen. Geöffnet wird erst, wenn sie da sind.
   const stil = (() => {

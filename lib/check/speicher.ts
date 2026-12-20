@@ -94,6 +94,8 @@ export interface CheckEinstellungen {
   marke?: string;
   /** Kurzer Leitsatz unter dem Namen im Kopf des Checks (30.10.) — ohne Angabe keiner. */
   claim?: string;
+  /** Name der Figur, die durch den Check und das Kontaktformular führt (11.12.) — ohne Angabe `FIGUR_NAME_VORGABE`. */
+  begleiterName?: string;
   /** Passendes Angebot je Bereich unter dem nächsten Schritt im Ergebnis (30.10.) — Daten der Instanz, nie in der Vorlage. */
   angebote?: Partial<Record<AngebotBereich, CheckAngebot>>;
   /** Verantwortlicher für die Checks, nur falls abweichend von Einstellungen › Datenschutz (30.10.: die Website gehört einer anderen
@@ -109,6 +111,11 @@ export interface CheckEinstellungen {
 }
 
 export interface CheckAngebot { titel: string; text?: string; link?: string }
+
+/** Name der Begleitfigur: ein kurzer Vorname (Buchstaben, dazu Leerzeichen, Punkt, Apostroph, Bindestrich), höchstens 24 Zeichen. */
+export const FIGUR_NAME_OK = /^\p{L}[\p{L} .'-]{0,23}$/u;
+export const FIGUR_NAME_VORGABE = 'Zoe';
+export const figurName = (e: Pick<CheckEinstellungen, 'begleiterName'> | null | undefined): string => (e?.begleiterName && FIGUR_NAME_OK.test(e.begleiterName) ? e.begleiterName : FIGUR_NAME_VORGABE);
 
 /** Ein Link eines Angebots: eine Adresse der eigenen Website (`/…`, kein `//`) oder https — sonst null. Rein. */
 export function angebotLinkOk(x: string): boolean {
@@ -150,7 +157,7 @@ export async function ladeCheckEinstellungen(): Promise<CheckEinstellungen> {
   const angebote = angeboteSaeubern(e?.angebote);
   return {
     aktiv: e?.aktiv === true, ...(e?.buchungSlug ? { buchungSlug: e.buchungSlug } : {}), ...(e?.gastgeber ? { gastgeber: e.gastgeber } : {}), ...(e?.marke ? { marke: e.marke } : {}),
-    ...(e?.claim ? { claim: e.claim } : {}), ...(angebote ? { angebote } : {}),
+    ...(e?.claim ? { claim: e.claim } : {}), ...(e?.begleiterName && FIGUR_NAME_OK.test(e.begleiterName) ? { begleiterName: e.begleiterName } : {}), ...(angebote ? { angebote } : {}),
     ...(e?.verantwortlich ? { verantwortlich: e.verantwortlich } : {}), ...(e?.datenschutzLink && angebotLinkOk(e.datenschutzLink) && /^https:/.test(e.datenschutzLink) ? { datenschutzLink: e.datenschutzLink } : {}),
     ...(e?.logo && angebotLinkOk(e.logo) ? { logo: e.logo } : {}), ...(e?.website && angebotLinkOk(e.website) ? { website: e.website } : {}),
     ...(e?.geaendert ? { geaendert: e.geaendert, geaendertVon: e.geaendertVon } : {}),

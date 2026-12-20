@@ -1,4 +1,4 @@
-/* ─── MAKE Studios · Erstgespräch buchen und Schnelltest ──────────────────────────────────────
+/* ─── MAKE Visibility · Erstgespräch buchen und Schnelltest ──────────────────────────────────────
    Unabhängig vom Film (studio.js): läuft auch mit „Bewegung reduzieren“ und wenn der Film ausfällt.
    Nichts wird gespeichert oder gesendet. Die Anfrage öffnet das E-Mail-Programm mit fertigem Text,
    der Check rechnet nur im Browser. Ohne JavaScript führen alle Knöpfe zum Kontakt bzw. zur E-Mail.
@@ -204,7 +204,7 @@
     // ─── Text der Anfrage ───
     function anfrageText() {
       const z = [];
-      z.push('Guten Tag,', '', 'ich möchte ein Erstgespräch mit MAKE Studios vereinbaren.', '');
+      z.push('Guten Tag,', '', 'ich möchte ein Erstgespräch mit MAKE Visibility vereinbaren.', '');
       z.push('Branche: ' + (BRANCHEN[wert('branche')] || '-'));
       const int = gewaehlt('interesse').map((v) => beschriftung('interesse', v));
       z.push('Interesse: ' + (int.length ? int.join(', ') : 'Noch offen'));

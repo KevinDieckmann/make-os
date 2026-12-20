@@ -1,4 +1,4 @@
-// MAKE Studios · Daten der vier Seiten „Pakete und Preise“ (Adressen /pakete/social-media/, /pakete/video/, /pakete/websites/, /pakete/pr/).
+// MAKE Visibility · Daten der vier Seiten „Pakete und Preise“ (Adressen /pakete/social-media/, /pakete/video/, /pakete/websites/, /pakete/pr/).
 // Aus dieser einen Datei baut seo.mjs die Seiten samt Titel, Beschreibung, strukturierten Daten, Sitemap und llms.txt. Nichts davon von Hand in HTML schreiben.
 //
 // Ein Paket ändern:    Text, Liste oder Frage hier ändern, dann im Ordner der Seite  node seo.mjs  (baut und prüft).
@@ -14,8 +14,8 @@ export default {
   seiten: {
     'social-media': {
       name: 'Social Media',
-      titel: 'Social Media Pakete und Preise · MAKE Studios',
-      beschreibung: 'Social Media S, M und L von MAKE Studios: Redaktionsplan, Texte und Reels, auf Wunsch mit monatlichem Dreh. Preise netto, mindestens 3 Monate.',
+      titel: 'Social Media Pakete und Preise · MAKE Visibility',
+      beschreibung: 'Social Media S, M und L von MAKE Visibility: Redaktionsplan, Texte und Reels, auf Wunsch mit monatlichem Dreh. Preise netto, mindestens 3 Monate.',
       ueberzeile: 'Social Media · Pakete und Preise',
       h1: 'Social Media in drei Paketen: S, M und L',
       satz: 'Wir betreuen Ihre sozialen Medien in drei Paketen: vom Redaktionsplan mit Texten und Reels bis zum monatlichen Dreh.',
@@ -59,8 +59,8 @@ export default {
 
     'video': {
       name: 'Video',
-      titel: 'Video Pakete und Preise · MAKE Studios',
-      beschreibung: 'Erklärvideo, Videostory und Video-Serie von MAKE Studios: Videos ohne Dreh vor Ort, mit Skriptfreigabe vorab. Preise netto, feste Lieferzeiten.',
+      titel: 'Video Pakete und Preise · MAKE Visibility',
+      beschreibung: 'Erklärvideo, Videostory und Video-Serie von MAKE Visibility: Videos ohne Dreh vor Ort, mit Skriptfreigabe vorab. Preise netto, feste Lieferzeiten.',
       ueberzeile: 'Video · Pakete und Preise',
       h1: 'Erklärvideo, Videostory und Video-Serie',
       satz: 'Videos ohne Dreh vor Ort: aus Skript, KI-Szenen und Ihrem eigenen Material, in Ihrem Erscheinungsbild. Sie geben das Skript frei, bevor wir produzieren.',
@@ -135,8 +135,8 @@ export default {
 
     'websites': {
       name: 'Websites',
-      titel: 'Website Pakete und Preise · MAKE Studios',
-      beschreibung: 'Homepage Landing, Story und Cinematic von MAKE Studios: drei Pakete mit festem Preis und fester Lieferzeit, Texte und Design inklusive. Preise netto.',
+      titel: 'Website Pakete und Preise · MAKE Visibility',
+      beschreibung: 'Homepage Landing, Story und Cinematic von MAKE Visibility: drei Pakete mit festem Preis und fester Lieferzeit, Texte und Design inklusive. Preise netto.',
       ueberzeile: 'Websites · Pakete und Preise',
       h1: 'Homepage in drei Paketen: Landing, Story und Cinematic',
       satz: 'Eine Website, auf der Besucher in fünf Sekunden verstehen, was Sie machen, und die Anfragen bringt. Die drei Pakete unterscheiden sich darin, wie viel Geschichte die Seite erzählt und wie aufwendig sie gestaltet ist.',
@@ -208,8 +208,8 @@ export default {
 
     'pr': {
       name: 'PR und Positionierung',
-      titel: 'PR und Positionierung: Pakete und Preise · MAKE Studios',
-      beschreibung: 'PR und Kommunikation im Monat, Positionierung in drei Stufen S, M und L: Pakete und Preise von MAKE Studios. Preise netto, ohne Garantie auf Veröffentlichungen.',
+      titel: 'PR und Positionierung: Pakete und Preise · MAKE Visibility',
+      beschreibung: 'PR und Kommunikation im Monat, Positionierung in drei Stufen S, M und L: Pakete und Preise von MAKE Visibility. Preise netto, ohne Garantie auf Veröffentlichungen.',
       ueberzeile: 'PR und Auftritte · Pakete und Preise',
       h1: 'PR und Kommunikation, Positionierung in drei Stufen',
       satz: 'Auftritte und Beiträge in Medien und auf Bühnen, vom Markteintritt bis zur Krisenkommunikation. Dazu die Positionierung in drei Tiefen: von fünf klaren Sätzen bis zur ganzen Markenstory, mit Workshop.',

@@ -16,7 +16,10 @@ ARG NEXT_PUBLIC_MAKE_OS_EVENT_MARKE=""
 ENV NEXT_PUBLIC_MAKE_OS_EINHEITEN=$NEXT_PUBLIC_MAKE_OS_EINHEITEN NEXT_PUBLIC_MAKE_OS_CRM_TEAM=$NEXT_PUBLIC_MAKE_OS_CRM_TEAM NEXT_PUBLIC_MAKE_OS_EVENT_MARKE=$NEXT_PUBLIC_MAKE_OS_EVENT_MARKE
 # pdf.js-Worker nach public/ (sonst macht das postinstall)
 # Heap (14.10.): der Bau braucht inzwischen > 2 GB — Node nimmt sonst nur ~¼ des Arbeitsspeichers (Runner 7 GB → ~1,75 GB → Abbruch).
-RUN node scripts/pdf-worker.mjs && NODE_OPTIONS=--max-old-space-size=4096 node node_modules/next/dist/bin/next build && npm prune --omit=dev
+# Schlank (07.12.): der Bau-Zwischenspeicher .next/cache (Webpack, ~3,5 GB) kam bisher mit ins Bild — im Betrieb braucht ihn niemand.
+# Next legt .next/cache/{images,fetch-cache} zur Laufzeit selbst wieder an (.next gehört dem Nutzer node, siehe COPY unten).
+RUN node scripts/pdf-worker.mjs && NODE_OPTIONS=--max-old-space-size=4096 node node_modules/next/dist/bin/next build && npm prune --omit=dev \
+ && rm -rf .next/cache
 
 # Reel-Werkstatt (28.10., Malin-Paket): whisper.cpp (MIT) für Untertitel auf dem eigenen Server — gebaut aus einem festgenagelten Stand
 # (v1.9.5, Commit unten), ohne CPU-Sonderbefehle (GGML_NATIVE=OFF: das Bild baut GitHub, laufen muss es auf dem Server) und ohne OpenMP (keine Laufzeit-Bibliothek nötig). Nur das Programm

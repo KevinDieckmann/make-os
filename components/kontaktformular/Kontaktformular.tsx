@@ -13,6 +13,8 @@ import { ManniBegleiterin } from '@/components/oeffentlich/ManniBegleiterin';
 
 interface Props {
   marke: string; gastgeber: string;
+  /** Name der Begleitfigur aus den Einstellungen der Instanz. */
+  figurName?: string;
   hinweis: { zeilen: string[]; link: string | null };
   erstgespraech: string | null;
   website: string | null;
@@ -24,7 +26,7 @@ interface Props {
 const FALLE = { position: 'absolute', left: -10000, width: 1, height: 1, overflow: 'hidden' } as const;
 const leer = { vorname: '', nachname: '', firma: '', email: '', telefon: '', nachricht: '' };
 
-export function Kontaktformular({ marke, gastgeber, hinweis, erstgespraech, website, stempel, anlass = null }: Props) {
+export function Kontaktformular({ marke, gastgeber, figurName, hinweis, erstgespraech, website, stempel, anlass = null }: Props) {
   const [w, setW] = useState({ ...leer, nachricht: anlass?.vorschlag ?? '' });
   const [falle, setFalle] = useState('');
   const [fehler, setFehler] = useState('');
@@ -36,13 +38,13 @@ export function Kontaktformular({ marke, gastgeber, hinweis, erstgespraech, webs
     e.preventDefault();
     if (laeuft) return;
     setFehler('');
-    if (!w.vorname.trim() || !w.email.trim() || !w.nachricht.trim()) { setFehler('Bitte Vorname, E-Mail-Adresse und Ihre Nachricht angeben.'); return; }
+    if (!w.vorname.trim() || !w.email.trim() || !w.nachricht.trim()) { setFehler('Bitte Vorname, E-Mail-Adresse und deine Nachricht angeben.'); return; }
     setLaeuft(true);
     try {
       const r = await fetch('/api/anfrage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...w, stempel, webseite: falle, ...(anlass ? { anlass: anlass.anlass } : {}) }) });
       const j = await r.json().catch(() => ({}));
-      if (r.ok && j.ok) setDanke(String(j.text ?? '')); else setFehler(String(j.fehler ?? 'Das hat leider nicht geklappt. Bitte versuchen Sie es noch einmal.'));
-    } catch { setFehler('Keine Verbindung — bitte noch einmal versuchen.'); }
+      if (r.ok && j.ok) setDanke(String(j.text ?? '')); else setFehler(String(j.fehler ?? 'Das hat leider nicht geklappt. Bitte versuche es noch einmal.'));
+    } catch { setFehler('Keine Verbindung. Bitte versuche es noch einmal.'); }
     setLaeuft(false);
   };
 
@@ -55,8 +57,8 @@ export function Kontaktformular({ marke, gastgeber, hinweis, erstgespraech, webs
           <section style={{ ...karte, display: 'grid', gap: 16 }}>
             <div style={{ display: 'grid', gap: 8 }}>
               <h1 style={titel}>Nachricht schreiben</h1>
-              {anlass && <p style={{ ...klein, margin: 0, color: C.ink }}>Ihr Anliegen: <strong>{anlass.titel}</strong></p>}
-              <p style={{ ...leise, margin: 0 }}>Erzählen Sie kurz, worum es geht — wir melden uns persönlich.</p>
+              {anlass && <p style={{ ...klein, margin: 0, color: C.ink }}>Dein Anliegen: <strong>{anlass.titel}</strong></p>}
+              <p style={{ ...leise, margin: 0 }}>Erzähl kurz, worum es geht. Wir melden uns persönlich.</p>
               {erstgespraech && <p style={{ ...klein, margin: 0 }}>Lieber gleich einen Termin? <Link href={erstgespraech} style={{ color: C.ink, fontWeight: 600 }}>Erstgespräch buchen</Link></p>}
             </div>
             <form onSubmit={e => void senden(e)} style={{ display: 'grid', gap: 14 }} noValidate>
@@ -69,7 +71,7 @@ export function Kontaktformular({ marke, gastgeber, hinweis, erstgespraech, webs
                 <label style={label}>Firma (freiwillig)<input type="text" name="firma" autoComplete="organization" maxLength={GRENZEN.firma} value={w.firma} onChange={setze('firma')} style={feld} /></label>
                 <label style={label}>Telefon (freiwillig)<input type="tel" name="telefon" autoComplete="tel" inputMode="tel" maxLength={GRENZEN.telefon} value={w.telefon} onChange={setze('telefon')} style={feld} /></label>
               </div>
-              <label style={label}>Ihre Nachricht<textarea name="nachricht" required rows={6} maxLength={GRENZEN.nachricht} value={w.nachricht} onChange={setze('nachricht')} style={{ ...feld, resize: 'vertical', lineHeight: 1.5 }} /></label>
+              <label style={label}>Deine Nachricht<textarea name="nachricht" required rows={6} maxLength={GRENZEN.nachricht} value={w.nachricht} onChange={setze('nachricht')} style={{ ...feld, resize: 'vertical', lineHeight: 1.5 }} /></label>
               {/* Honigtopf: für Menschen unsichtbar, ein Programm füllt ihn aus. */}
               <div aria-hidden="true" style={FALLE}>
                 <label>Webseite <input type="text" name="webseite" tabIndex={-1} autoComplete="off" value={falle} onChange={e => setFalle(e.target.value)} /></label>
@@ -94,7 +96,7 @@ export function Kontaktformular({ marke, gastgeber, hinweis, erstgespraech, webs
           </section>
         )}
       </div>
-      <ManniBegleiterin ort="kontakt" schritt={danke === null ? 'formular' : 'gesendet'} marke={marke} gastgeber={gastgeber} erstgespraech={erstgespraech} />
+      <ManniBegleiterin ort="kontakt" schritt={danke === null ? 'formular' : 'gesendet'} marke={marke} gastgeber={gastgeber} name={figurName} erstgespraech={erstgespraech} />
     </main>
   );
 }

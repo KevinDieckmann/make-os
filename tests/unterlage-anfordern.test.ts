@@ -173,8 +173,8 @@ describe('anfordern', () => {
     await W._nachlauf();
     expect(fake.gesendet).toHaveLength(1);
     const m = fake.gesendet[0];
-    expect(m).toMatchObject({ person: 'kevin', an: `neu.person@${D}`, name: 'Testa', uwg: true, betreff: 'Ihre Unterlage: Arbeitsheft: Probe-Vertriebsteam — Probe Marke' });
-    expect(m.text).toMatch(/^Guten Tag Testa,/);
+    expect(m).toMatchObject({ person: 'kevin', an: `neu.person@${D}`, name: 'Testa', uwg: true, betreff: 'Deine Unterlage: Arbeitsheft: Probe-Vertriebsteam — Probe Marke' });
+    expect(m.text).toMatch(/^Hallo Testa,/);
     expect(m.text).toContain('Die Links gelten 7 Tage');
     expect(m.text).toContain(`https://www.${D}/kostenlos/vorlagen/vertriebsteam-aufbauen/`);
     expect(m.text).toContain(`Verantwortlich: Probe GmbH, datenschutz@${D}`);
@@ -252,7 +252,7 @@ describe('anfordern', () => {
     expect((await anfordern(`nl@${D}`, { newsletter: true, newsletterFassung: 'newsletter-einwilligung-1' })).status).toBe(200);
     await W._nachlauf();
     const neu = fake.gesendet.slice(vorher).filter(x => x.an === `nl@${D}`);
-    expect(neu.map(x => x.betreff?.split(' — ')[0])).toEqual(['Ihre Unterlage: Arbeitsheft: Probe-Vertriebsteam', 'Bitte bestätigen Sie Ihre Anmeldung']);
+    expect(neu.map(x => x.betreff?.split(/ — |: Probe Marke$/)[0])).toEqual(['Deine Unterlage: Arbeitsheft: Probe-Vertriebsteam', 'Bitte bestätige deine Anmeldung']);
   });
 });
 
@@ -327,7 +327,8 @@ describe('Middleware: nur GET/POST /api/unterlage und GET /api/unterlage/laden s
   it('Caddy leitet im Block makeinnovation.de genau /api/unterlage und /api/unterlage/* an die App; strenge Köpfe in next.config', () => {
     const caddy = readFileSync('deploy/caddy/Caddyfile', 'utf8');
     const block = caddy.slice(caddy.indexOf('\nmakeinnovation.de {'));
-    expect(/@app path [^\n]*\/api\/unterlage \/api\/unterlage\/\*/.test(block)).toBe(true);
+    // 13.12.: Die Website leitet nichts mehr an die App (Vorlagen laufen dort über das Kontaktformular); die Schnittstelle der App bleibt für ihre eigene Adresse.
+    expect(block.slice(0, block.indexOf('\n}'))).not.toMatch(/reverse_proxy|\/api\/unterlage/);
     const cfg = readFileSync('next.config.mjs', 'utf8');
     expect(cfg).toContain("{ source: '/api/unterlage', headers: buchung }");
     expect(cfg).toContain("{ source: '/api/unterlage/:pfad*', headers: buchung }");
