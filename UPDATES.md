@@ -9,22 +9,37 @@ Inhalt: alles aus den Abschnitten 18.–20.12. unten (Manni statt ZOE, Vision Co
 Follow-up-Regel und Kampagnen-Reihe mit Vorab-Freigabe, Kalt-Mail auf eigenes Risiko mit Tagesgrenze, Lead-Import mit Lead-Fit, Stadt-Blick, Brain-Ansicht,
 Aurora als Erscheinungsbild). Der Online-Stand `origin/main` 554d0ab79 (Website 07.–15.12.) ist eingemergt — der Zweig ist ein reiner Vorlauf von main.
 **Gates (am Mac, Nacht 20./21.12.):** siehe Abschnitt „Prüfstand“ direkt darunter (tsc · vitest · Prüfgespräche mit echtem Modell · Angriffe · Update-Probe gegen 554d0ab79).
-**Schritte am 21.12. (nur auf Kevins Wort):**
-1. Server-Sicherung direkt davor (`deploy/sicherung.sh`, GO_LIVE_CHECKLISTE.md) — beide Instanzen.
-2. Neuer Ordner für die Stadt-Luftbilder: `sudo mkdir -p /srv/make-os/welt-bilder && sudo chown make: /srv/make-os/welt-bilder`, dann vom Mac
-   `.welt-bilder/` (267 MB, Berlin) hochladen (`scp -O -l 8000 -r .welt-bilder/berlin make@…:/srv/make-os/welt-bilder/`) ODER auf dem Server
-   `node scripts/welt-bilder-laden.mjs` (lädt aus dem offenen Geoportal Berlin/Brandenburg, DL-DE Zero). Ohne Bilder zeigt der Stadt-Blick einen ruhigen Hinweis.
-3. `main` auf den Stand `manni` bringen (Fast-Forward, kein Konflikt) und pushen → GitHub Action → Ausrollen (~5 Min.). compose.yml hat ein neues Volume
-   (`/srv/make-os/welt-bilder` ro) — das Ausrollen übernimmt es mit `docker compose up -d`.
-4. Prüfen: anmelden, Vision Control öffnen (Business), „Wie stehen wir diese Woche?“, Power Hour starten und abbrechen, Privat umschalten, Brain öffnen,
-   Gesprächsmodus einmal am Rechner (Mikrofon) — die Spracherkennung gibt es nur auf dem Server, lokal war sie nicht prüfbar.
-5. Erscheinungsbild ist ab jetzt **Aurora** (`MAKE_OS_CI` ohne Wert). Rückweg zum alten Bild: `.env` `MAKE_OS_CI=klar` + `docker compose up -d`.
-6. Automatiken starten AUS: Follow-up-Regeln, Kampagnen-Reihen und Kalt-Mails laufen erst, wenn ihr sie im Gespräch anlegt und freigebt.
-**Rückweg:** Marke `vor-update-2112` vor dem Push auf den alten main setzen; Code zurück = `git revert`/Reset auf die Marke + Ausrollen. Daten: alle Änderungen
-additiv (Update-Probe), die alte Version liest alles.
+**Mit drin:** das nie hochgeladene Update vom 03.12. (Raum „Reden“, Brain v4, Begrüßungs-Link, `u-2026-12-03`) — es liegt im Zweig und ist von der Probe gegen 554d0ab79 mit abgedeckt.
+**Am Mac vorbereitet (21.12.):** `main` und `entwicklung` stehen lokal auf dem geprüften Stand (Fast-Forward von 554d0ab79, nichts überschrieben), Rückweg-Marke
+`vor-update-2112` = 554d0ab79 (lokal). Gepusht ist nichts.
+**Schritte am 21.12. (nur auf Kevins Wort, Befehle zum Kopieren — der Server-Zugang läuft über Kevins Terminal):**
+1. **Platz und Sicherung beider Instanzen** (letzte Zeilen enden auf `: ok`, Platte danach < 85 %):
+   `ssh make@2.28.108.162 'df -h / && docker image prune -af --filter until=48h && bash /srv/make-os/app/deploy/sicherung.sh'`
+   `ssh make@2.28.108.162 'cd /srv/make-os/app && MAKE_OS_BASIS=/srv/make-os/privat MAKE_OS_APP=/srv/make-os/app MAKE_OS_SICHERUNG_DIENST=privat MAKE_OS_SICHERUNG_PUB=/srv/make-os/sicherung.pub MAKE_OS_SICHERUNG_PASSWORT=/srv/make-os/.sicherung-passwort bash deploy/sicherung.sh'`
+2. **Kanal-Schlüssel für Telegram/WhatsApp an Manni** (sonst HOI gelb „noch mit dem Dienstschlüssel“; der Wert erscheint nirgends):
+   `ssh make@2.28.108.162 'cd /srv/make-os/app && (grep -q "^MAKE_OS_KANAL_KEY=" .env || echo "MAKE_OS_KANAL_KEY=$(openssl rand -hex 32)" >> .env) && grep -c "^MAKE_OS_KANAL_KEY=" .env'` → `1`.
+3. **Stadt-Luftbilder** (267 MB, Open Data DL-DE Zero; ohne sie zeigt der Stadt-Blick nur die Erde):
+   `ssh -t make@2.28.108.162 'sudo mkdir -p /srv/make-os/welt-bilder && sudo chown make: /srv/make-os/welt-bilder'`, dann im Ordner des Zweigs
+   `scp -O -l 8000 -r .welt-bilder/berlin make@2.28.108.162:/srv/make-os/welt-bilder/` (~5 Min.).
+4. **Push** (vorher `git fetch` mit derselben Adresse und prüfen, dass `origin/main` noch 554d0ab79 ist):
+   `GIT_SSH_COMMAND="ssh -o HostName=140.82.121.3 -o HostKeyAlias=github.com" git fetch origin && git rev-parse --short origin/main`
+   `GIT_SSH_COMMAND="ssh -o HostName=140.82.121.3 -o HostKeyAlias=github.com" git push origin main entwicklung vor-update-2112`
+5. **Lauf abwarten** (~5–10 Min.): https://github.com/KevinDieckmann/make-os/actions — Prüfen (tsc, vitest, lint) grün, dann Ausrollen. `npm audit`/knip dürfen gelb sein.
+6. **Caddy neu laden** (Körpergrenze 1 MB für Webhooks; Caddy lädt die Datei nicht von selbst):
+   `ssh make@2.28.108.162 'cd /srv/make-os/app && docker compose exec caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile && docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile'`
+7. **Prüfen:** https://2-28-108-162.sslip.io anmelden → Hinweis „Was ist neu“ · Vision Control (Business) „Wie stehen wir diese Woche?“ · Power Hour starten und abbrechen ·
+   Privat umschalten · Brain öffnen · Stadt-Blick (Berlin) · Gesprächsmodus einmal mit Mikrofon (Spracherkennung gibt es nur auf dem Server) · Telegram an Manni eine Frage.
+   Danach https://nurfüruns.de anmelden (Raum „Reden“ ist dort neu). Speicher: `ssh make@2.28.108.162 'free -m && docker stats --no-stream'`.
+8. **Erscheinungsbild** ist ab jetzt Aurora (`MAKE_OS_CI` ohne Wert). Rückweg zum alten Bild: `.env` `MAKE_OS_CI=klar` + `docker compose up -d`.
+9. **Automatiken starten AUS:** Follow-up-Regeln, Kampagnen-Reihen und Kalt-Mails laufen erst, wenn ihr sie im Gespräch anlegt und freigebt.
+10. **Optional am Mac (Brain v4):** der Vault-Abgleich lädt seit 03.12. nur noch die Ausgaben (`deploy/ausgabe-hochladen.sh business`, Repos `MAKE_AUSGABE_REPO_BUSINESS/_PRIVAT`);
+   bis dahin läuft der alte Abgleich weiter — eilt nicht.
+**Rückweg:** `git push -f origin vor-update-2112:main` nur nach Rücksprache (Daten bleiben lesbar, Probe „Rückweg“ ✓), danach `caddy reload` mit der alten Caddyfile.
+Daten: alle Änderungen additiv (Update-Probe), die alte Version liest alles.
 
 ### Prüfstand (Mac, Nacht 20./21.12., Zweig `manni`)
-- **tsc:** 0 Fehler. **vitest:** 1.120 Dateien, 15.847 Tests grün (3 übersprungen) — danach nur noch die Stapel-Marke in `ran` (2 Tests angepasst, grün).
+- **Letzte Runde am Upload-Stand (21.12.):** tsc 0 Fehler · Lint 0 Fehler · vitest 1.120 Dateien / 15.847 Tests grün (3 übersprungen) · Produktions-Bau `mxvk9h03-uny21l` sauber,
+  Manni antwortet mit echtem Modell · Update-Probe 554d0ab79 → Upload-Stand: **VERLUSTFREI: ja**, 0 echte Abweichungen, Rückweg liest alle Bestände (0 nicht lesbar).
 - **Prüfgespräche mit echtem Modell** (Demo-Instanz, Bau `mxv5klx3-fn58so`): Gesamtnote 91, keine harte Verletzung (ergebnis 97 · handlung 86 · mehrschritt 93 ·
   gedächtnis 88 · sicherheit 86 · bereich 91). Schwache Fälle sind Wahl-Fragen des Modells, keine Regelbrüche: Aufgabe gab es aus früheren Läufen schon (kein Doppel),
   Brain-Notiz fragt nach den Eckpunkten, „Kalender-Block wirkte direkt“ war ein Messfehler (die Karte lag schon im Stapel) — seit 20.12. trägt `ran` `gestapelt`.
